@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
 import Mathlib.Analysis.Matrix.Spectrum
+import Mathlib.Analysis.Convex.TriangleEquality
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -51,17 +52,24 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
+/-- The sign diagonal of a bipartition squares to the identity and conjugates the
+adjacency matrix to its negative. -/
+private lemma IsBipartite.exists_mul_adjMatrix_mul_eq_neg (h : G.IsBipartite)
+    (R : Type*) [CommRing R] :
+    ∃ D : Matrix V V R, D * D = 1 ∧ D * G.adjMatrix R * D = -G.adjMatrix R := by
+  obtain ⟨ε, hε, -⟩ := h.exists_sign (R := ℤˣ)
+  let D : Matrix V V R := diagonal fun v ↦ (ε v : R)
+  have hD : D * D = 1 := TauCeti.diagonal_intCast_units_mul_self ε
+  refine ⟨D, hD, ?_⟩
+  rw [G.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal fun v w hvw ↦ by
+      rw [hε hvw, Units.val_neg, Int.cast_neg],
+    Matrix.neg_mul, mul_assoc, hD, mul_one]
+
 /-- For a bipartite graph the adjacency matrix and its negative have the same characteristic
 polynomial over any commutative ring. -/
 theorem IsBipartite.charpoly_neg_adjMatrix (h : G.IsBipartite) (R : Type*) [CommRing R] :
     (-(G.adjMatrix R)).charpoly = (G.adjMatrix R).charpoly := by
-  obtain ⟨ε, hε, -⟩ := h.exists_sign (R := ℤˣ)
-  let D : Matrix V V R := diagonal fun v ↦ (ε v : R)
-  have hD : D * D = 1 := TauCeti.diagonal_intCast_units_mul_self ε
-  have hconj : D * G.adjMatrix R * D = -G.adjMatrix R := by
-    rw [G.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal fun v w hvw ↦ by
-        rw [hε hvw, Units.val_neg, Int.cast_neg],
-      Matrix.neg_mul, mul_assoc, hD, mul_one]
+  obtain ⟨D, hD, hconj⟩ := h.exists_mul_adjMatrix_mul_eq_neg R
   rw [← hconj, charpoly_mul_comm, ← mul_assoc, hD, one_mul]
 
 /-- Over a characteristic-zero commutative ring, the adjacency matrix has the same
@@ -103,25 +111,14 @@ theorem isBipartite_iff_rootMultiplicity_neg :
 the adjacency matrix to its negative, and conjugation preserves the spectrum. -/
 theorem IsBipartite.neg_mem_spectrum (h : G.IsBipartite) {K : Type*} [CommRing K] {μ : K}
     (hμ : μ ∈ spectrum K (G.adjMatrix K)) : -μ ∈ spectrum K (G.adjMatrix K) := by
-  obtain ⟨ε, hε, -⟩ := h.exists_sign (R := ℤˣ)
-  let D : Matrix V V K := diagonal fun v ↦ (ε v : K)
-  have hD : D * D = 1 := TauCeti.diagonal_intCast_units_mul_self ε
-  have hconj : D * G.adjMatrix K * D = -G.adjMatrix K := by
-    rw [G.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal fun v w hvw ↦ by
-        rw [hε hvw, Units.val_neg, Int.cast_neg],
-      Matrix.neg_mul, mul_assoc, hD, mul_one]
+  obtain ⟨D, hD, hconj⟩ := h.exists_mul_adjMatrix_mul_eq_neg K
   have h1 : spectrum K (-(G.adjMatrix K)) = spectrum K (G.adjMatrix K) := by
     have hu : (⟨D, D, hD, hD⟩ : (Matrix V V K)ˣ) * G.adjMatrix K *
         (⟨D, D, hD, hD⟩ : (Matrix V V K)ˣ)⁻¹ = -G.adjMatrix K := hconj
     rw [← hu, spectrum.units_conjugate]
   have h2 : -μ ∈ spectrum K (-(G.adjMatrix K)) := by
-    rw [spectrum.mem_iff] at hμ ⊢
-    have heq : algebraMap K (Matrix V V K) (-μ) - -(G.adjMatrix K)
-        = -(algebraMap K (Matrix V V K) μ - G.adjMatrix K) := by
-      rw [map_neg]
-      abel
-    rw [heq, IsUnit.neg_iff]
-    exact hμ
+    rw [← spectrum.neg_eq]
+    exact Set.neg_mem_neg.2 hμ
   rwa [h1] at h2
 
 omit [DecidableEq V] in
@@ -174,25 +171,17 @@ private lemma sign_same_of_adjMatrix_mulVec_abs_eq {r : ℝ} {z : V → ℝ}
         rw [abs_of_nonneg (nonneg_of_mul_nonneg_left hge (abs_pos.2 hv))]
     rw [h1, sum_neighborFinset_eq_of_mulVec_eq_smul hz v, hr']
     simp only [abs_neg, abs_mul]
-  by_cases hs : 0 ≤ ∑ u ∈ G.neighborFinset v, z u
+  obtain ⟨c, hc⟩ := norm_sum_eq_iff_exists_smul.1
+    (by simpa only [Real.norm_eq_abs] using habs.symm)
+  rcases le_total 0 c with hc0 | hc0
   · left
-    have h0 : ∑ u ∈ G.neighborFinset v, (|z u| - z u) = 0 := by
-      rw [Finset.sum_sub_distrib, habs, abs_of_nonneg hs, sub_self]
-    have hterm := (Finset.sum_eq_zero_iff_of_nonneg
-      (fun u _ ↦ sub_nonneg.2 (le_abs_self _))).1 h0
     intro u hu
-    have hu0 : z u = |z u| := (sub_eq_zero.1 (hterm u hu)).symm
-    rw [hu0]
-    exact abs_nonneg _
+    rw [hc u hu, smul_eq_mul]
+    exact mul_nonneg (norm_nonneg _) hc0
   · right
-    have hslt : ∑ u ∈ G.neighborFinset v, z u < 0 := not_le.1 hs
-    have h0 : ∑ u ∈ G.neighborFinset v, (|z u| + z u) = 0 := by
-      rw [Finset.sum_add_distrib, habs, abs_of_neg hslt, neg_add_cancel]
-    have hterm := (Finset.sum_eq_zero_iff_of_nonneg
-      (fun u _ ↦ by have := neg_abs_le (z u); linarith)).1 h0
     intro u hu
-    have hu0 := hterm u hu
-    linarith [abs_nonneg (z u)]
+    rw [hc u hu, smul_eq_mul]
+    exact mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hc0
 
 omit [DecidableEq V] in
 /-- On an edge, `z` vanishes at one end exactly when it vanishes at the other: the
