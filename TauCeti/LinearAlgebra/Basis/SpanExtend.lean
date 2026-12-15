@@ -23,7 +23,13 @@ More generally, in any (possibly infinite-dimensional) space `V`, a finite-dimen
 (`LinearIndependent.exists_basis_sumElim_of_span_eq` and
 `LinearIndependent.exists_sumElim_mem_of_span_eq`).
 
+For an arbitrary spanning family, a basis can retain all indices in a prescribed
+independent subset. This statement has no finiteness assumption.
+
 ## Main results
+
+* `LinearIndepOn.exists_basis_of_span_range_eq_top` extends the prescribed set of
+  indices to a basis drawn from the same family.
 
 * `LinearIndependent.exists_basis_sumElim_of_span_eq_top`: completes a finite linearly independent
   family `y : ι → V` to a `Module.Basis (ι ⊕ Fin n') K V` using vectors from a spanning set `S`.

@@ -174,8 +174,8 @@ theorem polynomialEvalₗ_X (i : ι) :
 @[simp]
 theorem const_mem_polynomialsDegLE (m : ℕ) (c : ℝ) :
     (fun _ : EuclideanSpace ℝ ι ↦ c) ∈ polynomialsDegLE ι m := by
-  rw [← polynomialEvalₗ_C ι c, polynomialEvalₗ_mem_polynomialsDegLE_iff]
-  simp
+  exact isPolynomialDegLE_iff_mem.mp
+    ((IsPolynomialDegLE.const (c := EuclideanSpace.equiv ι ℝ) c).mono (Nat.zero_le m))
 
 /-- A coordinate function belongs exactly when the degree bound is positive. -/
 @[simp]
@@ -247,11 +247,9 @@ variable {ι}
 theorem mul_mem_polynomialsDegLE {m k : ℕ} {f g : EuclideanSpace ℝ ι → ℝ}
     (hf : f ∈ polynomialsDegLE ι m) (hg : g ∈ polynomialsDegLE ι k) :
     f * g ∈ polynomialsDegLE ι (m + k) := by
-  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hf
-  obtain ⟨q, hq, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hg
-  exact (mem_polynomialsDegLE_iff ι).2
-    ⟨p * q, (totalDegree_mul p q).trans (add_le_add hp hq), by
-      ext x; simp only [Pi.mul_apply, polynomialEvalₗ_apply, MvPolynomial.eval_mul]⟩
+  exact isPolynomialDegLE_iff_mem.mp
+    (IsPolynomialDegLE.mul (c := EuclideanSpace.equiv ι ℝ) (f := f) (h := g) (d := m) (e := k)
+      (isPolynomialDegLE_iff_mem.mpr hf) (isPolynomialDegLE_iff_mem.mpr hg))
 
 /-- A finite product of polynomial functions has degree at most the sum of their degree bounds. -/
 theorem finset_prod_mem_polynomialsDegLE {α : Type*} (s : Finset α)
@@ -292,8 +290,7 @@ end Operations
 
 /-- Bounded-degree polynomial functions form a finite-dimensional space. -/
 instance [Finite ι] (m : ℕ) : FiniteDimensional ℝ (polynomialsDegLE ι m) := by
-  rw [polynomialsDegLE_def]
-  infer_instance
+  exact inferInstanceAs (Module.Finite ℝ (polynomialsDegLEOn (EuclideanSpace.equiv ι ℝ) m))
 
 /-- The dimension of polynomial functions of total degree at most `m` is the number of
 monomials of that degree or less. -/
@@ -331,14 +328,10 @@ theorem comp_mem_polynomialsDegLE {m d : ℕ} {q : EuclideanSpace ℝ κ → ℝ
     (hq : q ∈ polynomialsDegLE κ m) {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ}
     (hF : ∀ j, (fun x ↦ F x j) ∈ polynomialsDegLE ι d) :
     q ∘ F ∈ polynomialsDegLE ι (m * d) := by
-  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff κ).1 hq
-  choose g hg hgF using fun j ↦ (mem_polynomialsDegLE_iff ι).1 (hF j)
-  refine (mem_polynomialsDegLE_iff ι).2 ⟨aeval g p,
-    (totalDegree_aeval_le p fun j _ ↦ hg j).trans (Nat.mul_le_mul_right d hp), ?_⟩
-  ext x
-  have hC : (eval fun i ↦ x i).comp C = RingHom.id ℝ := RingHom.ext fun _ ↦ eval_C _
-  have hx (j : κ) : eval (fun i ↦ x i) (g j) = F x j := congrFun (hgF j) x
-  simp [aeval_def, eval_eval₂, hC, hx]
+  exact isPolynomialDegLE_iff_mem.mp
+    (IsPolynomialDegLE.comp (c := EuclideanSpace.equiv κ ℝ) (b := EuclideanSpace.equiv ι ℝ)
+      (f := q) (d := m) (e := d) (isPolynomialDegLE_iff_mem.mpr hq) F
+      (fun j ↦ isPolynomialDegLE_iff_mem.mpr (hF j)))
 
 /-- Each coordinate of an affine map between Euclidean spaces is a polynomial function of total
 degree at most `1`. -/

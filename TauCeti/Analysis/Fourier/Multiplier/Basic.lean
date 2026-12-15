@@ -63,6 +63,27 @@ theorem isFourierSymbol_iff : IsFourierSymbol μ m ↔
     (∃ B : ℝ, ∀ᵐ ξ ∂μ, ‖m ξ‖ ≤ B) ∧
       ∀ x, AEStronglyMeasurable (fun ξ ↦ m ξ x) μ := (Iff.rfl)
 
+/-- A scalar symbol on a nonzero normed fibre is a symbol on every complex normed fibre,
+including the zero fibre. -/
+theorem IsFourierSymbol.smul_id [Nontrivial X] {m : V → ℂ}
+    (hm : IsFourierSymbol μ (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X)) :
+    IsFourierSymbol μ (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ Y) := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : X)
+  have hmeas : AEStronglyMeasurable m μ := by
+    apply (aestronglyMeasurable_smul_const_iff hx).mp
+    simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
+      (isFourierSymbol_iff.mp hm).2 x
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  have hb : ∀ᵐ ξ ∂μ, ‖m ξ‖ ≤ B := by
+    simpa only [norm_smul, ContinuousLinearMap.norm_id, mul_one] using hB
+  refine isFourierSymbol_iff.mpr ⟨⟨B, ?_⟩, fun y ↦ by simpa using hmeas.smul_const y⟩
+  filter_upwards [hb] with ξ hξ
+  calc
+    ‖m ξ • ContinuousLinearMap.id ℂ Y‖ ≤ ‖m ξ‖ * 1 := by
+      rw [norm_smul]
+      exact mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le (norm_nonneg _)
+    _ ≤ B := by simpa only [mul_one] using hξ
+
 /-- Precomposition by a quasi-measure-preserving map preserves the essential bound and
 almost-everywhere strongly measurable fixed-vector orbits of a Fourier symbol. -/
 theorem IsFourierSymbol.comp_quasiMeasurePreserving {W : Type*} [MeasurableSpace W]

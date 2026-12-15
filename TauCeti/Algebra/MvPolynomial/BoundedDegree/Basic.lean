@@ -15,8 +15,11 @@ import TauCeti.Algebra.MvPolynomial.Degrees
 
 The submodule `TauCeti.polynomialsDegLEOn c d` consists of polynomial functions
 of degree at most `d` in the coordinates `c`. The coordinates need not separate points.
-Substitution preserves the bound when every new coordinate has degree at most one
-in the old coordinates. A matrix of size `n` with entries of degree at most `d`
+Substitution of coordinates of degree at most `e` gives a bound of `d * e`.
+For `[Finite I]` the tests in coordinates indexed by `I` form a finitely generated
+module over a commutative semiring. Over a commutative ring with `[IsNoetherianRing K]`,
+every submodule of these tests is also finitely generated.
+A matrix of size `n` with entries of degree at most `d`
 has determinant of degree at most `n * d`.
 -/
 
@@ -80,6 +83,22 @@ theorem coord (i : I) : IsPolynomialDegLE c 1 (fun g ↦ c g i) :=
 theorem mono (hf : IsPolynomialDegLE c d f) (hle : d ≤ e) : IsPolynomialDegLE c e f :=
   polynomialsDegLEOn_mono c hle hf
 
+theorem zero : IsPolynomialDegLE c d 0 :=
+  (polynomialsDegLEOn c d).zero_mem
+
+theorem add {g : G → 𝕜} (hf : IsPolynomialDegLE c d f) (hg : IsPolynomialDegLE c d g) :
+    IsPolynomialDegLE c d (f + g) :=
+  (polynomialsDegLEOn c d).add_mem hf hg
+
+theorem neg {K : Type*} [CommRing K] {b : G → I → K} {p : G → K}
+    (hp : IsPolynomialDegLE b d p) : IsPolynomialDegLE b d (-p) :=
+  (polynomialsDegLEOn b d).neg_mem hp
+
+theorem sub {K : Type*} [CommRing K] {b : G → I → K} {p q : G → K}
+    (hp : IsPolynomialDegLE b d p) (hq : IsPolynomialDegLE b d q) :
+    IsPolynomialDegLE b d (p - q) :=
+  (polynomialsDegLEOn b d).sub_mem hp hq
+
 theorem mul {h : G → 𝕜} (hf : IsPolynomialDegLE c d f) (hh : IsPolynomialDegLE c e h) :
     IsPolynomialDegLE c (d + e) (fun g ↦ f g * h g) := by
   obtain ⟨p, hp, he⟩ := isPolynomialDegLE_iff.mp hf
@@ -89,19 +108,32 @@ theorem mul {h : G → 𝕜} (hf : IsPolynomialDegLE c d f) (hh : IsPolynomialDe
   exact isPolynomialDegLE_iff.mpr ⟨p * q, (mem_restrictTotalDegree _ _ _).mp hm,
     fun g ↦ by rw [map_mul, he, he']⟩
 
-/-- Substitution preserves the degree bound if each pulled-back coordinate
-is polynomial of total degree at most one in the source coordinates. -/
+theorem pow (hf : IsPolynomialDegLE c d f) (n : ℕ) : IsPolynomialDegLE c (n * d) (f ^ n) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, zero_mul]
+    exact const 1
+  | succ n ih =>
+    rw [Nat.succ_mul, pow_succ]
+    exact ih.mul hf
+
+/-- Substitution multiplies the degree bounds of the test and of its coordinates. -/
 theorem comp {b : H → J → 𝕜} (hf : IsPolynomialDegLE c d f)
-    (a : H → G) (ha : ∀ i, IsPolynomialDegLE b 1 (fun x ↦ c (a x) i)) :
-    IsPolynomialDegLE b d (fun x ↦ f (a x)) := by
+    (a : H → G) (ha : ∀ i, IsPolynomialDegLE b e (fun x ↦ c (a x) i)) :
+    IsPolynomialDegLE b (d * e) (fun x ↦ f (a x)) := by
   obtain ⟨p, hp, he⟩ := isPolynomialDegLE_iff.mp hf
   choose q hq hv using fun i ↦ isPolynomialDegLE_iff.mp (ha i)
-  have h := aeval_mem_restrictTotalDegree p (f := q) (fun i _ ↦ hq i)
-    ((mem_restrictTotalDegree _ _ _).mpr hp)
-  refine isPolynomialDegLE_iff.mpr ⟨aeval q p, (mem_restrictTotalDegree _ _ _).mp h, ?_⟩
+  refine isPolynomialDegLE_iff.mpr ⟨aeval q p,
+    (totalDegree_aeval_le p fun i _ ↦ hq i).trans (Nat.mul_le_mul_right e hp), ?_⟩
   intro x
   rw [← aeval_eq_eval, comp_aeval_apply]
   simp only [aeval_eq_eval, hv, he]
+
+/-- A change of coordinates of degree at most one preserves the degree bound. -/
+theorem comp_one {b : H → J → 𝕜} (hf : IsPolynomialDegLE c d f)
+    (a : H → G) (ha : ∀ i, IsPolynomialDegLE b 1 (fun x ↦ c (a x) i)) :
+    IsPolynomialDegLE b d (fun x ↦ f (a x)) := by
+  simpa only [mul_one] using hf.comp a ha
 
 theorem const_mul (hf : IsPolynomialDegLE c d f) (r : 𝕜) :
     IsPolynomialDegLE c d (fun g ↦ r * f g) :=
@@ -133,6 +165,11 @@ theorem det {K : Type*} [CommRing K] {c : G → I → K}
 
 end IsPolynomialDegLE
 
+instance {K : Type*} [CommSemiring K] [Finite I]
+    (c : G → I → K) (d : ℕ) : Module.Finite K (polynomialsDegLEOn c d) := by
+  rw [polynomialsDegLEOn_def]
+  infer_instance
+
 /-- Every submodule of tests of bounded degree in finitely many coordinates
 is finitely generated over a Noetherian ring. -/
 theorem module_finite_of_forall_isPolynomialDegLE {K : Type*}
@@ -141,7 +178,6 @@ theorem module_finite_of_forall_isPolynomialDegLE {K : Type*}
     (hv : ∀ f ∈ V, IsPolynomialDegLE c d f) : Module.Finite K V := by
   have hle : V ≤ polynomialsDegLEOn c d :=
     fun {f} hf ↦ isPolynomialDegLE_iff_mem.mp (hv f hf)
-  rw [polynomialsDegLEOn_def] at hle
   exact Module.Finite.of_injective (Submodule.inclusion hle)
     (Submodule.inclusion_injective _)
 

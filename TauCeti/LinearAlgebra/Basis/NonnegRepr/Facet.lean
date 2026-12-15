@@ -1,0 +1,152 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.LinearAlgebra.Basis.Defs
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.LinearAlgebra.Basis.Basic
+
+/-!
+# Bases defining a common facet in the dual space
+
+The inequalities `0 ≤ φ (b k)` cut out a chamber in the dual space. If two such chambers
+share a facet, their corresponding normals are proportional. Modulo the normal line, the
+remaining basis vectors agree up to reindexing and positive scaling.
+
+`Module.Basis.exists_equiv_of_dualFacet_eq` gives the change of coordinates directly.
+As in `Module.Basis.exists_equiv_apply_eq_of_repr_nonneg`, one reads the coordinates of
+one basis in itself through the other. Here one row can have arbitrary signs. Its contribution
+to every relevant coordinate vanishes because the two facets agree.
+-/
+
+public section
+
+namespace Module.Basis
+
+variable {ι κ R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+  (b : Basis ι R M) (c : Basis κ R M) {i : ι} {j : κ}
+
+section Facet
+
+variable [LE R]
+
+/-- The closed facet of the dual chamber of `b` on which evaluation at `b i` vanishes. -/
+def dualFacet (i : ι) : Set (M →ₗ[R] R) :=
+  {φ | φ (b i) = 0 ∧ ∀ k, 0 ≤ φ (b k)}
+
+@[simp] theorem mem_dualFacet_iff {φ : M →ₗ[R] R} :
+    φ ∈ b.dualFacet i ↔ φ (b i) = 0 ∧ ∀ k, 0 ≤ φ (b k) := (Iff.rfl)
+
+/-- Reindexing transports the distinguished facet with its index. -/
+@[simp] theorem dualFacet_reindex (e : ι ≃ κ) (j : κ) :
+    (b.reindex e).dualFacet j = b.dualFacet (e.symm j) := by
+  ext φ
+  simp only [mem_dualFacet_iff, reindex_apply, e.symm.surjective.forall]
+
+end Facet
+
+section Coord
+
+variable [Preorder R] [ZeroLEOneClass R]
+
+/-- Every coordinate other than the distinguished one lies in the facet. -/
+theorem coord_mem_dualFacet {k : ι} (hk : k ≠ i) : b.coord k ∈ b.dualFacet i := by
+  classical
+  rw [mem_dualFacet_iff]
+  refine ⟨by simp [coord_apply, hk], fun m ↦ ?_⟩
+  simp only [coord_apply, repr_self, Finsupp.single_apply]
+  split <;> simp
+
+/-- Inclusion of dual facets already forces the second normal to be a multiple of the first. -/
+theorem eq_smul_of_dualFacet_subset (h : b.dualFacet i ⊆ c.dualFacet j) :
+    c j = b.repr (c j) i • b i := by
+  apply b.eq_smul_of_repr_support_subset_singleton
+  intro k hk
+  apply Finset.mem_singleton.mpr
+  by_contra hki
+  have hzero := (c.mem_dualFacet_iff.mp (h (b.coord_mem_dualFacet hki))).1
+  exact Finsupp.mem_support_iff.mp hk (by simpa only [coord_apply] using hzero)
+
+end Coord
+
+/-- The asymmetric information used to show that the matches in opposite directions
+are inverse. The positive entry in one matrix detects the support in the other. -/
+private structure FacetMatch [LT R] (i k : ι) (j l : κ) : Prop where
+  normal : k = i ↔ l = j
+  pos : k ≠ i → 0 < c.repr (b k) l
+  zero : ∀ m, m ≠ i → m ≠ k → b.repr (c l) m = 0
+
+private theorem FacetMatch.eq [Preorder R] {b : Basis ι R M} {c : Basis κ R M} {k m : ι} {l : κ}
+    (h : b.FacetMatch c i k j l) (h' : c.FacetMatch b j l i m) : m = k := by
+  by_cases hl : l = j
+  · exact (h'.normal.mp hl).trans (h.normal.mpr hl).symm
+  by_contra hmk
+  exact (h'.pos hl).ne' (h.zero m (h'.normal.not.mp hl) hmk)
+
+variable [PartialOrder R] [IsOrderedRing R] [PosMulStrictMono R] [Nontrivial R]
+
+private theorem exists_index_of_dualFacet_eq (h : b.dualFacet i = c.dualFacet j) (k : ι) :
+    ∃ l, b.FacetMatch c i k j l := by
+  have hrow (m : ι) (hm : m ≠ i) : b.repr (c j) m = 0 ∧ ∀ l, 0 ≤ b.repr (c l) m := by
+    have hm' := b.coord_mem_dualFacet hm
+    rw [h, mem_dualFacet_iff] at hm'
+    simpa only [coord_apply] using hm'
+  by_cases hk : k = i
+  · exact ⟨j, iff_of_true hk rfl, fun hn ↦ (hn hk).elim, fun m hm _ ↦ (hrow m hm).1⟩
+  have hcol (l : κ) (hl : l ≠ j) : 0 ≤ c.repr (b k) l := by
+    have hl' := c.coord_mem_dualFacet hl
+    rw [← h, mem_dualFacet_iff] at hl'
+    simpa only [coord_apply] using hl'.2 k
+  -- Expand the Kronecker delta through the other basis. Only finite supports enter.
+  have hsum (m : ι) : ∑ l ∈ (c.repr (b k)).support, c.repr (b k) l * b.repr (c l) m =
+      Finsupp.single k 1 m := by
+    rw [← b.repr_self]
+    conv_rhs => rw [← c.linearCombination_repr (b k), Finsupp.linearCombination_apply,
+      Finsupp.sum]
+    simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+  -- A nonzero summand on the diagonal singles out a match.
+  obtain ⟨l, hl, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero
+    (ne_of_eq_of_ne ((hsum k).trans Finsupp.single_eq_same) one_ne_zero)
+  have hlj : l ≠ j := by
+    rintro rfl
+    exact hne (by rw [(hrow k hk).1, mul_zero])
+  have hpos := (hcol l hlj).lt_of_ne (Finsupp.mem_support_iff.mp hl).symm
+  refine ⟨l, iff_of_false hk hlj, fun _ ↦ hpos, ?_⟩
+  intro m hm hmk
+  -- Off the diagonal all summands are nonnegative and their sum is zero.
+  have hzero := (hsum m).trans (Finsupp.single_eq_of_ne hmk)
+  have hnn (t : κ) : 0 ≤ c.repr (b k) t * b.repr (c t) m := by
+    by_cases ht : t = j
+    · simp [ht, (hrow m hm).1]
+    exact mul_nonneg (hcol t ht) ((hrow m hm).2 t)
+  have hz := (Finset.sum_eq_zero_iff_of_nonneg fun t _ ↦ hnn t).mp hzero l hl
+  by_contra hn
+  exact (mul_pos hpos (((hrow m hm).2 l).lt_of_ne (Ne.symm hn))).ne' hz
+
+/-- **Matching across a common facet.** After matching the normals, the change of basis
+is diagonal with positive diagonal entries away from the normal row. In particular,
+each remaining vector is a positive multiple of its match modulo the normal. -/
+theorem exists_equiv_of_dualFacet_eq (h : b.dualFacet i = c.dualFacet j) :
+    ∃ e : ι ≃ κ, e i = j ∧ ∀ k, k ≠ i → 0 < b.repr (c (e k)) k ∧
+      c (e k) = b.repr (c (e k)) k • b k + b.repr (c (e k)) i • b i := by
+  choose f hf using b.exists_index_of_dualFacet_eq c h
+  choose g hg using c.exists_index_of_dualFacet_eq b h.symm
+  have hgf (k : ι) := (hf k).eq (hg (f k))
+  have hfg (l : κ) := (hg l).eq (hf (g l))
+  refine ⟨⟨f, g, hgf, hfg⟩, (hf i).normal.mp rfl, fun k hk ↦ ⟨?_, ?_⟩⟩
+  · have hp := (hg (f k)).pos ((hf k).normal.not.mp hk)
+    rw [hgf] at hp
+    exact hp
+  · apply b.repr.injective
+    ext m
+    by_cases hmi : m = i
+    · simp [hmi, Ne.symm hk]
+    by_cases hmk : m = k
+    · simp [hmk, hk]
+    simp [hmi, hmk, (hf k).zero m hmi hmk]
+
+end Module.Basis
