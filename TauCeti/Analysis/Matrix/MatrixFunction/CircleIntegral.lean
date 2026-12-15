@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.Matrix.MatrixFunction.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 
 /-!
@@ -81,15 +82,18 @@ theorem matrixFunction_eq_circleIntegral (A : Matrix n n ℂ) {f : ℂ → ℂ} 
     · rw [closure_ball c hR.ne']
       exact sphere_subset_closedBall
   ext i k
+  -- The matrix is nonempty, so it has an eigenvalue in the disc and the radius is positive.
+  have : Nonempty n := ⟨i⟩
+  obtain ⟨μ₀, hμ₀⟩ := spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A
+  have hR : 0 ≤ R := (pos_of_mem_ball (hA hμ₀)).le
   rw [matrixFunction_def, primaryFunction_eq_sum_smul A _ hs, Matrix.smul_apply, of_apply]
   -- On the circle, the integrand is a combination of Cauchy kernels at the eigenvalues.
   have hint : (∮ z in C(c, R), f z * (z • (1 : Matrix n n ℂ) - A)⁻¹ i k) =
       ∮ z in C(c, R), ∑ μ ∈ s, ∑ j ∈ Finset.range (jordanIndex A μ),
         ((j.factorial : ℂ) * primaryFunction A (Pi.single μ (Pi.single j 1)) i k) •
           ((1 / (z - μ) ^ (j + 1)) • f z) := by
-    refine intervalIntegral.integral_congr fun θ _ ↦ congrArg (deriv (circleMap c R) θ • ·) ?_
-    beta_reduce
-    rw [inv_smul_one_sub_eq_primaryFunction A fun h ↦ circleMap_notMem_ball c R θ (hA h),
+    refine circleIntegral.integral_congr hR fun z hz ↦ ?_
+    rw [inv_smul_one_sub_eq_primaryFunction A fun h ↦ (mem_ball.1 (hA h)).ne (mem_sphere.1 hz),
       primaryFunction_eq_sum_smul A _ hs]
     simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun μ _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_

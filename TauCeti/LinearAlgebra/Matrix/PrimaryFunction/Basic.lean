@@ -58,9 +58,10 @@ Over an algebraically closed field of characteristic zero:
   and `TauCeti.aeval_eq_primaryFunction_iff` is the converse.
 * `TauCeti.primaryFunction_eq_iff`: two jets give the same primary function exactly when they
   agree at every eigenvalue below the index.
-* `TauCeti.primaryFunction_add`, `TauCeti.primaryFunction_smul`, `TauCeti.primaryFunction_sum`:
-  the primary function is linear in the jet, and `TauCeti.primaryFunction_eq_sum_smul` expands it
-  in the primary functions of the jets with a single nonzero value.
+* `TauCeti.primaryFunctionLinearMap`: the primary function is linear in the jet
+  (`TauCeti.primaryFunction_add`, `TauCeti.primaryFunction_smul`, `TauCeti.primaryFunction_sum`),
+  and `TauCeti.primaryFunction_eq_sum_smul` expands it in the primary functions of the jets with
+  a single nonzero value.
 * `TauCeti.inv_smul_one_sub_eq_primaryFunction`: the resolvent `(ζ - A)⁻¹` is the primary function
   of the jet of `z ↦ (ζ - z)⁻¹`.
 * `TauCeti.spectrum_primaryFunction`: spectral mapping.
@@ -276,18 +277,37 @@ theorem primaryFunction_smul (A : Matrix n n K) (c : K) (jet : K → ℕ → K) 
   obtain ⟨r, hr⟩ := exists_isHermiteInterpolant A jet
   rw [primaryFunction_eq_aeval (hr.smul c), primaryFunction_eq_aeval hr, map_smul]
 
+/-- The primary function `jet ↦ f(A)` of `A`, as a `K`-linear map in the jet. -/
+@[expose, simps]
+noncomputable def primaryFunctionLinearMap (A : Matrix n n K) :
+    (K → ℕ → K) →ₗ[K] Matrix n n K where
+  toFun := primaryFunction A
+  map_add' := primaryFunction_add A
+  map_smul' := primaryFunction_smul A
+
 /-- The primary function of the zero jet is `0`. -/
 @[simp]
-theorem primaryFunction_zero (A : Matrix n n K) : primaryFunction A 0 = 0 := by
-  simpa using primaryFunction_smul A 0 0
+theorem primaryFunction_zero (A : Matrix n n K) : primaryFunction A 0 = 0 :=
+  map_zero (primaryFunctionLinearMap A)
+
+/-- The primary function of the negative of a jet is the negative of its primary function. -/
+@[simp]
+theorem primaryFunction_neg (A : Matrix n n K) (jet : K → ℕ → K) :
+    primaryFunction A (-jet) = -primaryFunction A jet :=
+  map_neg (primaryFunctionLinearMap A) jet
+
+/-- The primary function is subtractive in the jet. -/
+@[simp]
+theorem primaryFunction_sub (A : Matrix n n K) (jet jet' : K → ℕ → K) :
+    primaryFunction A (jet - jet') = primaryFunction A jet - primaryFunction A jet' :=
+  map_sub (primaryFunctionLinearMap A) jet jet'
 
 /-- The primary function of a finite sum of jets is the sum of their primary functions. -/
 @[simp]
 theorem primaryFunction_sum {ι : Type*} (A : Matrix n n K) (s : Finset ι)
     (jet : ι → K → ℕ → K) :
     primaryFunction A (∑ i ∈ s, jet i) = ∑ i ∈ s, primaryFunction A (jet i) :=
-  map_sum (⟨⟨primaryFunction A, primaryFunction_add A⟩, primaryFunction_smul A⟩ :
-    (K → ℕ → K) →ₗ[K] Matrix n n K) jet s
+  map_sum (primaryFunctionLinearMap A) jet s
 
 /-- **Expansion in the Hermite basis.** The primary function of a jet is the linear combination,
 with coefficients the values `jet μ j` at the eigenvalues `μ` in the orders `j` below the index, of
@@ -320,8 +340,9 @@ theorem inv_smul_one_sub_eq_primaryFunction (A : Matrix n n K) {ζ : K} (hζ : �
     refine aeval_eq_aeval_iff_eval_iterate_derivative_eq.2 fun μ hμ j hj ↦ ?_
     have hne : ζ - μ ≠ 0 := sub_ne_zero.2 fun h ↦ hζ (h ▸ hμ)
     rw [mul_sub, mul_comm r, iterate_derivative_sub, iterate_derivative_C_mul,
-      iterate_derivative_mul_X, eval_sub, eval_add, eval_mul, eval_mul, eval_C, eval_X,
-      eval_smul, hr μ hμ j hj]
+      iterate_derivative_mul_X]
+    simp only [eval_sub, eval_add, eval_mul, eval_C, eval_X, eval_smul]
+    rw [hr μ hμ j hj]
     rcases j with _ | j
     · simp only [Function.iterate_zero, id_eq, eval_one, zero_smul, add_zero, Nat.factorial_zero,
         Nat.cast_one, zero_add, pow_one]
