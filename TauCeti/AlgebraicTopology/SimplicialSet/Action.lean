@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
-public import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
+public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Mod.Orbits
 
 /-!
 # Actions of simplicial monoids
 
-Tensoring on the left preserves colimits of simplicial sets. The simplices of a
-simplicial action satisfy the action axioms in each degree, and equivariant maps
+The simplices of a simplicial action satisfy the action axioms in each degree, and equivariant maps
 and orbit projections respect the action.
 -/
 
@@ -25,11 +24,6 @@ open CategoryTheory.Mod
 universe u
 
 namespace SSet
-
-/-- Acting on simplicial sets on the left preserves colimits, by cartesian closure. -/
-instance preservesColimits_actionLeft (G : SSet.{u}) :
-    PreservesColimitsOfSize.{u,u} (actionLeft SSet G) :=
-  inferInstanceAs (PreservesColimitsOfSize.{u,u} (tensorLeft G))
 
 variable {G : SSet.{u}} [MonObj G] {Q X : Mod SSet G} {n : SimplexCategoryᵒᵖ}
 
