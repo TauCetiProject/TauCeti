@@ -53,7 +53,8 @@ completed element by `f` once its image modulo `f` vanishes.
   `TauCeti.CycloCompletion.exists_proj_cycloChainIndex_eq_mk`: elements are determined by, and can
   be built from, their projections along the cofinal chain `cycloChainIndex R S`.
 * `TauCeti.CycloCompletion.fromPoly_injective_iff`: the polynomial map is injective exactly when
-  `S` contains a positive order or `R` is the zero ring.
+  `S` contains a positive order or `R` is the zero ring. It is injective whenever the completion is
+  nontrivial (`TauCeti.CycloCompletion.fromPoly_injective_of_nontrivial`).
 * `TauCeti.CycloCompletion.subsingleton_iff`: the completion is the zero ring exactly when `R` is
   or `S` contains no positive order.
 * `TauCeti.CycloCompletion.isUnit_fromPoly_iff`,
@@ -263,6 +264,15 @@ theorem fromPoly_injective_iff :
   · rintro (⟨n, hn, hpos⟩ | hR)
     · exact fromPoly_injective hn hpos
     · exact Function.injective_of_subsingleton _
+
+/-- If `R[q]^S` is nontrivial, for instance a domain, then the polynomial map `R[q] → R[q]^S` is
+injective: `S` then contains a positive order. -/
+theorem fromPoly_injective_of_nontrivial [Nontrivial (CycloCompletion R S)] :
+    Function.Injective (fromPoly R S) := by
+  refine fromPoly_injective_iff.2 (.inl ?_)
+  by_contra! hS
+  exact not_subsingleton (CycloCompletion R S)
+    (subsingleton_of_subset_zero fun n hn ↦ Nat.le_zero.mp (hS n hn))
 
 /-! ### The finite quotient theorem -/
 
