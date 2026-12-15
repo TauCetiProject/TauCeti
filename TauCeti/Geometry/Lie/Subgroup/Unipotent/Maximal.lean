@@ -29,7 +29,7 @@ variable {R G : Type*} [Ring R] [Group G] [TopologicalSpace G]
   {ρ : G →* Rˣ} {L U V : Subgroup G}
 
 /-- A closed connected subgroup of `L` whose elements have unipotent image. -/
-structure IsClosedConnectedUnipotent (ρ : G →* Rˣ) (L V : Subgroup G) : Prop where
+structure IsClosedConnectedUnipotent (V : Subgroup G) (ρ : G →* Rˣ) (L : Subgroup G) : Prop where
   /-- The subgroup lies in `L`. -/
   le : V ≤ L
   /-- The subgroup is closed. -/
@@ -40,21 +40,16 @@ structure IsClosedConnectedUnipotent (ρ : G →* Rˣ) (L V : Subgroup G) : Prop
   unipotent : ∀ u ∈ V, IsNilpotent ((ρ u).val - 1)
 
 /-- A maximal closed connected unipotent subgroup of `L`. -/
-def MaximalUnipotent (ρ : G →* Rˣ) (L V : Subgroup G) : Prop :=
-  Maximal (IsClosedConnectedUnipotent ρ L) V
-
-/-- The maximality criterion in terms of the order on subgroups. -/
-theorem maximalUnipotent_iff :
-    MaximalUnipotent ρ L V ↔ Maximal (IsClosedConnectedUnipotent ρ L) V :=
-  Iff.rfl
+abbrev MaximalUnipotent (V : Subgroup G) (ρ : G →* Rˣ) (L : Subgroup G) : Prop :=
+  Maximal (fun W : Subgroup G ↦ W.IsClosedConnectedUnipotent ρ L) V
 
 /-- Every closed connected unipotent subgroup of `L` lies in a maximal one. -/
 theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
     [FiniteDimensional ℝ A] {ρ : G →* Aˣ} (U : Subgroup G) [ConnectedSpace U]
     (hρ : IsClosedEmbedding ρ) (hUL : U ≤ L)
     (hU : IsClosed (U : Set G)) (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) :
-    ∃ V, U ≤ V ∧ MaximalUnipotent ρ L V := by
-  let S := {W : Subgroup G | U ≤ W ∧ IsClosedConnectedUnipotent ρ L W}
+    ∃ V : Subgroup G, U ≤ V ∧ V.MaximalUnipotent ρ L := by
+  let S := {W : Subgroup G | U ≤ W ∧ W.IsClosedConnectedUnipotent ρ L}
   have hu : U ∈ S := ⟨le_rfl, hUL, hU, inferInstance, hn⟩
   obtain ⟨V, ⟨huv, hv⟩, hmax⟩ := exists_maximalFor_of_wellFoundedGT
     (· ∈ S) (fun W ↦ (W.map ρ).linearLieSubalgebra) ⟨U, hu⟩
@@ -68,9 +63,9 @@ theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
     (hconn.image ρ hρ.continuous.continuousOn).isPreconnected (hρ.isClosedMap _ hv.closed) he
 
 /-- A closed embedding preserves maximality inside the image subgroup. -/
-theorem MaximalUnipotent.map [TopologicalSpace R] (hv : MaximalUnipotent ρ L V)
+theorem MaximalUnipotent.map [TopologicalSpace R] (hv : V.MaximalUnipotent ρ L)
     (hρ : IsClosedEmbedding ρ) :
-    MaximalUnipotent (MonoidHom.id _) (L.map ρ) (V.map ρ) := by
+    (V.map ρ).MaximalUnipotent (MonoidHom.id _) (L.map ρ) := by
   have hp := Maximal.prop hv
   have hconn : IsConnected (V : Set G) := isConnected_iff_connectedSpace.mpr hp.connected
   refine ⟨⟨Subgroup.map_mono hp.le, hρ.isClosedMap _ hp.closed,

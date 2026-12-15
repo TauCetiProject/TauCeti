@@ -33,7 +33,7 @@ the inverse of a unit near one to the negative of its logarithm.
 * `NormedSpace.exists_mem_nhds_injOn_exp`: the exponential is injective on a neighbourhood of zero.
 * `NormedSpace.exists_mem_nhds_injOn_exp_and_commute_of_commute_exp` gives a local converse to
   `Commute.exp_left`. An element near zero has the same centralizer as its exponential.
-* `NormedSpace.exp_image_mem_nhds` sends neighborhoods of zero to neighborhoods of one.
+* `NormedSpace.image_exp_mem_nhds_one` sends neighborhoods of zero to neighborhoods of one.
   The two preimage lemmas transport these neighborhoods along a representation into the units.
 * `NormedSpace.exp_log_of_norm_sub_one_lt_one`: `exp (log x) = x` on `‖x - 1‖ < 1` in a complete
   real normed algebra.
@@ -205,7 +205,7 @@ section Neighborhoods
 variable {A} {G : Type*} [MulOne G] [TopologicalSpace G] {ρ : G →* Aˣ}
 
 /-- The exponential sends every neighborhood of zero to a neighborhood of one. -/
-theorem exp_image_mem_nhds {U : Set A} (hu : U ∈ 𝓝 0) : exp '' U ∈ 𝓝 1 := by
+theorem image_exp_mem_nhds_one {U : Set A} (hu : U ∈ 𝓝 0) : exp '' U ∈ 𝓝 1 := by
   have ht := (analyticAt_log_one ℚ A).continuousAt.tendsto
   rw [log_one] at ht
   exact (le_map_of_right_inverse (mab := exp) (eventually_exp_log A) ht) (image_mem_map hu)
@@ -228,7 +228,7 @@ theorem _root_.ContinuousAt.preimage_image_exp_mem_nhds (hρ : ContinuousAt ρ 1
     (fun g ↦ (ρ g : A)) ⁻¹' (exp '' U) ∈ 𝓝 1 := by
   have ht := Units.continuous_val.continuousAt.tendsto.comp hρ.tendsto
   rw [map_one, Units.val_one] at ht
-  exact ht (exp_image_mem_nhds hu)
+  exact ht (image_exp_mem_nhds_one hu)
 
 end Neighborhoods
 
