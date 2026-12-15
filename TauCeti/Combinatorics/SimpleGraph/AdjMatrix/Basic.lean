@@ -71,6 +71,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), and every row of `A` sums
   to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`).
+* `SimpleGraph.commute_adjMatrix_of_one_iff`: in characteristic zero, `A` commutes with `J` if and
+  only if `G` is regular.
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
@@ -297,6 +299,18 @@ theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] 
     Matrix.of (fun _ _ ↦ (1 : R)) * G.adjMatrix R = (d : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
   ext v w
   simp [mul_adjMatrix_apply, hd w]
+
+/-- In characteristic zero, the adjacency matrix commutes with the all-ones matrix `J` if and only
+if the graph is regular: the `(v, w)` entries of `A J` and `J A` are the degrees of `v` and `w`. -/
+theorem commute_adjMatrix_of_one_iff [Fintype V] [NonAssocSemiring R] [CharZero R] :
+    Commute (G.adjMatrix R) (Matrix.of fun _ _ ↦ (1 : R)) ↔ ∃ d, G.IsRegularOfDegree d := by
+  refine ⟨fun h ↦ ?_, fun ⟨d, hd⟩ ↦
+    hd.adjMatrix_mul_of_one.trans hd.of_one_mul_adjMatrix.symm⟩
+  have hdeg (v w : V) : G.degree v = G.degree w := by
+    simpa [adjMatrix_mul_apply, mul_adjMatrix_apply] using congrFun (congrFun h.eq v) w
+  obtain _ | ⟨⟨w⟩⟩ := isEmpty_or_nonempty V
+  · exact ⟨0, isEmptyElim⟩
+  · exact ⟨G.degree w, fun v ↦ hdeg v w⟩
 
 /-- For a graph that is regular of degree `d`, every row of the adjacency matrix sums to `d`. -/
 theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {d : ℕ}
