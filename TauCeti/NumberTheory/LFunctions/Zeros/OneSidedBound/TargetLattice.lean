@@ -16,13 +16,13 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Twist
 Let `D` be admissible data with chain length `m = 2 ^ D.e`, and let `ξ` run over the `m`-fold
 twists of its host at level `p₀ p₁ N`. For a numbering `blocks` of the index set of a framed
 hermitian space `V`, this file assembles the twisted lattice whose space at `ξ` is the space of
-algebraic modular forms on `V` of the level `D.chainLevel blocks ξ` — identity reduction at the
-auxiliary places of `D`, block upper triangular reduction at the places of the modulus of `ξ` —
-and of the character `D.chainLevelChar blocks ξ`, the product over those places and over the
-blocks `1, …, m` of the tame part of the corresponding lift on the determinant of that diagonal
-block, with the class-sum inner product and the Weyl coordinates of the values at the class
-representatives. A twist is allowed at a prime exactly when the norm of its modulus is prime
-to it.
+algebraic modular forms on the unitary group of `V` of the level `D.chainLevel blocks ξ` —
+identity reduction at the auxiliary places of `D`, block upper triangular reduction at the places
+of the modulus of `ξ` — and of the character `D.chainLevelChar blocks ξ`, the product over the
+places of the modulus of `ξ` and over the blocks `1, …, m` of the tame part of the corresponding
+lift on the determinant of that diagonal block, with the class-sum inner product and the Weyl
+coordinates of the values at the class representatives. A twist is allowed at a prime exactly when
+the norm of its modulus is prime to it.
 
 The hermitian space, the representation and the lifts are **parameters**. The last space of a
 chain of theta lifts, the target forms and the chains of lifts themselves are not available, so
@@ -47,17 +47,15 @@ those levels.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_integralVectors_chainTargetLattice_iff`: a source
   vector is integral at a pair exactly when, for every twist allowed at its prime, the Weyl
   coordinates of the values of its lift at the class representatives are integral.
-* `TauCeti.OneSidedBound.AdmissibleData.chainTargetLattice_normSqAt`: the conjugate squared norm
-  is the sum over the classes at the trivial twist of the Gram norms of the conjugated Weyl
-  coordinates.
 
 ## Provenance
 
-The level and its character follow `New.Data.lastResidueLevel` and `New.Data.lastLevelChar` of
+The level and its character follow `New.Data.lastLevel` and `New.Data.lastLevelChar` of
 `New/UpperBound/Objects/RowChain.lean`, with the tame part `New.Data.chainTamePart` of
 `New/UpperBound/Objects/Rows.lean` and `New.Data.liftTamePart` of
-`New/Reduction/Data/LevelAndTwists.lean`; the lattice follows `New.Data.targetLattice`,
-`New.Data.mem_integralVectors_targetLattice` and `New.Data.normSqAt_targetLattice` of
+`New/Reduction/Data/LevelAndTwists.lean`. Here the tame part is indexed by the number of the lift,
+so that `New.Data.chainTamePart ϑ l` is the case `j = l + 1`. The lattice follows
+`New.Data.targetLattice` and `New.Data.mem_integralVectors_targetLattice` of
 `New/Reduction/IntegralTargetForms.lean`, in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
 PBC) at revision `72fead102f663d5c7a407964a13dc0cf9d977207`.
@@ -67,6 +65,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain Matrix NumberField TauCeti.DualWeylModule TauCeti.GlobalNumberFields
+open TauCeti.integralAdelicUnitaryGroup (residueProj)
 open scoped NNReal
 
 namespace TauCeti.OneSidedBound.AdmissibleData
@@ -88,6 +87,11 @@ def chainTamePart (ξ : Twists) (j : ℕ) (w : HeightOneSpectrum (𝓞 E)) :
     (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ →* Circle :=
   D.completedAuxiliaryResidueChar w ^ j * ξ.toTameCharacter.residueCharacterAt w ^ j
 
+/-- The tame part of index `0` is trivial. -/
+@[simp] theorem chainTamePart_zero (ξ : Twists) (w : HeightOneSpectrum (𝓞 E)) :
+    D.chainTamePart ξ 0 w = 1 := by
+  simp [chainTamePart]
+
 /-- At the trivial twist the tame part of the lift of index `j` is the `j`th power of the
 auxiliary residue character. -/
 @[simp] theorem chainTamePart_one (j : ℕ) (w : HeightOneSpectrum (𝓞 E)) :
@@ -108,6 +112,16 @@ of `D` and to a block upper triangular matrix at the places of the modulus of `�
 @[expose] def chainLevel {ι : Type*} [Fintype ι] [DecidableEq ι] (blocks : ι → ℕ) (ξ : Twists) :
     Subgroup (finiteAdelicUnitaryGroup E ι) :=
   ThetaLift.lastLevel D.auxiliaryPrimePlaces ξ.modulus blocks
+
+/-- A point lies in the level exactly when it is integral, reduces to the identity at the auxiliary
+places and has block upper triangular reduction at the places of the modulus of `ξ`. -/
+theorem mem_chainLevel_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {blocks : ι → ℕ} {ξ : Twists}
+    {g : finiteAdelicUnitaryGroup E ι} :
+    g ∈ D.chainLevel blocks ξ ↔ ∃ h : integralAdelicUnitaryGroup E ι,
+      (h : finiteAdelicUnitaryGroup E ι) = g ∧
+      (∀ w ∈ D.auxiliaryPrimePlaces, residueProj E ι w h = 1) ∧
+      ∀ w ∈ ξ.modulus, (residueProj E ι w h).val.BlockTriangular blocks :=
+  ThetaLift.mem_lastLevel_iff
 
 /-- The character of that level: the product, over the places of the modulus of `ξ` and over the
 blocks `1, …, m` with `m = 2 ^ D.e`, of the tame part of the lift of that index evaluated on the
@@ -158,8 +172,9 @@ local notation "Forms[" ξ "]" => V.algebraicModularFormsOfLevel ρ (D.chainLeve
 `D.chainLevel blocks ξ` and characters `D.chainLevelChar blocks ξ`, with the class-sum inner
 product, the Weyl coordinates of the values at the class representatives, and a twist allowed at
 a prime exactly when the norm of its modulus is prime to it. The lifts are a parameter: this is
-not the lattice of the chains of lifts of the target forms. -/
-def chainTargetLattice :
+not the lattice of the chains of lifts of the target forms. It is an abbreviation, so that the
+lemmas on `TauCeti.FramedHermitianSpace.weylTwistedLatticeOfLevelForms` apply to it. -/
+abbrev chainTargetLattice :
     letI : ∀ ξ : Twists, NormedAddCommGroup Forms[ξ] := fun ξ ↦
       V.levelClassNormedAddCommGroup ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
     letI : ∀ ξ : Twists, InnerProductSpace ℂ Forms[ξ] := fun ξ ↦
@@ -168,38 +183,6 @@ def chainTargetLattice :
       (Classes[1] × ∀ τ, BoundedSSYT (N τ) (μ τ)) U :=
   V.weylTwistedLatticeOfLevelForms N μ ρ (D.chainLevel blocks) (D.chainLevelChar blocks) Θ
     fun ξ ℓ ↦ ξ.AllowedAt ℓ
-
-/-- The lifts of the lattice are the given family. -/
-@[simp] theorem chainTargetLattice_lift :
-    letI : ∀ ξ : Twists, NormedAddCommGroup Forms[ξ] := fun ξ ↦
-      V.levelClassNormedAddCommGroup ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    letI : ∀ ξ : Twists, InnerProductSpace ℂ Forms[ξ] := fun ξ ↦
-      V.levelClassInnerProductSpace ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    (D.chainTargetLattice N μ V ρ blocks Θ).lift = Θ :=
-  FramedHermitianSpace.weylTwistedLatticeOfLevelForms_lift ..
-
-/-- A twist is allowed at a prime exactly when the norm of its modulus is prime to it. -/
-@[simp] theorem chainTargetLattice_allowed :
-    letI : ∀ ξ : Twists, NormedAddCommGroup Forms[ξ] := fun ξ ↦
-      V.levelClassNormedAddCommGroup ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    letI : ∀ ξ : Twists, InnerProductSpace ℂ Forms[ξ] := fun ξ ↦
-      V.levelClassInnerProductSpace ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    (D.chainTargetLattice N μ V ρ blocks Θ).allowed = fun ξ ℓ ↦ ξ.AllowedAt ℓ :=
-  FramedHermitianSpace.weylTwistedLatticeOfLevelForms_allowed ..
-
-/-- At an allowed twist, a form is integral exactly when the Weyl coordinates of its values at
-the class representatives are integral. This is the coordinate test that the index estimates for
-normalized images take as a hypothesis. -/
-@[simp] theorem mem_integral_chainTargetLattice_iff (ξ : Twists) (v : PrimePadicIso) :
-    letI : ∀ ξ : Twists, NormedAddCommGroup Forms[ξ] := fun ξ ↦
-      V.levelClassNormedAddCommGroup ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    letI : ∀ ξ : Twists, InnerProductSpace ℂ Forms[ξ] := fun ξ ↦
-      V.levelClassInnerProductSpace ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    let L := D.chainTargetLattice N μ V ρ blocks Θ
-    ∀ (hξ : L.allowed ξ v.primeIndex) {f : Forms[ξ]}, f ∈ L.integral ξ v hξ ↔
-      ∀ q : Classes[ξ], ∀ A, (f.val.val q.out).coords A ∈ v.integers :=
-  V.mem_integral_weylTwistedLatticeOfLevelForms_iff N μ ρ (D.chainLevel blocks)
-    (D.chainLevelChar blocks) Θ _ ξ v
 
 /-- A source vector is integral at a pair exactly when, for every twist whose modulus has norm
 prime to the prime of the pair, the Weyl coordinates of the values of its lift at the class
@@ -211,32 +194,8 @@ theorem mem_integralVectors_chainTargetLattice_iff (v : PrimePadicIso) {u : U} :
       V.levelClassInnerProductSpace ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
     u ∈ (D.chainTargetLattice N μ V ρ blocks Θ).integralVectors v ↔
       ∀ ξ : Twists, ξ.AllowedAt v.primeIndex → ∀ q : Classes[ξ], ∀ A,
-        ((Θ ξ u).val.val q.out).coords A ∈ v.integers := by
-  let _ : ∀ ξ : Twists, NormedAddCommGroup Forms[ξ] := fun ξ ↦
-    V.levelClassNormedAddCommGroup ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-  let _ : ∀ ξ : Twists, InnerProductSpace ℂ Forms[ξ] := fun ξ ↦
-    V.levelClassInnerProductSpace ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-  rw [TwistedLattice.mem_integralVectors_iff]
-  refine ⟨fun h ξ hξ ↦ ?_, fun h ξ hξ ↦ ?_⟩
-  · have hξ' : (D.chainTargetLattice N μ V ρ blocks Θ).allowed ξ v.primeIndex := by
-      simpa only [chainTargetLattice_allowed] using hξ
-    simpa only [mem_integral_chainTargetLattice_iff, chainTargetLattice_lift] using h ξ hξ'
-  · have hξ' : ξ.AllowedAt v.primeIndex := by
-      simpa only [chainTargetLattice_allowed] using hξ
-    simpa only [mem_integral_chainTargetLattice_iff, chainTargetLattice_lift] using h ξ hξ'
-
-/-- The conjugate squared norm is the sum, over the classes at the trivial twist, of the Gram
-norms of the conjugated Weyl coordinates of the values of the lift at the trivial twist. -/
-theorem chainTargetLattice_normSqAt (σ : ℂ ≃+* ℂ) (u : U) :
-    letI : ∀ ξ : Twists, NormedAddCommGroup Forms[ξ] := fun ξ ↦
-      V.levelClassNormedAddCommGroup ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    letI : ∀ ξ : Twists, InnerProductSpace ℂ Forms[ξ] := fun ξ ↦
-      V.levelClassInnerProductSpace ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-    let value : Classes[1] → (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ :=
-      fun q A ↦ σ (((Θ 1 u).val.val q.out).coords A)
-    (D.chainTargetLattice N μ V ρ blocks Θ).normSqAt σ u =
-      ∑ q, (star (value q) ⬝ᵥ (prodGramMatrix ℂ N μ *ᵥ value q)).re :=
-  V.weylTwistedLatticeOfLevelForms_normSqAt N μ ρ (D.chainLevel blocks)
-    (D.chainLevelChar blocks) Θ _ σ u
+        ((Θ ξ u).val.val q.out).coords A ∈ v.integers :=
+  V.mem_integralVectors_weylTwistedLatticeOfLevelForms_iff N μ ρ (D.chainLevel blocks)
+    (D.chainLevelChar blocks) Θ _ v
 
 end TauCeti.OneSidedBound.AdmissibleData

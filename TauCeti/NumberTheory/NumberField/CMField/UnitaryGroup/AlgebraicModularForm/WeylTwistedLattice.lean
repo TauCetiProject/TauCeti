@@ -132,6 +132,17 @@ coordinates of its values at the class representatives are integral. -/
       (posDef_map_prodGramMatrix μ) WeylCoord.inner_eq_map_rat
       (fun _ v _ ↦ algebraMap_prodGramMatrix_mem v.integers μ) t v ht (f := f)
 
+/-- A source vector is integral in the Weyl target lattice exactly when, at every allowed level, the
+Weyl coordinates of the values of its lift at the class representatives are integral. -/
+theorem mem_integralVectors_weylTwistedLatticeOfLevelForms_iff (v : PrimePadicIso) {u : U} :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    u ∈ (V.weylTwistedLatticeOfLevelForms N μ ρ K χ lift allowed).integralVectors v ↔
+      ∀ t, allowed t v.primeIndex → ∀ q : Classes[t], ∀ A,
+        ((lift t u).val.val q.out).coords A ∈ v.integers := by
+  simp only [TwistedLattice.mem_integralVectors_iff, weylTwistedLatticeOfLevelForms_lift,
+    mem_integral_weylTwistedLatticeOfLevelForms_iff, weylTwistedLatticeOfLevelForms_allowed]
+
 /-- The conjugate squared norm in the Weyl target lattice is the sum over the classes of the Gram
 norms of the conjugated Weyl coordinates of the values of the distinguished lift. -/
 theorem weylTwistedLatticeOfLevelForms_normSqAt (σ : ℂ ≃+* ℂ) (u : U) :
