@@ -32,6 +32,8 @@ set vanish to coordinate vectors, by the inverse of its pivot submatrix.
 
 Two matrices `L` and `M` with the same Gram matrix `L * Lᵀ = M * Mᵀ`, where `det L` is a unit,
 differ by the orthogonal matrix `L⁻¹ * M` (`Matrix.inv_mul_mul_transpose_inv_mul_eq_one`).
+For `G = a • (Xᵀ * X)`, the scaled Gram matrix of `X * G⁻¹` is `G⁻¹`
+(`Matrix.smul_transpose_mul_mul_inv_eq_inv`).
 
 Scaling a square matrix by a semifield scalar scales its nonsingular inverse by the inverse scalar
 (`Matrix.nonsing_inv_smul`), including at zero and for singular matrices. Given a ring homomorphism
@@ -198,6 +200,20 @@ theorem inv_mul_mul_transpose_inv_mul_eq_one {L M : Matrix n n R} (hLdet : IsUni
     _ = L⁻¹ * (L * Lᵀ) * L⁻¹ᵀ := by rw [← hgram]
     _ = (L⁻¹ * L) * (Lᵀ * L⁻¹ᵀ) := by simp only [Matrix.mul_assoc]
     _ = 1 := by rw [nonsing_inv_mul L hLdet, hLinvt_right, Matrix.one_mul]
+
+/-- The scaled Gram matrix of the dual design is the inverse of the original scaled Gram
+matrix. This also holds for singular Gram matrices, where the inverse is zero. -/
+theorem smul_transpose_mul_mul_inv_eq_inv {m : Type*} [Fintype m] (X : Matrix m n R) (a : R) :
+    let G := a • (Xᵀ * X)
+    a • ((X * G⁻¹)ᵀ * (X * G⁻¹)) = G⁻¹ := by
+  intro G
+  have hG : G.IsSymm := (isSymm_transpose_mul_self X).smul a
+  calc
+    _ = G⁻¹ * G * G⁻¹ := by
+      rw [transpose_mul, hG.inv.eq]
+      simp only [G, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+    _ = _ := by
+      rcases G.nonsing_inv_cancel_or_zero with h | h <;> simp [h]
 
 /-- Multiplying a vector by `A⁻¹` and then by `A` returns it, when `det A` is a unit. -/
 theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
