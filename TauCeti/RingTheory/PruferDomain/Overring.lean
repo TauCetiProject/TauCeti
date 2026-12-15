@@ -79,6 +79,7 @@ theorem isPruferDomain_tfae_overring (K : Type*) [Field K] [Algebra R K] [IsFrac
     exact Function.Surjective.valuationRing e.toRingHom e.surjective
   tfae_finish
 
+variable (R) in
 /-- **Integrally closed domains algebraic over a Prüfer domain.** Let `R` be a Prüfer domain and
 `C` an integrally closed domain into which `R` maps injectively, with every element of `C`
 algebraic over `R`. Then `C` is a Prüfer domain. -/
@@ -104,6 +105,6 @@ instance isPruferDomain_integralClosure [IsPruferDomain R] (L : Type*) [CommRing
     IsPruferDomain (integralClosure R L) :=
   have := IsIntegrallyClosed.of_isIntegrallyClosed_of_isIntegrallyClosedIn (integralClosure R L) L
   have : FaithfulSMul R (integralClosure R L) := .tower_bot R _ L
-  IsPruferDomain.of_isAlgebraic (R := R)
+  IsPruferDomain.of_isAlgebraic R
 
 end TauCeti
