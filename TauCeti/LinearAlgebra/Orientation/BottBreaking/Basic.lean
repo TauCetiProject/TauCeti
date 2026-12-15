@@ -209,6 +209,18 @@ theorem finrank_ker_prodMap_fst_comp_eq {K P L N T : Type*} [DivisionRing K] [Ad
     finrank K (ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A)) = k + e := by
   rw [finrank_ker_prodMap_fst_comp A hA, hk, he]
 
+/-- If `A : P → L × N × T` is onto, `dim (ker A) = k`, `dim L = l`, `dim N = ν` and `dim T = e`,
+then `dim P = k + (l + (ν + e))`. -/
+theorem finrank_eq_of_surjective_prod_prod {K P L N T : Type*} [DivisionRing K]
+    [AddCommGroup P] [Module K P] [AddCommGroup L] [Module K L] [AddCommGroup N] [Module K N]
+    [AddCommGroup T] [Module K T] [FiniteDimensional K P] [FiniteDimensional K L]
+    [FiniteDimensional K N] [FiniteDimensional K T] (A : P →ₗ[K] L × N × T)
+    (hA : Function.Surjective A) {k l ν e : ℕ} (hk : finrank K (ker A) = k)
+    (hl : finrank K L = l) (hν : finrank K N = ν) (he : finrank K T = e) :
+    finrank K P = k + (l + (ν + e)) := by
+  rw [(exact_subtype_ker_map A).finrank_eq_add (Submodule.injective_subtype _) hA, finrank_prod,
+    finrank_prod, hk, hl, hν, he]
+
 /-- If `A : P → L × M` is onto and `ker g ≤ ker g'`, the kernel of `(id × g) ∘ A`, included in the
 kernel of `(id × g') ∘ A`, has dimension `dim (ker A) + dim (ker g)`. -/
 theorem finrank_range_inclusion_ker_id_prodMap_comp_eq {K P L M N N' : Type*} [DivisionRing K]
