@@ -81,7 +81,8 @@ compact.
   set invariant up to null sets under left translations preserves left invariance.
 * `Measure.measurePreserving_div_left_restrict`, `Measure.measurePreserving_sub_left_restrict`:
   for a left- and inversion-invariant measure, `x ↦ g / x` (or the point reflection `x ↦ g - x`)
-  preserves the restriction of the measure to a set that it maps onto itself.
+  carries the restriction of the measure to a set `t` to its restriction to the image `s` of `t`;
+  for `s = t` it preserves the restriction.
 * `Measure.isMulLeftInvariant_comap`, `Measure.isAddLeftInvariant_comap`,
   `Measure.isMulRightInvariant_comap`, `Measure.isAddRightInvariant_comap`: the pullback of a
   left- or right-invariant measure along a group homomorphism is left- or right-invariant, without
@@ -526,14 +527,15 @@ theorem isMulLeftInvariant_restrict (μ : Measure G) [μ.IsMulLeftInvariant] {s 
   rw [map_apply (measurable_const_mul g) ht, restrict_apply (measurable_const_mul g ht),
     restrict_apply ht, measure_congr hinter, ← preimage_inter, measure_preimage_mul]
 
-/-- For a left- and inversion-invariant measure, the map `x ↦ g / x` preserves the restriction of
-the measure to a set that it maps onto itself. -/
+/-- For a left- and inversion-invariant measure, the map `x ↦ g / x` carries the restriction of
+the measure to a set `t` to its restriction to the set `s` onto which it maps `t`. -/
 @[to_additive /-- For a left- and negation-invariant measure, the point reflection `x ↦ g - x`
-preserves the restriction of the measure to a set that it maps onto itself. -/]
+carries the restriction of the measure to a set `t` to its restriction to the set `s` onto which it
+maps `t`. -/]
 theorem measurePreserving_div_left_restrict [MeasurableInv G] (μ : Measure G) [μ.IsInvInvariant]
-    [μ.IsMulLeftInvariant] (g : G) {s : Set G} (hs : ∀ x, g / x ∈ s ↔ x ∈ s) :
-    MeasurePreserving (fun x ↦ g / x) (μ.restrict s) (μ.restrict s) := by
-  have hpre : (fun x ↦ g / x) ⁻¹' s = s := Set.ext hs
+    [μ.IsMulLeftInvariant] (g : G) {s t : Set G} (hs : ∀ x, g / x ∈ s ↔ x ∈ t) :
+    MeasurePreserving (fun x ↦ g / x) (μ.restrict t) (μ.restrict s) := by
+  have hpre : (fun x ↦ g / x) ⁻¹' s = t := Set.ext hs
   simpa [hpre] using (μ.measurePreserving_div_left g).restrict_preimage_emb
     (MeasurableEquiv.divLeft g).measurableEmbedding s
 
