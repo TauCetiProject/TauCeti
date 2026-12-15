@@ -234,6 +234,48 @@ theorem mem_isFinitePresentationReflexive_iff (M : X.Modules) :
     isFinitePresentationReflexive X M ↔ M.IsFinitePresentation ∧ M.IsReflexive :=
   Iff.rfl
 
+section
+
+variable {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
+  (hL : ∀ M : (isFinitePresentationReflexive X).FullSubcategory,
+    isFinitePresentationReflexive Y (M.obj.restrict j))
+  (hR : ∀ K : (isFinitePresentationReflexive Y).FullSubcategory,
+    isFinitePresentationReflexive X ((pushforward j).obj K.obj))
+
+private theorem map_reflexiveRestrictAdjunction_unit_app
+    (M : (isFinitePresentationReflexive X).FullSubcategory) :
+    let P := isFinitePresentationReflexive X
+    let Q := isFinitePresentationReflexive Y
+    P.ι.map (((restrictAdjunction j).restrictFullyFaithful P.fullyFaithfulι Q.fullyFaithfulι
+      (L := Q.lift (P.ι ⋙ restrictFunctor j) hL)
+      (R := P.lift (Q.ι ⋙ pushforward j) hR) (Iso.refl _) (Iso.refl _)).unit.app M) =
+        (restrictAdjunction j).unit.app M.obj := by
+  intro P Q
+  rw [Adjunction.map_restrictFullyFaithful_unit_app]
+  -- The lift and inclusion hide the objects in the identity components. Expose the
+  -- definitionally equal ambient objects so `map_id` and `comp_id` can match.
+  change (restrictAdjunction j).unit.app M.obj ≫
+    (pushforward j).map (𝟙 (M.obj.restrict j)) ≫ 𝟙 _ = _
+  rw [(pushforward j).map_id, Category.comp_id]
+  exact Category.comp_id ((restrictAdjunction j).unit.app M.obj)
+
+private theorem map_reflexiveRestrictAdjunction_counit_app
+    (K : (isFinitePresentationReflexive Y).FullSubcategory) :
+    let P := isFinitePresentationReflexive X
+    let Q := isFinitePresentationReflexive Y
+    Q.ι.map (((restrictAdjunction j).restrictFullyFaithful P.fullyFaithfulι Q.fullyFaithfulι
+      (L := Q.lift (P.ι ⋙ restrictFunctor j) hL)
+      (R := P.lift (Q.ι ⋙ pushforward j) hR) (Iso.refl _) (Iso.refl _)).counit.app K) =
+        (restrictAdjunction j).counit.app K.obj := by
+  intro P Q
+  rw [Adjunction.map_restrictFullyFaithful_counit_app]
+  -- Reduce the lifted objects to their ambient forms so `map_id` and `id_comp` can match.
+  change 𝟙 _ ≫ (restrictFunctor j).map (𝟙 ((pushforward j).obj K.obj)) ≫
+    (restrictAdjunction j).counit.app K.obj = _
+  rw [(restrictFunctor j).map_id, Category.id_comp, Category.id_comp]
+
+end
+
 -- The morphism and adjunction simp lemmas use the definitional object formulas in their types.
 /-- Equivalence between coherent reflexive `𝒪_X`-modules and coherent reflexive `𝒪_Y`-modules
 when every point outside `j : Y ⟶ X` has depth ≥ 2 (Stacks, Proposition 31.13.12 (0EBJ)). -/
@@ -242,7 +284,7 @@ def reflexiveExtensionEquivOfTwoLeDepth [IsLocallyNoetherian X] {Y : Scheme.{u}}
     (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange,
       2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x))) :
     (isFinitePresentationReflexive X).FullSubcategory ≌
-      (isFinitePresentationReflexive Y).FullSubcategory := by
+      (isFinitePresentationReflexive Y).FullSubcategory :=
   let P := isFinitePresentationReflexive X
   let Q := isFinitePresentationReflexive Y
   let hL : ∀ M : P.FullSubcategory, Q ((P.ι ⋙ restrictFunctor j).obj M) := fun M ↦ by
@@ -256,25 +298,21 @@ def reflexiveExtensionEquivOfTwoLeDepth [IsLocallyNoetherian X] {Y : Scheme.{u}}
     have hfp := (isPseudoCoherent_of_isLocallyNoetherian ((pushforward j).obj K.obj))
       |>.isFinitePresentation
     exact ⟨hfp, isReflexive_pushforward_of_isReflexive_of_two_le_depth j K.obj h⟩
-  let eL := (Q.liftCompιIso _ hL).symm
-  let eR := (P.liftCompιIso _ hR).symm
-  let adj := (restrictAdjunction j).restrictFullyFaithful P.fullyFaithfulι Q.fullyFaithfulι eL eR
+  -- Composing either lift with the inclusion recovers the original functor definitionally.
+  let adj := (restrictAdjunction j).restrictFullyFaithful P.fullyFaithfulι Q.fullyFaithfulι
+    (L := Q.lift _ hL) (R := P.lift _ hR) (Iso.refl _) (Iso.refl _)
   have hunit (M : P.FullSubcategory) : IsIso (adj.unit.app M) := by
     obtain ⟨_, _⟩ := (mem_isFinitePresentationReflexive_iff M.obj).mp M.property
     have : IsIso (P.ι.map (adj.unit.app M)) := by
-      dsimp only [adj]
-      rw [Adjunction.map_restrictFullyFaithful_unit_app]
-      simpa [eL, eR, ObjectProperty.liftCompιIso] using
-        IsReflexive.isIso_restrictAdjunction_unit_app_of_two_le_depth M.obj j h
+      rw [map_reflexiveRestrictAdjunction_unit_app j]
+      exact IsReflexive.isIso_restrictAdjunction_unit_app_of_two_le_depth M.obj j h
     exact isIso_of_reflects_iso _ P.ι
   have hcounit (K : Q.FullSubcategory) : IsIso (adj.counit.app K) := by
     have : IsIso (Q.ι.map (adj.counit.app K)) := by
-      dsimp only [adj]
-      rw [Adjunction.map_restrictFullyFaithful_counit_app]
-      simpa [eL, eR, ObjectProperty.liftCompιIso] using
-        (inferInstance : IsIso ((restrictAdjunction j).counit.app K.obj))
+      rw [map_reflexiveRestrictAdjunction_counit_app j]
+      infer_instance
     exact isIso_of_reflects_iso _ Q.ι
-  exact adj.toEquivalence
+  adj.toEquivalence
 
 /-- On objects, the forward functor of `reflexiveExtensionEquivOfTwoLeDepth` is restriction along
 `j`. -/
@@ -327,12 +365,8 @@ theorem reflexiveExtensionEquivOfTwoLeDepth_unitIso_hom_app_hom [IsLocallyNoethe
     (M : (isFinitePresentationReflexive X).FullSubcategory) :
     ((reflexiveExtensionEquivOfTwoLeDepth j h).unitIso.hom.app M).hom =
       (restrictAdjunction j).unit.app M.obj := by
-  unfold reflexiveExtensionEquivOfTwoLeDepth
-  rw [Adjunction.toEquivalence_unitIso_hom_app,
-    ← ObjectProperty.ι_map, Adjunction.map_restrictFullyFaithful_unit_app]
-  -- The lift comparisons are identities. Their source and target agree by definition.
-  simp [ObjectProperty.liftCompιIso]
-  rfl
+  simp only [reflexiveExtensionEquivOfTwoLeDepth, Adjunction.toEquivalence_unitIso_hom_app]
+  exact map_reflexiveRestrictAdjunction_unit_app j _ _ M
 
 /-- The counit of `reflexiveExtensionEquivOfTwoLeDepth` has underlying morphism the counit of
 `restrictAdjunction j`. -/
@@ -343,12 +377,8 @@ theorem reflexiveExtensionEquivOfTwoLeDepth_counitIso_hom_app_hom [IsLocallyNoet
     (K : (isFinitePresentationReflexive Y).FullSubcategory) :
     ((reflexiveExtensionEquivOfTwoLeDepth j h).counitIso.hom.app K).hom =
       (restrictAdjunction j).counit.app K.obj := by
-  unfold reflexiveExtensionEquivOfTwoLeDepth
-  rw [Adjunction.toEquivalence_counitIso_hom_app,
-    ← ObjectProperty.ι_map, Adjunction.map_restrictFullyFaithful_counit_app]
-  -- The lift comparisons are identities. Their source and target agree by definition.
-  simp [ObjectProperty.liftCompιIso]
-  rfl
+  simp only [reflexiveExtensionEquivOfTwoLeDepth, Adjunction.toEquivalence_counitIso_hom_app]
+  exact map_reflexiveRestrictAdjunction_counit_app j _ _ K
 
 /-- Normal-scheme specialization of `reflexiveExtensionEquivOfTwoLeDepth` across codimension ≥ 2
 (Stacks 0EBJ). -/

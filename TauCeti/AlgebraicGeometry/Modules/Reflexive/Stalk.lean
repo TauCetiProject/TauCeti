@@ -14,7 +14,6 @@ public import TauCeti.AlgebraicGeometry.Scheme.Depth
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
-import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 import TauCeti.RingTheory.Depth.Bijectivity
 import TauCeti.RingTheory.IntegralClosure.Reflexive
@@ -89,20 +88,12 @@ instance IsReflexive.restrict {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
 theorem isReflexive_iff_of_iSup_eq_top {ι : Sort*} (M : X.Modules) (U : ι → X.Opens)
     (hU : ⨆ i, U i = ⊤) : M.IsReflexive ↔ ∀ i, (M.restrict (U i).ι).IsReflexive := by
   refine ⟨fun _ _ ↦ inferInstance, fun h ↦ ⟨?_⟩⟩
-  let B : {V : X.Opens // ∃ i, V ≤ U i} → X.Opens := fun V ↦ V.val
-  have hB : TopologicalSpace.Opens.IsBasis (Set.range B) := by
-    rw [TopologicalSpace.Opens.isBasis_iff_nbhd]
-    intro W x hx
-    obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp (hU.symm ▸ trivial : x ∈ ⨆ i, U i)
-    exact ⟨W ⊓ U i, ⟨⟨W ⊓ U i, i, inf_le_right⟩, rfl⟩, ⟨hx, hi⟩, inf_le_left⟩
-  refine Hom.isIso_of_isBasis (doubleDualMap M) hB fun ⟨V, i, hi⟩ ↦ ?_
-  have : IsIso ((restrictFunctor (U i).ι).map (doubleDualMap M)) :=
-    (isIso_restrictFunctor_map_doubleDualMap_iff (U i).ι M).mpr (h i)
-  have htop : IsIso (((restrictFunctor V.ι).map (doubleDualMap M)).app ⊤) :=
-    Hom.isIso_iff_isIso_app.mp (isIso_restrictFunctor_map_of_le (doubleDualMap M) hi) ⊤
-  have himg : V.ι ''ᵁ (⊤ : V.toScheme.Opens) = V := by
-    rw [Scheme.Hom.image_top_eq_opensRange, Scheme.Opens.opensRange_ι]
-  dsimp only [B]; rw [← himg]; exact htop
+  -- Lift the index into `Type` for the open-cover criterion while allowing an arbitrary sort.
+  have hcover : IsOpenCover (fun i : PLift ι ↦ U i.down) := by
+    exact IsOpenCover.mk ((iSup_plift_down U).trans hU)
+  exact (isIso_iff_of_isOpenCover hcover (doubleDualMap M)).mpr fun i ↦
+    (NatIso.isIso_map_iff (restrictFunctorIsoPullback (U i.down).ι) _).mp
+      ((isIso_restrictFunctor_map_doubleDualMap_iff _ M).mpr (h i.down))
 
 /-- An `𝒪_X`-module is reflexive if and only if its restriction to every affine open is
 reflexive. -/
@@ -124,53 +115,17 @@ def doubleDualStalkLinearEquiv (M : X.Modules) [M.IsFinitePresentation]
     (LinearEquiv.congrLeft (X.presheaf.stalk x) (X.presheaf.stalk x)
       (dualStalkLinearEquiv M x))
 
-private theorem ihomObjEquiv_doubleDualMap_apply (M : X.Modules) (W : X.Opens)
-    (m₁ : Γ(M, W)) (φ₁ : Γ((ihom M).obj (𝟙_ X.Modules), W)) :
-    ((((ihom M).obj (𝟙_ X.Modules)).ihomObjEquiv (𝟙_ X.Modules) W
-      ((doubleDualMap M).app W m₁)).val.app (op (Over.mk (𝟙 W)))) φ₁ =
-      ((M.ihomObjEquiv (𝟙_ X.Modules) W φ₁).val.app (op (Over.mk (𝟙 W)))) m₁ := by
-  let M' : _root_.SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf X.sheaf) := M
-  let D' := (ihom M').obj (𝟙_ _)
-  let F := _root_.SheafOfModules.forget (TauCeti.SheafOfModules.ringCatSheaf X.sheaf)
-  let : F.LaxBraided := TauCeti.SheafOfModules.forgetLaxBraided X.sheaf
-  let μ := Functor.LaxMonoidal.μ F
-  have h1 := (SheafOfModules.ihom_ev_app_tmul (R := X.sheaf) D' (𝟙_ _) W φ₁
-    ((doubleDualMap M').val.app (op W) m₁)).symm
-  have h2 := (SheafOfModules.ihom_ev_app_tmul (R := X.sheaf) M' (𝟙_ _) W m₁ φ₁).symm
-  have hw := congrArg (fun α : D' ⊗ M' ⟶ 𝟙_ _ ↦ α.val.app (op W))
-    (whiskerLeft_doubleDualMap_comp_ev M')
-  have hμw := congrArg (fun k ↦ k.app (op W))
-    (Functor.LaxMonoidal.μ_natural_right F D' (doubleDualMap M'))
-  have hμb := congrArg (fun k ↦ k.app (op W)) (Functor.LaxBraided.braided (F := F) D' M')
-  simp only [PresheafOfModules.comp_app] at hμw hμb
-  let m₁' : ↑(M'.val.obj (op W)) := m₁; let φ₁' : ↑(D'.val.obj (op W)) := φ₁
-  have hwl : (D'.val ◁ (doubleDualMap M').val).app (op W)
-      (φ₁' ⊗ₜ[X.sheaf.obj.obj (op W)] m₁') =
-      φ₁' ⊗ₜ[X.sheaf.obj.obj (op W)] ((doubleDualMap M').val.app (op W) m₁') :=
-    ModuleCat.MonoidalCategory.whiskerLeft_apply (R := X.sheaf.obj.obj (op W))
-      (D'.val.obj (op W)) ((doubleDualMap M').val.app (op W)) φ₁' m₁'
-  have hbr : ((β_ (F.obj D') (F.obj M')).hom.app (op W))
-      (φ₁' ⊗ₜ[X.sheaf.obj.obj (op W)] m₁') = m₁' ⊗ₜ[X.sheaf.obj.obj (op W)] φ₁' := by
-    -- The presheaf braiding at `op W` reduces definitionally to `ModuleCat`'s swap on pure tensors.
-    rfl
-  have hL := (congrArg (((ihom.ev D').app (𝟙_ _)).val.app (op W) ∘
-      (μ D' ((ihom D').obj (𝟙_ _))).app (op W)) hwl.symm).trans
-    (congrArg (((ihom.ev D').app (𝟙_ _)).val.app (op W))
-      (congrArg (fun k ↦ k (φ₁' ⊗ₜ[X.sheaf.obj.obj (op W)] m₁')) hμw))
-  have hR := (congrArg (((ihom.ev M').app (𝟙_ _)).val.app (op W) ∘
-      (μ M' D').app (op W)) hbr.symm).trans
-    (congrArg (((ihom.ev M').app (𝟙_ _)).val.app (op W))
-      (congrArg (fun k ↦ k (φ₁' ⊗ₜ[X.sheaf.obj.obj (op W)] m₁')) hμb).symm)
-  -- Chain the five steps:
-  -- 1. `h1`: unfold `ihomObjEquiv` on the double dual via `ihom_ev_app_tmul`.
-  -- 2. `hL`: pull `doubleDualMap M'` through `μ` by `μ_natural_right`.
-  -- 3. `hw`: replace `D' ◁ doubleDualMap M' ≫ ev` with `(β_ D' M').hom ≫ ev`
-  --    (`whiskerLeft_doubleDualMap_comp_ev`).
-  -- 4. `hR.symm`: push `(β_ D' M').hom` through `μ` (`LaxBraided.braided`) and evaluate on `tmul`.
-  -- 5. `h2.symm`: fold back into `M.ihomObjEquiv` via `ihom_ev_app_tmul`.
-  exact h1.trans (hL.trans ((congrArg (fun k ↦
-    k ((μ D' M').app (op W) (φ₁' ⊗ₜ[X.sheaf.obj.obj (op W)] m₁'))) hw).trans
-    (hR.symm.trans h2.symm)))
+/-- The stalk comparison for the double dual evaluates by transporting the dual section
+along the inverse comparison for the dual. -/
+@[simp]
+theorem doubleDualStalkLinearEquiv_apply (M : X.Modules) [M.IsFinitePresentation]
+    [((ihom M).obj (𝟙_ X.Modules)).IsFinitePresentation] (x : X)
+    (f : ((ihom ((ihom M).obj (𝟙_ X.Modules))).obj (𝟙_ X.Modules)).presheaf.stalk x)
+    (φ : Module.Dual (X.presheaf.stalk x) (M.presheaf.stalk x)) :
+    doubleDualStalkLinearEquiv M x f φ =
+      dualStalkLinearEquiv ((ihom M).obj (𝟙_ X.Modules)) x f
+        ((dualStalkLinearEquiv M x).symm φ) :=
+  (rfl)
 
 /-- Under `doubleDualStalkLinearEquiv`, the stalk map of `doubleDualMap M` at `x` corresponds
 to the algebraic evaluation map `Module.Dual.eval 𝒪_{X,x} M_x`. -/
@@ -186,16 +141,8 @@ theorem doubleDualStalkLinearEquiv_comp_stalkₗ_doubleDualMap (M : X.Modules)
   let iU : W ⟶ U := homOfLE inf_le_left; let iV : W ⟶ V := homOfLE inf_le_right
   rw [← M.presheaf.germ_res_apply iU x hxW m₀,
     ← ((ihom M).obj (𝟙_ X.Modules)).presheaf.germ_res_apply iV x hxW φ₀]
-  simp only [doubleDualStalkLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.congrLeft_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Hom.stalkₗ_germ, Module.Dual.eval_apply]
-  -- Unfold `doubleDualStalkLinearEquiv` to `dualStalkLinearEquiv` on the dual and simplify germs.
-  change (dualStalkLinearEquiv ((ihom M).obj (𝟙_ X.Modules)) x
-    (((ihom ((ihom M).obj (𝟙_ X.Modules))).obj (𝟙_ X.Modules)).presheaf.germ W x hxW
-      ((doubleDualMap M).app W (M.presheaf.map iU.op m₀))))
-      ((dualStalkLinearEquiv M x).symm (dualStalkLinearEquiv M x
-        (((ihom M).obj (𝟙_ X.Modules)).presheaf.germ W x hxW
-          (((ihom M).obj (𝟙_ X.Modules)).presheaf.map iV.op φ₀)))) = _
-  rw [LinearEquiv.symm_apply_apply, dualStalkLinearEquiv_germ_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Hom.stalkₗ_germ,
+    Module.Dual.eval_apply, doubleDualStalkLinearEquiv_apply, LinearEquiv.symm_apply_apply,
     dualStalkLinearEquiv_germ_apply, ihomObjEquiv_doubleDualMap_apply]
 
 /-- An `𝒪_X`-module `M` such that `M` and `M^∨` are finitely presented is reflexive if and only
@@ -288,6 +235,8 @@ theorem isReflexive_iff_forall_affineOpens_sections [IsLocallyNoetherian X] (M :
         (LocalizedModule.mkLinearMap S (Module.Dual Γ(X, U) (Module.Dual Γ(X, U) Γ(M, U))))
         (Localization S) e).bijective
     have href := (M.bijective_localized_dual_eval_iff_isReflexive_stalk U' p.asIdeal).mp hbij
+    -- Reduce the local point in `href` and use the eta rule for the prime spectrum point
+    -- rebuilt from `p.asIdeal`; this lets `fromSpec_primeIdealOf` match directly.
     change Module.IsReflexive (X.presheaf.stalk (hU.fromSpec p))
       (M.presheaf.stalk (hU.fromSpec p)) at href
     rwa [hU.fromSpec_primeIdealOf ⟨x, hxU⟩] at href
