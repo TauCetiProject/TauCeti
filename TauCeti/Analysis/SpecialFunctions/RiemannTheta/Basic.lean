@@ -363,8 +363,8 @@ theorem riemannThetaChar_unique_half_zero_eq (z τ : ℂ) :
 theorem riemannThetaChar_unique_half_half_eq (z τ : ℂ) :
     riemannThetaChar (ι := Unit) (fun _ ↦ 1 / 2) (fun _ ↦ 1 / 2) (fun _ ↦ z)
       (Matrix.of fun _ _ ↦ τ) = -jacobiThetaOne (π * z) τ := by
-  rw [← jacobiThetaTwo_add_pi_div_two, show (π : ℂ) * z + π / 2 = π * (z + 1 / 2) by ring,
-    ← riemannThetaChar_unique_half_zero_eq]
+  have harg : (π : ℂ) * z + π / 2 = π * (z + 1 / 2) := by ring
+  rw [← jacobiThetaTwo_add_pi_div_two, harg, ← riemannThetaChar_unique_half_zero_eq]
   simp [Pi.zero_def, riemannThetaChar_unique_eq]
 
 end TauCeti
