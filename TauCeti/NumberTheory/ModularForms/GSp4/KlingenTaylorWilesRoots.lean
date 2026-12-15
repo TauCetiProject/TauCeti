@@ -184,8 +184,8 @@ theorem mul_eq_mul_iff [CommRing R] [NoZeroDivisors R] (h : IsSymplecticRootLabe
     r 0 * r 1 = r 2 * r 3 ↔ r 2 = -r 0 ∧ r 3 = -r 1 := by
   constructor
   · intro hmul
-    have h03 : r 0 * r 3 = ν := h.mul_rev 0
-    have h12 : r 1 * r 2 = ν := h.mul_rev 1
+    have h03 := h.mul_zero_three
+    have h12 := h.mul_one_two
     have h02 : r 0 - r 2 ≠ 0 := sub_ne_zero.2 fun h' ↦ absurd (h.injective h') (by decide)
     have h13 : r 1 + r 3 = 0 := by
       have : (r 1 + r 3) * (r 0 - r 2) = 0 := by linear_combination hmul + h03 - h12
