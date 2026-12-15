@@ -77,15 +77,12 @@ theorem witnessGraph_connected_iff [Nontrivial R] (hM : (minimalPrimes R).Finite
   constructor
   · rintro h C hC ⟨P, hP⟩ ⟨Q, hQ, hQC⟩
     by_contra hn
-    have step {A B : minimalPrimes R} (hab : (witnessGraph W).Adj A B)
-        (ha : A.val ∈ C) : B.val ∈ C := by
-      by_contra hb
-      obtain ⟨-, x, hx, hle⟩ := witnessGraph_adj.mp hab
-      have hb' : B.val ∈ minimalPrimes R \ C := ⟨B.property, hb⟩
-      exact hn ⟨x, hx, (sup_le_sup (sInf_le ha) (sInf_le hb')).trans hle⟩
-    have he := (h ⟨P, hC hP⟩ ⟨Q, hQ⟩).apply_eq_apply
-      (f := fun A ↦ A.val ∈ C) (fun _ _ hab ↦ propext ⟨step hab, step hab.symm⟩)
-    exact hQC (he.mp hP)
+    refine hQC ((h ⟨P, hC hP⟩ ⟨Q, hQ⟩).imp_of_adj (p := fun A ↦ A.val ∈ C)
+      (fun _ B hab ha ↦ ?_) hP)
+    by_contra hb
+    obtain ⟨-, x, hx, hle⟩ := witnessGraph_adj.mp hab
+    have hb' : B.val ∈ minimalPrimes R \ C := ⟨B.property, hb⟩
+    exact hn ⟨x, hx, (sup_le_sup (sInf_le ha) (sInf_le hb')).trans hle⟩
   · intro h
     obtain ⟨P⟩ := Ideal.nonempty_minimalPrimes (R := R) bot_ne_top
     refine (witnessGraph W).connected_iff_exists_forall_reachable.mpr ⟨P, fun Q ↦ ?_⟩
@@ -132,14 +129,9 @@ theorem le_nilradical_of_witnessGraph_connected (hc : (witnessGraph W).Connected
     (hgen : ∀ x ∈ W, J ≤ x.asIdeal → ∀ P ∈ minimalPrimes R, P ≤ x.asIdeal → J ≤ P) :
     J ≤ nilradical R := by
   obtain ⟨P, hp, hP⟩ := hseed
-  have step {A B : minimalPrimes R} (hab : (witnessGraph W).Adj A B)
-      (ha : J ≤ A.val) : J ≤ B.val := by
-    obtain ⟨-, x, hx, hle⟩ := witnessGraph_adj.mp hab
-    exact hgen x hx (ha.trans (le_sup_left.trans hle)) B.val B.property
-      (le_sup_right.trans hle)
-  refine Ideal.le_nilradical_iff_forall_mem_minimalPrimes_le.mpr fun Q hQ ↦ ?_
-  have he := (hc ⟨P, hp⟩ ⟨Q, hQ⟩).apply_eq_apply
-    (f := fun A ↦ J ≤ A.val) (fun _ _ hab ↦ propext ⟨step hab, step hab.symm⟩)
-  exact he.mp hP
+  refine Ideal.le_nilradical_iff_forall_mem_minimalPrimes_le.mpr fun Q hQ ↦
+    (hc ⟨P, hp⟩ ⟨Q, hQ⟩).imp_of_adj (p := fun A ↦ J ≤ A.val) (fun _ B hab ha ↦ ?_) hP
+  obtain ⟨-, x, hx, hle⟩ := witnessGraph_adj.mp hab
+  exact hgen x hx (ha.trans (le_sup_left.trans hle)) B.val B.property (le_sup_right.trans hle)
 
 end TauCeti.minimalPrimes
