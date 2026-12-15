@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Probability.ConditionalProbability
-public import TauCeti.InformationTheory.Hellinger.Basic
+public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -27,7 +28,7 @@ to `ν = P + Q` and the powers are taken in `ℝ≥0∞`. The conventions of `�
 The Hellinger integral is the quantity behind the Rényi divergence `log H / (α - 1)` of order
 `α`. Only the orders `0 < α`, `α ≠ 1` are of interest there; each statement below states the
 hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
-`TauCeti.hellingerAffinity`.
+`TauCeti.hellingerAffinity` (`TauCeti.hellingerIntegral_one_half`).
 
 ## Main definitions
 
@@ -37,12 +38,23 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
 
 * `TauCeti.hellingerIntegral_eq_lintegral`: for σ-finite `P` and `Q`, the Hellinger integral may
   be computed from the densities with respect to any σ-finite measure dominating both.
+* `TauCeti.hellingerIntegral_eq_lintegral_of_eq_withDensity`: for σ-finite `P` and `Q` with
+  densities `f`, `g` relative to a σ-finite measure `μ`, both almost everywhere measurable with
+  respect to `μ`, it is `∫⁻ f^α g^(1-α) dμ`.
 * `TauCeti.hellingerIntegral_eq_lintegral_rnDeriv_rpow`: if `α < 1` or `P ≪ Q`, it is
   `∫⁻ (dP/dQ)^α dQ`.
 * `TauCeti.hellingerIntegral_eq_top_of_not_absolutelyContinuous`: if `α > 1` and `P` is not
   absolutely continuous with respect to `Q`, it is `∞`.
+* `TauCeti.integrable_toReal_rnDeriv_rpow`, `TauCeti.hellingerIntegral_eq_ofReal_integral`: a
+  finite Hellinger integral is the real integral `∫ (dP/dQ)^α dQ` for `0 ≤ α`, if `α < 1` or
+  `P ≪ Q`.
+* `TauCeti.hellingerIntegral_mono_left`: for `0 ≤ α`, the Hellinger integral is monotone in
+  the first measure.
+* `TauCeti.hellingerIntegral_eq_zero_iff_of_one_le`: for `α ≥ 1`, it vanishes exactly when
+  `P = 0`.
 * `TauCeti.hellingerIntegral_le_one`, `TauCeti.one_le_hellingerIntegral`: for probability
-  measures it lies in `[0, 1]` when `0 ≤ α ≤ 1` and in `[1, ∞]` when `α ≥ 1`.
+  measures it lies in `[0, 1]` when `0 ≤ α ≤ 1` and in `[1, ∞]` when `α ≥ 1`;
+  `TauCeti.one_le_hellingerIntegral_of_nonpos` gives `[1, ∞]` when `α ≤ 0`.
 * `TauCeti.hellingerIntegral_eq_zero_iff`: for `0 < α < 1` it vanishes exactly for mutually
   singular measures.
 * `TauCeti.hellingerIntegral_eq_one_iff`: for probability measures and `0 < α`, `α ≠ 1`, it is
@@ -51,7 +63,6 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
   `Q` is `Q(A)^(1-α)` for `α > 0`.
 * `TauCeti.hellingerIntegral_one_sub`: the skew symmetry
   `hellingerIntegral (1 - α) P Q = hellingerIntegral α Q P`.
-* `TauCeti.hellingerIntegral_one_half`: at order `1/2` it is the Hellinger affinity.
 
 ## References
 
@@ -114,6 +125,22 @@ theorem hellingerIntegral_eq_lintegral {P Q μ : Measure X} [SigmaFinite P] [Sig
   rw [ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne,
     ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne, mul_mul_mul_comm,
     ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel, ENNReal.rpow_one, mul_comm]
+
+/-- The Hellinger integral of σ-finite measures with densities `f` and `g` relative to a
+σ-finite measure `μ`, both almost everywhere measurable with respect to `μ`, is
+`∫⁻ f^α g^(1-α) dμ`. The proof is the former direct proof of
+`hellingerAffinity_eq_integral_of_eq_withDensity`, which is derived from this lemma. -/
+theorem hellingerIntegral_eq_lintegral_of_eq_withDensity {P Q μ : Measure X} [SigmaFinite P]
+    [SigmaFinite Q] [SigmaFinite μ] {f g : X → ℝ≥0∞} (hP : P = μ.withDensity f)
+    (hQ : Q = μ.withDensity g) (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (α : ℝ) :
+    hellingerIntegral α P Q = ∫⁻ x, f x ^ α * g x ^ (1 - α) ∂μ := by
+  subst P Q
+  rw [hellingerIntegral_eq_lintegral (withDensity_absolutelyContinuous μ f)
+    (withDensity_absolutelyContinuous μ g)]
+  refine lintegral_congr_ae ?_
+  filter_upwards [Measure.rnDeriv_withDensity₀ μ hf, Measure.rnDeriv_withDensity₀ μ hg]
+    with x hfx hgx
+  rw [hfx, hgx]
 
 /-- The Hellinger integral of a σ-finite measure with itself is its total mass, for every
 order. -/
@@ -187,6 +214,72 @@ theorem hellingerIntegral_eq_top_of_not_absolutelyContinuous {P Q : Measure X} [
     rintro (⟨h, -⟩ | ⟨-, h⟩)
     exacts [hx.2 h, by linarith]
   rw [hx.1, ENNReal.zero_rpow_of_neg (by linarith), ENNReal.mul_top hp]
+
+/-- For `0 ≤ α`, the Hellinger integral is monotone in the first measure: `P₁ ≤ P₂` gives
+`H_α(P₁, Q) ≤ H_α(P₂, Q)`. -/
+theorem hellingerIntegral_mono_left {P₁ P₂ Q : Measure X} [SigmaFinite P₂] [SigmaFinite Q]
+    {α : ℝ} (hα : 0 ≤ α) (h : P₁ ≤ P₂) : hellingerIntegral α P₁ Q ≤ hellingerIntegral α P₂ Q := by
+  have := Measure.sigmaFinite_of_le P₂ h
+  have hP₂ := Measure.absolutelyContinuous_self_add P₂ Q
+  have hQ := Measure.absolutelyContinuous_add_self P₂ Q
+  rw [hellingerIntegral_eq_lintegral ((Measure.absolutelyContinuous_of_le h).trans hP₂) hQ,
+    hellingerIntegral_eq_lintegral hP₂ hQ]
+  refine lintegral_mono_ae ?_
+  filter_upwards [Measure.rnDeriv_le_rnDeriv_of_le (ν := P₂ + Q) h] with x hx
+  exact mul_le_mul_of_nonneg_right (ENNReal.rpow_le_rpow hx hα) zero_le
+
+/-- If the Hellinger integral of σ-finite measures is finite, then `(dP/dQ)^α` is `Q`-integrable
+as a real function. -/
+theorem integrable_toReal_rnDeriv_rpow {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q]
+    {α : ℝ} (hH : hellingerIntegral α P Q ≠ ∞) :
+    Integrable (fun x ↦ (P.rnDeriv Q x).toReal ^ α) Q := by
+  rcases lt_trichotomy α 1 with hα | rfl | hα
+  · rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα)] at hH
+    simpa only [ENNReal.toReal_rpow] using
+      integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
+  · have : IsFiniteMeasure P := ⟨(hellingerIntegral_one P Q ▸ hH).lt_top⟩
+    simpa only [Real.rpow_one] using Measure.integrable_toReal_rnDeriv
+  · have hPQ : P ≪ Q := by
+      by_contra hPQ
+      exact hH (hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ)
+    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ)] at hH
+    simpa only [ENNReal.toReal_rpow] using
+      integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
+
+/-- For `α ≥ 1`, the Hellinger integral of σ-finite measures vanishes exactly when `P = 0`. -/
+theorem hellingerIntegral_eq_zero_iff_of_one_le {P Q : Measure X} [SigmaFinite P]
+    [SigmaFinite Q] {α : ℝ} (hα : 1 ≤ α) : hellingerIntegral α P Q = 0 ↔ P = 0 := by
+  rcases hα.eq_or_lt with rfl | hα
+  · rw [hellingerIntegral_one, Measure.measure_univ_eq_zero]
+  have hα0 : 0 < α := zero_lt_one.trans hα
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hPQ : P ≪ Q := by
+      by_contra hPQ
+      rw [hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ] at h
+      exact ENNReal.top_ne_zero h
+    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ),
+      lintegral_eq_zero_iff ((P.measurable_rnDeriv Q).pow_const α)] at h
+    refine Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hPQ
+      ((Measure.rnDeriv_eq_zero P Q).mp ?_)
+    filter_upwards [h] with x hx
+    simpa [ENNReal.rpow_eq_zero_iff, hα0, hα0.not_gt] using hx
+  · subst h
+    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr (.zero Q)),
+      lintegral_eq_zero_iff ((Measure.measurable_rnDeriv 0 Q).pow_const α)]
+    filter_upwards [Measure.rnDeriv_zero Q] with x hx
+    simp [hx, ENNReal.zero_rpow_of_pos hα0]
+
+/-- If `0 ≤ α`, if `α < 1` or `P ≪ Q`, and if `(dP/dQ)^α` is `Q`-integrable, then the Hellinger
+integral is `ENNReal.ofReal` of the real integral `∫ (dP/dQ)^α dQ`. -/
+theorem hellingerIntegral_eq_ofReal_integral {P Q : Measure X} [SigmaFinite P]
+    [SigmaFinite Q] {α : ℝ} (hα : 0 ≤ α) (h : α < 1 ∨ P ≪ Q)
+    (hint : Integrable (fun x ↦ (P.rnDeriv Q x).toReal ^ α) Q) :
+    hellingerIntegral α P Q = ENNReal.ofReal (∫ x, (P.rnDeriv Q x).toReal ^ α ∂Q) := by
+  rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow h, ofReal_integral_eq_lintegral_ofReal hint
+    (ae_of_all _ fun _ ↦ Real.rpow_nonneg ENNReal.toReal_nonneg _)]
+  refine lintegral_congr_ae ?_
+  filter_upwards [P.rnDeriv_lt_top Q] with x hx
+  rw [ENNReal.toReal_rpow, ENNReal.ofReal_toReal (ENNReal.rpow_ne_top_of_nonneg hα hx.ne)]
 
 /-- `∫⁻ a p d(P + Q) = a P(X)`, where `p` is the density of `P` with respect to `P + Q`. -/
 private lemma lintegral_const_mul_rnDeriv_self_add (P Q : Measure X) [SigmaFinite P]
@@ -289,6 +382,12 @@ theorem one_le_hellingerIntegral {P Q : Measure X} [IsProbabilityMeasure P]
   exact (ENNReal.add_le_add_iff_right
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top Q univ))).mp h
 
+/-- For `α ≤ 0`, the Hellinger integral of probability measures is at least `1`. -/
+theorem one_le_hellingerIntegral_of_nonpos {P Q : Measure X} [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] {α : ℝ} (hα : α ≤ 0) : 1 ≤ hellingerIntegral α P Q := by
+  rw [← hellingerIntegral_one_sub α Q P]
+  exact one_le_hellingerIntegral (by linarith)
+
 /-- For `0 < α < 1`, the Hellinger integral of σ-finite measures vanishes exactly when they are
 mutually singular. -/
 theorem hellingerIntegral_eq_zero_iff {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q] {α : ℝ}
@@ -358,19 +457,5 @@ theorem hellingerIntegral_eq_one_iff {P Q : Measure X} [IsProbabilityMeasure P]
           one_add_ofReal_mul_measure_univ P Q hα1.le]
     filter_upwards [hae, P.rnDeriv_lt_top (P + Q), Q.rnDeriv_lt_top (P + Q)] with x hx hp hq
     exact (ENNReal.ofReal_mul_eq_rpow_mul_rpow_one_sub_add_iff hα1 hp.ne hq.ne).mp hx
-
-/-- At order `1/2`, the Hellinger integral of finite measures is the Hellinger affinity. -/
-theorem hellingerIntegral_one_half (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
-    hellingerIntegral (1 / 2) P Q = ENNReal.ofReal (hellingerAffinity P Q) := by
-  rw [hellingerAffinity_def, ofReal_integral_eq_lintegral_ofReal
-    (Measure.integrable_sqrt_toReal_rnDeriv_mul P Q _) (ae_of_all _ fun _ ↦ Real.sqrt_nonneg _),
-    hellingerIntegral_def, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
-  refine lintegral_congr_ae ?_
-  filter_upwards [P.rnDeriv_lt_top (P + Q), Q.rnDeriv_lt_top (P + Q)] with x hp hq
-  rw [Real.sqrt_mul ENNReal.toReal_nonneg, ENNReal.ofReal_mul (Real.sqrt_nonneg _),
-    Real.sqrt_eq_rpow, Real.sqrt_eq_rpow,
-    ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by norm_num),
-    ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by norm_num),
-    ENNReal.ofReal_toReal hp.ne, ENNReal.ofReal_toReal hq.ne]
 
 end TauCeti

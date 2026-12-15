@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.OrientedC
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Orientation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.RigidOrientation
-import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.TotallyDisconnected
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 
@@ -73,8 +73,9 @@ chain systems representing the fundamental classes represent the same classes, a
 joined by a homotopy and give isomorphic DG Morse complexes
 (`TauCeti.Geometry.Manifold.Morse.DG.Representing`).
 
-The same argument works in every index difference once the boundary is collared, in particular when
-it is empty: a trajectory space with no broken trajectory has a unique fundamental class
+The same argument works in every index difference once the boundary is collared
+(`IsMorseSmale.existsUnique_isFundamentalClassRel_of_isCollared`), in particular when it is empty:
+a trajectory space with no broken trajectory has a unique fundamental class
 (`IsMorseSmale.existsUnique_isFundamentalClassRel_of_eq_empty`), the mod `2` fundamental class of a
 closed manifold when `k = ZMod 2`.
 
@@ -116,6 +117,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `exists_isRepresenting_of_subsingleton_units`: in index differences at most two, fundamental
   classes relative to the boundaries exist and are represented by a twisting chain system.
+* `existsUnique_isFundamentalClassRel_of_isCollared`: in every index difference, a trajectory space
+  with collared boundary has a unique fundamental class relative to the boundary.
 * `existsUnique_isFundamentalClassRel`: in index differences one and two, the fundamental class
   relative to the boundary is unique.
 * `existsUnique_isFundamentalClassRel_of_eq_empty`: in every index difference, a trajectory space
@@ -442,6 +445,23 @@ theorem exists_isRepresenting_of_subsingleton_units [Fintype (criticalPoints �
   h.exists_isRepresenting_compl_range hf hc hdense k hind
     (compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary (hX := hX) (c := c))
 
+/-- **Fundamental classes relative to a collared boundary**, in every index difference. If the
+boundary `∂L(x, y)` of a trajectory space with `ind y < ind x` is collared, then with coefficients
+in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, exactly one class of
+`H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` generates the local homology
+`H(L(x, y), L(x, y) ∖ {r}; k)` at every unbroken trajectory `r`. -/
+theorem existsUnique_isFundamentalClassRel_of_isCollared (k : Type) [CommRing k]
+    [Subsingleton kˣ] {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hyx : manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x)
+    (hcol : IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
+      hX.morseBrokenTrajectorySpace c x y)) :
+    ∃! μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+        (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
+        ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
+      IsFundamentalClassRel μ :=
+  h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc hdense k
+    (compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary x y) hyx hcol
+
 /-- **Fundamental classes relative to the boundary in index differences one and two.** With
 coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, exactly one class
 of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` generates the local homology
@@ -455,8 +475,7 @@ theorem existsUnique_isFundamentalClassRel (k : Type) [CommRing k] [Subsingleton
         (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
         ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
       IsFundamentalClassRel μ :=
-  h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc hdense k
-    (compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary x y) hyx
+  h.existsUnique_isFundamentalClassRel_of_isCollared hf hc hdense k hyx
     (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le hf hc hdense hyx hxy)
 
 /-- **The fundamental class of a trajectory space without broken trajectories.** If the trajectory
@@ -477,8 +496,7 @@ theorem existsUnique_isFundamentalClassRel_of_eq_empty (k : Type) [CommRing k] [
   have : IsEmpty ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) := by
     rw [hb]
     infer_instance
-  exact h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc hdense k
-    (compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary x y) hyx
+  exact h.existsUnique_isFundamentalClassRel_of_isCollared hf hc hdense k hyx
     (isCollared_of_isEmpty _)
 
 end Representing
@@ -516,16 +534,11 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
   have hw : w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y := by
     rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxy]
     exact notMem_empty w
-  rw [isRepresentingChain_iff] at ha
-  obtain ⟨a, rfl, ha⟩ := ha
-  have hμw := (isFundamentalClassRel_iff μ).1 hμ w hw
-  clear hμ
   -- The class has degree `(ind x - ind y - 1).toNat = 0`.
   generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
-    manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat = n at μ a ha hμw
+    manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat = n at μ ha hμ
   obtain rfl : n = 0 := by omega
-  rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
-  exact TopPair.isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top hw ha hμw
+  exact ha.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hμ hw
 
 /-- **Representing chain systems count rigid trajectories with coefficient `1`.** With
 coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, a twisting chain
