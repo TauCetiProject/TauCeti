@@ -15,13 +15,12 @@ import TauCeti.MeasureTheory.Measure.Support
 /-!
 # Support approximation under weak convergence of probability measures
 
-Weakly convergent pushforwards eventually give positive mass to every neighbourhood of a point of
-the limit support. Pulling such a neighbourhood back to a hereditarily Lindelöf source and
-intersecting it with the source support produces a nearby point of the image of that support.
-Hereditary Lindelöfness ensures both that a set of positive measure meets the support and that
-the support of a nonzero probability measure is nonempty. The resulting `Metric.infDist` bound is
-therefore an actual approximation, rather than the convention `Metric.infDist x ∅ = 0`. Compact
-metric sources are the main instance.
+Weakly convergent pushforwards approximate every point of the limit support by images of the
+moving source supports, provided each source support carries its measure. This condition makes
+positive-measure sets meet the support and makes the support of a nonzero probability measure
+nonempty. The resulting `Metric.infDist` bound is therefore an actual approximation, rather than
+the convention `Metric.infDist x ∅ = 0`. Hereditarily Lindelöf spaces, including compact metric
+spaces, satisfy the support condition automatically.
 
 ## Main results
 
@@ -38,14 +37,15 @@ namespace MeasureTheory.ProbabilityMeasure
 /-- If the pushforwards of probability measures `μs` along `f` converge weakly to the pushforward
 of `ν` along `g`, then every point `g y` with `y` in the support of `ν` is approximated by points
 of `f i '' (μs i).support`. The maps need only be ae measurable; the limit map is continuous at
-`y` so that `g y` belongs to the pushforward support. The moving source is hereditarily Lindelöf
-so that its sets of positive measure meet the support. -/
+`y` so that `g y` belongs to the pushforward support. Each moving source support is assumed
+conull, so positive-measure sets meet it and it is nonempty; thus `Metric.infDist` describes
+actual approximation rather than the empty-set convention. -/
 theorem tendsto_infDist_image_support_of_tendsto {ι : Type*} {Ω : ι → Type*} {Ω' Θ : Type*}
     [∀ i, TopologicalSpace (Ω i)] [∀ i, MeasurableSpace (Ω i)]
-    [∀ i, HereditarilyLindelofSpace (Ω i)]
     [TopologicalSpace Ω'] [MeasurableSpace Ω'] [PseudoMetricSpace Θ] [MeasurableSpace Θ]
     [OpensMeasurableSpace Θ] {l : Filter ι} {μs : ∀ i, ProbabilityMeasure (Ω i)}
     {ν : ProbabilityMeasure Ω'} {f : ∀ i, Ω i → Θ} {g : Ω' → Θ}
+    (hμs : ∀ i, (μs i : Measure (Ω i)).support ∈ ae (μs i : Measure (Ω i)))
     (hf : ∀ i, AEMeasurable (f i) (μs i)) (hg : AEMeasurable g ν)
     (h : Tendsto (fun i ↦ (μs i).map (f i)) l (𝓝 (ν.map g))) {y : Ω'}
     (hgy : ContinuousAt g y) (hy : y ∈ (ν : Measure Ω').support) :
@@ -62,11 +62,10 @@ theorem tendsto_infDist_image_support_of_tendsto {ι : Type*} {Ω : ι → Type*
     ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support h hw
       (ball_mem_nhds _ hε)
   filter_upwards [hpos] with i hi
-  rw [ProbabilityMeasure.toMeasure_map,
-    Measure.map_apply_of_aemeasurable (hf i) isOpen_ball.measurableSet] at hi
-  obtain ⟨z, hz, hzs⟩ := Measure.nonempty_inter_support_of_pos hi
+  rw [ProbabilityMeasure.map_apply' (μs i) (hf i) isOpen_ball.measurableSet] at hi
+  obtain ⟨z, hz, hzs⟩ := ((frequently_ae_mem_iff.2 hi.ne').and_eventually
+    (eventually_mem_set.2 (hμs i))).exists
   have him : f i z ∈ f i '' (μs i : Measure (Ω i)).support := mem_image_of_mem (f i) hzs
-  apply (infDist_lt_iff ⟨f i z, him⟩).2
-  exact ⟨f i z, him, by simpa only [mem_preimage, mem_ball, dist_comm] using hz⟩
+  exact (infDist_le_dist_of_mem him).trans_lt (mem_ball'.mp (mem_preimage.mp hz))
 
 end MeasureTheory.ProbabilityMeasure
