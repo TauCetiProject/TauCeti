@@ -72,6 +72,11 @@ private theorem mem_algebraicClosure_of_isOfFinOrder {Ω : Type*} [Field Ω] (P 
     [Algebra P Ω] {w : Ω} (hw : IsOfFinOrder w) : w ∈ algebraicClosure P Ω :=
   mem_algebraicClosure_iff.2 hw.isIntegral.tower_top.isAlgebraic
 
+/-- If `x ∉ K`, then no `x + c` with `c : K` vanishes. -/
+private theorem add_algebraMap_ne_zero {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] {x : Ω}
+    (hx : x ∉ Set.range (algebraMap K Ω)) (c : K) : x + algebraMap K Ω c ≠ 0 := fun hc ↦
+  hx ⟨-c, by rw [map_neg, neg_eq_iff_add_eq_zero, add_comm, hc]⟩
+
 section Conjugate
 
 /-! In this section `x ∉ K` lies in a field `Ω` over `K`, every `x + c` with `c : K` has a positive
@@ -92,8 +97,7 @@ private theorem isOfFinOrder_and_eq (c : K) :
       (1 - (1 + (z + algebraMap K Ω c)) / (1 + (x + algebraMap K Ω c))) /
         ((1 + (z + algebraMap K Ω c)) / (1 + (x + algebraMap K Ω c)) -
           (z + algebraMap K Ω c) / (x + algebraMap K Ω c)) := by
-  have hnot : ∀ d : K, x + algebraMap K Ω d ≠ 0 := fun d hd ↦
-    hx ⟨-d, by rw [map_neg, neg_eq_iff_add_eq_zero, add_comm, hd]⟩
+  have hnot := add_algebraMap_ne_zero hx
   have hx1 : 1 + (x + algebraMap K Ω c) ≠ 0 := by
     rw [← map_one (algebraMap K Ω), add_left_comm, ← map_add]
     exact hnot (1 + c)
@@ -102,13 +106,12 @@ private theorem isOfFinOrder_and_eq (c : K) :
     fun d ↦ by
       obtain ⟨n, hn, k, hk⟩ := h d
       have hq : aeval (x + algebraMap K Ω d) (X ^ n - C k) = 0 := by simp [hk]
-      obtain ⟨q, hq⟩ := minpoly.dvd K _ hq
-      have hz : aeval (z + algebraMap K Ω d) (X ^ n - C k) = 0 := by
-        have hd : IsConjRoot K (x + algebraMap K Ω d) (z + algebraMap K Ω d) :=
-          IsConjRoot.add_algebraMap d hconj
-        rw [hq, map_mul, hd.aeval_eq_zero, zero_mul]
-      rw [map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at hz
-      exact ⟨n, hn, by rw [hz, hk]⟩
+      have hz : aeval (z + algebraMap K Ω d) (X ^ n - C k) = 0 :=
+        aeval_eq_zero_of_dvd_aeval_eq_zero (minpoly.dvd K _ hq)
+          (hconj.add_algebraMap d).aeval_eq_zero
+      have hz' : (z + algebraMap K Ω d) ^ n = (x + algebraMap K Ω d) ^ n := by
+        simpa [sub_eq_zero, hk] using hz
+      exact ⟨n, hn, hz'.symm⟩
   obtain ⟨r, hr, hpr⟩ := hpow c
   obtain ⟨s, hs, hps⟩ := hpow (1 + c)
   simp only [map_add, map_one] at hps
@@ -144,7 +147,7 @@ private theorem false_of_charZero [CharZero Ω] : False := by
   have hzQ : z ∈ algebraicClosure ℚ Ω := by
     obtain ⟨hε, -, -⟩ := isOfFinOrder_and_eq hx h hxz hconj 0
     simp only [map_zero, add_zero] at hε
-    have hx0 : x ≠ 0 := fun h0 ↦ hx ⟨0, by rw [map_zero, h0]⟩
+    have hx0 : x ≠ 0 := by simpa using add_algebraMap_ne_zero hx 0
     simpa [hx0] using mul_mem (mem_algebraicClosure_of_isOfFinOrder ℚ hε) hxQ
   let F := IntermediateField.adjoin ℚ ({x, z} : Set Ω)
   have : FiniteDimensional ℚ F := IntermediateField.finiteDimensional_adjoin <| by
@@ -179,7 +182,8 @@ private theorem false_of_charZero [CharZero Ω] : False := by
   obtain ⟨-, -, hb⟩ := isOfFinOrder_and_eq hx h hxz hconj (b : K)
   simp only [Prod.mk.injEq] at he
   rw [he.1, he.2, ← hb] at ha
-  exact hab (by simpa using ha)
+  -- Cancel `x`; the casts `ℤ → Ω` are injective in characteristic zero.
+  exact hab (Int.cast_injective (by simpa only [map_intCast] using add_left_cancel ha))
 
 end Conjugate
 
@@ -218,9 +222,7 @@ theorem kaplansky_field_lemma (p : ℕ) [CharP L p] [Algebra (ZMod p) L]
   have h' : ∀ c : K, ∃ n, 0 < n ∧ (algebraMap L Ω y + algebraMap K Ω c) ^ n ∈
       Set.range (algebraMap K Ω) := fun c ↦ by
     obtain ⟨n, hn, k, hk⟩ := h (y + algebraMap K L c)
-    refine ⟨n, hn, k, ?_⟩
-    rw [IsScalarTower.algebraMap_apply K L Ω, hk, map_pow, map_add,
-      ← IsScalarTower.algebraMap_apply]
+    exact ⟨n, hn, k, by simp [IsScalarTower.algebraMap_apply K L Ω, hk]⟩
   have hp : p ≠ 0 := by
     rintro rfl
     have : CharZero L := CharP.charP_to_charZero L
