@@ -41,9 +41,10 @@ constant cap, of action `0` (`TauCeti.Floer.SphericalCapClass.action_zero_mk_ref
 
 **The energy at cap classes.** Let `γ'` and `γ` be the loops to which the loops of `u` along the
 other input and the output converge, `κ'` and `κ` cap classes of them, and `κ_c` the constant cap
-class at `u(c_q)`. Then
-- the energy is `E(u) = A_{H_q'}(γ', κ') - A_{H_∞}(γ, κ) + a(A) - ∫_S R_{K_L}(u)`, where `A` is the
-  class of `u` relative to `κ_c`, `κ'` and `κ`
+class at `u(c_q)`, and let the symplectic area density of `u` be integrable over `S`. Then
+- if the energy density of `u` is also integrable over `S`, the energy is
+  `E(u) = A_{H_q'}(γ', κ') - A_{H_∞}(γ, κ) + a(A) - ∫_S R_{K_L}(u)`, where `A` is the class of `u`
+  relative to `κ_c`, `κ'` and `κ`
   (`integral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_eq_action_sub_action_`
   `of_cylindrical`, and
   `integral_floerEnergyDensity_plumbedPerturbation_single_inf_one_eq_action_sub_action_`
