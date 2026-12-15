@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
+public import TauCeti.Topology.Algebra.Group.Connected
+import Mathlib.MeasureTheory.Group.MeasurableEquiv
 -- Proof-only: continuity of a parametric integral under a uniform bound.
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -21,6 +23,11 @@ is finite: `g ↦ ∫ x, f (g • x) ∂ν` is continuous for every bounded cont
 finite measure preserved by the action of an element `a` whose integer powers `a ^ n` are dense
 is invariant under the whole group. For left translation of a group on itself, this says that
 the measure is left-invariant.
+
+## Main definitions
+
+* `MeasureTheory.Measure.smulStabilizer`: the subgroup that preserves the measure.
+* `MeasureTheory.Measure.connectedSmulStabilizer`: its identity component in the ambient group.
 
 ## Main results
 
@@ -41,6 +48,8 @@ open Set Topology
 open scoped BoundedContinuousFunction
 
 namespace MeasureTheory.Measure
+
+section ClosedSet
 
 variable {M G X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
   [HasOuterApproxClosed X]
@@ -114,5 +123,89 @@ theorem isMulLeftInvariant_of_denseRange_zpow [Group G] [TopologicalSpace G]
     [IsFiniteMeasure ν] (hν : ν.map (a * ·) = ν) : IsMulLeftInvariant ν :=
   have := smulInvariantMeasure_of_denseRange_zpow ha hν
   ⟨fun g ↦ (measurePreserving_smul g ν).map_eq⟩
+
+end ClosedSet
+
+variable {G X : Type*} [Group G] [MulAction G X] [MeasurableSpace X] {μ : Measure X}
+
+section Stabilizer
+
+variable [MeasurableConstSMul G X]
+
+variable (G μ) in
+/-- The subgroup of elements whose action preserves the measure. -/
+noncomputable def smulStabilizer : Subgroup G :=
+  (MulAction.stabilizer Gᵈᵐᵃ μ).comap (MulEquiv.inv' G).toMonoidHom
+
+/-- An element stabilizes a measure exactly when its action preserves that measure. -/
+@[simp]
+theorem mem_smulStabilizer {g : G} :
+    g ∈ μ.smulStabilizer G ↔ MeasurePreserving (g • ·) μ μ := by
+  -- The domain action uses an inverse, and the comap supplies the other inverse.
+  -- Unfold both here because the action uses the domain synonym for the opposite group.
+  change μ.map ((g⁻¹)⁻¹ • ·) = μ ↔ _
+  rw [inv_inv]
+  exact ⟨fun h ↦ ⟨measurable_const_smul g, h⟩, fun h ↦ h.map_eq⟩
+
+/-- A subgroup lies in the stabilizer exactly when it preserves the measure. -/
+theorem le_smulStabilizer_iff {U : Subgroup G} :
+    U ≤ μ.smulStabilizer G ↔ SMulInvariantMeasure U X μ := by
+  have hi : (∀ u : U, MeasurePreserving (u • ·) μ μ) ↔ SMulInvariantMeasure U X μ :=
+    (smulInvariantMeasure_tfae U μ).out 7 1
+  rw [← hi]
+  exact ⟨fun h u ↦ mem_smulStabilizer.mp (h u.property),
+    fun h g hg ↦ mem_smulStabilizer.mpr (h ⟨g, hg⟩)⟩
+
+instance : SMulInvariantMeasure (μ.smulStabilizer G) X μ :=
+  le_smulStabilizer_iff.mp le_rfl
+
+variable [TopologicalSpace G] [IsTopologicalGroup G]
+
+variable (G μ) in
+/-- The connected component of the identity in the stabilizer of the measure. -/
+noncomputable def connectedSmulStabilizer : Subgroup G :=
+  (μ.smulStabilizer G).ambientConnectedComponentOfOne
+
+/-- The connected stabilizer is the ambient identity component of the stabilizer. -/
+theorem connectedSmulStabilizer_def :
+    μ.connectedSmulStabilizer G = (μ.smulStabilizer G).ambientConnectedComponentOfOne := (rfl)
+
+/-- Membership in the connected stabilizer is membership in the component of the identity. -/
+@[simp]
+theorem mem_connectedSmulStabilizer {g : G} :
+    g ∈ μ.connectedSmulStabilizer G ↔
+      g ∈ connectedComponentIn (μ.smulStabilizer G : Set G) 1 := by
+  rw [connectedSmulStabilizer_def, ← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
+
+instance : SMulInvariantMeasure (μ.connectedSmulStabilizer G) X μ :=
+  le_smulStabilizer_iff.mp (μ.smulStabilizer G).ambientConnectedComponentOfOne_le
+
+instance : ConnectedSpace (μ.connectedSmulStabilizer G) :=
+  isConnected_iff_connectedSpace.mp
+    ⟨⟨1, (μ.connectedSmulStabilizer G).one_mem⟩,
+      (μ.smulStabilizer G).isPreconnected_ambientConnectedComponentOfOne⟩
+
+/-- A connected subgroup that preserves the measure lies in its connected stabilizer. -/
+theorem le_connectedSmulStabilizer {U : Subgroup G} [ConnectedSpace U]
+    [SMulInvariantMeasure U X μ] : U ≤ μ.connectedSmulStabilizer G := by
+  rw [connectedSmulStabilizer_def, ← SetLike.coe_subset_coe,
+    Subgroup.coe_ambientConnectedComponentOfOne]
+  have hU : IsPreconnected (U : Set G) := isPreconnected_iff_preconnectedSpace.mpr inferInstance
+  exact hU.subset_connectedComponentIn U.one_mem
+    (SetLike.coe_subset_coe.mpr (le_smulStabilizer_iff.mpr inferInstance))
+
+end Stabilizer
+
+variable (G μ) in
+/-- The stabilizer of a finite measure is closed for a continuous action. -/
+theorem isClosed_smulStabilizer [TopologicalSpace G] [FirstCountableTopology G]
+    [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X] [HasOuterApproxClosed X]
+    [IsFiniteMeasure μ] : IsClosed (μ.smulStabilizer G : Set G) := by
+  have h : (μ.smulStabilizer G : Set G) = {g : G | μ.map (g • ·) = μ} := by
+    ext g
+    rw [SetLike.mem_coe, mem_smulStabilizer, Set.mem_ofPred_eq]
+    exact ⟨fun hg ↦ hg.map_eq, fun hg ↦ ⟨(continuous_const_smul g).measurable, hg⟩⟩
+  rw [h]
+  exact μ.isClosed_setOf_map_smul_eq_self
 
 end MeasureTheory.Measure
