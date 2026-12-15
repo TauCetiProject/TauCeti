@@ -68,7 +68,8 @@ has no term of degree `0`.
   coefficients.**
 * `TauCeti.coeff_toGradedCompletion`: the terms of the image of `a` in the completion are the
   homogeneous components of `a`.
-* `TauCeti.coeff_toGradedCompletion_truncate`, `TauCeti.gradedCompletion.jet_eq_jet_iff` and
+* `TauCeti.gradedCompletion.coe_decompose_truncate`, `TauCeti.coeff_toGradedCompletion_truncate`,
+  `TauCeti.gradedCompletion.jet_eq_jet_iff` and
   `TauCeti.gradedCompletion.eq_of_forall_jet_eq`: the truncation `g₀ + ⋯ + g_(N-1)` has the terms
   of `g` of degree less than `N` and no others, the `N`-jet remembers exactly the terms of degree
   less than `N`, and an element of the completion is determined by its jets.
@@ -247,15 +248,23 @@ noncomputable def gradedCompletion.truncate (N : ℕ) (g : gradedCompletion 𝒜
   (decompose 𝒜).symm <| DFinsupp.mk (Finset.range N) fun n =>
     ⟨coeff n (g : PowerSeries A), (mem_gradedCompletion_iff 𝒜).1 g.prop n⟩
 
+variable {𝒜} in
+/-- The homogeneous component of degree `m` of the truncation `g₀ + ⋯ + g_(N-1)` is the term of `g`
+of degree `m` when `m < N`, and vanishes otherwise. -/
+@[simp]
+theorem gradedCompletion.coe_decompose_truncate (N m : ℕ) (g : gradedCompletion 𝒜) :
+    (decompose 𝒜 (gradedCompletion.truncate N g) m : A) =
+      if m < N then coeff m (g : PowerSeries A) else 0 := by
+  rw [gradedCompletion.truncate, Equiv.apply_symm_apply, DFinsupp.mk_apply]
+  simp only [Finset.mem_range]
+  split_ifs <;> rfl
+
 /-- The terms of the truncation `g₀ + ⋯ + g_(N-1)` are those of `g` in the degrees less than `N`,
 and vanish in the degrees at least `N`. -/
 theorem coeff_toGradedCompletion_truncate (N m : ℕ) (g : gradedCompletion 𝒜) :
     coeff m (toGradedCompletion 𝒜 (gradedCompletion.truncate N g) : PowerSeries A) =
       if m < N then coeff m (g : PowerSeries A) else 0 := by
-  rw [coeff_toGradedCompletion, gradedCompletion.truncate, Equiv.apply_symm_apply,
-    DFinsupp.mk_apply]
-  simp only [Finset.mem_range]
-  split_ifs <;> rfl
+  rw [coeff_toGradedCompletion, gradedCompletion.coe_decompose_truncate]
 
 end TauCeti
 
