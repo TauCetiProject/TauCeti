@@ -20,15 +20,17 @@ A system of conservation laws `∂ₜu + Σⱼ ∂ⱼfⱼ(u) = 0` has states in 
 flux `f = (fⱼ)ⱼ`, a family of maps `E → E`. An *entropy pair* on a set of states `U` is a scalar
 function `η`, the entropy, with scalar functions `qⱼ`, the entropy fluxes, such that
 `Dqⱼ(u) = Dη(u) ∘ Dfⱼ(u)` at every `u ∈ U`; in coordinates this is `∇qⱼ = Dfⱼᵀ∇η`. Along classical
-solutions an entropy pair is itself conserved, `∂ₜη(u) + Σⱼ ∂ⱼqⱼ(u) = 0`, and the inequality
+solutions an entropy pair is itself conserved, `∂ₜη(u) + Σⱼ ∂ⱼqⱼ(u) = 0`. For a convex entropy
+`η` (or for every pair in a family of convex entropy pairs), the inequality
 `∂ₜη(u) + Σⱼ ∂ⱼqⱼ(u) ≤ 0` in the sense of distributions is the admissibility criterion for weak
-solutions. The compatibility of `η` with `f` forces a symmetry: by the Friedrichs–Lax theorem the
-bilinear form `D²η(u)(Dfⱼ(u) ·, ·)` is symmetric, so a strictly convex entropy symmetrizes the
-system.
+solutions; the predicate defined here imposes no convexity. The compatibility of `η` with `f`
+forces a symmetry: by the Friedrichs–Lax theorem the bilinear form `D²η(u)(Dfⱼ(u) ·, ·)` is
+symmetric, so an entropy with positive definite Hessian `D²η(u)` symmetrizes the system.
 
 ## Main definitions
 
-* `TauCeti.IsEntropyPair f U η q`: `(η, q)` is an entropy pair of the flux `f` on `U`.
+* `TauCeti.IsEntropyPair f U η q`: `(η, q)` is an entropy pair of the flux `f` on `U`, unfolded
+  by `TauCeti.isEntropyPair_def`.
 
 ## Main results
 
@@ -48,7 +50,8 @@ system.
 * `TauCeti.exists_isEntropyPair_quadratic_iff`: for a linear flux `fⱼ = Aⱼ` and a symmetric
   bilinear form `S`, the quadratic function `u ↦ S(u, u)/2` is an entropy exactly when every
   `S(Aⱼ ·, ·)` is symmetric, with entropy fluxes `u ↦ S(u, Aⱼu)/2`
-  (`TauCeti.isEntropyPair_quadratic`). So positive definite quadratic entropies are symmetrizers.
+  (`TauCeti.isEntropyPair_quadratic`). So a quadratic entropy with positive definite `S` is a
+  symmetrizer.
 * `TauCeti.isEntropyPair_pSystem`: the mechanical energy `u²/2 + P(v)` with `P′ = -p` and the flux
   `p(v)u` form an entropy pair of the p-system `v_t - u_x = 0`, `u_t + p(v)_x = 0`.
 * `TauCeti.isEntropyPair_shallowWater`: the energy `m²/(2h) + gh²/2` and the flux
@@ -77,6 +80,13 @@ derivative `Dη(u) ∘ Dfⱼ(u)`, the coordinate-free form of `∇qⱼ = Dfⱼ�
 def IsEntropyPair (f : ι → E → E) (U : Set E) (η : E → ℝ) (q : ι → E → ℝ) : Prop :=
   ∀ u ∈ U, DifferentiableAt ℝ η u ∧ ∀ j, DifferentiableAt ℝ (f j) u ∧
     HasFDerivAt (q j) ((fderiv ℝ η u).comp (fderiv ℝ (f j) u)) u
+
+/-- Unfolding `IsEntropyPair`: `(η, q)` is an entropy pair of `f` on `U` exactly when at every
+`u ∈ U` the entropy and every flux component are differentiable and `Dqⱼ(u) = Dη(u) ∘ Dfⱼ(u)`. -/
+theorem isEntropyPair_def {f : ι → E → E} {U : Set E} {η : E → ℝ} {q : ι → E → ℝ} :
+    IsEntropyPair f U η q ↔ ∀ u ∈ U, DifferentiableAt ℝ η u ∧ ∀ j, DifferentiableAt ℝ (f j) u ∧
+      HasFDerivAt (q j) ((fderiv ℝ η u).comp (fderiv ℝ (f j) u)) u :=
+  Iff.rfl
 
 namespace IsEntropyPair
 
@@ -216,9 +226,9 @@ theorem fderiv_fderiv_entropyFlux_apply (h : IsEntropyPair f U η q) (hU : U ∈
 
 /-- **Friedrichs–Lax.** If `(η, q)` is an entropy pair of `f` on a neighbourhood of `u` and `Dfⱼ`
 is differentiable at `u`, then the bilinear form `D²η(u)(Dfⱼ(u) ·, ·)` is symmetric:
-`D²η(u)(Dfⱼ(u) v, w) = D²η(u)(Dfⱼ(u) w, v)`. No convexity is needed; for a strictly convex `η`
-this says that `D²η` symmetrizes the system. (Where `Dη` is not differentiable at `u`, both sides
-are `0` by the convention for `fderiv`.) -/
+`D²η(u)(Dfⱼ(u) v, w) = D²η(u)(Dfⱼ(u) w, v)`. No convexity is needed; when `D²η(u)` is positive
+definite this says that `D²η(u)` symmetrizes the system at `u`. (Where `Dη` is not
+differentiable at `u`, both sides are `0` by the convention for `fderiv`.) -/
 theorem isSymm_hessian_comp_fderiv (h : IsEntropyPair f U η q) (hU : U ∈ 𝓝 u) (j : ι)
     (hf : DifferentiableAt ℝ (fderiv ℝ (f j)) u) (v w : E) :
     fderiv ℝ (fderiv ℝ η) u (fderiv ℝ (f j) u v) w =
@@ -256,15 +266,6 @@ section Linear
 
 variable {S : E →L[ℝ] E →L[ℝ] ℝ}
 
-/-- The quadratic function `u ↦ S(u, u)/2` of a symmetric bilinear form has derivative `S u`. -/
-private theorem hasFDerivAt_quadratic (hS : ∀ v w, S v w = S w v) (u : E) :
-    HasFDerivAt (fun u ↦ S u u / 2) (S u) u := by
-  convert (S.hasFDerivAt_apply_self u).mul_const (2⁻¹ : ℝ) using 1
-  · simp [div_eq_mul_inv]
-  · ext v
-    simp [hS v u]
-    ring
-
 /-- **Quadratic entropies of linear systems.** If `S` is a symmetric bilinear form and every
 `S(Aⱼ ·, ·)` is symmetric, then `u ↦ S(u, u)/2` is an entropy of the linear flux `fⱼ = Aⱼ`, with
 entropy fluxes `u ↦ S(u, Aⱼu)/2`. -/
@@ -272,7 +273,8 @@ theorem isEntropyPair_quadratic (hS : ∀ v w, S v w = S w v) {A : ι → E →L
     (hSA : ∀ j v w, S (A j v) w = S (A j w) v) (U : Set E) :
     IsEntropyPair (fun j ↦ A j) U (fun u ↦ S u u / 2) fun j u ↦ S u (A j u) / 2 := by
   refine IsEntropyPair.of_hasFDerivAt (η' := S) (f' := fun j _ ↦ A j)
-    (fun u _ ↦ hasFDerivAt_quadratic hS u) (fun j u _ ↦ (A j).hasFDerivAt) fun j u _ ↦ ?_
+    (fun u _ ↦ S.hasFDerivAt_apply_self_div_two_of_symm hS u) (fun j u _ ↦ (A j).hasFDerivAt)
+    fun j u _ ↦ ?_
   have h := ((S.hasFDerivAt (x := u)).clm_apply (A j).hasFDerivAt).mul_const (2⁻¹ : ℝ)
   convert h using 1
   · simp [div_eq_mul_inv]
@@ -282,16 +284,18 @@ theorem isEntropyPair_quadratic (hS : ∀ v w, S v w = S w v) {A : ι → E →L
     rw [hS v (A j u), hSA j u v, hS (A j v) u]
     ring
 
-/-- **Quadratic entropies are symmetrizers.** On a set of states with nonempty interior, the
+/-- **Quadratic entropies and symmetrizers.** On a set of states with nonempty interior, the
 quadratic function `u ↦ S(u, u)/2` of a symmetric bilinear form `S` is an entropy of the linear
-flux `fⱼ = Aⱼ` exactly when every `S(Aⱼ ·, ·)` is symmetric. -/
+flux `fⱼ = Aⱼ` exactly when every `S(Aⱼ ·, ·)` is symmetric; so when `S` is positive definite,
+it is an entropy exactly when `S` symmetrizes the system. -/
 theorem exists_isEntropyPair_quadratic_iff (hS : ∀ v w, S v w = S w v) {A : ι → E →L[ℝ] E}
     {U : Set E} (hU : (interior U).Nonempty) :
     (∃ q, IsEntropyPair (fun j ↦ A j) U (fun u ↦ S u u / 2) q) ↔
       ∀ j v w, S (A j v) w = S (A j w) v := by
   refine ⟨fun ⟨q, h⟩ j v w ↦ ?_, fun hSA ↦ ⟨_, isEntropyPair_quadratic hS hSA U⟩⟩
   obtain ⟨u, hu⟩ := hU
-  have hη : fderiv ℝ (fun u ↦ S u u / 2) = S := funext fun u ↦ (hasFDerivAt_quadratic hS u).fderiv
+  have hη : fderiv ℝ (fun u ↦ S u u / 2) = S :=
+    funext fun u ↦ (S.hasFDerivAt_apply_self_div_two_of_symm hS u).fderiv
   have hA : fderiv ℝ (A j) = fun _ ↦ A j := funext fun _ ↦ (A j).fderiv
   have hsymm := h.isSymm_hessian_comp_fderiv (mem_interior_iff_mem_nhds.mp hu) j
     (by simp only [hA]; exact differentiableAt_const _) v w
