@@ -133,32 +133,29 @@ theorem symmetricTensorsCoproduct_comp_symmetricTensorsBaseChangeEquiv (a b : �
   apply (LinearMap.cancel_right
     ((symmetricTensorEquiv R M (a + b)).baseChange R S _ _).surjective).mp
   simp only [LinearEquiv.coe_baseChange, toLinearMap_symmetricTensorEquiv]
-  apply LinearMap.ext
-  intro x
-  simp only [LinearMap.comp_apply]
-  -- Compare the input and transport the homogeneous coproduct across scalar extension.
-  rw [← LinearMap.comp_apply _ ((symmetricTensorMap R M (a + b)).baseChange S),
-    symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap, LinearMap.comp_apply,
-    ← LinearMap.comp_apply (symmetricTensorsCoproduct S (S ⊗[R] M) a b),
-    symmetricTensorsCoproduct_comp_symmetricTensorMap, LinearMap.comp_apply,
-    ← LinearMap.comp_apply (homogeneousCoproduct S (S ⊗[R] M) a b),
-    homogeneousCoproduct_comp_baseChangeHomogeneousEquiv]
-  -- Distribute scalar extension and compare the two output factors.
-  rw [← LinearMap.comp_apply (LinearMap.baseChange S _), ← LinearMap.baseChange_comp,
-    symmetricTensorsCoproduct_comp_symmetricTensorMap, LinearMap.baseChange_comp]
-  simp only [LinearMap.comp_apply]
-  have hdist := LinearMap.congr_fun
-    (distribBaseChange_comp_baseChange_map (A := S)
-      (symmetricTensorMap R M a) (symmetricTensorMap R M b))
-    ((homogeneousCoproduct R M a b).baseChange S x)
-  simp only [LinearMap.comp_apply] at hdist
-  rw [hdist]
-  rw [← LinearMap.comp_apply (TensorProduct.map
-      (symmetricTensorsBaseChangeEquiv R M S a).toLinearMap
-      (symmetricTensorsBaseChangeEquiv R M S b).toLinearMap),
-    ← TensorProduct.map_comp, ← LinearMap.comp_apply (TensorProduct.map
-      (symmetricTensorMap S (S ⊗[R] M) a) (symmetricTensorMap S (S ⊗[R] M) b)),
-    ← TensorProduct.map_comp, symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap,
-    symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap]
+  let Δ := (homogeneousCoproduct R M a b).baseChange S
+  let d := (distribBaseChange R S (homogeneousSubmodule (R := R) (M := M) a)
+    (homogeneousSubmodule (R := R) (M := M) b)).toLinearMap
+  calc
+    _ = (TensorProduct.map (symmetricTensorMap S (S ⊗[R] M) a)
+            (symmetricTensorMap S (S ⊗[R] M) b) ∘ₗ
+          TensorProduct.map (baseChangeHomogeneousEquiv R M S a).toLinearMap
+            (baseChangeHomogeneousEquiv R M S b).toLinearMap) ∘ₗ (d ∘ₗ Δ) := by
+      rw [LinearMap.comp_assoc, symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap,
+        ← LinearMap.comp_assoc, symmetricTensorsCoproduct_comp_symmetricTensorMap,
+        LinearMap.comp_assoc, homogeneousCoproduct_comp_baseChangeHomogeneousEquiv]
+      simp only [d, Δ, LinearMap.comp_assoc]
+    _ = (TensorProduct.map (symmetricTensorsBaseChangeEquiv R M S a).toLinearMap
+            (symmetricTensorsBaseChangeEquiv R M S b).toLinearMap ∘ₗ
+          TensorProduct.map ((symmetricTensorMap R M a).baseChange S)
+            ((symmetricTensorMap R M b).baseChange S)) ∘ₗ (d ∘ₗ Δ) := by
+      simp only [← TensorProduct.map_comp,
+        symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap]
+    _ = _ := by
+      have hdist := distribBaseChange_comp_baseChange_map (A := S)
+        (symmetricTensorMap R M a) (symmetricTensorMap R M b)
+      rw [LinearMap.comp_assoc, ← LinearMap.comp_assoc _ d, ← hdist]
+      simp only [LinearMap.comp_assoc, ← LinearMap.baseChange_comp, Δ,
+        symmetricTensorsCoproduct_comp_symmetricTensorMap]
 
 end TauCeti.TensorPower
