@@ -136,9 +136,7 @@ private theorem apply_mem_rootSpace_of_symm_cartanElement (i : I)
   have hχ : (⇑α - α (R.coroot i) • (Matrix.of fun x _ => R.root i x).col (R.coroot i)) =
       ⇑(R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i α) := by
     ext x
-    rw [R.simpleReflection_apply_apply, R.simpleCoreflection_apply, map_sub, map_smul,
-      Pi.sub_apply, Pi.smul_apply, Matrix.col_apply, Matrix.of_apply, smul_eq_mul, smul_eq_mul,
-      mul_comm]
+    simp [R.simpleReflection_apply_apply, R.simpleCoreflection_apply, mul_comm]
   rwa [rootSpace_def, ← hχ]
 
 /-- The Weyl automorphism carries a root vector to the reflected root space. -/
