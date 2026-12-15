@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LittleWedderburn
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Admissible
 import Mathlib.RepresentationTheory.Invariants
@@ -128,8 +127,7 @@ intertwining maps from an irreducible representation to an admissible one. -/
 theorem IsIrreducible.finite_intertwiningMap_of_isAdmissible [Finite k] [ρ.IsIrreducible]
     [IsAdmissible σ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
     Finite (IntertwiningMap ρ σ) :=
-  have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := σ) hG
-  Module.finite_of_finite k
+  (IsAdmissible.hasFiniteMultiplicities hG).finite_intertwiningMap ρ
 
 /-- **The endomorphism ring of an irreducible admissible representation over a finite field is a
 field.** Let `G` have a compact open subgroup and `k` be finite. For an irreducible admissible
@@ -137,14 +135,8 @@ representation `ρ` of `G` over `k`, the ring `End_G(ρ)` of intertwining endomo
 it is finite by `Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`. -/
 theorem IsIrreducible.isField_intertwiningMap_self_of_isAdmissible [Finite k] [ρ.IsIrreducible]
     [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
-    IsField (IntertwiningMap ρ ρ) := by
-  -- `End_G(ρ)` is a division ring by Schur's lemma and finite, hence a field by Wedderburn's
-  -- little theorem.
-  have := IsIrreducible.finite_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
-  -- Transport the field structure of the finite division ring `End_{k[G]}(ρ)` along `≃ₐ`.
-  let e := IntertwiningMap.equivAlgEnd ρ
-  have : Finite (Module.End k[G] ρ.asModule) := Finite.of_equiv _ e.toEquiv
-  exact MulEquiv.isField (Field.toIsField (Module.End k[G] ρ.asModule)) e.toMulEquiv
+    IsField (IntertwiningMap ρ ρ) :=
+  (IsAdmissible.hasFiniteMultiplicities hG).isField_intertwiningMap_self
 
 end Field
 
