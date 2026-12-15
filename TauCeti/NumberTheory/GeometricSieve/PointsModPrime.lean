@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.Polynomial.Degree.Defs
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Defs
@@ -43,8 +46,12 @@ so `#Y(𝔽_p) ≤ (∏ⱼ deg Qⱼ) · p ^ e`.
 
 ## Main results
 
+* `TauCeti.GeometricSieve.exists_leadingCoeff_eq_C_mul_eval₂_mem`: the integral equations `Qⱼ`
+  and forms `L` above, which the large-prime half of the geometric sieve also uses.
 * `TauCeti.GeometricSieve.exists_ncard_zmod_points_le_of_ringKrullDim_map_le`: the bound when the
   generic fibre has dimension at most `d`.
+* `TauCeti.GeometricSieve.ringKrullDim_quotient_map_map_intCastRingHom_le`: if `Y` has dimension
+  at most `d + 1`, its generic fibre has dimension at most `d`.
 * `TauCeti.GeometricSieve.exists_ncard_zmod_points_le`: the bound when `Y` has dimension at most
   `d + 1`, that is, codimension at least `n - d` in `𝔸ⁿ_ℤ`.
 
@@ -102,22 +109,25 @@ private theorem ncard_setOf_forall_aeval_eval₂_eq_zero_le [Fintype ι] {e : �
     _ = (∏ j, (Q j).natDegree) * p ^ e := by
         simp [mul_comm]
 
-/-- **Points modulo `p` of the integral equations of a variety over `ℚ`.** If `ℚ[ι] ⧸ J` has
-Krull dimension at most `d`, there are integral polynomials `G j` lying in `J` whose common zeros
-in `𝔽_p ^ ι` number `O(p ^ d)` for all large primes `p`. -/
-private theorem exists_map_mem_forall_ncard_le [Finite ι] (J : Ideal (MvPolynomial ι ℚ)) {d : ℕ}
-    (hd : ringKrullDim (MvPolynomial ι ℚ ⧸ J) ≤ d) :
-    ∃ (G : ι → MvPolynomial ι ℤ) (K M₀ : ℕ), (∀ j, map (Int.castRingHom ℚ) (G j) ∈ J) ∧
-      ∀ p : ℕ, p.Prime → M₀ < p → {a : ι → ZMod p | ∀ j, aeval a (G j) = 0}.ncard ≤ K * p ^ d := by
+/-- **Integral equations of a Noether normalization.** Let `I` be an ideal of `ℤ[ι]` whose generic
+fibre `ℚ[ι] ⧸ I ℚ[ι]` has Krull dimension at most `d`. There are integral linear forms
+`Lᵢ = ∑ₖ Mᵢₖ xₖ`, `i < e`, with `e ≤ d`, and for each coordinate `xⱼ` a polynomial
+`Qⱼ ∈ ℤ[y₁, …, y_e][T]` whose leading coefficient is a nonzero integer `cⱼ`, such that a nonzero
+integer multiple of `Qⱼ(L; xⱼ)` lies in `I`. -/
+theorem exists_leadingCoeff_eq_C_mul_eval₂_mem [Fintype ι] (I : Ideal (MvPolynomial ι ℤ)) {d : ℕ}
+    (hd : ringKrullDim (MvPolynomial ι ℚ ⧸ I.map (map (Int.castRingHom ℚ))) ≤ d) :
+    ∃ (e : ℕ) (M : Matrix (Fin e) ι ℤ) (Q : ι → Polynomial (MvPolynomial (Fin e) ℤ))
+      (c n : ι → ℤ), e ≤ d ∧ (∀ j, c j ≠ 0) ∧ (∀ j, (Q j).leadingCoeff = C (c j)) ∧
+      (∀ j, n j ≠ 0) ∧ ∀ j,
+        C (n j) * (Q j).eval₂ (aeval fun i ↦ ∑ k, C (M i k) * X k).toRingHom (X j) ∈ I := by
   classical
-  let := Fintype.ofFinite ι
+  set J := I.map (map (Int.castRingHom ℚ))
   by_cases hJ : J = ⊤
-  · -- The unit ideal: take `G j = 1`, which has no zeros unless `ι` is empty.
-    refine ⟨fun _ ↦ 1, 1, 0, fun _ ↦ hJ ▸ Submodule.mem_top, fun p hp _ ↦ ?_⟩
-    have := Fact.mk hp
-    rcases isEmpty_or_nonempty ι with hι | hι
-    · exact (Set.ncard_le_one_of_subsingleton _).trans (by simpa using Nat.one_le_pow _ _ hp.pos)
-    · simp
+  · -- The empty generic fibre: a nonzero integer lies in `I`, and `Qⱼ = 1` will do.
+    obtain ⟨m, hm, hmI⟩ := exists_C_mul_mem_of_map_mem (K := ℚ) I (g := 1)
+      (by rw [map_one, algebraMap_int_eq]; exact (Ideal.eq_top_iff_one J).mp hJ)
+    refine ⟨0, 0, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ m, Nat.zero_le _, fun _ ↦ one_ne_zero,
+      fun _ ↦ by simp, fun _ ↦ nonZeroDivisors.ne_zero hm, fun _ ↦ by simpa using hmI⟩
   have : Nontrivial (MvPolynomial ι ℚ ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ
   let x : ι → MvPolynomial ι ℚ ⧸ J := fun j ↦ Ideal.Quotient.mk J (X j)
   have hx : (aeval (R := ℚ) x).Finite := by
@@ -129,22 +139,21 @@ private theorem exists_map_mem_forall_ncard_le [Finite ι] (J : Ideal (MvPolynom
   have hed : e ≤ d := by exact_mod_cast hdim ▸ hd
   obtain ⟨M, hM⟩ := exists_finite_aeval_sum_algebraMap_smul (R := ℤ) x Cq hCq
   -- The integral linear forms `L` of the normalization, read through `ℤ[ι] → ℚ[ι] ⧸ J`.
-  let L : Fin e → MvPolynomial ι ℤ := fun i ↦ ∑ j, C (M i j) * X j
+  let L : Fin e → MvPolynomial ι ℤ := fun i ↦ ∑ k, C (M i k) * X k
   have hL : ((Ideal.Quotient.mk J).comp (map (Int.castRingHom ℚ))).comp (aeval L).toRingHom =
-      (aeval fun i ↦ ∑ j, algebraMap ℤ ℚ (M i j) • x j).toRingHom.comp
+      (aeval fun i ↦ ∑ k, algebraMap ℤ ℚ (M i k) • x k).toRingHom.comp
         (map (Int.castRingHom ℚ)) :=
     MvPolynomial.ringHom_ext (fun n ↦ by simp) fun i ↦ by
       simp [L, x, Int.cast_smul_eq_zsmul, zsmul_eq_mul]
   choose Q c hc hQ hQz using fun j ↦
     (RingHom.Finite.to_isIntegral hM (x j)).exists_leadingCoeff_eq_C_eval₂_eq_zero (R := ℤ)
-  obtain ⟨M₀, hM₀⟩ := ZMod.exists_forall_intCast_ne_zero fun j ↦ nonZeroDivisors.ne_zero (hc j)
-  refine ⟨fun j ↦ (Q j).eval₂ (aeval L).toRingHom (X j), ∏ j, (Q j).natDegree, M₀,
-    fun j ↦ ?_, fun p hp hpM ↦ ?_⟩
-  · rw [← Ideal.Quotient.eq_zero_iff_mem, ← RingHom.comp_apply, Polynomial.hom_eval₂, hL]
+  -- Each `Qⱼ(L; xⱼ)` lies in `J`, so a nonzero integer multiple of it lies in `I`.
+  have hG (j : ι) : map (Int.castRingHom ℚ) ((Q j).eval₂ (aeval L).toRingHom (X j)) ∈ J := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, ← RingHom.comp_apply, Polynomial.hom_eval₂, hL]
     simpa [x] using hQz j
-  · have := Fact.mk hp
-    exact (ncard_setOf_forall_aeval_eval₂_eq_zero_le L Q c hQ (hM₀ p hpM)).trans
-      (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hp.pos hed))
+  choose n hn hnG using fun j ↦ exists_C_mul_mem_of_map_mem I (hG j)
+  exact ⟨e, M, Q, c, n, hed, fun j ↦ nonZeroDivisors.ne_zero (hc j), hQ,
+    fun j ↦ nonZeroDivisors.ne_zero (hn j), hnG⟩
 
 /-- **Points modulo large primes of a scheme with small generic fibre.** Let `I` be an ideal of
 `ℤ[ι]` such that the generic fibre `ℚ[ι] ⧸ I ℚ[ι]` of `Y = Spec (ℤ[ι] ⧸ I)` has Krull dimension at
@@ -155,27 +164,27 @@ theorem exists_ncard_zmod_points_le_of_ringKrullDim_map_le [Finite ι]
     (hd : ringKrullDim (MvPolynomial ι ℚ ⧸ I.map (map (Int.castRingHom ℚ))) ≤ d) :
     ∃ K M₀ : ℕ, ∀ p : ℕ, p.Prime → M₀ < p →
       {a : ι → ZMod p | ∀ f ∈ I, aeval a f = 0}.ncard ≤ K * p ^ d := by
-  obtain ⟨G, K, M₀, hG, hcount⟩ := exists_map_mem_forall_ncard_le _ hd
-  -- Each `G j` has a nonzero integer multiple `n j * G j` in `I`.
-  choose n hn hnG using fun j ↦ exists_C_mul_mem_of_map_mem I (hG j)
-  obtain ⟨M₁, hM₁⟩ := ZMod.exists_forall_intCast_ne_zero fun j ↦ nonZeroDivisors.ne_zero (hn j)
-  refine ⟨K, max M₀ M₁, fun p hp hpM ↦ ?_⟩
+  classical
+  let := Fintype.ofFinite ι
+  obtain ⟨e, M, Q, c, n, hed, hc, hQ, hn, hnG⟩ := exists_leadingCoeff_eq_C_mul_eval₂_mem I hd
+  obtain ⟨M₀, hM₀⟩ := ZMod.exists_forall_intCast_ne_zero (c := Sum.elim c n)
+    (by rintro (j | j) <;> simp [hc, hn])
+  refine ⟨∏ j, (Q j).natDegree, M₀, fun p hp hpM ↦ ?_⟩
   have := Fact.mk hp
+  -- A point of `Y(𝔽_p)` is killed by each `Qⱼ(L; xⱼ)`, since `p` does not divide `nⱼ`.
   refine (Set.ncard_le_ncard (fun a ha ↦ Set.mem_ofPred.mpr fun j ↦ ?_) (Set.toFinite _)).trans
-    (hcount p hp ((le_max_left _ _).trans_lt hpM))
+    ((ncard_setOf_forall_aeval_eval₂_eq_zero_le (fun i ↦ ∑ k, C (M i k) * X k) Q c hQ
+      fun j ↦ hM₀ p hpM (.inl j)).trans
+      (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hp.pos hed)))
   have h := ha _ (hnG j)
   rw [map_mul, aeval_C, algebraMap_int_eq, eq_intCast] at h
-  exact (mul_eq_zero.mp h).resolve_left (hM₁ p ((le_max_right _ _).trans_lt hpM) j)
+  exact (mul_eq_zero.mp h).resolve_left (hM₀ p hpM (.inr j))
 
-/-- **Uniform bound for points of a subscheme modulo `p`.** Let `Y = Spec (ℤ[ι] ⧸ I)` have Krull
-dimension at most `d + 1`; for `ι` of cardinality `n` this says that `Y` has codimension at least
-`n - d` in `𝔸ⁿ_ℤ`. Then there are constants `K` and `M₀` such that `#Y(𝔽_p) ≤ K · p ^ d` for
-every prime `p > M₀`. -/
-theorem exists_ncard_zmod_points_le [Finite ι] (I : Ideal (MvPolynomial ι ℤ)) {d : ℕ}
-    (hd : ringKrullDim (MvPolynomial ι ℤ ⧸ I) ≤ d + 1) :
-    ∃ K M₀ : ℕ, ∀ p : ℕ, p.Prime → M₀ < p →
-      {a : ι → ZMod p | ∀ f ∈ I, aeval a f = 0}.ncard ≤ K * p ^ d := by
-  refine exists_ncard_zmod_points_le_of_ringKrullDim_map_le I ?_
+/-- If `Y = Spec (ℤ[ι] ⧸ I)` has Krull dimension at most `d + 1`, its generic fibre
+`ℚ[ι] ⧸ I ℚ[ι]` has Krull dimension at most `d`. -/
+theorem ringKrullDim_quotient_map_map_intCastRingHom_le [Finite ι] (I : Ideal (MvPolynomial ι ℤ))
+    {d : ℕ} (hd : ringKrullDim (MvPolynomial ι ℤ ⧸ I) ≤ d + 1) :
+    ringKrullDim (MvPolynomial ι ℚ ⧸ I.map (map (Int.castRingHom ℚ))) ≤ d := by
   have h := (ringKrullDim_quotient_map_map_algebraMap_add_one_le (K := ℚ) Int.not_isField I).trans
     hd
   rw [algebraMap_int_eq] at h
@@ -185,5 +194,16 @@ theorem exists_ncard_zmod_points_le [Finite ι] (I : Ideal (MvPolynomial ι ℤ)
   | coe D =>
     norm_cast at h ⊢
     exact (ENat.add_le_add_iff_right ENat.one_ne_top).mp h
+
+/-- **Uniform bound for points of a subscheme modulo `p`.** Let `Y = Spec (ℤ[ι] ⧸ I)` have Krull
+dimension at most `d + 1`; for `ι` of cardinality `n` this says that `Y` has codimension at least
+`n - d` in `𝔸ⁿ_ℤ`. Then there are constants `K` and `M₀` such that `#Y(𝔽_p) ≤ K · p ^ d` for
+every prime `p > M₀`. -/
+theorem exists_ncard_zmod_points_le [Finite ι] (I : Ideal (MvPolynomial ι ℤ)) {d : ℕ}
+    (hd : ringKrullDim (MvPolynomial ι ℤ ⧸ I) ≤ d + 1) :
+    ∃ K M₀ : ℕ, ∀ p : ℕ, p.Prime → M₀ < p →
+      {a : ι → ZMod p | ∀ f ∈ I, aeval a f = 0}.ncard ≤ K * p ^ d :=
+  exists_ncard_zmod_points_le_of_ringKrullDim_map_le I
+    (ringKrullDim_quotient_map_map_intCastRingHom_le I hd)
 
 end TauCeti.GeometricSieve
