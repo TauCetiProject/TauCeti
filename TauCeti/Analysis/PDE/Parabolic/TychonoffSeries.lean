@@ -23,7 +23,7 @@ zero initial values is the series
 
 built from the profile `φ(t) = exp (-1 / t²)` for `t > 0`, extended by `0` for `t ≤ 0`
 (`TauCeti.PDE.tychonoffProfile`; Mathlib's `expNegInvGlue` is the different function
-`exp (-1 / t)`). Formally each term of `∂ₓ²u` is the next term of `∂ₜu`, so
+`exp (-1 / t)`). Formally the `(k + 1)`-st term of `∂ₓ²u` is the `k`-th term of `∂ₜu`, so
 `u` solves the heat equation once the series may be differentiated termwise. This file proves
 the analytic input of that argument: `φ` is smooth on `ℝ` with all derivatives `0` on `(-∞, 0]`,
 and its derivatives obey the Gevrey bound
@@ -54,7 +54,8 @@ All declarations are in the `TauCeti.PDE` namespace.
 * `iteratedDeriv_tychonoffProfile_of_nonpos`: its derivatives vanish on `(-∞, 0]`.
 * `abs_iteratedDeriv_tychonoffProfile_le_of_pos`, `abs_iteratedDeriv_tychonoffProfile_le`: the
   pointwise and the uniform Gevrey bound.
-* `tychonoffSolution`, `summable_tychonoffSolution`: Tychonoff's series and its convergence.
+* `tychonoffSolution`, `summable_tychonoffSolution`, `hasSum_tychonoffSolution`: Tychonoff's
+  series and its convergence.
 * `tychonoffSolution_of_nonpos`, `tychonoffSolution_apply_zero`: it vanishes for `t ≤ 0`, and at
   `x = 0` it is the profile, positive for `t > 0`.
 
@@ -158,6 +159,13 @@ derivatives of the profile takes an induction through `0`, not only
 private def profileDeriv (k : ℕ) (t : ℝ) : ℝ :=
   if 0 < t then (iteratedDeriv k complexProfile t).re else 0
 
+private theorem profileDeriv_of_pos (k : ℕ) (ht : 0 < t) :
+    profileDeriv k t = (iteratedDeriv k complexProfile t).re :=
+  ite_eq_left ht
+
+private theorem profileDeriv_of_nonpos (k : ℕ) (ht : t ≤ 0) : profileDeriv k t = 0 :=
+  ite_eq_right ht.not_gt
+
 private theorem profileDeriv_zero : profileDeriv 0 = tychonoffProfile := by
   ext t
   unfold profileDeriv tychonoffProfile
@@ -168,7 +176,7 @@ private theorem profileDeriv_zero : profileDeriv 0 = tychonoffProfile := by
 
 private theorem abs_profileDeriv_le (k : ℕ) (ht : 0 < t) :
     |profileDeriv k t| ≤ k ! * (2 / t) ^ k * Real.exp (-(2 / (9 * t ^ 2))) := by
-  rw [profileDeriv, ite_eq_left ht]
+  rw [profileDeriv_of_pos k ht]
   refine (abs_re_le_norm _).trans ((norm_iteratedDeriv_complexProfile_le k ht).trans_eq ?_)
   rw [div_pow, div_pow]
   field_simp
@@ -178,11 +186,8 @@ private theorem pow_mul_exp_neg_le (k : ℕ) {σ : ℝ} (hσ : 0 ≤ σ) :
     σ ^ k * Real.exp (-(2 / 9 * σ ^ 2)) ≤ √(9 * k / (4 * Real.exp 1)) ^ k := by
   have h := (isGreatest_rpow_mul_exp_neg_mul_sq (a := 2 / 9) (r := k) (by norm_num)
     k.cast_nonneg).2 ⟨σ, hσ, rfl⟩
-  dsimp only at h
-  have hB : (k : ℝ) / (2 * Real.exp 1 * (2 / 9)) = 9 * k / (4 * Real.exp 1) := by ring
-  rw [Real.rpow_natCast, hB] at h
-  rwa [div_eq_mul_one_div (k : ℝ) 2, mul_comm (k : ℝ), Real.rpow_mul_natCast (by positivity),
-    ← Real.sqrt_eq_rpow] at h
+  rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by positivity), ← Real.rpow_natCast σ]
+  convert h using 2 <;> ring
 
 /-- The pointwise bound in terms of `σ = 1 / t`. -/
 private theorem abs_profileDeriv_le_mul_pow (k j : ℕ) (ht : 0 < t) :
@@ -193,7 +198,8 @@ private theorem abs_profileDeriv_le_mul_pow (k j : ℕ) (ht : 0 < t) :
   have hexp : -(2 / (9 * t ^ 2)) = -(2 / 9 * t⁻¹ ^ 2) := by field_simp
   have heq : (2 / t) ^ k * Real.exp (-(2 / (9 * t ^ 2))) =
       2 ^ k * (t⁻¹ ^ (k + j) * Real.exp (-(2 / 9 * t⁻¹ ^ 2))) * t ^ j := by
-    rw [hexp, pow_add, inv_pow t j, div_eq_mul_inv 2 t, mul_pow]
+    rw [hexp]
+    simp only [div_pow, inv_pow, pow_add]
     field_simp
   calc |profileDeriv k t| ≤ k ! * ((2 / t) ^ k * Real.exp (-(2 / (9 * t ^ 2)))) := by
         rw [← mul_assoc]; exact abs_profileDeriv_le k ht
@@ -207,20 +213,21 @@ private theorem exists_abs_profileDeriv_le_mul_sq (k : ℕ) :
   refine ⟨k ! * 2 ^ k * √(9 * (k + 2 : ℕ) / (4 * Real.exp 1)) ^ (k + 2), fun t ↦ ?_⟩
   rcases lt_or_ge 0 t with ht | ht
   · exact abs_profileDeriv_le_mul_pow k 2 ht
-  · rw [profileDeriv, ite_eq_right ht.not_gt, abs_zero]
+  · rw [profileDeriv_of_nonpos k ht, abs_zero]
     positivity
 
 private theorem hasDerivAt_profileDeriv (k : ℕ) (t : ℝ) :
     HasDerivAt (profileDeriv k) (profileDeriv (k + 1) t) t := by
   rcases lt_trichotomy t 0 with ht | rfl | ht
-  · rw [profileDeriv, ite_eq_right (lt_asymm ht)]
+  · rw [profileDeriv_of_nonpos _ ht.le]
     refine (hasDerivAt_const t 0).congr_of_eventuallyEq ?_
     filter_upwards [gt_mem_nhds ht] with s hs
-    rw [profileDeriv, ite_eq_right (lt_asymm hs)]
+    rw [profileDeriv_of_nonpos _ hs.le]
   · -- At `0` the candidate is `O(t²)`, so its derivative there is `0`.
     obtain ⟨C, hC⟩ := exists_abs_profileDeriv_le_mul_sq k
-    rw [profileDeriv, ite_eq_right (lt_irrefl 0), hasDerivAt_iff_isLittleO_nhds_zero]
-    simp only [zero_add, smul_zero, sub_zero, profileDeriv, lt_irrefl, ite_false]
+    rw [profileDeriv_of_nonpos _ le_rfl, hasDerivAt_iff_isLittleO_nhds_zero,
+      profileDeriv_of_nonpos _ le_rfl]
+    simp only [zero_add, smul_zero, sub_zero]
     refine IsBigO.trans_isLittleO (IsBigO.of_bound C (Eventually.of_forall fun s ↦ ?_))
       (isLittleO_pow_id one_lt_two)
     rw [Real.norm_eq_abs, norm_pow, Real.norm_eq_abs, sq_abs]
@@ -230,10 +237,10 @@ private theorem hasDerivAt_profileDeriv (k : ℕ) (t : ℝ) :
       rw [iteratedDeriv_succ]
       exact (analyticOnNhd_iteratedDeriv_complexProfile k t
         (ofReal_ne_zero.2 ht.ne')).differentiableAt.hasDerivAt
-    rw [profileDeriv, ite_eq_left ht]
+    rw [profileDeriv_of_pos _ ht]
     refine hd.real_of_complex.congr_of_eventuallyEq ?_
     filter_upwards [lt_mem_nhds ht] with s hs
-    rw [profileDeriv, ite_eq_left hs]
+    rw [profileDeriv_of_pos _ hs]
 
 private theorem iteratedDeriv_tychonoffProfile_eq (k : ℕ) :
     iteratedDeriv k tychonoffProfile = profileDeriv k := by
@@ -261,7 +268,7 @@ theorem contDiff_tychonoffProfile : ContDiff ℝ ∞ tychonoffProfile :=
 /-- All derivatives of Tychonoff's profile vanish on `(-∞, 0]`. -/
 theorem iteratedDeriv_tychonoffProfile_of_nonpos (k : ℕ) (ht : t ≤ 0) :
     iteratedDeriv k tychonoffProfile t = 0 := by
-  rw [iteratedDeriv_tychonoffProfile_eq, profileDeriv, ite_eq_right ht.not_gt]
+  rw [iteratedDeriv_tychonoffProfile_eq, profileDeriv_of_nonpos k ht]
 
 /-- **The Gevrey bound of Tychonoff's profile at `t > 0`**:
 `|φ⁽ᵏ⁾(t)| ≤ k! (2 / t)ᵏ exp (-2 / (9 t²))`. -/
@@ -282,7 +289,7 @@ theorem abs_iteratedDeriv_tychonoffProfile_le (k : ℕ) (t : ℝ) :
   rw [iteratedDeriv_tychonoffProfile_eq, ← h2, mul_pow, ← mul_assoc]
   rcases lt_or_ge 0 t with ht | ht
   · simpa using abs_profileDeriv_le_mul_pow k 0 ht
-  · rw [profileDeriv, ite_eq_right ht.not_gt, abs_zero]
+  · rw [profileDeriv_of_nonpos k ht, abs_zero]
     positivity
 
 /-! ### Tychonoff's series -/
@@ -310,8 +317,8 @@ private theorem abs_tychonoffSolution_term_le (k : ℕ) (t x : ℝ) :
   rcases k.eq_zero_or_pos with rfl | hk
   · simpa using abs_iteratedDeriv_tychonoffProfile_le 0 t
   have hpos : (0 : ℝ) < ((2 * k)! : ℕ) := by positivity
-  rw [abs_div, abs_mul, abs_of_pos hpos, div_le_iff₀ hpos, div_pow, pow_mul, abs_pow,
-    abs_of_nonneg (sq_nonneg x), mul_pow]
+  rw [abs_div, abs_of_pos hpos, div_le_iff₀ hpos]
+  simp only [abs_mul, abs_pow, pow_mul, sq_abs, div_pow, mul_pow]
   calc |iteratedDeriv k tychonoffProfile t| * (x ^ 2) ^ k
       ≤ k ! * √(9 * k / Real.exp 1) ^ k * (x ^ 2) ^ k := by
         gcongr; exact abs_iteratedDeriv_tychonoffProfile_le k t
@@ -342,6 +349,12 @@ theorem summable_tychonoffSolution (t x : ℝ) :
           exact div_le_self (by positivity) he
       _ ≤ _ := by nlinarith
   exact (pow_le_pow_iff_left₀ (by positivity) (by norm_num) two_ne_zero).1 hsq
+
+/-- Tychonoff's series sums to `TauCeti.PDE.tychonoffSolution` at every point `(t, x)`. -/
+theorem hasSum_tychonoffSolution (t x : ℝ) :
+    HasSum (fun k : ℕ ↦ iteratedDeriv k tychonoffProfile t * x ^ (2 * k) / ((2 * k)! : ℝ))
+      (tychonoffSolution t x) :=
+  (summable_tychonoffSolution t x).hasSum
 
 /-- Tychonoff's series vanishes for `t ≤ 0`. -/
 theorem tychonoffSolution_of_nonpos (ht : t ≤ 0) (x : ℝ) : tychonoffSolution t x = 0 := by
