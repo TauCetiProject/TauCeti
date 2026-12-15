@@ -22,6 +22,8 @@ unipotent elements `n(c, b)` of `D` act on the adelic vectors `x⁻¹ l a`, `x�
   `TauCeti.IsotropicSplitting.adelicLevi_smul_coreVec`,
   `TauCeti.IsotropicSplitting.adelicLevi_smul_lVec`: `m(a, g₀)` acts by `a` on `k`, by `g₀` on the
   core and by `(a⁻¹)*` on `l`.
+* `TauCeti.IsotropicSplitting.adelicLevi_smul_lVec_adelicMulVec_conjTranspose`: `m(a, g₀)` moves
+  `x⁻¹ l (a* a')` to `x⁻¹ l a'`.
 * `TauCeti.IsotropicSplitting.adelicUnipotent_smul_kVec`,
   `TauCeti.IsotropicSplitting.adelicUnipotent_smul_coreVec`: `n(c, b)` fixes `k` and moves the
   core vector `x⁻¹ ι x₀ w` to `x⁻¹(ι x₀ w + k (c* ε w))`.
@@ -88,6 +90,14 @@ theorem adelicLevi_smul_lVec
   rw [adelicUnitaryGroup.smul_eq_mulVec, lVec_apply, lVec_apply, Prod.adelicMulVec_apply]
   refine Prod.ext ?_ ?_ <;>
     simp only [adelicLevi_fst, adelicLevi_snd, mulVec_mulVec, levi_mul_l]
+
+/-- The adelic Levi element `m(a, g₀)` moves `x⁻¹ l (a* a')` to `x⁻¹ l a'`. -/
+theorem adelicLevi_smul_lVec_adelicMulVec_conjTranspose
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀)
+    (a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    D.adelicLevi x • D.lVec (Prod.adelicMulVec ((x.1.1 : Matrix p p (InfiniteAdeleRing E))ᴴ,
+      (x.1.2 : Matrix p p 𝔸ᶠ[E])ᴴ) a) = D.lVec a := by
+  simp [mulVec_mulVec, ← conjTranspose_mul, ← coe_units_inv, ← Units.val_mul]
 
 variable {j : Eˣ} (hj : star (j : E) = -j)
 
