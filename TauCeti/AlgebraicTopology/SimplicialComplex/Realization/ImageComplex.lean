@@ -135,9 +135,9 @@ theorem finite_faces_imageComplex_iff : (K.imageComplex p hp).faces.Finite ↔ K
   exact PreAbstractSimplicialComplex.finite_faces_map_iff_of_injOn p
     (injective_of_injective_linearExtension hp).injOn
 
-/-- The coordinate image of the realization of `K` is the polyhedron of a geometric simplicial
-complex in the coordinate space `ι → ℝ`, finite when `ι` is: the image complex of the standard
-basis vectors `Pi.single v 1`. Piecewise-linear statements about maps read in barycentric
+/-- For a finite vertex type `ι`, the coordinate image of the realization of `K` is the polyhedron
+of a finite geometric simplicial complex in the coordinate space `ι → ℝ`: the image complex of the
+standard basis vectors `Pi.single v 1`. Piecewise-linear statements about maps read in barycentric
 coordinates can therefore use the theory of geometric complexes. -/
 theorem exists_space_eq_range_coe [Finite ι] (K : AbstractSimplicialComplex ι) :
     ∃ L : Geometry.SimplicialComplex ℝ (ι → ℝ), L.faces.Finite ∧

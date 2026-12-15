@@ -128,16 +128,8 @@ theorem isPiecewiseAffineOn_image_of_leftInvOn (hK : K.faces.Finite) (hf : IsPLO
   refine isPiecewiseAffineOn_inverse_of_finite_simplex_cover (fun s : K'.faces => (s.val : Set E))
     A hA (fun s => ?_) hgf
   -- `f` is affine and injective on each simplex, so it keeps its vertices affinely independent.
-  have hinj : InjOn (A s) (convexHull ℝ (range ((↑) : ↥(s.val : Set E) → E))) := by
-    rw [Subtype.range_coe]
-    intro z hz w hw hzw
-    have hz' : z ∈ ⋃ s : K'.faces, convexHull ℝ (s.val : Set E) := mem_iUnion.2 ⟨s, hz⟩
-    have hw' : w ∈ ⋃ s : K'.faces, convexHull ℝ (s.val : Set E) := mem_iUnion.2 ⟨s, hw⟩
-    rw [← hgf hz', ← hgf hw', hA s hz, hA s hw, hzw]
-  have hrange : range ((A s).toAffineMap ∘ ((↑) : ↥(s.val : Set E) → E)) = A s '' s.val := by
-    rw [range_comp, Subtype.range_coe, ContinuousAffineMap.coe_toAffineMap]
-  exact ((K'.indep s.property).map_of_injOn_convexHull (A s).toAffineMap hinj).range.mono
-    hrange.ge
+  exact (K'.indep s.property).image_of_leftInvOn (hA s)
+    (hgf.mono (subset_iUnion_of_subset s subset_rfl))
 
 end Inverse
 
