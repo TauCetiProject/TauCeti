@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 
 /-!
 # Fullness of restriction of finite étale schemes is Zariski local

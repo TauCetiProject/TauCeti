@@ -82,6 +82,24 @@ theorem stalkValuation_def (X : PreAdicSpace.{u}) (x : X) :
     X.stalkValuation x = ValuationSpectrum.comap (IsLocalRing.residue _) (X.valuation x) := by
   rfl
 
+/-- The valuation of the residue field `k(x)` compares residues as the stalk valuation compares
+germs. -/
+theorem valuation_vle_residue_iff (X : PreAdicSpace.{u}) (x : X)
+    (f g : X.toRingPresheafedSpace.presheaf.stalk x) :
+    (X.valuation x).toValuativeRel.vle (IsLocalRing.residue _ f) (IsLocalRing.residue _ g) ↔
+      (X.stalkValuation x).toValuativeRel.vle f g := by
+  rw [stalkValuation_def, ValuationSpectrum.comap_vle]
+
+/-- An element of the stalk `𝒪_{X,x}` has residue in the valuation ring `k(x)⁺` of the residue
+field exactly when its stalk valuation is at most `1`. -/
+theorem residue_mem_valuationSubring_iff (X : PreAdicSpace.{u}) (x : X)
+    (f : X.toRingPresheafedSpace.presheaf.stalk x) :
+    IsLocalRing.residue _ f ∈ (X.valuation x).valuation.valuationSubring ↔
+      (X.stalkValuation x).toValuativeRel.vle f 1 := by
+  rw [Valuation.mem_valuationSubring_iff, ← map_one (X.valuation x).valuation,
+    ValuationSpectrum.valuation_le_iff, ← map_one (IsLocalRing.residue _),
+    valuation_vle_residue_iff]
+
 /-- The support of the stalk valuation is the maximal ideal of the stalk. -/
 @[simp]
 theorem supp_stalkValuation (X : PreAdicSpace.{u}) (x : X) :

@@ -11,7 +11,7 @@ import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
 import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
-# Pointwise convergence of discrete solution operators is norm convergence
+# Norm convergence of discrete solution maps for coercive forms
 
 Let `P` be a real compact form pair, with compact injective inclusion `j : V → H` and bounded
 symmetric form `a` on `V`, which is coercive: `α ‖u‖² ≤ a(u, u)` with `α > 0`. Let `S₀` be its
@@ -21,12 +21,11 @@ on `H` are the objects whose spectra are compared in the spectral approximation 
 variational eigenproblem: the nonzero eigenvalues of `T` are the reciprocals of the eigenvalues
 of the pair, and the nonzero eigenvalues of `Tᵢ` the reciprocals of the Ritz values on `Lᵢ`.
 
-This file proves that pointwise convergence `Tᵢ f → T f` for every `f ∈ H` already forces
-convergence in operator norm, `‖T - Tᵢ‖ → 0`
-(`TauCeti.CompactFormPair.tendsto_norm_of_tendsto_apply`). The subspaces `Lᵢ` are arbitrary;
-no density, nestedness or finite dimensionality is assumed. In fact the solution maps themselves
-converge in the operator norm of `H →L[ℝ] V`, and this is equivalent to the pointwise convergence
-of the `Tᵢ` (`TauCeti.CompactFormPair.tendsto_iff_forall_tendsto_inclusion_apply`).
+For Hilbert spaces, the solution maps converge in the operator norm of `H →L[ℝ] V` if and only
+if `Tᵢ f → T f` for every `f ∈ H`. The subspaces `Lᵢ` are arbitrary.
+For convergence in the operator norm on `H` under the weaker assumption of nonnegative energy,
+see `TauCeti.CompactFormPair.tendsto_norm_of_tendsto_apply` in
+`TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.NormConvergence`.
 
 The argument runs as follows.
 * The energy of the error `S₀ f - Sᵢ f` is `⟪f, (T - Tᵢ) f⟫`, so `Tᵢ f → T f` in `H` gives
@@ -42,8 +41,6 @@ The argument runs as follows.
 
 * `TauCeti.CompactFormPair.tendsto_iff_forall_tendsto_inclusion_apply`: `Sᵢ → S₀` in operator
   norm if and only if `j (Sᵢ f) → j (S₀ f)` for every `f`.
-* `TauCeti.CompactFormPair.tendsto_norm_of_tendsto_apply`: pointwise convergence of the solution
-  operators `Tᵢ` implies `‖T - Tᵢ‖ → 0`.
 
 ## References
 
@@ -152,20 +149,6 @@ theorem tendsto_iff_forall_tendsto_inclusion_apply (P : CompactFormPair ℝ V H)
   rw [tendsto_iff_norm_sub_tendsto_zero]
   exact squeeze_zero (fun _ ↦ norm_nonneg _) hbound
     (by simpa using (tendsto_zero_iff_norm_tendsto_zero.mp hcomp).const_mul √(‖P.form‖ / α))
-
-/-- **Pointwise convergence of the solution operators is norm convergence** (Boffi, Proposition
-7.6). For a coercive pair on Hilbert spaces with solution maps `S₀` on `V` and `Sᵢ` on arbitrary
-subspaces `Lᵢ`, if `Tᵢ f → T f` in `H` for every `f`, where `T = j ∘ S₀` and `Tᵢ = j ∘ Sᵢ`,
-then `‖T - Tᵢ‖ → 0`. -/
-theorem tendsto_norm_of_tendsto_apply (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
-    (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
-    {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
-    {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
-    (hpt : ∀ f, Tendsto (fun i ↦ P.inclusion (S i f)) l (𝓝 (P.inclusion (S₀ f)))) :
-    Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0) := by
-  have h := (((ContinuousLinearMap.compL ℝ H V H) P.inclusion).continuous.tendsto S₀).comp
-    ((P.tendsto_iff_forall_tendsto_inclusion_apply hα hcoer h₀ hS).mpr hpt)
-  simpa [norm_sub_rev] using tendsto_iff_norm_sub_tendsto_zero.mp h
 
 end CompactFormPair
 
