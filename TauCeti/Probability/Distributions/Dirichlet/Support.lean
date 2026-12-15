@@ -26,7 +26,7 @@ Every Dirichlet law is singular with respect to ambient Euclidean volume. For va
 is carried by the affine hyperplane on which the coordinates sum to one; invalid parameters give
 the zero measure. Consequently its ambient Radon--Nikodym derivative vanishes almost everywhere.
 
-Every Dirichlet law is a finite measure carried by the compact standard simplex, so every function
+Since a Dirichlet law is finite and carried by the compact standard simplex, every function
 continuous on the simplex is integrable against it.
 
 ## References
@@ -114,16 +114,6 @@ theorem mutuallySingular_dirichletMeasure_volume (a : ι → ℝ) :
 theorem rnDeriv_dirichletMeasure (a : ι → ℝ) :
     (dirichletMeasure a).rnDeriv volume =ᵐ[volume] 0 :=
   (mutuallySingular_dirichletMeasure_volume a).rnDeriv_ae_eq_zero
-
-/-- Every Dirichlet law is a finite measure: a probability measure for valid parameters and the
-zero measure otherwise. -/
-instance isFiniteMeasure_dirichletMeasure (a : ι → ℝ) : IsFiniteMeasure (dirichletMeasure a) := by
-  by_cases h : Nonempty ι ∧ ∀ i, 0 < a i
-  · have := h.1
-    have := isProbabilityMeasure_dirichletMeasure h.2
-    infer_instance
-  · rw [dirichletMeasure_eq_zero_of_invalid h]
-    infer_instance
 
 /-- A function continuous on the standard simplex, in Euclidean coordinates, is integrable
 against every Dirichlet law, since the law is finite and concentrated on this compact set. -/

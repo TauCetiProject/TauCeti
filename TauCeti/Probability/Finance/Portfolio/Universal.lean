@@ -35,11 +35,13 @@ weighted by the wealth `crpWealth x n b` they earned in the first `n` periods.
 
 ## Main results
 
-* `TauCeti.dotProduct_universalPortfolio`: the return of the universal portfolio in period `n`
+* `TauCeti.universalPortfolio_dotProduct`: the return of the universal portfolio in period `n`
   is `universalWealth x (n + 1) / universalWealth x n`, for every market sequence.
 * `TauCeti.prod_universalPortfolio_eq`: for nonempty `ι` and price relatives that are
   nonnegative in the periods before `n`, the wealth obtained by investing in the universal
   portfolios of the periods `0, …, n - 1` is `universalWealth x n` (Cover, Lemma 1).
+* `TauCeti.integrable_crpWealth`, `TauCeti.integrable_mul_crpWealth`: the wealths `crpWealth x n b`
+  and the weighted weights `b j * crpWealth x n b` are integrable under `uniformSimplex ι`.
 * `TauCeti.universalPortfolio_mem_simplex`: for price relatives that are nonnegative in the
   periods before `n` and positive universal wealth after `n` periods, the universal portfolio of
   period `n` is a portfolio.
@@ -84,8 +86,7 @@ theorem crpWealth_succ (x : ℕ → ι → ℝ) (n : ℕ) (b : ι → ℝ) :
 
 /-- The wealth of a constant rebalanced portfolio is a continuous function of the portfolio. -/
 theorem continuous_crpWealth (x : ℕ → ι → ℝ) (n : ℕ) : Continuous (crpWealth x n) := by
-  rw [show crpWealth x n = fun b ↦ ∏ i ∈ range n, b ⬝ᵥ x i from funext (crpWealth_def x n)]
-  simp only [dotProduct]
+  simp only [funext (crpWealth_def x n), dotProduct]
   fun_prop
 
 /-- A portfolio with nonnegative weights earns nonnegative wealth after `n` periods on a market
@@ -140,21 +141,25 @@ theorem ae_crpWealth_nonneg {x : ℕ → ι → ℝ} {n : ℕ} (hx : ∀ i < n, 
   filter_upwards [ae_pos_dirichletMeasure] with b hb
   exact crpWealth_nonneg hx fun j ↦ (hb j).le
 
-/-- The wealth-weighted weight `b j * crpWealth x n b` is integrable against the uniform law on
-the simplex. -/
-private theorem integrable_mul_crpWealth (x : ℕ → ι → ℝ) (n : ℕ) (j : ι) :
-    Integrable (fun b : EuclideanSpace ℝ ι ↦ b j * crpWealth x n (fun k ↦ b k))
-      (uniformSimplex ι) := by
-  refine integrable_dirichletMeasure_of_continuousOn (Continuous.continuousOn ?_)
-  simp only [crpWealth_def, dotProduct]
-  fun_prop
+/-- The universal wealth after `n` periods is nonnegative on a market sequence whose price
+relatives in these periods are nonnegative. -/
+theorem universalWealth_nonneg {x : ℕ → ι → ℝ} {n : ℕ} (hx : ∀ i < n, ∀ j, 0 ≤ x i j) :
+    0 ≤ universalWealth x n :=
+  integral_nonneg_of_ae (ae_crpWealth_nonneg hx)
 
 /-- The constant rebalanced wealth is integrable against the uniform law on the simplex. -/
-private theorem integrable_crpWealth (x : ℕ → ι → ℝ) (n : ℕ) :
-    Integrable (fun b : EuclideanSpace ℝ ι ↦ crpWealth x n (fun k ↦ b k)) (uniformSimplex ι) := by
-  refine integrable_dirichletMeasure_of_continuousOn (Continuous.continuousOn ?_)
-  simp only [crpWealth_def, dotProduct]
-  fun_prop
+theorem integrable_crpWealth (x : ℕ → ι → ℝ) (n : ℕ) :
+    Integrable (fun b : EuclideanSpace ℝ ι ↦ crpWealth x n (fun k ↦ b k)) (uniformSimplex ι) :=
+  integrable_dirichletMeasure_of_continuousOn
+    ((continuous_crpWealth x n).comp (PiLp.continuous_ofLp 2 _)).continuousOn
+
+/-- The wealth-weighted weight `b j * crpWealth x n b` is integrable against the uniform law on
+the simplex. -/
+theorem integrable_mul_crpWealth (x : ℕ → ι → ℝ) (n : ℕ) (j : ι) :
+    Integrable (fun b : EuclideanSpace ℝ ι ↦ b j * crpWealth x n (fun k ↦ b k))
+      (uniformSimplex ι) :=
+  integrable_dirichletMeasure_of_continuousOn ((PiLp.continuous_apply 2 _ j).mul
+    ((continuous_crpWealth x n).comp (PiLp.continuous_ofLp 2 _))).continuousOn
 
 /-- Pairing the unnormalized universal portfolio with a vector `y` gives the average of
 `crpWealth x n b * (b ⬝ᵥ y)`. -/
@@ -170,7 +175,7 @@ private theorem sum_integral_mul_crpWealth_mul (x : ℕ → ι → ℝ) (n : ℕ
 /-- The return of the universal portfolio in period `n` is the ratio
 `universalWealth x (n + 1) / universalWealth x n` of consecutive universal wealths, for every
 market sequence; both sides are `0` when `universalWealth x n = 0`. -/
-theorem dotProduct_universalPortfolio (x : ℕ → ι → ℝ) (n : ℕ) :
+theorem universalPortfolio_dotProduct (x : ℕ → ι → ℝ) (n : ℕ) :
     universalPortfolio x n ⬝ᵥ x n = universalWealth x (n + 1) / universalWealth x n := by
   simp only [dotProduct, universalPortfolio_def, div_mul_eq_mul_div, ← sum_div,
     sum_integral_mul_crpWealth_mul, universalWealth_def x (n + 1), crpWealth_succ]
@@ -197,7 +202,7 @@ theorem prod_universalPortfolio_eq [Nonempty ι] (x : ℕ → ι → ℝ) (n : �
   | zero => simp
   | succ n ih =>
     have hx' : ∀ i < n, ∀ j, 0 ≤ x i j := fun i hi ↦ hx i (Nat.lt_succ_of_lt hi)
-    rw [prod_range_succ, ih hx', dotProduct_universalPortfolio]
+    rw [prod_range_succ, ih hx', universalPortfolio_dotProduct]
     rcases eq_or_ne (universalWealth x n) 0 with h | h
     · rw [h, zero_mul, universalWealth_succ_eq_zero hx' h]
     · exact mul_div_cancel₀ _ h
