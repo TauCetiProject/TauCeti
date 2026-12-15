@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.UnitPure
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import TauCeti.CategoryTheory.Bicategory.Span.Adjunction
 public import Mathlib.CategoryTheory.Limits.EpiMono
@@ -29,8 +29,7 @@ characterizations of an equipment of spans:
 * `hasCompanions`, `hasConjoints`, `isEquipment`, and inclusion/cover checks
   (`isIso_companionAdjunction_unit_iff_mono`, `isIso_companionAdjunction_counit_iff_isIso`,
   `isInclusion_iff_mono`, `isCover_iff_isIso`, `isStronglyCartesian_unitCell_iff_mono`,
-  `isStronglyCocartesian_unitCell_iff_isIso`);
-* unit-purity: the unit functor of `SpanDbl C` is full (`full_unit`).
+  `isStronglyCocartesian_unitCell_iff_isIso`).
 
 ## References
 
@@ -828,26 +827,6 @@ theorem isStronglyCocartesian_unitCell_iff_isIso {a b : SpanDbl C} (f : a ⟶ b)
     ((isCover_iff_isOpcartesianCell_unitCell f).symm.trans (isCover_iff_isIso f))
 
 end InclusionCover
-
-section UnitPure
-
-/-- `SpanDbl C` is unit-pure: its unit functor is full. A cell `Cell (looseId a) (looseId b) f g`
-is a morphism `h : a.of ⟶ b.of` with `h = f.hom` and `h = g.hom`, so its frames agree and it is
-the unit cell of `f`. -/
-instance full_unit : (PseudoDoubleCategory.unit (SpanDbl C)).Full := by
-  -- The loose identity `looseId a` is the span `Span.id a.of`, whose apex is `a.of` and whose
-  -- legs are `𝟙 a.of`; the type ascriptions unfold it.
-  have hom_eq {a b : SpanDbl C} {f g : a ⟶ b} (α : Cell (looseId a) (looseId b) f g) :
-      FramedHom.hom α = f.hom ∧ FramedHom.hom α = g.hom := by
-    have hl : FramedHom.hom α ≫ 𝟙 _ = 𝟙 _ ≫ f.hom := α.hom_l
-    have hr : FramedHom.hom α ≫ 𝟙 _ = 𝟙 _ ≫ g.hom := α.hom_r
-    rw [Category.comp_id, Category.id_comp] at hl hr
-    exact ⟨hl, hr⟩
-  exact full_unit_iff.mpr
-    ⟨fun α => InducedCategory.hom_ext ((hom_eq α).1.symm.trans (hom_eq α).2),
-      fun α => cell_ext ((unitCell_hom _).trans (hom_eq α).1.symm).symm⟩
-
-end UnitPure
 
 end SpanDbl
 
