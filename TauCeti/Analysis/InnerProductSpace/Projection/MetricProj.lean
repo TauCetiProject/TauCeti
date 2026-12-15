@@ -103,15 +103,6 @@ theorem norm_sub_metricProj_of_exists (h : ∃ y ∈ s, ‖x - y‖ = infDist x 
 theorem metricProj_of_not_exists (h : ¬∃ y ∈ s, ‖x - y‖ = infDist x s) : metricProj s x = 0 := by
   rw [metricProj, dite_eq_right_of_eq_false (eq_false h)]
 
-/-- A point `p ∈ s` is nearest to `x`, that is `‖x - p‖ = Metric.infDist x s`, exactly when it
-minimizes the distance `y ↦ ‖x - y‖` to `x` over `s`. -/
-theorem isMinOn_norm_sub_iff_norm_sub_eq_infDist {p : E} (hp : p ∈ s) :
-    IsMinOn (fun y ↦ ‖x - y‖) s p ↔ ‖x - p‖ = infDist x s := by
-  rw [isMinOn_iff]
-  refine ⟨fun h ↦ le_antisymm ?_ ((infDist_le_dist_of_mem hp).trans_eq (dist_eq_norm x p)),
-    fun h y hy ↦ h ▸ (infDist_le_dist_of_mem hy).trans_eq (dist_eq_norm x y)⟩
-  exact (le_infDist ⟨p, hp⟩).2 fun y hy ↦ (h y hy).trans_eq (dist_eq_norm x y).symm
-
 @[simp]
 theorem metricProj_empty (x : E) : metricProj ∅ x = 0 :=
   metricProj_of_not_exists (by simp)
@@ -194,13 +185,23 @@ theorem eq_metricProj_of_norm_sub_eq_infDist (hc : IsComplete K) (hK : Convex �
   ((metricProj_eq_iff ⟨y, hy⟩ hc hK).2
     ⟨hy, inner_sub_sub_nonpos_of_norm_sub_eq_infDist hK hy h⟩).symm
 
+/-- For a nonempty complete convex set the set of nearest points consists of the metric
+projection alone. -/
+theorem nearestPoints_eq_singleton_metricProj (hne : K.Nonempty) (hc : IsComplete K)
+    (hK : Convex ℝ K) (x : E) : nearestPoints K x = {metricProj K x} := by
+  rw [Set.eq_singleton_iff_unique_mem]
+  simp only [mem_nearestPoints_iff, dist_eq_norm, and_imp]
+  exact ⟨metricProj_spec (exists_norm_sub_eq_infDist_of_isComplete hne hc hK x),
+    fun _ hy h ↦ eq_metricProj_of_norm_sub_eq_infDist hc hK hy h⟩
+
 /-- For a complete convex set `K` and `p ∈ K`, the point `p` minimizes the distance
 `y ↦ ‖x - y‖` to `x` over `K` exactly when it is the metric projection of `x`. -/
 theorem isMinOn_norm_sub_iff_metricProj_eq (hc : IsComplete K) (hK : Convex ℝ K) {x p : E}
     (hp : p ∈ K) : IsMinOn (fun y ↦ ‖x - y‖) K p ↔ metricProj K x = p := by
-  rw [isMinOn_norm_sub_iff_norm_sub_eq_infDist hp]
-  exact ⟨fun h ↦ (eq_metricProj_of_norm_sub_eq_infDist hc hK hp h).symm,
-    fun h ↦ h ▸ norm_sub_metricProj ⟨p, hp⟩ hc hK x⟩
+  have h := mem_nearestPoints_iff_forall_dist_le (K := K) (x := x) (y := p)
+  rw [nearestPoints_eq_singleton_metricProj ⟨p, hp⟩ hc hK x, Set.mem_singleton_iff,
+    and_iff_right hp] at h
+  simp_rw [isMinOn_iff, ← dist_eq_norm, ← h, eq_comm]
 
 /-- **Minimizing a quadratic over a convex set.** For a complete convex set `K` and `p ∈ K`, the
 point `p` minimizes `y ↦ ‖y‖ ^ 2 / 2 + ⟪w, y⟫` over `K` exactly when it is the metric projection
@@ -215,15 +216,6 @@ theorem isMinOn_norm_sq_div_two_add_inner_iff (hc : IsComplete K) (hK : Convex �
   refine forall₂_congr fun y _ ↦ ?_
   rw [h, h, sub_le_sub_iff_right, div_le_div_iff_of_pos_right two_pos,
     pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
-
-/-- For a nonempty complete convex set the set of nearest points consists of the metric
-projection alone. -/
-theorem nearestPoints_eq_singleton_metricProj (hne : K.Nonempty) (hc : IsComplete K)
-    (hK : Convex ℝ K) (x : E) : nearestPoints K x = {metricProj K x} := by
-  rw [Set.eq_singleton_iff_unique_mem]
-  simp only [mem_nearestPoints_iff, dist_eq_norm, and_imp]
-  exact ⟨metricProj_spec (exists_norm_sub_eq_infDist_of_isComplete hne hc hK x),
-    fun _ hy h ↦ eq_metricProj_of_norm_sub_eq_infDist hc hK hy h⟩
 
 /-- **The projection inequality.** If `K` is a complete convex set in a real inner product
 space and `u ∈ K`, then

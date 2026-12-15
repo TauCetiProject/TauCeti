@@ -19,9 +19,11 @@ On the square `[-1, 1] ^ 2` of `EuclideanSpace ℝ (Fin 2)`, with the Euclidean 
 * mirror descent from `x 0 = 0` takes projected gradient steps, so `x 1 = (-1, -1/2)` and
   `x 2` is the clipping of `x 1 - v 1 = (0, -1/2)`.
 
-The two methods agree after one round and differ after two: follow the regularized leader
-projects the accumulated gradient steps, which still leave the square in the first coordinate,
-while mirror descent projects after every step and so starts the second step from the boundary.
+The two methods agree after one round and differ after two. Follow the regularized leader
+projects only the accumulated gradient steps: the first coordinate of `-(v 0)` is `-2`, outside
+the square, and this overshoot is kept in the sum, so `-(v 0 + v 1) = (-1, -1/2)` is still on the
+boundary. Mirror descent projects after every step, so its second step starts from the clipped
+point `x 1 = (-1, -1/2)` and moves the first coordinate to `0`.
 -/
 
 open TauCeti TauCeti.OnlineConvexOptimization Set Finset
@@ -42,10 +44,8 @@ example {v x : ℕ → EuclideanSpace ℝ (Fin 2)} (h0 : v 0 = !₂[2, 1 / 2]) (
       (fun t ↦ innerSL ℝ (v t)) x) (hx0 : x 0 = 0) :
     x 1 = !₂[-1, -1 / 2] ∧ x 2 = !₂[0, -1 / 2] := by
   have hab : (-1 : Fin 2 → ℝ) ≤ 1 := fun _ ↦ by norm_num
-  have hK : Convex ℝ (WithLp.ofLp ⁻¹' Icc (-1) 1 : Set (EuclideanSpace ℝ (Fin 2))) :=
-    (convex_Icc _ _).linear_preimage (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).toLinearMap
-  rw [isMirrorDescent_norm_sq_div_two_iff
-    (isClosed_Icc.preimage (PiLp.continuous_ofLp 2 _)).isComplete hK, hx0] at hx
+  rw [isMirrorDescent_norm_sq_div_two_iff (isComplete_preimage_ofLp_Icc _ _)
+    (convex_preimage_ofLp_Icc _ _), hx0] at hx
   have hx1 : x 1 = !₂[-1, -1 / 2] := by
     rw [hx.2, ogd_succ, ogd_zero, metricProj_preimage_ofLp_Icc hab]
     ext i

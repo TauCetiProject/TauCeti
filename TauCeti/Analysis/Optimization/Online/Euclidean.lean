@@ -86,10 +86,8 @@ theorem isFTRL_norm_sq_div_two_preimage_ofLp_Icc_iff {ι : Type*} [Fintype ι] {
     (hab : a ≤ b) {v x : ℕ → EuclideanSpace ℝ ι} :
     IsFTRL (WithLp.ofLp ⁻¹' Icc a b) (fun y ↦ ‖y‖ ^ 2 / 2) η (fun t ↦ innerSL ℝ (v t)) x ↔
       ∀ t i, x t i = min (b i) (max (a i) (-(η * ∑ s ∈ range t, v s i))) := by
-  have hne : (WithLp.ofLp ⁻¹' Icc a b : Set (EuclideanSpace ℝ ι)).Nonempty :=
-    ⟨WithLp.toLp 2 a, left_mem_Icc.2 hab⟩
-  rw [isFTRL_norm_sq_div_two_iff hne (isClosed_Icc.preimage (PiLp.continuous_ofLp 2 _)).isComplete
-    ((convex_Icc a b).linear_preimage (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap)]
+  rw [isFTRL_norm_sq_div_two_iff (nonempty_preimage_ofLp_Icc hab)
+    (isComplete_preimage_ofLp_Icc a b) (convex_preimage_ofLp_Icc a b)]
   simp only [metricProj_preimage_ofLp_Icc hab, PiLp.ext_iff, PiLp.neg_apply, PiLp.smul_apply,
     smul_eq_mul, WithLp.ofLp_sum, Finset.sum_apply]
 
