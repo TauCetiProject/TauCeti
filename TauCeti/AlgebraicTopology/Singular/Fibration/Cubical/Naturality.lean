@@ -73,11 +73,12 @@ abbrev cubicalSerreSpectralSequenceMapOver (hf : f ≫ p' = p) :
 variable {C}
 
 include hp hp' in
-/-- A fibrewise homology isomorphism over `C` between Serre fibrations induces an isomorphism of
-cubical Serre spectral sequences from the first page on. -/
+/-- A map of Serre fibrations inducing homology isomorphisms on the fibres over the centres of
+all relative cells induces an isomorphism of cubical Serre spectral sequences from the first page
+on. -/
 theorem isIso_cubicalSerreSpectralSequenceMapOver (hf : f ≫ p' = p)
-    (hfib : ∀ b ∈ C, ∀ q : ℕ, IsIso (((AlgebraicTopology.singularHomologyFunctor
-      (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map (f.preimageMap hf {b}))) :
+    (hfib : ∀ k (j : cell C k) (q : ℕ), IsIso (((AlgebraicTopology.singularHomologyFunctor
+      (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map (f.preimageMap hf {map k j 0}))) :
     IsIso (cubicalSerreSpectralSequenceMapOver C R hf) :=
   (isIso_cubicalFilteredSpaceSpectralSequenceMap_iff _ _ _ _ _).2
     (isIso_serreSpectralSequenceMapOver hp hp' R hf hfib)

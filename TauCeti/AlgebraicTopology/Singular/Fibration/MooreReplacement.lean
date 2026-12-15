@@ -79,8 +79,8 @@ sequences, so in particular on every object of every page `r ≥ 2`. -/
 theorem isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (hp : serreFibrations p) :
     IsIso (serreSpectralSequenceMapOver C R (p' := _root_.TopCat.ofHom (endpoint p.hom))
       (f := _root_.TopCat.ofHom (incl p.hom)) (_root_.TopCat.hom_ext (endpoint_comp_incl p.hom))) :=
-  isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_endpoint p.hom) R _ fun b _ q ↦
-    (isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl hp b).isIso_singularHomologyMap
-      (ModuleCat.of R R) q
+  isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_endpoint p.hom) R _ fun k j q ↦
+    (isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl hp
+      (RelCWComplex.map k j 0)).isIso_singularHomologyMap (ModuleCat.of R R) q
 
 end TauCeti.TopCat
