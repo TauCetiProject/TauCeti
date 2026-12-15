@@ -66,13 +66,19 @@ theorem det_choose_eq_disjointWeight {n : ℕ} {r c : Fin n → ℕ} (hr : Monot
     · rw [sub_zero, show -(c j : ℤ) - -(r i) = (r i - c j : ℕ) by omega, latticePathCount_natCast,
         Nat.add_sub_cancel' h]
     · rw [Nat.choose_eq_zero_of_lt h, latticePathCount_of_neg_right _ (by omega), Nat.cast_zero]
-  rw [hM]
-  -- Listed in the reverse order, the sources and the sinks move weakly north-west. The index
-  -- type `(Fin n)ᵒᵈ` is `Fin n` with the reversed order, so the matrix and the families over it
-  -- are those over `Fin n`, and `i ≤ k` in it is `k ≤ i` in `Fin n`.
-  exact LatticeQuiver.det_pathMatrix_eq_disjointWeight (ι := (Fin n)ᵒᵈ) _ antitone_const
-    (fun i k hik ↦ by simpa using hr hik) (fun i k hik ↦ by simpa using hc hik)
-    (fun i k hik ↦ by simpa using hc hik)
+  -- Listed in the reverse order `Fin.rev`, the sources and the sinks move weakly north-west.
+  have hr' : Antitone (r ∘ Fin.revPerm) := hr.comp_antitone Fin.rev_anti
+  have hc' : Antitone (c ∘ Fin.revPerm) := hc.comp_antitone Fin.rev_anti
+  have hrev := LatticeQuiver.det_pathMatrix_eq_disjointWeight (fun _ ↦ (1 : ℤ))
+    (u := (fun i ↦ (⟨0, -r i⟩ : LatticeQuiver)) ∘ Fin.revPerm)
+    (v := (fun j ↦ ⟨c j, -c j⟩) ∘ Fin.revPerm) antitone_const
+    (fun i k hik ↦ neg_le_neg (Nat.cast_le.mpr (hr' hik))) (fun i k hik ↦ Nat.cast_le.mpr (hc' hik))
+    (fun i k hik ↦ neg_le_neg (Nat.cast_le.mpr (hc' hik)))
+  rw [hM, ← Matrix.det_submatrix_equiv_self Fin.revPerm,
+    ← disjointWeight_comp_equiv _ Fin.revPerm, ← hrev]
+  congr 1
+  ext i j
+  simp only [Matrix.submatrix_apply, pathMatrix_apply, Function.comp_apply]
 
 /-- For weakly increasing `r` and `c`, the binomial determinant `det (C(r i, c j))` vanishes as
 soon as `r i < c i` for some `i`. -/

@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.LatticePath.Quiver
 public import TauCeti.Combinatorics.NonintersectingPaths.Basic
 import TauCeti.Combinatorics.NonintersectingPaths.LindstromGesselViennot
 import TauCeti.Combinatorics.Quiver.Path.Weight
-import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.Data.Finset.Inversions
 
 /-!
 # Nonintersecting paths in the lattice quiver
@@ -76,10 +76,11 @@ theorem det_pathMatrix_eq_disjointWeight {R ι : Type*} [CommRing R] [Fintype ι
   refine Quiver.det_pathMatrix_eq_disjointWeight w u v fun σ hσ P hP ↦ ?_
   -- At an inversion `i < k`, `σ k < σ i`, the path `P k` starts weakly south-east of `P i` and
   -- finishes weakly north-west of it, so the two paths meet.
-  obtain ⟨i, k, hik, hσk⟩ := Equiv.Perm.exists_lt_and_apply_lt_of_ne_one hσ
+  obtain ⟨i, k, hik, hσk⟩ :=
+    exists_covBy_inversion_of_not_monotone (mt Equiv.Perm.eq_one_of_monotone hσ)
   obtain ⟨x, hxk, hxi⟩ := exists_mem_vertices_of_crossing (P k) (P i) (hux hσk.le) (huy hσk.le)
     (hvx hik.le) (hvy hik.le)
-  exact (isVertexDisjoint_iff P).1 hP hik.ne' hxk hxi
+  exact (isVertexDisjoint_iff P).1 hP hik.lt.ne' hxk hxi
 
 end LatticeQuiver
 
