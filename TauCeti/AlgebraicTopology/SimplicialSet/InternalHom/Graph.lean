@@ -51,7 +51,6 @@ lemma constMap_fstIso_hom (B Y Z : SSet.{u}) :
 
 /-- A family of constant-family maps preserves the base coordinate and acts on the second
 coordinate by the original family. -/
-@[simp]
 lemma homEquiv_comp_constMap_coe (B : SSet.{u}) (g : P ⟶ (ihom Y).obj Z) :
     (homEquiv (g ≫ constMap B Y Z)).val =
       lift (fst (B ⊗ Y) P ≫ fst B Y) (snd B Y ▷ P ≫ uncurry g) := by
