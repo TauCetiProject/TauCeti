@@ -429,8 +429,9 @@ theorem ker_iterateVerschiebung (k : ℕ) :
     rfl
   ext a
   rw [BialgHom.mem_ker_toAlgHom_toRingHom, iterateVerschiebung_hom_apply,
-    map_eq_zero_iff _ (AlgEquiv.injective _), ← RingHom.mem_ker, ker_killCompl, hS,
-    ← Ideal.map_span, Ideal.mem_map_of_equiv]
+    map_eq_zero_iff _ (AlgEquiv.injective _), ← AlgHom.coe_toRingHom, ← RingHom.mem_ker,
+    ker_killCompl, hS, ← RingHom.coe_coe (coordinateAlgEquiv p (n + k) R), ← Ideal.map_span,
+    Ideal.mem_map_iff_of_surjective _ (AlgEquiv.surjective _)]
   exact ⟨fun h ↦ ⟨_, h, AlgEquiv.apply_symm_apply _ a⟩, fun ⟨b, hb, hba⟩ ↦ hba ▸ by simpa⟩
 
 end IterateVerschiebung
