@@ -50,6 +50,12 @@ local instance : SMulCommClass S Sᵐᵒᵖ W := BalancedTensorProduct.outerSMul
 /-- The enveloping algebra acts on the two outer factors of the balanced tensor square. -/
 scoped instance : Module E W := TensorProduct.Algebra.module
 
+/-- The enveloping action on the balanced square restricts to its ground-ring action. -/
+scoped instance : IsScalarTower k E W := by
+  refine IsScalarTower.of_algebraMap_smul (R := k) (A := E) (M := W) fun a x ↦ ?_
+  rw [Algebra.TensorProduct.algebraMap_apply, TensorProduct.Algebra.smul_def, one_smul,
+    IsScalarTower.algebraMap_smul]
+
 /-- An `S`-subbimodule of the balanced tensor square, with both outer actions. -/
 abbrev Relations := Submodule E W
 

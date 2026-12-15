@@ -67,6 +67,50 @@ instance : SetLike.GradedMonoid (lengthPiece R) where
     simpa only [map_one] using base_mem_lengthPiece_zero R (1 : S)
   mul_mem _ _ _ _ hx hy := HasLength.mul hx hy
 
+-- The scalar case generalizes the calculation in the unpublished DGAInfinity-11.2-Koszulity
+-- formalisation by The Tau Ceti contributors, version 7, patch 29 (SymmetricQuadraticGrading).
+/-- Over a scalar base, the length-`n` piece is the `n`-th power of the generator range. -/
+theorem lengthPiece_eq_pow_range_ι [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V]
+    (R : Relations k k V) (n : ℕ) :
+    lengthPiece R n = LinearMap.range (ι R) ^ n := by
+  have hbase (a : k) : base R a = algebraMap k (RelativeQuadraticAlgebra R) a := by
+    simpa only [Algebra.algebraMap_self_apply] using (base R).commutes a
+  apply le_antisymm
+  · intro x hx
+    rw [mem_lengthPiece] at hx
+    induction hx with
+    | base a =>
+      rw [pow_zero, hbase]
+      exact Submodule.algebraMap_mem a
+    | gen v => simpa only [pow_one] using LinearMap.mem_range_self (ι R) v
+    | zero n => exact Submodule.zero_mem _
+    | add _ _ ihx ihy => exact Submodule.add_mem _ ihx ihy
+    | smul a _ ih => exact Submodule.smul_mem _ a ih
+    | mul _ _ ihx ihy =>
+      rw [pow_add]
+      exact Submodule.mul_mem_mul ihx ihy
+  · induction n with
+    | zero =>
+      rw [pow_zero]
+      intro x hx
+      obtain ⟨a, rfl⟩ := Submodule.mem_one.mp hx
+      simpa only [hbase] using base_mem_lengthPiece_zero R a
+    | succ n ih =>
+      rw [pow_succ]
+      refine Submodule.mul_le.mpr ?_
+      rintro x hx _ ⟨v, rfl⟩
+      exact SetLike.mul_mem_graded (ih hx) (ι_mem_lengthPiece_one R v)
+
+/-- Under an algebra homomorphism, the scalar length-`n` piece maps to the `n`-th power of the
+range of the transported generator map. -/
+theorem map_lengthPiece_eq_pow_range [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V]
+    {A : Type*} [Semiring A] [Algebra k A] (P : Relations k k V)
+    (e : RelativeQuadraticAlgebra P →ₐ[k] A) (n : ℕ) :
+    (lengthPiece P n).map e.toLinearMap = LinearMap.range (e.toLinearMap.comp (ι P)) ^ n := by
+  rw [lengthPiece_eq_pow_range_ι]
+  simpa only [LinearMap.range_comp] using
+    Submodule.map_pow (LinearMap.range (ι P)) e n
+
 local notation "L" => fun n ↦ Subtype (fun x ↦ x ∈ lengthPiece R n)
 local notation "G" => ⨁ n, lengthPiece R n
 
