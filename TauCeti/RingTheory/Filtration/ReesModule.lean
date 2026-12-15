@@ -280,7 +280,7 @@ theorem mem_map_algebraMap_smul_top_stableFiltration_iff {N : Submodule R M}
     refine (toAssociatedGraded_eq_zero_iff f).mp ?_
     refine Submodule.smul_induction_on h (fun a ha g _ ↦ ?_) fun g g' hg hg' ↦ ?_
     · rw [← reesAlgebra.ker_toAssociatedGraded] at ha
-      rw [toAssociatedGraded_smul, RingHom.mem_ker.mp ha, zero_smul]
+      rw [toAssociatedGraded_smul, ← RingHom.coe_coe, RingHom.mem_ker.mp ha, zero_smul]
     · rw [map_add, hg, hg', add_zero]
   · -- Write `f` as the sum of its monomials, each lying in `I R_I(N)`.
     rw [← sum_single_coeff f]
