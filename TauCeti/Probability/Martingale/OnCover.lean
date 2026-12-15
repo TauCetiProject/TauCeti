@@ -20,12 +20,15 @@ A Banach-valued martingale on a cover is a strongly adapted process whose later 
 relative conditional expectations on earlier levels, where they are σ-integrable. This allows
 martingales in `Lᵖ` on infinite measure spaces even when the levels are outside `L¹`.
 
-Martingales on a cover are closed under sums, negatives and constant scalar multiples, under
-restriction of the measure to an event measurable at every time, and under sampling along a
-monotone time map. They pull back along measure-preserving maps to any filtration whose levels are
-the pulled-back levels. In particular a martingale on a cover stays one after adjoining an
-independent probability factor to the underlying space. On a σ-finite filtration the definition
-agrees with Mathlib's martingales for integrable levels.
+A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
+a cover (`TauCeti.MartingaleOnCover.const`). Martingales on a cover are closed under sums,
+negatives and constant scalar multiples, under restriction of the measure to an event measurable
+at every time, and under sampling along a monotone time map. They pull back along
+measure-preserving maps to any filtration whose levels are the pulled-back levels. In particular a
+martingale on a cover stays one after adjoining an independent probability factor to the
+underlying space. On a σ-finite filtration the definition agrees with Mathlib's martingales for
+integrable levels, and it suffices that every level lie below an integrable one
+(`TauCeti.MartingaleOnCover.martingale_of_forall_exists_le_integrable`).
 Restricted by the indicator of an event measurable at every time on which the levels are
 integrable, a martingale on a cover becomes one of Mathlib's martingales.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
@@ -40,7 +43,10 @@ On a σ-finite filtration indexed by `ℤ`, a single difference `D` revealed at 
 `E[D | ℱ (j - 1)] = 0`, is a martingale on a cover (`TauCeti.martingaleOnCover_ite`), and a
 martingale for the shifted filtration `k ↦ ℱ (a + k)` indexed by `ℕ` whose initial value is
 measurable for the tail σ-algebra extends to a martingale on a cover that is constant up to time
-`a` and after a window (`TauCeti.martingaleOnCover_extend`).
+`a` and after a window (`TauCeti.martingaleOnCover_extend`). In particular a martingale indexed
+by `ℕ` and stopped at a time `n`, read along `Int.toNat`, is a martingale on a cover for the
+filtration `j ↦ F j.toNat` (`MeasureTheory.Filtration.compToNat`,
+`MeasureTheory.Martingale.martingaleOnCover_min_toNat`).
 
 ## References
 
@@ -96,6 +102,13 @@ theorem congr (hf : MartingaleOnCover f ℱ μ) (hg : StronglyAdapted ℱ g)
 theorem neg (hf : MartingaleOnCover f ℱ μ) : MartingaleOnCover (-f) ℱ μ :=
   ⟨hf.stronglyAdapted.neg, fun _ _ hij ↦ (hf.sigmaIntegrable hij).neg,
     fun _ _ hij ↦ (hf.isRelativeCondExp hij).neg⟩
+
+/-- A function that is strongly measurable for `⨅ i, ℱ i`, hence for every level of the
+filtration, and σ-integrable at every level is a constant martingale on a cover. -/
+theorem const {c : Ω → E} (hc : StronglyMeasurable[⨅ i, ℱ i] c)
+    (hcσ : ∀ i, SigmaIntegrable (ℱ i) c μ) : MartingaleOnCover (fun _ : ι ↦ c) ℱ μ :=
+  ⟨fun i ↦ hc.mono (iInf_le _ i), fun i _ _ ↦ hcσ i,
+    fun i _ _ ↦ (hcσ i).isRelativeCondExp_self (hc.mono (iInf_le _ i)).aestronglyMeasurable⟩
 
 /-- Constant scalar multiples of martingales on a cover are martingales on a cover. -/
 theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
@@ -245,6 +258,16 @@ theorem martingaleOnCover_iff [SigmaFiniteFiltration μ ℱ] (hf : ∀ i, Integr
   ⟨fun h ↦ ⟨h.stronglyAdapted, fun _ j hij ↦ ((h.isRelativeCondExp hij).ae_eq_condExp (hf j)).symm⟩,
     Martingale.martingaleOnCover⟩
 
+/-- On a σ-finite filtration, a martingale on a cover all of whose levels lie below an integrable
+level is a martingale: the earlier levels are integrable as conditional expectations of the
+later ones. -/
+theorem MartingaleOnCover.martingale_of_forall_exists_le_integrable [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ) (hint : ∀ i, ∃ j, i ≤ j ∧ Integrable (f j) μ) :
+    Martingale f ℱ μ :=
+  (martingaleOnCover_iff fun i ↦
+    let ⟨_, hij, hj⟩ := hint i
+    memLp_one_iff_integrable.1 <| hf.memLp_of_le hij le_rfl (memLp_one_iff_integrable.2 hj)).1 hf
+
 /-- On an event measurable at every time on which every level is integrable, a martingale on a
 cover is an ordinary martingale: on a σ-finite filtration, its restriction by the indicator of the
 event is a martingale in Mathlib's sense. -/
@@ -390,6 +413,18 @@ theorem martingaleOnCover_extend {ℱ : Filtration ℤ m} [SigmaFiniteFiltration
     have heq : min (i + 1 - a).toNat n = min (i - a).toNat n := by omega
     rw [heq]
     exact (hg.integrable _).sigmaIntegrable.isRelativeCondExp_self (had i).aestronglyMeasurable
+
+/-- A martingale `f` indexed by `ℕ` on a σ-finite filtration `F`, stopped at time `n` and read along
+`Int.toNat`, is a martingale on a cover for the filtration `j ↦ F j.toNat`. This is the case
+`a = 0` of `TauCeti.martingaleOnCover_extend`. -/
+theorem _root_.MeasureTheory.Martingale.martingaleOnCover_min_toNat {F : Filtration ℕ m}
+    [SigmaFiniteFiltration μ F] {f : ℕ → Ω → E} (hf : Martingale f F μ) (n : ℕ) :
+    MartingaleOnCover (fun j ↦ f (min j.toNat n)) F.compToNat μ := by
+  have hF : F.compToNat.comp (Nat.mono_cast.const_add 0) = F :=
+    Filtration.ext <| funext fun k ↦ by simp
+  have h0 : StronglyMeasurable[⨅ j, F.compToNat j] (f 0) :=
+    (hf.stronglyAdapted 0).mono (by simp)
+  simpa using martingaleOnCover_extend (a := 0) n (by rw [hF]; exact hf) h0
 
 /-- **Transform by predictable events.** Let `f` be a martingale on a cover indexed by `ℤ` and let
 `k : ℤ`. If each event `C j` with `k < j` is `ℱ (j - 1)`-measurable, the sums

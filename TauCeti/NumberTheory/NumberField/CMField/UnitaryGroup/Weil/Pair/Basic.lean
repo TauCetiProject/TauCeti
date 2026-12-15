@@ -43,6 +43,10 @@ idele with components `det g_∞` and `det g_f` (`TauCeti.adelicUnitaryGroup.det
 * `TauCeti.WeilData.pairWeilRep_apply`: `ω_{a,b}(g, h)` is `a(det h) · b(det g)⁻¹` times the
   Weil operator of `x ↦ h x g⁻¹`.
 * `TauCeti.WeilData.innerSL_pairWeilRep`: `ω_{a,b}` preserves the inner product.
+* `TauCeti.WeilData.pairCharacter_mul`, `TauCeti.WeilData.pairWeilRep_mul_mul`,
+  `TauCeti.WeilData.pairWeilRep_twist`: the character of the pair is multiplicative in `(a, b)`,
+  so `ω_{a μ, b μ′}` is `ω_{a,b}` twisted by the character of `(μ, μ′)`:
+  `ω_{a μ, b μ′}(g, h) = μ(det h) μ′(det g)⁻¹ ω_{a,b}(g, h)`.
 
 ## Attribution
 
@@ -50,7 +54,11 @@ Ported from `New.pairChar` and `New.pairWeil` in `src/Lib/Weil/DualPair/Defs.lea
 `New.pairChar_apply`, `New.pairWeil_apply`, `New.continuous_pairWeil` and `New.dataInner_pairWeil`
 in `src/Lib/Weil/DualPair/WeilAction.lean`, of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean).
+descends from https://github.com/lsernau/grh-lean). `pairWeilRep_twist` is adapted from
+`New.pairWeil_twist` in
+`grh/src/Lib/Weil/DualPair/KernelLaws.lean` of grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -84,6 +92,22 @@ theorem pairCharacter_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E 
       a.val (adelicUnitaryGroup.det E s' p.2) * (b.val (adelicUnitaryGroup.det E s p.1))⁻¹ :=
   (rfl)
 
+variable {s s'} in
+/-- The character of the pair is multiplicative in the characters `a`, `b`: the character of
+`(a a', b b')` is the product of those of `(a, b)` and `(a', b')`. -/
+theorem pairCharacter_mul (a' b' : normOneAutomorphicCharacters E) :
+    pairCharacter s s' (a * a') (b * b') = pairCharacter s s' a b * pairCharacter s s' a' b' := by
+  ext p : 1
+  simp only [pairCharacter_apply, Subgroup.coe_mul, _root_.mul_apply, mul_inv]
+  exact mul_mul_mul_comm _ _ _ _
+
+/-- The character of the pair of the trivial characters is trivial. -/
+@[simp]
+theorem pairCharacter_one :
+    pairCharacter s s' (1 : normOneAutomorphicCharacters E) 1 = 1 := by
+  ext p : 1
+  simp [pairCharacter_apply]
+
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 /-- The **Weil representation of the pair** `G(s) × G(s′)` on the space of data of the signs
@@ -108,6 +132,22 @@ theorem pairWeilRep_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s'
   -- `ContRepresentation.ofMonoidHom ω`.
   simp [pairWeilRep, ContinuousRep.ofContRepresentation_apply,
     ← ContRepresentation.toMonoidHom_apply]
+
+/-- **Twisting the characters of the pair**: `ω_{a μ, b μ′}` is `ω_{a,b}` twisted by the character
+`(g, h) ↦ μ(det h) μ′(det g)⁻¹` of the pair, for automorphic characters `μ`, `μ′` of `U(1)`. -/
+theorem pairWeilRep_mul_mul (μ μ' : normOneAutomorphicCharacters E) :
+    W.pairWeilRep s s' (a * μ) (b * μ') h₄ h₇ =
+      (W.pairWeilRep s s' a b h₄ h₇).twist (pairCharacter s s' μ μ') := by
+  rw [pairWeilRep, pairWeilRep, ContinuousRep.twist_twist, pairCharacter_mul,
+    mul_comm (pairCharacter s s' μ μ')]
+
+/-- **Twisting the characters of the pair**, pointwise:
+`ω_{a μ, b μ′}(g, h) = μ(det h) μ′(det g)⁻¹ ω_{a,b}(g, h)`. -/
+theorem pairWeilRep_twist (μ μ' : normOneAutomorphicCharacters E)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') (f : W.spaceOfData (pairSigns s' s)) :
+    W.pairWeilRep s s' (a * μ) (b * μ') h₄ h₇ p f =
+      (pairCharacter s s' μ μ' p : ℂ) • W.pairWeilRep s s' a b h₄ h₇ p f := by
+  rw [pairWeilRep_mul_mul, ContinuousRep.twist_apply]
 
 /-- **`ω_{a,b}` preserves the inner product**: `⟨ω_{a,b}(p) f, ω_{a,b}(p) f'⟩ = ⟨f, f'⟩`. -/
 @[simp]
