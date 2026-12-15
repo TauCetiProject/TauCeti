@@ -37,7 +37,8 @@ The last uses the sign of the norm, `NumberField.norm_pos_iff_even_card_negative
 
 Since every idele is a principal idele, times an element of the identity component, times an
 idele with trivial infinite components, `Art_K` has the same image on finite ideles as the
-absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`). In particular its restriction
+absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`), hence has dense image in
+`G_K^ab` (`denseRange_finiteIdeleArtinMap`). In particular its restriction
 to a finite normal extension `L/K` is onto `Gal(L/K)^ab`
 (`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`).
 
@@ -189,6 +190,15 @@ theorem range_finiteIdeleArtinMap :
     have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
       (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
     exact ⟨a⁻¹, by simp [finiteIdeleArtinMap_apply, hz, hd']⟩
+
+variable (K) in
+/-- **The finite-idele Artin map has dense image in `G_K^ab`.** -/
+theorem denseRange_finiteIdeleArtinMap : DenseRange (finiteIdeleArtinMap K) := by
+  have hrange : Set.range (finiteIdeleArtinMap K) = Set.range (absoluteGlobalArtinMap K) :=
+    Set.ext fun g ↦ by
+      simpa only [Set.mem_range, ← MonoidHom.mem_range] using
+        SetLike.ext_iff.mp (range_finiteIdeleArtinMap K) g
+  simpa only [DenseRange, hrange] using denseRange_absoluteGlobalArtinMap K
 
 variable (K) in
 /-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
@@ -33,9 +34,9 @@ elsewhere.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_unitFiltrationBox` and
   `IsDedekindDomain.FiniteAdeleRing.isCompact_unitFiltrationBox`: it is open, and compact when the
   local integer rings are.
-* `IsDedekindDomain.FiniteAdeleRing.exists_isOpen_subgroup_subset_nhds_one`: when every residue
-  field of `R` is finite, every neighbourhood of `1` in `𝔸ᶠ[R, K]ˣ` contains an open subgroup
-  (a finite intersection of unit-filtration boxes inside `Ôˣ`).
+* `IsDedekindDomain.FiniteAdeleRing.instNonarchimedeanGroupUnits`: when every residue field of `R`
+  is finite, `𝔸ᶠ[R, K]ˣ` is a nonarchimedean group (every neighbourhood of `1` contains an open
+  subgroup, formed as a finite intersection of unit-filtration boxes inside `Ôˣ`).
 -/
 
 public section
@@ -141,37 +142,39 @@ theorem isCompact_unitFiltrationBox
 
 end Place
 
-/-- Every neighbourhood of `1` in the finite ideles of a Dedekind domain with finite residue fields
-contains an open subgroup. -/
-theorem exists_isOpen_subgroup_subset_nhds_one
-    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
-    {W : Set 𝔸ᶠ[R, K]ˣ} (hW : W ∈ 𝓝 (1 : 𝔸ᶠ[R, K]ˣ)) :
-    ∃ U : Subgroup 𝔸ᶠ[R, K]ˣ,
-      IsOpen (U : Set 𝔸ᶠ[R, K]ˣ) ∧ (U : Set 𝔸ᶠ[R, K]ˣ) ⊆ W := by
-  classical
-  let e := isEmbedding_coe_sIntegralUnits (R := R) (K := K) Set.finite_empty
-  have hW_sub : ((↑) : sIntegralUnits R K ∅ → 𝔸ᶠ[R, K]ˣ) ⁻¹' W ∈ 𝓝 (1 : sIntegralUnits R K ∅) :=
-    continuous_subtypeVal.continuousAt.preimage_mem_nhds hW
-  rw [e.isInducing.nhds_eq_comap, Filter.mem_comap] at hW_sub
-  obtain ⟨t, ht, hts⟩ := hW_sub
-  have he1 : ⇑(unitsContinuousMulEquiv R K (1 : sIntegralUnits R K ∅)) = 1 := by
-    ext v
-    simp only [OneMemClass.coe_one, map_one, RestrictedProduct.one_apply, Pi.one_apply]
-  rw [he1, nhds_pi, Filter.mem_pi] at ht
-  obtain ⟨I, hI, s, hs, hst⟩ := ht
-  have hU_local (v : HeightOneSpectrum R) :
-      ∃ n : ℕ, (unitFiltration (v.adicCompletion K) n : Set (v.adicCompletion K)ˣ) ⊆ s v := by
-    obtain ⟨n, -, hn⟩ := (hasBasis_nhds_one_unitFiltration (K := v.adicCompletion K)).mem_iff.mp
-      (hs v)
-    exact ⟨n, hn⟩
-  choose n hn using hU_local
-  refine ⟨integralUnits R K ⊓ ⨅ v ∈ hI.toFinset, unitFiltrationBox K v (n v), ?_, ?_⟩
-  · have hfin : IsOpen ((⨅ v ∈ hI.toFinset, unitFiltrationBox K v (n v) :
+/-- When every residue field of `R` is finite, the finite idele group `𝔸ᶠ[R, K]ˣ` is a
+nonarchimedean topological group: every neighbourhood of `1` contains an open subgroup (a finite
+intersection of unit-filtration boxes inside `Ôˣ`). -/
+instance instNonarchimedeanGroupUnits
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] :
+    NonarchimedeanGroup 𝔸ᶠ[R, K]ˣ where
+  is_nonarchimedean W hW := by
+    classical
+    let e := isEmbedding_coe_sIntegralUnits (R := R) (K := K) Set.finite_empty
+    have hW_sub : ((↑) : sIntegralUnits R K ∅ → 𝔸ᶠ[R, K]ˣ) ⁻¹' W ∈ 𝓝 (1 : sIntegralUnits R K ∅) :=
+      continuous_subtypeVal.continuousAt.preimage_mem_nhds hW
+    rw [e.isInducing.nhds_eq_comap, Filter.mem_comap] at hW_sub
+    obtain ⟨t, ht, hts⟩ := hW_sub
+    have he1 : ⇑(unitsContinuousMulEquiv R K (1 : sIntegralUnits R K ∅)) = 1 := by
+      ext v
+      simp only [OneMemClass.coe_one, map_one, RestrictedProduct.one_apply, Pi.one_apply]
+    rw [he1, nhds_pi, Filter.mem_pi] at ht
+    obtain ⟨I, hI, s, hs, hst⟩ := ht
+    have hU_local (v : HeightOneSpectrum R) :
+        ∃ n : ℕ, (unitFiltration (v.adicCompletion K) n : Set (v.adicCompletion K)ˣ) ⊆ s v := by
+      obtain ⟨n, -, hn⟩ := (hasBasis_nhds_one_unitFiltration (K := v.adicCompletion K)).mem_iff.mp
+        (hs v)
+      exact ⟨n, hn⟩
+    choose n hn using hU_local
+    have hopen : IsOpen ((integralUnits R K ⊓ ⨅ v ∈ hI.toFinset, unitFiltrationBox K v (n v) :
         Subgroup 𝔸ᶠ[R, K]ˣ) : Set 𝔸ᶠ[R, K]ˣ) := by
-      simp only [Subgroup.coe_iInf]
-      exact isOpen_biInter_finset fun v _ ↦ isOpen_unitFiltrationBox v (n v)
-    exact (isOpen_integralUnits R K).inter hfin
-  · intro x hx
+      have hfin : IsOpen ((⨅ v ∈ hI.toFinset, unitFiltrationBox K v (n v) :
+            Subgroup 𝔸ᶠ[R, K]ˣ) : Set 𝔸ᶠ[R, K]ˣ) := by
+        simp only [Subgroup.coe_iInf]
+        exact isOpen_biInter_finset fun v _ ↦ isOpen_unitFiltrationBox v (n v)
+      exact (isOpen_integralUnits R K).inter hfin
+    refine ⟨⟨integralUnits R K ⊓ ⨅ v ∈ hI.toFinset, unitFiltrationBox K v (n v), hopen⟩, ?_⟩
+    intro x hx
     have hx_int : x ∈ sIntegralUnits R K ∅ := by
       rw [sIntegralUnits_empty]
       exact hx.1

@@ -24,8 +24,9 @@ totally complex.
 
 ## Proof
 
-1. **Open-subgroup basis at `1` in `𝔸_{K,f}^×`**: every neighbourhood of `1` in `𝔸_{K,f}^×` contains
-   an open subgroup (`IsDedekindDomain.FiniteAdeleRing.exists_isOpen_subgroup_subset_nhds_one`).
+1. **Open-subgroup basis at `1` in `𝔸_{K,f}^×`**: `𝔸_{K,f}^×` is a nonarchimedean group
+   (`IsDedekindDomain.FiniteAdeleRing.instNonarchimedeanGroupUnits`), so every neighbourhood of `1`
+   contains an open subgroup.
 2. **Kernel containment** (`ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding`): for any open
    subgroup `U` of `𝔸_{K,f}^×`, applying `exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker` to the
    quotient by `K^× · U` places `ker Art_K` inside `K^× · U`. Varying `U` over the open-subgroup
@@ -35,8 +36,8 @@ totally complex.
    (`NumberField.finiteIndex_of_isOpen_of_totallyPositiveUnits_le`) and `Art_K` kills `K_+^×`
    (`finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive`), so `Art_K` takes a finite union `S`
    of translates of the compact subgroup `Ô^×` onto `range Art_K`. Since `range Art_K` is dense
-   (`ClassFormation.denseRange_absoluteArtinMap`, `range_finiteIdeleArtinMap`) and `G_K^ab` is
-   Hausdorff, `Art_K` maps the compact space `S` continuously onto `G_K^ab`. A continuous
+   (`denseRange_finiteIdeleArtinMap`) and `G_K^ab` is Hausdorff, `Art_K` maps the compact space `S`
+   continuously onto `G_K^ab` (in particular, `surjective_finiteIdeleArtinMap`). A continuous
    surjection from a compact space to a Hausdorff space is a closed map, hence a quotient map,
    which transfers continuity of `θ` on `S` to the unique factor `μ` on `G_K^ab`.
 
@@ -44,6 +45,8 @@ totally complex.
 
 * `TauCeti.ClassFieldTheory.ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding`:
   the kernel of `finiteIdeleArtinMap K` lies in the closure of the principal finite ideles.
+* `TauCeti.ClassFieldTheory.surjective_finiteIdeleArtinMap`:
+  the global Artin map `finiteIdeleArtinMap K : 𝔸_{K,f}^× → G_K^ab` is surjective.
 * `TauCeti.ClassFieldTheory.existsUnique_continuous_comp_finiteIdeleArtinMap_eq`:
   every continuous homomorphism `θ : 𝔸_{K,f}^× →* C` into a `T₁` space with group structure,
   trivial on `K^×`, factors uniquely through `finiteIdeleArtinMap K` via a continuous homomorphism
@@ -87,11 +90,11 @@ theorem ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding :
     have hcont : Tendsto (fun u : (FiniteAdeleRing (𝓞 K) K)ˣ ↦ a * u) (𝓝 1) (𝓝 a) := by
       simpa only [mul_one] using ((continuous_const_mul a).continuousAt (x := 1)).tendsto
     exact hcont hW
-  obtain ⟨U, hU_open, hU_sub⟩ := exists_isOpen_subgroup_subset_nhds_one hW1
+  obtain ⟨U, hU_sub⟩ := NonarchimedeanGroup.is_nonarchimedean _ hW1
   set P := (FiniteAdeleRing.unitEmbedding (𝓞 K) K).range
-  set H : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ := P ⊔ U
+  set H : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ := P ⊔ U.toSubgroup
   have hH_open : IsOpen (H : Set (FiniteAdeleRing (𝓞 K) K)ˣ) :=
-    Subgroup.isOpen_mono le_sup_right hU_open
+    Subgroup.isOpen_mono le_sup_right U.isOpen
   set q := QuotientGroup.mk' H with hq_def
   have hq_ker : IsOpen (q.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
     rw [hq_def, QuotientGroup.ker_mk']
@@ -106,37 +109,7 @@ theorem ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding :
   refine ⟨p, ?_, hp⟩
   have hpu_inv : p = a * u⁻¹ := eq_mul_inv_of_mul_eq hpu
   rw [hpu_inv]
-  exact hU_sub (U.inv_mem hu)
-
-/-- The finite-idele Artin map has dense image in `G_K^ab`. -/
-private theorem denseRange_finiteIdeleArtinMap : DenseRange (finiteIdeleArtinMap K) := by
-  have h1 : DenseRange (fun c : IdeleClassGroup (𝓞 K) K ↦
-      (globalClassFormation K).absoluteArtinMap (globalGroundEquiv K (.ofMul c))) := by
-    have hsurj : Function.Surjective (fun c : IdeleClassGroup (𝓞 K) K ↦
-        globalGroundEquiv K (.ofMul c)) :=
-      (globalGroundEquiv K).surjective.comp Additive.ofMul.surjective
-    have hcomp : (fun c : IdeleClassGroup (𝓞 K) K ↦
-        (globalClassFormation K).absoluteArtinMap (globalGroundEquiv K (.ofMul c))) =
-        (globalClassFormation K).absoluteArtinMap ∘ (fun c ↦ globalGroundEquiv K (.ofMul c)) := rfl
-    rw [DenseRange, hcomp, Set.range_comp, hsurj.range_eq, Set.image_univ]
-    exact (globalClassFormation K).denseRange_absoluteArtinMap
-  have hdense_abs : DenseRange (absoluteGlobalArtinMap K) := by
-    have h2 : DenseRange (fun c : IdeleClassGroup (𝓞 K) K ↦
-        (absoluteGaloisGroupRestrictEquiv K).symm.topologicalAbelianizationCongr
-          ((globalClassFormation K).absoluteArtinMap (globalGroundEquiv K (.ofMul c))).toMul) := by
-      let φ := (absoluteGaloisGroupRestrictEquiv K).symm.topologicalAbelianizationCongr
-      exact φ.surjective.denseRange.comp h1 φ.continuous
-    have hfun : (fun c : IdeleClassGroup (𝓞 K) K ↦
-        (absoluteGaloisGroupRestrictEquiv K).symm.topologicalAbelianizationCongr
-          ((globalClassFormation K).absoluteArtinMap (globalGroundEquiv K (.ofMul c))).toMul) =
-        absoluteGlobalArtinMap K :=
-      funext fun c ↦ (absoluteGlobalArtinMap_apply K c).symm
-    rwa [hfun] at h2
-  have hrange : Set.range (finiteIdeleArtinMap K) = Set.range (absoluteGlobalArtinMap K) :=
-    Set.ext fun g ↦ by
-      simpa only [Set.mem_range, ← MonoidHom.mem_range] using
-        SetLike.ext_iff.mp (range_finiteIdeleArtinMap K) g
-  simpa only [DenseRange, hrange] using hdense_abs
+  exact hU_sub (U.toSubgroup.inv_mem hu)
 
 /-- There is a compact subset `S ⊆ 𝔸_{K,f}^×` that `finiteIdeleArtinMap K` maps onto `G_K^ab`. -/
 private theorem exists_isCompact_surjOn_finiteIdeleArtinMap :
@@ -172,8 +145,17 @@ private theorem exists_isCompact_surjOn_finiteIdeleArtinMap :
   have hclosed : IsClosed (finiteIdeleArtinMap K '' S) :=
     (hS_compact.image (continuous_finiteIdeleArtinMap K)).isClosed
   have huniv : finiteIdeleArtinMap K '' S = Set.univ := by
-    rw [← hclosed.closure_eq, hS_range, denseRange_finiteIdeleArtinMap.closure_eq]
+    rw [← hclosed.closure_eq, hS_range, (denseRange_finiteIdeleArtinMap K).closure_eq]
   exact ⟨S, hS_compact, huniv.ge⟩
+
+variable (K) in
+/-- **Surjectivity of the finite-idele Artin map.** For any number field `K`, the global Artin
+map `finiteIdeleArtinMap K : 𝔸_{K,f}^× → G_K^ab` is surjective. -/
+theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMap K) := by
+  obtain ⟨_, _, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap (K := K)
+  intro g
+  obtain ⟨a, -, ha⟩ := hS_surj (Set.mem_univ g)
+  exact ⟨a, ha⟩
 
 /-- **Continuous existence theorem on the finite ideles.** For any number field `K`, any group `C`
 equipped with a `T₁` topology, and any continuous homomorphism `θ : 𝔸_{K,f}^× →* C` trivial on
@@ -186,12 +168,9 @@ theorem existsUnique_continuous_comp_finiteIdeleArtinMap_eq
     ∃! μ : Field.absoluteGaloisGroupAbelianization K →* C,
       Continuous μ ∧ μ.comp (finiteIdeleArtinMap K) = θ := by
   obtain ⟨S, hS_compact, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap (K := K)
-  have hsurj : Function.Surjective (finiteIdeleArtinMap K) := fun g ↦ by
-    obtain ⟨a, -, ha⟩ := hS_surj (Set.mem_univ g)
-    exact ⟨a, ha⟩
+  have hsurj : Function.Surjective (finiteIdeleArtinMap K) := surjective_finiteIdeleArtinMap K
   have hker_closed : IsClosed (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
-    rw [show (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) = θ ⁻¹' {1} from
-      Set.ext fun _ ↦ MonoidHom.mem_ker]
+    rw [MonoidHom.coe_ker]
     exact isClosed_singleton.preimage hθ_cont
   have hker : (finiteIdeleArtinMap K).ker ≤ θ.ker := by
     intro a ha

@@ -27,11 +27,12 @@ characterizes the map by `eq_absoluteGlobalArtinMap_of_forall_decompositionRestr
 `OpenSubgroup.exists_absoluteGlobalArtinMap_mem_iff` identifies open subgroup preimages with
 global norm subgroups using `ClassFormation.exists_absoluteArtinMap_mem_iff`. Its kernel corollary
 `OpenNormalSubgroup.exists_ker_mk'_comp_absoluteGlobalArtinMap_eq` and
-`isOpen_globalNormSubgroup` give `continuous_absoluteGlobalArtinMap`. By continuity,
-`absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent` shows that the map kills the identity
-component of `C_K`. In particular it kills the ideles concentrated at an infinite place that are
-positive if the place is real (`absoluteGlobalArtinMap_ofCompletion_eq_one`), so at a real place a
-negative idele has the symbol of `-1`
+`isOpen_globalNormSubgroup` give `continuous_absoluteGlobalArtinMap`, and
+`ClassFormation.denseRange_absoluteArtinMap` gives `denseRange_absoluteGlobalArtinMap`. By
+continuity, `absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent` shows that the map kills the
+identity component of `C_K`. In particular it kills the ideles concentrated at an infinite place
+that are positive if the place is real (`absoluteGlobalArtinMap_ofCompletion_eq_one`), so at a real
+place a negative idele has the symbol of `-1`
 (`absoluteGlobalArtinMap_ofCompletion_eq_ofCompletion_neg_one`), which has order dividing two
 (`absoluteGlobalArtinMap_ofCompletion_neg_one_sq`).
 
@@ -120,6 +121,28 @@ theorem continuous_absoluteGlobalArtinMap : Continuous (absoluteGlobalArtinMap K
     hV ▸ isOpen_globalNormSubgroup K V
   simpa only [f, MonoidHom.coe_comp, Function.comp_def, QuotientGroup.mk'_apply] using
     f.continuous_of_isOpen_ker hopen
+
+/-- The absolute global Artin map of a number field has dense image in `G_K^ab`. -/
+theorem denseRange_absoluteGlobalArtinMap : DenseRange (absoluteGlobalArtinMap K) := by
+  have hsurj : Function.Surjective (fun c : IdeleClassGroup (𝓞 K) K ↦
+      globalGroundEquiv K (.ofMul c)) :=
+    (globalGroundEquiv K).surjective.comp Additive.ofMul.surjective
+  have h0 : DenseRange ((globalClassFormation K).absoluteArtinMap ∘
+      fun c : IdeleClassGroup (𝓞 K) K ↦ globalGroundEquiv K (.ofMul c)) := by
+    rw [DenseRange, hsurj.range_comp]
+    exact (globalClassFormation K).denseRange_absoluteArtinMap
+  have h1 : DenseRange (Additive.toMul ∘ (globalClassFormation K).absoluteArtinMap ∘
+      fun c : IdeleClassGroup (𝓞 K) K ↦ globalGroundEquiv K (.ofMul c)) :=
+    Additive.toMul.surjective.denseRange.comp h0 continuous_toMul
+  let φ := (absoluteGaloisGroupRestrictEquiv K).symm.topologicalAbelianizationCongr
+  have h2 : DenseRange (φ ∘ Additive.toMul ∘ (globalClassFormation K).absoluteArtinMap ∘
+      fun c : IdeleClassGroup (𝓞 K) K ↦ globalGroundEquiv K (.ofMul c)) :=
+    φ.surjective.denseRange.comp h1 φ.continuous
+  have hfun : (φ ∘ Additive.toMul ∘ (globalClassFormation K).absoluteArtinMap ∘
+      fun c : IdeleClassGroup (𝓞 K) K ↦ globalGroundEquiv K (.ofMul c)) =
+      absoluteGlobalArtinMap K :=
+    funext fun c ↦ (absoluteGlobalArtinMap_apply K c).symm
+  rwa [hfun] at h2
 
 /-- The absolute global Artin map kills the connected component of the identity of `C_K`. -/
 theorem absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent {c : IdeleClassGroup (𝓞 K) K}
