@@ -96,8 +96,7 @@ theorem FourierBound.eLpNorm_mellin_le (h : FourierBound X ℝ p q A) {f : ℝ �
   have hmellin (s : ℝ) : mellin f (σ + s * I) = 𝓕 G ((2 * π)⁻¹ • s) := by
     have hG' : (fun u : ℝ ↦ Real.exp (-(σ + s * I).re * u) • f (Real.exp (-u))) = G := by
       ext u
-      simp only [G, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
-        add_zero, ← Real.exp_mul, neg_mul, mul_comm σ u]
+      simp [G, ← Real.exp_mul, mul_comm σ u]
     rw [mellin_eq_fourier, hG', smul_eq_mul, inv_mul_eq_div]
     simp
   have hemb : MeasurableEmbedding fun u : ℝ ↦ Real.exp (-u) :=
@@ -193,7 +192,9 @@ theorem exists_isBoundedStripFunction_mellin (hu : C.IsMeanRepresentation u x) (
       (hd₀.continuous.comp (continuous_const.add hline)) B₀ fun s ↦ hB₀ _ (by simp),
       .ofNormedAddCommGroup (fun s : ℝ ↦ mellin v₁ ((1 - θ : ℝ) + s * I))
       (hd₁.continuous.comp (continuous_const.add hline)) B₁ fun s ↦ hB₁ _ (by simp)),
-    ⟨?_, ?_, fun s ↦ ?_, fun s ↦ ?_⟩, ?_, fun s ↦ rfl, fun s ↦ rfl⟩
+    ⟨?_, ?_, fun s ↦ ?_, fun s ↦ ?_⟩, ?_,
+    fun _ ↦ by simp only [BoundedContinuousFunction.coe_ofNormedAddCommGroup],
+    fun _ ↦ by simp only [BoundedContinuousFunction.coe_ofNormedAddCommGroup]⟩
   · exact (C.fstToSum.differentiable.comp (hd₀.comp (differentiable_id.sub_const _))).diffContOnCl
   · refine isBounded_iff_forall_norm_le.2 ⟨‖C.fstToSum‖ * B₀, ?_⟩
     rintro _ ⟨z, hz, rfl⟩
