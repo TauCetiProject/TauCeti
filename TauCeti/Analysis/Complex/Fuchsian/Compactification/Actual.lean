@@ -86,7 +86,7 @@ theorem exists_actual_cusp_chart (G : Subgroup SL(2, ℤ))
 /-- An invariant continuous real-valued function with a supplied limit at every actual cusp
 extends continuously to the actual compactification.  The limit hypothesis is expressed in the
 native scaling coordinate: height tends to infinity after applying the cusp datum's scaling. -/
-theorem exists_actual_continuous_extension (G : Subgroup SL(2, ℤ)) [G.FiniteIndex]
+theorem exists_actual_continuous_extension (G : Subgroup SL(2, ℤ))
     (f : ℍ → ℝ) (hinv : ∀ (g : effectiveGroup G) (z : ℍ), f (g • z) = f z)
     (hcont : Continuous f) (cuspLimit : (effectiveGroup G).CuspOrbit → ℝ)
     (hlim : ∀ C : (effectiveGroup G).CuspOrbit,
