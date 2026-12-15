@@ -19,7 +19,7 @@ coordinates.
 
 public section
 
-namespace MeasureTheory.Measure
+namespace MeasureTheory
 
 variable {T : Type*} [MeasurableSpace T]
 
@@ -36,12 +36,8 @@ theorem measurePreserving_finAppend {m k : ℕ} (μ : Fin (m + k) → Measure T)
   simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right] at h
   convert h using 1
   funext z i
-  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) i
-  · rw [Fin.append_left, Function.comp_apply, ← finSumFinEquiv_apply_left,
-      MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
-    rfl
-  · rw [Fin.append_right, Function.comp_apply, ← finSumFinEquiv_apply_right,
-      MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
-    rfl
+  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) i <;>
+    simp [MeasurableEquiv.coe_piCongrLeft, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
+      Equiv.piCongrLeft_apply_eq_cast]
 
-end MeasureTheory.Measure
+end MeasureTheory

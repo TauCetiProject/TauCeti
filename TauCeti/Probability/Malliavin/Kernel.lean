@@ -55,6 +55,6 @@ theorem measurePreserving_append_kernelMeasure [SigmaFinite μ] {m k N : ℕ} (h
     MeasurePreserving (fun z : (Fin m → T) × (Fin k → T) ↦ Fin.append z.1 z.2 ∘ Fin.cast h)
       ((kernelMeasure μ m).prod (kernelMeasure μ k)) (kernelMeasure μ N) := by
   subst h
-  simpa [kernelMeasure_def] using Measure.measurePreserving_finAppend fun _ : Fin (m + k) ↦ μ
+  simpa [kernelMeasure_def] using measurePreserving_finAppend fun _ : Fin (m + k) ↦ μ
 
 end TauCeti
