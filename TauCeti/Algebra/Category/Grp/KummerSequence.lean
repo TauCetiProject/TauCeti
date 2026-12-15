@@ -59,7 +59,9 @@ exact sequence defines the Kummer/Tate extension class
   values in absolutely integrally closed rings, `(g ⋙ CommRingCat.additiveUnits).tateShortComplex`
   is short exact.
 * `CategoryTheory.Functor.tateExtClass`: the Kummer/Tate extension class in
-  `Ext¹(G, G.tateFunctor)` of `G.tateShortComplex` for an `ℕ`-divisible functor `G`.
+  `Ext¹(G, G.tateFunctor)` of `G.tateShortComplex` for an `ℕ`-divisible functor `G`, independent
+  of the choice of `DivisibleBy` instances
+  (`CategoryTheory.Functor.tateExtClass_congr_divisibleBy`).
 * `CategoryTheory.Functor.mapExactFunctor_tateExtClass_whiskeringLeft`: compatibility of
   `tateExtClass` with restriction along a functor `φ : C' ⥤ C`.
 
@@ -457,6 +459,13 @@ theorem tateExtClass_def (G : C ⥤ AddCommGrpCat.{w})
           (add_zero 1))
         (zero_add 1) := by
   unfold tateExtClass; rfl
+
+/-- `CategoryTheory.Functor.tateExtClass` is independent of the choice of `DivisibleBy`
+instances. -/
+theorem tateExtClass_congr_divisibleBy (G : C ⥤ AddCommGrpCat.{w})
+    (h₁ h₂ : ∀ c, DivisibleBy (G.obj c) ℕ) [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
+    @tateExtClass.{t} _ _ G h₁ _ = @tateExtClass.{t} _ _ G h₂ _ := by
+  rw [tateExtClass_def, tateExtClass_def]
 
 /-- Restricting `Functor.tateExtClass G` along `φ : C' ⥤ C` yields
 `Functor.tateExtClass (φ ⋙ G)`. -/

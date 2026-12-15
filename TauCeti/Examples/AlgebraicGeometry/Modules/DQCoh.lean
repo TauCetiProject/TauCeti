@@ -26,6 +26,10 @@ Under the equivalence `D(ℤ) ≌ D_QCoh(𝒪_{Spec ℤ})`, `ℤ[0]` goes to `�
 `(ℤ/2)~[0]`, whose derived global sections are `(ℤ/2)[0]` again: `(ℤ/2)~` has no higher
 cohomology. Its support is the closed point `(2)`: its derived restriction to `D(2)` vanishes, as
 the examples for derived restriction check.
+
+The equivalence is compatible with the standard `t`-structures: `M ↦ M~` preserves and reflects
+complexes with cohomology in degrees `≤ n`, and derived global sections of `(ℤ/2)~[0]` are
+concentrated in degree `0`, as `(ℤ/2)~[0]` is.
 -/
 
 open CategoryTheory Limits DerivedCategory AlgebraicGeometry
@@ -146,6 +150,23 @@ example : ¬ IsZero ((DQCoh.affineEquiv (.of ℤ)).functor.obj
       _ h))
   exact zero_ne_one (Subsingleton.elim (0 : ZMod 2) 1)
 
+/-- Derived global sections of `(ℤ/2)~[0]` are concentrated in degree `0`. -/
+example : ((derivedModuleSpecΓFunctor (.of ℤ)).obj
+      ((singleFunctor _ 0).obj ((tilde.functor (.of ℤ)).obj (.of _ (ZMod 2))))).IsLE 0 ∧
+    ((derivedModuleSpecΓFunctor (.of ℤ)).obj
+      ((singleFunctor _ 0).obj ((tilde.functor (.of ℤ)).obj (.of _ (ZMod 2))))).IsGE 0 := by
+  have hK := (DQCoh.singleFunctor_obj_mem_iff ((tilde.functor (.of ℤ)).obj (.of _ (ZMod 2))) 0).2
+    inferInstance
+  exact ⟨(DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff hK 0).2 inferInstance,
+    (DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff hK 0).2 inferInstance⟩
+
 end SpecInt
+
+/-- The equivalence `D(A) ≌ D_QCoh(𝒪_{Spec A})` preserves and reflects complexes with cohomology
+in degrees `≤ n`. -/
+example (A : CommRingCat.{u}) [HasDerivedCategory.{w} (Spec A).Modules]
+    [HasDerivedCategory.{w'} (ModuleCat.{u} A)] (M : DerivedCategory (ModuleCat.{u} A)) (n : ℤ) :
+    ((DQCoh.affineEquiv A).functor.obj M).obj.IsLE n ↔ M.IsLE n := by
+  simp
 
 end TauCeti.AlgebraicGeometry.Coherent

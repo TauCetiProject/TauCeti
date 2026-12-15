@@ -44,10 +44,11 @@ Cauchy–Riemann operator of `v` for the complex structures `K (b, c)` of the fi
 `T_c M`, which may vary with `b`. So `D_N ν` vanishes at `b` exactly when `dv ∘ j = K ∘ dv` there
 (`TauCeti.SmoothEmbedding.normalCauchyRiemannOperator_prodMkLeft_eq_zero_iff`). For `B = ℝ × ℝ` with
 the structure sending `∂_s` to `∂_t` and `w = ∂_s`, the formula reads `½ (∂_s v + K ∂_t v)`. When
-moreover `K ((s, t), c)` depends only on `t`, this has the shape of half the vertical operator
+moreover `K ((s, t), c)` depends only on `t`, this is half the vertical operator
 `TauCeti.orbitTorusVerticalOperator` of an orbit torus in the suspension cover, through which the
-existing kernel and determinant computations for orbit tori are stated. That comparison is an
-informal reading: this file does not prove an identity with `TauCeti.orbitTorusVerticalOperator`.
+kernel and determinant computations for orbit tori are stated. That identity, and the kernels of
+the twisted normal operators of orbit tori it gives, are in
+`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Slice`.
 
 **The computation.** `D_N ν` is `½ J_N` applied to the normal class of the Cauchy–Riemann
 linearization of the slice read in charts, in the direction of the chart lift of `ν`

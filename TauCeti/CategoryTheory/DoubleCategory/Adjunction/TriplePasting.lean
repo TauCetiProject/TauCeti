@@ -155,9 +155,7 @@ theorem mates_map_hComp_hComp_left {a b c d x y z w : B}
           ((matesDoubleIso B).hom.map γ) ≫
           ((Path.evalComp p' q').inv ▷ r'.eval ≫
             (Path.evalComp (p'.comp q') r').inv) ▷ t.evalAdjunction.r := by
-  -- Semireducible matching aligns the fixed path boundaries in the double-functor laws.
-  erw [(matesDoubleIso B).hom.map_hComp, (matesDoubleIso B).hom.map_hComp,
-    DoubleCategoryStruct.Cell.cast_rfl, DoubleCategoryStruct.Cell.cast_rfl]
+  rw [mates_map_hComp, mates_map_hComp]
   exact hComp_hComp_left _ _ _
 
 /-- Taking mates sends a right-associated triple horizontal pasting to right-adjoint triple pasting
@@ -177,9 +175,7 @@ theorem mates_map_hComp_hComp_right {a b c d x y z w : B}
           (rightAdjointSquare.vcomp ((matesDoubleIso B).hom.map β) ((matesDoubleIso B).hom.map γ)) ≫
           (p'.eval ◁ (Path.evalComp q' r').inv ≫
             (Path.evalComp p' (q'.comp r')).inv) ▷ t.evalAdjunction.r := by
-  -- Semireducible matching aligns the fixed path boundaries in the double-functor laws.
-  erw [(matesDoubleIso B).hom.map_hComp, (matesDoubleIso B).hom.map_hComp,
-    DoubleCategoryStruct.Cell.cast_rfl, DoubleCategoryStruct.Cell.cast_rfl]
+  rw [mates_map_hComp, mates_map_hComp]
   exact hComp_hComp_right _ _ _
 
 /-- Casting a left-associated triple horizontal pasting along `Path.comp_assoc` and taking mates
@@ -354,9 +350,7 @@ theorem mates_map_vComp_vComp_left {a b c d x y z w : B}
           t.eval ◁ (n'.evalAdjunction.r ◁ (Adj.rIso (Path.evalAdjunctionComp l' m')).inv ≫
             (Adj.rIso (Path.evalAdjunctionComp
               (@Path.comp B (adjunctionQuiver B) _ _ _ l' m') n')).inv) := by
-  -- Semireducible matching aligns the fixed path boundaries in the double-functor laws.
-  erw [(matesDoubleIso B).hom.map_vComp, (matesDoubleIso B).hom.map_vComp,
-    DoubleCategoryStruct.Cell.cast_rfl, DoubleCategoryStruct.Cell.cast_rfl]
+  rw [mates_map_vComp, mates_map_vComp]
   exact vComp_vComp_left _ _ _
 
 /-- Taking mates sends a right-associated triple vertical pasting to right-adjoint triple pasting
@@ -380,9 +374,7 @@ theorem mates_map_vComp_vComp_right {a b c d x y z w : B}
           t.eval ◁ ((Adj.rIso (Path.evalAdjunctionComp m' n')).inv ▷ l'.evalAdjunction.r ≫
             (Adj.rIso (Path.evalAdjunctionComp l'
               (@Path.comp B (adjunctionQuiver B) _ _ _ m' n'))).inv) := by
-  -- Semireducible matching aligns the fixed path boundaries in the double-functor laws.
-  erw [(matesDoubleIso B).hom.map_vComp, (matesDoubleIso B).hom.map_vComp,
-    DoubleCategoryStruct.Cell.cast_rfl, DoubleCategoryStruct.Cell.cast_rfl]
+  rw [mates_map_vComp, mates_map_vComp]
   exact vComp_vComp_right _ _ _
 
 /-- Casting a left-associated triple vertical pasting along `Path.comp_assoc` and taking mates

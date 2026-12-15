@@ -51,6 +51,9 @@ embedding of `Fin 3`.
 
 `Set.powersetCard.prod_prod` and `Set.powersetCard.sum_sum` count over the `n`-element subsets of
 a finite type: each element lies in `(card α - 1).choose (n - 1)` of them.
+`Set.powersetCard.prod_eq_multiset_prod_powersetCard` rewrites a product over the `r`-element
+subsets of a finite type of a function of the products over them as a product over the
+`r`-element sub-multisets of the values.
 
 When the source is `Fin r`, the embeddings `Fin r ↪ β` whose unordered image
 `Set.powersetCard.ofFinEmb r β` equals a prescribed `r`-element subset `t` correspond to the
@@ -72,6 +75,18 @@ of `α` with those of `β`, which is `Set.powersetCard.map k e.toEmbedding`
 public section
 
 namespace Set.powersetCard
+
+/-- Erasing a member of an `(n + 1)`-element subset gives an `n`-element subset. -/
+def eraseOfMem {α : Type*} [DecidableEq α] {n : ℕ} (s : powersetCard α (n + 1)) {i : α}
+    (hi : i ∈ s.val) : powersetCard α n :=
+  ofCard (s := s.val.erase i) (by simp [Finset.card_erase_of_mem hi, card_eq])
+
+/-- The finite set underlying `eraseOfMem` is the original set with the member erased. -/
+@[simp]
+theorem val_eraseOfMem {α : Type*} [DecidableEq α] {n : ℕ}
+    (s : powersetCard α (n + 1)) {i : α} (hi : i ∈ s.val) :
+    (eraseOfMem s hi).val = s.val.erase i :=
+  val_ofCard _
 
 /-- An embedding induces an injective map on fixed-cardinality subsets. -/
 theorem map_injective {α β : Type*} (n : ℕ) (f : α ↪ β) :
@@ -247,6 +262,15 @@ theorem fintypeCard {α : Type*} [Fintype α] (n : ℕ) :
 noncomputable def finChooseEquiv (m j : ℕ) : powersetCard (Fin m) j ≃ Fin (m.choose j) :=
   Fintype.equivFinOfCardEq <| by rw [fintypeCard, Fintype.card_fin]
 
+/-- A product over the `n`-element subsets of a finite type is the product over the `n`-element
+members of `Finset.univ.powersetCard n`. -/
+@[to_additive /-- A sum over the `n`-element subsets of a finite type is the sum over the
+`n`-element members of `Finset.univ.powersetCard n`. -/]
+theorem prod_eq_prod_powersetCard_univ {α β : Type*} [CommMonoid β] [Fintype α] (n : ℕ)
+    (g : Finset α → β) :
+    ∏ t : powersetCard α n, g t = ∏ t ∈ Finset.univ.powersetCard n, g t :=
+  (Finset.prod_subtype _ (fun _ ↦ Finset.mem_powersetCard_univ.trans mem_iff.symm) g).symm
+
 /-- **Double counting over the `n`-element subsets of a finite type**: for `0 < n`, the product
 over the `n`-element subsets of the products over their elements is
 `(∏ i, f i) ^ (card α - 1).choose (n - 1)`. -/
@@ -257,8 +281,18 @@ theorem prod_prod {α β : Type*} [CommMonoid β] [Fintype α] {n : ℕ} (hn : 0
     ∏ t : powersetCard α n, ∏ i ∈ (t : Finset α), f i =
       (∏ i, f i) ^ (Fintype.card α - 1).choose (n - 1) := by
   rw [← Finset.card_univ, ← Finset.prod_powersetCard_prod hn]
-  exact (Finset.prod_subtype (Finset.univ.powersetCard n)
-    (fun _ ↦ Finset.mem_powersetCard_univ.trans mem_iff.symm) fun t ↦ ∏ i ∈ t, f i).symm
+  exact prod_eq_prod_powersetCard_univ n fun t ↦ ∏ i ∈ t, f i
+
+/-- The product over the `r`-element subsets `S` of a finite type of `f (∏_{i ∈ S} d i)` is the
+product of `f` over the products of the `r`-element sub-multisets of the values of `d`, counted
+with multiplicity. -/
+theorem prod_eq_multiset_prod_powersetCard {α M K : Type*} [Fintype α] [CommMonoid M]
+    [CommMonoid K] (d : α → K) (f : K → M) (r : ℕ) :
+    ∏ S : powersetCard α r, f (∏ i ∈ (S : Finset α), d i) =
+      (((Finset.univ.val.map d).powersetCard r).map fun s ↦ f s.prod).prod := by
+  rw [Multiset.powersetCard_map, Multiset.map_map, ← Finset.map_val_val_powersetCard,
+    Multiset.map_map, ← Finset.prod_eq_multiset_prod]
+  exact prod_eq_prod_powersetCard_univ r fun S ↦ f (∏ i ∈ S, d i)
 
 variable {β : Type*} {r : ℕ}
 
