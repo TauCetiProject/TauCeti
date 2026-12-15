@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
 public import TauCeti.NumericalAnalysis.Parabolic.Projection
+import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.PDE.MaximumPrinciple.Drift
 
 /-!
@@ -33,18 +34,25 @@ approximated at order `2`. No bound on `Ω` is needed, because only seminorms ap
 
 * `TauCeti.dirichletForm_apply`: the Dirichlet form is the energy form with coefficient matrix
   `1` and no lower-order terms.
-* `TauCeti.abs_dirichletForm_le`, `TauCeti.dirichletForm_self`: `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖` and
-  `a(u, u) = ‖∇u‖²`.
+* `TauCeti.dirichletForm_apply_eq_inner`: `a(u, v) = ⟪∇u, ∇v⟫`; hence `a` is symmetric
+  (`TauCeti.dirichletForm_comm`), `a(u, u) = ‖∇u‖²` (`TauCeti.dirichletForm_self`) and
+  `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖` (`TauCeti.abs_dirichletForm_le`).
 * `TauCeti.IsRitzProjection.norm_gradient_sub_le`: Céa's lemma for the Dirichlet form,
   `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖` for every `χ ∈ S`.
-* `TauCeti.IsRitzProjection.norm_value_sub_sq_le`: the duality step,
-  `‖R w - w‖² ≤ ‖∇(R w - w)‖ ‖∇(z - χ)‖` for the solution `z` of `-Δz = R w - w`.
+* `TauCeti.IsRitzProjection.norm_value_sub_sq_le`: the duality step for the energy form of
+  `-div(A ∇·)` with `A` bounded by `Λ`, `‖R w - w‖² ≤ Λ ‖∇(R w - w)‖ ‖∇(z - χ)‖` for a solution
+  `z` of the adjoint problem `-div(Aᵀ ∇z) = R w - w`;
+  `TauCeti.IsRitzProjection.norm_value_sub_sq_le_of_dirichletForm`: the case of the Dirichlet
+  form, with `-Δz = R w - w` and `Λ = 1`.
 * `TauCeti.exists_ritz_error_le`: the Ritz projection error estimate.
 
 ## References
 
 * V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., Springer, 2006,
   (1.5), p. 2, Theorem 1.1, p. 5, and Lemma 1.1, p. 8.
+
+The duality step for the Ritz projection is adapted from the one for Galerkin solutions,
+`TauCeti.IsGalerkinSolution.norm_value_sub_sq_le`.
 -/
 
 public section
@@ -65,34 +73,41 @@ noncomputable def dirichletForm :
     (memLp_top_const (μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))
       (energyIntegrand (1 : Matrix (Fin d) (Fin d) ℝ) (0 : EuclideanSpace ℝ (Fin d)) (0 : ℝ)))
 
+/-- The Dirichlet form is the energy form on `H¹₀(Ω)` with coefficient matrix `1`. -/
+theorem dirichletForm_def :
+    dirichletForm Ω = energyFormH1L0 (a := fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) (b := 0)
+      (c := 0) (memLp_top_const (μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))
+        (energyIntegrand (1 : Matrix (Fin d) (Fin d) ℝ) (0 : EuclideanSpace ℝ (Fin d)) (0 : ℝ))) :=
+  (rfl)
+
 /-- The Dirichlet form is the energy form of `-Δ` on the underlying Sobolev functions. -/
 theorem dirichletForm_apply (u v : W1p0 volume Ω 2) :
     dirichletForm Ω u v = energyFormH1 (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0
       (u : W1p volume Ω 2) (v : W1p volume Ω 2) :=
   energyFormH1L0_apply _ u v
 
+/-- The Dirichlet form is the `L²` inner product of the gradients: `a(u, v) = ⟪∇u, ∇v⟫`. -/
+theorem dirichletForm_apply_eq_inner (u v : W1p0 volume Ω 2) :
+    dirichletForm Ω u v =
+      ⟪W1p.gradient (u : W1p volume Ω 2), W1p.gradient (v : W1p volume Ω 2)⟫_ℝ := by
+  rw [dirichletForm_apply, energyFormH1_one_zero_zero_eq_inner]
+
+/-- The Dirichlet form is symmetric. -/
+theorem dirichletForm_comm (u v : W1p0 volume Ω 2) : dirichletForm Ω u v = dirichletForm Ω v u := by
+  rw [dirichletForm_apply, dirichletForm_apply, energyFormH1_one_zero_zero_comm]
+
 /-- The Dirichlet form is bounded by the gradients: `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖`. -/
 theorem abs_dirichletForm_le (u v : W1p0 volume Ω 2) :
     |dirichletForm Ω u v| ≤
       ‖W1p.gradient (u : W1p volume Ω 2)‖ * ‖W1p.gradient (v : W1p volume Ω 2)‖ := by
-  rw [dirichletForm_apply, ← one_mul (_ * _)]
-  exact abs_energyFormH1_zero_zero_le_of_bounds zero_le_one
-    (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx ↦
-      (uniformlyEllipticOn_const_one_one (Ω : Set (EuclideanSpace ℝ (Fin d)))).upper_bound hx)
-    _ _
+  rw [dirichletForm_apply_eq_inner]
+  exact abs_real_inner_le_norm _ _
 
 /-- The Dirichlet form of `u` with itself is the squared `L²` norm of the gradient of `u`. -/
+@[simp]
 theorem dirichletForm_self (u : W1p0 volume Ω 2) :
     dirichletForm Ω u u = ‖W1p.gradient (u : W1p volume Ω 2)‖ ^ 2 := by
-  refine le_antisymm ?_ ?_
-  · simpa [← sq] using (le_abs_self _).trans (abs_dirichletForm_le u u)
-  · have h := mul_norm_gradient_sq_sub_le_energyFormH1_self (b := 0) (c := 0) (beta := 0)
-      (uniformlyEllipticOn_const_one_one (Ω : Set (EuclideanSpace ℝ (Fin d))))
-      (memLp_top_const (energyIntegrand (1 : Matrix (Fin d) (Fin d) ℝ)
-        (0 : EuclideanSpace ℝ (Fin d)) (0 : ℝ)))
-      (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl) (u : W1p volume Ω 2)
-    rw [dirichletForm_apply]
-    simpa only [one_mul, zero_mul, sub_zero] using h
+  rw [dirichletForm_apply_eq_inner, real_inner_self_eq_norm_sq]
 
 variable (Ω) in
 /-- The family `S h ⊆ H¹₀(Ω)`, `0 < h < 1`, has **approximation order** `r` with constant `C`:
@@ -133,45 +148,77 @@ theorem HasApproximationOrder.exists_mul_norm_gradient_sub_le {r : ℕ} {C : ℝ
   linarith
 
 /-- **Céa's lemma for the Dirichlet form.** The gradient of the Ritz projection error is at most
-that of `w - χ`, for every `χ` in the trial space: `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖`. -/
+that of `w - χ`, for every `χ` in the trial space: `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖`. This is
+`LinearMap.norm_map_sub_le_div_mul_norm_map_sub` with the error measured through the gradient. -/
 theorem IsRitzProjection.norm_gradient_sub_le {S : Submodule ℝ (W1p0 volume Ω 2)}
     {w r : W1p0 volume Ω 2} (hr : IsRitzProjection (dirichletForm Ω) S w r) {χ : W1p0 volume Ω 2}
     (hχ : χ ∈ S) :
     ‖W1p.gradient ((r : W1p volume Ω 2) - (w : W1p volume Ω 2))‖ ≤
       ‖W1p.gradient ((w : W1p volume Ω 2) - (χ : W1p volume Ω 2))‖ := by
-  -- `a(e, e) = -a(e, w - χ)` for `e = r - w`, by Ritz orthogonality against `r - χ ∈ S`.
-  have hee : dirichletForm Ω (r - w) (r - w) = -dirichletForm Ω (r - w) (w - χ) := by
-    calc dirichletForm Ω (r - w) (r - w) = dirichletForm Ω (r - w) ((r - χ) - (w - χ)) := by
-          congr 1
-          abel
-      _ = _ := by rw [map_sub, hr.apply_sub_eq_zero (S.sub_mem hr.mem hχ), zero_sub]
-  have hle := abs_dirichletForm_le (r - w) (w - χ)
-  rw [← abs_neg, ← hee, dirichletForm_self, abs_sq, sq] at hle
-  simp only [Submodule.coe_sub] at hle
-  rcases (norm_nonneg (W1p.gradient ((r : W1p volume Ω 2) - (w : W1p volume Ω 2)))).eq_or_lt
-    with h0 | hpos
-  · rw [← h0]
-    exact norm_nonneg _
-  · exact le_of_mul_le_mul_left hle hpos
+  have h := (dirichletForm Ω).toLinearMap₁₂.norm_map_sub_le_div_mul_norm_map_sub
+    (fun x : W1p0 volume Ω 2 ↦ W1p.gradient (x : W1p volume Ω 2)) one_pos (M := 1)
+    (fun x ↦ by
+      rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, dirichletForm_self, one_mul, sq])
+    (fun x y ↦ by
+      rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, one_mul]
+      exact (le_abs_self _).trans (abs_dirichletForm_le x y))
+    hr.mem hχ
+    -- Ritz orthogonality: `a(w - r, y) = 0` for `y ∈ S`.
+    (fun y hy ↦ by
+      rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, ← neg_sub r w, map_neg,
+        neg_apply, hr.apply_sub_eq_zero hy, neg_zero])
+  rw [← neg_sub (w : W1p volume Ω 2), map_neg, norm_neg]
+  simpa only [div_one, one_mul, Submodule.coe_sub] using h
 
-/-- **Duality for the Ritz projection.** If `z ∈ H¹₀(Ω)` solves `-Δz = R w - w` weakly, then
-`‖R w - w‖² ≤ ‖∇(R w - w)‖ ‖∇(z - χ)‖` for every `χ` in the trial space. -/
-theorem IsRitzProjection.norm_value_sub_sq_le {S : Submodule ℝ (W1p0 volume Ω 2)}
-    {w r : W1p0 volume Ω 2} (hr : IsRitzProjection (dirichletForm Ω) S w r) {z : W1p0 volume Ω 2}
-    (hz : IsWeakSolutionDirichlet (fun x ↦ ((fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) x)ᵀ) 0 0
+section Duality
+
+variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+  {Omega : Opens (EuclideanSpace ℝ ι)} {A : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+
+/-- **Duality for the Ritz projection.** Let `|ηᵀ A(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on the open set `Omega`, and
+let `R w` be the Ritz projection of `w ∈ H¹₀(Omega)` onto `S` for the energy form of
+`-div(A ∇·)`. If `z ∈ H¹₀(Omega)` solves the adjoint problem `-div(Aᵀ ∇z) = R w - w` weakly, then
+`‖R w - w‖² ≤ Λ ‖∇(R w - w)‖ ‖∇(z - χ)‖` for every `χ ∈ S`. Adapted from
+`TauCeti.IsGalerkinSolution.norm_value_sub_sq_le`, with Ritz orthogonality in place of Galerkin
+orthogonality. -/
+theorem IsRitzProjection.norm_value_sub_sq_le {Lam : ℝ} (hLam : 0 ≤ Lam)
+    {hcoeff : MemLp (fun x ↦ energyIntegrand (A x)
+      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
+      (mu.restrict Omega)}
+    (hbound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
+      |eta ⬝ᵥ (A x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
+    {S : Submodule ℝ (W1p0 mu Omega 2)} {w r : W1p0 mu Omega 2}
+    (hr : IsRitzProjection (energyFormH1L0 hcoeff) S w r) {z : W1p0 mu Omega 2}
+    (hz : IsWeakSolutionDirichlet (fun x ↦ (A x)ᵀ) 0 0
+      (W1p.value ((r : W1p mu Omega 2) - (w : W1p mu Omega 2))) z)
+    {χ : W1p0 mu Omega 2} (hχ : χ ∈ S) :
+    ‖W1p.value ((r : W1p mu Omega 2) - (w : W1p mu Omega 2))‖ ^ 2 ≤
+      Lam * (‖W1p.gradient ((r : W1p mu Omega 2) - (w : W1p mu Omega 2))‖ *
+        ‖W1p.gradient ((z : W1p mu Omega 2) - (χ : W1p mu Omega 2))‖) := by
+  simp only [← Submodule.coe_sub] at hz ⊢
+  exact hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam hcoeff hbound
+    ((energyFormH1L0_apply hcoeff _ _).symm.trans (hr.apply_sub_eq_zero hχ))
+
+end Duality
+
+/-- **Duality for the Ritz projection of the Dirichlet form.** If `z ∈ H¹₀(Ω)` solves
+`-Δz = R w - w` weakly, then `‖R w - w‖² ≤ ‖∇(R w - w)‖ ‖∇(z - χ)‖` for every `χ` in the trial
+space. -/
+theorem IsRitzProjection.norm_value_sub_sq_le_of_dirichletForm
+    {S : Submodule ℝ (W1p0 volume Ω 2)} {w r : W1p0 volume Ω 2}
+    (hr : IsRitzProjection (dirichletForm Ω) S w r) {z : W1p0 volume Ω 2}
+    (hz : IsWeakSolutionDirichlet (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0
       (W1p.value ((r : W1p volume Ω 2) - (w : W1p volume Ω 2))) z)
     {χ : W1p0 volume Ω 2} (hχ : χ ∈ S) :
     ‖W1p.value ((r : W1p volume Ω 2) - (w : W1p volume Ω 2))‖ ^ 2 ≤
       ‖W1p.gradient ((r : W1p volume Ω 2) - (w : W1p volume Ω 2))‖ *
         ‖W1p.gradient ((z : W1p volume Ω 2) - (χ : W1p volume Ω 2))‖ := by
-  -- Testing the dual problem with `e = r - w` gives `‖e‖² = a(e, z)`.
-  have hez := hz.energyFormH1_eq_dirichletForcing (r - w)
-  rw [dirichletForcing_apply, Submodule.coe_sub, real_inner_self_eq_norm_sq,
-    energyFormH1_zero_drift_transpose_apply, ← Submodule.coe_sub, ← dirichletForm_apply] at hez
-  -- Ritz orthogonality `a(e, χ) = 0` turns this into `‖e‖² = a(e, z - χ)`.
-  simp only [← Submodule.coe_sub]
-  rw [← hez, ← sub_zero (dirichletForm Ω (r - w) z), ← hr.apply_sub_eq_zero hχ, ← map_sub]
-  exact (le_abs_self _).trans (abs_dirichletForm_le (r - w) (z - χ))
+  rw [dirichletForm_def] at hr
+  rw [← one_mul (_ * _)]
+  exact hr.norm_value_sub_sq_le zero_le_one
+    (fun x hx ↦
+      (uniformlyEllipticOn_const_one_one (Ω : Set (EuclideanSpace ℝ (Fin d)))).upper_bound hx)
+    (by simpa only [Matrix.transpose_one] using hz) hχ
 
 /-- **Ritz projection error.** Under `H²` regularity of the Dirichlet problem and approximation
 order `r ≥ 2`, there is `C'` such that for `0 < h < 1` and `1 ≤ s ≤ r` the Ritz projection `R w`
@@ -208,16 +255,13 @@ theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
         ≤ Cp * h ^ 2 * Wkp.seminorm 2 2 le_rfl ws2 := hχ'b
       _ ≤ Cp * h ^ 2 * (K * ‖W1p.value e‖) := by gcongr
       _ = h * (Cp * h * (K * ‖W1p.value e‖)) := by ring
-  have hsq := hR.norm_value_sub_sq_le hz hχ'
+  -- `H²` regularity is stated with the transposed coefficient matrix, here `1ᵀ = 1`.
+  simp only [Matrix.transpose_one] at hz
+  have hsq := (hR.norm_value_sub_sq_le_of_dirichletForm hz hχ').trans
+    (mul_le_mul_of_nonneg_left hz' (norm_nonneg _))
   have hL2 : ‖W1p.value e‖ ≤ Cp * K * (h * ‖W1p.gradient e‖) := by
-    rcases (norm_nonneg (W1p.value e)).eq_or_lt with h0 | hpos
-    · rw [← h0]
-      positivity
-    · refine le_of_mul_le_mul_right ?_ hpos
-      calc ‖W1p.value e‖ * ‖W1p.value e‖ = ‖W1p.value e‖ ^ 2 := (sq _).symm
-        _ ≤ ‖W1p.gradient e‖ * (Cp * h * (K * ‖W1p.value e‖)) :=
-          hsq.trans (mul_le_mul_of_nonneg_left hz' (norm_nonneg _))
-        _ = Cp * K * (h * ‖W1p.gradient e‖) * ‖W1p.value e‖ := by ring
+    have h0 : 0 ≤ Cp * K * (h * ‖W1p.gradient e‖) := by positivity
+    nlinarith
   calc ‖W1p.value e‖ + h * ‖W1p.gradient e‖
       ≤ (Cp * K + 1) * (h * ‖W1p.gradient e‖) := by linarith
     _ ≤ (Cp * K + 1) * (Cp * h ^ s * Wkp.seminorm s s le_rfl ws) := by gcongr

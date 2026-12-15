@@ -64,6 +64,9 @@ the gradient seminorm, and that its error in `L²(Ω)` is controlled by duality:
   any `V_h`.
 * `TauCeti.norm_gradient_sub_le_div_mul_norm_gradient_sub`: Céa's lemma in the gradient
   seminorm.
+* `TauCeti.PDE.IsWeakSolutionDirichlet.norm_value_sq_le_of_energyFormH1_eq_zero`: the duality
+  step, `‖e‖²_{L²} ≤ Λ ‖∇e‖ ‖∇(z - w)‖` for a solution `z` of the adjoint problem with data `e`
+  and every `w` with `a(e, w) = 0`.
 * `TauCeti.IsGalerkinSolution.norm_value_sub_sq_le`: the duality bound behind the Aubin–Nitsche
   estimate, `‖u - u_h‖²_{L²} ≤ Λ ‖∇(u - u_h)‖ ‖∇(z - w)‖` for a solution `z` of the adjoint problem
   with data `u - u_h` and every `w ∈ V_h`.
@@ -290,6 +293,34 @@ section Duality
 
 variable {Lam delta : ℝ}
 
+/-- **The duality step for an energy-orthogonal error.** Let the principal coefficient `a` satisfy
+`|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω`, let `e ∈ H¹₀(Ω)`, and let `z ∈ H¹₀(Ω)` be a weak solution of the
+adjoint problem `-div(aᵀ ∇z) = e`. Then for every `w ∈ H¹₀(Ω)` with `a(e, w) = 0`,
+
+`‖e‖²_{L²} ≤ Λ ‖∇e‖ ‖∇(z - w)‖`.
+
+Here `e` is the error of a Galerkin method, and `a(e, w) = 0` for `w` in the trial space. -/
+theorem PDE.IsWeakSolutionDirichlet.norm_value_sq_le_of_energyFormH1_eq_zero (hLam : 0 ≤ Lam)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x)
+      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
+      (mu.restrict Omega))
+    (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
+      |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
+    {e z w : W1p0 mu Omega 2}
+    (hz : IsWeakSolutionDirichlet (fun x => (a x)ᵀ) 0 0 (W1p.value (e : W1p mu Omega 2)) z)
+    (hw : energyFormH1 a 0 0 (e : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) :
+    ‖W1p.value (e : W1p mu Omega 2)‖ ^ 2 ≤
+      Lam * (‖W1p.gradient (e : W1p mu Omega 2)‖ *
+        ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖) := by
+  -- Testing the adjoint problem with `e` gives `‖e‖² = a(e, z)`.
+  have hez := hz.energyFormH1_eq_dirichletForcing e
+  rw [dirichletForcing_apply, real_inner_self_eq_norm_sq,
+    energyFormH1_zero_drift_transpose_apply] at hez
+  -- Orthogonality `a(e, w) = 0` turns this into `‖e‖² = a(e, z - w)`.
+  rw [← hez, ← sub_zero (energyFormH1 a 0 0 _ _), ← hw, ← energyFormH1_sub_right hcoeff]
+  exact (le_abs_self _).trans (abs_energyFormH1_zero_zero_le_of_bounds hLam
+    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound) _ _)
+
 /-- **The duality bound behind the Aubin–Nitsche estimate.** Let the principal coefficient `a` be
 measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, let `u ∈ H¹₀(Ω)` be a weak solution of
 `-div(a ∇u) = f` and `u_h` a Galerkin solution in a subspace `V_h`. Let `z ∈ H¹₀(Ω)` be a weak
@@ -315,15 +346,10 @@ theorem IsGalerkinSolution.norm_value_sub_sq_le (hLam : 0 ≤ Lam)
       (mu.restrict Omega) :=
     memLp_energyIntegrand_of_bounds (beta := 0) (gamma := 0) hLam ha aestronglyMeasurable_const
       aestronglyMeasurable_const ha_bound (fun _ _ => by simp) (fun _ _ => by simp)
-  -- Testing the adjoint problem with the error `e = u - u_h ∈ H¹₀(Ω)` gives `‖e‖² = a(e, z)`.
-  have hez := hz.energyFormH1_eq_dirichletForcing (u - uh)
-  rw [dirichletForcing_apply, Submodule.coe_sub, real_inner_self_eq_norm_sq,
-    energyFormH1_zero_drift_transpose_apply] at hez
-  -- Galerkin orthogonality `a(e, w) = 0` turns this into `‖e‖² = a(e, z - w)`.
-  rw [← hez, ← sub_zero (energyFormH1 a 0 0 _ _), ← huh.energyFormH1_sub_eq_zero hcoeff hu hw,
-    ← energyFormH1_sub_right hcoeff]
-  exact (le_abs_self _).trans (abs_energyFormH1_zero_zero_le_of_bounds hLam
-    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound) _ _)
+  simp only [← Submodule.coe_sub] at hz ⊢
+  refine hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam hcoeff ha_bound ?_
+  rw [Submodule.coe_sub]
+  exact huh.energyFormH1_sub_eq_zero hcoeff hu hw
 
 /-- **The Aubin–Nitsche estimate for the Dirichlet problem.** Let the principal coefficient `a`
 be measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, let `u ∈ H¹₀(Ω)` be a weak solution of
