@@ -8,9 +8,10 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Combinatorics.Enumerative.StarsAndBars
-public import Mathlib.SetTheory.Cardinal.Finite
 
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
+import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.Data.Set.Card
 
 /-!
 # Enumeration of plane trees and forests
@@ -38,11 +39,16 @@ invariant under rotation, such as a prescribed number of vertices with each numb
 ## Main results
 
 * `TauCeti.PlaneTree.card_planeTree_size`: the number of plane trees with `n` vertices.
-* `TauCeti.PlaneForest.mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate`: the
-  double count for forests, restricted by a rotation-invariant predicate on degree words.
-* `TauCeti.PlaneForest.mul_card_planeForest_size_eq_mul_card_length_sum`: the double count.
-* `TauCeti.PlaneForest.mul_card_planeForest_size`: the number of plane forests of `r` trees with
-  `n` vertices.
+* `TauCeti.PlaneForest.mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate`: for
+  rotation-invariant `P`, `n` times the number of forests of `r` trees with `n` vertices whose
+  degrees satisfy `P` equals `r` times the number of words `w` of length `n` with `w.sum + r = n`
+  and `P w`.
+* `TauCeti.PlaneForest.mul_card_planeForest_size_eq_mul_card_length_sum`: `n` times the number of
+  forests of `r` trees with `n` vertices equals `r` times the number of words `w` of length `n`
+  with `w.sum + r = n`.
+* `TauCeti.PlaneForest.mul_card_planeForest_size`: for `r ≤ n`, `n` times the number of forests of
+  `r` trees with `n` vertices is `r * Nat.choose (2 * n - r - 1) (n - 1)`; for `n ≥ 1`, this gives
+  the number of such forests by division.
 
 ## References
 
@@ -90,54 +96,39 @@ end TauCeti.PlaneTree
 
 namespace TauCeti.PlaneForest
 
-private lemma finite_length_sum_add_eq (r n : ℕ) (P : List ℕ → Prop) :
-    Finite {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} := by
-  let _ : Finite {w : List ℕ // w.length = n + 1 ∧ w.sum = n} :=
-    Nat.finite_of_card_ne_zero (by
-      rw [List.card_length_sum_eq_choose]
-      exact Nat.choose_ne_zero (by omega))
-  let f : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} →
-      {w : List ℕ // w.length = n + 1 ∧ w.sum = n} := fun w ↦
-    ⟨w.val ++ [r], by simp [w.property.1], by simpa using w.property.2.1⟩
-  exact Finite.of_injective f fun w v h ↦
-    Subtype.ext (List.append_left_injective [r] (congrArg Subtype.val h))
-
 private def forestCountRotateEquiv {r n : ℕ} (P : List ℕ → Prop)
     (hP : ∀ w i, P (w.rotate i) ↔ P w) :
     {p : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} × Fin n //
         (p.1.val.rotate p.2).IsForestCode r} ≃
-      {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} × Fin n where
-  toFun p :=
-    ⟨⟨p.val.1.val.rotate p.val.2, by
-      refine ⟨?_, p.property, (hP _ _).2 p.val.1.property.2.2⟩
-      simpa only [List.length_rotate] using p.val.1.property.1⟩, p.val.2⟩
-  invFun q :=
-    ⟨⟨⟨q.1.val.rotate (n - q.2.val), by
-      refine ⟨?_, ?_, (hP _ _).2 q.1.property.2.2⟩
-      · simpa only [List.length_rotate] using q.1.property.1
-      · rw [(List.rotate_perm _ _).sum_eq, q.1.property.2.1.sum_add_eq_length,
-          q.1.property.1]⟩, q.2⟩, by
-        dsimp only
-        rw [List.rotate_rotate, Nat.sub_add_cancel q.2.isLt.le,
-          (congrArg (List.rotate q.1.val) q.1.property.1.symm).trans (List.rotate_length _)]
-        exact q.1.property.2.1⟩
-  left_inv p := by
-    apply Subtype.ext
-    apply Prod.ext
-    · apply Subtype.ext
-      dsimp only
-      rw [List.rotate_rotate, Nat.add_sub_of_le p.val.2.isLt.le]
-      exact (congrArg (List.rotate p.val.1.val) p.val.1.property.1.symm).trans
-        (List.rotate_length _)
-    · rfl
-  right_inv q := by
-    apply Prod.ext
-    · apply Subtype.ext
-      dsimp only
-      rw [List.rotate_rotate, Nat.sub_add_cancel q.2.isLt.le]
-      exact (congrArg (List.rotate q.1.val) q.1.property.1.symm).trans
-        (List.rotate_length _)
-    · rfl
+      {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} × Fin n :=
+  have rotate_back (l : List ℕ) (i j : ℕ) (hij : i + j = l.length) :
+      (l.rotate i).rotate j = l := by
+    rw [List.rotate_rotate, hij, List.rotate_length]
+  { toFun := fun p ↦
+      ⟨⟨p.val.1.val.rotate p.val.2, by
+        refine ⟨?_, p.property, (hP _ _).2 p.val.1.property.2.2⟩
+        simpa only [List.length_rotate] using p.val.1.property.1⟩, p.val.2⟩
+    invFun := fun q ↦
+      ⟨⟨⟨q.1.val.rotate (n - q.2.val), by
+        refine ⟨?_, ?_, (hP _ _).2 q.1.property.2.2⟩
+        · simpa only [List.length_rotate] using q.1.property.1
+        · rw [List.sum_rotate, q.1.property.2.1.sum_add_eq_length, q.1.property.1]⟩, q.2⟩, by
+          dsimp only
+          rw [rotate_back _ _ _ ((Nat.sub_add_cancel q.2.isLt.le).trans q.1.property.1.symm)]
+          exact q.1.property.2.1⟩
+    left_inv := fun p ↦ by
+      apply Subtype.ext
+      apply Prod.ext
+      · apply Subtype.ext
+        exact rotate_back _ _ _
+          ((Nat.add_sub_of_le p.val.2.isLt.le).trans p.val.1.property.1.symm)
+      · rfl
+    right_inv := fun q ↦ by
+      apply Prod.ext
+      · apply Subtype.ext
+        exact rotate_back _ _ _
+          ((Nat.sub_add_cancel q.2.isLt.le).trans q.1.property.1.symm)
+      · rfl }
 
 private def forestCountCodeEquiv {r n : ℕ} (P : List ℕ → Prop) :
     {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} ≃
@@ -155,17 +146,14 @@ private def forestCountCodeEquiv {r n : ℕ} (P : List ℕ → Prop) :
   left_inv c := Subtype.ext c.property.2.1.degrees_toPlaneForest
   right_inv f := Subtype.ext (PlaneForest.toPlaneForest_degrees f.val)
 
-/-- The rotation double count, refined by a predicate on degree words that is invariant under
-rotation. The index `i < n` is counted even when different indices give the same rotated word.
-No positivity or size hypothesis is needed; at `n = 0` both sides vanish. -/
-theorem mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate {r n : ℕ}
+/-- For rotation-invariant `P`, the identity
+`n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} =
+  r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w}`
+holds without positivity or size hypotheses. At `n = 0` both sides vanish. -/
+theorem mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate (r n : ℕ)
     (P : List ℕ → Prop) (hP : ∀ w i, P (w.rotate i) ↔ P w) :
     n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} =
       r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} := by
-  classical
-  let _ : Finite {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} :=
-    finite_length_sum_add_eq r n P
-  let _ := Fintype.ofFinite {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w}
   have hrot :
       Nat.card {p : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} × Fin n //
           (p.1.val.rotate p.2).IsForestCode r} =
@@ -182,21 +170,12 @@ theorem mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate {r n :
       _ = Nat.card (Σ w : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w},
           {i : Fin n // (w.val.rotate i).IsForestCode r}) :=
         Nat.card_congr (Equiv.subtypeProdEquivSigmaSubtype _)
-      _ = ∑ w : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w},
-          Nat.card {i : Fin n // (w.val.rotate i).IsForestCode r} := Nat.card_sigma
-      _ = ∑ _w : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w}, r := by
-        apply Finset.sum_congr rfl
-        intro w _
-        rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_eq_sum_ones,
-          Finset.sum_filter, Fin.sum_univ_eq_sum_range
-            (fun i : ℕ ↦ if (w.val.rotate i).IsForestCode r then 1 else 0) n,
-          ← Finset.sum_filter,
-          ← Finset.card_eq_sum_ones]
-        have h := List.card_filter_isForestCode_rotate
-          (by rw [w.property.1]; exact w.property.2.1)
-        rw [w.property.1] at h
-        exact h
-      _ = _ := by simp [Nat.card_eq_fintype_card, Nat.mul_comm]
+      _ = r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} :=
+        Nat.card_sigma_of_forall_card_eq (d := r) fun w ↦ by
+          rw [← Set.coe_ofPred, Nat.card_coe_set_eq,
+            Fin.ncard_setOf_val n (fun i ↦ (w.val.rotate i).IsForestCode r)]
+          simpa only [← w.property.1] using
+            List.card_filter_isForestCode_rotate (w.property.2.1.trans w.property.1.symm)
   have hforest :
       Nat.card {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} =
         Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} :=
@@ -204,19 +183,22 @@ theorem mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate {r n :
   rw [← hforest, ← hrot]
   exact hcycle
 
-/-- Forests of `r` trees with `n` vertices are related by the rotation double count to words `w`
-of length `n` satisfying `w.sum + r = n` (equivalently, `w.sum = n - r` when `r ≤ n`). This
-unconditional form includes `r = 0` and `n = 0`. -/
+/-- The identity
+`n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
+  r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n}`
+holds without hypotheses. At `n = 0` both sides vanish. -/
 theorem mul_card_planeForest_size_eq_mul_card_length_sum (r n : ℕ) :
     n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
       r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n} := by
   simpa only [and_true] using
-    mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate (r := r) (n := n)
+    mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate r n
       (fun _ ↦ True) (fun _ _ ↦ Iff.rfl)
 
-/-- There are `(r / n) * C(2 * n - r - 1, n - 1)` plane forests of `r` trees with `n` vertices,
-in the multiplied form which avoids division and casts. At `r = 0` both sides vanish; `r ≤ n`
-is necessary for the binomial expression when `r > 0`. -/
+/-- For `r ≤ n`, the identity
+`n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
+  r * Nat.choose (2 * n - r - 1) (n - 1)`
+holds. For `n ≥ 1` this counts `(r / n) * C(2 * n - r - 1, n - 1)` forests. Without `r ≤ n` the
+identity can fail, as at `(n, r) = (1, 2)`. -/
 theorem mul_card_planeForest_size {r n : ℕ} (hrn : r ≤ n) :
     n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
       r * Nat.choose (2 * n - r - 1) (n - 1) := by
