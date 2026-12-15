@@ -9,7 +9,6 @@ public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
 public import TauCeti.Analysis.PDE.Stokes.CoordinateFree
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.InnerProductSpace.Positive
-import TauCeti.Analysis.InnerProductSpace.Trace.FDeriv
 import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
@@ -35,6 +34,8 @@ The body force `f` needs no regularity of its own: on `Ω` it is `-Div σ(u,p)`.
 
 ## Main results
 
+* `TauCeti.Stokes.boundaryWork_add_right`, `TauCeti.Stokes.boundaryWork_add_left` and their
+  `zero` and `smul` companions: `B_Ω(v;u,p)` is linear in `v` and in the pair `(u,p)`.
 * `TauCeti.Stokes.boundaryWork_add_setIntegral_inner`: the **general work identity**
   `B_Ω(v;u,p) + ∫_Ω v · f = ∫_Ω (2μ e(u) : e(v) - p div v)`, for a solution `(u,p)` of the
   momentum equation with body force `f` and any `C¹` comparison velocity `v`. Neither field need
@@ -68,24 +69,6 @@ namespace TauCeti.Stokes
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-! ### The divergence of the work flux -/
-
-/-- **Pairing identity.** The divergence of the work flux `σ(u,p) v` of the stress of `(u,p)`
-against a velocity `v` is `(Div σ(u,p)) · v + 2μ e(u) : e(v) - p div v`, where
-`e(u) = (Du + Du†) / 2`. The velocity `u` is twice differentiable at `x`, the pressure `p` and
-the comparison velocity `v` are differentiable at `x`, and no equation is assumed. -/
-theorem trace_fderiv_stressOperator_apply (μ : ℝ) {u v : F → F} {p : F → ℝ} {x : F}
-    (hu : DifferentiableAt ℝ (fderiv ℝ u) x) (hp : DifferentiableAt ℝ p x)
-    (hv : DifferentiableAt ℝ v x) :
-    LinearMap.trace ℝ F (fderiv ℝ (fun y => stressOperator μ u p y (v y)) x) =
-      ⟪traceL (fderiv ℝ (stressOperator μ u p) x), v x⟫_ℝ +
-        2 * μ * LinearMap.trace ℝ F ((selfAdjointPart ℝ (fderiv ℝ u x) : F →L[ℝ] F) ∘L
-          (selfAdjointPart ℝ (fderiv ℝ v x) : F →L[ℝ] F)) -
-        p x * LinearMap.trace ℝ F (fderiv ℝ v x) := by
-  rw [(differentiableAt_stressOperator μ hu hp).trace_fderiv_clm_apply_of_isSelfAdjoint
-    (Filter.Eventually.of_forall fun y => isSelfAdjoint_stressOperator μ u p y) hv,
-    stressOperator_def, trace_newtonianStressOperator_comp, add_sub_assoc]
-
 /-! ### Boundary work on a Lipschitz domain -/
 
 section Domain
@@ -105,6 +88,56 @@ theorem boundaryWork_def (Ω : Set F) (μ : ℝ) (u : F → F) (p : F → ℝ) (
     boundaryWork Ω μ u p v = ∫ x in frontier Ω,
       ⟪v x, stressOperator μ u p x (outerNormal volume ⊤ Ω x)⟫_ℝ ∂μHE[finrank ℝ F - 1] :=
   (rfl)
+
+/-! #### Linearity of the boundary work
+
+The boundary work is linear in the comparison velocity `v` and in the velocity–pressure pair
+`(u,p)`. Additivity needs the two integrands to be integrable on the frontier, and additivity in
+`(u,p)` also needs the velocities to be differentiable there, so that `D(u₁ + u₂) = Du₁ + Du₂`. -/
+
+@[simp]
+theorem boundaryWork_zero_right (Ω : Set F) (μ : ℝ) (u : F → F) (p : F → ℝ) :
+    boundaryWork Ω μ u p 0 = 0 := by
+  simp [boundaryWork_def]
+
+theorem boundaryWork_smul_right (Ω : Set F) (μ : ℝ) (u : F → F) (p : F → ℝ) (c : ℝ)
+    (v : F → F) : boundaryWork Ω μ u p (c • v) = c * boundaryWork Ω μ u p v := by
+  simp only [boundaryWork_def, Pi.smul_apply, real_inner_smul_left, integral_const_mul]
+
+/-- Additivity of the boundary work in the comparison velocity, for integrable work densities. -/
+theorem boundaryWork_add_right (μ : ℝ) {u v w : F → F} {p : F → ℝ}
+    (hv : IntegrableOn (fun x ↦ ⟪v x, stressOperator μ u p x (outerNormal volume ⊤ Ω x)⟫_ℝ)
+      (frontier Ω) μHE[finrank ℝ F - 1])
+    (hw : IntegrableOn (fun x ↦ ⟪w x, stressOperator μ u p x (outerNormal volume ⊤ Ω x)⟫_ℝ)
+      (frontier Ω) μHE[finrank ℝ F - 1]) :
+    boundaryWork Ω μ u p (v + w) = boundaryWork Ω μ u p v + boundaryWork Ω μ u p w := by
+  simp only [boundaryWork_def, Pi.add_apply, inner_add_left]
+  exact integral_add hv hw
+
+@[simp]
+theorem boundaryWork_zero_left (Ω : Set F) (μ : ℝ) (v : F → F) :
+    boundaryWork Ω μ 0 0 v = 0 := by
+  simp [boundaryWork_def]
+
+theorem boundaryWork_smul_left (Ω : Set F) (μ c : ℝ) (u : F → F) (p : F → ℝ) (v : F → F) :
+    boundaryWork Ω μ (c • u) (c • p) v = c * boundaryWork Ω μ u p v := by
+  simp only [boundaryWork_def, stressOperator_smul, smul_apply, real_inner_smul_right,
+    integral_const_mul]
+
+/-- Additivity of the boundary work in the velocity–pressure pair, for velocities differentiable
+on the frontier and integrable work densities. -/
+theorem boundaryWork_add_left (μ : ℝ) {u₁ u₂ v : F → F} {p₁ p₂ : F → ℝ}
+    (hu₁ : ∀ x ∈ frontier Ω, DifferentiableAt ℝ u₁ x)
+    (hu₂ : ∀ x ∈ frontier Ω, DifferentiableAt ℝ u₂ x)
+    (h₁ : IntegrableOn (fun x ↦ ⟪v x, stressOperator μ u₁ p₁ x (outerNormal volume ⊤ Ω x)⟫_ℝ)
+      (frontier Ω) μHE[finrank ℝ F - 1])
+    (h₂ : IntegrableOn (fun x ↦ ⟪v x, stressOperator μ u₂ p₂ x (outerNormal volume ⊤ Ω x)⟫_ℝ)
+      (frontier Ω) μHE[finrank ℝ F - 1]) :
+    boundaryWork Ω μ (u₁ + u₂) (p₁ + p₂) v =
+      boundaryWork Ω μ u₁ p₁ v + boundaryWork Ω μ u₂ p₂ v := by
+  rw [boundaryWork_def, setIntegral_congr_fun isClosed_frontier.measurableSet fun x hx ↦ by
+    rw [stressOperator_add μ p₁ p₂ (hu₁ x hx) (hu₂ x hx), add_apply, inner_add_right]]
+  exact integral_add h₁ h₂
 
 /-- **General work identity on a bounded Lipschitz domain.** Let `Ω` be a bounded Lipschitz domain
 in a space of dimension at least two. If the velocity `u` is `C²` and the pressure `p` is `C¹` at
