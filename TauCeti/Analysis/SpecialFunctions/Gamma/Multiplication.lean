@@ -22,9 +22,10 @@ $$
 \prod_{k=0}^{m-1}\Gamma\bigl(z+k/m\bigr)=(2\pi)^{(m-1)/2}\, m^{1/2-mz}\,\Gamma(mz),
 $$
 
-together with the product of `Γ` at the rational points `k/m` (DLMF 5.5.7), Gauss's
-triplication formula, the case `m = 3`, and its logarithmic derivative, the multiplication formula
-`ψ(mz) = m⁻¹ ∑_{k<m} ψ(z + k/m) + log m` for the digamma function (DLMF 5.15.7 with `n = 0`).
+together with the product of `Γ` at the rational points `k/m` (DLMF 5.5.7) and Gauss's
+triplication formula, the case `m = 3`. The logarithmic derivative of DLMF 5.5.6 gives the
+multiplication formula `ψ(mz) = m⁻¹ ∑_{k<m} ψ(z + k/m) + log m` for the digamma function
+(DLMF 5.15.7 with `n = 0`).
 
 ## Main results
 
