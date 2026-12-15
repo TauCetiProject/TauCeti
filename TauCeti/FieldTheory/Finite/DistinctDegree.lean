@@ -188,14 +188,19 @@ private theorem prod_filter_lt_natDegree_eq_mul (f : K[X]) (j : ℕ) :
 
 variable [Finite K]
 
-/-- For `f` squarefree, the gcd of `X ^ q ^ (j + 1) - X` with the product of the factors of `f` of
-degree greater than `j` is the product of the factors of degree `j + 1`. -/
-private theorem gcd_X_pow_card_pow_succ_sub_X_prod_filter {f : K[X]} (hsq : Squarefree f)
+/-- For `f` squarefree with leading coefficient `c`, the gcd of `X ^ q ^ (j + 1) - X` with `c` times
+the product of the factors of `f` of degree greater than `j` is the product of the factors of
+degree `j + 1`. -/
+private theorem gcd_X_pow_card_pow_succ_sub_X_C_mul_prod_filter {f : K[X]} (hsq : Squarefree f)
     (j : ℕ) :
-    gcd (X ^ Nat.card K ^ (j + 1) - X) ((normalizedFactors f).filter (j < ·.natDegree)).prod =
+    gcd (X ^ Nat.card K ^ (j + 1) - X)
+        (C f.leadingCoeff * ((normalizedFactors f).filter (j < ·.natDegree)).prod) =
       ((normalizedFactors f).filter (·.natDegree = j + 1)).prod := by
+  have hu : IsUnit (C f.leadingCoeff) :=
+    isUnit_C.mpr (leadingCoeff_ne_zero.mpr hsq.ne_zero).isUnit
   obtain ⟨-, hsq', hfac⟩ := monic_squarefree_prod_filter_normalizedFactors hsq (j < ·.natDegree)
-  rw [gcd_X_pow_card_pow_sub_X_eq_prod hsq', hfac, Multiset.filter_filter]
+  rw [(associated_unit_mul_left _ _ hu).gcd_eq_right, gcd_X_pow_card_pow_sub_X_eq_prod hsq', hfac,
+    Multiset.filter_filter]
   -- A degree `d > j` divides `j + 1` exactly when `d = j + 1`.
   exact congrArg Multiset.prod <| Multiset.filter_congr fun g _ ↦
     ⟨fun h ↦ le_antisymm (Nat.le_of_dvd j.succ_pos h.1) h.2, fun h ↦ ⟨by rw [h], by omega⟩⟩
@@ -212,10 +217,8 @@ theorem distinctDegreeRemainder_eq_C_leadingCoeff_mul_prod {f : K[X]} (hsq : Squ
       Multiset.filter_eq_self.mpr fun g hg ↦ (irreducible_of_normalized_factor g hg).natDegree_pos
     rw [distinctDegreeRemainder_zero, h0, leadingCoeff_mul_prod_normalizedFactors]
   | succ j ih =>
-    have hu : IsUnit (C f.leadingCoeff) :=
-      isUnit_C.mpr (leadingCoeff_ne_zero.mpr hsq.ne_zero).isUnit
-    rw [distinctDegreeRemainder_succ, ih, ((associated_unit_mul_left _ _ hu).gcd_eq_right _),
-      gcd_X_pow_card_pow_succ_sub_X_prod_filter hsq, prod_filter_lt_natDegree_eq_mul, ← mul_assoc]
+    rw [distinctDegreeRemainder_succ, ih, gcd_X_pow_card_pow_succ_sub_X_C_mul_prod_filter hsq,
+      prod_filter_lt_natDegree_eq_mul, ← mul_assoc]
     exact mul_div_cancel_right₀ _
       (monic_squarefree_prod_filter_normalizedFactors hsq (·.natDegree = j + 1)).1.ne_zero
 
@@ -231,10 +234,8 @@ factors of `f` of degree `i`. -/
 theorem distinctDegreeFactor_eq_prod {f : K[X]} (hsq : Squarefree f) {i : ℕ} (hi : 1 ≤ i) :
     distinctDegreeFactor f i = ((normalizedFactors f).filter (·.natDegree = i)).prod := by
   obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-  have hu : IsUnit (C f.leadingCoeff) :=
-    isUnit_C.mpr (leadingCoeff_ne_zero.mpr hsq.ne_zero).isUnit
   rw [distinctDegreeFactor_succ, distinctDegreeRemainder_eq_C_leadingCoeff_mul_prod hsq,
-    (associated_unit_mul_left _ _ hu).gcd_eq_right, gcd_X_pow_card_pow_succ_sub_X_prod_filter hsq]
+    gcd_X_pow_card_pow_succ_sub_X_C_mul_prod_filter hsq]
 
 /-- For `f` monic and squarefree, the remainder `fᵢ` is `1` once every monic irreducible factor
 of `f` has degree at most `i`. -/
