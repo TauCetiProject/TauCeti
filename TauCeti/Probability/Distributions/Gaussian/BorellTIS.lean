@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.SubGaussian
+import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 import TauCeti.Probability.Concentration.Poincare.Herbst
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
@@ -62,26 +63,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
 
-/-- The squared norm of the `i`th column of `√S`, as an operator on `EuclideanSpace ℝ ι`, is at
-most the largest diagonal entry of `S`: it is `S i i` when `S` is positive semidefinite, and `0`
-otherwise, since then `√S = 0`. -/
-private theorem norm_sq_toEuclideanCLM_sqrt_single_le (S : Matrix ι ι ℝ) (i : ι) :
-    ‖toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S) (EuclideanSpace.single i 1)‖ ^ 2 ≤
-      ((⨆ j, S j j).toNNReal : ℝ) := by
-  set A := toEuclideanCLM (n := ι) (𝕜 := ℝ) (CFC.sqrt S)
-  set e : EuclideanSpace ℝ ι := EuclideanSpace.single i 1
-  have hA : IsSelfAdjoint A := (CFC.sqrt_nonneg S).isSelfAdjoint.map _
-  have hnorm : ‖A e‖ ^ 2 = (CFC.sqrt S * CFC.sqrt S) i i := by
-    rw [← real_inner_self_eq_norm_sq, ← ContinuousLinearMap.adjoint_inner_right,
-      hA.adjoint_eq, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul,
-      inner_toEuclideanCLM]
-    simp [e]
-  rw [hnorm]
-  by_cases hS : 0 ≤ S
-  · rw [CFC.sqrt_mul_sqrt_self S hS]
-    exact (le_ciSup (Finite.bddAbove_range fun j ↦ S j j) i).trans (Real.le_coe_toNNReal _)
-  · simp [CFC.sqrt_of_not_nonneg hS]
-
 /-- The maximum of the coordinates of `m + √S z` is a Lipschitz function of `z`, with constant
 the square root of the largest diagonal entry of `S`. -/
 private theorem lipschitzWith_sup'_add_toEuclideanCLM_sqrt [Nonempty ι] (m : EuclideanSpace ℝ ι)
@@ -104,7 +85,14 @@ private theorem lipschitzWith_sup'_add_toEuclideanCLM_sqrt [Nonempty ι] (m : Eu
   refine (lipschitzWith_finset_sup'_apply univ_nonempty fun i _ ↦ hlip i).weaken ?_
   refine Finset.sup_le fun i _ ↦ NNReal.le_sqrt_iff_sq_le.2 ?_
   rw [← NNReal.coe_le_coe, NNReal.coe_pow, coe_nnNorm]
-  exact norm_sq_toEuclideanCLM_sqrt_single_le S i
+  -- `‖√S eᵢ‖² = (√S √S)ᵢᵢ`, which is `S i i` when `0 ≤ S` and `0` otherwise, since then `√S = 0`.
+  have hnorm := norm_sq_toEuclideanCLM_sqrt_single S i
+  rw [RCLike.ofReal_real_eq_id, id_eq] at hnorm
+  rw [hnorm]
+  by_cases hS : 0 ≤ S
+  · rw [CFC.sqrt_mul_sqrt_self S hS]
+    exact (le_ciSup (Finite.bddAbove_range fun j ↦ S j j) i).trans (Real.le_coe_toNNReal _)
+  · simp [CFC.sqrt_of_not_nonneg hS]
 
 /-- **Gaussian concentration of the maximum of a Gaussian vector.** For a Gaussian vector with
 mean `m` and covariance matrix `S`, the maximum of the coordinates minus its mean has a

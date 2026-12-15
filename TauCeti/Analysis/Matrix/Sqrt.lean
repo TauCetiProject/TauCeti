@@ -55,6 +55,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `(√c)⁻¹ • 1`;
 * `Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin` — the quadratic form of `Θ` at
   `CFC.sqrt S x` is the quadratic form of the sandwich at `x`;
+* `Matrix.norm_sq_toEuclideanCLM_sqrt_single` — the squared length of the `i`th column of
+  `CFC.sqrt S` is the diagonal entry `(CFC.sqrt S * CFC.sqrt S) i i`;
 * `Matrix.PosSemidef.inv_sqrt_mul_inv_sqrt` — the inverse square root squares to the inverse;
 * `Matrix.PosSemidef.norm_sq_toEuclideanLin_inv_sqrt` — the squared length of `(CFC.sqrt S)⁻¹ x`
   is the quadratic form of `S⁻¹` at `x` (in these two results `⁻¹` is Lean's totalized matrix
@@ -202,6 +204,19 @@ theorem inner_toEuclideanCLM_sqrt_toEuclideanLin [DecidableEq ι] (S Θ : Matrix
       ⟪x, (CFC.sqrt S * Θ * CFC.sqrt S).toEuclideanLin x⟫_𝕜 := by
   simp only [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin,
     inner_toEuclideanLin_toEuclideanLin, (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).1.eq]
+
+/-- The squared length of the `i`th column of the square root `CFC.sqrt S`, as an operator on
+`EuclideanSpace 𝕜 ι`, is the `i`th diagonal entry of `CFC.sqrt S * CFC.sqrt S`; this is `S i i`
+when `S` is positive semidefinite (`CFC.sqrt_mul_sqrt_self`). -/
+theorem norm_sq_toEuclideanCLM_sqrt_single [DecidableEq ι] (S : Matrix ι ι 𝕜) (i : ι) :
+    (‖toEuclideanCLM (𝕜 := 𝕜) (CFC.sqrt S) (EuclideanSpace.single i 1)‖ : 𝕜) ^ 2 =
+      (CFC.sqrt S * CFC.sqrt S) i i := by
+  have hA : IsSelfAdjoint (toEuclideanCLM (n := ι) (𝕜 := 𝕜) (CFC.sqrt S)) :=
+    (CFC.sqrt_nonneg S).isSelfAdjoint.map _
+  rw [← inner_self_eq_norm_sq_to_K, ← ContinuousLinearMap.adjoint_inner_right, hA.adjoint_eq,
+    ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul,
+    EuclideanSpace.inner_single_left]
+  simp [mulVec, dotProduct, Matrix.mul_apply]
 
 /-- For positive-semidefinite `S`, the inverse of the square root squares to the inverse of
 `S`. Here `⁻¹` is Lean's totalized matrix inverse, which is `0` on a singular matrix; for singular
