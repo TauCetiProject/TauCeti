@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.VarSeq
 import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
 
 /-!
@@ -30,7 +32,6 @@ an `ℕ`-linear combination of `h₁²` and `h₂`.
 
 ## Main definitions
 
-* `TauCeti.varSeq n R`: the sequence `1, Y₁, …, Yₙ, 0, 0, …` in `R[Y₁, …, Yₙ]`.
 * `TauCeti.hsymmAlgHom σ R n`: the homomorphism `R[Y₁, …, Yₙ] → R[x_σ]^{S_σ}`, `Yᵢ ↦ hᵢ`.
 * `TauCeti.hsymmAlgEquiv σ R hn`: the isomorphism for `n = N`.
 * `TauCeti.esymmOfHsymm n R k`: `eₖ` written as a polynomial in `Y₁, …, Yₙ`, with `Yᵣ` standing
@@ -57,49 +58,6 @@ public section
 namespace TauCeti
 
 open MvPolynomial
-
-section VarSeq
-
-variable (n : ℕ) (R : Type*) [CommSemiring R]
-
-/-- The sequence `1, Y₁, …, Yₙ, 0, 0, …` in `R[Y₁, …, Yₙ]`, where the variable `i : Fin n` is
-`Y_{i+1}`: its term of index `0` is `1`, its term of index `r + 1` is the variable `r` for
-`r < n`, and `0` otherwise. -/
-noncomputable def varSeq : ℕ → MvPolynomial (Fin n) R
-  | 0 => 1
-  | r + 1 => if h : r < n then X ⟨r, h⟩ else 0
-
-variable {n R}
-
-/-- The term of index `0` of `varSeq` is `1`. -/
-@[simp]
-theorem varSeq_zero : varSeq n R 0 = 1 :=
-  (rfl)
-
-/-- For `r < n` the term of index `r + 1` of `varSeq` is the variable `r`. -/
-theorem varSeq_succ_of_lt {r : ℕ} (h : r < n) : varSeq n R (r + 1) = X ⟨r, h⟩ :=
-  dite_eq_left h
-
-/-- For `n ≤ r` the term of index `r + 1` of `varSeq` is `0`. -/
-theorem varSeq_succ_of_le {r : ℕ} (h : n ≤ r) : varSeq n R (r + 1) = 0 :=
-  dite_eq_right (Nat.not_lt.mpr h)
-
-/-- The variable `i` is the term of index `i + 1` of `varSeq`. -/
-theorem varSeq_val_add_one (i : Fin n) : varSeq n R (i + 1) = X i :=
-  varSeq_succ_of_lt i.isLt
-
-/-- Every term of `varSeq` lies in every subalgebra containing all variables. -/
-theorem varSeq_mem {S : Subalgebra R (MvPolynomial (Fin n) R)} (hS : ∀ i, X i ∈ S) (r : ℕ) :
-    varSeq n R r ∈ S := by
-  rcases r with _ | r
-  · exact S.one_mem
-  · by_cases h : r < n
-    · rw [varSeq_succ_of_lt h]
-      exact hS _
-    · rw [varSeq_succ_of_le (Nat.not_lt.mp h)]
-      exact S.zero_mem
-
-end VarSeq
 
 variable (σ R : Type*) [Fintype σ] [DecidableEq σ]
 
@@ -155,18 +113,6 @@ theorem esymmOfHsymm_succ (k : ℕ) :
       varSeq n R (r + 1) * ((-1) ^ (k - r) * esymmOfHsymm n R (k - r)) := by
   rw [esymmOfHsymm]
 
-/-- The recursion `eₘ = -(-1)^m ∑_{r=0}^{m-1} h_{r+1} (-1)^{m-1-r} e_{m-1-r}` for `m ≥ 1`,
-from `∑_{r=0}^{m} hᵣ (-1)^{m-r} e_{m-r} = 0`. -/
-theorem esymm_succ_eq_sum_hsymm (k : ℕ) :
-    esymm σ R (k + 1) = -(-1) ^ (k + 1) * ∑ r ∈ Finset.range (k + 1),
-      hsymm σ R (r + 1) * ((-1) ^ (k - r) * esymm σ R (k - r)) := by
-  have h := TauCeti.sum_range_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R (k + 1)
-  rw [Finset.sum_range_succ', ite_eq_right k.succ_ne_zero] at h
-  simp only [Nat.add_sub_add_right, hsymm_zero, one_mul, Nat.sub_zero] at h
-  have hs : ((-1 : MvPolynomial σ R) ^ (k + 1)) * (-1) ^ (k + 1) = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  linear_combination (-1 : MvPolynomial σ R) ^ (k + 1) * h - esymm σ R (k + 1) * hs
-
 /-- The image of `Eₖ` under `Yᵣ ↦ hᵣ` is `eₖ`, for `k ≤ n`. -/
 theorem hsymmAlgHom_esymmOfHsymm {k : ℕ} (hk : k ≤ n) :
     (hsymmAlgHom σ R n (esymmOfHsymm n R k) : MvPolynomial σ R) = esymm σ R k := by
@@ -174,15 +120,11 @@ theorem hsymmAlgHom_esymmOfHsymm {k : ℕ} (hk : k ≤ n) :
   | _ k ih =>
   rcases k with _ | k
   · simp
-  set F := (symmetricSubalgebra σ R).val.comp (hsymmAlgHom σ R n)
-  change F _ = _
-  rw [esymmOfHsymm_succ, esymm_succ_eq_sum_hsymm, map_mul, map_sum]
+  rw [hsymmAlgHom_apply, esymmOfHsymm_succ, esymm_succ_eq_sum_hsymm, map_mul, map_sum]
   simp only [map_neg, map_pow, map_one, map_mul]
   refine congrArg _ (Finset.sum_congr rfl fun r hr ↦ ?_)
   rw [Finset.mem_range] at hr
-  rw [varSeq_succ_of_lt (by omega)]
-  simp only [F, AlgHom.comp_apply, Subalgebra.coe_val, hsymmAlgHom_X]
-  rw [ih (k - r) (by omega) (by omega)]
+  rw [varSeq_succ_of_lt (by omega), aeval_X, ← hsymmAlgHom_apply, ih (k - r) (by omega) (by omega)]
 
 /-- Following the substitution `Yᵣ ↦ Eᵣ` of `R[Y₁, …, Yₙ]` by `Yᵣ ↦ hᵣ` gives `Yᵣ ↦ eᵣ`. -/
 theorem hsymmAlgHom_comp_aeval_esymmOfHsymm :
@@ -196,33 +138,19 @@ theorem hsymmAlgHom_comp_aeval_esymmOfHsymm :
 from `E_{k+1}` and the lower terms. -/
 theorem aeval_esymmOfHsymm_surjective :
     Function.Surjective (aeval (R := R) fun i : Fin n ↦ esymmOfHsymm n R (i + 1)) := by
-  set φ := aeval (R := R) fun i : Fin n ↦ esymmOfHsymm n R (i + 1)
-  have hE (j : ℕ) (hj : j ≤ n) : esymmOfHsymm n R j ∈ φ.range := by
-    rcases j with _ | j
-    · simp
-    · exact ⟨X ⟨j, hj⟩, by simp [φ]⟩
-  have hY (k : ℕ) (hk : k ≤ n) : varSeq n R k ∈ φ.range := by
-    induction k using Nat.strong_induction_on with
-    | _ k ih =>
-    rcases k with _ | k
-    · simp
-    have h := esymmOfHsymm_succ (n := n) (R := R) k
-    rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, esymmOfHsymm_zero, one_mul, mul_one] at h
-    have hs : ((-1 : MvPolynomial (Fin n) R) ^ (k + 1)) * (-1) ^ (k + 1) = 1 := by
-      rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-    have hk' : varSeq n R (k + 1) = -((-1) ^ (k + 1) * esymmOfHsymm n R (k + 1)) -
-        ∑ r ∈ Finset.range k, varSeq n R (r + 1) * ((-1) ^ (k - r) * esymmOfHsymm n R (k - r)) := by
-      linear_combination (-1 : MvPolynomial (Fin n) R) ^ (k + 1) * h -
-        (∑ r ∈ Finset.range k, varSeq n R (r + 1) * ((-1) ^ (k - r) * esymmOfHsymm n R (k - r)) +
-          varSeq n R (k + 1)) * hs
-    have hm1 : (-1 : MvPolynomial (Fin n) R) ∈ φ.range := neg_mem φ.range.one_mem
-    rw [hk']
-    refine sub_mem (neg_mem (mul_mem (pow_mem hm1 _) (hE _ hk))) (sum_mem fun r hr ↦ ?_)
-    rw [Finset.mem_range] at hr
-    exact mul_mem (ih _ (by omega) (by omega)) (mul_mem (pow_mem hm1 _) (hE _ (by omega)))
-  rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_X, Algebra.adjoin_le_iff]
-  rintro _ ⟨i, rfl⟩
-  simpa [varSeq_val_add_one] using hY (i + 1) i.isLt
+  refine aeval_surjective_of_varSeq_mem (esymmOfHsymm n R) esymmOfHsymm_zero
+    fun S hE k hk hY ↦ ?_
+  have h := esymmOfHsymm_succ (n := n) (R := R) k
+  rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, esymmOfHsymm_zero, one_mul, mul_one] at h
+  set T := ∑ r ∈ Finset.range k, varSeq n R (r + 1) * ((-1) ^ (k - r) * esymmOfHsymm n R (k - r))
+  have hk' : varSeq n R (k + 1) = -((-1) ^ (k + 1) * esymmOfHsymm n R (k + 1)) - T := by
+    linear_combination (-1 : MvPolynomial (Fin n) R) ^ (k + 1) * h -
+      (T + varSeq n R (k + 1)) * neg_one_pow_mul_neg_one_pow (α := MvPolynomial (Fin n) R) (k + 1)
+  have hm1 : (-1 : MvPolynomial (Fin n) R) ∈ S := neg_mem S.one_mem
+  rw [hk']
+  refine sub_mem (neg_mem (mul_mem (pow_mem hm1 _) (hE _ hk))) (sum_mem fun r hr ↦ ?_)
+  rw [Finset.mem_range] at hr
+  exact mul_mem (hY _ (by omega)) (mul_mem (pow_mem hm1 _) (hE _ (by omega)))
 
 end Recursion
 

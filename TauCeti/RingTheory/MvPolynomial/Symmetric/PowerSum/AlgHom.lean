@@ -5,13 +5,16 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.AlgHom
-import Mathlib.Data.Nat.Factorial.Basic
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Elementary
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.VarSeq
+import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.Tactic.LinearCombination
-import Mathlib.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
-import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Elementary
+import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # The power sums as generators
@@ -23,16 +26,15 @@ particular over `ℤ`. Over `ℤ` they do not generate: in two variables `e₂ =
 
 As for Mathlib's `MvPolynomial.esymmAlgHom`, the statements concern the `R`-algebra homomorphism
 `TauCeti.psumAlgHom σ R n` from `R[Y₁, …, Yₙ]` to the symmetric subalgebra with `Yᵢ ↦ pᵢ`. When
-`n!` is a unit, Newton's identities `(k + 1) e_{k+1} = ∑_{i + j = k} (-1)ʲ eᵢ p_{j+1}`
-(`TauCeti.mul_esymm_succ_eq_sum`) give a triangular change of variables with unit diagonal between
-`psumAlgHom` and `esymmAlgHom`. When `n!` is only a non-zero-divisor, injectivity follows by
-passing to the localization `R[1/n!]`, into which `R` embeds.
+`n!` is a unit, Newton's identities `(k + 1) e_{k+1} = ∑_{i + j = k} (-1)ʲ eᵢ p_{j+1}`, solved
+for the `eₖ` by the polynomials `TauCeti.esymmPsumPoly`, give a triangular change of variables
+with unit diagonal between `psumAlgHom` and `esymmAlgHom`. When `n!` is only a
+non-zero-divisor, injectivity follows by passing to the localization `R[1/n!]`, into which `R`
+embeds.
 
 ## Main definitions
 
 * `TauCeti.psumAlgHom σ R n`: the homomorphism `R[Y₁, …, Yₙ] → R[x_σ]^{S_σ}`, `Yᵢ ↦ pᵢ`.
-* `TauCeti.esymmOfPsum n R k`: `eₖ` written through `Y₁, …, Yₙ`, with `Yᵣ` standing for `pᵣ`, by
-  Newton's identities; it is meaningful when `k!` is a unit of `R`.
 
 ## Main results
 
@@ -81,112 +83,8 @@ theorem psumAlgHom_X (i : Fin n) :
     (psumAlgHom σ R n (X i) : MvPolynomial σ R) = psum σ R (i + 1) := by
   simp [psumAlgHom_apply]
 
-end PsumAlgHom
-
-variable {σ R : Type*} [Fintype σ] [CommRing R]
-
-section Newton
-
-/-- The elementary symmetric polynomials written through the power sums, as elements of
-`R[Y₁, …, Yₙ]` with `Yᵣ` standing for `pᵣ`: `E₀ = 1` and
-`E_{k+1} = (k + 1)⁻¹ ∑_{i + j = k} (-1)ʲ Eᵢ Y_{j+1}` (Newton's identities solved for `e_{k+1}`),
-with `Yᵣ = 0` for `r > n`. The inverse is `Ring.inverse`, which is `0` at a non-unit, so the
-recursion describes `eₖ` only when `k!` is a unit of `R`. -/
-noncomputable def esymmOfPsum (n : ℕ) (R : Type*) [CommRing R] : ℕ → MvPolynomial (Fin n) R
-  | 0 => 1
-  | k + 1 => Ring.inverse ((k + 1 : ℕ) : R) •
-      ∑ x ∈ (antidiagonal k).attach, (-1) ^ x.val.2 * esymmOfPsum n R x.val.1 *
-        varSeq n R (x.val.2 + 1)
-decreasing_by exact Finset.Nat.antidiagonal.fst_lt x.property
-
-variable {n : ℕ}
-
-/-- `E₀ = 1`. -/
-@[simp]
-theorem esymmOfPsum_zero : esymmOfPsum n R 0 = 1 := by
-  rw [esymmOfPsum]
-
-/-- Newton's recursion for `TauCeti.esymmOfPsum`, multiplied by `k + 1`, when `k + 1` is a unit
-of `R`. -/
-theorem natCast_mul_esymmOfPsum_succ {k : ℕ} (hk : IsUnit ((k + 1 : ℕ) : R)) :
-    ((k + 1 : ℕ) : MvPolynomial (Fin n) R) * esymmOfPsum n R (k + 1) =
-      ∑ x ∈ antidiagonal k, (-1) ^ x.2 * esymmOfPsum n R x.1 * varSeq n R (x.2 + 1) := by
-  rw [esymmOfPsum, sum_attach (antidiagonal k)
-      (fun x ↦ (-1) ^ x.2 * esymmOfPsum n R x.1 * varSeq n R (x.2 + 1)),
-    ← map_natCast (algebraMap R (MvPolynomial (Fin n) R)), ← Algebra.smul_def, smul_smul,
-    Ring.mul_inverse_cancel _ hk, one_smul]
-
-/-- The image of `Eₖ` under `Yᵣ ↦ pᵣ` is `eₖ`, for `k ≤ n`, if `n!` is a unit. -/
-theorem psumAlgHom_esymmOfPsum (hR : IsUnit (n.factorial : R)) {k : ℕ} (hk : k ≤ n) :
-    (psumAlgHom σ R n (esymmOfPsum n R k) : MvPolynomial σ R) = esymm σ R k := by
-  set F := (symmetricSubalgebra σ R).val.comp (psumAlgHom σ R n)
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-  rcases k with _ | k
-  · simp
-  have hk1 : IsUnit ((k + 1 : ℕ) : R) :=
-    isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_factorial k.succ_pos hk)) hR
-  have hu := hk1.map (algebraMap R (MvPolynomial σ R))
-  rw [map_natCast] at hu
-  refine hu.isRegular.left.eq_iff.mp ?_
-  change ((k + 1 : ℕ) : MvPolynomial σ R) * F (esymmOfPsum n R (k + 1)) = _
-  have e := mul_esymm_succ_eq_sum σ R k
-  rw [← Nat.cast_succ] at e
-  rw [e, ← map_natCast F, ← map_mul, natCast_mul_esymmOfPsum_succ hk1, map_sum]
-  refine sum_congr rfl fun x hx ↦ ?_
-  have hx' := mem_antidiagonal.mp hx
-  rw [map_mul, map_mul, map_pow, map_neg, map_one, varSeq_succ_of_lt (by omega)]
-  simp only [F, AlgHom.comp_apply, Subalgebra.coe_val, psumAlgHom_X]
-  rw [ih x.1 (by omega) (by omega)]
-
-/-- Following the substitution `Yᵣ ↦ Eᵣ` of `R[Y₁, …, Yₙ]` by `Yᵣ ↦ pᵣ` gives `Yᵣ ↦ eᵣ`, if `n!`
-is a unit. -/
-theorem psumAlgHom_comp_aeval_esymmOfPsum (hR : IsUnit (n.factorial : R)) :
-    (psumAlgHom σ R n).comp (aeval (R := R) fun i : Fin n ↦ esymmOfPsum n R (i + 1)) =
-      esymmAlgHom σ R n := by
-  refine MvPolynomial.algHom_ext fun i ↦ Subtype.ext ?_
-  rw [AlgHom.comp_apply, aeval_X, psumAlgHom_esymmOfPsum hR (by omega), esymmAlgHom_apply,
-    aeval_X]
-
-/-- If `n!` is a unit, the substitution `Yᵣ ↦ Eᵣ` of `R[Y₁, …, Yₙ]` is surjective: each `Y_{k+1}`
-is recovered from `E_{k+1}` and the lower terms. -/
-theorem aeval_esymmOfPsum_surjective (hR : IsUnit (n.factorial : R)) :
-    Function.Surjective (aeval (R := R) fun i : Fin n ↦ esymmOfPsum n R (i + 1)) := by
-  set φ := aeval (R := R) fun i : Fin n ↦ esymmOfPsum n R (i + 1)
-  have hE (j : ℕ) (hj : j ≤ n) : esymmOfPsum n R j ∈ φ.range := by
-    rcases j with _ | j
-    · simp
-    · exact ⟨X ⟨j, hj⟩, by simp [φ]⟩
-  have hm1 : (-1 : MvPolynomial (Fin n) R) ∈ φ.range := neg_mem φ.range.one_mem
-  have hY (k : ℕ) (hk : k ≤ n) : varSeq n R k ∈ φ.range := by
-    induction k using Nat.strong_induction_on with
-    | _ k ih =>
-    rcases k with _ | k
-    · simp
-    have h := natCast_mul_esymmOfPsum_succ (n := n)
-      (isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_factorial k.succ_pos hk)) hR)
-    rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ'] at h
-    simp only [Nat.sub_zero, esymmOfPsum_zero, mul_one] at h
-    have hs : ((-1 : MvPolynomial (Fin n) R) ^ k) * (-1) ^ k = 1 := by
-      rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-    set T := ∑ i ∈ range k, (-1) ^ (k - (i + 1)) * esymmOfPsum n R (i + 1) *
-      varSeq n R (k - (i + 1) + 1)
-    have hk' : varSeq n R (k + 1) =
-        (-1) ^ k * (((k + 1 : ℕ) : MvPolynomial (Fin n) R) * esymmOfPsum n R (k + 1) - T) := by
-      linear_combination (-(-1 : MvPolynomial (Fin n) R) ^ k) * h - varSeq n R (k + 1) * hs
-    rw [hk']
-    refine mul_mem (pow_mem hm1 _) (sub_mem (mul_mem (natCast_mem _ _) (hE _ hk))
-      (sum_mem fun i hi ↦ ?_))
-    rw [mem_range] at hi
-    exact mul_mem (mul_mem (pow_mem hm1 _) (hE _ (by omega))) (ih _ (by omega) (by omega))
-  rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_X, Algebra.adjoin_le_iff]
-  rintro _ ⟨i, rfl⟩
-  simpa [varSeq_val_add_one] using hY (i + 1) i.isLt
-
-end Newton
-
 /-- `psumAlgHom` commutes with a change of coefficients `f : R →+* S`. -/
-theorem map_psumAlgHom {S : Type*} [CommRing S] (f : R →+* S) {n : ℕ}
+theorem map_psumAlgHom {S : Type*} [CommSemiring S] (f : R →+* S)
     (q : MvPolynomial (Fin n) R) :
     map f (psumAlgHom σ R n q : MvPolynomial σ R) = psumAlgHom σ S n (map f q) := by
   induction q using MvPolynomial.induction_on with
@@ -195,17 +93,76 @@ theorem map_psumAlgHom {S : Type*} [CommRing S] (f : R →+* S) {n : ℕ}
   | mul_X p i hp => simp only [map_mul, Subalgebra.coe_mul, hp, map_X, psumAlgHom_X, psum,
       map_sum, map_pow]
 
+end PsumAlgHom
+
+variable {σ R : Type*} [Fintype σ] [CommRing R]
+
+section Newton
+
+variable {n : ℕ}
+
+/-- Let `Eₖ` be Newton's polynomial `TauCeti.esymmPsumPoly R k`, read in `R[Y₁, …, Yₙ]`, with
+`Yᵣ` standing for `pᵣ` and `Yᵣ = 0` for `r > n`. Its image under `Yᵣ ↦ pᵣ` is `eₖ`, for `k ≤ n`,
+if `k!` is a unit. -/
+theorem psumAlgHom_aeval_varSeq_esymmPsumPoly {k : ℕ} (hR : IsUnit (k.factorial : R))
+    (hk : k ≤ n) :
+    (psumAlgHom σ R n (aeval (fun r ↦ varSeq n R (r + 1)) (esymmPsumPoly R k)) :
+      MvPolynomial σ R) = esymm σ R k := by
+  rw [psumAlgHom_apply, ← AlgHom.comp_apply, comp_aeval, ← aeval_psum_esymmPsumPoly σ hR]
+  -- only the variables `X r` with `r < k ≤ n` occur in `esymmPsumPoly R k`
+  refine hom_congr_vars (by ext; simp) (fun r hr _ ↦ ?_) rfl
+  simp [varSeq_succ_of_lt ((lt_of_mem_vars_esymmPsumPoly hr).trans_le hk)]
+
+/-- Following the substitution `Yᵣ ↦ Eᵣ` of `R[Y₁, …, Yₙ]`, with `Eᵣ` Newton's polynomial
+`TauCeti.esymmPsumPoly R r`, by `Yᵣ ↦ pᵣ` gives `Yᵣ ↦ eᵣ`, if `n!` is a unit. -/
+theorem psumAlgHom_comp_aeval_esymmPsumPoly (hR : IsUnit (n.factorial : R)) :
+    (psumAlgHom σ R n).comp (aeval (R := R) fun i : Fin n ↦
+      aeval (fun r ↦ varSeq n R (r + 1)) (esymmPsumPoly R (i + 1))) = esymmAlgHom σ R n := by
+  refine MvPolynomial.algHom_ext fun i ↦ Subtype.ext ?_
+  rw [AlgHom.comp_apply, aeval_X,
+    psumAlgHom_aeval_varSeq_esymmPsumPoly (hR.natCast_factorial_of_le i.isLt) i.isLt,
+    esymmAlgHom_apply, aeval_X]
+
+/-- If `n!` is a unit, the substitution `Yᵣ ↦ Eᵣ` of `R[Y₁, …, Yₙ]`, with `Eᵣ` Newton's polynomial
+`TauCeti.esymmPsumPoly R r`, is surjective: each `Y_{k+1}` is recovered from `E_{k+1}` and the
+lower terms. -/
+theorem aeval_esymmPsumPoly_surjective (hR : IsUnit (n.factorial : R)) :
+    Function.Surjective (aeval (R := R) fun i : Fin n ↦
+      aeval (fun r ↦ varSeq n R (r + 1)) (esymmPsumPoly R (i + 1))) := by
+  refine aeval_surjective_of_varSeq_mem
+    (fun k ↦ aeval (fun r ↦ varSeq n R (r + 1)) (esymmPsumPoly R k)) (by simp)
+    fun S hE k hk hY ↦ ?_
+  have h := congrArg (aeval fun r ↦ varSeq n R (r + 1))
+    (mul_esymmPsumPoly_succ (hR.natCast_of_natCast_factorial k.succ_pos hk))
+  rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ'] at h
+  simp only [map_mul, map_add, map_sum, map_pow, map_neg, map_one, map_natCast, aeval_X,
+    Nat.sub_zero, esymmPsumPoly_zero, mul_one] at h
+  set T := ∑ i ∈ range k, (-1) ^ (k - (i + 1)) *
+    aeval (fun r ↦ varSeq n R (r + 1)) (esymmPsumPoly R (i + 1)) * varSeq n R (k - (i + 1) + 1)
+  have hk' : varSeq n R (k + 1) = (-1) ^ k * (((k : MvPolynomial (Fin n) R) + 1) *
+      aeval (fun r ↦ varSeq n R (r + 1)) (esymmPsumPoly R (k + 1)) - T) := by
+    linear_combination (-(-1 : MvPolynomial (Fin n) R) ^ k) * h -
+      varSeq n R (k + 1) * neg_one_pow_mul_neg_one_pow (α := MvPolynomial (Fin n) R) k
+  have hm1 : (-1 : MvPolynomial (Fin n) R) ∈ S := neg_mem S.one_mem
+  rw [hk']
+  refine mul_mem (pow_mem hm1 _) (sub_mem (mul_mem (add_mem (natCast_mem _ _) S.one_mem)
+    (hE _ hk)) (sum_mem fun i hi ↦ ?_))
+  rw [mem_range] at hi
+  exact mul_mem (mul_mem (pow_mem hm1 _) (hE _ (by omega))) (hY _ (by omega))
+
+end Newton
+
 /-- Algebraic independence of the power sums when `n!` is a unit. -/
 private theorem psumAlgHom_injective_of_isUnit {n : ℕ} (hn : n ≤ Fintype.card σ)
     (hR : IsUnit (n.factorial : R)) : Function.Injective (psumAlgHom σ R n) := by
-  refine Function.Injective.of_comp_right ?_ (aeval_esymmOfPsum_surjective hR)
-  rw [← AlgHom.coe_comp, psumAlgHom_comp_aeval_esymmOfPsum hR]
+  refine Function.Injective.of_comp_right ?_ (aeval_esymmPsumPoly_surjective hR)
+  rw [← AlgHom.coe_comp, psumAlgHom_comp_aeval_esymmPsumPoly hR]
   exact esymmAlgHom_injective R hn
 
 /-- **The power sums are algebraically independent**: over a commutative ring `R` in which `n!`
 is a non-zero-divisor, in particular over `ℤ`, if `n` is at most the number of variables, the
-homomorphism `Yᵢ ↦ pᵢ` is injective. Over `𝔽₂` it is not (`p₂ = p₁²`). The proof passes to the
-localization `R[1/n!]`, into which `R` embeds. Macdonald, I, (2.12), p. 24. -/
+homomorphism `Yᵢ ↦ pᵢ` is injective. Over `𝔽₂` it is not (`p₂ = p₁²`).
+Macdonald, I, (2.12), p. 24. -/
 theorem psumAlgHom_injective {n : ℕ} (hn : n ≤ Fintype.card σ)
     (hR : IsRegular (n.factorial : R)) : Function.Injective (psumAlgHom σ R n) := by
   let S := Localization.Away (n.factorial : R)
@@ -226,8 +183,9 @@ theorem psumAlgHom_surjective {n : ℕ} (hn : Fintype.card σ ≤ n)
     Function.Surjective (psumAlgHom σ R n) := by
   have hN : Function.Surjective (psumAlgHom σ R (Fintype.card σ)) := by
     refine Function.Surjective.of_comp
-      (g := aeval (R := R) fun i : Fin (Fintype.card σ) ↦ esymmOfPsum _ R (i + 1)) ?_
-    rw [← AlgHom.coe_comp, psumAlgHom_comp_aeval_esymmOfPsum hR]
+      (g := aeval (R := R) fun i : Fin (Fintype.card σ) ↦
+        aeval (fun r ↦ varSeq _ R (r + 1)) (esymmPsumPoly R (i + 1))) ?_
+    rw [← AlgHom.coe_comp, psumAlgHom_comp_aeval_esymmPsumPoly hR]
     exact esymmAlgHom_surjective R le_rfl
   have hc : (psumAlgHom σ R n).comp (rename (Fin.castLE hn)) =
       psumAlgHom σ R (Fintype.card σ) :=
@@ -254,19 +212,22 @@ theorem esymm_two_notMem_adjoin_psum :
   -- The values at `(1, 1)` and `(0, 0)` agree modulo `2` on `p₁` and `p₂`, but not on `e₂`.
   set φ₁ : MvPolynomial (Fin 2) ℤ →ₐ[ℤ] ZMod 2 := aeval fun _ ↦ 1
   set φ₀ : MvPolynomial (Fin 2) ℤ →ₐ[ℤ] ZMod 2 := aeval fun _ ↦ 0
+  have h11 : (1 + 1 : ZMod 2) = 0 := by decide
   have hle : Algebra.adjoin ℤ {psum (Fin 2) ℤ 1, psum (Fin 2) ℤ 2} ≤ AlgHom.equalizer φ₁ φ₀ := by
     rw [Algebra.adjoin_le_iff]
-    rintro _ (rfl | rfl) <;>
-      simp only [AlgHom.coe_equalizer, aeval_zero', algebraMap_int_eq, eq_intCast, psum,
-        Fin.sum_univ_two, Set.mem_ofPred_eq, map_add, map_pow, aeval_X, one_pow, pow_one,
-        constantCoeff_X, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero,
-        Int.cast_zero, φ₁, φ₀] <;>
-      decide
+    rintro _ (rfl | rfl)
+    · have h₁ : φ₁ (psum (Fin 2) ℤ 1) = 0 := by simpa [φ₁, psum] using h11
+      have h₀ : φ₀ (psum (Fin 2) ℤ 1) = 0 := by simp [φ₀, psum]
+      exact h₁.trans h₀.symm
+    · have h₁ : φ₁ (psum (Fin 2) ℤ 2) = 0 := by simpa [φ₁, psum] using h11
+      have h₀ : φ₀ (psum (Fin 2) ℤ 2) = 0 := by simp [φ₀, psum]
+      exact h₁.trans h₀.symm
   intro h
   have h2 : Finset.powersetCard 2 (Finset.univ : Finset (Fin 2)) = {Finset.univ} := by decide
-  have := hle h
-  simp only [esymm, h2, sum_singleton, Fin.prod_univ_two, AlgHom.mem_equalizer, map_mul, aeval_X,
-    mul_one, mul_zero, φ₁, φ₀] at this
-  exact absurd this (by decide)
+  have h₁ : φ₁ (esymm (Fin 2) ℤ 2) = 1 := by simp [φ₁, esymm, h2]
+  have h₀ : φ₀ (esymm (Fin 2) ℤ 2) = 0 := by simp [φ₀, esymm, h2]
+  have h₁₀ : φ₁ (esymm (Fin 2) ℤ 2) = φ₀ (esymm (Fin 2) ℤ 2) := hle h
+  rw [h₁, h₀] at h₁₀
+  exact absurd h₁₀ (by decide)
 
 end TauCeti
