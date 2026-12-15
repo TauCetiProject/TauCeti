@@ -136,8 +136,8 @@ theorem poincarePolynomial_weylCoxeterSystem_eq_prod_iff {κ : Type*} [Fintype �
   have hX : (1 - X : ℤ[X]) ^ n ≠ 0 :=
     pow_ne_zero _ (by simpa using (isRegular_one_sub_X_pow (R := ℤ) one_ne_zero).ne_zero)
   -- Macdonald's formula, and the product of the `q`-integers with denominators cleared.
-  have hmac : poincarePolynomial (weylCoxeterSystem P b) * Q H = Q (H.map (· + 1)) :=
-    poincarePolynomial_mul_prod_posRootHeights P b
+  have hmac : poincarePolynomial (weylCoxeterSystem P b) * Q H = Q (H.map (· + 1)) := by
+    simpa only [Q] using poincarePolynomial_mul_prod_posRootHeights P b
   have hgeom : (∏ k, ∑ i ∈ Finset.range (d k), (X : ℤ[X]) ^ i) * (1 - X) ^ n = Q D := by
     rw [hn, ← Finset.card_univ, Finset.prod_mul_pow_card]
     simp only [geom_sum_mul_neg]
@@ -147,14 +147,20 @@ theorem poincarePolynomial_weylCoxeterSystem_eq_prod_iff {κ : Type*} [Fintype �
   have hcardD : Multiset.card D = n := by simp [hDdef, n]
   have hD' : 0 ∉ D + H := by simpa using ⟨hD, hH⟩
   have hH' : 0 ∉ H.map (· + 1) + Multiset.replicate n 1 := by simp [Multiset.mem_replicate]
-  rw [← mul_left_inj' (mul_ne_zero hQH hX),
-    show poincarePolynomial (weylCoxeterSystem P b) * (Q H * (1 - X) ^ n) =
-      Q (H.map (· + 1) + Multiset.replicate n 1) by
-        rw [hQadd, hrep, ← hmac]; ring,
-    show (∏ k, ∑ i ∈ Finset.range (d k), (X : ℤ[X]) ^ i) * (Q H * (1 - X) ^ n) = Q (D + H) by
-      rw [hQadd, ← hgeom]; ring,
-    prod_map_one_sub_X_pow_inj hH' hD', eq_comm, add_comm (H.map _), ← hcardD,
-    Multiset.add_eq_replicate_one_add_map_add_one_iff hD hH]
+  -- Multiplying both sides of the factorization by `Q H * (1 - X) ^ n` turns it into an equation
+  -- `Q (H.map (· + 1) + replicate n 1) = Q (D + H)`, which determines the multisets.
+  have hlhs : poincarePolynomial (weylCoxeterSystem P b) * (Q H * (1 - X) ^ n) =
+      Q (H.map (· + 1) + Multiset.replicate n 1) := by
+    rw [hQadd, hrep, ← hmac]; ring
+  have hrhs : (∏ k, ∑ i ∈ Finset.range (d k), (X : ℤ[X]) ^ i) * (Q H * (1 - X) ^ n) =
+      Q (D + H) := by
+    rw [hQadd, ← hgeom]; ring
+  have hinj : Q (H.map (· + 1) + Multiset.replicate n 1) = Q (D + H) ↔
+      H.map (· + 1) + Multiset.replicate n 1 = D + H := by
+    simp only [Q]
+    exact prod_map_one_sub_X_pow_inj hH' hD'
+  rw [← mul_left_inj' (mul_ne_zero hQH hX), hlhs, hrhs, hinj, eq_comm, add_comm (H.map _),
+    ← hcardD, Multiset.add_eq_replicate_one_add_map_add_one_iff hD hH]
   refine forall₂_congr fun j hj ↦ ?_
   rw [← natCard_height_eq_count P b hj, hDdef, Multiset.countP_map, ← Finset.filter_val,
     Finset.card_val]

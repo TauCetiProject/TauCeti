@@ -36,9 +36,11 @@ any multiset `s : Multiset ℕ` with `s.sum ≤ s.card * (s.card - 1) / 2` and
 `s ≠ Multiset.range s.card` has strictly more than `k` elements below some `k`
 (`Multiset.exists_lt_countP_lt_of_sum_le_of_ne_range`).
 
-The counts `countP (j < ·)` also describe shifting by one: for multisets `D`, `H` of positive
-integers, `D + H` is `H` shifted up by one together with `card D` copies of `1` exactly when each
-`j ≥ 1` occurs in `H` as often as there are members of `D` above `j`
+The counts `countP (j < ·)` also describe shifting by one. They satisfy the recursion
+`countP (j < ·) s = count (j + 1) s + countP (j + 1 < ·) s`
+(`Multiset.countP_lt_eq_count_add_one_add_countP_add_one_lt`), and for multisets `D`, `H` of
+positive integers, `D + H` is `H` shifted up by one together with `card D` copies of `1` exactly
+when each `j ≥ 1` occurs in `H` as often as there are members of `D` above `j`
 (`Multiset.add_eq_replicate_one_add_map_add_one_iff`). This is the counting step in reading the
 heights of the roots of a root system off the factors `1 + t + ⋯ + t^{d - 1}` of the Poincaré
 polynomial of its Weyl group.
@@ -52,6 +54,16 @@ namespace Multiset
 elements smaller than `a`. -/
 theorem countP_le_eq_count_add_countP_lt (s : Multiset ℕ) (a : ℕ) :
     s.countP (· ≤ a) = s.count a + s.countP (· < a) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons b s ih =>
+    simp only [countP_cons, count_cons, ih]
+    split_ifs <;> omega
+
+/-- The number of elements larger than `a` is the multiplicity of `a + 1` plus the number of
+elements larger than `a + 1`. -/
+theorem countP_lt_eq_count_add_one_add_countP_add_one_lt (s : Multiset ℕ) (a : ℕ) :
+    s.countP (a < ·) = s.count (a + 1) + s.countP (a + 1 < ·) := by
   induction s using Multiset.induction_on with
   | empty => simp
   | cons b s ih =>
@@ -148,12 +160,7 @@ theorem add_eq_replicate_one_add_map_add_one_iff {D H : Multiset ℕ} (hD : 0 �
       ∀ j, 1 ≤ j → H.count j = D.countP (j < ·) := by
   have hshift (j : ℕ) : (H.map (· + 1)).count (j + 1) = H.count j :=
     count_map_eq_count' _ _ (add_left_injective 1) j
-  have hsucc (j : ℕ) : D.countP (j < ·) = D.count (j + 1) + D.countP (j + 1 < ·) := by
-    induction D using Multiset.induction_on with
-    | empty => simp
-    | cons a D ih =>
-      simp only [countP_cons, count_cons, ih fun h ↦ hD (by simp [h])]
-      split_ifs <;> omega
+  have hsucc := countP_lt_eq_count_add_one_add_countP_add_one_lt D
   have hcard : D.countP (0 < ·) = card D :=
     countP_eq_card.mpr fun a ha ↦ Nat.pos_of_ne_zero fun h ↦ hD (h ▸ ha)
   have hH0 : H.count 0 = 0 := count_eq_zero.mpr hH
