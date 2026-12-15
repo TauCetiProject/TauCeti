@@ -230,28 +230,6 @@ section OneFull
 
 variable [Field K] {ℓ : ℕ}
 
-/-- The first block `z ↦ z₀` of a vector of the derivative array. -/
-private def firstBlock (K : Type*) [Field K] (ℓ n : ℕ) :
-    (Fin (ℓ + 1) × Fin n → K) →ₗ[K] (Fin n → K) :=
-  LinearMap.funLeft K K fun i ↦ (0, i)
-
-/-- The embedding `a ↦ (a, 0, …, 0)` of the first block. -/
-private def firstBlockIncl (K : Type*) [Field K] (ℓ n : ℕ) :
-    (Fin n → K) →ₗ[K] (Fin (ℓ + 1) × Fin n → K) :=
-  LinearMap.pi fun x ↦ if (x.1 : ℕ) = 0 then LinearMap.proj x.2 else 0
-
-/-- The entries of `(a, 0, …, 0)`. -/
-private theorem firstBlockIncl_apply (a : Fin n → K) (x : Fin (ℓ + 1) × Fin n) :
-    firstBlockIncl K ℓ n a x = if (x.1 : ℕ) = 0 then a x.2 else 0 := by
-  simp only [firstBlockIncl, LinearMap.pi_apply]
-  split_ifs <;> simp
-
-/-- The first block of `(a, 0, …, 0)` is `a`. -/
-private theorem firstBlock_firstBlockIncl (a : Fin n → K) :
-    firstBlock K ℓ n (firstBlockIncl K ℓ n a) = a := by
-  ext i
-  simp [firstBlock, firstBlockIncl_apply]
-
 /-- **1-fullness in terms of the kernel**: over a field, a block matrix `M` is 1-full exactly
 when `M z = 0` forces the first block `z₀` of `z` to vanish. -/
 theorem isOneFull_iff {M : Matrix (Fin (ℓ + 1) × Fin n) (Fin (ℓ + 1) × Fin n) K} :
@@ -263,9 +241,17 @@ theorem isOneFull_iff {M : Matrix (Fin (ℓ + 1) × Fin n) (Fin (ℓ + 1) × Fin
     rw [← h, mulVec, dotProduct]
     simp [hR (0, i) _ (Or.inl rfl), ite_mul]
   · intro hker
+    -- The first block `z ↦ z₀` and its section, the embedding `a ↦ (a, 0, …, 0)`.
+    let e := LinearEquiv.curry K K (Fin (ℓ + 1)) (Fin n)
+    let p : (Fin (ℓ + 1) × Fin n → K) →ₗ[K] (Fin n → K) := LinearMap.proj 0 ∘ₗ e.toLinearMap
+    let E : (Fin n → K) →ₗ[K] (Fin (ℓ + 1) × Fin n → K) :=
+      e.symm.toLinearMap ∘ₗ LinearMap.single K (fun _ ↦ Fin n → K) 0
+    have hpE : p ∘ₗ E = LinearMap.id := by
+      rw [← LinearMap.proj_comp_single_same K (fun _ : Fin (ℓ + 1) ↦ Fin n → K) 0]
+      ext
+      simp [p, E]
     obtain ⟨R, hRinj, hR0, hRE⟩ :=
-      M.mulVecLin.exists_injective_comp_of_ker_le (firstBlock K ℓ n) (firstBlockIncl K ℓ n)
-        (LinearMap.ext firstBlock_firstBlockIncl) (fun z hz ↦ funext (hker z hz))
+      M.mulVecLin.exists_injective_comp_of_ker_le p E hpE fun z hz ↦ funext (hker z hz)
     have hRm : (LinearMap.toMatrix' R).mulVec = R := funext (LinearMap.toMatrix'_mulVec R)
     refine ⟨LinearMap.toMatrix' R, (isUnit_iff_isUnit_det _).1
       (mulVec_injective_iff_isUnit.1 (hRm ▸ hRinj)), fun ⟨x1, x2⟩ ⟨y1, y2⟩ hxy ↦ ?_⟩
@@ -274,22 +260,12 @@ theorem isOneFull_iff {M : Matrix (Fin (ℓ + 1) × Fin n) (Fin (ℓ + 1) × Fin
       rw [← LinearMap.toMatrix'_mulVec, mulVec_mulVec, mulVec_single_one, col_apply]
     rcases hxy with hx | hy
     · obtain rfl : x1 = 0 := Fin.ext hx
-      rw [key]
-      have h := congrFun (hR0 (Pi.single (y1, y2) 1)) x2
-      simp only [firstBlock, LinearMap.funLeft_apply, mulVecLin_apply] at h
-      rw [h, Pi.single_apply]
+      rw [key, ← Pi.single_apply]
+      simpa [p, e] using congrFun (hR0 (Pi.single (y1, y2) 1)) x2
     · obtain rfl : y1 = 0 := Fin.ext hy
-      have hs : Pi.single ((0 : Fin (ℓ + 1)), y2) (1 : K) =
-          firstBlockIncl K ℓ n (Pi.single y2 1) := by
-        ext ⟨k, j⟩
-        rw [firstBlockIncl_apply, Pi.single_apply, Pi.single_apply]
-        by_cases hk : (k : ℕ) = 0
-        · simp [hk, Fin.ext_iff]
-        · simp [hk, Fin.ext_iff]
-      rw [key, hs, ← mulVecLin_apply, hRE, firstBlockIncl_apply]
-      by_cases hk : (x1 : ℕ) = 0
-      · simp [hk, Pi.single_apply, Fin.ext_iff]
-      · simp [hk, Fin.ext_iff]
+      have hs : E (Pi.single y2 1) = Pi.single (0, y2) 1 := by
+        simp [E, e, Pi.uncurry_single_single]
+      rw [key, ← hs, ← mulVecLin_apply, hRE, hs, Pi.single_apply]
 
 end OneFull
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.Algebra.Exact.Split
 
 /-!
 # Pseudo-inverses of linear maps of semisimple modules
@@ -138,16 +139,21 @@ theorem LinearMap.exists_injective_comp_of_ker_le {K V U : Type*} [DivisionRing 
     rw [LinearMap.range_eq_top.2 fun a ↦ ⟨E a, hpE a⟩, finrank_top] at h2
     omega
   let L := LinearEquiv.ofFinrankEq _ _ hrank
-  let π : V →ₗ[K] LinearMap.ker Y :=
-    LinearMap.codRestrict _ (LinearMap.id - (f ∘ₗ E) ∘ₗ Y) fun x ↦ by simp [hYc]
-  have hπ (a) : π (f (E a)) = 0 := Subtype.ext (by simp [π, hYc])
-  have hpL (x) : p (L x) = 0 := (L x).property
-  refine ⟨E ∘ₗ Y + (LinearMap.ker p).subtype ∘ₗ L.toLinearMap ∘ₗ π, ?_, fun z ↦ ?_, fun a ↦ ?_⟩
-  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-    have hY0 : Y x = 0 := by
-      simpa [hpE, hpL] using congr(p $hx)
-    have hπx : π x = ⟨x, hY0⟩ := Subtype.ext (by simp [π, hY0])
-    have h : (⟨x, hY0⟩ : LinearMap.ker Y) = 0 := by simpa [hY0, hπx] using hx
-    exact congr_arg Subtype.val h
-  · simp [hpE, hpL, hYf]
-  · simp [hπ, hYc]
+  -- The sections `f ∘ E` of `Y` and `E` of `p` split `V` as `ker Y × U` and as `ker p × U`.
+  let eY := LinearEquiv.ofBijective ((LinearMap.ker Y).subtype.coprod (f ∘ₗ E))
+    ((LinearMap.exact_subtype_ker_map Y).bijective_coprod_of_comp_eq_id
+      (LinearMap.ker Y).injective_subtype (LinearMap.ext hYc))
+  let ep := LinearEquiv.ofBijective ((LinearMap.ker p).subtype.coprod E)
+    ((LinearMap.exact_subtype_ker_map p).bijective_coprod_of_comp_eq_id
+      (LinearMap.ker p).injective_subtype hs)
+  let R := (eY.symm.trans (L.prodCongr (LinearEquiv.refl K U))).trans ep
+  have hR (x : LinearMap.ker Y) (a : U) : R (x + f (E a)) = L x + E a := by
+    have h : (x : V) + f (E a) = eY (x, a) := by simp [eY]
+    simp [R, ep, h]
+  refine ⟨R.toLinearMap, R.injective, fun z ↦ ?_, fun a ↦ ?_⟩
+  · obtain ⟨⟨x, a⟩, hxa⟩ := eY.surjective (f z)
+    have hz : (x : V) + f (E a) = f z := by simpa [eY] using hxa
+    have ha : a = p z := by rw [← hYf, ← hz, map_add, hYc, LinearMap.mem_ker.1 x.property, zero_add]
+    rw [LinearEquiv.coe_toLinearMap, ← hz, hR, map_add, hpE, LinearMap.mem_ker.1 (L x).property,
+      zero_add, ha]
+  · simpa using hR 0 a
