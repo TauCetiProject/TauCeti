@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
+public import TauCeti.Data.Finset.SubtypeNe
 
 /-!
 # Splitting coordinates of measurable products
@@ -24,20 +25,6 @@ dependent product indexed by `s` from its coordinates on `s.erase i`. It is
 public section
 
 noncomputable section
-
-namespace Finset
-
-variable {ι : Type*} [DecidableEq ι] {s : Finset ι} {i : ι}
-
-/-- The elements of `s` other than `i ∈ s` are the elements of `s.erase i`. -/
-abbrev subtypeNeEquivErase (hi : i ∈ s) : {j : s // j ≠ ⟨i, hi⟩} ≃ s.erase i where
-  toFun j := ⟨j.val.val, Finset.mem_erase.2 ⟨fun h ↦ j.property (Subtype.ext h), j.val.property⟩⟩
-  invFun j := ⟨⟨j.val, Finset.mem_of_mem_erase j.property⟩, fun h ↦
-    Finset.ne_of_mem_erase j.property (congrArg Subtype.val h)⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-end Finset
 
 namespace MeasurableEquiv
 
