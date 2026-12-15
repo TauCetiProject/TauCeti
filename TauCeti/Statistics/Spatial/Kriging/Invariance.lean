@@ -17,13 +17,13 @@ interpolates the data exactly. Write `𝐊 = obsCov P ε x`, `𝐤 = crossCov P 
 
 ## Main statements
 
-* `TauCeti.obsCov_const_mul`, `TauCeti.crossCov_const_mul`: the field `cε` has covariances
-  `c²𝐊` and `c²𝐤`.
 * `TauCeti.obsCov_add_const`, `TauCeti.crossCov_add_const`, `TauCeti.designMatrix_add_const`:
   the covariances and the design matrix at the translated sites `xᵢ + h`.
 * `TauCeti.isBLUP_const_mul_iff`: the field `cε` with `c ≠ 0` has the same best linear unbiased
   predictors as `ε`, and the mean squared error of each unbiased predictor is multiplied by `c²`
-  (`TauCeti.ukMSE_const_mul`).
+  (`TauCeti.ukMSE_const_mul`). No integrability and no centring of `ε` is needed: the error for
+  `cε` at the trend parameter `cβ` is `c` times the error for `ε` at `β`
+  (`TauCeti.ukMSE_const_mul_smul`, `TauCeti.isUnbiasedPredictor_const_mul_iff`).
 * `TauCeti.isBLUP_add_iff`: if the covariance of `ε` is invariant under the translation by `h`
   and `f(t + h) = M f(t)` with `M` invertible, the translation of all sites by `h` changes
   neither the best linear unbiased predictors nor their mean squared errors.
@@ -54,22 +54,6 @@ variable {Ω T ι : Type*} [MeasurableSpace Ω] {p : ℕ}
 
 section Covariances
 
-/-- The field `cZ` has the observation covariance matrix `c²𝐊`. -/
-theorem obsCov_const_mul (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (c : ℝ) :
-    obsCov P (fun t ω ↦ c * Z t ω) x = c ^ 2 • obsCov P Z x := by
-  ext i j
-  simp only [obsCov_apply, Matrix.smul_apply, smul_eq_mul, covariance_const_mul_left,
-    covariance_const_mul_right]
-  ring
-
-/-- The field `cZ` has the cross-covariance vector `c²𝐤`. -/
-theorem crossCov_const_mul (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (x₀ : T) (c : ℝ) :
-    crossCov P (fun t ω ↦ c * Z t ω) x x₀ = c ^ 2 • crossCov P Z x x₀ := by
-  ext i
-  simp only [crossCov_apply, Pi.smul_apply, smul_eq_mul, covariance_const_mul_left,
-    covariance_const_mul_right]
-  ring
-
 /-- If the covariance of `Z` is invariant under the translation by `h`, the observation
 covariance matrix at the sites `xᵢ + h` is the one at the sites `xᵢ`. -/
 theorem obsCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω → ℝ} {h : G}
@@ -85,11 +69,6 @@ theorem crossCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω �
     crossCov P Z (fun i ↦ x i + h) (x₀ + h) = crossCov P Z x x₀ := by
   ext i
   simp only [crossCov_apply, hcov]
-
-/-- The field `cZ` is second order if `Z` is. -/
-theorem IsSecondOrderField.const_mul {P : Measure Ω} {Z : T → Ω → ℝ}
-    (hZ : IsSecondOrderField Z P) (c : ℝ) : IsSecondOrderField (fun t ω ↦ c * Z t ω) P :=
-  isSecondOrderField_iff.2 fun t ↦ (hZ.memLp t).const_mul c
 
 end Covariances
 
@@ -163,29 +142,31 @@ theorem isBLUP_single_one [DecidableEq ι] (P : Measure Ω) (ε : T → Ω → �
   · rw [ukMSE_single_one_eq_zero, ukMSE_def]
     exact integral_nonneg fun _ ↦ sq_nonneg _
 
-/-- For a centred second-order residual field with nonsingular `𝐊`, at a data site `x₀ = xᵢ`
-the weights `eᵢ` are the only weights of a best linear unbiased predictor. -/
-theorem isBLUP_single_iff [DecidableEq ι] [IsFiniteMeasure P] [NeZero P] {ε : T → Ω → ℝ}
-    {f : T → Fin p → ℝ} (y : ι → T) (hε : IsSecondOrderField ε P) (hc : ∀ t, P[ε t] = 0)
-    (i : ι) (hK : IsUnit (obsCov P ε y).det) (w : ι → ℝ) :
+/-- For a second-order residual field with nonsingular `𝐊`, at a data site `x₀ = xᵢ` the
+weights `eᵢ` are the only weights of a best linear unbiased predictor. -/
+theorem isBLUP_single_iff [DecidableEq ι] [IsFiniteMeasure P] {ε : T → Ω → ℝ}
+    {f : T → Fin p → ℝ} (y : ι → T) (hε : IsSecondOrderField ε P) (i : ι)
+    (hK : IsUnit (obsCov P ε y).det) (w : ι → ℝ) :
     IsBLUP P ε f y (y i) w ↔ w = Pi.single i 1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ isBLUP_single_one P ε f y i⟩
-  obtain ⟨μ, hKw, hw⟩ := (isBLUP_iff y (y i) hε hc w).1 h
-  have hcol : obsCov P ε y *ᵥ Pi.single i 1 = crossCov P ε y (y i) := by
-    ext j
-    simp
-  have hFe : (designMatrix f y)ᵀ *ᵥ Pi.single i 1 = f (y i) := by
-    ext j
-    simp
-  -- `d = w − eᵢ` satisfies `𝐅ᵀd = 0` and `𝐊d = −𝐅μ`, so `dᵀ𝐊d = −(𝐅ᵀd)ᵀμ = 0`.
-  have hFd : (designMatrix f y)ᵀ *ᵥ (w - Pi.single i 1) = 0 := by
-    rw [mulVec_sub, hw, hFe, sub_self]
-  have hKd : obsCov P ε y *ᵥ (w - Pi.single i 1) = -(designMatrix f y *ᵥ μ) := by
-    rw [mulVec_sub, hcol, ← hKw]
-    abel
+  -- At `β = 0` the error `ε(xᵢ) − ∑ wⱼ ε(xⱼ)` has mean square at most that of `eᵢ`, which is `0`.
+  have hle := h.ukMSE_le (isBLUP_single_one P ε f y i).isUnbiasedPredictor 0
+  rw [ukMSE_single_one_eq_zero, ukMSE_def] at hle
+  simp only [dotProduct_zero, zero_add, sub_zero] at hle
+  have hE : MemLp (fun ω ↦ ε (y i) ω - ∑ j, w j * ε (y j) ω) 2 P :=
+    (hε.memLp (y i)).sub (memLp_finsetSum _ fun j _ ↦ (hε.memLp (y j)).const_mul (w j))
+  have h0 := (integral_eq_zero_iff_of_nonneg (fun ω ↦ sq_nonneg _) hE.integrable_sq).1
+    (le_antisymm hle (integral_nonneg fun _ ↦ sq_nonneg _))
+  -- Hence `∑ (w − eᵢ)ⱼ ε(xⱼ) = 0` almost surely, and `(w − eᵢ)ᵀ𝐊(w − eᵢ)` is its variance.
+  have hX : (fun ω ↦ ∑ j, (w - Pi.single i 1 : ι → ℝ) j * ε (y j) ω) =ᵐ[P] 0 := by
+    filter_upwards [h0] with ω hω
+    have hω' : ε (y i) ω - ∑ j, w j * ε (y j) ω = 0 := (pow_eq_zero_iff two_ne_zero).1 hω
+    have hs : ∑ j, (Pi.single i 1 : ι → ℝ) j * ε (y j) ω = ε (y i) ω := by
+      simp [Pi.single_apply]
+    simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib, hs, Pi.zero_apply]
+    linarith
   have hq : star (w - Pi.single i 1) ⬝ᵥ obsCov P ε y *ᵥ (w - Pi.single i 1) = 0 := by
-    rw [star_trivial, hKd, dotProduct_neg, ← dotProduct_transpose_mulVec, hFd, dotProduct_zero,
-      neg_zero]
+    rw [star_trivial, dotProduct_obsCov_mulVec hε, variance_congr hX, variance_zero]
   by_contra hne
   exact ((posDef_obsCov_of_isUnit_det hε y hK).dotProduct_mulVec_pos
     (sub_ne_zero.2 hne)).ne' hq
@@ -193,14 +174,13 @@ theorem isBLUP_single_iff [DecidableEq ι] [IsFiniteMeasure P] [NeZero P] {ε : 
 /-- **Exact interpolation, universal kriging**: at a data site the observation itself is a
 best linear unbiased predictor, with mean squared error `0`; for nonsingular `𝐊` it is the only
 one. -/
-theorem isBLUP_single [DecidableEq ι] [IsFiniteMeasure P] [NeZero P] {ε : T → Ω → ℝ}
-    {f : T → Fin p → ℝ} (y : ι → T) (hε : IsSecondOrderField ε P) (hc : ∀ t, P[ε t] = 0)
-    (i : ι) :
+theorem isBLUP_single [DecidableEq ι] [IsFiniteMeasure P] {ε : T → Ω → ℝ}
+    {f : T → Fin p → ℝ} (y : ι → T) (hε : IsSecondOrderField ε P) (i : ι) :
     IsBLUP P ε f y (y i) (Pi.single i 1) ∧
       (∀ β, ukMSE P ε f y (y i) β 0 (Pi.single i 1) = 0) ∧
       (IsUnit (obsCov P ε y).det → ∀ w, IsBLUP P ε f y (y i) w ↔ w = Pi.single i 1) :=
   ⟨isBLUP_single_one P ε f y i, ukMSE_single_one_eq_zero P ε f y i,
-    isBLUP_single_iff y hε hc i⟩
+    isBLUP_single_iff y hε i⟩
 
 /-! ### Scaling -/
 
@@ -220,27 +200,76 @@ theorem ukMSE_const_mul (ε : T → Ω → ℝ) {f : T → Fin p → ℝ} {y : �
   simp only [hs]
   ring
 
+omit [MeasurableSpace Ω] in
+/-- The error of `c'' + ∑ wⱼ Z_β(xⱼ)` for the residual field `cε`, at the trend parameter `cβ`
+and the intercept `cc'`, is `c` times the error for `ε` at `β` and `c'`. -/
+private theorem ukError_const_mul (ε : T → Ω → ℝ) (f : T → Fin p → ℝ) (y : ι → T)
+    (y₀ : T) (c : ℝ) (β : Fin p → ℝ) (c' : ℝ) (w : ι → ℝ) (ω : Ω) :
+    f y₀ ⬝ᵥ (c • β) + c * ε y₀ ω - c * c' - ∑ j, w j * (f (y j) ⬝ᵥ (c • β) + c * ε (y j) ω) =
+      c * (f y₀ ⬝ᵥ β + ε y₀ ω - c' - ∑ j, w j * (f (y j) ⬝ᵥ β + ε (y j) ω)) := by
+  have hs : ∑ j, w j * (f (y j) ⬝ᵥ (c • β) + c * ε (y j) ω) =
+      c * ∑ j, w j * (f (y j) ⬝ᵥ β + ε (y j) ω) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [dotProduct_smul, smul_eq_mul]
+    ring
+  rw [hs, dotProduct_smul, smul_eq_mul]
+  ring
+
+/-- The residual field `cε` at the trend parameter `cβ` and the intercept `cc'` has `c²` times
+the mean squared error of `ε` at `β` and `c'`. -/
+theorem ukMSE_const_mul_smul (P : Measure Ω) (ε : T → Ω → ℝ) (f : T → Fin p → ℝ) (y : ι → T)
+    (y₀ : T) (c : ℝ) (β : Fin p → ℝ) (c' : ℝ) (w : ι → ℝ) :
+    ukMSE P (fun t ω ↦ c * ε t ω) f y y₀ (c • β) (c * c') w =
+      c ^ 2 * ukMSE P ε f y y₀ β c' w := by
+  rw [ukMSE_def, ukMSE_def, ← integral_const_mul]
+  congr 1
+  funext ω
+  rw [ukError_const_mul]
+  ring
+
+/-- For `c ≠ 0`, `cc' + ∑ wⱼ Z_β(xⱼ)` is an unbiased predictor for the residual field `cε` if
+and only if `c' + ∑ wⱼ Z_β(xⱼ)` is one for `ε`. -/
+theorem isUnbiasedPredictor_const_mul_iff {ε : T → Ω → ℝ} {f : T → Fin p → ℝ} {y : ι → T}
+    {y₀ : T} {c : ℝ} (hc0 : c ≠ 0) (c' : ℝ) (w : ι → ℝ) :
+    IsUnbiasedPredictor P (fun t ω ↦ c * ε t ω) f y y₀ (c * c') w ↔
+      IsUnbiasedPredictor P ε f y y₀ c' w := by
+  simp only [isUnbiasedPredictor_iff_forall_integral_eq_zero]
+  constructor
+  · intro h β
+    simpa only [ukError_const_mul, integral_const_mul, mul_eq_zero, hc0, false_or] using
+      h (c • β)
+  · intro h β
+    obtain ⟨γ, rfl⟩ : ∃ γ, β = c • γ :=
+      ⟨c⁻¹ • β, by rw [smul_smul, mul_inv_cancel₀ hc0, one_smul]⟩
+    simp only [ukError_const_mul, integral_const_mul, h γ, mul_zero]
+
 /-- **Scaling**: multiplying the residual field by `c ≠ 0` (the covariance by `c² > 0`)
 leaves the best linear unbiased predictors unchanged and multiplies the mean squared error of
 every unbiased predictor by `c²`. -/
-theorem isBLUP_const_mul_iff [IsFiniteMeasure P] [NeZero P] {ε : T → Ω → ℝ}
-    {f : T → Fin p → ℝ} (y : ι → T) (y₀ : T) (hε : IsSecondOrderField ε P)
-    (hc : ∀ t, P[ε t] = 0) {c : ℝ} (hc0 : c ≠ 0) (w : ι → ℝ) :
+theorem isBLUP_const_mul_iff {ε : T → Ω → ℝ} {f : T → Fin p → ℝ} (y : ι → T) (y₀ : T) {c : ℝ}
+    (hc0 : c ≠ 0) (w : ι → ℝ) :
     (IsBLUP P (fun t ω ↦ c * ε t ω) f y y₀ w ↔ IsBLUP P ε f y y₀ w) ∧
       ((designMatrix f y)ᵀ *ᵥ w = f y₀ → ∀ β,
         ukMSE P (fun t ω ↦ c * ε t ω) f y y₀ β 0 w = c ^ 2 * ukMSE P ε f y y₀ β 0 w) := by
   refine ⟨?_, fun hw β ↦ ukMSE_const_mul ε c hw β⟩
-  have hc' : ∀ t, P[fun ω ↦ c * ε t ω] = 0 := fun t ↦ by rw [integral_const_mul, hc t, mul_zero]
-  have hc2 : c ^ 2 ≠ 0 := pow_ne_zero 2 hc0
-  rw [isBLUP_iff y y₀ (hε.const_mul c) hc' w, isBLUP_iff y y₀ hε hc w, obsCov_const_mul,
-    crossCov_const_mul]
-  constructor
-  · rintro ⟨μ, hμ, hw⟩
-    refine ⟨(c ^ 2)⁻¹ • μ, ?_, hw⟩
-    rw [← smul_right_inj hc2, ← hμ, smul_add, mulVec_smul, smul_smul, mul_inv_cancel₀ hc2,
-      one_smul, smul_mulVec]
-  · rintro ⟨μ, hμ, hw⟩
-    exact ⟨c ^ 2 • μ, by rw [smul_mulVec, mulVec_smul, ← smul_add, hμ], hw⟩
+  have hc2 : 0 < c ^ 2 := by positivity
+  have hU (c' : ℝ) (w' : ι → ℝ) := isUnbiasedPredictor_const_mul_iff (P := P) (ε := ε) (f := f)
+    (y := y) (y₀ := y₀) hc0 c' w'
+  have h0 (β : Fin p → ℝ) :
+      ukMSE P (fun t ω ↦ c * ε t ω) f y y₀ (c • β) 0 w = c ^ 2 * ukMSE P ε f y y₀ β 0 w := by
+    rw [← ukMSE_const_mul_smul, mul_zero]
+  have hsurj (β : Fin p → ℝ) : ∃ γ, β = c • γ :=
+    ⟨c⁻¹ • β, by rw [smul_smul, mul_inv_cancel₀ hc0, one_smul]⟩
+  simp only [isBLUP_iff_isUnbiasedPredictor_and_forall_le]
+  refine and_congr (by simpa only [mul_zero] using hU 0 w)
+    ⟨fun h c' w' hu β ↦ ?_, fun h c'' w' hu β ↦ ?_⟩
+  · have := h (c * c') w' ((hU c' w').2 hu) (c • β)
+    rwa [h0, ukMSE_const_mul_smul, mul_le_mul_iff_right₀ hc2] at this
+  · obtain ⟨γ, rfl⟩ := hsurj β
+    obtain ⟨c', rfl⟩ : ∃ c', c'' = c * c' := ⟨c⁻¹ * c'', by rw [mul_inv_cancel_left₀ hc0]⟩
+    rw [h0, ukMSE_const_mul_smul, mul_le_mul_iff_right₀ hc2]
+    exact h c' w' ((hU c' w').1 hu) γ
 
 /-! ### Translation -/
 
@@ -248,7 +277,7 @@ theorem isBLUP_const_mul_iff [IsFiniteMeasure P] [NeZero P] {ε : T → Ω → �
 under the translation by `h` and the span of the regressors is too (`f(t + h) = M f(t)` with
 `M` invertible), translating all sites by `h` leaves the best linear unbiased predictors and
 their mean squared errors unchanged. -/
-theorem isBLUP_add_iff {G : Type*} [Add G] [IsFiniteMeasure P] [NeZero P] (x : ι → G) (x₀ : G)
+theorem isBLUP_add_iff {G : Type*} [Add G] [IsFiniteMeasure P] (x : ι → G) (x₀ : G)
     {ε : G → Ω → ℝ} {f : G → Fin p → ℝ} (hε : IsSecondOrderField ε P)
     (hc : ∀ t, P[ε t] = 0) (h : G) (hcov : ∀ s t, cov[ε (s + h), ε (t + h); P] = cov[ε s, ε t; P])
     {M : Matrix (Fin p) (Fin p) ℝ} (hM : IsUnit M.det) (hf : ∀ t, f (t + h) = M *ᵥ f t)
@@ -256,6 +285,16 @@ theorem isBLUP_add_iff {G : Type*} [Add G] [IsFiniteMeasure P] [NeZero P] (x : �
     (IsBLUP P ε f (fun i ↦ x i + h) (x₀ + h) w ↔ IsBLUP P ε f x x₀ w) ∧
       (IsBLUP P ε f x x₀ w →
         ∀ β, ukMSE P ε f (fun i ↦ x i + h) (x₀ + h) β 0 w = ukMSE P ε f x x₀ β 0 w) := by
+  rcases eq_zero_or_neZero P with rfl | hP
+  · -- under the zero measure every mean squared error is `0` and every weight vector is best
+    have hz (x : ι → G) (x₀ : G) (β : Fin p → ℝ) (c : ℝ) (w : ι → ℝ) :
+        ukMSE (0 : Measure Ω) ε f x x₀ β c w = 0 := by
+      rw [ukMSE_def, integral_zero_measure]
+    have hB (x : ι → G) (x₀ : G) : IsBLUP (0 : Measure Ω) ε f x x₀ w :=
+      isBLUP_iff_isUnbiasedPredictor_and_forall_le.2
+        ⟨isUnbiasedPredictor_iff_forall_integral_eq_zero.2 fun _ ↦ integral_zero_measure _,
+          fun _ _ _ _ ↦ by rw [hz, hz]⟩
+    exact ⟨iff_of_true (hB _ _) (hB _ _), fun _ _ ↦ by rw [hz, hz]⟩
   have hMu : IsUnit M := (isUnit_iff_isUnit_det M).2 hM
   have hFw : (designMatrix f (fun i ↦ x i + h))ᵀ *ᵥ w = f (x₀ + h) ↔
       (designMatrix f x)ᵀ *ᵥ w = f x₀ := by
