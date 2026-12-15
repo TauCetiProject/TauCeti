@@ -286,8 +286,9 @@ lemma frequently_pos_of_tendsto_arrival_atTop {ω : Ω}
   obtain ⟨n, hlt, hNn⟩ :=
     ((h.eventually_gt_atTop (arrival T N ω)).and (eventually_ge_atTop N)).exists
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hNn
-  have hk : arrival (fun i ↦ T (N + i)) k ω = 0 :=
-    Finset.sum_eq_zero fun i _ ↦ nonpos_iff_eq_zero.1 (hN _ (Nat.le_add_right N i))
+  have hk : arrival (fun i ↦ T (N + i)) k ω = 0 := by
+    rw [arrival_def]
+    exact Finset.sum_eq_zero fun i _ ↦ nonpos_iff_eq_zero.1 (hN _ (Nat.le_add_right N i))
   simp [arrival_add, hk] at hlt
 
 /-! ### Nonexplosion for i.i.d. increments -/
