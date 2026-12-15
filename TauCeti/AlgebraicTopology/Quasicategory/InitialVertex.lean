@@ -278,6 +278,48 @@ theorem rlp_lift_map_horn₂₀ {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
   exact pullback.hom_ext (by rw [pullback.lift_fst, pullback.lift_fst, f₁])
     (by rw [pullback.lift_snd, pullback.lift_snd, f₂])
 
+/-- For a span with initial source, restriction to its two targets induces a trivial fibration
+of cocone simplicial sets. -/
+theorem rlp_map_coprod_targets_of_isInitialVertex {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
+    (hs : Y.IsInitialVertex (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ s))) :
+    let i : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
+      coprod.desc (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂)
+    (monomorphisms SSet.{u}).rlp (map (p := s) (q := i ≫ s) i (𝟙 Y) (by simp)) := by
+  let i₁ : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 0 ≫ horn₂₀.ι₀₁
+  let i₂ : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 0 ≫ horn₂₀.ι₀₂
+  let i := coprod.desc i₁ i₂
+  let a := i₁ ≫ s
+  let b := i₂ ≫ s
+  let j := (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι
+  let e := j ≫ a
+  have h0 := isInitialOfNotNonempty (X := (⊥ : (Δ[0] : SSet.{u}).Subcomplex))
+    Subcomplex.not_nonempty_bot
+  have sq : IsPushout j j (coprod.inl : Δ[0] ⟶ (Δ[0] : SSet.{u}) ⨿ Δ[0]) coprod.inr :=
+    IsPushout.of_isColimit (isPushoutOfIsInitialIsCoproduct _ _ j j h0 (coprodIsCoprod _ _))
+  have h₁ : coprod.inl ≫ (i ≫ s) ≫ 𝟙 Y = a := by simp [i, a]
+  have h₂ : coprod.inr ≫ (i ≫ s) ≫ 𝟙 Y = b := by simp [i, b]
+  have hj₁ : j ≫ a ≫ 𝟙 Y = e := by simp [e]
+  have hj₂ : j ≫ b ≫ 𝟙 Y = e := h0.hom_ext _ _
+  have hp := isPullback_map_of_isPushout sq h₁ h₂ hj₁ hj₂
+  have := isIso_π e Subcomplex.not_nonempty_bot
+  have hh : IsPullback (map (p := i ≫ s) (q := a) coprod.inl (𝟙 Y) h₁)
+      (map (p := i ≫ s) (q := b) coprod.inr (𝟙 Y) h₂) (π a) (π b) := by
+    refine hp.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (asIso (π e)) ?_ ?_ ?_ ?_
+    · simp
+    · simp
+    · simp only [Iso.refl_hom, asIso_hom, Category.id_comp, map_π, Category.comp_id]
+    · simp only [Iso.refl_hom, asIso_hom, Category.id_comp, map_π, Category.comp_id]
+  let r := map (p := s) (q := i ≫ s) i (𝟙 Y) (by simp)
+  have hc : r ≫ hh.isoPullback.hom = pullback.lift
+      (map i₁ (𝟙 Y) (q := a) (by simp [a])) (map i₂ (𝟙 Y) (q := b) (by simp [b]))
+      (by simp only [map_π]) := by
+    apply pullback.hom_ext <;>
+      simp [r, Category.assoc, hh.isoPullback_hom_fst, hh.isoPullback_hom_snd, i, map_comp]
+  have hr : (monomorphisms SSet.{u}).rlp (r ≫ hh.isoPullback.hom) := by
+    rw [hc]
+    exact rlp_lift_map_horn₂₀ hs
+  exact (cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ _).1 hr
+
 end coslice
 
 end SSet

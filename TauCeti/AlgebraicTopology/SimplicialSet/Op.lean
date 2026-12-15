@@ -51,6 +51,10 @@ universe u
 
 namespace SSet
 
+/-- Reversing the simplex operators preserves finiteness. -/
+instance instFiniteOp (X : SSet.{u}) [X.Finite] : X.op.Finite :=
+  ⟨Finite.of_equiv X.N N.opEquiv.symm.toEquiv⟩
+
 /-- The involution `SSet.opFunctor` is an equivalence of categories, so that it is full and
 faithful. -/
 instance : opFunctor.{u}.IsEquivalence :=

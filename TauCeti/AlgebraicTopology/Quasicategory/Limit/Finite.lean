@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
-import Mathlib.AlgebraicTopology.SimplicialSet.FiniteColimits
-import Mathlib.CategoryTheory.Limits.Constructions.BinaryProducts
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ShapePushout
 import TauCeti.AlgebraicTopology.Quasicategory.VertexContraction
 import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
-import TauCeti.AlgebraicTopology.SimplicialSet.Op
 
 /-!
 # Finite limits and colimits in quasicategories
@@ -42,17 +38,6 @@ variable {C K : SSet.{u}}
 
 namespace coslice
 
-/-- The empty diagram has a colimit exactly when the target has an initial vertex. -/
-theorem exists_isColimit_iff_exists_isInitialVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
-    (∃ c, IsColimit p c) ↔ ∃ x, C.IsInitialVertex x := by
-  have := isIso_π p hK
-  constructor
-  · rintro ⟨c, hc⟩
-    exact ⟨_, (isColimit_iff_isInitialVertex_π p hK c).1 hc⟩
-  · rintro ⟨x, hx⟩
-    refine ⟨(inv (π p)).app _ x, (isColimit_iff_isInitialVertex_π p hK _).2 ?_⟩
-    simpa using hx
-
 private lemma exists_isColimit_point [C.Quasicategory] (p : Δ[0] ⟶ C) :
     ∃ c, IsColimit p c := by
   obtain ⟨x, rfl⟩ := yonedaEquiv.symm.surjective p
@@ -81,48 +66,6 @@ theorem exists_isColimit_stdSimplex [C.Quasicategory] {n : ℕ} (p : Δ[n] ⟶ C
     refine (exists_isColimit_iff_of_isIso (p := p) e.hom (𝟙 C) (by simp [q])).1 ⟨d, ?_⟩
     exact (isColimit_iff _).2 ((isInitialVertex_app_iff_of_rlp_monomorphisms hr d).1
       (hd ▸ (isColimit_iff _).1 hc))
-
-/-- For a span with initial source, restriction to its two targets induces a trivial fibration
-of cocone simplicial sets. Thus a pushout over the initial vertex computes a binary coproduct. -/
-theorem rlp_map_coprod_targets_of_isInitialVertex {s : (Λ[2, 0] : SSet.{u}) ⟶ C}
-    (hs : C.IsInitialVertex (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ s))) :
-    let i : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
-      coprod.desc (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂)
-    (monomorphisms SSet.{u}).rlp (map (p := s) (q := i ≫ s) i (𝟙 C) (by simp)) := by
-  let i₁ : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 0 ≫ horn₂₀.ι₀₁
-  let i₂ : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 0 ≫ horn₂₀.ι₀₂
-  let i := coprod.desc i₁ i₂
-  let a := i₁ ≫ s
-  let b := i₂ ≫ s
-  let j := (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι
-  let e := j ≫ a
-  have h0 := isInitialOfNotNonempty (X := (⊥ : (Δ[0] : SSet.{u}).Subcomplex))
-    Subcomplex.not_nonempty_bot
-  have sq : IsPushout j j (coprod.inl : Δ[0] ⟶ (Δ[0] : SSet.{u}) ⨿ Δ[0]) coprod.inr :=
-    IsPushout.of_isColimit (isPushoutOfIsInitialIsCoproduct _ _ j j h0 (coprodIsCoprod _ _))
-  have h₁ : coprod.inl ≫ (i ≫ s) ≫ 𝟙 C = a := by simp [i, a]
-  have h₂ : coprod.inr ≫ (i ≫ s) ≫ 𝟙 C = b := by simp [i, b]
-  have hj₁ : j ≫ a ≫ 𝟙 C = e := by simp [e]
-  have hj₂ : j ≫ b ≫ 𝟙 C = e := h0.hom_ext _ _
-  have hp := isPullback_map_of_isPushout sq h₁ h₂ hj₁ hj₂
-  have := isIso_π e Subcomplex.not_nonempty_bot
-  have hh : IsPullback (map (p := i ≫ s) (q := a) coprod.inl (𝟙 C) h₁)
-      (map (p := i ≫ s) (q := b) coprod.inr (𝟙 C) h₂) (π a) (π b) := by
-    refine hp.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (asIso (π e)) ?_ ?_ ?_ ?_
-    · simp
-    · simp
-    · simp only [Iso.refl_hom, asIso_hom, Category.id_comp, map_π, Category.comp_id]
-    · simp only [Iso.refl_hom, asIso_hom, Category.id_comp, map_π, Category.comp_id]
-  let r := map (p := s) (q := i ≫ s) i (𝟙 C) (by simp)
-  have hc : r ≫ hh.isoPullback.hom = pullback.lift
-      (map i₁ (𝟙 C) (q := a) (by simp [a])) (map i₂ (𝟙 C) (q := b) (by simp [b]))
-      (by simp only [map_π]) := by
-    apply pullback.hom_ext <;>
-      simp [r, Category.assoc, hh.isoPullback_hom_fst, hh.isoPullback_hom_snd, i, map_comp]
-  have hr : (monomorphisms SSet.{u}).rlp (r ≫ hh.isoPullback.hom) := by
-    rw [hc]
-    exact rlp_lift_map_horn₂₀ hs
-  exact (cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ _).1 hr
 
 /-- A cocone on a span from an initial vertex is a pushout cocone exactly when its restriction to
 the two targets is a binary coproduct cocone. -/
@@ -176,7 +119,7 @@ private theorem exists_isColimit_of_dimension (d : ℕ) :
           intro y hy
           exact (Nat.not_lt_of_ge (K.dim_le_of_nonDegenerate ⟨_, y.nonDegenerate⟩ n))
             (N.dim_lt_of_lt hy)
-        obtain ⟨A, f, sq, hcard⟩ := exists_isPushout_boundary_of_isMax x hx
+        obtain ⟨A, f, sq, hcard⟩ := exists_isPushout_boundary_of_isMax_card_lt x hx
         rw [hp] at hcard
         exact exists_isColimit_of_cellAttachment hpush sq p (hm _ hcard (A.ι ≫ p) rfl)
           (ih (∂Δ[n].ι ≫ yonedaEquiv.symm x.val ≫ p))
@@ -200,20 +143,15 @@ end coslice
 
 namespace slice
 
-/-- The empty diagram has a limit exactly when the target has a terminal vertex. -/
-theorem exists_isLimit_iff_exists_isTerminalVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
-    (∃ c, IsLimit p c) ↔ ∃ x, C.IsTerminalVertex x := by
-  have := isIso_π p hK
-  constructor
-  · rintro ⟨c, hc⟩
-    exact ⟨_, (isLimit_iff_isTerminalVertex_π p hK c).1 hc⟩
-  · rintro ⟨x, hx⟩
-    refine ⟨(inv (π p)).app _ x, (isLimit_iff_isTerminalVertex_π p hK _).2 ?_⟩
-    simpa using hx
+/-- Every diagram in a quasicategory indexed by a standard simplex has a limit. -/
+theorem exists_isLimit_stdSimplex [C.Quasicategory] {n : ℕ} (p : Δ[n] ⟶ C) :
+    ∃ c, IsLimit p c := by
+  let e := stdSimplex.opIso.{u} ⦋n⦌
+  apply (exists_isLimit_iff_exists_isColimit_op p).2
+  exact (coslice.exists_isColimit_iff_of_isIso e.inv (𝟙 C.op) (by simp)).1
+    (coslice.exists_isColimit_stdSimplex (e.inv ≫ opFunctor.map p))
 
-/-- In the opposite simplicial set, a cone on a cospan over a terminal vertex is a pullback
-cone exactly when its restriction to the two sources is a binary product cone. -/
-theorem isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
+private lemma isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
     {s : (Λ[2, 0] : SSet.{u}) ⟶ C}
     (hs : C.op.IsTerminalVertex (opObjEquiv.symm
       (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ s))))
@@ -235,13 +173,85 @@ theorem isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
   exact h₁.symm.trans ((coslice.isColimit_iff_isColimit_coprod_targets_of_isInitialVertex
     ((isInitialVertex_iff_isTerminalVertex_op _).2 hs) d).trans h₂)
 
-/-- A diagram has a limit exactly when its opposite has a colimit. -/
-theorem exists_isLimit_iff_exists_isColimit_op (p : K ⟶ C) :
-    (∃ c, IsLimit p c) ↔ ∃ c, coslice.IsColimit (opFunctor.map p) c := by
-  rw [coslice.exists_isColimit_iff_exists_isLimit_op]
-  exact exists_isLimit_iff_of_isIso (q := p) (p := opFunctor.map (opFunctor.map p))
-    (opFunctorCompOpFunctorIso.inv.app K) (opFunctorCompOpFunctorIso.hom.app C)
-    ((opFunctorCompOpFunctorIso.inv.naturality_assoc p _).symm.trans (by simp))
+private lemma op_horn₂₀_face_vertex
+    (i : Fin 2) (j : Fin 3) (hj : j ≠ 0) (i' : Fin 2) (j' : Fin 3) (hj' : j' ≠ 2)
+    (h : SimplexCategory.δ i ≫ SimplexCategory.δ j =
+      SimplexCategory.rev.map (SimplexCategory.δ i' ≫ SimplexCategory.δ j')) :
+    (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ i ≫ horn.ι 0 j hj) =
+      stdSimplex.δ i' ≫ horn.ι 2 j' hj' ≫ (horn.opIso 2 0).inv := by
+  apply (cancel_mono (opFunctor.map Λ[2, 0].ι)).1
+  rw [Category.assoc, ← Functor.map_comp, Category.assoc, horn.ι_ι]
+  rw [Category.assoc, Category.assoc, horn.opIso_inv_opFunctor_map_ι 2 (0 : Fin 3)]
+  change _ = stdSimplex.δ i' ≫ horn.ι 2 j' hj' ≫ Λ[2, 2].ι ≫ (stdSimplex.opIso ⦋2⦌).inv
+  rw [horn.ι_ι_assoc]
+  change (stdSimplex.opIso ⦋0⦌).inv ≫
+      opFunctor.map (stdSimplex.map (SimplexCategory.δ i) ≫
+        stdSimplex.map (SimplexCategory.δ j)) =
+    stdSimplex.map (SimplexCategory.δ i') ≫
+      stdSimplex.map (SimplexCategory.δ j') ≫ (stdSimplex.opIso ⦋2⦌).inv
+  rw [← Functor.map_comp, ← Category.assoc, ← Functor.map_comp,
+    stdSimplex.map_comp_opIso_inv, h]
+
+/-- A cone on a cospan over a terminal vertex is a pullback cone exactly when its restriction to
+the two sources is a binary product cone. -/
+theorem isLimit_iff_isLimit_coprod_sources_of_isTerminalVertex
+    {q : (Λ[2, 2] : SSet.{u}) ⟶ C}
+    (hq : C.IsTerminalVertex (yonedaEquiv (stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q)))
+    (c : (slice q) _⦋0⦌) :
+    let j : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 2] : SSet.{u}) :=
+      coprod.desc (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) (stdSimplex.δ 1 ≫ horn₂₂.ι₁₂)
+    IsLimit q c ↔ IsLimit (j ≫ q) ((map j (𝟙 C) (by simp)).app _ c) := by
+  let j : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 2] : SSet.{u}) :=
+    coprod.desc (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) (stdSimplex.δ 1 ≫ horn₂₂.ι₁₂)
+  let i : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
+    coprod.desc (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂)
+  let e : (Λ[2, 0] : SSet.{u}).op ≅ (Λ[2, 2] : SSet.{u}) := horn.opIso 2 0
+  let E : C.op.op ≅ C := opFunctorCompOpFunctorIso.app C
+  let s : (Λ[2, 0] : SSet.{u}) ⟶ C.op := opFunctor.preimage (e.hom ≫ q ≫ E.inv)
+  have hs : e.hom ≫ q ≫ E.inv = opFunctor.map s := (Functor.map_preimage _ _).symm
+  let e₀ := stdSimplex.opIso.{u} ⦋0⦌
+  let k := (coprod.braiding (Δ[0] : SSet.{u}) Δ[0]).hom ≫
+    coprod.map e₀.inv e₀.inv ≫ coprodComparison opFunctor (Δ[0] : SSet.{u}) Δ[0]
+  -- Reversal exchanges vertices 0 and 2 and fixes vertex 1.
+  have hk : k ≫ opFunctor.map i = j ≫ e.inv := by
+    apply coprod.hom_ext
+    · simpa only [k, i, j, Category.assoc, coprod.braiding_hom, coprod.inl_desc_assoc,
+        coprod.inr_map_assoc, inr_coprodComparison_assoc, ← Functor.map_comp, coprod.inr_desc] using
+          op_horn₂₀_face_vertex 0 1 (by decide) 1 1 (by decide) (by decide)
+    · simpa only [k, i, j, Category.assoc, coprod.braiding_hom, coprod.inr_desc_assoc,
+        coprod.inl_map_assoc, inl_coprodComparison_assoc, ← Functor.map_comp, coprod.inl_desc] using
+          op_horn₂₀_face_vertex 0 2 (by decide) 1 0 (by decide) (by decide)
+  let v : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 1 ≫ horn₂₀.ι₀₁
+  have hv : e₀.inv ≫ opFunctor.map v = stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ e.inv :=
+    op_horn₂₀_face_vertex 1 2 (by decide) 0 1 (by decide) (by decide)
+  have hterminal : C.op.op.IsTerminalVertex (opObjEquiv.symm (yonedaEquiv (v ≫ s))) := by
+    apply (isTerminalVertex_iff_of_iso E _).1
+    have hw : e₀.inv ≫ opFunctor.map (v ≫ s) ≫ E.hom = stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q := by
+      simp only [Functor.map_comp, ← Category.assoc, hv, ← hs]
+      simp
+    have hvertex := yonedaEquiv_comp
+      (yonedaEquiv.symm (opObjEquiv.symm (yonedaEquiv (v ≫ s)))) E.hom
+    rw [Equiv.apply_symm_apply, ← stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm,
+      Equiv.symm_apply_apply, Category.assoc, hw] at hvertex
+    exact hvertex ▸ hq
+  let d := (map e.hom E.inv hs).app _ c
+  have h : IsLimit (opFunctor.map s) d ↔ IsLimit (opFunctor.map (i ≫ s))
+      ((map (opFunctor.map i) (𝟙 C.op.op) (by simp)).app _ d) :=
+    isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex hterminal d
+  have hr : k ≫ opFunctor.map (i ≫ s) ≫ E.hom = j ≫ q := by
+    rw [Functor.map_comp, ← Category.assoc, ← Category.assoc, hk, ← hs]
+    simp
+  have hm :
+      map (opFunctor.map i) (𝟙 _) (by simp) ≫ map k E.hom hr =
+        map e.inv E.hom (p := opFunctor.map s) (q := q) (by simp [← hs]) ≫
+          map j (𝟙 C) (by simp) := by
+    simp [map_comp, hk]
+  have hc : (map e.inv E.hom (by simp [← hs])).app _ d = c := by
+    simp [d, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app]
+  change _ ↔ IsLimit (j ≫ q) ((map j (𝟙 C) (by simp)).app _ c)
+  refine (isLimit_map_iff_of_isIso e.hom E.inv hs c).symm.trans (h.trans ?_)
+  rw [← isLimit_map_iff_of_isIso k E.hom hr, ← ConcreteCategory.comp_apply,
+    ← NatTrans.comp_app, hm, NatTrans.comp_app, ConcreteCategory.comp_apply, hc]
 
 /-- A quasicategory with a terminal vertex and pullbacks has limits of all finite simplicial
 diagrams. A pullback is the limit of a cospan indexed by `Λ[2, 2]`. -/
@@ -249,7 +259,6 @@ theorem exists_isLimit_of_finite [C.Quasicategory] [K.Finite] (p : K ⟶ C)
     (hpull : ∀ q : (Λ[2, 2] : SSet.{u}) ⟶ C, ∃ c, IsLimit q c)
     (hterminal : ∃ x, C.IsTerminalVertex x) :
     ∃ c, IsLimit p c := by
-  have : K.op.Finite := ⟨Finite.of_equiv K.N N.opEquiv.symm.toEquiv⟩
   have hi : ∃ x, C.op.IsInitialVertex x := by
     obtain ⟨x, hx⟩ := hterminal
     exact ⟨opObjEquiv.symm x, (isInitialVertex_op_iff x).2 hx⟩

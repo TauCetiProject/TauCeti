@@ -8,9 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.AlgebraicTopology.SimplicialSet.Skeleton
-import Mathlib.CategoryTheory.Limits.Types.Pushouts
-import Mathlib.SetTheory.Cardinal.NatCard
-import TauCeti.CategoryTheory.Subfunctor.Pullback
+import TauCeti.CategoryTheory.Subfunctor.Pushout
 
 /-!
 # Attaching a single simplex
@@ -18,8 +16,9 @@ import TauCeti.CategoryTheory.Subfunctor.Pullback
 A maximal nondegenerate simplex can be removed from a simplicial set, together with
 its degeneracies. The original simplicial set is recovered by attaching the standard simplex
 to the resulting subcomplex along its boundary. This is the single-cell decomposition used in
-Lurie's *Higher Topos Theory*, Corollary 4.4.2.4. The proof uses the pointwise pushout criterion
-also used by Mathlib's `SSet.relativeCellComplexOfMono.isPushout`.
+Lurie's *Higher Topos Theory*, Corollary 4.4.2.4. The proof uses Mathlib's
+`SSet.relativeCellComplexOfMono.Cell.preimage_map` and Tau Ceti's
+`CategoryTheory.Subfunctor.isPushout_preimage`.
 -/
 
 public section
@@ -52,76 +51,73 @@ private lemma notMem_eraseSimplex (x : K.nonDegenerate n) (hx : IsMax (N.mk x.va
 
 private lemma preimage_eraseSimplex (x : K.nonDegenerate n) (hx : IsMax (N.mk x.val x.property)) :
     (eraseSimplex x).preimage (yonedaEquiv.symm x.val) = boundary n := by
-  ext ⟨⟨m⟩⟩ a
-  obtain ⟨f, rfl⟩ := stdSimplex.objEquiv.symm.surjective a
-  rw [Subcomplex.preimage_obj, Set.mem_preimage, yonedaEquiv_symm_app_objEquiv_symm]
-  have hb : stdSimplex.objEquiv.symm f ∈ (boundary n).obj (op ⦋m⦌) ↔ ¬ Epi f := by
-    rw [SimplexCategory.epi_iff_surjective]
-    rfl
-  rw [hb]
-  constructor
-  · intro h hf
-    exact notMem_eraseSimplex x hx ((Subcomplex.ofSimplex_le_iff _ _).1
-      (by simpa only [Subcomplex.ofSimplex_map_of_epi] using
-        (Subcomplex.ofSimplex_le_iff _ _).2 h))
-  · intro hf
-    cases n with
-    | zero =>
-      exact (hf (SimplexCategory.epi_iff_surjective.2
-        fun i ↦ ⟨0, Subsingleton.elim (α := Fin 1) _ _⟩)).elim
-    | succ n =>
-      obtain ⟨i, g, rfl⟩ := SimplexCategory.eq_comp_δ_of_not_surjective f
-        (fun h ↦ hf (SimplexCategory.epi_iff_surjective.2 h))
-      rw [op_comp, Functor.map_comp_apply]
-      exact (eraseSimplex x).map g.op (skeleton_le_eraseSimplex x _
-        (K.mem_skeleton (K.map (SimplexCategory.δ i).op x.val) (Nat.lt_succ_self _)))
+  let c : relativeCellComplexOfMono.Cell (eraseSimplex x).ι n :=
+    ⟨x.val, x.property, by
+      simpa [← Subfunctor.range_obj, Subfunctor.range_ι] using notMem_eraseSimplex x hx⟩
+  have hs : skeletonOfMono (eraseSimplex x).ι n = eraseSimplex x := by
+    change Subfunctor.range (eraseSimplex x).ι ⊔ K.skeleton n = eraseSimplex x
+    rw [Subfunctor.range_ι, sup_eq_left.mpr (skeleton_le_eraseSimplex x)]
+  rw [← hs]
+  exact c.preimage_map
 
-private lemma sup_range_eraseSimplex (x : K.nonDegenerate n) :
-    eraseSimplex x ⊔ Subcomplex.range (yonedaEquiv.symm x.val) = ⊤ := by
-  rw [← top_le_iff, ← N.iSup_subcomplex_eq_top K, Subcomplex.range_eq_ofSimplex,
-    Equiv.apply_symm_apply]
-  refine iSup_le fun y ↦ ?_
-  by_cases hy : y = N.mk x.val x.property
-  · subst y
-    exact le_sup_right
-  · exact (le_iSup_of_le (f := fun z : {z : K.N // z ≠ N.mk x.val x.property} ↦
-      z.val.subcomplex) (i := ⟨y, hy⟩) le_rfl).trans le_sup_left
+private lemma range_sup_eraseSimplex (x : K.nonDegenerate n) :
+    Subcomplex.range (yonedaEquiv.symm x.val) ⊔ eraseSimplex x = ⊤ := by
+  rw [← N.iSup_subcomplex_eq_top K,
+    iSup_split_single (fun y : K.N ↦ y.subcomplex) (N.mk x.val x.property),
+    eraseSimplex, iSup_subtype, Subcomplex.range_eq_ofSimplex, Equiv.apply_symm_apply]
+  rfl
 
 private lemma isPushout_eraseSimplex (x : K.nonDegenerate n) (hx : IsMax (N.mk x.val x.property)) :
     ∃ t : (∂Δ[n] : SSet.{u}) ⟶ eraseSimplex x,
       IsPushout t ∂Δ[n].ι (eraseSimplex x).ι (yonedaEquiv.symm x.val) := by
   let A := eraseSimplex x
   let b : Δ[n] ⟶ K := yonedaEquiv.symm x.val
-  let t : (∂Δ[n] : SSet.{u}) ⟶ (A : SSet.{u}) :=
-    (Subcomplex.eqToIso (preimage_eraseSimplex x hx).symm).hom ≫ A.fromPreimage b
-  have hw : t ≫ A.ι = ∂Δ[n].ι ≫ b := by
-    dsimp only [t]
-    rw [Category.assoc, Subcomplex.fromPreimage_ι, ← Category.assoc,
-      Subcomplex.eqToIso_hom, Subcomplex.homOfLE_ι]
-  have hp := NatTrans.isPullback_of_preimage_range t ∂Δ[n].ι A.ι b hw (by
-    rw [Subfunctor.range_ι, Subfunctor.range_ι]
-    exact preimage_eraseSimplex x hx)
-  refine ⟨t, ⟨⟨hw⟩, ⟨evaluationJointlyReflectsColimits _ (fun ⟨⟨m⟩⟩ ↦
-    (isColimitMapCoconePushoutCoconeEquiv _ _).invFun (IsPushout.isColimit ?_))⟩⟩⟩
-  refine Types.isPushout_of_isPullback_of_mono' (hp.map ((evaluation _ _).obj (op ⦋m⦌))) ?_ ?_
-  · have hs := congrArg (fun B : K.Subcomplex ↦ B.obj (op ⦋m⦌)) (sup_range_eraseSimplex x)
-    simpa only [evaluation_obj_map, ← Subfunctor.range_obj, Subfunctor.range_ι,
-      Subfunctor.top_obj, Subfunctor.max_obj] using hs
-  · intro a a' ha _ he
-    -- Outside the boundary, each simplex is indexed by a surjection onto the top simplex.
+  let f := Subcomplex.eqToIso (preimage_eraseSimplex x hx).symm
+  let t : (∂Δ[n] : SSet.{u}) ⟶ (A : SSet.{u}) := f.hom ≫ A.fromPreimage b
+  have hb : ∀ d, Set.InjOn (b.app d) ((A.preimage b).obj d)ᶜ := by
+    rintro ⟨⟨m⟩⟩ a ha a' _ he
     obtain ⟨f, rfl⟩ := stdSimplex.objEquiv.symm.surjective a
     obtain ⟨g, rfl⟩ := stdSimplex.objEquiv.symm.surjective a'
-    -- The range of the boundary inclusion is its set of simplices in this degree.
-    have hfa : stdSimplex.objEquiv.symm f ∉ (boundary n).obj (op ⦋m⦌) :=
-      fun h ↦ ha ⟨⟨_, h⟩, rfl⟩
-    have hf : Epi f := SimplexCategory.epi_iff_surjective.2 (not_not.mp hfa)
-    have he' : K.map f.op x.val = K.map g.op x.val := he
+    rw [Set.mem_compl_iff, preimage_eraseSimplex x hx] at ha
+    change ¬ ¬ Function.Surjective (stdSimplex.asOrderHom (stdSimplex.objEquiv.symm f)) at ha
+    rw [stdSimplex.coe_asOrderHom_objEquiv_symm f] at ha
+    have hf : Epi f := SimplexCategory.epi_iff_surjective.2 (not_not.mp ha)
+    have he' : K.map f.op x.val = K.map g.op x.val :=
+      (yonedaEquiv_symm_app_objEquiv_symm x.val (m := op ⦋m⦌) f).symm.trans
+        (he.trans (yonedaEquiv_symm_app_objEquiv_symm x.val (m := op ⦋m⦌) g))
     exact congrArg stdSimplex.objEquiv.symm (K.unique_nonDegenerate_map _ f x rfl g x he')
+  let e := Subcomplex.eqToIso (range_sup_eraseSimplex x) ≪≫ Subcomplex.topIso K
+  have he : e.hom = (Subfunctor.range b ⊔ A).ι := by
+    change e.hom = (Subcomplex.range (yonedaEquiv.symm x.val) ⊔ eraseSimplex x).ι
+    simp [e, Subcomplex.eqToIso_hom]
+  refine ⟨t, (Subfunctor.isPushout_preimage A b hb).flip.of_iso'
+    f (Iso.refl _) (Iso.refl _) e.symm ?_ ?_ ?_ ?_⟩
+  · rfl
+  · change f.hom ≫ (A.preimage b).ι = ∂Δ[n].ι
+    dsimp only [f]
+    rw [Subcomplex.eqToIso_hom, Subcomplex.homOfLE_ι]
+  · apply (cancel_mono e.hom).1
+    simp only [Category.assoc, Iso.symm_hom, Iso.inv_hom_id, Category.comp_id, Iso.refl_hom,
+      Category.id_comp]
+    rw [he, Subfunctor.homOfLe_ι]
+  · apply (cancel_mono e.hom).1
+    simp only [Category.assoc, Iso.symm_hom, Iso.inv_hom_id, Category.comp_id, Iso.refl_hom,
+      Category.id_comp]
+    rw [he, Subfunctor.lift_ι]
 
-/-- A maximal nondegenerate `n`-simplex gives a presentation
-of the set as a pushout attaching that simplex along its boundary. When there are finitely many
-nondegenerate `n`-simplices, the subcomplex in this presentation has strictly fewer of them. -/
-theorem exists_isPushout_boundary_of_isMax [Finite (K.nonDegenerate n)]
+/-- A maximal nondegenerate simplex gives a pushout presentation of a simplicial set by
+attaching the simplex to a subcomplex along its boundary. -/
+theorem exists_isPushout_boundary_of_isMax (x : K.nonDegenerate n)
+    (hx : IsMax (N.mk x.val x.property)) :
+    ∃ (A : K.Subcomplex) (t : (∂Δ[n] : SSet.{u}) ⟶ A),
+      IsPushout t ∂Δ[n].ι A.ι (yonedaEquiv.symm x.val) :=
+  let ⟨t, ht⟩ := isPushout_eraseSimplex x hx
+  ⟨eraseSimplex x, t, ht⟩
+
+/-- If there are finitely many nondegenerate `n`-simplices, one can attach a maximal
+nondegenerate `n`-simplex along its boundary to a subcomplex with strictly fewer
+nondegenerate `n`-simplices. -/
+theorem exists_isPushout_boundary_of_isMax_card_lt [Finite (K.nonDegenerate n)]
     (x : K.nonDegenerate n) (hx : IsMax (N.mk x.val x.property)) :
     ∃ (A : K.Subcomplex) (t : (∂Δ[n] : SSet.{u}) ⟶ A),
       IsPushout t ∂Δ[n].ι A.ι (yonedaEquiv.symm x.val) ∧

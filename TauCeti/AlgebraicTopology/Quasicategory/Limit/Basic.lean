@@ -99,6 +99,17 @@ lemma isLimit_iff_isTerminalVertex_π (hK : ¬ K.Nonempty) (c : (slice p) _⦋0�
   have := isIso_π p hK
   (isTerminalVertex_iff_of_iso (asIso (π p)) c).symm
 
+/-- The empty diagram has a limit exactly when the target has a terminal vertex. -/
+theorem exists_isLimit_iff_exists_isTerminalVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
+    (∃ c, IsLimit p c) ↔ ∃ x, C.IsTerminalVertex x := by
+  have := isIso_π p hK
+  constructor
+  · rintro ⟨c, hc⟩
+    exact ⟨_, (isLimit_iff_isTerminalVertex_π p hK c).1 hc⟩
+  · rintro ⟨x, hx⟩
+    refine ⟨(inv (π p)).app _ x, (isLimit_iff_isTerminalVertex_π p hK _).2 ?_⟩
+    simpa using hx
+
 /-- In the nerve of a category `D`, the limit cones of the empty diagram are the cones whose cone
 point is a terminal object of `D`. -/
 lemma isLimit_iff_nonempty_isTerminal {D : Type u'} [Category.{v} D] {L : SSet.{max u' v}}
@@ -203,6 +214,17 @@ lemma isColimit_iff_isInitialVertex_π (hK : ¬ K.Nonempty) (c : (coslice p) _�
   have := isIso_π p hK
   (isInitialVertex_iff_of_iso (asIso (π p)) c).symm
 
+/-- The empty diagram has a colimit exactly when the target has an initial vertex. -/
+theorem exists_isColimit_iff_exists_isInitialVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
+    (∃ c, IsColimit p c) ↔ ∃ x, C.IsInitialVertex x := by
+  have := isIso_π p hK
+  constructor
+  · rintro ⟨c, hc⟩
+    exact ⟨_, (isColimit_iff_isInitialVertex_π p hK c).1 hc⟩
+  · rintro ⟨x, hx⟩
+    refine ⟨(inv (π p)).app _ x, (isColimit_iff_isInitialVertex_π p hK _).2 ?_⟩
+    simpa using hx
+
 /-- In the nerve of a category `D`, the colimit cocones of the empty diagram are the cocones whose
 cone point is an initial object of `D`. -/
 lemma isColimit_iff_nonempty_isInitial {D : Type u'} [Category.{v} D] {L : SSet.{max u' v}}
@@ -286,5 +308,17 @@ lemma isColimit_map_iff_isLimit_op {L D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) 
   rw [e, Iso.inv_hom_id_app_apply, opFunctor_map, Equiv.apply_symm_apply]
 
 end coslice
+
+namespace slice
+
+/-- A diagram has a limit exactly when its opposite has a colimit. -/
+theorem exists_isLimit_iff_exists_isColimit_op (p : K ⟶ C) :
+    (∃ c, IsLimit p c) ↔ ∃ c, coslice.IsColimit (opFunctor.map p) c := by
+  rw [coslice.exists_isColimit_iff_exists_isLimit_op]
+  exact exists_isLimit_iff_of_isIso (q := p) (p := opFunctor.map (opFunctor.map p))
+    (opFunctorCompOpFunctorIso.inv.app K) (opFunctorCompOpFunctorIso.hom.app C)
+    ((opFunctorCompOpFunctorIso.inv.naturality_assoc p _).symm.trans (by simp))
+
+end slice
 
 end SSet
