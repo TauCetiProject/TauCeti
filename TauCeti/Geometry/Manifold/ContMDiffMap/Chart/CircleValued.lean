@@ -162,26 +162,22 @@ private theorem continuous_angleLift [PreconnectedSpace M]
     Continuous L := by
   obtain ⟨σ, hσ, δ, hδ, hσδ⟩ := AddCircle.exists_contMDiff_coe_eq_of_norm_lt (T := T)
   let σn : C^n⟮𝓘(ℝ), AddCircle T; 𝓘(ℝ), ℝ⟯ := ⟨σ, hσ.of_le hn⟩
-  let sub : C^n⟮𝓘(ℝ).prod 𝓘(ℝ), AddCircle T × AddCircle T; 𝓘(ℝ), AddCircle T⟯ :=
-    ⟨fun p ↦ p.1 - p.2, contMDiff_fst.sub contMDiff_snd⟩
   have hσ0 : (σ 0 : AddCircle T) = 0 := hσδ 0 (by simpa using hδ)
   refine continuous_iff_continuousAt.2 fun g₀ ↦ ?_
   set f₀ : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯ := (g₀ : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯)
   have hf₀ : f₀ x₀ = 0 := apply_eq_zero_of_mem_nhdsZeroAddSubgroup g₀.property hx₀
   -- Near `g₀` the lift is `G₀ + σ ∘ (g - g₀) - σ 0`, a continuous expression in `g`.
   let F : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯ → C^n⟮I, M; 𝓘(ℝ), ℝ⟯ := fun f ↦
-    L g₀ + σn.comp (sub.comp (f.prodMk f₀)) - const (σ 0)
+    L g₀ + σn.comp (f - f₀) - const (σ 0)
   have hFapply (f : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) (x : M) :
       F f x = L g₀ x + σ (f x - f₀ x) - σ 0 := by
-    -- `comp_apply` no longer matches once `σn` and `sub` are unfolded, so unfold them last.
-    simp only [F, coe_sub, coe_add, Pi.add_apply, Pi.sub_apply, const_apply, comp_apply,
-      prodMk_apply]
-    simp [σn, sub]
+    -- `comp_apply` no longer matches once `σn` is unfolded, so unfold it last.
+    simp only [F, coe_sub, coe_add, Pi.add_apply, Pi.sub_apply, const_apply, comp_apply]
+    simp [σn]
   have hF : Continuous F :=
     (continuous_const.add ((continuous_postcomp_manifoldWeakWhitney σn).comp
-      ((continuous_postcomp_manifoldWeakWhitney sub).comp
-        (continuous_prodMk_manifoldWeakWhitney.comp
-          (continuous_id.prodMk continuous_const))))).sub continuous_const
+      (continuous_sub_manifoldWeakWhitney_of_lieAddGroup.comp
+        (continuous_id.prodMk continuous_const)))).sub continuous_const
   have hnear : ∀ᶠ f in 𝓝 f₀, ∀ x ∈ (univ : Set M), dist (f x) (f₀ x) < δ :=
     eventually_forall_dist_lt f₀ isCompact_univ continuous_const fun _ _ ↦ hδ
   refine (hF.continuousAt.comp continuous_subtypeVal.continuousAt).congr ?_
