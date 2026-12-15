@@ -10,9 +10,13 @@ public import TauCeti.Dynamics.Ergodic.OrbitChart.Volume
 /-!
 # Simultaneous visits with an inverse Lipschitz bound
 
-For two base points, compare the exceptional parameters in a chart.
-An inverse Lipschitz estimate controls the volume of the second
-exceptional set after the change of parameters. One can exclude an
+Let the action of `f z` on `x` be jointly measurable and preserve the probability
+for each `z`. Suppose that the complement of `Q` has sufficiently small measure.
+There is a set `A` of positive measure such that each pair `x, y ∈ A` has a
+common parameter `u` with `f u • x ∈ Q` and `f (θ u) • y ∈ Q`. The map `θ`
+must send the ball of radius `r` into the unit ball and satisfy the inverse
+Lipschitz bound. The choice of `A` is independent of `θ` and of any null set
+that the parameter must avoid. One can exclude an
 additional null set of parameters.
 
 ## References
@@ -30,18 +34,17 @@ namespace MeasureTheory
 
 variable {k : ℕ}
 
-variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X]
-  [MeasurableSpace X] [BorelSpace X]
-  [MulAction G X] [ContinuousSMul G X] {μ : Measure X} [IsProbabilityMeasure μ]
-  {f : (Fin k → ℝ) → G} (hf : Continuous f)
+variable {G X : Type*} [SMul G X] [MeasurableSpace X]
+  {μ : Measure X} [IsProbabilityMeasure μ] {f : (Fin k → ℝ) → G}
+  (hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x))
   (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
 
-include hf hμ in
+include hg hμ in
 /-- For each sufficiently large measurable target, there is a set of positive
 measure whose points admit simultaneous visits in pairs. The change of
 parameters must map the radius-`r` ball into the unit ball and satisfy the
 inverse Lipschitz bound. The parameter can avoid any prescribed null set. -/
-theorem _root_.Continuous.exists_pos_measure_set_simultaneous_visits
+theorem exists_pos_measure_set_simultaneous_visits
     (L : ℝ≥0) {r : ℝ} (hr : 0 < r) :
     ∃ ε : ℝ≥0∞, 0 < ε ∧ ∀ Q : Set X, MeasurableSet Q → μ Qᶜ < ε →
       ∃ A : Set X, μ A ≠ 0 ∧ ∀ x ∈ A, ∀ y ∈ A,
@@ -70,8 +73,7 @@ theorem _root_.Continuous.exists_pos_measure_set_simultaneous_visits
     have h := lintegral_mono_ae he
     rw [lintegral_const, measure_univ, mul_one] at h
     have he' : (∫⁻ x, volume (E x) ∂μ) = μ Qᶜ * volume K :=
-      lintegral_measure_smul_mem volume
-        ((hf.comp continuous_fst).smul continuous_snd).measurable hμ hq.compl hK.measurableSet
+      lintegral_measure_smul_mem volume hg hμ hq.compl hK.measurableSet
     exact hscale.not_ge (h.trans (he'.le.trans (mul_le_mul_left hq'.le _)))
   refine ⟨A, hA, ?_⟩
   intro x hx y hy θ ht hb p hp
@@ -86,8 +88,13 @@ theorem _root_.Continuous.exists_pos_measure_set_simultaneous_visits
   rw [Fintype.card_fin] at hl
   have ha : volume (E x) ≤ δ := le_of_lt hx
   have ha' : volume (E y) ≤ δ := le_of_lt hy
-  rw [mul_add, mul_one, mul_comm δ] at hsmall
-  exact hsmall.not_ge ((measure_mono_ae hs).trans ((measure_union_le _ _).trans
-    (add_le_add ha (hl.trans (mul_le_mul_right ha' _)))))
+  have hlt : δ + (L : ℝ≥0∞) ^ k * δ < volume D := by
+    simpa only [mul_comm δ, add_mul, one_mul] using hsmall
+  apply hlt.not_ge
+  calc
+    volume D ≤ volume (E x ∪ (D ∩ θ ⁻¹' E y)) := measure_mono_ae hs
+    _ ≤ volume (E x) + volume (D ∩ θ ⁻¹' E y) := measure_union_le _ _
+    _ ≤ δ + (L : ℝ≥0∞) ^ k * volume (E y) := add_le_add ha hl
+    _ ≤ δ + (L : ℝ≥0∞) ^ k * δ := add_le_add le_rfl (mul_le_mul_right ha' _)
 
 end MeasureTheory
