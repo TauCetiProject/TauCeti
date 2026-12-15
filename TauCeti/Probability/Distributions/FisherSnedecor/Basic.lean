@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Beta.Basic
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Analysis.Calculus.RealCharts
@@ -475,15 +475,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a Fisher--Snedecor law has the corresponding density. -/
 theorem hasPDF_of_hasLaw_fisherSnedecorMeasure
     (hX : HasLaw X (fisherSnedecorMeasure m n) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_fisherSnedecorPDF m n).aemeasurable
-    (by rwa [fisherSnedecorMeasure_eq_withDensity m n] at hX)
+  HasLaw.hasPDF (by rwa [fisherSnedecorMeasure_eq_withDensity m n] at hX)
+    (measurable_fisherSnedecorPDF m n).aemeasurable
 
 /-- The density of a random variable with a Fisher--Snedecor law is `fisherSnedecorPDF`. -/
 theorem pdf_eq_fisherSnedecorPDF_of_hasLaw_fisherSnedecorMeasure
     (hX : HasLaw X (fisherSnedecorMeasure m n) P) :
     pdf X P volume =ᵐ[volume] fisherSnedecorPDF m n :=
-  pdf_eq_of_hasLaw_withDensity (measurable_fisherSnedecorPDF m n).aemeasurable
-    (by rwa [fisherSnedecorMeasure_eq_withDensity m n] at hX)
+  HasLaw.pdf_eq (by rwa [fisherSnedecorMeasure_eq_withDensity m n] at hX)
+    (measurable_fisherSnedecorPDF m n).aemeasurable
 
 end DensityCorollaries
 

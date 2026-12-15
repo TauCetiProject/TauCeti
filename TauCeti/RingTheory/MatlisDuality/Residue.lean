@@ -41,7 +41,7 @@ variable {k A : Type*} [CommRing k] [CommRing A] [Algebra k A]
 /-- The augmentation quotient of an augmented algebra maps to the dual of the regular module by
 sending the class of `a` to the functional `b ↦ ε (b * a)`. -/
 noncomputable def quotientKerToMatlisDual (ε : A →ₐ[k] k) :
-    (A ⧸ RingHom.ker ε) →ₗ[A] MatlisDual k k A :=
+    (A ⧸ RingHom.ker (ε : A →+* k)) →ₗ[A] MatlisDual k k A :=
   equivLinearMapDualRegular
     ((equivLinearMap k k _).symm (Ideal.quotientKerAlgEquivOfRightInverse
       (fun a ↦ ε.commutes a)).toLinearMap)
@@ -64,25 +64,25 @@ theorem quotientKerToMatlisDual_injective (ε : A →ₐ[k] k) :
   refine (injective_iff_map_eq_zero _).2 fun a ha ↦ ?_
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
   simpa only [quotientKerToMatlisDual_mk_apply, one_mul, LinearEquiv.map_zero,
-    LinearMap.zero_apply, Ideal.Quotient.eq_zero_iff_mem, RingHom.mem_ker] using
+    LinearMap.zero_apply, Ideal.Quotient.eq_zero_iff_mem, RingHom.mem_ker, RingHom.coe_coe] using
     congrArg (fun f : MatlisDual k k A ↦ equivLinearMap k k A f 1) ha
 
 /-- The image in the regular dual is the submodule killed by the augmentation ideal. -/
 theorem range_quotientKerToMatlisDual (ε : A →ₐ[k] k) :
     LinearMap.range ε.quotientKerToMatlisDual =
-      torsionBySet A (MatlisDual k k A) (RingHom.ker ε) := by
+      torsionBySet A (MatlisDual k k A) (RingHom.ker (ε : A →+* k)) := by
   ext φ
   rw [LinearMap.mem_range, mem_torsionBySet_iff]
   constructor
   · rintro ⟨a, rfl⟩ ⟨r, hr⟩
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
     ext b
-    simp [map_mul, RingHom.mem_ker.mp hr]
+    simp [map_mul, RingHom.coe_coe ε ▸ RingHom.mem_ker.mp hr]
   · intro h
     refine ⟨Ideal.Quotient.mk _ (algebraMap k A (equivLinearMap k k A φ 1)), ?_⟩
     ext b
     let c := b - algebraMap k A (ε b)
-    have hc : c ∈ RingHom.ker ε := by simp [c, RingHom.mem_ker]
+    have hc : c ∈ RingHom.ker (ε : A →+* k) := by simp [c, RingHom.mem_ker]
     have hz := congrArg (fun f : MatlisDual k k A ↦ equivLinearMap k k A f 1) (h ⟨c, hc⟩)
     have hsmul : algebraMap k A (ε b) = ε b • (1 : A) := by simp [Algebra.smul_def]
     have hφ : equivLinearMap k k A φ b = ε b * equivLinearMap k k A φ 1 := by
@@ -100,8 +100,8 @@ the regular dual is an injective envelope of the residue field. -/
 theorem isInjectiveEnvelope_quotientKerToMatlisDual [IsLocalRing A] [Module.Finite k A]
     (ε : A →ₐ[k] k) : IsInjectiveEnvelope ε.quotientKerToMatlisDual := by
   have hε : Function.Surjective ε := fun a ↦ ⟨algebraMap k A a, by simp⟩
-  have hk : RingHom.ker ε = IsLocalRing.maximalIdeal A :=
-    IsLocalRing.ker_eq_maximalIdeal ε.toRingHom hε
+  have hk : RingHom.ker (ε : A →+* k) = IsLocalRing.maximalIdeal A :=
+    IsLocalRing.ker_eq_maximalIdeal (ε : A →+* k) hε
   have : Module.Finite k (MatlisDual k k A) :=
     Module.Finite.equiv (equivLinearMap k k A).symm
   have : IsArtinian A (MatlisDual k k A) := isArtinian_of_tower k inferInstance

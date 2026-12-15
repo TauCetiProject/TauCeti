@@ -117,6 +117,16 @@ def IsGeodesicCurve : Prop := IsGeodesicCurveOn I γ univ
 /-- Asserting the geodesic equation on the whole parameter space gives the all-time predicate. -/
 theorem isGeodesicCurveOn_univ : IsGeodesicCurveOn I γ univ ↔ IsGeodesicCurve I γ := Iff.rfl
 
+/-- An all-time geodesic is twice continuously differentiable. -/
+theorem IsGeodesicCurve.contMDiff (h : IsGeodesicCurve I γ) : ContMDiff 𝓘(ℝ) I 2 γ :=
+  contMDiffOn_univ.mp (isGeodesicCurveOn_univ.mpr h).contMDiffOn
+
+/-- The covariant acceleration of an all-time geodesic vanishes. -/
+theorem IsGeodesicCurve.acceleration_eq_zero (h : IsGeodesicCurve I γ) (t : ℝ) :
+    acceleration (leviCivitaConnection I M) γ t = 0 := by
+  simpa only [accelerationWithin_univ] using
+    (isGeodesicCurveOn_univ.mpr h).accelerationWithin_eq_zero t (mem_univ t)
+
 /-- A geodesic is differentiable on its parameter set. -/
 theorem IsGeodesicCurveOn.mdifferentiableOn (h : IsGeodesicCurveOn I γ s) :
     MDifferentiableOn 𝓘(ℝ, ℝ) I γ s :=

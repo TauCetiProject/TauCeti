@@ -248,7 +248,6 @@ def sphereBundleInclusion : TopCat.of (sphereBundle F E) ⟶ (thomPair F E).snd 
     mem_zeroSectionCompl.2 (norm_ne_zero_iff.1 ((mem_sphereBundle.1 hv).symm ▸ one_ne_zero)))
 
 variable (F E) in
-@[simp]
 theorem coe_sphereBundleInclusion_apply (v : sphereBundle F E) :
     @Subtype.val _ (· ∈ zeroSectionCompl F E) (sphereBundleInclusion F E v) = v :=
   (rfl)
@@ -342,7 +341,6 @@ theorem gaugeDiscSpherePairMap_fst_apply (v : gaugeDiscBundle ρ) :
     TopPair.Hom.fst (gaugeDiscSpherePairMap hρ) v = v.val :=
   (rfl)
 
-@[simp]
 theorem gaugeDiscSpherePairMap_snd_apply (v : gaugeSphereBundle ρ) :
     (TopPair.Hom.snd (gaugeDiscSpherePairMap hρ) v).val = v.val :=
   (rfl)
@@ -885,7 +883,6 @@ the inclusion `S(E) → E₀` (`TauCeti.gaugeSphereBundleHomotopyEquiv` for the 
 def sphereBundleNormalization : (thomPair F E).snd ⟶ TopCat.of (sphereBundle F E) :=
   TopCat.ofHom (gaugeSphereBundleHomotopyEquiv (isFiberGauge_norm hnorm)).invFun
 
-@[simp]
 theorem coe_sphereBundleNormalization_apply (v : zeroSectionCompl F E) :
     (sphereBundleNormalization F E hnorm v : TotalSpace F E) =
       TotalSpace.mk' F v.val.proj (‖v.val.snd‖⁻¹ • v.val.snd) :=
@@ -917,7 +914,6 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R : C}
 
 /-- Restricting a class of `E₀` to `S(E)` and pulling it back along the normalization
 `E₀ → S(E)` gives the class back. -/
-@[simp]
 theorem singularCohomologyMap_sphereBundleInclusion_normalization_apply {n : ℕ}
     (y : (thomPair F E).snd.singularCohomology R k M n) :
     TopCat.singularCohomologyMap (sphereBundleNormalization F E hnorm) n
@@ -931,7 +927,6 @@ theorem singularCohomologyMap_sphereBundleInclusion_normalization_apply {n : ℕ
 
 /-- Pulling a class of `S(E)` back along the normalization `E₀ → S(E)` and restricting it to `S(E)`
 gives the class back. -/
-@[simp]
 theorem singularCohomologyMap_sphereBundleNormalization_inclusion_apply {n : ℕ}
     (y : (TopCat.of (sphereBundle F E)).singularCohomology R k M n) :
     TopCat.singularCohomologyMap (sphereBundleInclusion F E) n
@@ -964,7 +959,6 @@ theorem sphereBundleδ_def (l m : ℕ) (hl : l + 1 = m) :
 variable {R k M} in
 /-- The connecting morphism of the sphere bundle on the restriction of a class of `E₀` is the
 connecting morphism of the Thom pair `(E, E₀)`. -/
-@[simp]
 theorem sphereBundleδ_singularCohomologyMap_sphereBundleInclusion {l m : ℕ} (hl : l + 1 = m)
     (y : (thomPair F E).snd.singularCohomology R k M l) :
     sphereBundleδ F E hnorm R k M l m hl

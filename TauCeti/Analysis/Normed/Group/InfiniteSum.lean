@@ -8,7 +8,11 @@ module
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
-# Partial sums of a family with at most one nonzero term
+# Bounds and blocks for infinite sums
+
+Every unconditionally summable family has uniformly bounded finite subsums
+(`CauchySeq.exists_norm_sum_le`), without a completeness assumption. This supplies pointwise
+boundedness when applying the uniform boundedness principle to finite projection sums.
 
 If a family `u` in a seminormed group has at most one nonzero term, then every finite partial sum
 is either the whole sum or zero, so it differs from `∑' i, u i` by at most `‖∑' i, u i‖ₑ`
@@ -31,6 +35,20 @@ from the union of the previous ones, through Mathlib's `exists_seq_of_forall_fin
 -/
 
 public section
+
+/-- A family with Cauchy finite partial sums has uniformly bounded finite subsums. -/
+theorem CauchySeq.exists_norm_sum_le {ι E : Type*} [SeminormedAddCommGroup E] {f : ι → E}
+    (hf : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, f i) :
+    ∃ C : ℝ, ∀ s : Finset ι, ‖∑ i ∈ s, f i‖ ≤ C := by
+  classical
+  obtain ⟨s, hs⟩ := cauchySeq_finset_iff_vanishing_norm.1 hf 1 zero_lt_one
+  refine ⟨(∑ i ∈ s, ‖f i‖) + 1, fun t ↦ ?_⟩
+  have hsplit : ∑ i ∈ t, f i = ∑ i ∈ t ∩ s, f i + ∑ i ∈ t \ s, f i :=
+    (Finset.sum_inter_add_sum_sdiff t s f).symm
+  rw [hsplit]
+  exact (norm_add_le _ _).trans (add_le_add
+    ((norm_sum_le _ _).trans (Finset.sum_le_sum_of_subset_of_nonneg
+      Finset.inter_subset_right fun _ _ _ ↦ norm_nonneg _)) (hs _ Finset.sdiff_disjoint).le)
 
 /-- If a family has at most one nonzero term, each finite partial sum differs from the sum by at
 most the extended norm of the sum. -/

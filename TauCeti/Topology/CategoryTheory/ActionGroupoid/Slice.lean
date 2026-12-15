@@ -11,6 +11,8 @@ public import TauCeti.Topology.CategoryTheory.Functor.IsomorphismClasses
 public import TauCeti.Topology.CategoryTheory.InducedCategory
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
 
+import TauCeti.Topology.CategoryTheory.Groupoid.Constructions
+
 /-!
 # Slice charts of topological action groupoids
 
@@ -54,6 +56,23 @@ space of `G ⋉ M` is the orbit space by
 is open is `x ↦ [σ x]`, since the image of an open `V ⊆ X` in the orbit space is that of the open
 set `G • σ V`.
 
+Under the same hypotheses the pullback is related to `G ⋉ M` itself by the induced functor, which
+is a topological essential equivalence (in the namespace `CategoryTheory.InducedCategory`,
+`isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul`), and it is faithful.
+It is topologically full because the arrows of any pullback carry the topology of the fibre
+product. It is topologically essentially surjective although the target of `G ⋉ M` is not a local
+homeomorphism: near a point `y = g • σ x`, a local inverse of the slice map at `(g, x)` writes every
+nearby `y'` as `g' • σ x'`, with `g'` and `x'` depending continuously on `y'`, and the arrow from
+`σ x'` to `y'` labelled `g'` is the required local choice. So the étale presentation of `M ⧸ G`
+does not depend on the slices: any two families of slices meeting every orbit give pullbacks with
+topological essential equivalences to the same groupoid `G ⋉ M`. A refinement of a family of slices,
+the pullback of its presentation along a local homeomorphism `φ : Y → X` such that every orbit
+still meets the image of `σ ∘ φ`, is also a topological essential equivalence onto it (in the
+namespace `CategoryTheory.InducedCategory`,
+`isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph`),
+so the refined presentation maps to `G ⋉ M` by a topological essential equivalence as well
+(`CategoryTheory.Functor.IsTopologicalEssentialEquivalence.comp`).
+
 ## Main results
 
 * `TauCeti.ActionGroupoid.isOpenEmbedding_inclusion_obj`: on objects, the inclusion of an open
@@ -67,6 +86,13 @@ set `G • σ V`.
 * `isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_smul`, in the namespace
   `CategoryTheory.InducedCategory`: when every orbit meets the image of `σ`, the coarse space of
   the pullback is that of `G ⋉ M`.
+* `isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul`, in the namespace
+  `CategoryTheory.InducedCategory`: then the pullback is topologically essentially equivalent to
+  `G ⋉ M`.
+* `isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph`,
+  in the namespace `CategoryTheory.InducedCategory`: refining the slices along a local
+  homeomorphism whose image still meets every orbit gives a topological essential equivalence of
+  presentations.
 * `CategoryTheory.InducedCategory.exists_homeomorph_isomorphismClasses_orbitRel`: when every orbit
   meets the image of `σ`, the coarse space of the pullback is the orbit space `M ⧸ G`.
 
@@ -299,5 +325,92 @@ theorem exists_homeomorph_isomorphismClasses_orbitRel [ContinuousConstSMul G M]
     (ActionCategory.objEquiv G M).symm_apply_apply (σ x)
   rw [inducedFunctor_obj, TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses_symm_mk,
     hback]
+
+end CategoryTheory.InducedCategory
+
+namespace CategoryTheory.InducedCategory
+
+variable {G M X : Type*} [Group G] [MulAction G M] [TopologicalSpace G] [TopologicalSpace M]
+  [TopologicalSpace X] {σ : X → M}
+
+/-- **The pullback along a slice is topologically essentially surjective onto `G ⋉ M`.** If the
+slice map `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M` and every orbit meets the image
+of `σ`, then near every point `y` of `M` a point `x'` of `X` and an arrow of `G ⋉ M` from `σ x'` to
+the nearby point `y'` can be chosen continuously in `y'`, although the target of `G ⋉ M` is not a
+local homeomorphism. -/
+theorem isTopologicallyEssSurj_inducedFunctor_of_isLocalHomeomorph_smul
+    (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2)
+    (hsurj : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) :
+    (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).IsTopologicallyEssSurj := by
+  refine ⟨fun y ↦ ?_⟩
+  have hσ := TauCeti.MulAction.continuous_of_continuous_smul_slice hΦ.continuous
+  have hb : Continuous fun y' : ActionCategory G M ↦ y'.back :=
+    (TauCeti.ActionGroupoid.objectHomeomorph G M).continuous.congr
+      (TauCeti.ActionGroupoid.objectHomeomorph_apply G M)
+  obtain ⟨g, x, hx⟩ := hsurj y.back
+  obtain ⟨e, hxe, he⟩ := hΦ (g, x)
+  have hy : y.back ∈ e.target := by
+    have := e.map_source hxe
+    rw [← he] at this
+    simpa only [hx] using this
+  -- The local inverse of the slice map near `y`, read on objects of `G ⋉ M`.
+  have he' : ContinuousAt (fun y' : ActionCategory G M ↦ e.symm y'.back) y :=
+    (e.continuousAt_symm hy).comp hb.continuousAt
+  refine ⟨fun y' ↦ (e.symm y'.back).2,
+    fun y' ↦ (ActionCategory.totalEquiv G M).symm ((e.symm y'.back).1, σ (e.symm y'.back).2),
+    continuous_snd.continuousAt.comp he', ?_, ?_⟩
+  · simpa only [Function.comp_def, TauCeti.ActionGroupoid.arrowHomeomorph_symm_apply] using
+      (TauCeti.ActionGroupoid.arrowHomeomorph G M).symm.continuous.continuousAt.comp
+        ((continuous_fst.continuousAt.comp he').prodMk
+          (hσ.continuousAt.comp (continuous_snd.continuousAt.comp he')))
+  · filter_upwards [hb.continuousAt.preimage_mem_nhds (e.open_target.mem_nhds hy)] with y' hy'
+    have h : (e.symm y'.back).1 • σ (e.symm y'.back).2 = y'.back := by
+      have h := e.right_inv (x := y'.back) hy'
+      rw [← he] at h
+      exact h
+    simp only [ActionCategory.totalEquiv_symm_apply_left, inducedFunctor_obj,
+      ActionCategory.totalEquiv_symm_apply_right, h, true_and]
+    -- `y'.back` is `(ActionCategory.objEquiv G M).symm y'` by definition.
+    exact (ActionCategory.objEquiv G M).apply_symm_apply y'
+
+/-- **The pullback along a slice is essentially equivalent to the action groupoid.** If the slice
+map `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M` and every orbit meets the image of
+`σ`, the induced functor from the pullback of `G ⋉ M` along `σ` to `G ⋉ M` is a topological
+essential equivalence. It is also faithful (`CategoryTheory.InducedCategory.faithful`). So the
+étale presentation of `M ⧸ G` by the slices is independent of the slices: any two such families
+give presentations with topological essential equivalences to `G ⋉ M`. -/
+theorem isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul
+    (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2)
+    (hsurj : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) :
+    (inducedFunctor fun x : X ↦
+      ActionCategory.objEquiv G M (σ x)).IsTopologicalEssentialEquivalence where
+  toIsTopologicallyFull := isTopologicallyFull_inducedFunctor _
+    (TauCeti.ActionGroupoid.continuous_objEquiv_comp G M
+      (TauCeti.MulAction.continuous_of_continuous_smul_slice hΦ.continuous))
+  toIsTopologicallyEssSurj :=
+    isTopologicallyEssSurj_inducedFunctor_of_isLocalHomeomorph_smul hΦ hsurj
+
+/-- **Refining the slices gives an essentially equivalent presentation.** Let `G` be a topological
+group acting continuously on `M`, let the slice map of `σ : X → M` be a local homeomorphism, and
+let `φ : Y → X` be a local homeomorphism such that every orbit meets the image of `σ ∘ φ`. Then the
+pullback along `φ` of the presentation of `M ⧸ G` by `σ` maps to it by a topological essential
+equivalence. For instance `φ` can be the inclusion of a subfamily of the slices that still meets
+every orbit, or the disjoint union of an open cover of the slices. -/
+theorem
+    isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph
+    [IsTopologicalGroup G] [ContinuousSMul G M] {Y : Type*} [TopologicalSpace Y]
+    (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2) {φ : Y → X} (hφ : IsLocalHomeomorph φ)
+    (hsurj : ∀ y : M, ∃ g : G, ∃ z : Y, g • σ (φ z) = y) :
+    (inducedFunctor (D := InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) φ).IsTopologicalEssentialEquivalence := by
+  have hσ := TauCeti.MulAction.continuous_of_continuous_smul_slice hΦ.continuous
+  have := isTopologicalGroupoid (D := ActionCategory G M)
+    (TauCeti.ActionGroupoid.continuous_objEquiv_comp G M hσ)
+  refine isTopologicalEssentialEquivalence_inducedFunctor hφ
+    ((TauCeti.IsTopologicalGroupoid.isLocalHomeomorph_source_iff_target _).mp
+      (isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦ)) fun x ↦ ?_
+  obtain ⟨g, z, hz⟩ := hsurj (σ x)
+  obtain ⟨h⟩ := ActionCategory.nonempty_hom_iff.2 ⟨g, hz⟩
+  exact ⟨z, ⟨isoMk (asIso h)⟩⟩
 
 end CategoryTheory.InducedCategory

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Regrouping a finite sum by the fibres of a map
@@ -43,6 +44,9 @@ for the fibre sums over the range holds for the fibre sum over every value of th
   coefficient `a`.
 * `TauCeti.sum_sum_eval_mul`: summing `(∑ i, φ i (z i)) * f z` over a finite dependent product
   regroups, coordinate by coordinate, into `∑ i, ∑ a, φ i a * ∑ z with z i = a, f z`.
+* `TauCeti.sum_sum_mul_apply_eq_sum_sum_sum_ite_mul`: a double sum of
+  `w x y * f (T x y) (S x y)` is the double sum over `(t, s)` of the weight of the fibre of
+  `(T, S)` over `(t, s)` times `f t s`.
 * `TauCeti.prod_filter_eq_apply_of_injective`, `TauCeti.sum_filter_eq_apply_of_injective`: along
   an injective map the fibre product (sum) at the value of `j` is just `F j`.
 * `TauCeti.lt_sum_filter_eq_apply_of_injective`: a strict lower bound for `F` bounds every fibre
@@ -56,6 +60,10 @@ for the fibre sums over the range holds for the fibre sum over every value of th
 * `Finset.sum_sum_ite_eq_sum_card_filter_sq`: the ordered pairs of elements of `s` with the same
   image under `f` number `∑_a m_a²`, where `m_a` is the number of elements of `s` that `f` sends
   to `a` and `a` ranges over any finite set that contains the image of `s`.
+* `Finset.card_sq_le_card_mul_card_filter_eq`: Cauchy–Schwarz over the fibres; if `f` maps `s`
+  into `t`, then `#s ^ 2 ≤ #t * #{p ∈ s ×ˢ s | f p.1 = f p.2}`.
+* `TauCeti.sum_mul_eq_zero_iff_const_on_fibers`: a function `g : σ → R` is orthogonal to every
+  vector with vanishing fibre sums along `b` if and only if `g` is constant on each fibre of `b`.
 -/
 
 public section
@@ -132,6 +140,21 @@ theorem sum_sum_eval_mul {ι : Type*} {X : ι → Type*} {R : Type*} [Fintype ι
   rw [← sum_fiberwise univ (Function.eval i) fun z ↦ φ i (z i) * f z]
   exact sum_congr rfl fun a _ ↦ sum_congr rfl fun z hz ↦ by rw [(mem_filter.1 hz).2]
 
+/-- **Regrouping a weighted double sum by the values of two maps.** A double sum of
+`w x y * f (T x y) (S x y)` is the double sum over `(t, s)` of the total weight `w` of the pairs
+`(x, y)` with `T x y = t` and `S x y = s` times `f t s`. -/
+theorem sum_sum_mul_apply_eq_sum_sum_sum_ite_mul {ι κ α β R : Type*} [Fintype ι] [Fintype κ]
+    [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β] [NonUnitalNonAssocSemiring R]
+    (w : ι → κ → R) (T : ι → κ → α) (S : ι → κ → β) (f : α → β → R) :
+    ∑ x, ∑ y, w x y * f (T x y) (S x y) =
+      ∑ t, ∑ s, (∑ x, ∑ y, if T x y = t ∧ S x y = s then w x y else 0) * f t s := by
+  simp only [sum_mul]
+  rw [sum_comm_cycle]
+  refine sum_congr rfl fun x _ ↦ ?_
+  rw [sum_comm_cycle]
+  refine sum_congr rfl fun y _ ↦ ?_
+  simp [ite_and]
+
 /-- Along an injective map the fibre above the value at `j` is the singleton `{j}`, so the product
 of `F` over it is `F j`. -/
 @[to_additive (attr := simp) /-- Along an injective map the fibre above the value at `j` is the
@@ -191,5 +214,44 @@ theorem _root_.Finset.sum_sum_ite_eq_sum_card_filter_sq {ι κ : Type*} [Decidab
   rw [sum_congr rfl hrow]
   simpa only [nsmul_eq_mul, Nat.cast_id, sq] using
     (TauCeti.sum_card_filter_nsmul_eq_sum_comp h fun a ↦ #{y ∈ s | f y = a}).symm
+
+/-- **Cauchy–Schwarz over the fibres.** If `f` maps `s` into `t`, then
+`#s ^ 2 ≤ #t * #{p ∈ s ×ˢ s | f p.1 = f p.2}`. -/
+theorem _root_.Finset.card_sq_le_card_mul_card_filter_eq {ι κ : Type*} [DecidableEq κ]
+    (s : Finset ι) (f : ι → κ) {t : Finset κ} (h : ∀ x ∈ s, f x ∈ t) :
+    #s ^ 2 ≤ #t * #{p ∈ s ×ˢ s | f p.1 = f p.2} := by
+  rw [card_filter, sum_product, sum_sum_ite_eq_sum_card_filter_sq s f h,
+    card_eq_sum_card_fiberwise h]
+  exact sq_sum_le_card_mul_sum_sq
+
+/-- A function `g : σ → R` is orthogonal to every vector whose fibre sums along `b` vanish if and
+only if `g` is constant on each fibre of `b`. -/
+theorem sum_mul_eq_zero_iff_const_on_fibers {σ ι R : Type*} [Fintype σ] [DecidableEq ι] [Ring R]
+    (b : σ → ι) (g : σ → R) :
+    (∀ d : σ → R, (∀ j, ∑ k with b k = b j, d k = 0) → ∑ j, d j * g j = 0) ↔
+      ∀ j k, b j = b k → g j = g k := by
+  classical
+  constructor
+  · intro h j k hjk
+    by_cases hne : j = k
+    · rw [hne]
+    · let d : σ → R := fun l ↦ (if l = j then (1 : R) else 0) - (if l = k then 1 else 0)
+      have hd : ∀ l, ∑ m with b m = b l, d m = 0 := by
+        intro l
+        simp only [d, sum_sub_distrib, sum_ite_eq', mem_filter, mem_univ, true_and, hjk]
+        split_ifs <;> simp
+      have hsum := h d hd
+      simp only [d, sub_mul, one_mul, zero_mul, ite_mul, sum_sub_distrib, sum_ite_eq', mem_univ,
+        ↓reduceIte] at hsum
+      exact sub_eq_zero.mp hsum
+  · intro hconst d hd
+    rw [← sum_fiberwise_of_maps_to (g := b) (fun j _ ↦ mem_image_of_mem b (mem_univ j))]
+    refine sum_eq_zero fun c hc ↦ ?_
+    obtain ⟨j₀, -, rfl⟩ := mem_image.mp hc
+    calc ∑ k with b k = b j₀, d k * g k
+        = ∑ k with b k = b j₀, d k * g j₀ :=
+          sum_congr rfl fun k hk ↦ by rw [hconst k j₀ (mem_filter.mp hk).2]
+      _ = (∑ k with b k = b j₀, d k) * g j₀ := by rw [← sum_mul]
+      _ = 0 := by rw [hd j₀, zero_mul]
 
 end TauCeti

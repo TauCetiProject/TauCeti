@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+public import TauCeti.Algebra.Polynomial.CompNegX
 
 /-!
 # Even polynomials are polynomials in `X²`
@@ -75,9 +76,8 @@ theorem exists_eq_comp_X_sq_of_comp_neg_X_eq {p : R[X]} (hp : p.comp (-X) = p) :
   split_ifs with hn
   · rw [coeff_contract two_ne_zero, Nat.div_mul_cancel hn]
   · have hc := congrArg (fun q : R[X] ↦ q.coeff n) hp
-    have hneg : (-X : R[X]) = C (-1) * X := by simp
-    simp only [hneg, comp_C_mul_X_coeff] at hc
-    rw [(Nat.not_even_iff_odd.mp (by rwa [even_iff_two_dvd])).neg_one_pow, mul_neg_one] at hc
+    simp only [coeff_comp_neg_X] at hc
+    rw [(Nat.not_even_iff_odd.mp (by rwa [even_iff_two_dvd])).neg_one_pow, neg_one_mul] at hc
     exact neg_eq_self.mp hc
 
 /-- **A polynomial invariant under `X ↦ -X - 2` is a polynomial in `X² + 2X`.** -/

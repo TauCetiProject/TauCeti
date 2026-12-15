@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Calculus.TangentCone.Basic
 public import TauCeti.Analysis.Calculus.TangentCone.InnerProductSpace
 public import TauCeti.Analysis.ODE.UniformTime
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 
 /-!
@@ -206,9 +207,9 @@ theorem Convex.forall_mem_posTangentConeAt_iff_forall_mapsTo_Icc [CompleteSpace 
       (Icc_mem_nhdsGE_of_mem ⟨by linarith [ht.1], by linarith [ht.2]⟩)
   have hK' := hinv α 0 ε (fun t ht ↦ ((hα t (hsub ht)).continuousWithinAt).mono hsub) hα'
     (hα0 ▸ hy)
-  have hfreq : ∃ᶠ τ in 𝓝[>] (0 : ℝ), α τ ∈ K :=
-    (eventually_of_mem (Ioo_mem_nhdsGT hε) fun τ hτ ↦ hK' (Ioo_subset_Icc_self hτ)).frequently
-  simpa [hα0] using (hα' 0 ⟨le_rfl, hε⟩).mem_posTangentConeAt hfreq
+  have hev : ∀ᶠ τ in 𝓝[>] (0 : ℝ), α τ ∈ K :=
+    eventually_of_mem (Ioo_mem_nhdsGT hε) fun τ hτ ↦ hK' (Ioo_subset_Icc_self hτ)
+  simpa [hα0] using (hα' 0 ⟨le_rfl, hε⟩).mem_posTangentConeAt rfl hev
 
 /-- **Nagumo's criterion in finite dimension.** For a closed convex set `K` in a finite-dimensional
 real normed space and an autonomous locally Lipschitz field `v`, every solution of `x' = v(x)`

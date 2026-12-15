@@ -61,9 +61,10 @@ theorem isPrimeWeilPoint_iff_charpoly (hl : 1 < l)
 /-- **Diagonal prime-Weil points.** For `l > 1`, an invertible diagonal matrix over `ℚ` is an
 `l`-Weil point of `GLₙ` exactly when each diagonal entry is an `l`-Weil number. -/
 theorem isPrimeWeilPoint_diagGL_iff (hl : 1 < l) {d : Fin n → ℚˣ} :
-    IsPrimeWeilPoint l (generalLinearToPoint (R := ℚ) n (diagGL d)) ↔
+    IsPrimeWeilPoint l (generalLinearToPoint (R := ℚ) n (Matrix.GeneralLinearGroup.diagonal d)) ↔
       ∀ i, ∃ w : ℤ, IsPrimeWeilNumber l w (d i : ℚ) := by
-  rw [isPrimeWeilPoint_iff_charpoly hl, pointToGeneralLinear_generalLinearToPoint, diagGL_coe,
+  rw [isPrimeWeilPoint_iff_charpoly hl, pointToGeneralLinear_generalLinearToPoint,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply,
     Matrix.charpoly_diagonal]
   -- The complex roots of `∏ (X - dᵢ)` are the entries `dᵢ`.
   have hroots (α : ℂ) : α ∈ (∏ i, (X - C (d i : ℚ))).aroots ℂ ↔ ∃ i, α = algebraMap ℚ ℂ (d i) := by
@@ -75,7 +76,8 @@ theorem isPrimeWeilPoint_diagGL_iff (hl : 1 < l) {d : Fin n → ℚˣ} :
 
 /-- `diag(l, 1)` is an `l`-Weil point of `GL₂`, with eigenvalue weights `2` and `0`. -/
 theorem isPrimeWeilPoint_diagGL_natCast_one (hl : 1 < l) {u : ℚˣ} (hu : (u : ℚ) = l) :
-    IsPrimeWeilPoint l (generalLinearToPoint (R := ℚ) 2 (diagGL ![u, 1])) := by
+    IsPrimeWeilPoint l (generalLinearToPoint (R := ℚ) 2 (Matrix.GeneralLinearGroup.diagonal ![u,
+        1])) := by
   rw [isPrimeWeilPoint_diagGL_iff hl]
   intro i
   fin_cases i
@@ -85,7 +87,8 @@ theorem isPrimeWeilPoint_diagGL_natCast_one (hl : 1 < l) {u : ℚˣ} (hu : (u : 
 /-- For a prime `q` not dividing `l`, the scalar `q` of `GL₁(ℚ)` is not an `l`-Weil point: it is
 not a unit at `q`. -/
 theorem not_isPrimeWeilPoint_diagGL_natCast {q : ℕ} (hq : q.Prime) (hql : ¬q ∣ l) {u : ℚˣ}
-    (hu : (u : ℚ) = q) : ¬IsPrimeWeilPoint l (generalLinearToPoint (R := ℚ) 1 (diagGL ![u])) := by
+    (hu : (u : ℚ) = q) : ¬IsPrimeWeilPoint l (generalLinearToPoint (R := ℚ) 1
+        (Matrix.GeneralLinearGroup.diagonal ![u])) := by
   intro h
   rw [isPrimeWeilPoint_diagGL_iff h.one_lt] at h
   obtain ⟨w, hw⟩ := h 0

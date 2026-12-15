@@ -72,10 +72,10 @@ theorem restrictAlgHom_bijective_of_isDiscrete (hE : 2 ≤ Module.finrank ℂ E)
     inter_eq_right.2 sdiff_subset
   constructor
   · intro s₁ s₂ hs
-    set F₁ : X → ℂ := Subtype.val.extend s₁ 0
-    set F₂ : X → ℂ := Subtype.val.extend s₂ 0
-    have hF₁_eq : ∀ x : U, F₁ x = s₁ x := fun x ↦ Subtype.val_injective.extend_apply s₁ 0 x
-    have hF₂_eq : ∀ x : U, F₂ x = s₂ x := fun x ↦ Subtype.val_injective.extend_apply s₂ 0 x
+    set F₁ : X → ℂ := extend s₁
+    set F₂ : X → ℂ := extend s₂
+    have hF₁_eq : ∀ x : U, F₁ x = s₁ x := fun x ↦ extend_apply s₁ x
+    have hF₂_eq : ∀ x : U, F₂ x = s₂ x := fun x ↦ extend_apply s₂ x
     have hF₁_cont : ContinuousOn F₁ U :=
       continuousOn_iff_continuous_domRestrict.2
         ((contMDiff s₁).continuous.congr fun x ↦ (hF₁_eq x).symm)
@@ -93,10 +93,9 @@ theorem restrictAlgHom_bijective_of_isDiscrete (hE : 2 ≤ Module.finrank ℂ E)
         (hinter.symm ▸ hUV) hF₁_cont hF₂_cont (hsdiff.symm ▸ heq_V)
     exact ext fun x ↦ (hF₁_eq x).symm.trans ((heq_U x.property).trans (hF₂_eq x))
   · intro t
-    set f : X → ℂ := Subtype.val.extend t 0
+    set f : X → ℂ := extend t
     have hf : MDifferentiableOn I 𝓘(ℂ) f (V : Set X) := fun y hy ↦
-      (((contMDiff t ⟨y, hy⟩).extend_subtypeVal 0).mdifferentiableAt (by simp))
-        |>.mdifferentiableWithinAt
+      ((contMDiffAt_extend t ⟨y, hy⟩).mdifferentiableAt (by simp)).mdifferentiableWithinAt
     obtain ⟨g, hg, hgf⟩ :=
       exists_mdifferentiableOn_eqOn_sdiff_of_isDiscrete hE U.isOpen
         (S := (U : Set X) \ (V : Set X)) (hsdiff.symm ▸ V.isOpen) (hinter.symm ▸ hUV)
@@ -109,7 +108,7 @@ theorem restrictAlgHom_bijective_of_isDiscrete (hE : 2 ≤ Module.finrank ℂ E)
     rw [restrictAlgHom_apply, ofContMDiff_apply]
     dsimp only [Opens.inclusion]
     rw [Set.coe_inclusion hsub, hgfV y.property]
-    exact Subtype.val_injective.extend_apply t 0 y
+    exact extend_apply t y
 
 variable (I) in
 /-- **Hartogs' algebra isomorphism of holomorphic sections across a discrete complement.** When

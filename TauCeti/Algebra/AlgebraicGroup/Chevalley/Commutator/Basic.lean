@@ -47,8 +47,14 @@ convention `⁅x, y⁆ = x y x⁻¹ y⁻¹`.
 
 * `TauCeti.DynkinType.ChevalleyDatum.commute_rootSubgroup`: root subgroups of roots whose sum is
   neither a root nor zero commute.
+* `TauCeti.DynkinType.ChevalleyDatum.pairwise_commute_rootSubgroupPoints_of_degree_pos`: root
+  subgroups of roots of positive degree, no two of which add up to a root, commute pairwise.
+* `TauCeti.DynkinType.ChevalleyDatum.commute_rootSubgroup_of_root_eq_add`: `x_α` and `x_γ` commute
+  when `γ = α + β` is a root and `α + γ` is not.
 * `TauCeti.DynkinType.ChevalleyDatum.commutatorElement_rootSubgroup_of_root_eq_add`: the
   one-factor commutator formula.
+* `TauCeti.DynkinType.ChevalleyDatum.rootSubgroup_mul_rootSubgroup_of_root_eq_add`: the one-factor
+  commutator formula in the form `x_α(u) * x_β(v) = x_γ(N u v) * (x_β(v) * x_α(u))`.
 * `TauCeti.DynkinType.ChevalleyDatum.commutatorElement_rootSubgroup_of_root_eq_two_nsmul_add`:
   the two-factor commutator formula along the root string `β`, `α + β`, `2α + β`.
 * `TauCeti.DynkinType.ChevalleyDatum.commutatorElement_rootSubgroup_of_root_eq_add_two_nsmul`:
@@ -84,6 +90,40 @@ theorem commute_rootSubgroup
   exact (commute_chevalleyRootSubgroup D.representation D.lattice D.representation_mem_lattice
     D.isNilpotent_representation_rootGenerator h h₀ (CommAlgCat.of ℤ A) u v).map _
 
+/-- **A root subgroup commutes with the root subgroup of a root sum that ends its string.** If
+`γ = α + β` is a root and `α + γ` is not, then `x_α(u)` and `x_γ(v)` commute in the points of `D`
+over every commutative ring. -/
+theorem commute_rootSubgroup_of_root_eq_add
+    (hγ : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
+    (hα : (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root γ ∉
+      Set.range (t.simplyConnectedRootDatum ht).root)
+    (A : Type v) [CommRing A] (u v : A) :
+    Commute (D.rootSubgroupPoints α A (Multiplicative.ofAdd u))
+      (D.rootSubgroupPoints γ A (Multiplicative.ofAdd v)) := by
+  have := t.isReduced_simplyConnectedRootDatum ht
+  refine D.commute_rootSubgroup hα (fun hz => ?_) A u v
+  have hli := (t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root' ⟨γ, hγ⟩
+  have hcoeff := (LinearIndependent.pair_iff.mp hli) (2 : ℤ) 1
+    (by simpa only [hγ, two_smul, one_smul, add_assoc] using hz)
+  norm_num at hcoeff
+
+/-- Root subgroups at roots of positive degree, no two of which add up to a root, commute
+pairwise. -/
+theorem pairwise_commute_rootSubgroupPoints_of_degree_pos {S : Set (Fin t.numRoots)}
+    (degree : (Fin t.rank → ℤ) →+ ℚ)
+    (hdegree : ∀ γ ∈ S, 0 < degree ((t.simplyConnectedRootDatum ht).root γ))
+    (hsum : S.Pairwise fun β γ => (t.simplyConnectedRootDatum ht).root β +
+      (t.simplyConnectedRootDatum ht).root γ ∉ Set.range (t.simplyConnectedRootDatum ht).root)
+    {A : Type v} [CommRing A] :
+    S.Pairwise fun β γ => ∀ u v : Multiplicative A,
+      Commute (D.rootSubgroupPoints β A u) (D.rootSubgroupPoints γ A v) := by
+  intro β hβ γ hγ hne u v
+  refine D.commute_rootSubgroup (hsum hβ hγ hne) (fun h₀ => ?_) A u.toAdd v.toAdd
+  have h := add_pos (hdegree β hβ) (hdegree γ hγ)
+  rw [← map_add, h₀, map_zero] at h
+  exact lt_irrefl _ h
+
 /-- **The one-factor Chevalley commutator formula.** If `γ = α + β` is a root while `2α + β` and
 `α + 2β` are not, then `⁅x_α(u), x_β(v)⁆ = x_γ(N_{α,β} u v)` in the points of `D` over every
 commutative ring. -/
@@ -104,6 +144,26 @@ theorem commutatorElement_rootSubgroup_of_root_eq_add
   rw [← map_commutatorElement, commutatorElement_chevalleyRootSubgroup_of_root_eq_add
     D.representation D.lattice D.representation_mem_lattice
     D.isNilpotent_representation_rootGenerator hγ hα hβ (CommAlgCat.of ℤ A) u v]
+
+/-- **The commutator formula as a commutation rule.** If `γ = α + β` is a root while `2α + β` and
+`α + 2β` are not, then `x_α(u) * x_β(v) = x_γ(N_{α,β} u v) * (x_β(v) * x_α(u))` in the points of
+`D` over every commutative ring. -/
+theorem rootSubgroup_mul_rootSubgroup_of_root_eq_add
+    (hγ : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
+    (hα : 2 • (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β ∉
+      Set.range (t.simplyConnectedRootDatum ht).root)
+    (hβ : (t.simplyConnectedRootDatum ht).root α + 2 • (t.simplyConnectedRootDatum ht).root β ∉
+      Set.range (t.simplyConnectedRootDatum ht).root)
+    (A : Type v) [CommRing A] (u v : A) :
+    D.rootSubgroupPoints α A (Multiplicative.ofAdd u) *
+        D.rootSubgroupPoints β A (Multiplicative.ofAdd v) =
+      D.rootSubgroupPoints γ A
+          (Multiplicative.ofAdd ((t.structureConstant ht α β : A) * (u * v))) *
+        (D.rootSubgroupPoints β A (Multiplicative.ofAdd v) *
+          D.rootSubgroupPoints α A (Multiplicative.ofAdd u)) := by
+  rw [← D.commutatorElement_rootSubgroup_of_root_eq_add hγ hα hβ A u v, commutatorElement_def]
+  group
 
 /-- **The two-factor Chevalley commutator formula.** If `γ = α + β` and `δ = 2α + β` are roots
 while `3α + β` and `α + 2β` are not, then in the points of `D` over every commutative ring
@@ -176,15 +236,11 @@ theorem commutatorElement_rootSubgroup_of_root_eq_add_two_nsmul
               (u * v ^ 2))) := by
   let P := t.simplyConnectedRootDatum ht
   have := t.isReduced_simplyConnectedRootDatum ht
-  have hind := LinearIndependent.pair_iff.mp
-    (P.linearIndependent_of_add_mem_range_root' (i := α) (j := β) ⟨γ, hγ⟩)
   -- `x_α` commutes with `x_γ` and `x_δ`: `α + γ = 2α + β` and `α + δ = 2γ` are not roots.
   have hαγ (s w : Multiplicative A) :
-      Commute (D.rootSubgroupPoints α A s) (D.rootSubgroupPoints γ A w) := by
-    have hsum : P.root α + P.root γ = 2 • P.root α + P.root β := by rw [hγ]; module
-    refine D.commute_rootSubgroup (by rwa [hsum]) (fun hz => ?_) A s.toAdd w.toAdd
-    have := (hind 2 1 (by rw [hsum] at hz; linear_combination hz)).1
-    norm_num at this
+      Commute (D.rootSubgroupPoints α A s) (D.rootSubgroupPoints γ A w) :=
+    D.commute_rootSubgroup_of_root_eq_add hγ (by rwa [hγ, ← add_assoc, ← two_nsmul]) A
+      s.toAdd w.toAdd
   have hαδ (s w : Multiplicative A) :
       Commute (D.rootSubgroupPoints α A s) (D.rootSubgroupPoints δ A w) := by
     obtain ⟨hsum, hzero⟩ :=

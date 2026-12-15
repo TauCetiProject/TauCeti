@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
+import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 
 /-!
 # The moment map of a linear symplectic representation
@@ -45,6 +46,8 @@ normal form of the action near the orbit of `p` is built from this quadratic mom
 
 ## Main results
 
+* `TauCeti.SymplecticForm.contDiff_linearActionMomentMap_comp`: `v ↦ μ(v) ∘ R` is smooth, for
+  any linear action and any continuous linear map `R : X → 𝔤`.
 * `TauCeti.SymplecticForm.fundamentalLinearMap_mem_skewAdjointLieSubalgebra`: for an action by
   linear symplectomorphisms, each `ξ_V` lies in `sp(V, ω)`.
 * `TauCeti.SymplecticForm.mpullback_smul_constSmooth`: each element of `G` preserves the constant
@@ -107,6 +110,21 @@ theorem linearActionMomentMap_zero : linearActionMomentMap I G ω 0 = 0 := by
   simp
 
 variable [FiniteDimensional ℝ V]
+
+/-- **The quadratic momentum map is smooth.** For a continuous linear map `R : X → 𝔤`, the map
+`v ↦ μ(v) ∘ R` is smooth, for any linear action: each component `v ↦ ½ ω((R x)_V v, v)` is a
+quadratic form in `v`. -/
+theorem contDiff_linearActionMomentMap_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [FiniteDimensional ℝ X] (R : X →L[ℝ] GroupLieAlgebra I G) :
+    ContDiff ℝ (⊤ : ℕ∞) fun v ↦
+      LinearMap.toContinuousLinearMap ((linearActionMomentMap I G ω v).comp R.toLinearMap) := by
+  refine contDiff_clm_apply_iff.2 fun x ↦ ?_
+  -- The component at `x` is `v ↦ ω(L v, v) / 2` for the linear map `L = (R x)_V`.
+  let L : V →L[ℝ] V := LinearMap.toContinuousLinearMap (fundamentalLinearMap I G V (R x))
+  let B := ω.toBilinForm.toContinuousBilinearMap
+  convert ((B.contDiff.comp L.contDiff).clm_apply contDiff_id).div_const 2 using 1
+  funext v
+  simp [B, L]
 
 /-- **Linear symplectic actions act infinitesimally through `sp(V, ω)`.** If every element of `G`
 acts by a linear symplectomorphism of `(V, ω)`, then the fundamental vector field `ξ_V` of every

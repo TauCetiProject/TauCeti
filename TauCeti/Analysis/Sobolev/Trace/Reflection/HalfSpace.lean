@@ -206,6 +206,11 @@ variable {E F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 def halfSpaceReflection (K : ℕ) (f : ℝ × E → F) (x : ℝ × E) : F :=
   higherReflection K (fun t ↦ f (t, x.2)) x.1
 
+/-- On each time line, half-space reflection is the one-variable higher reflection. -/
+theorem halfSpaceReflection_apply (K : ℕ) (f : ℝ × E → F) (x : ℝ × E) :
+    halfSpaceReflection K f x = higherReflection K (fun t ↦ f (t, x.2)) x.1 :=
+  (rfl)
+
 /-- Half-space reflection is additive in the input. -/
 theorem halfSpaceReflection_add (K : ℕ) (f g : ℝ × E → F) :
     halfSpaceReflection K (f + g) = halfSpaceReflection K f + halfSpaceReflection K g := by

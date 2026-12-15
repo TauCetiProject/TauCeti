@@ -20,9 +20,10 @@ with dots of degree two and divided differences of degree minus two.
 
 `polynomialModule` is this object in the category of graded modules. The component formula
 for the action allows homogeneous projections to be moved through any homogeneous nilHecke
-operator. Dually, evaluating at the dots a polynomial homogeneous of weight `e` gives a nilHecke
-element of degree `e`. All constructions allow arbitrary commutative coefficient rings and zero
-strands.
+operator. Projecting the operator before evaluating on a homogeneous polynomial also
+projects the value, with the degree shifted by that polynomial's degree. Dually, evaluating at
+the dots a polynomial homogeneous of weight `e` gives a nilHecke element of degree `e`.
+All constructions allow arbitrary commutative coefficient rings and zero strands.
 
 ## References
 
@@ -130,5 +131,25 @@ theorem coe_decompose_polynomialModule (p : MvPolynomial (Fin n) R) (e : ℤ) :
   let := weightedGradedAlgebra R (fun _ : Fin n ↦ (2 : ℤ))
   exact (InternalGrading.coe_decompose_ofDecomposition_piece_apply _ p e).trans
     (coe_decompose_weightedHomogeneousSubmodule _ p e)
+
+/-- Projecting a nilHecke element before acting on a homogeneous polynomial is the
+same as projecting its value, with the degree shifted by the polynomial's degree. -/
+theorem polynomialRepresentation_proj_apply {p : MvPolynomial (Fin n) R} {e : ℤ}
+    (hp : p.IsWeightedHomogeneous (fun _ ↦ (2 : ℤ)) e)
+    (d : ℤ) (a : NilHeckeAlgebra R n) :
+    polynomialRepresentation R n (GradedAlgebra.proj (gradedPiece R n) d a) p =
+      weightedHomogeneousComponent (fun _ ↦ (2 : ℤ)) (d + e)
+        (polynomialRepresentation R n a p) := by
+  let := weightedGradedAlgebra R (fun _ : Fin n ↦ (2 : ℤ))
+  let f : NilHeckeAlgebra R n →+ MvPolynomial (Fin n) R :=
+    { toFun := fun a ↦ polynomialRepresentation R n a p
+      map_zero' := by simp
+      map_add' := by intros; simp }
+  have h := DirectSum.map_decompose_shift (gradedPiece R n)
+    (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
+    f (· + e) (add_left_injective e)
+    (fun _ _ ha ↦ polynomialRepresentation_isWeightedHomogeneous ha hp) d a
+  simpa only [f, AddMonoidHom.coe_mk, ZeroHom.coe_mk, GradedAlgebra.proj_apply,
+    coe_decompose_weightedHomogeneousSubmodule] using h
 
 end TauCeti.NilHeckeAlgebra

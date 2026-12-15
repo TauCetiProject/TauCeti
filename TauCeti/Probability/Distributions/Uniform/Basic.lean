@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Uniform
 public import Mathlib.Probability.CDF
@@ -247,8 +247,8 @@ interval the law is the zero measure, so no probability-measure claim is made he
 theorem hasPDF_of_hasLaw_uniformMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℝ} {a b : ℝ} (hX : HasLaw X (uniformMeasure a b) P) :
     HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_uniformPDF measurableSet_Ioc volume).aemeasurable
-    (by rwa [uniformMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [uniformMeasure_eq_withDensity] at hX)
+    (measurable_uniformPDF measurableSet_Ioc volume).aemeasurable
 
 /-- The Radon-Nikodym derivative of the uniform measure against Lebesgue measure is its density. -/
 theorem rnDeriv_uniformMeasure {a b : ℝ} :
@@ -561,6 +561,14 @@ theorem uniformMeasure_zero_one_eq_restrict_Ioc :
     uniformMeasure 0 1 = volume.restrict (Set.Ioc (0 : ℝ) 1) := by
   rw [uniformMeasure_eq_smul]
   norm_num
+
+/-- The distribution function of the uniform law on the open unit interval is the identity
+there. -/
+theorem cdf_volume_restrict_Ioo {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
+    cdf (volume.restrict (Set.Ioo (0 : ℝ) 1)) s = s := by
+  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+    ← uniformMeasure_zero_one_eq_restrict_Ioc]
+  simp [cdf_uniformMeasure zero_lt_one, hs.1.not_ge, hs.2.not_ge]
 
 /-- **Every uniform law is an affine image of the standard one.** -/
 theorem map_uniformMeasure_affine {a b : ℝ} (hab : a < b) :

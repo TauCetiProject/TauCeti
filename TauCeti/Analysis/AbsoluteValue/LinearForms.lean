@@ -58,6 +58,19 @@ public section
 
 namespace AbsoluteValue
 
+/-- Clearing a common denominator in a finite product of absolute values of linear forms
+recovers the product of the original values, provided a zero denominator forces the point to
+be zero. This includes the empty product. -/
+theorem prod_apply_div_mul_pow_card {R M κ : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (w : AbsoluteValue R ℝ) (s : Finset κ) (l : κ → Module.Dual R M)
+    (x : M) {d : ℝ} (hd : d = 0 → x = 0) :
+    (∏ k ∈ s, w (l k x) / d) * d ^ s.card = ∏ k ∈ s, w (l k x) := by
+  rw [Finset.prod_div_distrib, Finset.prod_const]
+  refine div_mul_cancel_of_imp fun h ↦ ?_
+  obtain ⟨hd₀, hs⟩ := pow_eq_zero_iff'.mp h
+  obtain ⟨k, hk⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero hs)
+  exact Finset.prod_eq_zero hk (by simp [hd hd₀])
+
 /-- For a nonarchimedean absolute value `v`, entrywise bounds `v (y j) ≤ a` and `v (x j) ≤ b`
 (`0 ≤ a`, `0 ≤ b`) pass to the dot product: `v (y ⬝ᵥ x) ≤ a * b`. -/
 theorem apply_dotProduct_le_mul_of_isNonarchimedean {R S ι : Type*} [Semiring R] [Semiring S]
