@@ -42,6 +42,10 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 
 ## Main results
 
+* `TauCeti.Design.IsTwoDesign.nontrivial_points`, `TauCeti.Design.IsTwoDesign.exists_inc_inc`,
+  `TauCeti.Design.IsTwoDesign.exists_inc`, `TauCeti.Design.IsTwoDesign.exists_not_inc`: a
+  `2`-design has at least two points, any two points lie on a common block, and every block
+  has a point and misses a point.
 * `TauCeti.Design.IsTwoDesign.card_blocks_through_eq_replication` and
   `TauCeti.Design.IsTwoDesign.replication_mul_sub_one`: every point lies on `r = replication v k ℓ`
   blocks and `r * (k - 1) = ℓ * (v - 1)`.
@@ -129,6 +133,45 @@ theorem IsTwoDesign.finite_blocks (h : IsTwoDesign inc v k ℓ) : Finite L := by
     Σ x : {pq : P × P // pq.1 ≠ pq.2}, {l // inc x.val.1 l ∧ inc x.val.2 l}))
     fun l₁ l₂ heq ↦ ?_
   exact congrArg (fun x ↦ x.snd.val) heq
+
+/-- A `2`-design has at least two points. -/
+theorem IsTwoDesign.nontrivial_points (h : IsTwoDesign inc v k ℓ) : Nontrivial P := by
+  have := h.finite_points
+  rw [← Finite.one_lt_card_iff_nontrivial, h.card_points]
+  have := h.two_le
+  have := h.lt_card
+  omega
+
+/-- Any two points of a `2`-design have a common block. -/
+theorem IsTwoDesign.exists_inc_inc (h : IsTwoDesign inc v k ℓ) (p q : P) :
+    ∃ l, inc p l ∧ inc q l := by
+  wlog hpq : p ≠ q generalizing p q with H
+  · -- a point lies on the common block of itself and another point
+    obtain rfl := not_not.1 hpq
+    have := h.nontrivial_points
+    obtain ⟨q', hq'⟩ := exists_ne p
+    obtain ⟨l, hl, -⟩ := H p q' hq'.symm
+    exact ⟨l, hl, hl⟩
+  have hpos : 0 < Nat.card {l // inc p l ∧ inc q l} := h.card_pair p q hpq ▸ h.pos
+  obtain ⟨⟨l, hl⟩⟩ := (Nat.card_pos_iff.1 hpos).1
+  exact ⟨l, hl⟩
+
+/-- Every block of a `2`-design has a point. -/
+theorem IsTwoDesign.exists_inc (h : IsTwoDesign inc v k ℓ) (l : L) : ∃ p, inc p l := by
+  have hpos : 0 < Nat.card {p // inc p l} := by
+    rw [h.card_points_of_block l]
+    have := h.two_le
+    omega
+  obtain ⟨⟨p, hp⟩⟩ := (Nat.card_pos_iff.1 hpos).1
+  exact ⟨p, hp⟩
+
+/-- Every block of a `2`-design misses a point. -/
+theorem IsTwoDesign.exists_not_inc (h : IsTwoDesign inc v k ℓ) (l : L) :
+    ∃ p, ¬inc p l := by
+  by_contra! hall
+  have hk := h.card_points_of_block l
+  rw [Nat.card_congr (Equiv.subtypeUnivEquiv hall), h.card_points] at hk
+  exact h.lt_card.ne' hk
 
 open Finset in
 /-- If `2 k < v`, then for any two blocks of a `2`-`(v, k, ℓ)` design some point lies on
