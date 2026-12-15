@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.CDF
+import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Tilted
 
@@ -21,7 +22,8 @@ scale gives the corresponding scaled chi law. Dimension zero is included and giv
 at zero.
 
 The squared radius has the corresponding chi-squared law, also in dimension zero, so the second
-moment of a standard Gaussian vector is the dimension.
+moment of a standard Gaussian vector is the dimension, and its mean radius is at most the
+square root of the dimension.
 
 For independent centered real Gaussians with common positive variance, the Euclidean norm has
 scale equal to the square root of that variance. Dimensions one, two, and three give the
@@ -100,6 +102,14 @@ theorem integral_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerPr
     ∫ x, ‖x‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
   rw [← integral_id_chiSquaredMeasure (Nat.cast_nonneg _), ← stdGaussian_map_norm_sq,
     integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id]
+
+/-- The mean radius of a standard Gaussian vector is at most the square root of the dimension. -/
+theorem integral_norm_stdGaussian_le (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E) := by
+  rw [← integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id,
+    stdGaussian_map_norm]
+  simpa using integral_id_chiMeasure_le (k := Module.finrank ℝ E) zero_le_one
 
 variable {ι : Type*} [Fintype ι] {v : ℝ≥0}
 
