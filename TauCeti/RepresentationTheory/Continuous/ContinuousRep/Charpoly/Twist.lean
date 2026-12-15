@@ -71,21 +71,23 @@ variable {Γ A M : Type*} [Monoid Γ] [TopologicalSpace Γ] [SeminormedCommRing 
 
 /-- **Transfer of characteristic-polynomial approximation under character twists.** Along any
 filter `l : Filter D` and fiber relation `R : D → Γ → Prop`, if `(ρ x).charpoly` is approximated
-within `η` by `Q y` whenever `R y x`, and eventually `χ x = z y` on the fiber with `‖z y‖ ≤ 1`,
-`(Q y).natDegree = Module.finrank A M`, and `(Q y).scaleRoots (z y) = P y`, then
+within `η` by `Q y` whenever `R y x`, and eventually whenever `R y x` we have `‖(χ x : A)‖ ≤ 1`,
+`(χ x : A) = z y`, `(Q y).natDegree = Module.finrank A M`, and `(Q y).scaleRoots (z y) = P y`, then
 `(ρ.twist χ x).charpoly` is approximated within `η` by `P y`. -/
 theorem eventually_norm_coeff_charpoly_twist_sub_le {D : Type*} {l : Filter D}
     (ρ : ContinuousRep Γ A M) (χ : Γ →ₜ* Aˣ) {R : D → Γ → Prop} {Q P : D → A[X]} {z : D → A}
     {η : ℝ}
     (hρ : ∀ᶠ y in l, ∀ x : Γ, R y x → ∀ i : ℕ, ‖((ρ x).charpoly - Q y).coeff i‖ ≤ η)
-    (hscale : ∀ᶠ y in l, (∀ x : Γ, R y x → (χ x : A) = z y) ∧ ‖z y‖ ≤ 1 ∧
-      (Q y).natDegree = Module.finrank A M ∧ (Q y).scaleRoots (z y) = P y) :
+    (hscale : ∀ᶠ y in l, ∀ x : Γ, R y x →
+      ‖(χ x : A)‖ ≤ 1 ∧ (χ x : A) = z y ∧
+        (Q y).natDegree = Module.finrank A M ∧ (Q y).scaleRoots (z y) = P y) :
     ∀ᶠ y in l, ∀ x : Γ, R y x → ∀ i : ℕ, ‖((ρ.twist χ x).charpoly - P y).coeff i‖ ≤ η := by
-  filter_upwards [hρ, hscale] with y hy ⟨hχz, hz_norm, hQ_deg, hQP⟩ x hRx i
+  filter_upwards [hρ, hscale] with y hy hscale x hRx i
+  obtain ⟨hχ_norm, hχz, hQ_deg, hQP⟩ := hscale x hRx
   by_cases hA : Nontrivial A
-  · rw [← hQP, ← hχz x hRx, charpoly_twist_apply]
+  · rw [← hQP, ← hχz, charpoly_twist_apply]
     exact (Polynomial.norm_coeff_scaleRoots_sub_scaleRoots_le (LinearMap.charpoly_natDegree _)
-      hQ_deg (hχz x hRx ▸ hz_norm) i).trans (hy x hRx i)
+      hQ_deg hχ_norm i).trans (hy x hRx i)
   · have : Subsingleton A := not_nontrivial_iff_subsingleton.mp hA
     rw [Subsingleton.elim (((ρ.twist χ x).charpoly - P y).coeff i)
       (((ρ x).charpoly - Q y).coeff i)]
@@ -94,23 +96,25 @@ theorem eventually_norm_coeff_charpoly_twist_sub_le {D : Type*} {l : Filter D}
 /-- **Compact-monoid transfer of characteristic-polynomial approximation under character twists.**
 When `Γ` is compact and the norm on `A` is multiplicative, every continuous character
 `χ : Γ →ₜ* Aˣ` automatically preserves coefficient norms, so fiberwise characteristic-polynomial
-approximation transfers to `ρ.twist χ` with no separate norm hypothesis on `z`. -/
+approximation transfers to `ρ.twist χ` with no separate norm hypothesis on `χ`. -/
 theorem eventually_norm_coeff_charpoly_twist_sub_le_of_compactSpace {D : Type*} {l : Filter D}
     [CompactSpace Γ] [NormMulClass A]
     (ρ : ContinuousRep Γ A M) (χ : Γ →ₜ* Aˣ) {R : D → Γ → Prop} {Q P : D → A[X]} {z : D → A}
     {η : ℝ}
     (hρ : ∀ᶠ y in l, ∀ x : Γ, R y x → ∀ i : ℕ, ‖((ρ x).charpoly - Q y).coeff i‖ ≤ η)
-    (hscale : ∀ᶠ y in l, (∀ x : Γ, R y x → (χ x : A) = z y) ∧
-      (Q y).natDegree = Module.finrank A M ∧ (Q y).scaleRoots (z y) = P y) :
+    (hscale : ∀ᶠ y in l, ∀ x : Γ, R y x →
+      (χ x : A) = z y ∧
+        (Q y).natDegree = Module.finrank A M ∧ (Q y).scaleRoots (z y) = P y) :
     ∀ᶠ y in l, ∀ x : Γ, R y x → ∀ i : ℕ, ‖((ρ.twist χ x).charpoly - P y).coeff i‖ ≤ η := by
   rcases TauCeti.norm_one_eq_zero_or_eq_one (M := A) with h0 | h1
-  · filter_upwards [hρ, hscale] with y hy ⟨_, _, _⟩ x hRx i
+  · filter_upwards [hρ] with y hy x hRx i
     have hzero (a : A) : ‖a‖ = 0 := by simpa [h0] using norm_mul a (1 : A)
     simpa [hzero] using hy x hRx i
   · have : NormOneClass A := ⟨h1⟩
     have : Nontrivial A := nontrivial_of_ne (1 : A) 0 fun h ↦ by simp [h] at h1
-    filter_upwards [hρ, hscale] with y hy ⟨hχz, hQ_deg, hQP⟩ x hRx i
-    rw [← hQP, ← hχz x hRx, charpoly_twist_apply,
+    filter_upwards [hρ, hscale] with y hy hscale x hRx i
+    obtain ⟨hχz, hQ_deg, hQP⟩ := hscale x hRx
+    rw [← hQP, ← hχz, charpoly_twist_apply,
       Polynomial.norm_coeff_scaleRoots_sub_scaleRoots_eq (LinearMap.charpoly_natDegree _) hQ_deg
         (χ.norm_apply_eq_one_of_compactSpace x) i]
     exact hy x hRx i

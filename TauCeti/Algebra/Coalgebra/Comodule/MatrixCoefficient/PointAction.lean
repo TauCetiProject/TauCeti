@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
@@ -34,6 +35,8 @@ found on geometric points to an actual flag by subcomodules.
 
 * `TauCeti.Comodule.toMatrix_endOfPoint`: the matrix of a point action is the evaluated
   coefficient matrix.
+* `TauCeti.Comodule.piScalarRight_comp_endOfPoint`: on the column space, a point acts by
+  multiplication with the evaluated coefficient matrix.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_of_isUpperUnitriangular`: a point carrying a
   coefficient matrix to an upper-unitriangular matrix acts unipotently.
 * `TauCeti.Comodule.charpoly_endOfPoint_comp`: characteristic polynomials of point actions
@@ -85,6 +88,22 @@ theorem toMatrix_endOfPoint (b : Basis i R M) (g : C →ₐ[R] A) :
   rw [LinearMap.toMatrix_apply, Basis.baseChange_apply, Matrix.map_apply,
     endOfPoint_tmul, coact_basis_eq_sum_coefficientMatrix]
   simp [Finsupp.single_apply]
+
+/-- Under the canonical identification `A ⊗[R] (i → R) ≃ (i → A)`, an algebra-valued point acts
+on a comodule structure on the column space `i → R` by multiplication with the evaluated
+coefficient matrix of the standard basis. -/
+theorem piScalarRight_comp_endOfPoint [Comodule R C (i → R)] (g : C →ₐ[R] A) :
+    (TensorProduct.piScalarRight R A A i).toLinearMap ∘ₗ endOfPoint (i → R) g =
+      Matrix.mulVecLin ((coefficientMatrix (C := C) (Pi.basisFun R i)).map g) ∘ₗ
+        (TensorProduct.piScalarRight R A A i).toLinearMap := by
+  rw [← Matrix.toLin_toMatrix ((Pi.basisFun R i).baseChange A) ((Pi.basisFun R i).baseChange A)
+    (endOfPoint (i → R) g), toMatrix_endOfPoint]
+  apply ((Pi.basisFun R i).baseChange A).ext
+  intro j
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Matrix.toLin_self]
+  ext k
+  simp [Matrix.mulVec, dotProduct, TensorProduct.piScalarRight_apply,
+    TensorProduct.piScalarRightHom_tmul, Pi.single_apply]
 
 end Matrix
 

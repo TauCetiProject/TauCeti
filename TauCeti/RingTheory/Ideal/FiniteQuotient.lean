@@ -32,6 +32,8 @@ identity modulo `𝔪` for every multiple `m` of `f`.
   elements, then `(p : S) ∈ 𝔪`.
 * `Ideal.pow_pow_sub_mem_of_card_quotient_eq_pow`: if moreover `f ∣ m`, then `t ^ p ^ m - t ∈ 𝔪`
   for every `t : S`.
+* `Ideal.eq_top_of_natCast_mem_of_natCard_modEq`: if `Nat.card (S ⧸ I) ≡ 1 (mod m)`, then `I`
+  contains no natural number `n ∣ m` unless `I = ⊤`.
 * `Ideal.finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq` and
   `Ideal.finrank_zmod_quotient_dvd_iff_forall_pow_sub_mem`: for a maximal ideal `P` whose residue
   field is a finite `ZMod p`-algebra, `Module.finrank (ZMod p) (S ⧸ P) ∣ n` iff
@@ -114,6 +116,23 @@ theorem finrank_zmod_quotient_dvd_iff_forall_pow_sub_mem {P : Ideal S} [P.IsMaxi
     Module.finrank (ZMod p) (S ⧸ P) ∣ n ↔ ∀ x : S, x ^ p ^ n - x ∈ P := by
   simpa only [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_pow, sub_eq_zero] using
     finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq (P := P) (p := p) n
+
+/-- If `Nat.card (S ⧸ I) ≡ 1 (mod m)` and `(n : S) ∈ I` for some `n ∣ m`, then
+`I = ⊤`. -/
+theorem eq_top_of_natCast_mem_of_natCard_modEq {I : Ideal S} {n m : ℕ} (hn : (n : S) ∈ I)
+    (hnm : n ∣ m) (h : Nat.card (S ⧸ I) ≡ 1 [MOD m]) : I = ⊤ := by
+  -- The additive order of `1` in `S ⧸ I` divides `n` and the cardinality of `S ⧸ I`, which is
+  -- `≡ 1` modulo `n`; so it divides `1`.
+  have hd : addOrderOf (1 : S ⧸ I) ∣ n :=
+    addOrderOf_dvd_of_nsmul_eq_zero <| by
+      rw [nsmul_one, ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
+      exact hn
+  have h1 : addOrderOf (1 : S ⧸ I) ∣ 1 :=
+    Nat.modEq_zero_iff_dvd.1 <| (h.of_dvd (hd.trans hnm)).symm.trans
+      (Nat.modEq_zero_iff_dvd.2 (addOrderOf_dvd_natCard _))
+  have h0 : (1 : S ⧸ I) = 0 := AddMonoid.addOrderOf_eq_one_iff.1 (Nat.dvd_one.1 h1)
+  rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem] at h0
+  exact (Ideal.eq_top_iff_one _).2 h0
 
 end Ideal
 

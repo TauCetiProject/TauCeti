@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.LocallyConstant.Basic
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
@@ -82,6 +83,16 @@ theorem AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn {α : Type
     exact ha ▸ NNReal.coe_le_coe.2 ((hs n).2.2 a haP.2)
 
 end MeasureTheory
+
+open MeasureTheory Metric in
+/-- A function continuous on a compact closed ball is integrable on the corresponding open ball
+for any measure finite on compact sets. -/
+theorem ContinuousOn.integrableOn_ball {X E : Type*} [PseudoMetricSpace X] [ProperSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
+    [NormedAddCommGroup E] {f : X → E} {x : X} {r : ℝ} (hf : ContinuousOn f (closedBall x r)) :
+    IntegrableOn f (ball x r) μ :=
+  hf.integrableOn_of_subset_isCompact (isCompact_closedBall x r) measurableSet_ball
+    ball_subset_closedBall measure_ball_ne_top
 
 namespace TauCeti
 

@@ -10,8 +10,10 @@ public import TauCeti.Probability.Determinantal.PointProcess
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 public import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Data.Fin.Sum
-import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # Correlation functions of finite determinantal ensembles
@@ -33,6 +35,13 @@ GUE, are of this form.
 * `TauCeti.lintegral_sum_embedding_comp_determinantalEnsemble`: summing over all injective
   choices of `k` labels gives `𝔼 ∑ₐ f (x ∘ a) = ∫ f(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)` for every `k`
   and every measurable `f ≥ 0`; for `k > n` both sides vanish.
+* `TauCeti.sum_map_comp_determinantalEnsemble`: the same statement for laws; the sum over the
+  injective choices `a` of `k` labels of the laws of `x ∘ a`, the `k`-th factorial moment measure
+  of the ensemble, is `det [K (yᵢ, yⱼ)] μ^⊗k(dy)`.
+* `TauCeti.integral_sum_embedding_comp_determinantalEnsemble`: the Bochner integral form
+  `𝔼 ∑ₐ F (x ∘ a) = ∫ F(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)` for every `F` integrable against the kernel
+  determinant, with `TauCeti.integrable_comp_determinantalEnsemble` for the integrability of each
+  term.
 * `TauCeti.isDeterminantal_determinantalEnsemble`: for measurable generators `φᵢ`, the point
   measure `∑ᵢ δ_{xᵢ}` of the ensemble is a determinantal point process with kernel `K` with
   respect to `μ`.
@@ -97,7 +106,7 @@ private theorem lintegral_comp_determinantalEnsemble_eq (hφ : ∀ i, AEMeasurab
       (Measure.pi fun _ : ι ↦ μ) :=
     ENNReal.measurable_ofReal.comp_aemeasurable (aemeasurable_determinantalDensity hφ)
   have hfa : Measurable fun x : ι → E ↦ f (x ∘ a) :=
-    hf.comp (measurable_pi_iff.2 fun p ↦ measurable_pi_apply (a p))
+    hf.comp (MeasureTheory.measurable_comp_apply a)
   have hprod : AEMeasurable (fun z ↦ ((fun x ↦ ENNReal.ofReal (determinantalDensity φ x)) *
       fun x ↦ f (x ∘ a)) (T z)) ((Measure.pi fun _ : Fin k ↦ μ).prod
         (Measure.pi fun _ : Fin (Fintype.card ι - k) ↦ μ)) :=
@@ -141,6 +150,14 @@ theorem descFactorial_mul_lintegral_comp_determinantalEnsemble (hφ : ∀ i, Mem
         ring
     _ = f y * d := by rw [Nat.factorial_mul_descFactorial hk, hn, one_mul]
 
+omit [DecidableEq ι] in
+private theorem aemeasurable_re_det_submatrix {k : ℕ} (hφ : ∀ i, MemLp (φ i) 2 μ) :
+    AEMeasurable (fun y : Fin k → E ↦
+      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det) (Measure.pi fun _ ↦ μ) :=
+  RCLike.continuous_re.measurable.comp_aemeasurable
+    (aemeasurable_det_submatrix_finiteRankKernel (x := fun y ↦ y) fun p i ↦
+      (hφ i).aemeasurable.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_eval _ p))
+
 /-- **The law of `k` labelled particles** of a finite determinantal ensemble: for an orthonormal
 family `φ` of `n` square-integrable functions and an injective choice `a` of `k` labels, the
 particles `x ∘ a` have density `det [K (yᵢ, yⱼ)] / (n (n - 1) ⋯ (n - k + 1))` with respect to
@@ -153,14 +170,8 @@ theorem map_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
         ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det) := by
   have hD : ((Fintype.card ι).descFactorial k : ℝ≥0∞) ≠ 0 := by
     exact_mod_cast (Nat.descFactorial_pos.2 (by simpa using Fintype.card_le_of_embedding a)).ne'
-  have hma : Measurable fun x : ι → E ↦ x ∘ a :=
-    measurable_pi_iff.2 fun p ↦ measurable_pi_apply (a p)
-  have hdet : AEMeasurable (fun y : Fin k → E ↦ ENNReal.ofReal (RCLike.re
-      ((Matrix.of (finiteRankKernel φ)).submatrix y y).det)) (Measure.pi fun _ ↦ μ) :=
-    (ENNReal.measurable_ofReal.comp RCLike.continuous_re.measurable).comp_aemeasurable
-      (aemeasurable_det_submatrix_finiteRankKernel (x := fun y ↦ y) fun p i ↦
-        (hφ i).aemeasurable.comp_quasiMeasurePreserving
-          (Measure.quasiMeasurePreserving_eval _ p))
+  have hma : Measurable fun x : ι → E ↦ x ∘ a := MeasureTheory.measurable_comp_apply a
+  have hdet := (aemeasurable_re_det_submatrix (k := k) hφ).ennreal_ofReal
   refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
   rw [lintegral_map hf hma, lintegral_smul_measure, smul_eq_mul,
     lintegral_withDensity_eq_lintegral_mul₀ hdet hf.aemeasurable, ← ENNReal.div_eq_inv_mul,
@@ -181,7 +192,7 @@ theorem lintegral_sum_embedding_comp_determinantalEnsemble (hφ : ∀ i, MemLp (
         ∂Measure.pi fun _ ↦ μ := by
   classical
   rw [lintegral_finsetSum (f := fun (a : Fin k ↪ ι) (x : ι → E) ↦ f (x ∘ a)) _ fun a _ ↦
-    hf.comp (measurable_pi_iff.2 fun p ↦ measurable_pi_apply (a p))]
+    hf.comp (MeasureTheory.measurable_comp_apply a)]
   by_cases hk : k ≤ Fintype.card ι
   · have hD : ((Fintype.card ι).descFactorial k : ℝ≥0∞) ≠ 0 := by
       exact_mod_cast (Nat.descFactorial_pos.2 hk).ne'
@@ -197,13 +208,81 @@ theorem lintegral_sum_embedding_comp_determinantalEnsemble (hφ : ∀ i, MemLp (
   · have hlt : Fintype.card ι < Fintype.card (Fin k) := by simpa using hk
     have := Function.Embedding.isEmpty_of_card_lt hlt
     -- The kernel matrix of more than `n` points factors through `ι`, so it is singular.
-    have hdet (y : Fin k → E) : ((Matrix.of (finiteRankKernel φ)).submatrix y y).det = 0 := by
-      have hy : (Matrix.of (finiteRankKernel φ)).submatrix y y =
-          Matrix.of fun p q ↦ finiteRankKernel φ (y p) (y q) :=
-        Matrix.ext fun p q ↦ by simp only [submatrix_apply, of_apply]
-      rw [hy, matrix_finiteRankKernel_eq_mul_conjTranspose]
-      exact det_mul_eq_zero_of_card_lt _ _ hlt
-    simp [hdet]
+    simp [det_finiteRankKernel_eq_zero_of_card_lt φ hlt]
+
+section Bochner
+
+variable {k : ℕ} {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+/-- **The factorial moment measures of a finite determinantal ensemble.** For an orthonormal
+family `φ` of square-integrable functions, the sum over the injective choices `a` of `k` labels of
+the laws of the particles `x ∘ a` is the measure `det [K (yᵢ, yⱼ)] μ^⊗k(dy)`, where
+`K = finiteRankKernel φ`. For `k` larger than the number of particles both sides vanish. -/
+theorem sum_map_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0) (k : ℕ) :
+    ∑ a : Fin k ↪ ι, (determinantalEnsemble μ φ).map (fun x ↦ x ∘ a) =
+      (Measure.pi fun _ ↦ μ).withDensity fun y ↦
+        ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det) := by
+  -- The coordinate restrictions, in the composition form `x ∘ a` that `simp_rw` matches below.
+  have hma (a : Fin k ↪ ι) : Measurable fun x : ι → E ↦ x ∘ a :=
+    MeasureTheory.measurable_comp_apply a
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  rw [lintegral_finsetSum_measure, lintegral_withDensity_eq_lintegral_mul₀
+    (aemeasurable_re_det_submatrix hφ).ennreal_ofReal hf.aemeasurable]
+  simp_rw [lintegral_map hf (hma _)]
+  rw [← lintegral_finsetSum (f := fun (a : Fin k ↪ ι) (x : ι → E) ↦ f (x ∘ a)) _
+      fun a _ ↦ hf.comp (hma a),
+    lintegral_sum_embedding_comp_determinantalEnsemble hφ horth hf]
+  exact lintegral_congr fun y ↦ by rw [Pi.mul_apply, mul_comm]
+
+private theorem integrable_sum_map_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
+    {F : (Fin k → E) → G} (hF : Integrable (fun y ↦
+      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det • F y)
+        (Measure.pi fun _ ↦ μ)) (a : Fin k ↪ ι) :
+    Integrable F ((determinantalEnsemble μ φ).map (fun x ↦ x ∘ a)) := by
+  have hFs : Integrable F (∑ a : Fin k ↪ ι, (determinantalEnsemble μ φ).map (fun x ↦ x ∘ a)) := by
+    rwa [sum_map_comp_determinantalEnsemble hφ horth,
+      MeasureTheory.integrable_withDensity_ofReal_iff
+      (aemeasurable_re_det_submatrix hφ)
+      (.of_forall fun y ↦ (posSemidef_finiteRankKernel φ y).re_det_nonneg)]
+  exact integrable_finsetSum_measure.1 hFs a (mem_univ a)
+
+/-- A function of `k` labelled particles of a finite determinantal ensemble is integrable as soon
+as it is integrable against the `k`-point correlation function `det [K (yᵢ, yⱼ)]`. -/
+theorem integrable_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
+    {F : (Fin k → E) → G} (hF : Integrable (fun y ↦
+      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det • F y)
+        (Measure.pi fun _ ↦ μ)) (a : Fin k ↪ ι) :
+    Integrable (fun x ↦ F (x ∘ a)) (determinantalEnsemble μ φ) := by
+  have hFa := integrable_sum_map_comp_determinantalEnsemble hφ horth hF a
+  exact (integrable_map_measure hFa.aestronglyMeasurable
+    (MeasureTheory.measurable_comp_apply a).aemeasurable).1 hFa
+
+/-- **The `k`-point correlation identity for integrable functions.** For an orthonormal family
+`φ` of square-integrable functions and `K = finiteRankKernel φ`,
+`𝔼 ∑ₐ F (x ∘ a) = ∫ F(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)`, the sum running over the injective choices
+`a` of `k` labels, for every `F` integrable against the kernel determinant. -/
+theorem integral_sum_embedding_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
+    {F : (Fin k → E) → G} (hF : Integrable (fun y ↦
+      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det • F y)
+        (Measure.pi fun _ ↦ μ)) :
+    ∫ x, ∑ a : Fin k ↪ ι, F (x ∘ a) ∂determinantalEnsemble μ φ =
+      ∫ y, RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det • F y
+        ∂Measure.pi fun _ ↦ μ := by
+  rw [integral_finsetSum _ fun a _ ↦ integrable_comp_determinantalEnsemble hφ horth hF a,
+    ← MeasureTheory.integral_withDensity_ofReal (aemeasurable_re_det_submatrix hφ)
+      (.of_forall fun y ↦ (posSemidef_finiteRankKernel φ y).re_det_nonneg),
+    ← sum_map_comp_determinantalEnsemble hφ horth k, integral_finsetSum_measure fun a _ ↦
+      integrable_sum_map_comp_determinantalEnsemble hφ horth hF a]
+  -- Change of variables along `x ↦ x ∘ a`; `exact` sees through the composition.
+  exact Finset.sum_congr rfl fun a _ ↦ (integral_map
+    (MeasureTheory.measurable_comp_apply a).aemeasurable
+    (integrable_sum_map_comp_determinantalEnsemble hφ horth hF a).aestronglyMeasurable).symm
+
+end Bochner
 
 end Ensemble
 

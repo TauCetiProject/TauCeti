@@ -31,6 +31,8 @@ at `x = 1 − n − c`, `r = a`, `s = b`, by the reflection `(c)ₘ (1 − n −
 ## Main results
 
 * `TauCeti.sum_choose_mul_ascPochhammer_saalschutz`: the polynomial form of the sum.
+* `TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer_saalschutz`: the sum with cleared
+  denominators, for all parameters.
 * `List.terminatingSum_saalschutz`: the Pfaff–Saalschütz sum, DLMF 16.4.3.
 
 ## Implementation notes
@@ -171,6 +173,55 @@ theorem sum_choose_mul_ascPochhammer_saalschutz {R : Type*} [CommSemiring R] (n 
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] using
       congrArg (MvPolynomial.eval₂Hom (Nat.castRingHom R) ![x, r, s]) hP
 
+/-- The reflections `(1 − d − n)ₙ₋ₘ = (−1)ⁿ⁻ᵐ (d + m)ₙ₋ₘ` inside a Pfaff–Saalschütz-type sum:
+`(−1)ⁿ ∑_{m ≤ n} C(n, m) (r)ₘ (s)ₘ (1 − d − n)ₙ₋ₘ Xₘ
+  = ∑_{m ≤ n} (−1)ᵐ C(n, m) (r)ₘ (s)ₘ (d + m)ₙ₋ₘ Xₘ`. -/
+private theorem neg_one_pow_mul_sum_choose_mul_ascPochhammer_one_sub_sub {R : Type*} [CommRing R]
+    (n : ℕ) (r s d : R) (X : ℕ → R) :
+    (-1) ^ n * ∑ m ∈ range (n + 1), (n.choose m : R) * (ascPochhammer R m).eval r *
+        (ascPochhammer R m).eval s * (ascPochhammer R (n - m)).eval (1 - d - n) * X m =
+      ∑ m ∈ range (n + 1), (-1) ^ m * (n.choose m : R) * (ascPochhammer R m).eval r *
+        (ascPochhammer R m).eval s * (ascPochhammer R (n - m)).eval (d + m) * X m := by
+  rw [mul_sum]
+  refine sum_congr rfl fun m hm => ?_
+  have hmn : m ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hm)
+  have hr := ascPochhammer_eval_one_sub_sub_add (d + m) n m
+  rw [show 1 - (d + m) - n + (m : R) = 1 - d - n by ring] at hr
+  have hsign : (-1 : R) ^ n = (-1) ^ m * (-1) ^ (n - m) := by
+    rw [← pow_add, Nat.add_sub_cancel' hmn]
+  rw [hr, hsign]
+  linear_combination ((-1) ^ m * (n.choose m : R) * (ascPochhammer R m).eval r *
+    (ascPochhammer R m).eval s * (ascPochhammer R (n - m)).eval (d + m) * X m) *
+    neg_one_pow_mul_neg_one_pow (α := R) (n - m)
+
+/-- **The Pfaff–Saalschütz sum with cleared denominators**: in every commutative ring, if
+`d + e = r + s + 1 − n`, then
+`∑_{m ≤ n} (−1)ᵐ C(n, m) (r)ₘ (s)ₘ (d + m)ₙ₋ₘ (e + m)ₙ₋ₘ = (−1)ⁿ (d − r)ₙ (d − s)ₙ`.
+Over a field where `(d)ₙ (e)ₙ ≠ 0` this is DLMF 16.4.3 multiplied by `(d)ₙ (e)ₙ`; here no
+parameter is excluded. -/
+theorem sum_neg_one_pow_mul_choose_ascPochhammer_saalschutz {R : Type*} [CommRing R] (n : ℕ)
+    {r s d e : R} (h : d + e = r + s + 1 - n) :
+    ∑ m ∈ range (n + 1), (-1) ^ m * (n.choose m : R) * (ascPochhammer R m).eval r *
+        (ascPochhammer R m).eval s * (ascPochhammer R (n - m)).eval (d + m) *
+        (ascPochhammer R (n - m)).eval (e + m) =
+      (-1) ^ n * (ascPochhammer R n).eval (d - r) * (ascPochhammer R n).eval (d - s) := by
+  have hP := sum_choose_mul_ascPochhammer_saalschutz n (1 - d - n) r s
+  -- the balance turns the last argument into `e + m`; the reflections
+  -- `(1 − (d − r) − n)ₙ = (−1)ⁿ (d − r)ₙ`, and the same for `s`, give the right side
+  have he (m : ℕ) : 1 - d - n + r + s + (m : R) = e + m := by linear_combination -h
+  simp only [he] at hP
+  rw [show 1 - d - n + r = -(d - r) - n + 1 by ring, show 1 - d - n + s = -(d - s) - n + 1 by ring,
+    ascPochhammer_eval_neg_sub_add_one, ascPochhammer_eval_neg_sub_add_one] at hP
+  calc _ = (-1) ^ n * ∑ m ∈ range (n + 1), (n.choose m : R) * (ascPochhammer R m).eval r *
+        (ascPochhammer R m).eval s * (ascPochhammer R (n - m)).eval (1 - d - n) *
+        (ascPochhammer R (n - m)).eval (e + m) :=
+        (neg_one_pow_mul_sum_choose_mul_ascPochhammer_one_sub_sub n r s d
+          fun m => (ascPochhammer R (n - m)).eval (e + m)).symm
+    _ = _ := by
+        rw [hP]
+        linear_combination ((-1) ^ n * (ascPochhammer R n).eval (d - r) *
+          (ascPochhammer R n).eval (d - s)) * neg_one_pow_mul_neg_one_pow (α := R) n
+
 end TauCeti
 
 namespace List
@@ -190,18 +241,10 @@ private lemma terminatingSum_mul_eq_sum (n : ℕ) (a b c d : K)
   have h := terminatingSum_neg_natCast_cons_mul_prod n [a, b] [c, d]
     (by simpa using mul_ne_zero hc hd)
   simp only [map_cons, map_nil, prod_cons, prod_nil, mul_one] at h
-  rw [h, mul_sum]
-  refine sum_congr rfl fun m hm => ?_
-  have hmn : m ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hm)
-  -- `(1 − n − c)ₙ₋ₘ = (−1)ⁿ⁻ᵐ (c + m)ₙ₋ₘ`
-  have hr := TauCeti.ascPochhammer_eval_one_sub_sub_add (c + m) n m
-  rw [show 1 - (c + m) - n + (m : K) = 1 - n - c by ring] at hr
-  have hsign : (-1 : K) ^ n = (-1) ^ m * (-1) ^ (n - m) := by
-    rw [← pow_add, Nat.add_sub_cancel' hmn]
-  rw [hr, hsign]
-  linear_combination (-((-1) ^ m * (n.choose m : K) * (ascPochhammer K m).eval a *
-    (ascPochhammer K m).eval b * (ascPochhammer K (n - m)).eval (c + m) *
-    (ascPochhammer K (n - m)).eval (d + m))) * TauCeti.neg_one_pow_mul_neg_one_pow (α := K) (n - m)
+  rw [h, sub_right_comm (1 : K) n c]
+  exact (sum_congr rfl fun m _ => by ring).trans
+    (TauCeti.neg_one_pow_mul_sum_choose_mul_ascPochhammer_one_sub_sub n a b c
+      fun m => (ascPochhammer K (n - m)).eval (d + m)).symm
 
 /-- **The Pfaff–Saalschütz sum** (DLMF 16.4.3): for `n : ℕ` and parameters in a field of
 characteristic zero with `c + d = a + b + 1 − n`, `(c)ₙ ≠ 0` and `(d)ₙ ≠ 0`,

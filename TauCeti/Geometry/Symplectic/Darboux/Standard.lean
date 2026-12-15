@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Darboux.Basic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Symplectic.WittExtension
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace

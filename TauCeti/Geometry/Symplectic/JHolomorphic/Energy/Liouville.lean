@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Convergence
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Decay
-import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Compactness
 import TauCeti.Analysis.RCLike.OperatorNorm
 import Mathlib.Analysis.Normed.Module.Connected

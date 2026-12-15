@@ -30,7 +30,9 @@ the triangle of `C`.
 Triangulated functors extend to idempotent completions. If `F : C ⥤ D` is a triangulated functor
 between pretriangulated categories, its extension `Karoubi C ⥤ Karoubi D` is triangulated: it
 carries a retract of the image of a distinguished triangle `T` of `C` to a retract of the image of
-the distinguished triangle `F.mapTriangle.obj T`. If `D` is moreover idempotent complete, then
+the distinguished triangle `F.mapTriangle.obj T`. In particular, a fully faithful triangulated
+functor whose essential image is dense up to retracts induces a triangulated equivalence of
+idempotent completions. If `D` is moreover idempotent complete, then
 `toKaroubi D` is a triangulated equivalence, so the extension `Karoubi C ⥤ D` of `F` is
 triangulated as well.
 
@@ -56,6 +58,9 @@ triangulated as well.
   `CategoryTheory.Functor.map_distinguished_iff` then shows that a triangle of `C` is
   distinguished exactly when its image in `Karoubi C` is.
 * The instance `((functorExtension₂ C D).obj F).IsTriangulated` for a triangulated functor `F`.
+* For a fully faithful triangulated functor `F : C ⥤ D` such that every object of `D` is a retract
+  of an object of its essential image, the instance `(hF.karoubiEquivalence h).IsTriangulated`:
+  the induced equivalence `Karoubi C ≌ Karoubi D` is a triangulated equivalence.
 * For an idempotent-complete pretriangulated `D`, the instances
   `(toKaroubiEquivalence D).IsTriangulated` and `((functorExtension C D).obj F).IsTriangulated`.
 
@@ -63,6 +68,7 @@ triangulated as well.
 
 * P. Balmer and M. Schlichting, *Idempotent completion of triangulated categories*, J. Algebra
   236 (2001), Definition 1.10 and Theorem 1.12.
+* M. Schlichting, *Negative K-theory of derived categories*, preprint (2003), Facts 1.2.
 -/
 
 public section
@@ -267,6 +273,13 @@ instance (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated] :
           ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F)).app T₀ ≪≫
         (Functor.mapTriangleCompIso F (toKaroubi D)).app T₀)
     exact ⟨T₁, hT₁, ⟨(r.map ((functorExtension₂ C D).obj F).mapTriangle).trans r'⟩⟩
+
+/-- **Cofinality for idempotent completions**: a fully faithful triangulated functor `F : C ⥤ D`
+such that every object of `D` is a retract of an object of the essential image of `F` induces a
+triangulated equivalence `hF.karoubiEquivalence h : Karoubi C ≌ Karoubi D`. -/
+instance (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated] (hF : F.FullyFaithful)
+    (h : F.essImage.retractClosure = ⊤) : (hF.karoubiEquivalence h).IsTriangulated :=
+  Equivalence.IsTriangulated.mk' _ (inferInstanceAs ((functorExtension₂ C D).obj F).IsTriangulated)
 
 variable [IsIdempotentComplete D]
 

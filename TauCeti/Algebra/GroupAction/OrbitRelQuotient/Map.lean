@@ -25,6 +25,9 @@ additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quot
   when `S` is a slice for `H`, that is when every element of `G` carrying a point of `S` into `S`
   lies in `H` (`SubMulAction.orbitRelQuotientMap_injective`). Then two points of `S` lie in the
   same `H`-orbit exactly when they lie in the same `G`-orbit (`SubMulAction.orbitRel_iff`).
+  In general two points of `S` have the same `H`-orbit class exactly when an element of `H`
+  carries one to the other in `X`
+  (`SubMulAction.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq`).
 -/
 
 public section
@@ -186,5 +189,16 @@ theorem orbitRel_iff (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g 
     orbitRel H S s t ↔ orbitRel G X s t := by
   rw [← Quotient.eq, ← Quotient.eq, ← orbitRelQuotientMap_mk, ← orbitRelQuotientMap_mk,
     (S.orbitRelQuotientMap_injective hS).eq_iff]
+
+/-- **Orbit classes in an invariant subset.** Two points of an `H`-invariant subset `S` have the
+same `H`-orbit class exactly when an element of `H` carries the first to the second in `X`. -/
+@[to_additive /-- **Orbit classes in an invariant subset.** Two points of an `H`-invariant subset
+`S` have the same `H`-orbit class exactly when an element of `H` carries the first to the second
+in `X`. -/]
+theorem quotientMk_eq_quotientMk_iff_exists_mem_smul_eq {s t : S} :
+    Quotient.mk (orbitRel H S) s = Quotient.mk (orbitRel H S) t ↔
+      ∃ h ∈ H, h • (s : X) = t := by
+  rw [TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
+  simp only [Subtype.exists, Subtype.ext_iff, val_smul, Subgroup.mk_smul, exists_prop]
 
 end SubMulAction
