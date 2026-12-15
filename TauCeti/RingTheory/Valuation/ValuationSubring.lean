@@ -40,6 +40,7 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
 
+* `ValuationSubring.comap_comap_algebraMap`: pullback along a tower of fields is transitive.
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
@@ -137,6 +138,13 @@ variable {K L : Type*} [Field K] [Field L]
 @[simp]
 theorem comap_id (A : ValuationSubring K) : A.comap (RingHom.id K) = A :=
   ext _ _ fun _ ↦ mem_comap
+
+/-- In a tower of fields `L / M / K`, pulling a valuation subring of `L` back to `M` and then to `K`
+gives its pullback to `K`. -/
+theorem comap_comap_algebraMap {M : Type*} [Field M] [Algebra K M] [Algebra M L] [Algebra K L]
+    [IsScalarTower K M L] (A : ValuationSubring L) :
+    (A.comap (algebraMap M L)).comap (algebraMap K M) = A.comap (algebraMap K L) := by
+  rw [comap_comap, ← IsScalarTower.algebraMap_eq]
 
 /-- An element lies in the nonunits of a pulled-back valuation subring exactly when its image
 lies in the nonunits of the original one. -/

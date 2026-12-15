@@ -49,8 +49,8 @@ have inseparable elements, so compactness is taken from restriction to the separ
   quotient compatibility to the upper filtration of an infinite Galois group.
 * The finite-level lifting argument generalizes
   `TauCeti.map_restrictNormalHom_localAbsoluteUpperRamificationGroup_finiteGalois`.
-* The pro-`p` argument of `TauCeti.isProP_iInf_comap_restrictNormalHom` generalizes that of
-  `TauCeti.isProP_wildInertiaSubgroup` from local fields to arbitrary normal extensions.
+* The pro-`p` argument of `TauCeti.isProP_iInf_comap_restrictNormalHom` generalizes the one first
+  given for local fields in `TauCeti.isProP_wildInertiaSubgroup`, which is deduced from it.
 -/
 
 public section
@@ -161,8 +161,7 @@ theorem eq_one_of_forall_restrictNormalHom_eq_one [Normal K L] {σ : Gal(L/K)}
     mem_topologicalClosure_iff_forall_restrictNormalHom.mpr fun M ↦ by
       rw [Subgroup.map_bot, Subgroup.mem_bot]
       exact h M
-  rwa [← SetLike.mem_coe, Subgroup.topologicalClosure_coe, Subgroup.coe_bot, closure_singleton,
-    Set.mem_singleton_iff] at hσ
+  simpa [← SetLike.mem_coe] using hσ
 
 /-- **Finite-level conditions in `p`-groups cut out a pro-`p` subgroup.** In a normal extension
 `L / K`, if the prescribed subgroup of `Gal(M/K)` is a `p`-group for every finite Galois
@@ -180,9 +179,7 @@ theorem isProP_iInf_comap_restrictNormalHom [Normal K L] {p : ℕ} (hH : ∀ M, 
   refine ⟨n, Subtype.ext ?_⟩
   have hker : σ ^ p ^ n ∈ (AlgEquiv.restrictNormalHom M : Gal(L/K) →* Gal(M/K)).ker := by
     rw [MonoidHom.mem_ker, map_pow]
-    exact congrArg Subtype.val hn
-  rw [SubgroupClass.coe_pow, ← map_pow, QuotientGroup.mk'_apply, OneMemClass.coe_one,
-    QuotientGroup.eq_one_iff]
-  exact hMU hker
+    simpa using congrArg Subtype.val hn
+  simpa [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] using hMU hker
 
 end TauCeti
