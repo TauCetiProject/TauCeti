@@ -33,34 +33,26 @@ map of a continuous linear map, with its original domain and action. -/
 theorem IsClosed.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top {T : E →ₗ.[𝕜] F}
     (hT : T.IsClosed) (h : T.domain = ⊤) :
     ∃ C : E →L[𝕜] F, T = (C : E →ₗ[𝕜] F).toPMap ⊤ := by
-  let L : E →ₗ[𝕜] F := T.toFun.comp (LinearEquiv.ofTop T.domain h).symm.toLinearMap
+  let L : E →ₗ[𝕜] F := T.toLinearMap h
   have heq : T = L.toPMap ⊤ := by
     apply LinearPMap.ext h
     intro x hx hL
-    calc
-      T ⟨x, hx⟩ = T.toFun ⟨x, hx⟩ := (LinearPMap.toFun_eq_coe T _).symm
-      _ = T.toFun ((LinearEquiv.ofTop T.domain h).symm x) :=
-        congrArg T.toFun
-          (Subtype.ext (LinearEquiv.coe_ofTop_symm_apply T.domain (h := h) x).symm)
-      _ = L x := (LinearMap.comp_apply _ _ _).symm
-      _ = (L.toPMap ⊤) ⟨x, hL⟩ := (LinearMap.toPMap_apply L ⊤ ⟨x, hL⟩).symm
+    simpa only [L, LinearMap.toPMap_apply] using
+      (T.toLinearMap_apply_eq h (x := x)).symm
   have hgraph : L.graph = T.graph := by
     ext z
     rw [LinearMap.mem_graph_iff, LinearPMap.mem_graph_iff]
     constructor
     · intro hz
-      refine ⟨(LinearEquiv.ofTop T.domain h).symm z.1,
-        LinearEquiv.coe_ofTop_symm_apply T.domain (h := h) z.1, ?_⟩
-      simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearPMap.toFun_eq_coe] using hz.symm
+      refine ⟨⟨z.1, ?_⟩, rfl, ?_⟩
+      · rw [h]
+        exact Submodule.mem_top
+      · exact (T.toLinearMap_apply_eq h (x := z.1)).symm.trans hz.symm
     · rintro ⟨x, hx, hTx⟩
-      have hrep : (LinearEquiv.ofTop T.domain h).symm z.1 = x :=
-        Subtype.ext ((LinearEquiv.coe_ofTop_symm_apply T.domain (h := h) z.1).trans hx.symm)
       calc
         z.2 = T x := hTx.symm
-        _ = L z.1 := by
-          simp only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hrep,
-            LinearPMap.toFun_eq_coe]
+        _ = L x := (T.toLinearMap_apply_eq h (x := x)).symm
+        _ = L z.1 := congrArg L hx
   have hclosed : _root_.IsClosed (L.graph : Set (E × F)) := by
     rw [hgraph]
     exact hT
