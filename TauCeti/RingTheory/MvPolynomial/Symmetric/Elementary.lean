@@ -33,7 +33,8 @@ product in elementary symmetric polynomials.
   `Multiset.esymm_cons_zero_eq_snoc` lists `e₁, …, e_{n+1}` of `0 ::ₘ s` for `card s ≤ n`.
 * `Multiset.esymm_replicate_zero`: the positive-degree elementary symmetric functions of a
   multiset of zeros vanish, and `Multiset.esymm_replicate_one`: those of `n` ones are the
-  binomial coefficients `(n choose j)`.
+  binomial coefficients `(n choose j)`. More generally, `Multiset.esymm_eq_choose_count_one`:
+  those of a multiset of zeros and ones are `(c choose j)`, with `c` the number of ones.
 * `Multiset.esymm_one`: `e₁(s)` is the sum of `s`, and `Multiset.esymm_one_map_mul_product`:
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, and
@@ -123,18 +124,35 @@ theorem Multiset.esymm_replicate_zero {R : Type*} [CommSemiring R] (n j : ℕ) :
   | zero => exact Multiset.esymm_of_card_lt (by simp)
   | succ n ih => rw [Multiset.replicate_succ, Multiset.esymm_cons_zero, ih]
 
+/-- The elementary symmetric functions of a multiset of zeros and ones are binomial
+coefficients: `eₙ(m) = (c choose n)`, where `c` is the number of ones in `m`. -/
+theorem Multiset.esymm_eq_choose_count_one {R : Type*} [CommSemiring R] [DecidableEq R]
+    {m : Multiset R} (h : ∀ a ∈ m, a = 0 ∨ a = 1) (n : ℕ) :
+    m.esymm n = ((m.count 1).choose n : R) := by
+  nontriviality R
+  induction m using Multiset.induction_on generalizing n with
+  | empty =>
+    cases n with
+    | zero => simp
+    | succ n => rw [Multiset.esymm_of_card_lt (by simp)]; simp
+  | cons a m ih =>
+    have ih' := ih fun b hb => h b (Multiset.mem_cons_of_mem hb)
+    cases n with
+    | zero => simp
+    | succ n =>
+      rcases h a (Multiset.mem_cons_self a m) with rfl | rfl
+      · rw [Multiset.esymm_cons_zero, ih', Multiset.count_cons_of_ne one_ne_zero]
+      · rw [Multiset.esymm_cons, ih', ih', one_mul, Multiset.count_cons_self,
+          Nat.choose_succ_succ', Nat.cast_add, add_comm]
+
 /-- The elementary symmetric functions of `n` ones are the binomial coefficients:
 `eⱼ(1, …, 1) = (n choose j)`. -/
 @[simp]
 theorem Multiset.esymm_replicate_one {R : Type*} [CommSemiring R] (n j : ℕ) :
     (Multiset.replicate n (1 : R)).esymm j = n.choose j := by
-  induction n generalizing j with
-  | zero => cases j <;> simp [Multiset.esymm, Multiset.powersetCard_zero_right]
-  | succ n ih =>
-    cases j with
-    | zero => simp
-    | succ j => rw [Multiset.replicate_succ, Multiset.esymm_cons, ih, ih, one_mul,
-        Nat.choose_succ_succ', Nat.cast_add, add_comm]
+  classical
+  rw [Multiset.esymm_eq_choose_count_one (fun _ ha ↦ .inr (Multiset.eq_of_mem_replicate ha)),
+    Multiset.count_replicate_self]
 
 /-- Adjoining a zero to a multiset `s` of at most `n` elements appends `0` to its elementary
 symmetric values: `e_{j+1}(0, s)` for `j < n + 1` is `e₁(s), …, eₙ(s), 0`. -/
