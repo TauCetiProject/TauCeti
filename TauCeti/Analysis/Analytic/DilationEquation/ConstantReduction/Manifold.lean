@@ -59,7 +59,13 @@ private theorem exists_differentiableOn_constantReductionFamily_in_chart
               (z, x)) ∧
       (∀ z ∈ ball (0 : ℂ) r, ∀ x ∈ V,
         IsUnit (constantReductionFamily q
-          (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2)) (z, x))) := by
+          (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2)) (z, x))) ∧
+      (∀ x ∈ V, HasFPowerSeriesOnBall
+        (fun z ↦ constantReductionFamily q
+          (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2)) (z, x))
+        (mkPiRingSeries ℂ (fun n ↦ constantReductionFamilyCoeff q
+          (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2)) n x))
+        0 (ENNReal.ofReal r)) := by
   let e := extChartAt I s₀
   have hnhds := hF.and ((continuous_snd.tendsto ((0 : ℂ), s₀)).eventually
     (extChartAt_source_mem_nhds (I := I) s₀))
@@ -84,9 +90,11 @@ private theorem exists_differentiableOn_constantReductionFamily_in_chart
 space).**
 If `F : ℂ × S → A` is holomorphic near `(0, s₀)` on `ℂ × S` where `S` is a complex manifold,
 `F(0, s₀)` is a unit, `‖q‖ < 1`, and the positive-degree constant-reduction operators at `F(0, s₀)`
-are bijective, then on a common product `ball 0 r ×ˢ U`, `constantReductionFamily q F` is jointly
-holomorphic (`MDifferentiableOn` and `ContMDiffOn _ _ ω`), invertible with jointly holomorphic
-inverse, equal to `1` at `z = 0`, and solves `H(q z, s) * F(0, s) = F(z, s) * H(z, s)`. -/
+are bijective, then on a common product `ball 0 r ×ˢ U`, `constantReductionFamily q F` (which
+equals `1` at `z = 0` by `TauCeti.constantReductionFamily_zero`) is jointly holomorphic
+(`MDifferentiableOn` and `ContMDiffOn _ _ ω`), invertible with jointly holomorphic inverse, solves
+`H(q z, s) * F(0, s) = F(z, s) * H(z, s)`, and has each `s`-slice represented by its canonical
+recurrence power series on `eball 0 (ENNReal.ofReal r)`. -/
 theorem _root_.Filter.Eventually.exists_mdifferentiableOn_constantReductionFamily
     {F : ℂ × S → A} {s₀ : S} {q : ℂ}
     (hF : ∀ᶠ p in 𝓝 ((0 : ℂ), s₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) F p)
@@ -104,9 +112,12 @@ theorem _root_.Filter.Eventually.exists_mdifferentiableOn_constantReductionFamil
       (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U,
         constantReductionFamily q F (q * z, s) * F (0, s) =
           F (z, s) * constantReductionFamily q F (z, s)) ∧
-      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) := by
+      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) ∧
+      (∀ s ∈ U, HasFPowerSeriesOnBall (fun z ↦ constantReductionFamily q F (z, s))
+        (mkPiRingSeries ℂ (fun n ↦ constantReductionFamilyCoeff q F n s)) 0
+        (ENNReal.ofReal r)) := by
   let e := extChartAt I s₀
-  obtain ⟨r, hr, V, hV_open, hxV, hH_chart, hHinv_chart, heq_chart, hunit_chart⟩ :=
+  obtain ⟨r, hr, V, hV_open, hxV, hH_chart, hHinv_chart, heq_chart, hunit_chart, hser_chart⟩ :=
     exists_differentiableOn_constantReductionFamily_in_chart hF hC hq hres
   let U := e.source ∩ e ⁻¹' V
   have hU_open : IsOpen U := isOpen_extChartAt_preimage' s₀ hV_open
@@ -135,15 +146,18 @@ theorem _root_.Filter.Eventually.exists_mdifferentiableOn_constantReductionFamil
     rw [constantReductionFamily_comp, (extChartAt I s₀).left_inv hs.1]
   refine ⟨r, hr, U, hU_open, ⟨mem_extChartAt_source s₀, hxV⟩,
     hH_mdiff, hH_mdiff.contMDiffOn hopen, hHinv_mdiff, hHinv_mdiff.contMDiffOn hopen,
-    fun z hz s hs ↦ ?_, fun z hz s hs ↦ ?_⟩
+    fun z hz s hs ↦ ?_, fun z hz s hs ↦ ?_, fun s hs ↦ ?_⟩
   · simpa only [e, hfamily _ s hs, (extChartAt I s₀).left_inv hs.1] using heq_chart z hz (e s) hs.2
   · simpa only [e, hfamily _ s hs] using hunit_chart z hz (e s) hs.2
+  · simpa only [e, constantReductionFamily_comp, constantReductionFamilyCoeff_comp,
+      (extChartAt I s₀).left_inv hs.1] using hser_chart (e s) hs.2
 
 omit [FiniteDimensional ℂ E] [I.Boundaryless] [IsManifold I 1 S] in
-/-- **Naturality under holomorphic pullback.** If `φ : S' → S` is holomorphic near `s'₀`, `F` is
-holomorphic near `(0, φ s'₀)` with invertible nonresonant constant term `F(0, φ s'₀)`, and `H`,
-`H'` are local holomorphic constant-reduction gauges for `F` near `(0, φ s'₀)` and its pullback
-near `(0, s'₀)` with matching initial values `H' (0, s') = H (0, φ s')` near `s'₀`, then
+/-- **Naturality under holomorphic pullback.** If `φ : S' → S` is holomorphic near `s'₀`,
+`H` is holomorphic near `(0, φ s'₀)` and solves `H(q z, s) * F(0, s) = F(z, s) * H(z, s)` there,
+and `H'` is holomorphic in `z` near `(0, s'₀)` and solves the pulled-back equation with
+`H'(0, s') = H(0, φ s')` near `s'₀`, while the pulled-back slices `F(·, φ s')` are analytic at `0`
+with injective positive-degree constant-reduction operators near `s'₀`, then
 `(z, s') ↦ H (z, φ s')` is holomorphic near `(0, s'₀)` and agrees there with `H'`. -/
 theorem
   _root_.Filter.Eventually.eventually_mdifferentiableAt_and_eventuallyEq_comp_of_comp_mul_mul_eq_mul
@@ -153,13 +167,12 @@ theorem
     {φ : S' → S} {s'₀ : S'} {q : ℂ}
     (hφ : ∀ᶠ s' in 𝓝 s'₀, MDifferentiableAt I' I φ s')
     {F H : ℂ × S → A} {H' : ℂ × S' → A}
-    (hF : ∀ᶠ p in 𝓝 ((0 : ℂ), φ s'₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) F p)
-    (hC : IsUnit (F (0, φ s'₀))) (hq : ‖q‖ < 1)
-    (hres : ∀ m : ℕ, 0 < m →
-      Bijective (fun X : A ↦ q ^ m • (X * F (0, φ s'₀)) - F (0, φ s'₀) * X))
+    (hF : ∀ᶠ s' in 𝓝 s'₀, AnalyticAt ℂ (fun z ↦ F (z, φ s')) 0)
+    (hres : ∀ᶠ s' in 𝓝 s'₀, ∀ m : ℕ, 0 < m →
+      Injective (fun X : A ↦ q ^ m • (X * F (0, φ s')) - F (0, φ s') * X))
     (hH : ∀ᶠ p in 𝓝 ((0 : ℂ), φ s'₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) H p)
     (hHeq : ∀ᶠ p in 𝓝 ((0 : ℂ), φ s'₀), H (q * p.1, p.2) * F (0, p.2) = F p * H p)
-    (hH' : ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀), MDifferentiableAt (𝓘(ℂ).prod I') 𝓘(ℂ, A) H' p)
+    (hH' : ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀), DifferentiableAt ℂ (fun z ↦ H' (z, p.2)) p.1)
     (hH₀ : ∀ᶠ s' in 𝓝 s'₀, H' (0, s') = H (0, φ s'))
     (hH'eq : ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀),
       H' (q * p.1, p.2) * F (0, φ p.2) = F (p.1, φ p.2) * H' p) :
@@ -170,37 +183,16 @@ theorem
   have hsnd := continuous_snd.tendsto ((0 : ℂ), s'₀)
   have hmap : Tendsto (fun p : ℂ × S' ↦ (p.1, φ p.2)) (𝓝 (0, s'₀)) (𝓝 (0, φ s'₀)) :=
     continuousAt_fst.prodMk (hφ_cont.comp continuousAt_snd)
-  have hcomp_of {G : ℂ × S → A}
-      (hG : ∀ᶠ p in 𝓝 ((0 : ℂ), φ s'₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) G p) :=
-    ((hmap.eventually hG).and (hsnd.eventually hφ)).mono fun p ⟨hpG, hpφ⟩ ↦
-      hpG.comp p ((mdifferentiableAt_fst (I := 𝓘(ℂ))).prodMk (hpφ.comp p mdifferentiableAt_snd))
-  have hcomp_diff := hcomp_of hH
-  have hres₀ := forall_isUnit_constantReductionOperator_iff_bijective.mpr hres
-  have hF0_cont : ContinuousAt (fun s' ↦ F (0, φ s')) s'₀ :=
-    (hF.self_of_nhds.continuousAt.comp (continuousAt_const.prodMk continuousAt_id)).comp hφ_cont
-  obtain ⟨U₁, hU₁, _, hres_loc⟩ :=
-    exists_nhds_isUnit_norm_inverse_constantReductionOperator_le hq hF0_cont hC hres₀
-  have hres_ev : ∀ᶠ s' in 𝓝 s'₀, ∀ m : ℕ, 0 < m →
-      Injective (fun X : A ↦ q ^ m • (X * F (0, φ s')) - F (0, φ s') * X) := by
-    filter_upwards [hU₁] with s' hs' m hm
-    have hbij := forall_isUnit_constantReductionOperator_iff_bijective.mp
-      (fun n ↦ ((hres_loc s' hs').2 n).1)
-    exact (hbij m hm).injective
-  have hslice {G : ℂ × S' → A}
-      (hG : ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀), MDifferentiableAt (𝓘(ℂ).prod I') 𝓘(ℂ, A) G p) :
-      ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀), DifferentiableAt ℂ (fun z ↦ G (z, p.2)) p.1 :=
-    hG.mono fun _ hp ↦ mdifferentiableAt_iff_differentiableAt.mp
-      (hp.curry_left (f := Function.curry G))
-  have hF_slice : ∀ᶠ s' in 𝓝 s'₀, AnalyticAt ℂ (fun z ↦ F (z, φ s')) 0 := by
-    have hd := hslice (hcomp_of hF)
-    rw [nhds_prod_eq] at hd
-    obtain ⟨r, hr, U, hU, hprop⟩ := Metric.eventually_nhds_prod_iff.mp hd
-    filter_upwards [hU] with s' hs'
-    have hdiff : DifferentiableOn ℂ (fun z ↦ F (z, φ s')) (ball 0 r) :=
-      fun z hz ↦ (hprop (Metric.mem_ball.mp hz) hs').differentiableWithinAt
-    exact hdiff.analyticAt (ball_mem_nhds 0 hr)
-  exact ⟨hcomp_diff, hF_slice.eventuallyEq_of_comp_mul_mul_eq_mul (q := q)
-    (F := fun p ↦ F (p.1, φ p.2)) (hslice hH') (hslice hcomp_diff) hres_ev hH₀ hH'eq
+  have hcomp_diff : ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀),
+      MDifferentiableAt (𝓘(ℂ).prod I') 𝓘(ℂ, A) (fun p ↦ H (p.1, φ p.2)) p :=
+    ((hmap.eventually hH).and (hsnd.eventually hφ)).mono fun p ⟨hpH, hpφ⟩ ↦
+      hpH.comp p ((mdifferentiableAt_fst (I := 𝓘(ℂ))).prodMk (hpφ.comp p mdifferentiableAt_snd))
+  have hcomp_slice : ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀),
+      DifferentiableAt ℂ (fun z ↦ H (z, φ p.2)) p.1 :=
+    hcomp_diff.mono fun _ hp ↦ mdifferentiableAt_iff_differentiableAt.mp
+      (hp.curry_left (f := fun z s' ↦ H (z, φ s')))
+  exact ⟨hcomp_diff, hF.eventuallyEq_of_comp_mul_mul_eq_mul (q := q)
+    (F := fun p ↦ F (p.1, φ p.2)) hH' hcomp_slice hres hH₀ hH'eq
     (hmap.eventually hHeq)⟩
 
 end Manifold

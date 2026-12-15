@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Complex.Liouville
 public import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Analytic.ExtractZeros
+import TauCeti.Analysis.Analytic.IteratedFDeriv
 import TauCeti.Analysis.Complex.UniformLimit
 
 /-!

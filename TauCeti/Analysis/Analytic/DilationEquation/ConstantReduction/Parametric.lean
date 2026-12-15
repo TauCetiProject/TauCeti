@@ -46,9 +46,11 @@ and holomorphic pullback are developed in the `ConstantReduction.Manifold` modul
 * `TauCeti.eqOn_of_comp_mul_mul_eq_mul`: fiberwise uniqueness of
   holomorphic solutions with matching initial values on a common disc.
   `Filter.Eventually.eventuallyEq_of_comp_mul_mul_eq_mul` gives the corresponding germ equality.
-* `AnalyticAt.exists_differentiableOn_constantReductionFamily` and
-  `AnalyticAt.exists_analyticOnNhd_constantReductionFamily`: joint holomorphy and analyticity over a
-  complex normed parameter space.
+* `AnalyticAt.exists_differentiableOn_constantReductionFamily`,
+  `AnalyticAt.exists_analyticOnNhd_constantReductionFamily`, and
+  `TauCeti.differentiableOn_constantReductionFamilyCoeff`: holomorphy of individual gauge
+  coefficients and joint holomorphy, analyticity, and slice-wise convergence on a common disc
+  over a complex normed parameter space.
 
 ## References
 
@@ -227,6 +229,18 @@ theorem constantReductionFamily_congr (q : 𝕜) {F G : 𝕜 × S → A} {s : S}
   congr 2 with n
   exact constantReductionFamilyCoeff_congr q h n
 
+private theorem mkPiRingSeries_constantReductionFamilyCoeff_eq
+    {F : 𝕜 × S → A} {s : S} {q : 𝕜} {p : FormalMultilinearSeries 𝕜 𝕜 A}
+    (hp : HasFPowerSeriesAt (fun z ↦ F (z, s)) p 0) :
+    mkPiRingSeries 𝕜 (fun n ↦ constantReductionFamilyCoeff q F n s) =
+      mkPiRingSeries 𝕜 (constantReductionCoeff
+        (fun k ↦ Ring.inverse (constantReductionOperator q (F (0, s)) k)) p.coeff) := by
+  congr 1
+  funext n
+  rw [constantReductionFamilyCoeff_def]
+  congr 1
+  exact funext hp.coeff_taylorSeries
+
 /-- At an analytic slice with invertible constant term and contracting dilation, the gauge slice
 has the power series given by its coefficient recurrence. -/
 theorem _root_.AnalyticAt.hasFPowerSeriesAt_constantReductionFamily [CompleteSpace A]
@@ -238,11 +252,9 @@ theorem _root_.AnalyticAt.hasFPowerSeriesAt_constantReductionFamily [CompleteSpa
   obtain ⟨K, hK⟩ := bddAbove_norm_inverse_constantReductionOperator hq hC
   have hbound n : ‖Ring.inverse (constantReductionOperator q (F (0, s)) n)‖ ≤ K :=
     hK (mem_range_self n)
-  have hpos := p.radius_pos_constantReductionCoeff hp.radius_pos _ hbound
-  have hcoeff : (fun n ↦ PowerSeries.coeff n (taylorSeries (fun z ↦ F (z, s)) 0)) = p.coeff :=
-    funext hp.coeff_taylorSeries
   have hr : 0 < (mkPiRingSeries 𝕜 (fun n ↦ constantReductionFamilyCoeff q F n s)).radius := by
-    simpa only [constantReductionFamilyCoeff_def, hcoeff] using hpos
+    rw [mkPiRingSeries_constantReductionFamilyCoeff_eq hp]
+    exact p.radius_pos_constantReductionCoeff hp.radius_pos _ hbound
   exact ((mkPiRingSeries 𝕜 _).hasFPowerSeriesOnBall hr).hasFPowerSeriesAt
 
 private theorem exists_pos_norm_constantReductionFamilyCoeff_mul_pow_le
@@ -348,20 +360,25 @@ section NormedSpace
 variable {E A : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 
-private theorem differentiableOn_constantReductionFamilyCoeff
-    {F : ℂ × E → A} {R : ℝ} {U : Set E} {q : ℂ} (hR : 0 < R) (hU : IsOpen U)
-    (hF : AnalyticOnNhd ℂ F (ball (0 : ℂ) R ×ˢ U))
-    (hres : ∀ s ∈ U, ∀ k : ℕ, IsUnit (constantReductionOperator q (F (0, s)) k)) (n : ℕ) :
+/-- If `F : ℂ × E → A` is jointly analytic at `(0, s)` for every `s` in an open set `U` and the
+constant-reduction operators at `F (0, s)` of degree `< n` are units throughout `U`, then the
+`n`-th gauge coefficient `constantReductionFamilyCoeff q F n` is holomorphic on `U`. -/
+theorem differentiableOn_constantReductionFamilyCoeff
+    {F : ℂ × E → A} {U : Set E} {q : ℂ} (hU : IsOpen U)
+    (hF : ∀ s ∈ U, AnalyticAt ℂ F (0, s)) (n : ℕ)
+    (hres : ∀ s ∈ U, ∀ k < n, IsUnit (constantReductionOperator q (F (0, s)) k)) :
     DifferentiableOn ℂ (constantReductionFamilyCoeff q F n) U := by
+  revert hres
   induction n using Nat.strong_induction_on with
   | _ n ih =>
+    intro hres
     rcases n with _ | n
     · have hzero : constantReductionFamilyCoeff q F 0 = fun _ ↦ 1 :=
         funext (constantReductionFamilyCoeff_zero q F)
       rw [hzero]
       exact differentiableOn_const 1
     have hF0 : DifferentiableOn ℂ (fun s ↦ F (0, s)) U := fun s hs ↦
-      ((hF (0, s) ⟨mem_ball_self hR, hs⟩).curry_right.differentiableAt).differentiableWithinAt
+      (hF s hs).curry_right.differentiableAt.differentiableWithinAt
     have hinv : DifferentiableOn ℂ
         (fun s ↦ Ring.inverse (constantReductionOperator q (F (0, s)) n)) U := by
       intro s hs
@@ -369,7 +386,7 @@ private theorem differentiableOn_constantReductionFamilyCoeff
         simpa only [Function.comp_def, constantReductionOperatorCLM_apply] using
           (constantReductionOperatorCLM q n).differentiableAt.comp s
             ((hF0 s hs).differentiableAt (hU.mem_nhds hs))
-      exact ((analyticAt_inverse (hres s hs n).unit).differentiableAt.comp s
+      exact ((analyticOnNhd_inverse _ (hres s hs n (Nat.lt_succ_self n))).differentiableAt.comp s
         hT).differentiableWithinAt
     have hsum : DifferentiableOn ℂ (fun s ↦ ∑ j ∈ range (n + 1),
         PowerSeries.coeff (j + 1) (taylorSeries (fun z ↦ F (z, s)) 0) *
@@ -379,10 +396,11 @@ private theorem differentiableOn_constantReductionFamilyCoeff
           (fun s ↦ PowerSeries.coeff (j + 1) (taylorSeries (fun z ↦ F (z, s)) 0)) U :=
         fun s hs ↦ by
           have hswap : AnalyticAt ℂ (fun p : E × ℂ ↦ F (p.2, p.1)) (s, 0) :=
-            (hF (0, s) ⟨mem_ball_self hR, hs⟩).comp_of_eq (analyticAt_snd.prod analyticAt_fst) rfl
+            (hF s hs).comp_of_eq (analyticAt_snd.prod analyticAt_fst) rfl
           exact (hswap.curry_left_coeff_taylorSeries_snd (j + 1)).differentiableAt
             |>.differentiableWithinAt
-      exact hcoeff.mul (ih (n - j) (Nat.lt_succ_of_le (Nat.sub_le n j)))
+      exact hcoeff.mul (ih (n - j) (Nat.lt_succ_of_le (Nat.sub_le n j)) fun s hs k hk ↦
+        hres s hs k (lt_trans (hk.trans_le (Nat.sub_le n j)) (Nat.lt_succ_self n)))
     exact (hinv.clm_apply hsum).congr fun s _ ↦ constantReductionFamilyCoeff_succ q F n s
 
 private theorem hasFPowerSeriesOnBall_constantReductionFamily_slice
@@ -412,12 +430,11 @@ private theorem constantReductionFamily_mul_eq_on_ball
   have heq : (fun z ↦ constantReductionFamily q F (q * z, s) * F (0, s)) =ᶠ[𝓝 0]
       fun z ↦ F (z, s) * constantReductionFamily q F (z, s) := by
     obtain ⟨p, hp⟩ := hFz 0 (mem_ball_self hR)
-    have hcoeff_eq : (fun j ↦ PowerSeries.coeff j (taylorSeries (fun z ↦ F (z, s)) 0)) =
-        p.coeff := funext hp.coeff_taylorSeries
     have huAt : HasFPowerSeriesAt (fun z ↦ constantReductionFamily q F (z, s))
         (mkPiRingSeries ℂ (constantReductionCoeff
           (fun k ↦ Ring.inverse (constantReductionOperator q (F (0, s)) k)) p.coeff)) 0 := by
-      simpa only [constantReductionFamilyCoeff, hcoeff_eq] using huOn.hasFPowerSeriesAt
+      rw [← mkPiRingSeries_constantReductionFamilyCoeff_eq hp]
+      exact huOn.hasFPowerSeriesAt
     exact hp.eventually_comp_mul_mul_eq_mul_of_constantReductionCoeff hres huAt
   have hmin : 0 < min R t := lt_min hR ht
   have hLHS : AnalyticOnNhd ℂ (fun z ↦ constantReductionFamily q F (q * z, s) * F (0, s))
@@ -448,7 +465,10 @@ private theorem exists_differentiableOn_constantReductionFamily_of_analyticOnNhd
       (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U,
         constantReductionFamily q F (q * z, s) * F (0, s) =
           F (z, s) * constantReductionFamily q F (z, s)) ∧
-      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) := by
+      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) ∧
+      (∀ s ∈ U, HasFPowerSeriesOnBall (fun z ↦ constantReductionFamily q F (z, s))
+        (mkPiRingSeries ℂ (fun n ↦ constantReductionFamilyCoeff q F n s)) 0
+        (ENNReal.ofReal r)) := by
   have hK₀ : 0 ≤ K := (norm_nonneg _).trans ((hK s₀ hsV 0).2)
   have hF_slice (s : E) (hs : s ∈ V) :
       DifferentiableOn ℂ (fun z ↦ F (z, s)) (ball 0 R) := fun z hz ↦
@@ -460,7 +480,8 @@ private theorem exists_differentiableOn_constantReductionFamily_of_analyticOnNhd
     (fun s hs k ↦ (hK s hs k).2)
   have hHdiff : DifferentiableOn ℂ (constantReductionFamily q F) (ball 0 t ×ˢ V) :=
     (hV.differentiableOn_tsum_pow_smul_of_bound ht
-      (differentiableOn_constantReductionFamilyCoeff hR hV hFaV fun s hs k ↦ (hK s hs k).1)
+      (fun n ↦ differentiableOn_constantReductionFamilyCoeff hV
+        (fun s hs ↦ hFaV (0, s) ⟨mem_ball_self hR, hs⟩) n fun s hs k _ ↦ (hK s hs k).1)
       hbound).congr fun p _ ↦ constantReductionFamily_eq_tsum q F p
   have hcont : ContinuousAt (constantReductionFamily q F) (0, s₀) :=
     (hHdiff.differentiableAt ((isOpen_ball.prod hV).mem_nhds ⟨mem_ball_self ht, hsV⟩)).continuousAt
@@ -479,21 +500,25 @@ private theorem exists_differentiableOn_constantReductionFamily_of_analyticOnNhd
   have hHunit : ∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s)) :=
     fun z hz s hs ↦ hr₀_sub (z, s) (hsub₀ ⟨hz, hs⟩)
   refine ⟨r, hr, U, inter_subset_left, hU, ⟨hsV, mem_ball_self hr₀⟩, hHdiff', fun p hp ↦ ?_,
-    fun z hz s hs ↦ ?_, hHunit⟩
+    fun z hz s hs ↦ ?_, hHunit, fun s hs ↦ ?_⟩
   · have hda := hHdiff'.differentiableAt ((isOpen_ball.prod hU).mem_nhds hp)
-    exact ((analyticAt_inverse (hHunit p.1 hp.1 p.2 hp.2).unit).differentiableAt.comp
+    exact ((analyticOnNhd_inverse _ (hHunit p.1 hp.1 p.2 hp.2)).differentiableAt.comp
       p hda).differentiableWithinAt
   · have hFz : AnalyticOnNhd ℂ (fun w ↦ F (w, s)) (ball 0 R) := fun w hw ↦
       (hFaV (w, s) ⟨hw, hs.1⟩).curry_left
     exact constantReductionFamily_mul_eq_on_ball hq hR ht hFz (fun k ↦ (hK s hs.1 k).1)
       (fun n ↦ hbound s hs.1 n) z (ball_subset_ball (min_le_right r₀ (min R t)) hz)
+  · exact (hasFPowerSeriesOnBall_constantReductionFamily_slice ht (hbound s hs.1)).mono
+      (ENNReal.ofReal_pos.mpr hr)
+      (ENNReal.ofReal_le_ofReal ((min_le_right _ _).trans (min_le_right _ _)))
 
 /-- **Analytic parameter dependence of local constant reduction (normed parameter space).**
 If `F : ℂ × E → A` is analytic at `(0, s₀)`, `F(0, s₀)` is a unit, `‖q‖ < 1`, and the
 positive-degree constant-reduction operators at `F(0, s₀)` are bijective, then on a common
-product `ball 0 r ×ˢ U`, `constantReductionFamily q F` is jointly holomorphic, invertible with
-jointly holomorphic inverse, equal to `1` at `z = 0`, and solves
-`H(q z, s) * F(0, s) = F(z, s) * H(z, s)`. -/
+product `ball 0 r ×ˢ U`, `constantReductionFamily q F` (which equals `1` at `z = 0` by
+`TauCeti.constantReductionFamily_zero`) is jointly holomorphic, invertible with jointly
+holomorphic inverse, solves `H(q z, s) * F(0, s) = F(z, s) * H(z, s)`, and has each `s`-slice
+represented by its canonical recurrence power series on `eball 0 (ENNReal.ofReal r)`. -/
 theorem _root_.AnalyticAt.exists_differentiableOn_constantReductionFamily
     {F : ℂ × E → A} {s₀ : E} {q : ℂ}
     (hF : AnalyticAt ℂ F (0, s₀)) (hC : IsUnit (F (0, s₀))) (hq : ‖q‖ < 1)
@@ -504,7 +529,10 @@ theorem _root_.AnalyticAt.exists_differentiableOn_constantReductionFamily
       (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U,
         constantReductionFamily q F (q * z, s) * F (0, s) =
           F (z, s) * constantReductionFamily q F (z, s)) ∧
-      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) := by
+      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) ∧
+      (∀ s ∈ U, HasFPowerSeriesOnBall (fun z ↦ constantReductionFamily q F (z, s))
+        (mkPiRingSeries ℂ (fun n ↦ constantReductionFamilyCoeff q F n s)) 0
+        (ENNReal.ofReal r)) := by
   have hres₀ := forall_isUnit_constantReductionOperator_iff_bijective.mpr hres
   have hF0_cont : ContinuousAt (fun s ↦ F (0, s)) s₀ := hF.curry_right.continuousAt
   obtain ⟨U₁, hU₁, K, hK⟩ :=
@@ -516,18 +544,18 @@ theorem _root_.AnalyticAt.exists_differentiableOn_constantReductionFamily
   obtain ⟨W, hW_sub, hW_open, hsW⟩ := _root_.mem_nhds_iff.mp hU₁
   have hsub : ball (0 : ℂ) R ×ˢ (W ∩ ball s₀ R) ⊆ ball ((0 : ℂ), s₀) R :=
     (Set.prod_mono Set.Subset.rfl Set.inter_subset_right).trans_eq (ball_prod_same 0 s₀ R)
-  obtain ⟨r, hr, U, -, hU, hsU, hH, hHinv, heq, hunit⟩ :=
+  obtain ⟨r, hr, U, -, hU, hsU, hH, hHinv, heq, hunit, hser⟩ :=
     exists_differentiableOn_constantReductionFamily_of_analyticOnNhd hR
       (hW_open.inter isOpen_ball) ⟨hsW, mem_ball_self hR⟩ hq
       (fun p hp ↦ (hball p (hsub hp)).1)
       (fun z hz s hs ↦ (hball (z, s) (hsub ⟨hz, hs⟩)).2.le)
       (fun s hs k ↦ ((hK s (hW_sub hs.1)).2 k))
-  exact ⟨r, hr, U, hU, hsU, hH, hHinv, heq, hunit⟩
+  exact ⟨r, hr, U, hU, hsU, hH, hHinv, heq, hunit, hser⟩
 
 /-- **Joint analyticity on finite-dimensional normed parameter spaces.** Under the hypotheses of
 `AnalyticAt.exists_differentiableOn_constantReductionFamily`, when `E` is finite-dimensional, both
 `constantReductionFamily q F` and its inverse are jointly analytic (`AnalyticOnNhd`) on
-`ball 0 r ×ˢ U`. -/
+`ball 0 r ×ˢ U`, with the same slice-wise power series and gauge properties. -/
 theorem _root_.AnalyticAt.exists_analyticOnNhd_constantReductionFamily [FiniteDimensional ℂ E]
     {F : ℂ × E → A} {s₀ : E} {q : ℂ}
     (hF : AnalyticAt ℂ F (0, s₀)) (hC : IsUnit (F (0, s₀))) (hq : ‖q‖ < 1)
@@ -538,11 +566,14 @@ theorem _root_.AnalyticAt.exists_analyticOnNhd_constantReductionFamily [FiniteDi
       (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U,
         constantReductionFamily q F (q * z, s) * F (0, s) =
           F (z, s) * constantReductionFamily q F (z, s)) ∧
-      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) := by
-  obtain ⟨r, hr, U, hU, hs₀, hH, hHinv, heq, hunit⟩ :=
+      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) ∧
+      (∀ s ∈ U, HasFPowerSeriesOnBall (fun z ↦ constantReductionFamily q F (z, s))
+        (mkPiRingSeries ℂ (fun n ↦ constantReductionFamilyCoeff q F n s)) 0
+        (ENNReal.ofReal r)) := by
+  obtain ⟨r, hr, U, hU, hs₀, hH, hHinv, heq, hunit, hser⟩ :=
     hF.exists_differentiableOn_constantReductionFamily hC hq hres
   exact ⟨r, hr, U, hU, hs₀, hH.analyticOnNhd_of_finiteDimensional (isOpen_ball.prod hU),
-    hHinv.analyticOnNhd_of_finiteDimensional (isOpen_ball.prod hU), heq, hunit⟩
+    hHinv.analyticOnNhd_of_finiteDimensional (isOpen_ball.prod hU), heq, hunit, hser⟩
 
 end NormedSpace
 
