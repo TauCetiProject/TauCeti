@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Polynomial.Separated
-import Mathlib.Topology.Algebra.Polynomial
+public import TauCeti.Analysis.Polynomial.Path
+public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Analysis.Normed.Group.Constructions
 import Mathlib.Topology.Sequences
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -23,7 +24,7 @@ public section
 open Set Polynomial Filter
 open scoped Topology
 
-namespace Polynomial.IsPolynomialPath
+namespace TauCeti.Polynomial.IsPolynomialPath
 
 variable {J : Type*} {d : ℕ} {P : ℝ → J → ℝ}
 
@@ -36,7 +37,7 @@ private theorem inj_nat :
 
 private theorem eval_interpolate (hp : IsPolynomialPath d P) (j : J) (t : ℝ) :
     (interpolate d (fun i ↦ P i.val) j).eval t = P t j := by
-  obtain ⟨p, hdeg, he⟩ := hp j
+  obtain ⟨p, hdeg, he⟩ := isPolynomialPath_iff.mp hp j
   have h : p.degree < ↑(Finset.univ : Finset (Fin (d + 1))).card :=
     degree_le_natDegree.trans_lt (by
       rw [Finset.card_univ, Fintype.card_fin]
@@ -69,41 +70,34 @@ variable {K : Set (J → ℝ)}
 /-- Convergence at moving arguments from compactness of the samples. -/
 theorem exists_tendsto_subseq [Countable J] {P : ℕ → ℝ → J → ℝ}
     (hp : ∀ᶠ i in atTop, IsPolynomialPath d (P i))
-    (hk : IsCompact K) (hs : ∀ᶠ i in atTop, ∀ j : ℕ, j ≤ d → P i j ∈ K) :
+    (hk : IsCompact K) (hs : ∃ᶠ i in atTop, ∀ j : ℕ, j ≤ d → P i j ∈ K) :
     ∃ (φ : ℕ → ℕ) (Q : ℝ → J → ℝ), StrictMono φ ∧ IsPolynomialPath d Q ∧
       ∀ {t : ℕ → ℝ} {u : ℝ}, Tendsto t atTop (𝓝 u) →
         Tendsto (fun i ↦ P (φ i) (t i)) atTop (𝓝 (Q u)) := by
   let f : ℕ → Fin (d + 1) → J → ℝ := fun i j ↦ P i j.val
   have hc := isCompact_univ_pi (fun _ : Fin (d + 1) ↦ hk)
-  have hv : ∀ᶠ i in atTop, f i ∈ univ.pi (fun _ ↦ K) :=
+  have hv : ∃ᶠ i in atTop, f i ∈ univ.pi (fun _ ↦ K) :=
     hs.mono fun i hi j _ ↦ hi j.val (Nat.le_of_lt_succ j.isLt)
-  obtain ⟨g, _, φ, hφ, hg⟩ := hc.tendsto_subseq' hv.frequently
+  obtain ⟨g, _, φ, hφ, hg⟩ := hc.tendsto_subseq' hv
   refine ⟨φ, fun t j ↦ (interpolate d g j).eval t, hφ,
-    fun j ↦ ⟨_, interpolate_degree g j, fun _ ↦ rfl⟩, ?_⟩
+    isPolynomialPath_iff.mpr fun j ↦ ⟨_, interpolate_degree g j, fun _ ↦ rfl⟩, ?_⟩
   intro t u ht
   refine tendsto_pi_nhds.mpr fun j ↦ ?_
   exact (tendsto_interpolate hg ht j).congr'
     ((hφ.tendsto_atTop.eventually hp).mono fun _ hi ↦ eval_interpolate hi j _)
 
-/-- Rescaling time does not increase the degree. -/
-theorem rescale (hp : IsPolynomialPath d P) (a : ℝ) :
-    IsPolynomialPath d (fun t ↦ P (a * t)) := by
-  intro j
-  obtain ⟨p, hdeg, h⟩ := hp j
-  refine ⟨p.comp (C a * X), ?_, fun t ↦ by simp [h]⟩
-  rw [natDegree_comp]
-  exact (Nat.mul_le_mul hdeg ((natDegree_C_mul_le _ _).trans natDegree_X.le)).trans_eq
-    (Nat.mul_one _)
-
 variable [Fintype J]
 
-/-- A common modulus at zero for all paths with bounded samples. -/
-theorem exists_inv_scale (d : ℕ) (hk : IsCompact K) {ε : ℝ} (hε : 0 < ε) :
+/-- There is a positive integer `N` such that every path with the given sample
+bounds satisfies the `ε` estimate at time `1/N`. -/
+theorem exists_inv_scale (d : ℕ) (hk : Bornology.IsBounded K) {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, 0 < N ∧ ∀ P : ℝ → J → ℝ, IsPolynomialPath d P →
       (∀ j : ℕ, j ≤ d → P j ∈ K) → dist (P (N : ℝ)⁻¹) (P 0) < ε := by
   by_contra! h
   choose P hp hK he using fun i ↦ h (i + 1) (Nat.succ_pos i)
-  obtain ⟨φ, Q, hφ, -, ht⟩ := exists_tendsto_subseq (.of_forall hp) hk (.of_forall hK)
+  obtain ⟨φ, Q, hφ, -, ht⟩ := exists_tendsto_subseq (.of_forall hp)
+    hk.isCompact_closure
+    (Eventually.frequently (.of_forall fun i j hj ↦ subset_closure (hK i j hj)))
   have h0 : Tendsto (fun i ↦ ((φ i + 1 : ℕ) : ℝ)⁻¹) atTop (𝓝 0) := by
     simpa [one_div, Function.comp_def] using
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hφ.tendsto_atTop
@@ -111,4 +105,4 @@ theorem exists_inv_scale (d : ℕ) (hk : IsCompact K) {ε : ℝ} (hε : 0 < ε) 
   have := ge_of_tendsto hd (.of_forall fun i ↦ he (φ i))
   exact hε.not_ge (by simpa using this)
 
-end Polynomial.IsPolynomialPath
+end TauCeti.Polynomial.IsPolynomialPath
