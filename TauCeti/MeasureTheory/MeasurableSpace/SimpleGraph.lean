@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 public import TauCeti.MeasureTheory.MeasurableSpace.Relation
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Measurability of connectedness, of infinite components and of being a tree
@@ -68,15 +69,13 @@ theorem measurableSet_setOf_supp_infinite (u : V) :
   have : {G : SimpleGraph V | (G.connectedComponentMk u).supp.Infinite} =
       ⋂ t : Finset V, ⋃ v ∈ (t : Set V)ᶜ, {G | G.Reachable u v} := by
     ext G
-    have hmem (v : V) : v ∈ (G.connectedComponentMk u).supp ↔ G.Reachable u v := by
-      rw [SimpleGraph.ConnectedComponent.mem_supp_iff, SimpleGraph.ConnectedComponent.eq,
-        SimpleGraph.reachable_comm]
     simp only [mem_ofPred_eq, mem_iInter, mem_iUnion, mem_compl_iff, Finset.mem_coe, exists_prop]
     refine ⟨fun h t => ?_, fun h hfin => ?_⟩
     · obtain ⟨v, hv, hvt⟩ := h.exists_notMem_finset t
-      exact ⟨v, hvt, (hmem v).1 hv⟩
+      exact ⟨v, hvt, SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff.1 hv⟩
     · obtain ⟨v, hvt, huv⟩ := h hfin.toFinset
-      exact hvt (hfin.mem_toFinset.2 ((hmem v).2 huv))
+      exact hvt (hfin.mem_toFinset.2
+        (SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff.2 huv))
   rw [this]
   exact .iInter fun t => .biUnion (to_countable _) fun v _ => measurableSet_setOf_reachable u v
 
