@@ -8,7 +8,9 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Sheppard
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
@@ -140,8 +142,8 @@ theorem map_pair_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
   have h := map_comp_multivariateGaussian 0 hC ![i, j]
   rw [submatrix_pair_eq_corrMatrix2 hC hi hj] at h
   convert h using 2
-  · ext x k
-    fin_cases k <;> simp
+  · funext x
+    exact congrArg (WithLp.toLp 2) (Matrix.comp_vec2 x.ofLp i j).symm
   · ext
     simp
 
@@ -205,8 +207,7 @@ theorem measureReal_neg_pos_multivariateGaussian {ι : Type*} [Fintype ι] [Deci
     {C : Matrix ι ι ℝ} (hC : C.PosSemidef) {i j : ι} (hi : C i i = 1) (hj : C j j = 1) :
     (multivariateGaussian 0 C).real {x | x i < 0 ∧ 0 < x j} =
       1 / 4 - arcsin (C i j) / (2 * π) := by
-  have hρ : |C i j| ≤ 1 := posSemidef_corrMatrix2_iff.1
-    (submatrix_pair_eq_corrMatrix2 hC hi hj ▸ hC.submatrix ![i, j])
+  have hρ : |C i j| ≤ 1 := by simpa using hC.norm_le_one_of_apply_self_eq_one hi hj
   rw [← measureReal_neg_pos_quadrant_multivariateGaussian hρ,
     ← map_pair_multivariateGaussian hC hi hj,
     map_measureReal_apply (by fun_prop) (EuclideanSpace.measurableSet_setOf_neg_and_pos 0 1)]
