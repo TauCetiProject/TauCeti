@@ -1,0 +1,152 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.SpecialFunctions.Arsinh
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Function.Jacobian
+
+/-!
+# Radial integrals over the shell `0 < x² - y² < 1`
+
+For the radii `x, y > 0` of two complex numbers, the region `0 < x² - y² < 1` is the radial part of
+the shell `0 < |z|² - |w|² < 1` in `ℂ²`. This file computes the integral over that region, with the
+polar weight `x y dx dy`, of a function of the normalized radius `q = y / √(x² - y²)`: it is
+`16⁻¹ ∫ sinh t f (sinh (t / 2)) dt` over `t > 0`. The substitutions are `s = x² - y²`, then
+`y = √s q`, then `q = sinh (t / 2)`; each of them is a theorem for an arbitrary function
+`f : ℝ → ℝ≥0∞`.
+
+## Main results
+
+* `TauCeti.lintegral_shell_first_radius`: the substitution `s = x² - y²` in the first radius.
+* `TauCeti.lintegral_shell_second_radius`: the substitution `y = √s q` in the second radius.
+* `TauCeti.lintegral_radius_eq_lintegral_boost`: the substitution `q = sinh (t / 2)`.
+* `TauCeti.lintegral_shell_radii`: the three together.
+
+Adapted from B. Braams, `lean-SFVK`, `SFVK/SU11/Coordinates.lean`
+<https://github.com/bjbraams/lean-SFVK>.
+-/
+
+public section
+
+open MeasureTheory Set
+open scoped ENNReal
+
+namespace TauCeti
+
+/-- The substitution `s = x² - y²` in the first radius. -/
+theorem lintegral_shell_first_radius (y : ℝ) (f : ℝ → ℝ≥0∞) :
+    (∫⁻ x in Ioo y (Real.sqrt (1 + y ^ 2)),
+      ENNReal.ofReal x * ENNReal.ofReal y * f (y / Real.sqrt (x ^ 2 - y ^ 2))) =
+    ∫⁻ s in Ioo (0 : ℝ) 1, ENNReal.ofReal (y / 2) * f (y / Real.sqrt s) := by
+  rcases le_or_gt y 0 with hy | hy
+  · simp [ENNReal.ofReal_of_nonpos hy,
+      ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hy zero_le_two)]
+  have hu : Real.sqrt (1 + y ^ 2) ^ 2 = 1 + y ^ 2 := Real.sq_sqrt (by positivity)
+  have huy : y ≤ Real.sqrt (1 + y ^ 2) := by nlinarith [Real.sqrt_nonneg (1 + y ^ 2)]
+  have hmono : StrictMonoOn (fun x : ℝ ↦ x ^ 2 - y ^ 2) (Icc y (Real.sqrt (1 + y ^ 2))) :=
+    fun x hx x' hx' hlt ↦
+      sub_lt_sub_right ((sq_lt_sq₀ (hy.le.trans hx.1) (hy.le.trans hx'.1)).mpr hlt) _
+  have himage : (fun x : ℝ ↦ x ^ 2 - y ^ 2) '' Ioo y (Real.sqrt (1 + y ^ 2)) = Ioo 0 1 := by
+    rw [(by fun_prop : Continuous fun x : ℝ ↦ x ^ 2 - y ^ 2).continuousOn.image_Ioo_of_strictMonoOn
+      huy hmono, sub_self, hu, add_sub_cancel_right]
+  rw [← himage, lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioo
+    (f' := fun x ↦ 2 * x) _ (hmono.monotoneOn.mono Ioo_subset_Icc_self)]
+  · refine setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
+    have hprod : ENNReal.ofReal (2 * x) * ENNReal.ofReal (y / 2) =
+        ENNReal.ofReal x * ENNReal.ofReal y := by
+      rw [← ENNReal.ofReal_mul (by linarith [hx.1]), ← ENNReal.ofReal_mul (by linarith [hx.1])]
+      ring_nf
+    simp only [← mul_assoc, hprod]
+  · intro x _
+    simpa only [Nat.cast_ofNat, Nat.reduceSub, pow_one] using
+      ((hasDerivAt_pow 2 x).sub_const (y ^ 2)).hasDerivWithinAt
+
+/-- The substitution `y = √s q` in the second radius. -/
+theorem lintegral_shell_second_radius {s : ℝ} (hs : 0 < s) (f : ℝ → ℝ≥0∞) :
+    (∫⁻ y in Ioi (0 : ℝ), ENNReal.ofReal (y / 2) * f (y / Real.sqrt s)) =
+      ENNReal.ofReal (s / 2) * ∫⁻ q in Ioi (0 : ℝ), ENNReal.ofReal q * f q := by
+  have hr : 0 < Real.sqrt s := Real.sqrt_pos.2 hs
+  have himage : (Real.sqrt s * ·) '' Ioi (0 : ℝ) = Ioi 0 := by
+    ext y
+    refine ⟨fun ⟨q, hq, hy⟩ ↦ hy ▸ mul_pos hr hq, fun hy ↦ ⟨y / Real.sqrt s, div_pos hy hr, ?_⟩⟩
+    field_simp
+  conv_lhs => rw [← himage]
+  rw [lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioi
+    (f' := fun _ ↦ Real.sqrt s) _ (fun _ _ _ _ h ↦ mul_le_mul_of_nonneg_left h hr.le),
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  · refine setLIntegral_congr_fun measurableSet_Ioi fun q _ ↦ ?_
+    have hcancel : Real.sqrt s * q / Real.sqrt s = q := by field_simp
+    have hprod : ENNReal.ofReal (Real.sqrt s) * ENNReal.ofReal (Real.sqrt s * q / 2) =
+        ENNReal.ofReal (s / 2) * ENNReal.ofReal q := by
+      rw [← ENNReal.ofReal_mul hr.le, ← ENNReal.ofReal_mul (by positivity : 0 ≤ s / 2)]
+      congr 1
+      linear_combination q / 2 * Real.mul_self_sqrt hs.le
+    simp only [hcancel, ← mul_assoc, hprod]
+  · intro q _
+    simpa only [mul_one, id_eq] using ((hasDerivAt_id q).const_mul (Real.sqrt s)).hasDerivWithinAt
+
+/-- The substitution `q = sinh (t / 2)` from the normalized radius to the boost parameter. -/
+theorem lintegral_radius_eq_lintegral_boost (f : ℝ → ℝ≥0∞) :
+    (∫⁻ q in Ioi (0 : ℝ), ENNReal.ofReal q * f q) =
+      ENNReal.ofReal 4⁻¹ *
+        ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.sinh t) * f (Real.sinh (t / 2)) := by
+  have himage : (fun t ↦ Real.sinh (t / 2)) '' Ioi 0 = Ioi 0 := by
+    ext q
+    refine ⟨fun ⟨t, ht, hq⟩ ↦ hq ▸ Real.sinh_pos_iff.mpr (half_pos ht), fun hq ↦
+      ⟨2 * Real.arsinh q, mul_pos two_pos (Real.arsinh_pos_iff.mpr hq), ?_⟩⟩
+    simp only [mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℝ) ≠ 0), Real.sinh_arsinh]
+  conv_lhs => rw [← himage]
+  rw [lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioi
+    (f' := fun t ↦ Real.cosh (t / 2) / 2) _
+    (fun _ _ _ _ h ↦ Real.sinh_le_sinh.mpr (div_le_div_of_nonneg_right h two_pos.le)),
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  · refine setLIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+    have hs : Real.sinh t = 2 * Real.sinh (t / 2) * Real.cosh (t / 2) := by
+      rw [← Real.sinh_two_mul, mul_div_cancel₀ t two_ne_zero]
+    have hprod : ENNReal.ofReal (Real.cosh (t / 2) / 2) * ENNReal.ofReal (Real.sinh (t / 2)) =
+        ENNReal.ofReal 4⁻¹ * ENNReal.ofReal (Real.sinh t) := by
+      rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by norm_num), hs]
+      ring_nf
+    simp only [← mul_assoc, hprod]
+  · intro t _
+    simpa only [div_eq_mul_inv, one_mul, mul_comm, id_eq] using
+      ((hasDerivAt_id t).div_const 2).sinh.hasDerivWithinAt
+
+/-- The radial part of the shell measure in polar coordinates is `16⁻¹ sinh t dt`. -/
+theorem lintegral_shell_radii {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+    (∫⁻ y in Ioi (0 : ℝ), ∫⁻ x in Ioo y (Real.sqrt (1 + y ^ 2)),
+      ENNReal.ofReal x * ENNReal.ofReal y * f (y / Real.sqrt (x ^ 2 - y ^ 2))) =
+      ENNReal.ofReal 16⁻¹ *
+        ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.sinh t) * f (Real.sinh (t / 2)) := by
+  have hmeas : Measurable (fun p : ℝ × ℝ ↦
+      ENNReal.ofReal (p.1 / 2) * f (p.1 / Real.sqrt p.2)) := by fun_prop
+  have hscale : (∫⁻ s in Ioo (0 : ℝ) 1, ENNReal.ofReal (s / 2)) = ENNReal.ofReal 4⁻¹ := by
+    rw [restrict_Ioo_eq_restrict_Ioc, ← ofReal_integral_eq_lintegral_ofReal
+      ((by fun_prop : Continuous fun s : ℝ ↦ s / 2).intervalIntegrable 0 1).1,
+      ← intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_div, integral_id]
+    · norm_num
+    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
+      exact div_nonneg hs.1.le two_pos.le
+  calc
+    _ = ∫⁻ y in Ioi (0 : ℝ), ∫⁻ s in Ioo (0 : ℝ) 1,
+        ENNReal.ofReal (y / 2) * f (y / Real.sqrt s) :=
+      setLIntegral_congr_fun measurableSet_Ioi fun y _ ↦ lintegral_shell_first_radius y f
+    _ = ∫⁻ s in Ioo (0 : ℝ) 1, ∫⁻ y in Ioi (0 : ℝ),
+        ENNReal.ofReal (y / 2) * f (y / Real.sqrt s) :=
+      lintegral_lintegral_swap hmeas.aemeasurable
+    _ = ∫⁻ s in Ioo (0 : ℝ) 1,
+        ENNReal.ofReal (s / 2) * ∫⁻ q in Ioi (0 : ℝ), ENNReal.ofReal q * f q :=
+      setLIntegral_congr_fun measurableSet_Ioo fun s hs ↦
+        lintegral_shell_second_radius hs.1 f
+    _ = _ := by
+      rw [lintegral_mul_const'' _ (by fun_prop), hscale, lintegral_radius_eq_lintegral_boost f,
+        ← mul_assoc, ← ENNReal.ofReal_mul (by norm_num)]
+      norm_num
+
+end TauCeti

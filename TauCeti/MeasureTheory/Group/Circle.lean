@@ -40,7 +40,8 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
 * `TauCeti.measurePreserving_circleExp_restrict_Ico`,
   `TauCeti.measurePreserving_circleExp_restrict_Ioo`,
   `TauCeti.measurePreserving_circleExp_half_restrict_Ico`: the angular parametrization on other
-  period intervals, and the half-angle parametrization, which winds twice.
+  period intervals, and the half-angle parametrization `γ ↦ exp (i γ / 2)`, which gives twice
+  arclength on an interval of length `4π`.
 * `TauCeti.measurePreserving_circleExp_add_half_sub_half`: the half-sum and half-difference
   phases `(exp (i (α + γ) / 2), exp (i (α - γ) / 2))` send Lebesgue measure on
   `[0, 2π) × [-2π, 2π)` to twice the product of the arclength measures.
@@ -202,7 +203,8 @@ instance isMulLeftInvariant_circleArcLength : circleArcLength.IsMulLeftInvariant
 instance isInvInvariant_circleArcLength : circleArcLength.IsInvInvariant := by
   refine ⟨?_⟩
   have hexp := measurePreserving_circleExp_restrict_Ioc (-π)
-  rw [show -π + 2 * π = π by ring, ← restrict_Ioo_eq_restrict_Ioc] at hexp
+  have hπ : -π + 2 * π = π := by ring
+  rw [hπ, ← restrict_Ioo_eq_restrict_Ioc] at hexp
   have hpre : Neg.neg ⁻¹' Ioo (-π) π = Ioo (-π) π := by
     ext θ
     simp only [mem_preimage, mem_Ioo]
@@ -230,7 +232,8 @@ theorem measurePreserving_circleExp_restrict_Ioo (a : ℝ) :
   exact measurePreserving_circleExp_restrict_Ioc a
 
 /-- The half-angle parametrization `γ ↦ exp (i γ / 2)` sends Lebesgue measure on
-`[2a, 2a + 4π)` to twice arclength: it winds twice around the circle. -/
+`[2a, 2a + 4π)` to twice arclength. The factor `2` is that of the substitution `γ = 2 θ`,
+`dγ = 2 dθ`; on this interval the parametrization winds once around the circle. -/
 theorem measurePreserving_circleExp_half_restrict_Ico (a : ℝ) :
     MeasurePreserving (fun γ : ℝ ↦ Circle.exp (γ / 2))
       (volume.restrict (Ico (2 * a) (2 * a + 4 * π))) ((2 : ℝ≥0∞) • circleArcLength) := by
@@ -264,7 +267,9 @@ theorem measurePreserving_circleExp_add_half_sub_half :
   have hγ : MeasurePreserving (fun γ : ℝ ↦ Circle.exp (γ / 2))
       (volume.restrict (Ico (-(2 * π)) (2 * π))) ((2 : ℝ≥0∞) • circleArcLength) := by
     have h := measurePreserving_circleExp_half_restrict_Ico (-π)
-    rwa [show 2 * -π = -(2 * π) by ring, show -(2 * π) + 4 * π = 2 * π by ring] at h
+    have hleft : 2 * -π = -(2 * π) := by ring
+    have hright : -(2 * π) + 4 * π = 2 * π := by ring
+    rwa [hleft, hright] at h
   -- For a fixed first angle, the half-sum phase is a rotation of the half-angle phase.
   have hskew : MeasurePreserving (fun p : ℝ × ℝ ↦ (Circle.exp p.1, Circle.exp ((p.1 + p.2) / 2)))
       ((volume.restrict (Ico 0 (2 * π))).prod (volume.restrict (Ico (-(2 * π)) (2 * π))))

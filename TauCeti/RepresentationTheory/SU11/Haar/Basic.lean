@@ -7,11 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.RepresentationTheory.SU11.Euler
-public import TauCeti.RepresentationTheory.SU11.HaarShell
-import Mathlib.Analysis.SpecialFunctions.Arsinh
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import TauCeti.RepresentationTheory.SU11.Haar.Shell
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Group.Circle
+import TauCeti.MeasureTheory.Integral.HyperbolicShell
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -25,8 +26,9 @@ Vilenkin and Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 
 p. 275, with the Euler angles of §6.1.1 (10)–(12), p. 271.
 
 The proof compares `eulerHaar` with the two-sided Haar measure `SU11.ambientShellMeasure` of
-`TauCeti/RepresentationTheory/SU11/HaarShell.lean`: in complex polar coordinates on both entries
-of a column, the shell measure separates into the radial density `sinh t dt / 16` and the
+`TauCeti/RepresentationTheory/SU11/Haar/Shell.lean`: in complex polar coordinates on both entries
+of a column, the shell measure separates into the radial density `sinh t dt / 16`
+(`TauCeti.lintegral_shell_radii`) and the
 product of the arclength measures of the two phases, and so does `eulerHaar`, through the
 half-sum and half-difference phases `(α ± γ) / 2` of `Circle`
 (`TauCeti.measurePreserving_circleExp_add_half_sub_half`). Hence
@@ -66,118 +68,6 @@ theorem eulerHaar_def : eulerHaar =
     (ENNReal.ofReal (8 * π ^ 2)⁻¹ •
       (volume.restrict eulerDomain).withDensity (fun p ↦ ENNReal.ofReal (Real.sinh p.2.1))).map
         (fun p ↦ euler p.1 p.2.1 p.2.2) := (rfl)
-
-/-! ### The radial integrals -/
-
-/-- The substitution `s = x² - y²` in the first radius. -/
-private theorem lintegral_shell_first_radius (y : ℝ) (f : ℝ → ℝ≥0∞) :
-    (∫⁻ x in Ioo y (Real.sqrt (1 + y ^ 2)),
-      ENNReal.ofReal x * ENNReal.ofReal y * f (y / Real.sqrt (x ^ 2 - y ^ 2))) =
-    ∫⁻ s in Ioo (0 : ℝ) 1, ENNReal.ofReal (y / 2) * f (y / Real.sqrt s) := by
-  rcases le_or_gt y 0 with hy | hy
-  · simp [ENNReal.ofReal_of_nonpos hy,
-      ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hy zero_le_two)]
-  have hu : Real.sqrt (1 + y ^ 2) ^ 2 = 1 + y ^ 2 := Real.sq_sqrt (by positivity)
-  have huy : y ≤ Real.sqrt (1 + y ^ 2) := by nlinarith [Real.sqrt_nonneg (1 + y ^ 2)]
-  have hmono : StrictMonoOn (fun x : ℝ ↦ x ^ 2 - y ^ 2) (Icc y (Real.sqrt (1 + y ^ 2))) :=
-    fun x hx x' hx' hlt ↦
-      sub_lt_sub_right ((sq_lt_sq₀ (hy.le.trans hx.1) (hy.le.trans hx'.1)).mpr hlt) _
-  have himage : (fun x : ℝ ↦ x ^ 2 - y ^ 2) '' Ioo y (Real.sqrt (1 + y ^ 2)) = Ioo 0 1 := by
-    rw [(by fun_prop : Continuous fun x : ℝ ↦ x ^ 2 - y ^ 2).continuousOn.image_Ioo_of_strictMonoOn
-      huy hmono, sub_self, hu, add_sub_cancel_right]
-  rw [← himage, lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioo
-    (f' := fun x ↦ 2 * x) _ (hmono.monotoneOn.mono Ioo_subset_Icc_self)]
-  · refine setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
-    have hprod : ENNReal.ofReal (2 * x) * ENNReal.ofReal (y / 2) =
-        ENNReal.ofReal x * ENNReal.ofReal y := by
-      rw [← ENNReal.ofReal_mul (by linarith [hx.1]), ← ENNReal.ofReal_mul (by linarith [hx.1])]
-      ring_nf
-    simp only [← mul_assoc, hprod]
-  · intro x _
-    simpa only [Nat.cast_ofNat, Nat.reduceSub, pow_one] using
-      ((hasDerivAt_pow 2 x).sub_const (y ^ 2)).hasDerivWithinAt
-
-/-- The substitution `y = √s q` in the second radius. -/
-private theorem lintegral_shell_second_radius (s : ℝ) (hs : 0 < s) (f : ℝ → ℝ≥0∞) :
-    (∫⁻ y in Ioi (0 : ℝ), ENNReal.ofReal (y / 2) * f (y / Real.sqrt s)) =
-      ENNReal.ofReal (s / 2) * ∫⁻ q in Ioi (0 : ℝ), ENNReal.ofReal q * f q := by
-  have hr : 0 < Real.sqrt s := Real.sqrt_pos.2 hs
-  have himage : (Real.sqrt s * ·) '' Ioi (0 : ℝ) = Ioi 0 := by
-    ext y
-    refine ⟨fun ⟨q, hq, hy⟩ ↦ hy ▸ mul_pos hr hq, fun hy ↦ ⟨y / Real.sqrt s, div_pos hy hr, ?_⟩⟩
-    field_simp
-  conv_lhs => rw [← himage]
-  rw [lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioi
-    (f' := fun _ ↦ Real.sqrt s) _ (fun _ _ _ _ h ↦ mul_le_mul_of_nonneg_left h hr.le),
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  · refine setLIntegral_congr_fun measurableSet_Ioi fun q _ ↦ ?_
-    have hcancel : Real.sqrt s * q / Real.sqrt s = q := by field_simp
-    have hprod : ENNReal.ofReal (Real.sqrt s) * ENNReal.ofReal (Real.sqrt s * q / 2) =
-        ENNReal.ofReal (s / 2) * ENNReal.ofReal q := by
-      rw [← ENNReal.ofReal_mul hr.le, ← ENNReal.ofReal_mul (by positivity : 0 ≤ s / 2)]
-      congr 1
-      linear_combination q / 2 * Real.mul_self_sqrt hs.le
-    simp only [hcancel, ← mul_assoc, hprod]
-  · intro q _
-    simpa only [mul_one, id_eq] using ((hasDerivAt_id q).const_mul (Real.sqrt s)).hasDerivWithinAt
-
-/-- The substitution `q = sinh (t / 2)` from the normalized radius to the boost parameter. -/
-private theorem lintegral_radius_eq_lintegral_boost (f : ℝ → ℝ≥0∞) :
-    (∫⁻ q in Ioi (0 : ℝ), ENNReal.ofReal q * f q) =
-      ENNReal.ofReal 4⁻¹ *
-        ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.sinh t) * f (Real.sinh (t / 2)) := by
-  have himage : (fun t ↦ Real.sinh (t / 2)) '' Ioi 0 = Ioi 0 := by
-    ext q
-    refine ⟨fun ⟨t, ht, hq⟩ ↦ hq ▸ Real.sinh_pos_iff.mpr (half_pos ht), fun hq ↦
-      ⟨2 * Real.arsinh q, mul_pos two_pos (Real.arsinh_pos_iff.mpr hq), ?_⟩⟩
-    simp only [mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℝ) ≠ 0), Real.sinh_arsinh]
-  conv_lhs => rw [← himage]
-  rw [lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioi
-    (f' := fun t ↦ Real.cosh (t / 2) / 2) _
-    (fun _ _ _ _ h ↦ Real.sinh_le_sinh.mpr (div_le_div_of_nonneg_right h two_pos.le)),
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  · refine setLIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    have hs : Real.sinh t = 2 * Real.sinh (t / 2) * Real.cosh (t / 2) := by
-      rw [← Real.sinh_two_mul, mul_div_cancel₀ t two_ne_zero]
-    have hprod : ENNReal.ofReal (Real.cosh (t / 2) / 2) * ENNReal.ofReal (Real.sinh (t / 2)) =
-        ENNReal.ofReal 4⁻¹ * ENNReal.ofReal (Real.sinh t) := by
-      rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by norm_num), hs]
-      ring_nf
-    simp only [← mul_assoc, hprod]
-  · intro t _
-    simpa only [div_eq_mul_inv, one_mul, mul_comm, id_eq] using
-      ((hasDerivAt_id t).div_const 2).sinh.hasDerivWithinAt
-
-/-- The radial part of the shell measure in polar coordinates is `16⁻¹ sinh t dt`. -/
-private theorem lintegral_shell_radii (f : ℝ → ℝ≥0∞) (hf : Measurable f) :
-    (∫⁻ y in Ioi (0 : ℝ), ∫⁻ x in Ioo y (Real.sqrt (1 + y ^ 2)),
-      ENNReal.ofReal x * ENNReal.ofReal y * f (y / Real.sqrt (x ^ 2 - y ^ 2))) =
-      ENNReal.ofReal 16⁻¹ *
-        ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.sinh t) * f (Real.sinh (t / 2)) := by
-  have hmeas : Measurable (fun p : ℝ × ℝ ↦
-      ENNReal.ofReal (p.1 / 2) * f (p.1 / Real.sqrt p.2)) := by fun_prop
-  have hscale : (∫⁻ s in Ioo (0 : ℝ) 1, ENNReal.ofReal (s / 2)) = ENNReal.ofReal 4⁻¹ := by
-    rw [restrict_Ioo_eq_restrict_Ioc, ← ofReal_integral_eq_lintegral_ofReal
-      ((by fun_prop : Continuous fun s : ℝ ↦ s / 2).intervalIntegrable 0 1).1,
-      ← intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_div, integral_id]
-    · norm_num
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-      exact div_nonneg hs.1.le two_pos.le
-  calc
-    _ = ∫⁻ y in Ioi (0 : ℝ), ∫⁻ s in Ioo (0 : ℝ) 1,
-        ENNReal.ofReal (y / 2) * f (y / Real.sqrt s) :=
-      setLIntegral_congr_fun measurableSet_Ioi fun y _ ↦ lintegral_shell_first_radius y f
-    _ = ∫⁻ s in Ioo (0 : ℝ) 1, ∫⁻ y in Ioi (0 : ℝ),
-        ENNReal.ofReal (y / 2) * f (y / Real.sqrt s) :=
-      lintegral_lintegral_swap hmeas.aemeasurable
-    _ = ∫⁻ s in Ioo (0 : ℝ) 1,
-        ENNReal.ofReal (s / 2) * ∫⁻ q in Ioi (0 : ℝ), ENNReal.ofReal q * f q :=
-      setLIntegral_congr_fun measurableSet_Ioo fun s hs ↦
-        lintegral_shell_second_radius s hs.1 f
-    _ = _ := by
-      rw [lintegral_mul_const'' _ (by fun_prop), hscale, lintegral_radius_eq_lintegral_boost f,
-        ← mul_assoc, ← ENNReal.ofReal_mul (by norm_num)]
-      norm_num
 
 /-! ### Polar coordinates on `SU(1,1)` -/
 
@@ -273,8 +163,9 @@ the product of the arclength measures. -/
 private theorem lintegral_polar_angles (F : Circle × Circle → ℝ≥0∞) (hF : Measurable F) :
     (∫⁻ θ in Ioo (-π) π ×ˢ Ioo (-π) π, F (Circle.exp θ.1, (Circle.exp θ.2)⁻¹)) =
       ∫⁻ w, F w ∂circleArcLength.prod circleArcLength := by
+  have hπ : -π + 2 * π = π := by ring
   have h₁ : MeasurePreserving Circle.exp (volume.restrict (Ioo (-π) π)) circleArcLength := by
-    simpa only [show -π + 2 * π = π by ring] using measurePreserving_circleExp_restrict_Ioo (-π)
+    simpa only [hπ] using measurePreserving_circleExp_restrict_Ioo (-π)
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict]
   exact (h₁.prod ((Measure.measurePreserving_inv circleArcLength).comp h₁)).lintegral_comp hF
 
@@ -395,9 +286,26 @@ private theorem lintegral_ambientShellMeasure (f : SU11 → ℝ≥0∞) (hf : Me
       dsimp only
       rw [lintegral_indicator measurableSet_Ioo, Measure.restrict_restrict measurableSet_Ioo,
         inter_eq_left.mpr fun _ (hx : _ ∈ Ioo _ _) ↦ hy.trans hx.1]
-    _ = _ := lintegral_shell_radii _ (measurable_phaseIntegral hf)
+    _ = _ := lintegral_shell_radii (measurable_phaseIntegral hf)
 
 /-! ### The Euler measure in polar coordinates -/
+
+/-- The `eulerHaar` integrand in the coordinates `(t, α, γ)`, with the boost parameter first. -/
+private def eulerHaarIntegrand (f : SU11 → ℝ≥0∞) (q : ℝ × ℝ × ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal (Real.sinh q.1) *
+    f (boostPolar (q.1, Circle.exp ((q.2.1 + q.2.2) / 2), Circle.exp ((q.2.1 - q.2.2) / 2)))
+
+private theorem measurable_eulerHaarIntegrand {f : SU11 → ℝ≥0∞} (hf : Measurable f) :
+    Measurable (eulerHaarIntegrand f) :=
+  (by fun_prop : Measurable fun q : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sinh q.1)).mul
+    (hf.comp (measurable_boostPolar.comp (Continuous.measurable (by fun_prop))))
+
+/-- The density `sinh t` times `f` at the Euler element is the integrand `eulerHaarIntegrand`. -/
+private theorem mul_euler_eq_eulerHaarIntegrand (f : SU11 → ℝ≥0∞) (p : ℝ × ℝ × ℝ) :
+    ((fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sinh p.2.1)) *
+      fun p : ℝ × ℝ × ℝ ↦ f (euler p.1 p.2.1 p.2.2)) p =
+        eulerHaarIntegrand f (p.2.1, p.1, p.2.2) := by
+  simp only [Pi.mul_apply, eulerHaarIntegrand, euler_eq_boostPolar]
 
 /-- **`eulerHaar` in polar coordinates**: radial density `(4π²)⁻¹ sinh t dt` and the product of
 the arclength measures of the phases. -/
@@ -423,16 +331,11 @@ private theorem lintegral_eulerHaar (f : SU11 → ℝ≥0∞) (hf : Measurable f
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict] at hphase
   have hphaseInt (t : ℝ) : Measurable fun w : Circle × Circle ↦ f (boostPolar (t, w)) :=
     hf.comp (measurable_boostPolar.comp measurable_prodMk_left)
-  let H : ℝ × ℝ × ℝ → ℝ≥0∞ := fun q ↦ ENNReal.ofReal (Real.sinh q.1) *
-    f (boostPolar (q.1, Circle.exp ((q.2.1 + q.2.2) / 2), Circle.exp ((q.2.1 - q.2.2) / 2)))
-  have hH : Measurable H := by
-    refine (by fun_prop : Measurable fun q : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sinh q.1)).mul
-      (hf.comp (measurable_boostPolar.comp ?_))
-    exact (Continuous.measurable (by fun_prop))
-  have hinner (t : ℝ) : ∫⁻ q, H (t, q) ∂μα.prod μγ =
+  have hH := measurable_eulerHaarIntegrand hf
+  have hinner (t : ℝ) : ∫⁻ q, eulerHaarIntegrand f (t, q) ∂μα.prod μγ =
       2 * (ENNReal.ofReal (Real.sinh t) * phaseIntegral f (Real.sinh (t / 2))) := by
     have h := hphase.lintegral_comp (hphaseInt t)
-    simp only [H]
+    simp only [eulerHaarIntegrand]
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, lintegral_smul_measure, smul_eq_mul,
       phaseIntegral]
     simp only [boostPolar]
@@ -441,8 +344,7 @@ private theorem lintegral_eulerHaar (f : SU11 → ℝ≥0∞) (hf : Measurable f
     lintegral_withDensity_eq_lintegral_mul _
       (f := fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sinh p.2.1)) (by fun_prop)
       (g := fun p ↦ f (euler p.1 p.2.1 p.2.2)) (hf.comp continuous_euler.measurable),
-    hD, lintegral_congr fun p ↦ show _ = H (p.2.1, p.1, p.2.2) by
-      simp only [Pi.mul_apply, H, euler_eq_boostPolar],
+    hD, lintegral_congr (mul_euler_eq_eulerHaarIntegrand f),
     hswap.lintegral_comp hH, lintegral_prod _ hH.aemeasurable, lintegral_congr hinner,
     lintegral_const_mul' _ _ (by finiteness), smul_eq_mul, ← mul_assoc,
     ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity)]
@@ -477,8 +379,11 @@ theorem eulerHaar_setOf_norm_entryB_le {T : ℝ} (hT : 0 ≤ T) :
       intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ Real.hasDerivAt_cosh t)
         (Real.continuous_sinh.intervalIntegrable 0 T), Real.cosh_zero]
   have hK : ENNReal.ofReal (4 * π ^ 2)⁻¹ * ENNReal.ofReal (2 * π) ^ 2 = 1 := by
-    rw [← ENNReal.ofReal_pow Real.two_pi_pos.le, ← ENNReal.ofReal_mul (by positivity),
-      show (4 * π ^ 2)⁻¹ * (2 * π) ^ 2 = 1 by field_simp; ring, ENNReal.ofReal_one]
+    have hπ : (4 * π ^ 2)⁻¹ * (2 * π) ^ 2 = 1 := by
+      field_simp
+      ring
+    rw [← ENNReal.ofReal_pow Real.two_pi_pos.le, ← ENNReal.ofReal_mul (by positivity), hπ,
+      ENNReal.ofReal_one]
   calc
     _ = ENNReal.ofReal (4 * π ^ 2)⁻¹ * ∫⁻ t in Ioi 0, (Iic T).indicator
           (fun t ↦ ENNReal.ofReal (2 * π) ^ 2 * ENNReal.ofReal (Real.sinh t)) t := by

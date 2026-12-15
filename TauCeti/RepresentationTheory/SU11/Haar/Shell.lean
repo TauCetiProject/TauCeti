@@ -96,17 +96,20 @@ private theorem ambientProject_of_pos (z : Fin 2 → ℂ) (h : 0 < ambientDeterm
   simp only [ambientProject, h, ↓reduceDIte]
 
 /-- The upper-left entry of the normalization of a column of positive determinant. -/
+@[simp]
 theorem entryA_ambientProject (z : Fin 2 → ℂ) (h : 0 < ambientDeterminant z) :
     (ambientProject z).entryA = z 0 / (Real.sqrt (ambientDeterminant z) : ℂ) := by
   rw [ambientProject_of_pos z h, entryA_ofPair]
 
 /-- Outside the region of positive determinant the normalization is `1`. -/
+@[simp]
 theorem ambientProject_of_nonpos (z : Fin 2 → ℂ) (h : ambientDeterminant z ≤ 0) :
     ambientProject z = 1 := by
   simp only [ambientProject, h.not_gt, ↓reduceDIte]
 
 /-- The upper-right entry of the normalization of a column. For `ambientDeterminant z ≤ 0` both
 sides are `0`, the right side because `Real.sqrt` vanishes there. -/
+@[simp]
 theorem entryB_ambientProject (z : Fin 2 → ℂ) :
     (ambientProject z).entryB = conj (z 1) / (Real.sqrt (ambientDeterminant z) : ℂ) := by
   by_cases h : 0 < ambientDeterminant z
