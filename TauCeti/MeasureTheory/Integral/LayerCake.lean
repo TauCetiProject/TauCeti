@@ -1301,9 +1301,14 @@ theorem max_sub_zero {ρ : Measure ℝ} (hρ : Integrable id ρ) {t : ℝ}
 theorem integral_max_sub_zero_eq_integral_measureReal_Ioi {ρ : Measure ℝ} {t : ℝ}
     (hf : Integrable (fun x ↦ max (x - t) 0) ρ) :
     ∫ x, max (x - t) 0 ∂ρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s)) := by
-  rw [hf.integral_eq_integral_meas_lt (ae_of_all _ fun _ ↦ le_max_right _ _)]
-  exact setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ by
-    simp only [TauCeti.setOf_lt_max_sub_zero hs.le]
+  have hm : Measurable fun s ↦ ρ (Ioi (t + s)) :=
+    Antitone.measurable fun a b hab ↦ measure_mono (Ioi_subset_Ioi (by linarith))
+  rw [integral_eq_lintegral_of_nonneg_ae (f := fun x ↦ max (x - t) 0)
+    (ae_of_all _ fun _ ↦ le_max_right _ _) hf.aestronglyMeasurable,
+    TauCeti.lintegral_max_sub_zero_eq_lintegral_measure_Ioi]
+  refine (integral_toReal hm.aemeasurable (ae_lt_top hm ?_)).symm
+  rw [← TauCeti.lintegral_max_sub_zero_eq_lintegral_measure_Ioi]
+  exact hf.lintegral_lt_top.ne
 
 /-- If the positive part `(x - t)⁺` is integrable, the shifted real-valued tail is
 integrable over the positive half-line. No finiteness of the measure is required. -/

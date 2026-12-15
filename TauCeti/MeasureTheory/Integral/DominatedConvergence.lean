@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -40,10 +41,10 @@ integrals converge to the integral of `φ` as `a → -∞`.
 * `MeasureTheory.Integrable.comp_max`: the truncation `φ (max x a)` of a function `φ`
   integrable under a measure on a linear order is integrable, if `(-∞, a)` is null measurable and
   has finite mass.
-* `Monotone.integral_comp_max_eq`, `Monotone.tendsto_integral_comp_max_atBot`: for an integrable
-  nondecreasing `φ`, the integral of `φ (max x a)` under a finite measure as its total mass times
-  `φ a` plus a lower integral, and the convergence of the integral of `φ (max x a)` to `∫ φ` as
-  `a → -∞` for a measure finite on some `(-∞, b)`.
+* `Monotone.integral_comp_max_eq`, `Monotone.tendsto_integral_comp_max_atBot`: for nondecreasing
+  `φ`, the integral of an integrable truncation under a finite measure as its total mass times
+  `φ a` plus a lower integral, and convergence to `∫ φ` as `a → -∞` when `φ` is integrable
+  and the measure is finite on some `(-∞, b)`.
 * `TauCeti.tendsto_integral_mul_of_dominated_away`: dominated convergence for a family multiplied
   by a fixed weight, with domination and convergence away from a null point.
 * `TauCeti.tendsto_integral_mul_of_bounded_cutoff`: multiplying an integrable function by bounded
@@ -96,7 +97,7 @@ public section
 
 namespace TauCeti
 
-open Filter MeasureTheory Topology Set Metric Function
+open Filter _root_.MeasureTheory Topology Set Metric Function
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
@@ -629,18 +630,13 @@ open Filter MeasureTheory Set Topology
 
 variable {α : Type*} [LinearOrder α] [MeasurableSpace α] {ρ : Measure α} {φ : α → ℝ}
 
-/-- For a nondecreasing `φ` on a linear order, integrable under a finite measure `ρ`, and every
-`a`, `∫ φ (max x a) dρ = ρ(univ) φ a + ∫⁻ (φ (max x a) - φ a) dρ`. -/
-theorem integral_comp_max_eq [IsFiniteMeasure ρ] (hφ : Monotone φ) (hφρ : Integrable φ ρ)
-    (a : α) : ∫ x, φ (max x a) ∂ρ =
-      ρ.real univ * φ a + (∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ρ).toReal := by
-  have hi : Integrable (fun x ↦ φ (max x a)) ρ := by
-    simp only [hφ.map_max]
-    exact hφρ.sup (integrable_const (φ a))
-  rw [← integral_eq_lintegral_of_nonneg_ae
-    (ae_of_all _ fun x ↦ sub_nonneg.2 (hφ (le_max_right x a)))
-    (hi.sub (integrable_const _)).aestronglyMeasurable,
-    integral_sub hi (integrable_const _), integral_const, smul_eq_mul, add_sub_cancel]
+/-- For nondecreasing `φ` on a linear order, if the truncation at `a` is integrable under a
+finite measure `ρ`, its integral splits into a constant term and the lower integral above `φ a`. -/
+theorem integral_comp_max_eq [IsFiniteMeasure ρ] (hφ : Monotone φ) {a : α}
+    (hi : Integrable (fun x ↦ φ (max x a)) ρ) :
+    ∫ x, φ (max x a) ∂ρ =
+      ρ.real univ * φ a + (∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ρ).toReal :=
+  hi.integral_eq_const_add_lintegral_sub (ae_of_all _ fun x ↦ hφ (le_max_right x a))
 
 /-- For a nondecreasing `φ` on a linear order with countably generated `atBot`, integrable under a
 measure `ρ` with finite mass on some `(-∞, b)`, `∫ φ (max x a) dρ → ∫ φ dρ` as `a → -∞`. -/
