@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Algebra.Notation.Support
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -35,7 +36,7 @@ theorem norm_mellin_sq_le_of_support_subset_Icc (hb : 0 < b)
   have hK : ContinuousOn (fun t : ℝ ↦ t ^ (s.re - 1)) (Icc b c) :=
     continuousOn_id.rpow_const fun t ht ↦ Or.inl (hb.trans_le ht.1).ne'
   have hK₂ : MemLp (fun t : ℝ ↦ t ^ (s.re - 1)) 2 (volume.restrict (Icc b c)) :=
-    hK.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Icc Subset.rfl 2
+    hK.memLp_restrict_Icc 2
   have h := norm_mellin_indicator_le_integral_rpow_mul_norm f measurableSet_Icc hsub s
   rw [indicator_eq_self.mpr hs] at h
   refine (pow_le_pow_left₀ (norm_nonneg _) h 2).trans ?_
@@ -46,18 +47,13 @@ theorem norm_mellin_sq_le_of_support_subset_Icc (hb : 0 < b)
   · exact setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦ by
       simp [Function.notMem_support.mp (mt (@hs t) ht)]
 
-private theorem eq_zero_or_le_of_support_subset_Icc {F : Type*} [Zero F] {f : ℝ → F}
-    (hs : Function.support f ⊆ Icc b c) : f = 0 ∨ b ≤ c :=
-  or_iff_not_imp_left.mpr fun hne ↦
-    nonempty_Icc.mp ((Function.support_nonempty_iff.mpr hne).mono hs)
-
 /-- On the critical line, the Cauchy–Schwarz constant is the logarithmic length
 of the support interval. -/
 theorem norm_mellin_one_half_add_mul_I_sq_le {a : ℝ} (hb : 0 < b)
     (hf : MemLp f 2 (volume.restrict (Icc b (b * Real.exp a))))
     (hs : Function.support f ⊆ Icc b (b * Real.exp a)) (v : ℝ) :
     ‖mellin f (1 / 2 + v * Complex.I)‖ ^ 2 ≤ a * ∫ t, ‖f t‖ ^ 2 := by
-  rcases eq_zero_or_le_of_support_subset_Icc hs with rfl | hbc
+  rcases Function.eq_zero_or_le_of_support_subset_Icc hs with rfl | hbc
   · simp [mellin]
   refine (norm_mellin_sq_le_of_support_subset_Icc hb hf hs _).trans_eq ?_
   have he : 2 * ((1 / 2 + v * Complex.I).re - 1) = -1 := by norm_num
@@ -72,7 +68,7 @@ relative length of the support interval, uniformly under dilation. -/
 theorem norm_mellin_zero_mul_norm_mellin_one_le (hb : 0 < b)
     (hf : MemLp f 2 (volume.restrict (Icc b c))) (hs : Function.support f ⊆ Icc b c) :
     ‖mellin f 0‖ * ‖mellin f 1‖ ≤ (c - b) / b * ∫ t, ‖f t‖ ^ 2 := by
-  rcases eq_zero_or_le_of_support_subset_Icc hs with rfl | hbc
+  rcases Function.eq_zero_or_le_of_support_subset_Icc hs with rfl | hbc
   · simp [mellin]
   have hc := hb.trans_le hbc
   have hE : 0 ≤ ∫ t, ‖f t‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _

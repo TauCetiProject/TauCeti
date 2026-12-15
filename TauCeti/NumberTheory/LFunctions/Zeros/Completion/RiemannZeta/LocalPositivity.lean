@@ -89,13 +89,6 @@ private theorem log_abs_sub_le_re_digamma_one_fourth_add_mul_I :
   rw [Real.log_abs]
   linarith
 
-private theorem tsupport_subset_Ioi_and_memLp {c : ℝ} (hb : 0 < b)
-    (hg : ContinuousOn g (Ioi 0)) (hs : tsupport g ⊆ Icc b c) :
-    tsupport g ⊆ Ioi 0 ∧ MemLp g 2 (volume.restrict (Icc b c)) := by
-  have hsub : Icc b c ⊆ Ioi 0 := Icc_subset_Ici_self.trans (Ici_subset_Ioi.mpr hb)
-  exact ⟨hs.trans hsub, (hg.mono hsub).memLp_restrict_of_subset_isCompact
-    isCompact_Icc measurableSet_Icc Subset.rfl 2⟩
-
 /-- If `g` is supported in an interval of logarithmic length `a`, its normalized digamma
 integral over all real frequencies is at least `(log (1/a) - C) ∫ ‖g‖²`. The constant is
 independent of the location and length of the support interval. -/
@@ -104,7 +97,9 @@ theorem integral_re_digamma_mul_norm_mellin_sq_ge (ha : 0 < a) (hb : 0 < b)
     (Real.log (1 / a) - (Real.log 2 + 20 + 1 / π)) * (∫ t, ‖g t‖ ^ 2) ≤
       1 / (2 * π) * ∫ v : ℝ, (digamma (1 / 4 + v / 2 * I)).re *
         ‖mellin g (1 / 2 + v * I)‖ ^ 2 := by
-  obtain ⟨hpos, h₂⟩ := tsupport_subset_Ioi_and_memLp hb hg.continuousOn hs
+  have hsub : Icc b (b * Real.exp a) ⊆ Ioi 0 := Icc_subset_Ici_self.trans (Ici_subset_Ioi.mpr hb)
+  have hpos := hs.trans hsub
+  have h₂ := (hg.continuousOn.mono hsub).memLp_restrict_Icc (μ := volume) 2
   have hsupp := (subset_tsupport g).trans hs
   have hc : IsCompact (tsupport g ∩ Ioi 0) := by
     rw [inter_eq_self_of_subset_left hpos]
@@ -140,9 +135,10 @@ theorem log_sub_mul_integral_norm_sq_le_pole_add_archimedean (ha : 0 < a)
         Real.log π * (∫ t, ‖g t‖ ^ 2) +
         1 / (2 * π) * ∫ v : ℝ, (digamma (1 / 4 + v / 2 * I)).re *
           ‖mellin g (1 / 2 + v * I)‖ ^ 2 := by
-  have h₂ := (tsupport_subset_Ioi_and_memLp hb hg.continuousOn hs).2
   have hmul : ‖mellin g 0‖ * ‖mellin g 1‖ ≤ ∫ t, ‖g t‖ ^ 2 := by
-    refine (norm_mellin_zero_mul_norm_mellin_one_le hb h₂ ((subset_tsupport g).trans hs)).trans ?_
+    refine (norm_mellin_zero_mul_norm_mellin_one_le hb ?_ ((subset_tsupport g).trans hs)).trans ?_
+    · exact (hg.continuousOn.mono (Icc_subset_Ici_self.trans
+        (Ici_subset_Ioi.mpr hb))).memLp_restrict_Icc 2
     refine mul_le_of_le_one_left (integral_nonneg fun _ ↦ sq_nonneg _) ?_
     rw [div_le_iff₀ hb]
     have h := Real.exp_le_exp.mpr ha₂
