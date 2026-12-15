@@ -21,16 +21,17 @@ The adjacency spectrum of the complete bipartite graph `K_{a,b}`, for `a, b ≥ 
 `K_{r × t}` (`r` parts of size `t`, Mathlib's `completeEquipartiteGraph r t`), for `r, t ≥ 1`, is
 `t(r - 1)`, `0` with multiplicity `r(t - 1)` and `-t` with multiplicity `r - 1`.
 
-Both are read off from a decomposition `A = ∑ θᵢ Eᵢ` of the adjacency matrix along a complete
-family of orthogonal idempotents (`SimpleGraph.adjSpectrum_eq_sum_replicate_rank`): the
-multiplicity of `θᵢ` is the rank of `Eᵢ`, which for an idempotent is its trace. For `K_{a,b}` with parts `X` and `Y`, the `Eᵢ` are the orthogonal projections
-onto the eigenvectors `√b 𝟙_X ± √a 𝟙_Y`, with eigenvalues `±√(ab)`, and onto their orthogonal
-complement, which `A` maps to `0`. For `K_{r × t}` on `Fin r × Fin t`, the adjacency matrix is
-the Kronecker product `A(K_r) ⊗ₖ J_t` (`TauCeti.adjMatrix_completeEquipartiteGraph`). With the
-averaging matrix `P = J / n` (`TauCeti.Matrix.averaging`), `A(K_r) = (r - 1) P_r - (1 - P_r)` and
-`J_t = t P_t`, so the Kronecker products of the idempotents `P, 1 - P` of the two factors
-(`CompleteOrthogonalIdempotents.kronecker`) decompose `A` with the eigenvalues `t(r - 1)`, `0`,
-`-t` and `0`; the rank of each product is the product of the ranks
+Both are read off from a decomposition `A = ∑ θᵢ Eᵢ` of the adjacency matrix along a complete family
+of orthogonal idempotents (`SimpleGraph.adjSpectrum_eq_sum_replicate_rank`): the multiplicity of
+`θᵢ` is the rank of `Eᵢ`, which for an idempotent is its trace. For `K_{a,b}` with parts `X` and
+`Y`, the `Eᵢ` are the orthogonal projections onto the eigenvectors `√b 𝟙_X ± √a 𝟙_Y`, with
+eigenvalues `±√(ab)`, and onto their orthogonal complement, which `A` maps to `0`. For `K_{r × t}`
+on `Fin r × Fin t`, the adjacency matrix is the Kronecker product `A(K_r) ⊗ₖ J_t`
+(`TauCeti.adjMatrix_completeEquipartiteGraph`). With the averaging matrix `P = J / n`
+(`TauCeti.Matrix.averaging`), `A(K_r) = (r - 1) P_r - (1 - P_r)` and `J_t = t P_t`, so the Kronecker
+products of the idempotents `P, 1 - P` of the two factors
+(`CompleteOrthogonalIdempotents.kronecker`) decompose `A` with the eigenvalues `t(r - 1)`, `0`, `-t`
+and `0`; the rank of each product is the product of the ranks
 (`Matrix.IsIdempotentElem.rank_kronecker`).
 
 ## Main results
