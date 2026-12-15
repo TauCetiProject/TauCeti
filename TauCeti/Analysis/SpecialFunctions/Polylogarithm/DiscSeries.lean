@@ -360,34 +360,8 @@ theorem norm_polylog_sub_partialSum_le (n N : ℕ) {r : ℝ} (hr1 : r < 1) {z : 
 `polylog 2 (1 / 2)` within `1 / 8`. -/
 theorem norm_polylog_two_half_sub_half_le :
     ‖polylog 2 (1 / 2) - 1 / 2‖ ≤ 1 / 8 := by
-  have hhalf : ‖(1 / 2 : ℂ)‖ < 1 := by norm_num
-  have htail : HasSum (fun k : ℕ ↦ (1 / 2 : ℂ) ^ (k + 2) / (k + 2 : ℂ) ^ (2 : ℤ))
-      (polylog 2 (1 / 2) - 1 / 2) := by
-    have h := (hasSum_nat_add_iff' 1).mpr (hasSum_polylog 2 hhalf)
-    simp only [Finset.sum_range_one, zero_add, pow_one, Nat.cast_zero, one_zpow, div_one] at h
-    convert h using 1
-    ext k
-    simp only [Nat.add_assoc, zpow_two]
-    push_cast
-    ring
-  have hgeom : HasSum (fun k : ℕ ↦ (1 / 16 : ℝ) * (1 / 2 : ℝ) ^ k) (1 / 8 : ℝ) := by
-    convert (hasSum_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (1 / 2 : ℝ) < 1)).mul_left (1 / 16 : ℝ) using 1
-    norm_num
-  have hterm_le (k : ℕ) :
-      ‖(1 / 2 : ℂ) ^ (k + 2) / (k + 2 : ℂ) ^ (2 : ℤ)‖ ≤ (1 / 16 : ℝ) * (1 / 2 : ℝ) ^ k := by
-    have hk_sq : (4 : ℝ) ≤ ((k : ℝ) + 2) ^ 2 := by nlinarith [Nat.cast_nonneg (α := ℝ) k]
-    have hnorm_half : ‖(1 / 2 : ℂ)‖ = (1 / 2 : ℝ) := by norm_num
-    have hnorm_k : ‖(k + 2 : ℂ)‖ = (k : ℝ) + 2 := by
-      exact_mod_cast Complex.norm_natCast (k + 2)
-    rw [zpow_ofNat, norm_div, norm_pow, norm_pow, hnorm_half, hnorm_k]
-    calc (1 / 2 : ℝ) ^ (k + 2) / ((k : ℝ) + 2) ^ 2
-        ≤ (1 / 2 : ℝ) ^ (k + 2) / 4 := by gcongr
-      _ = (1 / 16 : ℝ) * (1 / 2 : ℝ) ^ k := by ring
-  have hnorm_sum : Summable (fun k : ℕ ↦ ‖(1 / 2 : ℂ) ^ (k + 2) / (k + 2 : ℂ) ^ (2 : ℤ)‖) :=
-    hgeom.summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm_le
-  rw [← htail.tsum_eq]
-  exact (norm_tsum_le_tsum_norm hnorm_sum).trans
-    ((Summable.tsum_le_tsum hterm_le hnorm_sum hgeom.summable).trans hgeom.tsum_eq.le)
+  have h := norm_polylog_sub_partialSum_le 2 1 (r := 1 / 2) (by norm_num) (z := 1 / 2) (by norm_num)
+  norm_num at h ⊢
+  exact h
 
 end TauCeti.Polylog
