@@ -7,19 +7,28 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.SubordinatePartition
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import TauCeti.Data.ENNReal.Inv
+public import TauCeti.MeasureTheory.MeasurableSpace.Prod
+import Mathlib.Probability.ConditionalProbability
 
 /-!
 # Haar measure on a partition atom
 
-Restrict Haar measure to the group elements that stay in the current
-atom. Push this measure forward to the orbit and divide by its mass.
-All evaluations are measurable, even when the label has uncountably
-many values.
+Restrict a measure to the group elements that stay in the current atom.
+Its pushforward under the orbit map and the corresponding conditional
+probability give the comparison measures in the leaf entropy argument.
+The intended measure is Haar measure.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, Invariant measures for actions of unipotent groups over local
+  fields on homogeneous spaces, Invent. Math. 116 (1994), 347–392, §9.3, pp. 381–383,
+  doi:10.1007/BF01231565.
 -/
 
-@[expose] public section
+public section
 
-open MeasureTheory Set
+open MeasureTheory Set ProbabilityTheory
 open scoped ENNReal Topology
 
 namespace TauCeti
@@ -32,76 +41,125 @@ variable {X V Y Z : Type*} [Group V] [MulAction V X] [MeasurableSpace V]
 def leafSet (V : Type*) [Group V] [MulAction V X] (a : X → Y) (x : X) : Set V :=
   {v | a (v • x) = a x}
 
+omit [MeasurableSpace V] in
+@[simp] theorem mem_leafSet {v : V} {a : X → Y} {x : X} :
+    v ∈ leafSet V a x ↔ a (v • x) = a x :=
+  Iff.rfl
+
 /-- Volume of the part of a leaf inside its atom. -/
 noncomputable def leafVolume (m : Measure V) (a : X → Y) (x : X) : ℝ≥0∞ :=
   m (leafSet V a x)
 
+theorem leafVolume_def (m : Measure V) (a : X → Y) (x : X) :
+    leafVolume m a x = m (leafSet V a x) :=
+  (rfl)
+
 variable [MeasurableSpace X]
 
-/-- Haar measure along the orbit, restricted to the current atom. -/
+/-- Push forward the restriction of `m` to the leaf set by the orbit map. -/
 noncomputable def leafMeasure (m : Measure V) (a : X → Y) (x : X) : Measure X :=
   (m.restrict (leafSet V a x)).map (fun v : V ↦ v • x)
 
-/-- The normalized Haar law of the atom through the current point. -/
+/-- Push forward the conditional measure of the leaf set by the orbit map. -/
 noncomputable def normalizedLeaf (m : Measure V) (a : X → Y) (x : X) : Measure X :=
-  (leafVolume m a x)⁻¹ • leafMeasure m a x
+  (ProbabilityTheory.cond m (leafSet V a x)).map (fun v : V ↦ v • x)
 
-variable [MeasurableSMul₂ V X] (m : Measure V) {a : X → Y} {b : X → Z}
+/-- Conditioning before the pushforward divides the leaf measure by its mass. -/
+theorem normalizedLeaf_def [MeasurableSMul V X] (m : Measure V) (a : X → Y) (x : X) :
+    normalizedLeaf m a x = (leafVolume m a x)⁻¹ • leafMeasure m a x := by
+  rw [normalizedLeaf, ProbabilityTheory.cond, Measure.map_smul, leafVolume_def, leafMeasure]
+  exact (measurable_id.smul_const x).aemeasurable
+
+variable [MeasurableSMul V X] (m : Measure V) {a : X → Y} {b : X → Z}
 
 theorem leafMeasure_apply (a : X → Y) (x : X) {s : Set X} (hs : MeasurableSet s) :
     leafMeasure m a x s = m {v : V | v • x ∈ s ∧ a (v • x) = a x} := by
   have hv : Measurable (fun v : V ↦ v • x) := measurable_id.smul_const x
   rw [leafMeasure, Measure.map_apply hv hs, Measure.restrict_apply (hv hs)]
+  -- The preimage intersects the leaf set in precisely these two conditions.
   rfl
 
 theorem normalizedLeaf_apply (a : X → Y) (x : X) {s : Set X} (hs : MeasurableSet s) :
     normalizedLeaf m a x s =
       m {v : V | v • x ∈ s ∧ a (v • x) = a x} / leafVolume m a x := by
-  rw [normalizedLeaf, smul_apply, smul_eq_mul, leafMeasure_apply m a x hs,
-    div_eq_mul_inv, mul_comm]
+  have hv : Measurable (fun v : V ↦ v • x) := measurable_id.smul_const x
+  rw [normalizedLeaf, Measure.map_apply hv hs, cond_apply' (hv hs), inter_comm,
+    leafVolume_def, div_eq_mul_inv, mul_comm]
+  -- Membership in the preimage and in the leaf set gives the two conditions.
+  rfl
 
-theorem leafMeasure_univ (a : X → Y) (x : X) : leafMeasure m a x univ = leafVolume m a x := by
+@[simp] theorem leafMeasure_univ (a : X → Y) (x : X) :
+    leafMeasure m a x univ = leafVolume m a x := by
   rw [leafMeasure_apply m a x MeasurableSet.univ]
   simp [leafVolume, leafSet]
 
+/-- A positive finite leaf volume gives a probability on the orbit. -/
 theorem isProbabilityMeasure_normalizedLeaf {x : X} (hp : leafVolume m a x ≠ 0)
-    (hf : leafVolume m a x ≠ ∞) : IsProbabilityMeasure (normalizedLeaf m a x) where
-  measure_univ := by
-    rw [normalizedLeaf, smul_apply, smul_eq_mul, leafMeasure_univ, ENNReal.inv_mul_cancel hp hf]
+    (hf : leafVolume m a x ≠ ∞) : IsProbabilityMeasure (normalizedLeaf m a x) := by
+  have : IsProbabilityMeasure (ProbabilityTheory.cond m (leafSet V a x)) :=
+    cond_isProbabilityMeasure_of_finite hp hf
+  have hv : Measurable (fun v : V ↦ v • x) := measurable_id.smul_const x
+  exact (Measure.isProbabilityMeasure_map_iff hv.aemeasurable).mpr this
+
+/-- The normalized leaf gives mass one to its measurable orbit when its volume
+is positive and finite. -/
+theorem normalizedLeaf_orbit_self {x : X} (ho : MeasurableSet (MulAction.orbit V x))
+    (hp : leafVolume m a x ≠ 0) (hf : leafVolume m a x ≠ ∞) :
+    normalizedLeaf m a x (MulAction.orbit V x) = 1 := by
+  rw [normalizedLeaf_apply m a x ho]
+  have hset : {v : V | v • x ∈ MulAction.orbit V x ∧ a (v • x) = a x} = leafSet V a x := by
+    ext v
+    simp [MulAction.mem_orbit]
+  rw [hset]
+  exact ENNReal.div_self hp hf
+
+/-- The normalized leaf gives mass zero to a different measurable orbit. -/
+theorem normalizedLeaf_orbit_of_notMem (a : X → Y) {x y : X}
+    (ho : MeasurableSet (MulAction.orbit V x)) (hn : y ∉ MulAction.orbit V x) :
+    normalizedLeaf m a y (MulAction.orbit V x) = 0 := by
+  rw [normalizedLeaf_apply m a y ho]
+  have hset : {v : V | v • y ∈ MulAction.orbit V x ∧ a (v • y) = a y} = ∅ := by
+    apply eq_empty_of_forall_notMem
+    rintro v ⟨hv, -⟩
+    obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp hv
+    exact hn ⟨v⁻¹ * g, by simp only [mul_smul, hg, inv_smul_smul]⟩
+  rw [hset]
+  simp
+
+theorem measurableSet_leafSet [MeasurableSpace Y] [MeasurableSingletonClass Y]
+    (ha : Measurable a) (x : X) : MeasurableSet (leafSet V a x) :=
+  (measurable_id.smul_const x) (ha (measurableSet_singleton (a x)))
 
 section Measurable
 
 variable [MeasurableSpace Y] [MeasurableEq Y] [SFinite m]
 
-omit [SFinite m] in
-theorem measurableSet_leafSet (ha : Measurable a) (x : X) :
-    MeasurableSet (leafSet V a x) :=
-  (measurable_id.smul_const x) (ha (measurableSet_singleton (a x)))
-
-theorem measurable_leafMeasure (ha : Measurable a) : Measurable (leafMeasure m a) := by
+omit [MeasurableSMul V X] in
+/-- For s-finite `m` the restricted orbit measure depends measurably on the base point. -/
+theorem measurable_leafMeasure [MeasurableSMul₂ V X] (ha : Measurable a) :
+    Measurable (leafMeasure m a) := by
   apply Measure.measurable_of_measurable_coe
   intro s hs
-  let F : X → V → ℝ≥0∞ :=
-    fun x ↦ {v : V | v • x ∈ s ∧ a (v • x) = a x}.indicator 1
   have hm : Measurable (fun p : X × V ↦ p.2 • p.1) := measurable_snd.smul measurable_fst
-  have hF : Measurable (Function.uncurry F) :=
-    measurable_one.indicator ((hm hs).inter (measurableSet_eq_fun (ha.comp hm)
-      (ha.comp measurable_fst)))
-  have he (x : X) : leafMeasure m a x s = ∫⁻ v, F x v ∂m := by
-    rw [leafMeasure_apply m a x hs]
-    exact (lintegral_indicator_one ((measurable_id.smul_const x) hs |>.inter
-      (measurableSet_leafSet ha x))).symm
-  simp_rw [he]
-  exact hF.lintegral_prod_right
+  have hS : MeasurableSet {p : X × V | p.2 • p.1 ∈ s ∧ a (p.2 • p.1) = a p.1} :=
+    (hm hs).inter (measurableSet_eq_fun (ha.comp hm) (ha.comp measurable_fst))
+  simp_rw [leafMeasure_apply m a _ hs]
+  exact measurable_measure_prodMk_left hS
 
-theorem measurable_leafVolume (ha : Measurable a) : Measurable (leafVolume m a) := by
+omit [MeasurableSMul V X] in
+/-- The volume of each leaf is measurable in the base point for s-finite `m`. -/
+theorem measurable_leafVolume [MeasurableSMul₂ V X] (ha : Measurable a) :
+    Measurable (leafVolume m a) := by
   have h := Measure.measurable_measure.mp (measurable_leafMeasure m ha) univ MeasurableSet.univ
   simpa only [leafMeasure_univ] using h
 
-theorem measurable_normalizedLeaf (ha : Measurable a) :
+omit [MeasurableSMul V X] in
+/-- The normalized leaf is measurable in its base point for s-finite `m`. -/
+theorem measurable_normalizedLeaf [MeasurableSMul₂ V X] (ha : Measurable a) :
     Measurable (normalizedLeaf m a) := by
   apply Measure.measurable_of_measurable_coe
   intro s hs
+  simp_rw [normalizedLeaf_def, smul_apply, smul_eq_mul]
   exact (measurable_leafVolume m ha).inv.mul
     (Measure.measurable_measure.mp (measurable_leafMeasure m ha) s hs)
 
@@ -121,63 +179,51 @@ theorem leafMeasure_eq_of_mem (hy : a y = a x) (ho : y ∈ MulAction.orbit V x) 
     ← measure_preimage_mul_right m g {v : V | v • x ∈ s ∧ a (v • x) = a x}]
   simp only [preimage_ofPred_eq, mul_smul]
 
-omit [MeasurableSpace X] [MeasurableSMul₂ V X] in
+omit [MeasurableSpace X] [MeasurableSMul V X] in
+/-- Right invariance makes leaf volume constant on each atom inside an orbit. -/
 theorem leafVolume_eq_of_mem (hy : a y = a x) (ho : y ∈ MulAction.orbit V x) :
     leafVolume m a y = leafVolume m a x := by
   obtain ⟨g, rfl⟩ := ho
   rw [leafVolume, leafVolume, ← measure_preimage_mul_right m g (leafSet V a x)]
   simp only [leafSet, hy, preimage_ofPred_eq, mul_smul]
 
+/-- Under right invariance the same atom and orbit give the same normalized leaf. -/
 theorem normalizedLeaf_eq_of_mem (hy : a y = a x) (ho : y ∈ MulAction.orbit V x) :
     normalizedLeaf m a y = normalizedLeaf m a x := by
-  rw [normalizedLeaf, leafVolume_eq_of_mem m hy ho, leafMeasure_eq_of_mem m hy ho]
-  rfl
+  simp only [normalizedLeaf_def, leafVolume_eq_of_mem m hy ho, leafMeasure_eq_of_mem m hy ho]
 
 end ChangePoint
 
-variable [MeasurableSpace Z] [MeasurableEq Z] {x : X}
+variable [MeasurableSpace Z] {x : X}
 
 /-- The comparison mass of a refined atom is its relative volume. -/
-theorem normalizedLeaf_atom (hb : Measurable b) (h : b ⁻¹' {b x} ⊆ a ⁻¹' {a x}) :
+theorem normalizedLeaf_atom [MeasurableSingletonClass Z] (hb : Measurable b)
+    (h : b ⁻¹' {b x} ⊆ a ⁻¹' {a x}) :
     normalizedLeaf m a x (b ⁻¹' {b x}) = leafVolume m b x / leafVolume m a x := by
   rw [normalizedLeaf_apply m a x (hb (measurableSet_singleton (b x)))]
   congr 2
   exact Set.ext fun _ ↦ and_iff_left_of_imp (@h _)
 
-theorem div_div_cancel {u v t : ℝ≥0∞} (ht : t ≠ 0) (ht' : t ≠ ∞) :
-    u / t / (v / t) = u / v := by
-  have h0 : t⁻¹ ≠ 0 := ENNReal.inv_ne_zero.mpr ht'
-  have hf : t⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr ht
-  rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv,
-    ENNReal.mul_inv (Or.inr hf) (Or.inr h0), inv_inv, mul_mul_mul_comm,
-    ENNReal.inv_mul_cancel ht ht', mul_one]
-
 /-- Normalizing directly on the finer atom gives the same probability
 as restricting and normalizing the probability of the larger atom. -/
-theorem normalizedLeaf_of_subset (hb : Measurable b) (h : b ⁻¹' {b x} ⊆ a ⁻¹' {a x})
+theorem normalizedLeaf_of_subset [MeasurableSingletonClass Z] (hb : Measurable b)
+    (h : b ⁻¹' {b x} ⊆ a ⁻¹' {a x})
     (hp : leafVolume m a x ≠ 0) (hf : leafVolume m a x ≠ ∞) {s : Set X}
     (hs : MeasurableSet s) :
     normalizedLeaf m b x s =
       normalizedLeaf m a x (s ∩ b ⁻¹' {b x}) / normalizedLeaf m a x (b ⁻¹' {b x}) := by
   rw [normalizedLeaf_atom m hb h, normalizedLeaf_apply m b x hs,
     normalizedLeaf_apply m a x (hs.inter (hb (measurableSet_singleton (b x)))),
-    div_div_cancel hp hf]
+    ENNReal.div_div_div_cancel_right hp hf]
   congr 2
   exact Set.ext fun _ ↦ (and_iff_left_of_imp fun h' ↦ h h'.2).symm
 
-variable [MeasurableSpace Y] [MeasurableEq Y]
-
+omit [MeasurableSMul V X] in
 /-- The conditional Haar mass of a second label is measurable.
 This holds without a refinement assumption. -/
-theorem measurable_normalizedLeaf_atom [SFinite m] (ha : Measurable a) (hb : Measurable b) :
+theorem measurable_normalizedLeaf_atom [MeasurableSpace Y] [MeasurableEq Y] [MeasurableEq Z]
+    [MeasurableSMul₂ V X] [SFinite m] (ha : Measurable a) (hb : Measurable b) :
     Measurable (fun x ↦ normalizedLeaf m a x (b ⁻¹' {b x})) := by
-  have : MeasurableEq (Z × Y) := by
-    constructor
-    have h₁ : MeasurableSet {p : (Z × Y) × (Z × Y) | p.1.1 = p.2.1} :=
-      measurableSet_eq_fun measurable_fst.fst measurable_snd.fst
-    have h₂ : MeasurableSet {p : (Z × Y) × (Z × Y) | p.1.2 = p.2.2} :=
-      measurableSet_eq_fun measurable_fst.snd measurable_snd.snd
-    simpa only [diagonal, Prod.ext_iff, ofPred_and] using h₁.inter h₂
   let c := fun x ↦ (b x, a x)
   have he (x : X) : normalizedLeaf m a x (b ⁻¹' {b x}) = leafVolume m c x / leafVolume m a x := by
     rw [normalizedLeaf_apply m a x (hb (measurableSet_singleton (b x)))]
@@ -186,9 +232,11 @@ theorem measurable_normalizedLeaf_atom [SFinite m] (ha : Measurable a) (hb : Mea
   exact (measurable_leafVolume m (hb.prodMk ha)).div (measurable_leafVolume m ha)
 
 /-- The leaf law gives full mass to the atom through its base point. -/
-theorem ae_mem_atom_normalizedLeaf (ha : Measurable a) (x : X) :
+theorem ae_mem_atom_normalizedLeaf [MeasurableSpace Y] [MeasurableSingletonClass Y]
+    (ha : Measurable a) (x : X) :
     ∀ᵐ y ∂normalizedLeaf m a x, a y = a x := by
   apply ae_iff.mpr
+  -- Failure of the label equality is membership in the complement of the fiber.
   change normalizedLeaf m a x (a ⁻¹' {a x})ᶜ = 0
   rw [normalizedLeaf_apply m a x (ha (measurableSet_singleton (a x))).compl]
   simp
@@ -202,7 +250,7 @@ variable {G X Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
   [MeasurableSpace V] (m : Measure V) [m.IsHaarMeasure] {μ : Measure X}
   (η : SubordinatePartition G μ V Y)
 
-/-- A neighborhood inside the atom gives it positive volume. -/
+/-- The leaf volume is positive almost everywhere. -/
 theorem ae_leafVolume_ne_zero :
     ∀ᵐ x ∂μ, leafVolume m η.label x ≠ 0 := by
   filter_upwards [η.ae_isSubordinateAt] with x hx
@@ -210,8 +258,7 @@ theorem ae_leafVolume_ne_zero :
   refine (m.measure_pos_of_mem_nhds (x := 1) (s := leafSet V η.label x) ?_).ne'
   exact Filter.mem_of_superset (hu.mem_nhds hu1) fun v hv ↦ hU ⟨v, hv, rfl⟩
 
-/-- On a free leaf the compact set of representatives bounds the entire
-preimage in the acting group. -/
+/-- If the action is almost everywhere free, leaf volumes are finite almost everywhere. -/
 theorem ae_leafVolume_ne_top
     (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x)) :
     ∀ᵐ x ∂μ, leafVolume m η.label x ≠ ∞ := by
@@ -223,8 +270,9 @@ theorem ae_leafVolume_ne_top
     exact (hinj he) ▸ hw
   exact ((measure_mono hs).trans_lt hK.measure_lt_top).ne
 
-variable [MeasurableSMul₂ V X]
+variable [MeasurableSMul V X]
 
+/-- Almost everywhere freeness gives a probability on almost every leaf. -/
 theorem ae_isProbabilityMeasure_normalizedLeaf
     (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x)) :
     ∀ᵐ x ∂μ, IsProbabilityMeasure (normalizedLeaf m η.label x) := by
