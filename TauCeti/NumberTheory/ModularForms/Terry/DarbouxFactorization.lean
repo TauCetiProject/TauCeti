@@ -85,9 +85,11 @@ theorem iteratedSerreDerivative_slash_equivariant {k : ℤ} {f : ℍ → ℂ} (h
             serreDerivative ((k : ℂ) + 2 * (n : ℂ))
               (((serreDerivativeState^[n]) ((k : ℂ), f)).2 ∣[k + 2 * (n : ℤ)] γ) := by
         simpa [Int.cast_add, Int.cast_mul] using hd
-      convert hd'.trans (congrArg (serreDerivative ((k : ℂ) + 2 * (n : ℂ))) ih) using 1
-      push_cast
-      ring
+      have hweight : k + 2 * ((n + 1 : ℕ) : ℤ) = k + 2 * (n : ℤ) + 2 := by
+        push_cast
+        ring
+      simpa only [hweight] using
+        hd'.trans (congrArg (serreDerivative ((k : ℂ) + 2 * (n : ℂ))) ih)
 
 /-- Iterated Serre differentiation is additive on holomorphic functions. -/
 theorem iteratedSerreDerivative_add (k : ℂ) {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
