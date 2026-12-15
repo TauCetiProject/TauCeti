@@ -140,8 +140,9 @@ theorem relIndex_map_nsmul_idealLattice (N : ℕ) :
   have h_real : ((W.idealLattice n).toAddSubgroup.map (nsmulAddMonoidHom N)).map W.realImage =
       (W.realLattice n).toAddSubgroup.map (nsmulAddMonoidHom N) := by
     ext x; simp [h_lattice, -nsmul_eq_mul, map_nsmul]
-  have : Module.Finite ℤ (W.realLattice n).toAddSubgroup.toIntSubmodule :=
-    inferInstanceAs (Module.Finite ℤ (W.realLattice n))
+  have : Module.Finite ℤ (W.realLattice n).toAddSubgroup.toIntSubmodule := by
+    rw [Submodule.toAddSubgroup_toIntSubmodule]
+    infer_instance
   rw [← AddSubgroup.relIndex_map_map_of_injective _ _ W.realImage_injective, h_real, ← h_lattice,
     AddSubgroup.relIndex_map_nsmul]
   exact congrArg (N ^ ·) h_rank
