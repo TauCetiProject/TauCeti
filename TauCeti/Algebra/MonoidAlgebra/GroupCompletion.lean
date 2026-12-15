@@ -34,14 +34,14 @@ induces an injective ring homomorphism `AddMonoidAlgebra.groupClosureToFractionR
 
 * `AddSubmonoid.isLocalization_addMonoidAlgebra_groupClosure`: `R[L_S]` is the localization of
   `R[S]` at `MonoidHom.mrange (of R S)`.
-* `TauCeti.AddMonoidAlgebra.groupClosureMap`: extend a map on exponents from a submonoid
+* `TauCeti.MonomialLocalization.groupClosureMap`: extend a map on exponents from a submonoid
   of an abelian group. The target group need not be commutative.
-* `TauCeti.AddMonoidAlgebra.mapGroupClosure`: a map `f : S →+ T` induces an algebra map
+* `TauCeti.MonomialLocalization.mapGroupClosure`: a map `f : S →+ T` induces an algebra map
   `R[L_S] →ₐ[R] R[L_T]` sending the Laurent monomial of exponent `a - b` to that of
   exponent `f a - f b`. This does not require a map between the ambient groups.
-* `TauCeti.AddMonoidAlgebra.mapGroupClosure_toRingHom`: for commutative groups the
+* `TauCeti.MonomialLocalization.mapGroupClosure_toRingHom`: for commutative groups the
   underlying ring map is `IsLocalization.map` on the monomial localizations.
-* `TauCeti.AddMonoidAlgebra.groupClosure_algHom_ext`: agreement on the generating monomials
+* `TauCeti.MonomialLocalization.groupClosure_algHom_ext`: agreement on the generating monomials
   suffices for algebra maps into any algebra.
 * `AddMonoidAlgebra.groupClosureToFractionRing`: canonical injective embedding of `R[L_S]` into
   any fraction ring `K` of `R[S]`.
@@ -53,7 +53,7 @@ induces an injective ring homomorphism `AddMonoidAlgebra.groupClosureToFractionR
 * `Toric.localization_away_character` in `Toric/Localization.lean` of
   [toric-geometry-lean](https://github.com/lrkwerwulin/toric-geometry-lean),
   commit `a7a99b3952667099bc7a8169d9d4fa9b1397b2da`, motivates the monomial localization
-  extended by `TauCeti.AddMonoidAlgebra.mapGroupClosure`.
+  extended by `TauCeti.MonomialLocalization.mapGroupClosure`.
 * W. Bruns and J. Gubeladze, *Polytopes, Rings, and K-Theory*, Chapter 2,
   affine monoids and their group algebras.
 * W. Fulton, *Introduction to Toric Varieties*, §1.1.
@@ -112,7 +112,7 @@ theorem isLocalization_addMonoidAlgebra_groupClosure :
 
 end AddSubmonoid
 
-namespace TauCeti.AddMonoidAlgebra
+namespace TauCeti.MonomialLocalization
 
 variable {G H K : Type*} [AddCommGroup G] [AddGroup H] [AddGroup K]
   {S : AddSubmonoid G} {T : AddSubmonoid H} {U : AddSubmonoid K}
@@ -275,7 +275,7 @@ theorem mapGroupClosure_toRingHom (f : S →+ T) :
 
 end Localization
 
-end TauCeti.AddMonoidAlgebra
+end TauCeti.MonomialLocalization
 
 namespace AddMonoidAlgebra
 
