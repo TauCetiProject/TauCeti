@@ -89,7 +89,7 @@ private theorem componentFrameTable (C : P.Component) (i j : C.supp) :
     rw [b.chevalleyConstants_structConst_of_mem C i j, componentFrameConstants,
       (system (T C) (v C)).chevalleyConstants_structConst_of_root_eq_add _ _ _ hk,
       (T C).simplyConnectedChevalleyConstants_structConst_of_root_eq_add (v C) hk']
-    rfl
+    simp only [b.componentFrameIndex_apply]
   · rw [(D C).structConst_eq_zero_of_notMem_range i j h,
       (C₀).structConst_eq_zero_of_notMem_range i j
         (mt (P.ambientComponentPairing_root_add_mem_range_iff C i j).mpr h)]

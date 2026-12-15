@@ -124,7 +124,7 @@ def frameLatticeEquiv :
   LieEquiv.ofInjective _ (frameHom_injective c E)
 
 /-- The integral comparison is the restriction of the scalar-extended comparison. -/
-theorem coe_frameLatticeEquiv_apply (z : RootPairing.ChevalleyLieAlgebra c) :
+@[simp] theorem coe_frameLatticeEquiv_apply (z : RootPairing.ChevalleyLieAlgebra c) :
     (frameLatticeEquiv c E z : L) =
       E (1 ⊗ₜ[ℤ] z) :=
   (LieEquiv.ofInjective_apply _ (frameHom_injective c E) z).trans
@@ -194,9 +194,9 @@ theorem exists_frameLatticeEquiv (c' : P.ChevalleyConstants) (b : P.Base)
   let g := (twistLieEquiv c' s hs).symm
   refine ⟨s, g.trans (frameLatticeEquiv _ E), hε, hs, ?_, ?_, ?_, ?_⟩
   · intro y
-    simp [g, coe_frameLatticeEquiv_apply]
+    simp [g]
   · intro i
-    simp [g, coe_frameLatticeEquiv_apply]
+    simp [g]
   · intro y
     simp [g]
   · intro i
@@ -247,6 +247,11 @@ def toDerivedLieHom : A →ₗ⁅K⁆ L :=
     exact congrArg Subtype.val h
   | add y z hy hz => simp [hy, hz]
 
+/-- The map on a pure toral tensor is the projection specified by the root evaluations. -/
+@[simp] theorem toDerivedLieHom_tmul_cartan (a : K) (y : Y) :
+    hx.toDerivedLieHom P e he b (a ⊗ₜ[ℤ] cartan C y) = P.cartanProjection e b (a ⊗ₜ[ℤ] y) := by
+  rw [← LinearMap.baseChange_tmul, toDerivedLieHom_baseChange_cartan]
+
 /-- The projection to the normalized semisimple frame is surjective. -/
 theorem toDerivedLieHom_surjective : Function.Surjective (hx.toDerivedLieHom P e he b) := by
   let B := hx.toIsSl2System.rootSimpleCorootFieldBasis b
@@ -255,8 +260,8 @@ theorem toDerivedLieHom_surjective : Function.Surjective (hx.toDerivedLieHom P e
   apply Submodule.span_le.mpr
   rintro _ ⟨i | j, rfl⟩
   · exact ⟨1 ⊗ₜ[ℤ] root C (e.symm i), by simp [B]⟩
-  · refine ⟨(cartan C).baseChange K (1 ⊗ₜ[ℤ] P.coroot (e.symm j)), ?_⟩
-    rw [LieHom.coe_toLinearMap, toDerivedLieHom_baseChange_cartan,
+  · refine ⟨1 ⊗ₜ[ℤ] cartan C (P.coroot (e.symm j)), ?_⟩
+    rw [LieHom.coe_toLinearMap, toDerivedLieHom_tmul_cartan,
       P.cartanProjection_tmul_coroot e he b]
     simp [B]
 
@@ -284,10 +289,9 @@ theorem rootCoordinate_toDerivedLieHom (z : A) (i : ι) :
     · intro y
       have hy := LinearMap.congr_fun h (P.cartanProjection e b (1 ⊗ₜ[ℤ] y))
       simpa only [LinearMap.comp_apply, LinearMap.zero_apply, LieHom.coe_toLinearMap,
-        ← LinearMap.baseChange_tmul, toDerivedLieHom_baseChange_cartan,
-        LinearEquiv.coe_toLinearMap, baseChangeEquiv_cartan, LinearMap.snd_apply,
-        Finsupp.lapply_apply, Finsupp.zero_apply,
-        LieSubalgebra.coe_incl] using hy
+        toDerivedLieHom_tmul_cartan, LinearEquiv.coe_toLinearMap, LinearMap.snd_apply,
+        Finsupp.lapply_apply, baseChangeEquiv_tmul_snd_apply, equivProd_cartan, Finsupp.zero_apply,
+        zero_smul, LieSubalgebra.coe_incl] using hy
     · intro j
       simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, toDerivedLieHom_tmul_root, one_smul,
         LinearEquiv.coe_toLinearMap, baseChangeEquiv_tmul_root, LinearMap.snd_apply,
@@ -375,8 +379,8 @@ def fullFrameEquiv : A ≃ₗ⁅K⁆ center K A × L := by
       (0, (coroot (e i : Weight K H L) : L)) := by
   have h := tmul_cartan_coroot_mem_derivedSeries_one C K i
   refine Prod.ext (by simp [centerDerivedEquiv_derivedSeries C K ⟨_, h⟩]) ?_
-  rw [fullFrameEquiv_snd, ← LinearMap.baseChange_tmul, toDerivedLieHom_baseChange_cartan,
-    P.cartanProjection_tmul_coroot e he b, rootSystem_coroot_apply]
+  rw [fullFrameEquiv_snd, toDerivedLieHom_tmul_cartan, P.cartanProjection_tmul_coroot e he b,
+    rootSystem_coroot_apply]
 
 /-- The full comparison carries the signed Chevalley involution to negation on the center
 and the normalizing involution on the semisimple Lie algebra. -/
@@ -390,18 +394,13 @@ theorem fullFrameEquiv_chevalleyInvolution (z : A) :
       F.comp E := by
     apply baseChange_linearMap_ext
     · intro y
-      have hy : (1 : K) ⊗ₜ[ℤ] cartan C y = (cartan C).baseChange K (1 ⊗ₜ[ℤ] y) :=
-        (LinearMap.baseChange_tmul _ _ _).symm
       simp only [E, F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LieEquiv.coe_toLinearEquiv, LieEquiv.baseChange_tmul, chevalleyInvolution_cartan,
         TensorProduct.tmul_neg, map_neg, LinearMap.prod_apply, Function.prod_apply,
         LinearMap.neg_apply, LinearMap.fst_apply, LinearMap.snd_apply]
       refine Prod.ext ?_ ?_
-      · rfl
-      · -- Read the second component of the negative before applying the Cartan formula.
-        change -((hx.fullFrameEquiv P e he b (1 ⊗ₜ[ℤ] cartan C y)).2) =
-          ω (hx.fullFrameEquiv P e he b (1 ⊗ₜ[ℤ] cartan C y)).2
-        rw [hy, fullFrameEquiv_snd, toDerivedLieHom_baseChange_cartan, hx.map_cartan]
+      · rw [Prod.fst_neg]
+      · rw [Prod.snd_neg, fullFrameEquiv_snd, toDerivedLieHom_tmul_cartan, hx.map_cartan]
     · intro i
       simp only [E, F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LieEquiv.coe_toLinearEquiv, LieEquiv.baseChange_tmul, chevalleyInvolution_root,
