@@ -18,8 +18,8 @@ import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 For a random element `X` of a real Hilbert space `H` with `E ‖X‖² < ∞` and mean `m = E X`, the
 centered covariance operator `C = centeredCovariance μ X` is Mathlib's (uncentered)
 `ProbabilityTheory.covarianceOperator` of the law of `X - m`. It is characterised by the
-covariance identity `⟪C x, y⟫ = E ⟪X - m, x⟫ ⟪X - m, y⟫`, so it is a positive operator. It is of
-trace class: in every Hilbert basis `(bᵢ)` its diagonal `⟪C bᵢ, bᵢ⟫` sums to `E ‖X - m‖²`
+covariance identity `⟪C x, y⟫ = E ⟪X - m, x⟫ ⟪X - m, y⟫`, so it is a positive operator. In
+every Hilbert basis `(bᵢ)` its diagonal `⟪C bᵢ, bᵢ⟫` sums to `E ‖X - m‖²`
 (Parseval under the integral), and it is compact, since a positive operator with finite positive
 trace has finite trace norm. Finally `X - m` lies almost surely in the closure of the range of
 `C`: a vector `v` orthogonal to the range has `E ⟪X - m, v⟫² = ⟪C v, v⟫ = 0`.
@@ -38,6 +38,8 @@ trace has finite trace norm. Finally `X - m` lies almost surely in the closure o
   translation, and scaling by `a²`.
 * `TauCeti.centeredCovariance_apply`: `C x = E ⟪X - m, x⟫ (X - m)`.
 * `TauCeti.centeredCovariance_const`: a constant random element has covariance `0`.
+* `TauCeti.centeredCovariance_of_not_memLp`: an almost everywhere measurable random element
+  with infinite second moment has centered covariance `0`.
 * `TauCeti.centeredCovariance_trace`: `C` is compact and `∑ᵢ ⟪C bᵢ, bᵢ⟫ = E ‖X - m‖²` for every
   Hilbert basis `b`.
 * `TauCeti.ae_mem_closure_range_centeredCovariance`: `X - m` lies almost surely in the closure of
@@ -81,7 +83,21 @@ private theorem memLp_sub_integral [IsFiniteMeasure μ] {p : ℝ≥0∞} {X : Ω
     (hX : MemLp X p μ) : MemLp (fun ω ↦ X ω - ∫ ω', X ω' ∂μ) p μ :=
   hX.sub (memLp_const _)
 
-variable [TopologicalSpace.SeparableSpace H] [IsProbabilityMeasure μ]
+variable [TopologicalSpace.SeparableSpace H]
+
+/-- The centered covariance operator vanishes for an almost everywhere measurable random
+element with infinite second moment. -/
+theorem centeredCovariance_of_not_memLp [IsFiniteMeasure μ] {X : Ω → H}
+    (hm : AEMeasurable X μ) (hX : ¬ MemLp X 2 μ) : centeredCovariance μ X = 0 := by
+  rw [centeredCovariance_def]
+  apply covarianceOperator_of_not_memLp
+  intro h
+  have hY := (memLp_map_measure_iff aestronglyMeasurable_id
+    (hm.sub_const (∫ ω, X ω ∂μ))).1 h
+  apply hX
+  simpa [Function.comp_def, Pi.add_def] using hY.add (memLp_const (∫ ω, X ω ∂μ))
+
+variable [IsProbabilityMeasure μ]
 
 /-- The law of the centered random element `X - E X` has a finite second moment. -/
 theorem memLp_id_map_sub_integral {X : Ω → H} (hX : MemLp X 2 μ) :
@@ -143,16 +159,12 @@ theorem centeredCovariance_add_const (X : Ω → H) (c : H) :
       probReal_univ, one_smul, add_sub_add_right_eq_sub]
   have hXc : ¬ Integrable (fun ω ↦ X ω + c) μ := fun h ↦ hX
     ((integrable_add_const_iff (c := c)).1 h)
-  rw [centeredCovariance_def, centeredCovariance_def, integral_undef hX, integral_undef hXc]
-  simp only [sub_zero]
   by_cases hm : AEMeasurable X μ
-  · -- Both laws have infinite second moment, so both operators vanish.
-    have hzero (Y : Ω → H) (hY : ¬ Integrable Y μ) (hYm : AEMeasurable Y μ) :
-        covarianceOperator (μ.map Y) = 0 :=
-      covarianceOperator_of_not_memLp fun h ↦ hY
-        (((memLp_map_measure_iff aestronglyMeasurable_id hYm).1 h).integrable one_le_two)
-    rw [hzero X hX hm, hzero _ hXc (hm.add_const c)]
+  · rw [centeredCovariance_of_not_memLp μ (hm.add_const c) (fun h ↦ hXc (h.integrable one_le_two)),
+      centeredCovariance_of_not_memLp μ hm (fun h ↦ hX (h.integrable one_le_two))]
   · -- Neither map is almost everywhere measurable, so both laws are the same junk value.
+    rw [centeredCovariance_def, centeredCovariance_def, integral_undef hX, integral_undef hXc]
+    simp only [sub_zero]
     have hmc : ¬ AEMeasurable (fun ω ↦ X ω + c) μ := fun h ↦ hm (by
       simpa using h.sub_const c)
     rw [Measure.map_of_not_aemeasurable_of_ne_zero hm (IsProbabilityMeasure.ne_zero μ),
