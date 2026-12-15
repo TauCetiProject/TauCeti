@@ -61,12 +61,10 @@ quantities attached to a single cell in finite element analysis:
   diameter by `2 σ r_K` (`Affine.Simplex.diam_cellOpen_le_two_mul_inradius`). These are the
   hypotheses under which Sobolev estimates on star-shaped domains apply to the open cell.
 
-A closed `n`-simplex has finite `n`-dimensional Hausdorff measure
-(`Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`); applied to a facet of a `d`-cell, this
-is finiteness of its `(d - 1)`-dimensional surface measure. Continuous functions on a closed
-simplex are determined by their almost-everywhere values for intrinsic-dimensional Hausdorff
-measure (`Affine.Simplex.eqOn_closedInterior_of_ae_eq_hausdorffMeasure`) and lie in every
-Lᵖ for this restricted measure
+Continuous functions on a closed simplex are determined by their almost-everywhere values for
+intrinsic-dimensional Hausdorff measure
+(`Affine.Simplex.eqOn_closedInterior_of_ae_eq_hausdorffMeasure`) and lie in every Lᵖ for this
+restricted measure
 (`Affine.Simplex.memLp_hausdorffMeasure_of_continuousOn_closedInterior`).
 
 A cell spanning the space contains its inscribed ball and is star-shaped with respect to every
