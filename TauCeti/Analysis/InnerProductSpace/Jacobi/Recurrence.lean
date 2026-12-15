@@ -19,24 +19,24 @@ first kind `pₙ` and of the second kind `qₙ` satisfy
 
 ## Main definitions
 
-* `TauCeti.JacobiOperator.jacobiSeq`, `TauCeti.JacobiOperator.jacobiExpr`: the Jacobi expression,
+* `TauCeti.JacobiMatrix.jacobiSeq`, `TauCeti.JacobiMatrix.jacobiExpr`: the Jacobi expression,
   as a function of sequences and as a `ℂ`-linear map.
-* `TauCeti.JacobiOperator.firstKind`, `TauCeti.JacobiOperator.secondKind`: the polynomials
+* `TauCeti.JacobiMatrix.firstKind`, `TauCeti.JacobiMatrix.secondKind`: the polynomials
   `pₙ` and `qₙ`.
-* `TauCeti.JacobiOperator.firstKindSeq`, `TauCeti.JacobiOperator.secondKindSeq`: the sequences
+* `TauCeti.JacobiMatrix.firstKindSeq`, `TauCeti.JacobiMatrix.secondKindSeq`: the sequences
   `p_z = (pₙ(z))ₙ` and `q_z = (qₙ(z))ₙ` for `z : ℂ`.
-* `TauCeti.JacobiOperator.wronskian`: the Wronskian `W(γ, β)ₙ = aₙ (γₙ₊₁ βₙ - γₙ βₙ₊₁)`.
+* `TauCeti.JacobiMatrix.wronskian`: the Wronskian `W(γ, β)ₙ = aₙ (γₙ₊₁ βₙ - γₙ βₙ₊₁)`.
 
 ## Main statements
 
-* `TauCeti.JacobiOperator.firstKind_eq_monicThreeTerm`: `pₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and
+* `TauCeti.JacobiMatrix.firstKind_eq_monicThreeTerm`: `pₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and
   `qₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Qₙ`, where `Pₙ = Polynomial.monicThreeTerm b β n`,
   `Qₙ = Polynomial.corecursive b β n` and `βₖ = aₖ₋₁²`, for every real sequence `a`.
-* `TauCeti.JacobiOperator.jacobiExpr_firstKindSeq`: `τ p_z = z p_z` and `τ q_z = e₀ + z q_z`
+* `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq`: `τ p_z = z p_z` and `τ q_z = e₀ + z q_z`
   when no `aₙ` vanishes.
-* `TauCeti.JacobiOperator.sum_jacobiExpr_mul_sub`: the Green sum
+* `TauCeti.JacobiMatrix.sum_jacobiExpr_mul_sub`: the Green sum
   `∑_{k ≤ n} ((τ γ)ₖ βₖ - γₖ (τ β)ₖ) = W(γ, β)ₙ`.
-* `TauCeti.JacobiOperator.wronskian_secondKindSeq_firstKindSeq`: the Wronskian of the two kinds,
+* `TauCeti.JacobiMatrix.wronskian_secondKindSeq_firstKindSeq`: the Wronskian of the two kinds,
   `aₙ (qₙ₊₁(z) pₙ(z) - qₙ(z) pₙ₊₁(z)) = 1` when `a₀, …, aₙ` do not vanish.
 
 ## References
@@ -50,7 +50,7 @@ noncomputable section
 
 open Finset Polynomial
 
-namespace TauCeti.JacobiOperator
+namespace TauCeti.JacobiMatrix
 
 /-- The Jacobi difference expression on complex sequences:
 `(τ u)₀ = a₀ u₁ + b₀ u₀`, `(τ u)ₙ₊₁ = aₙ₊₁ uₙ₊₂ + bₙ₊₁ uₙ₊₁ + aₙ uₙ`. -/
@@ -308,4 +308,4 @@ example : secondKind a b 2 = C (a 0 * a 1)⁻¹ * (X - C (b 1)) := by
 
 end Checks
 
-end TauCeti.JacobiOperator
+end TauCeti.JacobiMatrix
