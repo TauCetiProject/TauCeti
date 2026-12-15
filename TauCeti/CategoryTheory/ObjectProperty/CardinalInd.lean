@@ -29,7 +29,6 @@ of `P` in the ambient category.
 
 * L. Positselski, *Notes on limits of accessible categories*, arXiv:2310.16773, Proposition 1.2.
 * The factorization criterion generalizes Mathlib's `ObjectProperty.ind_iff_exists`.
-  For lifting presentations see `TauCeti.ModCat.isCardinalFilteredGenerator_isFiniteFree_flat`.
 -/
 
 public section
@@ -116,6 +115,7 @@ theorem cardinalInd_iff_exists (hP : P ≤ isCardinalPresentable C κ) :
     exact ⟨CostructuredArrow.mk (Y := FullSubcategory.mk W (hP W hW)) v, hW,
       ⟨CostructuredArrow.homMk (homMk u) huv⟩⟩
   have := S.isCardinalFiltered κ
+  -- `essentiallySmall_of_ambient` applies to the costructured arrow category, not to `C`.
   let e := equivSmallModel.{w} S.FullSubcategory
   let p : ColimitPresentation (CostructuredArrow A.ι X) X := ⟨_, _, A.ι.denseAt X⟩
   exact ⟨_, inferInstance, IsCardinalFiltered.of_equivalence κ e,
@@ -155,6 +155,13 @@ theorem isCardinalFilteredGenerator_inverseImage_ι (hP : P ≤ isCardinalPresen
 
 variable [IsCardinalAccessibleCategory C κ]
 
+/-- The objects of `P` form a `κ`-filtered generator of the full subcategory of their
+`κ`-filtered colimits. -/
+theorem isCardinalFilteredGenerator_cardinalInd (hP : P ≤ isCardinalPresentable C κ) :
+    (P.inverseImage (P.cardinalInd κ).ι).IsCardinalFilteredGenerator κ := by
+  have := isClosedUnderCardinalFilteredColimits_cardinalInd hP
+  exact isCardinalFilteredGenerator_inverseImage_ι hP (P.le_cardinalInd κ) le_rfl
+
 /-- The full subcategory of `κ`-filtered colimits of a family of `κ`-presentables is
 `κ`-accessible. -/
 theorem isCardinalAccessibleCategory_cardinalInd (hP : P ≤ isCardinalPresentable C κ) :
@@ -164,17 +171,16 @@ theorem isCardinalAccessibleCategory_cardinalInd (hP : P ≤ isCardinalPresentab
   have : ObjectProperty.EssentiallySmall.{w} (P.inverseImage (P.cardinalInd κ).ι) :=
     .of_le (Q := (ιOfLE (P.le_cardinalInd κ)).essImage)
       fun X hX ↦ ⟨⟨X.obj, hX⟩, ⟨Iso.refl _⟩⟩
-  have h := isCardinalFilteredGenerator_inverseImage_ι hP (P.le_cardinalInd κ) le_rfl
-  exact { toHasCardinalFilteredGenerator := h.hasCardinalFilteredGenerator }
+  exact { toHasCardinalFilteredGenerator :=
+    (isCardinalFilteredGenerator_cardinalInd hP).hasCardinalFilteredGenerator }
 
 /-- Presentability in the generated subcategory is equivalent to being a retract in the
 ambient category of an object satisfying `P`. -/
 theorem isCardinalPresentable_cardinalInd_iff_retractClosure (hP : P ≤ isCardinalPresentable C κ)
     (X : (P.cardinalInd κ).FullSubcategory) :
     IsCardinalPresentable X κ ↔ P.retractClosure X.obj := by
-  have := isClosedUnderCardinalFilteredColimits_cardinalInd hP
-  have h := isCardinalFilteredGenerator_inverseImage_ι hP (P.le_cardinalInd κ) le_rfl
-  rw [← isCardinalPresentable_iff, h.isPresentable_eq_retractClosure]
+  rw [← isCardinalPresentable_iff,
+    (isCardinalFilteredGenerator_cardinalInd hP).isPresentable_eq_retractClosure]
   constructor
   · rintro ⟨Y, hY, ⟨r⟩⟩
     exact P.prop_retractClosure hY (r.map (P.cardinalInd κ).ι)
