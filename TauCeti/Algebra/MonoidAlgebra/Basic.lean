@@ -65,6 +65,8 @@ none of the further theory built on it.
   `TauCeti.MonoidAlgebra.mem_nonZeroDivisors_of_single`, holds for every index of every monoid.
 * `MonoidAlgebra.addSubgroupClosure_range_of`: the basis monomials generate `ℤ[M]` as an additive
   group.
+* `MonoidAlgebra.addSubgroupClosure_single` and its additive form: the monomials `single m r`
+  generate `R[M]` over a ring as an additive group.
 * `MonoidAlgebra.mapAlgEquiv_single`: the coefficientwise algebra isomorphism along `e` sends the
   monomial `a · m` to `e a · m`.
 * `TauCeti.MonoidAlgebra.isRegular_single_one_iff` and
@@ -82,6 +84,11 @@ none of the further theory built on it.
 * `TauCeti.MonoidAlgebra.singleOneSMulLinearMap` and `LinearMap.toMonoidAlgebraLinearMap`:
   noncommutative (`Semiring`) generalizations of Mathlib's `MonoidAlgebra.GroupSMul.linearMap` and
   `MonoidAlgebra.equivariantOfLinearOfComm`.
+* `LinearMap.map_smul_of_mapRingHom`: a map semilinear along
+  `MonoidAlgebra.mapRingHom G φ` is semilinear along `φ` for the scalar actions of the
+  coefficient rings.
+* `LinearMap.map_single_one_smul`: such a map commutes with the action of a single
+  group element with coefficient `1`.
 * `MonoidAlgebra.lift_apply_eq_sum`: over a finite monoid, `lift F x` is the finite sum
   `∑ m, x_m • F m`.
 * `MonoidAlgebra.coeff_curryAlgEquiv_symm`, `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`,
@@ -348,6 +355,42 @@ end Equivariant
 
 end ModuleAction
 
+section Semilinear
+
+open _root_.MonoidAlgebra
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] {G : Type*} [Monoid G]
+  {X : Type*} [AddCommMonoid X] [Module R X] [Module R[G] X] [IsScalarTower R R[G] X]
+  {Y : Type*} [AddCommMonoid Y] [Module S Y] [Module S[G] Y] [IsScalarTower S S[G] Y]
+  {φ : R →+* S} (f : X →ₛₗ[MonoidAlgebra.mapRingHom G φ] Y)
+
+/-- A map between modules over monoid algebras that is semilinear along the coefficientwise
+map `MonoidAlgebra.mapRingHom G φ` is semilinear along `φ` itself, for the scalar actions of
+the coefficient rings on the two modules. -/
+theorem _root_.LinearMap.map_smul_of_mapRingHom (r : R) (x : X) :
+    f (r • x) = φ r • f x := by
+  rw [← algebraMap_smul R[G] r x, f.map_smulₛₗ]
+  simpa using algebraMap_smul S[G] (φ r) (f x)
+
+end Semilinear
+
+section SemilinearSingle
+
+open _root_.MonoidAlgebra
+
+variable {R S : Type*} [Semiring R] [Semiring S] {G : Type*} [Monoid G]
+  {X Y : Type*} [AddCommMonoid X] [Module R[G] X] [AddCommMonoid Y] [Module S[G] Y]
+  {φ : R →+* S} (f : X →ₛₗ[MonoidAlgebra.mapRingHom G φ] Y)
+
+/-- A map between modules over monoid algebras that is semilinear along the coefficientwise
+map `MonoidAlgebra.mapRingHom G φ` commutes with the action of a single group element with
+coefficient `1`, since `φ` sends `1` to `1`. -/
+theorem _root_.LinearMap.map_single_one_smul (g : G) (x : X) :
+    f (MonoidAlgebra.single g (1 : R) • x) = MonoidAlgebra.single g (1 : S) • f x := by
+  rw [f.map_smulₛₗ, MonoidAlgebra.mapRingHom_single, map_one]
+
+end SemilinearSingle
+
 end MonoidAlgebra
 
 end TauCeti
@@ -610,6 +653,16 @@ theorem addSubgroupClosure_range_of {M : Type*} [MulOneClass M] :
     have h : single m c = c • of ℤ M m := by rw [of_apply, smul_single, smul_eq_mul, mul_one]
     rw [h]
     exact zsmul_mem (AddSubgroup.subset_closure (Set.mem_range_self m)) c
+
+/-- The monomials `single m r` generate the monoid algebra `R[M]` over a ring as an additive
+group. -/
+@[to_additive addSubgroupClosure_single
+/-- The monomials `single m r` generate the additive monoid algebra `R[M]` over a ring as an
+additive group. -/]
+theorem addSubgroupClosure_single {R M : Type*} [Ring R] :
+    AddSubgroup.closure {x : MonoidAlgebra R M | ∃ m r, x = single m r} = ⊤ :=
+  eq_top_iff.2 fun x _ => AddSubmonoid.closure_le.2 (AddSubgroup.subset_closure (k := _))
+    (addSubmonoidClosure_single (R := R) (M := M) ▸ AddSubmonoid.mem_top x)
 
 /-- The `(m, n)`-coefficient of `(MonoidAlgebra.curryAlgEquiv R).symm x` is
 `(x.coeff m).coeff n`. -/

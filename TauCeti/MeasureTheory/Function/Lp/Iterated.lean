@@ -48,6 +48,8 @@ Only the second measure needs to be s-finite.
   bound on the mixed seminorms `Lᵖ(Lᵖ(μ))` of the weighted norms `t ↦ w t ‖v i t‖`.
 * `MeasureTheory.MemLp.ae_memLp_prod_right` — for `f ∈ Lᵖ(μ ⊗ ν)`, almost every section is in
   `Lᵖ(ν)`.
+* `MeasureTheory.AEStronglyMeasurable.ae_memLp_top_of_ae_bound` — sections of an a.e. strongly
+  measurable function on `μ ⊗ ν` that are bounded `ν`-almost everywhere lie in `L∞(ν)`.
 -/
 
 public section
@@ -377,3 +379,12 @@ theorem MeasureTheory.MemLp.ae_memLp_prod_right [SFinite ν] {f : α × β → �
     exact (memLp_iff_eLpNorm_of_ne_zero hp0).1 hf
   filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 h.ne] with x hx
   exact (memLp_iff_eLpNorm_of_ne_zero hp0).2 hx
+
+/-- If `f` is a.e. strongly measurable on `μ ⊗ ν` and, for `μ`-almost every `x`, the section
+`f x` is bounded by `B` `ν`-almost everywhere, then almost every section lies in `L∞(ν)`. -/
+theorem MeasureTheory.AEStronglyMeasurable.ae_memLp_top_of_ae_bound [SFinite ν] {E : Type*}
+    [NormedAddCommGroup E] {f : α → β → E} {B : ℝ}
+    (hf : AEStronglyMeasurable (Function.uncurry f) (μ.prod ν))
+    (hf_bound : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, ‖f x y‖ ≤ B) : ∀ᵐ x ∂μ, MemLp (f x) ∞ ν := by
+  filter_upwards [hf.prodMk_left, hf_bound] with x hfx hbx
+  exact memLp_top_of_bound hfx B hbx

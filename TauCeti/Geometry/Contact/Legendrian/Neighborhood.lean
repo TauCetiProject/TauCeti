@@ -552,12 +552,12 @@ theorem exists_partialDiffeomorph_mpullback_eq_contactization [Nonempty Λ]
         TopologicalSpace.Opens (CotangentBundle I Λ × ℝ)) → _)) :=
     Ψ.contMDiffOn_toFun.comp_contMDiff contMDiff_subtypeVal fun y ↦ y.property
   -- Along the zero section, `(Ψ|_W)^* α` agrees with `dz - λ` and the interpolation is contact.
-  obtain ⟨φ, hφs, hφt, hφfix, hφ⟩ := exists_partialDiffeomorph_opens_zeroSection _ <| by
+  obtain ⟨φ, hφs, -, hφfix, hφ⟩ := exists_partialDiffeomorph_opens_zeroSection _ <| by
     rintro ⟨x, hx⟩ ⟨q, rfl⟩
     exact isContactFormAt_jet (hval q) (hfo q) hΨW hx
   -- Read `φ` in `J¹Λ` and follow it by `Ψ`.
   obtain ⟨F, hFs, hFΨ, hF⟩ :=
-    Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp) (range_subset_iff.2 hsrc) φ hφs hφt hφfix
+    Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp) (range_subset_iff.2 hsrc) φ hφs hφfix
   refine ⟨F, fun q ↦ hFs ⟨q, rfl⟩, fun q ↦ (hFΨ ⟨q, rfl⟩).trans (hval q), fun x hx ↦ ?_⟩
   obtain ⟨y, hy, rfl, hFy⟩ := hF x hx
   rw [hFy, ← SmoothForm.coe_mpullback _ hΨW]

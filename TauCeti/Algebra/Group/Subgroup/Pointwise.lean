@@ -32,6 +32,8 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
 ## Main statements
 
 * `TauCeti.mem_conj_smul`: membership in `sHs⁻¹` is `s⁻¹ * x * s ∈ H`.
+* `TauCeti.mul_mem_mul_subgroup_iff`: right multiplication by an element of `H` preserves
+  `s * H`.
 * `TauCeti.card_conj_smul_eq`: conjugation preserves the number of elements of a subgroup.
 * `TauCeti.map_conj_eq_conj_smul`: the image of `H` under the inner automorphism of `s` is
   `MulAut.conj s • H`, which converts Mathlib's statements phrased with `Subgroup.map`, such as
@@ -88,6 +90,17 @@ theorem card_conj_smul_eq (s : G) (H : Subgroup G) :
 instance {α : Type*} [Group α] [MulDistribMulAction α G] (a : α) (H : Subgroup G) [Finite H] :
     Finite (a • H : Subgroup G) :=
   Finite.of_equiv _ (Subgroup.equivSMul a H).toEquiv
+
+/-- Right multiplication by an element of `H` preserves the set `s * H`. -/
+@[to_additive /-- Right addition of an element of `H` preserves the set `s + H`. -/]
+theorem mul_mem_mul_subgroup_iff {s : Set G} {H : Subgroup G} {g m : G} (hm : m ∈ H) :
+    g * m ∈ s * (H : Set G) ↔ g ∈ s * (H : Set G) := by
+  refine ⟨fun ⟨k, hk, u, hu, h⟩ ↦ ⟨k, hk, u * m⁻¹, H.mul_mem hu (H.inv_mem hm), ?_⟩,
+    fun ⟨k, hk, u, hu, h⟩ ↦ ⟨k, hk, u * m, H.mul_mem hu hm, ?_⟩⟩
+  · dsimp only at h ⊢
+    rw [← mul_assoc, h, mul_inv_cancel_right]
+  · dsimp only at h ⊢
+    rw [← mul_assoc, h]
 
 /-- Two elements of the same left coset `g • (H : Set G)` satisfy `x⁻¹ * y ∈ H`. -/
 @[to_additive /-- Two elements of the same left additive coset `g +ᵥ (H : Set G)` satisfy
