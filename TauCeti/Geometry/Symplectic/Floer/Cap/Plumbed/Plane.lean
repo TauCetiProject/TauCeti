@@ -176,7 +176,6 @@ private theorem continuous_realChart_radialClamp_plumbingMap_family (q : Punctur
   -- continuous in them.
   have hp : Continuous fun z : Λ × ℝ × ℝ ↦ (q.endRadius (L z.1 / 2),
       q.endRadius (L z.1 / 2 + 1), q.plumbingMap (L z.1) (Complex.equivRealProdCLM.symm z.2)) := by
-    have := q.continuous_uncurry_plumbingMap
     fun_prop
   exact Complex.equivRealProdCLM.continuous.continuousAt.comp
     ((continuousAt_radialClamp_of_lt (q.endRadius_pos _) hab _).comp_of_eq hp.continuousAt rfl)
