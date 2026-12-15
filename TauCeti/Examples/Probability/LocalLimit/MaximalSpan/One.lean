@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LocalLimit.MaximalSpanOne
+public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
 
