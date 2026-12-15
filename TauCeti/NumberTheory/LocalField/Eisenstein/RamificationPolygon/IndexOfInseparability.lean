@@ -39,8 +39,9 @@ of `p`. At `j = 0` the abscissa `1` is the left endpoint of the polygon, so for 
 Every point of the ramification polygon over `[1, p^ν]` lies on a face whose endpoints are such
 vertices, so for separable `L/K` the polygon there is the lower convex envelope `i^*` of the points
 `(p^j, i_j)`. Since the rams are the negated slopes of the polygon over the intervals
-`[p^j, p^{j+1}]`, they are read off the indices: Eisenstein polynomials with the same indices of
-inseparability have the same rams, whatever extensions their roots generate.
+`[p^j, p^{j+1}]`, they are read off the indices: Eisenstein polynomials whose roots generate
+separable extensions and which have the same indices of inseparability have the same rams, even
+when those extensions differ.
 
 ## Main results
 

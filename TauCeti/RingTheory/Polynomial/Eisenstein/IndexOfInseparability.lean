@@ -40,9 +40,9 @@ condition `\bar v_p(h) ≤ j` is written `¬ (p ^ (j + 1) ∣ h ∧ p ^ (j + 1) 
 `h = 0`. In the local-field setting the indices satisfy `i_0 ≥ i_1 ≥ ⋯ ≥ i_ν = 0`; for separable
 `L/K` the first index `i_0 = d(L/K) - n + 1` is the height `H(L/K)`. The indices bound the
 ramification polygon of `φ` from above at the powers `p^j`, `j ≤ ν`, with equality at its vertices
-among these powers. On the `p`-adic scale, their lower convex envelope `i^*`, the lower convex
-envelope of the points `(p ^ j, i_j)`, is then the ramification polygon on `[1, p ^ ν]`, from
-which the rams are read.
+among these powers. On the `p`-adic scale, for separable `L/K`, their lower convex envelope
+`i^*`, the lower convex envelope of the points `(p ^ j, i_j)`, is then the ramification polygon on
+`[1, p ^ ν]`, from which the rams are read.
 
 ## Main definitions
 
