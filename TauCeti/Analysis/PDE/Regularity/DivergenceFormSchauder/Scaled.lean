@@ -853,10 +853,8 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M :
         (A * (eLpNorm f q (volume.restrict s)).toReal + B * KG) / lam := by
   have hlam := h.pos
   have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
-  refine ⟨?_, ?_, hGK.smul lam⁻¹, ?_, hf.const_smul lam⁻¹, fun φ => ?_, fun A B => ?_⟩
-  · have hell := h.const_smul (inv_pos.2 hlam)
-    rw [inv_mul_cancel₀ hlam.ne'] at hell
-    exact hell.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ hlam).2 (by linarith))
+  refine ⟨h.inv_smul_of_le_mul hratio, ?_, hGK.smul lam⁻¹, ?_, hf.const_smul lam⁻¹, fun φ => ?_,
+    fun A B => ?_⟩
   -- The bilinear forms of `λ⁻¹ a` are those of `a` scaled by `λ⁻¹`, bounded through the operator
   -- norm, since the generic scalar-multiplication classes on bilinear maps are slow to infer.
   · refine HolderOnWith.of_dist_le fun x hx y hy => ?_
@@ -870,8 +868,7 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M :
       _ = ((Ka * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
           rw [NNReal.coe_mul, coe_nnNorm]
           ring
-  · rw [NNReal.coe_mul, coe_nnNorm, hnorm, mul_right_comm, ← div_eq_mul_inv, div_le_iff₀ hlam]
-    exact hM
+  · exact coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hM
   · have hscale :=
       energyFormH1_smul_coefficients a 0 0 lam⁻¹ u (W1p.ofTestFunctionₗ volume Omega 2 φ)
     rw [smul_zero, smul_zero] at hscale
