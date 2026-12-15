@@ -22,10 +22,11 @@ manifolds* (1998), Proposition 3.2. Section 4 gives a related covering argument
 for partially ordered families. Here we give a direct proof for paths that are
 proportional when small.
 
-We bisect the interval until some path is small on a half. Interpolation
-controls that path on both halves. Proportionality then permits the use
-of one path at all the sample points. Compact approximation gives a
-finite bound on the number of bisections even for an infinite family.
+Approximate the set from inside by a compact set and take a Lebesgue number for
+the open sublevel cover. At each bisection every path still reaches the threshold
+on each half. This follows by interpolation at separated samples and a common
+witness from proportionality. Intervals shorter than the Lebesgue number miss
+the compact set.
 -/
 
 public section

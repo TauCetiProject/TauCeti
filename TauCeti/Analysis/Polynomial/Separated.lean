@@ -24,7 +24,9 @@ namespace TauCeti.Polynomial
 
 variable {ι : Type*} {d : ℕ} {a b η M : ℝ} {s : Finset ℝ}
 
-/-- The scalar estimate applies to each coordinate of a polynomial path. -/
+/-- If a path of degree at most `d` has norm at most `M` at `d + 1` points of `[a,b]`
+separated by `η (b - a)`, then its norm is at most `(d + 1) M η⁻¹ ^ d` on `[a,b]`.
+The bound is independent of the number of coordinates. -/
 theorem IsPolynomialPath.norm_le_of_separated [Fintype ι] {Q : ℝ → ι → ℝ}
     (hQ : IsPolynomialPath d Q) (hη : 0 < η)
     (hs : ∀ x ∈ s, x ∈ Icc a b)
@@ -38,7 +40,7 @@ theorem IsPolynomialPath.norm_le_of_separated [Fintype ι] {Q : ℝ → ι → �
   intro i
   obtain ⟨p, hp, he⟩ := isPolynomialPath_iff.mp hQ i
   rw [← he, Real.norm_eq_abs]
-  apply abs_eval_le_of_separated hp hη hs hsep hcard _ ht
+  apply TauCeti.abs_eval_le_of_separated hp hη hs hsep hcard _ ht
   intro x hx
   rw [he]
   exact (norm_le_pi_norm (Q x) i).trans (h x hx)

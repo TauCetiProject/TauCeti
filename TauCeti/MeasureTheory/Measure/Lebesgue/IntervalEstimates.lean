@@ -33,7 +33,7 @@ private theorem separated_of_pos (hr : 0 < r)
   | zero =>
     have hpos : 0 < volume s := by simpa using h
     obtain ⟨x, hx⟩ := nonempty_of_measure_ne_zero hpos.ne'
-    exact ⟨{x}, rfl, by simpa, by simp⟩
+    exact ⟨{x}, Finset.card_singleton _, by simpa, by simp⟩
   | succ d ih =>
     have h' : ENNReal.ofReal (d * (2 * r)) < volume s :=
       lt_of_le_of_lt (ENNReal.ofReal_mono (by push_cast; linarith)) h
@@ -43,9 +43,8 @@ private theorem separated_of_pos (hr : 0 < r)
       apply (measure_biUnion_finset_le S V).trans
       have he (y : ℝ) : volume (V y) = ENNReal.ofReal (2 * r) := Real.volume_ball y r
       simp_rw [he]
-      rw [Finset.sum_const, hcard, nsmul_eq_mul,
-        ENNReal.ofReal_mul (p := ((d + 1 : ℕ) : ℝ)) (by positivity),
-        ENNReal.ofReal_natCast]
+      simp [hcard, nsmul_eq_mul, ENNReal.ofReal_mul (by positivity : 0 ≤ (d : ℝ) + 1),
+        ENNReal.ofReal_add (Nat.cast_nonneg d) zero_le_one]
     have hsub : ¬ s ⊆ ⋃ y ∈ S, V y := fun hh ↦ h.not_ge ((measure_mono hh).trans hvol)
     obtain ⟨x, hx, hx'⟩ := not_subset.mp hsub
     have hdist (y : ℝ) (hy : y ∈ S) : r ≤ |x - y| := by
@@ -93,16 +92,15 @@ theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop
   have hlen := (div_lt_iff₀ hη).mp hn
   clear hn
   induction n generalizing a b with
-  | zero => simp at hlen; linarith
+  | zero => simp only [Nat.cast_zero, zero_mul] at hlen; linarith
   | succ n ih =>
     by_cases hs : b - a < η
     · rw [hshort a b hab hp hs, measure_empty]
       exact zero_le
     have hn : 1 ≤ (n : ℝ) := by
-      have hn : 0 < n := by
-        by_contra! hn
-        have := Nat.eq_zero_of_le_zero hn
-        exact hs (by simpa [this] using hlen)
+      have hn : 0 < n := Nat.pos_of_ne_zero (by
+        rintro rfl
+        exact hs (by simpa using hlen))
       exact_mod_cast hn
     rw [Nat.cast_succ, add_mul, one_mul] at hlen
     have hη' : η ≤ n * η := le_mul_of_one_le_left hη.le hn
@@ -116,12 +114,9 @@ theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop
     apply hv.not_ge
     rw [← Icc_union_Icc_eq_Icc hac.le hcb.le, inter_union_distrib_left]
     apply ((measure_union_le _ _).trans (add_le_add h₁ h₂)).trans
-    rcases le_total 0 ε with hε | hε
-    · rw [← ENNReal.ofReal_add (mul_nonneg hε (sub_nonneg.mpr hac.le))
-        (mul_nonneg hε (sub_nonneg.mpr hcb.le)), ← mul_add, sub_add_sub_cancel']
-    · rw [ENNReal.ofReal_eq_zero.mpr (mul_nonpos_of_nonpos_of_nonneg hε (sub_nonneg.mpr hac.le)),
-        ENNReal.ofReal_eq_zero.mpr (mul_nonpos_of_nonpos_of_nonneg hε (sub_nonneg.mpr hcb.le)),
-        zero_add]
-      exact bot_le
+    have h₃ := sub_nonneg.mpr hac.le
+    have h₄ := sub_nonneg.mpr hcb.le
+    rw [ENNReal.ofReal_mul' h₃, ENNReal.ofReal_mul' h₄, ← mul_add,
+      ← ENNReal.ofReal_add h₃ h₄, sub_add_sub_cancel', ENNReal.ofReal_mul' (sub_nonneg.mpr hab.le)]
 
 end TauCeti

@@ -38,7 +38,18 @@ Lagrange basis polynomial at a point where the Lebesgue function attains `Λ`. L
 distinct: if two labels of `s` name the same point, both their basis polynomials vanish
 (`Lagrange.basis_eq_zero_iff`), so the sign chosen there does not matter.
 
+If `d + 1` nodes in `[a,b]` have pairwise distances at least `η (b - a)` for `η > 0`,
+each basis polynomial has absolute value at most `η⁻¹ ^ d` on the interval. The Lebesgue
+function is at most `(d + 1) η⁻¹ ^ d`. A polynomial of degree at most `d` with absolute
+values at most `M` at the nodes has absolute value at most `(d + 1) M η⁻¹ ^ d` throughout.
+
 ## Main declarations
+
+* `TauCeti.abs_eval_basis_le` bounds each basis polynomial for separated nodes.
+* `TauCeti.lebesgueFunction_le_of_separated` bounds the sum of their absolute values.
+* `TauCeti.abs_eval_le_of_separated` extends the bound at the nodes to the interval.
+* `TauCeti.tendsto_eval_interpolate` allows both the sample values and the argument to vary.
+* `TauCeti.natDegree_interpolate_le` bounds the natural degree for distinct nodes.
 
 * `TauCeti.lebesgueFunction`: the Lebesgue function `x ↦ ∑ᵢ |ℓᵢ(x)|` of the nodes.
 * `TauCeti.lebesgueConstant`: its supremum `Λ` over `[a, b]`.
@@ -355,13 +366,38 @@ theorem norm_interpolate_le_and_exists_eq (s : Finset ι) (v : ι → Icc a b) :
 
 end TauCeti
 
+namespace TauCeti
+
+open Filter
+open scoped Topology
+
+/-- With distinct nodes, the interpolant has natural degree at most the number
+of nodes minus one, including when there are no nodes. -/
+theorem natDegree_interpolate_le {I K : Type*} [DecidableEq I] [Field K] {s : Finset I}
+    {v : I → K} (f : I → K) (hv : InjOn v s) :
+    (Lagrange.interpolate s v f).natDegree ≤ s.card - 1 :=
+  natDegree_le_iff_degree_le.mpr (Lagrange.degree_interpolate_le f hv)
+
+/-- For fixed nodes, the value of the interpolant converges when the sample values
+and the argument converge. -/
+theorem tendsto_eval_interpolate {I K α : Type*} [DecidableEq I] [Field K]
+    [TopologicalSpace K] [IsTopologicalRing K] (s : Finset I) (v : I → K)
+    {l : Filter α} {f : α → I → K} {g : I → K} (hf : Tendsto f l (𝓝 g))
+    {t : α → K} {u : K} (ht : Tendsto t l (𝓝 u)) :
+    Tendsto (fun i ↦ (Lagrange.interpolate s v (f i)).eval (t i)) l
+      (𝓝 ((Lagrange.interpolate s v g).eval u)) := by
+  simp only [Lagrange.interpolate_apply, eval_finsetSum, eval_mul, eval_C]
+  refine tendsto_finsetSum _ fun i _ ↦ ?_
+  exact (tendsto_pi_nhds.mp hf i).mul
+    ((Lagrange.basis s v i).continuous.continuousAt.tendsto.comp ht)
+
 section Separated
 
 variable {d : ℕ} {a b η M : ℝ} {s : Finset ℝ}
 
 /-- A Lagrange basis polynomial is bounded on an interval when its nodes are separated
 by a positive fraction of the length of the interval. -/
-theorem Lagrange.abs_eval_basis_le (hη : 0 < η)
+theorem abs_eval_basis_le (hη : 0 < η)
     (hs : ∀ x ∈ s, x ∈ Icc a b)
     (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
     (hcard : s.card = d + 1) {x t : ℝ} (hx : x ∈ s) (ht : t ∈ Icc a b) :
@@ -385,19 +421,19 @@ theorem Lagrange.abs_eval_basis_le (hη : 0 < η)
 
 /-- The Lebesgue function for `d + 1` separated nodes is bounded on the interval.
 This uses the interpolation estimate in Kleinbock and Margulis (1998), Proposition 3.2. -/
-theorem TauCeti.lebesgueFunction_le_of_separated (hη : 0 < η)
+theorem lebesgueFunction_le_of_separated (hη : 0 < η)
     (hs : ∀ x ∈ s, x ∈ Icc a b)
     (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
     (hcard : s.card = d + 1) {t : ℝ} (ht : t ∈ Icc a b) :
     TauCeti.lebesgueFunction s id t ≤ (d + 1 : ℝ) * η⁻¹ ^ d := by
   rw [TauCeti.lebesgueFunction_def]
   apply (Finset.sum_le_card_nsmul _ _ _ fun _ hx ↦
-    Lagrange.abs_eval_basis_le hη hs hsep hcard hx ht).trans
-  rw [hcard, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
+    abs_eval_basis_le hη hs hsep hcard hx ht).trans
+  simp [hcard, nsmul_eq_mul]
 
 /-- A bound for the whole interval from `d + 1` values separated by a fraction
 `η` of its length. -/
-theorem Polynomial.abs_eval_le_of_separated {p : ℝ[X]} (hp : p.natDegree ≤ d)
+theorem abs_eval_le_of_separated {p : ℝ[X]} (hp : p.natDegree ≤ d)
     (hη : 0 < η)
     (hs : ∀ x ∈ s, x ∈ Icc a b)
     (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
@@ -416,3 +452,5 @@ theorem Polynomial.abs_eval_le_of_separated {p : ℝ[X]} (hp : p.natDegree ≤ d
     (TauCeti.lebesgueFunction_le_of_separated hη hs hsep hcard ht) hM
 
 end Separated
+
+end TauCeti
