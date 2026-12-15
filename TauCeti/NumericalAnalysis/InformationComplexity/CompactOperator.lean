@@ -12,7 +12,7 @@ import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Attainment
 /-!
 # Optimal algorithms for compact operators
 
-Let `S : H → K` be a compact operator from a real inner product space to a normed space, `F` the
+Let `S : H → K` be a compact operator from a real inner product space to a seminormed space, `F` the
 closed unit ball of `H`, and allow all continuous linear functionals as information. The minimal
 error `e(n)` is the approximation number `aₙ(S)` for every bounded `S`
 (`ContinuousLinearMap.minimalError_closedBall_eq_singularValue`). For compact `S` it is attained
@@ -52,10 +52,10 @@ open scoped ENNReal NNReal
 namespace ContinuousLinearMap
 
 variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-  [NormedAddCommGroup K] [NormedSpace ℝ K]
+  [SeminormedAddCommGroup K] [NormedSpace ℝ K]
 
 /-- **Optimal linear algorithm.** For a compact operator `S` from a real inner product space
-to a normed space, some algorithm with `n` continuous linear functionals and a
+to a seminormed space, some algorithm with `n` continuous linear functionals and a
 continuous linear decoder has worst-case error `aₙ(S)` on the unit ball, the minimal error. -/
 theorem exists_linear_algorithmError_eq_singularValue (S : H →L[ℝ] K)
     (hS : IsCompactOperator S) (n : ℕ) :
@@ -68,7 +68,7 @@ theorem exists_linear_algorithmError_eq_singularValue (S : H →L[ℝ] K)
   exact minimalError_le_algorithmError (fun _ ↦ Set.mem_univ _) Φ
 
 /-- **Information complexity of a compact operator.** For a compact operator `S` from an inner
-product space to a normed space, on the unit ball and with all continuous linear functionals,
+product space to a seminormed space, on the unit ball and with all continuous linear functionals,
 `n(ε)` is the least `n` with `aₙ(S) ≤ ε`, and `⊤` if there is none. -/
 theorem informationComplexity_closedBall_eq (S : H →L[ℝ] K) (hS : IsCompactOperator S)
     (ε : ℝ≥0∞) :

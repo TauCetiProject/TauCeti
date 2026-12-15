@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import Mathlib.Analysis.Normed.Operator.Completeness
+import Mathlib.Topology.Algebra.SeparationQuotient.Section
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
@@ -34,8 +35,8 @@ from `ContinuousLinearMap.rank_comp_starProjection_le` and
 
 More generally, `IsCompactOperator.exists_rank_le_nnnorm_sub_eq_singularValue` gives a best
 bounded linear approximation of rank at most `n` for compact maps from an inner product space
-to a normed space. We approximate on finite-dimensional spans and take a pointwise limit.
-Compactness keeps the limit in the target even when neither space is complete.
+to a seminormed space. In the separation quotient we approximate on finite-dimensional spans
+and take a pointwise limit, then lift the approximant back to the target.
 
 ## References
 
@@ -130,10 +131,29 @@ theorem nnnorm_toLin_diagonal_comp_orthogonal_spanIndices
 
 end OrthonormalBasis
 
-namespace IsCompactOperator
-
 open Filter Metric
 open scoped Topology
+
+/-- An eventual finite rank bound passes to the pointwise limit of linear maps, since
+any independent family of `n + 1` images would stay independent along the filter. -/
+theorem LinearMap.rank_le_of_tendsto {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {l : Filter ι} [l.NeBot] {A : ι → E →ₗ[𝕜] F} (R : E →ₗ[𝕜] F) {n : ℕ}
+    (h : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 (R x))) (hr : ∀ᶠ i in l, (A i).rank ≤ n) :
+    R.rank ≤ n := by
+  by_contra! hlt
+  have hh : ((n + 1 : ℕ) : Cardinal) ≤ R.rank := by
+    rw [Nat.cast_succ, ← Cardinal.succ_natCast]
+    exact Order.succ_le_of_lt hlt
+  obtain ⟨s, hs, hi⟩ := LinearMap.le_rank_iff_exists_linearIndependent_finset.mp hh
+  have ht : Tendsto (fun i (x : (s : Set E)) ↦ A i x) l (𝓝 fun x ↦ R x) :=
+    tendsto_pi_nhds.mpr fun x ↦ h x
+  obtain ⟨i, hli, hi⟩ := ((ht.eventually hi.eventually).and hr).exists
+  have hle : ((n + 1 : ℕ) : Cardinal) ≤ n :=
+    (LinearMap.le_rank_iff_exists_linearIndependent_finset.mpr ⟨s, hs, hli⟩).trans hi
+  exact absurd (Nat.cast_le.mp hle) (by omega)
+
+namespace IsCompactOperator
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -155,7 +175,9 @@ private theorem exists_projection_approximation (T : E →L[𝕜] F) (s : Finset
   have : FiniteDimensional 𝕜 V :=
     Module.rank_lt_aleph0_iff.mp (hV.trans_lt Cardinal.natCast_lt_aleph0)
   refine ⟨W.subtypeL ∘L V.starProjection ∘L W.orthogonalProjectionOnto, ?_, ?_, ?_⟩
-  · exact (LinearMap.rank_comp_le_left W.orthogonalProjectionOnto.toLinearMap
+  · rw [← ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_assoc,
+      ContinuousLinearMap.toLinearMap_comp]
+    exact (LinearMap.rank_comp_le_left W.orthogonalProjectionOnto.toLinearMap
       (S ∘L V.starProjection).toLinearMap).trans (S.rank_comp_starProjection_le hV)
   · exact fun x ↦ (V.norm_starProjection_apply_le _).trans
       (W.norm_orthogonalProjectionOnto_apply_le x)
@@ -167,10 +189,7 @@ private theorem exists_projection_approximation (T : E →L[𝕜] F) (s : Finset
   exact ((S - S ∘L V.starProjection).le_opNNNorm y).trans
     (mul_le_mul_left ((S.nnnorm_sub_comp_starProjection_le V).trans h.le) _)
 
-/-- **Best approximation of a compact operator.** For a compact map from an inner product
-space to a normed space, a bounded linear map of rank at most `n` attains the infimum
-defining the approximation number `aₙ(T)`. -/
-theorem exists_rank_le_nnnorm_sub_eq_singularValue {T : E →L[𝕜] F}
+private theorem exists_approximation_of_normed {T : E →L[𝕜] F}
     (hT : IsCompactOperator T) (n : ℕ) :
     ∃ R : E →L[𝕜] F, R.rank ≤ n ∧ ‖T - R‖₊ = T.singularValue n := by
   classical
@@ -184,39 +203,54 @@ theorem exists_rank_le_nnnorm_sub_eq_singularValue {T : E →L[𝕜] F}
   let A (i : Finset E × ℕ) := T ∘L P i
   -- One ultrafilter lets all test vectors converge along the same indices.
   let u := Ultrafilter.of (atTop ×ˢ atTop : Filter (Finset E × ℕ))
-  have hlim (x : E) : ∃ y, Tendsto (fun i ↦ A i x) u (𝓝 y) := by
-    have hm : ∀ᶠ i in u, A i x ∈ closure (T '' closedBall 0 ‖x‖) :=
-      Eventually.of_forall fun i ↦ subset_closure
-        ⟨P i x, mem_closedBall_zero_iff.mpr (hnorm i x), rfl⟩
-    obtain ⟨y, -, hy⟩ := (hT.isCompact_closure_image_closedBall ‖x‖).ultrafilter_le_nhds'
-      (u.map fun i ↦ A i x) hm
-    exact ⟨y, hy⟩
-  choose f hf using hlim
+  have hk := isCompact_pi_infinite (fun x : E ↦ hT.isCompact_closure_image_closedBall ‖x‖)
+  have hm : ∀ᶠ i in u, ∀ x, A i x ∈ closure (T '' closedBall 0 ‖x‖) :=
+    Eventually.of_forall fun i x ↦ subset_closure
+      ⟨P i x, mem_closedBall_zero_iff.mpr (hnorm i x), rfl⟩
+  obtain ⟨f, -, hf⟩ := hk.ultrafilter_le_nhds' (u.map fun i x ↦ A i x) hm
+  have ht : Tendsto (fun i x ↦ A i x) u (𝓝 f) := hf
   have hb : Bornology.IsBounded (Set.range A) := by
     refine isBounded_iff_forall_norm_le.mpr ⟨‖T‖, ?_⟩
     rintro _ ⟨i, rfl⟩
     exact (A i).opNorm_le_bound (norm_nonneg _) fun x ↦
       (T.le_opNorm _).trans (by gcongr; exact hnorm i x)
-  let R := ContinuousLinearMap.ofTendstoOfBoundedRange f A (tendsto_pi_nhds.mpr hf) hb
-  -- Any n + 1 independent images would stay independent for a nearby approximant.
-  have hr : R.rank ≤ n := by
-    by_contra! h
-    have hh : ((n + 1 : ℕ) : Cardinal) ≤ R.rank := by
-      rw [Nat.cast_succ, ← Cardinal.succ_natCast]
-      exact Order.succ_le_of_lt h
-    obtain ⟨s, hs, hi⟩ := LinearMap.le_rank_iff_exists_linearIndependent_finset.mp hh
-    have ht : Tendsto (fun i (x : (s : Set E)) ↦ A i x) u (𝓝 fun x ↦ R x) :=
-      tendsto_pi_nhds.mpr fun x ↦ hf x
-    obtain ⟨i, hli⟩ := (ht.eventually hi.eventually).exists
-    have hle : ((n + 1 : ℕ) : Cardinal) ≤ n :=
-      (LinearMap.le_rank_iff_exists_linearIndependent_finset.mpr ⟨s, hs, hli⟩).trans (hP i)
-    exact absurd (Nat.cast_le.mp hle) (by omega)
+  let R := ContinuousLinearMap.ofTendstoOfBoundedRange f A ht hb
+  have hR (x : E) : Tendsto (fun i ↦ A i x) u (𝓝 (R x)) := by
+    simp only [R, ContinuousLinearMap.ofTendstoOfBoundedRange_apply]
+    exact tendsto_pi_nhds.mp ht x
+  have hr : R.rank ≤ n := R.toLinearMap.rank_le_of_tendsto
+    (A := fun i ↦ (A i).toLinearMap) hR (Eventually.of_forall hP)
   refine ⟨R, hr, le_antisymm (ContinuousLinearMap.opNNNorm_le_bound _ _ fun x ↦ ?_)
     (T.singularValue_le_nnnorm_sub hr)⟩
   exact le_of_tendsto_of_tendsto
-    ((tendsto_const_nhds (x := T x)).sub (hf x)).nnNorm
+    ((tendsto_const_nhds (x := T x)).sub (hR x)).nnNorm
     ((hc.comp (tendsto_snd.mono_left (Ultrafilter.of_le _))).mul_const ‖x‖₊)
     (((tendsto_fst.mono_left (Ultrafilter.of_le _)).eventually
       (eventually_ge_atTop ({x} : Finset E))).mono fun i hi ↦ herr i x (hi (by simp)))
+
+variable {G : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **Best approximation of a compact operator.** For a compact map from an inner product
+space to a seminormed space, a bounded linear map of rank at most `n` attains the infimum
+defining the approximation number `aₙ(T)`. -/
+theorem exists_rank_le_nnnorm_sub_eq_singularValue {T : E →L[𝕜] G}
+    (hT : IsCompactOperator T) (n : ℕ) :
+    ∃ R : E →L[𝕜] G, R.rank ≤ n ∧ ‖T - R‖₊ = T.singularValue n := by
+  let q := SeparationQuotient.mkCLM 𝕜 G
+  let out := SeparationQuotient.outCLM 𝕜 G
+  obtain ⟨R, hr, he⟩ := exists_approximation_of_normed (T := q ∘L T) (hT.clm_comp q) n
+  have hr' := out.rank_comp_le_of_rank_le hr
+  refine ⟨out ∘L R, hr', le_antisymm ?_ (T.singularValue_le_nnnorm_sub hr')⟩
+  have hq : ‖q‖₊ ≤ 1 := q.opNNNorm_le_bound 1 fun x ↦ by
+    simp only [q, SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk, one_mul, le_rfl]
+  calc
+    ‖T - out ∘L R‖₊ ≤ ‖q ∘L T - R‖₊ := by
+      refine ContinuousLinearMap.opNNNorm_le_bound _ _ fun x ↦ ?_
+      rw [← SeparationQuotient.nnNorm_mk, sub_apply,
+        ContinuousLinearMap.comp_apply, SeparationQuotient.mk_sub, SeparationQuotient.mk_outCLM]
+      exact (q ∘L T - R).le_opNNNorm x
+    _ = (q ∘L T).singularValue n := he
+    _ ≤ T.singularValue n :=
+      (q.singularValue_comp_le_left T n).trans (mul_le_of_le_one_left' hq)
 
 end IsCompactOperator
