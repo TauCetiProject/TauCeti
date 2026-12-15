@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.RingTheory.HahnSeries.Map
@@ -55,7 +56,8 @@ elements (`HahnSeries.coeff_mem_of_coeff_pow_mem`).
 * `HahnSeries.hasBoundedDenominators_embDomain_iff`: invariance under an order embedding of the
   exponents.
 * `HahnSeries.hasBoundedDenominators_int_iff`: over `ℤ`, one positive integer clears every
-  denominator.
+  denominator, so over a field of characteristic zero every coefficient is rational
+  (`HahnSeries.HasBoundedDenominators.coeff_mem_range`).
 * `HahnSeries.HasBoundedDenominators.isInteger_coeff_of_isInteger_coeff_pow`: the root property.
 
 ## References
@@ -163,6 +165,22 @@ theorem hasBoundedDenominators_int_iff {x : A⟦Γ⟧} :
     exact ⟨z, by rw [Int.cast_natCast, hz]⟩
 
 end Ring
+
+section Field
+
+variable [PartialOrder Γ] {K : Type*} [Field K] [CharZero K]
+
+/-- Over a field of characteristic zero, a series with bounded denominators over `ℤ` has rational
+coefficients: the coefficient `x.coeff g` is `z / D` for the common denominator `D`. -/
+theorem HasBoundedDenominators.coeff_mem_range {x : K⟦Γ⟧} (hx : x.HasBoundedDenominators ℤ)
+    (g : Γ) : x.coeff g ∈ (algebraMap ℚ K).range := by
+  obtain ⟨D, hD, hDz⟩ := hasBoundedDenominators_int_iff.mp hx
+  obtain ⟨z, hz⟩ := hDz g
+  refine ⟨(z : ℚ) / D, ?_⟩
+  have hD' : (D : K) ≠ 0 := by exact_mod_cast hD.ne'
+  rw [map_div₀, map_intCast, map_natCast, ← hz, mul_div_cancel_left₀ _ hD']
+
+end Field
 
 section OrderedCancel
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 public import TauCeti.NumberTheory.ModularForms.WeakForm
-import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 
@@ -38,17 +37,17 @@ namespace TauCeti.ModularForm
 private theorem isBigO_inv_modularLambda :
     (fun τ : ℍ ↦ (modularLambda τ)⁻¹) =O[UpperHalfPlane.atImInfty]
       fun τ ↦ Real.exp (π * τ.im) := by
-  have hlim :=
-    (tendsto_modularLambda_div_exp.comp UpperHalfPlane.tendsto_coe_atImInfty).inv₀ (by norm_num)
   have hexp : (fun τ : ℍ ↦ (cexp (π * I * τ))⁻¹) =O[UpperHalfPlane.atImInfty]
       fun τ ↦ Real.exp (π * τ.im) :=
     isBigO_of_le _ fun τ ↦ by
       rw [TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_two, norm_inv, Function.Periodic.norm_qParam,
         ← Real.exp_neg, Real.norm_of_nonneg (Real.exp_pos _).le, UpperHalfPlane.coe_im]
       exact le_of_eq (by ring_nf)
-  refine ((hlim.isBigO_one ℝ).mul hexp).congr (fun τ ↦ ?_) fun τ ↦ one_mul _
-  simp only [Function.comp_apply, inv_div]
-  rw [div_mul_eq_mul_div, mul_inv_cancel₀ (Complex.exp_ne_zero _), one_div]
+  have hlim : Tendsto (fun τ : ℍ ↦ modularLambda τ / cexp (π * I * τ))
+      UpperHalfPlane.atImInfty (𝓝 16) :=
+    tendsto_modularLambda_div_exp.comp UpperHalfPlane.tendsto_coe_atImInfty
+  exact ((isBigO_of_div_tendsto_nhds_of_ne_zero hlim (by norm_num)).inv_rev
+    (.of_forall fun τ h ↦ absurd h (Complex.exp_ne_zero _))).trans hexp
 
 /-- **`λ` is a weak modular function on `Γ(2)`**: it is a weak form of weight `0` on `Γ(2)`, so
 its translate by any `g ∈ SL₂(ℤ)` grows at most exponentially at `i∞`. -/

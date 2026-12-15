@@ -57,8 +57,9 @@ plays a bound on the degree of `R₂N` over `ℚ(λ)` against the growth of the 
 * `TauCeti.ModularForm.IsCongruenceGenerator N f`: `f` is a weight-zero weak form on `Γ(2 N)` with
   rational Laurent coefficients in `t`.
 * `TauCeti.ModularForm.congruenceSpan N`: the `ℚ(λ)`-span `M₂N` of their expansions.
-* `TauCeti.ModularForm.ratLaurentQExpansion N f`: the Laurent expansion of `f` in `t` as a Laurent
-  series with rational coefficients, when it has rational coefficients.
+* `TauCeti.ModularForm.ratLaurentQExpansion N f`: the coefficientwise lift to `ℚ((t))` of the
+  formal Laurent series of `f` in `t`, when its coefficients are rational. It is an expansion of
+  `f` itself when `f` has period `2 N` and a meromorphic cusp function at `0`.
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator N f`: `f` is a weight-zero weak form on a
   finite-index subgroup containing `-I` of geometric level dividing `2 N`, whose expansion in `t`
   has bounded denominators.
@@ -73,12 +74,13 @@ plays a bound on the degree of `R₂N` over `ℚ(λ)` against the growth of the 
 * `TauCeti.ModularForm.mem_congruenceSpan_iff`,
   `TauCeti.ModularForm.mem_boundedDenominatorSpan_iff`: the elements of the spans are the finite
   `ℚ(λ)`-linear combinations of expansions of generators.
-* `TauCeti.ModularForm.IsCongruenceGenerator.mapRingHom_ratLaurentQExpansion`: the expansion of
-  a generator of `M₂N` is the image of its rational expansion, which is multiplicative
-  (`TauCeti.ModularForm.IsCongruenceGenerator.ratLaurentQExpansion_mul`), determines the generator
-  (`TauCeti.ModularForm.IsCongruenceGenerator.eq_of_ratLaurentQExpansion_eq`) and maps to
-  Mathlib's `q`-expansion when the generator is holomorphic at `∞`
-  (`TauCeti.ModularForm.IsCongruenceGenerator.mapRingHom_ratLaurentQExpansion_of_analyticAt`).
+* `TauCeti.ModularForm.mapRingHom_ratLaurentQExpansion`: a Laurent expansion with rational
+  coefficients, such as that of a generator of either span, is the image of the rational
+  expansion. The rational expansion is multiplicative
+  (`TauCeti.ModularForm.ratLaurentQExpansion_mul`), determines the function
+  (`TauCeti.ModularForm.eq_of_ratLaurentQExpansion_eq`) and maps to Mathlib's `q`-expansion when
+  the function is bounded at `∞`
+  (`TauCeti.ModularForm.mapRingHom_ratLaurentQExpansion_of_isBoundedAtImInfty`).
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.exists_analyticAt_modularLambda_pow_mul`:
   a power of `λ` clears the pole at `∞` of a generator of `R₂N` and preserves the `ℚ(λ)`-span of
   its expansion.
@@ -90,7 +92,9 @@ plays a bound on the degree of `R₂N` over `ℚ(λ)` against the growth of the 
   multiplication and contain `ℚ(λ)`.
 * `TauCeti.ModularForm.expand_mem_congruenceSpan`,
   `TauCeti.ModularForm.expand_mem_boundedDenominatorSpan`: the substitution `t ↦ t ^ d` maps the
-  spans at level `2 N` into those at level `2 d N`, and for `N ∣ M` the substitution
+  spans at level `2 N` into those at level `2 d N`, injectively and semilinearly over `ℚ(λ)`
+  (`TauCeti.ModularForm.congruenceSpanExpand`,
+  `TauCeti.ModularForm.boundedDenominatorSpanExpand`), and for `N ∣ M` the substitution
   `t ↦ t ^ (M / N)` maps them into those at level `2 M`
   (`TauCeti.ModularForm.expand_mem_congruenceSpan_of_dvd`,
   `TauCeti.ModularForm.expand_mem_boundedDenominatorSpan_of_dvd`).
@@ -143,36 +147,24 @@ private theorem mul_mem_span {N : ℕ} {S : Set (LaurentSeries ℂ)} (hS : ∀ x
   rw [Submodule.span_mul_span] at h
   exact Submodule.span_mono (Set.mul_subset_iff.mpr hS) h
 
-/-- The elements of the span of the image of a set `s` under `v` are the finite linear
-combinations of values of `v` at points of `s`, indexed by some `Fin n`. -/
-private theorem mem_span_image_iff_exists_fin {R M α : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] {v : α → M} {s : Set α} {x : M} :
-    x ∈ Submodule.span R (v '' s) ↔
-      ∃ (n : ℕ) (c : Fin n → R) (f : Fin n → α), (∀ i, f i ∈ s) ∧ ∑ i, c i • v (f i) = x := by
-  rw [Submodule.mem_span_set']
-  refine ⟨fun ⟨n, c, g, hg⟩ ↦ ?_,
-    fun ⟨n, c, f, hf, hx⟩ ↦ ⟨n, c, fun i ↦ ⟨_, f i, hf i, rfl⟩, hx⟩⟩
-  choose f hf hfg using fun i ↦ (g i).property
-  exact ⟨n, c, f, hf, by simpa only [hfg] using hg⟩
-
 /-- The substitution `t ↦ t ^ d` on Laurent series, as a map semilinear over the isomorphism
 `TauCeti.ModularForm.lambdaFieldExpandEquiv N d` from `ℚ(λ)` at level `2 N` to `ℚ(λ)` at level
 `2 d N`. -/
 private def expandSemilinearMap (N d : ℕ+) :
-    LaurentSeries ℂ →ₛₗ[(lambdaFieldExpandEquiv N d : lambdaField N →+* lambdaField ((d : ℕ) * N))]
-      LaurentSeries ℂ where
+    LaurentSeries ℂ →ₛₗ[RingEquiv.toRingHom (S := lambdaField ((d * N : ℕ+) : ℕ))
+      (lambdaFieldExpandEquiv N d)] LaurentSeries ℂ where
   toFun := LaurentSeries.expand ℂ d
   map_add' := map_add _
   map_smul' c x := by
-    simp only [Subfield.smul_def, smul_eq_mul, map_mul, RingHom.coe_coe,
-      coe_lambdaFieldExpandEquiv_apply]
+    simp only [Subfield.smul_def, smul_eq_mul, map_mul]
+    exact congrArg (· * _) (coe_lambdaFieldExpandEquiv_apply N d c).symm
 
 /-- If the substitution `t ↦ t ^ d` maps a set `S` of Laurent series into the `ℚ(λ)`-span of `S'`
 at level `2 d N`, it maps the `ℚ(λ)`-span of `S` at level `2 N` into it. -/
 private theorem expand_mem_span {N d : ℕ+} {S S' : Set (LaurentSeries ℂ)}
-    (hS : ∀ x ∈ S, LaurentSeries.expand ℂ d x ∈ Submodule.span (lambdaField ((d : ℕ) * N)) S')
+    (hS : ∀ x ∈ S, LaurentSeries.expand ℂ d x ∈ Submodule.span (lambdaField ((d * N : ℕ+) : ℕ)) S')
     {x : LaurentSeries ℂ} (hx : x ∈ Submodule.span (lambdaField N) S) :
-    LaurentSeries.expand ℂ d x ∈ Submodule.span (lambdaField ((d : ℕ) * N)) S' :=
+    LaurentSeries.expand ℂ d x ∈ Submodule.span (lambdaField ((d * N : ℕ+) : ℕ)) S' :=
   (Submodule.image_span_subset (expandSemilinearMap N d) S _).2 hS ⟨x, hx, rfl⟩
 
 /-- A `ℚ(λ)`-span of Laurent series with rational coefficients consists of Laurent series with
@@ -190,6 +182,108 @@ private theorem coeff_mem_range_of_mem_span {N : ℕ+} {S : Set (LaurentSeries �
       Subfield.coe_toIntermediateField, SetLike.mem_coe, HahnSeries.mem_fieldRange_mapRingHom_iff]
   exact hmem.mp (Submodule.span_le.mpr (fun y hy ↦ hmem.mpr (hS y hy)) hx)
 
+/-! ### Rational Laurent expansions -/
+
+/-- The *rational Laurent expansion* at level `2 N`: the coefficientwise lift to `ℚ((t))` of the
+formal Laurent series `TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f` in
+`t = exp (2 π i τ / (2 N))`, when its coefficients are rational
+(`TauCeti.ModularForm.mapRingHom_ratLaurentQExpansion`), and a junk value when it has an irrational
+coefficient. It is an expansion of the function `f` itself when `f` has period `2 N` and a
+meromorphic cusp function at `0`, for instance when `f` is a generator of either span. -/
+def ratLaurentQExpansion (N : ℕ+) (f : ℍ → ℂ) : LaurentSeries ℚ :=
+  Function.invFun (HahnSeries.mapRingHom (algebraMap ℚ ℂ) : LaurentSeries ℚ →+* LaurentSeries ℂ)
+    (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f)
+
+/-- **The rational expansion.** When the Laurent expansion of `f` in `t` has rational
+coefficients, it is the image of the rational Laurent expansion. -/
+@[simp]
+theorem mapRingHom_ratLaurentQExpansion
+    (hf : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n ∈
+      (algebraMap ℚ ℂ).range) :
+    HahnSeries.mapRingHom (algebraMap ℚ ℂ) (ratLaurentQExpansion N f) =
+      TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f :=
+  Function.invFun_eq <| RingHom.mem_fieldRange.mp <|
+    (HahnSeries.mem_fieldRange_mapRingHom_iff _).mpr hf
+
+/-- When the Laurent expansion of `f` in `t` has rational coefficients, they are the coefficients
+of the rational expansion. -/
+@[simp]
+theorem coeff_ratLaurentQExpansion
+    (hf : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n ∈
+      (algebraMap ℚ ℂ).range) (n : ℤ) :
+    ((ratLaurentQExpansion N f).coeff n : ℂ) =
+      (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n := by
+  rw [← mapRingHom_ratLaurentQExpansion hf, HahnSeries.coeff_mapRingHom, eq_ratCast]
+
+/-- When the cusp function of `f` at period `2 N` is analytic at `0` and the expansion of `f` has
+rational coefficients, the rational expansion maps to Mathlib's `q`-expansion. -/
+theorem mapRingHom_ratLaurentQExpansion_of_analyticAt
+    (hf : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n ∈
+      (algebraMap ℚ ℂ).range)
+    (hf₀ : AnalyticAt ℂ (cuspFunction (2 * N) f) 0) :
+    HahnSeries.mapRingHom (algebraMap ℚ ℂ) (ratLaurentQExpansion N f) =
+      (UpperHalfPlane.qExpansion (2 * N) f : LaurentSeries ℂ) := by
+  rw [mapRingHom_ratLaurentQExpansion hf,
+    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf₀]
+
+/-- When `f` is holomorphic, has period `2 N`, is bounded at `i∞` and has an expansion with
+rational coefficients, the rational expansion maps to Mathlib's `q`-expansion. -/
+theorem mapRingHom_ratLaurentQExpansion_of_isBoundedAtImInfty
+    (hf : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n ∈
+      (algebraMap ℚ ℂ).range)
+    (hper : Periodic (f ∘ ofComplex) (2 * N : ℝ)) (hhol : MDiff f) (hbdd : IsBoundedAtImInfty f) :
+    HahnSeries.mapRingHom (algebraMap ℚ ℂ) (ratLaurentQExpansion N f) =
+      (UpperHalfPlane.qExpansion (2 * N) f : LaurentSeries ℂ) :=
+  mapRingHom_ratLaurentQExpansion_of_analyticAt hf
+    (UpperHalfPlane.analyticAt_cuspFunction_zero (by positivity) hper hhol hbdd)
+
+/-- If the cusp functions of `f` and `g` at period `2 N` are meromorphic at `0` and their
+expansions have rational coefficients, so does the expansion of `f * g`. -/
+private theorem coeff_laurentQExpansion_mul_mem_range
+    (hf : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n ∈
+      (algebraMap ℚ ℂ).range)
+    (hg : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) g).coeff n ∈
+      (algebraMap ℚ ℂ).range)
+    (hfm : MeromorphicAt (cuspFunction (2 * N) f) 0)
+    (hgm : MeromorphicAt (cuspFunction (2 * N) g) 0) (n : ℤ) :
+    (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) (f * g)).coeff n ∈
+      (algebraMap ℚ ℂ).range := by
+  revert n
+  rw [← HahnSeries.mem_fieldRange_mapRingHom_iff,
+    TauCeti.UpperHalfPlane.laurentQExpansion_mul hfm hgm]
+  exact mul_mem ((HahnSeries.mem_fieldRange_mapRingHom_iff _).mpr hf)
+    ((HahnSeries.mem_fieldRange_mapRingHom_iff _).mpr hg)
+
+/-- The rational expansion is multiplicative on functions whose cusp functions at period `2 N`
+are meromorphic at `0` and whose expansions have rational coefficients. -/
+theorem ratLaurentQExpansion_mul
+    (hf : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n ∈
+      (algebraMap ℚ ℂ).range)
+    (hg : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) g).coeff n ∈
+      (algebraMap ℚ ℂ).range)
+    (hfm : MeromorphicAt (cuspFunction (2 * N) f) 0)
+    (hgm : MeromorphicAt (cuspFunction (2 * N) g) 0) :
+    ratLaurentQExpansion N (f * g) = ratLaurentQExpansion N f * ratLaurentQExpansion N g :=
+  HahnSeries.mapRingHom_injective (algebraMap ℚ ℂ).injective <| by
+    rw [mapRingHom_ratLaurentQExpansion (coeff_laurentQExpansion_mul_mem_range hf hg hfm hgm),
+      map_mul, mapRingHom_ratLaurentQExpansion hf, mapRingHom_ratLaurentQExpansion hg,
+      TauCeti.UpperHalfPlane.laurentQExpansion_mul hfm hgm]
+
+/-- **Functions are determined by their rational expansions.** Two holomorphic functions of
+period `2 N`, with cusp functions meromorphic at `0` and expansions with rational coefficients,
+that have the same rational expansion are equal. -/
+theorem eq_of_ratLaurentQExpansion_eq
+    (hf : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n ∈
+      (algebraMap ℚ ℂ).range)
+    (hg : ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) g).coeff n ∈
+      (algebraMap ℚ ℂ).range)
+    (hfper : Periodic (f ∘ ofComplex) (2 * N : ℝ)) (hgper : Periodic (g ∘ ofComplex) (2 * N : ℝ))
+    (hfm : MeromorphicAt (cuspFunction (2 * N) f) 0)
+    (hgm : MeromorphicAt (cuspFunction (2 * N) g) 0) (hfhol : MDiff f) (hghol : MDiff g)
+    (hfg : ratLaurentQExpansion N f = ratLaurentQExpansion N g) : f = g :=
+  TauCeti.UpperHalfPlane.eq_of_laurentQExpansion_eq (by positivity) hfper hgper hfm hgm hfhol hghol
+    (by rw [← mapRingHom_ratLaurentQExpansion hf, ← mapRingHom_ratLaurentQExpansion hg, hfg])
+
 /-! ### The congruence span `M₂N` -/
 
 /-- A *generator of the congruence span* at level `2 N`: a weight-zero weak form on `Γ(2 N)`
@@ -203,15 +297,6 @@ structure IsCongruenceGenerator (N : ℕ+) (f : ℍ → ℂ) : Prop where
     ∀ n, (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) f).coeff n ∈
       (algebraMap ℚ ℂ).range
 
-/-- The *rational Laurent expansion* at level `2 N`: the Laurent series with rational coefficients
-whose image in `ℂ((t))` is the Laurent expansion of `f` in `t = exp (2 π i τ / (2 N))`. It is
-characterized by this property when `f` is a generator of the congruence span
-(`TauCeti.ModularForm.IsCongruenceGenerator.mapRingHom_ratLaurentQExpansion`), and is a junk value
-when the expansion of `f` has an irrational coefficient. -/
-def ratLaurentQExpansion (N : ℕ+) (f : ℍ → ℂ) : LaurentSeries ℚ :=
-  Function.invFun (HahnSeries.mapRingHom (algebraMap ℚ ℂ) : LaurentSeries ℚ →+* LaurentSeries ℂ)
-    (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f)
-
 namespace IsCongruenceGenerator
 
 /-- A generator of the congruence span at level `2 N` has period `2 N`. -/
@@ -224,49 +309,12 @@ theorem meromorphicAt_cuspFunction (hf : IsCongruenceGenerator N f) :
     MeromorphicAt (cuspFunction (2 * N) f) 0 := by
   simpa using hf.isWeakForm.meromorphicAt_cuspFunction_level
 
-/-- **The rational expansion of a generator.** The Laurent expansion of a generator of the
-congruence span is the image of its rational Laurent expansion. -/
-theorem mapRingHom_ratLaurentQExpansion (hf : IsCongruenceGenerator N f) :
-    HahnSeries.mapRingHom (algebraMap ℚ ℂ) (ratLaurentQExpansion N f) =
-      TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f :=
-  Function.invFun_eq <| RingHom.mem_fieldRange.mp <|
-    (HahnSeries.mem_fieldRange_mapRingHom_iff _).mpr hf.coeff_mem_range
-
-/-- The coefficients of the rational expansion of a generator of the congruence span are those of
-its Laurent expansion. -/
-theorem coeff_ratLaurentQExpansion (hf : IsCongruenceGenerator N f) (n : ℤ) :
-    ((ratLaurentQExpansion N f).coeff n : ℂ) =
-      (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n := by
-  rw [← hf.mapRingHom_ratLaurentQExpansion, HahnSeries.coeff_mapRingHom, eq_ratCast]
-
-/-- For a generator of the congruence span whose cusp function at period `2 N` is analytic at
-`0`, the rational expansion maps to Mathlib's `q`-expansion. -/
-theorem mapRingHom_ratLaurentQExpansion_of_analyticAt (hf : IsCongruenceGenerator N f)
-    (hf₀ : AnalyticAt ℂ (cuspFunction (2 * N) f) 0) :
-    HahnSeries.mapRingHom (algebraMap ℚ ℂ) (ratLaurentQExpansion N f) =
-      (UpperHalfPlane.qExpansion (2 * N) f : LaurentSeries ℂ) := by
-  rw [hf.mapRingHom_ratLaurentQExpansion,
-    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf₀]
-
 /-- The product of two generators of the congruence span is a generator. -/
 theorem mul (hf : IsCongruenceGenerator N f) (hg : IsCongruenceGenerator N g) :
     IsCongruenceGenerator N (f * g) where
   isWeakForm := by simpa using hf.isWeakForm.mul hg.isWeakForm
-  coeff_mem_range := by
-    rw [← HahnSeries.mem_fieldRange_mapRingHom_iff,
-      TauCeti.UpperHalfPlane.laurentQExpansion_mul hf.meromorphicAt_cuspFunction
-        hg.meromorphicAt_cuspFunction]
-    exact mul_mem ((HahnSeries.mem_fieldRange_mapRingHom_iff _).mpr hf.coeff_mem_range)
-      ((HahnSeries.mem_fieldRange_mapRingHom_iff _).mpr hg.coeff_mem_range)
-
-/-- The rational expansion is multiplicative on generators of the congruence span. -/
-theorem ratLaurentQExpansion_mul (hf : IsCongruenceGenerator N f)
-    (hg : IsCongruenceGenerator N g) :
-    ratLaurentQExpansion N (f * g) = ratLaurentQExpansion N f * ratLaurentQExpansion N g :=
-  HahnSeries.mapRingHom_injective (algebraMap ℚ ℂ).injective <| by
-    rw [(hf.mul hg).mapRingHom_ratLaurentQExpansion, map_mul, hf.mapRingHom_ratLaurentQExpansion,
-      hg.mapRingHom_ratLaurentQExpansion, TauCeti.UpperHalfPlane.laurentQExpansion_mul
-        hf.meromorphicAt_cuspFunction hg.meromorphicAt_cuspFunction]
+  coeff_mem_range := coeff_laurentQExpansion_mul_mem_range hf.coeff_mem_range hg.coeff_mem_range
+    hf.meromorphicAt_cuspFunction hg.meromorphicAt_cuspFunction
 
 /-- Raising the level: a generator of the congruence span at level `2 N` is a generator at
 level `2 d N`. -/
@@ -275,11 +323,9 @@ theorem mul_level (hf : IsCongruenceGenerator N f) (d : ℕ+) :
   isWeakForm := hf.isWeakForm.mono <| CongruenceSubgroup.Gamma_le_Gamma_of_dvd <|
     Nat.mul_dvd_mul_left 2 (dvd_mul_left _ _)
   coeff_mem_range := by
-    obtain ⟨y, hy⟩ :=
-      (HahnSeries.mem_fieldRange_mapRingHom_iff _).mpr hf.coeff_mem_range
     rw [← HahnSeries.mem_fieldRange_mapRingHom_iff,
-      laurentQExpansion_two_mul_mul hf.periodic hf.meromorphicAt_cuspFunction, ← hy,
-      ← LaurentSeries.mapRingHom_expand]
+      laurentQExpansion_two_mul_mul hf.periodic hf.meromorphicAt_cuspFunction,
+      ← mapRingHom_ratLaurentQExpansion hf.coeff_mem_range, ← LaurentSeries.mapRingHom_expand]
     exact RingHom.mem_fieldRange_self _ _
 
 /-- **Generators are determined by their expansions.** Two generators of the congruence span
@@ -292,14 +338,6 @@ theorem eq_of_laurentQExpansion_eq (hf : IsCongruenceGenerator N f)
     hf.periodic hg.periodic
     hf.meromorphicAt_cuspFunction hg.meromorphicAt_cuspFunction hf.isWeakForm.mdifferentiable
     hg.isWeakForm.mdifferentiable hfg
-
-/-- **Generators are determined by their rational expansions.** Two generators of the congruence
-span with the same rational expansion are equal. -/
-theorem eq_of_ratLaurentQExpansion_eq (hf : IsCongruenceGenerator N f)
-    (hg : IsCongruenceGenerator N g) (hfg : ratLaurentQExpansion N f = ratLaurentQExpansion N g) :
-    f = g :=
-  hf.eq_of_laurentQExpansion_eq hg <| by
-    rw [← hf.mapRingHom_ratLaurentQExpansion, ← hg.mapRingHom_ratLaurentQExpansion, hfg]
 
 end IsCongruenceGenerator
 
@@ -332,9 +370,8 @@ theorem isCongruenceGenerator_modularLambda (N : ℕ+) :
     IsCongruenceGenerator N fun τ ↦ modularLambda τ where
   isWeakForm := isWeakForm_modularLambda.mono <| CongruenceSubgroup.Gamma_le_Gamma_of_dvd <|
     dvd_mul_right 2 _
-  coeff_mem_range n := by
-    obtain ⟨z, hz⟩ := coeff_laurentQExpansion_modularLambda_mem_range N n
-    exact ⟨z, by rw [← hz, map_intCast, eq_intCast]⟩
+  coeff_mem_range := (HahnSeries.mem_fieldRange_mapRingHom_iff _).mp <|
+    lambdaField_le_fieldRange N (laurentQExpansion_modularLambda_mem_lambdaField N)
 
 /-- **The congruence span `M₂N`.** The `ℚ(λ)`-span in the Laurent series in
 `t = exp (2 π i τ / (2 N))` of the expansions of the weight-zero weak forms on `Γ(2 N)` with
@@ -352,10 +389,11 @@ theorem congruenceSpan_def (N : ℕ+) :
 /-- The elements of `congruenceSpan N` are the finite `ℚ(λ)`-linear combinations of expansions of
 generators. -/
 theorem mem_congruenceSpan_iff {x : LaurentSeries ℂ} :
-    x ∈ congruenceSpan N ↔ ∃ (n : ℕ) (c : Fin n → lambdaField N) (f : Fin n → ℍ → ℂ),
-      (∀ i, IsCongruenceGenerator N (f i)) ∧
-        ∑ i, c i • TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) (f i) = x := by
-  simp only [congruenceSpan, mem_span_image_iff_exists_fin, Set.mem_ofPred_eq]
+    x ∈ congruenceSpan N ↔ ∃ s : Finset (ℍ → ℂ), (∀ f ∈ s, IsCongruenceGenerator N f) ∧
+      ∃ c : s → lambdaField N,
+        ∑ f, c f • TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f = x := by
+  simp only [congruenceSpan, Submodule.mem_span_image_iff_exists_fun, Set.subset_def,
+    Finset.mem_coe, Set.mem_ofPred_eq]
 
 /-- The expansion of a generator lies in the congruence span. -/
 theorem IsCongruenceGenerator.laurentQExpansion_mem_congruenceSpan
@@ -405,6 +443,28 @@ theorem expand_mem_congruenceSpan {x : LaurentSeries ℂ} (hx : x ∈ congruence
   rintro _ ⟨f, hf, rfl⟩
   rw [← laurentQExpansion_two_mul_mul hf.periodic hf.meromorphicAt_cuspFunction]
   exact (hf.mul_level d).laurentQExpansion_mem_congruenceSpan
+
+/-- **Raising the level of the congruence span, as a map.** The substitution `t ↦ t ^ d`
+restricted to a map from `M₂N` to `M₂dN`, semilinear over the isomorphism
+`TauCeti.ModularForm.lambdaFieldExpandEquiv N d` of the fields `ℚ(λ)`. -/
+def congruenceSpanExpand (N d : ℕ+) :
+    congruenceSpan N →ₛₗ[RingEquiv.toRingHom (S := lambdaField ((d * N : ℕ+) : ℕ))
+      (lambdaFieldExpandEquiv N d)] congruenceSpan (d * N) :=
+  ((expandSemilinearMap N d).domRestrict (congruenceSpan N)).codRestrict _
+    fun x ↦ expand_mem_congruenceSpan x.property d
+
+/-- `TauCeti.ModularForm.congruenceSpanExpand N d` substitutes `t ^ d` for `t`. -/
+@[simp]
+theorem coe_congruenceSpanExpand_apply (N d : ℕ+) (x : congruenceSpan N) :
+    (congruenceSpanExpand N d x : LaurentSeries ℂ) = LaurentSeries.expand ℂ d x := by
+  rw [congruenceSpanExpand]
+  rfl
+
+/-- The substitution `t ↦ t ^ d` from `M₂N` to `M₂dN` is injective. -/
+theorem congruenceSpanExpand_injective (N d : ℕ+) :
+    Function.Injective (congruenceSpanExpand N d) := fun x y hxy ↦
+  Subtype.ext <| LaurentSeries.expand_injective d <| by
+    rw [← coe_congruenceSpanExpand_apply, ← coe_congruenceSpanExpand_apply, hxy]
 
 /-- **Raising the level of the congruence span, for `N ∣ M`.** The substitution
 `t ↦ t ^ (M / N)` maps `M₂N` into `M₂M`. It is injective
@@ -463,12 +523,8 @@ theorem mdifferentiable (hf : IsBoundedDenominatorGenerator N f) : MDiff f := by
 /-- **Generators have rational coefficients.** Bounded denominators over `ℤ` force every Laurent
 coefficient of a generator of the bounded-denominator span to be rational. -/
 theorem coeff_mem_range (hf : IsBoundedDenominatorGenerator N f) (n : ℤ) :
-    (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n ∈ (algebraMap ℚ ℂ).range := by
-  obtain ⟨D, hD, hDz⟩ := HahnSeries.hasBoundedDenominators_int_iff.mp hf.hasBoundedDenominators
-  obtain ⟨z, hz⟩ := hDz n
-  refine ⟨(z : ℚ) / D, ?_⟩
-  have hD' : (D : ℂ) ≠ 0 := by exact_mod_cast hD.ne'
-  rw [map_div₀, map_intCast, map_natCast, ← hz, mul_div_cancel_left₀ _ hD']
+    (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n ∈ (algebraMap ℚ ℂ).range :=
+  hf.hasBoundedDenominators.coeff_mem_range n
 
 /-- The product of two generators of the bounded-denominator span is a generator, for the
 intersection of their subgroups. -/
@@ -579,10 +635,12 @@ theorem boundedDenominatorSpan_def (N : ℕ+) :
 /-- The elements of `boundedDenominatorSpan N` are the finite `ℚ(λ)`-linear combinations of
 expansions of generators. -/
 theorem mem_boundedDenominatorSpan_iff {x : LaurentSeries ℂ} :
-    x ∈ boundedDenominatorSpan N ↔ ∃ (n : ℕ) (c : Fin n → lambdaField N) (f : Fin n → ℍ → ℂ),
-      (∀ i, IsBoundedDenominatorGenerator N (f i)) ∧
-        ∑ i, c i • TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) (f i) = x := by
-  simp only [boundedDenominatorSpan, mem_span_image_iff_exists_fin, Set.mem_ofPred_eq]
+    x ∈ boundedDenominatorSpan N ↔ ∃ s : Finset (ℍ → ℂ),
+      (∀ f ∈ s, IsBoundedDenominatorGenerator N f) ∧
+        ∃ c : s → lambdaField N,
+          ∑ f, c f • TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f = x := by
+  simp only [boundedDenominatorSpan, Submodule.mem_span_image_iff_exists_fun, Set.subset_def,
+    Finset.mem_coe, Set.mem_ofPred_eq]
 
 /-- The expansion of a generator lies in the bounded-denominator span. -/
 theorem IsBoundedDenominatorGenerator.laurentQExpansion_mem_boundedDenominatorSpan
@@ -678,6 +736,28 @@ theorem expand_mem_boundedDenominatorSpan {x : LaurentSeries ℂ}
   rintro _ ⟨f, hf, rfl⟩
   rw [← laurentQExpansion_two_mul_mul hf.periodic hf.meromorphicAt_cuspFunction]
   exact (hf.mul_level d).laurentQExpansion_mem_boundedDenominatorSpan
+
+/-- **Raising the level of the bounded-denominator span, as a map.** The substitution
+`t ↦ t ^ d` restricted to a map from `R₂N` to `R₂dN`, semilinear over the isomorphism
+`TauCeti.ModularForm.lambdaFieldExpandEquiv N d` of the fields `ℚ(λ)`. -/
+def boundedDenominatorSpanExpand (N d : ℕ+) :
+    boundedDenominatorSpan N →ₛₗ[RingEquiv.toRingHom (S := lambdaField ((d * N : ℕ+) : ℕ))
+      (lambdaFieldExpandEquiv N d)] boundedDenominatorSpan (d * N) :=
+  ((expandSemilinearMap N d).domRestrict (boundedDenominatorSpan N)).codRestrict _
+    fun x ↦ expand_mem_boundedDenominatorSpan x.property d
+
+/-- `TauCeti.ModularForm.boundedDenominatorSpanExpand N d` substitutes `t ^ d` for `t`. -/
+@[simp]
+theorem coe_boundedDenominatorSpanExpand_apply (N d : ℕ+) (x : boundedDenominatorSpan N) :
+    (boundedDenominatorSpanExpand N d x : LaurentSeries ℂ) = LaurentSeries.expand ℂ d x := by
+  rw [boundedDenominatorSpanExpand]
+  rfl
+
+/-- The substitution `t ↦ t ^ d` from `R₂N` to `R₂dN` is injective. -/
+theorem boundedDenominatorSpanExpand_injective (N d : ℕ+) :
+    Function.Injective (boundedDenominatorSpanExpand N d) := fun x y hxy ↦
+  Subtype.ext <| LaurentSeries.expand_injective d <| by
+    rw [← coe_boundedDenominatorSpanExpand_apply, ← coe_boundedDenominatorSpanExpand_apply, hxy]
 
 /-- **Raising the level of the bounded-denominator span, for `N ∣ M`.** The substitution
 `t ↦ t ^ (M / N)` maps `R₂N` into `R₂M`. It is injective (`LaurentSeries.expand_injective`). -/

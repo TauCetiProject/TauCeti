@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
-public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.Spans
+public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.Spans.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
 import TauCeti.NumberTheory.ModularForms.WeakForm.FunctionField
 
@@ -61,7 +61,7 @@ theorem mem_map_coeffSubfield_of_mem_congruenceSpan {x : LaurentSeries ℂ}
       exact hf.isWeakForm.finitePart_meromorphicFunction_ofQuotient_mk τ
     refine ⟨hf.isWeakForm.meromorphicFunction, (mem_coeffSubfield D).mpr fun n ↦ ?_, hexp⟩
     rw [hexp]
-    exact RingHom.mem_fieldRange.mpr (hf.coeff_mem_range n)
+    exact RingHom.mem_fieldRange.mpr (RingHom.mem_range.mp (hf.coeff_mem_range n))
   have hlam : lambdaField N ≤ S :=
     lambdaField_le_iff.mpr (hgen _ (isCongruenceGenerator_modularLambda N))
   let K : IntermediateField (lambdaField N) (LaurentSeries ℂ) :=
