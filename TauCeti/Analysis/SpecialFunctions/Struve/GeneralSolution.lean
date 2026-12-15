@@ -67,9 +67,9 @@ theorem struve_general_solution (ν : ℂ) (w : ℂ → ℂ) (hw : Differentiabl
     (analyticOnNhd_struveH ν).differentiableOn
     (analyticOnNhd_besselJ ν).differentiableOn (analyticOnNhd_besselY ν).differentiableOn
     (fun z hz ↦ by rw [struveH_ode ν hz, div_eq_mul_inv])
-    (fun z hz ↦ (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero hz)).mpr (by
+    (fun z hz ↦ (slitPlane_ne_zero hz).add_div_add_sub_div_sq_mul_eq_zero_iff.mpr (by
       linear_combination besselJ_ode ν hz))
-    (fun z hz ↦ (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero hz)).mpr (by
+    (fun z hz ↦ (slitPlane_ne_zero hz).add_div_add_sub_div_sq_mul_eq_zero_iff.mpr (by
       linear_combination besselY_ode ν hz))
     (isOpen_slitPlane.exists_eq_mul_besselJ_add_mul_besselY_of_normalized_bessel_ode
       (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
@@ -152,9 +152,9 @@ theorem modifiedStruve_general_solution (ν : ℂ) (w : ℂ → ℂ)
     (analyticOnNhd_struveL ν).differentiableOn
     (analyticOnNhd_besselK ν).differentiableOn (analyticOnNhd_besselI ν).differentiableOn
     (fun z hz ↦ by rw [← hσ, struveL_ode ν hz, div_eq_mul_inv])
-    (fun z hz ↦ (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero hz)).mpr (by
+    (fun z hz ↦ (slitPlane_ne_zero hz).add_div_add_sub_div_sq_mul_eq_zero_iff.mpr (by
       linear_combination besselK_ode ν hz))
-    (fun z hz ↦ (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero hz)).mpr (by
+    (fun z hz ↦ (slitPlane_ne_zero hz).add_div_add_sub_div_sq_mul_eq_zero_iff.mpr (by
       linear_combination besselI_ode ν hz))
     (isOpen_slitPlane.exists_eq_mul_besselK_add_mul_besselI_of_normalized_modified_bessel_ode
       (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected

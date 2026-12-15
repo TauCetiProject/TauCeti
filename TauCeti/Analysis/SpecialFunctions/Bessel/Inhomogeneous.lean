@@ -54,11 +54,9 @@ theorem IsOpen.inhomogeneous_bessel_iff_homogeneous_sub {U : Set ℂ} (hU : IsOp
     deriv_sub ha.differentiableAt ha₀.differentiableAt, Pi.sub_apply, ← h]
   constructor <;> intro h' <;> linear_combination h'
 
-namespace Complex
-
 /-- The Bessel-type operator `w ↦ w′′ + w′/z + (σ − ν²/z²) w` is linear at a point where the
 functions are analytic. -/
-theorem iterate_deriv_add_deriv_div_add_mul_linear_combination
+theorem AnalyticAt.iterate_deriv_add_deriv_div_add_mul_linear_combination
     {σ ν A B : ℂ} {f₁ f₂ : ℂ → ℂ} {z : ℂ} (h₁ : AnalyticAt ℂ f₁ z)
     (h₂ : AnalyticAt ℂ f₂ z) :
     deriv^[2] (fun x ↦ A * f₁ x + B * f₂ x) z + deriv (fun x ↦ A * f₁ x + B * f₂ x) z / z +
@@ -74,15 +72,13 @@ theorem iterate_deriv_add_deriv_div_add_mul_linear_combination
   ring
 
 /-- Multiplying the Bessel-type equation `a + b/z + (σ − ν²/z²) c = 0` by `z²`. -/
-theorem add_div_add_sub_div_sq_mul_eq_zero_iff {σ ν z a b c : ℂ} (hz : z ≠ 0) :
+theorem Ne.add_div_add_sub_div_sq_mul_eq_zero_iff {σ ν z a b c : ℂ} (hz : z ≠ 0) :
     a + b / z + (σ - ν ^ 2 / z ^ 2) * c = 0 ↔ z ^ 2 * a + z * b + (σ * z ^ 2 - ν ^ 2) * c = 0 := by
   constructor <;> intro h
   · field_simp at h
     linear_combination h
   · field_simp
     linear_combination h
-
-end Complex
 
 open Complex
 
@@ -119,7 +115,7 @@ theorem IsOpen.bessel_general_solution_of_span {U : Set ℂ} (hU : IsOpen U)
         ring
     rw [← iteratedDeriv_eq_iterate, hev.iteratedDeriv_eq, iteratedDeriv_eq_iterate,
       hev.deriv_eq, hev.eq_of_nhds,
-      iterate_deriv_add_deriv_div_add_mul_linear_combination (hf₁.analyticOnNhd hU z hz)
+      (hf₁.analyticOnNhd hU z hz).iterate_deriv_add_deriv_div_add_mul_linear_combination
         (hf₂.analyticOnNhd hU z hz), hf₁' z hz, hf₂' z hz]
     ring
 
@@ -132,7 +128,7 @@ theorem IsOpen.exists_eq_mul_besselJ_add_mul_besselY_of_normalized_bessel_ode {U
     ∃ A B : ℂ, ∀ z ∈ U, u z = A * besselJ ν z + B * besselY ν z :=
   hU.exists_eq_mul_besselJ_add_mul_besselY_of_bessel_ode
     hUc hUs ν hu fun z hz ↦ by
-      have h' := (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero (hUs hz))).mp (h z hz)
+      have h' := (slitPlane_ne_zero (hUs hz)).add_div_add_sub_div_sq_mul_eq_zero_iff.mp (h z hz)
       rw [Function.iterate_succ_apply', Function.iterate_one] at h'
       linear_combination h'
 
@@ -145,6 +141,6 @@ theorem IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_normalized_modified_bess
     ∃ A B : ℂ, ∀ z ∈ U, u z = A * besselK ν z + B * besselI ν z :=
   hU.exists_eq_mul_besselK_add_mul_besselI_of_modified_bessel_ode
     hUc hUs ν hu fun z hz ↦ by
-      have h' := (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero (hUs hz))).mp (h z hz)
+      have h' := (slitPlane_ne_zero (hUs hz)).add_div_add_sub_div_sq_mul_eq_zero_iff.mp (h z hz)
       rw [Function.iterate_succ_apply', Function.iterate_one] at h'
       linear_combination h'
