@@ -42,6 +42,10 @@ the differential inequality of Herbst's argument in the entropy method, Bouchero
 
 * `TauCeti.mul_exp_neg_integral_le_of_deriv_add_mul_nonneg`: lower endpoint comparison.
 * `TauCeti.le_mul_exp_integral_of_deriv_le_mul`: upper endpoint comparison.
+* `TauCeti.abs_sub_mul_exp_le_of_abs_mul_deriv_add_mul_le`: comparison with a barrier `v` for
+  `|ε w' + a w| ≤ ε v' + a v`.
+* `TauCeti.exp_neg_integral_div_le`, `TauCeti.exp_integral_div_le`: bounds for the integrating
+  factor from a lower or an upper bound on the coefficient.
 * `TauCeti.le_mul_exp_integral_of_deriv_sq_le`: upper comparison for `Y ≥ 0` from
   `(Y²)' ≤ 2 K Y² + 2 c Y`.
 * `TauCeti.mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg`: time-weighted bound.
@@ -134,6 +138,49 @@ theorem le_mul_exp_integral_of_deriv_le_mul
     hf.neg hq.neg hqInt.neg (fun t ht ↦ (hf' t ht).neg)
     (fun t ht ↦ by simpa only [neg_mul_neg, neg_add_eq_sub] using sub_nonneg.mpr (hineq t ht))
   simpa only [intervalIntegral.integral_neg, neg_neg, neg_mul, neg_le_neg_iff] using h
+
+/-- **Comparison with a barrier.** Let `ε > 0` and let `w` and `v` be continuous on `[p, q]` with
+derivatives `w'` and `v'` on `(p, q)`. If `|ε w' + a w| ≤ ε v' + a v` on `(p, q)`, then
+`|w q - w p E| ≤ v q - v p E` with the integrating factor `E = exp (-(∫ₚ^q a) / ε)`. Neither `w`
+nor `v` needs a sign. -/
+theorem abs_sub_mul_exp_le_of_abs_mul_deriv_add_mul_le {ε p q : ℝ} (hε : 0 < ε) (hpq : p ≤ q)
+    {a w w' v v' : ℝ → ℝ} (hw : ContinuousOn w (Icc p q)) (hv : ContinuousOn v (Icc p q))
+    (ha : ContinuousOn a (Ioo p q)) (haInt : IntervalIntegrable a volume p q)
+    (hw' : ∀ t ∈ Ioo p q, HasDerivAt w (w' t) t) (hv' : ∀ t ∈ Ioo p q, HasDerivAt v (v' t) t)
+    (hle : ∀ t ∈ Ioo p q, |ε * w' t + a t * w t| ≤ ε * v' t + a t * v t) :
+    |w q - w p * Real.exp (-(∫ t in p..q, a t) / ε)| ≤
+      v q - v p * Real.exp (-(∫ t in p..q, a t) / ε) := by
+  have hcmp {s : ℝ} (hs : ∀ y, s * y ≤ |y|) :
+      (v p - s * w p) * Real.exp (-(∫ t in p..q, a t) / ε) ≤ v q - s * w q := by
+    have h := mul_exp_neg_integral_le_of_deriv_add_mul_nonneg hpq (f := fun t ↦ v t - s * w t)
+      (f' := fun t ↦ v' t - s * w' t) (q := fun t ↦ a t / ε) (by fun_prop) (by fun_prop)
+      (haInt.div_const ε) (fun t ht ↦ (hv' t ht).sub ((hw' t ht).const_mul s)) fun t ht ↦ by
+        have heq : v' t - s * w' t + a t / ε * (v t - s * w t) =
+            (ε * v' t + a t * v t - s * (ε * w' t + a t * w t)) / ε := by field_simp; ring
+        rw [heq]
+        exact div_nonneg (sub_nonneg.2 ((hs _).trans (hle t ht))) hε.le
+    rwa [intervalIntegral.integral_div, ← neg_div] at h
+  have h1 := hcmp (s := 1) fun y ↦ by simpa using le_abs_self y
+  have h2 := hcmp (s := -1) fun y ↦ by simpa using neg_le_abs y
+  rw [abs_sub_le_iff]
+  constructor <;> linarith
+
+/-- The integrating factor forward in time: if `β ≤ a` on `(p, q)`, then
+`exp (-(∫ₚ^q a) / ε) ≤ exp (-β (q - p) / ε)`. -/
+theorem exp_neg_integral_div_le {ε β p q : ℝ} (hε : 0 < ε) (hpq : p ≤ q) {a : ℝ → ℝ}
+    (haInt : IntervalIntegrable a volume p q) (ha : ∀ t ∈ Ioo p q, β ≤ a t) :
+    Real.exp (-(∫ t in p..q, a t) / ε) ≤ Real.exp (-β * (q - p) / ε) := by
+  have h := intervalIntegral.integral_mono_on_of_le_Ioo hpq intervalIntegrable_const haInt ha
+  rw [intervalIntegral.integral_const, smul_eq_mul] at h
+  gcongr
+  linarith
+
+/-- The integrating factor backward in time: if `a ≤ M` on `(p, q)`, then
+`exp ((∫ₚ^q a) / ε) ≤ exp (M (q - p) / ε)`. -/
+theorem exp_integral_div_le {ε M p q : ℝ} (hε : 0 < ε) (hpq : p ≤ q) {a : ℝ → ℝ}
+    (haInt : IntervalIntegrable a volume p q) (ha : ∀ t ∈ Ioo p q, a t ≤ M) :
+    Real.exp ((∫ t in p..q, a t) / ε) ≤ Real.exp (M * (q - p) / ε) := by
+  simpa using exp_neg_integral_div_le hε hpq haInt.neg (β := -M) fun t ht ↦ neg_le_neg (ha t ht)
 
 /-- Freezing the integrating factor: a continuous comparison function `R` with
 `R' = (c + ε) exp (∫ₐ K) + R K` stays above `Y` as long as `(Y²)' ≤ 2 K Y² + 2 c Y`. -/

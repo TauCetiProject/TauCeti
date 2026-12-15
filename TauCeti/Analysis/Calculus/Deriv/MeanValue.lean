@@ -50,8 +50,6 @@ equating it with a derivative value, and covers `u = v`.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
-* `TauCeti.abs_sub_le_sub_of_abs_hasDerivAt_le`: if `|f'| ≤ g'` on `(a, b)`, then
-  `|f y - f x| ≤ g y - g x` for `x ≤ y` in `[a, b]`.
 
 ## The mean value theorem for second differences
 
@@ -256,32 +254,5 @@ theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} 
     exact ⟨d, hd, by simp⟩
   · obtain ⟨d, hd, h⟩ := hlt hv hu hvu
     exact ⟨d, hd, by linarith⟩
-
-/-- **Comparison of increments.** Let `f` and `g` be continuous on `[a, b]` with derivatives
-`f'` and `g'` at every point of `(a, b)`, and `|f'| ≤ g'` there. Then the increment of `f` is
-dominated by that of `g`: `|f y - f x| ≤ g y - g x` for `x ≤ y` in `[a, b]`. -/
-theorem abs_sub_le_sub_of_abs_hasDerivAt_le {f g f' g' : ℝ → ℝ} {a b : ℝ}
-    (hf : ContinuousOn f (Icc a b)) (hg : ContinuousOn g (Icc a b))
-    (hf' : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x) (hg' : ∀ x ∈ Ioo a b, HasDerivAt g (g' x) x)
-    (hle : ∀ x ∈ Ioo a b, |f' x| ≤ g' x) {x y : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc a b)
-    (hxy : x ≤ y) : |f y - f x| ≤ g y - g x := by
-  have hmono (s : ℝ) (hs : |s| ≤ 1) : MonotoneOn (fun t ↦ g t - s * f t) (Icc a b) := by
-    have hd (t : ℝ) (ht : t ∈ Ioo a b) :
-        HasDerivAt (fun t ↦ g t - s * f t) (g' t - s * f' t) t :=
-      (hg' t ht).sub ((hf' t ht).const_mul s)
-    refine monotoneOn_of_deriv_nonneg (convex_Icc a b) (hg.sub (hf.const_smul s)) ?_ ?_ <;>
-      rw [interior_Icc]
-    · exact fun t ht ↦ (hd t ht).differentiableAt.differentiableWithinAt
-    · intro t ht
-      rw [(hd t ht).deriv, sub_nonneg]
-      calc s * f' t ≤ |s * f' t| := le_abs_self _
-        _ = |s| * |f' t| := abs_mul _ _
-        _ ≤ 1 * g' t := mul_le_mul hs (hle t ht) (abs_nonneg _) zero_le_one
-        _ = g' t := one_mul _
-  have h1 := hmono 1 (by simp) hx hy hxy
-  have h2 := hmono (-1) (by simp) hx hy hxy
-  simp only [one_mul, neg_one_mul, sub_neg_eq_add] at h1 h2
-  rw [abs_sub_le_iff]
-  constructor <;> linarith
 
 end TauCeti
