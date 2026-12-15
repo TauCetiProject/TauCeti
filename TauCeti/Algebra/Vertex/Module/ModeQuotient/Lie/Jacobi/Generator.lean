@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Jacobi.Expansion
 import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Jacobi.Depth
 import TauCeti.Algebra.BigOperators.Finset.Range
+public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.NNRat
 
 /-!
 # The Leibniz identity on mode generators
@@ -27,9 +28,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
-/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
-local instance jacobiGeneratorModuleNNRat : Module ℚ≥0 𝕜 :=
-  Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
+attribute [local instance] moduleNNRat
 
 private def jacobiDefectPair (A : FormalVertexAxioms 𝕜 V) (a b c : V) (m k l : ℤ)
     (ij : ℕ × ℕ) : ModeQuotient A :=

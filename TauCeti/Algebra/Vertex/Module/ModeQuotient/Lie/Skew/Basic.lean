@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Skew.Expansion
 import TauCeti.RingTheory.Binomial.Convolution
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Vertex.Truncation
+public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.NNRat
 
 /-!
 # Skew symmetry of the quotient bracket
@@ -29,9 +30,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
-/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
-local instance skewBasicModuleNNRat : Module ℚ≥0 𝕜 :=
-  Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
+attribute [local instance] moduleNNRat
 
 private def skewPair (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ)
     (ij : ℕ × ℕ) : ModeQuotient A :=

@@ -6,8 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Skew.Basic
-import Mathlib.Algebra.Algebra.Rat
-import Mathlib.Algebra.Module.Rat
+public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.NNRat
 
 /-!
 # Alternation of the mode bracket
@@ -24,9 +23,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
-/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
-local instance alternatingModuleNNRat : Module ℚ≥0 𝕜 :=
-  Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
+attribute [local instance] moduleNNRat
 
 /-- The quotient bracket is skew-symmetric on all classes. -/
 theorem bracket_skew (A : FormalVertexAxioms 𝕜 V) (q r : ModeQuotient A) :

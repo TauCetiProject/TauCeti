@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Basic
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Action
 public import Mathlib.Algebra.Lie.OfAssociative
+public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.NNRat
 
 /-!
 # Weak-module representations of the mode Lie algebra
@@ -28,9 +29,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 variable {𝕜 V M : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
   [AddCommGroup M] [Module 𝕜 M]
 
-/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
-local instance representationModuleNNRat : Module ℚ≥0 𝕜 :=
-  Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
+attribute [local instance] moduleNNRat
 
 /-- The literal weak-module state modes form a representation of the mode Lie algebra. -/
 def actionLieHom (A : FormalVertexAxioms 𝕜 V) (B : A.WeakModule M) :

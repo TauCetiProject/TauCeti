@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Alternating
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Jacobi.Basic
 public import Mathlib.Algebra.Lie.Basic
+public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.NNRat
 
 /-!
 # The mode Lie algebra
@@ -29,8 +30,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
-/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
-local instance basicModuleNNRat : Module ℚ≥0 𝕜 := Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
+attribute [local instance] moduleNNRat
 
 /-- The mode Lie ring, installed locally with `letI := lieRing A`. -/
 @[expose, instance_reducible]
