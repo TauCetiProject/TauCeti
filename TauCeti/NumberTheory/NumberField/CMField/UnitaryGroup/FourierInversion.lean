@@ -253,6 +253,11 @@ private theorem subsingleton_idealLattice_of_surjective_zero
   exact subsingleton_of_forall_eq 0 fun v ↦
     (isOfFinAddOrder_iff_eq_zero v).1 (isOfFinAddOrder_of_finite v)
 
+private theorem coe_eq_zero_of_mem_inv_smul_zero
+    (v : ((0 : E)⁻¹ • W.idealLattice n).toAddSubgroup) : (v : n → E) = 0 := by
+  have hmem : (v : n → E) ∈ (0 : E)⁻¹ • W.idealLattice n := v.property
+  simpa only [_root_.inv_zero, zero_smul, Submodule.zero_eq_bot, Submodule.mem_bot] using hmem
+
 private theorem card_eq_card_of_bijective_quotient_idealLattice_zero
     {Y Γ : Type*} [Fintype Y] [Fintype Γ]
     {y : Y → ((0 : E)⁻¹ • W.idealLattice n).toAddSubgroup}
@@ -401,9 +406,12 @@ theorem sum_semichar_smul_twistedTranslate_mem_thetaSpace
     have hdiff : (γ (σ j) : n → E) - ((γ j : n → E) - a) ∈ K := by
       have hq' : QuotientAddGroup.mk
           (s := K.addSubgroupOf (W.idealLattice n).toAddSubgroup) (γ (σ j)) =
-          QuotientAddGroup.mk (⟨-a, neg_mem ha⟩ + γ j) := by
-        rw [QuotientAddGroup.mk_add]
-        exact e.apply_symm_apply _
+          QuotientAddGroup.mk (-⟨a, ha⟩ + γ j) := by
+        have hσ := e.apply_symm_apply
+          (-QuotientAddGroup.mk (s := K.addSubgroupOf (W.idealLattice n).toAddSubgroup) ⟨a, ha⟩ +
+            e j)
+        simpa only [σ, e, Equiv.trans_apply, Equiv.coe_addLeft, Equiv.ofBijective_apply,
+          Function.comp_apply, QuotientAddGroup.mk_add, QuotientAddGroup.mk_neg] using hσ
       have hneg := neg_mem (AddSubgroup.mem_addSubgroupOf.1 (QuotientAddGroup.eq.1 hq'))
       simp only [AddSubgroup.coe_add, AddSubgroup.coe_neg] at hneg
       convert hneg using 1
@@ -449,9 +457,7 @@ theorem sum_twistedTranslate_neg_sum_semichar_smul_twistedTranslate {δ : E}
         AddSubgroup.card_eq_relIndex_of_bijective_quotient hy, _root_.inv_zero, zero_smul,
         Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup, AddSubgroup.relIndex_bot_right]
     have hγ0 (j : Γ) : (γ j : n → E) = 0 := congrArg Subtype.val (Subsingleton.elim (γ j) 0)
-    have hy0 (i : Y) : (y i : n → E) = 0 := by
-      have hmem : (y i : n → E) ∈ (0 : E)⁻¹ • W.idealLattice n := (y i).property
-      simpa using hmem
+    have hy0 (i : Y) : (y i : n → E) = 0 := W.coe_eq_zero_of_mem_inv_smul_zero (y i)
     funext x
     simp [hγ0, hy0, W.finImage_zero, AppellHumbertData.twistedTranslate_zero, hΓ_card]
   · classical
@@ -528,10 +534,7 @@ theorem exists_smul_eq_sum_semichar_smul_twistedTranslate {δ : E} {N : ℕ}
     have hphase : Circle.exp (2 * π *
         (W.thetaDatum n).riemannForm (W.realImage (y i : n → E)) (W.realImage z)) = 1 := by
       rcases eq_or_ne δ 0 with rfl | hδ_ne
-      · have hy0 : (y i : n → E) = 0 := by
-          have hmem : (y i : n → E) ∈ (0 : E)⁻¹ • W.idealLattice n := (y i).property
-          simpa using hmem
-        simp [hy0]
+      · simp [W.coe_eq_zero_of_mem_inv_smul_zero (y i)]
       · rw [(W.thetaDatum n).riemannForm_swap, mul_neg, Circle.exp_neg,
           W.circleExp_riemannForm_thetaDatum_realImage,
           (W.mem_star_smul_idealLattice_iff hδ_ne).1 hz (y i) (y i).property, inv_one]
