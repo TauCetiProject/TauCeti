@@ -9,6 +9,7 @@ public import TauCeti.Algebra.NilHecke.Restriction.Socle
 public import TauCeti.Algebra.TensorProduct.External
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Blocks
 import TauCeti.Algebra.NilHecke.Polynomial.Concatenation
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The head of a parabolic nilHecke restriction is an outer tensor product
@@ -62,13 +63,6 @@ variable {R : Type*} [CommRing R] {n m : ℕ}
 
 /-! ### The block actions on the split coinvariants -/
 
-/-- The two blocks of `Fin (n + m)` are the images of `Sum.inl` and `Sum.inr` under
-`finSumFinEquiv`. -/
-private theorem finSumFinEquiv_comp_inl_inr :
-    (finSumFinEquiv ∘ Sum.inl : Fin n → Fin (n + m)) = Fin.castAdd m ∧
-      (finSumFinEquiv ∘ Sum.inr : Fin m → Fin (n + m)) = Fin.natAdd n :=
-  ⟨funext fun _ ↦ by simp, funext fun _ ↦ by simp⟩
-
 /-- Extend an intertwining identity on products of representatives to all coinvariants. -/
 private theorem splitBlocks_smul_of_mk_rename_mul_rename
     (c : NilHeckeAlgebra R (n + m)) (z : NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m)
@@ -78,14 +72,15 @@ private theorem splitBlocks_smul_of_mk_rename_mul_rename
           z • (mk R _ p ⊗ₜ[R] mk R _ q))
     (q : PolynomialCoinvariant R (Fin (n + m))) :
     splitBlocks R n m (c • q) = z • splitBlocks R n m q := by
-  rw [_root_.TensorProduct.smul_eq_tensorPairAction]
+  rw [BialgebraModule.smul_eq_tensorPairAction]
   refine LinearMap.congr_fun (linearMap_ext_mk_rename_mul_rename finSumFinEquiv
     (f := (splitBlocks R n m).toLinearMap ∘ₗ coinvariantRepresentation R (n + m) c)
     (g := (BialgebraModule.tensorPairAction R _ _ z) ∘ₗ
       (splitBlocks R n m).toLinearMap) fun p q ↦ ?_) q
-  simpa only [finSumFinEquiv_comp_inl_inr, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+  simpa only [Function.comp_def, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
+    LinearMap.comp_apply, AlgHom.toLinearMap_apply,
     coinvariantRepresentation_mk, splitBlocks_mk_rename_mul_rename,
-    _root_.TensorProduct.smul_eq_tensorPairAction] using h p q
+    BialgebraModule.smul_eq_tensorPairAction] using h p q
 
 /-- **The first block acts on the first factor.** -/
 theorem splitBlocks_blockMap_zero_smul (a : NilHeckeAlgebra R n)
@@ -94,12 +89,7 @@ theorem splitBlocks_blockMap_zero_smul (a : NilHeckeAlgebra R n)
       (a ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • splitBlocks R n m q := by
   apply splitBlocks_smul_of_mk_rename_mul_rename
   intro p q
-  have key := polynomialRepresentation_blockMap_rename_mul_rename (R := R) (a := 0)
-    (by omega : 0 + n ≤ n + m) (g := Fin.natAdd n)
-    (fun i t ↦ Fin.ne_of_val_ne (by simp; omega)) a p q
-  have hl : (Fin.castLE (by omega : 0 + n ≤ n + m) ∘ Fin.natAdd 0 : Fin n → Fin (n + m)) =
-      Fin.castAdd m := funext fun _ ↦ Fin.ext (by simp)
-  simp only [hl] at key
+  have key := polynomialRepresentation_blockMap_zero_rename_mul_rename a p q
   simp only [key, splitBlocks_mk_rename_mul_rename,
     Algebra.TensorProduct.External.tmul_smul_tmul, one_smul, smul_eq_coinvariantRepresentation,
     coinvariantRepresentation_mk]
@@ -111,13 +101,7 @@ theorem splitBlocks_blockMap_last_smul (b : NilHeckeAlgebra R m)
       ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b) • splitBlocks R n m q := by
   apply splitBlocks_smul_of_mk_rename_mul_rename
   intro p q
-  have key := polynomialRepresentation_blockMap_rename_mul_rename (R := R) (a := n)
-    (le_refl (n + m)) (g := Fin.castAdd m) (fun i t ↦ Fin.ne_of_val_ne (by simp; omega)) b q p
-  have hr : (Fin.castLE (le_refl (n + m)) ∘ Fin.natAdd n : Fin m → Fin (n + m)) =
-      Fin.natAdd n := funext fun _ ↦ Fin.ext (by simp)
-  simp only [hr] at key
-  rw [mul_comm (rename (Fin.natAdd n) q),
-    mul_comm (rename (Fin.natAdd n) (polynomialRepresentation R m b q))] at key
+  have key := polynomialRepresentation_blockMap_last_rename_mul_rename b p q
   simp only [key, splitBlocks_mk_rename_mul_rename,
     Algebra.TensorProduct.External.tmul_smul_tmul, one_smul, smul_eq_coinvariantRepresentation,
     coinvariantRepresentation_mk]
@@ -142,11 +126,6 @@ theorem coe_splitBlocksLinearMap : ⇑(splitBlocksLinearMap R n m) = splitBlocks
   rw [splitBlocksLinearMap, Algebra.TensorProduct.linearMapOfFactors_apply,
     AlgHom.toLinearMap_apply]
 
-/-- The module map is the splitting map. -/
-theorem splitBlocksLinearMap_apply (q : PolynomialCoinvariant R (Fin (n + m))) :
-    splitBlocksLinearMap R n m q = splitBlocks R n m q := by
-  rw [coe_splitBlocksLinearMap]
-
 /-- **The splitting map intertwines the actions of `NHₙ ⊗ NHₘ`**: by concatenation on the
 coinvariants of `n + m` variables, and by the outer tensor product action on
 `L(n) ⊗ L(m)`. -/
@@ -166,14 +145,7 @@ instance isSimpleModule_outerTensor :
       (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m)) := by
   have hsurj {l : ℕ} : Function.Surjective (Algebra.lsmul K K (PolynomialCoinvariant K (Fin l)) :
       NilHeckeAlgebra K l →ₐ[K] Module.End K (PolynomialCoinvariant K (Fin l))) := by
-    -- `Algebra.lsmul` is the coinvariant representation, by definition of the module structure.
-    have h : (Algebra.lsmul K K (PolynomialCoinvariant K (Fin l)) :
-        NilHeckeAlgebra K l → Module.End K (PolynomialCoinvariant K (Fin l))) =
-          coinvariantRepresentation K l := by
-      funext a
-      ext q
-      simp
-    rw [h]
+    rw [(coinvariantRepresentation K l).lsmul_compHom]
     exact coinvariantRepresentation_surjective
   exact Algebra.TensorProduct.External.isSimpleModule_of_lsmul_surjective hsurj hsurj
 
@@ -208,7 +180,7 @@ def quotientJacobsonEquivTensorProduct :
 theorem quotientJacobsonEquivTensorProduct_mk (q : PolynomialCoinvariant K (Fin (n + m))) :
     quotientJacobsonEquivTensorProduct K (Submodule.Quotient.mk q) = splitBlocks K n m q := by
   rw [quotientJacobsonEquivTensorProduct, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, splitBlocksLinearMap_apply]
+    LinearMap.quotKerEquivOfSurjective_apply_mk, coe_splitBlocksLinearMap]
 
 /-- The inverse head identification sends a pure tensor of classes to the class of the product
 of the two polynomials placed on the two blocks. -/

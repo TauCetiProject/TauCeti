@@ -61,8 +61,9 @@ right module. -/
 scoped instance (priority := 1200) rightSMul : SMul Cᵐᵒᵖ (M ⊗[k] L) :=
   (rightAction k A B M L).toDistribMulAction.toDistribSMul.toSMul
 
-/-- The external scalar action is evaluation of the tensor-product representation. -/
-theorem _root_.TensorProduct.smul_eq_tensorPairAction (c : C) (v : N ⊗[k] P) :
+/-- The external scalar action of this scope is evaluation of the tensor-product
+representation `TauCeti.BialgebraModule.tensorPairAction`. -/
+theorem _root_.TauCeti.BialgebraModule.smul_eq_tensorPairAction (c : C) (v : N ⊗[k] P) :
     c • v = BialgebraModule.tensorPairAction k N P c v := rfl
 
 /-- An elementary tensor in the product algebra acts on the two left factors separately. -/
@@ -160,7 +161,7 @@ theorem isSimpleModule_of_lsmul_surjective
   obtain ⟨φ, hφ⟩ := (isSimpleModule_iff_toSpanSingleton_surjective.1 hs).2 v hv w
   obtain ⟨z, rfl⟩ := BialgebraModule.tensorPairAction_surjective K M N hM hN φ
   exact ⟨z, by
-    simpa only [LinearMap.toSpanSingleton_apply, _root_.TensorProduct.smul_eq_tensorPairAction,
+    simpa only [LinearMap.toSpanSingleton_apply, BialgebraModule.smul_eq_tensorPairAction,
       Module.End.smul_def] using hφ⟩
 
 end Simple

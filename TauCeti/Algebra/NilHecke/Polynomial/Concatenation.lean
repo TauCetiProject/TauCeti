@@ -15,7 +15,10 @@ A nilHecke algebra placed on the `k` consecutive strands starting at `a` by
 `TauCeti.NilHeckeAlgebra.blockMap` acts on polynomials in `l` variables. On a product of a
 polynomial in the variables of the block and a polynomial in variables outside the block, it acts
 through the first factor alone, by the polynomial representation of `k` strands
-(`TauCeti.NilHeckeAlgebra.polynomialRepresentation_blockMap_rename_mul_rename`).
+(`TauCeti.NilHeckeAlgebra.polynomialRepresentation_blockMap_rename_mul_rename`). The two blocks
+of `n + m` strands are the special cases
+`TauCeti.NilHeckeAlgebra.polynomialRepresentation_blockMap_zero_rename_mul_rename` and
+`TauCeti.NilHeckeAlgebra.polynomialRepresentation_blockMap_last_rename_mul_rename`.
 
 ## References
 
@@ -60,5 +63,34 @@ theorem polynomialRepresentation_blockMap_rename_mul_rename {a k l : ℕ} (h : a
   | algebraMap c => simp [Algebra.algebraMap_eq_smul_one]
   | add b c _ _ hb hc => simp [hb, hc, add_mul]
   | mul b c _ _ hb hc => simp [hb, hc]
+
+/-- **The first block acts on its own variables.** The nilHecke algebra on the first `n` of
+`n + m` strands acts on `p(x₀, …, x_{n-1}) q(x_n, …, x_{n+m-1})` through its polynomial
+representation on `p`. -/
+theorem polynomialRepresentation_blockMap_zero_rename_mul_rename {n m : ℕ}
+    (b : NilHeckeAlgebra R n) (p : MvPolynomial (Fin n) R) (q : MvPolynomial (Fin m) R) :
+    polynomialRepresentation R (n + m) (blockMap 0 n (n + m) (by omega) b)
+        (rename (Fin.castAdd m) p * rename (Fin.natAdd n) q) =
+      rename (Fin.castAdd m) (polynomialRepresentation R n b p) * rename (Fin.natAdd n) q := by
+  have hl : (Fin.castLE (by omega : 0 + n ≤ n + m) ∘ Fin.natAdd 0 : Fin n → Fin (n + m)) =
+      Fin.castAdd m := funext fun _ ↦ Fin.ext (by simp)
+  simpa only [hl] using polynomialRepresentation_blockMap_rename_mul_rename (a := 0)
+    (by omega : 0 + n ≤ n + m) (g := Fin.natAdd n) (fun i t ↦ Fin.ne_of_val_ne (by simp; omega))
+    b p q
+
+/-- **The last block acts on its own variables.** The nilHecke algebra on the last `m` of
+`n + m` strands acts on `p(x₀, …, x_{n-1}) q(x_n, …, x_{n+m-1})` through its polynomial
+representation on `q`. -/
+theorem polynomialRepresentation_blockMap_last_rename_mul_rename {n m : ℕ}
+    (b : NilHeckeAlgebra R m) (p : MvPolynomial (Fin n) R) (q : MvPolynomial (Fin m) R) :
+    polynomialRepresentation R (n + m) (blockMap n m (n + m) le_rfl b)
+        (rename (Fin.castAdd m) p * rename (Fin.natAdd n) q) =
+      rename (Fin.castAdd m) p * rename (Fin.natAdd n) (polynomialRepresentation R m b q) := by
+  have hr : (Fin.castLE (le_refl (n + m)) ∘ Fin.natAdd n : Fin m → Fin (n + m)) =
+      Fin.natAdd n := funext fun _ ↦ Fin.ext (by simp)
+  have h := polynomialRepresentation_blockMap_rename_mul_rename (a := n) (le_refl (n + m))
+    (g := Fin.castAdd m) (fun i t ↦ Fin.ne_of_val_ne (by simp; omega)) b q p
+  simp only [hr] at h
+  rw [mul_comm, h, mul_comm]
 
 end TauCeti.NilHeckeAlgebra

@@ -38,6 +38,7 @@ rank `n!` over every commutative ring. Each variable is nilpotent there, with `n
 by the Vieta expansion of `∏ⱼ (t + Xⱼ)`, and its `(n - 1)`-st power is an Artin basis vector, so
 nonzero over a nonzero ring. Hence every class with zero augmentation is nilpotent,
 and over a local coefficient ring the coinvariant algebra in finitely many variables is local.
+Renaming the variables along a bijection gives `PolynomialCoinvariant.renameEquiv`.
 Over a field, every proper subspace stable under multiplication by the variables therefore lies
 in the kernel of the augmentation. For any compatible algebra action whose submodules are
 stable under the variables, the Jacobson radical contains exactly the proper submodules, and
@@ -283,6 +284,76 @@ theorem mk_smul (s : symmetricSubalgebra σ R) (p : MvPolynomial σ R) :
   rw [Subalgebra.smul_def, smul_eq_mul, map_mul,
     mk_of_isSymmetric ((mem_symmetricSubalgebra _).1 s.property), ← Algebra.smul_def]
 
+/-- The class of an elementary symmetric polynomial of positive degree is zero. -/
+@[simp]
+theorem mk_esymm_eq_zero [Fintype σ] {n : ℕ} (hn : n ≠ 0) : mk R σ (esymm σ R n) = 0 := by
+  simp [mk_of_isSymmetric (esymm_isSymmetric σ R n), hn]
+
+section Rename
+
+variable {τ υ : Type*}
+
+/-- Renaming the variables along a bijection maps the symmetric augmentation ideal onto the
+symmetric augmentation ideal. -/
+theorem map_rename_symmetricAugmentationIdeal (e : σ ≃ τ) :
+    (symmetricAugmentationIdeal R σ).map (rename e : MvPolynomial σ R →ₐ[R] _) =
+      symmetricAugmentationIdeal R τ := by
+  refine le_antisymm (Ideal.map_le_iff_le_comap.2 <| symmetricAugmentationIdeal_le_iff.2
+    fun p hp h0 ↦ mk_eq_zero_iff.mp (by
+      simpa only [AlgHom.coe_toRingHom] using
+        (mk_of_isSymmetric (hp.rename e)).trans (by simp [constantCoeff_rename, h0])))
+    (symmetricAugmentationIdeal_le_iff.2 fun q hq h0 ↦ ?_)
+  have hq' : rename e (rename e.symm q) = q := by simp [rename_rename]
+  rw [← hq']
+  exact Ideal.mem_map_of_mem _
+    (mk_eq_zero_iff.mp (by
+      rw [mk_of_isSymmetric (hq.rename e.symm), constantCoeff_rename, h0, map_zero]))
+
+variable (R) in
+/-- **Renaming the variables of the coinvariant algebra** along a bijection `e : σ ≃ τ`. -/
+def renameEquiv (e : σ ≃ τ) : PolynomialCoinvariant R σ ≃ₐ[R] PolynomialCoinvariant R τ :=
+  Ideal.quotientEquivAlg _ _ (MvPolynomial.renameEquiv R e) <| by
+    -- `MvPolynomial.renameEquiv R e` and `rename e` have the same underlying ring map.
+    rw [← map_rename_symmetricAugmentationIdeal e]
+    rfl
+
+/-- Renaming coinvariants renames their polynomial representatives. -/
+@[simp]
+theorem renameEquiv_mk (e : σ ≃ τ) (p : MvPolynomial σ R) :
+    renameEquiv R e (mk R σ p) = mk R τ (rename e p) := by
+  rw [renameEquiv, mk_def, mk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.quotientEquivAlg_mk, MvPolynomial.renameEquiv_apply]
+
+/-- The inverse of renaming along `e` is renaming along `e.symm`. -/
+@[simp]
+theorem renameEquiv_symm (e : σ ≃ τ) : (renameEquiv R e).symm = renameEquiv R e.symm := by
+  refine AlgEquiv.ext fun x ↦ ?_
+  obtain ⟨p, rfl⟩ := mk_surjective x
+  rw [AlgEquiv.symm_apply_eq, renameEquiv_mk, renameEquiv_mk, rename_rename,
+    Equiv.self_comp_symm, rename_id_apply]
+
+/-- The inverse of renaming along `e` renames representatives along `e.symm`. -/
+theorem renameEquiv_symm_mk (e : σ ≃ τ) (p : MvPolynomial τ R) :
+    (renameEquiv R e).symm (mk R τ p) = mk R σ (rename e.symm p) := by
+  rw [renameEquiv_symm, renameEquiv_mk]
+
+/-- Renaming along the identity is the identity. -/
+@[simp]
+theorem renameEquiv_refl : renameEquiv R (Equiv.refl σ) = AlgEquiv.refl := by
+  refine AlgEquiv.ext fun x ↦ ?_
+  obtain ⟨p, rfl⟩ := mk_surjective x
+  rw [renameEquiv_mk, Equiv.coe_refl, rename_id_apply, AlgEquiv.coe_refl, id_eq]
+
+/-- Renaming along a composite bijection is the composite of the renamings. -/
+theorem renameEquiv_trans (e : σ ≃ τ) (f : τ ≃ υ) :
+    renameEquiv R (e.trans f) = (renameEquiv R e).trans (renameEquiv R f) := by
+  refine AlgEquiv.ext fun x ↦ ?_
+  obtain ⟨p, rfl⟩ := mk_surjective x
+  rw [AlgEquiv.trans_apply, renameEquiv_mk, renameEquiv_mk, renameEquiv_mk, rename_rename,
+    Equiv.coe_trans]
+
+end Rename
+
 section Basis
 
 open Module
@@ -464,7 +535,7 @@ instance : IsLocalHom (augmentation (R := R) (σ := σ)) where
   map_nonunit q hq := by
     have hnil := isNilpotent_of_augmentation_eq_zero
       (q := q - algebraMap R _ (augmentation q)) (by simp)
-    simpa using hnil.isUnit_add_left_of_commute (hq.map (algebraMap R _)) (by exact Commute.all _ _)
+    simpa using hnil.isUnit_add_left_of_commute (hq.map (algebraMap R _)) (Commute.all _ _)
 
 /-- Over a local coefficient ring, the coinvariant algebra in finitely many variables is a local
 ring. -/

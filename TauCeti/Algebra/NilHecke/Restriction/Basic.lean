@@ -71,13 +71,12 @@ theorem coinvariantRepresentation_blockMap_mk_rename (a : NilHeckeAlgebra R n)
     coinvariantRepresentation R (n + 1) (blockMap 0 n (n + 1) (by omega) a)
         (mk R (Fin (n + 1)) (rename Fin.castSucc p)) =
       mk R (Fin (n + 1)) (rename Fin.castSucc (polynomialRepresentation R n a p)) := by
-  have h := polynomialRepresentation_blockMap_rename_mul_rename (R := R)
-    (a := 0) (by omega : 0 + n ≤ n + 1) (g := Empty.elim)
-    (fun _ t ↦ nomatch t) a p (1 : MvPolynomial Empty R)
-  have he : (Fin.castLE (by omega : 0 + n ≤ n + 1) ∘ Fin.natAdd 0 :
-      Fin n → Fin (n + 1)) = Fin.castSucc := funext fun _ ↦ Fin.ext (by simp)
-  simpa only [he, map_one, mul_one, coinvariantRepresentation_mk] using
-    congrArg (mk R (Fin (n + 1))) h
+  have h := congrArg (mk R (Fin (n + 1)))
+    (polynomialRepresentation_blockMap_zero_rename_mul_rename (m := 1) a p 1)
+  simp only [map_one, mul_one] at h
+  -- `Fin.castSucc` is `Fin.castAdd 1` by definition.
+  rw [coinvariantRepresentation_mk]
+  exact h
 
 /-- **Stable subspaces are ideals in the last variable.** Over every commutative ring, a
 subspace of the coinvariants of `n + 1` variables that is stable under the nilHecke algebra of
