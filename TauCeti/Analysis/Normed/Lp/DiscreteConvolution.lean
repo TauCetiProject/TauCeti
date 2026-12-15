@@ -48,6 +48,8 @@ hypotheses, and then transferred to real sums.
   `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` and `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for `ℝ≥0∞`-valued families on a group, in
   squared form, and `DiscreteConvolution.tsum_addRingConvolution_sq_rpow_le'`, the second with
   square roots.
+* `DiscreteConvolution.convolutionExists_of_summable_of_summable_sq`: on a left-cancellative
+  monoid, the convolution of a summable real family with a square-summable one exists.
 * `DiscreteConvolution.summable_ringConvolution_sq`,
   `DiscreteConvolution.tsum_ringConvolution_sq_le_real` and
   `DiscreteConvolution.l2Norm_ringConvolution_le`: for real families on a group, with `μ`
@@ -330,6 +332,18 @@ theorem summable_ringConvolution_sq (hμ : Summable μ) (hf : Summable fun x ↦
   simpa only [ENNReal.toReal_ofReal (sq_nonneg _)] using ENNReal.summable_toReal
     ((tsum_ofReal_ringConvolution_sq_le hμ hf).trans_lt ENNReal.ofReal_lt_top).ne
 
+/-- On a left-cancellative monoid, the convolution `μ ⋆ᵣ φ` of a summable real family `μ` with a
+square-summable one `φ` exists. -/
+theorem convolutionExists_of_summable_of_summable_sq {M : Type*} [LeftCancelMonoid M]
+    {μ φ : M → ℝ} (hμ : Summable μ) (hφ : Summable fun x ↦ φ x ^ 2) :
+    ConvolutionExists (.mul ℕ ℝ) μ φ :=
+  -- `φ` is in `ℓ²`, hence bounded. The bilinear map `(ContinuousLinearMap.mul ℝ ℝ).toLinearMap₁₂`
+  -- of `convolutionExists_of_memℓp'` and `LinearMap.mul ℕ ℝ` both send `(a, b)` to `a * b`, and
+  -- the two existence statements agree by definition.
+  convolutionExists_of_memℓp' (ContinuousLinearMap.mul ℝ ℝ)
+    ((memℓp_gen_iff (by simp)).2 (by simpa using hμ.abs))
+    ((memℓp_two_iff_summable_sq.2 hφ).of_exponent_ge le_top)
+
 /-- **Young's inequality** `‖μ ⋆ f‖₂ ≤ ‖μ‖₁ ‖f‖₂` for real families on a group, in squared form:
 for summable `μ` and square-summable `f`,
 `∑' x, (μ ⋆ᵣ f) x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2`. -/
@@ -392,12 +406,6 @@ theorem l2Norm_ringConvolution_le_of_forall_finsupp {r : ℝ} (hμ : Summable μ
     (hr : ∀ f : G →₀ ℝ, l2Norm (μ ⋆ᵣ ⇑f) ≤ r * l2Norm ⇑f) {g : G → ℝ}
     (hg : Summable fun x ↦ g x ^ 2) : l2Norm (μ ⋆ᵣ g) ≤ r * l2Norm g := by
   have hr0 : 0 ≤ r := nonneg_of_forall_l2Norm_ringConvolution_le hr
-  -- convolution by `μ` exists on square-summable functions, which are bounded
-  have hex {φ : G → ℝ} (hφ : Summable fun x ↦ φ x ^ 2) : ConvolutionExists (.mul ℕ ℝ) μ φ :=
-    fun x ↦ by
-      simpa [ConvolutionExistsAt] using convolutionExists_of_memℓp' (ContinuousLinearMap.mul ℝ ℝ)
-        ((memℓp_gen_iff (by simp)).2 (by simpa using hμ.abs))
-        ((memℓp_two_iff_summable_sq.2 hφ).of_exponent_ge le_top) x
   classical
   set m := ∑' s, |μ s|
   have hm : 0 ≤ m := tsum_nonneg fun _ ↦ abs_nonneg _
@@ -425,7 +433,8 @@ theorem l2Norm_ringConvolution_le_of_forall_finsupp {r : ℝ} (hμ : Summable μ
     rw [l2Norm_def, Real.sqrt_le_left (by positivity), hsq', ← tsum_subtype]
     exact hs.le
   calc l2Norm (μ ⋆ᵣ g) = l2Norm (μ ⋆ᵣ ⇑f + μ ⋆ᵣ h) := by
-        rw [hgfh, ringConvolution_add _ _ _ (hex hfs) (hex (hsq _))]
+        rw [hgfh, ringConvolution_add _ _ _ (convolutionExists_of_summable_of_summable_sq hμ hfs)
+          (convolutionExists_of_summable_of_summable_sq hμ (hsq _))]
     _ ≤ l2Norm (μ ⋆ᵣ ⇑f) + l2Norm (μ ⋆ᵣ h) :=
         l2Norm_add_le (summable_ringConvolution_sq hμ hfs) (summable_ringConvolution_sq hμ (hsq _))
     _ ≤ r * l2Norm g + m * (ε / (m + 1)) := by

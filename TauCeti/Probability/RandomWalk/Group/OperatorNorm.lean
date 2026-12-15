@@ -59,6 +59,14 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] {μ : G → ℝ}
 
+/-- A finitely supported real function is summable. -/
+private theorem summable_finsupp {α : Type*} (f : α →₀ ℝ) : Summable ⇑f :=
+  summable_of_ne_finset_zero fun _ ↦ Finsupp.notMem_support_iff.1
+
+/-- A nonzero finitely supported real function has positive `ℓ²` norm. -/
+private theorem l2Norm_finsupp_pos {α : Type*} {f : α →₀ ℝ} (hf : f ≠ 0) : 0 < l2Norm ⇑f :=
+  (l2Norm_pos_iff (summable_finsupp f).sq).2 (by simpa [← Finsupp.coe_zero] using hf)
+
 /-- For summable symmetric `μ`, `‖μ^{*n}‖₂ = √p_{2n}`. -/
 theorem l2Norm_convPow (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g) (n : ℕ) :
     l2Norm (convPow μ n) = √(returnProb μ (2 * n)) := by
@@ -70,7 +78,7 @@ private theorem sq_l2Norm_convPow_ringConvolution_le (hμ : Summable μ) (hs : �
     (f : G →₀ ℝ) (n : ℕ) :
     l2Norm (convPow μ (n + 1) ⋆ᵣ ⇑f) ^ 2 ≤
       l2Norm (convPow μ n ⋆ᵣ ⇑f) * l2Norm (convPow μ (n + 2) ⋆ᵣ ⇑f) := by
-  have hf : Summable ⇑f := summable_of_ne_finset_zero fun _ ↦ Finsupp.notMem_support_iff.1
+  have hf : Summable ⇑f := summable_finsupp f
   set u : ℕ → G → ℝ := fun k ↦ convPow μ k ⋆ᵣ ⇑f
   have hu (k : ℕ) : Summable fun x ↦ u k x ^ 2 :=
     summable_ringConvolution_sq (hμ.convPow k) hf.sq
@@ -94,15 +102,13 @@ private theorem l2Norm_ringConvolution_finsupp_le (h0 : ∀ g, 0 ≤ μ g) (hμ 
   classical
   rcases eq_or_ne f 0 with rfl | hf0
   · simp
-  have hf : Summable ⇑f := summable_of_ne_finset_zero fun _ ↦ Finsupp.notMem_support_iff.1
+  have hf : Summable ⇑f := summable_finsupp f
   set b : ℕ → ℝ := fun n ↦ l2Norm (convPow μ n ⋆ᵣ ⇑f)
   set C := ∑' x, |f x|
   have hb0 : b 0 = l2Norm ⇑f := by
     simp [b, Set.indicator_singleton]
   have hb1 : b 1 = l2Norm (μ ⋆ᵣ ⇑f) := by simp [b]
-  have hfpos : 0 < l2Norm ⇑f :=
-    (l2Norm_pos_iff hf.sq).2 (by simpa [← Finsupp.coe_zero] using hf0)
-  have hb0pos : 0 < b 0 := hb0 ▸ hfpos
+  have hb0pos : 0 < b 0 := hb0 ▸ l2Norm_finsupp_pos hf0
   set r := b 1 / b 0
   have hr0 : 0 ≤ r := div_nonneg (l2Norm_nonneg _) hb0pos.le
   -- `rⁿ ≤ (C / b_0) √p_{2n}`, from log-convexity and Young's inequality `b_n ≤ C √p_{2n}`
@@ -173,15 +179,12 @@ theorem isLUB_l2Norm_ringConvolution_div (h0 : ∀ g, 0 ≤ μ g) (hμ : Summabl
     (hs : ∀ g, μ g⁻¹ = μ g) :
     IsLUB {r | ∃ f : G →₀ ℝ, f ≠ 0 ∧ r = l2Norm (μ ⋆ᵣ ⇑f) / l2Norm ⇑f}
       (walkSpectralRadius μ) := by
-  have hpos {f : G →₀ ℝ} (hf : f ≠ 0) : 0 < l2Norm ⇑f :=
-    (l2Norm_pos_iff (summable_of_ne_finset_zero fun _ ↦ Finsupp.notMem_support_iff.1).sq).2
-      (by simpa [← Finsupp.coe_zero] using hf)
   refine ⟨?_, fun r hr ↦ walkSpectralRadius_le_of_forall_finsupp hμ fun f ↦ ?_⟩
   · rintro _ ⟨f, hf, rfl⟩
-    rw [div_le_iff₀ (hpos hf)]
+    rw [div_le_iff₀ (l2Norm_finsupp_pos hf)]
     exact l2Norm_ringConvolution_finsupp_le h0 hμ hs f
   · rcases eq_or_ne f 0 with rfl | hf
     · simp
-    · exact (div_le_iff₀ (hpos hf)).1 (hr ⟨f, hf, rfl⟩)
+    · exact (div_le_iff₀ (l2Norm_finsupp_pos hf)).1 (hr ⟨f, hf, rfl⟩)
 
 end TauCeti
