@@ -30,7 +30,9 @@ The antipode on the second factor, `F ↦ (id ⊗ S) F`, is inversion of the arg
 `F'(g) = F(g⁻¹)`. It intertwines the left translation coaction with the cofree coaction
 (`TauCeti.Comodule.cofreeCoact_lTensor_antipode`), and for a commutative Hopf algebra, where the
 antipode is an involution, also the cofree coaction with the left translation coaction
-(`TauCeti.Comodule.leftTranslationCofreeCoact_lTensor_antipode`). These are comodule morphisms,
+(`TauCeti.Comodule.leftTranslationCofreeCoact_lTensor_antipode`). Both are instances of
+`TauCeti.Comodule.assoc_symm_comp_lTensor_comp_map`, applied to the corresponding intertwining
+identities of the antipode on `H`. These are comodule morphisms,
 `TauCeti.Comodule.leftTranslationCofreeAntipode` and
 `TauCeti.Comodule.cofreeLeftTranslationAntipode`. It preserves evaluation at the identity,
 the counit projection `TauCeti.Comodule.cofreeCounit`
@@ -44,6 +46,7 @@ module `M ⊗[R] H` carries both coactions.
 * `TauCeti.Comodule.leftTranslationCofreeCoact`: the coaction
   `m ⊗ h ↦ ∑ (m ⊗ h₍₂₎) ⊗ S(h₍₁₎)`.
 * `TauCeti.Comodule.leftTranslationCofree`: the comodule structure on `M ⊗[R] H` that it defines.
+* `TauCeti.Comodule.leftTranslationCofreeMap`: functoriality in the coefficient module, `u ⊗ id`.
 * `TauCeti.Comodule.cofreeCoact_lTensor_antipode` and
   `TauCeti.Comodule.leftTranslationCofreeCoact_lTensor_antipode`: the antipode exchanges the two
   coactions.
@@ -117,6 +120,25 @@ theorem leftTranslationCofree_coact :
   rw [leftTranslationCofreeCoact_def, ← leftRegular_coact, ← leftTensorCoact_def]
   exact leftTensor_coact
 
+variable {M} in
+/-- **Functoriality in the coefficient module.** A linear map `u : M → M'` acts on functions
+under left translation as `u ⊗ id`, a comodule morphism between the left translation comodules:
+`TauCeti.Comodule.Hom.leftTensorMap` for the left regular comodule. -/
+def leftTranslationCofreeMap {M' : Type*} [AddCommMonoid M'] [Module R M'] (u : M →ₗ[R] M') :
+    @Hom R H (M ⊗[R] H) (M' ⊗[R] H) _ _ _ _ _ _ (leftTranslationCofree R H M) _ _
+      (leftTranslationCofree R H M') :=
+  letI := leftRegular R H
+  Hom.leftTensorMap u (Hom.id R H H)
+
+/-- The morphism `leftTranslationCofreeMap u` is `u ⊗ id`. -/
+@[simp]
+theorem leftTranslationCofreeMap_apply {M' : Type*} [AddCommMonoid M'] [Module R M']
+    (u : M →ₗ[R] M') (t : M ⊗[R] H) :
+    leftTranslationCofreeMap (H := H) u t = u.rTensor H t := by
+  let _ := leftRegular R H
+  rw [leftTranslationCofreeMap, Hom.leftTensorMap_apply, Hom.id_toLinearMap,
+    ← LinearMap.rTensor_def]
+
 /-- **Inversion turns left into right translation.** The antipode on the second factor carries
 the left translation coaction to the cofree coaction:
 `Δ_cofree ((id ⊗ S) t) = ((id ⊗ S) ⊗ id) (ρ_left t)`. -/
@@ -126,10 +148,7 @@ theorem cofreeCoact_lTensor_antipode (t : M ⊗[R] H) :
   have h : Coalgebra.comul ∘ₗ HopfAlgebra.antipode R =
       (HopfAlgebra.antipode R).rTensor H ∘ₗ leftRegularCoact R H :=
     LinearMap.ext comul_antipode_eq_rTensor_leftRegularCoact
-  rw [cofreeCoact_def, leftTranslationCofreeCoact_def, ← LinearMap.comp_apply,
-    ← LinearMap.comp_apply, LinearMap.comp_assoc, ← LinearMap.lTensor_comp, h,
-    LinearMap.lTensor_comp, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc,
-    LinearMap.rTensor_lTensor_comp_assoc_symm]
+  exact LinearMap.congr_fun (assoc_symm_comp_lTensor_comp_map (M := M) LinearMap.id h) t
 
 variable (R H) in
 /-- The antipode on the second factor, `F ↦ (id ⊗ S) F`, as a comodule morphism from the left
@@ -173,10 +192,7 @@ theorem leftTranslationCofreeCoact_lTensor_antipode (t : M ⊗[R] H) :
   have h : leftRegularCoact R H ∘ₗ HopfAlgebra.antipode R =
       (HopfAlgebra.antipode R).rTensor H ∘ₗ Coalgebra.comul :=
     LinearMap.ext leftRegularCoact_antipode
-  rw [cofreeCoact_def, leftTranslationCofreeCoact_def, ← LinearMap.comp_apply,
-    ← LinearMap.comp_apply, LinearMap.comp_assoc, ← LinearMap.lTensor_comp, h,
-    LinearMap.lTensor_comp, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc,
-    LinearMap.rTensor_lTensor_comp_assoc_symm]
+  exact LinearMap.congr_fun (assoc_symm_comp_lTensor_comp_map (M := M) LinearMap.id h) t
 
 variable (R H) in
 /-- For a commutative Hopf algebra, the antipode on the second factor, `F ↦ (id ⊗ S) F`, as a

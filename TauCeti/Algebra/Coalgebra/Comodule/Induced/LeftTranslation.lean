@@ -15,8 +15,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 Let `H` be a commutative Hopf algebra over a commutative ring `R`, flat over `R`, let
 `f : H →ₗc[R] D` be a morphism of coalgebras and let `M` be a right `D`-comodule. The induced
 comodule `TauCeti.Comodule.induced f M = M □_D H` is the cotensor product: the `M`-valued
-functions `F` on the group `G` of points of `H` on which the coaction of `M` and the right
-coaction of `D` through `f` agree, acted on by right translation, `(a • F)(g) = F(g a)`. When `f`
+functions `F` on the group `G` of points of `H` on which the coaction of `M` and the left
+`D`-coaction on `H` through `f`, `(f ⊗ id) ∘ Δ`, agree, acted on by right translation,
+`(a • F)(g) = F(g a)`. When `f`
 is moreover a morphism of commutative Hopf algebras, so that `D` has a group of points `K` and
 `f` induces a map `K → G`, this condition reads `F(h g) = h F(g)` for points `h` of `K`.
 Inverting the argument, `f'(g) = F(g⁻¹)`, gives the convention in which the induced modules of a
@@ -52,8 +53,9 @@ points with values in every commutative algebra, by
 
 No finiteness or flatness is imposed on `M`, and `f` need not be surjective. The left
 translation model, its comparison `TauCeti.Comodule.leftTranslationInducedHom` to `Ind_f M`,
-evaluation at the identity and the action of points only need `H` to be a Hopf algebra;
-commutativity of `H` is used for the inverse comparison and what depends on it. For a group-like
+evaluation at the identity, the action of points and functoriality only need `H` to be a Hopf
+algebra flat over `R`, not commutativity of `H`; commutativity is used for the inverse comparison
+and what depends on it. For a group-like
 coefficient, the character case, the same comparison is
 `TauCeti.Comodule.inducedGroupLikeLeftRegularHom`, with the functions realized inside `H`.
 
@@ -179,6 +181,46 @@ theorem leftInducedEval_apply (t : leftInduced f M) :
     letI := Corestrict (M := leftInduced f M) f
     leftInducedEval f M t = cofreeCounit R H M (t : M ⊗[R] H) := by
   simp [leftInducedEval]
+
+/-! ### Functoriality -/
+
+variable {M} {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
+
+/-- **Functoriality** of the left translation model in the coefficient comodule: a morphism of
+`D`-comodules `h : M → M'` acts as `h ⊗ id` (`TauCeti.Comodule.coe_leftInducedMap_apply`), the
+restriction of `TauCeti.Comodule.leftTranslationCofreeMap`. -/
+def leftInducedMap (h : Hom R D M M') : Hom R H (leftInduced f M) (leftInduced f M') :=
+  @Hom.codRestrict R H _ _ _ _ _ _ _ _ _ _ _ _ (leftTranslationCofree R H M')
+    (@Hom.comp R H _ _ _ _ _ _ _ _ _ _ _ (leftTranslationCofree R H M) _ _ _
+      (leftTranslationCofree R H M') (leftTranslationCofreeMap h.toLinearMap)
+      (@Subcomodule.subtype R H _ _ _ _ _ _ _ _ (leftTranslationCofree R H M)
+        (leftInduced f M)))
+    (leftInduced f M') fun t ↦ by
+      simp only [Hom.comp_apply, Subcomodule.subtype_apply, leftTranslationCofreeMap_apply]
+      rw [mem_leftInduced_iff, LinearMap.lTensor_rTensor_comm,
+        ← coe_inducedMap_apply f h ⟨_, (mem_leftInduced_iff f M).mp t.property⟩]
+      exact Subtype.property _
+
+/-- The left translation model acts on morphisms as `h ⊗ id`. -/
+@[simp]
+theorem coe_leftInducedMap_apply (h : Hom R D M M') (t : leftInduced f M) :
+    (leftInducedMap f h t : M' ⊗[R] H) = h.toLinearMap.rTensor H t := by
+  simp only [leftInducedMap, Hom.codRestrict_apply, Hom.comp_apply, Subcomodule.subtype_apply,
+    leftTranslationCofreeMap_apply]
+
+/-- The left translation model preserves identities. -/
+-- Simplify before `ComoduleCat.ofHom_id` rewrites the identity in categorical form.
+@[simp↓]
+theorem leftInducedMap_id : leftInducedMap f (Hom.id R D M) = Hom.id R H (leftInduced f M) :=
+  Hom.ext fun t ↦ Subtype.ext <| by
+    rw [coe_leftInducedMap_apply, Hom.id_toLinearMap, LinearMap.rTensor_id_apply, Hom.id_apply]
+
+/-- The left translation model preserves composition. -/
+@[simp]
+theorem leftInducedMap_comp {M'' : Type*} [AddCommMonoid M''] [Module R M''] [Comodule R D M'']
+    (h' : Hom R D M' M'') (h : Hom R D M M') :
+    leftInducedMap f (h'.comp h) = (leftInducedMap f h').comp (leftInducedMap f h) :=
+  Hom.ext fun t ↦ Subtype.ext <| by simp [LinearMap.rTensor_comp]
 
 end Semiring
 
@@ -315,36 +357,7 @@ theorem leftInducedEquiv_comp {P : Type*} [AddCommMonoid P] [Module R P] [Comodu
   letI := Corestrict (M := P) f
   Hom.ext fun p ↦ by simp
 
-/-! ### Functoriality -/
-
 variable {M} {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
-
-/-- **Functoriality** of the left translation model in the coefficient comodule: a morphism of
-`D`-comodules `h : M → M'` acts as `h ⊗ id` (`TauCeti.Comodule.coe_leftInducedMap_apply`). -/
-def leftInducedMap (h : Hom R D M M') : Hom R H (leftInduced f M) (leftInduced f M') :=
-  ((inducedLeftTranslationHom f M').comp (inducedMap f h)).comp (leftTranslationInducedHom f M)
-
-/-- The left translation model acts on morphisms as `h ⊗ id`. -/
-@[simp]
-theorem coe_leftInducedMap_apply (h : Hom R D M M') (t : leftInduced f M) :
-    (leftInducedMap f h t : M' ⊗[R] H) = h.toLinearMap.rTensor H t := by
-  rw [leftInducedMap, Hom.comp_apply, Hom.comp_apply, coe_inducedLeftTranslationHom_apply,
-    coe_inducedMap_apply, coe_leftTranslationInducedHom_apply]
-  rw [LinearMap.lTensor_rTensor_comm, lTensor_antipode_lTensor_antipode]
-
-/-- The left translation model preserves identities. -/
--- Simplify before `ComoduleCat.ofHom_id` rewrites the identity in categorical form.
-@[simp↓]
-theorem leftInducedMap_id : leftInducedMap f (Hom.id R D M) = Hom.id R H (leftInduced f M) :=
-  Hom.ext fun t ↦ Subtype.ext <| by
-    rw [coe_leftInducedMap_apply, Hom.id_toLinearMap, LinearMap.rTensor_id_apply, Hom.id_apply]
-
-/-- The left translation model preserves composition. -/
-@[simp]
-theorem leftInducedMap_comp {M'' : Type*} [AddCommMonoid M''] [Module R M''] [Comodule R D M'']
-    (h' : Hom R D M' M'') (h : Hom R D M M') :
-    leftInducedMap f (h'.comp h) = (leftInducedMap f h').comp (leftInducedMap f h) :=
-  Hom.ext fun t ↦ Subtype.ext <| by simp [LinearMap.rTensor_comp]
 
 /-- **Naturality of Frobenius reciprocity in the coefficient comodule.** -/
 theorem leftInducedEquiv_leftInducedMap_comp (h : Hom R D M M')
@@ -359,8 +372,8 @@ theorem leftInducedEquiv_leftInducedMap_comp (h : Hom R D M M')
 /-- The comparison with the induced comodule is natural in the coefficient comodule. -/
 theorem inducedLeftTranslationHom_inducedMap (h : Hom R D M M') (t : induced f M) :
     inducedLeftTranslationHom f M' (inducedMap f h t) =
-      leftInducedMap f h (inducedLeftTranslationHom f M t) := by
-  simp [leftInducedMap]
+      leftInducedMap f h (inducedLeftTranslationHom f M t) :=
+  Subtype.ext <| by simp [LinearMap.lTensor_rTensor_comm]
 
 end Commutative
 
