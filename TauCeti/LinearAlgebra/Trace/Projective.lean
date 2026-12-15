@@ -37,6 +37,8 @@ the identity of `M` has projective trace `e` and Mathlib trace `0`
 ## Main statements
 
 * `LinearMap.projectiveTrace_smulRight`: the trace of `x ↦ φ x • m` is `φ m`.
+* `LinearMap.projectiveTrace_comp_dualTensorHom_comm_lTensor`: the trace as a closed loop of a
+  tensor `t : M ⊗ N` and a pairing `e : N ⊗ M → R`.
 * `LinearMap.projectiveTrace_cyclic`: `tr_M (g ∘ f) = tr_N (f ∘ g)` for linear maps
   `f : M → N` and `g : N → M` between finite projective modules.
 * `LinearMap.projectiveTrace_eq_trace`: on finite free modules the projective trace is Mathlib's
@@ -150,6 +152,22 @@ theorem projectiveTrace_baseChange (A : Type*) [CommSemiring A] [Algebra R A]
       simp [smul_tmul']
     simp [this, Algebra.algebraMap_eq_smul_one]
   | add f g hf hg => simp [baseChange_add, hf, hg]
+
+/-- **The trace as a closed loop**: for a tensor `t = ∑ mᵢ ⊗ yᵢ` in `M ⊗ N` and a pairing
+`e : N ⊗ M → R`, let `φᵢ = e (yᵢ ⊗ -)`. The trace of `f` composed with the endomorphism
+`x ↦ ∑ φᵢ x • mᵢ` is `∑ e (yᵢ ⊗ f mᵢ)`, that is, `e` applied to the swap of `(f ⊗ id) t`. -/
+theorem projectiveTrace_comp_dualTensorHom_comm_lTensor {N : Type*} [AddCommMonoid N]
+    [Module R N] (f : M →ₗ[R] M) (t : M ⊗[R] N) (e : N ⊗[R] M →ₗ[R] R) :
+    projectiveTrace R M (f ∘ₗ dualTensorHom R M M (TensorProduct.comm R M (Dual R M)
+      (((TensorProduct.mk R N M).compr₂ e).lTensor M t))) =
+      e (TensorProduct.comm R M N (f.rTensor N t)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m y =>
+    have : f ∘ₗ dualTensorHom R M M ((TensorProduct.mk R N M).compr₂ e y ⊗ₜ m) =
+        dualTensorHom R M M ((TensorProduct.mk R N M).compr₂ e y ⊗ₜ f m) := by
+      ext; simp
+    simp [this]
+  | add c c' hc hc' => simp_all [comp_add]
 
 end CommSemiring
 

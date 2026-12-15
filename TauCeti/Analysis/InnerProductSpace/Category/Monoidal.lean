@@ -7,11 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
-public import Mathlib.CategoryTheory.Monoidal.Linear
-public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.Analysis.InnerProductSpace.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Monoidal
-import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 /-!
 # The tensor category of finite-dimensional Hilbert spaces
@@ -24,20 +21,20 @@ Mathlib's linear isometric equivalences `TensorProduct.assocIsometry`,
 algebraic tensor products of finite-dimensional spaces are finite-dimensional.
 
 The monoidal structure is induced along the faithful forgetful functor
-`TauCeti.FDHilbertCat.forgetToModule` to `ModuleCat 𝕜`, which is therefore monoidal.
+`TauCeti.FDHilbertCat.forgetToModule` to `ModuleCat 𝕜`, which is therefore monoidal with identity
+comparison morphisms (`TauCeti.FDHilbertCat.forgetToModule_μ`).
 The structure is bilinear, the dagger (the Hilbert adjoint) commutes with tensor products of
 arrows, and the coherence isomorphisms are unitary. Over `ℂ` this makes `FDHilbertCat ℂ` a
 C*-tensor category, the target category `Hilb_f` of unitary fiber functors.
 
 ## Main declarations
 
-* `TauCeti.FDHilbertCat.forgetToModule`: the faithful forgetful functor to `ModuleCat 𝕜`.
-* `TauCeti.FDHilbertCat.isoOfLinearIsometryEquiv`: the unitary isomorphism of a linear isometric
-  equivalence.
 * `TauCeti.FDHilbertCat.instMonoidalCategory`: the tensor product of finite-dimensional Hilbert
   spaces, with `TauCeti.FDHilbertCat.tensorHom_hom` and the coherence formulas
   `TauCeti.FDHilbertCat.associator_hom_hom`, `TauCeti.FDHilbertCat.leftUnitor_hom_hom` and
   `TauCeti.FDHilbertCat.rightUnitor_hom_hom`.
+* `TauCeti.FDHilbertCat.forgetToModule_ε`, `TauCeti.FDHilbertCat.forgetToModule_μ`: the forgetful
+  functor to `ModuleCat 𝕜` is monoidal with identity comparison morphisms.
 * `TauCeti.FDHilbertCat.instDaggerMonoidalCategory`: dagger compatibility of the tensor product.
 
 ## References
@@ -58,56 +55,6 @@ namespace TauCeti.FDHilbertCat
 
 variable {𝕜 : Type u} [RCLike 𝕜]
 
-/-! ### Isomorphisms from linear isometric equivalences -/
-
-section Iso
-
-variable {X Y : FDHilbertCat.{u, u} 𝕜}
-
-/-- The isomorphism of finite-dimensional Hilbert spaces given by a linear isometric
-equivalence. -/
-@[expose] def isoOfLinearIsometryEquiv (e : X ≃ₗᵢ[𝕜] Y) : X ≅ Y where
-  hom := ObjectProperty.homMk (e : X →L[𝕜] Y)
-  inv := ObjectProperty.homMk (e.symm : Y →L[𝕜] X)
-  hom_inv_id := by ext x; exact e.symm_apply_apply x
-  inv_hom_id := by ext x; exact e.apply_symm_apply x
-
-/-- The forward arrow of `isoOfLinearIsometryEquiv` is the equivalence. -/
-@[simp] theorem isoOfLinearIsometryEquiv_hom_hom (e : X ≃ₗᵢ[𝕜] Y) :
-    (isoOfLinearIsometryEquiv e).hom.hom = (e : X →L[𝕜] Y) := (rfl)
-
-/-- The inverse arrow of `isoOfLinearIsometryEquiv` is the inverse equivalence. -/
-@[simp] theorem isoOfLinearIsometryEquiv_inv_hom (e : X ≃ₗᵢ[𝕜] Y) :
-    (isoOfLinearIsometryEquiv e).inv.hom = (e.symm : Y →L[𝕜] X) := (rfl)
-
-/-- The isomorphism of a linear isometric equivalence is unitary. -/
-@[simp] theorem isUnitary_isoOfLinearIsometryEquiv_hom (e : X ≃ₗᵢ[𝕜] Y) :
-    IsUnitary (isoOfLinearIsometryEquiv e).hom :=
-  (Functor.isUnitary_map_iff (HilbertCat.isFiniteDimensional.{u, u} 𝕜).ι _).1
-    (HilbertCat.isUnitary_linearIsometryEquiv (X := X.obj) (Y := Y.obj) e)
-
-end Iso
-
-/-! ### The forgetful functor to modules -/
-
-/-- The forgetful functor from finite-dimensional Hilbert spaces to `𝕜`-modules. -/
-@[expose] def forgetToModule : FDHilbertCat.{u, u} 𝕜 ⥤ ModuleCat.{u} 𝕜 where
-  obj X := ModuleCat.of 𝕜 X
-  map f := ModuleCat.ofHom (f.hom : _ →L[𝕜] _).toLinearMap
-
-/-- The forgetful functor sends a Hilbert space to its underlying module. -/
-@[simp] theorem forgetToModule_obj (X : FDHilbertCat.{u, u} 𝕜) :
-    forgetToModule.obj X = ModuleCat.of 𝕜 X := (rfl)
-
-/-- The forgetful functor sends an arrow to its underlying linear map. -/
-@[simp] theorem forgetToModule_map {X Y : FDHilbertCat.{u, u} 𝕜} (f : X ⟶ Y) :
-    forgetToModule.map f = ModuleCat.ofHom (f.hom : X →L[𝕜] Y).toLinearMap := (rfl)
-
-instance : (forgetToModule (𝕜 := 𝕜)).Faithful where
-  map_injective {_ _} _ _ h := by
-    ext x
-    exact congrArg (fun g ↦ g.hom x) h
-
 /-! ### The monoidal structure -/
 
 /-- The tensor operations on finite-dimensional Hilbert spaces: Mathlib's Hilbert tensor product,
@@ -118,9 +65,9 @@ instance instMonoidalCategoryStruct : MonoidalCategoryStruct (FDHilbertCat.{u, u
   whiskerRight f Y := ObjectProperty.homMk ((f.hom : _ →L[𝕜] _).rTensor Y)
   tensorHom f g := ObjectProperty.homMk (mapL (f.hom : _ →L[𝕜] _) (g.hom : _ →L[𝕜] _))
   tensorUnit := of 𝕜 𝕜
-  associator X Y Z := isoOfLinearIsometryEquiv (assocIsometry 𝕜 X Y Z)
-  leftUnitor X := isoOfLinearIsometryEquiv (lidIsometry 𝕜 X)
-  rightUnitor X := isoOfLinearIsometryEquiv (ridIsometry 𝕜 X)
+  associator X Y Z := (assocIsometry 𝕜 X Y Z).toFDHilbertCatIso
+  leftUnitor X := (lidIsometry 𝕜 X).toFDHilbertCatIso
+  rightUnitor X := (ridIsometry 𝕜 X).toFDHilbertCatIso
 
 section Formulas
 
@@ -174,36 +121,50 @@ variable {X Y Z}
 
 end Formulas
 
-/-- The forgetful functor preserves the tensor operations on the nose. -/
-def inducingFunctorData : Monoidal.InducingFunctorData (forgetToModule (𝕜 := 𝕜)) where
-  μIso _ _ := Iso.refl _
-  whiskerLeft_eq X _ _ _ := by ext1; exact ContinuousLinearMap.toLinearMap_lTensor (G := X) _
-  whiskerRight_eq _ Y := by ext1; exact ContinuousLinearMap.toLinearMap_rTensor Y _
-  tensorHom_eq _ _ := by ext1; exact TensorProduct.toLinearMap_mapL _ _
-  εIso := Iso.refl _
-  associator_eq _ _ _ := by ext1; exact TensorProduct.ext (TensorProduct.ext rfl)
-  leftUnitor_eq _ := by ext1; exact TensorProduct.ext rfl
-  rightUnitor_eq _ := by ext1; exact TensorProduct.ext rfl
-
-/-- The tensor category of finite-dimensional Hilbert spaces. -/
+/-- The tensor category of finite-dimensional Hilbert spaces, induced along the forgetful functor
+to `ModuleCat 𝕜`, which preserves the tensor operations on the nose. -/
 instance instMonoidalCategory : MonoidalCategory (FDHilbertCat.{u, u} 𝕜) :=
-  Monoidal.induced _ inducingFunctorData
+  Monoidal.induced forgetToModule
+    { μIso _ _ := Iso.refl _
+      whiskerLeft_eq X _ _ _ := by ext1; exact ContinuousLinearMap.toLinearMap_lTensor (G := X) _
+      whiskerRight_eq _ Y := by ext1; exact ContinuousLinearMap.toLinearMap_rTensor Y _
+      tensorHom_eq _ _ := by ext1; exact TensorProduct.toLinearMap_mapL _ _
+      εIso := Iso.refl _
+      associator_eq _ _ _ := by ext1; exact TensorProduct.ext (TensorProduct.ext rfl)
+      leftUnitor_eq _ := by ext1; exact TensorProduct.ext rfl
+      rightUnitor_eq _ := by ext1; exact TensorProduct.ext rfl }
 
 /-- The forgetful functor to `𝕜`-modules is monoidal. -/
-instance : (forgetToModule (𝕜 := 𝕜)).Monoidal :=
-  Monoidal.fromInducedMonoidal _ inducingFunctorData
+instance : (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, u} 𝕜 ⥤ _).Monoidal :=
+  Monoidal.fromInducedMonoidal _ _
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal in
+/-- The unit comparison of the forgetful functor is the identity. -/
+@[simp] theorem forgetToModule_ε :
+    ε (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, u} 𝕜 ⥤ _) = 𝟙 (ModuleCat.of 𝕜 𝕜) := (rfl)
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal in
+/-- The inverse unit comparison of the forgetful functor is the identity. -/
+@[simp] theorem forgetToModule_η :
+    η (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, u} 𝕜 ⥤ _) = 𝟙 (ModuleCat.of 𝕜 𝕜) := (rfl)
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal in
+/-- The tensor comparison of the forgetful functor is the identity. -/
+@[simp] theorem forgetToModule_μ (X Y : FDHilbertCat.{u, u} 𝕜) :
+    μ forgetToModule X Y = 𝟙 (ModuleCat.of 𝕜 (X ⊗[𝕜] Y)) := (rfl)
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal in
+/-- The inverse tensor comparison of the forgetful functor is the identity. -/
+@[simp] theorem forgetToModule_δ (X Y : FDHilbertCat.{u, u} 𝕜) :
+    δ forgetToModule X Y = 𝟙 (ModuleCat.of 𝕜 (X ⊗[𝕜] Y)) := (rfl)
 
 /-! ### Linearity and dagger compatibility -/
 
-instance : MonoidalPreadditive (FDHilbertCat.{u, u} 𝕜) where
-  whiskerLeft_zero := by intros; ext1; exact ContinuousLinearMap.lTensor_zero (G := _)
-  zero_whiskerRight := by intros; ext1; exact ContinuousLinearMap.rTensor_zero (G := _)
-  whiskerLeft_add := by intros; ext1; exact ContinuousLinearMap.lTensor_add (G := _) _ _
-  add_whiskerRight := by intros; ext1; exact ContinuousLinearMap.rTensor_add (G := _) _ _
+instance : MonoidalPreadditive (FDHilbertCat.{u, u} 𝕜) :=
+  monoidalPreadditive_of_faithful forgetToModule
 
-instance : MonoidalLinear 𝕜 (FDHilbertCat.{u, u} 𝕜) where
-  whiskerLeft_smul := by intros; ext1; exact ContinuousLinearMap.lTensor_smul (G := _) _ _
-  smul_whiskerRight := by intros; ext1; exact ContinuousLinearMap.rTensor_smul (G := _) _ _
+instance : MonoidalLinear 𝕜 (FDHilbertCat.{u, u} 𝕜) :=
+  MonoidalLinear.ofFaithful 𝕜 forgetToModule
 
 /-- The Hilbert adjoint commutes with tensor products of arrows, and the associators and unitors
 of `FDHilbertCat 𝕜` are unitary. -/
@@ -218,8 +179,8 @@ instance instDaggerMonoidalCategory : DaggerMonoidalCategory (FDHilbertCat.{u, u
     have := FiniteDimensional.completeSpace 𝕜 (Z ⊗[𝕜] Y)
     ext1
     exact ContinuousLinearMap.adjoint_rTensor Y _
-  isUnitary_associator X Y Z := isUnitary_isoOfLinearIsometryEquiv_hom _
-  isUnitary_leftUnitor X := isUnitary_isoOfLinearIsometryEquiv_hom _
-  isUnitary_rightUnitor X := isUnitary_isoOfLinearIsometryEquiv_hom _
+  isUnitary_associator X Y Z := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
+  isUnitary_leftUnitor X := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
+  isUnitary_rightUnitor X := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
 
 end TauCeti.FDHilbertCat

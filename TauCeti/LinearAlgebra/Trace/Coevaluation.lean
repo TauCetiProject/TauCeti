@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Coevaluation
 public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.LinearAlgebra.Trace.Projective
 
 /-!
 # The trace as a closed loop of coevaluation and contraction
@@ -23,6 +24,8 @@ finite-dimensional vector spaces the categorical trace of `f` is its linear trac
 
 * `LinearMap.trace_eq_contractLeft_comm_rTensor_coevaluation`: the trace of `f` is the
   contraction of the swapped image of the coevaluation under `f ⊗ id`.
+* `Module.Finite.of_zigzag`: a module with a solution of the zigzag equation is finitely
+  generated.
 * `LinearMap.trace_eq_apply_comm_rTensor_of_zigzag`: the same closed-loop formula for any
   tensor `t : M ⊗ N` and pairing `e : N ⊗ M → R` satisfying the zigzag equation, and
   `LinearMap.finrank_eq_apply_comm_of_zigzag`, its value `finrank R M` on the identity.
@@ -48,39 +51,57 @@ theorem trace_eq_contractLeft_comm_rTensor_coevaluation (f : V →ₗ[K] V) :
 
 section Zigzag
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
-  [Module.Finite R M] [AddCommGroup N] [Module R N]
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {t : M ⊗[R] N} {e : N ⊗[R] M →ₗ[R] R}
 
-/-- The trace of an endomorphism `f` of a finite free module `M` is the closed loop of any
-solution of the zigzag equation: if `t : M ⊗ N` and `e : N ⊗ M →ₗ[R] R` satisfy
+/-- A module `M` with a solution of the zigzag equation is finitely generated: if `t : M ⊗ N` and
+`e : N ⊗ M →ₗ[R] R` satisfy `(M ◁ e) ∘ α ∘ (t ⊗ -) = ρ⁻¹`, then every `x` is `∑ e (yᵢ ⊗ x) • xᵢ`
+for `t = ∑ xᵢ ⊗ yᵢ`, so the `xᵢ` span `M`. -/
+theorem _root_.Module.Finite.of_zigzag
+    (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
+    Module.Finite R M := by
+  have key (s : M ⊗[R] N) : ∃ S : Submodule R M, S.FG ∧
+      ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (s ⊗ₜ x))) ∈ S := by
+    induction s using TensorProduct.inductionOn with
+    | tmul m y =>
+      exact ⟨R ∙ m, Submodule.fg_span_singleton m, fun x ↦ by
+        simpa using Submodule.smul_mem _ (e (y ⊗ₜ x)) (Submodule.mem_span_singleton_self m)⟩
+    | add c c' hc hc' =>
+      obtain ⟨S, hS, hcS⟩ := hc
+      obtain ⟨S', hS', hcS'⟩ := hc'
+      exact ⟨S ⊔ S', hS.sup hS', fun x ↦ by
+        simpa [TensorProduct.add_tmul] using Submodule.add_mem_sup (hcS x) (hcS' x)⟩
+  obtain ⟨S, hS, htS⟩ := key t
+  have hS_top : ⊤ ≤ S := fun x _ ↦ h x ▸ htS x
+  exact ⟨top_le_iff.1 hS_top ▸ hS⟩
+
+/-- The trace of an endomorphism `f` of a free module `M` is the closed loop of any solution of
+the zigzag equation: if `t : M ⊗ N` and `e : N ⊗ M →ₗ[R] R` satisfy
 `(M ◁ e) ∘ α ∘ (t ⊗ -) = ρ⁻¹`, so that `x ↦ ∑ e (yᵢ ⊗ x) • xᵢ` is the identity for
-`t = ∑ xᵢ ⊗ yᵢ`, then the trace of `f` is `e` applied to the swap of `(f ⊗ id) t`. -/
-theorem trace_eq_apply_comm_rTensor_of_zigzag (t : M ⊗[R] N) (e : N ⊗[R] M →ₗ[R] R)
-    (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x)
-    (f : M →ₗ[R] M) :
+`t = ∑ xᵢ ⊗ yᵢ`, then the trace of `f` is `e` applied to the swap of `(f ⊗ id) t`. Such an `M` is
+automatically finitely generated (`Module.Finite.of_zigzag`). -/
+theorem trace_eq_apply_comm_rTensor_of_zigzag [Module.Free R M] (f : M →ₗ[R] M)
+    (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
     trace R M f = e (TensorProduct.comm R M N (f.rTensor N t)) := by
-  -- `Φ s` is the operator `x ↦ ∑ e (yᵢ ⊗ x) • xᵢ` attached to `s = ∑ xᵢ ⊗ yᵢ`.
-  let Φ : M ⊗[R] N →ₗ[R] M →ₗ[R] M := TensorProduct.curry
-    ((TensorProduct.rid R M).toLinearMap ∘ₗ e.lTensor M ∘ₗ
-      (TensorProduct.assoc R M N M).toLinearMap)
-  have hΦ : Φ t = LinearMap.id := LinearMap.ext h
-  have hnat : (LinearMap.llcomp R M M M f) ∘ₗ Φ = Φ ∘ₗ f.rTensor N :=
-    TensorProduct.ext' fun x y ↦ LinearMap.ext fun z ↦ by simp [Φ]
-  have htrace : trace R M ∘ₗ Φ = e ∘ₗ (TensorProduct.comm R M N).toLinearMap :=
-    TensorProduct.ext' fun x y ↦ by
-      have : Φ (x ⊗ₜ y) = (e ∘ₗ TensorProduct.mk R N M y).smulRight x :=
-        LinearMap.ext fun z ↦ by simp [Φ]
-      simp [this, trace_smulRight]
-  calc trace R M f = trace R M (f ∘ₗ Φ t) := by rw [hΦ, LinearMap.comp_id]
-    _ = trace R M (Φ (f.rTensor N t)) := congrArg (trace R M) (LinearMap.congr_fun hnat t)
-    _ = e (TensorProduct.comm R M N (f.rTensor N t)) := LinearMap.congr_fun htrace _
+  have := Module.Finite.of_zigzag h
+  -- The endomorphism `x ↦ ∑ e (yᵢ ⊗ x) • xᵢ` attached to `t = ∑ xᵢ ⊗ yᵢ` is the identity.
+  have hid (s : M ⊗[R] N) (x : M) : dualTensorHom R M M (TensorProduct.comm R M (Module.Dual R M)
+      (((TensorProduct.mk R N M).compr₂ e).lTensor M s)) x =
+        TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (s ⊗ₜ x))) := by
+    induction s using TensorProduct.inductionOn with
+    | tmul m y => simp
+    | add c c' hc hc' => simp_all [TensorProduct.add_tmul]
+  rw [← projectiveTrace_eq_trace, ← projectiveTrace_comp_dualTensorHom_comm_lTensor,
+    show dualTensorHom R M M _ = LinearMap.id from LinearMap.ext fun x ↦ (hid t x).trans (h x),
+    comp_id]
 
-/-- The rank of a finite free module `M` is the closed loop of any solution `(t, e)` of the
-zigzag equation: `e` applied to the swap of `t`. -/
-theorem finrank_eq_apply_comm_of_zigzag (t : M ⊗[R] N) (e : N ⊗[R] M →ₗ[R] R)
+/-- The rank of a free module `M` is the closed loop of any solution `(t, e)` of the zigzag
+equation: `e` applied to the swap of `t`. -/
+theorem finrank_eq_apply_comm_of_zigzag [Module.Free R M] (e : N ⊗[R] M →ₗ[R] R) (t : M ⊗[R] N)
     (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
     (finrank R M : R) = e (TensorProduct.comm R M N t) := by
-  rw [← trace_id, trace_eq_apply_comm_rTensor_of_zigzag t e h, LinearMap.rTensor_id,
+  have := Module.Finite.of_zigzag h
+  rw [← trace_id, trace_eq_apply_comm_rTensor_of_zigzag _ h, LinearMap.rTensor_id,
     LinearMap.id_apply]
 
 end Zigzag

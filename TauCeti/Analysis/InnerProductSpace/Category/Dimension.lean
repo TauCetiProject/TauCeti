@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.Analysis.CStarAlgebra.Category.Functor
 public import TauCeti.Analysis.CStarAlgebra.Category.Standard
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
-import TauCeti.LinearAlgebra.Trace.Coevaluation
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Coevaluation
 
 /-!
 # Hilbert dimension and solutions of the conjugate equations
@@ -19,21 +18,21 @@ Let `X` and `Y` be finite-dimensional Hilbert spaces with an exact pairing, so t
 `η : 𝕜 ⟶ X ⊗ Y` and `ε : Y ⊗ X ⟶ 𝕜` satisfy the zigzag equations. Writing `η 1 = ∑ xᵢ ⊗ yᵢ`,
 the zigzag equation says that the identity of `X` is the finite rank operator
 `x ↦ ∑ ε (yᵢ ⊗ x) • xᵢ`, whose trace is `∑ ε (yᵢ ⊗ xᵢ)`. Hence the Hilbert dimension of `X` is
-`ε` applied to the flip of `η 1` (`LinearMap.finrank_eq_apply_comm_of_zigzag`). Since the flip is
-an isometry, the dimension of `X` is at most the product `‖η‖ ‖ε‖` of the operator norms.
+`ε` applied to the flip of `η 1`, so the dimension of `X` is at most the product `‖η‖ ‖ε‖` of the
+operator norms (`ContinuousLinearMap.finrank_le_norm_mul_norm_of_zigzag`).
 
 A complex-linear dagger functor `F` from a C*-category `C` to `FDHilbertCat ℂ` with a unitary
 monoidal structure, such as a unitary fiber functor, is contractive on Hom spaces and carries an
 exact pairing of `X` and `Y` to one of `F X` and `F Y` whose cups are the images of the original
 cups up to unitary comparisons. So the Hilbert dimension of `F X` is at most `‖η‖ ‖ε‖` for every
-solution of the conjugate equations for `X`; for a standard solution this is `‖η‖ ^ 2`, which is
-the intrinsic dimension of `X` when `X` has scalar endomorphisms. The Hilbert dimension can be
+solution of the conjugate equations for `X`; for a standard solution this is `‖η‖ ^ 2`. When `C`
+is moreover a C*-tensor category (its tensor product bilinear and compatible with the dagger) and
+`X` has scalar endomorphisms, `‖η‖ ^ 2` is the intrinsic dimension of `X`
+(`CategoryTheory.ExactPairing.IsStandard.norm_coevaluation_sq_eq`). The Hilbert dimension can be
 strictly smaller: a fiber functor need not carry standard solutions to standard solutions.
 
 ## Main declarations
 
-* `ContinuousLinearMap.finrank_le_norm_mul_norm_of_zigzag`: the dimension bound for continuous
-  linear maps satisfying the zigzag equation.
 * `TauCeti.FDHilbertCat.finrank_le_norm_coevaluation_mul_norm_evaluation`: the dimension bound for
   an exact pairing in `FDHilbertCat 𝕜`.
 * `CategoryTheory.Functor.finrank_obj_le_norm_coevaluation_mul_norm_evaluation`,
@@ -54,32 +53,6 @@ noncomputable section
 open CategoryTheory MonoidalCategory TensorProduct Module TauCeti
 
 universe u v₁ u₁
-
-/-- The Hilbert dimension of a finite-dimensional inner product space `E` is at most `‖c‖ ‖e‖`
-when `c : 𝕜 →L[𝕜] E ⊗ F` and `e : F ⊗ E →L[𝕜] 𝕜` satisfy the zigzag equation
-`(E ◁ e) ∘ α ∘ (c ▷ E) = ρ⁻¹ ∘ λ`. -/
-theorem ContinuousLinearMap.finrank_le_norm_mul_norm_of_zigzag {𝕜 E F : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-    (c : 𝕜 →L[𝕜] E ⊗[𝕜] F) (e : F ⊗[𝕜] E →L[𝕜] 𝕜)
-    (h : ∀ x : E, TensorProduct.rid 𝕜 E
-      (e.lTensor E (assocIsometry 𝕜 E F E (c.rTensor E (1 ⊗ₜ x)))) = x) :
-    (finrank 𝕜 E : ℝ) ≤ ‖c‖ * ‖e‖ := by
-  by_cases hE : FiniteDimensional 𝕜 E
-  swap
-  · rw [finrank_of_not_finite hE, Nat.cast_zero]
-    positivity
-  have hz : ∀ x : E, TensorProduct.rid 𝕜 E
-      ((e : F ⊗[𝕜] E →ₗ[𝕜] 𝕜).lTensor E (TensorProduct.assoc 𝕜 E F E (c 1 ⊗ₜ x))) = x := by
-    simpa [ContinuousLinearMap.rTensor_tmul] using h
-  have hdim := LinearMap.finrank_eq_apply_comm_of_zigzag (c 1) (e : F ⊗[𝕜] E →ₗ[𝕜] 𝕜) hz
-  calc (finrank 𝕜 E : ℝ) = ‖e (TensorProduct.comm 𝕜 E F (c 1))‖ := by
-        rw [← RCLike.norm_natCast (K := 𝕜), hdim, coe_coe]
-    _ ≤ ‖e‖ * ‖c 1‖ := by
-        simpa using e.le_opNorm (TensorProduct.comm 𝕜 E F (c 1))
-    _ ≤ ‖e‖ * ‖c‖ := by
-        gcongr
-        simpa using c.le_opNorm 1
-    _ = ‖c‖ * ‖e‖ := mul_comm _ _
 
 namespace TauCeti.FDHilbertCat
 
@@ -113,7 +86,7 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal
 variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [CategoryTheory.Linear ℂ C]
   [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
   [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C] [MonoidalCategory C]
-  (F : C ⥤ FDHilbertCat.{0, 0} ℂ) [F.Monoidal] [F.Additive] [F.Linear ℂ] [F.PreservesDagger]
+  (F : C ⥤ FDHilbertCat.{0, 0} ℂ) [F.LaxMonoidal] [F.Additive] [F.Linear ℂ] [F.PreservesDagger]
   [F.IsUnitaryMonoidal]
 
 /-- A complex-linear dagger functor to finite-dimensional Hilbert spaces with a unitary monoidal
@@ -121,6 +94,8 @@ structure, such as a unitary fiber functor, bounds the Hilbert dimension of the 
 the norm product `‖η‖ ‖ε‖` of every solution of the conjugate equations for `X`. -/
 theorem finrank_obj_le_norm_coevaluation_mul_norm_evaluation (X Y : C) [ExactPairing X Y] :
     (finrank ℂ (F.obj X) : ℝ) ≤ ‖η_ X Y‖ * ‖ε_ X Y‖ := by
+  -- A unitary lax monoidal structure is strong.
+  let := Functor.Monoidal.ofLaxMonoidal F
   let := F.mapExactPairing X Y
   have hδ : IsUnitary (δ F X Y) := by simpa using (isUnitary_μ F X Y).dagger
   have hη' : IsUnitary (η F) := by simpa using (isUnitary_ε F).dagger
@@ -138,8 +113,9 @@ theorem finrank_obj_le_norm_coevaluation_mul_norm_evaluation (X Y : C) [ExactPai
 
 /-- A complex-linear dagger functor to finite-dimensional Hilbert spaces with a unitary monoidal
 structure, such as a unitary fiber functor, bounds the Hilbert dimension of the image of `X` by the
-squared cup norm `‖η‖ ^ 2` of a standard solution of the conjugate equations for `X`. When `X` has
-scalar endomorphisms, this is the intrinsic dimension of `X`. -/
+squared cup norm `‖η‖ ^ 2` of a standard solution of the conjugate equations for `X`. When `C` is
+moreover a C*-tensor category and `X` has scalar endomorphisms, this is the intrinsic dimension of
+`X` (`CategoryTheory.ExactPairing.IsStandard.norm_coevaluation_sq_eq`). -/
 theorem finrank_obj_le_norm_coevaluation_sq_of_isStandard {X Y : C} {P : ExactPairing X Y}
     (hP : P.IsStandard) : (finrank ℂ (F.obj X) : ℝ) ≤ ‖η_ X Y‖ ^ 2 := by
   rw [sq]
