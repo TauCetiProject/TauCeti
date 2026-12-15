@@ -165,6 +165,7 @@ theorem wedgeTwo_comp_antisymmetrizeTwo :
     ιMulti_two_swap u v, sub_neg_eq_add, two_smul, LinearMap.add_apply, LinearMap.id_apply]
 
 /-- Antisymmetrization after wedge projection subtracts the transposed tensor. -/
+@[simp]
 theorem antisymmetrizeTwo_comp_wedgeTwo :
     antisymmetrizeTwo ∘ₗ wedgeTwo = LinearMap.id - (TensorProduct.comm R M M).toLinearMap :=
   TensorProduct.ext' fun u v ↦ by simp
