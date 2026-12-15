@@ -92,7 +92,7 @@ private theorem sub_le_quantum_div_two_of_le (h : F.IsRoundToNearest rnd) {x : �
   have hsmem := h.mem_numbers x
   have hmax := F.exponent_le_emax hsmem hs0
   have hsM := F.integralSignificand_mul_quantum hsmem
-  -- the next number above `rnd x` is `rnd x + quantum (rnd x)`
+  -- Use `rnd x + quantum (rnd x)` as a representable candidate above `rnd x`.
   have hsq : rnd x + F.quantum (rnd x) =
       ((F.integralSignificand (rnd x) + 1 : ℤ) : ℝ) * F.quantum (rnd x) := by
     push_cast

@@ -18,9 +18,9 @@ arithmetic, and Dekker's **Fast2Sum** algorithm
 
 `s = rnd (a + b)`, `z = rnd (s - a)`, `t = rnd (b - z)`
 
-returns `s + t = a + b` when `β ≤ 3` and the exponent of `b` is at most that of `a` (for
-instance when `|b| ≤ |a|`): then `s - a` is a number, so `z = s - a`, and `t` is the rounding of
-the number `a + b - s`.
+returns `s + t = a + b` when `β ≤ 3` and `b = 0 ∨ exponent b ≤ exponent a`. The latter condition
+holds, for instance, when `|b| ≤ |a|`. Under these hypotheses `s - a` is a number, so `z = s - a`
+and `t` is the rounding of the number `a + b - s`.
 
 Because a round-to-nearest function of `F` saturates at `±Ω` instead of overflowing, neither
 result needs a hypothesis excluding overflow.
@@ -80,11 +80,6 @@ variable {F : FloatingPointFormat}
 namespace IsRoundToNearest
 
 variable {rnd : ℝ → ℝ} {a b : ℝ}
-
-/-- The rounding error of `a + b` is at most `|b|` when `a` is a number, a candidate value. -/
-private theorem abs_apply_add_sub_le (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers) :
-    |rnd (a + b) - (a + b)| ≤ |b| := by
-  simpa only [sub_add_cancel_left, abs_neg] using h.abs_sub_le (a + b) ha
 
 /-- The triangle inequality `|rnd (a + b) - a| ≤ |rnd (a + b) - (a + b)| + |b|`. -/
 private theorem abs_apply_add_sub_left_le (rnd : ℝ → ℝ) (a b : ℝ) :

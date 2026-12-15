@@ -261,6 +261,11 @@ theorem abs_sub_le (h : F.IsRoundToNearest rnd) (x : ℝ) {t : ℝ} (ht : t ∈ 
     |rnd x - x| ≤ |t - x| :=
   (h x).2 t ht
 
+/-- The rounding error of `a + b` is at most `|b|` when `a` is a number, a candidate value. -/
+theorem abs_apply_add_sub_le {a b : ℝ} (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers) :
+    |rnd (a + b) - (a + b)| ≤ |b| := by
+  simpa only [sub_add_cancel_left, abs_neg] using h.abs_sub_le (a + b) ha
+
 /-- Comparing with both signs of a number bounds the rounding error by its distance
 from the magnitude of the input. -/
 theorem abs_sub_le_abs_sub_abs (h : F.IsRoundToNearest rnd) (x : ℝ) {t : ℝ}

@@ -311,33 +311,6 @@ theorem sub_le_mul_min_abs_of_adjacent {l r x : ℝ} (hl : l ∈ F.numbers) (hr 
     rw [abs_of_neg hr0, abs_of_neg (hlr.trans hr0), min_eq_right (by linarith)]
     exact ⟨by linarith, by linarith [min_le_right (x - l) (r - x)], by linarith⟩
 
-/-- An integral multiple of the quantum of a number `y` that is no larger than `y` in magnitude
-is a number of the format. -/
-theorem mem_numbers_of_eq_intCast_mul_quantum_of_abs_le {x y : ℝ} (hy : y ∈ F.numbers) {N : ℤ}
-    (hxN : x = N * F.quantum y) (hxy : |x| ≤ |y|) : x ∈ F.numbers := by
-  obtain rfl | hy0 := eq_or_ne y 0
-  · rw [abs_nonpos_iff.1 (hxy.trans_eq abs_zero)]
-    exact F.zero_mem_numbers
-  exact mem_numbers_of_eq_intCast_mul_quantum (F.exponent_le_emax hy hy0) hxN
-    (hxy.trans_lt (F.abs_lt_radix_pow_mul_quantum y))
-
-/-- An integral multiple `N * quantum y` with `|N| ≤ β ^ p` is a number of the format when
-`exponent y < emax`: for `|N| = β ^ p` it is `± β ^ (exponent y + 1)`, represented with the
-next exponent. -/
-theorem mem_numbers_of_eq_intCast_mul_quantum_of_abs_le_radix_pow {x y : ℝ}
-    (hy : F.exponent y < F.emax) {N : ℤ} (hxN : x = N * F.quantum y)
-    (hN : |N| ≤ (F.radix : ℤ) ^ F.precision) : x ∈ F.numbers := by
-  subst hxN
-  refine (intCast_mul_quantum_mem_numbers_or_maxFinite_lt hy.le hN).resolve_right fun hlt ↦ ?_
-  -- no overflow: `|N * quantum y| ≤ β ^ p * quantum y = β ^ (exponent y + 1) ≤ Ω`
-  have hP := F.abs_le_maxFinite (F.radix_zpow_mem_numbers_of_spacing_exponent_le
-    (e := F.exponent y + 1) (by have := F.emin_le_exponent y; omega) (by omega))
-  rw [abs_of_pos (zpow_pos F.radix_pos _), ← radix_pow_mul_quantum] at hP
-  rw [abs_mul, abs_of_pos (F.quantum_pos y), ← Int.cast_abs] at hlt
-  have hle : ((|N| : ℤ) : ℝ) * F.quantum y ≤ (F.radix : ℝ) ^ F.precision * F.quantum y :=
-    mul_le_mul_of_nonneg_right (by exact_mod_cast hN) (F.quantum_pos y).le
-  linarith
-
 /-- Inside a binade, the successor `l + quantum l` of a positive number `l` has integral
 significand one more than that of `l`. -/
 theorem integralSignificand_add_quantum_of_add_one_lt {l : ℝ} (hl : l ∈ F.numbers)
