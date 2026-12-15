@@ -270,17 +270,13 @@ theorem bijective_compareLeft (D : PatchingData R R' R₂ L) : Function.Bijectiv
   refine ⟨(injective_iff_map_eq_zero _).mpr fun t ht ↦ ?_,
     D.surjective_compareLeft h.quotient_surjective⟩
   -- Since the second comparison map is injective, `1 ⊗ t` vanishes in `R'_f ⊗[R'] (R' ⊗[R] M)`.
+  have hinj : Function.Injective (D.compareRight.baseChange L) :=
+    ((LinearEquiv.ofBijective _ (D.bijective_compareRight f)).baseChange R₂ L _ _).injective
   have hc := D.compareHom.comm t
-  rw [PatchingData.compareHom_left, ht, tmul_zero, map_zero,
-    PatchingData.compareHom_right] at hc
-  have hinj : Function.Injective (D.compareRight.baseChange L) := by
-    let e := LinearEquiv.ofBijective _ (D.bijective_compareRight f)
-    exact (LinearMap.baseChange_leftInverse (f := e.symm.toLinearMap)
-      (LinearMap.ext fun t ↦ by simp [e])).injective
+  simp only [PatchingData.compareHom_left, PatchingData.compareHom_right, ht, tmul_zero,
+    map_zero] at hc
   have h1 : TensorProduct.mk R' L _ 1 t = TensorProduct.mk R' L _ 1 0 := by
-    rw [map_zero, TensorProduct.mk_apply,
-      ← LinearEquiv.map_eq_zero_iff (PatchingData.can R R' R₂ L _).transition]
-    exact hinj (hc.symm.trans (map_zero _).symm)
+    simpa using (map_eq_zero_iff _ hinj).mp hc.symm
   -- So `t` is `f`-power torsion, hence `1 ⊗ m` for an `f`-power torsion section `m`.
   obtain ⟨n, hn⟩ := IsLocalizedModule.Away.exists_of_eq (algebraMap R R' f) h1
   have ht' : t ∈ Submodule.torsion' R (R' ⊗[R] D.sections) (Submonoid.powers f) :=

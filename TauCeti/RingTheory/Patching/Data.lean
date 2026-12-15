@@ -168,11 +168,11 @@ theorem isIso_of_bijective {D E : PatchingData R R₁ R₂ L} (f : D ⟶ E)
     (h₁ : Function.Bijective (Hom.left f)) (h₂ : Function.Bijective (Hom.right f)) : IsIso f := by
   let e₁ := LinearEquiv.ofBijective _ h₁
   let e₂ := LinearEquiv.ofBijective _ h₂
-  have he₂ : e₂.symm.toLinearMap ∘ₗ Hom.right f = .id := LinearMap.ext fun y ↦ by simp [e₂]
   refine ⟨⟨⟨e₁.symm.toLinearMap, e₂.symm.toLinearMap, fun x ↦ ?_⟩, ?_, ?_⟩⟩
-  · -- Over the overlap, the base change of `e₂⁻¹` undoes that of the second component of `f`.
+  · -- Over the overlap, the base change of `e₂⁻¹` is the inverse of that of `e₂`.
     obtain ⟨y, rfl⟩ := e₁.surjective x
-    simpa [e₁, f.comm] using (LinearMap.baseChange_leftInverse (A := L) he₂ _).symm
+    rw [← LinearEquiv.coe_baseChange, LinearEquiv.baseChange_symm]
+    simpa [e₁] using (e₂.baseChange R₂ L _ _).eq_symm_apply.mpr (f.comm y).symm
   · ext x
     · exact e₁.symm_apply_apply x
     · exact e₂.symm_apply_apply x
