@@ -20,7 +20,9 @@ open-interval form of Mathlib's `Set.mem_uIcc`. A function that maps the unorder
 points together form the closed interval between the least and the greatest of the four
 (`Set.uIcc_union_uIcc_union_uIcc`). In a densely ordered linear order, subintervals `uIoc s t`
 of closed intervals with disjoint interiors are disjoint
-(`Set.disjoint_uIoc_of_disjoint_Ioo`).
+(`Set.disjoint_uIoc_of_disjoint_Ioo`). In a linearly ordered additive group, two points at the
+same least distance from a point have no point of the set strictly between them
+(`TauCeti.forall_notMem_uIoo_of_abs_sub_eq`).
 -/
 
 public section
@@ -63,3 +65,25 @@ theorem disjoint_uIoc_of_disjoint_Ioo [DenselyOrdered α] {c d c' d' s t s' t' :
     ((Ioo_disjoint_Ioo.1 h).trans (max_le_max (le_min hs.1 ht.1) (le_min hs'.1 ht'.1)))
 
 end Set
+
+namespace TauCeti
+
+/-- Two points at the same least distance from `x` have no point of the set strictly between
+them. -/
+theorem forall_notMem_uIoo_of_abs_sub_eq {α : Type*} [AddCommGroup α] [LinearOrder α]
+    [IsOrderedAddMonoid α] {S : Set α} {a b x : α}
+    (ha : ∀ t ∈ S, |a - x| ≤ |t - x|) (heq : |b - x| = |a - x|) :
+    ∀ z ∈ S, z ∉ Set.uIoo a b := by
+  intro z hz hzab
+  refine (ha z hz).not_gt ?_
+  have closer {l r : α} (hl : |l - x| = |a - x|) (hr : |r - x| = |a - x|)
+      (hzlr : z ∈ Set.Ioo l r) : |z - x| < |a - x| := by
+    apply abs_sub_lt_iff.2
+    constructor
+    · exact (sub_lt_sub_right hzlr.2 x).trans_le ((le_abs_self _).trans_eq hr)
+    · rw [← hl, abs_sub_comm l x]
+      exact (sub_lt_sub_left hzlr.1 x).trans_le (le_abs_self _)
+  rw [Set.uIoo_eq_union] at hzab
+  exact hzab.elim (closer rfl heq) (closer heq rfl)
+
+end TauCeti

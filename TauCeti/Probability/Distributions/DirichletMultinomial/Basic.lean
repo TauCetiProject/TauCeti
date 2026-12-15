@@ -172,16 +172,14 @@ theorem dirichletMultinomialMeasure_real_singleton_eq_ascPochhammer {a : ι → 
       else 0 := by
   rw [dirichletMultinomialMeasure_real_singleton ha]
   split_ifs with hk
-  · have hne {x : ℝ} (hx : 0 < x) (m : ℕ) : x ≠ -m := by
-      have : (0 : ℝ) ≤ m := m.cast_nonneg
-      linarith
-    have hA : 0 < ∑ i, a i := Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty
+  · have hA : 0 < ∑ i, a i := Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty
     have hmult :
         (n.factorial : ℝ) / ∏ i, ((k i).factorial : ℝ) = Nat.multinomial Finset.univ k := by
       rw [div_eq_iff (by positivity), ← hk]
       exact_mod_cast (Nat.multinomial_spec Finset.univ k).symm.trans (mul_comm _ _)
-    rw [hmult, ← inv_div, Real.Gamma_add_nat_div_Gamma_eq _ (hne hA),
-      Fintype.prod_congr _ _ fun i ↦ Real.Gamma_add_nat_div_Gamma_eq _ (hne (ha i)), inv_mul_eq_div]
+    rw [hmult, ← inv_div, Real.Gamma_add_nat_div_Gamma_eq _ (Real.ne_neg_natCast_of_pos hA),
+      Fintype.prod_congr _ _ fun i ↦
+        Real.Gamma_add_nat_div_Gamma_eq _ (Real.ne_neg_natCast_of_pos (ha i)), inv_mul_eq_div]
   · rfl
 
 /-- A count vector has positive mass precisely when its total is the number of trials.
