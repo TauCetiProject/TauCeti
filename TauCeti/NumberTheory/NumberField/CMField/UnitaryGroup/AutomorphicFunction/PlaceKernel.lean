@@ -16,19 +16,19 @@ Let `E` be a CM field, `s ∈ {±1}^ι` a sign vector, `G_∞(s)` the archimedea
 an infinite place `w` (`TauCeti.infiniteAdelicUnitaryGroup.proj`). For a kernel `e_w` on
 `U(diag s)(ℂ)` at every infinite place `w`, the *place kernel* is `x ↦ ∏_w e_w(x_w)`
 (`TauCeti.infiniteAdelicUnitaryGroup.placeKernel`). For the discrete series kernels
-`e_w = d(l_w)·conj c_{l_w}` it is the type kernel `e_l` of ShortGRH, sub-roadmap
-`AdelicUnitaryGroupsAndAlgebraicModularForms` §5.1. Each component `x_w` is read through `proj s w`,
-that is through the embedding attached to `w`, so a consumer defining the type kernel from this
-must use the same reading: `TauCeti.CMType.unitaryAt` differs from it by complex conjugation.
+`e_w = d(l_w)·conj c_{l_w}`, formal degree times conjugate matrix coefficient, it is the type kernel
+`e_l` of the parameter `l = (l_w)_w`. Each component `x_w` is read through `proj s w`, that is
+through the embedding attached to `w`, so a consumer defining the type kernel from this must use the
+same reading: `TauCeti.CMType.unitaryAt Φ w s` agrees with it when that embedding belongs to `Φ` and
+differs from it by complex conjugation of the entries otherwise.
 
 If every `e_w` is an idempotent kernel for a σ-finite measure `μ_w`, the place kernel is an
 idempotent kernel for every measure on `G_∞(s)` that the isomorphism
 `G_∞(s) ≃ ∏_w U(diag s)(ℂ)` (`TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`) carries to the
 product measure `∏_w μ_w`, in particular for `∏_w μ_w` carried back along it (a Haar measure if
 every `μ_w` is, by Mathlib's `Measure.pi.isHaarMeasure` and
-`ContinuousMulEquiv.isHaarMeasure_map`). This is the product over the infinite places of the
-idempotence in the method of §5.2 (a), that `e_l` is a cusp kernel; the decay and the moments are
-not treated here.
+`ContinuousMulEquiv.isHaarMeasure_map`). For the type kernel, idempotence is one of the conditions
+for a cusp kernel; the others, on decay and moments, are not treated here.
 
 ## Main definitions
 
