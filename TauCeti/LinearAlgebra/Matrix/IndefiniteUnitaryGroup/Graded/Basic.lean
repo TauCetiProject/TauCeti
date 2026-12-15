@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Graded hermitian forms, the shift and the string map
@@ -90,6 +91,9 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
 * `TauCeti.unitaryGroupOf_gradedGram_apply_mid_eq_zero`,
   `TauCeti.unitaryGroupOf_gradedGram_apply_col_mid_eq_zero`: when `star N - N` is left-regular,
   isometries of an odd graded Gram matrix vanish off the diagonal in the middle row and column.
+* `TauCeti.conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero`: for any isometry `g` of
+  `gradedGram X s N` and `2 * k ≤ s`, the first `k` string columns of `g` form a totally isotropic
+  family.
 * `TauCeti.raisesDegree_gradedShift`, `TauCeti.stringMap_apply_eq_zero_of_ne`: the shift lowers
   the grade by two and the string map by one.
 * `TauCeti.trace_gradedShift_mul_mul`: additivity of the trace against the shift on matrices
@@ -836,6 +840,22 @@ theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero {ϱ : ℕ}
       hpair (.inr b.rev) (by simp [z, Fin.rev_ne_iff.mpr (by rwa [Fin.rev_mid])])
 
 end SplitUnitary
+
+/-- The first `k` string columns of any isometry of `gradedGram X s N` form a totally isotropic
+family for `gradedGram X s N` whenever `2 * k ≤ s`. -/
+theorem conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero [Ring R] [StarRing R]
+    [Fintype X] [DecidableEq X] {k : ℕ} (hk : 2 * k ≤ s) {N : R}
+    (g : unitaryGroupOf (gradedGram X s N)) :
+    let V := (g : GL (X ⊕ Fin s) R).val.submatrix id (fun a : Fin k ↦ .inr ⟨a, by omega⟩)
+    Vᴴ * gradedGram X s N * V = 0 := by
+  intro V
+  let J := gradedGram X s N
+  have hgram : (g : GL (X ⊕ Fin s) R).valᴴ * J * (g : GL (X ⊕ Fin s) R).val = J := by
+    simpa only [J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
+  rw [Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id, hgram]
+  ext a b
+  rw [Matrix.submatrix_apply, Matrix.zero_apply]
+  exact gradedGram_inr_inr_eq_zero_of_val_add_ne N (by dsimp; omega)
 
 /-! ### Grades -/
 

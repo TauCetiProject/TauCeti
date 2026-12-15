@@ -109,9 +109,6 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
   raising the grade by at least `0`, and by `U(X)`, preserves the filtration.
-* `TauCeti.conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero`: for any isometry `g` of
-  `gradedGram X s N` and `2 * k ≤ s`, the first `k` string columns of `g` form a totally isotropic
-  family.
 * `TauCeti.exists_gradedUnipotent_fixing_frame_dual_eq`: for a left-regular `N`, an isotropic
   family `W` dual to the first `ϱ` frame columns of `z⁻¹` and orthogonal to its middle column is
   realized as the dual columns of `(q⁻¹ * z)⁻¹` for a unipotent element `q` fixing the frame.
@@ -900,21 +897,6 @@ section DualRealization
 section Ring
 
 variable {R X : Type*} [Ring R] [StarRing R] [Fintype X] [DecidableEq X]
-
-/-- The first `k` string columns of any isometry of `gradedGram X s N` form a totally isotropic
-family for `gradedGram X s N` whenever `2 * k ≤ s`. -/
-theorem conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero {s k : ℕ} (hk : 2 * k ≤ s)
-    {N : R} (g : unitaryGroupOf (gradedGram X s N)) :
-    let V := (g : GL (X ⊕ Fin s) R).val.submatrix id (fun a : Fin k ↦ .inr ⟨a, by omega⟩)
-    Vᴴ * gradedGram X s N * V = 0 := by
-  intro V
-  let J := gradedGram X s N
-  have hgram : (g : GL (X ⊕ Fin s) R).valᴴ * J * (g : GL (X ⊕ Fin s) R).val = J := by
-    simpa only [J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
-  rw [Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id, hgram]
-  ext a b
-  rw [Matrix.submatrix_apply, Matrix.zero_apply]
-  exact gradedGram_inr_inr_eq_zero_of_val_add_ne N (by dsimp; omega)
 
 private theorem dualCols_eq_besselDualCols {ϱ : ℕ} {N : R} (hN : IsLeftRegular N)
     (z : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
