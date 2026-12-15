@@ -400,8 +400,9 @@ theorem chartSobolevQuantization_toChartSobolevSpace_eq_patchedSymbolQuantizatio
     (hT : ∀ i, (T i).HasCompactSpatialSupport) (r : ℝ)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     chartSobolevQuantization he φ θ ψ T hT r (toChartSobolevSpace he φ r u) =
-      toChartSobolevSpace he φ (r - m) (patchedSymbolQuantization he ψ θ T u) :=
-  chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ T hT r u
+      toChartSobolevSpace he φ (r - m) (patchedSymbolQuantization he ψ θ T u) := by
+  rw [patchedSymbolQuantization_apply]
+  exact chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ T hT r u
 
 /-- The patched quantization is additive in the symbols. -/
 @[simp]

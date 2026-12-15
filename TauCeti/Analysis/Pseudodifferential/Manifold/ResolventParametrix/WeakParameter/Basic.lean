@@ -631,7 +631,8 @@ private theorem exists_norm_chartReading_sub_smul_sub_le_of_smul_eq
   -- The factor `r` in front of `P` becomes `w(r)` when `g` is replaced by `h`.
   have hQ (χ'' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
       (r : ℂ) • ((1 - ψ') * P (χ'' * g r u)) = w r • ((1 - ψ') * P (χ'' * h r u)) := by
-    rw [← mul_smul_comm, ← map_smul, ← mul_smul_comm, hgh, mul_smul_comm, map_smul, mul_smul_comm]
+    simpa only [mul_smul_comm, map_smul] using
+      congrArg (fun v ↦ (1 - ψ') * P (χ'' * v)) (hgh r u)
   rw [sub_smul_sub_eq (complexCutoffPullback_one_mul_sub_smul_apply he hθψ (hid r u)) hχψ, hQ, hQ]
   simpa only [map_sub, map_add, map_smul, LinearMap.comp_apply, LinearMap.mulLeft_apply]
     using hC r u
@@ -806,8 +807,8 @@ theorem patchedRightNormalizedResolventParametrix_apply {ι : Type*} [Fintype ι
           (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
             (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
               (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
-        (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
-  patchedSymbolQuantization_apply he φ θ _ u
+        (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
+  rw [patchedRightNormalizedResolventParametrix_def, patchedSymbolQuantization_apply]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The patched parametrix is bounded uniformly in the parameter.** For every real `s` the
@@ -1050,8 +1051,8 @@ theorem patchedExpansionRightNormalizedResolventParametrix_apply {ι : Type*} [F
           (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
             (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
               N)).toSymbol (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
-        (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
-  patchedSymbolQuantization_apply he φ θ _ u
+        (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
+  rw [patchedExpansionRightNormalizedResolventParametrix_def, patchedSymbolQuantization_apply]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The patched parametrix of an expansion gains `d` orders after multiplication by `r`.** For
