@@ -107,17 +107,6 @@ theorem FourierMultiplierBound.regularizedRiesz_of_hilbert (hp : 1 ≤ p)
   rw [hnorm] at hR
   exact (hR.regularizedRiesz_prod_fst_of_riesz hp0 a v).of_prod_fst hp0
 
-/-- In a unit direction the homogeneous Riesz multiplier norm equals the line Hilbert
-multiplier norm, including when both are infinite. -/
-theorem fourierMultiplierNorm_riesz_eq_hilbert (hp : 1 ≤ p) {v : V} (hv : ‖v‖ = 1) :
-    fourierMultiplierNorm p (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) =
-      fourierMultiplierNorm p
-        (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) := by
-  refine le_antisymm (le_fourierMultiplierNorm_iff.mpr fun C hC ↦ ?_)
-    (fourierMultiplierNorm_hilbert_le_riesz (zero_lt_one.trans_le hp).ne' hv)
-  have hv' : ‖v‖₊ = 1 := NNReal.coe_injective hv
-  simpa only [hv', one_mul] using (hC.riesz_of_hilbert hp v).norm_le
-
 /-- Every nonnegative regularization of a unit-direction Riesz multiplier has exactly the
 line Hilbert multiplier norm, on any complex Banach fibre. -/
 theorem fourierMultiplierNorm_regularizedRiesz_eq_hilbert (hp : 1 ≤ p) (a : ℝ≥0)
