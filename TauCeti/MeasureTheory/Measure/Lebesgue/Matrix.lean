@@ -23,10 +23,11 @@ of that set raised to the number of entries.
 Assembling a matrix from its corner, first row and column, and trailing block preserves product
 volume. The corresponding lower integral splits into four iterated lower integrals.
 
-Column-stacking vectorization preserves product Lebesgue measure, also when either index type
-is empty. Thus a density on Euclidean vector coordinates transfers to a matrix density without
-a Jacobian factor. The proof regroups product coordinates with `TauCeti.measurePreserving_piCurry`
-and uses Mathlib's `PiLp.volume_preserving_toLp` for the Euclidean volume normalization.
+Column-stacking vectorization and row-major flattening preserve product Lebesgue measure, also
+when either index type is empty. Thus a density on Euclidean vector coordinates transfers to a
+matrix density without a Jacobian factor. The proofs regroup product coordinates with
+`TauCeti.measurePreserving_piCurry` and `TauCeti.measurePreserving_curry`, and use Mathlib's
+`PiLp.volume_preserving_toLp` for the Euclidean volume normalization.
 -/
 
 public section
@@ -150,6 +151,21 @@ theorem volume_preserving_matrixVecMeasurableEquiv {m n : Type*} [Fintype m] [Fi
     Matrix.ofMeasurableEquiv_symm_apply, Equiv.piCongrLeft_symm_apply, Prod.swap_prod_mk,
     Equiv.sigmaEquivProd_symm_apply, MeasurableEquiv.piCurry_symm_apply, Sigma.uncurry,
     Matrix.of_symm_apply, Matrix.vec, e]
+
+/-- Row-major flattening carries product Lebesgue measure on real matrices to Euclidean volume on
+the flattened coordinates. -/
+theorem volume_preserving_matrixRowMajorMeasurableEquiv {m n : Type*} [Fintype m] [Fintype n] :
+    MeasurePreserving (matrixRowMajorMeasurableEquiv (m := m) (n := n) (α := ℝ) 2) volume
+      volume := by
+  have hc := (measurePreserving_curry fun (_ : m) (_ : n) ↦ (volume : Measure ℝ)).symm
+    (MeasurableEquiv.curry m n ℝ)
+  have ho := (Matrix.volume_preserving_ofMeasurableEquiv m n ℝ).symm
+    (Matrix.ofMeasurableEquiv m n ℝ)
+  simp only [← volume_pi] at hc ho
+  refine ((PiLp.volume_preserving_toLp (m × n)).comp (hc.comp ho)).congr
+    (MeasurableEquiv.measurable _) (ae_of_all _ fun A ↦ ?_)
+  ext ⟨i, j⟩
+  simp [MeasurableEquiv.coe_curry_symm, Matrix.coe_ofMeasurableEquiv_symm]
 
 end TauCeti
 
