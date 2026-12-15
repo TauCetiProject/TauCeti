@@ -238,7 +238,7 @@ private lemma cechClass_of_le {V W : PointOpenCover X} (hVW : ∀ x, V.opens x �
       cechClass A W n φ := by
   -- the structure maps of the colimit are compatible with the refinement map
   have hι := TauCeti.CategoryTheory.homologyMap_cechComplexMap_comp_cechCohomologyι_app
-    PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n (PointOpenCover.le_of_opens_le hVW)
+    PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n (PointOpenCover.le_of_forall_opens_ge hVW)
       (PointOpenCover.homOfOpensLE hVW) (constPresheaf A X)
   exact (congrArg _ (homologyMap_coverClass A hVW φ)).symm.trans congr(($hι).hom _)
 

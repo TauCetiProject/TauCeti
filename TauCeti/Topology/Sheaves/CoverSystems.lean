@@ -129,16 +129,16 @@ theorem homOfOpensLE_f {V W : PointOpenCover X} (h : ∀ x, V.opens x ≤ W.open
   (rfl)
 
 /-- A point-neighborhood cover whose neighborhoods are smaller at every point is finer. -/
-theorem le_of_opens_le {V W : PointOpenCover X} (h : ∀ x, V.opens x ≤ W.opens x) : W ≤ V :=
+theorem le_of_forall_opens_ge {V W : PointOpenCover X} (h : ∀ x, V.opens x ≤ W.opens x) : W ≤ V :=
   ⟨homOfOpensLE h⟩
 
 /-- The pointwise intersection refines the first cover. -/
 theorem le_inter_left (U V : PointOpenCover X) : U ≤ U.inter V :=
-  le_of_opens_le fun _ ↦ inf_le_left
+  le_of_forall_opens_ge fun _ ↦ inf_le_left
 
 /-- The pointwise intersection refines the second cover. -/
 theorem le_inter_right (U V : PointOpenCover X) : V ≤ U.inter V :=
-  le_of_opens_le fun _ ↦ inf_le_right
+  le_of_forall_opens_ge fun _ ↦ inf_le_right
 
 instance : IsDirectedOrder (PointOpenCover X) where
   directed U V := ⟨U.inter V, U.le_inter_left V, U.le_inter_right V⟩
