@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.PL.Map
 public import TauCeti.Analysis.Convex.Polyhedron.Simplex
 public import TauCeti.Analysis.Normed.Affine.Interpolation
-import TauCeti.Analysis.Convex.Combination
 
 /-!
 # Inverses of simplicial piecewise-affine maps
