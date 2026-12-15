@@ -29,7 +29,8 @@ A finite power sum splits into its constant term and its tail multiplied by the 
 Successive differences along a finite sequence sum to the difference of its endpoints,
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
 Without cancellation, a weight `u` with `u i.castSucc * a i = b i * u i.succ` passes through a
-product: `u 0 * ∏ a = (∏ b) * u (last n)` (`TauCeti.mul_prod_univ_eq_prod_univ_mul`).
+product: `u 0 * ∏ a = (∏ b) * u (last n)` (`TauCeti.mul_prod_univ_eq_prod_univ_mul`, and
+`TauCeti.mul_prod_ofFn_eq_prod_ofFn_mul` for ordered products in a monoid).
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
@@ -700,6 +701,32 @@ theorem prod_multiIndexWord {n : ℕ} {M : Type*} [CommMonoid M] (α : Fin n →
   rw [← Fintype.prod_equiv finSigmaFinEquiv (fun p ↦ g p.1) _ fun p ↦ by simp]
   simp [Fintype.prod_sigma]
 
+/-- **Telescoping through intertwining weights, for ordered products.** If
+`u i.castSucc * a i = b i * u i.succ` for every `i : Fin n`, then the weight `u` passes through the
+whole product: `u 0 * (a 0 * ⋯ * a (n - 1)) = (b 0 * ⋯ * b (n - 1)) * u (Fin.last n)`. Neither
+commutativity nor cancellation is needed. -/
+@[to_additive /-- **Telescoping through intertwining weights, for ordered sums.** If
+`u i.castSucc + a i = b i + u i.succ` for every `i : Fin n`, then the weight `u` passes through the
+whole sum: `u 0 + (a 0 + ⋯ + a (n - 1)) = (b 0 + ⋯ + b (n - 1)) + u (Fin.last n)`. Neither
+commutativity nor cancellation is needed. -/]
+theorem mul_prod_ofFn_eq_prod_ofFn_mul {M : Type*} [Monoid M] {n : ℕ}
+    {u : Fin (n + 1) → M} {a b : Fin n → M} (h : ∀ i, u i.castSucc * a i = b i * u i.succ) :
+    u 0 * (List.ofFn a).prod = (List.ofFn b).prod * u (Fin.last n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- the intertwining relation at the first factor, and the identity for the remaining ones
+    have hhead : u 0 * a 0 = b 0 * u (Fin.succ 0) := h 0
+    have htail : u (Fin.succ 0) * (List.ofFn fun i ↦ a i.succ).prod =
+        (List.ofFn fun i ↦ b i.succ).prod * u (Fin.last (n + 1)) :=
+      ih (u := fun i ↦ u i.succ) fun i ↦ h i.succ
+    simp only [List.ofFn_succ, List.prod_cons]
+    calc u 0 * (a 0 * (List.ofFn fun i ↦ a i.succ).prod)
+        = b 0 * (u (Fin.succ 0) * (List.ofFn fun i ↦ a i.succ).prod) := by
+          rw [← mul_assoc, hhead, mul_assoc]
+      _ = b 0 * (List.ofFn fun i ↦ b i.succ).prod * u (Fin.last (n + 1)) := by
+          rw [htail, mul_assoc]
+
 /-- **Telescoping through intertwining weights.** If `u i.castSucc * a i = b i * u i.succ` for
 every `i : Fin n`, then the weight `u` passes through the whole product:
 `u 0 * ∏ a = (∏ b) * u (Fin.last n)`. No cancellation is needed. -/
@@ -709,25 +736,7 @@ whole sum: `u 0 + ∑ a = (∑ b) + u (Fin.last n)`. No cancellation is needed. 
 theorem mul_prod_univ_eq_prod_univ_mul {M : Type*} [CommMonoid M] {n : ℕ}
     {u : Fin (n + 1) → M} {a b : Fin n → M} (h : ∀ i, u i.castSucc * a i = b i * u i.succ) :
     u 0 * ∏ i, a i = (∏ i, b i) * u (Fin.last n) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    -- the identity for the first `n` factors, and the intertwining relation at the last one
-    have hinit : u 0 * ∏ i : Fin n, a i.castSucc =
-        (∏ i : Fin n, b i.castSucc) * u (Fin.last n).castSucc := by
-      simpa only [Fin.castSucc_zero] using ih (u := fun i ↦ u i.castSucc)
-        (a := fun i ↦ a i.castSucc) (b := fun i ↦ b i.castSucc)
-        fun i ↦ Fin.succ_castSucc i ▸ h i.castSucc
-    have hlast :
-        u (Fin.last n).castSucc * a (Fin.last n) = b (Fin.last n) * u (Fin.last (n + 1)) := by
-      simpa only [Fin.succ_last] using h (Fin.last n)
-    simp only [Fin.prod_univ_castSucc]
-    calc u 0 * ((∏ i : Fin n, a i.castSucc) * a (Fin.last n))
-        = (u 0 * ∏ i : Fin n, a i.castSucc) * a (Fin.last n) := (mul_assoc _ _ _).symm
-      _ = (∏ i : Fin n, b i.castSucc) * (u (Fin.last n).castSucc * a (Fin.last n)) := by
-        rw [hinit, mul_assoc]
-      _ = (∏ i : Fin n, b i.castSucc) * b (Fin.last n) * u (Fin.last (n + 1)) := by
-        rw [hlast, mul_assoc]
+  simpa only [List.prod_ofFn] using mul_prod_ofFn_eq_prod_ofFn_mul h
 
 end TauCeti
 

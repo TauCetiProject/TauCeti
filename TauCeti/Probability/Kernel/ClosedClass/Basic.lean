@@ -60,6 +60,11 @@ theorem isClosedSet_iff_forall_apply_eq_one [IsMarkovKernel κ] (hs : Measurable
     κ.IsClosedSet s ↔ ∀ x ∈ s, κ x s = 1 := by
   simp only [isClosedSet_def, prob_compl_eq_zero_iff hs]
 
+/-- An absorbing state, one that the kernel keeps fixed, forms a closed set. -/
+theorem isClosedSet_singleton_of_apply_eq_dirac [MeasurableSingletonClass S] {a : S}
+    (ha : κ a = Measure.dirac a) : κ.IsClosedSet {a} := by
+  simp [isClosedSet_def, ha]
+
 /-- Restrict both arguments of a transition kernel to a measurable set of states.
 The resulting kernel may lose mass unless the set is closed under transitions. -/
 noncomputable def subtype (κ : Kernel S S) (hs : MeasurableSet s) : Kernel s s :=

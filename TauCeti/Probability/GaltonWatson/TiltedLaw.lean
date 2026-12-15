@@ -37,6 +37,8 @@ that identification needs simply generated laws and is not part of this file.
   exponential tilt `Measure.tilted` of the weight measure `∑ w_k δ_k` by `k ↦ k log t`.
 * `TauCeti.Probability.tiltedLaw_inv_factorial`: the weights `1/k!` tilted at `r` give the
   Poisson law of rate `r`.
+* `TauCeti.Probability.tiltedLaw_poissonMeasure`: the Poisson law of rate `r` tilted at `t` is the
+  Poisson law of rate `r t`.
 
 ## References
 
@@ -167,5 +169,21 @@ theorem tiltedLaw_inv_factorial (r : ℝ≥0) :
   congr 1
   rw [Real.exp_neg]
   ring
+
+/-- **Tilting a Poisson law scales its rate.** The masses of the Poisson law of rate `r` tilted at
+`t` give the Poisson law of rate `r t`. At `t = 0` both sides are the point mass at `0`. -/
+theorem tiltedLaw_poissonMeasure (r t : ℝ≥0) :
+    tiltedLaw (fun k ↦ poissonMeasure r {k}) t = poissonMeasure (r * t) := by
+  -- the weights are `e^(-r)` times those of `tiltedLaw_inv_factorial` at `r t`
+  have hterm (k : ℕ) : poissonMeasure r {k} * (t : ℝ≥0∞) ^ k =
+      ENNReal.ofReal (Real.exp (-r)) * (((k ! : ℝ≥0∞))⁻¹ * ((r * t : ℝ≥0) : ℝ≥0∞) ^ k) := by
+    rw [poissonMeasure_singleton, ENNReal.ofReal_div_of_pos (by positivity),
+      ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.ofReal_pow (by positivity)]
+    simp only [ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_natCast, ENNReal.coe_mul, div_eq_mul_inv]
+    ring
+  rw [← tiltedLaw_inv_factorial (r * t)]
+  refine Measure.ext_of_singleton fun k ↦ ?_
+  simp only [tiltedLaw_singleton, hterm, ENNReal.tsum_mul_left]
+  exact ENNReal.mul_div_mul_left _ _ (by simpa using Real.exp_pos _) ENNReal.ofReal_ne_top
 
 end TauCeti.Probability

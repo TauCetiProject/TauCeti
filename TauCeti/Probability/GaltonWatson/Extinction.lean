@@ -131,7 +131,8 @@ theorem measureReal_markovChainLaw_dirac_gwKernel_exists_eq_zero (j : ℕ) :
 
 /-- The chain started from `j` individuals dies out with probability `q ^ j`, where `q` is the
 extinction probability, stated for the measure itself. -/
-theorem markovChainLaw_dirac_gwKernel_exists_eq_zero (j : ℕ) :
+theorem markovChainLaw_dirac_gwKernel_exists_eq_zero (ν : Measure ℕ) [IsProbabilityMeasure ν]
+    (j : ℕ) :
     markovChainLaw (dirac j) ν.gwKernel {x | ∃ n, x n = 0} =
       ENNReal.ofReal ν.extinctionProb ^ j := by
   rw [← ofReal_measureReal, measureReal_markovChainLaw_dirac_gwKernel_exists_eq_zero,
@@ -159,17 +160,10 @@ theorem pgf_extinctionProb : pgf id ν ν.extinctionProb = ν.extinctionProb :=
 
 /-- The fixed-point equation `f(q) = q` for the extinction probability `q`, written as a series of
 masses in `ℝ≥0∞`: `∑ ν{k} q ^ k = q`. -/
-theorem tsum_mul_ofReal_extinctionProb_pow :
+@[simp]
+theorem tsum_mul_ofReal_extinctionProb_pow (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     ∑' k, ν {k} * ENNReal.ofReal ν.extinctionProb ^ k = ENNReal.ofReal ν.extinctionProb := by
-  have hq0 : 0 ≤ ν.extinctionProb := extinctionProb_nonneg
-  have hsum := hasSum_pgf ν (abs_le.2 ⟨by linarith, extinctionProb_le_one⟩)
-  rw [pgf_extinctionProb] at hsum
-  calc ∑' k, ν {k} * ENNReal.ofReal ν.extinctionProb ^ k
-      = ∑' k, ENNReal.ofReal (ν.real {k} * ν.extinctionProb ^ k) := tsum_congr fun k => by
-        rw [ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal, ENNReal.ofReal_pow hq0]
-    _ = ENNReal.ofReal (∑' k, ν.real {k} * ν.extinctionProb ^ k) :=
-        (ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) hsum.summable).symm
-    _ = ENNReal.ofReal ν.extinctionProb := by rw [hsum.tsum_eq]
+  rw [← ofReal_pgf_eq_tsum ν extinctionProb_nonneg extinctionProb_le_one, pgf_extinctionProb]
 
 /-- **Extinction after a finite path.** For a Galton–Watson chain with an arbitrary initial
 measure, the mass of the paths that follow `w 0, …, w n` and eventually reach `0` is the mass of

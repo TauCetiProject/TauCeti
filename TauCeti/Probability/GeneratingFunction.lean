@@ -59,7 +59,8 @@ consequently a law on `ℕ` is determined by its generating function near `0`.
   multiplication under the natural integrability hypotheses, and for finite measures on
   `[-1, 1]`; `Measure.pgf_convolutionPower_of_abs_le_one` is the version for convolution powers.
 * `TauCeti.Probability.hasSum_pgf` and `TauCeti.Probability.pgf_eq_tsum` — the power-series
-  expansion in the singleton masses, valid on `[-1, 1]`.
+  expansion in the singleton masses, valid on `[-1, 1]`; `TauCeti.Probability.ofReal_pgf_eq_tsum`
+  is the expansion on `[0, 1]` as a series in `ℝ≥0∞`.
 * `TauCeti.Probability.hasFPowerSeriesOnBall_pgf` and `TauCeti.Probability.analyticOnNhd_pgf` —
   analyticity on the open unit ball.
 * `TauCeti.Probability.iteratedDeriv_pgf_one` — under a positive exponential moment, the
@@ -390,6 +391,25 @@ on `[-1, 1]`. -/
 theorem pgf_eq_tsum (ν : Measure ℕ) [IsFiniteMeasure ν] {t : ℝ} (ht : |t| ≤ 1) :
     pgf id ν t = ∑' n : ℕ, ν.real {n} * t ^ n :=
   (hasSum_pgf ν ht).tsum_eq.symm
+
+/-- The power-series expansion of the probability-generating function of a measure on `ℕ` at
+`t ≥ 0`, as a series of masses in `ℝ≥0∞`, if the monomial integrand is integrable. -/
+theorem ofReal_pgf_eq_tsum_of_integrable (ν : Measure ℕ) {t : ℝ} (ht0 : 0 ≤ t)
+    (ht : Integrable (fun n : ℕ => t ^ n) ν) :
+    ENNReal.ofReal (pgf id ν t) = ∑' n : ℕ, ν {n} * ENNReal.ofReal t ^ n := by
+  rw [pgf_def]
+  simp only [id_eq]
+  rw [ofReal_integral_eq_lintegral_ofReal ht (ae_of_all _ fun n => pow_nonneg ht0 n),
+    lintegral_countable']
+  exact tsum_congr fun n => by rw [ENNReal.ofReal_pow ht0, mul_comm]
+
+/-- The power-series expansion of the probability-generating function of a finite measure on `ℕ`
+on `[0, 1]`, as a series of masses in `ℝ≥0∞`. -/
+theorem ofReal_pgf_eq_tsum (ν : Measure ℕ) [IsFiniteMeasure ν] {t : ℝ} (ht0 : 0 ≤ t)
+    (ht1 : t ≤ 1) :
+    ENNReal.ofReal (pgf id ν t) = ∑' n : ℕ, ν {n} * ENNReal.ofReal t ^ n :=
+  ofReal_pgf_eq_tsum_of_integrable ν ht0
+    (integrable_pow_of_abs_le_one aemeasurable_id (by rwa [abs_of_nonneg ht0]))
 
 /-- An exponential moment extends the power-series representation of a
 probability-generating function to the open ball of radius `exp t`. -/
