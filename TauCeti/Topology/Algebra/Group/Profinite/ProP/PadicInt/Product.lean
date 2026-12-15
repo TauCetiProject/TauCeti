@@ -44,8 +44,8 @@ the group-theoretic inputs for the uniform layers of a multivariate `ℤ_p`-exte
 * `TauCeti.padicIntPiQuotientEquiv`: the quotient by the uniform level, topologically isomorphic
   to `Multiplicative (ι → ZMod (p ^ n))`.
 * `TauCeti.padicIntPiLevel`: for finite `ι`, the uniform level as an open normal subgroup, of
-  index `p ^ (n * Nat.card ι)` (`index_padicIntPiLevel`). For infinite `ι` and positive `n` it is
-  not open (`not_isOpen_padicIntPiPowSubgroup_of_infinite`).
+  index `p ^ (n * Nat.card ι)` (`index_padicIntPiPowSubgroup`). For infinite `ι` and positive `n`
+  it is not open (`not_isOpen_padicIntPiPowSubgroup_of_infinite`).
 * `TauCeti.padicIntPiCongruenceSubgroup`: the congruence subgroup imposing reductions modulo
   `p ^ n` at the coordinates in a finite set. Every open subgroup contains one
   (`exists_padicIntPiCongruenceSubgroup_le`), and they form a neighbourhood basis of `1`
@@ -124,17 +124,15 @@ theorem padicIntPiPowSubgroup_eq_range :
     padicIntPiPowSubgroup p ι n =
       (powMonoidHom (p ^ n) : Multiplicative (ι → ℤ_[p]) →* _).range := by
   ext x
-  rw [padicIntPiPowSubgroup_eq_ker, MonoidHom.mem_ker, MonoidHom.mem_range]
-  change padicIntPiToZModPow p ι n x = 1 ↔ ∃ y, y ^ (p ^ n) = x
-  rw [padicIntPiToZModPow, ContinuousAddMonoidHom.toMultiplicative_apply_apply, ofAdd_eq_one]
-  change padicVectorReduction ι p n x.toAdd = 0 ↔ _
-  rw [← LinearMap.mem_ker, mem_ker_padicVectorReduction_iff]
-  simp only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul ℤ_[p]]
-  constructor
-  · rintro ⟨y, hy⟩
-    exact ⟨ofAdd y, toAdd.injective (by simpa only [toAdd_pow, toAdd_ofAdd] using hy.symm)⟩
-  · rintro ⟨y, hy⟩
-    exact ⟨y.toAdd, (congrArg toAdd hy).symm.trans (toAdd_pow y (p ^ n))⟩
+  have hker : padicIntPiToZModPow p ι n x = 1 ↔ x.toAdd ∈ (padicVectorReduction ι p n).ker := by
+    rw [← toAdd_eq_zero, LinearMap.mem_ker, funext_iff, funext_iff]
+    simp only [padicIntPiToZModPow_apply, padicVectorReduction_apply]
+  rw [padicIntPiPowSubgroup_eq_ker, MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass, hker, mem_ker_padicVectorReduction_iff, MonoidHom.mem_range,
+    Multiplicative.exists]
+  simp only [powMonoidHom_apply, ← toAdd.injective.eq_iff, toAdd_pow, toAdd_ofAdd,
+    ← Nat.cast_pow, Nat.cast_smul_eq_nsmul ℤ_[p]]
+  exact exists_congr fun y ↦ eq_comm
 
 /-- The uniform level `p ^ n` consists of the vectors whose coordinates are divisible by
 `p ^ n`. -/
@@ -142,18 +140,10 @@ theorem padicIntPiPowSubgroup_eq_range :
 theorem mem_padicIntPiPowSubgroup_iff {x : Multiplicative (ι → ℤ_[p])} :
     x ∈ padicIntPiPowSubgroup p ι n ↔ ∀ i, (p : ℤ_[p]) ^ n ∣ x.toAdd i := by
   rw [padicIntPiPowSubgroup_eq_range, MonoidHom.mem_range,
-    ← pi_dvd_iff (x := fun _ : ι ↦ (p : ℤ_[p]) ^ n)]
-  simp only [dvd_def, ← toAdd.injective.eq_iff, powMonoidHom_apply, toAdd_pow]
-  rw [← toAdd.surjective.exists (p := fun y : ι → ℤ_[p] ↦ (p ^ n) • y = x.toAdd)]
-  simp only [← Nat.cast_smul_eq_nsmul ℤ_[p], Nat.cast_pow]
+    Multiplicative.exists, ← pi_dvd_iff (x := fun _ : ι ↦ (p : ℤ_[p]) ^ n)]
+  simp only [dvd_def, powMonoidHom_apply, ← toAdd.injective.eq_iff, toAdd_pow, toAdd_ofAdd,
+    ← Nat.cast_smul_eq_nsmul ℤ_[p], Nat.cast_pow]
   exact exists_congr fun y ↦ eq_comm
-
-/-- The coordinatewise `p ^ n`-power map is injective, because `ℤ_[p] ^ ι` is torsion-free. -/
-theorem padicIntPiPow_injective :
-    Function.Injective (fun x : Multiplicative (ι → ℤ_[p]) => x ^ p ^ n) := by
-  intro x y hxy
-  exact IsMulTorsionFree.eq_of_pow_eq_pow_of_commute
-    (pow_ne_zero n (Fact.out : p.Prime).ne_zero) (Commute.all x y) hxy
 
 /-- **The coordinatewise `p ^ n`-power map identifies `ℤ_[p] ^ ι` with the uniform level
 `p ^ n`**, as topological groups. It is injective because `ℤ_[p]` has no zero divisors, and its
@@ -165,7 +155,8 @@ noncomputable def padicIntPiPowEquiv :
       (mem_padicIntPiPowSubgroup_iff p ι n).mpr fun i =>
         ⟨x.toAdd i, by simp [toAdd_pow, nsmul_eq_mul, Nat.cast_pow]⟩)
     ((continuous_pow (p ^ n)).subtype_mk _) <| by
-    refine ⟨(MonoidHom.injective_codRestrict _ _ _).mpr (padicIntPiPow_injective p ι n), ?_⟩
+    refine ⟨(MonoidHom.injective_codRestrict _ _ _).mpr
+      (pow_left_injective (pow_ne_zero n (Fact.out : p.Prime).ne_zero)), ?_⟩
     exact (Set.surjective_codRestrict _).mpr
       (by rw [padicIntPiPowSubgroup_eq_range, MonoidHom.coe_range])
 
@@ -249,13 +240,14 @@ theorem padicIntPiLevel_toSubgroup [Finite ι] :
 @[simp]
 theorem mem_padicIntPiLevel_iff [Finite ι] {x : Multiplicative (ι → ℤ_[p])} :
     x ∈ padicIntPiLevel p ι n ↔ ∀ i, (p : ℤ_[p]) ^ n ∣ x.toAdd i := by
-  change x ∈ (padicIntPiLevel p ι n).toSubgroup ↔ _
-  rw [padicIntPiLevel_toSubgroup, mem_padicIntPiPowSubgroup_iff]
+  rw [padicIntPiLevel, OpenNormalSubgroup.mem_comap, OpenNormalSubgroup.mem_bot,
+    ← MonoidHom.mem_ker, ← padicIntPiPowSubgroup_eq_ker, mem_padicIntPiPowSubgroup_iff]
 
 /-- **The finite-rank uniform level has index `p ^ (n * #ι)`.** -/
-theorem index_padicIntPiLevel [Finite ι] :
-    (padicIntPiLevel p ι n).toSubgroup.index = p ^ (n * Nat.card ι) := by
-  rw [padicIntPiLevel_toSubgroup, padicIntPiPowSubgroup, Subgroup.index_ker,
+@[simp]
+theorem index_padicIntPiPowSubgroup [Finite ι] :
+    (padicIntPiPowSubgroup p ι n).index = p ^ (n * Nat.card ι) := by
+  rw [padicIntPiPowSubgroup_eq_ker, Subgroup.index_ker,
     MonoidHom.range_eq_top.mpr (surjective_padicIntPiToZModPow p ι n),
     Nat.card_congr Subgroup.topEquiv.toEquiv, Nat.card_congr Multiplicative.toAdd,
     Nat.card_fun, Nat.card_zmod, ← pow_mul]
@@ -316,9 +308,8 @@ theorem padicIntPiCongruenceSubgroup_toSubgroup (s : Finset ι) :
 theorem mem_padicIntPiCongruenceSubgroup_iff {s : Finset ι}
     {x : Multiplicative (ι → ℤ_[p])} :
     x ∈ padicIntPiCongruenceSubgroup p ι n s ↔ ∀ i : s, (p : ℤ_[p]) ^ n ∣ x.toAdd (i : ι) := by
-  change x ∈ (padicIntPiCongruenceSubgroup p ι n s).toSubgroup ↔ _
-  rw [padicIntPiCongruenceSubgroup_toSubgroup, MonoidHom.mem_ker]
-  change padicIntPiCongruenceHom p ι n s x = 1 ↔ _
+  rw [padicIntPiCongruenceSubgroup, OpenNormalSubgroup.mem_comap, OpenNormalSubgroup.mem_bot,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
   simp only [padicIntPiCongruenceHom, ContinuousMonoidHom.coe_comp, Function.comp_apply,
     ContinuousAddMonoidHom.toMultiplicative_apply_apply]
   exact MonoidHom.mem_ker.symm.trans <| mem_padicIntPiPowSubgroup_iff p s n
@@ -328,10 +319,9 @@ theorem mem_padicIntPiCongruenceSubgroup_iff {s : Finset ι}
 theorem padicIntPiPowSubgroup_le_congruenceSubgroup (s : Finset ι) :
     padicIntPiPowSubgroup p ι n ≤ (padicIntPiCongruenceSubgroup p ι n s).toSubgroup := by
   intro x hx
-  change x ∈ padicIntPiCongruenceSubgroup p ι n s
-  rw [mem_padicIntPiCongruenceSubgroup_iff]
-  intro i
-  exact (mem_padicIntPiPowSubgroup_iff p ι n).mp hx (i : ι)
+  exact OpenSubgroup.mem_toSubgroup.mpr <|
+    (mem_padicIntPiCongruenceSubgroup_iff p ι n).mpr fun i ↦
+      (mem_padicIntPiPowSubgroup_iff p ι n).mp hx (i : ι)
 
 omit n in
 /-- **The congruence subgroups form a neighbourhood basis of `1`.** Each basis set imposes
@@ -346,13 +336,14 @@ theorem hasBasis_nhds_one_padicIntPiCongruenceSubgroup :
     obtain ⟨⟨I, m⟩, ⟨hI, -⟩, hm⟩ :=
       (IsLocalRing.isAdic_maximalIdeal ℤ_[p]).hasBasis_nhds_zero.pi_self.mem_iff.mp hU'
     refine ⟨⟨hI.toFinset, m⟩, trivial, fun x hx ↦ ?_⟩
-    change ofAdd x.toAdd ∈ U
+    rw [← ofAdd_toAdd x, ← Set.mem_preimage (f := ofAdd)]
     apply hm
+    rw [Set.mem_pi]
     intro i hi
     have hd := (mem_padicIntPiCongruenceSubgroup_iff p ι m).mp hx
       ⟨i, hI.mem_toFinset.mpr hi⟩
-    change x.toAdd i ∈ IsLocalRing.maximalIdeal ℤ_[p] ^ m
-    rwa [PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+    simpa only [SetLike.mem_coe, PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow,
+      Ideal.mem_span_singleton] using hd
   · rintro ⟨⟨s, m⟩, -, hsub⟩
     exact Filter.mem_of_superset
       ((padicIntPiCongruenceSubgroup p ι m s).isOpen.mem_nhds
