@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
+public import TauCeti.Algebra.Order.Monoid.Units
 public import TauCeti.Data.Finsupp.Prod
 
 /-!
@@ -163,11 +164,8 @@ theorem support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd
     (a.support : Set (ι × ι)) ⊆ Set.diagonal ι ∨
       ∃ i₀, a.mapDomain Prod.fst i₀ < a.mapDomain Prod.snd i₀ ∧
         ∀ i, i₀ < i → a.mapDomain Prod.fst i = a.mapDomain Prod.snd i := by
-  -- A nonzero additive unit `u` would give `0 < -u + u = 0`.
-  have : Subsingleton (AddUnits M) := subsingleton_of_forall_eq 0 fun u ↦ by
-    by_contra hu
-    have hpos : 0 < (u : M) := pos_iff_ne_zero.mpr fun h0 ↦ hu (AddUnits.ext h0)
-    exact (Left.pos_add_of_right hpos _).ne' u.neg_add
+  have := addLeftMono_of_addLeftStrictMono M
+  have := AddUnits.subsingleton_of_isBotZeroClass M
   refine (support_subset_diagonal_or_exists_mapDomain_snd_eq_add h).imp_right ?_
   rintro ⟨m, c, hc, hm, hgt⟩
   exact ⟨m, hm ▸ lt_add_of_pos_right _ (pos_iff_ne_zero.mpr hc), hgt⟩
