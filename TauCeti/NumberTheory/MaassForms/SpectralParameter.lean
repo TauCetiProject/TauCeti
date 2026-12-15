@@ -31,9 +31,8 @@ The LMFDB's column `spectral_parameter` of a Maass form is the real `R = r` of t
 non-exceptional case, so that the eigenvalue is `1/4 + R²`; `spectralParameter_one_quarter_add_sq`
 and `spectralParameter_eq_iff` express this dictionary. Below the threshold the imaginary parameter
 `i t` takes its place (`one_quarter_add_I_mul_exceptionalParameter_sq`), and
-`spectralParameter_mem_Ioo_of_level_one_first_cusp_form` checks the dictionary against the first
-Maass cusp form for `SL(2, ℤ)`, of eigenvalue `91.1413453…` and spectral parameter
-`R = 9.53369526…`.
+`spectralParameter_mem_Ioo_of_mem_Icc` checks the dictionary against the first Maass cusp form
+for `SL(2, ℤ)`, of eigenvalue `91.1413453…` and spectral parameter `R = 9.53369526…`.
 
 ## Main definitions
 
@@ -202,7 +201,7 @@ theorem exceptionalParameter_zero : exceptionalParameter 0 = 1 / 2 := by
 /-- **The LMFDB title line of the first Maass cusp form for `SL(2, ℤ)`.** Every eigenvalue
 `λ ∈ [91.1413453, 91.1413454]` has spectral parameter in `(9.533695255, 9.533695265)`, which
 rounds to the displayed `R = 9.53369526`. -/
-theorem spectralParameter_mem_Ioo_of_level_one_first_cusp_form
+theorem spectralParameter_mem_Ioo_of_mem_Icc
     (h : lam ∈ Set.Icc 91.1413453 91.1413454) :
     spectralParameter lam ∈ Set.Ioo 9.533695255 9.533695265 := by
   obtain ⟨h₁, h₂⟩ := h
