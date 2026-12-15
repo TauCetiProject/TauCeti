@@ -10,7 +10,6 @@ import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -66,43 +65,6 @@ open Complex
 open scoped Nat
 
 namespace Complex
-
-/-- The reciprocal Gamma function decays factorially along real shifts: for every complex `β`
-there are `C, D ≥ 0` with `‖1 / Γ(x + β)‖ ⌊x⌋₊! ≤ C D ^ ⌊x⌋₊` for all real `x ≥ 0`. -/
-private theorem exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le (β : ℂ) :
-    ∃ C D : ℝ, 0 ≤ C ∧ 0 ≤ D ∧ ∀ x : ℝ, 0 ≤ x →
-      ‖(Complex.Gamma (x + β))⁻¹‖ * ⌊x⌋₊ ! ≤ C * D ^ ⌊x⌋₊ := by
-  set N : ℕ := ⌈1 - β.re⌉₊
-  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    (f := fun t : ℝ ↦ (Complex.Gamma (β + t + N))⁻¹)
-    (differentiable_one_div_Gamma.continuous.comp (by fun_prop)).continuousOn
-  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 (by simp))
-  set A : ℝ := ‖β‖ + 1 + N
-  refine ⟨B * (A + 1) ^ N, 2 ^ N, by positivity, by positivity, fun x hx ↦ ?_⟩
-  set n : ℕ := ⌊x⌋₊
-  have hn₀ : (n : ℝ) ≤ x := Nat.floor_le hx
-  have hn₁ : x < n + 1 := Nat.lt_floor_add_one _
-  -- the decomposition `x + β = (β + t) + n` with `t = x - n ∈ [0, 1]`
-  have hdec : (x : ℂ) + β = β + ((x - n : ℝ) : ℂ) + n := by push_cast; ring
-  have hkey := norm_inv_Gamma_add_natCast_mul_factorial_le (c := β + ((x - n : ℝ) : ℂ))
-    (N := N) (R := ‖β‖ + 1) (by
-      rw [add_re, ofReal_re]
-      linarith [Nat.le_ceil (1 - β.re)]) (by
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
-      linarith) n
-  rw [← hdec] at hkey
-  -- `(A + n) ^ N ≤ (A + 1) ^ N (2 ^ N) ^ n` because `A + n ≤ (A + 1) 2 ^ n`
-  have hpoly : (A + n) ^ N ≤ (A + 1) ^ N * (2 ^ N) ^ n := by
-    rw [← pow_mul, mul_comm N n, pow_mul, ← mul_pow]
-    have h2 : (n : ℝ) + 1 ≤ 2 ^ n := by exact_mod_cast Nat.lt_two_pow_self
-    have hA : 0 ≤ A := by positivity
-    gcongr
-    nlinarith
-  calc ‖(Complex.Gamma (x + β))⁻¹‖ * n !
-      ≤ B * ((A + 1) ^ N * (2 ^ N) ^ n) :=
-        hkey.trans (mul_le_mul (hB (x - n) ⟨by linarith, by linarith⟩) hpoly (by positivity) hB₀)
-    _ = B * (A + 1) ^ N * (2 ^ N) ^ n := by ring
 
 /-- For `0 < α`, the sequence `s ^ k ‖1 / Γ(α k + β)‖` is bounded for every real `s`. -/
 private theorem exists_pow_mul_norm_inv_Gamma_mul_add_le {α : ℝ} (hα : 0 < α) (β : ℂ) (s : ℝ) :
@@ -177,6 +139,7 @@ theorem mittagLeffler_zero (α : ℝ) (β : ℂ) : mittagLeffler α β 0 = (Comp
   simp
 
 /-- `E_{1,1}` is the exponential function. -/
+@[simp]
 theorem mittagLeffler_one_one (z : ℂ) : mittagLeffler 1 1 z = Complex.exp z := by
   rw [mittagLeffler_def, Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div]
   refine tsum_congr fun k ↦ ?_
