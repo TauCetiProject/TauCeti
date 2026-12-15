@@ -61,8 +61,9 @@ orbits of the action.
 * `CategoryTheory.ActionCategory.orbitQuotientEquivIsomorphismClasses`: orbits are isomorphism
   classes.
 * `CategoryTheory.ActionCategory.finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful`:
-  through a fully faithful functor out of `G ⋉ X`, injective on objects, the arrows out of the
-  image of `x` that land in the image of the functor are labelled by `G`, one for each element.
+  through a fully faithful functor out of the action category of a monoid `M` acting on `X`,
+  injective on objects, the arrows out of the image of `x` that land in the image of the functor
+  are labelled by `M`, one for each element.
 * `CategoryTheory.ActionCategory.commSq_inl_inr`: for a semidirect product `N ⋊[φ] K`, arrows
   labelled `n` then `k` compose to the same arrow as arrows labelled `k` then `φ k n`.
 
@@ -313,17 +314,19 @@ theorem orbitRel_iff_isIsomorphic_obj_of_full {C : Type*} [Category C]
   exact ⟨fun ⟨e⟩ => ⟨F.mapIso e⟩, fun ⟨e⟩ => (Groupoid.isIsomorphic_iff_nonempty_hom).mpr
     ⟨F.preimage e.hom⟩⟩
 
-/-- Let `F` be a fully faithful functor out of the action groupoid, injective on objects. The
-arrows out of the image of `x` whose target lies in the image of `F` are the images of the arrows
-out of `x`, one for each label `g`, with target the image of `g • x`. So a sum over the arrows out
-of the image of `x` of a function of the target that vanishes off the image of `F` is a sum over
-the group. For an orbifold chart `G ⋉ U` of a groupoid, this counts the arrows from a point of the
-chart back into the chart: there are `|G|` of them, ineffective isotropy included. -/
-theorem finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful {C : Type*} [Category C]
-    (F : ActionCategory G X ⥤ C) [F.Full] [F.Faithful] (hF : Function.Injective F.obj)
+/-- Let `F` be a fully faithful functor out of the action category of a monoid action,
+injective on objects. The arrows out of the image of `x` whose target lies in the image of `F` are
+the images of the arrows out of `x`, one for each label `m`, with target the image of `m • x`. So a
+sum over the arrows out of the image of `x` of a function of the target that vanishes off the image
+of `F` is a sum over the monoid. For an orbifold chart `G ⋉ U` of a groupoid, this counts the arrows
+from a point of the chart back into the chart: there are `|G|` of them, ineffective isotropy
+included. -/
+theorem finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful {M : Type*} [Monoid M]
+    [MulAction M X] {C : Type*} [Category C]
+    (F : ActionCategory M X ⥤ C) [F.Full] [F.Faithful] (hF : Function.Injective F.obj)
     {R : Type*} [AddCommMonoid R] {φ : C → R} (hφ : ∀ y ∉ Set.range F.obj, φ y = 0) (x : X) :
-    ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {F.obj (objEquiv G X x)}, φ a.right =
-      ∑ᶠ g : G, φ (F.obj (objEquiv G X (g • x))) := by
+    ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {F.obj (objEquiv M X x)}, φ a.right =
+      ∑ᶠ m : M, φ (F.obj (objEquiv M X (m • x))) := by
   -- `F` on arrows is injective, since `F` is faithful and injective on objects.
   have hFtot : Function.Injective F.toPrefunctor.mapTotal := by
     rintro ⟨a, b, q⟩ ⟨a', b', q'⟩ h
@@ -331,20 +334,20 @@ theorem finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful {C : Type*
     obtain rfl := hF ha
     obtain rfl := hF hb
     exact congrArg (Quiver.Total.mk a b) (F.map_injective (eq_of_heq hq))
-  -- The image under `F` of the arrow labelled `g` out of `x`.
-  let ψ (g : G) : Quiver.Total C := F.toPrefunctor.mapTotal ((totalEquiv G X).symm (g, x))
-  have hbij : Set.BijOn ψ Set.univ (Quiver.Total.left ⁻¹' {F.obj (objEquiv G X x)} ∩
+  -- The image under `F` of the arrow labelled `m` out of `x`.
+  let ψ (m : M) : Quiver.Total C := F.toPrefunctor.mapTotal ((totalEquiv M X).symm (m, x))
+  have hbij : Set.BijOn ψ Set.univ (Quiver.Total.left ⁻¹' {F.obj (objEquiv M X x)} ∩
       Quiver.Total.right ⁻¹' Set.range F.obj) := by
-    refine ⟨fun g _ ↦ ⟨rfl, _, rfl⟩,
-      (hFtot.comp ((totalEquiv G X).symm.injective.comp (Prod.mk_left_injective x))).injOn, ?_⟩
+    refine ⟨fun m _ ↦ ⟨rfl, _, rfl⟩,
+      (hFtot.comp ((totalEquiv M X).symm.injective.comp (Prod.mk_left_injective x))).injOn, ?_⟩
     -- An arrow between images is the image of its preimage under `F`.
     rintro ⟨l, r, u⟩ ⟨hl, b, rfl⟩
-    obtain rfl : l = F.obj (objEquiv G X x) := hl
+    obtain rfl : l = F.obj (objEquiv M X x) := hl
     exact ⟨_, trivial, (congrArg F.toPrefunctor.mapTotal
-      ((totalEquiv G X).symm_apply_apply ⟨_, b, F.preimage u⟩)).trans
+      ((totalEquiv M X).symm_apply_apply ⟨_, b, F.preimage u⟩)).trans
         (by simp [Prefunctor.mapTotal_mk])⟩
-  rw [← finsum_mem_univ (fun g : G ↦ φ (F.obj (objEquiv G X (g • x)))),
-    finsum_mem_eq_of_bijOn ψ hbij (f := fun g : G ↦ φ (F.obj (objEquiv G X (g • x))))
+  rw [← finsum_mem_univ (fun m : M ↦ φ (F.obj (objEquiv M X (m • x)))),
+    finsum_mem_eq_of_bijOn ψ hbij (f := fun m : M ↦ φ (F.obj (objEquiv M X (m • x))))
       (g := fun a ↦ φ a.right) fun _ _ ↦ rfl]
   -- Arrows landing outside the image of `F` do not contribute.
   refine finsum_mem_inter_support_eq _ _ _ ?_
