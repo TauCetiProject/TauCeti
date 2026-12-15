@@ -52,6 +52,8 @@ function has stability less than `ρ`.
   `∑ S with i ∈ S, ρ ^ (#S - 1) * walshCoeff f S ^ 2`.
 * `TauCeti.sum_noiseStability_cubeDeriv`: the sum of these over `i` is
   `∑ S, #S * ρ ^ (#S - 1) * walshCoeff f S ^ 2`.
+* `TauCeti.noiseStability_eq_sq_expect_add_sum`: `noiseStability ρ f` is `(𝔼 x, f x) ^ 2` plus
+  the weight `∑ S with S.Nonempty, ρ ^ #S * walshCoeff f S ^ 2` of the nonempty sets.
 * `TauCeti.variance_mul_rpow_le_noiseStability_sub_sq`: for `0 ≤ ρ`,
   `variance f * ρ ^ (totalInfluence f / variance f) ≤ noiseStability ρ f - (𝔼 x, f x) ^ 2`.
 * `TauCeti.noiseStability_eq_cubeNorm_sq`: `noiseStability ρ f = cubeNorm 2 (noise σ f) ^ 2`
@@ -205,7 +207,7 @@ theorem sum_noiseStability_cubeDeriv (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
 
 /-- The noise stability splits into the square of the mean and the contribution of the nonempty
 sets. -/
-private lemma noiseStability_eq_sq_expect_add_sum (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
+lemma noiseStability_eq_sq_expect_add_sum (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
     noiseStability ρ f =
       (𝔼 x, f x) ^ 2 + ∑ S with S.Nonempty, ρ ^ #S * walshCoeff f S ^ 2 := by
   have h : ({S | S.Nonempty} : Finset (Finset ι)) = univ.erase ∅ := by
@@ -280,25 +282,14 @@ theorem variance_mul_rpow_le_noiseStability_sub_sq {ρ : ℝ} (hρ : 0 ≤ ρ)
     div_pos (hV.trans_le (variance_le_totalInfluence f)) hV
   rcases hρ.eq_or_lt with rfl | hρ
   · rwa [Real.zero_rpow hr.ne', mul_zero]
-  -- Jensen's inequality for the convex function `t ↦ ρ ^ t`, with the probability weights
-  -- `walshCoeff f S ^ 2 / variance f` on the nonempty sets, whose mean size is
+  -- Jensen's inequality for the convex function `t ↦ ρ ^ t`, with the weights
+  -- `walshCoeff f S ^ 2` on the nonempty sets: their total is `variance f`, and the mean size is
   -- `totalInfluence f / variance f`.
-  have hw : ∑ S with S.Nonempty, walshCoeff f S ^ 2 / variance f = 1 := by
-    rw [← sum_div, ← variance_eq_sum_sq_walshCoeff, div_self hV.ne']
-  have hmean : ∑ S with S.Nonempty, (walshCoeff f S ^ 2 / variance f) • (#S : ℝ) =
-      totalInfluence f / variance f := by
-    rw [totalInfluence_eq_sum_nonempty, sum_div]
-    exact sum_congr rfl fun S _ ↦ by rw [smul_eq_mul]; ring
-  have hJ := (convexOn_rpow_left hρ).map_sum_le (fun S _ ↦ by positivity) hw
-    (p := fun S ↦ (#S : ℝ)) fun _ _ ↦ Set.mem_univ _
-  rw [hmean] at hJ
-  calc variance f * ρ ^ (totalInfluence f / variance f)
-      ≤ variance f * ∑ S with S.Nonempty,
-          (walshCoeff f S ^ 2 / variance f) • ρ ^ (#S : ℝ) := by gcongr
-    _ = ∑ S with S.Nonempty, ρ ^ #S * walshCoeff f S ^ 2 := by
-      rw [mul_sum]
-      refine sum_congr rfl fun S _ ↦ ?_
-      rw [smul_eq_mul, Real.rpow_natCast]
-      field_simp
+  have hJ := (convexOn_rpow_left hρ).map_centerMass_le (t := {S | S.Nonempty})
+    (w := fun S ↦ walshCoeff f S ^ 2) (p := fun S ↦ (#S : ℝ)) (fun S _ ↦ by positivity)
+    (by rwa [← variance_eq_sum_sq_walshCoeff]) fun _ _ ↦ Set.mem_univ _
+  simp only [centerMass, ← variance_eq_sum_sq_walshCoeff, smul_eq_mul, Function.comp_apply,
+    Real.rpow_natCast, mul_comm (walshCoeff f _ ^ 2), ← totalInfluence_eq_sum_nonempty] at hJ
+  rwa [inv_mul_eq_div, le_inv_mul_iff₀ hV] at hJ
 
 end TauCeti

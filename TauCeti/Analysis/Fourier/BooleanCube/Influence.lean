@@ -17,12 +17,13 @@ and the *total influence* is the sum of the influences over all coordinates. For
 function (`f x = ±1`), the influence of `i` is the probability that flipping coordinate `i` changes
 the value of `f`.
 
-The *derivative* `cubeDeriv i f` in direction `i` is half the difference between the values of
-`f` with coordinate `i` set to `0` and to `1`. It is the directional Laplacian multiplied by the
-coordinate function `walsh {i}`, so it shifts the Walsh expansion: its coefficient at `S` is
-`walshCoeff f (insert i S)` when `i ∉ S`. Its mean square is the influence of `i`, and for a
-sign-valued function it takes values in `{0, 1, -1}`, so its mean absolute value is the influence
-as well.
+The *derivative* `cubeDeriv i f` in direction `i` of a function `f` with values in a real vector
+space is half the difference between the values of `f` with coordinate `i` set to `0` and to `1`.
+It is linear in `f`, and it is the directional Laplacian multiplied by the coordinate function
+`walsh {i}`, so it shifts the Walsh expansion: its coefficient at `S` is
+`walshCoeff f (insert i S)` when `i ∉ S`. For a real function, its mean square is the influence of
+`i`, and for a sign-valued function it takes values in `{0, 1, -1}`, so its mean absolute value is
+the influence as well.
 
 The directional Laplacian projects the Walsh expansion onto the sets containing `i`. Parseval's
 identity therefore gives the spectral formulas for individual and total influences, from which the
@@ -35,7 +36,8 @@ most one) follow immediately.
   coordinate `i` on `f`.
 * `TauCeti.totalInfluence f`: the sum `∑ i, influence i f` of the influences of all coordinates.
 * `TauCeti.cubeDeriv i f`: the derivative
-  `x ↦ (f (Function.update x i 0) - f (Function.update x i 1)) / 2` of `f` in direction `i`.
+  `x ↦ (2 : ℝ)⁻¹ • (f (Function.update x i 0) - f (Function.update x i 1))` of `f` in
+  direction `i`.
 
 ## Main results
 
@@ -50,6 +52,8 @@ most one) follow immediately.
 * `TauCeti.totalInfluence_eq_sum_card_mul_sq`, `TauCeti.totalInfluence_eq_sum_nonempty`: the
   spectral formula `totalInfluence f = ∑ S, S.card * walshCoeff f S ^ 2`, also as a sum over the
   nonempty sets.
+* `TauCeti.cubeDeriv_eq_walsh_smul`: the derivative is `walsh {i}` times the directional
+  Laplacian.
 * `TauCeti.walshCoeff_cubeDeriv`: the coefficient of `cubeDeriv i f` at `S` is
   `walshCoeff f (insert i S)` if `i ∉ S` and `0` otherwise.
 * `TauCeti.expect_cubeDeriv_sq`, `TauCeti.expect_abs_cubeDeriv`: the mean square of
@@ -234,55 +238,94 @@ theorem influence_le_variance (i : ι) (f : (ι → ZMod 2) → ℝ) :
 
 /-! ### The coordinate derivative -/
 
+section CubeDeriv
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+
 /-- The **derivative** of `f` in direction `i`: half the difference between the values of `f` at
 the points obtained by setting coordinate `i` to `0` and to `1`. It does not depend on the
 coordinate `i` of its argument, and it equals `walsh {i} x` times the directional Laplacian
-`(f x - f (x + Pi.single i 1)) / 2`. -/
-noncomputable def cubeDeriv (i : ι) (f : (ι → ZMod 2) → ℝ) (x : ι → ZMod 2) : ℝ :=
-  (f (Function.update x i 0) - f (Function.update x i 1)) / 2
+`(2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))`. -/
+noncomputable def cubeDeriv (i : ι) (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) : E :=
+  (2 : ℝ)⁻¹ • (f (Function.update x i 0) - f (Function.update x i 1))
 
 omit [Fintype ι] in
-lemma cubeDeriv_def (i : ι) (f : (ι → ZMod 2) → ℝ) (x : ι → ZMod 2) :
-    cubeDeriv i f x = (f (Function.update x i 0) - f (Function.update x i 1)) / 2 := (rfl)
+lemma cubeDeriv_def (i : ι) (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) :
+    cubeDeriv i f x = (2 : ℝ)⁻¹ • (f (Function.update x i 0) - f (Function.update x i 1)) :=
+  (rfl)
+
+omit [Fintype ι] in
+/-- The derivative in direction `i` does not depend on the coordinate `i` of its argument. -/
+@[simp] lemma cubeDeriv_update (i : ι) (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) (b : ZMod 2) :
+    cubeDeriv i f (Function.update x i b) = cubeDeriv i f x := by
+  simp [cubeDeriv_def]
+
+omit [Fintype ι] in
+@[simp] lemma cubeDeriv_zero (i : ι) : cubeDeriv i (0 : (ι → ZMod 2) → E) = 0 := by
+  ext x
+  simp [cubeDeriv_def]
+
+omit [Fintype ι] in
+@[simp] lemma cubeDeriv_const (i : ι) (c : E) : cubeDeriv i (fun _ ↦ c) = 0 := by
+  ext x
+  simp [cubeDeriv_def]
+
+omit [Fintype ι] in
+@[simp] lemma cubeDeriv_add (i : ι) (f g : (ι → ZMod 2) → E) :
+    cubeDeriv i (f + g) = cubeDeriv i f + cubeDeriv i g := by
+  ext x
+  simp only [cubeDeriv_def, Pi.add_apply, ← smul_add, add_sub_add_comm]
+
+omit [Fintype ι] in
+@[simp] lemma cubeDeriv_neg (i : ι) (f : (ι → ZMod 2) → E) :
+    cubeDeriv i (-f) = -cubeDeriv i f := by
+  ext x
+  simp only [cubeDeriv_def, Pi.neg_apply, ← smul_neg, neg_sub_neg, neg_sub]
+
+omit [Fintype ι] in
+@[simp] lemma cubeDeriv_sub (i : ι) (f g : (ι → ZMod 2) → E) :
+    cubeDeriv i (f - g) = cubeDeriv i f - cubeDeriv i g := by
+  simp [sub_eq_add_neg]
+
+omit [Fintype ι] in
+@[simp] lemma cubeDeriv_smul (i : ι) (c : ℝ) (f : (ι → ZMod 2) → E) :
+    cubeDeriv i (c • f) = c • cubeDeriv i f := by
+  ext x
+  simp only [cubeDeriv_def, Pi.smul_apply, ← smul_sub, smul_comm c]
 
 omit [Fintype ι] in
 /-- The derivative in direction `i` is the directional Laplacian multiplied by the coordinate
 function `walsh {i}`. -/
-theorem cubeDeriv_eq_walsh_mul (i : ι) (f : (ι → ZMod 2) → ℝ) (x : ι → ZMod 2) :
-    cubeDeriv i f x = walsh {i} x * ((f x - f (x + Pi.single i 1)) / 2) := by
+theorem cubeDeriv_eq_walsh_smul (i : ι) (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) :
+    cubeDeriv i f x = walsh {i} x • ((2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))) := by
+  have hx : x + Pi.single i 1 = Function.update x i (x i + 1) := by
+    ext j
+    rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  rw [hx, cubeDeriv_def, walsh_singleton]
   rcases (by decide : ∀ a : ZMod 2, a = 0 ∨ a = 1) (x i) with h | h
-  · have h0 : Function.update x i 0 = x := by rw [← h, Function.update_eq_self]
-    have h1 : Function.update x i 1 = x + Pi.single i 1 := by
-      ext j
-      rcases eq_or_ne j i with rfl | hj <;> simp [*]
-    simp [cubeDeriv_def, h0, h1, walsh_singleton, h]
-  · have h0 : Function.update x i 0 = x + Pi.single i 1 := by
-      ext j
-      rcases eq_or_ne j i with rfl | hj
-      · simp only [Function.update_self, Pi.add_apply, Pi.single_eq_same, h]
-        decide
-      · simp [hj]
-    have h1 : Function.update x i 1 = x := by rw [← h, Function.update_eq_self]
-    simp only [cubeDeriv_def, h0, h1, walsh_singleton, h, ZMod.val_one, pow_one]
-    ring
+  · have hx0 : Function.update x i 0 = x := h ▸ Function.update_eq_self i x
+    simp [hx0, h]
+  · have hx1 : Function.update x i 1 = x := h ▸ Function.update_eq_self i x
+    simp only [hx1, h, (by decide : (1 : ZMod 2) + 1 = 0), ZMod.val_one, pow_one, neg_one_smul,
+      ← smul_neg, neg_sub]
 
 /-- The Walsh coefficient of the derivative in direction `i` at `S` is `walshCoeff f (insert i S)`
 if `i ∉ S`, and `0` if `i ∈ S`. -/
-@[simp] theorem walshCoeff_cubeDeriv (i : ι) (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
+@[simp] theorem walshCoeff_cubeDeriv (i : ι) (f : (ι → ZMod 2) → E) (S : Finset ι) :
     walshCoeff (cubeDeriv i f) S = if i ∈ S then 0 else walshCoeff f (insert i S) := by
   have h : walshCoeff (cubeDeriv i f) S = walshCoeff
       (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))) (symmDiff {i} S) := by
-    simp only [walshCoeff_eq_expect_mul_walsh, cubeDeriv_eq_walsh_mul, smul_eq_mul]
-    refine expect_congr rfl fun x _ ↦ ?_
-    rw [← walsh_mul_walsh]
-    ring
+    simp only [walshCoeff_eq_inv_card_smul_sum, cubeDeriv_eq_walsh_smul, smul_smul,
+      ← walsh_mul_walsh]
+    exact congrArg _ (sum_congr rfl fun x _ ↦ congrArg (· • _) (by ring))
   rw [h, walshCoeff_half_smul_sub_add_single]
   by_cases hi : i ∈ S
-  · simp [hi, mem_symmDiff]
-  · have hS : symmDiff {i} S = insert i S := by
-      ext j
-      by_cases hj : j = i <;> simp [mem_symmDiff, hj, hi]
-    simp [hi, hS]
+  · rw [symmDiff_of_le (singleton_subset_iff.mpr hi), sdiff_singleton_eq_erase]
+    simp [hi]
+  · rw [symmDiff_eq_union (disjoint_singleton_left.mpr hi), singleton_union]
+    simp [hi]
+
+end CubeDeriv
 
 omit [Fintype ι] in
 /-- The derivative of a Walsh character `walsh S` in direction `i` is `walsh (S.erase i)` if
@@ -290,30 +333,23 @@ omit [Fintype ι] in
 @[simp] lemma cubeDeriv_walsh (i : ι) (S : Finset ι) :
     cubeDeriv i (walsh S) = if i ∈ S then walsh (S.erase i) else 0 := by
   ext x
-  rw [cubeDeriv_eq_walsh_mul, walsh_add, walsh_single_one]
+  rw [cubeDeriv_eq_walsh_smul, walsh_add, walsh_single_one]
   split_ifs with hi
-  · have hS : symmDiff {i} S = S.erase i := by
-      ext j
-      by_cases hj : j = i <;> simp [mem_symmDiff, hj, hi]
-    rw [← hS, ← walsh_mul_walsh]
+  · rw [← sdiff_singleton_eq_erase, ← symmDiff_of_le (singleton_subset_iff.mpr hi),
+      ← walsh_mul_walsh, smul_eq_mul, smul_eq_mul]
     ring
   · simp
-
-omit [Fintype ι] in
-@[simp] lemma cubeDeriv_const (i : ι) (c : ℝ) : cubeDeriv i (fun _ ↦ c) = 0 := by
-  ext x
-  simp [cubeDeriv_def]
 
 /-- The mean square of the derivative in direction `i` is the influence of `i`. -/
 @[simp] theorem expect_cubeDeriv_sq (i : ι) (f : (ι → ZMod 2) → ℝ) :
     𝔼 x, cubeDeriv i f x ^ 2 = influence i f := by
-  simp [cubeDeriv_eq_walsh_mul, mul_pow, influence_def]
+  simp [cubeDeriv_eq_walsh_smul, mul_pow, influence_def, div_eq_inv_mul]
 
 omit [Fintype ι] in
-/-- The derivative of a function with values in `[-1, 1]` has values in `[-1, 1]`. -/
-lemma abs_cubeDeriv_le_one (i : ι) {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, |f x| ≤ 1)
-    (x : ι → ZMod 2) : |cubeDeriv i f x| ≤ 1 := by
-  rw [cubeDeriv_def, abs_div, abs_two]
+/-- A uniform bound on the absolute value of a function bounds its derivatives. -/
+lemma abs_cubeDeriv_le (i : ι) {f : (ι → ZMod 2) → ℝ} {C : ℝ} (hf : ∀ x, |f x| ≤ C)
+    (x : ι → ZMod 2) : |cubeDeriv i f x| ≤ C := by
+  rw [cubeDeriv_def, smul_eq_mul, abs_mul, abs_inv, abs_two]
   linarith [abs_sub (f (Function.update x i 0)) (f (Function.update x i 1)),
     hf (Function.update x i 0), hf (Function.update x i 1)]
 
@@ -322,7 +358,7 @@ omit [Fintype ι] in
 lemma cubeDeriv_eq_zero_or_eq_one_or_eq_neg_one (i : ι) {f : (ι → ZMod 2) → ℝ}
     (hf : ∀ x, f x = 1 ∨ f x = -1) (x : ι → ZMod 2) :
     cubeDeriv i f x = 0 ∨ cubeDeriv i f x = 1 ∨ cubeDeriv i f x = -1 := by
-  rw [cubeDeriv_def]
+  rw [cubeDeriv_def, smul_eq_mul]
   rcases hf (Function.update x i 0) with h0 | h0 <;>
     rcases hf (Function.update x i 1) with h1 | h1 <;> norm_num [h0, h1]
 
