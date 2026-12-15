@@ -36,14 +36,19 @@ namespace Cubic.CubicAlgebra
 
 variable {R : Type*} [CommRing R] (P : Cubic R)
 
+-- Both chart coordinates satisfy the cubic relation for their respective ordering of coefficients.
+private theorem chart_relation {f : R[X]} (h : f ∣ P.toPoly) :
+    let x := root f
+    let i := algebraMap R (AdjoinRoot f)
+    i P.a * x ^ 3 + i P.b * x ^ 2 + i P.c * x + i P.d = 0 := by
+  have hx : aeval (root f) P.toPoly = 0 := by rw [AdjoinRoot.aeval_eq, mk_eq_zero]; exact h
+  simpa only [toPoly, map_add, map_mul, map_pow, aeval_C, aeval_X] using hx
+
 -- The affine coordinate x = u/v gives ω = -ax and θ = -(ax² + bx + c).
 private def affineHom : P.CubicAlgebra →ₐ[R] AdjoinRoot P.toPoly := by
   let x := root P.toPoly
   let i := algebraMap R (AdjoinRoot P.toPoly)
-  have h : i P.a * x ^ 3 + i P.b * x ^ 2 + i P.c * x + i P.d = 0 := by
-    have hx : aeval x P.toPoly = 0 := by rw [AdjoinRoot.aeval_eq, mk_self]
-    conv at hx => lhs; arg 2; unfold toPoly
-    simpa [i] using hx
+  have h := chart_relation P dvd_rfl
   refine lift (-(i P.a * x)) (-(i P.a * x ^ 2 + i P.b * x + i P.c)) ?_ ?_ ?_
   · simp only [map_neg, map_mul]
     linear_combination i P.a * h
@@ -53,26 +58,17 @@ private def affineHom : P.CubicAlgebra →ₐ[R] AdjoinRoot P.toPoly := by
     linear_combination (i P.a * x + i P.b) * h
 
 -- In the reciprocal coordinate y = v/u, only the component supported at y = 0 remains.
-private theorem infinity_relation :
-    let y := root (X ^ (3 - P.toPoly.natDegree) : R[X])
-    let i := algebraMap R (AdjoinRoot (X ^ (3 - P.toPoly.natDegree) : R[X]))
-    i P.d * y ^ 3 + i P.c * y ^ 2 + i P.b * y + i P.a = 0 := by
+private def infinityHom :
+    P.CubicAlgebra →ₐ[R] AdjoinRoot (X ^ (3 - P.toPoly.natDegree) : R[X]) := by
+  let y := root (X ^ (3 - P.toPoly.natDegree) : R[X])
+  let i := algebraMap R (AdjoinRoot (X ^ (3 - P.toPoly.natDegree) : R[X]))
   have hd : X ^ (3 - P.toPoly.natDegree) ∣ (Cubic.mk P.d P.c P.b P.a).toPoly := by
     apply X_pow_dvd_iff.mpr
     intro j hj
     have hj' : j ≤ 2 := by omega
     have h := coeff_eq_zero_of_natDegree_lt (p := P.toPoly) (n := 3 - j) (by omega)
     interval_cases j <;> simpa using h
-  have h := AdjoinRoot.mk_eq_zero.mpr hd
-  rw [← AdjoinRoot.aeval_eq] at h
-  conv at h => lhs; arg 2; unfold toPoly
-  simpa using h
-
-private def infinityHom :
-    P.CubicAlgebra →ₐ[R] AdjoinRoot (X ^ (3 - P.toPoly.natDegree) : R[X]) := by
-  let y := root (X ^ (3 - P.toPoly.natDegree) : R[X])
-  let i := algebraMap R (AdjoinRoot (X ^ (3 - P.toPoly.natDegree) : R[X]))
-  have h := infinity_relation P
+  have h := chart_relation _ hd
   refine lift (i P.d * y ^ 2 + i P.c * y + i P.b) (i P.d * y) ?_ ?_ ?_
   · simp only [map_neg, map_mul]
     linear_combination i P.d * h
@@ -107,16 +103,20 @@ private theorem affine_coeffs_eq_zero {z : F.CubicAlgebra} (h : affineHom F z = 
     -z.imTheta * F.a = 0 ∧ -(z.imOmega * F.a + z.imTheta * F.b) = 0 ∧
       z.re - z.imTheta * F.c = 0 := by
   rw [affineHom_apply, AdjoinRoot.mk_eq_zero] at h
-  have he := eq_zero_of_dvd_of_natDegree_lt h (by
-    by_cases ha : F.a = 0
-    · by_cases hb : F.b = 0
-      · simp only [ha, hb, mul_zero, add_zero, neg_zero, Cubic.natDegree_of_c_eq_zero']
-        exact hd
-      rw [F.natDegree_of_b_ne_zero ha hb]
-      simp only [ha, mul_zero, zero_add]
-      exact lt_of_le_of_lt Cubic.natDegree_of_b_eq_zero' (by decide)
-    rw [F.natDegree_of_a_ne_zero ha]
-    exact lt_of_le_of_lt Cubic.natDegree_of_a_eq_zero' (by decide))
+  have he := eq_zero_of_dvd_of_degree_lt h (by
+    rw [degree_eq_natDegree (ne_zero_of_natDegree_gt hd), degree_lt_iff_coeff_zero]
+    intro j hj
+    by_cases h₂ : 2 < j
+    · exact coeff_eq_zero_of_natDegree_lt (Cubic.natDegree_of_a_eq_zero'.trans_lt h₂)
+    -- The coefficient of Xʲ uses only coefficients of F above degree j.
+    have ha := coeff_eq_zero_of_natDegree_lt (p := F.toPoly) (n := 3) (by omega)
+    rw [coeff_eq_a] at ha
+    have h₁ : 1 ≤ j := hd.trans_le hj
+    interval_cases j
+    · have hb := coeff_eq_zero_of_natDegree_lt (p := F.toPoly) (n := 2) (by omega)
+      rw [coeff_eq_b] at hb
+      simp [ha, hb]
+    · simp [ha])
   rw [toPoly_eq_zero_iff] at he
   exact ⟨congrArg Cubic.b he, congrArg Cubic.c he, congrArg Cubic.d he⟩
 
@@ -126,6 +126,7 @@ private theorem chart_injective (hF : F ≠ 0) :
   have h₁ : affineHom F z = 0 := congrArg Prod.fst hz
   have h₂ : infinityHom F z = 0 := congrArg Prod.snd hz
   rw [infinityHom_apply, AdjoinRoot.mk_eq_zero, X_pow_dvd_iff] at h₂
+  rw [CubicAlgebra.ext_iff, re_zero, imOmega_zero, imTheta_zero]
   -- The affine equations and successive coefficients at infinity are triangular.
   by_cases ha : F.a = 0
   · have h₀ := h₂ 0 (by have := F.natDegree_of_a_eq_zero ha; omega)
@@ -137,24 +138,15 @@ private theorem chart_injective (hF : F ≠ 0) :
       · have h₂' := h₂ 2 (by rw [F.natDegree_of_c_eq_zero ha hb hc]; decide)
         rw [coeff_eq_b] at h₂'
         have hd : F.d ≠ 0 := fun h ↦ hF (Cubic.ext ha hb hc h)
-        simp [hb, hc, hd] at h₀ h₁' h₂'
-        ext <;> simp [h₀, h₁', h₂']
+        grind
       obtain ⟨-, -, h⟩ := affine_coeffs_eq_zero h₁ (by
         rw [F.natDegree_of_c_ne_zero ha hb hc]; decide)
-      simp [hb] at h₀
-      simp [h₀, hc] at h
-      simp [h, hc] at h₁'
-      ext <;> simp [h₀, h, h₁']
+      grind
     obtain ⟨-, h, h'⟩ := affine_coeffs_eq_zero h₁ (by
       rw [F.natDegree_of_b_ne_zero ha hb]; decide)
-    simp [ha, hb] at h
-    simp [h] at h'
-    simp [h', hb] at h₀
-    ext <;> simp [h₀, h, h']
+    grind
   obtain ⟨h, h', h''⟩ := affine_coeffs_eq_zero h₁ (by rw [F.natDegree_of_a_ne_zero ha]; decide)
-  simp [ha] at h
-  simp [h, ha] at h' h''
-  ext <;> simp [h, h', h'']
+  grind
 
 /-- The cubic algebra of a nonzero binary cubic is the product of its affine coordinate
 algebra and the algebra at infinity. The latter is the zero ring for affine degree three. -/
@@ -188,14 +180,16 @@ theorem equivAdjoinRootProd_omega (hF : F ≠ 0) :
     equivAdjoinRootProd hF (ω F) =
       (-(of F.toPoly F.a * root F.toPoly),
         of _ F.d * root _ ^ 2 + of _ F.c * root _ + of _ F.b) := by
-  simp [equivAdjoinRootProd, affineHom, infinityHom, AdjoinRoot.algebraMap_eq]
+  rw [equivAdjoinRootProd_apply]
+  simp [Cubic.of_a_eq_zero', neg_mul]
 
 @[simp]
 theorem equivAdjoinRootProd_theta (hF : F ≠ 0) :
     equivAdjoinRootProd hF (θ F) =
       (-(of F.toPoly F.a * root F.toPoly ^ 2 + of _ F.b * root _ + of _ F.c),
         of _ F.d * root _) := by
-  simp [equivAdjoinRootProd, affineHom, infinityHom, AdjoinRoot.algebraMap_eq]
+  rw [equivAdjoinRootProd_apply]
+  simp [Cubic.of_a_eq_zero', neg_mul, -neg_add_rev, ← neg_add]
 
 variable (G : Cubic ℤ) (p : ℕ) [Fact p.Prime]
 

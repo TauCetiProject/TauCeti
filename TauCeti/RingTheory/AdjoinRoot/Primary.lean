@@ -101,8 +101,12 @@ def powEquivTruncated (hs : p.Separable) (n : ℕ) :
     rw [← aeval_eq, taylor_apply, aeval_comp, aeval_map_algebraMap, map_add, aeval_X,
       aeval_C, algebraMap_eq]
   let φ := liftAlgHom (p ^ n) (Algebra.ofId R (AdjoinRoot t)) (root t + of t (root p))
-    ((he _).trans (mk_eq_zero.mpr ((X_pow_dvd_taylor_root_iff hs n _).mpr dvd_rfl)))
-  have hφ (q : R[X]) : φ (mk _ q) = mk t (taylor (root p) (q.map (algebraMap R _))) := he q
+    (by
+      rw [Algebra.toRingHom_ofId, ← Polynomial.aeval_def, he, mk_eq_zero,
+        X_pow_dvd_taylor_root_iff hs])
+  have hφ (q : R[X]) : φ (mk _ q) = mk t (taylor (root p) (q.map (algebraMap R _))) := by
+    unfold φ
+    rw [liftAlgHom_mk, Algebra.toRingHom_ofId, ← Polynomial.aeval_def, he]
   refine AlgEquiv.ofBijective φ ⟨(injective_iff_map_eq_zero _).mpr ?_, ?_⟩
   · intro z
     induction z using AdjoinRoot.induction_on with
@@ -117,7 +121,10 @@ def powEquivTruncated (hs : p.Separable) (n : ℕ) :
 @[simp]
 theorem powEquivTruncated_mk (hs : p.Separable) (n : ℕ) (q : R[X]) :
     powEquivTruncated hs n (mk _ q) =
-      aeval (root (X ^ n : (AdjoinRoot p)[X]) + of _ (root p)) q := (rfl)
+      aeval (root (X ^ n : (AdjoinRoot p)[X]) + of _ (root p)) q := by
+  unfold powEquivTruncated
+  refine (AlgEquiv.ofBijective_apply _ _ _).trans ?_
+  rw [liftAlgHom_mk, Algebra.toRingHom_ofId, Polynomial.aeval_def]
 
 variable {K : Type*} [Field K] {f : K[X]}
 
