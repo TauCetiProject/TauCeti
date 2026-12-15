@@ -54,6 +54,8 @@ maximal ideal `𝓂[·]`, and residue field `𝓀[·]` of `Completion K`:
   and `UniformSpace.Completion.isAdicComplete_maximalIdeal_integer`: valuation invariants and adic
   completeness pass to `Completion K`.
 * `UniformSpace.Completion.denseRange_algebraMap_integer`: `𝒪[K]` is dense in `𝒪[Completion K]`.
+* `UniformSpace.Completion.exists_algebraMap_integer_sub_mem`: every element of `𝒪[Completion K]`
+  is congruent to an element of `𝒪[K]` modulo an ideal that is a neighbourhood of `0`.
 * `UniformSpace.Completion.algebraMap_residueField_bijective`: completion preserves the residue
   field up to canonical isomorphism.
 * `UniformSpace.Completion.isOpen_map_algebraMap_integer` and
@@ -91,6 +93,12 @@ theorem exists_coe_veq (x : Completion K) : ∃ r : K, (r : Completion K) =ᵥ x
 theorem coe_mem_integer_iff (a : K) : (a : Completion K) ∈ 𝒪[Completion K] ↔ a ∈ 𝒪[K] := by
   simp only [Valuation.mem_integer_iff, ← Valuation.vle_one_iff]
   rw [← Completion.coe_one, Completion.coe_vle_coe_iff]
+
+/-- The valuation of `Completion K` compares elements of `K` as the valuation of `K` does. -/
+@[simp]
+theorem valuation_coe_lt_valuation_coe_iff {r c : K} :
+    valuation (Completion K) r < valuation (Completion K) c ↔ valuation K r < valuation K c := by
+  rw [← (valuation _).vlt_iff_lt, Completion.coe_vlt_coe_iff, (valuation K).vlt_iff_lt]
 
 /-- The canonical map on value groups from a valued field to its completion is surjective. -/
 theorem mapValueGroupWithZero_surjective :
@@ -138,6 +146,13 @@ theorem irreducible_algebraMap_integer_iff {ϖ : 𝒪[K]} :
   ValuativeExtension.irreducible_algebraMap_integer_iff_of_surjective_mapValueGroupWithZero
     mapValueGroupWithZero_surjective
 
+/-- The map `𝒪[K] → 𝒪[Completion K]` is the restriction of the completion embedding. -/
+theorem coe_algebraMap_integer (r : 𝒪[K]) :
+    ((algebraMap 𝒪[K] 𝒪[Completion K] r : 𝒪[Completion K]) : Completion K) =
+      ((r : K) : Completion K) := by
+  rw [Valuation.HasExtension.val_algebraMap, Completion.algebraMap_def,
+    Algebra.algebraMap_self_apply]
+
 /-- The valuation ring `𝒪[K]` has dense image inside the valuation ring `𝒪[Completion K]`. -/
 theorem denseRange_algebraMap_integer :
     DenseRange (algebraMap 𝒪[K] 𝒪[Completion K]) := by
@@ -153,7 +168,19 @@ theorem denseRange_algebraMap_integer :
     rw [← hrv]
     simpa using ((valuation K).extension).vle_iff_le.1 hx1
   refine ⟨algebraMap 𝒪[K] 𝒪[Completion K] ⟨r, hr1⟩, hVU ?_, ⟨r, hr1⟩, rfl⟩
-  simpa [Valuation.HasExtension.val_algebraMap, Completion.algebraMap_def] using hrV
+  rw [Set.mem_preimage, coe_algebraMap_integer]
+  exact hrV
+
+/-- Every element of `𝒪[Completion K]` is congruent to an element of `𝒪[K]` modulo any ideal of
+`𝒪[Completion K]` that is a neighbourhood of `0`. -/
+theorem exists_algebraMap_integer_sub_mem {J : Ideal 𝒪[Completion K]}
+    (hJ : (J : Set 𝒪[Completion K]) ∈ 𝓝 0) (x : 𝒪[Completion K]) :
+    ∃ r : 𝒪[K], algebraMap 𝒪[K] 𝒪[Completion K] r - x ∈ J := by
+  -- the coset `x + J` is a neighbourhood of `x`, so it meets the dense image of `𝒪[K]`
+  have hU : {y : 𝒪[Completion K] | y - x ∈ J} ∈ 𝓝 x :=
+    (continuous_sub_right x).continuousAt.preimage_mem_nhds <| by rwa [sub_self]
+  obtain ⟨_, hmem, r, rfl⟩ := mem_closure_iff_nhds.1 (denseRange_algebraMap_integer x) _ hU
+  exact ⟨r, hmem⟩
 
 /-- The canonical algebra map from the residue field of `K` to the residue field of `Completion K`
 is bijective. -/
@@ -163,14 +190,13 @@ theorem algebraMap_residueField_bijective :
   obtain ⟨x, rfl⟩ := residue_surjective z
   have hball : {u : Completion K | valuation (Completion K) u < 1} ∈ 𝓝 (0 : Completion K) := by
     simpa using (IsValuativeTopology.hasBasis_nhds_zero (Completion K)).mem_of_mem (i := 1) trivial
-  have hU : {y : 𝒪[Completion K] | valuation (Completion K) ((y : Completion K) - x) < 1} ∈ 𝓝 x :=
-    (continuous_subtypeVal.sub continuous_const).continuousAt.preimage_mem_nhds
-      ((sub_self (x : Completion K)).symm ▸ hball)
-  obtain ⟨_, hmem, r₀, rfl⟩ := mem_closure_iff_nhds.1 (denseRange_algebraMap_integer x) _ hU
+  obtain ⟨r₀, hr₀⟩ := exists_algebraMap_integer_sub_mem (J := 𝓂[Completion K])
+    (mem_of_superset (continuous_subtypeVal.continuousAt.preimage_mem_nhds hball)
+      fun _ hy ↦ (valuation (Completion K)).mem_maximalIdeal_iff.2 hy) x
   refine ⟨residue 𝒪[K] r₀, ?_⟩
   rw [ValuativeExtension.residueField_algebraMap_residue, ← sub_eq_zero, ← map_sub,
     residue_eq_zero_iff]
-  exact (valuation (Completion K)).mem_maximalIdeal_iff.2 hmem
+  exact hr₀
 
 variable (K) in
 /-- The canonical ring isomorphism between the residue fields of `K` and `Completion K`. -/
@@ -215,10 +241,8 @@ theorem isOpen_map_algebraMap_integer {I : Ideal 𝒪[K]} (hI : IsOpen (I : Set 
   have hrO : r ∈ 𝒪[K] := (coe_mem_integer_iff r).mp <| by
     rw [Valuation.mem_integer_iff, hrx]
     exact x.property
-  have hrI : (⟨r, hrO⟩ : 𝒪[K]) ∈ I := htI <| hγ <| by
-    rw [Set.mem_ofPred_eq, ← hc, ← (valuation K).vlt_iff_lt, ← Completion.coe_vlt_coe_iff,
-      w.vlt_iff_lt, hrx]
-    exact hx
+  have hrI : (⟨r, hrO⟩ : 𝒪[K]) ∈ I :=
+    htI <| hγ <| hc ▸ valuation_coe_lt_valuation_coe_iff.mp (hrx ▸ hx)
   -- `algebraMap r` divides `x` in the valuation ring `𝒪[Completion K]`
   refine Ideal.mem_of_dvd _ ?_ (Ideal.mem_map_of_mem _ hrI)
   rw [(Valuation.integer.integers (valuation (Completion K))).dvd_iff_le]
@@ -236,15 +260,9 @@ theorem quotientMap_algebraMap_integer_bijective (hI : IsOpen (I : Set 𝒪[K]))
   refine ⟨Ideal.quotientMap_injective' (TauCeti.comap_map_algebraMap_integerRing I).le,
     fun z ↦ ?_⟩
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-  -- the coset `x + I 𝒪[Completion K]` is open, so it meets the dense image of `𝒪[K]`
-  have hU : {y : 𝒪[Completion K] | y - x ∈ I.map (algebraMap 𝒪[K] 𝒪[Completion K])} ∈ 𝓝 x :=
-    (continuous_sub_right x).continuousAt.preimage_mem_nhds <| by
-      rw [sub_self]
-      exact (isOpen_map_algebraMap_integer hI).mem_nhds (zero_mem _)
-  obtain ⟨_, hmem, r, rfl⟩ := mem_closure_iff_nhds.1 (denseRange_algebraMap_integer x) _ hU
-  exact ⟨Ideal.Quotient.mk I r, by
-    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq]
-    exact hmem⟩
+  obtain ⟨r, hr⟩ :=
+    exists_algebraMap_integer_sub_mem ((isOpen_map_algebraMap_integer hI).mem_nhds (zero_mem _)) x
+  exact ⟨Ideal.Quotient.mk I r, by rw [Ideal.quotientMap_mk, Ideal.Quotient.eq]; exact hr⟩
 
 variable (I) in
 /-- The canonical ring isomorphism `𝒪[K] ⧸ I ≃+* 𝒪[Completion K] ⧸ I 𝒪[Completion K]` for an open
@@ -268,10 +286,7 @@ theorem isAdicComplete_span_algebraMap_integer {ϖ : 𝒪[K]}
     (hϖ : IsTopologicallyNilpotent (ϖ : K)) :
     IsAdicComplete (Ideal.span {algebraMap 𝒪[K] 𝒪[Completion K] ϖ}) 𝒪[Completion K] := by
   refine TauCeti.isAdicComplete_span_singleton ?_
-  have hcoe : ((algebraMap 𝒪[K] 𝒪[Completion K] ϖ : 𝒪[Completion K]) : Completion K) =
-      ((ϖ : K) : Completion K) := by
-    simp [Valuation.HasExtension.val_algebraMap, Completion.algebraMap_def]
-  rw [hcoe]
+  rw [coe_algebraMap_integer]
   exact hϖ.map (φ := Completion.coeRingHom) (Completion.continuous_coe K)
 
 /-- A continuous map `g : Completion K → Completion K` satisfying `g x = 0 ↔ x = 0` that extends a

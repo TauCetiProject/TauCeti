@@ -13,7 +13,7 @@ public import Mathlib.FieldTheory.Minpoly.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Valuation.Integral
-import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Valuation.Ideal.Map
 
 /-!
 # Valuation extensions from valuative relations
@@ -174,12 +174,7 @@ theorem algebraMap_integerRing_dvd_iff {x y : 𝒪ᵥ[K]} :
 theorem comap_map_algebraMap_integerRing (I : Ideal 𝒪ᵥ[K]) :
     (I.map (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L])).comap (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L]) = I := by
   refine le_antisymm (fun x hx ↦ ?_) Ideal.le_comap_map
-  -- divisibility in the valuation ring `𝒪ᵥ[L]` is total
-  have htotal (a : 𝒪ᵥ[L]) (b : 𝒪ᵥ[L]) : a ∣ b ∨ b ∣ a := by
-    simp only [(Valuation.integer.integers (valuation L)).dvd_iff_le]
-    exact le_total _ _
-  obtain ⟨a, ha, hax⟩ := (Ideal.mem_map_iff_exists_dvd_of_dvd_total _
-    (fun _ _ _ _ ↦ htotal _ _)).mp (Ideal.mem_comap.mp hx)
+  obtain ⟨a, ha, hax⟩ := (Ideal.mem_map_iff_exists_dvd _).mp (Ideal.mem_comap.mp hx)
   exact I.mem_of_dvd (algebraMap_integerRing_dvd_iff.mp hax) ha
 
 open Polynomial in
