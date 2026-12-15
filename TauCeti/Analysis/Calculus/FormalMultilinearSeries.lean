@@ -58,6 +58,17 @@ theorem FormalMultilinearSeries.apply_smul (p : FormalMultilinearSeries 𝕜 E F
 
 end Homogeneity
 
+/-- Precomposing a formal multilinear series with a continuous linear map from the ground field
+evaluates its `n`-th multilinear map on the constant vector `fun _ ↦ u 1`. -/
+theorem FormalMultilinearSeries.coeff_compContinuousLinearMap
+    {𝕜 F G : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F]
+    [ContinuousConstSMul 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    (p : FormalMultilinearSeries 𝕜 F G) (u : 𝕜 →L[𝕜] F) (n : ℕ) :
+    (p.compContinuousLinearMap u).coeff n = p n fun _ ↦ u 1 := by
+  rw [FormalMultilinearSeries.coeff, FormalMultilinearSeries.compContinuousLinearMap_apply]
+  rfl
+
 section Coeff
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]

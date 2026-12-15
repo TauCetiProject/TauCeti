@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.Analysis.Analytic.ExtractZeros
 public import TauCeti.Analysis.Calculus.DSlope.Basic
+import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 
 /-!
 # Taylor series of functions of one variable
@@ -396,25 +397,39 @@ theorem AnalyticAt.curry_left_iterate_dslope_snd
   let incl : 𝕜 →L[𝕜] E × 𝕜 := ContinuousLinearMap.inr 𝕜 E 𝕜
   have hshift : AnalyticAt 𝕜 shift p.1 :=
     (analyticAt_id.sub analyticAt_const).prod analyticAt_const
-  have hrec : AnalyticAt 𝕜 (fun x ↦ P.changeOrigin (shift x) n) p.1 := by
-    apply (P.analyticAt_changeOrigin (hP.r_pos.trans_le hP.r_le) n).comp_of_eq hshift
-    simp [shift]
-  let eval := ContinuousMultilinearMap.apply 𝕜 (fun _ : Fin n ↦ E × 𝕜) F (fun _ ↦ (0, 1))
+  have hshift0 : shift p.1 = 0 := Prod.ext (sub_self p.1) rfl
+  have hrec : AnalyticAt 𝕜 (fun x ↦ P.changeOrigin (shift x) n) p.1 :=
+    (P.analyticAt_changeOrigin (hP.r_pos.trans_le hP.r_le) n).comp_of_eq hshift hshift0
+  let eval := ContinuousMultilinearMap.apply 𝕜 (fun _ : Fin n ↦ E × 𝕜) F (fun _ ↦ incl 1)
   refine ((eval.analyticAt _).comp hrec).congr ?_
   have hnear : ∀ᶠ x in 𝓝 p.1, (‖shift x‖₊ : ℝ≥0∞) < r := by
     have hc : ContinuousAt (fun x ↦ (‖shift x‖₊ : ℝ≥0∞)) p.1 :=
       ENNReal.continuous_coe.continuousAt.comp hshift.continuousAt.nnNorm
-    exact hc.eventually (gt_mem_nhds (by simpa [shift] using hP.r_pos))
+    have h0 : (‖shift p.1‖₊ : ℝ≥0∞) < r := by
+      rw [hshift0, nnNorm_zero, ENNReal.coe_zero]
+      exact hP.r_pos
+    exact hc.eventually (gt_mem_nhds h0)
   filter_upwards [hnear] with x hx
-  have hs : HasFPowerSeriesAt f (P.changeOrigin (shift x)) (x, p.2) := by
-    simpa [shift, Prod.add_def, add_sub_cancel] using (hP.changeOrigin hx).hasFPowerSeriesAt
-  have htrans : HasFPowerSeriesAt (fun y ↦ f (y - (-(x, (0 : 𝕜))))) (P.changeOrigin (shift x))
-      (incl p.2) := by
-    simpa [incl, Prod.add_def] using hs.comp_sub (-(x, (0 : 𝕜)))
-  simpa only [Function.comp_def, eval, incl, FormalMultilinearSeries.coeff, Pi.one_def,
-    FormalMultilinearSeries.compContinuousLinearMap_apply, ContinuousMultilinearMap.apply_apply,
-    ContinuousLinearMap.inr_apply, sub_neg_eq_add, Prod.mk_add_mk, zero_add, add_zero] using
-    (htrans.compContinuousLinearMap.iterate_dslope_apply_eq_coeff n).symm
+  have hp_add : p + shift x = (x, p.2) :=
+    Prod.ext (add_sub_cancel p.1 x) (add_zero p.2)
+  have hs : HasFPowerSeriesAt f (P.changeOrigin (shift x)) (x, p.2) :=
+    hp_add ▸ (hP.changeOrigin hx).hasFPowerSeriesAt
+  have hpt : (x, p.2) + -(x, (0 : 𝕜)) = incl p.2 :=
+    Prod.ext (add_neg_cancel x)
+      (by rw [Prod.snd_add, Prod.snd_neg, neg_zero, add_zero, ContinuousLinearMap.inr_apply])
+  have htrans : HasFPowerSeriesAt (fun y ↦ f (y - -(x, (0 : 𝕜)))) (P.changeOrigin (shift x))
+      (incl p.2) :=
+    hpt ▸ hs.comp_sub (-(x, (0 : 𝕜)))
+  have hfun : (fun y ↦ f (y - -(x, (0 : 𝕜)))) ∘ incl = fun y ↦ f (x, y) :=
+    funext fun y ↦ congrArg f (Prod.ext
+      (by rw [sub_neg_eq_add, ContinuousLinearMap.inr_apply, Prod.fst_add, zero_add])
+      (by rw [sub_neg_eq_add, ContinuousLinearMap.inr_apply, Prod.snd_add, add_zero]))
+  have hslice : HasFPowerSeriesAt (fun y ↦ f (x, y))
+      ((P.changeOrigin (shift x)).compContinuousLinearMap incl) p.2 :=
+    hfun ▸ htrans.compContinuousLinearMap
+  rw [Function.comp_apply, ContinuousMultilinearMap.apply_apply,
+    hslice.iterate_dslope_apply_eq_coeff n,
+    FormalMultilinearSeries.coeff_compContinuousLinearMap]
 
 /-- If `f : E × 𝕜 → A` is jointly analytic at `p` and `A` is complete, then the
 `n`-th Taylor coefficient of the slice `y ↦ f (x, y)` at `p.2` is analytic in `x` at `p.1`. -/

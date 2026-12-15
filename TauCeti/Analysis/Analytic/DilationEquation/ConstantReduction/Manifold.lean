@@ -43,6 +43,26 @@ variable {E A : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   {H_M : Type*} [TopologicalSpace H_M] {I : ModelWithCorners ℂ E H_M} [I.Boundaryless]
   {S : Type*} [TopologicalSpace S] [ChartedSpace H_M S] [IsManifold I 1 S]
 
+omit [FiniteDimensional ℂ E] [CompleteSpace A] [I.Boundaryless] in
+private theorem mdifferentiableOn_prod_iff_in_chart {s₀ : S} {r : ℝ} {W : Set S}
+    (hW : W ⊆ (extChartAt I s₀).source) {G : ℂ × S → A} :
+    MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A) G (ball (0 : ℂ) r ×ˢ W) ↔
+      DifferentiableOn ℂ (fun p : ℂ × E ↦ G (p.1, (extChartAt I s₀).symm p.2))
+        (ball (0 : ℂ) r ×ˢ (extChartAt I s₀ '' W)) := by
+  have hsub : ball (0 : ℂ) r ×ˢ W ⊆ (extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀)).source :=
+    fun _ hp ↦ by
+      simpa only [extChartAt_prod, PartialEquiv.prod_source, extChartAt_model_space_eq_id,
+        PartialEquiv.refl_source, mem_prod, mem_univ, true_and] using hW hp.2
+  have himg : extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀) '' (ball (0 : ℂ) r ×ˢ W) =
+      ball (0 : ℂ) r ×ˢ (extChartAt I s₀ '' W) := by
+    rw [extChartAt_prod_image_prod, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
+      Set.image_id]
+  rw [mdifferentiableOn_iff_of_subset_source' (y := (0 : A)) hsub
+    (fun _ _ ↦ by simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_source, mem_univ]),
+    himg]
+  simp only [Function.comp_def, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
+
 private theorem exists_differentiableOn_constantReductionFamily_in_chart
     {F : ℂ × S → A} {s₀ : S} {q : ℂ}
     (hF : ∀ᶠ p in 𝓝 ((0 : ℂ), s₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) F p)
@@ -70,20 +90,10 @@ private theorem exists_differentiableOn_constantReductionFamily_in_chart
   obtain ⟨W, hW_sub, hW_open, hsW⟩ := _root_.mem_nhds_iff.mp hpa
   have hW_src : W ⊆ e.source := fun s hs ↦
     (hprop (Metric.mem_ball.mp (mem_ball_self hR)) (hW_sub hs)).2
-  have hsub : ball (0 : ℂ) R ×ˢ W ⊆ (extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀)).source :=
-    fun _ hp ↦ by simpa [extChartAt_prod, e] using hW_src hp.2
-  have himgW : extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀) '' (ball (0 : ℂ) R ×ˢ W) =
-      ball (0 : ℂ) R ×ˢ (e '' W) := by
-    rw [extChartAt_prod_image_prod, extChartAt_model_space_eq_id]
-    simp [e]
   have hdiff_chart : DifferentiableOn ℂ (fun p : ℂ × E ↦ F (p.1, e.symm p.2))
-      (ball (0 : ℂ) R ×ˢ (e '' W)) := by
-    rw [← himgW]
-    have hdiff := (mdifferentiableOn_iff_of_subset_source' (y := (0 : A)) hsub
-      (fun _ _ ↦ by simp)).mp
-        (fun p hp ↦ (hprop (Metric.mem_ball.mp hp.1) (hW_sub hp.2)).1.mdifferentiableWithinAt)
-    simpa only [Function.comp_def, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
-      PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq] using hdiff
+      (ball (0 : ℂ) R ×ˢ (e '' W)) :=
+    (mdifferentiableOn_prod_iff_in_chart hW_src).mp
+      (fun p hp ↦ (hprop (Metric.mem_ball.mp hp.1) (hW_sub hp.2)).1.mdifferentiableWithinAt)
   have heW_open : IsOpen (e '' W) := hW_open.image_extChartAt s₀ hW_src
   have hF_an : AnalyticAt ℂ (fun p : ℂ × E ↦ F (p.1, e.symm p.2)) (0, e s₀) :=
     (hdiff_chart.analyticOnNhd_of_finiteDimensional (isOpen_ball.prod heW_open))
@@ -122,12 +132,7 @@ theorem _root_.Filter.Eventually.exists_mdifferentiableOn_constantReductionFamil
     exists_differentiableOn_constantReductionFamily_in_chart hF hC hq hres
   let U := e.source ∩ e ⁻¹' V
   have hU_open : IsOpen U := isOpen_extChartAt_preimage' s₀ hV_open
-  have hU_sub : ball (0 : ℂ) r ×ˢ U ⊆ (extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀)).source :=
-    fun _ hp ↦ by simpa [extChartAt_prod, e] using hp.2.1
-  have himgU : extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀) '' (ball (0 : ℂ) r ×ˢ U) =
-      ball (0 : ℂ) r ×ˢ (e.target ∩ V) := by
-    rw [extChartAt_prod_image_prod, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Set.image_id]
+  have himgU : e '' U = e.target ∩ V := by
     dsimp only [U]
     rw [e.image_source_inter_eq', e.target_inter_inv_preimage_preimage]
   have transfer {g : A → A}
@@ -135,11 +140,9 @@ theorem _root_.Filter.Eventually.exists_mdifferentiableOn_constantReductionFamil
         (fun p : ℂ × E ↦ F (p.1, e.symm p.2))) (ball 0 r ×ˢ V)) :
       MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
         (g ∘ constantReductionFamily q F) (ball 0 r ×ˢ U) := by
-    rw [mdifferentiableOn_iff_of_subset_source' (y := (0 : A)) hU_sub (fun _ _ ↦ by simp),
-      himgU]
+    rw [mdifferentiableOn_prod_iff_in_chart (W := U) inter_subset_left, himgU]
     refine (hg.mono (Set.prod_mono Subset.rfl inter_subset_right)).congr fun p _ ↦ ?_
-    simp only [Function.comp_apply, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
-      PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq, constantReductionFamily_comp, e]
+    simp only [Function.comp_apply, constantReductionFamily_comp, e]
   have hH_mdiff : MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
       (constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) :=
     transfer (g := id) hH_chart

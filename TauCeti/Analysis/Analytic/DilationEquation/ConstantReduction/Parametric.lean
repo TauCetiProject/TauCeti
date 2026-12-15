@@ -107,30 +107,25 @@ theorem exists_nhds_isUnit_norm_inverse_constantReductionOperator_le [CompleteSp
     ∃ U ∈ 𝓝 s₀, ∃ K : ℝ, ∀ s ∈ U, IsUnit (C s) ∧ ∀ n : ℕ,
       IsUnit (constantReductionOperator q (C s) n) ∧
         ‖Ring.inverse (constantReductionOperator q (C s) n)‖ ≤ K := by
-  let T : Set 𝕜 := insert 0 (Set.range fun n : ℕ ↦ q ^ (n + 1))
-  have hpow : Tendsto (fun n : ℕ ↦ q ^ (n + 1)) atTop (𝓝 0) :=
-    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).comp (tendsto_add_atTop_nat 1)
-  have hT : IsCompact T := hpow.isCompact_insert_range
-  let L : 𝕜 × S → A →L[𝕜] A := fun p ↦ constantReductionOperatorCLMOfScalar p.1 (C p.2)
-  have hL (t : 𝕜) : ContinuousAt L (t, s₀) :=
-    (continuous_constantReductionOperatorCLMOfScalar.continuousAt.comp
-      continuousAt_fst).clm_apply (hC_cont.comp continuousAt_snd)
-  have hL_pow (n : ℕ) (s : S) : L (q ^ (n + 1), s) = constantReductionOperator q (C s) n := by
-    simp only [L, ← constantReductionOperatorCLM_eq, constantReductionOperatorCLM_apply]
-  have hL_inv : ∀ t ∈ T, (L (t, s₀)).IsInvertible := by
-    intro t ht
+  let T : Set (A →L[𝕜] A →L[𝕜] A) :=
+    insert (-ContinuousLinearMap.mul 𝕜 A) (Set.range (constantReductionOperatorCLM (A := A) q))
+  have hT : IsCompact T := (tendsto_constantReductionOperatorCLM (A := A) hq).isCompact_insert_range
+  let L : (A →L[𝕜] A →L[𝕜] A) × S → A →L[𝕜] A := fun p ↦ p.1 (C p.2)
+  have hL (T₀ : A →L[𝕜] A →L[𝕜] A) : ContinuousAt L (T₀, s₀) :=
+    continuousAt_fst.clm_apply (hC_cont.comp continuousAt_snd)
+  have hL_inv : ∀ T₀ ∈ T, (L (T₀, s₀)).IsInvertible := by
+    intro T₀ hT₀
     apply ContinuousLinearMap.isInvertible_iff_isUnit.mpr
-    rcases Set.mem_insert_iff.mp ht with rfl | ⟨n, rfl⟩
-    · simpa only [L, constantReductionOperatorCLMOfScalar_zero,
-        neg_apply, AlgHom.coe_Lmul] using (hC.map (AlgHom.Lmul 𝕜 A)).neg
-    · exact hL_pow n s₀ ▸ hres n
+    rcases Set.mem_insert_iff.mp hT₀ with rfl | ⟨n, rfl⟩
+    · simpa only [L, neg_apply, AlgHom.coe_Lmul] using (hC.map (AlgHom.Lmul 𝕜 A)).neg
+    · simpa only [L, constantReductionOperatorCLM_apply] using hres n
   obtain ⟨U, hU, K, -, hbound⟩ :=
-    hT.exists_mem_nhds_isInvertible_norm_inverse_le L s₀ (fun t _ ↦ hL t) hL_inv
+    hT.exists_mem_nhds_isInvertible_norm_inverse_le L s₀ (fun T₀ _ ↦ hL T₀) hL_inv
   refine ⟨U ∩ {s | IsUnit (C s)}, inter_mem hU (hC_cont.eventually (Units.isOpen.mem_nhds hC)),
     K, fun s ⟨hsU, hsC⟩ ↦ ⟨hsC, fun n ↦ ?_⟩⟩
-  simpa only [hL_pow, ContinuousLinearMap.isInvertible_iff_isUnit,
+  simpa only [L, constantReductionOperatorCLM_apply, ContinuousLinearMap.isInvertible_iff_isUnit,
     ContinuousLinearMap.ringInverse_eq_inverse] using
-    hbound (q ^ (n + 1)) (mem_insert_of_mem _ (mem_range_self n)) s hsU
+    hbound (constantReductionOperatorCLM q n) (mem_insert_of_mem _ (mem_range_self n)) s hsU
 
 /-- The nonresonance locus on an open set `W` where `C` is continuous — the set of parameters
 `s ∈ W` for which `C s` and every `constantReductionOperator q (C s) n` are units — is open. -/
