@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.FGModuleCat.Abelian
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Generator.Linear
 public import TauCeti.CategoryTheory.Generator.Noetherian
 public import TauCeti.CategoryTheory.Generator.Simple
-import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
-import TauCeti.Algebra.Category.FGModuleCat.Projective
-import TauCeti.Algebra.Category.ModuleCat.Algebra
 import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Linear.Biproduct
 import TauCeti.CategoryTheory.Linear.FullyFaithful
@@ -37,7 +34,6 @@ Schommer-Pries and Snyder, *The balanced tensor product of module categories*, P
 public section
 
 open CategoryTheory Limits
-open scoped ModuleCat.Algebra
 
 universe v u
 
@@ -123,15 +119,5 @@ theorem IsFiniteLinear.essentiallySmall (h : IsFiniteLinear k C) : EssentiallySm
   obtain ⟨G, _, hG, _⟩ := isFiniteLinear_iff_exists_projective_separator.mp h
   have := h.noetherian
   exact hG.essentiallySmall
-
-/-- Finitely generated modules over a finite-dimensional algebra form a finite category. -/
-theorem isFiniteLinear_fgModuleCat (k : Type*) [Field k] (A : Type v) [Ring A] [Algebra k A]
-    [FiniteDimensional k A] :
-    letI : IsNoetherianRing A := isNoetherian_of_tower k inferInstance
-    IsFiniteLinear k (FGModuleCat.{v} A) := by
-  have : IsNoetherianRing A := isNoetherian_of_tower k inferInstance
-  exact isFiniteLinear_iff_exists_projective_separator.mpr
-    ⟨FGModuleCat.of A A, FGModuleCat.projective_of_free A _, FGModuleCat.isSeparator A,
-      fun _ ↦ inferInstance⟩
 
 end TauCeti
