@@ -92,9 +92,7 @@ theorem MartingaleOnCover.eLpNorm_iSup_transform_le_of_predictable_norm
       (le_iSup₂_of_le (j - 1) (mem_Icc.mpr (by have := mem_Ioc.mp hj; omega)) le_rfl))
   have ht := hf.eLpNorm_iSup_transform_le_of_le hq₀ hq hp₀ hp hK hLK hg hga hgv hvL hw
     (fun j hj ↦ (heq j hj).mono fun _ h ↦ h.symm.le)
-  have hm : Measurable (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) :=
-    Measurable.biSup _ (Icc a b).countable_toSet fun j _ ↦
-      ((hf.stronglyAdapted j).mono (F.le j)).eNorm
+  have hm := measurable_iSup_enorm (a := a) (b := b) (ℱ := F) fun j _ ↦ hf.stronglyAdapted j
   have hwm : Measurable (fun ω ↦ ⨆ j ∈ Ioc a b, (w j ω : ℝ≥0∞)) :=
     Measurable.biSup _ (Ioc a b).countable_toSet fun j hj ↦
       ((hw j hj).mono (F.le (j - 1))).measurable.coe_nnreal_ennreal
@@ -102,13 +100,13 @@ theorem MartingaleOnCover.eLpNorm_iSup_transform_le_of_predictable_norm
     (hm.max hwm).aestronglyMeasurable
     (by simpa only [eNorm_eq_self] using hmax) (p := p)
   rw [eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.mpr hp₀)] at hnorm
-  refine ht.trans (le_trans (mul_le_mul_right hnorm _) ?_)
-  rw [← mul_assoc, mul_right_comm _ (K : ℝ≥0∞) 2,
-    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity)]
-  apply le_of_eq
-  congr 2
-  simp only [Real.rpow_add two_pos, Real.rpow_one]
-  congr 1
+  have hC : (2 : ℝ) ^ (p.toReal⁻¹ + q.toReal⁻¹ + 1) * (3 * Real.exp 1 + 1) *
+      (1 + p.toReal / q.toReal) = 2 ^ (p.toReal⁻¹ + q.toReal⁻¹) * (3 * Real.exp 1 + 1) *
+        (1 + p.toReal / q.toReal) * 2 := by
+    rw [Real.rpow_add two_pos, Real.rpow_one]
+    ring
+  refine ht.trans (le_of_le_of_eq (mul_le_mul_right hnorm _) ?_)
+  rw [hC, ENNReal.ofReal_mul (q := 2) (by positivity), ENNReal.ofReal_ofNat]
   ring
 
 namespace IsPaleyWalshFiltration
@@ -170,9 +168,7 @@ theorem eLpNorm_transform_le (hF : IsPaleyWalshFiltration μ F r)
   have ht := hF.eLpNorm_iSup_transform_le (p := .ofReal p) hq₀ hq
     (ENNReal.ofReal_pos.mpr (by linarith)).ne' ENNReal.ofReal_ne_top hK hLK hf n hg hg₀ hgv hvL
   rw [ENNReal.toReal_ofReal (by linarith : 0 ≤ p)] at ht
-  have hfm : Measurable (fun ω ↦ ⨆ j ∈ Icc 0 (n : ℤ), ‖f j ω‖ₑ) :=
-    Measurable.biSup _ (Icc 0 (n : ℤ)).countable_toSet fun j _ ↦
-      ((hf.stronglyAdapted j).mono (F.le j)).eNorm
+  have hfm := measurable_iSup_enorm (a := 0) (b := n) (ℱ := F) fun j _ ↦ hf.stronglyAdapted j
   calc
     _ ≤ eLpNorm (fun ω ↦ ⨆ j ∈ Icc 0 (n : ℤ), ‖g j ω‖ₑ) (.ofReal p) μ :=
       eLpNorm_mono_eNorm ((hg n (right_mem_Icc.mpr (Int.natCast_nonneg n))).mono
