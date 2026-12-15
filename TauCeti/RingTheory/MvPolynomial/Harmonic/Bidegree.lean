@@ -213,6 +213,20 @@ theorem complexGradientPairing_def (f g : MvPolynomial (ι ⊕ ι) R) :
       ∑ j, (pderiv (.inl j) f * pderiv (.inr j) g + pderiv (.inr j) f * pderiv (.inl j) g) :=
   (rfl)
 
+/-- Pairing with the coordinate `zⱼ` differentiates in the opposite variable. -/
+@[simp]
+theorem complexGradientPairing_X_inl (f : MvPolynomial (ι ⊕ ι) R) (j : ι) :
+    complexGradientPairing f (X (Sum.inl j)) = pderiv (Sum.inr j) f := by
+  classical
+  simp [complexGradientPairing_def, pderiv_X, Pi.single_apply]
+
+/-- Pairing with the coordinate `conj zⱼ` differentiates in the opposite variable. -/
+@[simp]
+theorem complexGradientPairing_X_inr (f : MvPolynomial (ι ⊕ ι) R) (j : ι) :
+    complexGradientPairing f (X (Sum.inr j)) = pderiv (Sum.inl j) f := by
+  classical
+  simp [complexGradientPairing_def, pderiv_X, Pi.single_apply]
+
 /-- **The product rule of the complex Laplacian**: `L (f g) = L f · g + f · L g + Γ(f, g)`. -/
 theorem complexLaplacian_mul (f g : MvPolynomial (ι ⊕ ι) R) :
     complexLaplacian (f * g) =

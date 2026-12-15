@@ -29,9 +29,9 @@ bidegree `(p, q)`, and on the unit sphere it takes the values `R^{n-2}_{p,q}(⟪
 
 * `TauCeti.diskHarmonic_mem_bidegreeHarmonic`: for `n ≥ 2` and `‖η‖ = 1` it lies in `H^{p,q}`.
 * `TauCeti.diskHarmonic_def`: the defining sum `∑ᵢ cᵢ sⁱ w^{p-i} v^{q-i}`.
-* `TauCeti.eval_diskHarmonic`: for `‖ξ‖ = 1` its value at `ξ` (with `ζⱼ ↦ conj ξⱼ`) is
+* `TauCeti.evalC_diskHarmonic`: for `‖ξ‖ = 1` its value at `ξ` (with `ζⱼ ↦ conj ξⱼ`) is
   `R^{n-2}_{p,q}(⟪η, ξ⟫)`.
-* `TauCeti.eval_diskHarmonic_self`: for `‖η‖ = 1` its value at the axis `η` is `1`.
+* `TauCeti.evalC_diskHarmonic_self`: for `‖η‖ = 1` its value at the axis `η` is `1`.
 
 ## Implementation notes
 
@@ -47,7 +47,7 @@ resulting sum telescope to `0`.
 
 The definition is adapted from lean-SFVK (B. Braams, `lean-SFVK`,
 <https://github.com/bjbraams/lean-SFVK>), file `SFVK/Spheres/Basic/Disk.lean`, and the evaluation
-from `SFVK/Spheres/Unitary.lean`, with the evaluation map written out with `MvPolynomial.eval`.
+from `SFVK/Spheres/Unitary.lean`, using `TauCeti.evalC`.
 -/
 
 public section
@@ -67,8 +67,7 @@ namespace TauCeti
 coefficients `cᵢ = (-1)ⁱ C(p, i) C(q, i) i! / (n - 1)ᵢ` of the disk polynomial `R^{n-2}_{p,q}`. -/
 def diskHarmonic (n p q : ℕ) (η : EuclideanSpace ℂ (Fin n)) : MvPolynomial (Fin n ⊕ Fin n) ℂ :=
   ∑ i ∈ Finset.range (min p q + 1),
-    MvPolynomial.C ((((-1) ^ i * (p.choose i * q.choose i * i ! : ℝ) /
-      (ascPochhammer ℝ i).eval ((n : ℝ) - 1) : ℝ) : ℂ)) *
+    C (diskPolynomialCoeff (n - 2) p q i : ℂ) *
       transverseNormSq η ^ i * complexLinearForm η ^ (p - i) * conjLinearForm η ^ (q - i)
 
 /-- The `U(n)`-zonal harmonic as the sum `∑ᵢ cᵢ sⁱ w^{p-i} v^{q-i}`, with `w`, `v` and `s` the
@@ -76,90 +75,28 @@ polynomials `TauCeti.complexLinearForm η`, `TauCeti.conjLinearForm η` and
 `TauCeti.transverseNormSq η`. -/
 theorem diskHarmonic_def (n p q : ℕ) (η : EuclideanSpace ℂ (Fin n)) :
     diskHarmonic n p q η = ∑ i ∈ Finset.range (min p q + 1),
-      MvPolynomial.C ((((-1) ^ i * (p.choose i * q.choose i * i ! : ℝ) /
-        (ascPochhammer ℝ i).eval ((n : ℝ) - 1) : ℝ) : ℂ)) *
+      C (diskPolynomialCoeff (n - 2) p q i : ℂ) *
         transverseNormSq η ^ i * complexLinearForm η ^ (p - i) * conjLinearForm η ^ (q - i) := by
   rw [diskHarmonic]
 
 variable {n : ℕ}
 
-/-- The coefficient `cᵢ = (-1)ⁱ C(p, i) C(q, i) i! / (n - 1)ᵢ`. -/
-private def diskCoeff (n p q i : ℕ) : ℝ :=
-  (-1) ^ i * (p.choose i * q.choose i * i ! : ℝ) / (ascPochhammer ℝ i).eval ((n : ℝ) - 1)
+/-- The harmonic of bidegree `(p, 0)` is the holomorphic power `w^p`. -/
+@[simp]
+theorem diskHarmonic_zero_right (p : ℕ) (η : EuclideanSpace ℂ (Fin n)) :
+    diskHarmonic n p 0 η = complexLinearForm η ^ p := by
+  simp [diskHarmonic_def]
 
-private theorem diskHarmonic_eq (p q : ℕ) (η : EuclideanSpace ℂ (Fin n)) :
-    diskHarmonic n p q η = ∑ i ∈ range (min p q + 1),
-      C ((diskCoeff n p q i : ℝ) : ℂ) * transverseNormSq η ^ i * complexLinearForm η ^ (p - i) *
-        conjLinearForm η ^ (q - i) := by
-  simp only [diskHarmonic_def, diskCoeff]
-
-/-- **The coefficient recurrence** `c_{i+1} (i + 1)(i + n - 1) + cᵢ (p - i)(q - i) = 0`, for
-`n ≥ 2`. -/
-private theorem diskCoeff_succ (hn : 2 ≤ n) (p q i : ℕ) :
-    diskCoeff n p q (i + 1) * ((i + 1) * (i + n - 1)) +
-      diskCoeff n p q i * (((p - i : ℕ) : ℝ) * ((q - i : ℕ) : ℝ)) = 0 := by
-  have h1 : (1 : ℝ) ≤ n - 1 := by
-    have : (2 : ℝ) ≤ n := by exact_mod_cast hn
-    linarith
-  have hA : (ascPochhammer ℝ i).eval ((n : ℝ) - 1) ≠ 0 :=
-    (ascPochhammer_pos i _ (by linarith)).ne'
-  have hB : (n : ℝ) - 1 + i ≠ 0 := by positivity
-  have hp : (p.choose (i + 1) : ℝ) = p.choose i * ((p - i : ℕ) : ℝ) / (i + 1) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast Nat.choose_succ_right_eq p i
-  have hq : (q.choose (i + 1) : ℝ) = q.choose i * ((q - i : ℕ) : ℝ) / (i + 1) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast Nat.choose_succ_right_eq q i
-  rw [diskCoeff, diskCoeff, ascPochhammer_succ_eval, Nat.factorial_succ]
-  push_cast
-  rw [hp, hq]
-  field_simp
-  ring
-
-section Unit
-
-variable {η : EuclideanSpace ℂ (Fin n)} (hη : ‖η‖ = 1)
-include hη
-
-/-- **The complex Laplacian of `sᵃ wᵇ vᶜ`** is `a(a + n - 2) sᵃ⁻¹ wᵇ vᶜ + bc sᵃ wᵇ⁻¹ vᶜ⁻¹`. -/
-private theorem complexLaplacian_term (a b c : ℕ) :
-    complexLaplacian (transverseNormSq η ^ a * (complexLinearForm η ^ b * conjLinearForm η ^ c)) =
-      (a * (a + n - 2) : MvPolynomial (Fin n ⊕ Fin n) ℂ) *
-          (transverseNormSq η ^ (a - 1) * (complexLinearForm η ^ b * conjLinearForm η ^ c)) +
-        (b * c : MvPolynomial (Fin n ⊕ Fin n) ℂ) *
-          (transverseNormSq η ^ a *
-            (complexLinearForm η ^ (b - 1) * conjLinearForm η ^ (c - 1))) := by
-  have hs : complexLaplacian (transverseNormSq η ^ a) =
-      (a * (a + n - 2) : MvPolynomial (Fin n ⊕ Fin n) ℂ) * transverseNormSq η ^ (a - 1) := by
-    rcases a with _ | k
-    · rw [pow_zero, ← C_1, complexLaplacian_C]
-      simp
-    · rw [complexLaplacian_transverseNormSq_pow_succ hη, Fintype.card_fin, Nat.add_sub_cancel]
-      push_cast
-      ring
-  -- `Γ(s, wᵇ vᶜ) = 0`, hence `Γ(sᵃ, wᵇ vᶜ) = 0`
-  have hx : complexGradientPairing (transverseNormSq η)
-      (complexLinearForm η ^ b * conjLinearForm η ^ c) = 0 := by
-    rw [complexGradientPairing_mul_right, complexGradientPairing_pow_right,
-      complexGradientPairing_pow_right,
-      complexGradientPairing_transverseNormSq_complexLinearForm hη,
-      complexGradientPairing_transverseNormSq_conjLinearForm hη]
-    ring
-  have hc : complexGradientPairing (transverseNormSq η ^ a)
-      (complexLinearForm η ^ b * conjLinearForm η ^ c) = 0 := by
-    rw [complexGradientPairing_comm, complexGradientPairing_pow_right,
-      complexGradientPairing_comm, hx, mul_zero]
-  rw [complexLaplacian_mul, complexLaplacian_mul, complexLaplacian_complexLinearForm_pow,
-    complexLaplacian_conjLinearForm_pow, hs, hc,
-    complexGradientPairing_complexLinearForm_pow_conjLinearForm_pow hη]
-  ring
-
-end Unit
+/-- The harmonic of bidegree `(0, q)` is the antiholomorphic power `v^q`. -/
+@[simp]
+theorem diskHarmonic_zero_left (q : ℕ) (η : EuclideanSpace ℂ (Fin n)) :
+    diskHarmonic n 0 q η = conjLinearForm η ^ q := by
+  simp [diskHarmonic_def]
 
 /-- The `U(n)`-zonal harmonic has bidegree `(p, q)`. -/
 theorem isWeightedHomogeneous_diskHarmonic (n p q : ℕ) (η : EuclideanSpace ℂ (Fin n)) :
     (diskHarmonic n p q η).IsWeightedHomogeneous (bidegreeWeight (Fin n)) (p, q) := by
-  rw [diskHarmonic_eq, ← mem_weightedHomogeneousSubmodule]
+  rw [diskHarmonic_def, ← mem_weightedHomogeneousSubmodule]
   refine Submodule.sum_mem _ fun i hi ↦ ?_
   have hi : i ≤ min p q := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
   rw [mem_weightedHomogeneousSubmodule]
@@ -176,18 +113,21 @@ theorem diskHarmonic_mem_bidegreeHarmonic {n : ℕ} (hn : 2 ≤ n) (p q : ℕ)
     diskHarmonic n p q η ∈ bidegreeHarmonic (Fin n) ℂ p q := by
   refine mem_bidegreeHarmonic_iff.2 ⟨isWeightedHomogeneous_diskHarmonic n p q η, ?_⟩
   -- the Laplacian of the `i`-th term, `cᵢ (fᵢ + gᵢ)`
-  have hterm (i : ℕ) : complexLaplacian (C ((diskCoeff n p q i : ℝ) : ℂ) *
+  have hterm (i : ℕ) : complexLaplacian (C (diskPolynomialCoeff (n - 2) p q i : ℂ) *
       transverseNormSq η ^ i *
       complexLinearForm η ^ (p - i) * conjLinearForm η ^ (q - i)) =
-      C ((diskCoeff n p q i : ℝ) : ℂ) * ((i * (i + n - 2) : MvPolynomial (Fin n ⊕ Fin n) ℂ) *
+      C (diskPolynomialCoeff (n - 2) p q i : ℂ) *
+          ((i * (i + n - 2) : MvPolynomial (Fin n ⊕ Fin n) ℂ) *
           (transverseNormSq η ^ (i - 1) *
             (complexLinearForm η ^ (p - i) * conjLinearForm η ^ (q - i)))) +
-        C ((diskCoeff n p q i : ℝ) : ℂ) * (((p - i : ℕ) * (q - i : ℕ) :
+        C (diskPolynomialCoeff (n - 2) p q i : ℂ) * (((p - i : ℕ) * (q - i : ℕ) :
           MvPolynomial (Fin n ⊕ Fin n) ℂ) *
           (transverseNormSq η ^ i *
             (complexLinearForm η ^ (p - i - 1) * conjLinearForm η ^ (q - i - 1)))) := by
-    rw [mul_assoc, mul_assoc, C_mul', map_smul, complexLaplacian_term hη, ← C_mul', mul_add]
-  rw [diskHarmonic_eq, map_sum]
+    rw [mul_assoc, mul_assoc, C_mul', map_smul,
+      complexLaplacian_transverseNormSq_pow_mul_complexLinearForm_pow_mul_conjLinearForm_pow hη,
+      Fintype.card_fin, ← C_mul', mul_add]
+  rw [diskHarmonic_def, map_sum]
   simp only [hterm, Finset.sum_add_distrib]
   rw [Finset.sum_range_succ', Finset.sum_range_succ]
   have hm : ((p - min p q : ℕ) : MvPolynomial (Fin n ⊕ Fin n) ℂ) * ((q - min p q : ℕ) : _) =
@@ -199,10 +139,12 @@ theorem diskHarmonic_mem_bidegreeHarmonic {n : ℕ} (hn : 2 ≤ n) (p q : ℕ)
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   have key := congrArg (fun r : ℝ ↦ (C (r : ℂ) : MvPolynomial (Fin n ⊕ Fin n) ℂ))
-    (diskCoeff_succ hn p q i)
+    (diskPolynomialCoeff_succ (α := n - 2) (by
+      have : (2 : ℝ) ≤ n := by exact_mod_cast hn
+      linarith) p q i)
   simp only [Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_natCast,
-    Complex.ofReal_one, Complex.ofReal_zero, map_add, map_mul, map_sub, map_natCast, map_one,
-    map_zero] at key
+    Complex.ofReal_ofNat, Complex.ofReal_one, Complex.ofReal_zero, map_add, map_mul, map_sub,
+    map_natCast, map_ofNat, map_one, map_zero] at key
   rw [Nat.add_sub_cancel, Nat.sub_sub, Nat.sub_sub]
   push_cast
   linear_combination (transverseNormSq η ^ i *
@@ -211,22 +153,20 @@ theorem diskHarmonic_mem_bidegreeHarmonic {n : ℕ} (hn : 2 ≤ n) (p q : ℕ)
 /-- **Values on the sphere.** For `‖ξ‖ = 1`, the value of the `U(n)`-zonal harmonic at `ξ` (with
 `zⱼ ↦ ξⱼ` and `ζⱼ ↦ conj ξⱼ`) is `R^{n-2}_{p,q}(⟪η, ξ⟫)` (Vilenkin–Klimyk, Vol. 2, §11.3.2
 (4)–(6), p. 309). -/
-theorem eval_diskHarmonic (p q : ℕ) (η : EuclideanSpace ℂ (Fin n))
+theorem evalC_diskHarmonic (p q : ℕ) (η : EuclideanSpace ℂ (Fin n))
     {ξ : EuclideanSpace ℂ (Fin n)} (hξ : ‖ξ‖ = 1) :
-    eval (Sum.elim (fun j ↦ ξ j) fun j ↦ conj (ξ j)) (diskHarmonic n p q η) =
+    evalC ξ (diskHarmonic n p q η) =
       diskPolynomial ((n : ℝ) - 2) p q ⟪η, ξ⟫_ℂ := by
-  rw [diskHarmonic_eq, diskPolynomial_def]
-  simp only [map_sum, map_mul, map_pow, eval_C, eval_complexLinearForm, eval_conjLinearForm,
-    eval_transverseNormSq, hξ, one_pow]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [diskCoeff, show (n : ℝ) - 2 + 1 = n - 1 by ring]
+  rw [diskHarmonic_def, diskPolynomial_def]
+  simp only [map_sum, map_mul, map_pow, evalC_C, evalC_complexLinearForm, evalC_conjLinearForm,
+    evalC_transverseNormSq, hξ, one_pow]
 
 /-- **Value at the axis.** For a unit vector `η`, the `U(n)`-zonal harmonic with axis `η` takes the
 value `1` at `η` (with `zⱼ ↦ ηⱼ` and `ζⱼ ↦ conj ηⱼ`). -/
 @[simp]
-theorem eval_diskHarmonic_self (p q : ℕ) {η : EuclideanSpace ℂ (Fin n)} (hη : ‖η‖ = 1) :
-    eval (Sum.elim (fun j ↦ η j) fun j ↦ conj (η j)) (diskHarmonic n p q η) = 1 := by
-  rw [eval_diskHarmonic p q η hη, inner_self_eq_norm_sq_to_K, hη]
+theorem evalC_diskHarmonic_self (p q : ℕ) {η : EuclideanSpace ℂ (Fin n)} (hη : ‖η‖ = 1) :
+    evalC η (diskHarmonic n p q η) = 1 := by
+  rw [evalC_diskHarmonic p q η hη, inner_self_eq_norm_sq_to_K, hη]
   simp [diskPolynomial_one]
 
 end TauCeti
