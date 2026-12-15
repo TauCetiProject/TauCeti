@@ -11,6 +11,7 @@ public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 import Mathlib.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
@@ -41,7 +42,11 @@ becomes the divergence theorem of a Lipschitz domain,
 `∫_Ω div φ = ∫_{∂Ω ∩ U} ⟪φ, ν_Ω⟫ dHⁿ⁻¹`
 
 for `C¹` fields `φ` with compact support in an open set `U`
-(`Set.IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`).
+(`Set.IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`). On a
+bounded Lipschitz domain the same formula, with `U` the whole space, holds for every field that is
+`C¹` near the closure of `Ω`, since such a field agrees near `closure Ω` with a compactly supported
+`C¹` field
+(`Set.IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded`).
 
 The identification is pointwise. At a point `x` where a set `s` agrees near `x` with the strict
 epigraph of a function `γ` differentiable at the base point, the blow-ups `(s - x) / r` converge
@@ -63,6 +68,8 @@ Lebesgue measure with surface measure in a chart then give the almost-everywhere
   Lipschitz domain in a boundary chart, for almost every tangential parameter.
 * `Set.IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`:
   the divergence theorem on a Lipschitz domain.
+* `Set.IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded`:
+  the divergence theorem on a bounded Lipschitz domain, for fields that are `C¹` near its closure.
 
 ## References
 
@@ -318,5 +325,32 @@ theorem IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNor
     ← integral_indicator (μ := volume) hΩ.isOpen.measurableSet]
   congr 1 with x
   by_cases hx : x ∈ Ω <;> simp [hx]
+
+/-- **The divergence theorem on a bounded Lipschitz domain.** Let `Ω` be a bounded Lipschitz domain
+in a space `F` of dimension `n ≥ 2`. For every vector field `φ` that is `C¹` at each point of
+`closure Ω`,
+
+`∫_Ω div φ = ∫_{∂Ω} ⟪φ, ν_Ω⟫ dHⁿ⁻¹`,
+
+where `div φ = tr (Dφ)` and `ν_Ω` is the outer normal of `Ω`. The field need not be defined or
+regular away from a neighbourhood of `closure Ω`. -/
+theorem IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded
+    (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded Ω) {φ : F → F}
+    (hφ : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 φ x) :
+    ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F) =
+      ∫ x in frontier Ω, ⟪φ x, outerNormal volume ⊤ Ω x⟫ ∂μHE[finrank ℝ F - 1] := by
+  -- Replace `φ` by a compactly supported `C¹` field `g` agreeing with it near `closure Ω`.
+  obtain ⟨g, hg, hgc, hgφ⟩ := hb.isCompact_closure.exists_contDiff_eventuallyEq 1 hφ
+  have h := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal hn ⊤ hg hgc
+    (subset_univ _)
+  rw [TopologicalSpace.Opens.coe_top, inter_univ] at h
+  calc ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F)
+      = ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ g x : F →ₗ[ℝ] F) :=
+        setIntegral_congr_fun hΩ.isOpen.measurableSet fun x hx ↦ by
+          rw [(hgφ x (subset_closure hx)).fderiv_eq]
+    _ = ∫ x in frontier Ω, ⟪g x, outerNormal volume ⊤ Ω x⟫ ∂μHE[finrank ℝ F - 1] := h
+    _ = ∫ x in frontier Ω, ⟪φ x, outerNormal volume ⊤ Ω x⟫ ∂μHE[finrank ℝ F - 1] :=
+        setIntegral_congr_fun isClosed_frontier.measurableSet fun x hx ↦ by
+          rw [(hgφ x (frontier_subset_closure hx)).eq_of_nhds]
 
 end Set

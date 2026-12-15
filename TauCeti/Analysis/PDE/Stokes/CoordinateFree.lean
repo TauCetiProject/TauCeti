@@ -28,7 +28,10 @@ the coordinate space `ι → ℝ`.
   `TauCeti.Stokes.newtonianStress` of the matrix of `A`
   (`TauCeti.Stokes.toMatrix_newtonianStressOperator`). It is covariant under conjugation
   `A ↦ O A O⁻¹` by a linear isometric equivalence `O`
-  (`LinearIsometryEquiv.newtonianStressOperator_conjStarAlgEquiv`).
+  (`LinearIsometryEquiv.newtonianStressOperator_conjStarAlgEquiv`). Its contraction with a
+  gradient `B` is `tr (σ(A,p) B) = 2μ tr (e(A) e(B)) - p tr B`, where the strain
+  `e(A) = (A + A†) / 2` is `selfAdjointPart ℝ A`
+  (`TauCeti.Stokes.trace_newtonianStressOperator_comp`).
 * `TauCeti.Stokes.stressOperator μ u p x` is the stress field `-p(x) I + μ (Du(x) + Du(x)†)` of a
   velocity `u : F → F` and a pressure `p : F → ℝ`, where `Du(x) = fderiv ℝ u x`. The divergence
   of `u` is the trace `LinearMap.trace ℝ F (fderiv ℝ u x)`.
@@ -163,6 +166,31 @@ theorem trace_newtonianStressOperator (μ p : ℝ) (A : F →L[ℝ] F) :
   let b := stdOrthonormalBasis ℝ F
   rw [LinearMap.trace_eq_matrix_trace ℝ b.toBasis, LinearMap.trace_eq_matrix_trace ℝ b.toBasis,
     toMatrix_newtonianStressOperator, trace_newtonianStress, Fintype.card_fin]
+
+/-- The pairing identity `σ(A,p) : B = 2μ e(A) : e(B) - p tr B` for arbitrary operators `A` and
+`B`, where the strain `e(A) = (A + A†) / 2` is `selfAdjointPart ℝ A`. Since `σ(A,p)` and the
+strains are self-adjoint, the contraction `S : T = tr (S† T)` is the trace `tr (S T)` here. -/
+theorem trace_newtonianStressOperator_comp (μ p : ℝ) (A B : F →L[ℝ] F) :
+    LinearMap.trace ℝ F (newtonianStressOperator μ p A ∘L B) =
+      2 * μ * LinearMap.trace ℝ F
+        ((selfAdjointPart ℝ A : F →L[ℝ] F) ∘L (selfAdjointPart ℝ B : F →L[ℝ] F)) -
+        p * LinearMap.trace ℝ F B := by
+  -- Read both sides as matrices in an orthonormal basis, where this is the matrix pairing
+  -- identity `TauCeti.Stokes.trace_transpose_newtonianStress_mul`.
+  let b := stdOrthonormalBasis ℝ F
+  have hstar : ∀ T : F →ₗ[ℝ] F, LinearMap.toMatrix b.toBasis b.toBasis (star T) =
+      (LinearMap.toMatrix b.toBasis b.toBasis T)ᵀ := fun T ↦ by
+    rw [LinearMap.star_eq_adjoint, LinearMap.toMatrix_adjoint,
+      conjTranspose_eq_transpose_of_trivial]
+  have hsym : ∀ T : F →L[ℝ] F,
+      LinearMap.toMatrix b.toBasis b.toBasis (selfAdjointPart ℝ T : F →L[ℝ] F) =
+        PDE.coefficientSymmetricPart (LinearMap.toMatrix b.toBasis b.toBasis T) := fun T ↦ by
+    rw [selfAdjointPart_apply_coe, PDE.coefficientSymmetricPart_def]
+    simp [hstar, invOf_eq_inv]
+  simp only [LinearMap.trace_eq_matrix_trace ℝ b.toBasis, toLinearMap_comp,
+    ← Module.End.mul_eq_comp, LinearMap.toMatrix_mul, toMatrix_newtonianStressOperator, hsym]
+  rw [← transpose_newtonianStress, trace_transpose_newtonianStress_mul,
+    (PDE.coefficientSymmetricPart_isSymm _).eq]
 
 end FiniteDimensional
 
