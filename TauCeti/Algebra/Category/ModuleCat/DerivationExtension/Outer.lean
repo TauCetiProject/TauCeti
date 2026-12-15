@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.BaerSum
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Scalar
-public import TauCeti.Algebra.Subalgebra.Center.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Smooth.Linear
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 
 /-!
@@ -78,10 +78,7 @@ universe u w
 
 variable {R : Type*} [CommRing R] {A : Type u} [Ring A] [Algebra R A] [TopologicalSpace A]
 
-/-- The center-linear structure on discrete modules, using the canonical center algebra. -/
-noncomputable local instance instLinearCenterDiscreteModules :
-    Linear (Subalgebra.center R A) (discreteModules.{max u w} A).FullSubcategory :=
-  Linear.fullSubcategory _
+attribute [local instance] instLinearCenterDiscreteModules
 
 /-- A central scalar times the identity is the endomorphism given by central multiplication. -/
 theorem center_smul_id_eq_homMk_smulLeft (z : Subalgebra.center R A)

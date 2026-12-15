@@ -95,18 +95,10 @@ theorem extClass_eq_of_smul_eq (hδ : Continuous (δ : Module.End R A))
     (hδ' : Continuous (δ' : Module.End R A)) (M : (discreteModules.{max u w} A).FullSubcategory)
     (h : ∀ (a : A) (m : M.obj), (δ : Module.End R A) a • m = (δ' : Module.End R A) a • m) :
     extClass hδ M = extClass hδ' M := by
-  let φ : discreteShortComplex hδ M ⟶ discreteShortComplex hδ' M :=
-    { τ₁ := 𝟙 M
-      τ₂ := ObjectProperty.homMk (ModuleCat.ofHom (congr h).toLinearMap)
-      τ₃ := 𝟙 M
-      comm₁₂ := by
-        refine (Category.id_comp (discreteShortComplex hδ' M).f).trans ?_
-        exact InducedCategory.hom_ext (ModuleCat.hom_ext (congr_comp_inlHom h).symm)
-      comm₂₃ := by
-        refine Eq.trans ?_ (Category.comp_id (discreteShortComplex hδ M).g).symm
-        exact InducedCategory.hom_ext (ModuleCat.hom_ext (sndHom_comp_congr h)) }
   exact ((shortExact_discreteShortComplex hδ M).exists_hom_iff_extClass_eq
-    (shortExact_discreteShortComplex hδ' M)).mp ⟨φ, rfl, rfl⟩
+    (shortExact_discreteShortComplex hδ' M)).mp
+    ⟨(discreteCongrIso hδ hδ' M h).hom, discreteCongrIso_hom_τ₁ hδ hδ' M h,
+      discreteCongrIso_hom_τ₃ hδ hδ' M h⟩
 
 /-- The class vanishes exactly when the projection of the self-extension admits an
 `A`-linear section. This is a splitting in the discrete module category, whose morphisms
