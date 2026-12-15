@@ -139,12 +139,12 @@ lemma isZero_of_n_eq_zero (F : HNFiltration P E) (hF : F.n = 0) : IsZero E := by
 lemma exists_n_eq_zero_iff : (∃ F : HNFiltration P E, F.n = 0) ↔ IsZero E :=
   ⟨fun ⟨F, hF⟩ ↦ F.isZero_of_n_eq_zero hF, fun hE ↦ ⟨ofIsZero hE, rfl⟩⟩
 
--- Only `n` is generated: the rewrite rules for the other fields (`single_obj`, `single_mor`,
--- `single_isoTop`, `single_factor`, `single_phase`) are stated at the indices of the filtration
--- `single hA hA'`, which `@[simps]` would state at `Fin 2` and `Fin 1`
+-- The body is not exposed, so the rewrite rules are written by hand rather than by `@[simps]`;
+-- they are stated at the indices of the filtration `single hA hA'`, which `@[simps]` would state
+-- at `Fin 2` and `Fin 1`
 /-- The Harder–Narasimhan filtration `0 → A` of a nonzero object `A` of `P φ`, with the single
 factor `A` of phase `φ`. -/
-@[simps n]
+@[no_expose]
 noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : HNFiltration P A where
   n := 1
   obj := ![0, A]
@@ -167,10 +167,17 @@ section single
 
 variable {φ : ℝ} (hA : P φ A) (hA' : ¬ IsZero A)
 
+/-- The one-factor filtration has one factor. -/
+@[simp]
+lemma single_n : (single hA hA').n = 1 :=
+  (rfl)
+
 /-- The steps of `single hA hA'` at its own indices: the step at
 `j : Fin ((single hA hA').n + 1)` is the entry of `![0, A]` at `j`, with `j` carried to `Fin 2`
 along `HNFiltration.single_n`. -/
-@[simp]
+-- `low`, so that `simp` rewrites the steps at `j.castSucc`, `1` and `⊤` by `single_obj_castSucc`,
+-- `single_obj_one` and `single_obj_top`, whose indices the `Fin.cast` would hide
+@[simp low]
 lemma single_obj (j : Fin ((single hA hA').n + 1)) :
     (single hA hA').obj j = ![0, A] (j.cast (congrArg (· + 1) (single_n hA hA'))) :=
   -- the steps of `single hA hA'` are `![0, A]`, by definition, with `n := 1`
@@ -203,6 +210,24 @@ lemma single_phase (j : Fin (single hA hA').n) : (single hA hA').phase j = φ :=
 /-- The one-factor filtration of a nonzero object has a factor. -/
 instance : NeZero (single hA hA').n :=
   ⟨by simp⟩
+
+/-- The step of `single hA hA'` before its factor is the zero object `0`. -/
+@[simp]
+lemma single_obj_castSucc (j : Fin (single hA hA').n) : (single hA hA').obj j.castSucc = 0 := by
+  obtain rfl : j = 0 := Fin.ext (by simpa using j.isLt)
+  simp
+
+/-- The step `E₁` of `single hA hA'`, after its factor, is `A`. -/
+@[simp]
+lemma single_obj_one : (single hA hA').obj 1 = A :=
+  -- `1` is the last step `Fin.last 1` of `![0, A]`, by definition of `single`, with `n := 1`
+  (rfl)
+
+/-- The top step of `single hA hA'`, at the index `⊤`, is `A`. -/
+@[simp]
+lemma single_obj_top : (single hA hA').obj ⊤ = A :=
+  -- `⊤` is the last step `Fin.last 1` of `![0, A]`, by definition of `single`, with `n := 1`
+  (rfl)
 
 end single
 
