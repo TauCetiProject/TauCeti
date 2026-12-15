@@ -75,14 +75,13 @@ theorem ae_eq_zero_of_forall_integral_ofReal_mul_exp_inner_mul_I {F : Measure E}
     refine Measure.ext_of_charFun (funext fun t ↦ sub_eq_zero.mp ?_)
     rw [hp.aemeasurable.charFun_withDensity_ofReal (ae_of_all _ fun _ ↦ le_max_right _ _),
       hn.aemeasurable.charFun_withDensity_ofReal (ae_of_all _ fun _ ↦ le_max_right _ _), ← h t]
-    refine (integral_sub (mul_exp_inner_mul_I hp.ofReal t)
-      (mul_exp_inner_mul_I hn.ofReal t)).symm.trans ?_
+    have hpc : Integrable (fun ω ↦ (p ω : ℂ)) F := hp.ofReal
+    have hnc : Integrable (fun ω ↦ (n ω : ℂ)) F := hn.ofReal
+    refine (integral_sub (mul_exp_inner_mul_I hpc t) (mul_exp_inner_mul_I hnc t)).symm.trans ?_
     -- `beta_reduce` exposes the integrands applied to `ω`.
     exact integral_congr_ae (ae_of_all _ fun ω ↦ by
       beta_reduce
-      rw [← hpn ω, Complex.ofReal_sub, sub_mul]
-      -- The sides agree after unfolding the local definitions `p` and `n`.
-      rfl)
+      rw [← hpn ω, Complex.ofReal_sub, sub_mul])
   -- Equal measures with densities have almost everywhere equal densities.
   have hrn : (fun ω ↦ ENNReal.ofReal (p ω)) =ᵐ[F] fun ω ↦ ENNReal.ofReal (n ω) :=
     (withDensity_eq_iff hp.aemeasurable.ennreal_ofReal hn.aemeasurable.ennreal_ofReal

@@ -82,9 +82,10 @@ theorem exists_spectralRepresentation {P : Measure Ω} [IsFiniteMeasure P]
     set L := (innerSL ℂ (indicatorConstLp 2 MeasurableSet.univ (measure_ne_top P _) (1 : ℂ))).comp
       I.toContinuousLinearMap
     have hL (x : Lp ℂ 2 F) : ∫ ω, I x ω ∂P = L x := by
-      rw [← setIntegral_univ, ← L2.inner_indicatorConstLp_one]
-      -- `L x` is `innerSL ℂ 1_univ (I x)`, which unfolds to `⟪1_univ, I x⟫`.
-      rfl
+      rw [← setIntegral_univ,
+        ← L2.inner_indicatorConstLp_one MeasurableSet.univ (measure_ne_top P _)]
+      simp only [L, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+        innerSL_apply_apply]
     have hker : Submodule.span ℂ (Set.range (expLp F)) ≤ LinearMap.ker (L : Lp ℂ 2 F →ₗ[ℂ] ℂ) :=
       Submodule.span_le.2 <| Set.range_subset_iff.2 fun t ↦ by
         rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hL,
