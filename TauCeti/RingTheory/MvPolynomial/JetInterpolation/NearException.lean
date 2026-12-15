@@ -19,33 +19,28 @@ In degrees three and four, a few counts of double points lie next to the excepti
 Alexander–Hirschowitz theorem, the quartics through `5` points of the plane, `9` points of
 three-space and `14` points of four-space, and the cubics through `7` points of four-space.
 Brambilla and Ottaviani start the Horace induction in degrees three and four from these
-neighbouring counts, which they check by computer: at each of them, some configuration of double
-points has the expected rank. This file proves these facts in affine first-jet form. For each listed
-quadruple `(r, d, q, ρ)`, there are `q` distinct points of `kʳ`, over every field `k` of
-characteristic zero, whose first-jet matrix in degree `d` has rank
-`ρ = min ((r + d).choose d) (q (r + 1))`, the largest rank the matrix can have
-(`TauCeti.rank_firstJetMatrix_le`):
+neighbouring counts and from a few small cubic cases in the plane and in three-space: at each of
+them, some configuration of double points has the expected rank.
+This file proves these facts in affine first-jet form. For each listed quadruple `(r, d, q, ρ)`,
+there are `q` distinct points of `kʳ`, over every field `k` of characteristic zero, whose first-jet
+matrix in degree `d` has rank `ρ = min ((r + d).choose d) (q (r + 1))`, the largest rank the
+matrix can have (`TauCeti.rank_firstJetMatrix_le`):
 
-* cubics, with `(r, q) = (2, 3), (2, 4), (3, 5), (4, 6), (4, 8)` and `ρ = 9, 10, 20, 30, 35`;
-* quartics, with `(r, q) = (2, 4), (2, 6), (3, 8), (3, 10), (4, 13), (4, 15)` and
-  `ρ = 12, 15, 32, 35, 65, 70`.
+* cubics, with `(r, q) = (2, 3), (2, 4), (3, 5)`, small cases in the plane and in three-space, and
+  `(r, q) = (4, 6), (4, 8)`, the neighbours of the exception `(4, 7)`, with `ρ = 9, 10, 20, 30, 35`;
+* quartics, with `(r, q) = (2, 4), (2, 6), (3, 8), (3, 10), (4, 13), (4, 15)`, the neighbours of
+  the exceptions `(2, 5)`, `(3, 9)` and `(4, 14)`, with `ρ = 12, 15, 32, 35, 65, 70`.
 
 The points have natural coordinates at most `3`. Their first-jet matrix `A` has natural entries,
 and the bound `ρ ≤ rank A` is witnessed modulo the prime `101`: a square submatrix of size `ρ` of
-`A` has a left inverse modulo `101`, so it is invertible over `ZMod 101`, and the rank of an
-integer matrix over `ZMod 101` is at most its rank over a field of characteristic zero
-(`Matrix.rank_map_le_rank_map_of_ker_le`). The submatrix keeps all the jet rows when there are at
-most as many conditions as monomials, and all the monomial columns otherwise.
+`A` is invertible over `ZMod 101`, so `A` has rank at least `ρ` over every field of characteristic
+zero (`Matrix.le_rank_map_intCast_of_isUnit_submatrix`). The submatrix keeps all the jet rows when
+there are at most as many conditions as monomials, and all the monomial columns otherwise.
 
-The certificate is found and checked by the kernel. Row reduction modulo `101` of the matrix of
-natural numbers, written with lists, selects the pivot columns and the inverse of the
-corresponding submatrix; this computation is not proved correct. Its output is then checked by
-`decide +kernel`, as the equation `C * B = 1` between the packed matrices of
-`TauCeti.PackedMatrix` of the inverse `C` and the submatrix `B`, whose product the kernel
-evaluates on binary representations; only this check enters the proofs. The verified
-elimination `TauCeti.rowReduce` is not used for the search: its body is not exposed to other
-modules, and it carries rows as functions, whose entries the kernel would recompute after every
-step, where lists of natural numbers keep them evaluated.
+The pivot columns and the inverse modulo `101` of the submatrix are computed by an unverified
+list-based row reduction; only the identity `C * B = 1` between the packed matrices
+(`TauCeti.PackedMatrix`) of the inverse `C` and the submatrix `B`, checked by `decide +kernel`,
+enters the proofs.
 
 ## Main results
 
@@ -110,74 +105,33 @@ private theorem firstJetMatrix_expCol {R : Type*} [CommSemiring R] (P : Fin q �
 
 end Entries
 
-/-! ### Rank lower bounds from certificates modulo a prime -/
+/-! ### Invertibility modulo a prime from packed certificates -/
 
 section Certificate
 
-variable {K : Type*} [Field K] [CharZero K] {q r : ℕ}
+variable {q r : ℕ}
 
-/-- If a square submatrix of size `t` of the first-jet matrix of a configuration with natural
-coordinates is invertible modulo a prime `p`, the first-jet matrix of the configuration over a
-field of characteristic zero has rank at least `t`. -/
-private theorem le_rank_firstJetMatrix_of_isUnit_submatrix (p : ℕ) [Fact p.Prime]
-    (P : Fin q → Fin r → ℕ) (d t : ℕ) (e : Fin t → Fin q × Option (Fin r))
-    (c : Fin t → {s : Fin r →₀ ℕ // s.degree ≤ d})
-    (h : IsUnit ((firstJetMatrix (fun i j ↦ (P i j : ZMod p)) d).submatrix e c)) :
-    t ≤ (firstJetMatrix (fun i j ↦ (P i j : K)) d).rank := by
-  have hmapK : (firstJetMatrix (fun i j ↦ (P i j : ℤ)) d).map (Int.castRingHom K) =
-      firstJetMatrix (fun i j ↦ (P i j : K)) d := by
-    rw [firstJetMatrix_map]
-    simp
-  have hmapP : (firstJetMatrix (fun i j ↦ (P i j : ℤ)) d).map (Int.castRingHom (ZMod p)) =
-      firstJetMatrix (fun i j ↦ (P i j : ZMod p)) d := by
-    rw [firstJetMatrix_map]
-    simp
-  have hker : RingHom.ker (Int.castRingHom K) ≤ RingHom.ker (Int.castRingHom (ZMod p)) := by
-    rw [(RingHom.injective_iff_ker_eq_bot _).1 (Int.cast_injective (α := K))]
-    exact bot_le
-  calc t = ((firstJetMatrix (fun i j ↦ (P i j : ZMod p)) d).submatrix e c).rank := by
-        rw [Matrix.rank_of_isUnit _ h, Fintype.card_fin]
-    _ ≤ (firstJetMatrix (fun i j ↦ (P i j : ZMod p)) d).rank := Matrix.rank_submatrix_le _ _ _
-    _ ≤ (firstJetMatrix (fun i j ↦ (P i j : K)) d).rank := by
-      rw [← hmapK, ← hmapP]
-      exact Matrix.rank_map_le_rank_map_of_ker_le _ _ _ hker
+/-- The first-jet matrix of a configuration with natural coordinates over a commutative ring is the
+image of the integer first-jet matrix of the configuration. -/
+private theorem map_firstJetMatrix_intCast {R : Type*} [CommRing R] (P : Fin q → Fin r → ℕ)
+    (d : ℕ) : (firstJetMatrix (fun i j ↦ (P i j : ℤ)) d).map (Int.castRingHom R) =
+      firstJetMatrix (fun i j ↦ (P i j : R)) d := by
+  rw [firstJetMatrix_map]
+  simp
 
-/-- A rank lower bound from a packed left inverse modulo `p` of the square matrix whose entry
-`(i, k)` is the first-jet entry at the row `e i` and the exponent function `a k`. -/
-private theorem le_rank_firstJetMatrix_of_mul_ofFn_eq_one (p : ℕ) [Fact p.Prime]
-    (P : Fin q → Fin r → ℕ) (d t : ℕ) (e : ℕ → Fin q × Option (Fin r)) (a : ℕ → Fin r → ℕ)
-    (g : PackedMatrix p t)
-    (hg : g * PackedMatrix.ofFn p t
-      (fun i k ↦ jetEntry (P (e i).1) (e i).2 (truncExp d (a k))) = 1) :
-    t ≤ (firstJetMatrix (fun i j ↦ (P i j : K)) d).rank := by
-  refine le_rank_firstJetMatrix_of_isUnit_submatrix p P d t (fun i ↦ e i) (fun k ↦ expCol d (a k))
-    ((Matrix.isUnit_iff_isUnit_det _).2 (Matrix.isUnit_det_of_left_inverse
-      (B := PackedMatrix.toMatrix (ZMod p) g) ?_))
-  convert congrArg (PackedMatrix.toMatrix (ZMod p)) hg using 1
-  · rw [PackedMatrix.toMatrix_mul]
-    congr 1
-    ext i k
-    simp [firstJetMatrix_expCol]
-  · rw [PackedMatrix.toMatrix_one]
+/-- A packed matrix with a packed left inverse modulo `p` is invertible over `ZMod p`. -/
+private theorem isUnit_toMatrix_of_mul_eq_one {p t : ℕ} [NeZero p] {g B : PackedMatrix p t}
+    (h : g * B = 1) : IsUnit (PackedMatrix.toMatrix (ZMod p) B) :=
+  (Matrix.isUnit_iff_isUnit_det _).2 (Matrix.isUnit_det_of_left_inverse
+    (B := PackedMatrix.toMatrix (ZMod p) g) (by
+      rw [← PackedMatrix.toMatrix_mul, h, PackedMatrix.toMatrix_one]))
 
-/-- A rank lower bound from a packed left inverse modulo `p` of the square matrix whose entry
-`(i, k)` is the first-jet entry at the row `e k` and the exponent function `a i`, the transpose
-of a square submatrix of the first-jet matrix. -/
-private theorem le_rank_firstJetMatrix_of_mul_ofFn_transpose_eq_one (p : ℕ) [Fact p.Prime]
-    (P : Fin q → Fin r → ℕ) (d t : ℕ) (e : ℕ → Fin q × Option (Fin r)) (a : ℕ → Fin r → ℕ)
-    (g : PackedMatrix p t)
-    (hg : g * PackedMatrix.ofFn p t
-      (fun i k ↦ jetEntry (P (e k).1) (e k).2 (truncExp d (a i))) = 1) :
-    t ≤ (firstJetMatrix (fun i j ↦ (P i j : K)) d).rank := by
-  refine le_rank_firstJetMatrix_of_isUnit_submatrix p P d t (fun k ↦ e k) (fun i ↦ expCol d (a i))
-    ((Matrix.isUnit_transpose _).1 ((Matrix.isUnit_iff_isUnit_det _).2
-      (Matrix.isUnit_det_of_left_inverse (B := PackedMatrix.toMatrix (ZMod p) g) ?_)))
-  convert congrArg (PackedMatrix.toMatrix (ZMod p)) hg using 1
-  · rw [PackedMatrix.toMatrix_mul]
-    congr 1
-    ext i k
-    simp [firstJetMatrix_expCol]
-  · rw [PackedMatrix.toMatrix_one]
+/-- Swapping the two indices of the entry function of a packed matrix transposes its matrix. -/
+private theorem toMatrix_ofFn_swap {p t : ℕ} [NeZero p] (f : ℕ → ℕ → ℕ) :
+    PackedMatrix.toMatrix (ZMod p) (PackedMatrix.ofFn p t fun i k ↦ f k i) =
+      (PackedMatrix.toMatrix (ZMod p) (PackedMatrix.ofFn p t f)).transpose := by
+  ext i k
+  simp
 
 end Certificate
 
@@ -242,7 +196,32 @@ private def certInv (cert : List ℕ × List (List ℕ)) (i k : ℕ) : ℕ :=
 private def certPiv (cert : List ℕ × List (List ℕ)) (k : ℕ) : ℕ :=
   cert.1.getD k 0
 
+/-- The packed matrix of the entries of `jetTable` at the rows `ρ i` and the columns `c k` is, over
+`ZMod p`, a square submatrix of the first-jet matrix. -/
+private theorem toMatrix_ofFn_jetTable {q r d : ℕ} (p t : ℕ) [NeZero p] (hq : 0 < q)
+    (pts : List (List ℕ)) (ρ c : ℕ → ℕ) :
+    PackedMatrix.toMatrix (ZMod p)
+        (PackedMatrix.ofFn p t fun i k ↦ jetTable q r d hq pts (ρ i) (c k)) =
+      (firstJetMatrix (fun i j ↦ (pointsOf q r pts i j : ZMod p)) d).submatrix
+        (fun i : Fin t ↦ rowOf q r hq (ρ i)) (fun k : Fin t ↦ expCol d (expOf r d (c k))) := by
+  ext i k
+  simp [jetTable, firstJetMatrix_expCol]
+
 variable {K : Type*} [Field K] [CharZero K]
+
+/-- A configuration with distinct natural points whose first-jet matrix has a square submatrix of
+the maximal size `t` invertible modulo `101` attains the maximal rank `t` over `K`. -/
+private theorem exists_rank_eq_of_isUnit {q r d t : ℕ} {pts : List (List ℕ)}
+    (hinj : Function.Injective (pointsOf q r pts)) (ht : min ((d + r).choose r) (q * (r + 1)) = t)
+    (e : Fin t → Fin q × Option (Fin r)) (c : Fin t → {s : Fin r →₀ ℕ // s.degree ≤ d})
+    (h : IsUnit ((firstJetMatrix (fun i j ↦ (pointsOf q r pts i j : ZMod 101)) d).submatrix e c)) :
+    ∃ P : Fin q → Fin r → K, Function.Injective P ∧ (firstJetMatrix P d).rank = t := by
+  have : Fact (Nat.Prime 101) := ⟨by norm_num⟩
+  refine ⟨fun i j ↦ (pointsOf q r pts i j : K), (Nat.cast_injective.comp_left).comp hinj,
+    le_antisymm ?_ ?_⟩
+  · simpa [ht] using rank_firstJetMatrix_le (fun i j ↦ (pointsOf q r pts i j : K)) d
+  · rw [← map_firstJetMatrix_intCast] at h ⊢
+    exact Matrix.le_rank_map_intCast_of_isUnit_submatrix _ e c h
 
 /-- A configuration whose first-jet matrix has a square submatrix of size `t` with all the jet
 rows, certified invertible modulo `101` by `cert`, attains the maximal rank `t`. -/
@@ -252,12 +231,9 @@ private theorem exists_rank_eq_of_cert_rows {q r d t : ℕ} (hq : 0 < q) (pts : 
     (hcert : PackedMatrix.ofFn 101 t (certInv cert) *
       PackedMatrix.ofFn 101 t (fun i k ↦ jetTable q r d hq pts i (certPiv cert k)) = 1) :
     ∃ P : Fin q → Fin r → K, Function.Injective P ∧ (firstJetMatrix P d).rank = t := by
-  have : Fact (Nat.Prime 101) := ⟨by norm_num⟩
-  refine ⟨fun i j ↦ (pointsOf q r pts i j : K), (Nat.cast_injective.comp_left).comp hinj,
-    le_antisymm ?_ ?_⟩
-  · simpa [ht] using rank_firstJetMatrix_le (fun i j ↦ (pointsOf q r pts i j : K)) d
-  · exact le_rank_firstJetMatrix_of_mul_ofFn_eq_one 101 _ d t (rowOf q r hq)
-      (fun k ↦ expOf r d (certPiv cert k)) _ hcert
+  have h := isUnit_toMatrix_of_mul_eq_one hcert
+  rw [toMatrix_ofFn_jetTable 101 t hq pts (fun i ↦ i) (certPiv cert)] at h
+  exact exists_rank_eq_of_isUnit hinj ht _ _ h
 
 /-- A configuration whose first-jet matrix has a square submatrix of size `t` with all the
 monomial columns, certified invertible modulo `101` by `cert` applied to its transpose, attains
@@ -268,12 +244,10 @@ private theorem exists_rank_eq_of_cert_cols {q r d t : ℕ} (hq : 0 < q) (pts : 
     (hcert : PackedMatrix.ofFn 101 t (certInv cert) *
       PackedMatrix.ofFn 101 t (fun i k ↦ jetTable q r d hq pts (certPiv cert k) i) = 1) :
     ∃ P : Fin q → Fin r → K, Function.Injective P ∧ (firstJetMatrix P d).rank = t := by
-  have : Fact (Nat.Prime 101) := ⟨by norm_num⟩
-  refine ⟨fun i j ↦ (pointsOf q r pts i j : K), (Nat.cast_injective.comp_left).comp hinj,
-    le_antisymm ?_ ?_⟩
-  · simpa [ht] using rank_firstJetMatrix_le (fun i j ↦ (pointsOf q r pts i j : K)) d
-  · exact le_rank_firstJetMatrix_of_mul_ofFn_transpose_eq_one 101 _ d t
-      (fun k ↦ rowOf q r hq (certPiv cert k)) (expOf r d) _ hcert
+  have h := isUnit_toMatrix_of_mul_eq_one hcert
+  rw [toMatrix_ofFn_swap (fun k i ↦ jetTable q r d hq pts (certPiv cert k) i),
+    toMatrix_ofFn_jetTable 101 t hq pts (certPiv cert) (fun i ↦ i), Matrix.isUnit_transpose] at h
+  exact exists_rank_eq_of_isUnit hinj ht _ _ h
 
 end Computation
 
@@ -418,8 +392,9 @@ private theorem exists_rank_eq_4415 :
 `ρ = min ((r + d).choose d) (q (r + 1))`: when `ρ = q (r + 1)` the values and first derivatives
 at the points can be prescribed in degree at most `d`, and when `ρ = (r + d).choose d` no nonzero
 polynomial of degree at most `d` vanishes together with its first derivatives at all of them. The
-counts are the neighbours of the exceptional counts of the Alexander–Hirschowitz theorem in
-degrees three and four (Brambilla–Ottaviani, §§5, 6). -/
+quartic counts and the cubic counts in four-space are the neighbours of the exceptional counts of
+the Alexander–Hirschowitz theorem in degrees three and four; the cubic counts in the plane and in
+three-space are small cases of the induction for cubics (Brambilla–Ottaviani, §§5, 6). -/
 theorem exists_injective_rank_firstJetMatrix_eq_of_mem :
     ∀ t ∈ [(2, 3, 3, 9), (2, 3, 4, 10), (3, 3, 5, 20), (4, 3, 6, 30), (4, 3, 8, 35),
       (2, 4, 4, 12), (2, 4, 6, 15), (3, 4, 8, 32), (3, 4, 10, 35), (4, 4, 13, 65),
