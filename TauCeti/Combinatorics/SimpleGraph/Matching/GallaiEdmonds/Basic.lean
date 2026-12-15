@@ -44,6 +44,7 @@ but deletes its edges. The isolated vertex `a` is missed by every matching, so i
   adjacent to a vertex of `D(G)`.
 * `SimpleGraph.gallaiEdmondsD_eq_empty_iff`: on a finite vertex type, `D(G)` is empty if and only if
   `G` has a perfect matching.
+* `SimpleGraph.Iso.apply_mem_gallaiEdmondsD_iff`: `D(G)` is invariant under graph isomorphisms.
 * `SimpleGraph.matchingNum_deleteIncidenceSet_add_one`,
   `SimpleGraph.gallaiEdmondsD_deleteIncidenceSet`, `SimpleGraph.gallaiEdmondsA_deleteIncidenceSet`
   and `SimpleGraph.gallaiEdmondsC_deleteIncidenceSet`: **the stability lemma**. On a finite vertex
@@ -163,6 +164,27 @@ theorem gallaiEdmondsD_eq_empty_iff [Finite V] :
     rw [hM.2.verts_eq_univ] at h
     rw [eq_of_subset_of_ncard_le (subset_univ _) h.ge]
     exact mem_univ v
+
+/-! ### Invariance under isomorphisms -/
+
+section Iso
+
+variable {W : Type*} {H : SimpleGraph W}
+
+/-- An isomorphism carries a vertex of `D(G)` to a vertex of `D(H)`: it maps a maximum matching
+missing the vertex to one missing its image. -/
+private lemma Iso.apply_mem_gallaiEdmondsD (f : G ≃g H) (hv : v ∈ G.gallaiEdmondsD) :
+    f v ∈ H.gallaiEdmondsD := by
+  obtain ⟨M, hM, hvM⟩ := hv
+  exact ⟨M.map f.toHom, (f.isMaximumMatching_map M).mpr hM, by simpa using hvM⟩
+
+/-- The set `D` of the Gallai–Edmonds decomposition is invariant under graph isomorphisms. -/
+@[simp]
+theorem Iso.apply_mem_gallaiEdmondsD_iff (f : G ≃g H) :
+    f v ∈ H.gallaiEdmondsD ↔ v ∈ G.gallaiEdmondsD :=
+  ⟨fun h ↦ by simpa using f.symm.apply_mem_gallaiEdmondsD h, f.apply_mem_gallaiEdmondsD⟩
+
+end Iso
 
 /-! ### The stability lemma -/
 
