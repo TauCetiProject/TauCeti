@@ -28,8 +28,8 @@ punctured disc about `0` free (`TauCeti.IsOmegaContinuable.mono`).
 
 ## Main results
 
-* `TauCeti.IsOmegaContinuable.of_differentiableOn`: holomorphic functions on a neighbourhood of
-  `ℂ \ Ω` are `Ω`-continuable.
+* `TauCeti.IsOmegaContinuable.of_differentiableOn`: a function holomorphic on an open set
+  containing both `ℂ \ Ω` and a disc about `0` that meets `Ω` at most in `0` is `Ω`-continuable.
 * `TauCeti.IsOmegaContinuable.mono`: monotonicity in `Ω`.
 
 ## References
