@@ -10,6 +10,8 @@ module
 -- notation, the coercion of an element of `GL n R` to a function on indices, and
 -- `Matrix.GeneralLinearGroup.det`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+-- The elliptic conjugacy obstruction is stated in terms of the characteristic polynomial.
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 -- `Subgroup.index` occurs in the statements below.
 public import Mathlib.GroupTheory.Index
 -- `Matrix.BlockTriangular` occurs in the statement of `TauCeti.blockTriangular_id_iff`.
@@ -19,6 +21,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 -- Non-public: the order of `GL₂` over a finite field, and the number of units of a finite field,
 -- are used only inside the counting proofs, so downstream importers do not pay for them.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
 
 /-!
@@ -183,6 +186,20 @@ variable {R}
 theorem mem_iff {g : GL (Fin 2) R} :
     g ∈ GL2Borel R ↔ (g : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 :=
   UpperTriangularGroup.mem_iff.trans blockTriangular_id_iff
+
+/-- No conjugate of an invertible two-by-two matrix over a commutative ring with irreducible
+characteristic polynomial lies in the upper-triangular subgroup. -/
+theorem conj_notMem_of_irreducible_charpoly {g : GL (Fin 2) R} (hg : Irreducible g.val.charpoly)
+    (y : GL (Fin 2) R) : y * g * y⁻¹ ∉ GL2Borel R := by
+  intro hy
+  let A := (y * g * y⁻¹).val
+  have hA : Irreducible A.charpoly := by simpa [A, Matrix.coe_units_inv] using hg
+  obtain ⟨j, i, hj, hi, hne⟩ := Matrix.exists_ne_zero_of_irreducible_charpoly
+    (p := fun j : Fin 2 ↦ j = 1) hA ⟨1, rfl⟩ ⟨0, by decide⟩
+  have hi0 : i = 0 := by fin_cases i <;> simp_all
+  subst j
+  subst i
+  exact hne (mem_iff.mp hy)
 
 /-- The lower-left entry of an element of the Borel subgroup vanishes. -/
 @[simp]

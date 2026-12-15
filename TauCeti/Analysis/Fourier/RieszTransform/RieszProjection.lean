@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 public import Mathlib.Algebra.Star.StarProjection
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Indicator
 import TauCeti.Analysis.Fourier.LpSpace

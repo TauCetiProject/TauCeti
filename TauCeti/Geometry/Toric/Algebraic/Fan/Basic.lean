@@ -221,6 +221,11 @@ def ofCone (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) : Fan i where
 theorem mem_ofCone_cones (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
     τ ∈ (ofCone hi hσ).cones ↔ τ.IsFaceOf σ := Iff.rfl
 
+/-- The fan of a single toric cone is nonempty, as it contains the cone itself. -/
+instance nonempty_cones_ofCone (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
+    Nonempty (ofCone hi hσ).cones :=
+  ⟨⟨σ, (mem_ofCone_cones hi hσ).2 (PointedCone.IsFaceOf.refl σ)⟩⟩
+
 /-- The support of the fan of a cone is that cone. -/
 @[simp]
 theorem support_ofCone (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :

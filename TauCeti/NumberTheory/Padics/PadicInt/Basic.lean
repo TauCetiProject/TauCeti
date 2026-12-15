@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.ProfiniteRing
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.Topology.Algebra.Ring.Compact
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Operations
@@ -212,11 +213,9 @@ theorem isUnit_natCast_of_coprime {n : ℕ} (h : p.Coprime n) : IsUnit (n : ℤ_
 
 /-- The order of a finite `ℓ`-group is a unit in `ℤ_p` for a prime `ℓ ≠ p`. -/
 theorem isUnit_natCard_of_isPGroup {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p) {S : Type*} [Group S]
-    [Finite S] (hS : IsPGroup ℓ S) : IsUnit (Nat.card S : ℤ_[p]) := by
-  obtain ⟨e, he⟩ := hS.exists_card_eq
-  rw [he, Nat.cast_pow]
-  exact (isUnit_natCast_of_coprime
-    ((Nat.coprime_primes Fact.out Fact.out).mpr (Ne.symm hℓ))).pow e
+    [Finite S] (hS : IsPGroup ℓ S) : IsUnit (Nat.card S : ℤ_[p]) :=
+  hS.isUnit_natCard
+    (isUnit_natCast_of_coprime ((Nat.coprime_primes Fact.out Fact.out).mpr (Ne.symm hℓ)))
 
 /-- Every prime number `ℓ` is a unit in `ℤ_p` or generates a maximal ideal of `ℤ_p`: it is a unit
 for `ℓ ≠ p` and generates the maximal ideal for `ℓ = p`. -/

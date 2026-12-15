@@ -192,7 +192,7 @@ theorem grassmannianChartMap_comp {U V W : X.affineOpens} (hWV : W.val ≤ V.val
   have hf := isBaseChange_restriction (E := E) hVU
   have hg := isBaseChange_restriction (E := E) hWV
   rw [grassmannianChartMap_eq, grassmannianChartMap_eq, grassmannianChartMap_eq,
-    IsBaseChange.grassmannianSchemeHom_comp hf hg (hf.comp hg)]
+    IsBaseChange.grassmannianSchemeHom_comp hf hg]
   refine IsBaseChange.grassmannianSchemeHom_congr _ k _ (LinearMap.ext fun s ↦ ?_)
   simp only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, Function.comp_apply,
     sectionsRestrictionLinearMap_apply]
