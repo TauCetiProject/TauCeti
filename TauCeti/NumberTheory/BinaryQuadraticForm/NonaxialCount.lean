@@ -274,18 +274,16 @@ theorem nonaxialCount_eq_zero_of_lt_sqrt_div_two (hq : IsReducedForm q) {d : ℕ
     (hdiscr : q.discrim = -d) {t : ℝ} (ht : t < √d / 2) : q.nonaxialCount t = 0 :=
   nonaxialCount_eq_zero_of_lt hq (ht.trans_le (hq.sqrt_div_two_le_c hdiscr))
 
-/-- Completing the square: for a form of discriminant `-d` with `a ≠ 0`,
-`q(m, n) = a (m + b n / (2 a))² + (d / (4 a)) n²`. -/
+/-- Completing the square (`eval_eq_mul_add_sq_sub`) for an integral form of discriminant `-d`
+with `a ≠ 0`, read over `ℝ`: `q(m, n) = a (m + b n / (2 a))² + (d / (4 a)) n²`. -/
 private theorem cast_eval_eq (ha : q.a ≠ 0) {d : ℕ} (hdiscr : q.discrim = -d) (m n : ℤ) :
     (q.eval m n : ℝ) = q.a * (m + q.b * n / (2 * q.a)) ^ 2 + d / (4 * q.a) * n ^ 2 := by
-  have hdR : (d : ℝ) = 4 * q.a * q.c - q.b ^ 2 := by
-    have h : (q.b ^ 2 - 4 * q.a * q.c : ℝ) = -d := by
-      exact_mod_cast (show q.b ^ 2 - 4 * q.a * q.c = -(d : ℤ) by
-        rw [← hdiscr, discrim_def, discrim])
-    linarith
-  have ha' : (q.a : ℝ) ≠ 0 := by exact_mod_cast ha
-  simp only [eval_def, Int.cast_add, Int.cast_mul, Int.cast_pow, hdR]
-  field_simp
+  have h := (q.map (Int.castRingHom ℝ)).eval_eq_mul_add_sq_sub (by simpa using ha) (m : ℝ) n
+  have hm := eval_map (Int.castRingHom ℝ) q m n
+  simp only [eq_intCast] at hm
+  simp only [hm, map_a, map_b, discrim_map, hdiscr, eq_intCast, Int.cast_neg,
+    Int.cast_natCast] at h
+  rw [h]
   ring
 
 /-- `∫₀^A N_q(t) dt = ∑ (A - q(m, n))`, the sum over the counted points with `q(m, n) ≤ A`. -/
