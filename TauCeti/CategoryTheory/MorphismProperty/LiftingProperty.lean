@@ -88,6 +88,7 @@ lemma llp_inverseImage_under_forget (W : MorphismProperty C)
     have := hi j hp
     have sq' : CommSq (CategoryTheory.Under.homMk a rfl : X ⟶ CategoryTheory.Under.mk (X.hom ≫ a))
         i j (CategoryTheory.Under.homMk b rfl) := ⟨CategoryTheory.Under.UnderMorphism.ext sq.w⟩
+    -- Under.forget maps a morphism to its right component, including both composites.
     exact ⟨⟨{ l := sq'.lift.right
               fac_left := congrArg (CategoryTheory.Under.forget A).map sq'.fac_left
               fac_right := congrArg (CategoryTheory.Under.forget A).map sq'.fac_right }⟩⟩

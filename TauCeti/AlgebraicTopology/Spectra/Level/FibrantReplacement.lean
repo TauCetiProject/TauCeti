@@ -178,6 +178,7 @@ theorem isOmegaSpectrum_mapFactorizationData_Z_iff
   have := hf n
   have : SSet.IsWeakHomotopyEquivalence (((evaluation n).map D.i).right ≫
       ((evaluation n).map sq.lift).right) := by
+    -- The composite functor maps each arrow to the right component of its level map.
     have fac : ((evaluation n).map D.i).right ≫ ((evaluation n).map sq.lift).right =
         ((evaluation n).map f).right ≫ ((evaluation n).map D'.i).right :=
       ((CommSq.mk sq.fac_left).map (evaluation n ⋙ PointedSSet.forgetBasepoint)).w
