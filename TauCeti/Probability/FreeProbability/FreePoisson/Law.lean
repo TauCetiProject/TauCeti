@@ -33,7 +33,6 @@ form a convolution semigroup in the rate: `π_{r, c} ⊞ π_{r', c} = π_{r + r'
   only if it is a free Poisson element of rate `r` and jump size `c`.
 * `MeasureTheory.Measure.freePoisson_freeConv_freePoisson` and
   `MeasureTheory.Measure.freeConvPow_freePoisson`: free convolutions of free Poisson laws.
-* `TauCeti.Probability.integral_id_freePoisson`: the mean of `π_{r, c}` is `r c`.
 
 ## References
 
@@ -119,11 +118,3 @@ theorem freeConvPow_freePoisson (r : ℝ≥0) (c : ℝ) (N : ℕ) :
   ring
 
 end MeasureTheory.Measure
-
-namespace TauCeti.Probability
-
-/-- The mean of the free Poisson law of rate `r` and jump size `c` is `r * c`. -/
-theorem integral_id_freePoisson (r : ℝ≥0) (c : ℝ) : ∫ x, x ∂freePoisson r c = r * c := by
-  rw [← Measure.freeCumulant_one, Measure.freeCumulant_freePoisson r c one_ne_zero, pow_one]
-
-end TauCeti.Probability

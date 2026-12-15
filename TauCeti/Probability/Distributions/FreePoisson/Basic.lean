@@ -35,6 +35,7 @@ with an integrable singularity at `t = 0` when `r = 1`.
 
 * `TauCeti.Probability.freePoisson_map_const_mul`: dilating `π_{r, c}` by `d` gives `π_{r, d c}`.
 * `TauCeti.Probability.marchenkoPastur_eq_freePoisson`: `MP_y = π_{1/y, y}` for `y ≠ 0`.
+* `TauCeti.Probability.integral_id_freePoisson`: the mean of `π_{r, c}` is `r c`.
 * `TauCeti.Probability.freePoisson_one_eq_withDensity`: the atom and the density of `π_{r, 1}`.
 * `TauCeti.Probability.support_freePoisson_one`: the support of `π_{r, 1}`.
 * `TauCeti.Probability.isCompact_support_freePoisson`: free Poisson laws are compactly supported.
@@ -99,6 +100,11 @@ theorem marchenkoPastur_eq_freePoisson {y : ℝ≥0} (hy : y ≠ 0) :
   have hy' : (y : ℝ) ≠ 0 := mod_cast hy
   rw [freePoisson_def, inv_inv, NNReal.coe_inv, inv_mul_cancel₀ hy']
   simp
+
+/-- The mean of the free Poisson law of rate `r` and jump size `c` is `r * c`. -/
+theorem integral_id_freePoisson (r : ℝ≥0) (c : ℝ) : ∫ x, x ∂freePoisson r c = r * c := by
+  rw [freePoisson_def, integral_map (by fun_prop) (by fun_prop), integral_const_mul,
+    integral_id_marchenkoPastur, mul_one]
 
 /-- The free Poisson law of rate `r` and jump size `c` is concentrated on the interval between
 `0` and `c (1 + √r) ^ 2`. -/
