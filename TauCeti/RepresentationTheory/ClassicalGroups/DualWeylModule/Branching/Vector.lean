@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Branching vector and branching kernel for `GL_{N+1} ↓ GL_N × GL_1`
@@ -92,32 +93,6 @@ theorem branchVector_def (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
         (ssytFilling (BoundedSSYT.highestWeight κ (hκ.trans (Nat.le_succ N)))) :=
   (rfl)
 
-/-- If every leading `μ.colLen j × μ.colLen j` submatrix of `M` is upper- or lower-triangular with
-`1`s on the diagonal, then the highest-weight bideterminant of `μ` evaluates to `1` at `M`. -/
-private theorem eval_bideterminant_highestWeight_eq_one {M : Matrix (Fin (N + 1)) (Fin n) R}
-    {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ N + 1) (hμn : μ.colLen 0 ≤ n)
-    (hdiag : ∀ {j : ℕ} (a : Fin (μ.colLen j)),
-      M (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) a)
-        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμn) a) = 1)
-    (htri : (∀ {j : ℕ} (a b : Fin (μ.colLen j)), b < a →
-        M (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) a)
-          (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμn) b) = 0) ∨
-      (∀ {j : ℕ} (a b : Fin (μ.colLen j)), a < b →
-        M (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) a)
-          (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμn) b) = 0)) :
-    eval (fun p ↦ M p.1 p.2)
-      (bideterminant R μ hμn (ssytFilling (BoundedSSYT.highestWeight μ hμ))) = 1 := by
-  rw [bideterminant_eq_prod_range R μ hμn _ (hK := le_rfl), map_prod]
-  refine Finset.prod_eq_one fun j _ ↦ ?_
-  rw [eval_columnMinor_highestWeight]
-  rcases htri with hup | hlo
-  · rw [Matrix.det_of_isUpperTriangular fun a b hab ↦ by
-      rw [Matrix.submatrix_apply]; exact hup a b hab]
-    exact Finset.prod_eq_one fun a _ ↦ by rw [Matrix.submatrix_apply]; exact hdiag a
-  · rw [Matrix.det_of_isLowerTriangular _ fun a b hab ↦ by
-      rw [Matrix.submatrix_apply]; exact hlo a b hab]
-    exact Finset.prod_eq_one fun a _ ↦ by rw [Matrix.submatrix_apply]; exact hdiag a
-
 /-- The branching vector `branchVector R` is nonzero over every nontrivial commutative ring `R`. -/
 theorem branchVector_ne_zero [Nontrivial R] (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
     (hγn : γ.colLen 0 ≤ n) (hκn : κ.colLen 0 ≤ n) :
@@ -146,20 +121,20 @@ theorem branchVector_ne_zero [Nontrivial R] (hγ : γ.colLen 0 ≤ N + 1) (hκ :
         (Fin.castLE ((γ.colLen_anti 0 j (Nat.zero_le j)).trans hγ) a)
         (Fin.castLE ((γ.colLen_anti 0 j (Nat.zero_le j)).trans hγn) b) =
         if (a : ℕ) = b ∨ (b : ℕ) + 1 = a then 1 else 0 := fun {j} a b ↦ by
-    simp only [Matrix.mul_apply, Matrix.submatrix_apply, id_eq, Matrix.one_apply, ite_mul, one_mul,
-      zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+    rw [← Equiv.coe_refl (α := Fin (N + 1)), Matrix.one_submatrix_mul]
+    simp only [Matrix.submatrix_apply, Function.comp_apply, Equiv.refl_symm, Equiv.refl_apply,
+      id_eq]
     set a' : Fin (N + 1) := Fin.castLE ((γ.colLen_anti 0 j (Nat.zero_le j)).trans hγ) a
     rcases Nat.eq_zero_or_pos (a : ℕ) with ha0 | hapos
     · have ha'0 : a' = 0 := Fin.ext ha0
-      have hrot : (finRotate (N + 1)).symm a' = Fin.last N := by
-        rw [ha'0, finRotate_symm_apply]; exact Fin.ext (by simp)
-      simp only [hrot, y, ↓reduceIte, Fin.val_castLE, ha0]; exact if_congr (by omega) rfl rfl
+      simp only [ha'0, Fin.finRotate_symm_zero, y, ↓reduceIte, Fin.val_castLE, ha0]
+      exact if_congr (by omega) rfl rfl
     · have hrot : ((finRotate (N + 1)).symm a' : ℕ) = (a : ℕ) - 1 := by
-        rw [finRotate_symm_apply, Fin.val_sub_one_of_ne_zero (Fin.ne_of_val_ne (i := a') hapos.ne'),
-          Fin.val_castLE]
+        rw [coe_finRotate_symm_of_ne_zero (Fin.ne_of_val_ne (i := a') hapos.ne'), Fin.val_castLE]
       have hne : (finRotate (N + 1)).symm a' ≠ Fin.last N := Fin.ne_of_val_ne <| by
         have haN : (a : ℕ) < N + 1 := a'.isLt; simp only [hrot, Fin.val_last]; omega
-      simp only [y, hne, ↓reduceIte, hrot, Fin.val_castLE]; exact if_congr (by omega) rfl rfl
+      simp only [y, hne, ↓reduceIte, hrot, Fin.val_castLE]
+      exact if_congr (by omega) rfl rfl
   have hγ_eval : eval (fun p ↦ y p.1 p.2)
       (mvPolynomialMulLeft ((1 : Matrix (Fin (N + 1)) (Fin (N + 1)) R).submatrix
           (finRotate (N + 1)).symm id)
