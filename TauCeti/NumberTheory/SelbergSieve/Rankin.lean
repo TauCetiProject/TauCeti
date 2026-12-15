@@ -98,10 +98,14 @@ theorem sum_abs_rem_le_mul_sum_min_mul_nu (hx : 0 ≤ x) (hX : |s.totalMass| ≤
   rcases le_or_gt (d : ℝ) x with h | h
   · rw [min_eq_left h, ← mul_assoc]
     exact (hrem d hdP h).trans (by gcongr; exact le_max_left _ _)
-  · rw [rem, hcut d hdP h, zero_sub, abs_neg, abs_mul, abs_of_pos hν, min_eq_right h.le,
-      ← mul_assoc, mul_comm _ (s.nu d)]
-    exact mul_le_mul_of_nonneg_left (hX.trans
-      (mul_le_mul_of_nonneg_right (le_max_right _ _) hx)) hν.le
+  · calc
+      |s.rem d| = s.nu d * |s.totalMass| := by
+        rw [rem, hcut d hdP h]
+        simp [abs_mul, abs_of_pos hν]
+      _ ≤ s.nu d * (max c M * x) :=
+        mul_le_mul_of_nonneg_left
+          (hX.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hx)) hν.le
+      _ = _ := by rw [min_eq_right h.le]; ring
 
 /-- A joint Rankin bound for the two parts of the divisor sum. Divisors at most `x` have
 weight `d ν(d)` and larger divisors have weight `x ν(d)`. -/
@@ -116,6 +120,20 @@ theorem sum_min_mul_nu_le_rpow_mul_prod (hx : 0 ≤ x) (hσ : 0 ≤ σ) (hσ' : 
   exact mul_le_mul_of_nonneg_left
     (Real.le_rpow_mul_rpow_of_le_of_le hm (min_le_right _ _) (min_le_left _ _) hσ hσ') hν.le
 
+/-- Under the mass, remainder and cutoff hypotheses, any upper bound `B` on the truncated
+first moment of the density gives a Legendre error bound of `max c M * B`. -/
+theorem abs_siftedSum_sub_totalMass_mul_prod_le_mul_of_sum_min_mul_nu_le
+    {B : ℝ} (hx : 0 < x) (hX : |s.totalMass| ≤ M * x)
+    (hrem : ∀ d, d ∣ s.prodPrimes → (d : ℝ) ≤ x → |s.rem d| ≤ c * d * s.nu d)
+    (hcut : ∀ d, d ∣ s.prodPrimes → x < (d : ℝ) → s.multSum d = 0)
+    (hB : ∑ d ∈ s.prodPrimes.divisors, min (d : ℝ) x * s.nu d ≤ B) :
+    |s.siftedSum - s.totalMass * ∏ p ∈ s.prodPrimes.primeFactors, (1 - s.nu p)| ≤
+      max c M * B := by
+  have hM := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hX) hx
+  exact s.abs_siftedSum_sub_totalMass_mul_prod_le_sum_abs_rem.trans <|
+    (s.sum_abs_rem_le_mul_sum_min_mul_nu hx.le hX hrem hcut).trans <|
+      mul_le_mul_of_nonneg_left hB (le_max_of_le_right hM)
+
 /-- **The sieve of Eratosthenes with a divisor cutoff.** If divisibility sums vanish above
 `x`, then a single tilted Euler product bounds the absolute error, with coefficient
 `max c M` for the local error constant `c` and the mass constant `M`. -/
@@ -126,12 +144,9 @@ theorem abs_siftedSum_sub_totalMass_mul_prod_le_mul_rpow_mul_prod
     |s.siftedSum - s.totalMass * ∏ p ∈ s.prodPrimes.primeFactors, (1 - s.nu p)| ≤
       max c M * x ^ σ * ∏ p ∈ s.prodPrimes.primeFactors,
         (1 + s.nu p * (p : ℝ) ^ (1 - σ)) := by
-  have hM := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hX) hx
   rw [mul_assoc]
-  exact s.abs_siftedSum_sub_totalMass_mul_prod_le_sum_abs_rem.trans <|
-    (s.sum_abs_rem_le_mul_sum_min_mul_nu hx.le hX hrem hcut).trans <|
-      mul_le_mul_of_nonneg_left (s.sum_min_mul_nu_le_rpow_mul_prod hx.le hσ hσ')
-        (le_max_of_le_right hM)
+  exact s.abs_siftedSum_sub_totalMass_mul_prod_le_mul_of_sum_min_mul_nu_le hx hX hrem hcut
+    (s.sum_min_mul_nu_le_rpow_mul_prod hx.le hσ hσ')
 
 end BoundingSieve
 
@@ -176,8 +191,8 @@ theorem exists_sum_min_mul_nu_le (h : HasLogSieveDimension P g κ C)
       obtain ⟨hp, hpP⟩ := mem_filter.mp hp
       have := hg p hpP (Nat.mem_primesLE.mp hp).2
       exact le_add_of_nonneg_right (by positivity)
-  · rw [Real.rpow_sub hx, Real.rpow_one, Real.rpow_def_of_pos hx, mul_one_div, neg_div,
-      exp_neg, div_eq_mul_inv]
+  · have hexp : log x * (1 - 1 / log z) = log x + -log x / log z := by ring
+    simp only [Real.rpow_def_of_pos hx, hexp, exp_add, exp_log hx]
     ring
 
 /-- **Weighted divisor count under logarithmic dimension** (Kedlaya, Lemma 11.7).
@@ -238,9 +253,7 @@ theorem exists_abs_siftedSum_sub_totalMass_mul_prod_le (h : HasLogSieveDimension
           max c M * (K * x * log z ^ κ * exp (-log x / log z)) := by
   obtain ⟨K, hK, hbound⟩ := h.exists_sum_min_mul_nu_le hg
   refine ⟨K, hK, fun z hz s hs x c M hx hX hrem hcut ↦ ?_⟩
-  have hM := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hX) hx
-  exact s.abs_siftedSum_sub_totalMass_mul_prod_le_sum_abs_rem.trans <|
-    (s.sum_abs_rem_le_mul_sum_min_mul_nu hx.le hX hrem hcut).trans <|
-      mul_le_mul_of_nonneg_left (hbound z hz s hs x hx) (le_max_of_le_right hM)
+  exact s.abs_siftedSum_sub_totalMass_mul_prod_le_mul_of_sum_min_mul_nu_le hx hX hrem hcut
+    (hbound z hz s hs x hx)
 
 end TauCeti.HasLogSieveDimension
