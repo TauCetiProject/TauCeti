@@ -80,7 +80,7 @@ theorem isMaximalTotallyReal_ofComplexModule_span_one :
 /-- The Euclidean metric is positive on the real axis. -/
 theorem innerₗ_self_pos :
     ∀ a ∈ ℝ ∙ (1 : ℂ), a ≠ 0 → 0 < innerₗ ℂ a a :=
-  fun _ _ ha ↦ real_inner_self_pos.2 ha
+  fun _ _ ha ↦ by rw [innerₗ_apply_apply]; exact real_inner_self_pos.2 ha
 
 /-- **The normal primitive of the real axis is `-y dx`**: for the Euclidean metric,
 `β_{x + i y}(ζ) = -y re ζ`. -/
@@ -172,7 +172,7 @@ theorem exists_continuousOn_update_const (c x₀ : ℝ) {R : ℝ} (hR : 0 < R) :
       (fun _ _ v hv w hw ↦ by simp [hJ, Complex.inner, hL v hv, hL w hw])
       (fun v hv w hw ↦ by simp [hL v hv, hL w hw]) (by simp) contDiffOn_const
       (fun _ _ ↦ by simp [fderivWithin_const_apply])
-      (fun _ _ _ ↦ mem_span_one_iff.2 (by simp)) (fun _ _ ↦ rfl)
+      (fun _ _ _ ↦ mem_span_one_iff.2 (by simp)) (fun _ _ ↦ mem_singleton _)
       (fun _ _ v ↦ by
         simp only [hJ, stdComplexSymplecticForm_apply, one_mul, ← normSq_eq_norm_sq, normSq_apply,
           mul_re, I_re, I_im, mul_im]

@@ -159,6 +159,7 @@ theorem _root_.Complex.mem_span_one_iff {z : ℂ} : z ∈ Submodule.span ℝ {(1
   simp
 
 /-- The image of the real line `ℝ ∙ 1` under multiplication by `i` is the imaginary axis. -/
+@[simp high]
 theorem _root_.Complex.mem_map_lsmul_I_span_one_iff {z : ℂ} :
     z ∈ (Submodule.span ℝ {(1 : ℂ)}).map ((LinearMap.lsmul ℂ ℂ Complex.I).restrictScalars ℝ) ↔
       z.re = 0 := by
@@ -169,6 +170,7 @@ theorem _root_.Complex.mem_map_lsmul_I_span_one_iff {z : ℂ} :
   simp [Complex.mem_span_one_iff.1 ha]
 
 /-- The projection onto the real line `ℝ ∙ 1` along the imaginary axis is the real part. -/
+@[simp]
 theorem _root_.Complex.projection_span_one_apply (z : ℂ) :
     (Submodule.span ℝ {(1 : ℂ)}).projection _ TauCeti.isMaximalTotallyReal_span_one.isCompl z =
       z.re := by
