@@ -181,6 +181,7 @@ theorem form_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) (x y : �
 
 /-- The rational inclusion of two nested submodules agrees with their inclusions in the ambient
 lattice. -/
+@[simp]
 theorem restrictMap_baseChange_inclusion (L : IntegralLattice V) {S T : Submodule ℤ L}
     (h : S ≤ T) (x : ℚ ⊗[ℤ] S) :
     L.restrictMap T ((Submodule.inclusion h).baseChange ℚ x) = L.restrictMap S x := by
