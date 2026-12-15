@@ -46,7 +46,7 @@ infinity, the plane with this datum breaks into the plane of `G` and the continu
 of the end lift `φ(s, t) = exp (2π (s + i t))`, and `v` a map of the cylinder with `v = x` for
 `s ≤ 0`, for a common loop `x`. The pre-glued plane
 `w_R = TauCeti.Floer.PSSPlane.preglueEnd x u v R` is then exactly `u` below the height `2R`
-(`TauCeti.Floer.PSSPlane.preglueEnd_eq_of_fst_endLiftCoord_le`) and exactly the translate
+(`TauCeti.Floer.PSSPlane.preglueEnd_of_le_two_mul`) and exactly the translate
 `v(s - 2R, t)` beyond `T₀` (`TauCeti.Floer.PSSPlane.preglueEnd_realChart_of_le`). If beyond `T₀`
 the structures are a loop `J_e(t)` that does not depend on the target point, the coefficient field
 on conformal jets of the linearized operator `D_{w_R}` of the datum with the continuation neck at
@@ -233,38 +233,6 @@ theorem contDiff_uncurry_continuationPerturbation {V : Type*} [NormedAddCommGrou
 
 end Perturbation
 
-/-! ### The pre-glued plane through a common stationary piece -/
-
-section Preglue
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {x : ℝ → V} {u v : ℝ × ℝ → V}
-  {R T₀ : ℝ}
-
-/-- **Pre-gluing through a common stationary piece, below the height `2R`.** Suppose that
-`u ∘ φ` is the loop `x` beyond the height `T₀ ≥ 0` of the end lift `φ` of the positive plane and
-that `v` is `x` for `s ≤ 0`. For `R ≥ T₀ + 1`, the pre-glued plane is `u` at every point of height
-at most `2R`: on the neck both pieces are `x`. -/
-theorem preglueEnd_eq_of_fst_endLiftCoord_le (hT₀ : 0 ≤ T₀)
-    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (realChart positive.cylindricalEndLift ζ) = x ζ.2)
-    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
-    (h : (endLiftCoord z).1 ≤ 2 * R) : preglueEnd x u v R z = u z := by
-  rw [preglueEnd_eq_preglueEndChart]
-  exact preglueEndChart_of_le_two_mul isEndChart_realChart_positive hT₀ hux hvx hR
-    (by rwa [endLiftCoord_apply] at h)
-
-/-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Suppose `T₀ > 0`,
-that `u ∘ φ` is the loop `x` beyond the height `T₀` of the end lift `φ` of the positive plane, and
-that `v` has period one in `t` and is `x` for `s ≤ 0`. For `R ≥ T₀ + 1`, the pre-glued plane read
-in the end lift is the translate `v(s - 2R, t)` at every point `(s, t)` with `s ≥ T₀`. -/
-theorem preglueEnd_realChart_of_le (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hT₀ : 0 < T₀)
-    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (realChart positive.cylindricalEndLift ζ) = x ζ.2)
-    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
-    preglueEnd x u v R (realChart positive.cylindricalEndLift ζ) = v (ζ.1 - 2 * R, ζ.2) := by
-  rw [preglueEnd_eq_preglueEndChart]
-  exact preglueEndChart_chart_of_le isEndChart_realChart_positive hvp hT₀ hux hvx hR hζ
-
-end Preglue
-
 end TauCeti.Floer.PSSPlane
 
 /-! ### The linearized operator along the pre-glued plane with a continuation neck -/
@@ -308,7 +276,8 @@ theorem floerConformalJetCoeff_continuationPerturbation_preglueEnd_eq (ω : Symp
         exact (positive.contDiffAt_re_endCoord hz (n := 0)).continuousAt.comp
           Complex.equivRealProdCLM.symm.continuous.continuousAt
       filter_upwards [hc.eventually_lt continuousAt_const h] with w hw
-      exact preglueEnd_eq_of_fst_endLiftCoord_le hT₀ hux hvx hR hw.le
+      exact preglueEnd_of_le_two_mul hT₀ hux hvx hR
+        (by simpa only [endLiftCoord_apply] using hw.le)
   have hσ : positive.endSign * (positive.endCoord (Complex.equivRealProdCLM.symm z)).re ≤
       2 * R := by
     rw [endSign_positive, one_mul]
@@ -385,27 +354,6 @@ theorem floerConformalJetCoeff_continuationPerturbation_preglueEnd_comp_transfer
   simp only [hadd]
   -- The frozen Hamiltonian is the continuation homotopy at `ζ`.
   exact congrArg _ (ω.floerLinearizationCoeff_congr_data _ rfl rfl rfl)
-
-/-- **The rotated continuation cylinder is Fredholm of the same index.** For a field `L` of almost
-complex structures on the cylinder, the rotation `cos (2π t) + sin (2π t) L(s, t)` of the end lift
-is invertible, with inverse the rotation of `-L(s, t)`, so composing an essentially bounded
-coefficient field with it changes neither the Fredholm property nor the index of its operator on a
-space of jets mapped in by `ι`. -/
-theorem isFredholm_and_index_jetOperator_endRotation_comp {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {μ : Measure (ℝ × ℝ)} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {L : ℝ × ℝ → AlmostComplexStructure V} {N : ℝ × ℝ → V × V × V →L[ℝ] V}
-    (hR : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (L ζ) ζ.2) ∞ μ)
-    (hR' : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (-L ζ) ζ.2) ∞ μ) (hN : MemLp N ∞ μ)
-    {ι : X →L[ℝ] Lp (V × V × V) p μ} (h : ((jetOperator p μ N).comp ι).IsFredholm) :
-    ((jetOperator p μ fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp ι).IsFredholm ∧
-      ((jetOperator p μ fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp ι).index =
-        ((jetOperator p μ N).comp ι).index := by
-  have h₁ : ∀ᵐ ζ ∂μ, (endRotation (L ζ) ζ.2).comp (endRotation (-L ζ) ζ.2) =
-      ContinuousLinearMap.id ℝ V := .of_forall fun ζ ↦ endRotation_comp_endRotation_neg _ _
-  have h₂ : ∀ᵐ ζ ∂μ, (endRotation (-L ζ) ζ.2).comp (endRotation (L ζ) ζ.2) =
-      ContinuousLinearMap.id ℝ V := .of_forall fun ζ ↦ endRotation_neg_comp_endRotation _ _
-  exact ⟨isFredholm_jetOperator_comp_comp hR hR' hN h₁ h₂ h,
-    index_jetOperator_comp_comp hR hR' hN h₁ h₂ ι⟩
 
 /-- **The coefficient field along the pre-glued plane is essentially bounded.** Let `G`, `H` be
 period-one, jointly `C²` Hamiltonians, let the structures `J` be `C¹` and, beyond the height

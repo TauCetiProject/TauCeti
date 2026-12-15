@@ -204,21 +204,15 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
       hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
     (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
-  have hGG' : ∀ᵐ ζ ∂stripMeasure, (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
-      (endRotation (-Je ζ.2 (v ζ)) ζ.2) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _
-  have hG'G : ∀ᵐ ζ ∂stripMeasure, (endRotation (-Je ζ.2 (v ζ)) ζ.2).comp
-      (endRotation (Je ζ.2 (v ζ)) ζ.2) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun _ ↦ endRotation_neg_comp_endRotation _ _
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
   -- The rotation of the end lift is invertible, so rotating `D_v` keeps it Fredholm of the same
   -- index.
-  have hindv := index_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G
-    (CylinderSobolev.H1 V).subtypeL
+  obtain ⟨hDv', hindv⟩ := isFredholm_and_index_jetOperator_endRotation_comp
+    (L := fun ζ ↦ Je ζ.2 (v ζ)) hRot hRot' hFv hDv
   -- The index additivity of the linear gluing at the end of the plane.
   obtain ⟨δ, hδ, R₀, hglue⟩ := exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq hM
-    hN hMG hNG hDu (isFredholm_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G hDv) B
+    hN hMG hNG hDu hDv' B
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
   obtain ⟨hFw, hind⟩ := hglue R hR _ hM' hM'B hcore hend
   rw [hindv] at hind
