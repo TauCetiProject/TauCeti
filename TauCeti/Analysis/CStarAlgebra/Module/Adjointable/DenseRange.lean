@@ -100,14 +100,10 @@ theorem range_polarIsometry : Set.range (T.polarIsometry hT) = closure (Set.rang
     exact ⟨T.abs x, polarIsometry_apply_abs T hT x⟩
   refine subset_antisymm ?_ <| closure_minimal hrange <|
     ((T.polarIsometry hT).isometry.isUniformInducing.isComplete_range).isClosed
-  have hd := (denseRange_abs_iff.2 hT).closure_range
-  calc Set.range (T.polarIsometry hT) = T.polarIsometry hT '' closure (Set.range T.abs) := by
-        rw [hd, Set.image_univ]
-    _ ⊆ closure (T.polarIsometry hT '' Set.range T.abs) :=
-        image_closure_subset_closure_image (T.polarIsometry hT).continuous
-    _ = closure (Set.range T) := by
-        rw [← Set.range_comp]
-        exact congrArg closure (congrArg Set.range (funext (polarIsometry_apply_abs T hT)))
+  have h := (T.polarIsometry hT).continuous.range_subset_closure_image_dense
+    (denseRange_abs_iff.2 hT)
+  rwa [← Set.range_comp, show T.polarIsometry hT ∘ T.abs = T from
+    funext (polarIsometry_apply_abs T hT)] at h
 
 end Isometry
 
@@ -119,7 +115,7 @@ variable (T : AdjointableMap A E F)
 
 /-- The isometric part of an adjointable map with dense range and dense-range adjoint is
 surjective. -/
-theorem surjective_polarIsometry (hT : DenseRange T) (hT' : DenseRange T.adjoint) :
+theorem polarIsometry_surjective (hT : DenseRange T) (hT' : DenseRange T.adjoint) :
     Function.Surjective (T.polarIsometry hT') := by
   rw [← Set.range_eq_univ, range_polarIsometry, hT.closure_range]
 
@@ -129,12 +125,12 @@ and `F` are unitarily isomorphic through the unitary `U` with `U |T| = T`. -/
 noncomputable def polarUnitary (hT : DenseRange T) (hT' : DenseRange T.adjoint) :
     CStarModuleUnitary A E F where
   toLinearIsometryEquiv :=
-    LinearIsometryEquiv.ofSurjective (T.polarIsometry hT') (surjective_polarIsometry T hT hT')
+    LinearIsometryEquiv.ofSurjective (T.polarIsometry hT') (polarIsometry_surjective T hT hT')
   inner_map_map' := inner_polarIsometry_polarIsometry T hT'
 
 theorem coe_polarUnitary (hT : DenseRange T) (hT' : DenseRange T.adjoint) :
     ⇑(T.polarUnitary hT hT') = T.polarIsometry hT' :=
-  LinearIsometryEquiv.coe_ofSurjective _ (surjective_polarIsometry T hT hT')
+  LinearIsometryEquiv.coe_ofSurjective _ (polarIsometry_surjective T hT hT')
 
 /-- The unitary of `T` sends `|T| x` to `T x`. -/
 @[simp]
