@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.LinearMap.Coprod
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 
 /-!
 # Splitting coefficients for additive Haar measures
@@ -157,8 +158,7 @@ theorem addHaar_image_prodEquivOfIsCompl (h : IsCompl p q) (s : Set (p × q)) :
       (p.addHaarSplittingCoeff q μ ν ρ : ℝ≥0∞) * (ν.prod ρ) s := by
   have he := p.measurableEmbedding_prodEquivOfIsCompl q h
   conv_lhs => rw [eq_addHaarSplittingCoeff_smul_map p q μ ν ρ h]
-  rw [smul_apply, he.map_apply, Set.preimage_image_eq _ he.injective,
-    ENNReal.smul_def, smul_eq_mul]
+  rw [Measure.coe_nnreal_smul_apply, he.map_apply_image]
 
 /-- Change of variables for the Bochner integral over a direct sum. -/
 theorem integral_eq_addHaarSplittingCoeff_smul (h : IsCompl p q)
