@@ -192,6 +192,11 @@ def columnRep (Z : C) {M N : Mat_ C} (f : M ⟶ N) :
     columnRep Z (-f) = -columnRep Z f := by
   simpa using columnRep_sub Z 0 f
 
+/-- The action on columns commutes with finite sums of matrices. -/
+@[simp] theorem columnRep_sum (Z : C) {M N : Mat_ C} {κ : Type*} (s : Finset κ)
+    (f : κ → (M ⟶ N)) : columnRep Z (∑ k ∈ s, f k) = ∑ k ∈ s, columnRep Z (f k) :=
+  map_sum (AddMonoidHom.mk' (columnRep Z) (columnRep_add Z)) f s
+
 /-- The identity matrix acts as the identity on columns. -/
 @[simp] theorem columnRep_id (Z : C) (M : Mat_ C) :
     columnRep Z (𝟙 M) = AdjointableMap.id _ _ := by
