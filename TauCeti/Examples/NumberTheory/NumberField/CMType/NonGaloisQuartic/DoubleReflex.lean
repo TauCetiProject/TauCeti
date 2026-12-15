@@ -164,8 +164,8 @@ theorem comp_mem_Φstar_iff (σ : ℂ ≃+* ℂ) :
       2 * ((a - σ a) * (a - σ b)) := by
     rw [map_add]
     linear_combination hs - sum_sq_roots
-  simp only [mem_Φstar_iff, mem_Φ_iff, RingHom.comp_apply, AlgHom.coe_toRingHom, coe_val,
-    AdjoinSimple.coe_gen, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_eq]
+  simp only [mem_Φstar_iff, mem_Φ_iff, RingHom.comp_apply, coe_val,
+    AdjoinSimple.coe_gen, RingHom.coe_coe, RingEquiv.symm_apply_eq]
   simpa only [mul_eq_zero, sub_eq_zero, OfNat.ofNat_ne_zero, false_or] using
     (congrArg (· = 0) h).to_iff
 

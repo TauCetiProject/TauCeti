@@ -37,6 +37,9 @@ with `g • τ ∈ U`, and `0` off the saturation:
 * if `U` is open and `f` is holomorphic on `U`, the extension is holomorphic on the open set
   `Γ' • U` (`Subgroup.mdifferentiableOn_automorphyExtension`).
 
+A continuous function satisfying the weight-`k` transformation law for `g` on a punctured
+neighbourhood of `τ` satisfies it at `τ` (`UpperHalfPlane.apply_smul_of_eventually_nhdsNE`).
+
 Extending the frame of the automorphy sheaf in one chart to the saturation of its domain is what
 makes it comparable with the frame of another chart on their overlap: the transition function
 between the two trivializations is the coefficient of the extended frame.
@@ -48,6 +51,8 @@ between the two trivializations is the coefficient of the extended frame.
 * `Subgroup.automorphyExtension_smul`: its transformation law.
 * `Subgroup.eqOn_automorphyExtension`, `Subgroup.eq_automorphyExtension`: its uniqueness.
 * `Subgroup.mdifferentiableOn_automorphyExtension`: its holomorphy on the saturation.
+* `UpperHalfPlane.apply_smul_of_eventually_nhdsNE`: the transformation law at a point, by
+  continuity from a punctured neighbourhood.
 
 ## References
 
@@ -193,3 +198,18 @@ theorem mdifferentiableOn_automorphyExtension (hU : IsOpen U)
     heq).mdifferentiableWithinAt
 
 end Subgroup
+
+namespace UpperHalfPlane
+
+/-- **The transformation law extends by continuity.** A continuous function on `ℍ` satisfying the
+weight-`k` transformation law for `g` on a punctured neighbourhood of `τ` satisfies it at `τ`. -/
+theorem apply_smul_of_eventually_nhdsNE {F : ℍ → ℂ} (hF : Continuous F) {g : SL(2, ℝ)} {k : ℤ}
+    {τ : ℍ} (h : ∀ᶠ σ in 𝓝[≠] τ,
+      F (g • σ) = denom (Matrix.SpecialLinearGroup.mapGL ℝ g) σ ^ k * F σ) :
+    F (g • τ) = denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ k * F τ :=
+  tendsto_nhds_unique_of_eventuallyEq
+    (((hF.comp (continuous_const_smul g)).tendsto τ).mono_left nhdsWithin_le_nhds)
+    ((((mdifferentiable_denom_zpow _ _).continuous.tendsto τ).mul (hF.tendsto τ)).mono_left
+      nhdsWithin_le_nhds) h
+
+end UpperHalfPlane

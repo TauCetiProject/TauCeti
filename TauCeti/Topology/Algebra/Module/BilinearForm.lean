@@ -147,6 +147,15 @@ theorem _root_.LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap
     (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toBilinForm = B :=
   rfl
 
+/-- Forgetting continuity from the continuous bilinear map recovers the original form. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap
+    {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
+    (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toLinearMap₁₂ = B :=
+  (rfl)
+
 section
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
@@ -325,6 +334,37 @@ theorem _root_.ContinuousLinearMap.isInvertible_of_pos
   ContinuousLinearMap.isInvertible_of_separatingLeft fun v hv ↦ by
     by_contra hv0
     exact (hpos v hv0).ne' (hv v)
+
+/-- A positive quadratic lower bound makes a continuous bilinear form invertible
+as a map into the dual of a finite-dimensional real normed space. -/
+theorem _root_.ContinuousLinearMap.isInvertible_of_mul_norm_sq_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {B : E →L[ℝ] E →L[ℝ] ℝ} {a : ℝ} (ha : 0 < a)
+    (hB : ∀ v, a * ‖v‖ ^ 2 ≤ B v v) : B.IsInvertible :=
+  ContinuousLinearMap.isInvertible_of_pos fun v hv ↦
+    (mul_pos ha (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hv))).trans_le (hB v)
+
+/-- A positive quadratic lower bound controls the norm of the inverse map from the dual. -/
+theorem _root_.ContinuousLinearMap.norm_inverse_le_of_mul_norm_sq_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {B : E →L[ℝ] E →L[ℝ] ℝ} {a : ℝ} (ha : 0 < a)
+    (hB : ∀ v, a * ‖v‖ ^ 2 ≤ B v v) : ‖B.inverse‖ ≤ a⁻¹ := by
+  have hInv := ContinuousLinearMap.isInvertible_of_mul_norm_sq_le ha hB
+  apply ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr ha.le)
+  intro ξ
+  let r := ‖B.inverse ξ‖
+  have hr : 0 ≤ r := norm_nonneg _
+  have h := hB (B.inverse ξ)
+  rw [hInv.self_apply_inverse] at h
+  have hle : a * r ^ 2 ≤ ‖ξ‖ * r := h.trans ((le_abs_self _).trans (ξ.le_opNorm (B.inverse ξ)))
+  rw [inv_mul_eq_div]
+  apply (le_div_iff₀ ha).2
+  by_cases hz : ‖B.inverse ξ‖ = 0
+  · rw [hz, zero_mul]
+    exact norm_nonneg _
+  have hp : 0 < r := lt_of_le_of_ne hr (Ne.symm hz)
+  have hmul : (r * a) * r ≤ ‖ξ‖ * r := by nlinarith only [hle]
+  exact le_of_mul_le_mul_right hmul hp
 
 section Convex
 
