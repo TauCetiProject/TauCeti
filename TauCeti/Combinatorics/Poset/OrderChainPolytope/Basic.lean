@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Order.Monotone.Defs
 public import Mathlib.Order.Preorder.Chain
 
 /-!
@@ -16,8 +15,8 @@ public import Mathlib.Order.Preorder.Chain
 For a poset `P`, the *order polytope* `O(P)` is the set of weakly increasing functions
 `f : P → ℝ` with values in `[0, 1]`, and the *chain polytope* `C(P)` is the set of nonnegative
 functions `g : P → ℝ` whose sum over every finite chain is at most `1` (Stanley, *Two poset
-polytopes*, Definitions 1.1 and 2.1). Stanley's transfer map, a bijection between them, is in
-`TauCeti.Combinatorics.Poset.OrderChainPolytope.Transfer`.
+polytopes*, Definitions 1.1 and 2.1). For finite `P`, Stanley's transfer map is a bijection
+between them; see `TauCeti.Combinatorics.Poset.OrderChainPolytope.Transfer`.
 
 ## Main definitions
 
