@@ -92,7 +92,7 @@ theorem bgwLaw_singleton (ν : Measure ℕ) [IsProbabilityMeasure ν] (t : Plane
   have hset : ({t.toLocallyFinite} : Set LocallyFiniteTree) =
       {T : LocallyFiniteTree | T.truncate (t.height + 1) = t} := by
     ext T
-    simp [truncate_height_add_one_eq_iff]
+    simp
   have hfilter : (t.vertices.filter fun u ↦ u.length < t.height + 1) = t.vertices :=
     List.filter_eq_self.2 fun u hu ↦ by simpa [Nat.lt_succ_iff] using PlaneTree.length_le_height hu
   rw [hset, bgwLaw_truncate ν (Nat.le_succ _), hfilter, PlaneTree.degrees_eq_map_degreeAt,
@@ -106,6 +106,7 @@ theorem map_rootDegree_bgwLaw (ν : Measure ℕ) [IsProbabilityMeasure ν] :
   exact infinitePi_map_eval _ []
 
 /-- With the deterministic offspring number `b`, the BGW tree is the complete `b`-ary tree. -/
+@[simp]
 theorem bgwLaw_dirac (b : ℕ) : bgwLaw (dirac b) = dirac (prune fun _ ↦ b) := by
   rw [bgwLaw, infinitePi_dirac (fun _ : List ℕ ↦ b), map_dirac' measurable_prune]
 

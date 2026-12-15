@@ -353,6 +353,7 @@ theorem toLocallyFinite_truncate_of_generationSize_eq_zero {T : LocallyFiniteTre
 /-- A tree has truncation `t` at the height `t.height + 1` exactly when it is `t`: the degrees at
 depth `t.height` are then those of `t`, all zero, so no vertex lies deeper. The height `t.height`
 itself does not suffice, since it leaves the degrees at depth `t.height` free. -/
+@[simp]
 theorem truncate_height_add_one_eq_iff {T : LocallyFiniteTree} {t : PlaneTree Unit} :
     T.truncate (t.height + 1) = t ↔ T = t.toLocallyFinite := by
   constructor
