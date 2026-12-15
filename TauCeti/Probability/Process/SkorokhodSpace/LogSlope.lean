@@ -24,12 +24,16 @@ time-change penalty in Ethier and Kurtz's form of Skorokhod's J1 metric on càdl
 ## Main declarations
 
 * `OrderIso.logSlope`: the log-slope of a time change, with values in `ℝ≥0∞`.
+* `OrderIso.logSlope_le_coe_iff`: a finite log-slope bound is equivalent to exponential secant
+  bounds.
 * `OrderIso.logSlope_refl`, `OrderIso.logSlope_symm`, `OrderIso.logSlope_trans_le`: the identity
   has log-slope `0`, inversion preserves the log-slope, and the log-slope of a composite is at most
   the sum of the log-slopes.
 * `OrderIso.logSlope_mulLeft₀`: the dilation `t ↦ c t` has log-slope `|log c|`.
 * `OrderIso.abs_sub_le_mul_exp_logSlope`: a time change of finite log-slope `γ` moves `t` by at
   most `t (exp γ - 1)`.
+* `OrderIso.coe_le_exp_mul_of_logSlope_le`: a time change with log-slope at most a finite `c`
+  satisfies `l t ≤ exp c.toReal * t`.
 * `OrderIso.exists_forall_logSlope_lt_apply_mem`: time changes of small enough log-slope move a
   given time into any prescribed neighbourhood of it.
 
@@ -64,6 +68,23 @@ theorem logSlope_le_iff {c : ℝ≥0∞} :
     l.logSlope ≤ c ↔
       ∀ t s : ℝ≥0, t < s → ENNReal.ofReal |Real.log (((l s : ℝ) - l t) / ((s : ℝ) - t))| ≤ c := by
   simp only [logSlope, iSup_le_iff]
+
+/-- A time change has log-slope at most `r` exactly when every chord has slope between
+`exp (-r)` and `exp r`. -/
+theorem logSlope_le_coe_iff {l : ℝ≥0 ≃o ℝ≥0} {r : ℝ≥0} :
+    l.logSlope ≤ r ↔ ∀ s t : ℝ≥0, s < t →
+      Real.exp (-r) * ((t : ℝ) - s) ≤ (l t : ℝ) - l s ∧
+        (l t : ℝ) - l s ≤ Real.exp r * ((t : ℝ) - s) := by
+  rw [logSlope_le_iff]
+  apply forall_congr'; intro s
+  apply forall_congr'; intro t
+  apply imp_congr_right; intro hst
+  rw [ENNReal.coe_nnreal_eq r, ENNReal.ofReal_le_ofReal_iff r.coe_nonneg]
+  have hpos : 0 < (t : ℝ) - s := sub_pos.2 (by exact_mod_cast hst)
+  have hratio : 0 < ((l t : ℝ) - l s) / ((t : ℝ) - s) :=
+    div_pos (sub_pos.2 (by exact_mod_cast l.strictMono hst)) hpos
+  rw [abs_le, Real.le_log_iff_exp_le hratio, Real.log_le_iff_le_exp hratio,
+    le_div_iff₀ hpos, div_le_iff₀ hpos]
 
 /-- The identity time change has log-slope `0`. -/
 @[simp] theorem logSlope_refl : (OrderIso.refl ℝ≥0).logSlope = 0 := by
@@ -141,6 +162,20 @@ theorem abs_sub_le_mul_exp_logSlope (hl : l.logSlope ≠ ∞) (t : ℝ≥0) :
     field_simp
   rw [hlr, abs_mul, abs_of_pos htR]
   refine mul_le_mul_of_nonneg_left (abs_le.2 ⟨by linarith, by linarith⟩) htR.le
+
+/-- A time change with finite log-slope at most `c` satisfies `l t ≤ exp c.toReal * t`. -/
+theorem coe_le_exp_mul_of_logSlope_le {l : ℝ≥0 ≃o ℝ≥0} {c : ℝ≥0∞}
+    (hc : c ≠ ∞) (hl : l.logSlope ≤ c) (t : ℝ≥0) :
+    (l t : ℝ) ≤ Real.exp c.toReal * t := by
+  have hfin : l.logSlope ≠ ∞ := ne_top_of_le_ne_top hc hl
+  have habs := abs_sub_le_mul_exp_logSlope hfin t
+  have hreal : l.logSlope.toReal ≤ c.toReal := (ENNReal.toReal_le_toReal hfin hc).2 hl
+  calc
+    (l t : ℝ) ≤ t + t * (Real.exp l.logSlope.toReal - 1) :=
+      by linarith [(abs_le.1 habs).2]
+    _ = Real.exp l.logSlope.toReal * t := by ring
+    _ ≤ Real.exp c.toReal * t :=
+      mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 hreal) t.coe_nonneg
 
 /-- Time changes of small enough log-slope move a time `s` into any prescribed neighbourhood
 of `s`. -/

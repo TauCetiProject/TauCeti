@@ -133,6 +133,17 @@ theorem map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn {K : ℝ≥0
 
 end LipschitzOnWith
 
+/-- If the inverse chart is `K`-Lipschitz on the target, the chart pushes volume on the
+source forward to at most `K ^ d` times volume on the target in dimension `d`. -/
+theorem OpenPartialHomeomorph.map_restrict_volume_le_smul {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (e : OpenPartialHomeomorph E E) {K : ℝ≥0} (hi : LipschitzOnWith K e.symm e.target) :
+    (volume.restrict e.source).map e ≤ (K : ℝ≥0∞) ^ finrank ℝ E • volume.restrict e.target := by
+  have hi' : LipschitzOnWith K e.symm (e '' e.source) := e.image_source_eq_target.symm ▸ hi
+  simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, e.image_source_eq_target]
+    using hi'.map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn e.leftInvOn
+      e.continuousOn (finrank ℝ E) e.open_source.measurableSet.nullMeasurableSet
+
 namespace LipschitzOnWith
 
 open Metric Set
