@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.CutoffFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Gluing
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
 # Pulling distributional sections of vector bundles back along smooth maps
@@ -265,11 +266,7 @@ private theorem localPullback_precompCLM (d : FrameCutoff J F V) {ε : ∀ y, V 
         rw [pullback_smulLeftDualCLM _ (waveFrontSet_mapCLM_cond f h hε),
           BundleTest.smulLeftDualCLM_apply]
         congr 1
-        refine BundleTest.ext fun x ↦ ?_
-        rw [BundleTest.smulLeftCLM_apply]
-        by_cases hx : φ x = 0
-        · simp [hx]
-        · simp [hφ x hx]
+        exact BundleTest.smulLeftCLM_eq_self_of_forall_ne_zero fun x hx ↦ by simp [hφ x hx]
 
 /-! ### Gluing and characterization by contractions -/
 
@@ -375,26 +372,16 @@ theorem isMicrolocallySmoothAt_bundlePullback {x : X} {ξ : TangentSpace I x →
       BundleTest.mem_waveFrontSet_iff.2 ⟨hξ, hns⟩
     obtain ⟨η, hη, he⟩ := f.mem_covectorPullback.1 (waveFrontSet_bundlePullback_subset f h hp)
     exact (BundleTest.mem_waveFrontSet_iff.1 hη).2 (hT η he)
-  -- Every ray at `f x` meets the open set of regular covectors near zero.
-  have h0 := hT 0 (by rw [ContinuousLinearMap.zero_comp, not_ne_iff.mp hξ])
-  have hs : x ∉ BundleTest.singularSupport I (T.bundlePullback f h) := by
-    rw [← BundleTest.proj_image_waveFrontSet]
-    rintro ⟨⟨x, ζ⟩, hp, rfl⟩
-    obtain ⟨η, hη, -⟩ := f.mem_covectorPullback.1 (waveFrontSet_bundlePullback_subset f h hp)
-    have hc : Continuous fun r : ℝ ↦ (TotalSpace.mk (f x) (r • η) : CotangentBundle J Y) :=
-      (FiberBundle.continuous_totalSpaceMk _ _ _).comp (continuous_id.smul continuous_const)
-    have hu := (BundleTest.isOpen_setOf_isMicrolocallySmoothAt T).preimage hc
-    have hu0 := hu.mem_nhds (x := 0) (by simpa using h0)
-    obtain ⟨r, hr, hr'⟩ := Filter.nonempty_of_mem (inter_mem_nhdsWithin (Ioi 0) hu0)
-    exact (BundleTest.mem_waveFrontSet_iff.1 hη).2
-      ((BundleTest.isMicrolocallySmoothAt_smul_iff hr).1 hr')
-  -- Smooth chart components are regular even at the zero covector.
-  obtain ⟨t, ht, c, hc, hcs, hct, hx, hv⟩ :=
-    not_not.1 (BundleTest.mem_singularSupport_iff.not.1 hs)
-  refine (BundleTest.isMicrolocallySmoothAt_iff _ hc hcs hct hx ξ).2 fun v ↦ ?_
-  have hcx : c x ∈ (⟨c.target, c.open_target⟩ : Opens E) := c.map_source hx
-  obtain ⟨U, hU, hxU, u, hu, hTu⟩ := (Distribution.notMem_singularSupport_iff hcx).1 (hv v)
-  exact Distribution.isMicrolocallySmoothAt_of_apply_eq_integral hU hu hTu hxU hcx _
+  -- At zero, the wave front estimate controls singular support via the base projection.
+  rw [not_ne_iff.mp hξ] at hT ⊢
+  have hs := BundleTest.isMicrolocallySmoothAt_zero_iff_notMem_singularSupport.1
+    (hT 0 (ContinuousLinearMap.zero_comp _))
+  rw [BundleTest.isMicrolocallySmoothAt_zero_iff_notMem_singularSupport,
+    ← BundleTest.proj_image_waveFrontSet]
+  rw [← BundleTest.proj_image_waveFrontSet] at hs
+  rintro ⟨⟨x, ζ⟩, hp, rfl⟩
+  obtain ⟨η, hη, -⟩ := f.mem_covectorPullback.1 (waveFrontSet_bundlePullback_subset f h hp)
+  exact hs ⟨_, hη, rfl⟩
 
 end Construction
 
@@ -455,19 +442,22 @@ theorem bundlePullback_sub {S : BundleDistribution J Y F V}
     ← pullback_sub (waveFrontSet_mapCLM_cond f hS hε) (waveFrontSet_mapCLM_cond f hT hε)]
   exact pullback_congr (map_sub (mapCLM hε) S T).symm _ _
 
-/-- The pullback commutes with finite sums. -/
+/-- The pullback commutes with finite sums. Only the summands indexed by `s` need to satisfy
+the wave front condition. -/
 theorem bundlePullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution J Y F V)
-    (hS : ∀ i, ∀ p ∈ BundleTest.waveFrontSet J (S i), ∀ x, f x = p.proj →
+    (hS : ∀ i ∈ s, ∀ p ∈ BundleTest.waveFrontSet J (S i), ∀ x, f x = p.proj →
       p.snd ∘L mfderiv I J f x ≠ 0) :
     (∑ i ∈ s, S i).bundlePullback f (fun p hp ↦
-      (mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hp)).elim fun i ⟨_, hi⟩ ↦
-        hS i p hi) =
-      ∑ i ∈ s, (S i).bundlePullback f (hS i) := by
+      (mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hp)).elim fun i ⟨hi, hp⟩ ↦
+        hS i hi p hp) =
+      ∑ i ∈ s.attach, (S i.val).bundlePullback f (hS i.val i.property) := by
   refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
   rw [map_sum]
-  refine (Finset.sum_congr rfl fun i _ ↦ mapCLM_bundlePullback f (hS i) hε).trans ?_
-  rw [← pullback_sum s (fun i ↦ mapCLM hε (S i)) fun i ↦ waveFrontSet_mapCLM_cond f (hS i) hε]
-  exact pullback_congr (map_sum (mapCLM hε) S s).symm _ _
+  refine (Finset.sum_congr rfl fun i _ ↦ mapCLM_bundlePullback f (hS i.val i.property) hε).trans ?_
+  rw [← pullback_sum s.attach (fun i ↦ mapCLM hε (S i.val)) fun i ↦
+    waveFrontSet_mapCLM_cond f (hS i.val i.property) hε]
+  exact pullback_congr ((Finset.sum_attach s (fun i ↦ mapCLM hε (S i))).trans
+    (map_sum (mapCLM hε) S s).symm) _ _
 
 /-! ### Naturality -/
 
@@ -524,9 +514,9 @@ identity of `Y` gives `T` itself, read in the pullback bundle `id*V` through the
 `V y ≃ (id*V) y` of the fibres (`Bundle.Pullback.idEquiv`). This is the bundle form of
 `TauCeti.BundleDistribution.pullback_id`. -/
 theorem bundlePullback_id :
-    T.bundlePullback ContMDiffMap.id (fun p hp y _ ↦ by
-      change p.snd ∘L mfderiv J J id y ≠ 0
-      rw [mfderiv_id]
+    T.bundlePullback ContMDiffMap.id (by
+      rintro ⟨y, η⟩ hp x rfl
+      rw [ContMDiffMap.coe_id, mfderiv_id, ContinuousLinearMap.comp_id]
       exact (BundleTest.mem_waveFrontSet_iff.mp hp).1) =
       mapCLM (V := V) (W := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
         Pullback.contMDiff_idEquiv T := by
@@ -631,12 +621,9 @@ theorem bundlePullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {u 
       p.snd ∘L mfderiv I J f x ≠ 0) :
     (ofSection J F u).bundlePullback f hT =
       ofSection I F (W := (ContinuousMap.ofClass f) *ᵖ V) fun x ↦ u (f x) := by
-  -- The section `x ↦ u (f x)` of `f*V` is continuous, read through the embedding of `f*V` into
-  -- `X × V`.
   have huf :
       Continuous fun x ↦ TotalSpace.mk' F (E := (ContinuousMap.ofClass f) *ᵖ V) x (u (f x)) :=
-    (inducing_pullbackTotalSpaceEmbedding F V (ContinuousMap.ofClass f)).continuous_iff.2
-      (continuous_id.prodMk (hu.comp f.contMDiff.continuous))
+    Pullback.continuous_section_comp hu f.contMDiff.continuous
   refine ((eq_bundlePullback_iff f hT).2 fun ε hε ↦ ?_).symm
   have hεu : Continuous fun y ↦ (ε y (u y) : ℝ) :=
     continuous_snd.comp ((Trivial.homeomorphProd Y ℝ).continuous.comp
