@@ -10,7 +10,6 @@ public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.MeasurableSpace.LeastENatBound
-import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Kernel.Composition.Power
