@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Transpose
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
 /-!
-# Reversed twisting chain systems and transposed cocycles
+# Reversed chain systems and transposed cocycles
 
 Let `S` be a twisting chain system (`TauCeti.TwistingChainSystem`) on spaces `M x y` indexed by a
 finite set `P` graded by `ind`, with composition maps `ι x z y : M x z × M z y → M x y`. In Morse
@@ -45,10 +45,36 @@ For the Barraud–Cornea cocycles this says that the cocycle of `-f` is the tran
 read through the reversal of loops, the identification behind the cochain side of Poincaré duality
 for DG Morse homology.
 
+Continuation and parametrized chain systems reverse in the same way, against their direction. A
+homotopy from `f₀` to `f₁` has continuation trajectory spaces `N x y` from the critical points `x`
+of `f₀` to the critical points `y` of `f₁`; read backwards, they are the continuation trajectory
+spaces of the reversed homotopy from `-f₁` to `-f₀`. For a continuation chain system `T` from `S`
+to `S'` (`TauCeti.ContinuationChainSystem`), the chains
+
+`νᵀ y x = (-1) ^ (k choose 2) • reverse (ν x y)`,  `k = ind x - indQ y`,
+
+form a continuation chain system from the reversed system of `S'` to that of `S`
+(`TauCeti.ContinuationChainSystem.reverse`), for the composition maps with the two factors
+exchanged, and parametrized chain systems between continuation chain systems
+(`TauCeti.ParametrizedChainSystem`) reverse with the same sign
+(`TauCeti.ParametrizedChainSystem.reverse`) to parametrized chain systems between the reversed
+ones. The sign carries no extra `-1`, as for the transposes of continuation and parametrized
+cocycles (`TauCeti.ContinuationCocycle.transpose`, `TauCeti.ParametrizedCocycle.transpose`), and
+the cocycles of push-forwards of the reversed systems are these transposes read through `φ`
+(`TauCeti.ContinuationChainSystem.continuationCocycle_reverse_ν`,
+`TauCeti.ParametrizedChainSystem.parametrizedCocycle_reverse_h`). The continuation maps and
+homotopies of these transposes, with coefficients in a left module, are the maps on the cochain side
+(`TauCeti.ContinuationCocycle.continuationMap_transpose_single_apply`,
+`TauCeti.ParametrizedCocycle.homotopyMap_transpose_single_apply`).
+
 ## Main definitions
 
 * `TauCeti.TwistingChainSystem.reverse`: the reversed twisting chain system on the spaces
   `M x y` indexed in the opposite order.
+* `TauCeti.ContinuationChainSystem.reverse`: the reversed continuation chain system, from the
+  reversed target system to the reversed source system.
+* `TauCeti.ParametrizedChainSystem.reverse`: the reversed parametrized chain system, between the
+  reversed continuation chain systems.
 
 ## Main results
 
@@ -57,11 +83,19 @@ for DG Morse homology.
 * `TauCeti.TwistingChainSystem.reverse_reverse_chain`: reversing twice gives back the chains.
 * `TauCeti.TwistingChainSystem.twistingCocycle_reverse`: the twisting cocycle of the reversed
   system is the transposed cocycle, read through an anti-homomorphism.
+* `TauCeti.ContinuationChainSystem.reverse_reverse_chain`,
+  `TauCeti.ParametrizedChainSystem.reverse_reverse_chain`: reversing twice gives back the chains.
+* `TauCeti.ContinuationChainSystem.continuationCocycle_reverse_ν`: the continuation cocycle of the
+  reversed continuation chain system is the transposed cocycle, read through an anti-homomorphism.
+* `TauCeti.ParametrizedChainSystem.parametrizedCocycle_reverse_h`: the same for parametrized
+  cocycles.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
-  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 3 and 9.
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 3, 6 and 9.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.4, Definitions 1.10 and 1.11.
 * W. S. Massey, *Singular Homology Theory*, GTM 70, Springer, 1980, Chapter VII.
 -/
 
@@ -189,5 +223,253 @@ theorem twistingCocycle_reverse (S : TwistingChainSystem ind ι R)
     cubicalChainSumMap_cubicalChainSumReverse]
 
 end TwistingChainSystem
+
+/-! ### Reversed continuation and parametrized chain systems -/
+
+variable {Q : Type*} [Fintype Q] {indQ : Q → ℤ} {M' : Q → Q → Type*}
+  [∀ x y, TopologicalSpace (M' x y)] {ι' : ∀ x y z, C(M' x y × M' y z, M' x z)}
+  {S : TwistingChainSystem ind ι R} {S' : TwistingChainSystem indQ ι' R}
+
+namespace ContinuationChainSystem
+
+variable {N : P → Q → Type*} [∀ x y, TopologicalSpace (N x y)]
+  {κ : ∀ x y z, C(M x y × N y z, N x z)} {κ' : ∀ x y z, C(N x y × M' y z, N x z)}
+
+/-- **The reversed continuation chain system.** For a continuation chain system `T` from `S` to
+`S'` on the spaces `N x y`, the chains `(-1) ^ ((ind x - indQ y) choose 2) • reverse (ν x y)` of
+the spaces `N x y`, indexed by `(y, x)`, form a continuation chain system from the reversed system
+of `S'` to the reversed system of `S`, for the composition maps `(v, u) ↦ κ' x w y (u, v)` and
+`(u, v) ↦ κ x w y (v, u)`. For the continuation trajectory spaces of a homotopy from `f₀` to `f₁`,
+these are the continuation trajectory spaces of the reversed homotopy from `-f₁` to `-f₀`. -/
+def reverse (T : ContinuationChainSystem κ κ' S S') :
+    ContinuationChainSystem (N := fun y x ↦ N x y)
+      (fun y w x ↦ (κ' x w y).comp ContinuousMap.prodSwap)
+      (fun y w x ↦ (κ x w y).comp ContinuousMap.prodSwap) S'.reverse S.reverse where
+  chain y x := (quadraticExponent (ind x - indQ y)).negOnePow •
+    cubicalChainSumReverse (N x y) R (T.chain x y)
+  mem_graded y x := by
+    refine Submodule.smul_of_tower_mem _ _ (cubicalChainSumReverse_mem ?_)
+    convert T.mem_graded x y using 2
+    ring
+  continuation y x := by
+    -- Expand the left side by the continuation equation of `ν x y`, read through the reversal.
+    rw [map_zsmul_unit, cubicalChainDifferential_cubicalChainSumReverse, T.continuation,
+      continuationChainSum_def, continuationChainSum_def, map_add, smul_add]
+    refine (add_comm _ _).trans (congrArg₂ (· + ·) ?_ ?_) <;>
+      simp only [map_sum, Finset.smul_sum] <;> refine Finset.sum_congr rfl fun z _ ↦ ?_
+    · -- The summand through `z : Q`, from `κ'_* (ν x z × s' z y)`.
+      rw [map_zsmul_unit, cubicalChainSumReverse_cubicalChainSumPairing (κ' x z y)
+        (T.mem_graded x z) (S'.mem_graded z y)]
+      simp only [TwistingChainSystem.reverse_chain, map_zsmul_unit, LinearMap.smul_apply, smul_smul,
+        ← Units.neg_smul]
+      congr 1
+      rw [show ind x - indQ y = (ind x - indQ z) + (indQ z - indQ y) by ring,
+        show (indQ z - ind x) * (indQ y - indQ z + 1) =
+          (ind x - indQ z) * ((indQ z - indQ y) - 1) by ring]
+      -- With `a = ind x - indQ z` and `b = indQ z - indQ y`, the exponents of the two sides differ
+      -- by an even number.
+      generalize ind x - indQ z = a, indQ z - indQ y = b
+      rw [mul_neg, ← neg_one_mul, ← Int.negOnePow_one]
+      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
+      exact ⟨a * b - 1, by ring⟩
+    · -- The summand through `z : P`, from `κ_* (s x z × ν z y)`.
+      rw [cubicalChainSumReverse_cubicalChainSumPairing (κ x z y) (S.mem_graded x z)
+        (T.mem_graded z y)]
+      simp only [TwistingChainSystem.reverse_chain, map_zsmul_unit, LinearMap.smul_apply, smul_smul,
+        ← Units.neg_smul]
+      congr 1
+      rw [show ind x - indQ y = (ind z - indQ y) + (ind x - ind z) by ring,
+        show (ind z - ind x + 1) * (indQ y - ind z) = ((ind x - ind z) - 1) * (ind z - indQ y) by
+          ring,
+        show -indQ y - -ind z - 1 = (ind z - indQ y) - 1 by ring]
+      -- With `a = ind z - indQ y` and `b = ind x - ind z`, the exponents of the two sides differ
+      -- by an even number.
+      generalize ind z - indQ y = a, ind x - ind z = b
+      rw [neg_mul, mul_neg, ← neg_one_mul, ← Int.negOnePow_one]
+      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
+      exact ⟨a * b - a, by ring⟩
+
+/-- The chains of the reversed continuation chain system. -/
+@[simp]
+theorem reverse_chain (T : ContinuationChainSystem κ κ' S S') (y : Q) (x : P) :
+    T.reverse.chain y x = (quadraticExponent (ind x - indQ y)).negOnePow •
+      cubicalChainSumReverse (N x y) R (T.chain x y) :=
+  (rfl)
+
+/-- **Reversing a continuation chain system twice gives back the chains**: the two signs and the
+two reversals cancel. -/
+theorem reverse_reverse_chain (T : ContinuationChainSystem κ κ' S S') (x : P) (y : Q) :
+    T.reverse.reverse.chain x y = T.chain x y := by
+  rw [reverse_chain, reverse_chain, show -indQ y - -ind x = ind x - indQ y by ring]
+  simp [smul_smul]
+
+variable {G G' : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] [Monoid G']
+  [TopologicalSpace G'] [ContinuousMul G'] {q : ∀ x y, C(M x y, G)} {q' : ∀ x y, C(M' x y, G)}
+  {r : ∀ x y, C(N x y, G)}
+
+/-- **The continuation cocycle of the reversed continuation chain system is the transposed
+cocycle.** Let `q`, `q'` and `r` be evaluation maps into a topological monoid, multiplicative for
+all the composition maps, and `φ : G → G'` a continuous anti-homomorphism. The evaluations
+`φ ∘ q`, `φ ∘ q'` and `φ ∘ r` of the reversed spaces are multiplicative for the reversed
+composition maps, and the entries of the continuation cocycle of the reversed continuation chain
+system for them are those of the transpose of the continuation cocycle of `T`, carried from the
+graded opposite of `C^□_*(G; R)` to `C^□_*(G'; R)` by `φ`. Its source and target are the twisting
+cocycles of the reversed systems of `S'` and `S`, which are the transposed cocycles read through
+`φ` by `TauCeti.TwistingChainSystem.twistingCocycle_reverse`. -/
+theorem continuationCocycle_reverse_ν (T : ContinuationChainSystem κ κ' S S')
+    (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v)
+    (hq' : ∀ x z y (u : M' x z) (v : M' z y), q' x y (ι' x z y (u, v)) = q' x z u * q' z y v)
+    (hκ : ∀ x z y (u : M x z) (v : N z y), r x y (κ x z y (u, v)) = q x z u * r z y v)
+    (hκ' : ∀ x z y (u : N x z) (v : M' z y), r x y (κ' x z y (u, v)) = r x z u * q' z y v)
+    (φ : G →ₜ* G'ᵐᵒᵖ) (y : Q) (x : P) :
+    (T.reverse.continuationCocycle (q := fun y z ↦ φ.unopContinuousMap.comp (q' z y))
+        (q' := fun w x ↦ φ.unopContinuousMap.comp (q x w))
+        (fun y x ↦ φ.unopContinuousMap.comp (r x y))
+        (fun y z x v u ↦ by simp [hq', MulOpposite.unop_mul])
+        (fun w z x v u ↦ by simp [hq, MulOpposite.unop_mul])
+        (fun y w x v u ↦ by simp [hκ', MulOpposite.unop_mul])
+        (fun y w x u v ↦ by simp [hκ, MulOpposite.unop_mul])).ν y x =
+      ((ContinuationCocycle.transpose (G := cubicalChainInternalGrading G R)
+        (T.continuationCocycle r hq hq' hκ hκ')).map
+          (cubicalChainOpReverseDGAlgHom R φ)).ν y x := by
+  simp only [continuationCocycle_ν, ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν,
+    reverse_chain, map_zsmul_unit, cubicalChainOpReverseDGAlgHom_op,
+    unop_cubicalChainReverseDGAlgHom, cubicalChainSumMap_comp, LinearMap.comp_apply,
+    cubicalChainSumMap_cubicalChainSumReverse]
+
+end ContinuationChainSystem
+
+namespace ParametrizedChainSystem
+
+variable {N₀ N₁ H : P → Q → Type*} [∀ x y, TopologicalSpace (N₀ x y)]
+  [∀ x y, TopologicalSpace (N₁ x y)] [∀ x y, TopologicalSpace (H x y)]
+  {κ₀ : ∀ x y z, C(M x y × N₀ y z, N₀ x z)} {κ₀' : ∀ x y z, C(N₀ x y × M' y z, N₀ x z)}
+  {κ₁ : ∀ x y z, C(M x y × N₁ y z, N₁ x z)} {κ₁' : ∀ x y z, C(N₁ x y × M' y z, N₁ x z)}
+  {κH : ∀ x y z, C(M x y × H y z, H x z)} {κH' : ∀ x y z, C(H x y × M' y z, H x z)}
+  {j₀ : ∀ x y, C(N₀ x y, H x y)} {j₁ : ∀ x y, C(N₁ x y, H x y)}
+  {T₀ : ContinuationChainSystem κ₀ κ₀' S S'} {T₁ : ContinuationChainSystem κ₁ κ₁' S S'}
+
+/-- **The reversed parametrized chain system.** For a parametrized chain system `η` between the
+continuation chain systems `T₀` and `T₁` on the spaces `H x y`, the chains
+`(-1) ^ ((ind x - indQ y) choose 2) • reverse (h x y)` of the spaces `H x y`, indexed by `(y, x)`,
+form a parametrized chain system between the reversed continuation chain systems of `T₀` and
+`T₁`, for the reversed composition maps and the same inclusions `j₀` and `j₁`. For the trajectory
+spaces of a one-parameter family of homotopies, these are the trajectory spaces of the reversed
+family of reversed homotopies. -/
+def reverse (η : ParametrizedChainSystem κH κH' j₀ j₁ T₀ T₁) :
+    ParametrizedChainSystem (H := fun y x ↦ H x y)
+      (fun y w x ↦ (κH' x w y).comp ContinuousMap.prodSwap)
+      (fun y w x ↦ (κH x w y).comp ContinuousMap.prodSwap) (fun y x ↦ j₀ x y) (fun y x ↦ j₁ x y)
+      T₀.reverse T₁.reverse where
+  chain y x := (quadraticExponent (ind x - indQ y)).negOnePow •
+    cubicalChainSumReverse (H x y) R (η.chain x y)
+  mem_graded y x := by
+    refine Submodule.smul_of_tower_mem _ _ (cubicalChainSumReverse_mem ?_)
+    convert η.mem_graded x y using 2
+    ring
+  parametrized y x := by
+    -- Expand the left side by the parametrized equation of `h x y`, read through the reversal.
+    rw [map_zsmul_unit, cubicalChainDifferential_cubicalChainSumReverse, η.parametrized,
+      parametrizedChainSum_def, parametrizedChainSum_def]
+    simp only [map_add, map_sub, smul_add, smul_sub]
+    refine (add_right_comm _ _ _).trans (congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ ?_) ?_)
+    · -- The difference of the reversed continuation chains matches on the nose.
+      simp only [ContinuationChainSystem.reverse_chain, map_zsmul_unit,
+        cubicalChainSumMap_cubicalChainSumReverse]
+    all_goals simp only [map_sum, Finset.smul_sum]; refine Finset.sum_congr rfl fun z _ ↦ ?_
+    · -- The summand through `z : Q`, from `κH'_* (h x z × s' z y)`.
+      rw [map_zsmul_unit, cubicalChainSumReverse_cubicalChainSumPairing (κH' x z y)
+        (η.mem_graded x z) (S'.mem_graded z y)]
+      simp only [TwistingChainSystem.reverse_chain, map_zsmul_unit, LinearMap.smul_apply, smul_smul,
+        ← Units.neg_smul]
+      congr 1
+      rw [show ind x - indQ y = (ind x - indQ z) + (indQ z - indQ y) by ring,
+        show (indQ z - ind x - 1) * (indQ y - indQ z + 1) =
+          ((ind x - indQ z) + 1) * ((indQ z - indQ y) - 1) by ring,
+        show -indQ y - -indQ z = indQ z - indQ y by ring]
+      -- With `a = ind x - indQ z` and `b = indQ z - indQ y`, the exponents of the two sides differ
+      -- by an even number.
+      generalize ind x - indQ z = a, indQ z - indQ y = b
+      rw [mul_neg, mul_neg, ← neg_one_mul, ← Int.negOnePow_one]
+      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
+      exact ⟨a * b - 1, by ring⟩
+    · -- The summand through `z : P`, from `κH_* (s x z × h z y)`.
+      rw [map_zsmul_unit, cubicalChainSumReverse_cubicalChainSumPairing (κH x z y)
+        (S.mem_graded x z) (η.mem_graded z y)]
+      simp only [TwistingChainSystem.reverse_chain, map_zsmul_unit, LinearMap.smul_apply, smul_smul,
+        ← Units.neg_smul]
+      congr 1
+      rw [show ind x - indQ y = (ind z - indQ y) + (ind x - ind z) by ring,
+        show (ind z - ind x + 1) * (indQ y - ind z - 1) =
+          ((ind x - ind z) - 1) * ((ind z - indQ y) + 1) by ring,
+        show -indQ y - -ind z = ind z - indQ y by ring]
+      -- With `a = ind z - indQ y` and `b = ind x - ind z`, the exponents of the two sides differ
+      -- by an even number.
+      generalize ind z - indQ y = a, ind x - ind z = b
+      rw [neg_mul, mul_neg, ← neg_one_mul, ← Int.negOnePow_one]
+      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
+      exact ⟨a * b + b - a - 1, by ring⟩
+
+/-- The chains of the reversed parametrized chain system. -/
+@[simp]
+theorem reverse_chain (η : ParametrizedChainSystem κH κH' j₀ j₁ T₀ T₁) (y : Q) (x : P) :
+    η.reverse.chain y x = (quadraticExponent (ind x - indQ y)).negOnePow •
+      cubicalChainSumReverse (H x y) R (η.chain x y) :=
+  (rfl)
+
+/-- **Reversing a parametrized chain system twice gives back the chains**: the two signs and the
+two reversals cancel. -/
+theorem reverse_reverse_chain (η : ParametrizedChainSystem κH κH' j₀ j₁ T₀ T₁) (x : P) (y : Q) :
+    η.reverse.reverse.chain x y = η.chain x y := by
+  rw [reverse_chain, reverse_chain, show -indQ y - -ind x = ind x - indQ y by ring]
+  simp [smul_smul]
+
+variable {G G' : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] [Monoid G']
+  [TopologicalSpace G'] [ContinuousMul G'] {q : ∀ x y, C(M x y, G)} {q' : ∀ x y, C(M' x y, G)}
+  {r₀ : ∀ x y, C(N₀ x y, G)} {r₁ : ∀ x y, C(N₁ x y, G)} {rH : ∀ x y, C(H x y, G)}
+
+/-- **The parametrized cocycle of the reversed parametrized chain system is the transposed
+cocycle.** Let `q`, `q'`, `r₀`, `r₁` and `rH` be evaluation maps into a topological monoid,
+multiplicative for all the composition maps and compatible with the inclusions, and `φ : G → G'` a
+continuous anti-homomorphism. The entries of the parametrized cocycle of the reversed parametrized
+chain system for the evaluations `φ ∘ q'`, `φ ∘ q`, `φ ∘ r₀`, `φ ∘ r₁` and `φ ∘ rH` are those of
+the transpose of the parametrized cocycle of `η`, carried from the graded opposite of
+`C^□_*(G; R)` to `C^□_*(G'; R)` by `φ`. The continuation cocycles it joins are those of
+`TauCeti.ContinuationChainSystem.continuationCocycle_reverse_ν`. -/
+theorem parametrizedCocycle_reverse_h (η : ParametrizedChainSystem κH κH' j₀ j₁ T₀ T₁)
+    (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v)
+    (hq' : ∀ x z y (u : M' x z) (v : M' z y), q' x y (ι' x z y (u, v)) = q' x z u * q' z y v)
+    (hκ₀ : ∀ x z y (u : M x z) (v : N₀ z y), r₀ x y (κ₀ x z y (u, v)) = q x z u * r₀ z y v)
+    (hκ₀' : ∀ x z y (u : N₀ x z) (v : M' z y), r₀ x y (κ₀' x z y (u, v)) = r₀ x z u * q' z y v)
+    (hκ₁ : ∀ x z y (u : M x z) (v : N₁ z y), r₁ x y (κ₁ x z y (u, v)) = q x z u * r₁ z y v)
+    (hκ₁' : ∀ x z y (u : N₁ x z) (v : M' z y), r₁ x y (κ₁' x z y (u, v)) = r₁ x z u * q' z y v)
+    (hj₀ : ∀ x y, (rH x y).comp (j₀ x y) = r₀ x y) (hj₁ : ∀ x y, (rH x y).comp (j₁ x y) = r₁ x y)
+    (hκH : ∀ x z y (u : M x z) (v : H z y), rH x y (κH x z y (u, v)) = q x z u * rH z y v)
+    (hκH' : ∀ x z y (u : H x z) (v : M' z y), rH x y (κH' x z y (u, v)) = rH x z u * q' z y v)
+    (φ : G →ₜ* G'ᵐᵒᵖ) (y : Q) (x : P) :
+    (η.reverse.parametrizedCocycle (q := fun y z ↦ φ.unopContinuousMap.comp (q' z y))
+        (q' := fun w x ↦ φ.unopContinuousMap.comp (q x w))
+        (r₀ := fun y x ↦ φ.unopContinuousMap.comp (r₀ x y))
+        (r₁ := fun y x ↦ φ.unopContinuousMap.comp (r₁ x y))
+        (fun y x ↦ φ.unopContinuousMap.comp (rH x y))
+        (fun y z x v u ↦ by simp [hq', MulOpposite.unop_mul])
+        (fun w z x v u ↦ by simp [hq, MulOpposite.unop_mul])
+        (fun y w x v u ↦ by simp [hκ₀', MulOpposite.unop_mul])
+        (fun y w x u v ↦ by simp [hκ₀, MulOpposite.unop_mul])
+        (fun y w x v u ↦ by simp [hκ₁', MulOpposite.unop_mul])
+        (fun y w x u v ↦ by simp [hκ₁, MulOpposite.unop_mul])
+        (fun y x ↦ by rw [ContinuousMap.comp_assoc, hj₀])
+        (fun y x ↦ by rw [ContinuousMap.comp_assoc, hj₁])
+        (fun y w x v u ↦ by simp [hκH', MulOpposite.unop_mul])
+        (fun y w x u v ↦ by simp [hκH, MulOpposite.unop_mul])).h y x =
+      ((ParametrizedCocycle.transpose (G := cubicalChainInternalGrading G R)
+        (η.parametrizedCocycle rH hq hq' hκ₀ hκ₀' hκ₁ hκ₁' hj₀ hj₁ hκH hκH')).map
+          (cubicalChainOpReverseDGAlgHom R φ)).h y x := by
+  simp only [parametrizedCocycle_h, ParametrizedCocycle.map_h, ParametrizedCocycle.transpose_h,
+    reverse_chain, map_zsmul_unit, cubicalChainOpReverseDGAlgHom_op,
+    unop_cubicalChainReverseDGAlgHom, cubicalChainSumMap_comp, LinearMap.comp_apply,
+    cubicalChainSumMap_cubicalChainSumReverse]
+
+end ParametrizedChainSystem
 
 end TauCeti
