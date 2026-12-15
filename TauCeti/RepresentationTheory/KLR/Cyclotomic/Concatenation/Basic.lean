@@ -116,6 +116,20 @@ theorem castAlgEquiv_symm {n m : ℕ} (h : n = m) :
     (castAlgEquiv P Λ h).symm = castAlgEquiv P Λ h.symm :=
   (rfl)
 
+/-- Transport along reflexivity is the identity algebra equivalence. -/
+@[simp]
+theorem castAlgEquiv_refl (n : ℕ) :
+    castAlgEquiv P Λ (rfl : n = n) = AlgEquiv.refl := by
+  ext x
+  simp
+
+/-- Successive transports compose to transport along the composite equality. -/
+@[simp]
+theorem castAlgEquiv_trans {n m l : ℕ} (h : n = m) (h' : m = l) :
+    (castAlgEquiv P Λ h).trans (castAlgEquiv P Λ h') = castAlgEquiv P Λ (h.trans h') := by
+  ext x
+  simp
+
 variable (P Λ) in
 /-- The cyclotomic algebra on zero strands is canonically the coefficient ring. -/
 def zeroStrandAlgEquiv : CyclotomicQuiverHeckeAlgebra P 0 Λ ≃ₐ[k] k :=

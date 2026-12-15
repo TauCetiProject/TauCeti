@@ -881,6 +881,83 @@ theorem contentCastObjAddEquiv_map {N : GradedModuleCat.{v} (contentGradedPiece 
   -- Restriction of scalars does not change underlying maps.
   (rfl)
 
+variable {h hγ M} in
+/-- Transport along reflexivity is naturally isomorphic to the identity, keeping vectors. -/
+def contentCastFunctorReflIso :
+    contentCastFunctor.{v} P Λ (rfl : n = n) (rfl : γ = γ) ≅ 𝟭 _ :=
+  NatIso.ofComponents (fun M ↦ isoMk
+    { toFun := contentCastObjAddEquiv P Λ rfl rfl M
+      invFun := (contentCastObjAddEquiv P Λ rfl rfl M).symm
+      map_add' := (contentCastObjAddEquiv P Λ rfl rfl M).map_add
+      map_smul' := fun a x ↦ by
+        rw [contentCastObjAddEquiv_smul, contentCastAlgEquiv_refl]
+        rfl
+      left_inv := (contentCastObjAddEquiv P Λ rfl rfl M).left_inv
+      right_inv := (contentCastObjAddEquiv P Λ rfl rfl M).right_inv }
+    fun _ _ ↦ Iff.rfl) fun _ ↦ rfl
+
+/-- The identity comparison keeps the underlying vectors through `contentCastObjAddEquiv`.
+Not `@[simp]`: simplification unfolds the identity functor in the component type. -/
+theorem contentCastFunctorReflIso_hom_app
+    (M : GradedModuleCat.{v} (contentGradedPiece P Λ (n := n) γ))
+    (x : (contentCastFunctor P Λ rfl rfl).obj M) :
+    ((contentCastFunctorReflIso P Λ).hom.app M).hom x =
+      contentCastObjAddEquiv P Λ rfl rfl M x :=
+  (rfl)
+
+/-- The inverse identity comparison also keeps the underlying vectors. Not `@[simp]`:
+simplification unfolds the identity functor in the component type. -/
+theorem contentCastObjAddEquiv_contentCastFunctorReflIso_inv_app
+    (M : GradedModuleCat.{v} (contentGradedPiece P Λ (n := n) γ)) (x : M) :
+    contentCastObjAddEquiv P Λ rfl rfl M
+      (((contentCastFunctorReflIso P Λ).inv.app M).hom x) = x :=
+  (rfl)
+
+variable {M} in
+/-- Successive transports are naturally isomorphic to transport along the composite equalities,
+keeping the underlying vectors. -/
+def contentCastFunctorCompIso {l : ℕ} (h' : m = l) {γ'' : I →₀ ℕ} (hγ' : γ' = γ'') :
+    contentCastFunctor.{v} P Λ h hγ ⋙ contentCastFunctor P Λ h' hγ' ≅
+      contentCastFunctor P Λ (h.trans h') (hγ.trans hγ') :=
+  NatIso.ofComponents (fun M ↦ isoMk
+    { toFun x := (contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M).symm
+        (contentCastObjAddEquiv P Λ h hγ M
+          (contentCastObjAddEquiv P Λ h' hγ' ((contentCastFunctor P Λ h hγ).obj M) x))
+      invFun x := (contentCastObjAddEquiv P Λ h' hγ'
+          ((contentCastFunctor P Λ h hγ).obj M)).symm
+        ((contentCastObjAddEquiv P Λ h hγ M).symm
+          (contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M x))
+      map_add' := fun _ _ ↦ by simp only [map_add]
+      map_smul' := fun a x ↦ by
+        apply (contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M).injective
+        rw [AddEquiv.apply_symm_apply, contentCastObjAddEquiv_smul,
+          contentCastObjAddEquiv_smul, contentCastObjAddEquiv_smul,
+          AddEquiv.apply_symm_apply, ← AlgEquiv.trans_apply, contentCastAlgEquiv_trans]
+        rfl
+      left_inv := fun _ ↦ by simp only [AddEquiv.apply_symm_apply, AddEquiv.symm_apply_apply]
+      right_inv := fun _ ↦ by simp only [AddEquiv.apply_symm_apply, AddEquiv.symm_apply_apply] }
+    fun _ _ ↦ Iff.rfl) fun _ ↦ rfl
+
+/-- The composition comparison keeps vectors through the underlying additive equivalences. -/
+theorem contentCastObjAddEquiv_contentCastFunctorCompIso_hom_app {l : ℕ} (h' : m = l)
+    {γ'' : I →₀ ℕ} (hγ' : γ' = γ'')
+    (x : (contentCastFunctor P Λ h' hγ').obj ((contentCastFunctor P Λ h hγ).obj M)) :
+    contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M
+        (((contentCastFunctorCompIso P Λ h hγ h' hγ').hom.app M).hom x) =
+      contentCastObjAddEquiv P Λ h hγ M
+        (contentCastObjAddEquiv P Λ h' hγ' ((contentCastFunctor P Λ h hγ).obj M) x) :=
+  (rfl)
+
+/-- The inverse composition comparison keeps vectors through the additive equivalences. -/
+theorem contentCastObjAddEquiv_contentCastFunctorCompIso_inv_app {l : ℕ} (h' : m = l)
+    {γ'' : I →₀ ℕ} (hγ' : γ' = γ'')
+    (x : (contentCastFunctor P Λ (h.trans h') (hγ.trans hγ')).obj M) :
+    contentCastObjAddEquiv P Λ h hγ M
+        (contentCastObjAddEquiv P Λ h' hγ' ((contentCastFunctor P Λ h hγ).obj M)
+          (((contentCastFunctorCompIso P Λ h hγ h' hγ').inv.app M).hom x)) =
+      contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M x :=
+  (rfl)
+
 /-- The transport commutes with grading shifts: `restrictScalarsShiftIso` for
 `contentCastFunctor`. -/
 def contentCastShiftIso (s : ℤ) :

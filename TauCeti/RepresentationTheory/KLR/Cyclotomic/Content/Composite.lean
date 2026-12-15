@@ -165,7 +165,8 @@ private theorem directProjection_smul_iterIncl
       (Finsupp.degree.map_add β ν) rfl).obj ((gradedRestriction P Λ (β + ν) μ).obj M))) :
     totalCompress P Λ β ν μ (directProjection P Λ β ν μ hρ) • iterIncl P Λ β ν μ x =
       iterIncl P Λ β ν μ x := by
-  rw [directProjection, ← mul_finalBlockMap_mul_concatIdempotent β ν μ hνμ
+  rw [directProjection,
+    ← initialBlockMap_concatIdempotent_mul_finalBlockMap_mul_concatIdempotent β ν μ hνμ
       (Finsupp.degree.map_add β ν).symm (hρ ▸ (Finsupp.degree.map_add ν μ).symm) hρ, map_mul,
     mul_smul, iterIncl,
     concatIdempotent_smul_gradedRestrictionInclusion]
@@ -252,8 +253,9 @@ private def gradedRestrictionCompObjIso :
           rw [← iterProjection_smul, AddEquiv.apply_symm_apply,
             gradedRestrictionInclusion_gradedRestrictionMk,
             ← directProjection_smul_directIncl P Λ β ν μ hρ z, ← mul_smul, ← map_mul,
-            mul_finalBlockMap_mul_initialBlockMap_concatIdempotent β ν μ hνμ
-              (Finsupp.degree.map_add β ν).symm (hρ ▸ (Finsupp.degree.map_add ν μ).symm) hρ]
+            initialBlockMap_concatIdempotent_mul_finalBlockMap_mul_initialBlockMap_concatIdempotent
+              β ν μ hνμ (Finsupp.degree.map_add β ν).symm
+              (hρ ▸ (Finsupp.degree.map_add ν μ).symm) hρ]
       map_add' x y := by
         ext
         simp [iterIncl]
