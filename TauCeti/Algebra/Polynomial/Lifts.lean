@@ -35,6 +35,8 @@ subring of a field of characteristic zero.
 
 * `Polynomial.mem_lifts_of_forall_map_eq`: a polynomial over `B` fixed by `Polynomial.map σ` for
   every `σ ∈ S` lifts along `f`.
+* `Polynomial.exists_map_eq_of_coeff_mem_image`: a polynomial whose coefficients are images of
+  elements of a set `s ∋ 0` lifts to a polynomial with coefficients in `s`.
 * `Polynomial.Monic.exists_monic_map_sub_mem_map_C`: monic lifts of the same degree modulo an
   ideal.
 * `Polynomial.pow_mul_eval_hasseDeriv_mem_range_intCast_of_comp_mem_lifts`: if `P(x + L X)` has
@@ -57,6 +59,25 @@ theorem mem_lifts_of_forall_map_eq {S : Set (B →+* B)}
     (hp : ∀ σ ∈ S, p.map σ = p) : p ∈ lifts f :=
   (lifts_iff_coeff_lifts p).mpr fun n ↦ hS _ fun σ hσ ↦ by
     simpa only [coeff_map] using congr($(hp σ hσ).coeff n)
+
+/-- **Lifts with coefficients in a prescribed set.** If every coefficient of `p` is the image under
+`f` of an element of a set `s` containing `0`, then `p` is the image of a polynomial all of whose
+coefficients lie in `s`. -/
+theorem exists_map_eq_of_coeff_mem_image {s : Set A} (hs : 0 ∈ s) {p : B[X]}
+    (hp : ∀ n, p.coeff n ∈ f '' s) : ∃ q : A[X], q.map f = p ∧ ∀ n, q.coeff n ∈ s := by
+  choose g hgs hg using hp
+  have hcoeff (n : ℕ) :
+      (∑ i ∈ p.support, C (g i) * X ^ i).coeff n = if n ∈ p.support then g n else 0 := by
+    simp_rw [finsetSum_coeff, coeff_C_mul_X_pow, Finset.sum_ite_eq]
+  refine ⟨∑ i ∈ p.support, C (g i) * X ^ i, ?_, fun n ↦ ?_⟩
+  · ext n
+    rw [coeff_map, hcoeff]
+    split_ifs with hn
+    · exact hg n
+    · rw [map_zero, notMem_support_iff.mp hn]
+  · rw [hcoeff]
+    split_ifs
+    exacts [hgs n, hs]
 
 section Ideal
 
