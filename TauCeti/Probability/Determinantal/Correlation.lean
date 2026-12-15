@@ -210,13 +210,7 @@ theorem lintegral_sum_embedding_comp_determinantalEnsemble (hφ : ∀ i, MemLp (
   · have hlt : Fintype.card ι < Fintype.card (Fin k) := by simpa using hk
     have := Function.Embedding.isEmpty_of_card_lt hlt
     -- The kernel matrix of more than `n` points factors through `ι`, so it is singular.
-    have hdet (y : Fin k → E) : ((Matrix.of (finiteRankKernel φ)).submatrix y y).det = 0 := by
-      have hy : (Matrix.of (finiteRankKernel φ)).submatrix y y =
-          Matrix.of fun p q ↦ finiteRankKernel φ (y p) (y q) :=
-        Matrix.ext fun p q ↦ by simp only [submatrix_apply, of_apply]
-      rw [hy]
-      exact det_finiteRankKernel_eq_zero_of_card_lt φ y hlt
-    simp [hdet]
+    simp [det_finiteRankKernel_eq_zero_of_card_lt φ hlt]
 
 section Bochner
 

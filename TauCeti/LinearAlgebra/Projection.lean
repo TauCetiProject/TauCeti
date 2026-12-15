@@ -47,6 +47,8 @@ remains injective.
   sum to the identity.
 * `DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection`: the
   component supplied by the inverse direct-sum equivalence is the internal projection.
+* `Submodule.projection_projection`, `Submodule.projection_projection_eq_zero`: the projections
+  onto `p` along `q` and onto `q` along `p` are complementary idempotents.
 * `Submodule.projection_apply_eq_of_mem_of_sub_mem`: if `s ∈ p` and `v - s ∈ q`, the projection
   of `v` onto `p` along `q` is `s`.
 * `Submodule.projection_map_apply_of_mem`: an additive homomorphism preserving the two
@@ -193,6 +195,19 @@ namespace Submodule
 
 variable {R : Type u} {V : Type v} {M : Type w} [Ring R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M]
+
+/-- The projection onto `p` along `q` is idempotent: it fixes each of its values. -/
+@[simp]
+theorem projection_projection {p q : Submodule R V} (h : IsCompl p q) (x : V) :
+    p.projection q h (p.projection q h x) = p.projection q h x :=
+  projection_apply_of_mem_left h (projection_apply_mem h x)
+
+/-- The projection onto `p` along `q` vanishes on the values of the complementary projection onto
+`q` along `p`. -/
+@[simp]
+theorem projection_projection_eq_zero {p q : Submodule R V} (h : IsCompl p q) (x : V) :
+    p.projection q h (q.projection p h.symm x) = 0 :=
+  projection_apply_of_mem_right h (projection_apply_mem h.symm x)
 
 /-- A decomposition into the two complementary summands determines the first projection. -/
 theorem projection_apply_eq_of_mem_of_sub_mem {p q : Submodule R V} (h : IsCompl p q)

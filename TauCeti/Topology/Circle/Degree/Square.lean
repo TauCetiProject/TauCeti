@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Basic
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Homotopy.Cube.Basic
+public import TauCeti.Topology.Homotopy.Cube.Radius
 
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
@@ -69,6 +70,8 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 * `TauCeti.continuousOn_boundary_of_edges`: a map on `P × I²` continuous on each closed edge of
   the square is continuous on `P × ∂I²`.
 * `TauCeti.squareBoundaryDegree_eq_degree`: the degree is that of the loop `Γ ∘ ∂I²`.
+* `TauCeti.squareBoundaryDegree_mul_two_pi_eq_sweptAngle`: `2π` times the degree from the angles
+  swept along the four edges.
 * `TauCeti.squareBoundaryDegree_congr`, `TauCeti.squareBoundaryDegree_mul`,
   `TauCeti.squareBoundaryDegree_pow`, `TauCeti.squareBoundaryDegree_inv`,
   `TauCeti.squareBoundaryDegree_eq_zero_of_continuous`,
@@ -444,6 +447,24 @@ theorem squareBoundaryDegree_eq_zero_of_periodic (h : ContinuousOn Γ (Cube.boun
   push_cast
   ring
 
+/-- **The degree from the angles swept along the edges.** If `Γ` is continuous on the boundary of
+the square, `2π` times its degree around the boundary is the angle it sweeps along the bottom edge
+`s ↦ (s, 0)` and the right edge `t ↦ (1, t)` minus the angles it sweeps along the top edge
+`s ↦ (s, 1)` and the left edge `t ↦ (0, t)`. -/
+theorem squareBoundaryDegree_mul_two_pi_eq_sweptAngle (h : ContinuousOn Γ (Cube.boundary (Fin 2))) :
+    (squareBoundaryDegree Γ : ℝ) * (2 * Real.pi) =
+      Circle.sweptAngle (fun s ↦ Γ ![s, 0]) + Circle.sweptAngle (fun t ↦ Γ ![1, t]) -
+        Circle.sweptAngle (fun s ↦ Γ ![s, 1]) - Circle.sweptAngle (fun t ↦ Γ ![0, t]) := by
+  obtain ⟨θB, hθB, hθBΓ, hB⟩ := Circle.exists_sweptAngle_eq_sub (w := fun s ↦ Γ ![s, 0])
+    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨1, Or.inl rfl⟩)
+  obtain ⟨θR, hθR, hθRΓ, hR⟩ := Circle.exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![1, t])
+    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inr rfl⟩)
+  obtain ⟨θT, hθT, hθTΓ, hT⟩ := Circle.exists_sweptAngle_eq_sub (w := fun s ↦ Γ ![s, 1])
+    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨1, Or.inr rfl⟩)
+  obtain ⟨θL, hθL, hθLΓ, hL⟩ := Circle.exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![0, t])
+    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inl rfl⟩)
+  rw [squareBoundaryDegree_mul_two_pi_eq h hθB hθR hθT hθL hθBΓ hθRΓ hθTΓ hθLΓ, hB, hR, hT, hL]
+
 /-- **Maps that agree on the top and bottom edges.** If `Γ` is continuous on the boundary of the
 square and `Γ (s, 1) = Γ (s, 0)`, so that it factors through the boundary of the cylinder obtained
 by identifying these edges, then `2π` times its degree around the boundary is the angle swept along
@@ -453,14 +474,9 @@ theorem squareBoundaryDegree_mul_two_pi_eq_sweptAngle_sub
     (h : ContinuousOn Γ (Cube.boundary (Fin 2))) (hT : ∀ s, Γ ![s, 1] = Γ ![s, 0]) :
     (squareBoundaryDegree Γ : ℝ) * (2 * Real.pi) =
       Circle.sweptAngle (fun t ↦ Γ ![1, t]) - Circle.sweptAngle (fun t ↦ Γ ![0, t]) := by
-  -- Lift `Γ` along the bottom edge and reuse this lift on the top edge.
-  obtain ⟨θB, hθB⟩ := Circle.exists_lift (squareBottom.map' (h.mono range_squareBottom))
-  obtain ⟨θR, hθR, hθRΓ, hR⟩ := Circle.exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![1, t])
-    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inr rfl⟩)
-  obtain ⟨θL, hθL, hθLΓ, hL⟩ := Circle.exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![0, t])
-    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inl rfl⟩)
-  rw [squareBoundaryDegree_mul_two_pi_eq h θB.continuous hθR θB.continuous hθL hθB hθRΓ
-    (fun s ↦ (hθB s).trans (hT s).symm) hθLΓ, hR, hL]
+  -- The angles swept along the top and bottom edges cancel.
+  rw [squareBoundaryDegree_mul_two_pi_eq_sweptAngle h]
+  simp only [hT]
   ring
 
 /-- **Subdivision.** If `Γ` is continuous on the boundary of the square and on the vertical
@@ -615,6 +631,12 @@ theorem im_squareCenterOffset (y : Fin 2 → I) : (squareCenterOffset y).im = (y
 theorem continuous_squareCenterOffset : Continuous squareCenterOffset := by
   unfold squareCenterOffset
   fun_prop
+
+/-- Shrinking the square towards its centre by a factor `s ∈ [0, 1]` scales the offset from the
+centre by `s`. -/
+theorem squareCenterOffset_cubeScale {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) (y : Fin 2 → I) :
+    squareCenterOffset (cubeScale s y) = (s : ℂ) * squareCenterOffset y := by
+  apply Complex.ext <;> simp [cubeScale_apply_coe_of_le_one hs₀ hs₁] <;> ring
 
 /-- The centre of the square is not on its boundary. -/
 theorem squareCenterOffset_ne_zero_of_mem {y : Fin 2 → I} (hy : y ∈ Cube.boundary (Fin 2)) :

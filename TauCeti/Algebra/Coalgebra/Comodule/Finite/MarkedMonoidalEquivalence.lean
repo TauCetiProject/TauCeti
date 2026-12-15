@@ -16,9 +16,11 @@ comparisons of a functor into finite comodules. Tensor colinearity is the substa
 hypothesis. Essential surjectivity then forces the marked unit comparison to be colinear.
 This permits lifting the monoidal structure while retaining the given fibre comparison.
 The construction works over a commutative semiring. The comparison of underlying spaces,
-`CategoryTheory.Functor.fiberTensorEquiv`, needs only a coalgebra, with no multiplication. For a
-commutative bialgebra the construction also preserves a braided fibre marking. Scalar markings of
-the identity compute the effect of rescaling the chosen fibre comparison.
+`CategoryTheory.Functor.fiberTensorEquiv`, needs only a coalgebra, with no multiplication; it
+carries the associator, left unitor and (for a braided fibre functor) braiding of `C` to the
+ordinary ones, with the unit identified with the base by `CategoryTheory.Functor.fiberUnitEquiv`.
+For a commutative bialgebra the construction also preserves a braided fibre marking. Scalar
+markings of the identity compute the effect of rescaling the chosen fibre comparison.
 
 The tensor lift uses `TauCeti.FGComoduleCat.isoOfLinearEquiv`; the coherence proofs use
 Mathlib's `Functor.Monoidal.transport` through the faithful forgetful functor. Applied to an
@@ -83,7 +85,100 @@ theorem map_fiberTensorEquiv {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
   -- What remains is definitional: the underlying maps of `fiberTensorEquiv` and of `U.map`.
   exact h'
 
+/-- The naturality of the prescribed identification, evaluated at a pure tensor. -/
+theorem map_fiberTensorEquiv_tmul {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y')
+    (x : E.obj X) (y : E.obj Y) :
+    (E.map (f ⊗ₘ g)).hom.toLinearMap (E.fiberTensorEquiv ω θ X Y (x ⊗ₜ[k] y)) =
+      E.fiberTensorEquiv ω θ X' Y'
+        ((E.map f).hom.toLinearMap x ⊗ₜ[k] (E.map g).hom.toLinearMap y) :=
+  LinearMap.congr_fun (E.map_fiberTensorEquiv ω θ f g) (x ⊗ₜ[k] y)
+
+omit [MonoidalCategory C] [ω.Monoidal] in
+private theorem marking_hom_map_apply {X Y : C} (f : X ⟶ Y) (x : E.obj X) :
+    (θ.hom.app Y).hom ((E.map f).hom.toLinearMap x) = (ω.map f).hom ((θ.hom.app X).hom x) :=
+  congrArg (fun g => g.hom x) (θ.hom.naturality f)
+
+omit [MonoidalCategory C] [ω.Monoidal] in
+private theorem marking_hom_app_injective (X : C) : Function.Injective (θ.hom.app X).hom :=
+  fun a b h => by simpa using congrArg (θ.inv.app X).hom h
+
+omit [MonoidalCategory C] [ω.Monoidal] in
+private theorem marking_hom_inv_app_apply (X : C) (v : ω.obj X) :
+    (θ.hom.app X).hom ((θ.inv.app X).hom v) = v :=
+  SemimoduleCat.hom_inv_apply (θ.app X) v
+
+/-- Under the marking, the prescribed identification is the tensorator of `ω`. -/
+theorem marking_hom_fiberTensorEquiv_tmul (X Y : C) (x : E.obj X) (y : E.obj Y) :
+    (θ.hom.app (X ⊗ Y)).hom (E.fiberTensorEquiv ω θ X Y (x ⊗ₜ[k] y)) =
+      (Functor.LaxMonoidal.μ ω X Y).hom ((θ.hom.app X).hom x ⊗ₜ[k] (θ.hom.app Y).hom y) := by
+  rw [fiberTensorEquiv_tmul, marking_hom_inv_app_apply]
+
+/-- The prescribed identifications carry the associator of `C` to the ordinary associator. -/
+theorem map_associator_fiberTensorEquiv (X Y Z : C) (x : E.obj X) (y : E.obj Y)
+    (z : E.obj Z) :
+    (E.map (α_ X Y Z).hom).hom.toLinearMap (E.fiberTensorEquiv ω θ (X ⊗ Y) Z
+        (E.fiberTensorEquiv ω θ X Y (x ⊗ₜ[k] y) ⊗ₜ[k] z)) =
+      E.fiberTensorEquiv ω θ X (Y ⊗ Z) (x ⊗ₜ[k] E.fiberTensorEquiv ω θ Y Z (y ⊗ₜ[k] z)) := by
+  apply marking_hom_app_injective E ω θ
+  rw [marking_hom_map_apply, marking_hom_fiberTensorEquiv_tmul,
+    marking_hom_fiberTensorEquiv_tmul, marking_hom_fiberTensorEquiv_tmul,
+    marking_hom_fiberTensorEquiv_tmul]
+  -- Evaluate the associativity axiom of `ω` at a pure tensor; composites, whiskerings and the
+  -- associator of semimodules act on pure tensors by definition.
+  exact congrArg (fun g => g.hom (((θ.hom.app X).hom x ⊗ₜ[k] (θ.hom.app Y).hom y) ⊗ₜ[k]
+    (θ.hom.app Z).hom z)) (Functor.LaxMonoidal.associativity ω X Y Z)
+
+/-- The identification of the space underlying `E (𝟙_ C)` with the base semiring, prescribed
+by a marking `θ` of a monoidal fibre functor `ω`. -/
+noncomputable def fiberUnitEquiv : E.obj (𝟙_ C) ≃ₗ[k] k :=
+  (θ.app (𝟙_ C) ≪≫ (Functor.Monoidal.εIso ω).symm).toLinearEquivₛ
+
+/-- The unit identification is the marking followed by the inverse unit map of `ω`. -/
+theorem fiberUnitEquiv_apply (u : E.obj (𝟙_ C)) :
+    E.fiberUnitEquiv ω θ u = (Functor.OplaxMonoidal.η ω).hom ((θ.hom.app (𝟙_ C)).hom u) :=
+  (rfl)
+
+/-- The inverse unit identification is the unit map of `ω` followed by the inverse marking. -/
+theorem fiberUnitEquiv_symm_apply (r : k) :
+    (E.fiberUnitEquiv ω θ).symm r = (θ.inv.app (𝟙_ C)).hom ((Functor.LaxMonoidal.ε ω).hom r) :=
+  (rfl)
+
+/-- The prescribed identifications carry the left unitor of `C` to scalar multiplication. -/
+theorem map_leftUnitor_fiberTensorEquiv (X : C) (u : E.obj (𝟙_ C)) (x : E.obj X) :
+    (E.map (λ_ X).hom).hom.toLinearMap (E.fiberTensorEquiv ω θ (𝟙_ C) X (u ⊗ₜ[k] x)) =
+      E.fiberUnitEquiv ω θ u • x := by
+  obtain ⟨r, rfl⟩ := (E.fiberUnitEquiv ω θ).symm.surjective u
+  apply marking_hom_app_injective E ω θ
+  rw [marking_hom_map_apply, marking_hom_fiberTensorEquiv_tmul, LinearEquiv.apply_symm_apply,
+    LinearMap.map_smul_of_tower, fiberUnitEquiv_symm_apply, marking_hom_inv_app_apply]
+  -- Evaluate the left unitality axiom of `ω` at a pure tensor; composites, whiskerings and the
+  -- left unitor of semimodules act on pure tensors by definition.
+  exact (congrArg (fun g => g.hom (r ⊗ₜ[k] (θ.hom.app X).hom x))
+    (Functor.LaxMonoidal.left_unitality ω X)).symm
+
 end Coalgebra
+
+section Braided
+
+variable {k : Type u} [CommSemiring k] {B : Type v} [AddCommMonoid B] [Module k B] [Coalgebra k B]
+variable {C : Type w} [Category.{w'} C] [MonoidalCategory C] [BraidedCategory C]
+variable (E : C ⥤ FGComoduleCat.{u, v, u} k B)
+variable (ω : C ⥤ SemimoduleCat.{u} k) [ω.Braided]
+variable (θ : E ⋙ forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k) ≅ ω)
+
+/-- For a braided fibre functor, the prescribed identifications carry the braiding of `C` to the
+ordinary flip. -/
+theorem map_braiding_fiberTensorEquiv (X Y : C) (x : E.obj X) (y : E.obj Y) :
+    (E.map (β_ X Y).hom).hom.toLinearMap (E.fiberTensorEquiv ω θ X Y (x ⊗ₜ[k] y)) =
+      E.fiberTensorEquiv ω θ Y X (y ⊗ₜ[k] x) := by
+  apply marking_hom_app_injective E ω θ
+  rw [marking_hom_map_apply, marking_hom_fiberTensorEquiv_tmul, marking_hom_fiberTensorEquiv_tmul]
+  -- Evaluate the braiding axiom of `ω` at a pure tensor; composites and the braiding of
+  -- semimodules act on pure tensors by definition.
+  exact congrArg (fun g => g.hom ((θ.hom.app X).hom x ⊗ₜ[k] (θ.hom.app Y).hom y))
+    (Functor.LaxBraided.braided (F := ω) X Y)
+
+end Braided
 
 variable {k : Type u} [CommSemiring k] {B : Type v} [Semiring B] [Bialgebra k B]
 variable {C : Type w} [Category.{w'} C] [MonoidalCategory C]

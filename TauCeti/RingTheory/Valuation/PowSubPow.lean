@@ -29,7 +29,8 @@ preserve the distance of a principal unit from one (natural powers over any ring
 over any division ring). Conversely, the distance of `x ^ n` from one bounds that of `x` once `x`
 is close enough to one. The formulas also compute differences of integer powers in a field after
 translation by an element of smaller valuation. These give the displacement orders of explicit
-uniformizers in wildly ramified Artin--Schreier extensions.
+uniformizers in wildly ramified Artin--Schreier extensions. Finally, for `1 < q` the value of
+`x ^ q - x` is `v x` when `v x < 1` and `v x ^ q` when `1 < v x`.
 -/
 
 public section
@@ -94,6 +95,30 @@ from one. -/
 @[simp] theorem map_one_add_pow_sub_one (v : Valuation R Γ₀) {x : R} (hx : v x < 1)
     (n : ℕ) (hn : v (n : R) = 1) : v ((1 + x) ^ n - 1) = v x := by
   rw [v.map_one_add_pow_sub_one_of_lt (hx.trans_eq hn.symm), hn, one_mul]
+
+/-- If `1 < q` and `v t < 1`, then `t ^ q - t` has the value of `t`. -/
+theorem map_pow_sub_self_of_lt_one (v : Valuation R Γ₀) {q : ℕ} (hq : 1 < q) {t : R}
+    (ht : v t < 1) : v (t ^ q - t) = v t := by
+  -- `t ^ q - t = (t ^ (q - 1) - 1) * t`, where `t ^ (q - 1) - 1` has value `1`.
+  have h1 : v (t ^ (q - 1) - 1) = 1 := by
+    refine (v.map_sub_eq_of_lt_right ?_).trans v.map_one
+    rw [map_pow, map_one]
+    exact pow_lt_one₀ zero_le ht (by omega)
+  have hfac : t ^ q - t = (t ^ (q - 1) - 1) * t := by
+    rw [sub_mul, ← pow_succ, Nat.sub_add_cancel hq.le, one_mul]
+  rw [hfac, map_mul, h1, one_mul]
+
+/-- If `1 < q` and `1 < v x`, then `x ^ q - x` has the value `v x ^ q`. -/
+theorem map_pow_sub_self_of_one_lt (v : Valuation R Γ₀) {x : R} {q : ℕ} (hq : 1 < q)
+    (hx : 1 < v x) : v (x ^ q - x) = v x ^ q := by
+  -- `x ^ q - x = (x ^ (q - 1) - 1) * x`, where `x ^ (q - 1) - 1` has value `v x ^ (q - 1)`.
+  have h1 : v (x ^ (q - 1) - 1) = v x ^ (q - 1) := by
+    refine (v.map_sub_eq_of_lt_left ?_).trans (map_pow v x _)
+    rw [map_pow, map_one]
+    exact one_lt_pow hx (by omega)
+  have hfac : x ^ q - x = (x ^ (q - 1) - 1) * x := by
+    rw [sub_mul, ← pow_succ, Nat.sub_add_cancel hq.le, one_mul]
+  rw [hfac, map_mul, h1, ← pow_succ, Nat.sub_add_cancel hq.le]
 
 end Ring
 

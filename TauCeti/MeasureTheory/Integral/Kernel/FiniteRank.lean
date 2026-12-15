@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.MeasureTheory.Function.L2Space.Orthonormal
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
@@ -17,9 +18,9 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 A finite family of functions with values in a ring with an involution defines its Gram
 kernel by summing their outer products. The kernel is Hermitian, its evaluation matrices
-factor through the evaluation matrix of the family, so they are singular at more points than
-there are functions, and positive semidefinite over a star ordered ring, and its sections
-inherit any `Lᵖ` bound of the family in a normed star ring.
+factor through the evaluation matrix of the family (so its kernel determinants at more points
+than there are functions vanish) and are positive semidefinite over a star ordered ring, and its
+sections inherit any `Lᵖ` bound of the family in a normed star ring.
 For real or complex functions the diagonal is nonnegative, Cauchy–Schwarz bounds the kernel by
 the diagonal, `‖K x y‖² ≤ K x x K y y`, and the two-point kernel determinant is the difference
 `K x x K y y - ‖K x y‖²`.
@@ -38,6 +39,11 @@ determinant of `k + m` points multiplies by the falling factorial `(n - k).descF
 integrates to `n.descFactorial m = n (n - 1) ⋯ (n - m + 1)`. Only square integrability of the
 generating functions is assumed: the a.e. measurability it provides is enough for the iterated
 integrals.
+
+For a family `φ` with an arbitrary index type and a finite set `J` of indices,
+`TauCeti.projectionKernel φ J` is the Gram kernel of the functions `φ k`, `k ∈ J`. For an
+orthonormal family (`TauCeti.IsOrthonormalOn φ J μ`) it is the kernel of the orthogonal projection
+onto their span, and its integrated diagonal is `J.card`.
 
 These identities apply in particular to orthogonal polynomial ensembles, where the
 functions are orthonormal polynomials multiplied by the square root of the weight.
@@ -90,6 +96,21 @@ theorem continuous_finiteRankKernel [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
   unfold finiteRankKernel
   fun_prop
 
+/-- The finite-rank kernel `∑_{k ∈ J} φₖ(x) conj φₖ(y)` of the family `φ k`, `k ∈ J`. When the
+`φ k`, `k ∈ J`, are orthonormal it is the kernel of the orthogonal projection onto their span. -/
+def projectionKernel {κ : Type*} (φ : κ → E → 𝕜) (J : Finset κ) : E → E → 𝕜 :=
+  finiteRankKernel fun k : J ↦ φ k
+
+/-- The projection kernel is the finite-rank kernel of the family `φ k`, `k ∈ J`. -/
+theorem projectionKernel_eq_finiteRankKernel {κ : Type*} (φ : κ → E → 𝕜) (J : Finset κ) :
+    projectionKernel φ J = finiteRankKernel fun k : J ↦ φ k := (rfl)
+
+/-- The projection kernel is `∑_{k ∈ J} φₖ(x) conj φₖ(y)`. -/
+theorem projectionKernel_apply {κ : Type*} (φ : κ → E → 𝕜) (J : Finset κ) (x y : E) :
+    projectionKernel φ J x y = ∑ k ∈ J, φ k x * star (φ k y) := by
+  rw [projectionKernel_eq_finiteRankKernel, finiteRankKernel_def]
+  exact J.sum_coe_sort fun k ↦ φ k x * star (φ k y)
+
 end Algebra
 
 /-- The Gram kernel is Hermitian. -/
@@ -105,13 +126,16 @@ theorem posSemidef_finiteRankKernel [Ring 𝕜] [PartialOrder 𝕜] [StarRing �
   rw [matrix_finiteRankKernel_eq_mul_conjTranspose]
   exact Matrix.posSemidef_self_mul_conjTranspose _
 
-/-- An evaluation matrix of a finite rank kernel at more points than generating functions is
-singular: it factors through the evaluation matrix of the family. -/
-theorem det_finiteRankKernel_eq_zero_of_card_lt [CommRing 𝕜] [StarRing 𝕜] {κ : Type*}
-    [Fintype κ] [DecidableEq κ] (φ : ι → E → 𝕜) (x : κ → E)
-    (h : Fintype.card ι < Fintype.card κ) :
-    det (Matrix.of fun i j ↦ finiteRankKernel φ (x i) (x j)) = 0 := by
-  rw [matrix_finiteRankKernel_eq_mul_conjTranspose]
+/-- A kernel determinant of a Gram kernel at more points than there are functions vanishes: the
+evaluation matrix factors through the functions. -/
+theorem det_finiteRankKernel_eq_zero_of_card_lt [CommRing 𝕜] [Star 𝕜] {κ : Type*}
+    [Fintype κ] [DecidableEq κ] (φ : ι → E → 𝕜) (h : Fintype.card ι < Fintype.card κ)
+    (x : κ → E) : ((Matrix.of (finiteRankKernel φ)).submatrix x x).det = 0 := by
+  have hM : (Matrix.of (finiteRankKernel φ)).submatrix x x =
+      Matrix.of fun i j ↦ finiteRankKernel φ (x i) (x j) := by
+    ext i j
+    simp only [submatrix_apply, of_apply]
+  rw [hM, matrix_finiteRankKernel_eq_mul_conjTranspose]
   exact det_mul_eq_zero_of_card_lt _ _ h
 
 section RCLike
@@ -122,6 +146,12 @@ variable [RCLike 𝕜]
 theorem re_finiteRankKernel_self (φ : ι → E → 𝕜) (x : E) :
     RCLike.re (finiteRankKernel φ x x) = ∑ i, ‖φ i x‖ ^ 2 := by
   simp [finiteRankKernel, RCLike.mul_conj]
+
+/-- The real diagonal of the projection kernel is `∑_{k ∈ J} ‖φₖ(x)‖²`. -/
+theorem re_projectionKernel_self {κ : Type*} (φ : κ → E → 𝕜) (J : Finset κ) (x : E) :
+    RCLike.re (projectionKernel φ J x x) = ∑ k ∈ J, ‖φ k x‖ ^ 2 := by
+  rw [projectionKernel_eq_finiteRankKernel, re_finiteRankKernel_self]
+  exact J.sum_coe_sort fun k ↦ ‖φ k x‖ ^ 2
 
 /-- The diagonal of a Gram kernel is real. -/
 @[simp]
@@ -202,13 +232,16 @@ theorem integrable_finiteRankKernel_self (hφ : ∀ i, MemLp (φ i) 2 μ) :
     Integrable (fun x ↦ finiteRankKernel φ x x) μ := by
   exact integrable_finsetSum _ fun i _ ↦ (hφ i).integrable_mul (hφ i).star
 
-/-- The integrated diagonal of a kernel with unit-norm generators is the size of the family. -/
-theorem integral_finiteRankKernel_self [NormedSpace ℝ 𝕜] (hφ : ∀ i, MemLp (φ i) 2 μ)
+omit [StarRing 𝕜] [NormedStarGroup 𝕜] in
+/-- The integrated diagonal of a kernel with unit-norm generators is the size of the family. No
+integrability is assumed: the unit norms force `φ i * star (φ i)` to be integrable. -/
+theorem integral_finiteRankKernel_self [Star 𝕜] [NormedSpace ℝ 𝕜]
     (hnorm : ∀ i, ∫ x, φ i x * star (φ i x) ∂μ = 1) :
     ∫ x, finiteRankKernel φ x x ∂μ = Fintype.card ι := by
+  nontriviality 𝕜
   simp only [finiteRankKernel]
   have hi (i : ι) : Integrable (fun x ↦ φ i x * star (φ i x)) μ :=
-    (hφ i).integrable_mul (hφ i).star
+    .of_integral_ne_zero (by rw [hnorm i]; exact one_ne_zero)
   rw [integral_finsetSum _ fun i _ ↦ hi i]
   simp_rw [hnorm]
   simp
@@ -247,6 +280,26 @@ theorem integral_finiteRankKernel_mul_generator [DecidableEq ι]
   rw [integral_finsetSum _ fun i _ ↦ hi i]
   simp_rw [integral_const_mul, horth]
   simp
+
+/-- The `ℝ≥0∞`-valued integrated real diagonal of a kernel with unit-norm generators is the size
+of the family. -/
+theorem lintegral_ofReal_re_finiteRankKernel_self
+    (hnorm : ∀ i, ∫ x, φ i x * star (φ i x) ∂μ = 1) :
+    ∫⁻ x, ENNReal.ofReal (RCLike.re (finiteRankKernel φ x x)) ∂μ = Fintype.card ι := by
+  have hi : Integrable (fun x ↦ finiteRankKernel φ x x) μ :=
+    integrable_finsetSum _ fun i _ ↦ .of_integral_ne_zero (by rw [hnorm i]; exact one_ne_zero)
+  rw [← ofReal_integral_eq_lintegral_ofReal hi.re
+      (ae_of_all _ fun x ↦ re_finiteRankKernel_self_nonneg φ x),
+    integral_re hi, integral_finiteRankKernel_self hnorm]
+  simp
+
+/-- For an orthonormal family, `∫ K(x, x) dμ = card J` for the projection kernel `K`. -/
+theorem lintegral_ofReal_re_projectionKernel_self {κ : Type*} [DecidableEq κ] {φ : κ → E → 𝕜}
+    {J : Finset κ} (hφ : IsOrthonormalOn φ J μ) :
+    ∫⁻ x, ENNReal.ofReal (RCLike.re (projectionKernel φ J x x)) ∂μ = J.card := by
+  rw [projectionKernel_eq_finiteRankKernel, lintegral_ofReal_re_finiteRankKernel_self
+      fun k : J ↦ hφ.integral_mul_star_self k.property,
+    Fintype.card_coe]
 
 /-- **The reproducing identity** for a finite orthonormal kernel. -/
 theorem integral_finiteRankKernel_mul_finiteRankKernel [DecidableEq ι]
@@ -306,7 +359,7 @@ theorem integral_det_submatrix_finiteRankKernel_snoc [DecidableEq ι]
   simp_rw [det_submatrix_snoc_snoc, of_apply]
   rw [integral_sub ((integrable_finiteRankKernel_self hφ).mul_const _)
       (integrable_finsetSum _ fun b _ ↦ integrable_finsetSum _ fun a _ ↦ hint a b),
-    integral_mul_const, integral_finiteRankKernel_self hφ fun i ↦ by simpa using horth i i,
+    integral_mul_const, integral_finiteRankKernel_self fun i ↦ by simpa using horth i i,
     integral_finsetSum _ fun b _ ↦ integrable_finsetSum _ fun a _ ↦ hint a b]
   simp_rw [integral_finsetSum _ fun a _ ↦ hint a _, integral_const_mul,
     integral_finiteRankKernel_mul_finiteRankKernel hφ horth]

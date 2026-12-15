@@ -74,11 +74,7 @@ theorem range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq (m : M)
     intro x hx
     obtain ⟨v, hv, rfl⟩ :=
       (ProjectiveSpectrum.mem_closedPoints_iff_exists_projectiveOrbitMap_eq (H := H) x).mp hx
-    have hv0 : v ≠ 0 := by
-      rintro rfl
-      obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hv
-      simp at hf
-    obtain ⟨g, hg⟩ := htrans v hv0
+    obtain ⟨g, hg⟩ := htrans v hv.ne_zero
     refine ⟨AlgHom.kernelPoint g.ofConv, ?_⟩
     have h := (projectiveOrbitMap_kernelPoint_eq_iff_span_eq m hm v hv g 1).mpr
       (by simpa using hg)

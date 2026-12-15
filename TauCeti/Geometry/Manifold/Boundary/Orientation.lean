@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Manifold.Boundary.TransitionNormal
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
+import Mathlib.Topology.Algebra.Group.Order
+import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
 /-!
@@ -56,7 +58,11 @@ exactly when that coordinate is positive (`isOutwardPointing_neg_iff_proj`,
 (`IsOutwardPointing.not_isOutwardPointing_neg`), and the outward and the inward vectors form open
 sets (`isOpen_setOf_isOutwardPointing`, `isOpen_setOf_isOutwardPointing_neg`). The one-sided
 velocity at `t` of a curve on `[t, ∞)`, taken within `[t, ∞)`, is never outward
-(`not_isOutwardPointing_curveVelocityWithin_Ici`).
+(`not_isOutwardPointing_curveVelocityWithin_Ici`). Consequently an integral curve of a vector field
+`v` on a left neighbourhood of a time `t` does not arrive at a boundary point where `-v` is
+outward (`IsMIntegralCurveOn.not_isOutwardPointing_neg`), and if `-v` is outward at every boundary
+point, the curve is in the interior at time `t`
+(`IsMIntegralCurveOn.apply_mem_interior_of_isOutwardPointing_neg`).
 
 The standard half-space supplies a concrete witness: the constant negative first-coordinate
 vector is outward at every boundary point.
@@ -406,6 +412,43 @@ theorem isOutwardPointing_neg_iff_tangentCoordChange [IsManifold (𝓡∂ (n + 1
   obtain ⟨a, ha, hnormal⟩ := tangentCoordChange_normal_pos hx (mem_extChartAt_source _) hα
   rw [isOutwardPointing_neg_iff_proj hx, hnormal v, mul_pos_iff_of_pos_left ha]
   rfl
+
+
+section IntegralCurves
+
+open Filter
+open scoped Pointwise
+
+/-- **Integral curves do not arrive at the boundary where the field points inward.** If `γ` is an
+integral curve of `v` on a set `s` of times which is a neighbourhood of `t` on the left, then
+`v` does not point strictly inward at `γ t`: either `γ t` is an interior point, or `-v (γ t)` is
+not outward. -/
+theorem _root_.IsMIntegralCurveOn.not_isOutwardPointing_neg
+    {v : (x : M) → TangentSpace (𝓡∂ (n + 1)) x} {γ : ℝ → M} {s : Set ℝ} {t : ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : s ∈ 𝓝[≤] t) :
+    ¬IsOutwardPointing (γ t) (-v (γ t)) := by
+  -- Reversed in time, `γ` runs for parameters `≥ -t` with velocity `-v (γ t)` at `-t`.
+  have ht : t ∈ s := mem_of_mem_nhdsWithin self_mem_Iic hs
+  have hs' : -s ∈ 𝓝[≥] (-t) := tendsto_def.mp (tendsto_neg_nhdsGE_neg (a := t)) s hs
+  have hc := ((hγ.comp_neg) (-t) (by rwa [Set.mem_neg, neg_neg])).mono_of_mem_nhdsWithin hs'
+  have h := not_isOutwardPointing_curveVelocityWithin_Ici (n := n) (fun r ↦ γ (-r)) (-t)
+  rw [Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt hc (uniqueDiffWithinAt_Ici _)] at h
+  simp only [Pi.neg_apply] at h
+  rwa [neg_neg] at h
+
+/-- **Integral curves stay off the boundary of an inward field.** If `v` points inward at every
+boundary point and `γ` is an integral curve of `v` on a set of times which is a neighbourhood of
+`t` on the left, then `γ t` is an interior point. -/
+theorem _root_.IsMIntegralCurveOn.apply_mem_interior_of_isOutwardPointing_neg
+    {v : (x : M) → TangentSpace (𝓡∂ (n + 1)) x} {γ : ℝ → M} {s : Set ℝ} {t : ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : s ∈ 𝓝[≤] t)
+    (hin : ∀ a ∈ (𝓡∂ (n + 1)).boundary M, IsOutwardPointing a (-v a)) :
+    γ t ∈ (𝓡∂ (n + 1)).interior M := by
+  rcases (𝓡∂ (n + 1)).isInteriorPoint_or_isBoundaryPoint (γ t) with h | h
+  · exact h
+  · exact absurd (hin _ h) (hγ.not_isOutwardPointing_neg hs)
+
+end IntegralCurves
 
 end PreferredChart
 
