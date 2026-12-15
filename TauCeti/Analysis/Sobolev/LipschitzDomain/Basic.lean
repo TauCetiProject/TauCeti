@@ -60,7 +60,10 @@ support-containment lemmas provide the shared geometry for chart trace and exten
 * `Set.IsLipschitzDomain.interior_closure`: a Lipschitz domain is regular open.
 * `Set.IsLipschitzDomain.frontier_closure`: the closure of a Lipschitz domain has the same
   frontier.
-* `Continuous.apply_fst_eq_of_symm_mem_iff`: inside the chart, the boundary lies on the graph.
+* `Set.apply_fst_eq_of_mem_frontier_of_symm_mem_iff`: inside a chart with a continuous graph, the
+  boundary lies on the graph.
+* `Set.IsLipschitzDomain.finiteDimensional_of_isCompact_frontier`: a nonempty compact Lipschitz
+  boundary forces the model space to be finite-dimensional.
 * `Set.IsLipschitzChartWith`: a Lipschitz boundary chart with given coordinates, graph and radii.
 * `Set.IsLipschitzDomainAtWith`: the existence of a Lipschitz boundary chart centred at one point.
 * `Set.IsLipschitzDomainWith`: an open set with the local graph condition at every frontier point.
@@ -235,10 +238,10 @@ theorem isLipschitzChart_of_forall_mem_iff {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] Wi
 /-- **The boundary lies on the graph.** In a chart `e` in which, inside the normal cylinder of
 radii `a` and `b`, `Ω` is the region above the graph of a continuous `φ`, a frontier point `y` of
 `Ω` in the chart lies on the graph: `(e y).fst = φ (e y).snd`. -/
-theorem _root_.Continuous.apply_fst_eq_of_symm_mem_iff
-    {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ} (hφ : Continuous φ)
-    (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) {y : F}
-    (hy : e y ∈ normalCylinder a b) (hyΩ : y ∈ frontier Ω) : (e y).fst = φ (e y).snd := by
+theorem apply_fst_eq_of_mem_frontier_of_symm_mem_iff {Ω : Set F} {y : F} (hyΩ : y ∈ frontier Ω)
+    {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
+    (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) (hφ : Continuous φ)
+    (hy : e y ∈ normalCylinder a b) : (e y).fst = φ (e y).snd := by
   have hC := isOpen_normalCylinder (E := E) a b
   have hinter : e.symm ⁻¹' Ω ∩ normalCylinder a b =
       {z | φ z.snd < z.fst} ∩ normalCylinder a b := by
@@ -563,6 +566,28 @@ theorem exists_finite_cover_of_isBounded [ProperSpace F] (hΩ : Ω.IsLipschitzDo
         frontier Ω ⊆ ⋃ i, e i ⁻¹' normalCylinder (h i) (r i) :=
   hΩ.exists_finite_cover <| Metric.isCompact_of_isClosed_isBounded isClosed_frontier
     (hb.closure.subset frontier_subset_closure)
+
+/-- If a Lipschitz domain modelled on `ℝ × E` has a nonempty compact frontier, then `E` is
+finite-dimensional: the frontier contains a graph over a closed ball of `E`. -/
+theorem finiteDimensional_of_isCompact_frontier (hΩ : Ω.IsLipschitzDomain E)
+    (hcompact : IsCompact (frontier Ω)) (hne : (frontier Ω).Nonempty) :
+    FiniteDimensional ℝ E := by
+  obtain ⟨x, hx⟩ := hne
+  obtain ⟨e, γ, K, h, r, hc, hex⟩ := hΩ x hx
+  have hγ := hc.lipschitzWith.continuous
+  have hgraph : Continuous fun w => WithLp.toLp 2 (γ w, w) := by fun_prop
+  have hnhds : (fun w => WithLp.toLp 2 (γ w, w)) ⁻¹' normalCylinder h r ∈ 𝓝 0 :=
+    ((isOpen_normalCylinder h r).preimage hgraph).mem_nhds <| by
+      simp [hc.apply_zero_of_mem_frontier hx hex, hc.height_pos, hc.radius_pos]
+  obtain ⟨ρ, hρ, hsub⟩ := nhds_basis_closedBall.mem_iff.1 hnhds
+  have hball : closedBall (0 : E) ρ ⊆ (fun y => (e y).snd) '' frontier Ω := fun w hw => by
+    have hw' : WithLp.toLp 2 (γ w, w) ∈ {x : WithLp 2 (ℝ × E) | x.fst = γ x.snd} := by simp
+    obtain ⟨⟨y, hy, hey⟩, -⟩ := hc.image_frontier_inter_normalCylinder.superset ⟨hw', hsub hw⟩
+    exact ⟨y, hy, by simp [hey]⟩
+  have hcont : Continuous fun y => (e y).snd :=
+    (WithLp.prod_continuous_ofLp 2 ℝ E).snd.comp e.continuous
+  exact .of_isCompact_closedBall ℝ hρ <|
+    (hcompact.image hcont).of_isClosed_subset isClosed_closedBall hball
 
 end IsLipschitzDomain
 

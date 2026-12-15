@@ -53,17 +53,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 namespace Set.IsC2Domain
 
-section Complete
-
-variable [CompleteSpace E]
-
 /-- **Kress's normal estimates near a point**: for a `C²` domain `Ω` and any point `x₀` there are
 a radius `r > 0` and a constant `L ≥ 0` such that `|⟪ν(x), x - y⟫| ≤ L ‖x - y‖²` and
 `‖ν(x) - ν(y)‖ ≤ L ‖x - y‖` for all boundary points `x`, `y` in the ball of radius `r` about `x₀`,
 where `ν` is the outer unit normal. For `x₀` off the closed boundary the ball can be chosen to miss
 the boundary, so the content is at boundary points `x₀`. -/
-theorem exists_forall_mem_ball_abs_inner_outerUnitNormal_le {Ω : Set (WithLp 2 (ℝ × E))}
-    (hΩ : Ω.IsC2Domain) (x₀ : WithLp 2 (ℝ × E)) :
+theorem exists_forall_mem_ball_abs_inner_outerUnitNormal_le [CompleteSpace E]
+    {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain) (x₀ : WithLp 2 (ℝ × E)) :
     ∃ r > 0, ∃ L ≥ 0, ∀ x ∈ frontier Ω ∩ ball x₀ r, ∀ y ∈ frontier Ω ∩ ball x₀ r,
       |⟪Ω.outerUnitNormal x, x - y⟫| ≤ L * ‖x - y‖ ^ 2 ∧
         ‖Ω.outerUnitNormal x - Ω.outerUnitNormal y‖ ≤ L * ‖x - y‖ := by
@@ -108,8 +104,8 @@ theorem exists_forall_mem_ball_abs_inner_outerUnitNormal_le {Ω : Set (WithLp 2 
   · rw [hnormal hx.1 hxC, ← hnxy, hxy, LinearIsometryEquiv.inner_map_map]
     refine ((convex_ball (0 : E) ρ).abs_inner_normalize_toLp_neg_one_gradient_sub_le
       (fun w _ ↦ hφd w) hK hwx hwy
-      (hφ.continuous.apply_fst_eq_of_symm_mem_iff hgraph hxC hx.1)
-      (hφ.continuous.apply_fst_eq_of_symm_mem_iff hgraph hyC hy.1)).trans ?_
+      (apply_fst_eq_of_mem_frontier_of_symm_mem_iff hx.1 hgraph hφ.continuous hxC)
+      (apply_fst_eq_of_mem_frontier_of_symm_mem_iff hy.1 hgraph hφ.continuous hyC)).trans ?_
     exact mul_le_mul_of_nonneg_right (by linarith [K.coe_nonneg]) (sq_nonneg _)
   · rw [hnormal hx.1 hxC, hnormal hy.1 hyC, ← map_sub, LinearIsometryEquiv.norm_map, ← hnxy]
     refine (hK.norm_normalize_toLp_neg_one_gradient_sub_le hwx hwy).trans ?_
@@ -125,6 +121,11 @@ theorem exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
     ∃ L : ℝ, ∀ x ∈ frontier Ω, ∀ y ∈ frontier Ω,
       |⟪Ω.outerUnitNormal x, x - y⟫| ≤ L * ‖x - y‖ ^ 2 ∧
         ‖Ω.outerUnitNormal x - Ω.outerUnitNormal y‖ ≤ L * ‖x - y‖ := by
+  rcases (frontier Ω).eq_empty_or_nonempty with hempty | hne
+  · exact ⟨0, by simp [hempty]⟩
+  have := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
+    |>.finiteDimensional_of_isCompact_frontier hc hne
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   choose r hr L hL hloc using hΩ.exists_forall_mem_ball_abs_inner_outerUnitNormal_le
   -- A finite subcover by local balls and a Lebesgue number `δ` of it.
   obtain ⟨t, -, hcover⟩ := hc.elim_nhds_subcover (fun x ↦ ball x (r x))
@@ -158,8 +159,6 @@ theorem exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
     · refine (norm_sub_le _ _).trans ?_
       rw [hνx, hνy]
       nlinarith [norm_nonneg (x - y)]
-
-end Complete
 
 /-- **Kress's normal estimates** (Kress, Lemma 6.16): if `Ω ⊆ ℝ × E` is a `C²` domain with
 bounded frontier, for instance a bounded `C²` domain, and `E` is finite-dimensional, there is a
