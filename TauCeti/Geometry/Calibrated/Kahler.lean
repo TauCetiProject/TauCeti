@@ -37,9 +37,10 @@ calibrated by `ω ^ r / r!` are complex: `J` preserves the image of each differe
 
 On a complex manifold with a Kähler metric `g` (`TauCeti.IsKahlerMetric`), these results apply to
 the fundamental form `ω(v, w) = g(i v, w)` and to holomorphic immersions of complex manifolds with
-their canonical orientation (`TauCeti.complexManifoldOrientation`). Hence holomorphic immersions
-minimize volume among compact competitors with the same periods; when the source is compact, this
-is volume minimization of compact complex submanifolds.
+their canonical orientation (`TauCeti.complexManifoldOrientation`). Hence compact holomorphic
+immersions minimize volume among compact competitors with the same periods; this is volume
+minimization of compact complex submanifolds. On a noncompact source `immersionVolume` is `0`
+(`TauCeti.immersionVolume_eq_zero_of_not_compactSpace`), so the bound is then vacuous.
 
 ## Main results
 
@@ -62,7 +63,7 @@ is volume minimization of compact complex submanifolds.
 * `TauCeti.ofComplexManifold_apply_mfderiv_mem_range_of_isCalibratedImmersion`: immersions
   calibrated by `ω ^ r / r!` have complex tangent planes.
 * `TauCeti.immersionVolume_le_of_isKahlerMetric` and
-  `TauCeti.immersionVolume_eq_iff_of_isKahlerMetric`: holomorphic immersions into Kähler
+  `TauCeti.immersionVolume_eq_iff_of_isKahlerMetric`: compact holomorphic immersions into Kähler
   manifolds minimize volume among compact competitors with the same periods, with equality exactly
   for the competitors calibrated by `ω ^ r / r!`.
 
@@ -368,7 +369,9 @@ holomorphic immersion `f` of a complex manifold of complex dimension `r`, with i
 orientation, has volume at most that of every compact oriented competitor `f'` with the same
 integrals of every smooth closed `2r`-form. When `N` is compact, the volume of `f` is the
 Riemannian total volume of `N` for the pulled-back metric
-(`TauCeti.immersionVolume_eq_riemannianTotalVolume`). -/
+(`TauCeti.immersionVolume_eq_riemannianTotalVolume`). On noncompact `N` the volume of `f` is `0`
+(`TauCeti.immersionVolume_eq_zero_of_not_compactSpace`), so the result is meaningful only for
+compact `N`. -/
 theorem immersionVolume_le_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → M}
     (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f) (hf : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, E) ∞ f)
     (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f x))
@@ -390,7 +393,9 @@ theorem immersionVolume_le_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → 
 `TauCeti.immersionVolume_le_of_isKahlerMetric`, the competitor `f'` has the same volume as the
 holomorphic immersion `f` exactly when it is calibrated by `ω ^ r / r!` with its orientation `o'`,
 for the fundamental form `ω` of `g`. When `N` is compact, the volume of `f` is the Riemannian total
-volume of `N` for the pulled-back metric (`TauCeti.immersionVolume_eq_riemannianTotalVolume`). -/
+volume of `N` for the pulled-back metric (`TauCeti.immersionVolume_eq_riemannianTotalVolume`). On
+noncompact `N` the volume of `f` is `0` (`TauCeti.immersionVolume_eq_zero_of_not_compactSpace`), so
+the result is meaningful only for compact `N`. -/
 theorem immersionVolume_eq_iff_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → M}
     (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f) (hf : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, E) ∞ f)
     (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f x))
