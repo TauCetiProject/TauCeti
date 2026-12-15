@@ -51,6 +51,29 @@ private lemma exists_isColimit_of_not_nonempty (p : K ⟶ X) (hK : ¬ K.Nonempty
   exact (coslice.exists_isColimit_iff_of_isIso (p := p) e.hom (𝟙 X) (by rw [Category.comp_id])).1
     (h₀ (e.hom ≫ p))
 
+namespace relativeCellComplexOfMono
+
+variable {A B : SSet.{u}} (i : A ⟶ B) (n : ℕ)
+
+private lemma small_cell [Small.{w} (Σ m : ℕ, B _⦋m⦌)] : Small.{w} (Cell i n) :=
+  small_of_injective (f := fun c : Cell i n ↦ (⟨n, c.simplex⟩ : Σ m : ℕ, B _⦋m⦌))
+    (fun _ _ h ↦ Cell.ext (sigma_mk_injective (β := fun m : ℕ ↦ B _⦋m⦌) h))
+
+private lemma small_sigmaBoundary [Small.{w} (Cell i n)] :
+    Small.{w} (Σ m : ℕ, (sigmaBoundary i n) _⦋m⦌) := by
+  have (m : ℕ) : Small.{w} ((sigmaBoundary i n) _⦋m⦌) := by
+    let F (_ : Cell i n) : SSet.{u} := ∂Δ[n]
+    have (c : Cell i n) : Small.{w} ((F c) _⦋m⦌) :=
+      small_of_injective (stdSimplex.objEquiv.injective.comp Subtype.val_injective)
+    exact small_map (sigmaObjIso F _ ≪≫ Types.coproductIso _).toEquiv
+  infer_instance
+
+private lemma hasDimensionLT_sigmaBoundary : HasDimensionLT (sigmaBoundary i n) n :=
+  hasDimensionLT_of_isColimit (coproductIsCoproduct _)
+    (fun _ ↦ inferInstanceAs (HasDimensionLT (∂Δ[n] : SSet) n))
+
+end relativeCellComplexOfMono
+
 variable [Quasicategory X]
 
 private lemma exists_isColimit_sigmaStdSimplex (I : Type u)
@@ -61,16 +84,9 @@ private lemma exists_isColimit_sigmaStdSimplex (I : Type u)
   | zero => exact h p
   | succ n =>
     let e := Sigma.mapIso fun _ : I ↦ join.stdSimplexIso.{u} n 0
-    let q := e.hom ≫ p
-    let v (_ : I) := join.inr (Δ[n] : SSet.{u}) Δ[0]
-    have hm := coslice.rlp_map_sigmaMap v q fun i ↦ coslice.rlp_map_inr_stdSimplex_zero
-      (Sigma.ι (fun _ : I ↦ (Δ[n] : SSet.{u}).join Δ[0]) i ≫ q)
-    obtain ⟨c, hc⟩ := h (Limits.Sigma.map v ≫ q)
-    obtain ⟨d, hd⟩ := exists_app_eq_of_rlp hm c
-    have hd' := (isInitialVertex_app_iff_of_rlp_monomorphisms hm d).1
-      (by rw [hd]; exact (coslice.isColimit_iff c).1 hc)
-    exact (coslice.exists_isColimit_iff_of_isIso (p := p) (q := q) e.hom (𝟙 X)
-      (by rw [Category.comp_id])).1 ⟨d, (coslice.isColimit_iff d).2 hd'⟩
+    exact (coslice.exists_isColimit_iff_of_isIso (p := p) (q := e.hom ≫ p) e.hom (𝟙 X)
+      (by rw [Category.comp_id])).1
+      ((coslice.exists_isColimit_sigma_join_iff (K := fun _ : I ↦ Δ[n]) _).2 (h _))
 
 open relativeCellComplexOfMono in
 include hpush hsum in
@@ -92,30 +108,17 @@ theorem exists_isColimit_skeleton [Small.{w} (Σ m : ℕ, K _⦋m⦌)] (n : ℕ)
     intro K _ p
     let i := (⊥ : K.Subcomplex).ι
     let q := (skeletonOfMono i (n + 1)).ι ≫ p
-    have : Small.{w} (Cell i n) := small_of_injective
-      (f := fun c : Cell i n ↦ (⟨n, c.simplex⟩ : Σ m : ℕ, K _⦋m⦌))
-      (fun _ _ h ↦ Cell.ext (sigma_mk_injective (β := fun m : ℕ ↦ K _⦋m⦌) h))
+    have := small_cell.{w} i n
     have hL : ∃ c, coslice.IsColimit (r i n ≫ q) c := by
       have he : r i n ≫ q = (skeletonOfMono i n).ι ≫ p := by
         simp only [q, r, Subcomplex.homOfLE_ι_assoc]
       rw [he]
       exact ih K p
     have hB : ∃ c, coslice.IsColimit (l i n ≫ b i n ≫ q) c := by
-      have (m : ℕ) : Small.{w} ((sigmaBoundary i n) _⦋m⦌) := by
-        let F (_ : Cell i n) : SSet.{u} := ∂Δ[n]
-        have (c : Cell i n) : Small.{w} ((F c) _⦋m⦌) :=
-          small_of_injective (stdSimplex.objEquiv.injective.comp Subtype.val_injective)
-        exact small_map (sigmaObjIso F _ ≪≫ Types.coproductIso _).toEquiv
-      have : Small.{w} (Σ m : ℕ, (sigmaBoundary i n) _⦋m⦌) := inferInstance
-      have : HasDimensionLT (sigmaBoundary i n) n :=
-        hasDimensionLT_of_isColimit (coproductIsCoproduct _)
-          (fun _ ↦ inferInstanceAs (HasDimensionLT (∂Δ[n] : SSet) n))
-      have htop : skeletonOfMono ((⊥ : (sigmaBoundary i n).Subcomplex).ι) n = ⊤ :=
-        (Subcomplex.eq_top_iff_of_hasDimensionLT _ n).2 fun _ hd x _ ↦ by
-          rw [skeletonOfMono_bot_eq_skeleton]
-          exact mem_skeleton _ x hd
+      have := small_sigmaBoundary.{w} i n
+      have := hasDimensionLT_sigmaBoundary i n
       have h := ih (sigmaBoundary i n) (l i n ≫ b i n ≫ q)
-      rw [htop] at h
+      rw [skeletonOfMono_bot_eq_skeleton, skeleton_eq_top_of_hasDimensionLT] at h
       exact (coslice.exists_isColimit_iff_of_isIso (Subcomplex.topIso _).hom (𝟙 X)
         (by simp only [Subcomplex.topIso_hom, Category.comp_id])).1 h
     have hR : ∃ c, coslice.IsColimit (b i n ≫ q) c := by
@@ -136,10 +139,8 @@ empty diagram. -/
 theorem exists_isColimit_of_hasDimensionLT [Small.{w} (Σ m : ℕ, K _⦋m⦌)] (n : ℕ)
     [K.HasDimensionLT n] (p : K ⟶ X) :
     ∃ c, coslice.IsColimit p c := by
-  have hK : K.skeleton n = ⊤ := (Subcomplex.eq_top_iff_of_hasDimensionLT _ n).2
-    fun _ hi x _ ↦ K.mem_skeleton x hi
   have h := exists_isColimit_skeleton hpush hsum n p
-  rw [hK] at h
+  rw [skeleton_eq_top_of_hasDimensionLT] at h
   exact (coslice.exists_isColimit_iff_of_isIso (Subcomplex.topIso K).hom (𝟙 X)
     (by simp only [Subcomplex.topIso_hom, Category.comp_id])).1 h
 

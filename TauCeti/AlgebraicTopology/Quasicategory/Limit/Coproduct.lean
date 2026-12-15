@@ -12,8 +12,8 @@ import TauCeti.AlgebraicTopology.Quasicategory.Slice
 # Colimits across a coproduct of shapes
 
 A cocone on a coproduct of simplicial diagrams consists of cocones on the summands with a
-common apex. If each summand has a colimit cocone, the colimit of the whole diagram is a
-coproduct of their apices. This is the coproduct step of Lurie's *Higher Topos Theory*,
+common apex. If each summand has a colimit cocone, the whole diagram has a colimit if and
+only if their apices have a coproduct. This is the coproduct step of Lurie's *Higher Topos Theory*,
 Proposition 4.4.2.6.
 -/
 
@@ -39,6 +39,11 @@ lemma sigmaRestrict_π (p : ∐ K ⟶ X) (i : I) :
     sigmaRestrict p i ≫ π (Sigma.ι K i ≫ p) = π p := by
   rw [sigmaRestrict, map_π, Category.comp_id]
 
+/-- Restricting a cocone to a summand restricts it along the inclusion of that summand. -/
+lemma homEquiv_comp_sigmaRestrict_coe (p : ∐ K ⟶ X) (i : I) (f : A ⟶ coslice p) :
+    (homEquiv (f ≫ sigmaRestrict p i)).val = join.map (Sigma.ι K i) (𝟙 A) ≫ (homEquiv f).val := by
+  rw [sigmaRestrict, homEquiv_comp_map_coe, Category.comp_id]
+
 /-- Maps into the coslice under a coproduct diagram are determined by their common apex
 and their restrictions to the summands. -/
 lemma sigma_hom_ext {p : ∐ K ⟶ X} {f g : A ⟶ coslice p}
@@ -51,8 +56,8 @@ lemma sigma_hom_ext {p : ∐ K ⟶ X} {f g : A ⟶ coslice p}
     ⟨(homEquiv g).val, (comp_π g).symm.trans hπ.symm⟩
   have he : f' = g' := Sigma.hom_ext _ _ fun i ↦ by
     apply slice.hom_ext
-    simpa only [f', g', slice.homEquiv_comp_coe, Equiv.apply_symm_apply, sigmaRestrict,
-      homEquiv_comp_map_coe, Category.comp_id] using congrArg (fun F ↦ (homEquiv F).val) (h i)
+    simpa only [f', g', slice.homEquiv_comp_coe, Equiv.apply_symm_apply,
+      homEquiv_comp_sigmaRestrict_coe] using congrArg (fun F ↦ (homEquiv F).val) (h i)
   simpa only [f', g', Equiv.apply_symm_apply] using
     congrArg (fun F ↦ (slice.homEquiv F).val) he
 
@@ -73,7 +78,16 @@ lemma exists_sigma_hom {p : ∐ K ⟶ X} (t : A ⟶ X)
   refine ⟨homEquiv.symm ⟨_, hp⟩, ?_, fun i ↦ hom_ext ?_⟩
   · rw [comp_π, Equiv.apply_symm_apply]
     exact (slice.homEquiv g).property
-  · rw [sigmaRestrict, homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id, hg]
+  · rw [homEquiv_comp_sigmaRestrict_coe, Equiv.apply_symm_apply, hg]
+
+variable {Y : SSet.{u}}
+
+/-- The lifting property of a coslice map is invariant under equality of its two diagrams. -/
+lemma rlp_map_iff_of_eq {Z D : SSet.{u}} {p p' : Y ⟶ X} {q q' : Z ⟶ D} (i : Z ⟶ Y)
+    (g : X ⟶ D) (hp : p = p') (h : i ≫ p ≫ g = q) (h' : i ≫ p' ≫ g = q') :
+    (monomorphisms SSet.{u}).rlp (map i g h) ↔ (monomorphisms SSet.{u}).rlp (map i g h') := by
+  subst p' q q'
+  rfl
 
 /-- If restriction of cocones on each summand has the right lifting property against
 monomorphisms, so does restriction along the coproduct of the shape maps. -/
@@ -99,13 +113,8 @@ lemma rlp_map_sigmaMap (k : ∀ i, K i ⟶ L i) (q : ∐ L ⟶ X)
   refine ⟨fun {a b} s ↦ ?_⟩
   have sq (i : I) : CommSq (a ≫ sigmaRestrict q i) j (rᵢ i) (b ≫ sigmaRestrict p i) :=
     ⟨by rw [Category.assoc, hr, s.w_assoc]⟩
-  have (i : I) : HasLiftingProperty j (rᵢ i) := by
-    suffices ∀ (p' : K i ⟶ X) (h : k i ≫ (Sigma.ι L i ≫ q) ≫ 𝟙 X = p'),
-        HasLiftingProperty j (map (k i) (𝟙 X) h) from this _ _
-    intro p' h
-    have hp' : k i ≫ Sigma.ι L i ≫ q = p' := by simpa using h
-    subst p'
-    exact hk i j hj
+  have (i : I) : HasLiftingProperty j (rᵢ i) :=
+    (rlp_map_iff_of_eq (k i) (𝟙 X) rfl _ _).1 (hk i) j hj
   obtain ⟨F, hπ, hF⟩ := exists_sigma_hom (b ≫ π p) (fun i ↦ (sq i).lift) (fun i ↦ by
     have he := (sq i).fac_right_assoc (π (Sigma.ι K i ≫ p))
     simpa only [rᵢ, Category.assoc, map_π, Category.comp_id, sigmaRestrict_π] using he)
@@ -121,15 +130,6 @@ lemma rlp_map_sigmaMap (k : ∀ i, K i ⟶ L i) (q : ∐ L ⟶ X)
     · intro i
       rw [Category.assoc, ← hr, reassoc_of% (hF i), (sq i).fac_right]
   exact ⟨⟨{ l := F, fac_left := hleft, fac_right := hright }⟩⟩
-
-variable {Y : SSet.{u}}
-
-/-- The lifting property of a coslice map is invariant under equality of its two diagrams. -/
-lemma rlp_map_iff_of_eq {Z D : SSet.{u}} {p p' : Y ⟶ X} {q q' : Z ⟶ D} (i : Z ⟶ Y)
-    (g : X ⟶ D) (hp : p = p') (h : i ≫ p ≫ g = q) (h' : i ≫ p' ≫ g = q') :
-    (monomorphisms SSet.{u}).rlp (map i g h) ↔ (monomorphisms SSet.{u}).rlp (map i g h') := by
-  subst p' q q'
-  rfl
 
 /-- Restricting cocones along the base of a colimit cocone is a trivial fibration. -/
 lemma IsColimit.rlp_map_inl {p : Y ⟶ X} {c : (coslice p) _⦋0⦌} (hc : IsColimit p c) :
@@ -153,9 +153,20 @@ lemma rlp_map_inr_stdSimplex_zero [Quasicategory X] (q : Y.join Δ[0] ⟶ X) :
   rw [← iteratedIso_hom_map_inr, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp] at h
   exact (rlp_map_iff_of_eq _ _ he _ _).1 h
 
+omit [HasCoproduct K] in
+/-- In a quasicategory, a diagram on a coproduct of cone shapes has a colimit exactly when its
+restriction to the coproduct of their apices does. -/
+theorem exists_isColimit_sigma_join_iff [Quasicategory X]
+    [HasCoproduct (fun _ : I ↦ (Δ[0] : SSet.{u}))] [HasCoproduct (fun i ↦ (K i).join Δ[0])]
+    (q : ∐ (fun i ↦ (K i).join Δ[0]) ⟶ X) :
+    (∃ c, IsColimit q c) ↔
+      ∃ c, IsColimit (Limits.Sigma.map (fun i ↦ join.inr (K i) Δ[0]) ≫ q) c := by
+  simpa only [isColimit_iff] using exists_isInitialVertex_iff_of_rlp
+    (rlp_map_sigmaMap (fun i ↦ join.inr (K i) Δ[0]) q fun i ↦
+      rlp_map_inr_stdSimplex_zero (Sigma.ι (fun i ↦ (K i).join Δ[0]) i ≫ q))
+
 /-- A coproduct of diagrams with colimit cocones has a colimit exactly when their cone points
-have a coproduct. The comparison uses the coproduct of the cone shapes, so the apices and
-their incoming cocones belong to the same diagram. -/
+have a coproduct. -/
 theorem exists_isColimit_sigma_iff [Quasicategory X] [HasCoproduct (fun _ : I ↦ (Δ[0] : SSet.{u}))]
     [HasCoproduct (fun i ↦ (K i).join Δ[0])]
     (p : ∐ K ⟶ X) (c : ∀ i, (coslice (Sigma.ι K i ≫ p)) _⦋0⦌)
@@ -176,20 +187,11 @@ theorem exists_isColimit_sigma_iff [Quasicategory X] [HasCoproduct (fun _ : I �
     have he : (objEquiv (c i)).val = Sigma.ι (fun i ↦ (K i).join Δ[0]) i ≫ q := by
       simp only [q, Sigma.ι_comp_desc]
     exact (rlp_map_iff_of_eq _ _ he _ _).1 (hc i).rlp_map_inl)
-  have h₂ := rlp_map_sigmaMap (fun i ↦ join.inr (K i) Δ[0]) q (fun i ↦
-    rlp_map_inr_stdSimplex_zero (Sigma.ι (fun i ↦ (K i).join Δ[0]) i ≫ q))
-  have transfer {P Q : SSet.{u}} {f : P ⟶ Q} (hf : (monomorphisms SSet.{u}).rlp f) :
-      (∃ x, P.IsInitialVertex x) ↔ ∃ y, Q.IsInitialVertex y := by
-    constructor
-    · rintro ⟨x, hx⟩
-      exact ⟨_, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).2 hx⟩
-    · rintro ⟨y, hy⟩
-      obtain ⟨x, rfl⟩ := exists_app_eq_of_rlp hf y
-      exact ⟨x, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).1 hy⟩
   calc
     (∃ z, IsColimit p z) ↔ ∃ z, IsColimit (l ≫ q) z := by rw [hl]
-    _ ↔ ∃ z, IsColimit (r ≫ q) z := by
-      simpa only [isColimit_iff] using (transfer h₁).symm.trans (transfer h₂)
+    _ ↔ ∃ z, IsColimit q z := by
+      simpa only [isColimit_iff] using (exists_isInitialVertex_iff_of_rlp h₁).symm
+    _ ↔ ∃ z, IsColimit (r ≫ q) z := exists_isColimit_sigma_join_iff q
     _ ↔ _ := by rw [hr]
 
 end SSet.coslice

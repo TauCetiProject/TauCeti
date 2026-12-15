@@ -39,7 +39,9 @@ equivalence. Conversely, terminal vertices of `X` are the initial vertices of `X
 an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), and the first vertex of `Δ[n]` is
 initial (`SSet.stdSimplex.isInitialVertex_zero`). Every vertex of a terminal simplicial set, such
 as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). Trivial fibrations preserve and
-reflect initial vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`). Cocones under a
+reflect initial vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set
+has an initial vertex exactly when the target of a trivial fibration out of it does
+(`SSet.exists_isInitialVertex_iff_of_rlp`). Cocones under a
 span `Λ[2, 0] ⟶ Y` whose source is an initial vertex are, up to a trivial fibration, pairs of
 cocones under its two targets with a common cone point (`SSet.coslice.rlp_lift_map_horn₂₀`).
 
@@ -193,6 +195,18 @@ theorem isInitialVertex_app_iff_of_rlp_monomorphisms {f : X ⟶ Y}
     rw [yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h₀
     obtain ⟨σ, hσ⟩ := h sq₀.lift h₀
     exact ⟨σ ≫ f, by rw [← sq₀.fac_right, hσ, Category.assoc]⟩
+
+open MorphismProperty in
+/-- A simplicial set has an initial vertex exactly when the target of a trivial fibration out of it
+has one. -/
+theorem exists_isInitialVertex_iff_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSet.{u}).rlp f) :
+    (∃ x, X.IsInitialVertex x) ↔ ∃ y, Y.IsInitialVertex y := by
+  constructor
+  · rintro ⟨x, hx⟩
+    exact ⟨_, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).2 hx⟩
+  · rintro ⟨y, hy⟩
+    obtain ⟨x, rfl⟩ := exists_app_eq_of_rlp hf y
+    exact ⟨x, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).1 hy⟩
 
 namespace coslice
 
