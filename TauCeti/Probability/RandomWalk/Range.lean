@@ -8,9 +8,7 @@ module
 public import TauCeti.Probability.Ergodic.SubadditiveProcess
 public import TauCeti.Probability.Process.PathLaw.Shift
 public import Mathlib.Probability.ProductMeasure
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
-public import Mathlib.Dynamics.BirkhoffSum.Average
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Ergodic.InvariantSigma
@@ -40,21 +38,21 @@ measurability of `R_n` uses either cancellation or countability of `G`.
 ## Main results
 
 * `TauCeti.rangeCard_add_le`: `R_{m+n} ≤ R_m + R_n ∘ shift^m`; hence
-  `TauCeti.isSubadditiveProcess_rangeCard`: for cancellative `G` with measurable addition and
-  singletons, `n ↦ R_n` is a subadditive process over the shift for every law of the increments
-  (Durrett, Example 6.4.3). The countable, possibly noncancellative case is covered by
-  `TauCeti.isSubadditiveProcess_rangeCard_of_countable`.
+  `MeasureTheory.Measure.isSubadditiveProcess_rangeCard`: for cancellative `G` with measurable
+  addition and singletons, `n ↦ R_n` is a subadditive process over the shift for every law of the
+  increments (Durrett, Example 6.4.3). The countable, possibly noncancellative case is covered by
+  `MeasureTheory.Measure.isSubadditiveProcess_rangeCard_of_countable`.
 * `TauCeti.tendsto_rangeCard_div_of_tendsto`: the deterministic core: if the Birkhoff averages
   of the indicators of `noReturn G` and of `noReturnWithin G k` along `ω` converge, to `a` and to
   values `b k` with `inf_k b k ≤ a`, then `R_n / n → a`.
-* `TauCeti.tendsto_rangeCard_div`: **Kesten–Spitzer–Whitman, stationary form.** For
+* `MeasureTheory.Measure.tendsto_rangeCard_div`: **Kesten–Spitzer–Whitman, stationary form.** For
   cancellative `G` and a finite shift-invariant law of the increments, `R_n / n` converges almost
   surely to the conditional expectation of the indicator of `noReturn G` given the
   shift-invariant σ-algebra (Durrett, Theorem 6.3.1).
-* `TauCeti.tendsto_rangeCard_div_iid`: **Kesten–Spitzer–Whitman.** For i.i.d. increments,
-  `R_n / n` converges almost surely to the probability of never returning.
-* `TauCeti.ae_notMem_noReturn_iff_tendsto_rangeCard_div`: for i.i.d. increments, the walk
-  returns almost surely exactly when `R_n / n → 0` almost surely.
+* `MeasureTheory.Measure.tendsto_rangeCard_div_iid`: **Kesten–Spitzer–Whitman.** For i.i.d.
+  increments, `R_n / n` converges almost surely to the probability of never returning.
+* `MeasureTheory.Measure.ae_notMem_noReturn_iff_tendsto_rangeCard_div`: for i.i.d. increments,
+  the walk returns almost surely exactly when `R_n / n → 0` almost surely.
 
 The proof is Durrett's: a site `S_j` with `1 ≤ j ≤ n` is counted once at its last visit at
 or before time `n`, so
@@ -244,7 +242,7 @@ theorem birkhoffSum_noReturn_le (n : ℕ) (ω : ℕ → G) :
     have key {j j' : ℕ} (hj : p j) (hjj' : j < j') : S j ≠ S j' := by
       intro h
       refine hj (j' - j) (by omega) ?_
-      rw [show j' = j + (j' - j) by omega] at h
+      rw [← Nat.add_sub_cancel' hjj'.le] at h
       simp only [S, sum_range_add_eq_add_sum_shift_iterate] at h
       exact add_eq_left.1 h.symm
     intro j hj j' hj' h
@@ -290,7 +288,8 @@ theorem tendsto_rangeCard_div_of_tendsto {ω : ℕ → G} {a : ℝ} {b : ℕ →
     obtain ⟨k, hk⟩ := hab (c - a) (by linarith)
     have hlim := (hinv.const_mul ((k : ℝ) + 1)).add (hb k)
     rw [mul_zero, zero_add] at hlim
-    filter_upwards [hlim.eventually (gt_mem_nhds (show b k < c by linarith))] with n hn
+    have hbc : b k < c := by linarith
+    filter_upwards [hlim.eventually (gt_mem_nhds hbc)] with n hn
     refine lt_of_le_of_lt ?_ hn
     rw [birkhoffAverage, smul_eq_mul, div_eq_inv_mul, mul_comm _ (n : ℝ)⁻¹, ← mul_add]
     exact mul_le_mul_of_nonneg_left (rangeCard_le_add_birkhoffSum_noReturnWithin k n ω)
@@ -317,15 +316,6 @@ theorem measurableSet_noReturnWithin (k : ℕ) : MeasurableSet (noReturnWithin G
 theorem measurableSet_noReturn : MeasurableSet (noReturn G) :=
   iInter_noReturnWithin (G := G) ▸ MeasurableSet.iInter measurableSet_noReturnWithin
 
-/-- The measure of not returning within `k` steps decreases to that of never returning. -/
-theorem tendsto_measureReal_noReturnWithin (m : Measure (ℕ → G)) [IsFiniteMeasure m] :
-    Tendsto (fun k ↦ m.real (noReturnWithin G k)) atTop (𝓝 (m.real (noReturn G))) := by
-  have h := tendsto_measure_iInter_atTop (μ := m)
-    (fun k ↦ (measurableSet_noReturnWithin (G := G) k).nullMeasurableSet)
-    antitone_noReturnWithin ⟨0, measure_ne_top _ _⟩
-  rw [iInter_noReturnWithin] at h
-  exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp h
-
 end Measure
 
 section Countable
@@ -343,14 +333,6 @@ theorem measurable_rangeCard_of_countable (n : ℕ) : Measurable fun ω : ℕ �
     exact rangeCard_congr fun i hi ↦ by simp [hi]
   rw [this]
   exact (measurable_of_countable r).comp (Measurable.of_eval fun i ↦ measurable_pi_apply _)
-
-/-- **The range is a subadditive process** over the shift, for every law of the increments
-(Durrett, Example 6.4.3). -/
-theorem isSubadditiveProcess_rangeCard_of_countable (m : Measure (ℕ → G)) :
-    IsSubadditiveProcess m (shift G) (fun n ω ↦ (rangeCard ω n : ℝ)) where
-  aestronglyMeasurable n _ :=
-    (measurable_from_nat.comp (measurable_rangeCard_of_countable n)).aestronglyMeasurable
-  ae_le a b _ _ := ae_of_all _ fun ω ↦ by exact_mod_cast rangeCard_add_le ω a b
 
 end Countable
 
@@ -388,6 +370,43 @@ theorem measurable_rangeCard (n : ℕ) : Measurable fun ω : ℕ → G ↦ range
     rw [hfun]
     exact ih.ite hA (ih.add_const 1)
 
+end MeasureCancel
+
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+section Add
+
+variable {G : Type*} [AddCommMonoid G] [MeasurableSpace G] [MeasurableSingletonClass G]
+
+/-- The measure of not returning within `k` steps decreases to that of never returning. -/
+theorem tendsto_measureReal_noReturnWithin [MeasurableAdd₂ G] (m : Measure (ℕ → G))
+    [IsFiniteMeasure m] :
+    Tendsto (fun k ↦ m.real (noReturnWithin G k)) atTop (𝓝 (m.real (noReturn G))) := by
+  have h := tendsto_measure_iInter_atTop (μ := m)
+    (fun k ↦ (measurableSet_noReturnWithin (G := G) k).nullMeasurableSet)
+    antitone_noReturnWithin ⟨0, measure_ne_top _ _⟩
+  rw [iInter_noReturnWithin] at h
+  exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp h
+
+/-- **The range is a subadditive process** over the shift, for every law of the increments
+(Durrett, Example 6.4.3). -/
+theorem isSubadditiveProcess_rangeCard_of_countable [Countable G] (m : Measure (ℕ → G)) :
+    IsSubadditiveProcess m (shift G) (fun n ω ↦ (rangeCard ω n : ℝ)) where
+  aestronglyMeasurable n _ :=
+    (measurable_from_nat.comp (measurable_rangeCard_of_countable n)).aestronglyMeasurable
+  ae_le a b _ _ := ae_of_all _ fun ω ↦ by exact_mod_cast rangeCard_add_le ω a b
+
+end Add
+
+section Cancel
+
+variable {G : Type*} [AddCancelCommMonoid G] [MeasurableSpace G] [MeasurableAdd₂ G]
+  [MeasurableSingletonClass G]
+
 /-- **The range is a subadditive process** over the shift for every law of cancellative increments
 with measurable addition and singletons (Durrett, Example 6.4.3). -/
 theorem isSubadditiveProcess_rangeCard (m : Measure (ℕ → G)) :
@@ -415,9 +434,9 @@ theorem tendsto_rangeCard_div (m : Measure (ℕ → G)) [IsFiniteMeasure m]
     have := (tendsto_measureReal_noReturnWithin m).sub_const (m.real (noReturn G))
     rw [sub_self] at this
     refine this.congr fun k ↦ ?_
-    rw [integral_sub (hF k) hf, integral_indicator_const _ (measurableSet_noReturnWithin k),
-      integral_indicator_const _ measurableSet_noReturn, smul_eq_mul, smul_eq_mul, mul_one,
-      mul_one]
+    rw [integral_sub (hF k) hf]
+    simp only [F, f, ← Pi.one_def, integral_indicator_one (measurableSet_noReturnWithin k),
+      integral_indicator_one measurableSet_noReturn]
   have hD (k : ℕ) : 0 ≤ᵐ[m] fun ω ↦ F k ω - f ω := ae_of_all _ fun ω ↦ by
     simp only [Pi.zero_apply, sub_nonneg, f, F]
     exact Set.indicator_le_indicator_of_subset (noReturn_subset_noReturnWithin k)
@@ -460,9 +479,8 @@ theorem ae_notMem_noReturn_iff_tendsto_rangeCard_div (ν : Measure G) [IsProbabi
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa [m, h] using tendsto_rangeCard_div_iid ν
   · obtain ⟨ω, h0, h1⟩ := (h.and (tendsto_rangeCard_div_iid ν)).exists
-    exact (ENNReal.toReal_eq_zero_iff _).1 (tendsto_nhds_unique h1 h0) |>.resolve_right
-      (measure_ne_top _ _)
+    exact (measureReal_eq_zero_iff (measure_ne_top m (noReturn G))).mp (tendsto_nhds_unique h1 h0)
 
-end MeasureCancel
+end Cancel
 
-end TauCeti
+end MeasureTheory.Measure
