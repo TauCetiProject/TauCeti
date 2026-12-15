@@ -27,6 +27,7 @@ For each natural number `n`, the regular module admits such a coresolution of le
 bound from a coresolution, we use that every finitely generated projective belongs to
 the additive closure of the regular module. Over an Artin algebra the dual statements
 for cotilting use the Matlis dual of the regular right module as injective cogenerator.
+The cotilting condition is independent of the injective envelope used to form this dual.
 
 ## References
 
@@ -116,6 +117,21 @@ structure IsClassicalCotilting (T : FGModuleCat.{u} A) (hf : IsInjectiveEnvelope
             ∀ i : ℕ, Subsingleton (Ext.{u} T T (i + 1))
   /-- The dual of the regular right module has a finite resolution by `add T`. -/
   resolution : (additiveClosure T).hasFiniteResolution hf.fgModuleCatMatlisDualRegular
+
+/-- Changing the injective envelope of `R ⧸ Ring.jacobson R` preserves cotilting.
+An isomorphism of the envelopes induces an isomorphism of the dual regular modules. -/
+theorem IsClassicalCotilting.iff_of_isInjectiveEnvelope
+    {E' : Type u} [AddCommGroup E'] [Module R E'] {f' : R ⧸ Ring.jacobson R →ₗ[R] E'}
+    (hf : IsInjectiveEnvelope f) (hf' : IsInjectiveEnvelope f') :
+    T.IsClassicalCotilting hf ↔ T.IsClassicalCotilting hf' := by
+  obtain ⟨e, -⟩ := hf.exists_linearEquiv hf'
+  let d := MatlisDual.congrCoeffOp (A := A) (N := Aᵐᵒᵖ) e
+  let i : hf.fgModuleCatMatlisDualRegular (A := A) ≅ hf'.fgModuleCatMatlisDualRegular :=
+    (ModuleCat.isFG A).isoMk ((hf.fgModuleCatMatlisDualRegularEquiv.trans d).trans
+      hf'.fgModuleCatMatlisDualRegularEquiv.symm).toModuleIso
+  have h := (additiveClosure T).hasFiniteResolution.prop_iff_of_iso i
+  exact ⟨fun t ↦ ⟨t.injectiveDimension_lt_top, t.selfExt, h.mp t.resolution⟩,
+    fun t ↦ ⟨t.injectiveDimension_lt_top, t.selfExt, h.mpr t.resolution⟩⟩
 
 variable {hf : IsInjectiveEnvelope f}
 
