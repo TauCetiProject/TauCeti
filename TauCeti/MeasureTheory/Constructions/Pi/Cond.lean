@@ -284,10 +284,7 @@ theorem cond_pi_real_singleton {ι : Type*} [Fintype ι] {α : ι → Type*}
     [Decidable (w ∈ s)] :
     (Measure.pi μ)[|s].real {w} =
       if w ∈ s then (∏ i, (μ i).real {w i}) / (Measure.pi μ).real s else 0 := by
-  split_ifs with hw
-  · rw [cond_real_of_subset (measurableSet_singleton w) (singleton_subset_iff.2 hw)]
-    simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
-  · rw [measureReal_def, cond_apply' (measurableSet_singleton w),
-      inter_singleton_eq_empty.2 hw, measure_empty, mul_zero, ENNReal.toReal_zero]
+  rw [cond_real_singleton]
+  simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
 
 end ProbabilityTheory
