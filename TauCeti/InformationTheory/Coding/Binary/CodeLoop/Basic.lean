@@ -408,9 +408,9 @@ theorem moufang_middle : z * x * (y * z) = z * (x * y) * z := by
 
 /-- A homomorphism of code loops that preserves the identity preserves inverses. -/
 @[simp]
-protected theorem map_inv {D : LinearCode (ZMod 2) ι} {θ' : LoopFactorSet D} {F : Type*}
-    [FunLike F (CodeLoop θ) (CodeLoop θ')] [MonoidHomClass F (CodeLoop θ) (CodeLoop θ')] (f : F)
-    (x : CodeLoop θ) : f x⁻¹ = (f x)⁻¹ :=
+protected theorem map_inv {κ : Type*} [Fintype κ] {D : LinearCode (ZMod 2) κ}
+    {θ' : LoopFactorSet D} {F : Type*} [FunLike F (CodeLoop θ) (CodeLoop θ')]
+    [MonoidHomClass F (CodeLoop θ) (CodeLoop θ')] (f : F) (x : CodeLoop θ) : f x⁻¹ = (f x)⁻¹ :=
   mul_right_cancel (b := f x) <| by simp [← map_mul]
 
 end CodeLoop
