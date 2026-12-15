@@ -84,7 +84,7 @@ private theorem projective_quotient_smul_top [NeZero n]
   -- The reduction of `F`.
   let σ : A ≃+* A := mapEquiv n (iterateFrobeniusEquiv R p a)
   have hφ : (iterateFrobeniusEquiv R p a : R →+* R) = iterateFrobenius R p a :=
-    RingHom.ext fun r ↦ by rw [RingEquiv.coe_toRingHom, coe_iterateFrobeniusEquiv]
+    RingHom.ext fun r ↦ by rw [RingHom.coe_coe, coe_iterateFrobeniusEquiv]
   have hσ (c : A) : σ c = TruncatedWittVector.map n (iterateFrobenius R p a) c := by
     rw [mapEquiv_apply, hφ]
   let Fσ : M ≃ₛₗ[(σ : A →+* A)] M :=

@@ -88,11 +88,11 @@ bounds `x'` on `[0, 1]` (`TauCeti.Floer.exists_eventually_forall_norm_fderiv_pre
 
 **The punctures.** The Newton iteration requires a bound on `ρ^(-1/2) ∂t w` at every point of the
 plane, including the two punctures `0` and `1`, where `w_R` is not a solution and its derivative,
-if any, need not be bounded in `R`. On the pair of pants the iteration therefore needs the bound on
-`S` only (in the namespace `TauCeti.SymplecticForm`,
-`exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`, in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton`): it is applied to a map equal to
-`w` on `S` whose derivative vanishes at the punctures.
+if any, need not be bounded in `R`. Off finitely many punctures the iteration therefore needs the
+bound on `S` only (in the namespace `TauCeti.SymplecticForm`,
+`exists_norm_le_ae_floerConformal_add_of_finite_compl`, in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Puncture`): it is applied to a map equal
+to `w` on `S` whose derivative vanishes at the punctures.
 
 ## Main results
 
@@ -162,9 +162,8 @@ let `x` be a loop of period one with derivative `X`. Suppose that `u ∘ φ'_q` 
 `t ∈ [0, 1]`. Then the `t`-derivative of the pre-glued pair of pants
 `w_R = preglueEnd q x u v R`, measured in the cylindrical metric, is bounded on `S` by a constant
 independent of every large gluing parameter `R`. This is the bound on `ρ^(-1/2) ∂t w` that the
-Newton iteration on the pair of pants
-(`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`)
-takes. -/
+Newton iteration off the punctures of the pair of pants
+(`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_finite_compl`) takes. -/
 theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {q : Puncture}
     {x X : ℝ → V} (hx : ∀ t, HasDerivAt x (X t) t) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (hv : Differentiable ℝ v)

@@ -180,12 +180,14 @@ private theorem forall_tame_of_algEquiv {B C : Type*} [CommRing B] [CommRing C] 
     (P : Ideal B) [P.IsMaximal] [P.LiesOver (maximalIdeal A)] :
     Algebra.IsSeparable (A ⧸ maximalIdeal A) (B ⧸ P) ∧
       IsUnit ((P.ramificationIdx A : ℕ) : A ⧸ maximalIdeal A) := by
-  let σ := Ideal.Quotient.algEquivOfEqMap (maximalIdeal A) e (Q := P.map e) rfl
+  let σ := Ideal.Quotient.algEquivOfEqMap (maximalIdeal A) e (Q := P.map (e : B →+* C)) rfl
   let := Ideal.Quotient.field (maximalIdeal A)
   let := Ideal.Quotient.field P
-  let := Ideal.Quotient.field (P.map e)
-  have := (h (P.map e)).1
-  exact ⟨.of_algHom _ _ σ.toAlgHom, Ideal.ramificationIdx_map_algEquiv e P ▸ (h (P.map e)).2⟩
+  have : (P.map (e : B →+* C)).IsMaximal := ‹P.IsMaximal›.map_bijective _ e.bijective
+  let := Ideal.Quotient.field (P.map (e : B →+* C))
+  have := (h (P.map (e : B →+* C))).1
+  exact ⟨.of_algHom _ _ σ.toAlgHom,
+    Ideal.ramificationIdx_map_algEquiv e P ▸ (h (P.map (e : B →+* C))).2⟩
 
 /-- Unramifiedness at the maximal ideals over the closed point transfers along an isomorphism of
 `A`-algebras. -/
@@ -195,12 +197,14 @@ private theorem forall_unramified_of_algEquiv {B C : Type*} [CommRing B] [CommRi
       Q.ramificationIdx A = 1 ∧ Algebra.IsSeparable (A ⧸ maximalIdeal A) (C ⧸ Q))
     (P : Ideal B) [P.IsMaximal] [P.LiesOver (maximalIdeal A)] :
     P.ramificationIdx A = 1 ∧ Algebra.IsSeparable (A ⧸ maximalIdeal A) (B ⧸ P) := by
-  let σ := Ideal.Quotient.algEquivOfEqMap (maximalIdeal A) e (Q := P.map e) rfl
+  let σ := Ideal.Quotient.algEquivOfEqMap (maximalIdeal A) e (Q := P.map (e : B →+* C)) rfl
   let := Ideal.Quotient.field (maximalIdeal A)
   let := Ideal.Quotient.field P
-  let := Ideal.Quotient.field (P.map e)
-  have := (h (P.map e)).2
-  exact ⟨Ideal.ramificationIdx_map_algEquiv e P ▸ (h (P.map e)).1, .of_algHom _ _ σ.toAlgHom⟩
+  have : (P.map (e : B →+* C)).IsMaximal := ‹P.IsMaximal›.map_bijective _ e.bijective
+  let := Ideal.Quotient.field (P.map (e : B →+* C))
+  have := (h (P.map (e : B →+* C))).2
+  exact ⟨Ideal.ramificationIdx_map_algEquiv e P ▸ (h (P.map (e : B →+* C))).1,
+    .of_algHom _ _ σ.toAlgHom⟩
 
 variable (B : Type*) [CommRing B] [Algebra A B] [Algebra B L] [IsScalarTower A B L]
   [IsIntegralClosure B A L]

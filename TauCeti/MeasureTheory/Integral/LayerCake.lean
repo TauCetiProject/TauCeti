@@ -9,6 +9,10 @@ public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.Data.Set.SymmDiff
 -- Proof-only: integrability of a real power on a bounded interval.
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+-- Proof-only: the integral of `exp (a t)` over `(0, ∞)` for `a < 0`.
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+-- Proof-only: integrability of `exp (-b t)` on `(0, ∞)` for `b > 0`.
+import Mathlib.MeasureTheory.Integral.ExpDecay
 -- Proof-only: the layer-cake formula for a power and the power integral on `(0, a)`.
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 -- Proof-only: the integrability of indicators of bounded intervals.
@@ -61,7 +65,10 @@ A dyadic discretization of the layer-cake formula bounds `∫ ((f - m)⁺) ^ s` 
 `∑_{k ∈ ℤ} 4 ^ s 2 ^ {k s} ν {f ≥ m + 2 ^ {k + 1}}`, the form in which Maz'ya's truncation method
 sums weak-type estimates over dyadic heights. A discretization at the integer heights bounds
 `∫ exp (-f)` for `f ≥ 0` by `exp (-N) ν(univ) + ∑_{j < N} exp (-j) ν {f < j + 1}`, which turns
-measure bounds for the sublevel sets of `f` into bounds for exponential integrals.
+measure bounds for the sublevel sets of `f` into bounds for exponential integrals. In the other
+direction, an exponential tail `ν {t < g} ≤ a exp (-c t)` of `g ≥ 0` bounds the exponential
+moments `∫ exp (σ g) ≤ ν(univ) + a σ / (c - σ)` for `0 ≤ σ < c`, as in the John–Nirenberg
+inequality.
 For `ℝ≥0∞`-valued functions, `N > 1` and `p > 0`, the dyadic layer-cake bounds
 `∫_S fᵖ ≤ μ S + Nᵖ ∑ₖ N^{kp} μ(S ∩ {Nᵏ < f})` and
 `∑ₖ N^{kp} μ(S ∩ {Nᵏ < g}) ≤ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ` compare the weighted sums of the measures of the
@@ -132,6 +139,8 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
   level sets `S ∩ {Nᵏ < f}` as the integral over `S` of the weighted indicator series of `f`;
 * `Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf_lt` — a layer-cake bound for
   `∫ exp (-f)` through the sublevel sets of `f` at the integer heights `j + 1`, `j < N`;
+* `Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le` — exponential moments of a
+  nonnegative function with exponentially decaying tails;
 * `TauCeti.integral_indicator_Iio_sub_indicator_Iio_zero` — the signed layer-cake representation
   `a = ∫ (1_{t < a} - 1_{t < 0}) dt` of a real number, with
   `TauCeti.integral_abs_indicator_Iio_sub_indicator_Iio_zero` computing the `L¹` norm `|a|` of
@@ -837,6 +846,65 @@ theorem _root_.Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf
       congr 1
       exact Finset.sum_congr rfl fun j _ => by
         rw [integral_indicator_const _ (hS j), smul_eq_mul, mul_comm]
+
+/-- **Exponential moments from exponential tails.** Let `g ≥ 0` almost everywhere, with tails
+`ν {t < g} ≤ a exp (-c t)` for all `t > 0`. Then for every `σ < c`,
+
+`∫ exp (σ g) dν ≤ ν(univ) + a σ / (c - σ)`,
+
+where the last term is `0` when `σ ≤ 0`. -/
+theorem _root_.Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le {ν : Measure α}
+    {g : α → ℝ} (hg : 0 ≤ᵐ[ν] g) (hgm : AEMeasurable g ν) {a : ℝ≥0∞} {c σ : ℝ} (hσc : σ < c)
+    (htail : ∀ t, 0 < t → ν {x | t < g x} ≤ a * ENNReal.ofReal (Real.exp (-(c * t)))) :
+    ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν ≤
+      ν univ + a * ENNReal.ofReal (σ / (c - σ)) := by
+  rcases le_or_gt σ 0 with hσ | hσ
+  · -- For `σ ≤ 0` the integrand is at most `1`.
+    calc ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν ≤ ∫⁻ _, 1 ∂ν := by
+          refine lintegral_mono_ae (hg.mono fun x hx => ?_)
+          exact ENNReal.ofReal_le_one.2
+            (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hσ hx))
+      _ = ν univ := lintegral_one
+      _ ≤ _ := le_self_add
+  have hcσ : 0 < c - σ := sub_pos.2 hσc
+  have hcont : Continuous fun t : ℝ => σ * Real.exp (σ * t) := by fun_prop
+  -- The layer-cake formula for `G (s) = exp (σ s) - 1 = ∫_0^s σ exp (σ t) dt`.
+  have hG (s : ℝ) : ∫ t in (0 : ℝ)..s, σ * Real.exp (σ * t) = Real.exp (σ * s) - 1 := by
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_comp_mul_left (fun t => Real.exp t) hσ.ne']
+    simp [hσ.ne']
+  have hlc := lintegral_comp_eq_lintegral_meas_lt_mul ν hg hgm
+    (fun t _ => hcont.intervalIntegrable 0 t) (ae_of_all _ fun t => by positivity)
+  -- The tail weight integrates to `σ / (c - σ)`.
+  have hint : IntegrableOn (fun t => σ * Real.exp (-(c - σ) * t)) (Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 hcσ).const_mul σ
+  have hval : ∫ t in Ioi 0, σ * Real.exp (-(c - σ) * t) = σ / (c - σ) := by
+    rw [integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.2 hcσ)]
+    field_simp
+    simp
+  calc ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν
+      = ∫⁻ x, (1 + ENNReal.ofReal (∫ t in (0 : ℝ)..g x, σ * Real.exp (σ * t))) ∂ν := by
+        refine lintegral_congr_ae (hg.mono fun x hx => ?_)
+        dsimp only
+        rw [hG, ← ENNReal.ofReal_one, ← ENNReal.ofReal_add zero_le_one
+          (sub_nonneg.2 (Real.one_le_exp (mul_nonneg hσ.le hx))), add_sub_cancel]
+    _ = ν univ + ∫⁻ t in Ioi 0, ν {x | t < g x} * ENNReal.ofReal (σ * Real.exp (σ * t)) := by
+        rw [lintegral_add_left measurable_const, lintegral_one, hlc]
+    _ ≤ ν univ + ∫⁻ t in Ioi 0, a * ENNReal.ofReal (σ * Real.exp (-(c - σ) * t)) := by
+        gcongr ν univ + ?_
+        refine setLIntegral_mono' measurableSet_Ioi fun t ht => ?_
+        calc ν {x | t < g x} * ENNReal.ofReal (σ * Real.exp (σ * t))
+            ≤ a * ENNReal.ofReal (Real.exp (-(c * t))) *
+                ENNReal.ofReal (σ * Real.exp (σ * t)) := by gcongr; exact htail t ht
+          _ = a * ENNReal.ofReal (σ * Real.exp (-(c - σ) * t)) := by
+            have he : Real.exp (-(c * t)) * (σ * Real.exp (σ * t)) =
+                σ * Real.exp (-(c - σ) * t) := by
+              rw [mul_left_comm, ← Real.exp_add]
+              ring_nf
+            rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, he]
+    _ = ν univ + a * ENNReal.ofReal (σ / (c - σ)) := by
+        rw [lintegral_const_mul _ (by fun_prop), ← hval,
+          ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun t => by positivity)]
 
 /-! ### The signed layer-cake representation of a real number -/
 
