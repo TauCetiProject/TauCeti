@@ -31,9 +31,12 @@ The antipode on the second factor, `F ↦ (id ⊗ S) F`, is inversion of the arg
 (`TauCeti.Comodule.cofreeCoact_lTensor_antipode`), and for a commutative Hopf algebra, where the
 antipode is an involution, also the cofree coaction with the left translation coaction
 (`TauCeti.Comodule.leftTranslationCofreeCoact_lTensor_antipode`). Both are instances of
-`TauCeti.Comodule.assoc_symm_comp_lTensor_comp_map`, applied to the corresponding intertwining
-identities of the antipode on `H`. These are comodule morphisms,
-`TauCeti.Comodule.leftTranslationCofreeAntipode` and
+the functoriality `TauCeti.Comodule.Hom.leftTensorCoact_comp_map`, applied to the antipode as a
+comodule morphism between the regular and the left regular comodule
+(`TauCeti.Comodule.Hom.antipodeOfLeftRegular`, `TauCeti.Comodule.Hom.antipodeToLeftRegular`).
+For commutative `H` its square is the identity
+(`TauCeti.HopfAlgebra.lTensor_antipode_lTensor_antipode`). The two comparisons are comodule
+morphisms, `TauCeti.Comodule.leftTranslationCofreeAntipode` and
 `TauCeti.Comodule.cofreeLeftTranslationAntipode`. It preserves evaluation at the identity,
 the counit projection `TauCeti.Comodule.cofreeCounit`
 (`TauCeti.Comodule.cofreeCounit_lTensor_antipode`).
@@ -126,10 +129,14 @@ the left translation coaction to the cofree coaction:
 theorem cofreeCoact_lTensor_antipode (t : M ⊗[R] H) :
     cofreeCoact R H M ((HopfAlgebra.antipode R).lTensor M t) =
       ((HopfAlgebra.antipode R).lTensor M).rTensor H (leftTranslationCofreeCoact R H M t) := by
-  have h : Coalgebra.comul ∘ₗ HopfAlgebra.antipode R =
-      (HopfAlgebra.antipode R).rTensor H ∘ₗ leftRegularCoact R H :=
-    LinearMap.ext comul_antipode_eq_rTensor_leftRegularCoact
-  exact LinearMap.congr_fun (assoc_symm_comp_lTensor_comp_map h (LinearMap.id : M →ₗ[R] M)) t
+  -- The antipode is a comodule morphism from the left regular to the regular comodule.
+  have h := @Hom.leftTensorCoact_comp_map R H M H M H _ _ _ _ _ _ _ _ _ _ _ _ (leftRegular R H) _
+    (@Hom.antipodeOfLeftRegular R H _ _ _ H _ _ (leftRegular R H)
+      (@Hom.id R H H _ _ _ _ _ _ (leftRegular R H))) LinearMap.id
+  rw [@Hom.antipodeOfLeftRegular_toLinearMap R H _ _ _ H _ _ (leftRegular R H)] at h
+  rw [← cofreeCoact_eq_leftTensorCoact] at h
+  simpa [leftTranslationCofreeCoact_def, leftTensorCoact_def, leftRegular_coact, ← lTensor_def]
+    using LinearMap.congr_fun h t
 
 variable (R H) in
 /-- The antipode on the second factor, `F ↦ (id ⊗ S) F`, as a comodule morphism from the left
@@ -170,10 +177,12 @@ antipode on the second factor carries the cofree coaction to the left translatio
 theorem leftTranslationCofreeCoact_lTensor_antipode (t : M ⊗[R] H) :
     leftTranslationCofreeCoact R H M ((HopfAlgebra.antipode R).lTensor M t) =
       ((HopfAlgebra.antipode R).lTensor M).rTensor H (cofreeCoact R H M t) := by
-  have h : leftRegularCoact R H ∘ₗ HopfAlgebra.antipode R =
-      (HopfAlgebra.antipode R).rTensor H ∘ₗ Coalgebra.comul :=
-    LinearMap.ext leftRegularCoact_antipode
-  exact LinearMap.congr_fun (assoc_symm_comp_lTensor_comp_map h (LinearMap.id : M →ₗ[R] M)) t
+  -- The antipode is a comodule morphism from the regular to the left regular comodule.
+  have h := @Hom.leftTensorCoact_comp_map R H M H M H _ _ _ _ _ _ _ _ _ _ _ _ _ (leftRegular R H)
+    (Hom.id R H H).antipodeToLeftRegular LinearMap.id
+  rw [Hom.antipodeToLeftRegular_toLinearMap, ← cofreeCoact_eq_leftTensorCoact] at h
+  simpa [leftTranslationCofreeCoact_def, leftTensorCoact_def, leftRegular_coact, ← lTensor_def]
+    using LinearMap.congr_fun h t
 
 variable (R H) in
 /-- For a commutative Hopf algebra, the antipode on the second factor, `F ↦ (id ⊗ S) F`, as a
@@ -192,16 +201,6 @@ def cofreeLeftTranslationAntipode :
 theorem cofreeLeftTranslationAntipode_apply (t : M ⊗[R] H) :
     cofreeLeftTranslationAntipode R H M t = (HopfAlgebra.antipode R).lTensor M t :=
   (rfl)
-
-/-- For a commutative Hopf algebra, the antipode on the second factor is an involution: inverting
-the argument of a function twice gives it back. -/
-@[simp]
-theorem lTensor_antipode_lTensor_antipode (t : M ⊗[R] H) :
-    (HopfAlgebra.antipode R).lTensor M ((HopfAlgebra.antipode R).lTensor M t) = t := by
-  rw [← LinearMap.lTensor_comp_apply]
-  have h : HopfAlgebra.antipode R ∘ₗ HopfAlgebra.antipode R = (LinearMap.id : H →ₗ[R] H) :=
-    LinearMap.ext fun x ↦ TauCeti.HopfAlgebra.antipode_antipode x
-  rw [h, LinearMap.lTensor_id, LinearMap.id_apply]
 
 end Commutative
 

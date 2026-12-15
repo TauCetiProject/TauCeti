@@ -29,6 +29,8 @@ commutative affine group.
 * `TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply`: the pointwise form.
 * `TauCeti.HopfAlgebra.antipode_antipode`: the antipode of a commutative Hopf algebra is
   involutive.
+* `TauCeti.HopfAlgebra.lTensor_antipode_lTensor_antipode`: so is the antipode on the second factor
+  of `M ⊗[R] A`.
 * `TauCeti.HopfAlgebra.antipode_antipode_of_isCocomm`,
   `TauCeti.HopfAlgebra.antipode_involutive_of_isCocomm`,
   `TauCeti.HopfAlgebra.antipode_bijective_of_isCocomm`: the antipode of a cocommutative Hopf
@@ -123,6 +125,18 @@ theorem antipode_antipode (x : A) :
   simpa only [AlgHom.comp_apply, WithConv.ofConv_toConv, AlgHom.id_apply,
     _root_.HopfAlgebra.antipodeAlgHom_apply] using
     DFunLike.congr_fun h x
+
+/-- In a commutative Hopf algebra, applying the antipode twice to the second factor of
+`M ⊗[R] A` is the identity. -/
+@[simp]
+theorem lTensor_antipode_lTensor_antipode {M : Type w} [AddCommMonoid M] [Module R M]
+    (t : M ⊗[R] A) :
+    (HopfAlgebraStruct.antipode R).lTensor M ((HopfAlgebraStruct.antipode R).lTensor M t) = t := by
+  rw [← LinearMap.lTensor_comp_apply]
+  have h : HopfAlgebraStruct.antipode R ∘ₗ HopfAlgebraStruct.antipode R =
+      (LinearMap.id : A →ₗ[R] A) :=
+    LinearMap.ext antipode_antipode
+  rw [h, LinearMap.lTensor_id, LinearMap.id_apply]
 
 /-- The antipode of a commutative Hopf algebra as an involutive algebra equivalence. -/
 noncomputable def antipodeAlgEquiv : A ≃ₐ[R] A :=

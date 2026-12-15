@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.LeftRegular
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Points
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Points
 
 /-!
 # Induced comodules as functions under left translation
@@ -48,8 +49,8 @@ counit projection `TauCeti.Comodule.cofreeCounit`, because inversion fixes the i
 On points, a point `a` acts on the functions of `leftInduced f M` by `(a • f')(g) = f'(a⁻¹ g)`
 (`CoalgHom.liftBaseChange_pointCochain_comp_endOfPoint_leftInduced`). When `f` is a
 morphism of commutative Hopf algebras, the membership condition is `f'(g h) = h⁻¹ f'(g)` for
-points with values in every commutative algebra, by
-`TauCeti.Comodule.mem_induced_iff_forall_pointCochain_lTensor_antipode`.
+points with values in every commutative algebra
+(`BialgHom.mem_leftInduced_iff_forall_pointCochain`).
 
 No finiteness or flatness is imposed on `M`, and `f` need not be surjective. The left
 translation model, its comparison `CoalgHom.leftTranslationInducedHom` to `Ind_f M`,
@@ -69,6 +70,8 @@ coefficient, the character case, the same comparison is
   identity.
 * `CoalgHom.liftBaseChange_pointCochain_comp_endOfPoint_leftInduced`: points act by left
   translation by the inverse.
+* `BialgHom.mem_leftInduced_iff_forall_pointCochain`: for a morphism of commutative Hopf
+  algebras, membership is the condition `f'(g h) = h⁻¹ f'(g)` on points.
 * `CoalgHom.leftInducedLift` and `CoalgHom.leftInducedEquiv`: Frobenius
   reciprocity for the left translation model, natural in both arguments, and its compatibility
   with `TauCeti.Comodule.inducedEquiv`
@@ -236,7 +239,7 @@ variable {N : Type y} [AddCommMonoid N] [Module R N] [Comodule R H N]
 `Ind_f M`. -/
 theorem lTensor_antipode_mem_leftInduced_iff {t : M ⊗[R] H} :
     (HopfAlgebra.antipode R).lTensor M t ∈ leftInduced f M ↔ t ∈ induced f M := by
-  rw [mem_leftInduced_iff, lTensor_antipode_lTensor_antipode]
+  rw [mem_leftInduced_iff, TauCeti.HopfAlgebra.lTensor_antipode_lTensor_antipode]
 
 /-- **Inversion of the argument**, from the induced comodule to its left translation model:
 `F ↦ (id ⊗ S) F`, with `(id ⊗ S) F (g) = F(g⁻¹)`. -/
@@ -381,3 +384,27 @@ end Commutative
 end
 
 end CoalgHom
+
+namespace BialgHom
+
+universe u v w x y
+
+variable {R : Type u} {H : Type v} {D : Type w} [CommRing R]
+variable [CommSemiring H] [HopfAlgebra R H] [Module.Flat R H] [CommSemiring D] [HopfAlgebra R D]
+variable (f : H →ₐc[R] D) (M : Type x) [AddCommMonoid M] [Module R M] [Comodule R D M]
+
+/-- **The left translation model on points.** For a morphism `f` of commutative Hopf algebras, a
+function `t` lies in `leftInduced f M` exactly when `t(g h) = h⁻¹ • t(g)` for every point `g` of
+`H` and every point `h` of `D` with values in every commutative algebra, where `h` acts on the
+points of `H` through `f`. -/
+theorem mem_leftInduced_iff_forall_pointCochain {t : M ⊗[R] H} :
+    t ∈ f.toCoalgHom.leftInduced M ↔
+      ∀ (A : Type max v w y) [CommSemiring A] [Algebra R A] (h : WithConv (D →ₐ[R] A))
+        (g : WithConv (H →ₐ[R] A)),
+        pointCochain M (g * f.mapDomain h).ofConv t =
+          endOfPoint M (h⁻¹).ofConv (pointCochain M g.ofConv t) := by
+  rw [CoalgHom.mem_leftInduced_iff]
+  refine (mem_induced_iff_forall_pointCochain_lTensor_antipode.{u, v, w, x, y} f).trans ?_
+  simp only [TauCeti.HopfAlgebra.lTensor_antipode_lTensor_antipode]
+
+end BialgHom

@@ -137,6 +137,11 @@ end CoalgebraStruct
 
 variable [Coalgebra R C]
 
+/-- The cofree coaction is the coaction `TauCeti.Comodule.leftTensorCoact` of the regular comodule
+`C` on the second factor. -/
+theorem cofreeCoact_eq_leftTensorCoact : cofreeCoact R C M = leftTensorCoact R C M C := by
+  rw [cofreeCoact_def, leftTensorCoact_def, instSelf_coact]
+
 variable (R C M) in
 /-- The cofree (coinduced) right `C`-comodule structure on `M ⊗[R] C`, with coaction
 `m ⊗ c ↦ ∑ (m ⊗ c₁) ⊗ c₂`. Its comodule laws are those of
@@ -147,8 +152,9 @@ cofree one should be selected explicitly with `Comodule.cofree`. -/
 @[implicit_reducible]
 noncomputable def cofree : Comodule R C (M ⊗[R] C) where
   coact := cofreeCoact R C M
-  coassoc := leftTensorCoact_coassoc (N := C)
-  lTensor_counit_comp_coact := lTensor_counit_comp_leftTensorCoact (N := C)
+  coassoc := cofreeCoact_eq_leftTensorCoact (R := R) (C := C) (M := M) ▸ leftTensorCoact_coassoc
+  lTensor_counit_comp_coact :=
+    cofreeCoact_eq_leftTensorCoact (R := R) (C := C) (M := M) ▸ lTensor_counit_comp_leftTensorCoact
 
 -- Register `cofree` as a local instance for the rest of this file, so the cofree comodule on a
 -- tensor product `· ⊗[R] C` resolves automatically and need not be threaded through every

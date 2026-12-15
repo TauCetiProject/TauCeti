@@ -402,24 +402,13 @@ variable [CommSemiring R] [AddCommMonoid C] [Module R C]
 variable [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M']
 variable [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']
 
-/-- **Intertwining on the second factor.** If a linear map `v : N → N'` intertwines linear maps
-`ρ : N → N ⊗ C` and `ρ' : N' → N' ⊗ C`, then for every linear map `u : M → M'` the map `u ⊗ v`
-intertwines `ρ` and `ρ'` applied to the second factor and followed by reassociation. -/
-theorem assoc_symm_comp_lTensor_comp_map {ρ : N →ₗ[R] N ⊗[R] C} {ρ' : N' →ₗ[R] N' ⊗[R] C}
-    {v : N →ₗ[R] N'} (h : ρ' ∘ₗ v = v.rTensor C ∘ₗ ρ) (u : M →ₗ[R] M') :
-    (TensorProduct.assoc R M' N' C).symm.toLinearMap ∘ₗ ρ'.lTensor M' ∘ₗ TensorProduct.map u v =
-      (TensorProduct.map u v).rTensor C ∘ₗ
-        (TensorProduct.assoc R M N C).symm.toLinearMap ∘ₗ ρ.lTensor M := by
-  rw [LinearMap.lTensor_comp_map, h]
-  exact CoassocSimps.assoc_symm_comp_map_map_comp u v LinearMap.id ρ
-
 variable [Coalgebra R C] [Comodule R C N] [Comodule R C N']
 
 variable (R C M N) in
 /-- The coaction on `M ⊗[R] N` of a comodule `N` with module coefficients `M`: the coaction of
 `N` on the second factor followed by reassociation, `m ⊗ n ↦ ∑ (m ⊗ n₀) ⊗ n₁`. For the regular
 comodule `N = C` it is the cofree coaction. -/
-@[expose] noncomputable def leftTensorCoact : M ⊗[R] N →ₗ[R] (M ⊗[R] N) ⊗[R] C :=
+noncomputable def leftTensorCoact : M ⊗[R] N →ₗ[R] (M ⊗[R] N) ⊗[R] C :=
   (TensorProduct.assoc R M N C).symm.toLinearMap ∘ₗ (coact (R := R) (C := C) (M := N)).lTensor M
 
 /-- The coaction `leftTensorCoact` is the coaction of `N` on the second factor followed by
@@ -441,23 +430,12 @@ theorem leftTensorCoact_coassoc :
     TensorProduct.assoc R (M ⊗[R] N) C C ∘ₗ (leftTensorCoact R C M N).rTensor C ∘ₗ
         leftTensorCoact R C M N =
       Coalgebra.comul.lTensor (M ⊗[R] N) ∘ₗ leftTensorCoact R C M N := by
-  -- Applying the coaction twice is `id ⊗ ((ρ ⊗ id) ∘ ρ)` up to reassociation.
-  have hassoc : TensorProduct.assoc R (M ⊗[R] N) C C ∘ₗ (leftTensorCoact R C M N).rTensor C ∘ₗ
-        leftTensorCoact R C M N =
-      (TensorProduct.assoc R M N (C ⊗[R] C)).symm.toLinearMap ∘ₗ
-        LinearMap.lTensor M (TensorProduct.assoc R N C C ∘ₗ
-          (coact (R := R) (C := C) (M := N)).rTensor C ∘ₗ coact (R := R) (C := C) (M := N)) := by
-    rw [leftTensorCoact_def, rTensor_comp, TensorProduct.assoc_tensor]
-    simp only [LinearEquiv.coe_trans, comp_assoc, LinearEquiv.coe_rTensor, LinearEquiv.coe_lTensor]
-    rw [← comp_assoc (h := rTensor C _) (g := rTensor C _), ← rTensor_comp, LinearEquiv.comp_symm,
-      rTensor_id, id_comp, ← comp_assoc _ (rTensor C (lTensor M _)),
-      ← lTensor_rTensor_comp_assoc, comp_assoc, LinearEquiv.comp_symm_assoc, lTensor_comp,
-      lTensor_comp]
-  have h := TensorProduct.map_map_comp_assoc_symm_eq (LinearMap.id : M →ₗ[R] M)
-    (LinearMap.id : N →ₗ[R] N) (Coalgebra.comul (R := R) (A := C))
-  simp only [← lTensor_def, lTensor_id] at h
-  rw [hassoc, Comodule.coassoc, leftTensorCoact, ← LinearMap.comp_assoc, h, LinearMap.comp_assoc,
-    ← LinearMap.lTensor_comp]
+  -- Both sides are `id ⊗ ((ρ ⊗ id) ∘ ρ)` and `id ⊗ ((id ⊗ Δ) ∘ ρ)` up to reassociation.
+  have h := congr(lTensor M $(Comodule.coassoc (R := R) (C := C) (M := N)))
+  simp only [coassoc_simps] at h
+  simp only [leftTensorCoact_def, TensorProduct.assoc_tensor, coassoc_simps]
+  rw [h]
+  simp only [coassoc_simps]
 
 /-- The counit law of `leftTensorCoact`, from that of the coaction of `N`. -/
 theorem lTensor_counit_comp_leftTensorCoact :
@@ -476,15 +454,16 @@ map `u : M → M'`, the map `u ⊗ v` intertwines the coactions `leftTensorCoact
 theorem Hom.leftTensorCoact_comp_map (v : Hom R C N N') (u : M →ₗ[R] M') :
     leftTensorCoact R C M' N' ∘ₗ TensorProduct.map u v.toLinearMap =
       (TensorProduct.map u v.toLinearMap).rTensor C ∘ₗ leftTensorCoact R C M N := by
-  simpa only [leftTensorCoact_def, LinearMap.comp_assoc] using
-    assoc_symm_comp_lTensor_comp_map (by rw [LinearMap.rTensor_def]; exact v.map_coact_eq.symm) u
+  rw [leftTensorCoact_def, leftTensorCoact_def, LinearMap.comp_assoc, LinearMap.lTensor_comp_map,
+    ← v.map_coact_eq]
+  simp only [coassoc_simps]
 
 variable (R C M N) in
 /-- The comodule structure on `M ⊗[R] N`, for a comodule `N` and a module `M`, with coaction
 `TauCeti.Comodule.leftTensorCoact`: the coaction of `N` on the second factor.
 
 It is not an instance, since `M ⊗[R] N` can carry other coactions. -/
-@[expose, implicit_reducible]
+@[implicit_reducible]
 noncomputable def leftTensor : Comodule R C (M ⊗[R] N) where
   coact := leftTensorCoact R C M N
   coassoc := leftTensorCoact_coassoc
