@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Relative.Basic
-public import TauCeti.AlgebraicTopology.Singular.Cubical.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Cubical.Serre
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FiberComponents.Naturality
 
