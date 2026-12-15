@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
+import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 
 /-!
@@ -89,23 +90,15 @@ omit [Fintype κ] in
 @[fun_prop]
 theorem continuous_splitBoostMatrix (k₀ : κ) :
     Continuous (splitBoostMatrix ϱ k₀) := by
+  unfold splitBoostMatrix
   have hsqrt : Continuous fun a : ℂ ↦ ((√(‖a‖ ^ 2 - 1) : ℝ) : ℂ) := by fun_prop
-  refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-  rcases i with _ | (i | ⟨⟩) | _ <;> rcases j with _ | (j | ⟨⟩) | _
-  all_goals try exact continuous_const
-  · by_cases hij : i = j
-    · subst hij
-      by_cases hik : i = k₀
-      · subst hik; simpa [splitBoostMatrix] using Complex.continuous_conj
-      · simp [splitBoostMatrix, hik, continuous_const]
-    · simp [splitBoostMatrix, hij, continuous_const]
-  · by_cases hik : i = k₀
-    · subst hik; simpa [splitBoostMatrix] using hsqrt
-    · simp [splitBoostMatrix, hik, continuous_const]
-  · by_cases hjk : j = k₀
-    · subst hjk; simpa [splitBoostMatrix] using hsqrt.neg
-    · simp [splitBoostMatrix, hjk, continuous_const]
-  · simpa [splitBoostMatrix] using continuous_neg
+  have hsing : Continuous fun a : ℂ ↦ (Pi.single k₀ ((√(‖a‖ ^ 2 - 1) : ℝ) : ℂ) : κ → ℂ) :=
+    (continuous_single (A := fun _ : κ ↦ ℂ) k₀).comp hsqrt
+  exact continuous_const.matrix_fromBlocks continuous_const continuous_const
+    (((continuous_const.update k₀ Complex.continuous_conj).matrix_diagonal.matrix_fromBlocks
+      hsing.matrix_replicateCol hsing.matrix_replicateRow.neg
+      (continuous_matrix fun _ _ ↦ continuous_neg)).matrix_fromBlocks
+        continuous_const continuous_const continuous_const)
 
 /-- The boost matrix preserves the split form of `diag(1_κ, -1)` when `1 ≤ ‖a‖`. -/
 theorem star_splitBoostMatrix_mul_mul (k₀ : κ) {a : ℂ} (ha : 1 ≤ ‖a‖) :

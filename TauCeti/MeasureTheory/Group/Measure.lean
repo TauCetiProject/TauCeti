@@ -71,9 +71,9 @@ compact.
   negated measure with inversion or negation recovers the original pushforward.
 * `Measure.ae_inv_mem_preimage`, `Measure.ae_neg_mem_preimage`: a full-mass set reflects to a
   full-mass set for the inverted or negated measure.
-* `Measure.IsInvInvariant.aemeasurable_inv`, `Measure.IsNegInvariant.aemeasurable_neg`: an
-  inversion- or negation-invariant measure makes inversion or negation almost everywhere measurable
-  without requiring `MeasurableInv` or `MeasurableNeg`.
+* `Measure.aemeasurable_inv`, `Measure.aemeasurable_neg`: an inversion- or negation-invariant
+  measure makes inversion or negation almost everywhere measurable without requiring
+  `MeasurableInv` or `MeasurableNeg`.
 * `Measure.isInvInvariant_restrict`, `Measure.isNegInvariant_restrict`,
   `Measure.isInvInvariant_withDensity`, `Measure.isNegInvariant_withDensity`: restriction to a
   symmetric set and an even density preserve inversion or negation invariance.
@@ -458,17 +458,10 @@ theorem ae_inv_mem_preimage {G : Type*} [MeasurableSpace G] [InvolutiveInv G] [M
 requiring `MeasurableInv G`. -/
 @[to_additive /-- For a negation-invariant measure `μ`, negation is `μ`-almost everywhere
 measurable, without requiring `MeasurableNeg G`. -/]
-theorem IsInvInvariant.aemeasurable_inv {G : Type*} [Inv G] [MeasurableSpace G]
+theorem aemeasurable_inv {G : Type*} [Inv G] [MeasurableSpace G]
     [MeasurableSingletonClass G] (μ : Measure G) [μ.IsInvInvariant] :
-    AEMeasurable (Inv.inv : G → G) μ := by
-  by_cases hG : Nonempty G
-  · by_contra h
-    have hne : μ ≠ 0 := fun h0 ↦ h (h0 ▸ aemeasurable_zero_measure)
-    have hdirac : μ = Measure.dirac Classical.ofNonempty := by
-      rw [← Measure.map_inv_eq_self μ, Measure.map_of_not_aemeasurable_of_ne_zero h hne]
-    exact h (hdirac ▸ aemeasurable_dirac)
-  · have : IsEmpty G := not_nonempty_iff.mp hG
-    exact Subsingleton.elim μ 0 ▸ aemeasurable_zero_measure
+    AEMeasurable (Inv.inv : G → G) μ :=
+  aemeasurable_of_map_eq_self (map_inv_eq_self μ)
 
 section InvolutiveInv
 
