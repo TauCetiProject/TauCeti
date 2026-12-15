@@ -38,7 +38,11 @@ feasibility conditions on the parameters are read off from this spectrum.
 * `TauCeti.sq_eq_iff_eq_srgEigenvalueR_or_eq_srgEigenvalueS`: for a nonnegative
   discriminant, `r` and `s` are exactly the roots of `x² - (ℓ - μ) x - (k - μ)`.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS`:
-  `(A - r I)(A - s I) = μ J`.
+  `(A - r I)(A - s I) = μ J`, and `(A - s I)(A - r I) = μ J`
+  (`SimpleGraph.IsSRGWith.adjMatrix_sub_srgEigenvalueS_mul_sub_srgEigenvalueR`).
+* `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_sub_smul_one_mul_eq_smul`: for a `k`-regular
+  graph with `(A - c I)(A - d I) = m J`, the columns of `(A - k I)(A - d I)` lie in the
+  `c`-eigenspace.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero`: `(A - k I)(A - r I)(A - s I) = 0`.
 * `SimpleGraph.IsSRGWith.srgEigenvalues_compl`: for a graph that is neither complete nor edgeless,
   the complement parameters from `SimpleGraph.IsSRGWith.compl` give roots `-1 - s` and `-1 - r`.
@@ -227,6 +231,17 @@ theorem IsSRGWith.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS (h : G.IsS
   simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, mul_one, one_mul, hsq, hs]
   linear_combination (norm := module) hrs • (1 : Matrix V V ℝ)
 
+/-- The factored strongly regular equation with the factors swapped: if `G` is strongly regular
+with parameters `(n, k, ℓ, μ)` and the discriminant is nonnegative, then `(A - s I)(A - r I) = μ J`,
+where `A` is the real adjacency matrix and `J` the all-ones matrix. -/
+theorem IsSRGWith.adjMatrix_sub_srgEigenvalueS_mul_sub_srgEigenvalueR (h : G.IsSRGWith n k ℓ μ)
+    (hΔ : 0 ≤ srgDiscriminant k ℓ μ) :
+    (G.adjMatrix ℝ - srgEigenvalueS k ℓ μ • 1) * (G.adjMatrix ℝ - srgEigenvalueR k ℓ μ • 1) =
+      (μ : ℝ) • Matrix.of (fun _ _ ↦ (1 : ℝ)) := by
+  rw [← h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ]
+  simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, mul_one, one_mul]
+  module
+
 /-- If `G` is strongly regular with parameters `(n, k, ℓ, μ)` and the discriminant is nonnegative,
 then `(A - k I)(A - r I)(A - s I) = 0`, where `A` is the real adjacency matrix. -/
 theorem IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero (h : G.IsSRGWith n k ℓ μ)
@@ -236,6 +251,32 @@ theorem IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero (h : G.IsSRGWith n k ℓ
       0 := by
   rw [h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ, mul_smul_comm,
     h.regular.adjMatrix_sub_smul_one_mul_of_one, smul_zero]
+
+/-- If `(A - c I)(A - d I) = m J`, where `A` is the real adjacency matrix and `J` the all-ones
+matrix, then `(A - t I)(A - d I) = (c - t)(A - d I) + m J` for every `t`. -/
+theorem adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul {c d m : ℝ}
+    (hcd : (G.adjMatrix ℝ - c • 1) * (G.adjMatrix ℝ - d • 1) = m • Matrix.of (fun _ _ ↦ 1))
+    (t : ℝ) :
+    (G.adjMatrix ℝ - t • 1) * (G.adjMatrix ℝ - d • 1) =
+      (c - t) • (G.adjMatrix ℝ - d • 1) + m • Matrix.of (fun _ _ ↦ 1) := by
+  rw [← hcd]
+  simp only [sub_mul, smul_mul_assoc, one_mul]
+  module
+
+/-- If `G` is regular of degree `k` and `(A - c I)(A - d I) = m J`, where `A` is the real
+adjacency matrix and `J` the all-ones matrix, then `A (A - k I)(A - d I) = c (A - k I)(A - d I)`:
+the columns of `(A - k I)(A - d I)` lie in the `c`-eigenspace of `A`. -/
+theorem IsRegularOfDegree.adjMatrix_mul_sub_smul_one_mul_eq_smul (hreg : G.IsRegularOfDegree k)
+    {c d m : ℝ}
+    (hcd : (G.adjMatrix ℝ - c • 1) * (G.adjMatrix ℝ - d • 1) = m • Matrix.of (fun _ _ ↦ 1)) :
+    G.adjMatrix ℝ * ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - d • 1)) =
+      c • ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - d • 1)) := by
+  have h : (G.adjMatrix ℝ - c • 1) * ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - d • 1)) =
+      0 := by
+    simp only [adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul hcd k, mul_add, mul_smul_comm, hcd,
+      sub_mul, smul_mul_assoc, one_mul, hreg.adjMatrix_mul_of_one]
+    module
+  rwa [sub_mul, smul_mul_assoc, one_mul, sub_eq_zero] at h
 
 /-- If `G` is regular of degree `k` and neither complete nor edgeless, and `c ≠ k` is such that
 `(A - c I)(A - d I)` is a multiple of the all-ones matrix `J`, then `c` is an eigenvalue of `A`. -/
@@ -251,15 +292,12 @@ private theorem mem_spectrum_adjMatrix_of_mul_eq_smul (hreg : G.IsRegularOfDegre
   have hu : IsUnit (A - c • 1) := by
     rw [← IsUnit.neg_iff, neg_sub, ← Algebra.algebraMap_eq_smul_one]
     exact spectrum.notMem_iff.1 hc
-  have hAJ : A * J = (k : ℝ) • J := hreg.adjMatrix_mul_of_one
   -- `(A - k I)(A - d I) = (c - k)(A - d I) + m J`, and `A - c I` kills it.
-  have hQ : (A - (k : ℝ) • 1) * (A - d • 1) = (c - k) • (A - d • 1) + m • J := by
-    rw [← hcd]
-    simp only [sub_mul, smul_mul_assoc, one_mul]
-    module
+  have hQ : (A - (k : ℝ) • 1) * (A - d • 1) = (c - k) • (A - d • 1) + m • J :=
+    adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul hcd k
   have hkill : (A - c • 1) * ((A - (k : ℝ) • 1) * (A - d • 1)) = 0 := by
-    simp only [hQ, mul_add, mul_smul_comm, hcd, sub_mul, smul_mul_assoc, one_mul, hAJ]
-    module
+    rw [sub_mul, smul_mul_assoc, one_mul, hreg.adjMatrix_mul_sub_smul_one_mul_eq_smul hcd,
+      sub_self]
   rw [hu.mul_right_eq_zero, hQ] at hkill
   obtain ⟨v, w, hne, hvw⟩ := ne_top_iff_exists_not_adj.1 htop
   obtain ⟨x, y, hxy⟩ := ne_bot_iff_exists_adj.1 hbot
@@ -280,12 +318,7 @@ theorem IsSRGWith.spectrum_adjMatrix (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ 
   have hΔ := srgDiscriminant_nonneg (ℓ := ℓ) (h.le_of_ne_top htop)
   have hk : (k : ℝ) ∈ spectrum ℝ (G.adjMatrix ℝ) := h.regular.mem_spectrum_adjMatrix (R := ℝ)
   have hrs := h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ
-  -- `A - r I` and `A - s I` commute, so the factors may be taken in either order.
-  have hsr : (G.adjMatrix ℝ - srgEigenvalueS k ℓ μ • 1) *
-      (G.adjMatrix ℝ - srgEigenvalueR k ℓ μ • 1) = (μ : ℝ) • Matrix.of (fun _ _ ↦ (1 : ℝ)) := by
-    rw [← hrs]
-    simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, mul_one, one_mul]
-    module
+  have hsr := h.adjMatrix_sub_srgEigenvalueS_mul_sub_srgEigenvalueR hΔ
   apply subset_antisymm
   · -- `(A - k I)(A - r I)(A - s I) = 0`, so every eigenvalue is a root of `(x - k)(x - r)(x - s)`.
     intro θ hθ

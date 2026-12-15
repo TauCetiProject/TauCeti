@@ -49,48 +49,17 @@ section Graph
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {k : ℕ} {θ θ' μ : ℝ}
 
-/-- Two scalar shifts of the same matrix commute. -/
-private lemma commute_sub_smul_one {R : Type*} [CommRing R] (A : Matrix V V R) (c d : R) :
-    Commute (A - c • 1) (A - d • 1) :=
-  ((Commute.refl A).sub_right ((Commute.one_right A).smul_right d)).sub_left
-    (((Commute.one_left A).sub_right ((Commute.one_left 1).smul_right d)).smul_left c)
-
-/-- If `(A - θ I)(A - θ' I) = μ J`, the columns of `(A - k I)(A - θ' I)` lie in the
-`θ`-eigenspace. -/
-private lemma adjMatrix_mul_eq_smul (hreg : G.IsRegularOfDegree k)
-    (hθ : (G.adjMatrix ℝ - θ • 1) * (G.adjMatrix ℝ - θ' • 1) = μ • Matrix.of (fun _ _ ↦ 1)) :
-    G.adjMatrix ℝ * ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)) =
-      θ • ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)) := by
-  have h := congrArg ((G.adjMatrix ℝ - (k : ℝ) • 1) * ·) hθ
-  rw [mul_smul_comm, hreg.adjMatrix_sub_smul_one_mul_of_one, smul_zero, ← Matrix.mul_assoc,
-    (commute_sub_smul_one _ _ _).eq, Matrix.mul_assoc, sub_mul, smul_mul_assoc, Matrix.one_mul,
-    sub_eq_zero] at h
-  exact h
-
 /-- The matrix `M = (A - k I)(A - θ' I)` satisfies `M² = (θ - k)(θ - θ') M`. -/
 private lemma mul_self_eq_smul (hreg : G.IsRegularOfDegree k)
     (hθ : (G.adjMatrix ℝ - θ • 1) * (G.adjMatrix ℝ - θ' • 1) = μ • Matrix.of (fun _ _ ↦ 1)) :
     ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)) *
         ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)) =
       ((θ - k) * (θ - θ')) • ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)) := by
-  have hAM := adjMatrix_mul_eq_smul hreg hθ
+  have hAM := hreg.adjMatrix_mul_sub_smul_one_mul_eq_smul hθ
   set M := (G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1) with hM
   have h1 (t : ℝ) : (G.adjMatrix ℝ - t • 1) * M = (θ - t) • M := by
     rw [sub_mul, smul_mul_assoc, Matrix.one_mul, hAM, sub_smul]
   rw [hM, Matrix.mul_assoc, ← hM, h1, mul_smul_comm, h1, smul_smul, mul_comm]
-
-/-- The entries of `(A - k I)(A - θ' I) = μ J + (θ - k)(A - θ' I)`. -/
-private lemma mul_apply_eq (hθ : (G.adjMatrix ℝ - θ • 1) * (G.adjMatrix ℝ - θ' • 1) =
-    μ • Matrix.of (fun _ _ ↦ 1)) (x z : V) :
-    ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)) x z =
-      μ + (θ - k) * (G.adjMatrix ℝ x z - θ' * (1 : Matrix V V ℝ) x z) := by
-  have hM : (G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1) =
-      μ • Matrix.of (fun _ _ ↦ 1) + (θ - k) • (G.adjMatrix ℝ - θ' • 1) := by
-    rw [← hθ]
-    simp only [sub_mul, smul_mul_assoc, Matrix.one_mul]
-    module
-  rw [hM]
-  simp
 
 /-- The bound `2 n ≤ m (m + 3)` for the multiplicity `m` of an eigenvalue `θ` of a regular graph
 with `(A - θ I)(A - θ' I) = μ J`, under the nondegeneracy conditions of the matrix
@@ -99,10 +68,14 @@ private lemma two_mul_card_le_of_mul_eq (hreg : G.IsRegularOfDegree k)
     (hθ : (G.adjMatrix ℝ - θ • 1) * (G.adjMatrix ℝ - θ' • 1) = μ • Matrix.of (fun _ _ ↦ 1))
     (hθk : θ ≠ k) (hθθ' : θ ≠ θ') (h0 : θ' ≠ 0) (h1 : θ' ≠ -1) (hμ : (θ - k) * θ' ≠ μ) :
     2 * Fintype.card V ≤ G.adjEigenMultiplicity θ * (G.adjEigenMultiplicity θ + 3) := by
-  have hAM := adjMatrix_mul_eq_smul hreg hθ
+  have hAM := hreg.adjMatrix_mul_sub_smul_one_mul_eq_smul hθ
   have hMM := mul_self_eq_smul hreg hθ
-  have hent := mul_apply_eq (k := k) hθ
-  set M := (G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)
+  set M := (G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1) with hM
+  -- `M = (θ - k)(A - θ' I) + μ J`.
+  have hent (x z : V) :
+      M x z = (θ - k) * (G.adjMatrix ℝ x z - θ' * (1 : Matrix V V ℝ) x z) + μ := by
+    rw [hM, adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul hθ]
+    simp
   have hθk' : θ - k ≠ 0 := sub_ne_zero.2 hθk
   have hdiag (x : V) : M x x = μ - (θ - k) * θ' := by
     rw [hent, adjMatrix_apply, ite_eq_right (G.irrefl (v := x)), one_apply_eq]
@@ -116,7 +89,7 @@ private lemma two_mul_card_le_of_mul_eq (hreg : G.IsRegularOfDegree k)
     rw [Module.End.mem_eigenspace_iff, mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, hAM,
       smul_mulVec]
   have hbound := two_mul_card_le_rank_mul_rank_add_three hdiag
-    (a := μ + (θ - k)) (b := μ) (e := (θ - k) * (θ - θ') * (μ - (θ - k) * θ'))
+    (a := θ - k + μ) (b := μ) (e := (θ - k) * (θ - θ') * (μ - (θ - k) * θ'))
     (fun x z hxz ↦ by
       by_cases hadj : G.Adj x z
       · exact Or.inl (by simp [hent, hadj, hxz])
@@ -152,8 +125,7 @@ theorem two_mul_card_le_of_isSRGWith {G : SimpleGraph V} [DecidableRel G.Adj]
   have hbot := h.ne_bot hμ hG
   have hΔ := srgDiscriminant_nonneg (ℓ := ℓ) hμk.le
   have hrs := h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ
-  have hsr := (commute_sub_smul_one (G.adjMatrix ℝ) (srgEigenvalueS k ℓ μ)
-    (srgEigenvalueR k ℓ μ)).eq.trans hrs
+  have hsr := h.adjMatrix_sub_srgEigenvalueS_mul_sub_srgEigenvalueR hΔ
   have hlt := h.srgEigenvalueS_lt_srgEigenvalueR hG hbot
   have hrk := h.srgEigenvalueR_lt hμ hbot
   have hprod := srgEigenvalueR_mul_srgEigenvalueS hΔ

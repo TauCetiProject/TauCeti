@@ -35,8 +35,8 @@ pairs `(a, b)` with `a < b` suffice (`TauCeti.sum_symmetric_pairs`); there are
   `(d + 1).choose 2` rows.
 * `Matrix.two_mul_card_le_rank_mul_rank_add_three`: the absolute bound for two-distance
   matrices. A square matrix with constant diagonal `d`, off-diagonal entries in `{a, b}` with
-  `d ∉ {a, b}`, and all column sums of squares equal to the same nonzero `e` has
-  `2 N ≤ rk M (rk M + 3)` rows.
+  `d ∉ {a, b}`, and all column sums of squares equal to the same nonzero `e` has a number of
+  rows `N` with `2 N ≤ rk M (rk M + 3)`.
 
 ## References
 
@@ -107,17 +107,16 @@ theorem card_le_choose_of_isUnit_hadamard_self [Fintype m] [DecidableEq m] {A : 
 /-- **The absolute bound for two-distance matrices.** Let `M` be a square matrix over a field
 with constant diagonal `d`, off-diagonal entries in `{a, b}` where `d ∉ {a, b}`, and whose
 columns all have the same nonzero sum of squares `e`. Then `2 N ≤ rk M (rk M + 3)`, where `N` is
-the number of rows.
-
-The entrywise polynomial `(M - a)(M - b) = M ⊙ M - (a + b) M + a b J` is `(d - a)(d - b) I`. As
-every column of `M ⊙ M` sums to `e`, the constant matrix `a b J` is `(a b / e) J (M ⊙ M)`, so
-`(d - a)(d - b) I = (1 + (a b / e) J)(M ⊙ M) - (a + b) M` has rank at most
-`rk (M ⊙ M) + rk M ≤ rk M (rk M + 1) / 2 + rk M`. -/
+the number of rows. -/
 theorem two_mul_card_le_rank_mul_rank_add_three [Fintype m] {M : Matrix m m K}
     {a b d e : K} (hdiag : ∀ i, M i i = d) (hoff : ∀ i j, i ≠ j → M i j = a ∨ M i j = b)
     (hda : d ≠ a) (hdb : d ≠ b) (hcol : ∀ j, ∑ i, M i j ^ 2 = e) (he : e ≠ 0) :
     2 * Fintype.card m ≤ M.rank * (M.rank + 3) := by
   classical
+  -- The entrywise polynomial `(M - a)(M - b) = M ⊙ M - (a + b) M + a b J` is `(d - a)(d - b) I`.
+  -- As every column of `M ⊙ M` sums to `e`, the constant matrix `a b J` is `(a b / e) J (M ⊙ M)`,
+  -- so `(d - a)(d - b) I = (1 + (a b / e) J)(M ⊙ M) - (a + b) M` has rank at most
+  -- `rk (M ⊙ M) + rk M ≤ rk M (rk M + 1) / 2 + rk M`.
   let J : Matrix m m K := of fun _ _ ↦ 1
   have hJ : J * (M ⊙ M) = of fun _ _ ↦ e := by
     ext i j
