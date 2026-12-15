@@ -25,6 +25,8 @@ is one. The file proves the order-theoretic API that the theorem rests on:
   (`TauCeti.PlaneTree.Embeds.refl`, `TauCeti.PlaneTree.Embeds.trans`,
   `TauCeti.PlaneTree.Embeds.antisymm`, and the corresponding instances);
 * an embedding does not increase the number of nodes (`TauCeti.PlaneTree.Embeds.size_le`);
+* embedding is monotone in the relation on labels, compared only on the labels of the two trees
+  (`TauCeti.PlaneTree.Embeds.imp_of_mem_labels`);
 * the characterisation of embeddings into a `node` (`TauCeti.PlaneTree.embeds_node_iff`), and of
   embeddings of a leaf, into a tree with a node whose label is `r`-above the leaf's
   (`TauCeti.PlaneTree.embeds_node_nil_iff`).
@@ -77,6 +79,21 @@ theorem Embeds.of_mem_children {s t' t : PlaneTree α} (ht : t' ∈ t.children)
     (h : Embeds r s t') : Embeds r s t := by
   rw [← node_label_children t]
   exact .child ht h
+
+/-- Embedding is monotone in the relation on labels, which only needs comparing on the labels of
+the two trees. -/
+theorem Embeds.imp_of_mem_labels {r' : α → α → Prop} {s t : PlaneTree α}
+    (H : ∀ a ∈ s.labels, ∀ b ∈ t.labels, r a b → r' a b) (h : Embeds r s t) : Embeds r' s t := by
+  induction t generalizing s with
+  | step b ts ih =>
+    cases h with
+    | child ht h =>
+      simp only [labels_node, List.mem_cons, List.mem_flatMap] at H
+      exact .child ht (ih _ ht (fun a ha c hc ↦ H a ha c (.inr ⟨_, ht, hc⟩)) h)
+    | @node a _ ss _ hab h =>
+      simp only [labels_node, List.mem_cons, List.mem_flatMap] at H
+      refine .node (H a (.inl rfl) b (.inl rfl) hab) (h.imp_of_mem fun s hs t ht hst ↦ ?_)
+      exact ih t ht (fun a' ha' c hc ↦ H a' (.inr ⟨s, hs, ha'⟩) c (.inr ⟨t, ht, hc⟩)) hst
 
 /-- Every tree embeds into itself when `r` is reflexive. -/
 @[refl] theorem Embeds.refl [Std.Refl r] (t : PlaneTree α) : Embeds r t t := by
