@@ -853,31 +853,28 @@ private theorem continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChar
       (⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩ : TangentBundle I M)) (U ×ˢ univ) (z₀, x₀) := by
   refine (FiberBundle.continuousWithinAt_totalSpace E _).2 ⟨continuousWithinAt_snd, ?_⟩
   -- Work over the chart source, a neighbourhood of the base point.
-  have hsrc : U ×ˢ (extChartAt I x₀).source ∈ 𝓝[U ×ˢ univ] (z₀, x₀) := by
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-      (continuousAt_snd.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) x₀))]
-      with p hp hx using ⟨hp.1, hx⟩
+  have hsrc : U ×ˢ (extChartAt I x₀).source ∈ 𝓝[U ×ˢ univ] (z₀, x₀) :=
+    nhdsWithin_prod self_mem_nhdsWithin (extChartAt_source_mem_nhdsWithin x₀)
   refine ContinuousWithinAt.mono_of_mem_nhdsWithin ?_ hsrc
-  have hc : ContinuousOn (fun p : Q × M ↦ (p.1, extChartAt I x₀ p.2))
-      (U ×ˢ (extChartAt I x₀).source) :=
-    continuousOn_fst.prodMk ((continuousOn_extChartAt x₀).comp continuousOn_snd fun _ hp ↦ hp.2)
-  refine ((hK.comp hc (fun _ hp ↦ ⟨hp.1, (extChartAt I x₀).map_source hp.2⟩)).congr
+  have hc := (continuousOn_id (s := U)).prodMap (continuousOn_extChartAt (I := I) x₀)
+  refine ((hK.comp hc ((mapsTo_id U).prodMap (extChartAt I x₀).mapsTo)).congr
     ?_) _ ⟨hz₀, mem_extChartAt_source x₀⟩
   intro p hp
-  rw [Function.comp_apply, hamiltonianVectorFieldInChartAt_apply, (extChartAt I x₀).left_inv hp.2]
+  rw [Function.comp_apply, Prod.map_apply, hamiltonianVectorFieldInChartAt_apply,
+    (extChartAt I x₀).left_inv hp.2]
   exact (Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _
     (TangentBundle.mem_trivializationAt_baseSet_of_mem_extChartAt_source hp.2) _).symm
 
-/-- If the Hamiltonian vector field is continuous in the chart at `x₀` over an open parameter
-set `U`, then it is continuous at `(z₀, x₀)` for `z₀ ∈ U` as a map into the tangent bundle. -/
+/-- If the Hamiltonian vector field is continuous in the chart at `x₀` over a neighbourhood
+of `z₀`, then it is continuous at `(z₀, x₀)` as a map into the tangent bundle. -/
 theorem continuousAt_hamiltonianVectorField_of_continuousOn_inChartAt
     (ω : SmoothTwoForm I M) {Q : Type*} [TopologicalSpace Q] {K : Q → M → ℝ} {U : Set Q}
-    (hU : IsOpen U) {z₀ : Q} (hz₀ : z₀ ∈ U) {x₀ : M}
+    {z₀ : Q} (hU : U ∈ 𝓝 z₀) {x₀ : M}
     (hK : ContinuousOn (ω.hamiltonianVectorFieldInChartAt x₀ K) (U ×ˢ (extChartAt I x₀).target)) :
     ContinuousAt (fun p : Q × M ↦
       (⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩ : TangentBundle I M)) (z₀, x₀) :=
-  (ω.continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChartAt hz₀ hK).continuousAt
-    ((hU.prod isOpen_univ).mem_nhds ⟨hz₀, mem_univ _⟩)
+  (ω.continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChartAt
+    (mem_of_mem_nhds hU) hK).continuousAt (prod_mem_nhds hU Filter.univ_mem)
 
 /-- If the Hamiltonian vector field in every chart is continuous over a parameter set `U`, then
 the field is continuous on `U × M` as a map into the tangent bundle. -/

@@ -273,49 +273,6 @@ private theorem IsNondegenerate.exists_pos_forall_exists_pos_forall_norm_sub_lt_
   exact (hε' n).not_gt (hn _ ⟨(hw₁ n).1, by linarith [(hw₁ n).2]⟩ _
     ⟨(hw₂ n).1, by linarith [(hw₂ n).2]⟩)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- On an annulus `s₁ ≤ |w - w₀| ≤ s₂` in its domain, the Floer energy density of a `C³` solution
-for structures tamed by `ω` is integrable, and the energy of every smaller annulus
-`r₁ ≤ |w - w₀| ≤ r₂` is nonnegative and at most that of the larger one. -/
-theorem IsNondegenerate.integrableOn_and_setIntegral_le_of_floer (hω : ω.IsNondegenerate)
-    {V : Set (ℝ × ℝ)}
-    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
-      (V ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
-      (V ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ V, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M}
-    {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) (hΩV : Ω ⊆ V) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω)
-    (hfl : ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u y))
-      (ω.perturbedMFDeriv Ks Kt u y).toLinearMap) {w₀ : ℂ} {r₁ r₂ s₁ s₂ : ℝ}
-    (hAU : ∀ w ∈ {w : ℂ | s₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ s₂}, equivRealProdCLM w ∈ Ω)
-    (h₁ : s₁ ≤ r₁) (h₂ : r₂ ≤ s₂) :
-    IntegrableOn (fun w ↦ ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w))
-        {w : ℂ | s₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ s₂} ∧
-      0 ≤ ∫ w in {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂},
-        ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ∧
-      ∫ w in {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂},
-          ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ≤
-        ∫ w in {w : ℂ | s₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ s₂},
-          ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) := by
-  have hρc : ContinuousOn (ω.floerEnergyDensity Ks Kt u) Ω :=
-    ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hΩ (hu.of_le (by norm_num))
-      (fun α ↦ (hXs α).continuousOn.mono (prod_mono hΩV subset_rfl))
-      (fun α ↦ (hXt α).continuousOn.mono (prod_mono hΩV subset_rfl))
-  have hint : IntegrableOn (fun w ↦ ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w))
-      {w : ℂ | s₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ s₂} :=
-    (hρc.comp equivRealProdCLM.continuous.continuousOn hAU).integrableOn_compact
-      (isCompact_setOf_le_norm_sub_le w₀ s₁ s₂)
-  have hsub := setOf_le_norm_sub_le_subset (c := w₀) h₁ h₂
-  have hnn (r₁ r₂ : ℝ) (hsub : {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂} ⊆
-      {w : ℂ | s₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ s₂}) :
-      0 ≤ᵐ[volume.restrict {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}]
-        fun w ↦ ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) :=
-    (ae_restrict_iff' (isCompact_setOf_le_norm_sub_le _ _ _).isClosed.measurableSet).2
-      (Eventually.of_forall fun w hw ↦ floerEnergyDensity_nonneg hω
-        (hJt _ (hΩV (hAU w (hsub hw))) _) (hfl _ (hAU w (hsub hw))))
-  exact ⟨hint, integral_nonneg_of_ae (hnn r₁ r₂ hsub),
-    setIntegral_mono_set hint (hnn s₁ s₂ subset_rfl) (Eventually.of_forall hsub)⟩
-
 variable [CompactSpace M]
 
 /-- **Small energy on an annulus bounds the scaled energy density of Floer solutions in its
@@ -491,8 +448,9 @@ private theorem IsNondegenerate.exists_pos_forall_exists_pos_forall_dist_lt_of_m
       {w : ℂ | a / 4 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 2 * b} :=
     setOf_le_norm_sub_le_subset (by linarith) (by linarith)
   have hJtΩ (z : ℝ × ℝ) (hz : z ∈ Ω) := hJt z (hDV (hΩD hz)) (u z)
-  obtain ⟨hint, -, hEρ⟩ := hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt hΩ
-    (hΩD.trans hDV) hu hfl hAU (r₁ := a / 2) (r₂ := ρ) (by linarith) (by linarith)
+  obtain ⟨hint, -, hEρ⟩ := hω.integrableOn_and_setIntegral_le_of_floer
+    (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hJt hΩ (hΩD.trans hDV)
+    (hu.of_le (by norm_num)) hfl hAU hsub
   -- The middle `2a ≤ |w - w₀| ≤ 4ρ / 9` has image of diameter at most `ε / 3`.
   have hmid' (v₁ : ℂ) (hv₁ : v₁ ∈ {w : ℂ | 2 * a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 4 * ρ / 9})
       (v₂ : ℂ) (hv₂ : v₂ ∈ {w : ℂ | 2 * a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 4 * ρ / 9}) :
@@ -643,7 +601,9 @@ private theorem IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_
     fun u Ω w₀ a b ha hab hΩ hΩV hu hfl hAU hE hb hz hS ↦ ?_⟩
   simp only [lt_min_iff] at hE hb hz
   have hEle {r₁ r₂ : ℝ} (h₁ : a / 4 ≤ r₁) (h₂ : r₂ ≤ 2 * b) :=
-    hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt hΩ hΩV hu hfl hAU h₁ h₂
+    hω.integrableOn_and_setIntegral_le_of_floer
+      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hJt hΩ hΩV
+      (hu.of_le (by norm_num)) hfl hAU (setOf_le_norm_sub_le_subset h₁ h₂)
   have hsub : {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2} ⊆
       {w : ℂ | a / 4 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 2 * b} :=
     setOf_le_norm_sub_le_subset (by linarith) (by linarith)
@@ -655,19 +615,14 @@ private theorem IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_
     (by nlinarith [Real.sq_sqrt hδ₁.le, hb.1.2])).2
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- Along a sequence of `C³` solutions of the Floer equation on open sets `Ωₙ ⊆ D` containing the
-annuli `aₙ / 4 ≤ |w - w₀ₙ| ≤ 2bₙ`, `0 < aₙ ≤ 3bₙ`, with energies and squared outer radii `bₙ²` less
-than `1 / (n + 1)`, the energies and the outer radii tend to `0`. -/
+/-- If the energies of a sequence of annuli and the squares of their outer scale parameters
+are bounded above by `1 / (n + 1)`, the energies and scales tend to zero. Tameness and the Floer
+equation give nonnegativity without regularity assumptions. -/
 private theorem IsNondegenerate.tendsto_setIntegral_annulus_and_tendsto_of_floer
-    (hω : ω.IsNondegenerate) {V D : Set (ℝ × ℝ)} (hDV : D ⊆ V)
-    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
-      (V ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
-      (V ×ˢ (extChartAt I α).target))
+    (hω : ω.IsNondegenerate) {V : Set (ℝ × ℝ)}
     (hJt : ∀ z ∈ V, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
     {u : ℕ → ℝ × ℝ → M} {Ω : ℕ → Set (ℝ × ℝ)} {w₀ : ℕ → ℂ} {a b : ℕ → ℝ}
-    (ha : ∀ n, 0 < a n) (hab : ∀ n, a n ≤ 3 * b n) (hΩ : ∀ n, IsOpen (Ω n))
-    (hΩD : ∀ n, Ω n ⊆ D) (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u n) (Ω n))
+    (hΩV : ∀ n, Ω n ⊆ V)
     (hfl : ∀ n, ∀ y ∈ Ω n, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
       (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap)
     (hAU : ∀ n, ∀ w ∈ {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
@@ -678,14 +633,13 @@ private theorem IsNondegenerate.tendsto_setIntegral_annulus_and_tendsto_of_floer
     Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
       ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w)) atTop (𝓝 0) ∧
       Tendsto b atTop (𝓝 0) := by
-  refine ⟨squeeze_zero (fun n ↦ (hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt (hΩ n)
-    ((hΩD n).trans hDV) (hu n) (hfl n) (hAU n) le_rfl le_rfl).2.1) (fun n ↦ (hE n).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat, ?_⟩
+  refine ⟨squeeze_zero (fun n ↦ hω.setIntegral_floerEnergyDensity_annulus_nonneg hJt
+    (hΩV n) (hfl n) (hAU n)) (fun n ↦ (hE n).le) tendsto_one_div_add_atTop_nhds_zero_nat, ?_⟩
   have h := (squeeze_zero (fun n ↦ sq_nonneg (b n)) (fun n ↦ (hb n).le)
     tendsto_one_div_add_atTop_nhds_zero_nat).sqrt
-  rw [Real.sqrt_zero] at h
-  refine h.congr fun n ↦ ?_
-  rw [Real.sqrt_sq (by linarith [ha n, hab n])]
+  apply tendsto_zero_iff_norm_tendsto_zero.mpr
+  simpa only [Real.sqrt_zero, Real.sqrt_sq_eq_abs, ← Real.norm_eq_abs] using
+    (show Tendsto (fun n ↦ √(b n ^ 2)) atTop (𝓝 (√0)) from h)
 
 /-- **The neck estimates along a sequence.** Under the hypotheses of
 `IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_annulus_of_floer`, let `uₙ` be `C³`
@@ -826,8 +780,8 @@ theorem IsNondegenerate.exists_pos_forall_dist_lt_annulus_of_floer
   choose u Ω w₀ a b ha hΩ hΩD hu hfl hAU hE hb w₁ hw₁ w₂ hw₂ hdist using
     fun n : ℕ ↦ h (1 / (n + 1)) Nat.one_div_pos_of_nat
   have hab (n : ℕ) : a n ≤ 3 * b n := by linarith [(hw₁ n).1.trans (hw₁ n).2]
-  obtain ⟨hE0, hb0⟩ := hω.tendsto_setIntegral_annulus_and_tendsto_of_floer hDV hXs hXt hJt ha hab
-    hΩ hΩD hu hfl hAU hE hb
+  obtain ⟨hE0, hb0⟩ := hω.tendsto_setIntegral_annulus_and_tendsto_of_floer hJt
+    (fun n ↦ (hΩD n).trans hDV) hfl hAU hE hb
   obtain ⟨σ, -, hdiam, -⟩ := hω.exists_strictMono_annulus_of_floer
       he he_inj hV hD hDV hJ hXs hXt hJt hc hJc hBs hBt ha hab hΩ hΩD hu hfl
     hAU hE0 hb0
@@ -874,10 +828,11 @@ theorem IsNondegenerate.exists_pos_exists_forall_setIntegral_annulus_le_of_floer
   choose u Ω w₀ a b ha hab hΩ hΩD hu hfl hAU hE hb hlt using
     fun n : ℕ ↦ h (1 / (n + 1)) Nat.one_div_pos_of_nat n
   have hEle {n : ℕ} {r₁ r₂ : ℝ} (h₁ : a n / 4 ≤ r₁) (h₂ : r₂ ≤ 2 * b n) :=
-    hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt (hΩ n) ((hΩD n).trans hDV) (hu n)
-      (hfl n) (hAU n) h₁ h₂
-  obtain ⟨hE0, hb0⟩ := hω.tendsto_setIntegral_annulus_and_tendsto_of_floer hDV hXs hXt hJt ha
-    (fun n ↦ by linarith [ha n, hab n]) hΩ hΩD hu hfl hAU hE hb
+    hω.integrableOn_and_setIntegral_le_of_floer
+      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hJt (hΩ n) ((hΩD n).trans hDV)
+      ((hu n).of_le (by norm_num)) (hfl n) (hAU n) (setOf_le_norm_sub_le_subset h₁ h₂)
+  obtain ⟨hE0, hb0⟩ := hω.tendsto_setIntegral_annulus_and_tendsto_of_floer hJt
+    (fun n ↦ (hΩD n).trans hDV) hfl hAU hE hb
   obtain ⟨σ, hσ, -, C, hC⟩ := hω.exists_strictMono_annulus_of_floer
       he he_inj hV hD hDV hJ hXs hXt hJt hc hJc hBs hBt ha
     (fun n ↦ by linarith [ha n, hab n]) hΩ hΩD hu hfl hAU hE0 hb0
@@ -937,9 +892,9 @@ theorem IsNondegenerate.exists_pos_forall_tendsto_setIntegral_annulus_of_floer
   have hsum := ((hEa.add hEb).add hb2).const_mul C
   rw [add_zero, add_zero, mul_zero] at hsum
   refine squeeze_zero' ?_ ?_ hsum
-  · filter_upwards [ha, hab, hΩ, hΩD, hu, hfl, hAU] with i ha hab hΩ hΩD hu hfl hAU
-    exact (hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt hΩ (hΩD.trans hDV) hu hfl hAU
-      (by linarith) (by linarith)).2.1
+  · filter_upwards [ha, hab, hΩD, hfl, hAU] with i ha hab hΩD hfl hAU
+    exact hω.setIntegral_floerEnergyDensity_annulus_nonneg hJt (hΩD.trans hDV) hfl
+      fun w hw ↦ hAU w ⟨by linarith [hw.1], by linarith [hw.2]⟩
   · filter_upwards [ha, hab, hΩ, hΩD, hu, hfl, hAU, hE, hb2.eventually (gt_mem_nhds hδ)]
       with i ha hab hΩ hΩD hu hfl hAU hE hb2
     exact hC ha hab hΩ hΩD hu hfl hAU hE hb2

@@ -91,7 +91,8 @@ its values: near a puncture of finite energy the energy density blows up strictl
   radius has small image, and the mean-value inequality without constant term bounds the density
   at the centre by a multiple of the energy, which tends to zero. Its rescaled form
   (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`), for the
-  rescaled maps of `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_and_setIntegral_rescale_le`,
+  rescaled maps of
+  `TauCeti.SmoothTwoForm.integrableOn_and_setIntegral_floerEnergyDensity_rescale_ball`,
   says that on a disc `B_s(p)` of any radius, energy less than `δ` gives `s² ρ(p) < η`; so if the
   energies over discs `B_{s a}(p a)` tend to zero along any filter, then so do the scaled
   densities `(s a)² ρ(p a)`
@@ -603,8 +604,8 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIn
     -- Write `r = ε ρ'`, with `ε = r / ρ'`.
     obtain ⟨ε, hε, rfl⟩ : ∃ ε, 0 < ε ∧ ε * ρ' = r :=
       ⟨r / ρ', div_pos hr hρ'.1, div_mul_cancel₀ r hρ'.1.ne'⟩
-    obtain ⟨hintv, hEv⟩ := hω.integrableOn_and_setIntegral_rescale_le hJ₀ hΩ
-      (hu.of_le (by norm_num)) hε (ball_subset_closedBall.trans hrΩ) hhol hint
+    obtain ⟨hintv, hEv⟩ := ω.integrableOn_and_setIntegral_floerEnergyDensity_rescale_ball hε hint
+    simp only [mul_zero] at hintv hEv
     have hmv' := hmv (p := ()) (u := fun w ↦ u (z₀ + ε • w))
       (Ω := (fun w ↦ z₀ + ε • w) ⁻¹' Ω) (z₀ := 0) (r := ρ') (mem_univ _)
       (hΩ.preimage (continuous_const.add (continuous_const_smul _))) hρ'.1.le
@@ -613,11 +614,10 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIn
       (fun w hw ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hε.ne').2
         (hhol _ (add_smul_mem_ball hε hw)))
       (fun w hw ↦ by simpa using hdist _ (add_smul_mem_closedBall hε.le hw))
-      hintv (by linarith)
-    rw [floerEnergyDensity_zero_rescale, smul_zero, add_zero] at hmv'
+      hintv (by rwa [hEv])
+    rw [floerEnergyDensity_zero_rescale, smul_zero, add_zero, hEv] at hmv'
     calc (ε * ρ') ^ 2 * ρ z₀ = ρ' ^ 2 * (ε ^ 2 * ρ z₀) := by ring
       _ ≤ _ := hmv'
-      _ ≤ C * (ρ' ^ 2 + ∫ y in ball z₀ (ε * ρ'), ρ y) := by gcongr
   -- Letting `ρ' → 0` removes the term `C ρ'²`.
   exact le_mul_of_forall_le_mul_sq_add hE key
 
@@ -814,12 +814,12 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setInt
   -- The rescaled map `w ↦ u(p + s • w)` on the unit ball.
   have hmem {w : ℝ × ℝ} (hw : w ∈ ball (0 : ℝ × ℝ) 1) : p + s • w ∈ ball p s :=
     hball ▸ add_smul_mem_ball hs hw
-  obtain ⟨hintv, hEv⟩ := hω.integrableOn_and_setIntegral_rescale_le hJ₀ isOpen_ball
-    (hu.of_le (by norm_num)) hs hball.subset (fun y hy ↦ hhol y (hball ▸ hy))
-    (hball.symm ▸ hint)
+  obtain ⟨hintv, hEv⟩ := ω.integrableOn_and_setIntegral_floerEnergyDensity_rescale_ball
+    (r := 1) (c := p) hs (hball.symm ▸ hint)
+  simp only [mul_zero, mul_one] at hintv hEv
   have h := hsmall ((hu.comp_add_smul p s).mono fun w hw ↦ hmem hw)
     (fun w hw ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hs.ne').2
-      (hhol _ (hmem hw))) hintv (hEv.trans_lt (hball ▸ hE))
+      (hhol _ (hmem hw))) hintv (hEv.trans_lt hE)
   rwa [floerEnergyDensity_zero_rescale, smul_zero, add_zero] at h
 
 /-- **Small energy, small energy density, along a filter.** Under the hypotheses of

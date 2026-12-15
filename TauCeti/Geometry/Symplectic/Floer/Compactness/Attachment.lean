@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Neck
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Neck
 import TauCeti.Analysis.MarkCollision
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # A bubble is attached at its bubbling point
@@ -620,7 +621,9 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
     fun w hw ↦ hAΩn w ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩
   have hle {s₁ s₂ r₁ r₂ : ℝ} (hA : ∀ w ∈ {w : ℂ | s₁ ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ s₂},
       equivRealProdCLM w ∈ Ω n) (h₁ : s₁ ≤ r₁) (h₂ : r₂ ≤ s₂) :=
-    hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt hΩn (hΩDn.trans hDV) hun hfln hA h₁ h₂
+    hω.integrableOn_and_setIntegral_le_of_floer
+      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hJt hΩn (hΩDn.trans hDV)
+      (hun.of_le (by norm_num)) hfln hA (setOf_le_norm_sub_le_subset h₁ h₂)
   have hneck := hC (by positivity) hRrn hΩn hΩDn hun hfln hAΩ'
     ((hle hAΩn (by linarith) (by linarith [hrρ.2])).2.2.trans_lt hEn)
     (hr2.trans_le (min_le_right _ _))
