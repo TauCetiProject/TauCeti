@@ -230,18 +230,6 @@ private theorem stationary_end {H : Puncture → ℝ → F → ℝ} (hH : ∀ q,
       (fun v ↦ by simp) (fun v w ↦ imInnerSymplecticForm_apply v w) hJqc hJqx
       (fun t ↦ by simp only [hJqp t, hyp t]) le_rfl ENNReal.ofNat_ne_top hnd
 
-/-- The stationary cylinder `(s, t) ↦ y(t)` over an orbit `y` of `H'_q` has the derivative
-`(σ, τ) ↦ τ X_{H'_q(t)}(y(t))`. -/
-private theorem fderiv_orbit_comp_snd {H : Puncture → ℝ → F → ℝ} {q : Puncture} {y : ℝ → F}
-    (hy : ∀ t, HasDerivAt y
-      ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
-    (ζ : ℝ × ℝ) :
-    fderiv ℝ (fun ζ : ℝ × ℝ ↦ y ζ.2) ζ =
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight ((imInnerSymplecticForm F).hamiltonianVectorField
-        (positiveEndHamiltonian H q ζ.2) (y ζ.2)) := by
-  refine ((hy ζ.2).hasFDerivAt.comp ζ hasFDerivAt_snd).fderiv.trans ?_
-  exact ContinuousLinearMap.ext fun v ↦ by simp
-
 /-- **Gluing a stationary cylinder keeps the index.** Under the hypotheses of `exists_closeEnd`
 below, for every large `R` the linearized operator along the map `preglueEnd q y_q u v_q R`, the
 stationary cylinder `v_q(s, t) = y_q(t)` glued into the end `q` of `u`, has the index of the
@@ -313,7 +301,8 @@ private theorem eventually_index_preglueEnd_orbit_eq {H : Puncture → ℝ → F
     hv (fun _ ↦ hyp q) hvF hvB hκ (hux.mono fun s hs t ht ↦ (hs t ht).trans (hCe s))
     (hdux.mono fun s hs t ht ↦ (hs t ht).trans (hCe s))
     (.of_forall fun s t _ ↦ by rw [sub_self, norm_zero]; exact hC₀ s)
-    (.of_forall fun s t _ ↦ by rw [fderiv_orbit_comp_snd (hy q), sub_self, norm_zero]; exact hC₀ s)
+    (.of_forall fun s t _ ↦ by
+      rw [((hy q t).hasFDerivAt_comp_snd (z := (s, t))).fderiv, sub_self, norm_zero]; exact hC₀ s)
     hM hDu hDv.isFredholm] with R hR
   rw [hR.2, ContinuousLinearMap.index_eq_zero_of_bijective _ hDv.bijective, add_zero]
 
@@ -342,7 +331,7 @@ private theorem convergesExpAt_preglueEnd_orbit {H : Puncture → ℝ → F → 
           fun ζ : ℝ × ℝ ↦ y q ζ.2 := by
         filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
           (show R + 1 < (s, t).1 from hs)] with ζ hζ using hwq ζ hζ.le
-      rw [heq.fderiv_eq, fderiv_orbit_comp_snd (hy q)]
+      rw [heq.fderiv_eq, ((hy q t).hasFDerivAt_comp_snd (z := (s, t))).fderiv]
       simp
   · -- Near the end `p` the glued map is `u`.
     obtain ⟨C, κ, hκ, h₁, h₂⟩ := hexp p
