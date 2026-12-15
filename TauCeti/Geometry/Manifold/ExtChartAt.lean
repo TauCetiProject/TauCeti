@@ -40,7 +40,8 @@ its target (`TauCeti.extChartAt_prod_target`), and it and its inverse act compon
 source `TauCeti.chartSource` at a point is an open subset of the manifold; a product of such
 sources lies in the source of the extended product chart. On a product `M × E'` with a normed
 space `E'`, the extended chart is the chart of `M` on the first factor and the identity on `E'`
-(`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`).
+(`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`),
+with target the chart target of `M` times `E'` (`TauCeti.extChartAt_prod_modelSpace_target`).
 Consequently, the slices of a coordinate expression of a function on `M × E'` are the slices of the
 function itself, read in the chart of `M` (`TauCeti.comp_extChartAt_symm_prodMk_left`,
 `TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the `E'` component
@@ -131,7 +132,9 @@ applies even when the manifold has boundary.
 * `TauCeti.exists_contDiffBump_extChartAt_subset`: a bump function in the chart at an interior
   point `x` of a manifold, with closed outer ball in the chart target and image in a given
   neighbourhood of `x`; `TauCeti.isCompact_extChartAt_symm_image_closedBall` shows that the image
-  of any closed ball in a chart target is compact.
+  of any closed ball in a chart target is compact, and
+  `TauCeti.extChartAt_symm_image_closedBall_mem_nhds` that the image of a closed ball of positive
+  radius about the chart point is a neighbourhood of `x`.
 * `OpenPartialHomeomorph.extend_modelWithCornersSelf`,
   `OpenPartialHomeomorph.isOpen_extend_target_inter_preimage` and
   `OpenPartialHomeomorph.mem_interior_extend_target_inter_preimage`: topological properties of
@@ -225,6 +228,13 @@ theorem mem_extChartAt_chartSourceCentre_source (x : M × M')
   exact ⟨r.1.property, r.2.property⟩
 
 end ProdChart
+
+/-- On a product `M × E'` with a normed space `E'`, the target of the extended chart at `x` is the
+target of the extended chart of `M` at `x.1` times all of `E'`. -/
+theorem extChartAt_prod_modelSpace_target {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    (x : M × E') :
+    (extChartAt (I.prod 𝓘(𝕜, E')) x).target = (extChartAt I x.1).target ×ˢ Set.univ := by
+  rw [extChartAt_prod_target, extChartAt_model_space_eq_id, PartialEquiv.refl_target]
 
 /-- On a product `M × E'` with a normed space `E'`, the extended chart at `x` is the extended
 chart of `M` at `x.1` on the first factor and the identity on `E'`. This is not a `simp` lemma:
@@ -1263,6 +1273,14 @@ theorem isCompact_extChartAt_symm_image_closedBall [ProperSpace E] {c : E} {r : 
     (hr : closedBall c r ⊆ (extChartAt I x).target) :
     IsCompact ((extChartAt I x).symm '' closedBall c r) :=
   (isCompact_closedBall _ _).image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hr)
+
+/-- The image under the inverse extended chart at `x` of a closed ball of positive radius about
+the chart point `extChartAt I x x` is a neighbourhood of `x`. -/
+theorem extChartAt_symm_image_closedBall_mem_nhds {r : ℝ} (hr : 0 < r) :
+    (extChartAt I x).symm '' closedBall (extChartAt I x x) r ∈ 𝓝 x :=
+  Filter.mem_of_superset (Filter.inter_mem (extChartAt_source_mem_nhds x)
+    ((continuousAt_extChartAt x).preimage_mem_nhds (closedBall_mem_nhds _ hr)))
+    fun _ hp ↦ ⟨_, hp.2, (extChartAt I x).left_inv hp.1⟩
 
 end ClosedBall
 

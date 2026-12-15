@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
 import TauCeti.Geometry.Symplectic.Area.ThricePuncturedSphere
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 
 /-!
 # The energy of the input-exchange family capped at `0`
@@ -382,10 +383,7 @@ private theorem IsNondegenerate.integrableOn_and_integral_floerEnergyDensity_of_
   have hEc (w : ℝ × ℝ) (hw : w ∈ thricePuncturedSphereReal) :=
     ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
   rw [← himage] at hE hA ⊢
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
-    fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
-      ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc hu hw)
+  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu hs subset_rfl).1 hA
   rw [integrableOn_image_exchangeMap_iff hc hs hEc,
     ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc hu hs subset_rfl,
     integral_area_image_exchangeMap ω hc hu hs subset_rfl,

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.FredholmAlternative
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!

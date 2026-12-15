@@ -50,6 +50,7 @@ inverse of `V`, a frame in the sense of displays.
   by the `p`-power map, in characteristic `p`.
 * `WittVector.frobeniusEquiv_symm_teichmuller` : `φ⁻¹ [r] = [r ^ (1 / p)]` for perfect `R`.
 * `WittVector.isFrobeniusLift_frobenius` : `φ x ≡ x ^ p` modulo `p` for perfect `R`.
+* `WittVector.frobenius_mem_span_natCast_self` : `φ x ∈ (p, x)` for perfect `R`.
 * `WittVector.frobeniusEquiv_symm_frobenius`, `WittVector.frobenius_frobeniusEquiv_symm` :
   `φ⁻¹ (φ x) = x` and `φ (φ⁻¹ x) = x` for perfect `R`, with `φ` written as `WittVector.frobenius`.
 * `WittVector.verschiebung_eq_frobeniusEquiv_symm_mul` : `V x = φ⁻¹ x * p` for perfect `R`.
@@ -202,6 +203,16 @@ theorem frobeniusEquiv_symm_teichmuller [PerfectRing R p] (r : R) :
       teichmuller p ((_root_.frobeniusEquiv R p).symm r) := by
   simp [frobeniusEquiv_symm_apply, map_teichmuller]
 
+/-- In characteristic `p`, the `k`-th iterate of `WittVector.frobenius` sends a Teichmüller
+representative `[r]` to `[r] ^ p ^ k`. -/
+@[simp]
+theorem iterate_frobenius_teichmuller (r : R) (k : ℕ) :
+    (frobenius (p := p) (R := R)^[k]) (teichmuller p r) = teichmuller p r ^ p ^ k := by
+  induction k with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, map_pow, frobenius_teichmuller, ← pow_mul, ← pow_succ']
+
 -- The next two lemmas are not `@[simp]`: simp first rewrites `(frobeniusEquiv p R).symm` to
 -- `map (_root_.frobeniusEquiv R p).symm` by `WittVector.frobeniusEquiv_symm_apply`.
 
@@ -226,6 +237,13 @@ theorem isFrobeniusLift_frobenius [PerfectRing R p] :
   ⟨fun x => Ideal.mem_span_singleton.1 <| by
     rw [← ker_constantCoeff, RingHom.mem_ker, map_sub, map_pow, constantCoeff_apply,
       constantCoeff_apply, coeff_frobenius_charP, sub_self]⟩
+
+/-- For a perfect ring of characteristic `p`, the Witt vector Frobenius carries every Witt vector
+`x` into the ideal `(p, x)`, as does every Frobenius lift
+(`TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`). -/
+theorem frobenius_mem_span_natCast_self [PerfectRing R p] (x : WittVector p R) :
+    frobenius x ∈ Ideal.span {(p : WittVector p R), x} :=
+  (isFrobeniusLift_frobenius p R).mem_span_natCast_self x
 
 /-- For a perfect ring of characteristic `p`, the Verschiebung is `p` times the inverse of the
 Frobenius: `V x = φ⁻¹ x * p`. -/
@@ -286,6 +304,20 @@ theorem coeff_zero_eq_zero_iff_p_dvd (p : ℕ) [Fact p.Prime] {A : Type*} [CommR
   · subst hy
     rw [mul_comm (p : WittVector p A)]
     exact mul_charP_coeff_zero y
+
+/-- In characteristic `p` with surjective Frobenius, if the zeroth Witt coordinate of `w : 𝕎 A`
+divides `s : A`, then `[s] ∈ (p, w)` in `𝕎 A`. -/
+theorem teichmuller_mem_span_natCast_of_coeff_zero_dvd {p : ℕ} [Fact p.Prime] {A : Type*}
+    [CommRing A] [CharP A p] (hfrob : Function.Surjective (_root_.frobenius A p))
+    {w : WittVector p A} {s : A} (h : w.coeff 0 ∣ s) :
+    teichmuller p s ∈ Ideal.span {(p : WittVector p A), w} := by
+  obtain ⟨c, rfl⟩ := h
+  have hzero : (teichmuller p (w.coeff 0 * c) - w * teichmuller p c).coeff 0 = 0 := by
+    rw [← constantCoeff_apply]
+    simp [map_sub, map_mul, constantCoeff_apply]
+  obtain ⟨q, hq⟩ := (coeff_zero_eq_zero_iff_p_dvd p hfrob _).mp hzero
+  refine Ideal.mem_span_pair.mpr ⟨q, teichmuller p c, ?_⟩
+  linear_combination -hq
 
 end WittVector
 

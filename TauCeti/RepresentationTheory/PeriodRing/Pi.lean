@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RepresentationTheory.Pi.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.Pi
-import TauCeti.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.Logic.Function.Basic
 
 /-!

@@ -17,10 +17,10 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "a0ddd45e0dcc8621a5d6a21e6a916e8e1e827230",
+   "rev": "144cad9a550040dc495bd3576ef56d88d2980e9d",
    "name": "«doc-gen4»",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "a0ddd45e0dcc8621a5d6a21e6a916e8e1e827230",
+   "inputRev": "144cad9a550040dc495bd3576ef56d88d2980e9d",
    "inherited": false,
    "configFile": "lakefile.lean"
   },

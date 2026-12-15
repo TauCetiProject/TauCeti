@@ -47,6 +47,9 @@ transversality is asserted.
   derivative vanishes everywhere is zero.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right`: translates of
   solutions are solutions where the data are invariant.
+* `TauCeti.SmoothTwoForm.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right`:
+  translates in `s` of solutions for cylindrical data are solutions, with the same energy over
+  the translated sets.
 * `TauCeti.SmoothTwoForm.isInvariant_translationFlow_setOf_autonomous`: the translation flows
   preserve the differentiable solutions of the autonomous Floer equation.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_autonomous_iff`: on a map with
@@ -63,7 +66,7 @@ transversality is asserted.
 
 public section
 
-open Filter Function Topology
+open Filter Function MeasureTheory Set Topology
 open scoped Manifold
 
 namespace MDifferentiable
@@ -115,6 +118,43 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_add_right {Ks Kt : ℝ × ℝ �
     refine ContinuousLinearMap.ext fun v ↦ ?_
     rw [perturbedMFDeriv_apply, perturbedMFDeriv_apply, hKs, hKt]
   rwa [← ω.perturbedMFDeriv_comp_add_right Ks Kt u c z, hK] at hF
+
+/-- **Translates of cylindrical Floer solutions.** Let `u` solve the Floer equation
+`∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0` of the cylindrical datum `H_t dt` at the points of `U`, with
+energy density integrable over `S` and energy at most `E₀` there. Then for every `c` the translate
+`w ↦ u(w + (c, 0))` solves the same equation at the points of `(· + (c, 0)) ⁻¹' U`, and its energy
+density is integrable over `(· + (c, 0)) ⁻¹' S`, with energy at most `E₀` there: the data are
+invariant under translations in `s`, and so is Lebesgue measure. -/
+theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right {H : ℝ → M → ℝ}
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
+    {U S : Set (ℝ × ℝ)} {c E₀ : ℝ}
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u) S)
+    (hE : ∫ z in S, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ≤ E₀) :
+    (∀ z ∈ (· + ((c, 0) : ℝ × ℝ)) ⁻¹' U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J z.2 (u (z + (c, 0))))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (c, 0))) z).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) fun w ↦ u (w + (c, 0)))
+        ((· + ((c, 0) : ℝ × ℝ)) ⁻¹' S) ∧
+      ∫ z in (· + ((c, 0) : ℝ × ℝ)) ⁻¹' S,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (c, 0))) z ≤ E₀ := by
+  -- The translation by `(c, 0)` preserves Lebesgue measure and the cylindrical data.
+  have hmp : MeasurePreserving (· + ((c, 0) : ℝ × ℝ)) volume volume :=
+    (measurePreserving_add_right volume c).prod (measurePreserving_add_right volume 0)
+  have hρ : (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) fun w ↦ u (w + (c, 0))) =
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u ∘ (· + ((c, 0) : ℝ × ℝ)) :=
+    funext (ω.floerEnergyDensity_cylindrical_comp_add_right H u c)
+  refine ⟨fun z hz ↦ ?_, ?_, ?_⟩
+  · -- The data take the same value at `z` and at `z + (c, 0)`.
+    have ht : (z + ((c, 0) : ℝ × ℝ)).2 = z.2 := by simp only [Prod.snd_add, add_zero]
+    have h := hfl (z + (c, 0)) hz
+    rw [ht] at h
+    exact ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right rfl (by simp) h
+  · rw [hρ]
+    exact (hmp.integrableOn_comp_preimage (measurableEmbedding_addRight _)).2 hint
+  · rw [hρ]
+    exact (hmp.setIntegral_preimage_emb (measurableEmbedding_addRight _) _ _).trans_le hE
 
 /-- **The translation flows preserve autonomous Floer cylinders.** For a Hamiltonian `H` on `M`
 and almost complex structures `J` depending only on the target point, the continuous maps

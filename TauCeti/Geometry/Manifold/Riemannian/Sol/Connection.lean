@@ -183,11 +183,7 @@ private theorem localFrame_eq_constantField {ι : Type*} (b : Module.Basis ι �
     (p : Sol) (i : ι) :
     (trivializationAt P (TangentSpace J) p).localFrame b i = constantField (b i) := by
   funext q
-  have hq : q ∈ (trivializationAt P (TangentSpace J) p).baseSet := by
-    -- Sol's inherited global chart has the whole model space as its source.
-    change toProd q ∈ (trivializationAt P (TangentSpace J) (toProd p)).baseSet
-    simp [TangentBundle.trivializationAt_baseSet, chartAt_self_eq]
-  rw [← TauCeti.Manifold.symmL_basis_eq_localFrame b hq i]
+  rw [← TauCeti.Manifold.symmL_basis_eq_localFrame b i]
   -- In the model-space atlas the inverse fibre trivialization is the identity.
   change (trivializationAt P (TangentSpace J) (toProd p)).symmL ℝ (toProd q) (b i) =
     constantField (b i) q

@@ -24,6 +24,8 @@ continuous into the Schwartz space.
 * `IsCompact.exists_one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_continuousOn`: for a family
   `G` of Schwartz functions continuous on a compact set `K`, there is `C` with
   `(1 + ‖y‖) ^ k ‖D^n (G x) y‖ ≤ C` for all `x ∈ K` and all `y`.
+* `IsCompact.exists_pow_mul_norm_le_of_continuousOn`: the same decay in the weighted form
+  `‖y‖ ^ n ‖G x y‖ ≤ C (1 + ‖y‖) ^ (-k)`, which turns into domination by an integrable function.
 -/
 
 public section
@@ -65,3 +67,21 @@ theorem IsCompact.exists_one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_continuo
     _ ≤ 2 ^ k * C := by
         gcongr
         exact (Real.le_norm_self _).trans (hC x hx)
+
+/-- **Uniform decay of a continuous family of Schwartz functions, weighted form.** If `G` is
+continuous on a compact set `K`, then for all `n` and `k` there is `C ≥ 0` with
+`‖y‖ ^ n ‖G x y‖ ≤ C (1 + ‖y‖) ^ (-k)` for every `x ∈ K` and every `y`. -/
+theorem IsCompact.exists_pow_mul_norm_le_of_continuousOn {K : Set X} (hK : IsCompact K)
+    {G : X → 𝓢(E, F)} (hG : ContinuousOn G K) (n k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ y, ‖y‖ ^ n * ‖G x y‖ ≤ C * (1 + ‖y‖) ^ (-(k : ℝ)) := by
+  obtain ⟨C, hC⟩ := hK.exists_one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_continuousOn hG
+    (n + k) 0
+  simp only [norm_iteratedFDeriv_zero] at hC
+  refine ⟨max C 0, le_max_right _ _, fun x hx y ↦ ?_⟩
+  have hpos : 0 < (1 + ‖y‖) ^ k := by positivity
+  rw [Real.rpow_neg (by positivity), Real.rpow_natCast, ← div_eq_mul_inv, le_div_iff₀ hpos]
+  calc ‖y‖ ^ n * ‖G x y‖ * (1 + ‖y‖) ^ k ≤ (1 + ‖y‖) ^ n * ‖G x y‖ * (1 + ‖y‖) ^ k := by
+        gcongr
+        linarith [norm_nonneg y]
+    _ = (1 + ‖y‖) ^ (n + k) * ‖G x y‖ := by ring
+    _ ≤ max C 0 := (hC x hx y).trans (le_max_left _ _)

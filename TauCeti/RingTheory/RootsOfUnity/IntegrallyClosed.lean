@@ -61,4 +61,13 @@ root of unity `x` of `A` comes from maps back to `x`. -/
     algebraMap R A (((rootsOfUnityMulEquiv R A n).symm x : Rˣ) : R) = ((x : Aˣ) : A) := by
   rw [← coe_rootsOfUnityMulEquiv, MulEquiv.apply_symm_apply]
 
+/-- Over an integrally closed subring, every element of the ambient algebra whose positive
+power is one descends to a root of unity of the subring. -/
+theorem exists_rootsOfUnity_algebraMap_eq {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [IsIntegrallyClosedIn R A] {n : ℕ} [NeZero n] {w : A} (hw : w ^ n = 1) :
+    ∃ ζ : rootsOfUnity n R, algebraMap R A ((ζ : Rˣ) : R) = w := by
+  let x := rootsOfUnity.mkOfPowEq w hw
+  refine ⟨(rootsOfUnityMulEquiv R A n).symm x, ?_⟩
+  rw [algebraMap_rootsOfUnityMulEquiv_symm_apply, rootsOfUnity.coe_mkOfPowEq]
+
 end TauCeti

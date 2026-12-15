@@ -377,7 +377,9 @@ theorem chartField_apply_mvfderiv (J : ContMDiffAlmostComplexStructureFamily I M
       mvfderiv I ψ y (J.tangentEndomorphism (φ.symm z, y) w) := by
   have h := (J.freeze (φ.symm z)).mfderiv_comp_toEndomorphism ψ hy hψ hψs
   rw [freeze_toEndomorphism_apply] at h
-  rw [chartField_apply, mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+  rw [chartField_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     tangentEndomorphism_apply]
   exact (DFunLike.congr_fun h w).symm
 

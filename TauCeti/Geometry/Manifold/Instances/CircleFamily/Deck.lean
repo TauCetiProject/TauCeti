@@ -23,7 +23,7 @@ makes that identification explicit. The type synonym `TauCeti.CircleFamily.Cover
 
 whose translation length is the period of the fiber, so it varies with the base point. The action
 is free and properly discontinuous, and each element acts by an analytic map; hence the orbit
-space is an analytic manifold, by `TauCeti.instIsManifoldQuotient`. Two real representatives have
+space is an analytic manifold, by `MulAction.instIsManifoldQuotient`. Two real representatives have
 the same image under `Q` exactly when they differ by a deck translation
 (`TauCeti.CircleFamily.representative_eq_representative_iff`), so the deck orbits are the fibers
 of `Q` (`TauCeti.CircleFamily.Cover.orbitRel_iff`), and the induced map from the orbit space is a

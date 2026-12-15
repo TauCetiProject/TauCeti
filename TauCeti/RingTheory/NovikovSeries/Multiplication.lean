@@ -52,6 +52,8 @@ The arrangement of the instances follows Mathlib's `HahnSeries` in
   identified with their constant coefficients.
 * `TauCeti.NovikovSeries.ofAddMonoidAlgebra`: the group ring `R[H]` as a subring of Novikov
   series, by its coefficient map.
+* `TauCeti.NovikovSeries.addMonoidAlgebraRingEquiv`: for the zero period map, the group ring
+  `R[H]` is isomorphic to `Nov(R, H, 0)`.
 
 ## Main results
 
@@ -75,6 +77,8 @@ The arrangement of the instances follows Mathlib's `HahnSeries` in
   of finite support.
   Over an additive group `H` and for nontrivial `R`, by
   `TauCeti.NovikovSeries.ofFinsupp_surjective_iff` this embedding is onto exactly when `N = 0`.
+* `TauCeti.NovikovSeries.ofAddMonoidAlgebra_bijective_of_eq_zero`: for the zero period map every
+  Novikov series is finitely supported, so the embedding is onto.
 
 ## References
 
@@ -733,6 +737,32 @@ theorem mem_range_ofAddMonoidAlgebra_iff {a : NovikovSeries R H N} :
       a.support.Finite := by
   rw [← mem_range_ofFinsupp_iff]
   exact ⟨fun ⟨x, hx⟩ => ⟨x.coeff, hx⟩, fun ⟨f, hf⟩ => ⟨.ofCoeff f, hf⟩⟩
+
+/-- For the zero period map every Novikov series is finitely supported, so the inclusion of the
+group ring is bijective. -/
+theorem ofAddMonoidAlgebra_bijective_of_eq_zero (hN : N = 0) :
+    Bijective (ofAddMonoidAlgebra : AddMonoidAlgebra R H → NovikovSeries R H N) :=
+  ⟨ofAddMonoidAlgebra_injective, fun a => mem_range_ofAddMonoidAlgebra_iff.2 <|
+    (a.finite_lt 1).subset fun _ hh => ⟨mem_support.1 hh, by simp [hN]⟩⟩
+
+/-- **The group ring as the Novikov series of the zero period map.** For `N = 0`, the inclusion of
+the group ring `R[H]` into `Nov(R, H, N)` is a ring isomorphism. -/
+def addMonoidAlgebraRingEquiv (hN : N = 0) :
+    AddMonoidAlgebra R H ≃+* NovikovSeries R H N :=
+  RingEquiv.ofBijective ofAddMonoidAlgebra (ofAddMonoidAlgebra_bijective_of_eq_zero hN)
+
+/-- The group-ring isomorphism for the zero period map is the inclusion of the group ring. -/
+@[simp]
+theorem addMonoidAlgebraRingEquiv_apply (hN : N = 0) (x : AddMonoidAlgebra R H) :
+    addMonoidAlgebraRingEquiv hN x = ofAddMonoidAlgebra x :=
+  (rfl)
+
+/-- The inverse of the group-ring isomorphism for the zero period map keeps the coefficients. -/
+@[simp]
+theorem coeff_addMonoidAlgebraRingEquiv_symm_apply (hN : N = 0) (a : NovikovSeries R H N) (h : H) :
+    ((addMonoidAlgebraRingEquiv hN).symm a).coeff h = a.coeff h := by
+  rw [← coeff_ofAddMonoidAlgebra (N := N), ← addMonoidAlgebraRingEquiv_apply hN,
+    RingEquiv.apply_symm_apply]
 
 end AddMonoidAlgebra
 

@@ -734,12 +734,7 @@ private theorem eq_of_span_fiber_eq_top {b : B}
     {x y : (TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularCohomology
       (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
     (hx : Submodule.span K {x} = ⊤) (hy : Submodule.span K {y} = ⊤) : x = y :=
-  LinearEquiv.eq_of_span_singleton_eq_top
-    (((TopPair.singularCohomologyFunctor (ModuleCat.of K K) K (ModuleCat.of K K)
-      (finrank ℝ F)).mapIso ((trivializationAt F E b).continuousLinearEquivAt ℝ b
-        (mem_baseSet_trivializationAt F E b)).complZeroPairIso.op).toLinearEquiv.symm.trans
-      (singularCohomologyComplSingletonFinrankEquivSelf (ModuleCat.of K K)
-        (OpenPartialHomeomorph.refl F) (mem_univ (0 : F)))) hx hy
+  LinearEquiv.eq_of_span_singleton_eq_top (fiberCohomologyEquivSelf F E K b) hx hy
 
 /-- **Every real vector bundle has a unique Thom class** with coefficients in a commutative ring
 `K` whose only unit is `1`, such as `ZMod 2`: there is exactly one class of `Hʳ(E, E₀; K, K)`,

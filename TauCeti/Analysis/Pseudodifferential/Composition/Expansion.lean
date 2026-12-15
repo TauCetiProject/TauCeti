@@ -49,7 +49,8 @@ and proves its order estimate.
   `TauCeti.Symbol.coefficient_frequencyDeriv_sharpRemainder`) and is bilinear
   (`TauCeti.Symbol.add_sharpRemainder`, `TauCeti.Symbol.sharpRemainder_add` and their
   companions). For a family of symbols `a i` with uniformly bounded seminorms the remainders are
-  bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`).
+  bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`). Its coefficients
+  only depend on those of the two symbols (`TauCeti.Symbol.coefficient_sharpRemainder_congr`).
 * `TauCeti.Symbol.sharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero`: **exact composition**. If
   `a(x, ξ)` is a polynomial of degree less than `N` in `ξ`, in the sense that its frequency
   derivatives of order `N` vanish, as for the symbol of a differential operator, then
@@ -70,6 +71,10 @@ and proves its order estimate.
   does not depend on the position near `K`.
 * `TauCeti.Symbol.isAsymptoticSum_sharp`: `a # b ∼ ∑ₖ sharpTerm a b k` as an asymptotic sum
   (`TauCeti.Symbol.IsAsymptoticSum`), so the terms determine `a # b` modulo smoothing symbols.
+* `TauCeti.Symbol.coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder`: if the smooth
+  functions `ψ` and `χ` have disjoint supports (and the multiplication symbol of `χ` has compact
+  spatial support), every term of the expansion of `(ψ a) # χ` vanishes, so `(ψ a) # χ` is the
+  remainder `R_N(ψ a, χ)` after `N` terms, for every `N`.
 * `TauCeti.Symbol.exists_coefficient_eq_sharp_sub_sharp`: if `a` and `b` both have compact
   spatial support and their values commute pointwise, for instance for scalar symbols, the
   commutator symbol `a # b - b # a` has order `m' + m - 1`.
@@ -206,7 +211,7 @@ private theorem hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t :
   set c : CoordinateSpace n := (2 * π) • η
   set B := 𝓕 (fun y ↦ b.coefficient (y, ξ)) η
   set Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   set g : CoordinateSpace n → W →L[ℂ] U := fun ζ ↦ a.coefficient (x, ζ)
   have hg : HasFDerivAt g (fderiv ℝ g (ξ + (t * (2 * π)) • η)) (ξ + (t * (2 * π)) • η) :=
     ((a.contDiff_coefficient.comp (contDiff_prodMk_right x)).differentiable (by simp)
@@ -220,13 +225,15 @@ private theorem hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t :
     rw [coefficient_frequencyDeriv, coordinateDeriv_cons, coordinateDeriv_nil]
   refine (h.congr_of_eventuallyEq (.of_forall fun s ↦ ?_)).congr_deriv ?_
   · simp only [sharpIntegrand_apply, Pi.smul_apply, Function.comp_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearMap.compL_apply, Φ, g, B]
   rw [ContinuousLinearMap.apply_eq_sum_single (fderiv ℝ g (ξ + (t * (2 * π)) • η)) c, map_sum,
     Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [sharpIntegrand_apply, hb.fourier_spatialDeriv_slice, hgj, map_smul, Φ, c, B,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.comp_smul, PiLp.smul_apply, smul_smul, EuclideanSpace.inner_single_right,
     ← Complex.coe_smul]
   rw [smul_apply, ContinuousLinearMap.compL_apply, smul_smul]
@@ -552,6 +559,16 @@ theorem coefficient_sharpRemainder (hb : b.HasCompactSpatialSupport) (N : ℕ) :
     (a.sharpRemainder b hb N).coefficient =
       (a.sharp b hb).coefficient - ∑ k ∈ range N, (a.sharpTerm b k).coefficient := by
   simp [sharpRemainder, remainderSymbol]
+
+/-- Symbols with the same coefficient functions give remainders with the same coefficient
+functions, even when the symbols are assigned different orders. -/
+theorem coefficient_sharpRemainder_congr {μ μ' : ℝ} {a' : Symbol n W U μ'} {b' : Symbol n V W μ}
+    (hb : b.HasCompactSpatialSupport) (hb' : b'.HasCompactSpatialSupport)
+    (haa' : a.coefficient = a'.coefficient) (hbb' : b.coefficient = b'.coefficient) (N : ℕ) :
+    (a.sharpRemainder b hb N).coefficient = (a'.sharpRemainder b' hb' N).coefficient := by
+  funext ⟨x, ξ⟩
+  simp only [coefficient_sharpRemainder, Pi.sub_apply, Finset.sum_apply, coefficient_sharp,
+    coefficient_sharpTerm, haa', hbb']
 
 /-- The coefficient of the remainder symbol is that of the private auxiliary symbol
 `remainderSymbol`, of order `m' + m`, through which it is constructed. -/
@@ -950,6 +967,37 @@ theorem isAsymptoticSum_sharp (hb : b.HasCompactSpatialSupport) :
     IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k) (inclusion (by simp) (a.sharp b hb))
       (a.sharpTerm b) :=
   isAsymptoticSum_iff.2 fun N ↦ ⟨a.sharpRemainder b hb N, by simp⟩
+
+section SeparatedSupports
+
+variable [CompleteSpace V] {ψ χ : CoordinateSpace n → ℂ}
+
+/-- **The composition `(ψ a) # χ` is its own remainder.** If the smooth functions `ψ` and `χ`
+have disjoint supports, every term of the composition expansion of `(ψ a) # χ`, for `ψ a` the
+symbol `ψ(x) a(x, ξ)` and `χ` the symbol of multiplication by `χ`, vanishes: at each position
+either `ψ a` or `χ` vanishes nearby. So `(ψ a) # χ` is the remainder `R_N(ψ a, χ)` of the
+expansion after `N` terms, for every `N`. -/
+theorem coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder (a : Symbol n V W m)
+    (hψ : ContDiff ℝ ∞ ψ) (hχ : ContDiff ℝ ∞ χ)
+    (hb : (ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V)
+      (hχ.smul contDiff_const)).HasCompactSpatialSupport)
+    (hψχ : Disjoint (tsupport ψ) (tsupport χ)) (N : ℕ) :
+    ((smulLeft hψ a).sharp _ hb).coefficient =
+      ((smulLeft hψ a).sharpRemainder _ hb N).coefficient := by
+  rw [coefficient_sharpRemainder, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero]
+  funext ⟨x, ξ⟩
+  by_cases hx : x ∈ tsupport χ
+  · -- Near `x` the function `ψ` vanishes, and with it `ψ a`.
+    have hψx := notMem_tsupport_iff_eventuallyEq.1 (hψχ.notMem_of_mem_right hx)
+    exact coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_left
+      (((continuous_fst.tendsto (x, ξ)).eventually hψx).mono fun p hp ↦ by simp [hp]) _ k
+  · -- Near `x` the function `χ` vanishes, and with it the symbol of multiplication by `χ`.
+    have hχx := notMem_tsupport_iff_eventuallyEq.1 hx
+    exact coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right
+      (((continuous_fst.tendsto (x, ξ)).eventually hχx).mono fun p hp ↦ by
+        simp [coefficient_ofSpatial, hp]) _ k
+
+end SeparatedSupports
 
 end Symbol
 

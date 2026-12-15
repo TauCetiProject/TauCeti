@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Parametrization
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.Orientation.Torus
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Integral
 import TauCeti.Geometry.Manifold.MFDeriv.Pi
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
@@ -24,13 +26,17 @@ the Lebesgue integral over the box of `φ` on the coordinate frame
 `dt_0 ∧ ⋯ ∧ dt_(n-1)` (`TauCeti.torusVolumeForm p`) integrates to the product of the periods
 (`TauCeti.integralTopForm_torusVolumeForm`). This is the `n`-dimensional counterpart of the
 integrals over circles and binary two-tori `AddCircle p × AddCircle q` in
-`TauCeti.Geometry.Manifold.DifferentialForm.Integration.AddCircle`.
+`TauCeti.Geometry.Manifold.DifferentialForm.Integration.AddCircle`. The volume form is
+nonnegative for the orientation of the torus, so its integral is also the total mass of its
+measure `|dt_0 ∧ ⋯ ∧ dt_(n-1)|` (`TauCeti.measureReal_univ_torusVolumeForm`).
 
 ## Main results
 
 * `TauCeti.integralTopForm_torusOrientation_eq_setIntegral`: the integral of a top form over the
   torus is its integral over a fundamental box.
 * `TauCeti.integralTopForm_torusVolumeForm`: `∫_{Tⁿ} dt_0 ∧ ⋯ ∧ dt_(n-1) = ∏ i, p i`.
+* `TauCeti.measureReal_univ_torusVolumeForm`: the measure `|dt_0 ∧ ⋯ ∧ dt_(n-1)|` gives the torus
+  mass `∏ i, p i`.
 
 ## References
 
@@ -42,7 +48,7 @@ public section
 
 noncomputable section
 
-open Set MeasureTheory
+open Module Set MeasureTheory
 open scoped Manifold
 
 namespace TauCeti
@@ -106,5 +112,20 @@ theorem integralTopForm_torusVolumeForm :
       rw [setIntegral_const, smul_eq_mul, mul_one, measureReal_def, Real.volume_pi_Ico,
         ENNReal.toReal_prod]
       exact Finset.prod_congr rfl fun i _ ↦ by simp [(Fact.out : 0 < p i).le]
+
+/-- The model space `Fin n → ℝ` of the torus has dimension `n`, so a top form on the torus has a
+measure `TauCeti.RoughForm.measure`. -/
+local instance : Fact (finrank ℝ (Fin n → ℝ) = n) := ⟨finrank_fin_fun ℝ⟩
+
+/-- The measure `|dt_0 ∧ ⋯ ∧ dt_(n-1)|` of the volume form of the torus
+`∀ i : Fin n, AddCircle (p i)` gives the whole torus mass the product of the periods. -/
+theorem measureReal_univ_torusVolumeForm :
+    (RoughForm.measure (torusVolumeForm p).val).real univ = ∏ i, p i := by
+  -- The form is `1` on the positive coordinate frame, so its density for the orientation of the
+  -- torus is nonnegative, and its total mass is its integral.
+  rw [← RoughForm.integralTopForm_eq_measureReal_univ (torusOrientation p)
+    ((torusVolumeForm p).isSmoothForm.of_le zero_le) fun x v ↦ ?_, integralTopForm_torusVolumeForm]
+  rw [RoughForm.toDensity_apply_eq_abs_det_mul _ (orientationAt_torusOrientation p x).symm v]
+  exact mul_nonneg (abs_nonneg _) (zero_le_one.trans (torusVolumeForm_apply_basisFun p x).ge)
 
 end TauCeti

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.GaussianBinomial
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Hecke polynomials of determinant characters at split places
@@ -77,11 +78,8 @@ theorem splitHeckeOperator_apply_of_det_character
       (mem_splitSphericalVectors_iff hw).mp hsph _ hk]
   rw [splitHeckeOperator_apply_eq_finsum hw hϖ hπ j hsph]
   simp only [hterm, finsum_const]
-  have hcard : Nat.card (IsLocalRing.ResidueField R) = Nat.card (𝓞 E ⧸ w.asIdeal) :=
-    Nat.card_congr (w.residueFieldEquivAdicCompletionIntegers (K := E)).symm.toEquiv
-  have hdeg := degree_minusculeCoset (n := n) hϖ hπ hj
-  rw [minusculeCoset_def, HeckeCoset.degree_mk, Subgroup.relIndex, hcard] at hdeg
-  rw [← Subgroup.index, hdeg, ← Nat.cast_smul_eq_nsmul A, smul_smul, mul_comm (χ π ^ j)]
+  rw [natCard_quotient_conjAct_minusculeDiag hϖ hπ hj, ← Nat.cast_smul_eq_nsmul A, smul_smul,
+    mul_comm (χ π ^ j)]
   congr 2
   exact map_gaussianBinomial (Nat.castRingHom A) _ _ _
 
@@ -115,11 +113,11 @@ theorem hasSplitHeckePolynomialAt_of_fixed
     τ.HasSplitHeckePolynomialAt w hw v
       (∏ i ∈ Finset.range n,
         (Polynomial.X - Polynomial.C ((Nat.card (𝓞 E ⧸ w.asIdeal) : B) ^ i))) := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)
-  let π := Units.mk0 (algebraMap _ (w.adicCompletion E) ϖ)
-    ((IsFractionRing.injective _ _).ne hϖ.ne_zero)
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+      (w.adicCompletionIntegers E) (w.adicCompletion E)
   simpa using τ.hasSplitHeckePolynomialAt_of_det_character (1 : (w.adicCompletion E)ˣ →* B)
-    (fun _ ↦ by simp) (fun g ↦ by simpa using hv g) hϖ (π := π) rfl
+    (fun _ ↦ by simp) (fun g ↦ by simpa using hv g) hϖ hπ
 
 end Polynomial
 

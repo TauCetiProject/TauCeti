@@ -26,6 +26,8 @@ leaving the underlying rings of its product ring `A = c.ProdRing`, tilt `A♭`, 
   `twistFunctor_comp`): the endofunctor `PadicTest p R ⥤ PadicTest p R` of twisting by `g`.
 * `TauCeti.PadicTest.twistEquiv`: for a ring automorphism `g : R ≃+* R`, the induced
   autoequivalence `PadicTest p R ≌ PadicTest p R`.
+* `TauCeti.PadicTest.genericRingMap_twistHom`: twisting a morphism of `p`-adic tests leaves its
+  underlying generic-ring homomorphism unchanged.
 * `TauCeti.PadicTest.twistRingFunctorIso`, `TauCeti.PadicTest.twistTiltRingIso`, and
   `TauCeti.PadicTest.twistGenericRingIso`: the composites of `twistFunctor g` with the underlying
   ring, tilt ring, and generic ring functors are naturally isomorphic to the untwisted functors.
@@ -262,18 +264,27 @@ theorem twistTiltRingIso_inv_app {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing
       𝟙 ((tilt ⋙ forget₂ (CommAlgCat.{u} (PreTilt R p)) CommRingCat.{u}).obj c) :=
   (rfl)
 
+/-- Twisting a morphism of `p`-adic tests leaves the underlying generic-ring homomorphism
+unchanged. -/
+@[simp]
+theorem genericRingMap_twistHom {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (g : R →+* R)
+    {c d : PadicTest p R} (f : c ⟶ d) :
+    (genericRingMap (c := c.twist g) (twistHom g f) :
+        (c.twist g).GenericRing →+* (d.twist g).GenericRing) =
+      (genericRingMap (c := c) f : c.GenericRing →+* d.GenericRing) :=
+  IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing)) (S := c.GenericRing) <|
+    RingHom.ext fun x ↦
+      (genericRingMap_algebraMap (c := c.twist g) (twistHom g f) x).trans
+        (genericRingMap_algebraMap (c := c) f x).symm
+
 /-- The composite `twistFunctor g ⋙ genericFunctor ⋙ forget₂ _ CommRingCat` is naturally
 isomorphic to `genericFunctor ⋙ forget₂ _ CommRingCat`. -/
 noncomputable def twistGenericRingIso {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
     (g : R →+* R) :
     twistFunctor (p := p) g ⋙ genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} ≅
       genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {c _} f ↦ by
-    apply CommRingCat.hom_ext
-    refine IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing)) (S := c.GenericRing) <|
-      RingHom.ext fun x ↦ ?_
-    exact (genericRingMap_algebraMap (c := c.twist g) (twistHom g f) x).trans
-      (genericRingMap_algebraMap (c := c) f x).symm
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {_ _} f ↦
+    CommRingCat.hom_ext (genericRingMap_twistHom g f)
 
 @[simp]
 theorem twistGenericRingIso_hom_app {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (g : R →+* R)

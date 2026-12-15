@@ -23,7 +23,11 @@ positive Ext groups into any projective `A`-module vanish
 
 With target `A` itself, this vanishing and the perfect projection pairing
 `MonomialRootAlgebra.projectionPairing` say that the projection trace identifies the root stage
-with its derived `A`-linear dual `RHom_A(A_m, A)`.
+with its derived `A`-linear dual `RHom_A(A_m, A)`. The theorem
+`MonomialRootAlgebra.monomial_root_duality` states this derived duality: an `A`-linear map
+`τ : A_m → A`, given on coordinate monomials by dividing exponents by `p ^ m` when all are
+divisible and by zero otherwise, whose multiplication adjoint `x ↦ (y ↦ τ (x y))` is bijective,
+together with the vanishing of `Extᵏ_A(A_m, A)` for `k > 0`.
 
 ## Reference
 
@@ -42,6 +46,7 @@ namespace MonomialRootAlgebra
 variable {p : ℕ} {σ : Type*} [Fintype σ] [Nonempty σ] [Fact p.Prime]
 
 local notation "A" => MonomialRootAlgebra (ZMod p) σ
+local notation "π" => Ideal.Quotient.mk (Ideal.span {∏ i : σ, (X i : MvPolynomial σ (ZMod p))})
 
 /-- The `m`-th root stage is the hypersurface ring with scalars restricted along the `m`-fold
 Frobenius, as an object of `ModuleCat`. -/
@@ -74,6 +79,29 @@ theorem subsingleton_ext_rootModule (m : ℕ) (Q : ModuleCat A) [Module.Projecti
     isRegular_iff_mem_nonZeroDivisors.mp (isRegular_prod_X Finset.univ)
   have := subsingleton_ext_restrictScalars_iterateFrobenius_quotient p (ZMod p) hw m Q hk
   exact (extAddEquivOfIso (rootModuleIso m) (Iso.refl Q) k).toEquiv.subsingleton
+
+/-- **Derived duality of the root stages** of `A = 𝔽_p[tᵢ : i ∈ σ] / (∏ᵢ tᵢ)`. For every `m`
+there is an `A`-linear map `τ : A_m → A` sending `t ^ e` to `t ^ (e / p ^ m)` when `p ^ m`
+divides every exponent and to zero otherwise, whose multiplication adjoint
+`x ↦ (y ↦ τ (x y))` is bijective, and `Extᵏ_A(A_m, A) = 0` for every `k > 0`. Thus
+multiplication followed by `τ` identifies `A_m` with `RHom_A(A_m, A)`. The map `τ` is
+`MonomialRootAlgebra.projectionTrace` and the adjoint is `MonomialRootAlgebra.projectionPairing`.
+-/
+theorem monomial_root_duality (m : ℕ) :
+    ∃ τ : rootStage (p := p) (σ := σ) m →ₗ[A] A,
+      (∀ e : σ → ℕ, τ (toRoot m (∏ i, π (X i) ^ e i)) =
+          if ∀ i, p ^ m ∣ e i then ∏ i, π (X i) ^ (e i / p ^ m) else 0) ∧
+      (∃ adj : rootStage (p := p) (σ := σ) m →ₗ[A] rootStage m →ₗ[A] A,
+        (∀ x y, adj x y = τ (toRoot m ((toRoot m).symm x * (toRoot m).symm y))) ∧
+          Function.Bijective adj) ∧
+      ∀ k : ℕ, 0 < k → Subsingleton (Abelian.Ext (rootModule (p := p) (σ := σ) m)
+        (ModuleCat.of A A) k) := by
+  refine ⟨projectionTrace m, projectionTrace_toRoot_prod_mk_X_pow m,
+    ⟨projectionPairing m, fun x y ↦ ?_, LinearMap.IsPerfPair.bijective_left _⟩,
+    fun k hk ↦ subsingleton_ext_rootModule m _ hk⟩
+  obtain ⟨a, rfl⟩ := (toRoot m).surjective x
+  obtain ⟨b, rfl⟩ := (toRoot m).surjective y
+  rw [projectionPairing_toRoot, AddEquiv.symm_apply_apply, AddEquiv.symm_apply_apply]
 
 end MonomialRootAlgebra
 

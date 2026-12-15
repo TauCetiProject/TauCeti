@@ -44,6 +44,10 @@ base change, and is the connected component of `W_K` through the base change of 
 because a connected scheme with a rational point is geometrically connected. For an étale chart
 this base change is integral, and the preimage of `g⁻¹(U)` in it is nonempty and dense.
 
+When `W` is connected, for instance when `π` is an open immersion, the marked component is all of
+`W`. For the identity chart of affine space, `W` is identified with the line by its second
+projection, so `q` is an isomorphism and `g = a_B ∘ q`.
+
 Taking the component through `w`, rather than all of `W`, matters: `W` can be disconnected even
 when `V` is integral. Over `𝔽_3`, the chart `π(x, z) = (x, z² - 1 - 2x)` on `Spec 𝔽_3[x, z, z⁻¹]`
 pulls the graph `T ↦ (T, T²)` back to `z² = (T + 1)²`, two disjoint copies of `D(T + 1)`.
@@ -56,6 +60,12 @@ pulls the graph `T ↦ (T, T²)` back to `z² = (T + 1)²`, two disjoint copies 
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.markedComponent_eq_top_iff`: the marked component is the whole
+  fibre product exactly when the fibre product is connected.
+* `AlgebraicGeometry.Scheme.Hom.markedComponent_eq_top`: this holds when the chart is an open
+  immersion.
+* `AlgebraicGeometry.Scheme.Hom.isIso_markedComponent_ι_snd`: when the chart is an isomorphism,
+  such as the identity, the projection of the marked component to the line is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_markedComponent`: for an étale chart the
   marked component is smooth of relative dimension one over `Spec k`.
 * `AlgebraicGeometry.Scheme.Hom.geometricallyIntegral_markedComponent`: for an étale chart it is
@@ -189,6 +199,39 @@ theorem coe_markedComponent :
       connectedComponent
         ((π.markedComponent hB y hy).ι (π.markedComponentPoint hB y hy default)) := by
   rw [← Scheme.Hom.comp_apply, markedComponentPoint_ι, coe_markedComponent_eq_connectedComponent]
+
+/-- The marked component is the whole fibre product exactly when the fibre product is
+connected. -/
+theorem markedComponent_eq_top_iff :
+    π.markedComponent hB y hy = ⊤ ↔
+      ConnectedSpace
+        (pullback π (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))) : Scheme) := by
+  rw [← SetLike.coe_set_eq, coe_markedComponent_eq_connectedComponent,
+    TopologicalSpace.Opens.coe_top]
+  exact ⟨fun h ↦ connectedSpace_iff_univ.mpr (h ▸ isConnected_connectedComponent),
+    fun _ ↦ PreconnectedSpace.connectedComponent_eq_univ _⟩
+
+/-- For a chart that is an open immersion, such as the identity of affine space, the marked
+component is the whole fibre product: the fibre product is a nonempty open subscheme of the
+integral affine line, so it is integral, in particular connected. -/
+@[simp]
+theorem markedComponent_eq_top [IsOpenImmersion π] : π.markedComponent hB y hy = ⊤ := by
+  have : Nonempty (pullback π (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))) : Scheme) :=
+    ⟨markedPullbackPoint π hB y hy default⟩
+  have := isIntegral_of_isOpenImmersion
+    (pullback.snd π (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))))
+  exact (π.markedComponent_eq_top_iff hB y hy).mpr inferInstance
+
+/-- For a chart that is an isomorphism, such as the identity of affine space, the projection of
+the marked component to the affine line is an isomorphism: the marked component is the whole
+fibre product, which the projection identifies with the line. For the identity chart the projection
+`g` to the chart is then the graph `a_B` composed with this isomorphism, by `pullback.condition`. -/
+instance isIso_markedComponent_ι_snd [IsIso π] :
+    IsIso ((π.markedComponent hB y hy).ι ≫ pullback.snd _ _) := by
+  have : IsIso (π.markedComponent hB y hy).ι :=
+    isIso_of_isOpenImmersion_of_opensRange_eq_top _ <| by
+      rw [Scheme.Opens.opensRange_ι, markedComponent_eq_top]
+  infer_instance
 
 /-- The two structure morphisms of the marked component to `Spec k`, through the chart and through
 the affine line, agree. -/

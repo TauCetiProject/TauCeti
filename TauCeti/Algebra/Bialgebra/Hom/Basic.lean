@@ -13,7 +13,9 @@ public import Mathlib.RingTheory.Ideal.Maps
 # Basic facts about bialgebra morphisms
 
 `BialgHom.toCoalgHom_eq_ofClass` identifies the structure projection to a coalgebra morphism
-with the coercion `CoalgHom.ofClass`.
+with the coercion `CoalgHom.ofClass`. `BialgHom.toCoalgHom_toLinearMap` identifies the linear map
+underlying that coalgebra morphism with the linear map underlying the bialgebra morphism; it
+complements Mathlib's `BialgHom.toAlgHom_toLinearMap`, which concerns the algebra morphism.
 
 `BialgHom.id_toRingHom` and `BialgHom.comp_toRingHom` identify the direct ring-homomorphism
 coercions of the identity and composition. They complement Mathlib's `BialgHom.id_toAlgHom`
@@ -44,11 +46,28 @@ variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] [CoalgebraStr
 theorem id_toRingHom : (BialgHom.id R A : A →+* A) = RingHom.id A := rfl
 
 variable {R A}
+/-- Forget the coalgebra structure of bialgebra endomorphisms, preserving composition. -/
+def toAlgHomMonoidHom : (A →ₐc[R] A) →* (A →ₐ[R] A) where
+  toFun := BialgHom.toAlgHom
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- The forgetful monoid homomorphism sends an endomorphism to its underlying algebra map. -/
+@[simp]
+theorem toAlgHomMonoidHom_apply (f : A →ₐc[R] A) :
+    toAlgHomMonoidHom f = (f : A →ₐ[R] A) := (rfl)
+
 variable {B : Type*} [Semiring B] [Algebra R B] [CoalgebraStruct R B]
 
 /-- The coalgebra morphism underlying a bialgebra morphism is its coercion to a coalgebra
 morphism. -/
 theorem toCoalgHom_eq_ofClass (f : A →ₐc[R] B) : f.toCoalgHom = CoalgHom.ofClass f :=
+  rfl
+
+/-- The linear map underlying the coalgebra morphism of a bialgebra morphism is the linear map
+underlying the bialgebra morphism. -/
+theorem toCoalgHom_toLinearMap (f : A →ₐc[R] B) :
+    ((f.toCoalgHom : A →ₗc[R] B) : A →ₗ[R] B) = f :=
   rfl
 
 /-- The ring homomorphism underlying a composite of bialgebra morphisms is the composite
@@ -63,10 +82,11 @@ theorem comp_toRingHom {C : Type*} [Semiring C] [Algebra R C] [CoalgebraStruct R
 /-- The tensor-square map sends the comultiplication of an element in the kernel of a
 bialgebra morphism to zero. -/
 theorem comul_mem_ker_tensorProduct_map (f : A →ₐc[R] B) {x : A}
-    (hx : x ∈ RingHom.ker f.toAlgHom) :
+    (hx : x ∈ RingHom.ker (f.toAlgHom : A →+* B)) :
     Coalgebra.comul (R := R) x ∈
-      RingHom.ker (Algebra.TensorProduct.map f.toAlgHom f.toAlgHom) := by
-  simp only [RingHom.mem_ker, coe_toAlgHom] at hx
+      RingHom.ker (Algebra.TensorProduct.map f.toAlgHom f.toAlgHom :
+        TensorProduct R A A →+* TensorProduct R B B) := by
+  simp only [RingHom.mem_ker, RingHom.coe_coe, coe_toAlgHom] at hx
   rw [RingHom.mem_ker]
   calc
     Algebra.TensorProduct.map f.toAlgHom f.toAlgHom (Coalgebra.comul (R := R) x) =
@@ -75,8 +95,8 @@ theorem comul_mem_ker_tensorProduct_map (f : A →ₐc[R] B) {x : A}
 
 /-- The counit vanishes on the ordinary kernel of a bialgebra morphism. -/
 theorem counit_eq_zero_of_mem_ker (f : A →ₐc[R] B) {x : A}
-    (hx : x ∈ RingHom.ker f.toAlgHom) : Coalgebra.counit (R := R) x = 0 := by
-  simp only [RingHom.mem_ker, coe_toAlgHom] at hx
+    (hx : x ∈ RingHom.ker (f.toAlgHom : A →+* B)) : Coalgebra.counit (R := R) x = 0 := by
+  simp only [RingHom.mem_ker, RingHom.coe_coe, coe_toAlgHom] at hx
   rw [← CoalgHomClass.counit_comp_apply f x, hx, map_zero]
 
 /-- Membership in the kernel of the ring homomorphism underlying a bialgebra morphism is

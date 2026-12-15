@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
@@ -19,8 +20,10 @@ and `H₊` for `s ≥ 1`, with the almost complex structures
 `TauCeti.Floer.continuationAlmostComplex h₀ J₋ J₊`, which are `J₋` for `s ≤ 0` and `J₊` for
 `s ≥ 1`. These data are cylindrical outside `[0, 1] × S¹`, with different Hamiltonians and
 almost complex structures at the two ends
-(`TauCeti.Floer.isCylindricalNearEnds_continuationHomotopy`), so the semi-Fredholm estimate for
-data that are cylindrical near the ends,
+(`TauCeti.Floer.isCylindricalNearEnds_continuationHomotopy`; on a complex vector space with the
+constant complex structure `i`,
+`TauCeti.Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule`), so the
+semi-Fredholm estimate for data that are cylindrical near the ends,
 `exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_add_of_cylindrical`
 in `TauCeti.Geometry.Symplectic.Floer.SemiFredholm`, applies to them. Likewise the path
 (`TauCeti.Floer.pathAlmostComplex`, `TauCeti.Floer.pathHamiltonian`) between two sets of data that
@@ -77,6 +80,31 @@ theorem isCylindricalNearEnds_continuationHomotopy {ω : SymplecticForm V}
   contDiffAt_almostComplex _ := (contDiff_continuationAlmostComplex h₀ hJm hJp).contDiffAt
   contDiffAt_hamiltonianS _ := contDiffAt_const
   contDiffAt_hamiltonianT _ := (contDiff_uncurry_continuationHomotopy hHm hHp).contDiffAt
+
+section ComplexModule
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+
+/-- The data `(i, 0, H_{(s, t)})` of the continuation homotopy from `H` to `H'` are cylindrical
+near the ends with radius `1`, along every map. -/
+theorem isCylindricalNearEnds_continuationHomotopy_ofComplexModule {H H' : ℝ → F → ℝ}
+    (hH : ContDiff ℝ 2 (Function.uncurry H)) (hH' : ContDiff ℝ 2 (Function.uncurry H'))
+    (u : ℝ × ℝ → F) :
+    IsCylindricalNearEnds (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+      (fun _ _ ↦ 0) (continuationHomotopy H H')
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) H H' 1 u where
+  almostComplex_eq_of_le_neg _ _ := rfl
+  almostComplex_eq_of_le _ _ := rfl
+  hamiltonianS_eq_zero _ _ := rfl
+  hamiltonianT_eq_of_le_neg _ hz :=
+    funext (continuationHomotopy_of_nonpos (hz.trans (by norm_num)))
+  hamiltonianT_eq_of_le _ hz := funext (continuationHomotopy_of_one_le hz)
+  contDiffAt_almostComplex _ := contDiffAt_const
+  contDiffAt_hamiltonianS _ := contDiffAt_const
+  contDiffAt_hamiltonianT _ := (contDiff_uncurry_continuationHomotopy hH hH').contDiffAt
+
+end ComplexModule
 
 /-- Let `(J, K_s, K_t)` and `(J', K'_s, K'_t)` be two sets of Floer data on a domain `Z` whose
 pullbacks along a `C²` map `f` from the cylinder to `Z` are cylindrical near the ends with the same

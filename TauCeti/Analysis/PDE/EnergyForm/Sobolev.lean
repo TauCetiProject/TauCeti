@@ -63,9 +63,13 @@ is used anywhere.
   principal coefficients where `∇u` does not vanish.
 * `TauCeti.PDE.energyFormH1_eq_of_ae_jetField_eq`: the energy form only sees its second argument
   through its jet where the coefficients do not all vanish.
+* `TauCeti.PDE.energyFormH1_smul_coefficients_eq_of_eq`: multiplying the coefficients `a, b, c`
+  and the data `f, G` of the weak equation for `energyFormH1 a b c` with right-hand side
+  `f - div G` by a scalar preserves its weak solutions.
 * `TauCeti.PDE.aestronglyMeasurable_energyFormH1`: for coefficients jointly measurable in a
   parameter and in space, the energy form is a.e. strongly measurable in the parameter.
-* `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`: the energy form with no lower-order
+* `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`,
+  `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral_inner`: the energy form with no lower-order
   terms is the integral of `⟨a ∇u, ∇v⟩`.
 * `TauCeti.PDE.energyFormH1_eq_zero_of_gradient_eq_zero`: with no mass term, a left argument
   with vanishing gradient has zero energy against everything.
@@ -164,12 +168,6 @@ private theorem jetField_zero_ae : jetField (0 : W1p mu Omega p) =ᵐ[mu.restric
   filter_upwards [Lp.coeFn_zero (E := ℝ) (p := p) (μ := mu.restrict Omega),
     Lp.coeFn_zero (E := E) (p := p) (μ := mu.restrict Omega)] with x hx hy
   rw [jetField_apply, hval, hgrad]
-  exact Prod.ext hx hy
-
-private theorem jetField_add_ae (u v : W1p mu Omega p) :
-    jetField (u + v) =ᵐ[mu.restrict Omega] fun x => jetField u x + jetField v x := by
-  filter_upwards [W1p.value_add_ae u v, W1p.gradient_add_ae u v] with x hx hy
-  simp only [jetField_apply]
   exact Prod.ext hx hy
 
 private theorem jetField_smul_ae (r : ℝ) (u : W1p mu Omega p) :
@@ -520,6 +518,23 @@ theorem energyFormH1_smul_coefficients (a : EuclideanSpace ℝ ι → Matrix ι 
     energyFormH1 (r • a) (r • b) (r • c) u v = r * energyFormH1 a b c u v :=
   energyFormIntegral_smul _ _ _ _ _ _ r
 
+open scoped Gradient in
+/-- Multiplying the coefficients `a`, `b`, `c` and the data `f`, `G` of the weak equation for the
+energy form `energyFormH1 a b c` with right-hand side `f - div G` by the same scalar `t` preserves
+its weak solutions. -/
+theorem energyFormH1_smul_coefficients_eq_of_eq {u : W1p mu Omega 2}
+    {b G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ}
+    {φ : 𝓓(Omega, ℝ)} (t : ℝ)
+    (hu : energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
+        ∫ x in Omega, f x * φ x ∂mu) :
+    energyFormH1 (t • a) (t • b) (t • c) u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      (∫ x in Omega, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
+        ∫ x in Omega, (t • f) x * φ x ∂mu := by
+  rw [energyFormH1_smul_coefficients, hu]
+  simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
+    mul_add]
+
 /-- **Measurability of the energy form in a parameter.** If the coefficients of a divergence-form
 operator depend on a parameter `t` and are jointly a.e. strongly measurable in `(t, x)`, then for
 fixed `u, v ∈ H¹(Ω)` the energy form `t ↦ a_t(u, v)` is a.e. strongly measurable in `t`. -/
@@ -558,6 +573,16 @@ theorem energyFormH1_zero_zero_eq_setIntegral (a : EuclideanSpace ℝ ι → Mat
       = ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu := by
   rw [energyFormH1_def]
   simp
+
+/-- The drift- and mass-free energy form on `H¹(Ω)` as the integral of `⟪a ∇u, ∇v⟫` over `Ω`. -/
+theorem energyFormH1_zero_zero_eq_setIntegral_inner [DecidableEq ι]
+    (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (u v : W1p mu Omega 2) :
+    energyFormH1 a 0 0 u v = ∫ x in Omega,
+      ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (W1p.gradient u x), W1p.gradient v x⟫_ℝ ∂mu := by
+  rw [energyFormH1_zero_zero_eq_setIntegral]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  dsimp only
+  rw [real_inner_comm, Matrix.inner_toEuclideanCLM, matrixBilinearForm_apply]
 
 /-- The constant-coefficient energy form of `w ∈ H¹(Ω)` against a test function `ψ` is
 `∑ⱼ ∫ (∂_{cⱼ} ψ) ∂ⱼw`, where `cⱼ = Aᵀ j` is the `j`-th column of `A`. -/
@@ -608,15 +633,25 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 {a : EuclideanSpace ℝ
       ∫ x in Omega, f x * φ x ∂mu :=
     integral_congr_ae ((W1p.value_ofTestFunctionₗ_ae (p := 2) φ).mono fun x hx => by
       simp only [hx])
-  have h₂ : ∫ x in Omega, ⟪F x, W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 φ) x⟫_ℝ ∂mu =
-      ∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-    rw [W1p.gradient_ofTestFunctionₗ]
-    exact integral_congr_ae ((gradientTestFunctionLp_apply_ae 2 φ).mono fun x hx => by
-      simp only [hx])
   dsimp only
-  rw [h₁, h₂]
+  rw [h₁, W1p.setIntegral_inner_gradient_ofTestFunctionₗ]
   simp only [Pi.neg_apply, inner_neg_left, integral_neg]
   ring
+
+open scoped Gradient in
+/-- The case `f = 0` of `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0`: an equation
+`B(u, φ) = -∫_Ω ⟨F, ∇φ⟩` tested against `H¹₀(Ω)` holds for test functions in the form
+`B(u, φ) = ∫_Ω ⟨-F, ∇φ⟩`. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_eq_neg_integral
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {u : W1p mu Omega 2}
+    (hu : ∀ φ : W1p0 mu Omega 2, energyFormH1 a b c u (φ : W1p mu Omega 2) =
+      -∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫_ℝ ∂mu) (φ : 𝓓(Omega, ℝ)) :
+    energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪(-F) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+  simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (f := 0)
+    (fun w => by simpa using hu w) φ
 
 /-- The Sobolev energy form vanishes at zero in its left argument. -/
 @[simp]

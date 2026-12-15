@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -30,17 +33,27 @@ function `G` with `‖f b‖ ^ q ≤ re ⟪Φ b, G b⟫` and `‖G b‖_{r'} ≤
 `|∫ ⟪Φ b, G b⟫ dρ| ≤ M ‖G‖_{L^{q'} L^{r'}}` into `‖f‖_q ≤ M`. The converse bound itself, at all
 exponents, is proved in `TauCeti.MeasureTheory.Function.Lp.MixedNorm.Bounded`.
 
-The file also records five elementary properties of mixed norms of families of `Lᵖ` functions:
+The file also records six elementary properties of mixed norms of families of `Lᵖ` functions:
 Minkowski's inequality `‖Φ + Ψ‖_{L^q L^r} ≤ ‖Φ‖_{L^q L^r} + ‖Ψ‖_{L^q L^r}` for `1 ≤ q, r`
 (`MeasureTheory.eLpNorm_eLpNorm_add_le`), vanishing for families that are zero almost everywhere
-(`MeasureTheory.eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero`), the bound
-`‖T ∘ Φ‖_{L^q L^s} ≤ K ‖Φ‖_{L^q L^r}` for a continuous map `T` of `Lᵖ` spaces with
+(`MeasureTheory.eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero`), homogeneity
+`‖a • Φ‖_{L^q L^r} = ‖a‖ ‖Φ‖_{L^q L^r}` for `q ≠ 0` (`MeasureTheory.eLpNorm_eLpNorm_const_smul`),
+the bound `‖T ∘ Φ‖_{L^q L^s} ≤ K ‖Φ‖_{L^q L^r}` for a continuous map `T` of `Lᵖ` spaces with
 `‖T f‖_s ≤ K ‖f‖_r` (`MeasureTheory.eLpNorm_eLpNorm_apply_le`), the identity
 `‖T ∘ (1_s Φ)‖_{L^q(ρ) L^r} = ‖T ∘ Φ‖_{L^q(ρ|_s) L^r}` for a map `T` with `T 0 = 0`
 (`MeasureTheory.eLpNorm_eLpNorm_apply_indicator`), and invariance under the reflection `b ↦ -b` of
 the parameter when `ρ` is invariant under negation (`ρ.IsNegInvariant`), as Lebesgue measure on the
 time line is (`MeasureTheory.AEStronglyMeasurable.eLpNorm_eLpNorm_comp_neg`); the latter reverses
-time in such estimates.
+time in such estimates. A family continuous at a point `b₀` of the support of `ρ` has
+`‖u b₀‖_{L^r} ≤ ‖u‖_{L^∞ L^r}` (`MeasureTheory.eLpNorm_le_eLpNorm_top_eLpNorm_of_continuousAt`),
+since the `L^r` norm is lower semicontinuous on `Lᵖ`.
+
+Finitely many families `B k i : β → Lᵖ(μ)`, `k ∈ s`, converging in `L^q_b L^r_x` to `U k` along a
+countably generated filter have a sum converging to `∑ k ∈ s, U k`, whose mixed norm is at most the
+sum of the `‖U k‖_{L^q L^r}` (`MeasureTheory.tendsto_eLpNorm_eLpNorm_sum_sub`). The `L^r` distances
+from `∑ k ∈ s, U k b` to the sums are at most the sum of the distances
+(`MeasureTheory.eLpNorm_sum_sub_sum_le`), and are measurable in `b` because the families converge
+at almost every `b` along a sequence.
 
 A family `u : β → Lᵖ(μ)` representing an element `Φ` of the Bochner space `L^q(ρ; L^r(μ))` has
 mixed norm `‖u‖_{L^q L^r} = ‖Φ‖` (`MeasureTheory.eLpNorm_eLpNorm_eq_eNorm_of_ae_eq`), so bounds in
@@ -121,6 +134,60 @@ theorem eLpNorm_eLpNorm_add_le {u v : β → Lp F p μ} (hu : AEStronglyMeasurab
             exact eLpNorm_add_le hr
     _ ≤ _ := eLpNorm_add_le hq
 
+/-! ### Finite sums of families converging in mixed norm -/
+
+omit [Fact (1 ≤ p)] in
+/-- The `Lʳ` distance from a finite sum `∑ₖ uₖ ∈ Lʳ` to a finite sum `∑ₖ aₖ ∈ Lᵖ` is at most the
+sum of the distances from `uₖ` to `aₖ`. -/
+theorem eLpNorm_sum_sub_sum_le [Fact (1 ≤ r)] {κ : Type*} (s : Finset κ) (u : κ → Lp F r μ)
+    (a : κ → Lp F p μ) :
+    eLpNorm (⇑(∑ k ∈ s, u k) - ⇑(∑ k ∈ s, a k)) r μ ≤ ∑ k ∈ s, eLpNorm (⇑(u k) - ⇑(a k)) r μ := by
+  have hsplit : ⇑(∑ k ∈ s, u k) - ⇑(∑ k ∈ s, a k) =ᵐ[μ] ∑ k ∈ s, (⇑(u k) - ⇑(a k)) := by
+    filter_upwards [Lp.coeFn_finsetSum s u, Lp.coeFn_finsetSum s a] with x h₁ h₂
+    simp only [Pi.sub_apply, h₁, h₂, Finset.sum_apply, Finset.sum_sub_distrib]
+  rw [eLpNorm_congr_ae hsplit]
+  exact eLpNorm_sum_le Fact.out
+
+/-- **Adding finitely many families converging in mixed norm.** Let `A i = ∑ k ∈ s, B k i`
+almost everywhere on `ρ`, simultaneously for all indices `i`, with each `A i` almost everywhere
+strongly measurable, and let `B k i → U k` in `L^q(ρ; L^r(μ))` along a countably generated filter
+for every `k ∈ s`, `1 ≤ q`. Then `A i → ∑ k ∈ s, U k` in `L^q(ρ; L^r(μ))`, and
+`‖∑ k ∈ s, U k‖_{L^q(ρ; L^r(μ))}` is at most the sum of the `‖U k‖_{L^q(ρ; L^r(μ))}`. -/
+theorem tendsto_eLpNorm_eLpNorm_sum_sub [Fact (1 ≤ r)] (hq : 1 ≤ q) {ι κ : Type*}
+    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {s : Finset κ} {A : ι → β → Lp F p μ}
+    {B : κ → ι → β → Lp F p μ} (hAm : ∀ i, AEStronglyMeasurable (A i) ρ)
+    (hA : ∀ᵐ b ∂ρ, ∀ i, A i b = ∑ k ∈ s, B k i b) {U : κ → β → Lp F r μ}
+    (h : ∀ k ∈ s,
+      Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(U k b) - ⇑(B k i b)) r μ) q ρ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(∑ k ∈ s, U k b) - ⇑(A i b)) r μ) q ρ) l
+        (𝓝 0) ∧
+      eLpNorm (fun b ↦ ‖∑ k ∈ s, U k b‖ₑ) q ρ ≤ ∑ k ∈ s, eLpNorm (fun b ↦ ‖U k b‖ₑ) q ρ := by
+  -- The distances to the `B k i` dominate the distance to `A i`.
+  have hle : ∀ᵐ b ∂ρ, ∀ i, eLpNorm (⇑(∑ k ∈ s, U k b) - ⇑(A i b)) r μ ≤
+      ∑ k ∈ s, eLpNorm (⇑(U k b) - ⇑(B k i b)) r μ := by
+    filter_upwards [hA] with b hb i
+    rw [hb i]
+    exact eLpNorm_sum_sub_sum_le s _ _
+  -- Along a sequence the families converge at almost every `b`, so the distances to the
+  -- `A i b` and the norms are measurable.
+  obtain ⟨ns, -, hae⟩ := exists_seq_tendsto_ae_zero_of_le_sum (zero_lt_one.trans_le hq).ne' hle h
+  have hem := TauCeti.aemeasurable_eLpNorm_sub_of_ae_tendsto hAm hae
+  refine ⟨tendsto_eLpNorm_of_le_sum hq hem (fun i ↦ hle.mono fun b hb ↦ hb i) h, ?_⟩
+  -- The norm is the distance to the zero member of the family extended by `0`.
+  have hUm : AEMeasurable (fun b ↦ ‖∑ k ∈ s, U k b‖ₑ) ρ := by
+    refine (TauCeti.aemeasurable_eLpNorm_sub_of_ae_tendsto (A := fun o : Option ι ↦ o.elim 0 A)
+      (ns := some ∘ ns) (fun o ↦ o.casesOn aestronglyMeasurable_const hAm) hae none).congr
+      (.of_forall fun b ↦ ?_)
+    simp only [Option.elim_none, Pi.zero_apply, Lp.eNorm_def]
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [Lp.coeFn_zero F p μ] with x hx
+    rw [Pi.sub_apply, hx, Pi.zero_apply, sub_zero]
+  calc eLpNorm (fun b ↦ ‖∑ k ∈ s, U k b‖ₑ) q ρ
+      ≤ eLpNorm (∑ k ∈ s, fun b ↦ ‖U k b‖ₑ) q ρ :=
+        eLpNorm_mono_eNorm hUm.aestronglyMeasurable fun b ↦ by
+          simpa only [eNorm_eq_self, Finset.sum_apply] using eNorm_sum_le s fun k ↦ U k b
+    _ ≤ _ := eLpNorm_sum_le hq
+
 omit [Fact (1 ≤ p)] in
 /-- The mixed norm of a family of `Lᵖ` functions vanishing almost everywhere in the parameter is
 zero. -/
@@ -130,6 +197,18 @@ theorem eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero {u : β → Lp F p μ} (hu : ∀�
     filter_upwards [hu] with b hb
     rw [hb, eLpNorm_congr_ae (Lp.coeFn_zero F p μ), eLpNorm_zero, Pi.zero_apply]
   rw [eLpNorm_congr_ae h0, eLpNorm_zero]
+
+omit [Fact (1 ≤ p)] in
+/-- A constant scalar `a` comes out of every mixed norm `L^q_b L^r_x` with `q ≠ 0`:
+`‖a • u‖_{L^q L^r} = ‖a‖ ‖u‖_{L^q L^r}`. -/
+theorem eLpNorm_eLpNorm_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F]
+    [NormSMulClass 𝕜 F] (a : 𝕜) (u : β → Lp F p μ) (hq : q ≠ 0) :
+    eLpNorm (fun b ↦ eLpNorm (a • u b) r μ) q ρ =
+      ‖a‖ₑ * eLpNorm (fun b ↦ eLpNorm (u b) r μ) q ρ := by
+  have hsmul (b : β) : eLpNorm (a • u b) r μ = ‖a‖ₑ * eLpNorm (u b) r μ := by
+    rw [eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul]
+  simp_rw [hsmul]
+  exact eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.2 hq)
 
 /-! ### Bounded operators -/
 
@@ -167,6 +246,21 @@ theorem eLpNorm_eLpNorm_apply_indicator {Y G : Type*} {mY : MeasurableSpace Y} {
     · rw [Set.indicator_of_notMem hb, Set.indicator_of_notMem hb, hT,
         eLpNorm_congr_ae (Lp.coeFn_zero _ _ _), eLpNorm_zero]
   rw [hind, eLpNorm_indicator_eq_eLpNorm_restrict hs]
+
+/-! ### Values at points of continuity -/
+
+/-- **Values at points of continuity are bounded by the `L^∞` mixed norm.** If `u : β → Lᵖ(μ)` is
+continuous at a point `b₀` of the support of `ρ`, then for every exponent `r` and every measure
+`ν ≪ μ`, `‖u b₀‖_{L^r(ν)} ≤ ‖u‖_{L^∞_b L^r_x}`, the mixed norm taken over `ρ`. For instance, the
+datum of an evolution that is continuous in `Lᵖ` at the initial time is bounded in every `L^r` by
+the `L^∞_t L^r_x` norm of the evolution. -/
+theorem eLpNorm_le_eLpNorm_top_eLpNorm_of_continuousAt [TopologicalSpace β] {ν : Measure X}
+    (hν : ν ≪ μ) {u : β → Lp F p μ} {b₀ : β} (hu : ContinuousAt u b₀) (hb₀ : b₀ ∈ ρ.support) :
+    eLpNorm (u b₀) r ν ≤ eLpNorm (fun b ↦ eLpNorm (u b) r ν) ∞ ρ := by
+  refine le_trans ?_ eLpNormEssSup_le_eLpNorm_top
+  simp only [eLpNormEssSup, eNorm_eq_self]
+  exact TauCeti.le_essSup_of_lowerSemicontinuousAt
+    (((TauCeti.lowerSemicontinuous_eLpNorm_Lp hν r).lowerSemicontinuousAt (u b₀)).comp hu) hb₀
 
 /-! ### Representatives of Bochner-space elements -/
 

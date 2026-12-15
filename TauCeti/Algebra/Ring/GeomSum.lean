@@ -47,11 +47,15 @@ factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `
   `x ^ n = 1`; in particular a root of `T² + T + 1` is a cube root of unity.
 * `TauCeti.sq_add_add_one_eq_zero_of_pow_three_eq_one`: conversely, without zero divisors a cube
   root of unity other than `1` is a root of `T² + T + 1`.
+* `TauCeti.sq_add_add_one_eq_zero_iff_eq_or_eq_sq`: in a commutative ring without zero divisors,
+  the roots of `T² + T + 1` are a root `ω` and its square `ω²`.
 * `TauCeti.prod_geom_sum_ne_zero_iff`: a product of `x`-integers is nonzero exactly when no index
   `d` has `x ^ d = 1`.
 * `TauCeti.prod_one_sub_pow`: `∏_{i ∈ s} (1 - x ^ dᵢ) = (1 - x) ^ #s ∏_{i ∈ s} [dᵢ]_x` in any
   commutative ring.
 * `TauCeti.geom_sum_range_mul`: `[m n]_x = [m]_x [n]_{x ^ m}` in any semiring.
+* `TauCeti.geom_sum_eq_one_add_mul_of_pow_eq_zero`: if `x ^ n = 0`, then `S = 1 + x S` for
+  `S = ∑_{i < n} x ^ i`, in any semiring.
 * `TauCeti.sq_geom_sum_dvd_geom_sum_range_mul_sub`: `[m]_x ^ 2` divides `[m n]_x - n [m]_x` in
   any commutative ring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_of_coprime`: `[n]_x` divides `[n]_{x ^ c}` for `c` coprime
@@ -193,6 +197,13 @@ theorem sq_add_add_one_eq_zero_of_pow_three_eq_one {R : Type*} [Ring R] [NoZeroD
     Finset.sum_range_one, pow_zero, pow_one]
   abel
 
+/-- In a commutative ring without zero divisors, the roots of `T² + T + 1` are a root `ω` and its
+square, since `T² + T + 1 = (T - ω)(T - ω²)`. -/
+theorem sq_add_add_one_eq_zero_iff_eq_or_eq_sq {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {x : R} : x ^ 2 + x + 1 = 0 ↔ x = ω ∨ x = ω ^ 2 := by
+  have h : x ^ 2 + x + 1 = (x - ω) * (x - ω ^ 2) + (x + 1 - ω) * (ω ^ 2 + ω + 1) := by ring
+  rw [h, hω, mul_zero, add_zero, mul_eq_zero, sub_eq_zero, sub_eq_zero]
+
 /-- In a commutative ring without zero divisors and for `x ≠ 1`, a product of `x`-integers
 `∏_{d ∈ s} ∑_{i < d} x ^ i` is nonzero exactly when `x ^ d ≠ 1` for every `d ∈ s`. -/
 theorem prod_geom_sum_ne_zero_iff {R : Type*} [CommRing R] [NoZeroDivisors R] {x : R}
@@ -217,6 +228,14 @@ theorem geom_sum_range_mul {R : Type*} [Semiring R] (x : R) (m n : ℕ) :
   | succ n ih =>
     rw [Nat.mul_add_one, sum_range_add, ih, sum_range_succ, mul_add, ← pow_mul, sum_mul _ _ (x ^ _)]
     simp only [add_comm (m * n), pow_add]
+
+/-- If `x ^ n = 0`, the geometric sum `S = ∑_{i < n} x ^ i` satisfies `S = 1 + x * S`, in any
+semiring. -/
+theorem geom_sum_eq_one_add_mul_of_pow_eq_zero {R : Type*} [Semiring R] {x : R} {n : ℕ}
+    (hx : x ^ n = 0) : ∑ i ∈ range n, x ^ i = 1 + x * ∑ i ∈ range n, x ^ i := by
+  have h := geom_sum_succ' (x := x) (n := n)
+  rw [hx, zero_add, geom_sum_succ, add_comm] at h
+  exact h.symm
 
 /-- The `x`-integer `[m]_x` divides `[n]_{x ^ m} - n`, in any commutative ring. -/
 theorem geom_sum_dvd_geom_sum_pow_sub {R : Type*} [CommRing R] (x : R) (m n : ℕ) :

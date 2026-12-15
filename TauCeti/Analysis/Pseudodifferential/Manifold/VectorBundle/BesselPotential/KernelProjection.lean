@@ -144,22 +144,56 @@ variable {κ : Type*} [Fintype κ] (B : SquareChartPartition κ 𝓘(ℝ, Coordi
   (hp_top : p ≠ (∞ : ℝ≥0∞)) (s : ℝ)
 
 /-- The `L²` pairings with the smooth solutions of `Q v = 0`, as elements of `H^{s,p}(A)`. -/
-private def kerPairing : LinearMap.ker Q →ₗ[ℝ] A.besselPotentialSpace s p where
+def kerPairing : LinearMap.ker Q →ₗ[ℝ] A.besselPotentialSpace s p where
   toFun v := A.ofMemBesselPotential
     (memBesselPotential_integralInnerL A hP hPe hPQ hp hp_top s (LinearMap.mem_ker.1 v.property))
   map_add' v w := A.besselPotentialToDistribution_injective (by simp)
   map_smul' c v := A.besselPotentialToDistribution_injective (by simp)
 
-private theorem besselPotentialToDistribution_kerPairing (v : LinearMap.ker Q) :
+/-- The element `kerPairing A hP hPe hPQ hp hp_top s v` of `H^{s,p}(A)` represents the `L²`
+pairing with `v`. -/
+@[simp]
+theorem besselPotentialToDistribution_kerPairing (v : LinearMap.ker Q) :
     A.besselPotentialToDistribution s p (kerPairing A hP hPe hPQ hp hp_top s v) =
       BundleTest.integralInnerL μ (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) := by
   simp [kerPairing]
 
 /-- The pairings of `H^{s,p}(A)` with the smooth solutions of `Q v = 0`. -/
-private def kerPairingFunctional : LinearMap.ker Q →ₗ[ℝ] A.besselPotentialSpace s p →L[ℝ] ℝ where
+def kerPairingFunctional : LinearMap.ker Q →ₗ[ℝ] A.besselPotentialSpace s p →L[ℝ] ℝ where
   toFun v := A.besselPotentialPairing s p v
   map_add' v w := by ext u; simp
   map_smul' c v := by ext u; simp
+
+omit [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℂ V] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
+/-- `kerPairingFunctional A s v` is the pairing with `v`. -/
+@[simp]
+theorem kerPairingFunctional_apply (v : LinearMap.ker Q) (u : A.besselPotentialSpace s p) :
+    kerPairingFunctional A s v u = A.besselPotentialPairing s p v u := by
+  simp [kerPairingFunctional]
+
+include hμ in
+/-- **Nondegeneracy of the pairing on the smooth kernel of `Q`.** The pairing of the `L²` pairing
+with a smooth solution `v` of `Q v = 0` with `v` itself is `∫ ‖v‖² dμ`, so it vanishes only for
+`v = 0`. -/
+theorem eq_zero_of_kerPairingFunctional_kerPairing_eq_zero {v : LinearMap.ker Q}
+    (hv : kerPairingFunctional A s v (kerPairing A hP hPe hPQ hp hp_top s v) = 0) : v = 0 := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have : IsContinuousRiemannianBundle W F :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
+  refine Subtype.ext (ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
+    (ContMDiffSection.isClosed_tsupport _).isCompact ?_)
+  simpa [BundleTest.integralInnerL_apply] using hv
+
+include hμ in
+/-- The `L²` pairings with the smooth solutions of `Q v = 0` determine the solution. -/
+theorem kerPairing_injective : Function.Injective (kerPairing A hP hPe hPQ hp hp_top s) :=
+  (injective_iff_map_eq_zero _).2 fun _ hv ↦
+    eq_zero_of_kerPairingFunctional_kerPairing_eq_zero A hμ hP hPe hPQ hp hp_top s
+      (by rw [hv, map_zero])
 
 include hμ hE hF in
 /-- The `L²` pairings with the smooth kernel of `Q` and the elements `L²`-orthogonal to it are
@@ -169,17 +203,9 @@ private theorem isTopCompl_range_kerPairing :
       (⨅ v : LinearMap.ker Q, (A.besselPotentialPairing s p v).ker) := by
   have := hPe.finiteDimensional_ker_of_isFormalAdjoint hμ hE hF hP hPQ
   have : FiniteDimensional ℝ (LinearMap.ker Q) := Module.Finite.trans ℂ _
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have : IsContinuousRiemannianBundle W F :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  -- The pairing of a solution of `Q v = 0` with itself is `∫ ‖v‖² dμ`, which vanishes only at `0`.
   have h := isTopCompl_map_iInf_ker (D := kerPairing A hP hPe hPQ hp hp_top s)
-    (B := kerPairingFunctional A s (p := p)) (K := ⊤) fun v _ hv ↦ by
-      refine Subtype.ext (ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
-        (ContMDiffSection.isClosed_tsupport _).isCompact ?_)
-      simpa [kerPairingFunctional, besselPotentialToDistribution_kerPairing,
-        BundleTest.integralInnerL_apply] using hv
+    (B := kerPairingFunctional A s (p := p)) (K := ⊤) fun _ _ hv ↦
+      eq_zero_of_kerPairingFunctional_kerPairing_eq_zero A hμ hP hPe hPQ hp hp_top s hv
   rw [Submodule.map_top] at h
   convert h using 1
   ext u
@@ -216,7 +242,7 @@ private theorem eq_zero_of_mem_ker_of_mem_iInf {u : A.besselPotentialSpace s p}
 
 include hμ hE hF in
 /-- The transpose by `P` vanishes exactly on the `L²` pairings with the smooth kernel of `Q`. -/
-private theorem ker_eq_range_kerPairing :
+theorem ker_eq_range_kerPairing :
     (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top).ker =
       LinearMap.range (kerPairing A hP hPe hPQ hp hp_top s) := by
   have hc := isTopCompl_range_kerPairing A hμ hE hF hP hPe hPQ hp hp_top s

@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.ProfiniteRing
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.Topology.Algebra.Ring.Compact
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Operations
@@ -142,6 +143,14 @@ theorem isSMulRegular_natCast_p {M : Type*} [AddCommMonoid M] [Module ℤ_[p] M]
     [Module.IsTorsionFree ℤ_[p] M] : IsSMulRegular M (p : ℤ_[p]) :=
   .of_ne_zero (NeZero.ne _)
 
+/-- Scalar multiplication by `(p : ℤ_[p])` is injective on every `ℚ_p`-module: such a module has
+no `p`-torsion, whatever its `ℤ_p`-module structure. -/
+theorem isSMulRegular_natCast_p_of_module_padic {M : Type*} [AddCommGroup M] [Module ℤ_[p] M]
+    [Module ℚ_[p] M] : IsSMulRegular M (p : ℤ_[p]) := fun x y hxy ↦ by
+  have hp0 : (p : ℚ_[p]) ≠ 0 := NeZero.ne _
+  simp only [Nat.cast_smul_eq_nsmul ℤ_[p], ← Nat.cast_smul_eq_nsmul ℚ_[p]] at hxy
+  rw [← inv_smul_smul₀ hp0 x, hxy, inv_smul_smul₀ hp0 y]
+
 /-- `(p : ℤ_[p])` is a nonzerodivisor of `ℤ_p`. -/
 theorem isRegular_natCast_p : IsRegular (p : ℤ_[p]) :=
   .of_ne_zero' (NeZero.ne _)
@@ -204,11 +213,9 @@ theorem isUnit_natCast_of_coprime {n : ℕ} (h : p.Coprime n) : IsUnit (n : ℤ_
 
 /-- The order of a finite `ℓ`-group is a unit in `ℤ_p` for a prime `ℓ ≠ p`. -/
 theorem isUnit_natCard_of_isPGroup {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p) {S : Type*} [Group S]
-    [Finite S] (hS : IsPGroup ℓ S) : IsUnit (Nat.card S : ℤ_[p]) := by
-  obtain ⟨e, he⟩ := hS.exists_card_eq
-  rw [he, Nat.cast_pow]
-  exact (isUnit_natCast_of_coprime
-    ((Nat.coprime_primes Fact.out Fact.out).mpr (Ne.symm hℓ))).pow e
+    [Finite S] (hS : IsPGroup ℓ S) : IsUnit (Nat.card S : ℤ_[p]) :=
+  hS.isUnit_natCard
+    (isUnit_natCast_of_coprime ((Nat.coprime_primes Fact.out Fact.out).mpr (Ne.symm hℓ)))
 
 /-- Every prime number `ℓ` is a unit in `ℤ_p` or generates a maximal ideal of `ℤ_p`: it is a unit
 for `ℓ ≠ p` and generates the maximal ideal for `ℓ = p`. -/
@@ -386,7 +393,7 @@ theorem unitsPowCharacter_ne_one {k : ℕ} (hk : 0 < k) : unitsPowCharacter p k 
   intro h
   obtain ⟨a, ha⟩ := isUnit_one_add_of_dvd (dvd_refl (p : ℤ_[p]))
   have hpow := congrArg (fun κ : ℤ_[p]ˣ →ₜ* ℤ_[p] => κ a) h
-  simp only [unitsPowCharacter_apply, ha, ContinuousMonoidHom.coe_one, Pi.one_apply] at hpow
+  simp only [unitsPowCharacter_apply, ha, FunLike.coe_one, Pi.one_apply] at hpow
   have h1 : (1 + p) ^ k = 1 := by exact_mod_cast hpow
   exact (Nat.one_lt_pow hk.ne' (by have := (Fact.out : p.Prime).pos; omega)).ne' h1
 

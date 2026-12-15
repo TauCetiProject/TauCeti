@@ -8,7 +8,11 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.Linarith
@@ -35,7 +39,9 @@ For a fixed positive lower index, `n.choose k` itself tends to infinity with `n`
 
 When the lower index is a sufficiently small fraction of the upper index, any fixed
 exponential rate bounds the binomial coefficient times a fixed base to the lower index. Every
-tail of the binomial sum, being at most the full sum `2 ^ n`, is at most `exp n`.
+tail of the binomial sum, being at most the full sum `2 ^ n`, is at most `exp n`. Combined with
+Stirling's lower bound for `k!`, the binomial coefficients of `(Y + a) ^ (k l) / k! ^ l` are at most
+`(e a / k) ^ (k l)` when `k ≤ a`.
 
 ## Main results
 
@@ -43,12 +49,16 @@ tail of the binomial sum, being at most the full sum `2 ^ n`, is at most `exp n`
   infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
   coefficient along an asymptotically proportional sequence.
+* `TauCeti.tendsto_sqrt_choose_div_choose` — the square root of the ratio of fixed-order
+  binomial coefficients tends to `1` when their upper indices are asymptotic to the index.
 * `TauCeti.tendsto_choose_mul_div_choose_of_tendsto_div` — the resulting limit of the ratio
   of products of normalized binomial coefficients, as in the hypergeometric-to-binomial limit.
 * `TauCeti.exists_pos_choose_mul_pow_le_exp` — an exponential bound for weighted binomial
   coefficients at small index ratios.
 * `TauCeti.sum_range_choose_add_le_exp` — every tail `∑_{j ≥ c} n.choose j` of the binomial sum
   is at most `exp n`.
+* `TauCeti.inv_factorial_pow_mul_pow_mul_choose_le` — the bound
+  `(k l choose m) a ^ (k l - m) / k! ^ l ≤ (e a / k) ^ (k l)` for `k ≤ a`.
 -/
 
 public section
@@ -88,6 +98,24 @@ theorem tendsto_choose_div_pow_of_tendsto_div {α 𝕜 : Type*} [Field 𝕜] [Ch
     ← sub_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
   ring
 
+
+/-- The square root of the ratio of fixed-order binomial coefficients tends to `1` when
+both upper indices are asymptotic to the natural index. -/
+theorem tendsto_sqrt_choose_div_choose {k e : ℕ → ℕ}
+    (hk : Tendsto (fun l ↦ (k l : ℝ) / l) atTop (𝓝 1))
+    (he : Tendsto (fun l ↦ (e l : ℝ) / l) atTop (𝓝 1)) (n : ℕ) :
+    Tendsto (fun l ↦ √(((k l + n).choose n : ℝ) / (e l).choose n)) atTop (𝓝 1) := by
+  have hinv : Tendsto (fun l : ℕ ↦ ((l : ℝ))⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
+  have hkn : Tendsto (fun l ↦ ((k l + n : ℕ) : ℝ) / l) atTop (𝓝 1) := by
+    have h := hk.add (hinv.const_mul (n : ℝ))
+    rw [mul_zero, add_zero] at h
+    exact h.congr fun l ↦ by rw [Nat.cast_add, add_div, div_eq_mul_inv (n : ℝ)]
+  have h := ((tendsto_choose_div_pow_of_tendsto_div hkn hinv n).div
+    (tendsto_choose_div_pow_of_tendsto_div he hinv n) (by positivity)).sqrt
+  rw [div_self (by positivity), Real.sqrt_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with l hl
+  rw [Pi.div_apply, div_div_div_cancel_right₀ (pow_ne_zero n (Nat.cast_ne_zero.2 hl))]
 
 /-- If the marked proportion `K N / N` tends to `p`, the product of the normalized marked and
 unmarked binomial coefficients, divided by the normalized total one, tends to the corresponding
@@ -181,5 +209,62 @@ theorem sum_range_choose_add_le_exp (n c : ℕ) :
         · have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
           simpa only [div_mul_cancel₀ _ hn', ← Real.exp_natCast_mul, mul_one] using
             (Real.sum_choose_le_exp_pow (d := n) (m := n) le_rfl)
+
+/-- For `k ≤ a`, every coefficient `(k l choose m) a ^ (k l - m) / k! ^ l` of
+`(Y + a) ^ (k l) / k! ^ l` is at most `(e a / k) ^ (k l)`. This combines
+`(k l choose m) ≤ k ^ m l ^ m / m! ≤ k ^ m e ^ l` with Stirling's lower bound, which gives
+`e / k! ≤ (e / k) ^ k`. For `k = 0` the right side is `1` and the bound is trivial. -/
+theorem inv_factorial_pow_mul_pow_mul_choose_le {k l m : ℕ} {a : ℝ} (hka : (k : ℝ) ≤ a) :
+    ((k.factorial : ℝ)⁻¹) ^ l * (a ^ (k * l - m) * ((k * l).choose m : ℝ)) ≤
+      (Real.exp 1 * a / k) ^ (k * l) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · rcases m with _ | m <;> simp
+  have hk' : (0 : ℝ) < k := Nat.cast_pos.mpr hk
+  have ha : 0 < a := hk'.trans_le hka
+  rcases lt_or_ge (k * l) m with hm | hm
+  · rw [Nat.choose_eq_zero_of_lt hm, Nat.cast_zero, mul_zero, mul_zero]
+    positivity
+  -- `(k l choose m) a ^ (k l - m) ≤ e ^ l a ^ (k l)`, from `(k l) ^ m / m! = k ^ m l ^ m / m!`.
+  have hchoose : a ^ (k * l - m) * ((k * l).choose m : ℝ) ≤ Real.exp l * a ^ (k * l) := by
+    calc a ^ (k * l - m) * ((k * l).choose m : ℝ)
+        ≤ a ^ (k * l - m) * (k ^ m * Real.exp l) := by
+          gcongr
+          calc ((k * l).choose m : ℝ) ≤ ((k * l : ℕ) : ℝ) ^ m / m.factorial :=
+                Nat.choose_le_pow_div m _
+            _ = k ^ m * ((l : ℝ) ^ m / m.factorial) := by push_cast; ring
+            _ ≤ k ^ m * Real.exp l := by
+              gcongr
+              exact Real.pow_div_factorial_le_exp _ (Nat.cast_nonneg l) m
+      _ ≤ a ^ (k * l - m) * a ^ m * Real.exp l := by
+          rw [← mul_assoc]
+          gcongr
+      _ = Real.exp l * a ^ (k * l) := by rw [← pow_add, Nat.sub_add_cancel hm, mul_comm]
+  -- Stirling's formula gives `e / k! ≤ (e / k) ^ k`.
+  have hstirling : Real.exp 1 / k.factorial ≤ (Real.exp 1 / k) ^ k := by
+    rw [div_le_iff₀ (by positivity)]
+    rcases Nat.lt_or_ge k 2 with hk2 | hk2
+    · obtain rfl : k = 1 := by omega
+      simp
+    have he : Real.exp 1 ≤ √(2 * Real.pi * k) := by
+      rw [Real.le_sqrt (Real.exp_pos 1).le (by positivity)]
+      have h3 := Real.exp_one_lt_three
+      have hπ := Real.pi_gt_three
+      have hk2' : (2 : ℝ) ≤ k := by exact_mod_cast hk2
+      nlinarith [Real.exp_pos 1]
+    calc Real.exp 1 ≤ √(2 * Real.pi * k) := he
+      _ = (Real.exp 1 / k) ^ k * (√(2 * Real.pi * k) * (k / Real.exp 1) ^ k) := by
+          rw [mul_left_comm, ← mul_pow, div_mul_div_comm, mul_comm (Real.exp 1) (k : ℝ),
+            div_self (by positivity), one_pow, mul_one]
+      _ ≤ (Real.exp 1 / k) ^ k * k.factorial := by
+          gcongr
+          exact Stirling.le_factorial_stirling k
+  calc ((k.factorial : ℝ)⁻¹) ^ l * (a ^ (k * l - m) * ((k * l).choose m : ℝ))
+      ≤ ((k.factorial : ℝ)⁻¹) ^ l * (Real.exp l * a ^ (k * l)) := by gcongr
+    _ = (Real.exp 1 / k.factorial) ^ l * a ^ (k * l) := by
+        rw [← Real.exp_one_pow, div_eq_mul_inv, mul_pow]
+        ring
+    _ ≤ ((Real.exp 1 / k) ^ k) ^ l * a ^ (k * l) := by gcongr
+    _ = (Real.exp 1 * a / k) ^ (k * l) := by
+        rw [← pow_mul, mul_div_right_comm, mul_pow]
 
 end TauCeti

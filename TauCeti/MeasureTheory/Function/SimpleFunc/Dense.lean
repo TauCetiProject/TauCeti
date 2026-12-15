@@ -41,12 +41,12 @@ representative.
   in a proper normed group.
 * `MeasureTheory.SimpleFunc.memLp_of_support_subset` — a simple function supported in a set of
   finite measure lies in every `Lᵖ`.
-* `MeasureTheory.SimpleFunc.integrable_toLp` — the class in `Lᵖ`, `0 < p < ∞`, of a simple
+* `MeasureTheory.SimpleFunc.integrable_toLp` — the class in `Lᵖ`, `p < ∞`, of a simple
   function is integrable.
 * `MeasureTheory.SimpleFunc.eLpNorm_eq_top_of_not_memLp` — a simple function outside `Lᵖ` for one
   exponent `p` has infinite `L^q` norm for every `0 < q < ∞`.
 * `MeasureTheory.Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top` — a simple function of `Lᵖ`,
-  `0 < p < ∞`, lies in every `Lʳ`.
+  `p < ∞`, lies in every `Lʳ`.
 * `MeasureTheory.Lp.simpleFunc.memLp_of_ne_top` — the same statement for the function itself.
 * `MeasureTheory.Lp.dense_setOf_memLp` — for `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in
   `Lʳ` are dense in `Lᵖ`.
@@ -190,11 +190,11 @@ theorem memLp_of_support_subset {p : ℝ≥0∞} {f : SimpleFunc α E} {T : Set 
     have hwT : f ⁻¹' {w} ⊆ T := fun x hx ↦ hfT fun h ↦ hw ((mem_singleton_iff.1 hx).symm.trans h)
     exact (measure_mono hwT).trans_lt hμT.lt_top
 
-/-- The class in `Lᵖ`, `0 < p < ∞`, of a simple function is integrable: a simple function in `Lᵖ`
+/-- The class in `Lᵖ`, `p < ∞`, of a simple function is integrable: a simple function in `Lᵖ`
 has support of finite measure. -/
-theorem integrable_toLp {p : ℝ≥0∞} {f : SimpleFunc α E} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+theorem integrable_toLp {p : ℝ≥0∞} {f : SimpleFunc α E} (hp : p ≠ ∞)
     (hf : MemLp f p μ) : Integrable (hf.toLp f) μ :=
-  ((memLp_iff_integrable hp0 hp).1 hf).congr hf.coeFn_toLp.symm
+  ((memLp_iff_integrable hp).1 hf).congr hf.coeFn_toLp.symm
 
 /-- A simple function outside `Lᵖ` for one exponent `p` has infinite `L^q` norm for every
 `0 < q < ∞`. -/
@@ -202,35 +202,33 @@ theorem eLpNorm_eq_top_of_not_memLp {p q : ℝ≥0∞} {f : SimpleFunc α E} (hq
     (hq : q ≠ ∞) (hf : ¬MemLp f p μ) : eLpNorm f q μ = ∞ := by
   by_contra h
   refine hf ?_
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 f.aestronglyMeasurable
   rcases eq_or_ne p ∞ with rfl | hp
   · exact f.memLp_top μ
-  exact (SimpleFunc.memLp_iff hp0 hp).2
-    ((SimpleFunc.memLp_iff hq0 hq).1 (MeasureTheory.memLp_iff.2 (Ne.lt_top h)))
+  exact (SimpleFunc.memLp_iff hp).2
+    ((SimpleFunc.memLp_iff hq).1 ((memLp_iff_eLpNorm_of_ne_zero hq0).2 (Ne.lt_top h)))
 
 end SimpleFunc
 
-/-- A simple function of `Lᵖ`, `0 < p < ∞`, has support of finite measure, so it lies in every
+/-- A simple function of `Lᵖ`, `p < ∞`, has support of finite measure, so it lies in every
 `Lʳ`. -/
 theorem Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top {E : Type*} [NormedAddCommGroup E]
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
+    {p : ℝ≥0∞} (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
     MemLp (Lp.simpleFunc.toSimpleFunc f) r μ :=
   SimpleFunc.memLp_of_finite_measure_preimage r <|
-    SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp _ (Lp.simpleFunc.memLp f)
+    SimpleFunc.measure_preimage_lt_top_of_memLp hp _ (Lp.simpleFunc.memLp f)
 
-/-- A simple function of `Lᵖ`, `0 < p < ∞`, lies in every `Lʳ` as a function. -/
+/-- A simple function of `Lᵖ`, `p < ∞`, lies in every `Lʳ` as a function. -/
 theorem Lp.simpleFunc.memLp_of_ne_top {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
+    (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
     MemLp (f : α → E) r μ :=
-  (memLp_toSimpleFunc_of_ne_top hp0 hp r f).ae_eq (toSimpleFunc_eq_toFun f)
+  (memLp_toSimpleFunc_of_ne_top hp r f).ae_eq (toSimpleFunc_eq_toFun f)
 
 /-- For `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in `Lʳ` are dense in `Lᵖ`: they contain
 the simple functions. -/
 theorem Lp.dense_setOf_memLp {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ∞) (r : ℝ≥0∞) : Dense {f : Lp E p μ | MemLp f r μ} :=
   (Lp.simpleFunc.denseRange hp).mono <| range_subset_iff.2 <|
-    Lp.simpleFunc.memLp_of_ne_top (zero_lt_one.trans_le Fact.out).ne' hp r
+    Lp.simpleFunc.memLp_of_ne_top hp r
 
 /-- Two continuous semilinear maps out of `Lᵖ`, `1 ≤ p < ∞`, that agree on `Lᵖ ∩ Lʳ` are
 equal, because the simple functions of `Lᵖ` lie in `Lʳ` and are dense in `Lᵖ`. -/
@@ -276,7 +274,8 @@ theorem SimpleFunc.tendsto_eLpNorm_approxOn_range [SeminormedAddGroup E] [Measur
       (eLpNorm_exponent_zero (hgm n)).trans_le zero_le)
   by_cases hφp : MemLp φ p μ
   swap
-  · exact le_top.trans_eq (top_unique (not_lt.1 (MeasureTheory.memLp_iff.not.1 hφp))).symm
+  · exact le_top.trans_eq
+      (top_unique (not_lt.1 ((memLp_iff_eLpNorm_of_ne_zero hp0).not.1 hφp))).symm
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   have hle (n : ℕ) (x : α) : ‖g n x‖ₑ ≤ 2 * ‖φ x‖ₑ :=
     SimpleFunc.eNorm_approxOn_zero_le hφ (by simp) x n
@@ -284,7 +283,8 @@ theorem SimpleFunc.tendsto_eLpNorm_approxOn_range [SeminormedAddGroup E] [Measur
   have hfin : ∫⁻ x, (2 * ‖φ x‖ₑ) ^ p.toReal ∂μ ≠ ∞ := by
     simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hp'.le]
     rw [lintegral_const_mul' _ _ h2]
-    exact ENNReal.mul_ne_top h2 (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hφp).ne
+    exact ENNReal.mul_ne_top h2
+      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hφp.eLpNorm_lt_top).ne
   have h := tendsto_lintegral_of_dominated_convergence (μ := μ)
     (F := fun n x ↦ ‖g n x‖ₑ ^ p.toReal) (fun x ↦ (2 * ‖φ x‖ₑ) ^ p.toReal)
     (fun n ↦ (g n).measurable.eNorm.pow_const _)
@@ -335,7 +335,7 @@ theorem MemLp.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm [SeminormedAddCo
     TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (f := fun n ↦ ⇑(g n)) (g := φ) hr
       (.of_forall fun n ↦ (g n).aestronglyMeasurable) hφr
       (.of_forall fun n ↦ .of_forall (hgφ n)) (.of_forall hg)
-  refine ⟨g, fun n ↦ hφr.of_le_mul' (c := 2) (g n).aestronglyMeasurable (.of_forall fun x ↦
+  refine ⟨g, fun n ↦ hφr.of_eNorm_le_mul (c := 2) (g n).aestronglyMeasurable (.of_forall fun x ↦
     SimpleFunc.eNorm_approxOn_zero_le hφ (by simp) x n), ?_, fun p ↦ ?_⟩
   · exact hsub.congr fun n ↦ eLpNorm_congr_ae (EventuallyEq.rfl.sub hfφ.symm)
   rw [eLpNorm_congr_ae hfφ]

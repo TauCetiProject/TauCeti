@@ -187,26 +187,21 @@ private lemma terminatingSum_mul_eq_sum (n : ℕ) (a b c d : K)
       (-1) ^ n * ∑ m ∈ Finset.range (n + 1), (n.choose m : K) * (ascPochhammer K m).eval a *
         (ascPochhammer K m).eval b * (ascPochhammer K (n - m)).eval (1 - n - c) *
         (ascPochhammer K (n - m)).eval (d + m) := by
-  rw [terminatingSum_def, sum_mul, mul_sum]
+  have h := terminatingSum_neg_natCast_cons_mul_prod n [a, b] [c, d]
+    (by simpa using mul_ne_zero hc hd)
+  simp only [map_cons, map_nil, prod_cons, prod_nil, mul_one] at h
+  rw [h, mul_sum]
   refine sum_congr rfl fun m hm => ?_
   have hmn : m ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hm)
-  -- `(c)ₘ (1 − n − c)ₙ₋ₘ = (−1)ⁿ⁻ᵐ (c)ₙ` and `(d)ₙ = (d)ₘ (d + m)ₙ₋ₘ`
-  have hcn := TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub c hmn
-  have hsplit (y : K) : (ascPochhammer K n).eval y =
-      (ascPochhammer K m).eval y * (ascPochhammer K (n - m)).eval (y + m) := by
-    rw [← TauCeti.ascPochhammer_add_eval, Nat.add_sub_cancel' hmn]
-  have hcm : (ascPochhammer K m).eval c ≠ 0 := left_ne_zero_of_mul (hsplit c ▸ hc)
-  have hdm : (ascPochhammer K m).eval d ≠ 0 := left_ne_zero_of_mul (hsplit d ▸ hd)
-  have hfac : (m.factorial : K) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
+  -- `(1 − n − c)ₙ₋ₘ = (−1)ⁿ⁻ᵐ (c + m)ₙ₋ₘ`
+  have hr := TauCeti.ascPochhammer_eval_one_sub_sub_add (c + m) n m
+  rw [show 1 - (c + m) - n + (m : K) = 1 - n - c by ring] at hr
   have hsign : (-1 : K) ^ n = (-1) ^ m * (-1) ^ (n - m) := by
     rw [← pow_add, Nat.add_sub_cancel' hmn]
-  have hσ := TauCeti.neg_one_pow_mul_neg_one_pow (α := K) (n - m)
-  simp only [map_cons, map_nil, prod_cons, prod_nil, mul_one]
-  rw [hsplit d, hsign, TauCeti.ascPochhammer_eval_neg_natCast]
-  field_simp
-  linear_combination (-((n.choose m : K) * (ascPochhammer K m).eval a *
-    (ascPochhammer K m).eval b * (ascPochhammer K (n - m)).eval (d + m))) *
-      ((-1) ^ (n - m) * hcn + (ascPochhammer K n).eval c * hσ)
+  rw [hr, hsign]
+  linear_combination (-((-1) ^ m * (n.choose m : K) * (ascPochhammer K m).eval a *
+    (ascPochhammer K m).eval b * (ascPochhammer K (n - m)).eval (c + m) *
+    (ascPochhammer K (n - m)).eval (d + m))) * TauCeti.neg_one_pow_mul_neg_one_pow (α := K) (n - m)
 
 /-- **The Pfaff–Saalschütz sum** (DLMF 16.4.3): for `n : ℕ` and parameters in a field of
 characteristic zero with `c + d = a + b + 1 − n`, `(c)ₙ ≠ 0` and `(d)ₙ ≠ 0`,

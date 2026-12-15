@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.Data.Set.Lattice.Order
 
 /-!
 # Ranges and equality loci of group homomorphisms
@@ -15,9 +16,12 @@ invariance of the range of a group homomorphism under precomposition with a surj
 commutativity of the range as pairwise commutation of values, the compatibility of ranges and
 kernels with a commutative square, the range and kernel of the pointwise inverse of a homomorphism
 into a commutative group, the kernel of a pointwise product of homomorphisms, the kernel of a
-homomorphism into a product, and the homomorphism between the ranges of two homomorphisms out of the
-same group when the first kernel lies in the second, an isomorphism when the kernels are equal (from
-the codomain of the first when it is surjective).
+homomorphism into a product, the kernel of a homomorphism into `Multiplicative A` as an additive
+homomorphism, componentwise kernel subgroups `MonoidHom.kerOn` (with their lattice laws and
+invariance under compatible endomorphisms `MonoidHom.map_mem_kerOn_compl`), and the homomorphism
+between the ranges of two homomorphisms out of the same group when the first kernel lies in the
+second, an isomorphism when the kernels are equal (from the codomain of the first when it is
+surjective).
 
 ## Main results
 
@@ -40,6 +44,13 @@ the codomain of the first when it is surjective).
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
+* `MonoidHom.ker_toAdditiveLeft`: the kernel of `f : G →* Multiplicative A` viewed as an additive
+  homomorphism is its kernel viewed as an additive subgroup.
+* `MonoidHom.kerOn`, `MonoidHom.mem_kerOn`, `MonoidHom.kerOn_anti`, `MonoidHom.kerOn_empty`,
+  `MonoidHom.kerOn_union`, `MonoidHom.kerOn_iUnion`: componentwise kernel subgroup
+  `⨅ i ∈ S, (p i).ker` and its lattice laws.
+* `MonoidHom.map_mem_kerOn_compl`: an endomorphism `τ` compatible with `p` along `π` preserves
+  `kerOn p Sᶜ` for any `π`-backward-invariant set `S`.
 * `MonoidHom.rangeHom`: for `f : C →* N` and `g : C →* N'` with `f.ker ≤ g.ker`, the
   homomorphism `f.range →* g.range` sending `f c` to `g c`.
 * `MonoidHom.rangeEquivRange`: for `f.ker = g.ker`, the isomorphism `f.range ≃* g.range` sending
@@ -157,6 +168,64 @@ theorem ker_pi {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)] (f : �
     (MonoidHom.pi f).ker = ⨅ i, (f i).ker := by
   ext x
   simp [mem_ker, Subgroup.mem_iInf, funext_iff]
+
+/-- The kernel of `f : G →* Multiplicative A`, viewed as an additive homomorphism
+`Additive G →+ A`, is the kernel of `f` viewed as an additive subgroup. This is the
+`toAdditiveLeft` version of `MonoidHom.coe_toAdditive_ker`. -/
+@[simp]
+theorem ker_toAdditiveLeft {A : Type*} [AddZeroClass A] (f : G →* Multiplicative A) :
+    (MonoidHom.toAdditiveLeft f).ker = Subgroup.toAddSubgroup f.ker :=
+  rfl
+
+/-- The subgroup of elements annihilated by every component homomorphism `p i` for `i ∈ S`. -/
+def kerOn {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (S : Set ι) : Subgroup G :=
+  ⨅ i ∈ S, (p i).ker
+
+/-- `kerOn p S` is the infimum of `(p i).ker` over `i ∈ S`. -/
+theorem kerOn_eq_iInf {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (S : Set ι) : kerOn p S = ⨅ i ∈ S, (p i).ker :=
+  (rfl)
+
+/-- Every `kerOn p S` is a normal subgroup of `G`. -/
+instance kerOn_normal {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (S : Set ι) : (kerOn p S).Normal :=
+  Subgroup.normal_iInf_normal fun _ ↦ Subgroup.normal_iInf_normal fun _ ↦ inferInstance
+
+/-- An element lies in `kerOn p S` iff its `i`-th component is `1` for all `i ∈ S`. -/
+@[simp]
+theorem mem_kerOn {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    {p : ∀ i : ι, G →* H i} {S : Set ι} {g : G} : g ∈ kerOn p S ↔ ∀ i ∈ S, p i g = 1 := by
+  simp [kerOn, Subgroup.mem_iInf, mem_ker]
+
+/-- `kerOn` is antitone in the set of components. -/
+theorem kerOn_anti {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) : Antitone (kerOn p) :=
+  fun _ _ hST ↦ iInf_le_iInf_of_subset hST
+
+/-- `kerOn` on the empty set is the whole group. -/
+@[simp]
+theorem kerOn_empty {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) : kerOn p ∅ = ⊤ := by
+  simp [kerOn]
+
+/-- `kerOn` turns binary unions into subgroup intersections. -/
+theorem kerOn_union {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (S T : Set ι) : kerOn p (S ∪ T) = kerOn p S ⊓ kerOn p T :=
+  iInf_union
+
+/-- `kerOn` turns indexed unions into subgroup infima. -/
+theorem kerOn_iUnion {ι α : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (U : α → Set ι) : kerOn p (⋃ a, U a) = ⨅ a, kerOn p (U a) :=
+  iInf_iUnion U (fun i ↦ (p i).ker)
+
+/-- If `(p (π i)).ker ≤ (p i).ker.comap τ` and `S` is `π`-backward-invariant (`π ⁻¹' S ⊆ S`), then
+`τ` maps `kerOn p Sᶜ` into itself. -/
+theorem map_mem_kerOn_compl {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    {p : ∀ i : ι, G →* H i} {τ : G →* G} {π : ι → ι}
+    (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S : Set ι} (hS : π ⁻¹' S ⊆ S) {t : G}
+    (ht : t ∈ kerOn p Sᶜ) : τ t ∈ kerOn p Sᶜ :=
+  mem_kerOn.mpr fun i hi ↦ hp i (mem_kerOn.mp ht (π i) (fun h ↦ hi (hS h)))
 
 section rangeEquivRange
 

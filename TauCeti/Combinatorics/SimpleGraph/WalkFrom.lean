@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Data.Fin.Tuple.Take
+public import Mathlib.Logic.Equiv.Fin.Rotate
+import Mathlib.Combinatorics.SimpleGraph.Walk.Operations
+import Mathlib.Data.List.ChainOfFn
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Walks recorded as vertex sequences
@@ -26,11 +30,20 @@ decidable subset of a finite function type.
 * `SimpleGraph.isWalkFrom_snoc`: a walk extended by one vertex is a walk exactly when the new
   vertex is adjacent to the old endpoint.
 * `SimpleGraph.IsWalkFrom.take`: any prefix of a walk from `v₀` is a walk from `v₀`.
+* `SimpleGraph.IsWalkFrom.exists_walk`: a vertex sequence that is a walk from `v₀` is the vertex
+  sequence of a walk `G.Walk` of the same length.
 * `SimpleGraph.IsWalkFrom.update`: moving an interior vertex of a walk whose neighbouring positions
   carry the same vertex to another neighbour of that vertex gives a walk.
 * `SimpleGraph.IsWalkFrom.le_add_nsmul_of_adj_le_add`: if each step increases a function with
   values in an ordered additive commutative monoid by at most `d`, then `i` steps increase it by at
   most `i • d`.
+* `SimpleGraph.Walk.ofFnCyclic`, `SimpleGraph.Walk.getVert_ofFnCyclic`,
+  `SimpleGraph.Walk.length_ofFnCyclic`: a sequence `a : Fin (k + 1) → V` whose consecutive
+  entries are adjacent, cyclically, is the vertex sequence of the closed walk
+  `a 0, a 1, …, a k, a 0` of length `k + 1`.
+* `SimpleGraph.Walk.getVert_finRotate`, `SimpleGraph.Walk.sigma_eq_of_getVert_eq`: along a closed
+  walk of length `k + 1`, the vertex after position `i` is the one at the rotated position, and
+  such a walk is determined by its first `k + 1` vertices.
 * `SimpleGraph.card_isWalkFrom_eq_adjMatrix_pow_apply`: the walks from `v₀` to `v` with `n` steps
   are counted by the entry of the `n`-th power of the adjacency matrix.
 -/
@@ -137,6 +150,74 @@ theorem IsWalkFrom.le_add_nsmul_of_adj_le_add {A : Type*} [AddCommMonoid A] [Pre
     calc f (s j.succ) ≤ f (s j.castSucc) + d := hf (hs.2 j)
       _ ≤ f v₀ + j.castSucc.val • d + d := by gcongr
       _ = f v₀ + j.succ.val • d := by rw [Fin.val_castSucc, Fin.val_succ, succ_nsmul, add_assoc]
+
+/-- A vertex sequence that is a walk from `v₀` with `m` steps is the vertex sequence of a walk
+`G.Walk v₀ (s (Fin.last m))` of length `m`. -/
+theorem IsWalkFrom.exists_walk {m : ℕ} {s : Fin (m + 1) → V} (hs : IsWalkFrom G v₀ s) :
+    ∃ p : G.Walk v₀ (s (Fin.last m)), p.length = m ∧ ∀ i : Fin (m + 1), p.getVert i = s i := by
+  -- the walk through the list of the vertices of `s`
+  let p := Walk.ofSupport (List.ofFn s) (by simp)
+    (List.isChain_ofFn.2 fun i hi => hs.2 ⟨i, by omega⟩)
+  have hl : p.length = m := by simp [p, Walk.length_ofSupport]
+  refine ⟨p.copy (by simp [hs.1]) (by rw [List.getLast_ofFn]; congr 1), by simp [hl], fun i => ?_⟩
+  rw [Walk.getVert_copy, Walk.getVert_eq_support_getElem _ (by omega)]
+  simp only [p, Walk.support_ofSupport, List.getElem_ofFn]
+
+namespace Walk
+
+/-- Along a closed walk of length `k + 1`, the vertex after position `i` is the vertex at the
+rotated position. -/
+theorem getVert_finRotate {u : V} {k : ℕ} {p : G.Walk u u} (hp : p.length = k + 1)
+    (i : Fin (k + 1)) : p.getVert (finRotate (k + 1) i) = p.getVert (i + 1) := by
+  rw [coe_finRotate]
+  split_ifs with h
+  · rw [h, Fin.val_last, ← hp, Walk.getVert_length, Walk.getVert_zero]
+  · rfl
+
+/-- The closed walk through the vertices `a 0, a 1, …, a k, a 0` of a sequence whose consecutive
+entries are adjacent, cyclically. -/
+def ofFnCyclic {k : ℕ} (a : Fin (k + 1) → V)
+    (ha : ∀ i, G.Adj (a i) (a (finRotate (k + 1) i))) : G.Walk (a 0) (a 0) :=
+  (Walk.ofSupport (List.ofFn fun j : Fin (k + 2) ↦ a ⟨j % (k + 1), Nat.mod_lt _ k.succ_pos⟩)
+    (mt List.ofFn_eq_nil_iff.1 (Nat.succ_ne_zero _)) (List.isChain_iff_getElem.2 fun j hj ↦ by
+      rw [List.length_ofFn] at hj
+      rw [List.getElem_ofFn, List.getElem_ofFn]
+      convert ha ⟨j, by omega⟩ using 1
+      · simp only [Nat.mod_eq_of_lt (by omega : j < k + 1)]
+      · exact congrArg a (Fin.iterate_finRotate_apply 1 ⟨j, by omega⟩).symm)).copy
+    (by rw [List.head_ofFn]; exact congrArg a (Fin.ext (by simp)))
+    (by rw [List.getLast_ofFn]; exact congrArg a (Fin.ext (by simp)))
+
+/-- The vertex at position `i ≤ k` of `Walk.ofFnCyclic a` is `a i`. -/
+@[simp]
+theorem getVert_ofFnCyclic {k : ℕ} (a : Fin (k + 1) → V)
+    (ha : ∀ i, G.Adj (a i) (a (finRotate (k + 1) i))) (i : Fin (k + 1)) :
+    (ofFnCyclic a ha).getVert i = a i := by
+  rw [ofFnCyclic, Walk.getVert_copy, Walk.getVert_eq_support_getElem _
+    (by rw [Walk.length_ofSupport, List.length_ofFn]; omega)]
+  simp only [Walk.support_ofSupport, List.getElem_ofFn, Nat.mod_eq_of_lt i.isLt]
+
+/-- The walk `Walk.ofFnCyclic a` has length `k + 1`. -/
+@[simp]
+theorem length_ofFnCyclic {k : ℕ} (a : Fin (k + 1) → V)
+    (ha : ∀ i, G.Adj (a i) (a (finRotate (k + 1) i))) : (ofFnCyclic a ha).length = k + 1 := by
+  rw [ofFnCyclic, Walk.length_copy, Walk.length_ofSupport, List.length_ofFn]
+  omega
+
+/-- A closed walk of length `k + 1` is determined, together with its base vertex, by its first
+`k + 1` vertices. -/
+theorem sigma_eq_of_getVert_eq {k : ℕ} {u u' : V} {p : G.Walk u u} {q : G.Walk u' u'}
+    (hp : p.length = k + 1) (hq : q.length = k + 1)
+    (h : ∀ i : Fin (k + 1), p.getVert i = q.getVert i) :
+    (⟨u, p⟩ : Σ w, G.Walk w w) = ⟨u', q⟩ := by
+  obtain rfl : u = u' := by simpa using h 0
+  refine congrArg (Sigma.mk u) (Walk.ext_getVert_le_length (hp.trans hq.symm) ?_)
+  intro j hj
+  by_cases hjk : j < k + 1
+  · exact h ⟨j, hjk⟩
+  · rw [p.getVert_of_length_le (by omega), q.getVert_of_length_le (by omega)]
+
+end Walk
 
 /-- **Counting walks by powers of the adjacency matrix.** The number of walks in `G` from `v₀`
 with `n` steps that end at `v` is the entry at `v₀` and `v` of the `n`-th power of the adjacency
