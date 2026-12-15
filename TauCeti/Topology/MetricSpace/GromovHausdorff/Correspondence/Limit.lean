@@ -60,8 +60,12 @@ theorem exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
     exact abs_dist_sub_dist_lt_of_distortion_lt (hg i p.1) (hg i p.2) hi
   obtain ⟨U, hU, e, he, hpoint⟩ := exists_isometric_ultrafilter_limit g
     (fun x y ↦ hdist.tendsto_at (x, y))
+  have hdistU : TendstoUniformly (fun i ↦ fun p : X × X ↦ dist (g i p.1) (g i p.2))
+      (fun p ↦ dist p.1 p.2) (U : Filter ι) :=
+    tendstoUniformly_iff_tendstoUniformlyOnFilter.mpr
+      ((tendstoUniformly_iff_tendstoUniformlyOnFilter.mp hdist).mono_left hU)
   have hunif : TendstoUniformly g e (U : Filter ι) :=
-    he.tendstoUniformly_of_distortion_and_pointwise hpoint (fun s hs ↦ hU (hdist s hs))
+    he.tendstoUniformly_of_distortion_and_pointwise hpoint hdistU
   have hsurj : Function.Surjective e := fun y ↦
     he.continuous.mem_range_of_uniform_limit_and_approximation hunif fun ε hε ↦ by
       apply Eventually.frequently

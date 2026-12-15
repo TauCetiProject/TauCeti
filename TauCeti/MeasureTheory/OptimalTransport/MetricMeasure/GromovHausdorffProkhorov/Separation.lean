@@ -45,13 +45,12 @@ open scoped ENNReal Topology
 
 universe u v
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
-/-- A real-radius closed-thickening estimate passes to the closed set. This helper is private
-because its `ofReal r` additive error is the bookkeeping shape produced by the coupling argument
-below, rather than an additional public measure-theoretic interface. -/
-private theorem le_of_forall_pos_le_cthickening_add_ofReal
-    {Z : Type u} {Y : Type v} [MeasurableSpace Z] [MetricSpace Y] [MeasurableSpace Y]
+/-- If every positive real `r` bounds `ρ A` by the measure of the closed `r`-thickening of a
+closed set `F`, plus `ENNReal.ofReal r`, then `ρ A ≤ ρ' F`. -/
+theorem le_of_forall_pos_le_cthickening_add_ofReal
+    {Z : Type u} {Y : Type v} [MeasurableSpace Z] [PseudoMetricSpace Y] [MeasurableSpace Y]
     [OpensMeasurableSpace Y] (ρ : Measure Z) (ρ' : Measure Y) [IsFiniteMeasure ρ']
     {A : Set Z} {F : Set Y} (hF : IsClosed F)
     (h : ∀ r > (0 : ℝ), ρ A ≤ ρ' (cthickening r F) + ENNReal.ofReal r) : ρ A ≤ ρ' F := by
@@ -66,37 +65,46 @@ private theorem le_of_forall_pos_le_cthickening_add_ofReal
   filter_upwards [self_mem_nhdsWithin] with r hr
   exact h r hr
 
-/-- Choose an index at which both coupling error and uniform error are small. -/
-private theorem exists_small_errors {X : Type u} {Y : Type v} [MetricSpace X] [MetricSpace Y]
-    {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0)) {U : Ultrafilter ℕ}
-    (hU : (U : Filter ℕ) ≤ atTop) {g : ℕ → X → Y} {e : X ≃ᵢ Y}
-    (hlim : TendstoUniformly g e (U : Filter ℕ)) {r : ℝ} (hr : 0 < r) :
-    ∃ n, ε n < r / 4 ∧ ∀ x, dist (g n x) (e x) < r / 2 := by
+end MeasureTheory.Measure
+
+namespace TauCeti
+
+/-- At large enough indices, every point with a small cross distance is close to the selected
+point of the limiting isometry. -/
+private theorem exists_forall_dist_le_of_tendstoUniformly
+    {X : Type u} {Y : Type v} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
+    {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ atTop)
+    {f : ℕ → X → Y → ℝ≥0∞} {hf : ∀ n, IsMetricCoupling (f n)}
+    {g : ℕ → X → Y} (hg : ∀ n x, f n x (g n x) < ENNReal.ofReal (ε n))
+    {e : X → Y} (hlim : TendstoUniformly g e (U : Filter ℕ)) {r : ℝ} (hr : 0 < r) :
+    ∃ n, ε n < r ∧ ∀ {x : X} {y : Y}, f n x y < ENNReal.ofReal (ε n) → dist y (e x) ≤ r := by
   have hsmall : ∀ᶠ n in (U : Filter ℕ), ε n < r / 4 :=
     hU (hε.eventually_lt_const (by positivity))
   have hclose : ∀ᶠ n in (U : Filter ℕ), ∀ x, dist (g n x) (e x) < r / 2 :=
     (Metric.tendstoUniformly_iff.mp hlim (r / 2) (by positivity)).mono fun _ hn x ↦
       by simpa only [dist_comm] using hn x
-  exact (hsmall.and hclose).frequently.exists
-
-/-- Two small cross-distances bound the within-target distance. -/
-private theorem dist_lt_add_of_cross_lt {X : Type u} {Y : Type v}
-    [PseudoMetricSpace X] [PseudoMetricSpace Y] {f : X → Y → ℝ≥0∞}
-    (hf : IsMetricCoupling f) {x : X} {y z : Y} {ε : ℝ} (hε : 0 ≤ ε)
-    (hxy : f x y < ENNReal.ofReal ε) (hxz : f x z < ENNReal.ofReal ε) :
-    dist y z < ε + ε := by
-  apply edist_lt_ofReal.mp
+  obtain ⟨n, hnε, hn⟩ := (hsmall.and hclose).frequently.exists
+  refine ⟨n, by linarith, fun {x y} hxy ↦ ?_⟩
+  have hnpos : 0 < ε n := ENNReal.ofReal_pos.mp (bot_le.trans_lt hxy)
+  have hyg : dist y (g n x) < ε n + ε n := by
+    apply edist_lt_ofReal.mp
+    calc
+      edist y (g n x) ≤ f n x y + f n x (g n x) := (hf n).edist_right_le x y (g n x)
+      _ < ENNReal.ofReal (ε n) + ENNReal.ofReal (ε n) := ENNReal.add_lt_add hxy (hg n x)
+      _ = ENNReal.ofReal (ε n + ε n) := (ENNReal.ofReal_add hnpos.le hnpos.le).symm
   calc
-    edist y z ≤ f x y + f x z := hf.edist_right_le x y z
-    _ < ENNReal.ofReal ε + ENNReal.ofReal ε := ENNReal.add_lt_add hxy hxz
-    _ = ENNReal.ofReal (ε + ε) := (ENNReal.ofReal_add hε hε).symm
+    dist y (e x) ≤ dist y (g n x) + dist (g n x) (e x) := dist_triangle _ _ _
+    _ ≤ (ε n + ε n) + r / 2 := add_le_add hyg.le (hn x).le
+    _ ≤ r := by linarith
 
 /-- The first closed-set Lévy–Prokhorov inequality. -/
 private theorem map_apply_closed_le_of_tendstoUniformly
-    {X : Type u} {Y : Type v} [MetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-    [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {ν : Measure Y}
-    [IsFiniteMeasure ν] {ε : ℕ → ℝ} (hεpos : ∀ n, 0 < ε n)
-    (hε : Tendsto ε atTop (𝓝 0)) {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ atTop)
+    {X : Type u} {Y : Type v} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [PseudoMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+    {μ : Measure X} {ν : Measure Y}
+    [IsFiniteMeasure ν] {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
+    {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ atTop)
     {f : ℕ → X → Y → ℝ≥0∞} {hf : ∀ n, IsMetricCoupling (f n)}
     (hLP : ∀ n, letI := (hf n).pseudoEMetricSpace
       levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) < ENNReal.ofReal (ε n))
@@ -105,58 +113,50 @@ private theorem map_apply_closed_le_of_tendstoUniformly
     (F : Set Y) (hF : IsClosed F) : (μ.map e) F ≤ ν F := by
   have hpre : MeasurableSet (e ⁻¹' F) := hF.measurableSet.preimage e.continuous.measurable
   rw [Measure.map_apply e.continuous.measurable hF.measurableSet]
-  apply le_of_forall_pos_le_cthickening_add_ofReal _ _ hF
+  apply Measure.le_of_forall_pos_le_cthickening_add_ofReal _ _ hF
   intro r hr
-  obtain ⟨n, hnε, hn⟩ := exists_small_errors hε hU hlim hr
+  obtain ⟨n, hnε, hn⟩ :=
+    exists_forall_dist_le_of_tendstoUniformly (hf := hf) hε hU hg hlim hr
   have hb := (measure_le_of_levyProkhorovEDist_map_inl_inr_lt (hf n) (hLP n)).1 _ hpre
   refine hb.trans (add_le_add (measure_mono ?_)
     (ENNReal.ofReal_le_ofReal (by linarith)))
   rintro y ⟨x, hx, hxy⟩
-  have hyg : dist y (g n x) < ε n + ε n :=
-    dist_lt_add_of_cross_lt (hf n) (hεpos n).le hxy (hg n x)
-  refine Metric.mem_cthickening_of_dist_le y (e x) r F hx ?_
-  calc
-    dist y (e x) ≤ dist y (g n x) + dist (g n x) (e x) := dist_triangle _ _ _
-    _ ≤ (ε n + ε n) + r / 2 := add_le_add hyg.le (hn x).le
-    _ ≤ r := by linarith
+  exact Metric.mem_cthickening_of_dist_le y (e x) r F hx (hn hxy)
 
 /-- The mirrored closed-set Lévy–Prokhorov inequality. -/
 private theorem closed_le_map_apply_of_tendstoUniformly
-    {X : Type u} {Y : Type v} [MetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-    [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {ν : Measure Y}
-    [IsFiniteMeasure μ] {ε : ℕ → ℝ} (hεpos : ∀ n, 0 < ε n)
-    (hε : Tendsto ε atTop (𝓝 0)) {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ atTop)
+    {X : Type u} {Y : Type v} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [PseudoMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+    {μ : Measure X} {ν : Measure Y}
+    [IsFiniteMeasure μ] {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
+    {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ atTop)
     {f : ℕ → X → Y → ℝ≥0∞} {hf : ∀ n, IsMetricCoupling (f n)}
     (hLP : ∀ n, letI := (hf n).pseudoEMetricSpace
       levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) < ENNReal.ofReal (ε n))
     {g : ℕ → X → Y} (hg : ∀ n x, f n x (g n x) < ENNReal.ofReal (ε n))
     {e : X ≃ᵢ Y} (hlim : TendstoUniformly g e (U : Filter ℕ))
     (F : Set Y) (hF : IsClosed F) : ν F ≤ (μ.map e) F := by
-  apply le_of_forall_pos_le_cthickening_add_ofReal _ _ hF
+  apply Measure.le_of_forall_pos_le_cthickening_add_ofReal _ _ hF
   intro r hr
-  obtain ⟨n, hnε, hn⟩ := exists_small_errors hε hU hlim hr
+  obtain ⟨n, hnε, hn⟩ :=
+    exists_forall_dist_le_of_tendstoUniformly (hf := hf) hε hU hg hlim hr
   have hb := (measure_le_of_levyProkhorovEDist_map_inl_inr_lt (hf n) (hLP n)).2 _
     hF.measurableSet
   rw [Measure.map_apply e.continuous.measurable isClosed_cthickening.measurableSet]
   refine hb.trans (add_le_add (measure_mono ?_)
     (ENNReal.ofReal_le_ofReal (by linarith)))
   rintro x ⟨y, hy, hxy⟩
-  have hyg : dist y (g n x) < ε n + ε n :=
-    dist_lt_add_of_cross_lt (hf n) (hεpos n).le hxy (hg n x)
-  refine Metric.mem_cthickening_of_dist_le (e x) y r F hy ?_
-  rw [dist_comm]
-  calc
-    dist y (e x) ≤ dist y (g n x) + dist (g n x) (e x) := dist_triangle _ _ _
-    _ ≤ (ε n + ε n) + r / 2 := add_le_add hyg.le (hn x).le
-    _ ≤ r := by linarith
+  apply Set.mem_preimage.mpr
+  exact Metric.mem_cthickening_of_dist_le (e x) y r F hy
+    (by simpa only [dist_comm] using hn hxy)
 
 /-- A sequence of couplings with costs tending to zero gives a measured isometry. -/
 private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
     {X : Type u} {Y : Type v} [MetricSpace X] [CompactSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] [MetricSpace Y] [CompactSpace Y] [MeasurableSpace Y]
     [BorelSpace Y] {μ : Measure X} {ν : Measure Y}
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {ε : ℕ → ℝ} (hεpos : ∀ n, 0 < ε n)
-    (hε : Tendsto ε atTop (𝓝 0)) {f : ℕ → X → Y → ℝ≥0∞}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
+    {f : ℕ → X → Y → ℝ≥0∞}
     {hf : ∀ n, IsMetricCoupling (f n)}
     (hcost : ∀ n, ghpCost (hf n) μ ν < ENNReal.ofReal (ε n)) :
     ∃ e : X ≃ᵢ Y, MeasurePreserving e μ ν := by
@@ -172,7 +172,8 @@ private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
   have hC (n : ℕ) : IsCorrespondence (C n) ∧ distortion (C n) ≤ 2 * ENNReal.ofReal (ε n) := by
     exact isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt (hf n) (hterms n).1
   choose g hg using fun n x ↦ (isCorrespondence_iff.mp (hC n).1).1 x
-  have hg' : ∀ n x, f n x (g n x) < ENNReal.ofReal (ε n) := fun n x ↦ hg n x
+  have hg' : ∀ n x, f n x (g n x) < ENNReal.ofReal (ε n) :=
+    fun n x ↦ Set.mem_ofPred_eq.mp (hg n x)
   have htwo : Tendsto (fun n ↦ 2 * ENNReal.ofReal (ε n)) atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul (ENNReal.tendsto_ofReal hε)
       (Or.inr (by simp : (2 : ℝ≥0∞) ≠ ∞))
@@ -183,8 +184,8 @@ private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
     (fun n ↦ (hC n).1) hg hD
   have hclosed (F : Set Y) (hF : IsClosed F) : (μ.map e) F = ν F :=
     le_antisymm
-      (map_apply_closed_le_of_tendstoUniformly hεpos hε hU (fun n ↦ (hterms n).2) hg' hlim F hF)
-      (closed_le_map_apply_of_tendstoUniformly hεpos hε hU (fun n ↦ (hterms n).2) hg' hlim F hF)
+      (map_apply_closed_le_of_tendstoUniformly hε hU (fun n ↦ (hterms n).2) hg' hlim F hF)
+      (closed_le_map_apply_of_tendstoUniformly hε hU (fun n ↦ (hterms n).2) hg' hlim F hF)
   refine ⟨e, e.continuous.measurable, ?_⟩
   apply MeasureTheory.ext_of_generate_finite {s : Set Y | IsClosed s} ?_
     isPiSystem_isClosed (fun s hs ↦ hclosed s hs) (hclosed univ isClosed_univ)
@@ -207,6 +208,6 @@ theorem areMeasuredIsometric_of_forall_exists_ghpCost_lt
     simpa only [ε] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   choose f hf hcost using fun n ↦ h (ENNReal.ofReal (ε n)) (ENNReal.ofReal_pos.mpr (hεpos n))
   exact areMeasuredIsometric_iff.mpr
-    (exists_measurePreserving_isometryEquiv_of_cost_seq hεpos hε hcost)
+    (exists_measurePreserving_isometryEquiv_of_cost_seq hε hcost)
 
 end TauCeti
