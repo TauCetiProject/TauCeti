@@ -60,53 +60,46 @@ variable {k R M : Type u} [CommRing k] [CommRing R] [Algebra k R]
   [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M]
   [Module k M] [IsScalarTower k R M]
 
+variable (k R M) in
+private noncomputable def tangentTestOverIso :
+    (Over.map (Spec.algebraMap k R)).obj (tangentTest R M) ≅
+      Over.mk (Spec.algebraMap k (TrivSqZeroExt R M)) :=
+  Over.isoMk (Iso.refl _) (by
+    simp only [Over.map_obj_hom, tangentTest, Over.mk_hom, Iso.refl_hom, Category.id_comp,
+      Spec.algebraMap, ← Spec.map_comp]
+    exact congrArg Spec.map (CommRingCat.hom_ext
+      (IsScalarTower.algebraMap_eq k R (TrivSqZeroExt R M)).symm))
+
+@[simp]
+private theorem tangentTestOverIso_inv_left :
+    (tangentTestOverIso k R M).inv.left = 𝟙 _ := by
+  simp [tangentTestOverIso]
+
 variable (R M) in
 /-- Identification of `tangentTest R M`-points of the base change of a group scheme `A` over
 `Spec k` to `Spec R` with `(TrivSqZeroExt R M)`-points of `A`, as a group isomorphism. -/
 noncomputable def tangentTestBaseChangePointsMulEquiv (A : Over (Spec (.of k))) [GrpObj A] :
     (tangentTest R M ⟶ ((Over.pullback (Spec.algebraMap k R)).mapGrp.obj (Grp.mk A)).X) ≃*
       Points (R := TrivSqZeroExt R M) A.hom :=
-  let s : Spec (.of R) ⟶ Spec (.of k) := Spec.algebraMap k R
-  let e : (Over.map s).obj (tangentTest R M) ≅
-      Over.mk (Spec.algebraMap k (TrivSqZeroExt R M)) :=
-    Over.isoMk (Iso.refl _) (by
-      simp only [Over.map_obj_hom, tangentTest, Over.mk_hom, Iso.refl_hom, Category.id_comp, s,
-        Spec.algebraMap, ← Spec.map_comp]
-      exact congrArg Spec.map (CommRingCat.hom_ext
-        (IsScalarTower.algebraMap_eq k R (TrivSqZeroExt R M)).symm))
-  ((baseChangePointMulEquiv s (Grp.mk A) (tangentTest R M)).trans
-    (((yonedaGrpObj A).mapIso e.symm.op).groupIsoToMulEquiv)).trans
+  ((baseChangePointMulEquiv (Spec.algebraMap k R) (Grp.mk A) (tangentTest R M)).trans
+    (((yonedaGrpObj A).mapIso (tangentTestOverIso k R M).symm.op).groupIsoToMulEquiv)).trans
     (overHomMulEquiv (TrivSqZeroExt R M) A)
 
 /-- Evaluating `tangentTestBaseChangePointsMulEquiv` gives the underlying scheme morphism
 projected along the first pullback projection. -/
+@[simp]
 theorem tangentTestBaseChangePointsMulEquiv_apply_val (A : Over (Spec (.of k))) [GrpObj A]
     (y : tangentTest R M ⟶ ((Over.pullback (Spec.algebraMap k R)).mapGrp.obj (Grp.mk A)).X) :
     (tangentTestBaseChangePointsMulEquiv R M A y).val =
       y.left ≫ pullback.fst A.hom (Spec.algebraMap k R) := by
-  let s : Spec (.of R) ⟶ Spec (.of k) := Spec.algebraMap k R
-  let e : (Over.map s).obj (tangentTest R M) ≅
-      Over.mk (Spec.algebraMap k (TrivSqZeroExt R M)) :=
-    Over.isoMk (Iso.refl _) (by
-      simp only [Over.map_obj_hom, tangentTest, Over.mk_hom, Iso.refl_hom, Category.id_comp, s,
-        Spec.algebraMap, ← Spec.map_comp]
-      exact congrArg Spec.map (CommRingCat.hom_ext
-        (IsScalarTower.algebraMap_eq k R (TrivSqZeroExt R M)).symm))
-  let p := baseChangePointMulEquiv s (Grp.mk A) (tangentTest R M) y
-  have h : ((yonedaGrpObj A).mapIso e.symm.op).groupIsoToMulEquiv p = e.inv ≫ p := by
-    simp only [Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_apply, Functor.mapIso_hom]
-    -- The Yoneda group functor acts by precomposition.
-    rfl
   have h1 : tangentTestBaseChangePointsMulEquiv R M A y =
-      overHomMulEquiv (TrivSqZeroExt R M) A (e.inv ≫ p) := by
-    refine (MulEquiv.trans_apply _ (overHomMulEquiv (TrivSqZeroExt R M) A) y).trans ?_
-    exact congrArg (overHomMulEquiv (TrivSqZeroExt R M) A)
-      ((MulEquiv.trans_apply (baseChangePointMulEquiv s (Grp.mk A) (tangentTest R M))
-        (((yonedaGrpObj A).mapIso e.symm.op).groupIsoToMulEquiv) y).trans h)
-  rw [h1, coe_overHomMulEquiv, overHomEquiv_apply_val, Over.comp_left]
-  simp only [e, Over.isoMk_inv_left, Iso.refl_inv]
-  exact (Category.id_comp p.left).trans
-    (baseChangePointMulEquiv_apply_left s (Grp.mk A) (tangentTest R M) y)
+      overHomMulEquiv (TrivSqZeroExt R M) A
+        ((tangentTestOverIso k R M).inv ≫
+          baseChangePointMulEquiv (Spec.algebraMap k R) (Grp.mk A) (tangentTest R M) y) :=
+    -- `MulEquiv.trans` composes the underlying functions and `yonedaGrpObj` acts by precomposition.
+    rfl
+  rw [h1, coe_overHomMulEquiv, overHomEquiv_apply_val, Over.comp_left,
+    tangentTestOverIso_inv_left, Category.id_comp, baseChangePointMulEquiv_apply_left]
 
 /-- **First-order power cancellation for points of a group scheme.** Let `A` be a group scheme over
 `Spec k`, `R` a commutative `k`-algebra and `M` an `R`-module. Any `(TrivSqZeroExt R M)`-point `x`
@@ -129,9 +122,8 @@ theorem eq_one_of_mapAlgHom_fstHom_eq_one_of_zpow_eq_one
         (tangentTestReduction R M ≫ y)).left =
         (tangentTestReduction R M).left ≫ (Φ y).val := by
       rw [baseChangePointMulEquiv_apply_left, Over.comp_left]
-      exact (Category.assoc (tangentTestReduction R M).left y.left (pullback.fst A.hom s)).trans
-        (congrArg ((tangentTestReduction R M).left ≫ ·)
-          (tangentTestBaseChangePointsMulEquiv_apply_val A y).symm)
+      simp only [Φ, s, tangentTestBaseChangePointsMulEquiv_apply_val]
+      exact Category.assoc (tangentTestReduction R M).left y.left (pullback.fst A.hom s)
     have hfstHom : (fstHom R R M).toRingHom = (fstHom k R M).toRingHom := RingHom.ext fun _ ↦ rfl
     rw [h1, tangentTestReduction_left, hfstHom, hfst]
     simp [Hom.one_def, s, Over.map_obj_hom]

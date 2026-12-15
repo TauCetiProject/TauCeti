@@ -32,12 +32,14 @@ point `φ w = 1`, commutativity is not needed.
 
 ## Main results
 
-* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.mul`, `.inv`, `.div`, `.pow`, `.zpow`: group
-  operations preserve analyticity of families of points.
+* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.mul`, `.inv`, `.div`, `.pow`, `.zpow` and
+  `TauCeti.SchemePointTopology.isAnalyticFamilyAt_inv_iff`: group operations preserve (and
+  inversion reflects) analyticity of families of points.
 * `TauCeti.SchemePointTopology.IsJet.mul`, `.inv`, `.div`, `.pow`, `.zpow`: group operations act
   pointwise on jets of analytic families.
-* `TauCeti.SchemePointTopology.IsFirstOrderConstAt.mul`, `.pow`, `.inv`, `.div`, `.zpow`: group
-  operations preserve constancy to first order.
+* `TauCeti.SchemePointTopology.IsFirstOrderConstAt.mul`, `.pow`, `.inv`, `.div`, `.zpow` and
+  `TauCeti.SchemePointTopology.isFirstOrderConstAt_inv_iff`: group operations preserve (and
+  inversion reflects) constancy to first order.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isFirstOrderConstAt_of_zpow_of_apply_eq_one`:
   cancellation of powers for first-order constancy at the identity of any group scheme.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isFirstOrderConstAt_of_zpow`,
@@ -134,6 +136,12 @@ variable {A : Over (Spec (.of k))} [GrpObj A]
 theorem IsAnalyticFamilyAt.inv (hφ : IsAnalyticFamilyAt φ w) :
     IsAnalyticFamilyAt (fun z ↦ (φ z)⁻¹) w := by
   simpa only [inv_eq_map_inv] using hφ.map ι[A].left (Over.w ι[A])
+
+/-- Pointwise inversion preserves and reflects analyticity of families of points. -/
+@[simp]
+theorem isAnalyticFamilyAt_inv_iff :
+    IsAnalyticFamilyAt (fun z ↦ (φ z)⁻¹) w ↔ IsAnalyticFamilyAt φ w :=
+  ⟨fun h ↦ by simpa using h.inv, IsAnalyticFamilyAt.inv⟩
 
 /-- **Pointwise division preserves analyticity** of families of points of a group scheme. -/
 theorem IsAnalyticFamilyAt.div (hφ : IsAnalyticFamilyAt φ w) (hψ : IsAnalyticFamilyAt ψ w) :
