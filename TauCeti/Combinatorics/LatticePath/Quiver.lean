@@ -212,11 +212,11 @@ theorem nonempty_path_iff : Nonempty (Path u v) ↔ u.x ≤ v.x ∧ u.y ≤ v.y 
   exact (Nat.card_pos_iff.mp (hc ▸ Nat.choose_pos (Nat.le_add_right _ _))).1
 
 /-- The hook from `u` to a point `v` weakly north-east of it: a path running east along the row of
-`u` and then north along the column of `v`. Each of its vertices lies weakly west of `v`, between
-the rows of `u` and `v`, and on the row of `u` or on the column of `v`. -/
+`u` and then north along the column of `v`. Each of its vertices lies between the columns and
+between the rows of `u` and `v`, and on the row of `u` or on the column of `v`. -/
 theorem exists_path_hook (hx : u.x ≤ v.x) (hy : u.y ≤ v.y) :
     ∃ p : Path u v, ∀ w ∈ p.vertices,
-      w.x ≤ v.x ∧ u.y ≤ w.y ∧ w.y ≤ v.y ∧ (w.x = v.x ∨ w.y = u.y) := by
+      u.x ≤ w.x ∧ w.x ≤ v.x ∧ u.y ≤ w.y ∧ w.y ≤ v.y ∧ (w.x = v.x ∨ w.y = u.y) := by
   obtain ⟨n, hn⟩ : ∃ n : ℕ, (n : ℤ) = v.x - u.x + (v.y - u.y) := ⟨_, Int.toNat_of_nonneg (by omega)⟩
   induction n generalizing v with
   | zero =>
