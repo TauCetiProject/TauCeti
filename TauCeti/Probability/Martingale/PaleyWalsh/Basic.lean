@@ -580,6 +580,17 @@ theorem paleyWalshProcess_zero_smul_eq_sum {𝕂 F : Type*} [AddCommGroup F]
   ext ω
   simp only [Finset.sum_apply, Pi.smul_apply, paleyWalshIncrement_smul]
 
+/-- A predictable family of additive maps commutes with the corresponding Paley–Walsh
+increment, acting on its amplitude. -/
+theorem paleyWalshIncrement_map_apply {A B F : Type*} [AddGroup A] [AddGroup B]
+    [FunLike F A B] [AddMonoidHomClass F A B] (r : ℕ → Ω → Bool)
+    (T : (k : ℕ) → (Fin k → Bool) → F) (v : (k : ℕ) → (Fin k → Bool) → A)
+    (k : ℕ) (ω : Ω) :
+    T k (bitPrefix r k ω) (paleyWalshIncrement r v k ω) =
+      paleyWalshIncrement r (fun k a ↦ T k a (v k a)) k ω := by
+  simp only [paleyWalshIncrement_apply]
+  split <;> simp only [map_neg]
+
 /-- Linear maps commute with a Paley–Walsh process, acting on its initial value and
 amplitudes. -/
 @[simp]

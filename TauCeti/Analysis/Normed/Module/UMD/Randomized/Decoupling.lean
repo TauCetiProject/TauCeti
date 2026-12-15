@@ -55,18 +55,12 @@ theorem CubeRandomBound.eLpNorm_operator_decoupling_le (h : CubeRandomBound E up
       T i (bitPrefix (finiteWordBits n) i z.2) (z.1 i • x)) p
         ((uniformOn Set.univ).prod (uniformOn Set.univ))
     (if upper then R else D) ≤ C * (if upper then D else R) := by
-  have hD (ω : Fin n → Bool) (i : Fin n) :
-      T i (bitPrefix (finiteWordBits n) i ω)
-          (paleyWalshIncrement (finiteWordBits n) (fun _ _ ↦ x) i ω) =
-        paleyWalshIncrement (finiteWordBits n) (fun k a ↦ T k a x) i ω := by
-    simp only [paleyWalshIncrement_apply]
-    split <;> simp
   have hR := rademacherELpNorm_paleyWalshIncrement_eq_eLpNorm_decoupled
     (finiteWordBits n) n p (uniformOn Set.univ) (fun _ ↦ Measurable.of_discrete)
     (fun k a ↦ T k a x)
   have ht := cubeRandomBound_iff.mp h n (fun k a ↦ T k a x)
   dsimp only at ht ⊢
-  simpa only [hD, hR, Units.smul_def, map_zsmul] using ht
+  simpa only [paleyWalshIncrement_map_apply, hR, Units.smul_def, map_zsmul] using ht
 
 end General
 
@@ -97,18 +91,12 @@ theorem cubeRandomBound_of_operator_decoupling (x : X) (hx : ‖x‖ ≠ 0)
   intro n v
   let T (k : ℕ) (a : Fin k → Bool) : X →L[𝕜] E := ψ.smulRight (v k a)
   have hT (k : ℕ) (a : Fin k → Bool) : T k a x = v k a := by simp [T, hψ]
-  have hD (ω : Fin n → Bool) (i : Fin n) :
-      T i (bitPrefix (finiteWordBits n) i ω)
-          (paleyWalshIncrement (finiteWordBits n) (fun _ _ ↦ x) i ω) =
-        paleyWalshIncrement (finiteWordBits n) v i ω := by
-    simp only [paleyWalshIncrement_apply]
-    split <;> simp [hT]
   have hR := rademacherELpNorm_paleyWalshIncrement_eq_eLpNorm_decoupled
     (finiteWordBits n) n p (uniformOn Set.univ) (fun _ ↦ Measurable.of_discrete) v
   have ht := h n T
   dsimp only at ht ⊢
   rw [hR]
-  simpa only [hD, Units.smul_def, map_zsmul, hT] using ht
+  simpa only [paleyWalshIncrement_map_apply, Units.smul_def, map_zsmul, hT] using ht
 
 end RCLike
 
