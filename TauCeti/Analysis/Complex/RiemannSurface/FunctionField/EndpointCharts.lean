@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.RationalEndpoint
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Rescale
+public import TauCeti.Geometry.Manifold.Instances.OnePoint.InvChart
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
-import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 /-!
 # Meromorphic functions on the two standard charts of the Riemann sphere
 
 The Riemann sphere `OnePoint ℂ` is covered by the affine chart `ℂ` and the inverted chart
-`ℙ¹ \ {0}` (`complZero`), which is biholomorphic to `ℂ` via `w ↦ w⁻¹` (`invChartDiffeomorph`).
+`ℙ¹ \ {0}` (`OnePoint.complZero ℂ`), which is biholomorphic to `ℂ` via `w ↦ w⁻¹`
+(`OnePoint.invChartDiffeomorph`).
 This file equips the meromorphic function fields on both charts with the multiplicative rescaling
 automorphisms `z ↦ q z` (`rescalePlane` and `rescaleComplZero`), the rational embeddings
 (`restrictRatFuncPlane` and `restrictRatFuncComplZero`), the endpoint germ maps at `0` and `∞`
@@ -31,68 +32,6 @@ open Filter Function OnePoint Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti.RiemannSurface.MeromorphicFunction
-
-/-! ### The inverted affine chart `ℙ¹ \ {0}` -/
-
-/-- The complement of `0` in the Riemann sphere `OnePoint ℂ`, corresponding to `ℙ¹ \ {0}`. -/
-abbrev complZero : TopologicalSpace.Opens (OnePoint ℂ) :=
-  ⟨OnePoint.invChart.source, OnePoint.invChart.open_source⟩
-
-theorem mem_complZero_iff {x : OnePoint ℂ} : x ∈ complZero ↔ x ≠ ((0 : ℂ) : OnePoint ℂ) :=
-  by simp
-
-/-- The point at infinity in `complZero`. -/
-def inftyComplZero : complZero := ⟨∞, mem_complZero_iff.2 (OnePoint.infty_ne_coe 0)⟩
-
-@[simp]
-theorem coe_inftyComplZero : (inftyComplZero : OnePoint ℂ) = (∞ : OnePoint ℂ) := (rfl)
-
-/-- Embed a nonzero complex number into `complZero`. -/
-def unitsToComplZero (z : ℂˣ) : complZero :=
-  ⟨((z : ℂ) : OnePoint ℂ), mem_complZero_iff.2 fun h ↦ z.ne_zero (OnePoint.coe_injective h)⟩
-
-@[simp]
-theorem coe_unitsToComplZero (z : ℂˣ) : (unitsToComplZero z : OnePoint ℂ) = (z : ℂ) := (rfl)
-
-/-- The biholomorphism `complZero ≃ ℂ` given by the inverted chart `OnePoint.invChart`. -/
-def invChartDiffeomorph : Diffeomorph 𝓘(ℂ) 𝓘(ℂ) complZero ℂ (⊤ : ℕ∞) :=
-  ((OnePoint.invChart (𝕜 := ℂ)).toDiffeomorphSourceTarget (I := 𝓘(ℂ)) (n := (⊤ : ℕ∞))
-    OnePoint.invChart_mem_maximalAtlas).trans
-      (Diffeomorph.ofTop _ (SetLike.coe_injective OnePoint.invChart_target))
-
-@[simp]
-theorem invChartDiffeomorph_apply (x : complZero) :
-    invChartDiffeomorph x = OnePoint.invChart x.val := by
-  rw [invChartDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
-    Diffeomorph.ofTop_apply, OpenPartialHomeomorph.toDiffeomorphSourceTarget_apply_coe]
-
-@[simp]
-theorem invChartDiffeomorph_symm_val (w : ℂ) :
-    (invChartDiffeomorph.symm w).val = OnePoint.invChart.symm w := by
-  rw [invChartDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans, Function.comp_apply,
-    OpenPartialHomeomorph.toDiffeomorphSourceTarget_symm_apply_coe,
-    Diffeomorph.coe_ofTop_symm_apply]
-
-theorem invChartDiffeomorph_inftyComplZero : invChartDiffeomorph inftyComplZero = 0 := by
-  simp [inftyComplZero, OnePoint.invChart_infty]
-
-theorem invChartDiffeomorph_unitsToComplZero (z : ℂˣ) :
-    invChartDiffeomorph (unitsToComplZero z) = (z⁻¹ : ℂˣ) := by
-  simp [unitsToComplZero, OnePoint.invChart_coe]
-
-@[simp]
-theorem invChartDiffeomorph_symm_zero : invChartDiffeomorph.symm 0 = inftyComplZero := by
-  apply invChartDiffeomorph.injective; simp
-
-@[simp]
-theorem invChartDiffeomorph_symm_units (w : ℂˣ) :
-    invChartDiffeomorph.symm (w : ℂ) = unitsToComplZero w⁻¹ := by
-  apply invChartDiffeomorph.injective; simp
-
-/-- `complZero` is connected as the homeomorphic image of `ℂ`. -/
-instance : ConnectedSpace complZero :=
-  invChartDiffeomorph.toHomeomorph.symm.surjective.connectedSpace
-    invChartDiffeomorph.toHomeomorph.symm.continuous
 
 /-! ### Rescaling, rational functions, and germs on `ℂ` -/
 
@@ -148,8 +87,7 @@ theorem rescalePlane_restrictRatFuncPlane (q : ℂˣ) (r : RatFunc ℂ) :
   simp
 
 private theorem chartAt_zero : chartAt ℂ (0 : ℂ) 0 = 0 := by
-  rw [chartAt_self_eq]
-  rfl
+  simp only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, id_eq]
 
 /-- The chart germ of a meromorphic function on the plane, reindexed at zero. -/
 def germAtZero : MeromorphicFunction ℂ →ₐ[ℂ] meromorphicGerms ℂ 0 :=
@@ -183,10 +121,8 @@ theorem germAtZero_rescalePlane (q : ℂˣ) (f : MeromorphicFunction ℂ) :
 @[simp]
 theorem germAtZero_restrictRatFuncPlane (r : RatFunc ℂ) :
     germAtZero (restrictRatFuncPlane r) = meromorphicGerms.ofRatFunc 0 r := by
-  have htrans : TauCeti.RatFunc.translationAut (0 : ℂ) = 1 := by
-    have h : (TauCeti.RatFunc.translationAut (0 : ℂ)).toAlgHom = AlgHom.id ℂ (RatFunc ℂ) :=
-      RatFunc.algHom_ext (by simp)
-    exact AlgEquiv.ext fun x ↦ by simpa [AlgEquiv.one_apply] using DFunLike.congr_fun h x
+  have htrans : TauCeti.RatFunc.translationAut (0 : ℂ) = 1 :=
+    TauCeti.RatFunc.algEquiv_ext (by simp)
   have hr := cast_toChartGerm_coe_ratFuncEquiv 0 r
   rw [htrans, AlgEquiv.one_apply] at hr
   rw [← hr, cast_toChartGerm, germAtZero_apply, meromorphicGerms.mk_eq_mk_iff]
@@ -194,110 +130,119 @@ theorem germAtZero_restrictRatFuncPlane (r : RatFunc ℂ) :
 
 /-! ### Rescaling, rational functions, and germs on `ℙ¹ \ {0}` -/
 
-/-- Identification of meromorphic functions on `complZero` with meromorphic functions on `ℂ`
-via the inverted chart. -/
-def complZeroEquivPlane : MeromorphicFunction complZero ≃ₐ[ℂ] MeromorphicFunction ℂ :=
+/-- Identification of meromorphic functions on `OnePoint.complZero ℂ` with meromorphic functions
+on `ℂ` via the inverted chart. -/
+def complZeroEquivPlane : MeromorphicFunction (complZero ℂ) ≃ₐ[ℂ] MeromorphicFunction ℂ :=
   comapAlgEquiv invChartDiffeomorph.symm
 
 @[simp]
-theorem complZeroEquivPlane_apply (f : MeromorphicFunction complZero) (w : ℂ) :
+theorem complZeroEquivPlane_apply (f : MeromorphicFunction (complZero ℂ)) (w : ℂ) :
     complZeroEquivPlane f w = f (invChartDiffeomorph.symm w) := by simp [complZeroEquivPlane]
 
 @[simp]
-theorem complZeroEquivPlane_symm_apply (g : MeromorphicFunction ℂ) (x : complZero) :
+theorem complZeroEquivPlane_symm_apply (g : MeromorphicFunction ℂ) (x : complZero ℂ) :
     complZeroEquivPlane.symm g x = g (invChartDiffeomorph x) := by
-  rw [complZeroEquivPlane, comapAlgEquiv_symm, comapAlgEquiv_apply]
-  -- The inverse of the inverse has the original underlying equivalence.
-  rfl
+  rw [complZeroEquivPlane, comapAlgEquiv_symm, comapAlgEquiv_apply, Diffeomorph.symm_symm]
 
-private theorem chartAt_inftyComplZero : chartAt ℂ inftyComplZero inftyComplZero = 0 := by
+private theorem chartAt_inftyComplZero :
+    chartAt ℂ (inftyComplZero (𝕜 := ℂ)) inftyComplZero = 0 := by
   -- The open-subset chart is the restriction of the sphere chart and agrees at its centre.
-  change chartAt ℂ (∞ : OnePoint ℂ) ∞ = 0
+  change chartAt ℂ (inftyComplZero (𝕜 := ℂ)).val inftyComplZero.val = 0
   simp
 
 /-- The chart germ at infinity, reindexed at zero in the reciprocal coordinate. -/
-def germAtInfty : MeromorphicFunction complZero →ₐ[ℂ] meromorphicGerms ℂ 0 :=
+def germAtInfty : MeromorphicFunction (complZero ℂ) →ₐ[ℂ] meromorphicGerms ℂ 0 :=
   (AlgEquiv.cast (R := ℂ) (A := fun w ↦ meromorphicGerms ℂ w) chartAt_inftyComplZero).toAlgHom.comp
     (toChartGerm inftyComplZero)
 
-private theorem germAtInfty_apply (f : MeromorphicFunction complZero) :
-    germAtInfty f = meromorphicGerms.mk (f.finitePart ∘ (chartAt ℂ inftyComplZero).symm)
+private theorem germAtInfty_apply (f : MeromorphicFunction (complZero ℂ)) :
+    germAtInfty f = meromorphicGerms.mk (f.finitePart ∘ (chartAt ℂ (inftyComplZero (𝕜 := ℂ))).symm)
       (chartAt_inftyComplZero ▸
         (meromorphicAt_def _ _).1 (f.meromorphicAt_finitePart inftyComplZero)) :=
   cast_toChartGerm inftyComplZero f chartAt_inftyComplZero
 
+private theorem chartAt_inftyComplZero_symm_eventuallyEq :
+    (chartAt ℂ (inftyComplZero (𝕜 := ℂ))).symm =ᶠ[𝓝 (0 : ℂ)] invChartDiffeomorph.symm := by
+  have hev := (complZero ℂ).chartAt_subtypeVal_symm_eventuallyEq
+    (H := ℂ) (x := inftyComplZero)
+  have hc : chartAt ℂ (∞ : OnePoint ℂ) ∞ = 0 := by simp
+  rw [coe_inftyComplZero, hc] at hev
+  filter_upwards [hev] with w hw
+  apply Subtype.ext
+  rw [invChartDiffeomorph_symm_val]
+  simpa only [OnePoint.chartAt_infty, Function.comp_apply] using hw.symm
+
 /-- At infinity the chart germ is the germ at zero in the reciprocal coordinate. -/
-theorem germAtInfty_eq (f : MeromorphicFunction complZero) :
+theorem germAtInfty_eq (f : MeromorphicFunction (complZero ℂ)) :
     germAtInfty f = germAtZero (complZeroEquivPlane f) := by
   rw [germAtInfty_apply, germAtZero_apply, meromorphicGerms.mk_eq_mk_iff]
-  have hev := complZero.chartAt_subtypeVal_symm_eventuallyEq (H := ℂ) (x := inftyComplZero)
-  have hc : chartAt ℂ inftyComplZero.val inftyComplZero.val = 0 := by simp
-  rw [hc] at hev
-  filter_upwards [nhdsWithin_le_nhds hev] with w hw
-  have hchart : (chartAt ℂ inftyComplZero).symm w = invChartDiffeomorph.symm w := by
-    apply Subtype.ext
-    rw [invChartDiffeomorph_symm_val]
-    simpa [OnePoint.chartAt_infty] using hw.symm
-  simp [Function.comp_apply, hchart, complZeroEquivPlane]
+  filter_upwards [chartAt_inftyComplZero_symm_eventuallyEq.filter_mono nhdsWithin_le_nhds]
+    with w hw
+  simp [Function.comp_apply, hw, complZeroEquivPlane]
 
-/-- Pullback along `z ↦ q z` on `complZero`, acting as `w ↦ q⁻¹ w` in the inverted chart. -/
+/-- Pullback along `z ↦ q z` on `OnePoint.complZero ℂ`, acting as `w ↦ q⁻¹ w` in the
+inverted chart. -/
 def rescaleComplZero :
-    ℂˣ →* (MeromorphicFunction complZero ≃ₐ[ℂ] MeromorphicFunction complZero) where
+    ℂˣ →* (MeromorphicFunction (complZero ℂ) ≃ₐ[ℂ] MeromorphicFunction (complZero ℂ)) where
   toFun q := (complZeroEquivPlane.trans (rescalePlane q⁻¹)).trans complZeroEquivPlane.symm
   map_one' := AlgEquiv.ext fun f ↦ ext fun x ↦ by simp [AlgEquiv.one_apply]
   map_mul' q r := AlgEquiv.ext fun f ↦ ext fun x ↦ by
     simp [-map_inv, AlgEquiv.mul_apply, mul_inv_rev, mul_left_comm]
 
 @[simp]
-theorem complZeroEquivPlane_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunction complZero) :
+theorem complZeroEquivPlane_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunction (complZero ℂ)) :
     complZeroEquivPlane (rescaleComplZero q f) = rescalePlane q⁻¹ (complZeroEquivPlane f) := by
   simp [rescaleComplZero]
 
 @[simp]
-theorem rescaleComplZero_apply_units (q : ℂˣ) (f : MeromorphicFunction complZero) (z : ℂˣ) :
+theorem rescaleComplZero_apply_units (q : ℂˣ) (f : MeromorphicFunction (complZero ℂ)) (z : ℂˣ) :
     rescaleComplZero q f (unitsToComplZero z) = f (unitsToComplZero (q * z)) := by
   have hmul : (q : ℂ)⁻¹ * (z : ℂ)⁻¹ = (((q * z)⁻¹ : ℂˣ) : ℂ) := by simp [mul_comm]
   suffices f (invChartDiffeomorph.symm ((q : ℂ)⁻¹ * (z : ℂ)⁻¹)) = f (unitsToComplZero (q * z)) by
     simpa [-map_inv, rescaleComplZero]
   rw [hmul, invChartDiffeomorph_symm_units, inv_inv]
 
-/-- The inverse of rescaling on `complZero` by `q` is rescaling by `q⁻¹`. -/
+/-- The inverse of rescaling on `OnePoint.complZero ℂ` by `q` is rescaling by `q⁻¹`. -/
 theorem rescaleComplZero_symm (q : ℂˣ) :
     (rescaleComplZero q).symm = rescaleComplZero q⁻¹ := by rw [← AlgEquiv.aut_inv, ← map_inv]
 
 @[simp]
-theorem germAtInfty_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunction complZero) :
+theorem germAtInfty_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunction (complZero ℂ)) :
     germAtInfty (rescaleComplZero q f) =
       meromorphicGerms.rescale q⁻¹ (germAtInfty f) := by
   simp [-map_inv, germAtInfty_eq]
 
-/-- Restriction of a rational function on `OnePoint ℂ` to `complZero`. -/
-def restrictRatFuncComplZero : RatFunc ℂ →ₐ[ℂ] MeromorphicFunction complZero :=
-  (comap (Subtype.val : complZero → OnePoint ℂ)
+/-- Restriction of a rational function on `OnePoint ℂ` to `OnePoint.complZero ℂ`. -/
+def restrictRatFuncComplZero : RatFunc ℂ →ₐ[ℂ] MeromorphicFunction (complZero ℂ) :=
+  (comap (Subtype.val : complZero ℂ → OnePoint ℂ)
     ((contMDiff_subtypeVal (n := (⊤ : ℕ∞))).mdifferentiable (by simp))
-    ⟨inftyComplZero, unitsToComplZero 1, OnePoint.infty_ne_coe (1 : ℂ)⟩).comp
+    ⟨inftyComplZero, unitsToComplZero 1, by simp⟩).comp
       ratFuncEquiv.toAlgHom
 
 @[simp]
-theorem restrictRatFuncComplZero_apply (r : RatFunc ℂ) (x : complZero) :
+theorem restrictRatFuncComplZero_apply (r : RatFunc ℂ) (x : complZero ℂ) :
     restrictRatFuncComplZero r x = ratFuncEquiv r x.val := by simp [restrictRatFuncComplZero]
 
-/-- Restriction of a meromorphic function on `complZero` to the punctured plane `ℂˣ`. -/
-def restrictComplZeroToUnits : MeromorphicFunction complZero →ₐ[ℂ] MeromorphicFunction ℂˣ :=
-  comap unitsToComplZero
-    (((ContMDiff.subtypeVal_comp_iff complZero unitsToComplZero).mp
-      (((OnePoint.contMDiff_coe (𝕜 := ℂ)).of_le (by simp)).comp
-        (Units.contMDiff_val (𝕜 := ℂ) (R := ℂ) (n := (⊤ : ℕ∞))))).mdifferentiable (by simp))
+/-- Restriction of a meromorphic function on `OnePoint.complZero ℂ` to the punctured plane `ℂˣ`. -/
+def restrictComplZeroToUnits : MeromorphicFunction (complZero ℂ) →ₐ[ℂ] MeromorphicFunction ℂˣ :=
+  have hmd : ContMDiff 𝓘(ℂ) 𝓘(ℂ) (⊤ : ℕ∞) (unitsToComplZero (𝕜 := ℂ)) := by
+    apply (ContMDiff.subtypeVal_comp_iff (complZero ℂ) unitsToComplZero).mp
+    simpa only [Function.comp_def, coe_unitsToComplZero] using
+      ((OnePoint.contMDiff_coe (𝕜 := ℂ)).of_le (by simp)).comp
+        (Units.contMDiff_val (𝕜 := ℂ) (R := ℂ) (n := (⊤ : ℕ∞)))
+  comap unitsToComplZero (hmd.mdifferentiable (by simp))
     ⟨(1 : ℂˣ), (-1 : ℂˣ), fun h ↦ by
-      have h' : (1 : ℂ) = -1 := OnePoint.coe_injective (congrArg Subtype.val h)
-      norm_num at h'⟩
+      have h' := congrArg Subtype.val h
+      rw [coe_unitsToComplZero, coe_unitsToComplZero] at h'
+      have h'' := OnePoint.coe_injective h'
+      norm_num at h''⟩
 
 @[simp]
-theorem restrictComplZeroToUnits_apply (f : MeromorphicFunction complZero) (z : ℂˣ) :
+theorem restrictComplZeroToUnits_apply (f : MeromorphicFunction (complZero ℂ)) (z : ℂˣ) :
     restrictComplZeroToUnits f z = f (unitsToComplZero z) := by simp [restrictComplZeroToUnits]
 
 @[simp]
-theorem restrictComplZeroToUnits_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunction complZero) :
+theorem restrictComplZeroToUnits_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunction (complZero ℂ)) :
     restrictComplZeroToUnits (rescaleComplZero q f) = rescale q (restrictComplZeroToUnits f) :=
   ext fun _ ↦ by simp
 
@@ -318,27 +263,29 @@ theorem germAtInfty_restrictRatFuncComplZero (r : RatFunc ℂ) :
       meromorphicGerms.ofRatFuncAtInfty r := by
   rw [← cast_toChartGerm_infty_ratFuncEquiv, cast_toChartGerm, germAtInfty_apply,
     meromorphicGerms.mk_eq_mk_iff]
-  have hev := complZero.chartAt_subtypeVal_symm_eventuallyEq (H := ℂ) (x := inftyComplZero)
-  have hc : chartAt ℂ inftyComplZero.val inftyComplZero.val = 0 := by simp
-  rw [hc] at hev
-  filter_upwards [nhdsWithin_le_nhds hev] with w hw
-  simpa [finitePart_def, Function.comp_apply] using congrArg (ratFuncEquiv r).finitePart hw.symm
+  filter_upwards [chartAt_inftyComplZero_symm_eventuallyEq.filter_mono nhdsWithin_le_nhds]
+    with w hw
+  simp [finitePart_def, Function.comp_apply, hw, OnePoint.chartAt_infty]
 
 /-! ### Gluing over `ℂˣ` into `RatFunc ℂ` -/
 
 private theorem gluePlaneComplZero_compl
-    {f₀ : MeromorphicFunction ℂ} {fInfty : MeromorphicFunction complZero}
-    (h : restrictPlaneToUnits f₀ = restrictComplZeroToUnits fInfty) (x : complZero) :
+    {f₀ : MeromorphicFunction ℂ} {fInfty : MeromorphicFunction (complZero ℂ)}
+    (h : restrictPlaneToUnits f₀ = restrictComplZeroToUnits fInfty) (x : complZero ℂ) :
     x.val.elim (fInfty inftyComplZero) f₀ = fInfty x := by
   rcases x with ⟨x, hx⟩
   induction x using OnePoint.rec with
-  | infty => rfl
+  | infty =>
+    change fInfty inftyComplZero = fInfty ⟨∞, hx⟩
+    exact congrArg (fun x : complZero ℂ ↦ fInfty x) (Subtype.ext (by simp))
   | coe z =>
     have hz : z ≠ 0 := fun h0 ↦ (mem_complZero_iff.mp hx) (congrArg OnePoint.some h0)
-    simpa [unitsToComplZero] using congrArg (fun k : MeromorphicFunction ℂˣ ↦ k (Units.mk0 z hz)) h
+    have hpoint : unitsToComplZero (Units.mk0 z hz) = (⟨(z : OnePoint ℂ), hx⟩ : complZero ℂ) :=
+      Subtype.ext (by simp)
+    simpa [hpoint] using congrArg (fun k : MeromorphicFunction ℂˣ ↦ k (Units.mk0 z hz)) h
 
 private theorem mdifferentiable_gluePlaneComplZero
-    {f₀ : MeromorphicFunction ℂ} {fInfty : MeromorphicFunction complZero}
+    {f₀ : MeromorphicFunction ℂ} {fInfty : MeromorphicFunction (complZero ℂ)}
     (h : restrictPlaneToUnits f₀ = restrictComplZeroToUnits fInfty) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun x : OnePoint ℂ ↦ x.elim (fInfty inftyComplZero) f₀) := by
   let g : OnePoint ℂ → OnePoint ℂ := fun x ↦ x.elim (fInfty inftyComplZero) f₀
@@ -346,7 +293,8 @@ private theorem mdifferentiable_gluePlaneComplZero
   induction x using OnePoint.rec with
   | infty =>
     have hev : g =ᶠ[𝓝 (∞ : OnePoint ℂ)] (complZeroEquivPlane fInfty) ∘ OnePoint.invChart := by
-      filter_upwards [complZero.isOpen.mem_nhds inftyComplZero.property] with y hy
+      have hmem : (∞ : OnePoint ℂ) ∈ complZero ℂ := mem_complZero_iff.2 (infty_ne_coe 0)
+      filter_upwards [(complZero ℂ).isOpen.mem_nhds hmem] with y hy
       have hsymm : invChartDiffeomorph.symm (OnePoint.invChart y) = ⟨y, hy⟩ := by
         simpa only [invChartDiffeomorph_apply] using invChartDiffeomorph.symm_apply_apply ⟨y, hy⟩
       simp [Function.comp_apply, hsymm, g, gluePlaneComplZero_compl h ⟨y, hy⟩]
@@ -367,7 +315,7 @@ private theorem mdifferentiable_gluePlaneComplZero
 /-- Two meromorphic functions on `ℂ` and `ℙ¹ \ {0}` whose restrictions to `ℂˣ` coincide glue
 to a unique rational function on the Riemann sphere. -/
 theorem existsUnique_ratFunc_of_restrict_eq
-    {f₀ : MeromorphicFunction ℂ} {fInfty : MeromorphicFunction complZero}
+    {f₀ : MeromorphicFunction ℂ} {fInfty : MeromorphicFunction (complZero ℂ)}
     (h : restrictPlaneToUnits f₀ = restrictComplZeroToUnits fInfty) :
     ∃! r : RatFunc ℂ, restrictRatFuncPlane r = f₀ ∧ restrictRatFuncComplZero r = fInfty := by
   let g : OnePoint ℂ → OnePoint ℂ := fun x ↦ x.elim (fInfty inftyComplZero) f₀

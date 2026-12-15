@@ -79,14 +79,34 @@ theorem map_nonsing_inv (f : F) [IsLocalHom f] (A : Matrix n n R) :
   ext i j
   simp
 
+/-- The determinant of the entrywise image under a local ring homomorphism is a unit
+if and only if the original determinant is a unit. -/
+@[simp]
+theorem isUnit_det_map_iff (f : F) [IsLocalHom f] (A : Matrix n n R) :
+    IsUnit (A.map f).det ↔ IsUnit A.det := by
+  have hdet : f A.det = (A.map f).det := RingHom.map_det (f : R →+* S) A
+  rw [← hdet, _root_.isUnit_map_iff]
+
 /-- A local ring homomorphism applied entrywise preserves and reflects invertibility of a square
 matrix. Every ring homomorphism from a field to a nontrivial ring is local, so this covers the
 casts `ℚ → ℝ` and `ℝ → ℂ`. -/
 @[simp]
 theorem isUnit_map_iff (f : F) [IsLocalHom f] (A : Matrix n n R) :
     IsUnit (A.map f) ↔ IsUnit A := by
-  have hdet : f A.det = (A.map f).det := RingHom.map_det (f : R →+* S) A
-  rw [isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, ← hdet, _root_.isUnit_map_iff]
+  rw [isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, isUnit_det_map_iff]
+
+/-- In a twisted intertwining equation for an invertible matrix `H`, replacing `H` by
+its inverse interchanges the two coefficient matrices. -/
+theorem inv_map_mul_eq_of_map_mul_eq {G : Type*} [FunLike G R R] [RingHomClass G R R]
+    (f : G) {A B H : Matrix n n R} (hH : IsUnit H.det)
+    (h : H.map f * A = B * H) :
+    H⁻¹.map f * B = A * H⁻¹ := by
+  have hleft : H⁻¹.map f * H.map f = 1 := by
+    rw [← Matrix.map_mul, nonsing_inv_mul H hH, Matrix.map_one _ (map_zero f) (map_one f)]
+  calc
+    H⁻¹.map f * B = H⁻¹.map f * (B * H) * H⁻¹ := by
+      rw [Matrix.mul_assoc, Matrix.mul_nonsing_inv_cancel_right _ _ hH]
+    _ = A * H⁻¹ := by rw [← h, ← Matrix.mul_assoc, hleft, Matrix.one_mul]
 
 omit [FunLike F R S] [RingHomClass F R S] in
 /-- A local ring homomorphism stays local when applied entrywise to square matrices

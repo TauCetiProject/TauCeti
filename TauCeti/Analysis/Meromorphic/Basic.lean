@@ -87,7 +87,8 @@ theorem MeromorphicOn.sphere_abs_of_closedBall
   exact hf.mono_set Metric.sphere_subset_closedBall
 
 /-- The product of two matrix-valued functions with meromorphic entries has meromorphic entries. -/
-theorem MeromorphicAt.matrix_mul {𝕜 α β γ : Type*} [NontriviallyNormedField 𝕜] [Fintype β]
+theorem TauCeti.meromorphicAt_matrix_mul_apply {𝕜 α β γ : Type*}
+    [NontriviallyNormedField 𝕜] [Fintype β]
     {a : 𝕜 → Matrix α β 𝕜} {b : 𝕜 → Matrix β γ 𝕜} {z : 𝕜}
     (ha : ∀ i k, MeromorphicAt (fun w ↦ a w i k) z)
     (hb : ∀ k j, MeromorphicAt (fun w ↦ b w k j) z) :

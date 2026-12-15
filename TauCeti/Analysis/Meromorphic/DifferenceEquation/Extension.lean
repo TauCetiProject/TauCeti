@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.EndpointCharts
+public import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Analysis.Meromorphic.Basic
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Topology.Algebra.Module.DilationExtension
 
 /-!
@@ -17,7 +17,7 @@ For `0 < ‖q‖ < 1`, local germ solutions at `0` to `H₀(z) = L(z) H₀(qz) R
 meromorphic maps on `ℂ` (`existsUnique_of_germ_zero_eq_mul_map_mul`), yielding unique extensions of
 local horizontal maps from `0` to `ℂ` (`extendHorizontalFromZero`) and from `∞` to `ℙ¹ \ {0}`
 (`extendHorizontalFromInfty`), compatibility with identities, compositions, inverses, and
-rational specializations, including Laurent models, plus rational gluing
+rational specializations and rational gluing
 (`existsUnique_ratFunc_of_extendHorizontal_restrict_eq`).
 
 ## References
@@ -30,25 +30,11 @@ rational specializations, including Laurent models, plus rational gluing
 
 public noncomputable section
 
-open Filter Matrix Set Topology
+open Filter Matrix OnePoint Set Topology
 
 namespace TauCeti.RiemannSurface.MeromorphicFunction
 
 /-! ### Horizontal equations on germs and dilation -/
-
-/-- The inverse of an invertible horizontal germ satisfies the horizontal equation with the
-source and target systems exchanged. -/
-theorem inv_map_mul_eq_of_map_mul_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (σ : meromorphicGerms ℂ 0 ≃ₐ[ℂ] meromorphicGerms ℂ 0)
-    {A B H : Matrix ι ι (meromorphicGerms ℂ 0)} (hH : IsUnit H.det)
-    (h : H.map σ * A = B * H) :
-    H⁻¹.map σ * B = A * H⁻¹ := by
-  have hres : IsUnit (H.map σ).det := by
-    simpa only [← Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_map_iff] using hH
-  calc
-    H⁻¹.map σ * B = (H.map σ)⁻¹ * (B * H) * H⁻¹ := by
-      rw [Matrix.map_nonsing_inv, Matrix.mul_assoc, Matrix.mul_nonsing_inv_cancel_right _ _ hH]
-    _ = A * H⁻¹ := by rw [← h, ← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hres, Matrix.one_mul]
 
 private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype κ]
     {q : ℂˣ} (L : Matrix κ κ (MeromorphicFunction ℂ)) (R : Matrix ι ι (MeromorphicFunction ℂ))
@@ -140,8 +126,8 @@ private theorem exists_meromorphic_extension {ι κ : Type*} [Fintype ι] [Finty
     have hqz : (q : ℂ) * (a • z) = z := by simp [a, smul_eq_mul, q.ne_zero]
     have hcomp (k m) : _root_.MeromorphicAt (fun w ↦ f ((q : ℂ) * w) k m) (a • z) :=
       _root_.MeromorphicAt.comp_analyticAt (hqz.symm ▸ hz k m) (by fun_prop)
-    have hprod := (_root_.MeromorphicAt.matrix_mul
-      (_root_.MeromorphicAt.matrix_mul (hl (a • z)) hcomp) (hr (a • z))) i j
+    have hprod := (TauCeti.meromorphicAt_matrix_mul_apply
+      (TauCeti.meromorphicAt_matrix_mul_apply (hl (a • z)) hcomp) (hr (a • z))) i j
     refine hprod.congr ?_
     exact (eventually_ne_nhdsWithin (smul_ne_zero (inv_ne_zero q.ne_zero) hz0)).mono fun w hw ↦
       congrArg (fun M ↦ M i j) (hstep' w hw).symm
@@ -170,18 +156,39 @@ theorem existsUnique_of_germ_zero_eq_mul_map_mul {ι κ : Type*} [Fintype ι] [F
     rw [germAtZero_ofMeromorphic (fun w ↦ f w i j) (fun z ↦ hf_mero z i j),
       ← hmk i j, meromorphicGerms.mk_eq_mk_iff]
     exact (hf.filter_mono nhdsWithin_le_nhds).mono fun _ hw ↦ congrArg (fun M ↦ M i j) hw
-  have hH_eq : H = L * H.map (rescalePlane q) * R := Matrix.ext fun i j ↦
-    germAtZero.toRingHom.injective <| by
-      have hc : germAtZero ∘ rescalePlane q = meromorphicGerms.rescale q ∘ germAtZero :=
-        funext (germAtZero_rescalePlane q)
-      have hmat : H.map germAtZero = (L * H.map (rescalePlane q) * R).map germAtZero := by
-        rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_map, hc, ← Matrix.map_map, hH_germ, ← hH₀]
-      simpa only [Matrix.map_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
-        congrArg (fun M ↦ M i j) hmat
-  refine ⟨H, ⟨hH_germ, hH_eq⟩, fun H' ⟨hH'₀, _⟩ ↦
-    Matrix.ext fun i j ↦ germAtZero.toRingHom.injective ?_⟩
-  simpa only [Matrix.map_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
-    congrArg (fun M ↦ M i j) (hH'₀.trans hH_germ.symm)
+  have hH_eq : H = L * H.map (rescalePlane q) * R := by
+    apply Matrix.map_injective (f := germAtZero) germAtZero.toRingHom.injective
+    change H.map germAtZero = (L * H.map (rescalePlane q) * R).map germAtZero
+    have hc : germAtZero ∘ rescalePlane q = meromorphicGerms.rescale q ∘ germAtZero :=
+      funext (germAtZero_rescalePlane q)
+    rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_map, hc, ← Matrix.map_map, hH_germ, ← hH₀]
+  exact ⟨H, ⟨hH_germ, hH_eq⟩, fun H' ⟨hH'₀, _⟩ ↦
+    Matrix.map_injective germAtZero.toRingHom.injective (hH'₀.trans hH_germ.symm)⟩
+
+/-- Restricting rational coefficients to the plane preserves the horizontal equation at zero. -/
+theorem horizontalAtZero_restrictRatFuncPlane {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {q : ℂˣ} {A : Matrix ι ι (RatFunc ℂ)} {B : Matrix κ κ (RatFunc ℂ)}
+    {H : Matrix κ ι (meromorphicGerms ℂ 0)}
+    (h : H.map (meromorphicGerms.rescale q) * A.map (meromorphicGerms.ofRatFunc 0) =
+      B.map (meromorphicGerms.ofRatFunc 0) * H) :
+    H.map (meromorphicGerms.rescale q) * (A.map restrictRatFuncPlane).map germAtZero =
+      (B.map restrictRatFuncPlane).map germAtZero * H := by
+  have hc : germAtZero ∘ restrictRatFuncPlane = meromorphicGerms.ofRatFunc 0 :=
+    funext germAtZero_restrictRatFuncPlane
+  rwa [Matrix.map_map, Matrix.map_map, hc]
+
+/-- Restricting rational coefficients to the complement of zero preserves the horizontal equation
+at infinity. -/
+theorem horizontalAtInfty_restrictRatFuncComplZero {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {q : ℂˣ} {A : Matrix ι ι (RatFunc ℂ)} {B : Matrix κ κ (RatFunc ℂ)}
+    {H : Matrix κ ι (meromorphicGerms ℂ 0)}
+    (h : H.map (meromorphicGerms.rescale q⁻¹) * A.map meromorphicGerms.ofRatFuncAtInfty =
+      B.map meromorphicGerms.ofRatFuncAtInfty * H) :
+    H.map (meromorphicGerms.rescale q⁻¹) * (A.map restrictRatFuncComplZero).map germAtInfty =
+      (B.map restrictRatFuncComplZero).map germAtInfty * H := by
+  have hc : germAtInfty ∘ restrictRatFuncComplZero = meromorphicGerms.ofRatFuncAtInfty :=
+    funext germAtInfty_restrictRatFuncComplZero
+  rwa [Matrix.map_map, Matrix.map_map, hc]
 
 /-! ### Horizontal extension from `0` to `ℂ` -/
 
@@ -203,8 +210,7 @@ include hB hH₀
 theorem existsUnique_horizontalOnPlane_of_germ_zero :
     ∃! H : Matrix κ ι (MeromorphicFunction ℂ),
       H.map germAtZero = H₀ ∧ H.map (rescalePlane q) * A = B * H := by
-  have hB₀ : IsUnit (B.map germAtZero).det := by
-    simpa only [← Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_map_iff] using hB
+  have hB₀ := (Matrix.isUnit_det_map_iff germAtZero B).2 hB
   have hH₀' : H₀ =
       B⁻¹.map germAtZero * H₀.map (meromorphicGerms.rescale q) * A.map germAtZero := by
     rw [Matrix.map_nonsing_inv, Matrix.mul_assoc, hH₀, ← Matrix.mul_assoc,
@@ -225,7 +231,8 @@ theorem map_germAtZero_extendHorizontalFromZero :
     (extendHorizontalFromZero hq A B hB H₀ hH₀).map germAtZero = H₀ :=
   (existsUnique_horizontalOnPlane_of_germ_zero hq A B hB H₀ hH₀).exists.choose_spec.1
 
-theorem rescalePlane_extendHorizontalFromZero_mul :
+/-- The extension from zero satisfies the horizontal equation on the plane. -/
+theorem map_rescalePlane_extendHorizontalFromZero_mul :
     (extendHorizontalFromZero hq A B hB H₀ hH₀).map (rescalePlane q) * A =
       B * extendHorizontalFromZero hq A B hB H₀ hH₀ :=
   (existsUnique_horizontalOnPlane_of_germ_zero hq A B hB H₀ hH₀).exists.choose_spec.2
@@ -233,7 +240,7 @@ theorem rescalePlane_extendHorizontalFromZero_mul :
 theorem extendHorizontalFromZero_eq_inv_mul :
     extendHorizontalFromZero hq A B hB H₀ hH₀ =
       B⁻¹ * (extendHorizontalFromZero hq A B hB H₀ hH₀).map (rescalePlane q) * A := by
-  rw [Matrix.mul_assoc, rescalePlane_extendHorizontalFromZero_mul, ← Matrix.mul_assoc,
+  rw [Matrix.mul_assoc, map_rescalePlane_extendHorizontalFromZero_mul, ← Matrix.mul_assoc,
     Matrix.nonsing_inv_mul B hB, Matrix.one_mul]
 
 end Core
@@ -248,7 +255,7 @@ theorem eq_extendHorizontalFromZero_of_map_germAtZero [DecidableEq κ]
     H = extendHorizontalFromZero hq A B hB H₀ hH₀ :=
   (existsUnique_horizontalOnPlane_of_germ_zero hq A B hB H₀ hH₀).unique ⟨hH, hH_eq⟩
     ⟨map_germAtZero_extendHorizontalFromZero hq A B hB H₀ hH₀,
-      rescalePlane_extendHorizontalFromZero_mul hq A B hB H₀ hH₀⟩
+      map_rescalePlane_extendHorizontalFromZero_mul hq A B hB H₀ hH₀⟩
 
 /-- The meromorphic extension from zero of the identity horizontal map is the identity. -/
 @[simp]
@@ -272,8 +279,8 @@ theorem extendHorizontalFromZero_mul [Fintype μ] [DecidableEq κ] [DecidableEq 
   (eq_extendHorizontalFromZero_of_map_germAtZero hq hC _
     (by rw [Matrix.map_mul, map_germAtZero_extendHorizontalFromZero,
       map_germAtZero_extendHorizontalFromZero])
-    (by rw [Matrix.map_mul, Matrix.mul_assoc, rescalePlane_extendHorizontalFromZero_mul,
-      ← Matrix.mul_assoc, rescalePlane_extendHorizontalFromZero_mul, Matrix.mul_assoc])).symm
+    (by rw [Matrix.map_mul, Matrix.mul_assoc, map_rescalePlane_extendHorizontalFromZero_mul,
+      ← Matrix.mul_assoc, map_rescalePlane_extendHorizontalFromZero_mul, Matrix.mul_assoc])).symm
 
 /-- The meromorphic extension from zero is invertible exactly when its germ there is invertible. -/
 theorem isUnit_det_extendHorizontalFromZero_iff [DecidableEq ι]
@@ -281,10 +288,7 @@ theorem isUnit_det_extendHorizontalFromZero_iff [DecidableEq ι]
     {H₀ : Matrix ι ι (meromorphicGerms ℂ 0)}
     (hH₀ : H₀.map (meromorphicGerms.rescale q) * A.map germAtZero = B.map germAtZero * H₀) :
     IsUnit (extendHorizontalFromZero hq A B hB H₀ hH₀).det ↔ IsUnit H₀.det := by
-  have hdet : germAtZero (extendHorizontalFromZero hq A B hB H₀ hH₀).det = H₀.det := by
-    rw [AlgHom.map_det, AlgHom.mapMatrix_apply, map_germAtZero_extendHorizontalFromZero]
-  exact ⟨fun h ↦ hdet ▸ h.map germAtZero,
-    fun h ↦ isUnit_iff_ne_zero.2 fun h0 ↦ (hdet ▸ h).ne_zero (by rw [h0, map_zero])⟩
+  rw [← Matrix.isUnit_det_map_iff germAtZero, map_germAtZero_extendHorizontalFromZero]
 
 /-- For invertible systems and an invertible horizontal germ at zero, extending the inverse germ
 gives the inverse of the extension. -/
@@ -293,18 +297,17 @@ theorem extendHorizontalFromZero_inv [DecidableEq ι]
     {H₀ : Matrix ι ι (meromorphicGerms ℂ 0)} (hH₀_unit : IsUnit H₀.det)
     (hH₀ : H₀.map (meromorphicGerms.rescale q) * A.map germAtZero = B.map germAtZero * H₀) :
     extendHorizontalFromZero hq B A hA H₀⁻¹
-        (inv_map_mul_eq_of_map_mul_eq (meromorphicGerms.rescale q) hH₀_unit hH₀) =
+        (Matrix.inv_map_mul_eq_of_map_mul_eq (meromorphicGerms.rescale q) hH₀_unit hH₀) =
       (extendHorizontalFromZero hq A B hB H₀ hH₀)⁻¹ := by
   refine (Matrix.inv_eq_left_inv ?_).symm
   rw [← extendHorizontalFromZero_one hq A hA]
   exact eq_extendHorizontalFromZero_of_map_germAtZero hq hA _
     (by rw [Matrix.map_mul, map_germAtZero_extendHorizontalFromZero,
       map_germAtZero_extendHorizontalFromZero, Matrix.nonsing_inv_mul H₀ hH₀_unit])
-    (by rw [Matrix.map_mul, Matrix.mul_assoc, rescalePlane_extendHorizontalFromZero_mul,
-      ← Matrix.mul_assoc, rescalePlane_extendHorizontalFromZero_mul, Matrix.mul_assoc])
+    (by rw [Matrix.map_mul, Matrix.mul_assoc, map_rescalePlane_extendHorizontalFromZero_mul,
+      ← Matrix.mul_assoc, map_rescalePlane_extendHorizontalFromZero_mul, Matrix.mul_assoc])
 
-/-- Specialization of horizontal extension from `0` to `ℂ` for rational systems,
-including Laurent models via the embedding into rational functions. -/
+/-- Specialization of horizontal extension from `0` to `ℂ` for rational systems. -/
 theorem existsUnique_horizontalOnPlane_of_ratFunc [DecidableEq κ]
     (A : Matrix ι ι (RatFunc ℂ)) (B : Matrix κ κ (RatFunc ℂ)) (hB : IsUnit B.det)
     (H₀ : Matrix κ ι (meromorphicGerms ℂ 0))
@@ -313,11 +316,11 @@ theorem existsUnique_horizontalOnPlane_of_ratFunc [DecidableEq κ]
     ∃! H : Matrix κ ι (MeromorphicFunction ℂ),
       H.map germAtZero = H₀ ∧
       H.map (rescalePlane q) * A.map restrictRatFuncPlane =
-        B.map restrictRatFuncPlane * H := by
-  refine existsUnique_horizontalOnPlane_of_germ_zero hq
+        B.map restrictRatFuncPlane * H :=
+  existsUnique_horizontalOnPlane_of_germ_zero hq
     (A.map restrictRatFuncPlane) (B.map restrictRatFuncPlane)
-    (by simpa only [← Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_map_iff] using hB) H₀ ?_
-  simpa [Matrix.map_map, Function.comp_def] using hH₀
+    ((Matrix.isUnit_det_map_iff restrictRatFuncPlane B).2 hB) H₀
+    (horizontalAtZero_restrictRatFuncPlane hH₀)
 
 end HorizontalPlane
 
@@ -330,22 +333,21 @@ include hq
 
 section Core
 
-variable [DecidableEq ι] (A : Matrix ι ι (MeromorphicFunction complZero)) (hA : IsUnit A.det)
-  (B : Matrix κ κ (MeromorphicFunction complZero)) (HInfty : Matrix κ ι (meromorphicGerms ℂ 0))
+variable [DecidableEq ι] (A : Matrix ι ι (MeromorphicFunction (complZero ℂ))) (hA : IsUnit A.det)
+  (B : Matrix κ κ (MeromorphicFunction (complZero ℂ))) (HInfty : Matrix κ ι (meromorphicGerms ℂ 0))
   (hH : HInfty.map (meromorphicGerms.rescale q⁻¹) * A.map germAtInfty =
     B.map germAtInfty * HInfty)
 include hA hH
 
 /-- A local horizontal meromorphic map at `∞` from `A` to `B` (with `A` invertible over
-`MeromorphicFunction complZero`) extends uniquely to a meromorphic horizontal map on
-`ℙ¹ \ {0}` (`complZero`). -/
+`MeromorphicFunction (complZero ℂ)`) extends uniquely to a meromorphic horizontal map on
+`ℙ¹ \ {0}` (`OnePoint.complZero ℂ`). -/
 theorem existsUnique_horizontalOnComplZero_of_germ_infty :
-    ∃! H : Matrix κ ι (MeromorphicFunction complZero),
+    ∃! H : Matrix κ ι (MeromorphicFunction (complZero ℂ)),
       H.map germAtInfty = HInfty ∧ H.map (rescaleComplZero q) * A = B * H := by
   let Ltilde := (B.map (rescaleComplZero q⁻¹)).map complZeroEquivPlane
   let Rtilde := (A⁻¹.map (rescaleComplZero q⁻¹)).map complZeroEquivPlane
-  have hA_g : IsUnit (A.map germAtInfty).det := by
-    simpa only [← Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_map_iff] using hA
+  have hA_g := (Matrix.isUnit_det_map_iff germAtInfty A).2 hA
   have hH_germ : HInfty =
       Ltilde.map germAtZero * HInfty.map (meromorphicGerms.rescale q) * Rtilde.map germAtZero := by
     have h1 : HInfty.map (meromorphicGerms.rescale q⁻¹) =
@@ -364,24 +366,20 @@ theorem existsUnique_horizontalOnComplZero_of_germ_infty :
     rwa [hLHS, Matrix.map_mul, Matrix.map_mul, hL, hR] at h2
   obtain ⟨Htilde, ⟨h1, _⟩, _⟩ :=
     existsUnique_of_germ_zero_eq_mul_map_mul hq Ltilde Rtilde HInfty hH_germ
-  let H : Matrix κ ι (MeromorphicFunction complZero) := Htilde.map complZeroEquivPlane.symm
+  let H : Matrix κ ι (MeromorphicFunction (complZero ℂ)) := Htilde.map complZeroEquivPlane.symm
   have hH_germ' : H.map germAtInfty = HInfty := by ext i j; simp [H, germAtInfty_eq, ← h1]
-  have hH_eq : H.map (rescaleComplZero q) * A = B * H := Matrix.ext fun i j ↦
-    germAtInfty.toRingHom.injective <| by
-      have hcomp : germAtInfty ∘ rescaleComplZero q =
-          meromorphicGerms.rescale q⁻¹ ∘ germAtInfty := funext (germAtInfty_rescaleComplZero q)
-      have hmat : (H.map (rescaleComplZero q) * A).map germAtInfty = (B * H).map germAtInfty := by
-        rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_map, hcomp, ← Matrix.map_map, hH_germ', hH]
-      simpa only [Matrix.map_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
-        congrArg (fun M ↦ M i j) hmat
-  refine ⟨H, ⟨hH_germ', hH_eq⟩, fun H' ⟨h'1, _⟩ ↦
-    Matrix.ext fun i j ↦ germAtInfty.toRingHom.injective ?_⟩
-  simpa only [Matrix.map_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
-    congrArg (fun M ↦ M i j) (h'1.trans hH_germ'.symm)
+  have hH_eq : H.map (rescaleComplZero q) * A = B * H := by
+    apply Matrix.map_injective (f := germAtInfty) germAtInfty.toRingHom.injective
+    change (H.map (rescaleComplZero q) * A).map germAtInfty = (B * H).map germAtInfty
+    have hc : germAtInfty ∘ rescaleComplZero q = meromorphicGerms.rescale q⁻¹ ∘ germAtInfty :=
+      funext (germAtInfty_rescaleComplZero q)
+    rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_map, hc, ← Matrix.map_map, hH_germ', hH]
+  exact ⟨H, ⟨hH_germ', hH_eq⟩, fun H' ⟨h'1, _⟩ ↦
+    Matrix.map_injective germAtInfty.toRingHom.injective (h'1.trans hH_germ'.symm)⟩
 
 /-- The unique meromorphic horizontal extension on `ℙ¹ \ {0}` of a local horizontal map `HInfty`
 at `∞`. -/
-def extendHorizontalFromInfty : Matrix κ ι (MeromorphicFunction complZero) :=
+def extendHorizontalFromInfty : Matrix κ ι (MeromorphicFunction (complZero ℂ)) :=
   (existsUnique_horizontalOnComplZero_of_germ_infty hq A hA B HInfty hH).exists.choose
 
 @[simp]
@@ -389,15 +387,18 @@ theorem map_germAtInfty_extendHorizontalFromInfty :
     (extendHorizontalFromInfty hq A hA B HInfty hH).map germAtInfty = HInfty :=
   (existsUnique_horizontalOnComplZero_of_germ_infty hq A hA B HInfty hH).exists.choose_spec.1
 
-theorem rescaleComplZero_extendHorizontalFromInfty_mul :
+/-- The extension from infinity satisfies the horizontal equation on the complement of zero. -/
+theorem map_rescaleComplZero_extendHorizontalFromInfty_mul :
     (extendHorizontalFromInfty hq A hA B HInfty hH).map (rescaleComplZero q) * A =
       B * extendHorizontalFromInfty hq A hA B HInfty hH :=
   (existsUnique_horizontalOnComplZero_of_germ_infty hq A hA B HInfty hH).exists.choose_spec.2
 
-theorem rescaleComplZero_extendHorizontalFromInfty_eq :
+/-- The shifted extension from infinity is obtained by multiplying by the target coefficient
+on the left and the inverse of the source coefficient on the right. -/
+theorem map_rescaleComplZero_extendHorizontalFromInfty_eq :
     (extendHorizontalFromInfty hq A hA B HInfty hH).map (rescaleComplZero q) =
       B * extendHorizontalFromInfty hq A hA B HInfty hH * A⁻¹ := by
-  rw [← rescaleComplZero_extendHorizontalFromInfty_mul, Matrix.mul_assoc,
+  rw [← map_rescaleComplZero_extendHorizontalFromInfty_mul, Matrix.mul_assoc,
     Matrix.mul_nonsing_inv A hA, Matrix.mul_one]
 
 end Core
@@ -405,21 +406,22 @@ end Core
 /-- Any meromorphic horizontal map on `ℙ¹ \ {0}` with germ `HInfty` at infinity is its unique
 extension. -/
 theorem eq_extendHorizontalFromInfty_of_map_germAtInfty [DecidableEq ι]
-    {A : Matrix ι ι (MeromorphicFunction complZero)} (hA : IsUnit A.det)
-    {B : Matrix κ κ (MeromorphicFunction complZero)} {HInfty : Matrix κ ι (meromorphicGerms ℂ 0)}
+    {A : Matrix ι ι (MeromorphicFunction (complZero ℂ))} (hA : IsUnit A.det)
+    {B : Matrix κ κ (MeromorphicFunction (complZero ℂ))}
+    {HInfty : Matrix κ ι (meromorphicGerms ℂ 0)}
     (hH : HInfty.map (meromorphicGerms.rescale q⁻¹) * A.map germAtInfty =
       B.map germAtInfty * HInfty)
-    {H : Matrix κ ι (MeromorphicFunction complZero)}
+    {H : Matrix κ ι (MeromorphicFunction (complZero ℂ))}
     (hH_germ : H.map germAtInfty = HInfty) (hH_eq : H.map (rescaleComplZero q) * A = B * H) :
     H = extendHorizontalFromInfty hq A hA B HInfty hH :=
   (existsUnique_horizontalOnComplZero_of_germ_infty hq A hA B HInfty hH).unique ⟨hH_germ, hH_eq⟩
     ⟨map_germAtInfty_extendHorizontalFromInfty hq A hA B HInfty hH,
-      rescaleComplZero_extendHorizontalFromInfty_mul hq A hA B HInfty hH⟩
+      map_rescaleComplZero_extendHorizontalFromInfty_mul hq A hA B HInfty hH⟩
 
 /-- The meromorphic extension from infinity of the identity horizontal map is the identity. -/
 @[simp]
 theorem extendHorizontalFromInfty_one [DecidableEq ι]
-    (A : Matrix ι ι (MeromorphicFunction complZero)) (hA : IsUnit A.det) :
+    (A : Matrix ι ι (MeromorphicFunction (complZero ℂ))) (hA : IsUnit A.det) :
     extendHorizontalFromInfty hq A hA A 1 (by simp [Matrix.map_one]) = 1 :=
   (eq_extendHorizontalFromInfty_of_map_germAtInfty hq hA (by simp [Matrix.map_one])
     (Matrix.map_one _ (map_zero _) (map_one _)) (by simp [Matrix.map_one])).symm
@@ -427,9 +429,9 @@ theorem extendHorizontalFromInfty_one [DecidableEq ι]
 /-- The extension from infinity of a composite of horizontal maps is the composite of their
 extensions. -/
 theorem extendHorizontalFromInfty_mul [Fintype μ] [DecidableEq ι] [DecidableEq κ]
-    {A : Matrix ι ι (MeromorphicFunction complZero)}
-    {B : Matrix κ κ (MeromorphicFunction complZero)}
-    {C : Matrix μ μ (MeromorphicFunction complZero)} (hA : IsUnit A.det) (hB : IsUnit B.det)
+    {A : Matrix ι ι (MeromorphicFunction (complZero ℂ))}
+    {B : Matrix κ κ (MeromorphicFunction (complZero ℂ))}
+    {C : Matrix μ μ (MeromorphicFunction (complZero ℂ))} (hA : IsUnit A.det) (hB : IsUnit B.det)
     {H₁ : Matrix κ ι (meromorphicGerms ℂ 0)} {H₂ : Matrix μ κ (meromorphicGerms ℂ 0)}
     (h₁ : H₁.map (meromorphicGerms.rescale q⁻¹) * A.map germAtInfty = B.map germAtInfty * H₁)
     (h₂ : H₂.map (meromorphicGerms.rescale q⁻¹) * B.map germAtInfty = C.map germAtInfty * H₂) :
@@ -439,55 +441,51 @@ theorem extendHorizontalFromInfty_mul [Fintype μ] [DecidableEq ι] [DecidableEq
   (eq_extendHorizontalFromInfty_of_map_germAtInfty hq hA _
     (by rw [Matrix.map_mul, map_germAtInfty_extendHorizontalFromInfty,
       map_germAtInfty_extendHorizontalFromInfty])
-    (by rw [Matrix.map_mul, Matrix.mul_assoc, rescaleComplZero_extendHorizontalFromInfty_mul,
-      ← Matrix.mul_assoc, rescaleComplZero_extendHorizontalFromInfty_mul, Matrix.mul_assoc])).symm
+    (by rw [Matrix.map_mul, Matrix.mul_assoc, map_rescaleComplZero_extendHorizontalFromInfty_mul,
+      ← Matrix.mul_assoc, map_rescaleComplZero_extendHorizontalFromInfty_mul,
+      Matrix.mul_assoc])).symm
 
 /-- The meromorphic extension from infinity is invertible exactly when its germ there is
 invertible. -/
 theorem isUnit_det_extendHorizontalFromInfty_iff [DecidableEq ι]
-    {A B : Matrix ι ι (MeromorphicFunction complZero)} (hA : IsUnit A.det)
+    {A B : Matrix ι ι (MeromorphicFunction (complZero ℂ))} (hA : IsUnit A.det)
     {HInfty : Matrix ι ι (meromorphicGerms ℂ 0)}
     (hH : HInfty.map (meromorphicGerms.rescale q⁻¹) * A.map germAtInfty =
       B.map germAtInfty * HInfty) :
     IsUnit (extendHorizontalFromInfty hq A hA B HInfty hH).det ↔ IsUnit HInfty.det := by
-  have hdet : germAtInfty (extendHorizontalFromInfty hq A hA B HInfty hH).det = HInfty.det := by
-    rw [AlgHom.map_det, AlgHom.mapMatrix_apply, map_germAtInfty_extendHorizontalFromInfty]
-  exact ⟨fun h ↦ hdet ▸ h.map germAtInfty,
-    fun h ↦ isUnit_iff_ne_zero.2 fun h0 ↦ (hdet ▸ h).ne_zero (by rw [h0, map_zero])⟩
+  rw [← Matrix.isUnit_det_map_iff germAtInfty, map_germAtInfty_extendHorizontalFromInfty]
 
 /-- For invertible systems and an invertible horizontal germ at infinity, extending the inverse germ
 gives the inverse of the extension. -/
 theorem extendHorizontalFromInfty_inv [DecidableEq ι]
-    {A B : Matrix ι ι (MeromorphicFunction complZero)} (hA : IsUnit A.det) (hB : IsUnit B.det)
+    {A B : Matrix ι ι (MeromorphicFunction (complZero ℂ))} (hA : IsUnit A.det) (hB : IsUnit B.det)
     {HInfty : Matrix ι ι (meromorphicGerms ℂ 0)} (hH_unit : IsUnit HInfty.det)
     (hH : HInfty.map (meromorphicGerms.rescale q⁻¹) * A.map germAtInfty =
       B.map germAtInfty * HInfty) :
     extendHorizontalFromInfty hq B hB A HInfty⁻¹
-        (inv_map_mul_eq_of_map_mul_eq (meromorphicGerms.rescale q⁻¹) hH_unit hH) =
+        (Matrix.inv_map_mul_eq_of_map_mul_eq (meromorphicGerms.rescale q⁻¹) hH_unit hH) =
       (extendHorizontalFromInfty hq A hA B HInfty hH)⁻¹ := by
   refine (Matrix.inv_eq_left_inv ?_).symm
   rw [← extendHorizontalFromInfty_one hq A hA]
   exact eq_extendHorizontalFromInfty_of_map_germAtInfty hq hA _
     (by rw [Matrix.map_mul, map_germAtInfty_extendHorizontalFromInfty,
       map_germAtInfty_extendHorizontalFromInfty, Matrix.nonsing_inv_mul HInfty hH_unit])
-    (by rw [Matrix.map_mul, Matrix.mul_assoc, rescaleComplZero_extendHorizontalFromInfty_mul,
-      ← Matrix.mul_assoc, rescaleComplZero_extendHorizontalFromInfty_mul, Matrix.mul_assoc])
+    (by rw [Matrix.map_mul, Matrix.mul_assoc, map_rescaleComplZero_extendHorizontalFromInfty_mul,
+      ← Matrix.mul_assoc, map_rescaleComplZero_extendHorizontalFromInfty_mul, Matrix.mul_assoc])
 
-/-- Specialization of horizontal extension from `∞` to `ℙ¹ \ {0}` for rational systems,
-including Laurent models via the embedding into rational functions. -/
+/-- Specialization of horizontal extension from `∞` to `ℙ¹ \ {0}` for rational systems. -/
 theorem existsUnique_horizontalOnComplZero_of_ratFunc [DecidableEq ι]
     (A : Matrix ι ι (RatFunc ℂ)) (hA : IsUnit A.det) (B : Matrix κ κ (RatFunc ℂ))
     (HInfty : Matrix κ ι (meromorphicGerms ℂ 0))
     (hH : HInfty.map (meromorphicGerms.rescale q⁻¹) * A.map meromorphicGerms.ofRatFuncAtInfty =
       B.map meromorphicGerms.ofRatFuncAtInfty * HInfty) :
-    ∃! H : Matrix κ ι (MeromorphicFunction complZero),
+    ∃! H : Matrix κ ι (MeromorphicFunction (complZero ℂ)),
       H.map germAtInfty = HInfty ∧
       H.map (rescaleComplZero q) * A.map restrictRatFuncComplZero =
-        B.map restrictRatFuncComplZero * H := by
-  refine existsUnique_horizontalOnComplZero_of_germ_infty hq (A.map restrictRatFuncComplZero)
-    (by simpa only [← Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_map_iff] using hA)
-    (B.map restrictRatFuncComplZero) HInfty ?_
-  simpa [Matrix.map_map, Function.comp_def] using hH
+        B.map restrictRatFuncComplZero * H :=
+  existsUnique_horizontalOnComplZero_of_germ_infty hq (A.map restrictRatFuncComplZero)
+    ((Matrix.isUnit_det_map_iff restrictRatFuncComplZero A).2 hA)
+    (B.map restrictRatFuncComplZero) HInfty (horizontalAtInfty_restrictRatFuncComplZero hH)
 
 end HorizontalComplZero
 
@@ -506,18 +504,10 @@ theorem existsUnique_ratFunc_of_extendHorizontal_restrict_eq {ι κ : Type*} [Fi
     (hHInfty : HInfty.map (meromorphicGerms.rescale q⁻¹) *
         A.map meromorphicGerms.ofRatFuncAtInfty =
       B.map meromorphicGerms.ofRatFuncAtInfty * HInfty) :
-    let hBp : IsUnit (B.map restrictRatFuncPlane).det := by
-      simpa only [← Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_map_iff] using hB
-    let hAc : IsUnit (A.map restrictRatFuncComplZero).det := by
-      simpa only [← Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_map_iff] using hA
-    let hH₀' : H₀.map (meromorphicGerms.rescale q) *
-        (A.map restrictRatFuncPlane).map germAtZero =
-        (B.map restrictRatFuncPlane).map germAtZero * H₀ := by
-      simpa [Matrix.map_map, Function.comp_def] using hH₀
-    let hHInfty' : HInfty.map (meromorphicGerms.rescale q⁻¹) *
-        (A.map restrictRatFuncComplZero).map germAtInfty =
-        (B.map restrictRatFuncComplZero).map germAtInfty * HInfty := by
-      simpa [Matrix.map_map, Function.comp_def] using hHInfty
+    let hBp := (Matrix.isUnit_det_map_iff restrictRatFuncPlane B).2 hB
+    let hAc := (Matrix.isUnit_det_map_iff restrictRatFuncComplZero A).2 hA
+    let hH₀' := horizontalAtZero_restrictRatFuncPlane hH₀
+    let hHInfty' := horizontalAtInfty_restrictRatFuncComplZero hHInfty
     (hglue :
       (extendHorizontalFromZero hq (A.map restrictRatFuncPlane) (B.map restrictRatFuncPlane)
           hBp H₀ hH₀').map restrictPlaneToUnits =
@@ -545,19 +535,19 @@ theorem existsUnique_ratFunc_of_extendHorizontal_restrict_eq {ι κ : Type*} [Fi
     have hc : germAtZero ∘ restrictRatFuncPlane = meromorphicGerms.ofRatFunc 0 :=
       funext germAtZero_restrictRatFuncPlane
     rw [← hc, ← Matrix.map_map, hH₀_ext]; exact map_germAtZero_extendHorizontalFromZero _ _ _ _ _ _
-  refine ⟨H, ⟨hH_germ, ?_, Matrix.ext fun i j ↦ restrictRatFuncPlane.toRingHom.injective ?_⟩,
-      fun H' ⟨h'0, _, _⟩ ↦ Matrix.ext fun i j ↦
-        (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom.injective
-          (congrArg (fun M ↦ M i j) (h'0.trans hH_germ.symm))⟩
+  refine ⟨H, ⟨hH_germ, ?_, Matrix.map_injective restrictRatFuncPlane.toRingHom.injective ?_⟩,
+    fun H' ⟨h'0, _, _⟩ ↦
+      Matrix.map_injective (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom.injective
+        (h'0.trans hH_germ.symm)⟩
   · have hc : germAtInfty ∘ restrictRatFuncComplZero = meromorphicGerms.ofRatFuncAtInfty :=
       funext germAtInfty_restrictRatFuncComplZero
     rw [← hc, ← Matrix.map_map, hHInfty_ext]
     exact map_germAtInfty_extendHorizontalFromInfty _ _ _ _ _ _
-  · have hmul := rescalePlane_extendHorizontalFromZero_mul hq (A.map restrictRatFuncPlane)
+  · have hmul := map_rescalePlane_extendHorizontalFromZero_mul hq (A.map restrictRatFuncPlane)
       (B.map restrictRatFuncPlane) hBp H₀ hH₀'
     have hmap : (H.map restrictRatFuncPlane).map (rescalePlane q) =
         (H.map (RatFunc.rescale q)).map restrictRatFuncPlane := by ext a b; simp
     rw [← hH₀_ext, hmap, ← Matrix.map_mul, ← Matrix.map_mul] at hmul
-    exact congrArg (fun M ↦ M i j) hmul
+    exact hmul
 
 end TauCeti.RiemannSurface.MeromorphicFunction
