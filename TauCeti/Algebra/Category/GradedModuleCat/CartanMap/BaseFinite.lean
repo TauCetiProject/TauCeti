@@ -55,9 +55,9 @@ exhaustive family of graded simples, pairwise non-isomorphic up to shift, gives 
   exhaustive family of graded simples yields a finite basis of `G₀^gr(fdmod A)` of simple
   classes.
 
-The spanning induction and idempotent coordinate are modelled on
-`TauCeti.span_range_laurentK0_of_eq_top` and `TauCeti.gradedIdempotentCoordinate`. Those
-finite-algebra results now specialize the base-finite constructions here.
+The finite-algebra results `TauCeti.span_range_laurentK0_of_eq_top` and
+`TauCeti.gradedIdempotentCoordinate` are obtained from the base-finite constructions here via
+`TauCeti.gradedFiniteModulesLaurentK0EquivBaseFinite`.
 
 ## References
 
