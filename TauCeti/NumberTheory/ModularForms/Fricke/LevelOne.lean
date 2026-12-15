@@ -146,7 +146,8 @@ theorem qExpansion_levelRaise_one_sub_smul_levelRaise
   have hN1 := one_mem_strictPeriods_Gamma1_map N
   rw [FunLike.coe_sub, ModularForm.qExpansion_sub one_pos hN1, FunLike.coe_smul,
     ModularForm.qExpansion_smul one_pos hN1, ModularForm.qExpansion_levelRaise h1 h₁,
-    ModularForm.qExpansion_levelRaise h1 hN, expand_one, AlgHom.id_apply, smul_eq_C_mul]
+    ModularForm.qExpansion_levelRaise h1 hN]
+  simp [smul_eq_C_mul]
 
 /-- **The `q`-expansion of the Fricke image of `V₁ f - N ^ k · V_N f`** is
 `N ^ (k - 1) · (F(q ^ N) - F)`, where `F` is the `q`-expansion of the level-one form `f`. -/

@@ -68,13 +68,6 @@ namespace TauCeti.ModularForm
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- A `p`-adic integer reducing to `0` modulo `p` has norm at most `p⁻¹`. -/
-private theorem norm_le_inv_of_toZMod_eq_zero {x : ℤ_[p]} (hx : PadicInt.toZMod x = 0) :
-    ‖x‖ ≤ (p : ℝ)⁻¹ := by
-  obtain ⟨y, rfl⟩ := (PadicInt.toZMod_eq_zero_iff_dvd x).mp hx
-  rw [norm_mul, PadicInt.norm_p]
-  exact mul_le_of_le_one_right (by positivity) y.norm_le_one
-
 /-- If the rational power series `S` has a `p`-integral lift reducing to `1`, every coefficient
 of `p ^ j · (S(q ^ p) - S)` has `p`-adic norm at most `p ^ (-(j + 1))`: the difference
 `S(q ^ p) - S` lifts to `T(q ^ p) - T`, which reduces to `1 - 1 = 0`. -/
@@ -89,7 +82,7 @@ private theorem norm_coeff_C_zpow_mul_expand_sub_le {S : ℚ⟦X⟧} {T : ℤ_[p
     have hD : (S.expand p hp0 - S).map (Rat.castHom ℚ_[p]) = D.map (algebraMap ℤ_[p] ℚ_[p]) := by
       simp [D, hT]
     simpa [coeff_expand, apply_ite] using congrArg (coeff n) hD
-  have hDn : ‖D.coeff n‖ ≤ (p : ℝ)⁻¹ := norm_le_inv_of_toZMod_eq_zero <| by
+  have hDn : ‖D.coeff n‖ ≤ (p : ℝ)⁻¹ := PadicInt.norm_le_inv_of_toZMod_eq_zero <| by
     simpa using congrArg (coeff n) (show D.map PadicInt.toZMod = 0 by simp [D, h1])
   rw [coeff_C_mul]
   push_cast
@@ -127,8 +120,7 @@ theorem exists_lift_qExpansion_levelRaise_sub_map_toZMod_eq_one
   · rw [qExpansion_levelRaise_one_sub_smul_levelRaise h₁ hp, ← hS]
     simp
   · simp [hT]
-  · rw [map_sub, map_mul, map_C, map_pow, map_natCast, ZMod.natCast_self, zero_pow hk, map_zero,
-      zero_mul, sub_zero, h1]
+  · simp [h1, hk, ← map_natCast (C (R := ZMod p))]
 
 /-- **Every coefficient of the Fricke image of `V₁ f - p ^ k · V_p f` has `p`-adic norm at most
 `p ^ (-k)`** when the level-one form `f` of weight `k` is congruent to `1` modulo `p`. The
