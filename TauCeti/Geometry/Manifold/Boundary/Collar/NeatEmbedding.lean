@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.GlobalDepth
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -65,27 +66,6 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 open _root_.TauCeti.EuclideanHalfSpace
-
-section WeightedDerivative
-
-variable {E H X F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace X] [ChartedSpace H X]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-open ContinuousLinearMap in
-/-- The derivative of a weighted map `z ↦ φ (f z) • g z` along a tangent vector killed by the
-derivative of `f` is the weight times the derivative of `g`. -/
-private theorem mvfderiv_weight_smul_apply {f : X → ℝ} {g : X → F} {φ : ℝ → ℝ} {x : X}
-    (hφ : DifferentiableAt ℝ φ (f x)) (hf : MDifferentiableAt I 𝓘(ℝ) f x)
-    (hg : MDifferentiableAt I 𝓘(ℝ, F) g x) {v : TangentSpace I x}
-    (hv : mvfderiv I f x v = 0) :
-    mvfderiv I (fun z ↦ φ (f z) • g z) x v = φ (f x) • mvfderiv I g x v := by
-  have hφf : MDifferentiableAt I 𝓘(ℝ) (fun z ↦ φ (f z)) x := hφ.mdifferentiableAt.comp x hf
-  rw [mvfderiv_fun_smul hφf hg, add_apply, smul_apply,
-    smulRight_apply, ← comp_def φ f, mvfderiv_comp_apply_of_differentiableAt hφ hf, hv, map_zero,
-    zero_smul, add_zero]
-
-end WeightedDerivative
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
   {V V' W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup V']
@@ -146,13 +126,21 @@ end IsNeatEmbedding
 
 /-- The cut-off profile of a neat embedding: the neck cut-off `t ↦ σ(2 - 8 t)` for the smooth
 transition function `σ`. It is `1` exactly on `(-∞, 1 / 8]`, `0` exactly on `[1 / 4, ∞)`, and takes
-values in `[0, 1]` (`neckCutoff_nonneg`, `neckCutoff_le_one`). -/
+values in `[0, 1]`. -/
 def neatCutoff (t : ℝ) : ℝ :=
   neckCutoff (-8) (t - 1 / 8)
 
 /-- The defining formula of `neatCutoff`. -/
 theorem neatCutoff_def (t : ℝ) : neatCutoff t = neckCutoff (-8) (t - 1 / 8) :=
   (rfl)
+
+/-- The cut-off is nonnegative. -/
+theorem neatCutoff_nonneg (t : ℝ) : 0 ≤ neatCutoff t :=
+  neckCutoff_nonneg _ _
+
+/-- The cut-off is at most `1`. -/
+theorem neatCutoff_le_one (t : ℝ) : neatCutoff t ≤ 1 :=
+  neckCutoff_le_one _ _
 
 /-- The cut-off is `1` exactly on `(-∞, 1 / 8]`. -/
 @[simp]
@@ -210,7 +198,7 @@ theorem neatMap_snd (ψ : ↥B → V) (g : M → W) (x : M) :
   (rfl)
 
 /-- On the image of the collar, the boundary part is `neatCutoff (depth) • ψ (retraction)`. -/
-theorem neatBoundaryPart_coe (ψ : ↥B → V) (x : c.opensRange) :
+theorem neatBoundaryPart_apply_coe (ψ : ↥B → V) (x : c.opensRange) :
     c.neatBoundaryPart ψ x = neatCutoff (c.depth x) • ψ (c.retraction x) :=
   Subtype.val_injective.extend_apply _ _ x
 
@@ -219,7 +207,7 @@ theorem neatBoundaryPart_coe (ψ : ↥B → V) (x : c.opensRange) :
 theorem neatBoundaryPart_apply (ψ : ↥B → V) (p : ↥B × normalIioOpens 1) :
     c.neatBoundaryPart ψ (c p) = neatCutoff ((p.2 : EuclideanHalfSpace 1).val 0) • ψ p.1 := by
   rw [← c.depth_apply p, ← c.retraction_apply p]
-  exact c.neatBoundaryPart_coe ψ ⟨c p, c.apply_mem_opensRange p⟩
+  exact c.neatBoundaryPart_apply_coe ψ ⟨c p, c.apply_mem_opensRange p⟩
 
 /-- The cut-off of the global depth at `c (y, t)` is the cut-off of `t`. -/
 theorem neatCutoff_globalDepth_apply (p : ↥B × normalIioOpens 1) :
@@ -298,7 +286,7 @@ theorem contMDiff_neatBoundaryPart (hk : k ≤ ∞) {ψ : ↥B → V}
     (c.isClosed_image_depth_le (t := 1 / 4) (by norm_num))
     (image_subset_iff.2 fun p _ ↦ c.apply_mem_opensRange p) ?_
     fun _ hx ↦ c.neatBoundaryPart_eq_zero ψ hx
-  simp only [neatBoundaryPart_coe]
+  simp only [neatBoundaryPart_apply_coe]
   exact ((contDiff_neatCutoff.of_le hk).contMDiff.comp c.contMDiff_depth).smul
     (hψ.comp c.contMDiff_retraction)
 
@@ -345,8 +333,8 @@ private theorem eq_zero_of_mvfderiv_eq_zero_of_le (hk : k ≤ ∞) (hk0 : k ≠ 
   -- at `p` and a weight derivative killed by `w`.
   have hAc : c.neatBoundaryPart ψ ∘ c = fun q ↦ neatCutoff ((τ ∘ Prod.snd) q) • (ψ ∘ Prod.fst) q :=
     funext fun q ↦ c.neatBoundaryPart_apply ψ q
-  have hAw := mvfderiv_weight_smul_apply (contDiff_neatCutoff.differentiable (by simp) _)
-    (hτs.mdifferentiableAt (by simp))
+  have hAw := mvfderiv_fun_smul_apply_of_mvfderiv_eq_zero
+    (contDiff_neatCutoff.differentiable (by simp) _) (hτs.mdifferentiableAt (by simp))
     ((hψ.comp contMDiff_fst).mdifferentiableAt hk0)
     (show mvfderiv _ (τ ∘ Prod.snd) p w = 0 by rw [mvfderiv_comp_snd_apply]; exact hτw)
   have hβp : neatCutoff ((τ ∘ Prod.snd) p) = 1 := neatCutoff_eq_one_iff.2 hp
@@ -388,7 +376,7 @@ theorem mfderiv_neatMap_injective (hk : k ≤ ∞) (hk0 : k ≠ 0) {ψ : ↥B �
   obtain ⟨⟨hAv, hGv⟩, hρv⟩ := hv'
   -- The weight `1 - β` has derivative killed by `v`, since that of `ρ` is.
   have hGv' : (1 - neatCutoff (c.globalDepth x)) • mvfderiv (𝓡∂ (n + 1)) g x v = 0 :=
-    (mvfderiv_weight_smul_apply (φ := fun t ↦ 1 - neatCutoff t)
+    (mvfderiv_fun_smul_apply_of_mvfderiv_eq_zero (φ := fun t ↦ 1 - neatCutoff t)
       ((differentiableAt_const _).sub (contDiff_neatCutoff.differentiable (by simp) _))
       (hρ.mdifferentiableAt hk0) (hg.mdifferentiableAt hk0) hρv).symm.trans hGv
   by_cases hb : neatCutoff (c.globalDepth x) = 1
