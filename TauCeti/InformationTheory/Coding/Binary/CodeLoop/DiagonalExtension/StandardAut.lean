@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Representation
-import TauCeti.Data.ZMod.IntUnitsPower
 
 /-!
 # The standard automorphisms of a code loop on the monomial module of its diagonal extension
@@ -24,7 +23,8 @@ permutation `e` preserving the code: the operator of `f` sends
 `e_c ↦ (-1) ^ s • e_{e • c}`, where `f (+, c) = (s, e • c)`.
 
 The operators form a representation of the group of standard automorphisms by signed
-permutations of the basis functions, and they intertwine the monomial representation of `Q` with
+permutations of the basis functions (the signed coordinate changes `TauCeti.signedEquiv` of the
+functions on the code), and they intertwine the monomial representation of `Q` with
 its twist by the action of the standard automorphisms on `Q`: writing `T_p` for the operator of a
 standard automorphism `p` and `ρ` for the monomial representation,
 
@@ -32,8 +32,9 @@ standard automorphism `p` and `ρ` for the monomial representation,
 
 When `2` is not a zero divisor this property determines `T_p` up to a scalar. The diagonal
 automorphism of a linear form `δ`, which acts on `Q` as conjugation by `x_δ`, has the operator of
-`x_δ`; and when the coordinate permutations preserving the code act faithfully on the codewords,
-the representation is faithful and the diagonal automorphisms are the only standard automorphisms
+`x_δ`. Suppose that the coordinate permutations preserving the code act faithfully on the
+codewords. Then the representation is faithful when `2 ≠ 0` in the coefficient ring, and when the
+coefficient ring is nontrivial the diagonal automorphisms are the only standard automorphisms
 whose operator is an operator of `Q`.
 
 For the Parker loop, the code loop of the extended binary Golay code, the monomial module is the
@@ -50,6 +51,8 @@ that module.
 
 The following are in the namespace `TauCeti.BinaryCode.CodeLoop`.
 
+* `standardAutRepresentation_eq_signedEquiv`: the operator of a standard automorphism is a signed
+  coordinate change of the functions on the code.
 * `standardAutRepresentation_single`: the action on the basis functions.
 * `standardAutRepresentation_mul_representation`, `DiagonalExtension.representation_smul`: the
   operator of a standard automorphism `p` intertwines the monomial representation of the diagonal
@@ -63,8 +66,10 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop`.
   invariant.
 * `standardAutRepresentation_injective`: the representation is faithful when `2 ≠ 0` and the
   coordinate permutations preserving the code act faithfully on the codewords.
-* `standardAutRepresentation_mem_range_representation_iff`: the operator of a standard
-  automorphism is an operator of the diagonal extension exactly for the diagonal automorphisms.
+* `standardAutRepresentation_mem_range_representation_iff`: over a nontrivial ring and when the
+  coordinate permutations preserving the code act faithfully on the codewords, the operator of a
+  standard automorphism is an operator of the diagonal extension exactly for the diagonal
+  automorphisms.
 
 ## References
 
@@ -91,22 +96,32 @@ variable (R : Type*) [CommRing R] (θ : LoopFactorSet C)
 code. The basis function `e_c` at the codeword `c` stands for the loop element `(+, c)`, and a
 standard automorphism `f` above the coordinate permutation `e` sends it to the basis function at
 `e • c` with the sign of `f (+, c)`: a function `φ` on the code goes to the function
-`c ↦ (-1) ^ s • φ (e⁻¹ • c)`, for `s` the sign of `f (+, e⁻¹ • c)`. For the Parker loop this is
+`c ↦ (-1) ^ s • φ (e⁻¹ • c)`, for `s` the sign of `f (+, e⁻¹ • c)`. The operator is the signed
+coordinate change `TauCeti.signedEquiv` along `e` with these signs. For the Parker loop this is
 the action of Conway's elements `x_π` on the module `4096_x`. -/
 def standardAutRepresentation : Representation R (standardAut θ) (C → R) where
-  toFun p :=
-    { toFun φ c := (-1 : ℤˣ) ^ (p.val.1 ⟨0, p.val.2⁻¹ • c⟩).sign • φ (p.val.2⁻¹ • c)
-      map_add' _ _ := funext fun _ ↦ smul_add _ _ _
-      map_smul' r φ := funext fun c ↦ smul_comm _ r (φ _) }
+  toFun p := (signedEquiv (R := R) (fun c ↦ (-1 : ℤˣ) ^ (p.val.1 ⟨0, c⟩).sign)
+    (MulAction.toPerm p.val.2)).toLinearMap
   map_one' := LinearMap.ext fun φ ↦ funext fun c ↦ by simp
   map_mul' p q := LinearMap.ext fun φ ↦ funext fun c ↦ by
     -- The sign of the composite at a codeword is the sum of the signs of the two factors, the
     -- second taken at the image of the codeword under the first.
     simp only [Subgroup.coe_mul, Prod.fst_mul, Prod.snd_mul, MulAut.mul_apply, _root_.mul_inv_rev,
-      mul_smul, mul_apply_eq_comp, LinearMap.coe_mk, AddHom.coe_mk,
+      mul_smul, mul_apply_eq_comp, LinearEquiv.coe_toLinearMap, signedEquiv_apply,
+      MulAction.toPerm_symm_apply,
       sign_apply_of_apply_ofSign _ (standardAut_apply_ofSign p) (q.val.1 _),
-      word_standardAut_apply, smul_inv_smul, uzpow_add]
-    exact smul_comm _ _ _
+      word_standardAut_apply, smul_inv_smul, uzpow_add, Units.val_mul, Int.cast_mul, mul_assoc]
+    exact mul_left_comm _ _ _
+
+variable {θ} in
+/-- The operator of a standard automorphism `f` above the coordinate permutation `e` is the
+signed coordinate change of the functions on the code that relabels the codewords along `e`, with
+the sign of the image under `f` of the element of sign zero above each codeword. -/
+theorem standardAutRepresentation_eq_signedEquiv (p : standardAut θ) :
+    standardAutRepresentation R θ p =
+      (signedEquiv (R := R) (fun c ↦ (-1 : ℤˣ) ^ (p.val.1 ⟨0, c⟩).sign)
+        (MulAction.toPerm p.val.2)).toLinearMap :=
+  (rfl)
 
 variable {θ} in
 /-- The operator of a standard automorphism `f` above the coordinate permutation `e` sends a
@@ -114,8 +129,9 @@ function `φ` on the code to the function `c ↦ (-1) ^ s • φ (e⁻¹ • c)`
 the image under `f` of the element of sign zero above `e⁻¹ • c`. -/
 theorem standardAutRepresentation_apply (p : standardAut θ) (φ : C → R) (c : C) :
     standardAutRepresentation R θ p φ c =
-      (-1 : ℤˣ) ^ (p.val.1 ⟨0, p.val.2⁻¹ • c⟩).sign • φ (p.val.2⁻¹ • c) :=
-  (rfl)
+      (-1 : ℤˣ) ^ (p.val.1 ⟨0, p.val.2⁻¹ • c⟩).sign • φ (p.val.2⁻¹ • c) := by
+  rw [standardAutRepresentation_eq_signedEquiv, LinearEquiv.coe_toLinearMap, signedEquiv_apply,
+    MulAction.toPerm_symm_apply, Units.smul_def, zsmul_eq_mul]
 
 variable {θ} in
 /-- **The standard automorphisms on the basis functions**: the operator of a standard
@@ -125,12 +141,13 @@ zero above `c`. -/
 theorem standardAutRepresentation_single [DecidableEq C] (p : standardAut θ) (c : C) (r : R) :
     standardAutRepresentation R θ p (Pi.single c r) =
       Pi.single (p.val.2 • c) ((-1 : ℤˣ) ^ (p.val.1 ⟨0, c⟩).sign • r) := by
-  funext u
-  rw [standardAutRepresentation_apply]
-  by_cases hu : u = p.val.2 • c
-  · simp [hu]
-  · have hc : p.val.2⁻¹ • u ≠ c := fun h ↦ hu (by rw [← h, smul_inv_smul])
-    simp [Pi.single_eq_of_ne hu, Pi.single_eq_of_ne hc]
+  calc standardAutRepresentation R θ p (Pi.single c r)
+    _ = (fun d ↦ (-1 : ℤˣ) ^ (p.val.1 ⟨0, d⟩).sign • (Pi.single c r : C → R) d) ∘
+          (MulAction.toPerm p.val.2).symm :=
+      funext fun u ↦ standardAutRepresentation_apply R p _ u
+    _ = Pi.single (p.val.2 • c) ((-1 : ℤˣ) ^ (p.val.1 ⟨0, c⟩).sign • r) := by
+      rw [← Pi.single_op (fun d (x : R) ↦ (-1 : ℤˣ) ^ (p.val.1 ⟨0, d⟩).sign • x)
+        (fun _ ↦ smul_zero _), Pi.single_comp_equiv, Equiv.symm_symm, MulAction.toPerm_apply]
 
 variable {θ} in
 /-- **The operator of a standard automorphism intertwines the monomial representation of the
@@ -202,9 +219,7 @@ functions. -/
 theorem standardAutRepresentation_dotProduct_standardAutRepresentation [Fintype C]
     (p : standardAut θ) (φ₁ φ₂ : C → R) :
     standardAutRepresentation R θ p φ₁ ⬝ᵥ standardAutRepresentation R θ p φ₂ = φ₁ ⬝ᵥ φ₂ := by
-  simp only [dotProduct, standardAutRepresentation_apply, smul_mul_smul_comm, Int.units_mul_self,
-    one_smul]
-  exact Fintype.sum_equiv (MulAction.toPerm p.val.2⁻¹) _ _ fun _ ↦ rfl
+  rw [standardAutRepresentation_eq_signedEquiv, LinearEquiv.coe_toLinearMap, dotProduct_signedEquiv]
 
 /-- **The representation of the standard automorphisms of a code loop is faithful** over a
 commutative ring in which `2 ≠ 0`, when the coordinate permutations preserving the code act
@@ -236,11 +251,9 @@ theorem standardAutRepresentation_mem_range_representation_iff [Nontrivial R]
   · -- Both operators move the basis function at `c` to a basis function up to sign, so the
     -- coordinate permutation below `p` translates the codewords by the codeword below `g`,
     have h (c : C) : p.val.2 • c = c + g.loop.word := by
-      have h1 := congrFun (LinearMap.congr_fun hg (Pi.single c 1)) (p.val.2 • c)
-      rw [representation_single, standardAutRepresentation_single, Pi.single_eq_same] at h1
-      by_contra hne
-      rw [Pi.single_eq_of_ne hne] at h1
-      exact (smul_ne_zero_iff_ne _).mpr one_ne_zero h1.symm
+      have h1 := LinearMap.congr_fun hg (Pi.single c 1)
+      rw [representation_single, standardAutRepresentation_single, Pi.single_eq_single_iff] at h1
+      exact (h1.resolve_right fun h0 ↦ (smul_ne_zero_iff_ne _).mpr one_ne_zero h0.1).1.symm
     -- which vanishes because the permutation fixes the zero codeword.
     have hw : g.loop.word = 0 := by simpa using (h 0).symm
     rw [range_diagonalStandardAut, MonoidHom.mem_ker, standardAutToPermutationAut_apply]
