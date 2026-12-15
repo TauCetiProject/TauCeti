@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Bounds
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 
 /-!
@@ -38,8 +39,9 @@ For symmetric `Ω` the theta functions are quasi-periodic under translation by t
 `Ω` in the Siegel upper half space, which is symmetric by
 `TauCeti.SiegelUpperHalfSpace.transpose_eq`, this subgroup is a lattice.
 
-In genus one the Riemann theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four
-half-integer characteristics give `θ₃`, `θ₄`, `θ₂` and `−θ₁` at `πz`.
+In genus one (an index type with exactly one element, such as `Unit` or `Fin 1`) the Riemann
+theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four half-integer characteristics give
+`θ₃`, `θ₄`, `θ₂` and `−θ₁` at `πz`.
 
 ## Main definitions
 
@@ -122,7 +124,8 @@ theorem intVec_sub (n m : ι → ℤ) : intVec (n - m) = intVec n - intVec m := 
 @[simp]
 theorem intVec_dotProduct_intVec (n m : ι → ℤ) :
     intVec n ⬝ᵥ intVec m = ((n ⬝ᵥ m : ℤ) : ℂ) := by
-  simp [dotProduct]
+  have h (k : ι → ℤ) : intVec k = fun i ↦ (k i : ℂ) := funext (intVec_apply k)
+  rw [h, h, intCast_dotProduct]
 
 /-- The term `exp(πi (n + a)·Ω(n + a) + 2πi (n + a)·(z + b))` of the theta series with real
 characteristic `(a, b)`. -/
@@ -325,19 +328,25 @@ theorem riemannTheta_add_lattice (z : ι → ℂ) {Ω : Matrix ι ι ℂ} (hΩ :
   simp only [Pi.zero_apply, ofReal_zero, ← Pi.zero_def, zero_dotProduct, add_zero]
   ring
 
-/-! ### Genus one -/
+/-! ### Genus one
+
+The index type is any type with exactly one element, such as `Unit` or `Fin 1`. -/
 
 /-- Cancellation of the factor `π` in the arguments `π z / π` of the genus-one identities. -/
 private theorem ofReal_pi_mul_div_ofReal_pi (z : ℂ) : (π : ℂ) * z / π = z :=
   mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)
 
+section Unique
+
+variable [Unique ι]
+
 /-- In genus one, `θ[a, b](z|τ) = e^{πiτa² + 2πia(z + b)} ϑ(z + b + aτ|τ)` with Mathlib's
 `ϑ = jacobiTheta₂`. -/
 theorem riemannThetaChar_unique_eq (a b : ℝ) (z τ : ℂ) :
-    riemannThetaChar (ι := Unit) (fun _ ↦ a) (fun _ ↦ b) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
+    riemannThetaChar (ι := ι) (fun _ ↦ a) (fun _ ↦ b) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       cexp (π * I * τ * a ^ 2 + 2 * π * I * a * (z + b)) * jacobiTheta₂ (z + b + a * τ) τ := by
   rw [riemannThetaChar_def, jacobiTheta₂, ← tsum_mul_left,
-    ← (Equiv.funUnique Unit ℤ).symm.tsum_eq]
+    ← (Equiv.funUnique ι ℤ).symm.tsum_eq]
   refine tsum_congr fun n ↦ ?_
   simp only [riemannThetaCharTerm_def, jacobiTheta₂_term, dotProduct, mulVec, Finset.univ_unique,
     Finset.sum_singleton, Matrix.of_apply, Equiv.funUnique_symm_apply, uniqueElim_const,
@@ -347,15 +356,15 @@ theorem riemannThetaChar_unique_eq (a b : ℝ) (z τ : ℂ) :
 
 /-- In genus one, `θ(z|τ) = jacobiTheta₂ z τ = θ₃(πz|τ)`. -/
 theorem riemannTheta_unique_eq (z τ : ℂ) :
-    riemannTheta (ι := Unit) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) = jacobiThetaThree (π * z) τ := by
-  have h := riemannThetaChar_unique_eq 0 0 z τ
+    riemannTheta (ι := ι) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) = jacobiThetaThree (π * z) τ := by
+  have h := riemannThetaChar_unique_eq (ι := ι) 0 0 z τ
   rw [riemannTheta_def, Pi.zero_def, h, jacobiThetaThree_def,
     ofReal_pi_mul_div_ofReal_pi]
   simp
 
 /-- In genus one, `θ[0, ½](z|τ) = θ₄(πz|τ)`. -/
 theorem riemannThetaChar_unique_zero_half_eq (z τ : ℂ) :
-    riemannThetaChar (ι := Unit) 0 (fun _ ↦ 1 / 2) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
+    riemannThetaChar (ι := ι) 0 (fun _ ↦ 1 / 2) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       jacobiThetaFour (π * z) τ := by
   rw [Pi.zero_def, riemannThetaChar_unique_eq, jacobiThetaFour_def,
     ofReal_pi_mul_div_ofReal_pi]
@@ -363,7 +372,7 @@ theorem riemannThetaChar_unique_zero_half_eq (z τ : ℂ) :
 
 /-- In genus one, `θ[½, 0](z|τ) = θ₂(πz|τ)`. -/
 theorem riemannThetaChar_unique_half_zero_eq (z τ : ℂ) :
-    riemannThetaChar (ι := Unit) (fun _ ↦ 1 / 2) 0 (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
+    riemannThetaChar (ι := ι) (fun _ ↦ 1 / 2) 0 (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       jacobiThetaTwo (π * z) τ := by
   rw [Pi.zero_def, riemannThetaChar_unique_eq, jacobiThetaTwo_def,
     thetaMultiplier_def, ofReal_pi_mul_div_ofReal_pi]
@@ -371,10 +380,12 @@ theorem riemannThetaChar_unique_half_zero_eq (z τ : ℂ) :
 
 /-- In genus one, `θ[½, ½](z|τ) = −θ₁(πz|τ)`. -/
 theorem riemannThetaChar_unique_half_half_eq (z τ : ℂ) :
-    riemannThetaChar (ι := Unit) (fun _ ↦ 1 / 2) (fun _ ↦ 1 / 2) (fun _ ↦ z)
+    riemannThetaChar (ι := ι) (fun _ ↦ 1 / 2) (fun _ ↦ 1 / 2) (fun _ ↦ z)
       (Matrix.of fun _ _ ↦ τ) = -jacobiThetaOne (π * z) τ := by
   have harg : (π : ℂ) * z + π / 2 = π * (z + 1 / 2) := by ring
-  rw [← jacobiThetaTwo_add_pi_div_two, harg, ← riemannThetaChar_unique_half_zero_eq]
+  rw [← jacobiThetaTwo_add_pi_div_two, harg, ← riemannThetaChar_unique_half_zero_eq (ι := ι)]
   simp [Pi.zero_def, riemannThetaChar_unique_eq]
+
+end Unique
 
 end TauCeti
