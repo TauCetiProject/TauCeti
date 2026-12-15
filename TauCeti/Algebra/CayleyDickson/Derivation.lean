@@ -18,9 +18,11 @@ Over any commutative ring `R`, a derivation `D` of `CayleyDickson ℍ[R]` has im
 Both this file and `TauCeti.Algebra.Octonion.Derivation` (the split-octonion counterpart)
 instantiate the generic `DegreeTwoAlgebraData` from
 `TauCeti.Algebra.Lie.Derivation.Skewness`, which proves the full derivation skewness chain
-over any degree-two algebra with the separation property. The two models share the
-generic proof chain but each provides its own `degreeTwoAlgebraData` instance with
-model-specific field projections and separation proof.
+over any degree-two algebra with the separation property. The model-specific inputs
+are the separation and faithfulness axioms: the compact double proves separation
+via the second Cayley–Dickson component of `⟨0, 1⟩` and faithfulness via
+`Quaternion.algebraMap_injective`; the split model uses the diagonal idempotent
+`⟨1, 0, 0, 0⟩` for separation and reads off the `a` component for faithfulness.
 
 ### Strategy
 
@@ -51,20 +53,19 @@ infinitesimally.  Polarizing once more gives the **bilinear skewness**
 * `TauCeti.CayleyDickson.trace_derivation_apply_mul_star_eq_neg`:
   `trace (D x * star y) = −trace (x * star (D y))`.
 
-## Relation to the imaginary form
+## Relation to the norm polar form
 
 The norm polar form `trace (x * star y)` equals `N(x + y) − N(x) − N(y)` by
 `normSq_add_eq_add_trace_mul_star` from `TauCeti.Algebra.CayleyDickson.Quaternion`.
 The polarized skewness `trace (D x * star y) = −trace (x * star (D y))` holds over any
-`[CommRing R]`. When `2` is invertible, restriction to the imaginary submodule is injective
-(since `A = R · 1 ⊕ Im A`), so `Der(A)` embeds into `𝔰𝔬(N|_{Im A})`.
+`[CommRing R]`, meaning every derivation is skew-adjoint for the norm bilinear form.
 
 ## References
 
 * R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, §8, pp. 79–80
   (derivations of a composition algebra are skew for its norm form).
 * T. A. Springer and F. D. Veldkamp, *Octonions, Jordan Algebras and Exceptional Groups*,
-  §1.8 (norm form and trace), §2 (derivation algebra of a composition algebra).
+  §§1.2–1.3 (norm, trace, and conjugation identities), §2.4 (derivation algebra).
 * `TauCeti.Algebra.Octonion.Derivation` for the split-octonion counterpart.
 * `TauCeti.Algebra.Lie.Derivation.Skewness` for the generic proof chain.
 -/
