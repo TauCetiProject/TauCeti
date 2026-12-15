@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Homology of the functor induced by an exact functor on derived categories
@@ -19,6 +22,13 @@ An exact functor `F : C₁ ⥤ C₂` between abelian categories induces a functo
 form of `CategoryTheory.Functor.mapHomologicalComplexCompHomologyFunctorIso`; it shows for instance
 that derived restriction of module sheaves to an open subscheme preserves quasi-coherence of
 homology sheaves.
+
+Consequently `F.mapDerivedCategory` is `t`-exact for the canonical `t`-structures
+`DerivedCategory.TStructure.t` (`CategoryTheory.Functor.tExact_mapDerivedCategory`): it sends
+complexes with homology concentrated in degrees `≤ n` (or `≥ n`) to such complexes. When `F` is
+moreover faithful, so that it reflects zero objects, the converse holds as well
+(`CategoryTheory.Functor.isLE_mapDerivedCategory_obj_iff`,
+`CategoryTheory.Functor.isGE_mapDerivedCategory_obj_iff`).
 -/
 
 public section
@@ -55,5 +65,48 @@ lemma mapDerivedCategoryCompHomologyFunctorIso_hom_app_Q_obj (n : ℤ) (K : Coch
         (homologyFunctorFactors C₂ n).hom.app _ ≫ ((K.sc n).mapHomologyIso F).hom ≫
           F.map ((homologyFunctorFactors C₁ n).inv.app K) := by
   simp [mapDerivedCategoryCompHomologyFunctorIso, Localization.liftNatTrans_app]
+
+/-- The homology of `F.mapDerivedCategory.obj K` vanishes in every degree where that of `K`
+does. -/
+lemma isZero_homologyFunctor_obj_mapDerivedCategory_obj {K : DerivedCategory C₁} {i : ℤ}
+    (h : IsZero ((homologyFunctor C₁ i).obj K)) :
+    IsZero ((homologyFunctor C₂ i).obj (F.mapDerivedCategory.obj K)) :=
+  (F.map_isZero h).of_iso ((F.mapDerivedCategoryCompHomologyFunctorIso i).app K)
+
+/-- The functor induced by an exact functor on derived categories is `t`-exact for the canonical
+`t`-structures: it preserves the complexes whose homology vanishes in degrees `> n`, and those
+whose homology vanishes in degrees `< n`. -/
+instance tExact_mapDerivedCategory : F.mapDerivedCategory.TExact TStructure.t TStructure.t where
+  rightTExact := .mk _ _ _ fun K _ ↦ (isLE_iff _ _).2 fun _ hi ↦
+    F.isZero_homologyFunctor_obj_mapDerivedCategory_obj (K.isZero_of_isLE 0 _ hi)
+  leftTExact := .mk _ _ _ fun K _ ↦ (isGE_iff _ _).2 fun _ hi ↦
+    F.isZero_homologyFunctor_obj_mapDerivedCategory_obj (K.isZero_of_isGE 0 _ hi)
+
+/-- The homology of `F.mapDerivedCategory.obj K` vanishes exactly where that of `K` does, for a
+faithful exact functor `F`. -/
+@[simp]
+lemma isZero_homologyFunctor_obj_mapDerivedCategory_obj_iff [F.Faithful]
+    (K : DerivedCategory C₁) (i : ℤ) :
+    IsZero ((homologyFunctor C₂ i).obj (F.mapDerivedCategory.obj K)) ↔
+      IsZero ((homologyFunctor C₁ i).obj K) := by
+  refine ⟨fun h ↦ ?_, F.isZero_homologyFunctor_obj_mapDerivedCategory_obj⟩
+  replace h := h.of_iso ((F.mapDerivedCategoryCompHomologyFunctorIso i).app K).symm
+  exact F.isZero_of_isZero_obj h
+
+/-- A faithful exact functor `F` preserves and reflects complexes whose homology vanishes in
+degrees `> n`: `F.mapDerivedCategory.obj K` is `≤ n` for the canonical `t`-structure if and only if
+`K` is. -/
+@[simp]
+lemma isLE_mapDerivedCategory_obj_iff [F.Faithful] (K : DerivedCategory C₁) (n : ℤ) :
+    (F.mapDerivedCategory.obj K).IsLE n ↔ K.IsLE n := by
+  simp only [isLE_iff, isZero_homologyFunctor_obj_mapDerivedCategory_obj_iff]
+
+/-- A faithful exact functor `F` preserves and reflects complexes whose homology vanishes in
+degrees `< n`: `F.mapDerivedCategory.obj K` is `≥ n` for the canonical `t`-structure if and only if
+`K` is. -/
+@[simp]
+lemma isGE_mapDerivedCategory_obj_iff [F.Faithful] (K : DerivedCategory C₁) (n : ℤ) :
+    (F.mapDerivedCategory.obj K).IsGE n ↔ K.IsGE n := by
+  simp only [isGE_iff, isZero_homologyFunctor_obj_mapDerivedCategory_obj_iff]
 
 end CategoryTheory.Functor

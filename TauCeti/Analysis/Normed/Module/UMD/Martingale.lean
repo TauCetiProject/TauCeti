@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
 public import TauCeti.Probability.Martingale.Difference.OnCover
-import TauCeti.Probability.Martingale.Burkholder.Simple
+import TauCeti.Analysis.Normed.Module.UMD.Predictable.FiniteRange
 public import TauCeti.Probability.Martingale.Transform.Simple
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Basic.ENNReal.Approximation
 
 /-!
 # UMD cube bounds on general filtrations
@@ -48,56 +50,22 @@ variable {𝕜 E Ω : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
   {f : ℕ → Ω → E} {p : ℝ≥0∞} {C : ℝ≥0} {n : ℕ}
 
 /-- A cube bound controls deterministic phase transforms of finite-range martingales
-on finite measure spaces. Only ranges and coefficients through the terminal time are
-constrained; the exponent may be any finite extended exponent, including zero. -/
-theorem CubeBound.eLpNorm_scalarTransform_le_of_finite_range [IsFiniteMeasure μ]
+with a sigma-finite initial conditioning level; the ambient measure may be infinite.
+Only ranges and coefficients through the terminal time are constrained; the exponent
+may be any finite extended exponent, including zero. -/
+theorem CubeBound.eLpNorm_scalarTransform_le_of_finite_range
+    [SigmaFinite (μ.trim (F.le 0))]
     (hC : CubeBound 𝕜 E p C) (hf : Martingale f F μ) (hp : p ≠ ∞)
     (hfin : ∀ j ≤ n, (range (f j)).Finite) (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ = 1) :
     eLpNorm (scalarTransform (fun j _ ↦ c j) f n) p μ ≤ C * eLpNorm (f n) p μ := by
-  by_cases hp0 : p = 0
-  · subst p
-    have hm (j : ℕ) : AEStronglyMeasurable (f j) μ :=
-      ((hf.stronglyAdapted j).mono (F.le j)).aestronglyMeasurable
-    have ht := aestronglyMeasurable_scalarTransform c (fun j _ ↦ hm j) (n := n)
-    simp [eLpNorm_exponent_zero ht]
-  have hpos := ENNReal.toReal_pos hp0 hp
-  have hC' : CubeBound 𝕜 E (.ofReal p.toReal) C := by
-    rwa [ENNReal.ofReal_toReal hp]
-  let X (j : ℕ) : @SimpleFunc Ω (F j) E :=
-    @StronglyMeasurable.toSimpleFunc Ω E (F j) _ _ _
-      ((hf.stronglyAdapted (min j n)).mono (F.mono (min_le_left j n)))
-      (hfin _ (min_le_right j n))
-  have hX (j : ℕ) (hj : j ≤ n) : ⇑(X j) = f j := by
-    simp only [X, StronglyMeasurable.coe_toSimpleFunc, min_eq_left hj]
-  let a (j : ℕ) : @SimpleFunc Ω (F j) 𝕜 := @SimpleFunc.const Ω 𝕜 (F j) (c (j + 1))
-  let a₀ : @SimpleFunc Ω (F 0) 𝕜 := @SimpleFunc.const Ω 𝕜 (F 0) (c 0)
-  let Y := SimpleFunc.predictableTransform
-    (@SimpleFunc.map Ω (𝕜 × E) E (F 0) (fun z ↦ z.1 • z.2)
-      (@SimpleFunc.pair Ω 𝕜 E (F 0) a₀ (X 0))) X a
-  -- The bundled transform indexes the coefficient of the next jump by its preceding time.
-  have hY (j : ℕ) : ⇑(Y j) = scalarTransform (fun k _ ↦ c k) (fun k ↦ ⇑(X k)) j := by
-    rw [SimpleFunc.coe_predictableTransform]
-    congr 1
-    funext k
-    cases k <;> simp [a₀, a, SimpleFunc.coe_const, ← Function.const_def]
-  have hU := hC'.zigzagConcave_burkholderEnvelope hpos
-  have hbound := hU.eLpNorm_simple_martingale_transform_restrict_le hp C
-      (hC'.le_burkholderEnvelope hpos)
-      (a := 0) (b := n) (Nat.zero_le n)
-      (f := X) (g := Y) (c := a) (fun j _ hj A hA _ ↦ by
-        simp only [hX j (by omega), hX (j + 1) (by omega)]
-        rw [integral_sub (hf.integrable _).integrableOn (hf.integrable _).integrableOn,
-          hf.setIntegral_eq j.le_succ hA, sub_self])
-      MeasurableSet.univ (measure_lt_top μ univ)
-      (fun j _ hj ↦ .of_forall fun _ ↦ hc (j + 1) (by omega))
-      (fun j _ _ ↦ .of_forall fun ω ↦ SimpleFunc.predictableTransform_succ_apply _ _ _ j ω)
-      (integral_nonpos fun ω ↦ by
-        simp only [Y, SimpleFunc.predictableTransform_zero, SimpleFunc.map_apply,
-          SimpleFunc.pair_apply, a₀, SimpleFunc.const_apply]
-        exact hC'.burkholderEnvelope_nonpos_of_norm_eq_one hpos _ (hc 0 (Nat.zero_le n)))
-  rw [Measure.restrict_univ, hY, hX n le_rfl] at hbound
-  exact (eLpNorm_congr_ae (scalarTransform_congr_ae _
-    (fun j hj ↦ .of_forall fun ω ↦ congrFun (hX j hj) ω))).symm.trans_le hbound
+  let : SigmaFiniteFiltration μ F :=
+    ⟨fun j ↦ sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
+  exact hC.eLpNorm_scalarTransform_predictable_phase_le_of_finite_range
+    (fun j _ ↦ hf.stronglyAdapted j) (fun j _ A hA _ ↦ by
+      rw [integral_sub (hf.integrable _).integrableOn (hf.integrable _).integrableOn,
+        hf.setIntegral_eq j.le_succ hA, sub_self]) hp hfin
+    (fun j _ ↦ c j) (fun _ _ ↦ stronglyMeasurable_const)
+    (fun _ _ ↦ Set.finite_range_const) (fun j hj ↦ .of_forall fun _ ↦ hc j hj)
 
 private theorem CubeBound.approx_bound [SigmaFinite (μ.trim (F.le 0))]
     (hC : CubeBound 𝕜 E p C) (hf : MartingaleOnCover f F μ) (hp : 1 ≤ p) (hptop : p ≠ ∞)
@@ -124,18 +92,7 @@ private theorem CubeBound.approx_bound [SigmaFinite (μ.trim (F.le 0))]
     simpa only [ENNReal.coe_one, one_mul] using
       eLpNorm_scalarTransform_sub_le_of_uniform_bound hp c f g n
         (B := 1) (fun j hj ↦ (hc j hj).le) (fun j hj ↦ (hfg j hj).le)
-  have hterminal := (eLpNorm_sub_le (f := f n) (g := f n - g n) (μ := μ) hp)
-  simp only [sub_sub_cancel] at hterminal
-  have htri := eLpNorm_add_le (f := scalarTransform (fun j _ ↦ c j) f n -
-    scalarTransform (fun j _ ↦ c j) g n) (g := scalarTransform (fun j _ ↦ c j) g n) (μ := μ) hp
-  rw [sub_add_cancel] at htri
-  calc
-    _ ≤ (1 + 2 * n) * δ + C * eLpNorm (g n) p μ :=
-      htri.trans (add_le_add herror htest)
-    _ ≤ (1 + 2 * n) * δ + C * (eLpNorm (f n) p μ + δ) :=
-      add_le_add le_rfl (mul_le_mul' le_rfl
-        (hterminal.trans (add_le_add le_rfl (hfg n le_rfl).le)))
-    _ = _ := by ring
+  exact (eLpNorm_le_mul_add_of_approx hp (hfg n le_rfl).le herror htest).trans_eq (by ring)
 
 /-- Every cube bound controls deterministic phase transforms on a sigma-finite initial
 conditioning level, with the initial value transformed too. The path may be a martingale
@@ -155,11 +112,8 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_martingaleOnCover
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ := by
     have : SigmaFinite (μ.trim (F.le j)) := sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
     exact hf.memLp_of_le hj hp hfn
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_mul_lt
-    (a := (C : ℝ≥0∞) + (1 + 2 * n)) (by finiteness) (ENNReal.coe_pos.2 hε).ne'
-  exact (hC.approx_bound hf hp hptop hL c hc hδ.ne').trans
-    (add_le_add le_rfl (by rw [mul_comm]; exact hδε.le))
+  exact ENNReal.le_of_forall_ne_zero_le_add_mul (by finiteness)
+    (fun δ hδ ↦ hC.approx_bound hf hp hptop hL c hc hδ)
 
 /-- A cube bound controls every finite locally centered Lᵖ difference sequence on a
 sigma-finite filtration, with the same constant. The differences need not be globally
