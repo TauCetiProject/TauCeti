@@ -72,8 +72,10 @@ compact set `K`.
   principle of descent for logarithmic energies.
 * `MeasureTheory.ProbabilityMeasure.exists_isEquilibriumMeasure`: every nonempty compact set carries
   an equilibrium measure.
-* `IsEquilibriumMeasure.exp_neg_logarithmicEnergy_eq_logarithmicCapacity`: any equilibrium measure
-  of a compact set `K` satisfies `exp (-I(μ)) = logarithmicCapacity K`.
+* `MeasureTheory.ProbabilityMeasure.IsEquilibriumMeasure.exp_neg_logarithmicEnergy_eq_logarithmicCapacity`:
+  any equilibrium measure of a compact set `K` satisfies `exp (-I(μ)) = logarithmicCapacity K`.
+* `IsCompact.exists_exp_neg_logarithmicEnergy_eq_logarithmicCapacity`: every nonempty compact set
+  carries a probability measure attaining `TauCeti.logarithmicCapacity K`.
 
 ## References
 

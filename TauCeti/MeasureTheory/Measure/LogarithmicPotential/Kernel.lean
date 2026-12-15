@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Topology.EMetricSpace.Diam
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
