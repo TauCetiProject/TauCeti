@@ -66,6 +66,11 @@ theorem normCpow_conj (z : ℂ) (x : E) :
 @[simp]
 theorem normCpow_zero (x : E) : normCpow 0 x = 1 := by simp [normCpow_def]
 
+/-- The power of order one is the norm. -/
+@[simp]
+theorem normCpow_one (x : E) : normCpow 1 x = (‖x‖ : ℂ) := by
+  rw [normCpow_def, cpow_one]
+
 /-- At the origin, a complex norm power with nonzero exponent vanishes. -/
 @[simp]
 theorem normCpow_zero_right {z : ℂ} (hz : z ≠ 0) : normCpow z (0 : E) = 0 := by
@@ -96,15 +101,7 @@ theorem norm_normCpow (z : ℂ) {x : E} (hx : x ≠ 0) :
 /-- Using the squared norm as the base halves the exponent. -/
 theorem normCpow_eq_norm_sq_cpow (z : ℂ) (x : E) :
     normCpow z x = ((‖x‖ ^ 2 : ℝ) : ℂ) ^ (z / 2) := by
-  by_cases hx : x = 0
-  · by_cases hz : z = 0
-    · simp [hx, hz, normCpow_def]
-    · have hz2 : z / (2 : ℂ) ≠ 0 := div_ne_zero hz (by norm_num)
-      simp [hx, normCpow_def, zero_cpow hz, zero_cpow hz2]
-  have hr : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  rw [normCpow_def, cpow_def_of_ne_zero (ofReal_ne_zero.mpr hr.ne'),
-    cpow_def_of_ne_zero (ofReal_ne_zero.mpr (pow_pos hr 2).ne'),
-    ← ofReal_log hr.le, ← ofReal_log (sq_nonneg ‖x‖), Real.log_pow]
+  rw [normCpow_def, ← Real.rpow_two, ← cpow_mul_ofReal_nonneg (norm_nonneg x)]
   congr 1
   push_cast
   ring
