@@ -19,9 +19,9 @@ For a finite family of functions `φ k : E → 𝔸`, the *separated product*
 factor only. Its partial derivatives along the block directions `Pi.single i v` are therefore
 products in which the factors of the differentiated blocks are replaced by their derivatives.
 
-This generalises `TauCeti.fderiv_prod_comp_eval_apply_single` and
-`TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`, where each block is a single scalar
-variable, to blocks in an arbitrary normed space `E`.
+This generalises `TauCeti.fderiv_prod_comp_eval_apply_single`, where each block is a single
+scalar variable, to blocks in an arbitrary normed space `E`, and it gives the second partial
+derivatives.
 
 ## Main statements
 
@@ -32,6 +32,8 @@ variable, to blocks in an arbitrary normed space `E`.
   `Dφᵢ(yᵢ) v * Dφⱼ(yⱼ) w * ∏ k ≠ i, j, φ k (y k)`.
 * `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_self_eq_mul_prod_erase`: within one block,
   the second partial derivative is `D²φᵢ(yᵢ)(v, w) * ∏ k ≠ i, φ k (y k)`.
+* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_self`: for scalar blocks, twice in its
+  `i`-th variable the product replaces `φ i` by `φ i''`.
 -/
 
 public section
@@ -114,6 +116,18 @@ theorem fderiv_fderiv_prod_comp_eval_apply_single_self_eq_mul_prod_erase
       fderiv 𝕜 (fderiv 𝕜 (φ i)) (y i) v w * ∏ k ∈ Finset.univ.erase i, φ k (y k) := by
   rw [fderiv_fderiv_prod_comp_eval_apply_single_single_eq_prod_update hφ i i v w, update_self,
     fderiv_clm_apply_const_apply ((hφ i).hasFDerivAt_fderiv le_rfl).differentiableAt]
+  congr 1
+  exact Finset.prod_congr rfl fun k hk ↦ by rw [update_of_ne (Finset.ne_of_mem_erase hk)]
+
+/-- **The pure second partial derivative of a separated product.** At a point at which every
+factor is twice continuously differentiable, differentiating `z ↦ ∏ k, φ k (z k)` twice in the
+`i`-th variable replaces the factor `φ i` by its second derivative. -/
+theorem fderiv_fderiv_prod_comp_eval_apply_single_single_self {φ : κ → 𝕜 → 𝔸} {y : κ → 𝕜}
+    (hφ : ∀ k, ContDiffAt 𝕜 2 (φ k) (y k)) (i : κ) :
+    fderiv 𝕜 (fderiv 𝕜 (fun z : κ → 𝕜 ↦ ∏ k, φ k (z k))) y (Pi.single i 1) (Pi.single i 1) =
+      ∏ k, update φ i (deriv (deriv (φ i))) k (y k) := by
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_self_eq_mul_prod_erase hφ i 1 1,
+    fderiv_fderiv_apply_one_one, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), update_self]
   congr 1
   exact Finset.prod_congr rfl fun k hk ↦ by rw [update_of_ne (Finset.ne_of_mem_erase hk)]
 
