@@ -152,6 +152,8 @@ For real `η > 0`, the point `1 - η μ` lies in the open unit disc exactly when
 Any point `w` on the boundary of the square `[-ε, ε] × [-ε, ε]` satisfies `ε ≤ ‖w‖ ≤ 2 * ε`
 (`Complex.norm_bounds_of_abs_re_le_of_abs_im_le`).
 
+The inversion `z ↦ -1 / z` maps `i t` to `i / t` for real `t` (`Real.neg_one_div_I_mul`).
+
 A real linear isometry from the plane maps `i` to a unit vector (`LinearIsometry.norm_map_I`).
 
 A negation-invariant subset `S ⊆ ℂ` disjoint from the real axis decomposes as the disjoint union
@@ -1048,3 +1050,9 @@ end Complex
 theorem LinearIsometry.norm_map_I {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
     (ι : ℂ →ₗᵢ[ℝ] E) : ‖ι Complex.I‖ = 1 :=
   (ι.norm_map _).trans Complex.norm_I
+
+/-- The inversion `z ↦ -1 / z` maps the point `i t` of the imaginary axis to `i / t`. It holds
+for every real `t`, both sides being `0` for `t = 0`. -/
+theorem Real.neg_one_div_I_mul (t : ℝ) :
+    -1 / (Complex.I * (t : ℂ)) = Complex.I * ↑t⁻¹ := by
+  rw [Complex.ofReal_inv, neg_div, one_div, mul_inv, Complex.inv_I, neg_mul, neg_neg]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.RiemannFormula
 
@@ -31,9 +31,12 @@ The modulus and the complementary modulus attached to `τ` are the quotients of 
 * `TauCeti.thetaModulus_sq_add_thetaComplModulus_sq`: `k² + k′² = 1`.
 * `TauCeti.thetaModulus_ne_zero`, `TauCeti.thetaComplModulus_ne_zero`: `k ≠ 0` and `k′ ≠ 0` for
   `0 < τ.im`.
-
 * `TauCeti.thetaModulus_neg_inv`, `TauCeti.thetaComplModulus_neg_inv`: inversion interchanges
   the modulus and complementary modulus.
+* `TauCeti.tendsto_thetaModulus_comap_im_atTop`, `TauCeti.tendsto_thetaComplModulus_comap_im_atTop`:
+  `k → 0` and `k′ → 1` as `im τ → ∞`.
+* `TauCeti.differentiableAt_thetaModulus`, `TauCeti.differentiableAt_thetaComplModulus`: `k` and
+  `k′` are holomorphic on the upper half-plane.
 
 ## References
 
@@ -116,6 +119,18 @@ theorem tendsto_thetaComplModulus_comap_im_atTop :
   rw [one_pow, div_one] at h
   exact h.congr fun τ ↦ (thetaComplModulus_def τ).symm
 
+/-- `k(τ) → 0` as `im τ → ∞`, since `k² = 1 - k′²` and `k′ → 1`. -/
+theorem tendsto_thetaModulus_comap_im_atTop :
+    Tendsto thetaModulus (comap im atTop) (𝓝 0) := by
+  have h : Tendsto (fun τ ↦ 1 - thetaComplModulus τ ^ 2) (comap im atTop) (𝓝 0) := by
+    simpa using (tendsto_thetaComplModulus_comap_im_atTop.pow 2).const_sub 1
+  have hsq : Tendsto (fun τ ↦ thetaModulus τ ^ 2) (comap im atTop) (𝓝 0) := by
+    refine h.congr' ?_
+    filter_upwards [tendsto_comap.eventually (eventually_gt_atTop 0)] with τ hτ
+    rw [← thetaModulus_sq_add_thetaComplModulus_sq hτ, add_sub_cancel_right]
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  simpa [Function.comp_def] using (Real.continuous_sqrt.tendsto _).comp hsq.norm
+
 /-- The complementary modulus `k′` is holomorphic on the upper half-plane. -/
 theorem differentiableAt_thetaComplModulus {τ : ℂ} (hτ : 0 < τ.im) :
     DifferentiableAt ℂ thetaComplModulus τ := by
@@ -125,5 +140,16 @@ theorem differentiableAt_thetaComplModulus {τ : ℂ} (hτ : 0 < τ.im) :
     by simpa only [jacobiThetaFour_def] using differentiableAt_jacobiTheta₂_snd (0 / π + 1 / 2) hτ
   rw [funext thetaComplModulus_def]
   exact (h₄.pow 2).div (h₃.pow 2) (pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero hτ))
+
+/-- The modulus `k` is holomorphic on the upper half-plane, since `k(τ) = k′(-1/τ)`. -/
+theorem differentiableAt_thetaModulus {τ : ℂ} (hτ : 0 < τ.im) :
+    DifferentiableAt ℂ thetaModulus τ := by
+  have hτ₀ : τ ≠ 0 := by
+    rintro rfl
+    simp at hτ
+  have him : 0 < (-1 / τ).im := by
+    simpa [neg_div, inv_im] using div_pos hτ (normSq_pos.2 hτ₀)
+  rw [← funext thetaComplModulus_neg_inv]
+  exact (differentiableAt_thetaComplModulus him).comp τ (by fun_prop (disch := exact hτ₀))
 
 end TauCeti

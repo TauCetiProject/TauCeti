@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Gauss
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.ImaginaryAxis
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Landen
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits
 
 /-!
 # The arithmetic-geometric mean, Jacobi's formula and inversion
@@ -29,7 +29,7 @@ with `k′ = √(1 - k²)`.
 
 ## Prerequisites
 
-`TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity` supplies the limits of both
+`TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits` supplies the limits of both
 theta constants at imaginary infinity. `TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus`
 supplies the limit and differentiability of the complementary modulus.
 
@@ -110,9 +110,9 @@ theorem agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mul_sq {t : �
   have step (s : ℝ) : agm (X s) (Y s) = agm (X (2 * s)) (Y (2 * s)) :=
     Real.agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mul_sq_two_mul s
   have hconst (n : ℕ) : agm (X t) (Y t) = agm (X (2 ^ n * t)) (Y (2 ^ n * t)) := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [ih, step, pow_succ', mul_assoc]
+    have h := congrFun (Function.iterate_invariant (g := fun s ↦ agm (X s) (Y s)) (f := (2 * ·))
+      (funext fun s ↦ (step s).symm) n) t
+    simpa only [Function.comp_apply, mul_left_iterate_apply] using h.symm
   have hlim : Tendsto (fun n : ℕ ↦ I * ((2 ^ n * t : ℝ) : ℂ)) atTop (comap im atTop) :=
     tendsto_I_mul_comap_im_atTop.comp
       ((tendsto_pow_atTop_atTop_of_one_lt one_lt_two).atTop_mul_const ht)
@@ -206,10 +206,8 @@ theorem existsUnique_thetaModulus_eq {k : ℝ} (hk₀ : 0 < k) (hk₁ : k < 1) :
     have h := thetaModulus_I_mul_re_sq_add_thetaComplModulus_I_mul_re_sq hs
     rw [← Real.thetaComplModulus_I_mul_inv] at h
     exact lt_of_pow_lt_pow_left₀ 2 hk₀.le (by simp only [g] at hs₂ ⊢; linarith)
-  have hsub : uIcc s⁻¹ s ⊆ Ioi 0 := fun x hx ↦ (lt_inf_iff.2 ⟨inv_pos.2 hs, hs⟩).trans_le hx.1
-  obtain ⟨u, hu, hgu⟩ := intermediate_value_uIcc (hgc.mono hsub)
-    (Set.mem_uIcc_of_le hinv.le hs₁.le)
-  have hu₀ : 0 < u := hsub hu
+  obtain ⟨u, hu₀, hgu⟩ := hgc.surjOn_Icc (mem_Ioi.2 (inv_pos.2 hs)) hs ⟨hinv.le, hs₁.le⟩
+  rw [mem_Ioi] at hu₀
   have hku : thetaModulus (I * ↑u⁻¹) = k := by
     rw [Real.thetaModulus_I_mul_inv, ← conj_eq_iff_re.1 (Real.conj_thetaComplModulus_I_mul u)]
     exact congrArg _ hgu

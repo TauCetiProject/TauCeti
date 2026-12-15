@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 import Mathlib.NumberTheory.LSeries.HurwitzZetaEven
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
@@ -84,10 +85,6 @@ theorem jacobiThetaFour_zero_I_mul_re_pos {t : ℝ} (ht : 0 < t) :
     conj (thetaComplModulus (I * t)) = thetaComplModulus (I * t) := by
   simp only [thetaComplModulus_def, map_div₀, map_pow, Real.conj_jacobiThetaFour_zero_I_mul,
     Real.conj_jacobiThetaThree_zero_I_mul]
-
-private theorem _root_.Real.neg_one_div_I_mul (t : ℝ) :
-    -1 / (I * (t : ℂ)) = I * ↑t⁻¹ := by
-  rw [ofReal_inv, neg_div, one_div, mul_inv, inv_I, neg_mul, neg_neg]
 
 /-- Inversion on the imaginary axis: `k(i/t) = k′(it)`, for every real `t`. -/
 theorem _root_.Real.thetaModulus_I_mul_inv (t : ℝ) :

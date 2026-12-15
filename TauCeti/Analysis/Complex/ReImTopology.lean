@@ -46,7 +46,8 @@ Vertical approaches `t ↦ x ± t * I` along `𝓝[>] 0` map into the open upper
 neighbourhood filters at `x : ℝ` (`Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos`,
 `Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg`), and complex conjugation maps the open upper
 half-plane neighbourhood filter at `z : ℂ` into the open lower half-plane neighbourhood filter at
-`conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`).
+`conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`). The points `i t` of the imaginary axis tend to
+`i∞`, the filter `comap im atTop`, as `t → ∞` (`TauCeti.tendsto_I_mul_comap_im_atTop`).
 -/
 
 public noncomputable section

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.TwoVariable
 
 /-!
@@ -343,20 +342,5 @@ theorem jacobiThetaOne_add_one (z τ : ℂ) :
     jacobiThetaOne z (τ + 1) = cexp (π * I / 4) * jacobiThetaOne z τ := by
   simpa only [jacobiThetaTwo_add_pi_div_two, mul_neg, neg_inj] using
     jacobiThetaTwo_add_one (z + π / 2) τ
-
-open Filter Topology
-
-/-- `θ₃(0|τ) → 1` as `im τ → ∞`. -/
-theorem tendsto_jacobiThetaThree_zero_comap_im_atTop :
-    Tendsto (fun τ ↦ jacobiThetaThree 0 τ) (comap im atTop) (𝓝 1) :=
-  tendsto_jacobiTheta_comap_im_atTop.congr fun τ ↦ (jacobiThetaThree_zero τ).symm
-
-/-- `θ₄(0|τ) → 1` as `im τ → ∞`. -/
-theorem tendsto_jacobiThetaFour_zero_comap_im_atTop :
-    Tendsto (fun τ ↦ jacobiThetaFour 0 τ) (comap im atTop) (𝓝 1) := by
-  have h : Tendsto (· + 1 : ℂ → ℂ) (comap im atTop) (comap im atTop) :=
-    tendsto_comap_iff.2 (by simpa [Function.comp_def] using tendsto_comap)
-  simpa [Function.comp_def, jacobiThetaThree_add_one] using
-    tendsto_jacobiThetaThree_zero_comap_im_atTop.comp h
 
 end TauCeti
