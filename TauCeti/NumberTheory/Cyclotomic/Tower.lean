@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
-public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 
@@ -236,6 +234,20 @@ theorem cyclotomicTowerCharacter_apply (σ : Gal(cyclotomicTower p K L/K)) :
       cyclotomicCharacter (cyclotomicTower p K L) p σ.toRingEquiv :=
   (rfl)
 
+/-- If the tower character is nontrivial, the ambient field contains primitive roots of
+unity of every `p`-power order. A missing level would make the character trivial by definition. -/
+theorem hasEnoughRootsOfUnity_of_cyclotomicTowerCharacter_ne_one
+    (h : cyclotomicTowerCharacter p K L ≠ 1) (i : ℕ) : HasEnoughRootsOfUnity L (p ^ i) where
+  prim := by
+    have hroots : ∀ n, ∃ ζ : cyclotomicTower p K L, IsPrimitiveRoot ζ (p ^ n) := by
+      by_contra hn
+      refine h (MonoidHom.ext fun σ ↦ ?_)
+      rw [cyclotomicTowerCharacter_apply, MonoidHom.one_apply,
+        cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot p hn]
+    obtain ⟨ζ, hζ⟩ := hroots i
+    exact ⟨_, hζ.map_of_injective (cyclotomicTower p K L).val.injective⟩
+  cyc := rootsOfUnity.isCyclic _ _
+
 /-- An automorphism `σ` of `K(μ_{p^∞})` raises each root of unity of order `p ^ n` to the power
 `χ(σ) mod p ^ n`. -/
 theorem cyclotomicTowerCharacter_spec [∀ i, HasEnoughRootsOfUnity L (p ^ i)]
@@ -340,12 +352,7 @@ theorem isOpen_range_cyclotomicTowerCharacter_of_numberField [∀ i, HasEnoughRo
     [NumberField K] :
     IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) := by
   rw [range_cyclotomicTowerCharacter]
-  have hd : (localCyclotomicCharacter p K).range.index ∣ Module.finrank ℚ K := by
-    simpa [MonoidHom.range_eq_top.mpr (surjective_localCyclotomicCharacter_rat p)] using
-      relIndex_range_localCyclotomicCharacter_dvd_finrank p ℚ K
-  have : (localCyclotomicCharacter p K).range.FiniteIndex :=
-    ⟨ne_zero_of_dvd_ne_zero Module.finrank_pos.ne' hd⟩
-  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ (isClosed_range_localCyclotomicCharacter p K)
+  exact isOpen_range_localCyclotomicCharacter_of_numberField p K
 
 end Character
 
