@@ -51,8 +51,6 @@ All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
 * `fppfHomogeneousQuotientIsoProjectiveLine`: `SL₂/B` is the projective line `ℙ(k²)`, with
   `fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProjectiveLine_hom`
   describing it on cosets.
-* `isProper_projectiveOrbitToSpec_of_le_definingHopfIdeal`: `SL₂/H` is proper for every closed
-  subgroup `H` containing `B`.
 * `isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_charZero`: in characteristic
   zero, a closed subgroup `H` of `SL₂` has proper homogeneous quotient exactly when it is
   parabolic.
@@ -208,21 +206,6 @@ theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProject
 
 variable {M : Type u} [AddCommGroup M] [Module k M]
   [Comodule k (SpecialLinear.coordinateHopfAlgebra k 2) M] [Module.Finite k M]
-
-/-- **Quotients of `SL₂` by overgroups of `B` are proper.** Over an algebraically closed field,
-if the closed subgroup `H` cut out by `I` contains the upper-triangular subgroup, every projective
-orbit scheme representing `SL₂/H` is proper over `k`. -/
-theorem isProper_projectiveOrbitToSpec_of_le_definingHopfIdeal
-    {I : HopfIdeal k (SpecialLinear.coordinateHopfAlgebra k 2)} (hI : I ≤ definingHopfIdeal k)
-    {m : M} {hm : IsUnimodular k m}
-    (e : CommHopfAlgCat.fppfHomogeneousQuotient (SpecialLinear.coordinateHopfAlgebra k 2) I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := SpecialLinear.coordinateHopfAlgebra k 2) m hm) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := SpecialLinear.coordinateHopfAlgebra k 2)
-      m hm) := by
-  exact Comodule.isProper_projectiveOrbitToSpec_of_le_stabilizerHopfIdeal_of_forall_exists_span_eq
-    _ (MultiplicativeGroup.isUnimodular_single k 0)
-    (exists_span_basePointsRepresentation_single_eq k)
-    (hI.trans (stabilizerHopfIdeal_span_single_eq_definingHopfIdeal k).ge) e
 
 /-- **Proper is parabolic for `SL₂` in characteristic zero.** Over an algebraically closed field
 of characteristic zero, a closed subgroup `H` of `SL₂` has a proper homogeneous quotient `SL₂/H`

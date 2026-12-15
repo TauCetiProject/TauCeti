@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.KrullDimension.Basic
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
@@ -32,10 +31,10 @@ Combined with the dimension formula for projective orbits, the bound gives a clo
 for orbits: if every line of a closed set `Z` of projective space has a stabilizer with solvable
 rational points, then the orbit in `Z` of a line whose stabilizer contains a Borel subgroup has
 minimal dimension among the orbits in `Z`, so it is closed and its orbit scheme is proper.
-Applied with `Z` the whole projective space, the criterion shows that for a solvable group `G` the
-quotient by a closed subgroup containing a Borel subgroup is proper
-(`IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le_of_isSolvable`). This is the solvable
-base case of the completeness of `G/B` (`IsBorelOverAlgClosed.isProper_hom`).
+Applied with `Z` the whole projective space, the criterion shows that for a group `G` with solvable
+rational points the quotient by a closed subgroup containing a Borel subgroup is proper. This is
+the solvable base case of the completeness of `G/B`
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_hom`).
 
 ## Main declarations
 
@@ -44,8 +43,6 @@ base case of the completeness of `G/B` (`IsBorelOverAlgClosed.isProper_hom`).
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_forall_mem_isSolvable`:
   an orbit whose stabilizer contains a Borel subgroup, inside a closed set of lines with solvable
   stabilizers, is proper.
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le_of_isSolvable`:
-  the quotient of a solvable group by a closed subgroup containing a Borel is proper.
 
 ## References
 
@@ -141,35 +138,5 @@ theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_forall_mem_isSolv
   exact (hB.ringKrullDim_quotient_le _).trans (ringKrullDim_le_of_surjective
     (CommHopfAlgCat.quotientMapOfLe H.obj hDB).hom.toAlgHom.toRingHom
     (CommHopfAlgCat.quotientMapOfLe_surjective H.obj hDB))
-
-section Solvable
-
-variable {G : FiniteTypeCommHopfAlgCat.{u, u} k}
-  {V : Type u} [AddCommGroup V] [Module k V] [Comodule k G V] [Module.Finite k V]
-
-/-- **Containing a Borel subgroup implies proper, for solvable groups.** Let `G` be a reduced
-affine group of finite type over an algebraically closed field whose rational points form a
-solvable group, and let `I` cut out a closed subgroup `H` containing the Borel subgroup cut out by
-`B`. Then every projective orbit scheme representing `G/H` is proper over the base field. -/
-theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le_of_isSolvable [IsReduced G]
-    [Group.IsSolvable (WithConv (G →ₐ[k] k))] {B I : HopfIdeal k G}
-    (hB : IsBorelOverAlgClosed k G B) (hIB : I ≤ B) {m : V} {hm : Module.IsUnimodular k m}
-    (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) := by
-  -- Chevalley's coset criterion supplies an orbit whose line has stabilizer `H`.
-  obtain ⟨V, _, _, _, _, m', hm', ⟨e'⟩, hstab⟩ :=
-    I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff
-  -- Every stabilizer of a line is a closed subgroup of `G`, so its rational points are solvable,
-  -- and the orbit of `[m']` is closed in the whole projective space.
-  have hG := geometricallySolvablePointsCommHopfAlgProperty_of_isAlgClosed G.obj
-  have : IsProper (Comodule.projectiveOrbitToSpec (H := G) m' hm') :=
-    hB.isProper_projectiveOrbitToSpec_of_forall_mem_isSolvable m' hm' I hIB hstab isClosed_univ
-      (Set.subset_univ _) fun _ _ _ ↦
-        (geometricallySolvablePointsCommHopfAlgProperty_quotient k G.obj _ hG).isSolvable
-  -- Properness does not depend on the orbit representing `G/H`.
-  exact (Comodule.isProper_projectiveOrbitToSpec_iff_of_fppfHomogeneousQuotient_iso I e' e).mp this
-
-end Solvable
 
 end TauCeti.HopfIdeal

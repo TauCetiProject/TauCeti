@@ -6,12 +6,14 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Borel.ProjectiveOrbit
 import TauCeti.Algebra.AlgebraicGroup.Borel.Reduction
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Transitivity
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Flat
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ProperDescent
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 
@@ -42,6 +44,30 @@ namespace TauCeti.HopfIdeal
 universe u
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+
+/-- **The solvable base case.** Let `G` be a reduced affine group of finite type over an
+algebraically closed field whose rational points form a solvable group, and let `I` cut out a
+closed subgroup `H` containing the Borel subgroup cut out by `B`. Then every projective orbit
+scheme representing `G/H` is proper over the base field. -/
+private theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le_of_isSolvable
+    {V : Type u} [AddCommGroup V] [Module k V] [Comodule k G V] [Module.Finite k V] [IsReduced G]
+    [Group.IsSolvable (WithConv (G →ₐ[k] k))] {B I : HopfIdeal k G}
+    (hB : IsBorelOverAlgClosed k G B) (hIB : I ≤ B) {m : V} {hm : Module.IsUnimodular k m}
+    (e : fppfHomogeneousQuotient G.obj I ≅
+      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
+    IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) := by
+  -- Chevalley's coset criterion supplies an orbit whose line has stabilizer `H`.
+  obtain ⟨V, _, _, _, _, m', hm', ⟨e'⟩, hstab⟩ :=
+    I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff
+  -- Every stabilizer of a line is a closed subgroup of `G`, so its rational points are solvable,
+  -- and the orbit of `[m']` is closed in the whole projective space.
+  have hG := geometricallySolvablePointsCommHopfAlgProperty_of_isAlgClosed G.obj
+  have : IsProper (Comodule.projectiveOrbitToSpec (H := G) m' hm') :=
+    hB.isProper_projectiveOrbitToSpec_of_forall_mem_isSolvable m' hm' I hIB hstab isClosed_univ
+      (Set.subset_univ _) fun _ _ _ ↦
+        (geometricallySolvablePointsCommHopfAlgProperty_quotient k G.obj _ hG).isSolvable
+  -- Properness does not depend on the orbit representing `G/H`.
+  exact (Comodule.isProper_projectiveOrbitToSpec_iff_of_fppfHomogeneousQuotient_iso I e' e).mp this
 
 /-- The reduction of a closed overgroup of a Borel still contains the Borel and maps
 surjectively to the overgroup on underlying scheme points. -/
@@ -108,10 +134,12 @@ private theorem exists_proper_overgroup [IsReduced G] {B : HopfIdeal k G}
   refine ⟨_, hP, g⁻¹, ?_, _, eP,
     Comodule.isProper_projectiveOrbitToSpec_of_isClosed M m hm hclosed, ?_⟩
   · simpa using conjugate_mono g⁻¹ hg
-  · rw [Comodule.representedQuotientProjection_eq_of_comp_hom _ m hm eP
-      (Comodule.fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom
-        m hm)]
-    exact inferInstanceAs (Flat (Comodule.toProjectiveOrbit (H := G) m hm))
+  · have he :=
+      Comodule.fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom
+        (H := G.obj) m hm
+    rw [← Comodule.projectiveOrbitQuotientProjection_def,
+      Comodule.projectiveOrbitQuotientProjection_eq_of_comp_hom _ m hm eP he]
+    exact Comodule.instFlatToProjectiveOrbit (H := G) m hm
 
 /-- The induction step: completeness for Borel quotients of proper reduced closed subgroups
 implies completeness for Borel quotients of the ambient group. -/
@@ -146,7 +174,8 @@ private theorem isProper_borelQuotient_of_induction [IsReduced G]
   have : QuasiSeparatedSpace Y.left := quasiSeparatedSpace_of_quasiSeparated Y.hom
   have : QuasiCompact (representedQuotientProjection G.obj P eP).left :=
     quasiCompact_of_compactSpace (X := Spec (.of G.obj)) _
-  have := universallyClosed_fppfHomogeneousQuotientSchemeMap_of_subgroup hPK hKB eU eP eW
+  have :=
+    universallyClosed_fppfHomogeneousQuotientSchemeMap_of_universallyClosed_hom hPK hKB eU eP eW
   have hclosedU : UniversallyClosed (Comodule.projectiveOrbitToSpec (H := G) z hz) := by
     let f := fppfHomogeneousQuotientSchemeMap G.obj (hPK.trans hKB) eU eP
     have hcomp : UniversallyClosed (f.left ≫ Y.hom) := inferInstance

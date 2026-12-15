@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Torsor
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 
@@ -103,19 +104,6 @@ private theorem exists_surjective_pullback_from_torsor (hJI : J ≤ I)
   exact ⟨v, MorphismProperty.of_isPullback (P := @Surjective)
     ((h.map (Over.forget _)).flip) (inferInstanceAs (Surjective qI.left)), hfst, hsnd⟩
 
-/-- For the regular action of `G` on itself, morphisms into `G` act by multiplication. -/
-private theorem regular_smul_eq_mul {W : Over (Spec (.of R))}
-    (a b : W ⟶ (Spec (.of H)).asOver (Spec (.of R))) : a • b = a * b := by
-  rw [Hom.smul_def, ModObj.smul_eq_mul, ← Hom.mul_def]
-
-/-- An equivariant map `q` out of `G` satisfies `g • q(1) = q(g)`. -/
-private theorem smul_toUnit_comp_one_comp {W : Over (Spec (.of R))}
-    [ModObj ((Spec (.of H)).asOver (Spec (.of R))) Y] (q : (Spec (.of H)).asOver (Spec (.of R)) ⟶ Y)
-    [IsModHom ((Spec (.of H)).asOver (Spec (.of R))) q]
-    (g : W ⟶ (Spec (.of H)).asOver (Spec (.of R))) :
-    g • (toUnit W ≫ η[(Spec (.of H)).asOver (Spec (.of R))] ≫ q) = g ≫ q := by
-  rw [← Category.assoc, ← Hom.one_def, ← IsModHom.map_smul, regular_smul_eq_mul, _root_.mul_one]
-
 private theorem exists_lift_to_quotient_pullback
     (eJ : fppfHomogeneousQuotient H J ≅ CommAlgCat.pointsSheaf Y)
     [ModObj ((Spec (.of H)).asOver (Spec (.of R))) X]
@@ -133,7 +121,8 @@ private theorem exists_lift_to_quotient_pullback
   let qJ := representedQuotientProjection H J eJ
   have h : fst G Z ≫ qJ = (fst G Z • (snd G Z ≫ j)) ≫ f := by
     rw [IsModHom.map_smul, Category.assoc, hbase, ← Category.assoc (snd G Z),
-      toUnit_unique (snd G Z ≫ toUnit Z) (toUnit (G ⊗ Z)), smul_toUnit_comp_one_comp]
+      toUnit_unique (snd G Z ≫ toUnit Z) (toUnit (G ⊗ Z)),
+      TauCeti.ModObj.smul_toUnit_comp_one_comp]
   exact ⟨pullback.lift _ _ h, pullback.lift_fst _ _ _, pullback.lift_snd _ _ _⟩
 
 private theorem exists_surjective_quotient_pullback
@@ -188,7 +177,8 @@ private theorem exists_surjective_quotient_pullback
       exact (whiskerLeft_fst G qZ).trans (whiskerLeft_fst G i).symm
     · rw [Category.assoc, hwsnd, Category.assoc, hvsnd, ← Category.assoc (G ◁ i),
         hact, ModObj.comp_smul, whiskerLeft_fst, whiskerLeft_snd_assoc, hj',
-        ← Category.assoc (snd G P'), ← IsModHom.map_smul qI, regular_smul_eq_mul]
+        ← Category.assoc (snd G P'), ← IsModHom.map_smul qI,
+        TauCeti.ModObj.regular_smul_eq_mul]
   have hiG : Surjective (G ◁ i).left :=
     MorphismProperty.of_isPullback (Over.isPullback_whiskerLeft G i)
       (inferInstanceAs (Surjective (quotientSpecMapOfLe H hJK).hom.hom.left))
@@ -200,7 +190,7 @@ private theorem exists_surjective_quotient_pullback
 /-- Universal closedness of the map `G/B ⟶ G/P` can be checked on `P'/B` when
 `B ⊆ P' ⊆ P`, the inclusion `P' ⟶ P` is surjective, and the projection `G ⟶ G/P`
 is flat and quasi-compact. Here `I`, `K`, and `J` define `B`, `P'`, and `P`, respectively. -/
-theorem universallyClosed_fppfHomogeneousQuotientSchemeMap_of_subgroup
+theorem universallyClosed_fppfHomogeneousQuotientSchemeMap_of_universallyClosed_hom
     (hJK : J ≤ K) (hKI : K ≤ I)
     (eI : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
     (eJ : fppfHomogeneousQuotient H J ≅ CommAlgCat.pointsSheaf Y)
@@ -210,7 +200,6 @@ theorem universallyClosed_fppfHomogeneousQuotientSchemeMap_of_subgroup
     [Flat (representedQuotientProjection H J eJ).left]
     [QuasiCompact (representedQuotientProjection H J eJ).left] [UniversallyClosed Z.hom] :
     UniversallyClosed (fppfHomogeneousQuotientSchemeMap H (hJK.trans hKI) eI eJ).left := by
-  let G := (Spec (.of H)).asOver (Spec (.of R))
   let qJ := representedQuotientProjection H J eJ
   let f := fppfHomogeneousQuotientSchemeMap H (hJK.trans hKI) eI eJ
   obtain ⟨w, hw, hwfst⟩ := exists_surjective_quotient_pullback hJK hKI eI eJ eZ
@@ -220,8 +209,8 @@ theorem universallyClosed_fppfHomogeneousQuotientSchemeMap_of_subgroup
     (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) hpb
     ⟨⟨inferInstanceAs (Surjective (representedQuotientProjection H J eJ).left), ‹_›⟩, ‹_›⟩ ?_
   have : UniversallyClosed (w.left ≫ (pullback.fst qJ f).left) := by
-    rw [← Over.comp_left, hwfst]
-    exact inferInstanceAs (UniversallyClosed (pullback.fst G.hom Z.hom))
+    rw [← Over.comp_left, hwfst, Over.fst_left]
+    infer_instance
   exact UniversallyClosed.of_comp_surjective w.left _
 
 end CommHopfAlgCat

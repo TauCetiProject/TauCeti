@@ -21,14 +21,15 @@ algebraically closed field, the representation of `GL_(n+2)/P_({0}ᶜ)` by proje
 (`GeneralLinear.standardWeightComplZeroIsoProjectiveOrbitPoints`) specializes to the
 representation of `GL₂/B` by the projective line `ℙ¹ = P(k²)`, which is proper over `k`.
 
-Since `B` is a Borel subgroup, the characterization of parabolic subgroups by properness holds
-for `GL₂`: every scheme representing `GL₂/H` for a smooth closed subgroup `H` is proper over
-`k` exactly when `H` is parabolic. In
-characteristic zero the smoothness hypothesis on `H` is not needed.
+Applying the general criterion
+`TauCeti.HopfIdeal.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed` to the reduced
+group `GL₂`, every scheme representing `GL₂/H` for a smooth closed subgroup `H` is proper over
+`k` exactly when `H` is parabolic. In characteristic zero the smoothness hypothesis on `H` is not
+needed.
 
-These results adapt those of `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ProjectiveLine`
-from `SL₂` to `GL₂`: the representation of the Borel quotient by `ℙ¹`, its scheme-level
-projection, and the two properness–parabolicity equivalences.
+The representation of the Borel quotient by `ℙ¹`, its scheme-level projection, and the
+characteristic-zero equivalence adapt the corresponding results of
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ProjectiveLine` from `SL₂` to `GL₂`.
 
 ## Main declarations
 
