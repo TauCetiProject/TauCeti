@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Polynomial
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
@@ -15,13 +14,12 @@ import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 # Resolvents of Jordan blocks
 
 The finite geometric series in the nilpotent superdiagonal shift gives the resolvent of a
-Jordan block. Conjugating a block diagonal matrix transports its resolvent block by block.
+Jordan block.
 
 ## Main results
 
 * `TauCeti.inv_smul_one_sub_jordanBlock_apply`: the resolvent of a Jordan block.
-* `TauCeti.inv_smul_one_sub_conj_reindex_blockDiagonal'`: the resolvent of a matrix in block
-  diagonal form after a change of basis.
+* `TauCeti.isUnit_smul_one_sub_jordanBlock`: `z I - J_k(μ)` is invertible for `z ≠ μ`.
 
 ## References
 
@@ -87,31 +85,5 @@ sides vanish: `z I - J_k(μ)` is nilpotent, so its `Matrix.inv` is `0`, and `0�
       simp at hb
       omega
   · rfl
-
-/-- **The resolvent after a change of basis.** If `A = Z (⊕ₖ Jₖ) Z⁻¹` for an invertible `Z` and
-blocks `Jₖ` with `z I - Jₖ` invertible, then `(z I - A)⁻¹ = Z (⊕ₖ (z I - Jₖ)⁻¹) Z⁻¹`. -/
-theorem inv_smul_one_sub_conj_reindex_blockDiagonal' {n ι : Type*} [Fintype n] [DecidableEq n]
-    [Finite ι] [DecidableEq ι] {m : ι → Type*} [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)]
-    (e : (Σ k, m k) ≃ n) {Z : Matrix n n K} (hZ : IsUnit Z) (J : ∀ k, Matrix (m k) (m k) K)
-    {z : K} (hJ : ∀ k, IsUnit (z • (1 : Matrix (m k) (m k) K) - J k)) :
-    (z • (1 : Matrix n n K) - Z * reindex e e (blockDiagonal' J) * Z⁻¹)⁻¹ =
-      Z * reindex e e (blockDiagonal' fun k ↦ (z • (1 : Matrix (m k) (m k) K) - J k)⁻¹) * Z⁻¹ := by
-  have := Fintype.ofFinite ι
-  have hZd := (isUnit_iff_isUnit_det Z).1 hZ
-  have hsub : z • (1 : Matrix n n K) - Z * reindex e e (blockDiagonal' J) * Z⁻¹ =
-      Z * reindex e e (blockDiagonal' (z • 1 - J)) * Z⁻¹ := by
-    rw [blockDiagonal'_sub, blockDiagonal'_smul, blockDiagonal'_one, ← coe_reindexAlgEquiv K K e,
-      map_sub, map_smul, map_one]
-    simp [Matrix.mul_sub, Matrix.sub_mul, mul_nonsing_inv Z hZd]
-  have h1 : (fun k ↦ (z • 1 - J : ∀ k, Matrix (m k) (m k) K) k *
-      (z • (1 : Matrix (m k) (m k) K) - J k)⁻¹) = 1 :=
-    funext fun k ↦ mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 (hJ k))
-  refine inv_eq_right_inv ?_
-  rw [hsub]
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc Z⁻¹ Z, nonsing_inv_mul Z hZd, Matrix.one_mul,
-    ← Matrix.mul_assoc (reindex e e _), ← coe_reindexAlgEquiv K K e, ← map_mul,
-    ← blockDiagonal'_mul]
-  rw [h1, blockDiagonal'_one, map_one, Matrix.one_mul, mul_nonsing_inv Z hZd]
 
 end TauCeti

@@ -11,8 +11,10 @@ public import TauCeti.Analysis.Matrix.MatrixFunction
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Resolvent
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.LinearAlgebra.Matrix.Block.Resolvent
 import TauCeti.LinearAlgebra.Matrix.JordanBlock.JordanForm
 import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Block
+import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
 # The Cauchy integral formula for matrix functions
@@ -80,7 +82,7 @@ theorem of_circleIntegral_reindex_blockDiagonal' {ι : Type*} [DecidableEq ι]
   simp only [of_apply, reindex_apply, submatrix_apply, blockDiagonal'_apply]
   by_cases h : (e.symm i).1 = (e.symm j).1
   · simp [h]
-  · simp [h, circleIntegral]
+  · simp [h, circleIntegral.integral_zero]
 
 /-- On a circle through no eigenvalue, the entries of `f(z) (z I - J_k(μ))⁻¹` are integrable
 for `f` continuous on the circle. -/
@@ -91,8 +93,8 @@ theorem circleIntegrable_mul_inv_smul_one_sub_jordanBlock_apply {f : ℂ → ℂ
   simp only [inv_smul_one_sub_jordanBlock_apply]
   refine ContinuousOn.circleIntegrable' (hf.mul ?_)
   split_ifs
-  · refine ((continuousOn_id.sub continuousOn_const).inv₀ fun z hz h ↦ hμ ?_).pow _
-    rwa [← sub_eq_zero.1 (show z - μ = 0 from h)]
+  · exact (ContinuousOn.inv₀ (f := fun z ↦ z - μ) (by fun_prop)
+      fun z hz h ↦ hμ (sub_eq_zero.1 h ▸ hz)).pow _
   · exact continuousOn_const
 
 /-- **The Cauchy integral at a Jordan block.** For `f` holomorphic on a disc and continuous on its
@@ -114,7 +116,7 @@ theorem circleIntegral_mul_inv_smul_one_sub_jordanBlock {f : ℂ → ℂ} {c μ 
         Set.countable_empty hμ hc fun z hz ↦ hf.differentiableAt isOpen_ball hz.1,
         smul_eq_mul, smul_eq_mul]
       field_simp
-    · simp [circleIntegral]
+    · rw [circleIntegral.integral_zero, smul_zero]
   · simp only [inv_smul_one_sub_jordanBlock_apply]
     split_ifs <;> simp [mul_comm]
 
@@ -131,22 +133,26 @@ theorem matrixFunction_eq_circleIntegral {n : Type*} [Fintype n] [DecidableEq n]
   have hμ : ∀ k, μ k ∈ ball c R := fun k ↦ hA <| (jordanIndex_pos_iff A (μ k)).1 <| by
     rw [hidx]
     exact (hm k).trans_le (Finset.le_sup (Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩))
+  -- The eigenvalues are not on the circle of integration.
+  have hμ' (k) : μ k ∉ sphere c |R| := by
+    rw [abs_of_pos (pos_of_mem_ball (hμ k))]
+    exact fun h ↦ (mem_ball.1 (hμ k)).ne (mem_sphere.1 h)
   have hsmul (w : ℂ) (B : ∀ k, Matrix (Fin (m k)) (Fin (m k)) ℂ) :
       w • (Z * reindex e e (blockDiagonal' B) * Z⁻¹) =
         Z * reindex e e (blockDiagonal' (w • B)) * Z⁻¹ := by
-    rw [← Matrix.smul_mul, ← Matrix.mul_smul, ← coe_reindexAlgEquiv ℂ ℂ e, ← map_smul,
-      ← blockDiagonal'_smul]
+    simp [blockDiagonal'_smul, submatrix_smul]
   set H : ℂ → ∀ k, Matrix (Fin (m k)) (Fin (m k)) ℂ := fun z k ↦
     f z • (z • (1 : Matrix (Fin (m k)) (Fin (m k)) ℂ) - jordanBlock (m k) (μ k))⁻¹ with hH_def
   have hint : (of fun i j ↦ ∮ z in C(c, R), f z * (z • (1 : Matrix n n ℂ) - A)⁻¹ i j) =
       of fun i j ↦ ∮ z in C(c, R), (Z * reindex e e (blockDiagonal' (H z)) * Z⁻¹) i j := by
     ext i j
     simp only [of_apply]
-    refine circleIntegral.integral_congr (pos_of_mem_ball (hμ (e.symm i).1)).le fun z hz ↦ ?_
-    rw [← smul_eq_mul, ← Matrix.smul_apply]
-    rw [hAJ, inv_smul_one_sub_conj_reindex_blockDiagonal' e hZ _ fun k ↦
-      isUnit_smul_one_sub_jordanBlock fun h : z = μ k ↦
-        (mem_ball.1 (hμ k)).ne (h ▸ mem_sphere.1 hz),
+    have hR := pos_of_mem_ball (hμ (e.symm i).1)
+    refine circleIntegral.integral_congr hR.le fun z hz ↦ ?_
+    rw [← abs_of_pos hR] at hz
+    rw [← smul_eq_mul, ← Matrix.smul_apply, hAJ,
+      inv_smul_one_sub_conj_reindex_blockDiagonal' e hZ _ fun k ↦
+        isUnit_smul_one_sub_jordanBlock fun h : z = μ k ↦ hμ' k (h ▸ hz),
       hsmul, hH_def, Pi.smul_def]
   have hH : ∀ a b, CircleIntegrable (fun z ↦ reindex e e (blockDiagonal' (H z)) a b) c R := by
     intro a b
@@ -158,7 +164,7 @@ theorem matrixFunction_eq_circleIntegral {n : Type*} [Fintype n] [DecidableEq n]
         rw [abs_of_pos hR, closure_ball c hR.ne']
         exact sphere_subset_closedBall
       exact circleIntegrable_mul_inv_smul_one_sub_jordanBlock_apply (hf.continuousOn.mono hs)
-        (fun h ↦ (mem_ball.1 (hμ _)).ne (abs_of_pos hR ▸ mem_sphere.1 h)) _ _
+        (hμ' _) _ _
     · simp only [h, ↓reduceDIte]
       exact circleIntegrable_const 0 c R
   rw [matrixFunction_def, primaryFunction_eq_conj_blockDiagonal A _ m μ e hZ hAJ, hint,
