@@ -191,9 +191,7 @@ theorem findIdx?_robinsonSchenstedKnuth_snd [DecidableEq α] {ws : List (α × �
   | nil => simp at hk
   | append_singleton ws w ih =>
     rw [map_append, map_singleton, nodup_append] at hws
-    have hle : rowInsertIndex w.2 (robinsonSchenstedKnuth ws).1 ≤
-        (robinsonSchenstedKnuth ws).2.length :=
-      length_robinsonSchenstedKnuth_snd ws ▸ rowInsertIndex_le_length _ _
+    have hle := rowInsertIndex_le_length_snd ws w.2
     rw [robinsonSchenstedKnuth_append_singleton, map_append, map_singleton,
       robinsonSchensted_append_singleton]
     rcases Nat.lt_or_ge k ws.length with hk' | hk'

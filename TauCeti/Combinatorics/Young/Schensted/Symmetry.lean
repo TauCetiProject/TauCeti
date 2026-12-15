@@ -9,8 +9,6 @@ public import TauCeti.Combinatorics.Young.KnuthCorrespondence
 public import TauCeti.Combinatorics.Young.RSK
 public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.Data.List.FindIdx
-public import TauCeti.Data.List.OfFn
-public import TauCeti.Data.List.Sort
 
 /-!
 # The symmetry of the Robinson--Schensted correspondence
@@ -428,15 +426,14 @@ private theorem robinsonSchenstedKnuth_ofFn_snd {n : ℕ} (σ : Equiv.Perm (Fin 
   have hsorted : ((ofFn fun k => (k, σ k)).map toLex).SortedLE := by
     rw [map_ofFn, sortedLE_ofFn_iff]
     exact StrictMono.monotone fun i j hij => Prod.Lex.toLex_lt_toLex.mpr (.inl hij)
-  have hQ : (robinsonSchenstedKnuth (ofFn fun k => (k, σ k))).2.flatten.Nodup :=
-    (flatten_robinsonSchenstedKnuth_snd_perm _).nodup_iff.mpr htop
-  have hP : (robinsonSchensted (ofFn ⇑σ⁻¹)).1.flatten.Nodup :=
-    (flatten_robinsonSchensted_fst_perm _).nodup_iff.mpr (nodup_ofFn.mpr σ⁻¹.injective)
+  have hQ := nodup_flatten.mp ((flatten_robinsonSchenstedKnuth_snd_perm _).nodup_iff.mpr htop)
+  have hP := nodup_flatten.mp
+    ((flatten_robinsonSchensted_fst_perm _).nodup_iff.mpr (nodup_ofFn.mpr σ⁻¹.injective))
   refine (isTableauRows_robinsonSchenstedKnuth_snd hsorted).eq_of_forall_mem_getD_iff
-    (isTableauRows_robinsonSchensted_fst _) hQ hP fun i k => ?_
+    (isTableauRows_robinsonSchensted_fst _) hQ.1 hP.1 fun i k => ?_
   have hrow := findIdx?_robinsonSchenstedKnuth_snd htop (k := k) (by simp)
-  simp only [List.getElem_ofFn, map_snd_ofFn] at hrow
-  rw [mem_getD_iff_findIdx?_eq_some hQ, mem_getD_iff_findIdx?_eq_some hP, hrow,
+  simp only [List.getElem_ofFn, ← ofFn_comp'] at hrow
+  rw [mem_getD_iff_findIdx?_eq_some hQ.2, mem_getD_iff_findIdx?_eq_some hP.2, hrow,
     Equiv.Perm.findIdx?_robinsonSchensted_ofFn_eq_some]
   simp only [inv_inv]
   rw [getElem?_eq_getElem]
@@ -447,9 +444,9 @@ private theorem robinsonSchenstedKnuth_ofFn_inv {n : ℕ} (σ : Equiv.Perm (Fin 
     robinsonSchenstedKnuth (ofFn fun k => (k, σ⁻¹ k)) =
       (robinsonSchenstedKnuth (ofFn fun k => (k, σ k))).swap := by
   refine Prod.ext ?_ ?_
-  · rw [robinsonSchenstedKnuth_fst, Prod.fst_swap, robinsonSchenstedKnuth_ofFn_snd, map_snd_ofFn]
+  · rw [robinsonSchenstedKnuth_fst, Prod.fst_swap, robinsonSchenstedKnuth_ofFn_snd, ← ofFn_comp']
   · rw [robinsonSchenstedKnuth_ofFn_snd, inv_inv, Prod.snd_swap, robinsonSchenstedKnuth_fst,
-      map_snd_ofFn]
+      ← ofFn_comp']
 
 variable {α β : Type*} [LinearOrder α] [LinearOrder β]
 
@@ -479,14 +476,14 @@ private theorem robinsonSchenstedKnuth_ofFn_eq_swap (hlex : Monotone fun k => to
       simp [map_ofFn, Function.comp_def]
     rw [hcomp]
     refine map_injective_iff.mpr toLex.injective (Perm.eq_of_sortedLE hvs ?_ ?_)
-    · simpa [map_ofFn, Function.comp_def] using Tuple.monotone_toLex_sort hlex
+    · simpa [map_ofFn, Function.comp_def] using Tuple.monotone_toLex_sort hu v
     · exact (hperm.trans (Equiv.Perm.ofFn_comp_perm τ fun k => (v k, u k)).symm).map toLex
   have hA : ((ofFn fun k => (k, τ⁻¹ k)).map Prod.snd).Pairwise
       fun a b => (v ∘ τ) a = (v ∘ τ) b → a ≤ b := by
-    rw [map_snd_ofFn]
+    rw [← ofFn_comp']
     exact Tuple.pairwise_ofFn_inv_sort v
   have hB : ((ofFn fun j => (j, τ j)).map Prod.snd).Pairwise fun a b => u a = u b → a ≤ b := by
-    rw [map_snd_ofFn]
+    rw [← ofFn_comp']
     exact Tuple.pairwise_ofFn_sort hlex
   have hsymm := robinsonSchenstedKnuth_ofFn_inv τ⁻¹
   rw [inv_inv] at hsymm

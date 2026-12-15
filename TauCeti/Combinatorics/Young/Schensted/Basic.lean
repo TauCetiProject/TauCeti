@@ -255,19 +255,20 @@ theorem IsTableauRows.exists_getLast?_getD_eq_some {rows : List (List α)} (h : 
     · exact le_rfl)
   simp [hyz, hza]
 
-/-- **A tableau without repeated entries is determined by the rows of its entries**: two such
-tableaux with the same entries in each row are equal. -/
+/-- **A tableau whose rows have no repeated entries is determined by the rows of its entries**: two
+such tableaux with the same entries in each row are equal. An entry may occur in several rows. -/
 theorem IsTableauRows.eq_of_forall_mem_getD_iff {T₁ T₂ : List (List α)} (h₁ : T₁.IsTableauRows)
-    (h₂ : T₂.IsTableauRows) (hn₁ : T₁.flatten.Nodup) (hn₂ : T₂.flatten.Nodup)
+    (h₂ : T₂.IsTableauRows) (hn₁ : ∀ row ∈ T₁, row.Nodup) (hn₂ : ∀ row ∈ T₂, row.Nodup)
     (h : ∀ i a, a ∈ T₁.getD i [] ↔ a ∈ T₂.getD i []) : T₁ = T₂ := by
   have hsorted {T : List (List α)} (hT : T.IsTableauRows) (i : ℕ) : (T.getD i []).SortedLE := by
     rcases getD_mem_or_eq_default T i [] with hi | hi
     · exact hT.sortedLE _ hi
     · rw [hi]
       exact sortedLE_nil
-  have hnodup {T : List (List α)} (hT : T.flatten.Nodup) (i : ℕ) : (T.getD i []).Nodup := by
+  have hnodup {T : List (List α)} (hT : ∀ row ∈ T, row.Nodup) (i : ℕ) :
+      (T.getD i []).Nodup := by
     rcases getD_mem_or_eq_default T i [] with hi | hi
-    · exact (nodup_flatten.mp hT).1 _ hi
+    · exact hT _ hi
     · rw [hi]
       exact nodup_nil
   have hrow (i : ℕ) : T₁.getD i [] = T₂.getD i [] :=
