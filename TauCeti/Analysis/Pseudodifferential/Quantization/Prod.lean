@@ -248,7 +248,12 @@ theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv
     ← quantizeSchwartzValue_comp_prodMap_linearIsometryEquiv e]
   -- Both sides quantize `(z, ζ) ↦ a((e z)₁, (e ζ)₁)`, the first as `a ∘ (P₁ × P₁)` and the second
   -- as `(a ∘ (fst × fst)) ∘ (e × e)`.
-  rfl
+  have ha : a ∘ ((fstL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+      ((fstL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap) =
+      (a ∘ (fstL 2 ℝ E D).prodMap (fstL 2 ℝ E D)) ∘ Prod.map e e := by
+    funext ⟨w, ζ⟩
+    simp
+  rw [ha]
 
 /-- **A coefficient of the second factor, in product coordinates.** Let
 `e : E' ≃ WithLp 2 (E × D)` be a linear isometry and `P₂ = snd ∘ e`. For a coefficient `a(y, η)`
@@ -275,6 +280,11 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv
     ← quantizeSchwartzValue_comp_prodMap_linearIsometryEquiv e]
   -- Both sides quantize `(z, ζ) ↦ a((e z)₂, (e ζ)₂)`, the first as `a ∘ (P₂ × P₂)` and the second
   -- as `(a ∘ (snd × snd)) ∘ (e × e)`.
-  rfl
+  have ha : a ∘ ((sndL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+      ((sndL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap) =
+      (a ∘ (sndL 2 ℝ E D).prodMap (sndL 2 ℝ E D)) ∘ Prod.map e e := by
+    funext ⟨w, ζ⟩
+    simp
+  rw [ha]
 
 end TauCeti

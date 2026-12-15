@@ -27,24 +27,25 @@ the axis `P₁ ζ = 0` (`TauCeti.Symbol.conicLift`), which, unlike the uncut lif
 is a symbol on `ℝᴺ`.
 
 * **The chart decomposition is exact.** Let `θ'` be a second cutoff in the second factor, equal to
-  `1` on the support of `θ`, and `χ(z) = ψ(x) θ'(y)` the input cutoff in both variables. Then
-  `Op(a ∘ (P₁ × P₁)) (χ u) (z) = θ'(y) Op(a) (ψ v(·, y)) (x)`
+  `1` on the support of `θ`, and `ρ(z) = ψ(x) θ'(y)` the input cutoff in both variables. Then
+  `Op(a ∘ (P₁ × P₁)) (ρ u) (z) = θ'(y) Op(a) (ψ v(·, y)) (x)`
   (`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_smulLeftCLM_mul`), so the
-  amplified operator is `(φ ⊗ θ) Op(a ∘ (P₁ × P₁)) χ` exactly: since `θ θ' = θ`, the
-  complementary cutoff `1 - χ` does not contribute.
+  amplified operator is `(φ ⊗ θ) Op(a ∘ (P₁ × P₁)) ρ` exactly: since `θ θ' = θ`, the
+  complementary cutoff `1 - ρ` does not contribute.
 * **The cut-off lift is `O(ε ^ m)` close.** Hence the error of replacing the amplified operator by
-  `(φ ⊗ θ) Op(c a) χ`, where `c a` is the cut-off lift, is
-  `(φ ⊗ θ) (Op(a ∘ (P₁ × P₁)) - Op(c a)) χ`. It is bounded from `H^s` to `H^{s - m}` by
-  `C ε ^ m`, uniformly in the cutoffs and in `R ≥ max 1 ε⁻¹`
-  (`TauCeti.Symbol.exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift_fstL`),
-  by the position estimates of the cutoff error and the boundedness of multiplication by `χ` on
+  `(φ ⊗ θ) Op(c a) ρ`, where `c a` is the cut-off lift, is
+  `(φ ⊗ θ) (Op(a ∘ (P₁ × P₁)) - Op(c a)) ρ`. For fixed spatial cutoffs `φ`, `ψ`, `θ`, `θ'` it is
+  bounded from `H^s` to `H^{s - m}` by `C ε ^ m`, uniformly in the conic cutoff, the frequency
+  cutoff, `ε > 0` and `R ≥ max 1 ε⁻¹`
+  (`Symbol.exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift_fstL_le`),
+  by the position estimates of the cutoff error and the boundedness of multiplication by `ρ` on
   `H^s`, combined in
   `Symbol.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smulLeftCLM_le`.
   For operators of order `m = 1` and `s = 1` this is the bound `C ε` from `H¹` to `L²`.
 
 The same holds for chart operators of the second factor, amplified to `1 ⊗ Q`
 (`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_sndL_comp_smulLeftCLM_mul`,
-`TauCeti.Symbol.exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift_sndL`).
+`TauCeti.Symbol.exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift_sndL_le`).
 These are the chart-by-chart comparisons of the external product of two elliptic operators with
 classical operators on the product, each of whose entries is a lift `P ⊗ 1` or `1 ⊗ Q`.
 
@@ -92,11 +93,11 @@ private theorem contDiff_and_hasCompactSupport_mul {g : CoordinateSpace n → �
 /-- **The amplified chart operator of the first factor is a quantization on the product.** Let
 `e : ℝᴺ ≃ WithLp 2 (ℝⁿ × ℝⁿ')` be a linear isometry and `P₁ = fst ∘ e`, let `a` be a symbol on
 `ℝⁿ`, and let `ψ` on `ℝⁿ` and `θ'` on `ℝⁿ'` be smooth with compact support. For the input cutoff
-`χ(z) = ψ(x) θ'(y)`, where `(x, y) = e z`,
+`ρ(z) = ψ(x) θ'(y)`, where `(x, y) = e z`,
 
-`Op(a ∘ (P₁ × P₁)) (χ u) (z) = θ'(y) Op(a) (ψ v(·, y)) (x)`, with `v = u ∘ e⁻¹`.
+`Op(a ∘ (P₁ × P₁)) (ρ u) (z) = θ'(y) Op(a) (ψ v(·, y)) (x)`, with `v = u ∘ e⁻¹`.
 
-So the quantization of the uncut lift, after the input cutoff `χ`, is `Op(a) ψ ⊗ θ'`. -/
+So the quantization of the uncut lift, after the input cutoff `ρ`, is `Op(a) ψ ⊗ θ'`. -/
 theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_smulLeftCLM_mul (a : Symbol n V W m)
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
     {θ' : CoordinateSpace n' → ℝ} (hθ' : ContDiff ℝ ∞ θ') (hθ'c : HasCompactSupport θ')
@@ -115,7 +116,7 @@ theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_smulLeftCLM_mul (a : Symbol
   obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice (e z).fst
   rw [quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv e
     (a.continuous_coefficient_slice _).aestronglyMeasurable hC]
-  -- The slice of `χ u` at `y` is `θ'(y) ψ v(·, y)`.
+  -- The slice of `ρ u` at `y` is `θ'(y) ψ v(·, y)`.
   have hslice : SchwartzMap.withLpSliceLeftCLM ℂ (e z).snd
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv
         (SchwartzMap.smulLeftCLM V (fun z ↦ ψ (e z).fst * θ' (e z).snd) u)) =
@@ -130,20 +131,20 @@ theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_smulLeftCLM_mul (a : Symbol
 /-- **The cut-off lift approximates the amplified chart operator of the first factor.** Let
 `e : ℝᴺ ≃ WithLp 2 (ℝⁿ × ℝⁿ')` be a linear isometry and `P₁ = fst ∘ e`, let `a` be a symbol of
 order `m ≥ 0` on `ℝⁿ`, let `φ`, `ψ` on `ℝⁿ` and `θ`, `θ'` on `ℝⁿ'` be smooth with compact
-support, with `θ' = 1` on the support of `θ`, and write `χ(z) = ψ(x) θ'(y)` with `(x, y) = e z`.
+support, with `θ' = 1` on the support of `θ`, and write `ρ(z) = ψ(x) θ'(y)` with `(x, y) = e z`.
 For every real `s` there is a constant `C` such that the amplified chart operator
 
 `T u (z) = φ(x) θ(y) Op(a) (ψ v(·, y)) (x)`, `v = u ∘ e⁻¹`,
 
-and the localized quantization `(φ ⊗ θ) Op(c a) χ` of the cut-off lift `c a`
+and the localized quantization `(φ ⊗ θ) Op(c a) ρ` of the cut-off lift `c a`
 (`TauCeti.Symbol.conicLift` along `P₁`) satisfy
 
-`‖T u - (φ ⊗ θ) Op(c a) (χ u)‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`
+`‖T u - (φ ⊗ θ) Op(c a) (ρ u)‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`
 
 for every Schwartz function `u` on `ℝᴺ`, every conic cutoff, every frequency cutoff, and all
 `ε > 0` and `R ≥ max 1 ε⁻¹`. The Sobolev norms are the weighted `L²` norms of the Fourier
 transforms. For `m = 1` and `s = 1` this is the bound `C ε` from `H¹` to `L²`. -/
-theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift_fstL
+theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift_fstL_le
     (hm : 0 ≤ m) (a : Symbol n V W m) {φ ψ : CoordinateSpace n → ℝ}
     (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ) (hψ : ContDiff ℝ ∞ ψ)
     (hψc : HasCompactSupport ψ)
@@ -172,7 +173,7 @@ theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift
     exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smulLeftCLM_le
       P₁ hm a hout houtc hin hinc s
   refine ⟨C, hC, fun χ f ε R hε hR₁ hR u ↦ ?_⟩
-  -- Since `θ θ' = θ`, the amplified chart operator is `(φ ⊗ θ) Op(a ∘ (P₁ × P₁)) χ`.
+  -- Since `θ θ' = θ`, the amplified chart operator is `(φ ⊗ θ) Op(a ∘ (P₁ × P₁)) ρ`.
   have hT (z : CoordinateSpace N) :
       (φ (e z).fst * θ (e z).snd) • quantizeSchwartzValue a.coefficient
           (SchwartzMap.smulLeftCLM V ψ (SchwartzMap.withLpSliceLeftCLM ℂ (e z).snd
@@ -193,11 +194,11 @@ theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift
 /-- **The amplified chart operator of the second factor is a quantization on the product.** Let
 `e : ℝᴺ ≃ WithLp 2 (ℝⁿ × ℝⁿ')` be a linear isometry and `P₂ = snd ∘ e`, let `b` be a symbol on
 `ℝⁿ'`, and let `θ'` on `ℝⁿ` and `ψ` on `ℝⁿ'` be smooth with compact support. For the input cutoff
-`χ(z) = θ'(x) ψ(y)`, where `(x, y) = e z`,
+`ρ(z) = θ'(x) ψ(y)`, where `(x, y) = e z`,
 
-`Op(b ∘ (P₂ × P₂)) (χ u) (z) = θ'(x) Op(b) (ψ v(x, ·)) (y)`, with `v = u ∘ e⁻¹`.
+`Op(b ∘ (P₂ × P₂)) (ρ u) (z) = θ'(x) Op(b) (ψ v(x, ·)) (y)`, with `v = u ∘ e⁻¹`.
 
-So the quantization of the uncut lift, after the input cutoff `χ`, is `θ' ⊗ Op(b) ψ`. -/
+So the quantization of the uncut lift, after the input cutoff `ρ`, is `θ' ⊗ Op(b) ψ`. -/
 theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_smulLeftCLM_mul (b : Symbol n' V W m)
     {θ' : CoordinateSpace n → ℝ} (hθ' : ContDiff ℝ ∞ θ') (hθ'c : HasCompactSupport θ')
     {ψ : CoordinateSpace n' → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
@@ -216,7 +217,7 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_smulLeftCLM_mul (b : Symbol
   obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice (e z).snd
   rw [quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv e
     (b.continuous_coefficient_slice _).aestronglyMeasurable hC]
-  -- The slice of `χ u` at `x` is `θ'(x) ψ v(x, ·)`.
+  -- The slice of `ρ u` at `x` is `θ'(x) ψ v(x, ·)`.
   have hslice : SchwartzMap.withLpSliceRightCLM ℂ (e z).fst
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv
         (SchwartzMap.smulLeftCLM V (fun z ↦ θ' (e z).fst * ψ (e z).snd) u)) =
@@ -231,19 +232,19 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_smulLeftCLM_mul (b : Symbol
 /-- **The cut-off lift approximates the amplified chart operator of the second factor.** Let
 `e : ℝᴺ ≃ WithLp 2 (ℝⁿ × ℝⁿ')` be a linear isometry and `P₂ = snd ∘ e`, let `b` be a symbol of
 order `m ≥ 0` on `ℝⁿ'`, let `θ`, `θ'` on `ℝⁿ` and `φ`, `ψ` on `ℝⁿ'` be smooth with compact
-support, with `θ' = 1` on the support of `θ`, and write `χ(z) = θ'(x) ψ(y)` with `(x, y) = e z`.
+support, with `θ' = 1` on the support of `θ`, and write `ρ(z) = θ'(x) ψ(y)` with `(x, y) = e z`.
 For every real `s` there is a constant `C` such that the amplified chart operator
 
 `T u (z) = θ(x) φ(y) Op(b) (ψ v(x, ·)) (y)`, `v = u ∘ e⁻¹`,
 
-and the localized quantization `(θ ⊗ φ) Op(c b) χ` of the cut-off lift `c b`
+and the localized quantization `(θ ⊗ φ) Op(c b) ρ` of the cut-off lift `c b`
 (`TauCeti.Symbol.conicLift` along `P₂`) satisfy
 
-`‖T u - (θ ⊗ φ) Op(c b) (χ u)‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`
+`‖T u - (θ ⊗ φ) Op(c b) (ρ u)‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`
 
 for every Schwartz function `u` on `ℝᴺ`, every conic cutoff, every frequency cutoff, and all
 `ε > 0` and `R ≥ max 1 ε⁻¹`. -/
-theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift_sndL
+theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift_sndL_le
     (hm : 0 ≤ m) (b : Symbol n' V W m) {θ θ' : CoordinateSpace n → ℝ}
     (hθ : ContDiff ℝ ∞ θ) (hθc : HasCompactSupport θ) (hθ' : ContDiff ℝ ∞ θ')
     (hθ'c : HasCompactSupport θ') (hθθ' : Set.EqOn θ' 1 (Function.support θ))
@@ -272,7 +273,7 @@ theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift
     exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smulLeftCLM_le
       P₂ hm b hout houtc hin hinc s
   refine ⟨C, hC, fun χ f ε R hε hR₁ hR u ↦ ?_⟩
-  -- Since `θ θ' = θ`, the amplified chart operator is `(θ ⊗ φ) Op(b ∘ (P₂ × P₂)) χ`.
+  -- Since `θ θ' = θ`, the amplified chart operator is `(θ ⊗ φ) Op(b ∘ (P₂ × P₂)) ρ`.
   have hT (z : CoordinateSpace N) :
       (θ (e z).fst * φ (e z).snd) • quantizeSchwartzValue b.coefficient
           (SchwartzMap.smulLeftCLM V ψ (SchwartzMap.withLpSliceRightCLM ℂ (e z).fst

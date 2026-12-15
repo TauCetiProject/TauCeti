@@ -506,8 +506,8 @@ theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedD
 /-- **Multiplication by a cutoff is bounded on `H^s`.** For a smooth compactly supported `χ` and
 every real `s` there is a constant `C` with `‖χ u‖_{H^s} ≤ C ‖u‖_{H^s}` for every Schwartz
 function `u`, the Sobolev norms being the weighted `L²` norms of the Fourier transforms. This is
-the weighted Fourier–Schur estimate for the coefficient `χ(x) id`, of order `0`, whose position
-derivatives are those of `χ`. -/
+the case of the localized weighted Fourier–Schur estimate with the constant coefficient `id`, of
+order `0`, and the cutoff `χ`. -/
 theorem exists_eLpNorm_smul_fourier_smulLeftCLM_le [CompleteSpace V] {χ : CoordinateSpace n → ℝ}
     (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) (s : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ u : 𝓢(CoordinateSpace n, V),

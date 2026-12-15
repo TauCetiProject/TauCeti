@@ -476,9 +476,8 @@ theorem quantizeSchwartzValue_comp_prodMap_linearIsometryEquiv {F : Type*}
       (𝓕 (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.toContinuousLinearEquiv u) ζ)) =
       (fun ζ ↦ a (e x, (2 * π) • ζ) (𝓕 u ζ)) ∘ e := by
     funext ζ
-    have hu : ⇑(SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.toContinuousLinearEquiv u) =
-        ⇑u ∘ e := rfl
-    simp only [SchwartzMap.fourier_coe, hu, Real.fourier_comp_linearIsometry,
+    simp only [SchwartzMap.fourier_coe, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, Real.fourier_comp_linearIsometry,
       Function.comp_apply, Prod.map_apply, map_smul]
   rw [h, Real.fourierInv_comp_linearIsometry]
 
