@@ -28,8 +28,7 @@ open scoped Manifold MatrixGroups
 
 namespace TauCeti
 
-variable {K G X V W : Type*} [Field K] [Group G] [MulAction G X]
-  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+variable {K G X V W : Type*}
 
 /-- The standard real general-linear action on the upper half-plane, exposed locally. -/
 noncomputable local instance upperHalfPlaneGLAction : MulAction (GL (Fin 2) ℝ) ℍ :=
@@ -39,6 +38,10 @@ noncomputable local instance upperHalfPlaneGLAction : MulAction (GL (Fin 2) ℝ)
 noncomputable local instance upperHalfPlaneSL2ZAction : MulAction SL(2, ℤ) ℍ :=
   MulAction.compHom ℍ (Matrix.SpecialLinearGroup.mapGL ℝ)
 
+section ObservableSpan
+
+variable [Semiring K] [AddCommMonoid V] [Module K V]
+
 /-- The subspace observable from the actual values of a family. -/
 def actualValueSpan (F : X → V) : Submodule K V :=
   Submodule.span K (Set.range F)
@@ -46,14 +49,22 @@ def actualValueSpan (F : X → V) : Submodule K V :=
 lemma mem_actualValueSpan (F : X → V) (x : X) : F x ∈ actualValueSpan (K := K) F :=
   Submodule.subset_span ⟨x, rfl⟩
 
-/-- Covariance of an actual family, with a nowhere-zero scalar factor. -/
+end ObservableSpan
+
+section CovariantFamily
+
+variable [Semiring K] [Monoid G] [MulAction G X]
+  [AddCommMonoid V] [Module K V]
+
+/-- Covariance of an actual family with a common scalar factor. -/
 structure IsActualCovariantFamily (rho : Representation K G V) (factor : G → X → K)
     (F : X → V) : Prop where
-  factor_ne_zero (g : G) (x : X) : factor g x ≠ 0
   covariance (g : G) (x : X) : F (g • x) = factor g x • rho g (F x)
 
+end CovariantFamily
+
 /-- A holomorphic vector-valued modular family with its genuine weight and representation law. -/
-structure IsHolomorphicSL2ZCovariantFamily {ι : Type*} [Fintype ι]
+structure IsHolomorphicSL2ZCovariantFamily {ι : Type*}
     (rho : Representation ℂ SL(2, ℤ) (ι → ℂ)) (k : ℤ) (F : ℍ → ι → ℂ) : Prop where
   holomorphic (i : ι) : MDiff fun τ ↦ F τ i
   covariance (g : SL(2, ℤ)) (τ : ℍ) :
@@ -62,7 +73,7 @@ structure IsHolomorphicSL2ZCovariantFamily {ι : Type*} [Fintype ι]
 
 namespace IsHolomorphicSL2ZCovariantFamily
 
-variable {ι : Type*} [Fintype ι] {rho : Representation ℂ SL(2, ℤ) (ι → ℂ)}
+variable {ι : Type*} {rho : Representation ℂ SL(2, ℤ) (ι → ℂ)}
   {k : ℤ} {F : ℍ → ι → ℂ}
 
 /-- Forgetting holomorphy leaves the exact covariant-family hypothesis used by the algebraic
@@ -71,16 +82,26 @@ lemma toIsActualCovariantFamily (hF : IsHolomorphicSL2ZCovariantFamily rho k F) 
     IsActualCovariantFamily (X := ℍ) rho
       (fun g (τ : ℍ) ↦
         UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ g) (τ : ℂ) ^ k) F where
-  factor_ne_zero g τ := zpow_ne_zero _
-    (UpperHalfPlane.denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ g) τ)
   covariance := hF.covariance
 
 end IsHolomorphicSL2ZCovariantFamily
 
 namespace IsActualCovariantFamily
 
+section SemiringCore
+
+variable [Semiring K] [Group G] [MulAction G X]
+  [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
+
 variable {rho : Representation K G V} {sigma : Representation K G W}
   {factor : G → X → K} {F : X → V} {H : X → W}
+
+/-- Applying inverse covariance expresses the representation of an actual value as a scalar
+multiple of another actual value. No nonvanishing assumption on the scalar factor is needed. -/
+lemma map_value_eq_inverseFactor (hF : IsActualCovariantFamily rho factor F) (g : G) (x : X) :
+    rho g (F x) = factor g⁻¹ (g • x) • F (g • x) := by
+  simpa only [inv_smul_smul, map_smul, rho.self_inv_apply] using
+    congrArg (rho g) (hF.covariance g⁻¹ (g • x))
 
 /-- The span of the actual values is stable under the representation. -/
 lemma stable (hF : IsActualCovariantFamily rho factor F) (g : G) :
@@ -89,11 +110,10 @@ lemma stable (hF : IsActualCovariantFamily rho factor F) (g : G) :
   induction hv using Submodule.span_induction with
   | mem v hv =>
       obtain ⟨x, rfl⟩ := hv
-      have hcov := hF.covariance g x
-      have hfactor := hF.factor_ne_zero g x
-      have hm := (actualValueSpan (K := K) F).smul_mem (factor g x)⁻¹
+      change rho g (F x) ∈ actualValueSpan (K := K) F
+      rw [hF.map_value_eq_inverseFactor g x]
+      exact (actualValueSpan (K := K) F).smul_mem (factor g⁻¹ (g • x))
         (mem_actualValueSpan F (g • x))
-      simpa [hcov, smul_smul, inv_mul_cancel₀ hfactor] using hm
   | zero => simp
   | add u v _ _ hu hv => simpa using add_mem hu hv
   | smul c v _ hv => simpa using (actualValueSpan (K := K) F).smul_mem c hv
@@ -120,10 +140,8 @@ lemma intertwines_value (hF : IsActualCovariantFamily rho factor F)
     (hH : IsActualCovariantFamily sigma factor H) (P : V →ₗ[K] W)
     (hPF : ∀ x, H x = P (F x)) (g : G) (x : X) :
     P (rho g (F x)) = sigma g (P (F x)) := by
-  have h := congrArg P (hF.covariance g x)
-  rw [map_smul] at h
-  rw [← hPF, hH.covariance, hPF] at h
-  exact smul_right_injective W (hF.factor_ne_zero g x) h.symm
+  rw [hF.map_value_eq_inverseFactor g x, map_smul, ← hPF (g • x),
+    ← hH.map_value_eq_inverseFactor g x, hPF x]
 
 /-- Same-weight covariance forces a pointwise comparison map to intertwine on the whole
 observable value span. -/
@@ -184,6 +202,16 @@ lemma actualSpan_ker_stable (hF : IsActualCovariantFamily rho factor F)
   have hv' : P v = 0 := congrArg Subtype.val hv
   simp [hv']
 
+end SemiringCore
+
+section RingQuotient
+
+variable [Ring K] [Group G] [MulAction G X]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+variable {rho : Representation K G V} {sigma : Representation K G W}
+  {factor : G → X → K} {F : X → V} {H : X → W}
+
 /-- The quotient of the source value-span representation by the invisible kernel is equivalent to
 the target value-span representation. -/
 noncomputable def quotientActualSpanEquiv (hF : IsActualCovariantFamily rho factor F)
@@ -196,6 +224,16 @@ noncomputable def quotientActualSpanEquiv (hF : IsActualCovariantFamily rho fact
       ext v
       exact hF.intertwines_on_actualValueSpan hH P hPF g v v.property
 
+end RingQuotient
+
+section SemiringEquiv
+
+variable [Semiring K] [Group G] [MulAction G X]
+  [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
+
+variable {rho : Representation K G V} {sigma : Representation K G W}
+  {factor : G → X → K} {F : X → V} {H : X → W}
+
 /-- If the comparison is injective on the observable value span, it identifies the two actual
 representations. -/
 noncomputable def actualSpanEquivOfInjective (hF : IsActualCovariantFamily rho factor F)
@@ -206,6 +244,8 @@ noncomputable def actualSpanEquivOfInjective (hF : IsActualCovariantFamily rho f
     ⟨hP, actualSpanMap_surjective P hPF⟩) fun g ↦ by
         ext v
         exact hF.intertwines_on_actualValueSpan hH P hPF g v v.property
+
+end SemiringEquiv
 
 end IsActualCovariantFamily
 
@@ -251,68 +291,78 @@ end Generators
 
 section Coordinates
 
-variable {iota : Type*} [Fintype iota]
+variable [Field K] {iota : Type*} [Finite iota]
 
 /-- The scalar coordinate functions of an actual family. -/
 def coordinateFunction (F : X → iota → K) (i : iota) : X → K := fun x ↦ F x i
 
-omit [MulAction G X] in
+private lemma actualValueSpan_eq_top_of_linearIndependent_coordinateFunction
+    (F : X → iota → K) (hli : LinearIndependent K (coordinateFunction F)) :
+    actualValueSpan (K := K) F = ⊤ := by
+  classical
+  let _ : Fintype iota := Fintype.ofFinite iota
+  by_contra hspan
+  obtain ⟨f, hf, hker⟩ := (actualValueSpan (K := K) F).exists_le_ker_of_lt_top
+    (lt_top_iff_ne_top.mpr hspan)
+  let c : iota → K := fun i ↦ f (Pi.single i 1)
+  have hsingle (v : iota → K) (i : iota) : f (Pi.single i (v i)) = c i * v i := by
+    rw [show Pi.single i (v i) = v i • Pi.single i (1 : K) by
+      ext
+      simp [Pi.single_apply]]
+    simp [c, mul_comm]
+  have hrel : ∑ i, c i • coordinateFunction F i = 0 := by
+    ext x
+    have hx := LinearMap.mem_ker.mp (hker (mem_actualValueSpan F x))
+    calc
+      (∑ i, c i • coordinateFunction F i) x = f (F x) := by
+        rw [← Finset.univ_sum_single (F x), map_sum]
+        simp [coordinateFunction, hsingle]
+      _ = 0 := hx
+  have hc0 := Fintype.linearIndependent_iff.mp hli c hrel
+  apply hf
+  apply LinearMap.ext
+  intro v
+  rw [← Finset.univ_sum_single v, map_sum]
+  simp [hsingle, hc0]
+
+private lemma linearIndependent_coordinateFunction_of_actualValueSpan_eq_top
+    (F : X → iota → K) (hspan : actualValueSpan (K := K) F = ⊤) :
+    LinearIndependent K (coordinateFunction F) := by
+  classical
+  let _ : Fintype iota := Fintype.ofFinite iota
+  refine Fintype.linearIndependent_iff.mpr fun c hc i ↦ ?_
+  let f : Module.Dual K (iota → K) :=
+    ∑ j, c j • (LinearMap.proj j : Module.Dual K (iota → K))
+  have hle : actualValueSpan (K := K) F ≤ LinearMap.ker f := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨x, rfl⟩
+    change f (F x) = 0
+    have hx := congrFun hc x
+    simpa [f, coordinateFunction] using hx
+  have hi : Pi.single i (1 : K) ∈ LinearMap.ker f := by
+    apply hle
+    rw [hspan]
+    exact Submodule.mem_top
+  rw [LinearMap.mem_ker] at hi
+  simpa [f, Pi.single_apply] using hi
+
 /-- The coordinate functions are linearly independent exactly when the actual values span the
 whole advertised coordinate space. -/
 theorem linearIndependent_coordinateFunction_iff (F : X → iota → K) :
-    LinearIndependent K (coordinateFunction F) ↔ actualValueSpan (K := K) F = ⊤ := by
-  classical
-  constructor
-  · intro hli
-    by_contra hspan
-    obtain ⟨f, hf, hker⟩ := (actualValueSpan (K := K) F).exists_le_ker_of_lt_top
-      (lt_top_iff_ne_top.mpr hspan)
-    let c : iota → K := fun i ↦ f (Pi.single i 1)
-    have hsingle (v : iota → K) (i : iota) : f (Pi.single i (v i)) = c i * v i := by
-      rw [show Pi.single i (v i) = v i • Pi.single i (1 : K) by
-        ext
-        simp [Pi.single_apply]]
-      simp [c, mul_comm]
-    have hrel : ∑ i, c i • coordinateFunction F i = 0 := by
-      ext x
-      have hx := LinearMap.mem_ker.mp (hker (mem_actualValueSpan F x))
-      calc
-        (∑ i, c i • coordinateFunction F i) x = f (F x) := by
-          rw [← Finset.univ_sum_single (F x), map_sum]
-          simp [coordinateFunction, hsingle]
-        _ = 0 := hx
-    have hc0 := Fintype.linearIndependent_iff.mp hli c hrel
-    apply hf
-    apply LinearMap.ext
-    intro v
-    rw [← Finset.univ_sum_single v, map_sum]
-    simp [hsingle, hc0]
-  · intro hspan
-    refine Fintype.linearIndependent_iff.mpr fun c hc i ↦ ?_
-    let f : Module.Dual K (iota → K) :=
-      ∑ j, c j • (LinearMap.proj j : Module.Dual K (iota → K))
-    have hle : actualValueSpan (K := K) F ≤ LinearMap.ker f := by
-      apply Submodule.span_le.mpr
-      rintro _ ⟨x, rfl⟩
-      change f (F x) = 0
-      have hx := congrFun hc x
-      simpa [f, coordinateFunction] using hx
-    have hi : Pi.single i (1 : K) ∈ LinearMap.ker f := by
-      apply hle
-      rw [hspan]
-      exact Submodule.mem_top
-    rw [LinearMap.mem_ker] at hi
-    simpa [f, Pi.single_apply] using hi
+    LinearIndependent K (coordinateFunction F) ↔ actualValueSpan (K := K) F = ⊤ :=
+  ⟨actualValueSpan_eq_top_of_linearIndependent_coordinateFunction F,
+    linearIndependent_coordinateFunction_of_actualValueSpan_eq_top F⟩
 
 end Coordinates
 
 namespace IsHolomorphicSL2ZCovariantFamily
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+variable {ι κ : Type*} [Finite ι] [Finite κ]
   {rho : Representation ℂ SL(2, ℤ) (ι → ℂ)}
   {sigma : Representation ℂ SL(2, ℤ) (κ → ℂ)} {k : ℤ}
   {F : ℍ → ι → ℂ} {H : ℍ → κ → ℂ}
 
+omit [Finite κ] in
 /-- Independent coordinates let the observable intertwining identity extend to the advertised
 ambient coefficient spaces. -/
 lemma ambient_intertwines_of_linearIndependent
@@ -343,7 +393,7 @@ end IsHolomorphicSL2ZCovariantFamily
 
 section RepeatedTuple
 
-variable (K)
+variable [Semiring K] (K)
 
 /-- The constant repeated tuple used by the translation-only counterexample. -/
 def repeatedPair : Unit → K × K := fun _ ↦ (1, 1)
@@ -367,7 +417,7 @@ lemma id_eq_swap_on_repeatedPairSpan (v : K × K)
       exact congrArg (c • ·) (by simpa using hv)
 
 /-- Nevertheless identity and coordinate swap are different ambient operators. -/
-lemma id_ne_swap :
+lemma id_ne_swap [Nontrivial K] :
     (LinearMap.id : K × K →ₗ[K] K × K) ≠ (LinearEquiv.prodComm K K K).toLinearMap := by
   intro h
   have hp := LinearMap.congr_fun h ((1, 0) : K × K)
