@@ -26,7 +26,8 @@ The permutation of degrees implies invariance of product weights in
 * `PlaneTree.mirror_node`, `PlaneTree.mirror_leaf`, `PlaneTree.label_mirror`,
   `PlaneTree.children_mirror`, `PlaneForest.mirror_nil`, `PlaneForest.mirror_cons` and
   `PlaneForest.mirror_append` are the characteristic equations;
-  `PlaneForest.mirror_eq_reverse_map` expresses forest mirroring using `List.reverse`.
+  `PlaneForest.mirror_eq_reverse_map` expresses forest mirroring using `List.reverse`, and
+  `PlaneForest.mem_mirror` characterizes membership in a mirrored forest.
 * `mirror_mirror` and `mirror_involutive` show that both mirror operations are involutions.
 * `size_mirror` and `PlaneForest.length_mirror` give preservation of size and forest length;
   `degrees_mirror_perm` gives the permutation of depth-first degrees, and `contour_mirror`
@@ -49,23 +50,19 @@ namespace TauCeti
 
 variable {α : Type*}
 
-mutual
 /-- The mirror image of a plane tree: keep every label and reverse the order of the children at
 every vertex. -/
 def PlaneTree.mirror : PlaneTree α → PlaneTree α
-  | .node a ts => .node a (PlaneForest.mirror ts)
+  | .node a ts => .node a (ts.map PlaneTree.mirror).reverse
 /-- The mirror image of a plane forest: mirror its trees and put them in reverse order. -/
-def PlaneForest.mirror : PlaneForest α → PlaneForest α
-  | [] => []
-  | t :: ts => PlaneForest.mirror ts ++ [t.mirror]
-end
+def PlaneForest.mirror (f : PlaneForest α) : PlaneForest α := (f.map PlaneTree.mirror).reverse
 
 namespace PlaneTree
 
 /-- Mirroring a node preserves its label and mirrors its list of children. -/
 @[simp] theorem mirror_node (a : α) (ts : PlaneForest α) :
     (node a ts).mirror = node a (PlaneForest.mirror ts) := by
-  rw [PlaneTree.mirror]
+  rw [PlaneTree.mirror, PlaneForest.mirror]
 
 /-- Mirroring a tree preserves its root label. -/
 @[simp] theorem label_mirror (t : PlaneTree α) : t.mirror.label = t.label := by
@@ -84,7 +81,7 @@ namespace PlaneForest
 
 /-- The mirror of the empty forest is empty. -/
 @[simp] theorem mirror_nil : mirror ([] : PlaneForest α) = [] := by
-  rw [PlaneForest.mirror]
+  simp [PlaneForest.mirror]
 
 end PlaneForest
 
@@ -101,14 +98,11 @@ namespace PlaneForest
 /-- Mirroring a nonempty forest mirrors the tail, then appends the mirror of its first tree. -/
 @[simp] theorem mirror_cons (t : PlaneTree α) (f : PlaneForest α) :
     mirror (t :: f) = mirror f ++ [t.mirror] := by
-  rw [PlaneForest.mirror]
+  simp [PlaneForest.mirror, List.map_cons, List.reverse_cons]
 
 /-- The mirror of a forest is the reverse of the list of mirrored trees. -/
 theorem mirror_eq_reverse_map (f : PlaneForest α) :
-    f.mirror = (f.map PlaneTree.mirror).reverse := by
-  induction f with
-  | nil => simp
-  | cons t f ih => simp [ih]
+    f.mirror = (f.map PlaneTree.mirror).reverse := (rfl)
 
 /-- Mirroring appended forests reverses the order of the two mirrored blocks. -/
 @[simp] theorem mirror_append (f g : PlaneForest α) :
@@ -141,6 +135,11 @@ theorem mirror_involutive : Function.Involutive (mirror : PlaneTree α → Plane
 end PlaneTree
 
 namespace PlaneForest
+
+/-- A tree belongs to the mirror of a forest exactly when its mirror belongs to the forest. -/
+@[simp] theorem mem_mirror {s : PlaneTree α} {f : PlaneForest α} : s ∈ f.mirror ↔ s.mirror ∈ f := by
+  rw [mirror_eq_reverse_map, List.mem_reverse]
+  exact List.mem_map_of_involutive PlaneTree.mirror_involutive
 
 /-- Forest mirroring is an involution. -/
 theorem mirror_involutive : Function.Involutive (mirror : PlaneForest α → PlaneForest α) :=
