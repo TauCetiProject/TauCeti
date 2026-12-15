@@ -485,11 +485,8 @@ theorem mextDeriv_ofFunction_apply_eq_zero_iff {f : M → F} {x : M} :
     simp [mvfderiv, h]
 
 /-- The exterior derivative of the `0`-form of the zero function vanishes. -/
-@[simp]
 theorem mextDeriv_ofFunction_zero : mextDeriv (RoughForm.ofFunction I (0 : M → F)) = 0 := by
-  funext x
-  ext v
-  simp [mextDeriv_ofFunction]
+  simp
 
 /-- The exterior derivative of a function which is constant near a point vanishes there. -/
 theorem mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const {g : M → F} {x : M}

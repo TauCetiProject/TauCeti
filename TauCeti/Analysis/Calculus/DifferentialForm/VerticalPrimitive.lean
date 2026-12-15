@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -29,19 +29,6 @@ open scoped ContDiff
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {a z : ℂ} {r : ℝ} {f : ℂ → F}
 
-/-- The vertical segment from the horizontal diameter to a point of an open disk
-stays inside the disk, including the projection onto the diameter. -/
-theorem Complex.re_add_mul_I_mem_ball (hz : z ∈ ball a r) {t : ℝ}
-    (ht : t ∈ uIcc a.im z.im) : (z.re : ℂ) + t * Complex.I ∈ ball a r := by
-  refine mem_ball_iff_norm.mpr (lt_of_le_of_lt ?_ (mem_ball_iff_norm.mp hz))
-  rw [Complex.norm_def, Complex.norm_def]
-  apply Real.sqrt_le_sqrt
-  simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.add_re,
-    Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_I_re, Complex.mul_I_im,
-    neg_zero, add_zero, zero_add]
-  simpa only [sq] using add_le_add_right (sq_le_sq.mpr (abs_sub_left_of_mem_uIcc ht))
-    ((z.re - a.re) * (z.re - a.re))
-
 namespace TauCeti
 
 /-- The oriented vertical integral from height `b` to `z.im` at fixed real coordinate. -/
@@ -54,7 +41,7 @@ theorem planarVerticalPrimitive_def (f : ℂ → F) (b : ℝ) (z : ℂ) :
 
 /-- The primitive is normalized to vanish on the starting horizontal line. -/
 @[simp]
-theorem planarVerticalPrimitive_im (f : ℂ → F) (z : ℂ) :
+theorem planarVerticalPrimitive_same (f : ℂ → F) (z : ℂ) :
     planarVerticalPrimitive f z.im z = 0 := by
   simp [planarVerticalPrimitive_def]
 

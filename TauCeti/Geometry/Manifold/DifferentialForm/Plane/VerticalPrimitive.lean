@@ -41,15 +41,12 @@ theorem mextDeriv_planarVerticalPrimitive_wedgeWith_complexDx [CompleteSpace F]
     exact ContDiffOn.planarVerticalPrimitive (n := 1) hf
   apply planarTwoFormCoeff_injective
   funext z
-  have hzero : RoughForm.ofFunction 𝓘(ℝ, ℂ) (0 : U → F) = 0 := by
-    ext x v
-    simp [RoughForm.ofFunction_apply]
   have hd := planarTwoFormCoeff_mextDeriv_wedgeWith_complexDx_add_complexDy
     (a := planarVerticalPrimitive f a.im ∘ Subtype.val) (a' := planarVerticalPrimitive f a.im)
     (b := 0) (b' := 0) (fun _ ↦ rfl) (fun _ ↦ rfl)
     (hp.contMDiff_comp_subtypeVal.mdifferentiable one_ne_zero z) mdifferentiableAt_const
   have hz : (z : ℂ) ∈ ball a r := hU ▸ z.property
-  simpa [hzero, hf.fderiv_planarVerticalPrimitive_I hz, heq] using hd
+  simpa [hf.fderiv_planarVerticalPrimitive_I hz, heq] using hd
 
 /-- Every Banach-valued two-form of class `C^n`, `1 ≤ n ≤ ∞`, on a disk has a
 `C^n` primitive of the form `p dx`, where `p` is the vertical integral from the
