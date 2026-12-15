@@ -22,7 +22,9 @@ dropping its pivot gives a basis modulo constant functions.
 
 This is the lattice calculation for the cones of Adiprasito, Huh and Katz,
 *Hodge theory for combinatorial geometries*, §§2–3. The same indices work over
-both the integers and the reals.
+both the integers and the reals. For a matroid on `E`, suppose `I ⊆ E` lies in every
+flat of a flag of proper flats. If the closure of `I` is neither a flag flat nor `E`,
+then `I` is strictly contained in each of these sets, since they are all closed.
 -/
 
 public section
@@ -137,3 +139,21 @@ theorem IsChain.exists_basis_quotient_indicator (hC : IsChain (· ⊆ ·) C) (hE
   refine ⟨c, fun i ↦ ?_, fun F ↦ ?_⟩
   · exact (hc' (a i)).trans (congrArg Submodule.Quotient.mk (hbn _ fun ⟨G, hG⟩ ↦ ha i G hG.symm))
   · exact (hc' (d F)).trans (congrArg Submodule.Quotient.mk (hbp (j F)))
+
+/-- For a chain strictly between `I` and `E`, the element and chain indicators extend
+modulo constants to a basis indexed by `Fin n`. The indices of the generators are
+common to all coefficient rings, in particular `ℤ` and `ℝ`. -/
+theorem IsChain.exists_fin_basis_quotient_indicator (hC : IsChain (· ⊆ ·) C) (hE : E.Finite)
+    (hIE : I ⊂ E) (hsub : ∀ F ∈ C, I ⊂ F ∧ F ⊂ E) :
+    ∃ (n : ℕ) (r : (↥I ⊕ ↥C) ↪ Fin n), ∀ (R : Type v) [CommRing R],
+      ∃ b : Basis (Fin n) R ((E → R) ⧸ R ∙ (1 : E → R)),
+        (∀ i : I, b (r (.inl i)) =
+          Submodule.Quotient.mk (({inclusion hIE.1 i} : Set E).indicator 1)) ∧
+        ∀ F : C, b (r (.inr F)) = Submodule.Quotient.mk ((Subtype.val ⁻¹' F.val).indicator 1) := by
+  classical
+  obtain ⟨t, r, -, -, hb⟩ := hC.exists_basis_quotient_indicator hE hIE hsub
+  let := hE.fintype
+  let e := Fintype.equivFin ↥({t}ᶜ : Set E)
+  refine ⟨_, r.trans e.toEmbedding, fun R _ ↦ ?_⟩
+  obtain ⟨b, hi, hF⟩ := hb R
+  exact ⟨b.reindex e, by simp [Basis.reindex_apply, hi], by simp [Basis.reindex_apply, hF]⟩
