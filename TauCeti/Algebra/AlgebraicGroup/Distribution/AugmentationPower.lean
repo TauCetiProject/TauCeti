@@ -20,9 +20,10 @@ ring of the `n`-th infinitesimal neighbourhood of the identity in `G`.
 
 The multiplication of `G` maps the product of the `n`-th and the `m`-th infinitesimal
 neighbourhoods into the `(n + m)`-th. Algebraically, `I` is a coideal,
-`Δ(I) ⊆ I ⊗ A + A ⊗ I`, because the counit is a morphism of bialgebras; a product of
-`n + m + 1` elements of `I ⊗ A + A ⊗ I` has at least `n + 1` factors from `I ⊗ A` or at least
-`m + 1` factors from `A ⊗ I`, so
+`Δ(I) ⊆ I ⊗ A + A ⊗ I`, because it is the kernel of the counit, a surjective morphism of
+bialgebras. Take a product of `n + m + 1` elements of `I ⊗ A + A ⊗ I` and expand each factor as
+the sum of an element of `I ⊗ A` and an element of `A ⊗ I`: every resulting product has at least
+`n + 1` factors from `I ⊗ A` or at least `m + 1` factors from `A ⊗ I`, so
 
   `Δ(I ^ (n + m + 1)) ⊆ I ^ (n + 1) ⊗ A + A ⊗ I ^ (m + 1)`.
 
@@ -38,8 +39,6 @@ convolution of a distribution of order `n` with one of order `m` a distribution 
 * `TauCeti.Bialgebra.map_mkₐ_comul_eq_zero_of_mem_augmentationIdeal_pow`: the same estimate in
   quotient form: the comultiplication of an element of `I ^ (n + m + 1)` vanishes in
   `A ⧸ I ^ (n + 1) ⊗ A ⧸ I ^ (m + 1)`.
-* `BialgHom.map_augmentationIdeal_le` and `BialgHom.apply_mem_augmentationIdeal_pow`: a
-  morphism of bialgebras maps the powers of the augmentation ideal into each other.
 
 ## References
 
@@ -61,14 +60,10 @@ lies in `I ⊗ A + A ⊗ I`. -/
 theorem map_comulAlgHom_augmentationIdeal_le :
     (AugmentationIdeal R A).map (_root_.Bialgebra.comulAlgHom R A) ≤
       Ideal.leftTensorIdeal R A (AugmentationIdeal R A) ⊔
-        Ideal.rightTensorIdeal R A (AugmentationIdeal R A) := by
-  rw [Ideal.map_le_iff_le_comap]
-  intro x hx
-  rw [Ideal.mem_comap,
-    ← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal
-      (_root_.Bialgebra.counitAlgHom R A) (_root_.Bialgebra.counitAlgHom R A)
-      _root_.Bialgebra.counit_surjective _root_.Bialgebra.counit_surjective]
-  exact (_root_.Bialgebra.counitBialgHom R A).comul_mem_ker_tensorProduct_map hx
+        Ideal.rightTensorIdeal R A (AugmentationIdeal R A) :=
+  Ideal.map_le_iff_le_comap.2 fun _ hx ↦
+    BialgHom.comul_mem_leftTensorIdeal_sup_rightTensorIdeal_of_surjective
+      (_root_.Bialgebra.counitBialgHom R A) _root_.Bialgebra.counit_surjective hx
 
 /-- The comultiplication maps `I ^ (n + m + 1)` into `I ^ (n + 1) ⊗ A + A ⊗ I ^ (m + 1)`, where
 `I` is the augmentation ideal. -/
@@ -110,23 +105,3 @@ theorem map_mkₐ_comul_eq_zero_of_mem_augmentationIdeal_pow {n m : ℕ} {x : A}
 end Bialgebra
 
 end TauCeti
-
-namespace BialgHom
-
-open TauCeti.Bialgebra
-
-variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Bialgebra R A] [Bialgebra R B]
-
-/-- A morphism of bialgebras maps the augmentation ideal into the augmentation ideal. -/
-theorem map_augmentationIdeal_le (f : A →ₐc[R] B) :
-    (AugmentationIdeal R A).map f ≤ AugmentationIdeal R B :=
-  Ideal.map_le_iff_le_comap.2 f.comap_augmentationIdeal.ge
-
-/-- A morphism of bialgebras maps each power of the augmentation ideal into the same power of
-the augmentation ideal. -/
-theorem apply_mem_augmentationIdeal_pow (f : A →ₐc[R] B) {n : ℕ} {x : A}
-    (hx : x ∈ AugmentationIdeal R A ^ n) : f x ∈ AugmentationIdeal R B ^ n := by
-  rw [← f.comap_augmentationIdeal] at hx
-  exact Ideal.le_comap_pow _ n hx
-
-end BialgHom

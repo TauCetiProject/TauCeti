@@ -37,7 +37,10 @@ identity, the Lie algebra of `G` when `G` is a group
 * `TauCeti.Bialgebra.distributionsOneEquiv`: the distributions of order at most one are the sum
   of the scalars and the dual of the cotangent space, with
   `TauCeti.Bialgebra.fst_distributionsOneEquiv` and
-  `TauCeti.Bialgebra.snd_distributionsOneEquiv_cotangentMap`.
+  `TauCeti.Bialgebra.snd_distributionsOneEquiv_cotangentMap`; it is inverse to
+  `TauCeti.Bialgebra.firstOrderDistribution`
+  (`TauCeti.Bialgebra.firstOrderDistribution_distributionsOneEquiv`,
+  `TauCeti.Bialgebra.distributionsOneEquiv_firstOrderDistribution`).
 
 ## References
 
@@ -57,6 +60,7 @@ variable (R A : Type*) [CommRing R] [CommRing A] [Bialgebra R A]
 /-- A tangent vector at the identity, a functional `f` on the cotangent space, defines the
 distribution `a ↦ f (da)` of order at most one, where `da` is the first-order displacement of
 `a` from the identity. -/
+@[simp]
 theorem toConv_comp_cotangentMap_mem_distributions_one (f : Module.Dual R (CotangentSpace R A)) :
     toConv (f ∘ₗ cotangentMap R A) ∈ distributions R A 1 :=
   mem_distributions_iff.2 fun x hx ↦ by
@@ -119,18 +123,13 @@ theorem firstOrderDistribution_surjective :
     Submodule.subtype_apply, map_sub, Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul]
   ring
 
-/-- The distributions of order at most one are exactly the first-order distributions, each for
-a unique scalar and a unique tangent vector. -/
-theorem firstOrderDistribution_bijective : Function.Bijective (firstOrderDistribution R A) :=
-  ⟨firstOrderDistribution_injective R A, firstOrderDistribution_surjective R A⟩
-
 /-- The distributions of order at most one are the sum of the scalars and the tangent space at
 the identity: a distribution `μ` corresponds to its value `μ 1` and its tangent vector, the
 functional induced by `μ` on the cotangent space. -/
 noncomputable def distributionsOneEquiv :
     distributions R A 1 ≃ₗ[R] R × Module.Dual R (CotangentSpace R A) :=
   (LinearEquiv.ofBijective (firstOrderDistribution R A)
-    (firstOrderDistribution_bijective R A)).symm
+    ⟨firstOrderDistribution_injective R A, firstOrderDistribution_surjective R A⟩).symm
 
 variable {R A}
 
@@ -138,23 +137,35 @@ variable {R A}
 @[simp]
 theorem distributionsOneEquiv_symm_apply (p : R × Module.Dual R (CotangentSpace R A)) :
     (distributionsOneEquiv R A).symm p = firstOrderDistribution R A p := by
-  rw [distributionsOneEquiv, LinearEquiv.symm_symm, LinearEquiv.ofBijective_apply]
+  rw [distributionsOneEquiv, LinearEquiv.symm_symm]
+  exact LinearEquiv.ofBijective_apply (firstOrderDistribution R A) p
 
 /-- A distribution of order at most one is the first-order distribution of its scalar and
 tangent parts. -/
+@[simp]
 theorem firstOrderDistribution_distributionsOneEquiv (μ : distributions R A 1) :
     firstOrderDistribution R A (distributionsOneEquiv R A μ) = μ := by
   rw [← distributionsOneEquiv_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- The scalar and tangent parts of the first-order distribution of `p` are the components of
+`p`. -/
+@[simp]
+theorem distributionsOneEquiv_firstOrderDistribution
+    (p : R × Module.Dual R (CotangentSpace R A)) :
+    distributionsOneEquiv R A (firstOrderDistribution R A p) = p := by
+  rw [← distributionsOneEquiv_symm_apply, LinearEquiv.apply_symm_apply]
 
 /-- The scalar part of a distribution of order at most one is its value at `1`. -/
 @[simp]
 theorem fst_distributionsOneEquiv (μ : distributions R A 1) :
     (distributionsOneEquiv R A μ).fst = (μ : ConvolutionDual R A).ofConv 1 := by
   conv_rhs => rw [← firstOrderDistribution_distributionsOneEquiv μ]
-  simp
+  rw [ofConv_firstOrderDistribution_apply, _root_.Bialgebra.counit_one, mul_one, cotangentMap_one,
+    map_zero, add_zero]
 
 /-- The tangent vector of a distribution `μ` of order at most one takes the first-order
 displacement of `a` to `μ a - ε a * μ 1`. -/
+@[simp]
 theorem snd_distributionsOneEquiv_cotangentMap (μ : distributions R A 1) (a : A) :
     (distributionsOneEquiv R A μ).snd (cotangentMap R A a) =
       (μ : ConvolutionDual R A).ofConv a -

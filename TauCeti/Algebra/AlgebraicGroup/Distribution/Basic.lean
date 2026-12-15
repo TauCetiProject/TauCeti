@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.AugmentationPower
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -33,12 +34,12 @@ multiples of the counit, and those of order at most one are described in
 the tangent space at the identity.
 
 For an algebraic group over a field of characteristic zero the algebra of distributions is the
-universal enveloping algebra of the Lie algebra. In positive characteristic it is larger than
-the image of the enveloping algebra: for the additive group it has the basis of divided powers
-of the invariant derivation. It is the algebra of distributions, not the enveloping algebra, that
-governs the representation theory of an algebraic group in positive characteristic, since a
-representation of `G` is a module over `Dist(G)`. For an infinitesimal group, such as a
-Frobenius kernel, some power of `I` vanishes and `Dist(G)` is the whole dual of `A`.
+universal enveloping algebra of the Lie algebra. In positive characteristic the image of the
+enveloping algebra can be strictly smaller: for the additive group the algebra of distributions
+has the basis of divided powers of the invariant derivation, which the powers of that derivation
+do not span. A rational representation of `G` induces a module over `Dist(G)`, and this action
+extends the action of the Lie algebra. For an infinitesimal group, such as a Frobenius kernel,
+some power of `I` vanishes and `Dist(G)` is the whole dual of `A`.
 
 A morphism of bialgebras `f : A →ₐc[R] B`, that is, a morphism of monoid schemes from the
 spectrum of `B` to the spectrum of `A`, pushes distributions forward by precomposition, and
@@ -55,7 +56,8 @@ this is a morphism of filtered algebras.
 * `TauCeti.Bialgebra.distributionsEquivDual`: the distributions of order at most `n` are the
   functionals on the jets of order `n`.
 * `TauCeti.Bialgebra.mul_mem_distributions`: the convolution of distributions of orders at most
-  `n` and `m` has order at most `n + m`; `TauCeti.Bialgebra.pow_mem_distributions`.
+  `n` and `m` has order at most `n + m`; `TauCeti.Bialgebra.pow_mem_distributions`. The order
+  filtration is a `SetLike.GradedMonoid`.
 * `TauCeti.Bialgebra.distributionAlgebra`: the algebra of distributions, a subalgebra of the
   convolution dual, with `TauCeti.Bialgebra.mem_distributionAlgebra_iff` and
   `TauCeti.Bialgebra.toSubmodule_distributionAlgebra`: it is the union of the order filtration.
@@ -69,6 +71,10 @@ this is a morphism of filtered algebras.
 ## References
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, second edition, Part I, §7.1–7.9.
+* Tau Ceti pull request #56522 (closed, not merged), an earlier formalization of the order
+  filtration. The definition of `TauCeti.Bialgebra.distributions` as the dual annihilator of
+  `I ^ (n + 1)` transported to the convolution dual is the one used there. The development here
+  was written independently, taking the review findings on that pull request into account.
 -/
 
 public section
@@ -116,6 +122,7 @@ theorem one_mem_distributions (n : ℕ) : (1 : ConvolutionDual R A) ∈ distribu
     simpa [RingHom.mem_ker] using Ideal.pow_le_self n.succ_ne_zero hx
 
 /-- The scalar multiples of the counit are distributions of every order. -/
+@[simp]
 theorem algebraMap_mem_distributions (r : R) (n : ℕ) :
     algebraMap R (ConvolutionDual R A) r ∈ distributions R A n := by
   rw [Algebra.algebraMap_eq_smul_one]
@@ -153,20 +160,12 @@ theorem distributions_eq_top_of_pow_eq_bot {n : ℕ}
 
 /-! ### Duality with jets -/
 
-/-- With the convolution wrapper removed, the distributions of order at most `n` are the
-annihilator of the `(n + 1)`-st power of the augmentation ideal in the dual of `A`. -/
-theorem map_linearEquiv_distributions (n : ℕ) :
-    (distributions R A n).map (WithConv.linearEquiv R (Module.Dual R A)).toLinearMap =
-      ((AugmentationIdeal R A ^ (n + 1)).restrictScalars R).dualAnnihilator := by
-  rw [distributions, Submodule.map_comap_eq_of_surjective
-    (WithConv.linearEquiv R (Module.Dual R A)).surjective]
-
 /-- The distributions of order at most `n` are the linear functionals on the algebra
 `A ⧸ I ^ (n + 1)` of jets of order `n` at the identity, where `I` is the augmentation ideal. -/
 noncomputable def distributionsEquivDual (n : ℕ) :
     distributions R A n ≃ₗ[R] Module.Dual R (A ⧸ AugmentationIdeal R A ^ (n + 1)) :=
-  ((WithConv.linearEquiv R (Module.Dual R A)).ofSubmodules _ _
-      (map_linearEquiv_distributions R A n)).trans
+  ((WithConv.linearEquiv R (Module.Dual R A)).ofSubmodule'
+      ((AugmentationIdeal R A ^ (n + 1)).restrictScalars R).dualAnnihilator).trans
     (((AugmentationIdeal R A ^ (n + 1)).restrictScalars R).dualQuotEquivDualAnnihilator.symm.trans
       (Submodule.Quotient.restrictScalarsEquiv R (AugmentationIdeal R A ^ (n + 1))).symm.dualMap)
 
@@ -178,8 +177,11 @@ the distribution at `a`. -/
 theorem distributionsEquivDual_apply_mk {n : ℕ} (μ : distributions R A n) (a : A) :
     distributionsEquivDual R A n μ (Ideal.Quotient.mk _ a) =
       (μ : ConvolutionDual R A).ofConv a := by
-  simp only [distributionsEquivDual, ← Ideal.Quotient.mk_eq_mk, LinearEquiv.trans_apply,
-    LinearEquiv.dualMap_apply, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
+  -- Unfolding the filtration to a preimage lets the rewriting lemmas see the composite.
+  unfold distributionsEquivDual
+  unfold distributions at μ ⊢
+  simp only [← Ideal.Quotient.mk_eq_mk, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk,
     Submodule.dualQuotEquivDualAnnihilator_symm_apply_mk]
   -- What remains is the evaluation of an element of the dual annihilator, which Mathlib defines
   -- as the evaluation of the underlying functional without stating a rewriting lemma.
@@ -225,67 +227,56 @@ theorem distributions_mul_le (n m : ℕ) :
     distributions R A n * distributions R A m ≤ distributions R A (n + m) :=
   Submodule.mul_le.2 fun _ hμ _ hν ↦ mul_mem_distributions hμ hν
 
+variable (R A) in
+/-- The order filtration of the distributions is multiplicative: the counit has order `0`, and
+convolution adds orders. -/
+instance distributions_gradedMonoid : SetLike.GradedMonoid (distributions R A) where
+  one_mem := one_mem_distributions R A 0
+  mul_mem _ _ _ _ := mul_mem_distributions
+
 /-- The `k`-th convolution power of a distribution of order at most `n` has order at most
 `k * n`. -/
 theorem pow_mem_distributions {n : ℕ} {μ : ConvolutionDual R A} (hμ : μ ∈ distributions R A n)
     (k : ℕ) : μ ^ k ∈ distributions R A (k * n) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, Nat.succ_mul]
-    exact mul_mem_distributions ih hμ
+  simpa only [smul_eq_mul] using SetLike.pow_mem_graded k hμ
 
 variable (R A)
 
 /-- The algebra of distributions of the affine monoid scheme with coordinate ring `A`: the
 functionals on `A` vanishing on some power of the augmentation ideal, a subalgebra of the
-convolution dual of `A`. -/
-def distributionAlgebra : Subalgebra R (ConvolutionDual R A) where
-  carrier := {μ | ∃ n, μ ∈ distributions R A n}
-  mul_mem' := by
-    rintro μ ν ⟨n, hμ⟩ ⟨m, hν⟩
-    exact ⟨n + m, mul_mem_distributions hμ hν⟩
-  add_mem' := by
-    rintro μ ν ⟨n, hμ⟩ ⟨m, hν⟩
-    exact ⟨max n m, add_mem (distributions_mono R A (le_max_left n m) hμ)
-      (distributions_mono R A (le_max_right n m) hν)⟩
-  algebraMap_mem' r := ⟨0, algebraMap_mem_distributions R A r 0⟩
+convolution dual of `A`. It is the subalgebra spanned by the order filtration, which is the
+union of that filtration (`toSubmodule_distributionAlgebra`). -/
+noncomputable def distributionAlgebra : Subalgebra R (ConvolutionDual R A) :=
+  (DirectSum.coeAlgHom (distributions R A)).range
+
+/-- The algebra of distributions is the union of its order filtration. -/
+theorem toSubmodule_distributionAlgebra :
+    Subalgebra.toSubmodule (distributionAlgebra R A) = ⨆ n, distributions R A n :=
+  (Submodule.iSup_eq_toSubmodule_range (distributions R A)).symm
 
 variable {R A}
 
 /-- A functional is a distribution exactly when it is a distribution of some finite order. -/
 @[simp]
 theorem mem_distributionAlgebra_iff {μ : ConvolutionDual R A} :
-    μ ∈ distributionAlgebra R A ↔ ∃ n, μ ∈ distributions R A n :=
-  Iff.rfl
-
-/-- A functional is a distribution exactly when it vanishes on some power of the augmentation
-ideal. -/
-theorem mem_distributionAlgebra_iff_forall_pow {μ : ConvolutionDual R A} :
-    μ ∈ distributionAlgebra R A ↔
-      ∃ n, ∀ x ∈ AugmentationIdeal R A ^ (n + 1), μ.ofConv x = 0 := by
-  simp only [mem_distributionAlgebra_iff, mem_distributions_iff]
+    μ ∈ distributionAlgebra R A ↔ ∃ n, μ ∈ distributions R A n := by
+  rw [← Subalgebra.mem_toSubmodule, toSubmodule_distributionAlgebra,
+    Submodule.mem_iSup_of_directed _ (distributions_mono R A).directed_le]
 
 variable (R A)
 
 /-- The distributions of order at most `n` are distributions. -/
 theorem distributions_le_distributionAlgebra (n : ℕ) :
     distributions R A n ≤ Subalgebra.toSubmodule (distributionAlgebra R A) :=
-  fun _ hμ ↦ ⟨n, hμ⟩
-
-/-- The algebra of distributions is the union of its order filtration. -/
-theorem toSubmodule_distributionAlgebra :
-    Subalgebra.toSubmodule (distributionAlgebra R A) = ⨆ n, distributions R A n := by
-  ext μ
-  rw [Submodule.mem_iSup_of_directed _ (distributions_mono R A).directed_le,
-    Subalgebra.mem_toSubmodule, mem_distributionAlgebra_iff]
+  fun _ hμ ↦ mem_distributionAlgebra_iff.2 ⟨n, hμ⟩
 
 /-- If some power of the augmentation ideal vanishes, every functional is a distribution. This
 is the case of an infinitesimal group scheme, whose algebra of distributions is the whole dual
 of its coordinate ring. -/
 theorem distributionAlgebra_eq_top_of_pow_eq_bot {n : ℕ}
     (h : AugmentationIdeal R A ^ (n + 1) = ⊥) : distributionAlgebra R A = ⊤ :=
-  top_unique fun _ _ ↦ ⟨n, distributions_eq_top_of_pow_eq_bot R A h ▸ Submodule.mem_top⟩
+  top_unique fun _ _ ↦ mem_distributionAlgebra_iff.2
+    ⟨n, distributions_eq_top_of_pow_eq_bot R A h ▸ Submodule.mem_top⟩
 
 end Bialgebra
 
@@ -316,8 +307,8 @@ noncomputable def distributionAlgebraMap (f : A →ₐc[R] B) :
     distributionAlgebra R B →ₐ[R] distributionAlgebra R A :=
   ((CoalgHom.convPrecomp f.toCoalgHom).comp (distributionAlgebra R B).val).codRestrict
     (distributionAlgebra R A) fun μ ↦ by
-      obtain ⟨n, hn⟩ := μ.property
-      exact ⟨n, f.convPrecomp_mem_distributions hn⟩
+      obtain ⟨n, hn⟩ := mem_distributionAlgebra_iff.1 μ.property
+      exact mem_distributionAlgebra_iff.2 ⟨n, f.convPrecomp_mem_distributions hn⟩
 
 /-- The push-forward of a distribution `μ` along `f` takes `a` to the value of `μ` at `f a`. -/
 @[simp]

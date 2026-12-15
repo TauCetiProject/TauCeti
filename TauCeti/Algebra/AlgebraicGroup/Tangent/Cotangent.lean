@@ -176,6 +176,21 @@ theorem _root_.BialgHom.comap_augmentationIdeal {k H K : Type*} [CommRing k] [Co
   exact ⟨fun hx ↦ (CoalgHomClass.counit_comp_apply f x).symm.trans hx,
     fun hx ↦ (CoalgHomClass.counit_comp_apply f x).trans hx⟩
 
+/-- A morphism of bialgebras maps the augmentation ideal into the augmentation ideal. -/
+theorem _root_.BialgHom.map_augmentationIdeal_le {k H K : Type*} [CommRing k] [CommRing H]
+    [CommRing K] [Bialgebra k H] [Bialgebra k K] (f : H →ₐc[k] K) :
+    (TauCeti.Bialgebra.AugmentationIdeal k H).map f ≤ TauCeti.Bialgebra.AugmentationIdeal k K :=
+  Ideal.map_le_iff_le_comap.2 f.comap_augmentationIdeal.ge
+
+/-- A morphism of bialgebras maps each power of the augmentation ideal into the same power of
+the augmentation ideal. -/
+theorem _root_.BialgHom.apply_mem_augmentationIdeal_pow {k H K : Type*} [CommRing k]
+    [CommRing H] [CommRing K] [Bialgebra k H] [Bialgebra k K] (f : H →ₐc[k] K) {n : ℕ} {x : H}
+    (hx : x ∈ TauCeti.Bialgebra.AugmentationIdeal k H ^ n) :
+    f x ∈ TauCeti.Bialgebra.AugmentationIdeal k K ^ n := by
+  rw [← f.comap_augmentationIdeal] at hx
+  exact Ideal.le_comap_pow _ n hx
+
 section Map
 
 variable {R A} {A' : Type*} [CommRing A'] [Bialgebra R A']
