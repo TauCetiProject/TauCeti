@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.PolyaUrn.Basic
-import TauCeti.Probability.Process.Cylinder
+public import TauCeti.Probability.Process.Filtration.Draw
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.Probability.Process.SuccessorArray
 
 /-!
 # Pólya urns: the predictive rule and the martingale of proportions
 
 For a process `X : ℕ → Ω → ι` with measurable draws, `drawFiltration X hX n` is the σ-algebra
-`σ(X 0, …, X (n - 1))` of the draws strictly before time `n`; it is the preimage of the product
-σ-algebra under the prefix map `ω ↦ (X 0 ω, …, X (n - 1) ω)` (`drawFiltration_eq_comap`).
-`urnProportion a X c n` is the proportion `(a c + #{i < n | X i = c}) / (∑ j, a j + n)` of colour
-`c` in an urn with initial weights `a` after the draws `X 0, …, X (n - 1)`.
+`σ(X 0, …, X (n - 1))` of the draws strictly before time `n`
+(`TauCeti.Probability.Process.Filtration.Draw`). `urnProportion a X c n` is the proportion
+`(a c + #{i < n | X i = c}) / (∑ j, a j + n)` of colour `c` in an urn with initial weights `a`
+after the draws `X 0, …, X (n - 1)`.
 
 For a Pólya urn, given the first `n` draws, the next draw has colour `c` with conditional
 probability `urnProportion a X c n` (the predictive rule). Conversely, a process under a
@@ -26,7 +28,6 @@ is a Pólya urn. The proportion of each colour is a martingale for the filtratio
 
 ## Main definitions
 
-* `TauCeti.Probability.drawFiltration X hX`: the filtration of the draws strictly before `n`.
 * `TauCeti.Probability.urnProportion a X c n`: the proportion of colour `c` after `n` draws.
 
 ## Main results
@@ -53,58 +54,6 @@ noncomputable section
 open MeasureTheory Finset
 
 namespace TauCeti.Probability
-
-/-! ### The filtration of past draws -/
-
-section Filtration
-
-variable {ι Ω : Type*} [MeasurableSpace ι] [mΩ : MeasurableSpace Ω]
-
-/-- The filtration of the draws strictly before time `n`: `σ(X 0, …, X (n - 1))`, trivial at
-`n = 0`. -/
-def drawFiltration (X : ℕ → Ω → ι) (hX : ∀ i, Measurable (X i)) : Filtration ℕ mΩ where
-  seq n := ⨆ i < n, MeasurableSpace.comap (X i) inferInstance
-  mono' _ _ h := biSup_mono fun _ hi => lt_of_lt_of_le hi h
-  le' _ := iSup₂_le fun i _ => (hX i).comap_le
-
-/-- The σ-algebra of `drawFiltration X hX` at time `n` is `⨆ i < n, σ(X i)`. -/
-theorem drawFiltration_apply (X : ℕ → Ω → ι) (hX : ∀ i, Measurable (X i)) (n : ℕ) :
-    drawFiltration X hX n = ⨆ i < n, MeasurableSpace.comap (X i) inferInstance :=
-  (rfl)
-
-/-- At time `0` no draw has been seen: the filtration is trivial. -/
-@[simp]
-theorem drawFiltration_zero (X : ℕ → Ω → ι) (hX : ∀ i, Measurable (X i)) :
-    drawFiltration X hX 0 = ⊥ := by
-  simp [drawFiltration_apply]
-
-/-- The σ-algebra of the first `n` draws is the preimage of the product σ-algebra under the
-prefix map `ω ↦ (X 0 ω, …, X (n - 1) ω)`. -/
-theorem drawFiltration_eq_comap (X : ℕ → Ω → ι) (hX : ∀ i, Measurable (X i)) (n : ℕ) :
-    drawFiltration X hX n =
-      MeasurableSpace.comap (fun ω (i : Fin n) => X i ω) MeasurableSpace.pi := by
-  rw [drawFiltration_apply, MeasurableSpace.pi, MeasurableSpace.comap_iSup]
-  simp_rw [MeasurableSpace.comap_comp]
-  exact le_antisymm (iSup₂_le fun i hi => le_iSup_of_le ⟨i, hi⟩ le_rfl)
-    (iSup_le fun i => le_iSup₂_of_le i.val i.isLt le_rfl)
-
-/-- The draw `X i` is measurable for the σ-algebra of the draws before any time `n > i`. -/
-theorem measurable_drawFiltration {X : ℕ → Ω → ι} (hX : ∀ i, Measurable (X i)) {i n : ℕ}
-    (hin : i < n) : Measurable[drawFiltration X hX n] (X i) :=
-  Measurable.of_comap_le (le_iSup₂_of_le i hin le_rfl)
-
-/-- The filtration of past draws is the least filtration in which each draw at time `i`
-is measurable at time `i + 1`. -/
-theorem drawFiltration_le_iff {X : ℕ → Ω → ι} (hX : ∀ i, Measurable (X i))
-    {𝓖 : Filtration ℕ mΩ} :
-    drawFiltration X hX ≤ 𝓖 ↔ ∀ i, Measurable[𝓖 (i + 1)] (X i) := by
-  constructor
-  · exact fun h i => (measurable_drawFiltration hX (Nat.lt_succ_self i)).mono (h _) le_rfl
-  · intro h n
-    rw [drawFiltration_apply]
-    exact iSup₂_le fun i hi => (h i).comap_le.trans (𝓖.mono (Nat.succ_le_of_lt hi))
-
-end Filtration
 
 /-! ### The proportions -/
 
@@ -172,14 +121,6 @@ theorem urnProportion_succ (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) {n 
 
 end Proportion
 
-/-- The event that the first `n` draws form the word `w` is measurable at time `n`
-in the filtration of past draws. -/
-theorem measurableSet_drawFiltration_prefix {ι Ω : Type*} [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] [MeasurableSpace Ω] {X : ℕ → Ω → ι}
-    (hX : ∀ i, Measurable (X i)) {n : ℕ} (w : Fin n → ι) :
-    MeasurableSet[drawFiltration X hX n] {ω | ∀ i : Fin n, X i ω = w i} :=
-  measurableSet_setOf_forall_fin_eq (fun i => measurable_drawFiltration hX i.isLt) w
-
 section Measurable
 
 variable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
@@ -190,10 +131,9 @@ theorem stronglyAdapted_urnProportion (a : ι → ℝ) {X : ℕ → Ω → ι} (
     (c : ι) : StronglyAdapted (drawFiltration X hX) (urnProportion a X c) := by
   intro n
   have hcount : Measurable[drawFiltration X hX n] fun ω => #{i ∈ range n | X i ω = c} := by
-    simp_rw [card_filter]
-    exact Finset.measurable_sum _ fun i hi => Measurable.ite
-      (measurable_drawFiltration hX (mem_range.1 hi) (measurableSet_singleton c))
-      measurable_const measurable_const
+    simpa only [visitCount_eq_count, Nat.count_eq_card_filter_range] using
+      @measurable_visitCount_comp ι _ Ω (drawFiltration X hX n) (fun ω i => X i ω) c n
+        (measurableSet_singleton c) fun i hi => measurable_drawFiltration hX hi
   rw [funext (urnProportion_def a X c n)]
   exact ((measurable_from_nat.comp hcount).const_add _).div_const _ |>.stronglyMeasurable
 
@@ -203,7 +143,8 @@ variable {μ : Measure Ω} {X : ℕ → Ω → ι} {a : ι → ℝ}
 
 omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 /-- On the prefix event of a word `w` of length `n`, the proportion of colour `c` integrates to
-the probability of the event times `(a c + #{i | w i = c}) / (∑ j, a j + n)`. -/
+`μ.real` of the event (the real-valued measure, `0` if the event has infinite measure) times
+`(a c + #{i | w i = c}) / (∑ j, a j + n)`. -/
 private theorem setIntegral_urnProportion_prefix {n : ℕ} {w : Fin n → ι}
     (hE : MeasurableSet {ω | ∀ i : Fin n, X i ω = w i}) (c : ι) :
     ∫ ω in {ω | ∀ i : Fin n, X i ω = w i}, urnProportion a X c n ω ∂μ =
@@ -212,13 +153,21 @@ private theorem setIntegral_urnProportion_prefix {n : ℕ} {w : Fin n → ι}
   rw [setIntegral_congr_fun hE fun ω hω => urnProportion_eq_of_forall_eq a c hω,
     setIntegral_const, smul_eq_mul]
 
-/-- The proportions are integrable for a finite measure: they are measurable and bounded by
+/-- The proportions after `n` draws are integrable for a finite measure if the first `n` draws
+are almost everywhere measurable: they are then functions of those draws, bounded by
 `(|a c| + n) / |∑ j, a j + n|`. -/
-theorem integrable_urnProportion [IsFiniteMeasure μ] (a : ι → ℝ) (hX : ∀ i, Measurable (X i))
-    (c : ι) (n : ℕ) : Integrable (urnProportion a X c n) μ := by
-  refine Integrable.of_bound (((stronglyAdapted_urnProportion a hX c n).mono
-    ((drawFiltration X hX).le n)).aestronglyMeasurable) ((|a c| + n) / |∑ j, a j + n|)
-    (ae_of_all _ fun ω => ?_)
+theorem integrable_urnProportion [IsFiniteMeasure μ] (a : ι → ℝ) (c : ι) (n : ℕ)
+    (hX : ∀ i : Fin n, AEMeasurable (X i) μ) : Integrable (urnProportion a X c n) μ := by
+  have hg : Measurable fun w : Fin n → ι =>
+      (a c + (#{i | w i = c} : ℕ)) / (∑ j, a j + (n : ℝ)) := by
+    simp_rw [card_filter]
+    exact ((measurable_from_nat.comp (Finset.measurable_sum _ fun i _ => Measurable.ite
+      (measurable_pi_apply i (measurableSet_singleton c)) measurable_const
+      measurable_const)).const_add _).div_const _
+  have hm : AEStronglyMeasurable (urnProportion a X c n) μ :=
+    (hg.comp_aemeasurable (AEMeasurable.of_eval hX)).aestronglyMeasurable.congr
+      (ae_of_all _ fun ω => (urnProportion_eq_of_forall_eq a c fun _ => rfl).symm)
+  refine Integrable.of_bound hm ((|a c| + n) / |∑ j, a j + n|) (ae_of_all _ fun ω => ?_)
   rw [urnProportion_def, Real.norm_eq_abs, abs_div]
   refine div_le_div_of_nonneg_right ((abs_add_le _ _).trans ?_) (abs_nonneg _)
   rw [Nat.abs_cast]
@@ -235,25 +184,18 @@ theorem IsPolyaUrn.condExp_indicator_eq (h : IsPolyaUrn μ X a) (c : ι) (n : �
   have hE := measurableSet_setOf_forall_fin_eq (m := mΩ) fun i : Fin n => h.measurable i
   have hint : Integrable ({ω | X n ω = c}.indicator fun _ => (1 : ℝ)) μ :=
     (integrable_const 1).indicator (h.measurable n (measurableSet_singleton c))
-  refine (ae_eq_condExp_of_forall_setIntegral_eq ((drawFiltration X h.measurable).le n) hint
-    (fun s _ _ => (integrable_urnProportion a h.measurable c n).integrableOn) (fun s hs _ => ?_)
-    (stronglyAdapted_urnProportion a h.measurable c n).aestronglyMeasurable).symm
-  -- A set of the filtration is a finite disjoint union of prefix events.
-  rw [drawFiltration_eq_comap] at hs
-  obtain ⟨S, -, rfl⟩ := hs
-  classical
+  -- The filtration at time `n` is generated by the prefix map; compare integrals on its fibers.
   have hpre (w : Fin n → ι) :
       (fun ω (i : Fin n) => X i ω) ⁻¹' {w} = {ω | ∀ i : Fin n, X i ω = w i} := by
     ext ω
     simp [funext_iff]
-  have hdisj := Set.pairwiseDisjoint_fiber (fun ω (i : Fin n) => X i ω) ↑S.toFinset
-  rw [← Set.biUnion_preimage_singleton, ← Set.coe_toFinset S, Finset.set_biUnion_coe,
-    integral_biUnion_finset _ (fun w _ => hpre w ▸ hE w) hdisj
-      fun w _ => (integrable_urnProportion a h.measurable c n).integrableOn,
-    integral_biUnion_finset _ (fun w _ => hpre w ▸ hE w) hdisj fun w _ => hint.integrableOn]
-  refine sum_congr rfl fun w _ => ?_
+  have hgm := (stronglyAdapted_urnProportion a h.measurable c n).aestronglyMeasurable (μ := μ)
+  rw [drawFiltration_eq_comap] at hgm ⊢
+  refine (MeasureTheory.ae_eq_condExp_of_forall_setIntegral_fiber_eq
+    (measurable_pi_iff.2 fun i : Fin n => h.measurable i) hint
+    (integrable_urnProportion a c n fun i => (h.measurable i).aemeasurable) hgm fun w => ?_).symm
   rw [hpre, setIntegral_urnProportion_prefix (hE w),
-    setIntegral_indicator_prefix (h.measurable n).aemeasurable, h.word, h.word, polyaWordProb_snoc]
+    (h.measurable n).aemeasurable.setIntegral_indicator_prefix, h.word, h.word, polyaWordProb_snoc]
 
 /-- **Recognition of a Pólya urn from its predictive probabilities.** Let `μ` be a probability
 measure, `a` positive weights and `𝓖` a filtration such that each draw `X i` is measurable for
@@ -268,16 +210,14 @@ theorem isPolyaUrn_of_condExp_indicator [IsProbabilityMeasure μ] (ha : ∀ c, 0
   pos := ha
   measurable i := (hX i).mono (𝓖.le _) le_rfl
   word n w := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      obtain ⟨w, c, rfl⟩ : ∃ (v : Fin n → ι) (c : ι), Fin.snoc v c = w :=
-        ⟨Fin.init w, w (Fin.last n), Fin.snoc_init_self w⟩
+    induction w using Fin.snocInduction with
+    | elim0 => simp
+    | @snoc n w c ih =>
       have hE := measurableSet_setOf_forall_fin_eq (m := 𝓖 n)
         (fun i : Fin n => (hX i).mono (𝓖.mono (Nat.succ_le_of_lt i.isLt)) le_rfl) w
       have hint : Integrable ({ω | X n ω = c}.indicator fun _ => (1 : ℝ)) μ :=
         (integrable_const 1).indicator ((hX n).mono (𝓖.le _) le_rfl (measurableSet_singleton c))
-      rw [← setIntegral_indicator_prefix ((hX n).mono (𝓖.le _) le_rfl).aemeasurable,
+      rw [← ((hX n).mono (𝓖.le _) le_rfl).aemeasurable.setIntegral_indicator_prefix,
         ← setIntegral_condExp (𝓖.le n) hint hE,
         setIntegral_congr_ae (𝓖.le n _ hE) ((hpred n c).mono fun ω hω _ => hω),
         setIntegral_urnProportion_prefix (𝓖.le n _ hE), ih, polyaWordProb_snoc]
@@ -288,12 +228,12 @@ theorem IsPolyaUrn.martingale_urnProportion (h : IsPolyaUrn μ X a) (c : ι) :
     Martingale (urnProportion a X c) (drawFiltration X h.measurable) μ := by
   have := h.isProbabilityMeasure
   refine martingale_nat (stronglyAdapted_urnProportion a h.measurable c)
-    (integrable_urnProportion a h.measurable c) fun n => ?_
+    (fun n => integrable_urnProportion a c n fun i => (h.measurable i).aemeasurable) fun n => ?_
   have hA : 0 < ∑ j, a j + (n : ℝ) :=
     add_pos_of_pos_of_nonneg (sum_pos (fun j _ => h.pos j) ⟨c, mem_univ c⟩) n.cast_nonneg
   have hg : Integrable ({ω | X n ω = c}.indicator fun _ => (1 : ℝ)) μ :=
     (integrable_const 1).indicator (h.measurable n (measurableSet_singleton c))
-  have hf := integrable_urnProportion (μ := μ) a h.measurable c n
+  have hf := integrable_urnProportion (μ := μ) a c n fun i => (h.measurable i).aemeasurable
   -- One step of the urn: the new proportion is an affine combination of the old one and the
   -- indicator of `X n = c`.
   have heq : urnProportion a X c (n + 1) =
