@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Interpolation
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Adjoint
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Commute
 import TauCeti.RepresentationTheory.WeightSpace
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Split Hecke operators in the Hecke algebra away from the level
@@ -118,7 +119,7 @@ theorem splitHeckeOperator_apply_mem_invariants (hv : IsSplitOffLevel w v)
 private noncomputable def doubleCosetSum (hv : IsSplitOffLevel w v)
     (g : GL (Fin n) (v.adicCompletion E)) :
     MonoidAlgebra R (supportedOn E (Fin n) (⋃ i, {w i, (w i).conjPlace})ᶜ) :=
-  ∑ q ∈ (v.finite_support_indicator_doubleCoset_integralGL (A := R) g).toFinset,
+  ∑ q ∈ (v.finite_support_indicator_doubleCoset_integralGL (B := R) g).toFinset,
     MonoidAlgebra.single ⟨_, supportedOn_mono hv.pair_subset_compl
       (ofSplitPlace_mem_supportedOn hv.conjPlace_ne q.out)⟩
       ((DoubleCoset.doubleCoset g
@@ -148,10 +149,8 @@ theorem restrict_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel (hv : IsSplitO
         fun _ ↦ hv.splitHeckeOperator_apply_mem_invariants (H := H) (ρ k) j) ∈
       (residueLevel E (Fin n) w H).heckeAlgebraAwayFromLevel
         (supportedOn E (Fin n) (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers E)
-  let π := Units.mk0 (algebraMap _ (v.adicCompletion E) ϖ)
-    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hϖ.ne_zero)
-  have hπ : algebraMap _ (v.adicCompletion E) ϖ = π := (Units.val_mk0 _).symm
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (v.adicCompletionIntegers E) (v.adicCompletion E)
   refine Subgroup.mem_heckeAlgebraAwayFromLevel_iff.mpr ⟨⟨doubleCosetSum hv (minusculeDiag π n j),
     ?_⟩, fun k ↦ LinearMap.ext fun x ↦ Subtype.ext ?_⟩
   · refine Subgroup.mem_sphericalSubalgebra_iff_forall.mpr fun _ _ _ ρ' x hx ↦ ?_
