@@ -124,6 +124,29 @@ lemma coe_isomMap_app_apply (T : (Over U)ᵒᵖ) (φ : (F.isomSubfunctor M N).to
     dsimp% ((η.isomMap M N).app T φ).val = η.mapPullHom φ.val :=
   η.presheafHomMap_app_apply M N T φ.val
 
+/-- The identity strong transformation induces the identity on the Isom presheaf. -/
+@[simp]
+lemma id_isomMap :
+    (𝟙 F : F ⟶ F).isomMap M N = 𝟙 (F.isomSubfunctor M N).toFunctor := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun φ ↦ Subtype.ext ?_
+  rw [coe_isomMap_app_apply, id_mapPullHom]
+  -- The identity natural transformation acts by the identity function on sections.
+  rfl
+
+/-- A composite of strong transformations induces the composite of the maps on Isom presheaves. -/
+@[simp]
+lemma comp_isomMap {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (θ : G ⟶ H) :
+    (η ≫ θ).isomMap M N = η.isomMap M N ≫
+      θ.isomMap ((η.app (.mk (op U))).toFunctor.obj M)
+        ((η.app (.mk (op U))).toFunctor.obj N) := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun φ ↦ Subtype.ext ?_
+  rw [NatTrans.comp_app]
+  -- The component of `η ≫ θ` is definitionally the composite of the component functors.
+  erw [CategoryTheory.comp_apply, coe_isomMap_app_apply,
+    coe_isomMap_app_apply, coe_isomMap_app_apply, comp_mapPullHom]
+
 variable (J : GrothendieckTopology C)
 
 /-- A locally faithful strong transformation is locally injective on presheaves of local

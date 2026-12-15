@@ -25,11 +25,15 @@ than `±1` is not its own inverse in the form `u - u⁻¹ ≠ 0`, as used for qu
 It finally records that a pair of units `r + s = 1` gives the pair `r⁻¹ + (-(s r⁻¹)) = 1`, the
 step reducing the Steinberg relation for the tame symbol from negative to positive order.
 If the commutator of `p` with a unit `u` is `u`, then that of `p` with `u⁻¹` is `-u⁻¹`.
+Cancelling a nonzero factor `x` in `(u x) S = -(c x)`, with `u` and `c` units, shows that `S` is
+a unit, as used for the Eisenstein presentation of a totally ramified extension.
 
 ## Main results
 
 * `TauCeti.isUnit_one_sub_mul_comm`: `IsUnit (1 - a * b) ↔ IsUnit (1 - b * a)`.
 * `TauCeti.isUnit_one_add_mul_comm`: `IsUnit (1 + a * b) ↔ IsUnit (1 + b * a)`.
+* `TauCeti.isUnit_of_mul_eq_neg_mul`: in a commutative ring without zero divisors, `(u x) S =
+  -(c x)` with `u`, `c` units and `x ≠ 0` makes `S` a unit.
 * `Units.ne_neg_self_of_two_ne_zero`: when `2 ≠ 0` in a ring, no unit equals its negative.
 * `Units.val_sub_val_inv_ne_zero`: in a ring without zero divisors, a unit `u ≠ ±1` satisfies
   `u - u⁻¹ ≠ 0`.
@@ -62,6 +66,14 @@ theorem isUnit_one_sub_mul_comm {a b : R} : IsUnit (1 - a * b) ↔ IsUnit (1 - b
 /-- `1 + a * b` is a unit exactly when `1 + b * a` is. -/
 theorem isUnit_one_add_mul_comm {a b : R} : IsUnit (1 + a * b) ↔ IsUnit (1 + b * a) := by
   simpa only [neg_mul, mul_neg, sub_neg_eq_add] using isUnit_one_sub_mul_comm (a := -a) (b := b)
+
+/-- In a commutative ring without zero divisors, if `a = u x` for a unit `u` and a nonzero `x`,
+then `a S = -(c x)` with `c` a unit makes `S` a unit: cancelling `x` gives `u S = -c`. -/
+theorem isUnit_of_mul_eq_neg_mul {M : Type*} [CommRing M] [NoZeroDivisors M] {x a S c : M}
+    (hx : x ≠ 0) (u : Mˣ) (hu : a = u * x) (hc : IsUnit c) (h : a * S = -(c * x)) : IsUnit S := by
+  subst hu
+  have h1 : (u : M) * S = -c := mul_right_cancel₀ hx (by rw [neg_mul, ← h]; ring)
+  exact isUnit_of_mul_isUnit_right (h1 ▸ hc.neg)
 
 end TauCeti
 

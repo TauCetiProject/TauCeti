@@ -67,14 +67,10 @@ theorem smul_adelicSplitEquiv_zero {g : adelicUnitaryGroup E s} {e : (p ⊕ p) �
     g • adelicSplitEquiv E e (0, w) = D.coreVec w := by
   rw [adelicFrames_fst_eq_fromCols_infiniteSplitting] at hg₁
   rw [adelicFrames_snd_eq_fromCols_finiteSplitting] at hg₂
-  rw [adelicUnitaryGroup.smul_def, adelicSplitEquiv_apply, coreVec_apply]
-  refine Prod.ext ?_ ?_
-  · simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart, Units.smul_def,
-      Matrix.smul_eq_mulVec, Prod.fst_zero]
-    rw [mulVec_sumElim_zero_comp_symm, submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks hg₁]
-  · simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_finitePart, Units.smul_def,
-      Matrix.smul_eq_mulVec, Prod.snd_zero]
-    rw [mulVec_sumElim_zero_comp_symm, submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks hg₂]
+  rw [adelicUnitaryGroup.smul_eq_mulVec, adelicSplitEquiv_apply, coreVec_apply, Prod.fst_zero,
+    Prod.snd_zero, mulVec_sumElim_zero_comp_symm, mulVec_sumElim_zero_comp_symm,
+    submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks hg₁,
+    submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks hg₂]
 
 variable (g : adelicUnitaryGroup E s) (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
 
@@ -88,11 +84,10 @@ theorem smul_adelicMulVec_adelicFramesAt (a b : (p → InfiniteAdeleRing E) × (
           (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec a) + D.coreVec w +
         D.kVec (Prod.adelicMulVec ((↑t.1 : Matrix p p (InfiniteAdeleRing E)),
           (↑t.2 : Matrix p p 𝔸ᶠ[E])) b) := by
-  rw [adelicUnitaryGroup.smul_def, Prod.adelicMulVec_apply, lVec_apply, kVec_apply,
+  rw [adelicUnitaryGroup.smul_eq_mulVec, Prod.adelicMulVec_apply, lVec_apply, kVec_apply,
     coreVec_apply, Prod.adelicMulVec_apply, Prod.adelicMulVec_apply]
   refine Prod.ext ?_ ?_ <;>
-    simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart,
-      adelicUnitaryGroup.coe_finitePart, Units.smul_def, Matrix.smul_eq_mulVec, adelicFramesAt_fst,
+    simp only [adelicFramesAt_fst,
       adelicFramesAt_snd, adelicFrames_fst_eq_fromCols_infiniteSplitting,
       adelicFrames_snd_eq_fromCols_finiteSplitting, InvMemClass.coe_inv, Prod.fst_inv,
       Prod.snd_inv, Prod.fst_add, Prod.snd_add, mulVec_inv_mul_fromCols_mul_frameScaling_mulVec]
