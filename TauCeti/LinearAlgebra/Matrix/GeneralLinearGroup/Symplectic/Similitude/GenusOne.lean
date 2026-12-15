@@ -83,10 +83,17 @@ It is a similitude because in genus one every invertible matrix is one
 (`TauCeti.GSp.ofSL2Z_injective`). -/
 noncomputable def ofSL2Z : SL(2, ℤ) →* GSp l R :=
   (((GeneralLinearGroup.reindex R (sumEquivFinTwo l).symm).toMonoidHom.comp
-      (SpecialLinearGroup.toGL.comp (SpecialLinearGroup.map (Int.castRingHom R)))).codRestrict
-    (GSp l R)) fun _ ↦ (eq_top_of_unique l R).ge trivial
+      (SpecialLinearGroup.mapGL R)).codRestrict (GSp l R)) fun _ ↦ (eq_top_of_unique l R).ge trivial
 
 variable {l R}
+
+/-- The image of `γ ∈ SL(2, ℤ)` is `γ` over `R` (`Matrix.SpecialLinearGroup.mapGL`), with its
+indices `Fin 2` read in `l ⊕ l`. -/
+private theorem coe_ofSL2Z_eq_submatrix (γ : SL(2, ℤ)) :
+    ((ofSL2Z l R γ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) =
+      (SpecialLinearGroup.mapGL R γ : Matrix (Fin 2) (Fin 2) R).submatrix (sumEquivFinTwo l)
+        (sumEquivFinTwo l) :=
+  (rfl)
 
 /-- The entries of the image of `γ ∈ SL(2, ℤ)`: the `(x, y)` entry is the corresponding entry of
 `γ`, cast to `R`. -/
@@ -107,10 +114,9 @@ theorem coe_ofSL2Z (γ : SL(2, ℤ)) :
 /-- The image of `γ ∈ SL(2, ℤ)` has multiplier `1`. -/
 @[simp]
 theorem multiplier_ofSL2Z (γ : SL(2, ℤ)) : multiplier l R (ofSL2Z l R γ) = 1 := by
-  have h := (Int.castRingHom R).map_det (γ : Matrix (Fin 2) (Fin 2) ℤ)
-  rw [γ.prop, map_one] at h
-  rw [multiplier_eq_det, Units.ext_iff, GeneralLinearGroup.val_det_apply]
-  simpa [ofSL2Z, GeneralLinearGroup.reindex_apply] using h.symm
+  rw [multiplier_eq_det, Units.ext_iff, GeneralLinearGroup.val_det_apply, coe_ofSL2Z_eq_submatrix,
+    det_submatrix_equiv_self, ← GeneralLinearGroup.val_det_apply, SpecialLinearGroup.det_mapGL,
+    Units.val_one]
 
 /-- The morphism `SL(2, ℤ) →* GSp(l ⊕ l, R)` commutes with change of value ring. -/
 @[simp]
@@ -121,13 +127,9 @@ theorem map_ofSL2Z {S : Type*} [CommRing S] (f : R →+* S) (γ : SL(2, ℤ)) :
 
 /-- **`SL(2, ℤ)` embeds in the genus-one similitude group over a ring of characteristic zero**,
 such as `ℤ_p`. -/
-theorem ofSL2Z_injective [CharZero R] : Function.Injective (ofSL2Z l R) := by
-  intro γ δ h
-  ext i j
-  have := congrArg (fun M : GSp l R ↦
-    ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) ((sumEquivFinTwo l).symm i)
-      ((sumEquivFinTwo l).symm j)) h
-  simpa [coe_ofSL2Z_apply] using this
+theorem ofSL2Z_injective [CharZero R] : Function.Injective (ofSL2Z l R) :=
+  fun _ _ h ↦ SpecialLinearGroup.mapGL_injective
+    ((GeneralLinearGroup.reindex R (sumEquivFinTwo l).symm).injective (congrArg Subtype.val h))
 
 /-! ### The level groups on `SL(2, ℤ)` -/
 
