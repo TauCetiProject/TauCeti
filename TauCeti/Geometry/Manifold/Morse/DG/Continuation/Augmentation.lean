@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.TotallyDisconnected
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.RepresentingChainSystem
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.Geometry.Manifold.Morse.DG.Continuation
@@ -159,16 +159,11 @@ theorem isUnit_augment_of_isFundamentalClassRel {k : Type u} [CommRing k]
   have hu : u ∉ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r := by
     rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (by omega)]
     exact notMem_empty u
-  rw [isRepresentingChain_iff] at ha
-  obtain ⟨a, rfl, ha⟩ := ha
-  have hμu := (isFundamentalClassRel_iff μ).1 hμ u hu
-  clear hμ
   -- The class has degree `(ind p - ind r).toNat = 0`.
   generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f₀ p : ℤ) -
-    manifoldMorseIndex 𝓘(ℝ, E') f₁ r).toNat = n at μ a ha hμu
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ r).toNat = n at μ ha hμ
   obtain rfl : n = 0 := by omega
-  rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
-  exact TopPair.isUnit_augment_of_span_singularHomologyMap_eq_top hu ha hμu
+  exact ha.isUnit_augment_of_isFundamentalClassRel hμ hu
 
 variable {μ : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
   ((TopPair.ofSubset (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))

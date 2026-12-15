@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.NumberTheory.SelbergSieve
+public import TauCeti.NumberTheory.SelbergSieve.RemainderMass
 import Mathlib.Data.Finset.NatDivisors
 import Mathlib.Data.ZMod.Basic
 import TauCeti.Data.Finset.Basic
@@ -53,9 +54,10 @@ prime factors, which is how `TauCeti.IsBrunAdmissible` states them.
   `BoundingSieve.siftedSum_le_sum_brunCoeff_one_mul_multSum`: the sieve bounds
   `∑_{d ∣ P} λ⁻(d) A_d ≤ S ≤ ∑_{d ∣ P} λ⁺(d) A_d`; the upper one goes through
   `TauCeti.isUpperMoebius_brunCoeff_one` (for squarefree `P`) and Mathlib's upper Möbius sieve.
-* `BoundingSieve.totalMass_mul_mainSum_brunCoeff_zero_sub_sum_abs_rem_le_siftedSum` and
-  `BoundingSieve.siftedSum_le_totalMass_mul_mainSum_brunCoeff_one_add_sum_abs_rem`: the bounds
-  with the remainders `R_d` of the divisors `d < y` as the only error,
+* `BoundingSieve.totalMass_mul_mainSum_brunCoeff_zero_sub_remainderMass_le_siftedSum` and
+  `BoundingSieve.siftedSum_le_totalMass_mul_mainSum_brunCoeff_one_add_remainderMass`: the bounds
+  with the remainder mass `∑_{d ∣ P, d < y} |R_d|` (`BoundingSieve.remainderMass`) as the only
+  error,
   `X · mainSum(λ⁻) - ∑_{d ∣ P, d < y} |R_d| ≤ S ≤ X · mainSum(λ⁺) + ∑_{d ∣ P, d < y} |R_d|`.
 
 ## Implementation notes
@@ -387,34 +389,32 @@ theorem sum_brunCoeff_zero_mul_multSum_le_siftedSum (s : BoundingSieve) (y β : 
   s.sum_mul_multSum_le_siftedSum fun _ hr ↦
     sum_divisors_brunCoeff_zero_le s.prodPrimes_squarefree hr y β
 
-/-- The error term of Brun's coefficients is at most the sum of `|R_d|` over the divisors
-`d < y` of `P`, when `1 < y`, `1 ≤ β` and every prime factor of `P` is below `y`. -/
-theorem errSum_brunCoeff_le_sum_abs_rem (s : BoundingSieve) {y β : ℝ} (ε : ZMod 2) (hy : 1 < y)
+/-- The error term of Brun's coefficients is at most the remainder mass `∑_{d ∣ P, d < y} |R_d|`,
+when `1 < y`, `1 ≤ β` and every prime factor of `P` is below `y`. -/
+theorem errSum_brunCoeff_le_remainderMass (s : BoundingSieve) {y β : ℝ} (ε : ZMod 2) (hy : 1 < y)
     (hβ : 1 ≤ β) (hP : ∀ p ∈ s.prodPrimes.primeFactors, (p : ℝ) < y) :
-    s.errSum (brunCoeff s.prodPrimes y β ε) ≤
-      ∑ d ∈ s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < y), |s.rem d| := by
-  simpa only [one_mul] using s.errSum_le_mul_sum_abs_rem (C := 1)
-    (fun _ _ hd ↦ not_imp_comm.1 (lt_of_brunCoeff_ne_zero hy hβ hP) hd)
+    s.errSum (brunCoeff s.prodPrimes y β ε) ≤ s.remainderMass y := by
+  simpa only [one_mul] using s.errSum_le_mul_remainderMass (L := 1)
+    (fun _ _ hd ↦ not_imp_comm.1 (lt_of_brunCoeff_ne_zero hy hβ hP) (not_lt.2 hd))
     fun _ _ _ ↦ abs_brunCoeff_le_one
 
 /-- **Brun's lower bound with remainders below `y`.** If `1 < y`, `1 ≤ β` and every prime factor
 of `P` is below `y`, then `X · mainSum(λ⁻) - ∑_{d ∣ P, d < y} |R_d| ≤ S`. -/
-theorem totalMass_mul_mainSum_brunCoeff_zero_sub_sum_abs_rem_le_siftedSum (s : BoundingSieve)
+theorem totalMass_mul_mainSum_brunCoeff_zero_sub_remainderMass_le_siftedSum (s : BoundingSieve)
     {y β : ℝ} (hy : 1 < y) (hβ : 1 ≤ β) (hP : ∀ p ∈ s.prodPrimes.primeFactors, (p : ℝ) < y) :
-    s.totalMass * s.mainSum (brunCoeff s.prodPrimes y β 0) -
-        ∑ d ∈ s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < y), |s.rem d| ≤ s.siftedSum := by
+    s.totalMass * s.mainSum (brunCoeff s.prodPrimes y β 0) - s.remainderMass y ≤
+      s.siftedSum := by
   refine le_trans ?_ (s.totalMass_mul_mainSum_sub_errSum_le_siftedSum fun _ hr ↦
     sum_divisors_brunCoeff_zero_le s.prodPrimes_squarefree hr y β)
-  linarith [s.errSum_brunCoeff_le_sum_abs_rem 0 hy hβ hP]
+  linarith [s.errSum_brunCoeff_le_remainderMass 0 hy hβ hP]
 
 /-- **Brun's upper bound with remainders below `y`.** If `1 < y`, `1 ≤ β` and every prime factor
 of `P` is below `y`, then `S ≤ X · mainSum(λ⁺) + ∑_{d ∣ P, d < y} |R_d|`. -/
-theorem siftedSum_le_totalMass_mul_mainSum_brunCoeff_one_add_sum_abs_rem (s : BoundingSieve)
+theorem siftedSum_le_totalMass_mul_mainSum_brunCoeff_one_add_remainderMass (s : BoundingSieve)
     {y β : ℝ} (hy : 1 < y) (hβ : 1 ≤ β) (hP : ∀ p ∈ s.prodPrimes.primeFactors, (p : ℝ) < y) :
-    s.siftedSum ≤ s.totalMass * s.mainSum (brunCoeff s.prodPrimes y β 1) +
-      ∑ d ∈ s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < y), |s.rem d| := by
+    s.siftedSum ≤ s.totalMass * s.mainSum (brunCoeff s.prodPrimes y β 1) + s.remainderMass y := by
   refine (s.siftedSum_le_mainSum_errSum_of_upperMoebius _
     (isUpperMoebius_brunCoeff_one s.prodPrimes_squarefree y β)).trans ?_
-  linarith [s.errSum_brunCoeff_le_sum_abs_rem 1 hy hβ hP]
+  linarith [s.errSum_brunCoeff_le_remainderMass 1 hy hβ hP]
 
 end BoundingSieve

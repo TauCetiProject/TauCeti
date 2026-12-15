@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Group.Integral
 
 /-!
 # The right regular representation integrated against a kernel
@@ -52,8 +52,10 @@ convolution almost everywhere.
 * `TauCeti.rightRegularIntegral_compContinuous_mulLeft`: `ρ(e)` commutes with left translations.
 * `TauCeti.rightRegularIntegral_apply_mul`: right translation of `ρ(e) F` is integration against
   a left translate of `e`.
-* `TauCeti.rightRegularIntegral_rightRegularIntegral_apply`: `ρ(e) ∘ ρ(e')` is integration
-  against the convolution of `e` and `e'`.
+* `TauCeti.integral_mul_integral_mul_apply_mul`: for an essentially bounded `f`, integrating
+  against `e'` and then against `e` is integration against the convolution of `e` and `e'`;
+  `TauCeti.rightRegularIntegral_rightRegularIntegral_apply`, its case `f = F (x * ·)`:
+  `ρ(e) ∘ ρ(e')` is integration against the convolution of `e` and `e'`.
 * `TauCeti.isIdempotentElem_rightRegularIntegral`: `ρ(e)` is idempotent when `e ⋆ e = e` almost
   everywhere.
 -/
@@ -254,35 +256,30 @@ theorem rightRegularIntegral_apply_mul (he : Integrable e μ) (F : G →ᵇ ℂ)
 
 variable [MeasurableMul₂ G] [SFinite μ]
 
+omit [TopologicalSpace G] [IsTopologicalGroup G] [FirstCountableTopology G] [BorelSpace G] in
+/-- **Iterated integration against `e` and `e'` is integration against their convolution**: for
+integrable `e`, `e'` and an essentially bounded `f`,
+`∫ g, e g * ∫ h, e' h * f (g * h) ∂μ ∂μ = ∫ h, (∫ g, e g * e' (g⁻¹ * h) ∂μ) * f h ∂μ`. -/
+theorem integral_mul_integral_mul_apply_mul [MeasurableInv G] {e' : G → ℂ} (he : Integrable e μ)
+    (he' : Integrable e' μ) {f : G → ℂ} (hf : AEStronglyMeasurable f μ) {C : ℝ}
+    (hC : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) :
+    ∫ g, e g * ∫ h, e' h * f (g * h) ∂μ ∂μ = ∫ h, (∫ g, e g * e' (g⁻¹ * h) ∂μ) * f h ∂μ := by
+  have key (g : G) : ∫ h, e' h * f (g * h) ∂μ = ∫ h, e' (g⁻¹ * h) * f h ∂μ := by
+    rw [← integral_mul_left_eq_self (fun h => e' (g⁻¹ * h) * f h) g]
+    simp
+  simp_rw [key, ← integral_const_mul, ← mul_assoc]
+  exact integral_integral_mul_comp_inv_mul_swap he he' hf hC
+
 /-- **Composition is convolution**: `ρ(e) (ρ(e') F)` is integration against the convolution
 `h ↦ ∫ g, e g * e' (g⁻¹ * h) ∂μ` of `e` and `e'`. -/
 theorem rightRegularIntegral_rightRegularIntegral_apply {e' : G → ℂ} (he : Integrable e μ)
     (he' : Integrable e' μ) (F : G →ᵇ ℂ) (x : G) :
     rightRegularIntegral e μ (rightRegularIntegral e' μ F) x =
       ∫ h, (∫ g, e g * e' (g⁻¹ * h) ∂μ) * F (x * h) ∂μ := by
-  -- `Φ` is the integrand in the variables `(g, h)` of `ρ(e) ρ(e')`, and `Ψ` is `Φ` after the
-  -- shear `(g, h) ↦ (g, g * h)`, which preserves `μ × μ`.
-  set Φ : G × G → ℂ := fun q => e q.1 * e' q.2 * F (x * (q.1 * q.2))
-  set Ψ : G × G → ℂ := fun q => e q.1 * e' (q.1⁻¹ * q.2) * F (x * q.2)
-  have hm := measurePreserving_prod_mul μ μ
-  have hm' := (MeasurableEquiv.shearMulRight G).measurableEmbedding
-  have hΨΦ : Ψ ∘ (fun q : G × G => (q.1, q.1 * q.2)) = Φ := by
-    ext q; simp [Ψ, Φ]
-  have hΦ : Integrable Φ (μ.prod μ) :=
-    (he.mul_prod he').mul_bdd
-      (F.continuous.measurable.comp
-        ((measurable_const_mul x).comp measurable_mul)).aestronglyMeasurable
-      (Eventually.of_forall fun q => F.norm_coe_le_norm _)
-  have hΨ : Integrable Ψ (μ.prod μ) := (hm.integrable_comp_emb hm').1 (hΨΦ ▸ hΦ)
-  calc rightRegularIntegral e μ (rightRegularIntegral e' μ F) x
-      = ∫ g, ∫ h, Φ (g, h) ∂μ ∂μ := by
-        simp_rw [rightRegularIntegral_apply he, rightRegularIntegral_apply he', Φ,
-          ← integral_const_mul, mul_assoc]
-    _ = ∫ q, Ψ q ∂(μ.prod μ) := by
-        rw [← integral_prod Φ hΦ, ← hΨΦ]
-        exact hm.integral_comp hm' Ψ
-    _ = ∫ h, ∫ g, Ψ (g, h) ∂μ ∂μ := integral_prod_symm Ψ hΨ
-    _ = _ := by simp_rw [Ψ, integral_mul_const]
+  simp_rw [rightRegularIntegral_apply he, rightRegularIntegral_apply he', mul_assoc]
+  exact integral_mul_integral_mul_apply_mul he he'
+    (F.continuous.comp (continuous_const.mul continuous_id)).aestronglyMeasurable
+    (.of_forall fun _ => F.norm_coe_le_norm _)
 
 /-- **`ρ(e)` is idempotent when `e` is idempotent for convolution almost everywhere**,
 `∫ z, e z * e (z⁻¹ * y) ∂μ = e y` for almost every `y`. -/

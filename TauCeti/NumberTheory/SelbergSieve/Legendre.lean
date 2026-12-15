@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.SelbergSieve
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.SelbergSieve.RemainderMass
 
 /-!
 # The Legendre identity and lower sieve coefficients
@@ -29,9 +30,8 @@ inclusion-exclusion identities and inequalities underlying combinatorial sieves.
   These are the lower counterparts of Mathlib's
   `BoundingSieve.siftedSum_le_sum_of_upperMoebius` and
   `BoundingSieve.siftedSum_le_mainSum_errSum_of_upperMoebius`.
-* `BoundingSieve.errSum_le_mul_sum_abs_rem`: the error of coefficients supported on the
-  divisors satisfying a predicate `p` (such as `d ≤ D`) and bounded by `C` there is at most
-  `C ∑_{d ∣ P, p d} |R_d|`.
+* `BoundingSieve.errSum_le_mul_sum_abs_rem`: the error of coefficients supported on `d ≤ D`
+  and bounded by `C` there is at most `C ∑_{d ∣ P, d ≤ D} |R_d|`.
 * `BoundingSieve.multSum_one_sub_sum_multSum_le_siftedSum`: the first Bonferroni lower bound
   `A_1 - ∑_{p ∣ P} A_p ≤ S`.
 
@@ -123,19 +123,20 @@ theorem totalMass_mul_mainSum_sub_errSum_le_siftedSum (s : BoundingSieve) {c : �
   rw [multSum_eq_main_err, ← abs_mul]
   linarith [neg_abs_le (c d * s.rem d)]
 
-/-- The error of coefficients supported on the divisors `d` satisfying `p` and bounded by `C` in
-absolute value there is at most `C ∑_{d ∣ P, p d} |R_d|`; for example `p d` is `d ≤ D`. -/
-theorem errSum_le_mul_sum_abs_rem (s : BoundingSieve) {c : ℕ → ℝ} {p : ℕ → Prop}
-    [DecidablePred p] {C : ℝ} (hsupp : ∀ d, d ∣ s.prodPrimes → ¬p d → c d = 0)
-    (hC : ∀ d, d ∣ s.prodPrimes → p d → |c d| ≤ C) :
-    s.errSum c ≤ C * ∑ d ∈ s.prodPrimes.divisors with p d, |s.rem d| := by
-  rw [errSum, ← sum_filter_add_sum_filter_not _ p, mul_sum]
-  rw [sum_eq_zero (s := {d ∈ s.prodPrimes.divisors | ¬p d}) fun d hd ↦ by
-    simp only [mem_filter, mem_divisors] at hd
-    simp [hsupp d hd.1.1 hd.2], add_zero]
-  refine sum_le_sum fun d hd ↦ ?_
-  simp only [mem_filter, mem_divisors] at hd
-  exact mul_le_mul_of_nonneg_right (hC d hd.1.1 hd.2) (abs_nonneg _)
+/-- The error of coefficients supported on the divisors `d ≤ D` and bounded by `C` in absolute
+value there is at most `C ∑_{d ∣ P, d ≤ D} |R_d|`. This is the natural cutoff case of
+`BoundingSieve.errSum_le_mul_remainderMass`, at the real cutoff `D + 1`. -/
+theorem errSum_le_mul_sum_abs_rem (s : BoundingSieve) {c : ℕ → ℝ} {D : ℕ} {C : ℝ}
+    (hsupp : ∀ d, d ∣ s.prodPrimes → D < d → c d = 0)
+    (hC : ∀ d, d ∣ s.prodPrimes → d ≤ D → |c d| ≤ C) :
+    s.errSum c ≤ C * ∑ d ∈ s.prodPrimes.divisors with d ≤ D, |s.rem d| := by
+  have hcut (d : ℕ) : (d : ℝ) < D + 1 ↔ d ≤ D := by
+    rw [← Nat.lt_add_one_iff]
+    exact_mod_cast Iff.rfl
+  have h := s.errSum_le_mul_remainderMass (D := D + 1)
+    (fun d hd hDd ↦ hsupp d hd (not_le.1 ((hcut d).not.1 (not_lt.2 hDd))))
+    fun d hd hdD ↦ hC d hd ((hcut d).1 hdD)
+  rwa [remainderMass_def, filter_congr fun d _ ↦ hcut d] at h
 
 /-- The first Bonferroni lower bound: `A_1 - ∑_{p ∣ P} A_p ≤ S`. The left side may be
 negative. -/
