@@ -146,8 +146,9 @@ omit [CompleteSpace F] in
 /-- **The commutator with a finite-rank projection.** For the orthogonal projection `P` onto a
 finite-dimensional subspace `K` and the projection `Q = 1 - P` onto `Kᗮ`,
 `‖P T - T P‖_HS² = ‖Q T P‖_HS² + ‖Q T† P‖_HS²` for every operator `T`: both blocks of the
-commutator have finite rank, so its energy is finite. This is the identity of N. P. Brown's
-Lemma 2.1 (arXiv numbering). -/
+commutator have finite rank, so its energy is finite. This is the Hilbert–Schmidt splitting used
+in the proof of N. P. Brown's Lemma 2.1 (arXiv numbering); the lemma itself, which divides by
+`dim K = Tr(P)`, is `CompletelyPositiveMap.sq_hilbertSchmidtNorm_commutator_div_finrank`. -/
 theorem sq_hilbertSchmidtNorm_commutator_starProjection (T : E →L[𝕜] E) (K : Submodule 𝕜 E)
     [FiniteDimensional 𝕜 K] :
     (K.starProjection * T - T * K.starProjection).hilbertSchmidtNorm ^ 2 =
