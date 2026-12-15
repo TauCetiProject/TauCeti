@@ -97,6 +97,7 @@ theorem symm_symm (φ : X.PartialIso Y) : φ.symm.symm = φ := rfl
 /-- The partial map of a partial isomorphism over `S` is an `S`-partial map. -/
 theorem IsOver.toPartialMap {S : Scheme.{u}} {sX : X ⟶ S} {sY : Y ⟶ S} {φ : X.PartialIso Y}
     (hφ : φ.IsOver sX sY) : φ.toPartialMap.IsOver sX sY :=
+  -- The partial map has domain `φ.source` and morphism `φ.iso.hom ≫ φ.target.ι` by definition.
   ⟨(Category.assoc _ _ _).trans hφ⟩
 
 /-- The rational map of a partial isomorphism over `S` is an `S`-rational map. -/

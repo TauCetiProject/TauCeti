@@ -95,7 +95,29 @@ end InteriorIso
 
 section TwoSided
 
-variable {X' X S : Scheme.{u}} (sX' : X' ⟶ S) (sX : X ⟶ S)
+variable {X' X : Scheme.{u}}
+
+/-- Lift the restriction of `P.hom` to the open on which `Q.hom` maps back into `P.domain`. -/
+private noncomputable def liftRestrict {P : X'.PartialMap X} {Q : X.PartialMap X'}
+    (hPQ : (P.hom ∣_ Q.domain) ≫ Q.hom = (P.hom ⁻¹ᵁ Q.domain).ι ≫ P.domain.ι) :
+    (P.hom ⁻¹ᵁ Q.domain).toScheme ⟶ (Q.hom ⁻¹ᵁ P.domain).toScheme :=
+  IsOpenImmersion.lift (Q.hom ⁻¹ᵁ P.domain).ι (P.hom ∣_ Q.domain)
+    (range_morphismRestrict_subset_of_comp_eq hPQ)
+
+@[reassoc]
+private theorem liftRestrict_ι {P : X'.PartialMap X} {Q : X.PartialMap X'}
+    (hPQ : (P.hom ∣_ Q.domain) ≫ Q.hom = (P.hom ⁻¹ᵁ Q.domain).ι ≫ P.domain.ι) :
+    liftRestrict hPQ ≫ (Q.hom ⁻¹ᵁ P.domain).ι = P.hom ∣_ Q.domain :=
+  IsOpenImmersion.lift_fac _ _ _
+
+private theorem liftRestrict_comp {P : X'.PartialMap X} {Q : X.PartialMap X'}
+    (hPQ : (P.hom ∣_ Q.domain) ≫ Q.hom = (P.hom ⁻¹ᵁ Q.domain).ι ≫ P.domain.ι)
+    (hQP : (Q.hom ∣_ P.domain) ≫ P.hom = (Q.hom ⁻¹ᵁ P.domain).ι ≫ Q.domain.ι) :
+    liftRestrict hPQ ≫ liftRestrict hQP = 𝟙 _ := by
+  rw [← cancel_mono ((P.hom ⁻¹ᵁ Q.domain).ι ≫ P.domain.ι)]
+  simp only [Category.assoc, liftRestrict_ι_assoc, morphismRestrict_ι, hPQ, Category.id_comp]
+
+variable {S : Scheme.{u}} (sX' : X' ⟶ S) (sX : X ⟶ S)
   [IsReduced X'] [IsSeparated sX'] [IsReduced X] [IsSeparated sX]
 
 private theorem restriction_comp_eq_of_partialIso (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX)
@@ -125,25 +147,19 @@ noncomputable def PartialIso.isoOnPreimageDomainOver (φ : X'.PartialIso X) (hφ
     ((φ.toRationalMap.toPartialMapOver sX' sX).hom ⁻¹ᵁ
       (φ.symm.toRationalMap.toPartialMapOver sX sX').domain).toScheme ≅
     ((φ.symm.toRationalMap.toPartialMapOver sX sX').hom ⁻¹ᵁ
-      (φ.toRationalMap.toPartialMapOver sX' sX).domain).toScheme := by
-  set P := φ.toRationalMap.toPartialMapOver sX' sX
-  set Q := φ.symm.toRationalMap.toPartialMapOver sX sX'
-  have : φ.symm.symm.toRationalMap.IsOver sX' sX := ‹_›
-  have hPQ : (P.hom ∣_ Q.domain) ≫ Q.hom = (P.hom ⁻¹ᵁ Q.domain).ι ≫ P.domain.ι :=
+      (φ.toRationalMap.toPartialMapOver sX' sX).domain).toScheme :=
+  let P := φ.toRationalMap.toPartialMapOver sX' sX
+  let Q := φ.symm.toRationalMap.toPartialMapOver sX sX'
+  let hPQ : (P.hom ∣_ Q.domain) ≫ Q.hom = (P.hom ⁻¹ᵁ Q.domain).ι ≫ P.domain.ι :=
     restriction_comp_eq_of_partialIso sX' sX φ hφ
-  have hQP : (Q.hom ∣_ P.domain) ≫ P.hom = (Q.hom ⁻¹ᵁ P.domain).ι ≫ Q.domain.ι :=
-    restriction_comp_eq_of_partialIso sX sX' φ.symm hφ.symm
-  have hrange1 := range_morphismRestrict_subset_of_comp_eq hPQ
-  have hrange2 := range_morphismRestrict_subset_of_comp_eq hQP
-  let f := IsOpenImmersion.lift (Q.hom ⁻¹ᵁ P.domain).ι (P.hom ∣_ Q.domain) hrange1
-  let g := IsOpenImmersion.lift (P.hom ⁻¹ᵁ Q.domain).ι (Q.hom ∣_ P.domain) hrange2
-  have hfι : f ≫ (Q.hom ⁻¹ᵁ P.domain).ι = P.hom ∣_ Q.domain := IsOpenImmersion.lift_fac _ _ _
-  have hgι : g ≫ (P.hom ⁻¹ᵁ Q.domain).ι = Q.hom ∣_ P.domain := IsOpenImmersion.lift_fac _ _ _
-  refine ⟨f, g, ?_, ?_⟩
-  · rw [← cancel_mono ((P.hom ⁻¹ᵁ Q.domain).ι ≫ P.domain.ι), Category.id_comp, Category.assoc f g,
-      reassoc_of% hgι, morphismRestrict_ι, ← Category.assoc f, hfι, hPQ]
-  · rw [← cancel_mono ((Q.hom ⁻¹ᵁ P.domain).ι ≫ Q.domain.ι), Category.id_comp, Category.assoc g f,
-      reassoc_of% hfι, morphismRestrict_ι, ← Category.assoc g, hgι, hQP]
+  let hQP : (Q.hom ∣_ P.domain) ≫ P.hom = (Q.hom ⁻¹ᵁ P.domain).ι ≫ Q.domain.ι := by
+    have : φ.symm.symm.toRationalMap.IsOver sX' sX := by
+      simpa only [PartialIso.symm_symm] using ‹φ.toRationalMap.IsOver sX' sX›
+    exact restriction_comp_eq_of_partialIso sX sX' φ.symm hφ.symm
+  { hom := liftRestrict hPQ
+    inv := liftRestrict hQP
+    hom_inv_id := liftRestrict_comp hPQ hQP
+    inv_hom_id := liftRestrict_comp hQP hPQ }
 
 /-- The forward map is the restriction of the maximal representative of `φ`. -/
 @[reassoc (attr := simp)]
@@ -151,9 +167,8 @@ theorem PartialIso.isoOnPreimageDomainOver_hom_ι (φ : X'.PartialIso X) (hφ : 
     [φ.toRationalMap.IsOver sX' sX] [φ.symm.toRationalMap.IsOver sX sX'] :
     let P := φ.toRationalMap.toPartialMapOver sX' sX
     let Q := φ.symm.toRationalMap.toPartialMapOver sX sX'
-    (φ.isoOnPreimageDomainOver sX' sX hφ).hom ≫ (Q.hom ⁻¹ᵁ P.domain).ι = P.hom ∣_ Q.domain := by
-  dsimp only [PartialIso.isoOnPreimageDomainOver]
-  exact IsOpenImmersion.lift_fac _ _ _
+    (φ.isoOnPreimageDomainOver sX' sX hφ).hom ≫ (Q.hom ⁻¹ᵁ P.domain).ι = P.hom ∣_ Q.domain :=
+  liftRestrict_ι (restriction_comp_eq_of_partialIso sX' sX φ hφ)
 
 /-- The inverse map is the restriction of the maximal representative of `φ.symm`. -/
 @[reassoc (attr := simp)]
@@ -162,8 +177,9 @@ theorem PartialIso.isoOnPreimageDomainOver_inv_ι (φ : X'.PartialIso X) (hφ : 
     let P := φ.toRationalMap.toPartialMapOver sX' sX
     let Q := φ.symm.toRationalMap.toPartialMapOver sX sX'
     (φ.isoOnPreimageDomainOver sX' sX hφ).inv ≫ (P.hom ⁻¹ᵁ Q.domain).ι = Q.hom ∣_ P.domain := by
-  dsimp only [PartialIso.isoOnPreimageDomainOver]
-  exact IsOpenImmersion.lift_fac _ _ _
+  have : φ.symm.symm.toRationalMap.IsOver sX' sX := by
+    simpa only [PartialIso.symm_symm] using ‹φ.toRationalMap.IsOver sX' sX›
+  exact liftRestrict_ι (restriction_comp_eq_of_partialIso sX sX' φ.symm hφ.symm)
 
 end TwoSided
 

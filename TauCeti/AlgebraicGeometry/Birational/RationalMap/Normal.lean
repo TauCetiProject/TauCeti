@@ -19,21 +19,22 @@ import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 Let `X'` and `X` be schemes over a base scheme `S`, with `X'` locally Noetherian, normal, and
 integral, and `X` universally closed, locally of finite type, and separated over `S`. By the
-valuative criterion of properness, any `S`-rational map `f : X' ⤏ X` extends to a neighbourhood of
-every point of `X'` whose local ring is a valuation ring, in particular every point of codimension
-one (`AlgebraicGeometry.Scheme.RationalMap.mem_domainOver_of_coheight_eq_one`). Consequently, the
-relative maximal representative `f.toPartialMapOver` is defined on an open subscheme
+existence part of the valuative criterion, any `S`-rational map `f : X' ⤏ X` extends to a
+neighbourhood of every point of `X'` whose local ring is a valuation ring, in particular every
+point of codimension one (`AlgebraicGeometry.Scheme.RationalMap.mem_domainOver_of_coheight_eq_one`).
+The relative maximal representative `f.toPartialMapOver` is therefore defined on an open subscheme
 `V' = f.domainOver sX' sX` whose complement has codimension at least two
 (`AlgebraicGeometry.Scheme.RationalMap.two_le_coheight_of_notMem_domainOver`), and on a normal
 Noetherian surface this indeterminacy locus is a finite set of closed points.
 
 When `f` arises from an `S`-isomorphism `φ : U' ≅ U` between dense opens `U' ⊆ X'` and `U ⊆ X`
-and `X'` is also separated over `S`, the inverse `φ⁻¹ : U ⟶ U'` forces the extended morphism
-`φExt : V' ⟶ X` to satisfy `φExt⁻¹(U) = U'`, equivalently `φExt⁻¹(X \ U) = V' ∩ (X' \ U')`, and
-to restrict to an isomorphism `φExt⁻¹(U) ≅ U` (`exists_extension_of_interiorIso`). This is the
-extension lemma used to pull back logarithmic forms between proper normal crossing compactifications
-of a common interior (Deligne, *Théorie de Hodge II*, Théorème (3.2.5) (ii); Hacking–Keel,
-*Mirror symmetry and cluster algebras*, Remark 2-2).
+with `X'` also separated over `S` and `X` irreducible, the inverse `φ⁻¹ : U ⟶ U'` forces the
+extension `φExt : V' ⟶ X` to satisfy `φExt⁻¹(U) = U'`, equivalently
+`φExt⁻¹(X \ U) = V' ∩ (X' \ U')`, and to restrict to an isomorphism `φExt⁻¹(U) ≅ U`
+(`exists_extension_of_iso_of_nonempty_opens`).
+This extension lemma is used to pull back logarithmic forms between proper normal crossing
+compactifications of a common interior (Deligne, *Théorie de Hodge II*, Théorème (3.2.5) (ii)
+and Hacking–Keel, *Mirror symmetry and cluster algebras*, Remark 2-2).
 
 ## Main results
 
@@ -44,14 +45,16 @@ of a common interior (Deligne, *Théorie de Hodge II*, Théorème (3.2.5) (ii); 
 * `AlgebraicGeometry.Scheme.RationalMap.finite_compl_domainOver` and
   `AlgebraicGeometry.Scheme.RationalMap.finite_compl_domain`: on a normal Noetherian surface, the
   indeterminacy locus is finite and consists of closed points.
-* `AlgebraicGeometry.Scheme.exists_extension_of_interiorIso`: extension of an interior isomorphism
+* `AlgebraicGeometry.Scheme.exists_extension_of_iso_of_nonempty_opens`: extension of an isomorphism
   `U' ≅ U` to an open `V' ⊆ X'` with codimension-at-least-two complement, preserving the interior
   and its complement.
 
 ## References
 
-* [The Stacks Project, Tag 0BX6](https://stacks.math.columbia.edu/tag/0BX6) (extension from
-  valuation rings).
+* [The Stacks Project, Tag 01KF](https://stacks.math.columbia.edu/tag/01KF) (valuative criterion
+  for universal closedness).
+* [The Stacks Project, Tag 0BX6](https://stacks.math.columbia.edu/tag/0BX6) (spreading out
+  morphisms from local rings).
 * [The Stacks Project, Tag 0A1Y](https://stacks.math.columbia.edu/tag/0A1Y) (maximal representative
   of a rational map).
 * R. Hartshorne, *Algebraic Geometry*, Theorem II.4.7 and Lemma V.5.1.
@@ -79,7 +82,6 @@ variable {X Y S : Scheme.{u}} {sX : X ⟶ S} {sY : Y ⟶ S} [IsIntegral X]
 
 /-- Every point whose local ring is a valuation ring lies in the relative domain of definition of
 an `S`-rational map into a universally closed, locally of finite type `S`-scheme. -/
-@[stacks 0BX6 "relative rational map domain"]
 theorem RationalMap.mem_domainOver_of_valuationRing (x : X) [ValuationRing (X.presheaf.stalk x)] :
     x ∈ f.domainOver sX sY := by
   obtain ⟨g, hx, hover, hff⟩ :=
@@ -191,13 +193,14 @@ variable {X' X S : Scheme.{u}} (sX' : X' ⟶ S) (sX : X ⟶ S)
 /-- **Extension of an interior isomorphism across codimension two** (Deligne *Théorie de Hodge II*
 (3.2.5) (ii); Hacking–Keel Remark 2-2): given an `S`-isomorphism `e : U' ≅ U` between nonempty
 opens of `X'` and `X`, with `X'` locally Noetherian normal integral and separated over `S`, and `X`
-universally closed, locally of finite type and separated over `S`, `e` extends to an `S`-morphism
-`φExt : V' ⟶ X` on an open `V' ≥ U'` whose complement has codimension at least two, such that
-`φExt⁻¹(U) = V'.ι⁻¹(U')`, `φExt⁻¹(X \ U) = V' ∩ (X' \ U')`, and `φExt ∣_ U` is an isomorphism. -/
-theorem exists_extension_of_interiorIso [IsIntegral X'] [IsLocallyNoetherian X']
+irreducible, universally closed, locally of finite type and separated over `S`, `e` extends to an
+`S`-morphism `φExt : V' ⟶ X` on an open `V' ≥ U'` whose complement has codimension at least two,
+such that `φExt⁻¹(U) = V'.ι⁻¹(U')`, `φExt⁻¹(X \ U) = V' ∩ (X' \ U')`, and `φExt ∣_ U` is an
+isomorphism. -/
+theorem exists_extension_of_iso_of_nonempty_opens [IsIntegral X'] [IsLocallyNoetherian X']
     [IsNormalScheme X'] [IsSeparated sX'] [IrreducibleSpace X] [UniversallyClosed sX]
     [LocallyOfFiniteType sX] [IsSeparated sX] {U' : X'.Opens}
-    (hU' : (U' : Set X').Nonempty) {U : X.Opens} (hU : (U : Set X).Nonempty)
+    (hU' : (U' : Set X').Nonempty) {U : X.Opens}
     (e : U'.toScheme ≅ U.toScheme) (he : e.hom ≫ U.ι ≫ sX = U'.ι ≫ sX') :
     ∃ (V' : X'.Opens) (hU'V' : U' ≤ V') (φExt : V'.toScheme ⟶ X),
       (∀ x : X', x ∉ V' → 2 ≤ Order.coheight x) ∧
@@ -206,10 +209,13 @@ theorem exists_extension_of_interiorIso [IsIntegral X'] [IsLocallyNoetherian X']
       φExt ⁻¹ᵁ U = V'.ι ⁻¹ᵁ U' ∧
       φExt.base ⁻¹' (U : Set X)ᶜ = V'.ι.base ⁻¹' (U' : Set X')ᶜ ∧
       IsIso (φExt ∣_ U) := by
+  have hU : (U : Set X).Nonempty := by
+    obtain ⟨x, hx⟩ := hU'
+    exact ⟨_, (e.hom ⟨x, hx⟩).property⟩
   let φ : X'.PartialIso X :=
     ⟨U', U'.isOpen.dense hU', U, U.isOpen.dense hU, e⟩
-  have hφ : φ.IsOver sX' sX := by
-    simpa [PartialIso.IsOver, Category.assoc] using he
+  -- The projections of the partial isomorphism constructed above reduce to `e`, `U'` and `U`.
+  have hφ : φ.IsOver sX' sX := he
   have := hφ.toRationalMap
   set P := φ.toRationalMap.toPartialMapOver sX' sX
   have hUV : U' ≤ P.domain := φ.source_le_toPartialMapOver_domain sX' sX hφ

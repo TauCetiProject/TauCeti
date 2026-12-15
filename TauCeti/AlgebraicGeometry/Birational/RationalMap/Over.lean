@@ -293,14 +293,12 @@ theorem RationalMap.toRationalMap_toPartialMapOver [IsReduced X] (sX : X ⟶ S) 
     [IsSeparated sY] (f : X ⤏ Y) [f.IsOver sX sY] :
     (f.toPartialMapOver sX sY).toRationalMap = f := by
   obtain ⟨g, _, rfl⟩ := f.exists_partialMap_over sX sY
-  rw [← (g.toRationalMap.toPartialMapOver sX sY).restrict_toRationalMap
-    g.domain g.dense_domain ((g.le_domainOver_toRationalMap sX sY).trans_eq
-      (g.toRationalMap.toPartialMapOver_domain sX sY).symm)]
-  congr 1
-  refine PartialMap.ext _ _ rfl ?_
-  dsimp only [PartialMap.restrict]
-  rw [Scheme.isoOfEq_rfl, Iso.refl_hom, Category.id_comp]
-  exact PartialMap.toPartialMapOver_toRationalMap_restrict sX sY g
+  have h : g.domain ≤ (g.toRationalMap.toPartialMapOver sX sY).domain := by
+    rw [RationalMap.toPartialMapOver_domain]
+    exact g.le_domainOver_toRationalMap sX sY
+  rw [PartialMap.toRationalMap_eq_iff,
+    PartialMap.equiv_iff_of_isSeparated_of_le sX sY g.dense_domain h le_rfl]
+  exact (g.toPartialMapOver_toRationalMap_restrict sX sY).trans g.restrict_id_hom.symm
 
 /-- At the generic point of an integral scheme, `f.toPartialMapOver sX sY` agrees with
 `f.fromFunctionField`. -/
@@ -327,18 +325,14 @@ representing `S`-partial map equals `(f.toPartialMapOver sX sY).hom`. -/
 theorem RationalMap.eq_toPartialMapOver_hom_of_restrict [IsReduced X] (sX : X ⟶ S) (sY : Y ⟶ S)
     [IsSeparated sY] {f : X ⤏ Y} [f.IsOver sX sY] (P : X.PartialMap Y) [P.IsOver sX sY]
     (hP : P.toRationalMap = f)
+    (h : P.domain ≤ (f.toPartialMapOver sX sY).domain)
     {g : (f.toPartialMapOver sX sY).domain.toScheme ⟶ Y}
     (hg : g ≫ sY = (f.toPartialMapOver sX sY).domain.ι ≫ sX)
-    (hext : X.homOfLE ((hP ▸ P.le_domainOver_toRationalMap sX sY).trans_eq
-      (f.toPartialMapOver_domain sX sY).symm) ≫ g = P.hom) :
+    (hext : X.homOfLE h ≫ g = P.hom) :
     g = (f.toPartialMapOver sX sY).hom := by
-  have : IsDominant (X.homOfLE ((hP ▸ P.le_domainOver_toRationalMap sX sY).trans_eq
-      (f.toPartialMapOver_domain sX sY).symm)) :=
-    Opens.isDominant_homOfLE P.dense_domain _
-  refine ext_of_isDominant_of_isSeparated sY ?_
-    (X.homOfLE ((hP ▸ P.le_domainOver_toRationalMap sX sY).trans_eq
-      (f.toPartialMapOver_domain sX sY).symm)) ?_
+  have := Opens.isDominant_homOfLE P.dense_domain h
+  refine ext_of_isDominant_of_isSeparated sY ?_ (X.homOfLE h) ?_
   · rw [hg, (f.toPartialMapOver sX sY).over sX sY]
-  · rw [hext, P.homOfLE_comp_toPartialMapOver_hom sX sY hP _]
+  · rw [hext, P.homOfLE_comp_toPartialMapOver_hom sX sY hP h]
 
 end AlgebraicGeometry.Scheme

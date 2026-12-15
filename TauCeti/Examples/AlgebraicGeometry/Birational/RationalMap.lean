@@ -33,7 +33,7 @@ namespace TauCeti.Examples
 /-- **Properness cannot be dropped:** on `𝔸¹_k = Spec k[X]` over a field `k`, the origin `(X)`
 has codimension one yet lies outside the domain of definition of the rational map `𝔸¹_k ⤏ 𝔾_{m,k}`
 induced by the inclusion `D(X) ≅ Spec k[X, X⁻¹]`. -/
-theorem notMem_domain_affineLine_to_gm (k : Type u) [Field k] :
+theorem coheight_eq_one_and_notMem_domain_affineLine_to_gm (k : Type u) [Field k] :
     let A := CommRingCat.of (Polynomial k)
     let B := CommRingCat.of (Localization.Away (Polynomial.X : Polynomial k))
     let origin : Spec A :=
