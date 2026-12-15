@@ -87,7 +87,7 @@ theorem isMulTorsionFree_of_isReduced_monoidAlgebra_of_connectedSpace
     have havg := isIdempotentElem_groupAlgebraSubgroupAverage k P
     rcases havg.eq_zero_or_eq_one_of_preconnectedSpace with hzero | hone
     · exact groupAlgebraSubgroupAverage_ne_zero k P
-        (by simpa only [hcard] using hchar) hzero
+        (by simpa only [hcard] using Ne.isUnit hchar) hzero
     · exact groupAlgebraSubgroupAverage_ne_one k P ⟨y, Subgroup.mem_zpowers y⟩ hy_ne_one hone
 
 /-! ### Connectedness of a `p`-torsion group algebra in characteristic `p`

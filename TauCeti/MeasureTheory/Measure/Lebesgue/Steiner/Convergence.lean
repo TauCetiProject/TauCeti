@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
 public import TauCeti.Analysis.BoundedVariation.Perimeter
+import TauCeti.MeasureTheory.Integral.Lebesgue.Radial
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Ball
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Moment
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Perimeter
@@ -313,6 +314,12 @@ private theorem lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {O : Set (
     ∫⁻ x in F, ENNReal.ofReal (‖x‖ ^ 2) ≤
       ∫⁻ x in steinerSymmetrization e he F, ENNReal.ofReal (‖x‖ ^ 2) := by
   let M : Set E → ℝ≥0∞ := fun t => ∫⁻ x in t, ENNReal.ofReal (‖x‖ ^ 2)
+  have hbound {u : Set E} (hu : u ⊆ ball 0 R) (v : Set E) :
+      M u ≤ M v + ENNReal.ofReal (R ^ 2) * volume (u ∆ v) := by
+    refine (lintegral_norm_pow_le_add_of_sdiff_subset_closedBall v
+      (sdiff_subset.trans (hu.trans ball_subset_closedBall))).trans ?_
+    gcongr
+    exact subset_union_left
   -- The second moment is `R²`-Lipschitz, so its value at `F` is at most the infimum.
   have hclim : Tendsto (fun j => ENNReal.ofReal (R ^ 2) * volume (t j ∆ F)) atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul hlim (Or.inr ENNReal.ofReal_ne_top)
@@ -321,7 +328,7 @@ private theorem lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {O : Set (
     rw [add_zero] at h
     refine ge_of_tendsto' h fun j => ?_
     rw [symmDiff_comm]
-    exact lintegral_norm_sq_le_add_of_subset_closedBall _ (hFR.trans ball_subset_closedBall)
+    exact hbound hFR (t j)
   -- Symmetrizing along the sequence stays in `O`, and `S_e` contracts symmetric differences.
   have h := hclim.const_add (M (steinerSymmetrization e he F))
   rw [add_zero] at h
@@ -330,8 +337,7 @@ private theorem lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {O : Set (
         sInf_le (mem_image_of_mem M (hOS _ (htO j)))
     _ ≤ M (steinerSymmetrization e he F) + ENNReal.ofReal (R ^ 2) *
           volume (steinerSymmetrization e he (t j) ∆ steinerSymmetrization e he F) :=
-        lintegral_norm_sq_le_add_of_subset_closedBall _
-          ((hOR _ (hOS _ (htO j))).trans ball_subset_closedBall)
+        hbound (hOR _ (hOS _ (htO j))) _
     _ ≤ M (steinerSymmetrization e he F) + ENNReal.ofReal (R ^ 2) * volume (t j ∆ F) := by
         gcongr _ + _ * ?_
         exact volume_steinerSymmetrization_symmDiff_le e he (hOm _ (htO j)) hFm
@@ -362,10 +368,9 @@ private theorem exists_volume_ball_eq_and_forall_exists_lt {𝒞 : Set (Set E)} 
       exists_iterateSteinerSymmetrization_add_eq e' he' n (fun _ => e) fun _ => he
     exact ⟨e'', he'', n + 1, h s 1⟩
   obtain ⟨e₀, he₀⟩ := exists_norm_eq E zero_le_one
-  have hsO : s ∈ O := ⟨fun _ => e₀, fun _ => he₀, 0, rfl⟩
+  have hO : O.Nonempty := ⟨s, fun _ => e₀, fun _ => he₀, 0, rfl⟩
   -- Take a minimizing sequence `t k` of the second moment on `O`.
-  obtain ⟨u, -, hu, huO⟩ := exists_seq_tendsto_sInf (S := M '' O) ⟨M s, s, hsO, rfl⟩
-    (OrderBot.bddBelow _)
+  obtain ⟨u, -, hu, huO⟩ := exists_seq_tendsto_sInf (hO.image M) (OrderBot.bddBelow _)
   choose t htO htM using huO
   -- By compactness a subsequence converges in measure to some `F ⊆ ball 0 R`.
   obtain ⟨F₀, hF₀m, φ, hφ, hconv⟩ := exists_subseq_tendsto_measure_symmDiff_inter_of_perimeter_le
@@ -375,23 +380,18 @@ private theorem exists_volume_ball_eq_and_forall_exists_lt {𝒞 : Set (Set E)} 
   have hFm : NullMeasurableSet F volume := (hF₀m.inter measurableSet_ball).nullMeasurableSet
   have hFR : F ⊆ ball 0 R := inter_subset_right
   have hlim : Tendsto (fun j => volume (t (φ j) ∆ F)) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (hconv (closedBall 0 R) (isCompact_closedBall 0 R) (subset_univ _)) (fun _ => zero_le)
-      fun j => measure_mono ?_
-    -- Since `t (φ j) ⊆ ball 0 R`, cutting `F₀` by the ball cuts the symmetric difference by it.
-    calc t (φ j) ∆ F = (t (φ j) ∆ F₀) ∩ ball 0 R := by
-          rw [inter_symmDiff_distrib_right, inter_eq_left.2 (hR _ (hO𝒞 (htO (φ j))))]
-      _ ⊆ (t (φ j) ∆ F₀) ∩ closedBall 0 R := inter_subset_inter_right _ ball_subset_closedBall
-  -- The limit has the volume of `s`.
-  have hvol (k : ℕ) : volume (t k) = volume s := by
-    obtain ⟨e, he, n, hn⟩ := htO k
+    have hc := hconv (closedBall 0 R) (isCompact_closedBall 0 R) (subset_univ _)
+    refine tendsto_const_nhds.squeeze hc (fun _ => zero_le) fun j => measure_mono ?_
+    -- Cutting the symmetric difference by the ball leaves the approximant unchanged.
+    refine Subset.trans ?_ (inter_subset_inter_right _ ball_subset_closedBall)
+    rw [inter_symmDiff_distrib_right, inter_eq_left.2 (hR _ (hO𝒞 (htO (φ j))))]
+  have hFvol : volume F = volume s := by
+    refine MeasureTheory.measure_eq_of_tendsto_measure_symmDiff (.of_forall fun j => ?_) hlim
+    obtain ⟨e, he, n, hn⟩ := htO (φ j)
     rw [← hn, volume_iterateSteinerSymmetrization e he (hm s hs)]
-  have hFvol : volume F = volume s :=
-    MeasureTheory.measure_eq_of_tendsto_measure_symmDiff (Eventually.of_forall fun j => hvol (φ j))
-      hlim
   have hFfin : volume F ≠ ∞ := ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hFR)
   have hMfin : M F ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hFfin)
-    (lintegral_norm_sq_le_mul_of_subset_closedBall (hFR.trans ball_subset_closedBall))
+    (lintegral_norm_pow_le_mul_of_subset_closedBall (hFR.trans ball_subset_closedBall))
   -- Hence every symmetrization fixes `F` up to a null set, and `F` is a centered ball.
   have hfix (e : E) (he : ‖e‖ = 1) : steinerSymmetrization e he F =ᵐ[volume] F :=
     ((lintegral_norm_sq_steinerSymmetrization_eq_iff e he hFm hMfin).1
@@ -403,8 +403,7 @@ private theorem exists_volume_ball_eq_and_forall_exists_lt {𝒞 : Set (Set E)} 
   refine ⟨r, by rw [← measure_congr hr, hFvol], fun ε hε => ?_⟩
   obtain ⟨j, hj⟩ := (hlim.eventually (gt_mem_nhds hε)).exists
   obtain ⟨e, he, n, hn⟩ := htO (φ j)
-  refine ⟨e, he, n, ?_⟩
-  rwa [hn, ← measure_congr (EventuallyEqSet.rfl.symmDiff hr)]
+  exact ⟨e, he, n, by rwa [hn, ← measure_congr (EventuallyEqSet.rfl.symmDiff hr)]⟩
 
 /-- **Convergence of successive Steiner symmetrizations to a ball.** Let `𝒞` be a family of
 null-measurable subsets of a fixed ball `ball 0 R`, with perimeters at most `C`, closed under
