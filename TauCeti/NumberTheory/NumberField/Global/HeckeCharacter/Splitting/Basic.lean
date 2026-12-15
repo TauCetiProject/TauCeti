@@ -17,7 +17,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!
 # Splitting characters of a CM field
@@ -222,11 +221,8 @@ open scoped ComplexConjugate in
 and infinite part `1`, `υ(conj x) = conj υ(x)`, as `υ` is unitary and inverted by conjugation. -/
 theorem finitePart_star (hυ : υ.IsSplitting Φ) (x : (FiniteAdeleRing (𝓞 E) E)ˣ) :
     (υ.finitePart (star x) : ℂ) = conj (υ.finitePart x : ℂ) := by
-  have h_conj : IdeleGroup.ofFiniteIdele (𝓞 E) E (star x) =
-      complexConj E • IdeleGroup.ofFiniteIdele (𝓞 E) E x := by
-    rw [← units_map_finiteAdeleGaloisAction_complexConj, ofFiniteIdele_map_finiteAdeleGaloisAction]
   simp only [finitePart_apply]
-  rw [h_conj, ← ideleClass_smul_mk, hυ.apply_conj, Units.val_inv_eq_inv_val,
+  rw [ofFiniteIdele_star, ← ideleClass_smul_mk, hυ.apply_conj, Units.val_inv_eq_inv_val,
     Complex.inv_eq_conj (hυ.norm_apply _)]
 
 section NormPow
