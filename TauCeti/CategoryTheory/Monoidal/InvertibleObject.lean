@@ -24,7 +24,7 @@ an object `Y` with `X ⊗ Y ≅ 𝟙_ C` and `Y ⊗ X ≅ 𝟙_ C`, and their is
 of the monoid structure of Mathlib's `CategoryTheory.Skeleton C`, through whose group of units
 Mathlib defines the Picard group `CommRing.Pic` of a commutative ring. Examples are line bundles
 among quasicoherent sheaves, and the shifts `𝟙[n]` of the unit in a derived category with its
-derived tensor product, which are the dualizing objects of duality theories.
+derived tensor product.
 
 ## Tensoring with an object with a tensor inverse
 
