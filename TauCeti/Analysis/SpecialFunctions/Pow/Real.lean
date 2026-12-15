@@ -186,6 +186,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_mul_rpow_neg_pow_of_rpow_mul_le`: `x ≤ K (b ^ (-s)) ^ j` when `b ^ (s j) x ≤ K` and
   `0 < b`.
 * `Real.rpow_le_rpow_abs`: `x ^ a ≤ R ^ |a|` for `0 ≤ x`, `x ≤ R` and `x⁻¹ ≤ R`.
+* `Real.rpow_le_rpow_abs_mul_rpow`: `a ^ p ≤ L ^ |p| b ^ p` for positive `a`, `b` with
+  `a ≤ L b` and `b ≤ L a`, and every real `p`.
 * `Real.rpow_le_one_add`: `x ^ y ≤ 1 + x` for `0 ≤ x` and `0 ≤ y ≤ 1`.
 * `Real.image_rpow_Ioo_zero_one`: a positive power maps the open unit interval onto itself.
 * `Real.tendsto_pow_div_mul_sub_pow_atTop`: `D ^ n / (n ω (D ^ n - ρ ^ n)) → (n ω)⁻¹` as `D → ∞`.
@@ -512,6 +514,14 @@ theorem rpow_le_rpow_abs {x R : ℝ} (hx : 0 ≤ x) (hxR : x ≤ R) (hinvR : x�
   · calc x ^ a = x⁻¹ ^ (-a) := by rw [← rpow_neg_eq_inv_rpow, neg_neg]
          _ ≤ R ^ (-a) := rpow_le_rpow (inv_nonneg.mpr hx) hinvR (neg_nonneg.mpr ha.le)
          _ = R ^ |a| := by rw [abs_of_neg ha]
+
+/-- Comparable positive numbers have comparable real powers: if `a ≤ L b` and `b ≤ L a` for
+positive `a` and `b`, then `a ^ p ≤ L ^ |p| b ^ p` for every real exponent `p`. -/
+theorem rpow_le_rpow_abs_mul_rpow {a b L : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a ≤ L * b)
+    (hba : b ≤ L * a) (p : ℝ) : a ^ p ≤ L ^ |p| * b ^ p := by
+  have h := Real.rpow_le_rpow_abs (div_pos ha hb).le ((div_le_iff₀ hb).2 hab)
+    (by rwa [inv_div, div_le_iff₀ ha]) p
+  rwa [Real.div_rpow ha.le hb.le, div_le_iff₀ (Real.rpow_pos_of_pos hb p)] at h
 
 /-- A power of a nonnegative real with exponent in `[0, 1]` is at most `1 + x`: `x ^ y ≤ 1` for
 `x ≤ 1` and `x ^ y ≤ x` for `1 ≤ x`. -/
