@@ -114,6 +114,13 @@ theorem two_mul_rOut_div_rIn_mul {E : Type*} {c : E} (φ : ContDiffBump c) (k : 
   field_simp [φ.rIn_pos.ne']
   ring
 
+/-- Every radius `r` is at most some dyadic dilate `2^N φ.rIn` of the inner radius, so every point
+lies in a ball on which the finite cutoffs of the partition apply. -/
+theorem exists_le_two_pow_mul_rIn {E : Type*} {c : E} (φ : ContDiffBump c) (r : ℝ) :
+    ∃ N : ℕ, r ≤ 2 ^ N * φ.rIn := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (r / φ.rIn) (one_lt_two (α := ℝ))
+  exact ⟨N, ((div_lt_iff₀ φ.rIn_pos).1 hN).le⟩
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section HasContDiffBump
@@ -385,11 +392,10 @@ theorem inhomogeneousLittlewoodPaley_eq_zero_of_lt_of_norm_le {N j : ℕ} (hj : 
 sum having only finitely many nonzero terms. -/
 theorem hasSum_inhomogeneousLittlewoodPaley (ξ : E) :
     HasSum (fun j ↦ φ.inhomogeneousLittlewoodPaley j ξ) 1 := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (‖ξ‖ / φ.rIn) (one_lt_two (α := ℝ))
-  have hN' : ‖ξ‖ ≤ 2 ^ N * φ.rIn := ((div_lt_iff₀ φ.rIn_pos).1 hN).le
-  rw [← φ.sum_inhomogeneousLittlewoodPaley_range_eq_one_of_norm_le hN']
+  obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖ξ‖
+  rw [← φ.sum_inhomogeneousLittlewoodPaley_range_eq_one_of_norm_le hN]
   exact hasSum_sum_of_ne_finset_zero fun j hj =>
-    φ.inhomogeneousLittlewoodPaley_eq_zero_of_lt_of_norm_le (by simpa using hj) hN'
+    φ.inhomogeneousLittlewoodPaley_eq_zero_of_lt_of_norm_le (by simpa using hj) hN
 
 /-- **The tail of the partition.** If `ψₖ ξ ψᵢ ξ = 0` for `i ≥ k + L`, then
 `ψₖ ξ (1 - ∑_{i ≤ N} ψᵢ ξ) = ψₖ ξ ∑_{N < i < k + L} ψᵢ ξ`, since the pieces sum to one. -/
@@ -660,10 +666,9 @@ theorem exists_one_le_mul_sum_sq_inhomogeneousLittlewoodPaley :
 `((2^j)^s ψⱼ ξ)²` are summable. -/
 theorem summable_rpow_mul_inhomogeneousLittlewoodPaley_sq (s : ℝ) (ξ : E) :
     Summable fun j : ℕ ↦ (((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ) ^ 2 := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (‖ξ‖ / φ.rIn) (one_lt_two (α := ℝ))
+  obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖ξ‖
   refine summable_of_ne_finset_zero (s := Finset.range (N + 1)) fun j hj ↦ ?_
-  rw [φ.inhomogeneousLittlewoodPaley_eq_zero_of_lt_of_norm_le
-    (by simpa using hj) ((div_lt_iff₀ φ.rIn_pos).1 hN).le]
+  rw [φ.inhomogeneousLittlewoodPaley_eq_zero_of_lt_of_norm_le (by simpa using hj) hN]
   simp
 
 /-- On the support of `ψⱼ`, `(2^j)^t` is bounded by a constant independent of `j` times
@@ -725,8 +730,8 @@ theorem exists_one_add_norm_sq_rpow_sq_le_mul_tsum_rpow_mul_inhomogeneousLittlew
   set w := (1 + ‖ξ‖ ^ 2) ^ (s / 2)
   -- The squares `ψⱼ ξ ²` sum to at least `1 / L`.
   have hone : 1 ≤ L * ∑' j : ℕ, φ.inhomogeneousLittlewoodPaley j ξ ^ 2 := by
-    obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (‖ξ‖ / φ.rIn) (one_lt_two (α := ℝ))
-    refine (hL N ξ ((div_lt_iff₀ φ.rIn_pos).1 hN).le).trans ?_
+    obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖ξ‖
+    refine (hL N ξ hN).trans ?_
     gcongr
     exact (φ.summable_inhomogeneousLittlewoodPaley_sq ξ).sum_le_tsum _ fun _ _ ↦ sq_nonneg _
   -- Each term `w² ψⱼ ξ ²` is at most `B² ((2^j)^s ψⱼ ξ)²`.

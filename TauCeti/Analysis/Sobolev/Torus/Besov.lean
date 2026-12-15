@@ -333,6 +333,17 @@ theorem memBesov_two_two_iff_memSobolev : MemBesov φ s 2 2 c ↔ MemSobolev s 2
   exact ⟨fun h ↦ (h.mul_left C).of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ (hC c n).2,
     fun h ↦ (h.mul_left C).of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ (hC c n).1⟩
 
+/-- If `f ∈ L²(𝕋ᵈ)` has the Fourier coefficients `f̂(n) = (1 + ‖n‖²)^{s/2} c(n)`, then the frequency
+series `∑ₙ (∑ⱼ (2^{js} ψⱼ(n))²) ‖c(n)‖²` of the weighted `L²` square function converges. -/
+private theorem summable_tsum_sq_rpow_mul_of_mFourierCoeff_eq
+    {f : Lp ℂ 2 (volume : Measure (UnitAddTorus d))}
+    (hf : ∀ n, mFourierCoeff f n = (((1 + ‖latticePoint n‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) * c n) :
+    Summable fun n ↦ (∑' j : ℕ, (2 ^ (s * j) * φ.inhomogeneousLittlewoodPaley j
+      (latticePoint n)) ^ 2) * ‖c n‖ ^ 2 := by
+  obtain ⟨C, -, hC⟩ := exists_tsum_sq_rpow_mul_le_and_sq_le (φ := φ) (s := s)
+  exact ((hasSum_sq_mul_norm_sq_of_mFourierCoeff_eq hf).summable.mul_left C).of_nonneg_of_le
+    (fun n ↦ by positivity) fun n ↦ (hC c n).1
+
 variable (φ) in
 /-- **`H^{s,2}(𝕋ᵈ) ⊆ B^s_{2,2}(𝕋ᵈ)`, quantitatively.** There is `C ≥ 0`, depending only on `φ` and
 `s`, such that if `f ∈ L²(𝕋ᵈ)` has the Fourier coefficients `f̂(n) = (1 + ‖n‖²)^{s/2} c(n)`, then
@@ -345,8 +356,8 @@ theorem exists_tsum_sq_rpow_mul_norm_littlewoodPaleyBlockLp_le_of_mFourierCoeff_
   refine ⟨C, hC0, fun c f hf ↦ ?_⟩
   have hf' := hasSum_sq_mul_norm_sq_of_mFourierCoeff_eq hf
   rw [tsum_sq_rpow_mul_norm_littlewoodPaleyBlockLp, ← hf'.tsum_eq, ← tsum_mul_left]
-  exact Summable.tsum_le_tsum (fun n ↦ (hC c n).1) ((hf'.summable.mul_left C).of_nonneg_of_le
-    (fun n ↦ by positivity) fun n ↦ (hC c n).1) (hf'.summable.mul_left C)
+  exact Summable.tsum_le_tsum (fun n ↦ (hC c n).1)
+    (summable_tsum_sq_rpow_mul_of_mFourierCoeff_eq (φ := φ) hf) (hf'.summable.mul_left C)
 
 variable (φ) in
 /-- **`B^s_{2,2}(𝕋ᵈ) ⊆ H^{s,2}(𝕋ᵈ)`, quantitatively.** There is `C ≥ 0`, depending only on `φ` and
@@ -361,9 +372,7 @@ theorem exists_norm_sq_le_mul_tsum_sq_rpow_mul_norm_littlewoodPaleyBlockLp_of_mF
   refine ⟨C, hC0, fun c f hf ↦ ?_⟩
   have hf' := hasSum_sq_mul_norm_sq_of_mFourierCoeff_eq hf
   rw [tsum_sq_rpow_mul_norm_littlewoodPaleyBlockLp, ← hf'.tsum_eq, ← tsum_mul_left]
-  have hG : Summable fun n ↦ (∑' j : ℕ, (2 ^ (s * j) * φ.inhomogeneousLittlewoodPaley j
-      (latticePoint n)) ^ 2) * ‖c n‖ ^ 2 :=
-    (hf'.summable.mul_left C).of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ (hC c n).1
-  exact hf'.summable.tsum_le_tsum (fun n ↦ (hC c n).2) (hG.mul_left C)
+  exact hf'.summable.tsum_le_tsum (fun n ↦ (hC c n).2)
+    ((summable_tsum_sq_rpow_mul_of_mFourierCoeff_eq (φ := φ) hf).mul_left C)
 
 end TauCeti.UnitAddTorus
