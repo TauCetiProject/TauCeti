@@ -282,7 +282,8 @@ theorem integral_gap_arm (t : ℕ) :
     ∫ ω, gap ν (ω t).1 ∂banditLaw ν π =
       ∑ a, (banditLaw ν π).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) * gap ν a := by
   simpa only [smul_eq_mul] using integral_comp_eq_sum_measureReal_preimage_singleton
-    (μ := banditLaw ν π) (measurable_fst.comp (measurable_pi_apply t)).aemeasurable (gap ν)
+    (μ := banditLaw ν π) (Y := fun ω ↦ (ω t).1)
+    (measurable_fst.comp (measurable_pi_apply t)).aemeasurable (gap ν)
 
 /-- If every arm has a finite mean, the expected gap of the arm of round `t` is the largest mean
 reward minus the expected reward of round `t`. -/
