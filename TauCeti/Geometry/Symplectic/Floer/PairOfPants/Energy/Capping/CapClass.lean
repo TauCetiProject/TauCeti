@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Center
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 
 /-!
 # The energy of the capping family at cap classes of its asymptotic orbits
@@ -50,7 +49,8 @@ The energy cutoff needs no integrability of the energy density: for almost compl
 tamed by the form, the energy density of a Floer solution of the capping family whose symplectic
 area density is integrable over `S` and whose loops along the three ends converge is integrable
 over `S`
-(`integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf_of_tendsto`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation_`
+`single_inf_of_tendsto`).
 
 The constant `B_q + B₀ + B₁ + B_∞` does not depend on the neck length `L > 4`
 (`TauCeti.SmoothTwoForm.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le`),
@@ -109,52 +109,6 @@ variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
-
-omit [I.Boundaryless] [T2Space M] in
-/-- **The energy density of the capping family is integrable.** Plumb the negative plane with
-Hamiltonian `H_q` into the input end `q ≠ ∞` of the pair of pants with period-one `C¹` Hamiltonians
-`H`, on a compact manifold with a nondegenerate two-form `ω`, along a neck of length `L > 4`. Let
-`u` be a `C¹` solution of the Floer equation `(du - X_{K_L})^{0,1} = 0` on `S`, for almost complex
-structures tamed by `ω`, whose symplectic area density is integrable over `S` and whose loops along
-the three ends converge. Then its energy density is integrable over `S`
-(`integrableOn_floerEnergyDensity_of_isComplexLinearMap`): the capped datum is `C¹` on `S × M` and
-`(update H q 0)_r(t) dt` beyond the height `L` of each end `r`. -/
-theorem integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf_of_tendsto
-    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
-    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r))) (hL : 4 < L)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
-    (hA : IntegrableOn (fun z ↦ ω.val (u z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
-      thricePuncturedSphereReal)
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedMFDeriv
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-            (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-            (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
-    (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
-    IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x Complex.I) u) thricePuncturedSphereReal :=
-  hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap (H := update H q 0) (T₀ := L)
-    (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x)
-    (fun r w x hw ↦
-      plumbedPerturbation_single_inf_eq_smul_endAngularForm hq (by linarith) r hw x)
-    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q) hu
-    (by simp_rw [eval₂_mfderiv_stdComplexLine ω]; exact hA)
-    (ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
-      hu.continuousOn)
-    (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn
-      (forall_update_zero (P := fun f ↦ Continuous (uncurry f)) continuous_const
-        (fun r ↦ (hHs r).continuous) q) hγ₀ hγ₁ hγ) hJ hfloer
 
 /-- **The energy identity of the capping family at cap classes of its asymptotic orbits.** Plumb
 the negative plane with Hamiltonian `H_q` into the input end `q ≠ ∞` of the pair of pants with
