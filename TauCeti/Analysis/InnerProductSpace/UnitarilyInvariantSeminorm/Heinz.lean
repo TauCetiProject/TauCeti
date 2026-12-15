@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.FunctionalCalculus
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Basic
-import Mathlib.Tactic.NoncommRing
-import TauCeti.Analysis.InnerProductSpace.BlockSum
+import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.InnerProductSpace.HermitianDilation.KyFan
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Kittaneh
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 import TauCeti.Analysis.Matrix.FunctionalCalculus
@@ -17,30 +18,36 @@ import TauCeti.Analysis.Matrix.FunctionalCalculus
 /-!
 # The Bhatia–Davis and Heinz inequalities
 
-For a unitarily invariant seminorm `N` on the operators of a finite-dimensional inner product
-space, symmetric `P`, `Q` and every `X`, the **Bhatia–Davis inequality**
-`2 N (P X Q) ≤ N (P² X + X Q²)` holds. For `P = Q` and symmetric `X` it is Kittaneh's lemma applied
-to the symmetric product `P · (X P)`, whose real part `(X P · P + P · P X) / 2` is the right side.
-The general case passes to `E × E`: the Hermitian dilation `(u, v) ↦ (X v, X† u)` of `X` is
-symmetric, conjugating it by the block sum `P ⊕ Q` gives the dilation of `P X Q`, and its
-anticommutator with `(P ⊕ Q)²` is the dilation of `P² X + X Q²`. The dilation of `M` has the
-singular values of `M ⊕ M`, so its Ky Fan `2k`-sum is twice the Ky Fan `k`-sum of `M`, and the
+Let `N` be a unitarily invariant seminorm on the linear maps `E → F` between finite-dimensional
+inner product spaces. For symmetric `P` on `F` and `Q` on `E` and every `X : E → F`, the
+**Bhatia–Davis inequality** `2 N (P X Q) ≤ N (P² X + X Q²)` holds. For `E = F`, `P = Q` and
+symmetric `X` it is Kittaneh's lemma: the product `P · (X P)` is symmetric, so its seminorm is at
+most that of the real part `(X P² + P² X) / 2` of the reversed product `(X P) · P`. The general
+case passes to `E × F`: the Hermitian dilation of `X` is symmetric, conjugating it by the block sum
+`Q ⊕ P` gives the dilation of `P X Q`, and its anticommutator with `(Q ⊕ P)²` is the dilation of
+`P² X + X Q²`. The Ky Fan `2k`-sum of a dilation is twice the Ky Fan `k`-sum of the map, and the
 Ky Fan dominance theorem transfers the inequality from the Ky Fan norms to `N`.
 
-The **Heinz inequality** `N (A^t X B^(1-t) + A^(1-t) X B^t) ≤ N (A X + X B)` for positive `A`, `B`
-and `t ∈ [0, 1]` follows. Write `g t` for the left side. The Bhatia–Davis inequality for the factors
-`A^((t-s)/2)`, `B^((t-s)/2)` gives the midpoint inequality `2 g ((s + t)/2) ≤ g s + g t`, and
-`g (1 - t) = g t`. With `M` the supremum of `g` on `[0, 1]` (finite, since the powers `A^s` are
-uniformly bounded), every `g s` is at most `(g 0 + M) / 2`, so `M ≤ g 0 = N (A X + X B)`. No
-continuity of `g` is needed.
+For positive `A` on `F` and `B` on `E`, and every real `c`, the function
+`g t = N (A^(c+t) X B^(c-t) + A^(c-t) X B^(c+t))` is convex on `[-c, c]` and minimal at `t = 0`. The
+Bhatia–Davis inequality for the factors `A^((t-s)/2)`, `B^((t-s)/2)` gives the midpoint inequality
+`2 g ((s + t)/2) ≤ g s + g t`; since `g` is bounded, it is convex, and it is even. The function need
+not be continuous at `±c`: with `0^0 = 1`, the power `B^s` of a singular `B` jumps at `s = 0`.
+
+The **Heinz inequality** `N (A^t X B^(1-t) + A^(1-t) X B^t) ≤ N (A X + X B)` for `t ∈ [0, 1]` is the
+bound of `g` by its value at the ends of the interval, for `c = 1 / 2`.
 
 ## Main results
 
 * `TauCeti.UnitarilyInvariantSeminorm.two_mul_map_comp_comp_le`: the Bhatia–Davis inequality.
-* `TauCeti.UnitarilyInvariantSeminorm.map_heinz_le`: the Heinz inequality for operators, the
-  powers taken in `LinearMap.IsSymmetric.cfc`.
-* `TauCeti.UnitarilyInvariantSeminorm.mat_heinz_le`: the Heinz inequality for matrices, the powers
-  taken in Mathlib's `cfc`. At `t = 1 / 2` it is the Bhatia–Davis inequality
+* `TauCeti.UnitarilyInvariantSeminorm.convexOn_map_heinz`,
+  `TauCeti.UnitarilyInvariantSeminorm.isMinOn_map_heinz`: convexity of the function `g` on `[-c, c]`
+  and its minimum at `0`, the powers taken in `LinearMap.IsSymmetric.cfc`.
+* `TauCeti.UnitarilyInvariantSeminorm.map_heinz_le`: the Heinz inequality for linear maps.
+* `TauCeti.UnitarilyInvariantSeminorm.convexOn_mat_heinz`,
+  `TauCeti.UnitarilyInvariantSeminorm.isMinOn_mat_heinz`,
+  `TauCeti.UnitarilyInvariantSeminorm.mat_heinz_le`: the same for matrices, the powers taken in
+  Mathlib's `cfc`. At `t = 1 / 2` the last one is the Bhatia–Davis inequality
   `2 N (A^(1/2) X B^(1/2)) ≤ N (A X + X B)` for positive semidefinite `A`, `B`.
 
 ## References
@@ -58,8 +65,8 @@ public section
 open LinearMap (adjoint)
 open Module
 
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [FiniteDimensional 𝕜 E]
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
 namespace TauCeti.UnitarilyInvariantSeminorm
 
@@ -78,85 +85,33 @@ private theorem two_mul_map_comp_comp_le_of_isSymmetric (N : UnitarilyInvariantS
   rw [hadj, map_smul_eq_mul, norm_inv, RCLike.norm_ofNat, add_comm, LinearMap.comp_assoc] at h
   linarith
 
-/-- The Hermitian dilation `(u, v) ↦ (M v, M† u)` of `M` on `E × E`. -/
-private noncomputable def dilation (M : E →ₗ[𝕜] E) :
-    WithLp 2 (E × E) →ₗ[𝕜] WithLp 2 (E × E) :=
-  ((M ∘ₗ LinearMap.snd 𝕜 E E).prod (adjoint M ∘ₗ LinearMap.fst 𝕜 E E)).withLpMap 2
-
-private theorem dilation_apply (M : E →ₗ[𝕜] E) (x : WithLp 2 (E × E)) :
-    dilation M x = WithLp.toLp 2 (M (WithLp.ofLp x).2, adjoint M (WithLp.ofLp x).1) := by
-  rw [dilation, LinearMap.coe_withLpMap]
-  rfl
-
-private theorem isSymmetric_dilation (M : E →ₗ[𝕜] E) : (dilation M).IsSymmetric := fun x y ↦ by
-  rw [dilation_apply, dilation_apply, WithLp.prod_inner_apply, WithLp.prod_inner_apply]
-  rw [LinearMap.adjoint_inner_left, LinearMap.adjoint_inner_right, add_comm]
-
-omit [FiniteDimensional 𝕜 E] in
-/-- The block sum `(u, v) ↦ (P u, Q v)`. -/
-private theorem prodMap_withLpMap_apply (P Q : E →ₗ[𝕜] E) (x : WithLp 2 (E × E)) :
-    (P.prodMap Q).withLpMap 2 x = WithLp.toLp 2 (P (WithLp.ofLp x).1, Q (WithLp.ofLp x).2) := by
-  rw [LinearMap.coe_withLpMap]
-  rfl
-
-/-- The dilation of `M` has the singular values of `M ⊕ M`. -/
-private theorem singularValues_dilation (M : E →ₗ[𝕜] E) :
-    (dilation M).singularValues = ((M.prodMap M).withLpMap 2).singularValues := by
-  have hnorm (x : WithLp 2 (E × E)) :
-      ‖dilation M x‖ = ‖((adjoint M).prodMap M).withLpMap 2 x‖ := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), WithLp.prod_norm_sq_eq_of_L2,
-      WithLp.prod_norm_sq_eq_of_L2, dilation_apply, prodMap_withLpMap_apply]
-    simp only [WithLp.toLp_fst, WithLp.toLp_snd]
-    ring
-  rw [LinearMap.singularValues_eq_of_norm_apply_eq hnorm]
-  refine Finsupp.eq_of_antitone_of_ncard_eq (LinearMap.singularValues_antitone _)
-    (LinearMap.singularValues_antitone _) fun s _ ↦ ?_
-  rw [LinearMap.ncard_ofPred_singularValues_prodMap_withLpMap,
-    LinearMap.ncard_ofPred_singularValues_prodMap_withLpMap, LinearMap.singularValues_adjoint]
-
-/-- The Ky Fan sums of the dilation: `K₂ₖ(dilation M) = 2 Kₖ(M)`. -/
-private theorem kyFanSum_dilation (M : E →ₗ[𝕜] E) (k : ℕ) :
-    (dilation M).kyFanSum (2 * k) = 2 * M.kyFanSum k := by
-  rw [LinearMap.kyFanSum_def, singularValues_dilation, ← LinearMap.kyFanSum_def,
-    LinearMap.kyFanSum_prodMap_withLpMap_self]
-
-/-- Conjugating the dilation of `X` by the block sum of symmetric `P` and `Q`. -/
-private theorem comp_dilation_comp {P Q : E →ₗ[𝕜] E} (hP : P.IsSymmetric) (hQ : Q.IsSymmetric)
-    (X : E →ₗ[𝕜] E) :
-    (P.prodMap Q).withLpMap 2 ∘ₗ dilation X ∘ₗ (P.prodMap Q).withLpMap 2 =
-      dilation (P ∘ₗ X ∘ₗ Q) := by
-  have := FiniteDimensional.completeSpace 𝕜 E
-  ext x
-  simp [dilation_apply, LinearMap.adjoint_comp, hP.adjoint_eq, hQ.adjoint_eq]
-
-/-- The anticommutator of the dilation of `X` with the square of the block sum. -/
-private theorem comp_dilation_add_dilation_comp {P Q : E →ₗ[𝕜] E} (hP : P.IsSymmetric)
-    (hQ : Q.IsSymmetric) (X : E →ₗ[𝕜] E) :
-    (P.prodMap Q).withLpMap 2 ∘ₗ (P.prodMap Q).withLpMap 2 ∘ₗ dilation X +
-        dilation X ∘ₗ (P.prodMap Q).withLpMap 2 ∘ₗ (P.prodMap Q).withLpMap 2 =
-      dilation (P ∘ₗ P ∘ₗ X + X ∘ₗ Q ∘ₗ Q) := by
-  have := FiniteDimensional.completeSpace 𝕜 E
-  ext x
-  simp [dilation_apply, LinearMap.adjoint_comp, hP.adjoint_eq, hQ.adjoint_eq,
-    ← WithLp.toLp_add, add_comm]
-
 /-- **The Bhatia–Davis inequality** for symmetric factors: for symmetric `P`, `Q` and every `X`,
 `2 N (P X Q) ≤ N (P² X + X Q²)` in every unitarily invariant seminorm `N`. -/
-theorem two_mul_map_comp_comp_le (N : UnitarilyInvariantSeminorm 𝕜 E E) {P Q : E →ₗ[𝕜] E}
-    (hP : P.IsSymmetric) (hQ : Q.IsSymmetric) (X : E →ₗ[𝕜] E) :
+theorem two_mul_map_comp_comp_le (N : UnitarilyInvariantSeminorm 𝕜 E F) {P : F →ₗ[𝕜] F}
+    {Q : E →ₗ[𝕜] E} (hP : P.IsSymmetric) (hQ : Q.IsSymmetric) (X : E →ₗ[𝕜] F) :
     2 * N (P ∘ₗ X ∘ₗ Q) ≤ N (P ∘ₗ P ∘ₗ X + X ∘ₗ Q ∘ₗ Q) := by
-  have hPQ : ((P.prodMap Q).withLpMap 2).IsSymmetric := fun x y ↦ by
-    rw [prodMap_withLpMap_apply, prodMap_withLpMap_apply, WithLp.prod_inner_apply,
-      WithLp.prod_inner_apply]
-    rw [hP, hQ]
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have := FiniteDimensional.completeSpace 𝕜 F
+  set W := (Q.prodMap P).withLpMap 2
+  have hW : W.IsSymmetric := (LinearMap.isSymmetric_iff_isSelfAdjoint _).2 <| by
+    rw [LinearMap.isSelfAdjoint_iff', LinearMap.adjoint_prodMap_withLpMap, hQ.adjoint_eq,
+      hP.adjoint_eq]
+  have h₁ : W ∘ₗ X.hermitianDilation ∘ₗ W = (P ∘ₗ X ∘ₗ Q).hermitianDilation := by
+    rw [LinearMap.hermitianDilation_comp_comp, hP.adjoint_eq, hQ.adjoint_eq]
+  have h₂ : W ∘ₗ W ∘ₗ X.hermitianDilation + X.hermitianDilation ∘ₗ W ∘ₗ W =
+      (P ∘ₗ P ∘ₗ X + X ∘ₗ Q ∘ₗ Q).hermitianDilation := by
+    have hWW : W ∘ₗ W = ((Q ∘ₗ Q).prodMap (P ∘ₗ P)).withLpMap 2 := by
+      rw [← LinearMap.withLpMap_comp, LinearMap.prodMap_comp]
+    rw [← LinearMap.comp_assoc X P P, LinearMap.hermitianDilation_comp_add_comp,
+      LinearMap.adjoint_comp, LinearMap.adjoint_comp, hP.adjoint_eq, hQ.adjoint_eq, ← hWW,
+      LinearMap.comp_assoc]
   have hk (k : ℕ) :
       ((2 : 𝕜) • (P ∘ₗ X ∘ₗ Q)).kyFanSum k ≤ (P ∘ₗ P ∘ₗ X + X ∘ₗ Q ∘ₗ Q).kyFanSum k := by
-    have h := two_mul_map_comp_comp_le_of_isSymmetric (kyFan 𝕜 _ _ (2 * k)) hPQ
-      (isSymmetric_dilation X)
-    rw [kyFan_apply, kyFan_apply, comp_dilation_comp hP hQ, ← LinearMap.comp_assoc,
-      comp_dilation_add_dilation_comp hP hQ, kyFanSum_dilation, kyFanSum_dilation] at h
+    have h := two_mul_map_comp_comp_le_of_isSymmetric (kyFan 𝕜 _ _ (2 * k)) hW
+      X.isSymmetric_hermitianDilation
+    rw [h₁, h₂, kyFan_apply, kyFan_apply, LinearMap.kyFanSum_hermitianDilation,
+      LinearMap.kyFanSum_hermitianDilation] at h
     rw [LinearMap.kyFanSum_smul, RCLike.norm_ofNat]
-    simp only [LinearMap.comp_assoc] at h
     linarith
   have h := N.map_le_of_kyFanSum_le hk
   rwa [map_smul_eq_mul, RCLike.norm_ofNat] at h
@@ -165,185 +120,211 @@ theorem two_mul_map_comp_comp_le (N : UnitarilyInvariantSeminorm 𝕜 E E) {P Q 
 
 section Heinz
 
-variable {A B : E →ₗ[𝕜] E}
+variable {A : F →ₗ[𝕜] F} {B : E →ₗ[𝕜] E}
 
-/-- Powers of a positive operator add: `A^a A^b = A^(a + b)` for `a, b ≥ 0`. -/
-private theorem cfc_rpow_mul_cfc_rpow (hA : A.IsPositive) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    hA.isSymmetric.cfc (· ^ a) * hA.isSymmetric.cfc (· ^ b) =
-      hA.isSymmetric.cfc (· ^ (a + b)) := by
-  rw [← LinearMap.IsSymmetric.cfc_mul]
-  refine hA.isSymmetric.cfc_congr fun μ hμ ↦ ?_
-  have hμ0 : 0 ≤ μ := eigenvalue_nonneg_of_nonneg hμ hA.re_inner_nonneg_right
-  rcases eq_or_ne (a + b) 0 with hab | hab
-  · obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg ha hb).1 hab
-    simp
-  · exact (Real.rpow_add' hμ0 hab).symm
+/-- The map `A^a X B^b` for positive `A`, `B`. -/
+private noncomputable abbrev rpowComp (hA : A.IsPositive) (hB : B.IsPositive) (X : E →ₗ[𝕜] F)
+    (a b : ℝ) : E →ₗ[𝕜] F :=
+  hA.isSymmetric.cfc (· ^ a) ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ b)
 
-/-- The powers `A^s`, `s ∈ [0, 1]`, of a positive operator are uniformly bounded. -/
-private theorem exists_norm_cfc_rpow_apply_le (hA : A.IsPositive) :
-    ∃ c, ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ x, ‖hA.isSymmetric.cfc (· ^ s) x‖ ≤ c * ‖x‖ := by
-  have := FiniteDimensional.completeSpace 𝕜 E
-  refine ⟨1 + ‖LinearMap.toContinuousLinearMap A‖, fun s hs x ↦
-    hA.isSymmetric.norm_cfc_apply_le _ (fun μ hμ ↦ ?_) x⟩
-  have hμ0 : 0 ≤ μ := eigenvalue_nonneg_of_nonneg hμ hA.re_inner_nonneg_right
-  -- An eigenvalue is bounded by the operator norm.
-  have hμA : μ ≤ ‖LinearMap.toContinuousLinearMap A‖ := by
-    obtain ⟨v, hv, hv0⟩ := hμ.exists_hasEigenvector
-    have hAv : A v = (μ : 𝕜) • v := Module.End.mem_eigenspace_iff.1 hv
-    have h := (LinearMap.toContinuousLinearMap A).le_opNorm v
-    rw [LinearMap.coe_toContinuousLinearMap', hAv, norm_smul, RCLike.norm_ofReal,
-      abs_of_nonneg hμ0] at h
-    exact le_of_mul_le_mul_right h (norm_pos_iff.2 hv0)
-  rw [abs_of_nonneg (Real.rpow_nonneg hμ0 s)]
-  rcases le_total μ 1 with h1 | h1
-  · linarith [Real.rpow_le_one hμ0 h1 hs.1, norm_nonneg (LinearMap.toContinuousLinearMap A)]
-  · have h := Real.rpow_le_rpow_of_exponent_le h1 hs.2
-    rw [Real.rpow_one] at h
+/-- `A^d (A^a X B^b) = A^(d + a) X B^b`. -/
+private theorem cfc_rpow_comp_rpowComp (hA : A.IsPositive) (hB : B.IsPositive) (X : E →ₗ[𝕜] F)
+    {d a : ℝ} (b : ℝ) (hd : 0 ≤ d) (ha : 0 ≤ a) :
+    hA.isSymmetric.cfc (· ^ d) ∘ₗ rpowComp hA hB X a b = rpowComp hA hB X (d + a) b := by
+  rw [rpowComp, rpowComp, ← hA.cfc_rpow_mul_cfc_rpow hd ha, Module.End.mul_eq_comp,
+    LinearMap.comp_assoc]
+
+/-- `(A^a X B^b) B^d = A^a X B^(b + d)`. -/
+private theorem rpowComp_comp_cfc_rpow (hA : A.IsPositive) (hB : B.IsPositive) (X : E →ₗ[𝕜] F)
+    (a : ℝ) {b d : ℝ} (hb : 0 ≤ b) (hd : 0 ≤ d) :
+    rpowComp hA hB X a b ∘ₗ hB.isSymmetric.cfc (· ^ d) = rpowComp hA hB X a (b + d) := by
+  rw [rpowComp, rpowComp, ← hB.cfc_rpow_mul_cfc_rpow hb hd, Module.End.mul_eq_comp,
+    LinearMap.comp_assoc, LinearMap.comp_assoc]
+
+/-- The map `A^(c+t) X B^(c-t) + A^(c-t) X B^(c+t)` for positive `A`, `B`. -/
+private noncomputable abbrev heinzSum (hA : A.IsPositive) (hB : B.IsPositive) (X : E →ₗ[𝕜] F)
+    (c t : ℝ) : E →ₗ[𝕜] F :=
+  rpowComp hA hB X (c + t) (c - t) + rpowComp hA hB X (c - t) (c + t)
+
+/-- **Midpoint convexity**: for `-c ≤ s` and `s + 2 d ≤ c` with `d ≥ 0`, the seminorm of the Heinz
+sum at `s + d` is at most the mean of those at `s` and `s + 2 d`. It is the Bhatia–Davis inequality
+for the factors `A^d`, `B^d` and the middle factor `A^u X B^v + A^v X B^u`, where `u = c + s` and
+`v = c - (s + 2 d)`. -/
+private theorem two_mul_map_heinzSum_le (N : UnitarilyInvariantSeminorm 𝕜 E F)
+    (hA : A.IsPositive) (hB : B.IsPositive) (X : E →ₗ[𝕜] F) {c s d : ℝ} (hu : 0 ≤ c + s)
+    (hd : 0 ≤ d) (hv : 0 ≤ c - (s + 2 * d)) :
+    2 * N (heinzSum hA hB X c (s + d)) ≤
+      N (heinzSum hA hB X c s) + N (heinzSum hA hB X c (s + 2 * d)) := by
+  set Y := rpowComp hA hB X (c + s) (c - (s + 2 * d)) + rpowComp hA hB X (c - (s + 2 * d)) (c + s)
+    with hY
+  have h := N.two_mul_map_comp_comp_le (hA.isSymmetric.isSymmetric_cfc (· ^ d))
+    (hB.isSymmetric.isSymmetric_cfc (· ^ d)) Y
+  -- Absorb the factors `A^d` and `B^d` into the powers of `A` and `B` in `Y`.
+  rw [← LinearMap.comp_assoc _ _ Y, hY] at h
+  simp only [LinearMap.add_comp, LinearMap.comp_add, rpowComp_comp_cfc_rpow, cfc_rpow_comp_rpowComp,
+    hu, hd, hv, add_nonneg] at h
+  -- The resulting exponents are those of the Heinz sums at `s + d`, `s` and `s + 2 d`.
+  have e₁ : d + (c + s) = c + (s + d) := by ring
+  have e₂ : c - (s + 2 * d) + d = c - (s + d) := by ring
+  have e₃ : d + (c + (s + d)) = c + (s + 2 * d) := by ring
+  have e₄ : d + (c - (s + d)) = c - s := by ring
+  have e₅ : c - (s + d) + d = c - s := by ring
+  have e₆ : c + (s + d) + d = c + (s + 2 * d) := by ring
+  simp only [add_comm d (c - (s + 2 * d)), add_comm (c + s) d, e₁, e₂, e₃, e₄, e₅, e₆] at h
+  refine h.trans ((le_of_eq (congrArg N ?_)).trans (map_add_le_add N _ _))
+  rw [heinzSum, heinzSum]
+  abel
+
+/-- The Heinz sums are bounded on `[-c, c]`. -/
+private theorem bddAbove_map_heinzSum (N : UnitarilyInvariantSeminorm 𝕜 E F)
+    (hA : A.IsPositive) (hB : B.IsPositive) (X : E →ₗ[𝕜] F) (c : ℝ) :
+    BddAbove ((fun t ↦ N (heinzSum hA hB X c t)) '' Set.Icc (-c) c) := by
+  -- Each term `A^a X B^b` with `a, b ∈ [0, 2 c]` is bounded by the constant `K`.
+  set K := (1 + ‖A.toContinuousLinearMap‖) ^ (2 * c) *
+    ((1 + ‖B.toContinuousLinearMap‖) ^ (2 * c) * N X)
+  have hterm {a b : ℝ} (ha : a ∈ Set.Icc 0 (2 * c)) (hb : b ∈ Set.Icc 0 (2 * c)) :
+      N (rpowComp hA hB X a b) ≤ K := by
+    have hpow {r e : ℝ} (hr : 0 ≤ r) (he : e ∈ Set.Icc 0 (2 * c)) :
+        r ^ e ≤ (1 + r) ^ (2 * c) :=
+      (Real.rpow_le_rpow hr (by linarith) he.1).trans
+        (Real.rpow_le_rpow_of_exponent_le (by linarith) he.2)
+    refine (N.map_comp_le_left _ _ (hA.isSymmetric.norm_cfc_rpow_apply_le ha.1)).trans
+      (mul_le_mul (hpow (norm_nonneg _) ha) ?_ (apply_nonneg N _) (by positivity))
+    exact (N.map_comp_le_right _ _ (hB.isSymmetric.norm_cfc_rpow_apply_le hb.1)).trans
+      (mul_le_mul_of_nonneg_right (hpow (norm_nonneg _) hb) (apply_nonneg N _))
+  refine ⟨K + K, Set.forall_mem_image.2 fun t ht ↦ ?_⟩
+  have h₁ : c + t ∈ Set.Icc 0 (2 * c) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  have h₂ : c - t ∈ Set.Icc 0 (2 * c) := ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  exact (map_add_le_add N _ _).trans (add_le_add (hterm h₁ h₂) (hterm h₂ h₁))
+
+/-- **Convexity of the Heinz sums**: for positive `A`, `B` and every `X`, the function
+`t ↦ N (A^(c+t) X B^(c-t) + A^(c-t) X B^(c+t))` is convex on `[-c, c]` in every unitarily invariant
+seminorm `N`, the powers being taken in the functional calculus of `A` and `B`. -/
+theorem convexOn_map_heinz (N : UnitarilyInvariantSeminorm 𝕜 E F) (hA : A.IsPositive)
+    (hB : B.IsPositive) (X : E →ₗ[𝕜] F) (c : ℝ) :
+    ConvexOn ℝ (Set.Icc (-c) c) fun t ↦
+      N (hA.isSymmetric.cfc (· ^ (c + t)) ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ (c - t)) +
+        hA.isSymmetric.cfc (· ^ (c - t)) ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ (c + t))) := by
+  refine convexOn_of_midpoint_of_bddAbove (f := fun t ↦ N (heinzSum hA hB X c t))
+    (convex_Icc _ _) (fun s hs t ht ↦
+    (bddAbove_map_heinzSum N hA hB X c).mono
+      (Set.image_mono ((convex_Icc _ _).segment_subset hs ht))) ?_
+  have key {s t : ℝ} (hs : s ∈ Set.Icc (-c) c) (ht : t ∈ Set.Icc (-c) c) (hst : s ≤ t) :
+      N (heinzSum hA hB X c (midpoint ℝ s t)) ≤
+        (N (heinzSum hA hB X c s) + N (heinzSum hA hB X c t)) / 2 := by
+    have h := two_mul_map_heinzSum_le N hA hB X (c := c) (s := s) (d := (t - s) / 2)
+      (by linarith [hs.1]) (by linarith) (by linarith [ht.2])
+    have e₁ : s + (t - s) / 2 = midpoint ℝ s t := by rw [midpoint_eq_add_div_two]; ring
+    have e₂ : s + 2 * ((t - s) / 2) = t := by ring
+    rw [e₁, e₂] at h
     linarith
+  intro s hs t ht
+  rcases le_total s t with hst | hst
+  · exact key hs ht hst
+  · have h := key ht hs hst
+    rwa [midpoint_comm, add_comm] at h
 
-/-- The Heinz mean `A^t X B^(1-t) + A^(1-t) X B^t` of positive `A`, `B`. -/
-private noncomputable abbrev heinzMean (hA : A.IsPositive) (hB : B.IsPositive) (X : E →ₗ[𝕜] E)
-    (t : ℝ) : E →ₗ[𝕜] E :=
-  hA.isSymmetric.cfc (· ^ t) * X * hB.isSymmetric.cfc (· ^ (1 - t)) +
-    hA.isSymmetric.cfc (· ^ (1 - t)) * X * hB.isSymmetric.cfc (· ^ t)
+/-- **The minimum of the Heinz sums**: for positive `A`, `B` and every `X`, the function
+`t ↦ N (A^(c+t) X B^(c-t) + A^(c-t) X B^(c+t))` on `[-c, c]` is minimal at `t = 0`. -/
+theorem isMinOn_map_heinz (N : UnitarilyInvariantSeminorm 𝕜 E F) (hA : A.IsPositive)
+    (hB : B.IsPositive) (X : E →ₗ[𝕜] F) (c : ℝ) :
+    IsMinOn (fun t ↦
+      N (hA.isSymmetric.cfc (· ^ (c + t)) ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ (c - t)) +
+        hA.isSymmetric.cfc (· ^ (c - t)) ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ (c + t))))
+      (Set.Icc (-c) c) 0 := by
+  refine isMinOn_iff.2 fun t ht ↦ ?_
+  -- The function is even and `0` is the midpoint of `t` and `-t`.
+  have h := (convexOn_map_heinz N hA hB X c).map_midpoint_le ht
+    (q := -t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  rw [midpoint_self_neg, ← sub_eq_add_neg, sub_neg_eq_add,
+    add_comm (_ ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ (c + t))), midpoint_self] at h
+  exact h
 
-/-- **Midpoint convexity of the Heinz means**: for `0 ≤ s ≤ t ≤ 1`,
-`2 N (H_{(s+t)/2}) ≤ N (H_s) + N (H_t)`. It is the Bhatia–Davis inequality for the factors
-`A^((t-s)/2)`, `B^((t-s)/2)` and the middle factor `A^s X B^(1-t) + A^(1-t) X B^s`. -/
-private theorem two_mul_map_heinzMean_le (N : UnitarilyInvariantSeminorm 𝕜 E E)
-    (hA : A.IsPositive) (hB : B.IsPositive) (X : E →ₗ[𝕜] E) {s t : ℝ} (hs : 0 ≤ s)
-    (hst : s ≤ t) (ht : t ≤ 1) :
-    2 * N (heinzMean hA hB X ((s + t) / 2)) ≤
-      N (heinzMean hA hB X s) + N (heinzMean hA hB X t) := by
-  set d := (t - s) / 2
-  have hd : 0 ≤ d := by simp only [d]; linarith
-  set pA := fun a : ℝ ↦ hA.isSymmetric.cfc (· ^ a)
-  set pB := fun a : ℝ ↦ hB.isSymmetric.cfc (· ^ a)
-  -- The Bhatia–Davis inequality, with compositions written as products in `Module.End`.
-  have h : 2 * N (pA d * ((pA s * X * pB (1 - t) + pA (1 - t) * X * pB s) * pB d)) ≤
-      N (pA d * (pA d * (pA s * X * pB (1 - t) + pA (1 - t) * X * pB s)) +
-        (pA s * X * pB (1 - t) + pA (1 - t) * X * pB s) * (pB d * pB d)) :=
-    two_mul_map_comp_comp_le N (hA.isSymmetric.isSymmetric_cfc (· ^ d))
-      (hB.isSymmetric.isSymmetric_cfc (· ^ d)) (pA s * X * pB (1 - t) + pA (1 - t) * X * pB s)
-  have hA' (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) : pA a * pA b = pA (a + b) :=
-    cfc_rpow_mul_cfc_rpow hA ha hb
-  have hB' (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) : pB a * pB b = pB (a + b) :=
-    cfc_rpow_mul_cfc_rpow hB ha hb
-  have h1t : 0 ≤ 1 - t := by linarith
-  have e1 : pA d * ((pA s * X * pB (1 - t) + pA (1 - t) * X * pB s) * pB d) =
-      heinzMean hA hB X ((s + t) / 2) := by
-    calc _ = (pA d * pA s) * X * (pB (1 - t) * pB d) +
-          (pA d * pA (1 - t)) * X * (pB s * pB d) := by noncomm_ring
-      _ = pA (d + s) * X * pB (1 - t + d) + pA (d + (1 - t)) * X * pB (s + d) := by
-          rw [hA' _ _ hd hs, hB' _ _ h1t hd, hA' _ _ hd h1t, hB' _ _ hs hd]
-      _ = _ := by
-          have e₁ : d + s = (s + t) / 2 := by ring
-          have e₂ : 1 - t + d = 1 - (s + t) / 2 := by ring
-          have e₃ : d + (1 - t) = 1 - (s + t) / 2 := by ring
-          have e₄ : s + d = (s + t) / 2 := by ring
-          rw [e₁, e₂, e₃, e₄]
-  have e2 : pA d * (pA d * (pA s * X * pB (1 - t) + pA (1 - t) * X * pB s)) +
-      (pA s * X * pB (1 - t) + pA (1 - t) * X * pB s) * (pB d * pB d) =
-      heinzMean hA hB X t + heinzMean hA hB X s := by
-    calc _ = (pA d * pA d * pA s) * X * pB (1 - t) + (pA d * pA d * pA (1 - t)) * X * pB s +
-          (pA s * X * (pB (1 - t) * pB d * pB d) + pA (1 - t) * X * (pB s * pB d * pB d)) := by
-          noncomm_ring
-      _ = pA (d + d + s) * X * pB (1 - t) + pA (d + d + (1 - t)) * X * pB s +
-          (pA s * X * pB (1 - t + d + d) + pA (1 - t) * X * pB (s + d + d)) := by
-          rw [hA' _ _ hd hd, hA' _ _ (by linarith) hs, hA' _ _ (by linarith) h1t,
-            hB' _ _ h1t hd, hB' _ _ (by linarith) hd, hB' _ _ hs hd, hB' _ _ (by linarith) hd]
-      _ = _ := by
-          have e₁ : d + d + s = t := by ring
-          have e₂ : d + d + (1 - t) = 1 - s := by ring
-          have e₃ : 1 - t + d + d = 1 - s := by ring
-          have e₄ : s + d + d = t := by ring
-          rw [e₁, e₂, e₃, e₄, heinzMean, heinzMean]
-          abel
-  rw [e1, e2] at h
-  exact h.trans ((map_add_le_add N _ _).trans_eq (add_comm _ _))
-
-/-- The Heinz means are bounded on `[0, 1]`. -/
-private theorem bddAbove_map_heinzMean (N : UnitarilyInvariantSeminorm 𝕜 E E)
-    (hA : A.IsPositive) (hB : B.IsPositive) (X : E →ₗ[𝕜] E) :
-    BddAbove ((fun s ↦ N (heinzMean hA hB X s)) '' Set.Icc 0 1) := by
-  obtain ⟨cA, hcA⟩ := exists_norm_cfc_rpow_apply_le hA
-  obtain ⟨cB, hcB⟩ := exists_norm_cfc_rpow_apply_le hB
-  -- Each term `A^a X B^b` is bounded by `|cA| |cB| N X`.
-  have hterm {a b : ℝ} (ha : a ∈ Set.Icc (0 : ℝ) 1) (hb : b ∈ Set.Icc (0 : ℝ) 1) :
-      N (hA.isSymmetric.cfc (· ^ a) * X * hB.isSymmetric.cfc (· ^ b)) ≤ |cA| * (|cB| * N X) := by
-    refine (N.map_comp_le_left _ _ fun y ↦ (hcA a ha y).trans ?_).trans
-      (mul_le_mul_of_nonneg_left ((N.map_comp_le_right _ _ fun y ↦ (hcB b hb y).trans ?_))
-        (abs_nonneg cA))
-    · exact mul_le_mul_of_nonneg_right (le_abs_self cA) (norm_nonneg y)
-    · exact mul_le_mul_of_nonneg_right (le_abs_self cB) (norm_nonneg y)
-  refine ⟨2 * (|cA| * (|cB| * N X)), ?_⟩
-  rintro _ ⟨s, hs, rfl⟩
-  have hs' : 1 - s ∈ Set.Icc (0 : ℝ) 1 := ⟨by linarith [hs.2], by linarith [hs.1]⟩
-  exact (map_add_le_add N _ _).trans (by linarith [hterm hs hs', hterm hs' hs])
-
-/-- **The Heinz inequality** for operators: for positive `A`, `B`, every `X` and `t ∈ [0, 1]`,
+/-- **The Heinz inequality** for linear maps: for positive `A`, `B`, every `X` and `t ∈ [0, 1]`,
 `N (A^t X B^(1-t) + A^(1-t) X B^t) ≤ N (A X + X B)` in every unitarily invariant seminorm `N`,
 the powers being taken in the functional calculus of `A` and `B`. -/
-theorem map_heinz_le (N : UnitarilyInvariantSeminorm 𝕜 E E) (hA : A.IsPositive)
-    (hB : B.IsPositive) (X : E →ₗ[𝕜] E) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+theorem map_heinz_le (N : UnitarilyInvariantSeminorm 𝕜 E F) (hA : A.IsPositive)
+    (hB : B.IsPositive) (X : E →ₗ[𝕜] F) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     N (hA.isSymmetric.cfc (· ^ t) ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ (1 - t)) +
         hA.isSymmetric.cfc (· ^ (1 - t)) ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ t)) ≤
       N (A ∘ₗ X + X ∘ₗ B) := by
-  set g := fun s ↦ N (heinzMean hA hB X s)
-  -- The Heinz means at `0` and `1` are `X B + A X`.
-  have hg0 : g 0 = N (A ∘ₗ X + X ∘ₗ B) := by
-    have h0 (T : E →ₗ[𝕜] E) (hT : T.IsSymmetric) : hT.cfc (· ^ (0 : ℝ)) = 1 := by
-      simp only [Real.rpow_zero]
-      exact hT.cfc_one
-    have h1 (T : E →ₗ[𝕜] E) (hT : T.IsSymmetric) : hT.cfc (· ^ (1 - 0 : ℝ)) = T := by
-      simp only [sub_zero, Real.rpow_one]
-      exact hT.cfc_id'
-    simp only [g, heinzMean, h0, h1, mul_one, one_mul, add_comm (X * B)]
-    rfl
-  have hsymm (s : ℝ) : g (1 - s) = g s := by
-    simp only [g, heinzMean, sub_sub_cancel, add_comm]
-  have hbdd := bddAbove_map_heinzMean N hA hB X
-  set M := sSup (g '' Set.Icc 0 1)
-  have hle {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) : g s ≤ M := le_csSup hbdd ⟨s, hs, rfl⟩
-  -- Every Heinz mean is at most the average of `g 0` and `M`.
-  have hhalf {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) (1 / 2)) : 2 * g s ≤ g 0 + M := by
-    have h : 2 * g ((0 + 2 * s) / 2) ≤ g 0 + g (2 * s) :=
-      two_mul_map_heinzMean_le N hA hB X le_rfl (by linarith [hs.1]) (by linarith [hs.2])
-    rw [zero_add, mul_div_cancel_left₀ s two_ne_zero] at h
-    linarith [hle (s := 2 * s) ⟨by linarith [hs.1], by linarith [hs.2]⟩]
-  have hall {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) : 2 * g s ≤ g 0 + M := by
-    rcases le_total s (1 / 2) with h | h
-    · exact hhalf ⟨hs.1, h⟩
-    · rw [← hsymm]
-      exact hhalf ⟨by linarith [hs.2], by linarith⟩
-  have hM : M ≤ g 0 := by
-    have : M ≤ (g 0 + M) / 2 :=
-      csSup_le ⟨g 0, 0, ⟨le_rfl, zero_le_one⟩, rfl⟩ fun _ ⟨s, hs, hgs⟩ ↦ by
-        rw [← hgs]
-        linarith [hall hs]
-    linarith
-  exact (hle ht).trans (hM.trans_eq hg0)
+  -- The Heinz sums for `c = 1 / 2` are at most their common value at `-1 / 2` and `1 / 2`.
+  have h := (convexOn_map_heinz N hA hB X (1 / 2)).le_max_of_mem_Icc (x := -(1 / 2)) (y := 1 / 2)
+    (z := t - 1 / 2) (by norm_num) (by norm_num) ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  have e₁ : 1 / 2 + (t - 1 / 2) = t := by ring
+  have e₂ : 1 / 2 - (t - 1 / 2) = 1 - t := by ring
+  have e₃ : (1 / 2 : ℝ) + -(1 / 2) = 0 := by norm_num
+  have e₄ : (1 / 2 : ℝ) - -(1 / 2) = 1 := by norm_num
+  have e₅ : (1 / 2 : ℝ) + 1 / 2 = 1 := by norm_num
+  have e₆ : (1 / 2 : ℝ) - 1 / 2 = 0 := by norm_num
+  -- The powers with exponents `0` and `1` are the identity and the operator itself.
+  simp only [e₁, e₂, e₃, e₄, e₅, e₆, Real.rpow_zero, Real.rpow_one, LinearMap.IsSymmetric.cfc_id',
+    LinearMap.IsSymmetric.cfc_const, RCLike.ofReal_one, one_smul, Module.End.one_eq_id,
+    LinearMap.id_comp, LinearMap.comp_id] at h
+  rwa [add_comm (X ∘ₗ B), max_self] at h
 
-open scoped ComplexOrder in
+section Matrix
+
+variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+
+open scoped ComplexOrder
+
+/-- The Euclidean linear map of `f(A) X g(B) + g(A) X f(B)`. -/
+private theorem toEuclideanLin_cfc_mul_mul_cfc_add {A : Matrix m m 𝕜} {B : Matrix n n 𝕜}
+    (hA : A.IsHermitian) (hB : B.IsHermitian) (X : Matrix m n 𝕜) (f g : ℝ → ℝ) :
+    (cfc f A * X * cfc g B + cfc g A * X * cfc f B).toEuclideanLin =
+      (Matrix.isSymmetric_toEuclideanLin_iff.mpr hA).cfc f ∘ₗ X.toEuclideanLin ∘ₗ
+          (Matrix.isSymmetric_toEuclideanLin_iff.mpr hB).cfc g +
+        (Matrix.isSymmetric_toEuclideanLin_iff.mpr hA).cfc g ∘ₗ X.toEuclideanLin ∘ₗ
+          (Matrix.isSymmetric_toEuclideanLin_iff.mpr hB).cfc f := by
+  simp only [LinearEquiv.map_add, Matrix.toLpLin_mul_same, hA.toEuclideanLin_cfc,
+    hB.toEuclideanLin_cfc, LinearMap.comp_assoc]
+
+/-- **Convexity of the Heinz sums** for matrices: for positive semidefinite `A`, `B` and every `X`,
+the function `t ↦ N (A^(c+t) X B^(c-t) + A^(c-t) X B^(c+t))` is convex on `[-c, c]` for every
+unitarily invariant seminorm `N` on the Euclidean linear maps. -/
+theorem convexOn_mat_heinz
+    (N : UnitarilyInvariantSeminorm 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m))
+    {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef)
+    (X : Matrix m n 𝕜) (c : ℝ) :
+    ConvexOn ℝ (Set.Icc (-c) c) fun t ↦
+      N (cfc (fun x : ℝ ↦ x ^ (c + t)) A * X * cfc (fun x : ℝ ↦ x ^ (c - t)) B +
+        cfc (fun x : ℝ ↦ x ^ (c - t)) A * X * cfc (fun x : ℝ ↦ x ^ (c + t)) B).toEuclideanLin := by
+  simp only [toEuclideanLin_cfc_mul_mul_cfc_add hA.isHermitian hB.isHermitian]
+  exact convexOn_map_heinz N (Matrix.isPositive_toEuclideanLin_iff.mpr hA)
+    (Matrix.isPositive_toEuclideanLin_iff.mpr hB) X.toEuclideanLin c
+
+/-- **The minimum of the Heinz sums** for matrices: for positive semidefinite `A`, `B` and every
+`X`, the function `t ↦ N (A^(c+t) X B^(c-t) + A^(c-t) X B^(c+t))` on `[-c, c]` is minimal at
+`t = 0`. -/
+theorem isMinOn_mat_heinz
+    (N : UnitarilyInvariantSeminorm 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m))
+    {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef)
+    (X : Matrix m n 𝕜) (c : ℝ) :
+    IsMinOn (fun t ↦
+      N (cfc (fun x : ℝ ↦ x ^ (c + t)) A * X * cfc (fun x : ℝ ↦ x ^ (c - t)) B +
+        cfc (fun x : ℝ ↦ x ^ (c - t)) A * X * cfc (fun x : ℝ ↦ x ^ (c + t)) B).toEuclideanLin)
+      (Set.Icc (-c) c) 0 := by
+  simp only [toEuclideanLin_cfc_mul_mul_cfc_add hA.isHermitian hB.isHermitian]
+  exact isMinOn_map_heinz N (Matrix.isPositive_toEuclideanLin_iff.mpr hA)
+    (Matrix.isPositive_toEuclideanLin_iff.mpr hB) X.toEuclideanLin c
+
 /-- **The Heinz inequality** for matrices: for positive semidefinite `A`, `B`, every `X` and
 `t ∈ [0, 1]`, `N (A^t X B^(1-t) + A^(1-t) X B^t) ≤ N (A X + X B)` for every unitarily invariant
-seminorm `N` on the Euclidean operators, the powers being `cfc (· ^ t)`. -/
-theorem mat_heinz_le {n : Type*} [Fintype n] [DecidableEq n]
-    (N : UnitarilyInvariantSeminorm 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 n))
-    {A B : Matrix n n 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef) (X : Matrix n n 𝕜) {t : ℝ}
-    (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+seminorm `N` on the Euclidean linear maps, the powers being `cfc (· ^ t)`. -/
+theorem mat_heinz_le
+    (N : UnitarilyInvariantSeminorm 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m))
+    {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef)
+    (X : Matrix m n 𝕜) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     N (cfc (fun x : ℝ ↦ x ^ t) A * X * cfc (fun x : ℝ ↦ x ^ (1 - t)) B +
         cfc (fun x : ℝ ↦ x ^ (1 - t)) A * X * cfc (fun x : ℝ ↦ x ^ t) B).toEuclideanLin ≤
       N (A * X + X * B).toEuclideanLin := by
-  have hmul (Y Z : Matrix n n 𝕜) :
-      (Y * Z).toEuclideanLin = Y.toEuclideanLin ∘ₗ Z.toEuclideanLin :=
-    Matrix.toLpLin_mul_same 2 Y Z
-  rw [LinearEquiv.map_add, LinearEquiv.map_add, hmul, hmul, hmul, hmul, hmul, hmul,
-    hA.isHermitian.toEuclideanLin_cfc, hA.isHermitian.toEuclideanLin_cfc,
-    hB.isHermitian.toEuclideanLin_cfc, hB.isHermitian.toEuclideanLin_cfc, LinearMap.comp_assoc,
-    LinearMap.comp_assoc]
+  simp only [toEuclideanLin_cfc_mul_mul_cfc_add hA.isHermitian hB.isHermitian,
+    LinearEquiv.map_add, Matrix.toLpLin_mul_same]
   exact map_heinz_le N (Matrix.isPositive_toEuclideanLin_iff.mpr hA)
     (Matrix.isPositive_toEuclideanLin_iff.mpr hB) X.toEuclideanLin ht
+
+end Matrix
 
 end Heinz
 
