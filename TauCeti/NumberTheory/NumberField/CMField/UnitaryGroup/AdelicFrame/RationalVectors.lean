@@ -110,6 +110,13 @@ theorem rationalVectors_apply (γ : ι → E) :
   simp [rationalVectors_eq_frameCoords_symm, Function.comp_def, AdeleRing.algebraMap_fst_def,
     AdeleRing.algebraMap_snd_def]
 
+/-- The rational vectors of the standard space are the diagonal images
+`(γ, γ) ∈ E_∞^ι × 𝔸_f^ι` of the vectors `γ ∈ E^ι`. -/
+theorem rationalVectors_standard (γ : ι → E) :
+    (FramedHermitianSpace.standard E ι).rationalVectors γ =
+      (algebraMap E (InfiniteAdeleRing E) ∘ γ, algebraMap E 𝔸ᶠ[E] ∘ γ) := by
+  simp [rationalVectors_apply, frame_standard]
+
 /-- In frame coordinates, the rational vector of `γ` is the diagonal image of `γ`. -/
 @[simp]
 theorem frameCoords_rationalVectors (γ : ι → E) :
