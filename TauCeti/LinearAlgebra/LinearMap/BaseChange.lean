@@ -46,7 +46,6 @@ variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
 /-- Scalar extension of a rank-one map evaluates by the scalar-extended dual pairing.
 The tensor comparison assembles the scalar-extended functional and target vector. -/
-@[simp]
 theorem tensorProduct_distribBaseChange_symm_tmul
     (ξ : A ⊗[R] Module.Dual R M) (η : A ⊗[R] N) (z : A ⊗[R] M) :
     tensorProduct R A M N
