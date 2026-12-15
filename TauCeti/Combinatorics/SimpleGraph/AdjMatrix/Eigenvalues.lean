@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
+import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
@@ -19,6 +20,7 @@ import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The adjacency spectrum of a finite simple graph
@@ -55,7 +57,9 @@ The upper Rayleigh bound applied to the entrywise absolute value of an eigenvect
 (`SimpleGraph.largestEigenvalue_mono`).
 For a `d`-regular graph,
 `SimpleGraph.card_adjEigenvalues_eq_degree` counts the occurrences of `d` by matching them with
-the zero entries of the Laplacian spectrum.
+the zero entries of the Laplacian spectrum, and on a nonempty vertex type
+`SimpleGraph.IsRegularOfDegree.dotProduct_mulVec_ones_add_smul_adjMatrix_le` bounds the quadratic
+form of `J + x A` (where `J` is the all-ones matrix) by `(x θₙ) ‖y‖²` whenever `n + x d ≤ x θₙ`.
 For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
 exactly when it is at most `c`; it is positive semidefinite and singular exactly when the largest
@@ -554,6 +558,60 @@ theorem IsRegularOfDegree.largestEigenvalue_eq [Nonempty V] {k : ℕ} (hG : G.Is
   have h := G.card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff.2 ⟨k, hG⟩
   rw [← hsum] at h
   exact mul_left_cancel₀ (Nat.cast_pos.2 Fintype.card_pos).ne' h
+
+variable {G} in
+/-- For a `d`-regular graph `G` on a nonempty finite vertex type with smallest adjacency
+eigenvalue `θₙ`, if `n + x * d ≤ x * θₙ`, then the quadratic form of `J + x • A` (where `J` is the
+all-ones matrix and `A` is the adjacency matrix) is bounded above by `(x * θₙ) * (y ⬝ᵥ y)`. -/
+theorem IsRegularOfDegree.dotProduct_mulVec_ones_add_smul_adjMatrix_le [Nonempty V] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) {x : ℝ}
+    (hxd : (Fintype.card V : ℝ) + x * d ≤ x * G.smallestEigenvalue) (y : V → ℝ) :
+    y ⬝ᵥ ((Matrix.of (fun _ _ : V ↦ (1 : ℝ)) + x • G.adjMatrix ℝ) *ᵥ y) ≤
+      (x * G.smallestEigenvalue) * (y ⬝ᵥ y) := by
+  set n : ℝ := (Fintype.card V : ℝ)
+  have hn : 0 < n := Nat.cast_pos.2 Fintype.card_pos
+  have hx : x ≤ 0 := by
+    by_contra! hxpos
+    nlinarith [G.smallestEigenvalue_nonpos, Nat.cast_nonneg (α := ℝ) d]
+  set c : ℝ := (∑ v : V, y v) / n
+  have hsum : ∑ v : V, y v = n * c := (mul_div_cancel₀ _ hn.ne').symm
+  set z : V → ℝ := fun v ↦ y v - c
+  have hz_sum : ∑ v : V, z v = 0 := by
+    simp only [z, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, hsum]
+    ring
+  have hy_eq : y = z + fun _ ↦ c := funext fun v ↦ by simp [z]
+  have hyy : y ⬝ᵥ y = n * c ^ 2 + z ⬝ᵥ z := by
+    have h := Finset.sum_sq_sub_mean (univ : Finset V) y 0
+    simp only [sub_zero, zero_sub, neg_sq, card_univ] at h
+    rw [dotProduct, dotProduct, add_comm]
+    simp only [← sq]
+    exact h
+  have hJ : y ⬝ᵥ (Matrix.of (fun _ _ : V ↦ (1 : ℝ)) *ᵥ y) = n ^ 2 * c ^ 2 := by
+    have hmul : Matrix.of (fun _ _ : V ↦ (1 : ℝ)) *ᵥ y = fun _ ↦ ∑ v : V, y v := by
+      ext u
+      simp [mulVec, TauCeti.const_dotProduct]
+    rw [hmul, TauCeti.dotProduct_const, hsum]
+    ring
+  have hAc : G.adjMatrix ℝ *ᵥ (fun _ : V ↦ c) = fun _ ↦ (d : ℝ) * c :=
+    funext fun _ ↦ adjMatrix_mulVec_const_apply_of_regular hd
+  have hA : y ⬝ᵥ (G.adjMatrix ℝ *ᵥ y) = n * c ^ 2 * d + z ⬝ᵥ (G.adjMatrix ℝ *ᵥ z) := by
+    have hcross : z ⬝ᵥ (G.adjMatrix ℝ *ᵥ fun _ ↦ c) = 0 := by
+      rw [hAc, TauCeti.dotProduct_const, hz_sum, zero_mul]
+    rw [hy_eq, (G.isSymm_adjMatrix (α := ℝ)).add_dotProduct_mulVec_add z (fun _ ↦ c),
+      hcross, hAc, TauCeti.dotProduct_const]
+    simp only [sum_const, card_univ, nsmul_eq_mul, n]
+    ring
+  have hray : G.smallestEigenvalue * (z ⬝ᵥ z) ≤ z ⬝ᵥ (G.adjMatrix ℝ *ᵥ z) :=
+    G.le_dotProduct_mulVec_adjMatrix z
+  rw [add_mulVec, smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul, hJ, hA, hyy]
+  have hxray : x * (z ⬝ᵥ (G.adjMatrix ℝ *ᵥ z)) ≤ x * (G.smallestEigenvalue * (z ⬝ᵥ z)) :=
+    mul_le_mul_of_nonpos_left hray hx
+  have hnc : n ^ 2 * c ^ 2 + x * (n * c ^ 2 * d) ≤ x * G.smallestEigenvalue * (n * c ^ 2) := by
+    calc n ^ 2 * c ^ 2 + x * (n * c ^ 2 * d) = (n * c ^ 2) * (n + x * d) := by ring
+      _ ≤ (n * c ^ 2) * (x * G.smallestEigenvalue) :=
+          mul_le_mul_of_nonneg_left hxd (mul_nonneg hn.le (sq_nonneg c))
+      _ = x * G.smallestEigenvalue * (n * c ^ 2) := by ring
+  linarith
 
 /-- **A cycle has index `2`.** The cycle graph on `n ≥ 3` vertices is `2`-regular, so its largest
 adjacency eigenvalue is `2`. -/
