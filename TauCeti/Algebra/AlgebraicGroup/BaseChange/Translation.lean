@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.Algebra.Coalgebra.BaseChange
+import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.TensorProduct
@@ -99,9 +100,10 @@ theorem _root_.WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_o
   -- Over `R`, translation by the base-changed point is `1 ⊗ ρ_g`.
   have hsemi : Function.Semiconj (AddMonoidHom.id (S ⊗[R] H))
       ((rightTranslationAlgHom g).toLinearMap.lTensor S)
-      (rightTranslationAlgHom (AlgHom.pointsBaseChange S g)).toLinearMap := by
-    rw [rightTranslationAlgHom_pointsBaseChange]
-    exact fun _ ↦ rfl
+      (rightTranslationAlgHom (AlgHom.pointsBaseChange S g)).toLinearMap := fun y ↦ by
+    rw [AddMonoidHom.id_apply, AddMonoidHom.id_apply, AlgHom.toLinearMap_apply,
+      rightTranslationAlgHom_pointsBaseChange, AlgHom.coe_tensorProduct_map_id,
+      LinearMap.baseChange_eq_lTensor]
   obtain ⟨n, hn⟩ := LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero S hg z
   exact ⟨n, by rw [← AddMonoidHom.id_apply _ z, ← Module.End.map_pow_sub_one_apply _ hsemi, hn,
     map_zero]⟩
