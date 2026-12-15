@@ -268,10 +268,10 @@ private theorem taylor_one_sum_range_five :
   ring
 
 /-- **Taylor coefficients of Kontsevich's element at `1`.** The coefficient of `X ^ 2` is `2`, in
-every `R`-algebra: the Taylor expansion at `1` begins `1 - X + 2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4`, whose
-coefficients in degrees `2` through `4` are the signed Fishburn numbers. The terms `P_m` with
-`m ≤ 4` give the coefficients up to degree `4`, as `P_0 + ⋯ + P_4` is the displayed polynomial plus
-`X ^ 5` times a polynomial at `q = X + 1`. -/
+every commutative `R`-algebra: the Taylor expansion at `1` begins
+`1 - X + 2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4`, whose coefficients in degrees `2` through `4` are the
+signed Fishburn numbers. The terms `P_m` with `m ≤ 4` give the coefficients up to degree `4`, as
+`P_0 + ⋯ + P_4` is the displayed polynomial plus `X ^ 5` times a polynomial at `q = X + 1`. -/
 theorem coeff_two_taylorAt_one_kontsevich :
     PowerSeries.coeff 2
       (taylorAt (S := {m | 0 < m}) (n := 1) (by simp) (1 : B) (by simp) (kontsevich R)) = 2 := by
