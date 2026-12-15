@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.PeriodicAveraging.Mean
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # The averaged vector field
@@ -140,16 +141,12 @@ theorem contDiff_averagedField {P : ℝ} {f : ℝ → E → F} {Df : ℝ → E �
     ContDiff ℝ 1 (averagedField P f) := by
   refine contDiff_one_iff_hasFDerivAt.2
     ⟨averagedField P Df, continuous_averagedField hDf, fun x => ?_⟩
-  -- `Df` is bounded on `[[0, P]] × {x}` by compactness, hence by `C + 1` on `[[0, P]] × s` for a
+  -- `Df` is bounded on `[[0, P]] × {x}` by compactness, hence on `[[0, P]] × s` for a
   -- neighbourhood `s` of `x`, by the tube lemma.
-  obtain ⟨C, hC⟩ := isCompact_uIcc.exists_bound_of_continuousOn
-    (hDf.uncurry_right x).continuousOn (s := [[0, P]])
-  have hs : ∀ᶠ y in 𝓝 x, ∀ t ∈ [[0, P]], ‖Df t y‖ ≤ C + 1 := by
-    refine isCompact_uIcc.eventually_forall_of_forall_eventually fun t ht => ?_
-    have hcont : Continuous fun z : E × ℝ => ‖Df z.2 z.1‖ := (hDf.comp continuous_swap).norm
-    exact hcont.continuousAt.eventually
-      (eventually_le_nhds ((hC t ht).trans_lt (lt_add_one C)))
+  obtain ⟨C, hs⟩ := isCompact_uIcc.exists_eventually_norm_le (W := univ)
+    (F := fun z : E × ℝ => Df z.2 z.1) isOpen_univ
+    (fun t _ => (hDf.comp continuous_swap).continuousAt) (fun _ _ => mem_univ _)
   exact hasFDerivAt_averagedField hs hint ((hDf.uncurry_right x).intervalIntegrable 0 P)
-    (fun t _ y _ => hderiv t y) fun t ht y hy => hy t (uIoc_subset_uIcc ht)
+    (fun t _ y _ => hderiv t y) fun t ht y hy => (hy t (uIoc_subset_uIcc ht)).2
 
 end TauCeti.PeriodicAveraging
