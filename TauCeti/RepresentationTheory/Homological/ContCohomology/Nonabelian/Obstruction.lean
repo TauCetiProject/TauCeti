@@ -17,7 +17,7 @@ Let `1 → M → B → C → 1` be a short exact sequence of topological `G`-gro
 through `i : Multiplicative M →ₜ* B` with central image. Suppose that every continuous cocycle of
 `C` has a continuous lift to `B`, as happens when the projection `p : B →ₜ* C` has a continuous
 set-theoretic section
-(`TauCeti.NonabelianH1.IsGroupExtension.exists_continuous_lift_of_rightInverse`).
+(`TauCeti.NonabelianH1.Cocycle.exists_continuous_lift_of_rightInverse`).
 The **obstruction map**
 
 `δ : H¹(G, C) → H²(G, M)`
@@ -49,6 +49,8 @@ The sign is the positive one, matching `ContCohomology.d1`. The boundary used by
 
 ## Main results
 
+* `TauCeti.NonabelianH1.IsGroupExtension.exists_Z2_eq_defect`: the defect of a continuous lift
+  of a cocycle, read in `M`, is a continuous `2`-cocycle.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq`: `δ` of a class is the class of the
   defect of any continuous lift of any representative.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_eq_zero_iff`: a class lies in the zero fibre
@@ -68,7 +70,7 @@ public section
 
 open Multiplicative Topology
 
-namespace TauCeti.NonabelianH1.IsGroupExtension
+namespace TauCeti.NonabelianH1
 
 variable {G B C M : Type*} [Group G] [TopologicalSpace G]
   [Group B] [TopologicalSpace B] [MulDistribMulAction G B]
@@ -79,10 +81,31 @@ variable {G B C M : Type*} [Group G] [TopologicalSpace G]
 omit [MulDistribMulAction G B] in
 /-- A continuous set-theoretic section `s` of `p` lifts every continuous cocycle `c` of `C` to the
 continuous function `s ∘ c`. -/
-theorem exists_continuous_lift_of_rightInverse {s : C → B}
+theorem Cocycle.exists_continuous_lift_of_rightInverse {s : C → B}
     (hs : Continuous s) (hps : Function.RightInverse s p) (c : Cocycle G C) :
     ∃ b : G → B, Continuous b ∧ ∀ g, p (b g) = c g :=
   ⟨s ∘ c, hs.comp c.continuous, fun g ↦ hps (c g)⟩
+
+namespace IsGroupExtension
+
+omit [MulDistribMulAction G B] in
+/-- The continuous lift of `c` chosen by `hlift`. -/
+private noncomputable def chosenLift
+    (hlift : ∀ c : Cocycle G C, ∃ b : G → B, Continuous b ∧ ∀ g, p (b g) = c g)
+    (c : Cocycle G C) : G → B :=
+  (hlift c).choose
+
+omit [MulDistribMulAction G B] in
+private theorem continuous_chosenLift
+    (hlift : ∀ c : Cocycle G C, ∃ b : G → B, Continuous b ∧ ∀ g, p (b g) = c g)
+    (c : Cocycle G C) : Continuous (chosenLift hlift c) :=
+  (hlift c).choose_spec.1
+
+omit [MulDistribMulAction G B] in
+private theorem map_chosenLift
+    (hlift : ∀ c : Cocycle G C, ∃ b : G → B, Continuous b ∧ ∀ g, p (b g) = c g)
+    (c : Cocycle G C) (g : G) : p (chosenLift hlift c g) = c g :=
+  (hlift c).choose_spec.2 g
 
 variable [ContinuousMul G] [IsTopologicalGroup B] [ContinuousSMul G B] [IsTopologicalAddGroup M]
   [ContinuousSMul G M] (hE : IsGroupExtension G i p)
@@ -93,7 +116,7 @@ include hE hcent
 omit [ContinuousSMul G M] in
 /-- The defect of a continuous lift of a cocycle of `C` is, read in `M`, a continuous
 `2`-cocycle. -/
-private theorem exists_Z2_eq_defect {c : Cocycle G C} {b : G → B} (hb : Continuous b)
+theorem exists_Z2_eq_defect {c : Cocycle G C} {b : G → B} (hb : Continuous b)
     (hbc : ∀ g, p (b g) = c g) :
     ∃ f : ContCohomology.Z2 G M, ∀ x, i (ofAdd ((f : G × G → M) x)) = defect b x := by
   have hmem (x : G × G) : defect b x ∈ Set.range i :=
@@ -122,7 +145,7 @@ private theorem H2pi_eq_of_equiv {c c' : Cocycle G C} (hcc' : c ≈ c') {b b' : 
     exact (hcent (MonoidHom.mem_range.2 ⟨_, rfl⟩)).comm u
   have htw (x : G × G) : i (ofAdd ((f : G × G → M) x)) =
       defect (fun g ↦ u⁻¹ * b g * g • u) x := by
-    rw [defect_twist, hf, mul_assoc, (hcomm x).eq, inv_mul_cancel_left]
+    rw [defect_twist_of_commute (hcomm x), hf]
   -- The lift `b'` of `c'` is a continuous central correction of the twisted lift.
   obtain ⟨m, hm, hbm⟩ := hE.mulExact.exists_continuous_eq_mul hE.isEmbedding
     (b := fun g ↦ u⁻¹ * b g * g • u)
@@ -134,18 +157,27 @@ private theorem H2pi_eq_of_equiv {c c' : Cocycle G C} (hcc' : c ≈ c') {b b' : 
 
 variable (hlift : ∀ c : Cocycle G C, ∃ b : G → B, Continuous b ∧ ∀ g, p (b g) = c g)
 
+omit [ContinuousSMul G M] in
+/-- The `2`-cocycle reading in `M` the defect of the lift of `c` chosen by `hlift`. -/
+private noncomputable def chosenZ2 (c : Cocycle G C) : ContCohomology.Z2 G M :=
+  (hE.exists_Z2_eq_defect hcent (continuous_chosenLift hlift c) (map_chosenLift hlift c)).choose
+
+omit [ContinuousSMul G M] in
+private theorem chosenZ2_spec (c : Cocycle G C) (x : G × G) :
+    i (ofAdd ((hE.chosenZ2 hcent hlift c : G × G → M) x)) = defect (chosenLift hlift c) x :=
+  (hE.exists_Z2_eq_defect hcent (continuous_chosenLift hlift c)
+    (map_chosenLift hlift c)).choose_spec x
+
 /-- The **obstruction map** `δ : H¹(G, C) → H²(G, M)` of a central extension
 `1 → M → B → C → 1` in which every continuous cocycle of `C` has a continuous lift to `B`: the
 class of a cocycle `c` goes to the class in continuous `H²` of the defect
 `(g, h) ↦ b g * g • b h * (b (g * h))⁻¹` of a continuous lift `b` of `c`, read in `M`
 (`TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq`). -/
 noncomputable def obstruction : NonabelianH1 G C → ContCohomology.H2 G M :=
-  lift (fun c ↦ ((hE.exists_Z2_eq_defect hcent (hlift c).choose_spec.1
-      (hlift c).choose_spec.2).choose : ContCohomology.H2 G M)) fun c c' hcc' ↦
-    hE.H2pi_eq_of_equiv hcent hcc' (hlift c).choose_spec.1 (hlift c').choose_spec.1
-      (hlift c).choose_spec.2 (hlift c').choose_spec.2
-      (hE.exists_Z2_eq_defect hcent (hlift c).choose_spec.1 (hlift c).choose_spec.2).choose_spec
-      (hE.exists_Z2_eq_defect hcent (hlift c').choose_spec.1 (hlift c').choose_spec.2).choose_spec
+  lift (fun c ↦ (hE.chosenZ2 hcent hlift c : ContCohomology.H2 G M)) fun c c' hcc' ↦
+    hE.H2pi_eq_of_equiv hcent hcc' (continuous_chosenLift hlift c) (continuous_chosenLift hlift c')
+      (map_chosenLift hlift c) (map_chosenLift hlift c') (hE.chosenZ2_spec hcent hlift c)
+      (hE.chosenZ2_spec hcent hlift c')
 
 /-- **The obstruction map on a class**: if `b` is a continuous lift of a cocycle `c` and `f`
 reads its defect in `M`, then `δ` sends the class of `c` to the class of `f`. In particular the
@@ -155,9 +187,9 @@ theorem obstruction_mk_eq {c : Cocycle G C} {b : G → B} (hb : Continuous b)
     (hbc : ∀ g, p (b g) = c g) {f : ContCohomology.Z2 G M}
     (hf : ∀ x, i (ofAdd ((f : G × G → M) x)) = defect b x) :
     hE.obstruction hcent hlift (NonabelianH1.mk c) = f :=
-  (lift_mk _ _ c).trans <| hE.H2pi_eq_of_equiv hcent (Setoid.refl c) (hlift c).choose_spec.1 hb
-    (hlift c).choose_spec.2 hbc
-    (hE.exists_Z2_eq_defect hcent (hlift c).choose_spec.1 (hlift c).choose_spec.2).choose_spec hf
+  (lift_mk _ _ c).trans <| hE.H2pi_eq_of_equiv hcent (Setoid.refl c)
+    (continuous_chosenLift hlift c) hb (map_chosenLift hlift c) hbc
+    (hE.chosenZ2_spec hcent hlift c) hf
 
 /-- **The opposite sign convention**: if `f` reads in `M` the inverse
 `b (g * h) * (g • b h)⁻¹ * (b g)⁻¹` of the defect of a continuous lift `b` of `c`, as in Kim's
@@ -232,7 +264,8 @@ theorem obstruction_map {G' B' C' M' : Type*} [Group G'] [TopologicalSpace G'] [
   rw [hE.obstruction_mk_eq hcent hlift hb hbc hf, ContCohomology.explicitMap2_mk, map_mk]
   refine hE'.obstruction_mk_eq hcent' hlift' (b := fun g ↦ α (b (ψ g))) (by fun_prop)
     (fun g ↦ by rw [Cocycle.map_apply, ← hbc, hβp]) fun ⟨g, h⟩ ↦ ?_
-  rw [ContCohomology.cocyclesMap2_apply, ← hαi, hf, defect_apply, defect_apply, ← hα, map_mul ψ]
-  simp only [map_mul, map_inv]
+  simp only [ContCohomology.cocyclesMap2_apply, ← hαi, hf, defect_apply, map_mul, map_inv, ← hα]
 
-end TauCeti.NonabelianH1.IsGroupExtension
+end IsGroupExtension
+
+end TauCeti.NonabelianH1
