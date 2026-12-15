@@ -21,7 +21,8 @@ transported across `E`, puts a right `B`-coaction on `M ⊗[k] N` for all finite
 multiplies the matrix coefficients of `E X` and `E Y` to matrix coefficients of `E (X ⊗ Y)`, and
 it is the only linear map which does so. The transported tensor product of finite comodules is
 the external tensor product followed by corestriction along this map. The unit of `C` and the
-associativity and commutativity of the multiplication are not treated here.
+associativity and commutativity of the multiplication are treated in
+`TauCeti.Algebra.Coalgebra.Comodule.Finite.Transported.Bialgebra`.
 
 The transport step is stated for any three coalgebras and any bifunctor `T` from pairs of finite
 comodules over the first two to finite comodules over the third, whose underlying spaces are
