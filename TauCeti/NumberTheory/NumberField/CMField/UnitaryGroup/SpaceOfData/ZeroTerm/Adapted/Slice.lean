@@ -26,6 +26,8 @@ Superposing translates of the vacuum gives the slices of `ω(g) f` for every `f`
   `θ(f) = ∑_{ξ ∈ E^p} θ₀(f[ξ])`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum`: for `g`
   adapted to `t` and `θ ≠ 0` there is `c ≠ 0` with `(ω(g) vac)[x] = c |vac(t* x)|² vac₀`.
+* `TauCeti.IsotropicSplitting.IsMixedLaw.exists_eq_smul_slice`: for `θ ≠ 0`, every family with the
+  mixed law is a multiple of the slices.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_ne_zero_slice_dataWeilRep_eq_integral`: for `g`
   adapted to `t` and `θ ≠ 0` there is `c ≠ 0` with
   `(ω(g) f)[x] = c ∫ ⟨ϱ(y) vac, f⟩ β_1(x + (x + a_y), b_y) |vac(t*(x + a_y))|² ϱ(w_y) vac₀ dλ(y)`,
@@ -37,7 +39,9 @@ Superposing translates of the vacuum gives the slices of `ω(g) f` for every `f`
 Ported from `New.Space.Splitting.hasSum_theta_slice` and
 `New.Space.Splitting.IsAdapted.slice_omega_vacElem` in `src/Lib/Weil/MixedModel/ZeroTerm.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). `IsMixedLaw.exists_eq_smul_slice` is the
+first step of `New.Space.Splitting.exists_zeroTerm_omega_eq_smul` in
+`src/Lib/Weil/MixedModel/ThetaInvariance.lean` of the same repository.
 -/
 
 public section
@@ -93,12 +97,8 @@ theorem IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum {g : adelicUnitary
           ^ 2) • W.dataVacuum s₀ := by
   have hT := D.isMixedLaw_slice W μ hθ hθ₀
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
-  refine ⟨c, fun hc₀ ↦ D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne ?_, hc⟩
-  refine W.hom_ext_dataWeilRep h₄ h₇ (L' := 0) g fun y ↦ ?_
-  rw [dataWeilRep_dataHeisenbergRep,
-    ← D.lVec_lCoordVec_add_coreVec_ιCoordVec_add_kVec_kCoordVec (g • y), ← slice_zero,
-    (isMixedLaw_iff D W).1 hT, hc, hc₀, zero_mul, zero_smul, map_zero, smul_zero]
-  simp
+  exact ⟨c, hT.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇
+    (by rw [slice_zero]; exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) hc, hc⟩
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The slices of a moved vector.** Let `g` be adapted to `t`, `θ ≠ 0`, and write
@@ -129,6 +129,19 @@ theorem IsAdapted.exists_ne_zero_slice_dataWeilRep_eq_integral {g : adelicUnitar
   rw [smul_smul]
   congr 1
   ring
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The mixed law determines the slices up to a scalar**: for `θ ≠ 0`, every family of bounded
+maps `T_ξ : 𝒮(V) → 𝒮(V₀)` with the mixed law is `c` times the slices. Here `E` contains
+primitive fourth and seventh roots of unity, `θ` is invariant under the rational vectors of `V`,
+`θ₀` is a theta functional of `V₀` for a right-invariant probability measure on the core
+quotient, and the slices are taken against a right-invariant probability measure `μ` on
+`𝔸^p / E^p`. -/
+theorem IsMixedLaw.exists_eq_smul_slice (h_ne : θ ≠ 0)
+    {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hT : D.IsMixedLaw W T) : ∃ c : ℂ, T = c • D.slice W μ θ θ₀ :=
+  hT.exists_eq_smul W h₄ h₇ (D.isMixedLaw_slice W μ hθ hθ₀)
+    (by rw [slice_zero]; exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne)
 
 end IsotropicSplitting
 
