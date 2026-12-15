@@ -68,7 +68,6 @@ theorem pauliWeight_eq_zero_iff {a b : ι → ZMod 2} : pauliWeight a b = 0 ↔ 
   simp [funext_iff, forall_and]
 
 /-- The identity `X(0) Z(0)` has weight zero. -/
-@[simp]
 theorem pauliWeight_zero_zero : pauliWeight (0 : ι → ZMod 2) 0 = 0 :=
   pauliWeight_eq_zero_iff.2 ⟨rfl, rfl⟩
 
