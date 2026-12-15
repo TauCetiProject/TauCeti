@@ -47,7 +47,7 @@ An invertible operator has the kernel chart with zero stabilization and coordina
 (`ContinuousLinearMap.IsInvertible.prod_coprod_of_subsingleton`). Two kernel charts give a
 chart of the composite via `ContinuousLinearMap.compKerCoord` and
 `ContinuousLinearMap.IsInvertible.prod_coprod_compKerCoord`. The coordinate varies continuously
-with the first operator (`ContinuousLinearMap.continuousWithinAt_compKerCoord`).
+with the first operator (`ContinuousWithinAt.compKerCoord`).
 
 Surjective stabilizations also compute indices. If `D₁` and `D₂` become onto after adjoining
 `S₁` and `S₂`, and an operator `D` becomes onto after adjoining `S₁ × S₂` with a stabilized kernel
@@ -163,7 +163,7 @@ variable {𝕜 X E F Λ₁ Λ₂ G₁ G₂ : Type*} [NormedField 𝕜] [Topologi
 
 /-- The composite kernel coordinate depends continuously on the first operator for the
 topology of bounded convergence. Only composition with fixed maps is needed. -/
-theorem continuousWithinAt_compKerCoord {f : X → E →L[𝕜] F} {s : Set X} {x₀ : X}
+theorem _root_.ContinuousWithinAt.compKerCoord {f : X → E →L[𝕜] F} {s : Set X} {x₀ : X}
     {D₁ : Λ₁ →L[𝕜] F} {q₁ : E × Λ₁ →L[𝕜] G₁} {q₂ : F × Λ₂ →L[𝕜] G₂}
     (hf : ContinuousWithinAt f s x₀) :
     ContinuousWithinAt (fun x ↦ compKerCoord (f x) D₁ q₁ q₂) s x₀ := by
@@ -173,7 +173,7 @@ theorem continuousWithinAt_compKerCoord {f : X → E →L[𝕜] F} {s : Set X} {
     (Q.postcomp (E × (Λ₁ × Λ₂))).continuous.continuousAt.comp_continuousWithinAt
       ((π.precomp F).continuous.continuousAt.comp_continuousWithinAt hf)
   -- Split off the variable part after applying q₂, avoiding extra hypotheses on Λ₂.
-  let c := compKerCoord 0 D₁ q₁ q₂
+  let c := ContinuousLinearMap.compKerCoord 0 D₁ q₁ q₂
   have hc := (prodL 𝕜).continuous.continuousAt.comp_continuousWithinAt
     ((continuousWithinAt_const (b := fst 𝕜 G₁ G₂ ∘L c)).prodMk
       (h.add (continuousWithinAt_const (b := snd 𝕜 G₁ G₂ ∘L c))))
