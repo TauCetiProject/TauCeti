@@ -40,7 +40,7 @@ statement keeps the guard `x ^ N ≠ 1`.
   `p_N(x) = (x / N) ∑_{ζ ^ N = 1} 1 / (x - ζ)`.
 * `TauCeti.pivotMap_eq_div_mul_logDeriv`: the chain identity
   `p_N(f z) = f z / (N f'(z)) · (1 - f ^ N)'(z) / (1 - f ^ N)(z)` whenever `f'(z) ≠ 0`.
-* `TauCeti.analyticAt_pivotMap`, `TauCeti.meromorphicOrderAt_pivotMap_of_pow_eq_one` and
+* `TauCeti.analyticAt_pivotMap`, `TauCeti.meromorphicOrderAt_pivotMap_eq_neg_one` and
   `TauCeti.meromorphicOrderAt_pivotMap_lt_zero_iff`: for `N ≠ 0` the poles of `p_N` are exactly
   the `N`-th roots of unity, and they are simple.
 * `MeromorphicOn.abs_discCharacteristic_pow_sub_discCharacteristic_pivotMap_le`: for `f`
@@ -64,7 +64,7 @@ namespace TauCeti
 /-- The pivot rational function `p_N(x) = x ^ N / (x ^ N - 1)`. It is totalized by Lean's division:
 `pivotMap N x = 0` when `x ^ N = 1`. For `N ≠ 0` this is not the value of an analytic extension,
 since the `N`-th roots of unity are simple poles
-(`TauCeti.meromorphicOrderAt_pivotMap_of_pow_eq_one`). For `N = 0` every `x` satisfies
+(`TauCeti.meromorphicOrderAt_pivotMap_eq_neg_one`). For `N = 0` every `x` satisfies
 `x ^ 0 = 1`, so `pivotMap 0` is identically zero. -/
 noncomputable def pivotMap (N : ℕ) (x : ℂ) : ℂ :=
   x ^ N / (x ^ N - 1)
@@ -85,10 +85,10 @@ theorem pivotMap_apply_zero (N : ℕ) : pivotMap N 0 = 0 := by
 
 /-- At an `N`-th root of unity the totalized pivot takes the value `0`. For `N ≠ 0` this is a junk
 value: the root is a simple pole of the analytic pivot
-(`TauCeti.meromorphicOrderAt_pivotMap_of_pow_eq_one`). For `N = 0` it says that `pivotMap 0` is
+(`TauCeti.meromorphicOrderAt_pivotMap_eq_neg_one`). For `N = 0` it says that `pivotMap 0` is
 identically zero. -/
 @[simp]
-theorem pivotMap_of_pow_eq_one (hx : x ^ N = 1) : pivotMap N x = 0 := by
+theorem pivotMap_eq_zero_of_pow_eq_one (hx : x ^ N = 1) : pivotMap N x = 0 := by
   simp [pivotMap_def, hx]
 
 /-- Off the `N`-th roots of unity the pivot is `1 + u_N(x)`, where `u_N(x) = 1 / (x ^ N - 1)`. -/
@@ -145,7 +145,7 @@ theorem analyticAt_pivotMap (hx : x ^ N ≠ 1) : AnalyticAt ℂ (pivotMap N) x :
   exact (analyticAt_id.pow N).div ((analyticAt_id.pow N).sub analyticAt_const) (sub_ne_zero.2 hx)
 
 /-- Every `N`-th root of unity is a simple pole of the pivot (`N ≠ 0`). -/
-theorem meromorphicOrderAt_pivotMap_of_pow_eq_one (hN : N ≠ 0) (hx : x ^ N = 1) :
+theorem meromorphicOrderAt_pivotMap_eq_neg_one (hN : N ≠ 0) (hx : x ^ N = 1) :
     meromorphicOrderAt (pivotMap N) x = -1 := by
   have hx0 : x ≠ 0 := by
     rintro rfl
@@ -159,7 +159,7 @@ theorem meromorphicOrderAt_pivotMap_of_pow_eq_one (hN : N ≠ 0) (hx : x ^ N = 1
 theorem meromorphicOrderAt_pivotMap_lt_zero_iff (hN : N ≠ 0) :
     meromorphicOrderAt (pivotMap N) x < 0 ↔ x ^ N = 1 := by
   refine ⟨fun h ↦ ?_, fun hx ↦ by
-    rw [meromorphicOrderAt_pivotMap_of_pow_eq_one hN hx]
+    rw [meromorphicOrderAt_pivotMap_eq_neg_one hN hx]
     decide⟩
   by_contra hx
   exact (analyticAt_pivotMap hx).meromorphicOrderAt_nonneg.not_gt h
@@ -243,7 +243,7 @@ theorem abs_discCharacteristic_one_div_pow_sub_one_sub_discCharacteristic_pivotM
           (hg.meromorphicOrderAt_eq_top_of_isPreconnected hball h0mem hz htop)] with w hw
         exact Or.inl hw
       filter_upwards [hg0] with z hz
-      simp [u, pivotMap_of_pow_eq_one (sub_eq_zero.1 hz), hz]
+      simp [u, pivotMap_eq_zero_of_pow_eq_one (sub_eq_zero.1 hz), hz]
     rw [hf.pivotMap.discCharacteristic_congr_codiscreteWithin hr hu hzero]
     simpa using Real.log_nonneg one_le_two
   have hgtop : ∀ z ∈ closedBall (0 : ℂ) r, meromorphicOrderAt (fun z ↦ f z ^ N - 1) z ≠ ⊤ :=
