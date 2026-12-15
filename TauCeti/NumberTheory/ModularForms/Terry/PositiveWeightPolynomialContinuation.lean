@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gu Jin Cheng
 -/
 module
+public import TauCeti.NumberTheory.ModularForms.Terry.PositiveWeightPolynomialContinuation.Matrix
 public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.Algebra.Polynomial.Eval.Degree
@@ -17,6 +18,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.Topology.ContinuousMap.Compact
 /-!
 # Polynomial continuation of positive-weight modular forms
 This file constructs the degree-`k` polynomial continuation attached to a positive-weight
@@ -29,191 +31,6 @@ noncomputable section
 public section
 namespace ModularForm.PositiveWeightPolynomialContinuation
 open Complex Polynomial UpperHalfPlane
-/-- The `i`-th polynomial row of the degree-`k` continuation matrix. -/
-@[expose] def polynomialRow (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) : ℂ[X] :=
-  (C (γ 0 0 : ℂ) * X + C (γ 0 1 : ℂ)) ^ (i : ℕ) *
-    (C (γ 1 0 : ℂ) * X + C (γ 1 1 : ℂ)) ^ (k - (i : ℕ))
-/-- The degree-`k` polynomial continuation matrix in the ordered basis `1, X, ..., X^k`. -/
-@[expose] def continuationMatrix (k : ℕ) (γ : SL(2, ℤ)) : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ :=
-  fun i j ↦ (polynomialRow k γ i).coeff j
-/-- The entries of the continuation matrix have the coefficient formula from the roadmap. -/
-theorem continuationMatrix_apply (k : ℕ) (γ : SL(2, ℤ)) (i j : Fin (k + 1)) :
-    continuationMatrix k γ i j = ((C (γ 0 0 : ℂ) * X + C (γ 0 1 : ℂ)) ^ (i : ℕ) *
-        (C (γ 1 0 : ℂ) * X + C (γ 1 1 : ℂ)) ^ (k - (i : ℕ))).coeff j := rfl
-/-- The actual component `τ^i h(τ)` attached to a function on the upper half-plane. -/
-def continuationFunction (h : ℍ → ℂ) (i : ℕ) : ℍ → ℂ := fun τ ↦ (τ : ℂ) ^ i * h τ
-/-- Evaluation of a polynomial row gives its defining two linear factors. -/
-theorem eval_polynomialRow (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) (z : ℂ) :
-    (polynomialRow k γ i).eval z = ((γ 0 0 : ℂ) * z + (γ 0 1 : ℂ)) ^ (i : ℕ) *
-        ((γ 1 0 : ℂ) * z + (γ 1 1 : ℂ)) ^ (k - (i : ℕ)) := by
-  simp [polynomialRow]
-/-- A polynomial row has degree at most `k`. -/
-theorem natDegree_polynomialRow_le (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) :
-    (polynomialRow k γ i).natDegree ≤ k := by
-  have hi : (i : ℕ) ≤ k := Nat.lt_succ_iff.mp (by simpa using i.isLt)
-  have linear_degree (a b : ℂ) : (C a * X + C b).natDegree ≤ 1 := by
-    apply Polynomial.natDegree_add_le_of_degree_le
-    · exact Polynomial.natDegree_mul_le.trans (by simp)
-    · simp
-  simp only [polynomialRow]
-  calc
-    _ ≤ ((C (γ 0 0 : ℂ) * X + C (γ 0 1 : ℂ)) ^ (i : ℕ)).natDegree +
-        ((C (γ 1 0 : ℂ) * X + C (γ 1 1 : ℂ)) ^ (k - (i : ℕ))).natDegree :=
-      Polynomial.natDegree_mul_le
-    _ ≤ (i : ℕ) + (k - (i : ℕ)) := by
-      apply Nat.add_le_add
-      · simpa using Polynomial.natDegree_pow_le_of_le (i : ℕ)
-          (linear_degree (γ 0 0 : ℂ) (γ 0 1 : ℂ))
-      · simpa using Polynomial.natDegree_pow_le_of_le (k - (i : ℕ))
-          (linear_degree (γ 1 0 : ℂ) (γ 1 1 : ℂ))
-    _ = k := Nat.add_sub_of_le hi
-/-- Evaluation of a row is the finite matrix-row sum in the monomial basis. -/
-theorem eval_polynomialRow_eq_sum (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) (z : ℂ) :
-    (polynomialRow k γ i).eval z =
-      ∑ j : Fin (k + 1), continuationMatrix k γ i j * z ^ (j : ℕ) := by
-  rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_iff.mpr (natDegree_polynomialRow_le k γ i))]
-  exact (Fin.sum_univ_eq_sum_range _ (k + 1)).symm
-/-- The polynomial power vector transforms by the coefficient matrix after multiplication by
-the weight-`k` denominator. -/
-theorem powerVector_transform (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) (τ : ℍ) :
-    ((γ • τ : ℍ) : ℂ) ^ (i : ℕ) * UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k =
-      ∑ j : Fin (k + 1), continuationMatrix k γ i j * (τ : ℂ) ^ (j : ℕ) := by
-  rw [← eval_polynomialRow_eq_sum, eval_polynomialRow, UpperHalfPlane.coe_specialLinearGroup_apply]
-  have hi : (i : ℕ) ≤ k := Nat.lt_succ_iff.mp (by simpa using i.isLt)
-  let A : ℂ := (γ 0 0 : ℂ) * τ + (γ 0 1 : ℂ)
-  let D : ℂ := (γ 1 0 : ℂ) * τ + (γ 1 1 : ℂ)
-  have hD : D ≠ 0 := by
-    simpa [D, UpperHalfPlane.denom, Matrix.SpecialLinearGroup.mapGL] using
-      UpperHalfPlane.denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ
-  have hpow : (A / D) ^ (i : ℕ) * D ^ k = A ^ (i : ℕ) * D ^ (k - (i : ℕ)) := by
-    rw [show D ^ k = D ^ (k - (i : ℕ)) * D ^ (i : ℕ) from (pow_sub_mul_pow D hi).symm]
-    field_simp
-    simp [← mul_pow, hD]
-  simpa [A, D, UpperHalfPlane.denom, Matrix.SpecialLinearGroup.mapGL, mul_assoc,
-    mul_left_comm, mul_comm] using hpow
-/-- The monomial power vector evaluated at a point of the upper half-plane. -/
-def powerVector (k : ℕ) (τ : ℍ) : Fin (k + 1) → ℂ := fun i ↦ (τ : ℂ) ^ (i : ℕ)
-/-- Matrix form of the transformation law for the monomial power vector. -/
-theorem continuationMatrix_mulVec_powerVector (k : ℕ) (γ : SL(2, ℤ)) (τ : ℍ) :
-    continuationMatrix k γ *ᵥ powerVector k τ =
-      UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k •
-        powerVector k (γ • τ) := by
-  funext i
-  change (∑ j, continuationMatrix k γ i j * (τ : ℂ) ^ (j : ℕ)) = _
-  calc
-    _ = ((γ • τ : ℍ) : ℂ) ^ (i : ℕ) *
-        UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k :=
-      (powerVector_transform k γ i τ).symm
-    _ = _ := mul_comm _ _
-/-- The denominator cocycle specialized to integral special-linear matrices. -/
-theorem denom_mul (γ δ : SL(2, ℤ)) (τ : ℍ) :
-    UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ (γ * δ)) τ =
-      UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ)
-          ((Matrix.SpecialLinearGroup.mapGL ℝ δ • τ : ℍ) : ℂ) *
-        UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ δ) τ := by
-  simpa [UpperHalfPlane.σ] using UpperHalfPlane.denom_cocycle_σ
-    (Matrix.SpecialLinearGroup.mapGL ℝ γ) (Matrix.SpecialLinearGroup.mapGL ℝ δ) τ
-/-- Multiplying two continuation matrices has the correct action on every power vector. -/
-theorem continuationMatrix_mul_mulVec_powerVector (k : ℕ) (γ δ : SL(2, ℤ)) (τ : ℍ) :
-    (continuationMatrix k γ * continuationMatrix k δ) *ᵥ powerVector k τ =
-      continuationMatrix k (γ * δ) *ᵥ powerVector k τ := by
-  rw [← Matrix.mulVec_mulVec, continuationMatrix_mulVec_powerVector,
-    Matrix.mulVec_smul, continuationMatrix_mulVec_powerVector,
-    continuationMatrix_mulVec_powerVector]
-  rw [denom_mul, mul_pow]
-  simp [MulAction.compHom_smul_def, smul_smul, mul_comm]
-/-- The polynomial whose coefficients are a specified matrix row. -/
-def rowPolynomial (k : ℕ) (M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ)
-    (i : Fin (k + 1)) : ℂ[X] := ∑ j : Fin (k + 1), monomial (j : ℕ) (M i j)
-/-- A row polynomial has degree at most `k`. -/
-theorem natDegree_rowPolynomial_le (k : ℕ)
-    (M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) (i : Fin (k + 1)) :
-    (rowPolynomial k M i).natDegree ≤ k := by
-  apply natDegree_sum_le_of_forall_le
-  intro j _hj
-  exact (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp (by simpa using j.isLt))
-/-- Evaluating a row polynomial is matrix-vector multiplication by the power vector. -/
-theorem eval_rowPolynomial (k : ℕ) (M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ)
-    (i : Fin (k + 1)) (τ : ℍ) :
-    (rowPolynomial k M i).eval (τ : ℂ) = (M *ᵥ powerVector k τ) i := by
-  rw [rowPolynomial, eval_finsetSum]
-  simp [eval_monomial, Matrix.mulVec, dotProduct, powerVector]
-/-- Coefficient extraction recovers the original matrix row. -/
-theorem coeff_rowPolynomial (k : ℕ) (M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ)
-    (i j : Fin (k + 1)) :
-    (rowPolynomial k M i).coeff (j : ℕ) = M i j := by
-  rw [rowPolynomial, finsetSum_coeff]
-  simp only [coeff_monomial_apply]
-  rw [Finset.sum_eq_single j]
-  · simp
-  · intro b _hb hbj
-    have hval : (b : ℕ) ≠ (j : ℕ) := fun h ↦ hbj (Fin.ext h)
-    simp [hval]
-  · simp
-/-- Explicit upper-half-plane test points for polynomial interpolation. -/
-def testPoint (r : ℕ) : ℍ :=
-  ⟨(r : ℂ) + Complex.I, by simp⟩
-/-- The explicit interpolation points are pairwise distinct. -/
-theorem testPoint_injective : Function.Injective (fun r : ℕ ↦ (testPoint r : ℂ)) := by
-  intro r s hrs
-  have hre := congrArg Complex.re hrs
-  exact_mod_cast (by simpa [testPoint] using hre : (r : ℝ) = s)
-/-- The coefficient matrices form a genuine multiplicative representation. -/
-theorem continuationMatrix_mul (k : ℕ) (γ δ : SL(2, ℤ)) :
-    continuationMatrix k (γ * δ) = continuationMatrix k γ * continuationMatrix k δ := by
-  ext i j
-  let A := continuationMatrix k γ * continuationMatrix k δ
-  let B := continuationMatrix k (γ * δ)
-  have hp : rowPolynomial k A i = rowPolynomial k B i := by
-    apply eq_of_natDegree_lt_card_of_eval_eq _ _
-        (f := fun r : Fin (k + 1) ↦ (testPoint (r : ℕ) : ℂ))
-        (testPoint_injective.comp Fin.val_injective)
-    · intro r
-      simpa [eval_rowPolynomial] using
-        congrFun (continuationMatrix_mul_mulVec_powerVector k γ δ (testPoint r)) i
-    · have hA := natDegree_rowPolynomial_le k A i
-      have hB := natDegree_rowPolynomial_le k B i
-      rw [Fintype.card_fin]
-      exact (max_le hA hB).trans_lt (Nat.lt_succ_self k)
-  have hc := congrArg (fun p : ℂ[X] ↦ p.coeff (j : ℕ)) hp
-  simpa only [coeff_rowPolynomial] using hc.symm
-/-- The coefficient matrix of the identity is the identity matrix. -/
-@[simp]
-theorem continuationMatrix_one (k : ℕ) :
-    continuationMatrix k 1 = 1 := by
-  ext i j
-  rw [continuationMatrix_apply]
-  by_cases hij : i = j
-  · subst j
-    simp
-  · have hval : (i : ℕ) ≠ (j : ℕ) := fun h ↦ hij (Fin.ext h)
-    simp [hij, hval.symm]
-/-- Powers in the continuation representation are actual matrix powers. -/
-theorem continuationMatrix_pow (k n : ℕ) (γ : SL(2, ℤ)) :
-    continuationMatrix k (γ ^ n) = continuationMatrix k γ ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, continuationMatrix_mul, ih, pow_succ]
-/-- The continuation matrix as an invertible matrix. -/
-@[expose] def continuationGL (k : ℕ) (γ : SL(2, ℤ)) : GL (Fin (k + 1)) ℂ where
-  val := continuationMatrix k γ
-  inv := continuationMatrix k γ⁻¹
-  val_inv := by simp [← continuationMatrix_mul]
-  inv_val := by simp [← continuationMatrix_mul]
-/-- The degree-`k` polynomial continuation is a group representation. -/
-@[expose] def continuationRepresentation (k : ℕ) : SL(2, ℤ) →* GL (Fin (k + 1)) ℂ where
-  toFun := continuationGL k
-  map_one' := by
-    apply Units.ext
-    exact continuationMatrix_one k
-  map_mul' γ δ := by
-    apply Units.ext
-    exact continuationMatrix_mul k γ δ
-/-- The matrix underlying the continuation representation is the coefficient matrix. -/
-@[simp]
-theorem continuationRepresentation_apply (k : ℕ) (γ : SL(2, ℤ)) :
-    (continuationRepresentation k γ : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) =
-      continuationMatrix k γ := rfl
 /-- The central element acts on each polynomial row by the weight sign. -/
 theorem polynomialRow_neg_one (k : ℕ) (i : Fin (k + 1)) :
     polynomialRow k (-1) i = C ((-1 : ℂ) ^ k) * X ^ (i : ℕ) := by
@@ -622,20 +439,24 @@ def qExpansionPartialSum {Γ : Subgroup SL(2, ℤ)} {k : ℤ} (width : ℝ)
 /-- The actual continuation component has the logarithmic Fourier expression
 `τ^i ∑ₙ aₙ q_width(τ)^n`. -/
 theorem hasSum_continuationFunction_qExpansion
-    {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] (k : ℕ)
+    {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
     (h : ModularForm Γ (k : ℤ)) (width : ℝ) (hwidth : 0 < width)
     (hΓ : width ∈ Γ.strictPeriods) (i : ℕ) (τ : ℍ) :
     HasSum
       (fun n ↦ (τ : ℂ) ^ i * ((qExpansion width h).coeff n * Function.Periodic.qParam width τ ^ n))
       (continuationFunction h i τ) := by
+  letI : Fact (IsCusp OnePoint.infty Γ) :=
+    ⟨Γ.isCusp_of_mem_strictPeriods hwidth hΓ⟩
   have hsum := ModularForm.hasSum_qExpansion (f := h) hwidth hΓ τ
   simpa [continuationFunction, mul_assoc] using hsum.mul_left ((τ : ℂ) ^ i)
 /-- Native cusp Fourier partial sums converge locally normally on the upper half-plane. -/
 theorem tendstoLocallyUniformly_qExpansionPartialSum
-    {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] (k : ℕ)
+    {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
     (h : ModularForm Γ (k : ℤ)) (width : ℝ) (hwidth : 0 < width)
     (hΓ : width ∈ Γ.strictPeriods) :
     TendstoLocallyUniformly (qExpansionPartialSum width h) h Filter.atTop := by
+  letI : Fact (IsCusp OnePoint.infty Γ) :=
+    ⟨Γ.isCusp_of_mem_strictPeriods hwidth hΓ⟩
   have hsum : ∀ τ : ℍ, HasSum (fun n ↦ (qExpansion width h).coeff n •
         Function.Periodic.qParam width τ ^ n) (h τ) := by
     intro τ
@@ -671,7 +492,7 @@ private theorem tendstoLocallyUniformly_const_function
 /-- Every logarithmic continuation component inherits local-normal convergence from the native
 Fourier expansion. -/
 theorem tendstoLocallyUniformly_continuationFunction_qExpansion
-    {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] (k : ℕ)
+    {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
     (h : ModularForm Γ (k : ℤ)) (width : ℝ) (hwidth : 0 < width)
     (hΓ : width ∈ Γ.strictPeriods) (i : ℕ) :
     TendstoLocallyUniformly
@@ -683,6 +504,43 @@ theorem tendstoLocallyUniformly_continuationFunction_qExpansion
     ((fun _ : ℕ ↦ fun τ : ℍ ↦ (τ : ℂ) ^ i) * qExpansionPartialSum width h)
     ((fun τ : ℍ ↦ (τ : ℂ) ^ i) * fun τ ↦ h τ) Filter.atTop
   exact hpoly.mul₀ hfourier (by fun_prop) (ModularFormClass.continuous h)
+/-- One logarithmic Fourier term, restricted to a compact set of upper-half-plane points. -/
+def continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k : ℤ} (width : ℝ)
+    (h : ModularForm Γ k) (i : ℕ) (K : Set ℍ) (n : ℕ) : C(K, ℂ) :=
+  ⟨fun τ ↦ (τ.1 : ℂ) ^ i * ((qExpansion width h).coeff n *
+    Function.Periodic.qParam width τ.1 ^ n), by fun_prop⟩
+/-- The logarithmic Fourier series converges normally on every compact subset of the upper
+half-plane: the sum of the termwise supremum norms is finite.
+The empty compact set is included. -/
+theorem summable_norm_continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
+    (h : ModularForm Γ k) (width : ℝ) (hwidth : 0 < width)
+    (hΓ : width ∈ Γ.strictPeriods) (i : ℕ) (K : Set ℍ) [CompactSpace K] :
+    Summable (fun n ↦ ‖continuationQExpansionTerm width h i K n‖) := by
+  letI : Fact (IsCusp OnePoint.infty Γ) :=
+    ⟨Γ.isCusp_of_mem_strictPeriods hwidth hΓ⟩
+  let q : C(K, ℂ) := ⟨fun τ ↦ Function.Periodic.qParam width τ.1, by fun_prop⟩
+  let poly : C(K, ℂ) := ⟨fun τ ↦ (τ.1 : ℂ) ^ i, by fun_prop⟩
+  let r : ℝ≥0 := ‖q‖₊
+  have hq : ‖q‖ < 1 := (q.norm_lt_iff zero_lt_one).mpr fun τ ↦
+    Function.Periodic.norm_qParam_lt_one hwidth τ.1.im_pos
+  have hr : (r : ℝ≥0∞) < 1 := by exact_mod_cast hq
+  have hp : 1 ≤ (qExpansionFormalMultilinearSeries width h).radius :=
+    UpperHalfPlane.qExpansionFormalMultilinearSeries_radius hwidth
+      (SlashInvariantFormClass.periodic_comp_ofComplex h hΓ)
+      (ModularFormClass.holo h) (ModularFormClass.bdd_at_infty h)
+  have hs : Summable (fun n ↦ ‖(qExpansion width h).coeff n‖ * (r : ℝ) ^ n) := by
+    simpa only [UpperHalfPlane.qExpansionFormalMultilinearSeries_apply_norm] using
+      (qExpansionFormalMultilinearSeries width h).summable_norm_mul_pow (hr.trans_le hp)
+  refine Summable.of_nonneg_of_le (fun n ↦ norm_nonneg _) (fun n ↦ ?_)
+    (hs.mul_left ‖poly‖)
+  apply (ContinuousMap.norm_le _ (by positivity)).mpr
+  intro τ
+  change ‖(τ.1 : ℂ) ^ i * ((qExpansion width h).coeff n * q τ ^ n)‖ ≤
+    ‖poly‖ * (‖(qExpansion width h).coeff n‖ * (r : ℝ) ^ n)
+  simp only [norm_mul, norm_pow]
+  gcongr
+  · simpa only [poly, ContinuousMap.coe_mk, norm_pow] using poly.norm_coe_le_norm τ
+  · exact q.norm_coe_le_norm τ
 /-- The polynomial associated to a finite family of coefficients. -/
 def coefficientPolynomial (k : ℕ) (c : Fin (k + 1) → ℂ) : ℂ[X] :=
   ∑ i : Fin (k + 1), monomial (i : ℕ) (c i)
@@ -1228,23 +1086,44 @@ theorem existsUnique_continuationCombination_of_isSolution
     Polynomial.eq_of_infinite_eval_eq _ _ <|
       (infinite_of_mem_nhds z₀ (hs.mem_nhds hz₀)).mono fun z hz ↦ heval z hz
   funext i; simpa using (congrArg (fun p : ℂ[X] ↦ p.coeff (i : ℕ)) hp).symm
-/-- A zero of `h` is an apparent singularity of the meromorphic scalar equation: its global
-continuation family is holomorphic across the zero and is a complete basis on every adjacent
-connected ordinary coordinate neighborhood. -/
+/-- A zero of a nonzero modular form is an apparent singularity of the meromorphic scalar
+ equation. The holomorphic continuation family extends across the zero; an actual punctured
+ coordinate ball is ordinary, and the family is a complete basis on its connected open subsets. -/
 theorem zero_is_apparentSingularity {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
-    (h : ModularForm Γ (k : ℤ)) (τ : ℍ) (hτ : h τ = 0) :
+    (h : ModularForm Γ (k : ℤ)) (hh : h ≠ 0) (τ : ℍ) (hτ : h τ = 0) :
     continuationWronskian k h τ = 0 ∧
       (∀ i : Fin (k + 1), MDiffAt (continuationFunction h i) τ) ∧
+      (∃ ε > 0, Metric.ball (τ : ℂ) ε ⊆ upperHalfPlaneSet ∧
+        ∀ z ∈ Metric.ball (τ : ℂ) ε, z ≠ (τ : ℂ) → ordinaryLift h z ≠ 0) ∧
       ∀ {s : Set ℂ}, IsOpen s → IsPreconnected s → s.Nonempty →
         s ⊆ upperHalfPlaneSet → (∀ z ∈ s, ordinaryLift h z ≠ 0) → ∀ y : ℍ → ℂ,
         DifferentiableOn ℂ (fun z ↦ ordinaryLift y z / ordinaryLift h z) s →
         (∀ z ∈ s, positiveWeightOperator k h y z = 0) →
         ∃! a : Fin (k + 1) → ℂ, s.EqOn (ordinaryLift y)
           (fun z ↦ ∑ i, a i * ordinaryLift (continuationFunction h i) z) := by
-  refine ⟨(continuationWronskian_eq_zero_iff k h τ).mpr hτ, ?_, ?_⟩
+  refine ⟨(continuationWronskian_eq_zero_iff k h τ).mpr hτ, ?_, ?_, ?_⟩
   · intro i; change MDiffAt (fun z : ℍ ↦ (z : ℂ) ^ (i : ℕ) * h z) τ
     exact ((UpperHalfPlane.mdifferentiable_coe.pow (i : ℕ)).mul
       (ModularFormClass.holo h)).mdifferentiableAt
-  · intro s hs hsc hsne hupper hh y hy hLy
-    exact existsUnique_continuationCombination_of_isSolution k h hs hsc hsne hupper hh y hy hLy
+  · have ha := analyticOnNhd_ordinaryLift h
+    have hnot : ¬ (∀ᶠ z in 𝓝 (τ : ℂ), ordinaryLift h z = 0) := by
+      intro hz
+      have heq := ha.eqOn_zero_of_preconnected_of_frequently_eq_zero
+        (Complex.isConnected_of_upperHalfPlane subset_rfl (by grind)).isPreconnected
+        τ.im_pos (hz.filter_mono nhdsWithin_le_nhds).frequently
+      apply hh
+      apply DFunLike.ext
+      intro z
+      simpa [ordinaryLift, ofComplex_apply] using heq z z.im_pos
+    have hne := (ha (τ : ℂ) τ.im_pos).eventually_eq_zero_or_eventually_ne_zero.resolve_left hnot
+    rw [eventually_nhdsWithin_iff] at hne
+    have hball : ∀ᶠ z in 𝓝 (τ : ℂ),
+        z ∈ upperHalfPlaneSet ∧ (z ≠ (τ : ℂ) → ordinaryLift h z ≠ 0) := by
+      filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos, hne] with z him hz
+      exact ⟨him, hz⟩
+    obtain ⟨ε, hε, hεball⟩ := Metric.eventually_nhds_iff.mp hball
+    exact ⟨ε, hε, fun z hz ↦ (hεball z hz).1, fun z hz ↦ (hεball z hz).2⟩
+  · intro s hs hsc hsne hupper hnonzero y hy hLy
+    exact existsUnique_continuationCombination_of_isSolution k h hs hsc hsne
+      hupper hnonzero y hy hLy
 end ModularForm.PositiveWeightPolynomialContinuation
