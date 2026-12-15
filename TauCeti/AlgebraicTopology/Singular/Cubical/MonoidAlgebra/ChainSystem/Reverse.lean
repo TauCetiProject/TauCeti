@@ -140,6 +140,30 @@ theorem cubicalChainSumReverse_cubicalChainSumPairing {Z : Type*} [TopologicalSp
   -- The sign: `(-1) ^ (p * q)` in `R` is `(-p * -q).negOnePow`.
   simp [Units.smul_def, ← Int.cast_smul_eq_zsmul R, Int.natAbs_mul]
 
+/-- **Reversing a pairing with the reversal signs.** For `a` of cohomological degree `j - i + c`
+and `b` of cohomological degree `k - j + e`, the reversal of the pairing `f_* (a × b)` with the
+sign `(-1) ^ ((i - k) choose 2)` is the pairing of the reversals of `b` and `a` with the signs
+`(-1) ^ ((j - k) choose 2)` and `(-1) ^ ((i - j) choose 2)`, up to
+`(-1) ^ (c e + c (j - k) + e (i - j))`. Since
+`(u + v choose 2) = (u choose 2) + (v choose 2) + u v`, the reversal signs absorb the Koszul sign of
+`cubicalChainSumReverse_cubicalChainSumPairing`, up to the degree offsets `c` and `e`. -/
+private theorem negOnePow_smul_cubicalChainSumReverse_cubicalChainSumPairing (f : C(X × Y, Z))
+    {i j k c e : ℤ} {a : normalizedCubicalChainAlgebra X R}
+    {b : normalizedCubicalChainAlgebra Y R} (ha : a ∈ cubicalChainGrading X R (j - i + c))
+    (hb : b ∈ cubicalChainGrading Y R (k - j + e)) :
+    (quadraticExponent (i - k)).negOnePow •
+        cubicalChainSumReverse Z R (cubicalChainSumPairing R f a b) =
+      (c * e + c * (j - k) + e * (i - j)).negOnePow •
+        cubicalChainSumPairing R (f.comp ContinuousMap.prodSwap)
+          ((quadraticExponent (j - k)).negOnePow • cubicalChainSumReverse Y R b)
+          ((quadraticExponent (i - j)).negOnePow • cubicalChainSumReverse X R a) := by
+  rw [cubicalChainSumReverse_cubicalChainSumPairing f ha hb]
+  simp only [map_zsmul_unit, LinearMap.smul_apply, smul_smul]
+  congr 1
+  rw [show i - k = (i - j) + (j - k) by ring, quadraticExponent_add]
+  simp only [← Int.negOnePow_add, Int.negOnePow_eq_iff]
+  exact ⟨(i - j) * (j - k) - e * (i - j) - c * (j - k), by ring⟩
+
 end Pairing
 
 /-! ### The reversed twisting chain system -/
@@ -172,20 +196,14 @@ def reverse (S : TwistingChainSystem ind ι R) :
       twistingChainSum_def]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     -- Both summands through `z` are signs times the reversed pairing; compare the signs.
-    rw [map_zsmul_unit, cubicalChainSumReverse_cubicalChainSumPairing (ι x z y)
-      (S.mem_graded x z) (S.mem_graded z y)]
-    simp only [map_zsmul_unit, LinearMap.smul_apply, smul_smul, ← Units.neg_smul]
+    rw [map_zsmul_unit, smul_comm, negOnePow_smul_cubicalChainSumReverse_cubicalChainSumPairing
+      (ι x z y) (S.mem_graded x z) (S.mem_graded z y)]
+    simp only [map_neg, LinearMap.neg_apply, neg_neg, smul_smul]
+    rw [← Units.neg_smul]
     congr 1
-    rw [show ind x - ind y = (ind x - ind z) + (ind z - ind y) by ring,
-      show -ind y - -ind z = ind z - ind y by ring,
-      show ind z - ind x + 1 = 1 - (ind x - ind z) by ring,
-      show ind y - ind z + 1 = 1 - (ind z - ind y) by ring]
-    -- With `a = ind x - ind z` and `b = ind z - ind y`, the exponents of the two sides differ by
-    -- an even number.
-    generalize ind x - ind z = a, ind z - ind y = b
-    rw [neg_mul_neg, ← neg_one_mul, ← Int.negOnePow_one]
-    simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
-    exact ⟨a * b - b + 1, by ring⟩
+    -- The remaining signs have linear exponents of the same parity.
+    simp only [← Int.negOnePow_add, ← Int.negOnePow_succ, Int.negOnePow_eq_iff, Int.even_iff]
+    omega
 
 /-- The chains of the reversed chain system. -/
 @[simp]
@@ -258,36 +276,21 @@ def reverse (T : ContinuationChainSystem κ κ' S S') :
     refine (add_comm _ _).trans (congrArg₂ (· + ·) ?_ ?_) <;>
       simp only [map_sum, Finset.smul_sum] <;> refine Finset.sum_congr rfl fun z _ ↦ ?_
     · -- The summand through `z : Q`, from `κ'_* (ν x z × s' z y)`.
-      rw [map_zsmul_unit, cubicalChainSumReverse_cubicalChainSumPairing (κ' x z y)
-        (T.mem_graded x z) (S'.mem_graded z y)]
-      simp only [TwistingChainSystem.reverse_chain, map_zsmul_unit, LinearMap.smul_apply, smul_smul,
-        ← Units.neg_smul]
-      congr 1
-      rw [show ind x - indQ y = (ind x - indQ z) + (indQ z - indQ y) by ring,
-        show (indQ z - ind x) * (indQ y - indQ z + 1) =
-          (ind x - indQ z) * ((indQ z - indQ y) - 1) by ring]
-      -- With `a = ind x - indQ z` and `b = indQ z - indQ y`, the exponents of the two sides differ
-      -- by an even number.
-      generalize ind x - indQ z = a, indQ z - indQ y = b
-      rw [mul_neg, ← neg_one_mul, ← Int.negOnePow_one]
-      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
-      exact ⟨a * b - 1, by ring⟩
+      rw [map_zsmul_unit, smul_comm, negOnePow_smul_cubicalChainSumReverse_cubicalChainSumPairing
+        (κ' x z y) (c := 0) (by rw [add_zero]; exact T.mem_graded x z) (S'.mem_graded z y)]
+      simp only [TwistingChainSystem.reverse_chain, map_neg, LinearMap.neg_apply, smul_smul,
+        ← Int.negOnePow_add]
+      -- The remaining sign is `-1`.
+      rw [Int.negOnePow_odd _ (by rw [Int.odd_iff]; omega), Units.neg_smul, one_smul]
     · -- The summand through `z : P`, from `κ_* (s x z × ν z y)`.
-      rw [cubicalChainSumReverse_cubicalChainSumPairing (κ x z y) (S.mem_graded x z)
-        (T.mem_graded z y)]
-      simp only [TwistingChainSystem.reverse_chain, map_zsmul_unit, LinearMap.smul_apply, smul_smul,
-        ← Units.neg_smul]
+      rw [negOnePow_smul_cubicalChainSumReverse_cubicalChainSumPairing (κ x z y) (e := 0)
+        (S.mem_graded x z) (by rw [add_zero]; exact T.mem_graded z y)]
+      simp only [TwistingChainSystem.reverse_chain, map_neg, smul_neg]
+      rw [← Units.neg_smul]
       congr 1
-      rw [show ind x - indQ y = (ind z - indQ y) + (ind x - ind z) by ring,
-        show (ind z - ind x + 1) * (indQ y - ind z) = ((ind x - ind z) - 1) * (ind z - indQ y) by
-          ring,
-        show -indQ y - -ind z - 1 = (ind z - indQ y) - 1 by ring]
-      -- With `a = ind z - indQ y` and `b = ind x - ind z`, the exponents of the two sides differ
-      -- by an even number.
-      generalize ind z - indQ y = a, ind x - ind z = b
-      rw [neg_mul, mul_neg, ← neg_one_mul, ← Int.negOnePow_one]
-      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
-      exact ⟨a * b - a, by ring⟩
+      -- The remaining signs have linear exponents of the same parity.
+      simp only [← Int.negOnePow_succ, Int.negOnePow_eq_iff, Int.even_iff]
+      omega
 
 /-- The chains of the reversed continuation chain system. -/
 @[simp]
@@ -378,37 +381,24 @@ def reverse (η : ParametrizedChainSystem κH κH' j₀ j₁ T₀ T₁) :
         cubicalChainSumMap_cubicalChainSumReverse]
     all_goals simp only [map_sum, Finset.smul_sum]; refine Finset.sum_congr rfl fun z _ ↦ ?_
     · -- The summand through `z : Q`, from `κH'_* (h x z × s' z y)`.
-      rw [map_zsmul_unit, cubicalChainSumReverse_cubicalChainSumPairing (κH' x z y)
-        (η.mem_graded x z) (S'.mem_graded z y)]
-      simp only [TwistingChainSystem.reverse_chain, map_zsmul_unit, LinearMap.smul_apply, smul_smul,
-        ← Units.neg_smul]
+      rw [map_zsmul_unit, smul_comm, negOnePow_smul_cubicalChainSumReverse_cubicalChainSumPairing
+        (κH' x z y) (η.mem_graded x z) (S'.mem_graded z y)]
+      simp only [TwistingChainSystem.reverse_chain, map_neg, LinearMap.neg_apply, smul_neg,
+        smul_smul]
+      rw [← Units.neg_smul]
       congr 1
-      rw [show ind x - indQ y = (ind x - indQ z) + (indQ z - indQ y) by ring,
-        show (indQ z - ind x - 1) * (indQ y - indQ z + 1) =
-          ((ind x - indQ z) + 1) * ((indQ z - indQ y) - 1) by ring,
-        show -indQ y - -indQ z = indQ z - indQ y by ring]
-      -- With `a = ind x - indQ z` and `b = indQ z - indQ y`, the exponents of the two sides differ
-      -- by an even number.
-      generalize ind x - indQ z = a, indQ z - indQ y = b
-      rw [mul_neg, mul_neg, ← neg_one_mul, ← Int.negOnePow_one]
-      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
-      exact ⟨a * b - 1, by ring⟩
+      -- The remaining signs have linear exponents of the same parity.
+      simp only [← Int.negOnePow_add, ← Int.negOnePow_succ, Int.negOnePow_eq_iff, Int.even_iff]
+      omega
     · -- The summand through `z : P`, from `κH_* (s x z × h z y)`.
-      rw [map_zsmul_unit, cubicalChainSumReverse_cubicalChainSumPairing (κH x z y)
-        (S.mem_graded x z) (η.mem_graded z y)]
-      simp only [TwistingChainSystem.reverse_chain, map_zsmul_unit, LinearMap.smul_apply, smul_smul,
-        ← Units.neg_smul]
+      rw [map_zsmul_unit, smul_comm, negOnePow_smul_cubicalChainSumReverse_cubicalChainSumPairing
+        (κH x z y) (S.mem_graded x z) (η.mem_graded z y)]
+      simp only [TwistingChainSystem.reverse_chain, map_neg, smul_neg, smul_smul]
+      rw [← Units.neg_smul]
       congr 1
-      rw [show ind x - indQ y = (ind z - indQ y) + (ind x - ind z) by ring,
-        show (ind z - ind x + 1) * (indQ y - ind z - 1) =
-          ((ind x - ind z) - 1) * ((ind z - indQ y) + 1) by ring,
-        show -indQ y - -ind z = ind z - indQ y by ring]
-      -- With `a = ind z - indQ y` and `b = ind x - ind z`, the exponents of the two sides differ
-      -- by an even number.
-      generalize ind z - indQ y = a, ind x - ind z = b
-      rw [neg_mul, mul_neg, ← neg_one_mul, ← Int.negOnePow_one]
-      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
-      exact ⟨a * b + b - a - 1, by ring⟩
+      -- The remaining signs have linear exponents of the same parity.
+      simp only [← Int.negOnePow_add, ← Int.negOnePow_succ, Int.negOnePow_eq_iff, Int.even_iff]
+      omega
 
 /-- The chains of the reversed parametrized chain system. -/
 @[simp]
