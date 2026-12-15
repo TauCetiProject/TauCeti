@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Weyl.Basic
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.ClosedGenerators
-public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.RootDatum
 public import TauCeti.Algebra.Lie.F4.ShortRoot.Weyl.RootSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Torus
 
 /-!
 # Closed root subgroups of the short-root F₄ carrier over 𝔽₂
@@ -35,9 +33,6 @@ full adjoint root space, or identification with the pinned simply connected grou
 * `rootSubgroupCoordinateMapAt` and `coordinatePointsEquiv_rootSubgroupCoordinateMapAt`:
   their coordinate maps and matrix-valued points.
 * `weightTorusPoints_conj_rootSubgroupPointsAt`: the root character at every index.
-* `weightTorusPoints_conj_rootSubgroupPoints_inl` and
-  `weightTorusPoints_conj_rootSubgroupPoints_inr`: the torus action on the simple root subgroups
-  in fundamental-weight coordinates.
 
 ## References
 
@@ -125,28 +120,6 @@ theorem weightTorusPoints_conj_weylRootSubgroupPoints (l : List (Fin 4)) (i : Fi
   simpa only [Subgroup.coe_mul, Subgroup.coe_inv, coe_weightTorusPoints,
     coe_weylRootSubgroupPoints] using congrArg Subtype.val
       (F4ShortRoot.weightTorusPoints_conj_weylRootSubgroupPoints l i A s u)
-
-/-- **The torus action on a positive simple root subgroup in fundamental-weight coordinates**: the
-torus point with coordinates `s` scales the root subgroup at the node `i` by `sᵢ²` divided by the
-neighbouring coordinates, the neighbour `s₂` of the node `1` across the double bond counted
-twice. -/
-theorem weightTorusPoints_conj_rootSubgroupPoints_inl (i : Fin 4) (A : Type v) [CommRing A]
-    [Algebra (ZMod 2) A] (s : Fin 4 → Aˣ) (u : Multiplicative A) :
-    weightTorusPoints A s * rootSubgroupPoints (.inl i) A u * (weightTorusPoints A s)⁻¹ =
-      rootSubgroupPoints (.inl i) A (Multiplicative.ofAdd
-        (((s i ^ 2 / ![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i : Aˣ) : A) * u.toAdd)) := by
-  rw [weightTorusPoints_conj_rootSubgroupPoints_root_simpleIndex valid_F4,
-    torusCharacter_root_simpleIndex_F4]
-
-/-- The torus point with fundamental-weight coordinates `s` scales the negative simple root
-subgroup at the node `i` by the inverse of the factor of the positive one. -/
-theorem weightTorusPoints_conj_rootSubgroupPoints_inr (i : Fin 4) (A : Type v) [CommRing A]
-    [Algebra (ZMod 2) A] (s : Fin 4 → Aˣ) (u : Multiplicative A) :
-    weightTorusPoints A s * rootSubgroupPoints (.inr i) A u * (weightTorusPoints A s)⁻¹ =
-      rootSubgroupPoints (.inr i) A (Multiplicative.ofAdd
-        (((![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i / s i ^ 2 : Aˣ) : A) * u.toAdd)) := by
-  rw [weightTorusPoints_conj_rootSubgroupPoints_neg_root_simpleIndex valid_F4,
-    torusCharacter_neg_root_simpleIndex_F4]
 
 /-- Pullback of the Weyl-transported root subgroup, obtained by inner conjugation in the
 prime-field carrier followed by its numbered root-coordinate map. -/

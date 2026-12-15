@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.RankOne.Product
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeF4.Weyl
+import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.RootDatum
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.RankOne
 

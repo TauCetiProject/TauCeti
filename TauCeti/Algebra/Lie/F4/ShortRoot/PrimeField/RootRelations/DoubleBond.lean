@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Root.Subgroup
 public import TauCeti.Algebra.Lie.F4.ShortRoot.RootRelations.DoubleBond
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.RootDatum
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Weyl.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.SimpleRing.Basic
