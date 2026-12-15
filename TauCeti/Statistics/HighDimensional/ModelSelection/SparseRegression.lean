@@ -62,7 +62,8 @@ theorem sum_subsetWeight (p : ℕ) :
   have hgeom (N : ℕ) : ∑ k ∈ range N, (2 : ℝ)⁻¹ ^ (k + 1) = 1 - (2 : ℝ)⁻¹ ^ N := by
     simp_rw [pow_succ]
     rw [← sum_mul]
-    simpa only [show (1 : ℝ) - 2⁻¹ = 2⁻¹ by norm_num] using geom_sum_mul_neg (2 : ℝ)⁻¹ N
+    have hhalf : (1 : ℝ) - 2⁻¹ = 2⁻¹ := by norm_num
+    simpa only [hhalf] using geom_sum_mul_neg (2 : ℝ)⁻¹ N
   have h := sum_powerset_apply_card (fun k ↦ (2 : ℝ)⁻¹ ^ (k + 1) / (p.choose k))
     (x := (univ : Finset (Fin p)))
   rw [← hgeom]
