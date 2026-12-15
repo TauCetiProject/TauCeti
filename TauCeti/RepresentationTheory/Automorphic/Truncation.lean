@@ -24,8 +24,8 @@ in this basis evaluate the dual fundamental weights. Both cone tests use strict 
 
 * `Module.Basis.arthurTau` and `Module.Basis.arthurHatTau` are the two cone indicators,
   as elements of the incidence algebra on finite subsets.
-* `Module.Basis.arthurGamma` is the alternating convolution of the first indicator at `H`
-  with the second at `H - T`. Its factorization `Module.Basis.arthurGamma_eq_prod` gives
+* `Module.Basis.arthurGammaPrime` is the alternating convolution of the first indicator at `H`
+  with the second at `H - T`. Its factorization `Module.Basis.arthurGammaPrime_eq_prod` gives
   compact support and integrability on the relative height space.
 * At `T = 0` the two indicators, with the relative rank sign on the dual one, are
   convolution inverses. For arbitrary `T`, `Module.Basis.arthurHatTau_sub` expands the
@@ -95,9 +95,7 @@ theorem arthurHatTau_eq_ite (h : I ⊆ J) :
       if ∀ i, 0 < (b.relativeBasis h).repr ((b.relativeSpan I J).orthogonalProjectionOnto H) i
       then 1 else 0 := by
   rw [b.arthurHatTau_apply H h, ← Finset.prod_coe_sort, Fintype.prod_boole]
-  refine if_congr (forall_congr' fun i ↦ ?_) rfl rfl
-  rw [relativeBasis_repr, ← starProjection_apply,
-    b.repr_starProjection_relativeSpan h _ (mem_sdiff.mp i.property).2]
+  simp_rw [b.relativeBasis_repr_orthogonalProjectionOnto h]
 
 @[simp]
 theorem arthurTau_self (I : Finset ι) : b.arthurTau H I I = 1 := by
@@ -119,27 +117,27 @@ theorem signedArthurHatTau_apply (I J : Finset ι) :
     b.signedArthurHatTau H I J = (-1) ^ #(J \ I) * b.arthurHatTau H I J := (rfl)
 
 /-- Arthur's `Γ′(H,T)` on every interval of standard parabolics. -/
-def arthurGamma : IncidenceAlgebra ℝ (Finset ι) :=
+def arthurGammaPrime : IncidenceAlgebra ℝ (Finset ι) :=
   b.arthurTau H * b.signedArthurHatTau (H - T)
 
 /-- The incidence product formula for the translated cutoff. -/
-theorem arthurGamma_eq_mul :
-    b.arthurGamma H T = b.arthurTau H * b.signedArthurHatTau (H - T) := (rfl)
+theorem arthurGammaPrime_eq_mul :
+    b.arthurGammaPrime H T = b.arthurTau H * b.signedArthurHatTau (H - T) := (rfl)
 
 /-- The alternating sum defining `Γ′` uses the rank from the intermediate Levi to the top. -/
-theorem arthurGamma_apply (I J : Finset ι) :
-    b.arthurGamma H T I J = ∑ K ∈ Icc I J,
+theorem arthurGammaPrime_apply (I J : Finset ι) :
+    b.arthurGammaPrime H T I J = ∑ K ∈ Icc I J,
       (-1) ^ #(J \ K) * b.arthurTau H I K * b.arthurHatTau (H - T) K J := by
-  simp [arthurGamma_eq_mul, mul_left_comm, mul_assoc]
+  simp [arthurGammaPrime_eq_mul, mul_left_comm, mul_assoc]
 
 @[simp]
-theorem arthurGamma_self (I : Finset ι) : b.arthurGamma H T I I = 1 := by
-  simp [arthurGamma_apply]
+theorem arthurGammaPrime_self (I : Finset ι) : b.arthurGammaPrime H T I I = 1 := by
+  simp [arthurGammaPrime_apply]
 
 /-- Each relative simple root contributes the difference of the strict root test at `H` and
 the strict dual-weight test at `H - T`. This factorization includes all chamber walls. -/
-theorem arthurGamma_eq_prod (h : I ⊆ J) :
-    b.arthurGamma H T I J = ∏ i : ↥(J \ I),
+theorem arthurGammaPrime_eq_prod (h : I ⊆ J) :
+    b.arthurGammaPrime H T I J = ∏ i : ↥(J \ I),
       ((if 0 < ⟪(b.relativeSpan I J).orthogonalProjectionOnto H, b.relativeBasis h i⟫
         then 1 else 0) -
         if 0 < (b.relativeBasis h).repr ((b.relativeSpan I J).orthogonalProjectionOnto (H - T)) i
@@ -149,7 +147,7 @@ theorem arthurGamma_eq_prod (h : I ⊆ J) :
   let g (i : ι) : ℝ :=
     if 0 < b.repr ((span ℝ (b '' (J : Set ι))).starProjection (H - T)) i then 1 else 0
   trans ∏ i ∈ J \ I, (f i - g i)
-  · rw [arthurGamma_apply, prod_sub]
+  · rw [arthurGammaPrime_apply, prod_sub]
     -- Each intermediate Levi K chooses precisely the dual factors indexed by J \ K.
     refine sum_bij' (fun K _ ↦ J \ K) (fun S _ ↦ J \ S) ?_ ?_ ?_ ?_ ?_
     · exact fun K hK ↦ mem_powerset.mpr (sdiff_subset_sdiff subset_rfl (mem_Icc.mp hK).1)
@@ -163,20 +161,19 @@ theorem arthurGamma_eq_prod (h : I ⊆ J) :
       rw [b.arthurTau_apply H h₁, b.arthurHatTau_apply (H - T) h₂,
         sdiff_sdiff_sdiff_cancel_left h₂]
   · rw [← Finset.prod_coe_sort]
-    refine prod_congr rfl fun i _ ↦ ?_
-    rw [b.inner_orthogonalProjectionOnto_relativeBasis h, relativeBasis_repr,
-      ← starProjection_apply, b.repr_starProjection_relativeSpan h _ (mem_sdiff.mp i.property).2]
+    simp only [f, g, b.inner_orthogonalProjectionOnto_relativeBasis h,
+      b.relativeBasis_repr_orthogonalProjectionOnto h]
 
 /-- The cutoff depends on both arguments only through their relative projections.
 In particular one can first project to any larger Levi interval. -/
-theorem arthurGamma_congr {H H' T T' : E}
+theorem arthurGammaPrime_congr {H H' T T' : E}
     (hH : (b.relativeSpan I J).orthogonalProjectionOnto H =
       (b.relativeSpan I J).orthogonalProjectionOnto H')
     (hT : (b.relativeSpan I J).orthogonalProjectionOnto T =
       (b.relativeSpan I J).orthogonalProjectionOnto T') :
-    b.arthurGamma H T I J = b.arthurGamma H' T' I J := by
+    b.arthurGammaPrime H T I J = b.arthurGammaPrime H' T' I J := by
   by_cases h : I ≤ J
-  · simp only [b.arthurGamma_eq_prod _ _ h, map_sub, hH, hT]
+  · simp only [b.arthurGammaPrime_eq_prod _ _ h, map_sub, hH, hT]
   · rw [IncidenceAlgebra.apply_eq_zero_of_not_le h, IncidenceAlgebra.apply_eq_zero_of_not_le h]
 
 /-! ## Support in the relative space -/
@@ -185,11 +182,11 @@ variable {H T}
 
 /-- On the support, the projected height and its translate have nonpositive inner product.
 In each coordinate the root test and the translated weight test must disagree. -/
-theorem inner_nonpos_of_arthurGamma_ne_zero (hne : b.arthurGamma H T I J ≠ 0) :
+theorem inner_nonpos_of_arthurGammaPrime_ne_zero (hne : b.arthurGammaPrime H T I J ≠ 0) :
     ⟪(b.relativeSpan I J).orthogonalProjectionOnto H,
       (b.relativeSpan I J).orthogonalProjectionOnto (H - T)⟫ ≤ 0 := by
   have h : I ⊆ J := IncidenceAlgebra.le_of_ne_zero hne
-  rw [b.arthurGamma_eq_prod H T h, Finset.prod_ne_zero_iff] at hne
+  rw [b.arthurGammaPrime_eq_prod H T h, Finset.prod_ne_zero_iff] at hne
   rw [← (b.relativeBasis h).sum_repr ((b.relativeSpan I J).orthogonalProjectionOnto (H - T)),
     inner_sum]
   refine sum_nonpos fun i hi ↦ ?_
@@ -203,10 +200,10 @@ theorem inner_nonpos_of_arthurGamma_ne_zero (hne : b.arthurGamma H T I J ≠ 0) 
 
 /-- The support of `Γ′` projects into the closed ball of radius the length of the projected
 translation parameter. -/
-theorem norm_le_of_arthurGamma_ne_zero (hne : b.arthurGamma H T I J ≠ 0) :
+theorem norm_le_of_arthurGammaPrime_ne_zero (hne : b.arthurGammaPrime H T I J ≠ 0) :
     ‖(b.relativeSpan I J).orthogonalProjectionOnto H‖ ≤
       ‖(b.relativeSpan I J).orthogonalProjectionOnto T‖ := by
-  have h := b.inner_nonpos_of_arthurGamma_ne_zero hne
+  have h := b.inner_nonpos_of_arthurGammaPrime_ne_zero hne
   rw [map_sub, inner_sub_right, real_inner_self_eq_norm_sq, sub_nonpos, sq] at h
   have hb := h.trans (real_inner_le_norm _ _)
   by_contra! hlt
@@ -215,36 +212,37 @@ theorem norm_le_of_arthurGamma_ne_zero (hne : b.arthurGamma H T I J ≠ 0) :
 variable (H T)
 
 /-- Arthur's translated cutoff has compact support on the relative height space. -/
-theorem hasCompactSupport_arthurGamma (I J : Finset ι) :
-    HasCompactSupport fun H : b.relativeSpan I J ↦ b.arthurGamma H T I J := by
+theorem hasCompactSupport_arthurGammaPrime (I J : Finset ι) :
+    HasCompactSupport fun H : b.relativeSpan I J ↦ b.arthurGammaPrime H T I J := by
   refine HasCompactSupport.of_support_subset_isCompact
     (isCompact_closedBall 0 ‖(b.relativeSpan I J).orthogonalProjectionOnto T‖) ?_
   intro x hx
   rw [Metric.mem_closedBall, dist_zero_right]
   simpa only [orthogonalProjectionOnto_mem_subspace_eq_self] using
-    b.norm_le_of_arthurGamma_ne_zero (Function.mem_support.mp hx)
+    b.norm_le_of_arthurGammaPrime_ne_zero (Function.mem_support.mp hx)
 
 /-! ## Langlands' two cancellation identities and translation -/
 
 /-- At zero translation `Γ′` vanishes on proper intervals, even on chamber walls. -/
 @[simp]
-theorem arthurGamma_zero : b.arthurGamma H 0 = 1 := by
+theorem arthurGammaPrime_zero : b.arthurGammaPrime H 0 = 1 := by
   ext I J h
   by_cases he : I = J
   · simp [he]
   rw [IncidenceAlgebra.one_apply, ite_eq_right he]
   by_contra hne
   have hz : (b.relativeSpan I J).orthogonalProjectionOnto H = 0 := by
-    simpa only [map_zero, norm_zero, norm_le_zero_iff] using b.norm_le_of_arthurGamma_ne_zero hne
+    simpa only [map_zero, norm_zero, norm_le_zero_iff] using
+      b.norm_le_of_arthurGammaPrime_ne_zero hne
   obtain ⟨i, hi⟩ := Finset.sdiff_nonempty.mpr (fun h' : J ⊆ I ↦ he (h.antisymm h'))
-  rw [b.arthurGamma_eq_prod H 0 h] at hne
+  rw [b.arthurGammaPrime_eq_prod H 0 h] at hne
   exact hne (prod_eq_zero (mem_univ (⟨i, hi⟩ : ↥(J \ I))) (by simp [hz]))
 
 /-- The strict root indicator convolved with the signed dual-weight indicator is the
 incidence identity. -/
 @[simp]
 theorem arthurTau_mul_signedArthurHatTau : b.arthurTau H * b.signedArthurHatTau H = 1 := by
-  simpa only [arthurGamma_eq_mul, sub_zero] using b.arthurGamma_zero H
+  simpa only [arthurGammaPrime_eq_mul, sub_zero] using b.arthurGammaPrime_zero H
 
 /-- The reverse Langlands identity, with the sign on the lower interval. -/
 @[simp]
@@ -255,17 +253,17 @@ theorem signedArthurHatTau_mul_arthurTau : b.signedArthurHatTau H * b.arthurTau 
 
 /-- The incidence form of Arthur's translation recursion. -/
 @[simp]
-theorem signedArthurHatTau_mul_arthurGamma :
-    b.signedArthurHatTau H * b.arthurGamma H T = b.signedArthurHatTau (H - T) := by
-  rw [arthurGamma_eq_mul, ← mul_assoc, signedArthurHatTau_mul_arthurTau, one_mul]
+theorem signedArthurHatTau_mul_arthurGammaPrime :
+    b.signedArthurHatTau H * b.arthurGammaPrime H T = b.signedArthurHatTau (H - T) := by
+  rw [arthurGammaPrime_eq_mul, ← mul_assoc, signedArthurHatTau_mul_arthurTau, one_mul]
 
 /-- Arthur's recursion (9.1) for the translated dual-weight indicator. The sign uses the
 dimension of the relative height space from the intermediate Levi to the top. -/
 theorem arthurHatTau_sub (I J : Finset ι) :
     b.arthurHatTau (H - T) I J = ∑ K ∈ Icc I J,
-      (-1) ^ #(J \ K) * b.arthurHatTau H I K * b.arthurGamma H T K J := by
+      (-1) ^ #(J \ K) * b.arthurHatTau H I K * b.arthurGammaPrime H T K J := by
   have he := congrArg (fun f : IncidenceAlgebra ℝ (Finset ι) ↦ f I J)
-    (b.signedArthurHatTau_mul_arthurGamma H T)
+    (b.signedArthurHatTau_mul_arthurGammaPrime H T)
   simp only [IncidenceAlgebra.mul_apply, signedArthurHatTau_apply] at he
   apply mul_left_cancel₀ (pow_ne_zero #(J \ I) (neg_ne_zero.mpr (one_ne_zero : (1 : ℝ) ≠ 0)))
   rw [← he, mul_sum]
@@ -279,29 +277,29 @@ theorem arthurHatTau_sub (I J : Finset ι) :
 /-! ## Rank one -/
 
 /-- When the relative rank is one, the alternating sum has just the two endpoint terms. -/
-theorem arthurGamma_of_covBy (h : I ⋖ J) :
-    b.arthurGamma H T I J = b.arthurTau H I J - b.arthurHatTau (H - T) I J := by
+theorem arthurGammaPrime_of_covBy (h : I ⋖ J) :
+    b.arthurGammaPrime H T I J = b.arthurTau H I J - b.arthurHatTau (H - T) I J := by
   have hIJ : Icc I J = {I, J} := by
     rw [← coe_inj, coe_Icc, h.Icc_eq, coe_insert, Finset.coe_singleton]
-  simp [arthurGamma_apply, hIJ, h.ne, (covBy_iff_card_sdiff_eq_one.mp h).2,
+  simp [arthurGammaPrime_apply, hIJ, h.ne, (covBy_iff_card_sdiff_eq_one.mp h).2,
     sub_eq_neg_add]
 
 /-- The root and dual-weight cones coincide for a rank-one interval. -/
 theorem arthurTau_eq_arthurHatTau_of_covBy (h : I ⋖ J) :
     b.arthurTau H I J = b.arthurHatTau H I J := by
-  simpa [h.ne, sub_eq_zero] using (b.arthurGamma_of_covBy H 0 h).symm
+  simpa [h.ne, sub_eq_zero] using (b.arthurGammaPrime_of_covBy H 0 h).symm
 
 /-- On the line of the new coroot, nonnegative translation cuts out the half-open interval
 `(0,t]`. Projecting both arguments to the relative coroot gives the same values. -/
-theorem arthurGamma_smul_insert {i : ι} (hi : i ∉ I) (h : ℝ) {t : ℝ} (ht : 0 ≤ t) :
-    b.arthurGamma (h • b i) (t • b i) I (insert i I) = if 0 < h ∧ h ≤ t then 1 else 0 := by
+theorem arthurGammaPrime_smul_insert {i : ι} (hi : i ∉ I) (h : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    b.arthurGammaPrime (h • b i) (t • b i) I (insert i I) = if 0 < h ∧ h ≤ t then 1 else 0 := by
   have hc := covBy_insert hi
   have he (r : ℝ) : b.arthurHatTau (r • b i) I (insert i I) = if 0 < r then 1 else 0 := by
     have hr : r • b i ∈ span ℝ (b '' (↑(insert i I) : Set ι)) :=
       smul_mem _ _ (b.self_mem_span_image.mpr (by simp))
     rw [b.arthurHatTau_apply _ hc.le, starProjection_eq_self_iff.mpr hr]
     simp [hi]
-  rw [b.arthurGamma_of_covBy _ _ hc, b.arthurTau_eq_arthurHatTau_of_covBy _ hc,
+  rw [b.arthurGammaPrime_of_covBy _ _ hc, b.arthurTau_eq_arthurHatTau_of_covBy _ hc,
     ← sub_smul, he, he]
   split_ifs <;> grind
 
@@ -311,9 +309,9 @@ open MeasureTheory
 
 /-- The signed cutoff has absolute value at most one, even for a translation outside the
 positive chamber. -/
-theorem norm_arthurGamma_le (I J : Finset ι) : ‖b.arthurGamma H T I J‖ ≤ 1 := by
+theorem norm_arthurGammaPrime_le (I J : Finset ι) : ‖b.arthurGammaPrime H T I J‖ ≤ 1 := by
   by_cases h : I ≤ J
-  · rw [b.arthurGamma_eq_prod H T h]
+  · rw [b.arthurGammaPrime_eq_prod H T h]
     refine (Finset.norm_prod_le _ _).trans (prod_le_one₀ (fun _ _ ↦ norm_nonneg _) ?_)
     intro i _
     split_ifs <;> simp
@@ -321,10 +319,10 @@ theorem norm_arthurGamma_le (I J : Finset ι) : ‖b.arthurGamma H T I J‖ ≤ 
 
 /-- For a fixed translation the cutoff is measurable as a function of the ambient height. -/
 @[fun_prop]
-theorem measurable_arthurGamma [MeasurableSpace E] [OpensMeasurableSpace E] (I J : Finset ι) :
-    Measurable fun H ↦ b.arthurGamma H T I J := by
+theorem measurable_arthurGammaPrime [MeasurableSpace E] [OpensMeasurableSpace E] (I J : Finset ι) :
+    Measurable fun H ↦ b.arthurGammaPrime H T I J := by
   by_cases h : I ≤ J
-  · simp_rw [b.arthurGamma_eq_prod _ T h]
+  · simp_rw [b.arthurGammaPrime_eq_prod _ T h]
     refine Finset.measurable_prod _ fun i _ ↦ Measurable.sub ?_ ?_
     · exact Measurable.ite (measurableSet_lt measurable_const
         ((b.relativeSpan I J).orthogonalProjectionOnto.continuous.inner
@@ -340,16 +338,17 @@ theorem measurable_arthurGamma [MeasurableSpace E] [OpensMeasurableSpace E] (I J
 
 /-- The integral of the translated cutoff on the relative space exists for every measure
 finite on compact sets, in particular for any normalization of Haar measure. -/
-theorem integrable_arthurGamma (I J : Finset ι) [MeasurableSpace (b.relativeSpan I J)]
+theorem integrable_arthurGammaPrime (I J : Finset ι) [MeasurableSpace (b.relativeSpan I J)]
     [OpensMeasurableSpace (b.relativeSpan I J)] (μ : Measure (b.relativeSpan I J))
     [IsFiniteMeasureOnCompacts μ] :
-    Integrable (fun H : b.relativeSpan I J ↦ b.arthurGamma H T I J) μ := by
+    Integrable (fun H : b.relativeSpan I J ↦ b.arthurGammaPrime H T I J) μ := by
   borelize E
-  have hm := (b.measurable_arthurGamma T I J).comp
+  have hm := (b.measurable_arthurGammaPrime T I J).comp
     (continuous_subtypeVal (p := (· ∈ b.relativeSpan I J))).measurable
   refine (integrableOn_iff_integrable_of_support_subset (subset_tsupport _)).mp ?_
-  exact IntegrableOn.of_bound (b.hasCompactSupport_arthurGamma T I J).measure_lt_top
-    hm.aestronglyMeasurable 1 (Filter.Eventually.of_forall fun x ↦ b.norm_arthurGamma_le x T I J)
+  exact IntegrableOn.of_bound (b.hasCompactSupport_arthurGammaPrime T I J).measure_lt_top
+    hm.aestronglyMeasurable 1
+    (Filter.Eventually.of_forall fun x ↦ b.norm_arthurGammaPrime_le x T I J)
 
 /-! ## The two cones in type A₂
 

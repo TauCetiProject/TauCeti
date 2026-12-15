@@ -30,6 +30,21 @@ open scoped InnerProductSpace
 
 namespace Module.Basis
 
+section
+
+variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+  (b : Basis ι R M) {I J : Finset ι}
+
+private theorem span_image_mono_of_subset (h : I ⊆ J) :
+    span R (b '' (I : Set ι)) ≤ span R (b '' (J : Set ι)) :=
+  span_mono (Set.image_mono h)
+
+private theorem apply_mem_span_image_of_mem_sdiff [DecidableEq ι] (i : ↥(J \ I)) :
+    b i.val ∈ span R (b '' (J : Set ι)) :=
+  subset_span ⟨i.val, sdiff_subset i.property, rfl⟩
+
+end
+
 variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   (b : Basis ι 𝕜 E) {I J : Finset ι}
 
@@ -42,9 +57,7 @@ coordinate of the projection onto the span of `J` unchanged. -/
 theorem repr_starProjection_relativeSpan (h : I ⊆ J) (x : E) {i : ι} (hi : i ∉ I) :
     b.repr ((b.relativeSpan I J).starProjection x) i =
       b.repr ((span 𝕜 (b '' (J : Set ι))).starProjection x) i := by
-  have hle : span 𝕜 (b '' (I : Set ι)) ≤ span 𝕜 (b '' (J : Set ι)) :=
-    span_mono (Set.image_mono h)
-  rw [← starProjection_sub_starProjection_of_le hle,
+  rw [← starProjection_sub_starProjection_of_le (b.span_image_mono_of_subset h),
     sub_apply, map_sub, Finsupp.sub_apply]
   exact sub_eq_self.mpr (b.mem_span_image_iff_repr_eq_zero.mp (starProjection_apply_mem _ _) i hi)
 
@@ -53,7 +66,7 @@ variable [DecidableEq ι]
 /-- The dimension of the orthogonal difference is the number of new indices. -/
 theorem finrank_relativeSpan (h : I ⊆ J) :
     finrank 𝕜 (b.relativeSpan I J) = #(J \ I) := by
-  apply finrank_add_inf_finrank_orthogonal' (span_mono (Set.image_mono h))
+  apply finrank_add_inf_finrank_orthogonal' (b.span_image_mono_of_subset h)
   simp [b.linearIndependent.finrank_span_image, card_sdiff_of_subset h,
     Nat.add_sub_of_le (card_le_card h)]
 
@@ -76,16 +89,21 @@ theorem relativeBasis_repr (h : I ⊆ J) (x : b.relativeSpan I J) (i : ↥(J \ I
     (b.relativeBasis h).repr x i = b.repr (x : E) i.val := by
   simp [relativeBasis, ofEquivFun_repr_apply]
 
+/-- The relative coordinates of the projection of `x` are the new coordinates of its
+projection onto the span of `J`. -/
+theorem relativeBasis_repr_orthogonalProjectionOnto (h : I ⊆ J) (x : E) (i : ↥(J \ I)) :
+    (b.relativeBasis h).repr ((b.relativeSpan I J).orthogonalProjectionOnto x) i =
+      b.repr ((span 𝕜 (b '' (J : Set ι))).starProjection x) i.val := by
+  rw [relativeBasis_repr, ← starProjection_apply,
+    b.repr_starProjection_relativeSpan h _ (mem_sdiff.mp i.property).2]
+
 /-- Each relative basis vector is the projection of the original basis vector. -/
 @[simp]
 theorem relativeBasis_apply (h : I ⊆ J) (i : ↥(J \ I)) :
     b.relativeBasis h i = (b.relativeSpan I J).orthogonalProjectionOnto (b i.val) := by
   refine (b.relativeBasis h).ext_elem_iff.mpr fun j ↦ ?_
-  have hi : b i.val ∈ span 𝕜 (b '' (J : Set ι)) :=
-    b.self_mem_span_image.mpr (mem_sdiff.mp i.property).1
-  rw [repr_self_apply, relativeBasis_repr, ← starProjection_apply,
-    b.repr_starProjection_relativeSpan h _ (mem_sdiff.mp j.property).2,
-    starProjection_eq_self_iff.mpr hi, repr_self_apply]
+  rw [repr_self_apply, relativeBasis_repr_orthogonalProjectionOnto,
+    starProjection_eq_self_iff.mpr (b.apply_mem_span_image_of_mem_sdiff i), repr_self_apply]
   simp only [Subtype.val_inj]
 
 /-- Pairing with a relative basis vector first removes the component in the smaller span.
@@ -93,13 +111,10 @@ Only indices in `J` are tested, so no projection onto the larger span is needed.
 theorem inner_orthogonalProjectionOnto_relativeBasis (h : I ⊆ J) (x : E) (i : ↥(J \ I)) :
     ⟪(b.relativeSpan I J).orthogonalProjectionOnto x, b.relativeBasis h i⟫_𝕜 =
       ⟪x - (span 𝕜 (b '' (I : Set ι))).starProjection x, b i.val⟫_𝕜 := by
-  have hle : span 𝕜 (b '' (I : Set ι)) ≤ span 𝕜 (b '' (J : Set ι)) :=
-    span_mono (Set.image_mono h)
-  have hi : b i.val ∈ span 𝕜 (b '' (J : Set ι)) :=
-    b.self_mem_span_image.mpr (mem_sdiff.mp i.property).1
   rw [relativeBasis_apply, inner_orthogonalProjectionOnto_eq_of_mem_left,
-    ← starProjection_apply, ← starProjection_sub_starProjection_of_le hle,
-    sub_apply, inner_sub_left, inner_sub_left,
-    inner_starProjection_left_eq_right, starProjection_eq_self_iff.mpr hi]
+    ← starProjection_apply,
+    ← starProjection_sub_starProjection_of_le (b.span_image_mono_of_subset h),
+    sub_apply, inner_sub_left, inner_sub_left, inner_starProjection_left_eq_right,
+    starProjection_eq_self_iff.mpr (b.apply_mem_span_image_of_mem_sdiff i)]
 
 end Module.Basis
