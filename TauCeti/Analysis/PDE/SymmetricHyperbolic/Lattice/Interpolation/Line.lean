@@ -26,24 +26,6 @@ open Filter Set Topology
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
-section Module
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E]
-
-/-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
-theorem interp_fin_one (h : ℝ)
-    (v : (Fin 1 → ℤ) → E) (x : EuclideanSpace ℝ (Fin 1)) :
-    interp h v x = (1 - interpFrac h x 0) • v (interpIndex h x) +
-      interpFrac h x 0 • v (interpIndex h x + 1) := by
-  have huniv : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
-  have hc : ({0} : Finset (Fin 1))ᶜ = ∅ := by decide
-  have hone : latticeIndicator ({0} : Finset (Fin 1)) = 1 := by
-    funext i
-    simp [Subsingleton.elim i 0]
-  simp [interp_def, huniv, interpWeight_def, hc, hone]
-
-end Module
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Inside a coordinate cell, the derivative of the interpolant is the difference of
