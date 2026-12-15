@@ -15,11 +15,10 @@ import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
 import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Compact
 import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.ModelTransport.Interior
+import TauCeti.Geometry.Manifold.Morse.Bott.Family.NormalSubbundle
 import TauCeti.Geometry.Manifold.Morse.Bott.NegativeOrientation
 import TauCeti.Geometry.Manifold.Morse.CWModel
-import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -189,48 +188,6 @@ theorem twistedBettiNumber_def (j : ι) (k : ℕ) :
     h.twistedBettiNumber hn hdim g hV K j k =
       finrank K (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j) k) :=
   (rfl)
-
-/-- For frames labelled by `Fin (r j)`, the orientation system uses the same labels for
-orientations, since `Fin (Fintype.card (Fin (r j)))` has length `r j`. -/
-theorem negativeNormalOrientationSystem_fin (R : Type v) [Ring R] (j : ι) :
-    let _ := (i j).normalSpaceFiberBundle hn (hdim j)
-    let _ := (i j).normalSpaceVectorBundle hn (hdim j)
-    let _ := subbundleTopology (P j) (F' := Fin (r j) → ℝ)
-      ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-    let _ := (hV j).fiberBundle
-    let _ := (hV j).vectorBundle
-    h.negativeNormalOrientationSystem hn hdim g hV R j =
-      signLocalSystem (Fin (r j) → ℝ)
-        (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s) R (finrank_fintype_fun_eq_card ℝ).symm := by
-  intro _ _ _ _ _
-  exact signLocalSystem_fin_congr _ _
-
-/-- Lifting the frame labels to another universe preserves the rank of the twisted homology
-of each piece. The identity on the negative normal spaces is continuous in both models. -/
-theorem finrank_twistedHomology_negativeNormalOrientationSystem_uLift
-    (R : Type v) [Ring R] (j : ι) (k : ℕ) :
-    finrank R (twistedHomology.{v, u, max u v} (h.negativeNormalOrientationSystem hn hdim g
-      (fun j ↦ (hV j).of_equiv (Equiv.ulift.{w}.symm : Fin (r j) ≃ ULift (Fin (r j)))) R j) k) =
-      finrank R (twistedHomology.{v, u, max u v}
-        (h.negativeNormalOrientationSystem hn hdim g hV R j) k) := by
-  let _ := (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ := (i j).normalSpaceVectorBundle hn (hdim j)
-  let _ := subbundleTopology (P j) (F' := Fin (r j) → ℝ)
-    ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  let _ := (hV j).fiberBundle
-  have := (hV j).vectorBundle
-  have hV' := (hV j).of_equiv (Equiv.ulift.{w}.symm : Fin (r j) ≃ ULift (Fin (r j)))
-  let _ := subbundleTopology (P j) (F' := ULift.{w} (Fin (r j)) → ℝ)
-    ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  let _ := hV'.fiberBundle
-  have := hV'.vectorBundle
-  rw [h.negativeNormalOrientationSystem_fin hn hdim g hV R j]
-  exact finrank_twistedHomology_signLocalSystem_uLift (K := R)
-    ((subbundleTotalSpaceModelHomeomorph (P j) (ULift.{w} (Fin (r j)) → ℝ) (Fin (r j) → ℝ)
-      ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-        (g j).toRiemannianMetric)).continuous.congr
-      fun v ↦ subbundleTotalSpaceModelHomeomorph_apply _ _ _ _ v) k
 
 /-- **The twisted Betti numbers do not depend on the fibre metrics.** For two families `g` and
 `g'` of smooth fibre metrics on the normal bundles of the pieces, each making the negative normal
@@ -544,8 +501,8 @@ private theorem finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBa
   refine (finsum_set_coe_eq_finsum_mem (s := {j | p j}) (f := fun j ↦ finrank K (W j))).trans
     (finsum_mem_congr (by ext j; simp [p]) fun j _ ↦ ?_)
   dsimp only [W]
-  rw [finrank_twistedHomology_negativeNormalOrientationSystem_uLift, twistedBettiNumber_def,
-    show Fintype.card (ULift.{u} (Fin (r j))) = r j by simp]
+  have hcard : Fintype.card (ULift.{u} (Fin (r j))) = r j := by simp
+  rw [finrank_twistedHomology_negativeNormalOrientationSystem_uLift, twistedBettiNumber_def, hcard]
 
 /-- **The homology of a critical band of a Morse–Bott function, with twisted coefficients.** Let the
 family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold, not
@@ -951,39 +908,7 @@ end SerreClass
 
 end Twisted
 
-/-! ### Choosing metrics and frames for the critical pieces -/
-
-include h in
-omit [T2Space M] [SecondCountableTopology M] [I.Boundaryless] [IsManifold I ∞ M]
-  [∀ j, FiniteDimensional ℝ (E' j)] [∀ j, (J j).Boundaryless] [∀ j, IsManifold (J j) ∞ (S j)] in
-/-- Each piece of a Morse–Bott family in a finite-dimensional manifold has finite-dimensional
-model space, by injectivity of the differential of its embedding at any point. -/
-theorem finiteDimensional_pieceModel (j : ι) : FiniteDimensional ℝ (E' j) :=
-  finiteDimensional_of_injective_mfderiv ((i j).isImmersion.mfderiv_injective (by simp)
-    (h.nonempty j).some)
-
-omit [SecondCountableTopology M] [∀ j, (J j).Boundaryless] [∀ j, FiniteDimensional ℝ (E' j)] in
-/-- On σ-compact pieces choose smooth metrics on the normal bundles, with local frames of
-the negative normal spaces indexed by the Morse indices. The normal models can be any spaces
-of the prescribed codimensions, in particular Euclidean spaces. -/
-theorem exists_normalMetric_hasLocalSubbundleFrames [∀ j, SigmaCompactSpace (S j)]
-    (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (E' j)) :
-    haveI := h.finiteDimensional_pieceModel
-    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-    ∃ g : ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn,
-      ∀ j, HasLocalSubbundleFrames (P j) (Fin (h.index j))
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric) := by
-  have := h.finiteDimensional_pieceModel
-  let _ (j : ι) := (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ (j : ι) := (i j).normalSpaceVectorBundle hn (hdim j)
-  let g (j : ι) := ((i j).nonempty_contMDiffRiemannianMetric_normalSpace hn (hdim j)).some
-  exact ⟨g, fun j ↦
-    (h.isNondegenerateCriticalSubmanifold j).hasLocalSubbundleFrames_negativeNormalSpace hn
-      h.contMDiff (hdim j) (g j) (h.manifoldMorseIndex_eq_index hn j)⟩
+/-! ### Finite generation on a compact band -/
 
 include h in
 omit [∀ j, FiniteDimensional ℝ (E' j)] in
@@ -1005,11 +930,10 @@ theorem finite_singularHomology_sublevelPair (K : Type u) [CommRing K] [IsNoethe
   -- Relabel the frames in the universe of the Serre class theorem.
   have hV' (j : ι) :=
     (hV j).of_equiv (Equiv.ulift.{u}.symm : Fin (h.index j) ≃ ULift (Fin (h.index j)))
-  have hfinite (X : ModuleCat.{u} K) : isNoetherianObject X ↔ Module.Finite K X :=
-    (isNoetherianObject.is_iff X).symm.trans <| (ModuleCat.isNoetherianObject_iff X).trans
-      ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
-  refine (hfinite _).1 (h.prop_singularHomology_sublevelPair_of_forall_prop_twistedHomology
-    hn hdim g hV' K isNoetherianObject hab hcompact ha hb n fun j hj _ ↦ (hfinite _).2 ?_)
+  refine (ModuleCat.isNoetherianObject_iff_finite _).mp
+    (h.prop_singularHomology_sublevelPair_of_forall_prop_twistedHomology
+      hn hdim g hV' K isNoetherianObject hab hcompact ha hb n fun j hj _ ↦
+        (ModuleCat.isNoetherianObject_iff_finite _).mpr ?_)
   exact h.finite_twistedHomology_of_range_subset K hcompact
     (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (hj x)) _ _
 
