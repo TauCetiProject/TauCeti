@@ -39,13 +39,18 @@ namespace Stage
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 
-private instance : Preorder (Stage R S) where
+private instance : LE (Stage R S) where
   le i j := ∃ h : (i.gens : Set S) ⊆ j.gens,
     i.rel ≤ j.rel.comap (rename (R := R) (Set.inclusion h)).toRingHom
-  le_refl i := by
-    refine ⟨Set.Subset.rfl, fun p hp ↦ ?_⟩
-    simpa only [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      Set.inclusion_eq_id, rename_id_apply] using hp
+
+private theorem le_of_rel_le (i : Stage R S) {J : Ideal (MvPolynomial i.gens R)} {fg hv}
+    (h : i.rel ≤ J) : i ≤ ⟨i.gens, J, fg, hv⟩ := by
+  refine ⟨Set.Subset.rfl, fun p hp ↦ ?_⟩
+  simpa only [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    Set.inclusion_eq_id, rename_id_apply] using h hp
+
+private instance : Preorder (Stage R S) where
+  le_refl i := i.le_of_rel_le le_rfl
   le_trans i j k := by
     rintro ⟨h, hij⟩ ⟨h', hjk⟩
     refine ⟨h.trans h', fun p hp ↦ ?_⟩
@@ -137,11 +142,7 @@ private theorem exists_transition_eq (i : Stage R S) (x y : MvPolynomial i.gens 
     Submodule.FG.sup i.fg (Submodule.fg_span_singleton _), sup_le i.vanishes (by
       rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, map_sub]
       exact sub_eq_zero.mpr h)⟩
-  have hij : i ≤ j := by
-    refine ⟨Set.Subset.rfl, fun r hr ↦ ?_⟩
-    simp only [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      Set.inclusion_eq_id, rename_id_apply]
-    exact Submodule.mem_sup_left hr
+  have hij : i ≤ j := i.le_of_rel_le le_sup_left
   refine ⟨j, hij, ?_⟩
   rw [transition_mk, transition_mk, Ideal.Quotient.eq]
   have he : Set.inclusion (Exists.choose hij) = id := Set.inclusion_eq_id _
@@ -169,12 +170,16 @@ public theorem _root_.CommRingCat.ind_finitePresentation {R S : CommRingCat.{u}}
     { app i := CommRingCat.ofHom (algebraMap R (MvPolynomial i.gens R ⧸ i.rel))
       naturality := fun i j g ↦ by
         refine (Category.id_comp _).trans ?_
-        exact (congrArg CommRingCat.ofHom (Stage.transition g.le).comp_algebraMap).symm }
+        simp only [Stage.diagram, ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe,
+          AlgHom.comp_algebraMap] }
   refine ⟨Stage R S, inferInstance, inferInstance, Stage.diagram R S, t,
     (Stage.cocone R S).ι, Stage.isColimit R S, fun i ↦ ⟨?_, ?_⟩⟩
   · have hp : Algebra.FinitePresentation R (MvPolynomial i.gens R ⧸ i.rel) :=
       Algebra.FinitePresentation.quotient i.fg
     exact (RingHom.finitePresentation_algebraMap (A := R)).mpr hp
-  · exact congrArg CommRingCat.ofHom i.eval.comp_algebraMap
+  · apply CommRingCat.hom_ext
+    simp only [t, Stage.cocone, Stage.diagram, CommRingCat.hom_comp, CommRingCat.hom_ofHom,
+      AlgHom.toRingHom_eq_coe]
+    exact i.eval.comp_algebraMap.trans f.hom.algebraMap_toAlgebra
 
 end TauCeti
