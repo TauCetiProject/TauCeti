@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGNerve.HomotopyCategory
 public import TauCeti.AlgebraicTopology.DGNerve.Quasicategory
-public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Basic
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 
 /-!
 # Equivalences in the differential graded nerve
