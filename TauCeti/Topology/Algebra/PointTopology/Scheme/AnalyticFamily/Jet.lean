@@ -39,8 +39,9 @@ for morphisms of schemes and for differentiable maps of parameter spaces.
 * `TauCeti.SchemePointTopology.IsJet.mapAlgHom_fstHom`: a jet at `w` reduces to `φ w` modulo `ε`.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isJet_iff_of_isAffineOpen`: jets are tested on
   the regular functions on one affine open neighbourhood.
-* `TauCeti.SchemePointTopology.isJet_zero_right`, `TauCeti.SchemePointTopology.isJet_const`: the
-  jet in the direction `0`, and the jets of a constant family, are constant points.
+* `TauCeti.SchemePointTopology.isJet_zero_right`, `TauCeti.SchemePointTopology.isJet_const`,
+  `TauCeti.SchemePointTopology.mapAlgHom_fstHom_mapAlgHom_inlAlgHom`: the jet in the direction `0`,
+  the jets of a constant family, and reducing a constant split square-zero point modulo `M`.
 
 ## References
 
@@ -92,6 +93,16 @@ theorem isJet_const (y : Points (R := 𝕜) f) :
   rw [mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _
     (Scheme.preimage_eq_top_of_closedPoint_mem _ hU), jetDualNumber_const]
   simp
+
+omit [NontriviallyNormedField 𝕜] [Algebra k 𝕜] [NormedAddCommGroup P] [NormedSpace 𝕜 P] in
+/-- Reducing the constant `(TrivSqZeroExt R M)`-point `mapAlgHom (inlAlgHom k R M) y` modulo `M`
+recovers `y`. -/
+theorem mapAlgHom_fstHom_mapAlgHom_inlAlgHom {R M : Type u} [CommRing R] [Algebra k R]
+    [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M]
+    [Module k M] [IsScalarTower k R M] (y : Points (R := R) f) :
+    mapAlgHom (fstHom k R M) (mapAlgHom (inlAlgHom k R M) y) = y := by
+  rw [mapAlgHom_mapAlgHom, show (fstHom k R M).comp (inlAlgHom k R M) = AlgHom.id k R by
+    ext; simp, mapAlgHom_id]
 
 namespace IsJet
 
