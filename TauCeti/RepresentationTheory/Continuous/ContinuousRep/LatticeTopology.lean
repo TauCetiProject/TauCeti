@@ -86,7 +86,7 @@ theorem isOpenLattice_iInf_comap (ρ : ContinuousRep G R M) {Ω : Submodule R V}
       ext a
       simp [U, Submonoid.smul_def]
     have hmono {s s' : S} {a : M} (ha : a ∈ U s) : a ∈ U (s' * s) := by
-      change (s' * s) • f a ∈ Ω
+      simp only [U, Set.mem_ofPred_eq] at ha ⊢
       rw [mul_smul]
       exact Ω.smul_of_tower_mem s' ha
     obtain ⟨s, hs⟩ := (isCompact_range (ρ.continuous_orbit m)).elim_directed_cover U hU
@@ -94,9 +94,7 @@ theorem isOpenLattice_iInf_comap (ρ : ContinuousRep G R M) {Ω : Submodule R V}
       fun s s' ↦ ⟨s * s', fun _ ha ↦ mul_comm s s' ▸ hmono ha, fun _ ha ↦ hmono ha⟩
     refine ⟨s * t, Submodule.mem_iInf _ |>.2 fun g ↦ ?_⟩
     have hg : s • f (ρ g m) ∈ Ω := hs ⟨g, rfl⟩
-    rw [Function.uncurry_apply_pair, Submodule.mem_comap, LinearMap.map_smul_of_tower,
-      IsLocalizedModule.map_mk', mul_smul, IsLocalizedModule.mk'_cancel']
-    exact hg
+    simpa [IsLocalizedModule.map_mk', mul_smul, IsLocalizedModule.mk'_cancel'] using hg
   isOpen_setOf_mk'_mem s := by
     -- the `m` whose orbit stays in the open submodule `{m | f m / s ∈ Ω}`
     have hset : {m | IsLocalizedModule.mk' f m s ∈
