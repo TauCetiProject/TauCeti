@@ -32,12 +32,8 @@ Four transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt` (DLMF
 
 * `Complex.integral_Ioi_exp_neg_mul_rpow`: DLMF 5.9.1.
 * `Complex.integral_abs_cpow_mul_exp_neg_sq`: DLMF 5.9.3.
-* `Complex.summable_neg_one_pow_div_add_mul_factorial`,
-  `Complex.integrableOn_cpow_mul_exp_neg_Ioi_one`: the two parts of Prym's decomposition
-  converge for every `z`.
-* `Complex.integral_Ioi_one_cpow_mul_exp_neg_add_one`,
-  `Complex.mul_tsum_neg_one_pow_div_add_mul_factorial`: the two parts of Prym's decomposition
-  satisfy the recursion of `Γ` up to `±e⁻¹`.
+* `Complex.integrableOn_cpow_mul_exp_neg_Ioi_one`: the integral in Prym's decomposition converges
+  for every `z`.
 * `Complex.Gamma_eq_integral_Ioi_one_add_tsum`: Prym's decomposition, DLMF 5.9.4.
 * `Complex.Gamma_eq_integral_exp_sub_taylor`: the Cauchy–Saalschütz integral, DLMF 5.9.5.
 
@@ -109,78 +105,12 @@ theorem integral_abs_cpow_mul_exp_neg_sq {c : ℝ} (hc : 0 < c) {z : ℂ} (hz : 
 
 /-! ### Prym's decomposition -/
 
-/-- Prym's series `∑ₖ (-1)ᵏ/((z + k) k!)` converges for every `z` (with the junk value `0` for
-the term `k = -z` when `z` is a nonpositive integer). -/
-theorem summable_neg_one_pow_div_add_mul_factorial (z : ℂ) :
-    Summable fun k : ℕ => (-1 : ℂ) ^ k / ((z + k) * (k ! : ℂ)) := by
-  refine Summable.of_norm_bounded_eventually_nat (g := fun k => 1 ^ k / (k ! : ℝ))
-    (Real.summable_pow_div_factorial 1) ?_
-  filter_upwards [eventually_ge_atTop (⌈‖z‖⌉₊ + 1)] with k hk
-  have hk' : ‖z‖ + 1 ≤ k := by
-    have h₁ := Nat.le_ceil ‖z‖
-    have h₂ : ((⌈‖z‖⌉₊ + 1 : ℕ) : ℝ) ≤ k := by exact_mod_cast hk
-    push_cast at h₂
-    linarith
-  have h1 : 1 ≤ ‖z + k‖ := by
-    have := norm_sub_norm_le (k : ℂ) (-z)
-    rw [norm_neg, norm_natCast, sub_neg_eq_add, add_comm] at this
-    linarith
-  have hf : (0 : ℝ) < k ! := by exact_mod_cast k.factorial_pos
-  simp only [norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, norm_natCast]
-  exact one_div_le_one_div_of_le hf (le_mul_of_one_le_left hf.le h1)
-
 /-- The upper part `t ↦ t^{z-1} e^{-t}` of Euler's integral is integrable on `(1, ∞)` for every
 `z`. -/
 theorem integrableOn_cpow_mul_exp_neg_Ioi_one (z : ℂ) :
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ (z - 1) * Real.exp (-t)) (Ioi 1) := by
   simpa [ofReal_exp] using
     integrableOn_cpow_mul_exp_neg_mul_Ioi_of_pos (z - 1) (z := 1) (by simp) zero_lt_one
-
-/-- The recursion of the upper part of Euler's integral: for every `z`,
-`∫₁^∞ t^z e^{-t} dt = e⁻¹ + z ∫₁^∞ t^{z-1} e^{-t} dt`, by parts. -/
-theorem integral_Ioi_one_cpow_mul_exp_neg_add_one (z : ℂ) :
-    ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z + 1 - 1) * Real.exp (-t) =
-      Real.exp (-1) + z * ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) * Real.exp (-t) := by
-  simpa [ofReal_exp] using
-    integral_cpow_mul_exp_neg_mul_Ioi_eq_add_integral z (z := 1) (by simp) zero_lt_one
-
-/-- The recursion of Prym's series `S(z) = ∑ₖ (-1)ᵏ/((z + k) k!)`: `z S(z) = e⁻¹ + S(z + 1)` for
-`z ∉ {0, -1, -2, …}`. -/
-theorem mul_tsum_neg_one_pow_div_add_mul_factorial {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
-    z * ∑' k : ℕ, (-1 : ℂ) ^ k / ((z + k) * (k ! : ℂ)) =
-      Real.exp (-1) + ∑' k : ℕ, (-1 : ℂ) ^ k / ((z + 1 + k) * (k ! : ℂ)) := by
-  have hzk (k : ℕ) : z + k ≠ 0 := fun h => hz k (eq_neg_of_add_eq_zero_left h)
-  have hexp : HasSum (fun k : ℕ => (-1 : ℂ) ^ k / (k ! : ℂ)) (Real.exp (-1)) := by
-    rw [ofReal_exp, ofReal_neg, ofReal_one, exp_eq_exp_ℂ]
-    exact NormedSpace.expSeries_div_hasSum_exp (-1 : ℂ)
-  set g : ℕ → ℂ := fun k => (-1 : ℂ) ^ k * k / ((z + k) * (k ! : ℂ)) with hg
-  have hsplit (k : ℕ) :
-      z * ((-1 : ℂ) ^ k / ((z + k) * (k ! : ℂ))) = (-1 : ℂ) ^ k / (k ! : ℂ) - g k := by
-    have hf : (k ! : ℂ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
-    have := hzk k
-    simp only [hg]
-    field_simp
-    ring
-  have hgs : Summable g := by
-    have h1 := (summable_neg_one_pow_div_add_mul_factorial z).mul_left z
-    simp_rw [hsplit] at h1
-    simpa using hexp.summable.sub h1
-  have hg0 (j : ℕ) : g (j + 1) = -((-1 : ℂ) ^ j / ((z + 1 + j) * (j ! : ℂ))) := by
-    have hf : (j ! : ℂ) ≠ 0 := by exact_mod_cast j.factorial_ne_zero
-    have hzj : z + 1 + j ≠ 0 := by
-      have := hzk (j + 1); push_cast at this; rwa [add_assoc, add_comm (1 : ℂ)]
-    simp only [hg, Nat.factorial_succ]
-    push_cast
-    rw [← add_assoc z, add_right_comm z]
-    field_simp
-    ring
-  have hgsum : ∑' k, g k = -∑' k : ℕ, (-1 : ℂ) ^ k / ((z + 1 + k) * (k ! : ℂ)) := by
-    rw [hgs.tsum_eq_zero_add, ← tsum_neg]
-    simp only [hg, Nat.cast_zero, mul_zero, zero_div, zero_add]
-    exact tsum_congr hg0
-  rw [← tsum_mul_left]
-  simp_rw [hsplit]
-  rw [hexp.summable.tsum_sub hgs, hexp.tsum_eq, hgsum, sub_neg_eq_add]
 
 /-- The `k`-th term `(-1)ᵏ t^{z+k-1}/k!` of the expansion of `t^{z-1} e^{-t}` is integrable on
 `(0, 1]` with integral `(-1)ᵏ/((z + k) k!)` and integral of the norm `1/(k! Re(z + k))`, for
@@ -256,18 +186,25 @@ theorem hasSum_cpow_mul_exp_neg (z : ℂ) {t : ℝ} (ht : t ≠ 0) :
   convert hexp.mul_left ((t : ℂ) ^ (z - 1)) using 1
   exact funext (prym_term_eq z ht)
 
+/-- Prym's series `∑ₖ (-1)ᵏ/((z + k) k!)` sums to `Γ(z) - ∫₁^∞ t^{z-1} e^{-t} dt` for
+`z ∉ {0, -1, -2, …}`: the incomplete Gamma series at argument `1`. -/
+private theorem hasSum_prym {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
+    HasSum (fun k : ℕ => (-1 : ℂ) ^ k / ((z + k) * (k ! : ℂ)))
+      (Gamma z - ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) * Real.exp (-t)) := by
+  have h := hasSum_Gamma_sub_upperIncompleteGamma hz (z := (1 : ℝ)) (by simp)
+  rw [upperIncompleteGamma_ofReal] at h
+  simpa only [ofReal_one, one_cpow, mul_one, ofReal_exp, ofReal_neg,
+    mul_comm (↑(_ !) : ℂ)] using h
+
 /-- **Prym's decomposition** (DLMF 5.9.4): for `z ∉ {0, -1, -2, …}`, `t ↦ t^{z-1} e^{-t}` is
 integrable on `(1, ∞)` and `Γ(z) = ∫₁^∞ t^{z-1} e^{-t} dt + ∑ₖ (-1)ᵏ/((z + k) k!)`. -/
 theorem Gamma_eq_integral_Ioi_one_add_tsum {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ (z - 1) * Real.exp (-t)) (Ioi 1) ∧
     Gamma z =
       (∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) * Real.exp (-t)) +
-        ∑' k : ℕ, (-1) ^ k / ((z + k) * k.factorial) := by
-  refine ⟨integrableOn_cpow_mul_exp_neg_Ioi_one z, ?_⟩
-  have h := (hasSum_Gamma_sub_upperIncompleteGamma hz (z := (1 : ℝ)) (by simp)).tsum_eq
-  rw [upperIncompleteGamma_ofReal] at h
-  simpa only [ofReal_one, one_cpow, mul_one, ofReal_exp, ofReal_neg,
-    mul_comm (↑(_ !) : ℂ)] using sub_eq_iff_eq_add'.mp h.symm
+        ∑' k : ℕ, (-1) ^ k / ((z + k) * k.factorial) :=
+  ⟨integrableOn_cpow_mul_exp_neg_Ioi_one z,
+    sub_eq_iff_eq_add'.mp (hasSum_prym hz).tsum_eq.symm⟩
 
 /-- On `(0, 1]` the subtracted integrand `t^{z-1} (e^{-t} - ∑_{k ≤ n} (-t)ᵏ/k!)` is bounded by a
 multiple of `t^{Re z + n}`, hence integrable for `Re z > -n - 1`. -/
@@ -376,7 +313,7 @@ theorem Gamma_eq_integral_exp_sub_taylor {n : ℕ} {z : ℂ} (hlo : -((n : ℝ) 
       (integral_Ioi_one_cpow_mul_exp_sub_taylor hhi).1,
     setIntegral_congr_fun measurableSet_Ioc htail, integral_tsum_prym_term hm,
     (integral_Ioi_one_cpow_mul_exp_sub_taylor hhi).2,
-    ← (summable_neg_one_pow_div_add_mul_factorial z).sum_add_tsum_nat_add (n + 1)]
+    ← (hasSum_prym hz).summable.sum_add_tsum_nat_add (n + 1)]
   push_cast
   ring
 
