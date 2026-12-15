@@ -239,6 +239,13 @@ theorem coe_lagrangeEquivW1p_eq_iff (v : M.lagrangeSpace k) (u : W1p volume M.do
   refine ⟨fun h => h ▸ M.value_lagrangeEquivW1p_ae v, fun h => ?_⟩
   exact W1p.ext_value_ae ((M.value_lagrangeEquivW1p_ae v).trans h.symm)
 
+/-- The Sobolev version of a Lagrange function does not depend on the degree at which it is
+taken. -/
+theorem coe_lagrangeEquivW1p_of_le {l : ℕ} (hkl : k ≤ l) (v : M.lagrangeSpace k) :
+    (M.lagrangeEquivW1p l p ⟨v, M.lagrangeSpace_mono hkl v.property⟩ :
+        W1p volume M.domainOpens p) = M.lagrangeEquivW1p k p v :=
+  (M.coe_lagrangeEquivW1p_eq_iff _ _).2 (M.value_lagrangeEquivW1p_ae v)
+
 /-- Restricting a Sobolev function represented by a Lagrange function to an open cell gives
 the cell polynomial almost everywhere. -/
 theorem value_restrictL_ae_cellPolynomial (v : M.lagrangeSpace k)
