@@ -40,7 +40,8 @@ law `μ`.
   `correlation μ s v = correlation μ u v`.
 * `TauCeti.Probability.PatternRace.correlation_append_singleton` and
   `TauCeti.Probability.PatternRace.one_add_correlation_eq_sum_range`: the correlation after one
-  more letter, term by term. Averaging the first over the law of the new letter gives the second,
+  more letter, term by term. When `v` is not a suffix of `w` and every letter of `v` has
+  positive probability, averaging the first over the law of the new letter gives the second,
   which is the fair-game step of the gamblers.
 
 ## References
