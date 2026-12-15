@@ -132,7 +132,8 @@ theorem siegelCompactPicture_apply_mul {K : Subgroup (H.form.doubled.similitudeG
     ⟨by simp [Subgroup.mem_subgroupOf], hp⟩
   have hx : Subgroup.inclusion inf_le_right (⟨_, hmem⟩ :
       ↥((H.form.siegelParabolic F).subgroupOf (H.form.doubled.similitudeGroup F) ⊓ K)) =
-      (⟨_, hp⟩ : K) := rfl
+      (⟨_, hp⟩ : K) :=
+    Subtype.ext (Subgroup.coe_inclusion _ _)
   have hp' : Subgroup.subgroupOfEquivOfLe (H.form.siegelParabolic_le F)
       (Subgroup.inclusion inf_le_left (⟨_, hmem⟩ :
         ↥((H.form.siegelParabolic F).subgroupOf (H.form.doubled.similitudeGroup F) ⊓ K))) = p :=

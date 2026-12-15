@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Coinduced
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # Restricting coinduction to a supplement
@@ -98,12 +99,6 @@ theorem coindRes_apply (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x
     (coindRes σ τ hτ f).val k = f.val k :=
   (rfl)
 
-/-- Under `G = H K`, every element of `G` is a product `h * k` with `h ∈ H` and `k ∈ K`. -/
-private theorem exists_mul_eq_of_mul_eq_univ (hHK : (H : Set G) * (K : Set G) = Set.univ)
-    (g : G) : ∃ (h : H) (k : K), (h * k : G) = g := by
-  obtain ⟨h, hh, k, hk, rfl⟩ := Set.mem_mul.1 (by rw [hHK]; exact Set.mem_univ g)
-  exact ⟨⟨h, hh⟩, ⟨k, hk⟩, rfl⟩
-
 /-- **A coinduced function is determined by its restriction to a supplement.** Under `G = H K`,
 two functions in the coinduction `σ.coind H.subtype` with the same values on `K` are equal. -/
 theorem coindRes_injective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
@@ -111,7 +106,7 @@ theorem coindRes_injective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_le
     Function.Injective (coindRes σ τ hτ) := by
   intro f₁ f₂ hf
   refine Subtype.ext (funext fun g ↦ ?_)
-  obtain ⟨h, k, rfl⟩ := exists_mul_eq_of_mul_eq_univ hHK g
+  obtain ⟨h, k, rfl⟩ := Subgroup.exists_mul_eq_of_mul_eq_univ hHK g
   have hk' := congrArg (fun φ ↦ φ.val k) hf
   simp only [coindRes_apply] at hk'
   rw [← Subgroup.coe_subtype, f₁.property, f₂.property, hk']
@@ -136,7 +131,7 @@ theorem coindRes_surjective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_l
     Function.Surjective (coindRes σ τ hτ) := by
   classical
   intro φ
-  have hdec := exists_mul_eq_of_mul_eq_univ hHK
+  have hdec := Subgroup.exists_mul_eq_of_mul_eq_univ hHK
   -- extend by `h * k ↦ σ h (φ k)` along a chosen decomposition of each element
   let f : G → W := fun g ↦ σ (hdec g).choose (φ.val (hdec g).choose_spec.choose)
   have hf (h : H) (k : K) : f (h * k) = σ h (φ.val k) :=
