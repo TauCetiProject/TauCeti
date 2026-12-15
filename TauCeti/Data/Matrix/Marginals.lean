@@ -1,0 +1,70 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: the Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.LinearAlgebra.Matrix.Defs
+import Mathlib.Algebra.BigOperators.Ring.Finset
+
+/-!
+# Prescribed matrix marginals
+
+`Matrix.HasMarginals` records the row and column sums used in matrix scaling and transportation.
+`Matrix.transportPolytope` consists of the nonnegative matrices with those sums.
+These sums bound the entries of a nonnegative matrix and determine its cost whenever each
+entry's unit cost splits into a row price and a column price.
+-/
+
+public section
+
+namespace Matrix
+
+variable {ι κ R : Type*} [Fintype ι] [Fintype κ]
+
+/-- `P` has row sums `a` and column sums `b`, that is `(∑ j, P i j) = a i` and
+`(∑ i, P i j) = b j` for all `i` and `j`.
+
+This is the two sum equalities only. The nonnegativity of a matrix with these marginals is a
+separate hypothesis, as it is in the results below. -/
+def HasMarginals [AddCommMonoid R] (P : Matrix ι κ R) (a : ι → R) (b : κ → R) : Prop :=
+  (∀ i, (∑ j, P i j) = a i) ∧ (∀ j, (∑ i, P i j) = b j)
+
+@[simp] theorem hasMarginals_def [AddCommMonoid R] (P : Matrix ι κ R) (a : ι → R) (b : κ → R) :
+    HasMarginals P a b ↔ (∀ i, (∑ j, P i j) = a i) ∧ (∀ j, (∑ i, P i j) = b j) := Iff.rfl
+
+/-- The transport polytope of `a` and `b` consists of the nonnegative matrices with row sums
+`a` and column sums `b`. For real probability marginals, `TauCeti.RealPlans μ ν` describes
+the same set with plans written as functions on `ι × κ`. -/
+def transportPolytope [AddCommMonoid R] [LE R] (a : ι → R) (b : κ → R) : Set (Matrix ι κ R) :=
+  {P | (∀ i j, 0 ≤ P i j) ∧ HasMarginals P a b}
+
+@[simp] theorem mem_transportPolytope [AddCommMonoid R] [LE R]
+    {P : Matrix ι κ R} {a : ι → R} {b : κ → R} :
+    P ∈ transportPolytope a b ↔ (∀ i j, 0 ≤ P i j) ∧ HasMarginals P a b :=
+  Iff.rfl
+
+/-- Every entry of a nonnegative matrix is at most its row sum and its column sum. -/
+theorem HasMarginals.apply_le [AddCommMonoid R] [Preorder R] [AddLeftMono R]
+    {P : Matrix ι κ R} {a : ι → R} {b : κ → R}
+    (hP : HasMarginals P a b) (h0 : ∀ i j, 0 ≤ P i j) (i : ι) (j : κ) :
+    P i j ≤ a i ∧ P i j ≤ b j :=
+  ⟨hP.1 i ▸ Finset.single_le_sum (fun j' _ ↦ h0 i j') (Finset.mem_univ j),
+    hP.2 j ▸ Finset.single_le_sum (fun i' _ ↦ h0 i' j) (Finset.mem_univ i)⟩
+
+/-- Summed against a matrix with row sums `a` and column sums `b`, a function `f i + g j` of the
+row plus a function of the column gives `∑ i, a i * f i + ∑ j, b j * g j`: only the marginals of
+the matrix enter. -/
+theorem HasMarginals.sum_sum_mul_add [NonUnitalNonAssocSemiring R]
+    {Q : Matrix ι κ R} {a : ι → R} {b : κ → R}
+    (hQ : HasMarginals Q a b) (f : ι → R) (g : κ → R) :
+    ∑ i, ∑ j, Q i j * (f i + g j) = ∑ i, a i * f i + ∑ j, b j * g j := by
+  simp only [mul_add, Finset.sum_add_distrib]
+  congr 1
+  · simp_rw [← Finset.sum_mul, hQ.1]
+  · rw [Finset.sum_comm]
+    simp_rw [← Finset.sum_mul, hQ.2]
+
+end Matrix

@@ -256,12 +256,7 @@ theorem monomialSection_mem_thetaSpace (L : PeriodPair) {t : ℂ} (h2t : 2 * t �
           ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
   set D := ZLattice.sigmaSignData L.lattice
   set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
-  have h2D : 2 • Dθ = 2 • D :=
-    L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t
-  have hσ2 : L.reducedSigma ^ 2 ∈ (2 • Dθ).thetaSpace := by
-    rw [h2D]
-    exact TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
-      L.reducedSigma_mem_thetaSpace_sigmaSignData 2
+  have hσ2 : L.reducedSigma ^ 2 ∈ (2 • Dθ).thetaSpace := L.reducedSigma_sq_mem_thetaSpace h2t
   have ha := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
     (L.translatedTheta_mem_thetaSpace t) a
   have hb := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul hσ2 b
