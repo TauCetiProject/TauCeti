@@ -48,15 +48,38 @@ theorem covolume_span_eq_addHaarScalarFactor (μ : Measure E) [μ.IsAddLeftInvar
     covolume (span ℤ (Set.range b)) b.addHaar = 1 := by
   simp [covolume_span_eq_addHaarScalarFactor]
 
-/-- For a fixed Haar measure, changing the basis from `b` to `c` multiplies the covolume
-of its integer span by the absolute determinant of the change of basis. -/
+/-- For a translation-invariant measure, changing the basis from `b` to `c` multiplies the
+covolume of its integer span by the absolute determinant of the change of basis.
+Both real covolumes vanish if the measure is zero or is infinite on some compact set. -/
 theorem covolume_span_eq_abs_det_mul [DecidableEq ι] (c : Basis ι ℝ E) (μ : Measure E)
-    [μ.IsAddHaarMeasure] :
+    [μ.IsAddLeftInvariant] :
     covolume (span ℤ (Set.range c)) μ = |b.det c| * covolume (span ℤ (Set.range b)) μ := by
   have := b.finiteDimensional_of_finite
-  rw [covolume_eq_measure_fundamentalDomain _ μ (ZSpan.isAddFundamentalDomain c μ),
-    covolume_eq_measure_fundamentalDomain _ μ (ZSpan.isAddFundamentalDomain b μ)]
-  exact measureReal_fundamentalDomain c μ b
+  by_cases hμ : μ.IsAddHaarMeasure
+  · rw [covolume_eq_measure_fundamentalDomain _ μ (ZSpan.isAddFundamentalDomain c μ),
+      covolume_eq_measure_fundamentalDomain _ μ (ZSpan.isAddFundamentalDomain b μ)]
+    exact measureReal_fundamentalDomain c μ b
+  have hz (a : Basis ι ℝ E) : covolume (span ℤ (Set.range a)) μ = 0 := by
+    -- The underlying additive subgroup has the same action and supplies the invariance instance.
+    have : Countable (span ℤ (Set.range a)).toAddSubgroup :=
+      inferInstanceAs (Countable (span ℤ (Set.range a)))
+    have hvol := (ZSpan.isAddFundamentalDomain' a μ).covolume_eq_volume μ
+    refine (congrArg ENNReal.toReal hvol).trans ?_
+    by_contra h
+    have : NeZero μ := ⟨by rintro rfl; simp at h⟩
+    -- The centre of the half-open parallelepiped is an interior point.
+    have hi : (interior (fundamentalDomain a)).Nonempty := by
+      refine ⟨a.equivFun.symm (fun _ ↦ 1 / 2), mem_interior_iff_mem_nhds.mpr ?_⟩
+      simp only [← Filter.eventually_mem_set, mem_fundamentalDomain, Filter.eventually_all,
+        ← Basis.equivFun_apply]
+      intro i
+      apply ((continuous_apply i).comp (continuous_equivFun_basis a)).continuousAt
+      rw [Function.comp_apply, LinearEquiv.apply_symm_apply]
+      exact Ico_mem_nhds (by norm_num) (by norm_num)
+    have : IsFiniteMeasureOnCompacts μ := ⟨fun _ hK ↦
+      measure_lt_top_of_isCompact_of_isAddLeftInvariant' hi (ENNReal.toReal_ne_zero.mp h).2 hK⟩
+    exact hμ .mk
+  rw [hz, hz, mul_zero]
 
 /-- Measuring the integer span of a second basis in the first basis Haar measure gives
 the absolute determinant of the change of basis. -/

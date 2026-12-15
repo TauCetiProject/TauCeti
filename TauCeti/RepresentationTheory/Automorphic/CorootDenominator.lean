@@ -102,11 +102,9 @@ theorem arthurTheta_isUnitSMul {r : ι → ℝ} (hr : ∀ i, IsUnit (r i)) :
     (b.isUnitSMul hr).arthurTheta μ ξ =
       algebraMap ℝ K ((∏ i, r i) / |∏ i, r i|) * b.arthurTheta μ ξ := by
   classical
-  rw [arthurTheta_def, Measure.addHaarScalarFactor_eq_mul μ b.addHaar, NNReal.coe_mul,
-    ← covolume_span_eq_addHaarScalarFactor (b.isUnitSMul hr),
-    covolume_span_addHaar_eq_abs_det, b.det_isUnitSMul]
-  simp [arthurTheta_def, isUnitSMul_apply, Algebra.smul_def, Finset.prod_mul_distrib,
-    map_prod, div_mul_div_comm, mul_comm]
+  rw [arthurTheta_eq_prod_div_covolume, covolume_span_eq_abs_det_mul b, b.det_isUnitSMul]
+  simp [arthurTheta_eq_prod_div_covolume, isUnitSMul_apply, Algebra.smul_def,
+    Finset.prod_mul_distrib, map_prod, div_mul_div_comm]
 
 /-- Matching the positive coroot rays suffices to identify the denominators, even if the
 bases have different indexing types and generate different lattices. -/
