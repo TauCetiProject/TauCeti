@@ -42,7 +42,8 @@ is integral, and `det B` is a unit.
   nonzero maximal minor is a vertex of its polyhedron.
 * `Matrix.isUnit_det_submatrix_of_forall_extremePoints_partitionPolyhedron`: if all these vertices
   are integral, every nonzero maximal minor is `1` or `-1`.
-* `Matrix.forall_det_mem_iff_forall_extremePoints_realFibre`: the theorem of Veinott and Dantzig.
+* `Matrix.forall_det_mem_iff_forall_extremePoints_partitionPolyhedron`: the theorem of Veinott
+  and Dantzig.
 
 ## References
 
@@ -173,11 +174,10 @@ theorem isUnit_det_submatrix_of_forall_extremePoints_partitionPolyhedron [Fintyp
 /-- **Veinott and Dantzig.** An integer matrix `A` with `r` rows and real rank `r` has all its
 `r × r` minors in `{0, 1, -1}` exactly when, for every integral `b`, every vertex of
 `{x ≥ 0 | A x = b}` is integral. -/
-theorem forall_det_mem_iff_forall_extremePoints_realFibre {r : ℕ} {ι : Type*} [Fintype ι]
-    (A : Matrix (Fin r) ι ℤ) (hrank : (A.map ((↑) : ℤ → ℝ)).rank = r) :
-    (∀ e : Fin r → ι, Function.Injective e →
-        (A.submatrix id e).det ∈ Set.range SignType.cast) ↔
-      ∀ b : Fin r → ℤ, ∀ x ∈ Set.extremePoints ℝ (partitionPolyhedron A fun i ↦ (b i : ℝ)),
+theorem forall_det_mem_iff_forall_extremePoints_partitionPolyhedron (A : Matrix (Fin r) ι ℤ)
+    (hrank : (A.map ((↑) : ℤ → ℝ)).rank = r) :
+    (∀ e : Fin r → ι, Injective e → (A.submatrix id e).det ∈ range SignType.cast) ↔
+      ∀ b : Fin r → ℤ, ∀ x ∈ extremePoints ℝ (A.partitionPolyhedron fun i ↦ (b i : ℝ)),
         ∀ j, ∃ k : ℤ, x j = k := by
   refine ⟨fun hA b x hx ↦ integral_of_mem_extremePoints_partitionPolyhedron hrank hA hx,
     fun hA e _ ↦ ?_⟩
@@ -190,10 +190,10 @@ theorem forall_det_mem_iff_forall_extremePoints_realFibre {r : ℕ} {ι : Type*}
 
 /-- With no rows the only maximal minor is the empty one, so every vertex of the
 polyhedron is integral. -/
-example {ι : Type*} [Fintype ι] (A : Matrix (Fin 0) ι ℤ) (b : Fin 0 → ℤ) {x : ι → ℝ}
+example (A : Matrix (Fin 0) ι ℤ) (b : Fin 0 → ℤ) {x : ι → ℝ}
     (hx : x ∈ extremePoints ℝ (A.partitionPolyhedron fun i ↦ (b i : ℝ))) :
     ∀ j, ∃ k : ℤ, x j = k :=
-  (forall_det_mem_iff_forall_extremePoints_realFibre A
+  (forall_det_mem_iff_forall_extremePoints_partitionPolyhedron A
     (Nat.le_zero.1 (by simpa using rank_le_card_height (A.map ((↑) : ℤ → ℝ))))).1
     (fun e _ ↦ ⟨1, by simp⟩) b x hx
 
