@@ -199,9 +199,8 @@ inertia subgroup of `σ • Q` is `σ (Q.inertia G) σ⁻¹` (`Ideal.inertia_smu
 theorem inertiaInvariants_smul [MulSemiringAction G R] (ρ : G →* GL n A) (σ : G) (Q : Ideal R) :
     ρ.inertiaInvariants (σ • Q) =
       (ρ.inertiaInvariants Q).map (mulVecLin (ρ σ : Matrix n n A)) := by
-  have h (H : Subgroup G) : Representation.ofGL (ρ.comp H.subtype) =
-      (Representation.ofGL ρ).comp H.subtype := MonoidHom.ext fun _ ↦ by simp
-  rw [inertiaInvariants, inertiaInvariants, Ideal.inertia_smul, h, h, ← toLin'_apply',
-    ← Representation.ofGL_apply, Representation.map_invariants_comp_subtype]
+  rw [inertiaInvariants, inertiaInvariants, Ideal.inertia_smul, Representation.ofGL_comp,
+    Representation.ofGL_comp, ← toLin'_apply', ← Representation.ofGL_apply,
+    Representation.map_invariants_comp_subtype]
 
 end MonoidHom

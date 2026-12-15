@@ -62,6 +62,12 @@ def ofGL (ρ : Γ →* GL n A) : Representation A Γ (n → A) :=
 theorem ofGL_apply (ρ : Γ →* GL n A) (g : Γ) : ofGL ρ g = Matrix.toLin' (ρ g : Matrix n n A) :=
   (rfl)
 
+/-- The representation of `ρ ∘ f` is the representation of `ρ` restricted along `f`. This is not
+a simp lemma: it would rewrite the left-hand side of `ofGL_mapEquiv_toMatrix_asGroupHom`. -/
+theorem ofGL_comp {Γ' : Type*} [Monoid Γ'] (ρ : Γ →* GL n A) (f : Γ' →* Γ) :
+    ofGL (ρ.comp f) = (ofGL ρ).comp f :=
+  (rfl)
+
 /-- For a group `G`, the representation of a homomorphism `f : G →* Matrix n n A`, whose values
 are invertible, is `f` read through `Matrix.toLinAlgEquiv'`. -/
 theorem ofGL_toHomUnits {G : Type*} [Group G] (f : G →* Matrix n n A) :
