@@ -72,6 +72,8 @@ collects the estimates of a block by its neighbouring blocks in the Littlewood�
 decomposition.
 Underlying this, for `b > 0` the weight `(b^{j+k})^s` of a shifted index is the product
 `(b^j)^s (b^k)^s` in `ℝ≥0∞`.
+A series in `ℝ≥0∞` over `ℕ` is its first term plus the sum of its dyadic blocks
+`2^k ≤ n < 2^{k+1}`.
 
 Finally, for a base `b > 1`, a function `R` antitone on `(0, ∞)` is bounded by step functions
 built from its values at the left endpoints of the scales `b ^ n s`: on `(0, s]` by the values
@@ -111,6 +113,8 @@ dyadic series.
   bound on its terms.
 * `TauCeti.sum_range_sub_le_tsum`: a sum over the truncation `-N ≤ k < N` of `ℤ` is at most the
   sum over all of `ℤ`.
+* `TauCeti.tsum_eq_add_tsum_sum_Ico_two_pow`: a series over `ℕ` is its first term plus the sum
+  of its dyadic blocks `[2^k, 2^{k+1})`.
 * `TauCeti.two_rpow_mul_norm_sum_Ico_le`: the weighted window-sum estimate
   `2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖` when
   `‖gⱼ‖ ≤ C ‖xⱼ‖`.
@@ -604,6 +608,21 @@ theorem sum_range_sub_le_tsum (f : ℤ → ℝ≥0∞) (N : ℕ) :
   rw [← Finset.sum_image (g := fun i : ℕ ↦ (i : ℤ) - N) (f := f)
     fun i _ i' _ h ↦ by simpa using h]
   exact sum_le_tsum _
+
+/-- A series of extended nonnegative reals over `ℕ` is its first term plus the sum of its dyadic
+blocks `2^k ≤ n < 2^{k+1}`. -/
+theorem tsum_eq_add_tsum_sum_Ico_two_pow (u : ℕ → ℝ≥0∞) :
+    ∑' n, u n = u 0 + ∑' k, ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), u n := by
+  have hfin (K : ℕ) : ∑ n ∈ Finset.range (2 ^ K), u n =
+      u 0 + ∑ k ∈ Finset.range K, ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), u n := by
+    induction K with
+    | zero => simp
+    | succ K ih =>
+      rw [← Finset.sum_range_add_sum_Ico _ (Nat.pow_le_pow_right two_pos K.le_succ), ih,
+        Finset.sum_range_succ, add_assoc]
+  rw [ENNReal.tsum_eq_iSup_nat' (tendsto_pow_atTop_atTop_of_one_lt one_lt_two),
+    ENNReal.tsum_eq_iSup_nat, ENNReal.add_iSup]
+  simp only [hfin]
 
 /-- **Weighted window sums.** If `‖gⱼ‖ ≤ C ‖xⱼ‖` for every `j`, then
 `2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖`. -/
