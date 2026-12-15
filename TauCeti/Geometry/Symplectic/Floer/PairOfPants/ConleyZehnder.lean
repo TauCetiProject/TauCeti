@@ -97,8 +97,9 @@ path of end structures the Fredholm property and the index are constant
 (`isFredholm_floerConformalSobolevOperator_and_index_eq_of_endStructure_family`, in the namespace
 `TauCeti.SymplecticForm`).
 
-For ends converging to the orbits only asymptotically, the structures on the ends are `i`; the
-index for other compatible structures on such ends is not treated here.
+For ends converging to the orbits only asymptotically, the structures on the ends are `i` here.
+For ends converging exponentially and compatible structures on the ends, the index is computed in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.EndStructure`.
 
 ## Main results
 
@@ -1056,7 +1057,7 @@ theorem
 converge to an orbit `y` of the end Hamiltonian `H'_q`, and the derivatives of `u ∘ φ'_q` to that
 of the stationary cylinder over `y`, at an exponential rate on `t ∈ [0, 1]`, then the loops
 converge uniformly and the slice defects of `u ∘ φ'_q` tend uniformly to zero. -/
-private theorem tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp {H : Puncture → ℝ → F → ℝ}
+theorem tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp {H : Puncture → ℝ → F → ℝ}
     {q : Puncture} (hHs : ContDiff ℝ 2 (uncurry (H q))) {y : ℝ → F}
     (hy : ∀ t, HasDerivAt y
       ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
