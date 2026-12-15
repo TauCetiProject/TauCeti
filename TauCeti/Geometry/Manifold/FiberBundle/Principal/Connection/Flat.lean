@@ -273,24 +273,17 @@ theorem gaugeCurvature_eq_zero_iff_forall_exists_trivialization
         e.baseSet := by
   rw [hA.gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn hβ]
   refine ⟨fun h p ↦ ?_, fun h p ↦ ?_⟩
-  · classical
-    have := topologicalGroup_of_lieGroup IG ∞ (G := G)
+  · have := topologicalGroup_of_lieGroup IG ∞ (G := G)
     have := fun b ↦ nonempty_fiber_of_nonempty G P b
     obtain ⟨U, hU, hpU, s, hs, -⟩ := h p
     -- Read `s` as a section `σ` of `P`, which agrees with `s` on `U`.
-    let σ (b : B) : P b := if hb : proj G P (s b) = b then
-      cast (congrArg P hb) ((ManifoldTotalSpace.homeomorph G P).symm (s b)).snd
-      else Classical.arbitrary _
-    have hσs : ∀ b ∈ U, ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩ = s b := fun b hb ↦ by
-      simp only [σ, dite_eq_left (hs.proj_apply b hb)]
-      exact (congrArg (ManifoldTotalSpace.homeomorph G P)
-        (TotalSpace.mk_cast (hs.proj_apply b hb) _)).trans (Homeomorph.apply_symm_apply _ _)
+    obtain ⟨σ, hσs⟩ := ManifoldTotalSpace.exists_eqOn_homeomorph_mk hs.proj_apply
     have hσ : IsHorizontalSectionOn A (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U := by
       refine ⟨hs.contMDiffOn.congr hσs,
         fun b _ ↦ ManifoldTotalSpace.proj_homeomorph (F := G) b (σ b), fun b hb v ↦ ?_⟩
       have hev : (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) =ᶠ[𝓝 b] s :=
         Filter.eventually_of_mem (hU.mem_nhds hb) hσs
-      rw [hev.mfderiv_eq, hσs b hb]
+      rw [hev.mfderiv_eq, hev.eq_of_nhds]
       exact hs.mfderiv_mem b hb v
     have hσc : ContinuousOn (fun b ↦ TotalSpace.mk' G b (σ b)) U := by
       simpa only [comp_def, Homeomorph.symm_apply_apply] using
