@@ -8,7 +8,9 @@ module
 public import TauCeti.RepresentationTheory.TriangularGroup
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.Calculus.Deriv.CompMul
 import TauCeti.Analysis.MellinTransform.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The signed Mellin realization of the triangular group
@@ -72,8 +74,7 @@ theorem signedMellin_dilation_centre (σ ω : ℂ) (f : ℝ → ℂ) (ε : ℤˣ
     signedMellin (triangularAction σ ω (centralElement b) f) ε lam =
       exp (σ * b) * signedMellin f ε lam := by
   have hpow : ((Real.exp τ : ℝ) : ℂ) ^ (-lam) = exp (-lam * τ) := by
-    rw [cpow_def_of_ne_zero (ofReal_ne_zero.mpr (Real.exp_ne_zero τ)),
-      ← ofReal_log (Real.exp_pos τ).le, Real.log_exp, mul_comm]
+    rw [TauCeti.ofReal_exp_cpow, mul_comm]
   constructor
   · have hF : (fun x : ℝ => triangularAction σ ω (dilation τ) f (((ε : ℤ) : ℝ) * x)) =
         fun x => exp (ω * τ) • (fun y => f (((ε : ℤ) : ℝ) * y)) (Real.exp τ * x) := by
@@ -103,7 +104,8 @@ theorem signedMellin_infinitesimal (f : ℝ → ℂ) (ε : ℤˣ) (lam : ℂ) :
     signedMellin (fun x => (x : ℂ) * f x) ε lam = ((ε : ℤ) : ℂ) * signedMellin f ε (lam + 1) := by
   set r : ℝ := ((ε : ℤ) : ℝ) with hr
   have hr2 : (r : ℂ) * r = 1 := by
-    rcases Int.units_eq_one_or ε with h | h <;> simp [hr, h]
+    simpa only [hr, ofReal_intCast, Int.cast_mul, Int.cast_one] using
+      congrArg (Int.cast : ℤ → ℂ) (Int.units_coe_mul_self ε)
   have hr0 : r ≠ 0 := fun h ↦ by simp [h] at hr2
   have hcoord : (r : ℂ) = ((ε : ℤ) : ℂ) := ofReal_intCast _
   set F : ℝ → ℂ := fun x => f (r * x) with hFdef
@@ -120,10 +122,8 @@ theorem signedMellin_infinitesimal (f : ℝ → ℂ) (ε : ℤˣ) (lam : ℂ) :
       simpa only [Set.mem_preimage, e, Homeomorph.coe_mulLeft₀, mul_zero] using hf0
     -- the chain rule: `F' x = r f'(r x)`, and `r² = 1`
     have hder (x : ℝ) : deriv f (r * x) = (r : ℂ) • deriv F x := by
-      have hd : HasDerivAt (fun y => f (r * y)) ((r * 1) • deriv f (r * x)) x :=
-        (hf.differentiable one_ne_zero (r * x)).hasDerivAt.scomp x
-          ((hasDerivAt_id' x).const_mul r)
-      rw [hFdef, hd.deriv, mul_one, Complex.real_smul, smul_eq_mul, ← mul_assoc, hr2, one_mul]
+      rw [hFdef, deriv_comp_mul_left r f x, Complex.real_smul, smul_eq_mul, ← mul_assoc,
+        hr2, one_mul]
     rw [signedMellin_def, ← hr, funext hder, mellin_const_smul, mellin_deriv hFc hFcs hF0,
       signedMellin_def, ← hr, smul_eq_mul, smul_eq_mul, ← hcoord]
     ring

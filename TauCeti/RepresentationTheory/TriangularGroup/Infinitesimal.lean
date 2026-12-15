@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.TriangularGroup
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 
 /-!
 # Infinitesimal operators of the triangular group
@@ -49,12 +50,12 @@ theorem hasDerivAt_triangularAction (σ ω : ℂ) (f : ℝ → ℂ) (x : ℝ) (h
     HasDerivAt (fun t => triangularAction σ ω (dilation t) f x)
       (ω * f x + x * deriv f x) 0 := by
   have hexp (c : ℂ) : HasDerivAt (fun t : ℝ => exp (c * t)) c 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.const_mul c).cexp
+    simpa using Complex.hasDerivAt_exp_mul_ofReal c 0
   refine ⟨?_, ?_, ?_, ?_⟩
-  · have hbase : HasDerivAt f (deriv f x) ((fun t : ℝ => x + t) 0) := by
+  · have hbase : HasDerivAt f (deriv f x) (x + 0) := by
       simpa using hf.hasDerivAt
-    simpa [triangularCocycle_def, translationElement, add_comm, Function.comp_def] using
-      hbase.scomp (0 : ℝ) ((hasDerivAt_id (0 : ℝ)).const_add x)
+    simpa [triangularCocycle_def, translationElement, add_comm] using
+      hbase.comp_const_add x 0
   · simpa [triangularCocycle_def, modulationElement, mul_comm, mul_left_comm] using
       (hexp (σ * x)).mul_const (f x)
   · simpa [triangularCocycle_def, centralElement] using (hexp σ).mul_const (f x)
