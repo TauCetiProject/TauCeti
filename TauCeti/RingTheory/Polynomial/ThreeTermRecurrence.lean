@@ -55,6 +55,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   `det J_{n+2} = b_{n+1} det J_{n+1} - a_n c_{n+1} det J_n` of tridiagonal determinants.
 * `TauCeti.charpoly_jacobiMatrix`: the characteristic polynomial of `J_n` is the recurrence
   polynomial `p_n` with `α_k = b_k` and `β_k = a_{k-1} c_k`.
+* `TauCeti.jacobiMatrix_congr`: `J_n` depends only on `a_k` for `k + 1 < n`, on `b_k` for
+  `k < n` and on `c_k` for `1 ≤ k < n`.
 * `TauCeti.isSymm_jacobiMatrix_iff`: `J_n` is symmetric iff `c_k = a_{k-1}` for `1 ≤ k < n`.
 * `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation of a Jacobi matrix over a
   field by an invertible diagonal matrix.
@@ -359,6 +361,22 @@ theorem jacobiMatrix_apply_subdiag {n : ℕ} {i j : Fin n} (h : (i : ℕ) = j + 
 theorem jacobiMatrix_apply_eq_zero {n : ℕ} {i j : Fin n} (h : (i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) :
     jacobiMatrix a b c n i j = 0 := by
   rw [jacobiMatrix_apply, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+
+variable {a b c} in
+/-- The Jacobi matrix `J_n` depends only on `a_k` for `k + 1 < n`, on `b_k` for `k < n` and on
+`c_k` for `1 ≤ k < n`. -/
+theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 < n → a k = a' k)
+    (hb : ∀ k < n, b k = b' k) (hc : ∀ k, 1 ≤ k → k < n → c k = c' k) :
+    jacobiMatrix a b c n = jacobiMatrix a' b' c' n := by
+  ext i j
+  obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
+      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
+  · rw [Fin.ext h₁, jacobiMatrix_apply_self, jacobiMatrix_apply_self, hb j j.isLt]
+  · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁,
+      ha i (by omega)]
+  · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
+      hc i (by omega) i.isLt]
+  · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁]
 
 /-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
 @[simp]

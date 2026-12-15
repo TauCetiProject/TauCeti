@@ -126,18 +126,12 @@ theorem diagonal_inv_mul_jacobiMatrix_mul_diagonal_jacobiSymmetrizer (b : ℕ �
     refine ⟨mul_div_cancel₀ _ ha, ?_⟩
     rw [div_div_eq_mul_div, mul_comm (c _), Real.div_sqrt]
   rw [diagonal_inv_mul_jacobiMatrix_mul_diagonal _ _ _ _ hd]
-  ext i j
-  obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
-      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
-  · rw [Fin.ext h₁, jacobiMatrix_apply_self, jacobiMatrix_apply_self]
-  · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁,
-      jacobiSymmetrizer_succ, mul_div_assoc, mul_div_cancel_left₀ _ (hd i (by omega)),
-      (hsq i (by omega)).1]
-  · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁, h₁,
-      Nat.add_sub_cancel, jacobiSymmetrizer_succ, mul_comm (c _),
-      mul_div_mul_left _ _ (hd j (by omega)),
-      (hsq j (by omega)).2]
-  · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁]
+  refine jacobiMatrix_congr (fun k hk ↦ ?_) (fun _ _ ↦ rfl) fun k hk hkn ↦ ?_
+  · rw [jacobiSymmetrizer_succ, mul_left_comm (a k), mul_div_cancel_left₀ _ (hd k (by omega)),
+      (hsq k hk).1]
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
+    rw [Nat.add_sub_cancel, jacobiSymmetrizer_succ, mul_comm (c _),
+      mul_div_mul_left _ _ (hd j (by omega)), (hsq j hkn).2]
 
 /-- The Jacobi matrix with the diagonal `b` and with the entries `√(a_k c_{k+1})` at `(k, k + 1)`
 and at `(k + 1, k)` is symmetric. -/
