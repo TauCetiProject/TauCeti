@@ -14,8 +14,9 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 Over a left Noetherian ring, a projective left module is finitely generated
 if its dual is finitely generated as a right module. Evaluation embeds the
 module in its mixed bidual before we know that evaluation is surjective.
-In particular, a vector space over a division ring has finite dimension
-if its dual does.
+The corresponding right-module criterion uses right-linear forms valued
+in the original ring. In particular, a vector space over a division ring
+has finite dimension if its dual does.
 -/
 
 public section
@@ -34,5 +35,14 @@ theorem finite_oppositeDual_iff (A P : Type*) [Ring A] [IsNoetherianRing A]
   intro x hx
   exact (Module.forall_dual_apply_eq_zero_iff A x).mp fun φ ↦ by
     simpa using LinearMap.congr_fun hx φ
+
+/-- A projective right module over a right Noetherian ring is finitely generated
+exactly when its right-linear dual is finitely generated as a left module. -/
+theorem finite_unopDual_iff (A N : Type*) [Ring A] [IsNoetherianRing Aᵐᵒᵖ]
+    [AddCommGroup N] [Module Aᵐᵒᵖ N] [Module.Projective Aᵐᵒᵖ N] :
+    Module.Finite A (N →ₗ[Aᵐᵒᵖ] A) ↔ Module.Finite Aᵐᵒᵖ N := by
+  let e := opDualCodomainEquiv A N
+  rw [LinearMap.finite_iff_of_bijective e.toLinearMap e.bijective]
+  exact finite_oppositeDual_iff Aᵐᵒᵖ N
 
 end TauCeti

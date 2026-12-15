@@ -307,7 +307,7 @@ theorem rightDual_op_smul_apply (X : Arrow) (a : X.left)
 
 namespace Iso
 
-variable {X Y : Arrow.{u}}
+variable {X Y : Arrow}
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
@@ -395,9 +395,7 @@ theorem finiteRight_leftDual_iff : X.leftDual.FiniteRight ↔ X.FiniteLeft := by
 @[simp]
 theorem finiteLeft_rightDual_iff : X.rightDual.FiniteLeft ↔ X.FiniteRight := by
   rw [finiteLeft_def, finiteRight_def]
-  let e := opDualCodomainEquiv X.right X.carrier
-  exact (LinearMap.finite_iff_of_bijective e.toLinearMap e.bijective).trans
-    (finite_oppositeDual_iff X.rightᵐᵒᵖ X.carrier)
+  exact finite_unopDual_iff X.right X.carrier
 
 /-- Evaluation into the right dual of the left dual is a bimodule
 isomorphism for a left-finite arrow. -/
@@ -448,7 +446,7 @@ theorem rightLeftIso_right (h : X.FiniteRight) :
     (X.rightLeftIso h).right = RingEquiv.refl X.right := (rfl)
 
 variable {X}
-variable {Y : Arrow.{u}}
+variable {Y : Arrow}
 
 -- Simplify before the coercions on the bundled duals are reduced.
 
