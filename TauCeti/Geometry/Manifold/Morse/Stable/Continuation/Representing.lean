@@ -176,20 +176,9 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting (h : IsMorseSmaleMap hX�
   have hw : w ∉ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y := by
     rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hxy.le]
     exact notMem_empty w
-  have ha := (ContinuationChainSystem.isRepresenting_iff _ _).1 hT x y (by omega)
-  rw [isRepresentingChain_iff] at ha
-  obtain ⟨a, ha', ha⟩ := ha
-  have hνw := (isFundamentalClassRel_iff (ν x y)).1 hν w hw
-  rw [← ha']
-  clear ha' hT
-  generalize ν x y = μ at ha hνw
   -- The class has degree `(ind x - ind y).toNat = 0`.
-  generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
-    manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat = n at μ a ha hνw
-  obtain rfl : n = 0 := by omega
-  rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
-  exact isUnit_iff_eq_one.1 (TopPair.isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top hw ha
-    hνw)
+  exact isUnit_iff_eq_one.1 (((ContinuationChainSystem.isRepresenting_iff _ _).1 hT x y
+    (by omega)).isUnit_zeroEquiv_apply_of_isFundamentalClassRel (by omega) hν hw)
 
 /-- The boundary of `N(x, y)` is the complement of the range of the inclusion of the unbroken
 configurations. -/

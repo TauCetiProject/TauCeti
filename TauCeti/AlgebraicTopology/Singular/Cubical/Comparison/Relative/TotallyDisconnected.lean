@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Basic
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.TotallyDisconnected
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 
 /-!
 # Relative classes of degree zero at a point of a totally disconnected space
@@ -24,7 +26,10 @@ coefficient of the chain at `r` is a unit
 (`TopPair.isUnit_zeroEquiv_apply_of_span_eq_top`). The same holds for the local homology
 `H₀(X, X ∖ {r})` in singular homology, the form in which fundamental classes relative to the
 boundary are defined, through the relative comparison of cubical and simplicial singular homology
-(`TopPair.isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top`).
+(`TopPair.isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top`). In particular, a chain
+of the algebra of normalized cubical chains representing a fundamental class of degree zero
+relative to `A` gives every point outside `A` a unit coefficient
+(`TauCeti.IsRepresentingChain.isUnit_zeroEquiv_apply_of_isFundamentalClassRel`).
 
 For the compactified spaces of Morse trajectories between critical points whose indices differ by
 one, which are finite and discrete, this says that a chain representing the fundamental class
@@ -39,6 +44,9 @@ gives every trajectory a unit coefficient, the coefficient `1` modulo two.
 * `TopPair.isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top`: a `0`-chain representing a
   class of `H₀(X, A)` whose image generates the local singular homology `H₀(X, X ∖ {r})` at a point
   `r ∉ A` has a unit coefficient at `r`.
+* `TauCeti.IsRepresentingChain.isUnit_zeroEquiv_apply_of_isFundamentalClassRel`: a chain
+  representing a fundamental class of degree zero relative to `A` has a unit coefficient at every
+  point outside `A`.
 
 ## References
 
@@ -131,3 +139,25 @@ theorem isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top {A : Set X} {r
   simpa [Submodule.map_span] using hμ
 
 end TopPair
+
+namespace TauCeti
+
+variable {k : Type u} [CommRing k] {X : TopCat.{u}} [TotallyDisconnectedSpace X]
+
+/-- **A fundamental class of degree zero has unit coefficients.** Let `A` be a subset of a
+totally disconnected space `X`. If a chain `a` of the algebra of normalized cubical chains of `X`
+represents a fundamental class of degree `n = 0` relative to `A`, then its `0`-dimensional part
+has a unit coefficient at every point `r ∉ A`. The degree is a separate hypothesis so that the
+class may live in a degree that is only provably zero. -/
+theorem IsRepresentingChain.isUnit_zeroEquiv_apply_of_isFundamentalClassRel {A : Set X} {n : ℕ}
+    (hn : n = 0) {μ : ((TopPair.ofSubset A).cubicalChainComplex k).homology n}
+    (hμ : IsFundamentalClassRel μ) {a : normalizedCubicalChainAlgebra X k}
+    (ha : IsRepresentingChain a μ) {r : X} (hr : r ∉ A) :
+    IsUnit (zeroEquiv X k (a 0) r) := by
+  subst hn
+  obtain ⟨c, rfl, hc⟩ := (isRepresentingChain_iff a μ).1 ha
+  rw [DirectSum.lof_apply]
+  exact TopPair.isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top hr hc
+    ((isFundamentalClassRel_iff μ).1 hμ r hr)
+
+end TauCeti

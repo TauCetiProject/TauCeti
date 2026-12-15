@@ -516,16 +516,8 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
   have hw : w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y := by
     rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxy]
     exact notMem_empty w
-  rw [isRepresentingChain_iff] at ha
-  obtain ⟨a, rfl, ha⟩ := ha
-  have hμw := (isFundamentalClassRel_iff μ).1 hμ w hw
-  clear hμ
   -- The class has degree `(ind x - ind y - 1).toNat = 0`.
-  generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
-    manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat = n at μ a ha hμw
-  obtain rfl : n = 0 := by omega
-  rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
-  exact TopPair.isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top hw ha hμw
+  exact ha.isUnit_zeroEquiv_apply_of_isFundamentalClassRel (by omega) hμ hw
 
 /-- **Representing chain systems count rigid trajectories with coefficient `1`.** With
 coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, a twisting chain
@@ -704,7 +696,7 @@ private theorem zeroEquiv_eq_trajectorySign_aux {x y : criticalPoints 𝓘(ℝ, 
     (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf hxy.le),
     isRepresentingChain_iff] at ha
   obtain ⟨a, rfl, ha⟩ := ha
-  rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
+  rw [DirectSum.lof_apply]
   exact (h.isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrientation_iff hf
     (hdense x y) 𝔬 hxy hF a).1 ha w
 
