@@ -38,21 +38,29 @@ group at `0` is the lower group `G_0`, which is the inertia group of `O ∩ M`
 `G_K`, and `G_K^u` is the decomposition group of `O` for `u ≤ -1`; for every `u`, `G_K^u` is a
 closed subgroup of the decomposition group of `O`, decreasing in `u`, and it contains the closure
 `G_K^(u+)` of the union of the `G_K^w` with `w > u`. For `w > 0` the upper group at every level
-lies in the first lower group `G_1`, so `G_K^(0+)` lies in the **absolute wild inertia group**
-`P_K`, the set of elements restricting into `G_1` at every finite Galois level, which itself lies
-in `G_K^0`.
+lies in the first lower group `G_1`, so `G_K^(0+)` lies in the **absolute first ramification
+group** `TauCeti.absoluteFirstRamificationGroup K O`, the set of elements restricting into `G_1` at
+every finite Galois level, which itself lies in `G_K^0`.
+
+When `O ∩ K` is a henselian discrete valuation ring with perfect residue field, the absolute first
+ramification group is wild inertia `P_K`, the inverse limit of the finite groups `G_1`, and it
+equals `G_K^(0+)` (`TauCeti.topologicalClosure_iSup_absoluteUpperRamificationGroup`). In general it
+is only the intersection of the conditions at the finite levels: over an imperfect residue field
+`G_1` can be smaller than the wild inertia group of a finite level, and restriction need not carry
+the group `G_1` of one level into that of a lower one.
 
 ## Main definitions
 
 * `TauCeti.absoluteUpperRamificationGroup K O u`: the absolute upper ramification group `G_K^u`
   relative to `O`.
-* `TauCeti.absoluteWildInertiaSubgroup K O`: the absolute wild inertia group `P_K` relative to
-  `O`, the inverse limit of the finite first lower ramification groups.
+* `TauCeti.absoluteFirstRamificationGroup K O`: the absolute first ramification group relative to
+  `O`, the elements restricting into the first lower ramification group at every finite Galois
+  level.
 
 ## Main results
 
-* `TauCeti.absoluteWildInertiaSubgroup_def`, `TauCeti.mem_absoluteWildInertiaSubgroup_iff`: `P_K`
-  is cut out by its conditions at the finite Galois levels.
+* `TauCeti.absoluteFirstRamificationGroup_def`, `TauCeti.mem_absoluteFirstRamificationGroup_iff`:
+  the absolute first ramification group is cut out by its conditions at the finite Galois levels.
 * `TauCeti.mem_absoluteUpperRamificationGroup_iff`: membership is decided by the restrictions to
   the finite Galois intermediate fields.
 * `TauCeti.isClosed_absoluteUpperRamificationGroup`: `G_K^u` is closed in the Krull topology.
@@ -67,8 +75,10 @@ in `G_K^0`.
   `G_K^u` is the decomposition group of `O`.
 * `TauCeti.absoluteUpperRamificationGroup_zero`: `G_K^0` is the inertia group of `O`.
 * `TauCeti.topologicalClosure_iSup_absoluteUpperRamificationGroup_le_self`: `G_K^(u+) ≤ G_K^u`.
-* `TauCeti.absoluteWildInertiaSubgroup_le_absoluteUpperRamificationGroup_zero`: `P_K ≤ G_K^0`.
-* `TauCeti.topologicalClosure_iSup_absoluteUpperRamificationGroup_le`: `G_K^(0+) ≤ P_K`.
+* `TauCeti.absoluteFirstRamificationGroup_le_absoluteUpperRamificationGroup_zero`: the absolute
+  first ramification group lies in `G_K^0`.
+* `TauCeti.topologicalClosure_iSup_absoluteUpperRamificationGroup_le`: `G_K^(0+)` lies in the
+  absolute first ramification group.
 
 ## References
 
@@ -220,13 +230,17 @@ theorem absoluteUpperRamificationGroup_zero :
   -- `AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K`, in which the finite-level lemma is stated
   rfl
 
-/-- The **absolute wild inertia group** `P_K` relative to a valuation subring `O` of
+/-- The **absolute first ramification group** relative to a valuation subring `O` of
 `AlgebraicClosure K`: the elements `σ` of `G_K` whose restriction to every finite Galois
 intermediate field `M` lies in the image in `Gal(M/K)` of the first lower ramification group `G_1`
-of the decomposition group `D_M` of the valuation subring `O ∩ M` of `M`, acting on `O ∩ M`. It is
-the inverse limit of the finite groups `G_1`. -/
-def absoluteWildInertiaSubgroup (K : Type*) [Field K] (O : ValuationSubring (AlgebraicClosure K)) :
-    Subgroup (Field.absoluteGaloisGroup K) :=
+of the decomposition group `D_M` of the valuation subring `O ∩ M` of `M`, acting on `O ∩ M`.
+
+When `O ∩ K` is a henselian discrete valuation ring with perfect residue field, this is the wild
+inertia group `P_K`, the inverse limit of the finite groups `G_1`. Over an imperfect residue field
+it need not be: `G_1` can then be smaller than the wild inertia group of a finite level, and the
+groups `G_1` need not be compatible under restriction. -/
+def absoluteFirstRamificationGroup (K : Type*) [Field K]
+    (O : ValuationSubring (AlgebraicClosure K)) : Subgroup (Field.absoluteGaloisGroup K) :=
   ⨅ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
     ((ramificationGroup
           ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
@@ -234,58 +248,59 @@ def absoluteWildInertiaSubgroup (K : Type*) [Field K] (O : ValuationSubring (Alg
         ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype).comap
       (AlgEquiv.restrictNormalHom M.toIntermediateField)
 
-/-- The absolute wild inertia group `P_K` is cut out by its conditions at the finite Galois
+/-- The absolute first ramification group is cut out by its conditions at the finite Galois
 levels. -/
-theorem absoluteWildInertiaSubgroup_def :
-    absoluteWildInertiaSubgroup K O =
+theorem absoluteFirstRamificationGroup_def :
+    absoluteFirstRamificationGroup K O =
       ⨅ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
         ((ramificationGroup
               ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
               (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
             ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype).comap
           (AlgEquiv.restrictNormalHom M.toIntermediateField) :=
-  -- `(rfl)`, not `rfl`: the body of `absoluteWildInertiaSubgroup` is not exposed
+  -- `(rfl)`, not `rfl`: the body of `absoluteFirstRamificationGroup` is not exposed
   (rfl)
 
-/-- **Membership in `P_K`**: `σ` lies in the absolute wild inertia group exactly when, for every
+/-- **Membership in the absolute first ramification group**: `σ` lies in it exactly when, for every
 finite Galois intermediate field `M`, its restriction to `M` lies in the image of the first lower
 ramification group of the decomposition group of `O ∩ M`. -/
-theorem mem_absoluteWildInertiaSubgroup_iff {σ : Field.absoluteGaloisGroup K} :
-    σ ∈ absoluteWildInertiaSubgroup K O ↔
+theorem mem_absoluteFirstRamificationGroup_iff {σ : Field.absoluteGaloisGroup K} :
+    σ ∈ absoluteFirstRamificationGroup K O ↔
       ∀ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
         AlgEquiv.restrictNormalHom M.toIntermediateField σ ∈
           (ramificationGroup
               ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
               (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
             ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype := by
-  rw [absoluteWildInertiaSubgroup, Subgroup.mem_iInf]
+  rw [absoluteFirstRamificationGroup, Subgroup.mem_iInf]
   -- membership in a `comap` is membership of the image (`Subgroup.mem_comap`), read after
   -- unfolding `Field.absoluteGaloisGroup K` to `AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K`
   rfl
 
-/-- **`P_K` is closed** in the Krull topology, being cut out by conditions on the restrictions to
-finite Galois intermediate fields. -/
-theorem isClosed_absoluteWildInertiaSubgroup :
-    IsClosed (absoluteWildInertiaSubgroup K O : Set (Field.absoluteGaloisGroup K)) :=
+/-- **The absolute first ramification group is closed** in the Krull topology, being cut out by
+conditions on the restrictions to finite Galois intermediate fields. -/
+theorem isClosed_absoluteFirstRamificationGroup :
+    IsClosed (absoluteFirstRamificationGroup K O : Set (Field.absoluteGaloisGroup K)) :=
   isClosed_iInf_comap_restrictNormalHom (K := K) (L := AlgebraicClosure K) fun M ↦
     (ramificationGroup
         ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
         (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
       ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype
 
-/-- **Wild inertia lies in inertia**: `P_K ≤ G_K^0`, since at every finite Galois level the first
-lower ramification group lies in the inertia group `G_0`, which is the upper group at `0`. -/
-theorem absoluteWildInertiaSubgroup_le_absoluteUpperRamificationGroup_zero :
-    absoluteWildInertiaSubgroup K O ≤ absoluteUpperRamificationGroup K O 0 :=
+/-- **The absolute first ramification group lies in inertia** `G_K^0`, since at every finite Galois
+level the first lower ramification group lies in the inertia group `G_0`, which is the upper group
+at `0`. -/
+theorem absoluteFirstRamificationGroup_le_absoluteUpperRamificationGroup_zero :
+    absoluteFirstRamificationGroup K O ≤ absoluteUpperRamificationGroup K O 0 :=
   iInf_mono fun _ ↦ Subgroup.comap_mono <| Subgroup.map_mono <| by
     rw [upperRamificationGroup_zero]
     exact ramificationGroup_antitone _ _ zero_le_one
 
-/-- **Above `0` the absolute upper filtration lies in wild inertia**: for `w > 0`, every element of
-`G_K^w` restricts, at every finite Galois intermediate field `M`, into the image of the first lower
-ramification group `G_1` of the decomposition group of `O ∩ M`. -/
-theorem absoluteUpperRamificationGroup_le_absoluteWildInertiaSubgroup {w : ℝ} (hw : 0 < w) :
-    absoluteUpperRamificationGroup K O w ≤ absoluteWildInertiaSubgroup K O :=
+/-- **Above `0` the absolute upper filtration lies in the absolute first ramification group**: for
+`w > 0`, every element of `G_K^w` restricts, at every finite Galois intermediate field `M`, into the
+image of the first lower ramification group `G_1` of the decomposition group of `O ∩ M`. -/
+theorem absoluteUpperRamificationGroup_le_absoluteFirstRamificationGroup {w : ℝ} (hw : 0 < w) :
+    absoluteUpperRamificationGroup K O w ≤ absoluteFirstRamificationGroup K O :=
   iInf_mono fun _ ↦ Subgroup.comap_mono <| Subgroup.map_mono <|
     upperRamificationGroup_le_ramificationGroup_one _ _ hw
 
@@ -298,15 +313,15 @@ theorem topologicalClosure_iSup_absoluteUpperRamificationGroup_le_self (u : ℝ)
     (iSup_le fun w ↦ absoluteUpperRamificationGroup_antitone O (le_of_lt w.property))
     (isClosed_absoluteUpperRamificationGroup O u)
 
-/-- **`G_K^(0+)` lies in wild inertia.** For every field `K` and every valuation subring `O` of
-`AlgebraicClosure K`, the closure in the Krull topology of the union of the `G_K^w` with `w > 0`
-lies in the absolute wild inertia group `P_K`: the latter is closed and contains every `G_K^w` with
-`w > 0`. -/
+/-- **`G_K^(0+)` lies in the absolute first ramification group.** For every field `K` and every
+valuation subring `O` of `AlgebraicClosure K`, the closure in the Krull topology of the union of the
+`G_K^w` with `w > 0` lies in the absolute first ramification group: the latter is closed and
+contains every `G_K^w` with `w > 0`. -/
 theorem topologicalClosure_iSup_absoluteUpperRamificationGroup_le :
     (⨆ w : Set.Ioi (0 : ℝ), absoluteUpperRamificationGroup K O w).topologicalClosure ≤
-      absoluteWildInertiaSubgroup K O :=
+      absoluteFirstRamificationGroup K O :=
   Subgroup.topologicalClosure_minimal _
-    (iSup_le fun w ↦ absoluteUpperRamificationGroup_le_absoluteWildInertiaSubgroup O w.property)
-    (isClosed_absoluteWildInertiaSubgroup O)
+    (iSup_le fun w ↦ absoluteUpperRamificationGroup_le_absoluteFirstRamificationGroup O w.property)
+    (isClosed_absoluteFirstRamificationGroup O)
 
 end TauCeti
