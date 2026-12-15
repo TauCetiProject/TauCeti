@@ -26,12 +26,16 @@ on parameter-dependent symbols, viewed as symbols of any larger order
 (`TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbol`). An
 integral formula `Op(Tᵢ) = c ∫ g(t) Op(Tᵢ(t)) dμ(t)` holding in every chart holds for the chart
 quantizations, composed with fixed operators on both sides
-(`TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`).
+(`TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`). On smooth functions, the same
+operator makes sense for symbols without compact spatial support
+(`TauCeti.patchedSymbolQuantization`), and it is linear in the symbols.
 
 ## Main definitions
 
 * `TauCeti.chartSobolevQuantization`: the chart quantization `H^r(M) → H^{r - m}(M)` of symbols
   localized in the charts of a chart partition.
+* `TauCeti.patchedSymbolQuantization`: the operator `u ↦ ∑ᵢ (θᵢ · Op(Tᵢ) (φᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ`
+  on smooth functions, for arbitrary symbols `Tᵢ`.
 
 ## Main results
 
@@ -52,6 +56,8 @@ quantizations, composed with fixed operators on both sides
   bounds and continuity in the symbols.
 * `TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`: integral formulas in the charts
   pass to the chart quantization.
+* `TauCeti.patchedSymbolQuantization_add`, `TauCeti.patchedSymbolQuantization_smul`,
+  `TauCeti.patchedSymbolQuantization_zero`: the patched quantization is linear in the symbols.
 -/
 
 public section
@@ -325,5 +331,105 @@ theorem comp_chartSobolevQuantization_comp_eq_smul_integral {X : Type*} [Measura
   exact ContinuousLinearMap.ext fun x ↦ by simp
 
 end ChartSobolevQuantization
+
+/-! ### Patched quantization on smooth functions -/
+
+section PatchedSymbolQuantization
+
+/-- **Patched quantization of symbols.** For finitely many charts `eᵢ` with cutoffs `φᵢ` and `θᵢ`
+in their targets and symbols `Tᵢ` of order `m`, the complex-linear operator on smooth functions
+sending `u` to the sum over `i` of the pullbacks through `θᵢ` of `Op(Tᵢ) (φᵢ · (u ∘ eᵢ⁻¹))`. On
+smooth functions it is the chart quantization `TauCeti.chartSobolevQuantization` of symbols with
+compact spatial support (`TauCeti.chartSobolevQuantization_toChartSobolevSpace`); it needs no
+support condition. The patched weakly parametric resolvent parametrices of elliptic operators are
+of this form. -/
+def patchedSymbolQuantization {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {m : ℝ} (T : ι → Symbol n ℂ ℂ m) :
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ where
+  toFun u := ∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
+    (quantizeSchwartzValue (T i).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
+    (Symbol.contDiff_quantizeSchwartzValue _ _))
+  map_add' u u' := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← map_add]
+    congr 1
+    ext x
+    rw [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_ofContDiff,
+      ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff, map_add]
+    apply quantizeSchwartzValue_add_right
+      (Symbol.continuous_coefficient_slice _ x).aestronglyMeasurable
+    exact (Symbol.exists_bound_coefficient_slice _ x).choose_spec.2
+  map_smul' c u := by
+    rw [RingHom.id_apply, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← map_smul]
+    congr 1
+    ext x
+    rw [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff,
+      ← smul_eq_mul, ← quantizeSchwartzValue_smul_right, map_smul]
+
+/-- The patched quantization sends `u` to the sum over the charts of the pullbacks through `θᵢ` of
+`Op(Tᵢ) (φᵢ · (u ∘ eᵢ⁻¹))`. -/
+@[simp]
+theorem patchedSymbolQuantization_apply {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {m : ℝ} (T : ι → Symbol n ℂ ℂ m)
+    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    patchedSymbolQuantization he φ θ T u =
+      ∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
+        (quantizeSchwartzValue (T i).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
+        (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
+  (rfl)
+
+/-- The patched quantization is additive in the symbols. -/
+theorem patchedSymbolQuantization_add {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {m : ℝ} (T T' : ι → Symbol n ℂ ℂ m) :
+    patchedSymbolQuantization he φ θ (T + T') =
+      patchedSymbolQuantization he φ θ T + patchedSymbolQuantization he φ θ T' := by
+  refine LinearMap.ext fun u ↦ ?_
+  rw [LinearMap.add_apply, patchedSymbolQuantization_apply, patchedSymbolQuantization_apply,
+    patchedSymbolQuantization_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← map_add]
+  congr 1
+  ext y
+  rw [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_ofContDiff,
+    ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff, Pi.add_apply, Symbol.coefficient_add,
+    Symbol.quantizeSchwartzValue_coefficient_add]
+
+/-- The patched quantization is homogeneous in the symbols. -/
+theorem patchedSymbolQuantization_smul {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {m : ℝ} (c : ℂ)
+    (T : ι → Symbol n ℂ ℂ m) :
+    patchedSymbolQuantization he φ θ (c • T) = c • patchedSymbolQuantization he φ θ T := by
+  refine LinearMap.ext fun u ↦ ?_
+  rw [LinearMap.smul_apply, patchedSymbolQuantization_apply, patchedSymbolQuantization_apply,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← map_smul]
+  congr 1
+  ext y
+  rw [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff,
+    Pi.smul_apply, Symbol.coefficient_smul, quantizeSchwartzValue_smul_left, smul_eq_mul]
+
+/-- The patched quantization of the zero symbols is zero. -/
+@[simp]
+theorem patchedSymbolQuantization_zero {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {m : ℝ} :
+    patchedSymbolQuantization he φ θ (0 : ι → Symbol n ℂ ℂ m) = 0 := by
+  rw [← zero_smul ℂ (0 : ι → Symbol n ℂ ℂ m), patchedSymbolQuantization_smul, zero_smul]
+
+end PatchedSymbolQuantization
 
 end TauCeti

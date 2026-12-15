@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Expansion.OperatorParametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.WeakParameter
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
 import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import TauCeti.Analysis.Pseudodifferential.Pseudolocality
@@ -110,10 +111,6 @@ in the terms away from the support of `ψᵢ`.
 * `TauCeti.exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub_smul_sub_le`:
   over a finite atlas, the patched parametrix is a right parametrix of `1 - r P` on a compact
   manifold, with remainder gaining `N - d` orders uniformly in `r`.
-* `TauCeti.patchedSymbolQuantization`: the sum over finitely many charts of the pulled back
-  quantizations of symbols, of which both patched parametrices are instances; for weakly
-  parametric symbols it loses the frequency order uniformly in the parameter
-  (`TauCeti.exists_norm_chartReading_patchedSymbolQuantization_toSymbol_le`).
 * `TauCeti.exists_expansionRightNormalizedResolventParametrix_sub_smul_eq_add`: the right
   parametrix of an expansion of `1 - r P` in one chart, with a remainder free of the factor `r`.
 * `TauCeti.patchedExpansionRightNormalizedResolventParametrix`: the sum of these local
@@ -447,30 +444,6 @@ private theorem complexCutoffPullback_one_mul_sub_smul_apply
       exact_mod_cast h
   · simp [OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hx]
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **A local quantization, read on `M`.** For a weakly parameter-dependent symbol `A` of
-frequency order `m` vanishing outside a compact set `K`, the pullbacks `g(r) u` through `θ` of
-`Op(A(r)) (φ · (u ∘ e⁻¹))` lose `m` orders, uniformly in `r`. -/
-private theorem exists_norm_chartReading_complexCutoffPullback_toSymbol_le
-    (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1)
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {K : Set (CoordinateSpace n)} (hK : IsCompact K)
-    {R : Opens ℂ} {m : ℝ} (A : WeakParameterSymbol n R ℂ ℂ d m)
-    (hA : ∀ (r : R) (x : CoordinateSpace n), x ∉ K → ∀ ξ,
-      (A.toSymbol r.property).coefficient (x, ξ) = 0) (s : ℝ) :
-    ∃ C, ∀ (r : R) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
-      ‖chartReading hc Φ (s - m) (e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
-        (quantizeSchwartzValue (A.toSymbol r.property).coefficient
-          (e.cutoffPushforwardSchwartz he φ u)) (Symbol.contDiff_quantizeSchwartzValue _ _)))‖ ≤
-        C * ‖chartReading hc Φ s u‖ := by
-  obtain ⟨D, hD0, hD⟩ :=
-    exists_norm_chartReading_complexCutoffPullback_quantizeSchwartzValue_le hc hΦ he φ θ (m := m) s
-  obtain ⟨E, hE⟩ := Symbol.exists_forall_norm_quantizeSobolev_le (fun r : R ↦ A.toSymbol r.property)
-    (K := ⟨K, hK⟩) hA (fun α ↦ A.bddAbove_seminorm_toSymbol ⟨K, hK⟩ α []) s
-  refine ⟨D * E, fun r u ↦ (hD _ (Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, hA r⟩) u).trans ?_⟩
-  rw [mul_assoc, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hE r) (norm_nonneg _)) hD0
-
 /-- **The part of a local parametrix away from its input is uniformly smoothing.** Let `g(r) u`
 be the pullback through `θ` of `Op(A(r)) (φ · (u ∘ e⁻¹))` for a weakly parameter-dependent symbol
 `A` vanishing outside the support of `ψ₁`, where `θ = 1`, and let `χ = 1` near the support of
@@ -569,7 +542,7 @@ private theorem exists_norm_chartReading_complexCutoffPullback_ofSpatial_comp_le
       fun x hx ξ ↦ by simp [image_eq_zero_of_notMem_tsupport hx]⟩
   have h := (hD _ hψτ u).trans (mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_left (hB r hψτ) hD0) (norm_nonneg _))
-  rwa [show s - (0 + m') = s - m' by ring] at h
+  rwa [← sub_sub, sub_zero] at h
 
 /-- **The error of one local parametrix on `M`.** Let `g(r) u` be the pullback through `θ` of
 `Op(A(r)) (φ · (u ∘ e⁻¹))` for a weakly parameter-dependent symbol `A` of frequency order `m`
@@ -621,11 +594,10 @@ private theorem exists_norm_chartReading_sub_smul_sub_le
     simpa only [← hg] using exists_norm_chartReading_one_sub_mul_le hΦ he hχφ hψ₁θ A hA s t
   have hg' : ∃ C, ∀ (r : R) u,
       ‖chartReading hc Φ (s - m) (g r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
-    simpa only [← hg] using exists_norm_chartReading_complexCutoffPullback_toSymbol_le hΦ he φ θ
-      ψ₁.hasCompactSupport.isCompact A hA s
+    simpa only [← hg] using exists_norm_chartReading_complexCutoffPullback_toSymbol_le hΦ he φ θ A s
   -- The local remainder `r Op(ψ τ(r))` gains `N - d` orders.
   have hT := exists_norm_chartReading_complexCutoffPullback_ofSpatial_comp_le hΦ he φ θ τ hτ s
-  rw [show s - (d - N) = s + N - d by ring] at hT
+  rw [sub_sub_eq_add_sub] at hT
   -- Away from the support of `ψ`: `(1 - ψ) (1 - χ) g`, `(1 - ψ) P χ g` with `(1 - ψ) P χ` of
   -- order `-∞`, and `(1 - ψ) P (1 - χ) g`.
   obtain ⟨C, hC⟩ := exists_norm_smul_add_sub_smul_sub_smul_le (r := fun r : R ↦ (r : ℂ))
@@ -648,40 +620,6 @@ private theorem exists_norm_chartReading_sub_smul_sub_le
   rw [sub_smul_sub_eq (complexCutoffPullback_one_mul_sub_smul_apply he hθψ (hid r u)) hχψ]
   simpa only [map_sub, map_add, map_smul, LinearMap.comp_apply, LinearMap.mulLeft_apply]
     using hC r u
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **A decaying local quantization times the parameter.** If the weakly parameter-dependent
-symbol `A` of frequency order `m` decays in the parameter and vanishes at the positions outside a
-set `K`, there is a weakly parameter-dependent symbol `B` of frequency order `m - d`, also
-vanishing outside `K`, such that `r` times the pullback through `θ` of `Op(A(r)) (φ · (u ∘ e⁻¹))`
-is the pullback through `θ` of `Op(B(r)) (φ · (u ∘ e⁻¹))`, for every `r ∈ R`. -/
-private theorem exists_smul_complexCutoffPullback_eq_of_hasParameterDecay
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {R : Opens ℂ} {m : ℝ}
-    {A : WeakParameterSymbol n R ℂ ℂ d m} (hAd : A.HasParameterDecay)
-    {K : Set (CoordinateSpace n)} (hA : ∀ (r : R) (x : CoordinateSpace n), x ∉ K → ∀ ξ,
-      (A.toSymbol r.property).coefficient (x, ξ) = 0) :
-    ∃ B : WeakParameterSymbol n R ℂ ℂ d (m - d),
-      (∀ (r : R) (x : CoordinateSpace n), x ∉ K → ∀ ξ,
-        (B.toSymbol r.property).coefficient (x, ξ) = 0) ∧
-      ∀ (r : R) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
-        (r : ℂ) • e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
-          (quantizeSchwartzValue (A.toSymbol r.property).coefficient
-            (e.cutoffPushforwardSchwartz he φ u)) (Symbol.contDiff_quantizeSchwartzValue _ _)) =
-        e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
-          (quantizeSchwartzValue (B.toSymbol r.property).coefficient
-            (e.cutoffPushforwardSchwartz he φ u)) (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
-  obtain ⟨B, hB⟩ := WeakParameterSymbol.hasParameterDecay_iff.1 hAd
-  have hBA (r : R) :
-      (B.toSymbol r.property).coefficient = (r : ℂ) • (A.toSymbol r.property).coefficient :=
-    funext fun z ↦ by
-      simp only [WeakParameterSymbol.coefficient_toSymbol, Pi.smul_apply]
-      exact hB z r
-  refine ⟨B, fun r x hx ξ ↦ by rw [hBA, Pi.smul_apply, hA r x hx ξ, smul_zero], fun r u ↦ ?_⟩
-  rw [← map_smul]
-  refine congrArg _ (ContMDiffMap.ext fun y ↦ ?_)
-  rw [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff,
-    hBA, quantizeSchwartzValue_smul_left, smul_eq_mul]
 
 /-- **The error of one local parametrix on `M`, uniformly on an unbounded parameter set.** Let
 `g(r) u` be the pullback through `θ` of `Op(A(r)) (φ · (u ∘ e⁻¹))` for a weakly
@@ -727,7 +665,9 @@ private theorem exists_norm_chartReading_sub_smul_sub_le_of_hasParameterDecay
         C * ‖chartReading hc Φ s u‖ := by
   -- `r g(r)` is the pullback of the quantization of a symbol `B(r)` of order `m - d`, which
   -- vanishes outside the support of `ψ₁` as `A` does.
-  obtain ⟨B, hBK, hB⟩ := exists_smul_complexCutoffPullback_eq_of_hasParameterDecay he φ θ hAd hA
+  obtain ⟨B, hBA, hB⟩ := exists_smul_complexCutoffPullback_eq_of_hasParameterDecay he φ θ hAd
+  have hBK : ∀ (r : R) x, x ∉ tsupport ψ₁ → ∀ ξ, (B.toSymbol r.property).coefficient (x, ξ) = 0 :=
+    fun r x hx ξ ↦ by rw [hBA, Pi.smul_apply, hA r x hx ξ, smul_zero]
   have hrg (r : R) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
       (r : ℂ) • g r u = e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
         (quantizeSchwartzValue (B.toSymbol r.property).coefficient
@@ -746,8 +686,8 @@ private theorem exists_norm_chartReading_sub_smul_sub_le_of_hasParameterDecay
     simpa only [← hrg] using exists_norm_chartReading_one_sub_mul_le hΦ he hχφ hψ₁θ B hBK s t
   have hg' : ∃ C, ∀ (r : R) u,
       ‖chartReading hc Φ (s - (m - d)) ((r : ℂ) • g r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
-    simpa only [← hrg] using exists_norm_chartReading_complexCutoffPullback_toSymbol_le hΦ he φ θ
-      ψ₁.hasCompactSupport.isCompact B hBK s
+    simpa only [← hrg] using
+      exists_norm_chartReading_complexCutoffPullback_toSymbol_le hΦ he φ θ B s
   -- The error is `Op(ψ τ) + (1 - ψ) (1 - χ) g - (1 - ψ) P χ (r g) - (1 - ψ) P (1 - χ) (r g)`,
   -- with `(1 - ψ) P χ` of order `-∞`.
   obtain ⟨C, hC⟩ := exists_norm_smul_add_sub_smul_sub_smul_le (r := fun _ : R ↦ (1 : ℂ))
@@ -795,88 +735,6 @@ private theorem norm_chartReading_sum_sub_smul_sum_sub_le {ι : Type*} [Fintype 
       one_mul, Finset.sum_sub_distrib, map_sum, Finset.smul_sum]
   rw [h, map_sum]
   exact norm_sum_le _ _
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **Patched quantization of symbols.** For finitely many charts `eᵢ` with cutoffs `φᵢ` and `θᵢ`
-in their targets and symbols `Tᵢ` of order `m`, the complex-linear operator on smooth functions
-sending `u` to the sum over `i` of the pullbacks through `θᵢ` of `Op(Tᵢ) (φᵢ · (u ∘ eᵢ⁻¹))`. On
-smooth functions it is the chart quantization `TauCeti.chartSobolevQuantization` of symbols with
-compact spatial support (`TauCeti.chartSobolevQuantization_toChartSobolevSpace`); it needs no
-support condition. The patched resolvent parametrices
-`TauCeti.patchedRightNormalizedResolventParametrix` and
-`TauCeti.patchedExpansionRightNormalizedResolventParametrix` are of this form. -/
-def patchedSymbolQuantization {ι : Type*} [Fintype ι]
-    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {m : ℝ} (T : ι → Symbol n ℂ ℂ m) :
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ where
-  toFun u := ∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
-    (quantizeSchwartzValue (T i).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
-    (Symbol.contDiff_quantizeSchwartzValue _ _))
-  map_add' u u' := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← map_add]
-    congr 1
-    ext x
-    rw [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_ofContDiff,
-      ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff, map_add]
-    apply quantizeSchwartzValue_add_right
-      (Symbol.continuous_coefficient_slice _ x).aestronglyMeasurable
-    exact (Symbol.exists_bound_coefficient_slice _ x).choose_spec.2
-  map_smul' c u := by
-    rw [RingHom.id_apply, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← map_smul]
-    congr 1
-    ext x
-    rw [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff,
-      ← smul_eq_mul, ← quantizeSchwartzValue_smul_right, map_smul]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- The patched quantization sends `u` to the sum over the charts of the pullbacks through `θᵢ` of
-`Op(Tᵢ) (φᵢ · (u ∘ eᵢ⁻¹))`. -/
-@[simp]
-theorem patchedSymbolQuantization_apply {ι : Type*} [Fintype ι]
-    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {m : ℝ} (T : ι → Symbol n ℂ ℂ m)
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    patchedSymbolQuantization he φ θ T u =
-      ∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
-        (quantizeSchwartzValue (T i).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
-        (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
-  (rfl)
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **The patched quantization of weakly parametric symbols loses the frequency order, uniformly
-in the parameter.** If each `Aᵢ` is a weakly parameter-dependent symbol of frequency order `m` on
-an open set `Rᵢ` of reciprocal parameters, vanishing at the positions outside a compact set, then
-for every real `s` the patched quantization of the values `Aᵢ(r)` maps `H^s(M)` to `H^{s - m}(M)`,
-in the chart Sobolev norms of any finite atlas, with norm bounded uniformly in the parameters `r`
-in every `Rᵢ`. -/
-theorem exists_norm_chartReading_patchedSymbolQuantization_toSymbol_le
-    {κ : Type*} [Fintype κ] {c : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hc : ∀ j, c j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {Φ : ∀ j, 𝓓(⟨(c j).target, (c j).open_target⟩, ℝ)}
-    (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1) {ι : Type*} [Fintype ι]
-    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : ι → Opens ℂ} {m : ℝ}
-    (A : ∀ i, WeakParameterSymbol n (R i) ℂ ℂ d m) {K : ι → Set (CoordinateSpace n)}
-    (hK : ∀ i, IsCompact (K i))
-    (hA : ∀ i (r : R i) (x : CoordinateSpace n), x ∉ K i → ∀ ξ,
-      ((A i).toSymbol r.property).coefficient (x, ξ) = 0) (s : ℝ) :
-    ∃ C, ∀ (r : ℂ) (hr : ∀ i, r ∈ R i) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
-      ‖chartReading hc Φ (s - m)
-          (patchedSymbolQuantization he φ θ (fun i ↦ (A i).toSymbol (hr i)) u)‖ ≤
-        C * ‖chartReading hc Φ s u‖ := by
-  choose C hC using fun i ↦ exists_norm_chartReading_complexCutoffPullback_toSymbol_le hΦ (he i)
-    (φ i) (θ i) (hK i) (A i) (hA i) s
-  refine ⟨∑ i, C i, fun r hr u ↦ ?_⟩
-  rw [patchedSymbolQuantization_apply, map_sum, Finset.sum_mul]
-  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ hC i ⟨r, hr i⟩ u)
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The patched weakly parametric resolvent parametrix.** Let `φᵢ`, `ψ₁ᵢ` and `θᵢ` be cutoffs
@@ -933,7 +791,7 @@ theorem patchedRightNormalizedResolventParametrix_apply {ι : Type*} [Fintype ι
             (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
               (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
         (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
-  (rfl)
+  patchedSymbolQuantization_apply he φ θ _ u
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The patched parametrix is bounded uniformly in the parameter.** For every real `s` the
@@ -952,13 +810,13 @@ theorem exists_norm_chartReading_patchedRightNormalizedResolventParametrix_le
     ∃ C, ∀ (r : ℂ) (hr : ∀ i, r ∈ R i) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
       ‖chartReading hc Φ s (patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N r hr u)‖ ≤
         C * ‖chartReading hc Φ s u‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_chartReading_patchedSymbolQuantization_toSymbol_le hc hΦ he φ θ _
-    (fun i ↦ (ψ₁ i).hasCompactSupport.isCompact) (fun i r x hx ξ ↦
-      WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-        (ψ₁ i).contDiff _ r.property hx ξ) s
+  obtain ⟨C, hC⟩ := exists_norm_chartReading_patchedSymbolQuantization_toSymbol_le hc hΦ he φ θ
+    (fun i ↦ (WeakParameterSymbol.ofSymbol (R := R i) (d := d) (Symbol.ofSpatial
+      (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
+        (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)) s
   refine ⟨C, fun r hr u ↦ ?_⟩
   have h := hC r hr u
-  rwa [show s - (0 + 0) = s by ring, ← patchedRightNormalizedResolventParametrix_def] at h
+  rwa [← sub_sub, sub_zero, sub_zero, ← patchedRightNormalizedResolventParametrix_def] at h
 
 /-- **The weakly parametric resolvent parametrix of a positive elliptic operator on a compact
 manifold.** Let `P` be a classical pseudodifferential operator of order `d` on `M` whose principal
@@ -1177,7 +1035,7 @@ theorem patchedExpansionRightNormalizedResolventParametrix_apply {ι : Type*} [F
             (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
               N)).toSymbol (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
         (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
-  (rfl)
+  patchedSymbolQuantization_apply he φ θ _ u
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The patched parametrix of an expansion gains `d` orders after multiplication by `r`.** For
@@ -1203,16 +1061,12 @@ theorem exists_norm_chartReading_smul_patchedExpansionRightNormalizedResolventPa
           (r • patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp b N r hr u)‖ ≤
         C * ‖chartReading hc Φ s u‖ := by
   -- `r ψ₁ᵢ Bₙ,ᵢ(r)` is a weakly parametric symbol `Bᵢ(r)` of frequency order `-d`.
-  choose B hBK hB using fun i ↦ exists_smul_complexCutoffPullback_eq_of_hasParameterDecay (he i)
+  choose B _ hB using fun i ↦ exists_smul_complexCutoffPullback_eq_of_hasParameterDecay (he i)
     (φ i) (θ i) ((WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix
       (hp := hp i) (a := b i) N).comp_right (WeakParameterSymbol.ofSymbol (R := R i) (d := d)
         (Symbol.ofSpatial (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
           ((ψ₁ i).contDiff.smul contDiff_const))))
-    (fun r x hx ξ ↦
-      WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-        (ψ₁ i).contDiff _ r.property hx ξ)
-  obtain ⟨C, hC⟩ := exists_norm_chartReading_patchedSymbolQuantization_toSymbol_le hc hΦ he φ θ B
-    (fun i ↦ (ψ₁ i).hasCompactSupport.isCompact) hBK s
+  obtain ⟨C, hC⟩ := exists_norm_chartReading_patchedSymbolQuantization_toSymbol_le hc hΦ he φ θ B s
   refine ⟨C, fun r hr u ↦ ?_⟩
   have hG : r • patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp b N r hr u =
       patchedSymbolQuantization he φ θ (fun i ↦ (B i).toSymbol (hr i)) u := by
@@ -1220,7 +1074,7 @@ theorem exists_norm_chartReading_smul_patchedExpansionRightNormalizedResolventPa
       Finset.smul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ hB i ⟨r, hr i⟩ u
   have h := hC r hr u
-  rwa [show s - (0 + 0 - d) = s + d by ring, ← hG] at h
+  rwa [sub_sub_eq_add_sub, ← sub_sub, sub_zero, sub_zero, ← hG] at h
 
 /-- **The patched right parametrix of an expansion inverts `1 - r P` uniformly on a sector.** Let
 `P` be a classical pseudodifferential operator of order `d` on `M`. Let `φᵢ` be finitely many
