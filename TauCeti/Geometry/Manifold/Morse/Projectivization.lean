@@ -1094,6 +1094,16 @@ theorem criticalCount_projectiveMomentFunction_real {w : Fin (n + 1) → ℝ} (h
   simp only [criticalCount_projectiveMomentFunction hw, Module.finrank_self, one_mul,
     encard_setOf_ncard_setOf_lt_eq hw, Nat.card_eq_fintype_card, Fintype.card_fin, Nat.lt_succ_iff]
 
+/-- For distinct weights, the moment function on `ℝℙⁿ` has exactly one critical point of each index
+`k ≤ n`. -/
+theorem exists_forall_eq_projectiveMomentFunction_real {w : Fin (n + 1) → ℝ}
+    (hw : Injective w) {k : ℕ} (hk : k ≤ n) :
+    ∃ p : {p : criticalPoints 𝓘(ℝ, Fin n → ℝ) (projectiveMomentFunction ℝ w) //
+        manifoldMorseIndex 𝓘(ℝ, Fin n → ℝ) (projectiveMomentFunction ℝ w) p = k}, ∀ q, q = p :=
+  Nat.card_eq_one_iff_exists.1 <| by
+    rw [natCard_criticalPoints_manifoldMorseIndex_eq_toNat_criticalCount,
+      criticalCount_projectiveMomentFunction_real hw, ite_eq_left hk, ENat.toNat_one]
+
 /-- **One critical point of each even index on `ℂℙⁿ`.** For pairwise distinct weights the moment
 function on complex projective space has exactly one critical point of each even index `m ≤ 2n`,
 and none of odd index or of index above `2n`. -/

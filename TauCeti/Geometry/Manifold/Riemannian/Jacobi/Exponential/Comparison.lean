@@ -48,6 +48,9 @@ without any completeness or global curvature hypothesis:
 * `TauCeti.Manifold.injective_mfderiv_riemannianExp_of_sectionalCurvature_le`,
   `TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_le`: nonsingularity and
   local invertibility of `exp_p` under a radial upper sectional curvature bound.
+* `TauCeti.Manifold.isLocalDiffeomorphOn_riemannianExp_of_sectionalCurvature_nonpos`: for
+  nonpositive sectional curvature, `exp_p` is a local diffeomorphism on its whole natural domain
+  (the nonsingularity step in the Cartan–Hadamard theorem).
 * `TauCeti.Manifold.isNormalDomain_ball_of_sectionalCurvature_le`: an injective tangent ball of
   radius `r ≤ π / √κ` (when `κ > 0`) under radial sectional curvature `≤ κ` is a normal domain.
 * `TauCeti.Manifold.curvatureSine_pow_le_normDet_mfderiv_riemannianExp`,
@@ -297,5 +300,20 @@ theorem curvatureSine_div_norm_pow_le_normDet_mfderiv_riemannianExp
         (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v).toLinearMap := by
   rw [← curvatureSine_mul_sq_one κ (norm_ne_zero_iff.mpr hv0)]
   exact curvatureSine_pow_le_normDet_mfderiv_riemannianExp hv hK hbound
+
+/-- On a manifold of nonpositive sectional curvature, the exponential map is a smooth local
+diffeomorphism on its natural domain. This is the case `κ = 0` of
+`TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_le`, whose curvature
+bound is only needed along the radial segment and whose length bound is only imposed for `κ > 0`;
+neither completeness nor a dimension bound is assumed, and no global injectivity or covering
+conclusion is asserted. -/
+theorem isLocalDiffeomorphOn_riemannianExp_of_sectionalCurvature_nonpos
+    (hK : ∀ x : M, ∀ u w : TangentSpace I x, LinearIndependent ℝ ![u, w] →
+      (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
+        x u w ≤ 0) (p : M) :
+    IsLocalDiffeomorphOn 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p)
+      (expDomain I M p) :=
+  fun v ↦ isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_le (κ := 0) v.property
+    (fun t _ _ hu ↦ hK (riemannianExp I M p (t • v.val)) _ _ hu) fun h ↦ (lt_irrefl 0 h).elim
 
 end TauCeti.Manifold

@@ -37,8 +37,10 @@ permutation of the invertible fractional ideals,
 `FractionalIdeal.coe_mk0_dual_one_mul_inv` writes the trace dual of `I` as `𝔇⁻¹ I⁻¹` with
 `𝔇⁻¹ = Units.mk0 (dual R K 1) _`,
 `FractionalIdeal.trace_mem_range_of_mem_dual_one` records that an element of the trace dual of one
-has its trace in the base ring, and `FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal`
-that its `v`-adic order is minus that of the different.
+has its trace in the base ring, `FractionalIdeal.mul_mem_dual_of_mem_dual_mul` that an element of
+`I` multiplies the trace dual of `I * J` into that of `J`, and
+`FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal` that the `v`-adic order of the
+inverse different is minus that of the different.
 -/
 
 public section
@@ -546,6 +548,22 @@ variable {R K} in
 theorem trace_mem_range_of_mem_dual_one {x : L} (hx : x ∈ dual R K (1 : FractionalIdeal S⁰ L)) :
     Algebra.trace K L x ∈ (algebraMap R K).range := by
   simpa using (mem_dual one_ne_zero).1 hx 1 (one_mem_one _)
+
+variable {R K} in
+/-- Multiplication by an element of `I` maps the trace dual of `I * J` into the trace dual of
+`J`: if `a ∈ I` and `x` has integral traces against `I * J`, then `a x` has integral traces
+against `J`, since `a J ⊆ I * J`. -/
+theorem mul_mem_dual_of_mem_dual_mul {I J : FractionalIdeal S⁰ L} {a x : L} (ha : a ∈ I)
+    (hx : x ∈ dual R K (I * J)) : a * x ∈ dual R K J := by
+  by_cases hIJ : I * J = 0
+  · rw [hIJ, dual_zero, mem_zero_iff] at hx
+    rw [hx, mul_zero]
+    exact zero_mem _
+  have hJ : J ≠ 0 := by rintro rfl; exact hIJ (mul_zero I)
+  rw [mem_dual hJ]
+  intro b hb
+  rw [Algebra.traceForm_apply, mul_comm a, mul_assoc]
+  exact (mem_dual hIJ).1 hx _ (mul_mem_mul ha hb)
 
 /-- The `v`-adic order of the trace dual of one (the inverse different) is minus the `v`-adic order
 of the different ideal. -/

@@ -54,6 +54,8 @@ sphere average.
 
 * `TauCeti.setIntegral_ball_sdiff_closedBall_trace_fderiv`: the divergence theorem on a spherical
   shell.
+* `TauCeti.flux_sphere_eq_of_trace_fderiv_eq_zero`: a divergence-free field on a punctured ball
+  has the same flux through all spheres about the centre.
 * `TauCeti.setIntegral_ball_trace_fderiv`: the divergence theorem on a ball.
 
 ## References
@@ -252,6 +254,25 @@ theorem setIntegral_ball_sdiff_closedBall_trace_fderiv (c : E) {r R : ℝ} (hr :
   rw [← (measurePreserving_add_right μ c).setIntegral_preimage_emb
     (measurableEmbedding_addRight c), hpre, h]
   simp [add_comm]
+
+/-- **Flux conservation on a punctured ball.** A vector field `V` that is `C¹` and divergence free
+on `ball c R \ {c}` has the same flux `s ^ (n - 1) ∫_{θ ∈ S} ⟪V (c + s θ), θ⟫ dμ.toSphere`
+through every sphere `‖x - c‖ = s`, `0 < s < R`, where `n` is the dimension of `E`. -/
+theorem flux_sphere_eq_of_trace_fderiv_eq_zero (c : E) {R : ℝ} {V : E → E}
+    (hV : ∀ x ∈ ball c R \ {c}, ContDiffAt ℝ 1 V x)
+    (hdiv : ∀ x ∈ ball c R \ {c}, LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) = 0)
+    {s t : ℝ} (hs : s ∈ Ioo 0 R) (ht : t ∈ Ioo 0 R) :
+    s ^ (finrank ℝ E - 1) * ∫ θ : sphere (0 : E) 1, ⟪V (c + s • (θ : E)), θ⟫ ∂μ.toSphere =
+      t ^ (finrank ℝ E - 1) * ∫ θ : sphere (0 : E) 1, ⟪V (c + t • (θ : E)), θ⟫ ∂μ.toSphere := by
+  wlog hst : s ≤ t generalizing s t
+  · exact (this ht hs (le_of_not_ge hst)).symm
+  have hsub {x : E} (hx : s ≤ dist x c) (hxt : dist x c < R) : x ∈ ball c R \ {c} :=
+    ⟨hxt, fun h ↦ (hs.1.trans_le hx).ne' (by rw [mem_singleton_iff.1 h, dist_self])⟩
+  have h := setIntegral_ball_sdiff_closedBall_trace_fderiv (μ := μ) c hs.1.le hst
+    fun x hx ↦ hV x (hsub (not_lt.1 hx.2) ((mem_closedBall.1 hx.1).trans_lt ht.2))
+  rw [setIntegral_eq_zero_of_forall_eq_zero fun x (hx : x ∈ ball c t \ closedBall c s) ↦ hdiv x
+    (hsub (not_le.1 hx.2).le ((mem_ball.1 hx.1).trans ht.2))] at h
+  linarith
 
 /-- **The divergence theorem on a ball.** Let `V : E → E` be `C¹` near the closed ball of radius
 `R ≥ 0` about `c`. The integral of its divergence `tr (DV)` over the open ball is the flux of `V`

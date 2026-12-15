@@ -54,8 +54,9 @@ value can vanish when a Gamma factor has a pole.
 * `Complex.eulerIntegral_neg_natCast` — Euler-integral representation of the regularized
   terminating polynomial `regularizedGaussHGFun (-n) b c z` (regularized form of DLMF 15.2.4) at
   every complex `z` when `0 < b.re < c.re`.
-* `Complex.hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow` — termwise integration of a power
-  series in `z t` against the normalized Beta weight; shared with Kummer's integral.
+* `Complex.hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow` — termwise integration of a series
+  in powers of `z t`, over any countable index type, against the normalized Beta weight; shared
+  with Kummer's integral and Euler's integral for Appell's `F₁`.
 * `Complex.regularizedGaussHGFun_eq_eulerIntegral` — `𝐅(a, b; c; z) = eulerIntegral a b c z` on
   `‖z‖ < 1` when `0 < b.re < c.re` (DLMF 15.6.1).
 * `Complex.eulerIntegral_one` — `eulerIntegral a b c 1 = Γ(c - a - b) / (Γ(c - a) Γ(c - b))` when
@@ -217,36 +218,38 @@ private theorem inv_Gamma_mul_integral_mul_pow {b c : ℂ} (hb : 0 < b.re) (hbc 
   rw [hint, betaIntegral_eq_Gamma_mul_div (b + n) (c - b) hbn_re hcb, hbnc, ← hpoch]
   field_simp [Gamma_ne_zero_of_re_pos hb, Gamma_ne_zero_of_re_pos hcb]
 
-/-- **Termwise integration against the Beta weight**: if `g t = ∑ dₙ (z t)ⁿ` for `t ∈ (0, 1]`
-with `∑ ‖dₙ‖ ‖z‖ⁿ < ∞`, then for `0 < re b < re c`
-`(Γ(b) Γ(c - b))⁻¹ ∫₀¹ t ^ (b - 1) (1 - t) ^ (c - b - 1) g(t) dt = ∑ dₙ (b)ₙ zⁿ / Γ(c + n)`.
-The interchange of sum and integral is dominated convergence against `‖dₙ‖ ‖z‖ⁿ` times the
-integrable Beta weight. -/
+/-- **Termwise integration against the Beta weight**: if `g t = ∑ᵢ dᵢ (z t) ^ kᵢ` for
+`t ∈ (0, 1]`, over a countable index type, with `∑ ‖dᵢ‖ ‖z‖ ^ kᵢ < ∞`, then for `0 < re b < re c`
+`(Γ(b) Γ(c - b))⁻¹ ∫₀¹ t ^ (b - 1) (1 - t) ^ (c - b - 1) g(t) dt = ∑ᵢ dᵢ (b)ₖᵢ z ^ kᵢ / Γ(c + kᵢ)`.
+A power series is the case `k = id` over `ℕ`; a double series in `z t` indexed by `ℕ × ℕ` with
+`k (m, n) = m + n` is another. The interchange of sum and integral is dominated convergence
+against `‖dᵢ‖ ‖z‖ ^ kᵢ` times the integrable Beta weight. -/
 theorem hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow {b c z : ℂ} (hb : 0 < b.re)
-    (hbc : b.re < c.re) {d : ℕ → ℂ} {g : ℝ → ℂ} (hd : Summable fun n => ‖d n‖ * ‖z‖ ^ n)
-    (hg : ∀ t ∈ Ioc (0 : ℝ) 1, HasSum (fun n => d n * (z * (t : ℂ)) ^ n) (g t)) :
-    HasSum (fun n => d n * (ascPochhammer ℂ n).eval b / Gamma (c + n) * z ^ n)
+    (hbc : b.re < c.re) {ι : Type*} [Countable ι] {k : ι → ℕ} {d : ι → ℂ} {g : ℝ → ℂ}
+    (hd : Summable fun i => ‖d i‖ * ‖z‖ ^ k i)
+    (hg : ∀ t ∈ Ioc (0 : ℝ) 1, HasSum (fun i => d i * (z * (t : ℂ)) ^ k i) (g t)) :
+    HasSum (fun i => d i * (ascPochhammer ℂ (k i)).eval b / Gamma (c + k i) * z ^ k i)
       ((Gamma b * Gamma (c - b))⁻¹ *
         ∫ t : ℝ in 0..1, (t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1) * g t) := by
   have hcb : 0 < (c - b).re := by simpa using sub_pos.mpr hbc
   let w : ℝ → ℂ := fun t => (t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1)
   have hw_int : IntervalIntegrable w volume 0 1 := betaIntegral_convergent hb hcb
-  have hpoly_cont (n : ℕ) : Continuous fun t : ℝ => d n * (z * (t : ℂ)) ^ n := by fun_prop
+  have hpoly_cont (i : ι) : Continuous fun t : ℝ => d i * (z * (t : ℂ)) ^ k i := by fun_prop
   have hdct := intervalIntegral.hasSum_integral_of_dominated_convergence
-    (F := fun n t => w t * (d n * (z * (t : ℂ)) ^ n))
+    (F := fun i t => w t * (d i * (z * (t : ℂ)) ^ k i))
     (f := fun t => w t * g t)
     (μ := volume) (a := 0) (b := 1)
-    (fun n t => ‖w t‖ * (‖d n‖ * ‖z‖ ^ n))
-    (fun n => by
+    (fun i t => ‖w t‖ * (‖d i‖ * ‖z‖ ^ k i))
+    (fun i => by
       rw [uIoc_of_le zero_le_one]
       exact ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp
-        (hw_int.mul_continuousOn (hpoly_cont n).continuousOn)).aestronglyMeasurable)
-    (fun n => ae_of_all _ fun t ht => by
+        (hw_int.mul_continuousOn (hpoly_cont i).continuousOn)).aestronglyMeasurable)
+    (fun i => ae_of_all _ fun t ht => by
       rw [uIoc_of_le zero_le_one] at ht
       have hzt : ‖z * (t : ℂ)‖ ≤ ‖z‖ := by
         rw [norm_mul, Complex.norm_of_nonneg ht.1.le]
         exact mul_le_of_le_one_right (norm_nonneg z) ht.2
-      rw [norm_mul (w t), norm_mul (d n), norm_pow]
+      rw [norm_mul (w t), norm_mul (d i), norm_pow]
       gcongr)
     (ae_of_all _ fun t _ => hd.mul_left ‖w t‖)
     (by
@@ -255,8 +258,8 @@ theorem hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow {b c z : ℂ} (hb : 0 < 
     (ae_of_all _ fun t ht => by
       rw [uIoc_of_le zero_le_one] at ht
       exact (hg t ht).mul_left (w t))
-  exact (hdct.mul_left (Gamma b * Gamma (c - b))⁻¹).congr_fun fun n =>
-    (inv_Gamma_mul_integral_mul_pow hb hbc (d n) z n).symm
+  exact (hdct.mul_left (Gamma b * Gamma (c - b))⁻¹).congr_fun fun i =>
+    (inv_Gamma_mul_integral_mul_pow hb hbc (d i) z (k i)).symm
 
 /-- When the first upper parameter is `-n` and `0 < b.re < c.re`, the normalized Euler integral
 `eulerIntegral (-n) b c z` equals the terminating series `regularizedGaussHGFun (-n) b c z` at

@@ -38,6 +38,8 @@ that a homomorphism into a pro-`p` group kills their intersection.
   homomorphism has `p`-power order.
 * `IsPGroup.natCard_eq_pow_padicValNat`, `IsAddPGroup.natCard_eq_pow_padicValNat`: for prime `p`,
   the cardinality of a finite (additive) `p`-group is `p ^ padicValNat p (Nat.card G)`.
+* `IsPGroup.isUnit_natCard`, `IsPGroup.invertibleCard`: for prime `p`, the order of a finite
+  `p`-group is a unit in every semiring in which `p` is a unit.
 * `TauCeti.isAddPGroup_additive_iff`: `Additive G` is an additive `p`-group if and only if `G` is a
   `p`-group.
 * `IsPGroup.prod`, `IsAddPGroup.prod`: a product of two (additive) `p`-groups is a `p`-group.
@@ -98,6 +100,22 @@ theorem _root_.IsPGroup.natCard_eq_pow_padicValNat [Fact p.Prime] [Finite G] (hG
     Nat.card G = p ^ padicValNat p (Nat.card G) := by
   obtain ⟨n, hcard⟩ := hG.exists_card_eq
   rw [hcard, Nat.padicValNat_def, Nat.multiplicity_prime_pow]
+
+/-- **The order of a finite `p`-group is a unit wherever `p` is.** For prime `p`, if the image of
+`p` in a semiring `M` is a unit, so is the image of the order of every finite `p`-group. -/
+theorem _root_.IsPGroup.isUnit_natCard [Fact p.Prime] [Finite G] (hG : IsPGroup p G)
+    {M : Type*} [Semiring M] (hp : IsUnit (p : M)) : IsUnit (Nat.card G : M) := by
+  obtain ⟨n, hn⟩ := hG.exists_card_eq
+  rw [hn, Nat.cast_pow]
+  exact hp.pow n
+
+/-- For prime `p`, the order of a finite `p`-group is invertible in every semiring in which `p` is
+a unit. This supplies the hypothesis `Invertible (Fintype.card G : M)` of averaging arguments
+over a `p`-group. -/
+@[instance_reducible]
+noncomputable def _root_.IsPGroup.invertibleCard [Fact p.Prime] [Fintype G] (hG : IsPGroup p G)
+    {M : Type*} [Semiring M] (hp : IsUnit (p : M)) : Invertible (Fintype.card G : M) :=
+  IsUnit.invertible (Nat.card_eq_fintype_card (α := G) ▸ hG.isUnit_natCard hp)
 
 /-- `Additive G` is an additive `p`-group if and only if `G` is a `p`-group. -/
 @[simp]
