@@ -11,9 +11,9 @@ public import TauCeti.MeasureTheory.Measure.Vague.Limit
 /-!
 # Symmetries of vague limits
 
-If the acting elements converge and frequently preserve the corresponding measures,
-the limit element preserves the vague limit. The proof uses compact neighborhoods to
-compare a moving preimage with a fixed open set.
+For a continuous action, `HasVagueLimit.measurePreserving` gives invariance of a
+regular vague limit under a limit of group elements. It suffices that the elements
+frequently preserve the corresponding measures.
 -/
 
 public section
