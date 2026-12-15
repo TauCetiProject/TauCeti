@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Evolution
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Map
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Section
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 
 /-!
@@ -50,7 +51,10 @@ Transports compose and invert
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_horizontalLift`), commute with the right
 action (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul`) and with changes of time
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`), and are trivial along constant
-paths (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`).
+paths (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`). Over a horizontal local
+section `s` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`), parallel transport follows the
+section: the horizontal lift of a path through `s (γ t₀)` is `s ∘ γ`
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`).
 
 ## Main definitions
 
@@ -69,6 +73,8 @@ paths (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`).
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`: composition, equivariance,
   reparametrization and constant paths.
+* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: parallel transport over
+  a horizontal local section follows the section.
 
 ## References
 
@@ -462,6 +468,27 @@ theorem horizontalLift_const (hA : IsConnectionForm A) {b : B} (hp₀ : proj G P
   exact h.symm
 
 end IsConnectionForm
+
+namespace IsHorizontalSectionOn
+
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ → B}
+  {s : B → ManifoldTotalSpace G P} {U : Set B}
+
+/-- **Parallel transport follows a horizontal local section.** If a `C²` path `γ` stays in an open
+set `U` over which `s` is a horizontal local section, the horizontal lift of `γ` through `s (γ t₀)`
+is `s ∘ γ`. -/
+theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A)
+    (hU : IsOpen U) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγU : ∀ t, γ t ∈ U) (t₀ : ℝ) :
+    horizontalLift A γ t₀ (s (γ t₀)) = s ∘ γ := by
+  have hsd (t : ℝ) : MDifferentiableAt IB (IB.prod IG) s (γ t) := hs.mdifferentiableAt hU (hγU t)
+  have hγd (t : ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ) IB γ t := hγ.mdifferentiableAt (by simp)
+  refine (hA.eq_horizontalLift hγ (fun t ↦ (hsd t).comp t (hγd t))
+    (isHorizontalMap_iff_range_mfderiv_le.2 fun t ↦ ?_) (fun t ↦ hs.proj_apply _ (hγU t)) t₀).symm
+  rintro _ ⟨v, rfl⟩
+  rw [ContinuousLinearMap.coe_coe, mfderiv_comp_apply t (hsd t) (hγd t)]
+  exact hs.mfderiv_mem _ (hγU t) _
+
+end IsHorizontalSectionOn
 
 end PrincipalBundle
 
