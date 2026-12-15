@@ -268,7 +268,10 @@ theorem isHomotopyKSheaf_virtualComplex [T2Space X] [LocallyCompactSpace X] (B :
     (𝒜.virtualComplex k hΓ d B).IsHomotopyKSheaf := by
   exact TopCat.KPresheaf.isHomotopyKSheaf_intervalDiagramTotal _ _
     (fun x ↦ 𝒜.isHomotopyKSheaf_partialVirtualComplex hΓ d x.unop.fst.val x.unop.snd.property)
-    fun _ _ ↦ isStrictlySupported_invariantChainsFunctor_obj k B _ _
+    fun x K ↦ by
+      -- The partial virtual complexes are invariant chains, concentrated in degrees `≤ d + m_B`.
+      rw [partialVirtualDiagram_obj, partialVirtualComplex, Functor.comp_obj]
+      exact isStrictlySupported_invariantChainsFunctor_obj k B _ _
 
 end Core
 

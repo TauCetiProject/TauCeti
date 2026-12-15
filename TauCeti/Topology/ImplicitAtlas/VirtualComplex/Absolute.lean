@@ -160,13 +160,17 @@ theorem isHomotopyKSheaf_absoluteVirtualComplex [T2Space X] [LocallyCompactSpace
     (fun x ↦
       𝒜.isHomotopyKSheaf_absolutePartialVirtualComplex hΓ x.unop.fst.val x.unop.snd.property)
     fun x K ↦ ?_
-  -- The boundary chains are concentrated in degrees `≤ d + m_B`, and so is their cone.
+  rw [absolutePartialVirtualDiagram_obj, absolutePartialVirtualComplex_obj]
+  -- The boundary and relative chains are invariant chains, concentrated in degrees `≤ d + m_B`,
+  -- and so is the cone of the inclusion of the boundary chains.
   have : ((𝒜.boundaryPartialComplex k x.unop.fst.val x.unop.snd.property).obj K).IsStrictlyLE
-      (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) :=
-    isStrictlySupported_invariantChainsFunctor_obj k B _ _
+      (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) := by
+    rw [boundaryPartialComplex_def, Functor.comp_obj]
+    exact isStrictlySupported_invariantChainsFunctor_obj k B _ _
   have : ((𝒜.partialVirtualComplex k d x.unop.fst.val x.unop.snd.property).obj K).IsStrictlyLE
-      (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) :=
-    isStrictlySupported_invariantChainsFunctor_obj k B _ _
+      (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) := by
+    rw [partialVirtualComplex, Functor.comp_obj]
+    exact isStrictlySupported_invariantChainsFunctor_obj k B _ _
   exact CochainComplex.isStrictlyLE_mappingCone _ (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
     (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) _
 

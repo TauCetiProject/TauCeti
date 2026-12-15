@@ -249,11 +249,15 @@ theorem boundaryPairArrow_app_comp_boundaryPairInclusion_app {I I' J J' B : Fins
         (𝒜.boundaryPairInclusion I' (hJ'J.trans hJB)).app K =
       (𝒜.boundaryPairInclusion I hJB).app K ≫
         𝒜.deformationPairArrow hII' hI'J' hJ'J hJB K.unop := by
-  -- Both composites have ambient map `p ↦ (e, t, ψ_J'J(x))`.
-  refine NatTrans.ext (funext fun Y ↦ Eq.trans ?_
-    (congrArg (((𝒜.boundaryPairInclusion I hJB).app K).app Y ≫ ·)
-      (𝒜.deformationPairArrow_app hII' hI'J' hJ'J hJB _ Y).symm))
-  rw [NatTrans.comp_app, boundaryPairArrow_app_app]
+  refine NatTrans.ext (funext fun Y ↦ ?_)
+  -- The second composite passes through `(deformationPairPresheaf I hJB).obj K`, which is the
+  -- domain `deformationPairFunctor I hJB K.unop` of `deformationPairArrow` only by definition, so
+  -- its `NatTrans.comp_app` is given its arguments explicitly.
+  rw [NatTrans.comp_app, NatTrans.comp_app ((𝒜.boundaryPairInclusion I hJB).app K)
+    (𝒜.deformationPairArrow hII' hI'J' hJ'J hJB K.unop), boundaryPairArrow_app_app,
+    deformationPairArrow_app]
+  -- Both composites are maps of pairs `TopPair.ofSubsetMap` with ambient map
+  -- `p ↦ (e, t, ψ_J'J(x))`.
   exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ (ConcreteCategory.hom_ext _ _
     fun p ↦ coe_deformationBoundaryMap_apply hII' hI'J' hJ'J hJB p)
 
@@ -466,13 +470,17 @@ theorem boundaryPartialComplexInclusion_comp_partialVirtualComplexMap {I I' J J'
       𝒜.boundaryPartialComplexMap k hII' hI'J' hJ'J hJB ≫
         𝒜.boundaryPartialComplexInclusion k I' (hJ'J.trans hJB) := by
   refine NatTrans.ext (funext fun K ↦ ?_)
-  let F := invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
   simp only [NatTrans.comp_app, partialVirtualComplexMap_app, boundaryPartialComplexInclusion_app,
     boundaryPartialComplexMap_app]
-  -- Both sides are images under the invariant chains of composites of maps of pairs.
-  exact (F.map_comp _ _).symm.trans ((congrArg F.map
-    (boundaryPairArrow_app_comp_boundaryPairInclusion_app (𝒜 := 𝒜) hII' hI'J' hJ'J hJB
-      K).symm).trans (F.map_comp _ _))
+  -- Both sides are the images under the invariant chains `F` of the two equal composites of maps
+  -- of pairs (`boundaryPairArrow_app_comp_boundaryPairInclusion_app`). They are composed at the
+  -- values of `boundaryPartialComplex` and `partialVirtualComplex`, which are values of `F` only by
+  -- definition, so `rw [← F.map_comp]` finds no instance of its pattern; `F.map_comp` is applied
+  -- as a term on each side instead.
+  let F := invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
+  have h := congrArg F.map
+    (boundaryPairArrow_app_comp_boundaryPairInclusion_app (𝒜 := 𝒜) hII' hI'J' hJ'J hJB K)
+  exact (F.map_comp _ _).symm.trans (h.symm.trans (F.map_comp _ _))
 
 /-! ### The interval arrows of the absolute partial complexes -/
 
