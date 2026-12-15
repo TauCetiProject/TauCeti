@@ -238,6 +238,7 @@ theorem measurableSpace_eq_generateFrom_measurableCylinders :
 theorem measurable_apply_exterior {Λ : Set I} {i : I} (hi : i ∉ Λ) :
     Measurable[X.exterior Λ] fun ω : X => ω.val i :=
   (measurable_cylinderEvent_apply hi).comp (comap_measurable _)
+
 /-- Prescribing a single spin gives a measurable event. -/
 theorem measurableSet_setOf_apply_eq [MeasurableSingletonClass S] (i : I) (s : S) :
     MeasurableSet {σ : X | σ.val i = s} :=
@@ -261,7 +262,6 @@ theorem measurableSet_exterior_setOf_forall_notMem_eq [Countable I]
     rw [hset]
     exact Subshift.measurable_apply_exterior (X := X) hk
       (measurableSet_singleton (ω k))
-
 
 /-- The gluing `ω ↦ Function.updateFinset ω F η` of a fixed configuration `η` on a finite set `F`
 to `ω` off `F` is measurable for the exterior σ-algebra of `F`. -/

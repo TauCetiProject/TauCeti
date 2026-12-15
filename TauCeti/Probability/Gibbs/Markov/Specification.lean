@@ -49,7 +49,7 @@ general single-site uniqueness results of `TauCeti.Probability.Gibbs.Specificati
   determined by its determining function (Georgii, Comment (3.2)).
 * `TauCeti.transitionOfDetermining_pos`, `TauCeti.sum_transitionOfDetermining_apply_eq_one`:
   positivity and row normalization of the matrix of (3.7).
-* `TauCeti.transitionOfDetermining_eq_of_ne_zero`, `TauCeti.transitionOfDetermining_eq`: the
+* `Matrix.transitionOfDetermining_eq_of_ne_zero`, `Matrix.transitionOfDetermining_eq`: the
   identity expressing `P` by (3.7) using its function (3.11) and `q`, `r` taken from `P`.
 
 ## References
@@ -138,12 +138,13 @@ theorem transitionOfDetermining_apply (g : E → E → E → K) (a : E) (q : K) 
     transitionOfDetermining g a q r x y = g a x y / g a a y * r y / (q * r x) := by
   rw [transitionOfDetermining, Matrix.of_apply]
 
-/-- The transition matrix of (3.7) has positive entries when `g`, `q` and `r` are positive. -/
+/-- The transition matrix of (3.7) has positive entries when `g(a, ·, ·)`, `q` and `r` are
+positive. -/
 theorem transitionOfDetermining_pos {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    {g : E → E → E → K} (hg : ∀ x y z, 0 < g x y z) (a : E) {q : K} (hq : 0 < q) {r : E → K}
+    {g : E → E → E → K} {a : E} (hg : ∀ x y, 0 < g a x y) {q : K} (hq : 0 < q) {r : E → K}
     (hr : ∀ x, 0 < r x) (x y : E) : 0 < transitionOfDetermining g a q r x y := by
   rw [transitionOfDetermining_apply]
-  have := hg a x y; have := hg a a y; have := hr x; have := hr y
+  have := hg x y; have := hg a y; have := hr x; have := hr y
   positivity
 
 /-- For an eigenpair `Q r = q r` of `Q(x, y) = g(a, x, y) / g(a, a, y)` with `q ≠ 0` and `r`
@@ -153,7 +154,7 @@ theorem sum_transitionOfDetermining_apply_eq_one [Fintype E] {g : E → E → E 
     (hQ : (Matrix.of fun x y ↦ g a x y / g a a y) *ᵥ r = q • r) (x : E) :
     ∑ y, transitionOfDetermining g a q r x y = 1 := by
   have hx := congrFun hQ x
-  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, Pi.smul_apply, smul_eq_mul] at hx
+  simp only [Matrix.mulVec_apply_eq_sum, Matrix.of_apply, Pi.smul_apply, smul_eq_mul] at hx
   simp only [transitionOfDetermining_apply, div_eq_mul_inv _ (q * r x), ← Finset.sum_mul]
   rw [hx]
   exact mul_inv_cancel₀ (mul_ne_zero hq (hr x))
@@ -162,7 +163,7 @@ theorem sum_transitionOfDetermining_apply_eq_one [Fintype E] {g : E → E → E 
 whose row of the reference state `a` has no zero entry, in `P` and in `P²`. Then (3.7) applied to
 the function `g(x, y, z) = P(x, y) P(y, z) / P²(x, z)` of Georgii (3.11), with `q = 1 / P(a, a)`
 and `r = P(a, ·)`, returns `P`. -/
-theorem transitionOfDetermining_eq_of_ne_zero [Fintype E] (P : Matrix E E K) {a : E}
+theorem _root_.Matrix.transitionOfDetermining_eq_of_ne_zero [Fintype E] (P : Matrix E E K) {a : E}
     (hP : ∀ y, P a y ≠ 0) (hP₂ : ∀ y, (P * P) a y ≠ 0) :
     transitionOfDetermining (fun x y z ↦ P x y * P y z / (P * P) x z) a (P a a)⁻¹ (P a) = P := by
   ext x y
@@ -170,14 +171,16 @@ theorem transitionOfDetermining_eq_of_ne_zero [Fintype E] (P : Matrix E E K) {a 
   field_simp [hP a, hP x, hP y, hP₂ y]
 
 /-- **The matrix identity (3.7) for positive matrices** (Georgii, proof of
-Theorem (3.5), stage 2)): for a real matrix `P` with positive entries and any reference state
-`a`, (3.7) applied to the function `g(x, y, z) = P(x, y) P(y, z) / P²(x, z)` of (3.11), with
-`q = 1 / P(a, a)` and `r = P(a, ·)`, returns `P`. -/
-theorem transitionOfDetermining_eq [Fintype E] (P : Matrix E E ℝ) (hP : ∀ x y, 0 < P x y)
-    (a : E) :
+Theorem (3.5), stage 2)): for a matrix `P` with positive entries over an ordered field, such as
+`ℝ`, and any reference state `a`, (3.7) applied to the function
+`g(x, y, z) = P(x, y) P(y, z) / P²(x, z)` of (3.11), with `q = 1 / P(a, a)` and `r = P(a, ·)`,
+returns `P`. -/
+theorem _root_.Matrix.transitionOfDetermining_eq {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [Fintype E] (P : Matrix E E K) (hP : ∀ x y, 0 < P x y) (a : E) :
     transitionOfDetermining (fun x y z ↦ P x y * P y z / (P * P) x z) a (P a a)⁻¹ (P a) = P :=
-  transitionOfDetermining_eq_of_ne_zero P (fun y ↦ (hP a y).ne') fun y ↦
-    (Finset.sum_pos (fun z _ ↦ mul_pos (hP a z) (hP z y)) ⟨a, Finset.mem_univ a⟩).ne'
+  P.transitionOfDetermining_eq_of_ne_zero (fun y ↦ (hP a y).ne') fun y ↦ by
+    rw [Matrix.mul_apply]
+    exact (Finset.sum_pos (fun z _ ↦ mul_pos (hP a z) (hP z y)) ⟨a, Finset.mem_univ a⟩).ne'
 
 end Transition
 

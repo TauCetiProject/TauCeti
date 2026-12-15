@@ -224,8 +224,8 @@ theorem measurable_kernel_apply (Λ : Finset I) {C : Set X} (hC : MeasurableSet 
 
 /-- The kernel `γ_Λ (· | ω)` of a specification depends only on the boundary condition `ω` off
 `Λ`. -/
-theorem kernel_eq_of_forall_notMem_eq {X : Subshift Γ I S} (γ : Specification X) (Λ : Finset I)
-    {ω ω' : X} (h : ∀ k ∉ Λ, ω.val k = ω'.val k) : γ.kernel Λ ω = γ.kernel Λ ω' := by
+theorem kernel_eq_of_forall_notMem_eq (Λ : Finset I) {ω ω' : X}
+    (h : ∀ k ∉ Λ, ω.val k = ω'.val k) : γ.kernel Λ ω = γ.kernel Λ ω' := by
   ext C hC
   -- Name the event mass before rewriting the source σ-algebra of its measurability proof.
   let F : X → ℝ≥0∞ := fun x ↦ γ.kernel Λ x C
@@ -248,8 +248,8 @@ theorem kernel_apply_of_measurableSet_exterior (Λ : Finset I) {B : Set X}
 
 /-- The single-site kernel at `y` gives `{x}` the mass of the spin `x.val i` at `x` if
 `y` agrees with `x` off `i`, and zero otherwise. -/
-theorem kernel_singleton_apply_singleton [Countable I] [MeasurableSingletonClass S]
-    {X : Subshift Γ I S} (γ : Specification X) (i : I) (y x : X) :
+theorem kernel_singleton_apply_singleton [Countable I] [MeasurableSingletonClass S] (i : I)
+    (y x : X) :
     γ.kernel {i} y {x} =
       {σ : X | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k}.indicator
         (fun _ ↦ γ.kernel {i} x {σ | σ.val i = x.val i}) y := by
@@ -266,8 +266,7 @@ theorem kernel_singleton_apply_singleton [Countable I] [MeasurableSingletonClass
 /-- **The single-site equations of a specification.** For `i ∈ Λ`, consistency gives
 `γ_Λ ({x} | ω) = γ_{{i}} (σ_i = x_i | x) γ_Λ (σ = x off i | ω)`. -/
 theorem kernel_apply_singleton_eq_mul [Countable I] [MeasurableSingletonClass S]
-    {X : Subshift Γ I S} (γ : Specification X) {Λ : Finset I} {i : I}
-    (hi : i ∈ Λ) (ω x : X) :
+    {Λ : Finset I} {i : I} (hi : i ∈ Λ) (ω x : X) :
     γ.kernel Λ ω {x} = γ.kernel {i} x {σ | σ.val i = x.val i} *
       γ.kernel Λ ω {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by
   have hB := Subshift.measurableSet_exterior_setOf_forall_notMem_eq (X := X)
@@ -285,8 +284,8 @@ variable [Countable I] [DiscreteMeasurableSpace S]
 
 /-- **A kernel of a specification over a finite spin space.** The kernel `γ_Λ (· | ω)` is
 carried by the finitely many configurations that agree with `ω` off `Λ`. -/
-theorem kernel_eq_sum_updateFinset [DecidableEq I] [Fintype S]
-    (γ : Specification (⊤ : Subshift Γ I S)) (Λ : Finset I) (ω : (⊤ : Subshift Γ I S)) :
+theorem kernel_eq_sum_updateFinset [DecidableEq I] [Fintype S] (Λ : Finset I)
+    (ω : (⊤ : Subshift Γ I S)) :
     γ.kernel Λ ω = ∑ ζ : Λ → S,
       γ.kernel Λ ω {⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩} •
         Measure.dirac (⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ :
