@@ -320,19 +320,6 @@ include c in
 theorem isCollared : IsCollared (Subtype.val : ↥((𝓡∂ (n + 1)).boundary M) → M) :=
   c.isCollar.isCollared
 
-/-- **Extension from the image of a collar.** A function on `M` that is `C^k` on the image of a
-collar and constant off a closed subset `K` of the image is `C^k`. -/
-theorem contMDiff_of_contMDiff_opensRange {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : M → F} {K : Set M} (hK : IsClosed K) (hKc : K ⊆ c.opensRange)
-    (hf : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, F) k fun x : c.opensRange ↦ f x) {a : F}
-    (ha : ∀ x ∉ K, f x = a) : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, F) k f := by
-  intro x
-  by_cases hx : x ∈ c.opensRange
-  · exact contMDiffAt_subtype_iff.1 (hf ⟨x, hx⟩)
-  · -- Off the image, `f` is the constant `a` on the open complement of `K`.
-    exact contMDiffAt_const.congr_of_eventuallyEq
-      (Filter.eventually_of_mem (hK.isOpen_compl.mem_nhds fun h ↦ hx (hKc h)) fun y hy ↦ ha y hy)
-
 /-- The part of the collar of depth at most `t < 1` is closed, since the boundary is compact. -/
 theorem isClosed_image_depth_le [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)] {t : ℝ}
     (ht : t < 1) :

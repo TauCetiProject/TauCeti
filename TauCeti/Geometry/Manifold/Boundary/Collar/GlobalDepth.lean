@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # The depth of a smooth collar and its global cut-off
@@ -196,7 +197,8 @@ variable [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
 /-- **The global depth of a `C^k` collar is `C^k`**, for `k ≤ ∞`, when the boundary is compact
 and `M` is Hausdorff. -/
 theorem contMDiff_globalDepth (hk : k ≤ ∞) : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth :=
-  c.contMDiff_of_contMDiff_opensRange (c.isClosed_image_depth_le (t := 1 / 2) (by norm_num))
+  ContMDiff.of_comp_subtypeVal_of_eqOn_compl (U := c.opensRange)
+    (c.isClosed_image_depth_le (t := 1 / 2) (by norm_num))
     (image_subset_iff.2 fun p _ ↦ c.apply_mem_opensRange p)
     (fun y ↦ ((contDiff_depthProfile.of_le hk).contMDiff.comp c.contMDiff_depth y)
       |>.congr_of_eventuallyEq

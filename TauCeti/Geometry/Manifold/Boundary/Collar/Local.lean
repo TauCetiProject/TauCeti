@@ -13,7 +13,6 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -380,20 +379,18 @@ theorem contMDiffOn_interiorEmbedding_symm_target (n : ℕ) {k : WithTop ℕ∞}
   exact contMDiffOn_interiorEmbedding_symm n
 
 /-- The normal coordinate `t ↦ t` of `[0, ε)` has injective differential. -/
-theorem mvfderiv_normalIioOpens_injective {ε : ℝ} (t : normalIioOpens ε) :
+theorem mvfderiv_val_zero_normalIioOpens_injective {ε : ℝ} (t : normalIioOpens ε) :
     Injective
       (mvfderiv (𝓡∂ 1) (fun s : normalIioOpens ε ↦ (s : EuclideanHalfSpace 1).val 0) t) := by
-  let L : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj 0
-  have hL : Injective L := fun a b hab ↦ by
-    ext i
-    rw [Subsingleton.elim i 0]
-    exact hab
+  -- The coordinate of `ℝ¹` is a linear isomorphism onto `ℝ`.
+  let L : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 ↦ ℝ)
+  have hL : Injective L := (PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 ↦ ℝ)).injective
   have hval := (isLocalDiffeomorph_subtype_val (I := 𝓡∂ 1) (n := 1)
     (U := normalIioOpens ε) t)
-  -- The model `𝓡∂ 1` is the inclusion of the half-space, and `EuclideanSpace.proj 0` evaluates
-  -- at `0`.
   have hfun : (fun s : normalIioOpens ε ↦ (s : EuclideanHalfSpace 1).val 0) =
-      (L ∘ (𝓡∂ 1)) ∘ Subtype.val := rfl
+      (L ∘ (𝓡∂ 1)) ∘ Subtype.val := by
+    funext s
+    simp [L, modelWithCornersEuclideanHalfSpace_apply, PiLp.equivOfUnique_apply]
   rw [hfun, mvfderiv_comp t ((L.contMDiff.comp (𝓡∂ 1).contMDiff).mdifferentiableAt one_ne_zero)
     (hval.mdifferentiableAt one_ne_zero)]
   intro v w h
