@@ -120,6 +120,10 @@ theorem pathTreeRoot_fst (G : SimpleGraph V) (u : V) : (G.pathTreeRoot u).1 = u 
 theorem length_pathTreeRoot (G : SimpleGraph V) (u : V) :
     (G.pathTreeRoot u).2.val.length = 0 := (rfl)
 
+/-- The second vertex of the root, a path of length zero, is `u` itself. -/
+@[simp]
+theorem snd_pathTreeRoot (G : SimpleGraph V) (u : V) : (G.pathTreeRoot u).2.val.snd = u := (rfl)
+
 /-- A path-tree vertex is the root exactly when its path is empty. -/
 @[simp]
 theorem eq_pathTreeRoot_iff {p : Σ v, G.Path u v} :
