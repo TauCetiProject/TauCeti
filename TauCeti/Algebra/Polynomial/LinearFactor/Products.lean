@@ -39,10 +39,10 @@ namespace Polynomial
 variable {R : Type*} [CommRing R] [IsDomain R]
 
 /-- Products of linear factors with left roots `a r, …, a (k - 1)` and right roots
-`b 0, …, b (r - 1)`, for `r ≤ k`, are linearly independent when no left root is a right root:
-evaluating at `b 0` kills every product but the first, and dividing by `X - b 0` reduces `k`. -/
+`b 0, …, b (r - 1)`, for `r ≤ k`, are linearly independent when no left root `a p`, `p < k`, is a
+right root `b m`, `m < k`. -/
 theorem eq_zero_of_sum_C_mul_prod_eq_zero (k : ℕ) (a b : ℕ → R)
-    (hab : ∀ p < k, ∀ m, a p ≠ b m) (c : ℕ → R)
+    (hab : ∀ p < k, ∀ m < k, a p ≠ b m) (c : ℕ → R)
     (h : ∑ r ∈ range (k + 1), C (c r) *
       ((∏ m ∈ range (k - r), (X - C (a (r + m)))) * ∏ m ∈ range r, (X - C (b m))) = 0) :
     ∀ r < k + 1, c r = 0 := by
@@ -60,11 +60,12 @@ theorem eq_zero_of_sum_C_mul_prod_eq_zero (k : ℕ) (a b : ℕ → R)
       simp only [eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, zero_add,
         prod_range_zero, mul_one, eval_zero, eval_prod, Nat.sub_zero] at he
       refine (mul_eq_zero.1 he).resolve_right ?_
-      exact prod_ne_zero_iff.2 fun m hm => sub_ne_zero.2 (hab m (by simpa using hm) 0).symm
+      exact prod_ne_zero_iff.2 fun m hm =>
+        sub_ne_zero.2 (hab m (by simpa using hm) 0 k.succ_pos).symm
     rw [h0, map_zero, zero_mul, add_zero, mul_eq_zero] at h
     have h' := h.resolve_left (X_sub_C_ne_zero _)
     have hrest := ih (fun p => a (p + 1)) (fun m => b (m + 1))
-      (fun p hp m => hab (p + 1) (by omega) (m + 1)) (fun r => c (r + 1))
+      (fun p hp m hm => hab (p + 1) (by omega) (m + 1) (by omega)) (fun r => c (r + 1))
       (by simpa only [Nat.add_right_comm _ 1, add_assoc] using h')
     intro r hr
     rcases r with _ | r
@@ -79,7 +80,7 @@ theorem eq_zero_of_sum_C_mul_prod_Icc_eq_zero [Preorder R] {t : ℕ → R} (ht :
       C (c r) * ∏ j ∈ Finset.Icc 1 k, (X - C (t (l - k + r + j))) = 0) :
     ∀ r < k + 1, c r = 0 := by
   refine eq_zero_of_sum_C_mul_prod_eq_zero k (fun p => t (l - k + 1 + p))
-    (fun m => t (l + 1 + m)) (fun p hp m => ?_) c ?_
+    (fun m => t (l + 1 + m)) (fun p hp m _ => ?_) c ?_
   · exact ((ht (by omega)).trans_lt (hl.trans_le (ht (by omega)))).ne
   · rw [← h]
     refine Finset.sum_congr rfl fun r hr => ?_

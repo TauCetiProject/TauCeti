@@ -18,7 +18,7 @@ import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Derivative
-import TauCeti.Algebra.Polynomial.LinearFactorProducts
+import TauCeti.Algebra.Polynomial.LinearFactor.Products
 import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Order.Monotone.Basic

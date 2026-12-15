@@ -41,8 +41,14 @@ For a nondecreasing knot sequence `t`:
 * `TauCeti.bSpline_eq_zero_of_notMem`, `TauCeti.bSpline_nonneg`, `TauCeti.bSpline_pos`: the
   B-spline `bSpline t k i` vanishes outside `[t i, t (i + k + 1))`, is nonnegative, and is positive
   on `(t i, t (i + k + 1))`.
+* `TauCeti.sum_mul_bSpline_succ`: one step of the recurrence applied to a weighted sum of B-splines,
+  for `x ∈ [t (k + 1), t n)`.
 * `TauCeti.sum_bSpline_eq_one`: the partition of unity `∑_{i < n} N_{i,k}(x) = 1` for
   `x ∈ [t k, t n)`.
+
+For every knot sequence `t`:
+
+* `TauCeti.bSpline_shift_knots`: dropping the first `s` knots shifts the index of a B-spline by `s`.
 
 ## References
 
