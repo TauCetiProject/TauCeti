@@ -40,6 +40,18 @@ variable {V X Y : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
 
+omit [CompleteSpace X] [CompleteSpace Y] in
+/-- The reflected adjoint of a Bochner measurable, essentially bounded symbol sends
+integrable dual-valued frequency data to integrable data. -/
+theorem _root_.MeasureTheory.Integrable.precomp_neg {a : V → StrongDual ℂ Y}
+    (ha : Integrable a) {m : V → X →L[ℂ] Y} (hm : AEStronglyMeasurable m)
+    {B : ℝ} (hb : ∀ᵐ ξ, ‖m ξ‖ ≤ B) :
+    Integrable (fun ξ ↦ precomp ℂ (m (-ξ)) (a ξ)) := by
+  simpa only [precomp_apply, compL_apply, Function.comp_def] using
+    (compL ℂ X Y ℂ).integrable_of_bilin_of_bdd_right B ha
+      (hm.comp_measurePreserving (Measure.measurePreserving_neg volume))
+      ((Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae hb)
+
 /-- The bilinear adjoint identity for an operator-valued Fourier symbol. The two multiplied
 frequency data must be integrable; no smoothness of the symbol is required. -/
 theorem integral_fourierInv_precomp_fourier_apply_eq (m : V → X →L[ℂ] Y)
@@ -70,12 +82,9 @@ theorem eLpNorm_fourierInv_precomp_fourier_le {p q : ℝ≥0∞}
     (g : 𝓢(V, StrongDual ℂ Y)) :
     eLpNorm (𝓕⁻ (fun ξ ↦ precomp ℂ (m (-ξ)) (𝓕 (g : V → StrongDual ℂ Y) ξ))) q volume ≤
       C * eLpNorm (g : V → StrongDual ℂ Y) q volume := by
-  have hbn : ∀ᵐ ξ, ‖m (-ξ)‖ ≤ B :=
-    (Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae hb
-  have hmg : Integrable (fun ξ ↦ precomp ℂ (m (-ξ)) (𝓕 (g : V → StrongDual ℂ Y) ξ)) := by
-    simpa only [precomp_apply, compL_apply, SchwartzMap.fourier_coe, Function.comp_def] using
-      (compL ℂ X Y ℂ).integrable_of_bilin_of_bdd_right B (𝓕 g).integrable
-        (hm.comp_measurePreserving (Measure.measurePreserving_neg volume)) hbn
+  have hmg : Integrable (fun ξ ↦ precomp ℂ (m (-ξ)) (𝓕 (g : V → StrongDual ℂ Y) ξ)) :=
+    Integrable.precomp_neg (by
+      simpa only [SchwartzMap.fourier_coe] using (𝓕 g).integrable) hm hb
   refine hmg.continuous_fourierInv.aestronglyMeasurable
     |>.eLpNorm_le_of_forall_enorm_integral_apply_fourierInv_le (q := q) hp
       (C := C * eLpNorm (g : V → StrongDual ℂ Y) q volume)
