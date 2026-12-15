@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Dimension
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.FiniteColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
+import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.Coproduct
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ShapePushout
 import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
@@ -16,8 +17,9 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
 /-!
 # Colimits of bounded-dimensional simplicial diagrams
 
-In a quasicategory with pushouts and small coproducts, every diagram on a finite-dimensional
-simplicial set has a colimit. The index can have arbitrarily many simplices in any degree.
+In a quasicategory with pushouts and coproducts indexed by `w`-small types, every diagram on a
+finite-dimensional simplicial set whose simplices form a `w`-small type has a colimit. The
+indexing universe `w` is independent of the target's universe.
 The skeletal induction uses the pushout attaching all the cells of one dimension at once.
 The comparison of colimits across that pushout and across coproducts of shapes follows
 Lurie, *Higher Topos Theory*, Proposition 4.4.2.6.
@@ -25,7 +27,7 @@ Lurie, *Higher Topos Theory*, Proposition 4.4.2.6.
 
 public section
 
-universe u
+universe w u
 
 open CategoryTheory Limits Simplicial
 
@@ -35,7 +37,7 @@ variable {X K : SSet.{u}}
 
 variable
   (hpush : ∀ (q : (Λ[2, 0] : SSet.{u}) ⟶ X), ∃ c, coslice.IsColimit q c)
-  (hsum : ∀ (I : Type u) (q : (∐ fun _ : I ↦ (Δ[0] : SSet.{u})) ⟶ X),
+  (hsum : ∀ (I : Type u) [Small.{w} I] (q : (∐ fun _ : I ↦ (Δ[0] : SSet.{u})) ⟶ X),
     ∃ c, coslice.IsColimit q c)
 
 private lemma exists_isColimit_of_not_nonempty (p : K ⟶ X) (hK : ¬ K.Nonempty)
@@ -72,30 +74,39 @@ private lemma exists_isColimit_sigmaStdSimplex (I : Type u)
 
 open relativeCellComplexOfMono in
 include hpush hsum in
-/-- A restriction to any stage of the skeletal filtration has a colimit if the target
-quasicategory has pushouts and small coproducts. -/
-theorem exists_isColimit_skeleton (n : ℕ) (p : K ⟶ X) :
+/-- A restriction to any stage of the skeletal filtration of a `w`-small simplicial set has a
+colimit if the target quasicategory has pushouts and `w`-small coproducts. -/
+theorem exists_isColimit_skeleton [Small.{w} (Σ m : ℕ, K _⦋m⦌)] (n : ℕ) (p : K ⟶ X) :
     ∃ c, coslice.IsColimit ((K.skeleton n).ι ≫ p) c := by
-  suffices h : ∀ (n : ℕ) (K : SSet.{u}) (p : K ⟶ X),
+  suffices h : ∀ (n : ℕ) (K : SSet.{u}) [Small.{w} (Σ m : ℕ, K _⦋m⦌)] (p : K ⟶ X),
       ∃ c, coslice.IsColimit ((skeletonOfMono ((⊥ : K.Subcomplex).ι) n).ι ≫ p) c by
     rw [← skeletonOfMono_bot_eq_skeleton]
     exact h n K p
   intro n
   induction n with
   | zero =>
-    intro K p
+    intro K _ p
     rw [skeletonOfMono_bot_eq_skeleton, skeleton_zero]
     exact exists_isColimit_of_not_nonempty _ Subcomplex.not_nonempty_bot (hsum PEmpty)
   | succ n ih =>
-    intro K p
+    intro K _ p
     let i := (⊥ : K.Subcomplex).ι
     let q := (skeletonOfMono i (n + 1)).ι ≫ p
+    have : Small.{w} (Cell i n) := small_of_injective
+      (f := fun c : Cell i n ↦ (⟨n, c.simplex⟩ : Σ m : ℕ, K _⦋m⦌))
+      (fun _ _ h ↦ Cell.ext (sigma_mk_injective (β := fun m : ℕ ↦ K _⦋m⦌) h))
     have hL : ∃ c, coslice.IsColimit (r i n ≫ q) c := by
       have he : r i n ≫ q = (skeletonOfMono i n).ι ≫ p := by
         simp only [q, r, Subcomplex.homOfLE_ι_assoc]
       rw [he]
       exact ih K p
     have hB : ∃ c, coslice.IsColimit (l i n ≫ b i n ≫ q) c := by
+      have (m : ℕ) : Small.{w} ((sigmaBoundary i n) _⦋m⦌) := by
+        let F (_ : Cell i n) : SSet.{u} := ∂Δ[n]
+        have (c : Cell i n) : Small.{w} ((F c) _⦋m⦌) :=
+          small_of_injective (stdSimplex.objEquiv.injective.comp Subtype.val_injective)
+        exact small_map (sigmaObjIso F _ ≪≫ Types.coproductIso _).toEquiv
+      have : Small.{w} (Σ m : ℕ, (sigmaBoundary i n) _⦋m⦌) := inferInstance
       have : HasDimensionLT (sigmaBoundary i n) n :=
         hasDimensionLT_of_isColimit (coproductIsCoproduct _)
           (fun _ ↦ inferInstanceAs (HasDimensionLT (∂Δ[n] : SSet) n))
@@ -119,9 +130,11 @@ theorem exists_isColimit_skeleton (n : ℕ) (p : K ⟶ X) :
       (hpush F.pointSpan)
 
 include hpush hsum in
-/-- Pushouts and small coproducts suffice to construct the colimit of every bounded-dimensional
-simplicial diagram. The case `n = 0` includes the empty diagram. -/
-theorem exists_isColimit_of_hasDimensionLT (n : ℕ) [K.HasDimensionLT n] (p : K ⟶ X) :
+/-- Pushouts and `w`-small coproducts suffice to construct the colimit of every
+bounded-dimensional diagram on a `w`-small simplicial set. The case `n = 0` includes the
+empty diagram. -/
+theorem exists_isColimit_of_hasDimensionLT [Small.{w} (Σ m : ℕ, K _⦋m⦌)] (n : ℕ)
+    [K.HasDimensionLT n] (p : K ⟶ X) :
     ∃ c, coslice.IsColimit p c := by
   have hK : K.skeleton n = ⊤ := (Subcomplex.eq_top_iff_of_hasDimensionLT _ n).2
     fun _ hi x _ ↦ K.mem_skeleton x hi
