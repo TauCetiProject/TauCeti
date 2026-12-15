@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.Logic.Function.DependsOn
@@ -43,6 +44,8 @@ The oscillation `TauCeti.Potential.osc` is the diameter of the energy range, and
   configuration, `H_Δ - H_Λ` does not depend on the spins in `Λ`
   (`TauCeti.Potential.dependsOn_hamiltonian_sub_hamiltonian`). This is the identity behind the
   consistency of the Gibbs distributions of a potential.
+* `TauCeti.Potential.hamiltonian_smul_finset`: the Hamiltonians of a potential invariant under a
+  group acting on the sites are covariant.
 * `TauCeti.Potential.IsAbsSummable.isQuasilocalFun_hamiltonian`: the Hamiltonian of an
   absolutely summable potential with bounded energies is quasilocal (`TauCeti.IsQuasilocalFun`):
   for every `ε > 0` there is a finite `Δ` such that `H_Λ` moves by at most `ε` between
@@ -262,6 +265,23 @@ theorem hamiltonian_smul (β : ℝ) (Λ : Finset I) (ω : I → S) :
   simp only [hamiltonian_def, smul_apply, tsum_mul_left]
 
 variable {Φ}
+
+open scoped Pointwise in
+/-- For a potential invariant under a group `Γ` acting on the sites, `Φ_{g • B}(g • x) = Φ_B(x)`
+with `(g • x) i = x (g⁻¹ • i)`, the Hamiltonians are covariant:
+`H_{g • Λ}(g • x) = H_Λ(x)`. -/
+theorem hamiltonian_smul_finset {Γ : Type*} [Group Γ] [MulAction Γ I] [DecidableEq I]
+    (hinv : ∀ (g : Γ) (B : Finset I) (x : I → S), Φ (g • B) (fun i ↦ x (g⁻¹ • i)) = Φ B x)
+    (g : Γ) (Λ : Finset I) (x : I → S) :
+    Φ.hamiltonian (g • Λ) (fun i ↦ x (g⁻¹ • i)) = Φ.hamiltonian Λ x := by
+  have hdisj (B : Finset I) : ¬Disjoint B Λ ↔ ¬Disjoint (g • B) (g • Λ) := by
+    simp only [Finset.disjoint_iff_inter_eq_empty, ← Finset.smul_finset_inter,
+      Finset.smul_finset_eq_empty]
+  -- Translating the sets that meet `Λ` by `g` gives the sets that meet `g • Λ`.
+  let e : {B : Finset I | ¬Disjoint B Λ} ≃ {B : Finset I | ¬Disjoint B (g • Λ)} :=
+    (MulAction.toPerm g).subtypeEquiv hdisj
+  rw [hamiltonian_def, hamiltonian_def, ← e.tsum_eq]
+  exact tsum_congr fun B ↦ hinv g B.val x
 
 /-- The sum over `i ∈ Λ` of the sup norms of the energies of the sets containing `i`, as a function
 of the set, dominates the sup norms of the sets meeting `Λ`. -/

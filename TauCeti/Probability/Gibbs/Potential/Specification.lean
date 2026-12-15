@@ -47,8 +47,9 @@ The Gibbs measures of `TauCeti.Potential.gibbsSpecification` are thus the measur
 (`TauCeti.Potential.isGibbs_gibbsSpecification_iff`). By quasilocality and compactness, a Gibbs
 probability measure exists (`TauCeti.Potential.exists_isGibbs_gibbsSpecification`).
 
-A measurable bijection of the configurations that maps completions to completions and carries
-one Hamiltonian to another maps the Gibbs distributions accordingly
+A measurable map of the configurations that sends the completions of one boundary condition
+bijectively onto those of another, and on them carries one Hamiltonian to the other, maps the Gibbs
+distributions accordingly
 (`TauCeti.Potential.map_gibbsDistribution_eq`, `TauCeti.Potential.map_gibbsKernel_eq`). In
 particular the specification of a potential invariant under a group acting on the sites is
 equivariant (`TauCeti.Potential.isEquivariant_gibbsSpecification`).
@@ -494,83 +495,57 @@ end Specification
 
 section Symmetry
 
-variable {Φ} [Finite S]
+variable {Φ} [Finite S] [MeasurableSpace S]
 
-/-- **Symmetries of the Gibbs distribution.** A measurable bijection `e` of the configurations
-that maps the completions of `ω` in `Λ` onto the completions of `e ω` in `Λ'`, and carries the
-Hamiltonian `H_Λ` of `Φ` to the Hamiltonian `H_{Λ'}` of `Ψ`, maps `γ_Λ(· | ω)` for `Φ` to
-`γ_{Λ'}(· | e ω)` for `Ψ`. -/
-theorem map_gibbsDistribution_eq [MeasurableSpace S] [MeasurableSingletonClass S] [Countable I]
-    {Ψ : Potential I S} (e : (I → S) ≃ (I → S))
-    (he : Measurable e) {Λ Λ' : Finset I} {ω : I → S}
-    (hcompl : ∀ x, (∀ i ∉ Λ', e x i = e ω i) ↔ ∀ i ∉ Λ, x i = ω i)
-    (hH : ∀ x, Ψ.hamiltonian Λ' (e x) = Φ.hamiltonian Λ x) :
-    (Φ.gibbsDistribution Λ ω).map e = Ψ.gibbsDistribution Λ' (e ω) := by
-  have hmem (x : I → S) : x ∈ (Λ.finite_setOf_forall_notMem_eq ω).toFinset ↔
-      e x ∈ (Λ'.finite_setOf_forall_notMem_eq (e ω)).toFinset := by
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hcompl]
-  have hZ : Ψ.partitionFunction Λ' (e ω) = Φ.partitionFunction Λ ω := by
-    rw [partitionFunction_def, partitionFunction_def]
-    exact (Finset.sum_equiv e hmem fun x _ ↦ by rw [hH]).symm
+/-- **Symmetries of the Gibbs distribution.** A measurable map `e` of the configurations that maps
+the completions of `ω` in `Λ` bijectively onto the completions of `ω'` in `Λ'`, and on them
+carries the Hamiltonian `H_Λ` of `Φ` to the Hamiltonian `H_{Λ'}` of `Ψ`, maps `γ_Λ(· | ω)` for `Φ`
+to `γ_{Λ'}(· | ω')` for `Ψ`. -/
+theorem map_gibbsDistribution_eq {Ψ : Potential I S} {e : (I → S) → (I → S)} (he : Measurable e)
+    {Λ Λ' : Finset I} {ω ω' : I → S}
+    (hbij : Set.BijOn e {x | ∀ i ∉ Λ, x i = ω i} {x | ∀ i ∉ Λ', x i = ω' i})
+    (hH : ∀ x, (∀ i ∉ Λ, x i = ω i) → Ψ.hamiltonian Λ' (e x) = Φ.hamiltonian Λ x) :
+    (Φ.gibbsDistribution Λ ω).map e = Ψ.gibbsDistribution Λ' ω' := by
+  -- Sums over the completions of `ω'` are sums over the completions of `ω`.
+  have hsum {M : Type} [AddCommMonoid M] {f g : (I → S) → M}
+      (hfg : ∀ x, (∀ i ∉ Λ, x i = ω i) → f x = g (e x)) :
+      ∑ x ∈ (Λ.finite_setOf_forall_notMem_eq ω).toFinset, f x =
+        ∑ x ∈ (Λ'.finite_setOf_forall_notMem_eq ω').toFinset, g x := by
+    refine Finset.sum_nbij e (fun x hx ↦ ?_) ?_ ?_ fun x hx ↦ hfg x (by simpa using hx)
+    · rw [Set.Finite.mem_toFinset] at hx ⊢
+      exact hbij.mapsTo hx
+    · simpa only [Set.Finite.coe_toFinset] using hbij.injOn
+    · simpa only [Set.Finite.coe_toFinset] using hbij.surjOn
+  have hZ := hsum (f := fun x ↦ Real.exp (-Φ.hamiltonian Λ x))
+    (g := fun x ↦ Real.exp (-Ψ.hamiltonian Λ' x)) fun x hx ↦ by rw [hH x hx]
   ext A hA
-  rw [Measure.map_apply he hA, gibbsDistribution_apply, gibbsDistribution_apply, hZ]
-  refine Finset.sum_equiv e hmem fun x _ ↦ ?_
-  by_cases hx : e x ∈ A <;> simp [hx, hH]
+  rw [Measure.map_apply he hA, gibbsDistribution_def, gibbsDistribution_def,
+    finiteBoltzmannMeasure_apply' _ _ (he hA), finiteBoltzmannMeasure_apply' _ _ hA, ← hZ]
+  refine hsum fun x hx ↦ ?_
+  by_cases hxA : e x ∈ A <;> simp [hxA, hH x hx]
 
 variable {Γ : Type*} [Group Γ] [MulAction Γ I]
-
-omit [Finite S] in
-open scoped Pointwise in
-/-- For a potential invariant under a group `Γ` acting on the sites, `Φ_{g • B}(g • x) = Φ_B(x)`
-with `(g • x) i = x (g⁻¹ • i)`, the Hamiltonians are covariant:
-`H_{g • Λ}(g • x) = H_Λ(x)`. -/
-theorem hamiltonian_smul_finset [DecidableEq I]
-    (hinv : ∀ (g : Γ) (B : Finset I) (x : I → S), Φ (g • B) (fun i ↦ x (g⁻¹ • i)) = Φ B x)
-    (g : Γ) (Λ : Finset I) (x : I → S) :
-    Φ.hamiltonian (g • Λ) (fun i ↦ x (g⁻¹ • i)) = Φ.hamiltonian Λ x := by
-  have hdisj (B : Finset I) : Disjoint (g • B) (g • Λ) ↔ Disjoint B Λ := by
-    simp only [Finset.disjoint_iff_inter_eq_empty, ← Finset.smul_finset_inter,
-      Finset.smul_finset_eq_empty]
-  -- Translating the sets that meet `Λ` by `g` gives the sets that meet `g • Λ`.
-  let e : {B : Finset I | ¬Disjoint B Λ} ≃ {B : Finset I | ¬Disjoint B (g • Λ)} :=
-    { toFun B := ⟨g • B.val, by
-        have := B.property
-        simp only [Set.mem_ofPred_eq] at this ⊢
-        rwa [hdisj]⟩
-      invFun B := ⟨g⁻¹ • B.val, by
-        have := B.property
-        simp only [Set.mem_ofPred_eq] at this ⊢
-        rwa [← hdisj, smul_inv_smul]⟩
-      left_inv B := Subtype.ext (inv_smul_smul g B.val)
-      right_inv B := Subtype.ext (smul_inv_smul g B.val) }
-  rw [hamiltonian_def, hamiltonian_def, ← e.tsum_eq]
-  exact tsum_congr fun B ↦ hinv g B.val x
-
-variable [MeasurableSpace S] [MeasurableSingletonClass S] [Countable I] [TopologicalSpace S]
+variable [MeasurableSingletonClass S] [Countable I] [TopologicalSpace S]
 
 /-- **Symmetries of the Gibbs kernels.** A map `F` of the full shift that acts on the underlying
-configurations by a measurable bijection `e` mapping the completions of `ω` in `Λ` onto those of
-`e ω` in `Λ'` and carrying `H_Λ` of `Φ` to `H_{Λ'}` of `Ψ` maps `γ_Λ(· | ω)` for `Φ` to
-`γ_{Λ'}(· | F ω)` for `Ψ`. -/
+configurations by a measurable map `e` sending the completions of `ω` in `Λ` bijectively onto
+those of `ω'` in `Λ'`, and on them carrying `H_Λ` of `Φ` to `H_{Λ'}` of `Ψ`, maps `γ_Λ(· | ω)` for
+`Φ` to `γ_{Λ'}(· | ω')` for `Ψ`. -/
 theorem map_gibbsKernel_eq {Ψ : Potential I S} (hΦ : Φ.IsAbsSummable) (hΨ : Ψ.IsAbsSummable)
-    (e : (I → S) ≃ (I → S)) (he : Measurable e) {F : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S)}
-    (hFm : Measurable F) (hF : ∀ ω, (F ω).val = e ω.val) {Λ Λ' : Finset I}
-    {ω : (⊤ : Subshift Γ I S)}
-    (hcompl : ∀ x, (∀ i ∉ Λ', e x i = e ω.val i) ↔ ∀ i ∉ Λ, x i = ω.val i)
-    (hH : ∀ x, Ψ.hamiltonian Λ' (e x) = Φ.hamiltonian Λ x) :
-    (gibbsKernel Γ hΦ Λ ω).map F = gibbsKernel Γ hΨ Λ' (F ω) := by
-  ext C hC
-  have hS : MeasurableSet (Subtype.val '' C) := MeasurableSet.subtype_image MeasurableSet.univ hC
-  have himg : Subtype.val '' (F ⁻¹' C) = e ⁻¹' (Subtype.val '' C) := by
-    ext x
-    refine ⟨?_, fun ⟨z, hz, hzx⟩ ↦ ⟨⟨x, Subshift.mem_top x⟩, ?_, rfl⟩⟩
-    · rintro ⟨y, hy, rfl⟩
-      exact ⟨F y, hy, hF y⟩
-    · have : F ⟨x, Subshift.mem_top x⟩ = z := Subtype.ext (by rw [hF, hzx])
-      rwa [Set.mem_preimage, this]
-  have hmap := congrArg (· (Subtype.val '' C)) (map_gibbsDistribution_eq e he hcompl hH)
-  rw [Measure.map_apply he hS] at hmap
-  rw [Measure.map_apply hFm hC, gibbsKernel_apply, gibbsKernel_apply, himg, hmap, hF]
+    {e : (I → S) → (I → S)} (he : Measurable e)
+    {F : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S)} (hF : ∀ ω, (F ω).val = e ω.val)
+    {Λ Λ' : Finset I} {ω ω' : (⊤ : Subshift Γ I S)}
+    (hbij : Set.BijOn e {x | ∀ i ∉ Λ, x i = ω.val i} {x | ∀ i ∉ Λ', x i = ω'.val i})
+    (hH : ∀ x, (∀ i ∉ Λ, x i = ω.val i) → Ψ.hamiltonian Λ' (e x) = Φ.hamiltonian Λ x) :
+    (gibbsKernel Γ hΦ Λ ω).map F = gibbsKernel Γ hΨ Λ' ω' := by
+  have hval : Subtype.val ∘ F = e ∘ Subtype.val := funext hF
+  have hFm : Measurable F :=
+    (MeasurableEmbedding.subtypeVal Subshift.measurableSet_coe_top).measurable_comp_iff.1
+      (hval ▸ he.comp measurable_subtypeVal)
+  refine (MeasurableEmbedding.subtypeVal Subshift.measurableSet_coe_top).map_injective ?_
+  refine (Measure.map_map measurable_subtypeVal hFm).trans ?_
+  rw [hval, ← Measure.map_map he measurable_subtypeVal, map_val_gibbsKernel, map_val_gibbsKernel]
+  exact map_gibbsDistribution_eq he hbij hH
 
 open scoped Pointwise in
 /-- **The specification of an invariant potential is equivariant.** If `Φ_{g • B}(g • x) = Φ_B(x)`
@@ -579,20 +554,15 @@ theorem isEquivariant_gibbsSpecification [DecidableEq I] (hΦ : Φ.IsAbsSummable
     (hinv : ∀ (g : Γ) (B : Finset I) (x : I → S), Φ (g • B) (fun i ↦ x (g⁻¹ • i)) = Φ B x) :
     (gibbsSpecification Γ hΦ).IsEquivariant := by
   refine Specification.isEquivariant_iff.2 fun g Λ ω ↦ ?_
-  -- The action of `g` on the configurations `I → S`.
-  let e : (I → S) ≃ (I → S) :=
-    { toFun x i := x (g⁻¹ • i)
-      invFun x i := x (g • i)
-      left_inv x := funext fun i ↦ by simp
-      right_inv x := funext fun i ↦ by simp }
-  have hcompl (x : I → S) : (∀ i ∉ g • Λ, e x i = e ω.val i) ↔ ∀ i ∉ Λ, x i = ω.val i := by
-    refine ⟨fun hx i hi ↦ ?_, fun hx i hi ↦ hx _ fun h ↦ hi ?_⟩
-    · simpa [e] using hx (g • i) (by rwa [Finset.smul_mem_smul_finset_iff])
-    · rwa [← Finset.inv_smul_mem_iff]
   simp only [gibbsSpecification_kernel]
-  exact map_gibbsKernel_eq hΦ hΦ e (measurable_pi_iff.2 fun i ↦ measurable_pi_apply _)
-    (measurable_const_smul g) (fun ω ↦ Subshift.coe_smul g ω) hcompl
-    (hamiltonian_smul_finset hinv g Λ)
+  -- The action of `g` on the configurations `I → S`, `(e x) i = x (g⁻¹ • i)`.
+  let e : (I → S) ≃ (I → S) := Equiv.piCongrLeft' (fun _ ↦ S) (MulAction.toPerm g)
+  refine map_gibbsKernel_eq (e := e) hΦ hΦ (measurable_pi_iff.2 fun i ↦ measurable_pi_apply _)
+    (Subshift.coe_smul g) (e.bijOn fun x ↦ ?_) fun x _ ↦ hamiltonian_smul_finset hinv g Λ x
+  have he (x : I → S) (i : I) : e x i = x (g⁻¹ • i) := by simp [e]
+  simp only [Set.mem_ofPred_eq, he, Subshift.smul_apply]
+  refine ⟨fun hx i hi ↦ ?_, fun hx i hi ↦ hx _ fun h ↦ hi (Finset.inv_smul_mem_iff.1 h)⟩
+  simpa using hx (g • i) (by rwa [Finset.smul_mem_smul_finset_iff])
 
 end Symmetry
 
