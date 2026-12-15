@@ -418,6 +418,7 @@ theorem exists_smooth_exhaustion_liouvilleGraph_reebVectorField [SigmaCompactSpa
       {x | G x < 0} = liouvilleGraphRegion Z W ι f ∧
       (ω.HasContractibleAlmostExistence univ G 0 →
         ∃ γ : ℝ → S, IsMIntegralCurve γ (SmoothForm.mpullback (liouvilleGraph Z ι f)
+            -- `contMDiff_liouvilleGraph` needs the ambient model to be finite-dimensional.
             (have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
              contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ) hc hι hf
                 fun s ↦ (zero_lt_one.trans (hf₁ s)).ne') α).reebVectorField ∧
