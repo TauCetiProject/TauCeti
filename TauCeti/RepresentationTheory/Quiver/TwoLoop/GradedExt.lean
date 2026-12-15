@@ -80,7 +80,13 @@ open scoped _root_.DirectSum
 
 universe w w' t
 
-variable (k : Type t) [Field k]
+variable (k : Type t)
+
+attribute [local instance] integerGradedAlgebra
+
+section CommRing
+
+variable [CommRing k]
 
 /-- The word `x yⁿ` of the path algebra of the two-loop quiver: the basis element of the path
 `yⁿ x`. -/
@@ -159,8 +165,6 @@ theorem xyWord_mem_integerGrade (n : ℕ) :
     xyWord k n ∈ integerGrade k TwoLoop ((n + 1 : ℕ) : ℤ) := by
   rw [integerGrade_ofNat]
   exact ofPath_mem_grade_of_length (length_xyPow n)
-
-attribute [local instance] integerGradedAlgebra
 
 /-- The left ideal `Ω` is homogeneous for the path-length grading. -/
 theorem isHomogeneous_xyWordIdeal : (xyWordIdeal k).IsHomogeneous (integerGrade k TwoLoop) :=
@@ -261,6 +265,10 @@ theorem xyWord_smul_gradedVertexSimple (n : ℕ) (s : gradedVertexSimple k TwoLo
       gradedVertexSimple_piece_eq_bot k TwoLoop vertex hq).ge trivial
   have := SetLike.GradedSMul.smul_mem (xyWord_mem_integerGrade k n) hs
   rwa [gradedVertexSimple_piece_eq_bot k TwoLoop vertex (by simp; omega), Submodule.mem_bot] at this
+
+end CommRing
+
+variable [Field k] {k}
 
 /-! ### The presentation after forgetting the grading -/
 
