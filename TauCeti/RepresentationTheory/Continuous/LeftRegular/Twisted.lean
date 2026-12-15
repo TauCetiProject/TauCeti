@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Circle
 public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Borel
-public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Circle
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.GroupExtension.FactorSet
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Prod
@@ -24,10 +24,10 @@ multiplication operator (`MeasureTheory.Lp.multiplicationStarAlgHom`) and ordina
 left translation (`MeasureTheory.Measure.leftRegular`).
 
 The family satisfies `λ(s) λ(t) = ω(s,t) • λ(st)`. A merely Borel multiplier need not
-give continuous orbits. Instead we prove measurability into the strong unitary group
-by integrating jointly measurable functions over the σ-finite support of a test vector.
-This gives the regular example
-of the projective representations in Dana Williams, *Crossed Products of C*-Algebras*,
+give continuous orbits, but every matrix coefficient `s ↦ ⟪f, λ(s) g⟫` is measurable.
+When `L²(G, μ)` is separable, the family is Borel into the strong unitary group.
+This gives the regular example of the projective representations in Dana Williams,
+*Crossed Products of C*-Algebras*,
 Appendix D, Proposition D.28; see also Lemma D.43 for the coefficient criterion.
 -/
 
@@ -44,42 +44,24 @@ variable {G : Type*} [Group G] [MeasurableSpace G]
 
 section Translation
 
-variable [MeasurableMul G]
-
-include hω in
-private theorem memLp_regularPhase (s : G) :
-    MemLp (fun x ↦ (ω (s, s⁻¹ * x) : ℂ)) ∞ μ := by
-  refine memLp_top_of_bound ?_ 1 (ae_of_all _ fun x ↦ (Circle.norm_coe _).le)
-  exact (Circle.measurable_coe.comp (hω.comp
-    (measurable_const.prodMk (measurable_const_mul _)))).aestronglyMeasurable
-
-private def regularPhase (s : G) : unitary (Lp ℂ ∞ μ) := by
-  let u := (ω.memLp_regularPhase hω μ s).toLp _
-  refine ⟨u, Unitary.mem_iff_star_mul_self.mpr (Lp.ext ?_)⟩
-  filter_upwards [Lp.coeFn_mul (star u) u, Lp.coeFn_star u,
-    (ω.memLp_regularPhase hω μ s).coeFn_toLp, Lp.coeFn_one (μ := μ) (E := ℂ)] with x hm hs hu h₁
-  simp only [hm, Pi.mul_apply, hs, Pi.star_apply, u, hu, h₁, Pi.one_apply]
-  exact (Circle.coe_mem_unitary _).1
-
-variable [μ.IsMulLeftInvariant]
+variable [MeasurableMul G] [μ.IsMulLeftInvariant]
 
 /-- The projective left-regular family of a measurable circle multiplier, with the phase
 acting **after** ordinary left translation. -/
 def twistedLeftRegular (s : G) : StrongUnitary ℂ (Lp ℂ 2 μ) :=
   .ofUnitary (Unitary.map (StarMonoidHom.ofClass (Lp.multiplicationStarAlgHom (𝕜 := ℂ) μ ℂ))
-    (ω.regularPhase hω μ s) * ⟨μ.leftRegular ℂ ℂ 2 s, μ.isUnitary_leftRegular.mem_unitary s⟩)
+    (Lp.unitaryOfCircle (f := fun x ↦ ω (s, s⁻¹ * x))
+      (hω.comp (measurable_const.prodMk (measurable_const_mul _))).aemeasurable) *
+    ⟨μ.leftRegular ℂ ℂ 2 s, μ.isUnitary_leftRegular.mem_unitary s⟩)
 
 /-- The twisted translation formula, with the null set allowed to depend on `s` and `f`. -/
 theorem coeFn_twistedLeftRegular (s : G) (f : Lp ℂ 2 μ) :
     ω.twistedLeftRegular hω μ s f =ᵐ[μ] fun x ↦ (ω (s, s⁻¹ * x) : ℂ) * f (s⁻¹ * x) := by
-  rw [twistedLeftRegular, StrongUnitary.ofUnitary_apply, Submonoid.coe_mul, Unitary.coe_map]
-  have hm := Lp.multiplicationOperator_ae (ω.regularPhase hω μ s).val
-    (μ.leftRegular ℂ ℂ 2 s f)
-  rw [← Lp.multiplicationStarAlgHom_apply] at hm
-  filter_upwards [hm, (ω.memLp_regularPhase hω μ s).coeFn_toLp,
-    μ.coeFn_leftRegular (𝕜 := ℂ) 2 s f] with x hm hu hf
-  simp only [regularPhase, hu, hf, smul_eq_mul] at hm
-  exact hm
+  simp only [twistedLeftRegular, StrongUnitary.ofUnitary_apply, Submonoid.coe_mul, Unitary.coe_map,
+    StarMonoidHom.ofClass_coe, Lp.multiplicationStarAlgHom_apply, mul_apply_eq_comp]
+  refine (Lp.multiplicationOperator_ae _ _).trans ?_
+  simp only [smul_eq_mul]
+  exact (Lp.coeFn_unitaryOfCircle _).mul (μ.coeFn_leftRegular (𝕜 := ℂ) 2 s f)
 
 @[simp]
 theorem twistedLeftRegular_one : ω.twistedLeftRegular hω μ 1 = 1 := by
@@ -88,6 +70,7 @@ theorem twistedLeftRegular_one : ω.twistedLeftRegular hω μ 1 = 1 := by
   simp [hx]
 
 /-- Twisted left translation realizes the original multiplier, not its inverse. -/
+@[simp]
 theorem twistedLeftRegular_mul_twistedLeftRegular (s t : G) :
     ω.twistedLeftRegular hω μ s * ω.twistedLeftRegular hω μ t =
       ω (s, t) • ω.twistedLeftRegular hω μ (s * t) := by
@@ -100,13 +83,16 @@ theorem twistedLeftRegular_mul_twistedLeftRegular (s t : G) :
     Lp.coeFn_smul (ω (s, t) : ℂ) (ω.twistedLeftRegular hω μ (s * t) f),
     ω.coeFn_twistedLeftRegular hω μ (s * t) f] with x hs ht hsmul hst
   simp only [Function.comp_apply] at ht
+  -- Install the trivial G-action for the cocycle identity, not for the circle action above.
   let := trivialMulDistribMulAction G Circle
-  have hc := ω.isMulCocycle₂ s t (t⁻¹ * (s⁻¹ * x))
-  rw [trivialMulDistribMulAction_smul, mul_inv_cancel_left, mul_comm, mul_comm (ω (t, _))] at hc
+  have hc := congrArg (fun z : Circle ↦ (z : ℂ)) (ω.isMulCocycle₂ s t (t⁻¹ * (s⁻¹ * x)))
+  simp only [trivialMulDistribMulAction_smul, mul_inv_cancel_left, Circle.coe_mul] at hc
   simp only [hs, ht, hsmul, Pi.smul_apply, smul_eq_mul, hst, mul_inv_rev, mul_assoc]
-  rw [← mul_assoc, ← mul_assoc (ω (s, t) : ℂ), ← Circle.coe_mul, ← Circle.coe_mul, hc]
+  simpa only [mul_assoc, mul_comm, mul_left_comm] using
+    congrArg (· * f (t⁻¹ * (s⁻¹ * x))) hc.symm
 
 /-- The inverse translation carries a phase even for a normalized multiplier. -/
+@[simp]
 theorem inv_twistedLeftRegular (s : G) :
     (ω.twistedLeftRegular hω μ s)⁻¹ = (ω (s⁻¹, s))⁻¹ • ω.twistedLeftRegular hω μ s⁻¹ := by
   apply inv_eq_of_mul_eq_one_left
@@ -117,16 +103,12 @@ attribute [local instance] trivialMulDistribMulAction in
 /-- For the trivial multiplier the underlying operator is ordinary left translation. -/
 @[simp]
 theorem toCLM_twistedLeftRegular_trivial (s : G) :
-    ((trivial G Circle).twistedLeftRegular
-      (by rw [funext (trivial_apply G Circle)]; exact measurable_const) μ s).toCLM =
+    ((trivial G Circle).twistedLeftRegular measurable_trivial μ s).toCLM =
       μ.leftRegular ℂ ℂ 2 s := by
   refine ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
   rw [StrongUnitary.toCLM_apply]
   refine EventuallyEq.trans ?_ (μ.coeFn_leftRegular (𝕜 := ℂ) 2 s f).symm
-  have h : Measurable ⇑(trivial G Circle) := by
-    rw [funext (trivial_apply G Circle)]
-    exact measurable_const
-  simpa using coeFn_twistedLeftRegular (trivial G Circle) h μ s f
+  simpa using coeFn_twistedLeftRegular (trivial G Circle) measurable_trivial μ s f
 
 /-- On counting measure, translation sends `δₜ` to `ω(s,t) δₛₜ`. -/
 @[simp]
