@@ -40,7 +40,7 @@ In a monoid with zero whose units form an open subspace with continuous inversio
 
 ## Main results
 
-* `IsSigmaCompact.measurableSet` and `IsSigmaCompact.measurableSet_image`
+* `IsSigmaCompact.measurableSet`
 * `ContinuousOn.measurableSet_preimage_inter`
 * `Topology.IsInducing.comap_borel`
 * `Topology.IsInducing.measurable_comp_iff`
@@ -64,14 +64,6 @@ theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X
   obtain ⟨K, hK, hk⟩ := hs
   rw [← hk]
   exact MeasurableSet.iUnion fun n ↦ (hK n).measurableSet
-
-/-- A continuous image of a σ-compact set in a Hausdorff space with measurable
-open sets is measurable. -/
-theorem IsSigmaCompact.measurableSet_image {G X : Type*} [TopologicalSpace G]
-    [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
-    {M : Set G} {π : G → X} (hM : IsSigmaCompact M) (hπ : ContinuousOn π M) :
-    MeasurableSet (π '' M) :=
-  (hM.image_of_continuousOn hπ).measurableSet
 
 /-- The preimage of a measurable set under a map continuous on a measurable carrier is
 measurable after intersecting with that carrier. -/
