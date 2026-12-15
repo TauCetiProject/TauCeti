@@ -93,14 +93,8 @@ theorem monotone_backwardMap [Preorder S] (hmono : ∀ a : ξ, Monotone fun x =>
 `G_t` is monotone. -/
 theorem monotone_forwardMap [Preorder S] (hmono : ∀ a : ξ, Monotone fun x => f x a) (u : ℕ → ξ)
     (t : ℕ) : Monotone (forwardMap f u t) := by
-  induction t with
-  | zero =>
-    rw [forwardMap_zero]
-    exact monotone_id
-  | succ t ih =>
-    intro x y hxy
-    rw [forwardMap_succ, forwardMap_succ]
-    exact hmono (u t) (ih hxy)
+  rw [forwardMap_eq_backwardMap]
+  exact monotone_backwardMap hmono _ t
 
 variable [PartialOrder S] [OrderBot S] [OrderTop S]
 
@@ -138,9 +132,10 @@ representation `f` of `κ` on a finite partial order with a least and a greatest
 independent noise with a common law, the backward compositions of `t` maps started at `⊥` and at
 `⊤` differ with probability at most `ℓ · D(t)`, where `ℓ` is the height of `⊤` and
 `D(t) = κ.tvBetweenStarts t`. -/
-theorem measureReal_backwardMap_bot_ne_top_le_height_mul (hf : Measurable (uncurry f))
-    (hmono : ∀ a : ξ, Monotone fun x => f x a) (hindep : iIndepFun U P)
-    (hlaw : ∀ i, HasLaw (U i) ρ P) (hrep : ∀ x, ρ.map (f x) = κ x) (t : ℕ) :
+theorem measureReal_backwardMap_bot_ne_top_le_height_mul
+    (hmono : ∀ a : ξ, Monotone fun x => f x a) (hf : Measurable (uncurry f))
+    (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P) (hrep : ∀ x, ρ.map (f x) = κ x)
+    (t : ℕ) :
     P.real {ω | backwardMap f (fun i => U i ω) t ⊥ ≠ backwardMap f (fun i => U i ω) t ⊤} ≤
       (Order.height (⊤ : S)).toNat * κ.tvBetweenStarts t := by
   have := hindep.isProbabilityMeasure
@@ -176,22 +171,23 @@ theorem measureReal_backwardMap_bot_ne_top_le_height_mul (hf : Measurable (uncur
         gcongr
         exact κ.tvDist_pow_apply_div_two_le_tvBetweenStarts ⊥ ⊤
 
-/-- **Geometric decay past the mixing time.** For a monotone random mapping representation `f` of
-`κ` on a finite partial order with a least and a greatest element, driven by independent noise with
-a common law, and a finite reference measure `π`, if the mixing time `t_mix(ε)` is at most `t`,
-then the backward compositions of `j t` maps started at `⊥` and at `⊤` differ with probability at
-most `ℓ (2 ε) ^ j`, where `ℓ` is the height of `⊤`. -/
-theorem measureReal_backwardMap_bot_ne_top_le_height_mul_pow (hf : Measurable (uncurry f))
-    (hmono : ∀ a : ξ, Monotone fun x => f x a) (hindep : iIndepFun U P)
-    (hlaw : ∀ i, HasLaw (U i) ρ P) (hrep : ∀ x, ρ.map (f x) = κ x) (π : Measure S)
-    [IsFiniteMeasure π] {ε : ℝ} {t : ℕ} (ht : κ.mixingTime π ε ≤ t) (j : ℕ) :
+/-- **A geometric bound past the mixing time.** For a monotone random mapping representation `f`
+of `κ` on a finite partial order with a least and a greatest element, driven by independent noise
+with a common law, and a finite reference measure `π`, if the mixing time `t_mix(ε)` is at most
+`t`, then the backward compositions of `j t` maps started at `⊥` and at `⊤` differ with
+probability at most `ℓ (2 ε) ^ j`, where `ℓ` is the height of `⊤`. When `ε < 1 / 2` this bound
+decays geometrically in `j`. -/
+theorem measureReal_backwardMap_bot_ne_top_le_height_mul_pow
+    (hmono : ∀ a : ξ, Monotone fun x => f x a) (hf : Measurable (uncurry f))
+    (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P) (hrep : ∀ x, ρ.map (f x) = κ x)
+    (π : Measure S) [IsFiniteMeasure π] {ε : ℝ} {t : ℕ} (ht : κ.mixingTime π ε ≤ t) (j : ℕ) :
     P.real {ω | backwardMap f (fun i => U i ω) (j * t) ⊥ ≠
         backwardMap f (fun i => U i ω) (j * t) ⊤} ≤
       (Order.height (⊤ : S)).toNat * (2 * ε) ^ j := by
   have : IsProbabilityMeasure ρ :=
     (hlaw 0).isProbabilityMeasure_iff.mp hindep.isProbabilityMeasure
   have : IsMarkovKernel κ := ⟨fun y => by rw [← hrep y]; infer_instance⟩
-  refine (measureReal_backwardMap_bot_ne_top_le_height_mul hf hmono hindep hlaw hrep _).trans ?_
+  refine (measureReal_backwardMap_bot_ne_top_le_height_mul hmono hf hindep hlaw hrep _).trans ?_
   gcongr
   calc κ.tvBetweenStarts (j * t) ≤ κ.tvBetweenStarts t ^ j := Kernel.tvBetweenStarts_mul_le j
     _ ≤ (2 * ε) ^ j := by

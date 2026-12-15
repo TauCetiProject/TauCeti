@@ -205,7 +205,7 @@ theorem Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top {α β : Type*} [Pre
     [OrderBot α] [OrderTop α] [PartialOrder β] {f : α → β} (hf : Monotone f) :
     (∀ a b, f a = f b) ↔ f ⊥ = f ⊤ := by
   refine ⟨fun h ↦ h ⊥ ⊤, fun h a b ↦ ?_⟩
-  have key (c : α) : f c = f ⊥ := le_antisymm ((hf le_top).trans h.ge) (hf bot_le)
+  have key (c : α) : f c = f ⊥ := hf.eq_of_ge_of_le h bot_le le_top
   rw [key a, key b]
 
 namespace TauCeti
