@@ -9,9 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Independence.Integration
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Probability.Moments.Variance
 import TauCeti.Data.Finset.Card
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -34,8 +32,7 @@ Conversely for sums: under a finite measure, if `Y` and `Z` are independent and 
 measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for `p = ∞`), then
 `Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`).
 A variable of mean zero is uncorrelated with every function of an independent variable
-(`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`), and a real variable independent of itself
-is almost surely constant (`ProbabilityTheory.IndepFun.exists_ae_eq_const`).
+(`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
 and integrable, vanishing mixed second moments
 (or pairwise independent mean-zero square-integrable coordinates), and `A : Matrix ι ι 𝕜`,
@@ -251,29 +248,6 @@ theorem integral_mul_comp_eq_zero {Ω β 𝕜 : Type*} [MeasurableSpace Ω] [Mea
     ∫ ω, X ω * g (Y ω) ∂P = 0 := by
   refine (h.integral_fun_comp_mul_comp (f := id) hX hY aestronglyMeasurable_id hg).trans ?_
   simp only [id, h0, zero_mul]
-
-/-- A real random variable that is independent of itself is almost surely constant. -/
-theorem exists_ae_eq_const {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsZeroOrProbabilityMeasure P] {X : Ω → ℝ} (h : IndepFun X X P) (hX : AEMeasurable X P) :
-    ∃ c, X =ᵐ[P] fun _ ↦ c := by
-  rcases eq_zero_or_isProbabilityMeasure P with rfl | _
-  · exact ⟨0, by simp [Filter.EventuallyEq]⟩
-  -- The bounded variable `arctan ∘ X` is independent of itself, so its variance vanishes.
-  set A : Ω → ℝ := fun ω ↦ Real.arctan (X ω) with hA
-  have hAm : AEMeasurable A P := Real.continuous_arctan.measurable.comp_aemeasurable hX
-  have hAL : MemLp A 2 P := MemLp.of_bound hAm.aestronglyMeasurable (Real.pi / 2)
-    (ae_of_all _ fun ω ↦ by
-      rw [Real.norm_eq_abs, abs_le]
-      exact ⟨(Real.neg_pi_div_two_lt_arctan _).le, (Real.arctan_lt_pi_div_two _).le⟩)
-  have hmul : ∫ ω, A ω * A ω ∂P = (∫ ω, A ω ∂P) * ∫ ω, A ω ∂P :=
-    h.integral_fun_comp_mul_comp hX hX Real.continuous_arctan.aestronglyMeasurable
-      Real.continuous_arctan.aestronglyMeasurable
-  have hvar : variance A P = 0 := by
-    rw [variance_eq_sub hAL]
-    simp only [Pi.pow_apply, sq, hmul, sub_self]
-  refine ⟨Real.tan (∫ ω, A ω ∂P), ?_⟩
-  filter_upwards [ae_eq_integral_of_variance_eq_zero hAL hvar] with ω hω
-  rw [← hω, hA, Real.tan_arctan]
 
 /-- Suppose the sections are integrable for almost every first coordinate under its law.
 An integrable bound on their mean norms then bounds the mean norm of the integrable joint

@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gamma.Beta
+import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Moments.MGFAnalytic
-import Mathlib.Probability.Moments.Variance
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.Probability.Independence.Integration
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Convex.Integral
+import TauCeti.Analysis.ODE.Riccati
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Moments.Convex
 import TauCeti.Probability.Moments.IntegrableExpMul
-import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
 
 /-!
 # Lukacs' characterization of the gamma law
@@ -43,10 +43,10 @@ Dividing by the moment-generating function `E[exp (t U)] = E[exp (t X)] E[exp (t
 constant ratio would make `X` a multiple of the independent `Y`, hence constant. So
 `w'' = κ w'²` with `κ > 0`, and `1 / w'` is affine: `1 / w'(t) = α - κ t`. The case `α = 0` would
 make `w` unbounded above near `0`, against `w ≤ 0`; so `α > 0`, and with `w(0⁻) = 0` this gives
-`w(t) = -κ⁻¹ log (1 - t / r)` for `r = α / κ`. Then `cgf X = c w` and `cgf Y = (1 - c) w` are the
-cumulant-generating functions of gamma laws of rate `r`, and a finite measure on `[0, ∞)` is
-determined by its moment-generating function on `(-∞, 0)`
-(`TauCeti.Measure.ext_of_mgf_eqOn_Iio`).
+`w(t) = -κ⁻¹ log (1 - t / r)` for `r = α / κ` (`TauCeti.exists_eq_neg_mul_log_of_deriv_deriv_eq`).
+Then `cgf X = c w` and `cgf Y = (1 - c) w` are the cumulant-generating functions of gamma laws of
+rate `r`, and a finite measure on `[0, ∞)` is determined by its moment-generating function on
+`(-∞, 0)` (`TauCeti.Probability.hasLaw_gammaMeasure_of_cgf_eq`).
 
 ## References
 
@@ -63,150 +63,6 @@ open scoped Topology
 
 namespace TauCeti.Probability
 
-/-! ### Two facts about functions on the negative half-line -/
-
-/-- Two functions differentiable on `(-∞, 0)` with equal derivatives there and the same limit `0`
-at `0⁻` coincide on `(-∞, 0)`. -/
-private lemma eqOn_Iio_of_deriv_eq {f g : ℝ → ℝ} (hf : DifferentiableOn ℝ f (Iio 0))
-    (hg : DifferentiableOn ℝ g (Iio 0)) (hfg : EqOn (deriv f) (deriv g) (Iio 0))
-    (hf0 : Tendsto f (𝓝[<] 0) (𝓝 0)) (hg0 : Tendsto g (𝓝[<] 0) (𝓝 0)) :
-    EqOn f g (Iio 0) := by
-  obtain ⟨a, ha⟩ := isOpen_Iio.exists_eq_add_of_deriv_eq isPreconnected_Iio hf hg hfg
-  have ha0 : a = 0 := by
-    have h : Tendsto f (𝓝[<] 0) (𝓝 (0 + a)) :=
-      (hg0.add_const a).congr' (eventuallyEq_nhdsWithin_of_eqOn ha).symm
-    simpa using tendsto_nhds_unique h hf0
-  intro t ht
-  simpa [ha0] using ha ht
-
-/-- **The Riccati equation `u' = κ u²` on `(-∞, 0)`.** A positive solution `u` with `κ > 0`
-has an affine reciprocal `1 / u t = α - κ t`, and `α ≥ 0`. -/
-private lemma exists_deriv_eq_inv_of_deriv_deriv_eq {w : ℝ → ℝ} {k : ℝ} (hk : 0 < k)
-    (hw' : DifferentiableOn ℝ (deriv w) (Iio 0)) (hpos : ∀ t < 0, 0 < deriv w t)
-    (hode : ∀ t < 0, deriv (deriv w) t = k * deriv w t ^ 2) :
-    ∃ α, 0 ≤ α ∧ ∀ t < 0, deriv w t = (α - k * t)⁻¹ := by
-  -- `1 / w' + k t` has derivative `0`, so `1 / w'` is affine.
-  have hinv : ∀ t < 0, HasDerivAt (fun s ↦ (deriv w s)⁻¹ + k * s) 0 t := by
-    intro t ht
-    have h1 := (hw'.differentiableAt (isOpen_Iio.mem_nhds ht)).hasDerivAt.inv (hpos t ht).ne'
-    refine (h1.add ((hasDerivAt_id' t).const_mul k)).congr_deriv ?_
-    have := (hpos t ht).ne'
-    rw [hode t ht]
-    field_simp
-    ring
-  obtain ⟨α, hα⟩ := isOpen_Iio.exists_is_const_of_deriv_eq_zero isPreconnected_Iio
-    (fun t ht ↦ (hinv t ht).differentiableAt.differentiableWithinAt)
-    (fun t ht ↦ (hinv t ht).deriv)
-  have hu : ∀ t < 0, deriv w t = (α - k * t)⁻¹ := fun t ht ↦ by
-    rw [← inv_inv (deriv w t)]
-    congr 1
-    linarith [hα t ht]
-  have hαk : ∀ t < 0, 0 < α - k * t := fun t ht ↦ by
-    simpa [hu t ht] using hpos t ht
-  refine ⟨α, ?_, hu⟩
-  by_contra! h
-  have h1 := hαk (α / (2 * k)) (div_neg_of_neg_of_pos h (by positivity))
-  have h2 : k * (α / (2 * k)) = α / 2 := by
-    field_simp
-  linarith
-
-/-- **Integration of `w'' = κ w'²` on `(-∞, 0)`.** If `w` is increasing, nonpositive and tends to
-`0` at `0⁻`, and solves `w'' = κ w'²` with `κ > 0`, then `w t = -κ⁻¹ log (1 - t / r)` for some
-`r > 0`: `w` is the cumulant-generating function of a gamma law of shape `κ⁻¹` and rate `r`. -/
-private lemma exists_eq_neg_mul_log_of_deriv_deriv_eq {w : ℝ → ℝ} {k : ℝ} (hk : 0 < k)
-    (hw : DifferentiableOn ℝ w (Iio 0)) (hw' : DifferentiableOn ℝ (deriv w) (Iio 0))
-    (hpos : ∀ t < 0, 0 < deriv w t) (hle : ∀ t < 0, w t ≤ 0)
-    (h0 : Tendsto w (𝓝[<] 0) (𝓝 0))
-    (hode : ∀ t < 0, deriv (deriv w) t = k * deriv w t ^ 2) :
-    ∃ r > 0, ∀ t < 0, w t = -k⁻¹ * log (1 - t / r) := by
-  obtain ⟨α, hα0, hu⟩ := exists_deriv_eq_inv_of_deriv_deriv_eq hk hw' hpos hode
-  have hαk : ∀ t < 0, 0 < α - k * t := fun t ht ↦ by
-    simpa [hu t ht] using hpos t ht
-  rcases hα0.eq_or_lt with rfl | hα
-  · -- If `α = 0`, then `w t = C - k⁻¹ log (-t)` is unbounded above near `0`.
-    exfalso
-    obtain ⟨C, hC⟩ := isOpen_Iio.exists_eq_add_of_deriv_eq (g := fun t ↦ -k⁻¹ * log (-t))
-      isPreconnected_Iio hw
-      (fun t ht ↦ (((hasDerivAt_neg t).log (neg_ne_zero.mpr (ne_of_lt ht))).const_mul
-        (-k⁻¹)).differentiableAt.differentiableWithinAt)
-      (fun t ht ↦ by
-        have ht' : t ≠ 0 := ne_of_lt ht
-        rw [(((hasDerivAt_neg t).log (neg_ne_zero.mpr ht')).const_mul (-k⁻¹)).deriv, hu t ht]
-        field_simp
-        ring)
-    set t₀ := -exp (-(k * (|C| + 1)))
-    have ht₀ : t₀ < 0 := neg_lt_zero.mpr (exp_pos _)
-    have h := hle t₀ ht₀
-    rw [hC ht₀] at h
-    simp only [t₀, neg_neg, log_exp] at h
-    field_simp at h
-    linarith [neg_abs_le C]
-  · refine ⟨α / k, div_pos hα hk, fun t ht ↦ ?_⟩
-    have hg : ∀ s < 0, HasDerivAt (fun s ↦ -k⁻¹ * log (1 - s / (α / k)))
-        (-k⁻¹ * ((-(1 / (α / k))) / (1 - s / (α / k)))) s := fun s hs ↦ by
-      have hpos : 0 < 1 - s / (α / k) := by
-        have := div_neg_of_neg_of_pos hs (div_pos hα hk)
-        linarith
-      convert ((((hasDerivAt_id' s).div_const (α / k)).const_sub 1).log hpos.ne').const_mul
-        (-k⁻¹) using 2
-    refine eqOn_Iio_of_deriv_eq hw
-      (fun s hs ↦ (hg s hs).differentiableAt.differentiableWithinAt) (fun s hs ↦ ?_) h0 ?_ ht
-    · rw [(hg s hs).deriv, hu s hs]
-      have := (hαk s hs).ne'
-      field_simp
-    · have hc : ContinuousAt (fun s ↦ -k⁻¹ * log (1 - s / (α / k))) 0 :=
-        (continuousAt_const.sub (continuousAt_id.div_const _)).log (by simp) |>.const_mul _
-      simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
-
-/-! ### Exponential moments of a nonnegative variable on the negative half-line -/
-
-section Moments
-
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
-  {Z : Ω → ℝ}
-
-/-- The cumulant-generating function of an almost surely positive variable is strictly increasing
-on `(-∞, 0)`: its derivative is the mean of the exponentially tilted law. -/
-private lemma deriv_cgf_pos (hZ : AEMeasurable Z P) (hZpos : ∀ᵐ ω ∂P, 0 < Z ω) {t : ℝ}
-    (ht : t < 0) : 0 < deriv (cgf Z P) t := by
-  have hZ0 : ∀ᵐ ω ∂P, 0 ≤ Z ω := hZpos.mono fun _ h ↦ h.le
-  have hi := Iio_subset_interior_integrableExpSet 0 hZ hZ0 ht
-  rw [deriv_cgf hi]
-  refine div_pos ?_ (mgf_pos (integrable_exp_mul_of_ge t 0 ht.le hZ hZ0))
-  have hint := integrable_pow_mul_exp_of_mem_interior_integrableExpSet hi 1
-  simp only [pow_one] at hint
-  simpa using TauCeti.setIntegral_pos_of_ae_pos (s := univ) (by simp) hint.integrableOn
-    (by
-      rw [Measure.restrict_univ]
-      filter_upwards [hZpos] with ω h
-      exact mul_pos h (exp_pos _))
-
-/-- The cumulant-generating function of an almost surely nonnegative variable is nonpositive on
-`(-∞, 0]`, as `mgf Z t = E[exp (-(-t Z))] ≤ 1` there. -/
-private lemma cgf_nonpos (hZ0 : ∀ᵐ ω ∂P, 0 ≤ Z ω) {t : ℝ} (ht : t ≤ 0) : cgf Z P t ≤ 0 := by
-  rw [cgf]
-  refine log_nonpos mgf_nonneg ?_
-  simpa [mgf] using TauCeti.MeasureTheory.integral_exp_neg_le_one_of_ae_nonneg (μ := P)
-    (f := fun ω ↦ -(t * Z ω))
-    (hZ0.mono fun _ h ↦ neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg ht h))
-
-/-- **Identification from the cumulant-generating function.** An almost surely nonnegative
-variable whose cumulant-generating function on `(-∞, 0)` is `t ↦ -a log (1 - t / r)` has the
-gamma law of shape `a` and rate `r`. -/
-private lemma hasLaw_gammaMeasure_of_cgf_eq (hZ : AEMeasurable Z P) (hZ0 : ∀ᵐ ω ∂P, 0 ≤ Z ω)
-    {a r : ℝ} (ha : 0 < a) (hr : 0 < r) (h : ∀ t < 0, cgf Z P t = -a * log (1 - t / r)) :
-    HasLaw Z (gammaMeasure a r) P := by
-  have := isProbabilityMeasure_gammaMeasure ha hr
-  refine ⟨hZ, Measure.ext_of_mgf_eqOn_Iio ((ae_map_iff hZ measurableSet_Ici).2 hZ0)
-    ((ae_pos_gammaMeasure a r).mono fun _ hx ↦ hx.le) fun t (ht : t < 0) ↦ ?_⟩
-  have h1 : 0 < 1 - t / r := by
-    have := div_neg_of_neg_of_pos ht hr
-    linarith
-  rw [mgf_id_map hZ, mgf_id_gammaMeasure ha hr (ht.trans hr),
-    ← exp_cgf (integrable_exp_mul_of_ge t 0 ht.le hZ hZ0), h t ht, rpow_def_of_pos h1, mul_comm]
-
-end Moments
-
 /-! ### Lukacs' theorem -/
 
 section Lukacs
@@ -215,7 +71,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbability
   {X Y : Ω → ℝ}
 
 omit [IsProbabilityMeasure P] in
-/-- **The moment identity behind Lukacs' theorem.** If `X ⟂ Y` and `X / (X + Y) ⟂ X + Y`, then
+/-- **The moment identity behind Lukacs' theorem.** If `X ⟂ Y`, `X / (X + Y) ⟂ X + Y` and
+`X + Y ≠ 0` almost surely, then
 `E[Xⁿ exp (t X)] · E[exp (t Y)] = E[(X / (X + Y))ⁿ] · E[(X + Y)ⁿ exp (t (X + Y))]`. No
 integrability is needed: both sides are Bochner integrals of products of independent factors. -/
 private lemma integral_pow_mul_exp_mul_mgf_eq (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
@@ -269,7 +126,7 @@ private lemma moments_div_add (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
   set V : Ω → ℝ := fun ω ↦ X ω / (X ω + Y ω) with hVdef
   set c := ∫ ω, V ω ∂P with hc
   have hV : AEMeasurable V P := hX.div (hX.add hY)
-  have hV01 : ∀ᵐ ω ∂P, 0 < V ω ∧ V ω < 1 := by
+  have hV01 : ∀ᵐ ω ∂P, V ω ∈ Ioo 0 1 := by
     filter_upwards [hXpos, hYpos] with ω h1 h2
     exact ⟨div_pos h1 (add_pos h1 h2), (div_lt_one (add_pos h1 h2)).2 (lt_add_of_pos_right _ h2)⟩
   have hVL : MemLp V 2 P := MemLp.of_bound hV.aestronglyMeasurable 1 (hV01.mono fun _ h ↦ by
@@ -277,19 +134,11 @@ private lemma moments_div_add (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
     constructor <;> linarith [h.1, h.2])
   have hVi : Integrable V P := hVL.integrable one_le_two
   have hV2i : Integrable (fun ω ↦ V ω ^ 2) P := hVL.integrable_sq
-  have pos {f : Ω → ℝ} (hf : Integrable f P) (h : ∀ᵐ ω ∂P, 0 < f ω) : 0 < ∫ ω, f ω ∂P := by
-    simpa using TauCeti.setIntegral_pos_of_ae_pos (s := univ) (by simp) hf.integrableOn
-      (by rwa [Measure.restrict_univ])
-  have hc1 : c < 1 := by
-    have := pos (f := fun ω ↦ 1 - V ω) ((integrable_const 1).sub hVi)
-      (hV01.mono fun _ h ↦ sub_pos.2 h.2)
-    rw [integral_sub (integrable_const 1) hVi] at this
-    simp only [integral_const, probReal_univ, smul_eq_mul, one_mul] at this
-    linarith
-  refine ⟨pos hVi (hV01.mono fun _ h ↦ h.1), hc1, ?_, ?_⟩
-  · have := pos (f := fun ω ↦ V ω - V ω ^ 2) (hVi.sub hV2i)
-      (hV01.mono fun _ h ↦ by nlinarith [h.1, h.2])
-    rw [integral_sub hVi hV2i] at this
+  have hc01 : c ∈ Ioo 0 1 := (convex_Ioo (0 : ℝ) 1).integral_mem_of_isOpen isOpen_Ioo hV01 hVi
+  refine ⟨hc01.1, hc01.2, ?_, ?_⟩
+  · have := (convex_Ioi (0 : ℝ)).integral_mem_of_isOpen isOpen_Ioi (f := fun ω ↦ V ω - V ω ^ 2)
+      (hV01.mono fun _ h ↦ by simp only [mem_Ioi]; nlinarith [h.1, h.2]) (hVi.sub hV2i)
+    rw [mem_Ioi, integral_sub hVi hV2i] at this
     linarith
   · have hvar : variance V P = ∫ ω, V ω ^ 2 ∂P - c ^ 2 := by
       rw [variance_eq_sub hVL]
@@ -300,7 +149,7 @@ private lemma moments_div_add (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
     have hXY' : X =ᵐ[P] fun ω ↦ c / (1 - c) * Y ω := by
       filter_upwards [ae_eq_integral_of_variance_eq_zero hVL hV0, hXpos, hYpos] with ω hω h1 h2
       have hs : X ω + Y ω ≠ 0 := by positivity
-      have h1c : 1 - c ≠ 0 := by linarith
+      have h1c : 1 - c ≠ 0 := by linarith [hc01.2]
       simp only [hVdef] at hω
       rw [div_eq_iff hs] at hω
       field_simp
@@ -308,7 +157,7 @@ private lemma moments_div_add (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
     have hself : IndepFun X X P :=
       (hXY.comp measurable_id (measurable_const_mul (c / (1 - c)))).congr
         EventuallyEq.rfl hXY'.symm
-    obtain ⟨a, ha⟩ := hself.exists_ae_eq_const hX
+    obtain ⟨a, ha⟩ := hself.exists_ae_eq_const
     exact hXc a ha
 
 /-- **The first-order equation.** Under the hypotheses of Lukacs' theorem, on `(-∞, 0)` the
@@ -387,8 +236,8 @@ theorem exists_hasLaw_gammaMeasure_of_indepFun_div_add (hX : AEMeasurable X P)
     analyticOnNhd_cgf.mono fun t ht ↦ Iio_subset_interior_integrableExpSet 0 hU hU0 ht
   obtain ⟨r, hr, hwr⟩ := exists_eq_neg_mul_log_of_deriv_deriv_eq hk0 han.differentiableOn
     han.deriv.differentiableOn
-    (fun t ht ↦ deriv_cgf_pos hU ((hXpos.and hYpos).mono fun _ h ↦ add_pos h.1 h.2) ht)
-    (fun t ht ↦ cgf_nonpos hU0 ht.le) hUlim fun t ht ↦ by
+    (fun t ht ↦ deriv_cgf_pos ((hXpos.and hYpos).mono fun _ h ↦ add_pos h.1 h.2)
+      (Iio_subset_interior_integrableExpSet 0 hU hU0 ht)) hUlim fun t ht ↦ by
       have h := deriv_deriv_cgf_add_eq hX hY hXY hind hXpos hYpos ht
       have : c - d ≠ 0 := by linarith
       rw [hk]

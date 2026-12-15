@@ -35,10 +35,10 @@ moments are dominated by those of a measure for which it is finite.
 
 ## Main results
 
-* `TauCeti.integrable_exp_mul_of_ge` — every nonpositive rate is integrable when `X` is bounded
-  below, so every negative rate is an interior point of the exponential-integrability domain
-  (`TauCeti.Iio_subset_interior_integrableExpSet`), where the moment-generating function is
-  analytic;
+* `TauCeti.integrable_exp_mul_of_ge` — under a finite measure, every nonpositive rate is
+  integrable when `X` is bounded below, so every negative rate is an interior point of the
+  exponential-integrability domain (`TauCeti.Iio_subset_interior_integrableExpSet`), where the
+  moment-generating function is analytic;
 * `TauCeti.integrable_exp_of_ae_le_add` — `exp ∘ f` is integrable when `f` is bounded above a.e.
   by `g + b` for some `g` with `exp ∘ g` integrable;
 * `TauCeti.integrableExpSet_eq_univ_of_mem_Icc` — a bounded real statistic has exponential
@@ -87,9 +87,10 @@ theorem integrable_exp_mul_of_ge [IsFiniteMeasure μ] (t b : ℝ) (ht : t ≤ 0)
     (neg_nonneg.mpr ht) hX.neg (hb.mono fun _ hω ↦ neg_le_neg hω)
   simpa only [neg_mul_neg] using h
 
-/-- For a statistic bounded below, every negative rate lies in the interior of the
-exponential-integrability domain, so that Mathlib's analyticity and differentiation results for
-`ProbabilityTheory.mgf` and `ProbabilityTheory.cgf` apply on `(-∞, 0)`. -/
+/-- Under a finite measure, for an almost everywhere measurable statistic that is almost everywhere
+bounded below, every negative rate lies in the interior of the exponential-integrability domain,
+so that Mathlib's analyticity and differentiation results for `ProbabilityTheory.mgf` and
+`ProbabilityTheory.cgf` apply on `(-∞, 0)`. -/
 theorem Iio_subset_interior_integrableExpSet [IsFiniteMeasure μ] (b : ℝ) (hX : AEMeasurable X μ)
     (hb : ∀ᵐ ω ∂μ, b ≤ X ω) :
     Set.Iio 0 ⊆ interior (integrableExpSet X μ) := by

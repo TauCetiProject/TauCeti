@@ -12,6 +12,8 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Probability.Moments.MGFAnalytic
+import TauCeti.Analysis.Convex.Integral
 
 /-!
 # Convexity of moment-generating functions
@@ -25,7 +27,9 @@ equations.
 We also prove continuity on closed intervals of exponential integrability, so that a negative
 exponential moment makes the cumulant-generating function tend to `0` at `0⁻`, and identify the
 right derivative at zero with the mean. The latter requires only a positive exponential moment,
-so it applies when zero is a boundary point of the integrability domain.
+so it applies when zero is a boundary point of the integrability domain. For an almost surely
+positive variable, the cumulant-generating function has positive derivative at every interior point
+of the integrability domain.
 -/
 
 public section
@@ -102,6 +106,17 @@ theorem tendsto_cgf_nhdsLT_zero [IsProbabilityMeasure μ] {a : ℝ} (ha : a < 0)
       (mem_of_superset (Ioo_mem_nhdsLT ha) Ioo_subset_Icc_self)
   have hcgf : cgf X μ = fun t ↦ log (mgf X μ t) := funext fun t ↦ by rw [cgf]
   simpa [hcgf] using hm.tendsto.log (by simp)
+
+/-- Under a probability measure, the cumulant-generating function of an almost surely positive
+variable has positive derivative at every interior point of the exponential-integrability domain:
+the derivative is the mean of the exponentially tilted law. -/
+theorem deriv_cgf_pos [IsProbabilityMeasure μ] (hX : ∀ᵐ ω ∂μ, 0 < X ω) {t : ℝ}
+    (ht : t ∈ interior (integrableExpSet X μ)) : 0 < deriv (cgf X μ) t := by
+  have hint := integrable_pow_mul_exp_of_mem_interior_integrableExpSet ht 1
+  simp only [pow_one] at hint
+  rw [deriv_cgf ht]
+  exact div_pos ((convex_Ioi 0).integral_mem_of_isOpen isOpen_Ioi
+    (hX.mono fun _ h ↦ mul_pos h (exp_pos _)) hint) (mgf_pos (interior_subset ht))
 
 /-- If the random variable is integrable and has an exponential moment at a positive rate,
 the right derivative of its moment-generating function at zero is its mean. This does not
