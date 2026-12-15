@@ -50,6 +50,8 @@ One below the supremum of a directed family of submodules lies below a single me
   ideal multiple is controlled by a finitely generated submodule of the relevant piece.
 * `Submodule.FG.exists_le_of_le_iSup`: a finitely generated submodule below a directed supremum
   lies below one member.
+* `Submodule.fg_comap_subtype_iff`: the pullback of `N` into a submodule `P` is finitely
+  generated exactly when `P ⊓ N` is.
 * `TauCeti.instModuleFiniteToAddSubgroup`: a finitely generated `ℤ`-submodule stays finitely
   generated when read as an additive subgroup.
 -/
@@ -173,6 +175,10 @@ theorem FG.exists_le_of_le_iSup {ι : Type*} [Nonempty ι] {N : ι → Submodule
     ((fg_iff_compact A).1 hA) (Set.range N) (Set.range_nonempty N) hN.directedOn_range
     (by rwa [sSup_range])
   exact ⟨i, hi⟩
+
+/-- The pullback of `N` into a submodule `P` is finitely generated exactly when `P ⊓ N` is. -/
+theorem fg_comap_subtype_iff {P N : Submodule R M} : (N.comap P.subtype).FG ↔ (P ⊓ N).FG := by
+  rw [← fg_map_iff P.subtype P.injective_subtype, map_comap_subtype]
 
 end Semiring
 

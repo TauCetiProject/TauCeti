@@ -15,6 +15,7 @@ import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.RingTheory.Coherent.Bezout
 import TauCeti.RingTheory.Flat.TorsionFree
 
@@ -92,18 +93,15 @@ theorem Submodule.FG.inf_of_valuationRing {N : Type*} [AddCommGroup N] [Module R
   have := Module.finitePresentation_of_projective R ↥(S ⊔ T)
   have : Module.IsCoherent R ↥(S ⊔ T) := TauCeti.IsCoherentRing.isCoherent_of_finitePresentation
   have hS' : (S.comap (S ⊔ T).subtype).FG :=
-    fg_of_fg_map_injective _ (S ⊔ T).injective_subtype <| by
-      rwa [map_comap_subtype, inf_eq_right.2 le_sup_left]
+    fg_comap_subtype_iff.2 <| by rwa [inf_eq_right.2 le_sup_left]
   have hT' : (T.comap (S ⊔ T).subtype).FG :=
-    fg_of_fg_map_injective _ (S ⊔ T).injective_subtype <| by
-      rwa [map_comap_subtype, inf_eq_right.2 le_sup_right]
+    fg_comap_subtype_iff.2 <| by rwa [inf_eq_right.2 le_sup_right]
   have := Module.IsCoherent.of_fg_submodule hS'
   have := Module.IsCoherent.of_fg_submodule hT'
   have h := (isCoherent_iff_fg (K := S.comap (S ⊔ T).subtype ⊓ T.comap (S ⊔ T).subtype)).1
     inferInstance
   rw [← comap_inf] at h
-  have h' := h.map (S ⊔ T).subtype
-  rwa [map_comap_subtype, inf_eq_right.2 (le_trans inf_le_left le_sup_left)] at h'
+  rwa [fg_comap_subtype_iff, inf_eq_right.2 (le_trans inf_le_left le_sup_left)] at h
 
 /-- Over a valuation ring, for finitely generated submodules `S` and `T` of a torsion-free module,
 the quotient `S ⧸ (S ⊓ T)` is finitely presented. -/
@@ -116,8 +114,6 @@ theorem Submodule.finitePresentation_quotient_comap_subtype_of_valuationRing {N 
   have : Module.Finite R S := .of_fg hS
   have := Module.finitePresentation_of_projective R S
   have : Module.IsCoherent R S := TauCeti.IsCoherentRing.isCoherent_of_finitePresentation
-  have : Module.Finite R (T.comap S.subtype) := .of_fg <|
-    fg_of_fg_map_injective _ S.injective_subtype <| by
-      rw [map_comap_subtype]
-      exact hS.inf_of_valuationRing hT
+  have : Module.Finite R (T.comap S.subtype) :=
+    .of_fg <| fg_comap_subtype_iff.2 <| hS.inf_of_valuationRing hT
   infer_instance
