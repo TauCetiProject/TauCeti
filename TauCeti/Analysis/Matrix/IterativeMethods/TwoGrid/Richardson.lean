@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Two-grid convergence in the energy norm with Richardson smoothing
@@ -43,12 +44,23 @@ open Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
-/-- The smoothing factor of Richardson's iteration: for positive semidefinite `A` and `Q`,
-`‖Q^{1/2} A^{1/2} (I − ‖A‖⁻¹ A)^ν‖² ≤ ‖Q‖ η₀(2ν) ‖A‖`. -/
-private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le {A Q : Matrix n n 𝕜} (hA : A.PosSemidef)
-    (hQ : Q.PosSemidef) (ν : ℕ) :
+/-- The smoothing factor of Richardson's iteration:
+`‖Q^{1/2} A^{1/2} (I − ‖A‖⁻¹ A)^ν‖² ≤ ‖Q‖ η₀(2ν) ‖A‖`. The left side is `0` unless `A` and `Q` are
+positive semidefinite. -/
+private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) (ν : ℕ) :
     ‖CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ^ 2 ≤
       ‖Q‖ * (richardsonEta (2 * ν) * ‖A‖) := by
+  have hη := (richardsonEta_pos (2 * ν)).le
+  by_cases hA : A.PosSemidef
+  swap
+  · rw [CFC.sqrt, CFC.sqrt, cfcₙ_apply_of_not_predicate A (mt nonneg_iff_posSemidef.1 hA),
+      mul_zero, zero_mul, norm_zero, zero_pow two_ne_zero]
+    positivity
+  by_cases hQ : Q.PosSemidef
+  swap
+  · rw [CFC.sqrt, cfcₙ_apply_of_not_predicate Q (mt nonneg_iff_posSemidef.1 hQ), zero_mul,
+      zero_mul, norm_zero, zero_pow two_ne_zero]
+    positivity
   set L := CFC.sqrt A
   set R := CFC.sqrt Q
   set S := (1 : Matrix n n 𝕜) - (‖A‖⁻¹ : ℝ) • A
@@ -141,7 +153,7 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hX' (ν : ℕ) : ‖CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ≤
       √(C_A * richardsonEta (2 * ν)) := by
     refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
-    refine (norm_sqrt_mul_sqrt_mul_pow_sq_le hpd.posSemidef hQ ν).trans ?_
+    refine (norm_sqrt_mul_sqrt_mul_pow_sq_le A Q ν).trans ?_
     have := (richardsonEta_pos (2 * ν)).le
     nlinarith
   have hC : 0 ≤ C_A := (mul_nonneg (norm_nonneg _) (norm_nonneg _)).trans hA
