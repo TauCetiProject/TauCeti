@@ -660,8 +660,8 @@ theorem restrictedGramDeviation_le_coherenceFunction {A : Matrix m ι ℝ} {s : 
   set B := A.submatrix id (Subtype.val : S → ι)
   -- The Gram matrix of the columns in `S` has the inner products of the columns as entries.
   have hgram (j k : S) : (Bᵀ * B) j k = ⟪A.designCol j, A.designCol k⟫ := by
-    rw [Matrix.mul_apply]
-    simp [B, PiLp.inner_apply, designCol_apply, mul_comm]
+    rw [designCol_def, designCol_def, ← conjTranspose_eq_transpose_of_trivial]
+    exact (inner_matrix_col_col B B j k).symm
   have hentry (j k : S) :
       ‖(Bᵀ * B - 1 : Matrix S S ℝ) j k‖ =
         if (j : ι) = k then 0 else ‖⟪A.designCol j, A.designCol k⟫‖ := by
