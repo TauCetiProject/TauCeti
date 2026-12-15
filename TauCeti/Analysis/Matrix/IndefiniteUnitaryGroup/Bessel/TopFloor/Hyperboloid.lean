@@ -39,7 +39,7 @@ Given `k₀ ∈ κ`, a measure `μ` on `U(κ)`, and `Γ : ℝ`, `TauCeti.hyperbo
 image of `TauCeti.floorChartDensity ϱ κ l c dc` under `c ↦ (floorChart ϱ k₀ l c)⁻¹`. On the top
 floor `l = ϱ`, for any s-finite inversion-invariant measure `μ` on `U(κ)`, the orbit map
 `σ ↦ σ⁻¹ z` carries `floorChartLaw ϱ k₀ ϱ ∗ₘ (splitInclusion ϱ 1)_* μ` to
-`hyperboloidMeasure ϱ k₀ μ (-1)` (`TauCeti.map_inv_mulVec_single_z_floorChartLaw_top`).
+`hyperboloidMeasure ϱ k₀ μ (-1)` (`TauCeti.map_inv_mulVec_single_z_floorChartLaw_top_mconv`).
 
 ## Main definitions and results
 
@@ -48,9 +48,10 @@ floor `l = ϱ`, for any s-finite inversion-invariant measure `μ` on `U(κ)`, th
   `TauCeti.lintegral_hyperboloidMeasure`: polar-coordinate parametrization, radial density, and
   measure on the hyperboloid `h(v, v) = Γ`.
 * `TauCeti.floorChartDensity`, `TauCeti.floorChartLaw`, `TauCeti.continuousOn_floorChart`,
-  `TauCeti.measurable_floorChart`, `TauCeti.lintegral_floorChartLaw`: floor chart densities and
-  laws `L_l` on `G₁`.
-* `TauCeti.map_inv_mulVec_single_z_floorChartLaw_top`: orbit law of
+  `TauCeti.measurable_floorChart`, `TauCeti.injOn_floorChart_top`,
+  `TauCeti.injOn_floorChart_of_lt`, `TauCeti.lintegral_floorChartLaw`: floor chart densities,
+  regularity, injectivity, and laws `L_l` on `G₁`.
+* `TauCeti.map_inv_mulVec_single_z_floorChartLaw_top_mconv`: orbit law of
   `L_ϱ ∗ₘ (splitInclusion ϱ 1)_* μ`.
 
 ## Provenance
@@ -140,10 +141,17 @@ theorem star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint {ϱ :
     rw [Matrix.star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup u.property x x]
     simp only [x, Pi.star_single, single_dotProduct, Pi.single_eq_same, Complex.star_def,
       Complex.conj_ofReal, ← sq, ← Complex.ofReal_pow, Real.sq_sqrt hΓ]
-  have hsum : (∑ i : κ, ((√(Γ + ‖c‖ ^ 2) : ℝ) : ℂ) * (starRingEnd ℂ) ((u : Matrix κ κ ℂ) i k₀) *
-      (((√(Γ + ‖c‖ ^ 2) : ℝ) : ℂ) * (u : Matrix κ κ ℂ) i k₀)) = ((Γ + ‖c‖ ^ 2 : ℝ) : ℂ) := by
-    simpa [dotProduct, x, Matrix.mulVec_single, mul_comm] using hunit
-  simp [dotProduct, mulVec, Fintype.sum_sum_type, Matrix.one_apply, Complex.conj_mul', hsum]
+  have hblock : star (hyperboloidPoint ϱ k₀ Γ (c, u)) ⬝ᵥ
+      splitGram ϱ (middleGram 1) *ᵥ hyperboloidPoint ϱ k₀ Γ (c, u) =
+      star ((u : Matrix κ κ ℂ) *ᵥ x) ⬝ᵥ ((u : Matrix κ κ ℂ) *ᵥ x) - star c * c := by
+    have hmul : (u : Matrix κ κ ℂ) *ᵥ x =
+        fun i ↦ ((√(Γ + ‖c‖ ^ 2) : ℝ) : ℂ) * (u : Matrix κ κ ℂ) i k₀ := by
+      ext i; simp [x, Matrix.mulVec_single, mul_comm]
+    rw [hmul]
+    simp [hyperboloidPoint, dotProduct, mulVec, Fintype.sum_sum_type, Matrix.one_apply,
+      sub_eq_add_neg]
+  rw [hblock, hunit, Complex.star_def, Complex.conj_mul', Complex.ofReal_add, Complex.ofReal_pow,
+    add_sub_cancel_right]
 
 /-- The radial density `1_{0 < Γ + ‖c‖²} (2 π^k (Γ + ‖c‖²)^{k-1} / (k - 1)!)` of the hyperboloid
 `h(v, v) = Γ` on `ℂ`, where `k = Fintype.card κ`. -/
@@ -184,7 +192,7 @@ theorem hyperboloidDensity_neg (κ : Type*) [Fintype κ] (Γ : ℝ) (c : ℂ) :
   simp [hyperboloidDensity]
 
 /-- `hyperboloidDensity` vanishes when `Γ + ‖c‖² ≤ 0`. -/
-theorem hyperboloidDensity_eq_zero_of_le (κ : Type*) [Fintype κ] {Γ : ℝ} {c : ℂ}
+theorem hyperboloidDensity_eq_zero_of_nonpos (κ : Type*) [Fintype κ] {Γ : ℝ} {c : ℂ}
     (h : Γ + ‖c‖ ^ 2 ≤ 0) : hyperboloidDensity κ Γ c = 0 := by
   simp [hyperboloidDensity, not_lt.2 h]
 
@@ -242,7 +250,7 @@ theorem floorChartDensity_of_lt (ϱ : ℕ) (κ : Type*) [Fintype κ] {l : ℕ} (
   simp [floorChartDensity, hl]
 
 /-- On and above the top floor (`ϱ ≤ l`), `floorChartDensity` is `hyperboloidDensity κ (-1)`. -/
-theorem floorChartDensity_of_le (ϱ : ℕ) (κ : Type*) [Fintype κ] {l : ℕ} (hl : ϱ ≤ l) (c : ℂ) :
+theorem floorChartDensity_of_ge (ϱ : ℕ) (κ : Type*) [Fintype κ] {l : ℕ} (hl : ϱ ≤ l) (c : ℂ) :
     floorChartDensity ϱ κ l c = hyperboloidDensity κ (-1) c := by
   simp [floorChartDensity, not_lt.2 hl]
 
@@ -301,7 +309,9 @@ theorem continuousOn_floorChart (ϱ : ℕ) (k₀ : κ) (l : ℕ) :
         fun c ↦ if j = .inl ⟨l, hlt⟩ then if i = .inr (.inr ⟨l, hlt⟩) then c.val else 0
           else if j = .inr (.inr ⟨l, hlt⟩) then if i = .inl ⟨l, hlt⟩ then (star c.val)⁻¹ else 0
           else (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j :=
-      funext fun c ↦ floorChart_of_lt_entry ϱ k₀ hlt c.property i j
+      funext fun c ↦ by
+        simpa only [Set.domRestrict_apply, Function.comp_apply] using
+          floorChart_of_lt_entry ϱ k₀ hlt c.property i j
     rw [hfun]
     split_ifs <;> try exact continuous_const
     · exact continuous_subtypeVal
@@ -335,6 +345,24 @@ instance sFinite_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
   unfold floorChartLaw
   infer_instance
 
+/-- On `{c | 1 < ‖c‖}`, the top-floor chart `floorChart ϱ k₀ ϱ` is injective. -/
+theorem injOn_floorChart_top (ϱ : ℕ) (k₀ : κ) :
+    Set.InjOn (floorChart ϱ k₀ ϱ) {c : ℂ | 1 < ‖c‖} := by
+  intro c₁ hc₁ c₂ hc₂ h
+  rw [← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₁),
+    ← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₂), h]
+
+/-- For `l < ϱ`, the lower-floor chart `floorChart ϱ k₀ l` is injective on `ℂ \ {0}`. -/
+theorem injOn_floorChart_of_lt (ϱ : ℕ) (k₀ : κ) {l : ℕ} (hlt : l < ϱ) :
+    Set.InjOn (floorChart ϱ k₀ l) ({0}ᶜ : Set ℂ) := by
+  intro c₁ hc₁ c₂ hc₂ h
+  have hentry (c : ℂ) (hc : c ≠ 0) :
+      ((floorChart ϱ k₀ l c : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
+          (.inr (.inr ⟨l, hlt⟩)) (.inl ⟨l, hlt⟩) = c := by
+    simp [floorChart_of_lt_entry ϱ k₀ hlt hc]
+  rw [← hentry c₁ hc₁, ← hentry c₂ hc₂, h]
+
 /-- Integral formula for `floorChartLaw` (for any nonnegative function `g`, without measurability
 assumptions). -/
 theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
@@ -356,33 +384,23 @@ theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
     simp [lintegral_mul_const _ (measurable_floorChartDensity ϱ κ l), floorChart_of_gt k₀ _ hgt]
   · have hs : IsOpen {c : ℂ | 1 < ‖c‖} := isOpen_lt continuous_const continuous_norm
     have := hs.polishSpace
-    refine lintegral_map_withDensity_of_injOn hs.measurableSet
+    exact lintegral_map_withDensity_of_injOn hs.measurableSet
       (measurable_floorChartDensity ϱ κ ϱ) hfin
       (fun c hc ↦ by
-        rw [floorChartDensity_of_le ϱ κ le_rfl]
-        exact hyperboloidDensity_eq_zero_of_le κ
+        rw [floorChartDensity_of_ge ϱ κ le_rfl]
+        exact hyperboloidDensity_eq_zero_of_nonpos κ
           (by nlinarith [not_lt.1 (by simpa using hc : ¬ 1 < ‖c‖), norm_nonneg c]))
-      (measurable_inv.comp (measurable_floorChart ϱ k₀ ϱ)) ?_ g
-    intro c₁ hc₁ c₂ hc₂ h
-    have heq : floorChart ϱ k₀ ϱ c₁ = floorChart ϱ k₀ ϱ c₂ := inv_injective h
-    rw [← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₁),
-      ← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₂), heq]
+      (measurable_inv.comp (measurable_floorChart ϱ k₀ ϱ))
+      (inv_injective.injOn.comp (injOn_floorChart_top ϱ k₀) (Set.mapsTo_univ _ _)) g
   · have hs : IsOpen ({0}ᶜ : Set ℂ) := isOpen_compl_singleton
     have := hs.polishSpace
-    refine lintegral_map_withDensity_of_injOn hs.measurableSet
+    exact lintegral_map_withDensity_of_injOn hs.measurableSet
       (measurable_floorChartDensity ϱ κ l) hfin
       (fun c hc ↦ by
         rw [Set.mem_compl_iff, Set.mem_singleton_iff, not_not] at hc
         subst hc; rw [floorChartDensity_of_lt ϱ κ hlt, eNorm_zero, zero_pow (by omega)])
-      (measurable_inv.comp (measurable_floorChart ϱ k₀ l)) ?_ g
-    intro c₁ hc₁ c₂ hc₂ h
-    have heq : floorChart ϱ k₀ l c₁ = floorChart ϱ k₀ l c₂ := inv_injective h
-    have hentry (c : ℂ) (hc : c ≠ 0) :
-        ((floorChart ϱ k₀ l c : GL (BesselIndex ϱ κ) ℂ) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
-            (.inr (.inr ⟨l, hlt⟩)) (.inl ⟨l, hlt⟩) = c := by
-      simp [floorChart_of_lt_entry ϱ k₀ hlt hc]
-    rw [← hentry c₁ hc₁, ← hentry c₂ hc₂, heq]
+      (measurable_inv.comp (measurable_floorChart ϱ k₀ l))
+      (inv_injective.injOn.comp (injOn_floorChart_of_lt ϱ k₀ hlt) (Set.mapsTo_univ _ _)) g
 
 /-- On `1 ≤ ‖-c‖`, `(w_ϱ(-c)⁻¹ ι(h⁻¹))⁻¹ z` equals `hyperboloidPoint ϱ k₀ (-1) (c, h)`. -/
 private theorem floorChart_top_inv_mul_splitInclusion_inv_mulVec_z (ϱ : ℕ) (k₀ : κ) {c : ℂ}
@@ -394,17 +412,17 @@ private theorem floorChart_top_inv_mul_splitInclusion_inv_mulVec_z (ϱ : ℕ) (k
       hyperboloidPoint ϱ k₀ (-1) (c, h) := by
   rw [floorChart_top_of_one_le k₀ hc]
   simp only [_root_.mul_inv_rev, inv_inv, map_inv, Subgroup.coe_mul, Units.val_mul,
-    ← mulVec_mulVec, splitBoost_mulVec_single_z]
+    ← mulVec_mulVec, splitBoost_mulVec_single_z, mulVec_sub]
+  rw [Matrix.mulVec_single, Matrix.mulVec_single]
   ext j
   rcases j with _ | (i | ⟨⟩) | _ <;>
-    simp [coe_splitInclusion, hyperboloidPoint, mulVec, dotProduct, Pi.single_apply, mul_comm,
-      neg_add_eq_sub]
+    simp [coe_splitInclusion, hyperboloidPoint, neg_add_eq_sub]
 
 /-- **Top-floor chart law on the hyperboloid `h(v, v) = -1`.** For any s-finite
 inversion-invariant measure `μ` on `U(κ)`, pushing
 `floorChartLaw ϱ k₀ ϱ ∗ₘ (splitInclusion ϱ 1)_* μ` forward by `σ ↦ σ⁻¹ z` gives
 `hyperboloidMeasure ϱ k₀ μ (-1)`. -/
-theorem map_inv_mulVec_single_z_floorChartLaw_top (ϱ : ℕ) (k₀ : κ)
+theorem map_inv_mulVec_single_z_floorChartLaw_top_mconv (ϱ : ℕ) (k₀ : κ)
     [MeasurableSpace (unitaryGroup κ ℂ)] [OpensMeasurableSpace (unitaryGroup κ ℂ)]
     [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
     [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
@@ -430,18 +448,15 @@ theorem map_inv_mulVec_single_z_floorChartLaw_top (ϱ : ℕ) (k₀ : κ)
     lintegral_floorChartLaw ϱ k₀ ϱ, ← lintegral_neg_eq_self]
   refine lintegral_congr fun c ↦ ?_
   rw [lintegral_map (f := fun y ↦ f (orbit ((floorChart ϱ k₀ ϱ (-c))⁻¹ * y)))
-    ((hf.comp horbit_meas).comp (measurable_const_mul _)) hinc_meas]
-  have hinv_int : ∫⁻ h, f (orbit ((floorChart ϱ k₀ ϱ (-c))⁻¹ * splitInclusion ϱ 1 h)) ∂μ =
-      ∫⁻ h, f (orbit ((floorChart ϱ k₀ ϱ (-c))⁻¹ * splitInclusion ϱ 1 h⁻¹)) ∂μ := by
-    conv_lhs => rw [← Measure.map_inv_eq_self μ]
-    exact lintegral_map'
-      (((hf.comp horbit_meas).comp (measurable_const_mul _)).comp hinc_meas).aemeasurable
-      μ.aemeasurable_inv
-  rw [hinv_int, floorChartDensity_of_le ϱ κ le_rfl (-c), hyperboloidDensity_neg]
+    ((hf.comp horbit_meas).comp (measurable_const_mul _)) hinc_meas,
+    ← Measure.lintegral_inv_eq_self_of_aemeasurable
+      (f := fun h ↦ f (orbit ((floorChart ϱ k₀ ϱ (-c))⁻¹ * splitInclusion ϱ 1 h)))
+      (((hf.comp horbit_meas).comp (measurable_const_mul _)).comp hinc_meas).aemeasurable,
+    floorChartDensity_of_ge ϱ κ le_rfl (-c), hyperboloidDensity_neg]
   by_cases hc : 0 < -1 + ‖c‖ ^ 2
   · have hc_neg : 1 ≤ ‖-c‖ := by
       rw [norm_neg]; nlinarith [norm_nonneg c]
     simp_rw [orbit, floorChart_top_inv_mul_splitInclusion_inv_mulVec_z ϱ k₀ hc_neg]
-  · simp [hyperboloidDensity_eq_zero_of_le κ (not_lt.1 hc)]
+  · simp [hyperboloidDensity_eq_zero_of_nonpos κ (not_lt.1 hc)]
 
 end TauCeti

@@ -71,9 +71,10 @@ compact.
   negated measure with inversion or negation recovers the original pushforward.
 * `Measure.ae_inv_mem_preimage`, `Measure.ae_neg_mem_preimage`: a full-mass set reflects to a
   full-mass set for the inverted or negated measure.
-* `Measure.aemeasurable_inv`, `Measure.aemeasurable_neg`: an inversion- or negation-invariant
-  measure makes inversion or negation almost everywhere measurable without requiring
-  `MeasurableInv` or `MeasurableNeg`.
+* `Measure.aemeasurable_inv`, `Measure.aemeasurable_neg`,
+  `Measure.lintegral_inv_eq_self_of_aemeasurable`, `Measure.lintegral_neg_eq_self_of_aemeasurable`:
+  an inversion- or negation-invariant measure makes inversion or negation almost everywhere
+  measurable and invariant under `lintegral` without requiring `MeasurableInv` or `MeasurableNeg`.
 * `Measure.isInvInvariant_restrict`, `Measure.isNegInvariant_restrict`,
   `Measure.isInvInvariant_withDensity`, `Measure.isNegInvariant_withDensity`: restriction to a
   symmetric set and an even density preserve inversion or negation invariance.
@@ -462,6 +463,19 @@ theorem aemeasurable_inv {G : Type*} [Inv G] [MeasurableSpace G]
     [MeasurableSingletonClass G] (μ : Measure G) [μ.IsInvInvariant] :
     AEMeasurable (Inv.inv : G → G) μ :=
   aemeasurable_of_map_eq_self (map_inv_eq_self μ)
+
+/-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`,
+`∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
+`MeasurableInv G`. -/
+@[to_additive /-- For a negation-invariant measure `μ` on a `MeasurableSingletonClass`,
+`∫⁻ x, f (-x) ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
+`MeasurableNeg G`. -/]
+theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] {μ : Measure G} [μ.IsInvInvariant] {f : G → ℝ≥0∞}
+    (hf : AEMeasurable f μ) : ∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ := by
+  have h := lintegral_map' (μ := μ) (by rwa [map_inv_eq_self μ]) μ.aemeasurable_inv
+  rw [map_inv_eq_self μ] at h
+  exact h.symm
 
 section InvolutiveInv
 
