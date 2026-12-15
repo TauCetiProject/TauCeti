@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Induction
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction
-public import TauCeti.RingTheory.Morita.Corner.Induction.Decomposition
 
 /-!
 # The divided-power decomposition of cyclotomic induction
@@ -22,8 +21,8 @@ For homogeneous parameters the decomposition is graded once the copies are shift
 induction with a final block of `m` strands of colour `i` is the direct sum, over the Artin
 monomials `a` on `m` variables, of the normalized divided-power induction `Fᵢ^(m)` shifted by
 `dᵢ(choose(m, 2) - 2|a|)`. These shifts are the exponents of the quantum factorial `[m]ᵢ!`, which
-replaces `m!` on classes. The matrix units are homogeneous of opposite degrees, so the splitting
-of the induced module detects degrees componentwise
+replaces `m!` on classes. The matrix units `gₐ` are homogeneous, so the splitting of the induced
+module detects degrees componentwise
 (`IsIdempotentElem.mem_gradedInductionObj_piece_iff_forall_piEquiv_mem`). Identifying the
 `m`-fold composite of the functors `Fᵢ` with induction along `mαᵢ` is not done here.
 
@@ -61,7 +60,7 @@ variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k
 `exists_concat_mul_eq_ite_and_sum_mul_eq_concatIdempotent`, compressed to the fixed-content
 corner, in the form used by `IsIdempotentElem.Induction.piEquiv`: they split the concatenation
 idempotent into the divided-power idempotent, the `tₐ` intertwine the two induction maps, and
-`gₐ`, `tₐ` have opposite degrees `±dᵢ(2|a| - m(m-1))`. -/
+`gₐ` has degree `dᵢ(2|a| - m(m-1))`. -/
 private theorem exists_corner_mul_eq_ite_and_sum_mul_eq_contentConcatIdempotent :
     ∃ g t : ArtinExponent (Finsupp.single i m).degree →
         (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
@@ -75,11 +74,9 @@ private theorem exists_corner_mul_eq_ite_and_sum_mul_eq_contentConcatIdempotent 
           (Finsupp.single i m).degree β (Finsupp.single i m)) x).val =
         (RingHomClass.toRingHom (contentDividedPowerInductionMap P Λ β i m) x).val * t a) ∧
       (∀ a, g a ∈ contentGradedPiece P Λ (β + Finsupp.single i m) ((A.symmetrizer i : ℤ) *
-        (2 * ∑ r, (a r : ℤ) - 2 * (Finsupp.single i m).degree.choose 2))) ∧
-      ∀ a, t a ∈ contentGradedPiece P Λ (β + Finsupp.single i m) (-((A.symmetrizer i : ℤ) *
         (2 * ∑ r, (a r : ℤ) - 2 * (Finsupp.single i m).degree.choose 2))) := by
   classical
-  obtain ⟨g, t, -, -, htg, hgt, hcomm, hgdeg, htdeg⟩ :=
+  obtain ⟨g, t, -, -, htg, hgt, hcomm, hgdeg, -⟩ :=
     exists_concat_mul_eq_ite_and_sum_mul_eq_concatIdempotent P Λ β i m
   let C := (isIdempotentElem_mkAlgHom_contentIdempotent
     (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
@@ -90,8 +87,7 @@ private theorem exists_corner_mul_eq_ite_and_sum_mul_eq_contentConcatIdempotent 
   let T a := concat P Λ β.degree (Finsupp.single i m).degree
     (mkAlgHom (QuiverHeckeAlgebra.contentIdempotent β) ⊗ₜ[k] t a)
   refine ⟨fun a ↦ C (G a), fun a ↦ C (T a), fun a b ↦ ?_, ?_, fun a x ↦ ?_,
-    fun a ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ (hgdeg a),
-    fun a ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ (htdeg a)⟩
+    fun a ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ (hgdeg a)⟩
   · simpa only [map_mul, apply_ite, map_zero, C, G, T,
       compressAlgHom_dividedPowerConcatIdempotent] using congrArg C (htg a b)
   · simpa only [map_sum, map_mul, C, G, T, ← contentConcatIdempotent_def] using congrArg C hgt
@@ -118,7 +114,7 @@ theorem exists_linearEquiv_pi_dividedPowerInductionFunctor :
           (P := P) (n := β.degree) (Λ := Λ) β).Corner) (u : N ⟶ N') x a,
         E N' ((inductionFunctor P Λ β (Finsupp.single i m)).map u x) a =
           (dividedPowerInductionFunctor P Λ β i m).map u (E N x a) := by
-  obtain ⟨g, t, htg', hgt', hcomm', -, -⟩ :=
+  obtain ⟨g, t, htg', hgt', hcomm', -⟩ :=
     exists_corner_mul_eq_ite_and_sum_mul_eq_contentConcatIdempotent P Λ β i m
   exact ⟨fun N ↦ IsIdempotentElem.Induction.piEquiv htg' hgt' hcomm' (N := N),
     fun N N' u x a ↦ IsIdempotentElem.Induction.piEquiv_map htg' hgt' hcomm' u.hom x a⟩
@@ -147,7 +143,7 @@ theorem exists_iso_directSumObj_gradedDividedPowerInductionFunctor :
       ∀ (N N' : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree) β)) (u : N ⟶ N') x a,
         (E N').hom.hom (((gradedInductionFunctor P Λ β (Finsupp.single i m)).map u).hom x) a =
           ((gradedDividedPowerInductionFunctor P Λ β i m).map u).hom ((E N).hom.hom x a) := by
-  obtain ⟨g, t, htg', hgt', hcomm', hG, hT⟩ :=
+  obtain ⟨g, t, htg', hgt', hcomm', hG⟩ :=
     exists_corner_mul_eq_ite_and_sum_mul_eq_contentConcatIdempotent P Λ β i m
   refine ⟨fun N ↦ isoMk ((IsIdempotentElem.Induction.piEquiv htg' hgt' hcomm' (N := N)).trans
     (DirectSum.linearEquivFunOnFintype _ _ _).symm)
@@ -157,7 +153,7 @@ theorem exists_iso_directSumObj_gradedDividedPowerInductionFunctor :
     fun N N' u x a ↦ ?_⟩
   · refine (IsIdempotentElem.mem_gradedInductionObj_piece_iff_forall_piEquiv_mem _ _ _ _ _
       (contentDividedPowerConcatIdempotent_mem_contentGradedPiece P Λ β i m) _
-      (fun _ _ hx ↦ contentDividedPowerInductionMap_mem_grading P Λ β i m hx) N hG hT htg' hgt'
+      (fun _ _ hx ↦ contentDividedPowerInductionMap_mem_grading P Λ β i m hx) N hG htg' hgt'
       hcomm' x).trans ?_
     rw [InternalGrading.directSum_piece, InternalGrading.mem_directSumPiece_iff]
     refine forall_congr' fun a ↦ ?_

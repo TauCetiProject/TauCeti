@@ -32,11 +32,12 @@ gradings gives ungraded induction `IsIdempotentElem.Induction.functor`.
 
 Right multiplication by a homogeneous intertwiner `z` of degree `d`, `be ⊗ n ↦ bez ⊗ n`, raises
 degrees by `d`. Consequently a matrix-unit splitting `Be ⊗_A N ≃ (Bf ⊗_A N)^ι`
-(`IsIdempotentElem.Induction.piEquiv`) by homogeneous matrix units detects degrees
-componentwise, up to the degrees of the matrix units. This makes such splittings, for instance
+(`IsIdempotentElem.Induction.piEquiv`) along homogeneous matrix units `gₐ` detects degrees
+componentwise, up to the degrees of the `gₐ`. This makes such splittings, for instance
 the divided-power splittings of quiver Hecke algebras, graded direct-sum decompositions.
 
-No flatness, finiteness or field hypothesis is used.
+No flatness, finiteness or field hypothesis is used on the algebras or modules; the matrix-unit
+splittings are indexed by a finite type.
 
 ## Main definitions
 
@@ -442,6 +443,21 @@ attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTow
 variable {f : B} (hf : IsIdempotentElem f) (hf₀ : f ∈ ℬ 0) (ψ : A →ₐ[k] hf.Corner)
   (hψ : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → ψ a ∈ hf.grading ℬ i) (N : GradedModuleCat.{v} 𝒜)
 
+/-- Right multiplication `be ⊗ n ↦ bez ⊗ n` by an intertwiner `z` of degree `d` is homogeneous of
+degree `d` between graded induced modules. -/
+private theorem isHomogeneous_mapCorner {z : B} {d : ℤ} (hzd : z ∈ ℬ d)
+    (hz : ∀ a, (RingHomClass.toRingHom φ a).val * z = z * (RingHomClass.toRingHom ψ a).val) :
+    LinearMap.IsHomogeneous
+      (Induction.mapCorner he (RingHomClass.toRingHom φ) hf (RingHomClass.toRingHom ψ) z hz)
+      (he.gradedInductionObj he₀ φ hφ N).grading.piece
+      (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece d :=
+  he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ N
+    (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece
+    (Induction.mapCorner he (RingHomClass.toRingHom φ) hf (RingHomClass.toRingHom ψ) z hz) d
+    fun {p q b n} hb hn ↦ by
+      rw [Induction.mapCorner_tmul, add_right_comm]
+      exact hf.tmul_mem_gradedInductionObj_piece hf₀ ψ hψ N (SetLike.mul_mem_graded hb hzd) hn
+
 /-- Right multiplication `be ⊗ n ↦ bez ⊗ n` by an intertwiner `z` of degree `d` raises degrees of
 graded induced modules by `d`. -/
 theorem mapCorner_mem_gradedInductionObj_piece {z : B} {d : ℤ} (hzd : z ∈ ℬ d)
@@ -450,26 +466,21 @@ theorem mapCorner_mem_gradedInductionObj_piece {z : B} {d : ℤ} (hzd : z ∈ �
     (hx : x ∈ (he.gradedInductionObj he₀ φ hφ N).grading.piece p) :
     (Induction.mapCorner he (RingHomClass.toRingHom φ) hf (RingHomClass.toRingHom ψ) z hz x :
         hf.gradedInductionObj hf₀ ψ hψ N) ∈
-      (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece (p + d) := by
-  have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ N
-    (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece
-    (Induction.mapCorner he (RingHomClass.toRingHom φ) hf (RingHomClass.toRingHom ψ) z hz) d
-    fun {p q b n} hb hn ↦ by
-      rw [Induction.mapCorner_tmul, add_right_comm]
-      exact hf.tmul_mem_gradedInductionObj_piece hf₀ ψ hψ N (SetLike.mul_mem_graded hb hzd) hn
-  exact h.map_mem hx
+      (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece (p + d) :=
+  (isHomogeneous_mapCorner he he₀ φ hφ hf hf₀ ψ hψ N hzd hz).map_mem hx
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {g t : ι → B} {s : ι → ℤ}
-  (hg : ∀ a, g a ∈ ℬ (s a)) (ht : ∀ a, t a ∈ ℬ (-s a))
+  (hg : ∀ a, g a ∈ ℬ (s a))
   (htg : ∀ a b, t a * g b = if a = b then f else 0) (hgt : ∑ a, g a * t a = e)
   (hcomm : ∀ a x, t a * (RingHomClass.toRingHom φ x).val = (RingHomClass.toRingHom ψ x).val * t a)
 
-include hg ht in
+include hg in
 /-- **Degrees in a graded induced module are detected by a homogeneous matrix-unit splitting.**
-Let `e = ∑ₐ gₐ tₐ` with `tₐ g_b = δ_(ab) f`, `gₐ` homogeneous of degree `sₐ` and `tₐ` of degree
-`-sₐ`, the `tₐ` intertwining the two maps into the corners. Then `x ∈ Be ⊗_A N` has degree `p`
-exactly when each component `x gₐ ∈ Bf ⊗_A N` of its splitting
-(`IsIdempotentElem.Induction.piEquiv`) has degree `p + sₐ`. -/
+Let `e = ∑ₐ gₐ tₐ` with `tₐ g_b = δ_(ab) f`, `gₐ` homogeneous of degree `sₐ`, the `tₐ`
+intertwining the two maps into the corners. Then `x ∈ Be ⊗_A N` has degree `p` exactly when each
+component `x gₐ ∈ Bf ⊗_A N` of its splitting (`IsIdempotentElem.Induction.piEquiv`) has degree
+`p + sₐ`. No homogeneity of the `tₐ` is needed: the splitting is injective and homogeneous of
+degree `sₐ` in each coordinate, so it reflects degrees. -/
 theorem mem_gradedInductionObj_piece_iff_forall_piEquiv_mem {p : ℤ}
     (x : he.gradedInductionObj he₀ φ hφ N) :
     x ∈ (he.gradedInductionObj he₀ φ hφ N).grading.piece p ↔
@@ -479,11 +490,17 @@ theorem mem_gradedInductionObj_piece_iff_forall_piEquiv_mem {p : ℤ}
   refine ⟨fun hx a ↦ ?_, fun h ↦ ?_⟩
   · rw [Induction.piEquiv_apply]
     exact mapCorner_mem_gradedInductionObj_piece he he₀ φ hφ hf hf₀ ψ hψ N (hg a) _ hx
-  · rw [← (Induction.piEquiv (φ := RingHomClass.toRingHom φ) (ψ := RingHomClass.toRingHom ψ)
-      htg hgt hcomm).symm_apply_apply x, Induction.piEquiv_symm_apply]
-    refine sum_mem fun a _ ↦ ?_
-    simpa only [add_neg_cancel_right] using
-      mapCorner_mem_gradedInductionObj_piece hf hf₀ ψ hψ he he₀ φ hφ N (ht a) _ (h a)
+  · -- The degree-`p` component of `x` has the same coordinates as `x`, so it is `x`.
+    have hxp : (DirectSum.decompose (he.gradedInductionObj he₀ φ hφ N).grading.piece x p :
+        he.gradedInductionObj he₀ φ hφ N) = x :=
+      (Induction.piEquiv (φ := RingHomClass.toRingHom φ) (ψ := RingHomClass.toRingHom ψ)
+        htg hgt hcomm).injective <| funext fun a ↦ by
+          have ha := h a
+          rw [Induction.piEquiv_apply] at ha ⊢
+          rw [Induction.piEquiv_apply,
+            (isHomogeneous_mapCorner he he₀ φ hφ hf hf₀ ψ hψ N (hg a) _).map_decompose,
+            DirectSum.decompose_of_mem_same _ ha]
+    exact hxp ▸ SetLike.coe_mem _
 
 end Decomposition
 
