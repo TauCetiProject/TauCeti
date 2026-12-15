@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 import TauCeti.GroupTheory.Coxeter.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 
 /-!
 # The cohomological weight dictionary of higher Coleman theory
@@ -47,6 +48,22 @@ The main results are:
 * **A regular `κ + ρ` has at most one compatible stratum** for each theory
   (`TauCeti.plusCompatibleStrata_subsingleton`, `TauCeti.minusCompatibleStrata_subsingleton`),
   since the Weyl group acts freely on regular weights; a singular one may have several.
+* **The Kostant involution `w ↦ w₀,M w w₀` exchanges the two theories at a fixed weight**, for `w₀`
+  the longest element of `W`: `w₀,M w w₀ ∈ C_κ⁺` exactly when `w ∈ C_κ⁻`
+  (`TauCeti.mul_mul_longestElement_mem_plusCompatibleStrata_iff`). It sends `ℓ(w)` to
+  `d - ℓ(w)` (`TauCeti.length_mul_mul_longestElement_add_length`), where `d = |Φ_u|` is the
+  dimension of the flag variety `G / P`, so for a regular
+  `κ + ρ` the compatible strata `w⁺ ∈ C_κ⁺` and `w⁻ ∈ C_κ⁻` have `ℓ(w⁺) + ℓ(w⁻) = d`
+  (`TauCeti.length_add_length_eq_ncard_unipotentRoots`): the degree `ℓ⁺(w⁺) = ℓ(w⁺)` of the `+`
+  theory equals the degree `ℓ⁻(w⁻) = d - ℓ(w⁻)` of the `-` theory.
+* **Compatible strata exist** when `κ + ρ` is strictly dominant for `M`, in particular when `κ` is
+  `M`-dominant: then the minimality condition in `C_κ^±` is automatic
+  (`TauCeti.mem_minusCompatibleStrata_iff_of_forall_coroot'_pos`,
+  `TauCeti.mem_plusCompatibleStrata_iff_of_forall_coroot'_pos`), and moving `κ + ρ` into the
+  dominant chamber produces a compatible stratum (`TauCeti.minusCompatibleStrata_nonempty`,
+  `TauCeti.plusCompatibleStrata_nonempty`). If moreover `κ + ρ` is regular, there is exactly one
+  (`TauCeti.exists_minusCompatibleStrata_eq_singleton`,
+  `TauCeti.exists_plusCompatibleStrata_eq_singleton`).
 
 The formulas are stated on the real (or rational) weight space `M` of the root datum, where `ρ`
 lives; on the character lattice they agree with the lattice formulas of Boxer–Pilloni, the
@@ -253,6 +270,116 @@ theorem minusCompatibleStrata_serreDualWeight (κ : M) :
   ext w
   rw [mem_plusCompatibleStrata, mem_minusCompatibleStrata,
     serreDualWeight_add_weylVector hw₀ hmax, smul_neg, smul_smul]
+
+/-! ### The Kostant involution -/
+
+variable [P.flip.IsReduced]
+
+include hw₀ hmax in
+/-- **The Kostant involution exchanges the two theories at a fixed weight**: `w₀,M w w₀` is
+compatible with `κ` for the `+` supports exactly when `w` is compatible with `κ` for the `-`
+supports, where `w₀` is the longest element of `W`. -/
+theorem mul_mul_longestElement_mem_plusCompatibleStrata_iff :
+    w₀ * w * longestElement P b ∈ plusCompatibleStrata P b J w₀ κ ↔
+      w ∈ minusCompatibleStrata P b J κ := by
+  have hlong := isLongest_longestElement P b
+  have hinv : (w₀ * w * longestElement P b)⁻¹ * w₀ = longestElement P b * w⁻¹ := by
+    rw [mul_inv_rev, mul_inv_rev, longestElement_inv, mul_assoc, mul_assoc,
+      (weylCoxeterSystem P b).inv_eq_of_forall_length_le hw₀ hmax,
+      (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, mul_one]
+  rw [mem_plusCompatibleStrata, mem_minusCompatibleStrata, hinv, mul_smul]
+  refine and_congr ⟨fun h ↦ ?_, hlong.isMinimalCosetRep_inv_mul_mul hw₀ hmax⟩
+    ⟨fun h ↦ ?_, neg_smul_mem_dominantChamber_longestElement⟩
+  · have := hlong.isMinimalCosetRep_inv_mul_mul hw₀ hmax h
+    rwa [mul_assoc w₀ w, (weylCoxeterSystem P b).mul_mul_cancel_left_of_forall_length_le hw₀ hmax,
+      hlong.mul_mul_cancel_right] at this
+  · simpa [smul_smul_longestElement] using neg_smul_mem_dominantChamber_longestElement h
+
+include hw₀ hmax in
+/-- **The Kostant involution exchanges the two theories at a fixed weight**: `w₀,M w w₀` is
+compatible with `κ` for the `-` supports exactly when `w` is compatible with `κ` for the `+`
+supports, where `w₀` is the longest element of `W`. -/
+theorem mul_mul_longestElement_mem_minusCompatibleStrata_iff :
+    w₀ * w * longestElement P b ∈ minusCompatibleStrata P b J κ ↔
+      w ∈ plusCompatibleStrata P b J w₀ κ := by
+  rw [← mul_mul_longestElement_mem_plusCompatibleStrata_iff hw₀ hmax, mul_assoc w₀ w,
+    (weylCoxeterSystem P b).mul_mul_cancel_left_of_forall_length_le hw₀ hmax,
+    (isLongest_longestElement P b).mul_mul_cancel_right]
+
+include hw₀ hmax in
+/-- **The strata compatible with a regular weight for the two theories have complementary
+lengths.** If `κ + ρ` is regular, `w ∈ C_κ⁺` and `w' ∈ C_κ⁻`, then `ℓ(w) + ℓ(w') = d`, where
+`d = |Φ_u|` is the dimension of `G / P`: the degree `ℓ⁺(w) = ℓ(w)` attached to `w` equals the
+degree `ℓ⁻(w') = d - ℓ(w')` attached to `w'`. -/
+theorem length_add_length_eq_ncard_unipotentRoots (hreg : IsRegularWeight P (κ + weylVector P b))
+    {w' : P.weylGroup} (hw : w ∈ plusCompatibleStrata P b J w₀ κ)
+    (hw' : w' ∈ minusCompatibleStrata P b J κ) :
+    (weylCoxeterSystem P b).length w + (weylCoxeterSystem P b).length w' =
+      (unipotentRoots P b J).ncard := by
+  obtain rfl := plusCompatibleStrata_subsingleton hreg hw
+    ((mul_mul_longestElement_mem_plusCompatibleStrata_iff hw₀ hmax).mpr hw')
+  exact length_mul_mul_longestElement_add_length hw₀ hmax hw'.1
+
+/-! ### Existence of compatible strata -/
+
+/-- **The minimality condition in `C_κ⁻` is automatic** when every simple coroot of `M` is positive
+on `κ + ρ`, as it is for an `M`-dominant `κ`: then `w ∈ C_κ⁻` exactly when `w⁻¹ (κ + ρ)` is
+dominant. -/
+theorem mem_minusCompatibleStrata_iff_of_forall_coroot'_pos
+    (hκ : ∀ j ∈ J, 0 < P.coroot' j (κ + weylVector P b)) :
+    w ∈ minusCompatibleStrata P b J κ ↔ w⁻¹ • (κ + weylVector P b) ∈ dominantChamber P b :=
+  ⟨And.right, fun h ↦ ⟨isMinimalCosetRep_of_smul_mem_dominantChamber hκ h, h⟩⟩
+
+include hw₀ hmax in
+/-- **The minimality condition in `C_κ⁺` is automatic** when every simple coroot of `M` is positive
+on `κ + ρ`, as it is for an `M`-dominant `κ`: then `w ∈ C_κ⁺` exactly when `-w⁻¹ w₀,M (κ + ρ)` is
+dominant. -/
+theorem mem_plusCompatibleStrata_iff_of_forall_coroot'_pos
+    (hκ : ∀ j ∈ J, 0 < P.coroot' j (κ + weylVector P b)) :
+    w ∈ plusCompatibleStrata P b J w₀ κ ↔
+      -((w⁻¹ * w₀) • (κ + weylVector P b)) ∈ dominantChamber P b := by
+  refine ⟨And.right, fun h ↦ ⟨?_, h⟩⟩
+  -- The Kostant image `w₀,M w w₀` moves `κ + ρ` to `-w₀ (-w⁻¹ w₀,M (κ + ρ))`, which is dominant.
+  have hmem : w₀ * w * longestElement P b ∈ minusCompatibleStrata P b J κ := by
+    rw [mem_minusCompatibleStrata_iff_of_forall_coroot'_pos hκ, mul_inv_rev, mul_inv_rev,
+      longestElement_inv, (weylCoxeterSystem P b).inv_eq_of_forall_length_le hw₀ hmax, mul_smul]
+    simpa using neg_smul_mem_dominantChamber_longestElement h
+  exact ((mul_mul_longestElement_mem_minusCompatibleStrata_iff hw₀ hmax).mp hmem).1
+
+/-- **A stratum compatible with `κ` for the `-` supports exists** when every simple coroot of `M` is
+positive on `κ + ρ`, as it is for an `M`-dominant `κ`. -/
+theorem minusCompatibleStrata_nonempty (hκ : ∀ j ∈ J, 0 < P.coroot' j (κ + weylVector P b)) :
+    (minusCompatibleStrata P b J κ).Nonempty := by
+  have := P.finite_weylGroup_of_base b
+  obtain ⟨u, hu⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b (κ + weylVector P b)
+  exact ⟨u⁻¹, (mem_minusCompatibleStrata_iff_of_forall_coroot'_pos hκ).mpr (by rwa [inv_inv])⟩
+
+include hw₀ hmax in
+/-- **A stratum compatible with `κ` for the `+` supports exists** when every simple coroot of `M` is
+positive on `κ + ρ`, as it is for an `M`-dominant `κ`. -/
+theorem plusCompatibleStrata_nonempty (hκ : ∀ j ∈ J, 0 < P.coroot' j (κ + weylVector P b)) :
+    (plusCompatibleStrata P b J w₀ κ).Nonempty :=
+  let ⟨_, hw⟩ := minusCompatibleStrata_nonempty hκ
+  ⟨_, (mul_mul_longestElement_mem_plusCompatibleStrata_iff hw₀ hmax).mpr hw⟩
+
+/-- **A regular `κ + ρ` has exactly one stratum compatible with `κ` for the `-` supports**, when
+every simple coroot of `M` is positive on `κ + ρ`. -/
+theorem exists_minusCompatibleStrata_eq_singleton
+    (hκ : ∀ j ∈ J, 0 < P.coroot' j (κ + weylVector P b))
+    (hreg : IsRegularWeight P (κ + weylVector P b)) :
+    ∃ w, minusCompatibleStrata P b J κ = {w} :=
+  Set.exists_eq_singleton_iff_nonempty_subsingleton.mpr
+    ⟨minusCompatibleStrata_nonempty hκ, minusCompatibleStrata_subsingleton hreg⟩
+
+include hw₀ hmax in
+/-- **A regular `κ + ρ` has exactly one stratum compatible with `κ` for the `+` supports**, when
+every simple coroot of `M` is positive on `κ + ρ`. -/
+theorem exists_plusCompatibleStrata_eq_singleton
+    (hκ : ∀ j ∈ J, 0 < P.coroot' j (κ + weylVector P b))
+    (hreg : IsRegularWeight P (κ + weylVector P b)) :
+    ∃ w, plusCompatibleStrata P b J w₀ κ = {w} :=
+  Set.exists_eq_singleton_iff_nonempty_subsingleton.mpr
+    ⟨plusCompatibleStrata_nonempty hw₀ hmax hκ, plusCompatibleStrata_subsingleton hreg⟩
 
 end Compatible
 
