@@ -146,7 +146,7 @@ theorem serreNormalizedF_eq_zero {i j : ι} (hij : i ≠ j) :
 
 /-! ### Kashiwara's commuting anti-involutions -/
 
-/-- Kashiwara's `*` fixes `eᵢ, fᵢ` and inverts the torus. -/
+/-- Kashiwara's `*` fixes `normalizedE` and `normalizedF` and inverts the torus. -/
 def kashiwaraStar : U ≃ₐ[K] Uᵐᵒᵖ :=
   ((kashiwaraEquiv D q).symm.trans (reverseOpEquiv D q)).trans
     (AlgEquiv.op (kashiwaraEquiv D q))
@@ -179,7 +179,7 @@ def kashiwaraStar : U ≃ₐ[K] Uᵐᵒᵖ :=
     kashiwaraStar D q (f D q i) = op (simpleK D q i * normalizedF D q i) := by
   simp [kashiwaraStar]
 
-/-- Kashiwara's `φ` interchanges `eᵢ, fᵢ` and fixes the torus. -/
+/-- Kashiwara's `φ` interchanges `normalizedE` and `normalizedF` and fixes the torus. -/
 def kashiwaraPhi : U ≃ₐ[K] Uᵐᵒᵖ :=
   ((kashiwaraEquiv D q).symm.trans (chevalleyInvolution D q)).trans
     ((reverseOpEquiv D q).trans (AlgEquiv.op (kashiwaraEquiv D q)))
