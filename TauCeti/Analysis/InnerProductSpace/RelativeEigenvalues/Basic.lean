@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary

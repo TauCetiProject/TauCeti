@@ -1,0 +1,190 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+public import TauCeti.NumberTheory.GaussSum.Canonical
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.NumberTheory.JacobiSum.QuadraticChar
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.MulChar.Orthogonality
+
+/-!
+# The Hasse–Davenport duplication formula
+
+Let `F` be a finite field of odd characteristic with quadratic character `η`, let `ψ` be an
+additive character of `F` and let `χ` be any multiplicative character of `F`, with values in a
+commutative ring. Write `g(θ) = g(θ, ψ)` for the Gauss sum. The case `n = 2` of the
+Hasse–Davenport product formula is the duplication formula
+`g(χ²) g(η) = χ(2)² g(χ) g(χη)`. Against the canonical additive character `ψ_F` of `F`, with
+complex values, it reads `g(χ) g(χη) = χ(4)⁻¹ g(χ²) g(η)`.
+
+The proof goes through the Jacobi sum identity `TauCeti.apply_four_mul_jacobiSum_self` and a
+comparison of integer coefficients with the complex case.
+
+## Main results
+
+* `TauCeti.hasseDavenport_two`: `g(χ², ψ) g(η, ψ) = χ(2)² g(χ, ψ) g(χη, ψ)` for every additive
+  character `ψ` and every multiplicative character `χ`.
+* `MulChar.gauss_mul_gauss_mul_quadraticChar`: `g(χ) g(χη) = χ(4)⁻¹ g(χ²) g(η)` for the canonical
+  Gauss sums.
+
+## References
+
+K. Conrad, *Gauss and Jacobi sums on finite fields and Z/mZ*, Appendix, p. 19, states the
+duplication formula as (A.5) and the product formula as (A.6).
+
+The proof combines the relation `g(χ) g(λ) = J(χ, λ) g(χλ)` between Gauss and Jacobi sums
+(K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed., GTM 84,
+Ch. 8) with `χ(4) J(χ, χ) = J(χ, η)`. Over a prime field, the second identity is Theorem 2.1.4 of
+B. C. Berndt, R. J. Evans and K. S. Williams, *Gauss and Jacobi Sums*, Wiley, New York, 1998, as
+H.-L. Wu and H. Pan, arXiv:2512.21177, Lemma 4.3, quote it.
+-/
+
+public section
+
+namespace TauCeti
+
+open Finset
+
+variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
+
+/-- The duplication formula with values in an integral domain, by the Jacobi sum identity
+`TauCeti.apply_four_mul_jacobiSum_self`. -/
+private theorem hasseDavenport_two_of_isDomain {R : Type*} [CommRing R] [IsDomain R]
+    (hF : ringChar F ≠ 2) (χ : MulChar F R) (ψ : AddChar F R) :
+    gaussSum (χ ^ 2) ψ * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ =
+      χ 2 ^ 2 * (gaussSum χ ψ *
+        gaussSum (χ * (quadraticChar F).ringHomComp (Int.castRingHom R)) ψ) := by
+  set η := (quadraticChar F).ringHomComp (Int.castRingHom R) with hηdef
+  have hη : η.IsQuadratic := (quadraticChar_isQuadratic F).comp _
+  by_cases h2 : χ ^ 2 = 1
+  · -- `χ` is `1` or `η`, and `χ(2)² = χ²(2) = 1`.
+    have hχ2 : χ 2 ^ 2 = 1 := by
+      rw [← MulChar.pow_apply' χ two_ne_zero, h2, MulChar.one_apply (Ring.two_ne_zero hF).isUnit]
+    rw [hχ2, one_mul, h2]
+    rcases (χ.isQuadratic_iff_eq_one_or_eq_quadraticChar).mp
+      (MulChar.isQuadratic_iff_sq_eq_one.mpr h2) with h | h
+    · rw [h, one_mul]
+    · rw [h, ← hηdef, ← sq, hη.sq_eq_one, mul_comm]
+  have hχχ : χ * χ ≠ 1 := by rwa [← sq]
+  have hχη : χ * η ≠ 1 := fun h ↦ h2 (by
+    rw [mul_eq_one_iff_eq_inv.mp h, inv_pow, hη.sq_eq_one, inv_one])
+  have hχ : χ ≠ 1 := fun h ↦ h2 (by rw [h, one_pow])
+  rcases eq_or_ne ψ 1 with rfl | hψ
+  · rw [gaussSum_one_right hχ, gaussSum_one_right (by rwa [sq])]
+    ring
+  have e1 := jacobiSum_mul_nontrivial hχχ ψ
+  have e2 := jacobiSum_mul_nontrivial hχη ψ
+  have e3 := apply_four_mul_jacobiSum_self hF hχ
+  rw [← hηdef] at e3
+  have hg := gaussSum_ne_zero (AddChar.natCast_card_ne_zero_of_ne_one hψ) χ
+    (AddChar.IsPrimitive.of_ne_one hψ)
+  have h4 : (2 : F) ^ 2 = 4 := by norm_num
+  refine mul_left_cancel₀ hg ?_
+  rw [← map_pow, sq, h4]
+  linear_combination (-gaussSum (χ * χ) ψ) * e2 - gaussSum (χ * χ) ψ * gaussSum (χ * η) ψ * e3
+    + gaussSum (χ * η) ψ * χ 4 * e1
+
+/-- The integer coefficient of `χ(t) ψ(s)` in `g(χ², ψ) g(η, ψ) - χ(2)² g(χ, ψ) g(χη, ψ)`. -/
+private def dupCoeff (t s : F) : ℤ :=
+  ∑ x : F, ∑ y : F, ((if x ^ 2 = t ∧ x + y = s then quadraticChar F y else 0) -
+    if 4 * x * y = t ∧ x + y = s then quadraticChar F y else 0)
+
+/-- Both sides of the duplication formula as one double sum with the coefficients
+`dupCoeff`. -/
+private lemma sub_eq_sum_dupCoeff {R : Type*} [CommRing R] (χ : MulChar F R) (ψ : AddChar F R) :
+    gaussSum (χ ^ 2) ψ * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ -
+      χ 2 ^ 2 * (gaussSum χ ψ *
+        gaussSum (χ * (quadraticChar F).ringHomComp (Int.castRingHom R)) ψ) =
+      ∑ t, ∑ s, (dupCoeff t s : R) * (χ t * ψ s) := by
+  have hL : gaussSum (χ ^ 2) ψ * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ =
+      ∑ x, ∑ y, ((quadraticChar F y : ℤ) : R) * (χ (x ^ 2) * ψ (x + y)) := by
+    simp only [gaussSum, sum_mul_sum]
+    refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
+    simp only [MulChar.pow_apply' χ two_ne_zero, map_pow, AddChar.map_add_eq_mul,
+      MulChar.ringHomComp_apply, Int.coe_castRingHom]
+    ring
+  have hR : χ 2 ^ 2 * (gaussSum χ ψ *
+      gaussSum (χ * (quadraticChar F).ringHomComp (Int.castRingHom R)) ψ) =
+      ∑ x, ∑ y, ((quadraticChar F y : ℤ) : R) * (χ (4 * x * y) * ψ (x + y)) := by
+    have h4 : (4 : F) = 2 ^ 2 := by norm_num
+    rw [gaussSum, gaussSum, sum_mul_sum, mul_sum]
+    refine sum_congr rfl fun x _ ↦ ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun y _ ↦ ?_
+    simp only [MulChar.mul_apply, AddChar.map_add_eq_mul, MulChar.ringHomComp_apply,
+      Int.coe_castRingHom, map_mul, h4, map_pow]
+    ring
+  rw [hL, hR, sum_sum_mul_apply_eq_sum_sum_sum_ite_mul (fun _ y ↦ ((quadraticChar F y : ℤ) : R))
+      (fun x _ ↦ x ^ 2) (fun x y ↦ x + y) (fun t s ↦ χ t * ψ s),
+    sum_sum_mul_apply_eq_sum_sum_sum_ite_mul (fun _ y ↦ ((quadraticChar F y : ℤ) : R))
+      (fun x y ↦ 4 * x * y) (fun x y ↦ x + y) (fun t s ↦ χ t * ψ s), ← sum_sub_distrib]
+  refine sum_congr rfl fun t _ ↦ ?_
+  rw [← sum_sub_distrib]
+  refine sum_congr rfl fun s _ ↦ ?_
+  simp only [dupCoeff, sum_sub_distrib, Int.cast_sub, Int.cast_sum, Int.cast_ite, Int.cast_zero,
+    sub_mul]
+
+/-- The coefficients `dupCoeff t s` vanish for `t ≠ 0`: the duplication formula holds for every
+complex multiplicative character and every complex additive character, and the Fourier inversion
+on `Fˣ` and the linear independence of additive characters extract each coefficient. -/
+private lemma dupCoeff_eq_zero (hF : ringChar F ≠ 2) {t₀ : F} (ht₀ : t₀ ≠ 0) (s₀ : F) :
+    dupCoeff t₀ s₀ = 0 := by
+  obtain ⟨u, rfl⟩ : ∃ u : Fˣ, (u : F) = t₀ := ⟨Units.mk0 t₀ ht₀, rfl⟩
+  have h (χ : MulChar F ℂ) (ψ : AddChar F ℂ) :
+      ∑ t, ∑ s, (dupCoeff t s : ℂ) * (χ t * ψ s) = 0 := by
+    rw [← sub_eq_sum_dupCoeff, sub_eq_zero, hasseDavenport_two_of_isDomain hF]
+  -- Multiplicative Fourier inversion on `Fˣ`: each additive coefficient vanishes at `u`.
+  have hψ (ψ : AddChar F ℂ) : ∑ s, (dupCoeff (u : F) s : ℂ) * ψ s = 0 := by
+    rw [apply_eq_inv_card_units_mul_sum_mulChar (fun t ↦ ∑ s, (dupCoeff t s : ℂ) * ψ s) u]
+    refine mul_eq_zero_of_right _ (sum_eq_zero fun χ _ ↦ mul_eq_zero_of_right _ ?_)
+    refine (sum_congr rfl fun t _ ↦ ?_).trans (h χ⁻¹ ψ)
+    rw [← MulChar.inv_apply_eq_inv', sum_mul]
+    exact sum_congr rfl fun s _ ↦ by ring
+  -- The evaluations at the points of `F` are linearly independent functions on `AddChar F ℂ`.
+  have hli := (AddChar.linearIndependent (AddChar F ℂ) ℂ).comp _ AddChar.doubleDualEmb_injective
+  exact_mod_cast Fintype.linearIndependent_iff.mp hli (fun s ↦ (dupCoeff (u : F) s : ℂ))
+    (funext fun ψ ↦ by simpa [mul_comm] using hψ ψ) s₀
+
+/-- **The Hasse-Davenport duplication formula**: in a finite field of odd characteristic, with
+`η` the quadratic character, `g(χ², ψ) g(η, ψ) = χ(2)² g(χ, ψ) g(χη, ψ)` for every additive
+character `ψ` and every multiplicative character `χ`, with values in any commutative ring. When
+`R` is a domain with `2 ≠ 0`, `η` has exact order `2`, and this is the case `n = 2`, `λ = η` of the
+product relation `g(χⁿ) ∏_{j=1}^{n-1} g(λʲ) = χ(n)ⁿ ∏_{j=0}^{n-1} g(χλʲ)`. -/
+theorem hasseDavenport_two {R : Type*} [CommRing R] (hF : ringChar F ≠ 2) (χ : MulChar F R)
+    (ψ : AddChar F R) :
+    gaussSum (χ ^ 2) ψ * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ =
+      χ 2 ^ 2 * (gaussSum χ ψ *
+        gaussSum (χ * (quadraticChar F).ringHomComp (Int.castRingHom R)) ψ) := by
+  rw [← sub_eq_zero, sub_eq_sum_dupCoeff]
+  refine sum_eq_zero fun t _ ↦ sum_eq_zero fun s _ ↦ ?_
+  rcases eq_or_ne t 0 with rfl | ht
+  · rw [χ.map_nonunit not_isUnit_zero, zero_mul, mul_zero]
+  · rw [dupCoeff_eq_zero hF ht, Int.cast_zero, zero_mul]
+
+end TauCeti
+
+namespace MulChar
+
+open TauCeti.FiniteField
+
+variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
+
+/-- **The Hasse–Davenport duplication formula for the canonical Gauss sums**: in a finite field of
+odd characteristic, with `η` the complex quadratic character, `g(χ) g(χη) = χ(4)⁻¹ g(χ²) g(η)` for
+every complex multiplicative character `χ`, including those with `χ² = 1`. -/
+theorem gauss_mul_gauss_mul_quadraticChar (hF : ringChar F ≠ 2) (χ : MulChar F ℂ) :
+    χ.gauss * (χ * (quadraticChar F).ringHomComp (Int.castRingHom ℂ)).gauss =
+      (χ 4)⁻¹ * ((χ ^ 2).gauss * ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)).gauss) := by
+  have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero hF
+  have h4F : (4 : F) = 2 * 2 := by norm_num
+  have h4 : χ 4 ≠ 0 := ((IsUnit.mk0 (4 : F) (by simpa [h4F] using h2)).map χ).ne_zero
+  rw [eq_inv_mul_iff_mul_eq₀ h4, gauss_def, gauss_def, gauss_def, gauss_def,
+    TauCeti.hasseDavenport_two hF, ← map_pow]
+  norm_num
+
+end MulChar

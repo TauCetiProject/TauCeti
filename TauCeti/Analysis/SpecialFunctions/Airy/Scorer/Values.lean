@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
 # Variation of parameters and Maclaurin series for the Scorer functions
@@ -26,7 +27,13 @@ of `Ai` and `Bi` is `1/π`; it has the value and derivative of `Gi` at the origi
 equation.
 
 Since `Hi` is entire, its Taylor series at the origin converges to it everywhere, which gives the
-Maclaurin series of `Hi` and `Hi′` (DLMF 9.12.17–9.12.18).
+Maclaurin series of `Hi` and `Hi′` (DLMF 9.12.17–9.12.18). The connection formula
+`Gi(z) = ½ e^{πi/3} Hi(z e^{−2πi/3}) + ½ e^{−πi/3} Hi(z e^{2πi/3})` (DLMF 9.12.12) multiplies the
+`k`-th term of the series of `Hi` by
+`½ e^{πi/3} e^{−2πik/3} + ½ e^{−πi/3} e^{2πik/3} = cos((2k − 1)π/3)`, which gives the Maclaurin
+series of `Gi` (DLMF 9.12.15). Its derivative carries the extra chain-rule factors `e^{∓2πi/3}`,
+which shift the multiplier of the `k`-th term of the series of `Hi′` to `cos((2k + 1)π/3)` and
+give the Maclaurin series of `Gi′` (DLMF 9.12.16).
 
 ## Main results
 
@@ -34,6 +41,8 @@ Maclaurin series of `Hi` and `Hi′` (DLMF 9.12.17–9.12.18).
   parameters (DLMF 9.12.4–9.12.5).
 * `TauCeti.hasSum_scorerHi`, `TauCeti.hasSum_deriv_scorerHi`: the Maclaurin series of `Hi` and
   `Hi′` (DLMF 9.12.17–9.12.18).
+* `TauCeti.hasSum_scorerGi`, `TauCeti.hasSum_deriv_scorerGi`: the Maclaurin series of `Gi` and
+  `Gi′` (DLMF 9.12.15–9.12.16).
 
 ## References
 
@@ -43,7 +52,9 @@ The variation formulas are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Airy/Scorer/Representations.lean`
 (`scorerGi_variation`,
 `scorerHi_variation`), where `Hi` is defined by its Maclaurin series rather than by the integral
-used here.
+used here. The statements of the Maclaurin series of `Gi` and `Gi′` follow `scorerGiSeries_eq`
+and the series of `Gi′` in that same file; they are derived here from the connection formula
+9.12.12 instead of the differential equation used there.
 -/
 
 public section
@@ -145,6 +156,39 @@ theorem hasSum_deriv_scorerHi (z : ℂ) :
   -- The moment formula uses the natural index k + 1; normalize its cast inside Gamma,
   -- where ring normalization of the surrounding coefficient cannot reach it.
   rw [← e, show (((k + 1 : ℕ) : ℂ) + 1) / 3 = ((k : ℂ) + 2) / 3 by push_cast; ring]
+  ring
+
+/-- **Maclaurin series of `Gi`** (DLMF 9.12.15):
+`Gi(z) = 3^{−2/3} π⁻¹ ∑ₖ cos((2k − 1)π/3) Γ((k + 1)/3) (3^{1/3} z)^k / k!` for every `z`. -/
+theorem hasSum_scorerGi (z : ℂ) :
+    HasSum (fun k : ℕ => (3 : ℂ) ^ (-(2 / 3 : ℂ)) / π * (Real.cos ((2 * k - 1) * π / 3) : ℂ) *
+      Gamma ((k + 1) / 3) * ((3 : ℂ) ^ (1 / 3 : ℂ) * z) ^ k / k !) (scorerGi z) := by
+  rw [scorerGi_eq_scorerHi_rotations]
+  convert ((hasSum_scorerHi (z * cexp (-(2 * π * I / 3)))).mul_left
+    (1 / 2 * cexp (π * I / 3))).add ((hasSum_scorerHi (z * cexp (2 * π * I / 3))).mul_left
+    (1 / 2 * cexp (-(π * I / 3)))) using 1
+  funext k
+  rw [← Nat.half_exp_mul_pow_add_half_exp_mul_pow k, ← mul_assoc _ z, ← mul_assoc _ z, mul_pow,
+    mul_pow]
+  ring
+
+/-- **Maclaurin series of `Gi′`** (DLMF 9.12.16):
+`Gi′(z) = 3^{−1/3} π⁻¹ ∑ₖ cos((2k + 1)π/3) Γ((k + 2)/3) (3^{1/3} z)^k / k!` for every `z`. -/
+theorem hasSum_deriv_scorerGi (z : ℂ) :
+    HasSum (fun k : ℕ => (3 : ℂ) ^ (-(1 / 3 : ℂ)) / π * (Real.cos ((2 * k + 1) * π / 3) : ℂ) *
+      Gamma ((k + 2) / 3) * ((3 : ℂ) ^ (1 / 3 : ℂ) * z) ^ k / k !) (deriv scorerGi z) := by
+  rw [deriv_scorerGi_eq_deriv_scorerHi_rotations]
+  convert ((hasSum_deriv_scorerHi (z * cexp (-(2 * π * I / 3)))).mul_left
+    (1 / 2 * cexp (π * I / 3) * cexp (-(2 * π * I / 3)))).add
+    ((hasSum_deriv_scorerHi (z * cexp (2 * π * I / 3))).mul_left
+    (1 / 2 * cexp (-(π * I / 3)) * cexp (2 * π * I / 3))) using 1
+  funext k
+  -- The chain-rule factor raises the power of each rotation to `k + 1`.
+  have hcos : (Real.cos ((2 * k + 1) * π / 3) : ℂ) = Real.cos ((2 * (k + 1 : ℕ) - 1) * π / 3) := by
+    push_cast
+    ring_nf
+  rw [hcos, ← Nat.half_exp_mul_pow_add_half_exp_mul_pow (k + 1), ← mul_assoc _ z, ← mul_assoc _ z,
+    mul_pow, mul_pow]
   ring
 
 end TauCeti

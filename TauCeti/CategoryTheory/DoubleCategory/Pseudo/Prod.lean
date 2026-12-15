@@ -406,6 +406,17 @@ namespace PseudoDoubleCategory.Prod
 -- full `_root_.TauCeti...` names: this namespace merely groups product lemmas and is not meant
 -- for `Prod` dot notation, which the dot-notation namespace lint would otherwise assume.
 
+/-- The equality globular isomorphism between pairs of loose arrows in `D × E` has forward cell the
+pair of forward cells of the component equality globular isomorphisms. -/
+theorem eqToIso_prod_hom {a b : D × E} {m₁ n₁ : Loose a.1 b.1} {m₂ n₂ : Loose a.2 b.2}
+    (h₁ : m₁ = n₁) (h₂ : m₂ = n₂) :
+    (GlobularIso.eqToIso (a := a) (b := b) (m := (m₁, m₂)) (n := (n₁, n₂)) (Prod.ext h₁ h₂)).hom =
+      ((GlobularIso.eqToIso h₁).hom, (GlobularIso.eqToIso h₂).hom) := by
+  subst h₁ h₂
+  simp only [GlobularIso.eqToIso_rfl, CellIso.refl_hom]
+  -- The identity cell in the product is the pair of component identity cells.
+  rfl
+
 -- The object maps are exposed so the dependent morphism equations below typecheck.
 /-- First projection functor on globular hom-categories of `D × E`. -/
 @[expose]

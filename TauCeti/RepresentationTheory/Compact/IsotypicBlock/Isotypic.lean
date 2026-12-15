@@ -155,7 +155,8 @@ private theorem blockProjection_comp_eq_zero {ι : Type*} {models : ι → Irrep
     (f : (models i).rep.toRepresentation.asModule →ₗ[𝕜[G]]
       (leftRegularLp 𝕜 G).toRepresentation.asModule) :
     (blockProjection h j).comp f = 0 := by
-  apply (isIsotypicOfType_leftRegularPeterWeylBlock (models j)).linearMap_eq_zero
+  apply (IsIsotypicOfType.of_isSimpleModule _ _).linearMap_eq_zero
+    (isIsotypicOfType_leftRegularPeterWeylBlock (models j))
   intro he
   have he' := ContRepresentation.nonempty_equiv_iff.mpr
     (Representation.nonempty_equiv_iff.mpr he)
