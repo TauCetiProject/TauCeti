@@ -56,6 +56,8 @@ operator makes sense for symbols without compact spatial support
   bounds and continuity in the symbols.
 * `TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`: integral formulas in the charts
   pass to the chart quantization.
+* `TauCeti.chartSobolevQuantization_toChartSobolevSpace_eq_patchedSymbolQuantization`: on smooth
+  functions, the chart quantization is the patched quantization.
 * `TauCeti.patchedSymbolQuantization_add`, `TauCeti.patchedSymbolQuantization_smul`,
   `TauCeti.patchedSymbolQuantization_zero`: the patched quantization is linear in the symbols.
 -/
@@ -340,7 +342,8 @@ section PatchedSymbolQuantization
 in their targets and symbols `Tᵢ` of order `m`, the complex-linear operator on smooth functions
 sending `u` to the sum over `i` of the pullbacks through `θᵢ` of `Op(Tᵢ) (φᵢ · (u ∘ eᵢ⁻¹))`. On
 smooth functions it is the chart quantization `TauCeti.chartSobolevQuantization` of symbols with
-compact spatial support (`TauCeti.chartSobolevQuantization_toChartSobolevSpace`); it needs no
+compact spatial support
+(`TauCeti.chartSobolevQuantization_toChartSobolevSpace_eq_patchedSymbolQuantization`); it needs no
 support condition. The patched weakly parametric resolvent parametrices of elliptic operators are
 of this form. -/
 def patchedSymbolQuantization {ι : Type*} [Fintype ι]
@@ -386,7 +389,22 @@ theorem patchedSymbolQuantization_apply {ι : Type*} [Fintype ι]
         (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
   (rfl)
 
+/-- On smooth functions, the chart quantization on the Sobolev scale of symbols with compact
+spatial support is their patched quantization. -/
+theorem chartSobolevQuantization_toChartSobolevSpace_eq_patchedSymbolQuantization {ι : Type*}
+    [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (θ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {m : ℝ} (T : ι → Symbol n ℂ ℂ m)
+    (hT : ∀ i, (T i).HasCompactSpatialSupport) (r : ℝ)
+    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    chartSobolevQuantization he φ θ ψ T hT r (toChartSobolevSpace he φ r u) =
+      toChartSobolevSpace he φ (r - m) (patchedSymbolQuantization he ψ θ T u) :=
+  chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ T hT r u
+
 /-- The patched quantization is additive in the symbols. -/
+@[simp]
 theorem patchedSymbolQuantization_add {ι : Type*} [Fintype ι]
     {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -400,11 +418,10 @@ theorem patchedSymbolQuantization_add {ι : Type*} [Fintype ι]
   rw [← map_add]
   congr 1
   ext y
-  rw [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_ofContDiff,
-    ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff, Pi.add_apply, Symbol.coefficient_add,
-    Symbol.quantizeSchwartzValue_coefficient_add]
+  simp [Symbol.quantizeSchwartzValue_coefficient_add]
 
 /-- The patched quantization is homogeneous in the symbols. -/
+@[simp]
 theorem patchedSymbolQuantization_smul {ι : Type*} [Fintype ι]
     {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -418,8 +435,7 @@ theorem patchedSymbolQuantization_smul {ι : Type*} [Fintype ι]
   rw [← map_smul]
   congr 1
   ext y
-  rw [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff,
-    Pi.smul_apply, Symbol.coefficient_smul, quantizeSchwartzValue_smul_left, smul_eq_mul]
+  simp [quantizeSchwartzValue_smul_left]
 
 /-- The patched quantization of the zero symbols is zero. -/
 @[simp]

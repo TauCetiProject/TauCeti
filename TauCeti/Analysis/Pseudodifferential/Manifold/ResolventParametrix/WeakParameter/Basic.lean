@@ -544,6 +544,98 @@ private theorem exists_norm_chartReading_complexCutoffPullback_ofSpatial_comp_le
     (mul_le_mul_of_nonneg_left (hB r hψτ) hD0) (norm_nonneg _))
   rwa [← sub_sub, sub_zero] at h
 
+/-- **The error of one local parametrix on `M`, with a bounded coefficient.** Let `g(r) u` and
+`h(r) u` be the pullbacks through `θ` of `Op(A(r)) (φ · (u ∘ e⁻¹))` and `Op(B(r)) (φ · (u ∘ e⁻¹))`
+for weakly parameter-dependent symbols `A` and `B` of frequency orders `m` and `m₂` vanishing
+outside the support of `ψ₁`, where `θ = 1`, with `r g(r) = w(r) h(r)` for a bounded coefficient
+`w`. Suppose that near the support of `φ`, where `ψ = 1`, `g(r)` inverts `1 - r P` up to
+`w(r) Op(ψ τ(r))` with `τ(r)` of order `m'`. Then on all of `M`, for every `r ∈ R`,
+
+`g(r) u - r P (g(r) u) = (φ ∘ e) u + E(r) u`
+
+with `E(r)` gaining `-m'` orders uniformly in `r`. Away from the support of `ψ`, `g(r)` only
+contributes through its part away from the support of `φ`, which is uniformly smoothing, and
+through `(1 - ψ) P χ`, which has order `-∞` for a cutoff `χ` between `φ` and `ψ`; there the
+factor `r` is traded for `w(r)` by passing from `g` to `h`. -/
+private theorem exists_norm_chartReading_sub_smul_sub_le_of_smul_eq
+    (hP : P ∈ classicalPseudodifferentialOperators d)
+    (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1)
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ ψ₁ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1)
+    (hθψ : ∀ y ∈ tsupport ψ, θ y = 1) (hψ₁θ : ∀ y ∈ tsupport ψ₁, θ y = 1)
+    {R : Opens ℂ} {m m₂ : ℝ} (A : WeakParameterSymbol n R ℂ ℂ d m)
+    (B : WeakParameterSymbol n R ℂ ℂ d m₂)
+    (hA : ∀ (r : R) (x : CoordinateSpace n), x ∉ tsupport ψ₁ → ∀ ξ,
+      (A.toSymbol r.property).coefficient (x, ξ) = 0)
+    (hB : ∀ (r : R) (x : CoordinateSpace n), x ∉ tsupport ψ₁ → ∀ ξ,
+      (B.toSymbol r.property).coefficient (x, ξ) = 0)
+    (g h : R → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (hg : ∀ r u, g r u = e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
+      (quantizeSchwartzValue (A.toSymbol r.property).coefficient
+        (e.cutoffPushforwardSchwartz he φ u)) (Symbol.contDiff_quantizeSchwartzValue _ _)))
+    (hh : ∀ r u, h r u = e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
+      (quantizeSchwartzValue (B.toSymbol r.property).coefficient
+        (e.cutoffPushforwardSchwartz he φ u)) (Symbol.contDiff_quantizeSchwartzValue _ _)))
+    {ρ : ℝ} {w : R → ℂ} (hw : ∀ r, ‖w r‖ ≤ ρ) (hgh : ∀ (r : R) u, (r : ℂ) • g r u = w r • h r u)
+    {m' : ℝ} (τ : R → Symbol n ℂ ℂ m')
+    (hτ : ∀ s : ℝ, ∃ C, ∀ r, ∀ hτ : ((Symbol.ofSpatial
+      (fun x ↦ ψ x • ContinuousLinearMap.id ℂ ℂ) (ψ.contDiff.smul contDiff_const)).comp
+        (τ r)).HasCompactSpatialSupport, ‖Symbol.quantizeSobolev _ hτ s‖ ≤ C)
+    (hid : ∀ (r : R) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (y : CoordinateSpace n),
+      (ψ y : ℂ) • (g r u - (r : ℂ) • P (g r u)) (e.symm y) =
+        e.cutoffPushforwardSchwartz he φ u y + w r • quantizeSchwartzValue
+          ((Symbol.ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ ℂ)
+            (ψ.contDiff.smul contDiff_const)).comp (τ r)).coefficient
+          (e.cutoffPushforwardSchwartz he φ u) y)
+    (s : ℝ) :
+    ∃ C, ∀ (r : R) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+      ‖chartReading hc Φ (s - m')
+          (g r u - (r : ℂ) • P (g r u) - e.complexCutoffPullback he φ 1 * u)‖ ≤
+        C * ‖chartReading hc Φ s u‖ := by
+  -- A cutoff `χ` with `χ = 1` near the support of `φ` and `ψ = 1` near the support of `χ`.
+  obtain ⟨χ, hχφ, hχψ, hψχ⟩ := e.exists_complexCutoffPullback_mul_eq_and_disjoint he hφψ
+  set ψ' := e.complexCutoffPullback he ψ 1
+  set χ' := e.complexCutoffPullback he χ 1
+  -- `(1 - χ) g` and `(1 - χ) h` are uniformly smoothing, and `h` loses `m₂` orders.
+  have hS (t : ℝ) : ∃ C, ∀ (r : R) u,
+      ‖chartReading hc Φ t ((1 - χ') * g r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
+    simpa only [← hg] using exists_norm_chartReading_one_sub_mul_le hΦ he hχφ hψ₁θ A hA s t
+  have hS' (t : ℝ) : ∃ C, ∀ (r : R) u,
+      ‖chartReading hc Φ t ((1 - χ') * h r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
+    simpa only [← hh] using exists_norm_chartReading_one_sub_mul_le hΦ he hχφ hψ₁θ B hB s t
+  have hh' : ∃ C, ∀ (r : R) u,
+      ‖chartReading hc Φ (s - m₂) (h r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
+    simpa only [← hh] using exists_norm_chartReading_complexCutoffPullback_toSymbol_le hΦ he φ θ B s
+  -- The error is `w Op(ψ τ) + (1 - ψ) (1 - χ) g - w (1 - ψ) P χ h - w (1 - ψ) P (1 - χ) h`,
+  -- with `(1 - ψ) P χ` of order `-∞`.
+  obtain ⟨C, hC⟩ := exists_norm_smul_add_sub_smul_sub_smul_le hw
+    (fun _ ↦ norm_nonneg (chartReading hc Φ s _))
+    (exists_norm_chartReading_complexCutoffPullback_ofSpatial_comp_le hΦ he φ θ τ hτ s)
+    (exists_norm_chartReading_comp_le (Q := LinearMap.mulLeft ℂ (1 - ψ'))
+      (exists_norm_chartReading_apply_le (c' := c) (hc' := hc) (φ := Φ)
+        (mulLeft_mem_classicalPseudodifferentialOperators _) hΦ (sub_zero _).ge) (hS _))
+    (exists_norm_chartReading_comp_le
+      (Q := LinearMap.mulLeft ℂ (1 - ψ') ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ χ')
+      (exists_norm_chartReading_apply_le (c' := c) (hc' := hc) (φ := Φ) (t := s - m')
+        (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators
+          (s - m₂ - (s - m'))
+          (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP hψχ))
+        hΦ (by linarith)) hh')
+    (exists_norm_chartReading_comp_le (Q := LinearMap.mulLeft ℂ (1 - ψ') ∘ₗ P)
+      (exists_norm_chartReading_apply_le (c' := c) (hc' := hc) (φ := Φ) (t := s - m')
+        (s := s - m' + d) (mulLeft_comp_mem_classicalPseudodifferentialOperators hP _) hΦ
+        (by linarith))
+      (hS' _))
+  refine ⟨C, fun r u ↦ ?_⟩
+  -- The factor `r` in front of `P` becomes `w(r)` when `g` is replaced by `h`.
+  have hQ (χ'' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      (r : ℂ) • ((1 - ψ') * P (χ'' * g r u)) = w r • ((1 - ψ') * P (χ'' * h r u)) := by
+    rw [← mul_smul_comm, ← map_smul, ← mul_smul_comm, hgh, mul_smul_comm, map_smul, mul_smul_comm]
+  rw [sub_smul_sub_eq (complexCutoffPullback_one_mul_sub_smul_apply he hθψ (hid r u)) hχψ, hQ, hQ]
+  simpa only [map_sub, map_add, map_smul, LinearMap.comp_apply, LinearMap.mulLeft_apply]
+    using hC r u
+
 /-- **The error of one local parametrix on `M`.** Let `g(r) u` be the pullback through `θ` of
 `Op(A(r)) (φ · (u ∘ e⁻¹))` for a weakly parameter-dependent symbol `A` of frequency order `m`
 vanishing outside the support of `ψ₁`, where `θ = 1`, and suppose that near the support of `φ`,
@@ -552,9 +644,8 @@ all of `M`, for `r` in a bounded set,
 
 `g(r) u - r P (g(r) u) = (φ ∘ e) u + E(r) u`
 
-with `E(r)` gaining `N - d` orders uniformly in `r`. Away from the support of `ψ`, `g(r)` only
-contributes through its part away from the support of `φ`, which is uniformly smoothing, and
-through `(1 - ψ) P χ`, which has order `-∞` for a cutoff `χ` between `φ` and `ψ`. -/
+with `E(r)` gaining `N - d` orders uniformly in `r`. This is
+`exists_norm_chartReading_sub_smul_sub_le_of_smul_eq` with the coefficient `r` and `h = g`. -/
 private theorem exists_norm_chartReading_sub_smul_sub_le
     (hP : P ∈ classicalPseudodifferentialOperators d)
     (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1)
@@ -584,42 +675,9 @@ private theorem exists_norm_chartReading_sub_smul_sub_le
       ‖chartReading hc Φ (s + N - d)
           (g r u - (r : ℂ) • P (g r u) - e.complexCutoffPullback he φ 1 * u)‖ ≤
         C * ‖chartReading hc Φ s u‖ := by
-  -- A cutoff `χ` with `χ = 1` near the support of `φ` and `ψ = 1` near the support of `χ`.
-  obtain ⟨χ, hχφ, hχψ, hψχ⟩ := e.exists_complexCutoffPullback_mul_eq_and_disjoint he hφψ
-  set ψ' := e.complexCutoffPullback he ψ 1
-  set χ' := e.complexCutoffPullback he χ 1
-  -- `(1 - χ) g` is uniformly smoothing, and `g` loses `m` orders.
-  have hS (t : ℝ) : ∃ C, ∀ (r : R) u,
-      ‖chartReading hc Φ t ((1 - χ') * g r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
-    simpa only [← hg] using exists_norm_chartReading_one_sub_mul_le hΦ he hχφ hψ₁θ A hA s t
-  have hg' : ∃ C, ∀ (r : R) u,
-      ‖chartReading hc Φ (s - m) (g r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
-    simpa only [← hg] using exists_norm_chartReading_complexCutoffPullback_toSymbol_le hΦ he φ θ A s
-  -- The local remainder `r Op(ψ τ(r))` gains `N - d` orders.
-  have hT := exists_norm_chartReading_complexCutoffPullback_ofSpatial_comp_le hΦ he φ θ τ hτ s
-  rw [sub_sub_eq_add_sub] at hT
-  -- Away from the support of `ψ`: `(1 - ψ) (1 - χ) g`, `(1 - ψ) P χ g` with `(1 - ψ) P χ` of
-  -- order `-∞`, and `(1 - ψ) P (1 - χ) g`.
-  obtain ⟨C, hC⟩ := exists_norm_smul_add_sub_smul_sub_smul_le (r := fun r : R ↦ (r : ℂ))
-    (fun r ↦ hR r r.property) (fun _ ↦ norm_nonneg (chartReading hc Φ s _)) hT
-    (exists_norm_chartReading_comp_le (Q := LinearMap.mulLeft ℂ (1 - ψ'))
-      (exists_norm_chartReading_apply_le (c' := c) (hc' := hc) (φ := Φ)
-        (mulLeft_mem_classicalPseudodifferentialOperators _) hΦ (sub_zero _).ge) (hS _))
-    (exists_norm_chartReading_comp_le
-      (Q := LinearMap.mulLeft ℂ (1 - ψ') ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ χ')
-      (exists_norm_chartReading_apply_le (c' := c) (hc' := hc) (φ := Φ) (t := s + N - d)
-        (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators
-          (s - m - (s + N - d))
-          (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP hψχ))
-        hΦ (by linarith)) hg')
-    (exists_norm_chartReading_comp_le (Q := LinearMap.mulLeft ℂ (1 - ψ') ∘ₗ P)
-      (exists_norm_chartReading_apply_le (c' := c) (hc' := hc) (φ := Φ) (t := s + N - d)
-        (s := s + N) (mulLeft_comp_mem_classicalPseudodifferentialOperators hP _) hΦ le_rfl)
-      (hS _))
-  refine ⟨C, fun r u ↦ ?_⟩
-  rw [sub_smul_sub_eq (complexCutoffPullback_one_mul_sub_smul_apply he hθψ (hid r u)) hχψ]
-  simpa only [map_sub, map_add, map_smul, LinearMap.comp_apply, LinearMap.mulLeft_apply]
-    using hC r u
+  rw [← sub_sub_eq_add_sub]
+  exact exists_norm_chartReading_sub_smul_sub_le_of_smul_eq hP hΦ he hφψ hθψ hψ₁θ A A hA hA g g
+    hg hg (w := fun r : R ↦ (r : ℂ)) (fun r ↦ hR r r.property) (fun _ _ ↦ rfl) τ hτ hid s
 
 /-- **The error of one local parametrix on `M`, uniformly on an unbounded parameter set.** Let
 `g(r) u` be the pullback through `θ` of `Op(A(r)) (φ · (u ∘ e⁻¹))` for a weakly
@@ -664,55 +722,13 @@ private theorem exists_norm_chartReading_sub_smul_sub_le_of_hasParameterDecay
           (g r u - (r : ℂ) • P (g r u) - e.complexCutoffPullback he φ 1 * u)‖ ≤
         C * ‖chartReading hc Φ s u‖ := by
   -- `r g(r)` is the pullback of the quantization of a symbol `B(r)` of order `m - d`, which
-  -- vanishes outside the support of `ψ₁` as `A` does.
+  -- vanishes outside the support of `ψ₁` as `A` does; the coefficient is then `1`.
   obtain ⟨B, hBA, hB⟩ := exists_smul_complexCutoffPullback_eq_of_hasParameterDecay he φ θ hAd
-  have hBK : ∀ (r : R) x, x ∉ tsupport ψ₁ → ∀ ξ, (B.toSymbol r.property).coefficient (x, ξ) = 0 :=
-    fun r x hx ξ ↦ by rw [hBA, Pi.smul_apply, hA r x hx ξ, smul_zero]
-  have hrg (r : R) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-      (r : ℂ) • g r u = e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
-        (quantizeSchwartzValue (B.toSymbol r.property).coefficient
-          (e.cutoffPushforwardSchwartz he φ u)) (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
-    rw [hg, hB]
-  -- A cutoff `χ` with `χ = 1` near the support of `φ` and `ψ = 1` near the support of `χ`.
-  obtain ⟨χ, hχφ, hχψ, hψχ⟩ := e.exists_complexCutoffPullback_mul_eq_and_disjoint he hφψ
-  set ψ' := e.complexCutoffPullback he ψ 1
-  set χ' := e.complexCutoffPullback he χ 1
-  -- `(1 - χ) g` and `(1 - χ) (r g)` are uniformly smoothing, and `r g` loses `m - d` orders.
-  have hS (t : ℝ) : ∃ C, ∀ (r : R) u,
-      ‖chartReading hc Φ t ((1 - χ') * g r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
-    simpa only [← hg] using exists_norm_chartReading_one_sub_mul_le hΦ he hχφ hψ₁θ A hA s t
-  have hS' (t : ℝ) : ∃ C, ∀ (r : R) u,
-      ‖chartReading hc Φ t ((1 - χ') * ((r : ℂ) • g r u))‖ ≤ C * ‖chartReading hc Φ s u‖ := by
-    simpa only [← hrg] using exists_norm_chartReading_one_sub_mul_le hΦ he hχφ hψ₁θ B hBK s t
-  have hg' : ∃ C, ∀ (r : R) u,
-      ‖chartReading hc Φ (s - (m - d)) ((r : ℂ) • g r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
-    simpa only [← hrg] using
-      exists_norm_chartReading_complexCutoffPullback_toSymbol_le hΦ he φ θ B s
-  -- The error is `Op(ψ τ) + (1 - ψ) (1 - χ) g - (1 - ψ) P χ (r g) - (1 - ψ) P (1 - χ) (r g)`,
-  -- with `(1 - ψ) P χ` of order `-∞`.
-  obtain ⟨C, hC⟩ := exists_norm_smul_add_sub_smul_sub_smul_le (r := fun _ : R ↦ (1 : ℂ))
-    (fun _ ↦ norm_one.le) (fun _ ↦ norm_nonneg (chartReading hc Φ s _))
-    (exists_norm_chartReading_complexCutoffPullback_ofSpatial_comp_le hΦ he φ θ τ hτ s)
-    (exists_norm_chartReading_comp_le (Q := LinearMap.mulLeft ℂ (1 - ψ'))
-      (exists_norm_chartReading_apply_le (c' := c) (hc' := hc) (φ := Φ)
-        (mulLeft_mem_classicalPseudodifferentialOperators _) hΦ (sub_zero _).ge) (hS _))
-    (exists_norm_chartReading_comp_le
-      (Q := LinearMap.mulLeft ℂ (1 - ψ') ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ χ')
-      (exists_norm_chartReading_apply_le (c' := c) (hc' := hc) (φ := Φ) (t := s - m')
-        (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators
-          (s - (m - d) - (s - m'))
-          (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP hψχ))
-        hΦ (by linarith)) hg')
-    (exists_norm_chartReading_comp_le (Q := LinearMap.mulLeft ℂ (1 - ψ') ∘ₗ P)
-      (exists_norm_chartReading_apply_le (c' := c) (hc' := hc) (φ := Φ) (t := s - m')
-        (s := s - m' + d) (mulLeft_comp_mem_classicalPseudodifferentialOperators hP _) hΦ
-        (by linarith))
-      (hS' _))
-  refine ⟨C, fun r u ↦ ?_⟩
-  rw [sub_smul_sub_eq (complexCutoffPullback_one_mul_sub_smul_apply (c := 1) he hθψ
-    (fun y ↦ by rw [one_smul]; exact hid r u y)) hχψ]
-  simpa only [map_sub, map_add, map_smul, one_smul, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-    mul_smul_comm] using hC r u
+  exact exists_norm_chartReading_sub_smul_sub_le_of_smul_eq hP hΦ he hφψ hθψ hψ₁θ A B hA
+    (fun r x hx ξ ↦ by rw [hBA, Pi.smul_apply, hA r x hx ξ, smul_zero]) g
+    (fun r u ↦ (r : ℂ) • g r u) hg (fun r u ↦ by rw [hg, hB]) (w := fun _ ↦ 1)
+    (fun _ ↦ norm_one.le) (fun _ _ ↦ (one_smul _ _).symm) τ hτ
+    (fun r u y ↦ by rw [one_smul]; exact hid r u y) s
 
 end Patching
 
