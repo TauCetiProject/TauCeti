@@ -140,6 +140,26 @@ namespace TauCeti
 
 /-! ### Floor Heisenberg parametrization and measure at a place -/
 
+private lemma extend_floor_apply_e {A : Type*} [Zero A] {ϱ : ℕ} {μ : Type*} (a : Fin ϱ)
+    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) :
+    Function.extend Subtype.val v 0 (.inl a) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
+
+private lemma extend_floor_apply_eStar {A : Type*} [Zero A] {ϱ : ℕ} {μ : Type*} (a : Fin ϱ)
+    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) :
+    Function.extend Subtype.val v 0 (.inr (.inr a)) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
+
+@[fun_prop]
+private lemma continuous_extend_floor {A : Type*} [Semiring A] [TopologicalSpace A]
+    {ϱ : ℕ} {μ : Type*} (a : Fin ϱ) :
+    Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A ↦
+      Function.extend Subtype.val v 0) :=
+  Function.ExtendByZero.continuous_linearMap A
+    (Subtype.val : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → _)
+
 namespace HermitianPlace
 
 section Param
@@ -154,8 +174,7 @@ noncomputable def floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ)
     (p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) × skewAdjoint A) :
     unitaryGroupOf (splitGram ϱ T) :=
   floorHeisenbergElement hT P.τ_add_star a
-    (v := Function.extend Subtype.val p.1 0)
-    (by rw [Function.extend_val_apply' (by simp), Pi.zero_apply])
+    (v := Function.extend Subtype.val p.1 0) (extend_floor_apply_eStar a p.1)
     (β := (p.2 : A)) (skewAdjoint.mem_iff.1 p.2.property)
 
 /-- Unfolding lemma for `TauCeti.HermitianPlace.floorHeisenbergParam`. -/
@@ -201,12 +220,8 @@ continuous. -/
 theorem continuous_floorSkewPairing [ContinuousStar A] (T : Matrix μ μ A) (a : Fin ϱ) :
     Continuous (fun vw : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) ×
         ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) ↦
-      P.floorSkewPairing T a vw.1 vw.2) := by
-  have h_ext : Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A ↦
-      Function.extend Subtype.val v 0) :=
-    Function.ExtendByZero.continuous_linearMap A
-      (Subtype.val : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → _)
-  exact Continuous.subtype_mk (by fun_prop) _
+      P.floorSkewPairing T a vw.1 vw.2) :=
+  Continuous.subtype_mk (by fun_prop) _
 
 /-- Group law for `TauCeti.HermitianPlace.floorHeisenbergParam`. -/
 theorem floorHeisenbergParam_mul (hT : T.IsHermitian) (a : Fin ϱ)
@@ -235,12 +250,9 @@ injective. -/
 theorem floorHeisenbergParam_injective (hT : T.IsHermitian) (a : Fin ϱ) :
     Function.Injective (P.floorHeisenbergParam hT a) := by
   intro p q hpq
-  have he (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) :
-      Function.extend Subtype.val v 0 (.inl a) = 0 := by
-    rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
-      Pi.zero_apply]
   rw [floorHeisenbergParam, floorHeisenbergParam,
-    floorHeisenbergElement_inj hT P.τ_add_star a _ _ (he p.1) (he q.1)] at hpq
+    floorHeisenbergElement_inj hT P.τ_add_star a _ _
+      (extend_floor_apply_e a p.1) (extend_floor_apply_e a q.1)] at hpq
   exact Prod.ext (Function.extend_injective Subtype.val_injective (0 : SplitIndex ϱ μ → A) hpq.1)
     (Subtype.ext hpq.2)
 
@@ -257,10 +269,6 @@ continuous. -/
 @[fun_prop]
 theorem continuous_floorHeisenbergParam [ContinuousStar A] (hT : T.IsHermitian) (a : Fin ϱ) :
     Continuous (P.floorHeisenbergParam hT a) := by
-  have h_ext : Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A ↦
-      Function.extend Subtype.val v 0) :=
-    Function.ExtendByZero.continuous_linearMap A
-      (Subtype.val : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → _)
   have h_mat : Continuous fun p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) ×
         skewAdjoint A ↦
       ((P.floorHeisenbergParam hT a p : GL (SplitIndex ϱ μ) A) :
@@ -373,8 +381,7 @@ theorem floorHeisenbergParam_mem_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ
     (p : ({i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → A) × skewAdjoint A) :
     P.floorHeisenbergParam hT a p ∈ floorUnipotent ϱ T a := by
   refine floorHeisenbergElement_mem_floorUnipotent hT P.τ_add_star a
-    (v := Function.extend Subtype.val p.1 0)
-    (by rw [Function.extend_val_apply' (by simp), Pi.zero_apply]) ?_
+    (v := Function.extend Subtype.val p.1 0) (extend_floor_apply_eStar a p.1) ?_
     (skewAdjoint.mem_iff.1 p.2.property)
   intro i hi
   have hlt : ¬ a + 1 ≤ splitFloor i := not_le.mpr
@@ -515,15 +522,7 @@ end HermitianPlace
 
 section FloorHeisenberg
 
-variable {ϱ : ℕ} {μ : Type*}
-
-private lemma extend_floor_apply_e (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) :
-    Function.extend Subtype.val v 0 (.inl a) = 0 := by
-  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
-    Pi.zero_apply]
-
-variable [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
+variable {ϱ : ℕ} {μ : Type*} [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
 
 /-- Parametrization `(v, r) ↦ ν_a(v, r i)` of the floor Heisenberg group on floor `a : Fin ϱ`
 over `ℂ`, defined by specializing `TauCeti.HermitianPlace.complex.floorHeisenbergParam` along

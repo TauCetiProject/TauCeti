@@ -44,8 +44,9 @@ data make sense at non-archimedean places.
 
 The structure only records the data and their laws. It is stated over a locally compact
 topological ring, on which the modulus is defined; the remaining topological hypotheses on `A`
-(second countability, a continuous involution, and `volume` an additive Haar measure) are
-typeclass assumptions of the results that use them.
+(Hausdorffness, second countability, Borel measurability, and a continuous involution) are
+typeclass assumptions of the results that use them, and under them `volume` is an additive Haar
+measure by `TauCeti.HermitianPlace.isAddHaarMeasure_volume`.
 
 ## Main definitions
 
@@ -53,6 +54,8 @@ typeclass assumptions of the results that use them.
 
 ## Main results
 
+* `TauCeti.HermitianPlace.isAddHaarMeasure_volume`: on a Hausdorff second-countable Borel place
+  with continuous `star`, `volume` is an additive Haar measure.
 * `TauCeti.HermitianPlace.map_mulVec_volume`: a matrix with unit determinant, on `A^ι` for any
   finite type `ι`, scales Haar measure by the inverse modulus of its determinant.
 * `TauCeti.HermitianPlace.exists_seq_units_tendsto_zero`: there is a sequence of units tending
