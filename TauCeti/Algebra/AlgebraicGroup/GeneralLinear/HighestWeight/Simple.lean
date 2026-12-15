@@ -19,8 +19,9 @@ A simple representation `L` of `GLₙ` has a highest weight vector, and all its 
 vectors have the same weight
 (`TauCeti.GeneralLinear.existsUnique_mem_weightSpace_diagonalTorus_lTensor_coact_eq_tmul_one`).
 That weight is the **highest weight** `TauCeti.GeneralLinear.highestWeight k n L` of `L`, a
-character `(x₀, …, xₙ₋₁)` of `T`. The representation `L` may be infinite-dimensional, and `k`
-need not be algebraically closed.
+character `(x₀, …, xₙ₋₁)` of `T`. No finite-dimensionality hypothesis is made on `L`, because
+a simple representation is finite-dimensional (`TauCeti.Comodule.finite_of_isSimpleOrder`), and
+`k` need not be algebraically closed.
 
 ## Main results
 
