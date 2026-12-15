@@ -455,8 +455,8 @@ theorem referenceLift_smul {g : SL(2, ℝ)} (hg : g ∈ Γ') (τ : ℍ) :
     hr.referenceLift φ (g • τ) =
       denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ (k : ℤ) * hr.referenceLift φ τ := by
   have htr : Tendsto (fun σ : ℍ ↦ g • σ) (𝓝[≠] τ) (𝓝[≠] (g • τ)) := (punctured_nhds_smul g τ).ge
-  refine apply_smul_of_eventually_nhdsNE
-    (hr.mdifferentiable_referenceLift ω hΓ hω hω₀ hφ).continuous ?_
+  have hc := (hr.mdifferentiable_referenceLift ω hΓ hω hω₀ hφ).continuous
+  refine apply_smul_of_eventually_nhdsNE hc.continuousAt hc.continuousAt ?_
   filter_upwards [(compactifiedQuotientUpperHalfPlaneComap Γ φ).eventually_ne_infty τ,
     (hr.meromorphicAt τ).eventually_contMDiffAt,
     htr.eventually (hr.meromorphicAt (g • τ)).eventually_contMDiffAt] with σ h1 h2 h3
