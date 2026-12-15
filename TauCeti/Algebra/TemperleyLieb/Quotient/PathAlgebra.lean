@@ -856,7 +856,8 @@ include hs in
 /-- For a surjective endpoint representation over a field, its kernel is the radical of
 the Markov trace at level `n`. -/
 theorem IsMarkovTrace.traceRadical_eq_ker_pathAlgebraRep :
-    htr.traceRadical n = RingHom.ker (pathAlgebraRep G v₀ hr hδ).toRingHom := by
+    htr.traceRadical n = RingHom.ker
+      (pathAlgebraRep G v₀ hr hδ : TemperleyLieb K δ n →+* PathAlgebra K G v₀ n) := by
   have heq := LinearMap.comap_traceRadical_of_surjective (htr.map_mul_comm n)
     (σ := pathAlgebraTrace G v₀ r (n := n)) pathAlgebraTrace_mul_comm
     (pathAlgebraRep G v₀ hr hδ)
@@ -874,7 +875,9 @@ noncomputable def IsMarkovTrace.quotientPathAlgebraEquivOfSurjective :
 @[simp] theorem IsMarkovTrace.quotientPathAlgebraEquivOfSurjective_mk
     (x : TemperleyLieb K δ n) :
     htr.quotientPathAlgebraEquivOfSurjective G v₀ hr hδ hs
-      (Ideal.Quotient.mk (htr.traceRadical n) x) = pathAlgebraRep G v₀ hr hδ x := (rfl)
+      (Ideal.Quotient.mk (htr.traceRadical n) x) = pathAlgebraRep G v₀ hr hδ x := by
+  rw [quotientPathAlgebraEquivOfSurjective, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+    Ideal.quotientKerAlgEquivOfSurjective_mk]
 
 end Surjective
 
