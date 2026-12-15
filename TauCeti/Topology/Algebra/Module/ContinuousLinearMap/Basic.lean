@@ -35,6 +35,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   commutes after coercion to semilinear maps.
 * `ContinuousLinearMap.toLinearMap_eq_zero`: a continuous semilinear map is zero exactly when its
   underlying semilinear map is.
+* `ContinuousLinearMap.ne_zero_of_injective`: an injective continuous semilinear map out of a
+  nontrivial module is nonzero.
 * `ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff`: `L ∘ e = 0` exactly when `L = 0`,
   for a continuous semilinear equivalence `e`.
 * `ContinuousLinearMap.range_toLinearMap_eq_bot`: for a surjective scalar ring homomorphism, a
@@ -87,6 +89,12 @@ theorem toLinearMap_comp_eq {f : M₁ →SL[σ₁₂] M₂} {g : M₃ →SL[σ�
 @[simp, norm_cast]
 theorem toLinearMap_eq_zero {f : M₁ →SL[σ₁₂] M₂} : (f : M₁ →ₛₗ[σ₁₂] M₂) = 0 ↔ f = 0 :=
   coe_injective.eq_iff' toLinearMap_zero
+
+/-- An injective continuous semilinear map out of a nontrivial module is nonzero. This is the
+continuous version of `LinearMap.ne_zero_of_injective`. -/
+theorem ne_zero_of_injective [Nontrivial M₁] {f : M₁ →SL[σ₁₂] M₂} (hf : Function.Injective f) :
+    f ≠ 0 := fun h ↦
+  LinearMap.ne_zero_of_injective (f := (f : M₁ →ₛₗ[σ₁₂] M₂)) hf (toLinearMap_eq_zero.2 h)
 
 /-- Precomposing with a continuous semilinear equivalence gives the zero map exactly when the
 original map is zero. -/

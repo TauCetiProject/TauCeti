@@ -21,6 +21,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Symplectic.JHolomorphic.HolomorphicTangentGerm
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.VectorBundle.Pullback
 
 /-!

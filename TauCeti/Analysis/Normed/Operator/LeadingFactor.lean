@@ -71,13 +71,6 @@ theorem injective_comp_lsmul_iff (F : 𝕜' →L[𝕜] V) {c : 𝕜'} (hc : c �
   rw [coe_comp]
   exact Function.Injective.of_comp_iff' F (MulAction.bijective (Units.mk0 _ hc))
 
-/-- An injective continuous linear map out of a nontrivial module is nonzero. This is the
-continuous version of `LinearMap.ne_zero_of_injective`. -/
-theorem ne_zero_of_injective {R M M₂ : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M]
-    [Module R M] [Nontrivial M] [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂]
-    {f : M →L[R] M₂} (hf : Function.Injective f) : f ≠ 0 := fun h ↦
-  LinearMap.ne_zero_of_injective (f := (f : M →ₗ[R] M₂)) hf (by rw [h, toLinearMap_zero])
-
 /-- Precomposing a linear map out of `𝕜'` with multiplication by a nonzero `c` gives zero exactly
 when the map is zero. -/
 theorem comp_lsmul_eq_zero_iff (F : 𝕜' →L[𝕜] V) {c : 𝕜'} (hc : c ≠ 0) :
