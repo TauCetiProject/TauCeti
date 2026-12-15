@@ -15,14 +15,14 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 # The rule `Φ₂ₙ(x) = Φₙ(-x)` for odd `n`
 
 For odd `n > 1`, the `2n`-th cyclotomic polynomial is obtained from the `n`-th one by the
-substitution `x ↦ -x`, over every commutative ring
+substitution `x ↦ -x`, over every ring
 (`Polynomial.cyclotomic_two_mul_of_odd`). For `n = 1` the rule fails by a sign:
 `Φ₂ = x + 1 = -Φ₁(-x)`.
 
 Over `ℤ`, if `ζ` is a primitive `2n`-th root of unity in `ℂ`, then `-ζ` is a primitive `n`-th
 root of unity, so `Φ₂ₙ`, the minimal polynomial of `ζ`, divides `Φₙ(-x)`. Both are monic of
 degree `φ(2n) = φ(n)`, the leading coefficient `(-1)^{φ(n)}` of `Φₙ(-x)` being `1` since `φ(n)`
-is even. The identity over `ℤ` maps to every commutative ring.
+is even. The identity over `ℤ` maps to every ring.
 
 The proof is adapted from `POLY/Cyclotomic/Coefficients.lean` of B. Braams, `lean-POLY`,
 <https://github.com/bjbraams/lean-POLY>.
@@ -38,8 +38,8 @@ public section
 
 namespace Polynomial
 
-/-- **The rule `Φ₂ₙ(x) = Φₙ(-x)`**: for odd `n > 1`, over every commutative ring. -/
-theorem cyclotomic_two_mul_of_odd {n : ℕ} (hn : Odd n) (h1 : 1 < n) (R : Type*) [CommRing R] :
+/-- **The rule `Φ₂ₙ(x) = Φₙ(-x)`**: for odd `n > 1`, over every ring. -/
+theorem cyclotomic_two_mul_of_odd {n : ℕ} (hn : Odd n) (h1 : 1 < n) (R : Type*) [Ring R] :
     cyclotomic (2 * n) R = (cyclotomic n R).comp (-X) := by
   suffices h : cyclotomic (2 * n) ℤ = (cyclotomic n ℤ).comp (-X) by
     simpa [map_cyclotomic_int, Polynomial.map_comp] using congr(map (Int.castRingHom R) $h)
@@ -51,11 +51,12 @@ theorem cyclotomic_two_mul_of_odd {n : ℕ} (hn : Odd n) (h1 : 1 < n) (R : Type*
   -- `-ζ = (ζ ^ 2) ^ (m + 1)` is a primitive `(2 m + 1)`-th root of unity.
   have hprim : IsPrimitiveRoot (-ζ) (2 * m + 1) := by
     have h2 := hζ.pow (a := 2) (b := 2 * m + 1) (by omega) rfl
-    have h3 := h2.pow_of_coprime (m + 1) (by
-      rw [show 2 * m + 1 = (m + 1) + m by ring, Nat.coprime_self_add_right]
-      simp)
-    rwa [← pow_mul, show 2 * (m + 1) = (2 * m + 1) + 1 by ring, pow_succ, hneg,
-      neg_one_mul] at h3
+    have hcop : (m + 1).Coprime (2 * m + 1) := by
+      rw [two_mul, add_right_comm, Nat.coprime_self_add_right]
+      simp
+    have hpow : (ζ ^ 2) ^ (m + 1) = -ζ := by
+      rw [← pow_mul, mul_add_one, pow_succ, hneg, neg_one_mul]
+    exact hpow ▸ h2.pow_of_coprime (m + 1) hcop
   have hdvd : cyclotomic (2 * (2 * m + 1)) ℤ ∣ (cyclotomic (2 * m + 1) ℤ).comp (-X) := by
     rw [cyclotomic_eq_minpoly hζ (by omega)]
     refine minpoly.isIntegrallyClosed_dvd (hζ.isIntegral (by omega)) ?_
