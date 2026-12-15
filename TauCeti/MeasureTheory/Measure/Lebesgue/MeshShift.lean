@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
@@ -36,18 +37,15 @@ private theorem ae_shift_away_of_finite [IsFiniteMeasure μ]
   let s (r : ℕ) := ⋃ k, u r k
   have hsum : (∑' r, (volume.prod μ) (s r)) ≠ ∞ := by
     have hb : (∑' r : ℕ, ∑' k, ENNReal.ofReal (2 * ((2 : ℝ)⁻¹ ^ r * ε k))) ≠ ∞ := by
-      simp_rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2),
-        ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ _),
-        ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2⁻¹),
-        ENNReal.ofReal_inv_of_pos (by norm_num : (0 : ℝ) < 2), ENNReal.ofReal_ofNat,
-        ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, ENNReal.tsum_geometric_two]
-      have := hε.tsum_ofReal_ne_top
-      finiteness
+      have hgeom : Summable (fun n : ℕ ↦ (2 : ℝ)⁻¹ ^ n) := by
+        simpa only [one_div] using summable_geometric_two
+      have hprod := (summable_mul_of_summable_norm hgeom.norm hε.norm).mul_left (2 : ℝ)
+      simpa only [tsum_prod'] using hprod.tsum_ofReal_ne_top
     apply ne_top_of_le_ne_top (ENNReal.mul_ne_top hb (measure_ne_top μ univ))
     simp_rw [← ENNReal.tsum_mul_right]
     refine tsum_le_tsum fun r ↦ (measure_iUnion_le _).trans (tsum_le_tsum fun k ↦ ?_)
     simpa only [u, sub_zero] using
-      (measure_shift_ball (μ := μ) (hg k) 0 ((2 : ℝ)⁻¹ ^ r * ε k)).le
+      (volume_prod_setOf_abs_add_sub_lt (μ := μ) (hg k) 0 ((2 : ℝ)⁻¹ ^ r * ε k)).le
   filter_upwards [Measure.ae_ae_of_ae_prod (ae_eventually_notMem hsum)] with t ht
   filter_upwards [ht] with x hx
   obtain ⟨r, hr⟩ := hx.exists
@@ -55,18 +53,22 @@ private theorem ae_shift_away_of_finite [IsFiniteMeasure μ]
 
 variable [SFinite μ]
 
-/-- Almost every shift separates the observations from zero with a common positive
-multiple of the prescribed summable margins, for almost every point. -/
-theorem ae_shift_away (hg : ∀ k, Measurable (g k)) (hε : Summable ε) :
+/-- For almost every shift and almost every point, one positive factor works for
+all indices `k` in the lower bound on the absolute value of the shifted observation.
+The factor may depend on the point. -/
+theorem ae_ae_exists_pos_mul_le_abs_add
+    (hg : ∀ k, Measurable (g k)) (hε : Summable ε) :
     ∀ᵐ t : ℝ ∂volume, ∀ᵐ x ∂μ, ∃ c : ℝ, 0 < c ∧ ∀ k, c * ε k ≤ |g k x + t| := by
   simpa only [ae_toFinite] using ae_shift_away_of_finite (μ := μ.toFinite) hg hε
 
-/-- An admissible common shift exists in every nonempty open interval. -/
-theorem exists_mem_Ioo_shift_away (hg : ∀ k, Measurable (g k)) (hε : Summable ε)
+/-- Each nonempty open interval contains a shift for which almost every point admits
+a positive factor in the lower bound. The factor works for every index `k` at that point. -/
+theorem exists_mem_Ioo_ae_exists_pos_mul_le_abs_add
+    (hg : ∀ k, Measurable (g k)) (hε : Summable ε)
     {l u : ℝ} (hlu : l < u) :
     ∃ t ∈ Ioo l u, ∀ᵐ x ∂μ, ∃ c : ℝ, 0 < c ∧ ∀ k, c * ε k ≤ |g k x + t| :=
   Measure.exists_mem_of_measure_ne_zero_of_ae ((Measure.measure_Ioo_pos volume).2 hlu).ne'
-    (ae_restrict_of_ae (ae_shift_away (μ := μ) hg hε))
+    (ae_restrict_of_ae (ae_ae_exists_pos_mul_le_abs_add (μ := μ) hg hε))
 
 private theorem summable_mesh {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (hb1 : b < 1) :
     Summable fun p : ℕ × (Σ n : ℕ, Fin (q ^ (n + 2))) ↦
@@ -80,10 +82,10 @@ private theorem summable_mesh {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (h
       (∑' _i : Fin (q ^ (n + 2)),
         ENNReal.ofReal (b ^ j * ((q : ℝ)⁻¹ * 2⁻¹) ^ n)) =
       (q : ℝ≥0∞) ^ 2 * (ENNReal.ofReal b ^ j * 2⁻¹ ^ n) := by
-    rw [tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    simp only [tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul, Nat.cast_pow]
     have hc : (q : ℝ≥0∞) ^ n * (q : ℝ≥0∞)⁻¹ ^ n = 1 := by
-      rw [← mul_pow, ENNReal.mul_inv_cancel (by positivity) (by simp), one_pow]
+      simp [← mul_pow, ENNReal.mul_inv_cancel (by positivity : (q : ℝ≥0∞) ≠ 0) (by simp)]
     simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_pow,
       ENNReal.ofReal_inv_of_pos]
     simp only [ENNReal.ofReal_natCast, ENNReal.ofReal_ofNat, mul_pow, pow_add]
@@ -100,7 +102,8 @@ private theorem summable_mesh {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (h
 /-- For `0 < b < 1`, almost every shift gives a positive exponential margin from the grid
 points `i / q^n` with `0 ≤ i < q^(n+2)` in `[0, q²)` at all times for almost every point.
 The constant may depend on the point. For `b = 0`, the bound is positive only at time zero. -/
-theorem ae_mesh_shift {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (hb1 : b < 1)
+theorem ae_ae_exists_pos_mul_pow_le_abs_add_sub_div_pow
+    {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (hb1 : b < 1)
     {f : ℕ → X → ℝ} (hf : ∀ j, Measurable (f j)) :
     ∀ᵐ t : ℝ ∂volume, ∀ᵐ x ∂μ, ∃ c : ℝ, 0 < c ∧
       ∀ (j n : ℕ) (i : Fin (q ^ (n + 2))),
@@ -109,7 +112,8 @@ theorem ae_mesh_shift {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (hb1 : b <
   let g (p : ℕ × (Σ n : ℕ, Fin (q ^ (n + 2)))) (x : X) :=
     f p.1 x - p.2.2.val / (q : ℝ) ^ p.2.1
   have hg (p) : Measurable (g p) := (hf _).sub measurable_const
-  filter_upwards [ae_shift_away (μ := μ) hg (summable_mesh hq hb hb1)] with t ht
+  filter_upwards [ae_ae_exists_pos_mul_le_abs_add (μ := μ) hg (summable_mesh hq hb hb1)]
+    with t ht
   filter_upwards [ht] with x hx
   obtain ⟨c, hc, he⟩ := hx
   refine ⟨c, hc, fun j n i ↦ ?_⟩
@@ -117,8 +121,10 @@ theorem ae_mesh_shift {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (hb1 : b <
 
 /-- In any nonempty open interval one can choose a shift so that almost every point
 has a common positive multiple of `b^j * (1/(2q))^n` as a margin at time `j` from the
-grid points `i / q^n` in `[0, q²)`. -/
-theorem exists_mesh_shift {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (hb1 : b < 1)
+grid points `i / q^n` in `[0, q²)`. The factor may depend on the point and is uniform
+in `j`, `n` and `i`. -/
+theorem exists_mem_Ioo_ae_exists_pos_mul_pow_le_abs_add_sub_div_pow
+    {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (hb1 : b < 1)
     {f : ℕ → X → ℝ} (hf : ∀ j, Measurable (f j))
     {l u : ℝ} (hlu : l < u) :
     ∃ t ∈ Ioo l u, ∀ᵐ x ∂μ, ∃ c : ℝ, 0 < c ∧
@@ -126,6 +132,7 @@ theorem exists_mesh_shift {q : ℕ} (hq : 0 < q) {b : ℝ} (hb : 0 ≤ b) (hb1 :
         c * b ^ j * ((q : ℝ)⁻¹ * 2⁻¹) ^ n ≤
           |f j x + t - i.val / (q : ℝ) ^ n| := by
   exact Measure.exists_mem_of_measure_ne_zero_of_ae ((Measure.measure_Ioo_pos volume).2 hlu).ne'
-    (ae_restrict_of_ae (ae_mesh_shift (μ := μ) hq hb hb1 hf))
+    (ae_restrict_of_ae
+      (ae_ae_exists_pos_mul_pow_le_abs_add_sub_div_pow (μ := μ) hq hb hb1 hf))
 
 end MeasureTheory

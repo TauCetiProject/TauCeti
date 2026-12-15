@@ -25,8 +25,8 @@ namespace TauCeti
 
 variable {X : Type*} {T : X → X} {s : Set X}
 
-/-- A set `s` gives a natural depth. The exceptional infinite return
-time uses depth one. -/
+/-- The grid depth is zero off `s` and `(positiveReturnTime T s x).toNat + 1` on `s`.
+It is one on `s` when there is no return. -/
 noncomputable def returnDepth (T : X → X) (s : Set X) : X → ℕ :=
   s.indicator fun x ↦ (TauCeti.positiveReturnTime T s x).toNat + 1
 
@@ -61,8 +61,9 @@ theorem returnDepth_eq_of_iff {x y : X} (h : ∀ n : ℕ, T^[n] x ∈ s ↔ T^[n
     have he : TauCeti.positiveReturnTime T s x = TauCeti.positiveReturnTime T s y := by
       apply WithTop.eq_of_forall_le_coe_iff
       intro n
-      change positiveReturnTime T s x ≤ (n : ℕ∞) ↔ positiveReturnTime T s y ≤ (n : ℕ∞)
-      simp only [positiveReturnTime_le_iff, h]
+      refine (positiveReturnTime_le_iff (T := T) (A := s) (x := x) (k := n)).trans ?_
+      refine Iff.trans ?_ (positiveReturnTime_le_iff (T := T) (A := s) (x := y) (k := n)).symm
+      simp only [h]
     rw [he]
   · rw [returnDepth_eq_zero_of_notMem hx, returnDepth_eq_zero_of_notMem (mt h0.mpr hx)]
 
@@ -74,7 +75,8 @@ theorem _root_.Measurable.returnDepth (hT : Measurable T) (hs : MeasurableSet s)
   ((measurable_of_countable fun t : ℕ∞ ↦ t.toNat + 1).comp
     (TauCeti.measurable_positiveReturnTime hT hs)).indicator hs
 
-/-- The mesh depth has finite mean. -/
+/-- For a measurable set and a map that preserves a finite measure, the return depth
+has finite lower integral. -/
 theorem _root_.MeasureTheory.MeasurePreserving.lintegral_returnDepth_ne_top [IsFiniteMeasure μ]
     (hT : MeasurePreserving T μ μ) (hs : MeasurableSet s) :
     (∫⁻ x, (returnDepth T s x : ℝ≥0∞) ∂μ) ≠ ∞ := by

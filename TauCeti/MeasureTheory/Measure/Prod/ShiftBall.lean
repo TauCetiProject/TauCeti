@@ -24,7 +24,7 @@ namespace MeasureTheory
 
 /-- The product measure of a family of real balls with a measurable shift is the common
 length times the total measure of the parameter space. -/
-theorem measure_shift_ball {X : Type*} [MeasurableSpace X] {μ : Measure X} [SFinite μ]
+theorem volume_prod_setOf_abs_add_sub_lt {X : Type*} [MeasurableSpace X] {μ : Measure X} [SFinite μ]
     {f : X → ℝ} (hf : Measurable f) (a r : ℝ) :
     (volume.prod μ) {p : ℝ × X | |f p.2 + p.1 - a| < r} =
       ENNReal.ofReal (2 * r) * μ univ := by
