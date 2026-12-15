@@ -80,7 +80,7 @@ private theorem jacobi_one_eq_C_mul {α β : ℝ} (h : α + β + 2 ≠ 0) :
 `D ℓₙ₊₂ a_{n+1} = -(2n + α + β + 3) (α² - β²) ℓₙ₊₁`, where `D` is the factor in front of
 `Pₙ₊₂^{(α,β)}` in `Polynomial.jacobi_succ_succ` and `ℓₖ` is the coefficient of `X^k` in
 `Pₖ^{(α,β)}`. -/
-private theorem coeff_jacobi_mul_alpha {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+private theorem coeff_jacobi_mul_recA {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
     2 * (n + 2) * (n + α + β + 2) * (2 * n + α + β + 2) * (jacobi α β (n + 2)).coeff (n + 2) *
         (if n + 1 = 0 then (β - α) / (α + β + 2)
           else (β ^ 2 - α ^ 2) /
@@ -99,8 +99,8 @@ private theorem coeff_jacobi_mul_alpha {α β : ℝ} (h : -2 < α + β) (n : ℕ
 
 /-- The scalar identity behind the coefficient `c_{n+1}` of the monic recurrence:
 `D ℓₙ₊₂ c_{n+1} = 2 (n + 1 + α) (n + 1 + β) (2n + α + β + 4) ℓₙ`, with `D` and `ℓₖ` as in
-`coeff_jacobi_mul_alpha`. -/
-private theorem coeff_jacobi_mul_beta {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+`coeff_jacobi_mul_recA`. -/
+private theorem coeff_jacobi_mul_recC {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
     2 * (n + 2) * (n + α + β + 2) * (2 * n + α + β + 2) * (jacobi α β (n + 2)).coeff (n + 2) *
         (if n + 1 = 1 then 4 * (1 + α) * (1 + β) / ((α + β + 2) ^ 2 * (α + β + 3))
           else 4 * ((n + 1 : ℕ) : ℝ) * ((n + 1 : ℕ) + α) * ((n + 1 : ℕ) + β) *
@@ -181,12 +181,12 @@ theorem jacobi_eq_C_mul_monicThreeTerm {α β : ℝ} (h : -2 < α + β) (n : ℕ
         (jacobi α β (n + 2)).coeff (n + 2) * a (n + 1)) =
           C (-((2 * n + α + β + 3) * (α ^ 2 - β ^ 2) * (jacobi α β (n + 1)).coeff (n + 1))) := by
       rw [ha]
-      exact congrArg C (coeff_jacobi_mul_alpha h n)
+      exact congrArg C (coeff_jacobi_mul_recA h n)
     have e₃ : C (2 * (n + 2) * (n + α + β + 2) * (2 * n + α + β + 2) *
         (jacobi α β (n + 2)).coeff (n + 2) * c (n + 1)) =
           C (2 * (n + 1 + α) * (n + 1 + β) * (2 * n + α + β + 4) * (jacobi α β n).coeff n) := by
       rw [hc]
-      exact congrArg C (coeff_jacobi_mul_beta h n)
+      exact congrArg C (coeff_jacobi_mul_recC h n)
     rw [monicThreeTerm_add_two]
     refine mul_left_cancel₀ (C_ne_zero.mpr hD) ?_
     rw [jacobi_succ_succ, ih₀, ih₁]
