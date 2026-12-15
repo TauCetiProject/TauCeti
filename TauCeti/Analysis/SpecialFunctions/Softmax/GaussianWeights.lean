@@ -76,6 +76,19 @@ theorem gaussianWeightBound_mul_exp (N : ℕ) :
   obtain ⟨c, -, hc⟩ := intermediate_value_Icc ht h.continuousOn ⟨by simpa using ht, hle⟩
   exact ⟨c, hc⟩
 
+/-- For a positive token count the extremal equation holds with subtraction in `ℝ`.
+Use `Fintype.card_pos` for a nonempty token type in the sharpness theorem. -/
+theorem gaussianWeightBound_mul_exp_of_pos {N : ℕ} (hN : 0 < N) :
+    gaussianWeightBound N * exp (gaussianWeightBound N + 1) = (N : ℝ) - 1 := by
+  rw [gaussianWeightBound_mul_exp, Nat.cast_pred hN]
+
+/-- The Gaussian bound satisfies the real second-moment constraint even for zero tokens. -/
+theorem sub_one_le_gaussianWeightBound_mul_exp (N : ℕ) :
+    (N : ℝ) - 1 ≤ gaussianWeightBound N * exp (gaussianWeightBound N + 1) := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp
+  · exact (gaussianWeightBound_mul_exp_of_pos hN).ge
+
 /-- The Gaussian bound is nonnegative for every token count. -/
 @[simp]
 theorem gaussianWeightBound_nonneg (N : ℕ) : 0 ≤ gaussianWeightBound N := by
@@ -141,8 +154,7 @@ theorem tendsto_gaussianWeightBound_sub_log_sub_log_log :
   have heq : ∀ᶠ N : ℕ in atTop,
       log (N - 1 : ℝ) = log (gaussianWeightBound N) + (gaussianWeightBound N + 1) := by
     filter_upwards [eventually_gt_atTop 0, hc.eventually (eventually_gt_atTop 0)] with N hN hpos
-    rw [← Nat.cast_pred hN, ← gaussianWeightBound_mul_exp, log_mul hpos.ne' (exp_ne_zero _),
-      log_exp]
+    rw [← gaussianWeightBound_mul_exp_of_pos hN, log_mul hpos.ne' (exp_ne_zero _), log_exp]
   -- First recover `log N / c → 1`, so the difference of their logs tends to zero.
   have hratio : Tendsto (fun N : ℕ ↦ log N / gaussianWeightBound N) atTop (𝓝 1) := by
     have hsmall := isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hc

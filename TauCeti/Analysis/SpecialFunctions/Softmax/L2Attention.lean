@@ -812,11 +812,7 @@ theorem lipschitzWith_l2MultiHeadAttention_bound :
     LipschitzWith (l2MultiHeadAttentionBound WQ WV WO (Fintype.card n))
       (l2MultiHeadAttention (n := n) WQ WV WO) := by
   rw [l2MultiHeadAttentionBound_def]
-  apply lipschitzWith_l2MultiHeadAttention
-  rw [gaussianWeightBound_mul_exp]
-  cases isEmpty_or_nonempty n with
-  | inl => simp
-  | inr => rw [Nat.cast_pred Fintype.card_pos]
+  exact lipschitzWith_l2MultiHeadAttention (sub_one_le_gaussianWeightBound_mul_exp _) WQ WV WO
 
 open Filter Real
 open scoped Topology
