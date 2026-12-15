@@ -88,18 +88,18 @@ theorem map_innerAutMatrixHom {S : Type*} [CommRing S] (f : R →+* S) (g : GL n
   simp only [coe_innerAutMatrixHom, Matrix.GeneralLinearGroup.map_apply, kroneckerMap_apply,
     transpose_apply, map_mul, ← map_inv]
 
-/-- Under the coordinates of the standard basis of matrix units, conjugation by `g` on `Mₙ(K)` is
-the linear automorphism of `K^{n×n}` with matrix `innerAutMatrixHom g = g ⊗ₖ (g⁻¹)ᵀ`. -/
-theorem congrLinearEquiv_innerAut {K : Type*} [Field K] (g : GL n K) :
-    LinearMap.GeneralLinearGroup.congrLinearEquiv (stdBasis K n n).equivFun
+/-- Under the coordinates of the standard basis of matrix units, conjugation by `g` on `Mₙ(R)` is
+the linear automorphism of `R^{n×n}` with matrix `innerAutMatrixHom g = g ⊗ₖ (g⁻¹)ᵀ`. -/
+theorem congrLinearEquiv_innerAut (g : GL n R) :
+    LinearMap.GeneralLinearGroup.congrLinearEquiv (stdBasis R n n).equivFun
         (LinearMap.GeneralLinearGroup.ofLinearEquiv (innerAut g).toLinearEquiv) =
       toLin (innerAutMatrixHom g) := by
   refine Units.ext (LinearMap.ext fun x ↦ ?_)
-  obtain ⟨X, rfl⟩ := (stdBasis K n n).equivFun.surjective x
+  obtain ⟨X, rfl⟩ := (stdBasis R n n).equivFun.surjective x
   simp only [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
     LinearMap.GeneralLinearGroup.coe_ofLinearEquiv, LinearEquiv.trans_apply,
     coe_toLin, coe_innerAutMatrixHom, ← toMatrix_stdBasis_innerAut, Matrix.mulVecLin_apply,
     Module.Basis.equivFun_apply]
-  exact ((innerAut g).toLinearMap.toMatrix_mulVec_repr (stdBasis K n n) (stdBasis K n n) X).symm
+  exact ((innerAut g).toLinearMap.toMatrix_mulVec_repr (stdBasis R n n) (stdBasis R n n) X).symm
 
 end Matrix.GeneralLinearGroup
