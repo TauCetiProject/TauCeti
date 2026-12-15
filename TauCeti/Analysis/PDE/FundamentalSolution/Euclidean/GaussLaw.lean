@@ -106,31 +106,23 @@ theorem hasDerivAt_integral_max_norm_sub_rpow_smul {p : ℝ} (hp : p ≤ 0) {ρ 
     rw [Real.norm_of_nonneg (Real.rpow_nonneg (hR.le.trans (le_max_right _ _)) _)]
     exact Real.rpow_le_rpow_of_nonpos hR (le_max_right _ _) hp
   have hK : 0 ≤ |p| * (R / 2) ^ (p - 1) := by positivity
+  have hlip : ∀ y, LipschitzOnWith (Real.nnabs (|p| * (R / 2) ^ (p - 1) * ‖ρ y‖))
+      (fun r ↦ max ‖y - c‖ r ^ p • ρ y) (Ioi (R / 2)) := fun y ↦
+    LipschitzOnWith.of_dist_le_mul fun r₁ hr₁ r₂ hr₂ ↦ by
+      have h := (Real.lipschitzOnWith_max_rpow_const_Ici (hp.trans zero_le_one) hR2
+        ‖y - c‖).dist_le_mul _ (mem_Ici.2 hr₁.le) _ (mem_Ici.2 hr₂.le)
+      rw [Real.coe_toNNReal _ hK] at h
+      rw [dist_eq_norm, ← sub_smul, norm_smul, ← dist_eq_norm, Real.coe_nnabs,
+        abs_of_nonneg (by positivity), mul_right_comm]
+      exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
   have key := (hasDerivAt_integral_of_dominated_loc_of_lip (μ := μ)
     (F := fun r y ↦ max ‖y - c‖ r ^ p • ρ y)
     (F' := (ball c R).indicator fun y ↦ (p * R ^ (p - 1)) • ρ y)
     (bound := fun y ↦ |p| * (R / 2) ^ (p - 1) * ‖ρ y‖)
     (Ioi_mem_nhds (half_lt_self hR)) (Eventually.of_forall hmeas) hint
     ((hρ.aestronglyMeasurable.const_smul _).indicator measurableSet_ball)
-    (ae_of_all _ fun y ↦ LipschitzOnWith.of_dist_le_mul fun r₁ hr₁ r₂ hr₂ ↦ ?_)
-    (hρ.norm.const_mul _) (hnull.mono hdiff)).2
-  · rwa [integral_indicator measurableSet_ball, integral_smul] at key
-  calc dist (max ‖y - c‖ r₁ ^ p • ρ y) (max ‖y - c‖ r₂ ^ p • ρ y)
-      = |max ‖y - c‖ r₁ ^ p - max ‖y - c‖ r₂ ^ p| * ‖ρ y‖ := by
-        rw [dist_eq_norm, ← sub_smul, norm_smul, Real.norm_eq_abs]
-    _ ≤ |p| * (R / 2) ^ (p - 1) * |r₁ - r₂| * ‖ρ y‖ := by
-        have hm : ∀ {r}, R / 2 < r → max ‖y - c‖ r ∈ Ici (R / 2) :=
-          fun hr ↦ hr.le.trans (le_max_right _ _)
-        have h := (Real.lipschitzOnWith_rpow_const_Ici (hp.trans zero_le_one) hR2).dist_le_mul _
-          (hm hr₁) _ (hm hr₂)
-        rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ hK] at h
-        gcongr
-        refine h.trans (mul_le_mul_of_nonneg_left ?_ hK)
-        rw [max_comm _ r₁, max_comm _ r₂]
-        exact abs_max_sub_max_le_abs r₁ r₂ _
-    _ = _ := by
-        rw [Real.coe_nnabs, abs_of_nonneg (mul_nonneg hK (norm_nonneg _)), Real.dist_eq]
-        ring
+    (ae_of_all _ hlip) (hρ.norm.const_mul _) (hnull.mono hdiff)).2
+  rwa [integral_indicator measurableSet_ball, integral_smul] at key
 
 end Truncated
 

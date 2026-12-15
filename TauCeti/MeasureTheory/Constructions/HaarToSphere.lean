@@ -792,7 +792,8 @@ theorem _root_.ContDiff.hasDerivAt_integral_toSphere_add_smul {F : Type*} [Norme
     hu'.continuousOn
   have hmem : ∀ r ∈ ball R 1, ∀ θ : sphere (0 : E) 1, c + r • (θ : E) ∈ closedBall c (|R| + 1) :=
     fun r hr θ ↦ by
-      simp [dist_eq_norm, norm_smul, norm_eq_of_mem_sphere θ]
+      simp only [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul,
+        norm_eq_of_mem_sphere θ, mul_one, Real.norm_eq_abs]
       linarith [abs_sub_abs_le_abs_sub r R, Real.dist_eq r R ▸ mem_ball.1 hr]
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ ↦ C)
     (F' := fun r (θ : sphere (0 : E) 1) ↦ fderiv ℝ u (c + r • (θ : E)) θ) (ball_mem_nhds R one_pos)

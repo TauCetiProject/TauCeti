@@ -98,7 +98,9 @@ sums `∑ j ^ α` in the sublinear regime `-1 < α ≤ 0`.
 
 For `p ≤ 1` and `0 < a`, `t ↦ t ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`
 (`Real.lipschitzOnWith_rpow_const_Ici`), the supremum of the absolute value of its derivative
-there; this controls how a truncated power `max s r ^ p` depends on the truncation level `r`.
+there. Consequently the truncated power `r ↦ max s r ^ p` is Lipschitz on `[a, ∞)` with the same
+constant (`Real.lipschitzOnWith_max_rpow_const_Ici`), which controls how it depends on the
+truncation level `r`.
 
 For every real exponent `β` and `0 ≤ t ≤ x`, `(x + t) ^ β ≤ max 1 (2 ^ β) * x ^ β`, bounding a
 power of either sign uniformly across `[x, 2 * x]` as needed for derivative remainder bounds on
@@ -415,6 +417,14 @@ theorem lipschitzOnWith_rpow_const_Ici {p a : ℝ} (hp : p ≤ 1) (ha : 0 < a) :
   rw [← NNReal.coe_le_coe, coe_nnNorm, coe_toNNReal _ (by positivity), norm_mul, norm_eq_abs,
     norm_of_nonneg (by positivity)]
   exact mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos ha ht (by linarith)) (abs_nonneg p)
+
+/-- **A Lipschitz bound for truncated powers.** For `p ≤ 1`, `0 < a` and any `s`, the truncated
+power `r ↦ max s r ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`. -/
+theorem lipschitzOnWith_max_rpow_const_Ici {p a : ℝ} (hp : p ≤ 1) (ha : 0 < a) (s : ℝ) :
+    LipschitzOnWith (|p| * a ^ (p - 1)).toNNReal (fun r : ℝ ↦ max s r ^ p) (Set.Ici a) := by
+  simpa only [mul_one, Function.comp_def, id_eq] using (lipschitzOnWith_rpow_const_Ici hp ha).comp
+    ((LipschitzWith.id.const_max s).lipschitzOnWith (s := Set.Ici a))
+    fun r (hr : a ≤ r) ↦ hr.trans (le_max_right s r)
 
 /-- For `0 ≤ β ≤ 1`, `(n + 1) ^ β - 1 ≤ β ∑_{k < n} (k + 1) ^ (β - 1)`,
 obtained by summing the concave tangent-line inequality over unit intervals. -/
