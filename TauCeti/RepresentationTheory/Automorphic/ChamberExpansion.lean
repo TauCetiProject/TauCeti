@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Automorphic.CorootDenominator
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.Hadamard.Faces
 import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
+import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.Topology.Algebra.Module.Baire
 
 /-!
@@ -201,13 +202,11 @@ theorem arthurTheta_span_eq_theta {s : Finset ι}
       theta (fun i ↦ _root_.innerSL ℝ (v i)) s
         (Complex.I ^ #s / (covolume (span ℤ (Set.range (Basis.span hs))) μ : ℂ)) x := by
   dsimp only
-  rw [Basis.arthurTheta_eq_prod_div_covolume, theta_def]
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
-    Complex.ofRealCLM_apply, smul_eq_mul, innerₗ_apply_apply, Submodule.subtype_apply,
-    Basis.coe_span_apply, Function.comp_apply, innerSL_apply_apply,
-    real_inner_comm x, prod_mul_distrib, prod_const, card_univ, Fintype.card_coe,
-    Complex.coe_algebraMap]
-  rw [prod_coe_sort s (fun i ↦ (⟪x, v i⟫ : ℂ)), div_mul_eq_mul_div]
+  rw [theta_def, (Basis.span hs).arthurTheta_eq_mul_prod_of_apply_eq_mul μ
+    (a := fun _ ↦ Complex.I) (x := fun i ↦ (⟪v i, x⟫ : ℂ))]
+  · simp
+  · intro i
+    simp [real_inner_comm x]
 
 /-- The chamber expansion with the actual coroot denominators. For each subset `s` of
 simple coroots, `μ s` is a fixed Haar measure on their real span. The term with free
@@ -236,19 +235,12 @@ theorem existsUnique_arthurTheta_expansion [Fintype ι] [DecidableEq ι]
       (Complex.ofReal_ne_zero.mpr (covolume_ne_zero _ _)))
   have hmem (t : Finset ι) (x : E) : x ∈ (V tᶜ)ᗮ ↔ ∀ i ∉ t, ℓ i x = 0 := by
     simp [V, mem_orthogonal_span_range_iff, ℓ]
-  -- A coroot pairs trivially with the whole face exactly when it lies in
-  -- the span of the complementary coroots.
   have hπ (t : Finset ι) (i : ι) : (ℓ i).comp (π t) = 0 ↔ i ∉ t := by
-    refine ⟨fun hi hit ↦ ?_, fun hi ↦ ContinuousLinearMap.ext fun x ↦
-      (hmem t _).mp (starProjection_apply_mem _ x) i hi⟩
-    have hnot := hv.notMem_span_image (s := (tᶜ : Finset ι)) (x := i) (by simp [hit])
-    rw [Set.image_eq_range] at hnot
-    suffices v i ∈ V tᶜ from hnot this
-    rw [← orthogonal_orthogonal (V tᶜ), mem_orthogonal']
-    intro y hy
-    have hz : ℓ i ((V tᶜ)ᗮ.starProjection y) = 0 := DFunLike.congr_fun hi y
-    rw [starProjection_eq_self_iff.mpr hy] at hz
-    exact hz
+    suffices v i ∈ V tᶜ ↔ i ∉ t by simpa [ℓ, π] using this
+    dsimp only [V]
+    rw [Set.range_comp, Subtype.range_coe, ← mem_compl]
+    exact ⟨fun h ↦ of_not_not fun hi ↦ hv.notMem_span_image hi h,
+      fun hi ↦ subset_span (Set.mem_image_of_mem v hi)⟩
   obtain ⟨q, hq, h, hu⟩ := hd.exists_contDiff_isChamberExpansion a hπ
     (fun t x hx ↦ starProjection_eq_self_iff.mpr ((hmem t x).mpr hx))
   have hθ (t : Finset ι) (x : E) :
