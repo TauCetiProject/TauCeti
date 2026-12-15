@@ -18,9 +18,9 @@ import TauCeti.CategoryTheory.Sites.Grothendieck
 Over a Noetherian coefficient ring `Λ`, an extension of finite lisse étale sheaves of `Λ`-modules
 is finite lisse (`CategoryTheory.Sheaf.isClosedUnderExtensions_isFiniteLisse`), on every scheme
 and with no invertibility hypothesis. Unlike kernels and cokernels, an extension of constant
-sheaves need not be split, even locally: multiplication by `ℓ` on the constant sheaf `ℤ/ℓ²` is
-an extension of `ℤ/ℓ` by `ℤ/ℓ`. The proof instead presents the middle term locally as a cokernel
-of finite lisse sheaves.
+sheaves need not be split, even locally: the constant sheaf `ℤ/ℓ²` is a non-split extension of
+`ℤ/ℓ` by `ℤ/ℓ`, via `0 → ℤ/ℓ → ℤ/ℓ² → ℤ/ℓ → 0` with first map multiplication by `ℓ`. The proof
+instead presents the middle term locally as a cokernel of finite lisse sheaves.
 
 Let `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` be short exact, with `X₁` finite lisse and `X₃` the constant sheaf on
 a finitely generated module `M`, after passing to an étale cover. Choose a surjection
@@ -93,7 +93,9 @@ private theorem smallEtalePullback_map_app_unit_map
   refine h₁.trans ?_
   rw [h₄, ← huT.hom_ext (d ≫ (Hom.smallEtaleBaseChange (X := W.left) (Y := U) W.hom).map f) e]
   simp only [op_comp, Functor.map_comp]
-  rfl
+  -- `rw` and `simp` cannot use `ConcreteCategory.comp_apply` here: at instance transparency the
+  -- goal does not typecheck (`Etale` is seen both as a predicate and as a `MorphismProperty`).
+  exact (ConcreteCategory.comp_apply _ _ _).symm
 
 /-- **Morphisms out of constant sheaves on finite free modules lift étale locally.** Let
 `p : F ⟶ G` be an epimorphism of étale sheaves of `Λ`-modules on `U`, and `σ` a morphism to `G`
