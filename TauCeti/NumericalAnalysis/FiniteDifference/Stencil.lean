@@ -103,6 +103,7 @@ theorem continuous_stencilSymbol (a : ℤ →₀ ℂ) : Continuous (stencilSymbo
 /-- The symbol of a stencil has period `2π`. -/
 theorem stencilSymbol_periodic (a : ℤ →₀ ℂ) : Function.Periodic (stencilSymbol a) (2 * π) := by
   intro θ
+  unfold stencilSymbol Finsupp.sum
   refine Finset.sum_congr rfl fun m _ => ?_
   dsimp only
   have h : (m : ℂ) * ((θ + 2 * π : ℝ) : ℂ) * Complex.I =
@@ -193,10 +194,8 @@ theorem dft_mapDomain_neg_intCast (a : ℤ →₀ ℂ) (k : ZMod N) :
       push_cast
       rw [ZMod.natCast_zmod_val]
       ring
-    rw [Finsupp.mapDomain_single, Finsupp.coe_single, ZMod.dft_apply,
-      Finset.sum_eq_single_of_mem _ (Finset.mem_univ ((-m : ℤ) : ZMod N))
-        fun j _ hj => by rw [Pi.single_eq_of_ne hj, smul_zero],
-      Pi.single_eq_same, hmk, ZMod.stdAddChar_coe, stencilSymbol_single, smul_eq_mul, mul_comm]
+    simp only [Finsupp.mapDomain_single, Finsupp.coe_single, dft_single, hmk,
+      ZMod.stdAddChar_coe, stencilSymbol_single, smul_eq_mul, mul_comm c]
     congr 1
     push_cast
     field_simp
