@@ -349,10 +349,9 @@ theorem norm_polylog_sub_partialSum_le (n N : ℕ) {r : ℝ} (hr : r < 1) {z : �
       ≤ r ^ (k + N + 1) / (N + 1 : ℝ) ^ n := by gcongr
     _ = r ^ (N + 1) / (N + 1 : ℝ) ^ n * r ^ k := by ring
 
-/-- The first partial sum `1 / 2` of the dilogarithm series at `z = 1 / 2` approximates
-`polylog 2 (1 / 2)` within `1 / 8`. -/
-theorem norm_polylog_two_half_sub_half_le :
-    ‖polylog 2 (1 / 2) - 1 / 2‖ ≤ 1 / 8 := by
+-- The first partial sum `1 / 2` of the dilogarithm series at `z = 1 / 2` approximates
+-- `polylog 2 (1 / 2)` within `1 / 8`.
+example : ‖polylog 2 (1 / 2) - 1 / 2‖ ≤ 1 / 8 := by
   convert norm_polylog_sub_partialSum_le 2 1 (r := 1 / 2) (by norm_num) (z := 1 / 2)
     (by norm_num) using 1 <;> norm_num
 
