@@ -102,7 +102,7 @@ noncomputable def lift [Finite G] [hp : Fact p.Prime] {P : Type*} [Group P] (hP 
     obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp.out).1 (orderOf_dvd_of_pow_eq_one hk)
     have hdvd : p ^ j ∣ Nat.card G := hj ▸ (orderOf_map_dvd f g).trans (orderOf_dvd_natCard g)
     rw [hj]
-    exact pow_dvd_pow p ((hp.out.pow_dvd_iff_le_factorization Nat.card_pos.ne').1 hdvd)
+    exact (hp.out.pow_dvd_iff_dvd_ordProj Nat.card_pos.ne').1 hdvd
 
 @[simp]
 theorem lift_of [Finite G] [Fact p.Prime] {P : Type*} [Group P] (hP : IsPGroup p P) (f : G →* P)
@@ -140,8 +140,7 @@ instance isCyclic_units (R : Type*) [CommRing R] [IsDomain R] :
   · infer_instance
   · -- `#Rˣ = 0`, so the maximal `p`-quotient has `ordProj[p] 0 = 1` element.
     have h : Nat.card (MaximalPQuotient Rˣ p) = 1 := by
-      rw [natCard_eq, Nat.card_eq_zero_of_infinite, Nat.factorization_zero, Finsupp.zero_apply,
-        pow_zero]
+      simp [natCard_eq, Nat.card_eq_zero_of_infinite]
     have := (Nat.card_eq_one_iff_unique.1 h).1
     exact isCyclic_of_subsingleton
 

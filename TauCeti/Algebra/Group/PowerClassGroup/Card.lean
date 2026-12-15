@@ -67,7 +67,7 @@ theorem index_range_powMonoidHom_ordProj (G : Type*) [CommGroup G] (p : ℕ) :
       rcases not_and_or.1 h with hp | hG
       · exact Nat.factorization_eq_zero_of_not_prime _ hp
       · have := not_finite_iff_infinite.1 hG
-        rw [Nat.card_eq_zero_of_infinite, Nat.factorization_zero, Finsupp.zero_apply]
+        simp [Nat.card_eq_zero_of_infinite]
     rw [h0, pow_zero, Subgroup.index_eq_one, MonoidHom.range_eq_top]
     exact fun x ↦ ⟨x, pow_one x⟩
 

@@ -389,8 +389,7 @@ theorem pow_dvd_ordProj_natCard_units [hp : Fact p.Prime] (hv : v ∈ D.places) 
     have h1 := Nat.modEq_zero_iff_dvd.1 (h0 ▸ D.natCard_modEq hv).symm
     exact (Nat.one_lt_pow hN hp.out.one_lt).ne' (Nat.dvd_one.1 h1)
   have := Nat.finite_of_card_ne_zero hcard
-  exact pow_dvd_pow p <| (hp.out.pow_dvd_iff_le_factorization Nat.card_pos.ne').1
-    (D.pow_dvd_natCard_units hv)
+  exact (hp.out.pow_dvd_iff_dvd_ordProj Nat.card_pos.ne').1 (D.pow_dvd_natCard_units hv)
 
 /-- **The group `Δ_Q` of a Taylor–Wiles datum**: the product over the places `v ∈ Q` of the maximal
 `p`-quotients `Δ_v` of the residue units `k(v)ˣ`. For prime `p` and finite `k(v)`, `Δ_v` is cyclic
