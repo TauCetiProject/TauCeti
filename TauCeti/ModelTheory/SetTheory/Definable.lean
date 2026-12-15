@@ -21,7 +21,8 @@ constructions whose description is definable over `M`:
   Separation schema;
 * the range of a function `F` on an element `x ∈ M` when `F` maps the elements of `x` into `M` and
   its graph is definable over `M`, by the Replacement schema;
-* unions, unordered pairs, singletons, binary unions, insertion and Kuratowski ordered pairs;
+* unions, unordered pairs, singletons, binary unions and intersections, insertion and Kuratowski
+  ordered pairs;
 * the operation `C ↦ {⟨c, o⟩ | c ∈ C}` for a fixed `o ∈ M`, whose graph is definable over `M`.
 
 The atomic definable sets are those given by membership, by the equation `z = ⟨x, y⟩` and by the
@@ -44,7 +45,8 @@ its result.
 * `ZFSet.IsTransitive.range_mem_of_definable`: closure under the range of a definable function.
 * `ZFSet.IsTransitive.sUnion_mem`, `ZFSet.IsTransitive.pair_mem`: closure under unions and
   Kuratowski ordered pairs, with `ZFSet.IsTransitive.insert_mem`,
-  `ZFSet.IsTransitive.singleton_mem` and `ZFSet.IsTransitive.union_mem`.
+  `ZFSet.IsTransitive.singleton_mem`, `ZFSet.IsTransitive.union_mem` and
+  `ZFSet.IsTransitive.inter_mem`.
 * `ZFSet.IsTransitive.range_pair_const_mem`, `ZFSet.IsTransitive.definable_eq_range_pair_const`:
   closure under `C ↦ {⟨c, o⟩ | c ∈ C}`, whose graph is definable.
 
@@ -211,6 +213,12 @@ theorem IsTransitive.singleton_mem {x : ZFSet.{u}} (hx : x ∈ M) : ({x} : ZFSet
 /-- In a transitive model of ZF, the union of two elements of `M` is an element of `M`. -/
 theorem IsTransitive.union_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : x ∪ y ∈ M :=
   sUnion_pair x y ▸ hM.sUnion_mem (hM.insert_singleton_mem hx hy)
+
+/-- In a transitive model of ZF, the intersection of two elements of `M` is an element of `M`. -/
+theorem IsTransitive.inter_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : x ∩ y ∈ M :=
+  sep_mem x y ▸ hM.sep_mem_of_definable (Set.Definable.ofPred_const (L := Language.set)
+    (p := fun (v : Fin 1 → M) (Y : M) ↦ (v 0 : ZFSet.{u}) ∈ (Y : ZFSet.{u}))
+    (definable_mem _ _ _) (Set.mem_univ ⟨y, hy⟩)) hx
 
 /-- In a transitive model of ZF, inserting an element of `M` into an element of `M` gives an
 element of `M`. -/
