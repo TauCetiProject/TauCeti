@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
+import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 import TauCeti.Geometry.Euclidean.PlaneProjection.Energy
 
 /-!
@@ -62,7 +63,7 @@ theorem ae_capacity_image_planeLineProj_ne_zero {A : Set (EuclideanSpace ℝ (Fi
   -- the projection of `μ` is a probability measure carried by the compact set
   -- `planeLineProj θ '' K`
   have hcarried : μ.map (planeLineProj θ) (planeLineProj θ '' K)ᶜ = 0 := by
-    rw [Measure.map_apply (measurable_planeLineProj θ)
+    rw [Measure.map_apply (planeLineProj θ).measurable
       (hK.image (planeLineProj θ).continuous).isClosed.measurableSet.compl, preimage_compl]
     exact measure_mono_null (compl_subset_compl.2 (subset_preimage_image _ _)) hμK
   have hKθ : capacity α (planeLineProj θ '' K) ≠ 0 :=

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
@@ -25,8 +24,6 @@ theorems of Marstrand, Kaufman and Mattila, which describe the dimension and the
 ## Main results
 
 * `TauCeti.planeLineProj_apply`: the coordinate formula.
-* `TauCeti.continuous_planeLineProj`, `TauCeti.measurable_planeLineProj`: the projection is
-  jointly continuous in the direction and the point, and measurable in the point.
 * `TauCeti.norm_planeLineProj`, `TauCeti.lipschitzWith_planeLineProj`: each projection is a
   linear map of norm `1`, hence `1`-Lipschitz.
 * `TauCeti.dimH_image_planeLineProj_le`: `dimH (planeLineProj θ '' A) ≤ min (dimH A) 1`.
@@ -75,11 +72,6 @@ theorem continuous_planeLineProj :
     Continuous fun p : ℝ × EuclideanSpace ℝ (Fin 2) => planeLineProj p.1 p.2 := by
   simp only [planeLineProj_apply]
   fun_prop
-
-/-- The projection in a fixed direction is measurable. -/
-@[fun_prop]
-theorem measurable_planeLineProj (θ : ℝ) : Measurable (planeLineProj θ) :=
-  (planeLineProj θ).continuous.measurable
 
 @[simp]
 theorem norm_planeLineProj (θ : ℝ) : ‖planeLineProj θ‖ = 1 := by

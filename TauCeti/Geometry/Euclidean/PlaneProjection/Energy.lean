@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Prod
@@ -195,7 +196,7 @@ theorem measurable_edist_planeLineProj_rpow (α : ℝ) :
 direction. -/
 theorem measurable_energy_map_planeLineProj (μ : Measure (EuclideanSpace ℝ (Fin 2))) [SFinite μ]
     (α : ℝ) : Measurable fun θ => energy α (μ.map (planeLineProj θ)) := by
-  simp_rw [energy_map (measurable_planeLineProj _)]
+  simp_rw [energy_map (planeLineProj _).measurable]
   exact (measurable_edist_planeLineProj_rpow α).lintegral_prod_right'.lintegral_prod_right'
 
 /-- **The averaging identity for energies**: for an s-finite measure `μ` on the plane and any
@@ -207,7 +208,7 @@ theorem setLIntegral_energy_map_planeLineProj (μ : Measure (EuclideanSpace ℝ 
     ∫⁻ θ in Ico 0 π, energy α (μ.map (planeLineProj θ)) =
       (∫⁻ θ in Ico 0 π, ENNReal.ofReal |Real.cos θ| ^ (-α)) * energy α μ := by
   have hF := measurable_edist_planeLineProj_rpow α
-  simp_rw [energy_map (measurable_planeLineProj _)]
+  simp_rw [energy_map (planeLineProj _).measurable]
   rw [lintegral_lintegral_swap hF.lintegral_prod_right'.aemeasurable]
   have hinner (x : EuclideanSpace ℝ (Fin 2)) :
       ∫⁻ θ in Ico 0 π, ∫⁻ y, edist (planeLineProj θ x) (planeLineProj θ y) ^ (-α) ∂μ =
@@ -227,7 +228,7 @@ have the same energy. -/
 theorem energy_map_planeLineProj_add_pi (μ : Measure (EuclideanSpace ℝ (Fin 2))) [SFinite μ]
     (θ α : ℝ) :
     energy α (μ.map (planeLineProj (θ + π))) = energy α (μ.map (planeLineProj θ)) := by
-  rw [energy_map (measurable_planeLineProj _), energy_map (measurable_planeLineProj _),
+  rw [energy_map (planeLineProj _).measurable, energy_map (planeLineProj _).measurable,
     planeLineProj_add_pi]
   simp only [neg_apply, edist_neg_neg]
 
