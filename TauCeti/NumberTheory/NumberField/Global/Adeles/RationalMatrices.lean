@@ -211,6 +211,7 @@ archimedean and finite components. -/
 theorem prodEquiv_map_algebraMap (A : Matrix m n K) :
     Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] (A.map (algebraMap K 𝔸[K])) =
       (A.map (algebraMap K (InfiniteAdeleRing K)), A.map (algebraMap K 𝔸ᶠ[K])) :=
-  Prod.ext rfl rfl
+  Prod.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_fst_def])
+    (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_snd_def])
 
 end TauCeti.GlobalNumberFields
