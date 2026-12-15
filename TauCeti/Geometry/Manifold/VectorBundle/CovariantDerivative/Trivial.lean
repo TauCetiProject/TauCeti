@@ -199,10 +199,11 @@ theorem IsMetricCompatible.apply_I_smul
     hc.leibniz (Trivial.mdifferentiableAt_mk_const _) him,
     hc.leibniz (Trivial.mdifferentiableAt_mk_const _) him.neg,
     hc.leibniz (Trivial.mdifferentiableAt_mk_const _) hre]
-  simp [hB]
-  ring_nf
-  rw [Complex.I_sq]
-  ring
+  simp only [Pi.neg_apply, mvfderiv_neg, add_apply, smul_apply, neg_apply, neg_smul,
+    ContinuousLinearMap.smulRight_apply, Complex.real_smul, smul_eq_mul, mul_one, hB]
+  -- The two sides differ by a multiple of `i ^ 2 + 1`.
+  linear_combination
+    (-((σ x).im * cov (fun _ ↦ 1) x v + mvfderiv I (fun y ↦ (σ y).im) x v)) * Complex.I_sq
 
 /-- **Hermitian connections on the trivial complex line.** A connection on the trivial line
 `M × ℂ` which is compatible with the standard real fibre metric `Re (conj z w)` is compatible with
