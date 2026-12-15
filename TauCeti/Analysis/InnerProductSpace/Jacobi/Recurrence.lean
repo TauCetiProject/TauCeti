@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The Jacobi difference expression and the polynomials of both kinds
