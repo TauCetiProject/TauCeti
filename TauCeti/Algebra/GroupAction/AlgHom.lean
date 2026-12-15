@@ -23,7 +23,8 @@ group) acts on `L →ₐ[K] M` on the right by precomposition, `φ • g = φ �
 action this is an action of the opposite monoid `Gᵐᵒᵖ`. For `M = K` this is the right action of
 `G` on the `K`-points of `L`: for a finite-dimensional commutative algebra `L` over a field `K`
 with an action of a Galois group `G`, the finite set `L →ₐ[K] K` is a right `G`-set, and the
-stabilizer of a point `ψ` is the group through which `G` acts on the fibre of `L` at `ψ`.
+stabilizer `G_ψ` of a point `ψ` is the subgroup of `G` that acts on the fibre `K ⊗_{L,ψ} V` of an
+`L`-module `V` with a compatible semilinear `G`-action.
 
 ## Main results
 

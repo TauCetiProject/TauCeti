@@ -106,7 +106,7 @@ structure EquivariantSymplecticModule (G A V L : Type*) [Monoid G] [CommRing A]
   smul_form (g : G) (x y : V) : g • form x y = form (g • x) (g • y)
   /-- The module `V` is finitely generated. -/
   finite : Module.Finite A V
-  /-- The module `V` is projective, hence finite locally free. -/
+  /-- The module `V` is projective; together with `finite`, it is finite locally free. -/
   projective : Module.Projective A V
   /-- The similitude line `L` is free of rank one. -/
   nonempty_linearEquiv_self : Nonempty (L ≃ₗ[A] A)
