@@ -68,7 +68,7 @@ theorem tendstoInMeasure_stratonovich_symmetric_sum [IsFiniteMeasure P]
       atTop (fun ω ↦ H (X b ω) - H (X a ω)) := by
   have hderiv : deriv H = h := funext fun y ↦ (hH y).deriv
   have hH2 : ContDiff ℝ 2 H := by
-    rw [show (2 : WithTop ℕ∞) = 1 + 1 from rfl, contDiff_succ_iff_deriv, hderiv]
+    rw [← one_add_one_eq_two, contDiff_succ_iff_deriv, hderiv]
     exact ⟨fun y ↦ (hH y).differentiableAt, by simp, hh⟩
   have hm (k : ℕ) : AEStronglyMeasurable (fun ω ↦ ∑ i ∈ Finset.range (N k),
       (h (X (grid k i) ω) + h (X (grid k (i + 1)) ω)) / 2 *
