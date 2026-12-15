@@ -204,8 +204,8 @@ theorem iteratedConnectionMatrix_single_succ {i j : n} (hij : i ≠ j) (a : A) (
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [iteratedConnectionMatrix_succ, ih, Matrix.map_single,
-      Matrix.single_mul_single_of_ne (h := hij.symm), add_zero, Function.iterate_succ_apply']
+    rw [iteratedConnectionMatrix_succ, ih]
+    simp [hij.symm, Function.iterate_succ_apply']
 
 /-- If `f` acts on column vectors as the connection operator `D + Γ`, then the `k`-th iterate of
 `f` sends the `j`-th standard basis vector to the `j`-th column of

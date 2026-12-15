@@ -139,11 +139,12 @@ theorem pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero
     (c : ModuleConnection (KaehlerDifferential.D R A) A) (p : ℕ) [ExpChar A p] {u : A}
     (hu : u ∈ nonZeroDivisors A) (hc : c u = 0) (D : Derivation R A A) :
     c.pCurvature p D = 0 := by
-  ext
-  have h := c.pCurvature_apply_eq_zero_of_apply_eq_zero p D hc
-  rw [← mul_one u, ← smul_eq_mul, map_smul, smul_eq_mul,
-    mul_left_mem_nonZeroDivisors_eq_zero_iff hu] at h
-  simpa using h
+  -- By `A`-linearity `ψ(u) = u * ψ(1)`, and `ψ(u) = 0` since `u` is horizontal.
+  have hlin : c.pCurvature p D u = u * c.pCurvature p D 1 := by
+    simpa only [smul_eq_mul, mul_one] using (c.pCurvature p D).map_smul u 1
+  have h : u * c.pCurvature p D 1 = 0 :=
+    hlin ▸ c.pCurvature_apply_eq_zero_of_apply_eq_zero p D hc
+  exact LinearMap.ext_ring ((mul_left_mem_nonZeroDivisors_eq_zero_iff hu).mp h)
 
 variable {N : Type*} [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
