@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Algebra.Polynomial.Eval.AddUnits
 public import TauCeti.RingTheory.Congruence.Nat
+public import TauCeti.RingTheory.Congruence.Saturated
 
 /-! # The prime spectrum of a quotient by a congruence
 
@@ -22,10 +24,10 @@ the quotient semiring `c.Quotient` with the saturated primes of `R`.
   with this set, in its subspace topology.
 * `PrimeSpectrum.range_comap_mk'_subset_zeroLocus`: the range lies in the zero locus of the zero
   class `c.zeroIdeal`.
-* `Ideal.isSaturated_toRingCon_iff`: an ideal is saturated for the Bourne congruence of an ideal
-  `I` exactly when it contains `I` and is subtractive with respect to `I`; in particular every
-  subtractive prime containing `I` lies in the range
-  (`PrimeSpectrum.mem_range_comap_mk'_toRingCon_of_isSubtractive`).
+* `PrimeSpectrum.mem_range_comap_mk'_toRingCon_iff`: by `Ideal.isSaturated_toRingCon_iff`, a prime
+  comes from the quotient by the Bourne congruence of an ideal `I` exactly when it contains `I`
+  and is subtractive with respect to `I`; in particular every subtractive prime containing `I`
+  lies in the range (`PrimeSpectrum.mem_range_comap_mk'_toRingCon_of_isSubtractive`).
 
 Over a ring, the range is the zero locus of the zero class, a closed set. Over a semiring it need
 not be closed, nor even stable under specialization, nor equal to that zero locus:
@@ -49,97 +51,6 @@ not be closed, nor even stable under specialization, nor equal to that zero locu
 public section
 
 open PrimeSpectrum
-
-namespace RingCon
-
-section Semiring
-
-variable {R S : Type*} [Semiring R] [Semiring S]
-
-/-- An ideal `p` is saturated for a congruence `c` when it is a union of `c`-classes: elements
-related by `c` lie in `p` together or not at all. -/
-def IsSaturated (c : RingCon R) (p : Ideal R) : Prop :=
-  ∀ ⦃a b : R⦄, c a b → (a ∈ p ↔ b ∈ p)
-
-/-- An ideal is saturated for `c` exactly when `c`-related elements lie in it together. -/
--- Not `@[simp]`: keep `IsSaturated` folded rather than expanding it into a universal predicate.
-theorem isSaturated_iff (c : RingCon R) (p : Ideal R) :
-    c.IsSaturated p ↔ ∀ ⦃a b : R⦄, c a b → (a ∈ p ↔ b ∈ p) := Iff.rfl
-
-/-- Every ideal is saturated for the trivial congruence. -/
-@[simp] theorem isSaturated_bot (p : Ideal R) : (⊥ : RingCon R).IsSaturated p := by
-  intro a b h
-  rw [(RingCon.coe_bot (R := R) ▸ h : a = b)]
-
-/-- Saturation is inherited by smaller congruences. -/
-theorem IsSaturated.of_le {c d : RingCon R} {p : Ideal R} (hcd : c ≤ d) (hd : d.IsSaturated p) :
-    c.IsSaturated p :=
-  fun _ _ h ↦ hd (hcd h)
-
-/-- An ideal saturated for `c` contains the zero class of `c`. -/
-theorem IsSaturated.zeroIdeal_le {c : RingCon R} {p : Ideal R} (hp : c.IsSaturated p) :
-    c.zeroIdeal ≤ p :=
-  fun _ ha ↦ (hp (c.mem_zeroIdeal.mp ha)).mpr p.zero_mem
-
-/-- The preimage of an ideal under a homomorphism is saturated for its kernel congruence. -/
-theorem isSaturated_ker_comap (f : R →+* S) (q : Ideal S) :
-    (RingCon.ker f).IsSaturated (q.comap f) := by
-  intro a b h
-  rw [Ideal.mem_comap, Ideal.mem_comap, (RingCon.ker_apply f).mp h]
-
-/-- For a surjective homomorphism `f`, an ideal is saturated for the kernel congruence of `f`
-exactly when it is the preimage of its image. -/
-theorem isSaturated_ker_iff_comap_map_eq {f : R →+* S} (hf : Function.Surjective f)
-    (p : Ideal R) : (RingCon.ker f).IsSaturated p ↔ (p.map f).comap f = p := by
-  refine ⟨fun hp ↦ le_antisymm (fun a ha ↦ ?_) Ideal.le_comap_map, fun h ↦ h ▸ ?_⟩
-  · obtain ⟨b, hb, hba⟩ := (Ideal.mem_map_iff_of_surjective f hf).mp (Ideal.mem_comap.mp ha)
-    exact (hp ((RingCon.ker_apply f).mpr hba)).mp hb
-  · exact isSaturated_ker_comap f _
-
-/-- An ideal is saturated for `c` exactly when it is the preimage of its image in the quotient. -/
-theorem isSaturated_iff_comap_map_mk'_eq (c : RingCon R) (p : Ideal R) :
-    c.IsSaturated p ↔ (p.map c.mk').comap c.mk' = p := by
-  conv_lhs => rw [← c.ker_mk'_eq]
-  exact isSaturated_ker_iff_comap_map_eq c.mk'_surjective p
-
-/-- The image of a prime ideal saturated for the kernel congruence of a surjective homomorphism
-is prime. -/
-theorem IsSaturated.isPrime_map {f : R →+* S} (hf : Function.Surjective f) {p : Ideal R}
-    [hp : p.IsPrime] (hs : (RingCon.ker f).IsSaturated p) : (p.map f).IsPrime := by
-  have hcm := (isSaturated_ker_iff_comap_map_eq hf p).mp hs
-  refine ⟨fun htop ↦ hp.ne_top ?_, fun {x y} hxy ↦ ?_⟩
-  · rw [← hcm, htop, Ideal.comap_top]
-  · obtain ⟨a, rfl⟩ := hf x
-    obtain ⟨b, rfl⟩ := hf y
-    have hab : a * b ∈ p := hcm ▸ Ideal.mem_comap.mpr ((map_mul f a b).symm ▸ hxy)
-    exact (hp.mem_or_mem hab).imp (Ideal.mem_map_of_mem f) (Ideal.mem_map_of_mem f)
-
-end Semiring
-
-end RingCon
-
-section BourneIdeal
-
-variable {R : Type*} [Semiring R]
-
-/-- An ideal `p` is saturated for the Bourne congruence of `I` exactly when it contains `I` and is
-subtractive with respect to `I`: if `a + i ∈ p` with `i ∈ I`, then `a ∈ p`. -/
-theorem Ideal.isSaturated_toRingCon_iff (I : Ideal R) [I.IsTwoSided] (p : Ideal R) :
-    I.toRingCon.IsSaturated p ↔ I ≤ p ∧ ∀ ⦃a i : R⦄, i ∈ I → a + i ∈ p → a ∈ p := by
-  refine ⟨fun h ↦ ⟨fun i hi ↦ (h (I.toRingCon_of_mem hi)).mpr p.zero_mem,
-    fun a i hi hai ↦ (h (I.toRingCon_of_add_eq_add I.zero_mem hi (add_zero (a + i)))).mp hai⟩,
-    fun ⟨hIp, hsub⟩ a b hab ↦ ?_⟩
-  obtain ⟨i, hi, j, hj, h⟩ := I.toRingCon_iff.mp hab
-  exact ⟨fun ha ↦ hsub hj (h ▸ p.add_mem ha (hIp hi)),
-    fun hb ↦ hsub hi (h.symm ▸ p.add_mem hb (hIp hj))⟩
-
-/-- A subtractive ideal containing `I` is saturated for the Bourne congruence of `I`. -/
-theorem Submodule.IsSubtractive.isSaturated_toRingCon {I p : Ideal R} [I.IsTwoSided]
-    (hp : p.IsSubtractive) (hIp : I ≤ p) : I.toRingCon.IsSaturated p :=
-  (I.isSaturated_toRingCon_iff p).mpr
-    ⟨hIp, fun _ _ hi hai ↦ (Submodule.isSubtractive_iff p).mp hp (hIp hi) hai⟩
-
-end BourneIdeal
 
 namespace PrimeSpectrum
 
@@ -243,31 +154,11 @@ namespace Polynomial
 
 variable {K : Type*}
 
-/-- Over a semiring in which a sum vanishes only when every summand does, a polynomial vanishes
-at `1` only if it is zero: its value at `1` is the sum of its coefficients. -/
-@[simp] theorem eval_one_eq_zero_iff [Semiring K] [Subsingleton (AddUnits K)] {p : K[X]} :
-    p.eval 1 = 0 ↔ p = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ eval_zero⟩
-  rw [eval_eq_sum, Polynomial.sum_def] at h
-  simp only [one_pow, mul_one, Finset.sum_eq_zero_iff, mem_support_iff] at h
-  ext n
-  by_contra hn
-  exact hn (h n hn)
-
-/-- Over a semiring in which a sum vanishes only when every summand does, evaluation at `1` has
-trivial kernel ideal, although for nontrivial `K` it is not injective, since it identifies `X`
-with `1`. -/
-@[simp] theorem ker_evalRingHom_one [CommSemiring K] [Subsingleton (AddUnits K)] :
-    RingHom.ker (evalRingHom (1 : K)) = ⊥ :=
-  eq_bot_iff.mpr fun _ hp ↦ (Submodule.mem_bot K).mpr
-    (eval_one_eq_zero_iff.mp (RingHom.mem_ker.mp hp))
-
 /-- No prime of `K[X]` containing `X` comes from evaluation at `1`, which sends `X` to `1`. -/
 theorem notMem_range_comap_evalRingHom_one_of_X_mem [CommSemiring K] {p : PrimeSpectrum K[X]}
     (hX : X ∈ p.asIdeal) : p ∉ Set.range (comap (evalRingHom (1 : K))) := by
   rintro ⟨q, rfl⟩
-  rw [comap_asIdeal, Ideal.mem_comap, coe_evalRingHom, eval_X] at hX
-  exact q.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr hX)
+  exact q.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr (by simpa using hX))
 
 section NoZeroDivisors
 
@@ -278,8 +169,7 @@ summand does, such as `ℕ`, `ℚ≥0` or the Boolean semifield, the generic poi
 comes from evaluation at `1`: it is the preimage of the prime `⊥` of `K`. -/
 theorem bot_mem_range_comap_evalRingHom_one :
     (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum K[X]) ∈ Set.range (comap (evalRingHom (1 : K))) :=
-  ⟨⟨⊥, Ideal.isPrime_bot⟩, PrimeSpectrum.ext <| by
-    rw [comap_asIdeal, ← RingHom.ker_eq_comap_bot, ker_evalRingHom_one]⟩
+  ⟨⟨⊥, Ideal.isPrime_bot⟩, PrimeSpectrum.ext <| by rw [comap_asIdeal, comap_evalRingHom_one_bot]⟩
 
 /-- The range of `PrimeSpectrum.comap` of evaluation at `1` is dense in `Spec K[X]`. -/
 theorem dense_range_comap_evalRingHom_one :
@@ -296,8 +186,7 @@ private theorem exists_specializes_notMem_range_comap_evalRingHom_one :
     comap (evalRingHom (0 : K)) ⟨⊥, Ideal.isPrime_bot⟩,
     notMem_range_comap_evalRingHom_one_of_X_mem ?_,
     (le_iff_specializes _ _).mp ((PrimeSpectrum.asIdeal_le_asIdeal _ _).mp bot_le)⟩
-  rw [comap_asIdeal, Ideal.mem_comap, coe_evalRingHom, eval_X]
-  exact Submodule.zero_mem _
+  simp
 
 /-- The range of `PrimeSpectrum.comap` of evaluation at `1` is not stable under specialization:
 its generic point specializes to the prime `(X)`. -/
@@ -332,7 +221,6 @@ theorem range_comap_evalRingHom_one [Semifield K] [Subsingleton (AddUnits K)] :
   refine Set.eq_singleton_iff_unique_mem.mpr ⟨bot_mem_range_comap_evalRingHom_one, ?_⟩
   rintro _ ⟨q, rfl⟩
   refine PrimeSpectrum.ext ?_
-  rw [comap_asIdeal, Ideal.eq_bot_of_prime q.asIdeal, ← RingHom.ker_eq_comap_bot,
-    ker_evalRingHom_one]
+  rw [comap_asIdeal, Ideal.eq_bot_of_prime q.asIdeal, comap_evalRingHom_one_bot]
 
 end Polynomial
