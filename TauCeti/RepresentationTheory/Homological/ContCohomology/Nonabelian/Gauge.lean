@@ -44,48 +44,6 @@ section Gauge
 
 variable [ContinuousMul A] [ContinuousSMul G A]
 
-/-- The left gauge action, with inverse parameter relative to `Cocycle.twist`. -/
-instance : MulAction A (Cocycle G A) where
-  smul a c := c.twist a⁻¹
-  one_smul c := (congrArg c.twist inv_one).trans c.twist_one
-  mul_smul a b c := (congrArg c.twist (mul_inv_rev a b)).trans (c.twist_twist b⁻¹ a⁻¹).symm
-
-/-- The gauge by `a` is the twist by `a⁻¹`. -/
-theorem Cocycle.smul_def (a : A) (c : Cocycle G A) : a • c = c.twist a⁻¹ :=
-  (rfl)
-
-@[simp]
-theorem Cocycle.smul_apply (a : A) (c : Cocycle G A) (g : G) :
-    (a • c) g = a * c g * (g • a)⁻¹ := by
-  simp [smul_def, smul_inv']
-
-/-- Two cocycles have the same class exactly when a gauge carries the first to the second. -/
-theorem mk_eq_mk_iff_exists_smul_eq {c d : Cocycle G A} :
-    mk c = mk d ↔ ∃ a : A, a • c = d := by
-  rw [mk_eq_mk_iff, ← Cocycle.equiv_iff, Cocycle.equiv_iff_exists_twist_eq]
-  simp only [Cocycle.smul_def]
-  exact (Equiv.inv A).exists_congr_left
-
-/-- The cohomology relation is the orbit relation of the gauge action. -/
-theorem Cocycle.setoid_eq_orbitRel :
-    (Cocycle.setoid (G := G) (A := A)) = orbitRel A (Cocycle G A) := by
-  refine Setoid.ext fun c d ↦ ?_
-  rw [orbitRel_apply, mem_orbit_iff, ← mk_eq_mk_iff_exists_smul_eq, eq_comm, mk_eq_mk_iff]
-  exact Cocycle.equiv_iff
-
-@[simp]
-theorem mk_smul (a : A) (c : Cocycle G A) : mk (a • c) = mk c := by
-  rw [Cocycle.smul_def, mk_twist]
-
-/-- Compatible pairs carry gauges to gauges under the coefficient homomorphism. -/
-@[simp]
-theorem Cocycle.map_smul {G' B : Type*} [Group G'] [TopologicalSpace G'] [Group B]
-    [TopologicalSpace B] [MulDistribMulAction G' B] [ContinuousMul B] [ContinuousSMul G' B]
-    (ψ : G' →ₜ* G) (φ : A →ₜ* B) (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
-    (a : A) (c : Cocycle G A) : (a • c).map ψ φ h = φ a • c.map ψ φ h := by
-  ext
-  simp [h]
-
 /-- The gauge stabilizer is the invariant subgroup for the inner action, not in general
 for the original action. -/
 theorem Cocycle.mem_stabilizer_iff {c : Cocycle G A} {a : A} :
@@ -101,6 +59,7 @@ def Twist.fixedPointsEquivStabilizer (c : Cocycle G A) :
   (continuousMulEquiv c).ofSubgroups _ _ <| by
     ext a
     rw [Subgroup.mem_map_equiv, Cocycle.mem_stabilizer_iff, ← coe_continuousMulEquiv_symm]
+    -- `e.toMulEquiv.symm` and `e.symm` coerce to the same inverse function.
     rfl
 
 @[simp]
@@ -124,16 +83,6 @@ variable {U V : Type*} [Group U] [TopologicalSpace U] [MulDistribMulAction G U]
   {i : A →ₜ* U} {p : U →* V}
   {hi : ∀ (g : G) (a : A), i (ContinuousMonoidHom.id G g • a) = g • i a}
   {c d : Cocycle G A} {x : U}
-
-/-- An ambient twist between kernel-valued cocycles projects to an invariant. The pointwise
-hypothesis uses the parameter convention of `mk_eq_mk_iff` and needs no continuity of the
-operations on `U`. -/
-theorem apply_mem_fixedPoints_of_twist (hp : ∀ (g : G) (u : U), p (g • u) = g • p u)
-    (hpi : ∀ a, p (i a) = 1) (hx : ∀ g, i (d g) = x⁻¹ * i (c g) * g • x) :
-    p x ∈ FixedPoints.subgroup G V := by
-  refine (FixedPoints.mem_subgroup _ _ _).mpr fun g ↦ ?_
-  symm
-  simpa [hp, hpi, inv_mul_eq_one] using (congrArg p (hx g)).symm
 
 omit [MulDistribMulAction G V] in
 private theorem twist_map_iff (hinj : Function.Injective i) (a : A)
