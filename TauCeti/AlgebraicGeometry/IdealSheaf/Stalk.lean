@@ -514,6 +514,13 @@ theorem nsmul_stalkOrder_le_stalkOrder_pow (I : X.IdealSheafData) (n : ℕ) (x :
   rw [stalkOrder_def, stalkOrder_def, stalkIdeal_pow]
   exact Ideal.nsmul_localOrder_le_localOrder_pow _ n
 
+/-- **Stalk order does not decrease under pullback.** Along any morphism of schemes, the stalk
+order of an ideal sheaf at `g x` is at most the stalk order of its inverse image at `x`. -/
+theorem stalkOrder_le_stalkOrder_comap {Y : Scheme.{u}} (I : Y.IdealSheafData) (g : X ⟶ Y)
+    (x : X) : I.stalkOrder (g x) ≤ (I.comap g).stalkOrder x := by
+  rw [stalkOrder_def, stalkOrder_def, stalkIdeal_comap]
+  exact Ideal.localOrder_le_localOrder_map _ (g.stalkMap x).hom
+
 /-- **Stalk order of an inverse image.** At a point where `g` induces an isomorphism of local
 rings, the inverse image of `I` along `g` has the stalk order of `I` at the image point. -/
 theorem stalkOrder_comap_of_isIso_stalkMap {Y : Scheme.{u}} (I : Y.IdealSheafData) (g : X ⟶ Y)
