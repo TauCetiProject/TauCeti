@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Basic.NNReal.ToNNReal
+import TauCeti.Topology.Instances.NNReal
 
 /-!
 # Excursion grafts along an ancestral line
@@ -80,18 +81,10 @@ private lemma continuous_future (g : C(ℝ≥0, ℝ)) (s : ℝ≥0) :
     Continuous (fun r : ℝ≥0 ↦ g (s + r)) :=
   g.continuous.comp (continuous_const.add continuous_id)
 
-private lemma isCompact_Iic_nnreal (t : ℝ≥0) : IsCompact (Iic t) := by
-  rw [← Icc_bot]
-  exact isCompact_Icc
-
-private lemma bddBelow_range_Iic_of_continuous {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
-    BddBelow (range fun r : Iic t ↦ k r.val) :=
-  image_eq_range k (Iic t) ▸ ((isCompact_Iic_nnreal t).image hk).bddBelow
-
 /-- `runMin k t ≤ k r` for every `r ≤ t` when `k` is continuous. -/
 theorem runMin_le {k : ℝ≥0 → ℝ} (hk : Continuous k) {r t : ℝ≥0} (hrt : r ≤ t) :
     runMin k t ≤ k r :=
-  ciInf_le (bddBelow_range_Iic_of_continuous hk t) ⟨r, hrt⟩
+  ciInf_le (NNReal.bddBelow_range_Iic_of_continuous hk t) ⟨r, hrt⟩
 
 /-- `runMin k t ≤ k t` for a continuous path `k`. -/
 theorem runMin_le_self {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
@@ -111,7 +104,7 @@ private lemma eq_runMin_of_eq_zero {k : ℝ≥0 → ℝ} (hk : Continuous k) (hn
 theorem exists_eq_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
     ∃ r ≤ t, k r = runMin k t := by
   obtain ⟨r, hr, hmin⟩ :=
-    (isCompact_Iic_nnreal t).exists_isMinOn ⟨0, by simp⟩ hk.continuousOn
+    (NNReal.isCompact_Iic t).exists_isMinOn ⟨0, by simp⟩ hk.continuousOn
   refine ⟨r, hr, le_antisymm ?_ (runMin_le hk hr)⟩
   exact le_runMin fun x hx ↦ hmin hx
 
@@ -179,17 +172,26 @@ private lemma iInf_Icc_eq_runMin {g : C(ℝ≥0, ℝ)} {a b t : ℝ≥0} (hab : 
   have hb1 : BddBelow (range fun r : Icc a b ↦ g r.val) :=
     image_eq_range g (Icc a b) ▸ (isCompact_Icc.image g.continuous).bddBelow
   have hb2 : BddBelow (range fun r : Iic t ↦ g (φ r.val)) :=
-    bddBelow_range_Iic_of_continuous (g.continuous.comp hφ_cont) t
+    NNReal.bddBelow_range_Iic_of_continuous (g.continuous.comp hφ_cont) t
   refine le_antisymm (le_ciInf fun r ↦ ciInf_le hb1 ⟨φ r.val, hφ r.val r.property⟩)
     (le_ciInf fun r ↦ ?_)
   obtain ⟨hmem, hinv⟩ := hψ r.val r.property
   simpa [hinv] using ciInf_le hb2 ⟨ψ r.val, hmem⟩
 
+/-- `c ≤ branchHeight g s u` if and only if `c ≤ g r` for all `r ∈ [min s u, max s u]`. -/
+theorem le_branchHeight_iff (g : C(ℝ≥0, ℝ)) (s u : ℝ≥0) {c : ℝ} :
+    c ≤ branchHeight g s u ↔ ∀ r ∈ Icc (min s u) (max s u), c ≤ g r := by
+  rw [branchHeight_def]
+  have : Nonempty (Icc (min s u) (max s u)) := ⟨⟨min s u, le_rfl, min_le_max⟩⟩
+  have hbdd : BddBelow (range fun r : Icc (min s u) (max s u) ↦ g r.val) :=
+    image_eq_range g (Icc (min s u) (max s u)) ▸ (isCompact_Icc.image g.continuous).bddBelow
+  exact ⟨fun hc r hr ↦ hc.trans (ciInf_le hbdd ⟨r, hr⟩),
+    fun hc ↦ le_ciInf fun r ↦ hc r.val r.property⟩
+
 /-- If `g` is everywhere nonnegative, then `branchHeight g s u ≥ 0`. -/
 theorem branchHeight_nonneg {g : C(ℝ≥0, ℝ)} (hnn : ∀ u, 0 ≤ g u) (s u : ℝ≥0) :
-    0 ≤ branchHeight g s u := by
-  have : Nonempty (Icc (min s u) (max s u)) := ⟨⟨min s u, le_rfl, min_le_max⟩⟩
-  exact le_ciInf fun r ↦ hnn r.val
+    0 ≤ branchHeight g s u :=
+  (le_branchHeight_iff g s u).mpr fun r _ ↦ hnn r
 
 /-- For `u ≤ s`, `branchHeight g s u` equals the running minimum of the past path `r ↦ g (s - r)`
 at time `s - u`. -/

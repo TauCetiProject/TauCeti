@@ -48,6 +48,18 @@ theorem continuous_mul_inv_add {c : ℝ≥0} (hc : 0 < c) :
     Continuous (fun t : ℝ≥0 ↦ t * (c + t)⁻¹) :=
   continuous_id.mul (continuous_inv_add hc)
 
+/-- Every closed initial interval `[0, t]` in `ℝ≥0` is compact. -/
+theorem isCompact_Iic (t : ℝ≥0) : IsCompact (Set.Iic t) := by
+  rw [← Set.Icc_bot]
+  exact isCompact_Icc
+
+/-- The range of a continuous function on `[0, t]` into a linearly ordered space with closed
+principal lower sets is bounded below. -/
+theorem bddBelow_range_Iic_of_continuous {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] [Nonempty α] {k : ℝ≥0 → α} (hk : Continuous k) (t : ℝ≥0) :
+    BddBelow (Set.range fun r : Set.Iic t ↦ k r.val) :=
+  Set.image_eq_range k (Set.Iic t) ▸ ((isCompact_Iic t).image hk).bddBelow
+
 end NNReal
 
 /-- As `y → 0⁺` in `ℝ`, `y.toNNReal` tends to `0` in `ℝ≥0` while staying nonzero. -/
