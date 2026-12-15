@@ -25,8 +25,11 @@ real part of a functional on a closed set, it produces a point admitting a suppo
 
 * `LowerSemicontinuous.exists_add_mul_dist_le_and_lt_add_mul_dist`: Ekeland's variational
   principle.
+* `LowerSemicontinuous.exists_add_mul_dist_le_and_le_add_mul_dist`: the non-strict form, on a
+  complete pseudometric space.
 * `LowerSemicontinuous.exists_dist_le_and_le_add_mul_dist`: the form for an `ε`-minimizer of an
-  extended-real function: within distance `r` of it lies a minimum of `φ + (ε / r) * dist · z`.
+  extended-real function on a complete pseudometric space: within distance `r` of it lies a
+  minimum of `φ + (ε / r) * dist · z`.
 
 ## References
 
@@ -40,6 +43,8 @@ public section
 open Filter Set Topology
 
 namespace LowerSemicontinuous
+
+section MetricSpace
 
 variable {X : Type*} [MetricSpace X] [CompleteSpace X] {φ : X → ℝ}
 
@@ -98,8 +103,38 @@ theorem exists_add_mul_dist_le_and_lt_add_mul_dist (hφ : LowerSemicontinuous φ
       (fun n ↦ hu_le n (hS_trans (hyS (n + 1)) hz)) hb
   exact hzy (tendsto_nhds_unique hz_lim hy)
 
+end MetricSpace
+
+variable {X : Type*} [PseudoMetricSpace X] [CompleteSpace X]
+
+/-- **Ekeland's variational principle, non-strict form.** Let `φ` be a lower semicontinuous
+function, bounded below, on a complete pseudometric space, and let `ε > 0`. For every `x` there is
+a point `y` such that `φ y + ε * dist y x ≤ φ x` and `y` is a global minimum of
+`z ↦ φ z + ε * dist z y`. -/
+theorem exists_add_mul_dist_le_and_le_add_mul_dist {φ : X → ℝ} (hφ : LowerSemicontinuous φ)
+    (hbdd : BddBelow (range φ)) {ε : ℝ} (hε : 0 < ε) (x : X) :
+    ∃ y, φ y + ε * dist y x ≤ φ x ∧ ∀ z, φ y ≤ φ z + ε * dist z y := by
+  -- The strict form needs a metric space, so pass to the separation quotient. The function
+  -- descends to it, because its closed sublevel sets are saturated.
+  have hsep (x y : X) (h : Inseparable x y) : φ x = φ y :=
+    le_antisymm ((h.mem_closed_iff (hφ.isClosed_preimage (φ y))).2 le_rfl)
+      ((h.mem_closed_iff (hφ.isClosed_preimage (φ x))).1 le_rfl)
+  set ψ := SeparationQuotient.lift φ hsep
+  have hψ : LowerSemicontinuous ψ := lowerSemicontinuous_iff_isClosed_preimage.2 fun a ↦
+    SeparationQuotient.isQuotientMap_mk.isClosed_preimage.1 (hφ.isClosed_preimage a)
+  obtain ⟨b, hb⟩ := hbdd
+  obtain ⟨y', hy, hymin⟩ := hψ.exists_add_mul_dist_le_and_lt_add_mul_dist
+    ⟨b, forall_mem_range.2 <| SeparationQuotient.surjective_mk.forall.2 fun z ↦
+      hb (mem_range_self z)⟩ hε (.mk x)
+  obtain ⟨y, rfl⟩ := SeparationQuotient.surjective_mk y'
+  refine ⟨y, by simpa [ψ, SeparationQuotient.dist_mk] using hy, fun z ↦ ?_⟩
+  rcases eq_or_ne (SeparationQuotient.mk z) (.mk y) with h | h
+  · have h := SeparationQuotient.mk_eq_mk.1 h
+    simp [hsep z y h, Metric.inseparable_iff.1 h]
+  · simpa [ψ, SeparationQuotient.dist_mk] using (hymin _ h).le
+
 /-- **Ekeland's variational principle for extended-real functions.** Let `φ` be a lower
-semicontinuous function to `EReal` on a complete metric space, and let `x₀` be an
+semicontinuous function to `EReal` on a complete pseudometric space, and let `x₀` be an
 `ε`-minimizer of `φ`: `φ x₀ ≤ φ x + ε` for every `x`. For every `r > 0` there is a point `z` with
 `dist z x₀ ≤ r` and `φ z ≤ φ x₀` which is a global minimum of `w ↦ φ w + (ε / r) * dist w z`. -/
 theorem exists_dist_le_and_le_add_mul_dist {φ : X → EReal} (hφ : LowerSemicontinuous φ)
@@ -138,7 +173,7 @@ theorem exists_dist_le_and_le_add_mul_dist {φ : X → EReal} (hφ : LowerSemico
   have hlow (x : S) : (φ x₀).toReal ≤ (φ x).toReal + ε := by
     have h := hmin x
     rwa [← hcoe x, ← hcoe ⟨x₀, hx₀S⟩, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
-  obtain ⟨z, hz, hzmin⟩ := hψ.exists_add_mul_dist_le_and_lt_add_mul_dist
+  obtain ⟨z, hz, hzmin⟩ := hψ.exists_add_mul_dist_le_and_le_add_mul_dist
     ⟨(φ x₀).toReal - ε, forall_mem_range.2 fun x ↦ by linarith [hlow x]⟩ (div_pos hε hr)
     ⟨x₀, hx₀S⟩
   have hd : dist (z : X) x₀ ≤ r := by
@@ -147,10 +182,7 @@ theorem exists_dist_le_and_le_add_mul_dist {φ : X → EReal} (hφ : LowerSemico
   refine ⟨z, hd, z.property, fun w ↦ ?_⟩
   by_cases hw : w ∈ S
   · rw [← hcoe z, ← hcoe ⟨w, hw⟩, ← EReal.coe_add, EReal.coe_le_coe_iff]
-    rcases eq_or_ne (⟨w, hw⟩ : S) z with h | h
-    · rw [← h]
-      simp
-    · exact (hzmin _ h).le
+    exact hzmin _
   · exact (z.property.trans (not_le.1 hw).le).trans
       (le_add_of_nonneg_right (EReal.coe_nonneg.2 (by positivity)))
 

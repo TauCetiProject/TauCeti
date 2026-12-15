@@ -16,11 +16,11 @@ import TauCeti.Topology.MetricSpace.Ekeland
 
 The **Brøndsted–Rockafellar theorem** says that `ε`-subgradients
 (`TauCeti.epsSubdifferential`) are close to subgradients: for a convex, lower semicontinuous `f`
-on a real Banach space, an `ε`-subgradient `y₀` at `x₀` and `r > 0`, there are `x`
-with `‖x - x₀‖ ≤ r` and a subgradient `y ∈ ∂f(x)` with `‖y - y₀‖ ≤ ε / r`. Combined with the
-existence of `ε`-subgradients for positive `ε` at every point of the effective domain, this gives
-the density of the points where `f` has a subgradient in the effective domain
-when `f` never takes the value `⊥`.
+on a complete seminormed real space (for instance a real Banach space), an `ε`-subgradient `y₀`
+at `x₀` and `r > 0`, there are `x` with `‖x - x₀‖ ≤ r` and a subgradient `y ∈ ∂f(x)` with
+`‖y - y₀‖ ≤ ε / r`. Combined with the existence of `ε`-subgradients for positive `ε` at every
+point of the effective domain, this gives the density of the points where `f` has a subgradient
+in the effective domain when `f` never takes the value `⊥`.
 
 The proof applies Ekeland's variational principle to `f - y₀`, whose `ε`-minimizer is `x₀`, with
 weight `ε / r`. The resulting point `x` minimizes `f - y₀ + (ε / r) ‖· - x‖`, and the sum rule
@@ -50,11 +50,7 @@ open Set
 
 namespace TauCeti
 
-variable {E : Type*}
-
-section
-
-variable [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- If `z` minimizes `f - y₀ + c ‖· - z‖` for a convex `f` finite at `z` and `c ≥ 0`, then `f` has
 a subgradient `y` at `z` with `‖y - y₀‖ ≤ c`. -/
@@ -86,14 +82,10 @@ theorem exists_mem_subdifferential_norm_sub_le {f : E → EReal}
   rw [sub_apply, Real.norm_eq_abs, abs_le]
   constructor <;> linarith
 
-end
-
-variable [NormedAddCommGroup E] [NormedSpace ℝ E]
-
 /-- **The Brøndsted–Rockafellar theorem.** Let `f` be a convex, lower semicontinuous function on
-a real Banach space and let `y₀` be an `ε`-subgradient of `f` at `x₀`. For every `r > 0` there
-are a point `x` with `‖x - x₀‖ ≤ r` and a subgradient `y` of `f` at `x` with `‖y - y₀‖ ≤ ε / r`.
--/
+a complete seminormed real space, such as a real Banach space, and let `y₀` be an
+`ε`-subgradient of `f` at `x₀`. For every `r > 0` there are a point `x` with `‖x - x₀‖ ≤ r` and a
+subgradient `y` of `f` at `x` with `‖y - y₀‖ ≤ ε / r`. -/
 theorem exists_mem_subdifferential_near [CompleteSpace E] {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) {ε r : ℝ}
     (hr : 0 < r) {x₀ : E}
@@ -128,8 +120,9 @@ theorem exists_mem_subdifferential_near [CompleteSpace E] {f : E → EReal}
       rwa [add_assoc, ← EReal.coe_add, dist_eq_norm] at h
   exact ⟨z, y, hy, by rwa [← dist_eq_norm], hyy₀⟩
 
-/-- The domain of the subdifferential of a lower semicontinuous convex function on a real
-Banach space is dense in its effective domain, provided the function never takes the value `⊥`. -/
+/-- The domain of the subdifferential of a lower semicontinuous convex function on a complete
+seminormed real space, such as a real Banach space, is dense in its effective domain, provided
+the function never takes the value `⊥`. -/
 theorem setOf_ne_top_subset_closure_setOf_subdifferential_nonempty [CompleteSpace E]
     {f : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
     (hbot : ∀ x, f x ≠ ⊥) :
