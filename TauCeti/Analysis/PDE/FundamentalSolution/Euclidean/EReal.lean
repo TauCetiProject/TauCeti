@@ -109,7 +109,8 @@ theorem exists_coe_le_fundamentalSolution_of_isBounded {s : Set (EuclideanSpace 
   rcases le_or_gt 3 n with h3 | h3
   · exact (min_le_left _ _).trans (newtonianKernel_pos n h3 hv0).le
   -- For `n ≤ 1` the constant `k` is nonpositive and the exponent `2 - n` is positive.
-  have hn1 : (n : ℝ) ≤ 1 := by exact_mod_cast (show n ≤ 1 by omega)
+  have hn_nat : n ≤ 1 := by omega
+  have hn1 : (n : ℝ) ≤ 1 := by exact_mod_cast hn_nat
   have hk : k ≤ 0 := inv_nonpos.2 (mul_nonpos_of_nonpos_of_nonneg
     (mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg (by linarith)) MeasureTheory.measureReal_nonneg)
   rw [newtonianKernel_def]
