@@ -61,6 +61,8 @@ These constructions work for Banach model and parameter spaces.
 * `TauCeti.TransverseSection.extChartAt_point` and `TauCeti.TransverseSection.point_extChartAt_sub`
   convert between chart displacements and points. `TauCeti.TransverseSection.levelFun_point`
   puts displacements in the kernel on the level through the base point.
+* `TauCeti.TransverseSection.hittingTime_base` gives the prescribed time at the base point.
+  `TauCeti.TransverseSection.returnMap_base` shows that a closed orbit fixes the base point.
 * `TauCeti.TransverseSection.eventually_mem_flowDomain_and_levelFun_flowOf_hittingTime_eq`
   describes the hit for nearby initial conditions.
   `TauCeti.TransverseSection.eventually_eventuallyEq_snd_returnMap` identifies the return germ
@@ -260,6 +262,11 @@ theorem hittingTime_def :
       flowHittingTime (verticalField 𝓘(ℝ, Λ) V) (levelFun (I := I) p ℓ ∘ Prod.snd) T₀ (0, p) := by
   rw [hittingTime]
 
+/-- The hitting time at the base point is the prescribed time, even without transversality. -/
+@[simp]
+theorem hittingTime_base : hittingTime V p T₀ ℓ (0, p) = T₀ := by
+  rw [hittingTime_def, flowHittingTime_self]
+
 /-- The family of return branches of the fields `V w` to the section `{ℓ ∘ φ = ℓ (φ p)}`, as the
 transition map of the vertical field. -/
 def returnMap (V : Λ → (x : M) → TangentSpace I x) (p : M) (T₀ : ℝ)
@@ -297,8 +304,9 @@ theorem returnMap_apply {w : Λ}
   rw [returnMap_def, hittingTime_def, flowTransition_apply, flowOf_verticalField hw]
 
 include hV₀ hp in
-private theorem returnMap_base : returnMap V p T₀ ℓ (0, p) = (0, p) := by
-  rw [returnMap_def, flowTransition_self, flowOf_verticalField_base hV₀ hp]
+/-- The return map fixes the base point when the unperturbed trajectory returns there. -/
+theorem returnMap_base : returnMap V p T₀ ℓ (0, p) = (0, p) := by
+  rw [returnMap_apply hV₀, hittingTime_base, hp]
 
 include hV₀ hp in
 /-- The equation vanishes at zero for every choice of the linear map `π`. -/
@@ -360,7 +368,7 @@ theorem fderiv_equation_zero_inr_apply (hℓ : ℓ (V 0 p) ≠ 0) {D : Λ →L[�
         ContMDiffAt 𝓘(ℝ, Λ) (𝓘(ℝ, Λ).prod I) 1 (fun w : Λ ↦ (w, p)) 0)
     rw [contMDiffAt_iff_contDiffAt] at h
     exact h.differentiableAt (by simp)
-  have hσ0 : σ 0 = T₀ := flowHittingTime_self ..
+  have hσ0 : σ 0 = T₀ := hittingTime_base
   -- The flow from `p` read in the chart, and its partial derivatives.
   have hΨ := hasFDerivAt_extChartAt_flowOf_param hV hP hp hD
   rw [← hσ0] at hΨ
