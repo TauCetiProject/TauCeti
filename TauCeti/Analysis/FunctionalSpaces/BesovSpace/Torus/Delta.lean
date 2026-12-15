@@ -146,60 +146,6 @@ private theorem card_le_norm_littlewoodPaleyBlockLp_top_one
         hsum.sum_le_tsum s fun n _ ↦ h0 n
     _ ≤ _ := le_abs_self _
 
-/-- A box of lattice points in a thick annulus. If `d ≥ 1` is the dimension and `R ≥ 8 √d`, there
-are at least `(R / (8 √d))^d` integer points `n` with `3R/4 ≤ ‖n‖ ≤ R`: those whose coordinates all
-lie in `[3t/4, t]`, `t = R / √d`. -/
-private theorem exists_finset_card_le_of_forall_norm_latticePoint_mem [Nonempty d] {R : ℝ}
-    (hR : 8 * √(Fintype.card d : ℝ) ≤ R) :
-    ∃ s : Finset (d → ℤ), (R / (8 * √(Fintype.card d : ℝ))) ^ Fintype.card d ≤ s.card ∧
-      ∀ n ∈ s, 3 / 4 * R ≤ ‖latticePoint n‖ ∧ ‖latticePoint n‖ ≤ R := by
-  classical
-  set K : ℕ := Fintype.card d
-  have hK : (0 : ℝ) < K := by exact_mod_cast Fintype.card_pos
-  have hsK : 0 < √(K : ℝ) := Real.sqrt_pos.2 hK
-  set t : ℝ := R / √K
-  have ht : 8 ≤ t := by rw [le_div_iff₀ hsK]; linarith
-  have hR0 : 0 ≤ R := le_trans (by positivity) hR
-  set α : ℤ := ⌈3 / 4 * t⌉
-  set β : ℤ := ⌊t⌋
-  -- `K t² = R²`.
-  have hKt : (K : ℝ) * t ^ 2 = R ^ 2 := by
-    rw [div_pow, Real.sq_sqrt hK.le]
-    field_simp
-  refine ⟨Fintype.piFinset fun _ ↦ Finset.Icc α β, ?_, fun n hn ↦ ?_⟩
-  · -- The box has `(β + 1 - α)^K` points, and `β + 1 - α > t/4 - 1 ≥ t/8`.
-    have hαβ : t / 8 ≤ ((β + 1 - α : ℤ) : ℝ) := by
-      have h₁ := Int.lt_floor_add_one t
-      have h₂ := Int.ceil_lt_add_one (3 / 4 * t)
-      push_cast
-      linarith
-    have hcard : ((Fintype.piFinset fun _ : d ↦ Finset.Icc α β).card : ℝ) =
-        ((β + 1 - α : ℤ) : ℝ) ^ K := by
-      rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Int.card_Icc,
-        Nat.cast_pow, ← Int.cast_natCast, Int.toNat_of_nonneg (by
-          have := (by positivity : (0 : ℝ) < t / 8).trans_le hαβ
-          exact_mod_cast this.le)]
-    rw [hcard, mul_comm, ← div_div]
-    gcongr
-  · have hn' : ∀ i, (3 / 4 * t) ≤ (n i : ℝ) ∧ (n i : ℝ) ≤ t := fun i ↦ by
-      obtain ⟨h₁, h₂⟩ := Finset.mem_Icc.1 (Fintype.mem_piFinset.1 hn i)
-      exact ⟨(Int.le_ceil _).trans (by exact_mod_cast h₁),
-        (by exact_mod_cast h₂ : (n i : ℝ) ≤ β).trans (Int.floor_le t)⟩
-    have hnorm : ‖latticePoint n‖ = √(∑ i, (n i : ℝ) ^ 2) := by
-      simp [EuclideanSpace.norm_eq, latticePoint_apply]
-    have hlo : (3 / 4 * R) ^ 2 ≤ ∑ i, (n i : ℝ) ^ 2 := by
-      calc (3 / 4 * R) ^ 2 = ∑ _i : d, (3 / 4 * t) ^ 2 := by
-            rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_pow, ← hKt]
-            ring
-        _ ≤ _ := Finset.sum_le_sum fun i _ ↦
-            pow_le_pow_left₀ (by positivity) (hn' i).1 2
-    have hhi : ∑ i, (n i : ℝ) ^ 2 ≤ R ^ 2 := by
-      calc ∑ i, (n i : ℝ) ^ 2 ≤ ∑ _i : d, t ^ 2 := Finset.sum_le_sum fun i _ ↦
-            pow_le_pow_left₀ ((by positivity : (0 : ℝ) ≤ 3 / 4 * t).trans (hn' i).1) (hn' i).2 2
-        _ = R ^ 2 := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hKt]
-    rw [hnorm]
-    exact ⟨Real.le_sqrt_of_sq_le hlo, Real.sqrt_le_iff.2 ⟨hR0, hhi⟩⟩
-
 /-- The bump function equal to `1` on the unit ball and to `0` outside the ball of radius `3/2`. Its
 Littlewood–Paley pieces are nonnegative, and `ψ_{j+1}` equals `1` on the annulus
 `2^j (3/2) ≤ ‖ξ‖ ≤ 2^{j+1}`. -/
@@ -236,7 +182,7 @@ private theorem exists_le_norm_littlewoodPaleyBlockLp_thickBump_one [Nonempty d]
   -- The lattice points of the annulus `3/4 · 2^{i+1} ≤ ‖n‖ ≤ 2^{i+1}`, where `ψ_{i+1} = 1`.
   have hR : a ≤ 2 ^ (i + 1) :=
     hj₀.le.trans (pow_le_pow_right₀ one_le_two (by omega))
-  obtain ⟨s, hs, hsn⟩ := exists_finset_card_le_of_forall_norm_latticePoint_mem (d := d) hR
+  obtain ⟨s, hs, hsn⟩ := exists_finset_card_le_of_forall_norm_latticePoint_mem (ι := d) hR
   have hone : ∀ n ∈ s,
       (thickBump d).inhomogeneousLittlewoodPaley (i + 1) (latticePoint n) = 1 :=
     fun n hn ↦ (thickBump d).inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le

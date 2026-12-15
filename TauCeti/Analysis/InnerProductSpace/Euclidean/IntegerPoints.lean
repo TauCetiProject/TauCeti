@@ -50,6 +50,9 @@ coefficients.
 * `TauCeti.finite_setOf_norm_latticePoint_le`: a closed ball contains finitely many lattice
   points.
 * `TauCeti.card_le_of_forall_norm_latticePoint_le`: the bound `(e (1 + √π R / √n))ⁿ`.
+* `TauCeti.exists_finset_card_le_of_forall_norm_latticePoint_mem`: conversely, for
+  `R ≥ 8 √n` the annulus `3R/4 ≤ ‖latticePoint p‖ ≤ R` contains at least `(R / (8 √n))ⁿ` lattice
+  points.
 * `EuclideanSpace.eight_mul_norm_sub_latticePoint_round_sq_le_sum_one_sub_cos`: the distance to
   the rounded integer point through `∑ k, (1 - cos (2π x k))`.
 
@@ -237,5 +240,59 @@ theorem card_le_of_forall_norm_latticePoint_le {s : Finset (ι → ℤ)} {R : �
         _ ≤ 1 + √(π / t) := sum_exp_neg_mul_int_sq_le ht _
         _ = 1 + √π * R / √n := by rw [hπt, Real.sqrt_sq (by positivity)]
     _ = (rexp 1 * (1 + √π * R / √n)) ^ n := by rw [htR, mul_pow, exp_one_pow]
+
+/-- A box of lattice points in a thick annulus. If `ι` is nonempty of cardinality `d` and
+`R ≥ 8 √d`, there are at least `(R / (8 √d))^d` integer points `n` with
+`3R/4 ≤ ‖latticePoint n‖ ≤ R`: those whose coordinates all lie in `[3t/4, t]`, `t = R / √d`. -/
+theorem exists_finset_card_le_of_forall_norm_latticePoint_mem [Nonempty ι] {R : ℝ}
+    (hR : 8 * √(Fintype.card ι : ℝ) ≤ R) :
+    ∃ s : Finset (ι → ℤ), (R / (8 * √(Fintype.card ι : ℝ))) ^ Fintype.card ι ≤ s.card ∧
+      ∀ n ∈ s, 3 / 4 * R ≤ ‖latticePoint n‖ ∧ ‖latticePoint n‖ ≤ R := by
+  classical
+  set K : ℕ := Fintype.card ι
+  have hK : (0 : ℝ) < K := by exact_mod_cast Fintype.card_pos
+  have hsK : 0 < √(K : ℝ) := Real.sqrt_pos.2 hK
+  set t : ℝ := R / √K
+  have ht : 8 ≤ t := by rw [le_div_iff₀ hsK]; linarith
+  have hR0 : 0 ≤ R := le_trans (by positivity) hR
+  set α : ℤ := ⌈3 / 4 * t⌉
+  set β : ℤ := ⌊t⌋
+  -- `K t² = R²`.
+  have hKt : (K : ℝ) * t ^ 2 = R ^ 2 := by
+    rw [div_pow, Real.sq_sqrt hK.le]
+    field_simp
+  refine ⟨Fintype.piFinset fun _ ↦ Finset.Icc α β, ?_, fun n hn ↦ ?_⟩
+  · -- The box has `(β + 1 - α)^K` points, and `β + 1 - α > t/4 - 1 ≥ t/8`.
+    have hαβ : t / 8 ≤ ((β + 1 - α : ℤ) : ℝ) := by
+      have h₁ := Int.lt_floor_add_one t
+      have h₂ := Int.ceil_lt_add_one (3 / 4 * t)
+      push_cast
+      linarith
+    have hcard : ((Fintype.piFinset fun _ : ι ↦ Finset.Icc α β).card : ℝ) =
+        ((β + 1 - α : ℤ) : ℝ) ^ K := by
+      rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Int.card_Icc,
+        Nat.cast_pow, ← Int.cast_natCast, Int.toNat_of_nonneg (by
+          have := (by positivity : (0 : ℝ) < t / 8).trans_le hαβ
+          exact_mod_cast this.le)]
+    rw [hcard, mul_comm, ← div_div]
+    gcongr
+  · have hn' : ∀ i, (3 / 4 * t) ≤ (n i : ℝ) ∧ (n i : ℝ) ≤ t := fun i ↦ by
+      obtain ⟨h₁, h₂⟩ := Finset.mem_Icc.1 (Fintype.mem_piFinset.1 hn i)
+      exact ⟨(Int.le_ceil _).trans (by exact_mod_cast h₁),
+        (by exact_mod_cast h₂ : (n i : ℝ) ≤ β).trans (Int.floor_le t)⟩
+    have hnorm : ‖latticePoint n‖ = √(∑ i, (n i : ℝ) ^ 2) := by
+      simp [EuclideanSpace.norm_eq, latticePoint_apply]
+    have hlo : (3 / 4 * R) ^ 2 ≤ ∑ i, (n i : ℝ) ^ 2 := by
+      calc (3 / 4 * R) ^ 2 = ∑ _i : ι, (3 / 4 * t) ^ 2 := by
+            rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_pow, ← hKt]
+            ring
+        _ ≤ _ := Finset.sum_le_sum fun i _ ↦
+            pow_le_pow_left₀ (by positivity) (hn' i).1 2
+    have hhi : ∑ i, (n i : ℝ) ^ 2 ≤ R ^ 2 := by
+      calc ∑ i, (n i : ℝ) ^ 2 ≤ ∑ _i : ι, t ^ 2 := Finset.sum_le_sum fun i _ ↦
+            pow_le_pow_left₀ ((by positivity : (0 : ℝ) ≤ 3 / 4 * t).trans (hn' i).1) (hn' i).2 2
+        _ = R ^ 2 := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hKt]
+    rw [hnorm]
+    exact ⟨Real.le_sqrt_of_sq_le hlo, Real.sqrt_le_iff.2 ⟨hR0, hhi⟩⟩
 
 end TauCeti
