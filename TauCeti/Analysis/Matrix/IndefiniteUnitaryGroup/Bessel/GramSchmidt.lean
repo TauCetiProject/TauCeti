@@ -140,6 +140,7 @@ private theorem inner_gramSchmidt_last_eq_zero_of_star_ne {ϱ : ℕ} (hNs : star
     ⟪gramSchmidt 𝕜 (gradedBesselFrameVector y) ⟨a, by omega⟩,
       gradedBesselFrameVector y ⟨ϱ, by omega⟩⟫_𝕜 = 0 := by
   let z : X ⊕ Fin (2 * ϱ + 1) := .inr ⟨ϱ, by omega⟩
+  have hreg : IsLeftRegular (star N - N) := fun _ _ ↦ mul_left_cancel₀ (sub_ne_zero.mpr hNs)
   have hv (j : Fin ((2 * ϱ + 1 + 1) / 2)) (hj : (j : ℕ) < ϱ) :
       ⟪gradedBesselFrameVector y j, gradedBesselFrameVector y ⟨ϱ, by omega⟩⟫_𝕜 = 0 := by
     rw [EuclideanSpace.inner_eq_star_dotProduct]
@@ -150,11 +151,11 @@ private theorem inner_gramSchmidt_last_eq_zero_of_star_ne {ϱ : ℕ} (hNs : star
         simp only [z, gradedBesselFrameIndex_apply, ne_eq, Sum.inr.injEq, Fin.ext_iff,
           Fin.val_castLE]
         omega
-      have h0 := unitaryGroupOf_gradedGram_apply_mid_eq_zero hNs y⁻¹ hne
+      have h0 := unitaryGroupOf_gradedGram_apply_mid_eq_zero hreg y⁻¹ hne
       have hval : (gradedBesselFrameVector y j).ofLp z = 0 := by
         simpa only [z, gradedBesselFrameVector_apply, ← Subgroup.coe_inv] using h0
       rw [Pi.star_apply, hval, star_zero, mul_zero]
-    · have h0 := unitaryGroupOf_gradedGram_apply_col_mid_eq_zero hNs y⁻¹ hk
+    · have h0 := unitaryGroupOf_gradedGram_apply_col_mid_eq_zero hreg y⁻¹ hk
       simp only [gradedBesselFrameVector_apply, gradedBesselFrameIndex_apply, Fin.castLE_mk,
         ← Subgroup.coe_inv]
       rw [h0, zero_mul]

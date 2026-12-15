@@ -37,7 +37,8 @@ reversal of vertices with a simplicial differential.
 
 `Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`,
 `Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even, and
-`Fin.rev_eq_self_iff_eq_mid` characterizes the unique fixed point in `Fin (2 * ϱ + 1)`.
+`Fin.rev_mid`, `Fin.rev_eq_mid_iff`, and `Fin.rev_eq_self_iff_eq_mid` characterize the unique
+fixed point in `Fin (2 * ϱ + 1)`.
 -/
 
 public section
@@ -130,12 +131,21 @@ theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   omega
 
+/-- The middle index `ϱ` of `Fin (2 * ϱ + 1)` is fixed by reversal. -/
+@[simp] theorem rev_mid {ϱ : ℕ} : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
+  Fin.ext (by simp [Fin.val_rev]; omega)
+
+/-- On `Fin (2 * ϱ + 1)`, the reversal of `b` is the middle index if and only if `b` is. -/
+theorem rev_eq_mid_iff {ϱ : ℕ} (b : Fin (2 * ϱ + 1)) :
+    b.rev = ⟨ϱ, by omega⟩ ↔ b = ⟨ϱ, by omega⟩ :=
+  ⟨fun h ↦ by rw [← rev_rev b, h, rev_mid], fun h ↦ by rw [h, rev_mid]⟩
+
 /-- On an odd-sized index set `Fin (2 * ϱ + 1)`, reversal fixes an index if and only if it is
 the middle index `ϱ`. -/
 theorem rev_eq_self_iff_eq_mid {ϱ : ℕ} (b : Fin (2 * ϱ + 1)) :
     b.rev = b ↔ b = ⟨ϱ, by omega⟩ :=
   ⟨fun h ↦ Fin.ext (by
       have _ := b.isLt; have h1 := congrArg Fin.val h; simp [Fin.val_rev] at h1; dsimp; omega),
-    fun h ↦ by subst h; exact Fin.ext (by simp [Fin.val_rev]; omega)⟩
+    fun h ↦ by rw [h, rev_mid]⟩
 
 end Fin

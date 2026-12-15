@@ -88,7 +88,7 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
 * `TauCeti.gradedGram_eq_submatrix_splitGram`, `TauCeti.reindex_gradedGram`: for odd length the
   graded Gram matrix is the split form `splitGram ϱ (middleGram N)`, reordered.
 * `TauCeti.unitaryGroupOf_gradedGram_apply_mid_eq_zero`,
-  `TauCeti.unitaryGroupOf_gradedGram_apply_col_mid_eq_zero`: when `star N ≠ N` over a domain,
+  `TauCeti.unitaryGroupOf_gradedGram_apply_col_mid_eq_zero`: when `star N - N` is left-regular,
   isometries of an odd graded Gram matrix vanish off the diagonal in the middle row and column.
 * `TauCeti.raisesDegree_gradedShift`, `TauCeti.stringMap_apply_eq_zero_of_ne`: the shift lowers
   the grade by two and the string map by one.
@@ -762,21 +762,20 @@ private lemma gradedGram_sub_conjTranspose {ϱ : ℕ} :
     by_cases hab : a.rev = b
     · subst hab; by_cases ha : a = ⟨ϱ, by omega⟩
       · subst ha
-        have hmid : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
-          (Fin.rev_eq_self_iff_eq_mid _).mpr rfl
-        simp [hmid, sub_eq_add_neg, add_comm]
+        simp [sub_eq_add_neg, add_comm]
       · have hne : a.rev ≠ a := mt (Fin.rev_eq_self_iff_eq_mid a).mp ha
         simp [hne, hne.symm, Ne.symm ha]
     · have hba : b.rev ≠ a := fun h ↦ hab (by rw [← h, Fin.rev_rev])
       have hnot : ¬ (⟨ϱ, by omega⟩ = a ∧ ⟨ϱ, by omega⟩ = b) := by
-        rintro ⟨rfl, rfl⟩; exact hab ((Fin.rev_eq_self_iff_eq_mid _).mpr rfl)
+        rintro ⟨rfl, rfl⟩; exact hab Fin.rev_mid
       simp [hab, hba, hnot]
 
 variable [Fintype X]
 
-/-- When `star N ≠ N` over a domain, every element of `unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)`
-has zero off-diagonal entries in the middle row `e_ϱ`. -/
-theorem unitaryGroupOf_gradedGram_apply_mid_eq_zero [IsDomain R] {ϱ : ℕ} (hNs : star N ≠ N)
+/-- When `star N - N` is left-regular, every element of
+`unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)` has zero off-diagonal entries in the middle row
+`e_ϱ`. -/
+theorem unitaryGroupOf_gradedGram_apply_mid_eq_zero {ϱ : ℕ} (hNs : IsLeftRegular (star N - N))
     (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) {i : X ⊕ Fin (2 * ϱ + 1)}
     (hi : i ≠ .inr ⟨ϱ, by omega⟩) :
     ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
@@ -796,12 +795,13 @@ theorem unitaryGroupOf_gradedGram_apply_mid_eq_zero [IsDomain R] {ϱ : ℕ} (hNs
   have hcomm := congrFun (congrFun (Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf hgS) i) z
   rw [Matrix.single_mul_apply_of_ne _ _ _ _ _ hi, Matrix.mul_single_apply_same,
     Matrix.star_eq_conjTranspose, Matrix.conjTranspose_apply] at hcomm
-  exact star_eq_zero.mp (mul_right_cancel₀ (sub_ne_zero.mpr hNs) (by simpa [B, z] using hcomm.symm))
+  exact star_eq_zero.mp (hNs (by simpa [B, z, mul_comm] using hcomm.symm))
 
-/-- When `star N ≠ N` over a domain, every element of `unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)`
-has zero off-diagonal entries in the middle column `e_ϱ`. -/
-theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero [IsDomain R] {ϱ : ℕ}
-    (hNs : star N ≠ N) (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
+/-- When `star N - N` is left-regular, every element of
+`unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)` has zero off-diagonal entries in the middle column
+`e_ϱ`. -/
+theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero {ϱ : ℕ}
+    (hNs : IsLeftRegular (star N - N)) (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
     {k : X ⊕ Fin (2 * ϱ + 1)} (hk : k ≠ .inr ⟨ϱ, by omega⟩) :
     ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
         Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) k (.inr ⟨ϱ, by omega⟩) = 0 := by
@@ -814,8 +814,6 @@ theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero [IsDomain R] {ϱ : ℕ}
   have hYA : J * A = Yᴴ * J := by
     simpa [J, A, Y, Matrix.star_eq_conjTranspose] using
       Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g⁻¹.property
-  have hmid : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
-    (Fin.rev_eq_self_iff_eq_mid _).mpr rfl
   have hpair (l : X ⊕ Fin (2 * ϱ + 1)) (hl : l ≠ z) : (J * A) l z = 0 := by
     rw [hYA, Matrix.mul_apply, Finset.sum_eq_single z (fun m _ hm ↦ ?_) (by simp)]
     · simp only [Y, z, Matrix.conjTranspose_apply,
@@ -823,15 +821,13 @@ theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero [IsDomain R] {ϱ : ℕ}
     · rcases m with x | b
       · simp [J, z]
       · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hm (by rw [h])
-        have hrev : b.rev ≠ ⟨ϱ, by omega⟩ := fun h ↦ hne (by rw [← Fin.rev_rev b, h, hmid])
-        simp [J, z, gradedGram_inr_inr, hrev]
+        simp [J, z, gradedGram_inr_inr, (Fin.rev_eq_mid_iff b).not.mpr hne]
   rcases k with x | b
   · simpa [J, gradedGram_mul_apply_inl] using hpair (.inl x) (by simp [z])
   · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hk (by rw [h])
-    have hrev : b.rev ≠ ⟨ϱ, by omega⟩ := fun h ↦ hne (by rw [← Fin.rev_rev b, h, hmid])
     have hne' : b.rev ≠ b := mt (Fin.rev_eq_self_iff_eq_mid b).mp hne
     simpa [J, gradedGram_mul_apply_inr, Fin.rev_rev, hne'] using
-      hpair (.inr b.rev) (by simp [z, hrev])
+      hpair (.inr b.rev) (by simp [z, (Fin.rev_eq_mid_iff b).not.mpr hne])
 
 end SplitUnitary
 
