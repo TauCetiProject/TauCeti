@@ -10,6 +10,8 @@ public import Mathlib.RepresentationTheory.Rep.Iso
 public import TauCeti.AlgebraicTopology.Cellular.Augmentation
 public import TauCeti.AlgebraicTopology.Cellular.Covering
 
+import TauCeti.RepresentationTheory.Rep.Free
+
 /-!
 # The cellular chains of a contractible free cover as a projective resolution
 
@@ -25,6 +27,8 @@ complex is exact (`TauCeti.quasiIso_cellularChainComplexAugmentation`). Over a c
 `R`, each term is free over `R[G]` (`TauCeti.cellularChainRepIsoFree`), hence projective
 (`TauCeti.projective_cellularChainComplexRep_X`), so the cellular chains of `p ⁻¹' C` form a
 projective resolution of the trivial representation of `G` over `R` (`TauCeti.cellularResolution`).
+In each dimension in which `C` has finitely many cells, the term is moreover finitely generated over
+`R[G]` (`TauCeti.finite_cellularChainComplexRep_X`).
 
 This applies to the universal cover of a `K(G, 1)` CW complex: if `B` carries a CW structure on
 the whole space and is aspherical, and `E` is simply connected, then `E` is weakly contractible, and
@@ -166,6 +170,18 @@ instance projective_cellularChainComplexRep_X (n : ℕ) :
     exists_cellPreimageEquiv_fst_eq C hG.isCoveringMap hG.surjective (n := n) i
   rw [cellularChainComplexRep_X]
   exact Projective.of_iso (cellularChainRepIsoFree C hG R s hs).symm inferInstance
+
+/-- The terms of the lifted cellular chain complex in the dimensions in which `C` has finitely many
+cells are finitely generated modules over the group ring: each is free over the group ring, with
+basis one chosen lift of each cell of `C`. -/
+instance finite_cellularChainComplexRep_X (n : ℕ) [Finite (cell C n)] :
+    Module.Finite (MonoidAlgebra R G)
+      (Rep.toModuleMonoidAlgebra.obj ((cellularChainComplexRep C hG R).X n)) := by
+  let := cwComplexPreimage C hG.isCoveringMap
+  choose s hs using fun i ↦
+    exists_cellPreimageEquiv_fst_eq C hG.isCoveringMap hG.surjective (n := n) i
+  exact .of_basis (Rep.asModuleBasisOfIsoFree
+    (eqToIso (cellularChainComplexRep_X C hG R n) ≪≫ cellularChainRepIsoFree C hG R s hs))
 
 /-- **The cellular chains of a contractible free cover are a projective resolution** of the
 trivial representation of `G` over `R`: if the lift `p ⁻¹' C` of the CW complex `C` is
