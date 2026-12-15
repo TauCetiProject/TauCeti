@@ -690,7 +690,6 @@ variable {E B : SSet.{u}} {x y : E _⦋0⦌}
 noncomputable def ofEdge (e : Edge x y) : (coslice (const x : Δ[0] ⟶ E)) _⦋0⦌ :=
   objEquiv.symm ⟨_, ((join.coneEdgeEquiv y x).symm e).property.1⟩
 
-@[simp]
 lemma π_app_ofEdge (e : Edge x y) : (π (const x)).app _ (ofEdge e) = y := by
   rw [π_app, ofEdge, Equiv.apply_symm_apply]
   exact (congrArg yonedaEquiv ((join.coneEdgeEquiv y x).symm e).property.2).trans

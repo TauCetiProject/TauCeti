@@ -64,7 +64,6 @@ noncomputable def projection :
     (coCartesianCoslice p x : SSet) ⟶ coslice (const (p.app _ x) : Δ[0] ⟶ B) :=
   (coCartesianCoslice p x).ι ≫ coslice.map (𝟙 Δ[0]) p (by rw [Category.id_comp, const_comp])
 
-@[simp]
 lemma projection_app {n : SimplexCategoryᵒᵖ} (v : (coCartesianCoslice p x : SSet).obj n) :
     (projection p x).app _ v =
       (coslice.map (𝟙 Δ[0]) p (by rw [Category.id_comp, const_comp]) :
@@ -73,7 +72,6 @@ lemma projection_app {n : SimplexCategoryᵒᵖ} (v : (coCartesianCoslice p x : 
   rfl
 
 /-- Projecting a diagram of coCartesian arrows postcomposes its cone by `p`. -/
-@[simp]
 lemma homEquiv_comp_projection_coe {K : SSet.{u}} (a : K ⟶ (coCartesianCoslice p x : SSet)) :
     (coslice.homEquiv (a ≫ projection p x)).val =
       (coslice.homEquiv (a ≫ (coCartesianCoslice p x).ι)).val ≫ p := by
