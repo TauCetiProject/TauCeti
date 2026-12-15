@@ -445,27 +445,6 @@ variable {k : Type uk} {A B : Type uB} [CommRing k] [Ring A] [Ring B]
 
 attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTower
 
-/-- The ungraded isomorphism `Be ⊗_A Af ≅ Bg` underlying
-`IsIdempotentElem.gradedInductionObjSpanSingletonIso`. -/
-private def spanSingletonEquivOfEq :
-    he.Induction (RingHomClass.toRingHom φ) (Ideal.span {f} : Ideal A) ≃ₗ[B]
-      (Ideal.span {g} : Ideal B) :=
-  (Induction.spanSingletonEquiv he (RingHomClass.toRingHom φ) hf).trans
-    (LinearEquiv.ofEq _ _ (by rw [← hg]; rfl))
-
-private theorem coe_spanSingletonEquivOfEq_tmul (b : B) (x : (Ideal.span {f} : Ideal A)) :
-    (spanSingletonEquivOfEq he φ hf hg (Induction.tmul he (RingHomClass.toRingHom φ) b x) : B) =
-      b * (φ x.val).val := by
-  rw [spanSingletonEquivOfEq, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    Induction.coe_spanSingletonEquiv_tmul]
-  rfl
-
-private theorem spanSingletonEquivOfEq_symm_apply (y : (Ideal.span {g} : Ideal B)) :
-    (spanSingletonEquivOfEq he φ hf hg).symm y =
-      Induction.tmul he (RingHomClass.toRingHom φ) y.val (TauCeti.spanSingletonGenerator f) := by
-  rw [spanSingletonEquivOfEq, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
-    Induction.spanSingletonEquiv_symm_apply, LinearEquiv.coe_ofEq_apply]
-
 /-- **Graded induction of a principal idempotent ideal.** Along a degree-preserving homomorphism
 `φ : A → eBe`, the graded module `Be ⊗_A Af` induced from the left ideal of an idempotent `f` of
 degree zero is the graded left ideal `Bg` of `g = φ(f)`, by `be ⊗ x ↦ be φ(x)`, with no shift.
@@ -476,16 +455,19 @@ def gradedInductionObjSpanSingletonIso :
         (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩)) ≅
       GradedModuleCat.ofIdeal ℬ (Ideal.span {g})
         (Ideal.isHomogeneous_span_singleton ℬ ⟨0, hg ▸ (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩) :=
-  GradedModuleCat.isoMk (spanSingletonEquivOfEq he φ hf hg) fun p x ↦ by
+  GradedModuleCat.isoMk (Induction.spanSingletonEquivOfEq he (RingHomClass.toRingHom φ) hf hg)
+    fun p x ↦ by
     constructor
     · intro hx
       have h := (he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ _
         (GradedModuleCat.ofIdeal ℬ (Ideal.span {g}) (Ideal.isHomogeneous_span_singleton ℬ
           ⟨0, hg ▸ (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩)).grading.piece
-        (spanSingletonEquivOfEq he φ hf hg).toLinearMap 0 fun {p q b n} hb hn ↦ by
+        (Induction.spanSingletonEquivOfEq he (RingHomClass.toRingHom φ) hf hg).toLinearMap 0
+        fun {p q b n} hb hn ↦ by
           rw [GradedModuleCat.mem_ofIdeal_piece_iff] at hn
           rw [GradedModuleCat.mem_ofIdeal_piece_iff, LinearEquiv.coe_toLinearMap,
-            coe_spanSingletonEquivOfEq_tmul, add_zero]
+            Induction.coe_spanSingletonEquivOfEq_tmul he (RingHomClass.toRingHom φ) hf hg b n,
+            add_zero]
           exact SetLike.mul_mem_graded hb ((he.mem_grading_iff ℬ q _).1 (hφ hn))).map_mem hx
       rwa [add_zero] at h
     · intro hx
@@ -495,7 +477,8 @@ def gradedInductionObjSpanSingletonIso :
         ((GradedModuleCat.mem_ofIdeal_piece_iff
           (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩)).2
           ((TauCeti.coe_spanSingletonGenerator f).symm ▸ hf₀))
-      rwa [add_zero, ← spanSingletonEquivOfEq_symm_apply he φ hf hg,
+      rwa [add_zero,
+        ← Induction.spanSingletonEquivOfEq_symm_apply he (RingHomClass.toRingHom φ) hf hg,
         LinearEquiv.symm_apply_apply] at h
 
 /-- Graded induction of `Af` sends `be ⊗ x` to `be φ(x)`. -/
@@ -504,14 +487,14 @@ theorem coe_gradedInductionObjSpanSingletonIso_hom_tmul (b : B)
     (x : (Ideal.span {f} : Ideal A)) :
     ((he.gradedInductionObjSpanSingletonIso he₀ φ hφ hf hf₀ hg).hom.hom
         (Induction.tmul he (RingHomClass.toRingHom φ) b x) : B) = b * (φ x.val).val :=
-  coe_spanSingletonEquivOfEq_tmul he φ hf hg b x
+  Induction.coe_spanSingletonEquivOfEq_tmul he (RingHomClass.toRingHom φ) hf hg b x
 
 /-- The inverse of graded induction of `Af` sends `y ∈ Bg` to `y ⊗ f`. -/
 @[simp]
 theorem gradedInductionObjSpanSingletonIso_inv_hom_apply (y : (Ideal.span {g} : Ideal B)) :
     (he.gradedInductionObjSpanSingletonIso he₀ φ hφ hf hf₀ hg).inv.hom y =
       Induction.tmul he (RingHomClass.toRingHom φ) y.val (TauCeti.spanSingletonGenerator f) :=
-  spanSingletonEquivOfEq_symm_apply he φ hf hg y
+  Induction.spanSingletonEquivOfEq_symm_apply he (RingHomClass.toRingHom φ) hf hg y
 
 end SpanSingleton
 
