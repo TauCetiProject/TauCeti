@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
+import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -29,6 +29,9 @@ Lagrange inversion formula and its second form for it.
 
 * `PowerSeries.lagrangeSolution_eq`, `PowerSeries.eq_lagrangeSolution`: existence and
   uniqueness.
+* `PowerSeries.coeff_lagrangeSolution`: the coefficient of `Xⁿ` is that of the `(n + 1)`-st iterate
+  of `f ↦ X φ(f)` from `0`.
+* `PowerSeries.HasSubst.lagrangeSolution`: the solution can be substituted into any power series.
 * `PowerSeries.map_lagrangeSolution`: compatibility with ring homomorphisms.
 * `PowerSeries.lagrangeSolution_eq_substInvOfIsUnit`: if `φ ψ = 1`, the solution is the
   compositional inverse of `X ψ`.
@@ -60,6 +63,12 @@ with all later iterates below degree `n + 1`. -/
 noncomputable def lagrangeSolution (φ : R⟦X⟧) : R⟦X⟧ :=
   mk fun n ↦ coeff n ((fun f : R⟦X⟧ ↦ X * φ.subst f)^[n + 1] 0)
 
+/-- The coefficient of `Xⁿ` in the solution is that of the `(n + 1)`-st iterate of `f ↦ X φ(f)`
+from `0`. -/
+theorem coeff_lagrangeSolution (φ : R⟦X⟧) (n : ℕ) :
+    coeff n (lagrangeSolution φ) = coeff n ((fun f : R⟦X⟧ ↦ X * φ.subst f)^[n + 1] 0) := by
+  rw [lagrangeSolution, coeff_mk]
+
 /-- Every iterate of `f ↦ X φ(f)` from `0` has constant coefficient `0`. -/
 private theorem constantCoeff_iterate (φ : R⟦X⟧) (k : ℕ) :
     constantCoeff ((fun f : R⟦X⟧ ↦ X * φ.subst f)^[k] 0) = 0 := by
@@ -81,7 +90,8 @@ private theorem X_pow_dvd_iterate_sub (φ : R⟦X⟧) (m t : ℕ) :
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [show m + 1 + t = (m + t) + 1 by omega, Function.iterate_succ_apply',
+    have hindex : m + 1 + t = (m + t) + 1 := by omega
+    rw [hindex, Function.iterate_succ_apply',
       Function.iterate_succ_apply']
     exact X_pow_succ_dvd_X_mul_subst_sub φ (constantCoeff_iterate φ _) ih
 
@@ -92,7 +102,8 @@ private theorem X_pow_dvd_lagrangeSolution_sub (φ : R⟦X⟧) (m : ℕ) :
   obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_lt hn
   have h := X_pow_dvd_iff.1 (X_pow_dvd_iterate_sub φ (n + 1) t) n (Nat.lt_add_one n)
   rw [map_sub, sub_eq_zero] at h
-  rw [show n + t + 1 = n + 1 + t by omega, map_sub, lagrangeSolution, coeff_mk, ← h, sub_self]
+  have hindex : n + t + 1 = n + 1 + t := by omega
+  rw [hindex, map_sub, coeff_lagrangeSolution, ← h, sub_self]
 
 /-- A series that agrees with every iterate modulo the corresponding power of `X` is the
 solution. -/
@@ -107,8 +118,13 @@ private theorem eq_lagrangeSolution_of_forall_X_pow_dvd {φ f : R⟦X⟧}
 /-- The solution has constant coefficient `0`. -/
 @[simp]
 theorem constantCoeff_lagrangeSolution (φ : R⟦X⟧) : constantCoeff (lagrangeSolution φ) = 0 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, lagrangeSolution, coeff_mk,
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_lagrangeSolution,
     coeff_zero_eq_constantCoeff_apply, constantCoeff_iterate]
+
+/-- The solution has constant coefficient `0`, so it can be substituted into any power series. -/
+@[simp]
+theorem HasSubst.lagrangeSolution (φ : R⟦X⟧) : HasSubst (lagrangeSolution φ) :=
+  .of_constantCoeff_zero' (constantCoeff_lagrangeSolution φ)
 
 /-- **Existence** (Gessel, Theorem 2.1.1): the solution satisfies `f = X φ(f)`. -/
 theorem lagrangeSolution_eq (φ : R⟦X⟧) :
@@ -131,22 +147,23 @@ theorem eq_lagrangeSolution {φ f : R⟦X⟧} (h : f = X * φ.subst f) : f = lag
   | zero => simp
   | succ m ih =>
     rw [Function.iterate_succ_apply', h]
-    exact X_pow_succ_dvd_X_mul_subst_sub φ hf (h ▸ ih)
+    exact X_pow_succ_dvd_X_mul_subst_sub φ hf ih
 
 /-- For every power series `φ` there is a unique power series `f` such that `f = X φ(f)`. -/
 theorem existsUnique_eq_X_mul_subst (φ : R⟦X⟧) : ∃! f : R⟦X⟧, f = X * φ.subst f :=
   ⟨lagrangeSolution φ, lagrangeSolution_eq φ, fun _ h ↦ eq_lagrangeSolution h⟩
 
 /-- The linear coefficient of the solution is `φ(0)`. -/
+@[simp]
 theorem coeff_one_lagrangeSolution (φ : R⟦X⟧) :
     coeff 1 (lagrangeSolution φ) = constantCoeff φ := by
-  rw [lagrangeSolution_eq, show (1 : ℕ) = 0 + 1 from rfl, coeff_succ_X_mul,
-    coeff_zero_eq_constantCoeff_apply, constantCoeff_subst_of_constantCoeff_zero'
-      (constantCoeff_lagrangeSolution φ), Algebra.algebraMap_self, RingHom.id_apply]
+  rw [lagrangeSolution_eq]
+  simp [constantCoeff_subst_of_constantCoeff_zero' (constantCoeff_lagrangeSolution φ)]
 
 /-- For a constant `φ = c` the solution is `c X`. -/
+@[simp]
 theorem lagrangeSolution_C (c : R) : lagrangeSolution (C c) = C c * X :=
-  (eq_lagrangeSolution (by rw [subst_C, mul_comm]; rfl)).symm
+  (eq_lagrangeSolution (by rw [subst_C, ← C_apply, mul_comm])).symm
 
 /-- The solution commutes with changes of coefficient ring. -/
 theorem map_lagrangeSolution {S : Type*} [CommRing S] (g : R →+* S) (φ : R⟦X⟧) :
@@ -154,14 +171,13 @@ theorem map_lagrangeSolution {S : Type*} [CommRing S] (g : R →+* S) (φ : R⟦
   refine eq_lagrangeSolution ?_
   conv_lhs => rw [lagrangeSolution_eq φ]
   rw [map_mul, map_X]
-  exact congrArg (X * ·) (map_subst (.of_constantCoeff_zero' (constantCoeff_lagrangeSolution φ)) φ)
+  exact congrArg (X * ·) (map_subst (.lagrangeSolution φ) φ)
 
 /-- **The bridge with reversion**: if `φ ψ = 1`, the solution is the compositional inverse of
 `X ψ = X / φ`. -/
 theorem lagrangeSolution_eq_substInvOfIsUnit {φ ψ : R⟦X⟧} (h : φ * ψ = 1)
     (hu : IsUnit (coeff 1 (X * ψ))) : lagrangeSolution φ = substInvOfIsUnit (X * ψ) hu := by
-  have hS : HasSubst (lagrangeSolution φ) :=
-    .of_constantCoeff_zero' (constantCoeff_lagrangeSolution φ)
+  have hS := HasSubst.lagrangeSolution φ
   refine eq_substInvOfIsUnit_of_subst_eq_X _ (by simp) hu hS ?_
   rw [subst_mul hS, subst_X hS]
   nth_rewrite 1 [lagrangeSolution_eq φ]
