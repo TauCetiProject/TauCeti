@@ -321,7 +321,7 @@ theorem hasDerivAt_polylog_zero (n : ℤ) : HasDerivAt (polylog n) 1 0 := by
 /-- **Geometric truncation bound.** For a natural weight `n`, a natural `N`, `r < 1` and
 `‖z‖ ≤ r`, the partial sum `∑_{k=1}^{N} z ^ k / k ^ n` approximates `polylog n z` within
 `r ^ (N + 1) / ((N + 1) ^ n * (1 - r))`. -/
-theorem norm_polylog_sub_partialSum_le (n N : ℕ) {r : ℝ} (hr1 : r < 1) {z : ℂ} (hz : ‖z‖ ≤ r) :
+theorem norm_polylog_sub_partialSum_le (n N : ℕ) {r : ℝ} (hr : r < 1) {z : ℂ} (hz : ‖z‖ ≤ r) :
     ‖polylog n z - ∑ k ∈ Finset.Icc 1 N, z ^ k / (k : ℂ) ^ n‖ ≤
       r ^ (N + 1) / ((N + 1 : ℝ) ^ n * (1 - r)) := by
   have hr0 : 0 ≤ r := (norm_nonneg z).trans hz
@@ -331,37 +331,29 @@ theorem norm_polylog_sub_partialSum_le (n N : ℕ) {r : ℝ} (hr1 : r < 1) {z : 
     rw [zero_add, Finset.Ico_add_one_right_eq_Icc] at hshift
     rw [← hshift, Finset.range_eq_Ico]
     simp only [zpow_natCast, Nat.cast_add, Nat.cast_one]
-  have htail := (hasSum_nat_add_iff' N).mpr (hasSum_polylog n (hz.trans_lt hr1))
+  have htail := (hasSum_nat_add_iff' N).mpr (hasSum_polylog n (hz.trans_lt hr))
   rw [hpartial] at htail
   have hgeom : HasSum (fun k : ℕ ↦ r ^ (N + 1) / (N + 1 : ℝ) ^ n * r ^ k)
       (r ^ (N + 1) / ((N + 1 : ℝ) ^ n * (1 - r))) := by
-    convert (hasSum_geometric_of_lt_one hr0 hr1).mul_left (r ^ (N + 1) / (N + 1 : ℝ) ^ n)
+    convert (hasSum_geometric_of_lt_one hr0 hr).mul_left (r ^ (N + 1) / (N + 1 : ℝ) ^ n)
       using 1
     rw [div_mul_eq_div_div, div_eq_mul_inv]
-  have hterm (k : ℕ) : ‖z ^ (k + N + 1) / (((k + N : ℕ) : ℂ) + 1) ^ (n : ℤ)‖ ≤
-      r ^ (N + 1) / (N + 1 : ℝ) ^ n * r ^ k := by
-    have hk : (N + 1 : ℝ) ≤ ((k + N : ℕ) : ℝ) + 1 := by
-      push_cast
-      linarith [Nat.cast_nonneg (α := ℝ) k]
-    have hnorm : ‖((k + N : ℕ) : ℂ) + 1‖ = ((k + N : ℕ) : ℝ) + 1 := by
-      exact_mod_cast Complex.norm_natCast (k + N + 1)
-    rw [zpow_natCast, norm_div, norm_pow, norm_pow, hnorm]
-    calc ‖z‖ ^ (k + N + 1) / (((k + N : ℕ) : ℝ) + 1) ^ n
-        ≤ r ^ (k + N + 1) / (N + 1 : ℝ) ^ n := by gcongr
-      _ = r ^ (N + 1) / (N + 1 : ℝ) ^ n * r ^ k := by ring
-  have hnorm_sum :
-      Summable (fun k : ℕ ↦ ‖z ^ (k + N + 1) / (((k + N : ℕ) : ℂ) + 1) ^ (n : ℤ)‖) :=
-    hgeom.summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm
-  rw [← htail.tsum_eq]
-  exact (norm_tsum_le_tsum_norm hnorm_sum).trans
-    ((Summable.tsum_le_tsum hterm hnorm_sum hgeom.summable).trans hgeom.tsum_eq.le)
+  refine htail.norm_le_of_bounded hgeom fun k ↦ ?_
+  have hk : (N + 1 : ℝ) ≤ ((k + N : ℕ) : ℝ) + 1 := by
+    push_cast
+    linarith [Nat.cast_nonneg (α := ℝ) k]
+  have hnorm : ‖((k + N : ℕ) : ℂ) + 1‖ = ((k + N : ℕ) : ℝ) + 1 := by
+    exact_mod_cast Complex.norm_natCast (k + N + 1)
+  rw [zpow_natCast, norm_div, norm_pow, norm_pow, hnorm]
+  calc ‖z‖ ^ (k + N + 1) / (((k + N : ℕ) : ℝ) + 1) ^ n
+      ≤ r ^ (k + N + 1) / (N + 1 : ℝ) ^ n := by gcongr
+    _ = r ^ (N + 1) / (N + 1 : ℝ) ^ n * r ^ k := by ring
 
 /-- The first partial sum `1 / 2` of the dilogarithm series at `z = 1 / 2` approximates
 `polylog 2 (1 / 2)` within `1 / 8`. -/
 theorem norm_polylog_two_half_sub_half_le :
     ‖polylog 2 (1 / 2) - 1 / 2‖ ≤ 1 / 8 := by
-  have h := norm_polylog_sub_partialSum_le 2 1 (r := 1 / 2) (by norm_num) (z := 1 / 2) (by norm_num)
-  norm_num at h ⊢
-  exact h
+  convert norm_polylog_sub_partialSum_le 2 1 (r := 1 / 2) (by norm_num) (z := 1 / 2)
+    (by norm_num) using 1 <;> norm_num
 
 end TauCeti.Polylog
