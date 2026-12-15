@@ -8,11 +8,8 @@ module
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
-import Mathlib.Topology.Maps.Strict.Group
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 import TauCeti.FieldTheory.Galois.Quotient
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.Profinite.Hopfian
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
@@ -70,51 +67,52 @@ theorem torsionCharSubgroup_def : torsionCharSubgroup p K L =
 theorem cyclotomicZpExtension_def : cyclotomicZpExtension p K L =
     fixedField (torsionCharSubgroup p K L) := (rfl)
 
-theorem teichmullerFull_apply (σ : Gal(cyclotomicTower p K L/K)) :
+theorem _root_.AlgEquiv.teichmullerFull_apply (σ : Gal(cyclotomicTower p K L/K)) :
     teichmullerFull p K L σ = padicUnitsSection p
       (PadicInt.unitsToZModPow (padicUnitsDepth p) (cyclotomicTowerCharacter p K L σ)) := (rfl)
 
-theorem cyclotomicPrincipalCharacter_apply (σ : Gal(cyclotomicTower p K L/K)) :
+theorem _root_.AlgEquiv.cyclotomicPrincipalCharacter_apply (σ : Gal(cyclotomicTower p K L/K)) :
     cyclotomicPrincipalCharacter p K L σ =
       cyclotomicTowerCharacter p K L σ / teichmullerFull p K L σ := (rfl)
 
 @[simp]
-theorem unitsToZModPow_teichmullerFull (σ : Gal(cyclotomicTower p K L/K)) :
+theorem _root_.AlgEquiv.unitsToZModPow_teichmullerFull (σ : Gal(cyclotomicTower p K L/K)) :
     PadicInt.unitsToZModPow (padicUnitsDepth p) (teichmullerFull p K L σ) =
       PadicInt.unitsToZModPow (padicUnitsDepth p) (cyclotomicTowerCharacter p K L σ) := by
-  rw [teichmullerFull_apply, unitsToZModPow_padicUnitsSection]
+  rw [σ.teichmullerFull_apply, unitsToZModPow_padicUnitsSection]
 
 /-- The finite part is trivial exactly when the full character is principal. -/
-theorem teichmullerFull_eq_one_iff (σ : Gal(cyclotomicTower p K L/K)) :
+theorem _root_.AlgEquiv.teichmullerFull_eq_one_iff (σ : Gal(cyclotomicTower p K L/K)) :
     teichmullerFull p K L σ = 1 ↔
       cyclotomicTowerCharacter p K L σ ∈ unitsPrincipal p (padicUnitsDepth p) := by
   have h : Function.LeftInverse (PadicInt.unitsToZModPow (padicUnitsDepth p))
       (padicUnitsSection p) := unitsToZModPow_padicUnitsSection
-  rw [teichmullerFull_apply, map_eq_one_iff _ h.injective, unitsToZModPow_eq_one_iff]
+  rw [σ.teichmullerFull_apply, map_eq_one_iff _ h.injective, unitsToZModPow_eq_one_iff]
 
 @[simp]
-theorem teichmullerFull_mem_torsion (σ : Gal(cyclotomicTower p K L/K)) :
+theorem _root_.AlgEquiv.teichmullerFull_mem_torsion (σ : Gal(cyclotomicTower p K L/K)) :
     teichmullerFull p K L σ ∈ CommGroup.torsion ℤ_[p]ˣ := by
-  rw [torsion_padicIntUnits_eq_range_section, teichmullerFull_apply]
+  rw [torsion_padicIntUnits_eq_range_section, σ.teichmullerFull_apply]
   exact ⟨_, rfl⟩
 
 /-- The principal character takes values in `1 + pℤₚ` (in `1 + 4ℤ₂` at two). -/
-theorem cyclotomicPrincipalCharacter_mem_unitsPrincipal (σ : Gal(cyclotomicTower p K L/K)) :
+theorem _root_.AlgEquiv.cyclotomicPrincipalCharacter_mem_unitsPrincipal
+    (σ : Gal(cyclotomicTower p K L/K)) :
     cyclotomicPrincipalCharacter p K L σ ∈ unitsPrincipal p (padicUnitsDepth p) := by
-  rw [← unitsToZModPow_eq_one_iff, cyclotomicPrincipalCharacter_apply, map_div,
-    unitsToZModPow_teichmullerFull, div_self']
+  rw [← unitsToZModPow_eq_one_iff, σ.cyclotomicPrincipalCharacter_apply, map_div,
+    σ.unitsToZModPow_teichmullerFull, div_self']
 
 /-- Removing the finite part kills exactly Δ, including at the dyadic prime. -/
 @[simp]
 theorem ker_cyclotomicPrincipalCharacter :
     (cyclotomicPrincipalCharacter p K L).ker = torsionCharSubgroup p K L := by
   ext σ
-  rw [MonoidHom.mem_ker, cyclotomicPrincipalCharacter_apply, div_eq_one,
+  rw [MonoidHom.mem_ker, σ.cyclotomicPrincipalCharacter_apply, div_eq_one,
     torsionCharSubgroup_def, Subgroup.mem_comap]
-  refine ⟨fun h ↦ h.symm ▸ teichmullerFull_mem_torsion σ, fun h ↦ ?_⟩
+  refine ⟨fun h ↦ h.symm ▸ σ.teichmullerFull_mem_torsion, fun h ↦ ?_⟩
   rw [torsion_padicIntUnits_eq_range_section] at h
   obtain ⟨δ, hδ⟩ := h
-  rw [teichmullerFull_apply, ← hδ, unitsToZModPow_padicUnitsSection]
+  rw [σ.teichmullerFull_apply, ← hδ, unitsToZModPow_padicUnitsSection]
 
 variable (p K L)
 
@@ -170,36 +168,39 @@ def cyclotomicZpExtensionEquivRange :
 
 variable {p K L} in
 @[simp]
-theorem cyclotomicZpExtensionEquivRange_restrictNormalHom (σ : Gal(cyclotomicTower p K L/K)) :
+theorem _root_.AlgEquiv.cyclotomicZpExtensionEquivRange_restrictNormalHom
+    (σ : Gal(cyclotomicTower p K L/K)) :
     (cyclotomicZpExtensionEquivRange p K L
       (AlgEquiv.restrictNormalHom (cyclotomicZpExtension p K L) σ) : ℤ_[p]ˣ) =
         cyclotomicPrincipalCharacter p K L σ := by
   rw [cyclotomicZpExtensionEquivRange, ContinuousMulEquiv.trans_apply,
     quotientFixingSubgroupEquiv_symm_restrictNormalHom, ContinuousMulEquiv.trans_apply,
-    Subgroup.quotientContinuousMulEquivOfEq_mk]
-  rfl
+    Subgroup.quotientContinuousMulEquivOfEq_mk, ContinuousMulEquiv.quotientKerEquivRange_apply_mk]
 
-/-- Over a number field the full cyclotomic character has open image. -/
-theorem isOpen_range_cyclotomicTowerCharacter_of_numberField [NumberField K] :
-    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) := by
-  rw [range_cyclotomicTowerCharacter]
-  have hd : (localCyclotomicCharacter p K).range.index ∣ Module.finrank ℚ K := by
-    simpa [MonoidHom.range_eq_top.mpr (surjective_localCyclotomicCharacter_rat p)] using
-      relIndex_range_localCyclotomicCharacter_dvd_finrank p ℚ K
-  have : (localCyclotomicCharacter p K).range.FiniteIndex :=
-    ⟨ne_zero_of_dvd_ne_zero Module.finrank_pos.ne' hd⟩
-  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ (isClosed_range_localCyclotomicCharacter p K)
-
+omit [∀ i, HasEnoughRootsOfUnity L (p ^ i)] in
 /-- A nontrivial principal image is a whole unit filtration step. Its depth may be larger
 than one (larger than two at the dyadic prime). -/
 theorem exists_range_cyclotomicPrincipalCharacter_eq_unitsPrincipal
     (hne : (cyclotomicPrincipalCharacter p K L).range ≠ ⊥) :
     ∃ f, padicUnitsDepth p ≤ f ∧
       (cyclotomicPrincipalCharacter p K L).range = unitsPrincipal p f := by
+  -- Without primitive roots at every level the full character would be trivial.
+  have hroots : ∀ i, ∃ ζ : cyclotomicTower p K L, IsPrimitiveRoot ζ (p ^ i) := by
+    by_contra h
+    apply hne
+    refine MonoidHom.range_eq_bot_iff.mpr (MonoidHom.ext fun σ ↦ ?_)
+    rw [MonoidHom.one_apply, ← MonoidHom.mem_ker, ker_cyclotomicPrincipalCharacter,
+      torsionCharSubgroup_def, Subgroup.mem_comap, cyclotomicTowerCharacter_apply,
+      cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot p h]
+    exact Subgroup.one_mem _
+  have (i : ℕ) : HasEnoughRootsOfUnity L (p ^ i) := by
+    obtain ⟨ζ, hζ⟩ := hroots i
+    exact ⟨⟨_, hζ.map_of_injective (cyclotomicTower p K L).val.injective⟩,
+      rootsOfUnity.isCyclic _ _⟩
   refine exists_eq_unitsPrincipal_of_isClosed (padicUnitsDepth_pos p) two_le_padicUnitsDepth
     (isCompact_range (continuous_cyclotomicPrincipalCharacter p K L)).isClosed ?_ hne
   rintro _ ⟨σ, rfl⟩
-  exact cyclotomicPrincipalCharacter_mem_unitsPrincipal σ
+  exact σ.cyclotomicPrincipalCharacter_mem_unitsPrincipal
 
 /-- Over any base the principal image is either trivial or topologically ℤₚ. -/
 theorem nonempty_zpExtension_cyclotomicZpExtension_iff :
@@ -227,8 +228,8 @@ theorem nonempty_zpExtension_cyclotomicZpExtension [NumberField K] :
   refine ne_bot_of_le_ne_bot (unitsPrincipal_ne_bot p (max m (padicUnitsDepth p))) ?_
   intro x hx
   obtain ⟨σ, rfl⟩ := hm (unitsPrincipal_antitone p (le_max_left _ _) hx)
-  have h := (teichmullerFull_eq_one_iff σ).mpr (unitsPrincipal_antitone p (le_max_right _ _) hx)
-  exact ⟨σ, by rw [cyclotomicPrincipalCharacter_apply, h, div_one]⟩
+  have h := σ.teichmullerFull_eq_one_iff.mpr (unitsPrincipal_antitone p (le_max_right _ _) hx)
+  exact ⟨σ, by rw [σ.cyclotomicPrincipalCharacter_apply, h, div_one]⟩
 
 variable {p K L}
 

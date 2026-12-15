@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
+public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 
 /-!
@@ -25,7 +28,7 @@ for the powers of `p`, hence abelian Galois over `K`. For a prime `p` its Galois
 into `ℤ_pˣ` by the `p`-adic cyclotomic character `cyclotomicTowerCharacter`, the fixing subgroup of
 `K(μ_{p^∞})` in `Gal(L/K)` is the kernel of the cyclotomic character, and the image of the
 embedding is the image of the cyclotomic character of the absolute Galois group of `K`, whatever
-`L` is. For a finite extension `K` of `ℚ_p` this image is open.
+`L` is. For `K` a number field or a finite extension of `ℚ_p` this image is open.
 
 This is the extension `K_∞` of Tate's normalized traces and of the Tate–Sen calculation of the
 Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an open subgroup of
@@ -56,6 +59,7 @@ Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an op
 * `TauCeti.range_cyclotomicTowerCharacter`: the image of `cyclotomicTowerCharacter` is that of the
   cyclotomic character of the absolute Galois group of `K`.
 * `TauCeti.isOpen_range_cyclotomicTowerCharacter`: for `K` finite over `ℚ_p` the image is open.
+* `TauCeti.isOpen_range_cyclotomicTowerCharacter_of_numberField`: the same holds for number fields.
 
 ## References
 
@@ -330,6 +334,18 @@ theorem isOpen_range_cyclotomicTowerCharacter [∀ i, HasEnoughRootsOfUnity L (p
     IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) := by
   rw [range_cyclotomicTowerCharacter]
   exact isOpen_range_localCyclotomicCharacter p K
+
+/-- Over a number field the full cyclotomic character has open image. -/
+theorem isOpen_range_cyclotomicTowerCharacter_of_numberField [∀ i, HasEnoughRootsOfUnity L (p ^ i)]
+    [NumberField K] :
+    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) := by
+  rw [range_cyclotomicTowerCharacter]
+  have hd : (localCyclotomicCharacter p K).range.index ∣ Module.finrank ℚ K := by
+    simpa [MonoidHom.range_eq_top.mpr (surjective_localCyclotomicCharacter_rat p)] using
+      relIndex_range_localCyclotomicCharacter_dvd_finrank p ℚ K
+  have : (localCyclotomicCharacter p K).range.FiniteIndex :=
+    ⟨ne_zero_of_dvd_ne_zero Module.finrank_pos.ne' hd⟩
+  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ (isClosed_range_localCyclotomicCharacter p K)
 
 end Character
 
