@@ -141,8 +141,7 @@ theorem mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec {A : Matrix d d 
     c * ‖v‖ ≤ ‖A.toEuclideanLin v‖ := by
   rw [← coe_toEuclideanCLM_eq_toEuclideanLin (𝕜 := ℝ), ContinuousLinearMap.coe_coe]
   refine (toEuclideanCLM (𝕜 := ℝ) A).mul_norm_le_norm_apply_of_coercive (fun z ↦ ?_) v
-  rw [RCLike.re_to_real, real_inner_comm, inner_toEuclideanCLM, ← real_inner_self_eq_norm_sq,
-    EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
-  exact h z.ofLp
+  simpa [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.norm_sq_eq, dotProduct, mul_comm,
+    ← pow_two] using h z.ofLp
 
 end Matrix

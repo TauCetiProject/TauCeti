@@ -460,12 +460,8 @@ theorem isotropicTensor_legendre_nonpos [Nontrivial ι]
     (h : ∀ ξ : ι × ι → R, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (isotropicTensor lam mu *ᵥ ξ)) : c ≤ 0 := by
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
   set ω : ι × ι → R := Pi.single (i, j) 1
-  have hξ : (fun q => ω q - ω q.swap) ≠ 0 := by
-    intro h0
-    have := congr_fun h0 (i, j)
-    simp only [ω, Prod.swap_prod_mk, Pi.single_eq_same, Pi.zero_apply] at this
-    rw [Pi.single_eq_of_ne (fun h => hij (Prod.ext_iff.1 h).2), sub_zero] at this
-    exact one_ne_zero this
+  have hξ : (fun q => ω q - ω q.swap) ≠ 0 := fun h0 => by
+    simpa [ω, Pi.single_apply, hij] using congr_fun h0 (i, j)
   have hpos : 0 < (fun q => ω q - ω q.swap) ⬝ᵥ (fun q => ω q - ω q.swap) :=
     dotProduct_self_pos_iff.2 hξ
   have := h fun q => ω q - ω q.swap
