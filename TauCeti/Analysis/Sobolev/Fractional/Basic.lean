@@ -131,6 +131,12 @@ theorem slobodeckijEnergy_mono_measure {ν : Measure E} [SFinite ν] (h : μ ≤
   rw [slobodeckijEnergy_def, slobodeckijEnergy_def]
   exact lintegral_mono' (Measure.prod_mono h h) le_rfl
 
+/-- For `p = 0` and `p = ∞` the exponent `p.toReal` is `0`, and the energy does not depend on the
+function. -/
+theorem slobodeckijEnergy_eq_of_toReal_eq_zero (hp : p.toReal = 0) :
+    slobodeckijEnergy μ s p f = slobodeckijEnergy μ s p g := by
+  simp only [slobodeckijEnergy_def, hp, ENNReal.rpow_zero]
+
 /-- The energy depends only on the a.e. class of the function. -/
 theorem slobodeckijEnergy_congr_ae (h : f =ᵐ[μ] g) :
     slobodeckijEnergy μ s p f = slobodeckijEnergy μ s p g := by

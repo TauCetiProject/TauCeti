@@ -236,11 +236,14 @@ theorem integrableOn_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (
 
 open Module in
 open scoped NNReal in
-/-- On a nontrivial space `E` of dimension `d`, the kernel
+/-- On a space `E` of dimension `d`, the kernel
 `min (K ‖h‖, 2 M) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral for `0 < s < 1` and `q > 0`. -/
-theorem lintegral_min_rpow_div_lt_top [Nontrivial E] {s q : ℝ} (hs0 : 0 < s)
-    (hs1 : s < 1) (hq : 0 < q) (K M : ℝ≥0) :
+theorem lintegral_min_rpow_div_lt_top {s q : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
+    (hq : 0 < q) (K M : ℝ≥0) :
     ∫⁻ h, min ((K : ℝ≥0∞) * ‖h‖ₑ) (2 * M) ^ q / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) ∂mu < ∞ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In dimension zero the kernel vanishes, since its numerator does.
+    simp [Subsingleton.elim _ (0 : E), ENNReal.zero_rpow_of_pos hq]
   -- Use the integrable bounds K ^ q ‖h‖ ^ (q - d - s q) near zero and
   -- (2 M) ^ q ‖h‖ ^ (-d - s q) at infinity.
   have hne : ∀ᵐ h ∂mu, h ≠ 0 := (Set.countable_singleton (0 : E)).ae_notMem _

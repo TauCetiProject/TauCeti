@@ -20,7 +20,7 @@ For an open set `Ω` of a finite-dimensional real inner product space `F` of dim
 order `s > 0` and an exponent `1 ≤ p < ∞`, the space `W^{s,p}(Ω)` of order `0 < s < 1` consists of
 the classes `u ∈ Lᵖ(Ω)` of finite Gagliardo–Slobodeckij energy
 
-`[u]_{s,p,Ω}ᵖ = ∫_Ω ∫_Ω |u x - u y|ᵖ / ‖x - y‖ ^ (d + s p) dx dy`
+`[u]_{s,p,Ω}ᵖ = ∫_{Ω × Ω} |u x - u y|ᵖ / ‖x - y‖ ^ (d + s p) d(x, y)`
 
 (`TauCeti.fractionalSobolevSet`), and for `s = m + 1 + τ`, `0 < τ < 1`, of the `u ∈ W^{m+1,p}(Ω)`
 whose derivatives of order `m + 1` have finite energy of order `τ`
@@ -38,7 +38,7 @@ norm (`MeasureTheory.Lp.norm_restrictOfSubsetL_le`) and the energy
 (`TauCeti.slobodeckijEnergy_mono_measure`).
 
 For `0 < s < 1`, multiplication by a function `χ` bounded by `M` and `K`-Lipschitz is bounded:
-`[χ f]ᵖ ≤ C ([f]ᵖ + ‖f‖ₚᵖ)` with `C` depending only on `F`, `s`, `p`, `K`, `M`
+`[χ f]ᵖ ≤ C ([f]ᵖ + ‖f‖ₚᵖ)` with `C` independent of `Ω`, `χ` and `f`
 (`TauCeti.exists_slobodeckijEnergy_smul_le`). The proof splits
 `χ x f x - χ y f y = (χ x - χ y) f x + χ y (f x - f y)` and uses
 `|χ x - χ y| ≤ min (K ‖x - y‖) (2 M)` and the finiteness of
@@ -133,7 +133,7 @@ theorem mem_higherFractionalSobolevSet_iff_mem_range_toLp {p : ℝ≥0∞} [Fact
 /-- Restricting a class on `Ω` to `U ⊆ Ω` does not increase its energy. -/
 theorem slobodeckijEnergy_restrictOfSubsetL_le {E X : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace E] [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {μ : Measure E} [SFinite μ] {p : ℝ≥0∞} [Fact (1 ≤ p)] {U Ω : Set E}
+    {μ : Measure E} {p : ℝ≥0∞} [Fact (1 ≤ p)] {U Ω : Set E} [SFinite (μ.restrict Ω)]
     (hUΩ : U ⊆ Ω) (s : ℝ) (u : Lp X p (μ.restrict Ω)) :
     slobodeckijEnergy (μ.restrict U) s p (Lp.restrictOfSubsetL hUΩ u) ≤
       slobodeckijEnergy (μ.restrict Ω) s p u := by
@@ -152,50 +152,53 @@ theorem restrictOfSubsetL_mem_fractionalSobolevSet {p : ℝ≥0∞} [Fact (1 ≤
 
 /-! ### Lipschitz multipliers -/
 
-/-- **Lipschitz multipliers**: for `0 < s < 1` and `1 ≤ p < ∞` there is a constant `C`, depending
-only on the ambient space `E`, Haar measure `μ`, `s`, `p`, `K` and `M`, such that on every set `Ω`,
-for every `K`-Lipschitz `χ` bounded by `M` and every a.e. strongly measurable `X`-valued `f`,
-`[χ • f]_{s,p,Ω}ᵖ ≤ C ([f]_{s,p,Ω}ᵖ + ‖f‖_{Lᵖ(Ω)}ᵖ)`. -/
-theorem exists_slobodeckijEnergy_smul_le {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X]
-    [NormedSpace ℝ X] (μ : Measure E) [μ.IsAddHaarMeasure] {s : ℝ} {p : ℝ≥0∞}
-    (hs0 : 0 < s) (hs1 : s < 1)
-    (hp1 : 1 ≤ p) (hp : p ≠ ∞) (K M : ℝ≥0) :
-    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ (Ω : Set E) (χ : E → ℝ) (f : E → X),
+/-- **Lipschitz multipliers**: for `0 < s < 1` there is a constant `C`, depending only on the
+ambient space `E`, the Haar measure `μ`, the scalars `𝕜`, the target space `X`, `s`, `p`, `K` and
+`M`, such that on every set `Ω`, for every `K`-Lipschitz `χ : E → 𝕜` bounded by `M` and every a.e.
+strongly measurable `f : E → X`, `[χ • f]_{s,p,Ω}ᵖ ≤ C ([f]_{s,p,Ω}ᵖ + ‖f‖_{Lᵖ(Ω)}ᵖ)`. The powers
+have exponent `p.toReal`, which is `0` for `p = ∞`. -/
+theorem exists_slobodeckijEnergy_smul_le {E 𝕜 X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [SeminormedRing 𝕜]
+    [NormedAddCommGroup X] [Module 𝕜 X] [IsBoundedSMul 𝕜 X] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {s : ℝ} (p : ℝ≥0∞) (hs0 : 0 < s) (hs1 : s < 1) (K M : ℝ≥0) :
+    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ (Ω : Set E) (χ : E → 𝕜) (f : E → X),
       LipschitzWith K χ → (∀ x, ‖χ x‖ₑ ≤ M) →
       AEStronglyMeasurable f (μ.restrict Ω) →
         slobodeckijEnergy (μ.restrict Ω) s p (fun x ↦ χ x • f x) ≤
           C * (slobodeckijEnergy (μ.restrict Ω) s p f + ∫⁻ x in Ω, ‖f x‖ₑ ^ p.toReal ∂μ) := by
-  have hq : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hp1
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · refine ⟨0, ENNReal.zero_ne_top, fun Ω χ f _ _ _ ↦ ?_⟩
-    rw [slobodeckijEnergy_eq_zero_of_subsingleton (by linarith)]
-    exact bot_le
+  rcases ENNReal.toReal_nonneg.eq_or_lt with hq | hq
+  · -- For the exponent `0` the energy does not depend on the function.
+    refine ⟨1, ENNReal.one_ne_top, fun Ω χ f _ _ _ ↦ ?_⟩
+    rw [one_mul, slobodeckijEnergy_eq_of_toReal_eq_zero hq.symm (g := f)]
+    exact le_self_add
   set q := p.toReal
   set k : E → ℝ≥0∞ := fun h ↦
     min ((K : ℝ≥0∞) * ‖h‖ₑ) (2 * M) ^ q / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) with hk
-  have hk0 : ∫⁻ h, k h ∂μ < ∞ := lintegral_min_rpow_div_lt_top hs0 hs1 (by linarith) K M
-  have hMq : (M : ℝ≥0∞) ^ q ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by linarith) ENNReal.coe_ne_top
-  have h2q : (2 : ℝ≥0∞) ^ (q - 1) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp)
-  refine ⟨2 ^ (q - 1) * ((∫⁻ h, k h ∂μ) + M ^ q),
-    ENNReal.mul_ne_top h2q (ENNReal.add_ne_top.2 ⟨hk0.ne, hMq⟩), fun Ω χ f hχ hM hf ↦ ?_⟩
+  have hk0 : ∫⁻ h, k h ∂μ < ∞ := lintegral_min_rpow_div_lt_top hs0 hs1 hq K M
+  have hMq : (M : ℝ≥0∞) ^ q ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hq.le ENNReal.coe_ne_top
+  set A : ℝ≥0∞ := max 1 (2 ^ (q - 1))
+  have hA : A ≠ ∞ := max_ne_top ENNReal.one_ne_top
+    (ENNReal.rpow_ne_top_of_ne_zero two_ne_zero ENNReal.ofNat_ne_top)
+  refine ⟨A * ((∫⁻ h, k h ∂μ) + M ^ q),
+    ENNReal.mul_ne_top hA (ENNReal.add_ne_top.2 ⟨hk0.ne, hMq⟩), fun Ω χ f hχ hM hf ↦ ?_⟩
   set ν := μ.restrict Ω
-  have hmeas : AEMeasurable (fun z : E × E ↦ k (z.1 - z.2) * ‖f z.1‖ₑ ^ q) (ν.prod ν) :=
-    ((by fun_prop : Measurable k).comp (measurable_fst.sub measurable_snd)).aemeasurable.mul
+  have hmeas : AEMeasurable (fun z : E × E ↦ k (z.2 - z.1) * ‖f z.1‖ₑ ^ q) (ν.prod ν) :=
+    ((by fun_prop : Measurable k).comp (measurable_snd.sub measurable_fst)).aemeasurable.mul
       (hf.comp_fst.eNorm.pow_const q)
-  have hcross := lintegral_prod_kernel_sub_mul_le (μ := μ) Ω (k := k)
-    (fun h ↦ by simp only [hk, eNorm_neg]) hk0.ne (g := fun x ↦ ‖f x‖ₑ ^ q)
-    fun x ↦ ENNReal.rpow_ne_top_of_nonneg (by linarith) eNorm_ne_top
+  have hcross := lintegral_prod_kernel_sub_mul_le Ω hk0.ne (g := fun x ↦ ‖f x‖ₑ ^ q) fun x ↦
+    ENNReal.rpow_ne_top_of_nonneg hq.le eNorm_ne_top
   calc slobodeckijEnergy ν s p (fun x ↦ χ x • f x)
-      ≤ ∫⁻ z, 2 ^ (q - 1) * (k (z.1 - z.2) * ‖f z.1‖ₑ ^ q + M ^ q *
+      ≤ ∫⁻ z, A * (k (z.2 - z.1) * ‖f z.1‖ₑ ^ q + M ^ q *
           (‖f z.1 - f z.2‖ₑ ^ q / ‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * q))) ∂ν.prod ν := by
         rw [slobodeckijEnergy_def]
-        exact lintegral_mono fun z ↦ hχ.eNorm_smul_sub_smul_rpow_div_le hM hq _ z.1 z.2
-    _ = 2 ^ (q - 1) * (∫⁻ z, k (z.1 - z.2) * ‖f z.1‖ₑ ^ q ∂ν.prod ν +
+        -- The kernel `k` is even.
+        simp only [hk, eNorm_sub_rev (_ : E × E).2]
+        exact lintegral_mono fun z ↦ hχ.eNorm_smul_sub_smul_rpow_div_le hM hq.le _ z.1 z.2
+    _ = A * (∫⁻ z, k (z.2 - z.1) * ‖f z.1‖ₑ ^ q ∂ν.prod ν +
           M ^ q * slobodeckijEnergy ν s p f) := by
-        rw [lintegral_const_mul' _ _ h2q, lintegral_add_left' hmeas, lintegral_const_mul' _ _ hMq,
+        rw [lintegral_const_mul' _ _ hA, lintegral_add_left' hmeas, lintegral_const_mul' _ _ hMq,
           slobodeckijEnergy_def]
-    _ ≤ 2 ^ (q - 1) * ((∫⁻ h, k h ∂μ) * (∫⁻ x in Ω, ‖f x‖ₑ ^ q ∂μ) +
+    _ ≤ A * ((∫⁻ h, k h ∂μ) * (∫⁻ x in Ω, ‖f x‖ₑ ^ q ∂μ) +
           M ^ q * slobodeckijEnergy ν s p f) := by
         gcongr _ * (?_ + _)
     _ ≤ _ := by
@@ -207,20 +210,23 @@ theorem exists_slobodeckijEnergy_smul_le {E X : Type*} [NormedAddCommGroup E] [N
             add_le_add le_add_self le_self_add
         _ = _ := by ring
 
-/-- **Lipschitz multipliers on `W^{s,p}(Ω)`**: for `0 < s < 1` and `1 ≤ p < ∞`, if `χ` is
-Lipschitz and bounded, then every class `v` that is a.e. equal to `χ u` with `u ∈ W^{s,p}(Ω)` lies
-in `W^{s,p}(Ω)`. -/
+/-- **Lipschitz multipliers on `W^{s,p}(Ω)`**: for `0 < s < 1`, if `χ` is Lipschitz and bounded,
+then every class `v` that is a.e. equal to `χ u` with `u ∈ W^{s,p}(Ω)` lies in `W^{s,p}(Ω)`. -/
 theorem mem_fractionalSobolevSet_of_ae_eq_mul {s : ℝ} {p : ℝ≥0∞} (hs0 : 0 < s) (hs1 : s < 1)
-    (hp1 : 1 ≤ p) (hp : p ≠ ∞) {Ω : Opens F} {K M : ℝ≥0} {χ : F → ℝ} (hχ : LipschitzWith K χ)
+    {Ω : Opens F} {K M : ℝ≥0} {χ : F → ℝ} (hχ : LipschitzWith K χ)
     (hM : ∀ x, ‖χ x‖ₑ ≤ M) {u v : Lp ℝ p (volume.restrict (Ω : Set F))}
     (hu : u ∈ fractionalSobolevSet Ω s p)
     (hv : v =ᵐ[volume.restrict (Ω : Set F)] fun x ↦ χ x * u x) :
     v ∈ fractionalSobolevSet Ω s p := by
+  rw [mem_fractionalSobolevSet_iff] at hu ⊢
+  rcases ENNReal.toReal_nonneg.eq_or_lt with hq | hq
+  · rwa [slobodeckijEnergy_eq_of_toReal_eq_zero hq.symm]
+  obtain ⟨hp0, hp⟩ := ENNReal.toReal_pos_iff.1 hq
   obtain ⟨C, hC, hCb⟩ :=
-    exists_slobodeckijEnergy_smul_le (X := ℝ) (volume : Measure F) hs0 hs1 hp1 hp K M
-  rw [mem_fractionalSobolevSet_iff, slobodeckijEnergy_congr_ae hv]
+    exists_slobodeckijEnergy_smul_le (𝕜 := ℝ) (X := ℝ) (volume : Measure F) p hs0 hs1 K M
+  rw [slobodeckijEnergy_congr_ae hv]
   exact ne_top_of_le_ne_top (ENNReal.mul_ne_top hC (ENNReal.add_ne_top.2 ⟨hu,
-    (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (zero_lt_one.trans_le hp1).ne' hp
+    (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0.ne' hp.ne
       (Lp.eLpNorm_lt_top u)).ne⟩)) (hCb _ χ u hχ hM (Lp.aestronglyMeasurable u))
 
 end TauCeti

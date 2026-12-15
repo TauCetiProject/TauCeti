@@ -60,22 +60,20 @@ theorem lintegral_mul_lintegral_translate {G P : Type*} [Group G] [MeasurableSpa
     _ = ∫⁻ x, (∫⁻ h, g ((b h.1)⁻¹ * (x * h.2)) ∂π) * f x ∂μ :=
       lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
 
-/-- For an even kernel `k` of finite integral, right translation invariance gives
-`∫_Ω ∫_Ω k (x - y) g x dy dx ≤ (∫ k) ∫_Ω g`. -/
+/-- For a kernel `k` of finite integral, a finite function `g` and a right-invariant measure `μ`
+with restriction `ν` to `Ω`, the integral of `(x, y) ↦ k (y - x) * g x` over `Ω × Ω` against the
+product measure `ν ⊗ ν` is at most `(∫ k dμ) * ∫_Ω g dμ`. Neither function need be measurable. -/
 theorem lintegral_prod_kernel_sub_mul_le {F : Type*} [AddGroup F] [MeasurableSpace F]
-    [MeasurableAdd F] {μ : Measure F} [μ.IsAddRightInvariant]
-    (Ω : Set F) {k : F → ℝ≥0∞}
-    (hk : ∀ h, k (-h) = k h) (hk0 : ∫⁻ h, k h ∂μ ≠ ∞) {g : F → ℝ≥0∞} (hg : ∀ x, g x ≠ ∞) :
-    ∫⁻ z, k (z.1 - z.2) * g z.1 ∂(μ.restrict Ω).prod (μ.restrict Ω) ≤
+    [MeasurableAdd F] {μ : Measure F} [μ.IsAddRightInvariant] (Ω : Set F) {k : F → ℝ≥0∞}
+    (hk0 : ∫⁻ h, k h ∂μ ≠ ∞) {g : F → ℝ≥0∞} (hg : ∀ x, g x ≠ ∞) :
+    ∫⁻ z, k (z.2 - z.1) * g z.1 ∂(μ.restrict Ω).prod (μ.restrict Ω) ≤
       (∫⁻ h, k h ∂μ) * ∫⁻ x in Ω, g x ∂μ :=
-  calc _ ≤ ∫⁻ x in Ω, ∫⁻ y in Ω, k (x - y) * g x ∂μ ∂μ := lintegral_prod_le _
+  calc _ ≤ ∫⁻ x in Ω, ∫⁻ y in Ω, k (y - x) * g x ∂μ ∂μ := lintegral_prod_le _
     _ ≤ ∫⁻ x in Ω, (∫⁻ h, k h ∂μ) * g x ∂μ := lintegral_mono fun x ↦ by
         rw [lintegral_mul_const' _ _ (hg x)]
         gcongr ?_ * _
-        calc ∫⁻ y in Ω, k (x - y) ∂μ ≤ ∫⁻ y, k (x - y) ∂μ :=
-              lintegral_mono' Measure.restrict_le_self le_rfl
-          _ = ∫⁻ y, k (y - x) ∂μ := lintegral_congr fun y ↦ by rw [← neg_sub y x, hk]
-          _ = ∫⁻ h, k h ∂μ := lintegral_sub_right_eq_self k x
+        exact (lintegral_mono' Measure.restrict_le_self le_rfl).trans_eq
+          (lintegral_sub_right_eq_self k x)
     _ = _ := lintegral_const_mul' _ _ hk0
 
 /-- **Integrals over a group covered by translates of a set.** If the right translates `K γᵢ` of
