@@ -994,11 +994,10 @@ theorem Spec.bijective_awayMap_appTop_pullback_fst_ι {R : CommRingCat.{u}}
       Γ(Limits.pullback (Limits.pullback.snd p U.ι) D.ι, ⊤) :=
     Spec.isLocalization_away_of_opensRange_eq p _ <| by
       -- Its image in `Y` is the preimage of `U ⊓ D(r) = D(r)`.
-      rw [Scheme.Hom.opensRange_comp, Scheme.Hom.opensRange_pullbackFst, Scheme.Opens.opensRange_ι,
-        ← Scheme.Hom.comp_preimage, ← Limits.pullback.condition, Scheme.Hom.comp_preimage,
-        Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Hom.opensRange_pullbackFst,
-        Scheme.Opens.opensRange_ι, ← Scheme.Hom.preimage_inf]
-      exact congrArg (p ⁻¹ᵁ ·) (inf_eq_right.mpr hr)
+      simpa [i, D, Scheme.Hom.opensRange_comp, Scheme.Hom.opensRange_pullbackFst,
+        IsOpenImmersion.image_preimage_eq_preimage_image_of_isPullback
+          (IsPullback.of_hasPullback p U.ι).flip, Scheme.Hom.image_preimage_eq_opensRange_inf]
+        using congrArg (p ⁻¹ᵁ ·) (inf_eq_right.mpr hr)
   exact (IsLocalization.Away.bijective_awayMap_iff _ _
     congr(($(Scheme.Hom.comp_appTop i (Limits.pullback.fst p U.ι))).hom).symm).mpr this
 
