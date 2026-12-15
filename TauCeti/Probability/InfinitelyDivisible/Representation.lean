@@ -97,10 +97,10 @@ theorem sincLevyKernel_of_ne_zero (t : ℝ) {x : ℝ} (hx : x ≠ 0) :
   simp only [sincLevyKernel, hx, ↓reduceIte]
 
 /-- Away from the origin, multiplying the kernel by `1 - sinc x` gives the Lévy–Khintchine
-integrand, corrected by the difference of the continuous truncation and `truncOne`. -/
+integrand, corrected by the difference of the continuous truncation and `truncate 1`. -/
 theorem one_sub_sinc_mul_sincLevyKernel (t : ℝ) {x : ℝ} (hx : x ≠ 0) :
     ((1 - Real.sinc x : ℝ) : ℂ) * sincLevyKernel t x =
-      levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncOne x : ℝ) * I := by
+      levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncate 1 x : ℝ) * I := by
   have h : ((1 - Real.sinc x : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.one_sub_sinc_pos hx).ne'
   rw [sincLevyKernel_of_ne_zero t hx, mul_div_cancel₀ _ h, levyIntegrand_def]
   push_cast
@@ -114,19 +114,19 @@ theorem norm_sincLevyKernel_le (t x : ℝ) :
       Real.norm_eq_abs, sq_abs]
     nlinarith [abs_nonneg t, sq_nonneg t]
   have hpos := Real.one_sub_sinc_pos hx
-  have hnum : ‖levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncOne x : ℝ) * I‖ ≤
+  have hnum : ‖levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncate 1 x : ℝ) * I‖ ≤
       (t ^ 2 / 2 + |t| + 2) * min 1 (x ^ 2) := by
     refine (norm_sub_le _ _).trans ?_
-    have h2 : ‖(t : ℂ) * ((max (-1) (min x 1) - Real.truncOne x : ℝ) : ℂ) * I‖ ≤
+    have h2 : ‖(t : ℂ) * ((max (-1) (min x 1) - Real.truncate 1 x : ℝ) : ℂ) * I‖ ≤
         |t| * min 1 (x ^ 2) := by
       rw [norm_mul, norm_mul, norm_I, mul_one, norm_real, norm_real, Real.norm_eq_abs,
         Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left (Real.abs_max_neg_min_sub_truncOne_le x) (abs_nonneg t)
+      exact mul_le_mul_of_nonneg_left (Real.abs_max_neg_min_sub_truncate_one_le x) (abs_nonneg t)
     linarith [norm_levyIntegrand_le t x]
   have hmul : ‖sincLevyKernel t x‖ * (1 - Real.sinc x) ≤
       14 * (t ^ 2 / 2 + |t| + 2) * (1 - Real.sinc x) := by
     have heq : ‖sincLevyKernel t x‖ * (1 - Real.sinc x) =
-        ‖levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncOne x : ℝ) * I‖ := by
+        ‖levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncate 1 x : ℝ) * I‖ := by
       rw [← one_sub_sinc_mul_sincLevyKernel t hx, norm_mul, norm_real,
         Real.norm_of_nonneg hpos.le, mul_comm]
     rw [heq]
@@ -175,19 +175,19 @@ theorem sincLevyKernelBCF_apply (t x : ℝ) : sincLevyKernelBCF t x = sincLevyKe
 
 namespace LevyTriplet
 
-/-- The difference of the continuous truncation and `truncOne` is integrable against a Lévy
+/-- The difference of the continuous truncation and `truncate 1` is integrable against a Lévy
 measure. -/
-theorem integrable_max_neg_min_sub_truncOne (T : LevyTriplet) :
-    Integrable (fun x ↦ max (-1) (min x 1) - Real.truncOne x) T.levyMeasure :=
+theorem integrable_max_neg_min_sub_truncate_one (T : LevyTriplet) :
+    Integrable (fun x ↦ max (-1) (min x 1) - Real.truncate 1 x) T.levyMeasure :=
   T.integrable_min_one_sq.mono' (by fun_prop) (ae_of_all _ fun x ↦ by
-    simpa using Real.abs_max_neg_min_sub_truncOne_le x)
+    simpa using Real.abs_max_neg_min_sub_truncate_one_le x)
 
 /-- **The exponent through the sinc measure.** For every triplet `T = (b, σ², ν)`,
 `ψ(t) = i b' t + ∫ sincLevyKernel t x d(T.sincMeasure)`, where the drift
-`b' = b + ∫ (max (-1) (min x 1) - truncOne x) dν` belongs to the continuous truncation. -/
+`b' = b + ∫ (max (-1) (min x 1) - truncate 1 x) dν` belongs to the continuous truncation. -/
 theorem exponent_eq_integral_sincLevyKernel (T : LevyTriplet) (t : ℝ) :
     T.exponent t =
-      (T.drift + ∫ x, (max (-1) (min x 1) - Real.truncOne x) ∂T.levyMeasure) * t * I +
+      (T.drift + ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂T.levyMeasure) * t * I +
         ∫ x, sincLevyKernel t x ∂T.sincMeasure := by
   have hK : Integrable (sincLevyKernel t) T.sincMeasure := (sincLevyKernelBCF t).integrable _
   rw [sincMeasure_def] at hK ⊢
@@ -197,15 +197,15 @@ theorem exponent_eq_integral_sincLevyKernel (T : LevyTriplet) (t : ℝ) :
     integral_smul_nnreal_measure, integral_dirac, sincLevyKernel_zero_right,
     integral_withDensity_eq_integral_toReal_smul hw (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   have hjump : ∫ x, (ENNReal.ofReal (1 - Real.sinc x)).toReal • sincLevyKernel t x ∂T.levyMeasure =
-      ∫ x, levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncOne x : ℝ) * I
+      ∫ x, levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncate 1 x : ℝ) * I
         ∂T.levyMeasure := by
     refine integral_congr_ae ?_
     filter_upwards [compl_mem_ae_iff.mpr T.measure_zero] with x (hx : x ≠ 0)
     rw [ENNReal.toReal_ofReal (sub_nonneg.2 (Real.sinc_le_one x)), Complex.real_smul,
       one_sub_sinc_mul_sincLevyKernel t hx]
-  have hR : Integrable (fun x ↦ (t : ℂ) * ((max (-1) (min x 1) - Real.truncOne x : ℝ) : ℂ) * I)
+  have hR : Integrable (fun x ↦ (t : ℂ) * ((max (-1) (min x 1) - Real.truncate 1 x : ℝ) : ℂ) * I)
       T.levyMeasure :=
-    (T.integrable_max_neg_min_sub_truncOne.ofReal.const_mul (t : ℂ)).mul_const I
+    (T.integrable_max_neg_min_sub_truncate_one.ofReal.const_mul (t : ℂ)).mul_const I
   rw [hjump, integral_sub (T.integrable_levyIntegrand t) hR,
     integral_mul_const, integral_const_mul, integral_complex_ofReal, exponent_def]
   simp only [NNReal.smul_def, NNReal.coe_div, NNReal.coe_ofNat, Complex.real_smul]
@@ -215,7 +215,7 @@ theorem exponent_eq_integral_sincLevyKernel (T : LevyTriplet) (t : ℝ) :
 /-- The triplet whose sinc measure is a given finite measure `κ` and whose drift for the
 continuous truncation is `b`. -/
 private def ofSincMeasure (b : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] : LevyTriplet where
-  drift := b - ∫ x, (max (-1) (min x 1) - Real.truncOne x)
+  drift := b - ∫ x, (max (-1) (min x 1) - Real.truncate 1 x)
     ∂κ.withDensity fun x ↦ ENNReal.ofReal (1 - Real.sinc x)⁻¹
   gaussVar := 6 * (κ {0}).toNNReal
   levyMeasure := κ.withDensity fun x ↦ ENNReal.ofReal (1 - Real.sinc x)⁻¹
@@ -261,7 +261,7 @@ private theorem sincMeasure_ofSincMeasure (b : ℝ) (κ : Measure ℝ) [IsFinite
 private theorem exponent_ofSincMeasure (b : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] (t : ℝ) :
     (ofSincMeasure b κ).exponent t = b * t * I + ∫ x, sincLevyKernel t x ∂κ := by
   have hb : (ofSincMeasure b κ).drift +
-      ∫ x, (max (-1) (min x 1) - Real.truncOne x) ∂(ofSincMeasure b κ).levyMeasure = b :=
+      ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂(ofSincMeasure b κ).levyMeasure = b :=
     sub_add_cancel _ _
   rw [exponent_eq_integral_sincLevyKernel, sincMeasure_ofSincMeasure, ← ofReal_add, hb]
 
@@ -322,7 +322,7 @@ theorem exists_exponent_eq_of_tendstoLocallyUniformly {T : ℕ → LevyTriplet} 
     (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hlim (sincLevyKernelBCF t)
   -- The drifts for the continuous truncation converge.
   set β : ℕ → ℝ := fun n ↦
-    (T n).drift + ∫ x, (max (-1) (min x 1) - Real.truncOne x) ∂(T n).levyMeasure
+    (T n).drift + ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂(T n).levyMeasure
   set w : ℂ := -((ψ 1 - ∫ x, sincLevyKernel 1 x ∂(κ : Measure ℝ)) * I)
   have hβ : Tendsto (fun n ↦ (β n : ℂ)) atTop (𝓝 w) := by
     refine (((hpt 1).sub (hint 1)).mul_const I).neg.congr fun n ↦ ?_

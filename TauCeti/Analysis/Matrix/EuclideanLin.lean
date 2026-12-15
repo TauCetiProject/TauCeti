@@ -922,6 +922,14 @@ theorem GeneralLinearGroup.ofEuclideanCLE_symm_apply (A : GL ι 𝕜) :
   (MulEquiv.symm_apply_eq _).2 (ofEuclideanCLE_toEuclideanCLE A).symm
 
 open scoped Matrix.Norms.L2Operator in
+/-- The operator norm of the continuous linear equivalence of an invertible matrix equals its
+`ℓ²` operator norm. -/
+theorem GeneralLinearGroup.norm_ofEuclideanCLE_symm (A : GL ι 𝕜) :
+    ‖(GeneralLinearGroup.ofEuclideanCLE.symm A :
+      EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι)‖ = ‖(A : Matrix ι ι 𝕜)‖ := by
+  rw [ofEuclideanCLE_symm_apply, coe_toEuclideanCLE, l2_opNorm_toEuclideanCLM]
+
+open scoped Matrix.Norms.L2Operator in
 /-- The matrix of a continuous family of automorphisms depends continuously on the parameter. -/
 theorem GeneralLinearGroup.continuous_ofEuclideanCLE {X : Type*} [TopologicalSpace X]
     {D : X → EuclideanSpace 𝕜 ι ≃L[𝕜] EuclideanSpace 𝕜 ι}

@@ -86,7 +86,7 @@ theorem poisson_levyMeasure : (poisson r).levyMeasure = r • Measure.dirac 1 :=
 @[simp]
 theorem exponent_poisson (u : ℝ) : (poisson r).exponent u = r * (cexp (u * I) - 1) := by
   simp only [exponent_def, poisson_drift, poisson_gaussVar, poisson_levyMeasure,
-    integral_smul_nnreal_measure, integral_dirac, levyIntegrand_def, Real.truncOne_eq_ite, abs_one,
+    integral_smul_nnreal_measure, integral_dirac, levyIntegrand_def, Real.truncate_apply, abs_one,
     le_refl, ↓reduceIte, NNReal.smul_def, Complex.real_smul]
   push_cast [mul_one]
   ring
@@ -99,7 +99,7 @@ theorem smul_poisson (c : ℝ≥0) : c • poisson r = poisson (c * r) := by
 /-- The triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})` of the compound Poisson law with finite
 jump measure `λ`. -/
 def compoundPoisson (l : Measure ℝ) [IsFiniteMeasure l] : LevyTriplet where
-  drift := ∫ x, Real.truncOne x ∂l
+  drift := ∫ x, Real.truncate 1 x ∂l
   gaussVar := 0
   levyMeasure := l.restrict {0}ᶜ
   measure_zero := by simp
@@ -111,7 +111,7 @@ variable (l : Measure ℝ) [IsFiniteMeasure l]
 
 /-- The drift of the compound Poisson triplet with jump measure `λ` is `∫ x 1_{|x| ≤ 1} dλ`. -/
 @[simp]
-theorem compoundPoisson_drift : (compoundPoisson l).drift = ∫ x, Real.truncOne x ∂l :=
+theorem compoundPoisson_drift : (compoundPoisson l).drift = ∫ x, Real.truncate 1 x ∂l :=
   (rfl)
 
 /-- The Gaussian variance of a compound Poisson triplet is `0`. -/
@@ -134,9 +134,9 @@ instance : IsFiniteMeasure (compoundPoisson l).levyMeasure := by
 theorem exponent_compoundPoisson (t : ℝ) :
     (compoundPoisson l).exponent t = ∫ x, (cexp (t * x * I) - 1) ∂l := by
   -- Both integrands vanish at `0`, so restricting `λ` to `ℝ ∖ {0}` does not change them.
-  have htrunc : ∫ x in {0}ᶜ, Real.truncOne x ∂l = ∫ x, Real.truncOne x ∂l :=
+  have htrunc : ∫ x in {0}ᶜ, Real.truncate 1 x ∂l = ∫ x, Real.truncate 1 x ∂l :=
     setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
-      simp [Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hx), Real.truncOne_of_abs_le_one]
+      simp [Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hx), Real.truncate_of_abs_le]
   have hexp : ∫ x in {0}ᶜ, (cexp (t * x * I) - 1) ∂l = ∫ x, (cexp (t * x * I) - 1) ∂l :=
     setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
       simp [Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hx)]

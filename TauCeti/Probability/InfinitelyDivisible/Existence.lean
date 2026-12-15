@@ -64,7 +64,7 @@ law `N(b - ∫ x 1_{|x| ≤ 1} dν, σ²)` convolved with the compound Poisson l
 (rate `ν ℝ` and jump law `ν / ν ℝ`) has triplet `T`. -/
 theorem hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure (T : LevyTriplet)
     [IsFiniteMeasure T.levyMeasure] :
-    HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncOne x ∂T.levyMeasure) T.gaussVar ∗
+    HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) T.gaussVar ∗
       compoundPoissonMeasure (T.levyMeasure univ).toNNReal (cond T.levyMeasure univ)) T := by
   refine hasLevyTriplet_iff.2 fun t => ?_
   rw [charFun_conv, charFun_gaussianReal, charFun_compoundPoissonMeasure_cond,
