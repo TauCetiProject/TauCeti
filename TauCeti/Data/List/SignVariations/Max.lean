@@ -30,7 +30,8 @@ positive and totally nonnegative matrices.
   entries (`maxSignVariations_eq_signVariations`).
 * `maxSignVariations_add_signVariations_alternate`: for every `x : Fin (n + 1) → R` and its
   alternation `x'ᵢ = (-1)ⁱ xᵢ`, `S⁺(x) + S⁻(x') = n`. This includes `x = 0`, so
-  `S⁺(0) = n` (`maxSignVariations_zero`), and gives `S⁺(x) ≤ n` (`maxSignVariations_le`).
+  `S⁺(0) = n` (`maxSignVariations_zero`), the largest value, since `S⁺(x) ≤ n` always
+  (`maxSignVariations_le`).
 
 ## References
 
@@ -131,6 +132,15 @@ theorem maxSignVariations_eq_signVariations (h : ∀ i, x i ≠ 0) :
 
 end MaxSignVariations
 
+/-- `S⁺(x) ≤ n` for a vector of length `n + 1`. -/
+theorem maxSignVariations_le {n : ℕ} (x : Fin (n + 1) → R) : maxSignVariations x ≤ n :=
+  maxSignVariations_le_iff.2 fun e ↦ by
+    have h := ((List.destutter_sublist (· ≠ ·) _).trans (List.filter_sublist (p := (· ≠ 0))
+      (l := (List.ofFn (fillSigns x e)).map SignType.sign))).length_le
+    simp only [List.length_map, List.length_ofFn] at h
+    unfold List.signVariations
+    omega
+
 end Definitions
 
 /-- Every entry of `fillSigns x e` is nonzero. -/
@@ -202,11 +212,6 @@ theorem maxSignVariations_add_signVariations_alternate {n : ℕ} (x : Fin (n + 1
 @[simp]
 theorem maxSignVariations_zero {n : ℕ} : maxSignVariations (0 : Fin (n + 1) → R) = n := by
   simpa using maxSignVariations_add_signVariations_alternate (0 : Fin (n + 1) → R)
-
-/-- `S⁺(x) ≤ n` for a vector of length `n + 1`. -/
-theorem maxSignVariations_le {n : ℕ} (x : Fin (n + 1) → R) : maxSignVariations x ≤ n := by
-  have := maxSignVariations_add_signVariations_alternate x
-  omega
 
 end Duality
 
