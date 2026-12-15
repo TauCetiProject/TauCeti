@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Probability.Ergodic.SubadditiveProcess
 public import TauCeti.Probability.Percolation.FirstPassage
+import TauCeti.Algebra.Group.Action.End
 import TauCeti.Probability.Ergodic.Bernoulli.Action
 import TauCeti.Probability.Ergodic.Kingman
 import TauCeti.Probability.ProductMeasure
@@ -39,6 +40,8 @@ ergodic theorem gives the almost sure convergence of `T(0, n eᵢ) / n` to the c
   by a nonzero vector is ergodic.
 * `TauCeti.FirstPassage.isSubadditiveProcess_passageTime`: `n ↦ T(0, n z)` is a subadditive
   process over the translation by `z`.
+* `TauCeti.FirstPassage.timeConstant_le_div` and `TauCeti.FirstPassage.le_timeConstant_iff`: the
+  time constant is the greatest lower bound of `E T(0, n e₀) / n` over `n ≥ 1`.
 * `TauCeti.FirstPassage.tendsto_passageTime_div`: if `E T(0, e₀) < ∞`, the time constant is finite
   and `T(0, n e₀) / n` converges to it almost surely.
 * `TauCeti.FirstPassage.tendsto_passageTime_div_of_lintegral_lt_top`: the same when the weights
@@ -72,15 +75,13 @@ theorem measurePreserving_translateWeights (ν : Measure ℝ≥0) [IsProbability
   exact measurePreserving_infinitePi_comp_of_injective (fun _ ↦ ν)
     (f := fun e : ι × (ι → ℤ) ↦ (e.1, e.2 + z)) fun e e' h ↦ by simpa [Prod.ext_iff] using h
 
-/-- **The translation of i.i.d. weights is ergodic.** On a lattice with finitely many directions,
-the translation of i.i.d. weights by a nonzero vector `z` is ergodic: its powers move every finite
-set of edges off every finite set of edges, so an invariant event is null or conull by the
-zero-one law for Bernoulli actions (`TauCeti.Probability.eventuallyEmptyOrUniv_infinitePi_const`).
--/
-theorem ergodic_translateWeights_infinitePi [Finite ι] (ν : Measure ℝ≥0)
-    [IsProbabilityMeasure ν] {z : ι → ℤ} (hz : z ≠ 0) :
+/-- **The translation of i.i.d. weights is ergodic.** The translation of i.i.d. weights by a
+nonzero vector `z` is ergodic: its powers move every finite set of edges off every finite set of
+edges, so an invariant event is null or conull by the ergodicity of Bernoulli actions
+(`TauCeti.Probability.ergodicSMul_arrowAction_infinitePi_const`). -/
+theorem ergodic_translateWeights_infinitePi (ν : Measure ℝ≥0) [IsProbabilityMeasure ν]
+    {z : ι → ℤ} (hz : z ≠ 0) :
     Ergodic (translateWeights z) (Measure.infinitePi fun _ ↦ ν) := by
-  have := Fintype.ofFinite ι
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hz
   refine Ergodic.of_preimage_eq (measurePreserving_translateWeights ν _) fun s hs hinv ↦ ?_
   -- `Multiplicative ℤ` acts on the edges by the translations along `z`.
@@ -97,9 +98,10 @@ theorem ergodic_translateWeights_infinitePi [Finite ι] (ν : Measure ℝ≥0)
         abel) }
   have hsmul (g : Multiplicative ℤ) (e : ι × (ι → ℤ)) :
       g • e = (e.1, e.2 + Multiplicative.toAdd g • z) := rfl
-  refine eventuallyEmptyOrUniv_infinitePi_const (Γ := Multiplicative ℤ) (fun F Λ ↦ ?_)
-    hs.nullMeasurableSet fun g ↦ ?_
-  · -- Translating far enough along `z` moves `F` off `Λ`, as `z i ≠ 0`.
+  let _ := arrowAction (G := Multiplicative ℤ) (A := ι × (ι → ℤ)) (B := ℝ≥0)
+  have : ErgodicSMul (Multiplicative ℤ) (ι × (ι → ℤ) → ℝ≥0) (Measure.infinitePi fun _ ↦ ν) := by
+    refine ergodicSMul_arrowAction_infinitePi_const fun F Λ ↦ ?_
+    -- Translating far enough along `z` moves `F` off `Λ`, as `z i ≠ 0`.
     set k : ℤ := 1 + ∑ e ∈ F, |e.2 i| + ∑ e ∈ Λ, |e.2 i|
     refine ⟨Multiplicative.ofAdd k, fun e he hmem ↦ ?_⟩
     have h₁ := Finset.single_le_sum (f := fun e : ι × (ι → ℤ) ↦ |e.2 i|)
@@ -113,11 +115,12 @@ theorem ergodic_translateWeights_infinitePi [Finite ι] (ν : Measure ℝ≥0)
     have h₃ := abs_sub (e.2 i + k * z i) (e.2 i)
     rw [add_sub_cancel_left] at h₃
     linarith
-  · -- The action of `g` on the weights is the translation by `toAdd g⁻¹ • z`.
-    have hg : (fun (ω : ι × (ι → ℤ) → ℝ≥0) e ↦ ω (g⁻¹ • e)) =
-        translateWeights (Multiplicative.toAdd g⁻¹ • z) :=
-      funext fun ω ↦ funext fun e ↦ by rw [hsmul, translateWeights_apply]
-    rw [hg, preimage_translateWeights_zsmul_eq hinv]
+  refine aeconst_of_forall_preimage_smul_ae_eq (Multiplicative ℤ) hs.nullMeasurableSet fun g ↦ ?_
+  -- The action of `g` on the weights is the translation by `toAdd g⁻¹ • z`.
+  have hg : (fun ω : ι × (ι → ℤ) → ℝ≥0 ↦ g • ω) =
+      translateWeights (Multiplicative.toAdd g⁻¹ • z) :=
+    funext fun ω ↦ funext fun e ↦ by rw [arrowAction_smul_apply, hsmul, translateWeights_apply]
+  rw [hg, preimage_translateWeights_zsmul_eq hinv]
 
 variable [DecidableEq ι]
 
@@ -141,18 +144,26 @@ theorem measurable_passageTime [Countable ι] (x y : ι → ℤ) :
 
 /-! ### The passage times along a direction form a subadditive process -/
 
-/-- **The passage times along a direction form a subadditive process.** On a lattice with finitely
+/-- **The passage times along a direction form a subadditive process.** On a lattice with countably
 many directions, `n ↦ T(0, n z)` is a subadditive process over the translation of the weights by
 `z`, for every measure on the weights: `T(0, (m + n) z) ≤ T(0, m z) + T(m z, (m + n) z)` and
 the last term is `T(0, n z)` for the translated weights. -/
-theorem isSubadditiveProcess_passageTime [Finite ι] (μ : Measure (ι × (ι → ℤ) → ℝ≥0))
+theorem isSubadditiveProcess_passageTime [Countable ι] (μ : Measure (ι × (ι → ℤ) → ℝ≥0))
     (z : ι → ℤ) :
     IsSubadditiveProcess μ (translateWeights z) (fun n τ ↦ (passageTime τ 0 (n • z) : ℝ)) where
   aestronglyMeasurable n _ :=
     (measurable_passageTime 0 _).coe_nnreal_real.aestronglyMeasurable
-  ae_le m n _ _ := .of_forall fun τ ↦ by
+  ae_le m n hm _ := .of_forall fun τ ↦ by
     rw [iterate_translateWeights, passageTime_translate, zero_add, ← add_smul, add_comm n]
-    exact_mod_cast passageTime_le_add τ 0 (m • z) ((m + n) • z)
+    by_cases hz : ∃ p, pathEnd 0 p = m • z
+    · exact_mod_cast passageTime_le_add_of_exists_pathEnd τ hz ((m + n) • z)
+    · -- All positive multiples of `z` have the support of `z`, so `(m + n) z` is not joined to `0`.
+      have hmn : ¬∃ p, pathEnd 0 p = (m + n) • z := by
+        simp only [exists_pathEnd_eq_iff, sub_zero] at hz ⊢
+        rw [Function.support_const_smul_of_ne_zero _ _ (by omega)] at hz ⊢
+        exact hz
+      rw [passageTime_eq_zero_of_not_exists_pathEnd τ hmn, NNReal.coe_zero]
+      positivity
 
 /-- The mean passage time across an edge is at most the mean weight `E τ`. -/
 theorem lintegral_passageTime_zero_single_le (ν : Measure ℝ≥0) [IsProbabilityMeasure ν]
@@ -191,6 +202,13 @@ theorem timeConstant_le_div (ν : Measure ℝ≥0) {n : ℕ} (hn : 0 < n) :
       ∂(Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν)) / n := by
   rw [timeConstant_def]
   exact iInf₂_le n hn
+
+/-- A lower bound on the time constant is a common lower bound on `E T(0, n e₀) / n` for `n ≥ 1`. -/
+theorem le_timeConstant_iff {ν : Measure ℝ≥0} {a : ℝ≥0∞} :
+    a ≤ timeConstant (d := d) ν ↔ ∀ n : ℕ, 0 < n →
+      a ≤ (∫⁻ τ, (passageTime τ 0 (n • Pi.single 0 1) : ℝ≥0∞)
+        ∂(Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν)) / n := by
+  rw [timeConstant_def, le_iInf₂_iff]
 
 /-- The time constant is at most `E T(0, e₀)`. -/
 theorem timeConstant_le_lintegral (ν : Measure ℝ≥0) :

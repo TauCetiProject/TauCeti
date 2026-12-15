@@ -32,11 +32,14 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
 
 ## Main results
 
-* `TauCeti.FirstPassage.exists_pathEnd_eq`: for finite `ι` any two sites are joined by a path.
+* `TauCeti.FirstPassage.exists_pathEnd_eq_iff`: two sites are joined by a path exactly when they
+  differ in finitely many coordinates; for finite `ι` this always holds
+  (`TauCeti.FirstPassage.exists_pathEnd_eq`).
 * `TauCeti.FirstPassage.passageTime_self`, `TauCeti.FirstPassage.passageTime_comm`: `T(x, x) = 0`
   and `T(x, y) = T(y, x)`.
 * `TauCeti.FirstPassage.passageTime_le_add`: the triangle inequality
-  `T(x, z) ≤ T(x, y) + T(y, z)`, for finite `ι`.
+  `T(x, z) ≤ T(x, y) + T(y, z)`, for finite `ι`; for general `ι` it holds when `x` and `y` are
+  joined by a path (`TauCeti.FirstPassage.passageTime_le_add_of_exists_pathEnd`).
 * `TauCeti.FirstPassage.passageTime_translate`: translating the weights by `z` translates the
   passage times by `z`.
 * `TauCeti.FirstPassage.passageTime_const_zero_nsmul_single`: for constant weights `c`,
@@ -177,22 +180,38 @@ theorem natAbs_pathEnd_sub_le (x : ι → ℤ) (p : List (ι × Bool)) (i : ι) 
     rw [Pi.add_apply] at h
     omega
 
+/-- Two sites of the lattice are joined by a path if and only if they differ in only finitely many
+coordinates. -/
+theorem exists_pathEnd_eq_iff {x y : ι → ℤ} :
+    (∃ p, pathEnd x p = y) ↔ (Function.support (y - x)).Finite := by
+  constructor
+  · rintro ⟨p, rfl⟩
+    rw [pathEnd_def, add_sub_cancel_left]
+    refine List.sum_induction (p := fun v : ι → ℤ ↦ (Function.support v).Finite)
+      (fun _ _ hv hw ↦ (hv.union hw).subset (Function.support_add _ _)) (by simp) fun v hv ↦ ?_
+    obtain ⟨⟨i, b⟩, -, rfl⟩ := List.mem_map.1 hv
+    cases b <;> simp
+  · intro h
+    suffices h : ∃ p : List (ι × Bool), (p.map fun s ↦ stepVec s.1 s.2).sum = y - x by
+      obtain ⟨p, hp⟩ := h
+      exact ⟨p, by rw [pathEnd_def, hp, add_sub_cancel]⟩
+    have hsum : ∑ i ∈ h.toFinset, Pi.single i ((y - x) i) = y - x := by
+      funext j
+      simp +contextual [Finset.sum_apply, Pi.single_apply, eq_comm]
+    rw [← hsum]
+    refine Finset.sum_induction _ (fun v ↦ ∃ p : List (ι × Bool),
+      (p.map fun s ↦ stepVec s.1 s.2).sum = v) ?_ ⟨[], rfl⟩ fun i _ ↦ ?_
+    · rintro _ _ ⟨p, rfl⟩ ⟨q, rfl⟩
+      exact ⟨p ++ q, by rw [List.map_append, List.sum_append]⟩
+    · obtain ⟨m, hm | hm⟩ := ((y - x) i).eq_nat_or_neg
+      · refine ⟨List.replicate m (i, true), ?_⟩
+        simp [hm, ← Pi.single_smul]
+      · refine ⟨List.replicate m (i, false), ?_⟩
+        simp [hm, ← Pi.single_smul, ← Pi.single_neg]
+
 /-- For a finite index type, any two sites of the lattice are joined by a path. -/
-theorem exists_pathEnd_eq [Finite ι] (x y : ι → ℤ) : ∃ p, pathEnd x p = y := by
-  have := Fintype.ofFinite ι
-  suffices h : ∃ p : List (ι × Bool), (p.map fun s ↦ stepVec s.1 s.2).sum = y - x by
-    obtain ⟨p, hp⟩ := h
-    exact ⟨p, by rw [pathEnd_def, hp, add_sub_cancel]⟩
-  rw [← Finset.univ_sum_single (y - x)]
-  refine Finset.sum_induction _ (fun v ↦ ∃ p : List (ι × Bool),
-    (p.map fun s ↦ stepVec s.1 s.2).sum = v) ?_ ⟨[], rfl⟩ fun i _ ↦ ?_
-  · rintro _ _ ⟨p, rfl⟩ ⟨q, rfl⟩
-    exact ⟨p ++ q, by rw [List.map_append, List.sum_append]⟩
-  · obtain ⟨m, hm | hm⟩ := ((y - x) i).eq_nat_or_neg
-    · refine ⟨List.replicate m (i, true), ?_⟩
-      simp [hm, ← Pi.single_smul]
-    · refine ⟨List.replicate m (i, false), ?_⟩
-      simp [hm, ← Pi.single_smul, ← Pi.single_neg]
+theorem exists_pathEnd_eq [Finite ι] (x y : ι → ℤ) : ∃ p, pathEnd x p = y :=
+  exists_pathEnd_eq_iff.2 (Set.toFinite _)
 
 /-- The travel time of the lattice path from `x` with the given steps, for edge weights `τ`: the
 sum of the weights of the edges crossed. The edge `(i, z)` joins `z` and `z + eᵢ`. -/
@@ -302,17 +321,29 @@ private theorem passageTime_comm_le (x y : ι → ℤ) : passageTime τ y x ≤ 
 theorem passageTime_comm (x y : ι → ℤ) : passageTime τ x y = passageTime τ y x :=
   le_antisymm (passageTime_comm_le τ y x) (passageTime_comm_le τ x y)
 
+/-- **The triangle inequality for passage times** through a site `y` that is joined to `x` by a
+path. -/
+theorem passageTime_le_add_of_exists_pathEnd {x y : ι → ℤ} (hxy : ∃ p, pathEnd x p = y)
+    (z : ι → ℤ) : passageTime τ x z ≤ passageTime τ x y + passageTime τ y z := by
+  by_cases hyz : ∃ q, pathEnd y q = z
+  · have h₁ : Nonempty {p : List (ι × Bool) // pathEnd x p = y} := nonempty_subtype.2 hxy
+    have h₂ : Nonempty {p : List (ι × Bool) // pathEnd y p = z} := nonempty_subtype.2 hyz
+    refine NNReal.le_iInf_add_iInf fun p q ↦ ?_
+    obtain ⟨p, rfl⟩ := p
+    obtain ⟨q, rfl⟩ := q
+    exact (passageTime_le_pathWeight (pathEnd_append x p q)).trans_eq (pathWeight_append τ x p q)
+  · -- A path from `x` to `z` would give one from `y` to `z` through `x`.
+    obtain ⟨p, rfl⟩ := hxy
+    have hxz : ¬∃ q, pathEnd x q = z := by
+      rintro ⟨q, hq⟩
+      exact hyz ⟨(p.map fun s ↦ (s.1, !s.2)).reverse ++ q, by
+        rw [pathEnd_append, pathEnd_reverse, hq]⟩
+    exact (passageTime_eq_zero_of_not_exists_pathEnd τ hxz).trans_le zero_le
+
 /-- **The triangle inequality for passage times**, on a lattice with finitely many directions. -/
 theorem passageTime_le_add [Finite ι] (x y z : ι → ℤ) :
-    passageTime τ x z ≤ passageTime τ x y + passageTime τ y z := by
-  have h₁ : Nonempty {p : List (ι × Bool) // pathEnd x p = y} :=
-    nonempty_subtype.2 (exists_pathEnd_eq x y)
-  have h₂ : Nonempty {p : List (ι × Bool) // pathEnd y p = z} :=
-    nonempty_subtype.2 (exists_pathEnd_eq y z)
-  refine NNReal.le_iInf_add_iInf fun p q ↦ ?_
-  obtain ⟨p, rfl⟩ := p
-  obtain ⟨q, rfl⟩ := q
-  exact (passageTime_le_pathWeight (pathEnd_append x p q)).trans_eq (pathWeight_append τ x p q)
+    passageTime τ x z ≤ passageTime τ x y + passageTime τ y z :=
+  passageTime_le_add_of_exists_pathEnd τ (exists_pathEnd_eq x y) z
 
 /-- **Translation covariance of passage times.** Translating the weights by `z` translates the
 passage times by `z`. -/
