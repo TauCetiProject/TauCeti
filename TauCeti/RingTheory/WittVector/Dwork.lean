@@ -57,12 +57,12 @@ Witt vector Frobenius, it is the coefficient diagonal `W(k) → W(W(k))`, which 
   `WittVector.dvd_ghostComponent_of_natCast_dvd`.
 * `TruncatedWittVector.natCast_dvd_iff_dvd_ghostComponent`: the same in `W_(n+1)(R)`, whose forward
   implication is `TruncatedWittVector.dvd_ghostComponent_of_natCast_dvd`.
-* `WittVector.dworkLift`, `WittVector.ghostComponent_dworkLift`: the Dwork lift `R →+* W(R)` of a
-  Frobenius lift `σ` on a `p`-torsion-free ring, with `n`-th ghost component `σ^[n]`; it is unique
-  with this property (`WittVector.dworkLift_unique`), satisfies `F ∘ s = s ∘ σ`
-  (`WittVector.frobenius_dworkLift`) and is natural (`WittVector.map_dworkLift`); it is the
-  Teichmüller representative on every `a` with `σ a = a ^ p`
-  (`WittVector.dworkLift_eq_teichmuller`).
+* `TauCeti.WittVector.dworkLift`, `TauCeti.WittVector.ghostComponent_dworkLift`: the Dwork lift
+  `R →+* W(R)` of a Frobenius lift `σ` on a `p`-torsion-free ring, with `n`-th ghost component
+  `σ^[n]`; it is unique with this property (`TauCeti.WittVector.dworkLift_unique`), satisfies
+  `F ∘ s = s ∘ σ` (`TauCeti.WittVector.frobenius_dworkLift`) and is natural
+  (`TauCeti.WittVector.map_dworkLift`); it is the Teichmüller representative on every `a` with
+  `σ a = a ^ p` (`TauCeti.WittVector.dworkLift_eq_teichmuller`).
 
 ## References
 
@@ -228,17 +228,19 @@ end TruncatedWittVector
 
 /-! ### The Dwork lift of a Frobenius lift -/
 
-namespace WittVector
+namespace TauCeti.WittVector
+
+open _root_.WittVector
 
 variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 
-local notation "𝕎" => WittVector p
+local notation "𝕎" => _root_.WittVector p
 
 /-- Dwork's criterion supplies a Witt vector with ghost components `σ^[n] a`: its successive
 congruences are equalities. -/
 private theorem exists_ghostComponent_eq_iterate (σ : R →+* R)
     (hσ : ∀ a, (p : R) ∣ σ a - a ^ p) (a : R) : ∃ x : 𝕎 R, ∀ n, ghostComponent n x = σ^[n] a := by
-  obtain ⟨x, hx⟩ := (TauCeti.WittVector.mem_range_ghostMap_iff σ hσ fun n ↦ σ^[n] a).2 fun n ↦ by
+  obtain ⟨x, hx⟩ := (mem_range_ghostMap_iff σ hσ fun n ↦ σ^[n] a).2 fun n ↦ by
     simp [Function.iterate_succ_apply']
   exact ⟨x, fun n ↦ by rw [← ghostMap_apply, hx]⟩
 
@@ -259,13 +261,13 @@ it is the coefficient diagonal `W(k) → W(W(k))`. -/
 noncomputable def dworkLift (hp : (p : R) ∈ R⁰) (σ : R →+* R)
     (hσ : ∀ a, (p : R) ∣ σ a - a ^ p) : R →+* 𝕎 R where
   toFun := dworkFun σ hσ
-  map_zero' := TauCeti.WittVector.ghostMap_injective hp <| funext fun n ↦ by
+  map_zero' := ghostMap_injective hp <| funext fun n ↦ by
     simp [ghostMap_apply, ghostComponent_dworkFun]
-  map_one' := TauCeti.WittVector.ghostMap_injective hp <| funext fun n ↦ by
+  map_one' := ghostMap_injective hp <| funext fun n ↦ by
     simp [ghostMap_apply, ghostComponent_dworkFun]
-  map_add' a b := TauCeti.WittVector.ghostMap_injective hp <| funext fun n ↦ by
+  map_add' a b := ghostMap_injective hp <| funext fun n ↦ by
     simp [ghostMap_apply, ghostComponent_dworkFun]
-  map_mul' a b := TauCeti.WittVector.ghostMap_injective hp <| funext fun n ↦ by
+  map_mul' a b := ghostMap_injective hp <| funext fun n ↦ by
     simp [ghostMap_apply, ghostComponent_dworkFun]
 
 variable (hp : (p : R) ∈ R⁰) (σ : R →+* R) (hσ : ∀ a, (p : R) ∣ σ a - a ^ p)
@@ -285,20 +287,20 @@ theorem coeff_zero_dworkLift (a : R) : (dworkLift hp σ hσ a).coeff 0 = a := by
 `n`-th iterate of `σ`. -/
 theorem dworkLift_unique (f : R →+* 𝕎 R) (hf : ∀ a n, ghostComponent n (f a) = σ^[n] a) :
     f = dworkLift hp σ hσ :=
-  RingHom.ext fun a ↦ TauCeti.WittVector.ghostMap_injective hp <| funext fun n ↦ by
+  RingHom.ext fun a ↦ ghostMap_injective hp <| funext fun n ↦ by
     rw [ghostMap_apply, ghostMap_apply, hf, ghostComponent_dworkLift]
 
 /-- The Dwork lift intertwines `σ` with the Witt vector Frobenius: `F (s a) = s (σ a)`. -/
 @[simp]
 theorem frobenius_dworkLift (a : R) : frobenius (dworkLift hp σ hσ a) = dworkLift hp σ hσ (σ a) :=
-  TauCeti.WittVector.ghostMap_injective hp <| funext fun n ↦ by
+  ghostMap_injective hp <| funext fun n ↦ by
     rw [ghostMap_apply, ghostMap_apply, ghostComponent_frobenius, ghostComponent_dworkLift,
       ghostComponent_dworkLift, Function.iterate_succ_apply]
 
 /-- On an element `a` with `σ a = a ^ p`, the Dwork lift is the Teichmüller representative. -/
 theorem dworkLift_eq_teichmuller {a : R} (ha : σ a = a ^ p) :
     dworkLift hp σ hσ a = teichmuller p a :=
-  TauCeti.WittVector.ghostMap_injective hp <| funext fun n ↦ by
+  ghostMap_injective hp <| funext fun n ↦ by
     rw [ghostMap_apply, ghostMap_apply, ghostComponent_dworkLift, ghostComponent_teichmuller]
     induction n with
     | zero => simp
@@ -308,8 +310,8 @@ theorem dworkLift_eq_teichmuller {a : R} (ha : σ a = a ^ p) :
 theorem map_dworkLift (hpS : (p : S) ∈ S⁰) (τ : S →+* S) (hτ : ∀ b, (p : S) ∣ τ b - b ^ p)
     (f : R →+* S) (hf : Function.Semiconj f σ τ) (a : R) :
     map f (dworkLift hp σ hσ a) = dworkLift hpS τ hτ (f a) :=
-  TauCeti.WittVector.ghostMap_injective hpS <| funext fun n ↦ by
+  ghostMap_injective hpS <| funext fun n ↦ by
     rw [ghostMap_apply, ghostMap_apply, ghostComponent_map, ghostComponent_dworkLift,
       ghostComponent_dworkLift, (hf.iterate_right n).eq]
 
-end WittVector
+end TauCeti.WittVector

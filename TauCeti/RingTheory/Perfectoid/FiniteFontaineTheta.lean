@@ -7,10 +7,9 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.Dwork
+public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 public import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
-
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # The finite Fontaine maps `θ_r : W(R♭) → W_r(R)`
@@ -41,11 +40,11 @@ representative of the sharp of `a ^ (1 / p ^ r)`.
 
 `W(R♭)` has no `p`-torsion and its Witt vector Frobenius `φ` lifts the `p`-th power map modulo `p`,
 so Dwork's criterion gives the coefficient diagonal `s : W(R♭) → W(W(R♭))`, the ring homomorphism
-whose `i`-th ghost component is `φ^i` (`WittVector.dworkLift`). Then `θ_r` is the truncation to
-length `r` of `W(θ) ∘ s : W(R♭) → W(R)`. As ghost components commute with `W(θ)`, the `i`-th ghost
-component of `θ_r` is `θ ∘ φ^i`. The Teichmüller formula holds because `s([a]) = [[a]]`, both
-having ghost components `[a] ^ p ^ i`; the Frobenius formula because `F ∘ s = s ∘ φ`, both having
-ghost components `φ^(i + 1)`.
+whose `i`-th ghost component is `φ^i` (`TauCeti.WittVector.dworkLift`). Then `θ_r` is the
+truncation to length `r` of `W(θ) ∘ s : W(R♭) → W(R)` (`finiteFontaineTheta_def`). As ghost
+components commute with `W(θ)`, the `i`-th ghost component of `θ_r` is `θ ∘ φ^i`. The Teichmüller
+formula holds because `s([a]) = [[a]]`, both having ghost components `[a] ^ p ^ i`; the Frobenius
+formula because `F ∘ s = s ∘ φ`, both having ghost components `φ^(i + 1)`.
 
 ## Main definitions
 
@@ -53,6 +52,8 @@ ghost components `φ^(i + 1)`.
 
 ## Main results
 
+* `TauCeti.WittVector.finiteFontaineTheta_def`, `TauCeti.WittVector.finiteFontaineTheta_apply`:
+  `θ_r` is the truncation of `W(θ) ∘ s`.
 * `TauCeti.WittVector.finiteFontaineTheta_teichmuller`: `θ_r([a]) = [a♯]`.
 * `TauCeti.WittVector.truncate_finiteFontaineTheta`: restriction of `θ_s` to length `r` is `θ_r`.
 * `TauCeti.WittVector.frobenius_finiteFontaineTheta`: `F (θ_(r+1) x) = θ_r (φ x)`.
@@ -93,26 +94,33 @@ noncomputable def finiteFontaineTheta (r : ℕ) : 𝕎 R♭ →+* TruncatedWittV
 
 variable {R p}
 
-/-- The defining formula of `θ_r`, through the Dwork lift of the Witt vector Frobenius. -/
-private theorem finiteFontaineTheta_eq (r : ℕ) (x : 𝕎 R♭) :
+/-- The defining formula of `θ_r`: the truncation of `W(θ) ∘ s`, where `s` is the Dwork lift of
+the Witt vector Frobenius of `W(R♭)`. -/
+theorem finiteFontaineTheta_def (r : ℕ) :
+    finiteFontaineTheta R p r = ((truncate r).comp (map (fontaineTheta R p))).comp
+      (dworkLift p_mem_nonZeroDivisors frobenius (isFrobeniusLift_frobenius p R♭).dvd_sub_pow) :=
+  (rfl)
+
+/-- The defining formula of `θ_r`, elementwise: `θ_r x` is the truncation of `W(θ) (s x)`. -/
+theorem finiteFontaineTheta_apply (r : ℕ) (x : 𝕎 R♭) :
     finiteFontaineTheta R p r x = truncate r (map (fontaineTheta R p)
       (dworkLift p_mem_nonZeroDivisors frobenius (isFrobeniusLift_frobenius p R♭).dvd_sub_pow
         x)) :=
-  rfl
+  (rfl)
 
 /-- **The ghost components of `θ_r`**: the `i`-th ghost component of `θ_r x` is `θ (φ^i x)`. -/
 @[simp]
 theorem ghostComponent_finiteFontaineTheta {r : ℕ} (i : Fin r) (x : 𝕎 R♭) :
     TruncatedWittVector.ghostComponent i (finiteFontaineTheta R p r x) =
       fontaineTheta R p (frobenius^[i] x) := by
-  rw [finiteFontaineTheta_eq, TruncatedWittVector.ghostComponent_wittVector_truncate,
+  rw [finiteFontaineTheta_apply, TruncatedWittVector.ghostComponent_wittVector_truncate,
     ghostComponent_map, ghostComponent_dworkLift]
 
 /-- **`θ_r` on Teichmüller representatives**: `θ_r([a]) = [a♯]`. -/
 @[simp]
 theorem finiteFontaineTheta_teichmuller (r : ℕ) (a : R♭) :
     finiteFontaineTheta R p r (teichmuller p a) = TruncatedWittVector.teichmuller p r a.untilt := by
-  rw [finiteFontaineTheta_eq, dworkLift_eq_teichmuller _ _ _ (frobenius_teichmuller a),
+  rw [finiteFontaineTheta_apply, dworkLift_eq_teichmuller _ _ _ (frobenius_teichmuller a),
     map_teichmuller, fontaineTheta_teichmuller,
     TruncatedWittVector.wittVector_truncate_teichmuller]
 
@@ -121,7 +129,7 @@ gives `θ_r x`. -/
 @[simp]
 theorem truncate_finiteFontaineTheta {r s : ℕ} (h : r ≤ s) (x : 𝕎 R♭) :
     TruncatedWittVector.truncate h (finiteFontaineTheta R p s x) = finiteFontaineTheta R p r x := by
-  rw [finiteFontaineTheta_eq, finiteFontaineTheta_eq,
+  rw [finiteFontaineTheta_apply, finiteFontaineTheta_apply,
     TruncatedWittVector.truncate_wittVector_truncate]
 
 /-- **`θ_r` is compatible with restriction**, as ring homomorphisms. -/
@@ -136,7 +144,7 @@ theorem truncate_comp_finiteFontaineTheta {r s : ℕ} (h : r ≤ s) :
 theorem frobenius_finiteFontaineTheta (r : ℕ) (x : 𝕎 R♭) :
     TruncatedWittVector.frobenius r (finiteFontaineTheta R p (r + 1) x) =
       finiteFontaineTheta R p r (frobenius x) := by
-  rw [finiteFontaineTheta_eq, finiteFontaineTheta_eq,
+  rw [finiteFontaineTheta_apply, finiteFontaineTheta_apply,
     TruncatedWittVector.frobenius_wittVector_truncate, ← WittVector.map_frobenius,
     frobenius_dworkLift]
 
@@ -150,7 +158,7 @@ theorem frobenius_comp_finiteFontaineTheta (r : ℕ) :
 @[simp]
 theorem coeff_zero_finiteFontaineTheta (r : ℕ) (x : 𝕎 R♭) :
     (finiteFontaineTheta R p (r + 1) x).coeff 0 = fontaineTheta R p x := by
-  rw [finiteFontaineTheta_eq, coeff_truncate, Fin.val_zero, map_coeff, coeff_zero_dworkLift]
+  rw [finiteFontaineTheta_apply, coeff_truncate, Fin.val_zero, map_coeff, coeff_zero_dworkLift]
 
 /-- **Naturality of `θ_r`**: for a ring homomorphism `f : R →+* S` of `p`-adically complete rings,
 `W_r(f) (θ_r x) = θ_r (W(f♭) x)`, where `f♭ = PreTilt.map p f`. -/
@@ -158,9 +166,12 @@ theorem map_finiteFontaineTheta {S : Type*} [CommRing S] [Fact ¬IsUnit (p : S)]
     [IsAdicComplete (span {(p : S)}) S] (f : R →+* S) (r : ℕ) (x : 𝕎 R♭) :
     TruncatedWittVector.map r f (finiteFontaineTheta R p r x) =
       finiteFontaineTheta S p r (map (PreTilt.map p f) x) := by
-  rw [finiteFontaineTheta_eq, finiteFontaineTheta_eq, TruncatedWittVector.map_wittVector_truncate,
-    ← RingHom.comp_apply (map f), ← WittVector.map_comp, ← theta_natural_comp,
-    WittVector.map_comp, RingHom.comp_apply,
-    map_dworkLift _ _ _ _ _ _ _ fun y ↦ WittVector.map_frobenius _ y]
+  rw [finiteFontaineTheta_apply, finiteFontaineTheta_apply,
+    TruncatedWittVector.map_wittVector_truncate,
+    ← map_dworkLift p_mem_nonZeroDivisors _ (isFrobeniusLift_frobenius p R♭).dvd_sub_pow _ _ _ _
+      fun y ↦ WittVector.map_frobenius _ y]
+  congr 1
+  ext n
+  simp only [map_coeff, theta_natural]
 
 end TauCeti.WittVector
