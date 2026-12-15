@@ -76,6 +76,7 @@ theorem eqOn_zero_frontier_of_mem_w1p0Submodule (v : M.lagrangeSpace k)
 
 /-- For `1 ≤ p < ∞`, the Sobolev version of a Lagrange function lies in `W^{1,p}_0` of the open
 mesh domain if and only if the function vanishes on the frontier of the mesh region. -/
+@[simp]
 theorem coe_lagrangeEquivW1p_mem_w1p0Submodule_iff (hp : p ≠ ∞) (v : M.lagrangeSpace k) :
     (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) ∈
         w1p0Submodule volume M.domainOpens p ↔
