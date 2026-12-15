@@ -44,7 +44,9 @@ for each point `x` of a compact set `K`, a single set `V ∈ l` moves every poin
 member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`).
 The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
 eventually contained in every open neighbourhood of the fibre over `w₀`
-(`IsClosed.eventually_preimage_prodMk_subset`).
+(`IsClosed.eventually_preimage_prodMk_subset`). A compact set `K` inside an open set `O ⊆ P × X`,
+with `P` Hausdorff, has one open `V ⊆ X` lying between the fibres of `K` and of `O` over all
+parameters near a given one (`IsCompact.exists_isOpen_eventually_preimage_prodMk_subset`).
 Swapping the factors of a product exchanges the compactness of `Prod.swap ⁻¹' s ∩ t ×ˢ u` and of
 `s ∩ u ×ˢ t` (`TauCeti.isCompact_preimage_swap_inter_prod_iff`).
 
@@ -674,6 +676,36 @@ theorem _root_.IsClosed.eventually_preimage_prodMk_subset {P : Type*} [Topologic
   filter_upwards [hKC, hev] with w hwK hwU x hx
   by_contra hxU
   exact hwU x ⟨hwK hx, hxU⟩ hx
+
+/-- **A tube between the fibres of a compact set and of an open set.** Let `K` be a compact subset
+of an open set `O ⊆ P × X`, with `P` Hausdorff. Then some open set `V ⊆ X` contains the fibre
+`{x | (w, x) ∈ K}` and lies in the fibre `{x | (w, x) ∈ O}` for every `w` near `w₀`. -/
+theorem _root_.IsCompact.exists_isOpen_eventually_preimage_prodMk_subset {P : Type*}
+    [TopologicalSpace P] [T2Space P] {O K : Set (P × X)} (hK : IsCompact K) (hO : IsOpen O)
+    (hKO : K ⊆ O) (w₀ : P) :
+    ∃ V, IsOpen V ∧ ∀ᶠ w in 𝓝 w₀, Prod.mk w ⁻¹' K ⊆ V ∧ V ⊆ Prod.mk w ⁻¹' O := by
+  -- A product neighbourhood `u × V ⊆ O` of the fibre of `K` over `w₀`.
+  have hK₀ : IsCompact (Prod.snd '' (K ∩ {p | p.1 = w₀})) :=
+    (hK.inter_right (isClosed_eq continuous_fst continuous_const)).image continuous_snd
+  obtain ⟨u, V, hu, hV, hw₀u, hK₀V, huV⟩ :=
+    generalized_tube_lemma (isCompact_singleton (x := w₀)) hK₀ hO (by
+      rintro ⟨w, x⟩ ⟨hw, p, ⟨hpK, hp₁⟩, rfl⟩
+      rw [mem_singleton_iff] at hw
+      simp only at hw ⊢
+      rw [hw, ← hp₁]
+      exact hKO hpK)
+  -- The parameters over which a point of `K` lies outside `V` form a closed set missing `w₀`.
+  have hB : IsClosed (Prod.fst '' (K ∩ {p | p.2 ∉ V})) :=
+    ((hK.inter_right (hV.isClosed_compl.preimage continuous_snd)).image continuous_fst).isClosed
+  have hw₀B : w₀ ∉ Prod.fst '' (K ∩ {p | p.2 ∉ V}) := by
+    rintro ⟨p, ⟨hpK, hpV⟩, rfl⟩
+    exact hpV (hK₀V ⟨p, ⟨hpK, rfl⟩, rfl⟩)
+  refine ⟨V, hV, ?_⟩
+  filter_upwards [hu.mem_nhds (hw₀u (mem_singleton w₀)), hB.isOpen_compl.mem_nhds hw₀B]
+    with w hwu hwB
+  refine ⟨fun x hx ↦ ?_, fun x hx ↦ huV ⟨hwu, hx⟩⟩
+  by_contra hxV
+  exact hwB ⟨(w, x), ⟨hx, hxV⟩, rfl⟩
 
 section TubeLemma
 
