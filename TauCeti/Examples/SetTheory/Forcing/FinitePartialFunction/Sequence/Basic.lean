@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.SetTheory.Forcing.FinitePartialFunction.Sequence
+import TauCeti.SetTheory.Forcing.FinitePartialFunction.Sequence.Basic
 
 /-!
 # Regression examples: finite binary sequences as Cohen conditions
