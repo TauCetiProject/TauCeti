@@ -32,10 +32,12 @@ part of `g` for the signs `ε` (`Matrix.compactPart`), which is invertible for `
 (`TauCeti.DiscreteSeries.flenstedJensen`). For `n` indices `Fin n` it defines the formal degree
 `deg_λ = (∫_G |c_λ|² dμ^c)⁻¹` (`TauCeti.DiscreteSeries.formalDegree`) and the kernel
 `e_λ = deg_λ · conj c_λ` (`TauCeti.DiscreteSeries.kernel`), where `μ^c` is the compact-dual
-measure of `G` (`Matrix.unitaryGroupOf.compactDualMeasure`), the Haar measure normalised by the
-compact dual `U(n)`. The normalisation of `c_λ` is `c_λ(1) = 1`
-(`TauCeti.DiscreteSeries.flenstedJensen_one`): `m_Λ` is continuous on `K` and `1` at `1`, so
-`‖m_Λ‖²_K > 0` (`TauCeti.Fock.kTypeNormSq_pos`), and the integrand of `Ξ_l(1, 1)` is `|m_Λ(k)|²`.
+measure of `G` (`Matrix.unitaryGroupOf.compactDualMeasure`); when the measurable structure of `G`
+is the Borel one, `μ^c` is the Haar measure of `G` normalised compatibly with the compact dual
+`U(n)` (`Matrix.unitaryGroupOf.isHaarMeasure_compactDualMeasure`). The normalisation of `c_λ` is
+`c_λ(1) = 1` (`TauCeti.DiscreteSeries.flenstedJensen_one`): `m_Λ` is continuous on `K` and `1` at
+`1`, so `‖m_Λ‖²_K > 0` (`TauCeti.Fock.kTypeNormSq_pos`), and the integrand of `Ξ_l(1, 1)` is
+`|m_Λ(k)|²`.
 
 The definitions make sense for every `l`; the analytic properties of `c_λ` (its independence of
 the splitting `g = a_g · a_g⁻¹ g`, its decay, square integrability and Schur orthogonality) need a
@@ -138,8 +140,10 @@ section FormalDegree
 variable {n : ℕ} (ε : Fin n → ℤˣ) [MeasurableSpace (unitaryGroup ε)]
 
 /-- **The formal degree** `deg_λ = (∫_G |c_λ|² dμ^c)⁻¹` of Flensted-Jensen's function, for the
-compact-dual measure `μ^c` on `G = U(ε)` (`Matrix.unitaryGroupOf.compactDualMeasure`), the Haar
-measure normalised by the compact dual `U(n)`. It is `0` when `c_λ` is not square integrable. -/
+compact-dual measure `μ^c` on `G = U(ε)` (`Matrix.unitaryGroupOf.compactDualMeasure`). When the
+measurable structure of `G` is the Borel one, `μ^c` is the Haar measure of `G` normalised
+compatibly with the compact dual `U(n)` (`Matrix.unitaryGroupOf.isHaarMeasure_compactDualMeasure`).
+The formal degree is `0` when `c_λ` is not square integrable. -/
 noncomputable def formalDegree (l : Fin n → ℤ) : ℝ :=
   (∫ g : unitaryGroup ε, ‖flenstedJensen ε l ((g : GL (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ)‖ ^ 2
     ∂unitaryGroupOf.compactDualMeasure (signMatrix ε))⁻¹
@@ -151,6 +155,8 @@ theorem formalDegree_def (l : Fin n → ℤ) :
           ∂unitaryGroupOf.compactDualMeasure (signMatrix ε))⁻¹ :=
   (rfl)
 
+/-- The formal degree is nonnegative: it is the inverse of the integral of the nonnegative
+function `‖c_λ‖²`, and it is `0` when `c_λ` is not square integrable. -/
 theorem formalDegree_nonneg (l : Fin n → ℤ) : 0 ≤ formalDegree ε l :=
   inv_nonneg.2 (integral_nonneg fun _ ↦ by positivity)
 
