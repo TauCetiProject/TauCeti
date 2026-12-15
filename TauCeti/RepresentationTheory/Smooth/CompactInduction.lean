@@ -429,6 +429,18 @@ theorem cIndFunctor_map_hom_hom {A : Type u} [Ring A] {H : Subgroup G}
     {X Y : SmoothRep.{max v w} A H} (f : X ⟶ Y) :
     ((cIndFunctor A H).map f).hom.hom = Representation.compactInductionMap f.hom.hom := (rfl)
 
+/-- Compact induction acts on morphisms by postcomposition. -/
+theorem cIndFunctor_map_hom_hom_apply_val_val {A : Type u} [Ring A] {H : Subgroup G}
+    {X Y : SmoothRep.{max v w} A H} (f : X ⟶ Y) (x : ((cIndFunctor A H).obj X).obj) (g : G) :
+    (((cIndFunctor A H).map f).hom.hom x).val.val g = f.hom.hom (x.val.val g) :=
+  Representation.compactInductionMap_apply_apply _ _ _
+
+/-- Two vectors of `c-Ind_H^G σ` are equal if they are equal as functions on `G`. -/
+@[ext]
+theorem cIndFunctor_obj_ext {A : Type u} [Ring A] {H : Subgroup G} {X : SmoothRep.{max v w} A H}
+    {f f' : ((cIndFunctor A H).obj X).obj} (h : ∀ g, f.val.val g = f'.val.val g) : f = f' :=
+  Subtype.ext (Subtype.ext (funext h))
+
 /-- Compact induction preserves addition of morphisms over a ring. -/
 instance additive_cIndFunctor (A : Type u) [Ring A] (H : Subgroup G) :
     (cIndFunctor.{u, v, w} A H).Additive where

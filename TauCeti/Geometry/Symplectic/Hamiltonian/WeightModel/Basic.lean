@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -23,6 +24,8 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Convex.Cone.Basis
+import TauCeti.Analysis.Normed.Group.Prod
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Integral
 
 /-!
 # The weight model of a torus action at a fixed point
@@ -101,8 +104,13 @@ torus.
   additive group `ι → ℝ`; in particular `weightRotation θ ^ n` is the rotation by `n • θ`
   (`TauCeti.weightRotation_nsmul`). For weights `α`, `ξ ↦ weightRotation (α · ξ)` is an action of
   `𝔱` (`TauCeti.weightRotation_map_add_apply`, `TauCeti.weightRotation_map_zero_apply`).
+* `TauCeti.weightRotation_arg_mul`: rotations by the arguments of unit complex numbers compose by
+  multiplication.
 * `TauCeti.weightRotation_product_apply`: rotations commute with the complex structure
   `J(q, p) = (-p, q)`.
+* `TauCeti.weightRotation_stdDarbouxBasis_zero`, `TauCeti.weightRotation_stdDarbouxBasis_one`: the
+  rotation by the angles `θ` rotates the `k`-th plane of the standard Darboux basis of `ℂⁿ` by
+  `θ k`.
 * `TauCeti.complexEuclideanEquivRealProd_symm_weightRotation_apply`: in the complex coordinates
   `z_i = q_i + i p_i`, the rotation by `θ` multiplies `z_i` by `cos θ_i + i sin θ_i`.
 * `TauCeti.contDiff_weightRotation`, `TauCeti.fderiv_weightRotation_apply`: the rotation is
@@ -113,6 +121,8 @@ torus.
   and smooth, with derivative `(δq, δp) ↦ (q_i δq_i + p_i δp_i)_i`.
 * `TauCeti.continuous_weightMomentMap`, `TauCeti.weightMomentMap_weightRotation`,
   `TauCeti.weightMomentMap_torusRotation`: `μ` is continuous and invariant under every rotation.
+* `TauCeti.exists_isOpen_preimage_weightMomentMap_subset`: when `ξ ↦ (α_i(ξ))_i` maps `𝔱` onto
+  `ℝ^ι`, the preimages under `μ` of the neighbourhoods of `0 ∈ 𝔱*` are small near `0 ∈ ℂ^ι`.
 * `TauCeti.contDiff_weightMomentMap`, `TauCeti.contDiff_weightMomentMap_apply`: `μ` and its
   components `μ^ξ` are smooth.
 * `TauCeti.hamiltonianVectorField_weightMomentMap`: the Hamiltonian vector field of `μ^ξ` is the
@@ -125,6 +135,12 @@ torus.
   particular `μ` takes values in the span of the weights (`TauCeti.weightMomentMap_mem_span`).
 * `Module.Basis.range_weightMomentMap_neg`: when the negated weights form a basis `b` of `𝔱*`,
   the image of `μ` is the cone of covectors with nonnegative coordinates in `b`.
+* `TauCeti.exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq`: if two families of
+  weights give the same image modulo the annihilator of a set `S`, then on `S` every weight of
+  either family is a nonnegative combination of the weights of the other.
+* `TauCeti.exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq`: two families of weights
+  with the same image modulo the annihilator of a subspace `S`, the same points of `S` with values
+  in `2πℤ`, and at most `dim S` members not vanishing on `S`, agree on `S` after reindexing.
 * `TauCeti.weightRotation_apply_eq_self_iff`, `TauCeti.weightGenerator_apply_eq_zero_iff`: the
   stabilizer and the infinitesimal stabilizer of a point; coordinatewise,
   `TauCeti.weightRotation_apply_eq_self_iff_apply`.
@@ -186,10 +202,28 @@ is, the halved squared moduli `|z_i|² / 2` of its coordinates `z_i = q_i + i p_
 def halfSqRadii (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ι → ℝ :=
   fun i ↦ (x.1 i ^ 2 + x.2 i ^ 2) / 2
 
-@[simp]
+-- Let hypotheses about a radius simplify it before expanding it into real coordinates.
+@[simp low]
 theorem halfSqRadii_apply (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
     halfSqRadii x i = (x.1 i ^ 2 + x.2 i ^ 2) / 2 :=
   (rfl)
+
+/-- The squared norm of a complex coordinate is twice its half squared radius. -/
+@[grind =]
+theorem norm_complexEuclideanEquivRealProd_symm_apply_sq
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
+    ‖(complexEuclideanEquivRealProd ι).symm x i‖ ^ 2 = 2 * halfSqRadii x i := by
+  rw [complexEuclideanEquivRealProd_symm_apply, Complex.sq_norm, Complex.normSq_add_mul_I,
+    halfSqRadii_apply, mul_div_cancel₀ _ two_ne_zero]
+
+/-- A complex coordinate vanishes exactly when its half squared radius vanishes. -/
+@[simp↓]
+theorem complexEuclideanEquivRealProd_symm_apply_eq_zero_iff
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
+    (complexEuclideanEquivRealProd ι).symm x i = 0 ↔ halfSqRadii x i = 0 := by
+  rw [← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero,
+    norm_complexEuclideanEquivRealProd_symm_apply_sq, mul_eq_zero]
+  simp
 
 /-- The half squared radii lie in the closed orthant. -/
 theorem halfSqRadii_nonneg (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : 0 ≤ halfSqRadii x :=
@@ -282,6 +316,22 @@ theorem weightRotation_apply_fst (θ : ι → ℝ) (x : EuclideanSpace ℝ ι ×
 theorem weightRotation_apply_snd (θ : ι → ℝ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (i : ι) : (weightRotation θ x).2 i = sin (θ i) * x.1 i + cos (θ i) * x.2 i :=
   (rfl)
+
+/-- The rotation by the angles `θ` rotates the `k`-th plane of the standard Darboux basis of `ℂⁿ`
+by the angle `θ k`; this is the image of its first vector. -/
+theorem weightRotation_stdDarbouxBasis_zero {n : ℕ} (θ : Fin n → ℝ) (k : Fin n) :
+    weightRotation θ (stdDarbouxBasis n (k, 0)) =
+      cos (θ k) • stdDarbouxBasis n (k, 0) + sin (θ k) • stdDarbouxBasis n (k, 1) := by
+  simp only [stdDarbouxBasis_zero, stdDarbouxBasis_one]
+  ext j <;> by_cases hj : j = k <;> simp [weightRotation_apply_fst, weightRotation_apply_snd, hj]
+
+/-- The rotation by the angles `θ` rotates the `k`-th plane of the standard Darboux basis of `ℂⁿ`
+by the angle `θ k`; this is the image of its second vector. -/
+theorem weightRotation_stdDarbouxBasis_one {n : ℕ} (θ : Fin n → ℝ) (k : Fin n) :
+    weightRotation θ (stdDarbouxBasis n (k, 1)) =
+      -sin (θ k) • stdDarbouxBasis n (k, 0) + cos (θ k) • stdDarbouxBasis n (k, 1) := by
+  simp only [stdDarbouxBasis_zero, stdDarbouxBasis_one]
+  ext j <;> by_cases hj : j = k <;> simp [weightRotation_apply_fst, weightRotation_apply_snd, hj]
 
 /-- In the complex coordinates `z_i = q_i + i p_i` (`TauCeti.complexEuclideanEquivRealProd`), the
 rotation `weightRotation θ` multiplies `z_i` by `cos θ_i + i sin θ_i`. -/
@@ -462,6 +512,26 @@ theorem continuous_weightMomentMap (α : ι → StrongDual ℝ 𝔱) : Continuou
   unfold weightMomentMap
   fun_prop
 
+open Topology in
+/-- For linearly independent weights, in the form that `ξ ↦ (α_i(ξ))_i` maps `𝔱` onto `ℝ^ι`, the
+preimages under the moment map of the neighbourhoods of `0 ∈ 𝔱*` form a basis of neighbourhoods
+of `0 ∈ ℂ^ι`: every neighbourhood of `0` contains `μ⁻¹ U` for an open set `U ∋ 0`. -/
+theorem exists_isOpen_preimage_weightMomentMap_subset
+    {α : ι → StrongDual ℝ 𝔱} (hα : Function.Surjective (LinearMap.pi fun j ↦ (α j : 𝔱 →ₗ[ℝ] ℝ)))
+    {N : Set (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (hN : N ∈ 𝓝 0) :
+    ∃ U : Set (StrongDual ℝ 𝔱), IsOpen U ∧ 0 ∈ U ∧ weightMomentMap α ⁻¹' U ⊆ N := by
+  -- For `ξ₁` with every weight `1`, `μ^{ξ₁} = -½ (‖q‖² + ‖p‖²)`, so a half-space does it.
+  obtain ⟨ξ₁, hξ₁⟩ := hα fun _ ↦ (1 : ℝ)
+  have hwξ₁ (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+      weightMomentMap α z ξ₁ = -(1 / 2) * (‖z.1‖ ^ 2 + ‖z.2‖ ^ 2) := by
+    have h1 (k : ι) : α k ξ₁ = 1 := by simpa using congrFun hξ₁ k
+    simp [h1, EuclideanSpace.real_norm_sq_eq, Finset.sum_add_distrib]
+  obtain ⟨ε, hε, hball⟩ := exists_setOf_norm_fst_sq_add_norm_snd_sq_lt_subset hN
+  refine ⟨{c | -(ε ^ 2 / 2) < c ξ₁},
+    isOpen_lt continuous_const (ContinuousLinearMap.apply ℝ ℝ ξ₁).continuous,
+    by simp [hε], fun z (hz : -(ε ^ 2 / 2) < weightMomentMap α z ξ₁) ↦
+      hball (show ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < ε ^ 2 by rw [hwξ₁] at hz; linarith)⟩
+
 /-- The moment map of the weight model is smooth. -/
 @[fun_prop]
 theorem contDiff_weightMomentMap (α : ι → StrongDual ℝ 𝔱) {n : WithTop ℕ∞} :
@@ -634,6 +704,78 @@ theorem _root_.Module.Basis.range_weightMomentMap_neg (b : Module.Basis ι ℝ (
   rw [range_weightMomentMap, neg_neg]
   ext ν
   exact b.mem_pointedCone_hull_range_iff ν
+
+open scoped Pointwise in
+/-- **Weights with the same cone modulo an annihilator.** If the annihilator of a set `S` plus the
+image of the weight model of `α'` equals the annihilator of `S` plus the image of the weight model
+of `α`, then on `S` every weight `α' j` is a nonnegative combination of the weights `α i`. -/
+theorem exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq {κ : Type*} [Fintype κ]
+    {S : Set 𝔱} {α : ι → StrongDual ℝ 𝔱} {α' : κ → StrongDual ℝ 𝔱}
+    (h : {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} + Set.range (weightMomentMap α') =
+      {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} + Set.range (weightMomentMap α)) (j : κ) :
+    ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧ ∀ ξ ∈ S, α' j ξ = ∑ i, t i * α i ξ := by
+  rw [range_weightMomentMap, range_weightMomentMap] at h
+  have hj : -α' j ∈ {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} +
+      (PointedCone.hull ℝ (Set.range (-α')) : Set (StrongDual ℝ 𝔱)) :=
+    ⟨0, fun _ _ ↦ rfl, _, Submodule.subset_span ⟨j, rfl⟩, zero_add _⟩
+  rw [h] at hj
+  obtain ⟨ν, hν, _, hc, hsum⟩ := hj
+  rw [SetLike.mem_coe, PointedCone.hull, Submodule.mem_span_range_iff_exists_fun] at hc
+  obtain ⟨c, rfl⟩ := hc
+  refine ⟨fun i ↦ c i, fun i ↦ (c i).property, fun ξ hξ ↦ ?_⟩
+  have h1 := congrArg (fun φ : StrongDual ℝ 𝔱 ↦ φ ξ) hsum
+  simp only [add_apply, neg_apply, hν ξ hξ, zero_add, sum_apply] at h1
+  rw [← neg_neg (α' j ξ), ← h1, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [← Nonneg.coe_smul]
+
+open scoped Pointwise in
+/-- **Weights with the same cone, lattice and count agree.** Let `α` and `α'` be families of
+weights on a finite-dimensional `𝔱`, indexed by finite types of the same cardinality, which
+separate the points of a subspace `S` and each have at most `dim S` members not vanishing on `S`.
+If the annihilator of `S` plus the image of the weight model is the same for `α` and `α'`, and a
+point of `S` has all values `α i ξ` in `2πℤ` exactly when it has all values `α' j ξ` in `2πℤ`, then
+`α` and `α'` agree on `S` after reindexing. -/
+theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq [FiniteDimensional ℝ 𝔱]
+    {κ : Type*} [Fintype κ] {S : Submodule ℝ 𝔱} {α : ι → StrongDual ℝ 𝔱}
+    {α' : κ → StrongDual ℝ 𝔱} (hcard : Fintype.card ι = Fintype.card κ)
+    (hsep : ∀ ξ ∈ S, (∀ i, α i ξ = 0) → ξ = 0) (hsep' : ∀ ξ ∈ S, (∀ j, α' j ξ = 0) → ξ = 0)
+    (hcnt : ∀ s : Finset ι, (∀ i ∈ s, ∃ ξ ∈ S, α i ξ ≠ 0) → s.card ≤ Module.finrank ℝ S)
+    (hcnt' : ∀ s : Finset κ, (∀ j ∈ s, ∃ ξ ∈ S, α' j ξ ≠ 0) → s.card ≤ Module.finrank ℝ S)
+    (hcone : {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} + Set.range (weightMomentMap α) =
+      {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} + Set.range (weightMomentMap α'))
+    (hint : ∀ ξ ∈ S, (∀ i, (2 * π)⁻¹ * α i ξ ∈ Set.range Int.cast) ↔
+      ∀ j, (2 * π)⁻¹ * α' j ξ ∈ Set.range Int.cast) :
+    ∃ e : ι ≃ κ, ∀ i, ∀ ξ ∈ S, α' (e i) ξ = α i ξ := by
+  classical
+  -- The weights restricted to `S`, normalized by `2π`.
+  let r (φ : StrongDual ℝ 𝔱) : Module.Dual ℝ S := (2 * π)⁻¹ • ((φ : 𝔱 →ₗ[ℝ] ℝ) ∘ₗ S.subtype)
+  have hr (φ : StrongDual ℝ 𝔱) (ξ : S) : r φ ξ = (2 * π)⁻¹ * φ ξ := rfl
+  have h2π : (2 * π)⁻¹ ≠ 0 := by positivity
+  have hr0 {φ : StrongDual ℝ 𝔱} {ξ : S} (h : r φ ξ = 0) : φ ξ = 0 :=
+    (mul_eq_zero.1 h).resolve_left h2π
+  have hne {φ : StrongDual ℝ 𝔱} (h : r φ ≠ 0) : ∃ ξ ∈ S, φ ξ ≠ 0 := by
+    obtain ⟨ξ, hξ⟩ := not_forall.1 fun h' ↦ h (LinearMap.ext h')
+    exact ⟨ξ, ξ.property, fun h0 ↦ hξ (by simp [hr, h0])⟩
+  have hab (j : κ) : ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧ r (α' j) = ∑ i, t i • r (α i) := by
+    obtain ⟨t, ht, h⟩ := exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq
+      hcone.symm j
+    exact ⟨t, ht, LinearMap.ext fun ξ ↦ by simp [hr, h ξ ξ.property, Finset.mul_sum, mul_left_comm]⟩
+  have hba (i : ι) : ∃ t : κ → ℝ, (∀ j, 0 ≤ t j) ∧ r (α i) = ∑ j, t j • r (α' j) := by
+    obtain ⟨t, ht, h⟩ := exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq hcone i
+    exact ⟨t, ht, LinearMap.ext fun ξ ↦ by simp [hr, h ξ ξ.property, Finset.mul_sum, mul_left_comm]⟩
+  obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_eq_sum_nonneg_of_mem_range_intCast_iff
+    (a := fun i ↦ r (α i)) (b := fun j ↦ r (α' j)) hcard
+    (fun ξ h0 ↦ Subtype.ext (hsep ξ ξ.property fun i ↦ hr0 (h0 i)))
+    (fun ξ h0 ↦ Subtype.ext (hsep' ξ ξ.property fun j ↦ hr0 (h0 j)))
+    (by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+      exact hcnt _ fun i hi ↦ hne (Finset.mem_filter.1 hi).2)
+    (by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+      exact hcnt' _ fun j hj ↦ hne (Finset.mem_filter.1 hj).2)
+    hab hba fun ξ ↦ hint ξ ξ.property
+  exact ⟨e, fun i ξ hξ ↦ mul_left_cancel₀ h2π (LinearMap.congr_fun (he i) ⟨ξ, hξ⟩)⟩
 
 /-- **Stabilizers in the weight model, coordinatewise.** The rotation by `θ` fixes the
 coordinate `z_i = q_i + i p_i` exactly when `z_i = 0` or `θ_i ∈ 2πℤ`. -/
@@ -927,6 +1069,28 @@ theorem weightRotation_arg_apply_eq_self_iff (u : ι → Circle)
   refine forall_congr' fun j ↦ imp_congr_right fun _ ↦ ?_
   conv_rhs => rw [← Circle.exp_arg (u j), Circle.exp_eq_one]
   exact exists_congr fun k ↦ eq_comm
+
+/-- The rotation by the arguments of unit complex numbers `u_j` multiplies the coordinate
+`z_j = q_j + i p_j` by `u_j`: in real coordinates it sends `(q, p)` to
+`(Re u_j q_j - Im u_j p_j, Im u_j q_j + Re u_j p_j)_j`. -/
+theorem weightRotation_arg_apply (u : ι → Circle) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightRotation (fun j ↦ Complex.arg (u j : ℂ)) x =
+      (WithLp.toLp 2 fun j ↦ (u j : ℂ).re * x.1 j - (u j : ℂ).im * x.2 j,
+        WithLp.toLp 2 fun j ↦ (u j : ℂ).im * x.1 j + (u j : ℂ).re * x.2 j) := by
+  ext j <;> simp [Complex.cos_arg (u j).coe_ne_zero, Complex.sin_arg]
+
+/-- **Rotations by unit complex numbers compose by multiplication**: multiplying the coordinates by
+`u_j v_j` is multiplying them by `v_j`, then by `u_j`. -/
+theorem weightRotation_arg_mul (u v : ι → Circle) :
+    weightRotation (fun j ↦ Complex.arg ((u j * v j : Circle) : ℂ)) =
+      (weightRotation fun j ↦ Complex.arg (u j : ℂ)).comp
+        (weightRotation fun j ↦ Complex.arg (v j : ℂ)) := by
+  have h := weightRotation_arg_apply (u * v)
+  simp only [Pi.mul_apply] at h
+  ext x j <;>
+  · simp only [ContinuousLinearMap.comp_apply, h, weightRotation_arg_apply]
+    simp only [Circle.coe_mul, Complex.mul_re, Complex.mul_im]
+    ring
 
 /-- **Orbits of the rotation torus.** Some rotation of `ℂ^ι` carries `z` to `w` exactly when
 `|z_j| = |w_j|` for every `j`. -/

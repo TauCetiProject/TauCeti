@@ -80,6 +80,8 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
 * `height_eq_toNat_trdeg_residueField`: the height of `x` is `trdeg_k κ(x)`.
 * `height_apply_eq_height_of_residueDegree_ne_zero`: a morphism over `k` preserves the height of
   a point with finite residue field extension.
+* `coheight_apply_eq_coheight_of_residueDegree_ne_zero`: between irreducible schemes of the same
+  dimension, it also preserves the codimension of such a point.
 * `height_apply_of_isOpenImmersion`: an open immersion into `X` preserves the height of points.
 * `trdeg_residueField_lt_aleph0`: every residue field `κ(x)` has finite transcendence degree
   over `k`.
@@ -311,6 +313,24 @@ theorem height_apply_eq_height_of_residueDegree_ne_zero {Y : Scheme.{u}} [Y.Over
   rw [height_eq_toNat_trdeg_residueField k, height_eq_toNat_trdeg_residueField k,
     ← trdeg_add_eq k (Y.residueField (f x)) (A := X.residueField x),
     trdeg_eq_zero (R := Y.residueField (f x)), add_zero]
+
+/-- **Points with finite residue extension have the same codimension.** Let `f : X ⟶ Y` be a
+morphism over a field `k` of irreducible schemes of the same dimension, locally of finite type
+over `k`, and let `x ∈ X` be a point whose residue field `κ(x)` is finite over `κ(f x)`. Then `x`
+and `f x` have the same codimension, by the dimension formula `codim + dim {·}⁻ = dim` on both
+sides. -/
+theorem coheight_apply_eq_coheight_of_residueDegree_ne_zero {Y : Scheme.{u}}
+    [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] [IrreducibleSpace X]
+    [IrreducibleSpace Y] (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+    (hdim : topologicalKrullDim X = topologicalKrullDim Y) {x : X}
+    (hx : f.residueDegree x ≠ 0) : Order.coheight (f x) = Order.coheight x := by
+  have h := coheight_add_height_eq_topologicalKrullDim k (f x)
+  rw [height_apply_eq_height_of_residueDegree_ne_zero k f hx, ← hdim,
+    ← coheight_add_height_eq_topologicalKrullDim k x] at h
+  have hfin : Order.height x ≠ ⊤ := by
+    rw [height_eq_toNat_trdeg_residueField k]
+    exact ENat.natCast_ne_top _
+  exact WithTop.add_right_cancel hfin (by exact_mod_cast h)
 
 include k in
 /-- On a scheme locally of finite type over a field and pure of dimension `d`, the local

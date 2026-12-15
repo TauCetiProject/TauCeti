@@ -334,7 +334,7 @@ theorem exists_upperBound (ch : Set c.PartialLift) (hch : IsChain c.Rel ch) :
   · intro W hWa hW
     have hWO : W ≤ O ⟨a, ha⟩ := le_inf hWa hW
     refine ⟨hWO.trans (le_iSup O ⟨a, ha⟩), ?_⟩
-    rw [← Functor.map_map_apply S.X₂.obj (Opens.leSupr O ⟨a, ha⟩).op (homOfLE hWO).op, hs,
+    rw [← Functor.map_map_apply S.X₂.obj (Opens.leISup O ⟨a, ha⟩).op (homOfLE hWO).op, hs,
       Functor.map_map_apply _ _ _ (homOfLE hWa).op]
 
 /-- Over the overlap of a partial lift `a` with `Q k`, the difference with the local lift `ℓ k`
