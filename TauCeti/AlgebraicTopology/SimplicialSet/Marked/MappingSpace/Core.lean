@@ -253,9 +253,9 @@ private lemma mem_marked_diagonal [Quasicategory Y.toSSet] {n : ℕ}
     rw [← Edge.isEquivalence_mk'_edge_iff, Edge.map_edge, hu]
     exact (mapFlat.mem_core_iff φ).1 hφ a _
   have h₂ : (v.map f.hom).IsEquivalence := by
-    apply (hY _).1
+    apply (hY.mem_iff _).1
     exact map_mem_marked f (e := v.edge) (by rw [hv]; exact ⟨⟨_, rfl⟩, he⟩)
-  have H := (hY _).2 ((c.map f.hom).isEquivalence₀₂ h₁ h₂)
+  have H := (hY.mem_iff _).2 ((c.map f.hom).isEquivalence₀₂ h₁ h₂)
   rw [Edge.map_edge, hw] at H
   exact H
 
@@ -268,7 +268,7 @@ theorem range_mapSharpToMapFlat [Quasicategory Y.toSSet]
   rw [mem_range_mapSharpToMapFlat_iff]
   refine ⟨fun h ↦ (mapFlat.mem_core_iff φ).2 (fun a x ↦ ?_), fun h a e he ↦
     mem_marked_diagonal hY φ h a e he⟩
-  exact (hY _).1 (h a _ (X.σ_mem_marked x))
+  exact (hY.mem_iff _).1 (h a _ (X.σ_mem_marked x))
 
 /-- The sharp mapping space is canonically isomorphic to the core of the flat
 mapping space for a quasicategory marked at its equivalences. -/

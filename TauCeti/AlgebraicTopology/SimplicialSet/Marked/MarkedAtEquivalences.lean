@@ -21,8 +21,12 @@ universe u
 namespace TauCeti.MarkedSSet
 
 /-- A marking consists precisely of the equivalences of the underlying simplicial set. -/
-@[expose]
 def MarkedAtEquivalences (Y : MarkedSSet.{u}) : Prop :=
   ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence
+
+/-- In a marking at equivalences, membership detects equivalences. -/
+lemma MarkedAtEquivalences.mem_iff {Y : MarkedSSet.{u}} (h : Y.MarkedAtEquivalences)
+    {x y : Y.toSSet _⦋0⦌} (e : Edge x y) : e.edge ∈ Y.marked ↔ e.IsEquivalence :=
+  h e
 
 end TauCeti.MarkedSSet
