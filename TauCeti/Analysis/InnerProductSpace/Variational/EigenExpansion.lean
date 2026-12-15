@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
+public import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Variational.MinMax
 import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 
@@ -54,6 +55,10 @@ for `B`, with `B (u i) (u i) = κ i`, so the partial sums of the expansion of `w
 * `IsCoercive.hasSum_inner_smul`, `IsCoercive.hasSum_mul_inner_mul_inner`,
   `IsCoercive.hasSum_mul_inner_sq`: for injective `J`, the expansion of `w` converges to `w` and
   the form and the energy are diagonal.
+* `IsCoercive.hasSum_sq_div_of_innerSL`: for the inner product form, the analogous dual norm
+  identity uses reciprocal eigenvalue weights.
+* `IsCoercive.separableSpace_of_tendsto_finset`: a cofinal sequence of finite eigensums
+  gives separability of the energy space.
 * `IsCoercive.range_eq_diagonalPMap_sqrt_domain`, `IsCoercive.norm_diagonalPMap_sqrt_sq`: the
   range of `J` is the domain of the diagonal operator `√κ`, which measures the energy.
 
@@ -66,6 +71,7 @@ for `B`, with `B (u i) (u i) = κ i`, so the partial sums of the expansion of `w
 
 public section
 
+open Filter Set TopologicalSpace
 open scoped InnerProductSpace
 
 namespace IsCoercive
@@ -172,6 +178,42 @@ theorem hasSum_mul_inner_sq (w : V) : HasSum (fun i ↦ κ i * ⟪b i, J w⟫_�
   simpa only [mul_assoc, sq] using hasSum_mul_inner_mul_inner hB hsymm hJ hJu heq w w
 
 end Injective
+
+/-- The squared norm of a dual vector is the sum of its squared evaluations on the
+eigenvectors divided by their eigenvalues, when the energy form is the inner product. -/
+theorem hasSum_sq_div_of_innerSL {J : V →L[ℝ] H} (hJ : Function.Injective J)
+    (hJu : ∀ i, J (u i) = b i) (heq : ∀ i v, ⟪u i, v⟫_ℝ = κ i * ⟪J (u i), J v⟫_ℝ)
+    (f : StrongDual ℝ V) : HasSum (fun i ↦ f (u i) ^ 2 / κ i) (‖f‖ ^ 2) := by
+  let g := (InnerProductSpace.toDual ℝ V).symm f
+  have hnorm : ‖g‖ = ‖f‖ := (InnerProductSpace.toDual ℝ V).symm.norm_map f
+  have heq' (i : ι) (v : V) : innerSL ℝ (u i) v = κ i * ⟪J (u i), J v⟫_ℝ :=
+    (innerSL_apply_apply ℝ _ _).trans (heq i v)
+  have h := IsCoercive.hasSum_mul_inner_sq TauCeti.isCoercive_innerSL
+    (fun v w ↦ real_inner_comm w v) hJ hJu heq' g
+  rw [innerSL_apply_apply, real_inner_self_eq_norm_sq, hnorm] at h
+  convert h using 1
+  ext i
+  have hpos := pos_of_hilbertBasis TauCeti.isCoercive_innerSL hJu heq' i
+  have hi : f (u i) = κ i * ⟪b i, J g⟫_ℝ := by
+    rw [← (InnerProductSpace.toDual ℝ V).apply_symm_apply f,
+      InnerProductSpace.toDual_apply_apply, real_inner_comm, heq, hJu]
+  rw [hi]
+  field_simp
+
+/-- The energy space is separable if there is a cofinal sequence of finite eigensums. -/
+theorem separableSpace_of_tendsto_finset (hB : IsCoercive B)
+    (hsymm : ∀ v w, B v w = B w v) (hJ : Function.Injective J)
+    (hJu : ∀ i, J (u i) = b i) (heq : ∀ i v, B (u i) v = κ i * ⟪J (u i), J v⟫_ℝ)
+    {K : ℕ → Finset ι} (hK : Tendsto K atTop atTop) : SeparableSpace V := by
+  let p (n : ℕ) (c : K n → ℝ) := ∑ i : K n, c i • u i
+  have hd : Dense (⋃ n, range (p n)) := by
+    intro v
+    refine mem_closure_of_tendsto ((hB.hasSum_inner_smul hsymm hJ hJu heq v).comp hK)
+      (.of_forall fun n ↦ mem_iUnion.2 ⟨n, ?_⟩)
+    refine ⟨fun i ↦ ⟪b i, J v⟫_ℝ, ?_⟩
+    exact Finset.sum_coe_sort (K n) (fun i ↦ ⟪b i, J v⟫_ℝ • u i)
+  exact hd.isSeparable_iff.1 (isSeparable_iUnion.2 fun n ↦
+    isSeparable_range (continuous_finsetSum _ fun i _ ↦ (continuous_apply i).smul continuous_const))
 
 /-! ### The square root of the diagonal operator -/
 

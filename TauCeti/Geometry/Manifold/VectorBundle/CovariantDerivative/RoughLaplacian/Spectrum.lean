@@ -1,11 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion
+public import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion.Integral
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.SelfAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.Rellich
 
@@ -35,6 +35,13 @@ describes `H¹(V)` in coordinates `cᵢ = ⟪bᵢ, f⟫_{L²}`:
 * the expansion `w = ∑ cᵢ uᵢ` of `w ∈ H¹(V)` converges in `H¹(V)`, and
   `‖w‖²_{H¹} = ∑ (μᵢ + 1) cᵢ²` (`CovariantDerivative.SobolevH1.hasSum_inner_toLp_smul`,
   `CovariantDerivative.SobolevH1.hasSum_norm_sq`);
+* for any square-integrable form-space-valued function, the finite eigensection sums converge
+  in the integrated squared norm
+  (`CovariantDerivative.IsMetricCompatible.tendsto_integral_norm_sq_sum_inner_toLp_smul_sub`);
+* a cofinal sequence of finite eigensums gives separability of the form space
+  (`CovariantDerivative.IsMetricCompatible.separableSpace_sobolevH1_of_tendsto_finset`);
+* dual norms sum the squares of the eigensection evaluations, weighted by `(μᵢ + 1)⁻¹`
+  (`CovariantDerivative.IsMetricCompatible.hasSum_dual_norm_sq`);
 * in any orthonormal family of weak eigensections only finitely many eigenvalues lie below a
   given bound (`CovariantDerivative.SobolevH1.finite_setOf_le_of_orthonormal`).
 
@@ -56,12 +63,14 @@ Sobolev spaces of the factors.
 * H. B. Lawson, Jr. and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
   Chapter III, §5 (the spectral decomposition of a self-adjoint elliptic operator on a
   compact manifold).
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions).
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
 
-open Bundle MeasureTheory TauCeti
-open scoped ContDiff Manifold InnerProductSpace
+open Bundle Filter MeasureTheory Set TauCeti TopologicalSpace
+open scoped ContDiff Manifold InnerProductSpace Topology
 
 noncomputable section
 
@@ -202,5 +211,45 @@ theorem hasSum_norm_sq (hcov : cov.IsMetricCompatible) (hu : ∀ i, toLp cov (u 
     (toLp_injective hcov) hu (fun i v ↦ (innerSL_apply_apply ℝ _ _).trans
       (inner_eq_add_one_mul_inner_toLp (hμ i) v)) w
   rwa [innerSL_apply_apply, real_inner_self_eq_norm_sq] at h
+
+/-- The squares of the values of a dual vector on the `L²`-normalized eigensections, weighted
+by the inverse shifted eigenvalues, sum to its squared dual norm. -/
+theorem _root_.CovariantDerivative.IsMetricCompatible.hasSum_dual_norm_sq
+    (hcov : cov.IsMetricCompatible)
+    {ι : Type*} {e : HilbertBasis ι ℝ (LpSection ℝ F V 2 (riemannianVolume I M))}
+    {z : ι → cov.SobolevH1} {μ : ι → ℝ} (hval : ∀ i, toLp cov (z i) = e i)
+    (heig : ∀ i v, energyForm (z i) v = μ i * ⟪toLp cov (z i), toLp cov v⟫_ℝ)
+    (f : StrongDual ℝ cov.SobolevH1) :
+    HasSum (fun i ↦ (f (z i)) ^ 2 / (μ i + 1)) (‖f‖ ^ 2) :=
+  IsCoercive.hasSum_sq_div_of_innerSL (toLp_injective hcov) hval
+    (fun i v ↦ inner_eq_add_one_mul_inner_toLp (heig i) v) f
+
+/-- The form space is separable if its eigensections have a cofinal sequence of finite sums. -/
+theorem _root_.CovariantDerivative.IsMetricCompatible.separableSpace_sobolevH1_of_tendsto_finset
+    (hcov : cov.IsMetricCompatible)
+    {ι : Type*} {e : HilbertBasis ι ℝ (LpSection ℝ F V 2 (riemannianVolume I M))}
+    {z : ι → cov.SobolevH1} {μ : ι → ℝ} (hval : ∀ i, toLp cov (z i) = e i)
+    (heig : ∀ i v, energyForm (z i) v = μ i * ⟪toLp cov (z i), toLp cov v⟫_ℝ)
+    {K : ℕ → Finset ι} (hK : Tendsto K atTop atTop) : SeparableSpace cov.SobolevH1 :=
+  isCoercive_innerSL.separableSpace_of_tendsto_finset (fun v w ↦ real_inner_comm w v)
+    (toLp_injective hcov) hval
+    (fun i v ↦ (innerSL_apply_apply ℝ _ _).trans (inner_eq_add_one_mul_inner_toLp (heig i) v)) hK
+
+/-- The finite eigensection sums converge in the integrated squared `H¹` norm for any
+square-integrable form-space-valued function. -/
+theorem
+    _root_.CovariantDerivative.IsMetricCompatible.tendsto_integral_norm_sq_sum_inner_toLp_smul_sub
+    (hcov : cov.IsMetricCompatible)
+    {ι : Type*} {e : HilbertBasis ι ℝ (LpSection ℝ F V 2 (riemannianVolume I M))}
+    {z : ι → cov.SobolevH1} {μ : ι → ℝ} (hval : ∀ i, toLp cov (z i) = e i)
+    (heig : ∀ i v, energyForm (z i) v = μ i * ⟪toLp cov (z i), toLp cov v⟫_ℝ)
+    {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    {u : α → cov.SobolevH1} (hu : MemLp u 2 ν)
+    {K : ℕ → Finset ι} (hK : Tendsto K atTop atTop) :
+    Tendsto (fun n ↦ ∫ t, ‖(∑ i ∈ K n, ⟪e i, toLp cov (u t)⟫_ℝ • z i) - u t‖ ^ 2 ∂ν)
+      atTop (𝓝 0) :=
+  isCoercive_innerSL.tendsto_integral_norm_sq_sum_inner_smul_sub
+    (fun v w ↦ real_inner_comm w v) (toLp_injective hcov) hval
+    (fun i v ↦ (innerSL_apply_apply ℝ _ _).trans (inner_eq_add_one_mul_inner_toLp (heig i) v)) hu hK
 
 end CovariantDerivative.SobolevH1
