@@ -110,7 +110,7 @@ theorem lintegral_eNorm_deriv_rieszAiry_sq (f : 𝓢(ℝ, ℂ)) (x : ℝ) :
   simp_rw [deriv_rieszAiry_eq_integral]
   rw [TauCeti.lintegral_eNorm_integral_fourierChar_mul_smul_sq MeasurableSet.univ
       (fun ξ _ ↦ (hΨ ξ).hasDerivWithinAt) hinj.injOn (integrable_katoAmplitude f x)
-      (fun ξ hξ ↦ absurd (Set.mem_univ ξ) hξ)
+      (.of_forall fun ξ hξ ↦ absurd (Set.mem_univ ξ) hξ)
       (hrhs ▸ ENNReal.mul_ne_top (by simp)
         (ENNReal.pow_ne_top (f.memLp 2 two_ne_zero).eLpNorm_ne_top)),
     hrhs]

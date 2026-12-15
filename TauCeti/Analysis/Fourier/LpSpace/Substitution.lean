@@ -17,8 +17,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 # Plancherel's theorem after a substitution of the frequency variable
 
 Let `s ⊆ ℝ` be measurable, let `Ψ : ℝ → ℝ` be injective and differentiable on `s` with derivative
-`Ψ'`, and let `g : ℝ → F` be integrable and vanish off `s`, with values in a complex Hilbert space.
-The oscillatory integral
+`Ψ'`, and let `g : ℝ → F` be integrable and vanish almost everywhere off `s`, with values in a
+complex Hilbert space. The oscillatory integral
 
 `u(t) = ∫ 𝐞(t Ψ(ξ)) g(ξ) dξ`
 
@@ -157,16 +157,17 @@ private theorem lintegral_eNorm_substitutionTransport_sq (hs : MeasurableSet s)
 /-- The Fourier integral of the transported function at `t` is `∫ 𝐞(t Ψ(ξ)) g(ξ) dξ`. -/
 private theorem fourier_substitutionTransport (hs : MeasurableSet s)
     (hΨ : ∀ ξ ∈ s, HasDerivWithinAt Ψ (Ψ' ξ) s ξ) (hinj : InjOn Ψ s)
-    (hgs : ∀ ξ ∉ s, g ξ = 0) (h0 : ∀ᵐ ξ ∂volume.restrict s, Ψ' ξ = 0 → g ξ = 0) (t : ℝ) :
+    (hgs : ∀ᵐ ξ, ξ ∉ s → g ξ = 0) (h0 : ∀ᵐ ξ ∂volume.restrict s, Ψ' ξ = 0 → g ξ = 0)
+    (t : ℝ) :
     𝓕 (substitutionTransport s Ψ Ψ' g) t = ∫ ξ, 𝐞 (t * Ψ ξ) • g ξ := by
   rw [Real.fourier_real_eq, ← setIntegral_eq_integral_of_forall_compl_eq_zero
       (s := (fun ξ ↦ -Ψ ξ) '' s) fun η hη ↦ by
         rw [substitutionTransport_eq_zero hη, smul_zero],
     integral_image_eq_integral_abs_deriv_smul hs
       (hasDerivWithinAt_neg_comp hΨ) (injOn_neg_comp hinj),
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := s)
-      (f := fun ξ ↦ 𝐞 (t * Ψ ξ) • g ξ) fun ξ hξ ↦ by
-      rw [hgs ξ hξ, smul_zero]]
+    ← setIntegral_eq_integral_of_ae_compl_eq_zero (s := s)
+      (f := fun ξ ↦ 𝐞 (t * Ψ ξ) • g ξ) (hgs.mono fun ξ hξ hξs ↦ by
+      rw [hξ hξs, smul_zero])]
   refine setIntegral_congr_ae₀ hs.nullMeasurableSet ?_
   filter_upwards [(ae_restrict_iff' hs).1 (abs_smul_substitutionTransport (g := g) hs hinj h0)]
     with ξ hξ hξs
@@ -174,7 +175,7 @@ private theorem fourier_substitutionTransport (hs : MeasurableSet s)
 
 /-- **Plancherel's theorem after a substitution of the frequency variable.** Let `s ⊆ ℝ` be
 measurable and `Ψ : ℝ → ℝ` injective and differentiable on `s` with derivative `Ψ'`. If `g` is
-integrable, vanishes off `s`, and has `∫_s ‖g‖² / |Ψ'| < ∞`, then
+integrable, vanishes almost everywhere off `s`, and has `∫_s ‖g‖² / |Ψ'| < ∞`, then
 
 `∫ ‖∫ 𝐞(t Ψ(ξ)) g(ξ) dξ‖² dt = ∫_s ‖g(ξ)‖² / |Ψ'(ξ)| dξ`.
 
@@ -184,7 +185,7 @@ interval of monotonicity of `φ` lets one apply it piecewise to phases that are 
 injective. -/
 theorem lintegral_eNorm_integral_fourierChar_mul_smul_sq [CompleteSpace F]
     (hs : MeasurableSet s) (hΨ : ∀ ξ ∈ s, HasDerivWithinAt Ψ (Ψ' ξ) s ξ)
-    (hinj : InjOn Ψ s) (hg : Integrable g) (hgs : ∀ ξ ∉ s, g ξ = 0)
+    (hinj : InjOn Ψ s) (hg : Integrable g) (hgs : ∀ᵐ ξ, ξ ∉ s → g ξ = 0)
     (hfin : ∫⁻ ξ in s, ‖g ξ‖ₑ ^ 2 / ‖Ψ' ξ‖ₑ ≠ ∞) :
     ∫⁻ t, ‖∫ ξ, 𝐞 (t * Ψ ξ) • g ξ‖ₑ ^ 2 = ∫⁻ ξ in s, ‖g ξ‖ₑ ^ 2 / ‖Ψ' ξ‖ₑ := by
   have h0 := ae_eq_zero_of_deriv_eq_zero hs hΨ hg.aestronglyMeasurable hfin
