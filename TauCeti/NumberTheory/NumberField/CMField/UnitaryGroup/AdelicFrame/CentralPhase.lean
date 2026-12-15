@@ -21,7 +21,12 @@ Consequently multiplication by the coefficient character at `j • β` gives the
 precisely on the Gram fibre at `β` when `j ≠ 0`.
 
 The calculation is the phase computation in `New.Space.Splitting.thetaTerm_radicalCentre_mul`
-in [grh-lean, DescentVanishing.lean][phase], used for Fourier extraction in Weil §8.9(a).
+in [grh-lean, DescentVanishing.lean][phase]. It is the step that extracts the Gram fibre from
+the Fourier coefficient of a theta lift along the centre of a unipotent radical: integrating the
+character `ψ(tr(b (Q[v] − T)))` over the symmetric matrices `b` keeps only the vectors `v` with
+`Q[v] = T`. This is the calculation displayed before Proposition 2.1.1 in Section 2.1 of
+P. Walls, *The theta correspondence, periods of automorphic forms and special values of standard
+automorphic L-functions*, arXiv:1501.01565 (2015), there for symplectic-orthogonal pairs.
 
 [phase]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/Periods/DescentVanishing.lean#L199-L218
 -/
@@ -46,6 +51,26 @@ def centralFramePhase [IsCMField E] [Fintype p] (s : ι → ℤˣ) (j : E)
   GlobalNumberFields.adeleAddChar E
     (algebraMap E 𝔸[E] (2⁻¹ : E) * ((algebraMap E 𝔸[E] (-j * 2) • M) * G).trace)
 
+/-- The central frame phase of any frame `U` unfolded: the standard character of half the trace of
+`(−2 j M)` times the Gram matrix of `U`, assembled from its signed archimedean and its finite
+Gram matrices. -/
+theorem centralFramePhase_def [IsCMField E] [Fintype p] (s : ι → ℤˣ) (j : E)
+    (U : Matrix ι p (InfiniteAdeleRing E) × Matrix ι p 𝔸ᶠ[E]) (M : Matrix p p 𝔸[E]) :
+    centralFramePhase s j U M =
+      let G : Matrix p p 𝔸[E] := (Matrix.prodEquiv p p (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm
+        (U.1ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * U.1, U.2ᴴ * U.2)
+      GlobalNumberFields.adeleAddChar E
+        (algebraMap E 𝔸[E] (2⁻¹ : E) * ((algebraMap E 𝔸[E] (-j * 2) • M) * G).trace) := by
+  simp only [centralFramePhase]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Splitting the entrywise image of a rational matrix in the adelic matrices into its
+archimedean and finite components. -/
+theorem GlobalNumberFields.prodEquiv_map_algebraMap (A : Matrix ι p E) :
+    Matrix.prodEquiv ι p (InfiniteAdeleRing E) 𝔸ᶠ[E] (A.map (algebraMap E 𝔸[E])) =
+      (A.map (algebraMap E (InfiniteAdeleRing E)), A.map (algebraMap E 𝔸ᶠ[E])) :=
+  Prod.ext rfl rfl
+
 namespace FramedHermitianSpace
 
 variable [IsCMField E] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
@@ -56,6 +81,19 @@ def rationalFrameCoords (X : Matrix ι p E) :
   ((V.frame.1 : Matrix ι ι _)⁻¹ * X.map (algebraMap E _),
     (V.frame.2 : Matrix ι ι _)⁻¹ * X.map (algebraMap E _))
 
+/-- The archimedean coordinates of the columns of a rational matrix. -/
+@[simp]
+theorem rationalFrameCoords_fst (X : Matrix ι p E) :
+    (V.rationalFrameCoords X).1 =
+      (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))⁻¹ * X.map (algebraMap E _) := by
+  simp only [rationalFrameCoords]
+
+/-- The finite coordinates of the columns of a rational matrix. -/
+@[simp]
+theorem rationalFrameCoords_snd (X : Matrix ι p E) :
+    (V.rationalFrameCoords X).2 = (V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * X.map (algebraMap E _) := by
+  simp only [rationalFrameCoords]
+
 /-- The two local matrix pairings of families of rational columns assemble to the adelic
 image of their rational pairing. The families may have different numbers of columns. -/
 theorem pairing_rationalFrameCoords (X : Matrix ι p E) (Y : Matrix ι q E) :
@@ -63,15 +101,12 @@ theorem pairing_rationalFrameCoords (X : Matrix ι p E) (Y : Matrix ι q E) :
       ((V.rationalFrameCoords X).1ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
         (V.rationalFrameCoords Y).1, (V.rationalFrameCoords X).2ᴴ * (V.rationalFrameCoords Y).2) =
       (Xᴴ * V.gram * Y).map (algebraMap E 𝔸[E]) := by
-  apply (Matrix.prodEquiv p q (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm_apply_eq.mpr
+  rw [Equiv.symm_apply_eq, GlobalNumberFields.prodEquiv_map_algebraMap]
+  simp only [rationalFrameCoords_fst, rationalFrameCoords_snd]
   refine Prod.ext ?_ ?_
-  · change _ = (Xᴴ * V.gram * Y).map (algebraMap E (InfiniteAdeleRing E))
-    rw [rationalFrameCoords, rationalFrameCoords]
-    exact (conjTranspose_inv_mul_mul_mul_inv_mul V.star_mul_gram_mul_fst _ _).trans
+  · exact (conjTranspose_inv_mul_mul_mul_inv_mul V.star_mul_gram_mul_fst _ _).trans
       (conjTranspose_map_mul_mul algebraMap_star_comm _ _ _)
-  · change _ = (Xᴴ * V.gram * Y).map (algebraMap E 𝔸ᶠ[E])
-    rw [rationalFrameCoords, rationalFrameCoords]
-    simpa only [Matrix.mul_one] using (conjTranspose_inv_mul_mul_mul_inv_mul
+  · simpa only [Matrix.mul_one] using (conjTranspose_inv_mul_mul_mul_inv_mul
       V.star_mul_gram_mul_snd _ _).trans (conjTranspose_map_mul_mul algebraMap_star_comm _ _ _)
 
 /-- The half trace in frame coordinates is the trace character labelled by the negative
@@ -81,8 +116,8 @@ theorem centralFramePhase_rationalFrameCoords [Fintype p] (j : E) (X : Matrix ι
     centralFramePhase s j (V.rationalFrameCoords X) M =
       GlobalNumberFields.adeleAddChar E (((-j • (Xᴴ * V.gram * X)).map (algebraMap E 𝔸[E]) *
         M).trace) := by
-  simp only [centralFramePhase, V.pairing_rationalFrameCoords, Matrix.map_smul' _ _ _ (map_mul _),
-    Matrix.smul_mul, trace_smul, smul_eq_mul]
+  simp only [centralFramePhase_def, V.pairing_rationalFrameCoords,
+    Matrix.map_smul' _ _ _ (map_mul _), Matrix.smul_mul, trace_smul, smul_eq_mul]
   rw [trace_mul_comm M, ← mul_assoc, ← map_mul]
   have h : (2⁻¹ : E) * (-j * 2) = -j := by ring
   rw [h]
