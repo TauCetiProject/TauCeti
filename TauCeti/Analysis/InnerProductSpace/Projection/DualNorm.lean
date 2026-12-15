@@ -67,8 +67,9 @@ theorem iSup_inner_inter_sphere (L : Submodule ℝ F) [L.HasOrthogonalProjection
       ⟨fun ⟨u, hu, hs⟩ ↦ by simp_all⟩
     simp
   set p := L.orthogonalProjectionOnto g
-  have hinner : ∀ u ∈ L, ⟪g, u⟫ = ⟪(p : F), u⟫ := fun u hu ↦
-    (inner_orthogonalProjectionOnto_eq_of_mem_right ⟨u, hu⟩ g).symm
+  have hinner : ∀ u ∈ L, ⟪g, u⟫ = ⟪(p : F), u⟫ := fun u hu ↦ by
+    simpa only [coe_inner] using
+      (inner_orthogonalProjectionOnto_eq_of_mem_right (⟨u, hu⟩ : L) g).symm
   -- A unit vector of `L` where the supremum is attained.
   obtain ⟨u₀, hu₀L, hu₀⟩ : ∃ u₀ ∈ L, ‖u₀‖ = 1 ∧ ⟪g, u₀⟫ = ‖p‖ := by
     by_cases hp : p = 0
