@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
 # Product identities for the Dedekind eta function

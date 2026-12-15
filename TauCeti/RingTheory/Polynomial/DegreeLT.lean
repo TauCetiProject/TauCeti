@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.DegreeLT
+public import Mathlib.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import Mathlib.Tactic.LinearCombination
 
@@ -34,8 +35,12 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.mem_degreeLT_natDegree_iff`: membership in `R[X]_(g.natDegree)` is `degree < degree`.
 * `Polynomial.mem_degreeLT_succ_iff_natDegree_le`: membership in `R[X]_(n + 1)` is
   `natDegree ≤ n`.
+* `Polynomial.mem_degreeLT_iff_natDegree_lt`: membership in `R[X]_n` for positive `n` is
+  `natDegree < n`.
 * `Polynomial.modByMonic_mem_degreeLT`, `Polynomial.divByMonic_mem_degreeLT`: where `%ₘ` and `/ₘ`
   land.
+* `Polynomial.coeff_modByMonic_eq_sum`: below the degree bound `n`, the coefficients of `p %ₘ g`
+  are those of `p` combined with those of the remainders `X ^ l %ₘ g`, `l < n`.
 * `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.Monic.divByMonic_mul_add`: division with
   remainder reads off `g * v + u`.
 * `Polynomial.divByMonic_divByMonic`: dividing by a monic `p` and then by `q` is dividing by
@@ -103,6 +108,22 @@ theorem mem_degreeLT_natDegree_iff (hg : g ≠ 0) :
 theorem mem_degreeLT_succ_iff_natDegree_le {n : ℕ} {p : R[X]} :
     p ∈ degreeLT R (n + 1) ↔ p.natDegree ≤ n := by
   rw [degreeLT_succ_eq_degreeLE, mem_degreeLE, natDegree_le_iff_degree_le]
+
+/-- Differentiation lowers the degree bound by one, including the zero polynomial. -/
+theorem derivative_mem_degreeLT {n : ℕ} {p : R[X]} (hp : p ∈ degreeLT R (n + 1)) :
+    p.derivative ∈ degreeLT R n := by
+  by_cases h : p = 0
+  · simp [h]
+  exact mem_degreeLT.2 ((degree_derivative_lt h).trans_le
+    ((degree_eq_natDegree h).trans_le
+      (by exact_mod_cast mem_degreeLT_succ_iff_natDegree_le.1 hp)))
+
+/-- For a positive cutoff, membership in `degreeLT` is equivalent to a strict
+bound on the natural degree. -/
+theorem mem_degreeLT_iff_natDegree_lt {n : ℕ} {p : R[X]} (hn : n ≠ 0) :
+    p ∈ degreeLT R n ↔ p.natDegree < n := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact mem_degreeLT_succ_iff_natDegree_le.trans Nat.lt_succ_iff.symm
 
 /-- A linear map vanishes on polynomials of degree below `n` exactly when it vanishes
 on the powers `X ^ i` with `i < n`. -/
@@ -273,6 +294,17 @@ theorem modByMonic_mem_degreeLT (hg : g.Monic) (q : R[X]) :
     q %ₘ g ∈ degreeLT R g.natDegree := by
   nontriviality R
   exact (mem_degreeLT_natDegree_iff hg.ne_zero).mpr (degree_modByMonic_lt q hg)
+
+/-- The coefficients of the remainder modulo `g` of a polynomial `p` of degree below `n` combine
+the coefficients of `p` with those of the remainders of the monomials `X ^ l`, `l < n`. -/
+theorem coeff_modByMonic_eq_sum {n : ℕ} {p : R[X]} (hp : p ∈ degreeLT R n) (j : ℕ) :
+    (p %ₘ g).coeff j = ∑ l ∈ Finset.range n, p.coeff l * (X ^ l %ₘ g).coeff j := by
+  have h := congrArg Subtype.val ((degreeLT.basis R n).sum_repr ⟨p, hp⟩)
+  simp only [degreeLT.basis_repr, degreeLT.basis_val, Submodule.coe_sum,
+    Submodule.coe_smul] at h
+  conv_lhs => rw [← h]
+  rw [← modByMonicHom_apply, map_sum, finsetSum_coeff, Finset.sum_range]
+  simp
 
 theorem Monic.divByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
     (g * v + u) /ₘ g = v + u /ₘ g := by

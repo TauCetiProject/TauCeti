@@ -33,8 +33,9 @@ the single-valued part of `E₁` and `ln z` its branching.
 * `TauCeti.differentiable_expIntegralEin`, `TauCeti.hasDerivAt_expIntegralEin`,
   `TauCeti.hasDerivAt_expIntegralEin_zero`: `Ein` is entire, with `Ein′(z) = (1 − e^{−z})/z` for
   `z ≠ 0` and `Ein′(0) = 1`.
-* `TauCeti.expIntegralEin_conj`, `TauCeti.expIntegralEin_ofReal`: `Ein(conj z)` is the conjugate of
-  `Ein(z)`, and `Ein` is real on the real axis.
+* `TauCeti.expIntegralEin_conj`, `TauCeti.expIntegralEin_ofReal`,
+  `TauCeti.ofReal_re_expIntegralEin`: `Ein(conj z)` is the conjugate of `Ein(z)`, and `Ein` is real
+  on the real axis.
 * `TauCeti.expIntegralE_one`: `E₁(z) = Ein(z) − ln z − γ` on `slitPlane` (DLMF 6.2.4).
 * `TauCeti.expIntegralELog_one`: `E₁(e^w) = Ein(e^w) − w − γ` on the logarithmic plane
   (DLMF 6.4.1), with `TauCeti.expIntegralELog_one_add_pi_mul_I` and
@@ -123,6 +124,16 @@ theorem intervalIntegrable_one_sub_exp_neg_mul_div (z : ℂ) :
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
   exact norm_one_sub_exp_neg_mul_div_le z hs.1.le hs.2
 
+/-- A linear combination of two `Ein` integrands integrates to the same combination of values of
+`Ein`. -/
+theorem integral_add_expIntegralEin (a b c d : ℂ) :
+    ∫ s in (0 : ℝ)..1, (c * ((1 - cexp (-(a * s))) / s) + d * ((1 - cexp (-(b * s))) / s)) =
+      c * expIntegralEin a + d * expIntegralEin b := by
+  rw [intervalIntegral.integral_add ((intervalIntegrable_one_sub_exp_neg_mul_div a).const_mul c)
+    ((intervalIntegrable_one_sub_exp_neg_mul_div b).const_mul d),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, expIntegralEin_def,
+    expIntegralEin_def]
+
 /-! ### The power series -/
 
 /-- **DLMF 6.6.4**: `Ein(z) = ∑_{n ≥ 1} (−1)^{n−1} zⁿ/(n! n)` for every `z`, written with
@@ -201,6 +212,22 @@ theorem hasDerivAt_expIntegralEin_zero : HasDerivAt expIntegralEin 1 0 := by
   simp only [zero_mul, neg_zero, Complex.exp_zero, intervalIntegral.integral_const, sub_zero,
     one_smul]
 
+/-- `Ein(cz)` has derivative `(1 − e^{−cz})/z` at `z ≠ 0`. -/
+theorem hasDerivAt_expIntegralEin_mul (c : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    HasDerivAt (fun z ↦ expIntegralEin (c * z)) ((1 - cexp (-(c * z))) / z) z := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simpa using hasDerivAt_const z (expIntegralEin 0)
+  refine ((hasDerivAt_expIntegralEin (mul_ne_zero hc hz)).comp z
+    (hasDerivAt_const_mul c)).congr_deriv ?_
+  field_simp
+
+/-- `Ein(cz)` has derivative `c` at `0`. -/
+theorem hasDerivAt_expIntegralEin_mul_zero (c : ℂ) :
+    HasDerivAt (fun z ↦ expIntegralEin (c * z)) c 0 := by
+  have h := hasDerivAt_expIntegralEin_zero
+  rw [← mul_zero c] at h
+  exact (h.comp (0 : ℂ) (hasDerivAt_const_mul c)).congr_deriv (one_mul c)
+
 /-- `Ein′(z) = (1 − e^{−z})/z` for `z ≠ 0`. -/
 @[simp]
 theorem deriv_expIntegralEin {z : ℂ} (hz : z ≠ 0) :
@@ -234,6 +261,10 @@ theorem expIntegralEin_ofReal (x : ℝ) :
 @[simp]
 theorem expIntegralEin_ofReal_im (x : ℝ) : (expIntegralEin x).im = 0 := by
   rw [expIntegralEin_ofReal, Complex.ofReal_im]
+
+/-- `Ein(x)` is the real number `(Ein(x)).re` for real `x`. -/
+theorem ofReal_re_expIntegralEin (x : ℝ) : ((expIntegralEin x).re : ℂ) = expIntegralEin x := by
+  rw [expIntegralEin_ofReal, Complex.ofReal_re]
 
 /-! ### The exponential integral `E₁` -/
 

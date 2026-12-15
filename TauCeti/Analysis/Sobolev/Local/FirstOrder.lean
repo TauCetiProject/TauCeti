@@ -28,8 +28,9 @@ itself locally `Lᵖ` on `Ω`.
 The definition applies to actual functions without quotienting by almost-everywhere equality and
 imposes no global integrability condition on `Ω`. Completeness of `F` is not a typeclass argument
 on `MemW1pLoc`; it is carried by `HasWeakFDerivOn` and recovered by
-`TauCeti.MemW1pLoc.completeSpace`. Comparison with `TauCeti.W1p` and with the planar order-one class
-`TauCeti.MemWkpLoc p Ω 1` lives in `TauCeti.Analysis.Sobolev.Local.W1p`, and counterexamples and
+`TauCeti.MemW1pLoc.completeSpace`. Comparison with `TauCeti.W1p` lives in
+`TauCeti.Analysis.Sobolev.Local.W1p`, and the identification with the order-one class
+`TauCeti.MemWkpLoc p Ω 1` is in `TauCeti.Analysis.Sobolev.Local.Iterated`. Counterexamples and
 sharpness checks live in `TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples`.
 
 ## Main results
