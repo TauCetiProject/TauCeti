@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Complex.Taylor.Basic
@@ -22,10 +23,11 @@ Let `K` be a subring of `ℂ`, let `c n ∈ K` be bounded and let `n ≤ e n`. T
 
   `P(x) = ∏_{n ≥ 0} (1 - c n * x ^ e n)`
 
-converges near `0` and is analytic there, and its Taylor coefficients at `0` lie in `K`. Indeed
-the partial products are polynomials with coefficients in `K`, they converge locally uniformly
-near `0`, and the coefficient of `xᵏ` of the partial products stops changing once the factors
-have degree greater than `k`. So this eventual coefficient is the Taylor coefficient of `P`
+converges locally uniformly on the open unit disc and is analytic there, and its Taylor
+coefficients at `0` lie in `K`. Indeed the partial products are polynomials with coefficients in
+`K`, they converge locally uniformly on the disc, and the coefficient of `xᵏ` of the partial
+products stops changing once the factors have degree greater than `k`. So this eventual
+coefficient is the Taylor coefficient of `P`
 (`TendstoLocallyUniformlyOn.taylorSeries_eq_of_eventually_coeff_eq`). No closedness of `K` and
 no inverses are needed: each Taylor coefficient of `P` is a coefficient of one partial product.
 
@@ -35,7 +37,7 @@ roots of unity; see `TauCeti/NumberTheory/ModularForms/QExpansion/Product.lean`.
 ## Main results
 
 * `TauCeti.hasProdLocallyUniformlyOn_ball_one_sub_mul_pow`: the product converges locally
-  uniformly on the disc of radius `1 / 2`.
+  uniformly on the open unit disc.
 * `TauCeti.analyticOnNhd_tprod_one_sub_mul_pow`: `P` is analytic on that disc.
 * `TauCeti.analyticAt_tprod_one_sub_mul_pow`: `P` is analytic at `0`.
 * `TauCeti.iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_mem`: the Taylor coefficients of `P`
@@ -69,42 +71,38 @@ private theorem coeff_partialProd_eq (hcK : ∀ n, c n ∈ K) (he : ∀ n, n ≤
   | base => rfl
   | succ M hkM ih =>
     have hlt : ¬ e M ≤ k := by have := he M; omega
-    rw [← ih, partialProd, Finset.prod_range_succ, ← partialProd, mul_sub, mul_one, coeff_sub,
-      mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
-    simp [hlt]
+    rw [← ih]
+    simp [partialProd, Finset.prod_range_succ, mul_sub, ← mul_assoc, coeff_mul_X_pow', hlt]
 
-/-- **The product `∏ (1 - c n * x ^ e n)` converges locally uniformly on the disc of radius
-`1 / 2`** when `c` is bounded and `n ≤ e n`. Compare
-`TauCeti.hasProdLocallyUniformlyOn_one_sub_mul_pow` for the `q`-Pochhammer products
-`∏ (1 - a * q ^ n)`. -/
+/-- **The product `∏ (1 - c n * x ^ e n)` converges locally uniformly on the open unit disc**
+when `c` is bounded and `n ≤ e n`. Compare `TauCeti.hasProdLocallyUniformlyOn_one_sub_mul_pow`
+for the `q`-Pochhammer products `∏ (1 - a * q ^ n)`. -/
 theorem hasProdLocallyUniformlyOn_ball_one_sub_mul_pow (hc : ∀ n, ‖c n‖ ≤ B)
     (he : ∀ n, n ≤ e n) :
     HasProdLocallyUniformlyOn (fun n x ↦ 1 - c n * x ^ e n)
-      (fun x ↦ ∏' n, (1 - c n * x ^ e n)) (Metric.ball 0 (1 / 2)) := by
-  have h := Summable.hasProdLocallyUniformlyOn_nat_one_add
-    (f := fun n (x : ℂ) ↦ -(c n * x ^ e n)) (Metric.isOpen_ball (x := 0) (ε := 1 / 2))
-    (summable_geometric_two.mul_left B)
-    (Eventually.of_forall fun n x hx ↦ ?_) fun n ↦ by fun_prop
-  · simpa only [← sub_eq_add_neg] using h
-  · have hx : ‖x‖ ≤ 1 / 2 := (mem_ball_zero_iff.mp hx).le
-    rw [norm_neg, norm_mul, norm_pow, one_div]
-    exact mul_le_mul (hc n) ((pow_le_pow_left₀ (norm_nonneg x) (by simpa using hx) _).trans
-      (pow_le_pow_of_le_one (by positivity) (by norm_num) (he n))) (by positivity)
-      ((norm_nonneg _).trans (hc n))
+      (fun x ↦ ∏' n, (1 - c n * x ^ e n)) (Metric.ball 0 1) := by
+  simp_rw [sub_eq_add_neg]
+  refine hasProdLocallyUniformlyOn_of_forall_compact Metric.isOpen_ball fun S hS1 hS ↦ ?_
+  obtain ⟨ρ, ⟨hρ₀, hρ₁⟩, hSρ⟩ := exists_pos_lt_subset_ball one_pos hS.isClosed hS1
+  refine ((summable_geometric_of_lt_one hρ₀.le hρ₁).mul_left B).hasProdUniformlyOn_nat_one_add
+    hS (.of_forall fun n x hx ↦ ?_) fun n ↦ by fun_prop
+  have hx : ‖x‖ ≤ ρ := (mem_ball_zero_iff.mp (hSρ hx)).le
+  rw [norm_neg, norm_mul, norm_pow]
+  exact mul_le_mul (hc n) ((pow_le_pow_left₀ (norm_nonneg x) hx _).trans
+    (pow_le_pow_of_le_one hρ₀.le hρ₁.le (he n))) (by positivity) ((norm_nonneg _).trans (hc n))
 
-/-- The partial products converge to the product locally uniformly on the disc of radius
-`1 / 2`. -/
+/-- The partial products converge to the product locally uniformly on the open unit disc. -/
 private theorem tendstoLocallyUniformlyOn_eval_partialProd (hcK : ∀ n, c n ∈ K)
     (hc : ∀ n, ‖c n‖ ≤ B) (he : ∀ n, n ≤ e n) :
     TendstoLocallyUniformlyOn (fun M x ↦ ((partialProd hcK e M).map K.subtype).eval x)
-      (fun x ↦ ∏' n, (1 - c n * x ^ e n)) atTop (Metric.ball 0 (1 / 2)) := by
+      (fun x ↦ ∏' n, (1 - c n * x ^ e n)) atTop (Metric.ball 0 1) := by
   simpa only [eval_map_partialProd] using
     (hasProdLocallyUniformlyOn_ball_one_sub_mul_pow hc he).tendstoLocallyUniformlyOn_finsetRange
 
-/-- **The product `∏ (1 - c n * x ^ e n)` is analytic on the disc of radius `1 / 2`** when `c` is
-bounded and `n ≤ e n`. -/
+/-- **The product `∏ (1 - c n * x ^ e n)` is analytic on the open unit disc** when `c` is bounded
+and `n ≤ e n`. -/
 theorem analyticOnNhd_tprod_one_sub_mul_pow (hc : ∀ n, ‖c n‖ ≤ B) (he : ∀ n, n ≤ e n) :
-    AnalyticOnNhd ℂ (fun x ↦ ∏' n, (1 - c n * x ^ e n)) (Metric.ball 0 (1 / 2)) :=
+    AnalyticOnNhd ℂ (fun x ↦ ∏' n, (1 - c n * x ^ e n)) (Metric.ball 0 1) :=
   (hasProdLocallyUniformlyOn_ball_one_sub_mul_pow hc he).tendstoLocallyUniformlyOn_finsetRange
     |>.differentiableOn (Eventually.of_forall fun _ ↦ by fun_prop) Metric.isOpen_ball
     |>.analyticOnNhd Metric.isOpen_ball

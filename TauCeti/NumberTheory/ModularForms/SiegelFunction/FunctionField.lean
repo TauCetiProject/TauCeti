@@ -257,12 +257,9 @@ private theorem laurentQExpansion_siegelFunction_div_pow_mem [NeZero N] {K : Sub
     UpperHalfPlane.laurentQExpansion_of_analyticAt hP₂]
   -- every factor has its coefficients in `ℚ(ζ_N)`
   have hXK : ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) ∈
-      TauCeti.LaurentSeries.coeffSubfield K :=
-    TauCeti.LaurentSeries.coe_mem_coeffSubfield.mpr fun n ↦ by
-      rw [PowerSeries.coeff_X]
-      split_ifs
-      · exact K.one_mem
-      · exact K.zero_mem
+      TauCeti.LaurentSeries.coeffSubfield K := by
+    rw [PowerSeries.coe_X, TauCeti.LaurentSeries.single_mem_coeffSubfield]
+    exact K.one_mem
   have hζK : ζ ∈ K := hK _ (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).pow_eq_one
   exact mul_mem (TauCeti.LaurentSeries.C_mem_coeffSubfield.mpr (zpow_mem hζK _))
     (mul_mem (zpow_mem hXK _) (pow_mem (mul_mem hP₁K hP₂K) _))
