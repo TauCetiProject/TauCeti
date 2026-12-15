@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Complex.SingularityAnalysis.DeltaDomain
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
@@ -30,9 +31,9 @@ The proof is Cauchy's estimate on discs whose radius is a fixed multiple of the 
 center to the vertex `1`. For `z ∈ Δ(φ', R)` near `1` the closed disc of radius `c |1 - z|` about
 `z` lies in `Δ(φ, R)`, and on it `|1 - w|` is between `|1 - z| / 2` and `2 |1 - z|`
 (`TauCeti.exists_pos_eventually_forall_mem_closedBall_mem_deltaDomain`). Under `w ↦ 1 - w`,
-and since `|arg (-x)| = π - |arg x|`, the points of `Δ(φ', R)` go to the sector
-`|arg w| ≤ π - φ'`, and a point `u ≠ 1` with `‖u‖ < R` lies in `Δ(φ, R)` once `1 - u` is in the
-sector `|arg w| < π - φ`. So this is the sector statement
+and since `|arg (-x)| = π - |arg x|` (`Complex.abs_arg_neg`), the points of `Δ(φ', R)` go to
+the sector `|arg w| ≤ π - φ'`, and a point `u ≠ 1` with `‖u‖ < R` lies in `Δ(φ, R)` once `1 - u`
+is in the sector `|arg w| < π - φ`. So this is the sector statement
 `TauCeti.exists_pos_forall_mem_closedBall_abs_arg_lt` together with a radial bound.
 
 This is the vertex-at-a-point counterpart of Ritt's theorem on sectors at infinity,
@@ -68,23 +69,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {φ φ' R A : �
 
 namespace TauCeti
 
-/-- For `x ≠ 0`, the angle of `-x` with the positive real axis is the supplement of that of `x`:
-`|arg (-x)| = π - |arg x|`. -/
-private theorem abs_arg_neg {x : ℂ} (hx : x ≠ 0) : |arg (-x)| = π - |arg x| := by
-  rcases lt_trichotomy x.im 0 with hi | hi | hi
-  · rw [arg_neg_eq_arg_add_pi_of_im_neg hi, abs_of_neg (arg_neg_iff.2 hi),
-      abs_of_nonneg (by linarith [neg_pi_lt_arg x])]
-    ring
-  · have hre : x.re ≠ 0 := fun h ↦ hx (Complex.ext h hi)
-    rcases hre.lt_or_gt with hr | hr
-    · rw [arg_neg_eq_arg_sub_pi_iff.2 (Or.inr ⟨hi, hr⟩), arg_eq_pi_iff.2 ⟨hr, hi⟩]
-      simp [abs_of_pos Real.pi_pos]
-    · rw [arg_neg_eq_arg_add_pi_iff.2 (Or.inr ⟨hi, hr⟩), arg_eq_zero_iff.2 ⟨hr.le, hi⟩]
-      simp [abs_of_pos Real.pi_pos]
-  · rw [arg_neg_eq_arg_sub_pi_of_im_pos hi, abs_of_nonpos (by linarith [arg_le_pi x]),
-      abs_of_nonneg (arg_nonneg_iff.2 hi.le)]
-    ring
-
 /-- **Discs in a Δ-domain.** For `φ < φ'` and `1 < R` there is `c > 0` such that, for
 `z → 1` in the narrower Δ-domain `Δ(φ', R)`, the closed disc of radius `c |1 - z|` about `z` lies
 in `Δ(φ, R)`, and on it `|1 - u|` is between `|1 - z| / 2` and `2 |1 - z|`. -/
@@ -100,7 +84,7 @@ theorem exists_pos_eventually_forall_mem_closedBall_mem_deltaDomain (hφφ' : φ
     nhdsWithin_le_nhds (ball_mem_nhds (1 : ℂ) (by linarith : 0 < (R - 1) / 2))]
     with z hz hzR u hu
   obtain ⟨-, hz1, hzarg⟩ := mem_deltaDomain.1 hz
-  rw [← neg_sub, abs_arg_neg (sub_ne_zero.2 (Ne.symm hz1))] at hzarg
+  rw [← neg_sub, Complex.abs_arg_neg (sub_ne_zero.2 (Ne.symm hz1))] at hzarg
   rw [mem_closedBall, ← dist_sub_left 1] at hu
   obtain ⟨harg, h1, h2⟩ := h (1 - z) (by linarith) (1 - u) hu
   have hz0 : 0 < ‖1 - z‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hz1))
@@ -110,7 +94,7 @@ theorem exists_pos_eventually_forall_mem_closedBall_mem_deltaDomain (hφφ' : φ
     have h3 := norm_sub_le 1 (1 - u)
     rw [sub_sub_cancel, norm_one] at h3
     linarith
-  · rw [← neg_sub, abs_arg_neg hu1]
+  · rw [← neg_sub, Complex.abs_arg_neg hu1]
     linarith
 
 /-- **Cauchy's estimate in a Δ-domain.** For `φ < φ'` and `1 < R` there is `K > 0` such that every

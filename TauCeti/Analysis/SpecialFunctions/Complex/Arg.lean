@@ -127,6 +127,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_sub_arg_neg_mul_im`, `Complex.arg_sub_arg_neg_mul_abs_im`: off the real axis the
   branches `arg z` and `arg (-z)` differ by `π` with the sign of `im z`, written without a case
   split as `(arg z - arg (-z)) im z = π |im z|` and `(arg z - arg (-z)) |im z| = π im z`.
+* `Complex.abs_arg_neg`: for `x ≠ 0`, `|arg (-x)| = π - |arg x|`.
 * `Complex.arg_one_div_one_sub_pos`, `Complex.arg_one_sub_one_div_of_im_pos`,
   `Complex.arg_add_arg_one_div_one_sub_lt_pi`: for `0 < z.im`, the angles of the triangle
   `0, 1, z` are `arg z`, `arg (1 / (1 - z))` and `arg (1 - 1 / z) = π - arg z - arg (1 / (1 - z))`,
@@ -719,6 +720,23 @@ theorem arg_sub_arg_neg_mul_abs_im (z : ℂ) : (arg z - arg (-z)) * |z.im| = π 
     ring
   · simp [h]
   · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
+    ring
+
+/-- For `x ≠ 0`, the angle of `-x` with the positive real axis is the supplement of that of `x`:
+`|arg (-x)| = π - |arg x|`. -/
+theorem abs_arg_neg {x : ℂ} (hx : x ≠ 0) : |arg (-x)| = π - |arg x| := by
+  rcases lt_trichotomy x.im 0 with hi | hi | hi
+  · rw [arg_neg_eq_arg_add_pi_of_im_neg hi, abs_of_neg (arg_neg_iff.2 hi),
+      abs_of_nonneg (by linarith [neg_pi_lt_arg x])]
+    ring
+  · have hre : x.re ≠ 0 := fun h ↦ hx (Complex.ext h hi)
+    rcases hre.lt_or_gt with hr | hr
+    · rw [arg_neg_eq_arg_sub_pi_iff.2 (Or.inr ⟨hi, hr⟩), arg_eq_pi_iff.2 ⟨hr, hi⟩]
+      simp [abs_of_pos Real.pi_pos]
+    · rw [arg_neg_eq_arg_add_pi_iff.2 (Or.inr ⟨hi, hr⟩), arg_eq_zero_iff.2 ⟨hr.le, hi⟩]
+      simp [abs_of_pos Real.pi_pos]
+  · rw [arg_neg_eq_arg_sub_pi_of_im_pos hi, abs_of_nonpos (by linarith [arg_le_pi x]),
+      abs_of_nonneg (arg_nonneg_iff.2 hi.le)]
     ring
 
 /-- For `z` in the open upper half-plane, the angle `arg (1 / (1 - z))` at `1` of the triangle
