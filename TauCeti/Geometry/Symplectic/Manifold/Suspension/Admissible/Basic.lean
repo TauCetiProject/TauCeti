@@ -363,6 +363,17 @@ private theorem blockEndomorphism_add_smul_add_smul
     timeCovector_circleField, timeCovector_suspensionField]
   module
 
+/-- Taking the vertical block recovers the original endomorphism of the vertical space. -/
+private theorem verticalBlock_blockEndomorphism :
+    (verticalProj φ q).codRestrict _ (verticalProj_mem q) ∘L blockEndomorphism q A ∘L
+      (suspensionVerticalSubspace φ q).subtypeL = A := by
+  refine ContinuousLinearMap.ext fun v ↦ Subtype.ext ?_
+  have hv : blockEndomorphism q A v = (A v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) := by
+    simpa only [neg_zero, zero_smul, add_zero] using
+      blockEndomorphism_add_smul_add_smul q A v.property 0 0
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_codRestrict_apply,
+    Submodule.subtypeL_apply, hv, verticalProj_of_mem (A v).property]
+
 private theorem blockEndomorphism_comp_self (hA : A.comp A = -ContinuousLinearMap.id ℝ _) :
     (blockEndomorphism q A).comp (blockEndomorphism q A) = -ContinuousLinearMap.id ℝ _ := by
   ext1 ξ
@@ -682,9 +693,9 @@ private theorem verticalBlockSection_blockSection
       fun q : UnitAddCircle × SmoothMappingTorus φ ↦
         suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) :
     verticalBlockSection φ (blockSection φ S) = S :=
-  ContMDiffSection.ext fun q ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext <| by
-    rw [verticalBlockSection_apply_coe, blockSection_apply_of_mem S q v.property]
-    exact verticalProj_of_mem (S q v).property
+  ContMDiffSection.ext fun q ↦ by
+    simp only [verticalBlockSection, ContMDiffSection.map_apply, blockSection_apply,
+      verticalBlock_blockEndomorphism]
 
 /-- **The block sections are the sections of block form.** A `C^n` section `B` of the tangent
 endomorphism bundle of `X_φ` is the block section of a `C^n` section of the endomorphism bundle
@@ -983,11 +994,7 @@ theorem contMDiff_blockAlmostComplexStructure_family_iff
   -- Restrict the smooth family back to the vertical bundle.
   refine (contMDiff_totalSpace_verticalBlock.comp hB).congr fun p ↦ ?_
   congr 1
-  have h := congrArg (fun S ↦ S p.2) (verticalBlockSection_blockSection
-    (φ := φ) (n := ⊤) ⟨fun q ↦ J p.1 q, hJ p.1⟩)
-  simp only [verticalBlockSection, ContMDiffSection.map_apply, blockSection_apply] at h
-  simp only [blockAlmostComplexStructure_toEndomorphism_apply]
-  exact h.symm
+  simp only [blockAlmostComplexStructure_toEndomorphism_apply, verticalBlock_blockEndomorphism]
 
 end Family
 
