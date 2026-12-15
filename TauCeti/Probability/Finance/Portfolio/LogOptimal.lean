@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Convex.StdSimplex.DotProduct
-import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Log-optimal portfolios and the Kuhn-Tucker conditions
@@ -229,7 +228,7 @@ theorem integral_div_dotProduct (hXm : AEMeasurable X P) (hX : ∀ᵐ ω ∂P, �
 theorem integrable_dotProduct_div (hXm : AEMeasurable X P) (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j)
     (hscore : ∀ j, score P X b j ≠ ∞) (b' : ι → ℝ) :
     Integrable (fun ω ↦ b' ⬝ᵥ X ω / b ⬝ᵥ X ω) P := by
-  simp_rw [dotProduct_div_eq_sum b']
+  simp_rw [dotProduct, Finset.sum_div, mul_div_assoc]
   exact integrable_finsetSum _ fun j _ ↦
     (integrable_div_dotProduct hXm hX (hscore j)).const_mul (b' j)
 
@@ -238,7 +237,7 @@ theorem integrable_dotProduct_div (hXm : AEMeasurable X P) (hX : ∀ᵐ ω ∂P,
 theorem integral_dotProduct_div (hXm : AEMeasurable X P) (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j)
     (hscore : ∀ j, score P X b j ≠ ∞) (b' : ι → ℝ) :
     ∫ ω, b' ⬝ᵥ X ω / b ⬝ᵥ X ω ∂P = ∑ j, b' j * (score P X b j).toReal := by
-  simp_rw [dotProduct_div_eq_sum b']
+  simp_rw [dotProduct, Finset.sum_div, mul_div_assoc]
   rw [integral_finsetSum _ fun j _ ↦
     (integrable_div_dotProduct hXm hX (hscore j)).const_mul (b' j)]
   simp only [integral_const_mul, integral_div_dotProduct hXm hX (hscore _)]

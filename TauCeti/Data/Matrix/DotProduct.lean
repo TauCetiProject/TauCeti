@@ -97,8 +97,6 @@ linearly ordered commutative ring yields the entrywise bound
   `p` of total weight `1`, the second moment `∑_j p_j ‖y_j - a‖²` of points about `a` is the
   variance about the mean `∑_j p_j y_j` plus the squared distance of the mean from `a`, hence at
   least the variance.
-* `TauCeti.dotProduct_div_eq_sum`: the pairing `v ⬝ᵥ w` divided by `c` is the `v`-weighted sum
-  of the entries `w i / c`.
 * `TauCeti.dotProduct_ite_eq_zero_of_single_weight`: if a coefficient vector of a single weight
   pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
@@ -416,11 +414,6 @@ theorem sum_mul_dotProduct_sub_sum_smul_le {ι k R : Type*} [Fintype ι] [Fintyp
       ∑ j, p j * ((y j - a) ⬝ᵥ (y j - a)) := by
   rw [sum_mul_dotProduct_sub_eq p y hp a]
   exact le_add_of_nonneg_right (Fintype.sum_nonneg fun i ↦ mul_self_nonneg _)
-
-/-- The pairing `v ⬝ᵥ w` divided by `c` is the `v`-weighted sum of the entries `w i / c`. -/
-theorem dotProduct_div_eq_sum {ι R : Type*} [Fintype ι] [DivisionSemiring R] (v w : ι → R)
-    (c : R) : v ⬝ᵥ w / c = ∑ i, v i * (w i / c) := by
-  simp only [dotProduct, div_eq_mul_inv, Finset.sum_mul, mul_assoc]
 
 /-- Let `a` be a coefficient vector of a single weight `w` (`a d = 0` unless `u d = w`). If the
 combination of the `y d` with coefficients `a` vanishes, then so does its part of every weight
