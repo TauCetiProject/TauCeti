@@ -33,11 +33,17 @@ pairs `(a, b)` with `a < b` suffice (`TauCeti.sum_symmetric_pairs`); there are
 * `Matrix.card_le_choose_of_isUnit_hadamard_self`: the absolute bound. If a square matrix `A`
   has rank at most `d` and its entrywise square is invertible, then `A` has at most
   `(d + 1).choose 2` rows.
+* `Matrix.two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose`: if `α ↦ A diag(α) Aᵀ` is
+  injective, then `A` has at most `rk A (rk A + 1) / 2` columns.
 
 ## References
 
 * A. E. Brouwer, A. M. Cohen, A. Neumaier, *Distance-Regular Graphs*, Ergebnisse der Mathematik
   und ihrer Grenzgebiete (3) 18, Springer, 1989, Theorem 2.3.3, p. 51.
+* F. K. Bell, P. Rowlinson, *On the multiplicities of graph eigenvalues*, Bull. London Math. Soc.
+  35 (2003) 401–408.
+* D. Cvetković, P. Rowlinson, S. Simić, *Spectral Generalizations of Line Graphs*, Cambridge
+  University Press, 2004, Theorem 5.3.1.
 -/
 
 public section
@@ -104,26 +110,25 @@ section Injective
 
 open Finset
 
-variable {m n K : Type*} [Finite m] [Fintype n] [DecidableEq n] [Field K]
+variable {m n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 
-/-- **The rank bound for an injective congruence by diagonal matrices.** If `α ↦ A diag(α) Aᵀ`
-is injective, then `2 |n| ≤ rk A (rk A + 1)`. The proof applies
-`Matrix.two_mul_rank_hadamard_self_le` to the matrix of sums of two rows of `A`, whose
-entrywise square recovers `A diag(α) Aᵀ` after division by `2`; this is why `2 ≠ 0` is assumed,
-and the finiteness of `m` makes that matrix a product with `A`. -/
+/-- **The rank bound for an injective congruence by diagonal matrices** (Bell–Rowlinson). If
+`α ↦ A diag(α) Aᵀ` is injective, then `2 |n| ≤ rk A (rk A + 1)`. -/
 theorem two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose (A : Matrix m n K)
     (h2 : (2 : K) ≠ 0) (h : ∀ α : n → K, A * diagonal α * Aᵀ = 0 → α = 0) :
     2 * Fintype.card n ≤ A.rank * (A.rank + 1) := by
+  -- Apply `two_mul_rank_hadamard_self_le` to the matrix `B` of sums of two rows of `A`: the
+  -- entrywise square of `B` recovers `A diag(α) Aᵀ` after division by `2`.
   classical
-  have := Fintype.ofFinite m
   let B : Matrix (m × m) n K := of fun p u ↦ A p.1 u + A p.2 u
   have hBA : B.rank ≤ A.rank := by
-    have : B = (of fun (p : m × m) k ↦
-        (if k = p.1 then (1 : K) else 0) + if k = p.2 then 1 else 0) * A := by
-      ext p u
-      simp [B, Matrix.mul_apply, add_mul, sum_add_distrib]
-    rw [this]
-    exact rank_mul_le_right _ _
+    let Φ : (m → K) →ₗ[K] (m × m → K) :=
+      LinearMap.funLeft K K Prod.fst + LinearMap.funLeft K K Prod.snd
+    have : B.mulVecLin = Φ ∘ₗ A.mulVecLin := by
+      ext v p
+      simp [B, Φ, mulVec, dotProduct, Pi.single_apply]
+    rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin, this, LinearMap.range_comp]
+    exact Submodule.finrank_map_le _ _
   have hN : ∀ (α : n → K) i j, (A * diagonal α * Aᵀ) i j = ∑ u, A i u * α u * A j u := by
     intro α i j
     simp only [Matrix.mul_apply (M := A * diagonal α), mul_diagonal, transpose_apply]

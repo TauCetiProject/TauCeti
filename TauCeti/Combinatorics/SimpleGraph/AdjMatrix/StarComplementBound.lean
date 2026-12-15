@@ -80,10 +80,7 @@ private theorem eq_one_and_degree_eq_one_of_sum_neighborFinset {V : Type*} [Fint
     (h1 : ∀ u, ∑ v ∈ G.neighborFinset u, α v = -θ ^ 2 * α u)
     (h2 : ∀ u, ∑ v ∈ G.neighborFinset u, α v ^ 2 = θ * α u ^ 2) :
     θ = 1 ∧ ∀ u, α u ≠ 0 → G.degree u = 1 := by
-  obtain ⟨j, hj⟩ : ∃ j, α j ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hα (funext h)
+  obtain ⟨j, hj⟩ : ∃ j, α j ≠ 0 := Function.ne_iff.1 hα
   have hS : 0 < ∑ u, α u ^ 2 := lt_of_lt_of_le (by positivity)
     (single_le_sum (fun i _ => sq_nonneg (α i)) (mem_univ j))
   have hdeg : ∀ u, α u ≠ 0 → (1 : ℝ) ≤ G.degree u := by
@@ -129,10 +126,7 @@ private theorem eq_one_and_exists_isolated_edge {V : Type*} [Fintype V] (G : Sim
     (h2 : ∀ u, ∑ v ∈ G.neighborFinset u, α v ^ 2 = θ * α u ^ 2) :
     θ = 1 ∧ ∃ a b, G.Adj a b ∧ (∀ x, G.Adj a x → x = b) ∧ (∀ x, G.Adj b x → x = a) := by
   classical
-  obtain ⟨j, hj⟩ : ∃ j, α j ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hα (funext h)
+  obtain ⟨j, hj⟩ : ∃ j, α j ≠ 0 := Function.ne_iff.1 hα
   obtain ⟨hθ1, hdeg⟩ := eq_one_and_degree_eq_one_of_sum_neighborFinset G hα hθ h1 h2
   obtain ⟨b, hb⟩ := card_eq_one.1 ((G.card_neighborFinset_eq_degree j).trans (hdeg j hj))
   have hjb : G.Adj j b := by

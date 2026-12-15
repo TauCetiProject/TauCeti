@@ -217,6 +217,7 @@ theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
 
 /-- A graph with no edge between `s` and `sᶜ` is the disjoint union of the subgraphs induced on
 `s` and on `sᶜ`. -/
+@[expose, simps!]
 def Iso.sumInduceCompl (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
     (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) : G.induce s ⊕g G.induce sᶜ ≃g G :=
   ⟨Equiv.Set.sumCompl s, by
@@ -227,6 +228,7 @@ def Iso.sumInduceCompl (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)
     · simp⟩
 
 /-- A disjoint union with a graph on an empty vertex type is isomorphic to the first graph. -/
+@[expose, simps!]
 def Iso.sumEmpty [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) : G ⊕g H ≃g G :=
   ⟨Equiv.sumEmpty V W, by
     rintro (a | a) (b | b)
