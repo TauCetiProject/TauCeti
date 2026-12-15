@@ -38,7 +38,7 @@ space: its dimension plus the number `n` of vertices is the number `m` of edges 
 `c` of connected components. Over a field the rank of `B` is therefore `n - c`. Over a field the
 range of `Bᵀ`, the cut space, is the orthogonal complement of the cycle space for the dot product;
 this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`. The cut vectors `Bᵀ 𝟙_S` lie
-in the cut space, so they are orthogonal to the cycle space.
+in the cut space (`LinearMap.mem_range_self`), so they are orthogonal to the cycle space.
 
 ## Main definitions
 
@@ -62,8 +62,6 @@ in the cut space, so they are orthogonal to the cycle space.
 * `SimpleGraph.rank_orientedIncMatrix`: over a field, `B` has rank `n - c`.
 * `SimpleGraph.mem_range_transpose_orientedIncMatrix_iff`: over a field, the range of `Bᵀ` (the
   cut space) consists of the vectors orthogonal to the kernel of `B` (the cycle space).
-* `Set.transpose_orientedIncMatrix_mulVec_indicator_mem_range`: the cut vector `Bᵀ 𝟙_S` lies in
-  the range of `Bᵀ`.
 
 ## References
 
@@ -329,12 +327,5 @@ theorem mem_range_transpose_orientedIncMatrix_iff [Fintype V] [Fintype O.carrier
     f ∈ LinearMap.range (G.orientedIncMatrix O K)ᵀ.mulVecLin ↔
       ∀ g ∈ LinearMap.ker (G.orientedIncMatrix O K).mulVecLin, f ⬝ᵥ g = 0 :=
   mem_range_mulVecLin_transpose_iff _ f
-
-/-- The cut vector `Bᵀ 𝟙_S` of a vertex set `S` lies in the cut space, the range of `Bᵀ`. -/
-theorem _root_.Set.transpose_orientedIncMatrix_mulVec_indicator_mem_range [Fintype V]
-    {R : Type*} [CommRing R] (S : Set V) :
-    (G.orientedIncMatrix O R)ᵀ *ᵥ S.indicator 1 ∈
-      LinearMap.range (G.orientedIncMatrix O R)ᵀ.mulVecLin :=
-  LinearMap.mem_range_self _ _
 
 end SimpleGraph
