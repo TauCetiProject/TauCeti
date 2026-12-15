@@ -14,10 +14,11 @@ import TauCeti.Topology.Order.Cadlag.Jumps
 # Separability of the Skorokhod space
 
 For a separable pseudometric space `E`, the càdlàg paths `ℝ≥0 → E` contain a countable family
-that is dense for the Ethier–Kurtz J1 distance `TauCeti.Cadlag.j1EDist`: the step paths with
-finitely many jumps, at times of a countable dense subset of `ℝ≥0`, with values in a countable
-dense subset of `E`. Completeness of `E` is not needed. This is the separability half of the
-statement that the Skorokhod space of a complete separable metric space is Polish.
+that is dense for the Ethier–Kurtz J1 distance `TauCeti.Cadlag.j1EDist`. The proof builds this
+family from the step paths with finitely many jumps, at times of a countable dense subset of
+`ℝ≥0`, with values in a countable dense subset of `E`; the theorem itself only asserts that a
+countable dense family exists. Completeness of `E` is not needed. This is the separability half
+of the statement that the Skorokhod space of a complete separable metric space is Polish.
 
 A path `x` is approximated as follows. Billingsley's partition lemma cuts `[0, T + 1]` into
 finitely many cells on which `x` varies little; a time change of small log-slope moves the cut
@@ -29,8 +30,8 @@ and its image, and these stopping times have small total length.
 ## Main declarations
 
 * `TauCeti.Cadlag.exists_countable_forall_exists_j1EDist_lt`: a countable family of càdlàg paths
-  is dense for `j1EDist`. Its members are the step paths `TauCeti.Cadlag.finStepPath` of
-  `TauCeti.Probability.Process.SkorokhodSpace.StepPath`.
+  is dense for `j1EDist`. The proof takes the family to consist of step paths
+  `TauCeti.Cadlag.finStepPath` of `TauCeti.Probability.Process.SkorokhodSpace.StepPath`.
 
 ## References
 
