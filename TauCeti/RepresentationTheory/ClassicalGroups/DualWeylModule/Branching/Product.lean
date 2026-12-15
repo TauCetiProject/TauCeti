@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.P
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.PosSemidef.Kronecker
-import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.IntegralMap
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Integrality
@@ -22,7 +22,7 @@ import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns.B
 /-!
 # Multi-place integral branching matrices with norm bounds and uniqueness
 
-This file assembles `TauCeti.DualWeylModule.exists_int_branchingMatrix`,
+This file assembles `TauCeti.DualWeylModule.exists_int_branchingMatrix_poly`,
 `TauCeti.DualWeylModule.exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul`,
 `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_le_mul_of_branchVector`, and
 `TauCeti.DualWeylModule.exists_eq_smul_kroneckerPi_of_prodSchurRep_glBlockSucc_equivariant` into
@@ -161,67 +161,14 @@ private theorem exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul_lt {N : ℕ} {γ
       (Nat.sub_lt hNpos one_pos)
   let e := BoundedSSYT.fullColumnsEquiv hκ₀'N hκ₀N hκ₀_full
   refine ⟨c, hc_pos, fun L hL ↦ hc_le L (hcard.trans_le hL), η' ∘ e, ?_⟩
-  have hG : gramMatrix ℤ N κ₀ *ᵥ (η' ∘ e) = (gramMatrix ℤ N κ₀' *ᵥ η') ∘ e := by
-    ext T; rw [gramMatrix_eq_submatrix hκ₀'N hκ₀N hκ₀_full]
-    simp only [mulVec, dotProduct, submatrix_apply, Function.comp_apply]
-    exact e.sum_comp (fun x ↦ gramMatrix ℤ N κ₀' (e T) x * η' x)
-  have hpoly : gramPoly ℤ N κ₀ hκ₀N (η' ∘ e) =
-      mvPolynomialMinor ℤ id (Fin.castLE le_rfl) ^ d * gramPoly ℤ N κ₀' hκ₀'N η' := by
-    rw [gramPoly_apply, gramPoly_apply, hG, Finset.mul_sum, ← e.sum_comp]
-    refine Finset.sum_congr rfl fun T _ ↦ ?_
-    rw [bideterminant_ssytFilling_eq_pow_mul hκ₀'N hκ₀N hκ₀_full le_rfl T, Function.comp_apply,
-      mul_smul_comm]
+  classical
+  have hpoly := gramPoly_submatrix_schurMatrix_mulVec (R := ℤ) hκ₀'N hκ₀N hκ₀_full le_rfl
+    (1 : Matrix (Fin N) (Fin N) ℤ) η'
+  simp only [submatrix_mulVec_equiv, Equiv.symm_symm, schurMatrix_one, one_mulVec, Function.comp_id,
+    transpose_one, mvPolynomialMulLeft_one, AlgHom.id_apply] at hpoly
   rw [hpoly, hη', mul_smul_comm, ← mul_left_comm,
     ← fullColumnsEquiv_highestWeight hκ'N hκ hκ_full,
     ← bideterminant_ssytFilling_eq_pow_mul hκ'N hκ hκ_full le_rfl]
-
-/-- Descending the top-covector identity from `ULift.{u} ℂ` to `ℂ : Type 0`. -/
-private theorem sum_smul_bideterminant_complex_of_ulift.{u} {N : ℕ} {γ κ ν κ₀ : YoungDiagram}
-    (hγ : γ.colLen 0 ≤ N) (hκ : κ.colLen 0 ≤ N) (hκ₀N : κ₀.colLen 0 ≤ N) (hνN : ν.colLen 0 ≤ N)
-    {c : ℤ} {B : Matrix (BoundedSSYT N κ₀) (BoundedSSYT (N + 1) ν) ℤ}
-    (hB_top : ∑ U, ((gramMatrix (ULift.{u} ℂ) N κ₀ *ᵥ
-          evalVector κ₀ hκ₀N (1 : Matrix (Fin N) (Fin N) (ULift.{u} ℂ))) ᵥ*
-        B.map (Int.castRingHom (ULift.{u} ℂ))) U •
-        bideterminant (ULift.{u} ℂ) ν hνN (ssytFilling U) =
-      (c : ULift.{u} ℂ) • branchVector (ULift.{u} ℂ) (hγ.trans (Nat.le_succ N)) hκ hγ hκ) :
-    ∑ U, ((gramMatrix ℂ N κ₀ *ᵥ evalVector κ₀ hκ₀N (1 : Matrix (Fin N) (Fin N) ℂ)) ᵥ*
-        B.map (Int.castRingHom ℂ)) U • bideterminant ℂ ν hνN (ssytFilling U) =
-      (c : ℂ) • branchVector ℂ (hγ.trans (Nat.le_succ N)) hκ hγ hκ := by
-  let φ : ULift.{u} ℂ →+* ℂ := ULift.ringEquiv.toRingHom
-  have h := congrArg (MvPolynomial.map φ) hB_top
-  simp only [map_sum, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.map_C, map_bideterminant,
-    map_branchVector, map_intCast] at h
-  simp only [MvPolynomial.smul_eq_C_mul, map_intCast]
-  refine (Finset.sum_congr rfl fun U _ ↦ ?_).symm.trans h
-  congr 2
-  have h1 : ((1 : Matrix (Fin N) (Fin N) (ULift.{u} ℂ)).map φ) = 1 :=
-    Matrix.map_one φ (map_zero _) (map_one _)
-  have hev : evalVector κ₀ hκ₀N (1 : Matrix (Fin N) (Fin N) ℂ) =
-      φ ∘ evalVector κ₀ hκ₀N (1 : Matrix (Fin N) (Fin N) (ULift.{u} ℂ)) := by
-    rw [← h1, evalVector_map]
-  rw [← Matrix.map_map_intCastRingHom φ B, ← gramMatrix_map φ, hev]
-  simp only [Matrix.vecMul, Matrix.mulVec, dotProduct, Matrix.map_apply, map_sum, map_mul,
-    Function.comp_apply]
-
-/-- Descending `blockSucc`-equivariance from `ULift.{u} ℂ` to `ℂ : Type 0`. -/
-private theorem mul_schurMatrix_blockSucc_complex_of_ulift.{u} {N : ℕ} {γ ν κ₀ : YoungDiagram}
-    {B : Matrix (BoundedSSYT N κ₀) (BoundedSSYT (N + 1) ν) ℤ}
-    (hB_eq : ∀ (g : Matrix (Fin N) (Fin N) (ULift.{u} ℂ)) (s : ULift.{u} ℂ),
-      B.map (Int.castRingHom (ULift.{u} ℂ)) *
-          schurMatrix ν (diagonal (Fin.snoc 1 s) * blockSucc g) =
-        s ^ γ.rowLen 0 • (schurMatrix κ₀ g * B.map (Int.castRingHom (ULift.{u} ℂ))))
-    (g : Matrix (Fin N) (Fin N) ℂ) :
-    B.map (Int.castRingHom ℂ) * schurMatrix ν (blockSucc g) =
-      schurMatrix κ₀ g * B.map (Int.castRingHom ℂ) := by
-  let φ : ULift.{u} ℂ →+* ℂ := ULift.ringEquiv.toRingHom
-  have hup := hB_eq (g.map ULift.ringEquiv.symm.toRingHom) 1
-  rw [one_pow, one_smul] at hup
-  have hℂ := congrArg (Matrix.map · φ) hup
-  have hback : (g.map ULift.ringEquiv.symm.toRingHom).map φ = g := by ext i j; simp [φ]
-  have hsnoc : Fin.snoc (α := fun _ : Fin (N + 1) ↦ ℂ) 1 1 = 1 := Fin.snoc_init_self 1
-  simpa only [Matrix.map_mul, Matrix.map_map_intCastRingHom, ← schurMatrix_map,
-    Matrix.map_diagonal_snoc_one, Matrix.map_blockSucc, hback, map_one, hsnoc,
-    Matrix.diagonal_one', Matrix.one_mul] using hℂ
 
 /-- **Single-place integral branching matrix with Gram norm bound.** Given `ν = γ + κ` and
 `κ₀ = γ.dropRows 1 + κ` with `γ.colLen 0 ≤ N`, `κ.colLen 0 ≤ N`, and all columns of `κ` of height
@@ -259,13 +206,24 @@ theorem exists_int_branchingMatrix_with_normBound.{u} {N : ℕ} {γ κ ν κ₀ 
     | zero => exact Fin.elim0 a
     | succ n => cases a using Fin.cases with
       | zero => simp
-      | succ i => simp [finRotate_symm_apply, Fin.val_sub_one_of_ne_zero (Fin.succ_ne_zero i)]
+      | succ i => simp
   obtain ⟨c, hc_pos, hc_le, η, hη⟩ :=
     exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul_lt hκ₀ hγ hκ hκ₀N hq (finRotate N).symm hσ
-  obtain ⟨B, hB_top, hB_eq⟩ := exists_int_branchingMatrix.{u} le_rfl hν hγ hκ hκ₀N hνN hη
-  have hB_top_C := sum_smul_bideterminant_complex_of_ulift hγ hκ hκ₀N hνN (hB_top (ULift.{u} ℂ))
-  have hB_eq_u (u : unitaryGroup (Fin N) ℂ) :=
-    mul_schurMatrix_blockSucc_complex_of_ulift (γ := γ) (hB_eq (ULift.{u} ℂ)) u
+  -- Use the polynomial witness directly so the same `B` specializes to both `ℂ : Type 0` and
+  -- arbitrary `T : Type u` without `ULift` transport (`exists_int_branchingMatrix.{u}` is
+  -- single-universe).
+  obtain ⟨B, hB_poly⟩ := exists_int_branchingMatrix_poly le_rfl hν hγ hκ hκ₀N hνN hη
+  have hB_top_C := sum_smul_bideterminant_eq_smul_branchVector_of_poly
+    (T := ℂ) le_rfl hγ hκ hκ₀N hνN hB_poly
+  have hB_eq (T : Type u) [CommRing T] (g : Matrix (Fin N) (Fin N) T) (s : T) :=
+    mul_schurMatrix_diagonal_snoc_blockSucc_of_poly le_rfl hγ hκ hκ₀N hνN hB_poly g s
+  have hB_eq_u (u : unitaryGroup (Fin N) ℂ) :
+      B.map (Int.castRingHom ℂ) * schurMatrix ν (blockSucc (u : Matrix (Fin N) (Fin N) ℂ)) =
+        schurMatrix κ₀ (u : Matrix (Fin N) (Fin N) ℂ) * B.map (Int.castRingHom ℂ) := by
+    have h := mul_schurMatrix_diagonal_snoc_blockSucc_of_poly
+      le_rfl hγ hκ hκ₀N hνN hB_poly (u : Matrix (Fin N) (Fin N) ℂ) 1
+    have hsnoc : Fin.snoc (α := fun _ : Fin (N + 1) ↦ ℂ) 1 1 = 1 := Fin.snoc_init_self 1
+    simpa only [hsnoc, Matrix.diagonal_one', Matrix.one_mul, one_pow, one_smul] using h
   refine ⟨c, B, hc_pos, hc_le, ?_, hB_eq, hB_eq_u, ?_⟩
   · intro h0
     rw [h0] at hB_top_C
@@ -292,11 +250,8 @@ variable {Φ : Type*} [Fintype Φ]
 private theorem prod_sq_le_pow_cube_sq {c : Φ → ℤ} {a : Φ → ℕ} {L : ℕ}
     (hc_nonneg : ∀ τ, 0 ≤ c τ) (hc_le : ∀ τ, c τ ≤ ((a τ : ℤ) ^ a τ) ^ 3) (hL : ∑ τ, a τ ≤ L) :
     (∏ τ, (c τ : ℝ) ^ 2) ≤ (((L : ℝ) ^ L) ^ 3) ^ 2 := by
-  have h2 : ∏ τ, a τ ^ a τ ≤ L ^ L := by
-    have hsum : ∏ τ, a τ ^ a τ ≤ (∑ τ, a τ) ^ ∑ τ, a τ := Finset.prod_pow_self_le_sum_pow_sum univ a
-    rcases Nat.eq_zero_or_pos L with rfl | hLpos
-    · simpa [Nat.eq_zero_of_le_zero hL] using hsum
-    · exact hsum.trans <| (Nat.pow_le_pow_left hL _).trans (Nat.pow_le_pow_right hLpos hL)
+  have h2 : ∏ τ, a τ ^ a τ ≤ L ^ L :=
+    (Finset.prod_pow_self_le_sum_pow_sum univ a).trans (Nat.pow_self_mono hL)
   have hpow : ∏ τ, (c τ).toNat ≤ (L ^ L) ^ 3 :=
     (Finset.prod_le_prod fun τ _ ↦ Int.toNat_le.mpr (by exact_mod_cast hc_le τ)).trans
       ((Finset.prod_pow _ 3 _).le.trans (Nat.pow_le_pow_left h2 3))
@@ -399,8 +354,8 @@ theorem exists_int_prodBranchingMatrix.{u} [DecidableEq Φ] {N : Φ → ℕ} {γ
     rw [map_kroneckerPi]
     refine exists_eq_smul_kroneckerPi_of_prodSchurRep_glBlockSucc_equivariant
       (fun τ ↦ (B τ).map (Int.castRingHom ℂ)) hB_ne (fun τ u ↦ ?_) T hT
-    simp only [coe_schurRep_apply, coe_glBlockSucc, det_glBlockSucc, Matrix.mul_smul,
-      Matrix.smul_mul]
+    simp only [coe_schurRep_apply, coe_glBlockSucc, det_glBlockSucc, Unitary.val_toUnits_apply,
+      Matrix.mul_smul, Matrix.smul_mul]
     exact congrArg _ (hB_eq_u τ u)
 
 end MultiPlace
