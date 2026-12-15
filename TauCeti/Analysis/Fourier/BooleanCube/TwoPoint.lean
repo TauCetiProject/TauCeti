@@ -14,7 +14,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Convex.Majorization
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -37,8 +39,11 @@ hypercontractive inequality on the cube, and the base of its proof by induction 
 
 * `TauCeti.cubeNorm_add_mul_walsh_singleton`: on a cube of any dimension, the norm of
   `a + b χ` for the Walsh character `χ` of one coordinate is `twoPointNorm p a b`.
+* `TauCeti.twoPointNorm_le_twoPointNorm`: monotonicity of `twoPointNorm` in `p > 0`.
 * `TauCeti.mul_add_mul_le_twoPointNorm_mul_twoPointNorm`: Hölder's inequality for two points.
 * `TauCeti.twoPointNorm_mul_le`: **Bonami's two-point inequality**.
+* `TauCeti.mul_add_mul_mul_le_twoPointNorm_mul_twoPointNorm`: the two-function two-point
+  hypercontractive inequality.
 
 ## Implementation notes
 
@@ -111,6 +116,13 @@ lemma twoPointNorm_mul_mul {p : ℝ} (hp : p ≠ 0) (c a b : ℝ) :
 @[simp] lemma twoPointNorm_abs_abs (p a b : ℝ) : twoPointNorm p |a| |b| = twoPointNorm p a b := by
   rcases abs_choice a with ha | ha <;> rcases abs_choice b with hb | hb <;> simp [ha, hb]
 
+/-- The two-point norm of the function taking values `u₀` and `u₁` at the two points. -/
+lemma twoPointNorm_add_div_two_sub_div_two (p u₀ u₁ : ℝ) :
+    twoPointNorm p ((u₀ + u₁) / 2) ((u₀ - u₁) / 2) = ((|u₀| ^ p + |u₁| ^ p) / 2) ^ p⁻¹ := by
+  have hadd : (u₀ + u₁) / 2 + (u₀ - u₁) / 2 = u₀ := by ring
+  have hsub : (u₀ + u₁) / 2 - (u₀ - u₁) / 2 = u₁ := by ring
+  rw [twoPointNorm_def, hadd, hsub]
+
 /-- On a cube of any dimension, the norm of `a + b χ` for the Walsh character `χ` of a single
 coordinate is the two-point norm: the other coordinates average out. -/
 lemma cubeNorm_add_mul_walsh_singleton {ι : Type*} [Fintype ι] [DecidableEq ι] (p a b : ℝ)
@@ -121,6 +133,13 @@ lemma cubeNorm_add_mul_walsh_singleton {ι : Type*} [Fintype ι] [DecidableEq ι
     rcases walsh_eq_one_or_eq_neg_one {i} x with hx | hx <;> rw [hx] <;> ring_nf
   simp [cubeNorm_def, h, Finset.expect_add_distrib, ← Finset.mul_expect, expect_walsh,
     twoPointNorm_def]
+
+/-- **Monotonicity in the exponent.** For `0 < p ≤ q`, `twoPointNorm p a b ≤ twoPointNorm q a b`. -/
+lemma twoPointNorm_le_twoPointNorm {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) (a b : ℝ) :
+    twoPointNorm p a b ≤ twoPointNorm q a b := by
+  rw [← cubeNorm_add_mul_walsh_singleton (ι := Unit) p a b (),
+    ← cubeNorm_add_mul_walsh_singleton (ι := Unit) q a b ()]
+  exact cubeNorm_le_cubeNorm hp hpq _
 
 /-- **Hölder's inequality** for two points: for conjugate exponents `p` and `p'`, the mean
 `a * c + b * d` of the product of `a + b x` and `c + d x` is at most the product of their norms. -/
@@ -137,12 +156,12 @@ theorem mul_add_mul_le_twoPointNorm_mul_twoPointNorm {p p' : ℝ} (h : p.HolderC
 /-! ### Exponents at most `2` -/
 
 /-- The hypotheses of the two-point inequality force `1 ≤ p`. -/
-private lemma one_le_of_sq_mul_le {p q ρ : ℝ} (hq : 1 ≤ q) (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) :
+lemma one_le_of_sq_mul_le {p q ρ : ℝ} (hq : 1 ≤ q) (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) :
     1 ≤ p := by
   linarith [mul_nonneg (sq_nonneg ρ) (sub_nonneg.2 hq)]
 
 /-- The noise parameter of the two-point inequality satisfies `|ρ| ≤ 1`. -/
-private lemma abs_le_one_of_sq_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
+lemma abs_le_one_of_sq_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
     (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) : |ρ| ≤ 1 := by
   rw [← sq_le_one_iff_abs_le_one]
   nlinarith
@@ -344,35 +363,26 @@ private lemma twoPointNorm_mul_le_of_holderConjugate {p p' q q' ρ : ℝ}
   · rw [← hL]
     exact twoPointNorm_nonneg _ _ _
   set L := twoPointNorm q a (ρ * b)
-  -- The function `g t = sign t * |t| ^ (q - 1)` attains equality in Hölder's inequality between
-  -- `L^q` and `L^q'`: `t * g t = |t| ^ q` and `|g t| ^ q' = |t| ^ q`.
-  have hg (t : ℝ) : t * (SignType.sign t * |t| ^ (q - 1)) = |t| ^ q ∧
-      |(SignType.sign t : ℝ) * |t| ^ (q - 1)| ^ q' = |t| ^ q := by
-    rcases eq_or_ne t 0 with rfl | ht
-    · simp [zero_rpow hqq'.ne_zero, zero_rpow hqq'.sub_one_ne_zero, zero_rpow hqq'.symm.ne_zero]
-    have hs : |(SignType.sign t : ℝ)| = 1 := by rcases ht.lt_or_gt with ht | ht <;> simp [ht]
-    refine ⟨?_, ?_⟩
-    · rw [← mul_assoc, mul_comm t, sign_mul_self,
-        ← rpow_one_add' (abs_nonneg t) (by simpa using hqq'.ne_zero), add_sub_cancel]
-    · rw [abs_mul, hs, one_mul, abs_of_nonneg (rpow_nonneg (abs_nonneg t) _),
-        ← rpow_mul (abs_nonneg t), hqq'.sub_one_mul_conj]
-  -- Test against the function `c + d x` with values `g u` and `g v`, where `u` and `v` are the
-  -- values of `a + ρ b x`.
+  -- Test against the dual extremizer `c + d x` with values `|u| ^ (q - 1) * sign u` and
+  -- `|v| ^ (q - 1) * sign v`, where `u` and `v` are the values of `a + ρ b x`.
   set u := a + ρ * b
   set v := a - ρ * b
-  obtain ⟨hu₁, hu₂⟩ := hg u
-  obtain ⟨hv₁, hv₂⟩ := hg v
-  set c := (SignType.sign u * |u| ^ (q - 1) + SignType.sign v * |v| ^ (q - 1)) / 2
-  set d := (SignType.sign u * |u| ^ (q - 1) - SignType.sign v * |v| ^ (q - 1)) / 2
+  set gu := |u| ^ (q - 1) * Real.sign u
+  set gv := |v| ^ (q - 1) * Real.sign v
+  set c := (gu + gv) / 2
+  set d := (gu - gv) / 2
   have hLq : L ^ q = (|u| ^ q + |v| ^ q) / 2 := rpow_inv_rpow (by positivity) hqq'.ne_zero
-  have hexp : q * q'⁻¹ = q - 1 := by
-    rw [← hqq'.one_sub_inv, mul_sub, mul_one, mul_inv_cancel₀ hqq'.ne_zero]
   have hdual : twoPointNorm q' c d = L ^ (q - 1) := by
-    rw [twoPointNorm_def, show c + d = SignType.sign u * |u| ^ (q - 1) by ring,
-      show c - d = SignType.sign v * |v| ^ (q - 1) by ring, hu₂, hv₂, ← hLq, ← rpow_mul hL.le, hexp]
+    simp only [c, d, twoPointNorm_add_div_two_sub_div_two, gu, gv,
+      abs_abs_rpow_mul_sign hqq'.sub_one_ne_zero, ← rpow_mul (abs_nonneg _),
+      hqq'.sub_one_mul_conj]
+    rw [← hLq, ← rpow_mul hL.le, ← div_eq_mul_inv, hqq'.div_conj_eq_sub_one]
   have key : L ^ (q - 1) * L ≤ L ^ (q - 1) * twoPointNorm p a b := by
     calc L ^ (q - 1) * L = a * c + b * (ρ * d) := by
-          rw [← rpow_add_one hL.ne', sub_add_cancel, hLq, ← hu₁, ← hv₁]
+          rw [← rpow_add_one hL.ne', sub_add_cancel, hLq,
+            ← abs_rpow_sub_one_mul_sign_mul hqq'.ne_zero u,
+            ← abs_rpow_sub_one_mul_sign_mul hqq'.ne_zero v]
+          simp only [u, v, c, d, gu, gv]
           ring
       _ ≤ twoPointNorm p a b * twoPointNorm p' c (ρ * d) :=
           mul_add_mul_le_twoPointNorm_mul_twoPointNorm hpp' a b c (ρ * d)
@@ -435,5 +445,49 @@ theorem twoPointNorm_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
     _ ≤ twoPointNorm 2 a (τ * b) := twoPointNorm_mul_le_of_two_le le_rfl hq₂ hσ a (τ * b)
     _ ≤ twoPointNorm p a b :=
         twoPointNorm_mul_le_of_le_two hp₂ le_rfl one_lt_two (by rw [hτ]; linarith) a b
+
+/-- **Two-function Bonami two-point inequality.** For `0 ≤ r`, `0 ≤ s`, `|ρ| ≤ 1`, and
+`ρ ^ 2 ≤ r * s`,
+`a * c + ρ * b * d ≤ twoPointNorm (1 + r) a b * twoPointNorm (1 + s) c d`. -/
+theorem mul_add_mul_mul_le_twoPointNorm_mul_twoPointNorm {r s ρ : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s)
+    (hρ₁ : |ρ| ≤ 1) (hρ : ρ ^ 2 ≤ r * s) (a b c d : ℝ) :
+    a * c + ρ * b * d ≤ twoPointNorm (1 + r) a b * twoPointNorm (1 + s) c d := by
+  have hpos {r' : ℝ} (hr' : 0 < r') (hrs' : r' * s ≤ 1) (hρ' : ρ ^ 2 ≤ r' * s) :
+      a * c + ρ * b * d ≤ twoPointNorm (1 + r') a b * twoPointNorm (1 + s) c d := by
+    set p := 1 + r'
+    have hp : 1 < p := by linarith
+    set q := Real.conjExponent p
+    have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent hp
+    have hqsub : q - 1 = r'⁻¹ := by
+      simpa only [p, add_sub_cancel_left] using Real.conjExponent_sub_one hp
+    have hsq : 1 + s ≤ q := by
+      rwa [← le_sub_iff_add_le', hqsub, ← one_div, le_div_iff₀' hr']
+    have hρq : ρ ^ 2 * (q - 1) ≤ (1 + s) - 1 := by
+      rwa [hqsub, add_sub_cancel_left, mul_inv_le_iff₀' hr']
+    rw [mul_comm ρ b, mul_assoc b ρ d]
+    exact (mul_add_mul_le_twoPointNorm_mul_twoPointNorm hpq a b c (ρ * d)).trans
+      (mul_le_mul_of_nonneg_left (twoPointNorm_mul_le hsq hpq.symm.lt hρq c d)
+        (twoPointNorm_nonneg _ _ _))
+  rcases hr.eq_or_lt with rfl | hrpos
+  · have hρ0 : ρ = 0 := by nlinarith [sq_nonneg ρ]
+    have h1 (x y : ℝ) : |x| ≤ twoPointNorm 1 x y := by
+      simpa only [zero_mul, twoPointNorm_zero_right two_ne_zero] using
+        twoPointNorm_mul_le one_le_two one_lt_two (ρ := 0) (by norm_num) x y
+    rw [hρ0, zero_mul, zero_mul, add_zero, add_zero]
+    calc a * c ≤ |a| * |c| := (le_abs_self _).trans_eq (abs_mul _ _)
+      _ ≤ twoPointNorm 1 a b * twoPointNorm 1 c d :=
+          mul_le_mul (h1 a b) (h1 c d) (abs_nonneg _) (twoPointNorm_nonneg _ _ _)
+      _ ≤ twoPointNorm 1 a b * twoPointNorm (1 + s) c d :=
+          mul_le_mul_of_nonneg_left (twoPointNorm_le_twoPointNorm one_pos (by linarith) c d)
+            (twoPointNorm_nonneg _ _ _)
+  rcases le_or_gt (r * s) 1 with hrs | hrs
+  · exact hpos hrpos hrs hρ
+  · have hspos : 0 < s := pos_of_mul_pos_right (zero_lt_one.trans hrs) hrpos.le
+    have hinv_le : s⁻¹ ≤ r := (inv_le_iff_one_le_mul₀ hspos).2 hrs.le
+    have hρsq : ρ ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one ρ).2 hρ₁
+    exact (hpos (inv_pos.2 hspos) (by rw [inv_mul_cancel₀ hspos.ne'])
+      (by rwa [inv_mul_cancel₀ hspos.ne'])).trans
+      (mul_le_mul_of_nonneg_right (twoPointNorm_le_twoPointNorm (by positivity) (by linarith) a b)
+        (twoPointNorm_nonneg _ _ _))
 
 end TauCeti

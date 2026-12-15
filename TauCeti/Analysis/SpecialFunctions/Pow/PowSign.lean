@@ -20,7 +20,9 @@ is `sgn(c) |c| ^ w`: it keeps the direction of `c` and replaces its length by th
 Thorin's analytic family `sgn(f) |f| ^ w` through `f`, used to prove the Riesz–Thorin theorem.
 
 On the real line the signed powers `|x|^r sgn(x)^j` are at most `|x|^r` in absolute value
-(`TauCeti.abs_abs_rpow_mul_sign_pow_le`). For all real `r` and `x`,
+(`TauCeti.abs_abs_rpow_mul_sign_pow_le`), and for `r ≠ 0` the signed power `|x| ^ r * sign x` has
+absolute value `|x| ^ r` (`Real.abs_abs_rpow_mul_sign`) while `|x| ^ (r - 1) * sign x * x = |x| ^ r`
+(`Real.abs_rpow_sub_one_mul_sign_mul`). For all real `r` and `x`,
 `|x| ^ (r - 2) x = |x| ^ (r - 1) sgn(x)` (`Real.abs_rpow_sub_two_mul_eq_mul_sign`). For `p > 1`,
 where `|x| ^ p` is differentiable everywhere, this turns Mathlib's derivative `p |x| ^ (p - 2) x`
 of `|x| ^ p` (`hasDerivAt_abs_rpow`) into the signed power `p |x| ^ (p - 1) sgn(x)`.
@@ -42,6 +44,22 @@ theorem abs_rpow_sub_two_mul_eq_mul_sign (r x : ℝ) :
   · -- `Real.rpow_add_one` peels a factor `|x|` off an exponent of the form `a + 1`, so the
     -- exponent `r - 1` is first written in that form, as `(r - 2) + 1`.
     rw [show r - 1 = r - 2 + 1 by ring, rpow_add_one (abs_pos.2 hx).ne', mul_assoc, abs_mul_sign]
+
+/-- For `r ≠ 0`, multiplying the signed power `|x| ^ (r - 1) * sign x` by `x` recovers `|x| ^ r`. -/
+theorem abs_rpow_sub_one_mul_sign_mul {r : ℝ} (hr : r ≠ 0) (x : ℝ) :
+    |x| ^ (r - 1) * sign x * x = |x| ^ r := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [zero_rpow hr]
+  · have hmul : sign x * x = |x| := by
+      rw [← abs_of_nonneg (sign_mul_nonneg x), abs_mul, abs_sign_of_ne_zero hx, one_mul]
+    rw [mul_assoc, hmul, ← rpow_add_one (abs_pos.2 hx).ne', sub_add_cancel]
+
+/-- For `r ≠ 0`, the signed power `|x| ^ r * sign x` has absolute value `|x| ^ r`. -/
+theorem abs_abs_rpow_mul_sign {r : ℝ} (hr : r ≠ 0) (x : ℝ) :
+    |(|x| ^ r * sign x)| = |x| ^ r := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [zero_rpow hr]
+  · rw [abs_mul, abs_of_nonneg (rpow_nonneg (abs_nonneg x) r), abs_sign_of_ne_zero hx, mul_one]
 
 end Real
 

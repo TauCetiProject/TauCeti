@@ -44,6 +44,9 @@ are self-adjoint. For `|ρ| ≤ 1` they contract every `L^p` norm with `1 ≤ p`
   the identity, `noise 0 f` is the constant mean of `f`, and `noise (-1) f x = f (x + 1)`.
 * `TauCeti.noise_neg_left`: `noise (-ρ) f x = noise ρ f (x + 1)`.
 * `TauCeti.noise_of_isEmpty`: on the cube of dimension `0`, `noise ρ` is the identity.
+* `TauCeti.noise_comp_equiv`: coordinate reindexing commutes with `noise ρ`.
+* `TauCeti.noise_finSucc`, `TauCeti.expect_mul_noise_finSucc`: coordinate factorization of `noise ρ`
+  and its inner product on `Fin (n + 1) → ZMod 2`.
 * `TauCeti.expect_mul_noise_comm`: `noise ρ` is self-adjoint for the uniform measure.
 * `TauCeti.cubeNorm_noise_le_of_abs_le_one`: for `|ρ| ≤ 1` and `1 ≤ p`, `noise ρ` does not
   increase the `L^p` norm.
@@ -232,6 +235,49 @@ theorem noise_of_isEmpty [IsEmpty ι] (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
   refine walshCoeff_injective (funext fun S ↦ ?_)
   rw [walshCoeff_noise, S.eq_empty_of_isEmpty]
   simp
+
+/-- Transporting the noise operator along a bijection of coordinate sets. -/
+lemma noise_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (ρ : ℝ) (e : ι ≃ κ)
+    (g : (ι → ZMod 2) → ℝ) (x : ι → ZMod 2) :
+    noise ρ (fun y : κ → ZMod 2 ↦ g (y ∘ e)) (x ∘ e.symm) = noise ρ g x := by
+  let eC : (ι → ZMod 2) ≃ (κ → ZMod 2) := e.arrowCongr (Equiv.refl (ZMod 2))
+  rw [noise_def, noise_def, ← Equiv.sum_comp eC]
+  refine sum_congr rfl fun y _ ↦ ?_
+  have hk : noiseKernel ρ (x ∘ e.symm) (eC y) = noiseKernel ρ x y := by
+    rw [noiseKernel_def, noiseKernel_def]
+    exact (Fintype.prod_equiv e _ _ fun i ↦ by simp [eC]).symm
+  rw [hk]
+  congr 1
+  exact congrArg g (funext fun i ↦ by simp [eC])
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Factoring the noise operator on `Fin (n + 1) → ZMod 2` along the first coordinate. -/
+lemma noise_finSucc (n : ℕ) (ρ : ℝ) (g : (Fin (n + 1) → ZMod 2) → ℝ)
+    (b : ZMod 2) (y : Fin n → ZMod 2) :
+    noise ρ g (Fin.cons b y) =
+      ((1 + ρ * (-1) ^ b.val) / 2) * noise ρ (fun z ↦ g (Fin.cons 0 z)) y +
+      ((1 + ρ * (-1) ^ (b + 1).val) / 2) * noise ρ (fun z ↦ g (Fin.cons 1 z)) y := by
+  rw [noise_def, ← Equiv.sum_comp (Fin.consEquiv fun _ ↦ ZMod 2), Fintype.sum_prod_type,
+    ZMod.sum_univ_two]
+  congr 1 <;>
+  · simp only [Fin.consEquiv_apply, noise_def, mul_sum, noiseKernel_def, Fin.prod_univ_succ,
+      Fin.cons_zero, Fin.cons_succ, add_zero]
+    refine sum_congr rfl fun z _ ↦ by ring
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Expanding `𝔼 x, f x * noise ρ g x` on `Fin (n + 1) → ZMod 2` along the first coordinate. -/
+lemma expect_mul_noise_finSucc (n : ℕ) (ρ : ℝ) (f g : (Fin (n + 1) → ZMod 2) → ℝ) :
+    𝔼 x, f x * noise ρ g x =
+      ((1 + ρ) / 2 * (𝔼 y, f (Fin.cons 0 y) * noise ρ (fun z ↦ g (Fin.cons 0 z)) y) +
+        (1 - ρ) / 2 * (𝔼 y, f (Fin.cons 0 y) * noise ρ (fun z ↦ g (Fin.cons 1 z)) y) +
+        (1 - ρ) / 2 * (𝔼 y, f (Fin.cons 1 y) * noise ρ (fun z ↦ g (Fin.cons 0 z)) y) +
+        (1 + ρ) / 2 * (𝔼 y, f (Fin.cons 1 y) * noise ρ (fun z ↦ g (Fin.cons 1 z)) y)) / 2 := by
+  rw [expect_finSucc]
+  simp only [noise_finSucc, ZMod.val_zero, zero_add, ZMod.val_one, CharTwo.add_self_eq_zero,
+    pow_zero, pow_one, mul_one, mul_neg_one, ← sub_eq_add_neg, mul_add (f _),
+    mul_left_comm (f _) ((1 + ρ) / 2), mul_left_comm (f _) ((1 - ρ) / 2),
+    expect_add_distrib, ← mul_expect]
+  ring
 
 /-- **Self-adjointness.** The noise operator is self-adjoint for the uniform probability measure
 on the cube. -/
