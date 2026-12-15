@@ -11,7 +11,6 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Algebraic.IntegerDivisors
 import TauCeti.RingTheory.Localization.Away.Units
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
 
