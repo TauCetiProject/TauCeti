@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
-public import TauCeti.RingTheory.MvPolynomial.MonomialOrder
+import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 
 /-!
 # `t`-representations and Buchberger's second criterion
@@ -63,6 +63,14 @@ def HasTRepresentation (G : Set (MvPolynomial σ R)) (t : σ →₀ ℕ) (f : Mv
       ∀ b : G, q b ≠ 0 → m.toSyn (m.degree (b : MvPolynomial σ R) + m.degree (q b)) ≤ m.toSyn t
 
 variable {m} {G : Set (MvPolynomial σ R)} {t t' : σ →₀ ℕ} {f f₁ f₂ : MvPolynomial σ R}
+
+/-- Unfolding lemma for `MonomialOrder.HasTRepresentation`. -/
+theorem hasTRepresentation_iff : HasTRepresentation m G t f ↔
+    ∃ q : G →₀ MvPolynomial σ R,
+      f = Finsupp.linearCombination (MvPolynomial σ R) (fun b : G ↦ (b : MvPolynomial σ R)) q ∧
+        ∀ b : G, q b ≠ 0 →
+          m.toSyn (m.degree (b : MvPolynomial σ R) + m.degree (q b)) ≤ m.toSyn t :=
+  Iff.rfl
 
 /-- The polynomial `0` has a `t`-representation for every `t`. -/
 theorem hasTRepresentation_zero : HasTRepresentation m G t 0 :=
@@ -161,9 +169,16 @@ def HasRepresentationBelowLcm (G : Set (MvPolynomial σ R)) (g₁ g₂ : MvPolyn
 
 variable {m} {G : Set (MvPolynomial σ R)}
 
+/-- Unfolding lemma for `MonomialOrder.HasRepresentationBelowLcm`. -/
+theorem hasRepresentationBelowLcm_iff {g₁ g₂ : MvPolynomial σ R} :
+    HasRepresentationBelowLcm m G g₁ g₂ ↔ m.sPolynomial g₁ g₂ = 0 ∨
+      ∃ t, m.toSyn t < m.toSyn (m.degree g₁ ⊔ m.degree g₂) ∧
+        HasTRepresentation m G t (m.sPolynomial g₁ g₂) :=
+  Iff.rfl
+
 /-- If `f` is `0` or has a `t`-representation with `t < L`, then `c X^a * f` is `0` or has a
 `t`-representation with `t < a + L`. -/
-private theorem eq_zero_or_hasTRepresentation_monomial_mul {L : σ →₀ ℕ} {f : MvPolynomial σ R}
+theorem eq_zero_or_hasTRepresentation_monomial_mul {L : σ →₀ ℕ} {f : MvPolynomial σ R}
     (h : f = 0 ∨ ∃ t, m.toSyn t < m.toSyn L ∧ HasTRepresentation m G t f) (a : σ →₀ ℕ) (c : R) :
     monomial a c * f = 0 ∨
       ∃ t, m.toSyn t < m.toSyn (a + L) ∧ HasTRepresentation m G t (monomial a c * f) := by
@@ -174,7 +189,7 @@ private theorem eq_zero_or_hasTRepresentation_monomial_mul {L : σ →₀ ℕ} {
     gcongr
 
 /-- If `f₁` and `f₂` are `0` or have `t`-representations with `t < L`, then so is `f₁ + f₂`. -/
-private theorem eq_zero_or_hasTRepresentation_add {L : σ →₀ ℕ} {f₁ f₂ : MvPolynomial σ R}
+theorem eq_zero_or_hasTRepresentation_add {L : σ →₀ ℕ} {f₁ f₂ : MvPolynomial σ R}
     (h₁ : f₁ = 0 ∨ ∃ t, m.toSyn t < m.toSyn L ∧ HasTRepresentation m G t f₁)
     (h₂ : f₂ = 0 ∨ ∃ t, m.toSyn t < m.toSyn L ∧ HasTRepresentation m G t f₂) :
     f₁ + f₂ = 0 ∨ ∃ t, m.toSyn t < m.toSyn L ∧ HasTRepresentation m G t (f₁ + f₂) := by
@@ -206,9 +221,15 @@ theorem hasRepresentationBelowLcm_of_degree_le_sup {g₁ g₂ p : MvPolynomial �
   rw [e₂] at H₂
   have H := eq_zero_or_hasTRepresentation_monomial_mul
     (eq_zero_or_hasTRepresentation_add H₁ H₂) 0 (↑hp.unit⁻¹ : R)
-  rw [← m.C_leadingCoeff_mul_sPolynomial hle, zero_add, ← mul_assoc, ← C_apply, ← C_mul,
+  rwa [← m.C_leadingCoeff_mul_sPolynomial hle, zero_add, ← mul_assoc, ← C_apply, ← C_mul,
     hp.val_inv_mul, C_1, one_mul] at H
-  exact H
+
+/-- If `S(g₁, p) = 0`, then a representation of `S(p, g₂)` below its lcm gives one of
+`S(g₁, g₂)`. -/
+example {g₁ g₂ p : MvPolynomial σ R} (hp : IsUnit (m.leadingCoeff p))
+    (hle : m.degree p ≤ m.degree g₁ ⊔ m.degree g₂) (h₁ : m.sPolynomial g₁ p = 0)
+    (h₂ : HasRepresentationBelowLcm m G p g₂) : HasRepresentationBelowLcm m G g₁ g₂ :=
+  hasRepresentationBelowLcm_of_degree_le_sup hp hle (Or.inl h₁) h₂
 
 end CommRing
 
