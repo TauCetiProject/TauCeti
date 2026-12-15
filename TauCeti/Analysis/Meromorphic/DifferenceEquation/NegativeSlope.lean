@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Basic
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Module.BackwardRecurrence
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 

@@ -34,6 +34,7 @@ different Coxeter matrices. These facts feed the Poincaré polynomial in
 
 * `CoxeterSystem.lengthParityEquiv`: left multiplication by a simple reflection, as an
   equivalence between the even-length and the odd-length elements.
+* `CoxeterSystem.reducedWord`: a chosen reduced word for each element.
 * `CoxeterSystem.lengthPowHom`: raising an element `a` with `a ^ 2 = 1` to the Coxeter length, as a
   homomorphism `W →* G`.
 
@@ -227,6 +228,26 @@ theorem induction_on_rightDescent {P : W → Prop} (w : W) (one : P 1)
     · obtain ⟨i, hi⟩ := cs.exists_rightDescent_of_ne_one hw
       have hlen := cs.isRightDescent_iff.mp hi
       exact step w i hi (ih _ (by omega) _ rfl)
+
+/-! ### A chosen reduced word -/
+
+/-- A chosen reduced word for each element of a Coxeter group. -/
+noncomputable def reducedWord (w : W) : List B :=
+  Classical.choose (cs.exists_isReduced w)
+
+/-- The chosen reduced word is reduced. -/
+theorem isReduced_reducedWord (w : W) : cs.IsReduced (cs.reducedWord w) :=
+  (Classical.choose_spec (cs.exists_isReduced w)).1
+
+/-- The chosen reduced word of `w` is a word for `w`. -/
+@[simp]
+theorem wordProd_reducedWord (w : W) : cs.wordProd (cs.reducedWord w) = w :=
+  (Classical.choose_spec (cs.exists_isReduced w)).2.symm
+
+/-- The chosen reduced word of `w` has length `ℓ(w)`. -/
+@[simp]
+theorem length_reducedWord (w : W) : (cs.reducedWord w).length = cs.length w := by
+  rw [← (cs.isReduced_reducedWord w).eq, wordProd_reducedWord]
 
 /-! ### Transport along a reindexing or a group isomorphism -/
 

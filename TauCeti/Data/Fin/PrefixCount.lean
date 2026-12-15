@@ -299,3 +299,13 @@ theorem card_filter_castSucc_lt_insert_max_last {n : ℕ} (j : Fin n) (t : Finse
         simp
 
 end Fin
+
+namespace Fin
+
+/-- The full set of cuts before a position in `Fin (n + 1)` has cardinality its index. -/
+@[simp]
+theorem card_filter_castSucc_lt {n : ℕ} (i : Fin (n + 1)) :
+    ((Finset.univ : Finset (Fin n)).filter (·.castSucc < i)).card = i.val :=
+  card_filter_val_lt.trans (min_eq_right (Nat.le_of_lt_succ i.isLt))
+
+end Fin

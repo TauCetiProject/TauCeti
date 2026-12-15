@@ -26,12 +26,11 @@ namespace TauCeti
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
 
-/-- A sufficiently late tail of the backward recurrence has a unique bounded solution,
-including when the delay is zero. -/
-theorem existsUnique_bounded_backwardRecurrence_tail {q : 𝕜} (hq : ‖q‖ < 1)
+omit [CompleteSpace E] in
+private theorem exists_contracting_backwardRecurrence_tail {q : 𝕜} (hq : ‖q‖ < 1)
     (d : ℕ) (B : E →L[𝕜] E) (b : ℕ →ᵇ E) :
-    ∃ N : ℕ, ∃! x : ℕ →ᵇ E, ∀ n,
-      x n = q ^ (n + N) • B (x (n + d)) + b (n + N) := by
+    ∃ (N : ℕ) (F : (ℕ →ᵇ E) → (ℕ →ᵇ E)), ContractingWith (1 / 2) F ∧
+      ∀ (x : ℕ →ᵇ E) n, F x n = q ^ (n + N) • B (x (n + d)) + b (n + N) := by
   have ht : Tendsto (fun n : ℕ ↦ ‖q‖ ^ n * ‖B‖) atTop (𝓝 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq).mul_const ‖B‖
   obtain ⟨N, hN⟩ := eventually_atTop.mp (ht.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1/2)))
@@ -59,6 +58,15 @@ theorem existsUnique_bounded_backwardRecurrence_tail {q : 𝕜} (hq : ‖q‖ < 
     simp only [sub_apply, hF, add_sub_add_right_eq_sub,
       ← smul_sub, ← map_sub]
     exact (hmul n _).trans (mul_le_mul_of_nonneg_left ((x - y).norm_coe_le_norm _) (by norm_num))
+  exact ⟨N, F, hcon, hF⟩
+
+/-- A sufficiently late tail of the backward recurrence has a unique bounded solution,
+including when the delay is zero. -/
+theorem existsUnique_bounded_backwardRecurrence_tail {q : 𝕜} (hq : ‖q‖ < 1)
+    (d : ℕ) (B : E →L[𝕜] E) (b : ℕ →ᵇ E) :
+    ∃ N : ℕ, ∃! x : ℕ →ᵇ E, ∀ n,
+      x n = q ^ (n + N) • B (x (n + d)) + b (n + N) := by
+  obtain ⟨N, F, hcon, hF⟩ := exists_contracting_backwardRecurrence_tail hq d B b
   refine ⟨N, hcon.fixedPoint F, fun n ↦ ?_, fun x hx ↦ hcon.fixedPoint_unique ?_⟩
   · rw [← hF, hcon.fixedPoint_isFixedPt.eq]
   · ext n
@@ -99,6 +107,19 @@ private theorem extendBackward_eq (q : 𝕜) (d : ℕ) (hd : 0 < d) (B : E →L[
       extendBackward_of_not_lt q d hd B b N tail hnd,
       ht (n - N), Nat.sub_add_cancel (by omega : N ≤ n), hshift]
 
+omit [CompleteSpace E] in
+private theorem eq_of_backwardRecurrence_of_tail {q : 𝕜} {d N : ℕ} (hd : 0 < d)
+    (B : E →L[𝕜] E) {b x y : ℕ → E}
+    (hx : ∀ n, x n = q ^ n • B (x (n + d)) + b n)
+    (hy : ∀ n, y n = q ^ n • B (y (n + d)) + b n)
+    (htail : ∀ n, N ≤ n → x n = y n) (n : ℕ) : x n = y n := by
+  induction n using (measure fun n : ℕ ↦ N - n).wf.induction with
+  | h n ih =>
+    by_cases hn : N ≤ n
+    · exact htail n hn
+    · have hmeasure : N - (n + d) < N - n := by omega
+      rw [hx n, hy n, ih (n + d) hmeasure]
+
 /-- With bounded forcing, the entire backward recurrence has one bounded solution. -/
 theorem existsUnique_bounded_backwardRecurrence {q : 𝕜} (hq : ‖q‖ < 1)
     {d : ℕ} (hd : 0 < d) (B : E →L[𝕜] E) (b : ℕ →ᵇ E) :
@@ -125,17 +146,12 @@ theorem existsUnique_bounded_backwardRecurrence {q : 𝕜} (hq : ‖q‖ < 1)
       simpa [shift, Nat.add_right_comm] using hy (n + N)
     exact fun n ↦ congrArg (fun z : ℕ →ᵇ E ↦ z n) (hu shift hs)
   ext n
-  suffices ∀ k m : ℕ, N - m = k → y m = X m from this (N - n) n rfl
-  intro k
-  induction k using Nat.strong_induction_on with
-  | ind k ih =>
-    intro m hm
-    by_cases h : m < N
-    · rw [hy m, hX m, ih (N - (m + d)) (by omega) (m + d) rfl]
-    · have he : X m = tail (m - N) := by
-        simp only [X, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete, x]
-        exact extendBackward_of_not_lt q d hd B b N tail h
-      rw [he, ← htail, Nat.sub_add_cancel (by omega)]
+  apply eq_of_backwardRecurrence_of_tail hd B hy hX (N := N) _ n
+  intro m hm
+  have he : X m = tail (m - N) := by
+    simpa only [X, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete, x]
+      using extendBackward_of_not_lt q d hd B b N tail (not_lt.mpr hm)
+  rw [he, ← htail, Nat.sub_add_cancel hm]
 
 omit [CompleteSpace E] in
 /-- Rescaling by powers of a nonzero weight turns the shifted coefficient equation into a
@@ -187,42 +203,25 @@ theorem eq_zero_of_weighted_backwardRecurrence {q r : 𝕜} (hq : ‖q‖ < 1) (
     (hx : ∀ n, ‖r ^ n • x n‖ ≤ M)
     (he : ∀ n, q ^ (n + d) • x (n + d) - C (x n) = 0) : x = 0 := by
   let B := (q ^ d / r ^ d) • C.symm.toContinuousLinearMap
-  have ht : Tendsto (fun n : ℕ ↦ ‖q‖ ^ n * ‖B‖) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq).mul_const ‖B‖
-  obtain ⟨N, hN⟩ :=
-    eventually_atTop.mp (ht.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)))
+  obtain ⟨N, F, hcon, hF⟩ :=
+    exists_contracting_backwardRecurrence_tail hq d B (0 : ℕ →ᵇ E)
   let y (n : ℕ) := r ^ n • x n
   have hy (n : ℕ) : y n = q ^ n • B (y (n + d)) := by
     simpa [y, B] using (weighted_backwardRecurrence_iff hr d n C (x n) (x (n + d)) 0).2 (he n)
   let Y := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (fun n ↦ y (n + N))
     M fun n ↦ hx (n + N)
-  have hY : ‖Y‖ ≤ (1 / 2 : ℝ) * ‖Y‖ := by
-    refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun n ↦ ?_
-    have hnext : ‖y (n + N + d)‖ ≤ ‖Y‖ := by
-      simpa only [Y, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete,
-        Nat.add_right_comm n N d] using Y.norm_coe_le_norm (n + d)
-    simp only [Y, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete]
-    rw [hy (n + N), norm_smul, norm_pow]
-    calc
-      _ ≤ ‖q‖ ^ (n + N) * (‖B‖ * ‖Y‖) := by
-        gcongr
-        exact (B.le_opNorm _).trans (by gcongr)
-      _ ≤ _ := by
-        rw [← mul_assoc]
-        exact mul_le_mul_of_nonneg_right (hN _ (by omega)).le (norm_nonneg _)
-  have hY0 : ‖Y‖ = 0 := by have := norm_nonneg Y; linarith
+  have hY : Function.IsFixedPt F Y := by
+    refine BoundedContinuousFunction.ext fun n ↦ ?_
+    simpa [hF, Y, Nat.add_right_comm n N d] using (hy (n + N)).symm
+  have hzero : Function.IsFixedPt F 0 := by
+    refine BoundedContinuousFunction.ext fun n ↦ ?_
+    simp [hF]
+  have hY0 := hcon.fixedPoint_unique' hY hzero
   have htail (n : ℕ) (hn : N ≤ n) : y n = 0 := by
-    have := Y.norm_coe_le_norm (n - N)
-    rw [hY0, norm_le_zero_iff] at this
-    simpa only [Y, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete,
-      Nat.sub_add_cancel hn] using this
-  have hall (n : ℕ) : y n = 0 := by
-    induction n using (measure fun n : ℕ ↦ N - n).wf.induction with
-    | h n ih =>
-      by_cases hn : N ≤ n
-      · exact htail n hn
-      · have hmeasure : N - (n + d) < N - n := by omega
-        rw [hy n, ih (n + d) hmeasure, map_zero, smul_zero]
+    simpa [Y, Nat.sub_add_cancel hn] using congrArg (fun z : ℕ →ᵇ E ↦ z (n - N)) hY0
+  have hall (n : ℕ) : y n = 0 :=
+    eq_of_backwardRecurrence_of_tail hd B (b := 0) (y := 0)
+      (by simpa using hy) (by simp) htail n
   funext n
   exact (smul_eq_zero.mp (hall n)).resolve_left (pow_ne_zero n hr)
 

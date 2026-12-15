@@ -170,6 +170,16 @@ theorem BlockUnitriangular.submatrix {n : Type*} [DecidableEq n] (h : M.BlockUni
   ⟨h.1.submatrix, fun i j hij => by
     rw [submatrix_apply, h.2 hij, ← submatrix_one f hf, submatrix_apply]⟩
 
+/-- Restricting an upper unitriangular `(n + 1) × (n + 1)` matrix along `Fin.castSucc` keeps it
+upper unitriangular for the `ℕ`-valued ranking `Fin.val`. -/
+theorem BlockUnitriangular.submatrix_castSucc {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (h : M.BlockUnitriangular id) :
+    (M.submatrix Fin.castSucc Fin.castSucc).BlockUnitriangular fun a ↦ (a : ℕ) :=
+  let h' := h.submatrix (Fin.castSucc_injective n)
+  blockUnitriangular_iff.2
+    ⟨fun _ _ hij ↦ h'.blockTriangular (Fin.castSucc_lt_castSucc_iff.2 hij),
+      fun _ _ hij ↦ h'.apply_of_eq (congrArg _ (Fin.ext hij))⟩
+
 /-- Let `f` pick out some indices, ordered by a linear order on its domain. If each column `f b` of
 `A` agrees with the identity matrix outside the rows `f a` with `a < b`, then the block of `A` on
 the rows and columns `f` is unitriangular. -/

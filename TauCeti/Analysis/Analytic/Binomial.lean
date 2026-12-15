@@ -36,7 +36,8 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
 * `TauCeti.hasSum_multichoose_mul_geometric_of_abs_lt_one` — the multichoose binomial
   series on the open unit interval.
 * `TauCeti.hasSum_multichoose_mul_geometric_complex_of_norm_lt_one` — the complex-valued
-  multichoose binomial series on the open unit disk.
+  multichoose binomial series on the open unit disk, and
+  `TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one`, the same with sum `(1 - z) ^ (-r)`.
 * `TauCeti.hasSum_integral_mul_multichoose_mul_pow` — termwise integration over `[0, 1]` of the
   binomial series of `(1 - v t) ^ (-a)` against an integrable weight, when `‖v t‖ ≤ q < 1`.
 * `TauCeti.summable_multichoose_mul_geometric_iff_norm_lt_one` — exact summability of
@@ -124,6 +125,14 @@ theorem hasSum_multichoose_mul_geometric_complex_of_norm_lt_one {r z : ℂ}
   simpa [Ring.multichoose_eq, mul_comm] using
     (Complex.one_div_one_sub_cpow_hasFPowerSeriesOnBall_zero r).hasSum_sub hmem
 
+/-- The generalized multichoose power series sums to `(1 - z) ^ (-r)` throughout the complex open
+unit disk; `hasSum_multichoose_mul_geometric_complex_of_norm_lt_one` with the sum written as a
+single principal power. -/
+theorem hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one {r z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => Ring.multichoose r n * z ^ n) ((1 - z) ^ (-r)) := by
+  have h := hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := r) hz
+  rwa [one_div, ← Complex.cpow_neg] at h
+
 /-- Termwise integration of the binomial series `(1 - v)^{-a} = ∑ₙ (a)ₙ / n! vⁿ` against a weight
 `w` integrable on `[0, 1]`, when `v` is continuous on `[0, 1]` and bounded there by `q < 1`. -/
 theorem hasSum_integral_mul_multichoose_mul_pow (a : ℂ) {w v : ℝ → ℂ}
@@ -150,10 +159,8 @@ theorem hasSum_integral_mul_multichoose_mul_pow (a : ℂ) {w v : ℝ → ℂ}
   · simp_rw [tsum_mul_left]
     exact hw.norm.mul_const _
   · rw [uIoc_of_le zero_le_one] at ht
-    have h := hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := a)
-      ((hvq t ht).trans_lt hq)
-    rw [one_div, ← Complex.cpow_neg] at h
-    exact h.mul_left (w t)
+    exact (hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one ((hvq t ht).trans_lt hq)).mul_left
+      (w t)
 
 /-- For positive real `r`, the generalized multichoose power series is unconditionally summable
 at a real or complex argument `q` exactly when `q` lies in the open unit ball. -/

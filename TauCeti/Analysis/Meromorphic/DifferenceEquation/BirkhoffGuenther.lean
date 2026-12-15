@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.NegativeSlope
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-import TauCeti.LinearAlgebra.Matrix.DegreeComponent
+import Mathlib.Algebra.Order.SuccPred
+import Mathlib.Data.Fintype.Order
+import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
@@ -309,7 +311,9 @@ private theorem bgNormalizeTarget_neg_blockLaurentPolyToGerm (m n : ℤ) (B : GL
     Function.comp_apply, smul_eq_mul]
   exact Finset.sum_congr rfl fun _ _ ↦ by rw [Algebra.smul_def, mul_comm]
 
-private theorem blockDiffOp_injective (q : 𝕜ˣ) {m n : ℤ} (hmn : m < n)
+/-- The block difference operator for a positive slope gap and invertible constant
+blocks is injective. -/
+theorem blockDiffOp_injective (q : 𝕜ˣ) {m n : ℤ} (hmn : m < n)
     (A : GL α 𝕜) (B : GL β 𝕜) :
     Injective (blockDiffOp q m n A.val B.val) := by
   intro X Y h
@@ -318,7 +322,9 @@ private theorem blockDiffOp_injective (q : 𝕜ˣ) {m n : ℤ} (hmn : m < n)
   have hpos : 0 < (n - m).toNat := by omega
   exact Matrix.vec_inj.mp (rescaleSubMonomial_injective q hpos _ hvec)
 
-private theorem eq_zero_of_blockDiffOp_mem_range (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+/-- If the block difference of a matrix germ is an interval Laurent polynomial,
+then the matrix germ is zero. -/
+theorem eq_zero_of_blockDiffOp_mem_range (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜) {X : Matrix α β K}
     (h : blockDiffOp q m n A.val B.val X ∈ LinearMap.range (blockLaurentPolyToGerm m n)) :
     X = 0 := by
@@ -427,8 +433,26 @@ private theorem toSquareBlock_scaleRowsBySlope {μ : ι → ℤ} {C : GL ι 𝕜
       coordinate (0 : 𝕜) ^ (-m) • (leviDiagBlock hC m).val.map (algebraMap 𝕜 K) := by
   rw [toSquareBlock_eq_smul_of_apply_eq m hA, BlockTriangularGroup.coe_leviDiagBlock]
 
-private theorem gap_le_or_eq_succ {a : ℤ} {N : ℕ} (h : a ≤ (N + 1 : ℕ)) :
-    a ≤ N ∨ a = (N + 1 : ℤ) := by omega
+private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
+    (hC : C ∈ leviSubgroup μ 𝕜) (m n : ℤ) {A B G X Y : Matrix ι ι K}
+    (hA : A.BlockTriangular μ) (hB : B.BlockTriangular μ) (hG : G.BlockUnitriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j)
+    (hB_diag : ∀ i j, μ i = μ j → B i j = scaleRowsBySlope μ C.val i j)
+    (hX : ∀ i j, μ j - μ i < n - m → X i j = 0)
+    (hY : ∀ i j, μ j - μ i < n - m → Y i j = 0) :
+    (X.map (rescale q) * A - B * X - Y * G).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
+      blockDiffOp q m n (leviDiagBlock hC m).val (leviDiagBlock hC n).val
+        (X.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)) -
+          Y.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
+  have hsub (M N : Matrix ι ι K) :
+      (M - N).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
+        M.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
+          N.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) :=
+    congrFun (congrFun (Matrix.submatrix_sub M N) Subtype.val) Subtype.val
+  rw [hsub, hsub, toBlock_map_rescale_mul_of_left_support q hA m n hX,
+    hB.toBlock_mul_of_right_support m n hX, hG.blockTriangular.toBlock_mul_of_left_support m n hY,
+    toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
+    hG.toSquareBlock_eq_one, Matrix.mul_one, blockDiffOp_apply]
 
 private theorem bg_step_le_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜)
     {A G U ΔG ΔU : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
@@ -486,27 +510,19 @@ private theorem bg_step_gap_eq [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : �
     hΔU ▸ ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
   have hΔG_block : ΔG.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) = (sol m).1 := by
     rw [hΔG, ofGradeBlocks_toBlock]
-  have left := toBlock_map_rescale_mul_of_left_support q hA_tri m n hg
-  rw [toSquareBlock_scaleRowsBySlope hC n hA_diag, hΔG_block] at left
-  have right := hA₀.toBlock_mul_of_right_support m n hg
-  rw [toSquareBlock_scaleRowsBySlope hC m hA₀diag, hΔG_block] at right
-  have unit := hG_uni.blockTriangular.toBlock_mul_of_left_support m n hu
-  rw [hG_uni.toSquareBlock_eq_one, Matrix.mul_one] at unit
+  have hΔU_block : ΔU.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
+      blockLaurentPolyToGerm m n (sol m).2 := by
+    rw [hΔU, ofGradeBlocks_toBlock]
+  have hlin := toBlock_gauge_difference q hC m n hA_tri hA₀ hG_uni hA_diag hA₀diag hg hu
+  rw [hΔG_block, hΔU_block, ← blockBirkhoffGuentherSplitting_apply q hq (by omega), hsol]
+    at hlin
+  have hentry := congrArg (fun M ↦ M ⟨i, rfl⟩ ⟨j, hj⟩) hlin
+  simp only [Matrix.toBlock_apply, Matrix.sub_apply] at hentry
   have hΔUΔG := ((raisesDegree_neg_of_apply_eq_zero hu).mul
     (raisesDegree_neg_of_apply_eq_zero hg)).apply_eq_zero (r := i) (s := j) (by rw [hgap]; omega)
-  have hblock := congrArg (fun M ↦ M ⟨i, rfl⟩ ⟨j, by omega⟩) (hsol (μ i))
-  rw [blockBirkhoffGuentherSplitting_apply] at hblock
-  simp only [blockDiffOp_apply, Matrix.sub_apply, Matrix.toBlock_apply] at hblock
-  have hexp := bg_step_expand q (scaleRowsBySlope μ C.val) A G U ΔG ΔU i j
-  have hl := congrFun (congrFun left ⟨i, rfl⟩) ⟨j, hj⟩
-  have hr := congrFun (congrFun right ⟨i, rfl⟩) ⟨j, hj⟩
-  have hu' := congrFun (congrFun unit ⟨i, rfl⟩) ⟨j, hj⟩
-  simp only [Matrix.toBlock_apply] at hl hr hu'
-  have hentry : ΔU i j = blockLaurentPolyToGerm m n (sol m).2 ⟨i, rfl⟩ ⟨j, hj⟩ :=
-    hΔU ▸ ofGradeBlocks_apply_of_eq μ μ (N + 1) _ heq
-  rw [hl, hr, hu', hΔUΔG, hentry] at hexp
-  dsimp only [m, n] at hexp
-  exact sub_eq_zero.mp (by rw [hexp]; linear_combination hblock)
+  apply sub_eq_zero.mp
+  rw [bg_step_expand, hΔUΔG, sub_zero]
+  linear_combination hentry
 
 private theorem step_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
@@ -549,7 +565,9 @@ private theorem step_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq
     · dsimp only [ΔU]
       rw [ofGradeBlocks_apply_of_ne μ μ (N + 1) _ hgap, map_zero, HahnSeries.coeff_zero]
   · intro i j hij
-    rcases gap_le_or_eq_succ hij with hle | heq
+    rw [Nat.cast_add_one, ← Order.succ_eq_add_one, Order.le_succ_iff_eq_or_le,
+      Order.succ_eq_add_one, or_comm] at hij
+    rcases hij with hle | heq
     · exact bg_step_le_eq q hC hA_tri hG_uni hU_tri
         (fun a b h ↦ ofGradeBlocks_apply_of_ne μ μ (N + 1) _ h)
         (fun a b h ↦ ofGradeBlocks_apply_of_ne μ μ (N + 1) _ h) hle (h_eq i j hle)
@@ -603,21 +621,11 @@ private theorem bg_diff_block_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
   have hmaster : (G₁ - G₂).map (rescale q) * A = A₁ * (G₁ - G₂) + (A₁ - A₂) * G₂ := by
     rw [Matrix.map_sub _ (map_sub _), Matrix.sub_mul, heq₁, heq₂, Matrix.mul_sub, Matrix.sub_mul]
     abel
-  have hblock := congrArg (fun M : Matrix ι ι K ↦ M.toBlock (fun i ↦ μ i = m)
-    (fun j ↦ μ j = n)) hmaster
-  have hadd :
-      (A₁ * (G₁ - G₂) + (A₁ - A₂) * G₂).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-        (A₁ * (G₁ - G₂)).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) +
-          ((A₁ - A₂) * G₂).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) :=
-    congrFun (congrFun (Matrix.submatrix_add _ _) Subtype.val) Subtype.val
-  have hl := toBlock_map_rescale_mul_of_left_support q hA_tri m n hg
-  have hr := hA₁_tri.toBlock_mul_of_right_support m n hg
-  have hu := hG₂.blockTriangular.toBlock_mul_of_left_support m n ha
-  rw [hadd, hl, hr, hu, toSquareBlock_scaleRowsBySlope hC n hA_diag,
-    toSquareBlock_scaleRowsBySlope hC m hA₁_diag, hG₂.toSquareBlock_eq_one,
-    Matrix.mul_one] at hblock
-  dsimp only [n] at hblock
-  simpa only [blockDiffOp_apply, diffBlock, sub_eq_zero, sub_eq_iff_eq_add', add_zero] using hblock
+  have hlin := toBlock_gauge_difference q hC m n hA_tri hA₁_tri hG₂ hA_diag hA₁_diag hg ha
+  have hzero : (G₁ - G₂).map (rescale q) * A - A₁ * (G₁ - G₂) - (A₁ - A₂) * G₂ = 0 := by
+    rw [hmaster, add_sub_cancel_left, sub_self]
+  rw [hzero] at hlin
+  exact hlin.symm
 
 private theorem eq_of_birkhoffGuenther_step (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A G₁ A₁ G₂ A₂ : Matrix ι ι K}
@@ -670,16 +678,11 @@ private theorem eq_of_birkhoffGuenther_upto (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
       · rw [hA₁.apply_of_eq (by omega), hA₂.apply_of_eq (by omega)]
   | succ N ih =>
     intro i j hij
-    rcases gap_le_or_eq_succ hij with hle | heq
+    rw [Nat.cast_add_one, ← Order.succ_eq_add_one, Order.le_succ_iff_eq_or_le,
+      Order.succ_eq_add_one, or_comm] at hij
+    rcases hij with hle | heq
     · exact ih i j hle
     · exact eq_of_birkhoffGuenther_step q hq hC hA_tri hA_diag hA₁ heq₁ hG₂ hA₂ heq₂ N ih heq
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem exists_gap_bound [Finite ι] (μ : ι → ℤ) : ∃ N : ℕ, ∀ i j, μ j - μ i ≤ N := by
-  let := Fintype.ofFinite ι
-  refine ⟨Finset.univ.sup fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat, fun i j ↦ ?_⟩
-  exact (Int.self_le_toNat _).trans (Int.ofNat_le.mpr
-    (Finset.le_sup (f := fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat) (Finset.mem_univ (i, j))))
 
 /-- **Birkhoff–Guenther normal form.** Over a complete nontrivially normed field with
 `‖(q : 𝕜)‖ < 1`, every block upper triangular meromorphic system `A` whose diagonal blocks
@@ -693,7 +696,9 @@ theorem existsUnique_birkhoffGuenther [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : �
     ∃! p : Matrix ι ι K × Matrix ι ι K,
       p.1.BlockUnitriangular μ ∧ IsBirkhoffGuenther μ C.val p.2 ∧
         p.1.map (rescale q) * A = p.2 * p.1 := by
-  obtain ⟨N, hN⟩ := exists_gap_bound μ
+  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
+  have hN (i j : ι) : μ j - μ i ≤ N :=
+    (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))
   obtain ⟨G, U, hG_uni, hU_tri, hU_bg, h_eq⟩ :=
     exists_birkhoffGuenther_upto q hq hC hA_tri hA_diag N
   obtain ⟨hAU_tri, hAU_diag⟩ := blockTriangular_scaleRowsBySlope_add hC hU_tri
@@ -718,7 +723,9 @@ theorem eq_one_and_eq_of_isBirkhoffGuenther (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
     (hA₁ : IsBirkhoffGuenther μ C.val A₁) (hA₂ : IsBirkhoffGuenther μ C.val A₂)
     (hG : G.BlockUnitriangular μ) (heq : G.map (rescale q) * A₁ = A₂ * G) :
     G = 1 ∧ A₁ = A₂ := by
-  obtain ⟨N, hN⟩ := exists_gap_bound μ
+  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
+  have hN (i j : ι) : μ j - μ i ≤ N :=
+    (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))
   have heq₁ : (1 : Matrix ι ι K).map (rescale q) * A₁ = A₁ * 1 := by
     simp [Matrix.map_one _ (map_zero _) (map_one _)]
   have he := eq_of_birkhoffGuenther_upto q hq hC hA₁.blockTriangular
@@ -749,7 +756,9 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
   obtain ⟨hA₂_tri, hblocks⟩ := target_triangular_and_diagonal_of_gauge q hA₁_tri hG₁ heq₁
   have hA₂_diag (i j : ι) (h : μ i = μ j) : A₂ i j = scaleRowsBySlope μ C.val i j :=
     (congrFun (congrFun (hblocks (μ i)) ⟨i, rfl⟩) ⟨j, h.symm⟩).trans (hA₁_diag i j h)
-  obtain ⟨N, hN⟩ := exists_gap_bound μ
+  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
+  have hN (i j : ι) : μ j - μ i ≤ N :=
+    (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))
   suffices h : ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → G₁ i j = G₂ i j from
     Matrix.ext fun i j ↦ h N i j (hN i j)
   intro n
@@ -760,7 +769,9 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
       (blockUnitriangular_iff_forall_le.mp hG₂) i j (by omega)]
   | succ n ih =>
     intro i j h
-    rcases gap_le_or_eq_succ h with hl | he
+    rw [Nat.cast_add_one, ← Order.succ_eq_add_one, Order.le_succ_iff_eq_or_le,
+      Order.succ_eq_add_one, or_comm] at h
+    rcases h with hl | he
     · exact ih i j hl
     · let m := μ i
       have hgap : m < m + (n + 1 : ℤ) := by omega
@@ -860,23 +871,18 @@ def birkhoffGuentherEquiv (μ : ι → ℤ) (C : Matrix ι ι 𝕜) :
     rcases lt_trichotomy (μ i) (μ j) with hlt | heq | hgt
     · rw [birkhoffGuentherMatrix, Matrix.of_apply, ite_eq_left hlt]
       let Y : Matrix Unit Unit K := Matrix.of fun _ _ ↦ A.val i j
-      have hY : Y ∈ LinearMap.range (blockLaurentPolyToGerm (μ i) (μ j)) := by
-        refine (mem_range_blockLaurentPolyToGerm_iff Y).2 fun ℓ hℓ ↦ Matrix.ext fun _ _ ↦ ?_
+      have hY (ℓ : ℤ) (hℓ : ¬(-μ j ≤ ℓ ∧ ℓ < -μ i)) :
+          Y.meromorphicLaurentCoeff ℓ = 0 := by
+        ext a b
         simpa only [meromorphicLaurentCoeff_apply, Y, Matrix.of_apply, Matrix.zero_apply]
           using A.property.coeff_laurentSeries_eq_zero hlt hℓ
-      obtain ⟨u, hu⟩ := hY
       have hcoeff (r : Fin (μ j - μ i).toNat) :
-          Y.meromorphicLaurentCoeff ((r : ℤ) - μ j) = u r := by
-        rw [← hu, meromorphicLaurentCoeff_blockLaurentPolyToGerm_fin]
-      have heval :
-          (fun r : Fin (μ j - μ i).toNat ↦ Matrix.of fun (_ _ : Unit) ↦
-            (laurentSeries 0 (A.val i j)).coeff ((r : ℤ) - μ j)) = u := by
-        funext r
-        ext a b
-        simpa only [meromorphicLaurentCoeff_apply, Y, Matrix.of_apply] using
-          congrFun (congrFun (hcoeff r) a) b
-      rw [heval, hu]
-      simp only [Y, Matrix.of_apply]
+          Y.meromorphicLaurentCoeff ((r : ℤ) - μ j) = Matrix.of (fun _ _ ↦
+            (laurentSeries 0 (A.val i j)).coeff ((r : ℤ) - μ j)) :=
+        Matrix.ext fun a b ↦ by simp only [meromorphicLaurentCoeff_apply, Y, Matrix.of_apply]
+      simpa only [hcoeff, Y, Matrix.of_apply] using
+        congrArg (fun M : Matrix Unit Unit K ↦ M () ())
+          (Y.blockLaurentPolyToGerm_meromorphicLaurentCoeff hY)
     · rw [birkhoffGuentherMatrix_apply_of_eq μ C _ heq, A.property.apply_of_eq heq]
     · rw [birkhoffGuentherMatrix_apply_of_gt μ C _ hgt, A.property.blockTriangular hgt]
 
@@ -911,24 +917,15 @@ theorem finrank_birkhoffGuentherParam_eq_sum_weighted_slope_gaps [Fintype ι] (�
         (Finset.univ.filter fun i ↦ μ i = m).card *
           (Finset.univ.filter fun j ↦ μ j = n).card * (n - m).toNat := by
   classical
-  rw [finrank_birkhoffGuentherParam, ← Finset.sum_fiberwise_of_maps_to (g := μ)
-    (t := Finset.univ.image μ) (fun _ h ↦ Finset.mem_image_of_mem μ h)]
+  rw [finrank_birkhoffGuentherParam, Finset.sum_comp (fun m ↦ ∑ j, (μ j - m).toNat) μ]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  trans ∑ _i ∈ Finset.univ.filter fun i ↦ μ i = m,
-      ∑ n ∈ Finset.univ.image μ, ∑ _j ∈ Finset.univ.filter fun j ↦ μ j = n, (n - m).toNat
-  · refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [← Finset.sum_fiberwise_of_maps_to (g := μ) (t := Finset.univ.image μ)
-      (fun _ h ↦ Finset.mem_image_of_mem μ h)]
-    refine Finset.sum_congr rfl fun n _ ↦ Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [(Finset.mem_filter.mp hi).2, (Finset.mem_filter.mp hj).2]
-  · rw [Finset.sum_comm, ← Finset.sum_subset (Finset.filter_subset (m < ·) (Finset.univ.image μ))]
-    · refine Finset.sum_congr rfl fun n _ ↦ ?_
-      simp only [Finset.sum_const, smul_eq_mul]
-      ring
-    · intro n hn_img hn_filt
-      simp only [Finset.mem_filter, hn_img, true_and] at hn_filt
-      have hgap : (n - m).toNat = 0 := by omega
-      simp [hgap]
+  rw [Finset.sum_comp (fun n ↦ (n - m).toNat) μ]
+  simp only [nsmul_eq_mul, Finset.mul_sum, mul_assoc]
+  refine (Finset.sum_subset (Finset.filter_subset (m < ·) (Finset.univ.image μ)) ?_).symm
+  intro n hn_img hn_filt
+  simp only [Finset.mem_filter, hn_img, true_and] at hn_filt
+  have hgap : (n - m).toNat = 0 := by omega
+  simp [hgap]
 
 end Finrank
 

@@ -182,6 +182,18 @@ theorem meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero {m n : ℤ}
   have := r.isLt
   exact hℓ (by omega)
 
+/-- A matrix germ supported in the interval is recovered by evaluating its coefficient tuple. -/
+theorem _root_.Matrix.blockLaurentPolyToGerm_meromorphicLaurentCoeff {m n : ℤ}
+    (Y : Matrix α β (meromorphicGerms K 0))
+    (hY : ∀ ℓ : ℤ, ¬(-n ≤ ℓ ∧ ℓ < -m) → Y.meromorphicLaurentCoeff ℓ = 0) :
+    blockLaurentPolyToGerm m n (fun r ↦ Y.meromorphicLaurentCoeff ((r : ℤ) - n)) = Y := by
+  refine meromorphicLaurentCoeff_injective (funext fun ℓ ↦ ?_)
+  by_cases hℓ : -n ≤ ℓ ∧ ℓ < -m
+  · let r : Fin (n - m).toNat := ⟨(ℓ + n).toNat, by omega⟩
+    have hdegree : (r : ℤ) - n = ℓ := by dsimp [r]; omega
+    exact hdegree ▸ meromorphicLaurentCoeff_blockLaurentPolyToGerm_fin m n _ r
+  · rw [meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero _ hℓ, hY ℓ hℓ]
+
 /-- A matrix germ lies in the range of `blockLaurentPolyToGerm m n` exactly when every
 coefficient matrix outside `-n ≤ ℓ < -m` is zero. -/
 theorem mem_range_blockLaurentPolyToGerm_iff {m n : ℤ} (Y : Matrix α β (meromorphicGerms K 0)) :
@@ -191,12 +203,6 @@ theorem mem_range_blockLaurentPolyToGerm_iff {m n : ℤ} (Y : Matrix α β (mero
   · rintro ⟨u, rfl⟩ ℓ hℓ
     exact meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero u hℓ
   · intro hY
-    refine ⟨fun r ↦ Y.meromorphicLaurentCoeff ((r : ℤ) - n),
-      meromorphicLaurentCoeff_injective (funext fun ℓ ↦ ?_)⟩
-    by_cases hℓ : -n ≤ ℓ ∧ ℓ < -m
-    · let r : Fin (n - m).toNat := ⟨(ℓ + n).toNat, by omega⟩
-      have hdegree : (r : ℤ) - n = ℓ := by dsimp [r]; omega
-      exact hdegree ▸ meromorphicLaurentCoeff_blockLaurentPolyToGerm_fin m n _ r
-    · rw [meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero _ hℓ, hY ℓ hℓ]
+    exact ⟨_, Y.blockLaurentPolyToGerm_meromorphicLaurentCoeff hY⟩
 
 end TauCeti.meromorphicGerms
