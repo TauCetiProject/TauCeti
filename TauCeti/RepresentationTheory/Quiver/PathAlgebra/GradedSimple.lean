@@ -160,6 +160,15 @@ instance nontrivial_gradedVertexSimple [Nontrivial k] (i : Q) :
   rintro _ ⟨b, rfl⟩
   exact ofArrow_mem_arrowIdeal b.2
 
+/-- **A graded vertex simple is concentrated in degree zero**: its pieces in all nonzero degrees
+vanish. -/
+theorem gradedVertexSimple_piece_eq_bot (i : Q) {p : ℤ} (hp : p ≠ 0) :
+    (gradedVertexSimple k Q i).grading.piece p = ⊥ := by
+  let _ := integerGradedAlgebra k Q
+  rw [gradedVertexSimple_def]
+  exact gradedPositiveMulQuotient_piece_eq_bot (fun _ => integerGrade_eq_bot_of_neg k Q)
+    (vertexIdempotent_mul_self i) _ hp
+
 /-- The quotient map `kQ eᵢ ⟶ Sᵢ` from the graded vertex projective onto the graded vertex
 simple. -/
 def gradedVertexProjectiveToSimple (i : Q) :
@@ -582,6 +591,19 @@ theorem simple_gradedVertexSimple (i : Q) : Simple (gradedVertexSimple k Q i) :=
     (completeOrthogonalIdempotents_vertexIdempotent k Q).toOrthogonalIdempotents
     (vertexIdempotent_mem_integerGrade_zero k Q)
     (integerGrade_zero_eq_span_range_vertexIdempotent k Q).le i (vertexIdempotent_ne_zero i)
+
+/-- A graded vertex simple is one-dimensional, whether or not the path algebra is
+finite-dimensional. -/
+theorem finrank_gradedVertexSimple (i : Q) : Module.finrank k (gradedVertexSimple k Q i) = 1 :=
+  let _ := integerGradedAlgebra k Q
+  let _ := Fintype.ofFinite Q
+  finrank_gradedIdempotentHead (fun _ => integerGrade_eq_bot_of_neg k Q)
+    (completeOrthogonalIdempotents_vertexIdempotent k Q).toOrthogonalIdempotents
+    (vertexIdempotent_mem_integerGrade_zero k Q)
+    (integerGrade_zero_eq_span_range_vertexIdempotent k Q).le i (vertexIdempotent_ne_zero i)
+
+instance finite_gradedVertexSimple (i : Q) : Module.Finite k (gradedVertexSimple k Q i) :=
+  Module.finite_of_finrank_eq_succ (finrank_gradedVertexSimple k Q i)
 
 variable [FiniteDimensional k (pathAlgebra k Q)]
 
