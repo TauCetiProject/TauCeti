@@ -17,7 +17,8 @@ the orientation local system `or_M` of `M` (`ModelWithCorners.orientationLocalSy
 restricts on the interior `M° = I.interior M` to the orientation local system `or_{M°}` of the
 interior through the comparison `κ : val^* or_M ≅ or_{M°}`
 (`ModelWithCorners.orientationLocalSystemInteriorIso`), changing the coefficients along `κ⁻¹` and
-then excising (`TauCeti.LocalCoefficientSystem.interiorExcisionIso`) gives, for a set `K` whose
+then excising onto the open set `M°`
+(`TauCeti.LocalCoefficientSystem.twistedLocalHomologyExcisionIso`) gives, for a set `K` whose
 closure lies in `M°`, the **support isomorphism** `Hₖ(M°, M° ∖ K; or_{M°}) ≅ Hₖ(M, M ∖ K; or_M)`
 (`ModelWithCorners.orientationLocalSystemSupportIso`). It commutes with the restriction maps
 (`ModelWithCorners.twistedHomologyComplRestriction_comp_orientationLocalSystemSupportIso_hom`), so
@@ -70,7 +71,8 @@ def orientationLocalSystemSupportIso (d : ℕ) {K : Set M} (hK : closure K ⊆ I
       (Subtype.val ⁻¹' K)ᶜ).twistedHomologyCoefficientIso
       ((I.orientationLocalSystemInteriorIso M d).symm ≪≫
         eqToIso (I.interiorFundamentalGroupoidEquivalence_functor_comp M _)) k ≪≫
-    interiorExcisionIso I (I.orientationLocalSystem M d) hK k
+    (I.orientationLocalSystem M d).twistedLocalHomologyExcisionIso
+      (I.isOpen_interior_of_finiteDimensional M) hK k
 
 /-- The support isomorphism of the orientation local system is the change of coefficients along
 the inverse of the interior comparison, followed by the map induced by the inclusion of pairs
@@ -84,7 +86,7 @@ theorem orientationLocalSystemSupportIso_hom (d : ℕ) {K : Set M}
             eqToHom (I.interiorFundamentalGroupoidEquivalence_functor_comp M _)) k ≫
         TopPair.twistedHomologyMap (TopPair.excisionMap (X := TopCat.of M) (I.interior M) Kᶜ)
           (I.orientationLocalSystem M d) k := by
-  rw [orientationLocalSystemSupportIso, Iso.trans_hom, interiorExcisionIso_hom]
+  rw [orientationLocalSystemSupportIso, Iso.trans_hom, twistedLocalHomologyExcisionIso_hom]
   -- The pairs in the interior agree with the source of the excision map only up to unfolding, so
   -- the coefficient isomorphism is unfolded by a term rather than by `rw`.
   exact congrArg (· ≫ _) (TopPair.twistedHomologyCoefficientIso_hom _ k)

@@ -40,6 +40,11 @@ transfers to coefficients that are only constant near the sets involved, such as
 local system near a compact set in a chart ball; this is how
 `TauCeti.LocalCoefficientSystem.twistedLocalHomologySystem` is constructed.
 
+For an open set `U` containing the closure of `K`, excision identifies the local homology of `U`
+along the trace of `K`, with coefficients in the restriction of `L`, with `Hₖ(X, X ∖ K; L)`
+(`TauCeti.LocalCoefficientSystem.twistedLocalHomologyExcisionIso`), compatibly with the
+restriction maps.
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Section 3.3 (local homology and Lemma 3.27) and Section 3.H
@@ -247,6 +252,52 @@ lemma twistedHomologyComplRestriction_preimage_comp_twistedHomologyMap_excisionM
     twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
   -- The two triples in `U` differ only in the proof of the inclusion of their subspaces.
   rfl
+
+/-- **Excision onto an open neighbourhood of the closure, for local homology.** For an open set
+`U` containing the closure of `K`, the isomorphism `Hₖ(U, U ∖ K; L|U) ≅ Hₖ(X, X ∖ K; L)` from the
+local homology of `U` along the trace of `K`, with coefficients in the restriction of `L` to `U`, to
+the local homology of `X` along `K`: the map induced by the inclusion of pairs
+`(U, U ∖ K) ⟶ (X, X ∖ K)` (`TauCeti.LocalCoefficientSystem.twistedLocalHomologyExcisionIso_hom`). -/
+def twistedLocalHomologyExcisionIso {U K : Set X} (hU : IsOpen U) (hK : closure K ⊆ U) (k : ℕ) :
+    ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj
+        L).twistedLocalHomology (Subtype.val ⁻¹' K) k ≅
+      L.twistedLocalHomology K k :=
+  -- The universe of the fibres is pinned by passing the instance explicitly.
+  @asIso _ _ _ _ _ (TopPair.isIso_twistedHomologyMap_excisionMap_of_closure_subset L hU hK k)
+
+/-- The excision isomorphism onto an open neighbourhood of the closure is the map induced by the
+inclusion of pairs `(U, U ∖ K) ⟶ (X, X ∖ K)`. -/
+lemma twistedLocalHomologyExcisionIso_hom {U K : Set X} (hU : IsOpen U) (hK : closure K ⊆ U)
+    (k : ℕ) :
+    (L.twistedLocalHomologyExcisionIso hU hK k).hom =
+      TopPair.twistedHomologyMap (TopPair.excisionMap U Kᶜ) L k := by
+  rw [twistedLocalHomologyExcisionIso]
+  rfl
+
+/-- The excision isomorphisms onto an open neighbourhood commute with the restriction maps. -/
+lemma twistedHomologyComplRestriction_twistedLocalHomologyExcisionIso_hom_apply {U S T : Set X}
+    (hU : IsOpen U) (hT : closure T ⊆ U) (h : S ⊆ T) (k : ℕ)
+    (a : ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj
+      L).twistedLocalHomology (Subtype.val ⁻¹' T) k) :
+    L.twistedHomologyComplRestriction h k ((L.twistedLocalHomologyExcisionIso hU hT k).hom a) =
+      (L.twistedLocalHomologyExcisionIso hU ((closure_mono h).trans hT) k).hom
+        (((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj
+          L).twistedHomologyComplRestriction (preimage_mono (f := Subtype.val) h) k a) := by
+  rw [twistedLocalHomologyExcisionIso_hom, twistedLocalHomologyExcisionIso_hom]
+  exact (ConcreteCategory.congr_hom
+    (twistedHomologyComplRestriction_preimage_comp_twistedHomologyMap_excisionMap L U h k) a).symm
+
+/-- The inverse excision isomorphisms onto an open neighbourhood commute with the restriction
+maps. -/
+lemma twistedHomologyComplRestriction_twistedLocalHomologyExcisionIso_inv_apply {U S T : Set X}
+    (hU : IsOpen U) (hT : closure T ⊆ U) (h : S ⊆ T) (k : ℕ) (a : L.twistedLocalHomology T k) :
+    ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj
+        L).twistedHomologyComplRestriction (preimage_mono (f := Subtype.val) h) k
+        ((L.twistedLocalHomologyExcisionIso hU hT k).inv a) =
+      (L.twistedLocalHomologyExcisionIso hU ((closure_mono h).trans hT) k).inv
+        (L.twistedHomologyComplRestriction h k a) := by
+  conv_rhs => rw [← (L.twistedLocalHomologyExcisionIso hU hT k).inv_hom_id_apply a,
+    twistedHomologyComplRestriction_twistedLocalHomologyExcisionIso_hom_apply, Iso.hom_inv_id_apply]
 
 end Generic
 
