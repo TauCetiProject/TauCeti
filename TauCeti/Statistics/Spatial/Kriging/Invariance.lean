@@ -20,8 +20,8 @@ interpolates the data exactly. Write `𝐊 = obsCov P ε x`, `𝐤 = crossCov P 
 * `TauCeti.obsCov_add_const`, `TauCeti.crossCov_add_const`, `TauCeti.designMatrix_add_const`:
   the covariances and the design matrix at the translated sites `xᵢ + h`.
 * `TauCeti.isBLUP_const_mul_iff`: the field `cε` with `c ≠ 0` has the same best linear unbiased
-  predictors as `ε`, and the mean squared error of each unbiased predictor is multiplied by `c²`
-  (`TauCeti.ukMSE_const_mul`). No integrability and no centring of `ε` is needed: the error for
+  predictors as `ε`, and for weights with `𝐅ᵀw = f(x₀)` the mean squared error is multiplied by
+  `c²` (`TauCeti.ukMSE_const_mul`). No integrability and no centring of `ε` is needed: the error for
   `cε` at the trend parameter `cβ` is `c` times the error for `ε` at `β`
   (`TauCeti.ukMSE_const_mul_smul`, `TauCeti.isUnbiasedPredictor_const_mul_iff`).
 * `TauCeti.isBLUP_add_iff`: if the covariance of `ε` is invariant under the translation by `h`
@@ -254,7 +254,7 @@ theorem isUnbiasedPredictor_const_mul_iff {ε : T → Ω → ℝ} {f : T → Fin
 
 /-- **Scaling**: multiplying the residual field by `c ≠ 0` (the covariance by `c² > 0`)
 leaves the best linear unbiased predictors unchanged and multiplies the mean squared error of
-every unbiased predictor by `c²`. -/
+the weights with `𝐅ᵀw = f(x₀)` by `c²`. -/
 theorem isBLUP_const_mul_iff {ε : T → Ω → ℝ} {f : T → Fin p → ℝ} (y : ι → T) (y₀ : T) {c : ℝ}
     (hc0 : c ≠ 0) (w : ι → ℝ) :
     (IsBLUP P (fun t ω ↦ c * ε t ω) f y y₀ w ↔ IsBLUP P ε f y y₀ w) ∧
