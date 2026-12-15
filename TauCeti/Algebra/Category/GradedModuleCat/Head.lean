@@ -212,10 +212,6 @@ instance (S : GradedModuleCat.{v} 𝒜) [Simple S] : IsIso (headπ S) :=
 instance (M : GradedModuleCat.{v} 𝒜) : IsIso (headπ (head M)) :=
   (isIso_headπ_iff (head M)).mpr (gradedRadical_head M)
 
-/-- Finite generation over the base ring passes to the graded head. -/
-instance (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M] : Module.Finite k (head M) :=
-  Module.Finite.of_surjective ((headπ M).hom.restrictScalars k) (Submodule.mkQ_surjective _)
-
 section Field
 
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
@@ -231,10 +227,7 @@ theorem not_isZero_head (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M]
   have hf0 : f = 0 := by
     rw [← headπ_headDesc f (gradedRadical_le_ker f), h.eq_of_src (headDesc f _) 0,
       Limits.comp_zero]
-  have : IsZero S := (IsZero.iff_id_eq_zero S).mpr <| by
-    apply (cancel_epi f).mp
-    simp [hf0]
-  exact (Simple.not_isZero S) this
+  exact (Simple.not_isZero S) (IsZero.of_epi_eq_zero f hf0)
 
 end Field
 
