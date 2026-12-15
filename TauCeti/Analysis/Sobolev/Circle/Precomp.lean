@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Circle.Lp
 public import TauCeti.Analysis.Sobolev.Circle.Rotation
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import TauCeti.Topology.Instances.AddCircle.Coe
 
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Monomial
@@ -200,34 +201,29 @@ variable {F F' : ℝ → ℝ} {c M : ℝ} (hF : ∀ x, HasDerivAt F (F' x) x)
   (hper : ∀ x, F (x + T) = F x + T) (hφ : ∀ x : ℝ, φ x = F x) (hc : 0 < c)
   (hcF : ∀ x, c ≤ F' x) (hMF : ∀ x, F' x ≤ M)
 
-/-- The inverse map of the circle, for `φ` with lift `F`, `0 < c ≤ F'`. -/
-private def symmOfLift : AddCircle T ≃ₜ AddCircle T :=
-  (homeomorphOfLift φ (strictMono_of_hasDerivAt_pos hF fun x ↦ hc.trans_le (hcF x))
-    (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt) hper hφ).symm
+/-- The circle homeomorphism induced by a lift with `0 < c ≤ F'`. -/
+private def liftHomeomorph : AddCircle T ≃ₜ AddCircle T :=
+  homeomorphOfLift φ hT.out.ne'
+    (strictMono_of_hasDerivAt_pos hF fun x ↦ hc.trans_le (hcF x)).injective
+    (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt) hper hφ
 
-private theorem symmOfLift_apply_apply (x : AddCircle T) :
-    symmOfLift hF hper hφ hc hcF (φ x) = x :=
-  homeomorphOfLift_symm_apply_apply _ _ _ _ x
-
-private theorem apply_symmOfLift_apply (x : AddCircle T) :
-    φ (symmOfLift hF hper hφ hc hcF x) = x :=
-  apply_homeomorphOfLift_symm_apply _ _ _ _ x
+private theorem coe_liftHomeomorph : ⇑(liftHomeomorph hF hper hφ hc hcF) = φ :=
+  coe_homeomorphOfLift _ _ _ _ _
 
 /-- **Circle diffeomorphisms act on `H⁰`.** Let `φ` be the map of the circle with lift `F`, so that
 `F (x + T) = F x + T` and `φ x = F x`, and suppose that `F` is differentiable with
 `0 < c ≤ F' ≤ M`. Then `a ↦ a ∘ φ` is a continuous linear automorphism of `H⁰ = L²(AddCircle T)`,
 whose inverse is precomposition with the inverse map of the circle. -/
 def precompEquivOfLift : CircleSobolev 0 ℂ ≃L[ℂ] CircleSobolev 0 ℂ :=
+  let e := liftHomeomorph hF hper hφ hc hcF
+  have he : ∀ x : ℝ, e x = F x := by simpa only [e, coe_liftHomeomorph] using hφ
   ((toLpₗᵢ T).toContinuousLinearEquiv.trans
-    (Lp.compEquivOfMapLeSmul ℂ
-      (continuous_of_lift (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt)
-        hφ).aemeasurable
+    (Lp.compEquivOfMapLeSmul ℂ e.continuous.aemeasurable
       (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')
-      (map_haarAddCircle_le_of_lift hF hper hφ hc hcF)
-      (symmOfLift hF hper hφ hc hcF).continuous.aemeasurable ENNReal.ofReal_ne_top
-      (map_haarAddCircle_le_of_lift_of_leftInverse hF hper hφ (fun x ↦ hc.trans_le (hcF x)) hMF
-        (symmOfLift_apply_apply hF hper hφ hc hcF))
-      (symmOfLift_apply_apply hF hper hφ hc hcF) (apply_symmOfLift_apply hF hper hφ hc hcF))).trans
+      (map_haarAddCircle_le_of_lift hF hper he hc hcF)
+      e.symm.continuous.aemeasurable ENNReal.ofReal_ne_top
+      (map_haarAddCircle_le_of_lift_of_leftInverse hF hper he hMF e.symm_apply_apply)
+      e.symm_apply_apply e.apply_symm_apply)).trans
     (toLpₗᵢ T).symm.toContinuousLinearEquiv
 
 /-- `precompEquivOfLift` is precomposition with `φ`. -/
@@ -237,7 +233,8 @@ theorem precompEquivOfLift_apply (a : CircleSobolev 0 ℂ) :
         hφ).measurable (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')
         (map_haarAddCircle_le_of_lift hF hper hφ hc hcF) a := by
   simp only [precompEquivOfLift, ContinuousLinearEquiv.trans_apply,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, Lp.compEquivOfMapLeSmul_apply, precomp_apply]
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, Lp.compEquivOfMapLeSmul_apply, precomp_apply,
+    coe_liftHomeomorph]
 
 /-- The `L²` function of `precompEquivOfLift hF hper hφ hc hcF hMF a` is `toLpₗᵢ T a ∘ φ`. -/
 theorem toLpₗᵢ_precompEquivOfLift (a : CircleSobolev 0 ℂ) :
@@ -248,9 +245,11 @@ theorem toLpₗᵢ_precompEquivOfLift (a : CircleSobolev 0 ℂ) :
 /-- The inverse of `precompEquivOfLift` is precomposition with the inverse map of the circle. -/
 private theorem precompEquivOfLift_symm_apply (a : CircleSobolev 0 ℂ) :
     (precompEquivOfLift hF hper hφ hc hcF hMF).symm a =
-      precomp T (symmOfLift hF hper hφ hc hcF).continuous.measurable ENNReal.ofReal_ne_top
-        (map_haarAddCircle_le_of_lift_of_leftInverse hF hper hφ (fun x ↦ hc.trans_le (hcF x))
-          hMF (symmOfLift_apply_apply hF hper hφ hc hcF)) a := by
+      precomp T (liftHomeomorph hF hper hφ hc hcF).symm.continuous.measurable
+        ENNReal.ofReal_ne_top
+        (map_haarAddCircle_le_of_lift_of_leftInverse hF hper hφ hMF
+          (fun x ↦ by simpa only [coe_liftHomeomorph] using
+            (liftHomeomorph hF hper hφ hc hcF).symm_apply_apply x)) a := by
   simp only [precompEquivOfLift, ContinuousLinearEquiv.symm_trans_apply,
     LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, LinearIsometryEquiv.symm_symm,
     Lp.compEquivOfMapLeSmul_symm_apply, precomp_apply]
@@ -261,10 +260,9 @@ theorem toLpₗᵢ_precompEquivOfLift_symm {ψ : AddCircle T → AddCircle T}
     (hψφ : Function.LeftInverse ψ φ) (a : CircleSobolev 0 ℂ) :
     toLpₗᵢ T ((precompEquivOfLift hF hper hφ hc hcF hMF).symm a) =ᵐ[haarAddCircle]
       toLpₗᵢ T a ∘ ψ := by
-  have hψ : ψ = symmOfLift hF hper hφ hc hcF :=
-    eq_homeomorphOfLift_symm_of_leftInverse
-      (strictMono_of_hasDerivAt_pos hF fun x ↦ hc.trans_le (hcF x))
-      (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt) hper hφ hψφ
+  have hψ : ψ = (liftHomeomorph hF hper hφ hc hcF).symm :=
+    hψφ.eq_rightInverse fun x ↦ by
+      simpa only [coe_liftHomeomorph] using (liftHomeomorph hF hper hφ hc hcF).apply_symm_apply x
   subst hψ
   rw [precompEquivOfLift_symm_apply]
   exact toLpₗᵢ_precomp _ _ _ a

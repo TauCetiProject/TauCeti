@@ -116,6 +116,104 @@ theorem cellEquiv_extractOrdinaryIso_inv_map
   rw [extractOrdinaryIso_inv_map]
   exact (cellEquiv p.toPath q.toPath _ _).apply_symm_apply _
 
+/-- Applying the inverse ordinary comparison after the forward one fixes each extracted
+left-adjoint square. -/
+@[simp]
+theorem extractOrdinaryIso_inv_map_hom_map
+    (α : (representation B).extract.Cell p q l r) :
+    (extractOrdinaryIso B).inv.map ((extractOrdinaryIso B).hom.map α) = α := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_hom_map _ _ _ _ _ α
+
+/-- Applying the forward ordinary comparison after its inverse fixes each ordinary
+left-adjoint square. -/
+@[simp]
+theorem extractOrdinaryIso_hom_map_inv_map
+    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l r) :
+    (extractOrdinaryIso B).hom.map ((extractOrdinaryIso B).inv.map α) = α := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_inv_map _ _ _ _ _ α
+
+/-- The forward ordinary comparison preserves horizontal identity squares without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_hom_map_hId (l : Adj.Hom a b) :
+    (extractOrdinaryIso B).hom.map ((representation B).extract.hId l) =
+      (ordinaryLeftAdjointDoubleCategory B).hId l := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_hId ..
+
+/-- The forward ordinary comparison preserves vertical identity squares without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_hom_map_vId (p : a ⟶ b) :
+    (extractOrdinaryIso B).hom.map ((representation B).extract.vId p) =
+      (ordinaryLeftAdjointDoubleCategory B).vId p := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_vId _ _ _ _ _ p
+
+/-- The forward ordinary comparison preserves horizontal pasting without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_hom_map_hComp {e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (representation B).extract.Cell p r l m)
+    (β : (representation B).extract.Cell q t m n) :
+    (extractOrdinaryIso B).hom.map ((representation B).extract.hComp α β) =
+      (ordinaryLeftAdjointDoubleCategory B).hComp
+        ((extractOrdinaryIso B).hom.map α) ((extractOrdinaryIso B).hom.map β) := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_hComp _ _ _ _ _ α β
+
+/-- The forward ordinary comparison preserves vertical pasting without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_hom_map_vComp {e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (representation B).extract.Cell p q l m)
+    (β : (representation B).extract.Cell q r n t) :
+    (extractOrdinaryIso B).hom.map ((representation B).extract.vComp α β) =
+      (ordinaryLeftAdjointDoubleCategory B).vComp
+        ((extractOrdinaryIso B).hom.map α) ((extractOrdinaryIso B).hom.map β) := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_vComp _ _ _ _ _ α β
+
+/-- The inverse ordinary comparison preserves horizontal identity squares without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_inv_map_hId (l : Adj.Hom a b) :
+    (extractOrdinaryIso B).inv.map ((ordinaryLeftAdjointDoubleCategory B).hId l) =
+      (representation B).extract.hId l := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_hId ..
+
+/-- The inverse ordinary comparison preserves vertical identity squares without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_inv_map_vId (p : a ⟶ b) :
+    (extractOrdinaryIso B).inv.map ((ordinaryLeftAdjointDoubleCategory B).vId p) =
+      (representation B).extract.vId p := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_vId _ _ _ _ _ p
+
+/-- The inverse ordinary comparison preserves horizontal pasting without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_inv_map_hComp {e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p r l m)
+    (β : (ordinaryLeftAdjointDoubleCategory B).Cell q t m n) :
+    (extractOrdinaryIso B).inv.map ((ordinaryLeftAdjointDoubleCategory B).hComp α β) =
+      (representation B).extract.hComp
+        ((extractOrdinaryIso B).inv.map α) ((extractOrdinaryIso B).inv.map β) := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_hComp _ _ _ _ _ α β
+
+/-- The inverse ordinary comparison preserves vertical pasting without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_inv_map_vComp {e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l m)
+    (β : (ordinaryLeftAdjointDoubleCategory B).Cell q r n t) :
+    (extractOrdinaryIso B).inv.map ((ordinaryLeftAdjointDoubleCategory B).vComp α β) =
+      (representation B).extract.vComp
+        ((extractOrdinaryIso B).inv.map α) ((extractOrdinaryIso B).inv.map β) := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_vComp _ _ _ _ _ α β
+
 end leftAdjointDoubleCategory
 
 namespace rightAdjointDoubleCategory
@@ -145,6 +243,107 @@ def extractOrdinaryIso :
 attribute [simp] extractOrdinaryIso_hom_obj extractOrdinaryIso_hom_hMap
   extractOrdinaryIso_hom_vMap extractOrdinaryIso_inv_obj extractOrdinaryIso_inv_hMap
   extractOrdinaryIso_inv_vMap
+
+variable {B} {a b c d : B} {p : a ⟶ b} {q : c ⟶ d}
+  {l : Adj.Hom a c} {r : Adj.Hom b d}
+
+/-- Applying the inverse ordinary comparison after the forward one fixes each extracted
+right-adjoint square. -/
+@[simp]
+theorem extractOrdinaryIso_inv_map_hom_map
+    (β : (representation B).extract.Cell p q l r) :
+    (extractOrdinaryIso B).inv.map ((extractOrdinaryIso B).hom.map β) = β := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_hom_map _ _ _ _ _ β
+
+/-- Applying the forward ordinary comparison after its inverse fixes each ordinary
+right-adjoint square. -/
+@[simp]
+theorem extractOrdinaryIso_hom_map_inv_map
+    (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r) :
+    (extractOrdinaryIso B).hom.map ((extractOrdinaryIso B).inv.map β) = β := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_inv_map _ _ _ _ _ β
+
+/-- The forward ordinary comparison preserves horizontal identity squares without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_hom_map_hId (l : Adj.Hom a b) :
+    (extractOrdinaryIso B).hom.map ((representation B).extract.hId l) =
+      (ordinaryRightAdjointDoubleCategory B).hId l := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_hId ..
+
+/-- The forward ordinary comparison preserves vertical identity squares without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_hom_map_vId (p : a ⟶ b) :
+    (extractOrdinaryIso B).hom.map ((representation B).extract.vId p) =
+      (ordinaryRightAdjointDoubleCategory B).vId p := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_vId _ _ _ _ _ p
+
+/-- The forward ordinary comparison preserves horizontal pasting without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_hom_map_hComp {e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (representation B).extract.Cell p r l m)
+    (β : (representation B).extract.Cell q t m n) :
+    (extractOrdinaryIso B).hom.map ((representation B).extract.hComp α β) =
+      (ordinaryRightAdjointDoubleCategory B).hComp
+        ((extractOrdinaryIso B).hom.map α) ((extractOrdinaryIso B).hom.map β) := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_hComp _ _ _ _ _ α β
+
+/-- The forward ordinary comparison preserves vertical pasting without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_hom_map_vComp {e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (representation B).extract.Cell p q l m)
+    (β : (representation B).extract.Cell q r n t) :
+    (extractOrdinaryIso B).hom.map ((representation B).extract.vComp α β) =
+      (ordinaryRightAdjointDoubleCategory B).vComp
+        ((extractOrdinaryIso B).hom.map α) ((extractOrdinaryIso B).hom.map β) := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_vComp _ _ _ _ _ α β
+
+/-- The inverse ordinary comparison preserves horizontal identity squares without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_inv_map_hId (l : Adj.Hom a b) :
+    (extractOrdinaryIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).hId l) =
+      (representation B).extract.hId l := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_hId ..
+
+/-- The inverse ordinary comparison preserves vertical identity squares without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_inv_map_vId (p : a ⟶ b) :
+    (extractOrdinaryIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).vId p) =
+      (representation B).extract.vId p := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_vId _ _ _ _ _ p
+
+/-- The inverse ordinary comparison preserves horizontal pasting without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_inv_map_hComp {e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (ordinaryRightAdjointDoubleCategory B).Cell p r l m)
+    (β : (ordinaryRightAdjointDoubleCategory B).Cell q t m n) :
+    (extractOrdinaryIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).hComp α β) =
+      (representation B).extract.hComp
+        ((extractOrdinaryIso B).inv.map α) ((extractOrdinaryIso B).inv.map β) := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_hComp _ _ _ _ _ α β
+
+/-- The inverse ordinary comparison preserves vertical pasting without casts. -/
+@[simp↓]
+theorem extractOrdinaryIso_inv_map_vComp {e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (ordinaryRightAdjointDoubleCategory B).Cell p q l m)
+    (β : (ordinaryRightAdjointDoubleCategory B).Cell q r n t) :
+    (extractOrdinaryIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).vComp α β) =
+      (representation B).extract.vComp
+        ((extractOrdinaryIso B).inv.map α) ((extractOrdinaryIso B).inv.map β) := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_vComp _ _ _ _ _ α β
 
 end rightAdjointDoubleCategory
 
@@ -194,6 +393,19 @@ theorem extract_representedMates_map
   -- Congruence retains dependent boundary indices; the comparisons fix all edges.
   apply eq_of_heq
   exact hc.trans (congr_arg_heq (fun β ↦ (ordinaryMatesDoubleIso B).hom.map β)
-    (eq_of_heq ((leftAdjointDoubleCategory.extractOrdinaryIso B).hom_map_inv_map_heq α)))
+    (leftAdjointDoubleCategory.extractOrdinaryIso_hom_map_inv_map α))
+
+/-- On any ordinary right-adjoint square, extracting the inverse represented mates through
+the two comparisons agrees with the inverse ordinary mates. -/
+theorem extract_representedMates_inv_map
+    (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r) :
+    (leftAdjointDoubleCategory.extractOrdinaryIso B).hom.map
+      ((representedMatesDoubleIso B).extract.inv.map
+        ((rightAdjointDoubleCategory.extractOrdinaryIso B).inv.map β)) =
+      (ordinaryMatesDoubleIso B).inv.map β := by
+  have hc := StrictDoubleFunctor.hcongr_map
+    (congrArg StrictDoubleIso.inv (extract_mates_trans_extractOrdinaryIso B)) β
+  exact (congrArg (leftAdjointDoubleCategory.extractOrdinaryIso B).hom.map
+    (eq_of_heq hc)).trans (leftAdjointDoubleCategory.extractOrdinaryIso_hom_map_inv_map _)
 
 end TauCeti.Bicategory

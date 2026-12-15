@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Orientation
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
+public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
@@ -42,6 +43,10 @@ isomorphism of finite extensions of `ℚ_p`, the degree and the number of `p`-po
 which determine the relator, are also preserved (`LinearEquiv.finrank_eq`,
 `localRootOfUnityOrder_eq_of_ringEquiv`).
 
+The cyclotomic character is also preserved by the model `AlgEquiv.restrictScalarsAutCongr K ι` of
+`Gal(Ω/K)` inside `Gal(Ω'/F)` given by an isomorphism `ι : Ω ≃ₐ[F] Ω'`; for `Ω = AlgebraicClosure K`
+the character of `σ` is `localCyclotomicCharacter p K σ`.
+
 ## Main results
 
 * `TauCeti.cyclotomicCharacter_absoluteGaloisGroupMap`: the cyclotomic character of `G_L` is that
@@ -57,6 +62,8 @@ which determine the relator, are also preserved (`LinearEquiv.finrank_eq`,
 * `TauCeti.cyclotomicOrientation_maximalProPQuotient_congr`,
   `TauCeti.cyclotomicOrientation_maximalProPQuotient_congr_symm`: an isomorphism of fields induces
   an isomorphism of maximal pro-`p` Galois groups preserving the cyclotomic orientation.
+* `TauCeti.cyclotomicCharacter_restrictScalarsAutCongr`: the model of `Gal(Ω/K)` inside
+  `Gal(Ω'/F)` preserves the cyclotomic character.
 -/
 
 public section
@@ -158,5 +165,21 @@ theorem cyclotomicOrientation_maximalProPQuotient_map_absoluteGaloisGroupExtend
     (localCyclotomicCharacter_absoluteGaloisGroupExtend p K L σ) x
 
 end Extension
+
+section FixingSubgroupModel
+
+variable {F : Type*} (K : Type*) {Ω Ω' : Type*} [Field F] [Field K] [Field Ω] [Field Ω']
+  [Algebra F K] [Algebra K Ω] [Algebra F Ω] [IsScalarTower F K Ω] [Algebra F Ω']
+  [Algebra.IsAlgebraic F Ω]
+
+/-- **The model preserves the cyclotomic character**: the `p`-adic cyclotomic character of
+`ι.restrictScalarsAutCongr K σ`, acting on `Ω'`, is that of `σ`, acting on `Ω`. -/
+theorem cyclotomicCharacter_restrictScalarsAutCongr (ι : Ω ≃ₐ[F] Ω') (σ : Gal(Ω/K)) :
+    cyclotomicCharacter Ω' p (ι.restrictScalarsAutCongr K σ : Gal(Ω'/F)).toRingEquiv =
+      cyclotomicCharacter Ω p σ.toRingEquiv := by
+  rw [AlgEquiv.coe_restrictScalarsAutCongr_apply, cyclotomicCharacter_autCongr,
+    AlgEquiv.toRingEquiv_restrictScalars]
+
+end FixingSubgroupModel
 
 end TauCeti

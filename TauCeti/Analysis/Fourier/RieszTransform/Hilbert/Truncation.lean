@@ -52,6 +52,16 @@ theorem truncatedHilbertKernel_apply (ε R t : ℝ) :
   classical
   simp only [truncatedHilbertKernel, indicator_apply, mem_ofPred_eq]
 
+/-- Integrating against the truncated Hilbert kernel gives the real-scalar Hilbert integral
+on the closed annulus, for arbitrary cutoffs and complex normed-space data. -/
+theorem integral_truncatedHilbertKernel_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (ε R : ℝ) (f : ℝ → E) :
+    (∫ t, truncatedHilbertKernel ε R t • f t) =
+      ∫ t in {t | ε ≤ |t| ∧ |t| ≤ R}, (Real.pi * t)⁻¹ • f t := by
+  have hs : MeasurableSet {t : ℝ | ε ≤ |t| ∧ |t| ≤ R} := by measurability
+  simp only [truncatedHilbertKernel, ← indicator_smul_left, integral_indicator hs,
+    Complex.coe_smul]
+
 /-- The truncation is zero when the cutoffs are in reverse order. -/
 theorem truncatedHilbertKernel_eq_zero_of_lt {ε R : ℝ} (hRε : R < ε) :
     truncatedHilbertKernel ε R = 0 := by

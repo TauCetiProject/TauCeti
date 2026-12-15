@@ -583,12 +583,11 @@ support. -/
 theorem isMicrolocallySmoothAt_of_notMem_dsupport {T : 𝓓'(Ω, ℂ)} {x : E} (hx : x ∈ Ω)
     (hxT : x ∉ dsupport T) (ξ : E) : T.IsMicrolocallySmoothAt x ξ := by
   obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (isClosed_dsupport.isOpen_compl.mem_nhds hxT) (Ω.isOpen.mem_nhds hx))
-    inter_subset_right (1 : ℂ)
+    (isClosed_dsupport.isOpen_compl.mem_nhds hxT) hx (1 : ℂ)
   refine isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
     (fun N => ⟨0, fun η => ?_⟩) ξ
   simp [localFourier_eq_zero_of_disjoint_dsupport
-    (disjoint_left.2 fun _ hy => (hφ hy).1 : Disjoint (tsupport φ) (dsupport T)) η]
+    (disjoint_left.2 fun _ hy => hφ hy : Disjoint (tsupport φ) (dsupport T)) η]
 
 /-- The zero distribution is microlocally smooth in every direction at every point of `Ω`. -/
 theorem isMicrolocallySmoothAt_zero {x : E} (hx : x ∈ Ω) (ξ : E) :
@@ -627,9 +626,8 @@ theorem waveFrontSet_delta {x₀ : E} (hx₀ : x₀ ∈ Ω) :
   refine ⟨fun ⟨hx, hξ, hT⟩ => ⟨by_contra fun hne => hT ?_, hξ⟩, fun ⟨hx, hξ⟩ => ?_⟩
   · -- Away from `x₀`, a cutoff vanishing at `x₀` kills the localized Fourier transform.
     obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem (isOpen_compl_singleton.mem_nhds hne) (Ω.isOpen.mem_nhds hx)) inter_subset_right
-      (1 : ℂ)
-    have hφx₀ : φ x₀ = 0 := image_eq_zero_of_notMem_tsupport fun h => (hφ h).1 rfl
+      (isOpen_compl_singleton.mem_nhds hne) hx (1 : ℂ)
+    have hφx₀ : φ x₀ = 0 := image_eq_zero_of_notMem_tsupport fun h => hφ h rfl
     exact isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
       (fun N => ⟨0, fun η => by simp [hφx₀]⟩) ξ
   · -- At `x₀` the localized Fourier transform has constant modulus `‖φ x₀‖` on every ray.
@@ -681,9 +679,8 @@ theorem isMicrolocallySmoothAt_of_apply_eq_integral {T : 𝓓'(Ω, ℂ)} {U : Se
     {f : E → ℂ} (hf : ContDiffOn ℝ ∞ f U)
     (hT : ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → T φ = ∫ y, φ y • f y) {x : E} (hxU : x ∈ U)
     (hxΩ : x ∈ Ω) (ξ : E) : T.IsMicrolocallySmoothAt x ξ := by
-  obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (hU.mem_nhds hxU) (Ω.isOpen.mem_nhds hxΩ)) inter_subset_right (1 : ℂ)
-  have hφU : tsupport φ ⊆ U := hφ.trans inter_subset_left
+  obtain ⟨φ, hφU, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
+    (hU.mem_nhds hxU) hxΩ (1 : ℂ)
   -- The product `φ f` is smooth and compactly supported, so its Fourier transform decays rapidly.
   have hg : ContDiff ℝ ∞ fun y => φ y * f y := by
     refine contDiff_iff_contDiffAt.2 fun y => ?_
@@ -744,11 +741,10 @@ private theorem isMicrolocallySmoothAt_ofFun_one_map_subtype_of_notMem (V : Subm
     {x : E} (hx : x ∈ Ω) (hxV : x ∉ V) (ξ : E) :
     (ofFun Ω 1 (MeasureTheory.volume.map ((↑) : V → E)) ⊤).IsMicrolocallySmoothAt x ξ := by
   obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (V.isClosed_of_finiteDimensional.isOpen_compl.mem_nhds hxV) (Ω.isOpen.mem_nhds hx))
-    inter_subset_right (1 : ℂ)
+    (V.isClosed_of_finiteDimensional.isOpen_compl.mem_nhds hxV) hx (1 : ℂ)
   -- The cutoff vanishes on `V`, so the localized Fourier transform vanishes identically.
   have hg : (fun v : V => φ v) = 0 :=
-    funext fun v => image_eq_zero_of_notMem_tsupport fun h => (hφ h).1 v.property
+    funext fun v => image_eq_zero_of_notMem_tsupport fun h => hφ h v.property
   exact isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
     (fun N => ⟨0, fun η => by simp [hg, Real.fourier_eq]⟩) ξ
 
@@ -758,8 +754,7 @@ smooth: its localized Fourier transform decays rapidly in the open cone of frequ
 private theorem isMicrolocallySmoothAt_ofFun_one_map_subtype_of_notMem_orthogonal
     (V : Submodule ℝ E) {x ξ : E} (hx : x ∈ Ω) (hξ : ξ ∉ Vᗮ) :
     (ofFun Ω 1 (MeasureTheory.volume.map ((↑) : V → E)) ⊤).IsMicrolocallySmoothAt x ξ := by
-  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx)
-    subset_rfl (1 : ℂ)
+  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   set P := V.orthogonalProjectionOnto
   have hPξ : 0 < ‖P ξ‖ :=
     norm_pos_iff.2 <| by rwa [ne_eq, Submodule.orthogonalProjectionOnto_eq_zero_iff]
