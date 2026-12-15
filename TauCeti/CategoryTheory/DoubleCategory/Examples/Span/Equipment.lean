@@ -29,7 +29,8 @@ characterizations of an equipment of spans:
 * `hasCompanions`, `hasConjoints`, `isEquipment`, and inclusion/cover checks
   (`isIso_companionAdjunction_unit_iff_mono`, `isIso_companionAdjunction_counit_iff_isIso`,
   `isInclusion_iff_mono`, `isCover_iff_isIso`, `isStronglyCartesian_unitCell_iff_mono`,
-  `isStronglyCocartesian_unitCell_iff_isIso`).
+  `isStronglyCocartesian_unitCell_iff_isIso`);
+* unit-purity: the unit functor of `SpanDbl C` is full (`full_unit`).
 
 ## References
 
@@ -827,6 +828,24 @@ theorem isStronglyCocartesian_unitCell_iff_isIso {a b : SpanDbl C} (f : a ⟶ b)
     ((isCover_iff_isOpcartesianCell_unitCell f).symm.trans (isCover_iff_isIso f))
 
 end InclusionCover
+
+section UnitPure
+
+/-- `SpanDbl C` is unit-pure: its unit functor is full. A cell `Cell (looseId a) (looseId b) f g`
+is a morphism `h : a.of ⟶ b.of` with `h = f.hom` and `h = g.hom`, so its frames agree and it is
+the unit cell of `f`. -/
+instance full_unit : (PseudoDoubleCategory.unit (SpanDbl C)).Full where
+  map_surjective {a b} φ := by
+    rcases φ with ⟨f, g, α⟩
+    -- The loose identity `looseId a` is the span `Span.id a.of`, whose apex is `a.of` and whose
+    -- legs are `𝟙 a.of`; the type ascriptions unfold it.
+    have hl : FramedHom.hom α ≫ 𝟙 _ = 𝟙 _ ≫ f.hom := α.hom_l
+    have hr : FramedHom.hom α ≫ 𝟙 _ = 𝟙 _ ≫ g.hom := α.hom_r
+    rw [Category.comp_id, Category.id_comp] at hl hr
+    obtain rfl : f = g := InducedCategory.hom_ext (hl.symm.trans hr)
+    exact ⟨f, LooseArrow.Hom.ext' rfl rfl (heq_of_eq (cell_ext ((unitCell_hom f).trans hl.symm)))⟩
+
+end UnitPure
 
 end SpanDbl
 
