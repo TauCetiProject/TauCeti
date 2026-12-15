@@ -131,7 +131,7 @@ end LaurentMap
 
 section ModuleMatrix
 
-variable {R H A ι₁ ι₀ : Type*} [CommRing R] [AddCommGroup H] {N : H →+ ℝ} [Fintype ι₁]
+variable {R H A ι₁ ι₀ : Type*} [CommSemiring R] [AddCommGroup H] {N : H →+ ℝ} [Fintype ι₁]
   [DecidableEq ι₁] [Fintype ι₀] [DecidableEq ι₀] {P₁ : ι₁ → Type*} {P₀ : ι₀ → Type*}
   [∀ i, AddTorsor H (P₁ i)] [∀ k, AddTorsor H (P₀ k)] {F₁ : (Σ i, P₁ i) → ℝ}
   {F₀ : (Σ k, P₀ k) → ℝ} (hF₁ : ∀ i h (p : P₁ i), F₁ ⟨i, h +ᵥ p⟩ = F₁ ⟨i, p⟩ - N h)
