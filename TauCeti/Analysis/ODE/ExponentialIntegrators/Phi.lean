@@ -177,7 +177,7 @@ theorem phi_pos (k : ℕ) (x : ℝ) : 0 < phi k x := by
         (Real.exp_pos _)) zero_lt_one
 
 /-- Each `phi k` is monotone on `ℝ`. -/
-theorem monotone_phi (k : ℕ) : Monotone (phi k : ℝ → ℝ) := by
+theorem phi_monotone (k : ℕ) : Monotone (phi k : ℝ → ℝ) := by
   intro x y hxy
   cases k with
   | zero => simpa only [phi_zero, ← Real.exp_eq_exp_ℝ] using Real.exp_monotone hxy
