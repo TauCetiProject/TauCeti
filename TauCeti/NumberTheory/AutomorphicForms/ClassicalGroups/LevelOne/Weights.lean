@@ -144,8 +144,10 @@ theorem isRegular_iff_no_repeated_coordinates_except_central_zero (w : Classical
 
 /-- Any two doubled coordinates of a weight vector have the same remainder modulo `2`. -/
 theorem doubledCoords_emod_two (w : ClassicalWeightVector m) (i j : Fin m) :
-    w.doubledCoords i % 2 = w.doubledCoords j % 2 :=
-  w.modEq_two i j
+    w.doubledCoords i % 2 = w.doubledCoords j % 2 := by
+  have h := w.modEq_two i j
+  rw [Int.ModEq, ← doubledCoords_apply, ← doubledCoords_apply] at h
+  exact h
 
 /-- The middle coordinate of a weight vector of odd length is zero. -/
 theorem doubledCoords_eq_zero_of_two_mul_add_one_eq (w : ClassicalWeightVector m) {k : Fin m}
@@ -236,12 +238,12 @@ theorem isIntegral_def (w : ClassicalWeightVector m) :
 /-- The doubled coordinates of an integral weight vector are even. -/
 theorem IsIntegral.doubledCoords_emod_two_eq_zero {w : ClassicalWeightVector m}
     (h : w.IsIntegral) (k : Fin m) : w.doubledCoords k % 2 = 0 :=
-  Int.even_iff.1 (h k)
+  Int.even_iff.1 ((isIntegral_def w).1 h k)
 
 /-- A weight vector of odd length is integral: its middle weight is zero. -/
 theorem isIntegral_of_odd (hm : Odd m) (w : ClassicalWeightVector m) : w.IsIntegral := by
   obtain ⟨r, hr⟩ := hm
-  intro k
+  refine (isIntegral_def w).2 fun k => ?_
   have h := w.doubledCoords_emod_two k ⟨r, by omega⟩
   rw [w.doubledCoords_eq_zero_of_two_mul_add_one_eq (k := ⟨r, by omega⟩) (by simp only; omega)]
     at h
