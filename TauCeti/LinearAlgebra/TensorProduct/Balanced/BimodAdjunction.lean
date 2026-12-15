@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Hom
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.SingleObj
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
@@ -30,8 +31,12 @@ ring and modules over its one-object category, `M ⊗_B -` corresponds to tensor
 bimodule (`TauCeti.BalancedTensorProduct.tensorLeftIso`) and `Hom_A(M, -)` corresponds to
 `TauCeti.ModCat.Bimod.homCovLeft` (`TauCeti.BalancedTensorProduct.homCovLeftIso`). The adjunction
 is transported from the tensor–Hom adjunction `TauCeti.ModCat.Bimod.tensorLeftHomAdjunction` for
-modules over preadditive categories. Under it, a map `φ : M ⊗_B N ⟶ X` corresponds to
-`n ↦ (m ↦ φ (m ⊗ n))` (`bimodLeftHomAdjunction_homEquiv_apply_hom_apply_apply`).
+modules over preadditive categories. That adjunction needs `A` and `B` to be small relative to the
+module universe, so it is first applied to `ULift M` in the universe `max v u t`, and the
+adjunction for `M` itself is restricted from it along the fully faithful universe lifts
+`ModuleCat.uliftFunctor`, which commute with both functors. Under the adjunction, a map
+`φ : M ⊗_B N ⟶ X` corresponds to `n ↦ (m ↦ φ (m ⊗ n))`
+(`bimodLeftHomAdjunction_homEquiv_apply_hom_apply_apply`).
 
 ## References
 
@@ -48,7 +53,7 @@ noncomputable section
 
 open CategoryTheory Opposite
 
-universe u t v
+universe u t v w
 
 namespace TauCeti.BalancedTensorProduct
 
@@ -332,14 +337,14 @@ theorem homCovLeftIso_hom_app_hom_app_apply (X : ModuleCat.{v} A) (c : (SingleOb
 
 end HomComparison
 
-section Adjunction
+section SmallAdjunction
 
 variable [Small.{v} A] [Small.{v} B]
 
-/-- The tensor–Hom adjunction `M ⊗_B - ⊣ Hom_A(M, -)` for an `(A, B)`-bimodule `M`, transported
+/-- The tensor–Hom adjunction `M ⊗_B - ⊣ Hom_A(M, -)` when `A` and `B` are `v`-small, transported
 from `TauCeti.ModCat.Bimod.tensorLeftHomAdjunction` for the bimodule `singleObjOf A B M` over
 one-object categories. -/
-def bimodLeftHomAdjunction :
+private def smallAdjunction :
     bimodLeftFunctor A B M ⊣ bimodHomRight A B M :=
   (((moduleCatEquivModCat B).toAdjunction.comp
     (ModCat.Bimod.tensorLeftHomAdjunction (ModCat.Bimod.singleObjOf A B M))).comp
@@ -347,13 +352,12 @@ def bimodLeftHomAdjunction :
     (Iso.compInverseIso (tensorLeftIso A B M)) |>.ofNatIsoRight
     (Iso.compInverseIso (homCovLeftIso A B M).symm)
 
-/-- The unit of `M ⊗_B - ⊣ Hom_A(M, -)` sends `n` to `m ↦ m ⊗ n`. -/
-@[simp]
-theorem bimodLeftHomAdjunction_unit_app_hom_apply_apply (N : ModuleCat.{v} B) (n : N) (m : M) :
+/-- The unit of `smallAdjunction` sends `n` to `m ↦ m ⊗ n`. -/
+private theorem smallAdjunction_unit_app_hom_apply_apply (N : ModuleCat.{v} B) (n : N) (m : M) :
     ModuleCat.Hom.hom (A := N) (B := (bimodHomRight A B M).obj ((bimodLeftFunctor A B M).obj N))
-      ((bimodLeftHomAdjunction A B M).unit.app N) n m = tmul ℤ B (M := M) (N := N) m n := by
+      ((smallAdjunction A B M).unit.app N) n m = tmul ℤ B (M := M) (N := N) m n := by
   -- Reduce to the unit of `tensorLeftHomAdjunction`, followed by the two comparison isomorphisms.
-  simp only [Functor.id_obj, Functor.comp_obj, bimodLeftHomAdjunction, Adjunction.ofNatIsoRight,
+  simp only [Functor.id_obj, Functor.comp_obj, smallAdjunction, Adjunction.ofNatIsoRight,
     Equivalence.symm_inverse, Adjunction.ofNatIsoLeft, Equivalence.symm_functor, Category.assoc,
     NatTrans.comp_app, Adjunction.comp_unit_app, Equivalence.toAdjunction_unit,
     Equivalence.symm_unit, Functor.comp_map, Functor.whiskerRight_app, Iso.compInverseIso_hom_app,
@@ -374,6 +378,94 @@ theorem bimodLeftHomAdjunction_unit_app_hom_apply_apply (N : ModuleCat.{v} B) (n
     (ModCat.Bimod.tensorLeftHomAdjunction_unit_app_apply _ star n
       (op (SingleObj.star _)) m)).trans ?_
   exact tensorValueIso_hom_tmul A B M _ N _ m n
+
+end SmallAdjunction
+
+section Adjunction
+
+/-- `ULift M ⊗_B ULift N ≃+ ULift (M ⊗_B N)`, sending `m ⊗ n` to `up (down m ⊗ down n)`. -/
+private def uliftTensorAddEquiv (N : Type*) [AddCommGroup N] [Module B N] :
+    BalancedTensorProduct ℤ B (ULift.{w} M) (ULift.{w} N) ≃+
+      ULift.{w} (BalancedTensorProduct ℤ B M N) :=
+  ((congr ULift.moduleEquiv ULift.moduleEquiv (fun _ _ ↦ rfl) fun _ _ ↦ rfl).trans
+    ULift.moduleEquiv.symm).toAddEquiv
+
+private theorem uliftTensorAddEquiv_tmul (N : Type*) [AddCommGroup N] [Module B N]
+    (m : ULift.{w} M) (n : ULift.{w} N) :
+    uliftTensorAddEquiv B M N (tmul ℤ B m n) = ULift.up (tmul ℤ B m.down n.down) :=
+  congrArg (ULift.moduleEquiv (R := ℤ)).symm
+    (congr_tmul (A := B) ULift.moduleEquiv ULift.moduleEquiv (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) m n)
+
+private theorem uliftTensorAddEquiv_smul (N : Type*) [AddCommGroup N] [Module B N] (a : A)
+    (z : BalancedTensorProduct ℤ B (ULift.{w} M) (ULift.{w} N)) :
+    uliftTensorAddEquiv B M N (a • z) = a • uliftTensorAddEquiv B M N z := by
+  induction z using induction_on with
+  | ht m n =>
+    rw [smul_tmul_left, uliftTensorAddEquiv_tmul, uliftTensorAddEquiv_tmul]
+    exact congrArg ULift.up (smul_tmul_left A a m.down n.down).symm
+  | ha x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
+
+/-- Lifting universes commutes with `M ⊗_B -`: `ULift M ⊗_B ULift N ≅ ULift (M ⊗_B N)`. -/
+private def uliftTensorIso :
+    ModuleCat.uliftFunctor.{max u t} B ⋙ bimodLeftFunctor A B (ULift.{max u t} M) ≅
+      bimodLeftFunctor A B M ⋙ ModuleCat.uliftFunctor.{max u t} A :=
+  NatIso.ofComponents (fun N ↦ LinearEquiv.toModuleIso <| AddEquiv.toLinearEquiv
+    (uliftTensorAddEquiv B M N) (uliftTensorAddEquiv_smul A B M N))
+    fun {N N'} g ↦ ModuleCat.hom_ext <| LinearMap.ext fun z ↦ by
+      induction z using induction_on with
+      | ht m n =>
+        change uliftTensorAddEquiv B M N' (((bimodLeftFunctor A B (ULift.{max u t} M)).map
+          ((ModuleCat.uliftFunctor.{max u t} B).map g)).hom (tmul ℤ B m n)) =
+            ULift.up (((bimodLeftFunctor A B M).map g).hom
+              (uliftTensorAddEquiv B M N (tmul ℤ B m n)).down)
+        refine (congrArg (uliftTensorAddEquiv B M N')
+          (bimodLeftFunctor_map_hom_tmul A B (ULift.{max u t} M) _ m n)).trans ?_
+        refine (uliftTensorAddEquiv_tmul B M N' m _).trans ?_
+        refine Eq.trans ?_ (congrArg (fun z ↦ ULift.up (((bimodLeftFunctor A B M).map g).hom
+          (ULift.down z))) (uliftTensorAddEquiv_tmul B M N m n)).symm
+        exact congrArg ULift.up (bimodLeftFunctor_map_hom_tmul A B M g m.down n.down).symm
+      | ha x y hx hy => exact (map_add _ x y).trans ((congrArg₂ (· + ·) hx hy).trans
+          (map_add _ x y).symm)
+
+/-- Lifting universes commutes with `Hom_A(M, -)`: `Hom_A(ULift M, ULift X) ≅ ULift Hom_A(M, X)`,
+by conjugating with `ULift.up`. -/
+private def uliftHomIso :
+    ModuleCat.uliftFunctor.{max u t} A ⋙ bimodHomRight A B (ULift.{max u t} M) ≅
+      bimodHomRight A B M ⋙ ModuleCat.uliftFunctor.{max u t} B :=
+  NatIso.ofComponents (fun X ↦
+    letI := bimodHomModule A B (ULift.{max u t} M) ((ModuleCat.uliftFunctor.{max u t} A).obj X)
+    letI := bimodHomModule A B M X
+    LinearEquiv.toModuleIso <| AddEquiv.toLinearEquiv
+    (((LinearEquiv.arrowCongrAddEquiv ULift.moduleEquiv ULift.moduleEquiv).trans
+      AddEquiv.ulift.symm :
+        ((ModuleCat.uliftFunctor.{max u t} A ⋙ bimodHomRight A B (ULift.{max u t} M)).obj X) ≃+
+          ((bimodHomRight A B M ⋙ ModuleCat.uliftFunctor.{max u t} B).obj X))) fun _ _ ↦ rfl)
+    fun _ ↦ rfl
+
+/-- The tensor–Hom adjunction `M ⊗_B - ⊣ Hom_A(M, -)` for an `(A, B)`-bimodule `M`. It is
+restricted along the fully faithful universe lifts `ModuleCat.uliftFunctor` from the adjunction
+for `ULift M` in the universe `max v u t`, where `A` and `B` are small. That adjunction is
+transported from `TauCeti.ModCat.Bimod.tensorLeftHomAdjunction` for the bimodule
+`singleObjOf A B (ULift M)` over one-object categories. -/
+def bimodLeftHomAdjunction : bimodLeftFunctor A B M ⊣ bimodHomRight A B M :=
+  (smallAdjunction A B (ULift.{max u t} M)).restrictFullyFaithful
+    (ModuleCat.fullyFaithfulUliftFunctor B) (ModuleCat.fullyFaithfulUliftFunctor A)
+    (uliftTensorIso A B M) (uliftHomIso A B M)
+
+/-- The unit of `M ⊗_B - ⊣ Hom_A(M, -)` sends `n` to `m ↦ m ⊗ n`. -/
+@[simp]
+theorem bimodLeftHomAdjunction_unit_app_hom_apply_apply (N : ModuleCat.{v} B) (n : N) (m : M) :
+    ModuleCat.Hom.hom (A := N) (B := (bimodHomRight A B M).obj ((bimodLeftFunctor A B M).obj N))
+      ((bimodLeftHomAdjunction A B M).unit.app N) n m = tmul ℤ B (M := M) (N := N) m n := by
+  have h := ConcreteCategory.congr_hom
+    (Adjunction.map_restrictFullyFaithful_unit_app (smallAdjunction A B (ULift.{max u t} M))
+      (ModuleCat.fullyFaithfulUliftFunctor B) (ModuleCat.fullyFaithfulUliftFunctor A)
+      (uliftTensorIso A B M) (uliftHomIso A B M) N) (ULift.up n)
+  refine (congrArg (fun f ↦ (ULift.down f : M →ₗ[A] _) m) h).trans ?_
+  refine (congrArg (fun z ↦ (ULift.down ((uliftTensorIso A B M).hom.app N |>.hom z)))
+    (smallAdjunction_unit_app_hom_apply_apply A B (ULift.{max u t} M)
+      ((ModuleCat.uliftFunctor.{max u t} B).obj N) (ULift.up n) (ULift.up m))).trans ?_
+  exact congrArg ULift.down (uliftTensorAddEquiv_tmul B M N (ULift.up m) (ULift.up n))
 
 /-- Under `M ⊗_B - ⊣ Hom_A(M, -)`, a map `φ : M ⊗_B N ⟶ X` corresponds to the map sending `n` to
 `m ↦ φ (m ⊗ n)`. -/
