@@ -130,17 +130,6 @@ private lemma triangle_mem_marked {a : A.toSSet _⦋1⦌} {b : B.toSSet _⦋1⦌
   exact ⟨toSSet_map_mem_marked ha _, toSSet_map_mem_marked hb _⟩
 
 open SSet in
-private lemma triangle_faces {K L : SSet.{u}} (a : K _⦋1⦌) (b : L _⦋1⦌) :
-    let σ : (K ⊗ L) _⦋2⦌ := (K.σ 1 a, L.σ 0 b)
-    (K ⊗ L).δ 0 σ = (K.σ 0 (K.δ 0 a), b) ∧ (K ⊗ L).δ 2 σ = (a, L.σ 0 (L.δ 1 b)) ∧
-      (K ⊗ L).δ 1 σ = (a, b) :=
-  ⟨Prod.ext (δ_comp_σ_of_le_apply (n := 0) (i := 0) (j := 0) (by decide) a)
-      (δ_comp_σ_self_apply 0 b),
-    Prod.ext (δ_comp_σ_succ_apply 1 a)
-      (δ_comp_σ_of_gt'_apply (n := 0) (i := 2) (j := 0) (by decide) b),
-    Prod.ext (δ_comp_σ_self_apply 1 a) (δ_comp_σ_succ_apply 0 b)⟩
-
-open SSet in
 /-- If a map over a marked base preserves the markings in each variable separately,
 lifting against the spine ensures it preserves product markings. -/
 theorem map_mem_marked_tensor_of_hasLiftingProperty_spine {p : X ⟶ Y}
@@ -154,7 +143,9 @@ theorem map_mem_marked_tensor_of_hasLiftingProperty_spine {p : X ⟶ Y}
   have hh₁ := h₁ a ha (B.toSSet.δ 1 b)
   have hh₂ := h₂ (A.toSSet.δ 0 a) b hb
   let σ : (A.toSSet ⊗ B.toSSet) _⦋2⦌ := (A.toSSet.σ 1 a, B.toSSet.σ 0 b)
-  obtain ⟨hv, hh, hd⟩ := triangle_faces a b
+  have hv := δ_zero_σ_one_σ_zero_prod a b
+  have hh := δ_two_σ_one_σ_zero_prod a b
+  have hd := δ_one_σ_one_σ_zero_prod a b
   let t : spineMarked ⟶ X := ofEdgesHom (yonedaEquiv.symm σ ≫ l) (by
     rintro _ (rfl | rfl) <;> rw [yonedaEquiv_symm_comp_app_δ] <;>
       simp only [σ, hh, hv] <;> assumption)

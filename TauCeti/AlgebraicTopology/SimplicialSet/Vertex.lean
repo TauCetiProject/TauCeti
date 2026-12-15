@@ -20,6 +20,9 @@ monotone along the vertices of every simplex.
 
 ## Main results
 
+* `SSet.δ_zero_σ_one_σ_zero_prod`, `SSet.δ_one_σ_one_σ_zero_prod` and
+  `SSet.δ_two_σ_one_σ_zero_prod` describe the faces of the product triangle.
+
 * `SSet.map_const_map`: the vertices of the image of a simplex under a simplicial operator.
 * `SSet.monotone_map_const`: a map on vertices that is monotone along edges is monotone along the
   vertices of each simplex.
@@ -43,6 +46,28 @@ open CategoryTheory Opposite Simplicial
 universe u
 
 namespace SSet
+
+section
+open MonoidalCategory
+
+/-- Face 0 of the product triangle is the vertical edge. -/
+lemma δ_zero_σ_one_σ_zero_prod {K L : SSet.{u}} (a : K _⦋1⦌) (b : L _⦋1⦌) :
+    (K ⊗ L).δ 0 (K.σ 1 a, L.σ 0 b) = (K.σ 0 (K.δ 0 a), b) :=
+  Prod.ext (δ_comp_σ_of_le_apply (n := 0) (i := 0) (j := 0) (by decide) a)
+      (δ_comp_σ_self_apply 0 b)
+
+/-- Face 1 of the product triangle is the diagonal. -/
+lemma δ_one_σ_one_σ_zero_prod {K L : SSet.{u}} (a : K _⦋1⦌) (b : L _⦋1⦌) :
+    (K ⊗ L).δ 1 (K.σ 1 a, L.σ 0 b) = (a, b) :=
+  Prod.ext (δ_comp_σ_self_apply 1 a) (δ_comp_σ_succ_apply 0 b)
+
+/-- Face 2 of the product triangle is the horizontal edge. -/
+lemma δ_two_σ_one_σ_zero_prod {K L : SSet.{u}} (a : K _⦋1⦌) (b : L _⦋1⦌) :
+    (K ⊗ L).δ 2 (K.σ 1 a, L.σ 0 b) = (a, L.σ 0 (L.δ 1 b)) :=
+  Prod.ext (δ_comp_σ_succ_apply 1 a)
+      (δ_comp_σ_of_gt'_apply (n := 0) (i := 2) (j := 0) (by decide) b)
+
+end
 
 variable {X : SSet.{u}}
 
