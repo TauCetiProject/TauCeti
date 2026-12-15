@@ -47,7 +47,7 @@ theorem dgAugmentation_apply (hx : IsFreeGradedCommutative 𝒜 x deg)
 theorem dgAugmentation_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hA : IsDGAlgebra 𝒜 d) :
     (hx.dgAugmentation hA).toGradedAlgHom.toAlgHom = hx.augmentation :=
-  AlgHom.ext fun a ↦ by simpa using hx.dgAugmentation_apply hA a
+  AlgHom.ext fun _ ↦ by simp
 
 /-- For positive-degree generators, the DG augmentation ideal is the positive part. -/
 theorem mem_dgAugmentation_augmentationIdeal_iff (hx : IsFreeGradedCommutative 𝒜 x deg)
