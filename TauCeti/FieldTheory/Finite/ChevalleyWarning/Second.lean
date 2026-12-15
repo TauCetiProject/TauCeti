@@ -26,17 +26,18 @@ Let `K = 𝔽_q` and let `fᵢ`, `i ∈ s`, be polynomials in `n` variables over
 `d = ∑ deg fᵢ` (total degrees). Mathlib's `char_dvd_card_solutions_of_sum_lt` is Warning's first
 theorem: for `d < n` the characteristic `p` divides the number `N` of common zeros. This file
 proves Warning's second theorem `N ≥ q^(n - d)` when `N ≥ 1`, together with the lemma on
-parallel affine subspaces on which it rests: two parallel affine subspaces of dimension `d` meet
-the common zero set in numbers of points that are congruent modulo `p`.
+parallel affine subspaces on which it rests: two parallel affine subspaces of dimension at least
+`d` meet the common zero set in numbers of points that are congruent modulo `p`.
 
 No `fᵢ` need be nonzero: a zero polynomial has total degree `0` and vanishes everywhere. For
 `d ≥ n` the bound is `N ≥ 1`.
 
 ## Main results
 
-* `MvPolynomial.card_inter_modEq_of_parallel`: parallel affine subspaces of dimension
-  `d = ∑ deg fᵢ` meet the common zero set in congruent numbers of points modulo the
-  characteristic (Lidl–Niederreiter, Lemma 6.10).
+* `MvPolynomial.card_inter_modEq_of_parallel`: parallel affine subspaces of dimension at
+  least `d = ∑ deg fᵢ` meet the common zero set in congruent numbers of points modulo the
+  characteristic (Lidl–Niederreiter, Lemma 6.10, for dimension `d`). The number of variables may
+  be infinite.
 * `MvPolynomial.card_pow_le_card_solutions` (**Warning's second theorem**): if the `fᵢ` have a
   common zero, they have at least `q^(n - d)` common zeros (Lidl–Niederreiter, Theorem 6.11).
 
@@ -47,10 +48,11 @@ An affine subspace `a + span(v)` with `v : Fin m → (σ → K)` is parametrized
 back along this map with Tau Ceti's `AffineMap.compMvPolynomial`, which does not raise total
 degrees. Mathlib's `MvPolynomial.sum_eval_eq_zero` applied to
 `∏ᵢ (1 - fᵢ^(q-1)) · (y₀^(q-1) - (y₀ - 1)^(q-1))` gives the congruence of the counts on two
-parallel slices. For the theorem, take an `m`-dimensional affine subspace `U` with count prime to
-`p` and `m ≤ d` maximal. If `m = d`, all `q^(n-d)` translates of `U` meet the zero set. If
-`m < d`, every `(m + 1)`-dimensional affine subspace through `U` meets the zero set outside `U`,
-and there are at least `q^(n-m-1) ≥ q^(n-d)` of them, meeting pairwise only in `U`.
+parallel slices. For the theorem, take `m ≤ d` maximal such that some parametrized subspace
+`U = a + span(v₁, …, vₘ)` has count prime to `p` (then the `vⱼ` are linearly independent, but this
+is not needed). If `m = d`, all `q^(n-d)` translates of `U` meet the zero set. If `m < d`, every
+affine subspace `a + span(u, v₁, …, vₘ)` larger than `U` meets the zero set outside `U`, and there
+are at least `q^(n-m-1) ≥ q^(n-d)` of them, meeting pairwise only in `U`.
 
 ## References
 
@@ -96,6 +98,14 @@ variable [Fintype K] [DecidableEq K]
 private noncomputable def affineZeroCount (s : Finset ι) (f : ι → MvPolynomial σ K) {m : ℕ}
     (a : σ → K) (v : Fin m → σ → K) : ℕ :=
   #{y : Fin m → K | ∀ i ∈ s, eval (affineParam a v y) (f i) = 0}
+
+/-- If the zero count on `a + span(v)` is nonzero, some `a + ∑ⱼ yⱼ vⱼ` is a common zero. -/
+private theorem exists_eval_eq_zero_of_affineZeroCount_ne_zero {s : Finset ι}
+    {f : ι → MvPolynomial σ K} {m : ℕ} {a : σ → K} {v : Fin m → σ → K}
+    (h : affineZeroCount s f a v ≠ 0) :
+    ∃ y : Fin m → K, ∀ i ∈ s, eval (a + ∑ j, y j • v j) (f i) = 0 := by
+  obtain ⟨y, hy⟩ := card_ne_zero.mp h
+  exact ⟨y, by simpa only [affineParam_apply] using (mem_filter.mp hy).2⟩
 
 /-- The zero count on `a + span(v)`, cast to `K`, as a sum of products of `1 - fᵢ^(q-1)`. -/
 private theorem cast_affineZeroCount (s : Finset ι) (f : ι → MvPolynomial σ K) {m : ℕ}
@@ -199,51 +209,59 @@ private theorem cast_affineZeroCount_add {s : Finset ι} {f : ι → MvPolynomia
     mem_univ, ite_true, one_smul, zero_smul, add_zero] at hsum
   exact sub_eq_zero.mp hsum
 
-/-- If every translate `a + u + span(v)` of an `m`-dimensional affine subspace contains a common
-zero of the `fᵢ`, there are at least `q^(n - m)` common zeros. -/
+/-- If every translate `a + u + span(v)` of an affine subspace of dimension at most `m` contains a
+common zero of the `fᵢ`, there are at least `q^(n - m)` common zeros. -/
 private theorem pow_le_card_of_forall_affineZeroCount_ne_zero [Fintype σ]
     {s : Finset ι} {f : ι → MvPolynomial σ K} {m : ℕ} (a : σ → K) {v : Fin m → σ → K}
-    (hv : LinearIndependent K v) (h : ∀ u, affineZeroCount s f (a + u) v ≠ 0) :
+    (h : ∀ u, affineZeroCount s f (a + u) v ≠ 0) :
     Fintype.card K ^ (Fintype.card σ - m) ≤
       Nat.card {x : σ → K // ∀ i ∈ s, eval x (f i) = 0} := by
   set W := Submodule.span K (Set.range v)
-  have hW : Module.finrank K ((σ → K) ⧸ W) = Fintype.card σ - m := by
+  have hW : Fintype.card σ - m ≤ Module.finrank K ((σ → K) ⧸ W) := by
     have h := Submodule.finrank_quotient_add_finrank W
-    rw [finrank_span_eq_card hv, Fintype.card_fin, Module.finrank_fintype_fun_eq_card] at h
+    have hr : Module.finrank K W ≤ m := (finrank_range_le_card v).trans_eq (Fintype.card_fin m)
+    rw [Module.finrank_fintype_fun_eq_card] at h
     omega
   let F : {x : σ → K // ∀ i ∈ s, eval x (f i) = 0} → (σ → K) ⧸ W := fun z ↦ W.mkQ (z.val - a)
   have hF : Function.Surjective F := by
     intro x
     obtain ⟨u, rfl⟩ := W.mkQ_surjective x
-    obtain ⟨y, hy⟩ := card_ne_zero.mp (h u)
-    have hy' := (mem_filter.mp hy).2
-    rw [affineParam_apply] at hy'
-    refine ⟨⟨a + u + ∑ j, y j • v j, hy'⟩, ?_⟩
+    obtain ⟨y, hy⟩ := exists_eval_eq_zero_of_affineZeroCount_ne_zero (h u)
+    have hsub : a + u + ∑ j, y j • v j - a - u = ∑ j, y j • v j := by abel
+    refine ⟨⟨a + u + ∑ j, y j • v j, hy⟩, ?_⟩
     simp only [F, Submodule.mkQ_apply]
-    rw [Submodule.Quotient.eq, show a + u + ∑ j, y j • v j - a - u = ∑ j, y j • v j by abel]
+    rw [Submodule.Quotient.eq, hsub]
     exact W.sum_mem fun j _ ↦ W.smul_mem _ (Submodule.subset_span ⟨j, rfl⟩)
-  rw [← hW, ← Nat.card_eq_fintype_card (α := K), ← Module.natCard_eq_pow_finrank]
+  refine (Nat.pow_le_pow_right Fintype.card_pos hW).trans ?_
+  rw [← Nat.card_eq_fintype_card (α := K), ← Module.natCard_eq_pow_finrank]
   exact Nat.card_le_card_of_surjective F hF
 
-/-- Let `a + span(v)` be an `m`-dimensional affine subspace, `m < n`, whose zero count is not
-divisible by the characteristic, while the zero count of every `(m + 1)`-dimensional affine
-subspace `a + span(u, v)` containing it is. Then there are at least `q^(n - m - 1)` common
-zeros: every such subspace contains a zero outside `a + span(v)`, and these subspaces are the
-points of the projective space of `(σ → K) ⧸ span(v)`. -/
+/-- Let `v` have `m` members and let `a + span(v)` have a zero count not divisible by the
+characteristic, while the zero count of every larger affine subspace `a + span(u, v)` is. Then
+there are at least `q^(n - m - 1)` common zeros: every such larger subspace contains a zero outside
+`a + span(v)`, and these subspaces are the points of the projective space of
+`(σ → K) ⧸ span(v)`. -/
 private theorem pow_le_card_of_forall_cast_affineZeroCount_cons_eq_zero [Fintype σ]
     {s : Finset ι} {f : ι → MvPolynomial σ K} {m : ℕ} (a : σ → K)
-    {v : Fin m → σ → K} (hv : LinearIndependent K v) (hm : m < Fintype.card σ)
-    (h0 : (affineZeroCount s f a v : K) ≠ 0)
+    {v : Fin m → σ → K} (h0 : (affineZeroCount s f a v : K) ≠ 0)
     (h : ∀ u, u ∉ Submodule.span K (Set.range v) →
       (affineZeroCount s f a (Fin.cons u v : Fin (m + 1) → σ → K) : K) = 0) :
     Fintype.card K ^ (Fintype.card σ - (m + 1)) ≤
       Nat.card {x : σ → K // ∀ i ∈ s, eval x (f i) = 0} := by
   set W := Submodule.span K (Set.range v)
   set Z := {x : σ → K // ∀ i ∈ s, eval x (f i) = 0}
-  have hW : Module.finrank K ((σ → K) ⧸ W) = Fintype.card σ - (m + 1) + 1 := by
+  rcases le_or_gt (Fintype.card σ) m with hm | hm
+  · obtain ⟨y, hy⟩ := exists_eval_eq_zero_of_affineZeroCount_ne_zero
+      fun h' ↦ h0 (by rw [h', Nat.cast_zero])
+    have : Nonempty Z := ⟨⟨_, hy⟩⟩
+    rw [Nat.sub_eq_zero_of_le (by omega), pow_zero]
+    exact Nat.card_pos
+  obtain ⟨k, hk, hW⟩ : ∃ k, Fintype.card σ - (m + 1) ≤ k ∧
+      Module.finrank K ((σ → K) ⧸ W) = k + 1 := by
     have h := Submodule.finrank_quotient_add_finrank W
-    rw [finrank_span_eq_card hv, Fintype.card_fin, Module.finrank_fintype_fun_eq_card] at h
-    omega
+    have hr : Module.finrank K W ≤ m := (finrank_range_le_card v).trans_eq (Fintype.card_fin m)
+    rw [Module.finrank_fintype_fun_eq_card] at h
+    exact ⟨Module.finrank K ((σ → K) ⧸ W) - 1, by omega, by omega⟩
   let F : {z : Z // W.mkQ (z.val - a) ≠ 0} → Projectivization K ((σ → K) ⧸ W) :=
     fun z ↦ Projectivization.mk K _ z.property
   have hF : Function.Surjective F := by
@@ -259,26 +277,21 @@ private theorem pow_le_card_of_forall_cast_affineZeroCount_cons_eq_zero [Fintype
       by_contra! hall
       rw [sum_eq_zero hall, add_zero] at h1
       exact h0 h1
-    have hc0' : affineZeroCount s f (a + c • u) v ≠ 0 := fun h' ↦ hc0 (by rw [h', Nat.cast_zero])
-    obtain ⟨y, hy⟩ := card_ne_zero.mp hc0'
-    have hy' := (mem_filter.mp hy).2
-    rw [affineParam_apply] at hy'
+    obtain ⟨y, hy⟩ := exists_eval_eq_zero_of_affineZeroCount_ne_zero
+      fun h' ↦ hc0 (by rw [h', Nat.cast_zero])
+    have hsub : a + c • u + ∑ j, y j • v j - a - c • u = ∑ j, y j • v j := by abel
     have hz : W.mkQ (a + c • u + ∑ j, y j • v j - a) = c • W.mkQ u := by
-      rw [← map_smul, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq,
-        show a + c • u + ∑ j, y j • v j - a - c • u = ∑ j, y j • v j by abel]
+      rw [← map_smul, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, hsub]
       exact W.sum_mem fun j _ ↦ W.smul_mem _ (Submodule.subset_span ⟨j, rfl⟩)
-    have hc' : c ≠ 0 := ne_of_mem_erase hc
-    refine ⟨⟨⟨a + c • u + ∑ j, y j • v j, hy'⟩, ?_⟩, ?_⟩
+    refine ⟨⟨⟨a + c • u + ∑ j, y j • v j, hy⟩, ?_⟩, ?_⟩
     · rw [hz]
-      exact smul_ne_zero hc' hx
-    · simp only [F]
-      rw [Projectivization.mk_eq_mk_iff']
-      exact ⟨c, hz.symm⟩
+      exact smul_ne_zero (ne_of_mem_erase hc) hx
+    · exact (Projectivization.mk_eq_mk_iff' ..).mpr ⟨c, hz.symm⟩
   have hP := Projectivization.card_of_finrank K ((σ → K) ⧸ W) hW
   calc Fintype.card K ^ (Fintype.card σ - (m + 1))
-      ≤ ∑ i ∈ range (Fintype.card σ - (m + 1) + 1), Nat.card K ^ i := by
+      ≤ ∑ i ∈ range (k + 1), Nat.card K ^ i := by
         rw [Nat.card_eq_fintype_card]
-        exact single_le_sum (fun _ _ ↦ Nat.zero_le _) (self_mem_range_succ _)
+        exact single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_range_succ_iff.mpr hk)
     _ = Nat.card (Projectivization K ((σ → K) ⧸ W)) := hP.symm
     _ ≤ Nat.card {z : Z // W.mkQ (z.val - a) ≠ 0} := Nat.card_le_card_of_surjective F hF
     _ ≤ Nat.card Z := Finite.card_subtype_le _
@@ -313,21 +326,46 @@ private theorem natCard_inter_eq_affineZeroCount {s : Finset ι} {f : ι → MvP
 
 end AffineZeroCount
 
-variable {K σ ι : Type*} [Field K] [Finite K] [Finite σ]
+variable {K σ ι : Type*} [Field K]
 
-/-- **Parallel affine subspaces** (Lidl–Niederreiter, Lemma 6.10): if `W₁ ∥ W₂` are affine
-subspaces of `𝔽_qⁿ` of dimension `d = ∑ deg fᵢ`, they meet the common zero set of the `fᵢ` in
-numbers of points that are congruent modulo the characteristic. Here `d = n` is allowed, and then
-`W₁ = W₂` is the whole space or both are empty. -/
+/-- Parallel affine subspaces meet the common zero set of constant polynomials in equally many
+points: the zero set is everything or empty, so it is invariant under the translation. -/
+private theorem natCard_inter_eq_of_parallel_of_totalDegree_eq_zero {s : Finset ι}
+    {f : ι → MvPolynomial σ K} {W₁ W₂ : AffineSubspace K (σ → K)} (hW : W₁.Parallel W₂)
+    (hf : ∀ i ∈ s, (f i).totalDegree = 0) :
+    Nat.card ↥((W₁ : Set (σ → K)) ∩ {x | ∀ i ∈ s, eval x (f i) = 0}) =
+      Nat.card ↥((W₂ : Set (σ → K)) ∩ {x | ∀ i ∈ s, eval x (f i) = 0}) := by
+  obtain ⟨u, rfl⟩ := hW
+  set S := {x : σ → K | ∀ i ∈ s, eval x (f i) = 0}
+  set e := AffineEquiv.constVAdd K (σ → K) u
+  have hS : e ⁻¹' S = S := by
+    ext x
+    refine forall₂_congr fun i hi ↦ ?_
+    rw [totalDegree_eq_zero_iff_eq_C.mp (hf i hi), eval_C, eval_C]
+  rw [AffineSubspace.coe_map, AffineEquiv.coe_toAffineMap, ← Set.image_inter_preimage, hS,
+    Nat.card_image_of_injective e.injective]
+
+variable [Finite K]
+
+/-- **Parallel affine subspaces** (Lidl–Niederreiter, Lemma 6.10, for dimension `d`): if
+`W₁ ∥ W₂` are affine subspaces of `𝔽_qⁿ` of dimension at least `d = ∑ deg fᵢ`, they meet the
+common zero set of the `fᵢ` in numbers of points that are congruent modulo the characteristic.
+Here dimension `n` is allowed, and then `W₁ = W₂` is the whole space or both are empty. The set `σ`
+of variables may be infinite; if the `Wᵢ` are infinite-dimensional, their `Module.finrank` is `0`,
+so that the hypothesis says that the `fᵢ` are constant, and an infinite set has `Nat.card` equal
+to `0`. -/
 theorem card_inter_modEq_of_parallel {s : Finset ι} {f : ι → MvPolynomial σ K}
     {W₁ W₂ : AffineSubspace K (σ → K)} (hW : W₁.Parallel W₂)
-    (hd : Module.finrank K W₁.direction = ∑ i ∈ s, (f i).totalDegree) :
+    (hd : ∑ i ∈ s, (f i).totalDegree ≤ Module.finrank K W₁.direction) :
     Nat.card ↥((W₁ : Set (σ → K)) ∩ {x | ∀ i ∈ s, eval x (f i) = 0}) ≡
       Nat.card ↥((W₂ : Set (σ → K)) ∩ {x | ∀ i ∈ s, eval x (f i) = 0})
         [MOD ringChar K] := by
   classical
   have := Fintype.ofFinite K
-  have := Fintype.ofFinite σ
+  by_cases hfin : Module.Finite K W₁.direction
+  swap
+  · rw [Module.finrank_of_not_finite hfin, Nat.le_zero, sum_eq_zero_iff] at hd
+    rw [natCard_inter_eq_of_parallel_of_totalDegree_eq_zero hW hd]
   rcases (W₁ : Set (σ → K)).eq_empty_or_nonempty with h | ⟨a, ha⟩
   · have h₂ : (W₂ : Set (σ → K)) = ∅ := by
       rw [AffineSubspace.coe_eq_bot_iff] at h ⊢
@@ -354,12 +392,12 @@ theorem card_inter_modEq_of_parallel {s : Finset ι} {f : ι → MvPolynomial σ
   refine (CharP.natCast_eq_natCast K (ringChar K)).mp ?_
   rw [natCard_inter_eq_affineZeroCount ha hv hspan,
     natCard_inter_eq_affineZeroCount hu hv (hspan.trans hdir.symm), add_comm u a,
-    cast_affineZeroCount_add hd.ge]
+    cast_affineZeroCount_add hd]
 
 /-- **Warning's second theorem** (Lidl–Niederreiter, Theorem 6.11): if the polynomials `fᵢ` in
 `n` variables over `𝔽_q` have a common zero, they have at least `q^(n - d)` common zeros,
 `d = ∑ deg fᵢ`. No `fᵢ` need be nonzero, and for `d ≥ n` the bound is `1`. -/
-theorem card_pow_le_card_solutions {s : Finset ι} {f : ι → MvPolynomial σ K}
+theorem card_pow_le_card_solutions [Finite σ] {s : Finset ι} {f : ι → MvPolynomial σ K}
     (hN : ∃ x : σ → K, ∀ i ∈ s, eval x (f i) = 0) :
     Nat.card K ^ (Nat.card σ - ∑ i ∈ s, (f i).totalDegree) ≤
       Nat.card {x : σ → K // ∀ i ∈ s, eval x (f i) = 0} := by
@@ -374,21 +412,20 @@ theorem card_pow_le_card_solutions {s : Finset ι} {f : ι → MvPolynomial σ K
     have : Nonempty {x : σ → K // ∀ i ∈ s, eval x (f i) = 0} := ⟨⟨x₀, hx₀⟩⟩
     exact Nat.card_pos
   let good : ℕ → Prop := fun m ↦ ∃ (a : σ → K) (v : Fin m → σ → K),
-    LinearIndependent K v ∧ (affineZeroCount s f a v : K) ≠ 0
-  have hgood0 : good 0 := ⟨x₀, Fin.elim0, linearIndependent_empty_type, by
+    (affineZeroCount s f a v : K) ≠ 0
+  have hgood0 : good 0 := ⟨x₀, Fin.elim0, by
     rw [affineZeroCount, filter_true_of_mem fun y _ ↦ by simpa [affineParam_apply] using hx₀]
     simp⟩
   set m := Nat.findGreatest good d
-  obtain ⟨a, v, hv, hav⟩ := Nat.findGreatest_spec (Nat.zero_le d) hgood0
+  obtain ⟨a, v, hav⟩ := Nat.findGreatest_spec (Nat.zero_le d) hgood0
   have hmd : m ≤ d := Nat.findGreatest_le d
   rcases hmd.lt_or_eq with hlt | heq
   · refine (Nat.pow_le_pow_right Fintype.card_pos (by omega)).trans
-      (pow_le_card_of_forall_cast_affineZeroCount_cons_eq_zero a hv (by omega) hav fun u hu ↦ ?_)
+      (pow_le_card_of_forall_cast_affineZeroCount_cons_eq_zero a hav fun u _ ↦ ?_)
     by_contra hne
-    exact Nat.findGreatest_is_greatest (Nat.lt_succ_self m) hlt
-      ⟨a, Fin.cons u v, linearIndependent_finCons.mpr ⟨hv, hu⟩, hne⟩
+    exact Nat.findGreatest_is_greatest (Nat.lt_succ_self m) hlt ⟨a, Fin.cons u v, hne⟩
   · rw [← heq]
-    refine pow_le_card_of_forall_affineZeroCount_ne_zero a hv fun u h0 ↦ hav ?_
+    refine pow_le_card_of_forall_affineZeroCount_ne_zero a (v := v) fun u h0 ↦ hav ?_
     rw [← cast_affineZeroCount_add heq.ge a u v, h0, Nat.cast_zero]
 
 end MvPolynomial
