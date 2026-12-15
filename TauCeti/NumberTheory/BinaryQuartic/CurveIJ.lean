@@ -36,6 +36,8 @@ is `256I³/Δ(g)`, with `j - 1728 = 64J²/Δ(g)`. In the normalization of genus-
   `TauCeti.BinaryQuartic.curveIJ_Δ`: its invariants, over every commutative ring.
 * `TauCeti.BinaryQuartic.curveIJ_invI_invJ_Δ`: `Δ(E_{I(g),J(g)}) = 2⁴3¹²Δ(g)`.
 * `TauCeti.BinaryQuartic.jacobianCurve_eq_curveIJ`: `E⟨c₄, c₆⟩ = E_{c₄, 2c₆}`.
+* `TauCeti.BinaryQuartic.curveIJ_isCharNeTwoNF` and `TauCeti.BinaryQuartic.curveIJ_isElliptic`:
+  the instances used by the `2`-descent API.
 * `TauCeti.BinaryQuartic.isElliptic_curveIJ_iff` and
   `TauCeti.BinaryQuartic.isElliptic_curveIJ_invI_invJ_iff`: in characteristic other than `2` and
   `3`, `E_{I,J}` is elliptic exactly when `4I³ ≠ J²`, and `E_{I(g),J(g)}` exactly when `Δ(g) ≠ 0`.
@@ -47,9 +49,14 @@ is `256I³/Δ(g)`, with `j - 1728 = 64J²/Δ(g)`. In the normalization of genus-
 
 ## Implementation notes
 
-As for `WeierstrassCurve.jacobianCurve`, `curveIJ` is a `def` with no `IsShortNF` instance, so that
-`simp` reduces `(curveIJ I J).c₄` by `curveIJ_c₄` rather than by Mathlib's
-`WeierstrassCurve.c₄_of_isCharNeTwoNF`; `curveIJ_eq_shortCurve` hands over the `shortCurve` API.
+`curveIJ` is a `def`; `curveIJ_eq_shortCurve` hands over the `shortCurve` API and its `IsShortNF`
+instance. It carries the `IsCharNeTwoNF` instance `TauCeti.BinaryQuartic.curveIJ_isCharNeTwoNF`
+that the `2`-descent API needs, and `curveIJ_isElliptic` makes it elliptic from
+`NeZero (4I³ - J²)`. The instance also enables Mathlib's `@[simp]` lemma
+`WeierstrassCurve.c₄_of_isCharNeTwoNF` and its `c₆`, `Δ` analogues, so `curveIJ_c₄`, `curveIJ_c₆`
+and `curveIJ_Δ` have high `simp` priority, to keep the closed forms in terms of `I` and `J`, while
+`curveIJ_a₁` and `curveIJ_a₃` are left to `WeierstrassCurve.a₁_of_isCharNeTwoNF` and
+`WeierstrassCurve.a₃_of_isCharNeTwoNF`.
 
 ## References
 
@@ -77,13 +84,13 @@ def curveIJ : WeierstrassCurve R :=
 lemma curveIJ_eq_shortCurve : curveIJ I J = shortCurve (-27 * I) (-27 * J) :=
   (rfl)
 
-@[simp] lemma curveIJ_a₁ : (curveIJ I J).a₁ = 0 :=
+lemma curveIJ_a₁ : (curveIJ I J).a₁ = 0 :=
   shortCurve_a₁ _ _
 
 @[simp] lemma curveIJ_a₂ : (curveIJ I J).a₂ = 0 :=
   shortCurve_a₂ _ _
 
-@[simp] lemma curveIJ_a₃ : (curveIJ I J).a₃ = 0 :=
+lemma curveIJ_a₃ : (curveIJ I J).a₃ = 0 :=
   shortCurve_a₃ _ _
 
 @[simp] lemma curveIJ_a₄ : (curveIJ I J).a₄ = -27 * I :=
@@ -91,6 +98,11 @@ lemma curveIJ_eq_shortCurve : curveIJ I J = shortCurve (-27 * I) (-27 * J) :=
 
 @[simp] lemma curveIJ_a₆ : (curveIJ I J).a₆ = -27 * J :=
   shortCurve_a₆ _ _
+
+/-- `E_{I,J}` is in the normal form `Y² = X³ + a₂X² + a₄X + a₆` for characteristic other than
+`2`, which the `2`-descent API of `WeierstrassCurve.Affine` takes as an instance argument. -/
+instance curveIJ_isCharNeTwoNF : (curveIJ I J).IsCharNeTwoNF :=
+  ⟨curveIJ_a₁ I J, curveIJ_a₃ I J⟩
 
 /-- A point lies on `E_{I,J}` exactly when `Y² = X³ - 27IX - 27J`. -/
 @[simp] lemma curveIJ_equation_iff (x y : R) :
@@ -116,17 +128,17 @@ lemma jacobianCurve_eq_curveIJ (c₄ c₆ : R) : jacobianCurve c₄ c₆ = curve
   norm_num
 
 /-- The invariant `c₄` of `E_{I,J}` is `2⁴3⁴I`. -/
-@[simp] lemma curveIJ_c₄ : (curveIJ I J).c₄ = 2 ^ 4 * 3 ^ 4 * I := by
+@[simp high] lemma curveIJ_c₄ : (curveIJ I J).c₄ = 2 ^ 4 * 3 ^ 4 * I := by
   rw [curveIJ_eq_shortCurve, c₄_of_isShortNF, shortCurve_a₄]
   ring
 
 /-- The invariant `c₆` of `E_{I,J}` is `2⁵3⁶J`. -/
-@[simp] lemma curveIJ_c₆ : (curveIJ I J).c₆ = 2 ^ 5 * 3 ^ 6 * J := by
+@[simp high] lemma curveIJ_c₆ : (curveIJ I J).c₆ = 2 ^ 5 * 3 ^ 6 * J := by
   rw [curveIJ_eq_shortCurve, c₆_of_isShortNF, shortCurve_a₆]
   ring
 
 /-- The discriminant of `E_{I,J}` is `2⁴3⁹(4I³ - J²)`. -/
-@[simp] lemma curveIJ_Δ : (curveIJ I J).Δ = 2 ^ 4 * 3 ^ 9 * (4 * I ^ 3 - J ^ 2) := by
+@[simp high] lemma curveIJ_Δ : (curveIJ I J).Δ = 2 ^ 4 * 3 ^ 9 * (4 * I ^ 3 - J ^ 2) := by
   rw [curveIJ_eq_shortCurve, Δ_of_isShortNF, shortCurve_a₄, shortCurve_a₆]
   ring
 
@@ -162,6 +174,12 @@ theorem isElliptic_curveIJ_iff [NeZero (2 : K)] [NeZero (3 : K)] (I J : K) :
     (curveIJ I J).IsElliptic ↔ 4 * I ^ 3 ≠ J ^ 2 := by
   rw [isElliptic_curveIJ_iff_isUnit I J (isUnit_iff_ne_zero.2 two_ne_zero)
     (isUnit_iff_ne_zero.2 three_ne_zero), isUnit_iff_ne_zero, sub_ne_zero]
+
+/-- Over a field of characteristic other than `2` and `3`, `E_{I,J}` is elliptic as soon as
+`4I³ - J² ≠ 0`. -/
+instance curveIJ_isElliptic [NeZero (2 : K)] [NeZero (3 : K)] (I J : K)
+    [NeZero (4 * I ^ 3 - J ^ 2)] : (curveIJ I J).IsElliptic :=
+  (isElliptic_curveIJ_iff I J).2 (sub_ne_zero.1 (NeZero.ne _))
 
 /-- **Ellipticity of the Jacobian of a binary quartic.** Over a field of characteristic other than
 `2` and `3`, `E_{I(g),J(g)}` is elliptic exactly when `Δ(g) ≠ 0`. -/

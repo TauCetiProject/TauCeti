@@ -40,7 +40,8 @@ the Jacobian theorem.
   every commutative ring; `WeierstrassCurve.jacobianCurve_Δ_of_c_relation` gives `6¹²Δ`.
 * `WeierstrassCurve.isElliptic_jacobianCurve_iff_isUnit` and
   `WeierstrassCurve.isElliptic_jacobianCurve_iff`: where `2` and `3` are units it is elliptic
-  exactly when `c₄³ - c₆²` is a unit; over a field, exactly when `c₄³ ≠ c₆²`.
+  exactly when `c₄³ - c₆²` is a unit; over a field, exactly when `c₄³ ≠ c₆²`. The instance
+  `WeierstrassCurve.isElliptic_jacobianCurve` supplies ellipticity from `NeZero (c₄³ - c₆²)`.
 * `WeierstrassCurve.jacobianCurve_j` and `WeierstrassCurve.jacobianCurve_j_of_c_relation`: its
   `j`-invariant is `1728c₄³/(c₄³ - c₆²)`, that is `c₄³/Δ` when `c₄³ - c₆² = 1728Δ`.
 * `WeierstrassCurve.smul_jacobianCurve`: the scaling `⟨u, 0, 0, 0⟩` carries `E⟨c₄, c₆⟩` to
@@ -163,6 +164,12 @@ theorem isElliptic_jacobianCurve_iff {K : Type*} [Field K] [NeZero (2 : K)] [NeZ
     (c₄ c₆ : K) : (jacobianCurve c₄ c₆).IsElliptic ↔ c₄ ^ 3 ≠ c₆ ^ 2 := by
   rw [isElliptic_jacobianCurve_iff_isUnit c₄ c₆ (isUnit_iff_ne_zero.2 two_ne_zero)
     (isUnit_iff_ne_zero.2 three_ne_zero), isUnit_iff_ne_zero, sub_ne_zero]
+
+/-- Over a field of characteristic other than `2` and `3`, `E⟨c₄, c₆⟩` is elliptic as soon as
+`c₄³ - c₆² ≠ 0`. -/
+instance isElliptic_jacobianCurve {K : Type*} [Field K] [NeZero (2 : K)] [NeZero (3 : K)]
+    (c₄ c₆ : K) [NeZero (c₄ ^ 3 - c₆ ^ 2)] : (jacobianCurve c₄ c₆).IsElliptic :=
+  (isElliptic_jacobianCurve_iff c₄ c₆).2 (sub_ne_zero.1 (NeZero.ne _))
 
 section Field
 
