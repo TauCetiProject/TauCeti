@@ -51,6 +51,8 @@ lattices in Euclidean space.
 
 * `ZLattice.ratModelMap_ratModelOrthSumEquiv_fst`, `ZLattice.ratModelMap_ratModelOrthSumEquiv_snd`:
   read in the real spaces, the splitting takes the two components.
+* `ZLattice.ratModelMap_ratModelOrthSumEquiv_symm`: read in `WithLp 2 (E × F)`, its inverse pairs
+  the two components.
 * `ZLattice.discriminantGroupOrthogonalSumEquiv_ratModelOrthSumIsometry`: the comparison of the
   two models intertwines the real-model and rational-model splittings of the discriminant group of
   an orthogonal sum.
@@ -88,8 +90,8 @@ noncomputable def ratModelOrthSumEquiv (L : Submodule ℤ E) (M : Submodule ℤ 
 theorem ratModelOrthSumEquiv_tmul (L : Submodule ℤ E) (M : Submodule ℤ F) (q : ℚ)
     (v : orthSum L M) :
     ratModelOrthSumEquiv L M (q ⊗ₜ[ℤ] v) =
-      (q ⊗ₜ[ℤ] (orthSumEquivProd L M v).1, q ⊗ₜ[ℤ] (orthSumEquivProd L M v).2) :=
-  (rfl)
+      (q ⊗ₜ[ℤ] (orthSumEquivProd L M v).1, q ⊗ₜ[ℤ] (orthSumEquivProd L M v).2) := by
+  simp [ratModelOrthSumEquiv, LinearEquiv.baseChange_tmul, TensorProduct.prodRight_tmul]
 
 end Splitting
 
@@ -116,6 +118,17 @@ theorem ratModelMap_ratModelOrthSumEquiv_snd (L : Submodule ℤ E) (M : Submodul
   | tmul q v => simp
   | add x y hx hy => simp only [map_add, Prod.snd_add, hx, hy, add_snd]
 
+/-- Read in `WithLp 2 (E × F)`, the inverse of the splitting pairs the two components read in `E`
+and `F`. -/
+@[simp]
+theorem ratModelMap_ratModelOrthSumEquiv_symm (L : Submodule ℤ E) (M : Submodule ℤ F)
+    (p : (ℚ ⊗[ℤ] L) × (ℚ ⊗[ℤ] M)) :
+    ratModelMap (orthSum L M) ((ratModelOrthSumEquiv L M).symm p) =
+      toLp 2 (ratModelMap L p.1, ratModelMap M p.2) := by
+  conv_rhs => rw [← (ratModelOrthSumEquiv L M).apply_symm_apply p]
+  rw [ratModelMap_ratModelOrthSumEquiv_fst, ratModelMap_ratModelOrthSumEquiv_snd]
+  rfl
+
 /-! ### The isometry of rational models -/
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
@@ -130,11 +143,9 @@ private theorem form_ratModelOrthSumEquiv (hL : IsIntegral L) (hM : IsIntegral M
         (ratModelOrthSumEquiv L M y) =
       (ratModel (isIntegral_orthSum_iff.mpr ⟨hL, hM⟩)).form x y := by
   apply Rat.cast_injective (α := ℝ)
-  rw [TauCeti.IntegralLattice.orthogonalSum_form, LinearMap.BilinForm.prod_apply, Rat.cast_add,
-    ratModel_form_cast, ratModel_form_cast, ratModel_form_cast,
-    ratModelMap_ratModelOrthSumEquiv_fst, ratModelMap_ratModelOrthSumEquiv_fst,
-    ratModelMap_ratModelOrthSumEquiv_snd, ratModelMap_ratModelOrthSumEquiv_snd, prod_inner_apply,
-    ofLp_fst, ofLp_fst, ofLp_snd, ofLp_snd]
+  simp only [TauCeti.IntegralLattice.orthogonalSum_form, LinearMap.BilinForm.prod_apply,
+    Rat.cast_add, ratModel_form_cast, ratModelMap_ratModelOrthSumEquiv_fst,
+    ratModelMap_ratModelOrthSumEquiv_snd, prod_inner_apply, ofLp_fst, ofLp_snd]
 
 /-- The splitting maps a vector into the carrier of the orthogonal sum of the rational models
 exactly when the vector lies in the carrier of the rational model of `L ⊕ M`. -/
@@ -142,9 +153,8 @@ private theorem ratModelOrthSumEquiv_mem_carrier_iff (hL : IsIntegral L) (hM : I
     (x : ℚ ⊗[ℤ] orthSum L M) :
     ratModelOrthSumEquiv L M x ∈ ((ratModel hL).orthogonalSum (ratModel hM)).carrier ↔
       x ∈ (ratModel (isIntegral_orthSum_iff.mpr ⟨hL, hM⟩)).carrier := by
-  rw [TauCeti.IntegralLattice.orthogonalSum_carrier, Submodule.mem_prod, mem_ratModel_carrier_iff,
-    mem_ratModel_carrier_iff, mem_ratModel_carrier_iff, mem_orthSum,
-    ratModelMap_ratModelOrthSumEquiv_fst, ratModelMap_ratModelOrthSumEquiv_snd]
+  simp [TauCeti.IntegralLattice.orthogonalSum_carrier, Submodule.mem_prod, mem_ratModel_carrier_iff,
+    mem_orthSum]
 
 /-- **The rational model of an orthogonal direct sum is the orthogonal sum of the rational
 models.** The splitting `ℚ ⊗[ℤ] (L ⊕ M) ≃ (ℚ ⊗[ℤ] L) × (ℚ ⊗[ℤ] M)` is an isometry from the
@@ -156,10 +166,8 @@ noncomputable def ratModelOrthSumIsometry (hL : IsIntegral L) (hM : IsIntegral M
   map_app' := form_ratModelOrthSumEquiv hL hM
   map_carrier := by
     ext y
-    obtain ⟨x, rfl⟩ := (ratModelOrthSumEquiv L M).surjective y
-    rw [Submodule.mem_map, ratModelOrthSumEquiv_mem_carrier_iff]
-    refine ⟨fun ⟨x', hx', hx'x⟩ ↦ ?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
-    rwa [← (ratModelOrthSumEquiv L M).injective hx'x]
+    rw [Submodule.mem_map_equiv, LinearEquiv.restrictScalars_symm_apply,
+      ← ratModelOrthSumEquiv_mem_carrier_iff, LinearEquiv.apply_symm_apply]
 
 /-- The isometry of rational models acts as the splitting `ZLattice.ratModelOrthSumEquiv`. -/
 @[simp]
