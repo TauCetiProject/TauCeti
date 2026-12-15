@@ -20,7 +20,7 @@ and is continuous for any topology making addition and scalar multiplication con
 `f_e(t) f_e(−t) = 1` for every idempotent `e` (`TauCeti.bottLoop_mul_bottLoop_neg`, from the scalar
 identity `exp(2πit) exp(−2πit) = 1`, `TauCeti.exp_two_pi_mul_I_mul_mul_exp_neg`). For a star
 projection every value is unitary (`IsStarProjection.bottLoop_mem_unitary`), because `exp(2πit)` is
-a unitary scalar (`TauCeti.exp_two_pi_mul_I_mul_mem_unitary`). For an idempotent `e` of a complete
+a unitary scalar (`TauCeti.exp_two_pi_mul_I_mul_mem_unitary`). For an idempotent `e` of a
 normed algebra it is the exponential `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`, from
 `IsIdempotentElem.exp_smul`). These loops are the ones the Bott map of operator K-theory sends a
 projection to.
@@ -62,7 +62,7 @@ section Algebra
 variable {𝔸 : Type*} [Ring 𝔸] [Algebra ℂ 𝔸]
 
 /-- The **positive Bott loop** `f_e(t) = exp(2πit) e + (1 − e)` of an element `e`, which for an
-idempotent of a complete normed algebra is `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`). -/
+idempotent of a normed algebra is `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`). -/
 def bottLoop (e : 𝔸) (t : ℝ) : 𝔸 :=
   Complex.exp (2 * π * I * t) • e + (1 - e)
 

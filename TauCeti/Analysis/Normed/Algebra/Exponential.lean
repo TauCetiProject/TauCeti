@@ -35,6 +35,9 @@ Baker--Campbell--Hausdorff expansion.
 * `RCLike.exp_ofReal`: the exponential on real scalars in real or complex normed fields.
 * `RCLike.norm_exp`: the norm of the exponential of a real or complex scalar is the real
   exponential of its real part.
+* `IsIdempotentElem.hasSum_exp_series_mul`: for an idempotent `P` commuting with `a`, a sum `s`
+  of the exponential series of `a` gives the sum `P * s + 1 - P` of the series of `P * a`, with
+  no completeness assumption.
 * `IsIdempotentElem.exp_mul`: for an idempotent `P` commuting with `a`,
   `exp (P * a) = P * exp a + 1 - P`.
 * `IsIdempotentElem.exp_smul`: for an idempotent `e`, `exp (z • e) = exp z • e + (1 - e)`; in
@@ -210,9 +213,10 @@ variable {𝔸 : Type*} [NormedRing 𝔸]
 
 /-! ### The exponential along an idempotent -/
 
-/-- For an idempotent `P` commuting with `a`, a sum `s` of the exponential series of `a` gives the
-sum `P * s + 1 - P` of the exponential series of `P * a`. -/
-private theorem hasSum_exp_series_mul_of_isIdempotentElem {𝕂 : Type*} [Field 𝕂] [Algebra 𝕂 𝔸]
+/-- For an idempotent `P` commuting with `a`, a sum `s` of the exponential series
+`∑ₙ (n!)⁻¹ • a ^ n` of `a` gives the sum `P * s + 1 - P` of the exponential series of `P * a`.
+This needs no completeness: it is the series form of `IsIdempotentElem.exp_mul`. -/
+theorem _root_.IsIdempotentElem.hasSum_exp_series_mul {𝕂 : Type*} [Field 𝕂] [Algebra 𝕂 𝔸]
     {P a s : 𝔸} (hP : IsIdempotentElem P) (hPa : Commute P a)
     (hs : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • a ^ n) s) :
     HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (P * a) ^ n) (P * s + 1 - P) := by
@@ -233,7 +237,7 @@ of `P` and the identity on the range of `1 - P`. -/
 theorem _root_.IsIdempotentElem.exp_mul [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] {P a : 𝔸}
     (hP : IsIdempotentElem P) (hPa : Commute P a) : exp (P * a) = P * exp a + 1 - P :=
   (exp_series_hasSum_exp' (𝕂 := ℚ) (P * a)).unique
-    (hasSum_exp_series_mul_of_isIdempotentElem hP hPa (exp_series_hasSum_exp' (𝕂 := ℚ) a))
+    (hP.hasSum_exp_series_mul hPa (exp_series_hasSum_exp' (𝕂 := ℚ) a))
 
 /-- The exponential of a scalar multiple of an idempotent `e` is the scalar exponential on the
 range of `e` and the identity on the range of `1 - e`: `exp (z • e) = exp z • e + (1 - e)`. -/
@@ -242,7 +246,7 @@ theorem _root_.IsIdempotentElem.exp_smul {𝕂 : Type*} [NontriviallyNormedField
     (he : IsIdempotentElem e) (z : 𝕂) : exp (z • e) = exp z • e + (1 - e) := by
   have hz := (exp_series_hasSum_exp' (𝕂 := 𝕂) z).map (algebraMap 𝕂 𝔸) (continuous_algebraMap 𝕂 𝔸)
   simp only [Function.comp_def, smul_eq_mul, map_mul, map_pow, ← Algebra.smul_def] at hz
-  have h := hasSum_exp_series_mul_of_isIdempotentElem he (Algebra.commutes z e).symm hz
+  have h := he.hasSum_exp_series_mul (Algebra.commutes z e).symm hz
   rw [← Algebra.commutes z e, ← Algebra.smul_def z e] at h
   rw [congrFun (exp_eq_tsum 𝕂) (z • e), h.tsum_eq, Algebra.smul_def (exp z), Algebra.commutes,
     add_sub_assoc]
