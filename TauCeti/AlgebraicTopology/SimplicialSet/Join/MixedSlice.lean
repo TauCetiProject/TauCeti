@@ -80,7 +80,6 @@ noncomputable def cosliceSliceIso
     rw [← cosliceSliceHomEquiv_comp, Category.comp_id, Equiv.apply_symm_apply]
 
 /-- On join maps the forward comparison is precomposition with the inverse associator. -/
-@[simp high]
 lemma homEquiv_comp_cosliceSliceIso_hom_coe
     (h : (slice.homEquiv q).val = (coslice.homEquiv t).val) (F : X ⟶ coslice q) :
     (coslice.homEquiv (slice.homEquiv (F ≫ (cosliceSliceIso h).hom)).val).val =
@@ -90,7 +89,6 @@ lemma homEquiv_comp_cosliceSliceIso_hom_coe
   simp only [he, cosliceSliceHomEquiv, Equiv.coe_fn_mk, Equiv.apply_symm_apply]
 
 /-- On join maps the inverse comparison is precomposition with the associator. -/
-@[simp high]
 lemma homEquiv_comp_cosliceSliceIso_inv_coe
     (h : (slice.homEquiv q).val = (coslice.homEquiv t).val) (G : X ⟶ slice t) :
     (slice.homEquiv (coslice.homEquiv (G ≫ (cosliceSliceIso h).inv)).val).val =
