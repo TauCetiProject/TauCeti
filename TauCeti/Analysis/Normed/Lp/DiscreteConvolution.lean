@@ -313,6 +313,29 @@ private theorem tsum_enorm_sq_mul_tsum_enorm_sq (hμ : Summable μ)
   rw [h1, h2, ← ENNReal.ofReal_pow (tsum_nonneg fun _ ↦ abs_nonneg _),
     ← ENNReal.ofReal_mul (sq_nonneg _)]
 
+omit [Group G] in
+/-- The `ℝ≥0∞` form `∑' x, ofReal (u x ^ 2) ≤ ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)` of
+Young's inequality gives square-summability of `u` and the same bound in `ℝ`. -/
+private theorem summable_sq_and_tsum_sq_le_of_tsum_ofReal_le {u : G → ℝ}
+    (h : ∑' x, ENNReal.ofReal (u x ^ 2) ≤ ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)) :
+    (Summable fun x ↦ u x ^ 2) ∧ ∑' x, u x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 := by
+  have hs : Summable fun x ↦ u x ^ 2 := by
+    simpa only [ENNReal.toReal_ofReal (sq_nonneg _)] using
+      ENNReal.summable_toReal (h.trans_lt ENNReal.ofReal_lt_top).ne
+  refine ⟨hs, ?_⟩
+  rwa [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hs, ENNReal.ofReal_le_ofReal_iff
+    (mul_nonneg (sq_nonneg _) (tsum_nonneg fun _ ↦ sq_nonneg _))] at h
+
+omit [Group G] in
+/-- The `ℝ≥0∞` form `∑' x, ofReal (u x ^ 2) ≤ ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)` of
+Young's inequality gives `‖u‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. -/
+private theorem l2Norm_le_of_tsum_ofReal_le {u : G → ℝ}
+    (h : ∑' x, ENNReal.ofReal (u x ^ 2) ≤ ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)) :
+    l2Norm u ≤ (∑' s, |μ s|) * l2Norm f := by
+  rw [l2Norm_def, l2Norm_def, ← Real.sqrt_sq (tsum_nonneg fun _ ↦ abs_nonneg _),
+    ← Real.sqrt_mul (sq_nonneg _)]
+  exact Real.sqrt_le_sqrt (summable_sq_and_tsum_sq_le_of_tsum_ofReal_le h).2
+
 /-- **Young's inequality** `‖μ ⋆ f‖₂ ≤ ‖μ‖₁ ‖f‖₂` for real families on a group, in squared form
 and in `ℝ≥0∞`: for summable `μ` and square-summable `f`,
 `∑' x, ofReal ((μ ⋆ᵣ f) x ^ 2) ≤ ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)`. -/
@@ -328,40 +351,34 @@ theorem tsum_ofReal_ringConvolution_sq_le (hμ : Summable μ) (hf : Summable fun
 /-- For summable `μ` on a group, convolution by `μ` maps square-summable real functions to
 square-summable functions. -/
 theorem summable_ringConvolution_sq (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
-    Summable fun x ↦ (μ ⋆ᵣ f) x ^ 2 := by
-  simpa only [ENNReal.toReal_ofReal (sq_nonneg _)] using ENNReal.summable_toReal
-    ((tsum_ofReal_ringConvolution_sq_le hμ hf).trans_lt ENNReal.ofReal_lt_top).ne
+    Summable fun x ↦ (μ ⋆ᵣ f) x ^ 2 :=
+  (summable_sq_and_tsum_sq_le_of_tsum_ofReal_le (tsum_ofReal_ringConvolution_sq_le hμ hf)).1
 
 /-- On a left-cancellative monoid, the convolution `μ ⋆ᵣ φ` of a summable real family `μ` with a
 square-summable one `φ` exists. -/
 theorem convolutionExists_of_summable_of_summable_sq {M : Type*} [LeftCancelMonoid M]
     {μ φ : M → ℝ} (hμ : Summable μ) (hφ : Summable fun x ↦ φ x ^ 2) :
-    ConvolutionExists (.mul ℕ ℝ) μ φ :=
-  -- `φ` is in `ℓ²`, hence bounded. The bilinear map `(ContinuousLinearMap.mul ℝ ℝ).toLinearMap₁₂`
-  -- of `convolutionExists_of_memℓp'` and `LinearMap.mul ℕ ℝ` both send `(a, b)` to `a * b`, and
-  -- the two existence statements agree by definition.
-  convolutionExists_of_memℓp' (ContinuousLinearMap.mul ℝ ℝ)
+    ConvolutionExists (.mul ℕ ℝ) μ φ := by
+  -- `φ` is in `ℓ²`, hence bounded, so the convolution exists for the bilinear map
+  -- `ContinuousLinearMap.mul ℝ ℝ`; on each term it acts as `LinearMap.mul ℕ ℝ` does.
+  have h := convolutionExists_of_memℓp' (ContinuousLinearMap.mul ℝ ℝ)
     ((memℓp_gen_iff (by simp)).2 (by simpa using hμ.abs))
     ((memℓp_two_iff_summable_sq.2 hφ).of_exponent_ge le_top)
+  unfold ConvolutionExists ConvolutionExistsAt at h ⊢
+  exact fun x ↦ (h x).congr fun ab ↦ by simp
 
 /-- **Young's inequality** `‖μ ⋆ f‖₂ ≤ ‖μ‖₁ ‖f‖₂` for real families on a group, in squared form:
 for summable `μ` and square-summable `f`,
 `∑' x, (μ ⋆ᵣ f) x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2`. -/
 theorem tsum_ringConvolution_sq_le_real (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
-    ∑' x, (μ ⋆ᵣ f) x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 := by
-  have h := tsum_ofReal_ringConvolution_sq_le hμ hf
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _)
-    (summable_ringConvolution_sq hμ hf)] at h
-  exact (ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg (sq_nonneg _) (tsum_nonneg fun _ ↦ sq_nonneg _))).1 h
+    ∑' x, (μ ⋆ᵣ f) x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 :=
+  (summable_sq_and_tsum_sq_le_of_tsum_ofReal_le (tsum_ofReal_ringConvolution_sq_le hμ hf)).2
 
 /-- **Young's inequality** for real families on a group: for summable `μ` and square-summable
 `f`, `‖μ ⋆ᵣ f‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. -/
 theorem l2Norm_ringConvolution_le (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
-    l2Norm (μ ⋆ᵣ f) ≤ (∑' s, |μ s|) * l2Norm f := by
-  rw [l2Norm_def, l2Norm_def, ← Real.sqrt_sq (tsum_nonneg fun _ ↦ abs_nonneg _),
-    ← Real.sqrt_mul (sq_nonneg _)]
-  exact Real.sqrt_le_sqrt (tsum_ringConvolution_sq_le_real hμ hf)
+    l2Norm (μ ⋆ᵣ f) ≤ (∑' s, |μ s|) * l2Norm f :=
+  l2Norm_le_of_tsum_ofReal_le (tsum_ofReal_ringConvolution_sq_le hμ hf)
 
 /-- For nonnegative `μ` with sum `m` on a group and square-summable `f`,
 `‖μ ⋆ᵣ f‖₂ ≤ m ‖f‖₂`. -/
@@ -374,22 +391,13 @@ theorem l2Norm_ringConvolution_le_of_nonneg {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (
 a group: for square-summable `f` and summable `μ`, `‖f ⋆ᵣ μ‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. On a
 noncommutative group it does not follow from `DiscreteConvolution.l2Norm_ringConvolution_le`. -/
 theorem l2Norm_ringConvolution_le' (hf : Summable fun x ↦ f x ^ 2) (hμ : Summable μ) :
-    l2Norm (f ⋆ᵣ μ) ≤ (∑' s, |μ s|) * l2Norm f := by
-  have h : ∑' x, ENNReal.ofReal ((f ⋆ᵣ μ) x ^ 2) ≤
-      ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2) :=
+    l2Norm (f ⋆ᵣ μ) ≤ (∑' s, |μ s|) * l2Norm f :=
+  l2Norm_le_of_tsum_ofReal_le <|
     calc ∑' x, ENNReal.ofReal ((f ⋆ᵣ μ) x ^ 2)
         ≤ ∑' x, ((fun s ↦ ‖f s‖ₑ) ⋆ᵣ fun s ↦ ‖μ s‖ₑ) x ^ 2 :=
           _root_.tsum_le_tsum (ofReal_ringConvolution_sq_le f μ)
       _ ≤ (∑' s, ‖μ s‖ₑ) ^ 2 * ∑' x, ‖f x‖ₑ ^ 2 := tsum_ringConvolution_sq_le _ _
       _ = _ := tsum_enorm_sq_mul_tsum_enorm_sq hμ hf
-  have hs : Summable fun x ↦ (f ⋆ᵣ μ) x ^ 2 := by
-    simpa only [ENNReal.toReal_ofReal (sq_nonneg _)] using
-      ENNReal.summable_toReal (h.trans_lt ENNReal.ofReal_lt_top).ne
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hs, ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg (sq_nonneg _) (tsum_nonneg fun _ ↦ sq_nonneg _))] at h
-  rw [l2Norm_def, l2Norm_def, ← Real.sqrt_sq (tsum_nonneg fun _ ↦ abs_nonneg _),
-    ← Real.sqrt_mul (sq_nonneg _)]
-  exact Real.sqrt_le_sqrt h
 
 /-- A bound `‖μ ⋆ᵣ f‖₂ ≤ r ‖f‖₂` for every finitely supported `f` forces `0 ≤ r`: take for `f` the
 point mass at `1`. -/
