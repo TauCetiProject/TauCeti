@@ -162,11 +162,12 @@ theorem tendstoUniformlyOn_iteratedFDerivWithin_inChartAt {P : Type*} [Topologic
       exact CotangentBundle.mk'_mem_extChartAt_source z₀ ((extChartAt I c).map_target (hCc hw)) _)
     (m := l) ENat.LEInfty.out
   -- Post-composing with the continuous linear map `fiberCoordCLM` preserves uniform convergence.
+  -- Naming `E₁` and `E₂` fixes the uniform structures before the topologies are unified.
   have hT : UniformContinuous fun a : E [×l]→L[ℝ] (E × (E →L[ℝ] ℝ)) ↦
       (fiberCoordCLM (E := E)).compContinuousMultilinearMap a :=
-    AddMonoidHomClass.uniformContinuous_of_bound (ContinuousLinearMap.compContinuousMultilinearMapL
-      ℝ (fun _ : Fin l ↦ E) (E × (E →L[ℝ] ℝ)) (E [⋀^Fin 1]→L[ℝ] ℝ) fiberCoordCLM)
-      ‖fiberCoordCLM (E := E)‖ (fiberCoordCLM (E := E)).norm_compContinuousMultilinearMap_le
+    ContinuousLinearMap.uniformContinuous (E₁ := E [×l]→L[ℝ] (E × (E →L[ℝ] ℝ)))
+      (E₂ := E [×l]→L[ℝ] (E [⋀^Fin 1]→L[ℝ] ℝ)) (ContinuousLinearMap.compContinuousMultilinearMapL
+        ℝ (fun _ : Fin l ↦ E) (E × (E →L[ℝ] ℝ)) (E [⋀^Fin 1]→L[ℝ] ℝ) fiberCoordCLM)
   refine (TendstoUniformlyOn.congr ?_ (Eventually.of_forall fun p z hz ↦
     (hD p (hCc hz)).symm)).congr_right fun z hz ↦ (hD p₀ (hCc hz)).symm
   exact fun u hu ↦ hf.continuousAt (hT.comp_tendstoUniformlyOn hR u hu)
