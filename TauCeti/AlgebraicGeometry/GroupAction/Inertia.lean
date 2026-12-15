@@ -192,12 +192,15 @@ theorem comp_eq_self_iff_mem_inertia {K : Type u} [Field K] (f : Spec (.of K) �
     Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField,
     Scheme.residueFieldCongr_fromSpecResidueField, reassoc_of% hf, hf, h]
 
-/-- `comp_eq_self_iff_mem_inertia` for a point `f` with values in the residue field `κ(y')` of a
-point `y'` of another scheme, whose image point is given as `y`. -/
-private theorem comp_eq_self_iff_mem_inertia_of_residueField {Y' : Scheme.{u}} {y' : Y'}
-    (f : Spec (Y'.residueField y') ⟶ Y) {y : Y} (hy : f (closedPoint (Y'.residueField y')) = y)
-    {g : G} : f ≫ (σ g).asIso.hom = f ↔ g ∈ inertia σ y :=
-  hy ▸ comp_eq_self_iff_mem_inertia σ (K := Y'.residueField y') f
+/-- `comp_eq_self_iff_mem_inertia` for the point `Spec κ(y') ⟶ Y` induced by a morphism
+`f : Y' ⟶ Y` at a point `y'` of `Y'`, whose image point is `f y'`. -/
+private theorem comp_eq_self_iff_mem_inertia_of_residueField {Y' : Scheme.{u}} (f : Y' ⟶ Y)
+    (y' : Y') {g : G} :
+    (Y'.fromSpecResidueField y' ≫ f) ≫ (σ g).asIso.hom = Y'.fromSpecResidueField y' ≫ f ↔
+      g ∈ inertia σ (f y') :=
+  have hy : (Y'.fromSpecResidueField y' ≫ f) (closedPoint (Y'.residueField y')) = f y' :=
+    (Scheme.Hom.comp_apply _ _ _).trans (congrArg f (Scheme.fromSpecResidueField_apply y' _))
+  hy ▸ comp_eq_self_iff_mem_inertia σ _
 
 /-- Moving a point by `g` conjugates its decomposition group by `g`. -/
 theorem decomposition_apply_eq_map_conj (g : G) (y : Y) :
@@ -222,9 +225,7 @@ theorem inertia_apply_of_mono {Y' : Scheme.{u}} (σ' : G →* Aut Y') (f : Y' �
     (hf : ∀ g : G, (σ' g).asIso.hom ≫ f = f ≫ (σ g).asIso.hom) (y : Y') :
     inertia σ (f y) = inertia σ' y := by
   ext g
-  rw [← comp_eq_self_iff_mem_inertia_of_residueField σ (Y'.fromSpecResidueField y ≫ f)
-    ((Scheme.Hom.comp_apply _ _ _).trans (congrArg f (Scheme.fromSpecResidueField_apply y _))),
-    mem_inertia, ← cancel_mono f]
+  rw [← comp_eq_self_iff_mem_inertia_of_residueField σ f y, mem_inertia, ← cancel_mono f]
   simp only [Category.assoc, hf]
 
 /-- **The fixed locus of an element.** A point `y` lies in the image of the scheme-theoretic
@@ -235,17 +236,12 @@ theorem range_equalizer_ι (g : G) :
   ext y
   refine ⟨?_, fun hy ↦ ?_⟩
   · rintro ⟨z, rfl⟩
-    exact (comp_eq_self_iff_mem_inertia_of_residueField σ
-      ((Limits.equalizer (σ g).asIso.hom (𝟙 Y)).fromSpecResidueField z ≫
-      Limits.equalizer.ι _ _) ((Scheme.Hom.comp_apply _ _ _).trans
-        (congrArg _ (Scheme.fromSpecResidueField_apply z _)))).mp
+    exact (comp_eq_self_iff_mem_inertia_of_residueField σ _ z).mp
       (by rw [Category.assoc, Limits.equalizer.condition, Category.comp_id])
   · refine ⟨Limits.equalizer.lift (Y.fromSpecResidueField y)
       (((mem_inertia σ).mp hy).trans (Category.comp_id _).symm) (closedPoint _), ?_⟩
     exact (Scheme.Hom.comp_apply _ _ _).symm.trans
-      ((congrArg (fun φ : Spec (Y.residueField y) ⟶ Y ↦ φ (closedPoint (Y.residueField y)))
-        (Limits.equalizer.lift_ι _ _)).trans
-        (Scheme.fromSpecResidueField_apply y _))
+      (by rw [Limits.equalizer.lift_ι]; exact Scheme.fromSpecResidueField_apply y _)
 
 /-- The residue field automorphism underlying `residueAction`. -/
 private noncomputable def residueIso {y : Y} {g : G} (hg : g ∈ decomposition σ y) :

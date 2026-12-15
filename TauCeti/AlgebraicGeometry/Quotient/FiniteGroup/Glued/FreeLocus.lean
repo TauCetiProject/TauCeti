@@ -176,6 +176,12 @@ theorem coe_freeLocusOpens (hσ : HasInvariantAffineCover σ) :
     (freeLocusOpens σ hσ : Set X) = freeLocus σ :=
   (rfl)
 
+/-- A point lies in `freeLocusOpens σ hσ` exactly when its inertia group is trivial. -/
+@[simp]
+theorem mem_freeLocusOpens_iff (hσ : HasInvariantAffineCover σ) {x : X} :
+    x ∈ freeLocusOpens σ hσ ↔ inertia σ x = ⊥ :=
+  Iff.rfl
+
 /-- The free locus is an invariant open. -/
 theorem isInvariant_freeLocusOpens (hσ : HasInvariantAffineCover σ) :
     (freeLocusOpens σ hσ).IsInvariant σ :=
