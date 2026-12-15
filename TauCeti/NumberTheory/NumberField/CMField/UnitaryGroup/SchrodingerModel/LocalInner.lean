@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SchrodingerModel
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.LocalInner
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.GeneralLinearGroup
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Local inner products in the Schrödinger model
@@ -31,11 +33,17 @@ mass one) of Schrödinger translates of the box indicator `1_{B_S}`.
 * `TauCeti.WeilData.localInner_indicator_schrodingerAct_indicator`: `⟨1_{B_S}, ρ(z) 1_{B_S}⟩_S`
   is `conj semi(e_{S ∪ conj S} z)` if `z` is integral at every place of `S ∪ conj S`, and `0`
   otherwise.
+* `TauCeti.WeilData.localInner_indicator_integralBox_comp_smul`: for `g ∈ GL_n(𝔸_f)`,
+  `⟨1_{B_S}, 1_{B_S} ∘ g⟩_S = |Δ_f(g_S)|⁻²`, with `g_S` equal to `g` at the places of `S` and to
+  `1` elsewhere and `Δ_f` the finite multiplier (`TauCeti.WeilData.finMultiplier`).
 
 ## Attribution
 
 These local inner products enter the inner product formula of `New.Space.dataInner_schrodingerOp`
-in `src/Lib/Weil/MixedModel/NamedData.lean` of the community Riemann Hypothesis repository
+in `src/Lib/Weil/MixedModel/NamedData.lean`, and
+`TauCeti.WeilData.localInner_indicator_integralBox_comp_smul` is ported from
+`New.Space.localInner_boxIndicator_mulVec` in the same file, of the community Riemann Hypothesis
+repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
 
@@ -198,5 +206,39 @@ theorem localInner_indicator_schrodingerAct_indicator
         _ = _ := congrArg _ h
     rw [hρ, localInner_smul_right, projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hc]
     simp [e, B, measureReal_piIntegralAdeles]
+
+/-- **The box against its transform.** For `g ∈ GL_n(𝔸_f)`, the local inner product above `S` of
+the indicator of the box `B_S` with `x ↦ 1_{B_S}(g x)` is `|Δ_f(g_S)|⁻²`, where `g_S` is `g` at
+the places of `S` and `1` elsewhere. -/
+theorem localInner_indicator_integralBox_comp_smul [DecidableEq n] (g : GL n 𝔸ᶠ[E]) :
+    localInner S (finiteVectorMeasure (𝓞 E) E n)
+        ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1)
+        (fun x ↦ (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ 1)
+          (g • x)) =
+      ((‖W.finMultiplier ((isIdempotentElem_indicatorOne S).cutGL g)‖ ^ 2)⁻¹ : ℝ) := by
+  have hBopen : IsOpen (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])) :=
+    (integralBox S).isOpen
+  -- On the vectors integral outside `S`, `g x ∈ B_S` exactly when `g_S x` is integral.
+  have hset : (integralBox (K := E) (ι := n) Sᶜ : Set (n → 𝔸ᶠ[E])) ∩
+      ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])) ∩
+        (g • ·) ⁻¹' (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E]))) =
+      {x | x ∈ piIntegralAdeles (𝓞 E) E n ∧
+        (isIdempotentElem_indicatorOne S).cutGL g • x ∈ piIntegralAdeles (𝓞 E) E n} := by
+    rw [← Set.inter_assoc, Set.inter_comm (integralBox (K := E) (ι := n) Sᶜ : Set (n → 𝔸ᶠ[E])),
+      coe_integralBox_inter_coe_integralBox_compl]
+    ext x
+    simp only [Set.mem_inter_iff, Set.mem_preimage, SetLike.mem_coe, Set.mem_ofPred_eq]
+    refine and_congr_right fun hx ↦ g.smul_mem_integralBox_iff_cutGL_smul_mem ?_
+    have hx' : x ∈ (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])) ∩
+        integralBox (K := E) (ι := n) Sᶜ := by
+      rwa [coe_integralBox_inter_coe_integralBox_compl]
+    exact hx'.2
+  have hcomp : (fun x ↦ (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator
+      (fun _ ↦ (1 : ℂ)) (g • x)) =
+        ((g • ·) ⁻¹' (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E]))).indicator fun _ ↦ 1 :=
+    funext fun x ↦ (Set.indicator_comp_right (g • ·) (g := fun _ ↦ (1 : ℂ))).symm
+  rw [hcomp, localInner_indicator_indicator S _
+    (hBopen.measurableSet.inter (hBopen.preimage (continuous_const_smul g)).measurableSet
+      |>.nullMeasurableSet), hset, W.measureReal_setOf_mem_piIntegralAdeles_and_smul_mem]
 
 end TauCeti.WeilData

@@ -23,6 +23,7 @@ the time `e^t - 1` of a nonnegative `t` survives the round trip through `ℝ≥0
 * `Real.exp_neg_half_mul_exp`: `exp (-(r / 2)) * exp r = exp (r / 2)`.
 * `Real.sqrt_mul_exp_neg_half_log`: `√x * exp (-(log x / 2)) = 1` for `0 < x`.
 * `Real.sqrt_exp_neg_two_mul`: `√(exp (-2 * t)) = exp (-t)`.
+* `Real.exp_neg_sq`: `exp (-t) ^ 2 = exp (-2 * t)`.
 * `Real.mul_exp_neg_log_div_two`: `x * exp (-log x / 2) = √x` for `0 ≤ x`.
 * `Real.coe_toNNReal_exp_sub_one`: `((exp u - 1).toNNReal : ℝ) = exp u - 1` for `0 ≤ u`.
 -/
@@ -56,6 +57,10 @@ theorem sqrt_mul_exp_neg_half_log {x : ℝ} (hx : 0 < x) : √x * exp (-(log x /
 theorem sqrt_exp_neg_two_mul (t : ℝ) : √(exp (-2 * t)) = exp (-t) := by
   rw [← exp_half]
   ring_nf
+
+/-- `exp (-t) ^ 2 = exp (-2 * t)`: squaring an exponential decay doubles its rate. -/
+theorem exp_neg_sq (t : ℝ) : exp (-t) ^ 2 = exp (-2 * t) := by
+  rw [← sqrt_exp_neg_two_mul, sq_sqrt (exp_pos _).le]
 
 /-- `x * exp (-log x / 2) = √x` for `0 ≤ x`; at `x = 0` both sides vanish, by Lean's
 `log 0 = 0`. -/

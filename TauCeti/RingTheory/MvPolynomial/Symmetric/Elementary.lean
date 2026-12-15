@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 public import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.Order.Hom.Basic
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Elementary symmetric polynomials
@@ -36,6 +38,8 @@ product in elementary symmetric polynomials.
   binomial coefficients `(n choose j)`.
 * `Multiset.esymm_one`: `e₁(s)` is the sum of `s`, and `Multiset.esymm_one_map_mul_product`:
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
+* `MvPolynomial.esymm_eq_sum_strictMono`: over a linearly ordered alphabet, `e_n` is the sum of
+  the monomials of the strictly increasing words of length `n`.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, which is
   therefore symmetric (`MvPolynomial.isSymmetric_prod_X`), so renaming by a permutation maps
   its powers onto themselves (`MvPolynomial.map_renameEquiv_powers_prod_X`), and
@@ -327,6 +331,22 @@ theorem MvPolynomial.map_renameEquiv_powers_prod_X {σ : Type*} [Fintype σ] (R 
         (MvPolynomial.renameEquiv R e) =
       Submonoid.powers (∏ i, MvPolynomial.X i) := by
   rw [Submonoid.map_powers, MvPolynomial.renameEquiv_apply, MvPolynomial.isSymmetric_prod_X σ R e]
+
+/-- **`e_n` as a sum over increasing words**: over a linearly ordered alphabet, `e_n` is the sum of
+the monomials `x_(f 0) ⋯ x_(f (n-1))` over the strictly increasing words `f : Fin n → σ`, which
+enumerate the `n`-element sets of letters in increasing order. -/
+theorem MvPolynomial.esymm_eq_sum_strictMono (σ : Type*) [Fintype σ] [LinearOrder σ] (R : Type*)
+    [CommSemiring R] (n : ℕ) [DecidablePred (StrictMono : (Fin n → σ) → Prop)] :
+    MvPolynomial.esymm σ R n = ∑ f : Fin n → σ with StrictMono f, ∏ i, MvPolynomial.X (f i) := by
+  classical
+  rw [MvPolynomial.esymm, Finset.sum_subtype _ (p := (· ∈ Set.powersetCard σ n))
+      (F := (inferInstance : Fintype (Set.powersetCard σ n)))
+      fun t => by rw [mem_powersetCard_univ, Set.powersetCard.mem_iff],
+    Finset.sum_subtype _ (p := StrictMono) fun f => by rw [mem_filter, and_iff_right (mem_univ f)],
+    ← OrderEmbedding.equivSubtypeStrictMono.sum_comp,
+    ← Set.powersetCard.ofFinEmbEquiv.symm.sum_comp]
+  simp only [OrderEmbedding.equivSubtypeStrictMono_apply_coe,
+    Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
 
 /-- The elementary symmetric polynomial `e_k` vanishes when `k` exceeds the number of variables. -/
 theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Type*}

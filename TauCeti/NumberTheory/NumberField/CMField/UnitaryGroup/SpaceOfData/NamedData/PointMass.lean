@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.CharacterSum
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Residue
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar.Residue
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Residue
 
 /-!
 # The datum named by a point mass modulo an ideal
@@ -27,8 +26,6 @@ Fourier inversion on `R_Nⁿ`: the lift of `x ↦ ψ_N(x·b)` is the Schrödinge
 
 ## Main results
 
-* `TauCeti.WeilData.integralBoxResidueLift_mem_range_schrodingerCombination`: the lift of any
-  function of residues modulo `N Ô` names a datum.
 * `TauCeti.WeilData.integralBoxResidueLift_completedIdealAddChar_dotProduct`: the lift of the
   character `x ↦ ψ_N(x·b)` is the Schrödinger translate of the box by `y_b^*`.
 * `TauCeti.WeilData.schrodingerOp_integralBoxResidueLift_completedIdealAddChar_dotProduct`: the
@@ -57,15 +54,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {S : Set (HeightOneSpectrum (𝓞 E))}
 
 local notation "O" => integralAdeles (𝓞 E) E
-
-omit [DecidableEq n] in
-/-- The lift of a function `Ψ` of residues modulo `N Ô` always names a datum: it is
-Schwartz–Bruhat above `S`. -/
-theorem integralBoxResidueLift_mem_range_schrodingerCombination
-    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
-    {N : Ideal (𝓞 E)} (hN : N ≠ ⊥) (Ψ : (n → O ⧸ completedIdeal E N) → ℂ) :
-    integralBoxResidueLift S N Ψ ∈ LinearMap.range (W.schrodingerCombination S) :=
-  W.mem_range_schrodingerCombination hc (isSchwartzBruhatAbove_integralBoxResidueLift S hN Ψ)
 
 omit [DecidableEq n] in
 /-- **The lift of a character.** For `u ∈ Ôⁿ`, the lift of `x ↦ ψ_N(x·(u mod N Ô))` is the
