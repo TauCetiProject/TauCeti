@@ -103,9 +103,10 @@ theorem natCast_eq_neg_one_of_conjPlace_eq {p : ℕ} [hp : Fact p.Prime]
   have hζ : IsPrimitiveRoot ζ (P.q₁ s) := (P.isPrimitiveRoot_hostRoot s).of_map_of_injective
     (f := algebraMap (𝓞 E) E) RingOfIntegers.coe_injective
   have hconj : ringOfIntegersComplexConj E ζ * ζ = 1 := by
+    have hζE : (ζ : E) = P.hostRoot s := rfl
     apply RingOfIntegers.ext
-    -- As above, the coercion of `ringOfIntegersComplexConj E ζ * ζ` to `E` unfolds by `rfl`.
-    change complexConj E (P.hostRoot s) * P.hostRoot s = 1
+    rw [RingOfIntegers.coe_eq_algebraMap (_ * _), map_mul, ← RingOfIntegers.coe_eq_algebraMap,
+      ← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj, hζE]
     rw [complexConj_eq_inv_of_pow_eq_one (P.q₁_pos s).ne' (P.isPrimitiveRoot_hostRoot s).pow_eq_one]
     exact inv_mul_cancel₀ ((P.isPrimitiveRoot_hostRoot s).ne_zero (P.q₁_pos s).ne')
   -- The image of `ζ` in `k` is a primitive `q₁`-th root of unity, since `p ∤ q₁`.

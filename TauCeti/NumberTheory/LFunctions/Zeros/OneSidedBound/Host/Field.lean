@@ -319,8 +319,7 @@ private theorem complexConj_betaK (s : ℕ) :
 theorem betaK_add_conj (s : ℕ) :
     P.betaK s + IsCMField.ringOfIntegersComplexConj _ (P.betaK s) = 1 := by
   apply RingOfIntegers.ext
-  -- The coercion `𝓞 E → E` is the ring hom `algebraMap`, so it unfolds on sums by `rfl`.
-  change (P.betaK s : P.hostField s) + IsCMField.complexConj (P.hostField s) (P.betaK s) = 1
+  push_cast [IsCMField.coe_ringOfIntegersComplexConj]
   rw [complexConj_betaK]
   ring
 
@@ -329,15 +328,13 @@ theorem betaK_mul_conj (s : ℕ) :
     P.betaK s * IsCMField.ringOfIntegersComplexConj _ (P.betaK s) =
       (((P.d + 1) / 4 : ℕ) : 𝓞 (P.hostField s)) := by
   apply RingOfIntegers.ext
-  -- As above, the coercion unfolds on products and natural number casts by `rfl`.
-  change (P.betaK s : P.hostField s) * IsCMField.complexConj (P.hostField s) (P.betaK s) =
-    (((P.d + 1) / 4 : ℕ) : P.hostField s)
+  push_cast [IsCMField.coe_ringOfIntegersComplexConj, complexConj_betaK]
+  simp only [coe_betaK]
   have h4 : (4 : P.hostField s) * (((P.d + 1) / 4 : ℕ) : P.hostField s) = P.d + 1 := by
     exact_mod_cast Nat.mul_div_cancel' P.four_dvd_d_add_one
   have hr : (algebraMap P.baseField (P.hostField s) P.baseRoot) ^ 2 = -(P.d : P.hostField s) := by
     rw [← map_pow, P.baseRoot_sq_eq_algebraMap, ← IsScalarTower.algebraMap_apply]
     simp
-  rw [complexConj_betaK, coe_betaK]
   linear_combination (-(1 : P.hostField s) / 4) * hr - h4 / 4
 
 /-- Every number field containing a primitive root of the host order has an even number
