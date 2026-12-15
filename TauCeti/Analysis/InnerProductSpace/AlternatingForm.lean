@@ -579,9 +579,7 @@ theorem _root_.ContinuousAlternatingMap.sum_apply_vecCons_eq_zero_of_symm {k : �
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hA, ← mul_neg]
-    congr 1
-    simpa using α.map_swap (Matrix.vecCons (b i) (Matrix.vecCons (b j) w)) (i := 0) (j := 1)
-      Fin.zero_ne_one
+    exact congrArg _ (α.apply_vecCons_vecCons_swap _ _ w)
   linarith
 
 end TauCeti

@@ -37,10 +37,11 @@ The proof is by induction on the degree and uses no local coordinates.
   (`TauCeti.SmoothForm.codifferential_apply_eq_neg_divergence_metricDual`) and the Levi-Civita
   connection is metric, so `(∇_u σ)(w) = ⟪∇_u σ♯, w⟫`.
 * Let `Y = grad f` be the gradient of a smooth function, the metric dual of the closed one-form
-  `σ = df`. Applying `d* d* = 0` to the Leibniz rule `d*(f β) = f d*β - ι_Y β`
-  (`TauCeti.SmoothForm.codifferential_funSMulₗ`) gives `d*(ι_Y β) = -ι_Y d*β`: the
+  `σ = df`. Applying `d* d* = 0` to the Leibniz rule `d*(f β) = f d*β - ι_Y β` gives
+  `d*(ι_Y β) = -ι_Y d*β` (`TauCeti.SmoothForm.codifferential_gradInteriorₗ`): the
   codifferential anticommutes with the contraction by `Y`.
-* The covariant derivative of `ι_Y β` is `(∇_u β)(Y, ·) + β(∇_u Y, ·)`. Since `∇` is torsion free
+* The covariant derivative of `ι_Y β` is `(∇_u β)(Y, ·) + β(∇_u Y, ·)`
+  (`TauCeti.SmoothForm.leviCivitaConnection_interior_apply`). Since `∇` is torsion free
   and `dσ = 0`, the endomorphism `∇Y` of `TₓM` is symmetric
   (`TauCeti.SmoothForm.mextDerivₗ_one_apply_eq_inner_leviCivitaConnection`), so the trace
   `∑ᵢ β(∇_{eᵢ} Y, eᵢ, ·)` of the second term against the alternating form `β` vanishes
@@ -56,6 +57,9 @@ on `(Y x, v₁, …, vₖ)`, follows from the formula for the `(k + 1)`-form `ι
   metric dual of a one-form `σ` is the metric dual of the covariant derivative of `σ`.
 * `TauCeti.SmoothForm.mextDerivₗ_one_apply_eq_inner_leviCivitaConnection`: the exterior derivative
   of a one-form is `dσ(u, w) = ⟪∇_u σ♯, w⟫ - ⟪∇_w σ♯, u⟫`.
+* `TauCeti.SmoothForm.leviCivitaConnection_interior_apply`: the Leibniz rule
+  `(∇_u (ι_Y β))(w) = (∇_u β)(Y, w) + β(∇_u Y, w)` for a vector field `Y` differentiable at the
+  point.
 * `TauCeti.SmoothForm.codifferential_apply_eq_neg_sum_leviCivitaConnection`: the codifferential
   of a form of any positive degree is `(d*β)(v) = -∑ᵢ (∇_{eᵢ} β)(eᵢ, v)`.
 
@@ -133,96 +137,43 @@ private theorem leviCivitaConnection_one_apply (σ : SmoothForm I M ℝ 1) (x : 
   have hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (σ.val y)) x :=
     ((isSmoothForm_def ∞ σ.val).mp σ.isSmoothForm x).mdifferentiableAt (by simp)
-  have hC := (leviCivitaConnection I M).continuousAlternatingMap_apply (trivial ℝ) hσ
-    (s := ![W]) (fun i ↦ by fin_cases i; exact hWd) u
-  have htuple (y : M) : (fun i ↦ ![W] i y) = ![W y] := by
-    funext i; fin_cases i; rfl
+  have hC := (leviCivitaConnection I M).continuousAlternatingMap_apply_vecCons (trivial ℝ) hσ
+    (s := ![]) hWd (fun i ↦ i.elim0) u
   have hval (y : M) : σ.val y ![W y] = ⟪RoughForm.metricDual σ.val y, W y⟫ :=
     (RoughForm.inner_metricDual _).symm
-  simp only [htuple, hval, Fin.sum_univ_one, trivial_apply, hWx, Matrix.cons_val_zero] at hC
-  have hup : Function.update ![w] 0 (leviCivitaConnection I M W x u) =
-      ![leviCivitaConnection I M W x u] := by
-    funext i; fin_cases i; rfl
-  rw [hC, hup, ← RoughForm.inner_metricDual,
+  simp only [Matrix.empty_eq, hval, Fin.sum_univ_zero, sub_zero, trivial_apply, hWx] at hC
+  rw [hC, ← RoughForm.inner_metricDual,
     (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq (fun _ ↦ u) hY hWd]
   beta_reduce
   rw [hWx]
   ring
 
-/-- **The Leibniz rule for `∇(ι_(grad f) β)`**:
-`(∇_u (ι_(grad f) β))(w) = (∇_u β)(grad f, w) + β(∇_u grad f, w)`. -/
-private theorem leviCivitaConnection_gradInteriorₗ_apply {k : ℕ}
-    (β : SmoothForm I M ℝ (k + 1)) (f : C^∞⟮I, M; ℝ⟯) (x : M) (u : TangentSpace I x)
+/-- **The Leibniz rule for the covariant derivative of an interior product**: for a smooth
+`(k + 1)`-form `β` and a vector field `Y` differentiable at `x`,
+`(∇_u (ι_Y β))(w) = (∇_u β)(Y, w) + β(∇_u Y, w)`. -/
+theorem leviCivitaConnection_interior_apply {k : ℕ} (β : SmoothForm I M ℝ (k + 1))
+    {Y : Π y : M, TangentSpace I y} {x : M} (hY : MDiffAt (T% Y) x) (u : TangentSpace I x)
     (w : Fin k → TangentSpace I x) :
     (leviCivitaConnection I M).continuousAlternatingMap (Fin k) (trivial ℝ)
-        (gradInteriorₗ f k β).val x u w =
+        (RoughForm.interior Y β.val) x u w =
       (leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1)) (trivial ℝ) β.val x u
-          (Matrix.vecCons (Manifold.mgradient I f x) w) +
-        β.val x (Matrix.vecCons (leviCivitaConnection I M (Manifold.mgradient I f) x u) w) := by
-  set Y := Manifold.mgradient I f
+          (Matrix.vecCons (Y x) w) +
+        β.val x (Matrix.vecCons (leviCivitaConnection I M Y x u) w) := by
   set W : Fin k → Π y : M, TangentSpace I y := fun j ↦ FiberBundle.extend E (w j)
   have hWx : (fun j ↦ W j x) = w := funext fun j ↦ FiberBundle.extend_apply_self _ _
-  have hY : MDiffAt (T% Y) x :=
-    (Manifold.contMDiff_mgradient_infty f.contMDiff).mdifferentiableAt (by simp)
   have hWd (j : Fin k) : MDiffAt (T% (W j)) x := mdifferentiableAt_extend I E (w j)
   have hβ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin (k + 1)]→L[ℝ] ℝ))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin (k + 1)]→L[ℝ] ℝ) y (β.val y)) x :=
     ((isSmoothForm_def ∞ β.val).mp β.isSmoothForm x).mdifferentiableAt (by simp)
-  have hι : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] ℝ))
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ) y ((gradInteriorₗ f k β).val y)) x :=
-    (((isSmoothForm_def ∞ _).mp (gradInteriorₗ f k β).isSmoothForm) x).mdifferentiableAt
-      (by simp)
-  have hs : ∀ i, MDiffAt (T% (Matrix.vecCons Y W i)) x := fun i ↦ by
-    cases i using Fin.cases with
-    | zero => simpa using hY
-    | succ j => simpa using hWd j
-  have hC₁ := (leviCivitaConnection I M).continuousAlternatingMap_apply (trivial ℝ) hι
-    (s := W) hWd u
-  have hC₂ := (leviCivitaConnection I M).continuousAlternatingMap_apply (trivial ℝ) hβ
-    (s := Matrix.vecCons Y W) hs u
-  have htuple (y : M) : (fun i ↦ Matrix.vecCons Y W i y) =
-      Matrix.vecCons (Y y) (fun j ↦ W j y) := by
-    funext i
-    cases i using Fin.cases <;> simp
-  have hfun : (fun y ↦ (gradInteriorₗ f k β).val y (fun j ↦ W j y)) =
-      fun y ↦ β.val y (fun i ↦ Matrix.vecCons Y W i y) := by
-    funext y
-    rw [htuple, coe_gradInteriorₗ]
-    exact RoughForm.interior_apply _ _ _ _
-  rw [htuple, hWx] at hC₂
-  rw [hWx, hfun] at hC₁
-  rw [Fin.sum_univ_succ] at hC₂
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_succ] at hC₂
-  have hup₀ : Function.update (Matrix.vecCons (Y x) w) 0 (leviCivitaConnection I M Y x u) =
-      Matrix.vecCons (leviCivitaConnection I M Y x u) w := by
-    rw [Matrix.vecCons, Matrix.vecCons, Fin.update_cons_zero]
-  have hup (j : Fin k) (c : TangentSpace I x) :
-      Function.update (Matrix.vecCons (Y x) w) j.succ c =
-        Matrix.vecCons (Y x) (Function.update w j c) := by
-    rw [Matrix.vecCons, Matrix.vecCons, Fin.cons_update]
-  simp only [hup₀, hup] at hC₂
-  have hι' (j : Fin k) : (gradInteriorₗ f k β).val x
-      (Function.update w j (leviCivitaConnection I M (W j) x u)) =
-      β.val x
-        (Matrix.vecCons (Y x) (Function.update w j (leviCivitaConnection I M (W j) x u))) := by
-    rw [coe_gradInteriorₗ]
-    exact RoughForm.interior_apply _ _ _ _
-  simp only [hι'] at hC₁
+  -- Evaluate `∇_u (ι_Y β)` on the extensions `W` of `w`, and `∇_u β` on `(Y, W)`. Both evaluation
+  -- rules differentiate the same function `y ↦ β(Y y, W y)` and subtract the same terms
+  -- `β(Y, …, ∇_u Wⱼ, …)`, so they differ by the remaining term `β(∇_u Y, w)`.
+  have hC₁ := (leviCivitaConnection I M).continuousAlternatingMap_apply (trivial ℝ)
+    (RoughForm.mdifferentiableAt_interior hY hβ) (s := W) hWd u
+  have hC₂ := (leviCivitaConnection I M).continuousAlternatingMap_apply_vecCons (trivial ℝ) hβ
+    hY hWd u
+  simp only [RoughForm.interior_apply, hWx] at hC₁ hC₂
   linarith
-
-/-- **The codifferential anticommutes with the contraction by a gradient**:
-`d*(ι_(grad f) β) = -ι_(grad f) (d*β)`. Apply `d* d* = 0` to the Leibniz rule
-`d*(f β) = f d*β - ι_(grad f) β` (`TauCeti.SmoothForm.codifferential_funSMulₗ`). -/
-private theorem codifferential_gradInteriorₗ_apply {k l m : ℕ}
-    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + 1 + l = m)
-    (hkl' : k + 1 + (l + 1) = m) (β : SmoothForm I M ℝ (k + 1 + 1)) (f : C^∞⟮I, M; ℝ⟯) (x : M)
-    (w : Fin k → TangentSpace I x) :
-    (codifferential o hkl' (gradInteriorₗ f (k + 1) β)).val x w =
-      -(codifferential o hkl β).val x (Matrix.vecCons (Manifold.mgradient I f x) w) := by
-  have h := codifferential_codifferential o hkl' hkl (funSMulₗ f β)
-  rw [codifferential_funSMulₗ o hkl, map_sub, codifferential_funSMulₗ o hkl',
-    codifferential_codifferential o hkl' hkl, map_zero, zero_sub, sub_eq_zero] at h
-  rw [← h, Submodule.coe_neg, Pi.neg_apply, neg_apply, coe_gradInteriorₗ, RoughForm.interior_apply]
 
 /-- **The codifferential is the negative trace of the covariant derivative**: on an oriented
 Riemannian manifold of dimension `k + 1 + l`, for a smooth `(k + 1)`-form `β`, a point `x`, an
@@ -268,17 +219,19 @@ theorem codifferential_apply_eq_neg_sum_leviCivitaConnection [T2Space M] {k l m 
     have hv : v = Matrix.vecCons (Manifold.mgradient I f x) (Fin.tail v) := by
       rw [hY]
       exact (Fin.cons_self_tail v).symm
-    have h := codifferential_gradInteriorₗ_apply o hkl (by omega) β f x (Fin.tail v)
-    rw [ih (by omega), neg_inj] at h
+    have hYd : MDiffAt (T% (Manifold.mgradient I f)) x :=
+      (Manifold.contMDiff_mgradient_infty f.contMDiff).mdifferentiableAt (by simp)
+    -- Apply the formula in degree `k + 1` to `ι_Y β`, which anticommutes with `d*`.
+    have h := congrArg (fun γ : SmoothForm I M ℝ k ↦ γ.val x (Fin.tail v))
+      (codifferential_gradInteriorₗ o hkl (show k + 1 + (l + 1) = m by omega) f β)
+    simp only [ih (l := l + 1) (by omega), Submodule.coe_neg, Pi.neg_apply, neg_apply,
+      coe_gradInteriorₗ, RoughForm.interior_apply, neg_inj] at h
     rw [hv, ← h]
-    simp only [leviCivitaConnection_gradInteriorₗ_apply, Finset.sum_add_distrib,
+    simp only [leviCivitaConnection_interior_apply β hYd, Finset.sum_add_distrib,
       (β.val x).sum_apply_vecCons_eq_zero_of_symm _ hsymm b, add_zero]
     rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simpa using ((leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1 + 1)) (trivial ℝ)
-      β.val x (b i)).map_swap
-        (Matrix.vecCons (b i) (Matrix.vecCons (Manifold.mgradient I f x) (Fin.tail v)))
-        (i := 0) (j := 1) Fin.zero_ne_one
+    exact Finset.sum_congr rfl fun i _ ↦
+      ContinuousAlternatingMap.apply_vecCons_vecCons_swap _ _ _ _
 
 end SmoothForm
 
