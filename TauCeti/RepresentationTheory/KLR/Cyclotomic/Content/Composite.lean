@@ -24,10 +24,10 @@ transport `contentCastFunctor` of graded modules, which keeps underlying vectors
 
 Applied to `Eᵢ`, this identifies the composite of `Eᵢ` at `β + mαᵢ` with graded restriction along
 `mαᵢ`, shifted by `dᵢ(m(1 - ⟨hᵢ, Λ - β⟩) + m(m - 1))`, with graded restriction along `(m + 1)αᵢ`
-and the corresponding shift. By induction, the `m`-fold composite `Eᵢ^m` of Kang–Kashiwara is
-graded restriction along `mαᵢ` with this shift, which
+and the corresponding shift. This is the inductive step identifying the `m`-fold composite
+`Eᵢ^m` of Kang–Kashiwara with graded restriction along `mαᵢ` with this shift, which
 `exists_iso_directSumObj_gradedDividedPowerRestriction` decomposes as `[m]ᵢ!` shifted copies of
-the divided power `Eᵢ^(m)`.
+the divided power `Eᵢ^(m)`; the induction itself is not carried out here.
 
 Everything holds over every commutative coefficient ring and for all parameters.
 
@@ -677,6 +677,66 @@ def gradedRestrictionCompIso :
     simp [gradedRestrictionCompObjIso, iterIncl]
 
 end Transitivity
+
+section Color
+
+variable (β : I →₀ ℕ) (i : I) (m : ℕ)
+
+omit [Fintype I] [DecidableEq I] in
+/-- The shift of `Eᵢ` at `β + mαᵢ` and the shift of `Eᵢ^m` at `β` add up to the shift of
+`Eᵢ^{m+1}` at `β`. -/
+private theorem symmetrizer_mul_add_symmetrizer_mul :
+    (A.symmetrizer i : ℤ) * (1 - A.corootPairing Λ (β + Finsupp.single i m) i) +
+        (A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2) =
+      (A.symmetrizer i : ℤ) *
+        (((m + 1 : ℕ) : ℤ) * (1 - A.corootPairing Λ β i) + 2 * (m + 1).choose 2) := by
+  rw [SymmetrizableDatum.corootPairing_add_single_self, Nat.choose_succ_succ',
+    Nat.choose_one_right]
+  push_cast
+  ring
+
+/-- **`Eᵢ` followed by the shifted restriction along `mαᵢ`.** Applying `Eᵢ` at `β + mαᵢ` and then
+graded restriction along `mαᵢ`, shifted by `dᵢ(m(1 - ⟨hᵢ, Λ - β⟩) + m(m - 1))` (the shift of
+`Eᵢ^m`), is graded restriction along `(m + 1)αᵢ` with the corresponding shift of `Eᵢ^{m+1}`. This
+is the inductive step identifying the `m`-fold composite `Eᵢ^m` with the shifted restriction that
+`exists_iso_directSumObj_gradedDividedPowerRestriction` decomposes. The strand counts and contents
+of the two sides agree only propositionally; `contentCastFunctor` transports between them. -/
+def gradedColorRestrictionCompIso :
+    gradedColorRestriction.{v} P Λ (β + Finsupp.single i m) i ⋙
+        contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)) rfl ⋙
+        gradedRestriction P Λ β (Finsupp.single i m) ⋙
+        shiftFunctor
+          ((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2)) ≅
+      contentCastFunctor P Λ (degree_add_add_eq (Finsupp.single_add i m 1).symm)
+          (add_add_eq_of_add_eq β (Finsupp.single_add i m 1).symm) ⋙
+        gradedRestriction P Λ β (Finsupp.single i (m + 1)) ⋙
+        shiftFunctor ((A.symmetrizer i : ℤ) *
+          (((m + 1 : ℕ) : ℤ) * (1 - A.corootPairing Λ β i) + 2 * (m + 1).choose 2)) :=
+  Functor.isoWhiskerLeft (gradedRestriction P Λ (β + Finsupp.single i m) (Finsupp.single i 1))
+      (Functor.isoWhiskerRight (contentCastShiftIso P Λ
+        (Finsupp.degree.map_add β (Finsupp.single i m)) rfl
+        ((A.symmetrizer i : ℤ) * (1 - A.corootPairing Λ (β + Finsupp.single i m) i)))
+        (gradedRestriction P Λ β (Finsupp.single i m) ⋙
+          shiftFunctor ((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) +
+            2 * m.choose 2)))) ≪≫
+    Functor.isoWhiskerLeft
+      (gradedRestriction P Λ (β + Finsupp.single i m) (Finsupp.single i 1) ⋙
+        contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)) rfl)
+      (Functor.isoWhiskerRight (gradedRestrictionShiftIso P Λ β (Finsupp.single i m)
+        ((A.symmetrizer i : ℤ) * (1 - A.corootPairing Λ (β + Finsupp.single i m) i)))
+        (shiftFunctor
+          ((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2)))) ≪≫
+    Functor.isoWhiskerLeft
+      (gradedRestriction P Λ (β + Finsupp.single i m) (Finsupp.single i 1) ⋙
+        contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)) rfl ⋙
+        gradedRestriction P Λ β (Finsupp.single i m))
+      (shiftFunctorAddIso _ _ _ ≪≫
+        eqToIso (congrArg shiftFunctor (symmetrizer_mul_add_symmetrizer_mul Λ β i m))) ≪≫
+    Functor.isoWhiskerRight
+      (gradedRestrictionCompIso P Λ β (Finsupp.single i m) (Finsupp.single i 1)
+        (Finsupp.single_add i m 1).symm (content_castAdd_eq_single i m 1)) _
+
+end Color
 
 end CyclotomicQuiverHeckeAlgebra
 

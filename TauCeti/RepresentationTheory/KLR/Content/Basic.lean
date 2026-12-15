@@ -92,6 +92,22 @@ theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.im
     Finset.filter_nonempty_iff]
   simp
 
+/-- A sequence whose content is a multiple of `α_c` has all its entries equal to `c`. -/
+theorem apply_eq_of_content_eq_single {i : Fin n → I} {c : I} {m : ℕ}
+    (h : content i = Finsupp.single c m) (r : Fin n) : i r = c := by
+  have hr : i r ∈ (content i).support := by simp
+  rw [h] at hr
+  exact Finset.mem_singleton.1 (Finsupp.support_single_subset hr)
+
+/-- Every sequence of content `mα_c + pα_c` starts with one of content `mα_c`. -/
+theorem content_castAdd_eq_single (c : I) (m p : ℕ)
+    (j : Fin ((Finsupp.single c m).degree + (Finsupp.single c p).degree) → I)
+    (hj : content j = Finsupp.single c m + Finsupp.single c p) :
+    content (fun r : Fin (Finsupp.single c m).degree ↦ j (Fin.castAdd _ r)) =
+      Finsupp.single c m := by
+  rw [← Finsupp.single_add] at hj
+  simp only [apply_eq_of_content_eq_single hj, content_const, Finsupp.degree_single]
+
 /-- The content of a sequence of length `n` has height `n`. -/
 @[simp]
 theorem degree_content (i : Fin n → I) : (content i).degree = n := by
