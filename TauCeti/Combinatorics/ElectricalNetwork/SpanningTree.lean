@@ -106,7 +106,7 @@ theorem det_groundedLaplacian (z : V) :
       {x // x ∉ ({z} : Finset V)} ≃ {x // x ≠ z})]
   congr 1
   ext x y
-  exact N.groundedLaplacian_apply z _ _
+  simp [groundedLaplacian_apply]
 
 /-- The principal minor at `a` of the grounded Laplacian at `z ≠ a` is the total weight of the
 spanning forests rooted at `{a, z}`. -/
@@ -121,7 +121,7 @@ private theorem det_submatrix_groundedLaplacian {a z : V} (h : a ≠ z) :
   rw [← det_submatrix_laplacian, ← det_submatrix_equiv_self e]
   congr 1
   ext x y
-  exact N.groundedLaplacian_apply z _ _
+  simp [e, groundedLaplacian_apply]
 
 /-- **Kirchhoff's formula.** For distinct vertices `a` and `z`, the effective resistance
 `R(a ↔ z)` is the total weight of the spanning forests rooted at `{a, z}`, those with two trees
