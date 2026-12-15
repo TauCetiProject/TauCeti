@@ -59,15 +59,15 @@ namespace ExponentShift
 /-- Removed coordinates as a finite dependent union of integer intervals. -/
 def removedIndexSigmaEquiv {I : Type*} (m : I → ℤ) :
     RemovedIndex m ≃ Σ i : I, Set.Ioc (m i) 0 where
-  toFun p := ⟨p.1.1, ⟨p.1.2, p.2⟩⟩
-  invFun p := ⟨(p.1, p.2.1), p.2.2⟩
+  toFun p := ⟨p.val.fst, ⟨p.val.snd, p.property⟩⟩
+  invFun p := ⟨(p.fst, p.snd.val), p.snd.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 /-- Added coordinates as a finite dependent union of integer intervals. -/
 def addedIndexSigmaEquiv {I : Type*} (m : I → ℤ) :
     AddedIndex m ≃ Σ i : I, Set.Icc 1 (m i) where
-  toFun p := ⟨p.1.1, ⟨p.1.2, p.2⟩⟩
-  invFun p := ⟨(p.1, p.2.1), p.2.2⟩
+  toFun p := ⟨p.val.fst, ⟨p.val.snd, p.property⟩⟩
+  invFun p := ⟨(p.fst, p.snd.val), p.snd.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 /-- The removed region is finite for a finite cusp carrier. -/
@@ -100,39 +100,39 @@ theorem card_removed_sub_card_added {I : Type*} [Fintype I] (m : I → ℤ) :
       omega
     _ = -∑ i, m i := by simp
 private def commonSubtypeEquiv {I : Type*} (m : I → ℤ) :
-    {p : PrincipalIndex I // p.1.2 ≤ m p.1.1} ≃ CommonIndex m :=
+    {p : PrincipalIndex I // p.val.snd ≤ m p.val.fst} ≃ CommonIndex m :=
   Equiv.subtypeSubtypeEquivSubtypeInter (fun p : I × ℤ => p.2 ≤ 0)
     (fun p => p.2 ≤ m p.1)
 private def removedSubtypeEquiv {I : Type*} (m : I → ℤ) :
-    {p : PrincipalIndex I // ¬p.1.2 ≤ m p.1.1} ≃ RemovedIndex m :=
+    {p : PrincipalIndex I // ¬p.val.snd ≤ m p.val.fst} ≃ RemovedIndex m :=
   (Equiv.subtypeSubtypeEquivSubtypeInter (fun p : I × ℤ => p.2 ≤ 0)
       (fun p => ¬p.2 ≤ m p.1)).trans <|
     Equiv.subtypeEquivRight fun p => by omega
 private theorem commonSubtypeEquiv_val {I : Type*} (m : I → ℤ)
-    (p : {p : PrincipalIndex I // p.1.2 ≤ m p.1.1}) :
-    (commonSubtypeEquiv m p).1 = p.1.1 := rfl
+    (p : {p : PrincipalIndex I // p.val.snd ≤ m p.val.fst}) :
+    (commonSubtypeEquiv m p).val = p.val.val := rfl
 private theorem removedSubtypeEquiv_val {I : Type*} (m : I → ℤ)
-    (p : {p : PrincipalIndex I // ¬p.1.2 ≤ m p.1.1}) :
-    (removedSubtypeEquiv m p).1 = p.1.1 := rfl
+    (p : {p : PrincipalIndex I // ¬p.val.snd ≤ m p.val.fst}) :
+    (removedSubtypeEquiv m p).val = p.val.val := rfl
 /-- The old principal indices split exactly into common and removed coordinates. -/
 noncomputable def oldIndexEquiv {I : Type*} (m : I → ℤ) :
     PrincipalIndex I ≃ CommonIndex m ⊕ RemovedIndex m :=
-  (Equiv.sumCompl fun p : PrincipalIndex I => p.1.2 ≤ m p.1.1).symm |>.trans
+  (Equiv.sumCompl fun p : PrincipalIndex I => p.val.snd ≤ m p.val.fst).symm |>.trans
     (Equiv.sumCongr (commonSubtypeEquiv m) (removedSubtypeEquiv m))
 /-- Recover the underlying component and exponent from either side of the old-index split. -/
 def oldSplitIndexValue {I : Type*} {m : I → ℤ} :
     CommonIndex m ⊕ RemovedIndex m → I × ℤ
-  | Sum.inl p => p.1
-  | Sum.inr p => p.1
+  | Sum.inl p => p.val
+  | Sum.inr p => p.val
 
 theorem oldIndexEquiv_value {I : Type*} (m : I → ℤ) (p : PrincipalIndex I) :
-    oldSplitIndexValue (oldIndexEquiv m p) = p.1 := by
-  by_cases h : p.1.2 ≤ m p.1.1
+    oldSplitIndexValue (oldIndexEquiv m p) = p.val := by
+  by_cases h : p.val.snd ≤ m p.val.fst
   · simp [oldIndexEquiv, h, oldSplitIndexValue, commonSubtypeEquiv_val]
   · simp [oldIndexEquiv, h, oldSplitIndexValue, removedSubtypeEquiv_val]
 
 theorem oldIndexEquiv_symm_inl_value {I : Type*} (m : I → ℤ) (c : CommonIndex m) :
-    ((oldIndexEquiv m).symm (Sum.inl c)).1 = c.1 := by
+    ((oldIndexEquiv m).symm (Sum.inl c)).val = c.val := by
   have h := oldIndexEquiv_value m ((oldIndexEquiv m).symm (Sum.inl c))
   simpa [oldSplitIndexValue] using h.symm
 
@@ -150,66 +150,66 @@ private def shiftPrincipalEquiv {I : Type*} (m : I → ℤ) :
   (shiftBaseEquiv m).subtypeEquiv fun p => by simp [shiftBaseEquiv]
 
 private def shiftedCommonSubtypeEquiv {I : Type*} (m : I → ℤ) :
-    {p : ShiftBoundIndex m // p.1.2 ≤ 0} ≃ CommonIndex m :=
+    {p : ShiftBoundIndex m // p.val.snd ≤ 0} ≃ CommonIndex m :=
   (Equiv.subtypeSubtypeEquivSubtypeInter (fun p : I × ℤ => p.2 ≤ m p.1)
       (fun p => p.2 ≤ 0)).trans <|
     Equiv.subtypeEquivRight fun _ => and_comm
 
 private def addedSubtypeEquiv {I : Type*} (m : I → ℤ) :
-    {p : ShiftBoundIndex m // ¬p.1.2 ≤ 0} ≃ AddedIndex m :=
+    {p : ShiftBoundIndex m // ¬p.val.snd ≤ 0} ≃ AddedIndex m :=
   (Equiv.subtypeSubtypeEquivSubtypeInter (fun p : I × ℤ => p.2 ≤ m p.1)
       (fun p => ¬p.2 ≤ 0)).trans <|
     Equiv.subtypeEquivRight fun p => by omega
 
 private theorem shiftPrincipalEquiv_val {I : Type*} (m : I → ℤ) (p : PrincipalIndex I) :
-    (shiftPrincipalEquiv m p).1 = (p.1.1, p.1.2 + m p.1.1) := rfl
+    (shiftPrincipalEquiv m p).val = (p.val.fst, p.val.snd + m p.val.fst) := rfl
 
 private theorem shiftedCommonSubtypeEquiv_val {I : Type*} (m : I → ℤ)
-    (p : {p : ShiftBoundIndex m // p.1.2 ≤ 0}) :
-    (shiftedCommonSubtypeEquiv m p).1 = p.1.1 := rfl
+    (p : {p : ShiftBoundIndex m // p.val.snd ≤ 0}) :
+    (shiftedCommonSubtypeEquiv m p).val = p.val.val := rfl
 
 private theorem addedSubtypeEquiv_val {I : Type*} (m : I → ℤ)
-    (p : {p : ShiftBoundIndex m // ¬p.1.2 ≤ 0}) :
-    (addedSubtypeEquiv m p).1 = p.1.1 := rfl
+    (p : {p : ShiftBoundIndex m // ¬p.val.snd ≤ 0}) :
+    (addedSubtypeEquiv m p).val = p.val.val := rfl
 
 /-- Reindexing `n ↦ n + mᵢ` splits shifted principal coordinates into common and added old
 coordinates.  This is the exact coefficient-index content of the integer gauge lift. -/
 noncomputable def shiftedIndexEquiv {I : Type*} (m : I → ℤ) :
     PrincipalIndex I ≃ CommonIndex m ⊕ AddedIndex m :=
   (shiftPrincipalEquiv m).trans <|
-    (Equiv.sumCompl fun p : ShiftBoundIndex m => p.1.2 ≤ 0).symm |>.trans
+    (Equiv.sumCompl fun p : ShiftBoundIndex m => p.val.snd ≤ 0).symm |>.trans
       (Equiv.sumCongr (shiftedCommonSubtypeEquiv m) (addedSubtypeEquiv m))
 
 /-- Recover the underlying component and exponent from either side of the shifted-index split. -/
 def shiftedSplitIndexValue {I : Type*} {m : I → ℤ} :
     CommonIndex m ⊕ AddedIndex m → I × ℤ
-  | Sum.inl p => p.1
-  | Sum.inr p => p.1
+  | Sum.inl p => p.val
+  | Sum.inr p => p.val
 
 /-- Reindexing really sends the shifted label `(i,n)` to the old label `(i,n+mᵢ)`. -/
 theorem shiftedIndexEquiv_value {I : Type*} (m : I → ℤ) (p : PrincipalIndex I) :
     shiftedSplitIndexValue (shiftedIndexEquiv m p) =
-      (p.1.1, p.1.2 + m p.1.1) := by
+      (p.val.fst, p.val.snd + m p.val.fst) := by
   unfold shiftedIndexEquiv
   simp only [Equiv.trans_apply]
-  by_cases h : (shiftPrincipalEquiv m p).1.2 ≤ 0
+  by_cases h : (shiftPrincipalEquiv m p).val.snd ≤ 0
   · have hs :
-        (Equiv.sumCompl (fun q : ShiftBoundIndex m => q.1.2 ≤ 0)).symm
+        (Equiv.sumCompl (fun q : ShiftBoundIndex m => q.val.snd ≤ 0)).symm
             (shiftPrincipalEquiv m p) = Sum.inl ⟨shiftPrincipalEquiv m p, h⟩ :=
         Equiv.sumCompl_symm_apply_of_pos
-          (p := fun q : ShiftBoundIndex m => q.1.2 ≤ 0)
+          (p := fun q : ShiftBoundIndex m => q.val.snd ≤ 0)
           (a := shiftPrincipalEquiv m p) h
     rw [hs]
-    change (shiftedCommonSubtypeEquiv m ⟨shiftPrincipalEquiv m p, h⟩).1 = _
+    change (shiftedCommonSubtypeEquiv m ⟨shiftPrincipalEquiv m p, h⟩).val = _
     rw [shiftedCommonSubtypeEquiv_val, shiftPrincipalEquiv_val]
   · have hs :
-        (Equiv.sumCompl (fun q : ShiftBoundIndex m => q.1.2 ≤ 0)).symm
+        (Equiv.sumCompl (fun q : ShiftBoundIndex m => q.val.snd ≤ 0)).symm
             (shiftPrincipalEquiv m p) = Sum.inr ⟨shiftPrincipalEquiv m p, h⟩ :=
         Equiv.sumCompl_symm_apply_of_neg
-          (p := fun q : ShiftBoundIndex m => q.1.2 ≤ 0)
+          (p := fun q : ShiftBoundIndex m => q.val.snd ≤ 0)
           (a := shiftPrincipalEquiv m p) h
     rw [hs]
-    change (addedSubtypeEquiv m ⟨shiftPrincipalEquiv m p, h⟩).1 = _
+    change (addedSubtypeEquiv m ⟨shiftPrincipalEquiv m p, h⟩).val = _
     rw [addedSubtypeEquiv_val, shiftPrincipalEquiv_val]
 
 /-! ### Linear coefficient splittings -/
@@ -268,11 +268,11 @@ structure CoefficientModel (K : Type u) [Field K] (I : Type v) (W : Type w)
   /-- The native coefficient functional at a component and integral exponent. -/
   coefficient : I → ℤ → W →ₗ[K] K
   principal_apply : ∀ (f : W) (p : PrincipalIndex I),
-    principal f p = coefficient p.1.1 p.1.2 f
+    principal f p = coefficient p.val.fst p.val.snd f
   /-- The finitely supported positive-window coefficients for an exponent shift. -/
   added : (m : I → ℤ) → W →ₗ[K] (AddedIndex m →₀ K)
   added_apply : ∀ (m : I → ℤ) (f : W) (p : AddedIndex m),
-    added m f p = coefficient p.1.1 p.1.2 f
+    added m f p = coefficient p.val.fst p.val.snd f
 
 /-- Analytic data that attach the coefficient model to actual cusp functions.
 
@@ -452,12 +452,12 @@ noncomputable def removedToAdded (D : CoefficientModel K I W) (m : I → ℤ) :
 /-- Entrywise form of the finite Schur matrix. -/
 noncomputable def schurEntry (D : CoefficientModel K I W) (m : I → ℤ)
     (a : AddedIndex m) (e : RemovedIndex m) : K :=
-  D.coefficient a.1.1 a.1.2 (canonicalRemovedSection D m e)
+  D.coefficient a.val.fst a.val.snd (canonicalRemovedSection D m e)
 
 @[simp]
 theorem commonToAdded_apply (D : CoefficientModel K I W) (m : I → ℤ)
     (x : CommonIndex m →₀ K) (a : AddedIndex m) :
-    commonToAdded D m x a = D.coefficient a.1.1 a.1.2 (commonSection D m x) := by
+    commonToAdded D m x a = D.coefficient a.val.fst a.val.snd (commonSection D m x) := by
   simp [commonToAdded, D.added_apply]
 
 @[simp]
@@ -465,6 +465,54 @@ theorem removedToAdded_single (D : CoefficientModel K I W) (m : I → ℤ)
     (e : RemovedIndex m) (a : AddedIndex m) :
     removedToAdded D m (Finsupp.single e 1) a = schurEntry D m a e := by
   simp [removedToAdded, canonicalRemovedSection, schurEntry, D.added_apply]
+
+/-- The common contribution is the finite sum of the reconstructed coordinate sections. -/
+theorem commonToAdded_apply_eq_sum_support (D : CoefficientModel K I W) (m : I → ℤ)
+    (x : CommonIndex m →₀ K) (a : AddedIndex m) :
+    commonToAdded D m x a = ∑ c ∈ x.support, x c *
+      D.coefficient a.val.fst a.val.snd
+        ((oldCoordinateEquiv D m).symm (Finsupp.single c 1, 0)) := by
+  classical
+  calc
+    commonToAdded D m x a =
+        commonToAdded D m (∑ c ∈ x.support, Finsupp.single c (x c)) a := by
+      congr 2
+      exact (Finsupp.sum_single x).symm
+    _ = ∑ c ∈ x.support, commonToAdded D m (Finsupp.single c (x c)) a := by
+      simp only [map_sum]
+      simp
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro c _
+      calc
+        commonToAdded D m (Finsupp.single c (x c)) a =
+            x c * commonToAdded D m (Finsupp.single c 1) a := by
+          rw [show Finsupp.single c (x c) = (x c) • Finsupp.single c 1 by ext; simp]
+          simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+        _ = _ := by rw [commonToAdded_apply]; rfl
+
+/-- The finite Schur block evaluates by summing its matrix entries over the input support. -/
+theorem removedToAdded_apply_eq_sum_support (D : CoefficientModel K I W) (m : I → ℤ)
+    (z : RemovedIndex m →₀ K) (a : AddedIndex m) :
+    removedToAdded D m z a = ∑ e ∈ z.support, z e * schurEntry D m a e := by
+  classical
+  calc
+    removedToAdded D m z a =
+        removedToAdded D m (∑ e ∈ z.support, Finsupp.single e (z e)) a := by
+      congr 2
+      exact (Finsupp.sum_single z).symm
+    _ = ∑ e ∈ z.support, removedToAdded D m (Finsupp.single e (z e)) a := by
+      simp only [map_sum]
+      simp
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro e _
+      calc
+        removedToAdded D m (Finsupp.single e (z e)) a =
+            z e * removedToAdded D m (Finsupp.single e 1) a := by
+          rw [show Finsupp.single e (z e) = (z e) • Finsupp.single e 1 by ext; simp]
+          simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+        _ = _ := by rw [removedToAdded_single]
 
 variable {C : Type v} {Eminus : Type w} {Eplus : Type x}
 variable [AddCommGroup C] [Module K C]
@@ -534,7 +582,7 @@ theorem shiftedPrincipal_coordinates (D : CoefficientModel K I W) (m : I → ℤ
 theorem shiftedPrincipal_added_coefficient (D : CoefficientModel K I W) (m : I → ℤ)
     (f : W) (a : AddedIndex m) :
     shiftedPrincipal D m f ((shiftedIndexEquiv m).symm (Sum.inr a)) =
-      D.coefficient a.1.1 a.1.2 f := by
+      D.coefficient a.val.fst a.val.snd f := by
   rw [← shiftedPrincipalSplit_added_apply]
   rw [shiftedPrincipal_coordinates]
   exact D.added_apply m f a
@@ -543,8 +591,8 @@ theorem shiftedPrincipal_added_coefficient (D : CoefficientModel K I W) (m : I �
 theorem shiftedPrincipal_common_coefficient (D : CoefficientModel K I W) (m : I → ℤ)
     (f : W) (c : CommonIndex m) :
     shiftedPrincipal D m f ((shiftedIndexEquiv m).symm (Sum.inl c)) =
-      D.coefficient ((oldIndexEquiv m).symm (Sum.inl c)).1.1
-        ((oldIndexEquiv m).symm (Sum.inl c)).1.2 f := by
+      D.coefficient ((oldIndexEquiv m).symm (Sum.inl c)).val.fst
+        ((oldIndexEquiv m).symm (Sum.inl c)).val.snd f := by
   rw [← shiftedPrincipalSplit_common_apply]
   rw [shiftedPrincipal_coordinates]
   change (oldPrincipalSplit K m (D.principal f)).1 c = _
@@ -555,13 +603,13 @@ theorem shiftedPrincipal_common_coefficient (D : CoefficientModel K I W) (m : I 
 theorem shiftedPrincipal_apply (D : CoefficientModel K I W) (m : I → ℤ)
     (f : W) (p : PrincipalIndex I) :
     shiftedPrincipal D m f p =
-      D.coefficient p.1.1 (p.1.2 + m p.1.1) f := by
+      D.coefficient p.val.fst (p.val.snd + m p.val.fst) f := by
   generalize hs : shiftedIndexEquiv m p = s
   cases s with
   | inl c =>
       have hp : (shiftedIndexEquiv m).symm (Sum.inl c) = p := by
         rw [← hs, (shiftedIndexEquiv m).symm_apply_apply]
-      have hv : c.1 = (p.1.1, p.1.2 + m p.1.1) := by
+      have hv : c.val = (p.val.fst, p.val.snd + m p.val.fst) := by
         have hc := congrArg shiftedSplitIndexValue hs
         exact (by
           simpa [shiftedSplitIndexValue] using
@@ -570,16 +618,16 @@ theorem shiftedPrincipal_apply (D : CoefficientModel K I W) (m : I → ℤ)
         shiftedPrincipal D m f p =
             (shiftedPrincipalSplit K m (shiftedPrincipal D m f)).1 c := by
               rw [shiftedPrincipalSplit_common_apply, hp]
-        _ = D.coefficient ((oldIndexEquiv m).symm (Sum.inl c)).1.1
-              ((oldIndexEquiv m).symm (Sum.inl c)).1.2 f :=
+        _ = D.coefficient ((oldIndexEquiv m).symm (Sum.inl c)).val.fst
+              ((oldIndexEquiv m).symm (Sum.inl c)).val.snd f :=
             shiftedPrincipal_common_coefficient D m f c
-        _ = D.coefficient c.1.1 c.1.2 f := by
+        _ = D.coefficient c.val.fst c.val.snd f := by
             rw [oldIndexEquiv_symm_inl_value]
-        _ = D.coefficient p.1.1 (p.1.2 + m p.1.1) f := by rw [hv]
+        _ = D.coefficient p.val.fst (p.val.snd + m p.val.fst) f := by rw [hv]
   | inr a =>
       have hp : (shiftedIndexEquiv m).symm (Sum.inr a) = p := by
         rw [← hs, (shiftedIndexEquiv m).symm_apply_apply]
-      have hv : a.1 = (p.1.1, p.1.2 + m p.1.1) := by
+      have hv : a.val = (p.val.fst, p.val.snd + m p.val.fst) := by
         have ha := congrArg shiftedSplitIndexValue hs
         exact (by
           simpa [shiftedSplitIndexValue] using
@@ -588,9 +636,9 @@ theorem shiftedPrincipal_apply (D : CoefficientModel K I W) (m : I → ℤ)
         shiftedPrincipal D m f p =
             (shiftedPrincipalSplit K m (shiftedPrincipal D m f)).2 a := by
               rw [shiftedPrincipalSplit_added_apply, hp]
-        _ = D.coefficient a.1.1 a.1.2 f :=
+        _ = D.coefficient a.val.fst a.val.snd f :=
             shiftedPrincipal_added_coefficient D m f a
-        _ = D.coefficient p.1.1 (p.1.2 + m p.1.1) f := by rw [hv]
+        _ = D.coefficient p.val.fst (p.val.snd + m p.val.fst) f := by rw [hv]
 
 /-- The explicit target shear removing the common-data contribution `A x`. -/
 def targetShear (A : C →ₗ[K] Eplus) : (C × Eplus) ≃ₗ[K] C × Eplus where
@@ -621,24 +669,24 @@ theorem targetShear_schurMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus
 /-- The kernel of the full block is canonically the kernel of its finite Schur block. -/
 def kerSchurEquiv (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
     LinearMap.ker (schurMap A B) ≃ₗ[K] LinearMap.ker B where
-  toFun p := ⟨p.1.2, by
-    have hfst : p.1.1 = 0 := by
-      simpa [schurMap] using congrArg Prod.fst p.2
-    have hsnd := congrArg Prod.snd p.2
+  toFun p := ⟨p.val.snd, by
+    have hfst : p.val.fst = 0 := by
+      simpa [schurMap] using congrArg Prod.fst p.property
+    have hsnd := congrArg Prod.snd p.property
     simpa [schurMap, hfst] using hsnd⟩
-  invFun z := ⟨(0, z.1), by ext <;> simp [schurMap]⟩
+  invFun z := ⟨(0, z.val), by ext <;> simp [schurMap]⟩
   map_add' p q := rfl
   map_smul' a p := rfl
   left_inv p := by
     apply Subtype.ext
-    have hfst : p.1.1 = 0 := by
-      simpa [schurMap] using congrArg Prod.fst p.2
+    have hfst : p.val.fst = 0 := by
+      simpa [schurMap] using congrArg Prod.fst p.property
     ext <;> simp [hfst]
   right_inv z := rfl
 
 @[simp]
 theorem kerSchurEquiv_apply (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
-    (p : LinearMap.ker (schurMap A B)) : (kerSchurEquiv A B p).1 = p.1.2 := by
+    (p : LinearMap.ker (schurMap A B)) : (kerSchurEquiv A B p).val = p.val.snd := by
   simp [kerSchurEquiv]
 
 theorem schurMap_injective_iff (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
@@ -774,30 +822,32 @@ private theorem removedToAdded_bijective_iff_square (D : CoefficientModel K I W)
 
 /-- In equal finite dimensions, the actual shifted principal map is bijective exactly when the
 finite Schur determinant is nonzero. -/
-theorem shiftedPrincipal_bijective_iff_schurDeterminant_ne_zero [Fintype I]
+theorem shiftedPrincipal_bijective_iff_schurDeterminant_ne_zero [Finite I]
     (D : CoefficientModel K I W) (m : I → ℤ)
     (e : RemovedIndex m ≃ AddedIndex m) :
     Function.Bijective (shiftedPrincipal D m) ↔ schurDeterminant D m e ≠ 0 := by
+  let fintypeI : Fintype I := Fintype.ofFinite I
   rw [shiftedPrincipal_bijective_iff, removedToAdded_bijective_iff_square]
-  let f := squareSchurMap D m e
-  constructor
-  · intro h hdet
-    have hker : LinearMap.ker f = ⊥ := LinearMap.ker_eq_bot.2 h.1
-    exact (LinearMap.det_eq_zero_iff_ker_ne_bot.mp hdet) hker
-  · intro hdet
-    have hker : LinearMap.ker f = ⊥ := by
-      by_contra h
-      exact hdet (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr h)
-    have hi : Function.Injective f := LinearMap.ker_eq_bot.1 hker
-    exact ⟨hi, LinearMap.injective_iff_surjective.mp hi⟩
+  · let f := squareSchurMap D m e
+    constructor
+    · intro h hdet
+      have hker : LinearMap.ker f = ⊥ := LinearMap.ker_eq_bot.2 h.1
+      exact (LinearMap.det_eq_zero_iff_ker_ne_bot.mp hdet) hker
+    · intro hdet
+      have hker : LinearMap.ker f = ⊥ := by
+        by_contra h
+        exact hdet (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr h)
+      have hi : Function.Injective f := LinearMap.ker_eq_bot.1 hker
+      exact ⟨hi, LinearMap.injective_iff_surjective.mp hi⟩
 
 theorem removedIndex_false_of_nonnegative (m : I → ℤ) (hm : ∀ i, 0 ≤ m i)
     (e : RemovedIndex m) : False := by
-  exact (not_lt_of_ge (hm e.1.1)) (lt_of_lt_of_le e.2.1 e.2.2)
+  exact (not_lt_of_ge (hm e.val.fst)) (lt_of_lt_of_le e.property.1 e.property.2)
 
 theorem addedIndex_false_of_nonpositive (m : I → ℤ) (hm : ∀ i, m i ≤ 0)
     (a : AddedIndex m) : False := by
-  exact (not_lt_of_ge (le_trans a.2.2 (hm a.1.1))) (lt_of_lt_of_le Int.zero_lt_one a.2.1)
+  exact (not_lt_of_ge (le_trans a.property.2 (hm a.val.fst)))
+    (lt_of_lt_of_le Int.zero_lt_one a.property.1)
 
 /-- All-positive shifts create no new kernel. -/
 theorem shiftedPrincipal_injective_of_nonnegative (D : CoefficientModel K I W)
@@ -832,13 +882,13 @@ theorem shiftedPrincipal_bijective_of_isEmpty [IsEmpty I]
 /-- The kernel equivalence in the original global function space. -/
 noncomputable def kerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ) :
     LinearMap.ker (shiftedPrincipal D m) ≃ₗ[K] LinearMap.ker (removedToAdded D m) where
-  toFun f := ⟨(oldCoordinateEquiv D m f.1).2, by
-    have hs := congrArg (shiftedPrincipalSplit K m) f.2
+  toFun f := ⟨(oldCoordinateEquiv D m f.val).2, by
+    have hs := congrArg (shiftedPrincipalSplit K m) f.property
     rw [shiftedPrincipal_block] at hs
-    have hx : (oldCoordinateEquiv D m f.1).1 = 0 := by
+    have hx : (oldCoordinateEquiv D m f.val).1 = 0 := by
       simpa [schurMap] using congrArg Prod.fst hs
     simpa [schurMap, hx] using congrArg Prod.snd hs⟩
-  invFun z := ⟨(oldCoordinateEquiv D m).symm (0, z.1), by
+  invFun z := ⟨(oldCoordinateEquiv D m).symm (0, z.val), by
     apply (shiftedPrincipalSplit K m).injective
     rw [shiftedPrincipal_block]
     simp [schurMap]⟩
@@ -847,9 +897,9 @@ noncomputable def kerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I �
   left_inv f := by
     apply Subtype.ext
     apply (oldCoordinateEquiv D m).injective
-    have hs := congrArg (shiftedPrincipalSplit K m) f.2
+    have hs := congrArg (shiftedPrincipalSplit K m) f.property
     rw [shiftedPrincipal_block] at hs
-    have hx : (oldCoordinateEquiv D m f.1).1 = 0 := by
+    have hx : (oldCoordinateEquiv D m f.val).1 = 0 := by
       simpa [schurMap] using congrArg Prod.fst hs
     apply Prod.ext
     · simpa using hx.symm
@@ -957,7 +1007,7 @@ noncomputable def cokerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I
 def kerEquivOfCodomainSubsingleton {M N : Type*}
     [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
     (B : M →ₗ[K] N) (hN : ∀ y : N, y = 0) : LinearMap.ker B ≃ₗ[K] M where
-  toFun x := x.1
+  toFun x := x.val
   invFun x := ⟨x, hN (B x)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
