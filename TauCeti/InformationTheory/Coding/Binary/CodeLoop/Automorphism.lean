@@ -216,6 +216,11 @@ theorem diagonalAut_apply_eq_ofSign_mul (χ : Multiplicative (Module.Dual (ZMod 
     (x : CodeLoop θ) : diagonalAut θ χ x = ofSign (χ.toAdd x.word) * x := by
   rw [ofSign_mul, diagonalAut_apply, add_comm]
 
+/-- A diagonal automorphism fixes the codeword below an element of the code loop. -/
+theorem word_diagonalAut_apply (χ : Multiplicative (Module.Dual (ZMod 2) C)) (x : CodeLoop θ) :
+    (diagonalAut θ χ x).word = x.word := by
+  rw [diagonalAut_apply]
+
 /-- Distinct linear forms give distinct diagonal automorphisms. -/
 theorem diagonalAut_injective : Function.Injective (diagonalAut θ) := fun χ ψ h ↦ by
   refine Multiplicative.toAdd.injective (LinearMap.ext fun d ↦ ?_)
