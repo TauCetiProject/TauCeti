@@ -253,6 +253,17 @@ theorem charpoly_smul_eq_prod_X_sub_C {α : n → K} (h : A.charpoly = ∏ i, (X
   rw [hp, charpoly_aeval_eq_prod_roots_charpoly_of_splits hs, h, roots_prod_X_sub_C_map]
   simp [Multiset.map_map]
 
+/-- If the characteristic polynomial of `A` splits, the characteristic roots of `1 - A` are `1 - λ`
+as `λ` ranges over the characteristic roots of `A`, counted with algebraic multiplicity. -/
+theorem roots_charpoly_one_sub_of_splits (hA : A.charpoly.Splits) :
+    (1 - A).charpoly.roots = A.charpoly.roots.map fun μ ↦ 1 - μ := by
+  have h1 : (1 - A : Matrix n n K) = aeval A (1 - X : K[X]) := by simp
+  rw [h1, charpoly_aeval_eq_prod_roots_charpoly_of_splits hA]
+  have hmap : (A.charpoly.roots.map fun μ ↦ X - C (eval μ (1 - X : K[X]))) =
+      (A.charpoly.roots.map fun μ ↦ 1 - μ).map fun a ↦ X - C a := by
+    simp [Multiset.map_map]
+  rw [hmap, roots_multiset_prod_X_sub_C]
+
 end Splits
 
 section Inverse
@@ -293,6 +304,16 @@ theorem aroots_charpoly_inv (g : GL n R) :
   rw [← charpoly_mulVecLin, ← charpoly_mulVecLin (g : Matrix n n R),
     LinearMap.aroots_charpoly_of_mul_eq_one]
   rw [Module.End.mul_eq_comp, ← mulVecLin_mul, Units.inv_mul, mulVecLin_one, Module.End.one_eq_id]
+
+/-- For an invertible matrix `A` over a commutative ring `R`, the roots in a field `Ω` of the
+characteristic polynomial of `A⁻¹` are the inverses of those of `A`, counted with multiplicity. -/
+theorem _root_.Matrix.aroots_charpoly_nonsing_inv_of_isUnit {A : Matrix n n R} (hA : IsUnit A) :
+    A⁻¹.charpoly.aroots Ω = (A.charpoly.aroots Ω).map (·⁻¹) := by
+  let g : GL n R := hA.unit
+  have hg : (g : Matrix n n R) = A := hA.unit_spec
+  have hginv : (↑g⁻¹ : Matrix n n R) = A⁻¹ :=
+    (Matrix.inv_eq_left_inv (by rw [← hg]; exact Units.inv_mul g)).symm
+  simpa only [hg, hginv] using aroots_charpoly_inv (Ω := Ω) g
 
 /-- If the characteristic polynomial of `g` splits after mapping to a field `Ω`, then so does that
 of `g⁻¹`. -/

@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
+import TauCeti.Analysis.Matrix.Stochastic.Spectrum
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 

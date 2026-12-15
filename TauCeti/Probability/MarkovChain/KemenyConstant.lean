@@ -12,7 +12,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.Matrix.Stochastic
+import TauCeti.Analysis.Matrix.Stochastic.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Probability.Kernel.Matrix.Charpoly
 import TauCeti.Probability.Kernel.Matrix.Determinant
@@ -119,31 +119,21 @@ theorem trace_fundamentalMatrix_eq_sum_roots (κ : Kernel S S) [IsMarkovKernel �
   have hroots_M :
       (M.charpoly.map (algebraMap ℝ ℂ)).roots =
         1 ::ₘ ((P.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1).map (fun z ↦ 1 - z) := by
-    have hM_eq : M = 1 - (P - Q) := by simp [M, sub_eq_add_neg, add_comm, add_left_comm]
-    have hM_aeval : M.map (algebraMap ℝ ℂ) =
-        aeval ((P - Q).map (algebraMap ℝ ℂ)) (1 - X : ℂ[X]) := by
-      rw [hM_eq]; simp [Matrix.map_sub, Matrix.map_one]
-    have hmap_eq :
-        (0 ::ₘ (P.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1).map
-          (fun μ : ℂ ↦ X - C (eval μ (1 - X : ℂ[X]))) =
-        ((0 ::ₘ (P.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1).map
-          (fun μ : ℂ ↦ 1 - μ)).map (fun a : ℂ ↦ X - C a) := by
-      simp [Multiset.map_map]
-    rw [← Matrix.charpoly_map, hM_aeval,
-      Matrix.charpoly_aeval_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _),
-      Matrix.charpoly_map, hroots_sub, hmap_eq, Polynomial.roots_multiset_prod_X_sub_C]
+    have hM_eq : M.map (algebraMap ℝ ℂ) = 1 - (P - Q).map (algebraMap ℝ ℂ) := by
+      have : M = 1 - (P - Q) := by simp [M, sub_eq_add_neg, add_comm, add_left_comm]
+      rw [this]
+      simp [Matrix.map_sub, Matrix.map_one]
+    rw [← Matrix.charpoly_map, hM_eq,
+      Matrix.roots_charpoly_one_sub_of_splits (IsAlgClosed.splits _),
+      Matrix.charpoly_map, hroots_sub]
     simp
-  let g : Matrix.GeneralLinearGroup S ℝ := hunit.unit
-  have hg : (g : Matrix S S ℝ) = M := hunit.unit_spec
-  have hginv : (↑g⁻¹ : Matrix S S ℝ) = M⁻¹ :=
-    (Matrix.inv_eq_left_inv (by rw [← hg]; exact Units.inv_mul g)).symm
   have htrace_inv : ((M⁻¹).trace : ℂ) =
       1 + (((P.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1).map fun z ↦ (1 - z)⁻¹).sum := by
     have htr : ((M⁻¹).trace : ℂ) = (M⁻¹.map (algebraMap ℝ ℂ)).trace := by
       simpa using AddMonoidHom.map_trace (algebraMap ℝ ℂ) M⁻¹
     have hroots_inv : ((M⁻¹).charpoly.map (algebraMap ℝ ℂ)).roots =
         (M.charpoly.map (algebraMap ℝ ℂ)).roots.map Inv.inv := by
-      rw [← hginv, ← aroots_def, Matrix.GeneralLinearGroup.aroots_charpoly_inv, aroots_def, hg]
+      simpa only [aroots_def] using Matrix.aroots_charpoly_nonsing_inv_of_isUnit (Ω := ℂ) hunit
     rw [htr, Matrix.trace_eq_sum_roots_charpoly, Matrix.charpoly_map, hroots_inv, hroots_M]
     simp [Multiset.map_map]
   rw [fundamentalMatrix_def, Matrix.trace_sub, Complex.ofReal_sub, htrace_inv,

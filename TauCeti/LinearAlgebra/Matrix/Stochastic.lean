@@ -52,8 +52,8 @@ solution of `x = b + c • P *ᵥ x` with `b ≥ 0` is nonnegative, because at a
 * `Matrix.abs_det_le_permanent`, `Matrix.permanent_le_one_of_mem_rowStochastic`, and
   `Matrix.abs_det_eq_one_iff_exists_permMatrix`: the determinant of a nonnegative matrix is bounded
   in absolute value by its permanent, a row-stochastic matrix has permanent at most `1`, and a
-  row-stochastic matrix over a linearly ordered field has `|P.det| = 1` if and only if it is a
-  permutation matrix.
+  row-stochastic matrix over a linearly ordered commutative ring has `|P.det| = 1` if and only if
+  it is a permutation matrix.
 -/
 
 public section
@@ -292,65 +292,51 @@ theorem sum_fun_prod_eq_one_of_mem_rowStochastic {R : Type*} [CommSemiring R] [P
   rw [← Fintype.prod_sum (fun x y ↦ P x y)]
   exact Finset.prod_eq_one fun x _ ↦ Matrix.sum_row_of_mem_rowStochastic hP x
 
+/-- Splitting the sum of `∏ x, P x (f x)` over all functions `f : S → S` into bijective
+(permutation) terms—whose sum is `P.permanent`—and non-bijective terms. -/
+theorem sum_fun_prod_eq_permanent_add {R : Type*} [CommSemiring R] (P : Matrix S S R) :
+    ∑ f : S → S, ∏ x, P x (f x) = P.permanent +
+      ∑ f ∈ Finset.univ \ Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S),
+        ∏ x, P x (f x) := by
+  rw [← Finset.sum_sdiff (Finset.subset_univ
+      (Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S))),
+    Finset.sum_image (fun _ _ _ _ h ↦ DFunLike.coe_injective h),
+    add_comm, ← Matrix.permanent_transpose, Matrix.permanent]
+  simp only [Matrix.transpose_apply]
+
 /-- The permanent of a row-stochastic matrix is at most `1`. -/
 theorem permanent_le_one_of_mem_rowStochastic {R : Type*} [CommSemiring R] [PartialOrder R]
     [IsOrderedRing R] {P : Matrix S S R} (hP : P ∈ Matrix.rowStochastic R S) :
     P.permanent ≤ 1 := by
-  rw [← Matrix.permanent_transpose, Matrix.permanent]
-  simp only [Matrix.transpose_apply]
-  rw [← sum_fun_prod_eq_one_of_mem_rowStochastic hP,
-    ← Finset.sum_image (f := fun f : S → S ↦ ∏ x, P x (f x))
-      (g := (DFunLike.coe : Equiv.Perm S → S → S)) (fun _ _ _ _ h ↦ DFunLike.coe_injective h)]
-  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun f _ _ ↦
-    Finset.prod_nonneg fun x _ ↦ Matrix.nonneg_of_mem_rowStochastic hP
+  have hsplit := sum_fun_prod_eq_permanent_add P
+  rw [sum_fun_prod_eq_one_of_mem_rowStochastic hP] at hsplit
+  have hrest : 0 ≤ ∑ f ∈ Finset.univ \ Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S),
+      ∏ x, P x (f x) :=
+    Finset.sum_nonneg fun _ _ ↦ Finset.prod_nonneg fun _ _ ↦ Matrix.nonneg_of_mem_rowStochastic hP
+  exact le_add_of_nonneg_right hrest |>.trans_eq hsplit.symm
 
-/-- A row-stochastic matrix over a linearly ordered field has `|P.det| = 1` if and only if it is
-a permutation matrix. -/
-theorem abs_det_eq_one_iff_exists_permMatrix {R : Type*} [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] {P : Matrix S S R} (hP : P ∈ Matrix.rowStochastic R S) :
-    |P.det| = 1 ↔ ∃ σ : Equiv.Perm S, P = σ.permMatrix R := by
-  refine ⟨fun hdet ↦ ?_, fun ⟨σ, hσ⟩ ↦ by rw [hσ, Matrix.det_permutation]; exact abs_unit_intCast _⟩
-  have hnn (i j : S) : 0 ≤ P i j := Matrix.nonneg_of_mem_rowStochastic hP
-  have hprod_nn (f : S → S) : 0 ≤ ∏ x, P x (f x) := Finset.prod_nonneg fun x _ ↦ hnn x (f x)
-  -- Step 1: `1 = |P.det| ≤ P.permanent ≤ 1`, so `P.permanent = 1`.
-  have hperm : P.permanent = 1 :=
-    le_antisymm (permanent_le_one_of_mem_rowStochastic hP) (hdet ▸ abs_det_le_permanent hnn)
-  -- Step 2: Every non-bijective function `f : S → S` has product `∏ x, P x (f x) = 0`.
-  have hnonbij (f : S → S) (hf : ¬ Function.Bijective f) : ∏ x, P x (f x) = 0 := by
-    have hmem : f ∉ Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S) := by
-      simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-      exact fun σ hσ ↦ hf (hσ ▸ σ.bijective)
-    have hadd := Finset.sum_sdiff (Finset.subset_univ
-      (Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S)))
-      (f := fun g : S → S ↦ ∏ x, P x (g x))
-    rw [Finset.sum_image (fun _ _ _ _ h ↦ DFunLike.coe_injective h),
-      sum_fun_prod_eq_one_of_mem_rowStochastic hP] at hadd
-    have hperm_eq : ∑ σ : Equiv.Perm S, ∏ x, P x (σ x) = 1 := by
-      simpa [Matrix.permanent] using (Matrix.permanent_transpose P).trans hperm
-    rw [hperm_eq] at hadd
-    exact (Finset.sum_eq_zero_iff_of_nonneg fun g _ ↦ hprod_nn g).mp (by linarith) f
-      (Finset.mem_sdiff.mpr ⟨Finset.mem_univ f, hmem⟩)
-  -- Step 3: Pick a permutation `σ` with positive diagonal product; off-diagonal entries vanish.
-  obtain ⟨σ, hσpos⟩ : ∃ σ : Equiv.Perm S, 0 < ∏ x, P x (σ x) := by
-    by_contra! hle
-    have hperm_eq : ∑ σ : Equiv.Perm S, ∏ x, P x (σ x) = 1 := by
-      simpa [Matrix.permanent] using (Matrix.permanent_transpose P).trans hperm
-    linarith [Finset.sum_nonpos fun σ (_ : σ ∈ Finset.univ) ↦ hle σ]
-  have hσentry (x : S) : 0 < P x (σ x) := by
-    by_contra! hx
-    linarith [Finset.prod_eq_zero (f := fun z ↦ P z (σ z)) (Finset.mem_univ x)
-      (le_antisymm hx (hnn x (σ x)))]
-  have hzero (x y : S) (hy : y ≠ σ x) : P x y = 0 := by
-    let f : S → S := Function.update σ x y
-    have hne : σ.symm y ≠ x := fun h ↦ hy (by rw [← h, Equiv.apply_symm_apply])
-    have hf0 : ∏ z, P z (f z) = 0 := hnonbij f fun hbij ↦
-      hne (hbij.1 (by simp [f, Function.update_of_ne hne]))
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ x)] at hf0
-    have hrest : ∏ z ∈ Finset.univ.erase x, P z (f z) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun z hz ↦ by
-        simpa [f, Function.update_of_ne (Finset.mem_erase.mp hz).1] using (hσentry z).ne'
-    simpa [f] using (mul_eq_zero.mp hf0).resolve_right hrest
-  refine ⟨σ, ?_⟩
+/-- If a row-stochastic matrix has permanent `1`, then `∏ x, P x (f x) = 0` for every non-bijective
+function `f : S → S`. -/
+theorem prod_eq_zero_of_not_bijective_of_permanent_eq_one {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] {P : Matrix S S R}
+    (hP : P ∈ Matrix.rowStochastic R S) (hperm : P.permanent = 1)
+    {f : S → S} (hf : ¬ Function.Bijective f) :
+    ∏ x, P x (f x) = 0 := by
+  have hsplit := sum_fun_prod_eq_permanent_add P
+  rw [sum_fun_prod_eq_one_of_mem_rowStochastic hP, hperm] at hsplit
+  have hmem : f ∉ Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S) := by
+    simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
+    exact fun σ hσ ↦ hf (hσ ▸ σ.bijective)
+  exact (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦
+    Finset.prod_nonneg fun _ _ ↦ Matrix.nonneg_of_mem_rowStochastic hP).mp (by linarith) f
+    (Finset.mem_sdiff.mpr ⟨Finset.mem_univ f, hmem⟩)
+
+/-- A row-stochastic matrix whose entries vanish off the graph of a permutation `σ` equals
+`σ.permMatrix R`. -/
+theorem eq_permMatrix_of_mem_rowStochastic {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {P : Matrix S S R} (hP : P ∈ Matrix.rowStochastic R S)
+    {σ : Equiv.Perm S} (hzero : ∀ x y, y ≠ σ x → P x y = 0) :
+    P = σ.permMatrix R := by
   ext x y
   rw [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_apply]
   by_cases hy : y = σ x
@@ -360,6 +346,36 @@ theorem abs_det_eq_one_iff_exists_permMatrix {R : Type*} [Field R] [LinearOrder 
       Finset.sum_eq_zero fun z hz ↦ hzero x z (Finset.mem_erase.mp hz).1, add_zero] at hsum
     simpa using hsum
   · simp [hzero x y hy, hy]
+
+/-- A row-stochastic matrix over a linearly ordered commutative ring has `|P.det| = 1` if and only
+if it is a permutation matrix. -/
+theorem abs_det_eq_one_iff_exists_permMatrix {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {P : Matrix S S R} (hP : P ∈ Matrix.rowStochastic R S) :
+    |P.det| = 1 ↔ ∃ σ : Equiv.Perm S, P = σ.permMatrix R := by
+  refine ⟨fun hdet ↦ ?_, fun ⟨σ, hσ⟩ ↦ by rw [hσ, Matrix.det_permutation]; exact abs_unit_intCast _⟩
+  have hnn (i j : S) : 0 ≤ P i j := Matrix.nonneg_of_mem_rowStochastic hP
+  have hperm : P.permanent = 1 :=
+    le_antisymm (permanent_le_one_of_mem_rowStochastic hP) (hdet ▸ abs_det_le_permanent hnn)
+  have hperm_eq : ∑ σ : Equiv.Perm S, ∏ x, P x (σ x) = 1 := by
+    simpa [Matrix.permanent] using (Matrix.permanent_transpose P).trans hperm
+  obtain ⟨σ, hσpos⟩ : ∃ σ : Equiv.Perm S, 0 < ∏ x, P x (σ x) := by
+    by_contra! hle
+    linarith [Finset.sum_nonpos fun σ (_ : σ ∈ Finset.univ) ↦ hle σ]
+  have hσentry (x : S) : 0 < P x (σ x) := by
+    by_contra! hx
+    linarith [Finset.prod_eq_zero (f := fun z ↦ P z (σ z)) (Finset.mem_univ x)
+      (le_antisymm hx (hnn x (σ x)))]
+  refine ⟨σ, eq_permMatrix_of_mem_rowStochastic hP fun x y hy ↦ ?_⟩
+  let f : S → S := Function.update σ x y
+  have hne : σ.symm y ≠ x := fun h ↦ hy (by rw [← h, Equiv.apply_symm_apply])
+  have hf0 : ∏ z, P z (f z) = 0 :=
+    prod_eq_zero_of_not_bijective_of_permanent_eq_one hP hperm fun hbij ↦
+      hne (hbij.1 (by simp [f, Function.update_of_ne hne]))
+  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ x)] at hf0
+  have hrest : ∏ z ∈ Finset.univ.erase x, P z (f z) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun z hz ↦ by
+      simpa [f, Function.update_of_ne (Finset.mem_erase.mp hz).1] using (hσentry z).ne'
+  simpa [f] using (mul_eq_zero.mp hf0).resolve_right hrest
 
 end Determinant
 
