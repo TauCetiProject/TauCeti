@@ -77,6 +77,28 @@ theorem pauliWeight_le_card (a b : ι → ZMod 2) : pauliWeight a b ≤ Fintype.
   rw [pauliWeight_eq_hammingNorm]
   exact hammingNorm_le_card_fintype
 
+/-- The weight of the pure X operator `X(a) Z(0)` is the Hamming weight of `a`. -/
+@[simp]
+theorem pauliWeight_zero_right (a : ι → ZMod 2) : pauliWeight a 0 = hammingNorm a := by
+  simp [pauliWeight_def, hammingNorm]
+
+/-- The weight of the pure Z operator `X(0) Z(b)` is the Hamming weight of `b`. -/
+@[simp]
+theorem pauliWeight_zero_left (b : ι → ZMod 2) : pauliWeight 0 b = hammingNorm b := by
+  simp [pauliWeight_def, hammingNorm]
+
+/-- The Hamming weight of `a` is at most the weight of `X(a) Z(b)`. -/
+theorem hammingNorm_le_pauliWeight_left (a b : ι → ZMod 2) :
+    hammingNorm a ≤ pauliWeight a b := by
+  rw [pauliWeight_def, hammingNorm]
+  exact Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ ↦ Or.inl)
+
+/-- The Hamming weight of `b` is at most the weight of `X(a) Z(b)`. -/
+theorem hammingNorm_le_pauliWeight_right (a b : ι → ZMod 2) :
+    hammingNorm b ≤ pauliWeight a b := by
+  rw [pauliWeight_def, hammingNorm]
+  exact Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ ↦ Or.inr)
+
 /-- The weight of `X(a + a') Z(b + b')` is at most the sum of the weights of `X(a) Z(b)` and
 `X(a') Z(b')`. By `TauCeti.pauliOp_mul_pauliOp`, `X(a + a') Z(b + b')` is the product of these
 two operators up to a sign, so this bounds the weight of the product. -/
