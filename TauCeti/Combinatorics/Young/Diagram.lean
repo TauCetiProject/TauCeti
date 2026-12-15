@@ -34,7 +34,9 @@ diagram, such as the rows of a tableau, has a list of the length of row `i` at e
 `YoungDiagram.length_getElem_of_map_length_eq_rowLens`), an index for the row of every cell
 (`YoungDiagram.lt_length_of_map_length_eq_rowLens`) and a position in that row for its column
 (`YoungDiagram.lt_length_getElem_of_map_length_eq_rowLens`,
-`YoungDiagram.getD_map_getD_of_map_length_eq_rowLens`).  Cutting the same count column by column,
+`YoungDiagram.getD_map_getD_of_map_length_eq_rowLens`), and no entry outside the diagram
+(`YoungDiagram.getD_map_getD_of_map_length_eq_rowLens_of_notMem`).  Cutting the same count column
+by column,
 `YoungDiagram.card_filter_fst_lt_filter_snd_eq` counts the cells of the first `k` rows
 lying in a fixed column; summing that count over the columns gives the counting core
 `YoungDiagram.card_filter_le_sum_take_rowLens`, which bounds the elements of row less than `k` in
@@ -183,6 +185,16 @@ theorem getD_map_getD_of_map_length_eq_rowLens {α β : Type*} {μ : YoungDiagra
   rw [List.getD_eq_getElem _ _ (by
     rw [List.length_map, length_getD_of_map_length_eq_rowLens h]
     exact mem_iff_lt_rowLen.mp hij), List.getElem_map]
+
+/-- In a list of lists whose lengths are the row lengths of `μ`, mapping `f` over the list at
+index `i` and reading off position `j` gives the default value when `(i, j)` is not a cell of
+`μ`. -/
+theorem getD_map_getD_of_map_length_eq_rowLens_of_notMem {α β : Type*} {μ : YoungDiagram}
+    {rows : List (List α)} (h : rows.map List.length = μ.rowLens) (f : α → β) (d : β) {i j : ℕ}
+    (hij : (i, j) ∉ μ) : ((rows.getD i []).map f).getD j d = d := by
+  refine List.getD_eq_default _ _ ?_
+  rw [List.length_map, length_getD_of_map_length_eq_rowLens h]
+  exact not_lt.mp (mem_iff_lt_rowLen.not.mp hij)
 
 /-- Merge-sorting the row lengths of a Young diagram recovers them: they are already
 decreasing. This is stated for `List.mergeSort` in the shape `simp` produces from

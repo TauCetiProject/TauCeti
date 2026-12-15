@@ -40,7 +40,8 @@ which Schensted insertion produces tableaux. For standard tableaux the correspon
 ## Main statements
 
 * `TauCeti.BoundedSSYT.isTableauRows_toRows`: the rows of a tableau satisfy `List.IsTableauRows`.
-* `TauCeti.BoundedSSYT.getD_map_val_getD_toRows`: the entries of a tableau are read off its rows.
+* `TauCeti.BoundedSSYT.getD_map_val_getElem?_toRows`: the entries of a tableau are read off its
+  rows.
 * `TauCeti.BoundedSSYT.count_flatten_toRows`: the content of a tableau counts the letters of its
   rows.
 * `TauCeti.BoundedSSYT.exists_toRows_eq_iff`: the image of `TauCeti.BoundedSSYT.toRows`.
@@ -90,22 +91,24 @@ theorem getElem_toRows (T : BoundedSSYT n μ) (i : ℕ) (hi : i < T.toRows.lengt
 
 /-- Each row has the length of the corresponding row of the shape; rows beyond the last one are
 read as empty. -/
-theorem length_getD_toRows (T : BoundedSSYT n μ) (i : ℕ) :
-    (T.toRows.getD i []).length = μ.rowLen i :=
-  YoungDiagram.length_getD_of_map_length_eq_rowLens T.map_length_toRows i
+@[simp]
+theorem length_getD_getElem?_toRows (T : BoundedSSYT n μ) (i : ℕ) :
+    (T.toRows[i]?.getD []).length = μ.rowLen i := by
+  rw [← getD_eq_getElem?_getD]
+  exact YoungDiagram.length_getD_of_map_length_eq_rowLens T.map_length_toRows i
 
 /-- **The entries of a tableau are read off its rows**: the entry in row `i` and column `j` is the
 `j`-th letter of the `i`-th row. Outside the shape both sides vanish. -/
-theorem getD_map_val_getD_toRows (T : BoundedSSYT n μ) (i j : ℕ) :
-    ((T.toRows.getD i []).map Fin.val).getD j 0 = T.val i j := by
+@[simp]
+theorem getD_map_val_getElem?_toRows (T : BoundedSSYT n μ) (i j : ℕ) :
+    ((T.toRows[i]?.getD [])[j]?.map Fin.val).getD 0 = T.val i j := by
+  rw [← getElem?_map, ← getD_eq_getElem?_getD, ← getD_eq_getElem?_getD]
   by_cases h : (i, j) ∈ μ
-  · have hi : i < T.toRows.length := by simpa using YoungDiagram.lt_colLen_zero_of_mem h
-    have hj : j < μ.rowLen i := YoungDiagram.mem_iff_lt_rowLen.mp h
-    rw [getD_eq_getElem _ _ hi, getD_eq_getElem _ _ (by simpa using hj), getElem_map]
-    simp only [getElem_toRows, List.getElem_ofFn]
-  · rw [T.val.zeros h, getD_eq_default _ _ (by
-      rw [length_map, length_getD_toRows]
-      exact not_lt.mp (YoungDiagram.mem_iff_lt_rowLen.not.mp h))]
+  · rw [YoungDiagram.getD_map_getD_of_map_length_eq_rowLens T.map_length_toRows Fin.val 0 h]
+    simp [getElem?_eq_getElem (YoungDiagram.lt_length_of_map_length_eq_rowLens
+      T.map_length_toRows h)]
+  · rw [YoungDiagram.getD_map_getD_of_map_length_eq_rowLens_of_notMem T.map_length_toRows _ _ h,
+      T.val.zeros h]
 
 /-- The rows of a bounded tableau form a semistandard list of rows. -/
 theorem isTableauRows_toRows (T : BoundedSSYT n μ) : T.toRows.IsTableauRows := by
@@ -129,18 +132,15 @@ theorem isTableauRows_toRows (T : BoundedSSYT n μ) : T.toRows.IsTableauRows := 
 theorem count_flatten_toRows (T : BoundedSSYT n μ) (a : Fin n) :
     T.toRows.flatten.count a = SemistandardYoungTableau.content T.val a := by
   rw [count_flatten, SemistandardYoungTableau.content_apply,
-    YoungDiagram.card_filter_cells μ _ le_rfl, toRows, map_ofFn, sum_ofFn]
-  rw [← Fin.sum_univ_eq_sum_range]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Function.comp_apply, count_ofFn, Finset.card_filter, Finset.card_filter,
-    ← Fin.sum_univ_eq_sum_range]
-  simp [Fin.ext_iff]
+    YoungDiagram.card_filter_cells μ _ le_rfl]
+  simp [toRows, sum_ofFn, count_ofFn, Finset.card_filter, ← Fin.sum_univ_eq_sum_range,
+    Fin.ext_iff, -Finset.sum_boole]
 
 /-- A bounded tableau is determined by its rows. -/
 theorem toRows_injective : Function.Injective (toRows (n := n) (μ := μ)) := by
   intro T U h
   refine Subtype.ext (SemistandardYoungTableau.ext fun i j => ?_)
-  rw [← getD_map_val_getD_toRows, h, getD_map_val_getD_toRows]
+  rw [← getD_map_val_getElem?_toRows, h, getD_map_val_getElem?_toRows]
 
 /-! ### Decoding a list of rows -/
 
@@ -169,9 +169,7 @@ private def ofRowsSSYT (htab : rows.IsTableauRows) (hshape : rows.map length = �
         (μ.up_left_mem hi.le le_rfl h)]
     simp only [getD_eq_getElem _ _ hi₂, getD_eq_getElem _ _ (hi.trans hi₂)]
     exact Fin.lt_def.mp (habove.getElem_lt j _ _)
-  zeros' {i j} h := getD_eq_default _ _ (by
-    rw [length_map, YoungDiagram.length_getD_of_map_length_eq_rowLens hshape]
-    exact not_lt.mp (YoungDiagram.mem_iff_lt_rowLen.not.mp h))
+  zeros' h := YoungDiagram.getD_map_getD_of_map_length_eq_rowLens_of_notMem hshape Fin.val 0 h
 
 private theorem ofRowsSSYT_apply (htab : rows.IsTableauRows)
     (hshape : rows.map length = μ.rowLens) (i j : ℕ) :
@@ -241,8 +239,9 @@ the `i`-th row. -/
 theorem val_rowsEquiv_symm_apply
     (rows : {rows : List (List (Fin n)) // rows.IsTableauRows ∧ rows.map length = μ.rowLens})
     (i j : ℕ) :
-    ((rowsEquiv n μ).symm rows).val i j = ((rows.val.getD i []).map Fin.val).getD j 0 := by
-  rw [← getD_map_val_getD_toRows, toRows_rowsEquiv_symm]
+    ((rowsEquiv n μ).symm rows).val i j =
+      ((rows.val[i]?.getD [])[j]?.map Fin.val).getD 0 := by
+  rw [← getD_map_val_getElem?_toRows, toRows_rowsEquiv_symm]
 
 /-! ### Tableaux of every shape -/
 
@@ -255,7 +254,7 @@ noncomputable def sigmaRowsEquiv (n : ℕ) :
     ⟨fun ⟨μ, T⟩ ⟨ν, U⟩ h => by
       have hrows : T.toRows = U.toRows := congrArg Subtype.val h
       obtain rfl : μ = ν := YoungDiagram.rowLen_injective <| funext fun i => by
-        rw [← length_getD_toRows T, hrows, length_getD_toRows]
+        rw [← length_getD_getElem?_toRows T, hrows, length_getD_getElem?_toRows]
       rw [toRows_injective hrows],
     fun rows => by
       obtain ⟨T, hT⟩ := exists_toRows_eq_iff.mpr ⟨rows.property,
@@ -301,7 +300,8 @@ other row keeps its length. -/
 theorem rowLen_rowInsert_fst (T : BoundedSSYT n μ) (x : Fin n) (i : ℕ) :
     (T.rowInsert x).1.rowLen i =
       μ.rowLen i + if i = TauCeti.rowInsertIndex x T.toRows then 1 else 0 := by
-  rw [← length_getD_toRows, toRows_rowInsert, length_getD_rowInsert, length_getD_toRows]
+  simpa only [← toRows_rowInsert, getD_eq_getElem?_getD, length_getD_getElem?_toRows] using
+    length_getD_rowInsert x T.toRows i
 
 /-- **The content of `T ← x`** is the content of `T` with one more occurrence of the letter `x`. -/
 theorem content_rowInsert_snd (T : BoundedSSYT n μ) (x : Fin n) (a : Fin n) :
