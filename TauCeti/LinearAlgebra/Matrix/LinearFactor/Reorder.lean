@@ -721,7 +721,9 @@ theorem permRefactor_swap {m : ℕ} (k : Fin m) {X : Fin (m + 1) → Matrix n n 
     (Equiv.swap k.castSucc k.succ).permRefactor X = adjacentSwap k X := by
   rw [permRefactor_def, permRefactorPresentation_swap, eval_adjacentSwapPresentation k h]
 
-private theorem permRefactor_succ {m : ℕ} (σ : Perm (Fin (m + 1)))
+/-- For a nonempty tuple, `σ.permRefactor` evaluates `TauCeti.swapWord` along its chosen word
+`σ.permRefactorWord`. -/
+theorem permRefactor_succ {m : ℕ} (σ : Perm (Fin (m + 1)))
     (X : Fin (m + 1) → Matrix n n K) : σ.permRefactor X = swapWord σ.permRefactorWord X := (rfl)
 
 /-- On any word `l` with product `σ`, `σ.permRefactor X` equals `swapWord l X` whenever `X` lies
@@ -881,8 +883,9 @@ theorem permRefactor_fromBlocks {p : Type*} [Fintype p] [DecidableEq p] {d : ℕ
 
 /-- If a block-diagonal tuple lies in the permutation presentation's domain, both block tuples
 lie in the corresponding domains. -/
-theorem mem_dom_permRefactorPresentation_fromBlocks {p : Type*} [Fintype p] [DecidableEq p] {d : ℕ}
-    (σ : Equiv.Perm (Fin d)) {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix p p K}
+theorem mem_dom_permRefactorPresentation_of_mem_dom_fromBlocks {p : Type*} [Fintype p]
+    [DecidableEq p] {d : ℕ} (σ : Equiv.Perm (Fin d)) {X₁ : Fin d → Matrix n n K}
+    {X₂ : Fin d → Matrix p p K}
     (hx : tuplePointEquiv (fun i ↦ fromBlocks (X₁ i) 0 0 (X₂ i)) ∈
       (σ.permRefactorPresentation (n ⊕ p) K).dom) :
     tuplePointEquiv X₁ ∈ (σ.permRefactorPresentation n K).dom ∧
