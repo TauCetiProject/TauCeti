@@ -383,20 +383,6 @@ among those of `α`. Every set of points of `Fin (n + 1)` containing `0` and `n`
 boundaries of exactly one composition, so the compositions between two compositions in this order
 are the sets between their boundaries. -/
 
-/-- Two compositions with the same boundaries are equal. -/
-theorem boundaries_injective : Function.Injective (boundaries : Composition n → _) :=
-  fun _ _ h => (compositionEquiv n).injective (CompositionAsSet.ext h)
-
-/-- The only boundaries of the composition `(n)` with a single block are `0` and `n`. -/
-@[simp]
-theorem boundaries_single (h : 0 < n) : (single n h).boundaries = {0, Fin.last n} := by
-  have hne : (0 : Fin (n + 1)) ≠ Fin.last n := fun e => h.ne' (congrArg Fin.val e).symm
-  refine (Finset.eq_of_subset_of_card_le (Finset.insert_subset_iff.2
-    ⟨(single n h).toCompositionAsSet.zero_mem, Finset.singleton_subset_iff.2
-      (single n h).toCompositionAsSet.getLast_mem⟩) ?_).symm
-  refine (single n h).card_boundaries_eq_succ_length.trans_le ?_
-  rw [single_length, Finset.card_pair hne]
-
 /-- The compositions `β` whose boundaries lie between those of `γ` and those of `α` correspond,
 through their boundaries, to the sets of points between `γ.boundaries` and `α.boundaries`. -/
 theorem sum_boundaries_mem_Icc {M : Type*} [AddCommMonoid M] (γ α : Composition n)
@@ -434,19 +420,6 @@ theorem sum_sum_boundaries_subset_comm {M : Type*} [AddCommMonoid M] (α : Compo
   refine Finset.sum_comm' fun β γ => ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   exact ⟨fun ⟨hβ, hγ⟩ => ⟨⟨hγ, hβ⟩, hγ.trans hβ⟩, fun ⟨⟨hγ, hβ⟩, _⟩ => ⟨hβ, hγ⟩⟩
-
-/-- **The Möbius function of the refinement order on compositions**: the signed sum
-`∑ (-1)^(ℓ(β) - ℓ(α))` over the compositions `β` whose boundaries lie between those of `α` and
-those of `γ` is `1` if `α = γ` and `0` otherwise. -/
-theorem sum_neg_one_pow_length_sub_length {R : Type*} [Ring R] (α γ : Composition n) :
-    ∑ β : Composition n with α.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ γ.boundaries,
-        (-1 : R) ^ (β.length - α.length) =
-      if α = γ then 1 else 0 := by
-  rw [← if_congr boundaries_injective.eq_iff rfl rfl,
-    ← Finset.sum_Icc_neg_one_pow_card_sub_card_left,
-    ← sum_boundaries_mem_Icc α γ fun s => (-1 : R) ^ (s.card - α.boundaries.card)]
-  refine Finset.sum_congr rfl fun β _ => ?_
-  rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length, Nat.add_sub_add_right]
 
 /-- The signed sum `∑ (-1)^(ℓ(γ) - ℓ(β))` over the compositions `β` whose boundaries lie between
 those of `α` and those of `γ` is `1` if `α = γ` and `0` otherwise. -/
