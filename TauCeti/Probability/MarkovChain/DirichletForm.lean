@@ -34,6 +34,10 @@ For a Markov kernel with an invariant finite measure `π`, the Dirichlet form is
 comparison theorem bounds the spectral gap of one chain by that of another whose Dirichlet form
 dominates it.
 
+For a Markov kernel with an invariant finite measure `π`, let `g` solve the Poisson equation
+`g - P g = f - E_π f`, where `E_π f = ∫ f dπ`. Then `E(g)` is the `π`-covariance
+`Σ_x π {x} (g x - E_π g) (f x - E_π f)` of `g` and `f`, and `E(g)² ≤ Var_π g · Var_π f`.
+
 Let `π` be a stationary probability and `Π` the matrix all of whose rows are `π`. When
 `1 - P + Π` is invertible, as for an irreducible chain, the functions of Dirichlet form `0` have
 `π`-variance `0`, so the spectral gap is positive unless every function has variance `0`.
@@ -66,6 +70,11 @@ reversible chain and Cheeger's inequality.
   indicator of `A` is the average `(Q(A, Aᶜ) + Q(Aᶜ, A)) / 2` of the edge masses across the
   boundary of `A`, where `Q = π ⊗ₘ κ`, and it is `Q(A, Aᶜ)` for an invariant `π`.
 * `ProbabilityTheory.Kernel.Invariant.spectralGap_le_two`: `γ ≤ 2` for an invariant `π`.
+* `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_sum_of_poisson`: for an invariant `π` and a
+  solution `g` of the Poisson equation `g - P g = f - E_π f`, `E(g)` is the `π`-covariance of `g`
+  and `f`.
+* `ProbabilityTheory.Kernel.Invariant.dirichletForm_sq_le_variance_mul_variance_of_poisson`: for
+  such `g`, `E(g)² ≤ Var_π g · Var_π f`.
 * `ProbabilityTheory.Kernel.dirichletForm_const_kernel`: the Dirichlet form of the kernel all of
   whose rows are `π` is the variance under `π`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
@@ -344,16 +353,20 @@ section Poisson
 open Finset
 
 variable [MeasurableSingletonClass S] {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
-  [IsProbabilityMeasure π]
+  [IsFiniteMeasure π]
 
-/-- For a stationary probability `π` of a Markov kernel and a solution `g` of the Poisson equation
-`g - P g = f - E_π f`, the Dirichlet form of `g` is the covariance
+/-- For an invariant finite measure `π` of a Markov kernel and a solution `g` of the Poisson
+equation `g - P g = f - E_π f`, where `E_π f = ∫ f dπ`, the Dirichlet form of `g` is the covariance
 `Σ_x π {x} (g x - E_π g) (f x - E_π f)` of `g` and `f` under `π`. -/
 theorem Invariant.dirichletForm_eq_sum_of_poisson (hπ : κ.Invariant π) {f g : S → ℝ}
     (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - ∫ y, f y ∂π) :
     κ.dirichletForm π g =
       ∑ x, π.real {x} * (g x - ∫ y, g y ∂π) * (f x - ∫ y, f y ∂π) := by
-  have h0 := TauCeti.sum_measureReal_mul_sub_integral (ν := π) f
+  -- By invariance `g` and `P g` have the same integral, so `f - E_π f = g - P g` has integral `0`.
+  have h0 : ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) = 0 := by
+    have h := hπ.integral_transitionMatrix_mulVec g
+    simp only [integral_fintype Integrable.of_finite, smul_eq_mul] at h
+    simp only [← hg, mul_sub, sum_sub_distrib, h, sub_self]
   rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, ← sum_sub_distrib]
   calc ∑ x, (g x * g x * π.real {x} - g x * (κ.transitionMatrix *ᵥ g) x * π.real {x})
       = ∑ x, π.real {x} * g x * (f x - ∫ y, f y ∂π) := by
@@ -366,8 +379,9 @@ theorem Invariant.dirichletForm_eq_sum_of_poisson (hπ : κ.Invariant π) {f g :
         exact sum_congr rfl fun x _ ↦ by ring
     _ = _ := by rw [h0, mul_zero, add_zero]
 
-/-- Cauchy–Schwarz bounds the squared Dirichlet form of a Poisson solution by the product
-of the variances of the solution and the observable. -/
+/-- For an invariant finite measure `π` of a Markov kernel and a solution `g` of the Poisson
+equation `g - P g = f - E_π f`, Cauchy–Schwarz bounds the squared Dirichlet form of `g` by the
+product of the variances of `g` and `f`. -/
 theorem Invariant.dirichletForm_sq_le_variance_mul_variance_of_poisson (hπ : κ.Invariant π)
     {f g : S → ℝ} (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - ∫ y, f y ∂π) :
     κ.dirichletForm π g ^ 2 ≤ Var[g; π] * Var[f; π] := by

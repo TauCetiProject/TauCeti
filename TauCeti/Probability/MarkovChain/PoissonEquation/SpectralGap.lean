@@ -11,9 +11,10 @@ import TauCeti.Probability.Moments.Variance
 /-!
 # Solutions of the Poisson equation and the spectral gap
 
-Let `κ` be a Markov kernel on a finite state space with a stationary probability `π`, and let `P`
-be its transition matrix. A **solution of the Poisson equation** for `f` is a function `g` with
-`g - P g = f - E_π f`. For every such solution the spectral gap `γ` bounds the spread of `g`:
+Let `κ` be a Markov kernel on a finite state space with an invariant finite measure `π`, and let
+`P` be its transition matrix. A **solution of the Poisson equation** for `f` is a function `g` with
+`g - P g = f - E_π f`, where `E_π f = ∫ f dπ`. For every such solution the spectral gap `γ` bounds
+the spread of `g`:
 
 `γ² Var_π g ≤ Var_π f`, and `π {x} (g x - E_π g)² γ² ≤ Var_π f` for every state `x`.
 
@@ -40,12 +41,13 @@ open scoped Matrix
 namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
-  {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π]
+  {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsFiniteMeasure π]
 
-/-- **The Poisson solution and the spectral gap.** Let `π` be a stationary probability of a Markov
-kernel on a finite state space, with spectral gap `γ`, and let `g` solve the Poisson equation
-`g - P g = f - E_π f`. Then `γ² Var_π g ≤ Var_π f`, and `π {x} (g x - E_π g)² γ² ≤ Var_π f` for
-every state `x`. Neither irreducibility nor reversibility is assumed. -/
+/-- **The Poisson solution and the spectral gap.** Let `π` be an invariant finite measure of a
+Markov kernel on a finite state space, with spectral gap `γ`, and let `g` solve the Poisson
+equation `g - P g = f - E_π f`. Then `γ² Var_π g ≤ Var_π f`, and
+`π {x} (g x - E_π g)² γ² ≤ Var_π f` for every state `x`. Neither irreducibility nor reversibility is
+assumed. -/
 theorem Invariant.variance_le_of_poisson (hπ : κ.Invariant π) (f g : S → ℝ)
     (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - ∫ y, f y ∂π) :
     κ.spectralGap π ^ 2 * Var[g; π] ≤ Var[f; π] ∧
