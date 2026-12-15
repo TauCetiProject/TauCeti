@@ -141,9 +141,7 @@ theorem map_isingUpdate [MeasurableSpace V] [MeasurableSingletonClass V] (β : �
           Measure.dirac (update x v true)) s := by
     rw [← map_volume_isingUpdate,
       Measure.map_apply (G.measurable_isingUpdate_prodMk_left β x v) hs, Set.preimage_preimage]
-  rw [Measure.map_apply hm hs, Measure.prod_apply (hm hs), lintegral_fintype,
-    glauber_isingGibbs_apply, _root_.smul_apply, _root_.sum_apply, smul_eq_mul,
-    ← ENNReal.div_eq_inv_mul, div_eq_mul_inv, sum_mul]
-  simp only [hsec, Measure.uniformOfFinset_apply_singleton_of_mem (mem_univ _), card_univ]
+  rw [Measure.map_apply hm hs, Measure.prod_apply (hm hs)]
+  simp [lintegral_fintype, glauber_isingGibbs_apply, hsec, mul_sum, mul_comm]
 
 end SimpleGraph

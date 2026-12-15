@@ -107,8 +107,7 @@ theorem cond_isingGibbs_pi_compl_singleton [DecidableEq V]
     linear_combination -β * G.ising_update_true_sub_ising_update_false x v
   rw [hd, neg_sub]
   simp only [sigmoid_def, neg_sub, exp_sub]
-  congr 3 <;> field_simp
-  ring
+  congr 3 <;> rw [one_add_div (exp_pos _).ne', inv_div, add_comm]
 
 /-- **The heat-bath formula**: the Glauber dynamics of the Ising law picks a uniform vertex `v`
 and gives it the spin `1` (the value `false`) with probability `(1 + tanh (β * S)) / 2` and the
