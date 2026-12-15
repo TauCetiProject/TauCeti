@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import TauCeti.Data.ZMod.DyadicOrder
 import TauCeti.FieldTheory.Finite.Frobenius
-import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
@@ -56,35 +55,6 @@ namespace TauCeti.OneSidedBound.Parameters
 
 variable (P : Parameters) {s : ℕ}
 
-/-- The trace-one integer `β_K = (1 + √−d) / 2` of the host field: its trace is `1` and its norm
-is `(d + 1) / 4`. -/
-private theorem exists_add_conj_eq_one_and_mul_conj_eq :
-    ∃ β : 𝓞 (P.hostField s), β + ringOfIntegersComplexConj _ β = 1 ∧
-      β * ringOfIntegersComplexConj _ β = (((P.d + 1) / 4 : ℕ) : 𝓞 (P.hostField s)) := by
-  set r := algebraMap P.baseField (P.hostField s) P.baseRoot
-  have hr : r ^ 2 = algebraMap ℤ (P.hostField s) (-(P.d : ℤ)) := by
-    rw [← map_pow, P.baseRoot_sq_eq_algebraMap, ← IsScalarTower.algebraMap_apply]
-  have hd : -(P.d : ℤ) % 4 = 1 := by have := P.d_mod_eight; omega
-  have hc : complexConj (P.hostField s) r = -r := by
-    apply Subtype.ext
-    simp [r]
-  have hc' : complexConj (P.hostField s) ((1 + r) / 2) = 1 - (1 + r) / 2 := by
-    rw [map_div₀, map_add, map_one, hc, map_ofNat]
-    ring
-  refine ⟨⟨(1 + r) / 2, TauCeti.isIntegral_one_add_div_two_of_sq_eq hr hd⟩, ?_, ?_⟩ <;>
-    apply RingOfIntegers.ext
-  -- `change` unfolds the coercion `𝓞 E → E` of these sums and products: it is the ring hom
-  -- `algebraMap`, and `coe_mk`, `coe_ringOfIntegersComplexConj` hold by `rfl`.
-  · change (1 + r) / 2 + complexConj (P.hostField s) ((1 + r) / 2) = 1
-    rw [hc']
-    ring
-  · change (1 + r) / 2 * complexConj (P.hostField s) ((1 + r) / 2) = (((P.d + 1) / 4 : ℕ) : _)
-    have h4 : (4 : P.hostField s) * (((P.d + 1) / 4 : ℕ) : P.hostField s) = P.d + 1 := by
-      exact_mod_cast Nat.mul_div_cancel' P.four_dvd_d_add_one
-    have hr' : r ^ 2 = -(P.d : P.hostField s) := by simpa using hr
-    rw [hc']
-    linear_combination (-(1 : P.hostField s) / 4) * hr' - h4 / 4
-
 variable {w : HeightOneSpectrum (𝓞 (P.hostField s))}
 
 /-- **`β_K * conj β_K ∉ w`.** A finite place `w` of the host field with `w.conjPlace = w` does
@@ -92,12 +62,12 @@ not contain `(d + 1) / 4`, the norm `β_K * conj β_K` of `β_K = (1 + √−d) 
 it would contain `β_K` and `conj β_K = 1 − β_K`. -/
 theorem natCast_d_add_one_div_four_notMem_of_conjPlace_eq (hw : w.conjPlace = w) :
     (((P.d + 1) / 4 : ℕ) : 𝓞 (P.hostField s)) ∉ w.asIdeal := by
-  obtain ⟨β, hsum, hprod⟩ := P.exists_add_conj_eq_one_and_mul_conj_eq (s := s)
-  rw [← hprod]
+  rw [← P.betaK_mul_conj s]
   intro h
-  have hiff := w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw β
-  have hβ : β ∈ w.asIdeal := (w.isPrime.mem_or_mem h).elim id hiff.1
-  exact w.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (hsum ▸ add_mem hβ (hiff.2 hβ)))
+  have hiff := w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw (P.betaK s)
+  have hβ : P.betaK s ∈ w.asIdeal := (w.isPrime.mem_or_mem h).elim id hiff.1
+  exact w.isPrime.ne_top ((Ideal.eq_top_iff_one _).2
+    (P.betaK_add_conj s ▸ add_mem hβ (hiff.2 hβ)))
 
 /-- **`p ∤ q₁`.** The prime `p` below a finite place `w` of the host field with `w.conjPlace = w`
 does not divide `q₁`, since `q₁` divides a power of `(d + 1) / 4 = β_K * conj β_K ∉ w`. The

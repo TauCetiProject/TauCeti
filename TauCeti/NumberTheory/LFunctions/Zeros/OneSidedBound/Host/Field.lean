@@ -24,6 +24,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.NumberTheory.NumberField.IntegralSqrt
 
 /-!
 # The cyclotomic host of the one-sided prime sum
@@ -290,6 +291,54 @@ theorem exists_hostRoot_pow_eq_of_isIntegral_of_mul_complexConj_eq_one (s : ℕ)
   have heven : Even (P.q₁ s) := even_iff_two_dvd.mpr (P.two_dvd_q₀.trans (P.q₀_dvd_q₁ s))
   exact ((P.isPrimitiveRoot_hostRoot s).exists_pow_eq_iff_isIntegral_and_mul_complexConj_eq_one
     heven P.prime_d (by have := P.sixty_four_lt_d; omega) hx hgen).mpr ⟨hu, hc⟩
+
+/-- The trace-one integer `β_K = (1 + √−d) / 2` of the host field. Its conjugate is `1 - β_K`
+(`betaK_add_conj`) and its norm is `(d + 1) / 4` (`betaK_mul_conj`). -/
+def betaK (s : ℕ) : 𝓞 (P.hostField s) :=
+  ⟨(1 + algebraMap P.baseField (P.hostField s) P.baseRoot) / 2,
+    TauCeti.isIntegral_one_add_div_two_of_sq_eq (by
+      rw [← map_pow, P.baseRoot_sq_eq_algebraMap, ← IsScalarTower.algebraMap_apply])
+      (by have := P.d_mod_eight; omega)⟩
+
+/-- `β_K` is `(1 + √−d) / 2` in the host field. -/
+theorem coe_betaK (s : ℕ) :
+    (P.betaK s : P.hostField s) = (1 + algebraMap P.baseField (P.hostField s) P.baseRoot) / 2 :=
+  (rfl)
+
+/-- Complex conjugation sends `β_K` to `1 - β_K` in the host field. -/
+private theorem complexConj_betaK (s : ℕ) :
+    IsCMField.complexConj (P.hostField s) (P.betaK s) = 1 - (P.betaK s : P.hostField s) := by
+  have hc : IsCMField.complexConj (P.hostField s) (algebraMap P.baseField _ P.baseRoot) =
+      -algebraMap P.baseField _ P.baseRoot := by
+    apply Subtype.ext
+    simp
+  rw [coe_betaK, map_div₀, map_add, map_one, hc, map_ofNat]
+  ring
+
+/-- **The trace of `β_K` is `1`:** `β_K + conj β_K = 1`. -/
+theorem betaK_add_conj (s : ℕ) :
+    P.betaK s + IsCMField.ringOfIntegersComplexConj _ (P.betaK s) = 1 := by
+  apply RingOfIntegers.ext
+  -- The coercion `𝓞 E → E` is the ring hom `algebraMap`, so it unfolds on sums by `rfl`.
+  change (P.betaK s : P.hostField s) + IsCMField.complexConj (P.hostField s) (P.betaK s) = 1
+  rw [complexConj_betaK]
+  ring
+
+/-- **The norm of `β_K` is `(d + 1) / 4`:** `β_K * conj β_K = (d + 1) / 4`. -/
+theorem betaK_mul_conj (s : ℕ) :
+    P.betaK s * IsCMField.ringOfIntegersComplexConj _ (P.betaK s) =
+      (((P.d + 1) / 4 : ℕ) : 𝓞 (P.hostField s)) := by
+  apply RingOfIntegers.ext
+  -- As above, the coercion unfolds on products and natural number casts by `rfl`.
+  change (P.betaK s : P.hostField s) * IsCMField.complexConj (P.hostField s) (P.betaK s) =
+    (((P.d + 1) / 4 : ℕ) : P.hostField s)
+  have h4 : (4 : P.hostField s) * (((P.d + 1) / 4 : ℕ) : P.hostField s) = P.d + 1 := by
+    exact_mod_cast Nat.mul_div_cancel' P.four_dvd_d_add_one
+  have hr : (algebraMap P.baseField (P.hostField s) P.baseRoot) ^ 2 = -(P.d : P.hostField s) := by
+    rw [← map_pow, P.baseRoot_sq_eq_algebraMap, ← IsScalarTower.algebraMap_apply]
+    simp
+  rw [complexConj_betaK, coe_betaK]
+  linear_combination (-(1 : P.hostField s) / 4) * hr - h4 / 4
 
 /-- Every number field containing a primitive root of the host order has an even number
 of infinite places, independently of the choice of the base quadratic field. -/
