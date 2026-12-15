@@ -56,8 +56,8 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
   `TauCeti.floorHeisenbergElement_apply`: the action and the entries of `ν_a(v, β)`.
 * `TauCeti.floorHeisenbergElement_zero`,
   `TauCeti.floorHeisenbergElement_mul_floorHeisenbergElement`,
-  `TauCeti.floorHeisenbergElement_inv`, `TauCeti.mul_floorHeisenbergElement`: the group law in the
-  parameters and conjugation by an isometry fixing `e_a`;
+  `TauCeti.floorHeisenbergElement_inv`, `Matrix.IsHermitian.mul_floorHeisenbergElement`: the group
+  law in the parameters and conjugation by an isometry fixing `e_a`;
   `TauCeti.floorHeisenbergElement_inj`: the parameters are unique when `v (e_a) = 0`.
 * `TauCeti.siegelTransvection_single_inl_mulVec`,
   `TauCeti.siegelTransvection_single_inl_mulVec_single_eStar`,
@@ -318,8 +318,8 @@ theorem floorHeisenbergElement_inj (hT : T.IsHermitian) {τ : R} (hτ : τ + sta
 
 /-- Conjugation of a floor Heisenberg element by an isometry `s` fixing `e_a`:
 `s * ν_a(v, β) = ν_a(s *ᵥ v, β) * s`. -/
-theorem mul_floorHeisenbergElement (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1) (a : Fin ϱ)
-    {s : unitaryGroupOf (splitGram ϱ T)}
+theorem _root_.Matrix.IsHermitian.mul_floorHeisenbergElement (hT : T.IsHermitian) {τ : R}
+    (hτ : τ + star τ = 1) (a : Fin ϱ) {s : unitaryGroupOf (splitGram ϱ T)}
     (hs : ((s : GL (SplitIndex ϱ μ) R) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) *ᵥ
       Pi.single (.inl a) 1 = Pi.single (.inl a) 1)
     {v : SplitIndex ϱ μ → R} (hv : v (.inr (.inr a)) = 0) {β : R} (hβ : star β = -β) :
