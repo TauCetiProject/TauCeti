@@ -15,7 +15,10 @@ public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
 
 The Mathlib composite truncation `t.truncGELE 0 0` takes values in the heart `t.heart`.
 We lift it to the full subcategory as `TStructure.homologyZero` and identify its
-composition with the inclusion via `TStructure.homologyZeroCompHeartιIso`.
+composition with the inclusion via `TStructure.homologyZeroCompHeartιIso`. In particular `H⁰ X`
+is zero exactly when `(t.truncGELE 0 0).obj X` is (`TStructure.isZero_homologyZero_obj_iff`).
+Restricted to the heart, `t.homologyZero` is naturally the identity
+(`TStructure.heartιCompHomologyZeroIso`).
 
 When `C` satisfies the octahedral axiom, the heart is abelian
 (`TStructure.instAbelianHeartFullSubcategory`), and `t.homologyZero` is a homological functor to
@@ -30,6 +33,8 @@ general case to these two. Along the way, `H⁰` inverts the truncation morphism
 
 ## Main results
 
+* `CategoryTheory.Triangulated.TStructure.heartιCompHomologyZeroIso`: on the heart,
+  `t.homologyZero` is naturally isomorphic to the identity functor.
 * `CategoryTheory.Triangulated.TStructure.isHomological_homologyZero`: `t.homologyZero` is a
   homological functor.
 * `CategoryTheory.Triangulated.TStructure.mono_homologyZero_map_mor₁_of_isGE`: for a
