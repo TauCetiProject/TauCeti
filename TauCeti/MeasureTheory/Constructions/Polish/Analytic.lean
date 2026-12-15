@@ -73,7 +73,7 @@ Borel, hence analytic.
 * `MeasureTheory.analyticSet_setOf_orbitRel`: the orbit relation of a continuous action of a Polish
   group on a Polish space is analytic.
 * `MeasureTheory.AnalyticSet.mk_le_continuum`: an analytic set has at most `𝔠` points.
-* `MeasureTheory.exists_nat_nat_continuous_surjective_of_analyticSet_univ` and
+* `MeasureTheory.AnalyticSet.exists_nat_nat_continuous_surjective_of_univ` and
   `MeasureTheory.exists_nat_nat_continuous_surjective_of_analyticSet`: a nonempty space that is
   analytic in itself, for instance one carrying a reflexive relation with analytic graph, is a
   continuous image of Baire space.
@@ -261,7 +261,7 @@ theorem AnalyticSet.mk_le_continuum {s : Set α} (hs : AnalyticSet s) : #s ≤ �
 /-! ### Continuous images of Baire space -/
 
 /-- A nonempty space that is analytic in itself is a continuous image of Baire space. -/
-theorem exists_nat_nat_continuous_surjective_of_analyticSet_univ [Nonempty α]
+theorem AnalyticSet.exists_nat_nat_continuous_surjective_of_univ [Nonempty α]
     (h : AnalyticSet (Set.univ : Set α)) :
     ∃ f : (ℕ → ℕ) → α, Continuous f ∧ Function.Surjective f := by
   -- `univ` is the range of a continuous map from a Polish space, which Baire space maps onto
@@ -279,8 +279,7 @@ theorem exists_nat_nat_continuous_surjective_of_analyticSet [Nonempty α] {R : �
   -- the first projection maps the graph onto `α`, since every `(x, x)` lies in it
   have himg : Prod.fst '' {p : α × α | R p.1 p.2} = Set.univ :=
     eq_univ_of_forall fun x => ⟨(x, x), hR x, rfl⟩
-  exact exists_nat_nat_continuous_surjective_of_analyticSet_univ
-    (himg ▸ h.image_of_continuous continuous_fst)
+  exact (himg ▸ h.image_of_continuous continuous_fst).exists_nat_nat_continuous_surjective_of_univ
 
 /-- In a continuous, measurable image of a Polish space, every measurable set is analytic. -/
 theorem _root_.MeasurableSet.analyticSet_of_continuous_surjective {P : Type*}
