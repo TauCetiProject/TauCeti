@@ -103,8 +103,7 @@ theorem isSymm_hessian_comp_fderiv (h : IsEntropyPair f U η q) {u : E} (hU : U 
   simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.compL_apply, ContinuousLinearMap.flip_apply] at hq
   rw [hsymm_f w v, add_right_inj] at hq
-  rw [hsymm_η, hq]
-  exact hsymm_η _ _
+  exact (hsymm_η _ _).trans (hq.trans (hsymm_η _ _))
 
 end IsEntropyPair
 
