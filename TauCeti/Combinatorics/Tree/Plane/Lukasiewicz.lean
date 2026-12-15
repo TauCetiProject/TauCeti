@@ -22,6 +22,7 @@ depth-first order, tree after tree. This file defines
   children;
 * `List.lukasiewiczPath`, the Łukasiewicz path `W_j = (k_1 - 1) + ⋯ + (k_j - 1)` of a word
   `(k_1, …, k_n)` of natural numbers, an integer with `W_0 = 0`;
+* `TauCeti.forestWalk`, the Łukasiewicz path of successive prefixes of an offspring sequence;
 * `List.IsForestCode w r`, the property that the path of `w` stays above `-r` before time
   `w.length` and equals `-r` at time `w.length`;
 * `List.toPlaneForest`, the decoder from words to unlabelled plane forests.
@@ -434,6 +435,62 @@ end PlaneForest
 time `t.size` and equals `-1` at time `t.size`. -/
 theorem PlaneTree.isForestCode_degrees (t : PlaneTree α) : t.degrees.IsForestCode 1 := by
   simpa using PlaneForest.isForestCode_degrees [t]
+
+/-! ### The walk of an offspring sequence -/
+
+section
+
+open Finset
+
+/-- The Łukasiewicz walk after reading the first `k` offspring counts of `x`. -/
+def forestWalk (x : ℕ → ℕ) (k : ℕ) : ℤ :=
+  ((List.range k).map x).lukasiewiczPath k
+
+theorem forestWalk_def (x : ℕ → ℕ) (k : ℕ) :
+    forestWalk x k = ((List.range k).map x).lukasiewiczPath k := (rfl)
+
+/-- The increments of the forest walk are offspring counts minus one. -/
+theorem forestWalk_eq_sum (x : ℕ → ℕ) (k : ℕ) :
+    forestWalk x k = ∑ i ∈ range k, ((x i : ℤ) - 1) := by
+  rw [forestWalk_def, List.lukasiewiczPath_eq_sum_range (by simp)]
+  apply sum_congr rfl
+  intro i hi
+  simp [List.getD_eq_getElem?_getD, mem_range.mp hi]
+
+@[simp] theorem forestWalk_zero (x : ℕ → ℕ) : forestWalk x 0 = 0 := by
+  simp [forestWalk_eq_sum]
+
+theorem forestWalk_succ (x : ℕ → ℕ) (k : ℕ) :
+    forestWalk x (k + 1) = forestWalk x k + ((x k : ℤ) - 1) := by
+  simp only [forestWalk_eq_sum, sum_range_succ]
+
+/-- Reading a word starting at index `i` adds its Łukasiewicz path to the walk at `i`. -/
+theorem forestWalk_add_eq_lukasiewiczPath {x : ℕ → ℕ} {i k : ℕ} {w : List ℕ}
+    (hx : ∀ j < k, x (i + j) = w.getD j 0) (hk : k ≤ w.length) :
+    forestWalk x (i + k) = forestWalk x i + w.lukasiewiczPath k := by
+  rw [forestWalk_eq_sum, sum_range_add, forestWalk_eq_sum, List.lukasiewiczPath_eq_sum_range hk]
+  congr 1
+  exact sum_congr rfl fun j hj ↦ by rw [hx j (mem_range.mp hj)]
+
+/-- A tree word starting at `i` ends at the first strict descent below the walk at `i`. -/
+theorem forestWalk_of_tree_degrees {x : ℕ → ℕ} {i : ℕ} {t : PlaneTree α}
+    (hx : ∀ j < t.size, x (i + j) = t.degrees.getD j 0) :
+    (∀ k, i ≤ k → k < i + t.size → forestWalk x i ≤ forestWalk x k) ∧
+      forestWalk x (i + t.size) = forestWalk x i - 1 := by
+  obtain ⟨hpos, hend⟩ := List.isForestCode_iff.mp t.isForestCode_degrees
+  rw [PlaneTree.length_degrees] at hpos hend
+  constructor
+  · intro k hik hk
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hik
+    have hj : j < t.size := by omega
+    rw [forestWalk_add_eq_lukasiewiczPath (w := t.degrees)
+      (fun l hl ↦ hx l (hl.trans hj)) (by simp; omega)]
+    have := hpos j hj
+    omega
+  · rw [forestWalk_add_eq_lukasiewiczPath hx (by simp), hend]
+    omega
+
+end
 
 /-! ### Decoding -/
 

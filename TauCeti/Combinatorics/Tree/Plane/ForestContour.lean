@@ -43,36 +43,6 @@ open Finset
 
 variable {α : Type*}
 
-/-- The Łukasiewicz walk after reading the first `k` offspring counts of `x`. -/
-def forestWalk (x : ℕ → ℕ) (k : ℕ) : ℤ :=
-  ((List.range k).map x).lukasiewiczPath k
-
-theorem forestWalk_def (x : ℕ → ℕ) (k : ℕ) :
-    forestWalk x k = ((List.range k).map x).lukasiewiczPath k := (rfl)
-
-/-- The increments of the forest walk are offspring counts minus one. -/
-theorem forestWalk_eq_sum (x : ℕ → ℕ) (k : ℕ) :
-    forestWalk x k = ∑ i ∈ range k, ((x i : ℤ) - 1) := by
-  rw [forestWalk_def, List.lukasiewiczPath_eq_sum_range (by simp)]
-  apply sum_congr rfl
-  intro i hi
-  simp [List.getD_eq_getElem?_getD, mem_range.mp hi]
-
-@[simp] theorem forestWalk_zero (x : ℕ → ℕ) : forestWalk x 0 = 0 := by
-  simp [forestWalk_eq_sum]
-
-theorem forestWalk_succ (x : ℕ → ℕ) (k : ℕ) :
-    forestWalk x (k + 1) = forestWalk x k + ((x k : ℤ) - 1) := by
-  simp only [forestWalk_eq_sum, sum_range_succ]
-
-/-- Reading a word starting at index `i` adds its Łukasiewicz path to the walk at `i`. -/
-theorem forestWalk_add_eq_lukasiewiczPath {x : ℕ → ℕ} {i k : ℕ} {w : List ℕ}
-    (hx : ∀ j < k, x (i + j) = w.getD j 0) (hk : k ≤ w.length) :
-    forestWalk x (i + k) = forestWalk x i + w.lukasiewiczPath k := by
-  rw [forestWalk_eq_sum, sum_range_add, forestWalk_eq_sum, List.lukasiewiczPath_eq_sum_range hk]
-  congr 1
-  exact sum_congr rfl fun j hj ↦ by rw [hx j (mem_range.mp hj)]
-
 /-! ## Heights and first visits -/
 
 -- During the traversal of a subtree we separate ancestors before its root from those inside it.
@@ -202,61 +172,6 @@ theorem forestContourSeq_of_le_of_lt {x : ℕ → ℕ} {k u : ℕ}
   simpa using forestContourSeq_firstVisit x 0
 
 /-! ## Forest words and blocks of the contour -/
-
-/-- Concatenate the contours of the trees, inserting one extra zero after each tree.
-A tree of size `n` occupies `2 * n` ticks, including the return and the extra zero. -/
-def paddedForestContour (f : PlaneForest α) : List ℕ :=
-  f.flatMap fun t ↦ t.contour ++ [0]
-
-theorem paddedForestContour_def (f : PlaneForest α) :
-    paddedForestContour f = f.flatMap fun t ↦ t.contour ++ [0] := (rfl)
-
-@[simp] theorem paddedForestContour_nil :
-    paddedForestContour ([] : PlaneForest α) = [] := by
-  simp [paddedForestContour_def]
-
-@[simp] theorem paddedForestContour_cons (t : PlaneTree α) (f : PlaneForest α) :
-    paddedForestContour (t :: f) = t.contour ++ 0 :: paddedForestContour f := by
-  simp [paddedForestContour_def]
-
-@[simp] theorem paddedForestContour_append (f g : PlaneForest α) :
-    paddedForestContour (f ++ g) = paddedForestContour f ++ paddedForestContour g := by
-  simp only [paddedForestContour_def, List.flatMap_append]
-
-@[simp] theorem length_paddedForestContour (f : PlaneForest α) :
-    (paddedForestContour f).length = 2 * f.size := by
-  induction f with
-  | nil => simp
-  | cons t f ih =>
-    simp only [paddedForestContour_cons, List.length_append, PlaneTree.length_contour,
-      List.length_cons, ih, PlaneForest.size_cons]
-    have := t.size_pos
-    omega
-
--- The extra zero moves the first visit of the second root from tick three to tick four.
-example : paddedForestContour [.node () [.leaf ()], .leaf ()] = [0, 1, 0, 0, 0, 0] := by
-  simp
-
-example : PlaneForest.contour [.node () [.leaf ()], .leaf ()] = [0, 1, 0, 0] := by
-  simp
-
-/-- A tree word starting at `i` ends at the first strict descent below the walk at `i`. -/
-theorem forestWalk_of_tree_degrees {x : ℕ → ℕ} {i : ℕ} {t : PlaneTree α}
-    (hx : ∀ j < t.size, x (i + j) = t.degrees.getD j 0) :
-    (∀ k, i ≤ k → k < i + t.size → forestWalk x i ≤ forestWalk x k) ∧
-      forestWalk x (i + t.size) = forestWalk x i - 1 := by
-  obtain ⟨hpos, hend⟩ := List.isForestCode_iff.mp t.isForestCode_degrees
-  rw [PlaneTree.length_degrees] at hpos hend
-  constructor
-  · intro k hik hk
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hik
-    have hj : j < t.size := by omega
-    rw [forestWalk_add_eq_lukasiewiczPath (w := t.degrees)
-      (fun l hl ↦ hx l (hl.trans hj)) (by simp; omega)]
-    have := hpos j hj
-    omega
-  · rw [forestWalk_add_eq_lukasiewiczPath hx (by simp), hend]
-    omega
 
 -- Once a tree has been completed, none of its vertices can be ancestors any more.
 private theorem ancestorsBefore_after_tree {x : ℕ → ℕ} {i k : ℕ} {t : PlaneTree α}
