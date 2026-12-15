@@ -40,7 +40,9 @@ augmentation ideal.
   `TauCeti.QuantizedEnvelopingAlgebra.RadicalQuotient.bialgebra`,
   `TauCeti.QuantizedEnvelopingAlgebra.RadicalQuotient.hopfAlgebra`: the Hopf structure.
 * `TauCeti.QuantizedEnvelopingAlgebra.RadicalQuotient.serreBialgEquiv`: the comparison as an
-  isomorphism of bialgebras, and `serreEquiv_antipode`, its compatibility with the antipodes.
+  isomorphism of bialgebras, and
+  `TauCeti.QuantizedEnvelopingAlgebra.RadicalQuotient.antipodeLinearEquiv_serreEquiv`, its
+  compatibility with the antipodes.
 
 ## References
 
@@ -190,6 +192,12 @@ theorem counitAlgHom_comp_ofSerre
     (counitAlgHom D q).comp (ofSerre D q hfac) = QuantizedEnvelopingAlgebra.counitAlgHom D q := by
   apply QuantizedEnvelopingAlgebra.hom_ext <;> intro <;> simp
 
+/-- The Drinfeld–Jimbo isomorphism intertwines the counits, stated on elements. -/
+@[simp]
+theorem counitAlgHom_serreEquiv (x : Uₛ) :
+    counitAlgHom D q (serreEquiv D q hgen x) = QuantizedEnvelopingAlgebra.counitAlgHom D q x :=
+  DFunLike.congr_fun (counitAlgHom_comp_ofSerre D q _) x
+
 /-! ### The coproduct -/
 
 /-- The coproduct of Lusztig's algebra at generic simple-root parameters, transported from the
@@ -224,6 +232,15 @@ theorem comulAlgHom_comp_ofSerre
         (QuantizedEnvelopingAlgebra.comulAlgHom D q hfac) := by
   apply QuantizedEnvelopingAlgebra.hom_ext <;> intro <;>
     simp [QuantizedEnvelopingAlgebra.simpleK_def, QuantizedEnvelopingAlgebra.simpleKInv_def]
+
+/-- The Drinfeld–Jimbo isomorphism intertwines the coproducts, stated on elements. -/
+@[simp]
+theorem comulAlgHom_serreEquiv (x : Uₛ) :
+    comulAlgHom D q hgen (serreEquiv D q hgen x) =
+      Algebra.TensorProduct.map (serreEquiv D q hgen).toAlgHom (serreEquiv D q hgen).toAlgHom
+        (QuantizedEnvelopingAlgebra.comulAlgHom D q
+          (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) x) := by
+  simp [comulAlgHom]
 
 /-- Coassociativity of the coproduct: `(Δ ⊗ id) ∘ Δ = (id ⊗ Δ) ∘ Δ`. -/
 theorem comulAlgHom_coassoc :
