@@ -21,10 +21,13 @@ For `HasVagueLimit μ l ν`, the mass of each open set is at most the lower limi
 masses. On compact sets the upper limit is at most the mass of the set. These bounds
 give convergence of integrals of continuous functions with compact support.
 
-On a locally compact Hausdorff space, `exists_vague_limit` extracts a limit of mass at
-most one along a finer filter by compactification. The upper bound also applies to
-moving sets that eventually lie in every open neighborhood of a fixed compact set.
-This estimate lets us pass symmetries to the limit.
+On a second-countable locally compact Hausdorff space with its Borel σ-algebra,
+`exists_vague_limit` gives a regular limit of mass at most one along a finer filter.
+Without second countability, `exists_vague_limit_of_hasOuterApproxClosed` gives a
+limit when the one-point compactification has `HasOuterApproxClosed`.
+
+The upper bound also applies to moving sets that eventually lie in every open
+neighborhood of a fixed compact set. This estimate passes symmetries to the limit.
 -/
 
 public section
@@ -41,6 +44,12 @@ variable {X ι : Type*} [TopologicalSpace X] [MeasurableSpace X]
 structure HasVagueLimit (μ : ι → Measure X) (l : Filter ι) (ν : Measure X) : Prop where
   le_liminf {U : Set X} (ho : IsOpen U) : ν U ≤ liminf (fun i ↦ μ i U) l
   limsup_le {K : Set X} (hk : IsCompact K) : limsup (fun i ↦ μ i K) l ≤ ν K
+
+/-- A vague limit remains a vague limit along a finer filter. -/
+theorem HasVagueLimit.mono {l' : Filter ι} (h : HasVagueLimit μ l ν) (hl : l' ≤ l) :
+    HasVagueLimit μ l' ν where
+  le_liminf ho := (h.le_liminf ho).trans (liminf_le_liminf_of_le hl)
+  limsup_le hk := (limsup_le_limsup_of_le hl).trans (h.limsup_le hk)
 
 section Integrals
 
@@ -66,15 +75,13 @@ end Integrals
 
 variable [LocallyCompactSpace X]
 
-/-- Every family of probabilities has a vague limit of mass at most one along a
-finer nontrivial filter. If the space is second-countable and the original filter
-is countably generated, this finer filter is countably generated and the limit is regular. -/
-theorem exists_vague_limit [T2Space X] [BorelSpace X] [HasOuterApproxClosed (OnePoint X)]
+private theorem exists_vague_limit_aux [T2Space X] [BorelSpace X]
+    [HasOuterApproxClosed (OnePoint X)]
     (μ : ι → Measure X) [∀ i, IsProbabilityMeasure (μ i)]
     (l : Filter ι) [l.NeBot] :
     ∃ (l' : Filter ι) (ν : Measure X), l'.NeBot ∧ l' ≤ l ∧ ν univ ≤ 1 ∧
       (∀ [SecondCountableTopology X], l.IsCountablyGenerated → l'.IsCountablyGenerated) ∧
-      (∀ [SecondCountableTopology X], ν.Regular) ∧ HasVagueLimit μ l' ν := by
+      HasVagueLimit μ l' ν := by
   let _ := borel (OnePoint X)
   have : BorelSpace (OnePoint X) := ⟨rfl⟩
   let j : X → OnePoint X := OnePoint.some
@@ -93,12 +100,9 @@ theorem exists_vague_limit [T2Space X] [BorelSpace X] [HasOuterApproxClosed (One
     unfold ν
     rw [hj.comap_apply]
     exact prob_le_one
-  have : IsFiniteMeasure ν := ⟨hm.trans_lt ENNReal.one_lt_top⟩
-  refine ⟨l', ν, hn, inf_le_right, hm, ?_, ?_, ?_, ?_⟩
+  refine ⟨l', ν, hn, inf_le_right, hm, ?_, ?_, ?_⟩
   · intro _ _
     unfold l'
-    infer_instance
-  · intro _
     infer_instance
   · intro U hu
     rw [← funext (fun i ↦ he i U)]
@@ -108,6 +112,28 @@ theorem exists_vague_limit [T2Space X] [BorelSpace X] [HasOuterApproxClosed (One
   rw [← funext (fun i ↦ he i K)]
   exact (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h
     (hk.image OnePoint.continuous_coe).isClosed).trans_eq (hj.comap_apply _ _).symm
+
+/-- Let `X` be a locally compact Hausdorff space with its Borel σ-algebra. If the
+one-point compactification has `HasOuterApproxClosed`, each family of probability
+measures has a vague limit of mass at most one along a finer nontrivial filter. -/
+theorem exists_vague_limit_of_hasOuterApproxClosed [T2Space X] [BorelSpace X]
+    [HasOuterApproxClosed (OnePoint X)] (μ : ι → Measure X) [∀ i, IsProbabilityMeasure (μ i)]
+    (l : Filter ι) [l.NeBot] :
+    ∃ (l' : Filter ι) (ν : Measure X), l'.NeBot ∧ l' ≤ l ∧ ν univ ≤ 1 ∧ HasVagueLimit μ l' ν := by
+  obtain ⟨l', ν, hn, hl, hm, -, hv⟩ := exists_vague_limit_aux μ l
+  exact ⟨l', ν, hn, hl, hm, hv⟩
+
+/-- On a second-countable locally compact Hausdorff space with its Borel σ-algebra,
+each family of probability measures has a regular vague limit of mass at most one
+along a finer nontrivial filter. If the original filter is countably generated,
+the finer filter is countably generated too. -/
+theorem exists_vague_limit [T2Space X] [BorelSpace X] [SecondCountableTopology X]
+    (μ : ι → Measure X) [∀ i, IsProbabilityMeasure (μ i)] (l : Filter ι) [l.NeBot] :
+    ∃ (l' : Filter ι) (ν : Measure X), l'.NeBot ∧ l' ≤ l ∧ ν univ ≤ 1 ∧
+      (l.IsCountablyGenerated → l'.IsCountablyGenerated) ∧ ν.Regular ∧ HasVagueLimit μ l' ν := by
+  obtain ⟨l', ν, hn, hl, hm, hc, hv⟩ := exists_vague_limit_aux μ l
+  have : IsFiniteMeasure ν := ⟨hm.trans_lt ENNReal.one_lt_top⟩
+  exact ⟨l', ν, hn, hl, hm, hc, inferInstance, hv⟩
 
 /-- If the moving sets eventually lie in every open neighborhood of a compact set,
 the upper limit of their masses is at most the mass of that compact set. -/
