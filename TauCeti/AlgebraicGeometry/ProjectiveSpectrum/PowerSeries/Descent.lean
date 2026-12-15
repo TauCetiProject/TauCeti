@@ -17,6 +17,11 @@ The homogeneous relations define an integral closed subscheme over the ground
 field. Over a perfect ground field its scalar extension to a complete valued
 field is the reduced closure of the analytic image. With finitely many
 coordinates the dimension therefore does not depend on the valued extension.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  [arXiv:1807.02721v3](https://arxiv.org/abs/1807.02721v3), Lemma 3.2.
 -/
 
 public section
@@ -46,9 +51,28 @@ noncomputable def weightedEvalImageIdeal :
     (Set.range fun z : U ↦ projectivePoint F
       (fun i ↦ weightedEval (algebraMap K F) z.val (B i)) (hn z z.property)))
 
+omit [CompleteSpace F] in
+/-- Expand the image ideal as the vanishing ideal of a closed set. -/
+theorem weightedEvalImageIdeal_def :
+    weightedEvalImageIdeal B hn =
+      Scheme.IdealSheafData.vanishingIdeal (TopologicalSpace.Closeds.closure
+        (Set.range fun z : U ↦ projectivePoint F
+          (fun i ↦ weightedEval (algebraMap K F) z.val (B i)) (hn z z.property))) :=
+  by rfl
+
+include hU hs in
+/-- The projective equations of the analytic image come from formal homogeneous relations
+over the ground field. -/
+theorem weightedEvalImageIdeal_eq_projectiveVanishingIdeal :
+    weightedEvalImageIdeal B hn = projectiveVanishingIdeal σ F
+      ((homogeneousRelations K B).toIdeal.map (map (algebraMap K F))) := by
+  rw [weightedEvalImageIdeal_def]
+  exact congrArg Scheme.IdealSheafData.vanishingIdeal (TopologicalSpace.Closeds.ext
+    (closure_range_projectivePoint_weightedEval hU B hs hn))
+
 include hU hs in
 /-- The projective closure of the convergent image is integral. -/
-theorem isIntegral_weightedEvalImageIdeal :
+theorem isIntegral_subscheme_weightedEvalImageIdeal :
     AlgebraicGeometry.IsIntegral (weightedEvalImageIdeal B hn).subscheme :=
   isIntegral_subscheme_vanishingIdeal
     (isIrreducible_range_projectivePoint_weightedEval hU B hs hn).closure
@@ -59,48 +83,45 @@ closure as its scheme-theoretic inverse image. -/
 theorem comap_ker_polyQuotientι_homogeneousRelations [PerfectField K] :
     (polyQuotientι σ K (homogeneousRelations K B)).ker.comap (projectiveCoeffMap σ K F) =
       weightedEvalImageIdeal B hn := by
-  rw [ker_polyQuotientι, comap_projectiveVanishingIdeal]
-  exact congrArg Scheme.IdealSheafData.vanishingIdeal (TopologicalSpace.Closeds.ext
-    (closure_range_projectivePoint_weightedEval hU B hs hn).symm)
+  rw [ker_polyQuotientι, comap_projectiveVanishingIdeal,
+    weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn]
 
 include hU hs in
 /-- The closure has the dimension of the single ground-field model. -/
 theorem topologicalKrullDim_weightedEvalImageIdeal [PerfectField K] [Finite σ] :
     topologicalKrullDim (weightedEvalImageIdeal B hn).subscheme =
       topologicalKrullDim (polyQuotientι σ K (homogeneousRelations K B)).ker.subscheme := by
-  rw [← comap_ker_polyQuotientι_homogeneousRelations hU B hs hn, ker_polyQuotientι,
-    comap_projectiveVanishingIdeal]
+  rw [weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn, ker_polyQuotientι]
   exact topologicalKrullDim_projectiveVanishingIdeal_map σ K F _
 
-omit [CompleteSpace F] in
-include hU hn in
-/-- The closed subscheme defined by the homogeneous relations over the
-ground field is integral. Nonvanishing at the origin makes the prime relevant. -/
-theorem isIntegral_subscheme_homogeneousRelations :
-    AlgebraicGeometry.IsIntegral (polyQuotientι σ K (homogeneousRelations K B)).ker.subscheme := by
-  rw [ker_polyQuotientι]
-  have hb : B ≠ 0 := by
-    intro h
-    apply hn 0 (mem_of_mem_nhds hU)
-    funext i
-    rw [h]
-    exact weightedEval_zero _ _
-  exact isIntegral_subscheme_projectiveVanishingIdeal _ _ _
-    (irrelevant_not_le_homogeneousRelations hb)
+/-- The map from the analytic image closure to its model over the ground field. -/
+noncomputable def weightedEvalImageMap [PerfectField K] (hU : U ∈ 𝓝 0)
+    (B : σ → MvPowerSeries (Fin k) K)
+    (hs : ∀ z ∈ U, ∀ i, Summable fun d ↦ ‖weightedEvalTerm (algebraMap K F) z (B i) d‖)
+    (hn : ∀ z ∈ U, (fun i ↦ weightedEval (algebraMap K F) z (B i)) ≠ 0) :
+    (weightedEvalImageIdeal B hn).subscheme ⟶
+      (polyQuotientι σ K (homogeneousRelations K B)).ker.subscheme :=
+  subschemeMap _ _ (projectiveCoeffMap σ K F) (by
+    rw [← comap_ker_polyQuotientι_homogeneousRelations hU B hs hn]
+    exact Scheme.IdealSheafData.le_map_comap _ _)
 
-include hU hs in
+/-- The map of image closures lies over the change of coefficients. -/
+@[reassoc (attr := simp)]
+theorem weightedEvalImageMap_subschemeι [PerfectField K] :
+    weightedEvalImageMap hU B hs hn ≫
+        (polyQuotientι σ K (homogeneousRelations K B)).ker.subschemeι =
+      (weightedEvalImageIdeal B hn).subschemeι ≫ projectiveCoeffMap σ K F :=
+  subschemeMap_subschemeι _ _ _ _
+
 /-- The square exhibiting the analytic image closure as a base change of
 the closed subscheme defined by the homogeneous relations is cartesian. -/
-theorem isPullback_weightedEval [PerfectField K] :
-    ∃ π : (weightedEvalImageIdeal B hn).subscheme ⟶
-      (polyQuotientι σ K (homogeneousRelations K B)).ker.subscheme,
-      IsPullback π ((weightedEvalImageIdeal B hn).subschemeι ≫
-        Proj.toSpecCoeff (homogeneousSubmodule σ F))
-        ((polyQuotientι σ K (homogeneousRelations K B)).ker.subschemeι ≫
-          Proj.toSpecCoeff (homogeneousSubmodule σ K))
-        (Spec.map (CommRingCat.ofHom (algebraMap K F))) := by
-  rw [← comap_ker_polyQuotientι_homogeneousRelations hU B hs hn]
-  exact ⟨_, (polyQuotientι σ K (homogeneousRelations K B)).ker.isPullback_subschemeMap_comap _
-    (isPullback_projectiveCoeffMap σ K F)⟩
+theorem isPullback_weightedEvalImageMap [PerfectField K] :
+    IsPullback (weightedEvalImageMap hU B hs hn)
+      ((weightedEvalImageIdeal B hn).subschemeι ≫ Proj.toSpecCoeff (homogeneousSubmodule σ F))
+      ((polyQuotientι σ K (homogeneousRelations K B)).ker.subschemeι ≫
+        Proj.toSpecCoeff (homogeneousSubmodule σ K))
+      (Spec.map (CommRingCat.ofHom (algebraMap K F))) :=
+  isPullback_subschemeMap_of_eq (comap_ker_polyQuotientι_homogeneousRelations hU B hs hn).symm
+    (isPullback_projectiveCoeffMap σ K F)
 
 end MvPolynomial

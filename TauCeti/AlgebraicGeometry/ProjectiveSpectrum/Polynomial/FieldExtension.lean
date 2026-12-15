@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.ZeroLocus
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.AlgebraicGeometry.Geometrically.Reduced
-import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
@@ -28,32 +26,6 @@ open AlgebraicGeometry CategoryTheory ProjectiveSpectrum TauCeti.AlgebraicGeomet
 
 universe u
 
-namespace AlgebraicGeometry.Scheme.IdealSheafData
-
-variable {K L : Type u} [Field K] [Field L] [Algebra K L] [PerfectField K]
-  {X Y : Scheme.{u}} {f : X ⟶ Spec (.of K)}
-  {g : Y ⟶ Spec (.of L)} {π : Y ⟶ X}
-
-/-- Over a perfect ground field the reduced structure on a closed set commutes
-with extension of scalars, since the base change is already reduced. -/
-theorem comap_vanishingIdeal_of_perfectField
-    (H : IsPullback π g f (Spec.map (CommRingCat.ofHom (algebraMap K L))))
-    (Z : TopologicalSpace.Closeds X) :
-    (vanishingIdeal Z).comap π =
-      vanishingIdeal (Z.preimage π.continuous) := by
-  let I := vanishingIdeal Z
-  have hp := I.isPullback_subschemeMap_comap f H
-  have : AlgebraicGeometry.IsReduced (I.comap π).subscheme :=
-    isReduced_of_isOpenImmersion hp.isoPullback.hom
-  have h : (I.comap π).support = Z.preimage π.continuous := by
-    rw [support_comap]
-    exact congrArg (fun S : TopologicalSpace.Closeds X ↦ S.preimage π.continuous)
-      (TopologicalSpace.Closeds.ext (coe_support_vanishingIdeal Z))
-  rw [← h]
-  exact ((I.comap π).vanishingIdeal_support_of_isReduced).symm
-
-end AlgebraicGeometry.Scheme.IdealSheafData
-
 namespace MvPolynomial
 
 attribute [local instance] MvPolynomial.gradedAlgebra
@@ -68,13 +40,17 @@ noncomputable def gradedCoeffMap :
   toRingHom := map (algebraMap K L)
   map_mem h := (IsHomogeneous.map h (algebraMap K L))
 
+@[simp]
+theorem gradedCoeffMap_apply (p : MvPolynomial σ K) :
+    gradedCoeffMap σ K L p = map (algebraMap K L) p := (rfl)
+
 /-- The graded coefficient map respects the ground ring. -/
 theorem gradedCoeffMap_commutes (r : K) :
     gradedCoeffMap σ K L (algebraMap K _ r) = algebraMap K (MvPolynomial σ L) r :=
   map_C (algebraMap K L) r
 
 /-- The graded coefficient map realizes the tensor product of polynomial rings. -/
-theorem gradedCoeffMap_baseChange :
+theorem isBaseChange_gradedCoeffMap :
     IsBaseChange L
       ({ toRingHom := (gradedCoeffMap σ K L).toRingHom,
          commutes' := gradedCoeffMap_commutes σ K L } :
@@ -86,7 +62,7 @@ theorem gradedCoeffMap_baseChange :
 noncomputable def projectiveCoeffMap :
     Proj (homogeneousSubmodule σ L) ⟶ Proj (homogeneousSubmodule σ K) :=
   Proj.map (gradedCoeffMap σ K L) (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange _
-    _ (gradedCoeffMap_commutes σ K L) (gradedCoeffMap_baseChange σ K L))
+    _ (gradedCoeffMap_commutes σ K L) (isBaseChange_gradedCoeffMap σ K L))
 
 /-- Polynomial projective space commutes with scalar extension. -/
 theorem isPullback_projectiveCoeffMap :
@@ -94,16 +70,18 @@ theorem isPullback_projectiveCoeffMap :
       (Proj.toSpecCoeff (homogeneousSubmodule σ K))
       (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
   Proj.isPullback_map_of_isBaseChange _ _ (gradedCoeffMap_commutes σ K L)
-    (gradedCoeffMap_baseChange σ K L)
+    (isBaseChange_gradedCoeffMap σ K L)
 
 /-- The preimage of a zero locus is cut out by the extended equations. -/
 theorem preimage_projectiveCoeffMap (I : Ideal (MvPolynomial σ K)) :
     projectiveCoeffMap σ K L ⁻¹' (zeroLocus (homogeneousSubmodule σ K) I) =
       zeroLocus (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
-  ext x
-  let y : ProjectiveSpectrum (homogeneousSubmodule σ L) := x
+  refine Set.ext fun (x : ProjectiveSpectrum (homogeneousSubmodule σ L)) ↦ ?_
+  refine (mem_zeroLocus _ (projectiveCoeffMap σ K L x) I).trans ?_
+  rw [projectiveCoeffMap, Proj.asHomogeneousIdeal_map (gradedCoeffMap σ K L) _ x]
+  refine Iff.trans ?_ (mem_zeroLocus _ x _).symm
   exact (Ideal.map_le_iff_le_comap (f := map (algebraMap K L)) (I := I)
-    (K := y.asHomogeneousIdeal.toIdeal)).symm
+    (K := x.asHomogeneousIdeal.toIdeal)).symm
 
 end
 

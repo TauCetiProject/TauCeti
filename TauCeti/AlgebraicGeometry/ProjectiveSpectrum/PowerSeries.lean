@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Analytic.MultiIndex.HomogeneousRelations
-public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Topology
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.ZeroLocus
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 
 /-!
@@ -15,6 +15,11 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 Use homogeneous coordinates in the projective spectrum of the polynomial
 ring. The closure of the analytic image is irreducible and is the zero
 locus of the extended homogeneous ideal of formal relations.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  [arXiv:1807.02721v3](https://arxiv.org/abs/1807.02721v3), Lemma 3.2.
 -/
 
 public section
@@ -25,44 +30,7 @@ namespace MvPolynomial
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-variable {σ T : Type*}
-
-section
-
-variable (R : Type*) [CommRing R] {A : Type*} [CommSemiring A] [Algebra R A]
-  [Nontrivial A] [NoZeroDivisors A]
-
-/-- The projective point of a nonzero coordinate family in a semiring without zero divisors,
-viewed over the coefficient ring. -/
-noncomputable def projectivePoint (v : σ → A) (hv : v ≠ 0) :
-    ProjectiveSpectrum (homogeneousSubmodule σ R) :=
-  ⟨homogeneousRelations R v, inferInstance, irrelevant_not_le_homogeneousRelations hv⟩
-
-/-- The equations of a family of projective points are the homogeneous
-relations of the coordinate functions, including for an infinite family. -/
-theorem vanishingIdeal_range_projectivePoint (v : T → σ → A) (hv : ∀ t, v t ≠ 0) :
-    vanishingIdeal (Set.range fun t ↦ projectivePoint R (v t) (hv t)) =
-      homogeneousRelations R (fun i t ↦ v t i) := by
-  ext p
-  rw [HomogeneousIdeal.mem_iff, mem_vanishingIdeal, Set.forall_mem_range]
-  change (∀ t, p ∈ (homogeneousRelations R (v t)).toIdeal) ↔
-    p ∈ (homogeneousRelations R (fun i t ↦ v t i)).toIdeal
-  simp only [mem_homogeneousRelations_iff]
-  rw [forall_comm]
-  apply forall_congr'
-  intro n
-  have he (t : T) : aeval (fun i t ↦ v t i) (homogeneousComponent n p) t =
-      aeval (v t) (homogeneousComponent n p) :=
-    comp_aeval_apply _ (Pi.evalAlgHom R (fun _ : T ↦ A) t) _
-  constructor
-  · intro h
-    funext t
-    exact (he t).trans (h t)
-  · intro h t
-    exact (he t).symm.trans (congrFun h t)
-
-end
-
+variable {σ : Type*}
 variable {k : ℕ} {K 𝕜 : Type*} [Field K] [NontriviallyNormedField 𝕜]
   [CompleteSpace 𝕜] [Algebra K 𝕜] {U : Set (Fin k → 𝕜)} (hU : U ∈ 𝓝 0)
   (B : σ → MvPowerSeries (Fin k) K)
@@ -79,11 +47,11 @@ theorem closure_range_projectivePoint_weightedEval :
         ((homogeneousRelations K B).toIdeal.map (map (algebraMap K 𝕜))) := by
   rw [← zeroLocus_vanishingIdeal_eq_closure, vanishingIdeal_range_projectivePoint,
     map_homogeneousRelations_weightedEval hU B hs]
+  -- Both coercions to a set use the carrier of the same homogeneous ideal.
   rfl
 
 include hU hs in
-/-- The projective image is irreducible. Its generic point in the closure
-is given by the prime ideal of the series after scalar extension. -/
+/-- The image of the analytic family of projective points is irreducible. -/
 theorem isIrreducible_range_projectivePoint_weightedEval :
     IsIrreducible (Set.range fun z : U ↦ projectivePoint 𝕜
       (fun i ↦ weightedEval (algebraMap K 𝕜) z.val (B i)) (hn z z.property)) := by
@@ -97,8 +65,7 @@ theorem isIrreducible_range_projectivePoint_weightedEval :
     simpa [weightedEval_def, G, MvPowerSeries.coeff_map] using he
   rw [← isIrreducible_iff_closure, closure_range_projectivePoint_weightedEval hU B hs hn,
     map_homogeneousRelations_mvPowerSeries]
-  have hc := (isIrreducible_singleton (x := projectivePoint 𝕜 G hG)).closure
-  rw [← zeroLocus_vanishingIdeal_eq_closure, vanishingIdeal_singleton] at hc
-  exact hc
+  exact isIrreducible_zeroLocus_of_isPrime σ 𝕜 (homogeneousRelations 𝕜 G)
+    (irrelevant_not_le_homogeneousRelations hG)
 
 end MvPolynomial
