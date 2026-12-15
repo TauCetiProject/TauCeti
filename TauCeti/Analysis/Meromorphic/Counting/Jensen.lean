@@ -79,9 +79,9 @@ theorem AnalyticOnNhd.zeroCount_le_of_forall_norm_le_mul (hr : 0 < r) (hrR : r <
   have hgc : ((f c)⁻¹ • f) c = 1 := by simp [hfc]
   have key := hg.zeroCount_le hr hrR hA (by simp [hgc]) (fun z hz ↦ ?_) U hS
   · rwa [TauCeti.zeroCount_const_smul hc, hgc, norm_one, div_one] at key
-  · rw [Pi.smul_apply, smul_eq_mul, norm_mul, norm_inv,
-      inv_mul_le_iff₀ (norm_pos_iff.2 hfc)]
-    exact (hbound z hz).trans_eq (mul_comm _ _)
+  · simp only [Pi.smul_apply, smul_eq_mul, norm_mul, norm_inv]
+    rw [inv_mul_le_iff₀ (norm_pos_iff.2 hfc)]
+    linarith [hbound z hz]
 
 /-- **Jensen's bound for a zero count, trailing-coefficient form.** Let `f` be analytic on
 `closedBall c R`, bounded by `M ≥ 1` on `sphere c R`, and of finite order `m` at `c` with

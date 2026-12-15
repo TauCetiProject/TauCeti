@@ -158,6 +158,16 @@ private theorem norm_entireCompletion_eq_of_le_abs_im (hm : d.HasMeromorphicCont
     norm_mul, norm_natCast_cpow_of_pos d.conductor.pos, div_ofNat_re]
   ring
 
+/-- **Non-vanishing from a Stirling lower bound.** If `‖γ(s)‖` is bounded below by
+`C₁ exp (-π n |Im s| / 4) |Im s| ^ A(Re s)` with `C₁ > 0` and `Im s ≠ 0`, then `γ(s) ≠ 0`. -/
+private theorem gammaFactor_ne_zero_of_stirling {C₁ : ℝ} (hC₁ : 0 < C₁) {s : ℂ}
+    (him : 0 < |s.im|)
+    (hlo : C₁ * Real.exp (-(Real.pi * d.degree / 4) * |s.im|) * |s.im| ^ d.gammaLogExponent s.re ≤
+      ‖d.gammaFactor s‖) :
+    d.gammaFactor s ≠ 0 :=
+  norm_pos_iff.1 <| (mul_pos (mul_pos hC₁ (Real.exp_pos _)) (Real.rpow_pos_of_pos him _)).trans_le
+    hlo
+
 /-- **The gamma factors on the disc.** Given Stirling bounds for `γ` on `-2 ≤ Re s ≤ 6` above
 `Tγ`, every `s ∈ closedBall (2 + iT) 4` with `|T| ≥ max Tγ 1 + 4` is not a pole of `γ`, and
 `‖γ(s)‖ ≤ (C₂/C₁) exp (π n) Z ^ A₀ Z ^ A₀ ‖γ(2 + iT)‖` with `A₀ = n (M + 7)`, for every
@@ -184,8 +194,7 @@ private theorem norm_gammaFactor_le_mul_of_mem_closedBall (hM : 0 ≤ M)
   rw [hcre, hcim] at hγc
   have hA (σ : ℝ) (hσ' : |σ| ≤ 6) : |d.gammaLogExponent σ| ≤ d.degree * (6 + M + 1) :=
     d.abs_gammaLogExponent_le hM hR hC hσ'
-  refine ⟨norm_pos_iff.1 <| (mul_pos (mul_pos hC₁ (Real.exp_pos _))
-    (Real.rpow_pos_of_pos (by linarith) _)).trans_le hγs_lo, ?_⟩
+  refine ⟨gammaFactor_ne_zero_of_stirling hC₁ (by linarith) hγs_lo, ?_⟩
   exact le_mul_of_stirling_bounds hC₁ hC₂ (by positivity) hγs hγc (by linarith) (by linarith)
     (by linarith) (by linarith) hTt (hA _ (abs_le.2 ⟨by linarith [hσ.1], hσ.2⟩))
     (hA 2 (by norm_num))
@@ -333,8 +342,9 @@ theorem exists_norm_entireCompletion_le_mul_analyticConductorAt_rpow {ε : ℝ} 
   have hcim : (2 + T * I).im = T := by simp
   have hmax := le_max_left T₀ (max Tγ 1)
   have hmax' := le_max_right T₀ (max Tγ 1)
-  obtain ⟨hγc0, -⟩ := norm_gammaFactor_le_mul_of_mem_closedBall (Z := |T| + 4) (le_max_right M 0)
-    hR' hC' hC₁ hC₂ (hγ d rfl hR' hC') (by linarith) le_rfl (mem_closedBall_self (by norm_num))
+  have hγc0 : d.gammaFactor (2 + T * I) ≠ 0 := gammaFactor_ne_zero_of_stirling hC₁
+    (by rw [hcim]; linarith [le_max_right Tγ 1])
+    (hγ d rfl hR' hC' _ (by norm_num) (by rw [hcim]; linarith [le_max_left Tγ 1])).1
   have hlow := mul_le_norm_entireCompletion_two_add hm hroots (by linarith) hγc0
     (hPlow _ (by rw [hcim]; linarith)) hκ.le hκL
   have hlow0 : 0 < κP * κ * ((d.conductor : ℝ) * ‖d.gammaFactor (2 + T * I)‖) := by
@@ -393,14 +403,17 @@ theorem exists_zeroCount_entireCompletion_closedBall_le_mul_log {ε : ℝ} (hε 
     (fun z hz ↦ (hbound z (sphere_subset_closedBall hz)).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left K 1)
         (Real.rpow_nonneg hq0.le B)) (norm_nonneg _))) univ hsub
-  refine hcount.trans ?_
-  rw [Real.log_mul (by positivity) (Real.rpow_pos_of_pos hq0 B).ne', Real.log_rpow hq0,
-    div_le_iff₀ (Real.log_pos (by norm_num)), mul_right_comm,
-    div_mul_cancel₀ _ (Real.log_pos (by norm_num)).ne']
-  have : Real.log (max K 1) ≤ Real.log (max K 1) / Real.log 3 *
+  have hK : Real.log (max K 1) ≤ Real.log (max K 1) / Real.log 3 *
       Real.log (d.analyticConductorAt (T * I)) := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hlog3]
     exact mul_le_mul_of_nonneg_left hlogq hK1
-  nlinarith
+  -- Jensen gives `log (K' q ^ B) / log (4/3)` with `K' = max K 1`; compare the numerators.
+  have hnum : Real.log (max K 1 * d.analyticConductorAt (T * I) ^ B) ≤
+      (Real.log (max K 1) / Real.log 3 + B) * Real.log (d.analyticConductorAt (T * I)) := by
+    rw [Real.log_mul (by positivity) (Real.rpow_pos_of_pos hq0 B).ne', Real.log_rpow hq0, add_mul]
+    linarith
+  refine hcount.trans ?_
+  rw [div_mul_eq_mul_div]
+  exact div_le_div_of_nonneg_right hnum (Real.log_pos (by norm_num)).le
 
 end TauCeti.LFunctions.AnalyticLFunctionData
