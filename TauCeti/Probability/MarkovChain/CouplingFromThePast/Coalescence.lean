@@ -385,48 +385,32 @@ variable [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S → ξ → S}
 
 /-- The first `s` coordinates of the noise and the noise shifted by `s` places have laws `ν` and
 the noise law, and the gluing map sends the product of these laws back to the noise law. -/
-private theorem exists_map_glue_prod_infinitePi [IsProbabilityMeasure ρ] [Nonempty ξ] (s : ℕ) :
-    ∃ (ν : Measure (ℕ → ξ)) (glue : (ℕ → ξ) × (ℕ → ξ) → ℕ → ξ), IsFiniteMeasure ν ∧
-      Measurable glue ∧
+private theorem exists_map_glue_prod_infinitePi [IsProbabilityMeasure ρ] (s : ℕ) :
+    ∃ (ν : Measure (Finset.range s → ξ)) (glue : (Finset.range s → ξ) × (ℕ → ξ) → ℕ → ξ),
+      IsFiniteMeasure ν ∧ Measurable glue ∧
       (ν.prod (Measure.infinitePi fun _ : ℕ => ρ)).map glue = Measure.infinitePi (fun _ => ρ) ∧
-      (∀ v w k, k < s → glue (v, w) k = v k) ∧ ∀ v w k, glue (v, w) (s + k) = w k := by
-  -- `F_s` depends only on the first `s` coordinates; extend them to a noise sequence.
-  have hext : Measurable (updateFinset (fun _ : ℕ => Classical.arbitrary ξ) (Finset.range s)) :=
-    measurable_updateFinset
-  have hE : Measurable fun u : ℕ → ξ =>
-      updateFinset (fun _ => Classical.arbitrary ξ) (Finset.range s)
-        fun a : Finset.range s => u a :=
-    hext.comp (Measurable.of_eval fun a : Finset.range s => measurable_pi_apply (a : ℕ))
+      (∀ v w w' k, k < s → glue (v, w) k = glue (v, w') k) ∧
+      ∀ v w k, glue (v, w) (s + k) = w k := by
   have hdisj : Disjoint (Set.range (Subtype.val : Finset.range s → ℕ)) (Set.range (s + ·)) := by
     rw [show Set.range (Subtype.val : Finset.range s → ℕ) = Set.Iio s from
         Subtype.range_coe_subtype.trans (Finset.coe_range s),
       show Set.range (s + ·) = Set.Ici s by
         simpa [add_comm] using Set.range_add_eq_image_Ici (f := id) (k := s)]
     exact Set.Iio_disjoint_Ici le_rfl
-  have hind : IndepFun (fun u : ℕ → ξ =>
-      updateFinset (fun _ => Classical.arbitrary ξ) (Finset.range s) fun a : Finset.range s => u a)
-      (fun u k => u (s + k)) (Measure.infinitePi fun _ : ℕ => ρ) :=
-    (indepFun_comp_infinitePi (fun _ : ℕ => ρ) hdisj).comp hext measurable_id
-  have hshift : MeasurePreserving (fun u k => u (s + k)) (Measure.infinitePi fun _ : ℕ => ρ)
-      (Measure.infinitePi fun _ : ℕ => ρ) :=
-    measurePreserving_infinitePi_comp_of_injective _ (add_right_injective s)
-  have hjoint := (indepFun_iff_map_prod_eq_prod_map_map hE.aemeasurable
-    hshift.measurable.aemeasurable).1 hind
-  rw [hshift.map_eq] at hjoint
-  have hglue : Measurable fun (p : (ℕ → ξ) × (ℕ → ξ)) (k : ℕ) =>
-      if k < s then p.1 k else p.2 (k - s) := measurable_pi_iff.2 fun k => by
-    by_cases hk : k < s <;> simp only [hk, ↓reduceIte] <;> fun_prop
-  refine ⟨(Measure.infinitePi fun _ : ℕ => ρ).map fun u : ℕ → ξ =>
-      updateFinset (fun _ => Classical.arbitrary ξ) (Finset.range s) fun a : Finset.range s => u a,
-    _, inferInstance, hglue, ?_, fun v w k hk => by simp [hk], fun v w k => by simp⟩
-  rw [← hjoint, Measure.map_map hglue (hE.prodMk hshift.measurable)]
+  have hpair := infinitePi_map_pair_comp (fun _ : ℕ => ρ) (add_right_injective s) hdisj
+  have hglue : Measurable fun (p : (Finset.range s → ξ) × (ℕ → ξ)) (k : ℕ) =>
+      if h : k < s then p.1 ⟨k, Finset.mem_range.2 h⟩ else p.2 (k - s) :=
+    measurable_pi_iff.2 fun k => by
+      by_cases hk : k < s <;> simp only [hk, ↓reduceDIte] <;> fun_prop
+  refine ⟨(Measure.infinitePi fun _ : ℕ => ρ).map fun x (a : Finset.range s) => x a, _,
+    inferInstance, hglue, ?_, fun v w w' k hk => by simp [hk], fun v w k => by simp⟩
+  rw [← hpair, Measure.map_map hglue ((Measurable.of_eval fun a => measurable_pi_apply _).prodMk
+    (Measurable.of_eval fun b => measurable_pi_apply _))]
   convert Measure.map_id
   funext u k
   by_cases hk : k < s
-  · simp only [comp_apply, id_eq, hk, ↓reduceIte]
-    exact congrFun (restrict_updateFinset (fun _ => Classical.arbitrary ξ)
-      (fun a : Finset.range s => u a)) ⟨k, Finset.mem_range.2 hk⟩
-  · simp only [comp_apply, id_eq, hk, ↓reduceIte, Nat.add_sub_of_le (not_lt.1 hk)]
+  · simp [hk]
+  · simp [hk, Nat.add_sub_of_le (not_lt.1 hk)]
 
 /-- The tail of the backward coalescence time under the product of copies of the noise law is
 submultiplicative. The events need only be null measurable, since the gluing map sends the product
@@ -438,15 +422,17 @@ private theorem measure_lt_backwardCoalescenceTime_add_le_infinitePi [IsProbabil
       Measure.infinitePi (fun _ : ℕ => ρ) {u | (s : ℕ∞) < backwardCoalescenceTime f u} *
         Measure.infinitePi (fun _ : ℕ => ρ) {u | (t : ℕ∞) < backwardCoalescenceTime f u} := by
   have : Nonempty ξ := nonempty_of_isProbabilityMeasure ρ
+  obtain ⟨w₀⟩ : Nonempty (ℕ → ξ) := inferInstance
   obtain ⟨ν, glue, _, hglue, hΦ, hfst, hsnd⟩ := exists_map_glue_prod_infinitePi (ρ := ρ) s
   have hshift : MeasurePreserving (fun u k => u (s + k)) (Measure.infinitePi fun _ : ℕ => ρ)
       (Measure.infinitePi fun _ : ℕ => ρ) :=
     measurePreserving_infinitePi_comp_of_injective _ (add_right_injective s)
   have hnull := nullMeasurableSet_lt_backwardCoalescenceTime hTm
-  have hpre : ∀ v w : ℕ → ξ, (s : ℕ∞) < backwardCoalescenceTime f (glue (v, w)) ↔
-      (s : ℕ∞) < backwardCoalescenceTime f v := fun v w => by
+  -- The event `s < T` depends only on the first `s` coordinates.
+  have hpre : ∀ v w, (s : ℕ∞) < backwardCoalescenceTime f (glue (v, w)) ↔
+      (s : ℕ∞) < backwardCoalescenceTime f (glue (v, w₀)) := fun v w => by
     simp only [← not_le]
-    exact not_congr (backwardCoalescenceTime_le_congr fun k hk => hfst v w k hk)
+    exact not_congr (backwardCoalescenceTime_le_congr fun k hk => hfst v w w₀ k hk)
   have happ : ∀ A : Set (ℕ → ξ), NullMeasurableSet A (Measure.infinitePi fun _ : ℕ => ρ) →
       Measure.infinitePi (fun _ : ℕ => ρ) A =
         (ν.prod (Measure.infinitePi fun _ : ℕ => ρ)) (glue ⁻¹' A) := fun A hA => by
@@ -454,15 +440,16 @@ private theorem measure_lt_backwardCoalescenceTime_add_le_infinitePi [IsProbabil
     exact Measure.map_apply₀ hglue.aemeasurable (by rw [hΦ]; exact hA)
   have h1 : glue ⁻¹' ({u | (s : ℕ∞) < backwardCoalescenceTime f u} ∩
       (fun u k => u (s + k)) ⁻¹' {v | (t : ℕ∞) < backwardCoalescenceTime f v}) =
-      {v | (s : ℕ∞) < backwardCoalescenceTime f v} ×ˢ
+      {v | (s : ℕ∞) < backwardCoalescenceTime f (glue (v, w₀))} ×ˢ
         {w | (t : ℕ∞) < backwardCoalescenceTime f w} := by
     ext ⟨v, w⟩
     change (s : ℕ∞) < backwardCoalescenceTime f (glue (v, w)) ∧
         (t : ℕ∞) < backwardCoalescenceTime f (fun k => glue (v, w) (s + k)) ↔
-      (s : ℕ∞) < backwardCoalescenceTime f v ∧ (t : ℕ∞) < backwardCoalescenceTime f w
+      (s : ℕ∞) < backwardCoalescenceTime f (glue (v, w₀)) ∧
+        (t : ℕ∞) < backwardCoalescenceTime f w
     rw [funext (hsnd v w), hpre]
   have h2 : glue ⁻¹' {u | (s : ℕ∞) < backwardCoalescenceTime f u} =
-      {v | (s : ℕ∞) < backwardCoalescenceTime f v} ×ˢ Set.univ := by
+      {v | (s : ℕ∞) < backwardCoalescenceTime f (glue (v, w₀))} ×ˢ Set.univ := by
     ext ⟨v, w⟩
     exact ⟨fun h => ⟨(hpre v w).1 h, trivial⟩, fun h => (hpre v w).2 h.1⟩
   calc _ ≤ Measure.infinitePi (fun _ : ℕ => ρ)
