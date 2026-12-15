@@ -93,7 +93,7 @@ Two comparisons with the integral group `GSp(l ⊕ l, R)`, along an injective `a
   (2007): the paramodular groups `K(𝔭ⁿ)` of `GSp₄` over a nonarchimedean local field.
 * F. Calegari and D. Geraghty, *Minimal modularity lifting for nonregular symplectic
   representations*, Duke Math. J. 169 (2020); arXiv:1907.08691, §§5.1–5.2: the paramodular level
-  at the auxiliary primes of type `U₁` in the minimal tame level.
+  at the ramified primes of type `U₁` in the minimal tame level.
 -/
 
 public section

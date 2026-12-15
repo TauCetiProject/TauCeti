@@ -139,6 +139,16 @@ theorem span_singleton_inv_mul_span_singleton (u : Aˣ) :
     span R {((u⁻¹ : Aˣ) : A)} * span R {(u : A)} = 1 := by
   rw [span_mul_span, Set.singleton_mul_singleton, Units.inv_mul, one_eq_span]
 
+/-- Along an injective `algebraMap`, `algebraMap R A x ∈ R ∙ algebraMap R A t` is divisibility
+`t ∣ x`. -/
+theorem algebraMap_mem_span_singleton_algebraMap_iff
+    (hinj : Function.Injective (algebraMap R A)) {t x : R} :
+    algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x := by
+  rw [mem_span_singleton]
+  refine ⟨fun ⟨r, hr⟩ ↦ ⟨r, hinj ?_⟩, fun ⟨r, hr⟩ ↦ ⟨r, ?_⟩⟩
+  · rw [← hr, Algebra.smul_def, ← map_mul, mul_comm]
+  · rw [hr, Algebra.smul_def, ← map_mul, mul_comm]
+
 end Algebra
 
 section Ring
@@ -161,16 +171,6 @@ theorem algebraMap_mul_mem_span_singleton_algebraMap {t : R} {x : A}
     (hx : x ∈ (algebraMap R A).range) : algebraMap R A t * x ∈ R ∙ algebraMap R A t := by
   obtain ⟨r, rfl⟩ := hx
   exact mem_span_singleton.2 ⟨r, by rw [Algebra.smul_def, Algebra.commutes]⟩
-
-/-- Along an injective `algebraMap`, `algebraMap R A x ∈ R ∙ algebraMap R A t` is divisibility
-`t ∣ x`. -/
-theorem algebraMap_mem_span_singleton_algebraMap_iff
-    (hinj : Function.Injective (algebraMap R A)) {t x : R} :
-    algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x := by
-  rw [mem_span_singleton]
-  refine ⟨fun ⟨r, hr⟩ ↦ ⟨r, hinj ?_⟩, fun ⟨r, hr⟩ ↦ ⟨r, ?_⟩⟩
-  · rw [← hr, Algebra.smul_def, ← map_mul, mul_comm]
-  · rw [hr, Algebra.smul_def, ← map_mul, mul_comm]
 
 end Ring
 
