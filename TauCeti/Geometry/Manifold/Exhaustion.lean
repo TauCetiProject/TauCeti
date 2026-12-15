@@ -23,8 +23,8 @@ dominates the first index at which a point enters `K`. Consequently its sublevel
 compact sets. Composing with a smooth truncation, the function can moreover be chosen to vanish on
 a prescribed relatively compact set, and these are exactly the sets on which such a function can
 vanish (`TauCeti.exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure`). Adding
-it to a function bounded below then changes nothing there while making the sublevel sets
-compact.
+it to a smooth function `g` with a relatively compact strict sublevel gives a smooth exhaustion
+agreeing with `g` on that sublevel (`ContMDiff.exists_exhaustion_of_isCompact_closure_lt`).
 
 The construction uses Mathlib's
 `exists_contMDiffMap_forall_mem_convex_of_local_const`, which glues locally constant upper
@@ -131,5 +131,25 @@ theorem exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure
     linarith [hψP (P x)]
   · have hPx : P x ≤ p := hp (mem_image_of_mem P (subset_closure hx))
     simp [ψ, smoothLowerTruncation_of_le_left (lt_add_one p).le hPx]
+
+/-- If the strict sublevel `{g < b}` of a smooth function has compact closure, one can raise
+`g` outside this sublevel to obtain a smooth function with compact sublevels. -/
+theorem _root_.ContMDiff.exists_exhaustion_of_isCompact_closure_lt
+    {I : ModelWithCorners ℝ E H} [IsManifold I ∞ M] [SigmaCompactSpace M]
+    {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) ∞ g) {b : ℝ}
+    (hK : IsCompact (closure {x | g x < b})) :
+    ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ G ∧ (∀ c, IsCompact {x | G x ≤ c}) ∧
+      g ≤ G ∧ EqOn G g {x | g x < b} := by
+  obtain ⟨ρ, hρp, hρ₀, hρK⟩ :=
+    (exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure I).2 hK
+  refine ⟨fun x ↦ g x + ρ x, hg.add ρ.contMDiff, fun c ↦ ?_, fun x ↦ le_add_of_nonneg_right (hρ₀ x),
+    fun _ hx ↦ add_eq_left.2 (hρK hx)⟩
+  -- Where `g ≥ b`, a point of the new sublevel must satisfy `0 ≤ ρ ≤ c - b`.
+  have hC := hρp.isCompact_preimage (isCompact_Icc (a := 0) (b := c - b))
+  refine (hK.union hC).of_isClosed_subset
+    (isClosed_le (hg.continuous.add hρp.continuous) continuous_const) fun x (hx : _ ≤ c) ↦ ?_
+  rcases lt_or_ge (g x) b with h | h
+  · exact Or.inl (subset_closure h)
+  · exact Or.inr ⟨hρ₀ x, by linarith⟩
 
 end TauCeti

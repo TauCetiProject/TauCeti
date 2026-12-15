@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Exhaustion
 public import TauCeti.Geometry.Symplectic.Liouville.ClosedCharacteristic
 public import TauCeti.Geometry.Symplectic.Liouville.Graph.ContactForm
 public import TauCeti.Geometry.Symplectic.Liouville.Graph.Region
-import TauCeti.Geometry.Contact.Transition
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
@@ -69,7 +68,7 @@ The function `G` is the smooth lower truncation of `L` at an upper bound for its
 on `W`, capped smoothly at the value `2` far out along the flow-out, extended by its constant
 values to the points of `W` and of `M` that the flow-out misses, and finally raised by a nonnegative
 smooth proper function vanishing on a compact set containing everything below the cap
-(`TauCeti.exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure`). The cap makes
+(`ContMDiff.exists_exhaustion_of_isCompact_closure_lt`). The cap makes
 the extension smooth: a point of `M` outside the flow-out and outside `W` has a neighbourhood on
 which the extended core is the cap `2`, since the part of the flow-out below the cap outside
 `W` lies in the image of a compact strip.
@@ -195,7 +194,10 @@ private theorem graphCore_cases (P : M → ℝ → Prop)
   rw [graphCore]
   split_ifs with hx hxW
   · have hp := hΦ hx.choose.1 hx.choose.2
-    rwa [show flowOf Z hx.choose.1 (ι hx.choose.2) = x from hx.choose_spec] at hp
+    -- Expand the flow-out at the chosen pair so the rewrite matches the coordinates in `hp`.
+    have he := hx.choose_spec
+    dsimp only at he
+    rwa [he] at hp
   · exact hW x hxW
   · exact h2 x hxW
 
@@ -245,25 +247,6 @@ private theorem contMDiff_graphCore {a b : ℝ} {C : Set M}
 
 variable [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
 
-/-- Raise the constant cap outside a compact set to make the sublevels compact.
-The resulting function agrees with the core wherever the core is below the cap. -/
-private theorem exists_exhaustion_of_eq_two [FiniteDimensional ℝ E] [SigmaCompactSpace M]
-    {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) g) {C : Set M} (hC : IsCompact C)
-    (hcap : ∀ x ∉ C, g x = 2) :
-    ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) G ∧ (∀ c, IsCompact {x | G x ≤ c}) ∧
-      g ≤ G ∧ ∀ x, g x < 2 → G x = g x := by
-  obtain ⟨ρ, hρp, hρ₀, hρC⟩ :=
-    (exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure I).2 hC.closure
-  have hG := hg.add ρ.contMDiff
-  refine ⟨fun x ↦ g x + ρ x, hG, fun c ↦ ?_, fun x ↦ le_add_of_nonneg_right (hρ₀ x),
-    fun x hx ↦ ?_⟩
-  · have hK := hρp.isCompact_preimage (isCompact_Icc (a := 0) (b := c - 2))
-    refine (hC.union hK).of_isClosed_subset
-      (isClosed_le hG.continuous continuous_const) fun x (hx : _ ≤ c) ↦ ?_
-    exact or_iff_not_imp_left.2 fun hxC ↦ ⟨hρ₀ x, by linarith [hcap x hxC]⟩
-  · have hxC : x ∈ C := by_contra fun h ↦ hx.ne (hcap x h)
-    exact add_eq_left.2 (hρC hxC)
-
 namespace IsLiouvilleDomain
 
 variable [I.Boundaryless] [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S]
@@ -274,17 +257,6 @@ variable [I.Boundaryless] [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold 
   (hdim : finrank ℝ E' + 1 = finrank ℝ E)
 
 include h hZ hc hι hιs hinj hιW hdim
-
-/-- The time-zero slice of the flow-out embeds the parameter manifold onto the compact frontier. -/
-private theorem compactSpace_of_range_eq_frontier : CompactSpace S := by
-  have : FiniteDimensional ℝ E := .of_finrank_pos (hdim ▸ Nat.succ_pos _)
-  have he := h.isOpenEmbedding_flowOf_comp hZ hc hι hιs hinj (hιW ▸ mem_range_self ·) hdim.symm
-  have hi : IsEmbedding ι := by
-    simpa only [Function.comp_def, flowOf_zero] using
-      he.isEmbedding.comp (isEmbedding_prodMkRight (0 : ℝ) (Y := S))
-  constructor
-  rw [hi.isCompact_iff, image_univ, hιW]
-  exact h.isCompact.closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
 
 section Graph
 
@@ -300,7 +272,7 @@ private theorem exists_exhaustion_graphCore [SigmaCompactSpace M] :
       (∀ c, IsCompact {x | G x ≤ c}) ∧ graphCore Z W ι f a b ≤ G ∧
       (∀ x, graphCore Z W ι f a b x < 2 → G x = graphCore Z W ι f a b x) ∧
       ∀ x ∈ W, G x = a := by
-  have : FiniteDimensional ℝ E := .of_finrank_pos (hdim ▸ Nat.succ_pos _)
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
   have : CompactSpace S := h.compactSpace_of_range_eq_frontier hZ hc hι hιs hinj hιW hdim
   have hf₀ (s : S) := (zero_lt_one.trans (hf₁ s)).ne'
   have hlog := hf.continuous.log hf₀
@@ -333,9 +305,12 @@ private theorem exists_exhaustion_graphCore [SigmaCompactSpace M] :
     exact graphProfile_of_two_le (by linarith) hab (by linarith)
   have hg := contMDiff_graphCore hΦ hl hf hf₀ hιW.ge hW hC.isClosed
     (union_subset_union_right _ (image_subset_range _ _)) hcap
-  obtain ⟨G, hG, hGc, hle, heq⟩ := exists_exhaustion_of_eq_two hg hC hcap
-  exact ⟨-d, b, hab, hb, G, hG, hGc, hle, heq, fun x hx ↦
-    (heq x ((hW hx).trans_lt ((neg_lt_zero.2 hd).trans zero_lt_two))).trans (hW hx)⟩
+  have hsub : {x | graphCore Z W ι f (-d) b x < 2} ⊆ C :=
+    fun x hx ↦ by_contra fun hxC ↦ (not_lt_of_ge (hcap x hxC).ge) hx
+  obtain ⟨G, hG, hGc, hle, heq⟩ := hg.exists_exhaustion_of_isCompact_closure_lt
+    (hC.closure.of_isClosed_subset isClosed_closure (closure_mono hsub))
+  exact ⟨-d, b, hab, hb, G, hG, hGc, hle, fun _ hx ↦ heq hx, fun x hx ↦
+    (heq ((hW hx).trans_lt ((neg_lt_zero.2 hd).trans zero_lt_two))).trans (hW hx)⟩
 
 /-- **A smooth exhaustion function of a Liouville graph.** Let `W` be a Liouville domain in a
 σ-compact manifold `M` whose Liouville field `Z` is complete, with flow `φ`, let `ι : S → M` be a
@@ -371,7 +346,7 @@ theorem exists_smooth_exhaustion_liouvilleGraph [SigmaCompactSpace M] :
   refine ⟨G, hG, hGc, Set.ext fun x ↦ ?_, Set.ext fun x ↦ ?_, ε, lt_min (neg_pos.2 hb) one_pos,
     fun t s hts ↦ hflow t s (hε hts), fun x hx ↦ ?_⟩
   · -- The zero level is the central slice of the band.
-    change G x = 0 ↔ _
+    rw [Set.mem_ofPred_eq]
     have hz : (0 : ℝ) ∈ Ioo b 1 := ⟨hb, one_pos⟩
     constructor
     · intro hx
@@ -380,7 +355,7 @@ theorem exists_smooth_exhaustion_liouvilleGraph [SigmaCompactSpace M] :
     · rintro ⟨s, rfl⟩
       rw [liouvilleGraph_apply, hflow _ _ (by rwa [sub_self]), sub_self]
   · -- Below the graph the profile preserves the sign of the logarithmic coordinate.
-    change G x < 0 ↔ _
+    rw [Set.mem_ofPred_eq]
     constructor
     · intro hx
       refine graphCore_cases (a := a) (b := b) (fun y v ↦ v < 0 → y ∈ liouvilleGraphRegion Z W ι f)
@@ -412,7 +387,7 @@ theorem exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteris
       {x | G x < 0} = liouvilleGraphRegion Z W ι f ∧
       (ω.HasContractibleAlmostExistence univ G 0 →
         ω.HasContractibleClosedCharacteristic univ G 0) := by
-  have : FiniteDimensional ℝ E := .of_finrank_pos (hdim ▸ Nat.succ_pos _)
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
   obtain ⟨G, hG, hGc, h0, hneg, ε, hε, hGt, hGx⟩ :=
     h.exists_smooth_exhaustion_liouvilleGraph hZ hc hι hιs hinj hιW hdim hf hf₁
   have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
@@ -447,13 +422,13 @@ theorem exists_smooth_exhaustion_liouvilleGraph_reebVectorField [SigmaCompactSpa
       {x | G x < 0} = liouvilleGraphRegion Z W ι f ∧
       (ω.HasContractibleAlmostExistence univ G 0 →
         ∃ γ : ℝ → S, IsMIntegralCurve γ (SmoothForm.mpullback (liouvilleGraph Z ι f)
-            (have : FiniteDimensional ℝ E := .of_finrank_pos (hdim ▸ Nat.succ_pos _)
+            (have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
              contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ) hc hι hf
                 fun s ↦ (zero_lt_one.trans (hf₁ s)).ne') α).reebVectorField ∧
           (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
           ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
             ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t))) := by
-  have : FiniteDimensional ℝ E := .of_finrank_pos (hdim ▸ Nat.succ_pos _)
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
   have : CompactSpace S := h.compactSpace_of_range_eq_frontier hZ hc hι hιs hinj hιW hdim
   obtain ⟨G, hG, hGc, hreg, h0, hneg, hcc⟩ :=
     h.exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic hZ hc hι hιs hinj
@@ -488,7 +463,7 @@ theorem exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField
         ∃ γ : ℝ → S, IsMIntegralCurve γ β.reebVectorField ∧ (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
           ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
             ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t))) := by
-  have : FiniteDimensional ℝ E := .of_finrank_pos (hdim ▸ Nat.succ_pos _)
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
   have : CompactSpace S := h.compactSpace_of_range_eq_frontier hZ hc hι hιs hinj hιW hdim
   rcases isEmpty_or_nonempty S with hempty | hs
   · -- On an empty boundary even a Reeb orbit for the constant rescaling is impossible.
