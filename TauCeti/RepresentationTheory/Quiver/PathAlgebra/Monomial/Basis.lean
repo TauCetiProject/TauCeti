@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Coordinates
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basic
 
 /-!
@@ -27,62 +28,22 @@ variable {k : Type w} {Q : Type u} [Quiver.{v} Q] [Finite Q]
 abbrev SurvivingPath [Semiring k] (I : Ideal (pathAlgebra k Q)) :=
   {p : Quiver.TotalPath Q // (ofPath p : pathAlgebra k Q) ∉ I}
 
-section Coordinates
-
-variable [Semiring k] {I : Ideal (pathAlgebra k Q)}
-
-private noncomputable def survivingPathCoords (I : Ideal (pathAlgebra k Q)) :
-    pathAlgebra k Q →ₗ[k] SurvivingPath I →₀ k :=
-  (Finsupp.lcomapDomain Subtype.val Subtype.val_injective).comp
-    (pathAlgebraBasis k Q).repr.toLinearMap
-
-private theorem survivingPathCoords_apply (x : pathAlgebra k Q) (p : SurvivingPath I) :
-    survivingPathCoords I x p = (pathAlgebraBasis k Q).repr x p.val := by
-  simp only [survivingPathCoords, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, Finsupp.lcomapDomain_apply, Finsupp.comapDomain_apply]
-
-private theorem survivingPathCoords_surjective (I : Ideal (pathAlgebra k Q)) :
-    Function.Surjective (survivingPathCoords I) := by
-  intro y
-  obtain ⟨z, hz⟩ := Finsupp.comapDomain_surjective Subtype.val_injective y
-  refine ⟨(pathAlgebraBasis k Q).repr.symm z, ?_⟩
-  rw [survivingPathCoords, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply, Finsupp.lcomapDomain_apply]
-  exact hz
-
-private theorem ker_survivingPathCoords (h : IsMonomialIdeal I) :
-    LinearMap.ker (survivingPathCoords I) = I.restrictScalars k := by
-  ext x
-  rw [LinearMap.mem_ker, Finsupp.ext_iff, Submodule.restrictScalars_mem, h.mem_iff]
-  simp only [survivingPathCoords_apply, Finsupp.zero_apply]
-  constructor
-  · intro hx p hp
-    by_contra hI
-    exact hp (hx ⟨p, hI⟩)
-  · intro hx p
-    by_contra hp
-    exact p.property (hx p.val hp)
-
-end Coordinates
-
 variable [Ring k] {I : Ideal (pathAlgebra k Q)}
 
 /-- The quotient by a monomial ideal has the surviving paths as a basis. -/
 noncomputable def IsMonomialIdeal.quotientBasis (h : IsMonomialIdeal I) :
     Module.Basis (SurvivingPath I) k (pathAlgebra k Q ⧸ I) :=
-  Module.Basis.ofRepr <|
-    (Submodule.Quotient.restrictScalarsEquiv k I).symm.trans <|
-      (Submodule.quotEquivOfEq _ _ (ker_survivingPathCoords h).symm).trans <|
-        (survivingPathCoords I).quotKerEquivOfSurjective (survivingPathCoords_surjective I)
+  pathQuotientBasis (s := {p : Quiver.TotalPath Q | ofPath p ∉ I}) (by
+    ext x
+    rw [mem_ker_pathCoords_iff, Submodule.restrictScalars_mem, h.mem_iff]
+    simp only [Set.mem_ofPred_eq, not_not])
 
 /-- The surviving-path basis reads the original coordinate of a quotient representative. -/
 @[simp]
 theorem IsMonomialIdeal.quotientBasis_repr_mk (h : IsMonomialIdeal I)
     (x : pathAlgebra k Q) (p : SurvivingPath I) :
     h.quotientBasis.repr (Submodule.Quotient.mk x) p = (pathAlgebraBasis k Q).repr x p.val := by
-  simp only [IsMonomialIdeal.quotientBasis, LinearEquiv.trans_apply,
-    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, survivingPathCoords_apply]
+  rw [IsMonomialIdeal.quotientBasis, pathQuotientBasis_repr_mk, pathCoords_apply]
 
 /-- For a two-sided ideal, `Ideal.Quotient.mk_eq_mk` makes the ring quotient map the
 simp normal form of the representative. Its coordinates are the same path coefficients. -/
@@ -90,17 +51,13 @@ simp normal form of the representative. Its coordinates are the same path coeffi
 theorem IsMonomialIdeal.quotientBasis_repr_ideal_mk [I.IsTwoSided] (h : IsMonomialIdeal I)
     (x : pathAlgebra k Q) (p : SurvivingPath I) :
     h.quotientBasis.repr (Ideal.Quotient.mk I x) p = (pathAlgebraBasis k Q).repr x p.val := by
-  rw [← Ideal.Quotient.mk_eq_mk, h.quotientBasis_repr_mk]
+  rw [IsMonomialIdeal.quotientBasis, pathQuotientBasis_repr_ideal_mk, pathCoords_apply]
 
 /-- A surviving path represents its corresponding basis vector in the quotient. -/
 @[simp]
 theorem IsMonomialIdeal.quotientBasis_apply (h : IsMonomialIdeal I) (p : SurvivingPath I) :
     h.quotientBasis p = Submodule.Quotient.mk (ofPath p.val) := by
-  apply h.quotientBasis.repr.injective
-  ext q
-  rw [Module.Basis.repr_self, h.quotientBasis_repr_mk, ofPath_eq_single,
-    pathAlgebraBasis_repr_single]
-  exact (Finsupp.single_apply_left Subtype.val_injective p q (1 : k)).symm
+  rw [IsMonomialIdeal.quotientBasis, pathQuotientBasis_apply]
 
 /-- The finite rank of the monomial quotient is the number of surviving paths. If there are
 infinitely many surviving paths, both sides are zero. -/

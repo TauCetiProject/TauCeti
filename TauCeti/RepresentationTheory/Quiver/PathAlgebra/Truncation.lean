@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.Radical
+import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Coordinates
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
 /-!
@@ -42,39 +43,26 @@ abbrev ShortPath (n : ℕ) := {p : Quiver.TotalPath Q // p.2.2.length < n}
 /-- The coordinates of a path-algebra element on paths shorter than `n`. -/
 noncomputable def shortPathCoords (n : ℕ) :
     pathAlgebra k Q →ₗ[k] ShortPath Q n →₀ k :=
-  (Finsupp.lsubtypeDomain {p : Quiver.TotalPath Q | p.2.2.length < n}).comp
-    (pathAlgebraBasis k Q).repr.toLinearMap
+  pathCoords k {p : Quiver.TotalPath Q | p.2.2.length < n}
 
 /-- Reading the coordinate of a short path agrees with the path-basis coordinate. -/
 @[simp]
 theorem shortPathCoords_apply (n : ℕ) (x : pathAlgebra k Q) (p : ShortPath Q n) :
     shortPathCoords k Q n x p = (pathAlgebraBasis k Q).repr x p.val := by
-  rfl
+  rw [shortPathCoords, pathCoords_apply]
 
 /-- The coordinate map kills exactly the span of paths of length at least `n`. -/
 theorem ker_shortPathCoords (n : ℕ) :
     LinearMap.ker (shortPathCoords k Q n) = pathSpan k Q n := by
   ext x
-  rw [LinearMap.mem_ker, mem_pathSpan_iff, shortPathCoords, LinearMap.comp_apply,
-    Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_eq_zero_iff']
-  constructor
-  · intro hx p hp
-    by_contra hn
-    exact hp (hx p (Nat.lt_of_not_ge hn))
-  · intro hx p hp
-    by_contra hn
-    exact hp.not_ge (hx p hn)
+  rw [shortPathCoords, mem_ker_pathCoords_iff, mem_pathSpan_iff]
+  simp only [Set.mem_ofPred_eq, not_lt]
 
 /-- Every collection of coefficients on short paths extends to a path-algebra element. -/
 theorem shortPathCoords_surjective (n : ℕ) :
     Function.Surjective (shortPathCoords k Q n) := by
-  intro y
-  let e : ShortPath Q n ↪ Quiver.TotalPath Q := Function.Embedding.subtype _
-  refine ⟨(pathAlgebraBasis k Q).repr.symm (Finsupp.embDomain e y), ?_⟩
-  apply Finsupp.ext
-  intro p
-  rw [shortPathCoords_apply, LinearEquiv.apply_symm_apply]
-  exact Finsupp.embDomain_apply_self e y p
+  rw [shortPathCoords]
+  exact pathCoords_surjective _ _
 
 end Coordinates
 
@@ -136,46 +124,38 @@ section ArrowIdeal
 
 variable [Finite Q]
 
-/-- The quotient by an arrow-ideal power is linearly equivalent to the free module on paths
-shorter than that power. -/
-noncomputable def arrowIdealQuotientEquiv (n : ℕ) :
-    (pathAlgebra k Q ⧸ arrowIdeal k Q ^ n) ≃ₗ[k] ShortPath Q n →₀ k :=
-  ((Submodule.Quotient.restrictScalarsEquiv k (arrowIdeal k Q ^ n)).symm.trans
-    (Submodule.quotEquivOfEq _ _ (restrictScalars_arrowIdeal_pow k Q n))).trans
-      (truncatedPathEquiv k Q n)
-
-/-- The quotient equivalence reads the coefficients of every short path. -/
-@[simp]
-theorem arrowIdealQuotientEquiv_mk (n : ℕ) (x : pathAlgebra k Q) :
-    arrowIdealQuotientEquiv k Q n (Ideal.Quotient.mk _ x) = shortPathCoords k Q n x := by
-  simp only [← Ideal.Quotient.mk_eq_mk, arrowIdealQuotientEquiv, LinearEquiv.trans_apply,
-    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk,
-    truncatedPathEquiv_mk]
-
 /-- The classes of paths shorter than `n` form a basis of the quotient by `R^n`, where `R` is
 the arrow ideal. -/
 noncomputable def arrowIdealQuotientBasis (n : ℕ) :
     Module.Basis (ShortPath Q n) k (pathAlgebra k Q ⧸ arrowIdeal k Q ^ n) :=
-  Finsupp.basisSingleOne.map (arrowIdealQuotientEquiv k Q n).symm
+  pathQuotientBasis (s := {p : Quiver.TotalPath Q | p.2.2.length < n})
+    (by rw [← shortPathCoords, ker_shortPathCoords, restrictScalars_arrowIdeal_pow])
 
 /-- A short path's basis vector is its class in the quotient by `R^n`. -/
 @[simp]
 theorem arrowIdealQuotientBasis_apply (n : ℕ) (p : ShortPath Q n) :
     arrowIdealQuotientBasis k Q n p = Ideal.Quotient.mk _ (ofPath p.val) := by
-  apply (arrowIdealQuotientEquiv k Q n).injective
-  apply Finsupp.ext
-  intro q
-  simp only [arrowIdealQuotientBasis, Module.Basis.map_apply, LinearEquiv.apply_symm_apply,
-    arrowIdealQuotientEquiv_mk, shortPathCoords_apply, ofPath_eq_single,
-    pathAlgebraBasis_repr_single, Finsupp.coe_basisSingleOne]
-  exact (Finsupp.single_apply_left Subtype.val_injective p q 1).symm
+  rw [arrowIdealQuotientBasis, pathQuotientBasis_apply, Ideal.Quotient.mk_eq_mk]
+
+/-- The quotient by an arrow-ideal power is linearly equivalent to the free module on paths
+shorter than that power. -/
+noncomputable def arrowIdealQuotientEquiv (n : ℕ) :
+    (pathAlgebra k Q ⧸ arrowIdeal k Q ^ n) ≃ₗ[k] ShortPath Q n →₀ k :=
+  (arrowIdealQuotientBasis k Q n).repr
+
+/-- The equivalence reads the coefficients of every short path. -/
+@[simp]
+theorem arrowIdealQuotientEquiv_mk (n : ℕ) (x : pathAlgebra k Q) :
+    arrowIdealQuotientEquiv k Q n (Ideal.Quotient.mk _ x) = shortPathCoords k Q n x := by
+  rw [arrowIdealQuotientEquiv, arrowIdealQuotientBasis, pathQuotientBasis_repr_ideal_mk,
+    shortPathCoords]
 
 /-- The short-path basis coordinates are exactly the restricted path coordinates. -/
 @[simp]
 theorem arrowIdealQuotientBasis_repr (n : ℕ)
     (x : pathAlgebra k Q ⧸ arrowIdeal k Q ^ n) :
     (arrowIdealQuotientBasis k Q n).repr x = arrowIdealQuotientEquiv k Q n x := by
-  simp [arrowIdealQuotientBasis, Module.Basis.map_repr]
+  rfl
 
 /-- The `finrank` of a truncated path algebra is `Nat.card` of its short paths. When the quiver
 has finitely many arrows between any two vertices this is the dimension and the number of short

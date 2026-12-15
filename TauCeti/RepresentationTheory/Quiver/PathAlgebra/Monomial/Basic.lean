@@ -225,6 +225,18 @@ structure IsQuadraticMonomial [Ring k] (I : Ideal (pathAlgebra k Q)) : Prop wher
   eq_span : I = (TwoSidedIdeal.span ((ofPath : Quiver.TotalPath Q → pathAlgebra k Q) ''
     {p | p.2.2.length = 2 ∧ ofPath p ∈ I})).asIdeal
 
+/-- Any set of length-two paths generates a quadratic monomial ideal. -/
+theorem isQuadraticMonomial_span [Ring k] {S : Set (Quiver.TotalPath Q)}
+    (hS : ∀ p ∈ S, p.2.2.length = 2) :
+    IsQuadraticMonomial (TwoSidedIdeal.span ((ofPath : _ → pathAlgebra k Q) '' S)).asIdeal := by
+  constructor
+  rw [TwoSidedIdeal.asIdeal_inj]
+  refine le_antisymm (TwoSidedIdeal.span_mono (Set.image_mono ?_)) (TwoSidedIdeal.span_le.mpr ?_)
+  · intro p hp
+    exact ⟨hS p hp, TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span ⟨p, hp, rfl⟩)⟩
+  · rintro _ ⟨p, ⟨_, hp⟩, rfl⟩
+    exact TwoSidedIdeal.mem_asIdeal.mp hp
+
 /-- Quadratic monomial relations satisfy support closure in the path basis. -/
 theorem IsQuadraticMonomial.isMonomialIdeal [Ring k] {I : Ideal (pathAlgebra k Q)}
     (h : IsQuadraticMonomial I) : IsMonomialIdeal I := by
@@ -244,13 +256,7 @@ theorem IsQuadraticMonomial.exists_ofPath_mem [Ring k] {I : Ideal (pathAlgebra k
 /-- The square of the arrow ideal imposes precisely the length-two monomial relations. -/
 theorem isQuadraticMonomial_arrowIdeal_sq (k : Type w) (Q : Type u) [CommRing k]
     [Quiver.{v} Q] [Finite Q] : IsQuadraticMonomial (arrowIdeal k Q ^ 2) := by
-  have h : {p : Quiver.TotalPath Q | p.2.2.length = 2 ∧
-      (ofPath p : pathAlgebra k Q) ∈ arrowIdeal k Q ^ 2} = {p | p.2.2.length = 2} := by
-    ext p
-    exact and_iff_left_of_imp fun hp =>
-      mem_arrowIdeal_pow.mpr (ofPath_mem_pathSpan hp.ge)
-  constructor
-  rw [h]
-  exact arrowIdeal_pow_eq_span_ofPath k Q 2
+  rw [arrowIdeal_pow_eq_span_ofPath]
+  exact isQuadraticMonomial_span fun _ hp => hp
 
 end TauCeti.PathAlgebra

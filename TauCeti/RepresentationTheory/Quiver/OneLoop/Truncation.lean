@@ -58,4 +58,12 @@ theorem oneLoopQuotientAlgEquiv_mk (n : ℕ) (x : pathAlgebra k OneLoop) :
       Ideal.Quotient.mk (Ideal.span {(X : k[X]) ^ n}) (oneLoopAlgEquiv k x) := by
   simp only [oneLoopQuotientAlgEquiv, Ideal.quotientEquivAlg_mk]
 
+/-- The inverse truncated equivalence takes a polynomial class to the class of its preimage
+under the one-loop polynomial equivalence. -/
+@[simp]
+theorem oneLoopQuotientAlgEquiv_symm_mk (n : ℕ) (f : k[X]) :
+    (oneLoopQuotientAlgEquiv k n).symm (Ideal.Quotient.mk _ f) =
+      Ideal.Quotient.mk (arrowIdeal k OneLoop ^ n) ((oneLoopAlgEquiv k).symm f) := by
+  simp only [oneLoopQuotientAlgEquiv, Ideal.quotientEquivAlg_symm, Ideal.quotientEquivAlg_mk]
+
 end TauCeti.PathAlgebra
