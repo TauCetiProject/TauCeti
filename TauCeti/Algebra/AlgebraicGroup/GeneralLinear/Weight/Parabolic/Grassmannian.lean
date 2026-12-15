@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
-import Mathlib.RingTheory.OrzechProperty
+import TauCeti.LinearAlgebra.Pi.Kernel
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -78,84 +78,6 @@ open CategoryTheory AlgebraicGeometry Matrix Module Module.Grassmannian TensorPr
 namespace TauCeti.GeneralLinear
 
 universe u v
-
-section LinearAlgebra
-
-variable {B : Type*} [CommRing B] {N q : ℕ}
-
-/-- The automorphism behind `exists_linearEquiv_forall_eq_zero_iff`, built from bijections
-`τ : Sᶜ ≃ Fin q` and `ρ : S ≃ Tᶜ`, where `T` contains the coordinates `σ i`. With the section
-`s u = ∑ uᵢ e_(σ i)` of `ψ` and the projection `π = 1 - s ψ` onto `ker ψ`, the automorphism has
-coordinates `ψ v (τ i)` for `i ∉ S` and `π v (ρ i)` for `i ∈ S`. -/
-private theorem exists_linearEquiv_forall_eq_zero_iff_of_equiv {S T : Finset (Fin N)}
-    (σ : Fin q → Fin N) (hσ : ∀ l, σ l ∈ T) (τ : {i // i ∉ S} ≃ Fin q)
-    (ρ : {i // i ∈ S} ≃ {t // t ∉ T}) (ψ : (Fin N → B) →ₗ[B] (Fin q → B))
-    (hψ : ∀ i, ψ (Pi.single (σ i) 1) = Pi.single i 1) :
-    ∃ k : (Fin N → B) ≃ₗ[B] (Fin N → B), ∀ v, (∀ i ∉ S, k v i = 0) ↔ ψ v = 0 := by
-  classical
-  let s : (Fin q → B) →ₗ[B] (Fin N → B) := Fintype.linearCombination B fun i ↦ Pi.single (σ i) 1
-  have hψs (u : Fin q → B) : ψ (s u) = u := by
-    funext l
-    simp [s, Fintype.linearCombination_apply, hψ, Pi.single_apply]
-  have hs (u : Fin q → B) (t : Fin N) (ht : t ∉ T) : s u t = 0 := by
-    simp only [s, Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply,
-      Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-    exact Finset.sum_eq_zero fun l _ ↦ ite_eq_right_iff.mpr fun h ↦ (ht (h ▸ hσ l)).elim
-  let π : (Fin N → B) →ₗ[B] (Fin N → B) := LinearMap.id - s ∘ₗ ψ
-  let k : (Fin N → B) →ₗ[B] (Fin N → B) := LinearMap.pi fun i ↦
-    if h : i ∈ S then LinearMap.proj (ρ ⟨i, h⟩).val ∘ₗ π else LinearMap.proj (τ ⟨i, h⟩) ∘ₗ ψ
-  have hk (v : Fin N → B) (i : Fin N) :
-      k v i = if h : i ∈ S then π v (ρ ⟨i, h⟩).val else ψ v (τ ⟨i, h⟩) := by
-    simp only [k, LinearMap.pi_apply]
-    split_ifs <;> rfl
-  -- `k` is onto: `y` is the image of `π v₀ + s (y ∘ τ⁻¹)`, with `v₀` the `ρ`-transport of `y|_S`
-  have hsurj : Function.Surjective k := by
-    intro y
-    let v₀ : Fin N → B := fun t ↦ if h : t ∈ T then 0 else y (ρ.symm ⟨t, h⟩).val
-    refine ⟨π v₀ + s fun l ↦ y (τ.symm l).val, funext fun i ↦ ?_⟩
-    rw [hk]
-    split_ifs with h
-    · have ht := (ρ ⟨i, h⟩).property
-      simp [π, hψs, hs _ _ ht, v₀, ht]
-    · simp [π, hψs]
-  let e := LinearEquiv.ofBijective k
-    ⟨OrzechProperty.injective_of_surjective_endomorphism k hsurj, hsurj⟩
-  have he (v : Fin N → B) : e v = k v := rfl
-  refine ⟨e, fun v ↦ ⟨fun h ↦ funext fun l ↦ ?_, fun h i hi ↦ ?_⟩⟩
-  · have := h (τ.symm l) (τ.symm l).property
-    rw [he, hk] at this
-    simpa [(τ.symm l).property] using this
-  · simp [he, hk, hi, h]
-
-/-- **The linear algebra of a chart.** Let `ψ : Bᴺ → B^q` be a linear map sending the standard
-basis vectors `e_(σ i)` to the standard basis vectors `e_i`, and let `S` be a set of coordinates
-whose complement has `q` elements. Then some automorphism `k` of `Bᴺ` carries the kernel of `ψ`
-onto the coordinate subspace of the vectors supported on `S`. -/
-private theorem exists_linearEquiv_forall_eq_zero_iff (S : Finset (Fin N)) (hq : Sᶜ.card = q)
-    (σ : Fin q → Fin N) (ψ : (Fin N → B) →ₗ[B] (Fin q → B))
-    (hψ : ∀ i, ψ (Pi.single (σ i) 1) = Pi.single i 1) :
-    ∃ k : (Fin N → B) ≃ₗ[B] (Fin N → B), ∀ v, (∀ i ∉ S, k v i = 0) ↔ ψ v = 0 := by
-  classical
-  rcases subsingleton_or_nontrivial B with hB | hB
-  · exact ⟨LinearEquiv.refl _ _, fun v ↦ iff_of_true (fun _ _ ↦ Subsingleton.elim _ _)
-      (Subsingleton.elim _ _)⟩
-  -- over a nontrivial ring the `e_(σ i)` are distinct, so `T = σ(Fin q)` has `q` elements
-  have hσ : Function.Injective σ := fun i j hij ↦ by
-    by_contra hne
-    have h := congrFun ((hψ i).symm.trans (hij ▸ hψ j)) i
-    simp [hne] at h
-  let T : Finset (Fin N) := Finset.univ.image σ
-  have hT : T.card = q := by simp [T, Finset.card_image_of_injective _ hσ]
-  have hS := S.card_le_univ
-  rw [Fintype.card_fin] at hS
-  refine exists_linearEquiv_forall_eq_zero_iff_of_equiv (T := T) σ (fun l ↦ by simp [T])
-    (Fintype.equivFinOfCardEq ?_) (Fintype.equivOfCardEq ?_) ψ hψ
-  · rw [Fintype.card_subtype_compl, Fintype.card_coe, ← hq, Finset.card_compl, Fintype.card_fin]
-  · rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_coe, Fintype.card_fin, hT, ← hq,
-      Finset.card_compl, Fintype.card_fin]
-    omega
-
-end LinearAlgebra
 
 section OrbitPoint
 
@@ -237,6 +159,7 @@ theorem grassmannianOrbitPoint_eq_iff (g g' : GL (Fin N) A) :
 
 /-- **Naturality of the orbit point.** Base change along `f : A →ₐ[R] B` carries `g · F_S` to
 `f(g) · F_S`. -/
+@[simp]
 theorem map_grassmannianOrbitPoint (f : A →ₐ[R] B) (g : GL (Fin N) A) :
     map f (grassmannianOrbitPoint R S g) =
       grassmannianOrbitPoint R S (Matrix.GeneralLinearGroup.map (f : A →+* B) g) := by
@@ -248,7 +171,8 @@ theorem map_grassmannianOrbitPoint (f : A →ₐ[R] B) (g : GL (Fin N) A) :
   have hg : (↑(GeneralLinearGroup.map (f : A →+* B) g)⁻¹ : Matrix (Fin N) (Fin N) B) =
       (↑g⁻¹ : Matrix (Fin N) (Fin N) A).map f := by
     rw [← map_inv]
-    rfl
+    ext i j
+    exact GeneralLinearGroup.map_apply _ _ _ _
   have h := RingHom.map_mulVec (f : A →+* B) (↑g⁻¹ : Matrix (Fin N) (Fin N) A)
     (TensorProduct.piScalarRight R A A (Fin N) x) i
   rw [hx i hi, map_zero] at h
@@ -264,7 +188,7 @@ variable {R : Type u} [CommRing R] {N : ℕ} {S : Finset (Fin N)} {A : Type u} [
 
 /-- **Points of a standard chart are orbit points.** A point `W` in the chart at a family of
 standard basis vectors `e_(σ i)` is `g · F_S` for some invertible matrix `g`. -/
-private theorem exists_grassmannianOrbitPoint_eq_of_mem_chart
+theorem exists_grassmannianOrbitPoint_eq_of_mem_chart
     (W : G(Sᶜ.card, A ⊗[R] (Fin N → R); A)) (σ : Fin Sᶜ.card → Fin N)
     (hW : W ∈ chart A fun i ↦ (1 : A) ⊗ₜ[R] (Pi.single (σ i) 1 : Fin N → R)) :
     ∃ g : GL (Fin N) A, grassmannianOrbitPoint R S g = W := by
@@ -272,15 +196,15 @@ private theorem exists_grassmannianOrbitPoint_eq_of_mem_chart
   let φ := (chartEquiv A _ ⟨W, hW⟩).val
   have he (j : Fin N) : e.symm (Pi.single j 1) = (1 : A) ⊗ₜ[R] (Pi.single j 1 : Fin N → R) :=
     TensorProduct.piScalarRight_symm_single R A A (Fin N) 1 j
-  obtain ⟨k, hk⟩ := exists_linearEquiv_forall_eq_zero_iff S rfl σ (φ ∘ₗ e.symm.toLinearMap)
+  obtain ⟨k, hk⟩ := LinearMap.exists_linearEquiv_forall_eq_zero_iff S rfl σ
+    (φ ∘ₗ e.symm.toLinearMap)
     fun i ↦ by simp [he, φ]
   let g : GL (Fin N) A :=
     (GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv k))⁻¹
   have hg (v : Fin N → A) : (↑g⁻¹ : Matrix (Fin N) (Fin N) A) *ᵥ v = k v := by
     rw [inv_inv, ← Matrix.mulVecLin_apply, ← GeneralLinearGroup.toLin_apply,
       MulEquiv.apply_symm_apply]
-    -- the general linear element `ofLinearEquiv k` acts as `k`
-    rfl
+    exact congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv k) v
   refine ⟨g, Grassmannian.ext ?_⟩
   ext x
   rw [mem_grassmannianOrbitPoint_iff, hg, hk, ← ker_chartEquiv_apply _ ⟨W, hW⟩]
@@ -291,7 +215,7 @@ private theorem exists_grassmannianOrbitPoint_eq_of_mem_chart
 /-- **Points lift Zariski-locally.** For every point `W` of the Grassmannian over `A` there are
 finitely many elements of `A` generating the unit ideal such that, for each of them `c`, the image
 of `W` over `A[1/c]` is an orbit point `g · F_S`. -/
-private theorem exists_span_eq_top_forall_exists_grassmannianOrbitPoint_eq
+theorem exists_span_eq_top_forall_exists_grassmannianOrbitPoint_eq
     (W : G(Sᶜ.card, A ⊗[R] (Fin N → R); A)) :
     ∃ s : Finset A, Ideal.span (s : Set A) = ⊤ ∧ ∀ c ∈ s,
       ∃ g : GL (Fin N) (Localization.Away c), grassmannianOrbitPoint R S g =
@@ -325,26 +249,20 @@ theorem exists_faithfullyFlat_grassmannianOrbitPoint_eq
   choose g hg using h
   let L : s → Type u := fun c ↦ Localization.Away (c : A)
   let φ : A →ₐ[R] ∀ c, L c := AlgHom.pi fun c ↦ IsScalarTower.toAlgHom R A (L c)
-  have hφ : φ.toRingHom = RingHom.pi fun c : s ↦ algebraMap A (L c) := by
-    ext
-    simp [φ, L]
   -- the matrix over the product whose components are the local lifts
-  let G : GL (Fin N) (∀ c, L c) := Units.mapEquiv Matrix.piRingEquiv.symm.toMulEquiv
-    (MulEquiv.piUnits.symm fun c ↦ g c c.property)
-  refine ⟨CommAlgCat.of R (∀ c, L c), φ, G, ?_, ?_, ?_⟩
-  · rw [hφ]
-    refine RingHom.FaithfullyFlat.pi_algebraMap_localizationAway _ ?_
-    rwa [Subtype.range_coe_subtype, Finset.setOfPred_mem]
-  · have (c : s) : Algebra.FinitePresentation A (L c) :=
-      IsLocalization.Away.finitePresentation (c : A)
-    rw [hφ]
-    exact RingHom.finitePresentation_algebraMap.2 inferInstance
+  let G : GL (Fin N) (∀ c, L c) :=
+    (GeneralLinearGroup.piEquiv L).symm fun c ↦ g c c.property
+  obtain ⟨hflat, hfp⟩ := AlgHom.faithfullyFlat_finitePresentation_pi_localizationAway R s hs
+  refine ⟨CommAlgCat.of R (∀ c, L c), φ, G, hflat, hfp, ?_⟩
   · refine eq_of_forall_map_evalAlgHom fun c ↦ ?_
     have hG : GeneralLinearGroup.map (Pi.evalAlgHom R L c : (∀ c, L c) →+* L c) G =
         g c c.property :=
-      Units.ext rfl
+      by
+        ext i j
+        simp [G, GeneralLinearGroup.map_apply, GeneralLinearGroup.piEquiv_symm_apply]
     rw [map_grassmannianOrbitPoint, hG, hg, ← Grassmannian.map_comp]
-    rfl
+    -- Evaluating the product map φ at c is the localization map.
+    congr 1
 
 end Lift
 
@@ -431,6 +349,7 @@ instance isLocallySurjective_grassmannianOrbitPoints :
       ((algSpec (.of R)).map (CommAlgCat.ofHom φ).op).left ≫ y.left
     rw [MulEquiv.apply_symm_apply, hg, algSpec_map_left_ofAlgHom, toSchemeHom_map,
       ← coe_schemeHomEquiv_apply, hW]
+    -- The subtype projection of ⟨y.left, Over.w y⟩ is y.left.
     rfl
 
 variable {α : Type*} [LinearOrder α] (w : Fin N → α) (hw : ∀ i j, w i < w j ↔ i ∉ S ∧ j ∈ S)
