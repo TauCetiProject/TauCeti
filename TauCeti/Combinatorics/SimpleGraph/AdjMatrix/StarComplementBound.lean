@@ -253,19 +253,43 @@ theorem rank_smul_one_sub_adjMatrix_sum {V W : Type*} [Finite V] [DecidableEq V]
 /-- A graph with no edge between `s` and `sᶜ` is the disjoint union of the induced graphs. -/
 theorem nonempty_iso_sum_induce_compl {V : Type*} (G : SimpleGraph V) (s : Set V)
     (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) : Nonempty (G ≃g G.induce s ⊕g G.induce sᶜ) := by
-  sorry
+  classical
+  refine ⟨(⟨Equiv.Set.sumCompl s, ?_⟩ : G.induce s ⊕g G.induce sᶜ ≃g G).symm⟩
+  rintro (⟨x, hx⟩ | ⟨x, hx⟩) (⟨y, hy⟩ | ⟨y, hy⟩)
+  · simp
+  · simpa using h x hx y hy
+  · simpa using fun hxy ↦ h y hy x hx hxy.symm
+  · simp
 
 /-- An isolated edge `ab` splits off as a copy of `K₂`. -/
 -- bp: deps nonempty_iso_sum_induce_compl
 theorem nonempty_iso_top_sum_induce_of_isolated_edge {V : Type*} (G : SimpleGraph V) {a b : V}
     (hab : G.Adj a b) (ha : ∀ x, G.Adj a x → x = b) (hb : ∀ x, G.Adj b x → x = a) :
     Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2)) ⊕g G.induce ({a, b}ᶜ : Set V)) := by
-  sorry
+  obtain ⟨e⟩ := G.nonempty_iso_sum_induce_compl {a, b} (by
+    rintro x (rfl | rfl) y hy hxy
+    · exact hy (.inr (ha y hxy))
+    · exact hy (.inl (hb y hxy)))
+  have hne := hab.ne
+  let f : Fin 2 → ({a, b} : Set V) := ![⟨a, .inl rfl⟩, ⟨b, .inr rfl⟩]
+  have hf : Function.Bijective f := by
+    refine ⟨fun i j hij ↦ ?_, ?_⟩
+    · fin_cases i <;> fin_cases j <;> simp_all [f, Subtype.ext_iff]
+    · rintro ⟨x, rfl | rfl⟩
+      exacts [⟨0, rfl⟩, ⟨1, rfl⟩]
+  let g : (⊤ : SimpleGraph (Fin 2)) ≃g G.induce ({a, b} : Set V) :=
+    ⟨Equiv.ofBijective f hf, by
+      intro i j
+      fin_cases i <;> fin_cases j <;> simp [f, hab, hab.symm]⟩
+  exact ⟨e.trans (g.symm.sumCongr .refl)⟩
 
 /-- A disjoint union with a graph on an empty vertex type is isomorphic to the first graph. -/
 theorem nonempty_sum_iso_of_isEmpty {V W : Type*} [IsEmpty W] (G : SimpleGraph V)
-    (H : SimpleGraph W) : Nonempty (G ⊕g H ≃g G) := by
-  sorry
+    (H : SimpleGraph W) : Nonempty (G ⊕g H ≃g G) :=
+  ⟨⟨Equiv.sumEmpty V W, by
+    rintro (a | a) (b | b)
+    · simp
+    all_goals exact isEmptyElim ‹W›⟩⟩
 
 /-- **The star complement bound** (rank form). For `θ ∉ {0, -1}` and `t = rk (θ I - A)`,
 `2 n ≤ t (t + 1)`, unless `θ = 1` and `G` is `K₂` or `K₂ ⊕ K₂`. -/
