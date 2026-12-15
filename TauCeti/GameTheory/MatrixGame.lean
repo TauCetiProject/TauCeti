@@ -37,8 +37,8 @@ and compact, so Sion's theorem `Sion.exists_isSaddlePointOn` gives von Neumann's
 
 ## References
 
-* J. Scambler, a formalization of von Neumann's minimax theorem for matrix games indexed by
-  `Fin m` and `Fin n`, proposed for Mathlib. The names and orientations of `Matrix.payoff`,
+* J. Scambler, Mathlib pull request 39393, a formalization of von Neumann's minimax theorem
+  for matrix games indexed by `Fin m` and `Fin n`. The names and orientations of `Matrix.payoff`,
   `Matrix.exists_saddle_point` and `Matrix.exists_mixedNash` follow it, with the index types
   generalized to arbitrary finite types.
 * J. von Neumann, *Zur Theorie der Gesellschaftsspiele*, Math. Ann. **100** (1928), 295–320,
