@@ -102,7 +102,7 @@ theorem comp_mul_twistedTranslate_mem_thetaSpace (h : IsIsogeny L L a N)
       ← im_hermitianForm, heq] using exists_im_hermitianForm_eq_intCast L ⟨_, hu⟩ l
 
 /-- Pulling back `2 • sigmaSignData M` along a degree-`N` isogeny `L → M` yields
-`(2 * N) • sigmaSignData L`, since `sigmaSign` squares to `1`. -/
+`(2 * N) • sigmaSignData L`. -/
 theorem pullback_two_nsmul_sigmaSignData (h : IsIsogeny L M a N) :
     (2 • sigmaSignData M).pullback _ h.mapsTo_lsmul = (2 * N) • sigmaSignData L := by
   apply AppellHumbertData.ext

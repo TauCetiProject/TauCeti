@@ -228,9 +228,9 @@ theorem taylorSeries_reducedSigma_eq_map (transport : IsSectionTransport L L' t 
   norm_num at h1
 
 /-- **Zero-preservation under section transport.** Under a section transport from `L` to `L'` along
-`σ` matching `z` with `u`, if `2 * t ∈ L.lattice` and `a Λ ⊆ Λ`, then an entire function `g` whose
-Taylor series at `0` is `σ` applied to that of `f ∈ Θ_m` vanishes at `σ(a) z` if and only if `f`
-vanishes at `a u`. -/
+`σ` matching `z` with `u`, if `2 * t ∈ L.lattice` and `a * L.lattice ⊆ L.lattice`, then an entire
+function `g` whose Taylor series at `0` is `σ` applied to that of a degree-`m` theta section `f`
+of `(L, t)` vanishes at `σ(a) z` if and only if `f` vanishes at `a u`. -/
 theorem apply_mul_eq_zero_iff (transport : IsSectionTransport L L' t t' σ z u μ)
     (h2t : 2 * t ∈ L.lattice) {a : ℂ} (ha : ∀ l ∈ L.lattice, a * l ∈ L.lattice) {m : ℕ}
     {f g : ℂ → ℂ}
@@ -266,7 +266,8 @@ theorem apply_mul_eq_zero_iff (transport : IsSectionTransport L L' t t' σ z u �
   simp [transport.ne_zero]
 
 /-- Under a section transport from `L` to `L'` along `σ` matching `z` with `u`, if
-`2 * t ∈ L.lattice` and `a Λ ⊆ Λ`, then `σ(a) z ∈ L'.lattice` if and only if `a u ∈ L.lattice`. -/
+`2 * t ∈ L.lattice` and `a * L.lattice ⊆ L.lattice`, then `σ(a) z ∈ L'.lattice` if and only if
+`a u ∈ L.lattice`. -/
 theorem mul_mem_lattice_iff (transport : IsSectionTransport L L' t t' σ z u μ)
     (h2t : 2 * t ∈ L.lattice) {a : ℂ} (ha : ∀ l ∈ L.lattice, a * l ∈ L.lattice) :
     σ a * z ∈ L'.lattice ↔ a * u ∈ L.lattice := by

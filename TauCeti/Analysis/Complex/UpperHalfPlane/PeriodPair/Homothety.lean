@@ -240,9 +240,7 @@ theorem leftOrder_lattice_eq_bot_iff :
     obtain ⟨m, hm⟩ := exists_intCast_eq_of_mem_leftOrder_lattice_of_im_eq_zero hα (h α hα)
     exact Algebra.mem_bot.mpr ⟨m, by simpa using hm⟩
 
-/-- Any ring endomorphism of `ℂ` preserves the multiplier order `L.lattice.leftOrder`: every
-multiplier satisfies a monic quadratic over `ℤ`, so its image is either itself or its trace
-conjugate `T - a`. -/
+/-- Any ring endomorphism of `ℂ` preserves the multiplier order `L.lattice.leftOrder`. -/
 theorem map_mem_leftOrder_lattice {σ : ℂ →+* ℂ} {a : ℂ} (ha : a ∈ L.lattice.leftOrder) :
     σ a ∈ L.lattice.leftOrder := by
   obtain ⟨T, N, hquad, -, -⟩ := L.exists_sq_sub_intCast_mul_add_intCast_eq_zero ha
