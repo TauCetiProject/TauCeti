@@ -10,15 +10,13 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 import Mathlib.Algebra.Homology.DerivedCategory.ShortExact
-import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Category.ModuleCat.Products
+import TauCeti.Algebra.Category.ModuleCat.Telescope
 import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
-import TauCeti.Algebra.Homology.ModuleCat.Telescope
 import TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution
 import TauCeti.Algebra.Homology.Single.Coproduct
-import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # The regular module generates the derived category under coproducts
@@ -27,7 +25,8 @@ The localizing closure of the regular module in degree zero is the whole unbound
 category of modules, for any ring and any choice of the small-Hom derived category. The proof
 uses the free cellular resolution `CochainComplex.kFlatResolution`. Its stages are built by
 attaching graded free complexes, and their colimit is obtained in the derived category from
-the short exact telescope sequence `HomologicalComplex.shortExact_telescopeShortComplex`.
+the telescope sequence `CategoryTheory.Functor.telescopeShortComplex`, which is short exact
+because it is so in each degree (`CategoryTheory.Functor.shortExact_map_telescopeShortComplex`).
 
 This is the localizing generation statement for the affine derived category, associated with
 the affine case of Stacks, Theorem 36.15.3 (Tag 09IS).
@@ -92,14 +91,16 @@ private lemma resolution_mem_localizingClosure (K : CochainComplex C ℤ) :
   let D := kFlatResolution.sequence (forget C ⋙ ModuleCat.free R).obj
     (ModuleCat.adj R).counit.app K
   let s := colimit.cocone D
-  let hs := shortExact_telescopeShortComplex D s (colimit.isColimit D)
-  have h := (P).prop_of_isColimit
-    (isColimitOfPreserves Q (coproductIsCoproduct (fun k : ULift.{u} ℕ ↦ D.obj k.down)))
+  have hs : (D.telescopeShortComplex s).ShortExact :=
+    shortExact_of_degreewise_shortExact _ fun i ↦
+      D.shortExact_map_telescopeShortComplex (colimit.isColimit D) (eval _ _ i)
+  have h := (P).prop_of_isColimit (isColimitOfPreserves Q
+      (Cofan.isColimitEquivOfEquiv (Equiv.ulift : ULift.{u} ℕ ≃ ℕ) _ (coproductIsCoproduct D.obj)))
     (fun k ↦ resolution_stage_mem_localizingClosure R K k.as.down)
   have h₃ := (P).ext_of_isTriangulatedClosed₃ (triangleOfSES hs) (triangleOfSES_distinguished hs)
-    ((P).prop_of_iso (Q.mapIso (eqToIso (telescopeShortComplex_X₁ D s).symm)) h)
-    ((P).prop_of_iso (Q.mapIso (eqToIso (telescopeShortComplex_X₂ D s).symm)) h)
-  exact (P).prop_of_iso (Q.mapIso (eqToIso (telescopeShortComplex_X₃ D s))) h₃
+    ((P).prop_of_iso (Q.mapIso (eqToIso (D.telescopeShortComplex_X₁ s).symm)) h)
+    ((P).prop_of_iso (Q.mapIso (eqToIso (D.telescopeShortComplex_X₂ s).symm)) h)
+  exact (P).prop_of_iso (Q.mapIso (eqToIso (D.telescopeShortComplex_X₃ s))) h₃
 
 /-- The localizing closure of the regular `R`-module in degree zero is the whole unbounded
 derived category, for every chosen model with Hom types in the universe of `R`. -/
