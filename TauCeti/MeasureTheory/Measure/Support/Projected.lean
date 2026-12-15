@@ -46,6 +46,20 @@ theorem mem_essentialLifts_iff {a : G} :
 /-- Essential lifts belong to the original set. -/
 theorem essentialLifts_subset : essentialLifts π ν M ⊆ M := fun _ h ↦ h.1
 
+/-- The essential lifts are closed relative to `M`. -/
+theorem inter_closure_essentialLifts_subset :
+    M ∩ closure (essentialLifts π ν M) ⊆ essentialLifts π ν M := by
+  rintro a ⟨ha, hc⟩
+  refine (mem_essentialLifts_iff π ν M).mpr ⟨ha, fun V hV ↦ ?_⟩
+  obtain ⟨b, hb, he⟩ := mem_closure_iff.mp hc (interior V) isOpen_interior
+    (mem_interior_iff_mem_nhds.mpr hV)
+  exact ((mem_essentialLifts_iff π ν M).mp he).2 V (mem_interior_iff_mem_nhds.mp hb)
+
+/-- The essential lifts of a closed set form a closed set. -/
+theorem isClosed_essentialLifts (hM : IsClosed M) : IsClosed (essentialLifts π ν M) :=
+  isClosed_of_closure_subset fun _ ha ↦ inter_closure_essentialLifts_subset π ν M
+    ⟨closure_minimal (essentialLifts_subset π ν M) hM ha, ha⟩
+
 /-- Almost every fiber contains only essential lifts in `M` if the exceptional
 set in the domain is Lindelöf. -/
 theorem ae_mem_essentialLifts_of_isLindelof (hL : IsLindelof (M \ essentialLifts π ν M)) :
