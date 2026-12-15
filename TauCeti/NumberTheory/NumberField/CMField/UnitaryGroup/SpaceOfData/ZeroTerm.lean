@@ -157,7 +157,7 @@ theorem zeroTerm_eq_zero_of_not_exists (h : ¬∃ L, D.HasZeroTermValues W μ θ
 
 /-- The core and the frame `k` are orthogonal, so their operators compose without a phase:
 `ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) = ϱ(x⁻¹ k b) ϱ(x⁻¹ ι x₀ y)`. -/
-private theorem dataHeisenbergRep_coreVec_add_kVec
+theorem dataHeisenbergRep_coreVec_add_kVec
     (y : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
     (f : W.spaceOfData s) :
     W.dataHeisenbergRep s (D.coreVec y + D.kVec b) f =
