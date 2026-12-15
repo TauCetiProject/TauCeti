@@ -38,15 +38,15 @@ namespace FreeGroup
 
 /-- **Uniqueness of the trace on the reduced C⋆-algebra of a free group** on a type of generators
 with two distinct elements, of arbitrary cardinality. Let `λ_g` be the left-regular unitaries on
-`ℓ²(FreeGroup ι)`, pinned by their coordinate law `(λ_g ξ)(h) = ξ(g⁻¹ h)`. On the norm closure of
-the ⋆-algebra they generate, every continuous linear functional `φ` with `φ 1 = 1` and
-`φ (a b) = φ (b a)` is the canonical trace `x ↦ ⟪δ_1, x δ_1⟫`. -/
+`ℓ²(FreeGroup ι)`, pinned by their coordinate law `(λ_g ξ)(h) = ξ(g⁻¹ h)`. On the C⋆-algebra
+`TauCeti.generatedCStarAlgebra lam` they generate, every continuous linear functional `φ` with
+`φ 1 = 1` and `φ (a b) = φ (b a)` is the canonical trace `x ↦ ⟪δ_1, x δ_1⟫`. -/
 theorem apply_eq_inner_of_trace {𝕜 ι : Type*} [RCLike 𝕜] [DecidableEq ι] (a b : ι) (hab : a ≠ b)
     (lam : FreeGroup ι → (ℓ²(FreeGroup ι, 𝕜) →L[𝕜] ℓ²(FreeGroup ι, 𝕜)))
     (hlam : ∀ g ξ h, (lam g ξ) h = ξ (g⁻¹ * h))
-    (φ : (StarAlgebra.adjoin 𝕜 (Set.range lam)).topologicalClosure →L[𝕜] 𝕜)
+    (φ : TauCeti.generatedCStarAlgebra lam →L[𝕜] 𝕜)
     (hone : φ 1 = 1) (htrace : ∀ x y, φ (x * y) = φ (y * x))
-    (x : (StarAlgebra.adjoin 𝕜 (Set.range lam)).topologicalClosure) :
+    (x : TauCeti.generatedCStarAlgebra lam) :
     φ x = ⟪lp.single 2 (1 : FreeGroup ι) (1 : 𝕜),
       (x : ℓ²(FreeGroup ι, 𝕜) →L[𝕜] ℓ²(FreeGroup ι, 𝕜))
         (lp.single 2 (1 : FreeGroup ι) (1 : 𝕜))⟫_𝕜 := by

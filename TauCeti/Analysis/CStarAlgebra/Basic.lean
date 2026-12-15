@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.Topology.MetricSpace.ProperSpace
 
@@ -33,6 +34,7 @@ finite-dimensional real or complex inner product space are compact.
 * `CStarRing.norm_unitary_conj`: unitary conjugation preserves the norm in a C⋆-ring.
 * `CStarRing.norm_unitary_conj_sub`: unitary conjugation preserves the norm of a difference in a
   C⋆-ring.
+* `CStarRing.norm_average_unitary_conj_le`: an average of unitary conjugates is a contraction.
 * `CStarRing.norm_inv_norm_sq_smul_star_mul_self`: normalizing `x⋆ x` by `‖x‖ ^ 2` gives an
   element of norm `1`.
 * `CStarRing.isCompact_unitary`: the unitary elements of a proper C⋆-ring form a compact set.
@@ -76,6 +78,18 @@ theorem norm_unitary_conj (u : unitary E) (x : E) :
 theorem norm_unitary_conj_sub (u : unitary E) (x y : E) :
     ‖(u : E) * x * star (u : E) - (u : E) * y * star (u : E)‖ = ‖x - y‖ := by
   rw [← sub_mul, ← mul_sub, norm_unitary_conj]
+
+/-- In a C⋆-ring, an average of unitary conjugates is a contraction: it has norm at most `‖x‖`. -/
+theorem norm_average_unitary_conj_le {𝕜 ι : Type*} [RCLike 𝕜] [NormedAlgebra 𝕜 E] (x : E)
+    (U : ι → unitary E) (s : Finset ι) :
+    ‖(s.card : 𝕜)⁻¹ • ∑ i ∈ s, (U i : E) * x * star (U i : E)‖ ≤ ‖x‖ := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  have hc : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
+  rw [norm_smul, norm_inv, RCLike.norm_natCast, inv_mul_le_iff₀ hc]
+  calc ‖∑ i ∈ s, (U i : E) * x * star (U i : E)‖
+      ≤ ∑ i ∈ s, ‖(U i : E) * x * star (U i : E)‖ := norm_sum_le _ _
+    _ = s.card * ‖x‖ := by simp only [norm_unitary_conj, Finset.sum_const, nsmul_eq_mul]
 
 /-- Normalizing `x⋆ x` by `‖x‖ ^ 2` gives an element of norm `1`. -/
 theorem norm_inv_norm_sq_smul_star_mul_self [NormedSpace ℝ E] {x : E} (hx : x ≠ 0) :
