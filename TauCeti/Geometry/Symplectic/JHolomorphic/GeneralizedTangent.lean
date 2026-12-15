@@ -60,9 +60,10 @@ in the preferred charts. It is `0` at the regular points and positive at the cri
 (`TauCeti.criticalPointOrder_eq_zero_iff`). On a compact connected Riemann surface the critical
 points are finitely many, and their orders add up to the total order
 `Z(du) = Σ_x ord(du; x)` (`TauCeti.totalCriticalPointOrder I u`), which vanishes exactly when `u`
-is an immersion (`TauCeti.totalCriticalPointOrder_eq_zero_iff`). For an integrable structure the
-order is the order of vanishing of the complex derivative
-(`TauCeti.leadingOrder_fderiv_eq_analyticOrderNatAt_deriv`). These are the integers in the degree
+is an immersion (`TauCeti.totalCriticalPointOrder_eq_zero_iff`). In holomorphic coordinates, for a
+holomorphic map `f : ℂ → W`, the leading order of `df` at `a` is the classical order of vanishing
+of `f'` at `a` (`TauCeti.leadingOrder_fderiv_eq_analyticOrderNatAt_deriv`). These are the integers
+in the degree
 `χ(Σ) + Z(du)` of `T_u` and in the index `D(u) - 2 Z(du)` of the normal Cauchy–Riemann operator
 (Wendl, §3.3).
 
@@ -96,7 +97,8 @@ under biholomorphisms of the source (`TauCeti.criticalPointOrder_comp_diffeomorp
   line.
 * `TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`: the fibres have smooth local
   frames of size two in the pullback of the tangent bundle.
-* `TauCeti.criticalPointOrder_eq_of_fderiv_eq`: the order of a point is the exponent of a
+* `TauCeti.criticalPointOrder_eq_of_fderiv_eq`,
+  `TauCeti.criticalPointOrder_eq_of_fderiv_eq_of_ball`: the order of a point is the exponent of a
   factorization of the derivative in charts.
 * `TauCeti.criticalPointOrder_eq_zero_of_mfderiv_ne_zero`,
   `TauCeti.criticalPointOrder_eq_zero_of_eventuallyConst`: regular points, and points near which
@@ -276,31 +278,22 @@ theorem criticalPointOrder_eq_of_fderiv_eq (hF : ContinuousAt F (extChartAt 𝓘
     criticalPointOrder I u x₀ = k :=
   leadingOrder_eq hF hF₀ hfac
 
-variable [IsManifold 𝓘(ℝ, ℂ) 1 S] [IsManifold I 1 N]
-
-omit [IsManifold 𝓘(ℝ, ℂ) 1 S] [IsManifold I 1 N] in
-/-- If the derivative of the coordinate expression `g` of a `C¹` curve `u` in the preferred charts
-at `x₀` and `u x₀` factors as `dg_z = F z ∘ (z - a) ^ k` on a ball about the chart image `a` of
-`x₀`, with `F` injective there, then `g` has this derivative at every point near `a`. -/
-private theorem eventually_hasFDerivAt_writtenInExtChartAt (hu : ContMDiffAt 𝓘(ℝ, ℂ) I 1 u x₀)
-    (hr : 0 < r) (hinj : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r, Injective (F z))
+/-- Ball form of `TauCeti.criticalPointOrder_eq_of_fderiv_eq`: at the centre `x₀`, the order of
+`x₀` as a critical point is the exponent `k` of any factorization `dg_z = F z ∘ (z - a) ^ k` of the
+derivative of the coordinate expression `g` of `u` on a ball about the chart image `a` of `x₀`,
+with `F` continuous and injective there. -/
+theorem criticalPointOrder_eq_of_fderiv_eq_of_ball (hr : 0 < r)
+    (hF : ContinuousOn F (ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r))
+    (hinj : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r, Injective (F z))
     (hfac : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
       fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u) z =
         F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k)) :
-    ∀ᶠ z in 𝓝 (extChartAt 𝓘(ℝ, ℂ) x₀ x₀), HasFDerivAt (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u)
-      (F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k)) z := by
-  filter_upwards [ball_mem_nhds _ hr] with z hz
-  rw [← hfac z hz]
-  refine DifferentiableAt.hasFDerivAt ?_
-  rcases eq_or_ne z (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) with rfl | hza
-  · -- At the centre, `g` is differentiable because `u` is.
-    exact (hu.mdifferentiableAt one_ne_zero).differentiableAt_writtenInExtChartAt
-  · -- Elsewhere the derivative `F z ∘ (z - a) ^ k` is nonzero, so `g` is differentiable.
-    by_contra hd
-    have h0 := hfac z hz
-    rw [fderiv_zero_of_not_differentiableAt hd, eq_comm,
-      comp_lsmul_eq_zero_iff _ (pow_ne_zero _ (sub_ne_zero.2 hza))] at h0
-    exact ne_zero_of_injective (hinj z hz) h0
+    criticalPointOrder I u x₀ = k :=
+  criticalPointOrder_eq_of_fderiv_eq (hF.continuousAt (ball_mem_nhds _ hr))
+    (ne_zero_of_injective (hinj _ (mem_ball_self hr)))
+    (eventually_of_mem (nhdsWithin_le_nhds (ball_mem_nhds _ hr)) hfac)
+
+variable [IsManifold 𝓘(ℝ, ℂ) 1 S] [IsManifold I 1 N]
 
 /-- **The generalized tangent space read in a chart.** Let the derivative of the coordinate
 expression `g` of a `C¹` curve `u` in the preferred charts at `x₀` and `u x₀` factor as
@@ -513,8 +506,7 @@ theorem criticalPointOrder_pos_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
     · rw [pow_zero, comp_lsmul_eq_zero_iff _ one_ne_zero]
       exact iff_of_false (lt_irrefl 0) hF₀
     · exact iff_of_true k.succ_pos (by ext; simp)
-  rw [criticalPointOrder_eq_of_fderiv_eq (hF.continuousOn.continuousAt (ball_mem_nhds _ hr)) hF₀
-      (eventually_of_mem (nhdsWithin_le_nhds (ball_mem_nhds _ hr)) hfac),
+  rw [criticalPointOrder_eq_of_fderiv_eq_of_ball hr hF.continuousOn hinj hfac,
     ← (hu.mdifferentiableAt (by simp)).fderiv_writtenInExtChartAt, hfac _ (mem_ball_self hr),
     sub_self]
   exact hk
@@ -573,8 +565,7 @@ theorem criticalPointOrder_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
   have hFc := hF.continuousOn.continuousAt (ball_mem_nhds _ hr)
   have hF₀ : F (extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x)) ≠ 0 :=
     ne_zero_of_injective (hinj _ (mem_ball_self hr))
-  rw [criticalPointOrder_eq_of_fderiv_eq hFc hF₀
-    (eventually_of_mem (nhdsWithin_le_nhds (ball_mem_nhds _ hr)) hfac)]
+  rw [criticalPointOrder_eq_of_fderiv_eq_of_ball hr hF.continuousOn hinj hfac]
   -- Near `c x`, the coordinate expression of `u ∘ φ` is `g ∘ τ`, for the chart representative
   -- `τ` of `φ`, which vanishes to order `e` at `c x` after recentring.
   set τ : ℂ → ℂ := fun z ↦ c' (φ (c.symm z))
@@ -589,10 +580,18 @@ theorem criticalPointOrder_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
     filter_upwards [hcont.eventually (c'.open_source.mem_nhds (mem_chart_source ℂ (φ x)))]
       with z hz
     simp [τ, c, c', writtenInExtChartAt, c'.left_inv hz]
+  -- On the coordinate domain of `u` the expression `g` is smooth, so it has the derivative
+  -- `F z ∘ (z - a) ^ k` near `a`.
+  obtain ⟨hΩ, hxΩ, hcd, -⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt hu (φ x)
+  have hg : ∀ᶠ z in 𝓝 (extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x)),
+      HasFDerivAt (writtenInExtChartAt 𝓘(ℝ, ℂ) I (φ x) u)
+        (F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x)) ^ k)) z := by
+    filter_upwards [ball_mem_nhds _ hr, hΩ.mem_nhds hxΩ] with z hz hzΩ
+    rw [← hfac z hz]
+    exact ((hcd.differentiableOn (by simp) z hzΩ).differentiableAt (hΩ.mem_nhds hzΩ)).hasFDerivAt
   rw [criticalPointOrder_def, show extChartAt 𝓘(ℝ, ℂ) x x = c x by simp [c],
     leadingOrder_congr (heq.fderiv.filter_mono nhdsWithin_le_nhds),
-    leadingOrder_fderiv_comp_of_analyticOrderAt (eventually_hasFDerivAt_writtenInExtChartAt
-      ((hu (φ x)).of_le (by simp)) hr hinj hfac) hFc hF₀ he he₀]
+    leadingOrder_fderiv_comp_of_analyticOrderAt hg hFc hF₀ he he₀]
 
 /-- **Invariance of the order under reparametrization.** Composing a nonconstant smooth
 pseudoholomorphic curve on a connected Riemann surface with a map of Riemann surfaces that is

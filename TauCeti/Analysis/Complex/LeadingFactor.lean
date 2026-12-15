@@ -41,8 +41,7 @@ by a branch point of multiplicity `e` has order `(e - 1) + e * k`.
 For a holomorphic map `f : ℂ → W` into a complex normed space, the derivative is
 `df_z w = w • f' z`, and a factorization `f' z = (z - a) ^ n • g z` with `g a ≠ 0` is one of `df`.
 So the leading order of `df` at `a` is the order of vanishing of `f'` at `a`
-(`TauCeti.leadingOrder_fderiv_eq_analyticOrderNatAt_deriv`): for an integrable complex structure the
-order of a critical point is the classical one.
+(`TauCeti.leadingOrder_fderiv_eq_analyticOrderNatAt_deriv`).
 
 ## References
 
@@ -184,8 +183,7 @@ theorem leadingOrder_fderiv_comp_of_analyticOrderAt {u : ℂ → V} {F : ℂ →
 /-- **The leading order of the derivative of a holomorphic map.** Let `f : ℂ → W`, a map into a
 complex Banach space, be analytic at `a`. Then the leading order at `a` of the real derivative of
 `f` is the order of vanishing of its complex derivative `f'` at `a`; both are `0` when `f'`
-vanishes identically near `a`. In particular the order of a critical point of a holomorphic curve
-is the classical one. -/
+vanishes identically near `a`. -/
 theorem leadingOrder_fderiv_eq_analyticOrderNatAt_deriv {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℂ W] [CompleteSpace W] {f : ℂ → W} {a : ℂ} (hf : AnalyticAt ℂ f a) :
     leadingOrder (fderiv ℝ f) a = analyticOrderNatAt (deriv f) a := by
