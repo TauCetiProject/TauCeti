@@ -21,33 +21,34 @@ import TauCeti.Probability.Moments.SubGaussian.Matrix
 /-!
 # The operator norm of the GOE and GUE and exponential tightness of the largest eigenvalue
 
-For an array `g` of independent coordinates, sub-Gaussian with variance proxy `K²` (for instance
-standard Gaussian ones, with `K = 1`), the matrix
-`TauCeti.Probability.gaussianEnsemble β N g` (the GOE for `β = 1`, the GUE otherwise) has
-Euclidean operator norm of order one with exponentially high probability at speed `N`:
-`P(‖H‖ > 32 K (2 + s)) ≤ 4 exp (-N s²)` for every `s ≥ 0`, and its mean is bounded uniformly in
-`N`. Consequently its largest eigenvalue is
+For an array `g` of independent coordinates, sub-Gaussian with variance proxy `K²`, the matrix
+`TauCeti.Probability.gaussianEnsemble β N g` has Euclidean operator norm of order one with
+exponentially high probability at speed `N`: `P(‖H‖ > 32 K (2 + s)) ≤ 4 exp (-N s²)` for every
+`s ≥ 0`, and its mean is bounded uniformly in `N`. Consequently its largest eigenvalue is
 exponentially tight at speed `N`: for every level `L` it leaves a compact interval with probability
-at most `exp (-L N)` for large `N`. This is the exponential tightness required by the
-largest-eigenvalue large deviation principle (Anderson–Guionnet–Zeitouni, Theorem 2.6.6), whose
-rate `TauCeti.Probability.gaussianLargestEigenvalueRate β` grows quadratically.
+at most `exp (-L N)` for large `N`. When the coordinates are independent standard Gaussians
+(`K = 1`), the matrix is the GOE for `β = 1` and the GUE otherwise, and this is the exponential
+tightness required by the largest-eigenvalue large deviation principle
+(Anderson–Guionnet–Zeitouni, Theorem 2.6.6), whose rate
+`TauCeti.Probability.gaussianLargestEigenvalueRate` with parameter `1` for the GOE and `2` for the
+GUE grows quadratically.
 
-The proof writes `√N H = W + Wᵀ` for the GOE and `√N H = (X + Xᴴ) / √2` with `X = W + I V` for
-the GUE, where the real upper-triangular matrix `W` carries the coordinates `g (i, j)`, `i < j`,
+The proof writes `√N H = W + Wᵀ` for `β = 1` and `√N H = (X + Xᴴ) / √2` with `X = W + I V`
+otherwise, where the real upper-triangular matrix `W` carries the coordinates `g (i, j)`, `i < j`,
 and `g (i, i) / √2`, and the real strictly upper-triangular matrix `V` carries the coordinates
-`g (j, i)`, `i < j`. These two real triangular matrices have independent `K²`-sub-Gaussian (or
-zero) entries, so the sub-Gaussian
-net bound `ProbabilityTheory.iIndepFun.measureReal_matrix_l2_opNorm_gt_le` (Vershynin, Theorem
+`g (j, i)`, `i < j`. The entries of these two real triangular matrices are coordinates of `g`
+times weights of absolute value at most `1`, so the sub-Gaussian net bound
+`ProbabilityTheory.iIndepFun.measureReal_weighted_matrix_l2_opNorm_gt_le` (Vershynin, Theorem
 4.4.5) bounds their norms by `8 K (2 √N + t)` outside probability `2 exp (-t²)`.
 
 ## Main results
 
-* `TauCeti.Probability.measureReal_lt_l2_opNorm_gaussianEnsemble_le`: the operator-norm tail
-  `P(32 K (2 + s) < ‖gaussianEnsemble β N G‖) ≤ 4 exp (-N s²)`.
-* `TauCeti.Probability.integral_l2_opNorm_gaussianEnsemble_le`: the mean operator norm is at most
-  `K (64 + 64 √(π / N))`.
-* `TauCeti.Probability.measureReal_lt_abs_iSup_eigenvalues_gaussianEnsemble_le`: the same tail
-  for the absolute value of the largest eigenvalue.
+* `ProbabilityTheory.iIndepFun.measureReal_lt_l2_opNorm_gaussianEnsemble_le`: the operator-norm
+  tail `P(32 K (2 + s) < ‖gaussianEnsemble β N G‖) ≤ 4 exp (-N s²)`.
+* `ProbabilityTheory.iIndepFun.integral_l2_opNorm_gaussianEnsemble_le`: the mean operator norm is
+  at most `K (64 + 64 √(π / N))`.
+* `ProbabilityTheory.iIndepFun.measureReal_lt_abs_iSup_eigenvalues_gaussianEnsemble_le`: the same
+  tail for the absolute value of the largest eigenvalue.
 * `TauCeti.Probability.isExponentiallyTight_map_iSup_eigenvalues_gaussianEnsemble`: the laws of
   the largest eigenvalues of `gaussianEnsemble β (n + 1)` are exponentially tight at inverse speed
   `(n + 1)⁻¹`.
@@ -81,6 +82,22 @@ private def upperPart (g : Fin n × Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ 
 private def lowerPart (g : Fin n × Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   fun i j ↦ if i < j then g (j, i) else 0
 
+/-- The upper-triangular part as a weighted array: its `(i, j)` entry is `g (i, j)` times the
+weight `1`, `(√2)⁻¹` or `0`. -/
+private theorem upperPart_eq_of (g : Fin n × Fin n → ℝ) : upperPart g = Matrix.of fun i j ↦
+    (if i < j then 1 else if i = j then (√2)⁻¹ else 0) * g (id (i, j)) := by
+  ext i j
+  simp only [upperPart, of_apply, id]
+  split_ifs <;> simp
+
+/-- The strictly upper-triangular part as a weighted, reindexed array: its `(i, j)` entry is
+`g (j, i)` times the weight `1` or `0`. -/
+private theorem lowerPart_eq_of (g : Fin n × Fin n → ℝ) : lowerPart g = Matrix.of fun i j ↦
+    (if i < j then 1 else 0) * g (Prod.swap (i, j)) := by
+  ext i j
+  simp only [lowerPart, of_apply, Prod.swap_prod_mk]
+  split_ifs <;> simp
+
 /-- The GOE matrix is `(W + Wᵀ) / √N` for the upper-triangular part `W`. -/
 private theorem gaussianEnsemble_one_eq (g : Fin n × Fin n → ℝ) :
     gaussianEnsemble 1 n g =
@@ -107,28 +124,22 @@ private theorem gaussianEnsemble_eq_of_ne_one (hβ : β ≠ 1) (g : Fin n × Fin
   rw [gaussianEnsemble_apply, Matrix.smul_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul]
   simp only [hβ, ite_false]
   congr 1
+  -- Expand `X + Xᴴ` entrywise once; each case then evaluates the two triangular parts.
+  simp only [conjTranspose_add, conjTranspose_smul, RCLike.star_def, Complex.conj_I, neg_smul,
+    Matrix.add_apply, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul, conjTranspose_apply,
+    map_apply, Complex.conj_ofReal]
   rcases lt_trichotomy i j with h | rfl | h
-  · simp only [h.ne, h, ite_false, ite_true]
-    simp only [conjTranspose_add, conjTranspose_smul, RCLike.star_def, Complex.conj_I, neg_smul,
-      Matrix.add_apply, map_apply, upperPart, h, ↓reduceIte, Matrix.smul_apply, lowerPart,
-      smul_eq_mul, conjTranspose_apply, h.not_gt, h.ne', Complex.ofReal_zero, star_zero,
-      Matrix.neg_apply, mul_zero, neg_zero, add_zero]
+  · simp only [upperPart, lowerPart, h, h.ne, h.ne', h.not_gt, ite_true, ite_false,
+      Complex.ofReal_zero, mul_zero, neg_zero, add_zero]
     field_simp
-  · simp only [ite_true]
-    simp only [conjTranspose_add, conjTranspose_smul, RCLike.star_def, Complex.conj_I, neg_smul,
-      Matrix.add_apply, map_apply, upperPart, lt_self_iff_false, ↓reduceIte, Complex.ofReal_mul,
-      Complex.ofReal_inv, Matrix.smul_apply, lowerPart, Complex.ofReal_zero, smul_eq_mul, mul_zero,
-      add_zero, conjTranspose_apply, star_mul', star_inv₀, Complex.conj_ofReal, Matrix.neg_apply,
-      star_zero, neg_zero]
+  · simp only [upperPart, lowerPart, lt_irrefl, ite_true, ite_false, Complex.ofReal_mul,
+      Complex.ofReal_inv, Complex.ofReal_zero, mul_zero, neg_zero, add_zero]
     field_simp
     rw [← Complex.ofReal_pow, Real.sq_sqrt zero_le_two]
     push_cast
     ring
-  · simp only [h.ne', h.not_gt, ite_false]
-    simp only [conjTranspose_add, conjTranspose_smul, RCLike.star_def, Complex.conj_I, neg_smul,
-      Matrix.add_apply, map_apply, upperPart, h.not_gt, ↓reduceIte, h.ne', Complex.ofReal_zero,
-      Matrix.smul_apply, lowerPart, smul_eq_mul, mul_zero, add_zero, conjTranspose_apply, h,
-      Complex.conj_ofReal, Matrix.neg_apply, zero_add]
+  · simp only [upperPart, lowerPart, h, h.ne', h.not_gt, ite_true, ite_false,
+      Complex.ofReal_zero, mul_zero, zero_add]
     field_simp
     ring
 
@@ -168,64 +179,38 @@ private theorem l2_opNorm_gaussianEnsemble_le (β : ℕ) (g : Fin n × Fin n →
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- The norm tail of a triangular part: for `G` with independent `K²`-sub-Gaussian coordinates,
-each entry is a coordinate times a factor of absolute value at most `1`. -/
-private theorem measureReal_lt_l2_opNorm_part_le {G : Ω → Fin n × Fin n → ℝ} {K : ℝ≥0}
-    (hind : iIndepFun (fun p ω ↦ G ω p) P)
-    (hsub : ∀ p, HasSubgaussianMGF (fun ω ↦ G ω p) (K ^ 2) P)
-    {σ : Fin n × Fin n → Fin n × Fin n} (hσ : σ.Injective) (c : Fin n × Fin n → ℝ)
-    (hc : ∀ p, |c p| ≤ 1) {s : ℝ} (hs : 0 ≤ s) :
-    P.real {ω | 8 * K * √(n : ℝ) * (2 + s) <
-        ‖(Matrix.of fun i j ↦ c (i, j) * G ω (σ (i, j)))‖} ≤
-      2 * exp (-(n * s ^ 2)) := by
-  have hindA : iIndepFun (fun p : Fin n × Fin n ↦ fun ω ↦
-      (Matrix.of fun i j ↦ c (i, j) * G ω (σ (i, j))) p.1 p.2) P :=
-    (hind.precomp hσ).comp (fun p x ↦ c p * x) fun p ↦ measurable_const.mul measurable_id
-  have hsubA : ∀ i j, HasSubgaussianMGF
-      (fun ω ↦ (Matrix.of fun i j ↦ c (i, j) * G ω (σ (i, j))) i j) (K ^ 2) P := by
-    intro i j
-    refine ((hsub (σ (i, j))).const_mul (c (i, j))).mono (mul_le_of_le_one_left (by positivity) ?_)
-    have hc2 : c (i, j) ^ 2 ≤ 1 := by nlinarith [abs_le.1 (hc (i, j))]
-    exact hc2
-  have : IsProbabilityMeasure P := hind.isProbabilityMeasure
-  have h := hindA.measureReal_matrix_l2_opNorm_gt_le hsubA (t := s * √(n : ℝ)) (by positivity)
-  rw [Fintype.card_fin, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at h
-  convert h using 4
-  · ring_nf
-  · ring
-
 /-- **The operator norm of the GOE and GUE is of order one with exponentially high probability.**
 If the array `G` has independent coordinates, each sub-Gaussian with variance proxy `K²` (for
 instance standard Gaussian with `K = 1`, by `ProbabilityTheory.HasLaw.hasSubgaussianMGF`), then for
 every `s ≥ 0` the Euclidean operator norm of `gaussianEnsemble β N G` exceeds `32 K (2 + s)` with
 probability at most `4 exp (-N s²)`. The constants are not optimal: for standard Gaussian
 coordinates the norm tends to `2`. -/
-theorem measureReal_lt_l2_opNorm_gaussianEnsemble_le {G : Ω → Fin n × Fin n → ℝ} {K : ℝ≥0}
-    (hind : iIndepFun (fun p ω ↦ G ω p) P)
+theorem _root_.ProbabilityTheory.iIndepFun.measureReal_lt_l2_opNorm_gaussianEnsemble_le
+    {G : Ω → Fin n × Fin n → ℝ} {K : ℝ≥0} (hind : iIndepFun (fun p ω ↦ G ω p) P)
     (hsub : ∀ p, HasSubgaussianMGF (fun ω ↦ G ω p) (K ^ 2) P) {s : ℝ} (hs : 0 ≤ s) :
     P.real {ω | 32 * K * (2 + s) < ‖gaussianEnsemble β n (G ω)‖} ≤ 4 * exp (-(n * s ^ 2)) := by
   have : IsProbabilityMeasure P := hind.isProbabilityMeasure
-  -- Both triangular parts are matrices `c (i, j) * G (σ (i, j))` with `|c| ≤ 1`.
-  have hup (g : Fin n × Fin n → ℝ) : upperPart g = Matrix.of fun i j ↦
-      (if i < j then 1 else if i = j then (√2)⁻¹ else 0) * g (id (i, j)) := by
-    ext i j
-    simp only [upperPart, of_apply, id]
-    split_ifs <;> simp
-  have hlow (g : Fin n × Fin n → ℝ) : lowerPart g = Matrix.of fun i j ↦
-      (if i < j then 1 else 0) * g (Prod.swap (i, j)) := by
-    ext i j
-    simp only [lowerPart, of_apply, Prod.swap_prod_mk]
-    split_ifs <;> simp
-  have hU := measureReal_lt_l2_opNorm_part_le hind hsub (σ := id) Function.injective_id
+  -- Both triangular parts are matrices `c (i, j) * G (σ (i, j))` with `|c| ≤ 1`, whose norms
+  -- exceed `r = 8 K (√N + √N + s √N)` with probability at most `2 exp (-N s²)`.
+  set r : ℝ := 8 * K * √(n : ℝ) * (2 + s)
+  have hr : 8 * K * (√(Fintype.card (Fin n) : ℝ) + √(Fintype.card (Fin n) : ℝ) +
+      s * √(n : ℝ)) = r := by
+    rw [Fintype.card_fin]
+    ring
+  have ht : (s * √(n : ℝ)) ^ 2 = n * s ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_comm]
+  have hU := hind.measureReal_weighted_matrix_l2_opNorm_gt_le hsub (σ := id)
+    Function.injective_id
     (fun p : Fin n × Fin n ↦ if p.1 < p.2 then 1 else if p.1 = p.2 then (√2)⁻¹ else 0)
     (fun p ↦ by
       have h2 : (√2 : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 one_le_two)
-      split_ifs <;> simp [abs_of_nonneg, h2]) hs
-  have hV := measureReal_lt_l2_opNorm_part_le hind hsub Prod.swap_injective
-    (fun p : Fin n × Fin n ↦ if p.1 < p.2 then 1 else 0) (fun p ↦ by split_ifs <;> simp) hs
-  simp only [← hup, ← hlow] at hU hV
+      split_ifs <;> simp [abs_of_nonneg, h2]) (by positivity : 0 ≤ s * √(n : ℝ))
+  have hV := hind.measureReal_weighted_matrix_l2_opNorm_gt_le hsub Prod.swap_injective
+    (fun p : Fin n × Fin n ↦ if p.1 < p.2 then 1 else 0) (fun p ↦ by split_ifs <;> simp)
+    (by positivity : 0 ≤ s * √(n : ℝ))
+  rw [hr, ht] at hU hV
+  simp only [← upperPart_eq_of, ← lowerPart_eq_of] at hU hV
   -- Outside both tail events the bound `‖H‖ ≤ 2 / √N (‖W‖ + ‖V‖)` gives `‖H‖ ≤ 32 K (2 + s)`.
-  set r : ℝ := 8 * K * √(n : ℝ) * (2 + s)
   have hsub : {ω | 32 * K * (2 + s) < ‖gaussianEnsemble β n (G ω)‖} ⊆
       {ω | r < ‖upperPart (G ω)‖} ∪ {ω | r < ‖lowerPart (G ω)‖} := by
     intro ω hω
@@ -253,15 +238,12 @@ theorem measureReal_lt_l2_opNorm_gaussianEnsemble_le {G : Ω → Fin n × Fin n 
 the Gaussian tail `4 exp (-N t²)`, so it is integrable with mean at most `2 √(π / N)`. -/
 private theorem integrable_excess_and_integral_le {G : Ω → Fin n × Fin n → ℝ} {K : ℝ≥0}
     (hind : iIndepFun (fun p ω ↦ G ω p) P)
-    (hsub : ∀ p, HasSubgaussianMGF (fun ω ↦ G ω p) (K ^ 2) P) (hK : K ≠ 0) (hn : 0 < n) :
+    (hsub : ∀ p, HasSubgaussianMGF (fun ω ↦ G ω p) (K ^ 2) P) (hK32 : (0 : ℝ) < 32 * K)
+    (hXm : AEMeasurable (fun ω ↦ ‖gaussianEnsemble β n (G ω)‖) P) (hn : 0 < n) :
     Integrable (fun ω ↦ max (‖gaussianEnsemble β n (G ω)‖ / (32 * K) - 2) 0) P ∧
       ∫ ω, max (‖gaussianEnsemble β n (G ω)‖ / (32 * K) - 2) 0 ∂P ≤ 2 * √(π / n) := by
   have : IsProbabilityMeasure P := hind.isProbabilityMeasure
-  have hK32 : (0 : ℝ) < 32 * K := by have := pos_iff_ne_zero.2 hK; positivity
-  have hGm : AEMeasurable G P := AEMeasurable.of_eval fun p ↦ (hsub p).aemeasurable
   set X : Ω → ℝ := fun ω ↦ ‖gaussianEnsemble β n (G ω)‖
-  have hXm : AEMeasurable X P :=
-    (continuous_norm.comp continuous_gaussianEnsemble).measurable.comp_aemeasurable hGm
   set Y : Ω → ℝ := fun ω ↦ max (X ω / (32 * K) - 2) 0
   have hYm : AEMeasurable Y P := ((hXm.div_const _).sub_const 2).max aemeasurable_const
   have hY0 : 0 ≤ᵐ[P] Y := ae_of_all _ fun _ ↦ le_max_right _ _
@@ -286,7 +268,7 @@ private theorem integrable_excess_and_integral_le {G : Ω → Fin n × Fin n →
             _ ≤ ENNReal.ofReal (4 * exp (-n * t ^ 2)) := by
                 refine ENNReal.ofReal_le_ofReal ?_
                 rw [neg_mul]
-                exact measureReal_lt_l2_opNorm_gaussianEnsemble_le hind hsub ht.le
+                exact hind.measureReal_lt_l2_opNorm_gaussianEnsemble_le hsub ht.le
       _ = ENNReal.ofReal (∫ t in Set.Ioi 0, 4 * exp (-n * t ^ 2)) :=
           (ofReal_integral_eq_lintegral_ofReal hgauss.integrableOn
             (ae_of_all _ fun _ ↦ by positivity)).symm
@@ -305,10 +287,11 @@ private theorem integrable_excess_and_integral_le {G : Ω → Fin n × Fin n →
 /-- **The mean operator norm of the GOE and GUE is bounded.** If the array `G` has independent
 coordinates, each sub-Gaussian with variance proxy `K²`, the Euclidean operator norm of
 `gaussianEnsemble β N G` has mean at most `K (64 + 64 √(π / N))`, uniformly bounded in `N`. The
-proof integrates the tail `TauCeti.Probability.measureReal_lt_l2_opNorm_gaussianEnsemble_le`
-(layer-cake formula), which also shows that the norm is integrable. -/
-theorem integral_l2_opNorm_gaussianEnsemble_le {G : Ω → Fin n × Fin n → ℝ} {K : ℝ≥0}
-    (hind : iIndepFun (fun p ω ↦ G ω p) P)
+proof integrates the tail
+`ProbabilityTheory.iIndepFun.measureReal_lt_l2_opNorm_gaussianEnsemble_le` (layer-cake formula),
+which also shows that the norm is integrable. -/
+theorem _root_.ProbabilityTheory.iIndepFun.integral_l2_opNorm_gaussianEnsemble_le
+    {G : Ω → Fin n × Fin n → ℝ} {K : ℝ≥0} (hind : iIndepFun (fun p ω ↦ G ω p) P)
     (hsub : ∀ p, HasSubgaussianMGF (fun ω ↦ G ω p) (K ^ 2) P) :
     ∫ ω, ‖gaussianEnsemble β n (G ω)‖ ∂P ≤ K * (64 + 64 * √(π / n)) := by
   have : IsProbabilityMeasure P := hind.isProbabilityMeasure
@@ -330,16 +313,16 @@ theorem integral_l2_opNorm_gaussianEnsemble_le {G : Ω → Fin n × Fin n → �
     simp only [h0, integral_zero]
     positivity
   have hK32 : (0 : ℝ) < 32 * K := by have := pos_iff_ne_zero.2 hK; positivity
-  have hGm : AEMeasurable G P := AEMeasurable.of_eval fun p ↦ (hsub p).aemeasurable
+  have hXm : AEMeasurable (fun ω ↦ ‖gaussianEnsemble β n (G ω)‖) P :=
+    (continuous_norm.comp continuous_gaussianEnsemble).measurable.comp_aemeasurable
+      (AEMeasurable.of_eval fun p ↦ (hsub p).aemeasurable)
+  obtain ⟨hYi, hYint⟩ := integrable_excess_and_integral_le hind hsub hK32 hXm hn
   set X : Ω → ℝ := fun ω ↦ ‖gaussianEnsemble β n (G ω)‖
-  have hXm : AEMeasurable X P :=
-    (continuous_norm.comp continuous_gaussianEnsemble).measurable.comp_aemeasurable hGm
   set Y : Ω → ℝ := fun ω ↦ max (X ω / (32 * K) - 2) 0
   have hXY (ω : Ω) : X ω ≤ 64 * K + 32 * K * Y ω := by
     have h := (div_le_iff₀ hK32).1 (sub_le_iff_le_add.1 (le_max_left (X ω / (32 * K) - 2) 0))
     simp only [Y]
     linarith
-  obtain ⟨hYi, hYint⟩ := integrable_excess_and_integral_le (β := β) hind hsub hK hn
   have hbound : Integrable (fun ω ↦ 64 * K + 32 * K * Y ω) P :=
     (integrable_const _).add (hYi.const_mul _)
   have hXi : Integrable X P :=
@@ -356,20 +339,20 @@ theorem integral_l2_opNorm_gaussianEnsemble_le {G : Ω → Fin n × Fin n → �
 coordinates, each sub-Gaussian with variance proxy `K²`, then for every `s ≥ 0` the largest
 eigenvalue of `gaussianEnsemble β N G` has absolute value larger than `32 K (2 + s)` with
 probability at most `4 exp (-N s²)`. -/
-theorem measureReal_lt_abs_iSup_eigenvalues_gaussianEnsemble_le
-    {G : Ω → Fin (n + 1) × Fin (n + 1) → ℝ} {K : ℝ≥0} (hind : iIndepFun (fun p ω ↦ G ω p) P)
+theorem _root_.ProbabilityTheory.iIndepFun.measureReal_lt_abs_iSup_eigenvalues_gaussianEnsemble_le
+    {G : Ω → Fin n × Fin n → ℝ} {K : ℝ≥0} (hind : iIndepFun (fun p ω ↦ G ω p) P)
     (hsub : ∀ p, HasSubgaussianMGF (fun ω ↦ G ω p) (K ^ 2) P) {s : ℝ} (hs : 0 ≤ s) :
     P.real {ω | 32 * K * (2 + s) <
-        |⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G ω)).eigenvalues i|} ≤
-      4 * exp (-((n + 1 : ℕ) * s ^ 2)) := by
+        |⨆ i, (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i|} ≤
+      4 * exp (-(n * s ^ 2)) := by
   have hsub' : {ω | 32 * K * (2 + s) <
-      |⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G ω)).eigenvalues i|} ⊆
-      {ω | 32 * K * (2 + s) < ‖gaussianEnsemble β (n + 1) (G ω)‖} :=
+      |⨆ i, (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i|} ⊆
+      {ω | 32 * K * (2 + s) < ‖gaussianEnsemble β n (G ω)‖} :=
     fun ω hω ↦ lt_of_lt_of_le hω
-      (isHermitian_gaussianEnsemble β (n + 1) (G ω)).abs_iSup_eigenvalues_le_l2_opNorm
+      (isHermitian_gaussianEnsemble β n (G ω)).abs_iSup_eigenvalues_le_l2_opNorm
   have : IsProbabilityMeasure P := hind.isProbabilityMeasure
   exact (measureReal_mono hsub' (measure_ne_top _ _)).trans
-    (measureReal_lt_l2_opNorm_gaussianEnsemble_le hind hsub hs)
+    (hind.measureReal_lt_l2_opNorm_gaussianEnsemble_le hsub hs)
 
 /-- The law of the largest eigenvalue leaves `[-32 K (2 + s), 32 K (2 + s)]` with probability at
 most `4 exp (-N s²)`, written with the inverse speed `N⁻¹` of
@@ -386,16 +369,11 @@ private theorem map_iSup_eigenvalues_gaussianEnsemble_compl_Icc_le
     measurable_iSup_eigenvalues_gaussianEnsemble.comp_aemeasurable
       (AEMeasurable.of_eval fun p ↦ (hsub p).aemeasurable)
   rw [Measure.map_apply_of_aemeasurable hmeas measurableSet_Icc.compl]
-  have hreal := measureReal_lt_abs_iSup_eigenvalues_gaussianEnsemble_le (β := β) hind hsub hs
+  have hreal := hind.measureReal_lt_abs_iSup_eigenvalues_gaussianEnsemble_le (β := β) hsub hs
   have hpre : (fun ω ↦ ⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G ω)).eigenvalues i) ⁻¹'
       (Set.Icc (-(32 * K * (2 + s))) (32 * K * (2 + s)))ᶜ ⊆ {ω | 32 * K * (2 + s) <
-        |⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G ω)).eigenvalues i|} := by
-    intro ω hω
-    simp only [Set.mem_preimage, Set.mem_compl_iff, Set.mem_Icc, not_and_or, not_le] at hω
-    simp only [Set.mem_ofPred_eq, lt_abs]
-    rcases hω with h | h
-    · exact .inr (by linarith)
-    · exact .inl h
+        |⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G ω)).eigenvalues i|} :=
+    fun ω hω ↦ lt_of_not_ge fun h ↦ hω (abs_le.mp h)
   calc P _ ≤ P {ω | 32 * K * (2 + s) <
         |⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G ω)).eigenvalues i|} :=
         measure_mono hpre

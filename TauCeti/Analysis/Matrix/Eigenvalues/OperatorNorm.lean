@@ -173,15 +173,9 @@ theorem IsHermitian.abs_iSup_eigenvalues_le_l2_opNorm {A : Matrix n n 𝕜}
   rcases isEmpty_or_nonempty n with hn | hn
   · rw [Real.iSup_of_isEmpty, abs_zero]
     exact norm_nonneg _
-  obtain ⟨i₀⟩ := id hn
-  rw [hA.l2_opNorm_eq_norm_eigenvalues]
-  have hle (i : n) : |hA.eigenvalues i| ≤ ‖hA.eigenvalues‖ := by
-    simpa only [Real.norm_eq_abs] using norm_le_pi_norm hA.eigenvalues i
-  rw [abs_le]
-  constructor
-  · calc -‖hA.eigenvalues‖ ≤ hA.eigenvalues i₀ := neg_le_of_abs_le (hle i₀)
-      _ ≤ ⨆ i, hA.eigenvalues i := le_ciSup (Set.finite_range _).bddAbove i₀
-  · exact ciSup_le fun i ↦ (le_abs_self _).trans (hle i)
+  obtain ⟨i, hi⟩ := Finite.ciSup_mem hA.eigenvalues
+  rw [← hi, ← Real.norm_eq_abs, hA.l2_opNorm_eq_norm_eigenvalues]
+  exact norm_le_pi_norm _ i
 
 /-- For a Hermitian matrix, the `2*k`-th power of the Euclidean operator norm is bounded by the
 real trace of its `2*k`-th power. The dimension must be nonempty only for `k = 0`, where the
