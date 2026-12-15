@@ -80,8 +80,9 @@ private lemma card_filter_le_add_eq_sum {N : ℕ} {S : Finset (Fin (N + 1))}
   rw [Fin.card_filter_eq_sum_card_filter_cons]
   simp_rw [Finset.card_filter_eq_ite_add_card_filter_succ S, hZ, ← add_assoc]
 
-/-- At most a proportion `p` of the first draws make an event `Q` occur on the constant outcome,
-if `Q` depends only on the first draw. -/
+/-- If at most a proportion `p` of the first draws `a` make an event `Q` occur on
+`Function.update ω 0 a`, for each fixed `ω`, and `Q` depends only on the first draw, then the
+same bound holds for the constant outcomes `fun _ => a`. -/
 private lemma card_filter_const_le {N : ℕ} {Q : (Fin (N + 1) → α) → Prop} [DecidablePred Q]
     {p : ℝ} (h0 : ∀ ω, Q ω ↔ Q fun _ => ω 0)
     (hp : ∀ ω, (#{a | Q (Function.update ω 0 a)} : ℝ) ≤ p * Fintype.card α) :
