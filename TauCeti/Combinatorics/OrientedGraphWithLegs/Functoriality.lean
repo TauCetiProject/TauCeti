@@ -129,6 +129,12 @@ theorem compactlySupportedCoboundary_comp_lcomapDomain :
     map_src?, map_tgt?]
   cases G.src? e <;> cases G.tgt? e <;> simp
 
+/-- Pointwise form of `compactlySupportedCoboundary_comp_lcomapDomain`. -/
+theorem compactlySupportedCoboundary_lcomapDomain (c : G'.Vertex →₀ M) :
+    G.compactlySupportedCoboundary R M h (lcomapDomain R M f.vertex c) =
+      lcomapDomain R M f.edge (G'.compactlySupportedCoboundary R M h' c) :=
+  LinearMap.congr_fun (compactlySupportedCoboundary_comp_lcomapDomain f R M h h') c
+
 /-- Pullback of degree-zero compactly supported cohomology along a proper morphism. -/
 noncomputable def H0cMap : G'.H0c R M h' →ₗ[R] G.H0c R M h :=
   (lcomapDomain R M f.vertex).restrict fun c hc ↦ by
@@ -220,12 +226,16 @@ theorem dualCoboundary_mapDomain (φ : G.Edge → M) :
   -- Both sides are pairings with the basis cochain at `v'`. The pushforward is the transpose of
   -- the pullback, the dual coboundaries are minus the transposes of the compactly supported
   -- coboundaries, and these commute with the pullback.
-  rw [dualCoboundary_apply_eq_neg_linearCombination, linearCombination_mapDomain,
-    ← LinearMap.comp_apply (lcomapDomain ℤ ℤ f.edge),
-    ← compactlySupportedCoboundary_comp_lcomapDomain f ℤ ℤ h h', LinearMap.comp_apply,
-    ← LinearMap.comp_apply (Finsupp.linearCombination ℤ φ),
-    linearCombination_comp_compactlySupportedCoboundary, LinearMap.neg_apply, neg_neg,
-    ← linearCombination_mapDomain, Finsupp.linearCombination_single, one_smul]
+  calc G'.dualCoboundary ℤ M h' (mapDomain f.edge φ) v'
+      _ = -Finsupp.linearCombination ℤ φ
+            (lcomapDomain ℤ ℤ f.edge (G'.compactlySupportedCoboundary ℤ ℤ h' (.single v' 1))) := by
+        rw [dualCoboundary_apply_eq_neg_linearCombination, linearCombination_mapDomain]
+      _ = -Finsupp.linearCombination ℤ φ
+            (G.compactlySupportedCoboundary ℤ ℤ h (lcomapDomain ℤ ℤ f.vertex (.single v' 1))) := by
+        rw [compactlySupportedCoboundary_lcomapDomain f ℤ ℤ h h']
+      _ = mapDomain f.vertex (G.dualCoboundary ℤ M h φ) v' := by
+        rw [linearCombination_compactlySupportedCoboundary, neg_neg, ← linearCombination_mapDomain,
+          Finsupp.linearCombination_single, one_smul]
 
 /-- Pushforward of the dual of compactly supported first cohomology along a proper morphism: an
 edge cochain with zero divergence is sent to the cochain whose value at an edge of `G'` is the sum

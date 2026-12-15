@@ -55,6 +55,7 @@ theorem lcomapDomain_apply (c : β →₀ M) (a : α) : lcomapDomain R M f c a =
   simp [lcomapDomain]
 
 /-- Pulling back along the identity is the identity. -/
+@[simp]
 theorem lcomapDomain_id : lcomapDomain R M (_root_.id : α → α) = LinearMap.id := by
   ext c a
   simp

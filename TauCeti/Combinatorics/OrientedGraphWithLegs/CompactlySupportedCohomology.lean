@@ -277,14 +277,22 @@ theorem linearCombination_comp_compactlySupportedCoboundary (φ : G.Edge → M) 
     zero_smul, smul_sub, smul_ite, smul_zero, neg_sub]
 
 variable (R h) in
+/-- Pointwise form of `linearCombination_comp_compactlySupportedCoboundary`: pairing `φ` with the
+coboundary of `c` is minus pairing the dual coboundary of `φ` with `c`. -/
+theorem linearCombination_compactlySupportedCoboundary (φ : G.Edge → M) (c : G.Vertex →₀ R) :
+    Finsupp.linearCombination R φ (G.compactlySupportedCoboundary R R h c) =
+      -Finsupp.linearCombination R (G.dualCoboundary R M h φ) c :=
+  LinearMap.congr_fun (G.linearCombination_comp_compactlySupportedCoboundary R M h φ) c
+
+variable (R h) in
 /-- The value of the dual coboundary of `φ` at `v` is minus the pairing of `φ` with the coboundary
 of the basis vertex cochain at `v`. -/
 theorem dualCoboundary_apply_eq_neg_linearCombination (φ : G.Edge → M) (v : G.Vertex) :
     G.dualCoboundary R M h φ v =
       -Finsupp.linearCombination R φ
         (G.compactlySupportedCoboundary R R h (Finsupp.single v 1)) := by
-  rw [← LinearMap.comp_apply, linearCombination_comp_compactlySupportedCoboundary,
-    LinearMap.neg_apply, Finsupp.linearCombination_single, one_smul, neg_neg]
+  rw [linearCombination_compactlySupportedCoboundary, Finsupp.linearCombination_single, one_smul,
+    neg_neg]
 
 end Duality
 

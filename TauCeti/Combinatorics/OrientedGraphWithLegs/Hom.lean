@@ -90,7 +90,6 @@ theorem mem_compactEdges_iff {e : G.Edge} : f.edge e ∈ G'.compactEdges ↔ e �
   simp [mem_compactEdges_iff_isSome]
 
 /-- The map on relatively compact edges induced by a morphism. -/
-@[expose]
 def compactEdge (e : G.compactEdges) : G'.compactEdges :=
   ⟨f.edge e, f.mem_compactEdges_iff.mpr e.property⟩
 
@@ -115,7 +114,6 @@ theorem tgt_compactEdge (e : G.compactEdges) : G'.tgt (f.compactEdge e) = f.vert
   exact h
 
 /-- The map on legs induced by a morphism. -/
-@[expose]
 def leg (e : (↑G.compactEdgesᶜ : Type v₁)) : (↑G'.compactEdgesᶜ : Type v₂) :=
   ⟨f.edge e, fun h ↦ e.property (f.mem_compactEdges_iff.mp h)⟩
 
