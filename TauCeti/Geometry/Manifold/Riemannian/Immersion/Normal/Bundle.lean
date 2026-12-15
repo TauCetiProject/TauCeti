@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
@@ -225,11 +226,12 @@ theorem exists_orthonormalBasis_coe_eq_option_elim
     · simpa [real_inner_comm] using hνd j
     · simp [hνd]
     · simp [hg, orthonormal_iff_ite.1 b.orthonormal]
-  have hcard : Fintype.card (Option ι) = finrank ℝ (TangentSpace J (f x)) := by
+  have hcard : finrank ℝ (TangentSpace J (f x)) = Fintype.card (Option ι) := by
     rw [Fintype.card_option, ← finrank_eq_card_basis b.toBasis, finrank_tangentSpace,
       finrank_tangentSpace, hr]
-  exact ⟨(basisOfOrthonormalOfCardEqFinrank he hcard).toOrthonormalBasis (by simpa using he),
-    by simp⟩
+  have : FiniteDimensional ℝ (TangentSpace J (f x)) :=
+    Module.finite_of_finrank_pos (by rw [hcard]; exact Fintype.card_pos)
+  exact Orthonormal.exists_orthonormalBasis_coe_eq hcard he
 
 section OrthogonalProjection
 
