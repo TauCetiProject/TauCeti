@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -57,6 +58,18 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   `f` is.
 * `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
   `GL n (A × B) ≃* GL n A × GL n B` and its inverse are continuous.
+* `Matrix.GeneralLinearGroup.eventually_eq_one_of_retract`: a matrix representation that is a
+  retract of one that is eventually trivial on a neighborhood of `1` in `H'` is eventually trivial
+  on a neighborhood of `1` in `H`.
+
+## Provenance
+
+`Matrix.GeneralLinearGroup.eventually_eq_one_of_retract` is adapted and generalized from the
+away-from-`ℓ` clause of `New.GaloisRep.isFiniteTypeAt_of_retract` in
+`src/Lib/GaloisRep/Main/LocalConditions.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), stated over any `[Semiring R]`, `[MulOne G]`,
+`[MulOne G']`, and arbitrary sets `H`, `H'`.
 -/
 
 public section
@@ -223,6 +236,29 @@ theorem transposeContinuousMulEquiv_symm_apply (g : (GL n A)ᵐᵒᵖ) :
   rfl
 
 end Transpose
+
+/-- **Retract transfer of eventual triviality near `1`.** If `φ : G' →* G` is an open map,
+`S ∈ 𝓝 1`, `P' * P = 1`, `r' g * P = P * r (φ g)` on `S`, and `r'` is eventually `1` on `H'` near
+`1` where `φ g ∈ H → g ∈ H'`, then `r` is eventually `1` on `H` near `1`. -/
+theorem eventually_eq_one_of_retract {R G G' m m' : Type*} [Semiring R]
+    [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m']
+    [MulOne G] [MulOne G'] [TopologicalSpace G] [TopologicalSpace G']
+    {φ : G' →* G} (hφ_open : IsOpenMap φ)
+    {r : G →* (Matrix m m R)ˣ} {r' : G' →* (Matrix m' m' R)ˣ}
+    {P : Matrix m' m R} {P' : Matrix m m' R}
+    (hP : P' * P = 1) {S : Set G'} (hS : S ∈ nhds (1 : G'))
+    (hcomm : ∀ g ∈ S, (r' g).val * P = P * (r (φ g)).val)
+    {H : Set G} {H' : Set G'} (hH : ∀ g : G', φ g ∈ H → g ∈ H')
+    (hr' : ∀ᶠ g in nhds (1 : G'), g ∈ H' → r' g = 1) :
+    ∀ᶠ s in nhds (1 : G), s ∈ H → r s = 1 := by
+  have hmem : φ '' (S ∩ {g | g ∈ H' → r' g = 1}) ∈ nhds (1 : G) := by
+    simpa only [map_one] using hφ_open.image_mem_nhds (Filter.inter_mem hS hr')
+  refine Filter.mem_of_superset hmem ?_
+  rintro s ⟨g, ⟨hgS, hrg⟩, rfl⟩ hsH
+  have h1 : (r' g).val = 1 := by rw [hrg (hH g hsH), Units.val_one]
+  refine Units.ext <| Matrix.mul_right_injective_of_mul_eq_one hP ?_
+  dsimp only
+  rw [← hcomm g hgS, h1, Matrix.one_mul, Units.val_one, Matrix.mul_one]
 
 end Matrix.GeneralLinearGroup
 
