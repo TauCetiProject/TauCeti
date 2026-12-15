@@ -12,6 +12,7 @@ import Mathlib.Algebra.GCDMonoid.FinsetLemmas
 import TauCeti.Analysis.PSeries
 import TauCeti.Data.Nat.Factorization.FilterPowDvd
 import TauCeti.NumberTheory.ArithmeticFunction.RepeatedFactors
+import TauCeti.NumberTheory.ArithmeticProbability.Patterns
 
 /-!
 # Exponential and fixed moments of the repeated-factor excess
@@ -81,23 +82,6 @@ private lemma sum_insert_zero_Icc_two_ite (N : ℕ) (g h : ℕ → ℝ) (h0 : h 
   refine sum_congr rfl fun j hj => ?_
   simp [show j ≠ 0 by have := (mem_Icc.1 hj).1; omega]
 
-/-- For a set `P` of primes and exponents `x p`, the probability that every `p ^ x p` divides the
-sample is at most `∏_{p ∈ P} 1 / p ^ x p`, since these prime powers are pairwise coprime. -/
-private lemma inv_add_one_mul_sum_range_ite_forall_pow_dvd_le {P : Finset ℕ}
-    (hP : ∀ p ∈ P, p.Prime) (m : ℕ) (x : P → ℕ) :
-    (m + 1 : ℝ)⁻¹ * ∑ k ∈ range (m + 1),
-        (if ∀ i ∈ (univ : Finset P), (i : ℕ) ^ x i ∣ k + 1 then (1 : ℝ) else 0) ≤
-      ∏ i : P, (((i : ℕ) : ℝ) ^ x i)⁻¹ := by
-  have hcop : Set.Pairwise (univ : Finset P) (Nat.Coprime.onFun fun i : P => (i : ℕ) ^ x i) :=
-    fun i _ j _ hij =>
-      Nat.coprime_pow_primes _ _ (hP i i.property) (hP j j.property) (Subtype.coe_injective.ne hij)
-  simp_rw [← Finset.lcm_dvd_iff]
-  rw [sum_range_ite_dvd_add_one, inv_mul_eq_div, ← empiricalMeasure_add_one_real_dvd,
-    Finset.lcm_eq_prod hcop]
-  refine (empiricalMeasure_add_one_real_dvd_le_inv m _).trans_eq ?_
-  rw [Nat.cast_prod, ← prod_inv_distrib]
-  simp
-
 /-- **Finite Euler bound for the excess exponential.** For `a ≥ 1`, under the uniform probability
 measure on `{1, ..., N}`, the mean of `a ^ (Ω n - ω n)` (natural subtraction) is at most
 `∏_{p ≤ N prime} (1 + ∑_{2 ≤ j ≤ N} (a - 1) a ^ (j - 2) / p ^ j)`. -/
@@ -112,8 +96,7 @@ theorem integral_empiricalMeasure_add_one_pow_cardFactors_sub_cardDistinctFactor
   have hw0 (j : ℕ) : 0 ≤ w j := by
     simp only [hw]
     split_ifs
-    · exact zero_le_one
-    · exact mul_nonneg (sub_nonneg.2 ha) (pow_nonneg (by linarith) _)
+    exacts [zero_le_one, mul_nonneg (sub_nonneg.2 ha) (pow_nonneg (by linarith) _)]
   have hP (p : ℕ) (hp : p ∈ P) : p.Prime := Nat.prime_of_mem_primesLE hp
   -- multiply out the local geometric expansions at a sampled integer `n = k + 1 ≤ N`
   have hexp (k : ℕ) (hk : k ∈ range (m + 1)) : a ^ (Ω (k + 1) - ω (k + 1)) =
@@ -142,8 +125,15 @@ theorem integral_empiricalMeasure_add_one_pow_cardFactors_sub_cardDistinctFactor
     _ ≤ ∑ x ∈ Fintype.piFinset (fun _ : P => S), ∏ i : P, w (x i) * (((i : ℕ) : ℝ) ^ x i)⁻¹ := by
         refine sum_le_sum fun x _ => ?_
         rw [prod_mul_distrib]
-        exact mul_le_mul_of_nonneg_left
-          (inv_add_one_mul_sum_range_ite_forall_pow_dvd_le hP m x) (prod_nonneg fun i _ => hw0 _)
+        refine mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun i _ => hw0 _)
+        simp_rw [← Finset.lcm_dvd_iff]
+        rw [sum_range_ite_dvd_add_one, inv_mul_eq_div, ← empiricalMeasure_add_one_real_dvd]
+        simp_rw [Finset.lcm_dvd_iff]
+        -- powers of distinct primes are pairwise coprime
+        refine (empiricalMeasure_add_one_real_forall_dvd_le_prod_inv
+          (d := fun i : P => (i : ℕ) ^ x i) (fun i _ j _ hij => Nat.coprime_pow_primes _ _
+            (hP i i.property) (hP j j.property) (Subtype.coe_injective.ne hij)) m).trans_eq
+              (by simp)
     _ = ∏ p ∈ P, (1 + ∑ j ∈ Icc 2 (m + 1), (a - 1) * a ^ (j - 2) / (p : ℝ) ^ j) := by
         rw [← prod_univ_sum (fun _ : P => S) fun (i : P) j => w j * (((i : ℕ) : ℝ) ^ j)⁻¹]
         refine (prod_coe_sort P fun p : ℕ => ∑ j ∈ S, w j * ((p : ℝ) ^ j)⁻¹).trans
