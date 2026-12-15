@@ -333,16 +333,17 @@ theorem sternBrocot_append_false_lt (w v : List Bool) :
 
 /-! ### Every positive rational occurs exactly once -/
 
-/-- The descent towards a rational `q` strictly between the bounds `((a, b), (c, d))` of `w`, by
-induction on a bound `n` for `U + V`, where `U = b * num q - a * den q` and
-`V = c * den q - d * num q` are both positive. If `U = V`, the value of `w` is `q`; if `U < V`
-the left child has `(U, V - U)`, and if `U > V` the right child has `(U - V, V)`. -/
+/-- Let `((a, b), (c, d))` be the bounds of `w`. If `U = b * num q - a * den q` and
+`V = c * den q - d * num q` are positive and `U + V ≤ n`, then some node of the subtree of `w`
+has value `q`. -/
 private theorem exists_sternBrocot_append_eq_of_le (q : ℚ) (n : ℕ) : ∀ w : List Bool,
     0 < ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den →
     0 < ((sternBrocotBounds w).2.1 : ℤ) * q.den - (sternBrocotBounds w).2.2 * q.num →
     ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den +
         ((sternBrocotBounds w).2.1 * q.den - (sternBrocotBounds w).2.2 * q.num) ≤ n →
     ∃ v, sternBrocot (w ++ v) = q := by
+  -- Induct on the bound `n` for `U + V`. If `U = V`, the value of `w` is `q`; if `U < V` the
+  -- left child has `(U, V - U)`, and if `U > V` the right child has `(U - V, V)`.
   induction n with
   | zero =>
     intro w hU hV hn
@@ -422,9 +423,10 @@ theorem range_sternBrocot : Set.range sternBrocot = Set.Ioi 0 := by
   simpa using exists_sternBrocot_append_eq_iff (w := []) (q := q)
 
 /-- **Every positive rational occurs only once in the Stern–Brocot tree.** Distinct paths have
-distinct values: two paths either diverge, and then their values are separated by the value at
-the node where they diverge, or one lies in a subtree of the other. -/
+distinct values. -/
 theorem sternBrocot_injective : Function.Injective sternBrocot := by
+  -- Two paths either diverge, and then their values are separated by the value at the node where
+  -- they diverge, or one lies in a subtree of the other.
   -- Induct on the path `w`, generalising over a common prefix `u`.
   suffices h : ∀ w u w' : List Bool, sternBrocot (u ++ w) = sternBrocot (u ++ w') → w = w' from
     fun w w' hw => h w [] w' hw
