@@ -48,6 +48,11 @@ Here `K = 1 / (1 - 2 ^ (1 - (α + β)))`.
   2007, Theorem 1.16.
 * P. K. Friz and N. B. Victoir, *Multidimensional Stochastic Processes as Rough Paths*, Cambridge
   University Press, 2010, Theorem 6.8.
+* The Lean project CKMA (https://github.com/bjbraams/lean-CKMA, Apache 2.0),
+  `CKMA/Analysis/RoughPath/Sewing.lean`: the defect bound `norm_youngIncrement_defect_le_control`
+  and `youngIntegral_control` follow `TauCeti.norm_youngIncrement_defect_le` and
+  `TauCeti.youngIntegral_holder` in `TauCeti.Analysis.RoughPath.YoungIntegral.Basic`, which were
+  adapted from it.
 -/
 
 public section
