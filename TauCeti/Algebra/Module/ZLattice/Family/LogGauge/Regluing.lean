@@ -338,7 +338,6 @@ theorem t2Space_torusFamilyLogTransform :
     (coe_torusFamilyProjection_torusFamilyLogGaugeDiffeomorph P l hr.le hP hinj hfree)
     (fun y hy ↦ ⟨y, hy, rfl⟩) hε
     ((isProperMap_torusFamilyProjection P (fun l ↦ (hP l).continuous) hinj).isCompact_preimage hK)
-    hιinj.injOn
 
 /-- **The logarithmic transform replaces the central fibre.** Outside the open piece
 `M \ ι(Y₀)`, the logarithmic transform consists exactly of the central fibre `{t = 0}` of the

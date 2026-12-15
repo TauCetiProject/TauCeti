@@ -34,7 +34,7 @@ of `M \ C` must not be limits of the same identified pairs. A radius function ru
 (`TauCeti.isClosed_graphOn_regluingPartialDiffeomorph`, `TauCeti.t2Space_regluing`). Suppose
 `p : Y → B` and `p_Q : Q → B` are continuous maps to a metric space with `p ∘ G = p_Q`, that `p_Q`
 takes the value `b₀` off `V`, that `ι` sends the zeros `p⁻¹(b₀)` into `C`, and that some closed
-sublevel `{dist (p y) b₀ ≤ ε}` is compact, with `ι` injective on it. Then points of `Q` near
+sublevel `{dist (p y) b₀ ≤ ε}` is compact. Then points of `Q` near
 `Q \ V` are identified only with points of `M` near the compact set `ι(p⁻¹(b₀)) ⊆ C`, which lies
 outside `M \ C`, and the glued space is Hausdorff when `M` and `Q` are. For a family of tori over
 a disc, `p` is the projection to the disc, `b₀ = 0`, and the compactness of the sublevels is the
@@ -163,13 +163,13 @@ theorem coe_regluingPartialDiffeomorph_symm_apply {y : Y} (hy : y ∈ U) :
 /-- **The regluing map has closed graph.** Let `p : Y → B` and `p_Q : Q → B` be continuous maps to
 a metric space with `p (G q) = p_Q q` on `V`, such that `p_Q` takes the value `b₀` off `V` and `ι`
 sends the zeros of `p` into `C`. If `M` is Hausdorff, `ι` is continuous, and some closed sublevel
-`{dist (p y) b₀ ≤ ε}`, `ε > 0`, is compact with `ι` injective on it, then the graph of the regluing
-map on its source `V` is closed in `Q × (M \ C)`. -/
+`{dist (p y) b₀ ≤ ε}`, `ε > 0`, is compact, then the graph of the regluing map on its source `V`
+is closed in `Q × (M \ C)`. -/
 theorem isClosed_graphOn_regluingPartialDiffeomorph [T2Space M] (hιc : Continuous ι)
     {B : Type*} [MetricSpace B] {b₀ : B} {p : Y → B} (hp : Continuous p) {pQ : Q → B}
     (hpQ : Continuous pQ) (hV : ∀ q ∉ V, pQ q = b₀) (hG : ∀ q : V, p (G q) = pQ q)
     (hYC : ∀ y, p y = b₀ → ι y ∈ C) {ε : ℝ} (hε : 0 < ε)
-    (hK : IsCompact (p ⁻¹' closedBall b₀ ε)) (hιK : InjOn ι (p ⁻¹' closedBall b₀ ε)) :
+    (hK : IsCompact (p ⁻¹' closedBall b₀ ε)) :
     IsClosed ((regluingPartialDiffeomorph hι hιinj G C hUC).source.graphOn
       (regluingPartialDiffeomorph hι hιinj G C hUC)) := by
   set e := regluingPartialDiffeomorph hι hιinj G C hUC
@@ -191,7 +191,7 @@ theorem isClosed_graphOn_regluingPartialDiffeomorph [T2Space M] (hιc : Continuo
     exact disjoint_left.1 hW (hgraph.2 ▸ hq'W₁) hx'W₂
   · -- Off `V`, `p_Q q = b₀`. Near `q` the identified points of `M` lie in the image of a small
     -- compact sublevel of `p`, which is closed and misses `x`.
-    obtain ⟨δ, hδ, hδε, hxδ⟩ := exists_notMem_image_preimage_closedBall hYC hε hιK x.property
+    obtain ⟨δ, hδ, hδε, hxδ⟩ := exists_notMem_image_preimage_closedBall hp hιc hYC hε hK x.property
     have hKδ : IsClosed (ι '' (p ⁻¹' closedBall b₀ δ)) :=
       ((hK.of_isClosed_subset (isClosed_closedBall.preimage hp)
         (preimage_mono (closedBall_subset_closedBall hδε))).image hιc).isClosed
@@ -212,10 +212,10 @@ theorem t2Space_regluing [T2Space M] [T2Space Q] (hιc : Continuous ι)
     {B : Type*} [MetricSpace B] {b₀ : B} {p : Y → B} (hp : Continuous p) {pQ : Q → B}
     (hpQ : Continuous pQ) (hV : ∀ q ∉ V, pQ q = b₀) (hG : ∀ q : V, p (G q) = pQ q)
     (hYC : ∀ y, p y = b₀ → ι y ∈ C) {ε : ℝ} (hε : 0 < ε)
-    (hK : IsCompact (p ⁻¹' closedBall b₀ ε)) (hιK : InjOn ι (p ⁻¹' closedBall b₀ ε)) :
+    (hK : IsCompact (p ⁻¹' closedBall b₀ ε)) :
     T2Space (regluingPartialDiffeomorph hι hιinj G C hUC
       |>.toOpenPartialHomeomorph.glueData.toGlueData.glued) :=
   OpenPartialHomeomorph.t2Space_glueData
-    (isClosed_graphOn_regluingPartialDiffeomorph hι hιinj G C hUC hιc hp hpQ hV hG hYC hε hK hιK)
+    (isClosed_graphOn_regluingPartialDiffeomorph hι hιinj G C hUC hιc hp hpQ hV hG hYC hε hK)
 
 end TauCeti
