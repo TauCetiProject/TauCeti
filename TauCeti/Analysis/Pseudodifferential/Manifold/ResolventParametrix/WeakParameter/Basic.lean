@@ -459,7 +459,7 @@ private theorem exists_norm_chartReading_one_sub_mul_le
             (e.cutoffPushforwardSchwartz he φ u)) (Symbol.contDiff_quantizeSchwartzValue _ _)))‖ ≤
         C * ‖chartReading hc Φ s u‖ := by
   obtain ⟨κs, χ₂s, hκc, hχ₂c, hκχ₂, hκs, hχ₂φ⟩ :=
-    OpenPartialHomeomorph.exists_disjoint_tsupport_schwartzMap (θ := θ) hχφ
+    TestFunction.exists_disjoint_tsupport_schwartzMap (θ := θ) hχφ
   set K : ℕ := ⌈t - s + m⌉₊
   have hb := Symbol.hasCompactSpatialSupport_ofSpatial_smul_id (V := ℂ) hχ₂c
   -- In the chart, `(1 - χ) θ Op(A(r)) = Op(R_K(κ A(r), χ₂))` on the inputs `φ (u ∘ e⁻¹)`.

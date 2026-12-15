@@ -68,7 +68,9 @@ def kFunctional (t : ℝ) (u : C.SumSpace) : ℝ :=
 
 variable {C} {s t : ℝ} {u v : C.SumSpace}
 
-private lemma nonempty_decomposition (u : C.SumSpace) :
+/-- Every element `u` of the sum space has a decomposition `u = x₀ + x₁`, so the infima over
+decompositions defining `K(t, u)` and similar functionals range over a nonempty type. -/
+lemma nonempty_decomposition (u : C.SumSpace) :
     Nonempty {x : X₀ × X₁ // C.fstToSum x.1 + C.sndToSum x.2 = u} :=
   let ⟨x₀, x₁, h⟩ := C.exists_fstToSum_add_sndToSum_eq u
   ⟨⟨(x₀, x₁), h⟩⟩
