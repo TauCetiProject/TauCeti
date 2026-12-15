@@ -553,9 +553,8 @@ theorem sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ t : ℝ}
   rcases le_or_gt 0 z.re with hre | hre
   · -- For `0 ≤ Re z`, adding `t` does not decrease the real part in absolute value.
     refine (mul_le_of_le_one_left (norm_nonneg _) (Real.sin_le_one _)).trans ?_
-    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
-    simp only [← normSq_eq_norm_sq, normSq_apply, add_re, add_im, ofReal_re, ofReal_im, add_zero]
-    nlinarith [mul_nonneg hre ht]
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_ofReal_sq]
+    nlinarith [mul_nonneg ht hre]
   · -- Otherwise `π / 2 < |arg z| ≤ π - δ`, and `‖z‖ sin δ ≤ |Im z| ≤ ‖z + t‖`.
     have harg : π / 2 < |arg z| := lt_of_not_ge fun h => hre.not_ge (abs_arg_le_pi_div_two_iff.1 h)
     rw [min_eq_left (by linarith)]
@@ -563,11 +562,7 @@ theorem sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ t : ℝ}
       have hmono := Real.sin_le_sin_of_le_of_le_pi_div_two hδ
         (by linarith) (by linarith : δ ≤ π - |arg z|)
       rw [Real.sin_pi_sub] at hmono
-      rcases le_total 0 (arg z) with h | h
-      · rw [abs_of_nonneg h] at hmono
-        exact hmono.trans (le_abs_self _)
-      · rw [abs_of_nonpos h, Real.sin_neg] at hmono
-        exact hmono.trans (neg_le_abs _)
+      rwa [Real.abs_sin_eq_sin_abs_of_abs_le_pi (abs_arg_le_pi z)]
     calc Real.sin δ * ‖z‖ ≤ |Real.sin (arg z)| * ‖z‖ := by gcongr
       _ = |z.im| := by rw [← norm_mul_sin_arg, abs_mul, abs_norm, mul_comm]
       _ ≤ ‖z + (t : ℂ)‖ := by simpa using abs_im_le_norm (z + t)

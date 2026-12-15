@@ -10,6 +10,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Confluence limits of the generalized hypergeometric function
@@ -26,7 +27,7 @@ Here `p = a.card` and `q = b.card`. Both limits hold for the regularized functio
 the second one in the form `Γ(β) 𝐅(𝐚; β, 𝐛; β z) → 𝐅(𝐚; 𝐛; z)`, for all parameters: no lower
 parameter has to avoid the poles of `Γ`. The proof is dominated convergence for the series. In the
 first limit the `n`-th term is multiplied by `(α)ₙ / αⁿ = ∏_{j < n} (1 + j / α)`, of norm at most
-`∏_{j < n} (1 + j / R)` when `R ≤ ‖α‖`; in the second by `βⁿ / (β)ₙ = ∏_{j < n} β / (β + j)`, of
+`∏_{j < n} (1 + j / R)` when `0 < R ≤ ‖α‖`; in the second by `βⁿ / (β)ₙ = ∏_{j < n} β / (β + j)`, of
 norm at most `sin (min δ (π / 2))⁻ⁿ` on the sector
 (`Complex.sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le`).
 
@@ -182,10 +183,8 @@ theorem tendstoLocallyUniformly_generalizedHypergeometric_confluence_top
 theorem tendsto_regularizedGeneralizedHypergeometric_confluence_top {a b : Multiset ℂ}
     (h : a.card ≤ b.card) (z : ℂ) :
     Tendsto (fun α : ℂ => regularizedGeneralizedHypergeometric (α ::ₘ a) b (z / α))
-      (cobounded ℂ) (𝓝 (regularizedGeneralizedHypergeometric a b z)) := by
-  exact (tendstoLocallyUniformlyOn_univ.mpr
-    (tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top h)).tendsto_at
-      (Set.mem_univ z)
+      (cobounded ℂ) (𝓝 (regularizedGeneralizedHypergeometric a b z)) :=
+  (tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top h).tendsto_at z
 
 /-- **Confluence of an upper parameter** (DLMF 16.8.10). For `p ≤ q` and every `z`,
 `F(α, 𝐚; 𝐛; z / α) → F(𝐚; 𝐛; z)` as `|α| → ∞`. When a lower parameter is a pole of `Γ`, both sides
@@ -193,10 +192,8 @@ are the junk value `0`. -/
 theorem tendsto_generalizedHypergeometric_confluence_top {a b : Multiset ℂ}
     (h : a.card ≤ b.card) (z : ℂ) :
     Tendsto (fun α : ℂ => generalizedHypergeometric (α ::ₘ a) b (z / α)) (cobounded ℂ)
-      (𝓝 (generalizedHypergeometric a b z)) := by
-  exact (tendstoLocallyUniformlyOn_univ.mpr
-    (tendstoLocallyUniformly_generalizedHypergeometric_confluence_top h)).tendsto_at
-      (Set.mem_univ z)
+      (𝓝 (generalizedHypergeometric a b z)) :=
+  (tendstoLocallyUniformly_generalizedHypergeometric_confluence_top h).tendsto_at z
 
 /-- **Confluence of a lower parameter** (DLMF 16.8.11), regularized form. For `p ≤ q + 1` and
 `0 < δ`, `Γ(β) 𝐅(𝐚; β, 𝐛; β z) → 𝐅(𝐚; 𝐛; z)` as `|β| → ∞` in the sector `|arg β| ≤ π - δ`, for all

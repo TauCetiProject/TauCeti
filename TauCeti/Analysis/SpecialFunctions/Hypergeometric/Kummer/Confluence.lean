@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
-import Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Confluence
+import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
 /-!
 # Confluence of the regularized Gauss function
@@ -20,12 +22,12 @@ As the real upper parameter `t` tends to infinity, the rescaled Gauss function
 `𝐅(a, t; c; z/t)` converges to the regularized Kummer function `𝐌(a, c, z)`, locally
 uniformly in `z`. Regularization allows every complex lower parameter `c`.
 
-The multiplier relating the two series terms of degree `n` is
-`(t)ₙ / tⁿ = ∏_{j < n} (1 + j/t)`. It tends to one for each `n` and is nonincreasing
-for positive `t`. Thus on the disk `‖z‖ ≤ R` any fixed `T > R` gives a summable majorant
-from the Gauss series at `R/T`. Every fixed disk eventually lies in the domain of
-holomorphy of the rescaled functions, so all argument derivatives converge locally uniformly
-as well. Scaling the argument by a further factor of `1/t` gives the constant limit `1/Γ(c)`.
+This is the case `𝐚 = (a)`, `𝐛 = (c)` of the upper confluence of the generalized
+hypergeometric function, restricted to real `t`: near every point `z` and for large `t`, the
+argument `z/t` lies in the unit disk, where the Gauss function is the generalized one.
+Every fixed disk eventually lies in the domain of holomorphy of the rescaled functions, so
+all argument derivatives converge locally uniformly as well. Scaling the argument by a further
+factor of `1/t` gives the constant limit `1/Γ(c)`.
 
 ## References
 
@@ -39,68 +41,34 @@ open scoped BigOperators
 
 namespace Complex
 
-private theorem gauss_confluence_term (a c z : ℂ) {t : ℝ} (ht : t ≠ 0) (n : ℕ) :
-    (regularizedGaussHGFunSeries a t c).coeff n * (z / t) ^ n =
-      regularizedHGFunCoeff {a} {c} n * z ^ n *
-        ((∏ j ∈ Finset.range n, (1 + (j : ℝ) / t) : ℝ) : ℂ) := by
-  have h (j : ℕ) : 1 + (j : ℝ) / t = (t + j) / t := by field_simp
-  simp_rw [h]
-  rw [Finset.prod_div_distrib]
-  simp only [Finset.prod_const, Finset.card_range, ofReal_div, ofReal_prod, ofReal_pow,
-    ofReal_add, ofReal_natCast, ← TauCeti.ascPochhammer_eval_eq_prod_range n (t : ℂ),
-    coeff_regularizedGaussHGFunSeries, regularizedHGFunCoeff_singleton, div_pow]
-  ring
-
-private theorem norm_gauss_confluence_term_le (a c : ℂ) {t T R : ℝ} {z : ℂ}
-    (hT : 0 < T) (ht : T ≤ t) (hz : ‖z‖ ≤ R) (n : ℕ) :
-    ‖(regularizedGaussHGFunSeries a t c).coeff n * (z / t) ^ n‖ ≤
-      ‖(regularizedGaussHGFunSeries a T c).coeff n * ((R : ℂ) / T) ^ n‖ := by
-  have ht' := hT.trans_le ht
-  have hR := (norm_nonneg z).trans hz
-  rw [gauss_confluence_term a c z ht'.ne', gauss_confluence_term a c R hT.ne']
-  have hpos {s : ℝ} (hs : 0 < s) : 0 ≤ ∏ j ∈ Finset.range n, (1 + (j : ℝ) / s) :=
-    Finset.prod_nonneg fun _ _ ↦ by positivity
-  simp only [norm_mul, norm_pow, norm_real, Real.norm_eq_abs, abs_of_nonneg hR,
-    abs_of_nonneg (hpos ht'), abs_of_nonneg (hpos hT)]
-  gcongr
-
 /-- The regularized Gauss functions with upper parameter `t → +∞` and argument `z/t`
-converge locally uniformly in `z` to the regularized Kummer function. -/
+converge locally uniformly in `z` to the regularized Kummer function. This is the case
+`𝐚 = (a)`, `𝐛 = (c)` of
+`Complex.tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top`. -/
 theorem tendstoLocallyUniformly_regularizedGaussHGFun_div_atTop (a c : ℂ) :
     TendstoLocallyUniformly (fun (t : ℝ) (z : ℂ) ↦ regularizedGaussHGFun a t c (z / t))
       (regularizedHGFun {a} {c}) atTop := by
-  rw [← tendstoLocallyUniformlyOn_univ,
-    isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
-      (differentiable_regularizedHGFun_of_card_le (by simp)).continuous.continuousOn]
-  intro z _
-  let R := ‖z‖ + 1
-  let T := R + 1
-  have hR : 0 < R := by positivity
-  have hT : 0 < T := by positivity
-  have hsum := summable_norm_regularizedGaussHGFun a T c (z := (R : ℂ) / T) (by
-    rw [norm_div, norm_real, norm_real, Real.norm_of_nonneg hR.le, Real.norm_of_nonneg hT.le,
-      div_lt_one hT]
-    exact lt_add_one R)
-  simp_rw [regularizedGaussHGFun_eq_tsum_coeff_mul_pow]
-  rw [← (hasSum_regularizedHGFun (a := {a}) (b := {c}) (by simp) z).tsum_eq]
-  apply tendsto_tsum_of_dominated_convergence hsum
-  · intro n
-    have hprod : Tendsto (fun t : ℝ ↦ ∏ j ∈ Finset.range n, (1 + (j : ℝ) / t))
-        atTop (𝓝 1) := by
-      simpa using tendsto_finsetProd (Finset.range n) (fun j _ ↦
-        ((tendsto_const_nhds (x := (j : ℝ))).div_atTop tendsto_id).const_add 1)
-    have hw : Tendsto (fun p : ℝ × ℂ ↦ p.2) (atTop ×ˢ 𝓝 z) (𝓝 z) := tendsto_snd
-    have hterm := ((hw.pow n).const_mul (regularizedHGFunCoeff {a} {c} n)).mul
-      ((continuous_ofReal.tendsto 1).comp (hprod.comp tendsto_fst))
-    simp only [ofReal_one, mul_one] at hterm
-    apply hterm.congr'
-    filter_upwards [tendsto_fst.eventually (eventually_gt_atTop (0 : ℝ))] with p hp
-    exact (gauss_confluence_term a c p.2 hp.ne' n).symm
-  · have hz : ∀ᶠ w in 𝓝 z, ‖w‖ < R :=
-      continuous_norm.continuousAt.eventually_lt continuousAt_const (lt_add_one _)
-    filter_upwards [tendsto_fst.eventually (eventually_ge_atTop T),
-      tendsto_snd.eventually hz] with p hp hw n
-    exact norm_gauss_confluence_term_le a c hT hp hw.le n
+  have h := (tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top
+    (a := {a}) (b := {c}) le_rfl).comp_tendsto (RCLike.tendsto_ofReal_atTop_cobounded ℂ)
+  rw [funext (regularizedGeneralizedHypergeometric_of_card_ne (a := {a}) (b := {c}) (by simp)),
+    ← tendstoLocallyUniformlyOn_univ] at h
+  rw [← tendstoLocallyUniformlyOn_univ]
+  refine h.congr_eventually fun z _ ↦ ?_
+  -- Near `z` and for large `t`, `z / t` lies in the unit disk, where both functions are the
+  -- regularized series `𝐅(t, a; c; ·)`.
+  have hz : ∀ᶠ w in 𝓝[Set.univ] z, ‖w‖ < ‖z‖ + 1 :=
+    nhdsWithin_le_nhds (continuous_norm.continuousAt.eventually_lt continuousAt_const
+      (lt_add_one _))
+  filter_upwards [tendsto_fst.eventually (eventually_ge_atTop (‖z‖ + 1)),
+    tendsto_snd.eventually hz] with q ht hw
+  have ht' : 0 < q.1 := by linarith [norm_nonneg z]
+  have hq : ‖q.2 / (q.1 : ℂ)‖ < 1 := by
+    rw [norm_div, norm_real, Real.norm_of_nonneg ht'.le, div_lt_one ht']
+    exact hw.trans_le ht
+  refine (regularizedGeneralizedHypergeometric_eventuallyEq hq).eq_of_nhds.trans ?_
+  rw [← Multiset.insert_eq_cons, Multiset.pair_comm, regularizedGaussHGFun,
+    regularizedGaussHGFunSeries, regularizedHGFun]
+  rfl
 
 /-- Gauss's confluence limit at any fixed complex argument, including at poles of `Γ(c)`. -/
 theorem tendsto_regularizedGaussHGFun_div_atTop (a c z : ℂ) :
