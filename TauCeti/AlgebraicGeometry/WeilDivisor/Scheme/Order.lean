@@ -66,25 +66,31 @@ noncomputable section
 
 namespace Scheme
 
-/-- **Orders of vanishing are invariant under compatible stalk isomorphisms.** At codimension-one
-points `x : X` and `y : Y` of locally Noetherian integral schemes, a ring isomorphism
+/-- **Orders of vanishing are invariant under compatible stalk isomorphisms.** For points
+`x : X` and `y : Y` of locally Noetherian integral schemes, a ring isomorphism
 `σ : 𝒪_{X,x} ≃+* 𝒪_{Y,y}` compatible with a ring homomorphism `τ : K(X) →+* K(Y)` preserves
 orders of vanishing (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
 theorem _root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv {Y : Scheme.{u}}
-    [IsIntegral Y] [IsLocallyNoetherian Y]
-    {x : X} {y : Y} (hx : Order.coheight x = 1) (hy : Order.coheight y = 1)
+    [IsIntegral Y] [IsLocallyNoetherian Y] {x : X} {y : Y}
     (σ : X.presheaf.stalk x ≃+* Y.presheaf.stalk y) (τ : X.functionField →+* Y.functionField)
     (hcompat : ∀ a : X.presheaf.stalk x,
       τ (algebraMap (X.presheaf.stalk x) X.functionField a) =
         algebraMap (Y.presheaf.stalk y) Y.functionField (σ a))
     (g : X.functionField) :
     Y.ord (τ g) y = X.ord g x := by
-  rw [AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hy,
-    AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hx]
-  congr 2
-  have := krullDimLE_of_coheight_le hx.le
-  have := krullDimLE_of_coheight_le hy.le
-  exact TauCeti.Ring.ordFrac_map_of_ringEquiv σ τ hcompat g
+  have hco : Order.coheight x = Order.coheight y := WithBot.coe_injective <| by
+    rw [← ringKrullDim_stalk_eq_coheight, ← ringKrullDim_stalk_eq_coheight,
+      ringKrullDim_eq_of_ringEquiv σ]
+  by_cases hx : Order.coheight x = 1
+  · have hy : Order.coheight y = 1 := hco.symm.trans hx
+    rw [AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hy,
+      AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hx]
+    congr 2
+    have := krullDimLE_of_coheight_le hx.le
+    have := krullDimLE_of_coheight_le hy.le
+    exact TauCeti.Ring.ordFrac_map_of_ringEquiv σ τ hcompat g
+  · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one (hco ▸ hx),
+      AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hx]
 
 open CategoryTheory in
 /-- **Orders of vanishing are local.** For a dominant open immersion `f : W ⟶ X` of locally
@@ -95,15 +101,10 @@ ring isomorphisms (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
 @[simp]
 lemma ord_functionFieldMap {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (f : W ⟶ X)
     [IsOpenImmersion f] [IsDominant f] (g : X.functionField) (w : W) :
-    W.ord (f.functionFieldMap g) w = X.ord g (f w) := by
-  by_cases hw : Order.coheight w = 1
-  · have hfw : Order.coheight (f w) = 1 := (coheight_eq_of_isOpenImmersion f).trans hw
-    exact _root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv hfw hw
-      (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
-      f.functionFieldMap.hom (f.functionFieldMap_algebraMap_stalk w) g
-  · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hw,
-      AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one
-        (by rwa [coheight_eq_of_isOpenImmersion f])]
+    W.ord (f.functionFieldMap g) w = X.ord g (f w) :=
+  _root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv
+    (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
+    f.functionFieldMap.hom (f.functionFieldMap_algebraMap_stalk w) g
 
 open CategoryTheory in
 /-- A rational function whose pullback to an affine open is a unit of its coordinate ring has

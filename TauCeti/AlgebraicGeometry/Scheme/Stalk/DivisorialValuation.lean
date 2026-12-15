@@ -70,6 +70,13 @@ noncomputable def divisorialCenterLift (η : Y) [IsDiscreteValuationRing (Y.pres
   Spec.map (CommRingCat.ofHom (stalkEquivDivisorialValuationSubring f η).toRingHom) ≫
     Y.fromSpecStalk η ≫ f
 
+/-- The divisorial center lift factors through `Y.fromSpecStalk η ≫ f`. -/
+theorem divisorialCenterLift_def (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
+    divisorialCenterLift f η =
+      Spec.map (CommRingCat.ofHom (stalkEquivDivisorialValuationSubring f η).toRingHom) ≫
+        Y.fromSpecStalk η ≫ f :=
+  (rfl)
+
 theorem divisorialCenterLift_fromBase (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
     Spec.map (CommRingCat.ofHom (algebraMap (divisorialValuationSubring f η) X.functionField)) ≫
         divisorialCenterLift f η = fromBaseFunctionField (𝟙 X) := by

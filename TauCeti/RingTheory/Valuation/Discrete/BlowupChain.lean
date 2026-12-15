@@ -16,7 +16,7 @@ Along an increasing local chain `R : ℕ → Subring K` in a DVR `V` of `K` sati
 if every element of `V` is a quotient of two elements of `R 0` with nonzero denominator,
 then `⨆ n, R n = V`
 (`ValuationSubring.iSup_eq_toSubring_of_blowup_chain`), stabilizing finitely if `V` is a
-localization of a subring finitely generated over `R 0` (`exists_eq_toSubring_of_blowup_chain`).
+localization of a subring finitely generated over `R 0` (`exists_eq_toSubring_of_iSup_eq`).
 
 ## References
 
@@ -88,19 +88,16 @@ theorem iSup_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscreteVa
   obtain ⟨m, hm⟩ := div_mem_of_addVal_eq V R hle hlocal hstep k 0 a ha b hb hb0 hx hk.symm
   exact (Subring.mem_iSup_of_directed hmono.directed_le).mpr ⟨m, hm⟩
 
-/-- **Finite stabilization of a blowup chain.** If `V` is a localization of a subring `B ≤ V`
-finitely generated over `R 0`, the chain reaches `V` in finitely many steps. -/
-theorem exists_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscreteValuationRing V]
-    (R : ℕ → Subring K) (hmono : Monotone R) (hle : ∀ n, R n ≤ V.toSubring)
-    (hfrac : ∀ x ∈ V, ∃ a ∈ R 0, ∃ b ∈ R 0, b ≠ 0 ∧ x = a / b)
-    (hlocal : ∀ n, ∀ x (hx : x ∈ R n), IsUnit (⟨x, hle n hx⟩ : V) → x⁻¹ ∈ R n)
-    (hstep : ∀ n, ∃ (t : K) (ht : t ∈ R n), t ≠ 0 ∧ ¬ IsUnit (⟨t, hle n ht⟩ : V) ∧
-      ∀ b (hb : b ∈ R n), ¬ IsUnit (⟨b, hle n hb⟩ : V) → b / t ∈ R (n + 1))
-    {B : Subring K} (hB_le : B ≤ V.toSubring)
+/-- **Finite stabilization of an exhausting local chain.** If an increasing local chain
+`R : ℕ → Subring K` inside `V` satisfies `⨆ n, R n = V.toSubring` and `V` is a localization of
+a subring `B ≤ V` finitely generated over `R 0`, then `R n = V.toSubring` for some `n`. -/
+theorem exists_eq_toSubring_of_iSup_eq (V : ValuationSubring K) (R : ℕ → Subring K)
+    (hmono : Monotone R) (hsup : ⨆ n, R n = V.toSubring)
+    (hlocal : ∀ n, ∀ x : V, (x : K) ∈ R n → IsUnit x → (x : K)⁻¹ ∈ R n)
+    {B : Subring K}
     (hfg : ∃ s : Finset K, (s : Set K) ⊆ V ∧ B ≤ Subring.closure ((R 0 : Set K) ∪ (s : Set K)))
-    (hloc : ∀ x ∈ V, ∃ b ∈ B, ∃ (t : K) (ht : t ∈ B), IsUnit (⟨t, hB_le ht⟩ : V) ∧ x = b / t) :
+    (hloc : ∀ x ∈ V, ∃ b ∈ B, ∃ t : V, (t : K) ∈ B ∧ IsUnit t ∧ x = b / t) :
     ∃ n, R n = V.toSubring := by
-  have hsup := iSup_eq_toSubring_of_blowup_chain V R hmono hle hfrac hlocal hstep
   obtain ⟨s, hsV, hsB⟩ := hfg
   obtain ⟨N, hN⟩ := Subring.exists_forall_mem_of_directed hmono.directed_le
     (fun g : ↥s ↦ ⟨g.val, hsup.symm ▸ hsV g.property⟩)
@@ -108,7 +105,7 @@ theorem exists_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscrete
     rintro x (hx | hx)
     · exact hmono (Nat.zero_le N) hx
     · exact hN ⟨x, hx⟩
-  exact ⟨N, le_antisymm (hle N) fun x hx ↦
+  exact ⟨N, le_antisymm ((le_iSup R N).trans hsup.le) fun x hx ↦
     let ⟨b, hb, t, ht, ht_unit, hbt⟩ := hloc x hx
     hbt ▸ div_eq_mul_inv b t ▸ (R N).mul_mem (hBR hb) (hlocal N t (hBR ht) ht_unit)⟩
 
