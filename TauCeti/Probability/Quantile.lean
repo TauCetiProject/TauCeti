@@ -1161,9 +1161,9 @@ theorem realMod0MeasureIso_invFun (ν : Measure ℝ) [IsProbabilityMeasure ν]
     [NullSingletonClass ν] : (realMod0MeasureIso ν).invFun = ν.quantile :=
   (rfl)
 
-/-- For a finite measure `μ` on `ℝ` and `0 < m < μ.real univ`, the strict lower ray below the
+/-- For a measure `μ` on `ℝ` and `0 < m < μ.real univ`, the strict lower ray below the
 normalized `(m / μ.real univ)`-quantile has real mass at most `m`. -/
-theorem measureReal_Iio_quantile_inv_univ_smul_le {μ : Measure ℝ} [IsFiniteMeasure μ] {m : ℝ}
+theorem measureReal_Iio_quantile_inv_univ_smul_le {μ : Measure ℝ} {m : ℝ}
     (hm0 : 0 < m) (hm1 : m < μ.real Set.univ) :
     μ.real (Set.Iio (((μ Set.univ)⁻¹ • μ).quantile (m / μ.real Set.univ))) ≤ m := by
   have htot : 0 < μ.real Set.univ := hm0.trans hm1

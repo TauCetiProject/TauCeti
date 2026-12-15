@@ -179,7 +179,6 @@ theorem killTop_of_nonpos {a : ℝ} (ha : a ≤ 0) (μ : Measure ℝ) : killTop 
   rw [killTop_def, ite_eq_left ha]
 
 /-- Erasing zero mass leaves the measure unchanged. -/
-@[simp]
 theorem killTop_zero (μ : Measure ℝ) : killTop 0 μ = μ :=
   killTop_of_nonpos le_rfl μ
 
