@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+public import Mathlib.GroupTheory.Torsion
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Valuation.Extension
+import Mathlib.RingTheory.Valuation.Algebraic
+import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.ValueGroupTransport
 
@@ -20,6 +24,9 @@ For a valuation `w` on an algebra `L` over a commutative ring `K`, the value gro
 index `w.ramificationIdx K : ℕ` as its relative index in `w.valueGroup`, prove equivalence
 invariance and tower multiplicativity, and deduce `[Γ_w : Γ_{w|_K}] ≤ [L : K]` for a finite
 division-ring extension `L / K` from `Valuation.exists_linearIndependent_quotient_valueGroup`.
+For an algebraic extension `L / K` the quotient `Γ_w / Γ_{w|_K}` is a torsion group, since some
+positive power of the value of an algebraic `x ∈ L` is the value of an element of `K`
+(`Valuation.exists_map_pow_eq_map_algebraMap_of_isAlgebraic`).
 
 ## Main definitions
 
@@ -35,6 +42,9 @@ division-ring extension `L / K` from `Valuation.exists_linearIndependent_quotien
 * `Valuation.isFiniteRelIndex_valueGroup_comap`, `Valuation.ramificationIdx_le_finrank`,
   `Valuation.le_finrank_of_dvd_ramificationIdx`, and `Valuation.ramificationIdx_eq_finrank_of_dvd`:
   finiteness, `[Γ_w : Γ_{w|_K}] ≤ [L : K]`, and total ramification.
+* `Valuation.isMulTorsion_quotient_valueGroup`, with the pointwise
+  `Valuation.isOfFinOrder_mk_valueGroup_of_isAlgebraic`: for `L / K` algebraic, `Γ_w / Γ_{w|_K}`
+  is a torsion group.
 
 ## References
 
@@ -157,6 +167,36 @@ theorem ramificationIdx_tower
     (HasExtension.val_isEquiv_comap (vR := v) (vA := w)).ramificationIdx_eq]
 
 end GroupWithZero
+
+section Algebraic
+
+variable {K L Γ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
+
+/-- **Values of algebraic elements are torsion modulo the base value group.** If `x ∈ L` is
+algebraic over `K` with `w x = g`, then the class of `g` in `Γ_w / Γ_{w|_K}` has finite order. -/
+theorem isOfFinOrder_mk_valueGroup_of_isAlgebraic [Ring L] [Algebra K L] (w : Valuation L Γ)
+    {x : L} (hx : IsAlgebraic K x) {g : w.valueGroup} (hg : w x = ((g : Γˣ) : Γ)) :
+    IsOfFinOrder (QuotientGroup.mk
+      (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) g) := by
+  -- Some positive power `w x ^ n` is the value of an element `r` of `K`.
+  obtain ⟨n, r, hn, -, hr⟩ := w.exists_map_pow_eq_map_algebraMap_of_isAlgebraic hx
+  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
+  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
+  exact MonoidWithZeroHom.mem_valueGroup _ ⟨r, by simp [← hr, hg]⟩
+
+/-- **In an algebraic extension the value-group quotient is torsion**: `Γ_w / Γ_{w|_K}` is a
+torsion group. -/
+theorem isMulTorsion_quotient_valueGroup [DivisionRing L] [Algebra K L] (w : Valuation L Γ)
+    [Algebra.IsAlgebraic K L] :
+    IsMulTorsion
+      (w.valueGroup ⧸ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) := by
+  intro q
+  induction q using QuotientGroup.induction_on with | H g => ?_
+  obtain ⟨x, hx⟩ : ∃ x : L, w x = ((g : Γˣ) : Γ) := by
+    simpa only [coe_toMonoidWithZeroHom] using MonoidWithZeroHom.mem_valueGroup_iff.mp g.property
+  exact w.isOfFinOrder_mk_valueGroup_of_isAlgebraic (Algebra.IsAlgebraic.isAlgebraic x) hx
+
+end Algebraic
 
 section DivisionRing
 

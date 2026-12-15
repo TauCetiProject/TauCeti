@@ -233,4 +233,31 @@ theorem Invariant.measureReal_singleton_pos
     0 < μ.real {x} :=
   ENNReal.toReal_pos (hμ.apply_singleton_pos_of_ne_zero (NeZero.ne μ) x).ne' (measure_ne_top _ _)
 
+/-- Pushing forward along a measurable surjection `f` intertwining the rows
+`(κ x).map f = κ' (f x)` transports `φ`-irreducibility to `(φ.map f)`-irreducibility. -/
+theorem IsIrreducible.map_of_map_apply {T : Type*} [MeasurableSpace T]
+    {κ : Kernel S S} {κ' : Kernel T T} {φ : Measure S}
+    (hirr : κ.IsIrreducible φ) {f : S → T} (hf : Measurable f)
+    (h : ∀ x, (κ x).map f = κ' (f x)) (hsurj : Function.Surjective f) :
+    κ'.IsIrreducible (φ.map f) := ⟨fun A hA hApos a ↦ by
+  obtain ⟨x, rfl⟩ := hsurj a
+  rw [Measure.map_apply hf hA] at hApos
+  obtain ⟨n, hn⟩ := hirr.irreducible (hf hA) hApos x
+  refine ⟨n, ?_⟩
+  rwa [← map_pow_apply_of_map_apply hf h n x, Measure.map_apply hf hA]⟩
+
+/-- Pushing forward along a measurable surjection `f` intertwining the rows
+`(κ x).map f = κ' (f x)` preserves irreducibility with respect to the counting measure. -/
+theorem IsIrreducible.count_map_of_map_apply {T : Type*} [MeasurableSpace T]
+    {κ : Kernel S S} {κ' : Kernel T T}
+    (hirr : κ.IsIrreducible Measure.count) {f : S → T} (hf : Measurable f)
+    (h : ∀ x, (κ x).map f = κ' (f x)) (hsurj : Function.Surjective f) :
+    κ'.IsIrreducible Measure.count := ⟨fun A hA hApos a ↦ by
+  obtain ⟨b, hb⟩ := MeasureTheory.nonempty_of_measure_ne_zero hApos.ne'
+  obtain ⟨y, rfl⟩ := hsurj b
+  have hpos : 0 < (Measure.count.map f) A := by
+    rw [Measure.map_apply hf hA, Measure.count_apply (hf hA), pos_iff_ne_zero]
+    simp [Set.Nonempty.ne_empty (⟨y, hb⟩ : (f ⁻¹' A).Nonempty)]
+  exact (hirr.map_of_map_apply hf h hsurj).irreducible hA hpos a⟩
+
 end ProbabilityTheory.Kernel

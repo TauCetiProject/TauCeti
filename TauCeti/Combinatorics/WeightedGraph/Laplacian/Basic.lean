@@ -79,7 +79,9 @@ graph, live in the namespace `SimpleGraph`.
 The definitions and original lemmas were written from scratch, with AI assistance (Claude).
 The degree-zero Laplacian lemmas and normalized-Laplacian symmetry and scaling lemmas are
 adapted from `ASGT/StandIns/KernelsAndSpectralMethods.lean` of lean-ASGT
-(<https://github.com/bjbraams/lean-ASGT>), with AI assistance (Claude).
+(<https://github.com/bjbraams/lean-ASGT>), with AI assistance (Claude). The quadratic-form
+splitting identities are adapted from `ASGT/StandIns/KernelsAndSpectralMethods/Cheeger.lean`
+of the same source.
 
 ## References
 
@@ -140,6 +142,11 @@ theorem degree_def (W : Matrix V V ℝ) (i : V) : degree W i = ∑ j, W i j := (
 to every vertex of a weighted graph. -/
 theorem degree_nonneg {W : Matrix V V ℝ} {i : V} (h : ∀ j, 0 ≤ W i j) : 0 ≤ degree W i :=
   sum_nonneg fun j _ ↦ h j
+
+/-- For nonnegative degrees, the degree-weighted sum of squares is nonnegative. -/
+theorem sum_degree_mul_sq_nonneg {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
+    (u : V → ℝ) : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
+  sum_nonneg fun i _ ↦ mul_nonneg (hdeg i) (sq_nonneg _)
 
 variable [DecidableEq V]
 
@@ -219,6 +226,40 @@ sum of squared differences. -/
 theorem dotProduct_laplacian_mulVec_self {W : Matrix V V ℝ} (hW : W.IsSymm) (f : V → ℝ) :
     f ⬝ᵥ (laplacian W *ᵥ f) = (∑ i, ∑ j, W i j * (f i - f j) ^ 2) / 2 := by
   simpa only [pow_two, mul_assoc] using dotProduct_laplacian_mulVec hW f f
+
+/-- For symmetric weights with nonnegative off-diagonal entries, the Laplacian quadratic forms of
+the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f` about a level `c` sum to at most that
+of `f`. -/
+theorem dotProduct_laplacian_mulVec_max_add_le {W : Matrix V V ℝ} (hW : W.IsSymm)
+    (hWnonneg : ∀ i j, i ≠ j → 0 ≤ W i j) (f : V → ℝ) (c : ℝ) :
+    (fun i ↦ max (f i - c) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (f i - c) 0) +
+      (fun i ↦ max (c - f i) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (c - f i) 0) ≤
+      f ⬝ᵥ (laplacian W *ᵥ f) := by
+  simp only [dotProduct_laplacian_mulVec_self hW]
+  rw [← add_div, ← sum_add_distrib]
+  refine div_le_div_of_nonneg_right (sum_le_sum fun i _ ↦ ?_) zero_le_two
+  rw [← sum_add_distrib]
+  refine sum_le_sum fun j _ ↦ ?_
+  rw [← mul_add]
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  refine mul_le_mul_of_nonneg_left ?_ (hWnonneg i j hij)
+  simp only [max_def]
+  split_ifs <;> nlinarith
+
+omit [DecidableEq V] in
+/-- The degree-weighted square sums of the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f`
+about a level `c` add up to `∑ᵢ dᵢ (fᵢ - c)²`. -/
+theorem sum_degree_mul_max_sq_add (W : Matrix V V ℝ) (f : V → ℝ) (c : ℝ) :
+    ∑ i, degree W i * max (f i - c) 0 ^ 2 + ∑ i, degree W i * max (c - f i) 0 ^ 2 =
+      ∑ i, degree W i * f i ^ 2 - 2 * c * ∑ i, degree W i * f i + c ^ 2 * ∑ i, degree W i := by
+  rw [mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  have hsplit : max (f i - c) 0 ^ 2 + max (c - f i) 0 ^ 2 = (f i - c) ^ 2 := by
+    simp only [max_def]
+    split_ifs <;> nlinarith
+  rw [← mul_add, hsplit]
+  ring
 
 /-- Symmetric weights with nonnegative off-diagonal entries give a positive
 semidefinite Laplacian. -/

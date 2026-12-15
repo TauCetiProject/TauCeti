@@ -23,6 +23,8 @@ the expected value.
 
 * `TauCeti.le_dotProduct_of_mem_simplex`, `TauCeti.dotProduct_le_of_mem_simplex`: an expected
   value lies between any lower and upper bounds of the values.
+* `TauCeti.dotProduct_le_sum_of_mem_simplex`: for nonnegative values, the expected value is at
+  most the sum of the values.
 * `TauCeti.abs_sub_dotProduct_le`: if any two values differ by at most `Δ`, each value differs
   from the expected value by at most `Δ`.
 -/
@@ -51,6 +53,12 @@ theorem dotProduct_le_of_mem_simplex [Fintype ι] {p v : ι → ℝ} {c : ℝ} (
   calc ∑ i, p i * v i ≤ ∑ i, p i * c :=
         sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hv i) (hp0 i)
     _ = c := sum_mul_const_of_sum_eq_one hp1 c
+
+/-- For nonnegative values, the expected value under a mixed strategy is at most the sum of the
+values. -/
+theorem dotProduct_le_sum_of_mem_simplex [Fintype ι] {p v : ι → ℝ} (hp : p ∈ simplex ι)
+    (hv : ∀ i, 0 ≤ v i) : p ⬝ᵥ v ≤ ∑ i, v i :=
+  dotProduct_le_of_mem_simplex hp fun i ↦ single_le_sum (fun j _ ↦ hv j) (mem_univ i)
 
 /-- If any two values `v a` and `v b` differ by at most `Δ`, each value `v a` differs from its
 expected value `q ⬝ᵥ v` under a mixed strategy `q` by at most `Δ`. -/

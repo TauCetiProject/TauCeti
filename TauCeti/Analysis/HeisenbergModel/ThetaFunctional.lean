@@ -423,9 +423,7 @@ theorem eq_smul (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν �
     (hℓ : IsLatticeInvariant φ ℓ) :
     ℓ = (∫ q, ℓ (heisenbergRep (Quotient.out q) vacuum) *
       conj (θ (heisenbergRep (Quotient.out q) vacuum)) ∂ν) • θ := by
-  obtain ⟨u, hu⟩ : ∃ u, θ u ≠ 0 := by
-    by_contra! h
-    exact hθ.ne_zero (ContinuousLinearMap.ext h)
+  obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 hθ.ne_zero
   ext f
   -- Compare the summation formulas of the pairs `ℓ, θ` and `θ, θ` at `f`, `u`.
   have h := (hℓ.hasSum_mul_innerSL (ν := ν) hφ hθ.isLatticeInvariant f u).unique

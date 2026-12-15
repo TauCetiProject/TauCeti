@@ -204,23 +204,28 @@ theorem prod_mul_e_mem_gradedPiece (g : Fin (n - 1) → QuiverHeckeAlgebra P n)
     exact SetLike.mul_mem_graded
       (hg r (i ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹)) ih
 
-/-- A crossing word followed by `e(i)` has the degree computed by
-`SymmetrizableDatum.wordDegree` on the source colours `i`. -/
-theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → I) :
-    (ω.map psi).prod * e (P := P) i ∈ gradedPiece P n (A.wordDegree ω i) := by
-  rw [A.wordDegree_def]
-  apply prod_mul_e_mem_gradedPiece (n := n) P psi A.crossingDegree
-    (fun r j => by simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc]
-      using psi_mul_e_mem_gradedPiece P r j)
-  intro τ j
-  have hswap : (τ.map fun r : Fin (n - 1) =>
+/-- Moving a sequence idempotent from the left to the right of a crossing word composes its
+colours with the permutation of the word. -/
+theorem e_mul_psi_prod_wordProd (ω : List (Fin (n - 1))) (j : Fin n → I) :
+    e (P := P) j * (ω.map psi).prod =
+      (ω.map psi).prod * e (j ∘ ⇑((permCoxeterSystem n).wordProd ω)) := by
+  have hswap : (ω.map fun r : Fin (n - 1) =>
       Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod =
-      (permCoxeterSystem n).wordProd τ := by
+      (permCoxeterSystem n).wordProd ω := by
     simp only [permCoxeterSystem_wordProd, BraidGroup.mk_eq_strand,
       BraidGroup.mk_eq_strandSucc]
     exact congrArg List.prod
       (List.map_congr_left fun r _ => (BraidGroup.transposition_eq_swap r).symm)
   rw [e_mul_psi_prod, hswap]
+
+/-- A crossing word followed by `e(i)` has the degree computed by
+`SymmetrizableDatum.wordDegree` on the source colours `i`. -/
+theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → I) :
+    (ω.map psi).prod * e (P := P) i ∈ gradedPiece P n (A.wordDegree ω i) := by
+  rw [A.wordDegree_def]
+  exact prod_mul_e_mem_gradedPiece (n := n) P psi A.crossingDegree
+    (fun r j => by simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc]
+      using psi_mul_e_mem_gradedPiece P r j) (e_mul_psi_prod_wordProd P) ω i
 
 /-- A weighted homogeneous dot polynomial followed by `e(i)` has its weighted degree. -/
 theorem orderedProdEval_mul_e_mem_gradedPiece_of_isWeightedHomogeneous
