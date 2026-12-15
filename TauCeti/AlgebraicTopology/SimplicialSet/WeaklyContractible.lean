@@ -49,8 +49,9 @@ Kan–Quillen model structure and is not proved here.
 ## Main declarations
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
-  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`). Evaluation commutes with
-  postcomposition (`SSet.ihom_map_evalAt`). The lemma `SSet.curry_evalAt`
+  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`). Both are natural in the
+  target (`SSet.constMaps_ihom_map`, `SSet.ihom_map_evalAt`, and on vertices
+  `SSet.ihom_map_app_constMaps_app`). The lemma `SSet.curry_evalAt`
   evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
@@ -149,6 +150,22 @@ lemma yonedaEquiv_symm_whiskerRight_uncurry {Y Z : SSet.{u}} (v : K _⦋0⦌)
   · simp [yonedaEquiv_symm_zero]
   · simp
 
+/-- The inclusion of the constant maps is natural in the target. -/
+@[reassoc (attr := simp)]
+lemma constMaps_ihom_map {Y Z : SSet.{u}} (f : Y ⟶ Z) :
+    constMaps K Y ≫ (ihom K).map f = f ≫ constMaps K Z := by
+  rw [constMaps, constMaps, ← curry_natural_right, ← curry_natural_left, whiskerLeft_snd]
+
+/-- Postcomposition with `f` sends the constant functor at `y` to the constant functor at `f y`. -/
+lemma ihom_map_app_constMaps_app {Y Z : SSet.{u}} (f : Y ⟶ Z) (y : Y _⦋0⦌) :
+    ((ihom K).map f).app _ ((constMaps K Y).app _ y) = (constMaps K Z).app _ (f.app _ y) := by
+  rw [← NatTrans.comp_app_apply, constMaps_ihom_map, NatTrans.comp_app_apply]
+
+/-- The inclusion of the constant maps is adjoint to the projection. -/
+@[simp]
+lemma uncurry_constMaps (Z : SSet.{u}) : uncurry (constMaps K Z) = snd K Z := by
+  rw [constMaps, uncurry_curry]
+
 variable {K} in
 /-- Exchanging the exponent and the source of a map `g : Y ⟶ Fun(K, Z)` gives the map
 `K ⟶ Fun(Y, Z)` sending a vertex `x` of `K` to `g` followed by evaluation at `x`. -/
@@ -184,6 +201,15 @@ of `K`. -/
 lemma constMaps_pre {L : SSet.{u}} (f : K ⟶ L) (Z : SSet.{u}) :
     constMaps L Z ≫ (pre f).app Z = constMaps K Z := by
   rw [constMaps, constMaps, curry_pre_app, whiskerRight_snd]
+
+/-- Exchanging the two exponents of the constant family `A ⟶ Fun(K, Z)` of constant maps at a
+vertex `z` gives the constant family `K ⟶ Fun(A, Z)` at the constant functor at `z`. -/
+@[simp]
+lemma ihomSwapEquiv_curry_const (A : SSet.{u}) {Z : SSet.{u}} (z : Z _⦋0⦌) :
+    ihomSwapEquiv A K Z (curry (const z)) = const ((constMaps K Z).app _ z) := by
+  rw [ihomSwapEquiv_apply, uncurry_curry, comp_const, ← const_comp]
+  apply uncurry_injective
+  rw [uncurry_curry, uncurry_natural_left, uncurry_constMaps, whiskerLeft_snd, comp_const]
 
 /-- A simplicial set `K` is *weakly contractible* when, for every Kan complex `Z`, the inclusion
 of the constant maps `Z ⟶ Fun(K, Z)` is a simplicial homotopy equivalence. -/

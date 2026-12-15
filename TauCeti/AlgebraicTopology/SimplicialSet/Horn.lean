@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
 public import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex
+public import Mathlib.AlgebraicTopology.SimplicialSet.Nonsingular
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 
 /-!
@@ -38,6 +39,8 @@ the `0`th are constant at a vertex is compatible on the horn `Λ[n + 2, 0]`
 (`SSet.horn.IsCompatible.of_δ_succ`). An edge of a face of a horn is an edge of the horn
 (`SSet.horn.ι_app_edge`); in particular the initial edges of `Λ[2, 0]` and `Λ[3, 0]` are edges
 of their last faces (`SSet.horn.edge_two_zero_eq_ι_app`, `SSet.horn.edge_three_zero_eq_ι_app`).
+An edge of a horn between distinct vertices is a monomorphism from `Δ[1]`
+(`SSet.horn.mono_yonedaEquiv_symm_edge`).
 -/
 
 public section
@@ -80,6 +83,21 @@ lemma horn.edge_three_zero_eq_ι_app :
   refine (horn.ι_app_edge 0 3 (by decide) 0 1 (Fin.zero_le _)).symm.trans (congrArg _ ?_)
   ext i
   fin_cases i <;> rfl
+
+/-- An edge of a horn between distinct vertices is a monomorphism `Δ[1] ⟶ Λ[n, i]`. -/
+lemma horn.mono_yonedaEquiv_symm_edge {n : ℕ} (i a b : Fin (n + 1)) (hab : a < b)
+    (h : Finset.card {i, a, b} ≤ n) :
+    Mono (yonedaEquiv.symm (horn.edge.{u} n i a b hab.le h)) := by
+  refine Nonsingular.mono' _ ((nonDegenerate_iff_of_mono Λ[n, i].ι _).1
+    ((stdSimplex.mem_nonDegenerate_iff_strictMono _).2 (Fin.strictMono_iff_lt_succ.2 fun j ↦ ?_)))
+  obtain rfl := Subsingleton.elim j 0
+  exact hab
+
+/-- The initial edge, from `0` to `1`, of the horn `Λ[n + 2, 0]` is a monomorphism. -/
+instance horn.mono_yonedaEquiv_symm_edge_zero_one (n : ℕ)
+    (h : Finset.card {0, 0, (1 : Fin (n + 3))} ≤ n + 2) :
+    Mono (yonedaEquiv.symm (horn.edge.{u} (n + 2) 0 0 1 (Fin.zero_le _) h)) :=
+  horn.mono_yonedaEquiv_symm_edge 0 0 1 Fin.zero_lt_one h
 
 namespace horn.IsCompatible
 

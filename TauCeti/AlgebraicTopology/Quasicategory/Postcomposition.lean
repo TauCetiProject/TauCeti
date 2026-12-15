@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.RightMappingSpace
 public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 
 /-!
@@ -147,6 +147,18 @@ noncomputable def tgt (g : Edge y z) :
       ← range_le_fiber_iff, ← postcompSpace_eq_fiber]
     simp) ≫
     (sliceFiberIso x z).hom
+
+/-- Source restriction, followed by the inclusion of the right mapping space into its slice,
+is restriction of the original cone along the source vertex. -/
+@[reassoc (attr := simp)]
+lemma src_comp_sliceFiberIso_inv_ι (g : Edge y z) :
+    src x g ≫ (sliceFiberIso x y).inv ≫ (fiber (slice.π (yonedaEquiv.symm y)) x).ι =
+      (postcompSpace x g).ι ≫ slice.map (stdSimplex.δ 1) (𝟙 X) (by simp) := by
+  -- `postcompSpace x g` is by definition the preimage which is the source of `fromPreimage`.
+  have h := Subcomplex.fromPreimage_ι (fiber (slice.π (yonedaEquiv.symm y)) x)
+    (slice.map (p := yonedaEquiv.symm g.edge) (stdSimplex.δ 1) (𝟙 X) (by simp))
+  exact (Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) (Iso.hom_inv_id_assoc (sliceFiberIso x y) _)).trans h)
 
 /-- Target restriction, followed by the inclusion of the right mapping space into its slice,
 is restriction of the original cone along the target vertex. -/

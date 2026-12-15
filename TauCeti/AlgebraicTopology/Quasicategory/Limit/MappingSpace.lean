@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
-public import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.ConeComposition
+public import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.Cone.Composition
 
 /-!
 # The mapping-space criterion for limits and colimits
@@ -15,7 +15,7 @@ For a quasicategory `C`, a cone is a limit exactly when composition with it indu
 homotopy equivalence on each vertex fibre. Dually a cocone is a colimit exactly when
 precomposition with it induces these equivalences.
 The composition maps and their section factorizations are defined in
-`TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.ConeComposition`.
+`TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.Cone.Composition`.
 
 ## References
 

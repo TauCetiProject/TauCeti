@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
+public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
 
 /-!
 # Comparing the two homotopy categories of a quasicategory
@@ -26,10 +27,11 @@ The comparison also describes the generators-and-relations homotopy category of 
 directly: every morphism between two vertices is the class of an edge
 (`SSet.HomotopyCategory.homMk_surjective`), two edges have the same class exactly when a
 `2`-simplex exhibits one as a composite of the identity and the other
-(`SSet.HomotopyCategory.homMk_eq_homMk_iff`), and two vertices are isomorphic exactly when an
-equivalence joins them (`SSet.HomotopyCategory.nonempty_iso_mk_iff`). Consequently a map into a
-quasicategory is essentially surjective on homotopy categories exactly when every vertex of the
-target is joined by an equivalence to a vertex of the image
+(`SSet.HomotopyCategory.homMk_eq_homMk_iff`), composites of classes are exhibited by `2`-simplices
+(`SSet.HomotopyCategory.homMk_comp_homMk_eq_homMk_iff`), and two vertices are isomorphic exactly
+when an equivalence joins them (`SSet.HomotopyCategory.nonempty_iso_mk_iff`). Consequently a map
+into a quasicategory is essentially surjective on homotopy categories exactly when every vertex of
+the target is joined by an equivalence to a vertex of the image
 (`SSet.essSurj_mapHomotopyCategory_iff`).
 
 ## References
@@ -171,7 +173,30 @@ end SSet.Edge
 
 namespace SSet.HomotopyCategory
 
-variable {X : SSet.{u}} [Quasicategory X] {x y : X _⦋0⦌}
+variable {X : SSet.{u}}
+
+/-- Edges with the same underlying simplex have the same class in the homotopy category, up to the
+identification of their endpoints. -/
+lemma homMk_eq_of_edge_eq {v w v' w' : X _⦋0⦌} {e : Edge v w} {e' : Edge v' w'}
+    (h : e'.edge = e.edge) (hv : mk v' = mk v) (hw : mk w = mk w') :
+    homMk e' = eqToHom hv ≫ homMk e ≫ eqToHom hw := by
+  cases Edge.sigma_ext h
+  simp
+
+/-- A square in the homotopy category whose vertical sides are degenerate edges identifies its
+horizontal sides, here given by any two edges with the same simplices as them. -/
+lemma homMk_eq_homMk_of_comp_eq_comp {v v' w w' v₀ w₀ : X _⦋0⦌}
+    {e : Edge v w} {e' : Edge v' w'} {c : Edge v v'} {d : Edge w w'}
+    (h : homMk e ≫ homMk d = homMk c ≫ homMk e') (hc : c.edge = (Edge.id v').edge)
+    (hd : d.edge = (Edge.id w').edge) {e₀ e₀' : Edge v₀ w₀} (he : e₀.edge = e.edge)
+    (he' : e₀'.edge = e'.edge) : homMk e₀ = homMk e₀' := by
+  cases Edge.sigma_ext hc
+  cases Edge.sigma_ext hd
+  cases Edge.sigma_ext he
+  cases Edge.sigma_ext he'
+  simpa using h
+
+variable [Quasicategory X] {x y : X _⦋0⦌}
 
 /-- The comparison functor sends the class of an edge to the class of the same edge. -/
 private lemma toHomotopyCategory_map_homMk_toTruncated (e : X.Edge x y) :
@@ -207,6 +232,23 @@ lemma homMk_eq_homMk_iff (e e' : X.Edge x y) :
       ((congrArg (Truncated.HomotopyCategory₂.toHomotopyCategory ((truncation 2).obj X)).map
         (Truncated.HomotopyCategory₂.homMk_eq_iff_homotopicR.2 ⟨h.toTruncated⟩)).trans
         (toHomotopyCategory_map_homMk_toTruncated e'))
+
+/-- In a quasicategory, the class of an edge `h` is the composite of the classes of `f` and `g`
+exactly when a `2`-simplex exhibits `h` as a composite of `f` and `g`. -/
+lemma homMk_comp_homMk_eq_homMk_iff {z : X _⦋0⦌} {f : X.Edge x y} {g : X.Edge y z}
+    {h : X.Edge x z} :
+    homMk f ≫ homMk g = homMk h ↔ Nonempty (Edge.CompStruct f g h) := by
+  refine ⟨fun e ↦ ?_, fun ⟨c⟩ ↦ homMk_comp_homMk c⟩
+  rw [homMk_comp_homMk (f.compStruct g), homMk_eq_homMk_iff] at e
+  exact e.map fun c ↦ (f.compStruct g).unique' (Edge.HomotopyR.homotopyL c)
+
+/-- In a strict Segal simplicial set, such as the nerve of a category, distinct edges have distinct
+classes in the homotopy category. -/
+lemma homMk_injective_of_isStrictSegal [X.IsStrictSegal] :
+    Function.Injective (homMk : X.Edge x y → (mk x ⟶ mk y)) := by
+  intro e e' h
+  obtain ⟨c⟩ := (homMk_eq_homMk_iff e e').1 h
+  exact Edge.CompStruct.eq_of_isStrictSegal (.idComp e) c
 
 /-- In a quasicategory, two vertices are isomorphic in the homotopy category exactly when an
 equivalence joins them. -/
