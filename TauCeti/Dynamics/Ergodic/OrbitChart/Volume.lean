@@ -15,6 +15,11 @@ The mass of a measurable orbit patch is bounded below by its parameter
 volume times the mass of the original chart, up to a volume factor.
 The upper bound uses the mass of the enlarged chart. Both comparisons
 integrate the intersections with translates of the patch.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups over local
+  fields on homogeneous spaces*, Invent. Math. 116 (1994), §3.
 -/
 
 public section
@@ -28,28 +33,26 @@ variable {k : ℕ} {G X : Type*} [Group G] [TopologicalSpace G]
   [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
   [MulAction G X] [ContinuousSMul G X] {μ : Measure X}
 
-variable [SFinite μ]
-  {f : (Fin k → ℝ) → G} (hf : Continuous f)
-  (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
-
-include hf hμ in
-/-- Integrate the measure of the set of translations carrying a point
-into `S`. The result is the product of the two measures. -/
-theorem _root_.Continuous.lintegral_volume_smul_mem {S : Set X} (hs : MeasurableSet S)
-    {D : Set (Fin k → ℝ)} (hd : MeasurableSet D) :
-    (∫⁻ x, volume {z ∈ D | f z • x ∈ S} ∂μ) = μ S * volume D := by
-  let g (z : Fin k → ℝ) (x : X) := f z • x
-  have hg : Measurable (Function.uncurry g) :=
-    ((hf.comp continuous_fst).smul continuous_snd).measurable
-  have h := (MeasurePreserving.id volume).skew_product (μc := μ) (μd := μ) hg
+/-- The mean measure of parameters that send a point into `S` equals the product of
+the two measures when each parameter acts by a measure-preserving transformation. -/
+theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
+    [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ] {f : Z → G}
+    (hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x))
+    (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
+    {S : Set X} (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D) :
+    (∫⁻ x, ν {z ∈ D | f z • x ∈ S} ∂μ) = μ S * ν D := by
+  have h := (MeasurePreserving.id ν).skew_product (μc := μ) (μd := μ) hg
     (Filter.Eventually.of_forall fun z ↦ (hμ z).map_eq)
   have hp := h.measure_preimage (hd.prod hs).nullMeasurableSet
   rw [Measure.prod_apply_symm (h.measurable (hd.prod hs)), Measure.prod_prod, mul_comm] at hp
   exact hp
 
-/-- The coordinate product is uniformly Lipschitz in its first variable for
-each fixed second argument in the ball. It also controls the size of products
-in smaller balls. The inverse and product laws hold on the chart domain. -/
+variable [SFinite μ] {f : (Fin k → ℝ) → G}
+  (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
+
+/-- Bounds for a local chart `f` with coordinate product `p` on the ball of radius `K * r`.
+The inverse and product laws hold there. The product is Lipschitz in its first argument,
+and its norm satisfies `‖p v w‖ ≤ K * max ‖v‖ ‖w‖`. -/
 structure HasChartBounds (f : (Fin k → ℝ) → G) (p : (Fin k → ℝ) → (Fin k → ℝ) → Fin k → ℝ)
     (K : ℝ≥0) (r : ℝ) : Prop where
   one_le : 1 ≤ K
@@ -83,10 +86,33 @@ theorem prod_mem_closedBall {s : ℝ} (hs : s ≤ K * r) {v w : Fin k → ℝ}
   exact (h.bound (hv.trans hs) (hw.trans hs)).trans
     (mul_le_mul_of_nonneg_left (max_le hv hw) K.coe_nonneg)
 
+include h in
+omit [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X]
+  [T2Space X] in
+/-- Right multiplication by the inverse coordinate cancels the second action. -/
+theorem smul_smul_prod_neg {a v : Fin k → ℝ} (ha : ‖a‖ ≤ K * r) (hv : ‖v‖ ≤ K * r)
+    (x : X) : f (p a (-v)) • (f v • x) = f a • x := by
+  rw [h.prod ha (by simpa using hv), h.inv hv, mul_smul, inv_smul_smul]
+
+include h hi in
+private theorem measurableSet_image_and_ball_inclusions {A : Set (Fin k → ℝ)}
+    (ha : MeasurableSet A) (had : A ⊆ closedBall 0 r) :
+    MeasurableSet ((fun z ↦ f z • y) '' A) ∧
+    closedBall (0 : Fin k → ℝ) r ⊆ closedBall 0 (K * r) ∧
+    closedBall (0 : Fin k → ℝ) (K * r) ⊆ closedBall 0 (K * (K * r)) := by
+  have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
+  have hde : closedBall (0 : Fin k → ℝ) r ⊆ closedBall 0 (K * r) :=
+    closedBall_subset_closedBall (h.expand h.pos.le)
+  have heu : closedBall (0 : Fin k → ℝ) (K * r) ⊆ closedBall 0 (K * (K * r)) :=
+    closedBall_subset_closedBall (h.expand (h.pos.le.trans (h.expand h.pos.le)))
+  exact ⟨ha.image_of_continuousOn_injOn hc.continuousOn (hi.mono ((had.trans hde).trans heu)),
+    hde, heu⟩
+
 include h hi hμ in
 /-- The mass of a measurable part of an orbit chart has a lower bound in terms
 of its volume and the mass of the chart. -/
-theorem lower {A : Set (Fin k → ℝ)} (ha : MeasurableSet A) (had : A ⊆ closedBall 0 r) :
+theorem volume_mul_measure_image_closedBall_le {A : Set (Fin k → ℝ)}
+    (ha : MeasurableSet A) (had : A ⊆ closedBall 0 r) :
     volume A * μ ((fun z ↦ f z • y) '' closedBall 0 r) ≤
       (K : ℝ≥0∞) ^ k * (μ ((fun z ↦ f z • y) '' A) *
         volume (closedBall (0 : Fin k → ℝ) (K * r))) := by
@@ -95,11 +121,10 @@ theorem lower {A : Set (Fin k → ℝ)} (ha : MeasurableSet A) (had : A ⊆ clos
   let E := closedBall (0 : Fin k → ℝ) (K * r)
   let T (x : X) := {z ∈ E | f z • x ∈ S}
   have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
-  have hde : D ⊆ E := closedBall_subset_closedBall (h.expand h.pos.le)
-  have heu : E ⊆ closedBall 0 (K * (K * r)) :=
-    closedBall_subset_closedBall (h.expand (h.pos.le.trans (h.expand h.pos.le)))
-  have hS := ha.image_of_continuousOn_injOn hc.continuousOn (hi.mono ((had.trans hde).trans heu))
-  rw [← h.cont.lintegral_volume_smul_mem hμ hS measurableSet_closedBall,
+  obtain ⟨hS, hde, heu⟩ := h.measurableSet_image_and_ball_inclusions hi ha had
+  have hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x) :=
+    ((h.cont.comp continuous_fst).smul continuous_snd).measurable
+  rw [← lintegral_measure_smul_mem volume hg hμ hS measurableSet_closedBall,
      ← lintegral_const_mul' _ _ (by finiteness),
     ← setLIntegral_const, ← lintegral_indicator
       ((isCompact_closedBall _ _).image hc).measurableSet]
@@ -111,16 +136,15 @@ theorem lower {A : Set (Fin k → ℝ)} (ha : MeasurableSet A) (had : A ⊆ clos
     have hv' := mem_closedBall_zero_iff.mp (hde hv)
     have hsub : T (f v • y) ⊆ E := fun _ hz ↦ hz.1
     have hl := (h.lip hv').mono hsub
-    refine le_trans (measure_mono ?_) hl.volume_image_le
+    have hb := hl.volume_image_le
+    rw [Fintype.card_fin] at hb
+    refine le_trans (measure_mono ?_) hb
     intro a ha'
     have hav := had ha'
     have ha'' := mem_closedBall_zero_iff.mp (hde hav)
-    have hn : ‖-v‖ ≤ K * r := by rwa [norm_neg]
     let z := p a (-v)
     have hz : z ∈ E := h.prod_mem_closedBall (h.expand h.pos.le) hav (by simpa [D] using hv)
-    have he : f z • (f v • y) = f a • y := by
-      unfold z
-      rw [h.prod ha'' hn, h.inv hv', mul_smul, inv_smul_smul]
+    have he : f z • (f v • y) = f a • y := h.smul_smul_prod_neg ha'' hv' y
     refine ⟨z, ⟨hz, a, ha', he.symm⟩, hi (h.prod_mem_closedBall le_rfl hz (hde hv))
       (heu (hde hav)) ?_⟩
     dsimp only
@@ -131,7 +155,8 @@ theorem lower {A : Set (Fin k → ℝ)} (ha : MeasurableSet A) (had : A ⊆ clos
 include h in
 omit [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X]
   [T2Space X] in
-/-- A chart that meets the small orbit patch starts in the enlarged patch. -/
+/-- If `z` lies in the radius-`r` ball and `f z • x` lies in the patch over `A`, then `x`
+lies in the patch over the radius-`K * r` ball. -/
 theorem mem_image_of_smul_mem {A : Set (Fin k → ℝ)} (had : A ⊆ closedBall 0 r)
     {x : X} {z : Fin k → ℝ} (hz : z ∈ closedBall 0 r)
     (hzx : f z • x ∈ (fun a ↦ f a • y) '' A) :
@@ -150,7 +175,8 @@ theorem mem_image_of_smul_mem {A : Set (Fin k → ℝ)} (had : A ⊆ closedBall 
 include h hi hμ in
 /-- The mass of a measurable part of an orbit chart has an upper bound in terms
 of its volume and the mass of a larger chart. -/
-theorem upper {A : Set (Fin k → ℝ)} (ha : MeasurableSet A) (had : A ⊆ closedBall 0 r) :
+theorem measure_image_mul_volume_closedBall_le {A : Set (Fin k → ℝ)}
+    (ha : MeasurableSet A) (had : A ⊆ closedBall 0 r) :
     μ ((fun z ↦ f z • y) '' A) * volume (closedBall (0 : Fin k → ℝ) r) ≤
       (K : ℝ≥0∞) ^ k * volume A * μ ((fun z ↦ f z • y) '' closedBall 0 (K * r)) := by
   let S := (fun z ↦ f z • y) '' A
@@ -158,11 +184,10 @@ theorem upper {A : Set (Fin k → ℝ)} (ha : MeasurableSet A) (had : A ⊆ clos
   let E := closedBall (0 : Fin k → ℝ) (K * r)
   let T (x : X) := {z ∈ D | f z • x ∈ S}
   have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
-  have hde : D ⊆ E := closedBall_subset_closedBall (h.expand h.pos.le)
-  have heu : E ⊆ closedBall 0 (K * (K * r)) :=
-    closedBall_subset_closedBall (h.expand (h.pos.le.trans (h.expand h.pos.le)))
-  have hS := ha.image_of_continuousOn_injOn hc.continuousOn (hi.mono ((had.trans hde).trans heu))
-  rw [← h.cont.lintegral_volume_smul_mem hμ hS measurableSet_closedBall,
+  obtain ⟨hS, hde, heu⟩ := h.measurableSet_image_and_ball_inclusions hi ha had
+  have hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x) :=
+    ((h.cont.comp continuous_fst).smul continuous_snd).measurable
+  rw [← lintegral_measure_smul_mem volume hg hμ hS measurableSet_closedBall,
      ← setLIntegral_const, ← lintegral_indicator
       ((isCompact_closedBall _ _).image hc).measurableSet]
   apply lintegral_mono
@@ -173,19 +198,21 @@ theorem upper {A : Set (Fin k → ℝ)} (ha : MeasurableSet A) (had : A ⊆ clos
     have hv' := mem_closedBall_zero_iff.mp hv
     have hn : ‖-v‖ ≤ K * r := by rwa [norm_neg]
     have hl := (h.lip hn).mono (had.trans hde)
-    refine le_trans (measure_mono ?_) hl.volume_image_le
+    have hb := hl.volume_image_le
+    rw [Fintype.card_fin] at hb
+    refine le_trans (measure_mono ?_) hb
     rintro z ⟨hz, a, ha', he⟩
     have hz' := hde hz
     have ha'' := hde (had ha')
-    have hev : p z v = a := by
-      apply hi (h.prod_mem_closedBall le_rfl hz' hv) (heu ha'')
-      dsimp only at he ⊢
-      rw [h.prod (mem_closedBall_zero_iff.mp hz') hv', mul_smul, ← he]
     refine ⟨a, ha', hi (h.prod_mem_closedBall le_rfl ha''
       (mem_closedBall_zero_iff.mpr hn)) (heu hz') ?_⟩
-    dsimp only
-    rw [h.prod (mem_closedBall_zero_iff.mp ha'') hn, h.inv hv', ← hev,
-      h.prod (mem_closedBall_zero_iff.mp hz') hv', mul_inv_cancel_right]
+    dsimp only at he ⊢
+    have hza := hi (h.prod_mem_closedBall le_rfl hz' hv) (heu ha'')
+      (show f (p z v) • y = f a • y by
+        rw [h.prod (mem_closedBall_zero_iff.mp hz') hv', mul_smul, ← he])
+    have hcancel := h.smul_smul_prod_neg (mem_closedBall_zero_iff.mp ha'') hv' ((f v)⁻¹ • y)
+    rw [smul_inv_smul] at hcancel
+    rw [hcancel, ← hza, h.prod (mem_closedBall_zero_iff.mp hz') hv', mul_smul, smul_inv_smul]
   have ht : T x = ∅ :=
     eq_empty_of_forall_notMem fun _ hz ↦ hx (h.mem_image_of_smul_mem had hz.1 hz.2)
   rw [indicator_of_notMem hx]

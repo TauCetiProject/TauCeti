@@ -14,6 +14,11 @@ For two base points, compare the exceptional parameters in a chart.
 An inverse Lipschitz estimate controls the volume of the second
 exceptional set after the change of parameters. One can exclude an
 additional null set of parameters.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups over local
+  fields on homogeneous spaces*, Invent. Math. 116 (1994), §3.
 -/
 
 public section
@@ -65,7 +70,8 @@ theorem _root_.Continuous.exists_pos_measure_set_simultaneous_visits
     have h := lintegral_mono_ae he
     rw [lintegral_const, measure_univ, mul_one] at h
     have he' : (∫⁻ x, volume (E x) ∂μ) = μ Qᶜ * volume K :=
-      hf.lintegral_volume_smul_mem hμ hq.compl hK.measurableSet
+      lintegral_measure_smul_mem volume
+        ((hf.comp continuous_fst).smul continuous_snd).measurable hμ hq.compl hK.measurableSet
     exact hscale.not_ge (h.trans (he'.le.trans (mul_le_mul_left hq'.le _)))
   refine ⟨A, hA, ?_⟩
   intro x hx y hy θ ht hb p hp
@@ -76,7 +82,8 @@ theorem _root_.Continuous.exists_pos_measure_set_simultaneous_visits
     · exact Or.inr ⟨hud, closedBall_subset_closedBall (le_max_right ..) (ht hud),
         hh u hud hu hx'⟩
     exact Or.inl ⟨closedBall_subset_closedBall (le_max_left ..) hud, hx'⟩
-  have hl := TauCeti.volume_inter_preimage_le_of_inverse_bound hb (E y)
+  have hl := TauCeti.volume_inter_preimage_le_of_antilipschitz hb (E y)
+  rw [Fintype.card_fin] at hl
   have ha : volume (E x) ≤ δ := le_of_lt hx
   have ha' : volume (E y) ≤ δ := le_of_lt hy
   rw [mul_add, mul_one, mul_comm δ] at hsmall
