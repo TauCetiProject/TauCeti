@@ -69,6 +69,8 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.exists_bound_smoothedDensity_Ioc`: uniform bounds on `p`, its gradient and
   its Laplacian when the noise level stays in a window away from zero.
 * `TauCeti.Probability.measurable_noisyScore`: the score is measurable.
+* `Measurable.smoothedDensity` and `Measurable.noisyScore`: `p` and, for a finite measure, its
+  score are jointly measurable in the signal level, the noise level and the point.
 * `TauCeti.Probability.noisyScore_eq_inv_smul_gradient` and
   `TauCeti.Probability.noisyScore_eq_integral`: the score is `∇p / p`, explicitly
   `-(1/s²) p(y)⁻¹ ∫ φ_{s²}(y - c • x) (y - c • x) dμ₀(x)`.
@@ -178,15 +180,25 @@ theorem smoothedDensity_nonneg (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : 
     (y : EuclideanSpace ℝ ι) : 0 ≤ smoothedDensity μ₀ c s y :=
   integral_nonneg fun _ ↦ multivariateGaussianPDFReal_nonneg _ _ _
 
+/-- The smoothed density is jointly measurable in the signal level, the noise level and the
+point: if `c`, `s` and `y` depend measurably on a parameter, so does
+`smoothedDensity μ₀ (c a) (s a) (y a)`. -/
+@[fun_prop]
+theorem _root_.Measurable.smoothedDensity [SFinite μ₀] {α : Type*} [MeasurableSpace α]
+    {c s : α → ℝ} {y : α → EuclideanSpace ℝ ι} (hc : Measurable c) (hs : Measurable s)
+    (hy : Measurable y) : Measurable fun a ↦ smoothedDensity μ₀ (c a) (s a) (y a) := by
+  simp_rw [smoothedDensity_apply]
+  have h : Measurable fun q : α × EuclideanSpace ℝ ι ↦
+      multivariateGaussianPDFReal 0 (s q.1 ^ 2 • 1) (y q.1 - c q.1 • q.2) := by
+    simp_rw [multivariateGaussianPDFReal_smul]
+    fun_prop
+  exact (h.stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
+
 /-- The smoothed density is measurable, for every `s`. -/
 @[fun_prop]
 theorem measurable_smoothedDensity (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀] (c s : ℝ) :
-    Measurable (smoothedDensity μ₀ c s) := by
-  rw [funext (smoothedDensity_apply μ₀ c s)]
-  have h : Measurable fun q : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
-      multivariateGaussianPDFReal 0 (s ^ 2 • 1) (q.1 - c • q.2) := by
-    fun_prop
-  exact (h.stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
+    Measurable (smoothedDensity μ₀ c s) :=
+  measurable_const.smoothedDensity measurable_const measurable_id
 
 /-- The smoothed density of a nonzero finite measure is positive. -/
 theorem smoothedDensity_pos [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)
@@ -511,6 +523,35 @@ theorem noisyScore_eq_integral [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s �
     noisyScore μ₀ c s y = -(s ^ 2)⁻¹ • (smoothedDensity μ₀ c s y)⁻¹ •
       ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) • (y - c • x) ∂μ₀ := by
   rw [noisyScore_eq_inv_smul_gradient hs, gradient_smoothedDensity hs, smul_comm]
+
+/-- The score of a finite measure is jointly measurable in the signal level, the noise level and
+the point: if `c`, `s` and `y` depend measurably on a parameter, so does
+`noisyScore μ₀ (c a) (s a) (y a)`. -/
+@[fun_prop]
+theorem _root_.Measurable.noisyScore [IsFiniteMeasure μ₀] {α : Type*} [MeasurableSpace α]
+    {c s : α → ℝ} {y : α → EuclideanSpace ℝ ι} (hc : Measurable c) (hs : Measurable s)
+    (hy : Measurable y) : Measurable fun a ↦ noisyScore μ₀ (c a) (s a) (y a) := by
+  -- The explicit formula of `noisyScore_eq_integral` holds at every level: for `μ₀ = 0` or
+  -- `s = 0` both sides vanish. The names are qualified because inside this declaration the bare
+  -- names `noisyScore` and `smoothedDensity` refer to the `Measurable` lemmas.
+  have key (c₀ s₀ : ℝ) (z : EuclideanSpace ℝ ι) :
+      Probability.noisyScore μ₀ c₀ s₀ z = -(s₀ ^ 2)⁻¹ •
+        (Probability.smoothedDensity μ₀ c₀ s₀ z)⁻¹ •
+          ∫ x, multivariateGaussianPDFReal 0 (s₀ ^ 2 • 1) (z - c₀ • x) • (z - c₀ • x) ∂μ₀ := by
+    rcases eq_or_ne μ₀ 0 with rfl | hμ
+    · simp
+    rcases eq_or_ne s₀ 0 with rfl | hs₀
+    · simp
+    have := NeZero.mk hμ
+    exact noisyScore_eq_integral hs₀ z
+  simp_rw [key]
+  have h : Measurable fun q : α × EuclideanSpace ℝ ι ↦
+      multivariateGaussianPDFReal 0 (s q.1 ^ 2 • 1) (y q.1 - c q.1 • q.2) •
+        (y q.1 - c q.1 • q.2) := by
+    simp_rw [multivariateGaussianPDFReal_smul]
+    fun_prop
+  have := (h.stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
+  fun_prop
 
 /-! ### A point mass -/
 
