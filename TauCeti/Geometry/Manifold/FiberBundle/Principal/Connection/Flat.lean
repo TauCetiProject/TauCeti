@@ -28,11 +28,9 @@ maps every slice `U × {g}` to a horizontal local section.
 
 A **horizontal local section** over a set `U` of the base
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`) is a map `s : B → P`, smooth on `U`, with
-`π (s b) = b` and with differential taking values in `ker A` at every point of `U`. Its right
-translates `b ↦ s b · g` are again horizontal local sections
-(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`), so the trivialization
-`TauCeti.PrincipalBundle.trivializationOfSection` determined by a horizontal local section is
-parallel: its inverse maps every slice `U × {g}` to a horizontal local section
+`π (s b) = b` and with differential taking values in `ker A` at every point of `U`. The
+trivialization `TauCeti.PrincipalBundle.trivializationOfSection` determined by a horizontal local
+section is parallel: its inverse maps every slice `U × {g}` to a horizontal local section
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.trivializationOfSection_symm`).
 
 **Flatness and involutivity.** For vector fields `V` and `W` which are horizontal near a point, the
@@ -69,19 +67,13 @@ through a point, gives the same statement for local parallel trivializations
 (`gaugeCurvature_eq_zero_iff_forall_exists_trivialization`, in the same namespace).
 
 **Parallel transport.** Over a horizontal local section, parallel transport is read off from the
-section: the horizontal lift of a `C²` path `γ` staying in `U` through `s (γ t₀)` is `s ∘ γ`
-(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`), so every loop in `U` has
-trivial holonomy (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`). Hence the
+section, so every `C²` loop in `U` has trivial holonomy
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`). Hence the
 holonomy of a flat connection is locally trivial: every point of the base has a neighbourhood in
 which all `C²` loops have trivial holonomy
 (`exists_isOpen_forall_holonomy_eq_one_of_gaugeCurvature_eq_zero`, in the namespace
 `TauCeti.PrincipalBundle.IsConnectionForm`).
 Invariance of holonomy under homotopies of loops is not proved here.
-
-## Main definitions
-
-* `TauCeti.PrincipalBundle.IsHorizontalSectionOn A s U`: `s` is a horizontal local section of `P`
-  over `U`.
 
 ## Main results
 
@@ -95,9 +87,6 @@ Invariance of holonomy under homotopies of loops is not proved here.
 * `gaugeCurvature_eq_zero_iff_forall_exists_trivialization`, in the namespace
   `TauCeti.PrincipalBundle.IsConnectionForm`: a connection is flat exactly when it has local
   parallel trivializations around every point.
-* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`,
-  `TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`: parallel transport over a
-  horizontal local section follows the section, and loops over it have trivial holonomy.
 * `exists_isOpen_forall_holonomy_eq_one_of_gaugeCurvature_eq_zero`, in the namespace
   `TauCeti.PrincipalBundle.IsConnectionForm`: the holonomy of a flat connection is locally trivial.
 
@@ -132,51 +121,11 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {β : EG →L[ℝ] EG →L[ℝ] EG}
 
-/-- A **horizontal local section** of `P` over a set `U` of the base, for a one-form `A`: a map
-`s : B → P`, smooth on `U`, with `π (s b) = b` for `b ∈ U`, whose differential at every point of `U`
-takes values in the horizontal distribution `ker A`. Over an open set its right translates
-`b ↦ s b · g` are horizontal local sections as well
-(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`). -/
-structure IsHorizontalSectionOn (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (s : B → ManifoldTotalSpace G P) (U : Set B) : Prop where
-  contMDiffOn : ContMDiffOn IB (IB.prod IG) ∞ s U
-  proj_apply : ∀ b ∈ U, proj G P (s b) = b
-  mfderiv_mem : ∀ b ∈ U, ∀ v : TangentSpace IB b,
-    mfderiv IB (IB.prod IG) s b v ∈ horizontalDistribution A (s b)
-
 namespace IsHorizontalSectionOn
 
-variable {s : B → ManifoldTotalSpace G P} {U : Set B}
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensional ℝ EG]
+  [IB.Boundaryless] [IG.Boundaryless] {s : B → ManifoldTotalSpace G P} {U : Set B}
 
-/-- A horizontal local section over `U` is a horizontal local section over every subset of `U`. -/
-theorem mono (hs : IsHorizontalSectionOn A s U) {V : Set B} (hVU : V ⊆ U) :
-    IsHorizontalSectionOn A s V :=
-  ⟨hs.contMDiffOn.mono hVU, fun b hb ↦ hs.proj_apply b (hVU hb),
-    fun b hb ↦ hs.mfderiv_mem b (hVU hb)⟩
-
-/-- A horizontal local section over an open set `U` is differentiable at every point of `U`. -/
-theorem mdifferentiableAt (hs : IsHorizontalSectionOn A s U) (hU : IsOpen U) {b : B}
-    (hb : b ∈ U) : MDifferentiableAt IB (IB.prod IG) s b :=
-  (hs.contMDiffOn.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt (by simp)
-
-variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensional ℝ EB]
-  [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] [T2Space G] {γ : ℝ → B}
-
-omit [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-  [T2Space G] in
-/-- **The right translates of a horizontal local section are horizontal.** If `s` is a horizontal
-local section over an open set `U`, so is `b ↦ s b · g` for every `g`. -/
-theorem op_smul (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU : IsOpen U)
-    (g : G) : IsHorizontalSectionOn A (fun b ↦ op g • s b) U := by
-  have hg : ContMDiff (IB.prod IG) (IB.prod IG) ∞ fun y : ManifoldTotalSpace G P ↦ op g • y :=
-    contMDiff_const_smul (op g)
-  refine ⟨hg.comp_contMDiffOn hs.contMDiffOn, fun b hb ↦ ?_, fun b hb v ↦ ?_⟩
-  · rw [ManifoldTotalSpace.proj_smul, hs.proj_apply b hb]
-  · rw [← comp_def (fun y : ManifoldTotalSpace G P ↦ op g • y) s, mfderiv_comp_apply b
-      (hg.mdifferentiableAt (by simp)) (hs.mdifferentiableAt hU hb)]
-    exact hA.mfderiv_op_smul_mem_horizontalDistribution g (hs.mfderiv_mem b hb v)
-
-omit [FiniteDimensional ℝ EB] [T2Space G] in
 /-- **A connection with horizontal local sections is flat along them.** If `s` is a horizontal
 local section over an open set `U`, the curvature of `A` vanishes at every point `s b`, `b ∈ U`. -/
 theorem gaugeCurvature_val_eq_zero (hs : IsHorizontalSectionOn A s U)
@@ -222,57 +171,8 @@ theorem gaugeCurvature_val_eq_zero (hs : IsHorizontalSectionOn A s U)
   rw [hw, ← IsConnectionForm.gaugeCurvature_apply_sub_rightFundamentalVectorField hβ hA _ ξ₀,
     ← IsConnectionForm.gaugeCurvature_apply_sub_rightFundamentalVectorField_right hβ hA _ ξ₁,
     h₀, h₁, gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero β A
-      (mem_horizontalDistribution.1 (hs.mfderiv_mem b hb a₀))
-      (mem_horizontalDistribution.1 (hs.mfderiv_mem b hb a₁)),
-    hd]
+      (mem_horizontalDistribution.1 (hs.mfderiv_mem b hb a₀)), hd]
   simp
-
-omit [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-  [T2Space G] in
-/-- **The trivialization of a horizontal local section is parallel.** If a section `σ` of `P` is a
-horizontal local section over an open set `U`, the inverse of the trivialization
-`TauCeti.PrincipalBundle.trivializationOfSection` that it determines maps every slice `U × {g}` to
-a horizontal local section. -/
-theorem trivializationOfSection_symm [IsTopologicalGroup G] {σ : ∀ b, P b}
-    (hs : IsHorizontalSectionOn A (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U)
-    (hA : IsConnectionForm A) (hU : IsOpen U)
-    (hσ : ContinuousOn (fun b ↦ TotalSpace.mk' G b (σ b)) U) (g : G) :
-    IsHorizontalSectionOn A (fun b ↦ ManifoldTotalSpace.homeomorph G P
-      ((trivializationOfSection σ hU hσ).toOpenPartialHomeomorph.symm (b, g))) U := by
-  simpa only [trivializationOfSection_symm_apply, ManifoldTotalSpace.smul_homeomorph] using
-    hs.op_smul hA hU g
-
-/-! ### Parallel transport over a horizontal local section -/
-
-omit [FiniteDimensional ℝ EB] [IB.Boundaryless] in
-/-- **Parallel transport follows a horizontal local section.** If a `C²` path `γ` stays in an open
-set `U` over which `s` is a horizontal local section, the horizontal lift of `γ` through `s (γ t₀)`
-is `s ∘ γ`. -/
-theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A)
-    (hU : IsOpen U) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγU : ∀ t, γ t ∈ U) (t₀ : ℝ) :
-    horizontalLift A γ t₀ (s (γ t₀)) = s ∘ γ := by
-  have hsd (t : ℝ) : MDifferentiableAt IB (IB.prod IG) s (γ t) := hs.mdifferentiableAt hU (hγU t)
-  have hγd (t : ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ) IB γ t := hγ.mdifferentiableAt (by simp)
-  refine (hA.eq_horizontalLift hγ (fun t ↦ (hsd t).comp t (hγd t))
-    (isHorizontalMap_iff_range_mfderiv_le.2 fun t ↦ ?_) (fun t ↦ hs.proj_apply _ (hγU t)) t₀).symm
-  rintro _ ⟨v, rfl⟩
-  rw [ContinuousLinearMap.coe_coe, mfderiv_comp_apply t (hsd t) (hγd t)]
-  exact hs.mfderiv_mem _ (hγU t) _
-
-omit [FiniteDimensional ℝ EB] [IB.Boundaryless] in
-/-- **Loops over a horizontal local section have trivial holonomy.** If a `C²` path `γ` stays in an
-open set `U` over which there is a horizontal local section and returns at time `t` to its point at
-time `t₀`, its holonomy based at every point over `γ t₀` is trivial. -/
-theorem holonomy_eq_one (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A)
-    (hU : IsOpen U) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγU : ∀ t, γ t ∈ U) {t₀ t : ℝ}
-    (hts : γ t = γ t₀) {p : ManifoldTotalSpace G P} (hp : proj G P p = γ t₀) :
-    holonomy A γ t₀ t p = 1 := by
-  have hs₀ : proj G P (s (γ t₀)) = γ t₀ := hs.proj_apply _ (hγU t₀)
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq (hs₀.trans hp.symm)
-  have h₁ : holonomy A γ t₀ t (s (γ t₀)) = 1 := by
-    rw [hA.holonomy_eq_iff hγ hs₀ hts, hs.horizontalLift_eq_comp hA hU hγ hγU, comp_apply, hts,
-      op_one, one_smul]
-  rw [hA.holonomy_op_smul hγ hs₀ hts, h₁, mul_one, inv_mul_cancel]
 
 end IsHorizontalSectionOn
 
@@ -311,8 +211,7 @@ theorem isInvolutiveDistribution_horizontalDistribution_iff
       (Filter.eventually_of_mem hUx fun y hy ↦ mem_horizontalDistribution.1 (hVD y hy))
       (Filter.eventually_of_mem hUx fun y hy ↦ mem_horizontalDistribution.1 (hWD y hy))
     rw [← gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero β A
-      (mem_horizontalDistribution.1 (hVD x hx)) (mem_horizontalDistribution.1 (hWD x hx)),
-      hF] at h
+      (mem_horizontalDistribution.1 (hVD x hx)), hF] at h
     exact mem_horizontalDistribution.2 (by simpa using h)
 
 /-- **A flat connection has horizontal local sections.** If the curvature of a connection form `A`
@@ -382,7 +281,7 @@ theorem gaugeCurvature_eq_zero_iff_forall_exists_trivialization
     let σ (b : B) : P b := if hb : proj G P (s b) = b then
       cast (congrArg P hb) ((ManifoldTotalSpace.homeomorph G P).symm (s b)).snd
       else Classical.arbitrary _
-    have hσs : EqOn (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) s U := fun b hb ↦ by
+    have hσs : ∀ b ∈ U, ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩ = s b := fun b hb ↦ by
       simp only [σ, dite_eq_left (hs.proj_apply b hb)]
       exact (congrArg (ManifoldTotalSpace.homeomorph G P)
         (TotalSpace.mk_cast (hs.proj_apply b hb) _)).trans (Homeomorph.apply_symm_apply _ _)
@@ -391,7 +290,7 @@ theorem gaugeCurvature_eq_zero_iff_forall_exists_trivialization
         fun b _ ↦ ManifoldTotalSpace.proj_homeomorph (F := G) b (σ b), fun b hb v ↦ ?_⟩
       have hev : (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) =ᶠ[𝓝 b] s :=
         Filter.eventually_of_mem (hU.mem_nhds hb) hσs
-      rw [hev.mfderiv_eq, show ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩ = s b from hσs hb]
+      rw [hev.mfderiv_eq, hσs b hb]
       exact hs.mfderiv_mem b hb v
     have hσc : ContinuousOn (fun b ↦ TotalSpace.mk' G b (σ b)) U := by
       simpa only [comp_def, Homeomorph.symm_apply_apply] using
