@@ -41,26 +41,6 @@ theorem AnalyticOnSubmanifold.contDiffOn (hf : AnalyticOnSubmanifold d f S) :
   exact ⟨U, hU, hxU, (hg.contDiffOn hU.uniqueDiffOn).congr_mono
     (fun _ hy ↦ hfg hy) inter_subset_right⟩
 
-/-- A chart straightens to the same coordinate plane if its dimension parameter is capped
-at the ambient dimension. -/
-@[simp]
-theorem isAnalyticChart_min_iff {e : OpenPartialHomeomorph (Fin n → 𝕜) (Fin n → 𝕜)} :
-    IsAnalyticChart (min d n) S e ↔ IsAnalyticChart d S e := by
-  have h : {y : Fin n → 𝕜 | ∀ i, min d n ≤ i.val → y i = 0} =
-      {y : Fin n → 𝕜 | ∀ i, d ≤ i.val → y i = 0} := by
-    ext y
-    simp [min_le_iff, not_le.mpr (Fin.isLt _)]
-  constructor <;> intro he <;>
-    exact ⟨he.analyticOnNhd, he.analyticOnNhd_symm, by simpa only [h] using he.isImage⟩
-
-/-- On a nonempty domain, analyticity in charts supplies the submanifold structure.
-The chart convention for `d > n` is that there are no transverse coordinates. -/
-theorem AnalyticOnSubmanifold.isAnalyticSubmanifold (hf : AnalyticOnSubmanifold d f S)
-    (hne : S.Nonempty) : IsAnalyticSubmanifold (min d n) S := by
-  refine ⟨hne, min_le_right _ _, fun x hx ↦ ?_⟩
-  obtain ⟨e, he, hc, -⟩ := analyticOnSubmanifold_iff.mp hf x hx
-  exact ⟨e, he, isAnalyticChart_min_iff.mpr hc⟩
-
 /-- Analyticity in charts is exactly analyticity within the set together with the existence
 of the required charts. This also covers the empty set and redundant parameters `d > n`. -/
 theorem analyticOnSubmanifold_iff_analyticOn :

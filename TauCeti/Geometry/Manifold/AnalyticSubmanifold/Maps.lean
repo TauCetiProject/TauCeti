@@ -19,9 +19,10 @@ tests. `TauCeti.AnalyticOnSubmanifoldInto` reads the values of a map in a target
 
 On an analytic submanifold both tests are equivalent to Mathlib's `ContMDiffOn` of order
 `ω`. Thus they are independent of the maximal-atlas chart and the linear coordinates, and
-are preserved and reflected by analytic diffeomorphisms. These equivalences let one
-transport the parametrizations of open simplices without choosing a manifold structure
-on each simplex or its image.
+are preserved and reflected by analytic diffeomorphisms. For `ChartwiseAnalyticOn`, the
+comparison with `ContMDiffOn`, maximal-atlas independence and diffeomorphism transport
+assume boundaryless models. These equivalences let one transport the parametrizations of
+open simplices without choosing a manifold structure on each simplex or its image.
 
 The comparison uses `contMDiffOn_iff_of_mem_maximalAtlas'` for the target and
 `contMDiffOn_iff_source_of_mem_maximalAtlas` for the source. As in
@@ -107,9 +108,8 @@ theorem analyticOnSubmanifold_comp_extend_iff (hφ : φ ∈ maximalAtlas I ω M)
   have h := contMDiffOn_iff_of_mem_maximalAtlas'
     (chart_mem_maximalAtlas (I := 𝓘(𝕜, Fin m → 𝕜)) (n := ω) (0 : Fin m → 𝕜)) hφ
     (by simp) hm
-  rw [← extChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_symm,
-    PartialEquiv.refl_coe, comp_id, image_id] at h
-  exact and_congr_left' h.symm
+  apply and_congr_left'
+  simpa only [mfld_simps, comp_id, image_id] using h.symm
 
 private theorem exists_analyticOnSubmanifold_comp_extend
     (hc : ContMDiffOn 𝓘(𝕜, Fin m → 𝕜) I ω f S) (hs : IsAnalyticSubmanifold (min d m) S)
@@ -163,13 +163,13 @@ theorem analyticOnSubmanifoldInto_iff_of_mem_maximalAtlas (hφ : φ ∈ maximalA
 
 /-- An analytic map has an analytic expression near each point in every maximal-atlas
 chart containing the corresponding value. -/
-theorem AnalyticOnSubmanifoldInto.exists_of_mem_maximalAtlas
+theorem AnalyticOnSubmanifoldInto.exists_analyticOnSubmanifold_comp_extend
     (hf : AnalyticOnSubmanifoldInto I e d f S) {x : Fin m → 𝕜} (hx : x ∈ S)
     (hφ : φ ∈ maximalAtlas I ω M) (hxφ : f x ∈ φ.source) :
     ∃ U, IsOpen U ∧ x ∈ U ∧ MapsTo f (S ∩ U) φ.source ∧
       AnalyticOnSubmanifold d (e ∘ φ.extend I ∘ f) (S ∩ U) := by
   obtain ⟨hc, hs⟩ := analyticOnSubmanifoldInto_iff_contMDiffOn.mp hf
-  exact exists_analyticOnSubmanifold_comp_extend hc (hs ⟨x, hx⟩) hx hφ hxφ
+  exact TauCeti.exists_analyticOnSubmanifold_comp_extend hc (hs ⟨x, hx⟩) hx hφ hxφ
 
 /-- One target chart per point suffices, with no compatibility required among the choices. -/
 theorem analyticOnSubmanifoldInto_iff_exists_mem_maximalAtlas :
@@ -238,10 +238,13 @@ theorem ChartwiseAnalyticOn.inter (hf : ChartwiseAnalyticOn I e d f s)
   · have hleft : LeftInvOn p (e ∘ extChartAt I x) (s ∩ (extChartAt I x).source) := by
       intro y hy
       simp only [p, comp_apply, e.symm_apply_apply, (extChartAt I x).left_inv hy.2]
-    have him : (e ∘ extChartAt I x) '' ((s ∩ u) ∩ (extChartAt I x).source) =
-        (e ∘ extChartAt I x) '' (s ∩ (extChartAt I x).source) ∩ p ⁻¹' u := by
-      rw [inter_comm s u, inter_assoc, hleft.image_inter', inter_comm (p ⁻¹' u)]
-    rw [him, ← inter_inter_distrib_right, inter_assoc, inter_inter_distrib_left]
+    have hdom : (U ∩ p ⁻¹' u) ∩ (e ∘ extChartAt I x) '' ((s ∩ u) ∩ (extChartAt I x).source) =
+        (U ∩ (e ∘ extChartAt I x) '' (s ∩ (extChartAt I x).source)) ∩ (U ∩ p ⁻¹' u) := by
+      have hs : (s ∩ u) ∩ (extChartAt I x).source = u ∩ (s ∩ (extChartAt I x).source) := by
+        grind
+      rw [hs, hleft.image_inter']
+      grind
+    rw [hdom]
     exact ha.inter hV
 
 /-- One can read the domain in any linear coordinates on the source model. -/
@@ -257,7 +260,10 @@ theorem ChartwiseAnalyticOn.of_continuousLinearEquiv
     exact mem_image_of_mem L hxU
   · simpa only [← image_comp, hL] using image_mono (f := L) hsub
   · have h := ha.comp_symm_continuousLinearEquiv L
-    rw [image_inter L.injective, ← image_comp, ← comp_assoc L e, hL] at h
+    have him : L '' (U ∩ (e ∘ extChartAt I x) '' (s ∩ (extChartAt I x).source)) =
+        L '' U ∩ (e' ∘ extChartAt I x) '' (s ∩ (extChartAt I x).source) := by
+      simp [image_inter L.injective, image_image, L]
+    rw [him] at h
     exact h.congr fun y _ ↦ by simp [L]
 
 /-- Changing linear source coordinates preserves analyticity. -/
@@ -344,7 +350,8 @@ theorem chartwiseAnalyticOn_iff_of_mem_maximalAtlas (hφ : φ ∈ maximalAtlas I
 
 /-- The chart expression is analytic on the entire part of the domain in any chart of
 the maximal atlas. -/
-theorem ChartwiseAnalyticOn.comp_extend_symm (hf : ChartwiseAnalyticOn I e d f s)
+theorem ChartwiseAnalyticOn.analyticOnSubmanifold_comp_extend_symm
+    (hf : ChartwiseAnalyticOn I e d f s)
     (hφ : φ ∈ maximalAtlas I ω M) :
     AnalyticOnSubmanifold d (f ∘ (φ.extend I).symm ∘ e.symm)
       ((e ∘ φ.extend I) '' (s ∩ φ.source)) :=
@@ -360,7 +367,8 @@ theorem chartwiseAnalyticOn_iff_exists_mem_maximalAtlas :
   constructor
   · intro hf x _
     exact ⟨chartAt H x, chart_mem_maximalAtlas x, _, (chartAt H x).open_source,
-      mem_chart_source H x, Subset.rfl, hf.comp_extend_symm (chart_mem_maximalAtlas x)⟩
+      mem_chart_source H x, Subset.rfl,
+      hf.analyticOnSubmanifold_comp_extend_symm (chart_mem_maximalAtlas x)⟩
   · intro h
     have hloc (x) (hx : x ∈ s) :
         ∃ V, IsOpen V ∧ x ∈ V ∧ ChartwiseAnalyticOn I e d f (s ∩ V) := by
@@ -421,9 +429,6 @@ theorem chartwiseAnalyticOn_comp_symm_image_iff [I.Boundaryless] [J.Boundaryless
     Φ.symm_image_image, image_nonempty, Φ.isMAnalyticSubmanifold_image_iff e]
   refine and_congr_right' (forall_congr' fun hne ↦ ?_)
   obtain ⟨x, -⟩ := hne
-  have he := (Φ.isLocalDiffeomorph x).finrank_eq (by simp)
-  rw [e.toLinearEquiv.finrank_eq, e'.toLinearEquiv.finrank_eq, Module.finrank_fin_fun,
-    Module.finrank_fin_fun] at he
-  rw [← he]
+  rw [← (Φ.isLocalDiffeomorph x).eq_of_linearEquiv_fin (by simp) e.toLinearEquiv e'.toLinearEquiv]
 
 end Diffeomorph
