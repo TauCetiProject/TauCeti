@@ -282,6 +282,16 @@ theorem homRightAdjunction_counit_app_hom_tmul (E : ModuleCat.{v} R)
   rw [← Adjunction.homEquiv_symm_id]
   exact homRightAdjunction_homEquiv_symm_apply_hom_tmul R N _ E (𝟙 _) f n
 
+/-- The unit of `homRightAdjunction` is coevaluation: it sends `m` to `n ↦ m ⊗ n`. -/
+@[simp↓]
+theorem homRightAdjunction_unit_app_hom_apply (M : ModuleCat.{v} Aᵐᵒᵖ) (m : M) (n : N) :
+    letI := moduleRight R M
+    letI := moduleLeft R N
+    DFunLike.coe (F := N →ₗ[R] ((functor R A).obj M).obj N)
+      (((homRightAdjunction R A N).unit.app M).hom m) n = tmul R A m n := by
+  rw [← Adjunction.homEquiv_id]
+  exact homRightAdjunction_homEquiv_apply_hom_apply R N M _ (𝟙 _) m n
+
 end Adjunction
 
 end TauCeti.BalancedTensorProduct
