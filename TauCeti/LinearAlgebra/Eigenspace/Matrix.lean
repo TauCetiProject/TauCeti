@@ -12,7 +12,6 @@ public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
@@ -30,9 +29,7 @@ diagonal entry whose column vanishes off the diagonal lies in the spectrum. Over
 roots of the characteristic polynomial are exactly the scalars with a nonzero eigenvector, and
 exactly those with a nonzero left eigenvector. A left and a right eigenvector of a simple
 eigenvalue, a root of multiplicity one of the characteristic polynomial, are never orthogonal for
-the dot product. Over a field, `(X - C μ) ^ k` divides the characteristic polynomial exactly when
-the generalized `μ`-eigenspace has dimension at least `k`. Since the characteristic polynomial
-commutes with
+the dot product. Since the characteristic polynomial commutes with
 `algebraMap`, a scalar `r` lies in the spectrum of a matrix `A` over a field `K` exactly when
 `algebraMap K L r` lies in the spectrum of `A.map (algebraMap K L)` over any field extension `L`.
 The eigenspace at `μ` is trivial when
@@ -55,9 +52,6 @@ integral over `A`.
   `v ᵥ* A = μ • v`, for some nonzero vector `v`.
 * `Matrix.dotProduct_ne_zero_of_rootMultiplicity_eq_one`: if `μ` is a simple eigenvalue of `A`,
   `A *ᵥ x = μ • x` and `w ᵥ* A = μ • w` with `x` and `w` nonzero, then `w ⬝ᵥ x ≠ 0`.
-* `Matrix.X_sub_C_pow_dvd_charpoly_iff_le_finrank_maxGenEigenspace`: `(X - C μ) ^ k` divides the
-  characteristic polynomial of `A` exactly when the generalized `μ`-eigenspace has dimension at
-  least `k`.
 * `Matrix.eventually_isUnit_det_smul_one_sub`: the pencil `s • 1 - A` is invertible outside
   a finite set of scalars.
 * `Matrix.algebraMap_mem_spectrum_map_iff`: `r` lies in the spectrum of `A` over `K` exactly when
@@ -168,16 +162,6 @@ theorem dotProduct_ne_zero_of_rootMultiplicity_eq_one {A : Matrix n n K} {μ : K
     (Module.End.eigenspace_le_maxGenEigenspace ?_) hx0
   · simpa [Module.End.mem_eigenspace_iff, mulVec_transpose] using hw
   · simpa [Module.End.mem_eigenspace_iff] using hx
-
-/-- `(X - C μ) ^ k` divides the characteristic polynomial of a square matrix `A` over a field
-exactly when the generalized `μ`-eigenspace of `A` acting on column vectors has dimension at least
-`k`. -/
-theorem X_sub_C_pow_dvd_charpoly_iff_le_finrank_maxGenEigenspace (A : Matrix n n K) (μ : K)
-    (k : ℕ) :
-    (X - C μ) ^ k ∣ A.charpoly ↔
-      k ≤ Module.finrank K (Module.End.maxGenEigenspace A.mulVecLin μ) := by
-  rw [LinearMap.finrank_maxGenEigenspace_eq, charpoly_mulVecLin,
-    le_rootMultiplicity_iff (charpoly_monic A).ne_zero]
 
 /-- A scalar `r` lies in the spectrum of a square matrix `A` over a field `K` exactly when its
 image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`: both say that `r`
