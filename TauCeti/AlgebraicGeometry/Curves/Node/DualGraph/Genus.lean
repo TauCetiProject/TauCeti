@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cohomology
+public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Clopen
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 
@@ -119,9 +119,6 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
     ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2
   -- the blowup is proper over `K`, being finite over the proper curve `X`
   have : IsProper ((X.singularLocus K).blowup ↘ Spec (.of K)) := inferInstanceAs (IsProper (_ ≫ _))
-  have (n : ℕ) : FiniteDimensional K
-      (Cohomology (InvertibleSheaf.trivial (X.singularLocus K).blowup).obj n) :=
-    Modules.finite_cohomology_of_isProper K _ n
   have : Nonempty X := (X ↘ Spec (.of K)).surjective.nonempty
   have hχ := Modules.eulerCharBelow_trivial_eq_add_of_isModification K hdim
     (X.singularLocus K).blowupToBase

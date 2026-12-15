@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Family
 public import TauCeti.AlgebraicGeometry.Curves.Node.Fiber
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
-public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 
 /-!
 # Prestable families of curves
@@ -26,9 +25,6 @@ Over a local domain of Krull dimension at most one, for instance a discrete valu
 morphism is a prestable family exactly when it is proper, flat and locally of finite presentation
 and its generic and special fibres are prestable curves
 (`TauCeti.AlgebraicGeometry.prestableFamily_iff_genericFiber_and_specialFiber`).
-
-Over a field, the cohomology of the structure sheaf of a prestable curve is finite-dimensional
-(`AlgebraicGeometry.Scheme.finiteDimensional_cohomology_trivial_of_prestableFamily`).
 
 ## References
 
@@ -167,20 +163,3 @@ theorem prestableFamily_iff_genericFiber_and_specialFiber :
 end DimensionLEOne
 
 end TauCeti.AlgebraicGeometry
-
-universe u
-
-namespace AlgebraicGeometry.Scheme
-
-open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
-
-/-- **The cohomology of the structure sheaf of a prestable curve is finite-dimensional**, over any
-field and whether or not the curve is irreducible, so that its arithmetic genus
-`X.genus K = dim_K H¹(X, 𝒪_X)` is defined. A prestable curve is proper, so this is finiteness of
-coherent cohomology on proper schemes. -/
-instance finiteDimensional_cohomology_trivial_of_prestableFamily {K : Type u} [Field K]
-    (X : Scheme.{u}) [X.Over (Spec (.of K))] [PrestableFamily (X ↘ Spec (.of K))] (n : ℕ) :
-    FiniteDimensional K (Cohomology (InvertibleSheaf.trivial X).obj n) :=
-  Modules.finite_cohomology_of_isProper K (InvertibleSheaf.trivial X).obj n
-
-end AlgebraicGeometry.Scheme
