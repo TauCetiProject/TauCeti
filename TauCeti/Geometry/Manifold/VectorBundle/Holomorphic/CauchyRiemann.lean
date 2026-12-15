@@ -61,7 +61,7 @@ Theorem C.1.10).
   `TauCeti.isComplexLinearOperator_dbarSection`: `∂bar` is a complex linear real Cauchy–Riemann
   operator.
 * `TauCeti.dbarSection_eq_zero_iff`: at a point where a section is real differentiable, `∂bar`
-  vanishes exactly when the section is holomorphic there.
+  vanishes exactly when the section is complex differentiable at that point.
 * `TauCeti.contMDiffCovariantDerivativeOn_dbarSection`: `∂bar` sends `C^(n + 1)` sections to `C^n`
   one-forms.
 
