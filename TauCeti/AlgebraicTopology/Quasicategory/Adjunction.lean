@@ -49,26 +49,26 @@ noncomputable def mapHomotopyCategory (adj : Bicategory.Adjunction F G) :
 adjunction of quasicategories. -/
 lemma mapHomotopyCategory_unit (adj : Bicategory.Adjunction F G) :
     adj.mapHomotopyCategory.unit =
-      eqToHom (congrArg Cat.Hom.toFunctor (hoFunctor.map_id X.obj)).symm ≫
+      eqToHom (mapHomotopyCategory_id X.obj).symm ≫
         (homotopyCategoryMap₂ adj.unit).toNatTrans ≫
-        eqToHom (congrArg Cat.Hom.toFunctor (hoFunctor.map_comp F.hom G.hom)) := by
+        eqToHom (mapHomotopyCategory_comp F.hom G.hom) := by
   refine (congrArg Cat.Hom₂.toNatTrans
     (homotopyCategoryPseudofunctor.mapAdjunction_unit' adj)).trans ?_
   simp only [Cat.Hom.toNatTrans_comp, Cat.Hom₂.eqToHom_toNatTrans]
-  -- The pseudofunctor acts on `2`-morphisms by `homotopyCategoryMap₂` by definition.
-  rfl
+  exact congrArg (fun η ↦ eqToHom (mapHomotopyCategory_id X.obj).symm ≫ η.toNatTrans ≫
+    eqToHom (mapHomotopyCategory_comp F.hom G.hom)) (homotopyCategoryPseudofunctor_map₂ adj.unit)
 
 /-- The counit of the induced adjunction of homotopy categories is induced by the counit of the
 adjunction of quasicategories. -/
 lemma mapHomotopyCategory_counit (adj : Bicategory.Adjunction F G) :
     adj.mapHomotopyCategory.counit =
-      eqToHom (congrArg Cat.Hom.toFunctor (hoFunctor.map_comp G.hom F.hom)).symm ≫
+      eqToHom (mapHomotopyCategory_comp G.hom F.hom).symm ≫
         (homotopyCategoryMap₂ adj.counit).toNatTrans ≫
-        eqToHom (congrArg Cat.Hom.toFunctor (hoFunctor.map_id Y.obj)) := by
+        eqToHom (mapHomotopyCategory_id Y.obj) := by
   refine (congrArg Cat.Hom₂.toNatTrans
     (homotopyCategoryPseudofunctor.mapAdjunction_counit' adj)).trans ?_
   simp only [Cat.Hom.toNatTrans_comp, Cat.Hom₂.eqToHom_toNatTrans]
-  -- The pseudofunctor acts on `2`-morphisms by `homotopyCategoryMap₂` by definition.
-  rfl
+  exact congrArg (fun ε ↦ eqToHom (mapHomotopyCategory_comp G.hom F.hom).symm ≫ ε.toNatTrans ≫
+    eqToHom (mapHomotopyCategory_id Y.obj)) (homotopyCategoryPseudofunctor_map₂ adj.counit)
 
 end CategoryTheory.Bicategory.Adjunction

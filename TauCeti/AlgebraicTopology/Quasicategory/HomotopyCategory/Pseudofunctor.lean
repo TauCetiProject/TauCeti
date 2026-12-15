@@ -41,14 +41,14 @@ equivalence, so the `2`-functor is fully faithful on these hom-categories.
 ## References
 
 * E. Riehl and D. Verity, *The 2-category theory of quasi-categories*, Adv. Math. 280 (2015),
-  §1.4.
+  §3.2 and Example 4.0.2.
 -/
 
 public section
 
 universe u
 
-open CategoryTheory MonoidalClosed Simplicial
+open CategoryTheory MonoidalCategory MonoidalClosed Simplicial
 
 namespace SSet
 
@@ -89,6 +89,81 @@ transparency, so `rw` and `simp` fail on them, and the proofs use `erw` and `cha
 generic helper lemmas with the composites replaced by arbitrary maps.
 -/
 
+/-- Evaluate the image of a transported edge class at a vertex. -/
+private lemma homotopyCategoryFunctor_map_app_eq {f f' : X ⟶ Y} (α : f ⟶ f')
+    {v v' : ((ihom X.obj).obj Y.obj) _⦋0⦌} (e : Edge v v')
+    (hv : CatEnrichedOrdinary.homEquiv f = HomotopyCategory.mk v)
+    (hv' : CatEnrichedOrdinary.homEquiv f' = HomotopyCategory.mk v')
+    (hα : α.base = eqToHom hv ≫ HomotopyCategory.homMk e ≫ eqToHom hv'.symm)
+    (x : X.obj _⦋0⦌) :
+    ((homotopyCategoryFunctor X Y).map α).app (.mk x) =
+      eqToHom (congrArg (fun F ↦ F.obj (.mk x))
+        ((homotopyCategoryFunctor_obj_eq_ihomHoFunctor_obj f).trans
+          (congrArg (ihomHoFunctor X.obj Y.obj).obj hv))) ≫
+      ((ihomHoFunctor X.obj Y.obj).map (HomotopyCategory.homMk e)).app (.mk x) ≫
+      eqToHom (congrArg (fun F ↦ F.obj (.mk x))
+        ((homotopyCategoryFunctor_obj_eq_ihomHoFunctor_obj f').trans
+          (congrArg (ihomHoFunctor X.obj Y.obj).obj hv'))).symm := by
+  rw [homotopyCategoryFunctor_map, hα]
+  -- The quiver instances of the bicategory and of `Cat` differ syntactically.
+  erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
+  simp only [NatTrans.comp_app, eqToHom_app, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+
+/-- The base edge class of right whiskering is obtained by postcomposition. -/
+private lemma whiskerRight_base_eq {f f' : X ⟶ Y} (α : f ⟶ f') (g : Y ⟶ Z)
+    (e : Edge (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))
+      (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f'.hom)))
+    (he : α.base = eqToHom rfl ≫ HomotopyCategory.homMk e ≫ eqToHom rfl) :
+    (Bicategory.whiskerRight α g).base =
+      eqToHom rfl ≫ HomotopyCategory.homMk (e.map ((ihom X.obj).map g.hom)) ≫ eqToHom rfl := by
+  -- Expose the horizontal composition in the underlying enriched category.
+  change (CatEnrichedOrdinary.hComp α (𝟙 g)).base = _
+  refine (CatEnrichedOrdinary.base_mk _).trans ?_
+  simp only [he]
+  -- The transported composition acts on the product of the edge and the degenerate edge at `g`.
+  rfl
+
+/-- Pair a degenerate edge at a map with the edge to be whiskered on the left. -/
+private def leftWhiskerEdge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj) _⦋0⦌} (e : Edge v v') :
+    let w := unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom)
+    Edge (X := ((ihom X.obj).obj Y.obj) ⊗ ((ihom Y.obj).obj Z.obj)) (w, v) (w, v') := by
+  intro w
+  exact Edge.mk (((ihom X.obj).obj Y.obj).σ 0 w, e.edge)
+    (Prod.ext (Edge.id w).src_eq e.src_eq) (Prod.ext (Edge.id w).tgt_eq e.tgt_eq)
+
+/-- The base edge class of left whiskering is obtained by composing with a degenerate edge. -/
+private lemma whiskerLeft_base_eq (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g')
+    (e : Edge (unitHomEquiv ((ihom Y.obj).obj Z.obj) (eHomEquiv SSet g.hom))
+      (unitHomEquiv ((ihom Y.obj).obj Z.obj) (eHomEquiv SSet g'.hom)))
+    (he : α.base = eqToHom rfl ≫ HomotopyCategory.homMk e ≫ eqToHom rfl) :
+    (Bicategory.whiskerLeft f α).base =
+      eqToHom rfl ≫ HomotopyCategory.homMk
+        ((leftWhiskerEdge f e).map (eComp SSet X.obj Y.obj Z.obj)) ≫ eqToHom rfl := by
+  -- Expose the horizontal composition in the underlying enriched category.
+  change (CatEnrichedOrdinary.hComp (𝟙 f) α).base = _
+  refine (CatEnrichedOrdinary.base_mk _).trans ?_
+  simp only [he]
+  -- The transported composition acts on the product of the degenerate edge at `f` and the edge.
+  rfl
+
+/-- Evaluation of a left-whiskered edge at a vertex is evaluation at its image under the map. -/
+private lemma eval_leftWhiskerEdge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.obj) _⦋0⦌}
+    (e : Edge v v') (x : X.obj _⦋0⦌) :
+    ((ihom.ev X.obj).app Z.obj).app _
+        (X.obj.σ 0 x, ((leftWhiskerEdge f e).map (eComp SSet X.obj Y.obj Z.obj)).edge) =
+      ((ihom.ev Y.obj).app Z.obj).app _ (Y.obj.σ 0 (f.hom.app _ x), e.edge) := by
+  have h : X.obj ◁ eComp SSet X.obj Y.obj Z.obj ≫ (ihom.ev X.obj).app Z.obj =
+      compTranspose X.obj Y.obj Z.obj := by
+    -- The simplicial enrichment uses internal-hom composition.
+    change X.obj ◁ MonoidalClosed.comp X.obj Y.obj Z.obj ≫ (ihom.ev X.obj).app Z.obj = _
+    rw [MonoidalClosed.comp_eq, whiskerLeft_curry_ihom_ev_app]
+  rw [compTranspose_eq] at h
+  have hσ := ConcreteCategory.congr_hom (NatTrans.congr_app h (Opposite.op ⦋1⦌))
+    ((X.obj.σ 0 x, (leftWhiskerEdge f e).edge) :
+      (X.obj ⊗ (((ihom X.obj).obj Y.obj) ⊗ ((ihom Y.obj).obj Z.obj))) _⦋1⦌)
+  rw [← σ_naturality_apply]
+  exact hσ
+
 /-- The computation behind `homotopyCategoryFunctor_map_whiskerRight`, for `2`-morphisms given by
 edges and with the composites replaced by arbitrary maps `h` and `h'`. -/
 private lemma homotopyCategoryFunctor_map_eq_whiskerRight {f f' : X ⟶ Y} (α : f ⟶ f')
@@ -111,15 +186,13 @@ private lemma homotopyCategoryFunctor_map_eq_whiskerRight {f f' : X ⟶ Y} (α :
       eqToHom hobj'.symm := by
   ext a
   induction a with | mk x => ?_
-  rw [homotopyCategoryFunctor_map, homotopyCategoryFunctor_map, hα, hβ]
-  -- `erw`: the quiver instances of the bicategory and of `Cat` differ syntactically.
-  erw [Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp, eqToHom_map,
-    eqToHom_map, eqToHom_map, eqToHom_map]
-  simp only [NatTrans.comp_app, eqToHom_app,
-    Functor.whiskerRight_app, Functor.map_comp, eqToHom_map, ihomHoFunctor_map_homMk_app,
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.whiskerRight_app]
+  rw [homotopyCategoryFunctor_map_app_eq α e hu hu' hα,
+    homotopyCategoryFunctor_map_app_eq β _ hh hh' hβ]
+  simp only [Functor.map_comp, eqToHom_map, ihomHoFunctor_map_homMk_app,
     mapHomotopyCategory_map_homMk, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
   erw [Category.assoc, eqToHom_trans]
-  apply HomotopyCategory.eqToHom_comp_homMk_comp_eqToHom
+  apply HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom
   exact ConcreteCategory.congr_hom
     (NatTrans.congr_app ((ihom.ev X.obj).naturality g.hom) (Opposite.op ⦋1⦌))
     ((X.obj.σ 0 x, e.edge) : (MonoidalCategory.tensorObj X.obj ((ihom X.obj).obj Y.obj)) _⦋1⦌)
@@ -135,8 +208,7 @@ lemma homotopyCategoryFunctor_map_whiskerRight {f f' : X ⟶ Y} (α : f ⟶ f') 
   -- with `g`.
   obtain ⟨e, he⟩ := exists_base_eq α
   exact homotopyCategoryFunctor_map_eq_whiskerRight α g _ e rfl rfl he rfl rfl
-    -- `change` exposes the `eqToHom` conjugation hidden behind the bicategory's instances.
-    (by change eqToHom _ ≫ _ ≫ eqToHom _ = _; rw [he]; rfl)
+    (whiskerRight_base_eq α g e he)
     (homotopyCategoryFunctor_obj_comp_eq_comp_mapHomotopyCategory f g)
     (homotopyCategoryFunctor_obj_comp_eq_comp_mapHomotopyCategory f' g)
 
@@ -162,14 +234,13 @@ private lemma homotopyCategoryFunctor_map_eq_whiskerLeft (f : X ⟶ Y) {g g' : Y
       eqToHom hobj'.symm := by
   ext a
   induction a with | mk x => ?_
-  rw [homotopyCategoryFunctor_map, homotopyCategoryFunctor_map, hα, hβ]
-  -- `erw`: the quiver instances of the bicategory and of `Cat` differ syntactically.
-  erw [Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp, eqToHom_map,
-    eqToHom_map, eqToHom_map, eqToHom_map]
-  simp only [NatTrans.comp_app, eqToHom_app, Functor.whiskerLeft_app, ihomHoFunctor_map_homMk_app,
-    mapHomotopyCategory_obj_mk, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
-  erw [Category.assoc, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-  apply HomotopyCategory.eqToHom_comp_homMk_comp_eqToHom
+  simp only [NatTrans.comp_app, eqToHom_app, Functor.whiskerLeft_app, Functor.comp_obj,
+    mapHomotopyCategory_obj_mk]
+  rw [homotopyCategoryFunctor_map_app_eq α e hu hu' hα,
+    homotopyCategoryFunctor_map_app_eq β e' hh hh' hβ]
+  simp only [ihomHoFunctor_map_homMk_app, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+  erw [eqToHom_trans_assoc, eqToHom_trans]
+  apply HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom
   exact he' x
 
 /-- **Whiskering on the left in the bicategory of quasicategories** is whiskering of functors
@@ -182,22 +253,11 @@ lemma homotopyCategoryFunctor_map_whiskerLeft (f : X ⟶ Y) {g g' : Y ⟶ Z} (α
   -- `f ◁ α` is the class of the image of the edge `(σ₀ f, e)` of `Fun(X, Y) × Fun(Y, Z)` under
   -- composition, whose component at `x` evaluates `e` at `f x`.
   obtain ⟨e, he⟩ := exists_base_eq α
-  let v := SSet.unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom)
-  let e₀ : Edge (X := MonoidalCategory.tensorObj ((ihom X.obj).obj Y.obj) ((ihom Y.obj).obj Z.obj))
-      (v, SSet.unitHomEquiv ((ihom Y.obj).obj Z.obj) (eHomEquiv SSet g.hom))
-      (v, SSet.unitHomEquiv ((ihom Y.obj).obj Z.obj) (eHomEquiv SSet g'.hom)) :=
-    Edge.mk (((ihom X.obj).obj Y.obj).σ 0 v, e.edge) (Prod.ext (Edge.id v).src_eq e.src_eq)
-      (Prod.ext (Edge.id v).tgt_eq e.tgt_eq)
-  refine homotopyCategoryFunctor_map_eq_whiskerLeft f α _ e rfl rfl he
-    (e₀.map (eComp SSet X.obj Y.obj Z.obj)) rfl rfl
-    -- `change` exposes the `eqToHom` conjugation hidden behind the bicategory's instances.
-    (by change eqToHom _ ≫ _ ≫ eqToHom _ = _; rw [he]; rfl) (fun x ↦ ?_)
+  exact homotopyCategoryFunctor_map_eq_whiskerLeft f α _ e rfl rfl he
+    ((leftWhiskerEdge f e).map (eComp SSet X.obj Y.obj Z.obj)) rfl rfl
+    (whiskerLeft_base_eq f α e he) (eval_leftWhiskerEdge f e)
     (homotopyCategoryFunctor_obj_comp_eq_mapHomotopyCategory_comp f g)
     (homotopyCategoryFunctor_obj_comp_eq_mapHomotopyCategory_comp f g')
-  -- Composition of internal homs evaluates by definition, which `change` unfolds.
-  change (ConcreteCategory.hom (e.edge.app _ (𝟙 _))) (f.hom.app _ (X.obj.σ 0 x)) =
-    (ConcreteCategory.hom (e.edge.app _ (𝟙 _))) (Y.obj.σ 0 (f.hom.app _ x))
-  rw [σ_naturality_apply]
 
 /-! ### The homotopy category `2`-functor -/
 

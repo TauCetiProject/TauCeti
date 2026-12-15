@@ -34,8 +34,9 @@ target is joined by an equivalence to a vertex of the image
 
 For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
 up to identifications of their endpoints
-(`SSet.HomotopyCategory.eqToHom_comp_homMk_comp_eqToHom`), and the induced functors of homotopy
-categories compose (`SSet.mapHomotopyCategory_comp`).
+(`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), and the induced functors of
+homotopy categories preserve identities and composition
+(`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`).
 
 ## References
 
@@ -230,7 +231,7 @@ namespace HomotopyCategory
 
 /-- Two edges with the same underlying `1`-simplex have the same class in the homotopy category,
 up to identifications of their endpoints. -/
-lemma eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCategory}
+lemma congr_eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCategory}
     {x y x' y' : V _⦋0⦌} (e : Edge x y) (e' : Edge x' y') (h : e.edge = e'.edge)
     (hx : a = mk x) (hy : mk y = b) (hx' : a = mk x') (hy' : mk y' = b) :
     eqToHom hx ≫ homMk e ≫ eqToHom hy = eqToHom hx' ≫ homMk e' ≫ eqToHom hy' := by
@@ -241,13 +242,17 @@ lemma eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCategory}
 
 end HomotopyCategory
 
+/-- The identity map of a simplicial set induces the identity functor on its homotopy category. -/
+@[simp]
+lemma mapHomotopyCategory_id (X : SSet.{u}) : mapHomotopyCategory (𝟙 X) = 𝟭 _ :=
+  congrArg Cat.Hom.toFunctor (hoFunctor.map_id X)
+
 /-- The functor of homotopy categories induced by a composite of maps of simplicial sets is the
 composite of the induced functors. -/
 @[simp]
 lemma mapHomotopyCategory_comp {X Y Z : SSet.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
     mapHomotopyCategory (f ≫ g) = mapHomotopyCategory f ⋙ mapHomotopyCategory g :=
   congrArg Cat.Hom.toFunctor (hoFunctor.map_comp f g)
-
 
 /-- A map `f : X ⟶ Y` to a quasicategory is essentially surjective on homotopy categories exactly
 when every vertex of `Y` is joined by an equivalence to a vertex in the image of `f`. -/
