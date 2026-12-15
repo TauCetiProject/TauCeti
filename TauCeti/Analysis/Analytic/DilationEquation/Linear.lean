@@ -28,6 +28,9 @@ converges on the same ball as that of `l`. As `1 < ‖a‖`, at most one degree 
 For `b = a` and `l = 0` the degree `1` is resonant, and the solutions of `s (a • z) = a • s z`
 that are differentiable at `0` are exactly the continuous linear maps: the difference quotients
 of `s` at `0` along the sequence `a⁻¹ ^ n • z` are all equal to `s z`.
+The same argument works on a ball.
+If `s` has derivative `s'` at `0`, `1 < ‖a‖`, and `s (a • z) = a • s z` whenever `‖z‖ < r`, then
+`s z = s' z` whenever `‖z‖ < r`.
 
 ## Main results
 
@@ -40,6 +43,8 @@ of `s` at `0` along the sequence `a⁻¹ ^ n • z` are all equal to `s z`.
 * `AnalyticAt.exists_comp_smul_eq_smul_add` and `AnalyticAt.exists_comp_smul_eq_smul_add_sub`:
   the same statements for `l` analytic at `0` over a field of characteristic zero, with the part
   of degree `n` of `l` written `(n !)⁻¹ • iteratedFDeriv 𝕜 n l 0 (z, …, z)`.
+* `HasFDerivAt.eq_of_comp_smul_eq_smul`: a solution on a ball about `0` agrees on that ball
+  with its derivative at `0`.
 * `DifferentiableAt.eq_fderiv_of_comp_smul_eq_smul`: a solution of `s (a • z) = a • s z` that is
   differentiable at `0` is the continuous linear map `fderiv 𝕜 s 0`.
 
