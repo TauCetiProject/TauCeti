@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Density
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The Hermite invariant of a positive definite form and Minkowski's bound
@@ -47,7 +48,8 @@ The packing bound `Δ(A) ≤ 1` (`TauCeti.PosDefForm.density_le_one`) is, after 
 Minkowski's bound is derived from the packing bound `Δ(A) ≤ 1`, whose proof is Blichfeldt's
 argument for the disjoint packing balls in a fundamental domain of `ℤⁿ`; this is the same argument
 as Minkowski's convex body theorem applied to the ball of radius `√(min A)`. The final rearrangement
-follows `TauCeti.IntegralLattice.IsPosDef.minimum_le_mul_determinant_rpow`, the integral case.
+is `TauCeti.le_mul_rpow_of_pow_mul_pi_pow_le`, shared with the integral case
+`TauCeti.IntegralLattice.IsPosDef.minimum_le_mul_determinant_rpow`.
 
 ## References
 
@@ -127,18 +129,16 @@ theorem centerDensity_eq_rpow : A.centerDensity = (A.hermite / 4) ^ ((n : ℝ) /
   have hm := A.minimum_nonneg
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
   -- Both sides are `(min A)^{n/2} / 2ⁿ / (det A)^{1/2}`.
-  have hsqrt (x : ℝ) (hx : 0 ≤ x) : √x ^ n = x ^ ((n : ℝ) / 2) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hx, one_div_mul_eq_div]
   have hdet : (A.val.det ^ ((1 : ℝ) / n)) ^ ((n : ℝ) / 2) = √A.val.det := by
     rw [← Real.rpow_mul hd.le, Real.sqrt_eq_rpow]
     congr 1
     field_simp
   have hfour : (4 : ℝ) ^ ((n : ℝ) / 2) = 2 ^ n := by
-    rw [← hsqrt 4 (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num,
+    rw [← Real.pow_sqrt_eq_rpow (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num,
       Real.sqrt_sq zero_le_two]
-  rw [centerDensity_def, packingRadius_def, hermite_def,
-    Real.div_rpow (div_nonneg hm (Real.rpow_nonneg hd.le _)) (by norm_num),
-    Real.div_rpow hm (Real.rpow_nonneg hd.le _), hdet, hfour, div_pow, hsqrt _ hm]
+  simp only [centerDensity_def, packingRadius_def, hermite_def, div_pow,
+    Real.div_rpow (div_nonneg hm (Real.rpow_nonneg hd.le _)) zero_le_four,
+    Real.div_rpow hm (Real.rpow_nonneg hd.le _), hdet, hfour, Real.pow_sqrt_eq_rpow hm]
   ring
 
 /-- The density is a power of the Hermite invariant: `Δ(A) = ω_n (γ(A) / 4)^{n/2}`. -/
@@ -163,13 +163,14 @@ theorem minimum_pow_mul_pi_pow_le :
       field_simp
     rwa [density_def, centerDensity_def, packingRadius_def, unitBallVolume_toReal, e,
       div_le_one (by positivity)] at h
-  calc A.minimum ^ n * Real.pi ^ n = ((√Real.pi * √A.minimum) ^ n) ^ 2 := by
-        rw [← pow_mul, mul_comm n 2, pow_mul, mul_pow, Real.sq_sqrt Real.pi_pos.le,
-          Real.sq_sqrt hm, mul_pow, mul_comm]
+  calc A.minimum ^ n * Real.pi ^ n = ((√Real.pi * √A.minimum) ^ 2) ^ n := by
+        simp only [mul_pow, Real.sq_sqrt Real.pi_pos.le, Real.sq_sqrt hm]
+        ring
+    _ = ((√Real.pi * √A.minimum) ^ n) ^ 2 := pow_right_comm _ _ _
     _ ≤ (2 ^ n * Real.Gamma (n / 2 + 1) * √A.val.det) ^ 2 :=
         pow_le_pow_left₀ (by positivity) key 2
     _ = 4 ^ n * Real.Gamma (n / 2 + 1) ^ 2 * A.val.det := by
-        rw [mul_pow, mul_pow, Real.sq_sqrt hd.le, ← pow_mul, mul_comm n 2, pow_mul]
+        simp only [mul_pow, Real.sq_sqrt hd.le, pow_right_comm (2 : ℝ) n 2]
         norm_num
 
 /-- **Minkowski's bound for real forms**: `min A ≤ (4/π) Γ(n/2 + 1)^{2/n} (det A)^{1/n}`. -/
@@ -179,17 +180,7 @@ theorem minimum_le_mul_det_rpow :
   rcases eq_or_ne n 0 with rfl | hn
   · simp only [minimum_fin_zero, Nat.cast_zero, div_zero, Real.rpow_zero, mul_one]
     positivity
-  have hΓ : 0 ≤ Real.Gamma (n / 2 + 1) := (Real.Gamma_pos_of_pos (by positivity)).le
-  have hd := A.prop.det_pos
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  have hΓn : (Real.Gamma (n / 2 + 1) ^ ((2 : ℝ) / n)) ^ n = Real.Gamma (n / 2 + 1) ^ 2 := by
-    rw [← Real.rpow_mul_natCast hΓ, div_mul_cancel₀ _ hn', Real.rpow_two]
-  have hdetn : (A.val.det ^ ((1 : ℝ) / n)) ^ n = A.val.det := by
-    rw [← Real.rpow_mul_natCast hd.le, div_mul_cancel₀ _ hn', Real.rpow_one]
-  refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
-  rw [mul_pow, mul_pow, div_pow, hΓn, hdetn, div_mul_eq_mul_div, div_mul_eq_mul_div,
-    le_div_iff₀ (by positivity)]
-  exact A.minimum_pow_mul_pi_pow_le
+  exact le_mul_rpow_of_pow_mul_pi_pow_le hn A.prop.det_pos.le A.minimum_pow_mul_pi_pow_le
 
 /-- **Minkowski's bound for the Hermite invariant**: `γ(A) ≤ (4/π) Γ(n/2 + 1)^{2/n}`. -/
 theorem hermite_le_minkowski :
@@ -204,6 +195,7 @@ theorem hermite_one [NeZero n] : hermite (⟨1, .one⟩ : PosDefForm n) = 1 := b
   simp [hermite_def, minimum_one]
 
 /-- Every form of rank one has Hermite invariant `1`, since it is similar to the form `x²`. -/
+@[simp]
 theorem hermite_fin_one (A : PosDefForm 1) : A.hermite = 1 := by
   rw [(similar_smulPos (A.val 0 0)⁻¹ (inv_pos.2 A.prop.diag_pos) A).hermite_eq,
     ← hermite_one (n := 1)]
