@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Functor
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 
 /-!
@@ -26,6 +27,8 @@ cut out as the intersection of the two opposite weight parabolics.
 * `TauCeti.GeneralLinear.Dynamic.mem_weightLeviDefiningPointsSubgroup_iff`: membership in the
   Hopf-ideal cut-out agrees with dynamic-Levi membership.
 * `TauCeti.GeneralLinear.Dynamic.weightLeviPointsIso`: the natural representing isomorphism.
+* `TauCeti.GeneralLinear.Dynamic.leviDefiningHopfIdeal_weightCocharacter`: the defining Hopf ideal
+  of the dynamic Levi is the weight-Levi Hopf ideal.
 
 ## References
 
@@ -118,5 +121,18 @@ theorem quotientPointsHom_weightLeviPointsIso_inv_app_apply (w : Fin N → ℤ)
       (fun B ↦ Cocharacter.levi B (weightCocharacter (R := R) w))
       (mem_weightLeviSubgroup_iff R w)
       (CommAlgCat.of R A) g) using 1
+
+/-- The dynamic Levi ideal of a diagonal weight cocharacter equals the explicit weight-Levi
+matrix ideal, including its scheme structure. -/
+@[simp]
+theorem leviDefiningHopfIdeal_weightCocharacter (w : Fin N → ℤ) :
+    Cocharacter.leviDefiningHopfIdeal (weightCocharacter (R := R) w) =
+      weightLeviDefiningHopfIdeal R w := by
+  apply HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq
+    (H := coordinateHopfAlgebra R N)
+  intro A
+  ext g
+  rw [Cocharacter.quotientPointsSubgroup_leviDefiningHopfIdeal]
+  exact (mem_weightLeviDefiningPointsSubgroup_iff R w g).symm
 
 end TauCeti.GeneralLinear.Dynamic
