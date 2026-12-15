@@ -24,10 +24,11 @@ must use the same reading: `TauCeti.CMType.unitaryAt` differs from it by complex
 If every `e_w` is an idempotent kernel for a σ-finite measure `μ_w`, the place kernel is an
 idempotent kernel for every measure on `G_∞(s)` that the isomorphism
 `G_∞(s) ≃ ∏_w U(diag s)(ℂ)` (`TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`) carries to the
-product measure `∏_w μ_w`, in particular for `∏_w μ_w` carried back along it, which is a Haar
-measure if every `μ_w` is. This is the
-product over the infinite places of the idempotence in the method of §5.2 (a), that `e_l` is a
-cusp kernel; the decay and the moments are not treated here.
+product measure `∏_w μ_w`, in particular for `∏_w μ_w` carried back along it (a Haar measure if
+every `μ_w` is, by Mathlib's `Measure.pi.isHaarMeasure` and
+`ContinuousMulEquiv.isHaarMeasure_map`). This is the product over the infinite places of the
+idempotence in the method of §5.2 (a), that `e_l` is a cusp kernel; the decay and the moments are
+not treated here.
 
 ## Main definitions
 
@@ -87,13 +88,6 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))]
   {μ : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))}
 
-/-- The product of Haar measures `∏_w μ_w` carried to `G_∞(s)` along
-`placeEquiv E s : G_∞(s) ≃ ∏_w U(diag s)(ℂ)` is a Haar measure. -/
-instance [∀ w, (μ w).IsHaarMeasure] :
-    ((Measure.pi μ).map (placeEquiv E s).symm).IsHaarMeasure :=
-  have := Measure.pi.isHaarMeasure μ
-  (placeEquiv E s).symm.isHaarMeasure_map _
-
 /-- **The place kernel of idempotent kernels is an idempotent kernel**: if `e_w` is an idempotent
 kernel on `U(diag s)(ℂ)` for a σ-finite measure `μ_w` at every infinite place `w`, then
 `x ↦ ∏_w e_w(x_w)` is an idempotent kernel on `G_∞(s)` for every measure `ν` that
@@ -114,8 +108,7 @@ the product measure `∏_w μ_w` transported along `placeEquiv E s : G_∞(s) �
 theorem isIdempotentKernel_placeKernel [∀ w, SigmaFinite (μ w)]
     (he : ∀ w, IsIdempotentKernel (e w) (μ w)) :
     IsIdempotentKernel (placeKernel s e) ((Measure.pi μ).map (placeEquiv E s).symm) :=
-  isIdempotentKernel_placeKernel_of_measurePreserving he ⟨(placeEquiv E s).continuous.measurable,
-    by rw [Measure.map_map (g := placeEquiv E s) (f := (placeEquiv E s).symm)
-      (placeEquiv E s).continuous.measurable (placeEquiv E s).symm.continuous.measurable]; simp⟩
+  isIdempotentKernel_placeKernel_of_measurePreserving he
+    ((placeEquiv E s).symm.toHomeomorph.toMeasurableEquiv.measurePreserving_symm _)
 
 end TauCeti.infiniteAdelicUnitaryGroup

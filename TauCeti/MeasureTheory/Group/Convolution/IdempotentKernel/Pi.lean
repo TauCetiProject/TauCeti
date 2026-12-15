@@ -90,10 +90,7 @@ transported measure: for an idempotent kernel `e` on `H` for `μ` and `φ : G �
 with Borel σ-algebras, `e ∘ φ` is an idempotent kernel on `G` for the measure `μ.map φ.symm`. -/
 theorem comp_continuousMulEquiv_map (he : IsIdempotentKernel e μ) (φ : G ≃ₜ* H) :
     IsIdempotentKernel (fun g ↦ e (φ g)) (μ.map φ.symm) :=
-  he.comp_continuousMulEquiv φ ⟨φ.continuous.measurable, by
-    rw [Measure.map_map (g := φ) (f := φ.symm) φ.continuous.measurable
-      φ.symm.continuous.measurable]
-    simp⟩
+  he.comp_continuousMulEquiv φ (φ.symm.toHomeomorph.toMeasurableEquiv.measurePreserving_symm μ)
 
 end Transport
 
