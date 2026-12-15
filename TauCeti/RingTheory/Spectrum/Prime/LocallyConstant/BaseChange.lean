@@ -35,7 +35,6 @@ noncomputable def fiberRingMap (f : LocallyConstant (PrimeSpectrum R) α) (φ : 
     rw [Ideal.span_le]
     rintro x (rfl : x = _)
     simp only [SetLike.mem_coe, Ideal.mem_comap]
-    change (φ : R →+* S) (1 - fiberIdempotent f.isLocallyConstant a) ∈ _
     rw [map_sub, map_one, map_fiberIdempotent_comap, ← hg]
     exact Ideal.subset_span (Set.mem_singleton _)
 
