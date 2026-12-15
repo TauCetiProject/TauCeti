@@ -38,7 +38,9 @@ monoidal natural isomorphism extending given isomorphisms on the generating obje
   images `fo` of the generating objects and `fc` of the coupons satisfying the equations, with
   computation rules `TauCeti.TensorSignature.Presented.lift_obj` and
   `TauCeti.TensorSignature.Presented.lift_map`, and the factorization
-  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`.
+  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`;
+  `TauCeti.TensorSignature.Presented.exists_monoidal_quotientFunctor_comp_iso_lift_iff`: an
+  interpretation descends to the presented category exactly when its free lift satisfies `R`.
 * `TauCeti.TensorSignature.Presented.monoidalNatIso`: two strong monoidal functors out of
   `S.Presented R` agreeing up to isomorphism on the generating objects, compatibly with the
   coupons, are monoidally naturally isomorphic; `TauCeti.TensorSignature.Presented.natTrans_ext`:
@@ -138,6 +140,27 @@ theorem lift_δ (X Y : S.Presented R) : Functor.OplaxMonoidal.δ (lift fo fc h) 
   (CategoryTheory.Quotient.lift_δ _ _ X.as Y.as).trans (FreeMonoidal.lift_δ fo fc X.as Y.as)
 
 end Lift
+
+/-- An interpretation `(fo, fc)` of `S` in a monoidal category `D` factors through
+`quotientFunctor R` as a strong monoidal functor, up to monoidal natural isomorphism, if and only
+if `FreeMonoidal.lift fo fc` identifies every pair of morphisms related by `R`. -/
+theorem exists_monoidal_quotientFunctor_comp_iso_lift_iff (R : HomRel S.FreeMonoidal)
+    {D : Type u'} [Category.{v'} D] [MonoidalCategory D] (fo : S.Obj → D)
+    (fc : ∀ g : S.Coupon,
+      FreeMonoidalCategory.projectObj fo (S.src g) ⟶ FreeMonoidalCategory.projectObj fo (S.tgt g)) :
+    (∃ (G : S.Presented R ⥤ D) (_ : G.Monoidal)
+      (e : quotientFunctor R ⋙ G ≅ FreeMonoidal.lift fo fc), NatTrans.IsMonoidal e.hom) ↔
+      ∀ ⦃X Y : S.FreeMonoidal⦄ ⦃f g : X ⟶ Y⦄, R f g →
+        (FreeMonoidal.lift fo fc).map f = (FreeMonoidal.lift fo fc).map g := by
+  constructor
+  · rintro ⟨G, _, e, _⟩ X Y f g hfg
+    rw [← cancel_epi (e.hom.app X), ← e.hom.naturality, ← e.hom.naturality,
+      Functor.comp_map, Functor.comp_map, sound hfg]
+  · intro hR
+    exact ⟨lift fo fc hR, inferInstance,
+      CategoryTheory.Quotient.lift.isLift _ (FreeMonoidal.lift fo fc) _,
+      inferInstanceAs (NatTrans.IsMonoidal
+        (CategoryTheory.Quotient.lift.isLift _ (FreeMonoidal.lift fo fc) _).hom)⟩
 
 section Uniqueness
 
