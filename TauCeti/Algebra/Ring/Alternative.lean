@@ -317,15 +317,11 @@ theorem mul_associator_add_mul_associator_add_associator_mul_middle_eq_zero
   have h := hR.mul_associator_add_associator_mul_middle_eq_zero (a + c) b d
   have ha := hR.mul_associator_add_associator_mul_middle_eq_zero a b d
   have hc := hR.mul_associator_add_associator_mul_middle_eq_zero c b d
-  rw [add_mul, mul_add, associator_add_middle, mul_add, mul_add, associator_add_left,
-    associator_add_middle, associator_add_middle] at h
-  have h' : (a * associator b a d + associator a (b * a) d) +
-      (c * associator b c d + associator c (b * c) d) +
-      (a * associator b c d + c * associator b a d +
-        associator a (b * c) d + associator c (b * a) d) = 0 := by
-    rw [← h]; abel
-  rw [ha, hc, zero_add, zero_add] at h'
-  exact h'
+  simp only [add_mul, mul_add, associator_add_left, associator_add_middle] at h
+  have h' := congrArg₂ (· - ·) h (congrArg₂ (· + ·) ha hc)
+  simp only [add_zero, sub_zero] at h'
+  rw [← h']
+  abel
 
 /-- An element of the form `x * n` (`n` in the associative nucleus) in an alternative ring
 satisfies `associator (x * n) y x = 0`. -/
