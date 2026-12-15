@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser
 
+import TauCeti.Analysis.PDE.HeatKernel.Derivatives
+
 /-!
 # Joint continuity of the smoothed density and the denoiser
 
@@ -17,14 +19,13 @@ independent standard Gaussian `Z`, is jointly continuous in the signal level `c`
 the denoiser `m(c, s, y) = p(c, s, y)⁻¹ ∫ φ_{s²}(y - c • x) x dμ₀(x)` is jointly continuous there
 too, including at the signal level `c = 0`.
 
-Both integrals are continuous by dominated convergence: near a point with `s₀ ≠ 0` the noise level
-satisfies `|s| > |s₀| / 2`, so the Gaussian density `φ_{s²}` is bounded by its value at the origin
-for the variance `s₀² / 4`, and the two integrands are bounded by that constant and by that
+Both integrals are continuous by dominated convergence: near a point with `s₀ ≠ 0` the heat-kernel
+time `s² / 2` stays in `(s₀² / 4, s₀²]`, where the heat kernel, hence the Gaussian density
+`φ_{s²}`, is uniformly bounded, and the two integrands are bounded by that constant and by that
 constant times `‖x‖`. The smoothed density is positive, so its inverse is continuous.
 
 ## Main results
 
-* `TauCeti.continuousAt_heatKernel`: the heat kernel is jointly continuous in `(t, x)` for `t > 0`.
 * `TauCeti.Probability.continuousOn_smoothedDensity`: joint continuity of the smoothed density on
   `{s ≠ 0}`.
 * `TauCeti.Probability.continuousOn_integral_multivariateGaussianPDFReal_smul`: joint continuity
@@ -48,40 +49,9 @@ noncomputable section
 open MeasureTheory Filter Topology Set
 open scoped ENNReal
 
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The heat kernel is jointly continuous in time and space at every positive time. -/
-theorem continuousAt_heatKernel {t : ℝ} (ht : 0 < t) (x : E) :
-    ContinuousAt (fun p : ℝ × E ↦ heatKernel p.1 p.2) (t, x) := by
-  simp only [heatKernel_apply]
-  have h4t : 4 * Real.pi * t ≠ 0 := by positivity
-  refine ((continuousAt_const.mul continuousAt_fst).rpow_const (Or.inl h4t)).mul
-    (((continuous_norm.comp continuous_snd).pow 2).neg.continuousAt.div
-      (continuousAt_const.mul continuousAt_fst) (by simp [ht.ne'])).rexp
-
-/-- At times `t ≥ t₀ > 0` the heat kernel is bounded by `(4π t₀)^(-n/2)`, its value at the origin
-at time `t₀`, with `n = dim E`. -/
-theorem heatKernel_le_of_le {t₀ t : ℝ} (ht₀ : 0 < t₀) (h : t₀ ≤ t) (x : E) :
-    heatKernel t x ≤ (4 * Real.pi * t₀) ^ (-(Module.finrank ℝ E : ℝ) / 2) :=
-  (heatKernel_le (ht₀.trans_le h) x).trans (Real.rpow_le_rpow_of_nonpos (by positivity)
-    (by gcongr) (by
-      have : (0 : ℝ) ≤ Module.finrank ℝ E := Nat.cast_nonneg _
-      linarith))
-
-end TauCeti
-
 namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {μ₀ : Measure (EuclideanSpace ℝ ι)}
-
-/-- The Gaussian weight `(c, s, y) ↦ φ_{s²}(y - c • x)` of the data point `x`, as the heat kernel at
-time `s² / 2` where `s ≠ 0`. -/
-private theorem multivariateGaussianPDFReal_eq_heatKernel {s : ℝ} (hs : s ≠ 0) (c : ℝ)
-    (y x : EuclideanSpace ℝ ι) :
-    multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) = heatKernel (s ^ 2 / 2) (y - c • x) := by
-  rw [multivariateGaussianPDFReal_zero_smul_one (by positivity)]
 
 /-- Near a point `p₀` with `s₀ ≠ 0`, the Gaussian weights `φ_{s²}(y - c • x)` are continuous in
 `(c, s, y)` for each `x`, and bounded uniformly in `x` by a constant. -/
@@ -90,30 +60,31 @@ private theorem gaussianWeight_local {p₀ : ℝ × ℝ × EuclideanSpace ℝ ι
         ‖multivariateGaussianPDFReal 0 (p.2.1 ^ 2 • 1) (p.2.2 - p.1 • x)‖ ≤ C) ∧
       ∀ x, ContinuousAt (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦
         multivariateGaussianPDFReal 0 (p.2.1 ^ 2 • 1) (p.2.2 - p.1 • x)) p₀ := by
-  have hs₀ : 0 < |p₀.2.1| := abs_pos.2 hp₀
-  have hnear : ∀ᶠ p : ℝ × ℝ × EuclideanSpace ℝ ι in 𝓝 p₀, |p₀.2.1| / 2 < |p.2.1| :=
-    (continuous_abs.comp (continuous_fst.comp continuous_snd)).continuousAt.eventually
-      (lt_mem_nhds (half_lt_self hs₀))
+  have ht₀ : 0 < p₀.2.1 ^ 2 / 2 := by positivity
+  obtain ⟨B, -, hB⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 0
+  have htime : ContinuousAt (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ p.2.1 ^ 2 / 2) p₀ := by
+    fun_prop
+  have hnear : ∀ᶠ p : ℝ × ℝ × EuclideanSpace ℝ ι in 𝓝 p₀,
+      p₀.2.1 ^ 2 / 2 / 2 < p.2.1 ^ 2 / 2 ∧ p.2.1 ^ 2 / 2 ≤ 2 * (p₀.2.1 ^ 2 / 2) :=
+    (htime.eventually (lt_mem_nhds (half_lt_self ht₀))).and
+      (htime.eventually (ge_mem_nhds (by linarith)))
   have hne : ∀ᶠ p : ℝ × ℝ × EuclideanSpace ℝ ι in 𝓝 p₀, p.2.1 ≠ 0 :=
-    hnear.mono fun p hp ↦ abs_pos.1 ((half_pos hs₀).trans hp)
-  refine ⟨(4 * Real.pi * ((|p₀.2.1| / 2) ^ 2 / 2)) ^
-      (-(Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ) / 2), hnear.mono fun p hp x ↦ ?_,
-    fun x ↦ ?_⟩
-  · have hp0 : p.2.1 ≠ 0 := abs_pos.1 ((half_pos hs₀).trans hp)
-    rw [Real.norm_of_nonneg (multivariateGaussianPDFReal_nonneg _ _ _),
-      multivariateGaussianPDFReal_eq_heatKernel hp0]
-    refine heatKernel_le_of_le (by positivity) ?_ _
-    have : (|p₀.2.1| / 2) ^ 2 ≤ p.2.1 ^ 2 := by
-      rw [← sq_abs p.2.1]
-      exact pow_le_pow_left₀ (by positivity) hp.le 2
-    linarith
+    hnear.mono fun p hp h ↦ by
+      rw [h, zero_pow two_ne_zero, zero_div] at hp
+      linarith [hp.1]
+  refine ⟨B, (hnear.and hne).mono fun p hp x ↦ ?_, fun x ↦ ?_⟩
+  · have hp0 : p.2.1 ≠ 0 := hp.2
+    rw [multivariateGaussianPDFReal_zero_smul_one (by positivity)]
+    simpa only [norm_iteratedFDeriv_zero] using hB _ hp.1.1 hp.1.2 _
   · have hcont : ContinuousAt (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦
         heatKernel (p.2.1 ^ 2 / 2) (p.2.2 - p.1 • x)) p₀ :=
-      (continuousAt_heatKernel (by positivity : 0 < p₀.2.1 ^ 2 / 2) (p₀.2.2 - p₀.1 • x)).comp
+      (differentiableAt_heatKernel_uncurry
+        (p := (p₀.2.1 ^ 2 / 2, p₀.2.2 - p₀.1 • x)) ht₀).continuousAt.comp
         (f := fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ (p.2.1 ^ 2 / 2, p.2.2 - p.1 • x))
         (by fun_prop)
-    exact hcont.congr
-      (hne.mono fun p hp ↦ (multivariateGaussianPDFReal_eq_heatKernel hp _ _ _).symm)
+    exact hcont.congr (hne.mono fun p hp ↦
+      (congrFun (multivariateGaussianPDFReal_zero_smul_one (by positivity)) _).symm)
 
 /-- **Joint continuity of the smoothed density.** For a finite data measure, the smoothed density
 `p(c, s, y) = ∫ φ_{s²}(y - c • x) dμ₀(x)` is jointly continuous in `(c, s, y)` on `{s ≠ 0}`. -/
