@@ -165,6 +165,21 @@ theorem rankOneCharacter_ne_zero [Nontrivial k]
     rankOneCharacter rho e g ≠ 0 :=
   (isUnit_rankOneCharacter rho e g).ne_zero
 
+/-- The inverse of the unit `κ(g)` is `κ(g⁻¹)`. -/
+@[simp]
+theorem val_inv_toHomUnits_rankOneCharacter (rho : Representation k G V) (e : V ≃ₗ[k] k)
+    (g : G) :
+    ((((rankOneCharacter rho e).toHomUnits g)⁻¹ : kˣ) : k) = rankOneCharacter rho e g⁻¹ := by
+  rw [← map_inv, MonoidHom.coe_toHomUnits]
+
+/-- Since `κ(g⁻¹)` acts as the inverse of `κ(g)`, the equation `κ(g⁻¹) • x = y` is equivalent to
+`x = κ(g) • y`. -/
+theorem rankOneCharacter_inv_smul_eq_iff (rho : Representation k G V) (e : V ≃ₗ[k] k) (g : G)
+    {x y : P} :
+    rankOneCharacter rho e g⁻¹ • x = y ↔ x = rankOneCharacter rho e g • y := by
+  simpa [Units.smul_def] using
+    inv_smul_eq_iff (g := (rankOneCharacter rho e).toHomUnits g) (a := x) (b := y)
+
 variable {H : Type*} [AddCommMonoid H] [Module k H]
 
 -- Adapted from the Tau Ceti lookahead branch
@@ -237,7 +252,9 @@ def linHomEquivCharTwist (rho : Representation k G V) (sigma : Representation k 
     (linHom rho sigma).Equiv (charTwist (rankOneCharacter rho e).toHomUnits⁻¹ sigma) :=
   .mk e.rankOneHomEquiv.symm fun g ↦ by
     ext f
-    simp [linHom_apply_apply_symm_one, ← map_inv, -linHom_apply, -rankOneCharacter_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.rankOneHomEquiv_symm_apply, linHom_apply_apply_symm_one, charTwist_apply_apply,
+      MonoidHom.inv_apply, val_inv_toHomUnits_rankOneCharacter]
 
 /-- Evaluation at the vector with coordinate `1`. -/
 @[simp]
@@ -296,14 +313,8 @@ theorem mem_linHom_invariants_iff_rankOneCharacter_smul (rho : Representation k 
     (sigma : Representation k G P) (e : V ≃ₗ[k] k) (f : V →ₗ[k] P) :
     f ∈ (linHom rho sigma).invariants ↔
       ∀ g, sigma g (f (e.symm 1)) = rankOneCharacter rho e g • f (e.symm 1) := by
-  simp only [mem_invariants, e.linearMap_ext_iff, linHom_apply_apply_symm_one]
-  refine forall_congr' fun g ↦ ?_
-  -- `κ(g⁻¹)` acts as the inverse of the unit `κ(g)`.
-  have hinv (x y : P) :
-      rankOneCharacter rho e g⁻¹ • x = y ↔ x = rankOneCharacter rho e g • y := by
-    simpa [Units.smul_def, ← map_inv, -rankOneCharacter_apply] using
-      inv_smul_eq_iff (g := (rankOneCharacter rho e).toHomUnits g) (a := x) (b := y)
-  exact hinv _ _
+  simp only [mem_invariants, e.linearMap_ext_iff, linHom_apply_apply_symm_one,
+    rankOneCharacter_inv_smul_eq_iff]
 
 end Representation
 
