@@ -25,8 +25,8 @@ ordered common-uniform quantile coupling. Its marginals are the two real-cast Po
 * `cdf_map_cast_poissonMeasure_le`: cdfs decrease as the rate increases.
 * `quantile_map_cast_poissonMeasure_le`: interior quantiles increase with the rate.
 * `ae_fst_le_snd_quantileCoupling_map_cast_poissonMeasure`: the common-uniform ordered coupling.
-* `TauCeti.likelihoodRatioLE_map_cast_poissonMeasure`: Poisson laws increase with the rate,
-  including the rate `0`.
+* `TauCeti.likelihoodRatioLE_map_cast_poissonMeasure`: in the likelihood ratio order, Poisson
+  laws increase with the rate, including the rate `0`; this comes from the point-mass criterion.
 
 ## References
 

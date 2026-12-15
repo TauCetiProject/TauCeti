@@ -29,10 +29,12 @@ common-uniform quantile coupling. Its marginals are the two Gamma laws by
 * `cdf_gammaMeasure_le`: simultaneous comparison of shape and rate.
 * `quantile_gammaMeasure_le`: the corresponding interior quantile inequality.
 * `ae_fst_le_snd_quantileCoupling_gammaMeasure`: the common-uniform ordered coupling.
-* `TauCeti.likelihoodRatioLE_gammaMeasure`: Gamma laws increase with the shape and decrease with
-  the rate.
+* `TauCeti.likelihoodRatioLE_gammaMeasure`: in the likelihood ratio order, Gamma laws increase
+  with the shape and decrease with the rate.
 
-The constructions use `gammaMeasure_conv_gammaMeasure` and `gammaMeasure_map_const_mul`.
+The cdf, quantile and coupling results use `gammaMeasure_conv_gammaMeasure` and
+`gammaMeasure_map_const_mul`. The likelihood ratio comparison comes from the density criterion
+`TauCeti.likelihoodRatioLE_withDensity_of_forall`, applied to the Gamma densities on `(0, ∞)`.
 
 ## References
 
