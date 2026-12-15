@@ -40,7 +40,8 @@ the single-valued part of `E₁` and `ln z` its branching.
 * `TauCeti.expIntegralELog_one`: `E₁(e^w) = Ein(e^w) − w − γ` on the logarithmic plane
   (DLMF 6.4.1), with `TauCeti.expIntegralELog_one_add_pi_mul_I` and
   `TauCeti.expIntegralELog_one_sub_pi_mul_I` for `E₁(e^{w ± πi}) = Ein(−e^w) − w − γ ∓ πi`
-  (DLMF 6.4.3). The monodromy DLMF 6.4.2 is `TauCeti.expIntegralELog_one_add_two_pi_mul_I`.
+  (DLMF 6.4.3). The monodromy DLMF 6.4.2 is
+  `TauCeti.expIntegralELog_natCast_add_one_add_two_pi_mul_I` at `n = 0`.
 * `TauCeti.tendsto_expIntegralEin_sub_log_atTop`: `Ein(x) − ln x → γ` as `x → +∞`.
 
 ## Implementation notes
