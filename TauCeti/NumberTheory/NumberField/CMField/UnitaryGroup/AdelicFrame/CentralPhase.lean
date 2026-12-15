@@ -63,6 +63,20 @@ theorem centralFramePhase_def [IsCMField E] [Fintype p] (s : ι → ℤˣ) (j : 
         (algebraMap E 𝔸[E] (2⁻¹ : E) * ((algebraMap E 𝔸[E] (-j * 2) • M) * G).trace) := by
   simp only [centralFramePhase]
 
+/-- The central phase of the zero parameter is one for every adelic frame. -/
+@[simp]
+theorem centralFramePhase_zero [IsCMField E] [Fintype p] (s : ι → ℤˣ) (j : E)
+    (U : Matrix ι p (InfiniteAdeleRing E) × Matrix ι p 𝔸ᶠ[E]) :
+    centralFramePhase s j U 0 = 1 := by
+  simp [centralFramePhase_def]
+
+/-- Adding two central parameters multiplies their phases at the same adelic frame. -/
+theorem centralFramePhase_add [IsCMField E] [Fintype p] (s : ι → ℤˣ) (j : E)
+    (U : Matrix ι p (InfiniteAdeleRing E) × Matrix ι p 𝔸ᶠ[E]) (M N : Matrix p p 𝔸[E]) :
+    centralFramePhase s j U (M + N) = centralFramePhase s j U M * centralFramePhase s j U N := by
+  simp only [centralFramePhase_def, smul_add, Matrix.add_mul, trace_add, mul_add,
+    AddChar.map_add_eq_mul]
+
 namespace FramedHermitianSpace
 
 variable [IsCMField E] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
