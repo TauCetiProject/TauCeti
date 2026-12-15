@@ -187,6 +187,12 @@ theorem isSelfDualAt_iff_not_dvd_dualIndex {p : ℕ} (hp : p.Prime) :
   · exact fun h ↦ L.isSelfDualAt_iff.mpr fun x hx ↦
       ⟨L.dualIndex, h, (hmem ⟨x, hx⟩ _).1 (H.nsmul_index_mem _)⟩
 
+/-- A self-dual lattice is self-dual at every `p ≠ 1`; the multiplier `1` works. (No lattice is
+self-dual at `1`, since every natural number is divisible by `1`.) -/
+theorem isSelfDualAt_of_dual_eq {p : ℕ} (hp : p ≠ 1) (h : L.dual = L.toSubmodule) :
+    L.IsSelfDualAt p :=
+  L.isSelfDualAt_iff.mpr fun x hx ↦ ⟨1, by rwa [Nat.dvd_one], by rwa [one_smul, ← h]⟩
+
 /-- The integer-valued form on the lattice, with its given integral normalization. -/
 def integralPairing : LinearMap.BilinForm ℤ L.lattice :=
   (L.pairing.dualSubmoduleToDual L.lattice).comp

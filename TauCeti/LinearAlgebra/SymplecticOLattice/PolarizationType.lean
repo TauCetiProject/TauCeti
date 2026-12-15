@@ -20,7 +20,8 @@ polarization whose Riemann form is the pairing; for a general order it is the ty
 underlying integral alternating lattice, forgetting the order action.
 
 The dual index of `L` is the square of the product of its polarization type:
-`[L^# : L] = (d₁ ⋯ d_g)²`. In particular `L` is self-dual exactly when its type is `(1, …, 1)`.
+`[L^# : L] = (d₁ ⋯ d_g)²`. In particular `L` is self-dual exactly when its type is `(1, …, 1)`,
+and self-dual at a prime `p` exactly when `p` divides no `dᵢ`.
 
 ## Main declarations
 
@@ -32,6 +33,8 @@ The dual index of `L` is the square of the product of its polarization type:
   and uniqueness characterizing the type.
 * `TauCeti.SymplecticOLattice.dualIndex_eq_prod_polarizationType_sq`:
   `[L^# : L] = (d₁ ⋯ d_g)²`.
+* `TauCeti.SymplecticOLattice.isSelfDualAt_iff_forall_not_dvd_polarizationType`: `L` is
+  self-dual at a prime `p` exactly when `p` divides no `dᵢ`.
 
 ## References
 
@@ -106,5 +109,15 @@ theorem dual_eq_iff_polarizationType_eq_one :
   refine ⟨fun h i ↦ Int.eq_one_of_dvd_one (L.polarizationType_pos i).le ?_,
     fun h ↦ Finset.prod_eq_one fun i _ ↦ h i⟩
   exact h ▸ Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
+
+/-- A symplectic order-lattice is self-dual at a prime `p` exactly when `p` divides no entry of
+its polarization type. -/
+theorem isSelfDualAt_iff_forall_not_dvd_polarizationType {p : ℕ} (hp : p.Prime) :
+    L.IsSelfDualAt p ↔ ∀ i, ¬ (p : ℤ) ∣ L.polarizationType i := by
+  have hp' : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
+  rw [L.isSelfDualAt_iff_not_dvd_dualIndex hp, ← Int.natCast_dvd_natCast,
+    dualIndex_eq_prod_polarizationType_sq, hp'.dvd_pow_iff_dvd two_ne_zero,
+    hp'.dvd_finsetProd_iff]
+  simp only [Finset.mem_univ, true_and, not_exists]
 
 end TauCeti.SymplecticOLattice
