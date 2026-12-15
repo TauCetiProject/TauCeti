@@ -61,8 +61,7 @@ convention, whereas `τ_α` translates by `+α`.
   `TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm`.
 * `TauCeti.CotangentBundle.mpullback_vectorBundleScalarDiffeomorph_liouvilleForm` and
   `TauCeti.CotangentBundle.mpullback_vectorBundleScalarDiffeomorph_symplecticForm`.
-* `TauCeti.CotangentBundle.fiberDilation`: the fibre dilation `p ↦ c • p` by a constant `c ≠ 0`,
-  and `TauCeti.CotangentBundle.mpullback_fiberDilation_symplecticForm`: it rescales `ω` by `c`.
+* `TauCeti.CotangentBundle.fiberDilation`: the fibre dilation `p ↦ c • p` by a constant `c ≠ 0`.
 * `TauCeti.CotangentBundle.fiberNeg`: the fibre negation `ν(q, p) = (q, -p)`, and
   `TauCeti.CotangentBundle.mpullback_fiberNeg_symplecticForm`: it is anti-symplectic.
 * `Diffeomorph.mpullback_cotangent_trans_vectorBundleTranslateDiffeomorph_liouvilleForm` and
@@ -202,13 +201,6 @@ theorem fiberDilation_symm {c : ℝ} (hc : c ≠ 0) :
     (fiberDilation I M hc).symm = fiberDilation I M (inv_ne_zero hc) :=
   Diffeomorph.ext fun _ ↦ by simp [fiberDilation, vectorBundleScalarDiffeomorph_symm]
 
-/-- **Fibre dilation rescales the canonical symplectic form**, `(c •)^* ω = c • ω`
-(`TauCeti.CotangentBundle.mpullback_vectorBundleScalarDiffeomorph_symplecticForm`). -/
-theorem mpullback_fiberDilation_symplecticForm {c : ℝ} (hc : c ≠ 0) :
-    SmoothForm.mpullback _ (fiberDilation I M hc).contMDiff (symplecticForm I M) =
-      c • symplecticForm I M :=
-  mpullback_vectorBundleScalarDiffeomorph_symplecticForm hc
-
 variable (I M) in
 /-- The fibre negation `(q, p) ↦ (q, -p)` of the cotangent bundle, the fibre dilation by `-1`. -/
 def fiberNeg : CotangentBundle I M ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯
@@ -233,7 +225,7 @@ theorem fiberNeg_symm : (fiberNeg I M).symm = fiberNeg I M :=
 negative, `ν^* ω = -ω`. -/
 theorem mpullback_fiberNeg_symplecticForm :
     SmoothForm.mpullback _ (fiberNeg I M).contMDiff (symplecticForm I M) = -symplecticForm I M := by
-  rw [fiberNeg_def, mpullback_fiberDilation_symplecticForm]
+  rw [fiberNeg_def, fiberDilation_def, mpullback_vectorBundleScalarDiffeomorph_symplecticForm]
   ext x v
   simp
 

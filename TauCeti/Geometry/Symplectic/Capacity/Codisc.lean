@@ -22,8 +22,8 @@ Riemannian metric, with unit codisc bundle `D*M = {‖p‖ ≤ 1}`. This file co
 
 * **Fibre dilation.** For `c > 0`, the fibre dilation `δ_c : p ↦ c • p`
   (`TauCeti.CotangentBundle.fiberDilation`) pulls `ω` back to `c • ω`
-  (`TauCeti.CotangentBundle.mpullback_fiberDilation_symplecticForm`), so by the invariance and
-  conformality of the capacity it multiplies every capacity by `c`:
+  (`TauCeti.CotangentBundle.mpullback_vectorBundleScalarDiffeomorph_symplecticForm`), so by the
+  invariance and conformality of the capacity it multiplies every capacity by `c`:
   `c°_HZ(δ_c U; δ_c W) = c · c°_HZ(U; W)`
   (`TauCeti.CotangentBundle.contractibleHZCapacity_image_fiberDilation`). This uses no metric.
 * **Contractibility in `T*M`.** The radial retraction `p ↦ p / max 1 ‖p‖` of `T*M` onto `D*M`
@@ -94,7 +94,8 @@ theorem contractibleHZCapacity_image_fiberDilation {c : ℝ} (hc : 0 < c)
         (fiberDilation I M hc.ne' '' U) =
       ENNReal.ofReal c * (symplecticForm I M).contractibleHZCapacity W U := by
   have hω := isSymplectic_symplecticForm (I := I) (M := M) |>.isNondegenerate
-  rw [hω.contractibleHZCapacity_image _ (mpullback_fiberDilation_symplecticForm hc.ne'),
+  rw [fiberDilation_def, hω.contractibleHZCapacity_image _
+      (mpullback_vectorBundleScalarDiffeomorph_symplecticForm hc.ne'),
     hω.contractibleHZCapacity_smul hc]
 
 end Dilation
