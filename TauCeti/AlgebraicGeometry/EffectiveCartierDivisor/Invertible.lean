@@ -346,6 +346,13 @@ lemma IsEffectiveCartier.toInvertibleSheaf_obj {I : X.IdealSheafData}
     (hI : I.IsEffectiveCartier) : hI.toInvertibleSheaf.obj = I.sheaf :=
   (rfl)
 
+/-- The invertible sheaf of an effective Cartier divisor depends only on its ideal sheaf. -/
+theorem IsEffectiveCartier.toInvertibleSheaf_congr {I J : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier) (h : I = J) :
+    hI.toInvertibleSheaf = hJ.toInvertibleSheaf := by
+  subst h
+  rfl
+
 end Scheme.IdealSheafData
 
 end

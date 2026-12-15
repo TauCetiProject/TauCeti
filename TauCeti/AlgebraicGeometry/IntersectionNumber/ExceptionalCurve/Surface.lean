@@ -27,7 +27,6 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Blowup
-import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Centre
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
@@ -38,6 +37,7 @@ import TauCeti.AlgebraicGeometry.Scheme.Regular.IsoLocus
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GeometricallyIntegral
+import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Contraction of exceptional curves on smooth projective surfaces
@@ -49,10 +49,9 @@ self-intersection `C · C = -1`. Then `C` is an exceptional curve of the first k
 smooth rational curve with self-intersection `-2` is not
 (`not_isExceptionalCurveOfFirstKind_of_iso_projectiveLine_of_selfIntersection_eq_neg_two`).
 
-Castelnuovo's theorem contracts `C` to a point `x` on a projective scheme `Y'`. Over an arbitrary
-field `k`, this file establishes uniqueness of point blow-up contractions
-(`IsExceptionalCurveOfFirstKind.existsUnique_iso_blowupToBase_of_isContraction`, from
-`Scheme.Hom.existsUnique_iso_of_isContraction`), regularity,
+Castelnuovo's theorem contracts `C` to a point `x` on a projective scheme `Y'`, which is uniquely
+determined by `Scheme.IdealSheafData.existsUnique_iso_blowupToBase_of_isContraction`. Over an
+arbitrary field `k`, this file establishes regularity,
 smoothness of dimension two, and `k`-rationality of the centre
 (`isRegular_of_isContraction_exceptionalCurve`,
 `isIso_blowupLift_of_isContraction_exceptionalCurve`,
@@ -113,22 +112,6 @@ theorem iso_hom_apply_eq_of_comp_eq {X Y₁ Y₂ : Scheme.{u}} {E : X.IdealSheaf
     exact h
   rw [← hz₁, ← Scheme.Hom.comp_apply, he, hz₂]
 
-/-- **Contracting the exceptional curve of a point blow-up recovers the point.** For a regular
-closed point `p` of local dimension two on a locally Noetherian scheme `Y`, any contraction of the
-exceptional curve of `Bl_p Y` is uniquely isomorphic to `Bl_p Y ⟶ Y`, sending the contracted point
-to `p`. -/
-theorem existsUnique_iso_blowupToBase_of_isContraction {Y Y' : Scheme.{u}} [IsLocallyNoetherian Y]
-    {p : Y} (hp : IsClosed ({p} : Set Y)) [IsRegularLocalRing (Y.presheaf.stalk p)]
-    (hdim : ringKrullDim (Y.presheaf.stalk p) = 2)
-    (c : (Y.fromSpecResidueField p).ker.blowup ⟶ Y') [IsContraction c]
-    {q : Y'} (hq : IsClosed ({q} : Set Y')) (hc : c.centre = {q})
-    (hfib : (Y'.fromSpecResidueField q).ker.comap c =
-      (Y.fromSpecResidueField p).ker.comap (Y.fromSpecResidueField p).ker.blowupToBase) :
-    ∃! e : Y' ≅ Y, c ≫ e.hom = (Y.fromSpecResidueField p).ker.blowupToBase := by
-  have := isContraction_blowupToBase_ker_fromSpecResidueField hp hdim
-  exact c.existsUnique_iso_of_isContraction (Y.fromSpecResidueField p).ker.blowupToBase hq hp hc
-    (centre_blowupToBase_ker_fromSpecResidueField hp hdim) hfib rfl
-
 end Uniqueness
 
 section MinusOneCurve
@@ -171,6 +154,26 @@ theorem not_isExceptionalCurveOfFirstKind_of_iso_projectiveLine_of_selfIntersect
 
 end MinusOneCurve
 
+private theorem support_compl_ker_fromSpecResidueField_le_isoLocus {Y Y' : Scheme.{u}}
+    (b : Y ⟶ Y') {x : Y'} (hx : IsClosed ({x} : Set Y')) (hc : b.centre = {x}) :
+    (Y'.fromSpecResidueField x).ker.support.compl ≤ b.isoLocus := by
+  rw [← SetLike.coe_subset_coe, Closeds.coe_compl, ← b.compl_centre, hc,
+    Scheme.support_ker_fromSpecResidueField_of_isClosed hx]
+
+/-- The target of a contraction of an exceptional curve on a regular scheme to a locally
+Noetherian target is regular, with local ring at the contracted point regular of dimension two. -/
+theorem isRegular_of_isContraction_exceptionalCurve {Y Y' : Scheme.{u}} [IsRegular Y]
+    [IsLocallyNoetherian Y'] {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
+    (b : Y ⟶ Y') [IsContraction b] {x : Y'} (hx : IsClosed ({x} : Set Y'))
+    (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I) :
+    IsRegular Y' ∧ IsRegularLocalRing (Y'.presheaf.stalk x) ∧
+      ringKrullDim (Y'.presheaf.stalk x) = 2 := by
+  have hU := support_compl_ker_fromSpecResidueField_le_isoLocus b hx hc
+  obtain ⟨hregx, hdim⟩ := hE.isRegularLocalRing_stalk_and_ringKrullDim_eq_two b hx hfib hU
+  refine ⟨b.isRegular_of_isRegularLocalRing_of_mem_centre fun y hy ↦ ?_, hregx, hdim⟩
+  rw [hc, Set.mem_singleton_iff] at hy
+  exact hy ▸ hregx
+
 section ContractionProperties
 
 variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of k))]
@@ -182,21 +185,14 @@ variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of 
   (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
 
 include k hOverY hOverY' hSmY hE hPropY' hx hc hfib in
-omit [IsIntegral Y] hOverB in
-/-- The target of a contraction of an exceptional curve on a smooth scheme over `k` is regular,
-with local ring at the contracted point regular of dimension two. -/
-theorem isRegular_of_isContraction_exceptionalCurve :
-    IsRegular Y' ∧ IsRegularLocalRing (Y'.presheaf.stalk x) ∧
-      ringKrullDim (Y'.presheaf.stalk x) = 2 := by
+omit hOverB in
+private theorem contraction_target_facts :
+    IsLocallyNoetherian Y' ∧ IsIntegral Y' ∧ IsRegular Y' ∧
+      IsRegularLocalRing (Y'.presheaf.stalk x) ∧ ringKrullDim (Y'.presheaf.stalk x) = 2 := by
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
-  have hU : (Y'.fromSpecResidueField x).ker.support.compl ≤ b.isoLocus := by
-    rw [← SetLike.coe_subset_coe, Closeds.coe_compl, ← b.compl_centre, hc,
-      Scheme.support_ker_fromSpecResidueField_of_isClosed hx]
-  obtain ⟨hregx, hdim⟩ := hE.isRegularLocalRing_stalk_and_ringKrullDim_eq_two b hx hfib hU
-  refine ⟨b.isRegular_of_isRegularLocalRing_of_mem_centre fun y hy ↦ ?_, hregx, hdim⟩
-  rw [hc, Set.mem_singleton_iff] at hy
-  exact hy ▸ hregx
+  exact ⟨inferInstance, b.isIntegral_of_isSchemeTheoreticallyDominant,
+    hE.isRegular_of_isContraction_exceptionalCurve b hx hc hfib⟩
 
 include k hOverY hOverY' hSmY hE hPropY' hx hc hfib in
 omit hOverB in
@@ -204,28 +200,22 @@ omit hOverB in
 blow-up of the target at the contracted point. -/
 theorem isIso_blowupLift_of_isContraction_exceptionalCurve :
     IsIso ((Y'.fromSpecResidueField x).ker.blowupLift b (hfib.symm ▸ hE.isEffectiveCartier)) := by
-  have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  obtain ⟨_, _, hdim⟩ := isRegular_of_isContraction_exceptionalCurve k hE b hx hc hfib
+  obtain ⟨_, _, _, _, hdim⟩ := contraction_target_facts k hE b hx hc hfib
   have : IsRegular (Y'.fromSpecResidueField x).ker.blowup :=
     Y'.isRegular_blowup_ker_fromSpecResidueField hx hdim
   have : IsNormalScheme (Y'.fromSpecResidueField x).ker.blowup := IsRegular.isNormal
-  have hU : (Y'.fromSpecResidueField x).ker.support.compl ≤ b.isoLocus := by
-    rw [← SetLike.coe_subset_coe, Closeds.coe_compl, ← b.compl_centre, hc,
-      Scheme.support_ker_fromSpecResidueField_of_isClosed hx]
+  have hU := support_compl_ker_fromSpecResidueField_le_isoLocus b hx hc
   have hmod : IsModification b := by
     refine IsModification.of_witness b (U := b.isoLocus) ⟨?_, ?_, inferInstance⟩
     · have : (b.isoLocus : Set Y') = ({x} : Set Y')ᶜ := by rw [← b.compl_centre, hc]
       rw [this]
-      refine hx.isOpen_compl.dense (Set.ne_empty_iff_nonempty.mp fun hne ↦ ?_)
       have hdim2 : topologicalKrullDim Y' = 2 :=
         (ringKrullDim_stalk_eq_topologicalKrullDim_of_isClosed (Y' ↘ Spec (.of k)) hx).symm.trans
           hdim
-      have hsub : Subsingleton Y' := ⟨fun a c ↦
-        (by_contra fun ha ↦ hne.subset (Set.mem_compl ha) : a ∈ ({x} : Set Y')).trans
-          (by_contra fun hc' ↦ hne.subset (Set.mem_compl hc') : c ∈ ({x} : Set Y')).symm⟩
-      rw [TauCeti.topologicalKrullDim_eq_zero_iff_subsingleton.mpr hsub] at hdim2
-      exact absurd hdim2 (by decide)
+      have : Nontrivial Y' :=
+        TauCeti.nontrivial_of_topologicalKrullDim_pos (hdim2.symm ▸ by decide)
+      obtain ⟨y, hy⟩ := exists_ne x
+      exact hx.isOpen_compl.dense ⟨y, hy⟩
     · refine hE.isEffectiveCartier.dense_support_compl.mono fun y hy ↦ ?_
       rw [Closeds.coe_compl, Set.mem_compl_iff, ← hfib,
         b.coe_support_comap_ker_fromSpecResidueField hx, Set.mem_preimage,
@@ -246,13 +236,21 @@ private theorem isoBlowupOfIsContraction_hom_comp :
         (Y'.fromSpecResidueField x).ker.blowupToBase = b :=
   blowupLift_blowupToBase _ _ _
 
+include hOverY hOverY' hSmY hE hOverB hPropY' hx hc hfib in
+private theorem isoBlowupOfIsContraction_hom_isOver
+    [(Y'.fromSpecResidueField x).ker.blowup.Over (Spec (.of k))]
+    [(Y'.fromSpecResidueField x).ker.blowupToBase.IsOver (Spec (.of k))] :
+    (isoBlowupOfIsContraction k hE b hx hc hfib).hom.IsOver (Spec (.of k)) :=
+  ⟨by
+    rw [← HomIsOver.comp_over (f := (Y'.fromSpecResidueField x).ker.blowupToBase),
+      ← Category.assoc, isoBlowupOfIsContraction_hom_comp, HomIsOver.comp_over]⟩
+
 omit hOverB in
 private theorem pullback_isoBlowupOfIsContraction_exceptionalClass :
     LineBundleClass.pullback (isoBlowupOfIsContraction k hE b hx hc hfib).hom
         (Y'.fromSpecResidueField x).ker.blowupExceptionalClass =
       (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ := by
-  let : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
-  let : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
+  obtain ⟨_, _, _, _, _⟩ := contraction_target_facts k hE b hx hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp k hE b hx hc hfib
   have hcomap : ((Y'.fromSpecResidueField x).ker.comap
       (Y'.fromSpecResidueField x).ker.blowupToBase).comap
@@ -263,18 +261,6 @@ private theorem pullback_isoBlowupOfIsContraction_exceptionalClass :
   exact (hcart.pullback_mk_toInvertibleSheaf (hcomap.symm ▸ hE.isEffectiveCartier)).trans
     (LineBundleClass.mk_toInvertibleSheaf_congr _ hE.isEffectiveCartier hcomap)
 
-private noncomputable def subschemeCongr {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I = J) :
-    I.subscheme ≅ J.subscheme := h ▸ Iso.refl _
-
-@[reassoc]
-private theorem subschemeCongr_hom_comp_subschemeι {X : Scheme.{u}} {I J : X.IdealSheafData}
-    (h : I = J) : (subschemeCongr h).hom ≫ J.subschemeι = I.subschemeι := by
-  subst h; simp [subschemeCongr]
-
-private theorem eqToHom_blowup_comp {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I = J) :
-    eqToHom (congrArg IdealSheafData.blowup h) ≫ J.blowupToBase = I.blowupToBase := by
-  subst h; simp
-
 variable (e : projectiveLine k ≅ I.subscheme) [e.hom.IsOver (Spec (.of k))]
 
 include hOverY hOverY' hSmY hE hOverB hPropY' hx hc hfib e in
@@ -282,30 +268,28 @@ include hOverY hOverY' hSmY hE hOverB hPropY' hx hc hfib e in
 over `k`. -/
 theorem residueDegree_eq_one_of_isContraction_minusOneCurve :
     (Y' ↘ Spec (.of k)).residueDegree x = 1 := by
+  obtain ⟨_, _, _, _, hdim⟩ := contraction_target_facts k hE b hx hc hfib
   let I_x := (Y'.fromSpecResidueField x).ker
   let E_x := I_x.comap I_x.blowupToBase
   let φ := isoBlowupOfIsContraction k hE b hx hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp k hE b hx hc hfib
   let : I_x.blowup.Over (Spec (.of k)) := ⟨I_x.blowupToBase ≫ (Y' ↘ Spec (.of k))⟩
   have : I_x.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have hφ_over : φ.hom.IsOver (Spec (.of k)) :=
-    ⟨(Category.assoc _ _ _).symm.trans ((congrArg (· ≫ (Y' ↘ Spec (.of k))) hφ).trans
-      HomIsOver.comp_over)⟩
+  have hφ_over := isoBlowupOfIsContraction_hom_isOver k hE b hx hc hfib
   have hEeq : I = E_x.comap φ.hom := by rw [← comap_comp, hφ, hfib]
   have := (E_x.isPullback_comap_subschemeι φ.hom).flip.isIso_fst_of_isIso
     (inferInstance : IsIso φ.hom)
   let e_sub : I.subscheme ≅ E_x.subscheme :=
-    subschemeCongr hEeq ≪≫ asIso (subschemeMap (E_x.comap φ.hom) E_x φ.hom (E_x.le_map_comap _))
+    eqToIso (congrArg IdealSheafData.subscheme hEeq) ≪≫
+      asIso (subschemeMap (E_x.comap φ.hom) E_x φ.hom (E_x.le_map_comap _))
   have he_sub_over : e_sub.hom.IsOver (Spec (.of k)) := ⟨by
-    simp only [e_sub, Iso.trans_hom, asIso_hom, Category.assoc]
+    simp only [e_sub, Iso.trans_hom, eqToIso.hom, asIso_hom, Category.assoc]
     rw [over_eq_subschemeι_comp E_x,
       subschemeMap_subschemeι_assoc (E_x.comap φ.hom) E_x φ.hom (E_x.le_map_comap _),
-      hφ_over.comp_over, subschemeCongr_hom_comp_subschemeι_assoc hEeq,
-      ← over_eq_subschemeι_comp]⟩
+      hφ_over.comp_over, eqToHom_subschemeι_assoc hEeq, ← over_eq_subschemeι_comp]⟩
   let e' : projectiveLine k ≅ E_x.subscheme := e ≪≫ e_sub
   have : e'.hom.IsOver (Spec (.of k)) :=
     ⟨by simp only [e', Iso.trans_hom, HomIsOver.comp_over]⟩
-  obtain ⟨_, _, hdim⟩ := isRegular_of_isContraction_exceptionalCurve k hE b hx hc hfib
   rw [← finrank_cohomology_zero_trivial_comap_blowupToBase_eq_residueDegree k x hx hdim,
     ← Scheme.Hom.finrank_cohomology_trivial_of_isIso e'.hom k 0,
     projectiveLine.finrank_cohomology_zero_trivial]
@@ -325,8 +309,7 @@ over `k` on a smooth projective integral scheme over `k` gives a surface smooth 
 dimension two over `k`. -/
 theorem smoothOfRelativeDimension_two_of_isContraction_minusOneCurve :
     SmoothOfRelativeDimension 2 (Y' ↘ Spec (.of k)) := by
-  have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
-  obtain ⟨_, _, hdim⟩ := isRegular_of_isContraction_exceptionalCurve k hE b hx hc hfib
+  obtain ⟨_, _, _, _, hdim⟩ := contraction_target_facts k hE b hx hc hfib
   obtain ⟨σ, hσ, hσx⟩ := exists_section_of_isContraction_minusOneCurve k hE b hx hc hfib e
   have : IsLocallyNoetherian (Spec (.of k)) := inferInstance
   have : IsRegularLocalRing ((Spec (.of k)).presheaf.stalk (IsLocalRing.closedPoint k)) :=
@@ -357,14 +340,14 @@ omit hOverB in
 of the contracted curve. -/
 noncomputable def picardContractionEquiv :
     Additive (LineBundleClass Y') × ℤ ≃+ Additive (LineBundleClass Y) :=
-  letI : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
-  letI : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
+  let hfacts := contraction_target_facts k hE b hx hc hfib
+  letI : IsLocallyNoetherian Y' := hfacts.1
+  letI : IsIntegral Y' := hfacts.2.1
+  letI : IsRegular Y' := hfacts.2.2.1
   letI : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   letI : IsNoetherian Y' := ⟨⟩
-  let hreg := isRegular_of_isContraction_exceptionalCurve k hE b hx hc hfib
-  letI : IsRegular Y' := hreg.1
   let φ := isoBlowupOfIsContraction k hE b hx hc hfib
-  (Y'.picardPointBlowupEquiv hx hreg.2.2).trans (LineBundleClass.pullbackEquiv φ).toAdditive
+  (Y'.picardPointBlowupEquiv hx hfacts.2.2.2.2).trans (LineBundleClass.pullbackEquiv φ).toAdditive
 
 omit hOverB in
 /-- The Picard group isomorphism decomposes a class as `b^* a + m [C]`. -/
@@ -373,8 +356,7 @@ theorem picardContractionEquiv_apply_toMul (a : Additive (LineBundleClass Y') ×
     (picardContractionEquiv k hE b hx hc hfib a).toMul =
       LineBundleClass.pullback b a.1.toMul *
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ a.2 := by
-  let : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
-  let : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
+  obtain ⟨_, _, _, _, _⟩ := contraction_target_facts k hE b hx hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp k hE b hx hc hfib
   have hmul := pullback_isoBlowupOfIsContraction_exceptionalClass k hE b hx hc hfib
   have hpull_eq (z) :
@@ -396,17 +378,13 @@ theorem classIntersectionNumber_contraction [Y'.IsProjectiveOver k]
         (LineBundleClass.pullback b a₂ *
           (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m₂) =
       Chow.classIntersectionNumber k Y' a₁ a₂ - m₁ * m₂ := by
-  let : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
-  let : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  obtain ⟨_, _, hdim⟩ := isRegular_of_isContraction_exceptionalCurve k hE b hx hc hfib
+  obtain ⟨_, _, _, _, hdim⟩ := contraction_target_facts k hE b hx hc hfib
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction k hE b hx hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp k hE b hx hc hfib
   let : I_x.blowup.Over (Spec (.of k)) := ⟨I_x.blowupToBase ≫ (Y' ↘ Spec (.of k))⟩
   have : I_x.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have hφ_over : φ.hom.IsOver (Spec (.of k)) :=
-    ⟨(Category.assoc _ _ _).symm.trans ((congrArg (· ≫ (Y' ↘ Spec (.of k))) hφ).trans
-      HomIsOver.comp_over)⟩
+  have := isoBlowupOfIsContraction_hom_isOver k hE b hx hc hfib
   have hmul := pullback_isoBlowupOfIsContraction_exceptionalClass k hE b hx hc hfib
   have hpull (a : LineBundleClass Y') (m : ℤ) :
       LineBundleClass.pullback b a *
@@ -426,43 +404,40 @@ contracted curve. -/
 theorem ramificationIdealSheaf_of_isContraction_exceptionalCurve
     [SmoothOfRelativeDimension 2 (Y' ↘ Spec (.of k))] :
     ramificationIdealSheaf k b = I := by
-  let : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  let Iₚ := vanishingIdeal (Closeds.mk (closure (Set.singleton x)) isClosed_closure)
-  have hi : (Y'.fromSpecResidueField x).ker = Iₚ := by
-    rw [Scheme.Hom.ker_eq_vanishingIdeal_closure_range, Scheme.range_fromSpecResidueField]; rfl
-  let φ : Y ≅ Iₚ.blowup :=
-    isoBlowupOfIsContraction k hE b hx hc hfib ≪≫ eqToIso (congrArg IdealSheafData.blowup hi)
-  have hφ : φ.hom ≫ Iₚ.blowupToBase = b := by
-    dsimp [φ]
-    rw [Category.assoc, eqToHom_blowup_comp hi, isoBlowupOfIsContraction_hom_comp]
-  let : Iₚ.blowup.Over (Spec (.of k)) := ⟨Iₚ.blowupToBase ≫ (Y' ↘ Spec (.of k))⟩
-  have : Iₚ.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have hφ_over : φ.hom.IsOver (Spec (.of k)) :=
-    ⟨(Category.assoc _ _ _).symm.trans ((congrArg (· ≫ (Y' ↘ Spec (.of k))) hφ).trans
-      HomIsOver.comp_over)⟩
-  have hram := ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension k hx
+  obtain ⟨_, _, _, _, _⟩ := contraction_target_facts k hE b hx hc hfib
+  let I_x := (Y'.fromSpecResidueField x).ker
+  let φ := isoBlowupOfIsContraction k hE b hx hc hfib
+  have hφ := isoBlowupOfIsContraction_hom_comp k hE b hx hc hfib
+  let : I_x.blowup.Over (Spec (.of k)) := ⟨I_x.blowupToBase ≫ (Y' ↘ Spec (.of k))⟩
+  have : I_x.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
+  have hφ_over := isoBlowupOfIsContraction_hom_isOver k hE b hx hc hfib
+  have hram_eq : ∀ (J : Y'.IdealSheafData)
+      (_ : J = vanishingIdeal ⟨closure {x}, isClosed_closure⟩)
+      [J.blowup.Over (Spec (.of k))] [J.blowupToBase.IsOver (Spec (.of k))],
+      ramificationIdealSheaf k J.blowupToBase = J.comap J.blowupToBase := by
+    rintro J rfl _ _
+    exact ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension k hx
+  have hram := hram_eq I_x (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal x)
   have hid : Spec.map (CommRingCat.ofHom (algebraMap k k)) = 𝟙 (Spec (.of k)) := by
     rw [show algebraMap k k = RingHom.id k from rfl, CommRingCat.ofHom_id, Spec.map_id]
-  have H_X : IsPullback φ.hom (Y ↘ Spec (.of k)) (Iₚ.blowup ↘ Spec (.of k))
+  have H_X : IsPullback φ.hom (Y ↘ Spec (.of k)) (I_x.blowup ↘ Spec (.of k))
       (Spec.map (CommRingCat.ofHom (algebraMap k k))) :=
     hid ▸ IsPullback.of_horiz_isIso ⟨by rw [hφ_over.comp_over, Category.comp_id]⟩
   have H_Y : IsPullback (𝟙 Y') (Y' ↘ Spec (.of k)) (Y' ↘ Spec (.of k))
       (Spec.map (CommRingCat.ofHom (algebraMap k k))) :=
     hid ▸ IsPullback.of_horiz_isIso ⟨by simp⟩
-  have : Smooth (Iₚ.blowup ↘ Spec (.of k)) := by
+  have : Smooth (I_x.blowup ↘ Spec (.of k)) := by
     have hsm : Smooth (φ.symm.hom ≫ (Y ↘ Spec (.of k))) := inferInstance
     simpa [hφ_over.comp_over] using hsm
   have hbc := (comap_ramificationIdealSheaf H_X H_Y (by rw [hφ, Category.comp_id])).symm
-  rw [hbc, hram, ← comap_comp, hφ]
-  exact (congrArg (·.comap b) hi.symm).trans hfib
+  rw [hbc, hram, ← comap_comp, hφ, hfib]
 
 include k hOverY hOverY' hSmY hE hPropY' hx hc hfib in
 omit hOverB in
 /-- Higher direct images of `𝒪_Y` along a contraction of an exceptional curve vanish. -/
 theorem isZero_higherDirectImage_of_isContraction_exceptionalCurve (q : ℕ) :
     IsZero ((b.higherDirectImage (q + 1)).obj (SheafOfModules.unit Y.ringCatSheaf)) := by
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  obtain ⟨_, _, hdim⟩ := isRegular_of_isContraction_exceptionalCurve k hE b hx hc hfib
+  obtain ⟨_, _, _, _, hdim⟩ := contraction_target_facts k hE b hx hc hfib
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction k hE b hx hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp k hE b hx hc hfib
@@ -514,12 +489,6 @@ variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of 
   [hPropY' : IsProper (Y' ↘ Spec (.of k))] {x : Y'} (hx : IsClosed ({x} : Set Y'))
   (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
 
-private noncomputable def tensorDualCongrIso {X : Scheme.{u}} (L : InvertibleSheaf X)
-    {I J : X.IdealSheafData} (h : I = J) (hJ : J.IsEffectiveCartier) :
-    (InvertibleSheaf.tensorProduct L (h.symm ▸ hJ).toInvertibleSheaf.dual).obj ≅
-      (InvertibleSheaf.tensorProduct L hJ.toInvertibleSheaf.dual).obj := by
-  subst h; exact Iso.refl _
-
 include hOverY hOverY' hSmY hE hOverB hPropY' hx hc hfib in
 /-- **Canonical bundle of a contracted surface.** `ω_Y ≅ b^* ω_{Y'} ⊗ 𝒪_Y(C)`. -/
 noncomputable def canonicalBundleIsoPullbackTensorDualOfIsContraction
@@ -530,7 +499,8 @@ noncomputable def canonicalBundleIsoPullbackTensorDualOfIsContraction
   haveI : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
   have hram := ramificationIdealSheaf_of_isContraction_exceptionalCurve k hE b hx hc hfib
   exact canonicalBundleIsoPullbackTensorDualRamificationIdeal k b 2
-    (hram.symm ▸ hE.isEffectiveCartier) ≪≫ tensorDualCongrIso _ hram hE.isEffectiveCartier
+    (hram.symm ▸ hE.isEffectiveCartier) ≪≫
+      eqToIso (by rw [IsEffectiveCartier.toInvertibleSheaf_congr _ hE.isEffectiveCartier hram])
 
 include hOverY hOverY' hSmY hE hOverB hPropY' hx hc hfib in
 /-- In the Picard group, `K_Y = b^* K_{Y'} + C`. -/
