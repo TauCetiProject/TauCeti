@@ -36,7 +36,7 @@ matrix entries. A stabilizing feedback supplies such inputs by geometric decay.
 
 The lower bound holds because every input costs at least its cost over the first `j` steps, which
 is at least `x₀ᵀ (riccatiMap Aᵀ Bᵀ Q R)^[j] 0 x₀` by the finite-horizon regulator
-(`TauCeti.isLeast_lqCost`), and these values tend to `x₀ᵀ P x₀`. The limit `P` solves the algebraic
+(`TauCeti.isLeast_lqrCost`), and these values tend to `x₀ᵀ P x₀`. The limit `P` solves the algebraic
 Riccati equation (`Matrix.dare_of_tendsto`), so the completion of the square telescopes with `P` at
 every time (`TauCeti.lqrCost_eq_add_sum_of_riccatiMap_eq`): the cost over `j` steps plus
 `x jᵀ P x j` is `x₀ᵀ P x₀` plus the deviations from the feedback, weighted by `R + Bᵀ P B`. For the
@@ -176,7 +176,7 @@ theorem _root_.Matrix.PosSemidef.ofReal_riccatiMap_iterate_zero_le_lqrCostInf
       j (k + 1) * B).PosDef := fun _ hk =>
     posDef_add_transpose_mul_valueMatrix_mul (A := fun _ => A) (B := fun _ => B) (Q := fun _ => Q)
       (R := fun _ => R) PosSemidef.zero (fun _ _ => hQ) (fun _ _ => hR) hk
-  have := (isLeast_lqCost isHermitian_zero (fun _ _ => hQ.isHermitian) hM x₀).2 ⟨u, rfl⟩
+  have := (isLeast_lqrCost isHermitian_zero (fun _ _ => hQ.isHermitian) hM x₀).2 ⟨u, rfl⟩
   rwa [valueMatrix_const, Nat.sub_zero] at this
 
 section Limit

@@ -50,6 +50,8 @@ with no condition on the lower parameters.
 * `Complex.add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one`,
   `Complex.add_one_mul_prod_mul_regularizedHGFunCoeff_add_one` — the coefficient recurrence
   `(n + 1) ∏ (bⱼ + n) cₙ₊₁ = ∏ (aᵢ + n) cₙ`, valid for all parameters.
+* `Complex.mul_regularizedHGFunCoeff_cons_left` — the coefficient relation
+  `(n + a₀) cₙ(a₀, 𝐚; 𝐛) = a₀ cₙ(a₀ + 1, 𝐚; 𝐛)` for an upper parameter, for all parameters.
 * `Complex.regularizedHGFunCoeff_shift_bottom`, `Complex.regularizedHGFunCoeff_succ_shift_top`,
   `Complex.hasSum_regularizedHGFunCoeff_shift_bottom`,
   `Complex.hasSum_regularizedHGFunCoeff_shift_top` — the two shift relations of the regularized
@@ -86,7 +88,8 @@ with no condition on the lower parameters.
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
   convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
   combines both cases on the unit disk, and
-  `Complex.radius_regularizedHGFunSeries_ge_one_of_card_le_add_one` bounds the radius below by `1`.
+  `Complex.radius_regularizedHGFunSeries_ge_one_of_card_le_add_one` bounds the radius below by `1`
+  (`Complex.enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one` for points of the disk).
 * `Complex.regularizedHGFun_singleton_zero` — the binomial series
   `₁F₀(a; ; z) = (1 - z)^{-a}` on the unit disk.
 * `Complex.regularizedHGFunCoeff_one_left` — the coefficients `1 / ∏ᵢ Γ(bᵢ + n)` of
@@ -244,6 +247,14 @@ theorem radius_regularizedHGFunSeries_ge_one_of_card_le_add_one {a b : Multiset 
   · simp [radius_regularizedHGFunSeries_eq_top (Nat.lt_succ_iff.mp h)]
   · exact radius_regularizedHGFunSeries_ge_one h
 
+/-- When there is at most one more upper than lower parameter, every point of the open unit disk
+lies inside the radius of convergence of the regularized hypergeometric series. -/
+theorem enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one {a b : Multiset ℂ}
+    (h : a.card ≤ b.card + 1) {z : ℂ} (hz : ‖z‖ < 1) :
+    ‖z‖ₑ < (regularizedHGFunSeries a b).radius :=
+  (by rw [← ofReal_norm]; exact ENNReal.ofReal_lt_one.mpr hz : ‖z‖ₑ < 1).trans_le
+    (radius_regularizedHGFunSeries_ge_one_of_card_le_add_one h)
+
 /-- When there is at most one more upper than lower parameter, the regularized hypergeometric
 series converges to `regularizedHGFun a b z` on the open unit disk `‖z‖ < 1`. -/
 theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
@@ -260,6 +271,20 @@ theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (
       regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
   simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
   ring
+
+/-- The coefficient relation for an upper parameter `a₀` of the regularized hypergeometric series:
+`(n + a₀) cₙ(a₀, 𝐚; 𝐛) = a₀ cₙ(a₀ + 1, 𝐚; 𝐛)`, both sides containing the Pochhammer symbol
+`(a₀)ₙ₊₁`. -/
+theorem mul_regularizedHGFunCoeff_cons_left (a₀ : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    (n + a₀) * regularizedHGFunCoeff (a₀ ::ₘ a) b n =
+      a₀ * regularizedHGFunCoeff ((a₀ + 1) ::ₘ a) b n := by
+  -- `(n + a₀) (a₀)ₙ = a₀ (a₀ + 1)ₙ`, both being `(a₀)ₙ₊₁`.
+  have hpoch : (n + a₀) * (ascPochhammer ℂ n).eval a₀ = a₀ * (ascPochhammer ℂ n).eval (a₀ + 1) := by
+    simpa only [mul_comm, add_comm] using (ascPochhammer_eval_succ n a₀).symm
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  rw [mul_div_assoc', mul_div_assoc']
+  congr 1
+  linear_combination (a.map (ascPochhammer ℂ n).eval).prod * hpoch
 
 /-- The shift relation raising a lower parameter, for the coefficients of the regularized
 hypergeometric series and all parameters: the `n`-th coefficient of `𝐅(a₁, 𝐚; b₀, 𝐛; ·)` is

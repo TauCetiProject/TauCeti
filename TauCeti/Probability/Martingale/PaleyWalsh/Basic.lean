@@ -503,6 +503,14 @@ theorem paleyWalshProcess_apply {E : Type*} [AddCommMonoid E] [Neg E]
     paleyWalshProcess r x v j ω =
       x + ∑ k ∈ Finset.range j.toNat, paleyWalshIncrement r v k ω := (rfl)
 
+/-- A zero-start Paley–Walsh process at a natural time is the sum of its increments. -/
+theorem paleyWalshProcess_zero_eq_sum {F : Type*} [AddCommMonoid F] [Neg F]
+    (r : ℕ → Ω → Bool) (v : (k : ℕ) → (Fin k → Bool) → F) (n : ℕ) :
+    paleyWalshProcess r 0 v n = (fun ω ↦ ∑ i : Fin n, paleyWalshIncrement r v i ω) := by
+  ext ω
+  simp only [paleyWalshProcess_apply, zero_add, Int.toNat_natCast]
+  exact (Fin.sum_univ_eq_sum_range _ n).symm
+
 /-- The zero-start path with scalar-multiplied amplitudes is the sum of its original
 increments with those scalar coefficients. -/
 theorem paleyWalshProcess_zero_smul_eq_sum {𝕂 F : Type*} [AddCommGroup F]
@@ -510,13 +518,9 @@ theorem paleyWalshProcess_zero_smul_eq_sum {𝕂 F : Type*} [AddCommGroup F]
     (c : ℕ → 𝕂) (n : ℕ) :
     paleyWalshProcess r 0 (fun k e ↦ c k • v k e) n =
       ∑ i : Fin n, c i • paleyWalshIncrement r v i := by
+  rw [paleyWalshProcess_zero_eq_sum]
   ext ω
-  simp only [paleyWalshProcess_apply, zero_add, Int.toNat_natCast, Finset.sum_apply,
-    Pi.smul_apply, paleyWalshIncrement_apply]
-  rw [← Fin.sum_univ_eq_sum_range]
-  apply Finset.sum_congr rfl
-  intro i _
-  split <;> simp
+  simp only [Finset.sum_apply, Pi.smul_apply, paleyWalshIncrement_smul]
 
 /-- Linear maps commute with a Paley–Walsh process, acting on its initial value and
 amplitudes. -/
@@ -547,6 +551,15 @@ theorem paleyWalshProcess_natCast_add_one {E : Type*} [AddCommMonoid E] [Neg E]
   simp only [paleyWalshProcess, Int.toNat_natCast]
   rw [show ((n : ℤ) + 1).toNat = n + 1 by omega, Finset.sum_range_succ, add_assoc,
     paleyWalshIncrement_apply]
+
+/-- Each Paley–Walsh jump has the norm of its predictable amplitude, independently
+of the sign of the new bit. -/
+theorem norm_paleyWalshProcess_sub {E : Type*} [SeminormedAddCommGroup E]
+    (r : ℕ → Ω → Bool) (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (ω : Ω) :
+    ‖paleyWalshProcess r x v (n + 1) ω - paleyWalshProcess r x v n ω‖ =
+      ‖v n (bitPrefix r n ω)‖ := by
+  rw [paleyWalshProcess_natCast_add_one, add_sub_cancel_left]
+  split <;> simp
 
 /-- The term added to the Paley–Walsh process at time `k + 1` is a function of the first `k + 1`
 bits. -/

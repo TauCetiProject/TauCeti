@@ -107,6 +107,11 @@ theorem gram_apply (i j : ι) : J i j = gradedGram X m N (Y.indexEquiv i) (Y.ind
   ext a b
   simp [Y.gram_apply]
 
+include Y in
+/-- If `J` is hermitian, so is the graded Gram matrix. -/
+theorem isHermitian_gradedGram [Star R] (hJ : J.IsHermitian) : (gradedGram X m N).IsHermitian :=
+  Y.submatrix_gram ▸ hJ.submatrix _
+
 /-- The **grade** of an index: `0` on `X` and `m - 1 - 2a` on the string vector `e_a`. -/
 def grade : ι → ℤ :=
   gradedGrade X m ∘ Y.indexEquiv

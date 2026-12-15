@@ -10,11 +10,13 @@ public import Mathlib.Analysis.InnerProductSpace.Symmetric
 /-!
 # Two-vector quadratic-form identities in real or complex inner-product spaces
 
-Seven elementary lemmas useful for block-operator perturbation estimates and planar motions:
+Eight elementary lemmas useful for block-operator perturbation estimates and planar motions:
 
 * `LinearMap.IsSymmetric.re_inner_map_symm`: the real mixed coefficients agree for symmetric maps;
 * `LinearMap.re_inner_smul_add_smul_map`: expand the real quadratic form of a two-vector
   real-linear combination;
+* `LinearMap.norm_inner_map_sub_inner_map_le`: bound the change of a quadratic form
+  in terms of a bound on the operator;
 * `TauCeti.abs_re_inner_le_of_norm_le`: `‖w‖ ≤ ε * ‖v‖` bounds `|re ⟪u, w⟫|` by `‖u‖ * ‖v‖ * ε`,
   so an operator bound `‖H v‖ ≤ ε * ‖v‖` bounds the real part of every coefficient `⟪u, H v⟫`;
 * `TauCeti.abs_re_inner_le_mul_norm_of_norm_le`: `‖v‖ ≤ B` bounds `|re ⟪v, w⟫|` by `B * ‖w‖`;
@@ -62,6 +64,22 @@ theorem re_inner_smul_add_smul_map (H : E →ₗ[𝕜] E) (y z : E) (γ σ : ℝ
   simp only [map_add, LinearMap.map_smul, inner_add_left, inner_add_right,
     inner_smul_left, inner_smul_right, RCLike.conj_ofReal, RCLike.re_ofReal_mul]
   ring
+
+/-- A bound on a linear map controls the change of its quadratic form between two vectors.
+The map need not be symmetric. -/
+theorem norm_inner_map_sub_inner_map_le (T : E →ₗ[𝕜] E) {c : ℝ}
+    (hT : ∀ v, ‖T v‖ ≤ c * ‖v‖) (a b : E) :
+    ‖⟪a, T a⟫_𝕜 - ⟪b, T b⟫_𝕜‖ ≤ c * ‖a - b‖ * (‖a‖ + ‖b‖) := by
+  have h : ⟪a, T a⟫_𝕜 - ⟪b, T b⟫_𝕜 = ⟪a - b, T a⟫_𝕜 + ⟪b, T (a - b)⟫_𝕜 := by
+    rw [map_sub, inner_sub_left, inner_sub_right]
+    ring
+  rw [h]
+  refine (norm_add_le _ _).trans ?_
+  have h₁ := (norm_inner_le_norm (𝕜 := 𝕜) (a - b) (T a)).trans
+    (mul_le_mul_of_nonneg_left (hT a) (norm_nonneg _))
+  have h₂ := (norm_inner_le_norm (𝕜 := 𝕜) b (T (a - b))).trans
+    (mul_le_mul_of_nonneg_left (hT (a - b)) (norm_nonneg _))
+  linarith
 
 end LinearMap
 

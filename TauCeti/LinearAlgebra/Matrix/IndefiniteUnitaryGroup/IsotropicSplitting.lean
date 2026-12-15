@@ -373,6 +373,14 @@ theorem k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul {m : Type*}
     Matrix.one_mul]
 
 omit [DecidableEq n] in
+/-- Every vector `y` is `k (kCoord y) + ι (ιCoord y) + l (lCoord y)`. -/
+theorem k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec
+    (y : n → R) : D.k *ᵥ (D.kCoord *ᵥ y) + D.ι *ᵥ (D.ιCoord *ᵥ y) + D.l *ᵥ (D.lCoord *ᵥ y) = y := by
+  classical
+  simp only [mulVec_mulVec, ← add_mulVec, k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
+    one_mulVec]
+
+omit [DecidableEq n] in
 /-- If a second splitting `D'` of `A` over `A₀` along `q` has the same core embedding `ι` as `D`
 and a frame `k'` orthogonal to `k` (`kᴴ A k' = 0`), then `k'` lies in the span of `k`:
 `k' = k (kCoord k')`. -/
