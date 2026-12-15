@@ -28,11 +28,11 @@ these weights.
 A representation `ρ` of `GL_n(R)` is extended by zero to all square matrices
 (`Representation.matrixFun`), so that its matrix coefficients are functions on the space of
 matrices. A **holomorphic weight** (`TauCeti.SiegelModularForm.Weight n V`) is a representation of
-`GL_n(ℂ)` on a normed complex space `V` whose matrix function `A ↦ ρ(A) v` is holomorphic on the
-open set of invertible matrices, for every `v`. The space of matrices carries the sup norm
-`Matrix.normedAddCommGroup` (with `Matrix.normedSpace`), which statements about holomorphy
-activate as local instances. Finite dimensionality of `V`, part of the classical definition, is
-not needed to state holomorphy and is left to the statements that use it.
+`GL_n(ℂ)` on a finite-dimensional normed complex space `V` whose matrix function `A ↦ ρ(A) v` is
+holomorphic on the open set of invertible matrices, for every `v`. Finite dimensionality makes
+every `ρ(A)` continuous, so this orbitwise holomorphy is holomorphy of `A ↦ ρ(A)` itself. The space
+of matrices carries the sup norm `Matrix.normedAddCommGroup` (with `Matrix.normedSpace`), which
+statements about holomorphy activate as local instances.
 
 The basic weights are:
 
@@ -101,13 +101,14 @@ attribute [local instance] Matrix.normedAddCommGroup Matrix.normedSpace
 variable {n V W : Type*} [Fintype n] [DecidableEq n] [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W]
 
-/-- A **holomorphic weight** of degree `n`: a representation `ρ` of `GL_n(ℂ)` on a normed complex
-space `V` such that `A ↦ ρ(A) v` is holomorphic on the invertible matrices, for every `v ∈ V`.
-Siegel modular forms of degree `g` and weight `ρ` take values in `V`, and the holomorphy of `ρ`
-makes the slash operators preserve holomorphic functions. The matrices carry the sup norm. -/
+/-- A **holomorphic weight** of degree `n`: a representation `ρ` of `GL_n(ℂ)` on a
+finite-dimensional normed complex space `V` such that `A ↦ ρ(A) v` is holomorphic on the invertible
+matrices, for every `v ∈ V`. Siegel modular forms of degree `g` and weight `ρ` take values in `V`,
+and the holomorphy of `ρ` makes the slash operators preserve holomorphic functions. The matrices
+carry the sup norm. -/
 @[ext]
 structure Weight (n : Type*) [Fintype n] [DecidableEq n] (V : Type*) [NormedAddCommGroup V]
-    [NormedSpace ℂ V] where
+    [NormedSpace ℂ V] [FiniteDimensional ℂ V] where
   /-- The representation of `GL_n(ℂ)`. -/
   rep : Representation ℂ (GL n ℂ) V
   /-- The matrix function `A ↦ ρ(A) v` is holomorphic on the invertible matrices. -/
@@ -115,6 +116,8 @@ structure Weight (n : Type*) [Fintype n] [DecidableEq n] (V : Type*) [NormedAddC
     DifferentiableOn ℂ (fun A : Matrix n n ℂ ↦ rep.matrixFun A v) {A | IsUnit A}
 
 namespace Weight
+
+variable [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
 
 /-- The matrix function of a holomorphic weight is holomorphic at every invertible matrix. -/
 theorem differentiableAt_matrixFun (ρ : Weight n V) (v : V) (g : GL n ℂ) :
