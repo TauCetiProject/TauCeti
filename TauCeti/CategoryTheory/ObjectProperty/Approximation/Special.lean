@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Exact.ExtOrthogonal
 public import TauCeti.CategoryTheory.ObjectProperty.Approximation
+import TauCeti.Algebra.Homology.Ext.Realization
 
 /-!
 # Special approximations and double Ext orthogonals
@@ -18,6 +19,10 @@ orthogonal last term gives a left approximation.
 Special epimorphisms recover a retract-closed object property as the left orthogonal of its
 positive right orthogonal. The dual assertion uses special monomorphisms. These statements
 require neither enough projectives nor enough injectives in the ambient abelian category.
+
+A retract-closed relative generator of a class contains its Ext-projectives. For a
+self-orthogonal relative generator of its positive right orthogonal, this identifies the
+intersection of the two orthogonals. The dual statements concern relative cogenerators.
 
 ## References
 
@@ -59,6 +64,60 @@ theorem isLeftApproximation (hS : S.ShortExact) (h₂ : P S.X₂)
 end ShortComplex.ShortExact
 
 namespace ObjectProperty
+
+section Relative
+
+variable (W : ObjectProperty C) [W.IsStableUnderRetracts]
+
+/-- A relative generator contains the Ext-projectives of the class it generates when it
+is closed under retracts. Only degree one is needed. -/
+theorem extLeftOrthogonal_one_inf_le_of_exists_epi {P : ObjectProperty C}
+    (hstep : ∀ ⦃Y⦄, P Y → ∃ (B : C) (p : B ⟶ Y), W B ∧ Epi p ∧ P (kernel p)) :
+    P.extLeftOrthogonal.{w} 1 ⊓ P ≤ W := by
+  rintro Y ⟨hX, hY⟩
+  obtain ⟨B, p, hB, _, hK⟩ := hstep hY
+  obtain ⟨s, hs⟩ := (kernelSequence_shortExact p).extClass_eq_zero_iff_exists_section.1
+    (extLeftOrthogonal_iff.1 hX hK _)
+  exact W.prop_of_retract ⟨s, p, hs⟩ hB
+
+/-- A relative cogenerator closed under retracts contains the Ext-injectives of the class
+it cogenerates. -/
+theorem extRightOrthogonal_one_inf_le_of_exists_mono {P : ObjectProperty C}
+    (hstep : ∀ ⦃Y⦄, P Y → ∃ (B : C) (i : Y ⟶ B), W B ∧ Mono i ∧ P (cokernel i)) :
+    P.extRightOrthogonal.{w} 1 ⊓ P ≤ W := by
+  rintro Y ⟨hX, hY⟩
+  obtain ⟨B, i, hB, _, hK⟩ := hstep hY
+  obtain ⟨r, hr⟩ := (cokernelSequence_shortExact i).exists_f_comp_eq_of_ext_eq_zero
+    (extRightOrthogonal_iff.1 hX hK) (𝟙 Y)
+  exact W.prop_of_retract ⟨i, r, hr⟩ hB
+
+/-- The double orthogonal and the right orthogonal intersect in a retract-closed,
+self-orthogonal relative generator, independently of any dimension bound. -/
+theorem positiveExtLeftOrthogonal_inf_positiveExtRightOrthogonal_eq
+    (hstep : ∀ ⦃Y⦄, W.positiveExtRightOrthogonal.{w} Y →
+      ∃ (B : C) (p : B ⟶ Y), W B ∧ Epi p ∧ W.positiveExtRightOrthogonal.{w} (kernel p))
+    (hW : W ≤ W.positiveExtRightOrthogonal.{w}) :
+    W.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal ⊓
+      W.positiveExtRightOrthogonal = W := by
+  refine le_antisymm ?_ (le_inf W.le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal hW)
+  rintro M ⟨hX, hY⟩
+  exact W.extLeftOrthogonal_one_inf_le_of_exists_epi hstep M
+    ⟨positiveExtLeftOrthogonal_iff.1 hX 0, hY⟩
+
+/-- The double orthogonal and the left orthogonal intersect in a retract-closed,
+self-orthogonal relative cogenerator, independently of any dimension bound. -/
+theorem positiveExtRightOrthogonal_inf_positiveExtLeftOrthogonal_eq
+    (hstep : ∀ ⦃Y⦄, W.positiveExtLeftOrthogonal.{w} Y →
+      ∃ (B : C) (i : Y ⟶ B), W B ∧ Mono i ∧ W.positiveExtLeftOrthogonal.{w} (cokernel i))
+    (hW : W ≤ W.positiveExtLeftOrthogonal.{w}) :
+    W.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal ⊓
+      W.positiveExtLeftOrthogonal = W := by
+  refine le_antisymm ?_ (le_inf W.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal hW)
+  rintro M ⟨hX, hY⟩
+  exact W.extRightOrthogonal_one_inf_le_of_exists_mono hstep M
+    ⟨positiveExtRightOrthogonal_iff.1 hX 0, hY⟩
+
+end Relative
 
 variable (P : ObjectProperty C) [P.IsStableUnderRetracts]
 

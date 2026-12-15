@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Basic
-public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 public import TauCeti.CategoryTheory.Exact.ExtOrthogonal
+
+import TauCeti.Algebra.Homology.Ext.Opposite
 
 /-!
 # Positive Ext orthogonals and finite resolutions
+
+A length-`n` resolution by objects in the positive left Ext orthogonal gives left orthogonality
+in every degree greater than `n`. Dually, a coresolution by objects in the positive right Ext
+orthogonal gives right orthogonality above its length.
 
 The positive left Ext orthogonal is closed under finite coresolutions, and the positive right Ext
 orthogonal is closed under finite resolutions. Via the Galois connection between the orthogonals,
@@ -31,7 +36,38 @@ universe w v u
 
 namespace CategoryTheory.ObjectProperty
 
+open Abelian Opposite
+
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] (P : ObjectProperty C)
+
+/-- A resolution by objects in the positive left Ext orthogonal of `P` gives left Ext
+orthogonality to `P` in all degrees above the resolution length. -/
+theorem extLeftOrthogonal_of_hasFiniteResolutionOfLength {W : ObjectProperty C} {n j : ℕ} {M : C}
+    (h : W.hasFiniteResolutionOfLength n M) (hW : W ≤ P.positiveExtLeftOrthogonal.{w})
+    (hj : n < j) : P.extLeftOrthogonal.{w} j M := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le' hj
+  clear hj
+  induction h with
+  | zero M hM => exact positiveExtLeftOrthogonal_iff.1 (hW M hM) d
+  | succ S k hS h₂ _ ih =>
+    refine extLeftOrthogonal_iff.2 fun X hX e ↦ ?_
+    obtain ⟨e', rfl⟩ := Ext.contravariant_sequence_exact₃ hS X e
+      (extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 (hW _ h₂) (d + k + 1)) hX _)
+      (Nat.one_add (d + k + 1))
+    rw [extLeftOrthogonal_iff.1 ih hX e', Ext.comp_zero]
+
+/-- A coresolution by objects in the positive right Ext orthogonal of `P` gives right Ext
+orthogonality to `P` in all degrees above the coresolution length. -/
+theorem extRightOrthogonal_of_hasFiniteCoresolutionOfLength {W : ObjectProperty C} {n j : ℕ}
+    {M : Cᵒᵖ} (h : W.op.hasFiniteResolutionOfLength n M)
+    (hW : W ≤ P.positiveExtRightOrthogonal.{w}) (hj : n < j) :
+    P.extRightOrthogonal.{w} j M.unop := by
+  let := HasExt.standard Cᵒᵖ
+  have he := P.op.extLeftOrthogonal_of_hasFiniteResolutionOfLength h
+    ((P.op_le_positiveExtLeftOrthogonal_iff W).2 hW) hj
+  refine extRightOrthogonal_iff.2 fun X hX e ↦ ?_
+  exact (Ext.opAddEquiv X M.unop j).map_eq_zero_iff.1
+    (extLeftOrthogonal_iff.1 he (Y := op X) hX _)
 
 /-- Any object with a finite coresolution by objects in a positive left Ext orthogonal belongs to
 that orthogonal. -/

@@ -39,22 +39,6 @@ universe v u
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
   [HasBinaryBiproducts C] {E : ExactStructure C} {P W : ObjectProperty C} {M : C}
 
--- Push out the first inflation of a resolution along an inflation of its kernel.
--- The other conflation through the pushout places the new middle term in P.
-private theorem exists_conflation_of_common_source (hP : E.IsExtensionClosed P)
-    {K A X Z : C} {i : K ⟶ A} {p : A ⟶ M} {w : i ≫ p = 0}
-    {j : K ⟶ X} {q : X ⟶ Z} {v : j ≫ q = 0}
-    (hS : E.Conflation (ShortComplex.mk i p w)) (hT : E.Conflation (ShortComplex.mk j q v))
-    (hA : P A) (hZ : P Z) :
-    ∃ (Y : C) (a : X ⟶ Y) (b : Y ⟶ M) (hab : a ≫ b = 0),
-      E.Conflation (ShortComplex.mk a b hab) ∧ P Y := by
-  have : HasPushout i j := E.hasPushouts_inflations.hasPushout j (E.isInflation_f hS)
-  have sq := IsPushout.of_hasPushout i j
-  have h := E.conflation_cobaseChange hS sq
-  have h' := E.conflation_cobaseChange hT sq.flip
-  rw [cobaseChange_def] at h h'
-  exact ⟨pushout i j, _, _, _, h, hP.prop_X₂ h' hA hZ⟩
-
 /-- From a finite `P`-resolution of `M`, construct an inflation of `M` whose target has a
 `W`-resolution of the same length and whose cokernel belongs to `P`. -/
 theorem exists_conflation_inflation (r : E.FiniteResolution P M) (hP : E.IsExtensionClosed P)
@@ -69,7 +53,7 @@ theorem exists_conflation_inflation (r : E.FiniteResolution P M) (hP : E.IsExten
     exact ⟨B, Y, i, p, w, h, ⟨.base hB, by simp⟩, hY⟩
   | step hA i p w hS r ih =>
     obtain ⟨X, Z, j, q, v, hT, ⟨s, hs⟩, hZ⟩ := ih
-    obtain ⟨Y, a, b, hab, hU, hY⟩ := exists_conflation_of_common_source hP hS hT hA hZ
+    obtain ⟨Y, a, b, hab, hU, hY⟩ := hP.exists_conflation_of_common_source hS hT hA hZ
     obtain ⟨B, Y', k, t, hkt, hV, hB, hY'⟩ := hstep Y hY
     obtain ⟨X', c, f, g, hc, hfg, h₁, h₂, -⟩ := E.exists_conflation_comp hU hV
     exact ⟨X', Y', f, g, hfg, h₂, ⟨.step hB (a ≫ k) c hc h₁ s, by simp [hs]⟩, hY'⟩
@@ -87,7 +71,7 @@ theorem exists_conflation_deflation (r : E.FiniteResolution P M) (hP : E.IsExten
   | base hM => simp at hr
   | step hA i p w hS r =>
     obtain ⟨X, Z, j, q, v, hT, ⟨s, hs⟩, hZ⟩ := r.exists_conflation_inflation hP hstep
-    obtain ⟨Y, a, b, hab, hU, hY⟩ := exists_conflation_of_common_source hP hS hT hA hZ
+    obtain ⟨Y, a, b, hab, hU, hY⟩ := hP.exists_conflation_of_common_source hS hT hA hZ
     simp only [length_step, Nat.succ.injEq] at hr
     exact ⟨X, Y, a, b, hab, hU, ⟨s, hs.trans hr⟩, hY⟩
 

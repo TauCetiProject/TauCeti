@@ -15,14 +15,16 @@ public import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.Orthogon
 For a class `W`, let `Y` be its positive right Ext orthogonal and `X` the positive left
 Ext orthogonal of `Y`. Suppose every object of `Y` admits an epimorphism from an object of
 `W` with kernel in `Y`. If every object admits a finite `Y`-coresolution, then `(X, Y)` is a
-complete hereditary cotorsion pair. If `W` is closed under retracts, then `X` consists of
-the objects admitting finite `W`-coresolutions. Self-orthogonality gives `X ⊓ Y = W`.
+complete hereditary cotorsion pair. If the relative generator `W` is closed under retracts,
+then `X` consists of the objects admitting finite `W`-coresolutions. If this retract-closed
+relative generator is also self-orthogonal, then `X ⊓ Y = W`.
 
-For a bound `n` on the projective dimension of objects in `W`, it suffices that each object
-embeds in an object of `Y`, as happens when there are enough injectives. In this case
-`hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal` gives a length-`n` coresolution by
-`Y` for every object. The same bound works for the projective dimensions in `X` and for
-the lengths of the `W`-coresolutions in `X`. The dual results use injective dimension.
+Suppose the objects of `W` have projective dimension at most `n` and every object embeds
+in an object of `Y`, as happens when there are enough injectives. These two assumptions
+alone give a length-`n` coresolution by `Y` for every object and bound the projective
+dimensions in `X` by `n`. If `W` is also a retract-closed relative generator of `Y`, every
+object of `X` has a length-`n` coresolution by `W`. The dual results use injective dimension
+and a retract-closed relative cogenerator for the length bound on `W`-resolutions.
 
 These statements apply to the additive closure of a classical tilting module once it is
 known to generate its right orthogonal in the indicated sense. No global dimension bound
@@ -70,32 +72,9 @@ theorem isCompleteHereditaryCotorsionPair_of_hasFiniteCoresolution
 
 variable [W.IsStableUnderRetracts]
 
-/-- The double orthogonal and the right orthogonal intersect in a retract-closed,
-self-orthogonal relative generator, independently of any dimension bound. -/
-theorem positiveExtLeftOrthogonal_inf_positiveExtRightOrthogonal_eq
-    (hW : W ≤ W.positiveExtRightOrthogonal.{w}) :
-    W.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal ⊓
-      W.positiveExtRightOrthogonal = W := by
-  refine le_antisymm ?_ (le_inf W.le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal hW)
-  rintro M ⟨hX, hY⟩
-  exact W.extLeftOrthogonal_one_inf_le_of_exists_epi hstep M
-    ⟨positiveExtLeftOrthogonal_iff.1 hX 0, hY⟩
-
-/-- If objects of the double orthogonal have finite coresolutions by the right
-orthogonal, then finite coresolutions by its retract-closed relative generator describe
-the double orthogonal. -/
-theorem hasFiniteCoresolution_eq_positiveExtLeftOrthogonal
-    (hfin : W.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal ≤
-      W.positiveExtRightOrthogonal.{w}.op.hasFiniteResolution.unop) :
-    W.op.hasFiniteResolution.unop = W.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal := by
-  refine le_antisymm W.hasFiniteCoresolution_le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal
-    fun M hX ↦ ?_
-  obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 (hfin M hX)
-  exact hasFiniteResolutionOfLength.le_hasFiniteResolution _
-    (W.hasFiniteCoresolutionOfLength_of_positiveExtLeftOrthogonal hstep hX h)
-
-/-- A projective dimension bound on `W` bounds the length of the coresolutions giving
-the double orthogonal when the right orthogonal is cogenerating. -/
+/-- If `W` is a retract-closed relative generator of its cogenerating right orthogonal,
+a projective dimension bound on `W` bounds the lengths of `W`-coresolutions in the double
+orthogonal. -/
 theorem hasFiniteCoresolutionOfLength_eq_positiveExtLeftOrthogonal
     (hmono : ∀ M : C, ∃ (Y : C) (i : M ⟶ Y), W.positiveExtRightOrthogonal.{w} Y ∧ Mono i)
     (hd : ∀ X, W X → HasProjectiveDimensionLE X n) :
@@ -103,7 +82,8 @@ theorem hasFiniteCoresolutionOfLength_eq_positiveExtLeftOrthogonal
       W.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal := by
   refine le_antisymm ((unop_monotone hasFiniteResolutionOfLength.le_hasFiniteResolution).trans
     W.hasFiniteCoresolution_le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal) ?_
-  exact fun M hX ↦ W.hasFiniteCoresolutionOfLength_of_positiveExtLeftOrthogonal hstep hX
+  exact fun M hX ↦ W.hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one hstep
+    (positiveExtLeftOrthogonal_iff.1 hX 0)
     (W.hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal hmono hd M)
 
 end Generator
@@ -131,32 +111,9 @@ theorem isCompleteHereditaryCotorsionPair_of_hasFiniteResolution
 
 variable [W.IsStableUnderRetracts]
 
-/-- The double orthogonal and the left orthogonal intersect in a retract-closed,
-self-orthogonal relative cogenerator, independently of any dimension bound. -/
-theorem positiveExtRightOrthogonal_inf_positiveExtLeftOrthogonal_eq
-    (hW : W ≤ W.positiveExtLeftOrthogonal.{w}) :
-    W.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal ⊓
-      W.positiveExtLeftOrthogonal = W := by
-  refine le_antisymm ?_ (le_inf W.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal hW)
-  rintro M ⟨hX, hY⟩
-  exact W.extRightOrthogonal_one_inf_le_of_exists_mono hstep M
-    ⟨positiveExtRightOrthogonal_iff.1 hX 0, hY⟩
-
-/-- If objects of the double orthogonal have finite resolutions by the left
-orthogonal, then finite resolutions by its retract-closed relative cogenerator describe
-the double orthogonal. -/
-theorem hasFiniteResolution_eq_positiveExtRightOrthogonal
-    (hfin : W.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal ≤
-      W.positiveExtLeftOrthogonal.{w}.hasFiniteResolution) :
-    W.hasFiniteResolution = W.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal := by
-  refine le_antisymm W.hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal
-    fun M hX ↦ ?_
-  obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 (hfin M hX)
-  exact hasFiniteResolutionOfLength.le_hasFiniteResolution _
-    (W.hasFiniteResolutionOfLength_of_positiveExtRightOrthogonal hstep hX h)
-
-/-- An injective dimension bound on `W` bounds the length of the resolutions giving
-the double orthogonal when the left orthogonal is generating. -/
+/-- If `W` is a retract-closed relative cogenerator of its generating left orthogonal,
+an injective dimension bound on `W` bounds the lengths of `W`-resolutions in the double
+orthogonal. -/
 theorem hasFiniteResolutionOfLength_eq_positiveExtRightOrthogonal
     (hepi : ∀ M : C, ∃ (Y : C) (p : Y ⟶ M), W.positiveExtLeftOrthogonal.{w} Y ∧ Epi p)
     (hd : ∀ X, W X → HasInjectiveDimensionLE X n) :
@@ -164,7 +121,8 @@ theorem hasFiniteResolutionOfLength_eq_positiveExtRightOrthogonal
       W.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal := by
   refine le_antisymm (hasFiniteResolutionOfLength.le_hasFiniteResolution.trans
     W.hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal) ?_
-  exact fun M hX ↦ W.hasFiniteResolutionOfLength_of_positiveExtRightOrthogonal hstep hX
+  exact fun M hX ↦ W.hasFiniteResolutionOfLength_of_extRightOrthogonal_one hstep
+    (positiveExtRightOrthogonal_iff.1 hX 0)
     (W.hasFiniteResolutionOfLength_positiveExtLeftOrthogonal hepi hd M)
 
 end Cogenerator

@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Exact.Resolution.Approximation
 import TauCeti.CategoryTheory.Exact.Resolution.HasFiniteResolution
 
@@ -51,8 +50,7 @@ private theorem exists_conflation_of_mono
     ∃ (B Z : C) (i : Y ⟶ B) (p : B ⟶ Z) (w : i ≫ p = 0),
       (abelian C).Conflation (ShortComplex.mk i p w) ∧ W B ∧ P Z := by
   obtain ⟨B, i, hB, _, hZ⟩ := hstep hY
-  exact ⟨B, cokernel i, i, cokernel.π i, cokernel.condition i,
-    (abelian_conflation _).2 (cokernelSequence_shortExact i), hB, hZ⟩
+  exact ⟨B, cokernel i, i, _, _, abelian_conflation_of_mono i, hB, hZ⟩
 
 variable [P.IsClosedUnderExtensions]
 
@@ -89,8 +87,8 @@ private theorem exists_conflation_op_of_epi
     ∃ (B Z : Cᵒᵖ) (i : Y ⟶ B) (p : B ⟶ Z) (w : i ≫ p = 0),
       (abelian Cᵒᵖ).Conflation (ShortComplex.mk i p w) ∧ W.op B ∧ P.op Z := by
   obtain ⟨B, p, hB, _, hZ⟩ := hstep hY
-  exact ⟨op B, op (kernel p), p.op, (kernel.ι p).op, (ShortComplex.kernelSequence p).op.zero,
-    (abelian_conflation _).2 (kernelSequence_shortExact p).op, hB, hZ⟩
+  exact ⟨op B, op (kernel p), p.op, _, _,
+    (abelian_conflation_op_iff _).2 (abelian_conflation_of_epi p), hB, hZ⟩
 
 variable [P.IsClosedUnderExtensions]
 

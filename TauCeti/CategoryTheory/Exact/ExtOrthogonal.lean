@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
+public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+
+import TauCeti.Algebra.Homology.Ext.Opposite
 
 /-!
 # Ext-orthogonal subcategories of an abelian category
@@ -62,7 +65,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian TauCeti ZeroObject
 
-universe w v u
+universe w w' v u
 
 namespace CategoryTheory.ObjectProperty
 
@@ -168,6 +171,20 @@ degreewise right orthogonal in every positive degree. -/
 theorem positiveExtRightOrthogonal_iff {Y : C} :
     P.positiveExtRightOrthogonal Y ↔ ∀ n : ℕ, P.extRightOrthogonal (n + 1) Y := by
   simp only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq]
+
+open Opposite in
+/-- Opposing both classes reverses the direction of positive Ext orthogonality. -/
+theorem op_le_positiveExtLeftOrthogonal_iff [HasExt.{w'} Cᵒᵖ] (W : ObjectProperty C) :
+    W.op ≤ P.op.positiveExtLeftOrthogonal.{w'} ↔ W ≤ P.positiveExtRightOrthogonal.{w} := by
+  constructor
+  · intro h M hM
+    refine positiveExtRightOrthogonal_iff.2 fun j ↦ extRightOrthogonal_iff.2 fun X hX e ↦ ?_
+    exact (Ext.opAddEquiv X M _).map_eq_zero_iff.1
+      (extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 (h (op M) hM) j) (Y := op X) hX _)
+  · intro h M hM
+    refine positiveExtLeftOrthogonal_iff.2 fun j ↦ extLeftOrthogonal_iff.2 fun X hX e ↦ ?_
+    exact (Ext.opAddEquiv X.unop M.unop _).symm.map_eq_zero_iff.1
+      (extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 (h M.unop hM) j) hX _)
 
 /-- Objects satisfying `P` are left orthogonal to its positive `Ext`-right-orthogonal in
 every positive degree. -/
