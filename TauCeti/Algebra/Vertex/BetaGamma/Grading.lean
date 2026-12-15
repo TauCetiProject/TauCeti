@@ -135,6 +135,18 @@ theorem degree_eq_zero_iff (i : ι × (ℕ ⊕ ℕ)) : degree i = 0 ↔ i = (i.1
 
 /-! ### Homogeneity of the modes and of translation -/
 
+/-- The negative beta mode `β_(a,-k-1)` multiplies by the creation variable of level `k`. -/
+private theorem betaMode_neg_natCast_sub_one {R : Type*} [CommSemiring R] (a : ι) (k : ℕ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    betaMode a (-(k : ℤ) - 1) p = X (a, Sum.inl k) * p := by
+  rw [betaMode_apply_of_neg a (by omega), neg_sub, sub_neg_eq_add, add_sub_cancel_left,
+    Int.toNat_natCast]
+
+/-- The nonpositive gamma mode `γ_(a,-k)` multiplies by the creation variable of level `k`. -/
+private theorem gammaMode_neg_natCast (a : ι) (k : ℕ) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    gammaMode a (-(k : ℤ)) p = X (a, Sum.inr k) * p := by
+  rw [gammaMode_apply_of_nonpos a (by omega), neg_neg, Int.toNat_natCast]
+
 /-- The beta mode `β_(a,n)` shifts weights by `b a - (n + 1) • s`. -/
 theorem isHomogeneous_betaMode {R : Type*} [CommSemiring R] (s : M) (b : ι → M) (a : ι)
     (n : ℤ) :
@@ -144,7 +156,7 @@ theorem isHomogeneous_betaMode {R : Type*} [CommSemiring R] (s : M) (b : ι → 
   rw [mem_weightedHomogeneousSubmodule] at hp ⊢
   rcases lt_or_ge n 0 with hn | hn
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) - 1 := ⟨(-n - 1).toNat, by omega⟩
-    rw [betaMode_apply_of_neg a hn, show (-(-(k : ℤ) - 1) - 1).toNat = k by omega]
+    rw [betaMode_neg_natCast_sub_one]
     convert (isWeightedHomogeneous_X R (weight s b) (a, Sum.inl k)).mul hp using 1
     simp only [weight_inl, sub_add_cancel, neg_smul, natCast_zsmul, sub_neg_eq_add]
     abel
@@ -162,7 +174,7 @@ theorem isHomogeneous_gammaMode (s : M) (b : ι → M) (a : ι) (n : ℤ) :
   rw [mem_weightedHomogeneousSubmodule] at hp ⊢
   rcases le_or_gt n 0 with hn | hn
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) := ⟨(-n).toNat, by omega⟩
-    rw [gammaMode_apply_of_nonpos a hn, neg_neg, Int.toNat_natCast]
+    rw [gammaMode_neg_natCast]
     convert (isWeightedHomogeneous_X R (weight s b) (a, Sum.inr k)).mul hp using 1
     simp only [weight_inr, sub_neg_eq_add, ← natCast_zsmul, Nat.cast_add, Nat.cast_one,
       add_comm (1 : ℤ)]
@@ -211,8 +223,7 @@ private theorem formalVertexAxioms_field_X_inl_mul (a : ι) (k : ℕ)
     (formalVertexAxioms (R := R)).field (X (a, Sum.inl k) * p) =
       VertexOperator.nthProduct (-(k : ℤ) - 1) (betaField a)
         ((formalVertexAxioms (R := R)).field p) := by
-  rw [← formalVertexAxioms_field_betaMode_apply, betaMode_apply_of_neg a (by omega),
-    show (-(-(k : ℤ) - 1) - 1).toNat = k by omega]
+  rw [← formalVertexAxioms_field_betaMode_apply, betaMode_neg_natCast_sub_one]
 
 /-- Multiplying by a gamma creation variable is a nonpositive gamma mode, so its field is an
 `n`-th product with the gamma field. -/
@@ -221,8 +232,7 @@ private theorem formalVertexAxioms_field_X_inr_mul (a : ι) (k : ℕ)
     (formalVertexAxioms (R := R)).field (X (a, Sum.inr k) * p) =
       VertexOperator.nthProduct (-(k : ℤ) - 1) (gammaField a)
         ((formalVertexAxioms (R := R)).field p) := by
-  rw [← formalVertexAxioms_field_gammaMode_apply, gammaMode_apply_of_nonpos a (by omega),
-    show (-(-(k : ℤ) - 1 + 1)).toNat = k by omega]
+  rw [← formalVertexAxioms_field_gammaMode_apply, sub_add_cancel, gammaMode_neg_natCast]
 
 /-- The field of a monomial has modes of the degrees given by its weight. -/
 private theorem isHomogeneous_ncoeff_formalVertexAxioms_field_monomial (s : M) (b : ι → M)
