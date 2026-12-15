@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DeltaRing.Basic
-import TauCeti.RingTheory.AddPDerivation.PLocal
+import TauCeti.RingTheory.AddPDerivation.Torsion
 
 /-!
 # `p`-torsion in `δ`-rings

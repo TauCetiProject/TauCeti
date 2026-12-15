@@ -5,19 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AddPDerivation.Basic
+public import TauCeti.RingTheory.AddPDerivation.Torsion
 import Mathlib.RingTheory.Jacobson.Ideal
 
 /-!
 # Additive `p`-derivations on `p`-local rings
 
 A commutative ring `R` is `p`-local when every prime other than `p` is invertible in `R`; we
-state this as the hypothesis `∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R)`. An additive
-`p`-derivation `δ` on `R` strongly constrains torsion:
-
-* `δ` preserves the ideal of elements of finite additive order, since `n * x = 0` implies
-  `n ^ 2 * δ x = 0`; so `δ` descends to the torsion-free quotient `R ⧸ scalarTorsionIdeal ℤ R`;
-* `p`-power torsion is nilpotent: `p ^ d * x = 0` implies `x ^ (p + 1) ^ d = 0`.
+state this as the hypothesis `∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R)`. In any commutative
+ring with an additive `p`-derivation, `p`-power torsion is nilpotent
+(`TauCeti.AddPDerivation.pow_eq_zero_of_natCast_pow_mul_eq_zero`).
 
 If `R` is `p`-local, every element of finite additive order is killed by a power of `p` (by
 `TauCeti.exists_natCast_pow_mul_eq_zero_of_mem_scalarTorsionIdeal`), hence is nilpotent. So a
@@ -26,16 +23,13 @@ elements form a copy of `ℤ[S⁻¹]`; and the map to the torsion-free quotient 
 
 When moreover `p` is not invertible, a rational element `t` of `R` is a unit exactly when
 `t ≠ 0` and `v_p(t) = 0` (`TauCeti.isUnit_unitDenSubringHom_iff`). Since `δ` acts on rational
-elements by the Fermat quotient, which lowers positive valuations by one, iterating `δ` on a
+elements by `t ↦ (t - t ^ p) / p`, which lowers positive valuations by one, iterating `δ` on a
 nonzero rational element eventually produces a rational unit. This descent is the algebraic
 input to the criterion of Carmeli, Schlank and Yanovski that bootstraps `1`-semiadditivity of a
 stable `p`-local symmetric monoidal `∞`-category to higher semiadditivity.
 
 ## Main results
 
-* `TauCeti.AddPDerivation.map_mem_scalarTorsionIdeal`: `δ` preserves the torsion ideal.
-* `TauCeti.AddPDerivation.pow_eq_zero_of_natCast_pow_mul_eq_zero`: `p ^ d * x = 0` implies
-  `x ^ (p + 1) ^ d = 0`.
 * `TauCeti.AddPDerivation.isNilpotent_of_mem_scalarTorsionIdeal`: in a `p`-local ring, torsion
   elements are nilpotent.
 * `TauCeti.AddPDerivation.charZero`: a nonzero `p`-local ring with an additive `p`-derivation
@@ -62,75 +56,6 @@ namespace AddPDerivation
 
 variable [hp : Fact p.Prime] (δ : AddPDerivation p R)
 include δ
-
-/-- The value of `δ` at `p ^ (d + 1) * x`, by `TauCeti.AddPDerivation.map_intCast_mul`. -/
-private theorem map_natCast_pow_succ_mul (d k : ℕ) (hk : p = k + 2) (x : R) :
-    δ ((p : R) ^ (d + 1) * x) = (p : R) ^ (d + 1) * δ x +
-      ((p : R) ^ d - (p : R) ^ (d + (d + 1) * (k + 1))) * x ^ p := by
-  have h := δ.map_intCast_mul ((p : ℤ) ^ (d + 1)) x
-  have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.out.ne_zero
-  have hq : ((p : ℤ) ^ (d + 1) - ((p : ℤ) ^ (d + 1)) ^ p) / p =
-      (p : ℤ) ^ d - (p : ℤ) ^ (d + (d + 1) * (k + 1)) := by
-    -- `(d + 1) * p = 1 + (d + (d + 1) * (k + 1))`, so `p` divides the numerator exactly.
-    have he : ((p : ℤ) ^ (d + 1)) ^ p = p * (p : ℤ) ^ (d + (d + 1) * (k + 1)) := by
-      rw [← pow_mul, ← pow_succ']
-      congr 1
-      rw [hk]
-      ring
-    rw [he, pow_succ', ← mul_sub, Int.mul_ediv_cancel_left _ hp0]
-  rw [hq] at h
-  push_cast at h
-  exact h
-
-/-- If `p ^ (d + 1) * x = 0`, then `p ^ d * x ^ (p + 1) = 0`: apply `δ` to `p ^ (d + 1) * x` and
-multiply by `x` (Carmeli, Schlank and Yanovski, proof of Proposition 4.1.10). -/
-theorem natCast_pow_mul_pow_succ_eq_zero {x : R} {d : ℕ} (h : (p : R) ^ (d + 1) * x = 0) :
-    (p : R) ^ d * x ^ (p + 1) = 0 := by
-  obtain ⟨k, hk⟩ : ∃ k, p = k + 2 := ⟨p - 2, (Nat.sub_add_cancel hp.out.two_le).symm⟩
-  have hδ := δ.map_natCast_pow_succ_mul d k hk x
-  rw [h, map_zero] at hδ
-  -- The term `p ^ (d + (d + 1) * (k + 1)) * x` contains the factor `p ^ (d + 1) * x`.
-  have hsplit : (p : R) ^ (d + (d + 1) * (k + 1)) * x ^ (p + 1) =
-      (p : R) ^ (d * (k + 1) + k) * x ^ p * ((p : R) ^ (d + 1) * x) := by
-    rw [hk]
-    ring
-  rw [h, mul_zero] at hsplit
-  linear_combination -x * hδ - δ x * h + hsplit
-
-/-- `p`-power torsion is nilpotent in a ring with an additive `p`-derivation: if `p ^ d * x = 0`
-then `x ^ (p + 1) ^ d = 0` (Carmeli, Schlank and Yanovski, Proposition 4.1.10). -/
-theorem pow_eq_zero_of_natCast_pow_mul_eq_zero {x : R} {d : ℕ} (h : (p : R) ^ d * x = 0) :
-    x ^ (p + 1) ^ d = 0 := by
-  induction d generalizing x with
-  | zero => simpa using h
-  | succ d ih =>
-    rw [pow_succ', pow_mul]
-    exact ih (δ.natCast_pow_mul_pow_succ_eq_zero h)
-
-/-- If `n * x = 0` for an integer `n`, then `n ^ 2 * δ x = 0`: by
-`TauCeti.AddPDerivation.map_intCast_mul`, `n * δ x` is a multiple of `x ^ p`, which `n` kills
-(compare Carmeli, Schlank and Yanovski, proof of Proposition 4.1.13). -/
-theorem intCast_sq_mul_eq_zero {x : R} {n : ℤ} (h : (n : R) * x = 0) : (n : R) ^ 2 * δ x = 0 := by
-  have hδ := δ.map_intCast_mul n x
-  rw [h, map_zero] at hδ
-  obtain ⟨k, hk⟩ : ∃ k, p = k + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.out.one_le).symm⟩
-  have hxp : x ^ p = x ^ k * x := by rw [hk, pow_succ]
-  set c : R := (((n - n ^ p) / p : ℤ) : R)
-  linear_combination (-(n : R)) * hδ - c * x ^ k * h - c * n * hxp
-
-/-- An additive `p`-derivation preserves the ideal of elements of finite additive order
-(Carmeli, Schlank and Yanovski, Proposition 4.1.13, there for `p`-local rings). Hence it induces
-an additive `p`-derivation `δ.quotient (scalarTorsionIdeal ℤ R) _` on the torsion-free quotient,
-compatible with the quotient map. -/
-theorem map_mem_scalarTorsionIdeal {x : R} (hx : x ∈ scalarTorsionIdeal ℤ R) :
-    δ x ∈ scalarTorsionIdeal ℤ R := by
-  obtain ⟨n, hn, hnx⟩ := (isOfFinAddOrder_iff_zsmul_eq_zero.mp
-    (mem_scalarTorsionIdeal_int_iff.mp hx))
-  refine mem_scalarTorsionIdeal_int_iff.mpr (isOfFinAddOrder_iff_zsmul_eq_zero.mpr
-    ⟨n ^ 2, pow_ne_zero 2 hn, ?_⟩)
-  rw [zsmul_eq_mul] at hnx ⊢
-  rw [Int.cast_pow]
-  exact δ.intCast_sq_mul_eq_zero hnx
 
 section PLocal
 
@@ -171,7 +96,7 @@ theorem isUnit_mk_scalarTorsionIdeal_iff {x : R} :
 /-- **Descent to a rational unit** (Carmeli, Schlank and Yanovski, proof of Proposition 4.3.7): in
 a `p`-local ring with an additive `p`-derivation `δ`, some iterate of `δ` sends a nonzero rational
 element to a rational unit. If `p` is invertible every nonzero rational element is a unit;
-otherwise `δ` acts on rational elements by the Fermat quotient, which lowers the `p`-adic
+otherwise `δ` acts on rational elements by `t ↦ (t - t ^ p) / p`, which lowers the `p`-adic
 valuation by one until it reaches zero. -/
 theorem exists_isUnit_iterate {x : R} (hx : x ∈ rationalSubring R) (hx0 : x ≠ 0) :
     ∃ k : ℕ, δ^[k] x ∈ rationalSubring R ∧ IsUnit (δ^[k] x) := by
@@ -182,7 +107,7 @@ theorem exists_isUnit_iterate {x : R} (hx : x ∈ rationalSubring R) (hx0 : x �
   · exact ⟨0, hx, isUnit_unitDenSubringHom_of_isUnit_natCast hR hpR ht0⟩
   -- The valuation of `t` is a natural number, since `p` does not divide its denominator.
   have hv := padicValRat_eq_padicValInt_num_of_not_isUnit hpR t
-  -- Induct on the valuation: `δ` replaces `t` by its Fermat quotient, of valuation one less.
+  -- Induct on the valuation: `δ` replaces `t` by `rat p t`, of valuation one less.
   suffices H : ∀ (v : ℕ) (t : unitDenSubring R), (t : ℚ) ≠ 0 → padicValRat p t = v →
       ∃ k : ℕ, δ^[k] (unitDenSubringHom R t) ∈ rationalSubring R ∧
         IsUnit (δ^[k] (unitDenSubringHom R t)) from H _ t ht0 hv
@@ -197,8 +122,8 @@ theorem exists_isUnit_iterate {x : R} (hx : x ∈ rationalSubring R) (hx0 : x �
     have hpos : 0 < padicValRat p t := by
       rw [hv]
       positivity
-    obtain ⟨k, hk⟩ := ih ⟨fermatQuotient p t, fermatQuotient_mem_unitDenSubring t.property⟩
-      (fermatQuotient_ne_zero hpos) (by rw [padicValRat_fermatQuotient hpos, hv]; push_cast; ring)
+    obtain ⟨k, hk⟩ := ih ⟨rat p t, rat_mem_unitDenSubring t.property⟩
+      (rat_ne_zero hpos) (by rw [padicValRat_rat hpos, hv]; push_cast; ring)
     refine ⟨k + 1, ?_⟩
     rwa [Function.iterate_succ_apply, δ.map_unitDenSubringHom t]
 

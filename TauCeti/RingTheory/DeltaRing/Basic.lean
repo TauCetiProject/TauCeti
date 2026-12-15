@@ -369,7 +369,6 @@ theorem delta_eq_zero_of_p_eq_zero (hp : p = 0) (x : A) : delta p x = 0 := by
 
 variable (p A) in
 /-- The `δ`-operation of a `δ`-ring is an additive `p`-derivation. -/
-@[expose]
 def toAddPDerivation : AddPDerivation p A where
   toFun := delta p
   map_add' := delta_add

@@ -12,8 +12,8 @@ public import Mathlib.FieldTheory.Finite.Basic
 
 For a prime `p` and integers `a` and `b` with `p ∤ b`, Fermat's little theorem gives
 `b ^ (p - 1) ≡ 1` and `a ^ p ≡ a` modulo `p`, so `p` divides `a * b ^ (p - 1) - a ^ p`. This is
-the integrality statement behind the Fermat quotient `(t - t ^ p) / p` of a rational `t = a / b`
-with `p ∤ b`: that quotient is `(a * b ^ (p - 1) - a ^ p) / (p * b ^ p)`.
+the integrality statement behind the value `(t - t ^ p) / p` of the additive `p`-derivation of `ℚ`
+at a rational `t = a / b` with `p ∤ b`: that value is `(a * b ^ (p - 1) - a ^ p) / (p * b ^ p)`.
 
 ## Main results
 
