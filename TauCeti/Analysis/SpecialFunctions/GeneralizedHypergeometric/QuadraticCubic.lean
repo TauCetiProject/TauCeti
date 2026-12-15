@@ -11,7 +11,7 @@ import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
+import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
 import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -320,8 +320,8 @@ private theorem analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeome
     (hf : AnalyticAt ℂ f w) (hw : 1 - w ∈ slitPlane) (hfw : 1 - f w ∈ slitPlane) :
     AnalyticAt ℂ (fun u => (1 - u) ^ (-a) * regularizedGeneralizedHypergeometric A B (f u)) w :=
   ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hw).mul
-    (((isPrincipalContinuation_regularizedGeneralizedHypergeometric hAB).differentiableOn.analyticAt
-      (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds hfw)).comp_of_eq hf rfl)
+    ((analyticOnNhd_regularizedGeneralizedHypergeometric hAB (f w)
+      (mem_hgDomain.2 fun _ => hfw)).comp_of_eq hf rfl)
 
 /-! ### The transformations -/
 
@@ -342,8 +342,8 @@ theorem regularizedGeneralizedHypergeometric_quadratic (a b c : ℂ) {z : ℂ} (
       {a / 2, (a + 1) / 2, a - b - c + 1} {a - b + 1, a - c + 1} (-4 * w / (1 - w) ^ 2))
     (fun w hw => ?_) (fun w hw => ?_) (convex_ball 0 1).isPreconnected
     (Metric.mem_ball_self one_pos) ?_ (mem_ball_zero_iff.2 hz)
-  · exact hF.differentiableOn.analyticAt (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds
-      (one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.1 hw)))
+  · exact analyticOnNhd_regularizedGeneralizedHypergeometric (by simp) w
+      (ball_subset_hgDomain _ _ hw)
   · have hw1 := mem_ball_zero_iff.1 hw
     have hw' := one_sub_mem_slitPlane_of_norm_lt_one hw1
     have h0 := pow_ne_zero 2 (slitPlane_ne_zero hw')
@@ -393,8 +393,8 @@ theorem regularizedGeneralizedHypergeometric_cubic (a b : ℂ) {z : ℂ} (hz : �
       {a / 3, a / 3 + 1 / 3, a / 3 + 2 / 3} {b, a - b + 3 / 2} (-27 * w / (4 * (1 - w) ^ 3)))
     (fun w hw => ?_) (fun w hw => ?_) (convex_ball 0 (1 / 2)).isPreconnected
     (Metric.mem_ball_self (by norm_num)) ?_ (mem_ball_zero_iff.2 hz)
-  · exact (hF.differentiableOn.analyticAt (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds
-      (one_sub_mem_slitPlane_of_norm_lt_one (hq (mem_ball_zero_iff.1 hw))))).comp_of_eq
+  · exact (analyticOnNhd_regularizedGeneralizedHypergeometric (by simp) _
+      (ball_subset_hgDomain _ _ (mem_ball_zero_iff.2 (hq (mem_ball_zero_iff.1 hw))))).comp_of_eq
       (f := fun u : ℂ => u / 4) (by fun_prop) rfl
   · have hw' := one_sub_mem_slitPlane_of_norm_lt_one
       ((mem_ball_zero_iff.1 hw).trans (by norm_num : (1 / 2 : ℝ) < 1))
