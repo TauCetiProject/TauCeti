@@ -182,7 +182,7 @@ private theorem intervalIntegrable_integrand {x₀ x : E} {ω : E → E [⋀^Fin
 
 /-- Evaluate the Poincaré homotopy operator by integrating the evaluation of the form
 along the radial segment. Continuity is only needed on that segment. -/
-theorem poincareHomotopy_apply_integral [CompleteSpace F] {x₀ x : E}
+theorem poincareHomotopy_apply_apply [CompleteSpace F] {x₀ x : E}
     {ω : E → E [⋀^Fin (n + 1)]→L[ℝ] F} (hω : ContinuousOn ω (segment ℝ x₀ x))
     (v : Fin n → E) :
     poincareHomotopy x₀ ω x v = ∫ t in (0 : ℝ)..1,

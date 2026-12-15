@@ -15,9 +15,12 @@ import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 # Summable series of integer weights
 
 A series of integrable integer weights with summable masses has a measurable integer
-representative and converges to it almost everywhere.
+representative and converges to it almost everywhere
+(`MeasureTheory.exists_integrable_intCast_hasSum_of_tsum_lintegral_ne_top`). More generally, a
+series of real functions with summable masses can be integrated term by term against a bounded
+measurable function (`MeasureTheory.hasSum_integral_mul_of_tsum_lintegral_ne_top`).
 
-Adapted from Riccardo Brasca's integer-series theorem in
+The integer representative is adapted from Riccardo Brasca's integer-series theorem in
 [ColdingMinicozziTheory][source].
 
 [source]: https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/4f5e339e4671d3e42f371a465b8ecc0b03c22abe/ForTauCeti/Analysis/Distribution/Rectifiable/TopDegreeSeries.lean
@@ -62,32 +65,29 @@ theorem exists_integrable_intCast_hasSum_of_tsum_lintegral_ne_top
   filter_upwards [hsum, hz] with x hx hx'
   rwa [hx']
 
-/-- An absolutely integrable series of integer weights can be integrated term by term
-against a bounded measurable real function. -/
-theorem hasSum_integral_intCast_mul_of_tsum_lintegral_ne_top
-    {X ι : Type*} [MeasurableSpace X] [Countable ι] {μ : Measure X} {w : ι → X → ℤ}
-    {v : X → ℤ} (hw : ∀ i, AEMeasurable (w i) μ)
-    (hmass : (∑' i, ∫⁻ y, ‖(w i y : ℝ)‖ₑ ∂μ) ≠ ∞)
-    (hv : ∀ᵐ y ∂μ, HasSum (fun i ↦ (w i y : ℝ)) (v y : ℝ))
-    {g : X → ℝ} (hg : AEStronglyMeasurable g μ) {C : ℝ} (hC : ∀ y, ‖g y‖ ≤ C) :
-    HasSum (fun i ↦ ∫ y, (w i y : ℝ) * g y ∂μ) (∫ y, (v y : ℝ) * g y ∂μ) := by
-  have hright (i : ι) : Integrable (fun y ↦ (w i y : ℝ) * g y) μ :=
-    (show Integrable (fun y ↦ (w i y : ℝ)) μ from
-      ⟨((measurable_of_countable (Int.cast : ℤ → ℝ)).comp_aemeasurable (hw i)).aestronglyMeasurable,
-       (le_tsum _ i).trans_lt hmass.lt_top⟩).mul_bdd
-       hg (.of_forall hC)
-  have hmass' : (∑' i : ι, ∫⁻ y, ‖(w i y : ℝ) * g y‖ₑ ∂μ) ≠ ∞ := by
+/-- An absolutely integrable series of real functions can be integrated term by term
+against an almost everywhere bounded, almost everywhere strongly measurable real function. -/
+theorem hasSum_integral_mul_of_tsum_lintegral_ne_top
+    {X ι : Type*} [MeasurableSpace X] [Countable ι] {μ : Measure X} {w : ι → X → ℝ}
+    {v : X → ℝ} (hw : ∀ i, AEStronglyMeasurable (w i) μ)
+    (hmass : (∑' i, ∫⁻ y, ‖w i y‖ₑ ∂μ) ≠ ∞)
+    (hv : ∀ᵐ y ∂μ, HasSum (fun i ↦ w i y) (v y))
+    {g : X → ℝ} (hg : AEStronglyMeasurable g μ) {C : ℝ} (hC : ∀ᵐ y ∂μ, ‖g y‖ ≤ C) :
+    HasSum (fun i ↦ ∫ y, w i y * g y ∂μ) (∫ y, v y * g y ∂μ) := by
+  have hright (i : ι) : Integrable (fun y ↦ w i y * g y) μ :=
+    (show Integrable (w i) μ from ⟨hw i, (le_tsum _ i).trans_lt hmass.lt_top⟩).mul_bdd hg hC
+  have hmass' : (∑' i : ι, ∫⁻ y, ‖w i y * g y‖ₑ ∂μ) ≠ ∞ := by
     refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (b := ‖C‖ₑ) hmass eNorm_ne_top) ?_
     rw [← ENNReal.tsum_mul_right]
     refine tsum_le_tsum fun i ↦ ?_
     rw [mul_comm, ← lintegral_const_mul' _ _ eNorm_ne_top]
-    refine lintegral_mono fun x ↦ ?_
+    refine lintegral_mono_ae (hC.mono fun x hx ↦ ?_)
     rw [eNorm_mul, mul_comm]
     gcongr
     rw [← ofReal_norm, ← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal ((hC x).trans (Real.le_norm_self C))
-  have habs : Summable (fun i : ι ↦ ∫ y, ‖(w i y : ℝ) * g y‖ ∂μ) := by
-    have he : Summable (fun i : ι ↦ ‖∫ y, ‖(w i y : ℝ) * g y‖ ∂μ‖) :=
+    exact ENNReal.ofReal_le_ofReal (hx.trans (Real.le_norm_self C))
+  have habs : Summable (fun i : ι ↦ ∫ y, ‖w i y * g y‖ ∂μ) := by
+    have he : Summable (fun i : ι ↦ ‖∫ y, ‖w i y * g y‖ ∂μ‖) :=
       tsum_eNorm_ne_top_iff_summable_norm.mp (by
         simpa only [eNorm_integral_norm_eq_lintegral_eNorm (hright _)] using hmass')
     simpa only [Real.norm_of_nonneg (integral_nonneg (fun _ ↦ norm_nonneg _))] using he

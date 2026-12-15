@@ -67,6 +67,11 @@ null-measurable set `s`, the weight `N⁺ - N⁻` counts only preimages in `s`; 
   a Lipschitz map into an extended metric space read through a bi-Lipschitz coordinate.
 * `TauCeti.setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul`: the signed area
   formula on a null-measurable set, weighted by `TauCeti.signedFiberCount`.
+* `TauCeti.lintegral_enorm_signedFiberCount_le_setLIntegral_enorm_det_fderiv`: the `L¹` mass of
+  the signed fibre count is at most the integral of `|det Df|`.
+* `TauCeti.exists_integrable_intCast_setIntegral_mul_det_fderiv_mul_comp_eq_integral_mul`: the
+  signed area formula with an integer multiplicity on the source, which produces an integrable
+  integer density on the target.
 * `LipschitzOnWith.integrable_signedFiberCount`: for a self-map Lipschitz on a null-measurable
   finite-volume set, the signed fibre count of the set is integrable.
 * `TauCeti.signedFiberCount_union`, `TauCeti.signedFiberCount_apply_of_injOn`: additivity of the
@@ -936,28 +941,28 @@ theorem integral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul
 /-- The total mass of the signed fibre count is at most the integral of the absolute
 Jacobian determinant. Cancellation between oppositely oriented sheets can decrease the mass. -/
 theorem lintegral_enorm_signedFiberCount_le_setLIntegral_enorm_det_fderiv {S : Set E}
-    (hS : MeasurableSet S) :
+    (hS : NullMeasurableSet S volume) :
     ∫⁻ y, ‖(signedFiberCount f S y : ℝ)‖ₑ ≤ ∫⁻ x in S, ‖(fderiv ℝ f x).det‖ₑ := by
   by_cases hfinite : (∫⁻ x in S, ‖(fderiv ℝ f x).det‖ₑ) = ∞
   · simp [hfinite]
   have hd : IntegrableOn (fun x ↦ (fderiv ℝ f x).det) S :=
     ⟨(measurable_det_fderiv ℝ f).aestronglyMeasurable, lt_top_iff_ne_top.2 hfinite⟩
   let A := S ∩ {x | (fderiv ℝ f x).det ≠ 0}
-  have hA : MeasurableSet A :=
-    hS.inter (measurableSet_eq_fun (measurable_det_fderiv ℝ f) measurable_const).compl
+  have hA : NullMeasurableSet A volume := hS.inter
+    (measurableSet_eq_fun (measurable_det_fderiv ℝ f) measurable_const).compl.nullMeasurableSet
   have ha (x : E) (hx : x ∈ A) : (fderiv ℝ f x).det ≠ 0 := hx.2
   have hi : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • (1 : ℝ)) A := by
     simpa [Real.norm_eq_abs] using IntegrableOn.mono_set hd.norm (show A ⊆ S from inter_subset_left)
   have hfin := ae_finite_inter_preimage_singleton_of_integrableOn_abs_det_fderiv_smul
-    hA.nullMeasurableSet ha (g := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_const hi
+    hA ha (g := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_const hi
   have hn := integrable_ncard_smul_of_integrableOn_abs_det_fderiv_smul
-    hA.nullMeasurableSet ha aestronglyMeasurable_const hi
+    hA ha aestronglyMeasurable_const hi
   have he := setIntegral_abs_det_fderiv_smul_comp_eq_integral_ncard_smul
-    hA.nullMeasurableSet ha aestronglyMeasurable_const hfin
+    hA ha aestronglyMeasurable_const hfin
   simp only [smul_eq_mul, mul_one] at hn he
   have hsigned : Integrable (fun y ↦ (signedFiberCount f S y : ℝ)) := by
     simpa only [smul_eq_mul, mul_one] using integrable_signedFiberCount_smul
-      hS.nullMeasurableSet (g := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_const (by simpa)
+      hS (g := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_const (by simpa)
   rw [← ofReal_integral_norm_eq_lintegral_eNorm hsigned,
     ← ofReal_integral_norm_eq_lintegral_eNorm hd]
   apply ENNReal.ofReal_le_ofReal
@@ -974,50 +979,62 @@ theorem lintegral_enorm_signedFiberCount_le_setLIntegral_enorm_det_fderiv {S : S
       (ae_of_all _ fun _ hx ↦ hx.1)
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem measurable_int_levels {S : Set E} (hS : MeasurableSet S)
-    {m : E → ℤ} (hm : Measurable m) :
-    (∀ i : ℤ, MeasurableSet (S ∩ m ⁻¹' {i})) ∧
-      Pairwise (Disjoint on fun i : ℤ ↦ S ∩ m ⁻¹' {i}) ∧
+private theorem nullMeasurableSet_int_levels {μ : Measure E} {S : Set E}
+    (hS : NullMeasurableSet S μ) {m : E → ℤ} (hm : AEMeasurable m (μ.restrict S)) :
+    (∀ i : ℤ, NullMeasurableSet (S ∩ m ⁻¹' {i}) μ) ∧
+      Pairwise (AEDisjoint μ on fun i : ℤ ↦ S ∩ m ⁻¹' {i}) ∧
       (⋃ i : ℤ, S ∩ m ⁻¹' {i}) = S := by
-  refine ⟨fun i ↦ hS.inter (hm (measurableSet_singleton i)), ?_, ?_⟩
-  · exact fun i j hij ↦ (pairwise_disjoint_fiber m hij).mono
-      inter_subset_right inter_subset_right
+  refine ⟨fun i ↦ ?_, fun i j hij ↦ ((pairwise_disjoint_fiber m hij).mono
+    inter_subset_right inter_subset_right).aedisjoint, ?_⟩
+  · rw [inter_comm]
+    exact (nullMeasurableSet_restrict hS).1
+      (hm.nullMeasurableSet_preimage (measurableSet_singleton i))
   · rw [← inter_iUnion, ← preimage_iUnion, iUnion_of_singleton, preimage_univ, inter_univ]
 
+/-- Multiplying an integrable weighted Jacobian by a bounded function of `f` keeps it integrable.
+No measurability of `f` is needed: `f` is quasi-measure-preserving on the regular points of `S`,
+and the product vanishes at the others. -/
+private theorem integrableOn_mul_det_fderiv_mul_comp {S : Set E} (hS : NullMeasurableSet S volume)
+    {a : E → ℝ} (ha : IntegrableOn (fun x ↦ a x * (fderiv ℝ f x).det) S)
+    {g : E → ℝ} (hg : AEStronglyMeasurable g volume) {C : ℝ} (hC : ∀ᵐ y, ‖g y‖ ≤ C) :
+    IntegrableOn (fun x ↦ a x * (fderiv ℝ f x).det * g (f x)) S := by
+  have hq := quasiMeasurePreserving_volume_restrict_of_det_fderiv_ne_zero (f := f)
+    (s := S ∩ {x | (fderiv ℝ f x).det ≠ 0}) (hS.inter (measurableSet_eq_fun
+      (measurable_det_fderiv ℝ f) measurable_const).compl.nullMeasurableSet) fun _ hx ↦ hx.2
+  have hreg : IntegrableOn (fun x ↦ a x * (fderiv ℝ f x).det * g (f x))
+      (S ∩ {x | (fderiv ℝ f x).det ≠ 0}) :=
+    (ha.mono_set inter_subset_left).mul_bdd (hg.comp_quasiMeasurePreserving hq) (hq.ae hC)
+  refine hreg.of_ae_sdiff_eq_zero hS (.of_forall fun x hx ↦ ?_)
+  have hx0 : (fderiv ℝ f x).det = 0 := not_not.1 fun h ↦ hx.2 ⟨hx.1, h⟩
+  rw [hx0, mul_zero, zero_mul]
+
 private theorem tsum_lintegral_enorm_mul_signedFiberCount_level_ne_top
-    {f : E → E} {S : Set E} (hS : MeasurableSet S) {m : E → ℤ} (hm : Measurable m)
+    {f : E → E} {S : Set E} (hS : NullMeasurableSet S volume) {m : E → ℤ}
+    (hm : AEMeasurable m (volume.restrict S))
     (hmd : IntegrableOn (fun x ↦ (m x : ℝ) * (fderiv ℝ f x).det) S) :
     (∑' i : ℤ, ∫⁻ y, ‖((i * signedFiberCount f (S ∩ m ⁻¹' {i}) y : ℤ) : ℝ)‖ₑ) ≠ ∞ := by
-  let d (x : E) := (fderiv ℝ f x).det
-  let B (i : ℤ) := S ∩ m ⁻¹' {i}
-  let w (i : ℤ) (y : E) := i * signedFiberCount f (B i) y
-  obtain ⟨hB, hBd, hBu⟩ := measurable_int_levels hS hm
-  -- Identify the locally named level series with the statement.
-  change (∑' i : ℤ, ∫⁻ y, ‖(w i y : ℝ)‖ₑ) ≠ ∞
+  obtain ⟨hB, hBd, hBu⟩ := nullMeasurableSet_int_levels hS hm
   apply ne_top_of_le_ne_top hmd.hasFiniteIntegral.ne
-  rw [← hBu, lintegral_iUnion hB hBd]
-  refine tsum_le_tsum fun i ↦ ?_
-  have he (x : E) (hx : x ∈ B i) : m x = i := mem_singleton_iff.mp hx.2
+  refine (tsum_le_tsum fun i ↦ ?_).trans_eq
+    ((lintegral_iUnion₀ hB hBd fun x ↦ ‖(m x : ℝ) * (fderiv ℝ f x).det‖ₑ).symm.trans (by rw [hBu]))
   calc
-    _ = ‖(i : ℝ)‖ₑ * ∫⁻ y, ‖(signedFiberCount f (B i) y : ℝ)‖ₑ := by
-      simp only [w, Int.cast_mul, eNorm_mul]
+    _ = ‖(i : ℝ)‖ₑ * ∫⁻ y, ‖(signedFiberCount f (S ∩ m ⁻¹' {i}) y : ℝ)‖ₑ := by
+      simp only [Int.cast_mul, eNorm_mul]
       exact lintegral_const_mul' _ _ eNorm_ne_top
-    _ ≤ ‖(i : ℝ)‖ₑ * ∫⁻ x in B i, ‖d x‖ₑ :=
+    _ ≤ ‖(i : ℝ)‖ₑ * ∫⁻ x in S ∩ m ⁻¹' {i}, ‖(fderiv ℝ f x).det‖ₑ :=
       mul_le_mul_of_nonneg_left
         (lintegral_enorm_signedFiberCount_le_setLIntegral_enorm_det_fderiv (hB i)) zero_le
     _ = _ := by
       rw [← lintegral_const_mul' _ _ eNorm_ne_top]
-      apply setLIntegral_congr_fun (hB i)
-      intro x hx
-      -- Unfold the local determinant abbreviation in the weighted mass.
-      change _ = ‖(m x : ℝ) * d x‖ₑ
-      rw [he x hx, eNorm_mul]
+      refine lintegral_congr_ae ((ae_restrict_mem₀ (hB i)).mono fun x hx ↦ ?_)
+      dsimp only
+      rw [show m x = i from hx.2, eNorm_mul]
 
 private theorem setIntegral_mul_det_fderiv_mul_comp_level
-    {f : E → E} {S : Set E} (hS : MeasurableSet S) {m : E → ℤ} (hm : Measurable m)
-    (hf : ContinuousOn f S)
+    {f : E → E} {S : Set E} (hS : NullMeasurableSet S volume) {m : E → ℤ}
+    (hm : AEMeasurable m (volume.restrict S))
     (hmd : IntegrableOn (fun x ↦ (m x : ℝ) * (fderiv ℝ f x).det) S)
-    {g : E → ℝ} (hg : Measurable g) {C : ℝ} (hCb : ∀ y, ‖g y‖ ≤ C) (i : ℤ) :
+    {g : E → ℝ} (hg : AEStronglyMeasurable g volume) {C : ℝ} (hC : ∀ᵐ y, ‖g y‖ ≤ C) (i : ℤ) :
     (∫ x in S ∩ m ⁻¹' {i}, (m x : ℝ) * (fderiv ℝ f x).det * g (f x)) =
       ∫ y, ((i * signedFiberCount f (S ∩ m ⁻¹' {i}) y : ℤ) : ℝ) * g y := by
   by_cases hi : i = 0
@@ -1027,63 +1044,53 @@ private theorem setIntegral_mul_det_fderiv_mul_comp_level
     intro x hx
     simp [show m x = 0 from hx.2]
   let B := S ∩ m ⁻¹' {i}
-  have hB : MeasurableSet B := hS.inter (hm (measurableSet_singleton i))
-  have hdi : IntegrableOn (fun x ↦ (fderiv ℝ f x).det) B := by
+  have hB : NullMeasurableSet B volume := (nullMeasurableSet_int_levels hS hm).1 i
+  have hmem : ∀ᵐ x ∂volume.restrict B, m x = i := (ae_restrict_mem₀ hB).mono fun _ hx ↦ hx.2
+  have hdi : IntegrableOn (fun x ↦ (1 : ℝ) * (fderiv ℝ f x).det) B := by
+    simp only [one_mul]
     apply (integrable_const_mul_iff (isUnit_iff_ne_zero.2 (Int.cast_ne_zero.2 hi)) _).1
-    exact (hmd.mono_set inter_subset_left).congr_fun
-      (fun x hx ↦ by simp only [show m x = i from hx.2]) hB
-  have hj : IntegrableOn (fun x ↦ (fderiv ℝ f x).det • g (f x)) B := by
-    simpa only [smul_eq_mul, IntegrableOn, Function.comp_apply] using
-      hdi.mul_bdd
-        (hg.comp_aemeasurable ((hf.mono inter_subset_left).aemeasurable hB)).aestronglyMeasurable
-        (.of_forall fun x ↦ hCb (f x))
-  have he := setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul
-    hB.nullMeasurableSet hg.aestronglyMeasurable hj
+    exact (hmd.mono_set inter_subset_left).congr_fun_ae
+      (hmem.mono fun x hx ↦ by simp only [hx])
+  have he := setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul hB hg
+    (by simpa only [smul_eq_mul, one_mul] using integrableOn_mul_det_fderiv_mul_comp hB hdi hg hC)
   simp only [smul_eq_mul] at he
   calc
-    _ = ∫ x in B, (i : ℝ) * ((fderiv ℝ f x).det * g (f x)) := by
-      apply setIntegral_congr_fun hB
-      intro x hx
-      dsimp only
-      rw [show m x = i from hx.2, mul_assoc]
+    _ = ∫ x in B, (i : ℝ) * ((fderiv ℝ f x).det * g (f x)) :=
+      integral_congr_ae (hmem.mono fun x hx ↦ by simp only [hx, mul_assoc])
     _ = (i : ℝ) * ∫ x in B, (fderiv ℝ f x).det * g (f x) := integral_const_mul _ _
     _ = (i : ℝ) * ∫ y, (signedFiberCount f B y : ℝ) * g y := congrArg _ he
     _ = _ := by simp only [← integral_const_mul, Int.cast_mul, mul_assoc, B]
 
-/-- The signed area formula with a measurable integer multiplicity produces a measurable
-integrable integer density on the target, simultaneously for all bounded measurable tests.
-The map need only be continuous on the source set. -/
+/-- The signed area formula with an integer multiplicity on a null-measurable set produces a
+measurable integrable integer density on the target, simultaneously for all almost everywhere
+bounded, almost everywhere strongly measurable tests. As in
+`TauCeti.setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul`, nothing is assumed
+about the map `f`. -/
 theorem exists_integrable_intCast_setIntegral_mul_det_fderiv_mul_comp_eq_integral_mul
-    {f : E → E} {S : Set E} (hf : ContinuousOn f S)
-    (hS : MeasurableSet S) {m : E → ℤ} (hm : Measurable m)
+    {f : E → E} {S : Set E} (hS : NullMeasurableSet S volume) {m : E → ℤ}
+    (hm : AEMeasurable m (volume.restrict S))
     (hmd : IntegrableOn (fun x ↦ (m x : ℝ) * (fderiv ℝ f x).det) S) :
     ∃ v : E → ℤ, Measurable v ∧ Integrable (fun y ↦ (v y : ℝ)) volume ∧
-      ∀ (g : E → ℝ) (C : ℝ), Measurable g → (∀ y, ‖g y‖ ≤ C) →
+      ∀ (g : E → ℝ) (C : ℝ), AEStronglyMeasurable g volume → (∀ᵐ y, ‖g y‖ ≤ C) →
         (∫ x in S, (m x : ℝ) * (fderiv ℝ f x).det * g (f x)) =
           ∫ y, (v y : ℝ) * g y := by
-  let d (x : E) := (fderiv ℝ f x).det
-  let B (i : ℤ) := S ∩ m ⁻¹' {i}
-  let w (i : ℤ) (y : E) := i * signedFiberCount f (B i) y
-  obtain ⟨hB, hBd, hBu⟩ := measurable_int_levels hS hm
-  have hw (i : ℤ) : Measurable (w i) :=
-    measurable_const.mul (measurable_signedFiberCount (hB i))
+  obtain ⟨hB, hBd, hBu⟩ := nullMeasurableSet_int_levels hS hm
+  have hw (i : ℤ) : AEMeasurable (fun y ↦ i * signedFiberCount f (S ∩ m ⁻¹' {i}) y) :=
+    (aemeasurable_signedFiberCount (hB i)).const_mul i
   -- The levelwise area bound makes the integer series absolutely integrable.
   have hmass := tsum_lintegral_enorm_mul_signedFiberCount_level_ne_top hS hm hmd
   obtain ⟨v, hvm, hv, hva⟩ :=
-    exists_integrable_intCast_hasSum_of_tsum_lintegral_ne_top (fun i ↦ (hw i).aemeasurable) hmass
-  refine ⟨v, hvm, hv, fun g C hg hCb ↦ ?_⟩
-  have hgi : IntegrableOn (fun x ↦ (m x : ℝ) * d x * g (f x)) S :=
-    hmd.mul_bdd (hg.comp_aemeasurable (hf.aemeasurable hS)).aestronglyMeasurable
-      (.of_forall fun x ↦ hCb (f x))
-  have hleft := hasSum_integral_iUnion hB hBd (hBu.symm ▸ hgi)
+    exists_integrable_intCast_hasSum_of_tsum_lintegral_ne_top hw hmass
+  refine ⟨v, hvm, hv, fun g C hg hC ↦ ?_⟩
+  have hleft := hasSum_integral_iUnion_ae hB hBd
+    (hBu.symm ▸ integrableOn_mul_det_fderiv_mul_comp hS hmd hg hC)
   rw [hBu] at hleft
-  have hright' := hasSum_integral_intCast_mul_of_tsum_lintegral_ne_top
-    (fun i ↦ (hw i).aemeasurable) hmass hva hg.aestronglyMeasurable hCb
+  have hright := hasSum_integral_mul_of_tsum_lintegral_ne_top
+    (fun i ↦ (Measurable.of_discrete.comp_aemeasurable (hw i)).aestronglyMeasurable)
+    hmass hva hg hC
   -- Apply the signed area formula on each integer level and identify the two sums.
-  have hterms (i : ℤ) : (∫ x in B i, (m x : ℝ) * d x * g (f x)) =
-      ∫ y, (w i y : ℝ) * g y :=
-    setIntegral_mul_det_fderiv_mul_comp_level hS hm hf hmd hg hCb i
-  exact hleft.unique (hright'.congr_fun hterms)
+  exact hleft.unique
+    (hright.congr_fun (setIntegral_mul_det_fderiv_mul_comp_level hS hm hmd hg hC))
 
 end TauCeti
 

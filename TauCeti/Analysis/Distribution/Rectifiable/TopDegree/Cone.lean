@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 
 /-!
-# Integrality of codimension-one cones
+# Integrality of cones over codimension-one charts
 
 The radial cone over a Lipschitz chart with integrable signed integer multiplicity is represented
 by an integer multiplicity through the signed area formula in the ambient dimension. The chart
@@ -73,15 +73,25 @@ private theorem measurableSet_radialDomain {B : Set D[k]} (hB : MeasurableSet B)
     MeasurableSet (radialDomain B) :=
   (measurableSet_Ioc.prod hB).preimage (consEquivL ℝ k).symm.continuous.measurable
 
-private theorem ae_differentiableAt_radialTail {f : D[k] → D[k + 1]} {K : ℝ≥0}
-    (hf : LipschitzWith K f) : ∀ᵐ x ∂volume, DifferentiableAt ℝ f ((consEquivL ℝ k).symm x).2 := by
-  have h : ∀ᵐ y : ℝ × D[k] ∂volume, DifferentiableAt ℝ f y.2 := by
-    rw [Measure.volume_eq_prod]
-    exact (Measure.quasiMeasurePreserving_snd (μ := (volume : Measure ℝ))
-      (ν := (volume : Measure D[k]))).ae hf.ae_differentiableAt
-  exact
-    ((measurePreserving_consEquivL k).symm
-      (consEquivL ℝ k).toHomeomorph.toMeasurableEquiv).quasiMeasurePreserving.ae h
+/-- In the coordinates of `consEquivL`, volume on the radial domain is the product of Lebesgue
+measure on `(0, 1]` and volume on `B`. -/
+private theorem measurePreserving_consEquivL_radialDomain (B : Set D[k]) :
+    MeasurePreserving (consEquivL ℝ k).toHomeomorph.toMeasurableEquiv
+      ((volume.restrict (Ioc (0 : ℝ) 1)).prod (volume.restrict B))
+      (volume.restrict (radialDomain B)) := by
+  have h := (measurePreserving_consEquivL k).restrict_preimage_emb
+    (consEquivL ℝ k).toHomeomorph.toMeasurableEquiv.measurableEmbedding (radialDomain B)
+  have hpre : consEquivL ℝ k ⁻¹' radialDomain B = Ioc (0 : ℝ) 1 ×ˢ B := by
+    ext x
+    simp [radialDomain]
+  rwa [hpre, Measure.volume_eq_prod, ← Measure.prod_restrict] at h
+
+private theorem ae_differentiableAt_radialTail (B : Set D[k]) {f : D[k] → D[k + 1]} {K : ℝ≥0}
+    (hf : LipschitzWith K f) :
+    ∀ᵐ x ∂volume.restrict (radialDomain B),
+      DifferentiableAt ℝ f ((consEquivL ℝ k).symm x).2 :=
+  ((measurePreserving_consEquivL_radialDomain B).symm _).quasiMeasurePreserving.ae
+    (Measure.quasiMeasurePreserving_snd.ae (ae_restrict_of_ae hf.ae_differentiableAt))
 
 private theorem ae_norm_det_fderiv_radialChart_le (p : D[k + 1])
     {B : Set D[k]} (hB : MeasurableSet B)
@@ -93,7 +103,7 @@ private theorem ae_norm_det_fderiv_radialChart_le (p : D[k + 1])
   let C := (K : ℝ) * ‖(snd ℝ ℝ D[k] ∘L (consEquivL ℝ k).symm.toContinuousLinearMap)‖ + ‖head‖ * R
   refine ⟨C ^ (k + 1), ?_⟩
   filter_upwards [ae_restrict_mem (measurableSet_radialDomain hB),
-    ae_restrict_of_ae (ae_differentiableAt_radialTail hf)] with x hx hdiff
+    ae_differentiableAt_radialTail B hf] with x hx hdiff
   have hx' : x 0 ∈ Ioc (0 : ℝ) 1 ∧ ((consEquivL ℝ k).symm x).2 ∈ B := by
     simpa only [radialDomain, mem_preimage, mem_prod,
       EuclideanSpace.consEquivL_symm_apply_fst] using hx
@@ -114,15 +124,10 @@ private theorem ae_norm_det_fderiv_radialChart_le (p : D[k + 1])
 private theorem integrableOn_radialDomain_comp_tail {B : Set D[k]} {w : D[k] → ℝ}
     (hw : IntegrableOn w B) :
     IntegrableOn (fun x ↦ w ((consEquivL ℝ k).symm x).2) (radialDomain B) := by
-  let ν := (volume : Measure ℝ).restrict (Ioc 0 1)
-  have : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 (by simp)
-  have hprod := Integrable.comp_snd hw ν
-  have hp := ((measurePreserving_consEquivL k).symm
-      (consEquivL ℝ k).toHomeomorph.toMeasurableEquiv).restrict_preimage_emb
-    ((consEquivL ℝ k).symm.toHomeomorph.toMeasurableEquiv).measurableEmbedding (Ioc (0 : ℝ) 1 ×ˢ B)
-  rw [Measure.volume_eq_prod, ← Measure.prod_restrict] at hp
-  exact (hp.integrable_comp_emb
-    ((consEquivL ℝ k).symm.toHomeomorph.toMeasurableEquiv).measurableEmbedding).2 hprod
+  have : IsFiniteMeasure ((volume : Measure ℝ).restrict (Ioc 0 1)) :=
+    isFiniteMeasure_restrict.2 (by simp)
+  exact ((measurePreserving_consEquivL_radialDomain B).symm _).integrable_comp_of_integrable
+    (Integrable.comp_snd hw _)
 
 private theorem radialChart_continuous (p : D[k + 1]) {f : D[k] → D[k + 1]}
     (hf : Continuous f) : Continuous (radialChart p f) :=
@@ -145,12 +150,9 @@ private theorem det_fderiv_radialChart_mul (p : D[k + 1])
   rw [← hpoly]
   simp only [x, ContinuousLinearEquiv.symm_apply_apply, EuclideanSpace.consEquivL_apply_zero,
     ← ContinuousAlternatingMap.curryLeft_apply_apply]
-  -- Expand composition and pointwise scalar multiplication of the basis family.
-  change ((ω (lineMap p (f u) t)).curryLeft (f u - p))
-    (fun i ↦ t • fderiv ℝ f u (e[k] i)) = _
-  simpa only [Function.comp_apply, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    smul_eq_mul] using ((ω (lineMap p (f u) t)).curryLeft (f u - p)).map_smul_univ (fun _ ↦ t)
-      (fderiv ℝ f u ∘ e[k])
+  simpa only [Pi.smul_def, Function.comp_apply, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin, smul_eq_mul] using
+      ((ω (lineMap p (f u) t)).curryLeft (f u - p)).map_smul_univ (fun _ ↦ t) (fderiv ℝ f u ∘ e[k])
 
 private theorem integral_radialDomain_det_mul_eq_poincare (p : D[k + 1])
     {B : Set D[k]} {f : D[k] → D[k + 1]} {K : ℝ≥0}
@@ -167,24 +169,16 @@ private theorem integral_radialDomain_det_mul_eq_poincare (p : D[k + 1])
       ∫ u in B, ∫ t in (0 : ℝ)..1, w u *
         (fderiv ℝ (radialChart p f) (consEquivL ℝ k (t, u))).det *
           ω (radialChart p f (consEquivL ℝ k (t, u))) e[k + 1] := by
-    let e := (consEquivL ℝ k).toHomeomorph.toMeasurableEquiv
-    have he := (measurePreserving_consEquivL k).restrict_preimage_emb
-      e.measurableEmbedding (radialDomain B)
-    have hpre : (consEquivL ℝ k) ⁻¹' radialDomain B = Ioc (0 : ℝ) 1 ×ˢ B := by
-      ext x
-      simp [radialDomain]
-    rw [hpre, Measure.volume_eq_prod, ← Measure.prod_restrict] at he
-    rw [← he.integral_comp e.measurableEmbedding,
-      integral_prod_symm (fun x ↦ w ((consEquivL ℝ k).symm (consEquivL ℝ k x)).2 *
-        (fderiv ℝ (radialChart p f) (consEquivL ℝ k x)).det *
-          ω (radialChart p f (consEquivL ℝ k x)) e[k + 1])
-        ((he.integrable_comp_emb e.measurableEmbedding).2 hi)]
-    simp only [ContinuousLinearEquiv.symm_apply_apply,
+    have he := measurePreserving_consEquivL_radialDomain B
+    refine (he.integral_comp' _).symm.trans
+      ((integral_prod_symm _ (he.integrable_comp_of_integrable hi)).trans ?_)
+    simp only [Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph,
+      Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply,
       intervalIntegral.integral_of_le zero_le_one]
   rw [hFubini]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_of_ae hf.ae_differentiableAt] with u hu
-  rw [poincareHomotopy_apply_integral ω.continuous.continuousOn]
+  rw [poincareHomotopy_apply_apply ω.continuous.continuousOn]
   simp only [smul_eq_mul]
   rw [← intervalIntegral.integral_const_mul]
   apply intervalIntegral.integral_congr
@@ -197,9 +191,12 @@ private theorem integral_radialDomain_det_mul_eq_poincare (p : D[k + 1])
   dsimp only
   rw [hH, mul_assoc, det_fderiv_radialChart_mul p hu t ω]
 
-/-- Coning a Lipschitz chart of signed integer multiplicity produces an integer-rectifiable
-top-dimensional current. The chart image is bounded and the multiplicity is integrable
-on the measurable parameter set. -/
+/-- For a Lipschitz chart `f` with bounded image and integrable integer multiplicity `m` on a
+measurable set `B`, there is an integer-rectifiable top-dimensional current whose value on each
+test form `ω` is the integral over `B` of `m u` times the Poincaré homotopy of `ω` with centre `p`
+at `f u`, evaluated on the images of the standard basis under the derivative of `f` at `u`.
+`Distribution.isIntegerRectifiable_cone_of_chart_of_integrableOn_multiplicity` identifies it with
+the cone with vertex `p` over the current of the chart. -/
 theorem exists_isIntegerRectifiable_apply_eq_setIntegral_poincareHomotopy_of_integrableOn
     (p : D[k + 1])
     {B : Set D[k]} (hB : MeasurableSet B)
@@ -219,8 +216,9 @@ theorem exists_isIntegerRectifiable_apply_eq_setIntegral_poincareHomotopy_of_int
     (integrableOn_radialDomain_comp_tail hmI).mul_bdd
       (measurable_det_fderiv ℝ H).aestronglyMeasurable hC
   obtain ⟨v, hvm, hv, harea⟩ :=
-    exists_integrable_intCast_setIntegral_mul_det_fderiv_mul_comp_eq_integral_mul hH.continuousOn hS
-    (hm.comp (continuous_snd.comp (consEquivL ℝ k).symm.continuous).measurable) hmd
+    exists_integrable_intCast_setIntegral_mul_det_fderiv_mul_comp_eq_integral_mul
+      hS.nullMeasurableSet
+      (hm.comp (continuous_snd.comp (consEquivL ℝ k).symm.continuous).measurable).aemeasurable hmd
   let Q : Cur[k + 1] := frameCurrent (fun y ↦ (v y : ℝ)) (fun _ ↦ e[k + 1])
   have he := (e[k + 1]).orthonormal
   have hvol := EuclideanSpace.euclideanHausdorffMeasure_eq_volume (k + 1)
@@ -238,9 +236,7 @@ theorem exists_isIntegerRectifiable_apply_eq_setIntegral_poincareHomotopy_of_int
     simp only [Finset.prod_const_one, mul_one]
     exact ω.toBoundedContinuousFunction.norm_coe_le_norm x
   rw [frameCurrent_apply hvi measurable_const (fun _ _ ↦ he), hvol]
-  -- Unfold the test evaluation abbreviation and real scalar multiplication.
-  change ∫ y, (v y : ℝ) * g y = _
-  rw [← harea g _ hg.measurable hgb]
+  refine (harea g _ hg.aestronglyMeasurable (.of_forall hgb)).symm.trans ?_
   exact integral_radialDomain_det_mul_eq_poincare p hf (fun u ↦ (m u : ℝ)) ω
     (hmd.mul_bdd (hg.comp hH).aestronglyMeasurable (.of_forall fun x ↦ hgb (H x)))
 
@@ -273,8 +269,7 @@ theorem isIntegerRectifiable_cone_of_chart_of_integrableOn_multiplicity (p : D[k
     rw [cone_apply (hχ.filter_mono (nhdsSet_mono hT)), hchart, hQ]
     apply setIntegral_congr_fun hB
     intro u hu
-    -- Expose the test function supplied to hchart after cone_apply.
-    change (m u : ℝ) * coneCLM p χ ω (f u) _ = (m u : ℝ) * poincareHomotopy p ω (f u) _
+    dsimp only
     rw [coneCLM_apply, ((hχ.filter_mono (nhds_le_nhdsSet (hbound hu))).self_of_nhds), one_smul]
   exact h.symm ▸ hQR
 
