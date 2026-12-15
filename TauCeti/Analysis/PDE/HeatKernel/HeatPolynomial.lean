@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Polynomial.Hermite.Heat
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
+import TauCeti.Analysis.SpecialFunctions.Hermite.Heat
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -90,28 +91,6 @@ theorem heatPolynomial_zero (t x : ℝ) : heatPolynomial 0 t x = 1 := by
 theorem heatPolynomial_one (t x : ℝ) : heatPolynomial 1 t x = x := by
   simp [heatPolynomial_def]
 
-/-- At time zero the heat polynomial `vₙ` is the monomial `xⁿ`. -/
-@[simp]
-theorem heatPolynomial_apply_zero (n : ℕ) (x : ℝ) : heatPolynomial n 0 x = x ^ n := by
-  rw [heatPolynomial_def, sum_range_succ']
-  simp [Nat.factorial_ne_zero]
-
-/-- The heat polynomials with the coefficients written as descending factorials,
-`n! / (k! (n - 2k)!) = n (n - 1) ⋯ (n - 2k + 1) / k!`. These vanish for `2k > n`, so the sum may
-run over any range `k < N` with `n < 2N`. -/
-theorem heatPolynomial_eq_sum_descFactorial {n N : ℕ} (hN : n < 2 * N) (t x : ℝ) :
-    heatPolynomial n t x =
-      ∑ k ∈ range N, (n.descFactorial (2 * k) : ℝ) / k ! * x ^ (n - 2 * k) * t ^ k := by
-  rw [heatPolynomial_def]
-  refine sum_subset_zero_on_sdiff (range_subset_range.2 (by omega)) (fun k hk ↦ ?_)
-    (fun k hk ↦ ?_)
-  · simp only [mem_sdiff, mem_range, not_lt] at hk
-    simp [Nat.descFactorial_eq_zero_iff_lt.2 (by omega : n < 2 * k)]
-  · have hk : 2 * k ≤ n := by simp only [mem_range] at hk; omega
-    rw [← Nat.factorial_mul_descFactorial hk]
-    push_cast
-    field_simp
-
 /-- The heat polynomials as the moments of a Gaussian law: `vₙ(t, x)` is
 `∑_{k ≤ n/2} C(n, 2k) (2k - 1)‼ (2t)ᵏ xⁿ⁻²ᵏ`, which is the expansion of `E (x + W)ⁿ` for `W` with
 law `N(0, 2t)` when `t ≥ 0`. -/
@@ -127,111 +106,7 @@ theorem heatPolynomial_eq_sum_choose (n : ℕ) (t x : ℝ) :
   field_simp
   ring
 
-/-! ## The heat equation -/
-
-/-- **The spatial derivative.** `∂ₓvₙ₊₁ = (n + 1) vₙ`: the heat polynomials form an Appell
-sequence in `x`. -/
-theorem hasDerivAt_heatPolynomial_succ_space (n : ℕ) (t x : ℝ) :
-    HasDerivAt (heatPolynomial (n + 1) t) ((n + 1) * heatPolynomial n t x) x := by
-  have h : heatPolynomial (n + 1) t = fun y ↦ ∑ k ∈ range (n + 1),
-      ((n + 1).descFactorial (2 * k) : ℝ) / k ! * y ^ (n + 1 - 2 * k) * t ^ k :=
-    funext fun y ↦ heatPolynomial_eq_sum_descFactorial (by omega) t y
-  rw [h, heatPolynomial_eq_sum_descFactorial (N := n + 1) (by omega), mul_sum]
-  refine HasDerivAt.fun_sum fun k _ ↦ ?_
-  convert (((hasDerivAt_pow (n + 1 - 2 * k) x).const_mul
-    (((n + 1).descFactorial (2 * k) : ℝ) / k !)).mul_const (t ^ k)) using 1
-  have hd : ((n + 1).descFactorial (2 * k) : ℝ) * (n + 1 - 2 * k : ℕ) =
-      (n + 1) * n.descFactorial (2 * k) := by
-    rw [← Nat.cast_mul, mul_comm, ← Nat.descFactorial_succ, Nat.succ_descFactorial_succ]
-    push_cast
-    ring
-  rw [show n + 1 - 2 * k - 1 = n - 2 * k by omega]
-  linear_combination (-(x ^ (n - 2 * k) * t ^ k / k !)) * hd
-
-/-- **The time derivative.** `∂ₜvₙ₊₂ = (n + 2)(n + 1) vₙ`. -/
-theorem hasDerivAt_heatPolynomial_add_two_time (n : ℕ) (t x : ℝ) :
-    HasDerivAt (fun s ↦ heatPolynomial (n + 2) s x)
-      ((n + 2) * (n + 1) * heatPolynomial n t x) t := by
-  have h : (fun s ↦ heatPolynomial (n + 2) s x) = fun s ↦ ∑ k ∈ range (n + 2),
-      ((n + 2).descFactorial (2 * k) : ℝ) / k ! * x ^ (n + 2 - 2 * k) * s ^ k :=
-    funext fun s ↦ heatPolynomial_eq_sum_descFactorial (by omega) s x
-  rw [h, heatPolynomial_eq_sum_descFactorial (N := n + 1) (by omega), mul_sum]
-  have hd : HasDerivAt (fun s ↦ ∑ k ∈ range (n + 2),
-      ((n + 2).descFactorial (2 * k) : ℝ) / k ! * x ^ (n + 2 - 2 * k) * s ^ k)
-      (∑ k ∈ range (n + 2), ((n + 2).descFactorial (2 * k) : ℝ) / k ! * x ^ (n + 2 - 2 * k) *
-        (k * t ^ (k - 1))) t :=
-    HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_pow k t).const_mul _
-  convert hd using 1
-  rw [sum_range_succ' _ (n + 1)]
-  simp only [Nat.cast_zero, zero_mul, mul_zero, add_zero]
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, show n + 2 - (2 * k + 1 + 1) = n - 2 * k by omega,
-    Nat.succ_descFactorial_succ, Nat.succ_descFactorial_succ, Nat.factorial_succ,
-    Nat.add_sub_cancel]
-  push_cast
-  field_simp
-  ring
-
-/-- **The second spatial derivative.** `∂ₓ²vₙ₊₂ = (n + 2)(n + 1) vₙ`. -/
-theorem iteratedDeriv_two_heatPolynomial_add_two (n : ℕ) (t x : ℝ) :
-    iteratedDeriv 2 (heatPolynomial (n + 2) t) x = (n + 2) * (n + 1) * heatPolynomial n t x := by
-  have h : deriv (heatPolynomial (n + 2) t) = fun y ↦ (n + 2 : ℝ) * heatPolynomial (n + 1) t y :=
-    funext fun y ↦
-      (hasDerivAt_heatPolynomial_succ_space (n + 1) t y).deriv.trans (by push_cast; ring)
-  rw [iteratedDeriv_succ, iteratedDeriv_one, h, deriv_const_mul_field']
-  beta_reduce
-  rw [(hasDerivAt_heatPolynomial_succ_space n t x).deriv]
-  ring
-
-/-- **The heat polynomials solve the heat equation** on `ℝ²`: at every `(t, x)`, the function
-`s ↦ vₙ(s, x)` is differentiable at `t` with derivative `∂ₓ²vₙ(t, x)`. -/
-theorem hasDerivAt_heatPolynomial (n : ℕ) (t x : ℝ) :
-    HasDerivAt (fun s ↦ heatPolynomial n s x) (iteratedDeriv 2 (heatPolynomial n t) x) t := by
-  match n with
-  | 0 =>
-    have h : heatPolynomial 0 t = fun _ ↦ 1 := funext (heatPolynomial_zero t)
-    simpa [h, iteratedDeriv_succ] using hasDerivAt_const t (1 : ℝ)
-  | 1 =>
-    have h : heatPolynomial 1 t = id := funext (heatPolynomial_one t)
-    simpa [h, iteratedDeriv_succ] using hasDerivAt_const t x
-  | n + 2 =>
-    rw [iteratedDeriv_two_heatPolynomial_add_two]
-    exact hasDerivAt_heatPolynomial_add_two_time n t x
-
-/-- The heat polynomials are smooth functions of `(t, x)`. -/
-theorem contDiff_heatPolynomial (n : ℕ) {m : WithTop ℕ∞} :
-    ContDiff ℝ m (Function.uncurry (heatPolynomial n)) := by
-  have h : Function.uncurry (heatPolynomial n) = fun p : ℝ × ℝ ↦ ∑ k ∈ range (n / 2 + 1),
-      (n ! : ℝ) / (k ! * (n - 2 * k)!) * p.2 ^ (n - 2 * k) * p.1 ^ k :=
-    funext fun p ↦ heatPolynomial_def n p.1 p.2
-  rw [h]
-  fun_prop
-
-/-! ## The heat flow of the monomials -/
-
-/-- **The heat flow of the monomials.** For `t ≥ 0` the Cauchy heat potential of `y ↦ yⁿ` is
-the heat polynomial `vₙ(t, ·)`; equivalently `∫ K_t(x - y) yⁿ dy = vₙ(t, x)` for `t > 0`. -/
-theorem heatCauchyPotential_pow (n : ℕ) {t : ℝ} (ht : 0 ≤ t) (x : ℝ) :
-    heatCauchyPotential (fun y : ℝ ↦ y ^ n) t x = heatPolynomial n t x := by
-  have hexp : ∀ y : ℝ, (x - √t * y) ^ n =
-      ∑ j ∈ range (n + 1), (-√t) ^ j * x ^ (n - j) * n.choose j * y ^ j := fun y ↦ by
-    rw [sub_eq_neg_add, add_pow]
-    refine sum_congr rfl fun j _ ↦ ?_
-    ring
-  simp_rw [heatCauchyPotential_eq_integral_gaussianReal, hexp]
-  rw [integral_finsetSum _ fun j _ ↦ (integrable_pow_gaussianReal 0 2 j).const_mul _]
-  simp_rw [integral_const_mul]
-  rw [sum_range_succ_eq_sum_two_mul fun k _ ↦ ?_, heatPolynomial_eq_sum_choose]
-  · refine sum_congr rfl fun k _ ↦ ?_
-    have hm := TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 2 k
-    simp only [sub_zero, NNReal.coe_ofNat] at hm
-    rw [hm, pow_mul, neg_sq, sq_sqrt ht, mul_pow]
-    ring
-  · have hm := TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal 0 2 k
-    simp only [sub_zero] at hm
-    rw [hm, mul_zero]
-
-/-! ## Hermite polynomials and the generating function -/
+/-! ## Hermite polynomials -/
 
 /-- **The heat polynomials are rescaled Hermite polynomials.** If `s² = -2t` and `s ≠ 0`, then
 `vₙ(t, x) = sⁿ Heₙ(x / s)`, where `Heₙ = Polynomial.hermite n` is the probabilists' Hermite
@@ -272,23 +147,118 @@ theorem heatPolynomial_neg_one_div_two (n : ℕ) (x : ℝ) :
     Complex.coe_algebraMap] at h
   exact_mod_cast h
 
+/-- A nonzero complex square root of `-2t` for `t ≠ 0`, the rescaling factor relating the heat
+polynomials to the Hermite polynomials. -/
+private theorem exists_sq_eq_neg_two_mul_ne_zero {t : ℝ} (ht : t ≠ 0) :
+    ∃ s : ℂ, s ^ 2 = -2 * t ∧ s ≠ 0 := by
+  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (-2 * t : ℂ) two_pos
+  refine ⟨s, hs, ?_⟩
+  rintro rfl
+  simp_all
+
 /-- **The heat polynomials are the variance-parameter Hermite polynomials** with time rescaled
 by `-2`: `vₙ(t, x) = Hₙ(x; -2t)`, where `Hₙ(·; τ) = TauCeti.hermiteHeat n τ`. So `vₙ` solves the
 forward heat equation `∂ₜv = ∂ₓ²v` while `Hₙ` solves the backward one `∂_τH + (1/2) ∂ₓ²H = 0`. -/
 theorem heatPolynomial_eq_eval_hermiteHeat (n : ℕ) (t x : ℝ) :
     heatPolynomial n t x = (hermiteHeat n (-2 * t)).eval x := by
   rcases eq_or_ne t 0 with rfl | ht
-  · simp
-  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (-2 * t : ℂ) two_pos
-  have hs0 : s ≠ 0 := by
-    rintro rfl
-    exact ht (by exact_mod_cast (by simpa using hs.symm : (t : ℂ) = 0))
+  · rw [heatPolynomial_def, sum_range_succ']
+    simp [Nat.factorial_ne_zero]
+  obtain ⟨s, hs, hs0⟩ := exists_sq_eq_neg_two_mul_ne_zero ht
   apply Complex.ofReal_injective
   rw [heatPolynomial_eq_pow_mul_aeval_hermite hs hs0, ← eval_hermiteHeat_sq_mul, hs,
     mul_div_cancel₀ _ hs0]
   have h := eval₂_hom Complex.ofRealHom x (p := hermiteHeat n (-2 * t))
   rw [← eval_map, map_hermiteHeat] at h
   simpa using h
+
+/-- At time zero the heat polynomial `vₙ` is the monomial `xⁿ`. -/
+@[simp]
+theorem heatPolynomial_apply_zero (n : ℕ) (x : ℝ) : heatPolynomial n 0 x = x ^ n := by
+  simp [heatPolynomial_eq_eval_hermiteHeat]
+
+/-! ## The heat equation -/
+
+/-- **The spatial derivative.** `∂ₓvₙ₊₁ = (n + 1) vₙ`: the heat polynomials form an Appell
+sequence in `x`. -/
+theorem hasDerivAt_heatPolynomial_succ_space (n : ℕ) (t x : ℝ) :
+    HasDerivAt (heatPolynomial (n + 1) t) ((n + 1) * heatPolynomial n t x) x := by
+  have h : heatPolynomial (n + 1) t = fun y ↦ (hermiteHeat (n + 1) (-2 * t)).eval y :=
+    funext (heatPolynomial_eq_eval_hermiteHeat (n + 1) t)
+  rw [h, heatPolynomial_eq_eval_hermiteHeat]
+  simpa using hasDerivAt_hermiteHeat_space (n + 1) (-2 * t) x
+
+/-- **The time derivative.** `∂ₜvₙ₊₂ = (n + 2)(n + 1) vₙ`. -/
+theorem hasDerivAt_heatPolynomial_add_two_time (n : ℕ) (t x : ℝ) :
+    HasDerivAt (fun s ↦ heatPolynomial (n + 2) s x)
+      ((n + 2) * (n + 1) * heatPolynomial n t x) t := by
+  have h : (fun s ↦ heatPolynomial (n + 2) s x) =
+      (fun u ↦ (hermiteHeat (n + 2) u).eval x) ∘ fun s ↦ -2 * s :=
+    funext fun s ↦ heatPolynomial_eq_eval_hermiteHeat (n + 2) s x
+  rw [h, heatPolynomial_eq_eval_hermiteHeat]
+  convert (hasDerivAt_hermiteHeat_time (n + 2) (-2 * t) x).comp t
+    ((hasDerivAt_id t).const_mul (-2)) using 1
+  push_cast [Nat.descFactorial_succ, Nat.descFactorial_zero, Nat.add_sub_cancel]
+  ring
+
+/-- **The second spatial derivative.** `∂ₓ²vₙ₊₂ = (n + 2)(n + 1) vₙ`. -/
+theorem iteratedDeriv_two_heatPolynomial_add_two (n : ℕ) (t x : ℝ) :
+    iteratedDeriv 2 (heatPolynomial (n + 2) t) x = (n + 2) * (n + 1) * heatPolynomial n t x := by
+  have h : heatPolynomial (n + 2) t = fun y ↦ (hermiteHeat (n + 2) (-2 * t)).eval y :=
+    funext (heatPolynomial_eq_eval_hermiteHeat (n + 2) t)
+  rw [h, iteratedDeriv_succ, iteratedDeriv_one, deriv_deriv_hermiteHeat_space,
+    heatPolynomial_eq_eval_hermiteHeat]
+  push_cast [Nat.descFactorial_succ, Nat.descFactorial_zero]
+  ring
+
+/-- **The heat polynomials solve the heat equation** on `ℝ²`: at every `(t, x)`, the function
+`s ↦ vₙ(s, x)` is differentiable at `t` with derivative `∂ₓ²vₙ(t, x)`. -/
+theorem hasDerivAt_heatPolynomial (n : ℕ) (t x : ℝ) :
+    HasDerivAt (fun s ↦ heatPolynomial n s x) (iteratedDeriv 2 (heatPolynomial n t) x) t := by
+  have htime : (fun s ↦ heatPolynomial n s x) =
+      (fun u ↦ (hermiteHeat n u).eval x) ∘ fun s ↦ -2 * s :=
+    funext fun s ↦ heatPolynomial_eq_eval_hermiteHeat n s x
+  have hspace : heatPolynomial n t = fun y ↦ (hermiteHeat n (-2 * t)).eval y :=
+    funext (heatPolynomial_eq_eval_hermiteHeat n t)
+  rw [htime, hspace, iteratedDeriv_succ, iteratedDeriv_one, deriv_deriv_hermiteHeat_space]
+  convert (hasDerivAt_hermiteHeat_time n (-2 * t) x).comp t
+    ((hasDerivAt_id t).const_mul (-2)) using 1
+  ring
+
+/-- The heat polynomials are smooth functions of `(t, x)`. -/
+theorem contDiff_heatPolynomial (n : ℕ) {m : WithTop ℕ∞} :
+    ContDiff ℝ m (Function.uncurry (heatPolynomial n)) := by
+  have h : Function.uncurry (heatPolynomial n) =
+      (fun p : ℝ × ℝ ↦ (hermiteHeat n p.1).eval p.2) ∘ fun p ↦ (-2 * p.1, p.2) :=
+    funext fun p ↦ heatPolynomial_eq_eval_hermiteHeat n p.1 p.2
+  rw [h]
+  exact (contDiff_hermiteHeat n m).comp (by fun_prop)
+
+/-! ## The heat flow of the monomials -/
+
+/-- **The heat flow of the monomials.** For `t ≥ 0` the Cauchy heat potential of `y ↦ yⁿ` is
+the heat polynomial `vₙ(t, ·)`; equivalently `∫ K_t(x - y) yⁿ dy = vₙ(t, x)` for `t > 0`. -/
+theorem heatCauchyPotential_pow (n : ℕ) {t : ℝ} (ht : 0 ≤ t) (x : ℝ) :
+    heatCauchyPotential (fun y : ℝ ↦ y ^ n) t x = heatPolynomial n t x := by
+  have hexp : ∀ y : ℝ, (x - √t * y) ^ n =
+      ∑ j ∈ range (n + 1), (-√t) ^ j * x ^ (n - j) * n.choose j * y ^ j := fun y ↦ by
+    rw [sub_eq_neg_add, add_pow]
+    refine sum_congr rfl fun j _ ↦ ?_
+    ring
+  simp_rw [heatCauchyPotential_eq_integral_gaussianReal, hexp]
+  rw [integral_finsetSum _ fun j _ ↦ (integrable_pow_gaussianReal 0 2 j).const_mul _]
+  simp_rw [integral_const_mul]
+  rw [sum_range_succ_eq_sum_two_mul fun k _ ↦ ?_, heatPolynomial_eq_sum_choose]
+  · refine sum_congr rfl fun k _ ↦ ?_
+    have hm := TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 2 k
+    simp only [sub_zero, NNReal.coe_ofNat] at hm
+    rw [hm, pow_mul, neg_sq, sq_sqrt ht, mul_pow]
+    ring
+  · have hm := TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal 0 2 k
+    simp only [sub_zero] at hm
+    rw [hm, mul_zero]
+
+/-! ## The generating function -/
 
 /-- **The generating function of the heat polynomials.** For all real `t`, `x`, `z`,
 `∑ₙ vₙ(t, x) zⁿ / n! = exp(xz + tz²)`. -/
@@ -297,10 +267,7 @@ theorem hasSum_heatPolynomial_generating_function (t x z : ℝ) :
   rcases eq_or_ne t 0 with rfl | ht
   · simp only [heatPolynomial_apply_zero, ← mul_pow, zero_mul, add_zero, exp_eq_exp_ℝ]
     exact NormedSpace.expSeries_div_hasSum_exp (x * z)
-  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (-2 * t : ℂ) two_pos
-  have hs0 : s ≠ 0 := by
-    rintro rfl
-    exact ht (by exact_mod_cast (by simpa using hs.symm : (t : ℂ) = 0))
+  obtain ⟨s, hs, hs0⟩ := exists_sq_eq_neg_two_mul_ne_zero ht
   rw [← Complex.hasSum_ofReal]
   convert hasSum_hermite_generating_function ((x : ℂ) / s) (s * z) using 1
   · funext n
