@@ -201,7 +201,7 @@ namespace MeromorphicOn
 
 variable {r : ℝ}
 
-/-- **First-main-theorem comparison for the omitted value one.** If `f` is meromorphic on
+/-- **First-main-theorem comparison at the value one.** If `f` is meromorphic on
 `closedBall 0 r` (`0 < r`) with a zero at the centre, then
 `|T(r, f ^ N) - T(r, 1 / (f ^ N - 1))| ≤ log 2`. -/
 theorem abs_discCharacteristic_pow_sub_discCharacteristic_one_div_pow_sub_one_le
