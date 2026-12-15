@@ -25,9 +25,7 @@ derivative increases from a nonnegative value.
 
 A differentiable strictly convex function on `[l, u]`, positive at both ends and negative at some
 interior point, has exactly two zeros in `(l, u)`, with negative derivative at the first and
-positive derivative at the second. A convex function below a value `m` at `x` and above it at
-`x ± ε` stays above `m` at distance at least `ε` from `x`, which gives uniform lower bounds away
-from the zeros.
+positive derivative at the second.
 
 ## Main statements
 
@@ -42,8 +40,6 @@ from the zeros.
   `Φ 0 ≤ 0`.
 * `StrictConvexOn.exists_setOf_eq_zero_eq_pair`: the two zeros of a strictly convex function that
   is positive at the ends of an interval and negative inside.
-* `ConvexOn.lt_of_le_abs_sub`: a convex function below `m` at `x` and above `m` at `x ± ε` is
-  above `m` at distance at least `ε` from `x`.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
 
@@ -171,25 +167,6 @@ theorem StrictConvexOn.exists_setOf_eq_zero_eq_pair {φ : ℝ → ℝ} {l u x : 
     rwa [slope_def_field, hp0, hq0, sub_self, zero_div] at h
   · have h := hφ.slope_lt_of_hasDerivAt hpI hqI hpq (hd q hqI).hasDerivAt
     rwa [slope_def_field, hp0, hq0, sub_self, zero_div] at h
-
-/-- A convex function on `I` which is below `m` at `x ∈ I`, and above `m` at `x - ε` and at
-`x + ε` for some `ε > 0`, is above `m` at every point of `I` at distance at least `ε` from `x`. -/
-theorem ConvexOn.lt_of_le_abs_sub {φ : ℝ → ℝ} {I : Set ℝ} {x ε m a : ℝ} (hφ : ConvexOn ℝ I φ)
-    (hx : x ∈ I) (ha : a ∈ I) (hε : 0 < ε) (hφx : φ x < m) (hl : m < φ (x - ε))
-    (hu : m < φ (x + ε)) (hax : ε ≤ |a - x|) : m < φ a := by
-  rcases le_abs'.1 hax with h | h
-  · rcases (show a ≤ x - ε by linarith).lt_or_eq with h' | rfl
-    · have hz : x - ε ∈ openSegment ℝ x a := by
-        rw [openSegment_symm, openSegment_eq_Ioo (by linarith)]
-        exact ⟨h', by linarith⟩
-      exact hl.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hl))
-    · exact hl
-  · rcases (show x + ε ≤ a by linarith).lt_or_eq with h' | rfl
-    · have hz : x + ε ∈ openSegment ℝ x a := by
-        rw [openSegment_eq_Ioo (by linarith)]
-        exact ⟨by linarith, h'⟩
-      exact hu.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hu))
-    · exact hu
 
 namespace TauCeti
 

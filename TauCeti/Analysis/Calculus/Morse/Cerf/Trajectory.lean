@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.StrictTangent
 
 /-!
@@ -167,6 +168,18 @@ private theorem exists_pos_forall_exists_pos_eventually_strictConvexOn_deriv
   exact ⟨fun y hy ↦ (hbox (hρI s hs y hy)).1.uncurry_left, hconv s hs,
     (min_le_left _ _).trans_lt hl, (min_le_right _ _).trans_lt hu⟩
 
+/-- Near `(t, x)`, where `(g t)'` vanishes to second order and `0 < (g t)'''`, there is `r > 0`
+such that for `s` close to `t` the function `g s` is `C³` on `[x - r, x + r]`, its derivative is
+strictly convex there and positive at both ends. -/
+private theorem exists_pos_eventually_strictConvexOn_deriv
+    (hg : ContDiffAt ℝ 3 (uncurry g) (t, x)) (h1 : deriv (g t) x = 0)
+    (h2 : deriv (deriv (g t)) x = 0) (h3 : 0 < deriv (deriv (deriv (g t))) x) :
+    ∃ r > 0, ∀ᶠ s in 𝓝 t, (∀ y ∈ Icc (x - r) (x + r), ContDiffAt ℝ 3 (g s) y) ∧
+      StrictConvexOn ℝ (Icc (x - r) (x + r)) (deriv (g s)) ∧
+      0 < deriv (g s) (x - r) ∧ 0 < deriv (g s) (x + r) := by
+  obtain ⟨r, hr, hev⟩ := exists_pos_forall_exists_pos_eventually_strictConvexOn_deriv hg h1 h2 h3
+  obtain ⟨m, hm, hev⟩ := hev r ⟨hr, le_rfl⟩
+  exact ⟨r, hr, hev.mono fun s ⟨hC, hconv, hl, hu⟩ ↦ ⟨hC, hconv, hm.trans hl, hm.trans hu⟩⟩
 
 /-- The conclusion of
 `TauCeti.exists_pos_eventually_setOf_deriv_eq_zero_eq_pair_and_isIntegralCurve` for one function
@@ -215,12 +228,9 @@ theorem exists_pos_eventually_setOf_deriv_eq_zero_eq_pair_and_isIntegralCurve
         Tendsto γ atBot (𝓝 p) ∧ Tendsto γ atTop (𝓝 q) ∧
         ∀ δ : ℝ → ℝ, IsIntegralCurve δ (fun _ y ↦ -∇ (g s) y) → Tendsto δ atBot (𝓝 p) →
           Tendsto δ atTop (𝓝 q) → ∃ τ, δ = fun σ ↦ γ (σ + τ) := by
-  obtain ⟨r, hr, hev⟩ := exists_pos_forall_exists_pos_eventually_strictConvexOn_deriv hg h1 h2 h3
-  obtain ⟨m, hm, hev⟩ := hev r ⟨hr, le_rfl⟩
+  obtain ⟨r, hr, hev⟩ := exists_pos_eventually_strictConvexOn_deriv hg h1 h2 h3
   refine ⟨r, hr, ?_⟩
   filter_upwards [hev] with s ⟨hC, hconv, hl, hu⟩ hneg
-  replace hl := hm.trans hl
-  replace hu := hm.trans hu
   exact exists_setOf_deriv_eq_zero_eq_pair_and_isIntegralCurve hr hC hconv hl hu hneg
 
 end Birth
@@ -277,12 +287,9 @@ theorem exists_pos_eventually_setOf_fderiv_separatedSum_eq_zero_and_isIntegralCu
             Tendsto z atBot (𝓝 (WithLp.toLp 2 (p, b))) →
             Tendsto z atTop (𝓝 (WithLp.toLp 2 (q, b))) →
             ∃ τ, z = fun σ ↦ WithLp.toLp 2 (γ (σ + τ), b) := by
-  obtain ⟨r, hr, hev⟩ := exists_pos_forall_exists_pos_eventually_strictConvexOn_deriv hg h1 h2 h3
-  obtain ⟨m, hm, hev⟩ := hev r ⟨hr, le_rfl⟩
+  obtain ⟨r, hr, hev⟩ := exists_pos_eventually_strictConvexOn_deriv hg h1 h2 h3
   refine ⟨r, hr, ?_⟩
   filter_upwards [hev] with s ⟨hC, hconv, hl, hu⟩ hneg
-  replace hl := hm.trans hl
-  replace hu := hm.trans hu
   obtain ⟨p, q, hp, hq, hset, hdp, hdq, -, γ, hγ, hmem, hbot, htop, huniq⟩ :=
     exists_setOf_deriv_eq_zero_eq_pair_and_isIntegralCurve hr hC hconv hl hu hneg
   have hdiff (a : ℝ) (ha : a ∈ Ioo (x - r) (x + r)) : DifferentiableAt ℝ (g s) a :=
@@ -345,12 +352,9 @@ theorem exists_pos_eventually_morseIndex_separatedSum_toLp [FiniteDimensional �
       ∀ b, ContDiffAt ℝ 2 Q b →
         morseIndex (separatedSum (g s) Q) (WithLp.toLp 2 (p, b)) = morseIndex Q b + 1 ∧
           morseIndex (separatedSum (g s) Q) (WithLp.toLp 2 (q, b)) = morseIndex Q b := by
-  obtain ⟨r, hr, hev⟩ := exists_pos_forall_exists_pos_eventually_strictConvexOn_deriv hg h1 h2 h3
-  obtain ⟨m, hm, hev⟩ := hev r ⟨hr, le_rfl⟩
+  obtain ⟨r, hr, hev⟩ := exists_pos_eventually_strictConvexOn_deriv hg h1 h2 h3
   refine ⟨r, hr, ?_⟩
   filter_upwards [hev] with s ⟨hC, hconv, hl, hu⟩ hneg
-  replace hl := hm.trans hl
-  replace hu := hm.trans hu
   obtain ⟨p, q, hp, hq, hset, hdp, hdq, -⟩ :=
     exists_setOf_deriv_eq_zero_eq_pair_and_isIntegralCurve hr hC hconv hl hu hneg
   have hC2 (a : ℝ) (ha : a ∈ Ioo (x - r) (x + r)) : ContDiffAt ℝ 2 (g s) a :=

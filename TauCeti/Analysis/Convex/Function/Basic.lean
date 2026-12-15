@@ -25,7 +25,9 @@ inequality.
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
-(`ConvexOn.sub_le_sub_of_le`).
+(`ConvexOn.sub_le_sub_of_le`). A convex function of one variable below a value `m` at `x` and
+above it at `x ± ε` stays above `m` at distance at least `ε` from `x`
+(`ConvexOn.lt_of_le_abs_sub`).
 
 A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_le`), and its
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
@@ -107,6 +109,26 @@ theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
     _ = slope f t (t + c) := slope_comm f (t + c) t
   simp only [slope_def_field, add_sub_cancel_left] at key
   exact (div_le_div_iff_of_pos_right hc).1 key
+
+/-- A convex function on `I` which is below `m` at `x ∈ I`, and above `m` at `x - ε` and at
+`x + ε` for some `ε > 0`, is above `m` at every point of `I` at distance at least `ε` from `x`. -/
+theorem ConvexOn.lt_of_le_abs_sub {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {φ : 𝕜 → 𝕜} {I : Set 𝕜} {x ε m a : 𝕜} (hφ : ConvexOn 𝕜 I φ)
+    (hx : x ∈ I) (ha : a ∈ I) (hε : 0 < ε) (hφx : φ x < m) (hl : m < φ (x - ε))
+    (hu : m < φ (x + ε)) (hax : ε ≤ |a - x|) : m < φ a := by
+  rcases le_abs'.1 hax with h | h
+  · rcases (show a ≤ x - ε by linarith).lt_or_eq with h' | rfl
+    · have hz : x - ε ∈ openSegment 𝕜 x a := by
+        rw [openSegment_symm, openSegment_eq_Ioo (by linarith)]
+        exact ⟨h', by linarith⟩
+      exact hl.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hl))
+    · exact hl
+  · rcases (show x + ε ≤ a by linarith).lt_or_eq with h' | rfl
+    · have hz : x + ε ∈ openSegment 𝕜 x a := by
+        rw [openSegment_eq_Ioo (by linarith)]
+        exact ⟨by linarith, h'⟩
+      exact hu.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hu))
+    · exact hu
 
 /-- A convex function at the midpoint of two points of its domain is at most the midpoint of its
 values there. -/
