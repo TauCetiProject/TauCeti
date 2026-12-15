@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.Compactness.Compact
 import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Normed.Group.Bounded
-import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 
 /-!
 # Differentiability on compact sets
@@ -70,24 +69,11 @@ theorem TauCeti.exists_shell_contDiffAt_of_sphere {E F : Type*} [NormedAddCommGr
     {k : WithTop ℕ∞} (hk : k ≠ (⊤ : ℕ∞)) {f : E → F} {r : ℝ} (hr : 0 < r)
     (hf : ∀ x ∈ Metric.sphere (0 : E) r, ContDiffAt ℝ k f x) :
     ∃ δ > 0, δ ≤ r / 2 ∧ ∀ x, r - δ ≤ ‖x‖ → ‖x‖ ≤ r + δ → ContDiffAt ℝ k f x := by
-  have hU : IsOpen {x : E | ContDiffAt ℝ k f x} :=
-    isOpen_iff_mem_nhds.2 fun x hx ↦ hx.eventually hk
-  obtain ⟨δ₀, hδ₀, hthick⟩ := (isCompact_sphere (0 : E) r).exists_thickening_subset_open hU hf
-  refine ⟨min (δ₀ / 2) (r / 2), lt_min (by positivity) (by positivity), min_le_right _ _,
-    fun x h1 h2 ↦ ?_⟩
-  have hδr : min (δ₀ / 2) (r / 2) ≤ r / 2 := min_le_right _ _
-  have hx0 : 0 < ‖x‖ := by linarith
-  let y : E := (r / ‖x‖) • x
-  have hy : y ∈ Metric.sphere (0 : E) r := by
-    rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (by positivity),
-      div_mul_cancel₀ _ hx0.ne']
-  have hxy : dist x y < δ₀ := by
-    have hsub : x - y = (1 - r / ‖x‖) • x := by simp [y, sub_smul]
-    have hprod : |1 - r / ‖x‖| * ‖x‖ = |‖x‖ - r| := by
-      calc |1 - r / ‖x‖| * ‖x‖ = |1 - r / ‖x‖| * |‖x‖| := by rw [abs_of_pos hx0]
-        _ = |(1 - r / ‖x‖) * ‖x‖| := (abs_mul _ _).symm
-        _ = |‖x‖ - r| := by rw [sub_mul, one_mul, div_mul_cancel₀ _ hx0.ne']
-    rw [dist_eq_norm, hsub, norm_smul, Real.norm_eq_abs, hprod, abs_lt]
-    have : min (δ₀ / 2) (r / 2) < δ₀ := (min_le_left _ _).trans_lt (half_lt_self hδ₀)
-    constructor <;> linarith
-  exact hthick (Metric.mem_thickening_iff.2 ⟨y, hy, hxy⟩)
+  have hfib := (isClosedMap_dist (0 : E)).eventually_nhds_fiber r fun x hx ↦
+    (hf x (by simpa [dist_comm] using hx)).eventually hk
+  obtain ⟨δ₀, hδ₀, hshell⟩ := Metric.nhds_basis_closedBall.eventually_iff.1 hfib
+  refine ⟨min δ₀ (r / 2), lt_min hδ₀ (half_pos hr), min_le_right _ _, fun x h1 h2 ↦ ?_⟩
+  have hmem : ‖x‖ ∈ Metric.closedBall r δ₀ := by
+    rw [Real.closedBall_eq_Icc]
+    exact ⟨by linarith [min_le_left δ₀ (r / 2)], by linarith [min_le_left δ₀ (r / 2)]⟩
+  exact hshell hmem x (by simp)

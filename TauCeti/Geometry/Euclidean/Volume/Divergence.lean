@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Geometry.Euclidean.Volume.Polar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The divergence theorem on spherical shells
@@ -107,9 +108,7 @@ private lemma integral_divergence_ball_sdiff_closedBall_of_contDiffAt_closedBall
         |>.continuousAt.comp ((hW x hx).fderiv_right (m := 0) (by norm_num)).continuousAt
         ).continuousWithinAt).mono_set ball_subset_closedBall
   have hae : (ball c₂ r₂ \ closedBall c₁ r₁ : Set E) =ᵐ[volume] ball c₂ r₂ \ ball c₁ r₁ :=
-    ae_eq_set_sdiff .rfl <| by
-      rw [← closedBall_sdiff_sphere]
-      exact (sdiff_null_ae_eq_self (Measure.addHaar_sphere volume c₁ r₁)).symm
+    ae_eq_set_sdiff .rfl (Measure.addHaar_closedBall_ae_eq_ball volume c₁ r₁)
   rw [setIntegral_congr_set hae,
     setIntegral_sdiff measurableSet_ball hint₂ (ball_subset_ball' hsub),
     setIntegral_ball_trace_fderiv c₂ hr₂ hW,

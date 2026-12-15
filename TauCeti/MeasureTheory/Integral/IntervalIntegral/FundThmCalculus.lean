@@ -201,19 +201,12 @@ theorem eq_zero_of_continuousOn_of_setIntegral_Ioo_eq_zero {E : Type*} [NormedAd
     (hf : ContinuousOn f (Set.Icc (r - δ) (r + δ)))
     (hzero : ∀ r₁ r₂, r - δ < r₁ → r₁ ≤ r₂ → r₂ < r + δ → ∫ s in Set.Ioo r₁ r₂, f s = 0) :
     f r = 0 := by
-  have hnhds : Set.Icc (r - δ) (r + δ) ∈ nhds r := Icc_mem_nhds (by linarith) (by linarith)
-  have hint : IntervalIntegrable f MeasureTheory.volume r r := IntervalIntegrable.refl
-  have hderiv : HasDerivAt (fun x ↦ ∫ s in r..x, f s) (f r) r :=
-    intervalIntegral.integral_hasDerivAt_right hint
-      ((hf.mono Set.Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo r
-        ⟨by linarith, by linarith⟩) (hf.continuousAt hnhds)
-  have hconst : (fun x ↦ ∫ s in r..x, f s) =ᶠ[nhds r] fun _ ↦ 0 := by
-    filter_upwards [Ioo_mem_nhds (by linarith : r - δ < r) (by linarith : r < r + δ)] with x hx
-    rcases le_total r x with hrx | hxr
-    · rw [intervalIntegral.integral_of_le hrx, MeasureTheory.integral_Ioc_eq_integral_Ioo]
-      exact hzero r x (by linarith) hrx hx.2
-    · rw [intervalIntegral.integral_symm, intervalIntegral.integral_of_le hxr,
-        MeasureTheory.integral_Ioc_eq_integral_Ioo, hzero x r hx.1 hxr (by linarith), neg_zero]
-  exact hderiv.unique ((hasDerivAt_const r (0 : E)).congr_of_eventuallyEq hconst)
+  have hderiv : HasDerivAt (fun _ : ℝ ↦ (0 : E)) (f r) r :=
+    (hf.mono (Icc_subset_Icc_left (show r - δ ≤ r - δ / 2 by linarith)))
+      |>.hasDerivAt_of_eq_add_integral ⟨by linarith, by linarith⟩ fun t ht ↦ by
+        rw [_root_.intervalIntegral.integral_of_le ht.1.le,
+          MeasureTheory.integral_Ioc_eq_integral_Ioo,
+          hzero (r - δ / 2) t (by linarith) ht.1.le ht.2, add_zero]
+  exact hderiv.unique (hasDerivAt_const r (0 : E))
 
 end TauCeti

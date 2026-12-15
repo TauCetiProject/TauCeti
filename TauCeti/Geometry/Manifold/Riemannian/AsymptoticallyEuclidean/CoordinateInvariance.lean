@@ -46,8 +46,8 @@ translation, and `e = O₂(|x| ^ (1 - t + ε))` for every `ε > 0`. Writing `ψ 
 
 Passing to a smooth Riemannian manifold `M` with its Riemannian distance (`IsRiemannianManifold`),
 if two asymptotically Euclidean ends `φ₁` and `φ₂` satisfy `φ₁ x ∈ φ₂ '' (closedBall 0 R₂)ᶜ`
-for large `‖x‖`, then the transition map `ψ = φ₂⁻¹ ∘ φ₁` satisfies `‖ψ x‖ / ‖x‖ → 1` by
-`TauCeti.IsAsymptoticallyEuclideanEnd.tendsto_dist_div_norm`, yielding both the manifold form of
+for large `‖x‖`, then the transition map `ψ = φ₂⁻¹ ∘ φ₁` satisfies `‖ψ x‖ ~ ‖x‖` by
+`TauCeti.IsAsymptoticallyEuclideanEnd.isLittleO_dist_sub_norm`, yielding both the manifold form of
 Lee–Parker Theorem 9.5
 (`TauCeti.IsAsymptoticallyEuclideanEnd.exists_forall_isSymbolAtInfinity_sub_comp_symm`) and
 coordinate invariance of the ADM mass
@@ -343,8 +343,7 @@ theorem tendsto_normalizedCoordinateFlux_of_pullback {t m : ℝ}
   obtain ⟨A, hA⟩ := exists_isSymbolAtInfinity_sub_of_pullback
     (by rw [finrank_euclideanSpace_fin]; omega) ht (isSymbolAlong_toEuclideanCLM_sub_one hg₁)
     ((isSymbolAlong_toEuclideanCLM_sub_one hg₂).of_le one_le_two)
-    (hg₂s.mono fun y hy ↦ (Matrix.isSelfAdjoint_toEuclideanCLM_iff (g₂ y)).2 (by
-      ext i j; exact hy j i))
+    (hg₂s.mono fun y hy ↦ IsSelfAdjoint.map Matrix.toEuclideanCLM (by ext i j; exact hy j i))
     hψ hψx (hpull.mono fun x hx u v ↦ Matrix.inner_toEuclideanCLM_eq_of_pullback
       (fun i j ↦ (congrFun (congrFun hx i) j).trans (coordinatePullback_apply _ _ x i j)) u v)
   obtain ⟨c, hc⟩ := hA (min (t / 2) ((2 * t + 2 - n) / 3)) (lt_min (by linarith) (by linarith))
@@ -453,22 +452,13 @@ private lemma transition_contDiffAt_and_isBigO {t R₁ R₂ : ℝ}
     exact hnot ⟨ψ x, ⟨hxR, mem_closedBall_zero_iff.2 hlt.le⟩, hxφ⟩
   have hψx : (fun x ↦ x) =O[cobounded _] ψ := by
     obtain ⟨p, -⟩ := h₁.nonempty_image
-    have hd₁ := h₁.tendsto_dist_div_norm ht p
-    have hd₂ := (h₂.tendsto_dist_div_norm ht p).comp hψlim
-    have hrat : Tendsto (fun x ↦ ‖x‖ / ‖ψ x‖) (cobounded _) (𝓝 1) := by
-      have hdiv := hd₂.div hd₁ one_ne_zero
-      rw [div_one] at hdiv
-      refine hdiv.congr' ?_
-      filter_upwards [hmem, hd₁.eventually (lt_mem_nhds one_pos),
-        tendsto_norm_cobounded_atTop.eventually_gt_atTop 0] with x ⟨_, hxφ⟩ hd1pos hx0
-      have hdp : dist p (φ₁ x) ≠ 0 := by
-        intro h0; rw [h0, zero_div] at hd1pos; exact lt_irrefl 0 hd1pos
-      simp only [Pi.div_apply, Function.comp_apply, hxφ]
-      field_simp [hdp, hx0.ne']
-    refine IsBigO.of_bound 2 ?_
-    filter_upwards [hrat.eventually (gt_mem_nhds (by norm_num : (1 : ℝ) < 2)),
-      (tendsto_norm_cobounded_atTop.comp hψlim).eventually_gt_atTop 0] with x hx2 hψ0
-    exact (div_le_iff₀ hψ0).1 hx2.le
+    have h1 : (fun x ↦ dist p (φ₁ x)) ~[cobounded _] fun x ↦ ‖x‖ :=
+      h₁.isLittleO_dist_sub_norm ht p
+    have h2 : (fun x ↦ dist p (φ₂ (ψ x))) ~[cobounded _] fun x ↦ ‖ψ x‖ :=
+      IsEquivalent.comp_tendsto (h₂.isLittleO_dist_sub_norm ht p) hψlim
+    have h2' : (fun x ↦ dist p (φ₁ x)) ~[cobounded _] fun x ↦ ‖ψ x‖ :=
+      h2.congr_left (hmem.mono fun x hx ↦ by simp [hx.2])
+    exact (h1.symm.trans h2').isBigO.of_norm_left.of_norm_right
   have hψsmooth : ∀ᶠ x in cobounded _, ContDiffAt ℝ 2 ψ x := by
     filter_upwards [hsub, eventually_cobounded_le_norm (R₁ + 1)] with x hx hxR
     have hxR₁ : x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₁)ᶜ := by
@@ -550,9 +540,9 @@ theorem exists_forall_isSymbolAtInfinity_sub_comp_symm {t R₁ R₂ : ℝ}
       h₁.isSymbolAtInfinity_pullbackMetricCoeff_sub_one).of_le one_le_two)
     ((isSymbolAlong_toEuclideanCLM_sub_one
       h₂.isSymbolAtInfinity_pullbackMetricCoeff_sub_one).of_le one_le_two)
-    (Eventually.of_forall fun y ↦ (Matrix.isSelfAdjoint_toEuclideanCLM_iff _).2 (by
+    (Eventually.of_forall fun y ↦ IsSelfAdjoint.map Matrix.toEuclideanCLM (by
       ext i j
-      simp [Matrix.conjTranspose_apply, pullbackMetricCoeff_apply, real_inner_comm]))
+      simp [pullbackMetricCoeff_apply, real_inner_comm]))
     hψ hψx (hpull.mono fun x hx u v ↦ Matrix.inner_toEuclideanCLM_eq_of_pullback
       (fun i j ↦ (congrFun (congrFun hx i) j).trans (coordinatePullback_apply _ _ x i j)) u v)
 

@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -410,19 +411,6 @@ theorem IsSymbolAtInfinity.tendsto_id_add_cobounded {k : ℕ} {σ : ℝ} {e : E 
     Tendsto (fun x ↦ x + e x) (cobounded E) (cobounded E) :=
   tendsto_cobounded_of_isBigO_id (he.isTheta_norm_id_add hσ1).2.of_norm_left.of_norm_right
 
-/-- Power bound on `[a / 2, 3 / 2 * a]` for `0 < a` and any real exponent `p`. -/
-private lemma rpow_le_max_mul_rpow {a b p : ℝ} (ha : 0 < a) (hlo : a / 2 ≤ b)
-    (hhi : b ≤ 3 / 2 * a) :
-    b ^ p ≤ max ((1 / 2 : ℝ) ^ p) ((3 / 2 : ℝ) ^ p) * a ^ p := by
-  have hb : 0 < b := by linarith
-  rcases le_total p 0 with hle | hge
-  · calc b ^ p ≤ (1 / 2 * a) ^ p := Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) hle
-      _ = (1 / 2 : ℝ) ^ p * a ^ p := Real.mul_rpow (by positivity) ha.le
-      _ ≤ _ := by gcongr; exact le_max_left _ _
-  · calc b ^ p ≤ (3 / 2 * a) ^ p := Real.rpow_le_rpow hb.le hhi hge
-      _ = (3 / 2 : ℝ) ^ p * a ^ p := Real.mul_rpow (by positivity) ha.le
-      _ ≤ _ := by gcongr; exact le_max_right _ _
-
 /-- Mean-value bound on `fderiv ℝ f (x + e x) - fderiv ℝ f x` for a symbol `f - c = O₂(‖x‖ ^ ℓ)`
 and a perturbation `e = O_k(‖x‖ ^ σ)` with `σ < 1`. -/
 theorem IsSymbolAtInfinity.isBigO_fderiv_id_add_sub_fderiv {k : ℕ} {ℓ σ : ℝ} {c : F} {f : E → F}
@@ -469,8 +457,8 @@ theorem IsSymbolAtInfinity.isBigO_fderiv_id_add_sub_fderiv {k : ℕ} {ℓ σ : �
     rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg y) _)] at hbd
     calc ‖fderiv ℝ (fderiv ℝ f) y‖ ≤ C₂ * ‖y‖ ^ (ℓ - 2) := hbd
       _ ≤ |C₂| * (K * ‖x‖ ^ (ℓ - 2)) := mul_le_mul (le_abs_self C₂)
-          (rpow_le_max_mul_rpow hx0 hylow hyhi) (Real.rpow_nonneg (norm_nonneg y) _)
-          (abs_nonneg C₂)
+          (Real.rpow_le_max_mul_rpow (a := 1 / 2) (by norm_num) hx0.le (by linarith) hyhi (ℓ - 2))
+          (Real.rpow_nonneg (norm_nonneg y) _) (abs_nonneg C₂)
       _ = |C₂| * K * ‖x‖ ^ (ℓ - 2) := by ring
 
 /-- For a symbol `f - c = O₂(‖x‖ ^ ℓ)` and a perturbation `e = O_{k+1}(‖x‖ ^ σ)` with `σ < 1`, the

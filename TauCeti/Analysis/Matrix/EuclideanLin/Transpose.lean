@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -25,8 +24,6 @@ product as `Lᴴ`: `⟪a, L u⟫ = ⟪Lᴴ a, u⟫`. For a real matrix `Lᴴ = L
 * `Matrix.adjoint_toEuclideanLin_eq_toEuclideanLin_transpose`: the adjoint of the map of a real
   matrix `L` is the map of `Lᵀ`.
 * `Matrix.norm_toEuclideanLin_sq_sub_norm_sq`: `‖L u‖² - ‖u‖² = re ⟪(Lᴴ * L - 1) u, u⟫`.
-* `Matrix.isSelfAdjoint_toEuclideanCLM_iff`: `toEuclideanCLM M` is self-adjoint iff `M` is
-  Hermitian.
 * `Matrix.inner_toEuclideanCLM_eq_of_pullback`: coordinate pullback of a matrix corresponds to
   pulling back the bilinear form `⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫`.
 -/
@@ -69,12 +66,6 @@ theorem norm_toEuclideanLin_sq_sub_norm_sq (L : Matrix m n 𝕜) (u : EuclideanS
   simp only [toLpLin_one, LinearMap.id_apply, Matrix.mul_one, inner_self_eq_norm_sq] at h
   rw [map_sub, LinearMap.sub_apply, inner_sub_left, map_sub, toLpLin_one,
     LinearMap.id_apply, inner_self_eq_norm_sq, h, inner_re_symm]
-
-/-- `Matrix.toEuclideanCLM M` is self-adjoint if and only if `M` is Hermitian. -/
-theorem isSelfAdjoint_toEuclideanCLM_iff (M : Matrix n n 𝕜) :
-    IsSelfAdjoint (toEuclideanCLM (𝕜 := 𝕜) M) ↔ M.IsHermitian := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric, coe_toEuclideanCLM_eq_toEuclideanLin,
-    isSymmetric_toEuclideanLin_iff]
 
 /-- If `M₁ i j = ∑ k, ∑ l, M₂ k l * L (eᵢ) k * L (eⱼ) l`, then
 `⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫` for all vectors `u, v : EuclideanSpace ℝ n`. -/

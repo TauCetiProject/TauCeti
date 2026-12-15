@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
@@ -79,13 +80,6 @@ private lemma inner_antisymmFluxField_self
     fderiv ℝ (fun y ↦ ξ y j) x (EuclideanSpace.single i 1) -
       fderiv ℝ (fun y ↦ ξ y i) x (EuclideanSpace.single j 1)
   have hskew (i j : Fin n) : w j i = -w i j := by simp [w]
-  have hsum : ∑ i, ∑ j, w i j * x j * x i = -∑ i, ∑ j, w i j * x j * x i := by
-    calc ∑ i, ∑ j, w i j * x j * x i
-        = ∑ j, ∑ i, w i j * x j * x i := Finset.sum_comm
-      _ = ∑ j, ∑ i, -(w j i * x i * x j) :=
-          Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by
-            rw [hskew i j]; ring
-      _ = -∑ j, ∑ i, w j i * x i * x j := by simp [Finset.sum_neg_distrib]
   have hinner : ⟪antisymmFluxField ξ x, x⟫_ℝ = ∑ i, ∑ j, w i j * x j * x i := by
     rw [PiLp.inner_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -93,7 +87,9 @@ private lemma inner_antisymmFluxField_self
     simp only [RCLike.re_to_real, RCLike.inner_apply, conj_trivial, antisymmFluxField_apply,
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by dsimp only [w]; ring
-  linarith
+  rw [hinner]
+  refine Finset.sum_sum_eq_zero_of_diag _ (fun i _ ↦ by simp [w]) fun i _ j _ _ ↦ ?_
+  rw [hskew i j]; ring
 
 private lemma contDiffAt_antisymmFluxField
     {ξ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
