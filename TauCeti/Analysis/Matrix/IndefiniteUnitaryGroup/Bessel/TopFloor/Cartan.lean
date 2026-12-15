@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.W
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # The Cartan decomposition of the top floor of the split unitary group over `ℂ`
@@ -38,6 +39,8 @@ The boosts are the radial part of the Cartan decomposition of the group `H_ϱ` o
 * `TauCeti.splitBoost_mulVec_single_z`: `b(a) z = s x_{k₀} - a z`.
 * `TauCeti.frameGram_splitBoost_last_last`: `h(z, b(a) z) = a`.
 * `TauCeti.floorChart_top`, `TauCeti.floorChart_of_lt`: the chart on the floors `l ≤ ϱ`.
+* `TauCeti.continuousOn_floorChart`, `TauCeti.injOn_floorChart_top`,
+  `TauCeti.injective_floorChart_of_lt`: continuity on `ℂ \ {0}` and injectivity of the floor chart.
 * `TauCeti.frameGram_floorChart_top_last_last`: `h(z, w_ϱ(c) z) = c` for `1 ≤ |c|`.
 * `TauCeti.one_le_norm_frameGram_of_mem_floorFixingSubgroup`: `1 ≤ |h(z, σ z)|` for `σ ∈ H_ϱ`.
 * `TauCeti.exists_eq_splitInclusion_mul_floorChart_mul`: the Cartan decomposition: every
@@ -62,7 +65,7 @@ decomposition holds without the hypothesis `1 < |c|` there, since `1 ≤ |c|` fo
 
 public section
 
-open Matrix ComplexConjugate
+open Matrix ComplexConjugate Topology
 
 namespace TauCeti
 
@@ -195,6 +198,82 @@ theorem frameGram_floorChart_top_last_last (k₀ : κ) {c : ℂ} (hc : 1 ≤ ‖
     frameGram (middleGram 1) ((floorChart ϱ k₀ ϱ c : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) (Fin.last ϱ) (Fin.last ϱ) = c := by
   rw [floorChart_top_of_one_le k₀ hc, frameGram_splitBoost_last_last]
+
+private theorem floorChart_of_lt_entry (ϱ : ℕ) (k₀ : κ) {l : ℕ} (hlt : l < ϱ)
+    {c : ℂ} (hc : c ≠ 0) (i j : BesselIndex ϱ κ) :
+    ((floorChart ϱ k₀ l c : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j =
+      if j = .inl ⟨l, hlt⟩ then if i = .inr (.inr ⟨l, hlt⟩) then c else 0
+      else if j = .inr (.inr ⟨l, hlt⟩) then if i = .inl ⟨l, hlt⟩ then (star c)⁻¹ else 0
+      else (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j := by
+  set a : Fin ϱ := ⟨l, hlt⟩
+  rw [floorChart_of_lt k₀ hlt hc]
+  have hcol (k : BesselIndex ϱ κ) :
+      ((floorWeylElement (middleGram (κ := κ) (1 : ℂ)) a (Units.mk0 c hc) :
+        GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i k =
+      (((floorWeylElement (middleGram (κ := κ) (1 : ℂ)) a (Units.mk0 c hc) :
+        GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *ᵥ
+        Pi.single k 1) i := by
+    rw [mulVec_single_one, col_apply]
+  by_cases hj1 : j = .inl a
+  · subst hj1; rw [hcol, floorWeylElement_mulVec_single_inl]; simp [Pi.single_apply]
+  · by_cases hj2 : j = .inr (.inr a)
+    · subst hj2; rw [hcol, floorWeylElement_mulVec_single_eStar]; simp [hj1, Pi.single_apply]
+    · rw [hcol, floorWeylElement_mulVec_single_of_ne a _ hj1 hj2]
+      simp [hj1, hj2, Pi.single_apply, Matrix.one_apply]
+
+/-- The floor chart `c ↦ floorChart ϱ k₀ l c` is continuous on `ℂ \ {0}`. -/
+theorem continuousOn_floorChart (ϱ : ℕ) (k₀ : κ) (l : ℕ) :
+    ContinuousOn (floorChart ϱ k₀ l) {0}ᶜ := by
+  have hind : IsInducing fun (u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) ↦
+      ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
+    Matrix.unitaryGroupOf.isInducing_val (isUnit_splitGram ϱ (isUnit_middleGram isUnit_one))
+  rw [hind.continuousOn_iff, continuousOn_iff_continuous_domRestrict]
+  rcases lt_trichotomy ϱ l with hgt | rfl | hlt
+  · exact (continuous_const (y := 1)).congr fun c ↦ by simp [floorChart_of_gt k₀ c.val hgt]
+  · have hdiv : Continuous fun c : ({0}ᶜ : Set ℂ) ↦ c.val / ((min 1 ‖c.val‖ : ℝ) : ℂ) :=
+      continuous_subtypeVal.div
+        (Complex.continuous_ofReal.comp
+          (continuous_const.min (continuous_norm.comp continuous_subtypeVal)))
+        fun c ↦ Complex.ofReal_ne_zero.2 (ne_of_gt (lt_min zero_lt_one (norm_pos_iff.2 c.property)))
+    exact ((continuous_splitBoostMatrix ϱ k₀).comp hdiv).congr fun c ↦ by
+      simp [floorChart_top k₀ c.property]
+  · refine continuous_matrix fun i j ↦ ?_
+    have hfun : (fun c : ({0}ᶜ : Set ℂ) ↦
+          (({0}ᶜ : Set ℂ).domRestrict
+            ((fun u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) ↦
+              ((u : GL (BesselIndex ϱ κ) ℂ) :
+                Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) ∘ floorChart ϱ k₀ l) c) i j) =
+        fun c ↦ if j = .inl ⟨l, hlt⟩ then if i = .inr (.inr ⟨l, hlt⟩) then c.val else 0
+          else if j = .inr (.inr ⟨l, hlt⟩) then if i = .inl ⟨l, hlt⟩ then (star c.val)⁻¹ else 0
+          else (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j :=
+      funext fun c ↦ by
+        simpa only [Set.domRestrict_apply, Function.comp_apply] using
+          floorChart_of_lt_entry ϱ k₀ hlt c.property i j
+    rw [hfun]
+    split_ifs <;> try exact continuous_const
+    · exact continuous_subtypeVal
+    · exact (continuous_star.comp continuous_subtypeVal).inv₀ fun c ↦ star_ne_zero.2 c.property
+
+/-- On `{c | 1 ≤ ‖c‖}`, the top-floor chart `floorChart ϱ k₀ ϱ` is injective. -/
+theorem injOn_floorChart_top (ϱ : ℕ) (k₀ : κ) :
+    Set.InjOn (floorChart ϱ k₀ ϱ) {c : ℂ | 1 ≤ ‖c‖} := by
+  intro c₁ hc₁ c₂ hc₂ h
+  rw [← frameGram_floorChart_top_last_last k₀ hc₁,
+    ← frameGram_floorChart_top_last_last k₀ hc₂, h]
+
+/-- For `l < ϱ`, the lower-floor chart `floorChart ϱ k₀ l` is injective on `ℂ`. -/
+theorem injective_floorChart_of_lt (ϱ : ℕ) (k₀ : κ) {l : ℕ} (hlt : l < ϱ) :
+    Function.Injective (floorChart ϱ k₀ l) := by
+  intro c₁ c₂ h
+  have hentry (c : ℂ) :
+      ((floorChart ϱ k₀ l c : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
+          (.inr (.inr ⟨l, hlt⟩)) (.inl ⟨l, hlt⟩) = c := by
+    by_cases hc : c = 0
+    · subst hc; simp
+    · simp [floorChart_of_lt_entry ϱ k₀ hlt hc]
+  rw [← hentry c₁, ← hentry c₂, h]
 
 section TopFloor
 
