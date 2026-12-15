@@ -40,7 +40,8 @@ correspondence between `K`-dominant weights with a holomorphic gap
 ## Main results
 
 * `TauCeti.DiscreteSeries.holParam_def`, `TauCeti.DiscreteSeries.holParam_apply`,
-  `TauCeti.DiscreteSeries.holParam_apply_eq_card_sub`, `TauCeti.DiscreteSeries.holParam_parity`:
+  `TauCeti.DiscreteSeries.holParam_apply_eq_card_sub`,
+  `TauCeti.DiscreteSeries.even_holParam_add_card_sub_one`:
   unfolding equations and parity of `holParam o w`.
 * `TauCeti.DiscreteSeries.injective_of_holChamber`: injectivity of any parameter strictly
   decreasing within each sign block along an injective `o` and strictly increasing across the sign
@@ -106,7 +107,8 @@ theorem holParam_apply_eq_card_sub (o : n → ℤ) (w : n → ℤ) (a : n) :
   omega
 
 /-- For any injective ordering `o`, every entry of `holParam o w` has the parity of `card n - 1`. -/
-theorem holParam_parity {o : n → ℤ} (ho : Function.Injective o) (w : n → ℤ) (a : n) :
+theorem even_holParam_add_card_sub_one {o : n → ℤ} (ho : Function.Injective o) (w : n → ℤ)
+    (a : n) :
     Even (holParam o w a + Fintype.card n - 1) := by
   have hrho := even_twoRhoOn_top_add_card_sub_one (neg_injective.comp ho) a
   have heq : holParam o w a + Fintype.card n - 1 =
@@ -180,7 +182,7 @@ theorem hasGap_holParam {ε : n → ℤˣ} {o w : n → ℤ} (ho : Function.Inje
   injective := injective_of_holChamber ho
     (fun _ _ hε hab ↦ holParam_lt_of_same_sign hw hε hab)
     (fun _ _ ha hb ↦ holParam_lt_of_hasHolGap hgap hγ_card ha hb)
-  parity := holParam_parity ho w
+  parity := even_holParam_add_card_sub_one ho w
   gap_le a b hε := by
     rcases Int.units_eq_one_neg_or_neg_one hε with ⟨ha, hb⟩ | ⟨ha, hb⟩
     · have h := le_holParam_sub_of_hasHolGap (o := o) hgap ha hb
