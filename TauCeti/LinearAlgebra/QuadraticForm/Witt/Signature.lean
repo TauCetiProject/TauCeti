@@ -245,8 +245,7 @@ theorem exists_isTotallyIsotropic_iff_sigPos_eq_sigNeg [IsRealClosed K] (hQ : Q.
       sigPos Q = sigNeg Q := by
   refine ⟨fun ⟨W, hW, hWi⟩ ↦ sigPos_eq_sigNeg_of_isTotallyIsotropic hQ hWi hW, fun h ↦ ?_⟩
   have hrank : Module.finrank K V = 2 * sigPos Q := by
-    have := RegularFormClass.sigPos_add_sigNeg_eq_rank (formClass Q hQ)
-    rw [sigPos_formClass, sigNeg_formClass, rank_formClass] at this
+    have := sigPos_add_sigNeg_of_nondegenerate Q hQ
     omega
   -- By Sylvester's law over `K`, the form is `sigPos Q` hyperbolic planes, whose Witt index is
   -- `sigPos Q`.
