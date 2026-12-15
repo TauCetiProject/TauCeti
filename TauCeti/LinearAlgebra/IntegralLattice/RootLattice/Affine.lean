@@ -580,6 +580,29 @@ theorem finiteTypeAIsometryZeroSum_apply (m : ℕ) (x : Fin m → ℚ) :
     (congrArg (typeAIsometryZeroSumLattice m)
       (Isometry.ofEq_apply (DynkinType.rootLattice_A m (A m).isSimplyLaced_finiteType) x))
 
+/-- The negated affine type-A quotient followed by the zero-sum isometry sends affine node
+`i.succ` to the simple root `eᵢ - eᵢ₊₁`. -/
+theorem negRadicalQuotientIsometry_trans_finiteTypeAIsometryZeroSum_mk_single {m : ℕ}
+    (ht : (A m).Valid) (i : Fin m) :
+    ((negRadicalQuotientIsometry ht).trans ((finiteTypeAIsometryZeroSum m).smul (-1)))
+      (Submodule.Quotient.mk (Pi.single i.succ 1)) = zeroSumSimpleRoot m i := by
+  have hnode : (A m).bourbakiNode i = i.succ := congrFun (bourbakiNode_A m) i
+  have hroot := (congrArg (fun j ↦ negRadicalQuotientIsometry ht
+    (Submodule.Quotient.mk (Pi.single j 1))) hnode.symm).trans
+      (negRadicalQuotientIsometry_mk_single_bourbakiNode ht i)
+  have hsingle : (Pi.single i 1 : Fin m → ℚ) = typeASimpleRoot m i := by
+    ext j
+    simp [Pi.single_apply]
+  rw [Isometry.trans_apply, Isometry.smul_apply]
+  calc
+    _ = (finiteTypeAIsometryZeroSum m (Pi.single i 1) : Fin (m + 1) → ℚ) :=
+      congrArg (fun x ↦ (finiteTypeAIsometryZeroSum m x : Fin (m + 1) → ℚ)) hroot
+    _ = (typeAIsometryZeroSumLattice m (Pi.single i 1) : Fin (m + 1) → ℚ) :=
+      congrArg Subtype.val (finiteTypeAIsometryZeroSum_apply m _)
+    _ = zeroSumSimpleRoot m i :=
+      (congrArg (fun x ↦ (typeAIsometryZeroSumLattice m x : Fin (m + 1) → ℚ)) hsingle).trans
+        (typeAIsometryZeroSumLattice_typeASimpleRoot m i)
+
 /-! ### Examples
 
 The fibre types `Iₙ₊₁` have the affine type `A n` (with `III` also of type `A 1` and `IV` of

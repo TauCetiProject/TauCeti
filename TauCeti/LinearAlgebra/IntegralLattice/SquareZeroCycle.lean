@@ -415,7 +415,7 @@ private noncomputable def affineIsometry {m : ℕ} (C : SquareZeroCycle L (m + 1
       integralForm_restrictCarrierEquiv, C.integralForm_comp]
     -- Only the pairings on the cycle basis need comparing with the Cartan entries.
     refine Eq.trans ?_ (congrFun (congrFun hneg i) j).symm
-    -- `Fin (A m).nodes` is definitionally `Fin (m + 1)`.
+    -- Specialize `Matrix.neg_apply` to the cycle basis indices before rewriting.
     have hcart : (-(AffineDynkinType.A m).cartanMatrix) i j =
         -((AffineDynkinType.A m).cartanMatrix i j) := Matrix.neg_apply _ i j
     rw [hcart, AffineDynkinType.cartanMatrix_A_apply_finEquiv hm]
@@ -479,11 +479,7 @@ private theorem radical_restrict_spanSubmodule :
       fun _ ↦ (1 : ℚ) := by
     rw [← coe_restrictCarrierEquiv_apply, ← hsum, Submodule.coe_sum, map_sum]
     simp only [affineIsometry_apply_basis]
-    -- `Fin (A m).nodes` is definitionally `Fin (m + 1)`; expose the pointwise sum on `Fin (m + 1)`.
-    change (∑ j : Fin (m + 1), (Pi.single j (1 : ℚ) : Fin (m + 1) → ℚ)) = fun _ ↦ 1
-    ext i
-    rw [Finset.sum_apply]
-    exact Fintype.sum_pi_single i (fun _ ↦ (1 : ℚ))
+    exact funext fun i ↦ (Finset.sum_apply _ _ _).trans (Fintype.sum_pi_single i fun _ ↦ (1 : ℚ))
   apply (Submodule.map_injective_of_injective (C.affineIsometry hmpos).toLinearEquiv.injective)
   rw [(C.affineIsometry hmpos).map_radical, radical_neg,
     AffineDynkinType.radical_rootLattice hvalid,
@@ -569,31 +565,8 @@ theorem cycleQuotientIsometryNegZeroSum_apply_comp (i : Fin (n - 1)) :
       rw [cycleQuotientIsometryNegZeroSum, Isometry.trans_apply]
       simp only [coe_restrictRadicalQuotientMap_apply, ← coe_restrictCarrierEquiv_apply, ← hi,
         cycleQuotientIsometryNegAffineQuotient_mk, affineIsometry_apply_basis]
-      have hnode : (Pi.single i.succ (1 : ℚ) : Fin (AffineDynkinType.A (k + 1)).nodes → ℚ) =
-          Pi.single ((AffineDynkinType.A (k + 1)).bourbakiNode i) 1 := by
-        rw [AffineDynkinType.bourbakiNode_A]
-        rfl
-      have hroot := AffineDynkinType.negRadicalQuotientIsometry_mk_single_bourbakiNode
-        (t := .A (k + 1)) (AffineDynkinType.valid_A.mpr (by omega)) i
-      have hpi : (Pi.single i (1 : ℚ) : Fin (k + 1) → ℚ) = typeASimpleRoot (k + 1) i := by
-        ext j
-        simp [Pi.single_apply]
-      -- `Fin (A (k + 1)).nodes` is definitionally `Fin (k + 1 + 1)`.
-      change ((((AffineDynkinType.A (k + 1)).negRadicalQuotientIsometry
-          (AffineDynkinType.valid_A.mpr (by omega))).trans
-          ((AffineDynkinType.finiteTypeAIsometryZeroSum (k + 1)).smul (-1)))
-          (Submodule.Quotient.mk
-            (Pi.single i.succ (1 : ℚ) : Fin (AffineDynkinType.A (k + 1)).nodes → ℚ)) :
-            Fin (k + 1 + 1) → ℚ) =
-        zeroSumSimpleRoot (k + 1 + 1 - 1) i
-      rw [hnode, Isometry.trans_apply, hroot, Isometry.smul_apply]
-      -- `Fin (A (k + 1)).finiteType.rank` is definitionally `k + 1`.
-      change (AffineDynkinType.finiteTypeAIsometryZeroSum (k + 1)
-          (Pi.single i (1 : ℚ) : Fin (k + 1) → ℚ) : Fin (k + 1 + 1) → ℚ) =
-        zeroSumSimpleRoot (k + 1 + 1 - 1) i
-      rw [AffineDynkinType.finiteTypeAIsometryZeroSum_apply, hpi,
-        typeAIsometryZeroSumLattice_typeASimpleRoot]
-      rfl
+      exact AffineDynkinType.negRadicalQuotientIsometry_trans_finiteTypeAIsometryZeroSum_mk_single
+        (AffineDynkinType.valid_A.mpr (by omega)) i
 
 /-- `Mbar` is negative definite. -/
 theorem isNegDef_cycleQuotientLattice : C.cycleQuotientLattice.IsNegDef :=
@@ -614,35 +587,32 @@ theorem discriminant_cycleQuotientLattice : C.cycleQuotientLattice.discriminant 
   have hn : 1 ≤ n := NeZero.one_le
   omega
 
+private theorem span_nullClass_submoduleOf_le_ker {W : Type*} [AddCommGroup W] [Module ℤ W]
+    {S : Submodule ℤ L} (hδ : C.nullClass ∈ S) (f : S →ₗ[ℤ] W)
+    (hf : f ⟨C.nullClass, hδ⟩ = 0) : (ℤ ∙ C.nullClass).submoduleOf S ≤ LinearMap.ker f := by
+  rw [LinearMap.submoduleOf_span_singleton_of_mem _ hδ, Submodule.span_singleton_le_iff_mem,
+    LinearMap.mem_ker]
+  exact hf
+
 /-- The kernel of `toCycleQuotient : M →ₗ[ℤ] Mbar` is the `ℤ`-span of `δ`. -/
 theorem ker_toCycleQuotient :
     LinearMap.ker C.toCycleQuotient = (ℤ ∙ C.nullClass).comap C.spanSubmodule.subtype := by
-  refine le_antisymm ?_ ?_
-  · intro x hx
-    rw [LinearMap.mem_ker, restrictRadicalQuotientMap_eq_zero_iff,
-      C.radical_restrict_spanSubmodule, Submodule.mem_span_singleton] at hx
-    obtain ⟨q, hq⟩ := hx
-    have hq' := congrArg (L.restrictMap C.spanSubmodule) hq
-    rw [L.restrictMap_tmul, one_smul, map_smul, L.restrictMap_tmul, one_smul] at hq'
-    let d : ℤ := q.den
-    have hmul : d • x.val = q.num • C.nullClass := by
-      apply L.carrier.injective_subtype
-      simp only [Submodule.coe_subtype, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ]
-      have hrat : (q : ℚ) = (q.num : ℚ) / (q.den : ℚ) := (Rat.num_div_den q).symm
-      have hd0 : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
-      conv_lhs =>
-        rw [← hq', hrat, div_eq_inv_mul, mul_smul]
-        dsimp only [d]
-        rw [Int.cast_natCast, ← mul_smul, mul_inv_cancel₀ hd0, one_smul]
-    exact C.isPrimitive_nullClass.mem_span_singleton_of_zsmul_mem
-      (Int.natCast_ne_zero.mpr q.den_nz)
-      (hmul.symm ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-  · have hmap : (ℤ ∙ (⟨C.nullClass, C.nullClass_mem_spanSubmodule⟩ : C.spanSubmodule)).map
-        C.spanSubmodule.subtype = ℤ ∙ C.nullClass := by
-      rw [Submodule.map_span, Set.image_singleton, Submodule.subtype_apply]
-    rw [← hmap, Submodule.comap_map_eq_of_injective C.spanSubmodule.injective_subtype,
-      Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-    exact C.toCycleQuotient_nullClass
+  refine le_antisymm ?_ (C.span_nullClass_submoduleOf_le_ker C.nullClass_mem_spanSubmodule
+    C.toCycleQuotient C.toCycleQuotient_nullClass)
+  intro x hx
+  rw [LinearMap.mem_ker, restrictRadicalQuotientMap_eq_zero_iff,
+    C.radical_restrict_spanSubmodule, Submodule.mem_span_singleton] at hx
+  obtain ⟨q, hq⟩ := hx
+  have hq' := congrArg (L.restrictMap C.spanSubmodule) hq
+  rw [L.restrictMap_tmul, one_smul, map_smul, L.restrictMap_tmul, one_smul] at hq'
+  have hmul : (q.den : ℤ) • x.val = q.num • C.nullClass := by
+    apply L.carrier.injective_subtype
+    simp only [Submodule.coe_subtype, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ,
+      Int.cast_natCast]
+    rw [← hq', ← mul_smul, Rat.den_mul_eq_num]
+  exact C.isPrimitive_nullClass.mem_span_singleton_of_zsmul_mem
+    (Int.natCast_ne_zero.mpr q.den_nz)
+    (hmul.symm ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
 
 private noncomputable def cycleToSaturatedIsometry :
     C.cycleQuotientLattice.form.IsometryEquiv C.saturatedCycleQuotientLattice.form :=
@@ -673,27 +643,22 @@ theorem toSaturatedCycleQuotient_nullClass :
 theorem ker_toSaturatedCycleQuotient :
     LinearMap.ker C.toSaturatedCycleQuotient =
       (ℤ ∙ C.nullClass).comap C.saturationSubmodule.subtype := by
-  refine le_antisymm ?_ ?_
-  · intro x hx
-    obtain ⟨k, hk, hkx⟩ := (C.mem_saturationSubmodule_iff x.val).mp x.property
-    have hkx' : C.toCycleQuotient ⟨k • x.val, hkx⟩ = 0 := by
-      have h0 : (C.toSaturatedCycleQuotient (k • x) : _) = 0 := by
-        simp [LinearMap.mem_ker.mp hx]
-      have heq : (C.cycleToSaturatedIsometry
-          (C.toCycleQuotient ⟨k • x.val, hkx⟩ : _) : _) =
-          (C.toSaturatedCycleQuotient (k • x) : _) :=
-        C.cycleToSaturatedIsometry_apply_toCycleQuotient ⟨k • x.val, hkx⟩
-      rw [h0] at heq
-      exact Subtype.ext (C.cycleToSaturatedIsometry.injective (by simpa using heq))
-    exact C.isPrimitive_nullClass.mem_span_singleton_of_zsmul_mem hk
-      (C.ker_toCycleQuotient.le (LinearMap.mem_ker.mpr hkx'))
-  · have hmap : (ℤ ∙ (⟨C.nullClass, C.spanSubmodule_le_saturationSubmodule
-        C.nullClass_mem_spanSubmodule⟩ : C.saturationSubmodule)).map
-        C.saturationSubmodule.subtype = ℤ ∙ C.nullClass := by
-      rw [Submodule.map_span, Set.image_singleton, Submodule.subtype_apply]
-    rw [← hmap, Submodule.comap_map_eq_of_injective C.saturationSubmodule.injective_subtype,
-      Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-    exact C.toSaturatedCycleQuotient_nullClass
+  refine le_antisymm ?_ (C.span_nullClass_submoduleOf_le_ker
+    (C.spanSubmodule_le_saturationSubmodule C.nullClass_mem_spanSubmodule)
+    C.toSaturatedCycleQuotient C.toSaturatedCycleQuotient_nullClass)
+  intro x hx
+  obtain ⟨k, hk, hkx⟩ := (C.mem_saturationSubmodule_iff x.val).mp x.property
+  have hkx' : C.toCycleQuotient ⟨k • x.val, hkx⟩ = 0 := by
+    have h0 : (C.toSaturatedCycleQuotient (k • x) : _) = 0 := by
+      simp [LinearMap.mem_ker.mp hx]
+    have heq : (C.cycleToSaturatedIsometry
+        (C.toCycleQuotient ⟨k • x.val, hkx⟩ : _) : _) =
+        (C.toSaturatedCycleQuotient (k • x) : _) :=
+      C.cycleToSaturatedIsometry_apply_toCycleQuotient ⟨k • x.val, hkx⟩
+    rw [h0] at heq
+    exact Subtype.ext (C.cycleToSaturatedIsometry.injective (by simpa using heq))
+  exact C.isPrimitive_nullClass.mem_span_singleton_of_zsmul_mem hk
+    (C.ker_toCycleQuotient.le (LinearMap.mem_ker.mpr hkx'))
 
 private theorem map_spanSubmodule_toSaturatedCycleQuotient :
     (C.spanSubmodule.submoduleOf C.saturationSubmodule).map C.toSaturatedCycleQuotient =
