@@ -13,14 +13,15 @@ import TauCeti.CategoryTheory.ObjectProperty.Equivalence
 /-!
 # Total rejective chains
 
-A chain of full additive subcategories runs strictly down from the whole category to the
-zero objects. Cosemisimplicity tests each term in its predecessor, whereas total right or
-left rejectivity tests every term in the original category.
+A chain descends strictly from the whole category to the zero objects. Its terms are full
+subcategories closed under retracts and existing finite biproducts. Each successor must be
+cosemisimple in its predecessor. Total right or left rejectivity requires every term to be
+right or left rejective in the original category.
 
-The successive approximation criteria below separate these two ambient categories.
-For total right rejectivity one can work one step at a time if the right approximations
-are monic in the original category. In particular, successive right rejectivity suffices if
-the inclusions preserve monomorphisms. The dual criterion uses epic left approximations.
+For a cosemisimple chain, total right rejectivity is equivalent to the existence of
+successive right approximations that are monic in the original category. In particular,
+successive right rejectivity suffices if the inclusions preserve monomorphisms. The dual
+criterion uses left approximations that are epic in the original category.
 All three chain conditions are invariant under additive equivalences.
 
 ## References
@@ -38,9 +39,9 @@ open CategoryTheory CategoryTheory.ObjectProperty CategoryTheory.Limits
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
   {n : ℕ}
 
-/-- A strictly descending chain from the whole category to the zero objects, with
-summand-closed additive terms and cosemisimple successive inclusions. In a preadditive
-category finite product closure expresses closure under the available finite biproducts. -/
+/-- A strictly descending chain of full subcategories from the whole category to the zero
+objects. Each term is closed under retracts and existing finite biproducts, and each
+successor is cosemisimple in its predecessor. -/
 structure IsCosemisimpleChain (P : Fin (n + 1) → ObjectProperty C) : Prop where
   /-- The initial term is the ambient category. -/
   first : P 0 = ⊤
@@ -50,7 +51,8 @@ structure IsCosemisimpleChain (P : Fin (n + 1) → ObjectProperty C) : Prop wher
   strictAnti : StrictAnti P
   /-- Each term is closed under summands, hence also under isomorphisms. -/
   retracts : ∀ i, (P i).IsStableUnderRetracts
-  /-- Each term is closed under finite sums. -/
+  /-- Each term is closed under existing finite products, hence under existing finite
+  biproducts in the preadditive category. -/
   finiteProducts : ∀ i, (P i).IsClosedUnderFiniteProducts
   /-- The quotient of each term by maps through its successor has zero radical. -/
   cosemisimple : ∀ i : Fin n, ((P i.succ).inverseImage (P i.castSucc).ι).IsCosemisimple
@@ -81,11 +83,11 @@ theorem IsTotalRightRejectiveChain.isRightRejective_inverseImage_ι
     ((P j).inverseImage (P i).ι).IsRightRejective :=
   (h.rightRejective j).inverseImage_ι (h.strictAnti.antitone hij)
 
-/-- Total right rejectivity is equivalent to the existence of successive right approximations
-that remain monic in the original category. -/
+/-- For a cosemisimple chain, total right rejectivity is equivalent to the existence of
+successive right approximations that remain monic in the original category. -/
 @[to_dual isTotalLeftRejectiveChain_iff
-  /-- Total left rejectivity is equivalent to the existence of successive left approximations
-  that remain epic in the original category. -/]
+  /-- For a cosemisimple chain, total left rejectivity is equivalent to the existence of
+  successive left approximations that remain epic in the original category. -/]
 theorem isTotalRightRejectiveChain_iff :
     IsTotalRightRejectiveChain P ↔ IsCosemisimpleChain P ∧
       ∀ (i : Fin n) (M : (P i.castSucc).FullSubcategory),
@@ -101,11 +103,11 @@ theorem isTotalRightRejectiveChain_iff :
   | succ i ih =>
     exact (ih.isRightRejective_iff_of_le (h.strictAnti Fin.castSucc_lt_succ).le).2 (ha i)
 
-/-- If the inclusions preserve monomorphisms, right rejectivity inside the preceding
-term suffices for total right rejectivity. -/
+/-- For a cosemisimple chain whose inclusions preserve monomorphisms, right rejectivity
+inside the preceding term suffices for total right rejectivity. -/
 @[to_dual IsCosemisimpleChain.isTotalLeftRejectiveChain_iff_of_preservesEpimorphisms
-  /-- If the inclusions preserve epimorphisms, left rejectivity inside the preceding
-  term suffices for total left rejectivity. -/]
+  /-- For a cosemisimple chain whose inclusions preserve epimorphisms, left rejectivity
+  inside the preceding term suffices for total left rejectivity. -/]
 theorem IsCosemisimpleChain.isTotalRightRejectiveChain_iff_of_preservesMonomorphisms
     (h : IsCosemisimpleChain P) [∀ i : Fin n, (P i.castSucc).ι.PreservesMonomorphisms] :
     IsTotalRightRejectiveChain P ↔
