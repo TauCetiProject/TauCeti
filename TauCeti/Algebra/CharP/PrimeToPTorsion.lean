@@ -77,9 +77,7 @@ theorem isPrimeToPTorsion_iff_exists_int {R : Type*} [AddGroupWithOne R] (hp : p
     have hcop : z.natAbs.Coprime p := by
       simpa only [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast] using hzp
     refine ⟨z.natAbs, hcop.symm.pos_right_of_ne_one hp, hcop, ?_⟩
-    rcases Int.natAbs_eq z with h | h
-    · rwa [h, Int.cast_natCast] at hz
-    · rwa [h, Int.cast_neg, Int.cast_natCast, neg_eq_zero] at hz
+    rwa [← nsmul_one, natAbs_nsmul_eq_zero, zsmul_one]
 
 /-- The residue characteristic `p` is invertible in a discrete coefficient semiring. -/
 theorem IsPrimeToPTorsion.isUnit_natCast {R : Type*} [Semiring R]
