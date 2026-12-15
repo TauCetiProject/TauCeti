@@ -41,6 +41,8 @@ module when `N` is finitely generated.
   degree `n`.
 * `Ideal.ReesModuleQuotient.equivAssociatedGraded I N`: the isomorphism
   `R_I(N) ⧸ I R_I(N) ≃ ⨁ₙ Iⁿ N ⧸ Iⁿ⁺¹ N`.
+* `Ideal.ReesModuleQuotient.equivAssociatedGradedₛₗ I N`: the same isomorphism, semilinear along
+  `R[It] ⧸ I R[It] ≃ gr_I R`.
 * `Ideal.ReesModuleQuotient.coeff I N n` and `Ideal.ReesModuleQuotient.of I N n`: the degree-`n`
   coefficient map to `Iⁿ N ⧸ Iⁿ⁺¹ N` and the degree-`n` inclusion from it.
 
@@ -82,6 +84,8 @@ The Rees module is used with its scalars restricted to `R`, as
 group structure needed for quotients is the one coming from `R`, while `R[It]` still acts. The
 isomorphism with the associated graded module is built from its inverse, the sum of the degree
 inclusions, so that no additive group structure on the direct sum `⨁ₙ Iⁿ N ⧸ Iⁿ⁺¹ N` is needed.
+The semilinear version uses the `RingHomInvPair` instances of a ring equivalence
+(`RingHomInvPair.of_ringEquiv`), which are local instances of this file, as elsewhere in Tau Ceti.
 The coordinate API follows the ring case `Ideal.ReesQuotient` in
 `TauCeti.RingTheory.ReesAlgebra.AssociatedGraded`.
 
@@ -530,24 +534,34 @@ theorem sum_of_coeff_quotientMk (f : (I.stableFiltration N).submodule.restrictSc
   conv_rhs => rw [← Filtration.sum_single_coeff f]
   exact (map_sum (Submodule.mkQ _) _ _).symm
 
-variable (I N) in
-/-- The inverse isomorphism, as a map semilinear along `gr_I R ≃ R[It] ⧸ I R[It]`. -/
-private noncomputable def symmSemilinear :
-    (I.stableFiltration N).AssociatedGraded →ₛₗ[
-      ((ReesQuotient.equivAssociatedGraded I).symm.toRingEquiv :
-        I.AssociatedGraded →+* I.ReesQuotient)] I.ReesModuleQuotient N where
-  toFun := (equivAssociatedGraded I N).symm
-  map_add' := map_add _
-  map_smul' c y := by
-    apply (equivAssociatedGraded I N).injective
-    simp [equivAssociatedGraded_smul]
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
-private theorem symmSemilinear_apply (y : (I.stableFiltration N).AssociatedGraded) :
-    symmSemilinear I N y = (equivAssociatedGraded I N).symm y :=
+variable (I N) in
+/-- **The semilinear comparison.** The isomorphism `R_I(N) ⧸ I R_I(N) ≃ ⨁ₙ Iⁿ N ⧸ Iⁿ⁺¹ N` of
+`Ideal.ReesModuleQuotient.equivAssociatedGraded`, as an equivalence semilinear along the
+isomorphism `R[It] ⧸ I R[It] ≃ gr_I R` of `Ideal.ReesQuotient.equivAssociatedGraded`. -/
+noncomputable def equivAssociatedGradedₛₗ :
+    I.ReesModuleQuotient N ≃ₛₗ[((ReesQuotient.equivAssociatedGraded I).toRingEquiv :
+      I.ReesQuotient →+* I.AssociatedGraded)] (I.stableFiltration N).AssociatedGraded where
+  toFun := equivAssociatedGraded I N
+  invFun := (equivAssociatedGraded I N).symm
+  map_add' := map_add _
+  map_smul' := equivAssociatedGraded_smul
+  left_inv := (equivAssociatedGraded I N).left_inv
+  right_inv := (equivAssociatedGraded I N).right_inv
+
+/-- The semilinear comparison agrees with `Ideal.ReesModuleQuotient.equivAssociatedGraded`. -/
+@[simp]
+theorem equivAssociatedGradedₛₗ_apply (x : I.ReesModuleQuotient N) :
+    equivAssociatedGradedₛₗ I N x = equivAssociatedGraded I N x :=
   (rfl)
 
-private theorem range_symmSemilinear : LinearMap.range (symmSemilinear I N) = ⊤ :=
-  LinearMap.range_eq_top.mpr (equivAssociatedGraded I N).symm.surjective
+/-- The inverse of the semilinear comparison agrees with the inverse of
+`Ideal.ReesModuleQuotient.equivAssociatedGraded`. -/
+@[simp]
+theorem equivAssociatedGradedₛₗ_symm_apply (y : (I.stableFiltration N).AssociatedGraded) :
+    (equivAssociatedGradedₛₗ I N).symm y = (equivAssociatedGraded I N).symm y :=
+  (rfl)
 
 variable (I N) in
 /-- **Generation in degree zero.** The degree-zero classes, that is, the classes of the constants
@@ -555,12 +569,13 @@ variable (I N) in
 theorem span_range_mk_zero_eq_top :
     Submodule.span I.ReesQuotient (Set.range (mk I N 0)) = ⊤ := by
   -- Transport generation in degree zero of `gr_I(N)` along the semilinear isomorphism.
-  have h := congrArg (Submodule.map (symmSemilinear I N))
+  have h := congrArg (Submodule.map (equivAssociatedGradedₛₗ I N).symm.toLinearMap)
     (Filtration.AssociatedGraded.span_image_mk_zero_eq_top (F := I.stableFiltration N)
       (fun k ↦ by simp) Submodule.span_univ)
-  rw [Submodule.map_span, Submodule.map_top, range_symmSemilinear, Set.image_image,
+  rw [Submodule.map_span, Submodule.map_top, LinearEquiv.range, Set.image_image,
     Set.image_univ] at h
-  simpa only [symmSemilinear_apply, equivAssociatedGraded_symm_mk] using h
+  simpa only [LinearEquiv.coe_toLinearMap, equivAssociatedGradedₛₗ_symm_apply,
+    equivAssociatedGraded_symm_mk] using h
 
 /-- If `N` is finitely generated, the Rees module quotient is a finite module over the Rees
 quotient. -/
@@ -568,8 +583,9 @@ theorem finite_of_fg (hN : N.FG) : Module.Finite I.ReesQuotient (I.ReesModuleQuo
   classical
   -- Transport the finiteness of `gr_I(N)` over `gr_I R` along the semilinear isomorphism.
   obtain ⟨s, hs⟩ := (Filtration.AssociatedGraded.finite_stableFiltration (I := I) hN).fg_top
-  refine ⟨⟨s.image (symmSemilinear I N), ?_⟩⟩
-  rw [Finset.coe_image, ← Submodule.map_span, hs, Submodule.map_top, range_symmSemilinear]
+  refine ⟨⟨s.image (equivAssociatedGradedₛₗ I N).symm, ?_⟩⟩
+  rw [Finset.coe_image, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_span, hs, Submodule.map_top,
+    LinearEquiv.range]
 
 end ReesModuleQuotient
 
