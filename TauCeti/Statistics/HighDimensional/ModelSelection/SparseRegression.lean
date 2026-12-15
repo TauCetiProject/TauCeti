@@ -8,6 +8,8 @@ module
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Analysis.Matrix.DesignCol
 public import TauCeti.Statistics.HighDimensional.ModelSelection.Penalized
+import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # The upper bound for sparse regression
@@ -29,7 +31,7 @@ column span `Matrix.columnSpan` and its API live in `TauCeti.Analysis.Matrix.Des
 
 * `Nat.sum_subsetWeight`: `∑_m π_m = 1 - 2^{-p-1}`.
 * `Finset.log_one_div_subsetWeight_le`: `log (1 / π_m) ≤ (|m| + 1) log 2 + |m| log (e p / |m|)`.
-* `TauCeti.integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le`: the explicit upper
+* `Matrix.integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le`: the explicit upper
   bound `(8 κ + 23) σ² D log (e p / D)` for `8 ≤ κ`.
 * `TauCeti.sparse_regression_upper`: the upper bound `C σ² D log (e p / D)` for the risk of
   penalized selection over column subsets.
@@ -103,16 +105,13 @@ theorem log_one_div_subsetWeight_le (m : Finset (Fin p)) :
     (by positivity), Real.log_pow, add_comm]
   push_cast
   gcongr
-  have hle : (p.choose m.card : ℝ) ≤ (Real.exp 1 / m.card * p) ^ m.card :=
-    (single_le_sum (f := fun i ↦ (p.choose i : ℝ)) (fun _ _ ↦ by positivity)
-      (self_mem_range_succ _)).trans (Real.sum_choose_le_exp_pow hk)
-  rw [← Real.log_pow]
-  refine Real.log_le_log hC (hle.trans_eq ?_)
-  ring
+  exact TauCeti.log_choose_le_mul_log hk
 
 end Finset
 
-namespace TauCeti
+namespace Matrix
+
+open TauCeti
 
 variable {n p : ℕ}
 
@@ -163,9 +162,7 @@ theorem integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le
     p.subsetWeight _ f (κ := κ) hκ Finset.subsetWeight_pos hsum hsum1 (fun _ ↦ le_rfl) hmh hsel m
   refine ⟨hint, hle.trans ?_⟩
   -- Bound the penalty at the support by `4 κ σ² D log (e p / D)`.
-  have hlog2 : Real.log 2 ≤ 1 := by
-    have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
-    linarith
+  have hlog2 := Real.log_two_le_one
   have hdim : (Module.finrank ℝ (X.columnSpan m) : ℝ) ≤ D := by
     exact_mod_cast hm ▸ X.finrank_columnSpan_le m
   have hlogπ := m.log_one_div_subsetWeight_le
@@ -184,11 +181,16 @@ theorem integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le
   rw [hf, sub_self, norm_zero]
   nlinarith [sq_nonneg σ, mul_nonneg (sq_nonneg σ) (by linarith : (0 : ℝ) ≤ D * L - 1)]
 
-/-- **The upper bound for sparse regression** (Giraud, (3.16), by the same argument): for every
-`κ > 8` there is `C` such that penalized selection over all column subsets with the penalty
-`κ σ² (dim S_m + log (1 / π_m)) / n` has risk at most `C σ² D log (e p / D)` at every `Xβ` with
-`β` having exactly `D` nonzero coordinates, for every `D ≥ 1` (so `1 ≤ D ≤ p`). Here
-`C = 8 κ + 23`; see `integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le`. -/
+end Matrix
+
+namespace TauCeti
+
+/-- **The upper bound for sparse regression** (Giraud, (3.16), by the same argument): there is a
+threshold `κ₀ > 0` such that for every `κ > κ₀` some constant `C > 0`, independent of `n`, `p`, `D`,
+the design `X` and the noise scale `σ`, makes penalized selection over all column subsets with the
+penalty `κ σ² (dim S_m + log (1 / π_m)) / n` have risk at most `C σ² D log (e p / D)` at every `Xβ`
+with `β` having exactly `D` nonzero coordinates, for every `D ≥ 1` (so `1 ≤ D ≤ p`). For explicit
+constants, see `Matrix.integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le`. -/
 theorem sparse_regression_upper :
     ∃ κ₀ : ℝ, 0 < κ₀ ∧ ∀ κ > κ₀, ∃ C : ℝ, 0 < C ∧
       ∀ (n p D : ℕ) (X : Matrix (Fin n) (Fin p) ℝ) (σ : ℝ)
@@ -210,6 +212,6 @@ theorem sparse_regression_upper :
             C * σ ^ 2 * D * Real.log (Real.exp 1 * p / D) :=
   ⟨8, by norm_num, fun κ hκ ↦ ⟨8 * κ + 23, by linarith,
     fun _ _ _ X _ _ hD hmh hsel β hβ ↦
-      integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le X hκ.le hmh hsel β hD hβ⟩⟩
+      X.integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le hκ.le hmh hsel β hD hβ⟩⟩
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The columns of a matrix as Euclidean vectors
@@ -161,21 +162,11 @@ theorem mem_columnSpan_iff [Fintype ι] [DecidableEq ι] {X : Matrix m ι 𝕜} 
     {v : EuclideanSpace 𝕜 m} :
     v ∈ X.columnSpan s ↔
       ∃ β : EuclideanSpace 𝕜 ι, (∀ j ∉ s, β j = 0) ∧ toEuclideanLin X β = v := by
-  have hsum (β : EuclideanSpace 𝕜 ι) :
-      toEuclideanLin X β = ∑ j ∈ s, β j • X.designCol j + ∑ j ∈ sᶜ, β j • X.designCol j := by
-    rw [Finset.sum_add_sum_compl]
-    ext i
-    simp [mulVec, dotProduct, mul_comm]
-  rw [columnSpan_def, Submodule.mem_span_image_finset_iff_exists_fun']
-  constructor
-  · rintro ⟨c, rfl⟩
-    refine ⟨WithLp.toLp 2 fun j ↦ if j ∈ s then c j else 0, fun j hj ↦ by simp [hj], ?_⟩
-    rw [hsum]
-    simp +contextual
-  · rintro ⟨β, hβ, rfl⟩
-    refine ⟨β, ?_⟩
-    rw [hsum, Finset.sum_eq_zero (s := sᶜ) fun j hj ↦ by
-      rw [hβ j (Finset.mem_compl.1 hj), zero_smul], add_zero]
+  have h : X.designCol = toEuclideanLin X ∘ PiLp.basisFun 2 𝕜 ι := by
+    ext1 j
+    simp [PiLp.basisFun_apply, ← toEuclideanLin_apply_single]
+  rw [columnSpan_def, h, Set.image_comp, ← Submodule.map_span, Submodule.mem_map]
+  simp only [Module.Basis.mem_span_image_iff_repr_eq_zero, PiLp.basisFun_repr, Finset.mem_coe]
 
 /-- The image `Xβ` lies in the span of the columns indexed by any set containing the support of
 `β`. -/
