@@ -66,7 +66,7 @@ components are below `θ`.
 ## References
 
 * E. B. Davies, J. Leydold and P. F. Stadler, *Discrete nodal domain theorems*, Linear Algebra
-  Appl. 336 (2001), 51–60, Definition 1, Theorem 2 (the strong and weak parts), Lemma 1 and §4.
+  Appl. 336 (2001), 51–60, Definition 1, Theorem 2 (the strong part) and Lemma 1.
 * M. Fiedler, *A property of eigenvectors of nonnegative symmetric matrices and its application
   to graph theory*, Czechoslovak Math. J. 25 (1975), 619–633.
 * D. A. Spielman, *Spectral and Algebraic Graph Theory*, draft of April 2, 2025, Theorem 24.5.1
