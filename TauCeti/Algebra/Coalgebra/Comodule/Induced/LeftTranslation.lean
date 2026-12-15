@@ -32,27 +32,27 @@ general coalgebra map it is the cotensor condition on `(id ⊗ S) f'`.
 
 This file realizes this second model as a comodule. The functions under left translation form
 the comodule `TauCeti.Comodule.leftTranslationCofree R H M` on `M ⊗[R] H`, and the functions
-`f'` are its subcomodule `TauCeti.Comodule.leftInduced f M`, the inverse image of `Ind_f M` under
+`f'` are its subcomodule `CoalgHom.leftInduced f M`, the inverse image of `Ind_f M` under
 the antipode `f' ↦ (id ⊗ S) f'`. Since the antipode of a commutative Hopf algebra is an
 involution, it gives mutually inverse comodule morphisms between `Ind_f M` and `leftInduced f M`
-(`TauCeti.Comodule.inducedLeftTranslationHom` and `TauCeti.Comodule.leftTranslationInducedHom`).
+(`CoalgHom.inducedLeftTranslationHom` and `CoalgHom.leftTranslationInducedHom`).
 
 Frobenius reciprocity transports along this isomorphism
-(`TauCeti.Comodule.leftInducedEquiv`): comodule morphisms `N → leftInduced f M` correspond to
+(`CoalgHom.leftInducedEquiv`): comodule morphisms `N → leftInduced f M` correspond to
 morphisms of `D`-comodules `N → M`. The forward map is still evaluation at the identity, the
 counit projection `TauCeti.Comodule.cofreeCounit`, because inversion fixes the identity
-(`TauCeti.Comodule.cofreeCounit_inducedLeftTranslationHom`). The inverse sends `u` to
+(`CoalgHom.cofreeCounit_inducedLeftTranslationHom`). The inverse sends `u` to
 `n ↦ ∑ u(n₀) ⊗ S(n₁)`, the function `g ↦ u(g⁻¹ n)`
-(`TauCeti.Comodule.coe_leftInducedLift_apply`).
+(`CoalgHom.coe_leftInducedLift_apply`).
 
 On points, a point `a` acts on the functions of `leftInduced f M` by `(a • f')(g) = f'(a⁻¹ g)`
-(`TauCeti.Comodule.liftBaseChange_pointCochain_comp_endOfPoint_leftInduced`). When `f` is a
+(`CoalgHom.liftBaseChange_pointCochain_comp_endOfPoint_leftInduced`). When `f` is a
 morphism of commutative Hopf algebras, the membership condition is `f'(g h) = h⁻¹ f'(g)` for
 points with values in every commutative algebra, by
 `TauCeti.Comodule.mem_induced_iff_forall_pointCochain_lTensor_antipode`.
 
 No finiteness or flatness is imposed on `M`, and `f` need not be surjective. The left
-translation model, its comparison `TauCeti.Comodule.leftTranslationInducedHom` to `Ind_f M`,
+translation model, its comparison `CoalgHom.leftTranslationInducedHom` to `Ind_f M`,
 evaluation at the identity, the action of points and functoriality only need `H` to be a Hopf
 algebra flat over `R`, not commutativity of `H`; commutativity is used for the inverse comparison
 and what depends on it. For a group-like
@@ -61,19 +61,19 @@ coefficient, the character case, the same comparison is
 
 ## Main declarations
 
-* `TauCeti.Comodule.leftInduced`: the functions `f'` with `(id ⊗ S) f' ∈ Ind_f M`, as a
+* `CoalgHom.leftInduced`: the functions `f'` with `(id ⊗ S) f' ∈ Ind_f M`, as a
   subcomodule of the left translation comodule `M ⊗[R] H`.
-* `TauCeti.Comodule.inducedLeftTranslationHom` and
-  `TauCeti.Comodule.leftTranslationInducedHom`: the mutually inverse comparisons `id ⊗ S`.
-* `TauCeti.Comodule.cofreeCounit_inducedLeftTranslationHom`: they preserve evaluation at the
+* `CoalgHom.inducedLeftTranslationHom` and
+  `CoalgHom.leftTranslationInducedHom`: the mutually inverse comparisons `id ⊗ S`.
+* `CoalgHom.cofreeCounit_inducedLeftTranslationHom`: they preserve evaluation at the
   identity.
-* `TauCeti.Comodule.liftBaseChange_pointCochain_comp_endOfPoint_leftInduced`: points act by left
+* `CoalgHom.liftBaseChange_pointCochain_comp_endOfPoint_leftInduced`: points act by left
   translation by the inverse.
-* `TauCeti.Comodule.leftInducedLift` and `TauCeti.Comodule.leftInducedEquiv`: Frobenius
+* `CoalgHom.leftInducedLift` and `CoalgHom.leftInducedEquiv`: Frobenius
   reciprocity for the left translation model, natural in both arguments, and its compatibility
   with `TauCeti.Comodule.inducedEquiv`
-  (`TauCeti.Comodule.leftInducedEquiv_comp_inducedLeftTranslationHom`).
-* `TauCeti.Comodule.leftInducedMap`: functoriality in the coefficient comodule.
+  (`CoalgHom.leftInducedEquiv_comp_inducedLeftTranslationHom`).
+* `CoalgHom.leftInducedMap`: functoriality in the coefficient comodule.
 
 ## References
 
@@ -84,8 +84,9 @@ public section
 
 open scoped TensorProduct
 open TensorProduct LinearMap
+open TauCeti TauCeti.Comodule
 
-namespace TauCeti.Comodule
+namespace CoalgHom
 
 universe u v w x y
 
@@ -122,7 +123,7 @@ theorem mem_leftInduced_iff {t : M ⊗[R] H} :
 
 /-- **Inversion of the argument**, from the left translation model to the induced comodule:
 `f' ↦ (id ⊗ S) f'`. For commutative `H` it is inverse to
-`TauCeti.Comodule.inducedLeftTranslationHom`. -/
+`CoalgHom.inducedLeftTranslationHom`. -/
 def leftTranslationInducedHom : Hom R H (leftInduced f M) (induced f M) :=
   (@Hom.comp R H _ _ _ _ _ _ _ _ _ _ _ (leftTranslationCofree R H M) _ _ _ _
       (leftTranslationCofreeAntipode R H M)
@@ -187,12 +188,12 @@ theorem leftInducedEval_apply (t : leftInduced f M) :
 variable {M} {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
 
 /-- **Functoriality** of the left translation model in the coefficient comodule: a morphism of
-`D`-comodules `h : M → M'` acts as `h ⊗ id` (`TauCeti.Comodule.coe_leftInducedMap_apply`), the
-restriction of `TauCeti.Comodule.leftTranslationCofreeMap`. -/
+`D`-comodules `h : M → M'` acts as `h ⊗ id` (`CoalgHom.coe_leftInducedMap_apply`), the
+restriction of `LinearMap.leftTranslationCofreeMap`. -/
 def leftInducedMap (h : Hom R D M M') : Hom R H (leftInduced f M) (leftInduced f M') :=
   @Hom.codRestrict R H _ _ _ _ _ _ _ _ _ _ _ _ (leftTranslationCofree R H M')
     (@Hom.comp R H _ _ _ _ _ _ _ _ _ _ _ (leftTranslationCofree R H M) _ _ _
-      (leftTranslationCofree R H M') (leftTranslationCofreeMap h.toLinearMap)
+      (leftTranslationCofree R H M') h.toLinearMap.leftTranslationCofreeMap
       (@Subcomodule.subtype R H _ _ _ _ _ _ _ _ (leftTranslationCofree R H M)
         (leftInduced f M)))
     (leftInduced f M') fun t ↦ by
@@ -303,8 +304,8 @@ theorem coe_leftInducedLift_apply (u : letI := Corestrict (M := N) f; Hom R D N 
 
 /-- **Frobenius reciprocity for the left translation model.** Comodule morphisms from `N` into
 `leftInduced f M` are exactly morphisms of `D`-comodules from the corestriction of `N` to `M`.
-The forward map composes with evaluation at the identity (`TauCeti.Comodule.leftInducedEval`),
-and the inverse is `TauCeti.Comodule.leftInducedLift`. -/
+The forward map composes with evaluation at the identity (`CoalgHom.leftInducedEval`),
+and the inverse is `CoalgHom.leftInducedLift`. -/
 def leftInducedEquiv :
     Hom R H N (leftInduced f M) ≃ₗ[R] (letI := Corestrict (M := N) f; Hom R D N M) :=
   letI := Corestrict (M := N) f
@@ -334,7 +335,7 @@ theorem leftInducedEquiv_apply (φ : Hom R H N (leftInduced f M)) :
     leftInducedEquiv f M φ = (leftInducedEval f M).comp (corestrictHom f φ) :=
   (rfl)
 
-/-- The inverse map of Frobenius reciprocity is `TauCeti.Comodule.leftInducedLift`. -/
+/-- The inverse map of Frobenius reciprocity is `CoalgHom.leftInducedLift`. -/
 @[simp]
 theorem leftInducedEquiv_symm_apply (u : letI := Corestrict (M := N) f; Hom R D N M) :
     (leftInducedEquiv f M).symm u = leftInducedLift f M u :=
@@ -379,4 +380,4 @@ end Commutative
 
 end
 
-end TauCeti.Comodule
+end CoalgHom
