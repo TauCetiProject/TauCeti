@@ -147,13 +147,11 @@ example (N : ℕ) [NeZero N] (n : ℕ) :
     ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (((stencilMatrix (Finsupp.single 0 1) N)⁻¹ *
       stencilMatrix (Finsupp.single 1 1) N) ^ n)‖ = 1 := by
   rw [norm_toEuclideanCLM_pow _ _ N (fun k ↦ by simp) n]
-  set g := fun k : ZMod N => stencilSymbol (Finsupp.single 1 1) (2 * π * k.val / N) /
-    stencilSymbol (Finsupp.single 0 1) (2 * π * k.val / N) with hg
-  have h (k : ZMod N) : ‖g k‖ = 1 := by
-    simp only [hg, stencilSymbol_single, Int.cast_one, Int.cast_zero, one_mul, zero_mul,
-      Complex.exp_zero, div_one]
-    exact Complex.norm_exp_ofReal_mul_I _
-  rw [le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun k ↦ (h k).le)
-    ((h 0).symm.le.trans (norm_le_pi_norm g 0)), one_pow]
+  obtain ⟨k, hk⟩ := Pi.exists_norm_apply_eq_norm fun k : ZMod N =>
+    stencilSymbol (Finsupp.single 1 1) (2 * π * k.val / N) /
+      stencilSymbol (Finsupp.single 0 1) (2 * π * k.val / N)
+  rw [← hk]
+  simp only [stencilSymbol_single, Int.cast_one, Int.cast_zero, one_mul, zero_mul,
+    Complex.exp_zero, div_one, Complex.norm_exp_ofReal_mul_I, one_pow]
 
 end TauCeti
