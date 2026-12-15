@@ -161,7 +161,8 @@ noncomputable def newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
     (v : AddValuation K (WithTop ℝ)) : Multiset ℝ :=
   (shiftToPolynomial P).newtonSlopes v
 
-private theorem newtonSlopes_eq_zero_of_forall_eq_top
+/-- The Newton slope multiset is empty if all coefficients have infinite valuation. -/
+theorem newtonSlopes_eq_zero_of_forall_eq_top
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
     (h : ∀ i, v (P.coeff i) = ⊤) : P.newtonSlopes v = 0 := by
   rw [newtonSlopes, Polynomial.newtonSlopes_congr

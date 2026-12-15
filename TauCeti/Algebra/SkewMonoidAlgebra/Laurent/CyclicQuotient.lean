@@ -77,7 +77,7 @@ theorem exists_mul_eq_and_supportWidth_lt {P Q : D} (hQpos : 0 < Q.supportWidth)
   obtain ⟨A, hA0, hA, he1⟩ := exists_window_rep_of_equiv_monic hmonic hwin h₀ hQw_pos e₁
   have hPA_mem : P * A ∈ Ideal.span {(u : D) * Q} := by
     have hmk := e₁.toLinearMap.apply_quotient_mk_eq_smul_apply_one P
-    dsimp at hmk
+    simp only [LinearEquiv.coe_toLinearMap] at hmk
     rw [← Submodule.Quotient.mk_eq_zero, ← smul_eq_mul P A, Submodule.Quotient.mk_smul, ← he1,
       ← hmk, (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.subset_span (Set.mem_singleton P)),
       map_zero]

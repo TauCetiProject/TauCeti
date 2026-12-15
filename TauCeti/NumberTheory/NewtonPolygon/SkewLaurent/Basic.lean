@@ -281,7 +281,9 @@ theorem mem_newtonFace_neg_iff_upper (P : SkewMonoidAlgebra K (Multiplicative �
       ring
     exact mem_newtonFace.mpr ⟨c, intSupportingValue_eq_of_forall_le_of_eq hle hi_eq, hi_eq⟩
 
-private theorem newtonFace_nonempty_of_exists_ne_top {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
+/-- If an operator has a coefficient of finite valuation, its Newton face is nonempty at every
+geometric slope. -/
+theorem newtonFace_nonempty_of_exists_ne_top {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
     {v : AddValuation K (WithTop ℝ)} (hP : ∃ i, v (P.coeff i) ≠ ⊤) (σ : ℝ) :
     (P.newtonFace v σ).Nonempty := by
   classical

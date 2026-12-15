@@ -70,7 +70,8 @@ def quotientLinearMapEquivTorsionBySet :
   left_inv f := LinearMap.ext fun y => by
     obtain ⟨r, rfl⟩ := Submodule.Quotient.mk_surjective J y
     rw [f.apply_quotient_mk_eq_smul_apply_one, liftQ_apply, LinearMap.toSpanSingleton_apply]
-    rfl
+    exact congrArg (fun x ↦ r • f x)
+      ((map_one (Ideal.Quotient.mk J)).symm.trans (Ideal.Quotient.mk_eq_mk (I := J) 1).symm)
   right_inv x := Subtype.ext <| by
     dsimp only
     rw [← map_one (Ideal.Quotient.mk J), ← Ideal.Quotient.mk_eq_mk, liftQ_apply,
