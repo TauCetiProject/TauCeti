@@ -248,6 +248,15 @@ theorem measurable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : 
     Measurable (multivariateGaussianPDFReal m S) :=
   (continuous_multivariateGaussianPDFReal m S).measurable
 
+/-- The density expression at the covariance `v • S` is jointly measurable in the scale `v` and
+the point, over all real `v` (including `v = 0` and negative `v`, where it is not a density). -/
+theorem measurable_multivariateGaussianPDFReal_smul (m : EuclideanSpace ℝ ι)
+    (S : Matrix ι ι ℝ) :
+    Measurable fun p : ℝ × EuclideanSpace ℝ ι ↦ multivariateGaussianPDFReal m (p.1 • S) p.2 := by
+  simp_rw [multivariateGaussianPDFReal_smul]
+  have hlin := S⁻¹.toEuclideanLin.continuous_of_finiteDimensional
+  fun_prop
+
 /-- The `ℝ≥0∞`-valued density is measurable. -/
 @[fun_prop]
 theorem measurable_multivariateGaussianPDF (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
