@@ -31,9 +31,11 @@ a tree permutes its degrees and so preserves every product weight.
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, arXiv:1112.0510v1 (2011), equations (2.3)–(2.5), p. 6, (4.1)–(4.3), p. 9,
   and the proof of Theorem 14.5, pp. 63–64.
-* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.Weight`, theorem
-  `BGW.PlaneTree.weight_node`: an earlier Lean formalization, in a W-type encoding of plane
-  trees, of product weights and their node recursion; and module `BGW.Tree.Tilting`, theorem
+* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.Weight`, theorems
+  `BGW.PlaneTree.weight_node` and `BGW.PlaneTree.weight_mirror`: an earlier Lean formalization, in
+  a W-type encoding of plane trees, of product weights, their node recursion and their invariance
+  under mirroring (proved there by induction on the tree, here from the permutation of the
+  degrees); and module `BGW.Tree.Tilting`, theorem
   `BGW.PlaneTree.weight_tilt`, whose statement and proof `weight_tilt` follows.
 -/
 
