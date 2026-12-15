@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargeDeviation
-import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
@@ -21,8 +20,9 @@ matrix move by at most the Euclidean operator norm of a Hermitian perturbation
 (`Matrix.IsHermitian.abs_eigenvalues₀_sub_le_norm` and
 `Matrix.IsHermitian.abs_iSup_eigenvalues_sub_le_norm`), which is at most its Frobenius norm
 (`Matrix.l2_opNorm_le_frobenius_norm`), so each of them is a `√2 / √N`-Lipschitz function
-of `g`. When `g` has independent standard Gaussian coordinates, the dimension-free Gaussian
-concentration inequality
+of `g` (`TauCeti.Probability.lipschitzWith_eigenvalues₀_gaussianEnsemble` and
+`TauCeti.Probability.lipschitzWith_iSup_eigenvalues_gaussianEnsemble`). When `g` has independent
+standard Gaussian coordinates, the dimension-free Gaussian concentration inequality
 (`ProbabilityTheory.HasLaw.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_pi`) shows
 that each of them deviates from its mean by at least `t` with probability at most
 `2 exp (-N t² / 4)`: the eigenvalues fluctuate on the scale `N^(-1/2)` at most, with tails at
@@ -39,9 +39,6 @@ were at most `x`, then `λ_max` would exceed `(x + 2) / 2` with probability at m
 
 ## Main results
 
-* `TauCeti.Probability.lipschitzWith_eigenvalues₀_gaussianEnsemble` and
-  `TauCeti.Probability.lipschitzWith_iSup_eigenvalues_gaussianEnsemble`: the ordered eigenvalues
-  and the largest eigenvalue are `√2 / √N`-Lipschitz in the Euclidean coordinates `g`.
 * `ProbabilityTheory.HasLaw.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_sqrt_two_div`:
   every `√2 / √N`-Lipschitz function of an array of independent standard Gaussians has tail
   `2 exp (-N t² / 4)`.
@@ -63,34 +60,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory Topology Matrix
-open scoped NNReal Matrix.Norms.Frobenius
-
-namespace TauCeti.Probability
-
-/-- Every ordered eigenvalue of `gaussianEnsemble β n g` is a `√2 / √n`-Lipschitz function of the
-Euclidean coordinates `g`. -/
-theorem lipschitzWith_eigenvalues₀_gaussianEnsemble (β n : ℕ)
-    (k : Fin (Fintype.card (Fin n))) :
-    LipschitzWith (NNReal.sqrt 2 / NNReal.sqrt n)
-      (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
-        (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues₀ k) :=
-  lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
-    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_eigenvalues₀_sub_le_norm
-      (isHermitian_gaussianEnsemble β n y.ofLp) k).trans <| (l2_opNorm_le_frobenius_norm _).trans
-      (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
-
-/-- The largest eigenvalue `⨆ i, λᵢ` of `gaussianEnsemble β n g` is a `√2 / √n`-Lipschitz function
-of the Euclidean coordinates `g`. -/
-theorem lipschitzWith_iSup_eigenvalues_gaussianEnsemble (β n : ℕ) :
-    LipschitzWith (NNReal.sqrt 2 / NNReal.sqrt n)
-      (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
-        ⨆ i, (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues i) :=
-  lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
-    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_iSup_eigenvalues_sub_le_norm
-      (isHermitian_gaussianEnsemble β n y.ofLp)).trans <| (l2_opNorm_le_frobenius_norm _).trans
-      (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
-
-end TauCeti.Probability
+open scoped NNReal
 
 namespace ProbabilityTheory.HasLaw
 
