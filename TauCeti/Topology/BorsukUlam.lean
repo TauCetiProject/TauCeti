@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.Analysis.Convex.L1Ball
 import TauCeti.Combinatorics.Tucker.Lattice
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -25,7 +26,7 @@ may be infinite-dimensional.
 The proof is combinatorial: it uses no homology, only Tucker's lemma on the lattice
 cross-polytope, `TauCeti.lattice_tucker`, together with compactness.
 
-* `TauCeti.borsuk_ulam_crossPolytope` is the form on the `ℓ¹` unit ball (the cross-polytope)
+* `TauCeti.borsuk_ulam_crosspolytope` is the form on the `ℓ¹` unit ball (the cross-polytope)
   `∑ i, |x i| ≤ 1` of `ℝⁿ`: a map `ℝⁿ → ℝⁿ` continuous on it and odd on its boundary sphere has a
   zero there. If it had none, its sup norm would be at least some `ε > 0` on the ball, by
   compactness, and would vary by less than `ε` between points within `1 / m` of each other in
@@ -43,7 +44,7 @@ cross-polytope, `TauCeti.lattice_tucker`, together with compactness.
 
 ## Main results
 
-* `TauCeti.borsuk_ulam_crossPolytope`: a map continuous on the cross-polytope of `ℝⁿ` and odd on
+* `TauCeti.borsuk_ulam_crosspolytope`: a map continuous on the cross-polytope of `ℝⁿ` and odd on
   its boundary has a zero in it.
 * `TauCeti.borsuk_ulam`: the Borsuk–Ulam theorem for spheres of real normed spaces.
 
@@ -122,7 +123,7 @@ open BorsukUlam
 /-- **The Borsuk–Ulam theorem on the cross-polytope.** A map `f : ℝⁿ → ℝⁿ`, continuous on the
 `ℓ¹` unit ball `∑ i, |x i| ≤ 1` and odd on its boundary sphere `∑ i, |x i| = 1`, vanishes at some
 point of the ball. -/
-theorem borsuk_ulam_crossPolytope {n : ℕ} {f : (Fin n → ℝ) → Fin n → ℝ}
+theorem borsuk_ulam_crosspolytope {n : ℕ} {f : (Fin n → ℝ) → Fin n → ℝ}
     (hf : ContinuousOn f {x | ∑ i, |x i| ≤ 1})
     (hodd : ∀ x, ∑ i, |x i| = 1 → f (-x) = -f x) :
     ∃ x, ∑ i, |x i| ≤ 1 ∧ f x = 0 := by
@@ -131,12 +132,7 @@ theorem borsuk_ulam_crossPolytope {n : ℕ} {f : (Fin n → ℝ) → Fin n → �
   by_contra! hne
   -- the cross-polytope is compact, so `‖f‖ ≥ ε > 0` on it and `f` is uniformly continuous there
   have hB : IsCompact {x : Fin n → ℝ | ∑ i, |x i| ≤ 1} := by
-    refine Metric.isCompact_of_isClosed_isBounded
-      (isClosed_le (continuous_finsetSum _ fun i _ => (continuous_apply i).abs) continuous_const)
-      (Metric.isBounded_closedBall (x := 0) (r := 1) |>.subset fun x hx => ?_)
-    rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg zero_le_one]
-    exact fun i => (Real.norm_eq_abs _).trans_le <|
-      (Finset.single_le_sum (fun j _ => abs_nonneg (x j)) (Finset.mem_univ i)).trans hx
+    simpa only [← mem_l1Ball, Set.ofPred_mem_eq] using isCompact_l1Ball (Fin n)
   obtain ⟨x₀, hx₀, hmin⟩ := hB.exists_isMinOn ⟨0, by simp⟩ hf.norm
   have hε : 0 < ‖f x₀‖ := norm_pos_iff.2 (hne x₀ hx₀)
   obtain ⟨δ, hδ, hfδ⟩ :=
@@ -218,7 +214,7 @@ theorem borsuk_ulam {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   -- the map `x ↦ f (p x) - f (-p x)`, in coordinates of `F`, is odd on the boundary of the
   -- cross-polytope of `ℝ ^ finrank ℝ F`, so it has a zero
   let e := (finBasis ℝ F).equivFun
-  obtain ⟨x, -, hx⟩ := borsuk_ulam_crossPolytope (f := fun x => e (f (p x) - f (-p x)))
+  obtain ⟨x, -, hx⟩ := borsuk_ulam_crosspolytope (f := fun x => e (f (p x) - f (-p x)))
     ((LinearMap.continuous_of_finiteDimensional e.toLinearMap).comp
       ((hf.comp hp).sub (hf.comp (continuous_neg.comp hp)))).continuousOn
     fun x hx => by simp [hpodd x hx]
