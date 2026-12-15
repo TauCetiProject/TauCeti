@@ -80,9 +80,6 @@ private noncomputable def barCoeff (x y : W) : ℤ[T;T⁻¹] :=
   (-1) ^ (cs.length x + cs.length y) * T ((cs.length x : ℤ) - cs.length y) *
     toLaurent (expand ℤ 2 (rPolynomial cs x y))
 
-private theorem barCoeff_eq_zero {x y : W} (h : ¬cs.BruhatLE x y) : barCoeff cs x y = 0 := by
-  simp [barCoeff, rPolynomial_eq_zero_iff.mpr h]
-
 /-- Inverting `v` in the coordinate of `T_a` in `bar (T_v)` removes its sign and preserves its
 Laurent monomial factor, by reciprocal symmetry of the R-polynomial. -/
 private theorem invert_barCoeff {a v : W} (h : cs.BruhatLE a v) :
@@ -151,15 +148,11 @@ theorem sum_rPolynomial_mul_rPolynomial (u v : W) :
         toLaurent (expand ℤ 2 ((-1 : ℤ[X]) ^ (cs.length a - cs.length u) * rPolynomial cs u a *
           rPolynomial cs a v)) := fun a ha ↦ by
     rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
-    obtain ⟨e, he⟩ := Nat.exists_eq_add_of_le ha.1.length_le
-    rw [invert_barCoeff ha.2, barCoeff, he, Nat.add_sub_cancel_left]
-    have hsign : (-1 : ℤ[T;T⁻¹]) ^ (cs.length u + (cs.length u + e)) = (-1) ^ e := by
-      rw [TauCeti.neg_one_pow_add_eq_sub (Nat.le_add_right _ e), Nat.add_sub_cancel_left]
-    have hT : T (((cs.length u + e : ℕ) : ℤ) - cs.length v) *
-        T ((cs.length u : ℤ) - (cs.length u + e : ℕ)) =
-          (T ((cs.length u : ℤ) - cs.length v) : ℤ[T;T⁻¹]) := by
-      rw [← T_add]; congr 1; push_cast; ring
-    simp only [hsign, map_mul, map_pow, map_neg, map_one, ← hT]
+    rw [invert_barCoeff ha.2, barCoeff, TauCeti.neg_one_pow_add_eq_sub ha.1.length_le]
+    have hT : T ((cs.length a : ℤ) - cs.length v) * T ((cs.length u : ℤ) - cs.length a) =
+        (T ((cs.length u : ℤ) - cs.length v) : ℤ[T;T⁻¹]) := by
+      rw [← T_add, sub_add_sub_cancel']
+    simp only [map_mul, map_pow, map_neg, map_one, ← hT]
     ring
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← map_sum, ← map_sum] at h
   -- Cancel the power of `v` and the substitution `q ↦ v ^ 2`.
@@ -215,8 +208,8 @@ private theorem mu_int_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
         rw [ih _ (((hle x v).mp (le_of_lt hxv)).length_lt_of_ne (ne_of_lt hxv)) hux rfl, ← pow_add,
           TauCeti.neg_one_pow_add_eq_sub hux.length_le]
       have heuler := sum_neg_one_pow_length_eq_zero (cs := cs) huv'
-      rw [← hIcc, ← Finset.insert_right_Ico ((hle u v).mpr huv),
-        Finset.sum_insert Finset.right_notMem_Ico, add_eq_zero_iff_eq_neg'] at heuler
+      rw [← hIcc, ← Finset.add_sum_Ico_eq_sum_Icc ((hle u v).mpr huv),
+        add_eq_zero_iff_eq_neg'] at heuler
       rw [Finset.sum_congr rfl hmu, ← Finset.mul_sum, heuler]
       rw [mul_neg, neg_neg, ← pow_add, TauCeti.neg_one_pow_add_eq_sub huv.length_le]
 
