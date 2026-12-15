@@ -43,7 +43,7 @@ The index `k = 0` is excluded from the supremum: `G^⊠0` has one vertex, and th
   `SimpleGraph.indepNum_le_shannonCapacity` and `SimpleGraph.shannonCapacity_le_lovaszTheta`.
 * `SimpleGraph.shannonCapacity_of_isEmpty`, `SimpleGraph.shannonCapacity_bot`,
   `SimpleGraph.shannonCapacity_top`: `Θ = 0` on the empty vertex type, `Θ = n` for the edgeless
-  graph on `n` vertices and `Θ = 1` for a complete graph on a nonempty finite vertex type.
+  graph on `n` vertices and `Θ = 1` for a complete graph on a nonempty vertex type.
 * `SimpleGraph.indepNum_strongPow_cycleGraph_five_two`: `α(C₅ ⊠ C₅) = 5`.
 * `SimpleGraph.shannonCapacity_cycleGraph_five`: Lovász's theorem `Θ(C₅) = √5`.
 
@@ -177,13 +177,19 @@ theorem shannonCapacity_bot : (⊥ : SimpleGraph V).shannonCapacity = Nat.card V
     Nat.cast_pow, one_div, ← Nat.cast_add_one,
     Real.pow_rpow_inv_natCast (Nat.cast_nonneg _) k.succ_ne_zero]
 
-/-- The Shannon capacity of the complete graph on a nonempty finite vertex type is `1`. -/
+/-- The Shannon capacity of the complete graph on a nonempty vertex type is `1`. -/
 @[simp]
-theorem shannonCapacity_top [Finite V] [Nonempty V] : (⊤ : SimpleGraph V).shannonCapacity = 1 := by
-  have := Fintype.ofFinite V
-  have h := (⊤ : SimpleGraph V).indepNum_le_shannonCapacity_le_lovaszTheta
-  rw [lovaszTheta_top, ← cliqueNum_compl, compl_top, cliqueNum_bot, Nat.cast_one] at h
-  exact h.2.antisymm h.1
+theorem shannonCapacity_top [Nonempty V] : (⊤ : SimpleGraph V).shannonCapacity = 1 := by
+  rw [shannonCapacity_def]
+  refine (iSup_congr fun k => ?_).trans ciSup_const
+  -- The independent sets of a complete graph have at most one vertex.
+  have hbdd : ∀ n ∈ {n | ∃ s, (⊥ : SimpleGraph (Fin (k + 1) → V)).IsNClique n s}, n ≤ 1 :=
+    fun n ⟨s, h⟩ => (isNClique_bot_iff.1 h).1
+  have hα : ((⊤ : SimpleGraph V).strongPow (k + 1)).indepNum = 1 := by
+    rw [strongPow_top, ← cliqueNum_compl, compl_top]
+    refine le_antisymm (csSup_le' hbdd) (le_csSup ⟨1, hbdd⟩ (Set.mem_ofPred.2 ?_))
+    exact ⟨{Classical.arbitrary _}, isNClique_bot_iff.2 ⟨le_rfl, Finset.card_singleton _⟩⟩
+  rw [hα, Nat.cast_one, Real.one_rpow]
 
 /-- The independence number of the strong square of the pentagon is `5`. -/
 theorem indepNum_strongPow_cycleGraph_five_two : ((cycleGraph 5).strongPow 2).indepNum = 5 := by
