@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Perm
-public import TauCeti.Combinatorics.Enumerative.PPartition
+public import Mathlib.Algebra.Polynomial.Basic
+public import TauCeti.Combinatorics.Enumerative.PPartition.GeneratingFunction
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
+import Mathlib.Algebra.Polynomial.Coeff
 
 /-!
 # The P-partition enumerator
@@ -37,6 +39,12 @@ is the product of the enumerators (`TauCeti.pPartitionEnumerator_sumElim`), the 
 empty poset is `1`, and the enumerator depends on the labelling only through the covering pairs it
 labels decreasingly (`TauCeti.pPartitionEnumerator_congr_label`).
 
+The principal specialization `x_i = q^i` of `K_(P,γ)` in the alphabet `Fin d` agrees in the
+degrees below `d` with the generating function `∑_f q^|f|` of the natural-number valued
+`(P, γ)`-partitions (`TauCeti.coeff_aeval_pow_pPartitionEnumerator`), whose product with
+`∏_(k=1)^|P| (1 - q^k)` Stanley's theorem `TauCeti.pPartitionGenFun_mul_prod_one_sub_X_pow`
+computes.
+
 ## Main definitions
 
 * `TauCeti.pPartitionEnumerator σ R γ`: the P-partition enumerator `K_(P,γ)` in the alphabet `σ`.
@@ -49,6 +57,8 @@ labels decreasingly (`TauCeti.pPartitionEnumerator_congr_label`).
 * `TauCeti.aeval_snoc_zero_pPartitionEnumerator`: setting the last variable to zero preserves
   `K_(P,γ)`.
 * `TauCeti.pPartitionEnumerator_sumElim`: the enumerator of a disjoint union is the product.
+* `TauCeti.coeff_aeval_pow_pPartitionEnumerator`: the principal specializations of `K_(P,γ)`
+  converge coefficientwise to the generating function of the P-partitions.
 
 ## References
 
@@ -236,18 +246,47 @@ theorem pPartitionEnumerator_eq_sum_pPartitionEnumerator_comp {γ : P → L} (h�
         Equiv.coe_refl, comp_def, id_eq, Equiv.symm_apply_apply]
     · simp only [Equiv.arrowCongr_apply, Equiv.coe_refl, comp_apply, id_eq]
       exact (Equiv.prod_comp w.symm fun i => X (g i)).symm
-  have hunion : Finset.univ.filter (IsPPartition γ) = Finset.univ.biUnion
-      fun w : {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm} =>
-        Finset.univ.filter fun f : P → σ => IsPPartition (γ ∘ w.val) (f ∘ w.val) := by
-    refine Finset.coe_injective ?_
-    simpa only [Finset.coe_filter, Finset.mem_univ, true_and, Finset.coe_biUnion,
-      Finset.coe_univ, Set.mem_univ, Set.iUnion_true] using setOf_isPPartition_eq_iUnion hγ
-  rw [pPartitionEnumerator_def, hunion, Finset.sum_biUnion]
-  · exact Finset.sum_congr rfl fun w _ => (hterm w.val).symm
-  · exact fun w _ w' _ hne => Finset.disjoint_coe.mp (by
-      simpa only [Finset.coe_filter, Finset.mem_univ, true_and] using
-        pairwise_disjoint_setOf_isPPartition_comp (σ := σ) hγ hne)
+  rw [pPartitionEnumerator_def, sum_filter_isPPartition_eq_sum_comp hγ]
+  exact Finset.sum_congr rfl fun w _ => (hterm w.val).symm
 
 end LinearOrder
+
+/-- **The principal specialization of the P-partition enumerator**: for `k < d`, the coefficient
+of `q^k` in `K_(P,γ)(1, q, …, q^(d-1))` is the number of `(P, γ)`-partitions `f : P → ℕ` of size
+`k`, which is the coefficient of `q^k` in the generating function `∑_f q^|f|`
+(`TauCeti.pPartitionGenFun`). So, as `d` grows, these principal specializations converge
+coefficientwise to `∑_f q^|f|`. -/
+theorem coeff_aeval_pow_pPartitionEnumerator [LT L] (γ : P → L) {d k : ℕ} (hk : k < d) :
+    (aeval (fun i : Fin d => (Polynomial.X : Polynomial R) ^ (i : ℕ))
+        (pPartitionEnumerator (Fin d) R γ)).coeff k =
+      PowerSeries.coeff k (pPartitionGenFun R γ) := by
+  classical
+  simp only [pPartitionEnumerator_def, map_sum, map_prod, aeval_X, Finset.prod_pow_eq_pow_sum,
+    Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow, Finset.sum_boole, Finset.filter_filter,
+    coeff_pPartitionGenFun]
+  congr 1
+  -- a function of size `k < d` takes its values in `Fin d`
+  have hlt (g : P → ℕ) (hg : ∑ s, g s = k) (s : P) : g s < d :=
+    (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ s)).trans_lt (hg ▸ hk)
+  have hval (g : P → ℕ) (hg : ∑ s, g s = k) :
+      Fin.val ∘ (fun s => (⟨g s % d, Nat.mod_lt _ (by omega)⟩ : Fin d)) = g :=
+    funext fun s => Nat.mod_eq_of_lt (hlt g hg s)
+  have hcomp (g : P → Fin d) : ⇑(Fin.valOrderEmb d) ∘ g = Fin.val ∘ g :=
+    funext fun s => Fin.valOrderEmb_apply d (g s)
+  refine Finset.card_nbij' (Fin.val ∘ ·) (fun g s => ⟨g s % d, Nat.mod_lt _ (by omega)⟩)
+    (fun f hf => ?_) (fun g hg => ?_) (fun f _ => ?_) (fun g hg => ?_)
+  · rw [Finset.mem_coe, Finset.mem_filter] at hf
+    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag]
+    refine ⟨⟨hf.2.2.symm, by simp⟩, ?_⟩
+    simpa only [hcomp] using (isPPartition_comp_iff (Fin.valOrderEmb d)).mpr hf.2.1
+  · rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag] at hg
+    rw [Finset.mem_coe, Finset.mem_filter]
+    refine ⟨Finset.mem_univ _, (isPPartition_comp_iff (Fin.valOrderEmb d)).mp ?_, ?_⟩
+    · rw [hcomp, hval g hg.1.1]
+      exact hg.2
+    · exact hg.1.1.symm.trans (Finset.sum_congr rfl fun s _ => (congrFun (hval g hg.1.1) s).symm)
+  · exact funext fun s => Fin.ext (Nat.mod_eq_of_lt (f s).isLt)
+  · rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag] at hg
+    exact hval g hg.1.1
 
 end TauCeti

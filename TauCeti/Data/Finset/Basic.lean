@@ -80,6 +80,8 @@ import TauCeti.Data.Set.PowersetCard
 * `Finset.card_symmDiff_add_two_mul_card_inter` and `Finset.even_card_symmDiff_iff` compare the
   cardinality of a symmetric difference with the cardinalities of its two arguments: exactly, and
   modulo two.
+* `Finset.eq_or_eq_of_mem_pair`: every element of the pair `{a, b}`, as a subtype, is `a` or
+  `b`.
 * `Finset.map_swap_pair`, `Finset.map_swap_pair_right` and `Finset.map_swap_eq_self_iff`
   describe how a transposition moves a finset around, and
   `Finset.mem_map_swap_symmDiff_pair_iff`, `Finset.involutive_map_swap_symmDiff_pair` and
@@ -354,6 +356,13 @@ theorem even_card_symmDiff_iff {α : Type*} [DecidableEq α] (s t : Finset α) :
   have h := card_symmDiff_add_two_mul_card_inter s t
   simp only [Nat.even_iff]
   omega
+
+/-- Every element of the pair `{a, b}`, as a subtype, is `a` or `b`. -/
+theorem eq_or_eq_of_mem_pair {α : Type*} [DecidableEq α] {a b : α} (c : ({a, b} : Finset α)) :
+    c = ⟨a, mem_insert_self a {b}⟩ ∨ c = ⟨b, mem_insert_of_mem (mem_singleton_self b)⟩ := by
+  rcases mem_insert.1 c.property with h | h
+  · exact Or.inl (Subtype.ext h)
+  · exact Or.inr (Subtype.ext (mem_singleton.1 h))
 
 /-- A transposition fixes the pair it transposes. -/
 theorem map_swap_pair {α : Type*} [DecidableEq α] (a b : α) :
