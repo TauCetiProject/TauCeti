@@ -15,7 +15,6 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.PiSystem
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
-import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Integrability and expectations of products and quadratic forms under independence
@@ -31,9 +30,9 @@ The product of independent square-integrable variables in a normed ring whose op
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
 Conversely for sums: under a finite measure, if `Y` and `Z` are independent and a.e.
 measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for `p = ∞`), then
-`Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`), and for real variables, if
-`exp (b (Y + Z)²)` is integrable then so is `exp (c Y²)` for every `c < b`
-(`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
+`Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`). For independent real
+variables under any measure, if `exp (b (Y + Z)²)` is integrable then so is `exp (c Y²)` for every
+`c < b` (`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
 A variable of mean zero is uncorrelated with every function of an independent variable
 (`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
@@ -228,41 +227,37 @@ theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCo
   ext ω
   simp
 
-/-- If `Y` and `Z` are independent real variables under a finite measure and `exp (b (Y + Z)²)`
-is integrable, then `exp (c Y²)` is integrable for every `c < b`: a square-exponential moment of
-a sum passes to its independent summands, at any smaller rate. The argument, integrability of a
-section of the joint law, is that of Mathlib's
-`ProbabilityTheory.IsGaussian.integrable_exp_sq_of_conv_neg` for a Gaussian law and the
-reflection of an independent copy. -/
+/-- If `Y` and `Z` are independent real variables and `exp (b (Y + Z)²)` is integrable, then
+`exp (c Y²)` is integrable for every `c < b`: a square-exponential moment of a sum passes to its
+independent summands, at any smaller rate. No finiteness of the measure is needed: the product of
+the independent factors `exp (c Y²)` and `exp (-b c Z² / (b - c))` is dominated by
+`exp (b (Y + Z)²)`, so Mathlib's `ProbabilityTheory.IndepFun.integrable_left_of_integrable_op`
+applies. -/
 theorem integrable_exp_mul_sq_left_of_add {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsFiniteMeasure μ] {Y Z : Ω → ℝ} (h : Y ⟂ᵢ[μ] Z) (hY : AEMeasurable Y μ)
-    (hZ : AEMeasurable Z μ) {b c : ℝ}
+    {Y Z : Ω → ℝ} (h : Y ⟂ᵢ[μ] Z) (hY : AEMeasurable Y μ) (hZ : AEMeasurable Z μ) {b c : ℝ}
     (hYZ : Integrable (fun ω ↦ Real.exp (b * (Y ω + Z ω) ^ 2)) μ) (hcb : c < b) :
     Integrable (fun ω ↦ Real.exp (c * Y ω ^ 2)) μ := by
   rcases eq_zero_or_neZero μ with rfl | hμ
   · exact integrable_zero_measure
-  have hne : (ae (μ.map Z)).NeBot :=
-    ae_neBot.2 ((Measure.map_eq_zero_iff hZ).not.2 (NeZero.ne μ))
-  -- By independence, `(z, y) ↦ exp (b (y + z)²)` is integrable for the product of the laws, so
-  -- for some `z` its section `y ↦ exp (b (y + z)²)` is integrable for the law of `Y`.
-  have hprod := (indepFun_iff_map_prod_eq_prod_map_map hZ hY).1 h.symm
-  have hint : Integrable (fun x : ℝ × ℝ ↦ Real.exp (b * (x.2 + x.1) ^ 2))
-      ((μ.map Z).prod (μ.map Y)) := by
-    rw [← hprod, integrable_map_measure (by fun_prop) (hZ.prodMk hY)]
-    exact hYZ
-  obtain ⟨z, hz⟩ := hint.prod_right_ae.exists
-  have hYz : Integrable (fun ω ↦ Real.exp (b * (Y ω + z) ^ 2)) μ :=
-    (integrable_map_measure (by fun_prop) hY).1 hz
-  -- Finally `c Y² ≤ b (Y + z)² + b c z² / (b - c)`, as `b - c` times the difference of the two
-  -- sides is the square `((b - c) Y + b z)²`.
-  refine TauCeti.integrable_exp_of_ae_le_add (by fun_prop) hYz (b * c / (b - c) * z ^ 2)
-    (.of_forall fun ω ↦ ?_)
+  set d := -(b * c / (b - c))
   have hbc : 0 < b - c := sub_pos.2 hcb
-  have key : (b - c) * (b * (Y ω + z) ^ 2 + b * c / (b - c) * z ^ 2 - c * Y ω ^ 2) =
-      ((b - c) * Y ω + b * z) ^ 2 := by
-    field_simp
-    ring
-  linarith [(mul_nonneg_iff_of_pos_left hbc).1 (key ▸ sq_nonneg _)]
+  -- `c y² + d z² ≤ b (y + z)²`, as `b - c` times the difference is the square `((b - c) y + b z)²`.
+  have hle (y z : ℝ) : c * y ^ 2 + d * z ^ 2 ≤ b * (y + z) ^ 2 := by
+    have key : (b - c) * (b * (y + z) ^ 2 - (c * y ^ 2 + d * z ^ 2)) =
+        ((b - c) * y + b * z) ^ 2 := by
+      simp only [d]
+      field_simp
+      ring
+    linarith [(mul_nonneg_iff_of_pos_left hbc).1 (key ▸ sq_nonneg _)]
+  refine (h.comp (φ := fun y ↦ Real.exp (c * y ^ 2)) (ψ := fun z ↦ Real.exp (d * z ^ 2))
+    (by fun_prop) (by fun_prop)).integrable_left_of_integrable_op (· * ·) 1 one_ne_zero
+    (fun x y ↦ by simp) ?_ (by fun_prop) (by fun_prop) ?_
+  · refine hYZ.mono (by fun_prop) (.of_forall fun ω ↦ ?_)
+    simp only [Function.comp_apply, Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
+    exact Real.exp_le_exp.2 (hle _ _)
+  · intro h0
+    obtain ⟨ω, hω⟩ := (h0.and (ae_of_all μ fun _ ↦ trivial)).exists
+    exact (Real.exp_pos _).ne' hω.1
 
 /-- For independent variables, the totalized Bochner integral of the squared product norm is
 the product of the squared-norm integrals. For square-integrable variables these are their
