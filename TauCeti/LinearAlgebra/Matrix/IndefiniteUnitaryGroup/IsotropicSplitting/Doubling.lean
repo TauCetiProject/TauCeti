@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # The diagonal splitting of a doubled hermitian form
