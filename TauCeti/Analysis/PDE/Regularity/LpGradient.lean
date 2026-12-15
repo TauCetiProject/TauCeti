@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.PDE.Ellipticity.ConstantCoefficient
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import TauCeti.Analysis.Fourier.HessianMultiplier
 import TauCeti.Analysis.Fourier.LpSpace

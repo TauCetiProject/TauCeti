@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
-import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.Analysis.InnerProductSpace.Adjoint.SubAdjoint

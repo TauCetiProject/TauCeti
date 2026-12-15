@@ -205,7 +205,7 @@ theorem norm_multilinearWedge_le (f : ContinuousMultilinearMap ℝ V W) :
       gcongr
       · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
         rw [_root_.smul_apply, norm_smul, norm_inv, Real.norm_of_nonneg hfac.le,
-          mul_assoc]
+          mul_assoc, alternatizationL_eq_alternatization]
         exact mul_le_mul_of_nonneg_left (norm_alternatization_le x) (by positivity)
       · exact norm_wedgeTermL_le f
     _ = _ := by
