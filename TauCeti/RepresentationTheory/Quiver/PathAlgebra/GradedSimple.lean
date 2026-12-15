@@ -594,6 +594,7 @@ theorem simple_gradedVertexSimple (i : Q) : Simple (gradedVertexSimple k Q i) :=
 
 /-- A graded vertex simple is one-dimensional, whether or not the path algebra is
 finite-dimensional. -/
+@[simp]
 theorem finrank_gradedVertexSimple (i : Q) : Module.finrank k (gradedVertexSimple k Q i) = 1 :=
   let _ := integerGradedAlgebra k Q
   let _ := Fintype.ofFinite Q

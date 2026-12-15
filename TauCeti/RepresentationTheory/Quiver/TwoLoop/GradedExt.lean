@@ -85,6 +85,10 @@ variable (k : Type t) [Field k]
 def xyWord (n : ℕ) : pathAlgebra k TwoLoop :=
   ofPath ⟨vertex, vertex, xyPow n⟩
 
+/-- The word `x yⁿ` is the path algebra element of the path `yⁿ x`. -/
+theorem xyWord_def (n : ℕ) : xyWord k n = ofPath ⟨vertex, vertex, xyPow n⟩ := by
+  rw [xyWord]
+
 variable {k}
 
 private theorem repr_mul_xyWord_xyPow_comp (f : pathAlgebra k TwoLoop) (m n : ℕ)
@@ -97,8 +101,9 @@ private theorem repr_mul_xyWord_xyPow_comp (f : pathAlgebra k TwoLoop) (m n : �
   | add f g hf hg => simp only [add_mul, map_add, Finsupp.add_apply, hf, hg]; split_ifs <;> simp
   | single z c =>
     obtain ⟨⟨⟩, ⟨⟩, p⟩ := z
-    rw [xyWord, ofPath_eq_single, single_mul_single_of_comp, mul_one, pathAlgebraBasis_repr_single,
-      pathAlgebraBasis_repr_single, Finsupp.single_apply, Finsupp.single_apply]
+    rw [xyWord_def, ofPath_eq_single, single_mul_single_of_comp, mul_one,
+      pathAlgebraBasis_repr_single, pathAlgebraBasis_repr_single, Finsupp.single_apply,
+      Finsupp.single_apply]
     simp only [Sigma.mk.injEq, heq_eq_eq, true_and, xyPow_comp_eq_xyPow_comp_iff]
     split_ifs <;> tauto
 
@@ -123,6 +128,11 @@ variable (k)
 quiver. It is free on these infinitely many words (`TauCeti.Quiver.TwoLoop.xyWordIdealBasis`). -/
 def xyWordIdeal : Ideal (pathAlgebra k TwoLoop) :=
   Ideal.span (Set.range (xyWord k))
+
+/-- Each word `x yⁿ` lies in the left ideal `Ω` it generates. -/
+@[simp]
+theorem xyWord_mem_xyWordIdeal (n : ℕ) : xyWord k n ∈ xyWordIdeal k :=
+  Ideal.subset_span ⟨n, rfl⟩
 
 /-- **The left ideal `Ω` is free on the words `x yⁿ`**: the words form a basis of `Ω` over the
 path algebra. -/
@@ -219,6 +229,9 @@ private theorem map_inclusion_comp_eq_zero
     ⟨1, Ideal.mem_span_singleton_self 1⟩
   have hx : (gradedXyWordIdealInclusion k).hom (xyWordIdealBasis k n) = xyWord k n • one :=
     Subtype.ext ((coe_xyWordIdealBasis k n).trans (mul_one _).symm)
+  -- `ModuleCat.hom_comp` and `GradedModuleCat.toModuleCat_map` do not rewrite here: they produce
+  -- maps between `ModuleCat.of` objects, which `rw` rejects against `toModuleCat.obj`. The
+  -- forgetful functor is `ModuleCat.ofHom` of the underlying map, so `change` states the goal.
   change g.hom ((gradedXyWordIdealInclusion k).hom (xyWordIdealBasis k n)) = 0
   rw [hx, map_smul]
   exact xyWord_smul_gradedVertexSimple n _
@@ -229,6 +242,10 @@ private def homOfCoeff (s₀ : gradedVertexSimple k TwoLoop vertex) :
     (ℕ → k) →ₗ[k] (GradedModuleCat.toModuleCat.obj (gradedXyWordIdeal k) ⟶
       GradedModuleCat.toModuleCat.obj (gradedVertexSimple k TwoLoop vertex)) where
   toFun c := ModuleCat.ofHom ((xyWordIdealBasis k).constr k fun n => c n • s₀)
+  -- `ModuleCat.ofHom` and `.hom` are mutually inverse by definition, and the `k`-action on maps
+  -- of `kQ`-modules acts through `algebraMap k kQ`; `change` exposes these on the underlying
+  -- linear maps. Composing `ModuleCat.homLinearEquiv` instead does not typecheck: it needs the
+  -- restriction-of-scalars `k`-module on the target, which is not the graded carrier's one.
   map_add' c d := ModuleCat.hom_ext <| by
     change (xyWordIdealBasis k).constr k (fun n => (c + d) n • s₀) =
       (xyWordIdealBasis k).constr k (fun n => c n • s₀) +
@@ -249,6 +266,7 @@ private theorem homOfCoeff_injective {s₀ : gradedVertexSimple k TwoLoop vertex
     Function.Injective (homOfCoeff s₀) := by
   refine (injective_iff_map_eq_zero _).2 fun c hc => funext fun n => ?_
   have := congrArg (fun f => f.hom (xyWordIdealBasis k n)) hc
+  -- `homOfCoeff` is `ModuleCat.ofHom` of a `Module.Basis.constr`, whose `.hom` is that map.
   change (xyWordIdealBasis k).constr k (fun n => c n • s₀) (xyWordIdealBasis k n) = 0 at this
   rw [Module.Basis.constr_basis] at this
   exact (smul_eq_zero.1 this).resolve_right hs₀
