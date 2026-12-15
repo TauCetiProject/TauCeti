@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Unimodular
 public import TauCeti.Order.Filter.AtTopBot.PowerSum
+import TauCeti.Algebra.Module.LinearMap.Defs
+import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Primitive lattice vectors avoiding linear constraints
@@ -17,7 +19,7 @@ simultaneously exceed prescribed bounds in absolute value under finitely many no
 linear forms with values in an Archimedean linearly ordered abelian group. In finite rank
 a single sequence of primitive vectors works for every nonzero form.
 
-The growth step uses `Filter.tendsto_abs_add_sum_pow_zsmul_atTop`, which combines
+The growth step uses `TauCeti.tendsto_abs_add_sum_pow_zsmul_atTop`, which combines
 `Archimedean.exists_orderAddMonoidHom_real_injective` and `Polynomial.abs_tendsto_atTop`.
 
 This supplies the lattice estimate used in B. Lawrence and A. Venkatesh,
@@ -48,8 +50,7 @@ private theorem unimodular_path {I : Type*} (b : Module.Basis I ℤ M) (e : Fin 
   let j : Fin r := ⟨1, by omega⟩
   apply Module.isUnimodular_iff.mpr
   refine ⟨b.coord (e j) - (n : ℤ) • b.coord (e i), ?_⟩
-  rw [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
-  rw [path_coord, path_coord]
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, path_coord]
   simp [i, j, pow_two]
 
 section OrderedGroup
@@ -58,8 +59,9 @@ variable {K : Type*} [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K] [Ar
 
 private theorem tendsto_path (b : Fin r → M) (j : Fin r) (f : M →ₗ[ℤ] K)
     (hf : ∃ i, f (b i) ≠ 0) : Tendsto (fun n ↦ |f (path b j n)|) atTop atTop := by
-  simpa [path, map_sum, map_zsmul] using
-    tendsto_abs_add_sum_pow_zsmul_atTop (f (b j)) (fun i ↦ f (b i)) hf
+  simpa [path, map_sum, map_zsmul, Function.comp_def] using
+    (tendsto_abs_add_sum_pow_zsmul_atTop (f (b j)) (fun i ↦ f (b i)) hf).comp
+      (tendsto_natCast_atTop_atTop (R := ℤ))
 
 /-- In a free lattice of finite rank at least two, one sequence of primitive vectors escapes
 every bounded interval under each nonzero linear form with values in an Archimedean linearly
@@ -92,9 +94,8 @@ theorem _root_.Module.Basis.exists_isUnimodular_and_forall_lt_abs {I J : Type*}
   choose i hi using witnesses
   obtain ⟨u, v, huv⟩ := exists_pair_ne I
   let s : Finset I := insert u (insert v (Finset.univ.image i))
-  have hr : 2 ≤ s.card := by
-    have hs : ({u, v} : Finset I) ⊆ s := by simp [s]
-    simpa [huv] using Finset.card_le_card hs
+  have hr : 2 ≤ s.card :=
+    Finset.one_lt_card.mpr ⟨u, by simp [s], v, by simp [s], huv⟩
   let e : Fin s.card ≃ s := s.equivFin.symm
   let emb : Fin s.card ↪ I := e.toEmbedding.trans (Function.Embedding.subtype _)
   let v₀ := path (b ∘ emb) ⟨1, by omega⟩
@@ -103,9 +104,7 @@ theorem _root_.Module.Basis.exists_isUnimodular_and_forall_lt_abs {I J : Type*}
     have hm : i j ∈ s := by simp [s]
     refine ⟨e.symm ⟨i j, hm⟩, ?_⟩
     have he : emb (e.symm ⟨i j, hm⟩) = i j := by
-      unfold emb
-      rw [Function.Embedding.trans_apply, Equiv.toEmbedding_apply, Equiv.apply_symm_apply,
-        Function.Embedding.subtype_apply]
+      simp [emb, Equiv.toEmbedding_apply]
     simpa only [Function.comp_apply, he] using hi j
   have hB (j : J) : ∀ᶠ n in atTop, B j < |f j (v₀ n)| := by
     have : Nontrivial K := ⟨_, _, hi j⟩
@@ -154,17 +153,12 @@ theorem exists_isUnimodular_and_forall_lt_abs_intCast {I J : Type*}
     (f : J → (I → K) →ₗ[K] K) (hf : ∀ j, f j ≠ 0) (B : J → K) :
     ∃ x : I → ℤ, Module.IsUnimodular ℤ x ∧ ∀ j, B j < |f j (fun i ↦ (x i : K))| := by
   let e := Finsupp.linearEquivFunOnFinite K K I
-  have hn (j : J) : (f j).comp e.toLinearMap ≠ 0 := by
-    intro hj
-    apply hf j
-    ext x
-    obtain ⟨y, rfl⟩ := e.surjective x
-    simpa using DFunLike.congr_fun hj y
+  have hn (j : J) : (f j).comp e.toLinearMap ≠ 0 :=
+    mt (LinearMap.comp_eq_zero_iff_of_surjective (f := e.toLinearMap) e.surjective (f j)).mp
+      (hf j)
   obtain ⟨x, hu, hx⟩ := exists_isUnimodular_and_forall_lt_abs_intCast_finsupp _ hn B
-  obtain ⟨g, hg⟩ := Module.isUnimodular_iff.mp hu
   let z := Finsupp.linearEquivFunOnFinite ℤ ℤ I
-  refine ⟨z x, Module.isUnimodular_iff.mpr ⟨g.comp z.symm.toLinearMap, ?_⟩, fun j ↦ ?_⟩
-  · simpa using hg
+  refine ⟨z x, hu.map_linearEquiv z, fun j ↦ ?_⟩
   have hc : e (x.mapRange (Int.castAddHom K) (map_zero _)) = fun i ↦ (z x i : K) := by
     funext i
     simp [e, z, Finsupp.mapRange_apply]
