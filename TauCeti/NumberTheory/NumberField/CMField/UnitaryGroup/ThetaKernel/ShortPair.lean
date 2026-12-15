@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.SubspaceMean.Approx
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.SupportCondition
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 
 /-!
 # Short pairs and the decay estimate for the Weil representation of a pair
@@ -116,16 +116,13 @@ structure IsShortPair (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E
       ((S.hom T).rationalVectors (∑ j, S.rankOneMap (z j) (c j))) f) = ℓ f
   /-- Either `d′* u c′ ≠ 0` whenever `Ψ(u) ≠ 0`, or the mean of `ℓ ∘ ϱ` over the adelic points of
   the span `Z` of the rank-one maps `d_i ⟨c_j, ·⟩_S` vanishes, for the Haar probability on the
-  compact group `Z(𝔸) / Z(E)` with its Borel σ-algebra. -/
+  compact group `Z(𝔸) / Z(E)` (`AddSubgroup.quotientMean`). -/
   support_or_mean_eq_zero : (∀ u, Ψ u ≠ 0 →
     (of fun k i ↦ ((MulOpposite.op h • T).rationalVectors (d i)).2 k)ᴴ * of (Function.curry u) *
       of (fun l j ↦ ((MulOpposite.op g • S).rationalVectors (c j)).2 l) ≠ 0) ∨
     letI Z := Submodule.span E (Set.range fun ij : p × q ↦ S.rankOneMap (d ij.1) (c ij.2))
-    letI : MeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints) := borel _
-    haveI : BorelSpace (Z.adelicPoints ⧸ Z.rationalPoints) := ⟨rfl⟩
-    ∀ f, ∫ a : Z.adelicPoints ⧸ Z.rationalPoints, ℓ (W.dataHeisenbergRep (pairSigns s' s)
-      ((S.hom T).frameCoords.symm (Quotient.out a : Z.adelicPoints)) f) ∂Measure.addHaarMeasure ⊤ =
-        0
+    ∀ f, Z.rationalPoints.quotientMean (fun a : Z.adelicPoints ↦
+      ℓ (W.dataHeisenbergRep (pairSigns s' s) ((S.hom T).frameCoords.symm a) f)) = 0
 
 variable {W} in
 /-- Along a short pair, `ℓ` is invariant under the Heisenberg operators of `Hom(S, T)` of all the
@@ -283,7 +280,6 @@ theorem exists_norm_apply_pairWeilRep_le_of_isShortPair
   let _ : MeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints) := borel _
   have : BorelSpace (Z.adelicPoints ⧸ Z.rationalPoints) := ⟨rfl⟩
   set ν : Measure (Z.adelicPoints ⧸ Z.rationalPoints) := Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν := ⟨Measure.addHaarMeasure_self⟩
   set Λ₀ := V.subspaceMean W hZ hΛ ν
   set F := W.realIntegrated (pairSigns s' s) v (W.schrodingerOp (pairSigns s' s) hc Ψ' f₀) with hF
   -- The mean `Λ₀` vanishes at `ω(k) F`: by the support condition, as `Λ₀` is invariant under the
@@ -293,9 +289,10 @@ theorem exists_norm_apply_pairWeilRep_le_of_isShortPair
     · rw [hF, W.realIntegrated_schrodingerOp hc Ψ' v f₀]
       exact apply_dataWeilRep_schrodingerOp_eq_zero W h₄ h₇ hc hΨ
         (fun a ha f ↦ V.subspaceMean_apply_dataHeisenbergRep W hZ hΛ ν ha f) h_supp _
-    · -- `V` and `ν` are the space and the Haar probability for which `h_mean` is stated.
+    · -- The mean in `h_mean` is the integral against the Haar probability `ν`.
       simp only [Λ₀, FramedHermitianSpace.subspaceMean_apply, Λ, _root_.smul_apply, integral_smul]
-      exact (congrArg _ (h_mean _)).trans (smul_zero _)
+      exact (congrArg _ ((Z.rationalPoints.quotientMean_eq_integral_out ν _).symm.trans
+        (h_mean _))).trans (smul_zero _)
   -- `Z` is by definition the span of the `z_{ij}`.
   have h_bound := h_approx V k |t| z Z (abs_nonneg t) hz_mem hz_len rfl hZ Λ hΛ ν v hv
   rwa [_root_.sub_apply, h_zero, sub_zero, hΛω, ← ContinuousLinearMap.comp_apply,
