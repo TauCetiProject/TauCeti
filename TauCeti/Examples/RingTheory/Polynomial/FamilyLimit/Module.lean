@@ -34,6 +34,11 @@ Over `ℤ`, for the polynomial module `ℤ[q]` of `M = ℤ` and the powers `(q -
 For any family, `simp`, given the divisibility `g i ∣ g j`, computes the reduction of the
 coordinate at `j` of a scalar multiple `a • x` as the product of the coordinates of `a` and `x` at
 `i`, and the elements with a vanishing coordinate form a submodule over the limit ring.
+
+For the identity of `ℤ[q]`, the identification of `ℤ[q]/(q - 1)` with the quotient of the module
+`ℤ[q]` by `q - 1` sends the residue of `q` to the class of `q`, and for any family, the
+identification of the limit ring with the limit of the module `ℤ[q]` sends the image of a polynomial
+to the image of the same polynomial.
 -/
 
 public section
@@ -185,5 +190,19 @@ example {R ι : Type*} [CommRing R] {g : ι → R[X]} {N : Type*} [AddCommGroup 
     (hx : PolyFamilyLimitModule.proj i x = 0) :
     a • x ∈ LinearMap.ker (PolyFamilyLimitModule.projSemilinearMap (N := N) i) :=
   Submodule.smul_mem _ a (by simpa using hx)
+
+/-- For the identity of `ℤ[q]`, the identification of `ℤ[q]/(q - 1)` with the quotient of the
+module `ℤ[q]` by `q - 1` sends the residue of `q` to the class of `q`. -/
+example :
+    (LinearEquiv.refl ℤ[X] ℤ[X]).quotientSMulTopEquiv (X - 1) (AdjoinRoot.mk (X - 1) X) =
+      Submodule.Quotient.mk X := by
+  rw [LinearEquiv.quotientSMulTopEquiv_mk, LinearEquiv.refl_apply]
+
+/-- For the identity of `ℤ[q]`, the identification of the limit ring with the limit of the module
+`ℤ[q]` sends the image of a polynomial to the image of the same polynomial. -/
+example {ι : Type*} (g : ι → ℤ[X]) (p : ℤ[X]) :
+    (LinearEquiv.refl ℤ[X] ℤ[X]).polyFamilyLimitModuleEquiv (PolyFamilyLimit.fromPoly g p) =
+      PolyFamilyLimitModule.of g ℤ[X] p := by
+  simp
 
 end TauCeti.Examples

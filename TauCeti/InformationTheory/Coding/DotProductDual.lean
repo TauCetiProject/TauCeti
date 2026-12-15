@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.InformationTheory.Coding.Equivalence
 public import TauCeti.InformationTheory.Coding.EuclideanDual
 public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -32,6 +33,8 @@ dot product.
 * `Submodule.ker_dotProductDual`: the kernel of `C.dotProductDual` is the Euclidean dual of `C`.
 * `Submodule.dotProductDual_surjective`: over a field, every linear form on a code is the dot
   product with a word.
+* `Submodule.dotProductDual_comp_toLinearMap_inv`: the dot-product linear forms are equivariant
+  for the coordinate permutations preserving the code.
 -/
 
 public section
@@ -60,6 +63,22 @@ theorem ker_dotProductDual (C : Submodule R (ι → R)) :
   ext w
   rw [mem_euclideanDual']
   simp [LinearMap.ext_iff]
+
+/-- **The dot-product linear forms are equivariant for the coordinate permutations preserving a
+code**: for such a permutation `e` and a word `w`, the linear form `c ↦ w ⬝ᵥ e⁻¹ • c` on the code
+is the dot product with the permuted word `e w`. -/
+theorem dotProductDual_comp_toLinearMap_inv (C : Submodule R (ι → R))
+    (e : TauCeti.permutationAut C) (w : ι → R) :
+    C.dotProductDual w ∘ₗ DistribSMul.toLinearMap R C e⁻¹ =
+      C.dotProductDual ((e : (ι → R) ≃ₗ[R] (ι → R)) w) := by
+  obtain ⟨σ, hσ⟩ := TauCeti.mem_permutationGroup.mp
+    (TauCeti.permutationAut_le_permutationGroup e.property)
+  refine LinearMap.ext fun c ↦ ?_
+  obtain ⟨c, rfl⟩ : ∃ c', c = e • c' := ⟨_, (smul_inv_smul e c).symm⟩
+  simp only [LinearMap.comp_apply, DistribSMul.toLinearMap_apply, inv_smul_smul,
+    dotProductDual_apply, TauCeti.coe_smul_permutationAut, ← hσ, LinearEquiv.funCongrLeft_apply,
+    dotProduct, LinearMap.funLeft_apply]
+  exact (Equiv.sum_comp σ.symm fun i ↦ w i * (c : ι → R) i).symm
 
 /-- **Every linear form on a linear code over a field is a dot product**: the map sending a word
 to its dot-product linear form on the code is surjective. -/
