@@ -23,7 +23,10 @@ For cocycles defining an action, `TauCeti.contMDiffConstSMul_torusFamilyAffineMu
 provides Mathlib's pointwise regularity class. For a group, installing this class makes
 `Diffeomorph.constSmul` available, with inverse given by the inverse group element. In particular,
 over `ℂ` with holomorphic periods, linear-part evaluations and translation sections, every
-affine action map is biholomorphic. No freeness of the action on the base is required.
+affine action map is biholomorphic. No freeness of the action on the base is required. The same
+holds for the linear actions of `TauCeti.torusFamilyLinearMulAction`: if `Γ` acts by `C^n` maps on
+the base and the evaluations `(y, v) ↦ R g y v` are `C^n`, then `Γ` acts by `C^n` maps on the family
+(`TauCeti.contMDiffConstSMul_torusFamilyLinearMulAction`).
 
 If moreover `Γ` acts properly discontinuously on the base (for instance, if `Γ` is finite) and
 freely on the family, the orbit space `X / Γ` of the family `X = (Y × E)/Λ` carries Mathlib's
@@ -135,6 +138,34 @@ theorem contMDiffConstSMul_torusFamilyAffineMulAction
     contMDiff_torusFamilyAffineMap P hinj hP R ρ hequiv b hb (hR g) (hbc g)
 
 end Affine
+
+section Linear
+
+variable {Γ : Type*} [Monoid Γ] [MulAction Γ Y] [ContMDiffConstSMul I n Γ Y]
+  (R : Γ → Y → E →+ E) (hone : ∀ (y : Y) (v : E), R 1 y v = v)
+  (hmul : ∀ (g h : Γ) (y : Y) (v : E), R (g * h) y v = R g (h • y) (R h y v))
+  (ρ : Representation ℤ Γ Λ)
+  (hequiv : ∀ (g : Γ) (y : Y) (l : Λ), P (g • y) (ρ g l) = R g y (P y l))
+
+/-- **A `C^n` linear cocycle acts by `C^n` maps on the torus family.** If `Γ` acts by `C^n` maps
+on the base and each evaluation `(y, v) ↦ R g y v` is `C^n`, then each map
+`[y, v] ↦ [g • y, R g y v]` of the descended linear action is `C^n`. Over `ℂ` with holomorphic
+data, a group acts by biholomorphisms (`Diffeomorph.constSmul`). -/
+theorem contMDiffConstSMul_torusFamilyLinearMulAction
+    (hR : ∀ g : Γ, ContMDiff (I.prod 𝓘(𝕜, E)) 𝓘(𝕜, E) n fun p : Y × E ↦ R g p.1 p.2) :
+    letI := periodAddAction P
+    letI := torusFamilyChartedSpace (H := H) P (fun l ↦ (hP l).continuous) hinj
+    letI := torusFamilyLinearMulAction R hone hmul P ρ hequiv
+    ContMDiffConstSMul (I.prod 𝓘(𝕜, E)) n Γ (AddAction.orbitRel.Quotient Λ (Y × E)) := by
+  let _ := periodAddAction P
+  let _ := torusFamilyChartedSpace (H := H) P (fun l ↦ (hP l).continuous) hinj
+  let _ := torusFamilyLinearMulAction R hone hmul P ρ hequiv
+  have hq := isLocalDiffeomorph_torusFamily_mk P hinj hP
+  refine ⟨fun g ↦ (hq.contMDiff_comp_iff Quotient.mk_surjective le_rfl).1 ?_⟩
+  simpa only [Function.comp_def, torusFamilyLinearMulAction_smul_mk] using
+    hq.contMDiff.comp (((contMDiff_const_smul g).comp contMDiff_fst).prodMk (hR g))
+
+end Linear
 
 /-! ### The quotient by a free affine action -/
 

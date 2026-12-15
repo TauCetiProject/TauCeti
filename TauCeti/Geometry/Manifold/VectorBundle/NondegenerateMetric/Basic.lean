@@ -453,6 +453,13 @@ theorem nondegenerate_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target
     (g.chartMetric x₀ z).toBilinForm.Nondegenerate :=
   g.nondegenerate_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz)
 
+/-- At a point of the chart target, the matrix of the chart metric has nonzero determinant
+in every finite basis of the model space. -/
+theorem det_toMatrix₂_chartMetric_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι ℝ E) {z : E} (hz : z ∈ (extChartAt I x₀).target) :
+    (LinearMap.toMatrix₂ b b (g.chartMetric x₀ z).toBilinForm).det ≠ 0 :=
+  (LinearMap.nondegenerate_iff_det_ne_zero b).1 (g.nondegenerate_chartMetric hz)
+
 /-- The chart metric is of class `C^k` on the chart target, for `k ≤ ∞`. -/
 theorem contDiffOn_chartMetric [ENat.LEInfty k] (x₀ : M) :
     ContDiffOn ℝ k (g.chartMetric x₀) (extChartAt I x₀).target := by
