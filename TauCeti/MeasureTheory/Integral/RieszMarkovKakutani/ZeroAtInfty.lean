@@ -122,11 +122,14 @@ private theorem exists_vectorMeasure_zeroAtInfty_le (φ : StrongDual 𝕜 C₀(X
 /-- **Riesz representation theorem for `C₀(X, 𝕜)*`.** On a locally compact Hausdorff space,
 every bounded real or complex linear functional on functions vanishing at infinity is
 integration against a unique scalar measure of regular variation. The total variation equals
-the operator norm, including on the empty space. -/
+the operator norm, including on the empty space. Uniqueness requires only regular variation
+and the representation identity, with no norm assumption on the competing measure. -/
 theorem exists_unique_vectorMeasure_zeroAtInfty (φ : StrongDual 𝕜 C₀(X, 𝕜)) :
-    ∃! μ : VectorMeasure X 𝕜, μ.variation.Regular ∧
+    ∃ μ : VectorMeasure X 𝕜, (μ.variation.Regular ∧
       μ.variation.real univ = ‖φ‖ ∧
-      ∀ f : C₀(X, 𝕜), (∫ᵛ x, f x ∂[mul ℝ 𝕜; μ]) = φ f := by
+      ∀ f : C₀(X, 𝕜), (∫ᵛ x, f x ∂[mul ℝ 𝕜; μ]) = φ f) ∧
+      ∀ κ : VectorMeasure X 𝕜, κ.variation.Regular →
+        (∀ f : C₀(X, 𝕜), (∫ᵛ x, f x ∂[mul ℝ 𝕜; κ]) = φ f) → κ = μ := by
   obtain ⟨μ, hμ, hbound, htest⟩ := exists_vectorMeasure_zeroAtInfty_le φ
   refine ⟨μ, ⟨hμ, le_antisymm hbound ?_, htest⟩, ?_⟩
   · apply φ.opNorm_le_bound measureReal_nonneg
@@ -137,7 +140,7 @@ theorem exists_unique_vectorMeasure_zeroAtInfty (φ : StrongDual 𝕜 C₀(X, �
     rw [mul_comm _ ‖f‖]
     gcongr
     exact mul_le_of_le_one_right (norm_nonneg f) (opNorm_mul_le ℝ 𝕜)
-  · rintro κ ⟨hκ, -, hκtest⟩
+  · intro κ hκ hκtest
     apply ext_of_integral_eq_on_compactlySupported
     intro f
     let g : C₀(X, 𝕜) :=
