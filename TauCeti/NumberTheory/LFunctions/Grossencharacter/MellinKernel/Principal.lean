@@ -136,8 +136,8 @@ theorem toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart (χ : Grossencharacter K 
   have hsupport : χ.toHeckeCharacter.unitaryPart.conductorModulus.support =
       χ.conductor.support := by
     ext v
-    simp only [Modulus.mem_support_iff, HeckeCharacter.finiteConductor_unitaryPart,
-      χ.finitePart_conductor]
+    simp only [Modulus.mem_support_iff, HeckeCharacter.conductorModulus_finitePart,
+      HeckeCharacter.finiteConductor_unitaryPart, χ.finitePart_conductor]
   rw [idealsPrimeTo, hsupport, ← NumberFieldArithmetic.coe_principalIdealAway _ a]
   exact (NumberFieldArithmetic.principalIdealAway K χ.conductor.support a).property
 

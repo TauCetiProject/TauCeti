@@ -59,19 +59,17 @@ The ideal character `HeckeCharacter.idealCharacter` is defined on the fractional
 it, which are those prime to every prime at which `χ` is ramified
 (`HeckeCharacter.mem_idealsPrimeTo_conductorModulus_iff`). -/
 abbrev conductorModulus (χ : HeckeCharacter K) : Modulus K :=
-  ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩
+  Modulus.ofIdeal χ.finiteConductor χ.finiteConductor_ne_bot
 
 /-- The finite part of the conductor modulus is the finite conductor. -/
-@[simp]
 theorem conductorModulus_finitePart (χ : HeckeCharacter K) :
     χ.conductorModulus.finitePart = χ.finiteConductor :=
-  (rfl)
+  Modulus.ofIdeal_finitePart _ _
 
 /-- The conductor modulus has no real places. -/
-@[simp]
 theorem conductorModulus_infinitePart (χ : HeckeCharacter K) :
     χ.conductorModulus.infinitePart = ∅ :=
-  (rfl)
+  Modulus.ofIdeal_infinitePart _ _
 
 private def idealCharacterLift (χ : HeckeCharacter K)
     (S : Finset (HeightOneSpectrum (𝓞 K))) : 𝔸ᶠ[(𝓞 K), K]ˣ →* ℂˣ :=
@@ -360,9 +358,8 @@ theorem mem_idealsPrimeTo_conductorModulus_iff {χ : HeckeCharacter K}
 
 /-- The trivial character has the trivial conductor modulus. -/
 @[simp]
-theorem conductorModulus_one : (1 : HeckeCharacter K).conductorModulus = Modulus.one K :=
-  Modulus.ext (by rw [conductorModulus_finitePart, finiteConductor_one, Modulus.one_finitePart])
-    (by rw [conductorModulus_infinitePart, Modulus.one_infinitePart])
+theorem conductorModulus_one : (1 : HeckeCharacter K).conductorModulus = Modulus.one K := by
+  simp [conductorModulus, finiteConductor_one]
 
 /-- A character and its inverse have the same conductor modulus. -/
 @[simp]
@@ -394,19 +391,15 @@ theorem mem_idealsPrimeTo_conductorModulus_mul {χ ψ : HeckeCharacter K}
     (hψ : I ∈ idealsPrimeTo ψ.conductorModulus) :
     I ∈ idealsPrimeTo (χ * ψ).conductorModulus := by
   classical
-  rw [NumberFieldArithmetic.mem_idealsAway_iff] at hχ hψ ⊢
-  intro v hv
-  rcases Finset.mem_union.mp (support_conductorModulus_mul_subset χ ψ hv) with hv | hv
-  · exact hχ v hv
-  · exact hψ v hv
+  exact NumberFieldArithmetic.idealsAway_antitone K (support_conductorModulus_mul_subset χ ψ)
+    (NumberFieldArithmetic.mem_idealsAway_union.mpr ⟨hχ, hψ⟩)
 
 /-- A fractional ideal prime to the conductor of `χ` is prime to the conductor of every power of
 `χ`. -/
 theorem mem_idealsPrimeTo_conductorModulus_pow {χ : HeckeCharacter K}
     {I : (FractionalIdeal (𝓞 K)⁰ K)ˣ} (hχ : I ∈ idealsPrimeTo χ.conductorModulus) (n : ℕ) :
     I ∈ idealsPrimeTo (χ ^ n).conductorModulus :=
-  NumberFieldArithmetic.mem_idealsAway_iff.mpr fun v hv ↦
-    NumberFieldArithmetic.mem_idealsAway_iff.mp hχ v (support_conductorModulus_pow_subset χ n hv)
+  NumberFieldArithmetic.idealsAway_antitone K (support_conductorModulus_pow_subset χ n) hχ
 
 /-- **The ideal character on any representative that is a local unit on a set of primes containing
 the ramified ones.** The correction runs over the whole set: at the unramified primes of the set,
@@ -451,12 +444,8 @@ theorem idealCharacter_mul_apply (χ ψ : HeckeCharacter K) {I : (FractionalIdea
       χ.idealCharacter ⟨I, hχ⟩ * ψ.idealCharacter ⟨I, hψ⟩ := by
   classical
   let T := χ.conductorModulus.support ∪ ψ.conductorModulus.support
-  have hIT : I ∈ NumberFieldArithmetic.idealsAway K T := by
-    rw [NumberFieldArithmetic.mem_idealsAway_iff] at hχ hψ ⊢
-    intro v hv
-    rcases Finset.mem_union.mp hv with hv | hv
-    · exact hχ v hv
-    · exact hψ v hv
+  have hIT : I ∈ NumberFieldArithmetic.idealsAway K T :=
+    NumberFieldArithmetic.mem_idealsAway_union.mpr ⟨hχ, hψ⟩
   obtain ⟨a, ha⟩ := toIdealsAway_surjective (K := K) T ⟨I, hIT⟩
   have hI : I = toIdealsAway K T a := by rw [ha]
   rw [idealCharacter_apply_eq_of_support_subset _ (support_conductorModulus_mul_subset χ ψ) a _ hI,

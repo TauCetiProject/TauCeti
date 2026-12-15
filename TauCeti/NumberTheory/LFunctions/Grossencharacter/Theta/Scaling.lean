@@ -71,8 +71,8 @@ theorem finiteCharacterK_mul_harmonicFactor_eq_unitaryPart_idealCharacter_mul_no
   have hfin : H.unitaryPart.conductorModulus.support =
       χ.primitive.toHeckeCharacter.conductorModulus.support := by
     ext v
-    simp only [Modulus.mem_support_iff, HeckeCharacter.finiteConductor_unitaryPart,
-      χ.toHeckeCharacter_primitive, H]
+    simp only [Modulus.mem_support_iff, HeckeCharacter.conductorModulus_finitePart,
+      HeckeCharacter.finiteConductor_unitaryPart, χ.toHeckeCharacter_primitive, H]
   -- The norm twist is trivial on the local units at the primes of the finite conductor.
   have hlocal v (hv : v ∈ H.unitaryPart.conductorModulus.support) :
       H.unitaryPart.finiteComponent v
@@ -80,8 +80,8 @@ theorem finiteCharacterK_mul_harmonicFactor_eq_unitaryPart_idealCharacter_mul_no
         χ.primitive.toHeckeCharacter.finiteComponent v
           (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom a) := by
     have hv' : v.asIdeal ∣ χ.conductor.finitePart := by
-      simpa only [Modulus.mem_support_iff, HeckeCharacter.finiteConductor_unitaryPart,
-        χ.finitePart_conductor, H] using hv
+      simpa only [Modulus.mem_support_iff, HeckeCharacter.conductorModulus_finitePart,
+        HeckeCharacter.finiteConductor_unitaryPart, χ.finitePart_conductor, H] using hv
     have hval := mem_primeToSubgroup.mp a.property v hv'
     rw [χ.toHeckeCharacter_primitive]
     conv_rhs => rw [← χ.toHeckeCharacter.unitaryPart_mul_normPow_shift,
