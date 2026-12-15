@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.FisherInformation.Relative
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Sobolev.SmoothCutoff
@@ -50,6 +51,9 @@ whatever the Fisher information is.
 * `MeasureTheory.Measure.LogSobolevInequality.klDiv_withDensity_le_relativeFisherInformation`: the
   divergence form `KL(h μ ‖ μ) ≤ (C/2) I(h μ ‖ μ)` for positive continuously differentiable
   probability densities `h`.
+* `MeasureTheory.Measure.LogSobolevInequality.klDiv_tilted_le`: its form for the exponential
+  tilt `μ.tilted F` by a continuously differentiable potential `F`, whose relative score is `∇F`:
+  `KL(μ.tilted F ‖ μ) ≤ (C/2) ∫ ‖∇F‖² d(μ.tilted F)`.
 
 ## References
 
@@ -218,5 +222,31 @@ theorem LogSobolevInequality.klDiv_withDensity_le_relativeFisherInformation {μ 
     ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by linarith)]
   congr 1
   ring
+
+/-- **The logarithmic Sobolev inequality for an exponential tilt.** Let `μ` be a probability measure
+on a finite-dimensional real inner product space satisfying the logarithmic Sobolev inequality with
+constant `C`, and let `F` be continuously differentiable with `exp ∘ F` integrable. Then the tilt
+`μ.tilted F`, whose density with respect to `μ` is proportional to `exp F`, satisfies
+`KL(μ.tilted F ‖ μ) ≤ (C/2) ∫ ‖∇F‖² d(μ.tilted F)`. Neither `F` nor `∇F` need be bounded. -/
+theorem LogSobolevInequality.klDiv_tilted_le {μ : Measure E} [IsProbabilityMeasure μ] {C : ℝ}
+    (hμ : LogSobolevInequality μ C) {F : E → ℝ} (hF : ContDiff ℝ 1 F)
+    (hexp : Integrable (fun x ↦ Real.exp (F x)) μ) :
+    klDiv (μ.tilted F) μ ≤ ENNReal.ofReal (C / 2) * ∫⁻ x, ‖∇ F x‖ₑ ^ 2 ∂μ.tilted F := by
+  have hZ := integral_exp_pos hexp
+  set h : E → ℝ := fun x ↦ Real.exp (F x) / ∫ y, Real.exp (F y) ∂μ
+  have hh : ContDiff ℝ 1 h := (Real.contDiff_exp.comp hF).div_const _
+  have hlog : (fun x ↦ Real.log (h x)) = fun x ↦ F x - Real.log (∫ y, Real.exp (F y) ∂μ) := by
+    funext x
+    rw [Real.log_div (Real.exp_pos _).ne' hZ.ne', Real.log_exp]
+  have hgrad : ∇ (fun x ↦ Real.log (h x)) = ∇ F := by
+    funext x
+    simp only [hlog, gradient, fderiv_sub_const]
+  have hint : ∫ x, h x ∂μ = 1 := by
+    simp only [h, integral_div]
+    exact div_self hZ.ne'
+  have := hμ.klDiv_withDensity_le_relativeFisherInformation hh
+    (fun x ↦ div_pos (Real.exp_pos _) hZ) hint
+  rwa [relativeFisherInformation_eq_lintegral_gradient_log μ (hh.differentiable one_ne_zero),
+    hgrad, ← Measure.tilted] at this
 
 end MeasureTheory.Measure

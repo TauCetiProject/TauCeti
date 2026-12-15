@@ -23,6 +23,8 @@ members of concrete families of distributions.
   a measurable pushforward, and `MeasureTheory.Measure.tilted_smul_measure` says that rescaling
   the reference measure by a finite nonzero constant does not change the tilt. Together they
   compute images of tilts of Lebesgue measure under dilations.
+* `MeasureTheory.Measure.tilted_add_const`: adding a constant to the potential does not change
+  the tilt.
 * `MeasureTheory.Measure.tilted_eq_withDensity_of_isProbabilityMeasure`: a probability measure
   with density `c * exp f` is the tilt by `f`, which identifies a tilt with a named law given by
   its normalized density.
@@ -167,6 +169,12 @@ theorem tilted_smul_measure {α : Type*} [MeasurableSpace α] (μ : Measure α) 
     rw [← mul_div_assoc, mul_div_mul_left _ _ (ENNReal.toReal_ne_zero.mpr ⟨hc0, hc⟩)]
   rw [Pi.smul_apply, smul_eq_mul, smul_eq_mul, ← hcancel, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
     ENNReal.ofReal_toReal hc]
+
+/-- Tilting is insensitive to adding a constant to the potential: the normalization absorbs the
+factor `exp c`. No integrability is needed, since without it both tilts are zero. -/
+theorem tilted_add_const {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ) (c : ℝ) :
+    μ.tilted (fun x ↦ f x + c) = μ.tilted f := by
+  simp only [Measure.tilted, exp_add, integral_mul_const, mul_div_mul_right _ _ (exp_pos c).ne']
 
 /-- A probability measure with density `c * exp (f x)` with respect to `μ` is the tilt of `μ` by
 `f`: the normalizing constant `∫ exp f ∂μ` of the tilt is forced to be `c⁻¹`. -/

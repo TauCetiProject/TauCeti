@@ -45,6 +45,8 @@ marginal, which is the one-dimensional standard Gaussian, so it is at least `1` 
   the standard Gaussian under `x ↦ m + √S x`, and `‖√S‖² ≤ ‖S‖`. When `S` is positive
   semidefinite this is the equality `‖√S‖² = ‖S‖` given by the C⋆-identity; otherwise `√S = 0`,
   the law is the Dirac mass at `m`, and `‖√S‖² = 0`.
+* `TauCeti.Probability.logSobolevInequality_multivariateGaussian_smul_one`: in particular the
+  isotropic Gaussian with covariance `v I`, `v ≥ 0`, satisfies the inequality with constant `v`.
 
 ## References
 
@@ -127,6 +129,14 @@ theorem logSobolevInequality_multivariateGaussian (m : EuclideanSpace ℝ ι)
     exact add_comm _ _
   rw [hmap, mul_one] at h
   exact h.mono hL
+
+/-- **The log-Sobolev inequality for an isotropic Gaussian.** For `v ≥ 0`, the Gaussian with mean
+`m` and covariance `v I` satisfies the logarithmic Sobolev inequality with constant `v`. -/
+theorem logSobolevInequality_multivariateGaussian_smul_one (m : EuclideanSpace ℝ ι) {v : ℝ}
+    (hv : 0 ≤ v) : (multivariateGaussian m (v • 1)).LogSobolevInequality v := by
+  refine (logSobolevInequality_multivariateGaussian m _).mono ?_
+  rw [Matrix.smul_one_eq_diagonal, Matrix.l2_opNorm_diagonal]
+  exact (pi_norm_const_le v).trans_eq (Real.norm_of_nonneg hv)
 
 end multivariateGaussian
 
