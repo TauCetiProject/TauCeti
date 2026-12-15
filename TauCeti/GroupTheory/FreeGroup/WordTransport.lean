@@ -198,15 +198,18 @@ theorem existsUnique_automorphyFactor_presentedGroup_iff {rels : Set (FreeGroup 
       fun r hr ↦ (mem_ker_generatorSemidirectHom_iff T B r).mpr ⟨?_, h r hr⟩⟩
   apply Equiv.ext
   intro x
-  simp only [T, lift_toPerm_apply, Equiv.Perm.one_apply]
-  change PresentedGroup.mk rels r • x = x
+  simp only [T, lift_toPerm_apply, Equiv.Perm.one_apply, q]
   rw [PresentedGroup.mk_eq_one_iff.mpr (Subgroup.subset_normalClosure hr), one_smul]
 
-private theorem commutator_le_ker_generatorSemidirectHom_iff
-    {ι X H : Type*} [Group H] (T : ι → Equiv.Perm X) (hT : ∀ i j, T i * T j = T j * T i)
+/-- For commuting generator permutations `T`, the commutator subgroup of `FreeGroup ι` lies in
+the kernel of `generatorSemidirectHom T B` iff `B` satisfies the commuting transport square
+condition for all generator pairs. -/
+theorem commutator_le_ker_generatorSemidirectHom_iff
+    (T : ι → Equiv.Perm X) (hT : ∀ i j, T i * T j = T j * T i)
     (B : ι → X → H) :
     commutator (FreeGroup ι) ≤ (generatorSemidirectHom T B).ker ↔
-      ∀ i j x, B j (T i x) * B i x = B i (T j x) * B j x := by
+      ∀ i j x, TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)) := by
+  simp_rw [timeSquare_iff]
   let φ := generatorSemidirectHom T B
   refine ⟨fun h i j x ↦ ?_, fun hB ↦ FreeGroup.commutator_le_ker_of_commute φ fun i j ↦ ?_⟩
   · have hmem : FreeGroup.of i * FreeGroup.of j * (FreeGroup.of i)⁻¹ * (FreeGroup.of j)⁻¹ ∈ φ.ker :=
@@ -250,7 +253,7 @@ theorem existsUnique_automorphyFactor_finsupp_iff [MulAction (Multiplicative (ι
   simp_rw [← wordDisp_of]
   rw [existsUnique_automorphyFactor_of_surjective wordDisp wordDisp_surjective B, wordDisp_ker]
   simp_rw [wordDisp_of]
-  simpa only [T, timeSquare_iff, MulAction.toPerm_apply] using
+  simpa only [T, MulAction.toPerm_apply] using
     commutator_le_ker_generatorSemidirectHom_iff T hT B
 
 /-- Under the transport square condition, words with the same displacement in

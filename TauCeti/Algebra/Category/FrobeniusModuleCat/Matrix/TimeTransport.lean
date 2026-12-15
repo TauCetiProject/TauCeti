@@ -185,24 +185,28 @@ theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [Decidabl
     apply Multiplicative.toAdd.injective; ext j
     simp [e, Finsupp.addEquivFunOnFinite, Finsupp.equivFunOnFinite, Finsupp.single_apply,
       Pi.single_apply, eq_comm]
+  let f₁ : τ →ₑ[e.toMonoidHom] τ := ⟨id, fun _ _ ↦ rfl⟩
+  let f₂ : τ →ₑ[e.symm.toMonoidHom] τ := ⟨id, fun g t ↦ by
+    simp only [id_eq, MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom, e.apply_symm_apply]⟩
+  have hf₁ (t : τ) : f₁ t = t := rfl
+  have hf₂ (t : τ) : f₂ t = t := rfl
   let eqv : AutomorphyFactor (Multiplicative (ι → ℤ)) τ (GL (Fin n) R) ≃
       AutomorphyFactor (Multiplicative (ι →₀ ℤ)) τ (GL (Fin n) R) :=
-    { toFun := fun C ↦ C.comp e.toMonoidHom ⟨id, fun _ _ ↦ rfl⟩
-      invFun := fun C ↦ C.comp e.symm.toMonoidHom ⟨id, fun g t ↦ by
-        simp only [id_eq, MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom, e.apply_symm_apply]⟩
+    { toFun := fun C ↦ C.comp e.toMonoidHom f₁
+      invFun := fun C ↦ C.comp e.symm.toMonoidHom f₂
       left_inv := fun C ↦ AutomorphyFactor.ext fun g t ↦ by
         simp only [AutomorphyFactor.comp_apply]
-        change C (e (e.symm g)) t = C g t
-        rw [e.apply_symm_apply]
+        rw [hf₁, hf₂]
+        simp only [MulEquiv.coe_toMonoidHom, e.apply_symm_apply]
       right_inv := fun C ↦ AutomorphyFactor.ext fun g t ↦ by
         simp only [AutomorphyFactor.comp_apply]
-        change C (e.symm (e g)) t = C g t
-        rw [e.symm_apply_apply] }
+        rw [hf₂, hf₁]
+        simp only [MulEquiv.coe_toMonoidHom, e.symm_apply_apply] }
   have happly (C : AutomorphyFactor (Multiplicative (ι → ℤ)) τ (GL (Fin n) R)) g t :
       eqv C g t = C (e g) t := by
-    -- The equivariant map in this pullback is the identity on the parameter space.
     simp only [eqv, Equiv.coe_fn_mk, AutomorphyFactor.comp_apply]
-    rfl
+    rw [hf₁]
+    simp only [MulEquiv.coe_toMonoidHom]
   have he_iff : (∃! C : AutomorphyFactor (Multiplicative (ι → ℤ)) τ (GL (Fin n) R),
         IsTimeTransport σ A C ∧ ∀ i t, C (.ofAdd (Pi.single i 1 : ι → ℤ)) t = B i t) ↔
       (∃! C : AutomorphyFactor (Multiplicative (ι →₀ ℤ)) τ (GL (Fin n) R),
@@ -302,6 +306,7 @@ def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n
   ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gauge (γ t)).matrix
 
 /-- Evaluation formula for a time-dependent gauge transformation of a system family. -/
+@[simp]
 theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
     (t : τ) :
     gaugeFamily σ γ A t = Units.map (RingHom.mapMatrix σ).toMonoidHom (γ t) * A t * (γ t)⁻¹ :=
@@ -327,6 +332,7 @@ def reverseFamily {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → GL (Fin n)
   reverseMatrix σ (A t)
 
 /-- Evaluation formula for spatial reversal of a system family. -/
+@[simp]
 theorem reverseFamily_apply {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → GL (Fin n) R)
     (t : τ) : reverseFamily σ A t = reverseMatrix σ (A t) := by
   rfl
@@ -337,9 +343,9 @@ theorem isTimeTransport_reverse_iff {G τ : Type*} [Monoid G] [MulAction G τ] {
     IsTimeTransport (σ.symm : R →+* R) (reverseFamily σ A) B ↔
       IsTimeTransport (σ : R →+* R) A B :=
   ⟨fun h ↦ ⟨fun g t ↦ (isHorizontal_reverse_iff σ (A t) (A (g • t)) (B g t).val).mp
-      (by simpa [reverseFamily_apply] using h.horizontal g t)⟩,
+      (by simpa only [reverseFamily_apply] using h.horizontal g t)⟩,
    fun h ↦ ⟨fun g t ↦ by
-      simpa [reverseFamily_apply] using
+      simpa only [reverseFamily_apply] using
         (isHorizontal_reverse_iff σ (A t) (A (g • t)) (B g t).val).mpr (h.horizontal g t)⟩⟩
 
 /-- Post-composing the functor of a time-transport cocycle with spatial reversal recovers the

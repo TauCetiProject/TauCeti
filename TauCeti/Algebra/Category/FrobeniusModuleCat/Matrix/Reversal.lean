@@ -58,10 +58,13 @@ private theorem isHorizontal_reverse_mp {ι κ : Type*} [Fintype ι] [DecidableE
   have hm := congrArg (·.map (σ.symm : R →+* R)) h
   have hH : (H.map (σ : R →+* R)).map (σ.symm : R →+* R) = H := by ext i j; simp
   rw [Matrix.map_mul, Matrix.map_mul, hH] at hm
-  let A' := Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom A
-  let B' := Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom B
-  change H * A'.val = B'.val * H.map (σ.symm : R →+* R) at hm
-  change H.map (σ.symm : R →+* R) * A'⁻¹.val = B'⁻¹.val * H
+  set A' := Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom A
+  set B' := Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom B
+  have hA' : A'.val = A.val.map (σ.symm : R →+* R) := by
+    simp only [A', Units.coe_map, RingHom.coe_toMonoidHom, RingHom.mapMatrix_apply]
+  have hB' : B'.val = B.val.map (σ.symm : R →+* R) := by
+    simp only [B', Units.coe_map, RingHom.coe_toMonoidHom, RingHom.mapMatrix_apply]
+  rw [← hA', ← hB'] at hm
   calc H.map (σ.symm : R →+* R) * A'⁻¹.val
       = B'⁻¹.val * (B'.val * H.map (σ.symm : R →+* R)) * A'⁻¹.val := by
         rw [← Matrix.mul_assoc B'⁻¹.val, Units.inv_mul, Matrix.one_mul]
@@ -121,19 +124,13 @@ theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : G
   rw [map_mul, map_mul, hG, map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv,
     ← mul_assoc]
 
-end Semiring
-
-section CommRing
-
-variable {R : Type u} [CommRing R] (σ : R ≃+* R)
-
 /-- Reversal commutes with gauge transformations:
 `((A.gauge G) reversed) = (A reversed).gauge G`. -/
 theorem reverse_gauge (A : MatrixDifferenceSystem (σ : R →+* R)) (G : GL (Fin A.size) R) :
     (reverse σ).obj (A.gauge G) = ((reverse σ).obj A).gauge G :=
   MatrixDifferenceSystem.ext rfl (heq_of_eq (reverse_gauge_matrix σ G A.matrix))
 
-end CommRing
+end Semiring
 
 section RatFunc
 
