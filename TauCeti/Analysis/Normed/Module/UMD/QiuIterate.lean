@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Lp.QiuIterate
+public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
-public import TauCeti.Analysis.Normed.Lp.ExtendByZero
+public import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Module.UMD.DirectSum
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.Analysis.Normed.Module.UMD.Hilbert
@@ -89,8 +89,8 @@ theorem beta_qiuIterate_le (n : ℕ) :
       (mul_nonneg (Nat.cast_nonneg n) (abs_nonneg _)),
     ENNReal.coe_ofNat, ENNReal.coe_toNNReal ht] using h
 
-/-- Every finite iterate starting from the real or complex scalar field has finite
-UMD constant at every outer exponent greater than one. -/
+/-- For `1 < p < ∞` and `1 ≤ q ≤ ∞`, every finite iterate starting from the real or
+complex scalar field has finite UMD constant at every real outer exponent greater than one. -/
 theorem beta_qiuIterate_ne_top {𝕜 : Type*} [RCLike 𝕜]
     (hp : 1 < p) (hptop : p ≠ ∞) {r : ℝ} (hr : 1 < r) (n : ℕ) :
     beta 𝕜 (QiuIterate p q 𝕜 n) (.ofReal r) ≠ ∞ := by

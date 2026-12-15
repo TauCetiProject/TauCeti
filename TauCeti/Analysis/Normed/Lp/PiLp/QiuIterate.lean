@@ -169,14 +169,10 @@ an ℓᵖ sum of `4 ^ n` copies of the original fibre. -/
 def diagonalIsometry : (n : ℕ) →
     QiuIterate p p E n ≃ₗᵢ[𝕜] PiLp p (fun _ : Index n ↦ E)
   | 0 =>
-    { toFun x := WithLp.toLp p fun _ ↦ x
-      invFun x := x PUnit.unit
-      left_inv _ := rfl
-      right_inv x := by ext i; exact congrArg x (Subsingleton.elim _ _)
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
+    { toLinearEquiv := (PiLp.equivOfUnique p 𝕜 (fun _ : PUnit ↦ E)).symm.toLinearEquiv
       norm_map' x := by
-        exact (PiLp.norm_toLp_const' (p := p) (ι := PUnit) x).trans (by simp) }
+        exact (PiLp.norm_apply_eq_norm
+          (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' _ PUnit.unit).symm }
   | n + 1 =>
     (LinearIsometryEquiv.piLpCongrRight p fun _ : Fin 2 ↦
       LinearIsometryEquiv.piLpCongrRight p fun _ : Fin 2 ↦ diagonalIsometry n).trans
@@ -187,14 +183,34 @@ def diagonalIsometry : (n : ℕ) →
 
 /-- Flattening a depth-zero tree produces the constant function on the singleton. -/
 @[simp] theorem diagonalIsometry_zero_apply (x : E) (i : Index 0) :
-    diagonalIsometry (p := p) 𝕜 E 0 x i = x := (rfl)
+    diagonalIsometry (p := p) 𝕜 E 0 x i = x := by
+  simp [diagonalIsometry]
 
 /-- Flattening reads the indicated subblock and then the remaining branch. -/
 @[simp] theorem diagonalIsometry_succ_apply (n : ℕ) (x : QiuIterate p p E (n + 1))
     (i j : Fin 2) (k : Index n) :
     diagonalIsometry (p := p) 𝕜 E (n + 1) x ⟨i, j, k⟩ =
       diagonalIsometry (p := p) 𝕜 E n (x i j) k := by
-  rfl
+  simp [diagonalIsometry, Sigma.uncurry]
+
+/-- The inverse flattening of a depth-zero tree reads its unique coordinate. -/
+-- The simpNF linter rejects this inverse form as an inapplicable simp rule.
+theorem diagonalIsometry_symm_zero_apply (x : PiLp p (fun _ : Index 0 ↦ E)) :
+    (diagonalIsometry (p := p) 𝕜 E 0).symm x = x PUnit.unit := by
+  apply (diagonalIsometry (p := p) 𝕜 E 0).injective
+  rw [LinearIsometryEquiv.apply_symm_apply]
+  exact PiLp.ext fun i ↦ (congrArg x (Subsingleton.elim i PUnit.unit)).trans
+    (diagonalIsometry_zero_apply 𝕜 E (x PUnit.unit) i).symm
+
+/-- The inverse flattening reconstructs each subblock from its coordinate slice. -/
+@[simp] theorem diagonalIsometry_symm_succ_apply (n : ℕ)
+    (x : PiLp p (fun _ : Index (n + 1) ↦ E)) (i j : Fin 2) :
+    (diagonalIsometry (p := p) 𝕜 E (n + 1)).symm x i j =
+      (diagonalIsometry (p := p) 𝕜 E n).symm (WithLp.toLp p fun k ↦ x ⟨i, j, k⟩) := by
+  apply (diagonalIsometry (p := p) 𝕜 E n).injective
+  rw [LinearIsometryEquiv.apply_symm_apply]
+  ext k
+  rw [← diagonalIsometry_succ_apply, LinearIsometryEquiv.apply_symm_apply]
 
 end QiuIterate
 end TauCeti

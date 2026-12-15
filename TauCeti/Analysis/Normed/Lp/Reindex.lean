@@ -62,7 +62,9 @@ of the `p`-th powers of the extended norms of the precomposed family is at most 
 even when that family is not given as an element of `ℓᵖ` (`lp.tsum_enorm_rpow_comp_le`).
 Extending a sequence by zero along any map also preserves `ℓᵖ` membership
 (`Memℓp.extend_zero`), with the converse for injective maps
-(`Function.Injective.memℓp_extend_zero_iff`). In particular, when
+(`Function.Injective.memℓp_extend_zero_iff`). For an injection, extension by zero preserves
+the norm (`lp.norm_extend_zero`) and gives the linear isometric embedding
+`LinearIsometry.lpExtendByZero` when `1 ≤ p`. In particular, when
 `e : ι' ≃ ι` is a bijection between index types (possibly in different universes), precomposing a
 family on `ι` with `e` preserves `ℓᵖ` membership (`Memℓp.comp_equiv`, `Equiv.memℓp_apply_iff`,
 `Equiv.memℓp_comp_iff`) and the `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq_comp_equiv`,
@@ -427,6 +429,66 @@ theorem lp.norm_le_of_forall_eq_comp {α : Type*} {β : Type*} {H : Type*}
     {g : lp (fun _ : α ↦ H) q} {e : α → β} (he : Function.Injective e) (h : ∀ i, g i = f (e i)) :
     ‖g‖ ≤ ‖f‖ :=
   lp.norm_le_of_forall_norm_eq_comp he fun i ↦ congrArg norm (h i)
+
+namespace lp
+
+variable {α β E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
+
+/-- Extension by zero along an injection preserves the ℓᵖ norm, at every exponent. -/
+theorem norm_extend_zero (x : lp (fun _ : α ↦ E) p) (e : α ↪ β) :
+    ‖(⟨Function.extend e x 0, (lp.memℓp x).extend_zero⟩ : lp (fun _ : β ↦ E) p)‖ = ‖x‖ := by
+  classical
+  set y : lp (fun _ : β ↦ E) p := ⟨Function.extend e x 0, (lp.memℓp x).extend_zero⟩
+  apply le_antisymm ?_ (lp.norm_le_of_forall_eq_comp e.injective fun i ↦ by
+    exact (e.injective.extend_apply _ _ i).symm)
+  rcases isEmpty_or_nonempty α with hα | hα
+  · have hy : y = 0 := by
+      ext j
+      exact Function.extend_apply' _ _ _ (by simp)
+    simp [hy, Subsingleton.elim x 0]
+  · apply lp.norm_le_of_forall_eq_indicator_comp
+      (s := Set.range e) (g := Function.invFun e)
+      (fun j hj k hk heq ↦ by
+        rw [← Function.invFun_eq (Set.mem_range.1 hj),
+          ← Function.invFun_eq (Set.mem_range.1 hk), heq])
+    intro j
+    by_cases hj : j ∈ Set.range e
+    · simp [y, hj, Function.extend_apply_of_mem_range e x 0 hj]
+    · simp [y, hj, Function.extend_apply' _ _ _ hj]
+
+end lp
+
+namespace LinearIsometry
+
+variable (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 : Type*) [NormedField 𝕜]
+  (E : Type*) [NormedAddCommGroup E] [NormedSpace 𝕜 E] {α β : Type*}
+
+/-- Extension by zero along an injection as a linear isometric embedding of ℓᵖ spaces. -/
+noncomputable def lpExtendByZero (e : α ↪ β) :
+    lp (fun _ : α ↦ E) p →ₗᵢ[𝕜] lp (fun _ : β ↦ E) p where
+  toLinearMap :=
+    (((Function.ExtendByZero.linearMap 𝕜 E e).comp
+      (lpSubmodule 𝕜 (fun _ : α ↦ E) p).subtype).codRestrict
+        (lpSubmodule 𝕜 (fun _ : β ↦ E) p) fun x ↦ (lp.memℓp x).extend_zero)
+  norm_map' x := lp.norm_extend_zero x e
+
+/-- The coordinate function of extension by zero is `Function.extend` with zero fallback. -/
+@[simp] theorem coe_lpExtendByZero (e : α ↪ β) (x : lp (fun _ : α ↦ E) p) :
+    ⇑(lpExtendByZero p 𝕜 E e x) = Function.extend e x 0 := (rfl)
+
+/-- Extension by zero retains the original coordinates. -/
+@[simp] theorem lpExtendByZero_apply (e : α ↪ β) (x : lp (fun _ : α ↦ E) p) (i : α) :
+    lpExtendByZero p 𝕜 E e x (e i) = x i := by
+  exact congrFun (coe_lpExtendByZero p 𝕜 E e x) (e i) |>.trans
+    (e.injective.extend_apply _ _ i)
+
+/-- Every coordinate outside the range of the injection vanishes. -/
+@[simp] theorem lpExtendByZero_apply_eq_zero (e : α ↪ β) (x : lp (fun _ : α ↦ E) p)
+    {j : β} (hj : j ∉ Set.range e) : lpExtendByZero p 𝕜 E e x j = 0 := by
+  exact congrFun (coe_lpExtendByZero p 𝕜 E e x) j |>.trans
+    (Function.extend_apply' _ _ _ hj)
+
+end LinearIsometry
 
 /-- Reading a sequence in `ℓᵖ` along an injective map, for `1 ≤ p < ∞`, gives a family whose sum
 of `p`-th powers of extended norms is at most the `p`-th power of the extended `ℓᵖ` norm. The
