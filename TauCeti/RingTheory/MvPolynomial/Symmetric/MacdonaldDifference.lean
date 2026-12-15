@@ -81,6 +81,42 @@ theorem shift_def (q : R) (I : Finset (Fin N)) (f : MvPolynomial (Fin N) R) :
     shift q I f = eval₂ (algebraMap R _)
       (fun i ↦ if i ∈ I then algebraMap R _ q * coordinate i else coordinate i) f := (rfl)
 
+/-- A shift preserves constants. -/
+@[simp]
+theorem shift_C (q : R) (I : Finset (Fin N)) (a : R) :
+    shift q I (C a) = algebraMap R _ a := by
+  simp only [shift_def, eval₂_C]
+
+/-- A shift scales exactly the variables indexed by `I` by `q`. -/
+@[simp]
+theorem shift_X (q : R) (I : Finset (Fin N)) (i : Fin N) :
+    shift q I (X i) = if i ∈ I then algebraMap R _ q * coordinate i else coordinate i := by
+  simp only [shift_def, eval₂_X]
+
+/-- A shift preserves one. -/
+@[simp]
+theorem shift_one (q : R) (I : Finset (Fin N)) : shift q I 1 = 1 := by
+  simp only [shift_def, eval₂_one]
+
+/-- A shift preserves addition. -/
+@[simp]
+theorem shift_add (q : R) (I : Finset (Fin N)) (f g : MvPolynomial (Fin N) R) :
+    shift q I (f + g) = shift q I f + shift q I g := by
+  simp only [shift_def, eval₂_add]
+
+/-- A shift preserves multiplication. -/
+@[simp]
+theorem shift_mul (q : R) (I : Finset (Fin N)) (f g : MvPolynomial (Fin N) R) :
+    shift q I (f * g) = shift q I f * shift q I g := by
+  simp only [shift_def, eval₂_mul]
+
+/-- A shift preserves finite sums. -/
+@[simp]
+theorem shift_sum {ι : Type*} (q : R) (I : Finset (Fin N)) (s : Finset ι)
+    (f : ι → MvPolynomial (Fin N) R) :
+    shift q I (∑ i ∈ s, f i) = ∑ i ∈ s, shift q I (f i) := by
+  simp only [shift_def, eval₂_sum]
+
 /-- The shift of a polynomial is the image of a polynomial: the substitution `xᵢ ↦ q xᵢ` for
 `i ∈ I`. -/
 theorem shift_eq_algebraMap (q : R) (I : Finset (Fin N)) (f : MvPolynomial (Fin N) R) :
@@ -125,6 +161,27 @@ noncomputable def difference (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R) :
 theorem difference_def (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R) :
     difference q t r f = algebraMap R _ (t ^ (r * (r - 1) / 2)) *
       ∑ I ∈ (univ : Finset (Fin N)).powersetCard r, coefficient t I * shift q I f := (rfl)
+
+/-- Macdonald difference operators preserve addition. -/
+@[simp]
+theorem difference_add (q t : R) (r : ℕ) (f g : MvPolynomial (Fin N) R) :
+    difference q t r (f + g) = difference q t r f + difference q t r g := by
+  simp only [difference_def, shift_add, mul_add, sum_add_distrib]
+
+/-- Macdonald difference operators commute with multiplication by constants. -/
+@[simp]
+theorem difference_C_mul (q t : R) (r : ℕ) (a : R) (f : MvPolynomial (Fin N) R) :
+    difference q t r (C a * f) = algebraMap R _ a * difference q t r f := by
+  simp only [difference_def, shift_mul, shift_C, mul_sum]
+  exact sum_congr rfl fun _ _ ↦ by ac_rfl
+
+/-- Macdonald difference operators preserve finite sums. -/
+@[simp]
+theorem difference_sum {ι : Type*} (q t : R) (r : ℕ) (s : Finset ι)
+    (f : ι → MvPolynomial (Fin N) R) :
+    difference q t r (∑ i ∈ s, f i) = ∑ i ∈ s, difference q t r (f i) := by
+  simp only [difference_def, shift_sum, mul_sum]
+  rw [sum_comm]
 
 /-- The coefficient of the empty set is one. -/
 @[simp]
@@ -211,7 +268,7 @@ private theorem permHom_sum (σ : Equiv.Perm (Fin N)) (q t : R) (r : ℕ)
       ∑ I ∈ (univ : Finset (Fin N)).powersetCard r, coefficient t I * shift q I f := by
   simp only [map_sum, map_mul, permHom_coefficient, permHom_shift, hf σ]
   conv_rhs => rw [← map_univ_equiv σ, powersetCard_map, sum_map]
-  rfl
+  simp only [RelEmbedding.coe_toEmbedding, Finset.mapEmbedding_apply]
 
 /-! ### Clearing the denominators -/
 
@@ -225,18 +282,11 @@ private theorem exists_algebraMap_eq_vandermonde_mul (t : R) (I : Finset (Fin N)
       ∀ a b, a ≠ b → (a ∈ I ↔ b ∈ I) → X a - X b ∣ P := by
   classical
   set V := ∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)
-  have hXV {i j : Fin N} (h : i ≠ j) : X i - X j ∣ V := by
-    rcases h.lt_or_gt with h | h
-    · rw [← neg_sub, neg_dvd]
-      exact (dvd_prod_of_mem _ (mem_Ioi.2 h)).trans
-        (dvd_prod_of_mem (fun i ↦ ∏ j ∈ Ioi i, (X j - X i)) (mem_univ i))
-    · exact (dvd_prod_of_mem _ (mem_Ioi.2 h)).trans
-        (dvd_prod_of_mem (fun i ↦ ∏ j ∈ Ioi i, (X j - X i)) (mem_univ j))
   -- The denominators of the coefficient are the differences `xᵢ - xⱼ` with `(j, i)` in `s`.
   set s := (univ \ I) ×ˢ I
   obtain ⟨W, hW⟩ : ∏ x ∈ s, (X x.2 - X x.1) ∣ V :=
     prod_X_sub_X_dvd_of_forall_dvd V (fun x hx hx' ↦ by simp_all [s])
-      fun x hx ↦ hXV fun h ↦ by simp_all [s]
+      fun x hx ↦ X_sub_X_dvd_vandermonde fun h ↦ by simp_all [s]
   have hV : V ≠ 0 := vandermonde_ne_zero
   have hD : ∏ x ∈ s, (X x.2 - X x.1 : MvPolynomial (Fin N) R) ≠ 0 :=
     left_ne_zero_of_mul (hW ▸ hV)
@@ -253,7 +303,7 @@ private theorem exists_algebraMap_eq_vandermonde_mul (t : R) (I : Finset (Fin N)
   -- Adding the pair `(a, b)` to `s` keeps a product of differences dividing `V`.
   have hab' : ∏ x ∈ insert (a, b) s, (X x.2 - X x.1) ∣ V := by
     refine prod_X_sub_X_dvd_of_forall_dvd V (fun x hx hx' ↦ ?_)
-      fun x hx ↦ hXV fun h ↦ ?_
+      fun x hx ↦ X_sub_X_dvd_vandermonde fun h ↦ ?_
     · simp only [mem_insert, mem_product, mem_sdiff, mem_univ, true_and, s, Prod.ext_iff,
         Prod.fst_swap, Prod.snd_swap] at hx hx'
       grind
