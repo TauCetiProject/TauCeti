@@ -353,24 +353,24 @@ private theorem bijective_quotientMapₐ_truncation (n k m : ℕ) :
   exact Function.bijective_iff_has_inverse.mpr
     ⟨ρ', AlgHom.congr_fun h₁, AlgHom.congr_fun h₂⟩
 
-/-- **The truncation `r : W_{n+k}^m → W_k^m` of finite Witt groups is faithfully flat.** Through
-the identification of `W_k^m` with the closed subscheme of `W_{n+k}` cut out by the `p^m`-th
-powers of the first `k` coordinates and the last `n` coordinates themselves, `r` is the base
-change of the faithfully flat partial Frobenius of `W_{n+k}`, which raises the last `n`
-coordinates to the `p^m`-th power. -/
-theorem faithfullyFlat_frobeniusKernelTruncation (n k m : ℕ) :
-    RingHom.FaithfullyFlat
-      (frobeniusKernelTruncation p R (Nat.le_add_left k n) m).hom.toAlgHom.toRingHom := by
+/-- **The truncation `r : W_{n'}^m → W_k^m` of finite Witt groups is faithfully flat** for
+`k ≤ n'`. Writing `n' = n + k`, through the identification of `W_k^m` with the closed subscheme of
+`W_{n+k}` cut out by the `p^m`-th powers of the first `k` coordinates and the last `n` coordinates
+themselves, `r` is the base change of the faithfully flat partial Frobenius of `W_{n+k}`, which
+raises the last `n` coordinates to the `p^m`-th power. -/
+theorem faithfullyFlat_frobeniusKernelTruncation {k n' : ℕ} (h : k ≤ n') (m : ℕ) :
+    RingHom.FaithfullyFlat (frobeniusKernelTruncation p R h m).hom.toAlgHom.toRingHom := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' h
   have hI := kernelHopfIdeal_iterateFrobenius_eq_map_truncationIdeal p R n k m
   have hψ := RingHom.FaithfullyFlat.isStableUnderBaseChange.quotientMap_of_eq_map _ hI
     (hI ▸ Ideal.le_comap_map) (faithfullyFlat_partialFrobenius p R n k m)
-  have hψr : (partialFrobenius p R n k m).comp (truncation p R (Nat.le_add_left k n)).hom.toAlgHom =
-      (truncation p R (Nat.le_add_left k n)).hom.toAlgHom :=
+  have hψr : (partialFrobenius p R n k m).comp (truncation p R h).hom.toAlgHom =
+      (truncation p R h).hom.toAlgHom :=
     coordinateHopfAlgebra_algHom_ext p k R fun i ↦ by simp [partialFrobenius_X_castLE]
   convert (RingHom.FaithfullyFlat.of_bijective
     (bijective_quotientMapₐ_truncation p R n k m)).comp hψ using 1
   ext x
-  simpa using (frobeniusKernelTruncation_hom_mk p R (Nat.le_add_left k n) m x).trans
+  simpa using (frobeniusKernelTruncation_hom_mk p R h m x).trans
     (congrArg (Ideal.Quotient.mk (kernelHopfIdeal (iterateFrobenius p (n + k) R m)).toIdeal)
       (AlgHom.congr_fun hψr x).symm)
 
@@ -381,7 +381,7 @@ identifies `W_n^m` with the scheme-theoretic kernel of the faithfully flat trunc
 theorem isShortExact_frobeniusKernelTruncation_frobeniusKernelIterateVerschiebung (n k m : ℕ) :
     IsShortExact (frobeniusKernelTruncation p R (Nat.le_add_left k n) m)
       (frobeniusKernelIterateVerschiebung p R n k m) where
-  faithfullyFlat := faithfullyFlat_frobeniusKernelTruncation p R n k m
+  faithfullyFlat := faithfullyFlat_frobeniusKernelTruncation p R (Nat.le_add_left k n) m
   surjective := frobeniusKernelIterateVerschiebung_surjective p R n k m
   ker_eq := ker_frobeniusKernelIterateVerschiebung p R n k m
 
