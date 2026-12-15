@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Field.CompletedAlgClosure.Basic
 public import TauCeti.RingTheory.Huber.Integers
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Analysis.Normed.Algebra.Completion
 
 /-!
