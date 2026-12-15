@@ -1,0 +1,358 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.EuclideanDomain.Field
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootGeneration
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.SumRootGeneration
+
+/-!
+# Symplectic generation over a Euclidean domain
+
+A subgroup containing every standard root subgroup is the full symplectic group.
+For positive genus, it suffices to have the adjacent differences in both directions
+and both long-root families at one coordinate.
+
+Paired row additions reduce the columns in any order. The pivot of minimal Euclidean
+size divides every entry outside the fixed coordinates, hence is a unit. The alternating
+form forces the rows paired with fixed columns to remain fixed.
+
+## References
+
+* Benson Farb and Dan Margalit, *A Primer on Mapping Class Groups*, §6.1.1, Theorem 6.1,
+  for elementary symplectic generation over the integers.
+-/
+
+public section
+
+open Matrix
+
+namespace TauCeti.GLSymplecticFin
+
+variable {m : ℕ} {R : Type*}
+
+private abbrev ind (m : ℕ) := Fin (m + m)
+
+section Operations
+
+variable [CommRing R]
+
+private abbrev mat (g : GLSymplecticFin m R) := g.val.val
+
+private theorem mat_mul (g h : GLSymplecticFin m R) : mat (g * h) = mat g * mat h := by
+  simp only [mat, Subgroup.coe_mul, Units.val_mul]
+
+private theorem mat_one : mat (1 : GLSymplecticFin m R) = 1 := by
+  rw [mat, Subgroup.coe_one, Units.val_one]
+
+/-- The set `S` is closed under each row addition with a compensating paired addition.
+For paired source and target indices a single long root suffices. -/
+private def CanAdd (S : Set (GLSymplecticFin m R)) : Prop :=
+  ∀ ⦃i j : ind m⦄, i ≠ j → ∀ c : R, ∃ g : GLSymplecticFin m R,
+    (∀ A ∈ S, g * A ∈ S) ∧ ∃ d : R,
+    (i = finAddFlip j → d = 0) ∧
+      mat g = 1 + Matrix.single i j c + Matrix.single (finAddFlip j) (finAddFlip i) d
+
+private theorem canAdd_of_roots (H : Subgroup (GLSymplecticFin m R)) (g : GLSymplecticFin m R)
+    (hd : ∀ {i j : Fin m} (h : i ≠ j) (c : R), differenceShortRootUnit h c ∈ H)
+    (hu : ∀ (i : Fin m) (c : R), positiveLongRootTransvectionUnit i c ∈ H)
+    (hl : ∀ (i : Fin m) (c : R), negativeLongRootTransvectionUnit i c ∈ H) :
+    CanAdd {A | A * g⁻¹ ∈ H} := by
+  have act {u : GLSymplecticFin m R} (hu : u ∈ H) (A : GLSymplecticFin m R)
+      (hA : A * g⁻¹ ∈ H) : u * A * g⁻¹ ∈ H := by
+    rw [mul_assoc]
+    exact H.mul_mem hu hA
+  intro i j h c
+  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
+  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
+  rcases i with i | i <;> rcases j with j | j
+  · have hij : i ≠ j := fun e ↦ h (by rw [e])
+    refine ⟨_, act (hd hij c), -c, ?_, ?_⟩
+    · rw [finSumFinEquiv_apply_left j, finAddFlip_apply_castAdd]
+      exact fun he ↦ (Fin.finSumFinEquiv_inl_ne_inr i j he).elim
+    rw [mat, coe_differenceShortRootUnit_eq_one_add_single_sub_single,
+      sub_eq_add_neg, Matrix.single_neg]
+    simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finAddFlip_apply_castAdd]
+  · by_cases hij : i = j
+    · subst j
+      refine ⟨_, act (hu i c), 0, fun _ ↦ rfl, ?_⟩
+      rw [mat, coe_positiveLongRootTransvectionUnit_eq_one_add_single,
+        Matrix.single_zero, add_zero]
+    refine ⟨_, act (positiveSumShortRootUnit_mem_of_difference_long H hij c
+      (hd hij 1) (hu j c) (hu i c)), c, ?_, ?_⟩
+    · rw [finSumFinEquiv_apply_right j, finAddFlip_apply_natAdd]
+      exact fun he ↦ (differenceShortRoot_first_indices_ne hij he).elim
+    rw [mat, coe_positiveSumShortRootUnit_eq_one_add_single_add_single]
+    simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finAddFlip_apply_castAdd,
+      finAddFlip_apply_natAdd]
+  · by_cases hij : i = j
+    · subst j
+      refine ⟨_, act (hl i c), 0, fun _ ↦ rfl, ?_⟩
+      rw [mat, coe_negativeLongRootTransvectionUnit_eq_one_add_single,
+        Matrix.single_zero, add_zero]
+    refine ⟨_, act (negativeSumShortRootUnit_mem_of_difference_long H hij c
+      (hd hij 1) (hl i (-c)) (hl j (-c))), c, ?_, ?_⟩
+    · rw [finSumFinEquiv_apply_left j, finAddFlip_apply_castAdd]
+      exact fun he ↦ (differenceShortRoot_second_indices_ne (Ne.symm hij) he).elim
+    rw [mat, coe_negativeSumShortRootUnit_eq_one_add_single_add_single]
+    simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finAddFlip_apply_castAdd,
+      finAddFlip_apply_natAdd]
+  · have hji : j ≠ i := fun e ↦ h (by rw [e])
+    refine ⟨_, act (hd hji (-c)), -c, ?_, ?_⟩
+    · rw [finSumFinEquiv_apply_right j, finAddFlip_apply_natAdd]
+      exact fun he ↦ (Fin.finSumFinEquiv_inr_ne_inl i j he).elim
+    rw [mat, coe_differenceShortRootUnit_eq_one_add_single_sub_single,
+      sub_eq_add_neg, Matrix.single_neg, neg_neg, add_right_comm]
+    simp only [finSumFinEquiv_apply_right, finSumFinEquiv_apply_left, finAddFlip_apply_natAdd]
+
+variable {S : Set (GLSymplecticFin m R)} {s : Set (Fin (m + m))} {A : GLSymplecticFin m R}
+
+/-- The current matrix already agrees with the identity in the columns indexed by `s`. -/
+private def Fixed (s : Set (ind m)) (A : GLSymplecticFin m R) : Prop :=
+  ∀ i ∈ s, ∀ j, mat A j i = (1 : Matrix (ind m) (ind m) R) j i
+
+/-- At each stage `S` will be a left orbit, but the reduction only needs that
+it is nonempty and closed under the allowed operations. -/
+private def Reduced (S : Set (GLSymplecticFin m R)) (s : Set (ind m))
+    (A : GLSymplecticFin m R) : Prop :=
+  A ∈ S ∧ Fixed s A
+
+private theorem fixed_row (hA : Fixed s A) {i : ind m} (hi : finAddFlip i ∈ s)
+    (j : ind m) :
+    mat A i j = (1 : Matrix (ind m) (ind m) R) i j := by
+  have h := row_finAddFlip_eq_of_column_eq (g := A) (hA (finAddFlip i) hi) j
+  have he := Equiv.symm_apply_apply (finAddFlip (m := m) (n := m)) i
+  -- Equal block lengths make the inverse swap the same equivalence.
+  change finAddFlip (finAddFlip i) = i at he
+  rwa [he] at h
+
+private theorem available (hA : Fixed s A) {p i : ind m}
+    (hi : i ≠ p) (h : mat A i p ≠ 0) : finAddFlip i ∉ s := by
+  intro hm
+  exact h ((fixed_row hA hm p).trans (by rw [Matrix.one_apply_ne hi]))
+
+/-- Add a multiple of row `j` to row `i` and compensate in the paired row.
+The two excluded coordinates ensure that previously cleared columns stay fixed. -/
+private theorem add_row (hops : CanAdd S) (hA : Reduced S s A)
+    {i j : ind m} (hij : i ≠ j) (hj : j ∉ s) (hi : finAddFlip i ∉ s) (c : R) :
+    ∃ B, Reduced S s B ∧ (∀ p, mat B i p = mat A i p + c * mat A j p) ∧
+      ∀ r, r ≠ i → r ≠ finAddFlip j → ∀ p, mat B r p = mat A r p := by
+  obtain ⟨u, hu, d, hd, hm⟩ := hops hij c
+  have he (r q : ind m) : mat (u * A) r q = mat A r q +
+      (if r = i then c * mat A j q else 0) +
+      (if r = finAddFlip j then d * mat A (finAddFlip i) q else 0) := by
+    rw [mat_mul, hm, Matrix.one_add_single_add_single_mul_apply]
+  refine ⟨u * A, ⟨hu A hA.1, ?_⟩, ?_, ?_⟩
+  · intro q hq r
+    have hjq : j ≠ q := by rintro rfl; exact hj hq
+    have hiq : finAddFlip i ≠ q := by rintro rfl; exact hi hq
+    simp [he, hA.2 q hq, Matrix.one_apply, hjq, hiq]
+  · intro p
+    rw [he, ite_eq_left rfl]
+    by_cases h : i = finAddFlip j
+    · rw [hd h, zero_mul, ite_self, add_zero]
+    simp [h]
+  · intro r hr hr' p
+    simp [he, hr, hr']
+
+private theorem free_pivot (hA : Fixed s A) {p : ind m} (ha : mat A p p ≠ 1) :
+    p ∉ s ∧ finAddFlip p ∉ s := by
+  constructor
+  · intro h
+    exact ha ((hA p h p).trans (Matrix.one_apply_eq _))
+  · intro h
+    exact ha ((fixed_row hA h p).trans (Matrix.one_apply_eq _))
+
+private theorem pivot_exists [Nontrivial R] (hops : CanAdd S) (hA : Reduced S s A) (p : ind m) :
+    ∃ B, Reduced S s B ∧ mat B p p ≠ 0 := by
+  by_cases ha : mat A p p = 0
+  · obtain ⟨hp, hm⟩ := free_pivot hA.2 (p := p) (by rw [ha]; exact zero_ne_one)
+    have hn : ∃ i ∉ s, mat A i p ≠ 0 := by
+      by_contra! h
+      have hd := dvd_one_of_dvd_column (a := 0) (M := A.val) (P := s) (Q := ∅)
+        (mem_columnRowFixingSubgroup_iff.mpr ⟨hA.2, by simp⟩) hp
+        (fun i hi ↦ zero_dvd_iff.mpr (h i hi))
+      exact zero_ne_one (zero_dvd_iff.mp hd).symm
+    obtain ⟨i, hi, hn⟩ := hn
+    have hip : i ≠ p := by rintro rfl; exact hn ha
+    obtain ⟨B, hB, he, _⟩ := add_row hops hA hip.symm hi hm 1
+    refine ⟨B, hB, ?_⟩
+    rwa [he, ha, zero_add, one_mul]
+  exact ⟨A, hA, ha⟩
+
+end Operations
+
+section Reduction
+
+variable [EuclideanDomain R]
+variable {S : Set (GLSymplecticFin m R)} {s : Set (Fin (m + m))} {A : GLSymplecticFin m R}
+
+private theorem least_pivot (hops : CanAdd S) (hA : Reduced S s A) (p : ind m) :
+    ∃ B, Reduced S s B ∧ mat B p p ≠ 0 ∧
+      ∀ C, Reduced S s C → mat C p p ≠ 0 → ¬EuclideanDomain.r (mat C p p) (mat B p p) := by
+  let candidates := {C | Reduced S s C ∧ mat C p p ≠ 0}
+  have hw := InvImage.wf (fun C : GLSymplecticFin m R ↦ mat C p p) EuclideanDomain.r_wellFounded
+  obtain ⟨B, hB, hmin⟩ := hw.has_min candidates (pivot_exists hops hA p)
+  exact ⟨B, hB.1, hB.2, fun C hC hc ↦ hmin C ⟨hC, hc⟩⟩
+
+/-- A nonzero pivot minimal for the Euclidean relation among the allowed reductions divides one. -/
+private theorem pivot_dvd_one_of_minimal (hops : CanAdd S) (hA : Reduced S s A)
+    {p : ind m} (ha : mat A p p ≠ 0)
+    (hmin : ∀ C, Reduced S s C → mat C p p ≠ 0 → ¬EuclideanDomain.r (mat C p p) (mat A p p)) :
+    mat A p p ∣ 1 := by
+  by_cases hu : mat A p p = 1
+  · rw [hu]
+  obtain ⟨hp, hm⟩ := free_pivot hA.2 hu
+  apply dvd_one_of_dvd_column (M := A.val) (P := s) (Q := ∅)
+    (mem_columnRowFixingSubgroup_iff.mpr ⟨hA.2, by simp⟩) hp
+  intro i hsi
+  -- Restate the underlying general-linear entry in the notation for symplectic matrices.
+  change mat A p p ∣ mat A i p
+  by_contra hd
+  have hi : mat A i p ≠ 0 := fun h ↦ hd (h ▸ dvd_zero _)
+  have hip : i ≠ p := by rintro rfl; exact hd (dvd_refl _)
+  -- Subtract one extra pivot in the division step. Adding this row to the pivot row
+  -- then puts the remainder directly in the pivot position.
+  obtain ⟨B, hB, hbi, he⟩ := add_row hops hA hip hp (available hA.2 hip hi)
+    (-(mat A i p / mat A p p + 1))
+  obtain ⟨C, hC, hcp, _⟩ := add_row hops hB hip.symm hsi hm 1
+  have hr : mat C p p = mat A i p % mat A p p := by
+    rw [hcp, he p hip.symm (finAddFlip_ne_self p).symm, hbi, EuclideanDomain.mod_eq_sub_mul_div]
+    ring
+  have hn : mat C p p ≠ 0 := by
+    rw [hr]
+    exact mt EuclideanDomain.mod_eq_zero.mp hd
+  exact hmin C hC hn (hr.symm ▸ EuclideanDomain.mod_lt _ ha)
+
+private theorem unit_pivot (hops : CanAdd S) (hA : Reduced S s A) (p : ind m) :
+    ∃ B, Reduced S s B ∧ mat B p p = 1 := by
+  obtain ⟨B, hB, hb, hmin⟩ := least_pivot hops hA p
+  by_cases h : mat B p p = 1
+  · exact ⟨B, hB, h⟩
+  obtain ⟨a, ha⟩ := pivot_dvd_one_of_minimal hops hB hb hmin
+  obtain ⟨hp, hm⟩ := free_pivot hB.2 h
+  have hpp : finAddFlip (finAddFlip p) ∉ s :=
+    fun h ↦ hp ((Equiv.symm_apply_apply (finAddFlip (m := m) (n := m)) p) ▸ h)
+  -- First make the paired entry one using the inverse of the pivot.
+  obtain ⟨C, hC, hc, he⟩ := add_row hops hB (finAddFlip_ne_self p) hp hpp
+    ((1 - mat B (finAddFlip p) p) * a)
+  specialize hc p
+  rw [mul_assoc, mul_comm a, ← ha, mul_one, add_sub_cancel] at hc
+  obtain ⟨D, hD, hd, _⟩ := add_row hops hC (finAddFlip_ne_self p).symm hm hm (1 - mat B p p)
+  refine ⟨D, hD, ?_⟩
+  rw [hd, he p (finAddFlip_ne_self p).symm (finAddFlip_ne_self p).symm, hc, mul_one,
+    add_sub_cancel]
+
+/-- Clear all specified entries except the pivot and its partner. Compensating
+for a row addition can change the partner, so clear that one last. -/
+private theorem clear_rows (hops : CanAdd S) (hA : Reduced S s A)
+    (p : ind m) (F : Finset (ind m)) :
+    ∃ B, Reduced S s B ∧ mat B p p = 1 ∧
+      ∀ i ∈ F, i ≠ p → i ≠ finAddFlip p → mat B i p = 0 := by
+  induction F using Finset.induction_on with
+  | empty =>
+    obtain ⟨B, hB, hb⟩ := unit_pivot hops hA p
+    exact ⟨B, hB, hb, by simp⟩
+  | @insert i F hi ih =>
+    obtain ⟨B, hB, hb, hz⟩ := ih
+    by_cases h : i ≠ p ∧ i ≠ finAddFlip p ∧ mat B i p ≠ 0
+    · obtain ⟨hip, _, hn⟩ := h
+      have hp : p ∉ s := fun h ↦ hn ((hB.2 _ h i).trans (Matrix.one_apply_ne hip))
+      have hmi := available hB.2 hip hn
+      obtain ⟨C, hC, hc, he⟩ := add_row hops hB hip hp hmi (-(mat B i p))
+      refine ⟨C, hC, (he p hip.symm (finAddFlip_ne_self p).symm p).trans hb, ?_⟩
+      intro j hj hjp hjm
+      rcases Finset.mem_insert.mp hj with rfl | hj
+      · rw [hc, hb, mul_one, add_neg_cancel]
+      have hji : j ≠ i := ne_of_mem_of_not_mem hj hi
+      exact (he j hji hjm p).trans (hz j hj hjp hjm)
+    refine ⟨B, hB, hb, ?_⟩
+    intro j hj hjp hjm
+    rcases Finset.mem_insert.mp hj with rfl | hj
+    · by_contra hn
+      exact h ⟨hjp, hjm, hn⟩
+    exact hz j hj hjp hjm
+
+private theorem clear_column (hops : CanAdd S) (hA : Reduced S s A) (p : ind m) :
+    ∃ B, Reduced S (insert p s) B := by
+  by_cases hp : p ∈ s
+  · rw [Set.insert_eq_of_mem hp]
+    exact ⟨A, hA⟩
+  obtain ⟨B, hB, hb, hz⟩ := clear_rows hops hA p Finset.univ
+  have hm : finAddFlip (finAddFlip p) ∉ s :=
+    fun h ↦ hp ((Equiv.symm_apply_apply (finAddFlip (m := m) (n := m)) p) ▸ h)
+  obtain ⟨C, hC, hc, he⟩ := add_row hops hB (finAddFlip_ne_self p) hp hm (-(mat B (finAddFlip p) p))
+  refine ⟨C, hC.1, ?_⟩
+  intro i hi j
+  rcases Set.mem_insert_iff.mp hi with rfl | hi
+  · by_cases hj : j = i
+    · rw [hj, he _ (finAddFlip_ne_self _).symm (finAddFlip_ne_self _).symm, hb, Matrix.one_apply_eq]
+    rw [Matrix.one_apply_ne hj]
+    by_cases hm : j = finAddFlip i
+    · rw [hm, hc, hb, mul_one, add_neg_cancel]
+    rw [he _ hm hm, hz _ (Finset.mem_univ _) hj hm]
+  exact hC.2 i hi j
+
+private theorem one_mem_of_canAdd (hops : CanAdd S) (hS : S.Nonempty) : 1 ∈ S := by
+  have reduce (F : Finset (ind m)) : ∃ B, Reduced S (F : Set (ind m)) B := by
+    induction F using Finset.induction_on with
+    | empty =>
+      obtain ⟨g, hg⟩ := hS
+      exact ⟨g, hg, by simp [Fixed]⟩
+    | @insert p F _ ih =>
+      obtain ⟨A, hA⟩ := ih
+      rw [Finset.coe_insert]
+      exact clear_column hops hA p
+  obtain ⟨A, hA, hs⟩ := reduce Finset.univ
+  have he : A = 1 := by
+    refine Subtype.ext (Units.ext (Matrix.ext ?_))
+    intro i j
+    -- Extensionality has removed the subgroup and units wrappers.
+    change mat A i j = mat (1 : GLSymplecticFin m R) i j
+    rw [mat_one]
+    exact hs j (Finset.mem_univ _) i
+  exact he ▸ hA
+
+end Reduction
+
+variable {K : Type*} [EuclideanDomain K]
+
+/-- Over a Euclidean domain, a subgroup containing every standard symplectic root
+subgroup is the whole symplectic group. This includes the case of genus zero. -/
+theorem eq_top_of_root_subgroups
+    (H : Subgroup (GLSymplecticFin m K))
+    (hroot : ∀ (root : RootSubgroupIndex m) (c : Multiplicative K), root.hom c ∈ H) :
+    H = ⊤ := by
+  apply top_unique
+  intro g _
+  suffices 1 ∈ {A | A * g⁻¹ ∈ H} by simpa only [Set.mem_ofPred, one_mul, H.inv_mem_iff] using this
+  refine one_mem_of_canAdd (canAdd_of_roots H g ?_ ?_ ?_) ⟨g, ?_⟩
+  · intro i j hij c
+    simpa only [RootSubgroupIndex.hom_difference, differenceShortRootHom_apply,
+      toAdd_ofAdd] using hroot (.difference i j hij) (Multiplicative.ofAdd c)
+  · intro i c
+    simpa only [RootSubgroupIndex.hom_positiveLong, positiveLongRootTransvectionHom_apply,
+      toAdd_ofAdd] using hroot (.positiveLong i) (Multiplicative.ofAdd c)
+  · intro i c
+    simpa only [RootSubgroupIndex.hom_negativeLong, negativeLongRootTransvectionHom_apply,
+      toAdd_ofAdd] using hroot (.negativeLong i) (Multiplicative.ofAdd c)
+  · simp
+
+/-- Over a Euclidean domain it suffices to contain both orientations of the adjacent
+difference roots and the two long-root families at any one coordinate. The terminal
+coordinate gives the Bourbaki simple roots of type `C`. -/
+theorem eq_top_of_adjacent_of_long
+    (H : Subgroup (GLSymplecticFin m K)) (r : Fin m)
+    (hadjacent : ∀ {i j : Fin m} (hij : i ≠ j) (c : K),
+      i.val + 1 = j.val ∨ j.val + 1 = i.val → differenceShortRootUnit hij c ∈ H)
+    (hpositive : ∀ c : K, positiveLongRootTransvectionUnit r c ∈ H)
+    (hnegative : ∀ c : K, negativeLongRootTransvectionUnit r c ∈ H) : H = ⊤ := by
+  apply eq_top_of_root_subgroups H
+  exact RootSubgroupIndex.hom_apply_mem_of_adjacent_of_long
+    H r hadjacent hpositive hnegative
+
+end TauCeti.GLSymplecticFin

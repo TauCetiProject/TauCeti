@@ -258,6 +258,14 @@ theorem mul_single_apply [DecidableEq m] [DecidableEq n] (i : m) (j : n) (M : Ma
   · exact mul_single_apply_of_ne c i j a b h M
 end SingleMulApply
 
+/-- Left multiplication by the identity plus two single-entry matrices adds the indicated
+multiples of two rows. If the target rows coincide, both additions contribute. -/
+theorem one_add_single_add_single_mul_apply {ι κ R : Type*} [Fintype ι] [DecidableEq ι]
+    [NonAssocSemiring R] (A : Matrix ι κ R) (i j k l : ι) (c d : R) (r : ι) (p : κ) :
+    (((1 : Matrix ι ι R) + Matrix.single i j c + Matrix.single k l d) * A) r p =
+      A r p + (if r = i then c * A j p else 0) + (if r = k then d * A l p else 0) := by
+  simp only [Matrix.add_mul, Matrix.one_mul, Matrix.add_apply, Matrix.single_mul_apply]
+
 /-- A matrix with one nonzero entry `c` is `c` times the corresponding matrix unit. -/
 theorem single_eq_smul_single_one {m n R : Type*} [DecidableEq m] [DecidableEq n]
     [MulZeroOneClass R] (i : m) (j : n) (c : R) : single i j c = c • single i j (1 : R) := by

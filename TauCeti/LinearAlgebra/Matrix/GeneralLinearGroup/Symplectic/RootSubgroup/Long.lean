@@ -122,6 +122,20 @@ theorem coe_negativeLongRootTransvectionUnit (i : Fin m) (c : R) :
       transvectionUnit (Fin.finSumFinEquiv_inr_ne_inl i i) c :=
   (rfl)
 
+/-- The positive long root acts by one elementary row addition. -/
+theorem coe_positiveLongRootTransvectionUnit_eq_one_add_single (i : Fin m) (c : R) :
+    (((positiveLongRootTransvectionUnit i c : GLSymplecticFin m R) : GL (Fin (m + m)) R) :
+        Matrix (Fin (m + m)) (Fin (m + m)) R) =
+      1 + Matrix.single (finSumFinEquiv (Sum.inl i)) (finSumFinEquiv (Sum.inr i)) c := by
+  rw [coe_positiveLongRootTransvectionUnit, coe_transvectionUnit_eq_one_add_single]
+
+/-- The negative long root acts by one elementary row addition. -/
+theorem coe_negativeLongRootTransvectionUnit_eq_one_add_single (i : Fin m) (c : R) :
+    (((negativeLongRootTransvectionUnit i c : GLSymplecticFin m R) : GL (Fin (m + m)) R) :
+        Matrix (Fin (m + m)) (Fin (m + m)) R) =
+      1 + Matrix.single (finSumFinEquiv (Sum.inr i)) (finSumFinEquiv (Sum.inl i)) c := by
+  rw [coe_negativeLongRootTransvectionUnit, coe_transvectionUnit_eq_one_add_single]
+
 /-- The positive long-root transvections form a one-parameter subgroup. -/
 def positiveLongRootTransvectionHom (i : Fin m) :
     Multiplicative R →* GLSymplecticFin m R where

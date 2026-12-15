@@ -327,6 +327,17 @@ theorem _root_.Fin.finSumFinEquiv_inr_ne_inl {m n : ℕ} (i : Fin n) (j : Fin m)
     finSumFinEquiv (Sum.inr i) ≠ finSumFinEquiv (Sum.inl j) :=
   finSumFinEquiv.injective.ne Sum.inr_ne_inl
 
+/-- Exchanging two equal blocks has no fixed index. -/
+@[simp] theorem finAddFlip_ne_self {m : ℕ} (i : Fin (m + m)) : finAddFlip i ≠ i := by
+  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
+  cases i with
+  | inl j =>
+    rw [finSumFinEquiv_apply_left, finAddFlip_apply_castAdd]
+    exact Fin.finSumFinEquiv_inr_ne_inl j j
+  | inr j =>
+    rw [finSumFinEquiv_apply_right, finAddFlip_apply_natAdd]
+    exact Fin.finSumFinEquiv_inl_ne_inr j j
+
 end TauCeti
 
 namespace Fin

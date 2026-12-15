@@ -401,6 +401,28 @@ theorem coe_negativeSumShortRootUnit {i j : Fin m} (hij : i ≠ j) (c : R) :
   simpa only [negativeSumPairedHom_apply_of_ne hij, toAdd_ofAdd] using
     coe_negativeSumPairedHom_apply (R := R) i j (Multiplicative.ofAdd c)
 
+/-- The positive sum root adds two entries in opposite positions of one off-diagonal block. -/
+theorem coe_positiveSumShortRootUnit_eq_one_add_single_add_single
+    {i j : Fin m} (hij : i ≠ j) (c : R) :
+    (((positiveSumShortRootUnit hij c : GLSymplecticFin m R) : GL (Fin (m + m)) R) :
+        Matrix (Fin (m + m)) (Fin (m + m)) R) =
+      1 + Matrix.single (finSumFinEquiv (Sum.inl i)) (finSumFinEquiv (Sum.inr j)) c +
+        Matrix.single (finSumFinEquiv (Sum.inl j)) (finSumFinEquiv (Sum.inr i)) c := by
+  rw [coe_positiveSumShortRootUnit, Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+    coe_transvectionUnit_eq_one_add_single, Matrix.one_add_single_mul_one_add_single_of_ne
+      (Fin.finSumFinEquiv_inr_ne_inl j j)]
+
+/-- The negative sum root adds two entries in opposite positions of one off-diagonal block. -/
+theorem coe_negativeSumShortRootUnit_eq_one_add_single_add_single
+    {i j : Fin m} (hij : i ≠ j) (c : R) :
+    (((negativeSumShortRootUnit hij c : GLSymplecticFin m R) : GL (Fin (m + m)) R) :
+        Matrix (Fin (m + m)) (Fin (m + m)) R) =
+      1 + Matrix.single (finSumFinEquiv (Sum.inr i)) (finSumFinEquiv (Sum.inl j)) c +
+        Matrix.single (finSumFinEquiv (Sum.inr j)) (finSumFinEquiv (Sum.inl i)) c := by
+  rw [coe_negativeSumShortRootUnit, Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+    coe_transvectionUnit_eq_one_add_single, Matrix.one_add_single_mul_one_add_single_of_ne
+      (Fin.finSumFinEquiv_inl_ne_inr j j)]
+
 -- Regression tests: sums and negations of parameters have one simp normal form in `GL`.
 example {i j : Fin m} (hij : i ≠ j) (c d : R) :
     ((differenceShortRootUnit hij (c + d) : GLSymplecticFin m R) : GL (Fin (m + m)) R) =
