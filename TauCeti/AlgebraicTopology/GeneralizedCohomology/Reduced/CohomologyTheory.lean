@@ -20,11 +20,12 @@ category of pointed CW complexes, together with
 * **exactness**: for every Hausdorff CW complex `X` based at a `0`-cell and every subcomplex `A`
   containing the basepoint, the sequence `Eⁿ(X/A) → Eⁿ(X) → Eⁿ(A)` induced by the cofiber
   sequence `A → X → X/A` is exact;
-* the **wedge axiom**: for every family of pointed CW complexes, the restrictions to the summands
-  exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the product of the `Eⁿ(Xᵢ)`.
+* the **wedge axiom**: for every family of pointed CW complexes indexed by a type in the CW
+  carrier universe `u`, the restrictions to the summands exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the
+  product of the `Eⁿ(Xᵢ)`.
 
 Since the functors are defined on the homotopy category, pointed-homotopic maps induce the same
-morphism (`TauCeti.ReducedCohomologyTheory.map_homMk_eq_of_homotopicRel`). No dimension axiom is
+morphism (`TauCeti.PointedCWHomotopyCat.homMk_eq_homMk_iff`). No dimension axiom is
 imposed, so the theories include extraordinary ones such as complex K-theory, and the wedge axiom
 is stated for products, as cohomology requires: for an infinite wedge of circles the reduced first
 cohomology group is a product, not a direct sum.
@@ -79,8 +80,8 @@ structure ReducedCohomologyTheory (C : Type*) [Category* C] [HasZeroMorphisms C]
     (A : CWComplex.Subcomplex (univ : Set X.carrier)) (hA : X.basepoint ∈ A) :
     (ComposableArrows.mk₂ ((E n).map (pairQuotientπ X A hA).op)
       ((E n).map (ofSubcomplexι X A hA).op)).Exact
-  /-- **The wedge axiom.** The restrictions to the summands exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the product
-  of the `Eⁿ(Xᵢ)`. -/
+  /-- **The wedge axiom.** For `ι : Type u` in the CW carrier universe, the restrictions to
+  the summands exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the product of the `Eⁿ(Xᵢ)`. -/
   wedgeIsLimit (n : ℤ) {ι : Type u} (X : ι → PointedCWHomotopyCat.{u}) :
     IsLimit (Fan.mk ((E n).obj (op (wedge X))) fun i ↦ (E n).map (wedgeι X i).op)
 
@@ -121,15 +122,15 @@ lemma Hom.comm_app (f : E ⟶ F) (n : ℤ) (X : PointedCWHomotopyCat.{u}ᵒᵖ) 
       (f.hom n).app X ≫ (F.suspensionIso n).hom.app X :=
   congr($(f.comm n).app X)
 
-variable (E)
+/-- Desuspension commutes with a map of theories at each pointed CW complex. -/
+@[reassoc (attr := simp)]
+lemma Hom.comm_inv_app (f : E ⟶ F) (n : ℤ) (X : PointedCWHomotopyCat.{u}ᵒᵖ) :
+    (f.hom (n + 1)).app (op (reducedSuspension.obj X.unop)) ≫ (F.suspensionIso n).inv.app X =
+      (E.suspensionIso n).inv.app X ≫ (f.hom n).app X :=
+  (CommSq.horiz_inv (f := (E.suspensionIso n).app X) (i := (F.suspensionIso n).app X)
+    ⟨f.comm_app n X⟩).w.symm
 
-/-- **Homotopy invariance.** Pointed-homotopic based maps between pointed CW complexes induce the
-same morphism in every degree. -/
-lemma map_homMk_eq_of_homotopicRel (n : ℤ) {X Y : BasedTopologicalSpace.{u}}
-    {hX : BasedTopologicalSpace.isPointedCW X} {hY : BasedTopologicalSpace.isPointedCW Y}
-    {f g : X ⟶ Y} (h : f.toContinuousMap.HomotopicRel g.toContinuousMap {X.basepoint}) :
-    (E.E n).map (homMk (hX := hX) (hY := hY) f).op = (E.E n).map (homMk g).op := by
-  rw [(homMk_eq_homMk_iff f g).2 h]
+variable (E)
 
 /-- The value of a reduced cohomology theory on the wedge of the empty family vanishes. -/
 lemma isZero_obj_wedge_of_isEmpty (n : ℤ) {ι : Type u} [IsEmpty ι]

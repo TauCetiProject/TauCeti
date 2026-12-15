@@ -109,9 +109,10 @@ variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
   {Δ : Submonoid G} {Γ₁ Γ₂ : Subgroup G}
 
 /-- For a finite decomposition `D = ⊔ᵢ bᵢΓ₂`, the Hecke operator sends a `Γ₂`-invariant
-vector `v` to the `Γ₁`-invariant sum of `ρ(bᵢ)v`. -/
-noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
-    [Finite (DecompQuotient Γ₁ Γ₂ (D.rep : G))] (ρ : Representation R G V) :
+vector `v` to the `Γ₁`-invariant sum of `ρ(bᵢ)v` (`invariantsHecke_eq_sum_of_isCosetSystem`).
+The definition needs no finiteness: it restricts `Representation.heckeOperator`, which uses the
+`finsum` convention. -/
+noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂) (ρ : Representation R G V) :
     invariants (ρ.comp Γ₂.subtype) →ₗ[R] invariants (ρ.comp Γ₁.subtype) :=
   let f := (doubleCoset (D.rep : G) Γ₁ Γ₂).indicator (1 : G → R)
   ((ρ.heckeOperator Γ₂ f).comp (invariants (ρ.comp Γ₂.subtype)).subtype).codRestrict _
@@ -125,12 +126,10 @@ noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
       have hv : (v : V) ∈ weightSpace (ρ.comp Γ₂.subtype) 1 := by
         simpa only [weightSpace_one] using v.property
       rw [← weightSpace_one (ρ.comp Γ₁.subtype)]
-      exact heckeOperator_apply_mem_weightSpace hright
-        ((Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)).finite_support_indicator 1) hleft hv
+      exact heckeOperator_apply_mem_weightSpace hright hleft hv
 
 /-- Coercing `invariantsHecke` to the representation space gives the underlying Hecke operator. -/
-@[simp] theorem coe_invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
-    [Finite (DecompQuotient Γ₁ Γ₂ (D.rep : G))] (ρ : Representation R G V)
+@[simp] theorem coe_invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂) (ρ : Representation R G V)
     (v : invariants (ρ.comp Γ₂.subtype)) :
     (D.invariantsHecke ρ v : V) =
       ρ.heckeOperator Γ₂ ((doubleCoset (D.rep : G) Γ₁ Γ₂).indicator (1 : G → R)) v := by
@@ -140,7 +139,7 @@ variable (D : HeckeCoset Δ Γ₁ Γ₂) (ρ : Representation R G V)
 
 /-- The value of `invariantsHecke` can be computed with any finite left coset system for
 the double coset represented by `D.rep`. -/
-theorem invariantsHecke_eq_sum_of_isCosetSystem [Finite (DecompQuotient Γ₁ Γ₂ (D.rep : G))]
+theorem invariantsHecke_eq_sum_of_isCosetSystem
     {ι : Type*} [Fintype ι] {a : ι → G} (ha : Γ₁.IsCosetSystem Γ₂ (D.rep : G) a)
     (v : invariants (ρ.comp Γ₂.subtype)) :
     (D.invariantsHecke ρ v : V) = ∑ i, ρ (a i) (v : V) := by
@@ -235,7 +234,7 @@ end Composition
 
 /-- **The identity double coset acts as the identity** on the `H`-invariants. -/
 @[simp]
-theorem invariantsHecke_one {H : Subgroup G} [IsHeckeTriple Δ H H] (ρ : Representation R G V) :
+theorem invariantsHecke_one {H : Subgroup G} (ρ : Representation R G V) :
     (1 : HeckeCoset Δ H H).invariantsHecke ρ = 1 := by
   ext v
   have hrep : (((1 : HeckeCoset Δ H H).rep : Δ) : G) ∈ doubleCoset (1 : G) H H :=

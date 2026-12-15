@@ -37,6 +37,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
+* `TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`: dividing the coefficient field by `λ`
+  normalizes the ellipticity constants to `1` and `Λ / λ`.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_set`: restriction to a smaller domain preserves the
   predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.congr`: replace a coefficient field by one that agrees
@@ -283,13 +285,13 @@ lemma const_smul (h : UniformlyEllipticOn Ω a lam Lam) {c : ℝ} (hc : 0 < c) :
       mul_assoc, mul_assoc]
     exact mul_le_mul_of_nonneg_left (by simpa only [mul_assoc] using h.upper_bound hx η ξ) hc.le
 
-/-- **Normalizing the ellipticity constant.** Dividing a coefficient field with constants
-`λ ≤ Λ ≤ K λ` by `λ` gives one with constants `1` and `K`. -/
-lemma inv_smul_of_le_mul (h : UniformlyEllipticOn Ω a lam Lam) {K : ℝ} (hK : Lam ≤ K * lam) :
-    UniformlyEllipticOn Ω (lam⁻¹ • a) 1 K := by
-  have h' := h.const_smul (inv_pos.2 h.pos)
-  rw [inv_mul_cancel₀ h.pos.ne'] at h'
-  exact h'.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ h.pos).2 (hK.trans_eq (mul_comm _ _)))
+/-- Dividing the coefficient field by its lower ellipticity constant `λ` normalizes the
+ellipticity constants to `1` and `ratio`, for any bound `Λ ≤ ratio · λ`. -/
+lemma inv_smul_of_le_mul (h : UniformlyEllipticOn Ω a lam Lam) {ratio : ℝ}
+    (hratio : Lam ≤ ratio * lam) : UniformlyEllipticOn Ω (lam⁻¹ • a) 1 ratio := by
+  have hell := h.const_smul (inv_pos.2 h.pos)
+  rw [inv_mul_cancel₀ h.pos.ne'] at hell
+  exact hell.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ h.pos).2 (by linarith))
 
 /-- A constructor when the side conditions and pointwise quadratic-form bounds are already
 available separately. -/
