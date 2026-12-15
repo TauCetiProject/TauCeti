@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.NeighborSum
 public import TauCeti.Probability.Distributions.Gibbs.Basic
 public import TauCeti.Probability.Kernel.Glauber
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Probability.Distributions.Gibbs.Glauber
 
 /-!
@@ -41,7 +42,7 @@ Glauber dynamics redraws the spin at a uniform vertex `v` with the probability
 
 public section
 
-open Finset MeasureTheory Real TauCeti
+open Finset MeasureTheory ProbabilityTheory Real TauCeti
 open scoped ENNReal
 
 namespace SimpleGraph
@@ -84,6 +85,29 @@ theorem isingGibbs_singleton [DecidableEq V] [MeasurableSpace (V → Bool)]
 
 /-! ### The heat-bath formula -/
 
+/-- **The heat-bath probabilities.** Under the Ising law, given the spins off `v`, the spin at
+`v` is `1` with probability `(1 + tanh (β S(x, v))) / 2` and `-1` with probability
+`(1 - tanh (β S(x, v))) / 2`. -/
+theorem cond_isingGibbs_pi_compl_singleton [DecidableEq V]
+    [MeasurableSpace (V → Bool)]
+    [MeasurableSingletonClass (V → Bool)] (β : ℝ) (x : V → Bool) (v : V) :
+    (G.isingGibbs β)[|({v}ᶜ : Set V).pi fun w ↦ {x w}] =
+      ENNReal.ofReal ((1 + tanh (β * G.neighborSum x v)) / 2) •
+          Measure.dirac (Function.update x v false) +
+        ENNReal.ofReal ((1 - tanh (β * G.neighborSum x v)) / 2) •
+          Measure.dirac (Function.update x v true) := by
+  rw [isingGibbs_def, cond_gibbs_pi_compl_singleton, Fintype.sum_bool, Fintype.sum_bool,
+    add_comm (ENNReal.ofReal _ • Measure.dirac (Function.update x v true)),
+    one_add_tanh_div_two, one_sub_tanh_div_two]
+  set U := ising (-(1 / 2 : ℝ) • G.adjMatrix ℝ) 0
+  have hd : 2 * (β * G.neighborSum x v) =
+      -(β * U (Function.update x v false)) - -(β * U (Function.update x v true)) := by
+    linear_combination -β * G.ising_update_true_sub_ising_update_false x v
+  rw [hd, neg_sub]
+  simp only [sigmoid_def, neg_sub, exp_sub]
+  congr 3 <;> field_simp
+  ring
+
 /-- **The heat-bath formula**: the Glauber dynamics of the Ising law picks a uniform vertex `v`
 and gives it the spin `1` (the value `false`) with probability `(1 + tanh (β * S)) / 2` and the
 spin `-1` (the value `true`) with probability `(1 - tanh (β * S)) / 2`, where
@@ -95,23 +119,13 @@ theorem glauber_isingGibbs_apply [DecidableEq V] [MeasurableSpace (V → Bool)]
           Measure.dirac (Function.update x v false) +
         ENNReal.ofReal ((1 - tanh (β * G.neighborSum x v)) / 2) •
           Measure.dirac (Function.update x v true)) := by
-  rw [isingGibbs_def, glauber_gibbs_apply]
+  rw [Measure.glauber_apply]
   congr 1
   refine sum_congr rfl fun v _ ↦ ?_
-  have hU := G.ising_update_true_sub_ising_update_false x v
-  set U := ising (-(1 / 2 : ℝ) • G.adjMatrix ℝ) 0
-  set t := β * G.neighborSum x v with ht
-  -- both weights are `E * exp (± t)` for a common factor `E`
-  set E := exp (-(β * U (Function.update x v false)) - t)
-  have hfalse : exp (-(β * U (Function.update x v false))) = E * exp t := by
-    rw [← exp_add, sub_add_cancel]
-  have htrue : exp (-(β * U (Function.update x v true))) = E * exp (-t) := by
-    rw [← exp_add, eq_add_of_sub_eq hU, ht]
-    congr 1
-    ring
-  have hE : 0 < E := exp_pos _
-  rw [Fintype.sum_bool, Fintype.sum_bool, hfalse, htrue,
-    add_comm (ENNReal.ofReal _ • Measure.dirac (Function.update x v true)), tanh_eq]
-  congr 3 <;> field_simp <;> ring
+  have hx : x ∈ ({v}ᶜ : Set V).pi fun w ↦ {x w} :=
+    Set.mem_pi.2 fun w _ ↦ Set.mem_singleton _
+  have hpos : 0 < G.isingGibbs β (({v}ᶜ : Set V).pi fun w ↦ {x w}) :=
+    gibbs_pos_of_mem _ β hx
+  rw [ite_eq_right hpos.ne', cond_isingGibbs_pi_compl_singleton]
 
 end SimpleGraph

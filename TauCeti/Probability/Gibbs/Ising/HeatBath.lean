@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.Probability.Gibbs.Ising.Glauber
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
-import TauCeti.Probability.Distributions.Gibbs.Glauber
 
 /-!
 # The monotone heat-bath update of the Ising model
@@ -40,34 +39,7 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-/-- The local field is antitone in the configuration: more spins `-1` give a smaller field. -/
-theorem antitone_neighborSum (v : V) : Antitone fun x ↦ G.neighborSum x v := by
-  intro x y hxy
-  simp only [neighborSum_def]
-  exact sum_le_sum fun w _ => antitone_spin w hxy
-
 variable [DecidableEq V]
-
-/-- **The heat-bath probabilities.** Under the Ising law, given the spins off `v`, the spin at
-`v` is `1` with probability `(1 + tanh (β S(x, v))) / 2` and `-1` with probability
-`(1 - tanh (β S(x, v))) / 2`. -/
-theorem cond_isingGibbs_pi_compl_singleton [MeasurableSpace (V → Bool)]
-    [MeasurableSingletonClass (V → Bool)] (β : ℝ) (x : V → Bool) (v : V) :
-    (G.isingGibbs β)[|({v}ᶜ : Set V).pi fun w ↦ {x w}] =
-      ENNReal.ofReal ((1 + tanh (β * G.neighborSum x v)) / 2) • Measure.dirac (update x v false) +
-        ENNReal.ofReal ((1 - tanh (β * G.neighborSum x v)) / 2) •
-          Measure.dirac (update x v true) := by
-  rw [isingGibbs_def, cond_gibbs_pi_compl_singleton, Fintype.sum_bool, Fintype.sum_bool,
-    add_comm (ENNReal.ofReal _ • Measure.dirac (update x v true)),
-    one_add_tanh_div_two, one_sub_tanh_div_two]
-  set U := ising (-(1 / 2 : ℝ) • G.adjMatrix ℝ) 0
-  have hd : 2 * (β * G.neighborSum x v) =
-      -(β * U (update x v false)) - -(β * U (update x v true)) := by
-    linear_combination -β * G.ising_update_true_sub_ising_update_false x v
-  rw [hd, neg_sub]
-  simp only [sigmoid_def, neg_sub, exp_sub]
-  congr 3 <;> field_simp
-  ring
 
 /-! ### The monotone grand coupling -/
 
@@ -106,19 +78,17 @@ theorem isingUpdate_eq_ite (β : ℝ) (x : V → Bool) (v : V) (u : unitInterval
 (`false < true`, so a larger configuration has more spins `-1`). -/
 theorem monotone_isingUpdate {β : ℝ} (hβ : 0 ≤ β) (vu : V × unitInterval) :
     Monotone fun x ↦ G.isingUpdate β x vu := by
-  intro x y hxy w
+  intro x y hxy
+  simp only [isingUpdate_def]
+  refine update_le_update_iff.2 ⟨?_, fun w _ ↦ hxy w⟩
   have hp : (1 + tanh (β * G.neighborSum y vu.1)) / 2 ≤
       (1 + tanh (β * G.neighborSum x vu.1)) / 2 := by
     gcongr
     exact tanh_strictMono.monotone
       (mul_le_mul_of_nonneg_left (G.antitone_neighborSum vu.1 hxy) hβ)
-  by_cases hw : w = vu.1
-  · simp only [hw, isingUpdate_apply_self]
-    by_cases h : (1 + tanh (β * G.neighborSum x vu.1)) / 2 < (vu.2 : ℝ)
-    · simp [hp.trans_lt h]
-    · simp [h]
-  · simp only [isingUpdate_apply_of_ne _ _ _ _ hw]
-    exact hxy w
+  by_cases h : (1 + tanh (β * G.neighborSum x vu.1)) / 2 < (vu.2 : ℝ)
+  · simp [hp.trans_lt h]
+  · simp [h]
 
 variable [MeasurableSpace (V → Bool)]
 
@@ -134,8 +104,6 @@ theorem measurable_isingUpdate [MeasurableSpace V] [MeasurableSingletonClass V]
     (β : ℝ) (x : V → Bool) : Measurable (G.isingUpdate β x) :=
   measurable_from_prod_countable_right (G.measurable_isingUpdate_prodMk_left β x)
 
-variable [MeasurableSingletonClass (V → Bool)]
-
 /-- With `u` uniform in `[0, 1]`, the heat-bath update at `v` gives the spin `1` at `v` with
 probability `(1 + tanh (β S(x, v))) / 2` and the spin `-1` with the complementary probability. -/
 theorem map_volume_isingUpdate (β : ℝ) (x : V → Bool) (v : V) :
@@ -149,29 +117,25 @@ theorem map_volume_isingUpdate (β : ℝ) (x : V → Bool) (v : V) :
     exact ⟨by linarith [neg_one_lt_tanh (β * G.neighborSum x v)],
       by linarith [tanh_lt_one (β * G.neighborSum x v)]⟩
   set p : unitInterval := ⟨c, hc⟩
-  have hab : update x v false ≠ update x v true := (update_injective x v).ne (by decide)
-  have hfalse : (fun u ↦ G.isingUpdate β x (v, u)) ⁻¹' {update x v false} = Set.Iic p := by
-    ext u
-    rw [Set.mem_Iic, ← Subtype.coe_le_coe, Set.mem_preimage, Set.mem_singleton_iff,
-      isingUpdate_eq_ite]
-    simp [p, c, hab.symm]
-  have htrue : (fun u ↦ G.isingUpdate β x (v, u)) ⁻¹' {update x v true} = Set.Ioi p := by
-    ext u
-    rw [Set.mem_Ioi, ← Subtype.coe_lt_coe, Set.mem_preimage, Set.mem_singleton_iff,
-      isingUpdate_eq_ite]
-    simp [p, c, hab]
-  have htwo : ∀ᵐ u : unitInterval, G.isingUpdate β x (v, u) = update x v false ∨
-      G.isingUpdate β x (v, u) = update x v true := by
-    filter_upwards with u
-    rw [isingUpdate_eq_ite]
-    split <;> simp
-  rw [(Measure.ae_eq_or_eq_iff_map_eq_dirac_add_dirac
-    (G.measurable_isingUpdate_prodMk_left β x v).aemeasurable hab).1 htwo,
-    hfalse, htrue, unitInterval.volume_Iic, unitInterval.volume_Ioi]
+  have hfalse : (fun u ↦ G.isingUpdate β x (v, u)) =ᵐ[volume.restrict (Set.Iic p)]
+      fun _ ↦ update x v false := by
+    filter_upwards [ae_restrict_mem measurableSet_Iic] with u hu
+    rw [isingUpdate_eq_ite, ite_eq_right (not_lt.mpr (Subtype.coe_le_coe.mpr (Set.mem_Iic.mp hu)))]
+  have htrue : (fun u ↦ G.isingUpdate β x (v, u)) =ᵐ[volume.restrict (Set.Ioi p)]
+      fun _ ↦ update x v true := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    rw [isingUpdate_eq_ite, ite_eq_left (Subtype.coe_lt_coe.mpr (Set.mem_Ioi.mp hu))]
+  rw [← Measure.restrict_add_restrict_compl measurableSet_Iic (μ := volume) (s := Set.Iic p),
+    Set.compl_Iic, Measure.map_add _ _ (G.measurable_isingUpdate_prodMk_left β x v),
+    Measure.map_congr hfalse, Measure.map_congr htrue, Measure.map_const, Measure.map_const,
+    Measure.restrict_apply_univ, Measure.restrict_apply_univ,
+    unitInterval.volume_Iic, unitInterval.volume_Ioi]
   have hcomp : 1 - (p : ℝ) = (1 - tanh (β * G.neighborSum x v)) / 2 := by
     simp only [p, c]
     ring
   rw [hcomp]
+
+variable [MeasurableSingletonClass (V → Bool)]
 
 /-- **The heat-bath update realizes the Glauber dynamics.** With a uniform site and an
 independent uniform number in `[0, 1]`, the heat-bath update from `x` has law
@@ -179,21 +143,17 @@ independent uniform number in `[0, 1]`, the heat-bath update from `x` has law
 theorem map_isingUpdate [MeasurableSpace V] [MeasurableSingletonClass V] (β : ℝ) (x : V → Bool) :
     ((Measure.uniformOfFinset (univ : Finset V)).prod (volume : Measure unitInterval)).map
       (G.isingUpdate β x) = (G.isingGibbs β).glauber x := by
-  have hmeas_v := G.measurable_isingUpdate_prodMk_left β x
-  refine Measure.ext_of_singleton fun y => ?_
-  have hpre : G.isingUpdate β x ⁻¹' {y} =
-      ⋃ v, {v} ×ˢ ((fun u ↦ G.isingUpdate β x (v, u)) ⁻¹' {y}) := by
-    ext ⟨v, u⟩
-    simp
-  rw [Measure.map_apply (G.measurable_isingUpdate β x) (measurableSet_singleton y), hpre,
-    measure_iUnion, tsum_fintype, glauber_isingGibbs_apply]
-  · simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Measure.prod_prod,
-      Measure.uniformOfFinset_apply_singleton_of_mem (mem_univ _), card_univ,
-      ← map_volume_isingUpdate, _root_.sum_apply, mul_sum]
-    refine sum_congr rfl fun v _ => ?_
-    rw [Measure.map_apply (hmeas_v v) (measurableSet_singleton y)]
-  · intro v w hvw
-    exact Set.disjoint_prod.2 (Or.inl (Set.disjoint_singleton.2 hvw))
-  · exact fun v => (measurableSet_singleton v).prod (hmeas_v v (measurableSet_singleton y))
+  have hm := G.measurable_isingUpdate β x
+  ext s hs
+  rw [Measure.map_apply hm hs, Measure.prod_apply (hm hs), lintegral_fintype,
+    glauber_isingGibbs_apply]
+  simp only [Measure.uniformOfFinset_apply_singleton_of_mem (mem_univ _), card_univ,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← map_volume_isingUpdate,
+    _root_.sum_apply, ← sum_mul]
+  rw [mul_comm]
+  congr 1
+  refine sum_congr rfl fun v _ ↦ ?_
+  rw [Measure.map_apply (G.measurable_isingUpdate_prodMk_left β x v) hs]
+  rfl
 
 end SimpleGraph
