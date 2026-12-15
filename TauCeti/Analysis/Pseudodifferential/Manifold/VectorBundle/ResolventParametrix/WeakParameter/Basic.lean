@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.VectorBundle.Riemannian
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.OperatorParametrix
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
@@ -108,10 +109,9 @@ only `d` orders (`TauCeti.exists_norm_sectionChartReading_apply_le`). The chart 
 
 ## Main definitions
 
-* `TauCeti.sectionPatchedSymbolQuantization`: the sum over finitely many charts and frames of the
-  local quantizations `tᵢ⁻¹ ((θᵢ · Op(Aᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))) ∘ eᵢ)`.
 * `TauCeti.sectionPatchedRightNormalizedResolventParametrix`: the sum of the local parametrices
-  over finitely many charts and frames.
+  over finitely many charts and frames, a patched quantization
+  (`TauCeti.sectionPatchedSymbolQuantization`).
 
 ## Main results
 
@@ -790,11 +790,16 @@ private theorem exists_norm_sectionChartReading_sub_smul_sub_le_of_smul_eq
       (hk' (hop (smul_mem_sectionClassicalPseudodifferentialOperators hP (1 - ψ'))
         (add_sub_cancel_right q d).ge (hS B hB w₂ hw₂ (q + d)))))
   refine ⟨C, fun r u ↦ ?_⟩
-  -- The factor `r` in front of `P` becomes `k(r)` when `G` is replaced by `H`.
+  -- A scalar in front of `f P (g x)` moves onto `x`.
+  have hsmul (a : ℂ) (f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+      (x : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : a • (f • P (g • x)) = f • P (g • (a • x)) := by
+    rw [smul_comm a f, ← map_smul, smul_comm a g]
+  -- The factor `r` in front of `P` becomes `k(r)` when `G` is replaced by `H`: move `r` onto `G`,
+  -- trade `r G` for `k(r) H`, and move `k(r)` back out.
   have hQ (χ'' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
       (r : ℂ) • ((1 - ψ') • P (χ'' • t.chartCutoffSection he hE θ (w r u))) =
         k r • ((1 - ψ') • P (χ'' • t.chartCutoffSection he hE θ (w₂ r u))) := by
-    rw [smul_comm, ← map_smul, smul_comm, hwk, smul_comm χ'', map_smul, smul_comm]
+    rw [hsmul, hwk, ← hsmul]
   rw [sub_smul_sub_eq (hid r u) hχψ, hQ, hQ]
   simpa [N, map_add, map_sub, map_smul] using hC (r, u)
 
@@ -835,19 +840,71 @@ theorem exists_norm_sectionChartReading_sub_smul_sub_le_of_hasParameterDecay
       C * ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ s u‖ := by
   -- `r A(r)` is a weakly parametric symbol `B(r)` of order `m - d`, which vanishes outside the
   -- support of `ψ₁` as `A` does; the coefficient is then `1`.
-  obtain ⟨B, hB⟩ := WeakParameterSymbol.hasParameterDecay_iff.1 hAd
-  have hBA (r : R) :
-      (B.toSymbol r.property).coefficient = (r : ℂ) • (A.toSymbol r.property).coefficient :=
-    funext fun z ↦ by
-      simpa only [WeakParameterSymbol.coefficient_toSymbol, Pi.smul_apply] using hB z r
+  obtain ⟨B, hB, hBA⟩ := hAd.exists_quantizeSchwartzValue_eq_smul hA
   exact exists_norm_sectionChartReading_sub_smul_sub_le_of_smul_eq hP hΦ hρΦ he hE hφψ hψ₁θ A B hA
-    (fun r x hx ξ ↦ by rw [hBA, Pi.smul_apply, hA r x hx ξ, smul_zero]) w
-    (fun r u ↦ (r : ℂ) • w r u) hw
-    (fun r u ↦ funext fun y ↦ by
-      rw [smul_apply, hw, hBA, quantizeSchwartzValue_smul_left])
+    hB w (fun r u ↦ (r : ℂ) • w r u) hw
+    (fun r u ↦ funext fun y ↦ by rw [smul_apply, hw, hBA, Pi.smul_apply])
     (k := fun _ ↦ 1) (fun _ ↦ norm_one.le)
     (fun r u ↦ by rw [Trivialization.chartCutoffSection_smul, one_smul]) T hT
     (fun r u ↦ by rw [one_smul]; exact hid r u)
+
+omit [∀ x, IsScalarTower ℝ ℂ (E x)] in
+/-- **A local remainder in the chart, read on the bundle.** Let `τ(r)` be symbols of order `m` whose
+cutoffs `ψ τ(r)` have quantizations bounded on every `H^s` uniformly in `r`, let `θ = 1` on the
+support of `ψ`, and let `G(r) u` be sections of `E` satisfying, in the chart and the frame,
+`ψ · t((G(r) u - r P G(r) u) ∘ e⁻¹) = uφ + k(r) Op(ψ τ(r)) uφ`, where `uφ = φ · t(u ∘ e⁻¹)`. Then
+on `M`, `ψ (G(r) u - r P G(r) u) = φ u + k(r) T(r) u` for operators `T(r)` mapping the chart
+readings of order `s` to those of order `s - m`, uniformly in `r`. -/
+theorem exists_norm_sectionChartReading_le_and_complexCutoffPullback_one_smul_sub_smul_eq
+    (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1)
+    (hρΦ : ∀ j, ∀ y ∈ tsupport (Φ j), ρ₀ j ((c j).symm y) = 1)
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) (hE : e.source ⊆ t.baseSet)
+    {φ ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hθψ : ∀ y ∈ tsupport ψ, θ y = 1) {R : Opens ℂ}
+    {m : ℝ} (τ : R → Symbol n V V m)
+    (hτ : ∀ s : ℝ, ∃ C, ∀ r, ∀ hτ : ((Symbol.ofSpatial
+      (fun x ↦ ψ x • ContinuousLinearMap.id ℂ V) (ψ.contDiff.smul contDiff_const)).comp
+        (τ r)).HasCompactSpatialSupport, ‖Symbol.quantizeSobolev _ hτ s‖ ≤ C)
+    (G : R → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (k : R → ℂ)
+    (hid : ∀ (r : R) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (y : CoordinateSpace n),
+      (ψ y : ℂ) • t.continuousLinearMapAt ℂ (e.symm y) ((G r u - (r : ℂ) • P (G r u)) (e.symm y)) =
+        e.sectionCutoffPushforwardSchwartz he t φ ((e.symm_image_tsupport_subset_source φ).trans hE)
+            u y +
+          k r • quantizeSchwartzValue ((Symbol.ofSpatial
+            (fun x ↦ ψ x • ContinuousLinearMap.id ℂ V) (ψ.contDiff.smul contDiff_const)).comp
+              (τ r)).coefficient (e.sectionCutoffPushforwardSchwartz he t φ
+                ((e.symm_image_tsupport_subset_source φ).trans hE) u) y)
+    (s : ℝ) :
+    ∃ T : R → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      (∃ C, ∀ r u, ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ (s - m) (T r u)‖ ≤
+        C * ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ s u‖) ∧
+      ∀ r u, e.complexCutoffPullback he ψ 1 • (G r u - (r : ℂ) • P (G r u)) =
+        e.complexCutoffPullback he φ 1 • u + k r • T r u := by
+  set uφ := e.sectionCutoffPushforwardSchwartz he t φ
+    ((e.symm_image_tsupport_subset_source φ).trans hE)
+  have hψτ (r : R) : ((Symbol.ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ V)
+      (ψ.contDiff.smul contDiff_const)).comp (τ r)).HasCompactSpatialSupport :=
+    ((Symbol.hasCompactSpatialSupport_ofSpatial_iff _).2
+      (ψ.hasCompactSupport.mono fun x hx h ↦ hx (by simp [h]))).comp_right (τ r)
+  -- The local remainders `wτ`, as Schwartz functions, and their sections `T`.
+  set wτ := fun (r : R) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ↦
+    ((hψτ r).hasCompactSupport_quantizeSchwartzValue (uφ u)).toSchwartzMap
+      (Symbol.contDiff_quantizeSchwartzValue _ _)
+  have hwτ (r : R) u : ⇑(wτ r u) = _ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+  refine ⟨fun r u ↦ t.chartCutoffSection he hE θ (wτ r u), ?_, fun r u ↦
+    -- The identity in the chart, read on `M`.
+    complexCutoffPullback_one_smul_sub_smul_eq he hE hθψ
+      (fun y h ↦ by simp [hwτ, h, Symbol.quantizeSchwartzValue_ofSpatial_comp])
+      fun y ↦ by rw [hid r u y, hwτ]⟩
+  -- The local remainders lose `m` orders, uniformly in `r`.
+  obtain ⟨D, hD0, hD⟩ :=
+    exists_norm_sectionChartReading_chartCutoffSection_quantizeSchwartzValue_le (hρ₀ := hρ₀)
+      (b₀ := b₀) hΦ hρΦ he hE φ θ (m := 0 + m) s
+  obtain ⟨B, hB⟩ := hτ s
+  refine ⟨D * B, fun r u ↦ ?_⟩
+  have h := (hD _ (hψτ r) u _ (hwτ r u)).trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left (hB r (hψτ r)) hD0) (norm_nonneg _))
+  rwa [zero_add] at h
 
 omit [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- **The error of one local parametrix, from its identity in the chart.** Suppose that for every
@@ -898,127 +955,82 @@ private theorem exists_norm_sectionChartReading_rightNormalizedResolventParametr
   have hθψ : ∀ y ∈ tsupport ψ, θ y = 1 := fun y hy ↦ hψ₁θ y <| subset_tsupport _ <| by
     rw [Function.mem_support, hψψ₁.self_of_nhdsSet y hy]
     exact one_ne_zero
-  set uφ := e.sectionCutoffPushforwardSchwartz he t φ
-    ((e.symm_image_tsupport_subset_source φ).trans hE)
-  have hψτ (r : R) : ((Symbol.ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ V)
-      (ψ.contDiff.smul contDiff_const)).comp (τ r)).HasCompactSpatialSupport :=
-    ((Symbol.hasCompactSpatialSupport_ofSpatial_iff _).2
-      (ψ.hasCompactSupport.mono fun x hx h ↦ hx (by simp [h]))).comp_right (τ r)
-  -- The local parametrices `w`, with their identities in the chart, and the local remainders
-  -- `wτ`, as Schwartz functions.
+  -- The local parametrices `w`, with their identities in the chart, read on `M` with local
+  -- remainders `T` gaining `N - d` orders.
   choose w hw hid using hid
-  set wτ := fun (r : R) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ↦
-    ((hψτ r).hasCompactSupport_quantizeSchwartzValue (uφ u)).toSchwartzMap
-      (Symbol.contDiff_quantizeSchwartzValue _ _)
-  have hwτ (r : R) u : ⇑(wτ r u) = _ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  -- The local remainders gain `N - d` orders.
-  have hT : ∃ C, ∀ (r : R) u, ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ (s + N - d)
-      (t.chartCutoffSection he hE θ (wτ r u))‖ ≤
-        C * ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ s u‖ := by
-    obtain ⟨D, hD0, hD⟩ :=
-      exists_norm_sectionChartReading_chartCutoffSection_quantizeSchwartzValue_le (hρ₀ := hρ₀)
-        (b₀ := b₀) hΦ hρΦ he hE φ θ (m := 0 + (d - N)) s
-    obtain ⟨B, hB⟩ := hτ s
-    refine ⟨D * B, fun r u ↦ ?_⟩
-    have h := (hD _ (hψτ r) u _ (hwτ r u)).trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left (hB r (hψτ r)) hD0) (norm_nonneg _))
-    rwa [show s - (0 + (d - N)) = s + N - d by ring] at h
+  obtain ⟨T, hT, hidT⟩ :=
+    exists_norm_sectionChartReading_le_and_complexCutoffPullback_one_smul_sub_smul_eq (hρ₀ := hρ₀)
+      (b₀ := b₀) hΦ hρΦ he hE hθψ τ hτ (fun r u ↦ t.chartCutoffSection he hE θ (w r u))
+      (fun r ↦ (r : ℂ)) hid s
   have hA (r : R) (x : CoordinateSpace n) (hx : x ∉ tsupport ψ₁) (ξ : CoordinateSpace n) :=
     WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
       ψ₁.contDiff (WeakParameterSymbol.rightNormalizedResolventParametrix p hp N) r.property hx ξ
   -- The coefficient of the local remainder is `r` itself, bounded on `R`.
   obtain ⟨C, hC⟩ := exists_norm_sectionChartReading_sub_smul_sub_le_of_smul_eq hP hΦ hρΦ he hE hφψ
-    hψ₁θ _ _ hA hA w w hw hw (k := fun r ↦ (r : ℂ)) (fun r ↦ hR r r.property) (fun _ _ ↦ rfl)
-    (fun r u ↦ t.chartCutoffSection he hE θ (wτ r u)) hT fun r u ↦
-      -- The identity in the chart, read on `M`.
-      complexCutoffPullback_one_smul_sub_smul_eq he hE hθψ
-        (fun y h ↦ by simp [hwτ, h, Symbol.quantizeSchwartzValue_ofSpatial_comp])
-        fun y ↦ by rw [hid r u y, hwτ]
+    hψ₁θ _ _ hA hA w w hw hw (k := fun r ↦ (r : ℂ)) (fun r ↦ hR r r.property) (fun _ _ ↦ rfl) T hT
+    hidT
   refine ⟨C, fun r u w' hw' ↦ ?_⟩
   obtain rfl : w' = w r u := SchwartzMap.ext fun y ↦ by rw [hw', hw]
+  rw [show s + N - d = s - (d - N) by ring]
   exact hC r u
 
-end Patching
-
-/-- **The patched quantization of symbols on a bundle.** Let `eᵢ` be finitely many charts whose
-sources lie in the base sets of trivializations `tᵢ` of `E`, with cutoffs `φᵢ` and `θᵢ` in their
-targets, and let `Aᵢ` be symbols with compact spatial support, with values in the operators on the
-model fibre `V`. The complex-linear operator sends a smooth section `u` of `E` to the sum over `i`
-of the sections `tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)`, extended by `0`, of the Schwartz functions
-`wᵢ = Op(Aᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. The weakly parametric resolvent parametrices on a bundle are
-patched quantizations (`TauCeti.sectionPatchedRightNormalizedResolventParametrix`). -/
-def sectionPatchedSymbolQuantization {ι : Type*} [Fintype ι]
+omit [∀ x, IsScalarTower ℝ ℂ (E x)] in
+/-- **Sums of local quantizations of weakly parametric symbols lose `m` orders, uniformly in the
+parameter.** Let `eᵢ` be finitely many charts whose sources lie in the base sets of trivializations
+`tᵢ` of `E`, with cutoffs `φᵢ`, `θᵢ` in their targets, and let `Aᵢ` be weakly parameter-dependent
+symbols of frequency order `m` on sets `Rᵢ`, vanishing outside the supports of cutoffs `ψ₁ᵢ`. Then
+the sums `∑ᵢ tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of `wᵢ = Op(Aᵢ(r)) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`, the patched
+quantizations of the `Aᵢ(r)` (`TauCeti.sectionPatchedSymbolQuantization`), map the chart readings
+of order `s` to those of order `s - m`, uniformly in the parameters `r` in every `Rᵢ`. -/
+theorem exists_norm_sectionChartReading_sum_chartCutoffSection_toSymbol_le
+    (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1)
+    (hρΦ : ∀ j, ∀ y ∈ tsupport (Φ j), ρ₀ j ((c j).symm y) = 1) {ι : Type*} [Fintype ι]
     {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
     (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-    {m : ℝ} (A : ι → Symbol n V V m) (hA : ∀ i, (A i).HasCompactSpatialSupport) :
-    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ where
-  toFun u := ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i)
-    (((hA i).hasCompactSupport_quantizeSchwartzValue ((e i).sectionCutoffPushforwardSchwartz
-      (he i) (t i) (φ i) (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i))
-        u)).toSchwartzMap (Symbol.contDiff_quantizeSchwartzValue _ _))
-  map_add' u u' := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    ext x
-    by_cases hx : x ∈ (e i).source
-    · obtain ⟨C, -, hC⟩ := Symbol.exists_bound_coefficient_slice (A i) (e i x)
-      simp only [ContMDiffSection.coe_add, Pi.add_apply,
-        (t i).chartCutoffSection_apply_of_mem (he i) (hE i) _ _ hx,
-        HasCompactSupport.toSchwartzMap_toFun, map_add]
-      rw [quantizeSchwartzValue_add_right
-          (Symbol.continuous_coefficient_slice _ (e i x)).aestronglyMeasurable hC, smul_add,
-        ← (t i).symmL_apply (R := ℂ) (hE i hx), ← (t i).symmL_apply (R := ℂ) (hE i hx),
-        ← (t i).symmL_apply (R := ℂ) (hE i hx), map_add]
-    · simp [(t i).chartCutoffSection_apply_of_notMem (he i) (hE i) _ _ hx]
-  map_smul' a u := by
-    rw [RingHom.id_apply, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    ext x
-    by_cases hx : x ∈ (e i).source
-    · simp [(t i).chartCutoffSection_apply_of_mem (he i) (hE i) _ _ hx,
-        ← (t i).symmL_apply (R := ℂ) (hE i hx), quantizeSchwartzValue_smul_right,
-        smul_comm (θ i (e i x)) a]
-    · simp [(t i).chartCutoffSection_apply_of_notMem (he i) (hE i) _ _ hx]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- The patched quantization of `Aᵢ` applied to `u` is the sum over the charts of the sections
-`tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of the Schwartz functions `wᵢ = Op(Aᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. -/
-theorem sectionPatchedSymbolQuantization_eq_sum {ι : Type*} [Fintype ι]
-    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
-    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-    {m : ℝ} (A : ι → Symbol n V V m) (hA : ∀ i, (A i).HasCompactSpatialSupport)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (w : ι → 𝓢(CoordinateSpace n, V))
-    (hw : ∀ i, ⇑(w i) = quantizeSchwartzValue (A i).coefficient
-      ((e i).sectionCutoffPushforwardSchwartz (he i) (t i) (φ i)
-        (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) u)) :
-    sectionPatchedSymbolQuantization he hE φ θ A hA u =
-      ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) :=
-  Finset.sum_congr rfl fun i _ ↦ congrArg _ <| SchwartzMap.ext fun y ↦ by
-    rw [hw i, HasCompactSupport.toSchwartzMap_toFun]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- The patched quantization of `Aᵢ` applied to `u` is a sum over the charts of sections
-`tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of some Schwartz functions `wᵢ` with values `Op(Aᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. -/
-theorem exists_sectionPatchedSymbolQuantization_eq_sum {ι : Type*} [Fintype ι]
-    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
-    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-    {m : ℝ} (A : ι → Symbol n V V m) (hA : ∀ i, (A i).HasCompactSpatialSupport)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ∃ w : ι → 𝓢(CoordinateSpace n, V),
-      (∀ i, ⇑(w i) = quantizeSchwartzValue (A i).coefficient
+    {ψ₁ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} {R : ι → Opens ℂ} {m : ℝ}
+    (A : ∀ i, WeakParameterSymbol n (R i) V V d m)
+    (hA : ∀ i (r : R i) (x : CoordinateSpace n), x ∉ tsupport (ψ₁ i) → ∀ ξ,
+      ((A i).toSymbol r.property).coefficient (x, ξ) = 0) (s : ℝ) :
+    ∃ C, ∀ (r : ℂ) (hr : ∀ i, r ∈ R i) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (w : ι → 𝓢(CoordinateSpace n, V)),
+      (∀ i, ⇑(w i) = quantizeSchwartzValue ((A i).toSymbol (hr i)).coefficient
         ((e i).sectionCutoffPushforwardSchwartz (he i) (t i) (φ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) u)) ∧
-      sectionPatchedSymbolQuantization he hE φ θ A hA u =
-        ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) :=
-  ⟨fun i ↦ ((hA i).hasCompactSupport_quantizeSchwartzValue _).toSchwartzMap
-      (Symbol.contDiff_quantizeSchwartzValue _ _),
-    fun _ ↦ funext (HasCompactSupport.toSchwartzMap_toFun _ _), rfl⟩
+          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) u)) →
+      ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ (s - m)
+          (∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i))‖ ≤
+        C * ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ s u‖ := by
+  choose C hC using fun i ↦ exists_norm_sectionChartReading_chartCutoffSection_toSymbol_le
+    (hρ₀ := hρ₀) (b₀ := b₀) hΦ hρΦ (he i) (hE i) (φ i) (θ i) (A i) (hA i) s
+  refine ⟨∑ i, C i, fun r hr u w hw ↦ ?_⟩
+  rw [map_sum, Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ hC i ⟨r, hr i⟩ u (w i) (hw i))
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in
+/-- **The error of a sum of local right parametrices.** If the readings `φᵢ ∘ eᵢ` on `M` of cutoffs
+`φᵢ` in charts `eᵢ` add up to `1`, and the errors `gᵢ - r P gᵢ - φᵢ u` of sections `gᵢ` are bounded
+by `Cᵢ N` in the chart readings, then the error `∑ᵢ gᵢ - r P (∑ᵢ gᵢ) - u` of their sum is bounded by
+`(∑ᵢ Cᵢ) N`: it is the sum of the local errors. -/
+theorem norm_sectionChartReading_sum_sub_smul_sub_le {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
+    (g : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (r : ℂ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    {q N : ℝ} {C : ι → ℝ}
+    (hg : ∀ i, ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ q
+      (g i - r • P (g i) - (e i).complexCutoffPullback (he i) (φ i) 1 • u)‖ ≤ C i * N) :
+    ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ q (∑ i, g i - r • P (∑ i, g i) - u)‖ ≤
+      (∑ i, C i) * N := by
+  have h : ∑ i, g i - r • P (∑ i, g i) - u =
+      ∑ i, (g i - r • P (g i) - (e i).complexCutoffPullback (he i) (φ i) 1 • u) := by
+    rw [Finset.sum_sub_distrib, ← Finset.sum_smul, sum_complexCutoffPullback_one_eq_one he φ hφ,
+      one_smul, Finset.sum_sub_distrib, map_sum, Finset.smul_sum]
+  rw [h, map_sum, Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ hg i)
+
+end Patching
 
 /-- **The patched weakly parametric resolvent parametrix on a bundle.** Let `eᵢ` be finitely many
 charts whose sources lie in the base sets of trivializations `tᵢ` of `E`, with cutoffs `φᵢ`, `ψ₁ᵢ`
@@ -1047,7 +1059,7 @@ def sectionPatchedRightNormalizedResolventParametrix {ι : Type*} [Fintype ι]
     fun i ↦ WeakParameterSymbol.hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
       (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _ (hr i)
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- The patched parametrix `G(r) u` is the sum over the charts of the sections
 `tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of the Schwartz functions `wᵢ = ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. -/
 theorem sectionPatchedRightNormalizedResolventParametrix_eq_sum {ι : Type*} [Fintype ι]
@@ -1067,7 +1079,7 @@ theorem sectionPatchedRightNormalizedResolventParametrix_eq_sum {ι : Type*} [Fi
       ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) :=
   sectionPatchedSymbolQuantization_eq_sum he hE φ θ _ _ u w hw
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- The patched parametrix `G(r) u` is a sum over the charts of sections `tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of
 some Schwartz functions `wᵢ` with values `ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. -/
 theorem exists_sectionPatchedRightNormalizedResolventParametrix_eq_sum {ι : Type*} [Fintype ι]
@@ -1087,6 +1099,7 @@ theorem exists_sectionPatchedRightNormalizedResolventParametrix_eq_sum {ι : Typ
         ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) :=
   exists_sectionPatchedSymbolQuantization_eq_sum he hE φ θ _ _ u
 
+omit [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- **The patched parametrix is bounded uniformly in the parameter.** For every real `s` the
 operators `G(r)` of `TauCeti.sectionPatchedRightNormalizedResolventParametrix` are bounded on
 `H^s(M; E)`, in the chart readings of any chart and frame data whose cutoffs add up to `1`,
@@ -1110,21 +1123,19 @@ theorem exists_norm_sectionChartReading_sectionPatchedRightNormalizedResolventPa
       ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ s
           (sectionPatchedRightNormalizedResolventParametrix he hE φ ψ₁ θ hp N r hr u)‖ ≤
         C * ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ s u‖ := by
-  choose C hC using fun i ↦ exists_norm_sectionChartReading_chartCutoffSection_toSymbol_le
-    (hρ₀ := hρ₀) (b₀ := b₀) hΦ hρΦ (he i) (hE i) (φ i) (θ i) (ψ₁ := ψ₁ i)
-    ((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
+  obtain ⟨C, hC⟩ := exists_norm_sectionChartReading_sum_chartCutoffSection_toSymbol_le
+    (hρ₀ := hρ₀) (b₀ := b₀) hΦ hρΦ he hE φ θ (ψ₁ := ψ₁)
+    (fun i ↦ (WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
       (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))).comp
         (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N))
-    (fun r x hx ξ ↦
+    (fun i r x hx ξ ↦
       WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
         (ψ₁ i).contDiff _ r.property hx ξ) s
-  refine ⟨∑ i, C i, fun r hr u ↦ ?_⟩
+  refine ⟨C, fun r hr u ↦ ?_⟩
   obtain ⟨w, hw, hG⟩ :=
     exists_sectionPatchedRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp N r hr u
-  rw [hG,
-    map_sum, Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  have h := hC i ⟨r, hr i⟩ u (w i) (hw i)
+  have h := hC r hr u w hw
+  rw [hG]
   rwa [show s - (0 + 0) = s by ring] at h
 
 /-- **The weakly parametric resolvent parametrix of a positive elliptic operator on a bundle over a
@@ -1206,17 +1217,8 @@ theorem exists_isParameterElliptic_sectionPatchedRightNormalizedResolventParamet
   refine ⟨∑ i, C i, fun r hr u ↦ ?_⟩
   obtain ⟨w, hw, hG⟩ :=
     exists_sectionPatchedRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp N r hr u
-  rw [hG]
   -- Sum the errors of the charts; the `φᵢ ∘ eᵢ` add up to `1`.
-  have h : ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) -
-      r • P (∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i)) - u =
-      ∑ i, ((t i).chartCutoffSection (he i) (hE i) (θ i) (w i) -
-        r • P ((t i).chartCutoffSection (he i) (hE i) (θ i) (w i)) -
-          (e i).complexCutoffPullback (he i) (φ i) 1 • u) := by
-    rw [Finset.sum_sub_distrib, ← Finset.sum_smul,
-      sum_complexCutoffPullback_one_eq_one he φ hφ, one_smul,
-      Finset.sum_sub_distrib, map_sum, Finset.smul_sum]
-  rw [h, map_sum, Finset.sum_mul]
-  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ hC i ⟨r, hr i⟩ u (w i) (hw i))
+  rw [hG]
+  exact norm_sectionChartReading_sum_sub_smul_sub_le hφ _ r u fun i ↦ hC i ⟨r, hr i⟩ u (w i) (hw i)
 
 end TauCeti
