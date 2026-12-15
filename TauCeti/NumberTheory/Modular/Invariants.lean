@@ -480,7 +480,7 @@ theorem ellipticTwo_eq_card_rightCoset :
       #{i | eR.permutationRepresentation (MulOpposite.op (S : PSL(2, ℤ))) i = i} := by
   rw [ellipticTwo_congr Γ' e (Γ'.quotientEquivOp.trans eR), ellipticTwo_eq_count_fullCycleType,
     permS, modularTriple_σ1, Equiv.permutationRepresentation_quotientEquivOp_trans_apply,
-    Perm.fullCycleType_inv, Perm.count_one_fullCycleType_eq_card_filter]
+    Perm.count_one_fullCycleType_eq_card_filter, Perm.card_filter_inv_apply_eq_self]
 
 /-- **Elliptic points of period three in the opposite convention.** They are the right cosets fixed
 by the right action of `R = S T`, the permutation `permR` of an LMFDB row. -/
@@ -488,8 +488,7 @@ theorem ellipticThree_eq_card_rightCoset :
     ellipticThree Γ' e =
       #{i | eR.permutationRepresentation (MulOpposite.op (R : PSL(2, ℤ))) i = i} := by
   rw [ellipticThree_congr Γ' e (Γ'.quotientEquivOp.trans eR), ellipticThree_eq_card_permR,
-    permR_quotientEquivOp_trans, ← Perm.count_one_fullCycleType_eq_card_filter,
-    Perm.fullCycleType_inv, Perm.count_one_fullCycleType_eq_card_filter]
+    permR_quotientEquivOp_trans, Perm.card_filter_inv_apply_eq_self]
 
 /-- **The Euler characteristic in the opposite convention.** It is the number of cycles of the
 right actions of `R`, `S` and `T` on right cosets, less the index. With `χ = 2 - 2 g`, this
