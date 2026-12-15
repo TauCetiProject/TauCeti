@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 
 /-!
 # `ℓ^p` norms as `L^p` seminorms of the counting measure
@@ -18,7 +19,9 @@ On a countable type with measurable singletons, the `L^p` seminorm `eLpNorm f p 
 function `f` for the counting measure is its `ℓ^p` norm: the sum `(∑' i, ‖f i‖ ^ p) ^ (1 / p)` for
 finite `p` and the supremum `⨆ i, ‖f i‖` for `p = ∞`. This file records these formulas and the
 resulting comparison with Mathlib's sequence spaces `lp`: `f` lies in `ℓ^p` exactly when its
-counting-measure seminorm is finite, and for `f ∈ lp` the seminorm is the `lp` norm.
+counting-measure seminorm is finite, and for `f ∈ lp` the seminorm is the `lp` norm. The
+membership comparison is the countable case of `MeasureTheory.memLp_count_iff`, which over an
+uncountable type also asks for a separable range.
 
 This lets estimates proved with the measure-theoretic `L^p` machinery, such as Schur's test for
 integral kernels, be read as estimates in `lp`.
@@ -100,18 +103,8 @@ theorem eLpNorm_equivMapDomain_count {β : Type*} [MeasurableSpace β] [Measurab
 finite. -/
 theorem memℓp_iff_eLpNorm_count_lt_top {f : α → E} (hp : p ≠ 0) :
     Memℓp f p ↔ eLpNorm f p count < ∞ := by
-  rcases eq_or_ne p ∞ with rfl | hp_top
-  · simp only [memℓp_infty_iff, eLpNorm_count_top, ← ofReal_norm, ← coe_nnNorm,
-      ENNReal.ofReal_coe_nnreal, ENNReal.iSup_coe_lt_top]
-    rw [← NNReal.bddAbove_coe, ← range_comp]
-    rfl
-  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp hp_top
-  have hterm (i : α) : ‖f i‖ₑ ^ p.toReal = ((‖f i‖₊ ^ p.toReal : ℝ≥0) : ℝ≥0∞) := by
-    rw [ENNReal.coe_rpow_of_nonneg _ hp'.le, eNorm_eq_nnNorm]
-  rw [memℓp_gen_iff hp', eLpNorm_count_eq_tsum hp hp_top,
-    ENNReal.rpow_lt_top_iff_of_pos (one_div_pos.2 hp'), lt_top_iff_ne_top]
-  simp only [hterm, ENNReal.tsum_coe_ne_top_iff_summable, ← NNReal.summable_coe,
-    NNReal.coe_rpow, coe_nnNorm]
+  rw [← memLp_iff_eLpNorm_of_ne_zero hp, memLp_count_iff,
+    and_iff_left (countable_range f).isSeparable]
 
 /-- The `ℓ^p` norm of a function supported on a single point `a` is at most the extended norm of
 its value at `a`. -/
