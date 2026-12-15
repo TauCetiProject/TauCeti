@@ -189,12 +189,7 @@ theorem measureReal_backwardMap_bot_ne_top_le_height_mul_pow
   have : IsMarkovKernel κ := ⟨fun y => by rw [← hrep y]; infer_instance⟩
   refine (measureReal_backwardMap_bot_ne_top_le_height_mul hmono hf hindep hlaw hrep _).trans ?_
   gcongr
-  calc κ.tvBetweenStarts (j * t) ≤ κ.tvBetweenStarts t ^ j := Kernel.tvBetweenStarts_mul_le j
-    _ ≤ (2 * ε) ^ j := by
-      gcongr
-      · exact Kernel.tvBetweenStarts_nonneg
-      · exact Kernel.tvBetweenStarts_le_two_mul_tvToStationary.trans
-          (by gcongr; exact Kernel.mixingTime_le_iff.mp ht)
+  exact Kernel.tvBetweenStarts_mul_le_two_mul_pow ht j
 
 end Law
 
