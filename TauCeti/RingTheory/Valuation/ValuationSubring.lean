@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.GroupTheory.Index
+public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Surjective
@@ -63,6 +65,11 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.under_maximalIdeal_comap`: for the scoped algebra structure
   `ValuationSubring.algebraComap` of `A.comap f` on `A`, the maximal ideal of `A` lies over that of
   `A.comap f`.
+* `ValuationSubring.smulCommClass_comap`, `ValuationSubring.isInvariant_comap`: if `G` acts on `L`
+  with ring of invariants `K` and preserves `A`, then its action on `A` commutes with that of
+  `A ∩ K`, and `A ∩ K` is its ring of invariants.
+* `ValuationSubring.continuousSMul_of_isOpen_stabilizer`: if `G` acts on `L` and preserves `A`, and
+  the stabilizers of the elements of `A` are open, then `G` acts continuously on the discrete `A`.
 * `ValuationSubring.comap_eq_of_map_maximalIdeal_le`: a valuation subring `W` of `L` pulls back to
   a valuation subring `V` of `K` when `V` maps through a ring `S` into `W`, with its maximal ideal
   landing in an ideal of `S` that is sent into the nonunits of `W`.
@@ -122,9 +129,11 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC) to an equivalence.
 * `ValuationSubring.algebraComap`, `ValuationSubring.under_maximalIdeal_comap`,
-  `ValuationSubring.finite_quotient_under_maximalIdeal` and `ValuationSubring.mulSemiringAction`
-  are the setup of the adaptation of `New.IsLocalGalois.frobenius_spec` in
-  `grh/src/Lib/ClassField/Places/LocalFields.lean` of `grh-lean` (same commit and license) in
+  `ValuationSubring.finite_quotient_under_maximalIdeal`, `ValuationSubring.mulSemiringAction`,
+  `ValuationSubring.smulCommClass_comap`, `ValuationSubring.isInvariant_comap` and
+  `ValuationSubring.continuousSMul_of_isOpen_stabilizer` are the setup of the adaptation of
+  `New.IsLocalGalois.frobenius_spec` in `grh/src/Lib/ClassField/Places/LocalFields.lean` of
+  `grh-lean` (same commit and license) in
   `TauCeti/FieldTheory/Galois/IsLocalGaloisGroup/Frobenius.lean`.
 -/
 
@@ -310,6 +319,40 @@ theorem coe_smul_of_isInvariantSubring {G : Type*} [Monoid G] [MulSemiringAction
     (A : ValuationSubring L) [IsInvariantSubring G A.toSubring] (g : G) (x : A) :
     ((g • x : A) : L) = g • (x : L) :=
   (rfl)
+
+/-- If the actions of `G` and `K` on `L` commute, then so do those of `G` and of `A ∩ K` on a
+`G`-invariant valuation subring `A`. -/
+scoped instance smulCommClass_comap {G : Type*} [Monoid G] [MulSemiringAction G L] [Algebra K L]
+    [SMulCommClass G K L] (A : ValuationSubring L) [IsInvariantSubring G A.toSubring] :
+    SMulCommClass G (A.comap (algebraMap K L)) A :=
+  ⟨fun g r x ↦ Subtype.ext <| by
+    -- both actions on `A` are restrictions of those on `L`
+    simp only [Algebra.smul_def, MulMemClass.coe_mul, coe_smul_of_isInvariantSubring,
+      coe_algebraMap_comap, smul_mul', smul_algebraMap]⟩
+
+/-- If every `G`-invariant element of `L` comes from `K`, then every `G`-invariant element of a
+`G`-invariant valuation subring `A` comes from `A ∩ K`. -/
+scoped instance isInvariant_comap {G : Type*} [Group G] [MulSemiringAction G L] [Algebra K L]
+    [Algebra.IsInvariant K L G] (A : ValuationSubring L) [IsInvariantSubring G A.toSubring] :
+    Algebra.IsInvariant (A.comap (algebraMap K L)) A G :=
+  ⟨fun x hx ↦ by
+    obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := G) (x : L)
+      fun g ↦ by rw [← coe_smul_of_isInvariantSubring, hx g]
+    exact ⟨⟨y, show algebraMap K L y ∈ A from hy ▸ x.property⟩,
+      Subtype.ext <| (coe_algebraMap_comap _).trans hy⟩⟩
+
+/-- A topological group `G` acts continuously on a `G`-invariant valuation subring `A` with the
+discrete topology when the stabilizers in `G` of the elements of `A` are open. -/
+theorem continuousSMul_of_isOpen_stabilizer {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MulSemiringAction G L] (A : ValuationSubring L)
+    [IsInvariantSubring G A.toSubring] [TopologicalSpace A] [DiscreteTopology A]
+    (h : ∀ x ∈ A, IsOpen (MulAction.stabilizer G x : Set G)) : ContinuousSMul G A :=
+  continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦ by
+    have hx : MulAction.stabilizer G x = MulAction.stabilizer G (x : L) := by
+      ext g
+      rw [MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff,
+        ← coe_smul_of_isInvariantSubring, Subtype.coe_inj]
+    exact hx ▸ h x x.property
 
 section Pointwise
 

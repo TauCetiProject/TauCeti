@@ -60,7 +60,7 @@ public section
 
 open MulAction IsLocalRing
 open scoped Pointwise ValuationSubring
-open ValuationSubring (coe_algebraMap_comap coe_smul_of_isInvariantSubring)
+open ValuationSubring (coe_algebraMap_comap)
 
 namespace TauCeti.IsLocalGaloisGroup
 
@@ -84,36 +84,6 @@ include L in
 instance, as `K` cannot be inferred; the action of `Γ` on `A` is the induced one. -/
 theorem isInvariantSubring : IsInvariantSubring Γ A.toSubring :=
   ⟨fun g _ hx ↦ A.smul_mem_of_mem_decompositionGroup Γ (L.mem_decompositionGroup g) hx⟩
-
-include L in
-/-- The actions of `Γ` and of `A ∩ K` on `A` commute. -/
-scoped instance smulCommClass [IsInvariantSubring Γ A.toSubring] :
-    SMulCommClass Γ (A.comap (algebraMap K Ω)) A :=
-  ⟨fun g r x ↦ Subtype.ext <| by
-    -- both actions on `A` are restrictions of those on `Ω`
-    simp only [Algebra.smul_def, MulMemClass.coe_mul, coe_smul_of_isInvariantSubring,
-      coe_algebraMap_comap, smul_mul', smul_algebraMap]⟩
-
-include L in
-/-- The ring of `Γ`-invariants of `A` is `A ∩ K`. -/
-scoped instance algebraIsInvariant [IsInvariantSubring Γ A.toSubring] :
-    Algebra.IsInvariant (A.comap (algebraMap K Ω)) A Γ :=
-  ⟨fun x hx ↦ by
-    obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := Γ) (x : Ω)
-      fun g ↦ by rw [← coe_smul_of_isInvariantSubring, hx g]
-    exact ⟨⟨y, show algebraMap K Ω y ∈ A from hy ▸ x.property⟩,
-      Subtype.ext <| (coe_algebraMap_comap _).trans hy⟩⟩
-
-variable (K) in
-include L in
-/-- `Γ` acts continuously on `A` for the discrete topology on `A`. -/
-theorem continuousSMul [IsInvariantSubring Γ A.toSubring] [TopologicalSpace A]
-    [DiscreteTopology A] : ContinuousSMul Γ A :=
-  continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
-    Subgroup.isOpen_mono
-      (fun _ hg ↦ Subtype.ext <| (coe_smul_of_isInvariantSubring A _ x).trans
-        (MulAction.mem_stabilizer_iff.mp hg))
-      (L.isOpen_stabilizer (x : Ω))
 
 variable (K) in
 include L in
@@ -188,7 +158,7 @@ theorem exists_isFrob : ∃ φ : Γ, A.IsFrob Γ (residueCard K A) φ := by
   have := isInvariantSubring Γ K (A := A)
   let : TopologicalSpace A := ⊥
   have : DiscreteTopology A := ⟨rfl⟩
-  have := continuousSMul K (Γ := Γ) (A := A)
+  have := A.continuousSMul_of_isOpen_stabilizer fun x _ ↦ L.isOpen_stabilizer x
   obtain ⟨σ, hσ⟩ := IsArithFrobAt.exists_of_isInvariant_of_profinite (A.comap (algebraMap K Ω)) Γ
     (maximalIdeal A)
   exact ⟨σ, (isArithFrobAt_iff_isFrob K).1 hσ⟩
@@ -200,7 +170,7 @@ theorem denseRange_pow_mul_inertiaGroup {φ : Γ} (hφ : A.IsFrob Γ (residueCar
   have := isInvariantSubring Γ K (A := A)
   let : TopologicalSpace A := ⊥
   have : DiscreteTopology A := ⟨rfl⟩
-  have := continuousSMul K (Γ := Γ) (A := A)
+  have := A.continuousSMul_of_isOpen_stabilizer fun x _ ↦ L.isOpen_stabilizer x
   intro g
   -- `g` stabilizes the maximal ideal of `A`, so it is `s * i` with `s` in the closure of the
   -- powers of `φ` and `i` in the inertia group of the maximal ideal
@@ -228,7 +198,7 @@ theorem isIntegral_comap {x : Ω} (hx : x ∈ A) : IsIntegral (A.comap (algebraM
   have := isInvariantSubring Γ K (A := A)
   let : TopologicalSpace A := ⊥
   have : DiscreteTopology A := ⟨rfl⟩
-  have := continuousSMul K (Γ := Γ) (A := A)
+  have := A.continuousSMul_of_isOpen_stabilizer fun x _ ↦ L.isOpen_stabilizer x
   obtain ⟨p, hp, hpx⟩ := (Algebra.IsInvariant.isIntegral_of_profinite
     (A := A.comap (algebraMap K Ω)) (B := A) (G := Γ)).isIntegral ⟨x, hx⟩
   refine ⟨p, hp, ?_⟩
