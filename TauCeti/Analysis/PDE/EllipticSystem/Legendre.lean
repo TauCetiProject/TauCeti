@@ -337,11 +337,8 @@ theorem isotropicTensor_apply (lam mu : R) (i α j β : ι) :
     isotropicTensor lam mu (i, α) (j, β) =
       lam * (if i = α ∧ j = β then 1 else 0) +
         mu * ((if i = j ∧ α = β then 1 else 0) + (if i = β ∧ α = j then 1 else 0)) := by
-  simp only [isotropicTensor, Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply,
-    Matrix.one_apply, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
-    Option.mem_def, Option.some.injEq, Equiv.prodComm_apply, Prod.swap_prod_mk, Prod.mk.injEq,
-    ite_zero_mul_ite_zero, mul_one, smul_eq_mul]
-  simp only [and_comm (a := α = j)]
+  simp [isotropicTensor, Matrix.one_apply, vecMulVec_apply, Equiv.Perm.permMatrix,
+    PEquiv.toMatrix_apply, mul_add, ← ite_and, and_comm]
 
 omit [Fintype ι] in
 /-- The isotropic tensor is symmetric: `C^{αβ}_{ij} = C^{βα}_{ji}`. -/
@@ -425,11 +422,10 @@ theorem isotropicTensor_legendreHadamard_iff [Nontrivial ι] :
   constructor
   · intro h
     obtain ⟨i, j, hij⟩ := exists_pair_ne ι
-    have h₁ := h (Pi.single i 1) (Pi.single i 1)
-    have h₂ := h (Pi.single i 1) (Pi.single j 1)
-    simp only [single_dotProduct, Pi.single_apply, hij, ite_false, ite_pow, one_pow,
-      zero_pow two_ne_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-      mul_one, mul_zero, zero_add] at h₁ h₂
+    have h₁ : c ≤ (lam + mu) + mu := by
+      simpa [Pi.single_apply] using h (Pi.single i 1) (Pi.single i 1)
+    have h₂ : c ≤ mu := by
+      simpa [Pi.single_apply, hij] using h (Pi.single i 1) (Pi.single j 1)
     exact le_min h₂ (by linarith)
   · intro h ζ η
     have hcs := dotProduct_sq_le_dotProduct_self_mul_dotProduct_self ζ η
