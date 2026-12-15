@@ -31,14 +31,15 @@ at boundary points of `s` (such as the endpoints of a closed interval), where Ma
 on the whole space. Finally, an almost-everywhere pointwise sum of integrable functions whose
 integrated norms are summable is integrable, and the integrals of a series whose partial sums
 of norms are dominated, paired with a field of continuous linear maps, sum to the integral of
-the paired sum. The truncations `φ (max x a)` of a function `φ` integrable under a measure on the
-real line that is finite on `(-∞, a)` are integrable, and for nondecreasing `φ` their integrals
-converge to the integral of `φ` as `a → -∞`.
+the paired sum. On a linear order, the truncations `φ (max x a)` of a function `φ` integrable
+under a measure that is finite on `(-∞, a)` are integrable, and for nondecreasing real `φ` their
+integrals converge to the integral of `φ` as `a → -∞`.
 
 ## Main declarations
 
 * `MeasureTheory.Integrable.comp_max`: the truncation `φ (max x a)` of a function `φ`
-  integrable under a measure on `ℝ` with finite mass on `(-∞, a)` is integrable.
+  integrable under a measure on a linear order is integrable, if `(-∞, a)` is null measurable and
+  has finite mass.
 * `Monotone.integral_comp_max_eq`, `Monotone.tendsto_integral_comp_max_atBot`: for an integrable
   nondecreasing `φ`, the integral of `φ (max x a)` under a finite measure as its total mass times
   `φ a` plus a lower integral, and the convergence of the integral of `φ (max x a)` to `∫ φ` as
@@ -606,69 +607,65 @@ theorem TendstoUniformlyOn.tendsto_intervalIntegral_comp {ι β E : Type*} [Unif
       ((TauCeti.tendstoUniformlyOn_const id l _).prodMk_same h)
 
 open MeasureTheory Set in
-/-- For `φ` integrable under a measure `ρ` on `ℝ` with finite mass on `(-∞, a)`, the truncation
-`x ↦ φ (max x a)` is integrable. -/
-theorem MeasureTheory.Integrable.comp_max {E : Type*} [NormedAddCommGroup E]
-    {ρ : Measure ℝ} {φ : ℝ → E} (hφρ : Integrable φ ρ) {a : ℝ} (ha : ρ (Iio a) ≠ ⊤) :
+/-- For `φ` integrable under a measure `ρ` on a linear order, and a null measurable ray `(-∞, a)`
+of finite mass, the truncation `x ↦ φ (max x a)` is integrable. -/
+theorem MeasureTheory.Integrable.comp_max {α E : Type*} [LinearOrder α] [MeasurableSpace α]
+    [NormedAddCommGroup E] {ρ : Measure α} {φ : α → E} (hφρ : Integrable φ ρ) {a : α}
+    (hm : NullMeasurableSet (Iio a) ρ) (ha : ρ (Iio a) ≠ ⊤) :
     Integrable (fun x ↦ φ (max x a)) ρ := by
-  have hmax : Measurable fun x : ℝ ↦ max x a := measurable_id.max measurable_const
-  -- The law of `max x a` lives on the support of `ρ` and the point `a`.
-  have hac : ρ.map (fun x ↦ max x a) ≪ ρ + Measure.dirac a := by
-    refine Measure.AbsolutelyContinuous.mk fun s hs h0 ↦ ?_
-    rw [add_apply, add_eq_zero] at h0
-    rw [Measure.map_apply hmax hs]
-    refine measure_mono_null (fun x hx ↦ ?_) h0.1
-    rcases le_total a x with h | h
-    · simpa only [Set.mem_preimage, max_eq_left h] using hx
-    · rw [Set.mem_preimage, max_eq_right h] at hx
-      simp [Measure.dirac_apply' _ hs, hx] at h0
-  have hm : AEStronglyMeasurable φ (ρ.map fun x ↦ max x a) :=
-    (hφρ.aestronglyMeasurable.add_measure aestronglyMeasurable_dirac).mono_ac hac
-  have hb : Integrable ((Iio a).indicator fun _ ↦ ‖φ a‖) ρ :=
-    (integrableOn_const ha).integrable_indicator measurableSet_Iio
-  refine (hφρ.norm.add hb).mono' (hm.comp_aemeasurable hmax.aemeasurable)
-    (ae_of_all _ fun x ↦ ?_)
-  rw [Pi.add_apply]
-  rcases lt_or_ge x a with hxa | hxa
-  · rw [max_eq_right hxa.le, indicator_of_mem (mem_Iio.2 hxa)]
-    exact le_add_of_nonneg_left (norm_nonneg _)
-  · rw [max_eq_left hxa, indicator_of_notMem (by simpa using hxa), add_zero]
+  classical
+  -- The truncation is constant on `(-∞, a)` and equal to `φ` on the complement.
+  have h : (fun x ↦ φ (max x a)) = (Iio a).piecewise (fun _ ↦ φ a) φ := by
+    ext x
+    rcases lt_or_ge x a with hx | hx
+    · rw [piecewise_eq_of_mem _ _ _ (mem_Iio.2 hx), max_eq_right hx.le]
+    · rw [piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hx), max_eq_left hx]
+  rw [h]
+  exact Integrable.piecewise hm (integrableOn_const ha) hφρ.integrableOn
 
 namespace Monotone
 
 open Filter MeasureTheory Set Topology
 
-variable {ρ : Measure ℝ} {φ : ℝ → ℝ}
+variable {α : Type*} [LinearOrder α] [MeasurableSpace α] {ρ : Measure α} {φ : α → ℝ}
 
-/-- For a nondecreasing `φ` integrable under a finite measure `ρ` and every `a`,
-`∫ φ (max x a) dρ = ρ(ℝ) φ a + ∫⁻ (φ (max x a) - φ a) dρ`. -/
+/-- For a nondecreasing `φ` on a linear order, integrable under a finite measure `ρ`, and every
+`a`, `∫ φ (max x a) dρ = ρ(univ) φ a + ∫⁻ (φ (max x a) - φ a) dρ`. -/
 theorem integral_comp_max_eq [IsFiniteMeasure ρ] (hφ : Monotone φ) (hφρ : Integrable φ ρ)
-    (a : ℝ) : ∫ x, φ (max x a) ∂ρ =
+    (a : α) : ∫ x, φ (max x a) ∂ρ =
       ρ.real univ * φ a + (∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ρ).toReal := by
+  have hi : Integrable (fun x ↦ φ (max x a)) ρ := by
+    simp only [hφ.map_max]
+    exact hφρ.sup (integrable_const (φ a))
   rw [← integral_eq_lintegral_of_nonneg_ae
     (ae_of_all _ fun x ↦ sub_nonneg.2 (hφ (le_max_right x a)))
-    ((hφ.measurable.comp (measurable_id.max measurable_const)).aestronglyMeasurable.sub
-      aestronglyMeasurable_const),
-    integral_sub (hφρ.comp_max (measure_ne_top _ _)) (integrable_const _), integral_const,
-    smul_eq_mul, add_sub_cancel]
+    (hi.sub (integrable_const _)).aestronglyMeasurable,
+    integral_sub hi (integrable_const _), integral_const, smul_eq_mul, add_sub_cancel]
 
-/-- For a nondecreasing `φ` integrable under a measure `ρ` with finite mass on some `(-∞, b)`,
-`∫ φ (max x a) dρ → ∫ φ dρ` as `a → -∞`. -/
-theorem tendsto_integral_comp_max_atBot (hφ : Monotone φ) (hφρ : Integrable φ ρ) {b : ℝ}
-    (hb : ρ (Iio b) ≠ ⊤) :
-    Tendsto (fun a : ℝ ↦ ∫ x, φ (max x a) ∂ρ) atBot (𝓝 (∫ x, φ x ∂ρ)) := by
-  -- Dominated convergence with the bound `|φ x| + |φ (max x b)|`.
-  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ |φ x| + |φ (max x b)|)
-    (.of_forall fun a ↦
-      (hφ.measurable.comp (measurable_id.max measurable_const)).aestronglyMeasurable)
-    ((eventually_le_atBot b).mono fun a ha ↦ ae_of_all _ fun x ↦ ?_)
-    (hφρ.abs.add (hφρ.comp_max hb).abs)
+/-- For a nondecreasing `φ` on a linear order with countably generated `atBot`, integrable under a
+measure `ρ` with finite mass on some `(-∞, b)`, `∫ φ (max x a) dρ → ∫ φ dρ` as `a → -∞`. -/
+theorem tendsto_integral_comp_max_atBot [(atBot : Filter α).IsCountablyGenerated]
+    (hφ : Monotone φ) (hφρ : Integrable φ ρ) {b : α} (hb : ρ (Iio b) ≠ ⊤) :
+    Tendsto (fun a ↦ ∫ x, φ (max x a) ∂ρ) atBot (𝓝 (∫ x, φ x ∂ρ)) := by
+  -- Dominated convergence with the bound `|φ x|`, plus `|φ b|` on a measurable hull of `(-∞, b)`.
+  set s := toMeasurable ρ (Iio b)
+  have hs : Integrable (s.indicator fun _ ↦ |φ b|) ρ :=
+    (integrableOn_const (by rwa [measure_toMeasurable])).integrable_indicator
+      (measurableSet_toMeasurable ρ (Iio b))
+  have h0 (x : α) : 0 ≤ s.indicator (fun _ ↦ |φ b|) x := indicator_nonneg (fun _ _ ↦ abs_nonneg _) x
+  refine tendsto_integral_filter_of_dominated_convergence
+    (fun x ↦ |φ x| + s.indicator (fun _ ↦ |φ b|) x) (.of_forall fun a ↦ ?_)
+    ((eventually_le_atBot b).mono fun a ha ↦ ae_of_all _ fun x ↦ ?_) (hφρ.abs.add hs)
     (ae_of_all _ fun x ↦ tendsto_const_nhds.congr' ?_)
-  · rw [Real.norm_eq_abs, abs_le]
-    have hup : φ (max x a) ≤ φ (max x b) := hφ (max_le_max le_rfl ha)
-    constructor
-    · linarith [neg_abs_le (φ x), abs_nonneg (φ (max x b)), hφ (le_max_left x a)]
-    · linarith [abs_nonneg (φ x), le_abs_self (φ (max x b))]
+  · simp only [hφ.map_max]
+    exact hφρ.aestronglyMeasurable.sup aestronglyMeasurable_const
+  · rcases lt_or_ge x b with hx | hx
+    · rw [indicator_of_mem (subset_toMeasurable ρ _ (mem_Iio.2 hx)), Real.norm_eq_abs, abs_le]
+      constructor
+      · linarith [neg_abs_le (φ x), abs_nonneg (φ b), hφ (le_max_left x a)]
+      · linarith [abs_nonneg (φ x), le_abs_self (φ b), hφ (max_le hx.le ha)]
+    · rw [max_eq_left (ha.trans hx), Real.norm_eq_abs]
+      exact le_add_of_nonneg_right (h0 x)
   · filter_upwards [eventually_le_atBot x] with a ha
     rw [max_eq_left ha]
 
