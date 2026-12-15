@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.Analysis.MeanInequalities.SharpAverage
 
 /-!
 # The exact endpoint norm of Qiu's projection
@@ -35,42 +35,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-private theorem qiuEndpoint_two_lt_base {r : ℝ} (hr : 1 < r) :
-    2 < (2 : ℝ) ^ (r / (r - 1)) := by
-  apply Real.self_lt_rpow_of_one_lt (by norm_num)
-  exact (lt_div_iff₀ (sub_pos.mpr hr)).mpr (by linarith)
-
-private theorem qiuEndpoint_power {r : ℝ} (hr : 1 < r) :
-    (2 ^ (r / (r - 1)) : ℝ) ^ r = 2 ^ r * 2 ^ (r / (r - 1)) := by
-  rw [← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2), ← Real.rpow_add (by norm_num)]
-  congr 1
-  field_simp
-  ring
-
-private theorem qiuEndpoint_average_le {r : ℝ} (hr : 1 < r) {a c : ℝ}
-    (ha : 0 ≤ a) (hc : 0 ≤ c) :
-    ((a + c) / 2) ^ r ≤ a ^ r + (2 ^ (r / (r - 1)) - 1) ^ (1 - r) * c ^ r := by
-  let A : ℝ := 2 ^ (r / (r - 1))
-  have hA : 1 < A := by linarith [qiuEndpoint_two_lt_base hr]
-  have hk : 0 < A - 1 := sub_pos.mpr hA
-  have hpow : A ^ r = 2 ^ r * A := qiuEndpoint_power hr
-  have h := (convexOn_rpow hr.le).2
-    (by positivity : 0 ≤ A * a / 2) (by positivity : 0 ≤ A * c / (2 * (A - 1)))
-    (by positivity : 0 ≤ 1 / A) (by positivity : 0 ≤ (A - 1) / A)
-    (by field_simp; ring : 1 / A + (A - 1) / A = 1)
-  simp only [smul_eq_mul] at h
-  have havg : 1 / A * (A * a / 2) + (A - 1) / A * (A * c / (2 * (A - 1))) =
-      (a + c) / 2 := by field_simp
-  rw [havg] at h
-  have hexp : (A - 1) ^ (1 - r) = (A - 1) / (A - 1) ^ r := by
-    rw [Real.rpow_sub hk, Real.rpow_one]
-  rw [hexp]
-  convert h using 1
-  rw [Real.div_rpow (by positivity) (by norm_num), Real.mul_rpow (by positivity) ha,
-    Real.div_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity) hc,
-    Real.mul_rpow (by norm_num) hk.le, hpow]
-  field_simp
-
 variable {q : ℝ≥0∞} {𝕜 : Type*} [RCLike 𝕜] [Fact (1 ≤ q)]
 
 private theorem qiuEndpoint_row_le (hq : 1 < q.toReal)
@@ -85,7 +49,7 @@ private theorem qiuEndpoint_row_le (hq : 1 < q.toReal)
   rw [Real.one_rpow] at hvq
   have hK : 0 ≤ (2 ^ (q.toReal / (q.toReal - 1)) - 1 : ℝ) ^ (1 - q.toReal) := by
     apply Real.rpow_nonneg
-    linarith [qiuEndpoint_two_lt_base hq]
+    linarith [two_lt_two_rpow_div_sub_one hq]
   rw [prod_norm_eq_add hr]
   apply Real.rpow_le_rpow (by positivity) ?_ (by positivity)
   simp only [toLp_fst, toLp_snd]
@@ -93,14 +57,14 @@ private theorem qiuEndpoint_row_le (hq : 1 < q.toReal)
     simpa only [norm_div, RCLike.norm_two] using
       div_le_div_of_nonneg_right (norm_add_le u.fst v.fst) (by norm_num : (0 : ℝ) ≤ 2)
   have h := (Real.rpow_le_rpow (norm_nonneg _) havg hr.le).trans
-    (qiuEndpoint_average_le hq (norm_nonneg u.fst) (norm_nonneg v.fst))
+    (add_div_two_rpow_le hq (norm_nonneg u.fst) (norm_nonneg v.fst))
   nlinarith
 
 private theorem norm_qiuProjection_top_le (hq : 1 < q.toReal) :
     ‖qiuProjection ∞ q 𝕜‖ ≤
       (1 + (2 ^ (q.toReal / (q.toReal - 1)) - 1) ^ (1 - q.toReal)) ^ (1 / q.toReal) := by
   have hbase : 0 < (2 ^ (q.toReal / (q.toReal - 1)) - 1 : ℝ) := by
-    linarith [qiuEndpoint_two_lt_base hq]
+    linarith [two_lt_two_rpow_div_sub_one hq]
   refine ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity) fun x hx ↦ ?_
   have hu : ‖x.fst‖ ≤ 1 := by simpa only [hx] using WithLp.norm_fst_le _ x
   have hv : ‖x.snd‖ ≤ 1 := by simpa only [hx] using WithLp.norm_snd_le _ x
@@ -109,20 +73,6 @@ private theorem norm_qiuProjection_top_le (hq : 1 < q.toReal) :
   apply max_le
   · exact qiuEndpoint_row_le hq x.fst x.snd hu hv
   · simpa only [add_comm] using qiuEndpoint_row_le hq x.snd x.fst hv hu
-
-private theorem qiuEndpoint_extremal_value {r : ℝ} (hr : 1 < r) :
-    (((2 ^ (r / (r - 1)) - 1)⁻¹ + 1) / 2) ^ r -
-      ((2 ^ (r / (r - 1)) - 1)⁻¹ : ℝ) ^ r =
-        (2 ^ (r / (r - 1)) - 1) ^ (1 - r) := by
-  let A : ℝ := 2 ^ (r / (r - 1))
-  have hA : 1 < A := by linarith [qiuEndpoint_two_lt_base hr]
-  have hk : 0 < A - 1 := sub_pos.mpr hA
-  have havg : ((A - 1)⁻¹ + 1) / 2 = A / (2 * (A - 1)) := by field_simp; ring
-  rw [havg, Real.div_rpow (by positivity) (by positivity),
-    Real.mul_rpow (by norm_num) hk.le, Real.inv_rpow hk.le,
-    Real.rpow_sub hk, Real.rpow_one, qiuEndpoint_power hr]
-  field_simp
-  ring
 
 private theorem qiuEndpoint_test_le (hq : 1 < q.toReal) {t : ℝ}
     (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
@@ -166,13 +116,13 @@ theorem norm_qiuProjection_top (hq1 : 1 < q) (hq : q ≠ ∞) :
     simpa only [ENNReal.toReal_one] using
       (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq).mpr hq1
   refine le_antisymm (norm_qiuProjection_top_le hr) ?_
-  have hA := qiuEndpoint_two_lt_base hr
+  have hA := two_lt_two_rpow_div_sub_one hr
   have ht0 : 0 ≤ (2 ^ (q.toReal / (q.toReal - 1)) - 1 : ℝ)⁻¹ :=
     inv_nonneg.mpr (by linarith)
   have ht1 : (2 ^ (q.toReal / (q.toReal - 1)) - 1 : ℝ)⁻¹ ≤ 1 :=
     inv_le_one_of_one_le₀ (by linarith)
   have h := qiuEndpoint_test_le (𝕜 := 𝕜) hr ht0 ht1
-  have heq := qiuEndpoint_extremal_value hr
+  have heq := add_one_div_two_rpow_sub_rpow_inv_sub_one hr
   convert h using 2
   linarith
 
