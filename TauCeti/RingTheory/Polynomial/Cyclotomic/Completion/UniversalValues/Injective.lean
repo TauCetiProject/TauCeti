@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Algebraic.IntegerDivisors
 import TauCeti.RingTheory.Localization.Away.Units
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
@@ -41,36 +42,40 @@ adjacency index, and modulo `Φ_n` the polynomial `Φ_m` is a multiple of `p`
 `g` of `x` is divisible by `Φ_n ^ k` and by each `Φ_m`. These polynomials are pairwise coprime
 over the fraction field, so `g = Φ_n ^ k ∏ Φ_m h`, and modulo `Φ_n ^ (k + 1)` the residue of `x`
 is divisible by the product of the primes `p` (`TauCeti.natCast_prod_dvd_mk_of_cyclotomic_dvd`).
-The residue lies in a free `R`-module, and over a domain algebraic over `ℤ` an element divisible
-by arbitrarily long such products vanishes
-(`Set.Infinite.eq_zero_of_forall_prod_nsmul_of_isAlgebraic`).
-So `Φ_n ^ (k + 1)` divides `x`.
+The residue lies in a free `R`-module, so its coordinates are divisible by arbitrarily long such
+products, and over a domain algebraic over `ℤ` they vanish
+(`Set.Infinite.eq_zero_of_forall_prod_dvd_of_isAlgebraic`). So `Φ_n ^ (k + 1)` divides `x`.
 
 The three facts about cyclotomic polynomials cited above are in
 `TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal`.
 
-In characteristic zero, connectivity of `S` can be replaced by adjacency of every order. Suppose
-every nonzero order `n ∈ S` is adjacent to infinitely many orders of `T`. The argument above shows
-that every power of every such `Φ_n` divides an element `x` whose universal values at `T` vanish.
-Distinct cyclotomic polynomials are coprime over the fraction field, so `x` vanishes modulo every
-product of their powers, and `x = 0`
-(`TauCeti.CycloCompletion.universalValues_injective_of_charZero`). If `R` is separated at a single
-prime `p`, every positive order `n` is adjacent to the orders `n p ^ a`, `a > 0`. So the universal
-values at all positive orders determine the elements of `R[q]^{n > 0}`
-(`TauCeti.CycloCompletion.universalValues_pos_injective`). This holds over `ℤ[1/Δ]`, although its
-positive orders are not connected when `Δ > 1`
+Connectivity of `S` can be replaced by adjacency of every order. Suppose every nonzero order
+`n ∈ S` is adjacent to infinitely many orders of `T`. The argument above shows that every power of
+every such `Φ_n` divides an element `x` whose universal values at `T` vanish. Let `F` be the
+product of the `Φ_n ^ N` over the orders `n ∈ S` with `1 ≤ n ≤ N`, at most `N` factors. A
+representative `g` of `x` modulo `F ^ (N + 1)` is divisible by the `(N + 1)`-st power of each
+factor, so `F ^ (N + 1)` divides `g ^ (N + 1)`. Over the fraction field, where polynomials factor
+uniquely, `F` divides `g`, and as `F` is monic it divides `g` over `R`. So `x` vanishes modulo
+every `F`, and `x = 0` (`TauCeti.CycloCompletion.universalValues_injective_of_forall_infinite`).
+
+The vanishing step in characteristic zero needs only that an element of `R` divisible by
+arbitrarily long products of the adjacency indices is zero. If `R` is separated at a single prime
+`p`, every positive order `n` is adjacent to the orders `n p ^ (a + 1)`, all of adjacency index
+`p`, and separation at `p` gives this. So over every domain separated at some prime, for instance
+`ℤ[X]`, which is not algebraic over `ℤ`, the universal values at all positive orders determine the
+elements of `R[q]^{n > 0}` (`TauCeti.CycloCompletion.universalValues_pos_injective`). This holds
+over `ℤ[1/Δ]`, although its positive orders are not connected when `Δ > 1`
 (`TauCeti.CycloCompletion.universalValues_pos_injective_of_isLocalizationAway`).
 
 ## Main results
 
 * `TauCeti.CycloCompletion.universalValues_injective`: **Habiro's evaluation uniqueness
   theorem**.
-* `TauCeti.CycloCompletion.universalValues_injective_of_charZero`: in characteristic zero, the
-  universal values at `T` determine the elements of `R[q]^S` when every nonzero order of `S` is
-  adjacent to infinitely many orders of `T`, whether or not `S` is connected.
-* `TauCeti.CycloCompletion.universalValues_pos_injective`: over a domain of characteristic zero
-  algebraic over `ℤ` and separated at some prime, the universal values at all positive orders
-  determine the elements of `R[q]^{n > 0}`.
+* `TauCeti.CycloCompletion.universalValues_injective_of_forall_infinite`: over a domain algebraic
+  over `ℤ`, the universal values at `T` determine the elements of `R[q]^S` when every nonzero order
+  of `S` is adjacent to infinitely many orders of `T`, whether or not `S` is connected.
+* `TauCeti.CycloCompletion.universalValues_pos_injective`: over a domain separated at some prime,
+  the universal values at all positive orders determine the elements of `R[q]^{n > 0}`.
 * `TauCeti.CycloCompletion.universalValues_pos_injective_of_isLocalizationAway`: the same over
   every localization of `ℤ` away from `Δ`, such as `ℤ[1/Δ]`.
 
@@ -94,56 +99,114 @@ open PolyFamilyLimit
 
 variable {S T : Set ℕ}
 
+/-- In characteristic zero, let `x ∈ R[q]^S` be divisible by `Φ_n ^ k`, with vanishing universal
+values at `T`, and let `t` be a finite set of orders of `T` not dividing `n`. Modulo
+`Φ_n ^ (k + 1)`, the residue of `x` is divisible by `∏_{m ∈ t} cycloAdjIndex n m`. -/
+private theorem exists_proj_eq_prod_cycloAdjIndex_nsmul [IsDomain R] [CharZero R] (hTS : T ⊆ S)
+    {n : ℕ} (hn : n ∈ S) {x : CycloCompletion R S} (hx : universalValues R hTS x = 0) {k : ℕ}
+    (hk : fromPoly R S (cyclotomic n R ^ k) ∣ x) {t : Finset ℕ} (ht : ∀ m ∈ t, m ∈ T ∧ ¬m ∣ n) :
+    ∃ w, proj (⟨_, cyclotomic_pow_mem_cycloIndex hn (k + 1)⟩ : cycloIndex R S) x =
+      (∏ m ∈ t, cycloAdjIndex n m) • w := by
+  -- A representative `g` of `x` modulo `Φ_n ^ (k + 1) ∏_{m ∈ t} Φ_m` is divisible by `Φ_n ^ k`
+  -- and by each `Φ_m`.
+  have hg : cyclotomic n R ^ (k + 1) * ∏ m ∈ t, cyclotomic m R ∈ cycloIndex R S :=
+    mul_mem (cyclotomic_pow_mem_cycloIndex hn (k + 1))
+      (prod_mem fun m hm ↦ cyclotomic_mem_cycloIndex (hTS (ht m hm).1))
+  obtain ⟨g, hgx⟩ := AdjoinRoot.mk_surjective (proj ⟨_, hg⟩ x)
+  have hrep {f : cycloIndex R S} (h : (f : R[X]) ∣ _) :=
+    proj_eq_mk_of_dvd (f := f) (g := ⟨_, hg⟩) h hgx.symm
+  have hgk : cyclotomic n R ^ k ∣ g := by
+    rw [← AdjoinRoot.mk_eq_zero, ← hrep (f := ⟨_, cyclotomic_pow_mem_cycloIndex hn k⟩)
+      (dvd_mul_of_dvd_left (pow_dvd_pow _ k.le_succ) _)]
+    exact (proj_eq_zero_iff_dvd _ x).2 hk
+  have hgt (m : ℕ) (hm : m ∈ t) : cyclotomic m R ∣ g := by
+    rw [← AdjoinRoot.mk_eq_zero,
+      ← hrep (f := ⟨_, cyclotomic_mem_cycloIndex (hTS (ht m hm).1)⟩)
+        (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hm) _)]
+    simpa using congrFun hx ⟨m, (ht m hm).1⟩
+  obtain ⟨w, hw⟩ := natCast_prod_dvd_mk_of_cyclotomic_dvd (fun h ↦ (ht n h).2 dvd_rfl)
+    (fun m hm ↦ natCast_cycloAdjIndex_dvd_mk_cyclotomic (ht m hm).2) hgk hgt
+  exact ⟨w, by rw [hrep (dvd_mul_right _ _), hw, nsmul_eq_mul]⟩
+
+/-- Let `R` be a domain, and `n ∈ S` an order adjacent to infinitely many orders of `T`. Suppose
+that an element of `R` divisible by `∏_{m ∈ t} cycloAdjIndex n m` for every finite set `t` of these
+orders not dividing `n` vanishes. Then every power of `Φ_n` divides an element of `R[q]^S` whose
+universal values at `T` vanish. -/
+private theorem cyclotomic_pow_dvd_of_universalValues_eq_zero_of_forall_prod_dvd [IsDomain R]
+    (hTS : T ⊆ S) {n : ℕ} (hn : n ∈ S) (hadj : {m | m ∈ T ∧ CycloAdjacent R n m}.Infinite)
+    (hvan : ∀ a : R, (∀ t : Finset ℕ, ↑t ⊆ {m | m ∈ T ∧ CycloAdjacent R n m} \ n.divisors →
+      ((∏ m ∈ t, cycloAdjIndex n m : ℕ) : R) ∣ a) → a = 0)
+    {x : CycloCompletion R S} (hx : universalValues R hTS x = 0) (k : ℕ) :
+    fromPoly R S (cyclotomic n R ^ k) ∣ x := by
+  obtain ⟨p, _⟩ := CharP.exists R
+  rcases CharP.char_is_prime_or_zero R p with hp | rfl
+  · -- In characteristic `p`, every power of `Φ_n` divides some `Φ_m` with `m ∈ T`.
+    have : Fact p.Prime := ⟨hp⟩
+    obtain ⟨m, hm, h⟩ := exists_cyclotomic_pow_dvd_cyclotomic_of_charP hadj k
+    exact (map_dvd (fromPoly R S) h).trans
+      ((proj_eq_zero_iff_dvd _ x).1 (by simpa using congrFun hx ⟨m, hm⟩))
+  have : CharZero R := CharP.charP_to_charZero R
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp
+  -- In characteristic zero, by induction on `k`: if `Φ_n ^ k ∣ x`, the coordinates of the residue
+  -- of `x` modulo `Φ_n ^ (k + 1)` in the power basis are divisible by the products of the
+  -- adjacency indices, so they vanish.
+  induction k with
+  | zero => simp
+  | succ k hk =>
+  refine (proj_eq_zero_iff_dvd ⟨_, cyclotomic_pow_mem_cycloIndex hn (k + 1)⟩ x).1 ?_
+  let b := (AdjoinRoot.powerBasis' ((cyclotomic.monic n R).pow (k + 1))).basis
+  refine b.repr.injective (Finsupp.ext fun j ↦ ?_)
+  rw [map_zero, Finsupp.zero_apply]
+  refine hvan _ fun t ht ↦ ?_
+  obtain ⟨w, hw⟩ := exists_proj_eq_prod_cycloAdjIndex_nsmul hTS hn hx hk fun m hm ↦
+    ⟨(ht hm).1.1, fun h ↦ (ht hm).2 (Nat.mem_divisors.2 ⟨h, hn0⟩)⟩
+  exact ⟨b.repr w j, by rw [hw, map_nsmul, Finsupp.smul_apply, nsmul_eq_mul]⟩
+
 /-- Over a domain algebraic over `ℤ`, every power of `Φ_n` divides an element of `R[q]^S` whose
 universal values at `T` vanish, once `n ∈ S` is adjacent to infinitely many orders of `T`. -/
 private theorem cyclotomic_pow_dvd_of_universalValues_eq_zero [IsDomain R]
     [Algebra.IsAlgebraic ℤ R] (hTS : T ⊆ S) {n : ℕ} (hn : n ∈ S)
     (hadj : {m | m ∈ T ∧ CycloAdjacent R n m}.Infinite) {x : CycloCompletion R S}
-    (hx : universalValues R hTS x = 0) (k : ℕ) : fromPoly R S (cyclotomic n R ^ k) ∣ x := by
-  have hT {m : ℕ} (hm : m ∈ T) :
-      proj (⟨_, cyclotomic_mem_cycloIndex (hTS hm)⟩ : cycloIndex R S) x = 0 := by
-    simpa using congrFun hx ⟨m, hm⟩
-  obtain ⟨p, _⟩ := CharP.exists R
-  rcases CharP.char_is_prime_or_zero R p with hp | rfl
-  · have : Fact p.Prime := ⟨hp⟩
-    obtain ⟨m, hm, h⟩ := exists_cyclotomic_pow_dvd_cyclotomic_of_charP hadj k
-    exact (map_dvd (fromPoly R S) h).trans ((proj_eq_zero_iff_dvd _ x).1 (hT hm))
-  have : CharZero R := CharP.charP_to_charZero R
-  rcases eq_or_ne n 0 with rfl | hn0
-  · simp
-  -- In characteristic zero, by induction on `k`: if `Φ_n ^ k ∣ x`, the residue of `x` modulo
-  -- `Φ_n ^ (k + 1)` is divisible by `∏_{m ∈ t} cycloAdjIndex n m` for every finite set `t` of
-  -- orders of `T` adjacent to `n` and not dividing `n`, and these orders are `n p ^ a`, `a > 0`.
-  induction k with
-  | zero => simp
-  | succ k hk =>
-  set s := {m | m ∈ T ∧ CycloAdjacent R n m} \ n.divisors
-  have hs {m : ℕ} (hm : m ∈ s) : ¬m ∣ n := fun h ↦ hm.2 (Nat.mem_divisors.2 ⟨h, hn0⟩)
-  let f : cycloIndex R S := ⟨_, cyclotomic_pow_mem_cycloIndex hn (k + 1)⟩
-  refine (proj_eq_zero_iff_dvd f x).1 ?_
-  have : Module.Free R (AdjoinRoot (cyclotomic n R ^ (k + 1))) :=
-    .of_basis (AdjoinRoot.powerBasis' ((cyclotomic.monic n R).pow (k + 1))).basis
-  refine (hadj.sdiff (Finset.finite_toSet _)).eq_zero_of_forall_prod_nsmul_of_isAlgebraic
-    (s := s) (P := cycloAdjIndex n) (fun m hm ↦ cycloAdjacent_iff_isHausdorff.1 hm.1.2)
-    fun t hts ↦ ?_
-  -- A representative `g` of `x` modulo `Φ_n ^ (k + 1) ∏_{m ∈ t} Φ_m`.
-  have hg : cyclotomic n R ^ (k + 1) * ∏ m ∈ t, cyclotomic m R ∈ cycloIndex R S :=
-    mul_mem f.property (prod_mem fun m hm ↦ cyclotomic_mem_cycloIndex (hTS (hts hm).1.1))
-  obtain ⟨g, hgx⟩ := AdjoinRoot.mk_surjective (proj ⟨_, hg⟩ x)
-  have hrep {f' : cycloIndex R S} (h : (f' : R[X]) ∣ _) :=
-    proj_eq_mk_of_dvd (f := f') (g := ⟨_, hg⟩) h hgx.symm
-  have hgk : cyclotomic n R ^ k ∣ g := by
-    rw [← AdjoinRoot.mk_eq_zero, ← hrep (f' := ⟨_, cyclotomic_pow_mem_cycloIndex hn k⟩)
-      (dvd_mul_of_dvd_left (pow_dvd_pow _ k.le_succ) _)]
-    exact (proj_eq_zero_iff_dvd _ x).2 hk
-  have hgt (m : ℕ) (hm : m ∈ t) : cyclotomic m R ∣ g := by
-    rw [← AdjoinRoot.mk_eq_zero,
-      ← hrep (f' := ⟨_, cyclotomic_mem_cycloIndex (hTS (hts hm).1.1)⟩)
-        (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hm) _)]
-    exact hT (hts hm).1.1
-  obtain ⟨w, hw⟩ := natCast_prod_dvd_mk_of_cyclotomic_dvd (fun h ↦ hs (hts h) dvd_rfl)
-    (fun m hm ↦ natCast_cycloAdjIndex_dvd_mk_cyclotomic (hs (hts hm))) hgk hgt
-  exact ⟨w, by rw [hrep (dvd_mul_right _ _), hw, nsmul_eq_mul]⟩
+    (hx : universalValues R hTS x = 0) (k : ℕ) : fromPoly R S (cyclotomic n R ^ k) ∣ x :=
+  -- Over a domain algebraic over `ℤ`, an element divisible by arbitrarily long products of the
+  -- adjacency indices vanishes.
+  cyclotomic_pow_dvd_of_universalValues_eq_zero_of_forall_prod_dvd hTS hn hadj
+    (fun _ ↦ (hadj.sdiff (Finset.finite_toSet _)).eq_zero_of_forall_prod_dvd_of_isAlgebraic
+      (P := cycloAdjIndex n) fun _ hm ↦ cycloAdjacent_iff_isHausdorff.1 hm.1.2) hx k
+
+/-- Over a domain, an element of `R[q]^S` divisible by every power of every `Φ_n`, `n ∈ S` nonzero,
+vanishes. -/
+private theorem eq_zero_of_forall_cyclotomic_pow_dvd [IsDomain R] {x : CycloCompletion R S}
+    (hx : ∀ n ∈ S, n ≠ 0 → ∀ k, fromPoly R S (cyclotomic n R ^ k) ∣ x) : x = 0 := by
+  classical
+  refine ext_of_cycloChain fun N ↦ ?_
+  -- `F = cycloChain R S N` is the product of the `Φ_n ^ N` over the orders `n ∈ S` with
+  -- `1 ≤ n ≤ N`. A representative `g` of `x` modulo `F ^ (N + 1)` is divisible by each
+  -- `(Φ_n ^ N) ^ (N + 1)`, so `F ^ (N + 1) ∣ g ^ (N + 1)`, and `F ∣ g` over the fraction field.
+  set F := cycloChainIndex R S N with hF
+  obtain ⟨g, hg⟩ := AdjoinRoot.mk_surjective (proj (F ^ (N + 1)) x)
+  have hrep {f : cycloIndex R S} (h : (f : R[X]) ∣ (F : R[X]) ^ (N + 1)) :=
+    proj_eq_mk_of_dvd (f := f) (g := F ^ (N + 1)) (by simpa using h) hg.symm
+  rw [map_zero, hrep (dvd_pow_self _ N.succ_ne_zero), AdjoinRoot.mk_eq_zero]
+  have hdvd : (F : R[X]) ^ (N + 1) ∣ g ^ (N + 1) := by
+    rw [coe_cycloChainIndex, cycloChain_def, ← Finset.prod_pow]
+    refine (Finset.prod_dvd_prod_of_dvd _ (fun _ ↦ g) fun n hn ↦ ?_).trans ?_
+    · obtain ⟨hnN, hnS⟩ := Finset.mem_filter.1 hn
+      have h : cyclotomic n R ^ (N * (N + 1)) ∣ (F : R[X]) ^ (N + 1) := by
+        rw [pow_mul, hF, coe_cycloChainIndex]
+        exact pow_dvd_pow_of_dvd (cyclotomic_pow_dvd_cycloChain hnS (Finset.mem_Icc.1 hnN).1
+          (Finset.mem_Icc.1 hnN).2 le_rfl) _
+      rw [← pow_mul, ← AdjoinRoot.mk_eq_zero,
+        ← hrep (f := ⟨_, cyclotomic_pow_mem_cycloIndex hnS _⟩) h]
+      exact (proj_eq_zero_iff_dvd _ x).2
+        (hx n hnS (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hnN).1) _)
+    · rw [Finset.prod_const]
+      exact pow_dvd_pow g ((Finset.card_filter_le _ _).trans (by simp))
+  let φ := algebraMap R (FractionRing R)
+  rw [← map_dvd_map φ (IsFractionRing.injective R _) (cycloIndex.monic F)]
+  refine (IsIntegrallyClosed.pow_dvd_pow_iff N.succ_ne_zero).1 ?_
+  simpa only [Polynomial.map_pow] using Polynomial.map_dvd φ hdvd
 
 /-- **Habiro's evaluation uniqueness theorem.** Over a domain `R` algebraic over `ℤ`, for instance
 a subring of an algebraic closure of `ℚ` or a domain of positive characteristic, let `S` be
@@ -168,50 +231,45 @@ theorem universalValues_injective [IsDomain R] [Algebra.IsAlgebraic ℤ R]
         Finset.prod_dvd_prod_of_subset _ _ _ fun m hm ↦ by simpa using (Finset.mem_filter.1 hm).2
     _ = cyclotomic n R ^ N := Finset.prod_singleton _ _
 
-/-! ### Characteristic zero -/
+/-! ### Evaluation uniqueness without connectivity -/
 
-/-- **Evaluation uniqueness in characteristic zero.** Over a domain `R` of characteristic zero
-algebraic over `ℤ`, let `T ⊆ S` be sets of orders such that every nonzero order of `S` is adjacent
-to infinitely many orders of `T`. Then an element of `R[q]^S` is determined by its universal values
-at `T`, even if `S` is not connected. -/
-theorem universalValues_injective_of_charZero [IsDomain R] [CharZero R]
-    [Algebra.IsAlgebraic ℤ R] (hTS : T ⊆ S)
-    (hadj : ∀ n ∈ S, n ≠ 0 → {m | m ∈ T ∧ CycloAdjacent R n m}.Infinite) :
-    Function.Injective (universalValues R hTS) := by
-  classical
-  refine (injective_iff_map_eq_zero (universalValues R hTS)).2 fun x hx ↦
-    ext_of_cycloChain fun N ↦ ?_
-  -- A representative `g` of `x` modulo `cycloChain R S N`, the product of the `Φ_n ^ N` over the
-  -- orders `n ∈ S` with `1 ≤ n ≤ N`.
-  obtain ⟨g, hg⟩ := AdjoinRoot.mk_surjective (proj (cycloChainIndex R S N) x)
-  rw [map_zero, ← hg, AdjoinRoot.mk_eq_zero, coe_cycloChainIndex, cycloChain_def]
-  -- These powers are pairwise coprime over the fraction field, so it suffices that each one
-  -- divides `g`.
-  let φ := algebraMap R (FractionRing R)
-  rw [← map_dvd_map φ (IsFractionRing.injective R _)
-    (monic_prod_of_monic _ _ fun n _ ↦ (cyclotomic.monic n R).pow N), Polynomial.map_prod]
-  refine Finset.prod_dvd_of_coprime (fun a _ b _ hab ↦ ?_) fun n hn ↦ Polynomial.map_dvd φ ?_
-  · simpa using (isCoprime_cyclotomic (R := FractionRing R) hab).pow (m := N) (n := N)
-  -- Every power of `Φ_n` divides `x`, as `n` is adjacent to infinitely many orders of `T`.
-  obtain ⟨hnN, hnS⟩ := Finset.mem_filter.1 hn
-  rw [← AdjoinRoot.mk_eq_zero, ← proj_eq_mk_of_dvd (f := ⟨_, cyclotomic_pow_mem_cycloIndex hnS N⟩)
-    (by rw [coe_cycloChainIndex, cycloChain_def]; exact Finset.dvd_prod_of_mem _ hn) hg.symm]
-  exact (proj_eq_zero_iff_dvd _ x).2 (cyclotomic_pow_dvd_of_universalValues_eq_zero hTS hnS
-    (hadj n hnS (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hnN).1)) hx N)
+/-- **Evaluation uniqueness without connectivity.** Over a domain `R` algebraic over `ℤ`, let
+`T ⊆ S` be sets of orders such that every nonzero order of `S` is adjacent to infinitely many
+orders of `T`. Then an element of `R[q]^S` is determined by its universal values at `T`, even if
+`S` is not connected. -/
+theorem universalValues_injective_of_forall_infinite [IsDomain R] [Algebra.IsAlgebraic ℤ R]
+    (hTS : T ⊆ S) (hadj : ∀ n ∈ S, n ≠ 0 → {m | m ∈ T ∧ CycloAdjacent R n m}.Infinite) :
+    Function.Injective (universalValues R hTS) :=
+  (injective_iff_map_eq_zero _).2 fun _ hx ↦ eq_zero_of_forall_cyclotomic_pow_dvd fun n hn hn0 ↦
+    cyclotomic_pow_dvd_of_universalValues_eq_zero hTS hn (hadj n hn hn0) hx
 
-/-- **All universal values.** Over a domain `R` of characteristic zero algebraic over `ℤ` and
-separated at some prime `p`, for instance `ℤ`, `ℤ[1/Δ]` for `p ∤ Δ`, or `ℤ` localized at `(p)`, an
-element of `R[q]^{n > 0}` is determined by its universal values at all positive orders. -/
-theorem universalValues_pos_injective [IsDomain R] [CharZero R] [Algebra.IsAlgebraic ℤ R]
-    {p : ℕ} (hp : p.Prime) (hR : IsHausdorff (Ideal.span {(p : R)}) R) :
-    Function.Injective (universalValues R (S := {n | 0 < n}) subset_rfl) :=
-  -- Each positive order `n` is adjacent to the orders `n p ^ (a + 1)`.
-  universalValues_injective_of_charZero _ fun n hn _ ↦ Set.infinite_of_injective_forall_mem
-    (f := fun a : ℕ ↦ n * p ^ (a + 1))
-    (fun _ _ h ↦ Nat.succ_injective (Nat.pow_right_injective hp.two_le
-      (Nat.eq_of_mul_eq_mul_left hn h)))
-    fun a ↦ ⟨Nat.mul_pos hn (pow_pos hp.pos _),
-      (cycloAdjacent_self_mul_prime_pow_iff hn.ne' hp a.succ_ne_zero).2 hR⟩
+/-- **All universal values.** Over a domain `R` separated at some prime `p`, for instance `ℤ`,
+`ℤ[X]`, `ℤ[1/Δ]` for `p ∤ Δ`, or `ℤ` localized at `(p)`, an element of `R[q]^{n > 0}` is
+determined by its universal values at all positive orders. -/
+theorem universalValues_pos_injective [IsDomain R] {p : ℕ} (hp : p.Prime)
+    (hR : IsHausdorff (Ideal.span {(p : R)}) R) :
+    Function.Injective (universalValues R (S := {n | 0 < n}) subset_rfl) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦
+    eq_zero_of_forall_cyclotomic_pow_dvd fun n hn hn0 ↦ ?_
+  -- Each positive order `n` is adjacent to the orders `n p ^ (a + 1)`, with adjacency index `p`.
+  have hinj : Function.Injective fun a : ℕ ↦ n * p ^ (a + 1) := fun _ _ h ↦
+    Nat.succ_injective (Nat.pow_right_injective hp.two_le (Nat.eq_of_mul_eq_mul_left hn h))
+  have hmem (a : ℕ) : n * p ^ (a + 1) ∈ {m | m ∈ {m | 0 < m} ∧ CycloAdjacent R n m} \ n.divisors :=
+    ⟨⟨Nat.mul_pos hn (pow_pos hp.pos _),
+      (cycloAdjacent_self_mul_prime_pow_iff hn0 hp a.succ_ne_zero).2 hR⟩,
+      fun h ↦ (lt_mul_of_one_lt_right hn (Nat.one_lt_pow a.succ_ne_zero hp.one_lt)).not_ge
+        (Nat.divisor_le h)⟩
+  refine cyclotomic_pow_dvd_of_universalValues_eq_zero_of_forall_prod_dvd subset_rfl hn
+    ((Set.infinite_of_injective_forall_mem hinj hmem).mono Set.sdiff_subset) (fun a ha ↦ ?_) hx
+  -- An element divisible by `∏_{m ∈ t} p = p ^ r` for every `r` vanishes.
+  have := hR
+  refine IsHausdorff.eq_zero_of_forall_pow_dvd (p : R) fun r ↦ ?_
+  have h := ha ((Finset.range r).image fun a ↦ n * p ^ (a + 1)) fun _ hm ↦ by
+    obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 hm
+    exact hmem a
+  rwa [Finset.prod_image fun a _ b _ h ↦ hinj h, Finset.prod_congr rfl fun a _ ↦
+    cycloAdjIndex_self_mul_prime_pow hn0 hp a.succ_ne_zero, Finset.prod_const, Finset.card_range,
+    Nat.cast_pow] at h
 
 /-- **All universal values over `ℤ[1/Δ]`.** Over a localization `R` of `ℤ` away from `Δ`, such as
 `Localization.Away (Δ : ℤ)`, an element of `R[q]^{n > 0}` is determined by its universal values at
@@ -219,27 +277,20 @@ all positive orders. -/
 theorem universalValues_pos_injective_of_isLocalizationAway [Algebra ℤ R] (Δ : ℕ)
     [IsLocalization.Away (Δ : ℤ) R] :
     Function.Injective (universalValues R (S := {n | 0 < n}) subset_rfl) := by
-  -- There is only one `ℤ`-algebra structure on `R`; use the canonical one.
-  obtain rfl : ‹Algebra ℤ R› = Ring.toIntAlgebra R := Subsingleton.elim _ _
   rcases eq_or_ne Δ 0 with rfl | hΔ
   · -- Away from `0`, `R` is the zero ring.
-    have : Subsingleton R :=
-      IsLocalization.subsingleton (M := Submonoid.powers ((0 : ℕ) : ℤ)) ⟨1, by simp⟩
-    have := Module.subsingleton R (CycloCompletion R {n : ℕ | 0 < n})
+    have : Subsingleton R := IsLocalization.subsingleton (Submonoid.mem_powers (0 : ℤ))
     exact Function.injective_of_subsingleton _
   have hΔ' : (Δ : ℤ) ≠ 0 := by exact_mod_cast hΔ
   have := IsLocalization.Away.isDomain R hΔ'
   have := IsLocalization.isNoetherianRing (Submonoid.powers (Δ : ℤ)) R inferInstance
-  have := IsLocalization.isAlgebraic R (Submonoid.powers (Δ : ℤ))
-  have : CharZero R := charZero_of_injective_algebraMap
-    (IsLocalization.injective R (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ'))
   -- A prime `p > Δ` does not divide `Δ`, so it is not a unit of `R`, and `R` is separated at `p`.
   obtain ⟨p, hΔp, hp⟩ := Nat.exists_infinite_primes (Δ + 1)
   refine universalValues_pos_injective hp ?_
   rw [isHausdorff_span_singleton_iff_not_isUnit, ← map_natCast (algebraMap ℤ R),
     IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime (Δ : ℤ) (Nat.prime_iff_prime_int.1 hp),
     Int.natCast_dvd_natCast]
-  exact fun h ↦ (Nat.le_of_dvd (Nat.pos_of_ne_zero hΔ) h).not_gt hΔp
+  exact Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hΔ) hΔp
 
 end CycloCompletion
 

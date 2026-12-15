@@ -26,11 +26,11 @@ Over `ZMod 2` the powers of two form a connected set of orders, and the residues
 `Φ_{2 ^ a}` determine the elements of `(ZMod 2)[q]^{2 ^ a}`.
 
 Over `ℤ[1/Δ]` with `Δ > 1` the positive orders are not connected, as the primes dividing `Δ` are
-units. But `ℤ[1/Δ]` has characteristic zero and is separated at every prime not dividing `Δ`, so the
-universal values at all positive orders still determine the elements of `ℤ[1/Δ][q]^{n > 0}`. The
-same holds over every subring of an algebraic closure of `ℚ` separated at some prime. Over `ℚ`,
-separated at no prime, the universal values do not determine the elements: `Φ_1` is coprime to every
-other `Φ_m`.
+units. But `ℤ[1/Δ]` is separated at every prime not dividing `Δ`, so the universal values at all
+positive orders still determine the elements of `ℤ[1/Δ][q]^{n > 0}`. The same holds over every
+domain separated at some prime: over `ℤ[X]`, which is not algebraic over `ℤ`, and over `ZMod 2`,
+whose positive orders are not connected either. Over `ℚ`, separated at no prime, the universal
+values do not determine the elements: `Φ_1` is coprime to every other `Φ_m`.
 
 ## References
 
@@ -92,16 +92,20 @@ example : Function.Injective
   · rintro _ ⟨a, rfl⟩
     exact ⟨⟨a, rfl⟩, hadj a⟩
 
-/-- Over a subring of an algebraic closure of `ℚ` separated at some prime, an element of
-`R[q]^{n > 0}` is determined by its universal values at all positive orders, whether or not the
-positive orders are connected. -/
-example (R : Subring (AlgebraicClosure ℚ)) {p : ℕ} (hp : p.Prime)
-    (hR : IsHausdorff (Ideal.span {(p : R)}) R) :
-    Function.Injective (universalValues R (S := {n | 0 < n}) subset_rfl) := by
-  have : Algebra.IsAlgebraic ℤ R := ⟨fun x ↦ (isAlgebraic_algHom_iff R.subtype.toIntAlgHom
-    Subtype.val_injective).1 ((IsFractionRing.isAlgebraic_iff ℤ ℚ _).2
-      (Algebra.IsAlgebraic.isAlgebraic _))⟩
-  exact universalValues_pos_injective hp hR
+/-- Over `ℤ[X]`, which is separated at `2` but not algebraic over `ℤ`, an element of
+`ℤ[X][q]^{n > 0}` is determined by its universal values at all positive orders. -/
+example : Function.Injective (universalValues ℤ[X] (S := {n | 0 < n}) subset_rfl) :=
+  universalValues_pos_injective Nat.prime_two <| isHausdorff_span_singleton_iff_not_isUnit.2 <| by
+    rw [Nat.cast_ofNat, ← C_ofNat, isUnit_C, Int.isUnit_iff]
+    decide
+
+/-- Over `ZMod 2` the positive orders are not connected, as `3` is a unit, but the universal values
+at all positive orders determine the elements of `(ZMod 2)[q]^{n > 0}`. -/
+example : ¬IsCycloAdjConnected (ZMod 2) {n | 0 < n} ∧
+    Function.Injective (universalValues (ZMod 2) (S := {n | 0 < n}) subset_rfl) :=
+  ⟨fun h ↦ (isCycloAdjConnected_pos_iff.1 h 3 Nat.prime_three).not_isUnit_of_span_singleton
+    (isUnit_iff_ne_zero.2 (by decide)), universalValues_pos_injective Nat.prime_two
+      (isHausdorff_span_singleton_iff_not_isUnit.2 (by rw [isUnit_iff_ne_zero]; decide))⟩
 
 /-- Over `ℤ[1/2]` the positive orders are not connected, as `2` is a unit, but the universal values
 at all positive orders still determine the elements of `ℤ[1/2][q]^{n > 0}`. -/
