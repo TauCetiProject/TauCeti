@@ -15,7 +15,7 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 /-!
 # Basic identities for cyclotomic polynomials
 
-`Polynomial.cyclotomic_four` and `Polynomial.cyclotomic_five` give the fourth and fifth cyclotomic
+`TauCeti.cyclotomic_four` and `Polynomial.cyclotomic_five` give the fourth and fifth cyclotomic
 polynomials as `X² + 1` and as the finite geometric sum `X⁴ + X³ + X² + X + 1`, over any ring.
 
 Mathlib defines `Φ₅` abstractly, as a product over primitive roots of unity, and only unfolds it
@@ -67,7 +67,9 @@ of `Φ_p(X + 1)` at `p`, and it computes the Newton polygon of `Φ_p(X + 1)` ove
 
 public section
 
-namespace Polynomial
+namespace TauCeti
+
+open Polynomial
 
 /-- The fourth cyclotomic polynomial is `X ^ 2 + 1`. -/
 @[simp]
@@ -75,9 +77,14 @@ theorem cyclotomic_four (R : Type*) [Ring R] : cyclotomic 4 R = X ^ 2 + 1 := by
   suffices cyclotomic 4 ℤ = X ^ 2 + 1 by
     rw [← map_cyclotomic_int, this]
     simp
-  rw [show (4 : ℕ) = 2 * 2 from rfl,
-    ← cyclotomic_expand_eq_cyclotomic Nat.prime_two (dvd_refl 2), cyclotomic_two]
-  simp only [map_add, expand_X, map_one]
+  calc cyclotomic 4 ℤ = expand ℤ 2 (cyclotomic 2 ℤ) := by
+        simpa only [Nat.reduceMul] using
+          (cyclotomic_expand_eq_cyclotomic Nat.prime_two (dvd_refl 2) (R := ℤ)).symm
+    _ = X ^ 2 + 1 := by simp only [cyclotomic_two, map_add, expand_X, map_one]
+
+end TauCeti
+
+namespace Polynomial
 
 /-- The fifth cyclotomic polynomial is `X ^ 4 + X ^ 3 + X ^ 2 + X + 1`. -/
 @[simp]

@@ -24,10 +24,11 @@ at every root of `Φ_5` and `F(ζ) = 17 - 13ζ` at every root of `Φ_6`
 is a sum over the first `n` terms at a root of `Φ_n`.
 
 Its Taylor expansion at `1` begins `1 - X + 2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4`, with the Fishburn numbers
-`1, 1, 2, 5, 15` up to sign as coefficients (the coefficients in degrees `2` through `4` are
-`TauCeti.CycloCompletion.coeff_two_taylorAt_one_kontsevich` and its two siblings), and at `-1` it
-begins `3 + 11 X + 72 X ^ 2`. Summing the terms `P_m` with `m ≤ k` suffices to compute the `k`th
-coefficient at `1`. Summing the terms `P_m` with `m < 2 (k + 1)` suffices to compute the `k`th
+`1, 1, 2, 5, 15` up to sign as coefficients
+(`TauCeti.CycloCompletion.trunc_taylorAt_one_kontsevich`; the coefficients in degrees `2` through
+`4` are `TauCeti.CycloCompletion.coeff_two_taylorAt_one_kontsevich` and its two siblings), and at
+`-1` it begins `3 + 11 X + 72 X ^ 2`. Summing the terms `P_m` with `m ≤ k` suffices to compute the
+`k`th coefficient at `1`. Summing the terms `P_m` with `m < 2 (k + 1)` suffices to compute the `k`th
 coefficient at `-1`. The truncation at `6` gives all three coefficients, beyond the bounds `2` and
 `4` of the first two; the check computes them modulo `X ^ 3`. In characteristic two a shorter
 truncation can suffice, as `Φ_2 = q + 1` divides `P_1 = 1 - q` over `𝔽_2`.
@@ -66,15 +67,17 @@ example : cyclotomic 2 (ZMod 2) ∣ factorialPoly (ZMod 2) 1 := by
   simpa only [cyclotomic_two, factorialPoly_one, CharTwo.sub_eq_add, add_comm] using
     (dvd_rfl : (X + 1 : (ZMod 2)[X]) ∣ X + 1)
 
-/-- The Taylor expansion of `F` at `1` begins `1 - X`. -/
+/-- The Taylor expansion of `F` at `1` begins `1 - X`: the first two coefficients of
+`TauCeti.CycloCompletion.trunc_taylorAt_one_kontsevich`. -/
 example :
     PowerSeries.coeff 0
         (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = 1 ∧
       PowerSeries.coeff 1
         (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = -1 := by
-  rw [kontsevich_def, coeff_taylorAt_factorialSeries_of_le _ _ _ _ (N := 2) (by norm_num),
-    coeff_taylorAt_factorialSeries_of_le _ _ _ _ (N := 2) le_rfl]
-  simp [sum_range_succ]
+  have h := trunc_taylorAt_one_kontsevich (R := ℤ) (B := ℤ)
+  exact ⟨by simpa [PowerSeries.coeff_trunc] using congrArg (fun p : ℤ[X] ↦ p.coeff 0) h,
+    by simpa [PowerSeries.coeff_trunc, coeff_X, coeff_one] using
+      congrArg (fun p : ℤ[X] ↦ p.coeff 1) h⟩
 
 /-- The Taylor expansion of `F` at `-1` begins `3 + 11 X + 72 X ^ 2`. The truncation `∑_{n < 6} P_n`
 gives all three coefficients. Taylor expansion at `-1` turns the factor `1 - q ^ i` of `P_n` into
@@ -90,15 +93,18 @@ example :
         72 := by
   have hc (i k : ℕ) : ((X + -1 : ℤ[X]) ^ i).coeff k = (-1) ^ (i - k) * (i.choose k : ℤ) := by
     simpa using coeff_X_add_C_pow (-1 : ℤ) i k
-  rw [kontsevich_def, coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le (N := 6) (by simp) (-1)
-      (by simp) _ (by norm_num),
-    coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le (N := 6) (by simp) (-1)
-      (by simp) _ (by norm_num),
-    coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le (N := 6) (by simp) (-1)
-      (by simp) _ (by norm_num)]
-  simp only [Algebra.algebraMap_self, Polynomial.map_id, sum_range_succ, sum_range_zero,
-    factorialPoly_succ, factorialPoly_zero, one_mul, zero_add, map_add, taylor_mul, taylor_one,
-    map_sub, taylor_X_pow, coeff_add]
+  -- The coefficients below `X ^ 3` are those of the truncation `∑_{n < 6} P_n`, shifted at `-1`.
+  have h := trunc_taylorAt_factorialSeries_of_le (R := ℤ) (n := 2) (by simp) (-1 : ℤ) (by simp)
+    (fun _ ↦ 1) (k := 3) (N := 6) (by norm_num)
+  rw [← kontsevich_def, Algebra.algebraMap_self, Polynomial.map_id] at h
+  have hF (k : ℕ) (hk : k < 3) :
+      PowerSeries.coeff k
+          (taylorAt (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp) (kontsevich ℤ)) =
+        (taylor (-1) (∑ m ∈ range 6, 1 * factorialPoly ℤ m)).coeff k := by
+    simpa [PowerSeries.coeff_trunc, hk] using congrArg (fun p : ℤ[X] ↦ p.coeff k) h
+  rw [hF 0 (by norm_num), hF 1 (by norm_num), hF 2 (by norm_num)]
+  simp only [sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero, one_mul,
+    zero_add, map_add, taylor_mul, taylor_one, map_sub, taylor_X_pow, coeff_add]
   refine ⟨?_, ?_, ?_⟩ <;> simp [coeff_mul, Finset.Nat.antidiagonal_succ, hc, coeff_one, coeff_X]
 
 end TauCeti.Examples
