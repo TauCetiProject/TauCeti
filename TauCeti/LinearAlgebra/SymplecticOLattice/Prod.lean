@@ -17,9 +17,8 @@ Two symplectic `O`-lattices `L₁ ⊆ V₁` and `L₂ ⊆ V₂` give the symplec
 (`SymplecticOLattice.prod`). Its dual is the product of the duals
 (`SymplecticOLattice.dual_prod`), so dual indices multiply (`SymplecticOLattice.dualIndex_prod`).
 
-Orthogonal sums of planes give symplectic lattices of every polarization type. The rank-four
-lattice `⟨e₁, f₁⟩ = 1`, `⟨e₂, f₂⟩ = d` is not self-dual for `|d| ≠ 1`: its dual index is `d²`
-(`SymplecticOLattice.dualIndex_plane_one_prod_plane`).
+The rank-four lattice `⟨e₁, f₁⟩ = 1`, `⟨e₂, f₂⟩ = d` is not self-dual for `|d| ≠ 1`: its dual
+index is `d²` (`SymplecticOLattice.dualIndex_plane_one_prod_plane`).
 
 ## References
 
