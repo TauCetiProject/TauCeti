@@ -211,14 +211,8 @@ commutative group scheme over `S`. For `G = Multiplicative (ZMod N)` with `N ≠
 `(ℤ/Nℤ)_S`. The definition is exposed so that its group object is `GroupScheme.constant S G`
 without transport (`grpMk_constant`). -/
 @[expose]
-noncomputable def constant : FiniteFlatCommGroupScheme S where
-  carrier := (GroupScheme.constant S G).X.left
-  structureMap := (GroupScheme.constant S G).X.hom
-  grp := inferInstanceAs (GrpObj (GroupScheme.constant S G).X)
-  comm := inferInstanceAs (IsCommMonObj (GroupScheme.constant S G).X)
-  finite := inferInstance
-  flat := inferInstance
-  locallyOfFinitePresentation := inferInstance
+noncomputable def constant : FiniteFlatCommGroupScheme S :=
+  ofGrp (GroupScheme.constant S G)
 
 /-- The scheme underlying `FiniteFlatCommGroupScheme.constant S G` is that of `G_S`. -/
 @[simp]

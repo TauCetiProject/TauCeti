@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Ordered eigenvalues of Gram matrices
@@ -69,8 +70,7 @@ theorem le_eigenvalues₀_smul_transpose_mul_self (X : Matrix m n ℝ) {a c : �
     (k : Fin (Fintype.card n)) :
     c ≤ (X.isHermitian_smul_transpose_mul_self a).eigenvalues₀ k := by
   refine (X.isHermitian_smul_transpose_mul_self a).le_eigenvalues₀_of_forall_le_re (fun v ↦ ?_) k
-  rw [RCLike.re_to_real, RCLike.re_to_real, star_trivial, smul_mulVec, dotProduct_smul,
-    smul_eq_mul, ← mulVec_mulVec, dotProduct_transpose_mulVec]
-  simpa only [dotProduct, ← sq] using hmin v
+  rw [star_trivial, dotProduct_smul_transpose_mul_self_mulVec]
+  simpa only [RCLike.re_to_real, dotProduct, ← sq] using hmin v
 
 end Matrix

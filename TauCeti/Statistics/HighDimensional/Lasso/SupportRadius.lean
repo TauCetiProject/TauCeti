@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Matrix.DesignCol
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.Eigenvalues.Inverse
-import TauCeti.Analysis.Matrix.RegressionDesign
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Statistics.HighDimensional.Lasso.NoiseEvent
 
 /-!
@@ -67,13 +67,8 @@ theorem measure_abs_inv_mulVec_add_mul_sum_abs_inv_le_ge {n : ℕ} {ι Ω : Type
   have heig := X.le_eigenvalues₀_smul_transpose_mul_self hmin
   -- The dual columns have normalized squared lengths equal to the inverse diagonal.
   have hcol (j : ι) : ‖(X * G⁻¹).designCol j‖ ^ 2 / n ≤ c⁻¹ := by
-    have hdiag := congrArg (fun M : Matrix ι ι ℝ ↦ M j j)
-      (X.smul_transpose_mul_mul_inv_eq_inv (n : ℝ)⁻¹)
-    have heq : ‖(X * G⁻¹).designCol j‖ ^ 2 / n = G⁻¹ j j := by
-      rw [Matrix.norm_designCol_sq, div_eq_inv_mul]
-      simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, Matrix.transpose_apply,
-        sq] using hdiag
-    rw [heq]
+    rw [div_eq_inv_mul, ← Matrix.smul_transpose_mul_self_apply_same,
+      X.smul_transpose_mul_mul_inv_eq_inv (n : ℝ)⁻¹]
     exact (Real.le_norm_self _).trans ((G⁻¹.norm_apply_le_l2_opNorm j j).trans
       (hG.l2_opNorm_inv_le_of_le_eigenvalues₀ hc heig))
   refine (measure_lassoNoiseEvent_ge_of_isSubgaussianVector hcol hε (n * δ ^ 2 / 2)).trans
