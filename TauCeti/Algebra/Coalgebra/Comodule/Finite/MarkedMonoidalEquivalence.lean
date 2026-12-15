@@ -31,14 +31,14 @@ instance over a field, `CategoryTheory.Functor.markedTensorColinear_iff_markedTe
 identifies it with the multiplication identity `Functor.MarkedTensorCoefficientMul` on the pure
 matrix coefficients of the fibre tensor; this specializes
 `LinearEquiv.map_coact_tensor_iff_matrixCoefficient` to `Functor.fiberTensorEquiv`. Given
-projective fibres and this identity, an essentially surjective marked functor receives
-`Functor.markedMonoidalOfCoefficientMul`, and `Functor.markedBraidedOfCoefficientMul` for a
-commutative bialgebra and a braided fibre functor. For an equivalence
+projective fibres and this identity, the reverse implication supplies tensor colinearity to
+`Functor.markedMonoidal` for an essentially surjective marked functor, and to
+`Functor.markedBraided` for a commutative bialgebra and a braided fibre functor. For an equivalence
 `E : C ≌ FGComoduleCat k B`, tensor colinearity gives `Equivalence.markedInverseMonoidal`, and for
 a commutative bialgebra and a braided fibre functor it gives `Equivalence.markedInverseBraided`.
 The tensor and unit maps keep the formulas prescribed by the marking. The theorem
-`Functor.markedMonoidal_ext` shows that any two monoidal structures on `E.functor` making the
-marking monoidal coincide.
+`Functor.markedMonoidal_ext` shows that any two monoidal structures on a marked functor `E`
+making the marking monoidal coincide.
 -/
 
 public section
@@ -554,23 +554,6 @@ theorem markedMonoidal_unique [inst : E.Monoidal] [θ.hom.IsMonoidal] :
     inst = markedMonoidal E ω θ h :=
   markedMonoidal_ext E ω θ _ _ inferInstance (markedMonoidal_isMonoidal E ω θ h)
 
-/-- The marked monoidal structure on an essentially surjective functor with projective fibres
-whose marked fibre tensor multiplies pure matrix coefficients. Projectivity makes the
-coefficient identity equivalent to tensor colinearity, see
-`markedTensorColinear_iff_markedTensorCoefficientMul`. -/
-@[instance_reducible]
-noncomputable def markedMonoidalOfCoefficientMul [∀ X : C, Module.Projective k (E.obj X)]
-    (hc : MarkedTensorCoefficientMul E ω θ) : E.Monoidal :=
-  markedMonoidal E ω θ ((markedTensorColinear_iff_markedTensorCoefficientMul E ω θ).mpr hc)
-
-/-- `markedMonoidalOfCoefficientMul` is `markedMonoidal`, so `markedMonoidal_μ`,
-`markedMonoidal_ε`, `markedMonoidal_isMonoidal` and `markedMonoidal_unique` describe it. -/
-theorem markedMonoidalOfCoefficientMul_eq [∀ X : C, Module.Projective k (E.obj X)]
-    (hc : MarkedTensorCoefficientMul E ω θ) :
-    markedMonoidalOfCoefficientMul E ω θ hc =
-      markedMonoidal E ω θ ((markedTensorColinear_iff_markedTensorCoefficientMul E ω θ).mpr hc) :=
-  (rfl)
-
 end CategoryTheory.Functor
 
 namespace Units
@@ -686,22 +669,6 @@ noncomputable def markedBraided : letI := markedMonoidal E ω θ h
   -- The composite tensorator has one additional identity comparison at the same carrier.
   erw [Category.id_comp, Category.id_comp] at hb
   exact hb
-
-/-- For a commutative bialgebra, a braided fibre functor and projective fibres, the coefficient
-identity makes the marked functor braided for `markedMonoidalOfCoefficientMul`. -/
-@[instance_reducible]
-noncomputable def markedBraidedOfCoefficientMul [∀ X : C, Module.Projective k (E.obj X)]
-    (hc : MarkedTensorCoefficientMul E ω θ) : E.Braided :=
-  markedBraided E ω θ ((markedTensorColinear_iff_markedTensorCoefficientMul E ω θ).mpr hc)
-
-/-- The braided structure `markedBraidedOfCoefficientMul` has the monoidal structure
-`markedMonoidalOfCoefficientMul`. -/
-@[simp]
-theorem markedBraidedOfCoefficientMul_toMonoidal [∀ X : C, Module.Projective k (E.obj X)]
-    (hc : MarkedTensorCoefficientMul E ω θ) :
-    (markedBraidedOfCoefficientMul E ω θ hc).toMonoidal =
-      markedMonoidalOfCoefficientMul E ω θ hc :=
-  (rfl)
 
 end CategoryTheory.Functor
 
