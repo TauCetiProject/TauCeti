@@ -41,6 +41,9 @@ pointed cone.
   `TauCeti.Toric.ToricRay.prodInl`, `TauCeti.Toric.ToricRay.prodInr` and
   `TauCeti.Toric.ToricRay.prodSplit`: the rays of a product of salient cones are exactly the rays
   of the two factors.
+* `TauCeti.Toric.rayCone`, `TauCeti.Toric.rayConeRay`, and
+  `TauCeti.Toric.rayCone_inf_rayCone_neg`: the pointed cone `ℝ≥0 v` spanned by a lattice vector `v`,
+  viewed as a `ToricRay` when nonzero, and disjointness of opposite ray cones.
 
 ## References
 
@@ -498,5 +501,71 @@ theorem faceFinset_eq_map {υ : PointedCone ℝ V} (hτ : τ.IsFaceOf σ) (hυτ
     exact hν
 
 end ToricRay
+
+/-! ### Cones spanned by a lattice vector -/
+
+section RayCone
+
+variable {N : Type*} [AddCommGroup N]
+
+/-- The pointed cone `ℝ≥0 v` spanned by the image of a lattice vector `v`. -/
+def rayCone (i : N →+ V) (v : N) : PointedCone ℝ V :=
+  PointedCone.hull ℝ {i v}
+
+/-- The ray cone is the hull of the singleton containing the embedded generator. -/
+theorem rayCone_def (i : N →+ V) (v : N) : rayCone i v = PointedCone.hull ℝ {i v} :=
+  (rfl)
+
+/-- A vector belongs to `rayCone i v` iff it is a nonnegative real multiple of `i v`. -/
+@[simp]
+theorem mem_rayCone_iff (i : N →+ V) (v : N) (x : V) :
+    x ∈ rayCone i v ↔ ∃ r : ℝ, 0 ≤ r ∧ r • i v = x :=
+  PointedCone.mem_hull_singleton
+
+/-- The lattice generator `i v` lies in `rayCone i v`. -/
+theorem mem_rayCone_self (i : N →+ V) (v : N) : i v ∈ rayCone i v :=
+  (mem_rayCone_iff i v (i v)).mpr ⟨1, zero_le_one, one_smul _ _⟩
+
+/-- The cone `rayCone i v` as a `ToricRay` of itself when `i v ≠ 0`. -/
+def rayConeRay {i : N →+ V} {v : N} (hiv : i v ≠ 0) : ToricRay (rayCone i v) :=
+  ToricRay.hullSingleton hiv
+
+/-- The underlying cone of `rayConeRay` is `rayCone i v`. -/
+theorem toPointedCone_rayConeRay {i : N →+ V} {v : N} (hiv : i v ≠ 0) :
+    (rayConeRay hiv).toPointedCone = rayCone i v :=
+  ToricRay.toPointedCone_hullSingleton hiv
+
+/-- The pointed cone `rayCone i v` is salient. -/
+theorem salient_rayCone (i : N →+ V) (v : N) :
+    ((rayCone i v : PointedCone ℝ V) : ConvexCone ℝ V).Salient :=
+  PointedCone.salient_hull_singleton (i v)
+
+/-- The zero cone is a face of `rayCone i v`. -/
+theorem bot_isFaceOf_rayCone (i : N →+ V) (v : N) :
+    (⊥ : PointedCone ℝ V).IsFaceOf (rayCone i v) :=
+  (salient_rayCone i v).bot_isFaceOf
+
+/-- When `i v ≠ 0`, `rayCone i v` is not the zero cone. -/
+theorem rayCone_ne_bot {i : N →+ V} {v : N} (hiv : i v ≠ 0) : rayCone i v ≠ ⊥ := by
+  intro h
+  have hmem : i v ∈ (⊥ : PointedCone ℝ V) := h ▸ mem_rayCone_self i v
+  exact hiv (by simpa using hmem)
+
+/-- The cones spanned by opposite vectors meet only at the origin. -/
+theorem rayCone_inf_rayCone_neg (i : N →+ V) (v : N) :
+    rayCone i v ⊓ rayCone i (-v) = ⊥ := by
+  refine le_antisymm (fun x hx ↦ ?_) bot_le
+  obtain ⟨r, hr, h⟩ := (mem_rayCone_iff i (-v) x).mp hx.2
+  have hneg : -x ∈ rayCone i v := (mem_rayCone_iff i v (-x)).mpr
+    ⟨r, hr, by simpa only [map_neg, smul_neg, neg_neg] using congrArg Neg.neg h⟩
+  by_contra hx₀
+  exact salient_rayCone i v x hx.1 (by simpa using hx₀) hneg
+
+/-- When `i v ≠ 0`, the negative and positive ray cones are distinct. -/
+theorem rayCone_neg_ne_rayCone {i : N →+ V} {v : N} (hiv : i v ≠ 0) :
+    rayCone i (-v) ≠ rayCone i v := fun h ↦
+  rayCone_ne_bot hiv (by rw [← rayCone_inf_rayCone_neg i v, h, inf_idem])
+
+end RayCone
 
 end TauCeti.Toric

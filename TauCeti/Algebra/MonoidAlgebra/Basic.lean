@@ -33,7 +33,7 @@ none of the further theory built on it.
 * `TauCeti.MonoidAlgebra.isSMulRegular_one_add_single_of_uniqueProds` and
   `TauCeti.AddMonoidAlgebra.isSMulRegular_one_add_single_of_uniqueSums`: over any ring `R` in a
   monoid with unique products (resp. additive monoid with unique sums), `1 + single g r` is
-  left-regular whenever `g ≠ 1` (resp. `g ≠ 0`) and `r` is left-regular in `R`.
+  left-regular for every `r : R` whenever `g ≠ 1` (resp. `g ≠ 0`).
 * `TauCeti.eq_one_of_isOfFinOrder_of_noZeroDivisors`: if `MonoidAlgebra R M` over a nontrivial
   ring has no zero divisors, `1` is the only element of finite order of `M`.
 * `TauCeti.one_add_single_ne_zero`: over a nontrivial semiring, `1 + single g r` is nonzero for

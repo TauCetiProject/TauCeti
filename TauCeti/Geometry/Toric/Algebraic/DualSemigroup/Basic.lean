@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Convex.Cone.Dual
 public import TauCeti.Geometry.Convex.Cone.Saturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
+public import TauCeti.Geometry.Toric.Algebraic.Ray.Basic
 
 /-!
 # Dual semigroups of toric cones
@@ -30,6 +31,10 @@ Maps of lattices carrying one cone into another induce contravariant maps of dua
   positive natural multiples.
 * `TauCeti.Toric.dualSemigroupMap`: the contravariant map induced by a compatible map of
   lattices and cones.
+* `TauCeti.Toric.mem_dualSemigroup_rayCone_iff`,
+  `TauCeti.Toric.mem_dualSemigroup_rayCone_neg_iff`, and `TauCeti.Toric.rayCharacter`:
+  membership in the dual semigroups of ray cones `rayCone i v` and `rayCone i (-v)`, and
+  characters evaluating to `1` on `v`.
 
 ## References
 
@@ -136,6 +141,28 @@ theorem mem_dualSemigroup_hull_image (hi : IsIntegralLattice i) (s : Set N)
       ∀ n ∈ s, 0 ≤ m n := by
   rw [dualSemigroup_def, PointedCone.mem_latticePoints, PointedCone.dual_hull]
   simp
+
+/-- An integral character lies in the dual semigroup of `rayCone i v` iff `0 ≤ m v`. -/
+theorem mem_dualSemigroup_rayCone_iff (hi : IsIntegralLattice i) (v : N) (m : N →+ ℤ) :
+    m ∈ dualSemigroup hi (rayCone i v) ↔ 0 ≤ m v := by
+  rw [rayCone_def, ← Set.image_singleton, mem_dualSemigroup_hull_image]
+  simp
+
+/-- An integral character lies in the dual semigroup of `rayCone i (-v)` iff `m v ≤ 0`. -/
+theorem mem_dualSemigroup_rayCone_neg_iff (hi : IsIntegralLattice i) (v : N) (m : N →+ ℤ) :
+    m ∈ dualSemigroup hi (rayCone i (-v)) ↔ m v ≤ 0 := by
+  rw [mem_dualSemigroup_rayCone_iff, map_neg, neg_nonneg]
+
+/-- A character `e : N →+ ℤ` with `e v = 1` viewed in `dualSemigroup hi (rayCone i v)`. -/
+noncomputable def rayCharacter (hi : IsIntegralLattice i) {v : N} (e : N →+ ℤ) (he : e v = 1) :
+    dualSemigroup hi (rayCone i v) :=
+  ⟨e, (mem_dualSemigroup_rayCone_iff hi v e).mpr (by omega)⟩
+
+/-- The underlying character of `rayCharacter` is `e`. -/
+@[simp]
+theorem rayCharacter_val (hi : IsIntegralLattice i) {v : N} (e : N →+ ℤ) (he : e v = 1) :
+    (rayCharacter hi e he : N →+ ℤ) = e := by
+  rw [rayCharacter]
 
 /-! ### Functoriality -/
 
