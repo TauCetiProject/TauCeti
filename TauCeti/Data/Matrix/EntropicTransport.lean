@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Data.Matrix.Scaling.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+-- The proofs below construct and project the two conditions of transportPolytope directly.
+import all TauCeti.Data.Matrix.Marginals
 
 /-!
 # Duality and the envelope formulas for finite entropic optimal transport
@@ -134,17 +136,6 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   {a : ι → ℝ} {b : κ → ℝ} {ε : ℝ} {C C' P Q : Matrix ι κ ℝ}
 
 /-! ### The transport polytope and the regularised problem -/
-
-/-- The transport polytope of the marginals `a` and `b`: the nonnegative matrices with row sums
-`a` and column sums `b`. The marginals are arbitrary real vectors, as for the diagonal scalings of
-`Matrix.HasMarginals`; `TauCeti.RealPlans μ ν` is the same set for probability marginals, with
-plans written as functions on `ι × κ`. -/
-def transportPolytope (a : ι → ℝ) (b : κ → ℝ) : Set (Matrix ι κ ℝ) :=
-  {P | (∀ i j, 0 ≤ P i j) ∧ HasMarginals P a b}
-
-@[simp] theorem mem_transportPolytope :
-    P ∈ transportPolytope a b ↔ (∀ i j, 0 ≤ P i j) ∧ HasMarginals P a b :=
-  Iff.rfl
 
 /-- The entropically regularised transport objective of a plan `P` for the cost `C` at temperature
 `ε`: the transport cost `∑ i, ∑ j, C i j * P i j` plus `ε` times the relative entropy of `P`

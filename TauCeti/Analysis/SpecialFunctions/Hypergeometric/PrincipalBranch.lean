@@ -176,6 +176,20 @@ theorem IsEulerContinuation.regularizedGaussHypergeometric_eq {G : ℂ → ℂ �
     (hz : 1 - z ∉ slitPlane) : regularizedGaussHypergeometric a b c z = 0 := by
   simp [regularizedGaussHypergeometric, hz]
 
+/-- Off the cut plane, `F` has the junk value `0`. -/
+@[simp] theorem gaussHypergeometric_of_one_sub_notMem_slitPlane {a b c z : ℂ}
+    (hz : 1 - z ∉ slitPlane) : gaussHypergeometric a b c z = 0 := by
+  simp [gaussHypergeometric_def, hz]
+
+/-- At a pole `c = -n` of `Γ(c)`, `F` has the junk value `0`. -/
+@[simp] theorem gaussHypergeometric_neg_natCast_lower (a b : ℂ) (n : ℕ) (z : ℂ) :
+    gaussHypergeometric a b (-n) z = 0 := by
+  simp [gaussHypergeometric_def, Gamma_neg_nat_eq_zero]
+
+/-- At `c = 0`, `F` has the junk value `0`. -/
+@[simp] theorem gaussHypergeometric_zero_lower (a b z : ℂ) : gaussHypergeometric a b 0 z = 0 := by
+  simp [gaussHypergeometric_def]
+
 /-- On its region, `𝐅` is `Complex.eulerIntegralShift p q`. -/
 theorem regularizedGaussHypergeometric_eq_eulerIntegralShift {p q : ℕ} {a b c z : ℂ}
     (hx : (a, b, c, z) ∈ eulerIntegralShiftRegion p q) :
@@ -262,6 +276,11 @@ theorem gaussHypergeometric_eq_ordinaryHypergeometric (a b : ℂ) {c z : ℂ}
     (hc : ∀ k : ℕ, c ≠ -k) (hz : ‖z‖ < 1) : gaussHypergeometric a b c z = ₂F₁ a b c z := by
   rw [gaussHypergeometric_def, regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c hz,
     Gamma_mul_regularizedGaussHGFun hc]
+
+/-- `F(a, b; c; 0) = 1` when `c ∉ {0, -1, -2, …}`. -/
+@[simp] theorem gaussHypergeometric_zero (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) :
+    gaussHypergeometric a b c 0 = 1 := by
+  rw [gaussHypergeometric_eq_ordinaryHypergeometric a b hc (by simp), ordinaryHypergeometric_zero]
 
 /-- **Joint holomorphy**: `(a, b, c, z) ↦ 𝐅(a, b; c; z)` is analytic at every point of `ℂ³` times
 the cut plane. -/
