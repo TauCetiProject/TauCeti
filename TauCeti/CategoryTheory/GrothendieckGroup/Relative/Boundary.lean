@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Functor.SummandDense
 public import TauCeti.CategoryTheory.GrothendieckGroup.BassK1
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative
 
-import TauCeti.CategoryTheory.GrothendieckGroup.Relative.StableIso
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
 
 /-!
@@ -34,23 +33,20 @@ exchanging the two copies of `X`.
 Fullness of `T` is used neither for this nor for exactness at `K₀(T)`: if a triple `(P, α, Q)` has
 difference `[P] - [Q] = 0`, then `P ⊞ S ≅ Q ⊞ S` for some `S`, and after adding the identity
 triple `(S, 1, S)` and composing with the image of this isomorphism it becomes a triple
-`(R, β, R)`, the boundary of the class of `β`. For a full additive functor the sequence is also
-exact at `K₁ᴮ(D)`: if the boundary of `[X, α]` vanishes, the zero-class criterion
-`TauCeti.RelativeK0.of_eq_zero_iff` exhibits `α ⊞ 1_Y`, after stabilization and transport, as the
-image of an automorphism of `C`. Together with `TauCeti.RelativeK0.exact_toSplitK0_splitK0Map`,
-the sequence
+`(R, β, R)`, the boundary of the class of `β`. Exactness at `K₁ᴮ(D)`, also without fullness, is
+`TauCeti.RelativeK0.exact_bassK1Map_boundary` in
+`TauCeti/CategoryTheory/GrothendieckGroup/Relative/KernelBoundary.lean`. Together with
+`TauCeti.RelativeK0.exact_toSplitK0_splitK0Map`, the sequence
 
 ```text
 K₁ᴮ(C) ──▶ K₁ᴮ(D) ──δ──▶ K₀(T) ──[P, α, Q] ↦ [P] - [Q]──▶ K₀(C) ──▶ K₀(D)
 ```
 
-is exact at `K₀(T)` and `K₀(C)` for every summand-dense `T` out of a category with a zero object,
-and at `K₁ᴮ(D)` for every full additive summand-dense `T`. Extension of scalars along a ring
-homomorphism, on finitely generated projective modules, is summand-dense
-(`RingHom.isSummandDense_finiteProjectiveModulesExtendScalars`) and, along a surjective one, full
-(`RingHom.full_finiteProjectiveModulesExtendScalars`). For the base change `P ↦ P ⊗_R R/I` of
-right modules along the quotient by a two-sided ideal, `K₀(T)` is the relative group `K₀(R, I)`
-and the sequence is exact at its three interior terms.
+is exact at its three interior terms for every summand-dense `T` out of a category with a zero
+object. Extension of scalars along a ring homomorphism, on finitely generated projective modules,
+is summand-dense (`RingHom.isSummandDense_finiteProjectiveModulesExtendScalars`). For the base
+change `P ↦ P ⊗_R R/I` of right modules along the quotient by a two-sided ideal, `K₀(T)` is the
+relative group `K₀(R, I)`.
 
 ## Main definitions
 
@@ -66,8 +62,6 @@ and the sequence is exact at its three interior terms.
   summand-dense functors.
 * `TauCeti.RelativeK0.exact_boundary_toSplitK0`: the sequence `K₁ᴮ(D) → K₀(T) → K₀(C)` is exact
   at `K₀(T)`.
-* `TauCeti.RelativeK0.exact_bassK1Map_boundary`: for a full additive `T`, the sequence
-  `K₁ᴮ(C) → K₁ᴮ(D) → K₀(T)` is exact at `K₁ᴮ(D)`.
 
 ## References
 
@@ -251,49 +245,6 @@ theorem exact_boundary_toSplitK0 [HasZeroObject C] :
   rw [boundary_of_obj, of_trans, of_mapIso, add_zero, of_biprod_refl]
 
 end Boundary
-
-section Full
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
-  {D : Type u'} [Category.{v'} D] [Preadditive D] [HasBinaryBiproducts D]
-  (T : C ⥤ D) [T.Additive] [T.Full] [T.IsSummandDense]
-  [EssentiallySmall.{w} C] [LocallySmall.{w} D]
-
-/-- **Exactness of `K₁ᴮ(C) → K₁ᴮ(D) → K₀(T)` at `K₁ᴮ(D)`** for a full additive summand-dense
-functor `T`: a class in `K₁ᴮ(D)` has zero boundary exactly when it is the image of a class in
-`K₁ᴮ(C)`. -/
-theorem exact_bassK1Map_boundary : Function.Exact (BassK1.map T) (boundary.{w} T) := by
-  intro z
-  refine ⟨fun hz ↦ ?_, fun ⟨y, hy⟩ ↦ hy ▸ boundary_bassK1Map_eq_zero T y⟩
-  rcases isEmpty_or_nonempty D with hD | hD
-  · -- Without objects the Bass group is zero.
-    refine ⟨0, ?_⟩
-    have h : AddMonoidHom.id (BassK1 D) = 0 := BassK1.hom_ext fun {X} _ ↦ (IsEmpty.false X).elim
-    rw [map_zero, ← AddMonoidHom.id_apply (BassK1 D) z, h, AddMonoidHom.zero_apply]
-  obtain ⟨X, α, rfl⟩ := BassK1.exists_eq_of z
-  obtain ⟨Y, P, ⟨e⟩⟩ := Functor.IsSummandDense.exists_biprod_iso T X
-  rw [boundary_of e, of_eq_zero_iff] at hz
-  obtain ⟨S, S', ⟨φ⟩⟩ := hz
-  -- The source of `φ` is the direct sum `(P, γ, P) ⊞ (S, 1, S)` of triples, where
-  -- `γ = e⁻¹ (α ⊞ 1) e`; unfolding `tripleBiprod` writes it as `(P ⊞ S, γ', P ⊞ S)`, where `γ'` is
-  -- `γ ⊞ 1` read through `T (P ⊞ S) ≅ T P ⊞ T S`.
-  dsimp only [tripleBiprod] at φ
-  -- The components `f` and `g` of `φ` are isomorphisms `P ⊞ S ≅ S'`.
-  let f : P ⊞ S ≅ S' := asIso φ.hom.fst
-  let g : P ⊞ S ≅ S' := asIso φ.hom.snd
-  let γ := e.symm ≪≫ biprod.mapIso α (Iso.refl Y) ≪≫ e
-  -- The compatibility square `φ.hom.w` reads `T f ≫ 1 = γ' ≫ T g`, as `φ` ends at `(S', 1, S')`.
-  have hφ : T.mapIso f = (T.mapBiprod P S ≪≫ biprod.mapIso γ (Iso.refl _) ≪≫
-      (T.mapBiprod P S).symm) ≪≫ T.mapIso g :=
-    Iso.ext (by simpa [f, g, γ] using φ.hom.w)
-  refine ⟨BassK1.of (g.symm ≪≫ f), ?_⟩
-  rw [BassK1.map_of, Functor.mapIso_trans, hφ, Functor.mapIso_symm, BassK1.of_conjugate]
-  refine (BassK1.of_congr (T.mapBiprod P S) (b := biprod.mapIso γ (Iso.refl _))
-    (by simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id,
-      Category.comp_id])).trans ?_
-  simp [γ]
-
-end Full
 
 section Naturality
 

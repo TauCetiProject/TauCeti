@@ -60,6 +60,8 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
 * `CommHopfAlgCat.quotientMap_surjective`: that morphism is surjective when `f` is.
 * `CommHopfAlgCat.kerOfSurjective_quotientMapOfLe`: over a commutative ring, the
   Hopf ideal `J/I` is the surjective kernel of the induced quotient map.
+* `CommHopfAlgCat.quotientMapOfLe_ker`: the ring-theoretic kernel of the induced quotient
+  map is the ideal `J/I`.
 * `CommHopfAlgCat.ker_quotientMapOfLe`: over a field, the Hopf ideal `J/I` is the
   kernel of the induced quotient map.
 * `CommHopfAlgCat.Hom.quotientIsoQuotientQuotient`,
@@ -685,6 +687,17 @@ theorem kerOfSurjective_quotientMapOfLe (H : _root_.CommHopfAlgCat.{v} R)
     Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.eq_zero_iff_mem, HopfIdeal.mem_toIdeal]
   conv_lhs => rw [← HopfIdeal.comapOfSurjective_map_mkBialgHom hIJ]
   rw [HopfIdeal.mem_comapOfSurjective, Bialgebra.Quotient.mkBialgHom_apply]
+
+/-- The kernel of the induced map `H ⧸ I ⟶ H ⧸ J` is the image of `J` in `H ⧸ I`. -/
+theorem quotientMapOfLe_ker (H : _root_.CommHopfAlgCat.{v} R)
+    {I J : HopfIdeal R H} (hIJ : I ≤ J) :
+    RingHom.ker (quotientMapOfLe H hIJ).hom.toAlgHom.toRingHom =
+      (J.map (mkQuotient H I).hom).toIdeal := by
+  ext x
+  rw [hom_mkQuotient, ← kerOfSurjective_quotientMapOfLe H hIJ]
+  simp only [HopfIdeal.mem_toIdeal, HopfIdeal.mem_kerOfSurjective, RingHom.mem_ker,
+    hom_liftQuotient, hom_mkQuotient, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    BialgHom.coe_toAlgHom]
 
 /-- Over a field, the kernel Hopf ideal of the induced map `H ⧸ I ⟶ H ⧸ J` is the
 image of `J` in `H ⧸ I`. -/

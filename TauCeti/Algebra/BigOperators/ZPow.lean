@@ -48,6 +48,11 @@ namespace Finset
 
 variable {ι κ M G α : Type*}
 
+/-- Adding exponent families multiplies the corresponding products of integral powers. -/
+theorem prod_zpow_add [CommGroup G] (u : Finset ι) (f : ι → G) (s t : ι → ℤ) :
+    ∏ i ∈ u, f i ^ (s + t) i = (∏ i ∈ u, f i ^ s i) * ∏ i ∈ u, f i ^ t i := by
+  simp [zpow_add, prod_mul_distrib]
+
 /-- A product of integral powers of one fixed element of a commutative group collapses to a single
 power. This is the integral-exponent analogue of `Finset.prod_pow_eq_pow_sum`. -/
 theorem prod_zpow_eq_zpow_sum [CommGroup G] (s : Finset ι) (y : G) (e : ι → ℤ) :

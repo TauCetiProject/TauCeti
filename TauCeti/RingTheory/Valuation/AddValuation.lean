@@ -39,6 +39,8 @@ ring.
   valuation.
 * `AddValuation.eq_zero_of_eq_top_of_forall_ne_zero`: an additive valuation taking integer
   values on nonzero elements is infinite only at zero.
+* `AddValuation.IsSeqComplete`, `AddValuation.isSeqComplete_iff`: sequential completeness of an
+  additive valuation with values in `WithTop Γ`.
 * `AddValuation.toValuation_le_toValuation_iff`: the multiplicative form of an additive valuation
   reverses the order of its values.
 * `AddValuation.isEquiv_iff_val_le_val`: equivalence of additive valuations unfolded as the
@@ -113,6 +115,25 @@ theorem map_le_map_of_dvd {R : Type*} [Ring R] {v : AddValuation R Γ₀}
   obtain ⟨c, rfl⟩ := h
   rw [v.map_mul]
   exact le_add_of_nonneg_right (hv c)
+
+/-- An additive valuation `v : AddValuation R (WithTop Γ)` is sequentially complete if every
+sequence whose consecutive differences have unboundedly large valuations converges with respect
+to `v`. -/
+def IsSeqComplete {R Γ : Type*} [Ring R] [AddCancelCommMonoid Γ] [LinearOrder Γ]
+    [IsOrderedAddMonoid Γ] (v : AddValuation R (WithTop Γ)) : Prop :=
+  ∀ u : ℕ → R,
+    (∀ M : Γ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop Γ) ≤ v (u (n + 1) - u n)) →
+    ∃ x : R, ∀ M : Γ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop Γ) ≤ v (x - u n)
+
+/-- Unfolding `AddValuation.IsSeqComplete` into sequential convergence from unbounded consecutive
+difference valuations. -/
+theorem isSeqComplete_iff {R Γ : Type*} [Ring R] [AddCancelCommMonoid Γ] [LinearOrder Γ]
+    [IsOrderedAddMonoid Γ] {v : AddValuation R (WithTop Γ)} :
+    v.IsSeqComplete ↔
+      ∀ u : ℕ → R,
+        (∀ M : Γ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop Γ) ≤ v (u (n + 1) - u n)) →
+        ∃ x : R, ∀ M : Γ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop Γ) ≤ v (x - u n) :=
+  Iff.rfl
 
 variable {R Γ : Type*} [Ring R] [AddCancelCommMonoid Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
   [IntCast Γ] {v : AddValuation R (WithTop Γ)}

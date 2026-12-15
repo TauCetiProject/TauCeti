@@ -91,7 +91,7 @@ theorem gueConjMatrix_mem_orthogonalGroup (U : unitaryGroup (Fin n) ℂ) :
 theorem gueMatrix_gueConjMatrix_mulVec (U : unitaryGroup (Fin n) ℂ) (g : Fin n × Fin n → ℝ) :
     gueMatrix n (gueConjMatrix n U *ᵥ g) = UnitaryGroup.hermitianConj U (gueMatrix n g) := by
   rw [gueMatrix_eq_smul_sum_orthonormalBasis, gueMatrix_eq_smul_sum_orthonormalBasis, map_smul,
-    ← OrthonormalBasis.coe_toBasis, Basis.map_sum_smul]
+    (hermitianOrthonormalBasis n).toBasis.map_sum_smul]
   simp_rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.coe_toBasis, mulVec,
     dotProduct, gueConjMatrix_apply]
 
@@ -152,7 +152,7 @@ theorem goeConjMatrix_mulVec_apply_upperTriangle (U : orthogonalGroup (Fin n) �
 theorem goeMatrix_goeConjMatrix_mulVec (U : orthogonalGroup (Fin n) ℝ) (g : Fin n × Fin n → ℝ) :
     goeMatrix n (goeConjMatrix n U *ᵥ g) = UnitaryGroup.symmetricConj U (goeMatrix n g) := by
   rw [goeMatrix_eq_smul_sum_orthonormalBasis, goeMatrix_eq_smul_sum_orthonormalBasis, map_smul,
-    ← OrthonormalBasis.coe_toBasis, Basis.map_sum_smul]
+    (symmetricOrthonormalBasis n).toBasis.map_sum_smul]
   simp_rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.coe_toBasis,
     goeConjMatrix_mulVec_apply_upperTriangle]
 

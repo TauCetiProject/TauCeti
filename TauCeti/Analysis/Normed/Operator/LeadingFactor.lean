@@ -21,7 +21,10 @@ Off `a`, the exponent `k` and the leading value `F a` of such a factorization ar
 (`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`); this is the analogue for
 precomposition of `ContinuousAt.eq_and_eq_of_eventuallyEq_sub_zpow_smul`. The proof cancels
 nonzero multipliers (`ContinuousLinearMap.eq_comp_lsmul_of_comp_lsmul_eq`), and precomposing with a
-nonzero multiplier does not change the range (`ContinuousLinearMap.range_comp_lsmul`).
+nonzero multiplier does not change the range (`ContinuousLinearMap.range_comp_lsmul`) or
+injectivity (`ContinuousLinearMap.injective_comp_lsmul_iff`). Off `a`,
+`F z ∘ (z - a) ^ k` is therefore injective exactly when `F z` is, with the range of `F z`
+(`ContinuousLinearMap.injective_iff_and_range_eq_of_eq_comp_lsmul_sub_pow`).
 
 The range of the leading value is therefore an invariant of the family, its leading range at `a`
 (`TauCeti.leadingRange`, computed by `TauCeti.leadingRange_eq`). Where `L` is continuous and
@@ -53,6 +56,23 @@ theorem range_comp_lsmul (F : 𝕜' →L[𝕜] V) {c : 𝕜'} (hc : c ≠ 0) :
   rw [ContinuousLinearMap.toLinearMap_comp]
   refine LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr fun w ↦ ⟨c⁻¹ * w, ?_⟩)
   simp [hc]
+
+/-- Precomposing a linear map out of `𝕜'` with multiplication by a nonzero `c` does not change
+whether it is injective. -/
+theorem injective_comp_lsmul_iff (F : 𝕜' →L[𝕜] V) {c : 𝕜'} (hc : c ≠ 0) :
+    Function.Injective (F ∘L lsmul 𝕜 𝕜' c) ↔ Function.Injective F := by
+  rw [coe_comp]
+  exact Function.Injective.of_comp_iff' F (MulAction.bijective (Units.mk0 _ hc))
+
+/-- Off `a`, a linear map `L = F ∘ (z - a) ^ k` out of `𝕜'` is injective exactly when `F` is, and
+has the range of `F`. -/
+theorem injective_iff_and_range_eq_of_eq_comp_lsmul_sub_pow {L F : 𝕜' →L[𝕜] V} {z a : 𝕜'}
+    {k : ℕ} (h : L = F ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) (hz : z ≠ a) :
+    (Function.Injective L ↔ Function.Injective F) ∧
+      LinearMap.range (L : 𝕜' →ₗ[𝕜] V) = LinearMap.range (F : 𝕜' →ₗ[𝕜] V) := by
+  have hc : (z - a) ^ k ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hz)
+  subst h
+  exact ⟨injective_comp_lsmul_iff F hc, range_comp_lsmul F hc⟩
 
 /-- Cancelling a nonzero multiplier `c` from `F ∘ c = G ∘ (c * d)`, for linear maps `F` and `G`
 out of `𝕜'`, leaves `F = G ∘ d`. -/

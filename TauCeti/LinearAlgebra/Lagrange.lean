@@ -66,6 +66,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `Lagrange.neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt`: the sign of the nodal polynomial
   above and below all the nodes; `Lagrange.abs_eval_nodal_of_forall_ge` is the second as a formula
   for `|p(c)|`, for `c` at or below all the nodes.
+* `Lagrange.eval_nodal_nonneg_of_forall_le`: in an ordered commutative ring, the nodal polynomial
+  is nonnegative at and above all the nodes.
 * `Lagrange.pow_card_le_abs_eval_nodal`, `Lagrange.abs_eval_nodal_le` and
   `Lagrange.pow_card_sub_one_le_abs_eval_derivative_nodal`: bounds for `p` and `p'` from the
   distances to the nodes.
@@ -100,7 +102,9 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 * `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
   evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
   monomial specialization `∑ i ∈ s, aeval t (basis s x i) * algebraMap K A (x i) ^ j = t ^ j`
-  for `j < #s`.
+  for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
+  Lagrange basis invert the Vandermonde matrix of the nodes, on both sides
+  (`Lagrange.sum_range_coeff_basis_mul_pow`).
 * `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
   coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
   the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
@@ -317,6 +321,18 @@ theorem neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt (hc : ∀ i ∈ s, c < 
   exact prod_pos fun i hi ↦ sub_pos.2 (hc i hi)
 
 end IsStrictOrderedRing
+
+section PartialOrder
+
+variable [PartialOrder K] [IsOrderedRing K]
+
+/-- At a point `c` at or above all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` is
+nonnegative. -/
+theorem eval_nodal_nonneg_of_forall_le (hc : ∀ i ∈ s, v i ≤ c) : 0 ≤ (nodal s v).eval c := by
+  rw [eval_nodal]
+  exact prod_nonneg fun i hi ↦ sub_nonneg.2 (hc i hi)
+
+end PartialOrder
 
 section IsOrderedRing
 
@@ -550,6 +566,31 @@ theorem sum_aeval_basis_mul_algebraMap_pow {ι K A : Type*} [DecidableEq ι] [Fi
   have h := sum_aeval_basis_mul_algebraMap_eval (A := A) (f := (X : K[X]) ^ j)
     hx (by simpa [degree_X_pow] using hj) t
   simpa [map_pow] using h
+
+/-- **The Lagrange coefficients invert the Vandermonde matrix.** For nodes distinct on `s` and
+`m < #s`, `∑ i ∈ s, (basis s x i).coeff n * x i ^ m` is `1` if `n = m` and `0` otherwise: these
+are the coefficients of `∑ i ∈ s, basis s x i * C (x i) ^ m = X ^ m`. -/
+theorem sum_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {x : ι → K} (hx : Set.InjOn x s) {m : ℕ} (hm : m < #s) (n : ℕ) :
+    ∑ i ∈ s, (Lagrange.basis s x i).coeff n * x i ^ m = if n = m then 1 else 0 := by
+  have h := congrArg (fun q : K[X] ↦ q.coeff n) (sum_aeval_basis_mul_algebraMap_pow hx X hm)
+  simp only [aeval_X_left_apply, algebraMap_eq, ← C_pow, finsetSum_coeff, coeff_mul_C,
+    coeff_X_pow] at h
+  exact h
+
+/-- **The Lagrange coefficients are a right inverse of the Vandermonde matrix.** For nodes
+distinct on `s` and `i, j ∈ s`, `∑_{n < #s} (basis s x j).coeff n * x i ^ n` is `1` if `i = j`
+and `0` otherwise: it is the value of `basis s x j` at `x i`. -/
+theorem sum_range_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {x : ι → K} (hx : Set.InjOn x s) {i j : ι} (hi : i ∈ s) (hj : j ∈ s) :
+    ∑ n ∈ range #s, (Lagrange.basis s x j).coeff n * x i ^ n = if i = j then 1 else 0 := by
+  have hdeg : (Lagrange.basis s x j).natDegree < #s := by
+    rw [natDegree_basis hx hj]
+    exact Nat.sub_lt (card_pos.2 ⟨j, hj⟩) one_pos
+  rw [← eval_eq_sum_range' hdeg]
+  split_ifs with hij
+  · rw [hij, eval_basis_self hx hj]
+  · exact eval_basis_of_ne (Ne.symm hij) hi
 
 end Aeval
 

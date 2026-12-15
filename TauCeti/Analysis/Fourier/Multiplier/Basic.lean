@@ -63,6 +63,15 @@ theorem isFourierSymbol_iff : IsFourierSymbol μ m ↔
     (∃ B : ℝ, ∀ᵐ ξ ∂μ, ‖m ξ‖ ≤ B) ∧
       ∀ x, AEStronglyMeasurable (fun ξ ↦ m ξ x) μ := (Iff.rfl)
 
+/-- Precomposition by a quasi-measure-preserving map preserves the essential bound and
+almost-everywhere strongly measurable fixed-vector orbits of a Fourier symbol. -/
+theorem IsFourierSymbol.comp_quasiMeasurePreserving {W : Type*} [MeasurableSpace W]
+    {ν : Measure W} {f : W → V} (hm : IsFourierSymbol μ m)
+    (hf : QuasiMeasurePreserving f ν μ) : IsFourierSymbol ν (m ∘ f) := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  exact isFourierSymbol_iff.mpr ⟨⟨B, hf.ae hB⟩, fun x ↦
+    ((isFourierSymbol_iff.mp hm).2 x).comp_quasiMeasurePreserving hf⟩
+
 /-- Multiplication by a symbol preserves Bochner integrability of frequency data. -/
 theorem IsFourierSymbol.integrable_apply (hm : IsFourierSymbol μ m) {a : V → X}
     (ha : Integrable a μ) : Integrable (fun ξ ↦ m ξ (a ξ)) μ := by
@@ -168,6 +177,18 @@ theorem fourierMultiplierBound_iff : FourierMultiplierBound p m C ↔
     exact ⟨h.isFourierSymbol, fun a ha hap ↦ h.memLp_and_eLpNorm_le ha hap⟩
   · rintro ⟨hm, h⟩
     exact ⟨hm, fun ha hap ↦ h _ ha hap⟩
+
+/-- For a nonzero exponent, an estimate on the full inverse Fourier core implies a
+multiplier bound: finiteness of the output seminorm supplies its `MemLp` condition. -/
+theorem FourierMultiplierBound.of_eLpNorm_le (hp : p ≠ 0)
+    (hm : IsFourierSymbol volume m)
+    (h : ∀ a : V → X, Integrable a → MemLp (𝓕⁻ a) p volume →
+      eLpNorm (𝓕⁻ fun ξ ↦ m ξ (a ξ)) p volume ≤ C * eLpNorm (𝓕⁻ a) p volume) :
+    FourierMultiplierBound p m C := by
+  refine ⟨hm, fun {a} ha hap ↦ ?_⟩
+  have hle := h a ha hap
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp).2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hap.eLpNorm_lt_top)), hle⟩
 
 /-- Enlarging the constant preserves a multiplier bound. -/
 theorem FourierMultiplierBound.mono (h : FourierMultiplierBound p m C) (hCD : C ≤ D) :
