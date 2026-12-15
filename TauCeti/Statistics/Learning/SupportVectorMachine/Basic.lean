@@ -137,7 +137,26 @@ theorem kernelExpansion_apply (S : ι → X × Bool) (α : ι → ℝ) (x : X) :
   rw [← RKHS.eval_apply, kernelExpansion_def, map_sum]
   simp only [map_smul, RKHS.eval_apply, RKHS.kerFun_apply, smul_eq_mul]
 
+/-- The kernel expansion of the zero dual point is zero. -/
+@[simp]
+theorem kernelExpansion_zero (S : ι → X × Bool) : kernelExpansion H S 0 = 0 := by
+  simp [kernelExpansion_def]
+
+/-- The kernel expansion of a sum of dual points. -/
+@[simp]
+theorem kernelExpansion_add (S : ι → X × Bool) (α β : ι → ℝ) :
+    kernelExpansion H S (α + β) = kernelExpansion H S α + kernelExpansion H S β := by
+  simp only [kernelExpansion_def, ← Finset.sum_add_distrib, ← add_smul, Pi.add_apply, add_mul]
+
+/-- The kernel expansion of a scalar multiple of a dual point. -/
+@[simp]
+theorem kernelExpansion_smul (S : ι → X × Bool) (c : ℝ) (α : ι → ℝ) :
+    kernelExpansion H S (c • α) = c • kernelExpansion H S α := by
+  simp only [kernelExpansion_def, Finset.smul_sum, smul_smul, Pi.smul_apply, smul_eq_mul,
+    mul_assoc]
+
 /-- The kernel expansion of a difference of dual points. -/
+@[simp]
 theorem kernelExpansion_sub (S : ι → X × Bool) (α β : ι → ℝ) :
     kernelExpansion H S (α - β) = kernelExpansion H S α - kernelExpansion H S β := by
   simp only [kernelExpansion_def, ← Finset.sum_sub_distrib, ← sub_smul, Pi.sub_apply, sub_mul]
@@ -151,13 +170,14 @@ theorem kernelDual_eq_sum_sub_norm_sq (S : ι → X × Bool) (α : ι → ℝ) :
   rw [kernelExpansion_apply, Finset.mul_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
-/-- **The duality identity.** For `h : H` and `α : ι → ℝ`, with margins `mᵢ = yᵢ h(xᵢ)` and
-slacks `ξᵢ = max(0, 1 - mᵢ)`, the gap between the objective and `2λ` times the dual objective
-is `λ ‖h - h_α‖² + ∑ᵢ (2λ αᵢ (mᵢ - 1 + ξᵢ) + (n⁻¹ - 2λ αᵢ) ξᵢ)`. -/
+/-- **The duality identity.** For `h : H` and `α : ι → ℝ`, with the kernel expansion
+`h_α = kernelExpansion H S α`, margins `mᵢ = yᵢ h(xᵢ)` and slacks `ξᵢ = max(0, 1 - mᵢ)`, the
+gap between the objective and `2λ` times the dual objective is
+`λ ‖h - h_α‖² + ∑ᵢ (2λ αᵢ (mᵢ - 1 + ξᵢ) + (n⁻¹ - 2λ αᵢ) ξᵢ)`. -/
 theorem svmObjective_sub_two_mul_kernelDual (lam : ℝ) (S : ι → X × Bool) (h : H)
     (α : ι → ℝ) :
     svmObjective H lam S h - 2 * lam * kernelDual H S α =
-      lam * ‖h - ∑ j, (α j * labelSign (S j).2) • RKHS.kerFun H (S j).1 1‖ ^ 2 +
+      lam * ‖h - kernelExpansion H S α‖ ^ 2 +
         ∑ i, (2 * lam * α i * (labelSign (S i).2 * h (S i).1 - 1 +
             max 0 (1 - labelSign (S i).2 * h (S i).1)) +
           ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
@@ -170,7 +190,7 @@ theorem svmObjective_sub_two_mul_kernelDual (lam : ℝ) (S : ι → X × Bool) (
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [hs, ← kernelExpansion_def, norm_sub_sq_real, inner_kernelExpansion,
+  rw [hs, norm_sub_sq_real, inner_kernelExpansion,
     kernelDual_eq_sum_sub_norm_sq, svmObjective_def, div_eq_inv_mul]
   ring
 
@@ -218,7 +238,7 @@ theorem two_mul_kernelDual_le_svmObjective (hlam : 0 ≤ lam) (S : ι → X × B
     2 * lam * kernelDual H S α ≤ svmObjective H lam S h := by
   have := svmObjective_sub_two_mul_kernelDual lam S h α
   have := sum_gap_nonneg S h hα
-  nlinarith [sq_nonneg ‖h - ∑ j, (α j * labelSign (S j).2) • RKHS.kerFun H (S j).1 1‖]
+  nlinarith [sq_nonneg ‖h - kernelExpansion H S α‖]
 
 /-- The dual objective is a concave quadratic: its exact expansion around `α`, with the margins
 `mᵢ = yᵢ h_α(xᵢ)` of the kernel expansion `h_α`. -/
@@ -240,6 +260,7 @@ theorem kernelDual_eq_add_sum_sub_norm_sq (S : ι → X × Bool) (α β : ι →
   linear_combination h2 - h1
 
 /-- The kernel expansion of a dual point supported at one sample point. -/
+@[simp]
 theorem kernelExpansion_single (S : ι → X × Bool) [DecidableEq ι] (i : ι) (t : ℝ) :
     kernelExpansion H S (Pi.single i t) = (t * labelSign (S i).2) • RKHS.kerFun H (S i).1 1 := by
   rw [kernelExpansion_def, Finset.sum_eq_single i]
@@ -347,7 +368,7 @@ private theorem svmObjective_kernelExpansion (hlam : 0 < lam) (S : ι → X × B
     svmObjective H lam S (kernelExpansion H S α) = 2 * lam * kernelDual H S α := by
   have hs := (isMaxOn_kernelDual_iff_of_mem_Icc S hα).1 hmax
   have e := svmObjective_sub_two_mul_kernelDual lam S (kernelExpansion H S α) α
-  rw [← kernelExpansion_def, Finset.sum_eq_zero fun i _ ↦ ?_] at e
+  rw [Finset.sum_eq_zero fun i _ ↦ ?_] at e
   · simp only [sub_self, norm_zero] at e
     linarith
   have h0i : 0 ≤ α i := hα.1 i
@@ -383,7 +404,6 @@ private theorem eq_kernelExpansion_of_isMinOn (hlam : 0 < lam) (S : ι → X × 
     (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) α) {h : H}
     (hh : IsMinOn (svmObjective H lam S) univ h) : h = kernelExpansion H S α := by
   have e := svmObjective_sub_two_mul_kernelDual lam S h α
-  rw [← kernelExpansion_def] at e
   have g := sum_gap_nonneg S h hα
   have hle : svmObjective H lam S h ≤ svmObjective H lam S (kernelExpansion H S α) :=
     hh (mem_univ _)
