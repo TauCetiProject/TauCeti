@@ -32,24 +32,15 @@ private theorem ker_Spec_map_constantCoeff :
     (Spec.map (CommRingCat.ofHom (MvPolynomial.constantCoeff (σ := Fin 2) (R := K)))).ker =
       ((modelSNCData K 2 2 le_rfl).stratum Finset.univ).subschemeι.ker := by
   simp only [Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, MvPolynomial.ker_constantCoeff,
-    MvPolynomial.idealOfVars_fin_two, IdealSheafData.ker_subschemeι, SNCData.stratum_def,
-    Finset.mem_univ, iSup_pos, AlgebraicChart.sncData_comp]
-  let i₀ : Fin (modelAlgebraicChart K 2 2 le_rfl).r := ⟨0, by simp [modelAlgebraicChart_r]⟩
-  let i₁ : Fin (modelAlgebraicChart K 2 2 le_rfl).r := ⟨1, by simp [modelAlgebraicChart_r]⟩
-  have hb0 : (modelAlgebraicChart K 2 2 le_rfl).boundaryCoord i₀ = MvPolynomial.X 0 :=
-    modelAlgebraicChart_boundaryCoord 2 2 le_rfl i₀
-  have hb1 : (modelAlgebraicChart K 2 2 le_rfl).boundaryCoord i₁ = MvPolynomial.X 1 :=
-    modelAlgebraicChart_boundaryCoord 2 2 le_rfl i₁
+    IdealSheafData.ker_subschemeι, SNCData.stratum_def, Finset.mem_univ, iSup_pos,
+    AlgebraicChart.sncData_comp]
   have hsup : (⨆ i : (modelSNCData K 2 2 le_rfl).ι,
       Ideal.span {(modelAlgebraicChart K 2 2 le_rfl).boundaryCoord i.down}) =
-      Ideal.span {MvPolynomial.X 0, MvPolynomial.X 1} := by
-    refine le_antisymm (iSup_le fun ⟨j⟩ ↦ ?_) (Ideal.span_le.mpr fun _ h ↦ ?_)
-    · fin_cases j
-      · exact Ideal.span_mono (by rintro _ rfl; left; exact hb0)
-      · exact Ideal.span_mono (by rintro _ rfl; right; exact hb1)
-    · rcases h with rfl | rfl
-      · exact Submodule.mem_iSup_of_mem (ULift.up i₀) (Ideal.subset_span hb0.symm)
-      · exact Submodule.mem_iSup_of_mem (ULift.up i₁) (Ideal.subset_span hb1.symm)
+      MvPolynomial.idealOfVars (Fin 2) K := by
+    rw [MvPolynomial.idealOfVars, Ideal.span_range_eq_iSup]
+    simp only [modelAlgebraicChart_boundaryCoord, Fin.castLE_rfl, id_eq]
+    exact Equiv.ulift.iSup_comp
+      (g := fun j : Fin 2 ↦ Ideal.span {(MvPolynomial.X j : MvPolynomial (Fin 2) K)})
   apply IdealSheafData.ext_of_isAffine
   simp [IdealSheafData.ideal_iSup, IdealSheafData.ofIdealTop_ideal, ← Ideal.map_iSup, hsup,
     -modelAlgebraicChart_boundaryCoord]

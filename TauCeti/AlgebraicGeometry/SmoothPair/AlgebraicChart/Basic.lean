@@ -176,8 +176,9 @@ end AlgebraicChart
 @[simp]
 theorem modelAlgebraicChart_boundaryCoord (n r : ℕ) (hr : r ≤ n)
     (i : Fin (modelAlgebraicChart K n r hr).r) :
-    (modelAlgebraicChart K n r hr).boundaryCoord i = X (Fin.castLE hr i) :=
-  modelAlgebraicChart_coord_apply n r hr _
+    (modelAlgebraicChart K n r hr).boundaryCoord i = X (Fin.castLE hr i) := by
+  rw [AlgebraicChart.boundaryCoord_def]
+  exact modelAlgebraicChart_coord_apply n r hr _
 
 /-- The model equation is the product of its distinct boundary coordinates. -/
 @[simp] theorem modelAlgebraicChart_generator (n r : ℕ) (hr : r ≤ n) :
