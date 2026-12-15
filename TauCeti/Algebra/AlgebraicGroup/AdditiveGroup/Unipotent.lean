@@ -153,10 +153,11 @@ theorem coeff_comp_tensorComponent_comp_comul (i j : ℕ) :
       simp [hmi, this]
     · simp [hmi]
 
+variable {R} in
 /-- The coordinates of a tensor `t ∈ M ⊗ R[x]` in the monomial basis are its contractions with
 the coefficient functionals. -/
-theorem equivFinsuppOfBasisRight_monomialBasis_apply {M : Type*} [AddCommMonoid M] [Module R M]
-    (t : M ⊗[R] SymmetricAlgebra R R) (n : ℕ) :
+theorem _root_.TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply
+    {M : Type*} [AddCommMonoid M] [Module R M] (t : M ⊗[R] SymmetricAlgebra R R) (n : ℕ) :
     TensorProduct.equivFinsuppOfBasisRight (monomialBasis R) t n =
       _root_.LinearMap.tensorComponent (coeff R n) t := by
   rw [TensorProduct.equivFinsuppOfBasisRight_apply, _root_.LinearMap.tensorComponent_def, coeff,
@@ -171,8 +172,8 @@ theorem tensor_eq_of_forall_tensorComponent_coeff_eq {M : Type*} [AddCommMonoid 
       _root_.LinearMap.tensorComponent (coeff R n) t) :
     s = t :=
   (TensorProduct.equivFinsuppOfBasisRight (monomialBasis R)).injective <| Finsupp.ext fun n ↦ by
-    rw [equivFinsuppOfBasisRight_monomialBasis_apply, equivFinsuppOfBasisRight_monomialBasis_apply,
-      h n]
+    rw [TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply,
+      TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply, h n]
 
 end MonomialBasis
 
@@ -229,7 +230,7 @@ noncomputable def coactDecomposition : V →ₗ[R] (ℕ →₀ V) :=
 theorem coactDecomposition_apply (v : V) (n : ℕ) :
     coactDecomposition R V v n = coactComponent R V n v := by
   rw [coactDecomposition, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    equivFinsuppOfBasisRight_monomialBasis_apply, coactComponent_apply]
+    TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply, coactComponent_apply]
 
 /-- The coaction is recovered from its divided-power components: `ρ v = ∑ₙ Nₙ v ⊗ xⁿ`. -/
 theorem coact_eq_sum (v : V) :

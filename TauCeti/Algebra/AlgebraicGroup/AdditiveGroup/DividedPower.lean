@@ -49,7 +49,7 @@ divided-power relations and locally finite integrate to an action of the root su
   `v ↦ ∑ₙ Nₙ v ⊗ xⁿ`.
 * `TauCeti.AdditiveGroup.comoduleEquivDividedPowerFamily`: comodule structures over `R[x]` on `V`
   are the locally finite divided-power families on `V`.
-* `TauCeti.AdditiveGroup.homOfMapCoactComponent`: a linear map commuting with the components is a
+* `LinearMap.toAdditiveGroupComoduleHom`: a linear map commuting with the components is a
   morphism of comodules.
 
 ## Main results
@@ -153,9 +153,9 @@ private noncomputable def coact : V →ₗ[R] V ⊗[R] SymmetricAlgebra R R :=
 /-- The coefficient of `xⁿ` in the coaction of a divided-power family is `Nₙ`. -/
 private theorem tensorComponent_coeff_coact (n : ℕ) (v : V) :
     _root_.LinearMap.tensorComponent (coeff R n) (h.coact v) = N n v := by
-  rw [← equivFinsuppOfBasisRight_monomialBasis_apply, coact, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, decomposition, LinearMap.coe_mk,
-    AddHom.coe_mk, Finsupp.ofSupportFinite_coe]
+  rw [← TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply, coact,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    decomposition, LinearMap.coe_mk, AddHom.coe_mk, Finsupp.ofSupportFinite_coe]
 
 /-- **The representation of the additive group of a locally finite divided-power family.** The
 comodule over the coordinate algebra `R[x]` of `𝔾ₐ` whose coaction is `v ↦ ∑ₙ Nₙ v ⊗ xⁿ`
@@ -178,6 +178,7 @@ noncomputable def comodule : Comodule R (SymmetricAlgebra R R) V where
 
 /-- The components of the comodule of a locally finite divided-power family `N` are the
 operators `Nₙ`. -/
+@[simp]
 theorem coactComponent_comodule (n : ℕ) :
     letI := h.comodule
     coactComponent R V n = N n := by
@@ -250,7 +251,7 @@ theorem map_coactComponent (f : Comodule.Hom R (SymmetricAlgebra R R) V W) (n : 
 
 /-- **A linear map commuting with the divided-power components is a morphism of representations
 of the additive group.** -/
-noncomputable def homOfMapCoactComponent (f : V →ₗ[R] W)
+noncomputable def _root_.LinearMap.toAdditiveGroupComoduleHom (f : V →ₗ[R] W)
     (hf : ∀ n v, f (coactComponent R V n v) = coactComponent R W n (f v)) :
     Comodule.Hom R (SymmetricAlgebra R R) V W where
   toLinearMap := f
@@ -259,15 +260,15 @@ noncomputable def homOfMapCoactComponent (f : V →ₗ[R] W)
       LinearMap.comp_id, ← coactComponent_apply, ← coactComponent_apply, hf]
 
 @[simp]
-theorem homOfMapCoactComponent_toLinearMap (f : V →ₗ[R] W)
+theorem _root_.LinearMap.toAdditiveGroupComoduleHom_toLinearMap (f : V →ₗ[R] W)
     (hf : ∀ n v, f (coactComponent R V n v) = coactComponent R W n (f v)) :
-    (homOfMapCoactComponent f hf).toLinearMap = f :=
+    (f.toAdditiveGroupComoduleHom hf).toLinearMap = f :=
   (rfl)
 
 @[simp]
-theorem homOfMapCoactComponent_apply (f : V →ₗ[R] W)
+theorem _root_.LinearMap.toAdditiveGroupComoduleHom_apply (f : V →ₗ[R] W)
     (hf : ∀ n v, f (coactComponent R V n v) = coactComponent R W n (f v)) (v : V) :
-    homOfMapCoactComponent f hf v = f v :=
+    f.toAdditiveGroupComoduleHom hf v = f v :=
   (rfl)
 
 end Morphisms
