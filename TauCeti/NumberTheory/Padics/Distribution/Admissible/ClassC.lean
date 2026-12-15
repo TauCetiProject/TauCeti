@@ -174,8 +174,9 @@ def classCDualEquiv : (ClassC p K r →L[K] K) ≃ₗ[K] admissible p K r :=
 
 @[simp]
 theorem coe_classCDualEquiv_apply (L : ClassC p K r →L[K] K) :
-    (classCDualEquiv r L : LocallyAnalyticDistribution p K) = ofClassCDual r L :=
-  (rfl)
+    (classCDualEquiv r L : LocallyAnalyticDistribution p K) = ofClassCDual r L := by
+  rw [classCDualEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofInjective_apply]
 
 /-- The extension to `C^r` of an `r`-admissible distribution restricts to that distribution. -/
 @[simp]
@@ -190,8 +191,8 @@ theorem hasSum_classCDualEquiv_symm_apply (μ : admissible p K r) (f : ClassC p 
     HasSum (fun n ↦ PadicInt.mahlerEquiv K f.toContinuousMap n *
         (amiceTransform (μ : LocallyAnalyticDistribution p K)).coeff n)
       ((classCDualEquiv r).symm μ f) := by
-  simpa only [← ofClassCDual_classCDualEquiv_symm_apply μ, coeff_amiceTransform_ofClassCDual] using
-    ClassC.hasSum_mahlerEquiv_mul_apply_mahlerTerm _ f
+  simpa only [← ofClassCDual_classCDualEquiv_symm_apply μ, coeff_amiceTransform_ofClassCDual,
+    smul_eq_mul] using ClassC.hasSum_mahlerEquiv_smul_apply_mahlerTerm (F := K) _ f
 
 end LocallyAnalyticDistribution
 
