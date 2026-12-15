@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Expanders.RotationMap.Spectral
 
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -187,12 +188,8 @@ private theorem kronecker_normAdj_mulVec_of_sum_fst_eq_zero [Nonempty Q] {R : V 
     _ = secondEigenvalue R ^ 2 * (h ⬝ᵥ h) := by
         simp only [dotProduct, Fintype.sum_prod_type]
   -- Cauchy–Schwarz
-  have hhh : 0 ≤ h ⬝ᵥ h := by simpa using dotProduct_self_star_nonneg h
-  refine abs_le_of_sq_le_sq ?_ (mul_nonneg (secondEigenvalue_nonneg R) hhh)
-  calc (h ⬝ᵥ (K *ᵥ h)) ^ 2 ≤ (h ⬝ᵥ h) * ((K *ᵥ h) ⬝ᵥ (K *ᵥ h)) := by
-        simpa only [dotProduct, sq] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ h (K *ᵥ h)
-    _ ≤ (h ⬝ᵥ h) * (secondEigenvalue R ^ 2 * (h ⬝ᵥ h)) := by gcongr
-    _ = (secondEigenvalue R * (h ⬝ᵥ h)) ^ 2 := by ring
+  exact Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le
+    (secondEigenvalue_nonneg R) hKK
 
 /-- With a port in the first factor, the Kronecker product `normAdj R ⊗ₖ normAdj S` acts on a
 vector constant along the first coordinate by `normAdj S` along the second. -/
