@@ -273,18 +273,19 @@ theorem algebraicConnectivity_of_lt_two (h : Fintype.card V < 2) :
 eigenvalue of `G` and exactly one sorted eigenvalue lies strictly below `c`, then the
 algebraic connectivity `a(G)` equals `c`. -/
 theorem algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one
-    (hcard : 2 ≤ Fintype.card V) {c : ℝ} (hc : c ∈ G.lapSpectrum)
+    {c : ℝ} (hc : c ∈ G.lapSpectrum)
     (hcount : #{i | G.lapEigenvalues i < c} = 1) :
     G.algebraicConnectivity = c := by
+  rw [G.lapSpectrum_eq_map_lapEigenvalues] at hc
+  obtain ⟨k, -, hk⟩ := Multiset.mem_map.1 hc
+  have hcard : 2 ≤ Fintype.card V := by
+    have hge1 : 1 ≤ #{i | c ≤ G.lapEigenvalues i} :=
+      Finset.card_pos.2 ⟨k, Finset.mem_filter.2 ⟨Finset.mem_univ k, hk.ge⟩⟩
+    have hsum := G.card_filter_lapEigenvalues_ge_add_lt c
+    omega
   rw [G.algebraicConnectivity_of_two_le hcard]
-  obtain ⟨k, hk⟩ : ∃ k : Fin (Fintype.card V), G.lapEigenvalues k = c := by
-    rw [G.lapSpectrum_eq_map_lapEigenvalues] at hc
-    obtain ⟨k, -, hk⟩ := Multiset.mem_map.1 hc
-    exact ⟨k, hk⟩
   apply le_antisymm
-  · -- `ν_{n-2} ≤ c`: otherwise `n - 1` eigenvalues lie above `c`, but `c` is itself an
-    -- eigenvalue, so fewer lie above it than at-or-above it, and the count below is `1`.
-    by_contra h
+  · by_contra h
     push Not at h
     have hgt : Fintype.card V - 2 < #{i | c < G.lapEigenvalues i} :=
       (Tuple.lt_card_gt_iff_apply_gt_of_antitone G.lapEigenvalues_antitone).2 h
@@ -304,9 +305,7 @@ theorem algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one
     have hlt := Finset.card_lt_card hsub
     have hsum := G.card_filter_lapEigenvalues_ge_add_lt c
     omega
-  · -- `c ≤ ν_{n-2}`: otherwise sortedness puts at most `n - 2` eigenvalues at-or-above `c`,
-    -- hence at least two below it, contradicting the count `1`.
-    by_contra h
+  · by_contra h
     push Not at h
     have hge : ¬ (⟨Fintype.card V - 2, by omega⟩ : Fin (Fintype.card V)) <
         #{i | c ≤ G.lapEigenvalues i} := by
