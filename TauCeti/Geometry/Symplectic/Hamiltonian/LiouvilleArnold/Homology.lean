@@ -32,9 +32,9 @@ The orbit map descends to a homeomorphism from the orbit space of translation by
 (`TauCeti.SmoothTwoForm.IsSymplectic.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph`); this
 orbit space is the model of `(ι → ℝ) / Λ` on which `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`
 computes first homology, and the isomorphism is that computation transported along the
-homeomorphism. The construction follows the one of `TauCeti.lieExpFirstHomologyEquiv` for the
-first homology of a connected commutative Lie group, with the orbit map of the flow action in
-place of the exponential.
+homeomorphism by `AddSubgroup.firstHomologyEquivOfHomeomorph`. The same construction gives
+`TauCeti.lieExpFirstHomologyEquiv` for the first homology of a connected commutative Lie group,
+with the orbit map of the flow action in place of the exponential.
 
 The class of a loop `γ` in `L` goes to `Γ 1 - Γ 0` for any continuous `Γ : [0, 1] → ι → ℝ` with
 `γ t = Γ t • x` (`hamiltonianFlowFirstHomologyEquiv_loopClass`, in the namespace
@@ -159,9 +159,11 @@ theorem coe_orbitRelQuotientHamiltonianFlowStabilizerHomeomorph_mk
 /-- **The first homology of a regular Liouville torus is its period lattice.** On a manifold of
 dimension `2 · |ι|`, if every point of the connected component `L` of `x` in its level `F⁻¹(F x)`
 is a regular point of `F`, the first singular homology of `L` with integer coefficients is the
-stabilizer `Λ` of `x` under the Hamiltonian flow action. It is first homology transported along
-`orbitRelQuotientHamiltonianFlowStabilizerHomeomorph` to the orbit space of translation by `Λ`,
-where `AddSubgroup.orbitRelQuotientFirstHomologyEquiv` identifies it with `Λ`. The stabilizer of a
+stabilizer `Λ` of `x` under the Hamiltonian flow action. It is
+`AddSubgroup.firstHomologyEquivOfHomeomorph` for
+`orbitRelQuotientHamiltonianFlowStabilizerHomeomorph`: first homology transported to the orbit
+space of translation by `Λ`, where `AddSubgroup.orbitRelQuotientFirstHomologyEquiv` identifies it
+with `Λ`. The stabilizer of a
 regular point is discrete (`discreteTopology_hamiltonianFlowStabilizer`), which supplies the
 discreteness hypothesis of `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`. -/
 def hamiltonianFlowFirstHomologyEquiv (hdim : 2 * Fintype.card ι = finrank ℝ E) {x : M}
@@ -170,10 +172,8 @@ def hamiltonianFlowFirstHomologyEquiv (hdim : 2 * Fintype.card ι = finrank ℝ 
       hσ.hamiltonianFlowStabilizer hF hcomm hc x :=
   haveI := hσ.discreteTopology_hamiltonianFlowStabilizer hF hcomm hc
     (hreg x (mem_connectedComponentIn (mem_singleton _)))
-  LinearEquiv.trans
-    ((hσ.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph hF hcomm hc hdim
-      hreg).toHomotopyEquiv.singularHomologyIso (ModuleCat.of ℤ ℤ) 1).symm.toLinearEquiv
-    (hσ.hamiltonianFlowStabilizer hF hcomm hc x).orbitRelQuotientFirstHomologyEquiv
+  (hσ.hamiltonianFlowStabilizer hF hcomm hc x).firstHomologyEquivOfHomeomorph
+    (hσ.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph hF hcomm hc hdim hreg)
 
 /-- `hamiltonianFlowFirstHomologyEquiv` moves a class to the orbit space along the inverse of
 `orbitRelQuotientHamiltonianFlowStabilizerHomeomorph` and applies
@@ -187,17 +187,8 @@ theorem hamiltonianFlowFirstHomologyEquiv_apply (hdim : 2 * Fintype.card ι = fi
       (hσ.hamiltonianFlowStabilizer hF hcomm hc x).orbitRelQuotientFirstHomologyEquiv
         (ContinuousMap.singularHomologyMap ℤ 1
           (hσ.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph hF hcomm hc hdim
-            hreg).symm.toContinuousMap c) := by
-  rw [hamiltonianFlowFirstHomologyEquiv]
-  -- The composite is typed at `((singularChains ℤ).obj X).homology 1` while `singularHomologyIso`
-  -- is typed at `singularHomologyFunctor`, so `rw` cannot match the lemmas about the composite and
-  -- the iso; they are chained by `Eq.trans` instead.
-  refine (LinearEquiv.trans_apply c).trans
-    (congrArg _ ((CategoryTheory.Iso.toLinearEquiv_apply _ c).trans ?_))
-  rw [CategoryTheory.Iso.symm_hom, ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
-  -- The homotopy inverse `invFun` of `e.toHomotopyEquiv` is the continuous map `e.symm`.
-  exact LinearMap.congr_fun
-    (ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map ℤ 1 _).symm c
+            hreg).symm.toContinuousMap c) :=
+  AddSubgroup.firstHomologyEquivOfHomeomorph_apply _ _ c
 
 /-- On a class carried from the orbit space by
 `orbitRelQuotientHamiltonianFlowStabilizerHomeomorph`, `hamiltonianFlowFirstHomologyEquiv` is
@@ -213,9 +204,8 @@ theorem hamiltonianFlowFirstHomologyEquiv_singularHomologyMap
         (ContinuousMap.singularHomologyMap ℤ 1
           (hσ.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph hF hcomm hc hdim
             hreg).toContinuousMap c) =
-      (hσ.hamiltonianFlowStabilizer hF hcomm hc x).orbitRelQuotientFirstHomologyEquiv c := by
-  rw [hamiltonianFlowFirstHomologyEquiv_apply, ← ContinuousMap.singularHomologyMap_comp,
-    Homeomorph.symm_comp_toContinuousMap, ContinuousMap.singularHomologyMap_id]
+      (hσ.hamiltonianFlowStabilizer hF hcomm hc x).orbitRelQuotientFirstHomologyEquiv c :=
+  AddSubgroup.firstHomologyEquivOfHomeomorph_singularHomologyMap _ _ c
 
 /-- **Period displacement.** The homology class of a loop `γ` in the regular component `L` of `x`
 corresponds to `Γ 1 - Γ 0`, for any continuous `Γ : [0, 1] → ι → ℝ` with `γ t = Γ t • x`. -/
@@ -230,13 +220,8 @@ theorem hamiltonianFlowFirstHomologyEquiv_loopClass (hdim : 2 * Fintype.card ι 
           ι → ℝ) = Γ 1 - Γ 0 := by
   have := hσ.discreteTopology_hamiltonianFlowStabilizer hF hcomm hc
     (hreg x (mem_connectedComponentIn (mem_singleton _)))
-  rw [hamiltonianFlowFirstHomologyEquiv_apply, ContinuousMap.singularHomologyMap_loopClass]
-  refine AddSubgroup.orbitRelQuotientFirstHomologyEquiv_loopClass _ _ Γ (funext fun t ↦ ?_)
-  -- The lift of the transported loop is the orbit of `Γ t`, which the homeomorphism sends to
-  -- `γ t`.
-  refine ((hσ.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph hF hcomm hc hdim
-    hreg).symm_apply_eq.2 (Subtype.ext ?_)).symm
-  rw [Function.comp_apply, coe_orbitRelQuotientHamiltonianFlowStabilizerHomeomorph_mk, hΓ]
+  exact AddSubgroup.firstHomologyEquivOfHomeomorph_loopClass _ _ γ Γ fun t ↦ Subtype.ext <| by
+    rw [coe_orbitRelQuotientHamiltonianFlowStabilizerHomeomorph_mk, hΓ]
 
 /-! ### Period loops -/
 
