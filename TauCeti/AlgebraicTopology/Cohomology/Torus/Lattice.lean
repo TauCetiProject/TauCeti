@@ -37,8 +37,9 @@ restriction of `f` to the lattices
 `f = id` and `L' ≤ L`, this describes the pullback of classes to the covering `E / L' → E / L` as
 the restriction of homomorphisms from `L` to `L'`
 (`AddSubgroup.orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap_of_le`). For a lattice of
-finite rank `r`, `H¹(E / L; M)` has `Nat.card M ^ r` elements
-(`AddSubgroup.natCard_orbitRelQuotient_singularCohomology_one`).
+finite rank `r`, `Nat.card H¹(E / L; M) = Nat.card M ^ r`
+(`AddSubgroup.natCard_orbitRelQuotient_singularCohomology_one`); since `Nat.card` is `0` on infinite
+types, for finite `M` this says that `H¹(E / L; M)` has `Nat.card M ^ r` elements.
 
 Singular chains with integer coefficients are defined on spaces in the lowest universe, so `E` is a
 type in `Type`.
@@ -54,7 +55,8 @@ type in `Type`.
   lattice-preserving maps.
 * `AddSubgroup.orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap_of_le`: pullback to a
   covering restricts homomorphisms to the sublattice.
-* `AddSubgroup.natCard_orbitRelQuotient_singularCohomology_one`: the order of `H¹(E / L; M)`.
+* `AddSubgroup.natCard_orbitRelQuotient_singularCohomology_one`: `Nat.card` of `H¹(E / L; M)`, its
+  order for finite `M`.
 
 ## References
 
@@ -145,7 +147,7 @@ theorem singularKronecker_orbitRelQuotientFirstCohomologyEquiv_symm_loopClass (�
 
 /-- **Naturality.** Let `f : E → E'` be a continuous additive map and `φ : E / L → E' / L'` a
 continuous map induced by `f`, so that `f` carries `L` into `L'`
-(`AddSubgroup.apply_mem_of_orbitRelQuotient_mk`). Pulling a class of
+(`AddMonoidHom.apply_mem_of_orbitRelQuotient_mk`). Pulling a class of
 `H¹(E' / L'; M)` back along `φ` composes its homomorphism `L' → M` with the restriction
 `L → L'` of `f`. -/
 theorem orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap {E' : Type} [AddCommGroup E']
@@ -159,7 +161,7 @@ theorem orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap {E' : Type} [
         (TopCat.singularCohomologyMap (TopCat.ofHom φ) 1 α) =
       (L'.orbitRelQuotientFirstCohomologyEquiv M α).comp
         ((f.comp L.subtype).codRestrict L' fun l ↦
-          apply_mem_of_orbitRelQuotient_mk f φ hφ l.property) := by
+          f.apply_mem_of_orbitRelQuotient_mk φ hφ l.property) := by
   ext l
   rw [orbitRelQuotientFirstCohomologyEquiv_apply, TopCat.singularKronecker_naturality,
     AddMonoidHom.comp_apply, orbitRelQuotientFirstCohomologyEquiv_apply]
@@ -183,8 +185,10 @@ theorem orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap_of_le {L' : A
   -- the restriction of the identity of `E` to `L' → L` is the inclusion
   rfl
 
-/-- **The order of `H¹`.** For a lattice `L` of finite rank `r`, `H¹(E / L; M)` has
-`Nat.card M ^ r` elements. -/
+/-- **The order of `H¹`.** For a lattice `L` of finite rank `r`,
+`Nat.card H¹(E / L; M) = Nat.card M ^ r`. Since `Nat.card` is `0` on infinite types, both sides
+vanish when `M` is infinite and `r > 0`; for finite `M`, `H¹(E / L; M)` has `Nat.card M ^ r`
+elements. -/
 theorem natCard_orbitRelQuotient_singularCohomology_one [Module.Free ℤ L] [Module.Finite ℤ L] :
     Nat.card ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularCohomology
       (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1) = Nat.card M ^ Module.finrank ℤ L :=
