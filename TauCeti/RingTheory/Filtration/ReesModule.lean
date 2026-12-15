@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import TauCeti.Algebra.Polynomial.Module.Basic
 public import TauCeti.RingTheory.Filtration.AssociatedGraded
 public import TauCeti.RingTheory.ReesAlgebra.AssociatedGraded
 
@@ -45,11 +46,11 @@ module when `N` is finitely generated.
 
 ## Main results
 
-* `PolynomialModule.coeff_single_mem`: for a family of submodules `P`, the coefficients of a
-  monomial `m tⁿ` with `m ∈ P n` lie in the corresponding members of the family.
-* `Ideal.Filtration.single_mem_submodule`, `Ideal.Filtration.submodule_induction` and
-  `Ideal.Filtration.sum_single_coeff`: monomials `m tⁿ` with `m ∈ F.N n` lie in the Rees module
-  and generate it additively, and every Rees polynomial is the sum of its monomials.
+* `Ideal.Filtration.coeff_mem`, `Ideal.Filtration.single_mem_submodule`,
+  `Ideal.Filtration.submodule_induction_on` and `Ideal.Filtration.sum_single_coeff`: the
+  coefficients of a Rees polynomial lie in the filtration, monomials `m tⁿ` with `m ∈ F.N n` lie in
+  the Rees module and generate it additively, and every Rees polynomial is the sum of its
+  monomials.
 * `Ideal.Filtration.toAssociatedGraded_smul`: the symbol map is semilinear over the symbol map
   `reesAlgebra.toAssociatedGraded I` of the Rees algebra.
 * `Ideal.Filtration.toAssociatedGraded_eq_zero_iff` and
@@ -70,9 +71,9 @@ module when `N` is finitely generated.
   every element.
 * `Ideal.ReesModuleQuotient.sum_of_coeff_quotientMk`: reconstruction over the support of a Rees
   polynomial representative.
-* `Ideal.ReesModuleQuotient.span_range_mk_zero` and `Ideal.ReesModuleQuotient.finite_of_fg`: the
-  degree-zero classes generate the quotient over `R[It] ⧸ I R[It]`, which is a finite module when
-  `N` is finitely generated.
+* `Ideal.ReesModuleQuotient.span_range_mk_zero_eq_top` and
+  `Ideal.ReesModuleQuotient.finite_of_fg`: the degree-zero classes generate the quotient over
+  `R[It] ⧸ I R[It]`, which is a finite module when `N` is finitely generated.
 
 ## Implementation notes
 
@@ -99,23 +100,20 @@ universe u v
 
 variable {R : Type u} [CommRing R] {I : Ideal R} {M : Type v} [AddCommGroup M] [Module R M]
 
-/-- For a family of submodules `P`, every coefficient of the monomial `m tⁿ` with `m ∈ P n` lies in
-the corresponding member of the family. -/
-theorem PolynomialModule.coeff_single_mem {P : ℕ → Submodule R M} {n : ℕ} {m : M} (hm : m ∈ P n)
-    (i : ℕ) : (single R n m).coeff i ∈ P i := by
-  rw [coeff_single, Finsupp.single_apply]
-  split_ifs with h
-  · exact h ▸ hm
-  · exact zero_mem _
-
 namespace Ideal.Filtration
 
 variable (F : I.Filtration M)
 
 variable {F} in
+/-- The `n`-th coefficient of an element of the Rees module of `F` lies in `F.N n`. -/
+theorem coeff_mem (f : F.submodule.restrictScalars R) (n : ℕ) :
+    (f : PolynomialModule R M).coeff n ∈ F.N n :=
+  (F.mem_submodule _).mp ((Submodule.restrictScalars_mem _ _ _).mp f.property) n
+
+variable {F} in
 /-- The monomial `m tⁿ` lies in the Rees module of `F` when `m ∈ F.N n`. -/
 theorem single_mem_submodule {n : ℕ} {m : M} (hm : m ∈ F.N n) : single R n m ∈ F.submodule :=
-  coeff_single_mem hm
+  (F.mem_submodule _).mpr (coeff_single_mem hm)
 
 /-- The monomial `m tⁿ` of the Rees module, as a linear function of `m ∈ F.N n`. -/
 private noncomputable def singleLinear (n : ℕ) : ↥(F.N n) →ₗ[R] F.submodule.restrictScalars R where
@@ -127,7 +125,7 @@ variable {F} in
 /-- Induction on the Rees module: a property holding for `0` and for every monomial `m tⁿ` with
 `m ∈ F.N n`, and closed under addition, holds everywhere. -/
 @[elab_as_elim]
-theorem submodule_induction {motive : F.submodule.restrictScalars R → Prop}
+theorem submodule_induction_on {motive : F.submodule.restrictScalars R → Prop}
     (f : F.submodule.restrictScalars R) (zero : motive 0)
     (single : ∀ (n : ℕ) (m : M) (hm : m ∈ F.N n), motive ⟨single R n m, single_mem_submodule hm⟩)
     (add : ∀ f g, motive f → motive g → motive (f + g)) : motive f := by
@@ -135,10 +133,10 @@ theorem submodule_induction {motive : F.submodule.restrictScalars R → Prop}
   have hmem {g : PolynomialModule R M}
       (hg : g ∈ AddSubmonoid.closure (⋃ j, PolynomialModule.single R j '' (F.N j : Set M))) :
       g ∈ F.submodule.restrictScalars R := by
-    rw [submodule_closure_single] at hg
-    exact hg
+    rw [submodule_closure_single, Submodule.mem_toAddSubmonoid] at hg
+    rwa [Submodule.restrictScalars_mem]
   have hf' : f ∈ AddSubmonoid.closure (⋃ j, PolynomialModule.single R j '' (F.N j : Set M)) := by
-    rwa [submodule_closure_single]
+    rwa [submodule_closure_single, Submodule.mem_toAddSubmonoid, ← Submodule.restrictScalars_mem R]
   induction hf' using AddSubmonoid.closure_induction with
   | mem f hf' =>
     obtain ⟨n, m, hm, rfl⟩ : ∃ n, ∃ m ∈ F.N n, PolynomialModule.single R n m = f := by
@@ -151,7 +149,7 @@ variable {F} in
 /-- A Rees polynomial is the sum of its monomials over its support. -/
 theorem sum_single_coeff (f : F.submodule.restrictScalars R) :
     ∑ n ∈ (f : PolynomialModule R M).coeff.support,
-      (⟨single R n ((f : PolynomialModule R M).coeff n), single_mem_submodule (f.property n)⟩ :
+      (⟨single R n ((f : PolynomialModule R M).coeff n), single_mem_submodule (coeff_mem f n)⟩ :
         F.submodule.restrictScalars R) = f := by
   ext1
   rw [Submodule.coe_sum]
@@ -165,7 +163,7 @@ theorem sum_single_coeff (f : F.submodule.restrictScalars R) :
 (`Ideal.Filtration.toAssociatedGraded_apply`). -/
 noncomputable def toAssociatedGraded : F.submodule.restrictScalars R →ₗ[R] F.AssociatedGraded where
   toFun f :=
-    { toFun n := Submodule.Quotient.mk ⟨(f : PolynomialModule R M).coeff n, f.property n⟩
+    { toFun n := Submodule.Quotient.mk ⟨(f : PolynomialModule R M).coeff n, coeff_mem f n⟩
       support' := Trunc.mk ⟨(f : PolynomialModule R M).coeff.support.val, fun n ↦ by
         refine (em _).imp_right fun h ↦ ?_
         rw [Finset.mem_val, Finsupp.notMem_support_iff] at h
@@ -184,7 +182,7 @@ variable {F}
 @[simp]
 theorem toAssociatedGraded_apply (f : F.submodule.restrictScalars R) (n : ℕ) :
     F.toAssociatedGraded f n =
-      Submodule.Quotient.mk ⟨(f : PolynomialModule R M).coeff n, f.property n⟩ :=
+      Submodule.Quotient.mk ⟨(f : PolynomialModule R M).coeff n, coeff_mem f n⟩ :=
   (rfl)
 
 /-- The symbol of the monomial `m tⁿ`, for `m ∈ F.N n`, is the class of `m` in degree `n`. -/
@@ -235,7 +233,7 @@ theorem toAssociatedGraded_smul (r : reesAlgebra I) (f : F.submodule.restrictSca
     obtain ⟨r, hr⟩ := r
     obtain ⟨a, ha, har⟩ := reesAlgebra.mem_grade_iff.mp hr
     obtain rfl : r = ⟨monomial i a, reesAlgebra.monomial_mem.mpr ha⟩ := Subtype.ext har.symm
-    induction f using submodule_induction with
+    induction f using submodule_induction_on with
     | zero => rw [smul_zero, map_zero, smul_zero]
     | single j m hm =>
       have h : (⟨monomial i a, reesAlgebra.monomial_mem.mpr ha⟩ : reesAlgebra I) •
@@ -345,7 +343,7 @@ theorem quotientMk_eq_zero_iff (f : (I.stableFiltration N).submodule.restrictSca
 `x ∈ Iⁿ⁺¹ N`. -/
 theorem mk_eq_zero_iff {n : ℕ} (x : ↥((I.stableFiltration N).N n)) :
     mk I N n x = 0 ↔ (x : M) ∈ (I.stableFiltration N).N (n + 1) := by
-  rw [mk_apply, quotientMk_eq_zero_iff]
+  rw [mk_apply, quotientMk_eq_zero_iff, stableFiltration_N (i := n + 1)]
   exact ⟨fun h ↦ by simpa using h n, coeff_single_mem (P := fun i ↦ I ^ (i + 1) • N)⟩
 
 /-- The kernel of the degree-`n` class map is `Iⁿ⁺¹ N`, inside `Iⁿ N`. -/
@@ -374,7 +372,7 @@ private theorem toModule_of_toAssociatedGraded
     (f : (I.stableFiltration N).submodule.restrictScalars R) :
     DirectSum.toModule R ℕ _ (of I N) ((I.stableFiltration N).toAssociatedGraded f) =
       Submodule.Quotient.mk f := by
-  induction f using Filtration.submodule_induction with
+  induction f using Filtration.submodule_induction_on with
   | zero => rw [map_zero, map_zero, Submodule.Quotient.mk_zero]
   | single n m hm =>
     rw [Filtration.toAssociatedGraded_single hm, Filtration.AssociatedGraded.mk_apply,
@@ -386,8 +384,8 @@ private theorem bijective_toModule_of :
   refine ⟨(injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_, fun q ↦ ?_⟩
   · obtain ⟨f, rfl⟩ := Filtration.toAssociatedGraded_surjective _ y
     rw [toModule_of_toAssociatedGraded, Submodule.Quotient.mk_eq_zero] at hy
-    rw [← LinearMap.mem_ker, Filtration.ker_toAssociatedGraded_stableFiltration]
-    exact hy
+    rwa [← LinearMap.mem_ker, Filtration.ker_toAssociatedGraded_stableFiltration,
+      Submodule.restrictScalars_mem]
   · obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     exact ⟨_, toModule_of_toAssociatedGraded f⟩
 
@@ -478,7 +476,7 @@ coefficient of `f`. -/
 @[simp]
 theorem coeff_quotientMk (n : ℕ) (f : (I.stableFiltration N).submodule.restrictScalars R) :
     coeff I N n (Submodule.Quotient.mk f) =
-      Submodule.Quotient.mk ⟨(f : PolynomialModule R M).coeff n, f.property n⟩ := by
+      Submodule.Quotient.mk ⟨(f : PolynomialModule R M).coeff n, Filtration.coeff_mem f n⟩ := by
   rw [coeff_apply, equivAssociatedGraded_quotientMk, Filtration.toAssociatedGraded_apply]
 
 /-- Two elements of the Rees module quotient with the same coefficients in every degree are
@@ -554,7 +552,7 @@ private theorem range_symmSemilinear : LinearMap.range (symmSemilinear I N) = �
 variable (I N) in
 /-- **Generation in degree zero.** The degree-zero classes, that is, the classes of the constants
 `x ∈ N`, generate the Rees module quotient over the Rees quotient. -/
-theorem span_range_mk_zero :
+theorem span_range_mk_zero_eq_top :
     Submodule.span I.ReesQuotient (Set.range (mk I N 0)) = ⊤ := by
   -- Transport generation in degree zero of `gr_I(N)` along the semilinear isomorphism.
   have h := congrArg (Submodule.map (symmSemilinear I N))
