@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.Regular
+import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
 
 /-!
 # Lusin's theorem
@@ -40,6 +41,11 @@ maps produced by `ProbabilityTheory.HasLaw` are only almost-everywhere measurabl
 
 ## Main statements
 
+* `AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn` — compact approximation on a
+  finite-measure set under inner regularity of the graph measure, with no countability or
+  separation assumption on the target. The graph measure concentrates on points of the form
+  `(x, f x)`. The first projection from a compact set of such points onto its image is a
+  quotient map. The second projection therefore gives continuity of `f` on that image.
 * `Measurable.exists_isClosed_measure_sdiff_lt_continuousOn` — **Lusin's theorem**: a measurable
   map into a second-countable space is continuous on a closed subset of any null measurable set
   `s` of finite measure whose complement in `s` has measure less than any prescribed `ε > 0`;
@@ -225,56 +231,54 @@ end TauCeti
 namespace MeasureTheory
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-  [TopologicalSpace X] [T2Space X]
-  [TopologicalSpace Y] [T2Space Y] [MeasurableEq Y]
-  [OpensMeasurableSpace (X × Y)]
+  [TopologicalSpace X] [T2Space X] [OpensMeasurableSpace X]
+  [TopologicalSpace Y] [MeasurableEq Y]
 
-/-- Lusin's theorem on a prescribed conull domain. We require inner regularity
-only for the measure on the graph. -/
+/-- Lusin's theorem on a null measurable set of finite measure. Inner regularity
+of the graph measure suffices, even when the target has no countable basis. -/
+theorem _root_.AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn {μ : Measure X}
+    {f : X → Y} (hf : AEMeasurable f μ)
+    [hreg : (μ.map fun x ↦ (x, f x)).InnerRegularCompactLTTop]
+    {A : Set X} (hA : NullMeasurableSet A μ) (hμA : μ A ≠ ∞)
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ C ⊆ A, IsCompact C ∧ μ (A \ C) < ε ∧ ContinuousOn f C := by
+  have : (TauCeti.graphPlan f μ).InnerRegularCompactLTTop := by
+    rw [TauCeti.graphPlan_def]
+    exact hreg
+  have hp := (TauCeti.isCoupling_graphPlan_map hf).measurePreserving_fst
+  obtain ⟨D, hDA, hD, he⟩ := hA.exists_measurable_subset_ae_eq
+  obtain ⟨B, hBae, hB, hb⟩ := (TauCeti.ae_snd_eq_graphPlan hf).exists_measurable_mem
+  have hmass : TauCeti.graphPlan f μ (B ∩ Prod.fst ⁻¹' D) = μ A := by
+    rw [Measure.measure_inter_eq_of_ae (t := B) hBae, hp.measure_preimage hD.nullMeasurableSet,
+      measure_congr he]
+  obtain ⟨K, hK, hc, hlt⟩ := (hB.inter (hD.preimage measurable_fst)).exists_isCompact_lt_add
+    (hmass.trans_ne hμA) hε
+  have hsub : Prod.fst '' K ⊆ A := image_subset_iff.mpr fun _ hz ↦ hDA (hK hz).2
+  have hcomp := hc.image continuous_fst
+  refine ⟨_, hsub, hcomp, ?_, ?_⟩
+  · have hle : TauCeti.graphPlan f μ K ≤ μ (Prod.fst '' K) :=
+      (measure_mono (subset_preimage_image Prod.fst K)).trans (hp.measure_preimage_le _)
+    rw [hmass] at hlt
+    exact measure_sdiff_lt_of_lt_add hcomp.nullMeasurableSet hsub
+      (ne_top_of_le_ne_top hμA (measure_mono hsub)) (hlt.trans_le (add_le_add hle le_rfl))
+  · have : CompactSpace K := isCompact_iff_compactSpace.mp hc
+    have hq : IsQuotientMap (imageFactorization Prod.fst K) :=
+      .of_surjective_continuous imageFactorization_surjective
+        (continuous_fst.comp continuous_subtypeVal |>.subtype_mk _)
+    rw [continuousOn_iff_continuous_domRestrict, hq.continuous_iff]
+    exact (continuous_snd.comp continuous_subtypeVal).congr fun z ↦ hb z (hK z.property).1
+
+/-- Lusin's theorem inside a prescribed conull set for a finite measure. -/
 theorem _root_.AEMeasurable.exists_isCompact_continuousOn {μ : Measure X} [IsFiniteMeasure μ]
     {f : X → Y} (hf : AEMeasurable f μ)
     [(μ.map fun x ↦ (x, f x)).InnerRegularCompactLTTop]
     {A : Set X} (hA : ∀ᵐ x ∂μ, x ∈ A)
     {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ C ⊆ A, IsCompact C ∧ μ Cᶜ < ε ∧ ContinuousOn f C := by
-  let g : X → X × Y := fun x ↦ (x, f x)
-  have hg : AEMeasurable g μ := aemeasurable_id.prodMk hf
-  have h : ∀ᵐ z ∂μ.map g, z.1 ∈ A ∧ f z.1 = z.2 := by
-    obtain ⟨N, hn, hm, hz⟩ := exists_measurable_superset_of_null (ae_iff.mp (hA.and hf.ae_eq_mk))
-    have hs : ∀ᵐ z ∂μ.map g, z.1 ∈ Nᶜ ∧ hf.mk f z.1 = z.2 := by
-      apply (ae_map_iff (p := fun z ↦ z.1 ∈ Nᶜ ∧ hf.mk f z.1 = z.2) hg
-        ((hm.compl.preimage measurable_fst).inter
-        (measurableSet_eq_fun (hf.measurable_mk.comp measurable_fst) measurable_snd))).mpr
-      have hN : ∀ᵐ x ∂μ, x ∉ N := by simpa [ae_iff] using hz
-      filter_upwards [hN, hf.ae_eq_mk] with x hx he using ⟨hx, he.symm⟩
-    filter_upwards [hs] with z hz
-    have he : z.1 ∈ A ∧ f z.1 = hf.mk f z.1 := by_contra fun hx ↦ hz.1 (hn hx)
-    exact ⟨he.1, he.2.trans hz.2⟩
-  obtain ⟨B, hB, hm, hz⟩ := exists_measurable_superset_of_null (ae_iff.mp h)
-  have hb (z : X × Y) (hz : z ∈ Bᶜ) : z.1 ∈ A ∧ f z.1 = z.2 :=
-    by_contra fun he ↦ hz (hB he)
-  obtain ⟨K, hK, hc, hlt⟩ := hm.compl.exists_isCompact_sdiff_lt
-    (measure_ne_top (μ.map g) _) hε
-  refine ⟨Prod.fst '' K, ?_, hc.image continuous_fst, ?_, ?_⟩
-  · rintro _ ⟨z, h, rfl⟩
-    exact (hb z (hK h)).1
-  · have he : μ (Prod.fst '' K)ᶜ ≤ μ.map g Kᶜ := by
-      rw [Measure.map_apply_of_aemeasurable hg hc.measurableSet.compl]
-      exact measure_mono fun x hx h ↦ hx ⟨g x, h, rfl⟩
-    apply he.trans_lt
-    have hs : Kᶜ ⊆ (Bᶜ \ K) ∪ B := by grind
-    apply lt_of_le_of_lt ((measure_mono hs).trans (measure_union_le _ _))
-    simpa [hz] using hlt
-  · rw [continuousOn_iff_isClosed]
-    intro t ht
-    refine ⟨Prod.fst '' (K ∩ Prod.snd ⁻¹' t),
-      ((hc.inter_right (ht.preimage continuous_snd)).image continuous_fst).isClosed, ?_⟩
-    ext x
-    constructor
-    · rintro ⟨hx, ⟨z, hz, rfl⟩⟩
-      have hzt : z.2 ∈ t := (hb z (hK hz)).2 ▸ show f z.1 ∈ t from hx
-      exact ⟨⟨z, ⟨hz, hzt⟩, rfl⟩, z, hz, rfl⟩
-    · rintro ⟨⟨z, ⟨hz, ht⟩, rfl⟩, hx⟩
-      exact ⟨by simpa only [mem_preimage, (hb z (hK hz)).2] using ht, hx⟩
+  have hm : NullMeasurableSet A μ := (NullMeasurableSet.of_null hA).of_compl
+  obtain ⟨C, hC, hc, hlt, hcont⟩ := hf.exists_isCompact_measure_sdiff_lt_continuousOn hm
+    (measure_ne_top μ _) hε
+  rw [Set.sdiff_eq, μ.measure_inter_eq_of_ae hA] at hlt
+  exact ⟨C, hC, hc, hlt, hcont⟩
 
 end MeasureTheory
