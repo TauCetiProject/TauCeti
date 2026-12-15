@@ -20,6 +20,7 @@ import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.PrincipalIdealDomain
+import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
@@ -246,6 +247,24 @@ lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
   classical
   rw [Finset.prod_eq_multiset_prod, ← normalizedFactors_eq_map_univ_val hsq]
   exact prod_normalizedFactors hsq.ne_zero
+
+/-- The product of the monic irreducible factors raised to their respective multiplicities
+recovers the polynomial up to a unit. Finiteness of the factor type rules out zero. -/
+lemma associated_prod_pow_multiplicity [Fintype f.Factors] :
+    Associated (∏ p : f.Factors, (p : K[X]) ^ multiplicity (p : K[X]) f) f := by
+  classical
+  have hf : f ≠ 0 := finite_iff.mp inferInstance
+  convert prod_normalizedFactors hf using 1
+  rw [Finset.prod_multiset_count]
+  refine Finset.prod_bij (fun p _ ↦ (p : K[X])) ?_ ?_ ?_ ?_
+  · exact fun p _ ↦
+      Multiset.mem_toFinset.mpr ((Polynomial.mem_normalizedFactors_iff hf).mpr p.property)
+  · exact fun _ _ _ _ h ↦ Subtype.ext h
+  · intro q hq
+    exact ⟨⟨q, (Polynomial.mem_normalizedFactors_iff hf).mp (Multiset.mem_toFinset.mp hq)⟩,
+      Finset.mem_univ _, rfl⟩
+  · intro p _
+    rw [multiplicity_eq_count_normalizedFactors p.irreducible, p.monic.normalize_eq_self]
 
 /-- The degrees of the distinct monic irreducible factors of `f` sum to at most the degree of
 `f`. The `Fintype` instance forces `f ≠ 0`, by `finite_iff`. -/
