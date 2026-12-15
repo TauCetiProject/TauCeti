@@ -244,26 +244,15 @@ point of the reduced boundary of `s` in `U` near which `s` is the open half-spac
 theorem outerNormal_eq_of_eventually_mem_iff_inner_sub_lt (hn : 2 ≤ finrank ℝ F) {U : Opens F}
     {s : Set F} {x ν : F} (hν : ‖ν‖ = 1) (hxs : x ∈ reducedBoundary μ U s)
     (hs : ∀ᶠ z in 𝓝 x, z ∈ s ↔ ⟪z - x, ν⟫ < 0) : outerNormal μ U s x = ν := by
-  -- In the rigid coordinates `e` at `ν`, `s` is near `x` the region above a constant graph.
-  set e := unitSphereChart ν hν
-  have hfst (z : F) : (e z).fst = 1 - ⟪z, ν⟫ := by
-    have h := congrArg (⟪·, ν⟫) (e.symm_apply_apply z)
-    have h0 : ⟪((e z).snd : F), ν⟫ = 0 :=
-      Submodule.mem_orthogonal_singleton_iff_inner_left.1 (e z).snd.property
-    simp only [e, unitSphereChart_symm_apply, inner_add_left, inner_sub_left, inner_smul_left,
-      real_inner_self_eq_norm_sq, hν, one_pow, conj_trivial, mul_one] at h h0
-    linarith
-  rw [outerNormal_eq_of_hasGradientAt (μ := μ) (e := e) (γ := fun _ => 1 - ⟪x, ν⟫) (g := 0) hn
-    hxs (hasGradientAt_const _ _) ?_]
-  · -- The linear part of `e` maps `ν = e⁻¹ (-1, 0) - e⁻¹ 0` to `(-1, 0)`.
-    have hν' : e.symm (WithLp.toLp 2 ((-1 : ℝ), 0)) -ᵥ e.symm 0 = ν := by
-      simp [e, unitSphereChart_symm_apply]
-    have h := e.map_vsub (e.symm (WithLp.toLp 2 ((-1 : ℝ), 0))) (e.symm 0)
-    rw [hν'] at h
-    rw [norm_zero, LinearIsometryEquiv.symm_apply_eq, h]
+  -- In the rigid coordinates at `ν`, `s` is near `x` the region above a constant graph.
+  rw [outerNormal_eq_of_hasGradientAt (μ := μ) (e := unitSphereChart ν hν)
+    (γ := fun _ => 1 - ⟪x, ν⟫) (g := 0) hn hxs (hasGradientAt_const _ _) ?_]
+  · -- The linear part of the chart maps `ν` to `(-1, 0)`.
+    rw [norm_zero, LinearIsometryEquiv.symm_apply_eq,
+      unitSphereChart_linearIsometryEquiv_apply_self]
     simp
   · filter_upwards [hs] with z hz
-    rw [hz, hfst, inner_sub_left]
+    rw [hz, unitSphereChart_apply_fst, inner_sub_left]
     constructor <;> intro h <;> linarith
 
 end OuterNormal
