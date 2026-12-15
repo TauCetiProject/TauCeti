@@ -229,7 +229,8 @@ theorem besselLength_le_of_antidiagonal_pairing {ϱ : ℕ}
   · rw [hJ]
     rcases ha.eq_or_lt with rfl | hlt
     · rw [hmid b]
-      exact gradedGram_inr_inr_eq_zero_of_val_add_ne (1 : 𝕜) (by dsimp; omega)
+      exact gradedGram_apply_eq_zero_of_add_ne_zero (1 : 𝕜)
+        (by simp only [gradedGrade_inr, Fin.val_castLE]; omega)
     · exact hzero a b hlt hab
   · rw [hJ]
     by_cases ha : a = ϱ
