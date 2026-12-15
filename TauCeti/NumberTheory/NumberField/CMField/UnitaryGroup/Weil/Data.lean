@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.B
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -639,13 +640,6 @@ open scoped WithZero
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (D : WeilData Φ)
 
 /-! ### Frobenius values -/
-
-/-- The residue field at a finite place `w` of a number field is finite and nonempty: its
-cardinality `q = N(w)` is nonzero. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.natCard_quotient_ne_zero {K : Type*} [Field K]
-    [NumberField K] (w : HeightOneSpectrum (𝓞 K)) : Nat.card (𝓞 K ⧸ w.asIdeal) ≠ 0 := by
-  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
-  exact Ideal.absNorm_eq_zero_iff.not.mpr w.ne_bot
 
 /-- The **Frobenius value** `χ(ϖ) q^{m/2}` at a uniformiser `ϖ` of the completion of `E` at a
 finite place `w`, for the character `χ(x) = ν(x / conj x) υ(x)^{-m}` of a space of rank `m` with

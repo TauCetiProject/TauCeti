@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.B
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
 # Descent pairs
@@ -446,11 +447,15 @@ theorem hasLiftHeckePolynomial_iff (D : WeilData Φ)
               (q ^ (n - Fintype.card r) * ν / ν' * T)) • y.val :=
   Iff.rfl
 
+namespace HasLiftHeckePolynomial
+
+variable {O}
+
 open Polynomial in
 /-- A nonzero form on `V` determines its lift Hecke polynomial at each place of `liftPlaces`: if
 `y ≠ 0` has the lift Hecke polynomials of `z` and `z'`, then `z(w) = z'(w)` for every split place
 `w` such that neither `w` nor its conjugate is a level place. -/
-theorem HasLiftHeckePolynomial.apply_eq {D : WeilData Φ}
+theorem apply_eq {D : WeilData Φ}
     {ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
       (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)}}
     {y : O.formsV} {z z' : O.liftPlaces → Fin (Fintype.card r + 1) → ℂ}
@@ -483,13 +488,15 @@ theorem HasLiftHeckePolynomial.apply_eq {D : WeilData Φ}
 
 /-- A nonzero form on `V` has the lift Hecke polynomial of at most one family `z` on
 `liftPlaces`. -/
-theorem HasLiftHeckePolynomial.eq {D : WeilData Φ}
+theorem eq {D : WeilData Φ}
     {ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
       (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)}}
     {y : O.formsV} {z z' : O.liftPlaces → Fin (Fintype.card r + 1) → ℂ}
     (h : O.HasLiftHeckePolynomial D ϖ y z) (h' : O.HasLiftHeckePolynomial D ϖ y z')
     (hy : y ≠ 0) : z = z' :=
-  funext (HasLiftHeckePolynomial.apply_eq O h h' hy)
+  funext (h.apply_eq h' hy)
+
+end HasLiftHeckePolynomial
 
 end DescentPair
 
