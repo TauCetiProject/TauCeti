@@ -10,6 +10,7 @@ public import Mathlib.Order.SaddlePoint
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Sion
+import TauCeti.Order.ConditionallyCompleteLattice.Indexed
 
 /-!
 # The minimax theorem for matrix games
@@ -221,29 +222,18 @@ Nash equilibrium `(a, b)`. -/
 theorem iSup_iInf_payoff_eq_payoff (M : Matrix ι κ ℝ) {a : ι → ℝ} {b : κ → ℝ}
     (ha : a ∈ simplex ι) (hb : b ∈ simplex κ) (hab : ∀ x ∈ simplex ι, M.payoff x b ≤ M.payoff a b)
     (hba : ∀ y ∈ simplex κ, M.payoff a b ≤ M.payoff a y) :
-    ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y = M.payoff a b := by
-  have : Nonempty (simplex ι) := ⟨⟨a, ha⟩⟩
-  have : Nonempty (simplex κ) := ⟨⟨b, hb⟩⟩
-  have hle (x : simplex ι) : ⨅ y : simplex κ, M.payoff x y ≤ M.payoff a b :=
-    (ciInf_le (bddBelow_range_payoff M x) ⟨b, hb⟩).trans (hab x x.property)
-  exact le_antisymm (ciSup_le hle) <|
-    le_ciSup_of_le ⟨M.payoff a b, forall_mem_range.2 hle⟩ ⟨a, ha⟩
-      (le_ciInf fun y ↦ hba y y.property)
+    ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y = M.payoff a b :=
+  TauCeti.ciSup_ciInf_eq_of_forall_le_of_forall_le (i₀ := ⟨a, ha⟩) (j₀ := ⟨b, hb⟩)
+    (fun x ↦ bddBelow_range_payoff M x) (fun x ↦ hab x x.property) (fun y ↦ hba y y.property)
 
 /-- The minimax value `⨅ y, ⨆ x, payoff M x y` over the simplices is the payoff of every mixed
 Nash equilibrium `(a, b)`. -/
 theorem iInf_iSup_payoff_eq_payoff (M : Matrix ι κ ℝ) {a : ι → ℝ} {b : κ → ℝ}
     (ha : a ∈ simplex ι) (hb : b ∈ simplex κ) (hab : ∀ x ∈ simplex ι, M.payoff x b ≤ M.payoff a b)
     (hba : ∀ y ∈ simplex κ, M.payoff a b ≤ M.payoff a y) :
-    ⨅ y : simplex κ, ⨆ x : simplex ι, M.payoff x y = M.payoff a b := by
-  have : Nonempty (simplex ι) := ⟨⟨a, ha⟩⟩
-  have : Nonempty (simplex κ) := ⟨⟨b, hb⟩⟩
-  have hle (y : simplex κ) : M.payoff a b ≤ ⨆ x : simplex ι, M.payoff x y :=
-    (hba y y.property).trans (le_ciSup (bddAbove_range_payoff M y) ⟨a, ha⟩)
-  exact le_antisymm
-    (ciInf_le_of_le ⟨M.payoff a b, forall_mem_range.2 hle⟩ ⟨b, hb⟩
-      (ciSup_le fun x ↦ hab x x.property))
-    (le_ciInf hle)
+    ⨅ y : simplex κ, ⨆ x : simplex ι, M.payoff x y = M.payoff a b :=
+  TauCeti.ciInf_ciSup_eq_of_forall_le_of_forall_le (i₀ := ⟨a, ha⟩) (j₀ := ⟨b, hb⟩)
+    (fun y ↦ bddAbove_range_payoff M y) (fun x ↦ hab x x.property) (fun y ↦ hba y y.property)
 
 /-- **The minimax equality** for matrix games: the maximin and minimax values over the simplices
 agree. Their common value is the value of the game. -/
