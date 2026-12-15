@@ -13,9 +13,10 @@ public import TauCeti.Computability.TypeTwo.Basic
 The **advice table** of a map `F : (ℕ → ℕ) → ℕ → ℕ` records, for each output coordinate `n` and
 each finite prefix of an input, whether that prefix already determines `F · n`. At the address
 `Nat.pair n (prefixCode x m)` it stores `F x n + 1` when `F · n` is constant on the cylinder of
-streams agreeing with `x` below `m`, and `0` otherwise; every other address holds `0`. The entry
-depends only on the prefix, not on the stream `x` chosen to represent it, since equal prefix codes
-have equal lengths and agreeing streams.
+streams agreeing with `x` below `m`, and `0` otherwise. Every address has this form, since every
+natural number is a prefix code (`TauCeti.TypeTwo.exists_prefixCode_eq`). The entry depends only
+on the prefix, not on the stream `x` chosen to represent it, since equal prefix codes have equal
+lengths and agreeing streams.
 
 The table is not computable in general: for a constant map at a stream `a`, the entries at the
 empty prefix are `a n + 1`, so the table computes `a`. For a continuous map, each output
@@ -31,7 +32,6 @@ input eventually become positive.
 
 * `TauCeti.TypeTwo.adviceTable_pair_prefixCode`: the entry at a prefix of `x` is `F x n + 1` when
   `F · n` is constant on the cylinder of that prefix, and `0` otherwise.
-* `TauCeti.TypeTwo.adviceTable_eq_zero`: the addresses that are not a prefix code hold `0`.
 
 ## References
 
@@ -46,7 +46,7 @@ namespace TauCeti.TypeTwo
 open scoped Classical in
 /-- The **advice table** of `F`: at `Nat.pair n (prefixCode x m)` it stores `F x n + 1` when every
 stream with the same length-`m` prefix as `x` has the same `n`-th output, and `0` otherwise. Every
-other address holds `0`. -/
+address has this form (`exists_prefixCode_eq`). -/
 noncomputable def adviceTable (F : (ℕ → ℕ) → ℕ → ℕ) : ℕ → ℕ := fun k =>
   if h : ∃ x m, k.unpair.2 = prefixCode x m ∧
       ∀ y ∈ PiNat.cylinder x m, F y k.unpair.1 = F x k.unpair.1
@@ -78,11 +78,5 @@ theorem adviceTable_pair_prefixCode (F : (ℕ → ℕ) → ℕ → ℕ) (x : ℕ
     rw [hconst y (hc' ▸ hy), hconst x (hc' ▸ PiNat.self_mem_cylinder x m)]
   · exact absurd ⟨x, m, rfl, hc⟩ h
   · rfl
-
-/-- The addresses whose second component is not a prefix code hold `0`. -/
-theorem adviceTable_eq_zero (F : (ℕ → ℕ) → ℕ → ℕ) {k : ℕ}
-    (hk : ∀ (x : ℕ → ℕ) m, k.unpair.2 ≠ prefixCode x m) : adviceTable F k = 0 := by
-  unfold adviceTable
-  exact dite_eq_right fun ⟨x, m, h, _⟩ => absurd h (hk x m)
 
 end TauCeti.TypeTwo
