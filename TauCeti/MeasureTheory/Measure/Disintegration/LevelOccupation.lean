@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import TauCeti.MeasureTheory.Measure.Disintegration.Basic
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.RandomMeasure.AeEq
 import TauCeti.Probability.RandomMeasure.Intensity
@@ -40,6 +41,7 @@ and (1.25); Duquesne–Le Gall, *Probabilistic and fractal aspects of Lévy tree
 * `TauCeti.isLevelOccupation_iff`: defining restatement of `IsLevelOccupation`.
 * `TauCeti.IsLevelOccupation.measurable` and `TauCeti.IsLevelOccupation.eq_bind`: `L` is measurable
   and `μ = ν.bind L`.
+* `TauCeti.IsLevelOccupation.ae_eq_level`: `g s = a` for `L a`-almost every `s`.
 * `TauCeti.IsLevelOccupation.lintegral_eq`,
   `TauCeti.IsLevelOccupation.lintegral_comp_eq_of_aemeasurable`, and
   `TauCeti.IsLevelOccupation.lintegral_comp_eq`: the occupation / disintegration formulas for
@@ -47,8 +49,7 @@ and (1.25); Duquesne–Le Gall, *Probabilistic and fractal aspects of Lévy tree
 * `TauCeti.IsLevelOccupation.ae_apply_congr`, `TauCeti.IsLevelOccupation.aemeasurable_apply`, and
   `TauCeti.IsLevelOccupation.measure_eq_lintegral_of_nullMeasurableSet`: almost-everywhere
   congruence, a.e. measurability, and integration on `μ`-null-measurable sets.
-* `TauCeti.IsLevelOccupation.setLIntegral_eq_of_nullMeasurableSet` and
-  `TauCeti.IsLevelOccupation.setLIntegral_eq`: `∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B)`.
+* `TauCeti.IsLevelOccupation.setLIntegral_eq`: `∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B)`.
 * `TauCeti.IsLevelOccupation.map`: pushing forward `L` and `μ` along a measurable map `p` with
   `g = h ∘ p` yields level occupation measures of `h` (on a coded tree, `ℓ^a = p_* L^a` and
   `m = ∫ ℓ^a da`).
@@ -117,6 +118,11 @@ theorem lintegral_eq (hL : IsLevelOccupation g μ ν L) {f : α → ℝ≥0∞} 
   rw [hL.eq_bind]
   exact Measure.lintegral_bind hL.measurable.aemeasurable (hL.eq_bind ▸ hf)
 
+/-- Each level occupation measure `L a` is carried by the level set `{s | g s = a}`: `g s = a` for
+`L a`-almost every `s`. -/
+theorem ae_eq_level (hL : IsLevelOccupation g μ ν L) (a : β) : ∀ᵐ s ∂L a, g s = a :=
+  ae_iff.2 (hL.measure_ne_eq_zero a)
+
 /-- Disintegration formula for `F : β × α → ℝ≥0∞` whose restriction `s ↦ F (g s, s)` is
 `μ`-a.e. measurable: because each `L a` is carried by `{s | g s = a}`,
 `∫⁻ s, F (g s, s) ∂μ = ∫⁻ a, ∫⁻ s, F (a, s) ∂L a ∂ν`. -/
@@ -125,10 +131,7 @@ theorem lintegral_comp_eq_of_aemeasurable (hL : IsLevelOccupation g μ ν L)
     ∫⁻ s, F (g s, s) ∂μ = ∫⁻ a, ∫⁻ s, F (a, s) ∂L a ∂ν := by
   rw [hL.lintegral_eq hF]
   refine lintegral_congr fun a ↦ lintegral_congr_ae ?_
-  have hae : ∀ᵐ s ∂L a, g s = a := by
-    rw [ae_iff]
-    exact hL.measure_ne_eq_zero a
-  filter_upwards [hae] with s hs
+  filter_upwards [hL.ae_eq_level a] with s hs
   rw [hs]
 
 /-- Disintegration formula for joint measurable functions `F : β × α → ℝ≥0∞`: because each `L a`
@@ -156,43 +159,22 @@ theorem aemeasurable_apply (hL : IsLevelOccupation g μ ν L) {A : Set α}
 /-- Integrating `L a A` over `ν` recovers `μ A` for every `μ`-null-measurable set `A`. -/
 theorem measure_eq_lintegral_of_nullMeasurableSet (hL : IsLevelOccupation g μ ν L) {A : Set α}
     (hA : NullMeasurableSet A μ) :
-    μ A = ∫⁻ a, L a A ∂ν := by
-  obtain ⟨A', hA', hAA'⟩ := hA
-  rw [measure_congr hAA', hL.measure_eq_lintegral A' hA',
-    ← lintegral_congr_ae (hL.ae_apply_congr hAA')]
-
-/-- Integrating `L a A` over a `ν`-null-measurable set `B` of levels with `μ`-null-measurable
-preimage `g ⁻¹' B` gives `μ (A ∩ g ⁻¹' B)`. -/
-theorem setLIntegral_eq_of_nullMeasurableSet (hL : IsLevelOccupation g μ ν L)
-    {A : Set α} (hA : NullMeasurableSet A μ) {B : Set β} (hB : NullMeasurableSet B ν)
-    (hgB : NullMeasurableSet (g ⁻¹' B) μ) :
-    ∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B) := by
-  obtain ⟨A', hA', hAA'⟩ := hA
-  rw [lintegral_congr_ae (ae_restrict_of_ae (hL.ae_apply_congr hAA')),
-    measure_congr (hAA'.inter (by rfl : (g ⁻¹' B : Set α) =ᵐ[μ] g ⁻¹' B)),
-    ← lintegral_indicator_one₀ (hA'.nullMeasurableSet.inter hgB),
-    hL.lintegral_eq (measurable_one.aemeasurable.indicator₀
-      (hA'.nullMeasurableSet.inter hgB)),
-    ← lintegral_indicator₀ hB]
-  refine lintegral_congr fun a ↦ ?_
-  have hae : ∀ᵐ s ∂L a, g s = a := by rw [ae_iff]; exact hL.measure_ne_eq_zero a
-  by_cases ha : a ∈ B
-  · rw [indicator_of_mem ha, ← lintegral_indicator_one hA']
-    refine (lintegral_congr_ae ?_).symm
-    filter_upwards [hae] with s hs
-    by_cases hsA : s ∈ A' <;> simp [hsA, hs, ha]
-  · rw [indicator_of_notMem ha]
-    have h0 : (A' ∩ g ⁻¹' B).indicator (1 : α → ℝ≥0∞) =ᵐ[L a] 0 := by
-      filter_upwards [hae] with s hs
-      simp [hs, ha]
-    simp [lintegral_congr_ae h0]
+    μ A = ∫⁻ a, L a A ∂ν :=
+  hL.eq_bind ▸ Measure.bind_apply₀ (hL.eq_bind ▸ hA) hL.measurable.aemeasurable
 
 /-- Integrating `L a A` over a measurable set `B` of levels gives `μ (A ∩ g ⁻¹' B)`. -/
 theorem setLIntegral_eq (hL : IsLevelOccupation g μ ν L) (hg : AEMeasurable g μ)
     {A : Set α} (hA : NullMeasurableSet A μ) {B : Set β} (hB : MeasurableSet B) :
-    ∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B) :=
-  hL.setLIntegral_eq_of_nullMeasurableSet hA hB.nullMeasurableSet
-    (hg.nullMeasurableSet_preimage hB)
+    ∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B) := by
+  obtain ⟨A', hA', hAA'⟩ := hA
+  rw [lintegral_congr_ae (ae_restrict_of_ae (hL.ae_apply_congr hAA')),
+    measure_congr (hAA'.inter Filter.EventuallyEqSet.rfl),
+    ← Measure.restrict_apply hA',
+    ← lintegral_indicator_one hA',
+    TauCeti.setLIntegral_preimage_eq_of_disintegration
+      (fun _ hF ↦ hL.lintegral_comp_eq hg hF) hB (hg.nullMeasurableSet_preimage hB)
+      (measurable_one.indicator hA')]
+  simp_rw [lintegral_indicator_one hA']
 
 /-- If `μ A ≠ ⊤`, then `L a A < ⊤` for `ν`-almost every `a`. -/
 theorem ae_lt_top (hL : IsLevelOccupation g μ ν L) {A : Set α} (hμA : μ A ≠ ⊤) :
