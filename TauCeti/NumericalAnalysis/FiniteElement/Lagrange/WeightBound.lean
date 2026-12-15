@@ -15,6 +15,7 @@ import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
@@ -42,10 +43,10 @@ weight:
   node.
 
 The weight bound uses `g` itself as a test polynomial. Writing `ĝ = g ∘ F_K` and `M = max |ĝ|` on
-`S`, the reference estimate gives `M² ≤ C ∫_S ĝ²`, the cell map changes the `L²` norm by at most
-`‖J_K⁻¹‖ᵐ` because it is `‖J_K⁻¹‖`-antilipschitz, and reproduction gives `∫_F g² = g(a) / c ≤ M / c`
-for the measure `c μH[m]`. Hence `M ≤ C ‖J_K⁻¹‖ᵐ / c`, and `‖J_K⁻¹‖ ≲ h_K⁻¹` under shape
-regularity.
+`S`, the reference estimate gives `M² ≤ C ∫_S ĝ²`, the cell map changes `∫ ĝ²` (the squared `L²`
+norm) by at most `‖J_K⁻¹‖ᵐ` because it is `‖J_K⁻¹‖`-antilipschitz, and reproduction gives
+`∫_F g² = g(a) / c ≤ M / c` for the measure `c μH[m]`. Hence `M ≤ C ‖J_K⁻¹‖ᵐ / c`, and
+`‖J_K⁻¹‖ ≲ h_K⁻¹` under shape regularity.
 
 ## References
 
@@ -104,19 +105,15 @@ theorem exists_sq_le_mul_setIntegral_sq (S : Simplex ℝ (EuclideanSpace ℝ ι)
   have h₁ : |q x| ≤ ‖L ⟨q, hq⟩‖ := (L ⟨q, hq⟩).norm_coe_le_norm ⟨x, hx⟩
   have h₂ : ‖D ⟨q, hq⟩‖ ^ 2 = ∫ y in s, q y ^ 2 ∂μH[(m : ℝ)] := by
     -- `D` is defined by `MemLp.toLp`.
-    rw [show D ⟨q, hq⟩ = (hmem ⟨q, hq⟩).toLp q from rfl, Lp.norm_toLp,
-      (hmem ⟨q, hq⟩).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
-      ENNReal.toReal_ofReal (by positivity)]
-    simp only [ENNReal.toReal_ofNat, Real.norm_eq_abs, Real.rpow_two, sq_abs]
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (integral_nonneg fun y ↦ sq_nonneg (q y))]
-    norm_num
+    rw [show D ⟨q, hq⟩ = (hmem ⟨q, hq⟩).toLp q from rfl, (hmem ⟨q, hq⟩).norm_toLp_sq]
+    simp only [Real.norm_eq_abs, sq_abs]
   have h₃ := hC ⟨q, hq⟩ trivial
   calc q x ^ 2 = |q x| ^ 2 := (sq_abs _).symm
     _ ≤ (C * ‖D ⟨q, hq⟩‖) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (h₁.trans h₃) 2
     _ = C ^ 2 * ∫ y in s, q y ^ 2 ∂μH[(m : ℝ)] := by rw [mul_pow, h₂]
 
-/-- Composition with the cell map enlarges the `L²` norm for `m`-dimensional Hausdorff measure by
-at most `‖J_K⁻¹‖ᵐ`: `∫_s (g ∘ F_K)² ≤ ‖J_K⁻¹‖ᵐ ∫_{F_K(s)} g²`. -/
+/-- Composition with the cell map enlarges the squared `L²` norm for `m`-dimensional Hausdorff
+measure by at most `‖J_K⁻¹‖ᵐ`: `∫_s (g ∘ F_K)² ≤ ‖J_K⁻¹‖ᵐ ∫_{F_K(s)} g²`. -/
 private theorem setIntegral_sq_comp_cellMap_le {d : ℕ} (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
     (s : Set (EuclideanSpace ℝ (Fin d))) {g : EuclideanSpace ℝ (Fin d) → ℝ}
     (hT : MemLp g 2 (μH[(m : ℝ)].restrict (K.cellMap '' s))) :
@@ -229,40 +226,6 @@ theorem exists_abs_le_div_pow_of_forall_setIntegral_mul_eq
     _ ≤ C₀ * (c : ℝ)⁻¹ * (b / K.cellDiam) ^ m := by gcongr
     _ = C₀ * (c : ℝ)⁻¹ * b ^ m / K.cellDiam ^ m := by rw [div_pow, mul_div_assoc]
 
-/-- On a finite measure, a function bounded by `B` integrates against `w ∈ Lᵖ(ν)`, `1 ≤ p`, to at
-most `B ν(X)^(1 - 1/p) ‖w‖_{Lᵖ(ν)}`. -/
-private theorem abs_integral_mul_le_of_ae_abs_le {X : Type*} [MeasurableSpace X] {ν : Measure X}
-    [IsFiniteMeasure ν] {p : ℝ≥0∞} [Fact (1 ≤ p)] {g w : X → ℝ} {B : ℝ}
-    (hg : ∀ᵐ x ∂ν, |g x| ≤ B) (hw : MemLp w p ν) :
-    |∫ x, g x * w x ∂ν| ≤
-      B * (ν univ).toReal ^ (1 - (1 / p).toReal) * (eLpNorm w p ν).toReal := by
-  rcases eq_or_ne ν 0 with rfl | hν
-  · simp
-  have : (ae ν).NeBot := ae_neBot.2 hν
-  have hB : 0 ≤ B := (abs_nonneg _).trans hg.exists.choose_spec
-  have ht : (1 / p).toReal ≤ 1 := by
-    simpa using ENNReal.toReal_inv_sub_toReal_inv_le_one (Fact.out : 1 ≤ p) ⊤
-  have key : ‖∫ x, g x * w x ∂ν‖ₑ ≤
-      ENNReal.ofReal B * (eLpNorm w p ν * ν univ ^ (1 - (1 / p).toReal)) := calc
-    _ ≤ ∫⁻ x, ‖g x * w x‖ₑ ∂ν := eNorm_integral_le_lintegral_eNorm _
-    _ ≤ ∫⁻ x, ENNReal.ofReal B * ‖w x‖ₑ ∂ν := by
-        refine lintegral_mono_ae (hg.mono fun x hx ↦ ?_)
-        rw [eNorm_mul, ← ofReal_norm (g x), Real.norm_eq_abs]
-        gcongr
-    _ = ENNReal.ofReal B * eLpNorm w 1 ν := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hw.aestronglyMeasurable,
-          lintegral_const_mul'' _ hw.aestronglyMeasurable.eNorm]
-    _ ≤ _ := by
-        gcongr
-        simpa using eLpNorm_le_eLpNorm_mul_rpow_measure_univ (Fact.out : 1 ≤ p)
-          hw.aestronglyMeasurable
-  have := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (ENNReal.mul_ne_top hw.eLpNorm_ne_top
-      (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 ht) (measure_ne_top ν univ)))) key
-  rwa [toReal_eNorm, Real.norm_eq_abs, ENNReal.toReal_mul, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal hB, ← ENNReal.toReal_rpow, mul_comm (eLpNorm w p ν).toReal,
-    ← mul_assoc] at this
-
 /-- **Scaling of polynomial moments.** Fix an `m`-simplex `S` of `ℝᵈ`, a degree `k`, a scalar
 `c`, an exponent `1 ≤ p ≤ ∞` and `σ`. There is `C ≥ 0` such that for every `d`-simplex `K` of
 `ℝᵈ` with `h_K ≤ σ ρ_K` and every polynomial weight `g` of degree at most `k` reproducing evaluation
@@ -297,24 +260,34 @@ theorem exists_abs_setIntegral_mul_le (S : Simplex ℝ (EuclideanSpace ℝ (Fin 
     (S.isCompact_closedInterior.image K.cellMap.continuous_of_finiteDimensional).isClosed
       |>.measurableSet
   have hνT : ν univ ≤ ENNReal.ofReal (c * (d * h) ^ m * A) := by
-    rw [Measure.restrict_apply_univ, smul_apply, ENNReal.smul_def, smul_eq_mul,
-      ← ENNReal.ofReal_coe_nnreal, mul_assoc, ENNReal.ofReal_mul c.coe_nonneg,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal
-        (S.hausdorffMeasure_closedInterior_lt_top le_rfl).ne, ← Real.rpow_natCast]
-    gcongr
-    exact K.hausdorffMeasure_cellMap_image_le m.cast_nonneg _
+    have hA := (S.hausdorffMeasure_closedInterior_lt_top le_rfl).ne
+    calc ν univ = c * μH[(m : ℝ)] T := by simp [ν]
+      _ ≤ c * (ENNReal.ofReal ((d * h) ^ (m : ℝ)) * μH[(m : ℝ)] S.closedInterior) := by
+        gcongr
+        exact K.hausdorffMeasure_cellMap_image_le m.cast_nonneg _
+      _ = ENNReal.ofReal (c * (d * h) ^ m * A) := by
+        simp only [A, Real.rpow_natCast, mul_assoc, ENNReal.ofReal_mul c.coe_nonneg,
+          ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ (d * h) ^ m),
+          ENNReal.ofReal_toReal hA]
   have : IsFiniteMeasure ν := ⟨hνT.trans_lt ENNReal.ofReal_lt_top⟩
   -- `(h ^ m) ^ (1 - t) / h ^ m = h ^ (-m t)`.
   have hconst : C₁ / h ^ m * (c * (d * h) ^ m * A) ^ (1 - t) =
       C₁ * (c * d ^ m * A) ^ (1 - t) * h ^ (-(m * t)) := by
-    rw [mul_pow, show (c : ℝ) * (d ^ m * h ^ m) * A = c * d ^ m * A * h ^ m by ring,
-      Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast h m,
-      ← Real.rpow_mul hh.le, div_eq_mul_inv, ← Real.rpow_neg hh.le,
-      show -(m * t) = (m : ℝ) * (1 - t) + -m by ring, Real.rpow_add hh]
+    rw [show (c : ℝ) * (d * h) ^ m * A = c * d ^ m * A * h ^ (m : ℝ) by
+        rw [Real.rpow_natCast]; ring,
+      Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hh.le,
+      show -((m : ℝ) * t) = m * (1 - t) - m by ring, Real.rpow_sub hh, Real.rpow_natCast]
     ring
   -- Bound `|g|` on `T`, then compare `L¹(ν)` with `Lᵖ(ν)` on the finite measure `ν`.
-  refine (abs_integral_mul_le_of_ae_abs_le (B := C₁ / h ^ m)
-    ((ae_restrict_iff' hT).2 (ae_of_all _ fun x hx ↦ hW K hK ha hg hrep x hx)) hw).trans ?_
+  have hgw : ∀ᵐ x ∂ν, ‖g x * w x‖ ≤ C₁ / h ^ m * ‖hw.toLp w x‖ := by
+    filter_upwards [hw.coeFn_toLp,
+      (ae_restrict_iff' hT).2 (ae_of_all _ fun x hx ↦ hW K hK ha hg hrep x hx)] with x hx hgx
+    rw [hx, norm_mul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right hgx (norm_nonneg _)
+  have hint := Lp.norm_integral_le_of_ae_norm_le_mul (hw.toLp w) hgw
+  rw [Real.norm_eq_abs, Lp.norm_toLp, ← ENNReal.toReal_rpow,
+    show 1 / p.toReal = t by simp [t]] at hint
+  refine hint.trans ?_
   rw [← hconst]
   gcongr
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) hνT
@@ -357,23 +330,17 @@ theorem exists_abs_setIntegral_mul_facetTrace_le (hp : p ≠ ⊤) (k : ℕ) (σ 
     K.cellMap_image_closedInterior_faceOpposite j
   have hμ : (μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))) = c • μH[(n : ℝ)] :=
     Measure.euclideanHausdorffMeasure_def n
-  have hμ' : (μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] :
-      Measure (EuclideanSpace ℝ (Fin (n + 1)))) = μHE[n] := by simp
   set w := K.facetTrace finrank_euclideanSpace_fin hp j u
   have hw : MemLp w p ((c • μH[(n : ℝ)]).restrict
       (K.cellMap '' ((refSimplex (n + 1)).faceOpposite j).closedInterior)) := by
-    rw [hF, ← hμ, ← hμ']
-    exact Lp.memLp w
+    simpa only [hF, ← hμ, finrank_euclideanSpace_fin, Nat.add_sub_cancel] using Lp.memLp w
   have hm := hmoment j K hK (a := a) (g := g) (hF ▸ ha) hg
     (by simpa only [Nat.add_sub_cancel, hF, ← hμ] using hrep) hw
   simp only [Nat.add_sub_cancel, hF, ← hμ] at hm
-  have he : eLpNorm (w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p (μHE[n].restrict F) =
-      eLpNorm (w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p
-        ((μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] :
-          Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict F) :=
-    congrArg (fun ν : Measure (EuclideanSpace ℝ (Fin (n + 1))) ↦
-      eLpNorm (w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p (ν.restrict F)) hμ'.symm
-  rw [he, ← Lp.norm_def] at hm
+  have hnorm : (eLpNorm (w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p (μHE[n].restrict F)).toReal =
+      ‖w‖ := by
+    simp only [Lp.norm_def, finrank_euclideanSpace_fin, Nat.add_sub_cancel, F]
+  rw [hnorm] at hm
   have hCj : Cm j ≤ ∑ j, Cm j := Finset.single_le_sum (fun j _ ↦ hCm j) (Finset.mem_univ j)
   calc _ ≤ Cm j * h ^ (-(n * t)) * ‖w‖ := hm
     _ ≤ Cm j * h ^ (-(n * t)) * (Ct * h ^ (-t) * (‖W1p.value u‖ + h * ‖W1p.gradient u‖)) := by
@@ -446,18 +413,14 @@ theorem exists_abs_le_of_isScottZhangNodeFunctional (hp : p ≠ ⊤) (k : ℕ) (
   | facet i j ha _ g T hT hrep =>
     refine ⟨i, (M.cell i).closedInterior_faceOpposite_subset_closedInterior j ha, fun u ↦ ?_⟩
     set F := ((M.cell i).faceOpposite j).closedInterior
-    have hμ' : (μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] :
-        Measure (EuclideanSpace ℝ (Fin (n + 1)))) = μHE[n] := by simp
     -- The weight reproduces polynomial values at `a` on the facet.
     have hrep' (f) (hf : f ∈ polynomialsDegLE (Fin (n + 1)) k) :
         ∫ x in F, g.val x * f x ∂μHE[n] = f a := by
       obtain ⟨w, hw⟩ := exists_value_ae_eq_of_mem_polynomialsDegLE (p := p) (M.cell i) hf
       have htr := (M.cell i).facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j
         (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn hw
-      have htr' := (congrArg (fun ν : Measure (EuclideanSpace ℝ (Fin (n + 1))) ↦
-        ∀ᵐ x ∂ν.restrict F, ((M.cell i).facetTrace finrank_euclideanSpace_fin hp j w :
-          EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x = f x) hμ').mp htr
-      exact (integral_congr_ae (htr'.mono fun x hx ↦ by rw [hx])).trans
+      simp only [finrank_euclideanSpace_fin, Nat.add_sub_cancel] at htr
+      exact (integral_congr_ae (htr.mono fun x hx ↦ by rw [hx])).trans
         ((hT w).symm.trans (hrep ⟨f, hf⟩ w hw))
     rw [ContinuousLinearMap.comp_apply, hT]
     refine (hfacet _ (hM i) j ha g.property hrep' _).trans ?_
