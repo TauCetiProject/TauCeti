@@ -101,6 +101,12 @@ theorem dirichletEnergy_smul (c : ℝ) (f : V → ℝ) :
   simp only [dirichletEnergy_def, Pi.smul_apply, smul_eq_mul, mul_sum, ← mul_div_assoc]
   exact congrArg (· / 2) (sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring)
 
+/-- The energy sees only differences of a potential: adding a constant does not change it. -/
+@[simp]
+theorem dirichletEnergy_add_const (f : V → ℝ) (c : ℝ) :
+    N.dirichletEnergy (fun x => f x + c) = N.dirichletEnergy f := by
+  simp [dirichletEnergy_def]
+
 /-- A potential has zero energy exactly when it takes the same value at the two ends of every
 edge. -/
 theorem dirichletEnergy_eq_zero_iff :
