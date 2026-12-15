@@ -143,7 +143,7 @@ private theorem ofReal_sq_integral_abs_deriv_div_two_le (ha : 0 ≤ a) :
     simp only [Real.eNorm_eq_ofReal_abs]
   have hcs : (∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ) ^ 2 ≤
       (∫⁻ _ in Ioc 0 a, (1 : ℝ≥0∞)) * ∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ ^ 2 :=
-    sq_lintegral_le aemeasurable_const ((measurable_deriv g).eNorm.pow_const 2).aemeasurable
+    sq_lintegral_le aemeasurable_const (by fun_prop)
       (Eventually.of_forall fun x ↦ by rw [one_mul])
   rw [setLIntegral_const, Real.volume_Ioc, sub_zero, one_mul] at hcs
   calc ENNReal.ofReal ((∫ t in 0..a, |deriv g t|) ^ 2 / 2)
@@ -178,8 +178,8 @@ private theorem ae_abs_deriv_eq_of_eq
   have hfin : ∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ ^ 2 ≠ ⊤ := fun htop ↦ ENNReal.ofReal_ne_top <| by
     rwa [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (half_pos ha)).ne'] at heq
   set H := ∫ t in 0..a, |deriv g t|
-  have hmeas : AEMeasurable (fun x ↦ ‖deriv g x‖ₑ ^ 2) (volume.restrict (Ioc 0 a)) :=
-    ((measurable_deriv g).eNorm.pow_const 2).aemeasurable
+  have hmeas : AEMeasurable (fun x ↦ ‖deriv g x‖ₑ ^ 2) (volume.restrict (Ioc 0 a)) := by
+    fun_prop
   have hsq (x : ℝ) : (‖deriv g x‖ₑ ^ 2).toReal = |deriv g x| ^ 2 := by
     rw [ENNReal.toReal_pow, toReal_eNorm, Real.norm_eq_abs]
   have hu2 : IntegrableOn (fun x ↦ |deriv g x| ^ 2) (Ioc 0 a) :=
@@ -238,11 +238,12 @@ private theorem exists_abs_eq_mul_of_opial_half_eq (hg : AbsolutelyContinuousOnI
   -- Equality in the first step: `|g g'| = H |g'|` a.e., so `|g| = k x` a.e., then everywhere.
   have hmeas : AEMeasurable (fun x ↦ ENNReal.ofReal ((∫ t in 0..x, |deriv g t|) * |deriv g x|))
       (volume.restrict (Ioc 0 a)) := by
-    refine (((measurable_id'.const_mul k).mul
-      (continuous_abs.measurable.comp (measurable_deriv g))).ennreal_ofReal
-      |>.aemeasurable).congr ?_
+    have hlin : AEMeasurable (fun x ↦ ENNReal.ofReal (k * x * |deriv g x|))
+        (volume.restrict (Ioc 0 a)) := by
+      fun_prop
+    refine hlin.congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    simp only [Pi.mul_apply, Function.comp_apply, hH x (Ioc_subset_Icc_self hx)]
+    rw [hH x (Ioc_subset_Icc_self hx)]
   have hae := ae_eq_of_ae_le_of_lintegral_le ((ae_restrict_mem measurableSet_Ioc).mono
     fun x hx ↦ enorm_mul_deriv_le hg hg0 (Ioc_subset_Icc_self hx)) (heq ▸ hRtop) hmeas
     (by rw [lintegral_ofReal_integral_mul_abs_deriv ha.le hg.intervalIntegrable_deriv, hMR, heq])
@@ -314,6 +315,14 @@ private theorem absolutelyContinuousOnInterval_sub_half
     · exact mem_uIcc.2 (.inr ⟨by linarith, by linarith⟩)
   simpa [Function.comp_def, neg_one_mul, neg_add_eq_sub] using this
 
+/- A function absolutely continuous on `[0, h]` is absolutely continuous on `[0, h / 2]`. -/
+private theorem absolutelyContinuousOnInterval_half (hf : AbsolutelyContinuousOnInterval f 0 h) :
+    AbsolutelyContinuousOnInterval f 0 (h / 2) :=
+  hf.mono (uIcc_subset_uIcc left_mem_uIcc <| by
+    rcases le_total 0 h with hh | hh
+    · exact mem_uIcc.2 (.inl ⟨by linarith, by linarith⟩)
+    · exact mem_uIcc.2 (.inr ⟨by linarith, by linarith⟩))
+
 /- Both sides of Opial's inequality on `(0, h]` are the sums of the two sides of `opial_half` on
 `(0, h / 2]` for `f` and for its reflection `y ↦ f (h - y)`. -/
 private theorem opial_split :
@@ -351,12 +360,9 @@ private theorem opial_split :
 theorem opial (hf : AbsolutelyContinuousOnInterval f 0 h) (hf0 : f 0 = 0) (hfh : f h = 0) :
     ∫⁻ x in Ioc 0 h, ‖f x * deriv f x‖ₑ ≤
       ENNReal.ofReal (h / 4) * ∫⁻ x in Ioc 0 h, ‖deriv f x‖ₑ ^ 2 := by
-  rcases le_or_gt h 0 with hh | hh
-  · simp [Ioc_eq_empty (not_lt.2 hh)]
   obtain ⟨hL, hR⟩ := opial_split (f := f)
   rw [hL, hR]
-  exact add_le_add (opial_half (hf.mono (uIcc_subset_uIcc left_mem_uIcc
-    (by rw [uIcc_of_le hh.le]; exact ⟨by linarith, by linarith⟩))) hf0)
+  exact add_le_add (opial_half (absolutelyContinuousOnInterval_half hf) hf0)
     (opial_half (absolutelyContinuousOnInterval_sub_half hf) (by simpa using hfh))
 
 /-- **The equality case of Opial's inequality.** If `f` is absolutely continuous on `[0, h]` and
@@ -371,8 +377,7 @@ theorem opial_eq_iff (hf : AbsolutelyContinuousOnInterval f 0 h) (hf0 : f 0 = 0)
   · refine iff_of_true (by simp [Ioc_eq_empty (not_lt.2 hh)]) ⟨0, fun x hx ↦ ?_⟩
     rw [le_antisymm (hx.2.trans hh) hx.1, hf0, zero_mul]
   have hh2 : 0 < h / 2 := by positivity
-  have hl : AbsolutelyContinuousOnInterval f 0 (h / 2) := hf.mono (uIcc_subset_uIcc
-    left_mem_uIcc (by rw [uIcc_of_le hh.le]; exact ⟨hh2.le, by linarith⟩))
+  have hl := absolutelyContinuousOnInterval_half hf
   have hr := absolutelyContinuousOnInterval_sub_half hf
   have hr0 : f (h - 0) = 0 := by simpa using hfh
   obtain ⟨hL, hR⟩ := opial_split (f := f)
