@@ -473,6 +473,21 @@ def toRowFinite (ν : ContinuationCocycle mP mQ) :
 theorem toRowFinite_ν (ν : ContinuationCocycle mP mQ) (x : P) (y : Q) :
     ν.toRowFinite.ν x y = ν.ν x y := (rfl)
 
+section Coefficients
+
+variable {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+
+/-- The coefficient map of the row-finite form of a continuation cocycle on finite sets is its
+continuation map, read on finitely supported coefficient vectors. -/
+@[simp]
+theorem coefficientMap_toRowFinite (ν : ContinuationCocycle mP mQ) (u : P →₀ M) :
+    ν.toRowFinite.coefficientMap u =
+      (Finsupp.linearEquivFunOnFinite R M Q).symm (continuationMap R M ν.ν u) :=
+  (Finsupp.linearEquivFunOnFinite R M Q).eq_symm_apply.mpr
+    (ν.toRowFinite.linearEquivFunOnFinite_coefficientMap u)
+
+end Coefficients
+
 end ContinuationCocycle
 
 end TauCeti
