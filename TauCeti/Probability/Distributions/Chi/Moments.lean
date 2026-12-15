@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Chi.Basic
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Moments of chi laws
@@ -174,20 +175,11 @@ theorem integral_id_chiMeasure_lt (hk : 0 < k) (hs : 0 < s) :
   set m := ∫ x, x ∂chiMeasure k s
   have hLp : MemLp id 2 (chiMeasure k s) :=
     (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 (integrable_pow_chiMeasure k s 2)
-  -- A vanishing variance would make the law the Dirac mass at `m`, which has an atom.
-  have hvar : 0 < variance id (chiMeasure k s) := by
-    refine (variance_nonneg id _).lt_of_ne fun h ↦ ?_
-    have hae : ∀ᵐ x ∂chiMeasure k s, x = m := by
-      have h0 : evariance id (chiMeasure k s) = 0 := by
-        rw [← hLp.ofReal_variance_eq, ← h, ENNReal.ofReal_zero]
-      exact (evariance_eq_zero_iff aemeasurable_id).1 h0
-    have hsing : chiMeasure k s {m} = 0 := by
-      rw [chiMeasure_eq_withDensity hk]
-      exact measure_singleton m
-    have huniv : chiMeasure k s univ = 0 :=
-      measure_mono_null (fun x _ ↦ em (x = m)) (measure_union_null hsing
-        (ae_iff.1 hae))
-    simp at huniv
+  -- The chi law has a density, so it has no atoms and hence positive variance.
+  have hvar : 0 < variance id (chiMeasure k s) :=
+    variance_pos_of_forall_measure_preimage_singleton_eq_zero hLp fun x ↦ by
+      rw [preimage_id, chiMeasure_eq_withDensity hk]
+      exact measure_singleton x
   rw [variance_eq_sub hLp] at hvar
   simp only [Pi.pow_apply, id_eq, integral_sq_chiMeasure hk.le hs] at hvar
   rw [← sqrt_sq hs.le, ← sqrt_mul (sq_nonneg s)]

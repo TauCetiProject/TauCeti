@@ -24,8 +24,9 @@ at zero.
 The squared radius has the corresponding chi-squared law, also in dimension zero, so the second
 moment of a standard Gaussian vector is the dimension. Its mean radius is the chi mean
 `a(k) = √2 Γ((k + 1) / 2) / Γ(k / 2)` for `k` the dimension, which for `k ≥ 1` lies strictly
-between `√(k - 1)` and `√k`; in every dimension it is at least `√k - 1`. These are the bounds
-through which the chi mean enters Gaussian widths and Gordon's comparison inequalities.
+between `√(k - 1)` and `√k` (Martinsson–Tropp (8.3); the lower bound follows from Foucart–Rauhut's
+`a(k) ≥ k / √(k + 1)`, Proposition 8.1(b)); in every dimension it is at least `√k - 1`. These are
+the bounds through which the chi mean enters Gaussian widths and Gordon's comparison inequalities.
 
 For independent centered real Gaussians with common positive variance, the Euclidean norm has
 scale equal to the square root of that variance. Dimensions one, two, and three give the
@@ -43,6 +44,10 @@ The proofs reuse `map_sum_sq_pi_gaussianReal` and Mathlib's orthonormal-basis re
 
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Univariate Distributions*, vol. 1,
   second edition, Wiley, 1994, chapter 18.
+* S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
+  2013: Proposition 8.1(b), (8.1), p. 202.
+* P.-G. Martinsson and J. A. Tropp, Randomized numerical linear algebra: foundations and
+  algorithms, *Acta Numerica* 29 (2020), (8.3), p. 449.
 -/
 
 public section

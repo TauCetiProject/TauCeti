@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 import TauCeti.Probability.Moments.SubGaussian.Maximum
 
@@ -109,14 +110,12 @@ theorem gaussianWidth_le_mul_sqrt_two_log_card (K : Finset E) {R : ℝ} (hR : �
   have hR₀ : 0 ≤ R := (norm_nonneg _).trans (hR _ hK.choose_spec)
   -- Each coordinate `⟪g, u⟫` is sub-Gaussian with variance proxy `R²`.
   set c : ℝ≥0 := ⟨R ^ 2, sq_nonneg R⟩
-  have hc : (c : ℝ) = R ^ 2 := rfl
+  have hc : (c : ℝ) = R ^ 2 := NNReal.coe_mk _ _
   have hsub : ∀ u ∈ K, HasSubgaussianMGF (fun g : E ↦ ⟪g, u⟫) c (stdGaussian E) := fun u hu ↦ by
-    have h := HasLaw.hasSubgaussianMGF (μ := stdGaussian E) (X := fun g : E ↦ ⟪g, u⟫)
-      ⟨by fun_prop, map_inner_stdGaussian u⟩
-    refine ⟨h.integrable_exp_mul, fun t ↦ (h.mgf_le t).trans (Real.exp_le_exp.2 ?_)⟩
-    have hu' : ‖u‖ ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg u) (hR u hu) 2
-    rw [NNReal.coe_pow, coe_nnNorm, hc]
-    gcongr
+    refine (HasLaw.hasSubgaussianMGF (μ := stdGaussian E) (X := fun g : E ↦ ⟪g, u⟫)
+      ⟨by fun_prop, map_inner_stdGaussian u⟩).mono ?_
+    rw [← NNReal.coe_le_coe, NNReal.coe_pow, coe_nnNorm, hc]
+    exact pow_le_pow_left₀ (norm_nonneg u) (hR u hu) 2
   have hsup : ∀ g : E, ⨆ u : (K : Set E), ⟪g, (u : E)⟫ = K.sup' hK fun u ↦ ⟪g, u⟫ := fun g ↦ by
     rw [Finset.sup'_eq_csSup_image, Set.image_eq_range, sSup_range]
   simp_rw [gaussianWidth_def, hsup]
