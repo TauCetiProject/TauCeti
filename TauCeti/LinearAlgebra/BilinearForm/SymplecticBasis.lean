@@ -194,6 +194,15 @@ section Determinant
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
+/-- The first half of a symplectic basis is isotropic. Its pairings with the second
+half vanish off the diagonal and are units on the diagonal. -/
+theorem coordinate_pairings_of_toMatrix_eq_J {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {b : Basis (ι ⊕ ι) R M} {ω : BilinForm R M} (hb : ω.toMatrix b = Matrix.J ι R) :
+    (∀ i j, ω (b (.inl i)) (b (.inl j)) = 0) ∧
+    (∀ i j, i ≠ j → ω (b (.inl i)) (b (.inr j)) = 0) ∧
+    ∀ i, IsUnit (ω (b (.inl i)) (b (.inr i))) := by
+  simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply]
+
 /-- If a finite basis puts `B` in standard symplectic form `Matrix.J`, then `B` is
 nondegenerate. -/
 theorem nondegenerate_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]

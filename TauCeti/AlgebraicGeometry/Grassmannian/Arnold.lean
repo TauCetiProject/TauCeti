@@ -64,11 +64,13 @@ theorem iSup_preimage_opensRange_chartι_piecewise_eq_top {e f : Fin d → M}
     (e := v ∘ e) (f := v ∘ f) p.property (by simp)
     (by intro i j; simp [hv, he]) (by intro i j hij; simp [hv, hef i j hij])
     (by intro i; simpa [hv] using ((hpair i).map (algebraMap R K)).ne_zero)
+  have hp : toSchemeHom p.val =
+      Z.fromSpecResidueField x ≫ (schemeIsotropicLocus d B).subschemeι :=
+    toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply (A := K) B
+      ⟨Z.fromSpecResidueField x, hφ.symm⟩
   have hpx : toSchemeHom p.val (default : Spec (.of K)) =
       (schemeIsotropicLocus d B).subschemeι x := by
-    rw [show toSchemeHom p.val = _ from
-      toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply (A := K) B
-        ⟨Z.fromSpecResidueField x, hφ.symm⟩]
+    rw [hp]
     exact congrArg (schemeIsotropicLocus d B).subschemeι (Z.fromSpecResidueField_apply x _)
   refine ⟨I, ?_⟩
   rw [Scheme.Hom.mem_preimage, ← hpx, toSchemeHom_apply_mem_opensRange_chartι_iff,
@@ -106,11 +108,13 @@ theorem exists_section_mem_chartι_piecewise_of_toMatrix_eq_J
   refine ⟨s.val, s.property.trans (Spec.map_id _), fun I ↦ eq_top_iff.mpr fun x _ ↦ ?_⟩
   let v := I.piecewise (b ∘ Sum.inl) (b ∘ Sum.inr)
   let g := (chartHomEquiv R v R).symm ⟨N, chartBasisEquiv_symm_neg_one_mem_chart_piecewise b I⟩
-  have hg := toSchemeHom_chartHomEquiv v g
-  rw [show (chartHomEquiv R v R g).val = N by simp [g]] at hg
-  rw [Scheme.Hom.mem_preimage, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
-    show s.val ≫ (schemeIsotropicLocus d B).subschemeι = toSchemeHom N from
-      schemeIsotropicLocusHomEquiv_apply_comp_subschemeι B _, hg, Scheme.Hom.comp_apply]
+  have hs : s.val ≫ (schemeIsotropicLocus d B).subschemeι = toSchemeHom N :=
+    schemeIsotropicLocusHomEquiv_apply_comp_subschemeι B _
+  have hg : toSchemeHom N = Spec.map (CommRingCat.ofHom (g : ChartAlgebra R v →+* R)) ≫
+      chartι R v := by
+    simpa only [g, Equiv.apply_symm_apply] using toSchemeHom_chartHomEquiv v g
+  rw [Scheme.Hom.mem_preimage, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, hs, hg,
+    Scheme.Hom.comp_apply]
   exact ⟨_, rfl⟩
 
 end Module.Grassmannian

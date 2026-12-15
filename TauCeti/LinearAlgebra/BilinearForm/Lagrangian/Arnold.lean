@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-public import Mathlib.LinearAlgebra.Matrix.BilinearForm
-public import Mathlib.LinearAlgebra.SymplecticGroup
+public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
-import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
 # Arnold charts for Lagrangians
@@ -61,11 +58,15 @@ theorem exists_linearIndependent_mkQ_piecewise {K V : Type*} [CommRing K] [NoZer
     by_cases hj : j ∈ I <;> simp [v, hj, he, hef i j hij]
   -- Pairing against x descends to the quotient. It vanishes on the selected e's,
   -- hence on the entire first family.
-  let φ := W.liftQ (B.flip x) (fun y hy ↦ hW hx y hy)
+  have hk : W ≤ LinearMap.ker (B.flip x) := fun y hy ↦
+    LinearMap.mem_ker.mpr ((LinearMap.flip_apply B y x).trans (mem_orthogonal_iff.mp (hW hx) y hy))
+  let φ := W.liftQ (B.flip x) hk
+  have hφ (y : V) : φ (W.mkQ y) = B y x :=
+    (W.liftQ_apply (B.flip x) (h := hk) y).trans (LinearMap.flip_apply B y x)
   have hker : span K ((W.mkQ ∘ e) '' I) ≤ LinearMap.ker φ := by
     rw [span_le]
     rintro _ ⟨i, hi, rfl⟩
-    change B (e i) x = 0
+    rw [SetLike.mem_coe, LinearMap.mem_ker, Function.comp_apply, hφ]
     dsimp only [x]
     rw [map_sum]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
@@ -77,7 +78,7 @@ theorem exists_linearIndependent_mkQ_piecewise {K V : Type*} [CommRing K] [NoZer
     obtain ⟨a, ha, ha'⟩ := hspan i hi'
     have hz : B (e i) x = 0 := by
       have haz := LinearMap.mem_ker.mp (hker ha')
-      rw [map_smul, smul_eq_mul] at haz
+      rw [map_smul, smul_eq_mul, Function.comp_apply, hφ] at haz
       exact (mul_eq_zero.mp haz).resolve_left ha
     dsimp only [x] at hz
     rw [map_sum, Finset.sum_eq_single_of_mem i hi] at hz
@@ -91,16 +92,6 @@ theorem exists_linearIndependent_mkQ_piecewise {K V : Type*} [CommRing K] [NoZer
     · exact Finset.sum_congr rfl fun j hj ↦ by simp [(Finset.mem_filter.mp hj).2]
     · exact fun j hj hj' ↦ by simp [hg j hj (by simpa [hj] using hj')]
   · exact hg i hi hi'
-
-/-- The two halves of a symplectic basis satisfy the pairing conditions for coordinate
-selection over every residue field. -/
-theorem coordinate_pairings_of_toMatrix_eq_J {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) R M}
-    {ω : LinearMap.BilinForm R M} (hb : ω.toMatrix b = Matrix.J ι R) :
-    (∀ i j, ω (b (.inl i)) (b (.inl j)) = 0) ∧
-    (∀ i j, i ≠ j → ω (b (.inl i)) (b (.inr j)) = 0) ∧
-    ∀ i, IsUnit (ω (b (.inl i)) (b (.inr i))) := by
-  simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply]
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
   {B : LinearMap.BilinForm K V} {W : Submodule K V} {e f : ι → V}

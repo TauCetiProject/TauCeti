@@ -25,16 +25,6 @@ namespace Module.Grassmannian
 variable {R M A : Type*} [CommRing R] [AddCommGroup M] [Module R M] [CommRing A] [Algebra R A]
   {d : ℕ} (b : Basis (Fin d ⊕ Fin d) R M)
 
-/-- At the matrix `-1` the graph vectors are the sums of paired basis vectors. -/
-theorem chartGraphVector_neg_one (i : Fin d) :
-    chartGraphVector b (-1 : Matrix (Fin d) (Fin d) A) i =
-      (1 : A) ⊗ₜ[R] b (.inl i) + (1 : A) ⊗ₜ[R] b (.inr i) := by
-  rw [chartGraphVector_def, Finset.sum_eq_single_of_mem i (Finset.mem_univ _)]
-  · rw [Matrix.neg_apply, Matrix.one_apply_eq]
-    rw [neg_one_smul A ((1 : A) ⊗ₜ[R] b (.inr i)), sub_neg_eq_add]
-  · intro j _ hj
-    simp [Ne.symm hj]
-
 open Classical in
 /-- The diagonal lies in the chart at every choice of one basis vector per pair. This
 holds after any extension of scalars. -/
