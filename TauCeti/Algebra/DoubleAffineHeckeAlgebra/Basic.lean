@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.Algebra.RingQuot
 import Mathlib.GroupTheory.FreeGroup.Basic
@@ -17,13 +17,13 @@ import TauCeti.Algebra.Group.Units.Basic
 `TauCeti.DoubleAffineHeckeAlgebra k q t n` has `n + 1` Laurent generators, `n` finite
 Hecke generators and a rotation `π`. The Laurent generators have no determinant constraint.
 We use the GL version of the double affine relations (cf. I. G. Macdonald, *Affine Hecke
-Algebras and Orthogonal Polynomials*, §§3.4–3.5, 4.7), with finite generators of eigenvalues
-`t, -1` and rotation taking the last coordinate to `q⁻¹` times the first.
+Algebras and Orthogonal Polynomials*, §§3.4–3.5, 4.7). The finite generators satisfy
+`(Tᵢ - t)(Tᵢ + 1) = 0`, and rotation takes the last coordinate to `q⁻¹` times the first.
 
-The algebra represents `CyclicData`: to construct a representation it suffices to give units
-satisfying the displayed relations. As in `TauCeti.TypeAHeckeAlgebra.lift` we descend maps
-through `RingQuot`, but start from the group algebra of a free group so that all letters
-are invertible before imposing relations. In particular `hom_ext` needs no inverse letters.
+Use `DoubleAffineHeckeAlgebra.lift` to extend a `CyclicData` family of units satisfying the
+relations to an algebra map. This construction follows `TauCeti.TypeAHeckeAlgebra.lift`.
+To prove two maps equal, use `DoubleAffineHeckeAlgebra.hom_ext` to check just `X`, `T` and `π`;
+their inverses need not be checked separately.
 -/
 
 public section
@@ -122,11 +122,21 @@ namespace DoubleAffineHeckeAlgebra
 
 variable {k q t n} {A : Type*} [Semiring A] [Algebra k A]
 
+/-- The quadratic relation expresses the inverse Hecke generator in terms of `T` and scalars. -/
+@[simp]
+theorem CyclicData.val_inv_T {B : Type*} [Ring B] [Algebra k B]
+    (d : CyclicData k B q t n) (i : Fin n) :
+    ↑(d.T i)⁻¹ = algebraMap k B (↑t⁻¹ : k) * (↑(d.T i) - algebraMap k B ((t : k) - 1)) := by
+  apply Units.inv_eq_of_mul_eq_one_left
+  rw [mul_assoc, sub_mul, d.quadratic, add_sub_cancel_left, ← map_mul, t.inv_mul, map_one]
+
 private def image (F : Words k n →ₐ[k] A) (a : Letter n) : Aˣ :=
-  (F.toMonoidHom.comp (MonoidAlgebra.of k _)).toHomUnits (FreeGroup.of a)
+  ((F : Words k n →* A).comp (MonoidAlgebra.of k _)).toHomUnits (FreeGroup.of a)
 
 private theorem val_image (F : Words k n →ₐ[k] A) (a : Letter n) :
-    (image F a : A) = F (letter k a) := (rfl)
+    (image F a : A) = F (letter k a) := by
+  simp only [image, MonoidHom.coe_toHomUnits, MonoidHom.comp_apply, AlgHom.coe_toMonoidHom,
+    letter]
 
 private def ofRel (F : Words k n →ₐ[k] A) (h : ∀ ⦃x y⦄, Rel k q t n x y → F x = F y) :
     CyclicData k A q t n where
@@ -167,6 +177,31 @@ variable (q t n) in
 def generators : CyclicData k (DoubleAffineHeckeAlgebra k q t n) q t n :=
   ofRel (RingQuot.mkAlgHom k (Rel k q t n)) (fun _ _ h ↦ RingQuot.mkAlgHom_rel k h)
 
+variable (d : CyclicData k A q t n)
+
+private def assign : Letter n → Aˣ
+  | .X i => d.X i
+  | .T i => d.T i
+  | .rot => d.π
+
+private theorem assign_ofRel (F : Words k n →ₐ[k] A)
+    (h : ∀ ⦃x y⦄, Rel k q t n x y → F x = F y) (a : Letter n) :
+    assign (ofRel F h) a = image F a := by
+  cases a <;> rfl
+
+private theorem val_generator (a : Letter n) :
+    (assign (generators q t n) a : DoubleAffineHeckeAlgebra k q t n) =
+      RingQuot.mkAlgHom k (Rel k q t n) (letter k a) := by
+  exact (congrArg Units.val (assign_ofRel (RingQuot.mkAlgHom k (Rel k q t n))
+    (fun _ _ h ↦ RingQuot.mkAlgHom_rel k h) a)).trans (val_image _ a)
+
+private theorem words_ext {F G : Words k n →ₐ[k] A}
+    (h : ∀ a, F (letter k a) = G (letter k a)) : F = G := by
+  apply (MonoidAlgebra.lift k A _).symm.injective
+  apply FreeGroup.ext_hom
+  intro a
+  simpa only [MonoidAlgebra.lift_symm_apply, letter, MonoidAlgebra.of_apply] using h a
+
 /-- Algebra maps out of the double affine Hecke algebra are determined by the images of
 the Laurent coordinates, the finite Hecke generators and the rotation. -/
 @[ext high]
@@ -175,19 +210,60 @@ theorem hom_ext {F G : DoubleAffineHeckeAlgebra k q t n →ₐ[k] A}
     (hT : ∀ i, F ((generators q t n).T i) = G ((generators q t n).T i))
     (hπ : F (generators q t n).π = G (generators q t n).π) : F = G := by
   apply RingQuot.ringQuot_ext' k F G
-  apply (MonoidAlgebra.lift k A _).symm.injective
-  apply FreeGroup.ext_hom
-  rintro (i | i | _)
-  · exact hX i
-  · exact hT i
-  · exact hπ
+  apply words_ext
+  intro a
+  -- `erw` sees through the algebra's definition as a `RingQuot`.
+  erw [AlgHom.comp_apply, AlgHom.comp_apply, ← val_generator]
+  cases a with
+  | X i => exact hX i
+  | T i => exact hT i
+  | rot => exact hπ
 
-variable (d : CyclicData k A q t n)
+/-- The values of the Laurent coordinates, Hecke generators, rotation and their inverses. -/
+def CyclicData.generatorSet : Set A :=
+  {x | ∃ u ∈ Set.range d.X ∪ Set.range d.T ∪ {d.π}, x = ↑u ∨ x = ↑u⁻¹}
 
-private def assign : Letter n → Aˣ
-  | .X i => d.X i
-  | .T i => d.T i
-  | .rot => d.π
+/-- Membership records a generator and a choice of its value or its inverse value. -/
+@[simp]
+theorem CyclicData.mem_generatorSet_iff {x : A} : x ∈ d.generatorSet ↔
+    ∃ u ∈ Set.range d.X ∪ Set.range d.T ∪ {d.π}, x = ↑u ∨ x = ↑u⁻¹ := (Iff.rfl)
+
+/-- The canonical units and their inverses generate the double affine Hecke algebra.
+Use `Algebra.adjoin_induction` with this equality to reason about arbitrary elements. -/
+theorem adjoin_generatorSet : Algebra.adjoin k (generators q t n).generatorSet = ⊤ := by
+  let p : Words k n →ₐ[k] DoubleAffineHeckeAlgebra k q t n := RingQuot.mkAlgHom k (Rel k q t n)
+  let f := ((p : Words k n →* DoubleAffineHeckeAlgebra k q t n).comp
+    (MonoidAlgebra.of k _)).toHomUnits
+  have hf (a : Letter n) : f (FreeGroup.of a) ∈ Set.range (generators q t n).X ∪
+      Set.range (generators q t n).T ∪ {(generators q t n).π} := by
+    have ha : f (FreeGroup.of a) = assign (generators q t n) a := by
+      apply Units.ext
+      exact (val_image p a).trans (val_generator a).symm
+    rw [ha]
+    cases a with
+    | X i => exact Or.inl (Or.inl ⟨i, rfl⟩)
+    | T i => exact Or.inl (Or.inr ⟨i, rfl⟩)
+    | rot => exact Or.inr rfl
+  have hp : Function.Surjective p := RingQuot.mkAlgHom_surjective k (Rel k q t n)
+  refine Algebra.eq_top_iff.mpr fun x ↦ ?_
+  obtain ⟨w, rfl⟩ := hp x
+  induction w using MonoidAlgebra.induction_on with
+  | add x y hx hy => rw [map_add]; exact add_mem hx hy
+  | smul r x hx => rw [map_smul]; exact Subalgebra.smul_mem _ hx r
+  | of g =>
+    have hval (w) : ↑(f w) = p (MonoidAlgebra.of k _ w) := by
+      simp only [f, MonoidHom.coe_toHomUnits, MonoidHom.comp_apply, AlgHom.coe_toMonoidHom]
+    rw [← hval]
+    induction g with
+    | one => rw [map_one, Units.val_one]; exact one_mem _
+    | of a =>
+      apply Algebra.subset_adjoin
+      exact (CyclicData.mem_generatorSet_iff _).mpr ⟨_, hf a, Or.inl rfl⟩
+    | inv_of a _ =>
+      rw [map_inv]
+      apply Algebra.subset_adjoin
+      exact (CyclicData.mem_generatorSet_iff _).mpr ⟨_, hf a, Or.inr rfl⟩
+    | mul x y hx hy => rw [map_mul, Units.val_mul]; exact mul_mem hx hy
 
 private def eval : Words k n →ₐ[k] A :=
   MonoidAlgebra.lift k A _ ((Units.coeHom A).comp (FreeGroup.lift (assign d)))
@@ -198,38 +274,44 @@ private theorem eval_letter (a : Letter n) : eval d (letter k a) = assign d a :=
 
 private theorem eval_rel ⦃x y : Words k n⦄ (h : Rel k q t n x y) : eval d x = eval d y := by
   cases h <;> simp only [map_mul, map_add, map_pow, AlgHom.commutes, eval_letter, assign]
-  case commute_X i j => exact congrArg Units.val (d.commute_X i j).eq
+  case commute_X i j => simpa only [Units.val_mul] using congrArg Units.val (d.commute_X i j).eq
   case quadratic i => exact d.quadratic i
-  case braid i j h => exact congrArg Units.val (d.braid i j h)
-  case distant i j h => exact congrArg Units.val (d.distant i j h).eq
+  case braid i j h => simpa only [Units.val_mul] using congrArg Units.val (d.braid i j h)
+  case distant i j h => simpa only [Units.val_mul] using congrArg Units.val (d.distant i j h).eq
   case cross i => exact d.cross i
-  case cross_distant i j h h' => exact congrArg Units.val (d.cross_distant i j h h').eq
-  case cyclic_X i => exact congrArg Units.val (d.cyclic_X i)
+  case cross_distant i j h h' =>
+    simpa only [Units.val_mul] using congrArg Units.val (d.cross_distant i j h h').eq
+  case cyclic_X i => simpa only [Units.val_mul] using congrArg Units.val (d.cyclic_X i)
   case wrap_X => exact d.wrap_X
-  case cyclic_T i j h => exact congrArg Units.val (d.cyclic_T i j h)
-  case wrap_T i j h h' => exact congrArg Units.val (d.wrap_T i j h h')
+  case cyclic_T i j h => simpa only [Units.val_mul] using congrArg Units.val (d.cyclic_T i j h)
+  case wrap_T i j h h' =>
+    simpa only [Units.val_mul, Units.val_pow_eq_pow_val] using
+      congrArg Units.val (d.wrap_T i j h h')
 
-private theorem lift_letter (a : Letter n) :
-    RingQuot.liftAlgHom k ⟨eval d, eval_rel d⟩
-      (RingQuot.mkAlgHom k (Rel k q t n) (letter k a)) = assign d a :=
-  (RingQuot.liftAlgHom_mkAlgHom_apply k _ _ _).trans (eval_letter d a)
+private def evalEquiv : CyclicData k A q t n ≃
+    { F : Words k n →ₐ[k] A // ∀ ⦃x y⦄, Rel k q t n x y → F x = F y } where
+  toFun d := ⟨eval d, eval_rel d⟩
+  invFun F := ofRel F.val F.property
+  left_inv d := by
+    have h (a : Letter n) : assign (ofRel (eval d) (eval_rel d)) a = assign d a := by
+      apply Units.ext
+      rw [assign_ofRel, val_image, eval_letter]
+    exact CyclicData.ext (funext fun i ↦ h (.X i)) (funext fun i ↦ h (.T i)) (h .rot)
+  right_inv F := by
+    apply Subtype.ext
+    apply words_ext
+    intro a
+    rw [eval_letter, assign_ofRel, val_image]
 
 /-- The universal property of the cyclic presentation: a choice of units satisfying the
 relations extends uniquely to an algebra map. The inverse reads off the generator images. -/
-def lift : CyclicData k A q t n ≃ (DoubleAffineHeckeAlgebra k q t n →ₐ[k] A) where
-  toFun d := RingQuot.liftAlgHom k ⟨eval d, eval_rel d⟩
-  invFun F := ofRel (F.comp (RingQuot.mkAlgHom k (Rel k q t n)))
-    (fun _ _ h ↦ congrArg F (RingQuot.mkAlgHom_rel k h))
-  left_inv d := by
-    apply CyclicData.ext
-    · exact funext fun i ↦ Units.ext (lift_letter d (.X i))
-    · exact funext fun i ↦ Units.ext (lift_letter d (.T i))
-    · exact Units.ext (lift_letter d .rot)
-  right_inv F := by
-    apply hom_ext
-    · exact fun i ↦ lift_letter _ (.X i)
-    · exact fun i ↦ lift_letter _ (.T i)
-    · exact lift_letter _ .rot
+def lift : CyclicData k A q t n ≃ (DoubleAffineHeckeAlgebra k q t n →ₐ[k] A) :=
+  evalEquiv.trans (RingQuot.liftAlgHom k)
+
+private theorem lift_letter (a : Letter n) :
+    lift d (assign (generators q t n) a) = assign d a := by
+  rw [val_generator]
+  exact (RingQuot.liftAlgHom_mkAlgHom_apply k (eval d) (eval_rel d) _).trans (eval_letter d a)
 
 /-- The extension takes each Laurent coordinate to the specified unit. -/
 @[simp]
@@ -246,21 +328,40 @@ theorem lift_T (i : Fin n) : lift d ((generators q t n).T i) = d.T i :=
 theorem lift_π : lift d (generators q t n).π = d.π :=
   lift_letter d .rot
 
+/-- The extension preserves all integral powers of a Laurent coordinate. -/
+@[simp]
+theorem lift_zpow_X (i : Fin (n + 1)) (m : ℤ) :
+    lift d (↑((generators q t n).X i ^ m)) = ↑(d.X i ^ m) :=
+  Units.map_val_zpow (lift_X d i) m
+
+/-- The extension preserves all integral powers of a Hecke generator. Simplify before
+negative powers introduce inverse generators in the source. -/
+@[simp↓]
+theorem lift_zpow_T (i : Fin n) (m : ℤ) :
+    lift d (↑((generators q t n).T i ^ m)) = ↑(d.T i ^ m) :=
+  Units.map_val_zpow (lift_T d i) m
+
+/-- The extension preserves all integral powers of the rotation. -/
+@[simp]
+theorem lift_zpow_π (m : ℤ) : lift d (↑((generators q t n).π ^ m)) = ↑(d.π ^ m) :=
+  Units.map_val_zpow (lift_π d) m
+
 /-- The extension preserves inverse Laurent coordinates. -/
 @[simp]
 theorem lift_inv_X (i : Fin (n + 1)) :
     lift d (↑((generators q t n).X i)⁻¹) = ↑(d.X i)⁻¹ := by
-  simpa only [zpow_neg_one] using Units.map_val_zpow (lift_X d i) (-1)
+  simpa only [zpow_neg_one] using lift_zpow_X d i (-1)
 
-/-- The extension preserves inverse Hecke generators. -/
-@[simp]
+/-- The extension preserves inverse Hecke generators. Simplify before `CyclicData.val_inv_T`
+expands the inverse in the source, since the target need only be a semiring. -/
+@[simp↓]
 theorem lift_inv_T (i : Fin n) : lift d (↑((generators q t n).T i)⁻¹) = ↑(d.T i)⁻¹ := by
-  simpa only [zpow_neg_one] using Units.map_val_zpow (lift_T d i) (-1)
+  simpa only [zpow_neg_one] using lift_zpow_T d i (-1)
 
 /-- The extension preserves the inverse rotation. -/
 @[simp]
 theorem lift_inv_π : lift d (↑(generators q t n).π⁻¹) = ↑d.π⁻¹ := by
-  simpa only [zpow_neg_one] using Units.map_val_zpow (lift_π d) (-1)
+  simpa only [zpow_neg_one] using lift_zpow_π d (-1)
 
 /-- Extending the canonical generators gives the identity. -/
 @[simp]
@@ -275,19 +376,28 @@ theorem lift_symm_id : lift.symm (AlgHom.id k (DoubleAffineHeckeAlgebra k q t n)
 
 variable (F : DoubleAffineHeckeAlgebra k q t n →ₐ[k] A)
 
+private theorem lift_symm_assign (a : Letter n) :
+    assign (lift.symm F) a = Units.map F.toMonoidHom (assign (generators q t n) a) := by
+  apply Units.ext
+  rw [Units.coe_map, ← lift_letter, Equiv.apply_symm_apply, RingHom.coe_toMonoidHom,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
 /-- The Laurent coordinates associated to an algebra map. -/
 @[simp]
 theorem lift_symm_X (i : Fin (n + 1)) :
-    (lift.symm F).X i = Units.map F.toMonoidHom ((generators q t n).X i) := (rfl)
+    (lift.symm F).X i = Units.map F.toMonoidHom ((generators q t n).X i) :=
+  lift_symm_assign F (.X i)
 
 /-- The Hecke generators associated to an algebra map. -/
 @[simp]
 theorem lift_symm_T (i : Fin n) :
-    (lift.symm F).T i = Units.map F.toMonoidHom ((generators q t n).T i) := (rfl)
+    (lift.symm F).T i = Units.map F.toMonoidHom ((generators q t n).T i) :=
+  lift_symm_assign F (.T i)
 
 /-- The rotation associated to an algebra map. -/
 @[simp]
-theorem lift_symm_π : (lift.symm F).π = Units.map F.toMonoidHom (generators q t n).π := (rfl)
+theorem lift_symm_π : (lift.symm F).π = Units.map F.toMonoidHom (generators q t n).π :=
+  lift_symm_assign F .rot
 
 end DoubleAffineHeckeAlgebra
 
