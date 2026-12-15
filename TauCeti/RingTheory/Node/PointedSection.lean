@@ -347,6 +347,18 @@ theorem sectionCoord_relation :
   simp [sectionMatrix_def, Matrix.det_fin_two] at h
   linear_combination h
 
+/-- Multiplying an element of the section ideal by `b = u + s + γt` gives a multiple of
+`d = v - t`. -/
+theorem coordY_sub_dvd_mul_sectionIdeal (j : sectionIdeal γ δ s t) :
+    coordY γ δ s t - algebraMap A _ t ∣
+      (coordX γ δ s t + algebraMap A _ s + algebraMap A _ γ * algebraMap A _ t) *
+        (j : PointedNodeRing γ δ s t) := by
+  obtain ⟨x, y, hj⟩ := Ideal.mem_span_pair.mp j.property
+  rw [← hj, mul_comm, add_mul, mul_assoc,
+    eq_neg_of_add_eq_zero_left (sectionCoord_relation γ δ s t)]
+  exact dvd_add (dvd_mul_of_dvd_right (dvd_neg.mpr (dvd_mul_right ..)) _)
+    (dvd_mul_of_dvd_left (dvd_mul_left ..) _)
+
 /-- On the pointed node ring the node-section factorization becomes `Φ * Ψ = 0`. -/
 theorem sectionMatrix_mul_adjugate :
     sectionMatrix γ δ s t * (sectionMatrix γ δ s t).adjugate = 0 := by

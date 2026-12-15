@@ -53,13 +53,6 @@ local notation "d" => (coordY γ δ s t - algebraMap A R t)
 local notation "cJ" => (Subtype.mk c (coordX_sub_mem_sectionIdeal γ δ s t) : J)
 local notation "dJ" => (Subtype.mk d (coordY_sub_mem_sectionIdeal γ δ s t) : J)
 
-/-- Multiplying an element of the section ideal by `b` gives a multiple of `d`. -/
-theorem coordY_sub_dvd_mul_sectionIdeal (j : J) : d ∣ b * (j : R) := by
-  obtain ⟨z, rfl⟩ := sectionIdealPresentation_surjective γ δ s t j
-  refine ⟨-(a * z 0 + b * z 1), ?_⟩
-  rw [coe_sectionIdealPresentation]
-  linear_combination z 0 * sectionCoord_relation γ δ s t
-
 /-- Knudsen's second generator of `Hom_R(J,R)`, multiplication by `b/d` on `J`. -/
 def sectionDualGenerator : Module.Dual R J :=
   LinearMap.codRestrictOfInjective (b • (J).subtype) (LinearMap.mulLeft R d)
