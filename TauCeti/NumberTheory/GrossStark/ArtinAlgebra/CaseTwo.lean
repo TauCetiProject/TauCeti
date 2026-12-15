@@ -15,7 +15,9 @@ import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.Noetherian.Nilpotent
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.MvPolynomial.Monomial.Quadratic
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Data.Finsupp.Order
 import TauCeti.Data.Fintype.Powerset
 import TauCeti.RingTheory.LocalRing.NilMaximalIdeal
 import TauCeti.RingTheory.MvPolynomial.Quotient.CoordinateBasis
@@ -743,11 +745,6 @@ private lemma coordOf_add_single_eq_zero [NeZero s] {m : Option (Option ι) →�
 /-! The coordinates of every multiple of a defining relation vanish. -/
 
 omit [Fintype ι] in
-private lemma X_mul_X (o o' : Option (Option ι)) :
-    X o * X o' = monomial (Finsupp.single o 1 + Finsupp.single o' 1) (1 : R) := by
-  rw [X, X, monomial_mul_monomial, mul_one]
-
-omit [Fintype ι] in
 private lemma monomial_epsExp (J : Finset ι) :
     monomial (epsExp J) (1 : R) = ∏ i ∈ J, X (some (some i)) := by
   rw [epsExp, monomial_sum_one]
@@ -815,8 +812,8 @@ private lemma coordOf_monomial_mul_relation [Nonempty ι] [NeZero s] (hw : IsUni
       coordOf_eq_zero_of_lt R a w (by simp; omega), smul_zero]
   · rw [X_pow_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
       coordOf_eq_zero_of_lt R a w (by simp; omega), smul_zero]
-  · simp only [mul_sub, X_mul_X, monomial_mul_monomial, map_sub, constr_basisMonomials_monomial,
-      mul_one]
+  · simp only [mul_sub, X_mul_X_eq_monomial, monomial_mul_monomial, map_sub,
+      constr_basisMonomials_monomial, mul_one]
     rw [coordOf_y_mul_sub, sub_self]
   · simp only [X_pow_eq_monomial, C_mul_monomial, mul_sub, monomial_mul_monomial, map_sub,
       constr_basisMonomials_monomial, one_mul, mul_one]
@@ -828,10 +825,10 @@ private lemma coordOf_monomial_mul_relation [Nonempty ι] [NeZero s] (hw : IsUni
     rw [X_pow_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
       coordOf_of_two_le R a w (i := i) (by simp), smul_zero]
   · dsimp only
-    rw [X_mul_X, monomial_mul_monomial, constr_basisMonomials_monomial,
+    rw [X_mul_X_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
       coordOf_of_ne_zero R a w (i := i) (by simp) (Or.inl (by simp)), smul_zero]
   · dsimp only
-    rw [X_mul_X, monomial_mul_monomial, constr_basisMonomials_monomial,
+    rw [X_mul_X_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
       coordOf_of_ne_zero R a w (i := i) (by simp) (Or.inr (by simp)), smul_zero]
 
 /-! Every monomial reduces to the combination of basis vectors given by its coordinates. -/
@@ -886,31 +883,19 @@ private lemma mk_monomial_epsExp (J : Finset ι) :
     mk R ι s a w (monomial (epsExp J) 1) = ∏ i ∈ J, eps R ι s a w i := by
   simp [monomial_epsExp]
 
-omit [Fintype ι] in
-/-- A monomial containing both a variable `o ≠ ε_i` and `ε_i` is divisible by `o ε_i`. -/
-private lemma single_add_single_le {m : Option (Option ι) →₀ ℕ} {o : Option (Option ι)} {i : ι}
-    (ho : m o ≠ 0) (hi : m (some (some i)) ≠ 0) (hne : o ≠ some (some i)) :
-    Finsupp.single o 1 + Finsupp.single (some (some i)) 1 ≤ m := by
-  intro o'
-  rcases eq_or_ne o' o with rfl | h₁
-  · rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne]
-    omega
-  · rw [Finsupp.add_apply, Finsupp.single_eq_of_ne h₁]
-    rcases eq_or_ne o' (some (some i)) with rfl | h₂
-    · rw [Finsupp.single_eq_same]
-      omega
-    · rw [Finsupp.single_eq_of_ne h₂]
-      exact Nat.zero_le _
-
 /-- A monomial containing some `ε_i` together with `π` or `y` is killed by the relations. -/
 private lemma mk_monomial_eq_zero_of_ne_zero {m : Option (Option ι) →₀ ℕ} {i : ι}
     (hi : m (some (some i)) ≠ 0) (h : m none ≠ 0 ∨ m (some none) ≠ 0) :
     mk R ι s a w (monomial m 1) = 0 := by
   rcases h with h | h
-  · refine map_monomial_eq_zero_of_le (mk R ι s a w) (single_add_single_le h hi (by simp)) ?_
-    rw [← X_mul_X, map_mul, mk_X_none, mk_X_some_some, pi_mul_eps]
-  · refine map_monomial_eq_zero_of_le (mk R ι s a w) (single_add_single_le h hi (by simp)) ?_
-    rw [← X_mul_X, map_mul, mk_X_some_none, mk_X_some_some, y_mul_eps]
+  · refine map_monomial_eq_zero_of_le (mk R ι s a w)
+      ((Finsupp.single_one_add_single_one_le_iff (by simp)).2
+        ⟨Finsupp.mem_support_iff.mpr h, Finsupp.mem_support_iff.mpr hi⟩) ?_
+    rw [← X_mul_X_eq_monomial, map_mul, mk_X_none, mk_X_some_some, pi_mul_eps]
+  · refine map_monomial_eq_zero_of_le (mk R ι s a w)
+      ((Finsupp.single_one_add_single_one_le_iff (by simp)).2
+        ⟨Finsupp.mem_support_iff.mpr h, Finsupp.mem_support_iff.mpr hi⟩) ?_
+    rw [← X_mul_X_eq_monomial, map_mul, mk_X_some_none, mk_X_some_some, y_mul_eps]
 
 /-- Every monomial reduces to the linear combination of basis vectors given by its
 coordinates. -/
