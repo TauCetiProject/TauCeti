@@ -53,6 +53,8 @@ Dieudonné frame they are the displays of `ℚ_p/ℤ_p` and of `μ_{p^∞}`.
   windows over the frame.
 * `TauCeti.DisplayFrame.Display.Hom`: morphisms of displays, and the category of displays.
 * `TauCeti.DisplayFrame.Display.forget`: the forgetful functor to normal pairs.
+* `TauCeti.DisplayFrame.Display.isoMk`: an isomorphism of displays from an isomorphism of normal
+  pairs commuting with `Ψ`.
 
 ## Main results
 
@@ -445,6 +447,28 @@ instance : (forget F).ReflectsIsomorphisms where
     have hfg' := congrArg NormalPair.Hom.toLinearMap hfg
     simp only [NormalPair.id_toLinearMap, forget_map] at hgf' hfg'
     exact ⟨f.inv g hgf' hfg', hom_ext hgf', hom_ext hfg'⟩
+
+/-- The isomorphism of displays given by an isomorphism `e` of the underlying normal pairs with
+`e ∘ Ψ = Ψ' ∘ τ(e)`. -/
+def isoMk (e : D.toNormalPair ≅ D'.toNormalPair)
+    (he : e.hom.toLinearMap ∘ₗ D.tildeEquiv.toLinearMap =
+      D'.tildeEquiv.toLinearMap ∘ₗ Tilde.map F e.hom.toLinearMap e.hom.le_comap) :
+    D ≅ D' where
+  hom := ⟨e.hom, he⟩
+  inv := Hom.inv ⟨e.hom, he⟩ e.inv (congrArg NormalPair.Hom.toLinearMap e.hom_inv_id)
+    (congrArg NormalPair.Hom.toLinearMap e.inv_hom_id)
+  hom_inv_id := hom_ext (congrArg NormalPair.Hom.toLinearMap e.hom_inv_id)
+  inv_hom_id := hom_ext (congrArg NormalPair.Hom.toLinearMap e.inv_hom_id)
+
+@[simp]
+theorem isoMk_hom_toLinearMap (e : D.toNormalPair ≅ D'.toNormalPair) (he) :
+    (isoMk e he).hom.toLinearMap = e.hom.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem isoMk_inv_toLinearMap (e : D.toNormalPair ≅ D'.toNormalPair) (he) :
+    (isoMk e he).inv.toLinearMap = e.inv.toLinearMap :=
+  (rfl)
 
 end Display
 
