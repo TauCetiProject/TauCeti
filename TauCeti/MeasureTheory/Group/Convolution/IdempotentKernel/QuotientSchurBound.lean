@@ -8,14 +8,13 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import Mathlib.Analysis.InnerProductSpace.Defs
-import Mathlib.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.SchurBound
 
 /-!
@@ -65,20 +64,12 @@ namespace TauCeti
 
 namespace IsIdempotentKernel
 
-/-- A bounded `ν`-integrable function is in `L²(ν)`. -/
-private theorem memLp_two_of_bound {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
-    {ν : Measure α} {f : α → E} (hf : Integrable f ν) {D : ℝ} (hD : ∀ y, ‖f y‖ ≤ D) :
-    MemLp f 2 ν :=
-  (memLp_two_iff_integrable_sq_norm hf.1).2 <| by
-    simpa only [sq] using hf.norm.mul_bdd hf.1.norm
-      (Eventually.of_forall fun y => by simpa only [norm_norm] using hD y)
-
 variable {G H E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
   [μ.IsMulLeftInvariant] [μ.IsInvInvariant] [SFinite μ]
   [Group H] [MeasurableSpace H] [MeasurableInv H] [MulAction H G] [MeasurableSMul₂ H G]
-  [IsScalarTower H G G] {ρ : Measure H} [SFinite ρ] [ρ.IsInvInvariant] [SMulInvariantMeasure H G μ]
-  [HasOrbitCutoff ρ G] [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+  [IsScalarTower H G G] {ρ : Measure H} [SFinite ρ] [ρ.IsInvInvariant] [HasOrbitCutoff ρ G]
+  [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
   {c : H → ℂ} {F : G → E} {ψ x : G → ℂ}
 
 omit [SecondCountableTopology G] [μ.IsInvInvariant] [SFinite μ] in
@@ -94,8 +85,11 @@ private theorem continuous_of_eq_integral_mul [IsLocallyFiniteMeasure μ]
     (continuous_smul.comp ((DomMulAct.continuous_mk.comp continuous_inv).prodMk
       (continuous_const (y := he.toL1)))) (continuous_const (y := kL))).congr fun g => ?_
   have h_ae : (fun u => (DomMulAct.mk g⁻¹ • he.toL1) u • kL u) =ᵐ[μ]
-      fun u => e (g⁻¹ * u) • k u :=
-    (AEEqFun.coeFn_mk ..).smul (MemLp.coeFn_toLp _)
+      fun u => e (g⁻¹ * u) • k u := by
+    refine EventuallyEq.smul ?_ (MemLp.coeFn_toLp _)
+    filter_upwards [DomMulAct.smul_Lp_ae_eq (DomMulAct.mk g⁻¹) he.toL1,
+      (measurePreserving_mul_left μ g⁻¹).quasiMeasurePreserving.ae he.coeFn_toL1] with u hu₁ hu₂
+    rw [hu₁, Equiv.symm_apply_apply, smul_eq_mul, hu₂]
   simp only [Function.uncurry_apply_pair, Function.comp_apply,
     ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.lsmul_apply]
   rw [integral_congr_ae h_ae, hR g, ← integral_mul_left_eq_self _ g]
@@ -103,19 +97,19 @@ private theorem continuous_of_eq_integral_mul [IsLocallyFiniteMeasure μ]
 
 variable (hc : ∀ h, ‖c h‖ = 1) (hF : StronglyMeasurable F)
   (hFν : Integrable F (ρ.cutoffMeasure μ)) (hFc : ∀ (h : H) y, F (h • y) = c h • F y)
-omit [SecondCountableTopology G] [SFinite μ] in
-/-- A left and inversion invariant measure is right invariant. -/
-private theorem isMulRightInvariant : μ.IsMulRightInvariant := by
-  rw [← μ.inv_eq_self]
-  infer_instance
+omit [SecondCountableTopology G] [μ.IsInvInvariant] [SFinite μ] [MeasurableSpace H]
+  [MeasurableInv H] [MeasurableSMul₂ H G] in
+/-- `H` acts by left multiplication by `h • 1`, so a left invariant `μ` is `H`-invariant. -/
+private theorem smulInvariantMeasure : SMulInvariantMeasure H G μ :=
+  ⟨fun h s _ => by simpa only [smul_one_mul] using measure_preimage_mul μ (h • (1 : G)) s⟩
 
-attribute [local instance] isMulRightInvariant
+attribute [local instance] Measure.isMulRightInvariant_of_isInvInvariant smulInvariantMeasure
 
 include hc hF hFν hFc
 
-/-- The pairing in `L²(ν)` of a bounded `h` with `y ↦ (F ⋆ x) (y * b)` is
-`∫ a, x a⁻¹ * ⟪h, F (· * b * a)⟫`, by Fubini's theorem: right translation preserves the law of
-`‖F‖` under `ν`. -/
+/-- The function `y ↦ (F ⋆ x) (y * b)` is `ν`-integrable, and its `L^∞(ν)`–`L¹(ν)` pairing with a
+bounded `h` is `∫ a, x a⁻¹ * ⟪h, F (· * b * a)⟫`, by Fubini's theorem: right translation
+preserves the law of `‖F‖` under `ν`. -/
 private theorem integral_inner_integral_smul (hx : Integrable x μ) {h : G → E}
     (hh : AEStronglyMeasurable h (ρ.cutoffMeasure μ)) {D : ℝ} (hD : ∀ y, ‖h y‖ ≤ D) (b : G) :
     Integrable (fun y => ∫ a, x a⁻¹ • F (y * b * a) ∂μ) (ρ.cutoffMeasure μ) ∧
@@ -204,8 +198,7 @@ theorem integral_cutoffMeasure_inner_mul_right_eq (hψ : IsIdempotentKernel ψ �
       ((hF.comp_measurable measurable_snd).inner
         (hF.comp_measurable (measurable_snd.mul measurable_fst)))) hkb hR
   have he1 : e 1 = ψ 1 := by
-    change conj (ψ 1) = ψ 1
-    rw [← hψ.ofReal_norm_apply_one, Complex.conj_ofReal]
+    simpa only [e, inv_one] using (hψ.apply_inv 1).symm
   have hk1 : k 1 = ((∫ y, ‖F y‖ ^ 2 ∂ρ.cutoffMeasure μ : ℝ) : ℂ) := by
     rw [← integral_complex_ofReal]
     simp [hk, inner_self_eq_norm_sq_to_K]
@@ -243,9 +236,11 @@ private theorem exists_memLp_inner_eq (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
   obtain ⟨D, hD⟩ : ∃ D, ∀ y, ‖Φ y‖ ≤ D := ⟨_, fun y => norm_integral_le_of_norm_le
     (hz.norm.mul_const _) (Eventually.of_forall fun b => by
       rw [norm_smul]; exact mul_le_mul_of_nonneg_left (hΨb (y * b)) (norm_nonneg _))⟩
-  have hΦ2 : MemLp Φ 2 (ρ.cutoffMeasure μ) := memLp_two_of_bound (by simpa only [mul_one, inv_inv]
-    using (integral_inner_integral_smul hc hΨm hΨν hΨc hz.comp_inv aestronglyMeasurable_const
-      h0 1).1) hD
+  have hΦν : Integrable Φ (ρ.cutoffMeasure μ) := by
+    simpa only [mul_one, inv_inv] using (integral_inner_integral_smul hc hΨm hΨν hΨc hz.comp_inv
+      aestronglyMeasurable_const h0 1).1
+  have hΦ2 : MemLp Φ 2 (ρ.cutoffMeasure μ) := (memLp_one_iff_integrable.2 hΦν).of_le_of_le
+    (memLp_top_of_bound hΦν.1 D (ae_of_all _ hD)) one_ne_zero one_le_two le_top
   refine ⟨hΦ2, ?_⟩
   have h2 := (integral_inner_integral_smul hc hΨm hΨν hΨc hz.comp_inv
     hΦ2.aestronglyMeasurable hD 1).2
@@ -277,7 +272,9 @@ theorem lintegral_cutoffMeasure_eNorm_sq_le (hψ : IsIdempotentKernel ψ μ) {C 
     (integrable_norm_iff (hF.comp_measurable (measurable_mul_const b)).aestronglyMeasurable).1
       ((identDistrib_cutoffMeasure_mul_right b (F := fun y => ‖F y‖) hF.norm.measurable
         fun h y => by rw [hFc, norm_smul, hc, one_mul]).integrable_iff.2 hFν.norm)
-  have hw0 (a : G) : MemLp (fun y => F (y * a)) 2 ν := memLp_two_of_bound (hFr a) fun y => hFb _
+  have hw0 (a : G) : MemLp (fun y => F (y * a)) 2 ν :=
+    (memLp_one_iff_integrable.2 (hFr a)).of_le_of_le
+      (memLp_top_of_bound (hFr a).1 C (ae_of_all _ fun y => hFb _)) one_ne_zero one_le_two le_top
   set w : G → Lp E 2 ν := fun a => (hw0 a).toLp _
   have hw (a b : G) : ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / ψ 1 * ((∫ y, ‖F y‖ ^ 2 ∂ν : ℝ) : ℂ) :=
     (L2.toLp_inner_of_ae_eq (hw0 a) (hw0 b).coeFn_toLp).trans
@@ -300,7 +297,8 @@ theorem lintegral_cutoffMeasure_eNorm_sq_le (hψ : IsIdempotentKernel ψ μ) {C 
       gcongr
     _ ≤ _ := hψ.eNorm_integral_smul_sq_le hx hxψ hw z
     _ = _ := by
-      rw [h1, ← (memLp_two_of_bound hFν hFb).ofReal_integral_norm_sq_eq_lintegral_enorm,
+      rw [h1, ← (by simpa only [mul_one] using hw0 1 : MemLp F 2 ν
+          ).ofReal_integral_norm_sq_eq_lintegral_enorm,
         ← ENNReal.ofReal_mul (by positivity),
         ← ENNReal.ofReal_mul (by positivity)]
       congr 2

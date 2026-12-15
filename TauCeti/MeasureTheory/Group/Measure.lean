@@ -85,6 +85,8 @@ compact.
   `Measure.isMulRightInvariant_comap_subtype`, `Measure.isAddRightInvariant_comap_subtype`: the
   instances for the pullback of an invariant measure to a subgroup, without measurability
   hypotheses on the subgroup.
+* `Measure.isMulRightInvariant_of_isInvInvariant`, `Measure.isAddRightInvariant_of_isNegInvariant`:
+  a left- and inversion-invariant measure is right-invariant.
 * `Measure.isMulRightInvariant_map`, `Measure.isAddRightInvariant_map`: the push-forward of a
   right-invariant measure along a surjective measurable homomorphism is right-invariant.
 * `Subgroup.measure_eq_inv_index`, `AddSubgroup.measure_eq_inv_index`: a left-invariant
@@ -306,6 +308,16 @@ theorem isMulRightInvariant_map {G H : Type*} [Mul G] [MeasurableSpace G] [Measu
   have hfg : (· * f g) ∘ f = f ∘ (· * g) := funext fun x ↦ (map_mul f x g).symm
   rw [map_map (measurable_mul_const _) hf, hfg, ← map_map hf (measurable_mul_const g),
     map_mul_right_eq_self]
+
+/-- **A left- and inversion-invariant measure is right-invariant**, as `μ = μ.inv` and the
+inversion of a left-invariant measure is right-invariant. Not an instance: register it locally. -/
+@[to_additive /-- **A left- and negation-invariant measure is right-invariant**, as
+`μ = μ.neg` and the negation of a left-invariant measure is right-invariant. -/]
+theorem isMulRightInvariant_of_isInvInvariant {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] [MeasurableInv G] (μ : Measure G) [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] : μ.IsMulRightInvariant := by
+  rw [← μ.inv_eq_self]
+  infer_instance
 
 /-- **The product volume of left-invariant measure spaces is left-invariant**: the `volume`
 form of Mathlib's `Measure.prod.instIsMulLeftInvariant`, which instance search does not find
