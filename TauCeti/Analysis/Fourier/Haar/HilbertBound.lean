@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.PrincipalValue
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Convolution.LogarithmicAverage
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -39,6 +40,11 @@ open scoped ENNReal NNReal Convolution Topology FourierTransform
 
 namespace TauCeti
 
+private theorem measurable_petermichl_scale_kernel :
+    Measurable (fun z : ℝ × ℝ ↦ petermichlCorrelation (z.2 / z.1) / z.1 ^ 2) :=
+  (continuous_petermichlCorrelation.measurable.comp
+    (measurable_snd.div measurable_fst)).div (measurable_fst.pow_const 2)
+
 section Real
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -54,10 +60,7 @@ private theorem integrable_petermichl_scale_pair {a b : ℝ} (ha : 0 < a)
   have hg : Integrable g := hgn.integrable_indicator measurableSet_Icc
   have hdom := (integrable_const ((3 / 4 : ℝ) / a ^ 2)
     (μ := volume.restrict (Ioc a b))).mul_prod hg
-  have hm : Measurable (fun z : ℝ × ℝ ↦ petermichlCorrelation (z.2 / z.1) / z.1 ^ 2) :=
-    (continuous_petermichlCorrelation.measurable.comp
-      (measurable_snd.div measurable_fst)).div (measurable_fst.pow_const 2)
-  apply hdom.mono' (hm.aestronglyMeasurable.smul
+  apply hdom.mono' (measurable_petermichl_scale_kernel.aestronglyMeasurable.smul
     (hf.comp_sub_left x).aestronglyMeasurable.comp_snd)
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae
     (ae_restrict_mem measurableSet_Ioc)] with z hz
@@ -108,10 +111,6 @@ theorem convolutionExistsAt_integral_dilate_petermichlCorrelation {a b : ℝ}
       f x (lsmul ℝ ℝ) volume := by
   have hi :=
     (integrable_petermichl_scale_pair (b := b) ha (fun y ↦ (hf y).norm) x).integral_prod_right
-  have hm : StronglyMeasurable (fun z : ℝ × ℝ ↦
-      petermichlCorrelation (z.2 / z.1) / z.1 ^ 2) :=
-    ((continuous_petermichlCorrelation.measurable.comp
-      (measurable_snd.div measurable_fst)).div (measurable_fst.pow_const 2)).stronglyMeasurable
   have hn : ConvolutionExistsAt
       (fun y ↦ ‖∫ r in a..b, petermichlCorrelation (y / r) / r ^ 2‖)
       (fun y ↦ ‖f y‖) x (mul ℝ ℝ) volume := by
@@ -120,7 +119,8 @@ theorem convolutionExistsAt_integral_dilate_petermichlCorrelation {a b : ℝ}
       abs_of_nonneg (norm_nonneg _), smul_eq_mul, integral_mul_const, abs_mul] using hi.norm
   apply hn.of_norm (lsmul ℝ ℝ) _ hf.aestronglyMeasurable
   simpa only [intervalIntegral.integral_of_le hab] using
-    (hm.integral_prod_left' (μ := volume.restrict (Ioc a b))).aestronglyMeasurable
+    (measurable_petermichl_scale_kernel.stronglyMeasurable.integral_prod_left'
+      (μ := volume.restrict (Ioc a b))).aestronglyMeasurable
 
 omit [CompleteSpace X] in
 private theorem petermichl_annular_correction {a b : ℝ} (ha : 0 < a)
@@ -181,29 +181,7 @@ theorem tendsto_integral_inv_smul_convolution_petermichlCorrelation_fourierInv
       ((fun y ↦ r⁻¹ * petermichlCorrelation (r⁻¹ * y)) ⋆[lsmul ℝ ℝ] 𝓕⁻ a) x)
       (𝓝[>] 0 ×ˢ atTop) (𝓝 (-(Real.pi / 8) •
         𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ) x)) := by
-  have hv : Tendsto (fun r ↦ ⨍ y in Metric.ball x r, ‖𝓕⁻ a y - 𝓕⁻ a x‖)
-      (𝓝[>] 0) (𝓝 0) := by
-    apply Metric.tendsto_nhds.mpr
-    intro ε hε
-    obtain ⟨δ, hδ, hcont⟩ := Metric.continuousAt_iff.mp
-      ha.continuous_fourierInv.continuousAt (ε / 2) (half_pos hε)
-    filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
-    rw [dist_zero_right, setAverage_eq, norm_smul]
-    have hb := norm_setIntegral_le_of_norm_le_const (μ := volume)
-      (s := Metric.ball x r) (f := fun y ↦ ‖𝓕⁻ a y - 𝓕⁻ a x‖) (C := ε / 2) (by finiteness)
-      (fun y hy ↦ by simpa only [norm_norm, dist_eq_norm]
-        using (hcont ((Metric.mem_ball.mp hy).trans hr.2)).le)
-    calc
-      _ ≤ ‖(volume.real (Metric.ball x r))⁻¹‖ *
-          ((ε / 2) * volume.real (Metric.ball x r)) := mul_le_mul_of_nonneg_left hb (norm_nonneg _)
-      _ = ε / 2 := by
-        have hμ : volume.real (Metric.ball x r) ≠ 0 := by
-          have hr' : 0 < 2 * r := mul_pos (by norm_num) hr.1
-          rw [measureReal_def, Real.volume_ball, ENNReal.toReal_ofReal hr'.le]
-          exact hr'.ne'
-        rw [norm_inv, Real.norm_of_nonneg (by positivity)]
-        field_simp
-      _ < ε := half_lt_self hε
+  have hv := ha.continuous_fourierInv.continuousAt.tendsto_setAverage_ball_norm_sub (x := x) volume
   have hx := tendsto_convolution_integral_dilate_petermichlCorrelation_add hp hp_top hap hv
   have hH := ((tendstoUniformly_integral_hilbertKernel_fourierInv ha).tendsto_at x).const_smul
     (Real.pi / 8)
@@ -283,23 +261,23 @@ theorem fourierMultiplierBound_hilbert_of_petermichl_dyadic_sum_le
   have hb := eLpNorm_hilbert_fourierInv_le_of_petermichl_dyadic_sum_le hp hC ha hap
   rw [← Pi.smul_def, eLpNorm_const_smul, eNorm_neg,
     Real.eNorm_eq_ofReal (by positivity : 0 ≤ Real.pi / 8)] at hb
-  have heq : ENNReal.ofReal (Real.pi / 8) *
+  have heq : Real.toNNReal (Real.pi / 8) *
+      (Real.toNNReal (8 * Real.log 2 / Real.pi) * C) = Real.toNNReal (Real.log 2 * C) := by
+    apply NNReal.eq
+    have hπ : 0 ≤ Real.pi / 8 := by positivity
+    have hlog : 0 ≤ 8 * Real.log 2 / Real.pi := by positivity
+    have hC : 0 ≤ Real.log 2 * C := by positivity
+    simp only [NNReal.coe_mul, Real.coe_toNNReal _ hπ, Real.coe_toNNReal _ hlog,
+      Real.coe_toNNReal _ hC]
+    field_simp
+  have heq' : ENNReal.ofReal (Real.pi / 8) *
       (Real.toNNReal (8 * Real.log 2 / Real.pi) * C : ℝ≥0) =
         ENNReal.ofReal (Real.log 2 * C) := by
-    have hcoef : Real.pi / 8 * (8 * Real.log 2 / Real.pi * C) = Real.log 2 * C := by
-      field_simp
-    calc
-      _ = ENNReal.ofReal (Real.pi / 8) *
-          (ENNReal.ofReal (8 * Real.log 2 / Real.pi) * ENNReal.ofReal C) := by
-        rw [ENNReal.coe_nnreal_eq, NNReal.coe_mul, Real.coe_toNNReal _ (by positivity),
-          ENNReal.ofReal_mul (by positivity : 0 ≤ 8 * Real.log 2 / Real.pi)]
-      _ = ENNReal.ofReal (Real.pi / 8 * (8 * Real.log 2 / Real.pi * C)) := by
-        rw [ENNReal.ofReal_mul (by positivity : 0 ≤ Real.pi / 8),
-          ENNReal.ofReal_mul (by positivity : 0 ≤ 8 * Real.log 2 / Real.pi)]
-      _ = _ := congrArg ENNReal.ofReal hcoef
+    simpa only [ENNReal.ofReal, ENNReal.coe_mul] using
+      congrArg (fun c : ℝ≥0 ↦ (c : ℝ≥0∞)) heq
   simpa only [smul_apply, id_apply] using
     (ENNReal.mul_le_mul_iff_right (by positivity : ENNReal.ofReal (Real.pi / 8) ≠ 0)
-      ENNReal.ofReal_ne_top).1 (hb.trans_eq (by rw [← heq, mul_assoc]))
+      ENNReal.ofReal_ne_top).1 (hb.trans_eq (by rw [← heq', mul_assoc]))
 
 /-- The Petermichl dyadic convolution criterion gives the convenient factor two for the
 Hilbert multiplier. In particular a dyadic bound by a product of one-sided martingale
