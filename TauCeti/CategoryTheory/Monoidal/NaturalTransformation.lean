@@ -296,11 +296,11 @@ variable {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
 abbrev comp (F : MonoidalFunctor C D) (G : MonoidalFunctor D E) : MonoidalFunctor C E :=
   of (F.toFunctor ⋙ G.toFunctor)
 
-variable (E) in
 /-- Precomposition with a strong monoidal functor `F : MonoidalFunctor C D`, acting on monoidal
 natural transformations by left whiskering. -/
 @[expose, simps! obj map_hom_hom]
-def whiskeringLeft (F : MonoidalFunctor C D) : MonoidalFunctor D E ⥤ MonoidalFunctor C E where
+def whiskeringLeft (F : MonoidalFunctor C D) (E : Type u₃) [Category.{v₃} E]
+    [MonoidalCategory E] : MonoidalFunctor D E ⥤ MonoidalFunctor C E where
   obj G := F.comp G
   -- The monoidality of `β.hom.hom` is a structure field rather than an instance, and instance
   -- search does not match the lax structures of the composites, so it is supplied explicitly.

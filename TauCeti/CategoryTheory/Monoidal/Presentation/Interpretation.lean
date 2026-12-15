@@ -89,10 +89,10 @@ interpretations. Coupon images are transported by the functor's actual monoidal 
 noncomputable def restriction :
     Core (MonoidalFunctor (S.Presented R) D) ⥤ MonoidalModel R D :=
   (monoidalRelations R D).lift
-    ((MonoidalFunctor.whiskeringLeft D (.of (quotientFunctor R))).core ⋙
+    ((MonoidalFunctor.whiskeringLeft (.of (quotientFunctor R)) D).core ⋙
       Interpretation.restriction S D)
     (fun F ↦ by
-      let F' := (MonoidalFunctor.whiskeringLeft D (.of (quotientFunctor R))).core.obj F
+      let F' := (MonoidalFunctor.whiskeringLeft (.of (quotientFunctor R)) D).core.obj F
       let e := ((counitIso S D).app F').hom.iso
       apply (exists_monoidal_quotientFunctor_comp_iso_lift_iff R _ _).mp
       exact ⟨F.of.toFunctor, inferInstance, (MonoidalFunctor.toFunctorIso e).symm,
@@ -145,7 +145,7 @@ noncomputable def liftRestrictionIso (I : MonoidalModel R D) :
     (fun _ _ _ _ hfg ↦ HomRel.MonoidalClosure.map_eq h hfg)
   let F : Core (MonoidalFunctor (S.Presented R) D) :=
     ⟨.of (lift (R := R) I.obj.obj I.obj.coupon h)⟩
-  let G := (MonoidalFunctor.whiskeringLeft D (.of (quotientFunctor R))).core.obj F
+  let G := (MonoidalFunctor.whiskeringLeft (.of (quotientFunctor R)) D).core.obj F
   -- Keep the bundled endpoints explicit so their monoidal structures are inherited from the
   -- lift and precomposition, rather than reconstructed after unfolding their underlying functors.
   let e' := @MonoidalFunctor.isoMk _ _ _ _ _ _ G.of

@@ -32,7 +32,7 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (r : HomRel C) [r.Is
 
 /-- Restriction along a monoidal quotient is fully faithful on strong monoidal functors. -/
 def fullyFaithfulMonoidalWhiskeringLeft :
-    (MonoidalFunctor.whiskeringLeft D (MonoidalFunctor.of (functor r))).FullyFaithful where
+    (MonoidalFunctor.whiskeringLeft (MonoidalFunctor.of (functor r)) D).FullyFaithful where
   preimage {F G} α :=
     -- Supply the monoidality on the precomposed functors explicitly: elaboration otherwise
     -- unfolds the bundled functors before selecting their monoidal structures.
@@ -46,15 +46,15 @@ def fullyFaithfulMonoidalWhiskeringLeft :
 @[simp]
 theorem fullyFaithfulMonoidalWhiskeringLeft_preimage_hom_hom
     {F G : MonoidalFunctor (Quotient r) D}
-    (α : (MonoidalFunctor.whiskeringLeft D (.of (functor r))).obj F ⟶
-      (MonoidalFunctor.whiskeringLeft D (.of (functor r))).obj G) :
+    (α : (MonoidalFunctor.whiskeringLeft (.of (functor r)) D).obj F ⟶
+      (MonoidalFunctor.whiskeringLeft (.of (functor r)) D).obj G) :
     ((fullyFaithfulMonoidalWhiskeringLeft r D).preimage α).hom.hom = natTransLift r α.hom.hom :=
   (rfl)
 
-instance : (MonoidalFunctor.whiskeringLeft D (MonoidalFunctor.of (functor r))).Full :=
+instance : (MonoidalFunctor.whiskeringLeft (MonoidalFunctor.of (functor r)) D).Full :=
   (fullyFaithfulMonoidalWhiskeringLeft r D).full
 
-instance : (MonoidalFunctor.whiskeringLeft D (MonoidalFunctor.of (functor r))).Faithful :=
+instance : (MonoidalFunctor.whiskeringLeft (MonoidalFunctor.of (functor r)) D).Faithful :=
   (fullyFaithfulMonoidalWhiskeringLeft r D).faithful
 
 end CategoryTheory.Quotient
