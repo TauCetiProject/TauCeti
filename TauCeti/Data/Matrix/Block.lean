@@ -77,6 +77,8 @@ them.
 ## Main results
 
 * `Matrix.fromBlocksOne_def`: defining equation of `Matrix.fromBlocksOne` via `Matrix.reindex`.
+* `Matrix.reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one`: a `2 × 2` matrix, read on
+  `Fin 1 ⊕ Fin 1`, is the block matrix of its four entries.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
 * `Matrix.blockDiagonal'_pi_single_single`: a matrix unit in one block is a matrix unit of the
   block-diagonal matrix.
@@ -116,6 +118,11 @@ them.
   complement.
 * `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
   by its two blocks.
+* `Matrix.toCols₁_toRows₂`, `Matrix.toRows₂_toCols₁` and their six companions: a block of rows
+  followed by a block of columns, in either order, is one of the four blocks.
+* `Matrix.toBlocks₁₁_transpose`, `Matrix.toBlocks₁₂_transpose`, `Matrix.toBlocks₂₁_transpose`,
+  `Matrix.toBlocks₂₂_transpose`: the blocks of a transpose are the transposed blocks, with the
+  off-diagonal blocks swapped.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
@@ -767,6 +774,59 @@ public theorem toCols₂_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B 
   have hM : M.toCols₂ = fromRows M.toBlocks₁₂ M.toBlocks₂₂ := by ext (i | i) j <;> rfl
   rw [hM, fromRows_ext_iff]
 
+section RowsCols
+
+variable (M : Matrix (m ⊕ n) (l ⊕ p) α)
+
+/-! A block of rows followed by a block of columns, in either order, is a block. -/
+
+@[simp]
+public theorem toCols₁_toRows₁ : M.toRows₁.toCols₁ = M.toBlocks₁₁ := rfl
+
+@[simp]
+public theorem toCols₂_toRows₁ : M.toRows₁.toCols₂ = M.toBlocks₁₂ := rfl
+
+@[simp]
+public theorem toCols₁_toRows₂ : M.toRows₂.toCols₁ = M.toBlocks₂₁ := rfl
+
+@[simp]
+public theorem toCols₂_toRows₂ : M.toRows₂.toCols₂ = M.toBlocks₂₂ := rfl
+
+@[simp]
+public theorem toRows₁_toCols₁ : M.toCols₁.toRows₁ = M.toBlocks₁₁ := rfl
+
+@[simp]
+public theorem toRows₂_toCols₁ : M.toCols₁.toRows₂ = M.toBlocks₂₁ := rfl
+
+@[simp]
+public theorem toRows₁_toCols₂ : M.toCols₂.toRows₁ = M.toBlocks₁₂ := rfl
+
+@[simp]
+public theorem toRows₂_toCols₂ : M.toCols₂.toRows₂ = M.toBlocks₂₂ := rfl
+
+end RowsCols
+
+section ToBlocksTranspose
+
+variable (M : Matrix (m ⊕ n) (l ⊕ p) α)
+
+/-! The blocks of a transpose are the transposes of the blocks, with the off-diagonal blocks
+swapped. -/
+
+@[simp]
+public theorem toBlocks₁₁_transpose : Mᵀ.toBlocks₁₁ = M.toBlocks₁₁ᵀ := rfl
+
+@[simp]
+public theorem toBlocks₁₂_transpose : Mᵀ.toBlocks₁₂ = M.toBlocks₂₁ᵀ := rfl
+
+@[simp]
+public theorem toBlocks₂₁_transpose : Mᵀ.toBlocks₂₁ = M.toBlocks₁₂ᵀ := rfl
+
+@[simp]
+public theorem toBlocks₂₂_transpose : Mᵀ.toBlocks₂₂ = M.toBlocks₂₂ᵀ := rfl
+
+end ToBlocksTranspose
+
 section FromBlocksOne
 
 variable {R : Type*} [Zero R] [One R] {q M n : ℕ}
@@ -817,6 +877,18 @@ public theorem fromBlocksOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
     simp [hne]
 
 end FromBlocksOne
+
+/-- A matrix on `Fin (1 + 1)`, read on `Fin 1 ⊕ Fin 1` through `finSumFinEquiv`, is the block
+matrix of its four entries. -/
+public theorem reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one {α : Type*} [Semiring α]
+    (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) α) :
+    reindex finSumFinEquiv.symm finSumFinEquiv.symm M =
+      fromBlocks (scalar (Fin 1) (M 0 0)) (scalar (Fin 1) (M 0 1)) (scalar (Fin 1) (M 1 0))
+        (scalar (Fin 1) (M 1 1)) := by
+  ext (i | i) (j | j) <;>
+    simp only [reindex_apply, Equiv.symm_symm, submatrix_apply, finSumFinEquiv_apply_left,
+      finSumFinEquiv_apply_right] <;>
+    simp [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
 
 section SchurFactorization
 

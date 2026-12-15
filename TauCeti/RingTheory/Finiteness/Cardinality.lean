@@ -52,6 +52,12 @@ theorem finite_iff_finite_quotient_annihilator [Module.Finite A M] :
   have : Module.Finite (A ⧸ annihilator A M) M := .of_restrictScalars_finite A _ M
   exact finite_of_finite (A ⧸ annihilator A M)
 
+/-- A finitely generated module killed by an ideal of finite index is finite. -/
+theorem finite_of_le_annihilator [Module.Finite A M] {I : Ideal A} [I.IsTwoSided]
+    [Finite (A ⧸ I)] (h : I ≤ annihilator A M) : Finite M :=
+  (finite_iff_finite_quotient_annihilator (A := A)).mpr
+    (_root_.Finite.of_surjective _ (Ideal.Quotient.factor_surjective h))
+
 end Module
 
 /-- A finite module over `R` has finite quotient by `J • M` when `R ⧸ J` is finite. -/
