@@ -241,9 +241,11 @@ private theorem isBigO_iteratedFDeriv_directionL {s : ℝ} (i : ℕ) :
   · refine IsBigO.of_bound ‖directionL m‖ (Eventually.of_forall fun w ↦ ?_)
     rw [norm_iteratedFDeriv_one, (directionL m).fderiv, norm_one, mul_one]
   · refine IsBigO.of_bound 0 (Eventually.of_forall fun w ↦ ?_)
-    rw [← norm_iteratedFDeriv_fderiv,
-      show fderiv ℝ (directionL m) = fun _ ↦ directionL m from
-        funext fun _ ↦ (directionL m).fderiv, iteratedFDeriv_succ_const]
+    -- `ContinuousLinearMap.fderiv` rewrites only the applied `fderiv ℝ (directionL m) w`, while
+    -- here the derivative occurs unapplied, as the function differentiated `i + 1` more times.
+    have hD : fderiv ℝ (directionL m) = fun _ ↦ directionL m :=
+      funext fun _ ↦ (directionL m).fderiv
+    rw [← norm_iteratedFDeriv_fderiv, hD, iteratedFDeriv_succ_const]
     simp
 
 /-- The difference of the normalized vortices and the reference field, in the form of
