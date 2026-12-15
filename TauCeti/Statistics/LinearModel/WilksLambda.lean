@@ -37,7 +37,7 @@ symmetric `p × p` matrix of sums of squares and products of the columns project
 * `TauCeti.projectedSSCP_orthogonal_add_projectedSSCP_inf`: for `L₀ ≤ L`,
   `projectedSSCP Lᗮ Y + projectedSSCP (L ⊓ L₀ᗮ) Y = projectedSSCP L₀ᗮ Y`, that is,
   `E + H` is the error matrix of the model with mean space `L₀`.
-* `TauCeti.coe_projectedSSCP_toEuclideanLin_add`: if every column of `M` lies in `Kᗮ`, then the
+* `TauCeti.projectedSSCP_toEuclideanLin_add`: if every column of `M` lies in `Kᗮ`, then the
   rows `C Yᵣ + Mᵣ` give the matrix `C * projectedSSCP K Y * Cᵀ`.
 * `TauCeti.wilksLambda_mul_mul_transpose`: for `det C ≠ 0`,
   `wilksLambda (C * E * Cᵀ) (C * H * Cᵀ) = wilksLambda E H`.
@@ -56,7 +56,7 @@ public section
 noncomputable section
 
 open Submodule
-open scoped RealInnerProductSpace
+open scoped Matrix RealInnerProductSpace
 
 namespace TauCeti
 
@@ -84,7 +84,7 @@ def projectedSSCP {ι : Type*} [Fintype ι] (K : Submodule ℝ (EuclideanSpace �
 `C * H * Cᵀ`. This also holds when `det (E + H) = 0`, where both sides are `0`. -/
 theorem wilksLambda_mul_mul_transpose {C : Matrix (Fin p) (Fin p) ℝ} (hC : C.det ≠ 0)
     (E H : Matrix (Fin p) (Fin p) ℝ) :
-    wilksLambda (C * E * C.transpose) (C * H * C.transpose) = wilksLambda E H := by
+    wilksLambda (C * E * Cᵀ) (C * H * Cᵀ) = wilksLambda E H := by
   rw [wilksLambda_def, wilksLambda_def, ← add_mul, ← mul_add]
   simp only [Matrix.det_mul, Matrix.det_transpose]
   rw [mul_div_mul_right _ _ hC, mul_div_mul_left _ _ hC]
@@ -92,7 +92,6 @@ theorem wilksLambda_mul_mul_transpose {C : Matrix (Fin p) (Fin p) ℝ} (hC : C.d
 variable {ι : Type*} [Fintype ι]
 
 /-- The matrix `projectedSSCP K Y` is the Gram matrix of the columns of `Y` projected onto `K`. -/
-@[simp]
 theorem coe_projectedSSCP (K : Submodule ℝ (EuclideanSpace ℝ ι))
     (Y : ι → EuclideanSpace ℝ (Fin p)) :
     (projectedSSCP K Y : Matrix (Fin p) (Fin p) ℝ) =
@@ -123,8 +122,8 @@ theorem projectedSSCP_sup {K K' : Submodule ℝ (EuclideanSpace ℝ ι)} (h : K 
       (fun j ↦ K.starProjection (WithLp.toLp 2 fun r ↦ Y r j)) +
         fun j ↦ K'.starProjection (WithLp.toLp 2 fun r ↦ Y r j) := by
     ext1 j
-    -- `(P_K + P_K') x` unfolds to `P_K x + P_K' x`.
-    exact DFunLike.congr_fun h.starProjection_sup _
+    rw [Pi.add_apply]
+    exact (DFunLike.congr_fun h.starProjection_sup _).trans (add_apply _ _ _)
   refine Subtype.ext ?_
   rw [Submodule.coe_add, coe_projectedSSCP, coe_projectedSSCP, coe_projectedSSCP, hcol]
   exact Matrix.gram_add_of_inner_eq_zero fun _ _ ↦
@@ -143,12 +142,11 @@ theorem projectedSSCP_orthogonal_add_projectedSSCP_inf {L L₀ : Submodule ℝ (
 
 /-- If every column `r ↦ M r j` of `M` lies in `Kᗮ`, then replacing every row `Y r` by
 `C Y r + M r` replaces `projectedSSCP K Y` by `C * projectedSSCP K Y * Cᵀ`. -/
-theorem coe_projectedSSCP_toEuclideanLin_add {q : ℕ} {K : Submodule ℝ (EuclideanSpace ℝ ι)}
+theorem projectedSSCP_toEuclideanLin_add {q : ℕ} {K : Submodule ℝ (EuclideanSpace ℝ ι)}
     (C : Matrix (Fin q) (Fin p) ℝ) (Y : ι → EuclideanSpace ℝ (Fin p))
     {M : ι → EuclideanSpace ℝ (Fin q)} (hM : ∀ j, (WithLp.toLp 2 fun r ↦ M r j) ∈ Kᗮ) :
-    (projectedSSCP K (fun r ↦ Matrix.toEuclideanLin C (Y r) + M r) :
-        Matrix (Fin q) (Fin q) ℝ) =
-      C * (projectedSSCP K Y : Matrix (Fin p) (Fin p) ℝ) * C.transpose := by
+    projectedSSCP K (fun r ↦ Matrix.toEuclideanLin C (Y r) + M r) =
+      Matrix.symmetricCongruenceLinearMap C (projectedSSCP K Y) := by
   have hcol (j : Fin q) :
       K.starProjection (WithLp.toLp 2 fun r ↦ (Matrix.toEuclideanLin C (Y r) + M r) j) =
         ∑ k, C j k • K.starProjection (WithLp.toLp 2 fun r ↦ Y r k) := by
@@ -162,7 +160,9 @@ theorem coe_projectedSSCP_toEuclideanLin_add {q : ℕ} {K : Submodule ℝ (Eucli
   have hconj : C.map (starRingEnd ℝ) = C := by
     ext
     exact conj_trivial _
-  rw [coe_projectedSSCP, coe_projectedSSCP, funext hcol, Matrix.gram_sum_smul, hconj]
+  refine Subtype.ext ?_
+  rw [Matrix.coe_symmetricCongruenceLinearMap_apply, coe_projectedSSCP, coe_projectedSSCP,
+    funext hcol, Matrix.gram_sum_smul, hconj]
 
 /-- For `L₀ ≤ L`, `det C ≠ 0` and a shift `M` whose columns `r ↦ M r j` lie in `L₀`, Wilks'
 ratio of the error and hypothesis matrices of the rows `C Y r + M r` equals Wilks' ratio of the
@@ -171,14 +171,16 @@ theorem wilksLambda_projectedSSCP_toEuclideanLin_add
     {L L₀ : Submodule ℝ (EuclideanSpace ℝ ι)} (h : L₀ ≤ L) {C : Matrix (Fin p) (Fin p) ℝ}
     (hC : C.det ≠ 0) (Y : ι → EuclideanSpace ℝ (Fin p)) {M : ι → EuclideanSpace ℝ (Fin p)}
     (hM : ∀ j, (WithLp.toLp 2 fun r ↦ M r j) ∈ L₀) :
-    wilksLambda (p := p) (projectedSSCP Lᗮ fun r ↦ Matrix.toEuclideanLin C (Y r) + M r)
+    wilksLambda (projectedSSCP Lᗮ (fun r ↦ Matrix.toEuclideanLin C (Y r) + M r) :
+        Matrix (Fin p) (Fin p) ℝ)
         (projectedSSCP (L ⊓ L₀ᗮ) fun r ↦ Matrix.toEuclideanLin C (Y r) + M r) =
-      wilksLambda (p := p) (projectedSSCP Lᗮ Y) (projectedSSCP (L ⊓ L₀ᗮ) Y) := by
+      wilksLambda (projectedSSCP Lᗮ Y : Matrix (Fin p) (Fin p) ℝ) (projectedSSCP (L ⊓ L₀ᗮ) Y) := by
   have hE (j : Fin p) : (WithLp.toLp 2 fun r ↦ M r j) ∈ Lᗮᗮ :=
     L.le_orthogonal_orthogonal (h (hM j))
   have hH (j : Fin p) : (WithLp.toLp 2 fun r ↦ M r j) ∈ (L ⊓ L₀ᗮ)ᗮ :=
     Submodule.orthogonal_le inf_le_right (L₀.le_orthogonal_orthogonal (hM j))
-  rw [coe_projectedSSCP_toEuclideanLin_add C Y hE, coe_projectedSSCP_toEuclideanLin_add C Y hH,
+  rw [projectedSSCP_toEuclideanLin_add C Y hE, projectedSSCP_toEuclideanLin_add C Y hH,
+    Matrix.coe_symmetricCongruenceLinearMap_apply, Matrix.coe_symmetricCongruenceLinearMap_apply,
     wilksLambda_mul_mul_transpose hC]
 
 /-- For one response, `E = 2` and `H = 2` give Wilks' ratio `1 / 2`. -/
