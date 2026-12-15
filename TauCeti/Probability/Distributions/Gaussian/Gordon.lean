@@ -13,10 +13,9 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Topology.Order.Lattice
 import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Product
 import TauCeti.Probability.Distributions.Gaussian.Interpolation
-import TauCeti.Probability.Distributions.Gaussian.Slepian
 import TauCeti.Probability.StochasticOrder.Integral
 
 /-!
@@ -39,10 +38,6 @@ For a single row this is Slepian's lemma, `TauCeti.Probability.slepian`.
   for the smooth cutoff `x ↦ ∏ u, (1 - ∏ t, ψ (c (τ - x (u, t))))`, the sum
   `∑ p, ∑ q, (T p q - S p q) ∂_p∂_q f` of the Gaussian interpolation formula is nonnegative under
   the hypotheses of Gordon's inequality.
-* `TauCeti.Probability.exists_forall_norm_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_le`:
-  the same cutoff has a bounded second derivative.
-* `TauCeti.Probability.tendsto_integral_prod_one_sub_prod_smoothTransition`: the integrals of
-  these cutoffs converge to the probability of the event `minᵤ maxₜ x (u, t) ≥ τ`.
 * `TauCeti.Probability.gordon`: Gordon's inequality for tails.
 * `TauCeti.Probability.gordon_integral`: Gordon's inequality for expectations,
   `∫ minᵤ maxₜ x (u, t) dN(0, S) ≤ ∫ minᵤ maxₜ x (u, t) dN(0, T)`.
@@ -53,19 +48,25 @@ Write `ψ = Real.smoothTransition` and `h s = ψ (c (τ - s))` with `c > 0`, a s
 cutoff. The cutoff `f x = ∏ u, (1 - ∏ t, h (x (u, t)))` is a separated product over the rows
 `u`, each factor depending on the row `x (u, ·)` only, so its second partial derivatives are given
 by `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_eq_mul_prod_erase` and
-`TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_self_eq_mul_prod_erase`. Within a row,
-`∂∂ f ≤ 0`, since the mixed partial derivatives of `∏ t, h (x (u, t))` are nonnegative
-(`TauCeti.Probability.fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg`). Across
-distinct rows, `∂∂ f ≥ 0`, as a product of two first partial derivatives of the sign of `c`. Under
-equal variances the hypotheses say `S - T ≥ 0` within rows and `S - T ≤ 0` across rows, so the
+`TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_self_eq_mul_prod_erase`. For distinct
+coordinates `(u, t) ≠ (u, s)` within a row, `∂∂ f ≤ 0`, since the mixed partial derivatives of
+`∏ t, h (x (u, t))` are nonnegative
+(`TauCeti.fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg`); the diagonal terms
+`p = q` carry the factor `T p p - S p p = 0` and cancel under equal variances. Across distinct
+rows, `∂∂ f ≥ 0`, as a product of two first partial derivatives of the sign of `c`
+(`TauCeti.fderiv_prod_smoothTransition_apply_single`). Under equal variances the hypotheses say
+`S - T ≥ 0` between distinct coordinates of a row and `S - T ≤ 0` across rows, so the
 comparison principle `TauCeti.Probability.integral_le_integral_multivariateGaussian_of_sum_nonneg`
 applied with the roles of `S` and `T` exchanged gives `∫ f dN(0, S) ≤ ∫ f dN(0, T)`. For
 `c = n + 1 → ∞`, `f` tends pointwise to the indicator of `{x | ∀ u, ∃ t, τ ≤ x (u, t)}`, with
-`|f| ≤ 1`, and dominated convergence concludes.
+`|f| ≤ 1`, and dominated convergence concludes
+(`MeasureTheory.Measure.tendsto_integral_prod_one_sub_prod_smoothTransition`); the second
+derivative of `f` is bounded by
+`TauCeti.exists_forall_norm_iteratedFDeriv_prod_one_sub_prod_smoothTransition_le`.
 
 For the expectations, the tail inequality for all real `τ` says that `Z = minᵤ maxₜ x (u, t)` is
 stochastically larger under `N(0, T)` than under `N(0, S)`, which orders its expectations
-(`MeasureTheory.Measure.integral_le_integral_of_forall_measureReal_le`); `Z` is integrable, as
+(`MeasureTheory.Integrable.integral_le_integral_of_forall_measureReal_le`); `Z` is integrable, as
 `|Z x| ≤ ‖x‖`.
 
 ## References
@@ -109,7 +110,7 @@ theorem sum_sum_mul_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_nonneg
       (LinearEquiv.curry ℝ ℝ κ ι).toContinuousLinearEquiv
   have hfe : (fun x : EuclideanSpace ℝ (κ × ι) ↦
       ∏ u, (1 - ∏ t, Real.smoothTransition (c * (τ - x (u, t))))) =
-      (fun z : κ → ι → ℝ ↦ ∏ u, Φ (z u)) ∘ e := rfl
+      (fun z : κ → ι → ℝ ↦ ∏ u, Φ (z u)) ∘ e := funext fun x ↦ by simp [e, Φ]
   have he (p : κ × ι) : e (EuclideanSpace.single p 1) = Pi.single p.1 (Pi.single p.2 1) := by
     ext v s
     by_cases hv : v = p.1 <;> by_cases hs : s = p.2 <;> simp [e, Prod.ext_iff, hv, hs]
@@ -152,84 +153,6 @@ theorem sum_sum_mul_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_nonneg
       (mul_nonneg ?_ (Finset.prod_nonneg fun _ _ ↦ hΦ₀ _))
     nlinarith [mul_nonneg (mul_nonneg (hD₀ (e x u) t) (hD₀ (e x v) s)) (sq_nonneg c)]
 
-/-- The smooth cutoff `x ↦ ∏ u, (1 - ∏ t, ψ (c (τ - x (u, t))))` on Euclidean space has a
-bounded second derivative. -/
-theorem exists_forall_norm_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_le
-    (c τ : ℝ) :
-    ∃ C, ∀ x : EuclideanSpace ℝ (κ × ι), ‖iteratedFDeriv ℝ 2
-      (fun x : EuclideanSpace ℝ (κ × ι) ↦
-        ∏ u, (1 - ∏ t, Real.smoothTransition (c * (τ - x (u, t))))) x‖ ≤ C := by
-  -- Each row factor has bounded derivatives of order at most two.
-  have hrow (u : κ) : ∃ C, ∀ l ≤ 2, ∀ x : EuclideanSpace ℝ (κ × ι), ‖iteratedFDeriv ℝ l
-      (fun x : EuclideanSpace ℝ (κ × ι) ↦
-        1 - ∏ t, Real.smoothTransition (c * (τ - x (u, t)))) x‖ ≤ C := by
-    obtain ⟨C, hC⟩ := exists_forall_norm_iteratedFDeriv_prod_smoothTransition_le
-      (fun t ↦ (EuclideanSpace.proj (u, t) : StrongDual ℝ (EuclideanSpace ℝ (κ × ι)))) c τ 2
-    have hG : ContDiff ℝ 2 fun x : EuclideanSpace ℝ (κ × ι) ↦
-        ∏ t, Real.smoothTransition (c * (τ - x (u, t))) :=
-      contDiff_prod fun t _ ↦ Real.smoothTransition.contDiff.comp (by fun_prop)
-    refine ⟨1 + C, fun l hl x ↦ ?_⟩
-    rw [fun_iteratedFDeriv_sub_apply contDiffAt_const
-      (hG.contDiffAt.of_le (by exact_mod_cast hl))]
-    refine (norm_sub_le _ _).trans (add_le_add ?_ (by simpa using hC l hl x))
-    rcases l with _ | l
-    · simp
-    · simp [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero l)]
-  choose C hC using hrow
-  refine ⟨2 ^ (2 * Fintype.card κ) * ∏ u, C u, fun x ↦ ?_⟩
-  exact norm_iteratedFDeriv_prod_le_of_forall_le Finset.univ
-    (fun u _ ↦ contDiff_const.sub
-      (contDiff_prod fun t _ ↦ Real.smoothTransition.contDiff.comp (by fun_prop)))
-    (k := 2) le_rfl (fun u _ l hl ↦ hC u l hl x) 2 le_rfl
-
-/-- **Smoothing the min–max event.** For a finite measure `μ`, the integrals of the smooth
-cutoffs `x ↦ ∏ u, (1 - ∏ t, ψ ((n + 1) (τ - x (u, t))))` converge to the measure of
-`{x | ∀ u, ∃ t, τ ≤ x (u, t)}`, the event `minᵤ maxₜ x (u, t) ≥ τ`. -/
-theorem tendsto_integral_prod_one_sub_prod_smoothTransition
-    (μ : Measure (EuclideanSpace ℝ (κ × ι))) [IsFiniteMeasure μ] (τ : ℝ) :
-    Tendsto (fun n : ℕ ↦
-      ∫ x, ∏ u, (1 - ∏ t, Real.smoothTransition ((n + 1) * (τ - x (u, t)))) ∂μ) atTop
-      (𝓝 (μ.real {x | ∀ u, ∃ t, τ ≤ x (u, t)})) := by
-  set A : Set (EuclideanSpace ℝ (κ × ι)) := {x | ∀ u, ∃ t, τ ≤ x (u, t)}
-  have hA : MeasurableSet A := by
-    simp only [A, Set.ofPred_forall, Set.ofPred_exists]
-    exact MeasurableSet.iInter fun u ↦ MeasurableSet.iUnion fun t ↦
-      measurableSet_le measurable_const (by fun_prop)
-  -- The smooth cutoffs converge pointwise to the indicator of `A`.
-  have hpt (x : EuclideanSpace ℝ (κ × ι)) :
-      Tendsto (fun n : ℕ ↦ ∏ u, (1 - ∏ t, Real.smoothTransition ((n + 1) * (τ - x (u, t)))))
-        atTop (𝓝 (A.indicator 1 x)) := by
-    have hu (u : κ) := (Real.smoothTransition.tendsto_prod_indicator
-      (fun t (x : EuclideanSpace ℝ (κ × ι)) ↦ τ - x (u, t)) (fun _ ↦ 0) x).const_sub 1
-    simp only [sub_zero] at hu
-    convert tendsto_finsetProd Finset.univ fun u _ ↦ hu u using 2
-    by_cases hx : x ∈ A
-    · rw [Set.indicator_of_mem hx, Pi.one_apply]
-      refine (Finset.prod_eq_one fun u _ ↦ ?_).symm
-      obtain ⟨t, ht⟩ := hx u
-      rw [Set.indicator_of_notMem (by simpa using ⟨t, ht⟩), sub_zero]
-    · rw [Set.indicator_of_notMem hx]
-      simp only [A, Set.mem_ofPred_eq, not_forall, not_exists, not_le] at hx
-      obtain ⟨u, hu⟩ := hx
-      refine (Finset.prod_eq_zero (Finset.mem_univ u) ?_).symm
-      rw [Set.indicator_of_mem (by simpa using hu), Pi.one_apply, sub_self]
-  -- The cutoffs take values in `[0, 1]`, so dominated convergence applies.
-  rw [← integral_indicator_one hA]
-  refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1) (fun n ↦ ?_)
-    (integrable_const 1) (fun n ↦ ae_of_all _ fun x ↦ ?_) (ae_of_all _ hpt)
-  · exact (continuous_finsetProd _ fun u _ ↦ continuous_const.sub
-      (continuous_finsetProd _ fun t _ ↦
-        Real.smoothTransition.continuous.comp (by fun_prop))).aestronglyMeasurable
-  · rw [norm_prod]
-    refine Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun u _ ↦ ?_
-    have h₀ := Finset.prod_nonneg fun t (_ : t ∈ Finset.univ) ↦
-      Real.smoothTransition.nonneg ((n + 1) * (τ - x (u, t)))
-    have h₁ := Finset.prod_le_one₀ (fun t (_ : t ∈ Finset.univ) ↦
-      Real.smoothTransition.nonneg ((n + 1) * (τ - x (u, t))))
-        fun t _ ↦ Real.smoothTransition.le_one _
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith
-
 /-- **Gordon's inequality.** Let two centred Gaussian families indexed by `κ × ι`, arranged in
 rows `u ∈ κ`, have equal variances; suppose that within each row the increments of the first are
 dominated by those of the second, and across distinct rows the increments of the second are
@@ -244,12 +167,18 @@ theorem gordon [DecidableEq κ] [DecidableEq ι] {S T : Matrix (κ × ι) (κ ×
       S (u, t) (u, t) + S (v, s) (v, s) - 2 * S (u, t) (v, s)) (τ : ℝ) :
     (multivariateGaussian 0 S).real {x | ∀ u, ∃ t, τ ≤ x (u, t)} ≤
       (multivariateGaussian 0 T).real {x | ∀ u, ∃ t, τ ≤ x (u, t)} := by
-  refine le_of_tendsto_of_tendsto' (tendsto_integral_prod_one_sub_prod_smoothTransition _ τ)
-    (tendsto_integral_prod_one_sub_prod_smoothTransition _ τ) fun n ↦ ?_
+  have hf (u : κ) (t : ι) : Measurable fun x : EuclideanSpace ℝ (κ × ι) ↦ x (u, t) := by
+    fun_prop
+  refine le_of_tendsto_of_tendsto'
+    (Measure.tendsto_integral_prod_one_sub_prod_smoothTransition _ hf τ)
+    (Measure.tendsto_integral_prod_one_sub_prod_smoothTransition _ hf τ) fun n ↦ ?_
+  obtain ⟨C, hC⟩ := exists_forall_norm_iteratedFDeriv_prod_one_sub_prod_smoothTransition_le
+    (fun u t ↦ (EuclideanSpace.proj (u, t) : StrongDual ℝ (EuclideanSpace ℝ (κ × ι))))
+    ((n : ℝ) + 1) τ 2
   exact integral_le_integral_multivariateGaussian_of_sum_nonneg hT hS
     (contDiff_prod fun u _ ↦ contDiff_const.sub
       (contDiff_prod fun t _ ↦ Real.smoothTransition.contDiff.comp (by fun_prop)))
-    (exists_forall_norm_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_le _ τ)
+    ⟨C, fun x ↦ by simpa using hC 2 le_rfl x⟩
     (sum_sum_mul_iteratedFDeriv_two_prod_one_sub_prod_smoothTransition_nonneg hdiag hrow hcross
       _ τ)
 
@@ -284,7 +213,7 @@ theorem gordon_integral [DecidableEq κ] [DecidableEq ι] [Nonempty κ] [Nonempt
       (Finset.sup'_le _ _ fun t _ ↦ (le_abs_self _).trans (PiLp.norm_apply_le x (u₀, t)))⟩
     exact (neg_le.1 ((neg_le_abs _).trans (PiLp.norm_apply_le x (u, t₀)))).trans
       (Finset.le_sup' (fun t ↦ x (u, t)) (Finset.mem_univ t₀))
-  refine Measure.integral_le_integral_of_forall_measureReal_le (hint S) (hint T) fun τ ↦ ?_
+  refine (hint S).integral_le_integral_of_forall_measureReal_le (hint T) fun τ ↦ ?_
   -- The event of Gordon's inequality is `{τ ≤ Z}`.
   have hA : {x : EuclideanSpace ℝ (κ × ι) | τ ≤ Z x} = {x | ∀ u, ∃ t, τ ≤ x (u, t)} := by
     ext x

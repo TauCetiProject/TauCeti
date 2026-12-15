@@ -9,14 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
-import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Product
 import TauCeti.Probability.Distributions.Gaussian.Interpolation
 
 /-!
@@ -29,25 +24,19 @@ increments of `N(0, S)` are dominated by those of `N(0, T)`:
 
 ## Main statements
 
-* `TauCeti.Probability.fderiv_prod_smoothTransition_apply_single`: the partial derivatives of the
-  smooth cutoff `z ↦ ∏ k, ψ (c (τ - z k))`.
-* `TauCeti.Probability.fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg`: the
-  mixed second partial derivatives of the smooth cutoff `z ↦ ∏ k, ψ (c (τ - z k))` are
-  nonnegative.
 * `TauCeti.Probability.sum_sum_mul_iteratedFDeriv_two_prod_smoothTransition_nonneg`: for the
-  same cutoff on Euclidean space, the sum `∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f` of the Gaussian
-  interpolation formula is nonnegative under the hypotheses of Slepian's lemma.
-* `TauCeti.Probability.exists_forall_norm_iteratedFDeriv_prod_smoothTransition_le`: a product
-  `x ↦ ∏ k, ψ (c (τ - ℓ k x))` of cutoffs of continuous linear functionals has bounded
-  derivatives of every order.
+  smooth cutoff `x ↦ ∏ k, ψ (c (τ - x k))` on Euclidean space, the sum
+  `∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f` of the Gaussian interpolation formula is nonnegative under the
+  hypotheses of Slepian's lemma.
 * `TauCeti.Probability.slepian`: Slepian's lemma.
 
 ## Implementation notes
 
 Under equal variances the increment hypothesis says `T i j ≤ S i j`. For `n : ℕ` the cutoff
 `fₙ x = ∏ k, ψ ((n + 1) (τ - x k))`, with `ψ = Real.smoothTransition`, is a product of
-nonincreasing factors, so its mixed partial derivatives `∂ᵢ∂ⱼ fₙ`, `i ≠ j`, are nonnegative, and
-the diagonal terms carry the factor `S i i - T i i = 0`. The comparison principle
+nonincreasing factors, so its mixed partial derivatives `∂ᵢ∂ⱼ fₙ`, `i ≠ j`, are nonnegative
+(`TauCeti.fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg`), and the diagonal
+terms carry the factor `S i i - T i i = 0`. The comparison principle
 `TauCeti.Probability.integral_le_integral_multivariateGaussian_of_sum_nonneg` then gives
 `∫ fₙ dN(0, T) ≤ ∫ fₙ dN(0, S)`. As `n → ∞`, `fₙ` tends pointwise to the indicator of
 `{x | ∀ k, x k < τ}` (`Real.smoothTransition.tendsto_prod_indicator`), with `|fₙ| ≤ 1`, so
@@ -70,52 +59,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **The partial derivatives of a product of smooth cutoffs.** Differentiating the cutoff
-`z ↦ ∏ k, ψ (c (τ - z k))` on `ι → ℝ` in the `i`-th variable gives
-`-c ψ' (c (τ - z i)) ∏ k ≠ i, ψ (c (τ - z k))`, of the sign of `-c`. -/
-theorem fderiv_prod_smoothTransition_apply_single [DecidableEq ι] (c τ : ℝ) (y : ι → ℝ)
-    (i : ι) :
-    fderiv ℝ (fun z : ι → ℝ ↦ ∏ k, Real.smoothTransition (c * (τ - z k))) y (Pi.single i 1) =
-      -c * (deriv Real.smoothTransition (c * (τ - y i)) *
-        ∏ k ∈ Finset.univ.erase i, Real.smoothTransition (c * (τ - y k))) := by
-  set φ : ι → ℝ → ℝ := fun _ s ↦ Real.smoothTransition (c * (τ - s))
-  have hφ' : deriv (φ i) (y i) = deriv Real.smoothTransition (c * (τ - y i)) * (c * -1) :=
-    (((hasDerivAt_id' (y i)).const_sub τ).const_mul c).smoothTransition.deriv
-  rw [fderiv_prod_comp_eval_apply_single (φ := φ) (fun k ↦
-      (Real.smoothTransition.contDiff.comp (by fun_prop) : ContDiff ℝ 1 (φ k)).differentiable
-        one_ne_zero _) i,
-    ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Function.update_self, hφ',
-    Finset.prod_congr rfl fun k hk ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hk)]]
-  ring
-
-/-- **The mixed partial derivatives of a product of smooth cutoffs are nonnegative.** For every
-real `c`, the cutoff `z ↦ ∏ k, ψ (c (τ - z k))` on `ι → ℝ` has nonnegative mixed second partial
-derivatives `∂ᵢ∂ⱼ`, `i ≠ j`: each of the two differentiated factors has the sign of `-c`. -/
-theorem fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg [DecidableEq ι]
-    (c τ : ℝ) (y : ι → ℝ) {i j : ι} (hij : i ≠ j) :
-    0 ≤ fderiv ℝ (fderiv ℝ (fun z : ι → ℝ ↦ ∏ k, Real.smoothTransition (c * (τ - z k)))) y
-      (Pi.single i 1) (Pi.single j 1) := by
-  set φ : ι → ℝ → ℝ := fun _ s ↦ Real.smoothTransition (c * (τ - s))
-  have hφ : ∀ k, ContDiffAt ℝ 2 (φ k) (y k) := fun k ↦
-    (Real.smoothTransition.contDiff.comp (by fun_prop)).contDiffAt
-  have hφ' (k : ι) (t : ℝ) :
-      deriv (φ k) t = deriv Real.smoothTransition (c * (τ - t)) * (c * -1) :=
-    (((hasDerivAt_id' t).const_sub τ).const_mul c).smoothTransition.deriv
-  rw [fderiv_fderiv_prod_comp_eval_apply_single_single hφ i j, Function.update_of_ne hij]
-  set g : ι → ℝ := fun k ↦
-    Function.update (Function.update φ j (deriv (φ j))) i (deriv (φ i)) k (y k)
-  have hg : ∀ k ∈ (Finset.univ.erase i).erase j, 0 ≤ g k := fun k hk ↦ by
-    obtain ⟨hkj, hk⟩ := Finset.mem_erase.1 hk
-    simp only [g, Function.update_of_ne (Finset.ne_of_mem_erase hk), Function.update_of_ne hkj, φ]
-    exact Real.smoothTransition.nonneg _
-  rw [← Finset.mul_prod_erase _ g (Finset.mem_univ i),
-    ← Finset.mul_prod_erase _ g (Finset.mem_erase.2 ⟨hij.symm, Finset.mem_univ j⟩), ← mul_assoc]
-  refine mul_nonneg ?_ (Finset.prod_nonneg hg)
-  -- The two derivative factors have the sign of `-c` each, so their product is nonnegative.
-  simp only [g, Function.update_self, Function.update_of_ne hij.symm, hφ']
-  nlinarith [mul_nonneg (mul_nonneg (Real.smoothTransition.deriv_nonneg (c * (τ - y i)))
-    (Real.smoothTransition.deriv_nonneg (c * (τ - y j)))) (sq_nonneg c)]
-
 /-- **The Slepian sign condition for a product of smooth cutoffs.** If `S` and `T` have equal
 diagonals and `S i i + S j j - 2 S i j ≤ T i i + T j j - 2 T i j`, then for every real `c` the
 cutoff `f x = ∏ k, ψ (c (τ - x k))` satisfies `∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f(x) ≥ 0` at every
@@ -135,39 +78,6 @@ theorem sum_sum_mul_iteratedFDeriv_two_prod_smoothTransition_nonneg [DecidableEq
       (fun z : ι → ℝ ↦ ∏ k, Real.smoothTransition (c * (τ - z k))),
     PiLp.ofLp_single, PiLp.ofLp_single]
   exact fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg c τ _ hij
-
-/-- A product `x ↦ ∏ k, ψ (c (τ - ℓ k x))` of smooth cutoffs of continuous linear functionals
-`ℓ k` has bounded derivatives: for every `m` there is one bound on its derivatives of all orders
-at most `m`. -/
-theorem exists_forall_norm_iteratedFDeriv_prod_smoothTransition_le {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (ℓ : ι → StrongDual ℝ E) (c τ : ℝ) (m : ℕ) :
-    ∃ C, ∀ l ≤ m, ∀ x : E, ‖iteratedFDeriv ℝ l
-      (fun x : E ↦ ∏ k, Real.smoothTransition (c * (τ - ℓ k x))) x‖ ≤ C := by
-  set h : ℝ → ℝ := fun s ↦ Real.smoothTransition (c * (τ - s))
-  have hh : ContDiff ℝ m h := Real.smoothTransition.contDiff.comp (by fun_prop)
-  -- Every derivative of the one-variable cutoff is bounded.
-  have hB : ∀ l, ∃ C, ∀ t, ‖iteratedFDeriv ℝ l h t‖ ≤ C := fun l ↦ by
-    obtain ⟨A, hA⟩ := Real.smoothTransition.exists_forall_norm_iteratedDeriv_le l
-    have hh' : h = fun s ↦ Real.smoothTransition (c * τ + (-c) • s) := by
-      funext s
-      simp only [h, smul_eq_mul]
-      congr 1
-      ring
-    refine ⟨‖-c‖ ^ l * A, fun t ↦ ?_⟩
-    rw [hh', norm_iteratedFDeriv_comp_add_const_smul, norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-    gcongr
-    exact hA _
-  obtain ⟨B, hB⟩ := exists_bound_iteratedFDeriv_of_forall_exists_bound (𝕜 := ℝ) (f := h) m
-    fun l _ ↦ hB l
-  refine ⟨2 ^ (m * Fintype.card ι) * ∏ k, B * max 1 ‖ℓ k‖ ^ m, fun l hl x ↦ ?_⟩
-  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 (Nat.zero_le _) 0)
-  refine norm_iteratedFDeriv_prod_le_of_forall_le (f := fun k ↦ h ∘ ℓ k) Finset.univ
-    (fun k _ ↦ hh.comp (ℓ k).contDiff) (k := m) le_rfl (fun k _ l hl ↦ ?_) l hl
-  refine ((ℓ k).norm_iteratedFDeriv_comp_right_le hh x (by exact_mod_cast hl)).trans ?_
-  gcongr
-  · exact hB l hl _
-  · exact (pow_le_pow_left₀ (norm_nonneg _) (le_max_right _ _) l).trans
-      (pow_le_pow_right₀ (le_max_left _ _) hl)
 
 /-- **Slepian's lemma.** If two centred Gaussian vectors have equal variances and the increments
 of the first are dominated by those of the second, then for every real `τ` the probability that
