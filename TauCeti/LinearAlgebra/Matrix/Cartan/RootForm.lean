@@ -96,15 +96,10 @@ theorem corootPairing_add (Λ : I → ℕ) (β β' : I →₀ ℕ) (i : I) :
     Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by push_cast; ring]
   ring
 
-/-- Adding the simple root indexed by `j` lowers `⟨hᵢ, Λ - β⟩` by `aᵢⱼ`. -/
+/-- Adding `m` copies of the simple root indexed by `j` lowers `⟨hᵢ, Λ - β⟩` by `aᵢⱼ m`. -/
 @[simp]
-theorem corootPairing_add_single (Λ : I → ℕ) (β : I →₀ ℕ) (i j : I) :
-    A.corootPairing Λ (β + Finsupp.single j 1) i = A.corootPairing Λ β i - A.cartan i j := by
+theorem corootPairing_add_single (Λ : I → ℕ) (β : I →₀ ℕ) (i j : I) (m : ℕ) :
+    A.corootPairing Λ (β + Finsupp.single j m) i = A.corootPairing Λ β i - A.cartan i j * m := by
   simp [corootPairing_add]
-
-/-- Adding `m` copies of the simple root indexed by `i` lowers `⟨hᵢ, Λ - β⟩` by `2m`. -/
-theorem corootPairing_add_single_self (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) (m : ℕ) :
-    A.corootPairing Λ (β + Finsupp.single i m) i = A.corootPairing Λ β i - 2 * m := by
-  simp [corootPairing_add, cartan_apply_self]
 
 end TauCeti.SymmetrizableDatum

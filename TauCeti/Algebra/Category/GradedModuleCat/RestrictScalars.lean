@@ -120,35 +120,35 @@ instance : (restrictScalars.{v} f hf).Additive where
 instance : (restrictScalars.{v} f hf).Linear k where
   map_smul := by intros; ext; rfl
 
-/-- Restriction of scalars commutes with the positive unit grading shift on objects. -/
-theorem restrictScalars_shift_obj (M : GradedModuleCat.{v} ℬ) :
-    ((shift ℬ).functor ⋙ restrictScalars f hf).obj M =
-      (restrictScalars f hf ⋙ (shift 𝒜).functor).obj M := by
+/-- Restriction of scalars commutes with the grading shift by `s` on objects. -/
+theorem restrictScalars_shift_obj (s : ℤ) (M : GradedModuleCat.{v} ℬ) :
+    (shiftFunctor s ⋙ restrictScalars f hf).obj M =
+      (restrictScalars f hf ⋙ shiftFunctor s).obj M := by
   -- Restriction changes only the scalar action and shifting changes only the grading.
   rfl
 
-/-- Restriction of scalars commutes with the grading shift: both composites keep the underlying
-module and shift its grading, so the components are identities. -/
-def restrictScalarsShiftIso :
-    (shift ℬ).functor ⋙ restrictScalars.{v} f hf ≅ restrictScalars.{v} f hf ⋙ (shift 𝒜).functor :=
+/-- Restriction of scalars commutes with the grading shift by `s`: both composites keep the
+underlying module and shift its grading, so the components are identities. -/
+def restrictScalarsShiftIso (s : ℤ) :
+    shiftFunctor s ⋙ restrictScalars.{v} f hf ≅ restrictScalars.{v} f hf ⋙ shiftFunctor s :=
   NatIso.ofComponents (fun _ ↦ isoMk (LinearEquiv.refl A _) fun _ _ ↦ Iff.rfl) fun _ ↦ rfl
 
 /-- The components of `TauCeti.GradedModuleCat.restrictScalarsShiftIso` are identities. -/
 @[simp]
-theorem restrictScalarsShiftIso_hom_app_hom (M : GradedModuleCat.{v} ℬ) :
-    ((restrictScalarsShiftIso f hf).hom.app M).hom = LinearMap.id :=
+theorem restrictScalarsShiftIso_hom_app_hom (s : ℤ) (M : GradedModuleCat.{v} ℬ) :
+    ((restrictScalarsShiftIso f hf s).hom.app M).hom = LinearMap.id :=
   (rfl)
 
 /-- The shift comparison component is transport along the equality of restricted shifted modules. -/
-theorem restrictScalarsShiftIso_hom_app (M : GradedModuleCat.{v} ℬ) :
-    (restrictScalarsShiftIso f hf).hom.app M = eqToHom (restrictScalars_shift_obj f hf M) := by
+theorem restrictScalarsShiftIso_hom_app (s : ℤ) (M : GradedModuleCat.{v} ℬ) :
+    (restrictScalarsShiftIso f hf s).hom.app M = eqToHom (restrictScalars_shift_obj f hf s M) := by
   -- The two composite functors have definitionally equal objects, so the transport is an identity.
-  exact (hom_ext (restrictScalarsShiftIso_hom_app_hom f hf M)).trans (eqToHom_refl _ _).symm
+  exact (hom_ext (restrictScalarsShiftIso_hom_app_hom f hf s M)).trans (eqToHom_refl _ _).symm
 
 /-- The inverse components of `TauCeti.GradedModuleCat.restrictScalarsShiftIso` are identities. -/
 @[simp]
-theorem restrictScalarsShiftIso_inv_app_hom (M : GradedModuleCat.{v} ℬ) :
-    ((restrictScalarsShiftIso f hf).inv.app M).hom = LinearMap.id :=
+theorem restrictScalarsShiftIso_inv_app_hom (s : ℤ) (M : GradedModuleCat.{v} ℬ) :
+    ((restrictScalarsShiftIso f hf s).inv.app M).hom = LinearMap.id :=
   (rfl)
 
 /-- Forgetting the grading of a restricted graded module gives the ungraded restriction of
