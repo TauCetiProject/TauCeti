@@ -107,6 +107,13 @@ def fiberBundleCoreOfGroupCocycle : FiberBundleCore ι B F where
     continuous_smul.comp_continuousOn ((hcontinuous i j).prodMap continuousOn_id)
   coordChange_comp i j k b hb v := by rw [← mul_smul, hc i j k b hb]
 
+/-- The base sets of the bundle core are the supplied cover members. Not a simp lemma: Mathlib's
+`FiberBundleCore.baseSet_at` rewrites the left side to the base set of the local trivialization,
+which `TauCeti.fiberBundleCoreOfGroupCocycle_localTriv_baseSet` simplifies. -/
+lemma fiberBundleCoreOfGroupCocycle_baseSet (i : ι) :
+    (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).baseSet i = U i :=
+  (rfl)
+
 /-- Each native local trivialization has the supplied cover member as its base. -/
 @[simp]
 lemma fiberBundleCoreOfGroupCocycle_localTriv_baseSet (i : ι) :

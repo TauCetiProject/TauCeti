@@ -87,10 +87,7 @@ theorem contMDiffFiberBundle_fiberBundleCoreOfGroupCocycle [ContMDiffSMul IG IF 
   (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).contMDiffFiberBundle
     fun i j ↦ by
       -- The coordinate changes of the core are `(b, v) ↦ c i j b • v` over `U i ∩ U j`.
-      have hbase : ∀ k, (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex
-          hcontinuous).baseSet k = U k :=
-        fiberBundleCoreOfGroupCocycle_localTriv_baseSet U c hc F hU indexAt hindex hcontinuous
-      simp only [hbase, fiberBundleCoreOfGroupCocycle_coordChange]
+      simp only [fiberBundleCoreOfGroupCocycle_baseSet, fiberBundleCoreOfGroupCocycle_coordChange]
       exact ((hsmooth i j).comp contMDiffOn_fst fun _ hp ↦ (mem_prod.1 hp).1).smul contMDiffOn_snd
 
 variable {U c hc hU indexAt hindex hcontinuous} (c' : ι → ι → B → G)

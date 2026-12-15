@@ -343,8 +343,9 @@ def jet (s : ∀ x, V x) (x : M) : JetBundle I F V r x :=
 local representative in the chart and trivialization at the base point. -/
 theorem toJets_jet_apply (s : ∀ x, V x) (x : M) (k : Fin (r + 1)) :
     toJets 𝕜 E F r (jet I F r s x) k = ContinuousMultilinearMap.symmetrize 𝕜 (Fin k.val) E F
-      (iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x) (extChartAt I x x)) :=
-  toJets_symmetrizeJets_apply _ k
+      (iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x) (extChartAt I x x)) := by
+  rw [jet, FiberJetBundle.jet_def]
+  exact toJets_symmetrizeJets_apply _ k
 
 /-- The `r`-jet of a section that is `C^r` at `x` is the tuple of iterated derivatives at `x` of
 its local representative in the chart and trivialization at `x`. -/
@@ -397,7 +398,8 @@ theorem jet_add {s t : ∀ x, V x} {x : M}
     (ht : ContMDiffAt I (I.prod 𝓘(𝕜, F)) r (fun x ↦ TotalSpace.mk' F x (t x)) x) :
     jet I F r (s + t) x = jet I F r s x + jet I F r t x := by
   have hx := FirstJetBundle.mem_baseSet_self (H := H) F V x
-  rw [jet_eq_symmetrizeJets_of_eventuallyEq (FirstJetBundle.localRep_add_eventuallyEq I F s t hx)]
+  rw [jet_eq_symmetrizeJets_of_eventuallyEq (FirstJetBundle.localRep_add_eventuallyEq I F s t hx),
+    jet, jet, FiberJetBundle.jet_def, FiberJetBundle.jet_def]
   refine (congrArg (symmetrizeJets 𝕜 E F r) (funext fun k ↦ ?_)).trans (map_add _ _ _)
   have hk : (k.val : ℕ∞ω) ≤ r := by exact_mod_cast k.is_le
   exact iteratedFDeriv_add_apply ((contDiffAt_localRep I F hs hx).of_le hk)
@@ -409,7 +411,7 @@ theorem jet_const_smul (c : 𝕜) {s : ∀ x, V x} {x : M}
     jet I F r (c • s) x = c • jet I F r s x := by
   have hx := FirstJetBundle.mem_baseSet_self (H := H) F V x
   rw [jet_eq_symmetrizeJets_of_eventuallyEq
-    (FirstJetBundle.localRep_const_smul_eventuallyEq I F c s hx)]
+    (FirstJetBundle.localRep_const_smul_eventuallyEq I F c s hx), jet, FiberJetBundle.jet_def]
   refine (congrArg (symmetrizeJets 𝕜 E F r) (funext fun k ↦ ?_)).trans (map_smul _ c _)
   exact iteratedFDeriv_const_smul_apply
     ((contDiffAt_localRep I F hs hx).of_le (by exact_mod_cast k.is_le))
@@ -666,13 +668,15 @@ theorem truncate_comp_truncate {r'' : ℕ} [IsManifold I r'' M] [ContMDiffVector
 /-- The truncation of the `r`-jet of a section is its `r'`-jet. -/
 @[simp]
 theorem truncate_jet (hr : r' ≤ r) (s : ∀ x, V x) (x : M) :
-    truncate hr x (jet I F r s x) = jet I F r' s x :=
+    truncate hr x (jet I F r s x) = jet I F r' s x := by
+  rw [jet, jet, FiberJetBundle.jet_def, FiberJetBundle.jet_def]
   -- Truncating the derivatives up to order `r` leaves the derivatives up to order `r'`. The term
-  -- relies on `truncate` and `jet` unfolding by definition to `SymmetricJet.truncate` and
-  -- `symmetrizeJets` (the fibre `JetBundle` is `SymmetricJet` only by definition, so rewriting
-  -- with the `SymmetricJet` lemma fails to match), and on the derivative order
-  -- `(Fin.castLE _ k).val` produced by `jetTruncate_apply` reducing to `k.val`.
-  (SymmetricJet.truncate_symmetrizeJets hr _).trans (congrArg _ (funext (jetTruncate_apply hr _)))
+  -- relies on `truncate` unfolding by definition to `SymmetricJet.truncate` (the fibre `JetBundle`
+  -- is `SymmetricJet` only by definition, so rewriting with the `SymmetricJet` lemma fails to
+  -- match), and on the derivative order `(Fin.castLE _ k).val` produced by `jetTruncate_apply`
+  -- reducing to `k.val`.
+  exact (SymmetricJet.truncate_symmetrizeJets hr _).trans
+    (congrArg _ (funext (jetTruncate_apply hr _)))
 
 omit [IsManifold I r M] [ContMDiffVectorBundle r F V I] in
 /-- **The truncation is intrinsic**: the coordinate changes of jets commute with the truncation of
@@ -702,7 +706,7 @@ the tuple of its iterated derivatives at `x`. -/
 theorem toJets_jet_trivial {s : E → F} {x : E} (hs : ContDiffAt 𝕜 r s x) :
     toJets 𝕜 E F r (jet 𝓘(𝕜, E) F r (s : ∀ y, Bundle.Trivial E F y) x) =
       fun k : Fin (r + 1) ↦ iteratedFDeriv 𝕜 k.val s x := by
-  rw [jet, FiberJetBundle.jet, FirstJetBundle.localRep_trivial, extChartAt_model_space_eq_id,
+  rw [jet, FiberJetBundle.jet_def, FirstJetBundle.localRep_trivial, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, id]
   exact toJets_symmetrizeJets_iteratedFDeriv hs (by simp)
 

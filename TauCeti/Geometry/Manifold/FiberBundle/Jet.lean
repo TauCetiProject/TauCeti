@@ -373,9 +373,17 @@ variable (I F r) in
 at `x` of the local representative of `s` in the chart and trivialization at `x`
 (`TauCeti.FiberJetBundle.toJets_jet`). They are symmetrized, which does nothing when `s` is `C^r`
 at `x`, so that `jʳs(x)` is a symmetric jet whatever the regularity of `s`. -/
-@[expose] def jet (s : ∀ x, V x) (x : M) : FiberJetBundle I F V r x :=
+def jet (s : ∀ x, V x) (x : M) : FiberJetBundle I F V r x :=
   symmetrizeJets 𝕜 E F r fun k : Fin (r + 1) ↦
     iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x) (extChartAt I x x)
+
+variable (I F r) in
+/-- Unfolding the `r`-jet of a section: the symmetrization of the iterated derivatives of its
+local representative in the chart and trivialization at `x`. -/
+theorem jet_def (s : ∀ x, V x) (x : M) :
+    jet I F r s x = symmetrizeJets 𝕜 E F r fun k : Fin (r + 1) ↦
+      iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x) (extChartAt I x x) :=
+  (rfl)
 
 /-- The `r`-jet of a section that is `C^r` at `x` is the tuple of iterated derivatives at `x` of
 its local representative in the chart and trivialization at `x`. -/
