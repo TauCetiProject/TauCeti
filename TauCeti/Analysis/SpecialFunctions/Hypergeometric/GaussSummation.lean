@@ -36,6 +36,8 @@ theorem its sum at `1` is the limit of its values as `z → 1⁻`, which is this
   every `c`.
 * `Complex.regularizedGaussHGFun_one`: DLMF 15.4.20 for `𝐅(a, b; c; 1)`, for every `c`.
 * `Complex.ordinaryHypergeometric_one`: DLMF 15.4.20 for `₂F₁(a, b; c; 1)`.
+* `Complex.tendsto_ordinaryHypergeometric_nhdsWithin_ball_one`: `₂F₁(a, b; c; z)` tends to that
+  value as `z → 1` within the open unit disk.
 
 ## References
 
@@ -90,5 +92,17 @@ theorem ordinaryHypergeometric_one {a b c : ℂ} (hc : ∀ k : ℕ, c ≠ -k)
       Gamma c * Gamma (c - a - b) / (Gamma (c - a) * Gamma (c - b)) := by
   rw [mul_div_assoc, ← regularizedGaussHGFun_one h, ← ordinaryHypergeometric_div_Gamma_eq hc,
     mul_div_cancel₀ _ (Gamma_ne_zero hc)]
+
+/-- **Gauss's summation theorem as a limit** (DLMF 15.4.20). When `c ∉ {0, −1, −2, …}` and
+`Re(c − a − b) > 0`, `₂F₁(a, b; c; z)` tends to `Γ(c) Γ(c − a − b) / (Γ(c − a) Γ(c − b))` as
+`z → 1` within the open unit disk. -/
+theorem tendsto_ordinaryHypergeometric_nhdsWithin_ball_one {a b c : ℂ} (hc : ∀ k : ℕ, c ≠ -k)
+    (h : 0 < (c - a - b).re) :
+    Tendsto (ordinaryHypergeometric a b c) (𝓝[Metric.ball 0 1] 1)
+      (𝓝 (Gamma c * Gamma (c - a - b) / (Gamma (c - a) * Gamma (c - b)))) := by
+  have hlim := (tendsto_regularizedGaussHGFun_nhdsWithin_ball_one (a := a) (b := b) (c := c)
+    (by simp only [sub_re, add_re] at h ⊢; linarith)).const_mul (Gamma c)
+  rw [← mul_div_assoc] at hlim
+  exact hlim.congr fun z => Gamma_mul_regularizedGaussHGFun hc
 
 end Complex

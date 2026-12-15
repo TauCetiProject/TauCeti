@@ -314,13 +314,9 @@ theorem eLpNorm_comp_smul_toEuclideanSpaceIoc_sub [Fintype d] {E : Type*} [Norme
 section Integral
 
 -- The torus carries the product of the Haar probability measures on its circle factors, the
--- measure on which Mathlib's `mFourierBasis` is defined; Mathlib records with a file-local
--- instance that it is a Haar measure.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
-local instance projectionIsAddHaarMeasureVolume :
-    Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
+-- measure on which Mathlib's `mFourierBasis` is defined; the scope also records that it is a Haar
+-- measure.
+open scoped TauCeti.UnitAddTorus.Haar
 
 /-- The box `(-1, 2]ᵈ` is covered by the `3ᵈ` translates of the unit cube by the integer vectors
 with coordinates in `{-1, 0, 1}`. -/
@@ -451,7 +447,7 @@ theorem lintegral_eq_setLIntegral_comp_proj (H : UnitAddTorus d → ℝ≥0∞) 
   have h := setLIntegral_cube_comp_proj_add H 0
   simp only [add_zero] at h
   rw [Measure.restrict_congr_set setOf_forall_mem_Ioc_ae_eq_Icc, h, volume_eq_pi_haarAddCircle]
-  -- `setLIntegral_cube_comp_proj_add` is stated for the section-local instance
+  -- `setLIntegral_cube_comp_proj_add` is stated for the instance its section opens,
   -- `instMeasureSpaceUnitAddCircle`, Mathlib's file-local normalization `volume = haarAddCircle`
   -- on `UnitAddCircle`, whose product measure is by definition the measure above.
   rfl
