@@ -74,16 +74,16 @@ theorem taylorSeries_schurUnstep_mul (γ : ℂ) {g : ℂ → ℂ} (hg : Analytic
   have hD : AnalyticAt ℂ (fun z ↦ 1 + starRingEnd ℂ γ * z * g z) 0 := by fun_prop
   have hN : AnalyticAt ℂ (fun z ↦ γ + z * g z) 0 := by fun_prop
   have hD₀ : (fun z ↦ 1 + starRingEnd ℂ γ * z * g z) 0 ≠ 0 := by simp
-  have hf : AnalyticAt ℂ (schurUnstep γ g) 0 := by
-    rw [show schurUnstep γ g = fun z ↦ (γ + z * g z) / (1 + starRingEnd ℂ γ * z * g z) from
-      funext (schurUnstep_apply γ g)]
-    exact hN.div hD hD₀
+  have hf : AnalyticAt ℂ (schurUnstep γ g) 0 :=
+    (hN.div hD hD₀).congr (.of_forall fun z ↦ (schurUnstep_apply γ g z).symm)
   have hev : schurUnstep γ g * (fun z ↦ 1 + starRingEnd ℂ γ * z * g z) =ᶠ[𝓝 0]
       fun z ↦ γ + z * g z := by
     filter_upwards [hD.continuousAt.eventually_ne hD₀] with z hz
     rw [Pi.mul_apply, schurUnstep_apply, div_mul_cancel₀ _ hz]
   have hDs : taylorSeries (fun z ↦ 1 + starRingEnd ℂ γ * z * g z) 0 =
       1 + C (starRingEnd ℂ γ) * X * taylorSeries g 0 := by
+    -- `taylorSeries_add` and `taylorSeries_mul` take pointwise sums and products of functions,
+    -- so first write the denominator as one.
     rw [show (fun z ↦ 1 + starRingEnd ℂ γ * z * g z) =
         (fun _ ↦ (1 : ℂ)) + ((fun _ ↦ starRingEnd ℂ γ) * fun z ↦ z) * g by
           ext; simp only [Pi.add_apply, Pi.mul_apply],
@@ -91,6 +91,7 @@ theorem taylorSeries_schurUnstep_mul (γ : ℂ) {g : ℂ → ℂ} (hg : Analytic
       taylorSeries_mul (by fun_prop) hg, taylorSeries_mul analyticAt_const (by fun_prop),
       taylorSeries_const, taylorSeries_const, taylorSeries_id, map_one]
   have hNs : taylorSeries (fun z ↦ γ + z * g z) 0 = C γ + X * taylorSeries g 0 := by
+    -- As for `hDs`, write the numerator as a pointwise sum and product of functions.
     rw [show (fun z ↦ γ + z * g z) = (fun _ ↦ γ) + (fun z ↦ z) * g by
           ext; simp only [Pi.add_apply, Pi.mul_apply],
       taylorSeries_add analyticAt_const (by fun_prop), taylorSeries_mul (by fun_prop) hg,

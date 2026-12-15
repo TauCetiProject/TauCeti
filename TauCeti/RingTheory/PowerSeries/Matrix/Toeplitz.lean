@@ -210,8 +210,8 @@ theorem coeffToeplitzRingHom_X_mul_apply_succ_castSucc [Semiring R] (n : ℕ) (G
   simp only [coeffToeplitzRingHom_apply, coeffToeplitz_apply, Fin.le_def, Fin.val_succ,
     Fin.val_castSucc]
   split_ifs with h₁ h₂ h₂
-  · rw [show (i : ℕ) + 1 - j = (i - j : ℕ) + 1 by omega, coeff_succ_X_mul]
-  · rw [show (i : ℕ) + 1 - j = 0 by omega, coeff_zero_X_mul]
+  · rw [Nat.sub_add_comm h₂, coeff_succ_X_mul]
+  · rw [Nat.sub_eq_zero_of_le (Nat.lt_of_not_le h₂), coeff_zero_X_mul]
   · exact absurd (h₂.trans (Nat.le_succ _)) h₁
   · rfl
 
@@ -220,7 +220,7 @@ theorem coeffToeplitzRingHom_X_mul_apply_zero_left [Semiring R] (n : ℕ) (G : R
     (j : Fin (n + 1)) : coeffToeplitzRingHom R n (X * G) 0 j = 0 := by
   simp only [coeffToeplitzRingHom_apply, coeffToeplitz_apply, Fin.le_def, Fin.val_zero]
   split_ifs
-  · rw [show (0 : ℕ) - j = 0 by omega, coeff_zero_X_mul]
+  · rw [Nat.zero_sub, coeff_zero_X_mul]
   · rfl
 
 /-- The last column of the Toeplitz matrix of `X * G` vanishes. -/
@@ -228,7 +228,7 @@ theorem coeffToeplitzRingHom_X_mul_apply_last [Semiring R] (n : ℕ) (G : R⟦X�
     (i : Fin (n + 1)) : coeffToeplitzRingHom R n (X * G) i (Fin.last n) = 0 := by
   simp only [coeffToeplitzRingHom_apply, coeffToeplitz_apply, Fin.le_def, Fin.val_last]
   split_ifs
-  · rw [show (i : ℕ) - n = 0 by omega, coeff_zero_X_mul]
+  · rw [Nat.sub_eq_zero_of_le i.is_le, coeff_zero_X_mul]
   · rfl
 
 /-- The Toeplitz matrix of order `1` of `X * G` is zero. -/
