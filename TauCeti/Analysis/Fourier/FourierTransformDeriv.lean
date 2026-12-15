@@ -7,6 +7,7 @@ Authors: Alex Kontorovich, David Loeffler, Heather Macbeth, Sébastien Gouëzel,
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The Fourier transform of an iterated derivative under weak regularity
@@ -25,6 +26,10 @@ of the top derivative is never used. This file records the identity under that w
   order `n` are integrable.
 * `Real.fourier_iteratedFDeriv_of_differentiable`: the same identity for the Fourier transform
   on a finite-dimensional real inner product space.
+* `Real.hasDerivAt_fourierInv`, `Real.deriv_fourierInv`: on the real line, the inverse Fourier
+  transform of an integrable function with integrable first moment is differentiable, with
+  derivative the inverse Fourier transform of `2πi x f(x)`; the inverse counterpart of Mathlib's
+  `Real.hasDerivAt_fourier`.
 -/
 
 public section
@@ -105,5 +110,33 @@ theorem fourier_iteratedFDeriv_of_differentiable {n : ℕ}
       = (fun w ↦ VectorFourier.fourierPowSMulRight (-innerSL ℝ) (𝓕 f) w n) := by
   rw [← flip_innerSL_real V]
   exact VectorFourier.fourierIntegral_iteratedFDeriv_of_differentiable (innerSL ℝ) hf h'f
+
+section Line
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {g : ℝ → F}
+
+/-- The inverse Fourier transform on the real line of an integrable function `g` with integrable
+first moment `x ↦ x • g x` is differentiable, and its derivative is the inverse Fourier transform
+of `x ↦ 2πi x • g x`. This is the inverse counterpart of Mathlib's `Real.hasDerivAt_fourier`. -/
+theorem hasDerivAt_fourierInv (hg : Integrable g) (hg' : Integrable fun x : ℝ ↦ x • g x)
+    (w : ℝ) :
+    HasDerivAt (𝓕⁻ g) (𝓕⁻ (fun x : ℝ ↦ (2 * π * Complex.I * x) • g x) w) w := by
+  have hneg := Measure.measurePreserving_neg (volume : Measure ℝ)
+  have hn : Integrable fun x : ℝ ↦ g (-x) := hneg.integrable_comp_of_integrable hg
+  have hn' : Integrable fun x : ℝ ↦ x • g (-x) := by
+    simpa [Function.comp_def] using (hneg.integrable_comp_of_integrable hg').neg
+  rw [fourierInv_eq_fourier_comp_neg, fourierInv_eq_fourier_comp_neg]
+  convert hasDerivAt_fourier hn hn' w using 3 with x
+  push_cast
+  ring_nf
+
+/-- On the real line, the derivative of the inverse Fourier transform of an integrable function
+`g` with integrable first moment is the inverse Fourier transform of `x ↦ 2πi x • g x`. -/
+theorem deriv_fourierInv (hg : Integrable g) (hg' : Integrable fun x : ℝ ↦ x • g x) :
+    deriv (𝓕⁻ g) = 𝓕⁻ (fun x : ℝ ↦ (2 * π * Complex.I * x) • g x) := by
+  ext w
+  exact (hasDerivAt_fourierInv hg hg' w).deriv
+
+end Line
 
 end Real
