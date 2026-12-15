@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
 
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
+import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Compact grains as random closed sets
@@ -40,20 +41,6 @@ public section
 open MeasureTheory Set TopologicalSpace
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X]
-
-namespace TopologicalSpace.NonemptyCompacts
-
-/-- The range of the inclusion into closed sets consists of the nonempty compact sets. -/
-@[simp] theorem range_toCloseds : range (toCloseds (α := X)) =
-    {F : Closeds X | IsCompact (F : Set X) ∧ (F : Set X).Nonempty} := by
-  ext F
-  constructor
-  · rintro ⟨K, rfl⟩
-    exact ⟨K.isCompact, K.nonempty⟩
-  · rintro ⟨hcompact, hnonempty⟩
-    exact ⟨⟨⟨F, hcompact⟩, hnonempty⟩, Closeds.ext (by simp)⟩
-
-end TopologicalSpace.NonemptyCompacts
 
 namespace TauCeti
 
