@@ -32,9 +32,9 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 - `SimpleGraph.lapMatrix_pathGraph_mulVec_pathCosVec` : the cosine vectors are eigenvectors.
 - `SimpleGraph.lapSpectrum_pathGraph` : `L(Pₙ)` has spectrum `{2 - 2 cos (π j / n) | j < n}`.
 - `SimpleGraph.algebraicConnectivity_pathGraph` : `a(Pₙ) = 2 - 2 cos (π / n)` for `n ≥ 2`.
-- `SimpleGraph.ncard_isWeakNodalDomain_pathCosVec_one` : the Fiedler vector `pathCosVec n 1` has
-  exactly two weak nodal domains, attaining the Davies–Leydold–Stadler weak nodal domain bound
-  `#{i | νᵢ < a(Pₙ)} + 1 = 2`.
+- `SimpleGraph.ncard_isWeakNodalDomain_pathCosVec_one` : for `n ≥ 2`, the Fiedler vector
+  `pathCosVec n 1` has exactly two weak nodal domains, attaining the Davies–Leydold–Stadler weak
+  nodal domain bound `#{i | νᵢ < a(Pₙ)} + 1 = 2`.
 
 ## References
 
@@ -196,10 +196,17 @@ private lemma pathCosVec_one_eq {n : ℕ} (x : Fin n) :
   push_cast
   rw [div_mul_eq_mul_div, mul_one]
 
+private lemma pathCosVec_one_angle_pos {n : ℕ} (x : Fin n) :
+    0 < π * (2 * (x : ℕ) + 1) / (2 * n) := by
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
+  apply div_pos _ (by linarith [hn])
+  apply mul_pos pi_pos
+  exact_mod_cast Nat.succ_pos _
+
 private lemma pathCosVec_one_angle_lt_pi {n : ℕ} (x : Fin n) :
     π * (2 * (x : ℕ) + 1) / (2 * n) < π := by
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
-  rw [div_lt_iff₀ (by linarith [hn0] : (0 : ℝ) < 2 * n)]
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
+  rw [div_lt_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
   have hlt : ((2 * (x : ℕ) + 1 : ℕ) : ℝ) < 2 * n := by
     have := x.isLt
     exact_mod_cast (by omega)
@@ -207,65 +214,75 @@ private lemma pathCosVec_one_angle_lt_pi {n : ℕ} (x : Fin n) :
   push_cast at h
   linarith [h]
 
+/-- Comparing the Fiedler angle `π (2x+1) / (2n)` with `π / 2` is comparing
+`2x + 1` with `n`: the one comparison behind the four sign lemmas below. -/
+private lemma pathCosVec_one_angle_le_pi_div_two_iff {n : ℕ} (x : Fin n) :
+    π * (2 * (x : ℕ) + 1) / (2 * n) ≤ π / 2 ↔ 2 * (x : ℕ) + 1 ≤ n := by
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
+  rw [div_le_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
+  have h2 : π / 2 * (2 * (n : ℝ)) = π * n := by ring
+  rw [h2]
+  constructor
+  · intro h
+    by_contra hc
+    push Not at hc
+    have hlt : (n : ℝ) < ((2 * (x : ℕ) + 1 : ℕ) : ℝ) := by exact_mod_cast hc
+    have h' := mul_lt_mul_of_pos_left hlt pi_pos
+    push_cast at h'
+    linarith [h, h']
+  · intro h
+    have hle : ((2 * (x : ℕ) + 1 : ℕ) : ℝ) ≤ n := by exact_mod_cast h
+    have h' := mul_le_mul_of_nonneg_left hle pi_pos.le
+    push_cast at h'
+    linarith [h']
+
+private lemma pathCosVec_one_angle_lt_pi_div_two_iff {n : ℕ} (x : Fin n) :
+    π * (2 * (x : ℕ) + 1) / (2 * n) < π / 2 ↔ 2 * (x : ℕ) + 1 < n := by
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
+  rw [div_lt_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
+  have h2 : π / 2 * (2 * (n : ℝ)) = π * n := by ring
+  rw [h2]
+  constructor
+  · intro h
+    by_contra hc
+    push Not at hc
+    have hle : (n : ℝ) ≤ ((2 * (x : ℕ) + 1 : ℕ) : ℝ) := by exact_mod_cast hc
+    have h' := mul_le_mul_of_nonneg_left hle pi_pos.le
+    push_cast at h'
+    linarith [h, h']
+  · intro h
+    have hlt : ((2 * (x : ℕ) + 1 : ℕ) : ℝ) < n := by exact_mod_cast h
+    have h' := mul_lt_mul_of_pos_left hlt pi_pos
+    push_cast at h'
+    linarith [h']
+
 private lemma pathCosVec_one_pos {n : ℕ} {x : Fin n} (hx : 2 * (x : ℕ) + 1 < n) :
     0 < pathCosVec n 1 x := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
   rw [pathCosVec_one_eq]
-  apply cos_pos_of_mem_Ioo
-  refine ⟨?_, ?_⟩
-  · have hpos : 0 < π * (2 * (x : ℕ) + 1) / (2 * n) := by
-      apply div_pos _ (by linarith [hn])
-      apply mul_pos pi_pos
-      exact_mod_cast Nat.succ_pos _
-    linarith [pi_pos]
-  · rw [div_lt_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
-    have hlt : ((2 * (x : ℕ) + 1 : ℕ) : ℝ) < n := by exact_mod_cast hx
-    have h := mul_lt_mul_of_pos_left hlt pi_pos
-    push_cast at h
-    nlinarith [h]
+  exact cos_pos_of_mem_Ioo ⟨by linarith [pathCosVec_one_angle_pos x, pi_pos],
+    (pathCosVec_one_angle_lt_pi_div_two_iff x).2 hx⟩
 
 private lemma pathCosVec_one_neg {n : ℕ} {x : Fin n} (hx : n < 2 * (x : ℕ) + 1) :
     pathCosVec n 1 x < 0 := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
   rw [pathCosVec_one_eq]
-  have hθ1 : π / 2 < π * (2 * (x : ℕ) + 1) / (2 * n) := by
-    rw [lt_div_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
-    have hgt : (n : ℝ) < ((2 * (x : ℕ) + 1 : ℕ) : ℝ) := by exact_mod_cast hx
-    have h := mul_lt_mul_of_pos_left hgt pi_pos
-    push_cast at h
-    nlinarith [h]
-  have hθ2 : π * (2 * (x : ℕ) + 1) / (2 * n) < π := pathCosVec_one_angle_lt_pi x
-  exact Real.cos_neg_of_pi_div_two_lt_of_lt hθ1 (by linarith [pi_pos])
+  have h1 : π / 2 < π * (2 * (x : ℕ) + 1) / (2 * n) :=
+    lt_of_not_ge fun h => absurd ((pathCosVec_one_angle_le_pi_div_two_iff x).1 h) (by omega)
+  exact Real.cos_neg_of_pi_div_two_lt_of_lt h1
+    (by linarith [pathCosVec_one_angle_lt_pi x, pi_pos])
 
 private lemma pathCosVec_one_nonneg {n : ℕ} {x : Fin n} (hx : 2 * (x : ℕ) + 1 ≤ n) :
     0 ≤ pathCosVec n 1 x := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
   rw [pathCosVec_one_eq]
-  apply Real.cos_nonneg_of_neg_pi_div_two_le_of_le _ _
-  · have hnum : (0 : ℝ) ≤ π * (2 * (x : ℕ) + 1) :=
-      mul_nonneg pi_pos.le (by exact_mod_cast Nat.zero_le _)
-    have hpos : 0 ≤ π * (2 * (x : ℕ) + 1) / (2 * n) :=
-      div_nonneg hnum (by linarith [hn])
-    linarith [pi_pos]
-  · rw [div_le_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
-    have hle : ((2 * (x : ℕ) + 1 : ℕ) : ℝ) ≤ n := by exact_mod_cast hx
-    have h := mul_le_mul_of_nonneg_left hle pi_pos.le
-    have h2 : π / 2 * (2 * (n : ℝ)) = π * n := by ring
-    push_cast at h
-    linarith [h, h2]
+  exact Real.cos_nonneg_of_neg_pi_div_two_le_of_le
+    (by linarith [pathCosVec_one_angle_pos x, pi_pos])
+    ((pathCosVec_one_angle_le_pi_div_two_iff x).2 hx)
 
 private lemma pathCosVec_one_nonpos {n : ℕ} {x : Fin n} (hx : n ≤ 2 * (x : ℕ) + 1) :
     pathCosVec n 1 x ≤ 0 := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
   rw [pathCosVec_one_eq]
-  apply Real.cos_nonpos_of_pi_div_two_le_of_le _ _
-  · rw [le_div_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
-    have hge : (n : ℝ) ≤ ((2 * (x : ℕ) + 1 : ℕ) : ℝ) := by exact_mod_cast hx
-    have h := mul_le_mul_of_nonneg_left hge pi_pos.le
-    have h2 : π / 2 * (2 * (n : ℝ)) = π * n := by ring
-    push_cast at h
-    linarith [h, h2]
-  · exact (pathCosVec_one_angle_lt_pi x).le.trans (by linarith [pi_pos])
+  exact Real.cos_nonpos_of_pi_div_two_le_of_le
+    (le_of_not_gt fun h => absurd ((pathCosVec_one_angle_lt_pi_div_two_iff x).1 h) (by omega))
+    ((pathCosVec_one_angle_lt_pi x).le.trans (by linarith [pi_pos]))
 
 private lemma connected_induce_pathGraph_nonneg {n : ℕ} (hn : 0 < n) :
     ((pathGraph n).induce {x : Fin n | 2 * (x : ℕ) + 1 ≤ n}).Connected := by
@@ -443,9 +460,8 @@ private lemma card_filter_lapEigenvalues_pathGraph_lt {n j : ℕ} (hj : j < n) :
 `a(P₃) = 1`. -/
 theorem algebraicConnectivity_pathGraph {n : ℕ} (hn : 2 ≤ n) :
     (pathGraph n).algebraicConnectivity = 2 - 2 * cos (π / n) := by
-  have hcard : Fintype.card (Fin n) = n := Fintype.card_fin n
   refine (pathGraph n).algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one
-    (by rw [hcard]; exact hn) ?_ ?_
+    ?_ ?_
   · rw [lapSpectrum_pathGraph]
     exact Multiset.mem_map.2 ⟨1, Multiset.mem_range.2 (by omega), by simp⟩
   · simpa using card_filter_lapEigenvalues_pathGraph_lt (j := 1) (by omega)
@@ -458,8 +474,8 @@ theorem card_filter_lapEigenvalues_lt_algebraicConnectivity_pathGraph {n : ℕ} 
   rw [algebraicConnectivity_pathGraph hn]
   simpa using card_filter_lapEigenvalues_pathGraph_lt (j := 1) (by omega)
 
-/-- **The Fiedler vector of the path**: `pathCosVec n 1` is an eigenvector of `L(Pₙ)` for the
-algebraic connectivity `a(Pₙ)`. -/
+/-- **The Fiedler vector of the path**: `pathCosVec n 1` satisfies `L(Pₙ) ψ = a(Pₙ) ψ`;
+for `n ≥ 2` it is nonzero, hence an eigenvector (the Fiedler vector). -/
 theorem lapMatrix_pathGraph_mulVec_pathCosVec_one {n : ℕ} :
     (pathGraph n).lapMatrix ℝ *ᵥ pathCosVec n 1 =
       (pathGraph n).algebraicConnectivity • pathCosVec n 1 := by
@@ -476,7 +492,7 @@ theorem lapMatrix_pathGraph_mulVec_pathCosVec_one {n : ℕ} :
       have hvec : pathCosVec 1 1 = 0 := by
         funext x
         fin_cases x
-        simp only [pathCosVec, Nat.cast_one, Nat.cast_zero, mul_zero, zero_add, mul_one]
+        rw [pathCosVec_one_eq]
         norm_num [Real.cos_pi_div_two]
       have hconn : (pathGraph 1).algebraicConnectivity = 0 :=
         (pathGraph 1).algebraicConnectivity_of_lt_two (by simp)
