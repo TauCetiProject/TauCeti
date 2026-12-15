@@ -645,7 +645,7 @@ theorem twoGroupFundamental_mul_inv (σ ρ z : ℂ) :
   fin_cases i <;> fin_cases j <;>
     simp [twoGroupFundamental, twoGroupFundamentalInv, Matrix.mul_apply, Fin.sum_univ_four,
       Complex.exp_ne_zero]
-  ring
+  ring_nf
 /-- Hence the higher-rank consumer is nonsingular at every cover point. -/
 theorem det_twoGroupFundamental_ne_zero (σ ρ z : ℂ) :
     (twoGroupFundamental σ ρ z).det ≠ 0 := by
