@@ -228,6 +228,17 @@ theorem translatedTheta_even (h2t : 2 * t ∈ L.lattice) : (L.translatedTheta t)
   have harg : -z + t = -(z + -t) := by abel
   rw [harg, L.reducedSigma_neg, mul_neg]
 
+/-- `L.translatedTheta t` is even if and only if `t` is a half-period (`2 * t ∈ L.lattice`). -/
+theorem two_mul_mem_iff_even_translatedTheta :
+    2 * t ∈ L.lattice ↔ (L.translatedTheta t).Even := by
+  by_cases ht : t ∈ L.lattice
+  · have h2t : 2 * t ∈ L.lattice := by simpa [two_mul] using add_mem ht ht
+    exact iff_of_true h2t (L.translatedTheta_even h2t)
+  · exact ⟨L.translatedTheta_even, fun heven ↦ by
+      rw [two_mul, ← L.translatedTheta_eq_zero_iff ht, ← heven t,
+        L.translatedTheta_eq_zero_iff ht]
+      simp⟩
+
 /-- At a half-period `2 * t ∈ L.lattice`, the translated-theta semicharacter takes values in
 `{±1}`, i.e. its square is `1`. -/
 theorem semichar_translatedTheta_sq_eq_one (h2t : 2 * t ∈ L.lattice) (l : L.lattice) :

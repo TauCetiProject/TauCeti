@@ -380,8 +380,10 @@ theorem TauCeti.linearIndependent_of_taylorSeries_eq_map {𝕜' ι : Type*} [Pre
     exact Fintype.linearIndependent_iff.1 (hli.comp Subtype.val Subtype.val_injective) d hcomb i
   obtain ⟨K, hK⟩ := hli_coeff.exists_finset_linearIndependent_restrict
   have hK' : LinearIndependent 𝕜' (fun (i : s) (k : K) ↦
-      σ (PowerSeries.coeff k (TauCeti.taylorSeries (f i) a))) :=
-    (@TauCeti.linearIndependent_algebraMap_comp_iff_of_field 𝕜 𝕜' _ _ _ _ _ σ.toAlgebra _ _).2 hK
+      σ (PowerSeries.coeff k (TauCeti.taylorSeries (f i) a))) := by
+    let : Algebra 𝕜 𝕜' := σ.toAlgebra
+    simpa only [RingHom.algebraMap_toAlgebra, Function.comp_def] using
+      (TauCeti.linearIndependent_algebraMap_comp_iff_of_field (K := 𝕜) (S := 𝕜')).2 hK
   have hc' : ∑ i : s, c i • (fun k : K ↦
       σ (PowerSeries.coeff k (TauCeti.taylorSeries (f i) a))) = 0 := by
     ext k

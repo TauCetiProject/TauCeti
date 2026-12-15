@@ -38,6 +38,8 @@ Appell–Humbert data whose theta space contains `L.translatedTheta t`
 * `PeriodPair.thetaSpace_eq_span_translatedTheta`: for `t ∉ L.lattice`, `D_θ.thetaSpace` is the
   line spanned by `L.translatedTheta t`, as twisting does not change the dimension of the theta
   space of `ZLattice.sigmaSignData L.lattice`, which is `1`.
+* `PeriodPair.finrank_thetaSpace_nsmul_translatedTheta`: for `m ≠ 0`, the degree-`m` theta space
+  `(m • D_θ).thetaSpace` has dimension `m`.
 
 ## Provenance
 
@@ -112,5 +114,19 @@ theorem thetaSpace_eq_span_translatedTheta (L : PeriodPair) {t : ℂ} (ht : t �
   -- `θ (0) = 1`, while `θ = 0` would force `0 + t ∈ Λ`
   have h0 : L.translatedTheta t 0 = 0 := by rw [hθ, Pi.zero_apply]
   exact ht (by simpa using (L.translatedTheta_eq_zero_iff ht).mp h0)
+
+/-- For any `m ≠ 0`, the degree-`m` theta space of `L.translatedTheta t` has dimension `m`. -/
+theorem finrank_thetaSpace_nsmul_translatedTheta (L : PeriodPair) (t : ℂ) {m : ℕ} (hm : m ≠ 0) :
+    Module.finrank ℂ (m • (ZLattice.sigmaSignData L.lattice + AppellHumbertData.ofAddChar
+      ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace = m := by
+  have hchar : m • AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t) =
+      AppellHumbertData.ofAddChar (((ZLattice.sigmaSignData L.lattice).riemannChar t) ^ m) := by
+    apply AppellHumbertData.ext <;>
+      simp [AppellHumbertData.form_ofAddChar, AppellHumbertData.semichar_ofAddChar]
+  rw [smul_add, hchar]
+  refine (((ZLattice.isPositive_sigmaSignData L.lattice).nsmul
+    hm).finrank_thetaSpace_add_ofAddChar _).trans ?_
+  rw [ZLattice.sigmaSignData_def]
+  exact ZLattice.finrank_thetaSpace_nsmul_appellHumbertData _ hm
 
 end PeriodPair
