@@ -14,8 +14,9 @@ public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 
 Criteria for simplicity of a semisimple module via its endomorphism ring: a
 semisimple module whose endomorphism ring is one-dimensional over a field
-acting compatibly is simple. These criteria are used for absolute simplicity
-of Schurian simple modules under scalar extension.
+acting compatibly is simple. These criteria are used for the
+representation-level finrank-one irreducibility criterion
+(`Representation.isIrreducible_of_finrank_intertwiningMap_self_eq_one`).
 
 The proof separates into two steps. First, a one-dimensional endomorphism
 ring has no idempotents other than `0` and `1`
