@@ -63,7 +63,7 @@ local notation "ω⁻[" A ", " q ", " m "]" =>
   (Polynomial.comp (signedControlMinus A q m) (X + 1) : PowerSeries A)
 
 /-- Product of the signed factors in the coordinate `γ = 1 + X`. -/
-theorem signedControlPlus_mul_signedControlMinus_eq :
+theorem signedControlPlus_comp_X_add_one_mul_signedControlMinus_comp_X_add_one :
     ω⁺[O, p, n] * ω⁻[O, p, n] = (1 + PowerSeries.X) ^ p ^ n - 1 := by
   rw [← coe_mul, ← mul_comp, signedControlPlus_mul_signedControlMinus]
   simp [Polynomial.sub_comp, pow_comp, add_comm]
@@ -87,18 +87,19 @@ theorem span_signedControl_eq_top_iff :
   · intro h
     refine or_iff_not_imp_left.mpr fun hn ↦ ?_
     obtain ⟨u, v, huv⟩ := Ideal.mem_span_pair.mp ((Ideal.eq_top_iff_one _).mp h)
-    have he := congrArg PowerSeries.constantCoeff huv
-    simp only [map_add, map_mul, map_one, constantCoeff_coe, coeff_zero_eq_eval_zero,
-      eval_comp, eval_add, eval_X, eval_one, zero_add, signedControlMinus_eq_X_sub_one_mul,
-      eval_mul, eval_sub, sub_self, zero_mul, mul_zero, add_zero] at he
-    have hn₂ : 1 + 1 ≤ n := by omega
-    have hd := _root_.map_dvd (evalRingHom (1 : O))
-      (signedControlPlus_dvd_signedControlPlus p hn₂)
-    rw [coe_evalRingHom, signedControlPlus_succ, ite_eq_left (Even.add_self 1), eval_mul,
-      eval_one_cyclotomic_prime_pow] at hd
+    have hminus : (signedControlMinus O p n).eval 1 = 0 := by
+      simp [signedControlMinus_eq_X_sub_one_mul]
+    have he : PowerSeries.constantCoeff u * (signedControlPlus O p n).eval 1 = 1 := by
+      simpa [coeff_zero_eq_eval_zero, hminus] using congrArg PowerSeries.constantCoeff huv
+    have hΦ : cyclotomic (p ^ (1 + 1)) O ∣ signedControlPlus O p n := by
+      rw [signedControlPlus_eq_prod]
+      exact Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr
+        ⟨Finset.mem_Icc.mpr ⟨by decide, by omega⟩, Even.add_self 1⟩)
+    have hd := _root_.map_dvd (evalRingHom (1 : O)) hΦ
+    rw [coe_evalRingHom, eval_one_cyclotomic_prime_pow] at hd
     apply isUnit_of_dvd_one
     rw [← he]
-    exact dvd_mul_of_dvd_right ((dvd_mul_left _ _).trans hd) _
+    exact dvd_mul_of_dvd_right hd _
   · intro h
     apply Ideal.eq_top_of_isUnit_mem _ pow_mem_span_signedControl
     rcases h with hn | hp
@@ -146,7 +147,7 @@ theorem finite_ker_prodQuotSMulTop_signedControl [IsNoetherian O⟦X⟧ M]
     (hP : ω⁻[O, p, n] ∈ (ker f).annihilator) (hN : ω⁺[O, p, n] ∈ (ker g).annihilator) :
     Finite (ker (f.prodQuotSMulTop g ω⁺[O, p, n] ω⁻[O, p, n])) := by
   have := finite_quotient_span_signedControl hp n
-  rw [← signedControlPlus_mul_signedControlMinus_eq] at hM
+  rw [← signedControlPlus_comp_X_add_one_mul_signedControlMinus_comp_X_add_one] at hM
   have h := span_pair_le_annihilator_ker_prodQuotSMulTop hf hg hM hP hN
   exact Module.finite_of_le_annihilator h
 
@@ -174,7 +175,7 @@ theorem bijective_baseChange_prodQuotSMulTop_signedControl
     (L : Type*) [Semiring L] [Algebra O L] (hp : IsUnit (p : L)) :
     Function.Bijective
       (((f.prodQuotSMulTop g ω⁺[O, p, n] ω⁻[O, p, n]).restrictScalars O).baseChange L) := by
-  rw [← signedControlPlus_mul_signedControlMinus_eq] at hM
+  rw [← signedControlPlus_comp_X_add_one_mul_signedControlMinus_comp_X_add_one] at hM
   have hk := span_pair_le_annihilator_ker_prodQuotSMulTop hf hg hM hP hN
     pow_mem_span_signedControl
   have hc := span_pair_le_annihilator_coker_prodQuotSMulTop hf hg ω⁺[O, p, n] ω⁻[O, p, n]

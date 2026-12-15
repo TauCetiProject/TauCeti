@@ -77,6 +77,17 @@ theorem span_pair_le_annihilator_ker_prodQuotSMulTop (hf : Function.Surjective f
     (Submodule.annihilator_mono inf_le_left
       (mem_annihilator_ker_mkQ_comp_of_mul_mem hf hab hb)))
 
+/-- If the second map is surjective, multiplying any pair of classes by the first
+scalar puts it in the image of the comparison map. -/
+theorem smul_mem_range_prodQuotSMulTop (f : M →ₗ[R] P) {g : M →ₗ[R] N}
+    (hg : Function.Surjective g) (a b : R) (x : QuotSMulTop a P) (y : QuotSMulTop b N) :
+    a • (x, y) ∈ range (f.prodQuotSMulTop g a b) := by
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  obtain ⟨m, rfl⟩ := hg z
+  have h := Module.mem_annihilator.mp (QuotSMulTop.mem_annihilator P a)
+  refine ⟨a • m, ?_⟩
+  simp [Prod.smul_mk, h]
+
 /-- Both scalars kill the comparison cokernel. No condition on the kernels is needed. -/
 theorem span_pair_le_annihilator_coker_prodQuotSMulTop (hf : Function.Surjective f)
     (hg : Function.Surjective g) (a b : R) :
@@ -86,16 +97,9 @@ theorem span_pair_le_annihilator_coker_prodQuotSMulTop (hf : Function.Surjective
     (Submodule.mem_annihilator_quotient_iff.mpr ?_)
     (Submodule.mem_annihilator_quotient_iff.mpr ?_))
   · rintro ⟨x, y⟩
-    obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    obtain ⟨m, rfl⟩ := hg z
-    have h := Module.mem_annihilator.mp (QuotSMulTop.mem_annihilator P a)
-    refine ⟨a • m, ?_⟩
-    rw [map_smul, prodQuotSMulTop_apply, Prod.smul_mk, Prod.smul_mk, h, h x]
+    exact f.smul_mem_range_prodQuotSMulTop hg a b x y
   · rintro ⟨x, y⟩
-    obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    obtain ⟨m, rfl⟩ := hf z
-    have h := Module.mem_annihilator.mp (QuotSMulTop.mem_annihilator N b)
-    refine ⟨b • m, ?_⟩
-    rw [map_smul, prodQuotSMulTop_apply, Prod.smul_mk, Prod.smul_mk, h, h y]
+    obtain ⟨m, hm⟩ := g.smul_mem_range_prodQuotSMulTop hf b a y x
+    exact ⟨m, by simpa using congrArg Prod.swap hm⟩
 
 end LinearMap
