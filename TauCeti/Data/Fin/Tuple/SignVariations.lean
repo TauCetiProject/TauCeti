@@ -29,7 +29,8 @@ variation-diminishing property of totally positive matrices.
 
 * P. N. Choudhury, *Characterizing total positivity: single vector tests via linear
   complementarity, sign non-reversal, and variation diminution*, Bull. London Math. Soc. 54
-  (2022), Lemma 5.5 (from A. Pinkus, *Totally Positive Matrices*), for `x ≠ 0`.
+  (2022), arXiv:2103.05624, Lemma 5.5 (numbering of arXiv v4; from A. Pinkus, *Totally
+  Positive Matrices*), for `x ≠ 0`.
 -/
 
 public section
@@ -37,6 +38,18 @@ public section
 namespace TauCeti
 
 open List
+
+section Zero
+
+variable {R : Type*} [Zero R] [LinearOrder R]
+
+/-- Replacing some entries of a vector by zero does not increase its sign variations. -/
+theorem signVariations_ofFn_le_of_forall {n : ℕ} {x y : Fin n → R}
+    (h : ∀ i, x i = 0 ∨ x i = y i) :
+    (List.ofFn x).signVariations ≤ (List.ofFn y).signVariations :=
+  signVariations_le_of_forall₂ <| forall₂_iff_get.2 ⟨by simp, fun i _ _ => by simpa using h _⟩
+
+end Zero
 
 variable {R : Type*} [Ring R] [LinearOrder R]
 
@@ -79,12 +92,6 @@ theorem exists_signVariations_ofFn_fillSigns_eq_maxSignVariations {n : ℕ} (x :
   obtain ⟨e, -, he⟩ := Finset.exists_mem_eq_sup Finset.univ Finset.univ_nonempty
     fun e : Fin n → Bool => (List.ofFn (fillSigns x e)).signVariations
   exact ⟨e, he.symm⟩
-
-/-- Replacing some entries of a vector by zero does not increase its sign variations. -/
-theorem signVariations_ofFn_le_of_forall {n : ℕ} {x y : Fin n → R}
-    (h : ∀ i, x i = 0 ∨ x i = y i) :
-    (List.ofFn x).signVariations ≤ (List.ofFn y).signVariations :=
-  signVariations_le_of_forall₂ <| forall₂_iff_get.2 ⟨by simp, fun i _ _ => by simpa using h _⟩
 
 /-- `S⁻(x) ≤ S⁺(x)`. -/
 theorem signVariations_le_maxSignVariations {n : ℕ} (x : Fin n → R) :
