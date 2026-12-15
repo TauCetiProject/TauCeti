@@ -15,9 +15,6 @@ public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-public import Mathlib.NumberTheory.ModularForms.Derivative
-public import Mathlib.LinearAlgebra.Matrix.Block
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Data.Fin.SuccPred
 
 /-!
@@ -332,9 +329,9 @@ private lemma quotientDerivs_linearIndependent
     rw [Fin.sum_univ_succ]
     simp only [Fin.cons_zero, Fin.cons_succ, Pi.add_apply, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-    change -a * F 0 z + ∑ i, c i * F i.succ z = 0
-    have hz := hglobal z.property
-    linear_combination hz
+    have hzrel : ∑ i, c i * F i.succ z = a * F 0 z := hglobal z.property
+    rw [hzrel]
+    ring
   have hcoeff := Fintype.linearIndependent_iff.mp hli (Fin.cons (-a) c) hrel
   intro i
   simpa using hcoeff i.succ
@@ -343,6 +340,11 @@ private lemma quotientDerivs_linearIndependent
 successive complex derivatives. -/
 @[expose] public def ordinaryWronskian {s : ℕ} (F : Fin s → ℂ → ℂ) : ℂ → ℂ :=
   fun z => Matrix.det (fun i j : Fin s => iteratedDeriv j.val (F i) z)
+
+@[simp] theorem ordinaryWronskian_apply {s : ℕ} (F : Fin s → ℂ → ℂ) (z : ℂ) :
+    ordinaryWronskian F z =
+      Matrix.det (fun i j : Fin s => iteratedDeriv j.val (F i) z) := rfl
+
 private lemma deriv_const_add_sum_eq {n : ℕ} (B : Set ℂ) (hBopen : IsOpen B)
     (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
     (hqdiff : ∀ i : Fin n, DifferentiableOn ℂ (F i.succ / F 0) B)
@@ -350,16 +352,15 @@ private lemma deriv_const_add_sum_eq {n : ℕ} (B : Set ℂ) (hBopen : IsOpen B)
     deriv (fun w => c 0 + ∑ i : Fin n, c i.succ * (F i.succ / F 0) w) =ᶠ[nhds z]
       fun w => ∑ i : Fin n, c i.succ * deriv (F i.succ / F 0) w := by
   filter_upwards [hBopen.mem_nhds hzB] with w hw
-  let K : ℂ → ℂ := fun x => c 0 + ∑ i : Fin n, c i.succ * (F i.succ / F 0) x
-  change deriv K w = _
   have hdiff : ∀ (i : Fin n), i ∈ Finset.univ →
       DifferentiableAt ℂ (fun x => c i.succ * (F i.succ / F 0) x) w := by
     intro i _
     exact differentiableAt_const (c i.succ) |>.mul
       ((hqdiff i w hw).differentiableAt (hBopen.mem_nhds hw))
-  rw [show deriv K w = ∑ i : Fin n,
+  rw [show deriv (fun x => c 0 + ∑ i : Fin n, c i.succ * (F i.succ / F 0) x) w =
+      ∑ i : Fin n,
       deriv (fun x => c i.succ * (F i.succ / F 0) x) w by
-    simpa [K] using deriv_fun_sum hdiff]
+    simpa using deriv_fun_sum hdiff]
   simp only [deriv_const_mul_field]
 private lemma wronskianQuotient_deriv_order {n : ℕ} (B : Set ℂ) (hBopen : IsOpen B)
     (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
@@ -397,9 +398,12 @@ private lemma wronskianQuotient_deriv_order {n : ℕ} (B : Set ℂ) (hBopen : Is
     field_simp
   have hHorder : (n + 1 : ℕ∞) ≤ analyticOrderAt H z :=
     (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hHanalytic).2 hHjet
+  have hmul : (fun w => F 0 w * K w) = F 0 * K := by
+    funext w
+    simp only [Pi.mul_apply]
+  rw [hmul] at hHK
   have hKorder : (n + 1 : ℕ∞) ≤ analyticOrderAt K z := by
     rw [analyticOrderAt_congr hHK] at hHorder
-    change (n + 1 : ℕ∞) ≤ analyticOrderAt (F 0 * K) z at hHorder
     rw [analyticOrderAt_mul (hFanalytic 0) hKanalytic,
       analyticOrderAt_eq_zero.mpr (.inr (hpivot z hzB)), zero_add] at hHorder
     exact hHorder
@@ -518,7 +522,7 @@ private lemma ordinaryWronskian_succ_step {n : ℕ}
           hFanalytic (by simpa [q] using hqdiff) hpivot hGW
       have hMunit : IsUnit M := Matrix.linearIndependent_row_iff_isUnit.mp hMrows
       have hMdet : Matrix.det M ≠ 0 := (M.isUnit_iff_isUnit_det.mp hMunit).ne_zero
-      exact ⟨z, hzU, by simpa [ordinaryWronskian, M] using hMdet⟩
+      exact ⟨z, hzU, by simpa [ordinaryWronskian_apply, M] using hMdet⟩
 /-- A linearly independent holomorphic family has a Wronskian nonzero at some point. -/
 theorem exists_ordinaryWronskian_ne_zero :
     ∀ s : ℕ, ∀ (U : Set ℂ), IsOpen U → IsPreconnected U → U.Nonempty →
@@ -532,7 +536,8 @@ theorem exists_ordinaryWronskian_ne_zero :
       obtain ⟨z, hz⟩ := hUne
       refine ⟨z, hz, ?_⟩
       have h : ordinaryWronskian F z = 1 := Matrix.det_isEmpty
-      simp [h]
+      intro hzero
+      exact one_ne_zero (h.symm.trans hzero)
   | succ n ih =>
       intro U hUopen hUconn _ F hF hli
       exact ordinaryWronskian_succ_step ih U hUopen hUconn F hF hli

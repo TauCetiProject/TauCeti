@@ -12,8 +12,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.RepresentationTheory.HeckeOperator.Retraction
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.Topology.Algebra.Group.DoubleCoset
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -62,7 +63,8 @@ which a subgroup integral at `w` and `conj w` acts through a character.
   embedding `j_w = ι_w ∘ θ` also carries exactly `GL_n(𝒪_w)` into `K_w`.
 * `Representation.weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le`: vectors of a
   level containing `K_w` are spherical at `w`.
-* `Representation.splitHeckeOperator_eq`: `T_{w,j}` for any uniformizer.
+* `Representation.splitHeckeOperator_eq`, `Representation.exists_splitHeckeOperator_eq`:
+  `T_{w,j}` for any uniformizer and existence of a realizing uniformizer.
 * `Representation.splitHeckeOperator_apply_mem_splitSphericalVectors`,
   `Representation.splitHeckeOperator_zero_apply`,
   `Representation.splitHeckeOperator_apply_eq_finsum`,
@@ -304,10 +306,8 @@ theorem apply_mem_splitSphericalVectors {g : finiteAdelicUnitaryGroup E ι}
 variable {n : ℕ} (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
 
 private def splitHeckeUniformizer (w : HeightOneSpectrum (𝓞 E)) : (w.adicCompletion E)ˣ :=
-  let ϖ := (IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)).choose
-  Units.mk0 (algebraMap _ _ ϖ)
-    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
-      (IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)).choose_spec.ne_zero)
+  (IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)).choose_spec.choose
 
 variable (w) in
 /-- The **Hecke operator `T_{w,j}`** of a representation `ρ` of `G_f` at a split place `w`: the
@@ -328,19 +328,36 @@ theorem splitHeckeOperator_eq {ϖ : w.adicCompletionIntegers E} {π : (w.adicCom
       doubleCosetOperator (ρ.comp (ofSplitPlace E (Fin n) w hw))
         (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
         (minusculeDiag π n j) := by
-  have hϖ₀ := (IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)).choose_spec
-  rw [splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def,
-    doubleCoset_minusculeDiag_eq hϖ hπ hϖ₀ (by rfl)]
+  have h₀ := (IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)).choose_spec.choose_spec
+  rw [splitHeckeOperator, splitHeckeUniformizer, doubleCosetOperator_def, doubleCosetOperator_def,
+    doubleCoset_minusculeDiag_eq h₀.1 h₀.2 hϖ hπ]
+
+/-- Existence of a uniformizer `ϖ` of `𝒪_w` with image `π` in `E_w` realizing every
+`ρ.splitHeckeOperator w hw j` as the double coset operator of `minusculeDiag π n j` (whose first
+`min j n` diagonal entries are `π` and the remaining entries are `1`, so it is the scalar `π`
+for `j ≥ n`). -/
+theorem exists_splitHeckeOperator_eq :
+    ∃ (ϖ : w.adicCompletionIntegers E) (π : (w.adicCompletion E)ˣ),
+      Irreducible ϖ ∧ algebraMap _ (w.adicCompletion E) ϖ = π ∧
+      ∀ j : ℕ, ρ.splitHeckeOperator w hw j =
+        doubleCosetOperator (ρ.comp (ofSplitPlace E (Fin n) w hw))
+          (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
+          (minusculeDiag π n j) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+      (w.adicCompletionIntegers E) (w.adicCompletion E)
+  exact ⟨ϖ, π, hϖ, hπ, fun j ↦ splitHeckeOperator_eq hw ρ hϖ hπ j⟩
 
 variable {ρ}
 
 /-- **`T_{w,j}` preserves the vectors spherical at `w`.** -/
 theorem splitHeckeOperator_apply_mem_splitSphericalVectors (hv : v ∈ ρ.splitSphericalVectors w hw)
     (j : ℕ) : ρ.splitHeckeOperator w hw j v ∈ ρ.splitSphericalVectors w hw := by
+  obtain ⟨_, _, _, _, heq⟩ := ρ.exists_splitHeckeOperator_eq hw
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv ⊢
-  exact doubleCosetOperator_apply_mem_weightSpace
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _ hv
+  rw [heq]
+  exact doubleCosetOperator_apply_mem_weightSpace _ hv
 
 /-- On spherical vectors, `T_{w,j}` is the sum of translates over any system of left coset
 representatives for `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, where `η_j = diag(π 1_j, 1_{n-j})` and `π` is
@@ -381,19 +398,11 @@ theorem splitHeckeOperator_apply_eq_finsum {ϖ : w.adicCompletionIntegers E}
 @[simp]
 theorem splitHeckeOperator_zero_apply (hv : v ∈ ρ.splitSphericalVectors w hw) :
     ρ.splitHeckeOperator w hw 0 v = v := by
-  set K := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
-  have hvK := (mem_splitSphericalVectors_iff_mem_weightSpace hw).1 hv
-  rw [splitHeckeOperator, minusculeDiag_zero,
-    doubleCosetOperator_apply_eq_finsum _ hvK]
-  -- there is a single term since `K ∩ 1 K 1⁻¹ = K`, and it is `v`
-  have : Subsingleton (K ⧸ (ConjAct.toConjAct (1 : GL (Fin n) (w.adicCompletion E)) •
-      K).subgroupOf K) := by
-    rw [map_one, one_smul, Subgroup.subgroupOf_self]
-    exact QuotientGroup.subsingleton_quotient_top
-  have : Unique (K ⧸ (ConjAct.toConjAct (1 : GL (Fin n) (w.adicCompletion E)) •
-      K).subgroupOf K) := Unique.mk' _
-  rw [finsum_unique, mul_one]
-  simpa using mem_weightSpace.1 hvK (Quotient.out _)
+  rw [splitHeckeOperator, minusculeDiag_zero, Representation.doubleCosetOperator_def,
+    TauCeti.doubleCoset_one_self]
+  exact Representation.heckeOperator_indicator_self_apply
+    (ρ := ρ.comp (ofSplitPlace E (Fin n) w hw))
+    ((mem_splitSphericalVectors_iff_mem_weightSpace hw).1 hv)
 
 /-- **Semilinear intertwiners commute with `T_{w,j}`.** A `σ`-semilinear map `L` with
 `L ∘ ρ(ι_w(x)) = ρ'(ι_w(x)) ∘ L` for every `x ∈ GL_n(E_w)` carries `T_{w,j}` for `ρ` to `T_{w,j}`
@@ -407,10 +416,7 @@ theorem map_splitHeckeOperator_apply_semilinear {W' : Type*} [AddCommMonoid W'] 
     L (ρ.splitHeckeOperator w hw j v) = ρ'.splitHeckeOperator w hw j (L v) := by
   rw [splitHeckeOperator, splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def]
   refine (heckeOperator_apply_map_semilinear (ρ' := ρ'.comp (ofSplitPlace E (Fin n) w hw))
-    (QuotientGroup.finite_support_indicator_doubleCoset
-      (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-      (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _)
-    L (fun x _ ↦ hL x) v).trans ?_
+    (w.finite_support_indicator_doubleCoset_integralGL _) L (fun x _ ↦ hL x) v).trans ?_
   -- `σ` fixes the values `0` and `1` of the indicator function
   rw [← Set.indicator_comp_of_zero (map_zero σ), Pi.comp_one, map_one, Function.const_one]
 

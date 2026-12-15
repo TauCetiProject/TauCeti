@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import Mathlib.Probability.UniformOn
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -51,11 +52,10 @@ theorem norm_toLp_sum_units_smul (hp0 : p ≠ 0) (hp : p ≠ ∞) (x : ι → E)
     ‖(MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
       (f := fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i)).toLp (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i)‖ =
       rademacherMoment p.toReal x := by
-  rw [Lp.norm_toLp, MemLp.eLpNorm_eq_integral_rpow_norm hp0 hp MemLp.of_discrete,
-    ENNReal.toReal_ofReal (by positivity), rademacherMoment_def]
-  simp only [one_div]
-  congr 1
-  exact Probability.integral_uniformOn_univ_eq_expect _
+  have hm := eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment
+    (ENNReal.toReal_pos hp0 hp) x
+  rw [ENNReal.ofReal_toReal hp] at hm
+  rw [Lp.norm_toLp, hm, ENNReal.toReal_ofReal (rademacherMoment_nonneg _ _)]
 
 private def rademacherSummand (p : ℝ≥0∞) (x : ι → E) (i : ι) :
     Lp E p (uniformOn (Set.univ : Set (ι → ℤˣ))) :=
@@ -167,5 +167,35 @@ theorem antilipschitzWith_rademacherSynthesis (hp : p ≠ ∞) (x : ι → E)
   have h := mul_norm_le_norm_rademacherSynthesis_apply hp x hx a
   simpa only [NNReal.coe_inv, div_eq_inv_mul] using (le_div_iff₀ (NNReal.coe_pos.mpr hθ)).2
     (by simpa only [mul_comm] using h)
+
+omit [MeasurableSpace (ι → ℤˣ)] [MeasurableSingletonClass (ι → ℤˣ)] [NormedSpace ℝ E] in
+/-- The moment of the Bochner classes of a finite family is its randomized seminorm.
+This identifies randomization of functions with synthesis in the Bochner space. -/
+theorem ofReal_rademacherMoment_toLp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    (hp : p ≠ ∞) {d : ι → Ω → E} (hd : ∀ i, MemLp (d i) p μ) :
+    ENNReal.ofReal (rademacherMoment p.toReal (fun i ↦ (hd i).toLp (d i))) =
+      rademacherELpNorm d p μ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hm := eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment
+    (ENNReal.toReal_pos hp0 hp) (fun i ↦ (hd i).toLp (d i))
+  rw [ENNReal.ofReal_toReal hp] at hm
+  rw [← hm, rademacherELpNorm_def]
+  refine eLpNorm_congr_eNorm_ae
+    (f := fun ε : ι → ℤˣ ↦ ∑ i, ε i • (hd i).toLp (d i))
+    (g := fun ε : ι → ℤˣ ↦ eLpNorm (fun ω ↦ ∑ i, ε i • d i ω) p μ)
+    .of_discrete .of_discrete ?_
+  apply Filter.Eventually.of_forall
+  intro ε
+  rw [Lp.eNorm_def, eNorm_eq_self]
+  apply eLpNorm_congr_ae
+  have he (i : ι) : ⇑(ε i • (hd i).toLp (d i)) =ᵐ[μ] fun ω ↦ ε i • d i ω := by
+    rcases Int.units_eq_one_or (ε i) with h | h <;>
+      simp only [h, Units.smul_def, Units.val_one, Units.val_neg, one_smul, neg_smul]
+    · exact (hd i).coeFn_toLp
+    · exact (Lp.coeFn_neg _).trans (Filter.EventuallyEq.neg (hd i).coeFn_toLp)
+  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ (fun i ↦ ε i • (hd i).toLp (d i)),
+    Filter.eventually_all.mpr he] with ω hs ht
+  rw [hs]
+  exact Finset.sum_congr rfl fun i _ ↦ ht i
 
 end TauCeti

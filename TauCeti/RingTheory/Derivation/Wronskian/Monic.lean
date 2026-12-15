@@ -5,17 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Analytic.Uniqueness
-public import Mathlib.Analysis.Complex.Convex
-public import Mathlib.Analysis.Complex.CauchyIntegral
-public import Mathlib.Analysis.Calculus.MeanValue
-public import Mathlib.Analysis.Analytic.Order
-public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.RingTheory.Derivation.Wronskian.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.Data.Fin.SuccPred
 
 /-!
 # Wronskians of monic differential iterates
@@ -36,6 +27,15 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 @[expose] public def monicDifferentialIter (δ : Derivation R A A) (a : ℕ → A) : ℕ → A → A
   | 0, x => x
   | n + 1, x => δ (monicDifferentialIter δ a n x) + a n * monicDifferentialIter δ a n x
+
+@[simp] theorem monicDifferentialIter_zero (δ : Derivation R A A) (a : ℕ → A) (x : A) :
+    monicDifferentialIter δ a 0 x = x := rfl
+
+@[simp] theorem monicDifferentialIter_succ (δ : Derivation R A A) (a : ℕ → A) (n : ℕ)
+    (x : A) :
+    monicDifferentialIter δ a (n + 1) x =
+      δ (monicDifferentialIter δ a n x) + a n * monicDifferentialIter δ a n x := rfl
+
 /-- Coefficients expressing monic differential iterates in plain derivative iterates. -/
 @[expose] public def monicDifferentialCoeff (δ : Derivation R A A) (a : ℕ → A) : ℕ → ℕ → A
   | 0, 0 => 1
@@ -44,7 +44,26 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
       a n * monicDifferentialCoeff δ a n 0
   | n + 1, i + 1 => δ (monicDifferentialCoeff δ a n (i + 1)) +
       a n * monicDifferentialCoeff δ a n (i + 1) + monicDifferentialCoeff δ a n i
-private lemma monicDifferentialCoeff_of_lt (δ : Derivation R A A) (a : ℕ → A)
+
+@[simp] theorem monicDifferentialCoeff_zero_zero (δ : Derivation R A A) (a : ℕ → A) :
+    monicDifferentialCoeff δ a 0 0 = 1 := rfl
+
+@[simp] theorem monicDifferentialCoeff_zero_succ (δ : Derivation R A A) (a : ℕ → A)
+    (i : ℕ) : monicDifferentialCoeff δ a 0 (i + 1) = 0 := rfl
+
+@[simp] theorem monicDifferentialCoeff_succ_zero (δ : Derivation R A A) (a : ℕ → A)
+    (n : ℕ) :
+    monicDifferentialCoeff δ a (n + 1) 0 =
+      δ (monicDifferentialCoeff δ a n 0) + a n * monicDifferentialCoeff δ a n 0 := rfl
+
+theorem monicDifferentialCoeff_succ_succ (δ : Derivation R A A) (a : ℕ → A)
+    (n i : ℕ) :
+    monicDifferentialCoeff δ a (n + 1) (i + 1) =
+      δ (monicDifferentialCoeff δ a n (i + 1)) +
+        a n * monicDifferentialCoeff δ a n (i + 1) +
+          monicDifferentialCoeff δ a n i := rfl
+
+theorem monicDifferentialCoeff_of_lt (δ : Derivation R A A) (a : ℕ → A)
     {n i : ℕ} (h : n < i) : monicDifferentialCoeff δ a n i = 0 := by
   induction n generalizing i with
   | zero => cases i <;> simp_all [monicDifferentialCoeff]
@@ -54,7 +73,7 @@ private lemma monicDifferentialCoeff_of_lt (δ : Derivation R A A) (a : ℕ → 
       | succ i =>
           simp only [monicDifferentialCoeff]
           rw [ih (by omega), map_zero, mul_zero, zero_add, ih (by omega), add_zero]
-private lemma monicDifferentialCoeff_diag (δ : Derivation R A A) (a : ℕ → A) (n : ℕ) :
+@[simp] theorem monicDifferentialCoeff_diag (δ : Derivation R A A) (a : ℕ → A) (n : ℕ) :
     monicDifferentialCoeff δ a n n = 1 := by
   induction n with
   | zero => rfl
@@ -126,26 +145,26 @@ private lemma monicDifferentialCoeff_det (δ : Derivation R A A) (a : ℕ → A)
 /-- Monic differential iterates have the same Wronskian determinant as plain iterates. -/
 theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
     (s : ℕ) (x : Fin s → A) :
-    Matrix.det (fun i j : Fin s => monicDifferentialIter δ a j.val (x i)) =
-      Matrix.det (fun i j : Fin s => (δ^[j.val]) (x i)) := by
-  let B : Matrix (Fin s) (Fin s) A := fun i j => (δ^[j.val]) (x i)
+    Matrix.det (fun i j : Fin s => monicDifferentialIter δ a i.val (x j)) =
+      δ.wronskian x := by
+  let B : Matrix (Fin s) (Fin s) A := fun i j => (δ^[i.val]) (x j)
   let U : Matrix (Fin s) (Fin s) A :=
     fun i j => monicDifferentialCoeff δ a j.val i.val
-  have hmatrix : (fun i j : Fin s => monicDifferentialIter δ a j.val (x i)) = B * U := by
+  have hmatrix : (fun i j : Fin s => monicDifferentialIter δ a i.val (x j)) = U.transpose * B := by
     ext i j
     rw [monicDifferentialIter_eq_sum]
-    let g : ℕ → A := fun q => (δ^[q]) (x i) * monicDifferentialCoeff δ a j.val q
-    change (∑ q ∈ Finset.range (j.val + 1),
-        monicDifferentialCoeff δ a j.val q * (δ^[q]) (x i)) =
+    let g : ℕ → A := fun q => monicDifferentialCoeff δ a i.val q * (δ^[q]) (x j)
+    change (∑ q ∈ Finset.range (i.val + 1),
+        monicDifferentialCoeff δ a i.val q * (δ^[q]) (x j)) =
       ∑ q : Fin s, g q.val
     rw [Fin.sum_univ_eq_sum_range]
-    rw [Finset.sum_subset (Finset.range_mono (Nat.succ_le_iff.mpr j.isLt))]
-    · exact Finset.sum_congr rfl (fun q _ =>
-        mul_comm (monicDifferentialCoeff δ a j.val q) ((δ^[q]) (x i)))
-    · intro q hqs hq
-      rw [Finset.mem_range] at hqs
-      simp only [Finset.mem_range] at hq
-      rw [monicDifferentialCoeff_of_lt δ a (by omega), zero_mul]
-  rw [hmatrix, Matrix.det_mul, monicDifferentialCoeff_det, mul_one]
+    rw [Finset.sum_subset (Finset.range_mono (Nat.succ_le_iff.mpr i.isLt))]
+    intro q hqs hq
+    rw [Finset.mem_range] at hqs
+    simp only [Finset.mem_range] at hq
+    rw [monicDifferentialCoeff_of_lt δ a (by omega), zero_mul]
+  rw [hmatrix, Matrix.det_mul, Matrix.det_transpose, monicDifferentialCoeff_det, one_mul,
+    wronskian_def]
+  rfl
 
 end Derivation

@@ -29,6 +29,8 @@ can be averaged there (`TauCeti.HeisenbergDatum.Representation.isotropicMean`).
 
 ## Main definitions
 
+* `TauCeti.FramedHermitianSpace.frameCoordsSymmLinearMap`: `w ↦ x⁻¹ w` on `𝔸^ι`, as an `𝔸`-linear
+  map.
 * `TauCeti.FramedHermitianSpace.adelicPointsFrameCoords`: `a ↦ x⁻¹ a` on the adelic points of a
   subspace, as a continuous additive homomorphism.
 
@@ -60,6 +62,26 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+
+/-- The coordinates `w ↦ x⁻¹ w` of `𝔸^ι`, read back in `𝔸^ι` through `TauCeti.adelicVectorEquiv`,
+as an `𝔸`-linear map: the image of the `𝔸`-submodule `Z(𝔸)` under it is an `𝔸`-submodule. -/
+def frameCoordsSymmLinearMap : (ι → 𝔸[E]) →ₗ[𝔸[E]] (ι → 𝔸[E]) where
+  toFun w := adelicVectorEquiv (𝓞 E) E ι (V.frameCoords.symm w)
+  map_add' w w' := by simp only [map_add]
+  map_smul' r w := by
+    -- `x⁻¹` acts componentwise by matrices, which commute with scalars of `𝔸 = E_∞ × 𝔸_f`.
+    funext i
+    refine Prod.ext ?_ ?_ <;>
+    · simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, AdeleRing.fst_mul,
+        AdeleRing.snd_mul, adelicVectorEquiv_apply, frameCoords_symm_apply, mulVec, dotProduct,
+        Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ ↦ mul_left_comm _ _ _
+
+/-- The linear map of coordinates sends `w` to `x⁻¹ w`, read in `𝔸^ι`. -/
+@[simp]
+theorem frameCoordsSymmLinearMap_apply (w : ι → 𝔸[E]) :
+    V.frameCoordsSymmLinearMap w = adelicVectorEquiv (𝓞 E) E ι (V.frameCoords.symm w) :=
+  (rfl)
 
 /-- The coordinates `x⁻¹ a` of the adelic points `a` of a subspace `Z`. -/
 def adelicPointsFrameCoords (Z : Submodule E (ι → E)) :
