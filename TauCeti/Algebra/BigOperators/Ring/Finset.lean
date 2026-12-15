@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.Parity
@@ -47,6 +48,11 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 `TauCeti.sum_range_mul_pow_mul_mul_pow_sub`: the `n`-th term
 `∑_{k ≤ n} uₖ ζᵏ v_{n-k} ζ^{n-k}` of the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ` is
 `ζⁿ ∑_{k ≤ n} uₖ v_{n-k}`.
+
+`TauCeti.sum_range_mul_pow_sub_mul_sum_range_mul_pow_sub`: the same product with the coefficients
+written in reverse order, `∑_{i ≤ m₁} fᵢ A^{m₁ - i}` times `∑_{j ≤ m₂} gⱼ A^{m₂ - j}`, is
+`∑_{k ≤ m₁ + m₂} (∑_{i ≤ k} fᵢ g_{k - i}) A^{m₁ + m₂ - k}` when `f` and `g` vanish above `m₁` and
+`m₂`.
 
 ## Restricting a weighted sum to the points in a set
 
@@ -144,6 +150,61 @@ theorem sum_range_mul_pow_mul_mul_pow_sub {R : Type*} [CommSemiring R] (ζ : R)
   rw [mul_sum]
   refine sum_congr rfl fun k hk ↦ ?_
   rw [← pow_mul_pow_sub ζ (mem_range_succ_iff.mp hk)]
+  ring
+
+/-- The product of `∑_{i ≤ m₁} fᵢ A^{m₁ - i}` and `∑_{j ≤ m₂} gⱼ A^{m₂ - j}`, for coefficients
+vanishing above `m₁` and `m₂`, is `∑_{k ≤ m₁ + m₂} (∑_{i ≤ k} fᵢ g_{k - i}) A^{m₁ + m₂ - k}`: the
+product of two polynomials, written with their coefficients in reverse order. -/
+theorem sum_range_mul_pow_sub_mul_sum_range_mul_pow_sub {R : Type*} [CommSemiring R] (A : R)
+    {m₁ m₂ : ℕ} {f g : ℕ → R} (hf : ∀ i, m₁ < i → f i = 0) (hg : ∀ j, m₂ < j → g j = 0) :
+    (∑ i ∈ Finset.range (m₁ + 1), f i * A ^ (m₁ - i)) *
+        (∑ j ∈ Finset.range (m₂ + 1), g j * A ^ (m₂ - j)) =
+      ∑ k ∈ Finset.range (m₁ + m₂ + 1),
+        (∑ i ∈ Finset.range (k + 1), f i * g (k - i)) * A ^ (m₁ + m₂ - k) := by
+  -- Write the right side as a sum over the pairs `(i, k - i)`, then over the pairs `(i, j)` with
+  -- `i + j ≤ m₁ + m₂`; both sides then agree on the pairs with `i ≤ m₁` and `j ≤ m₂`, and the
+  -- other terms vanish.
+  have h : ∀ k ∈ Finset.range (m₁ + m₂ + 1),
+      (∑ i ∈ Finset.range (k + 1), f i * g (k - i)) * A ^ (m₁ + m₂ - k) =
+        ∑ i ∈ Finset.range (k + 1), f i * g (k - i) * A ^ (m₁ + m₂ - (i + (k - i))) :=
+    fun k _ ↦ by
+      rw [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun i hi ↦ by
+        rw [Nat.add_sub_cancel' (Nat.le_of_lt_succ (Finset.mem_range.1 hi))]
+  rw [Finset.sum_congr rfl h,
+    Finset.sum_range_diag_flip (m₁ + m₂ + 1) fun i j ↦ f i * g j * A ^ (m₁ + m₂ - (i + j)),
+    Finset.sum_mul_sum]
+  refine (Finset.sum_congr rfl fun i hi ↦ ?_).trans
+    (Finset.sum_subset (fun i hi ↦ by simp at hi ⊢; omega) fun i _ hi ↦ ?_)
+  · rw [Finset.mem_range] at hi
+    refine (Finset.sum_congr rfl fun j hj ↦ ?_).trans
+      (Finset.sum_subset (fun j hj ↦ by simp at hj ⊢; omega) fun j _ hj ↦ ?_)
+    · rw [Finset.mem_range] at hj
+      rw [mul_mul_mul_comm, ← pow_add]
+      congr 2
+      omega
+    · rw [Finset.mem_range, not_lt] at hj
+      rw [hg j (by omega), mul_zero, zero_mul]
+  · rw [Finset.mem_range, not_lt] at hi
+    exact Finset.sum_eq_zero fun j _ ↦ by rw [hf i (by omega), zero_mul, zero_mul]
+
+open Finset in
+/-- A double sum against a matrix with the value `α` on the diagonal and `β` off the diagonal:
+if `v` has coordinate sum `0`, only the multiple `α - β` of the identity contributes. -/
+theorem sum_sum_mul_mul_eq_sub_mul_sum {ι R : Type*} [Fintype ι] [CommRing R]
+    {u v : ι → R} (hv : ∑ i, v i = 0) {g : ι → ι → R} {α β : R} (hdiag : ∀ i, g i i = α)
+    (hoff : ∀ i j, i ≠ j → g i j = β) :
+    ∑ i, ∑ j, u i * v j * g i j = (α - β) * ∑ i, u i * v i := by
+  classical
+  have hterm (i j : ι) :
+      u i * v j * g i j = u i * v j * β + if i = j then u i * v i * (α - β) else 0 := by
+    split_ifs with h
+    · subst h
+      rw [hdiag]
+      ring
+    · rw [hoff i j h, add_zero]
+  simp only [hterm, sum_add_distrib, sum_ite_eq, mem_univ, ite_true, ← sum_mul, ← mul_sum, hv,
+    mul_zero, zero_mul, zero_add]
   ring
 
 end TauCeti

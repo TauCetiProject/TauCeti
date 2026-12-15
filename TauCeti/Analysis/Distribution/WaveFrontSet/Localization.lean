@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Basic
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.BanachSteinhaus
+import TauCeti.Analysis.Distribution.ContDiffMapSupportedIn
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.FourierAtom
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
@@ -349,59 +350,48 @@ theorem exists_norm_localFourier_sub_le (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)
     _ = _ := by rw [hθ]; ring
 
 /-- **The localized Fourier transform of a smooth multiple, with explicit coefficients.** For a
-cutoff `φ` and an open set `U ⊇ tsupport φ` there are a discrete subgroup `L` of `E`, a constant
-`κ` and a smooth compactly supported function `χ` with `tsupport χ ⊆ U ∩ Ω` such that for every
+cutoff `φ` and a neighbourhood `U` of `tsupport φ`, there are a discrete subgroup `L` of `E`, a
+constant `κ` and a smooth compactly supported `χ` with `tsupport χ ⊆ U ∩ Ω` such that for every
 `g` smooth on `Ω` and every cutoff `ψ = φ g`,
 `T (ψ e_η) = ∑ m : L, κ 𝓕 (χ g) (m) T (φ e_(η - m))`
 for every frequency `η`. This is the discrete form of the convolution formula
 `(φ g T)^ = ĝ * (φ T)^`: the coefficients are those of a Fourier series of `χ g` on a compact set
 around the support of `φ`, and the same `L`, `κ` and `χ` serve for every `g`. -/
 theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSpace E]
-    (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) {U : Set E} (hU : IsOpen U) (hφU : tsupport φ ⊆ U) :
+    (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) {U : Set E} (hU : U ∈ 𝓝ˢ (tsupport φ)) :
     ∃ (L : Submodule ℤ E) (κ : ℂ) (χ : E → ℝ), DiscreteTopology L ∧ ContDiff ℝ ∞ χ ∧
       HasCompactSupport χ ∧ tsupport χ ⊆ U ∩ Ω ∧
       ∀ ⦃g : E → ℂ⦄, ContDiffOn ℝ ∞ g Ω → ∀ ⦃ψ : 𝓓(Ω, ℂ)⦄, (∀ x, ψ x = φ x * g x) → ∀ η,
         HasSum (fun m : L ↦ κ * 𝓕 (fun x ↦ (χ x : ℂ) * g x) m * T.localFourier φ (η - m))
           (T.localFourier ψ η) := by
-  -- Nested compact sets `tsupport φ ⊆ K₁ ⊆ K₂ ⊆ Ω` and cutoffs `χ₁, χ₂` adapted to them.
-  obtain ⟨K₁, hK₁, hφK₁, hK₁Ω⟩ := exists_compact_between φ.hasCompactSupport
-    (hU.inter Ω.isOpen) (subset_inter hφU φ.tsupport_subset)
-  obtain ⟨K₂, hK₂, hK₁K₂, hK₂Ω⟩ :=
-    exists_compact_between hK₁ Ω.isOpen (hK₁Ω.trans inter_subset_right)
-  obtain ⟨χ₁, hχ₁, -, hχ₁1, -, hχ₁s⟩ :=
-    φ.hasCompactSupport.exists_contDiff_cutoff isOpen_interior hφK₁
-  obtain ⟨χ₂, hχ₂, -, hχ₂1, -, hχ₂s⟩ := hK₁.exists_contDiff_cutoff isOpen_interior hK₁K₂
+  -- Enclose the inner test’s support in `K` and choose a lattice with disjoint translates of `K`.
+  obtain ⟨χ₁, -, hχ₁1, hχ₁U⟩ := φ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) hU
+  obtain ⟨K₂, hK₂, hχ₁K₂, hKΩ⟩ :=
+    exists_compact_between χ₁.hasCompactSupport Ω.isOpen χ₁.tsupport_subset
   let K : Compacts E := ⟨K₂, hK₂⟩
-  have hKΩ : (K : Set E) ⊆ Ω := hK₂Ω
-  have hχ₁φ {x : E} (hx : φ x ≠ 0) : χ₁ x = 1 := interior_subset (hχ₁1 (subset_tsupport _ hx))
-  have hχ₂K₁ {x : E} (hx : x ∈ K₁) : χ₂ x = 1 := interior_subset (hχ₂1 hx)
-  have hχ₁K₁ : tsupport χ₁ ⊆ K₁ := hχ₁s.trans interior_subset
-  have hχ₂c : ContDiff ℝ ∞ fun x ↦ (χ₂ x : ℂ) := ofRealCLM.contDiff.comp hχ₂
-  have hχK : support (fun x ↦ (χ₂ x : ℂ)) ⊆ K₂ := fun x hx ↦
-    interior_subset (hχ₂s (subset_tsupport _ (by simpa using hx)))
-  let χ : 𝓓_{K}(E, ℂ) := ContDiffMapSupportedIn.of_support_subset hχ₂c hχK
-  -- A lattice none of whose nonzero translates of `K` meet `K`.
+  obtain ⟨χ, hχ⟩ := ContDiffMapSupportedIn.exists_eqOn_one_of_subset_interior
+    (K := ⟨tsupport χ₁, χ₁.hasCompactSupport⟩) (K' := K) (n := ⊤) (F := ℂ) hχ₁K₂
+  have hχ₁φ {x : E} (hx : φ x ≠ 0) : χ₁ x = 1 := hχ₁1.self_of_nhdsSet x (subset_tsupport _ hx)
   obtain ⟨L, _, _, hL⟩ := ZLattice.exists_forall_add_mem_eq_zero_of_isBounded hK₂.isBounded
-  refine ⟨ZLattice.dual L, (ZLattice.covolume L : ℂ)⁻¹, χ₁, inferInstance, hχ₁,
-    hK₁.of_isClosed_subset (isClosed_tsupport _) hχ₁K₁, hχ₁K₁.trans hK₁Ω,
+  refine ⟨ZLattice.dual L, (ZLattice.covolume L : ℂ)⁻¹, χ₁, inferInstance, χ₁.contDiff,
+    χ₁.hasCompactSupport, subset_inter (subset_of_mem_nhdsSet hχ₁U) χ₁.tsupport_subset,
     fun g hg ψ hψ η ↦ ?_⟩
-  -- The function `χ₁ g`, expanded in the modulations of the cutoff `χ₂`.
+  -- The function `χ₁ g`, expanded in the modulations of the cutoff `χ`.
   have hχ₁g : ContDiff ℝ ∞ fun x ↦ (χ₁ x : ℂ) * g x := by
     simpa [Complex.real_smul] using hg.contDiff_smul_of_tsupport_subset Ω.isOpen
-      hχ₁.contDiffOn (hχ₁K₁.trans (hK₁Ω.trans inter_subset_right))
-  have hfK : support (fun x ↦ (χ₁ x : ℂ) * g x) ⊆ K₂ := fun x hx ↦
-    interior_subset (hK₁K₂ (hχ₁K₁ (subset_tsupport _ (by simpa using left_ne_zero_of_mul hx))))
-  let f : 𝓓_{K}(E, ℂ) := ContDiffMapSupportedIn.of_support_subset hχ₁g hfK
-  have hχ : EqOn χ 1 (support f) := fun x hx ↦ by
-    have hx' : χ₁ x ≠ 0 := by
-      simpa [f, ContDiffMapSupportedIn.coe_of_support_subset] using left_ne_zero_of_mul hx
-    simp [χ, ContDiffMapSupportedIn.coe_of_support_subset, hχ₂K₁ (hχ₁K₁ (subset_tsupport _ hx'))]
+      χ₁.contDiff.contDiffOn χ₁.tsupport_subset
+  have hfχ : support (fun x ↦ (χ₁ x : ℂ) * g x) ⊆ tsupport χ₁ :=
+    fun _ hx ↦ subset_tsupport _ (by simpa using left_ne_zero_of_mul hx)
+  let f : 𝓓_{K}(E, ℂ) := ContDiffMapSupportedIn.of_support_subset hχ₁g
+    (hfχ.trans (hχ₁K₂.trans interior_subset))
+  have hf : ⇑f = fun x ↦ (χ₁ x : ℂ) * g x :=
+    funext <| ContDiffMapSupportedIn.coe_of_support_subset _ _
   have hexp := ContDiffMapSupportedIn.hasSum_fourier_smul_modulate L f χ
-    (fun x hx ℓ h ↦ Subtype.ext (hL x hx ℓ ℓ.property h)) hχ
+    (fun x hx ℓ h ↦ Subtype.ext (hL x hx ℓ ℓ.property h)) (hχ.mono (by rw [hf]; exact hfχ))
   -- Pair the expansion with `T`, after modulating by `-η` and multiplying by `φ`.
   let Λ : 𝓓_{K}(E, ℂ) →L[ℂ] ℂ := T.complexPairing ∘L
     (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) φ.contDiff ∘L
-      ofSupportedInCLM ℂ hKΩ ∘L ContDiffMapSupportedIn.modulateCLM (-η))
+      ofSupportedInCLM ℂ (K := K) hKΩ ∘L ContDiffMapSupportedIn.modulateCLM (-η))
   have hΛ (h : 𝓓_{K}(E, ℂ)) : Λ h = T.complexPairing
       (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) φ.contDiff
         (ofSupportedIn hKΩ (h.modulate (-η)))) := by
@@ -411,7 +401,7 @@ theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSp
     rw [hΛ, localFourier_eq_complexPairing_mul_modulate T hKΩ (φ := φ) (f := f) fun x ↦ ?_]
     by_cases hx : φ x = 0
     · simp [hψ, hx]
-    · simp [f, ContDiffMapSupportedIn.coe_of_support_subset, hψ, hχ₁φ hx]
+    · simp [hf, hψ, hχ₁φ hx]
   have h2 (m : ZLattice.dual L) (a : ℂ) :
       Λ (a • χ.modulate m) = a * T.localFourier φ (η - m) := by
     rw [map_smul, smul_eq_mul, hΛ, ContDiffMapSupportedIn.modulate_modulate,
@@ -419,13 +409,10 @@ theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSp
       sub_eq_add_neg]
     by_cases hx : φ x = 0
     · simp [hx]
-    · simp [χ, ContDiffMapSupportedIn.coe_of_support_subset,
-        hχ₂K₁ (hφK₁.trans interior_subset (subset_tsupport _ hx))]
-  have hmap := hexp.map Λ Λ.continuous
-  rw [h1] at hmap
-  convert hmap using 1
-  ext m
-  exact (h2 m _).symm
+    · have hxχ : χ x = 1 := hχ (subset_tsupport χ₁ (by simp [hχ₁φ hx]))
+      simp [hxχ]
+  rw [← h1, ← hf]
+  exact (hexp.map Λ Λ.continuous).congr_fun fun m ↦ (h2 m _).symm
 
 /-- **The localized Fourier transform of a smooth multiple.** If the cutoff `ψ` is `φ g` with `g`
 smooth on `Ω`, then there are a subgroup `L` of `E` and rapidly decreasing coefficients `a : L → ℂ`
@@ -441,7 +428,7 @@ theorem exists_hasSum_localFourier_of_eq_mul (T : 𝓓'(Ω, ℂ)) {φ ψ : 𝓓(
         ∀ η, HasSum (fun m : L ↦ a m * T.localFourier φ (η - m)) (T.localFourier ψ η) := by
   borelize E
   obtain ⟨L, κ, χ, hL, hχ, hχc, hχΩ, hsum⟩ :=
-    exists_forall_hasSum_localFourier_of_eq_mul T φ isOpen_univ (subset_univ _)
+    exists_forall_hasSum_localFourier_of_eq_mul T φ univ_mem
   refine ⟨L, fun m ↦ κ * 𝓕 (fun x ↦ (χ x : ℂ) * g x) m, fun j ↦ ?_, hsum hg hψ⟩
   -- `χ g` is a test function on `tsupport χ`, whose Fourier transform decays rapidly along `L`.
   have hχg : ContDiff ℝ ∞ fun x ↦ (χ x : ℂ) * g x := by
@@ -486,10 +473,11 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone {T : 𝓓'(Ω, ℂ)} {x ξ : E}
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hdecay⟩ := isMicrolocallySmoothAt_iff.1 h
   obtain ⟨Γ', hΓ'o, hξ', hcone', c, hc, hΓ'⟩ := hΓ.exists_cone_closedBall_subset hcone hξ
   -- Near `x` every cutoff is a smooth multiple of `φ`.
-  obtain ⟨U, hU, hUφ⟩ := exists_mem_nhds_forall_exists_contDiff_eq_mul hφx
-  refine ⟨U, hU, Γ', hΓ'o, hξ', hcone', fun ψ hψ N ↦ ?_⟩
-  obtain ⟨g, hg, hψg⟩ := hUφ ψ hψ
-  exact exists_one_add_norm_pow_mul_norm_localFourier_le_of_eq_mul hg.contDiffOn hψg hc hΓ'
+  refine ⟨Function.support φ, φ.continuous.isOpen_support.mem_nhds hφx, Γ', hΓ'o, hξ', hcone',
+    fun ψ hψ N ↦ ?_⟩
+  obtain ⟨g, hψg⟩ :=
+    exists_eq_mul_of_tsupport_subset_support (fun _ _ ↦ φ.contDiff.contDiffAt) hψ
+  exact exists_one_add_norm_pow_mul_norm_localFourier_le_of_eq_mul g.contDiff.contDiffOn hψg hc hΓ'
     (hdecay N)
 
 /-- **The localized Fourier transform as a discrete convolution.** Let `L` be a full lattice and
@@ -691,7 +679,7 @@ theorem exists_isOpen_cone_forall_decay_of_isCompact {T : 𝓓'(Ω, ℂ)} {K : S
     hΓt, hξΓt, hconet, fun ψ hψ N ↦ ?_⟩
   -- Split `ψ` into pieces supported in these neighbourhoods and one piece off the support of `T`.
   obtain ⟨ψ₀, ψs, hψ₀, hψs, hsum⟩ := ψ.exists_add_sum_eq_of_tsupport_subset_biUnion_union
-    (fun _ ↦ isOpen_interior) isClosed_dsupport.isOpen_compl hψ
+    (fun _ _ ↦ isOpen_interior) isClosed_dsupport.isOpen_compl hψ
   choose C hC using fun x : t ↦ hdecay x (ψs x) ((hψs x).trans interior_subset) N
   refine ⟨∑ x, C x, fun η hη ↦ ?_⟩
   rw [← hsum, localFourier_add_cutoff, localFourier_eq_zero_of_disjoint_dsupport
@@ -784,11 +772,10 @@ theorem exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_i
     TauCeti.exists_finset_subset_biUnion_interior_and_isOpen_cone hK hU hΓ hξΓ hcone
   -- A cutoff equal to one near `K`, split into pieces supported in these neighbourhoods.
   obtain ⟨χ, -, hχ1, hχW⟩ := exists_cutoff_tsupport_subset (n := ⊤) hK
-    ((isOpen_biUnion fun x _ ↦ isOpen_interior).inter Ω.isOpen) (subset_inter ht hKΩ)
-    inter_subset_right
+    ((isOpen_biUnion fun x _ ↦ isOpen_interior).mem_nhdsSet.2 ht) hKΩ
   obtain ⟨s, χs, hχs, hsum, -⟩ := χ.exists_sum_subordinate (fun x : t ↦ interior (U x))
     (fun _ ↦ isOpen_interior) fun z hz ↦ by
-      obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hχW hz).1
+      obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hχW hz)
       exact mem_iUnion.2 ⟨⟨x, hx⟩, hzx⟩
   refine ⟨⋂ x ∈ t, Γ x, hΓt, hξΓt, hconet, fun N ↦ ?_⟩
   choose r C hC0 hC using fun i : s ↦ hdecay i.val.val N
@@ -834,12 +821,11 @@ theorem IsMicrolocallySmoothAt.add {S T : 𝓓'(Ω, ℂ)} {x ξ : E}
   obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hdS⟩ := hS.exists_nhds_cone
   obtain ⟨V, hV, Γ', hΓ', hξ', hcone', hdT⟩ := hT.exists_nhds_cone
   -- A cutoff supported in `U ∩ V` serves for both distributions, on the cone `Γ ∩ Γ'`.
-  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (inter_mem hU hV) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (inter_mem hU hV) hx (1 : ℂ)
   refine isMicrolocallySmoothAt_iff.2 ⟨ψ, by simp [hψx], Γ ∩ Γ', hΓ.inter hΓ', ⟨hξ, hξ'⟩,
     fun t ht η hη ↦ ⟨hcone t ht η hη.1, hcone' t ht η hη.2⟩, fun N ↦ ?_⟩
-  obtain ⟨C, hC⟩ := hdS ψ (hψ.trans (inter_subset_left.trans inter_subset_left)) N
-  obtain ⟨C', hC'⟩ := hdT ψ (hψ.trans (inter_subset_left.trans inter_subset_right)) N
+  obtain ⟨C, hC⟩ := hdS ψ (hψ.trans inter_subset_left) N
+  obtain ⟨C', hC'⟩ := hdT ψ (hψ.trans inter_subset_right) N
   refine ⟨C + C', fun η hη ↦ ?_⟩
   rw [localFourier_add]
   calc (1 + ‖η‖) ^ N * ‖S.localFourier ψ η + T.localFourier ψ η‖
@@ -994,11 +980,10 @@ theorem isMicrolocallySmoothAt_restrictCLM_iff (h : Ω' ≤ Ω) {T : 𝓓'(Ω, �
   · -- Every cutoff supported near `x` works for `T`; take one supported in `Ω'`.
     intro hT
     obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hdecay⟩ := hT.exists_nhds_cone
-    obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := Ω') (n := ⊤)
-      (inter_mem hU (Ω'.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+    obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := Ω') (n := ⊤) hU hx (1 : ℂ)
     refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], Γ, hΓ, hξ, hcone, fun N ↦ ?_⟩
     simp only [localFourier_restrictCLM]
-    exact hdecay _ (by simpa [h] using hφ.trans inter_subset_left) N
+    exact hdecay _ (by simpa [h] using hφ) N
 
 /-- **Restriction** to an open subset `Ω' ≤ Ω` cuts the wave front set down to the points of
 `Ω'`. -/
