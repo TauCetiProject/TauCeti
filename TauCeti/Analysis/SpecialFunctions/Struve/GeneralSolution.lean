@@ -63,14 +63,17 @@ theorem struve_general_solution (ν : ℂ) (w : ℂ → ℂ) (hw : Differentiabl
     (∀ z ∈ slitPlane, deriv^[2] w z + deriv w z / z + (1 - ν ^ 2 / z ^ 2) * w z =
       (z / 2) ^ (ν - 1) * ((Real.sqrt π : ℂ) * Gamma (ν + 1 / 2))⁻¹) ↔
     ∃ A B : ℂ, ∀ z ∈ slitPlane, w z = struveH ν z + A * besselJ ν z + B * besselY ν z :=
-  bessel_general_solution_of_span (analyticOnNhd_struveH ν).differentiableOn
+  isOpen_slitPlane.bessel_general_solution_of_span
+    (analyticOnNhd_struveH ν).differentiableOn
     (analyticOnNhd_besselJ ν).differentiableOn (analyticOnNhd_besselY ν).differentiableOn
     (fun z hz ↦ by rw [struveH_ode ν hz, div_eq_mul_inv])
-    (fun z hz ↦ (bessel_mul_sq (slitPlane_ne_zero hz)).mpr (by
+    (fun z hz ↦ (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero hz)).mpr (by
       linear_combination besselJ_ode ν hz))
-    (fun z hz ↦ (bessel_mul_sq (slitPlane_ne_zero hz)).mpr (by
+    (fun z hz ↦ (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero hz)).mpr (by
       linear_combination besselY_ode ν hz))
-    (bessel_span ν) hw
+    (isOpen_slitPlane.exists_eq_mul_besselJ_add_mul_besselY_of_normalized_bessel_ode
+      (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
+      Set.Subset.rfl ν) hw
 
 /-- **The general solution of Struve's equation through `𝐊_ν`** (DLMF 11.2.12): a function
 holomorphic on the slit plane solves Struve's equation there if and only if it is
@@ -145,14 +148,17 @@ theorem modifiedStruve_general_solution (ν : ℂ) (w : ℂ → ℂ)
       deriv^[2] u z + deriv u z / z + (-1 - ν ^ 2 / z ^ 2) * u z := by
     ring
   simp only [hσ]
-  exact bessel_general_solution_of_span (analyticOnNhd_struveL ν).differentiableOn
+  exact isOpen_slitPlane.bessel_general_solution_of_span
+    (analyticOnNhd_struveL ν).differentiableOn
     (analyticOnNhd_besselK ν).differentiableOn (analyticOnNhd_besselI ν).differentiableOn
     (fun z hz ↦ by rw [← hσ, struveL_ode ν hz, div_eq_mul_inv])
-    (fun z hz ↦ (bessel_mul_sq (slitPlane_ne_zero hz)).mpr (by
+    (fun z hz ↦ (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero hz)).mpr (by
       linear_combination besselK_ode ν hz))
-    (fun z hz ↦ (bessel_mul_sq (slitPlane_ne_zero hz)).mpr (by
+    (fun z hz ↦ (add_div_add_sub_div_sq_mul_eq_zero_iff (slitPlane_ne_zero hz)).mpr (by
       linear_combination besselI_ode ν hz))
-    (modifiedBessel_span ν) hw
+    (isOpen_slitPlane.exists_eq_mul_besselK_add_mul_besselI_of_normalized_modified_bessel_ode
+      (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
+      Set.Subset.rfl ν) hw
 
 /-- **The general solution of the modified Struve equation through `𝐌_ν`** (DLMF 11.2.17): a
 function holomorphic on the slit plane solves the modified Struve equation there if and only if
