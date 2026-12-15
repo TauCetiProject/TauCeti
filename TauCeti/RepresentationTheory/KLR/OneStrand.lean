@@ -156,6 +156,12 @@ theorem oneStrandEquiv_symm_apply (f : I → k[X]) :
     (oneStrandEquiv P).symm f = ∑ c, aeval (y 0) (f c) * e (fun _ => c) := by
   simp [oneStrandEquiv, ofPiPolynomial_apply]
 
+variable {P} in
+/-- The quiver Hecke algebra on one strand is commutative: it is a product of polynomial
+rings. -/
+theorem commute_oneStrand (a b : QuiverHeckeAlgebra P 1) : Commute a b :=
+  (oneStrandEquiv P).injective <| by rw [map_mul, map_mul, mul_comm]
+
 end QuiverHeckeAlgebra
 
 end TauCeti.KLR
