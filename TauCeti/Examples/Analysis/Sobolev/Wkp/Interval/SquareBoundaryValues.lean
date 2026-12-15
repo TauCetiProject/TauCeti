@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.Sobolev.Wkp.ContinuousRepresentative.Boundary
+public import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # The square `x²` on `(0, 1)`: point evaluation and boundary values
@@ -93,7 +94,7 @@ theorem value_squareClass_ae :
   value_polynomialL_ae isBounded_intervalDomain 2 2 square
 
 /-- `W^{2,p}(0, 1)` lies above the critical exponent: `n = 1 < 2 p`. -/
-theorem card_lt_two_mul :
+theorem card_lt_two_mul_or :
     (Fintype.card (Fin 1) : ℝ≥0∞) < ((2 : ℕ) : ℝ≥0∞) * p ∨
       (p = 1 ∧ Fintype.card (Fin 1) ≤ 2) := by
   left
@@ -105,7 +106,7 @@ theorem card_lt_two_mul :
 
 /-- Point evaluation of `x²` in `W^{2,p}(0, 1)` at `x ∈ (0, 1)` is `x²`. -/
 theorem evalL_squareClass (x : intervalDomain 0 1) :
-    evalL (card_lt_two_mul p) x (squareClass p) = (x : EuclideanSpace ℝ (Fin 1)) 0 ^ 2 := by
+    evalL (card_lt_two_mul_or p) x (squareClass p) = (x : EuclideanSpace ℝ (Fin 1)) 0 ^ 2 := by
   rw [squareClass, evalL_polynomialL, coe_square]
 
 /-- The precise representative of `x²` in `W^{2,p}(0, 1)` is `x²` at every point of `(0, 1)`. -/
@@ -113,12 +114,12 @@ theorem preciseRepresentative_squareClass_eqOn :
     EqOn (preciseRepresentative volume (value 2 (squareClass p))) (fun x => x 0 ^ 2)
       (intervalDomain 0 1) :=
   fun x hx => by
-    rw [← evalL_apply (card_lt_two_mul p) ⟨x, hx⟩]
+    rw [← evalL_apply (card_lt_two_mul_or p) ⟨x, hx⟩]
     exact evalL_squareClass p ⟨x, hx⟩
 
 /-- Point evaluation of `x²` in `W^{2,p}(0, 1)` at `1/2` is `1/4`. -/
 theorem evalL_squareClass_half :
-    evalL (card_lt_two_mul p) ⟨half, half_mem_intervalDomain⟩ (squareClass p) = 1 / 4 := by
+    evalL (card_lt_two_mul_or p) ⟨half, half_mem_intervalDomain⟩ (squareClass p) = 1 / 4 := by
   rw [evalL_squareClass]
   norm_num
 
@@ -136,23 +137,17 @@ theorem single_one_mem_closure_intervalDomain :
     LinearIsometryEquiv.dist_map, Real.dist_eq]
   norm_num
 
-/-- A function continuous on `[0, 1]` that agrees almost everywhere on `(0, 1)` with a continuous
-function `f` agrees with `f` on all of `[0, 1]`. -/
-theorem eqOn_closure_of_ae_eq {f g : EuclideanSpace ℝ (Fin 1) → ℝ} (hf : Continuous f)
-    (hg : ContinuousOn g (closure (intervalDomain 0 1)))
-    (hgf : g =ᵐ[volume.restrict (intervalDomain 0 1)] f) :
-    EqOn g f (closure (intervalDomain 0 1)) :=
-  (Measure.eqOn_open_of_ae_eq hgf (intervalDomain 0 1).isOpen (hg.mono subset_closure)
-    hf.continuousOn).of_subset_closure hg hf.continuousOn subset_closure subset_rfl
-
 /-- A representative of `x²` in `W^{2,p}(0, 1)` that is continuous on `[0, 1]` is `x²` on all of
 `[0, 1]`. -/
 theorem eqOn_closure_of_continuousOn {g : EuclideanSpace ℝ (Fin 1) → ℝ}
     (hg : ContinuousOn g (closure (intervalDomain 0 1)))
     (hgu : (value 2 (squareClass p) : EuclideanSpace ℝ (Fin 1) → ℝ)
       =ᵐ[volume.restrict (intervalDomain 0 1)] g) :
-    EqOn g (fun x => x 0 ^ 2) (closure (intervalDomain 0 1)) :=
-  eqOn_closure_of_ae_eq (by fun_prop) hg (hgu.symm.trans (value_squareClass_ae p))
+    EqOn g (fun x => x 0 ^ 2) (closure (intervalDomain 0 1)) := fun x hx =>
+  IsOpen.eqOn_closure_inter_of_ae_eq (intervalDomain 0 1).isOpen isOpen_univ
+    (hg.mono inter_subset_left) (g := fun x => x 0 ^ 2) (by fun_prop)
+    (by rw [inter_univ]; exact hgu.symm.trans (value_squareClass_ae p))
+    ⟨hx, mem_univ x⟩
 
 /-- The continuous representative of `x²` in `W^{2,p}(0, 1)` extends continuously to `[0, 1]`,
 and the extension is `x²` on `[0, 1]`. -/
@@ -161,7 +156,7 @@ theorem exists_continuousOn_closure_eqOn_preciseRepresentative_squareClass :
       EqOn g (preciseRepresentative volume (value 2 (squareClass p))) (intervalDomain 0 1) ∧
       EqOn g (fun x => x 0 ^ 2) (closure (intervalDomain 0 1)) := by
   obtain ⟨g, hg, hgu⟩ := exists_continuousOn_closure_eqOn_preciseRepresentative
-    isBounded_intervalDomain (by norm_num) forall_starConvex_intervalDomain (card_lt_two_mul p)
+    isBounded_intervalDomain (by norm_num) forall_starConvex_intervalDomain (card_lt_two_mul_or p)
     (squareClass p)
   refine ⟨g, hg, hgu, eqOn_closure_of_continuousOn p hg ?_⟩
   filter_upwards [ae_eq_preciseRepresentative 2 (squareClass p),
@@ -210,7 +205,7 @@ theorem evalTupleL_iteratedGradient_squareClass_ae :
   ring
 
 /-- `W^{1,p}(0, 1)` lies above the critical exponent: `n = 1 < p`, or `p = 1` and `n ≤ 1`. -/
-theorem card_lt_one_mul :
+theorem card_lt_one_mul_or :
     (Fintype.card (Fin 1) : ℝ≥0∞) < ((1 : ℕ) : ℝ≥0∞) * p ∨
       (p = 1 ∧ Fintype.card (Fin 1) ≤ 1) := by
   rcases eq_or_ne p 1 with rfl | hp
@@ -227,7 +222,7 @@ theorem exists_uniformContinuousOn_evalTupleL_iteratedGradient_squareClass :
         =ᵐ[volume.restrict (intervalDomain 0 1)] g ∧
       EqOn g (fun x => 6 * x 0) (intervalDomain 0 1) := by
   obtain ⟨g, hg, hgu⟩ := exists_uniformContinuousOn_ae_eq_evalTupleL_iteratedGradient
-    isBounded_intervalDomain (by norm_num) forall_starConvex_intervalDomain (card_lt_one_mul p)
+    isBounded_intervalDomain (by norm_num) forall_starConvex_intervalDomain (card_lt_one_mul_or p)
     ![three] (squareClass p)
   have hrev : ![three] ∘ Fin.rev = ![three] := funext fun i => by fin_cases i; rfl
   rw [hrev] at hgu
@@ -243,9 +238,10 @@ theorem apply_single_one_eq_of_continuousOn_evalTupleL {g : EuclideanSpace ℝ (
         (iteratedGradient 0 (toOrderL (Nat.le_add_left 1 1) (squareClass p)) x))
         =ᵐ[volume.restrict (intervalDomain 0 1)] g) :
     g (EuclideanSpace.single 0 1) = 6 := by
-  rw [eqOn_closure_of_ae_eq (by fun_prop) hg
-    (hgu.symm.trans (evalTupleL_iteratedGradient_squareClass_ae p))
-    single_one_mem_closure_intervalDomain]
+  rw [IsOpen.eqOn_closure_inter_of_ae_eq (intervalDomain 0 1).isOpen isOpen_univ
+    (hg.mono inter_subset_left) (g := fun x => 6 * x 0) (by fun_prop)
+    (by rw [inter_univ]; exact hgu.symm.trans (evalTupleL_iteratedGradient_squareClass_ae p))
+    ⟨single_one_mem_closure_intervalDomain, mem_univ _⟩]
   simp
 
 end TauCeti.Examples.UnitIntervalSquare
