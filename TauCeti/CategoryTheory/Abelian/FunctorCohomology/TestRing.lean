@@ -129,10 +129,13 @@ noncomputable def corepresentableByUliftCoyoneda (B : TestRingCat.{u}) :
     CommRingCat.isTestRing.fullyFaithfulι
 
 /-- The corepresentation of `Hom(B, -)|_Test` by `B` sends a map of test rings to the underlying
-ring map. -/
+ring map. The coercion is taken with values in `ULift (B.obj ⟶ C.obj)`, the `simp`-normal form of
+the value of `Hom(B, -)|_Test` at `C`, so that the left-hand side is in `simp`-normal form. -/
+@[simp]
 lemma corepresentableByUliftCoyoneda_homEquiv (B : TestRingCat.{u}) {C : TestRingCat.{u}}
     (f : B ⟶ C) :
-    (corepresentableByUliftCoyoneda.{w} B).homEquiv f = ULift.up f.hom := by
+    DFunLike.coe (F := (B ⟶ C) ≃ ULift.{w} (B.obj ⟶ C.obj))
+      (corepresentableByUliftCoyoneda.{w} B).homEquiv f = ULift.up f.hom := by
   rw [corepresentableByUliftCoyoneda, Functor.CorepresentableBy.whiskerLeft_homEquiv]
   -- The corepresentation of `Hom(B, -)` by `B` itself classifies a ring map by itself.
   rfl

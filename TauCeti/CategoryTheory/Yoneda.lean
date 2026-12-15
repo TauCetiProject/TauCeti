@@ -275,10 +275,14 @@ def whiskerLeft {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaith
   homEquiv := hφ.homEquiv.trans e.homEquiv
   homEquiv_comp g f := by simp [e.homEquiv_comp]
 
-/-- The restricted corepresentation classifies a morphism by its image under `φ`. -/
+/-- The restricted corepresentation classifies a morphism by its image under `φ`. The coercion
+is taken with values in `Y.obj (φ.obj c)`, the `simp`-normal form of `(φ ⋙ Y).obj c`, so that
+the left-hand side is in `simp`-normal form. -/
+@[simp]
 lemma whiskerLeft_homEquiv {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaithful)
     {A' : C'} (e : Y.CorepresentableBy (φ.obj A')) {c : C'} (f : A' ⟶ c) :
-    (e.whiskerLeft hφ).homEquiv f = e.homEquiv (φ.map f) :=
+    DFunLike.coe (F := (A' ⟶ c) ≃ Y.obj (φ.obj c)) (e.whiskerLeft hφ).homEquiv f =
+      e.homEquiv (φ.map f) :=
   (rfl)
 
 end CategoryTheory.Functor.CorepresentableBy
