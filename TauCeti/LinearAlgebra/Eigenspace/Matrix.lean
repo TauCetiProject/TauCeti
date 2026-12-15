@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
@@ -12,7 +13,9 @@ public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.FieldTheory.Minpoly.PowDvd
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
@@ -38,7 +41,9 @@ the same dimension, and that an endomorphism and its matrix in a basis have eige
 dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
 the kernel of its matrix minus `μ • 1`. Finally, an eigenvalue of the image of a matrix `M` over
 `A` in an `A`-algebra that is a domain is a root of the characteristic polynomial of `M`, and so is
-integral over `A`.
+integral over `A`. Over a perfect field `K`, an eigenvalue in an extension field `L` of
+`A.map (algebraMap K L)` whose eigenspace has dimension more than half the size of `A` lies in
+`K`: its multiplicity as a root of the characteristic polynomial is at least that dimension.
 
 ## Main results
 
@@ -65,6 +70,9 @@ integral over `A`.
 * `Matrix.aeval_charpoly_eq_zero_of_hasEigenvalue_map`: an eigenvalue of `M.map (algebraMap A K)`
   is a root of `M.charpoly`.
 * `Matrix.isIntegral_of_hasEigenvalue_map`: such an eigenvalue is integral over `A`.
+* `Matrix.mem_range_algebraMap_of_card_lt_two_mul_finrank_eigenspace`: over a perfect field, an
+  eigenvalue whose eigenspace has dimension more than half the size of the matrix is rational over
+  the base field.
 
 ## Main definitions
 
@@ -216,6 +224,23 @@ theorem isIntegral_of_hasEigenvalue_map
     rw [← aeval_def]; exact aeval_charpoly_eq_zero_of_hasEigenvalue_map hμ⟩
 
 end Map
+
+omit [DecidableEq n] in
+/-- Over a perfect field `K`, an eigenvalue `μ` in a field extension `L` of the image of a square
+matrix `A` over `K`, whose eigenspace has dimension more than half the size of `A`, lies in `K`:
+the dimension of the eigenspace is at most the multiplicity of `μ` as a root of the characteristic
+polynomial of `A`, whose degree is the size of `A`. -/
+theorem mem_range_algebraMap_of_card_lt_two_mul_finrank_eigenspace {L : Type*} [PerfectField K]
+    [Field L] [Algebra K L] (A : Matrix n n K) {μ : L}
+    (h : Fintype.card n <
+      2 * Module.finrank L (Module.End.eigenspace (A.map (algebraMap K L)).mulVecLin μ)) :
+    μ ∈ (algebraMap K L).range := by
+  classical
+  have h1 := LinearMap.finrank_eigenspace_le (A.map (algebraMap K L)).mulVecLin μ
+  rw [charpoly_mulVecLin, charpoly_map] at h1
+  apply mem_range_algebraMap_of_natDegree_lt_two_mul_rootMultiplicity (f := A.charpoly)
+  rw [charpoly_natDegree_eq_dim]
+  omega
 
 end Matrix
 

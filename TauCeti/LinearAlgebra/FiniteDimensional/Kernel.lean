@@ -24,6 +24,10 @@ by a finite type `ι`. If `ι` has fewer elements than `Module.finrank F V`, the
 Auxiliary polynomial constructions use it: the coefficients of the polynomial are the unknowns,
 and each prescribed vanishing condition is one functional.
 
+For a single functional, the sum of the coordinates: a submodule `W` of `ι → F` of dimension at
+least `2` contains a nonzero vector whose coordinates sum to `0`
+(`Submodule.exists_mem_ne_zero_sum_eq_zero`).
+
 ## Bounding a kernel by cutting
 
 Let `A`, `A₁` and `A₂` be linear maps over a division ring, `A₁` and `A₂` with linear right
@@ -60,6 +64,18 @@ theorem exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank {F V ι : Type*} 
   omega
 
 end TauCeti
+
+/-- A submodule `W` of `ι → F` of dimension at least `2` contains a nonzero vector whose
+coordinates sum to `0`: the sum of the coordinates is a single linear functional on `W`, and
+`1 < Module.finrank F W`. -/
+theorem Submodule.exists_mem_ne_zero_sum_eq_zero {F ι : Type*} [Ring F] [StrongRankCondition F]
+    [Fintype ι] (W : Submodule F (ι → F)) (h : 2 ≤ Module.finrank F W) :
+    ∃ v ∈ W, v ≠ 0 ∧ ∑ i, v i = 0 := by
+  obtain ⟨w, hw0, hw⟩ := TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
+    (fun _ : Unit ↦ (∑ i, LinearMap.proj i : (ι → F) →ₗ[F] F) ∘ₗ W.subtype)
+    (by rw [Nat.card_eq_fintype_card, Fintype.card_unit]; omega)
+  refine ⟨w, w.property, fun h0 ↦ hw0 (Subtype.ext h0), ?_⟩
+  simpa using hw ()
 
 /-- **A dimension bound from cutting.** Let `A`, `A₁` and `A₂` be linear maps, `A₁` and `A₂` with
 linear right inverses `Q₁` and `Q₂` and finite-dimensional kernels, and let `c₁` and `c₂` be linear

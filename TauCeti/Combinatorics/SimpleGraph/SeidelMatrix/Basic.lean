@@ -55,6 +55,9 @@ switching equivalent graphs have the same Seidel spectrum.
 * `SimpleGraph.seidelMatrix_mulVec_eq_smul_of_adjMatrix_mulVec_eq_smul`: an eigenvector of the
   adjacency matrix with eigenvalue `θ` and coordinate sum `0` is a Seidel eigenvector with
   eigenvalue `-1 - 2θ`.
+* `SimpleGraph.two_nsmul_adjMatrix_mulVec_eq_smul_of_seidelMatrix_mulVec_eq_smul`: conversely, a
+  Seidel eigenvector with eigenvalue `θ` and coordinate sum `0` is mapped by twice the adjacency
+  matrix to `-1 - θ` times itself.
 * `SimpleGraph.seidelMatrix_switch`: the Seidel matrix of `G.switch U` is `D S D`, where `D` is
   diagonal with `-1` at the vertices of `U` and `1` elsewhere.
 * `SimpleGraph.charpoly_seidelMatrix_switch`: switching does not change the characteristic
@@ -301,6 +304,18 @@ theorem seidelMatrix_mulVec_eq_smul_of_adjMatrix_mulVec_eq_smul {x : V → R} {�
   rw [seidelMatrix_mulVec_of_sum_eq_zero R hx, hθ]
   ext v
   simp [sub_mul, two_mul, add_mul]
+
+/-- If `x` is an eigenvector of the Seidel matrix with eigenvalue `θ` and the coordinates of `x`
+sum to `0`, then twice the adjacency matrix maps `x` to `(-1 - θ) • x`. -/
+theorem two_nsmul_adjMatrix_mulVec_eq_smul_of_seidelMatrix_mulVec_eq_smul {x : V → R} {θ : R}
+    (hx : ∑ v, x v = 0) (hθ : G.seidelMatrix R *ᵥ x = θ • x) :
+    2 • (G.adjMatrix R *ᵥ x) = (-1 - θ) • x := by
+  rw [seidelMatrix_mulVec_of_sum_eq_zero R hx] at hθ
+  ext v
+  have := congrFun hθ v
+  simp only [Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul] at this ⊢
+  rw [sub_mul, neg_one_mul, ← this]
+  abel
 
 variable (G) in
 /-- On a graph with `n` vertices, the Seidel matrix maps the constant vector with value `a` to the
