@@ -14,8 +14,9 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.SerrePresentati
 # Checks for the comparison with a numbered Chevalley frame
 
 In type B₂ the two off-diagonal brackets distinguish the root-row convention from
-the convention in the Serre presentation. The integral comparisons also exercise the first
-cocharacter of `GL₂` and the entirely central frame of a root-free datum.
+the convention in the Serre presentation. An integral coordinate check exercises the first
+cocharacter of `GL₂`, and a rational check shows that the full frame of a root-free datum lies
+entirely in its central coordinate.
 -/
 
 namespace TauCeti.Examples

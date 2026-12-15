@@ -20,8 +20,14 @@ lattice. The integral frame is recovered by placing the whole cocharacter lattic
 resulting toral space, together with the normalized root lines.
 
 The component tables are those of `RootPairing.Base.chevalleyConstants`, and the individual
-rational comparisons use `IsChevalleySystem.fullFrameEquiv`. The numbered root vectors are
-those of M. Geck, *Lie algebras and Chevalley groups*, §4.1.
+rational comparisons use `IsChevalleySystem.fullFrameEquiv`. The numbered root vectors are the
+family `TauCeti.DynkinType.chevalleySystem`, which is built from Geck's generators by Tau Ceti's
+choice of signs at the nonsimple roots.
+
+## References
+
+* M. Geck, *On the construction of semisimple Lie algebras and Chevalley groups*,
+  Proc. Amer. Math. Soc. **145** (2017), 3233--3247.
 -/
 
 public section
@@ -132,6 +138,11 @@ def geckComponentLieHom (C : P.Component) : G (T C) (v C) →ₗ⁅ℚ⁆ A₀ :
       (b.componentFramePairing C) (b.componentFrameBase C)).symm.toLieHom.comp
       (LieHom.inr ℚ _ _)
 
+private theorem geckComponentLieHom_apply (C : P.Component) (z : G (T C) (v C)) :
+    b.geckComponentLieHom C z = (b.componentFrameInclusion C).baseChange ℚ
+      (((system (T C) (v C)).fullFrameEquiv (Q C) (b.componentFrameIndex C)
+        (b.componentFramePairing C) (b.componentFrameBase C)).symm (0, z)) := rfl
+
 /-- The inclusion carries a numbered root vector to its original root vector. -/
 @[simp] theorem geckComponentLieHom_root (C : P.Component) (i : C.supp) :
     b.geckComponentLieHom C ((T C).chevalleySystem (v C) (b.componentIndexEquiv C i)) =
@@ -142,8 +153,7 @@ def geckComponentLieHom (C : P.Component) : G (T C) (v C) →ₗ⁅ℚ⁆ A₀ :
       (b.componentFrameIndex C i) = (T C).chevalleySystem (v C) (b.componentIndexEquiv C i) := by
     simp [b.componentFrameIndex_apply]
   rw [one_smul, hr] at hi
-  rw [geckComponentLieHom, LieHom.comp_apply, LieHom.comp_apply, LieHom.inr_apply,
-    LieEquiv.coe_toLieHom, ← hi, LieEquiv.symm_apply_apply, LieHom.baseChange_tmul]
+  rw [geckComponentLieHom_apply, ← hi, LieEquiv.symm_apply_apply, LieHom.baseChange_tmul]
   simp [componentFrameInclusion]
 
 /-- The inclusion of a coroot uses the original full cocharacter lattice. -/
@@ -154,9 +164,7 @@ def geckComponentLieHom (C : P.Component) : G (T C) (v C) →ₗ⁅ℚ⁆ A₀ :
         1 ⊗ₜ[ℤ] cartan C₀ (P.coroot i) := by
   have hi := (system (T C) (v C)).fullFrameEquiv_tmul_cartan_coroot (Q C) (b.componentFrameIndex C)
     (b.componentFramePairing C) (b.componentFrameBase C) i
-  rw [geckComponentLieHom, LieHom.comp_apply, LieHom.comp_apply, LieHom.inr_apply,
-    LieEquiv.coe_toLieHom, ← hi, LieEquiv.symm_apply_apply,
-    LieHom.baseChange_tmul]
+  rw [geckComponentLieHom_apply, ← hi, LieEquiv.symm_apply_apply, LieHom.baseChange_tmul]
   simp [componentFrameInclusion]
 
 /-- Each numbered rational component embeds in the full rational Lie algebra. -/
@@ -172,8 +180,7 @@ theorem geckComponentLieHom_injective (C : P.Component) :
   intro z w hzw
   have himage : (b.componentFrameInclusion C).baseChange ℚ (F.symm (0, z)) =
       (b.componentFrameInclusion C).baseChange ℚ (F.symm (0, w)) := by
-    simpa only [geckComponentLieHom, LieHom.comp_apply, LieHom.inr_apply, LieEquiv.coe_toLieHom]
-      using hzw
+    simpa only [geckComponentLieHom_apply] using hzw
   exact congrArg Prod.snd (F.symm.injective (h' himage))
 
 private def componentFrameGenerators (C : P.Component) : Set A₀ :=
@@ -214,7 +221,8 @@ private theorem componentFrameGenerators_commute {C E : P.Component} (h : C ≠ 
     simp [LieAlgebra.ExtendScalars.bracket_tmul, hp, hp', RootPairing.root_coroot_eq_pairing,
       root_lie_root_of_componentOf_ne C₀ (hoff i j)]
 
-private theorem geckComponentLieHom_commute {C E : P.Component} (h : C ≠ E)
+/-- The inclusions of distinct components commute. -/
+theorem geckComponentLieHom_commute {C E : P.Component} (h : C ≠ E)
     (u : G (T C) (v C)) (w : G (T E) (v E)) :
     ⁅b.geckComponentLieHom C u, b.geckComponentLieHom E w⁆ = 0 := by
   exact Submodule.span_induction₂
@@ -225,36 +233,36 @@ private theorem geckComponentLieHom_commute {C E : P.Component} (h : C ≠ E)
     (by intros; simp_all [smul_lie]) (by intros; simp_all [LieAlgebra.lie_smul])
     (b.geckComponentLieHom_mem_span C u) (b.geckComponentLieHom_mem_span E w)
 
-/-- The finite enumeration of components used to sum their Lie algebra inclusions. -/
-local instance : Fintype P.Component := Fintype.ofFinite _
+private def geckComponentSum : (∀ C : P.Component, G (T C) (v C)) →ₗ⁅ℚ⁆ A₀ :=
+  letI : Fintype P.Component := Fintype.ofFinite _
+  letI : DecidableEq P.Component := Classical.decEq _
+  { toLinearMap := LinearMap.lsum ℚ _ ℚ fun C ↦ (b.geckComponentLieHom C).toLinearMap
+    map_lie' {u w} := by
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.lsum_apply,
+        LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+        LieHom.coe_toLinearMap, LieAlgebra.Pi.bracket_apply, LieHom.map_lie, sum_lie_sum]
+      apply Finset.sum_congr rfl
+      intro C _
+      symm
+      exact Finset.sum_eq_single C (fun E _ h ↦
+        b.geckComponentLieHom_commute h.symm (u C) (w E)) (by simp) }
 
-private def geckComponentSum : (∀ C : P.Component, G (T C) (v C)) →ₗ⁅ℚ⁆ A₀ where
-  toLinearMap := ∑ C, (b.geckComponentLieHom C).toLinearMap.comp (LinearMap.proj C)
-  map_lie' {u w} := by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.sum_apply,
-      LinearMap.comp_apply, LinearMap.proj_apply,
-      LieHom.coe_toLinearMap, LieAlgebra.Pi.bracket_apply, LieHom.map_lie, sum_lie_sum]
-    apply Finset.sum_congr rfl
-    intro C _
-    symm
-    exact Finset.sum_eq_single C (fun E _ h ↦
-      b.geckComponentLieHom_commute h.symm (u C) (w E)) (by simp)
-
-private theorem geckComponentSum_apply (u : ∀ C : P.Component, G (T C) (v C)) :
+private theorem geckComponentSum_apply [Fintype P.Component]
+    (u : ∀ C : P.Component, G (T C) (v C)) :
     b.geckComponentSum u = ∑ C, b.geckComponentLieHom C (u C) := by
+  obtain rfl : ‹Fintype P.Component› = Fintype.ofFinite _ := Subsingleton.elim _ _
   simp [geckComponentSum, ← LieHom.coe_toLinearMap]
 
-open Classical in
-private theorem geckComponentSum_single (C : P.Component) (z : G (T C) (v C)) :
+private theorem geckComponentSum_single [DecidableEq P.Component] (C : P.Component)
+    (z : G (T C) (v C)) :
     b.geckComponentSum (Pi.single C z) = b.geckComponentLieHom C z := by
-  classical
-  rw [geckComponentSum_apply, Finset.sum_eq_single C]
-  · simp
-  · intro E _ h
-    simp [Pi.single_eq_of_ne h]
-  · simp
+  let : Fintype P.Component := Fintype.ofFinite _
+  obtain rfl : ‹DecidableEq P.Component› = Classical.decEq _ := Subsingleton.elim _ _
+  let : DecidableEq P.Component := Classical.decEq _
+  exact LinearMap.lsum_piSingle ℚ _ ℚ (fun C ↦ (b.geckComponentLieHom C).toLinearMap) C z
 
 private theorem geckComponentSum_injective : Function.Injective b.geckComponentSum := by
+  let : Fintype P.Component := Fintype.ofFinite _
   refine (injective_iff_map_eq_zero b.geckComponentSum.toLinearMap).mpr fun z hz ↦ ?_
   funext C
   have hz' (w : G (T C) (v C)) : ⁅w, z C⁆ = 0 := by
@@ -277,9 +285,10 @@ private theorem geckComponentSum_injective : Function.Injective b.geckComponentS
     (LieModule.mem_maxTrivSubmodule _ _ _ _).mpr hz'
   simpa only [center_eq_bot, LieSubmodule.mem_bot, Pi.zero_apply] using hc
 
-open Classical in
 private theorem geckComponentSum_range :
     b.geckComponentSum.range = (derivedSeries ℚ A₀ 1).toLieSubalgebra := by
+  classical
+  let : Fintype P.Component := Fintype.ofFinite _
   apply le_antisymm
   · rintro _ ⟨z, rfl⟩
     simp only [LieHom.coe_toLinearMap, geckComponentSum_apply]
@@ -310,24 +319,17 @@ private theorem geckComponentSum_range :
 
 /-- The derived ideal is the product of the numbered rational Lie algebras of all components. -/
 def geckDerivedEquiv :
-    (∀ C : P.Component, G (T C) (v C)) ≃ₗ⁅ℚ⁆ derivedSeries ℚ A₀ 1 := by
-  let I := derivedSeries ℚ A₀ 1
-  have hmem (z) : b.geckComponentSum z ∈ I := by
-    have hz := b.geckComponentSum.mem_range_self z
-    rwa [b.geckComponentSum_range] at hz
-  let f : (∀ C : P.Component, G (T C) (v C)) →ₗ⁅ℚ⁆ I :=
-    { b.geckComponentSum.toLinearMap.codRestrict I.toSubmodule hmem with
-      map_lie' := fun {_ _} ↦ Subtype.ext (b.geckComponentSum.map_lie _ _) }
-  refine LieEquiv.ofBijective f ⟨fun _ _ h ↦ b.geckComponentSum_injective (congrArg Subtype.val h),
-    fun z ↦ ?_⟩
-  have hz : (z : A₀) ∈ b.geckComponentSum.range := b.geckComponentSum_range.symm ▸ z.property
-  obtain ⟨w, hw⟩ := b.geckComponentSum.mem_range _ |>.mp hz
-  exact ⟨w, Subtype.ext hw⟩
+    (∀ C : P.Component, G (T C) (v C)) ≃ₗ⁅ℚ⁆ derivedSeries ℚ A₀ 1 :=
+  (LieEquiv.ofInjective _ b.geckComponentSum_injective).trans
+    (LieEquiv.ofEq _ _ (congrArg SetLike.coe b.geckComponentSum_range))
 
 /-- The numbered factors are inserted by their component maps and then added. -/
-theorem coe_geckDerivedEquiv_apply (z : ∀ C : P.Component, G (T C) (v C)) :
-    (b.geckDerivedEquiv z : A₀) = ∑ C, b.geckComponentLieHom C (z C) :=
-  b.geckComponentSum_apply z
+theorem coe_geckDerivedEquiv_apply [Fintype P.Component] (z : ∀ C : P.Component, G (T C) (v C)) :
+    (b.geckDerivedEquiv z : A₀) = ∑ C, b.geckComponentLieHom C (z C) := by
+  rw [← geckComponentSum_apply]
+  -- The derived ideal and its underlying subalgebra have the same carrier.
+  exact (LieEquiv.ofEq_apply _ _ (congrArg SetLike.coe b.geckComponentSum_range) _).trans
+    (LieEquiv.ofInjective_apply _ b.geckComponentSum_injective z)
 
 /-- The rational full frame keeps the center and uses the numbered Geck frame in each
 semisimple component. -/
@@ -339,35 +341,43 @@ def geckFrameEquiv : A₀ ≃ₗ⁅ℚ⁆ center ℚ A₀ × (∀ C : P.Componen
     (b.geckFrameEquiv z).1 = (centerDerivedEquiv C₀ ℚ z).1 := by
   simp [geckFrameEquiv]
 
+/-- The semisimple coordinates are those of the derived-ideal component under the inverse of
+`RootPairing.Base.geckDerivedEquiv`. -/
+@[simp] theorem geckFrameEquiv_snd (z : A₀) :
+    (b.geckFrameEquiv z).2 = b.geckDerivedEquiv.symm (centerDerivedEquiv C₀ ℚ z).2 := by
+  simp [geckFrameEquiv]
+
 /-- The inverse comparison adds the central vector and the images of the numbered factors. -/
-theorem geckFrameEquiv_symm_apply (z : center ℚ A₀) (w : ∀ C : P.Component, G (T C) (v C)) :
+theorem geckFrameEquiv_symm_apply [Fintype P.Component] (z : center ℚ A₀)
+    (w : ∀ C : P.Component, G (T C) (v C)) :
     b.geckFrameEquiv.symm (z, w) = (z : A₀) + ∑ C, b.geckComponentLieHom C (w C) := by
   simp [geckFrameEquiv, coe_geckDerivedEquiv_apply]
 
 /-- The inverse comparison sends the central coordinate to the same element of the full algebra. -/
 @[simp] theorem geckFrameEquiv_symm_center (z : center ℚ A₀) :
     b.geckFrameEquiv.symm (z, 0) = z := by
+  let : Fintype P.Component := Fintype.ofFinite _
   simp [geckFrameEquiv_symm_apply]
 
-open Classical in
 /-- The inverse comparison inserts each component by its numbered frame. -/
-@[simp] theorem geckFrameEquiv_symm_single (C : P.Component) (z : G (T C) (v C)) :
+@[simp] theorem geckFrameEquiv_symm_single [DecidableEq P.Component] (C : P.Component)
+    (z : G (T C) (v C)) :
     b.geckFrameEquiv.symm (0, Pi.single C z) = b.geckComponentLieHom C z := by
+  let : Fintype P.Component := Fintype.ofFinite _
   rw [geckFrameEquiv_symm_apply, LieSubmodule.coe_zero, zero_add, ← geckComponentSum_apply,
     geckComponentSum_single]
 
-open Classical in
 /-- An original root vector maps to the normalized vector in its unique component. -/
-@[simp] theorem geckFrameEquiv_tmul_root (C : P.Component) (i : C.supp) :
+@[simp] theorem geckFrameEquiv_tmul_root [DecidableEq P.Component] (C : P.Component) (i : C.supp) :
     b.geckFrameEquiv (1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root C₀ i) =
       (0, Pi.single C ((T C).chevalleySystem (v C) (b.componentIndexEquiv C i))) := by
   apply b.geckFrameEquiv.symm.injective
   rw [LieEquiv.coe_toLieHom, LieEquiv.symm_apply_apply, geckFrameEquiv_symm_single,
     geckComponentLieHom_root]
 
-open Classical in
 /-- An original coroot maps to the normalized Cartan vector of its component. -/
-@[simp] theorem geckFrameEquiv_tmul_cartan_coroot (C : P.Component) (i : C.supp) :
+@[simp] theorem geckFrameEquiv_tmul_cartan_coroot [DecidableEq P.Component] (C : P.Component)
+    (i : C.supp) :
     b.geckFrameEquiv (1 ⊗ₜ[ℤ] cartan C₀ (P.coroot i)) =
       (0, Pi.single C
         (IsKilling.coroot (H := (T C).cartanSubalgebra (v C)) (b.componentFrameIndex C i) :

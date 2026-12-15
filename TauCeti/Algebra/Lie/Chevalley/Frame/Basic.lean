@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.Chevalley.Semisimple
 public import TauCeti.Algebra.Lie.Chevalley.SignComparison
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 
-import TauCeti.LinearAlgebra.RootSystem.BaseChange.CorootSpan
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.Algebra.Module.Torsion.Prod
@@ -50,15 +50,14 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
 
 /-- The map from the integral Chevalley algebra into its scalar-extended realization. -/
 def frameHom : RootPairing.ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ L where
-  toLinearMap := (E.toLinearEquiv.toLinearMap.restrictScalars ℤ).comp
-    (TensorProduct.mk ℤ K _ 1)
+  toLinearMap := (LinearMap.liftBaseChangeEquiv K).symm E.toLinearEquiv.toLinearMap
   map_lie' {z w} := by
     -- Expose the tensor generators beneath the restriction of scalars.
     change E (1 ⊗ₜ[ℤ] ⁅z, w⁆) =
       ⁅E (1 ⊗ₜ[ℤ] z), E (1 ⊗ₜ[ℤ] w)⁆
     rw [← LieEquiv.map_lie, LieAlgebra.ExtendScalars.bracket_tmul, one_mul]
 
-/-- The integral map embeds the element with scalar coefficient one. -/
+/-- The integral map sends `z` to `E (1 ⊗ₜ z)`. -/
 theorem frameHom_apply (z : RootPairing.ChevalleyLieAlgebra c) :
     frameHom c E z = E (1 ⊗ₜ[ℤ] z) := (rfl)
 
@@ -67,30 +66,37 @@ realization. In characteristic zero the integral comparison is injective. -/
 def frameLattice : LieSubalgebra ℤ L :=
   (frameHom c E).range
 
-/-- The rational frame basis consists of the full toral basis and the normalized root
+/-- A vector lies in the lattice exactly when it is the image of an integral element. -/
+theorem mem_frameLattice_iff_exists {z : L} :
+    z ∈ frameLattice c E ↔ ∃ a : RootPairing.ChevalleyLieAlgebra c, E (1 ⊗ₜ[ℤ] a) = z :=
+  LieHom.mem_range _ _
+
+/-- The scalar-extended frame basis consists of the full toral basis and the normalized root
 vectors in the chosen realization. -/
-def rationalFrameBasis {J : Type*} (bY : Basis J ℤ Y) : Basis (J ⊕ ι) K L :=
+def baseChangeFrameBasis {J : Type*} (bY : Basis J ℤ Y) : Basis (J ⊕ ι) K L :=
   ((basis c bY).baseChange K).map E.toLinearEquiv
 
-/-- Each rational basis vector is the image of the corresponding integral basis vector. -/
-@[simp] theorem rationalFrameBasis_apply {J : Type*} (bY : Basis J ℤ Y) (i : J ⊕ ι) :
-    rationalFrameBasis c E bY i = E (1 ⊗ₜ[ℤ] basis c bY i) := by simp [rationalFrameBasis]
+/-- Each scalar-extended basis vector is the image of the corresponding integral basis
+vector. -/
+@[simp] theorem baseChangeFrameBasis_apply {J : Type*} (bY : Basis J ℤ Y) (i : J ⊕ ι) :
+    baseChangeFrameBasis c E bY i = E (1 ⊗ₜ[ℤ] basis c bY i) := by simp [baseChangeFrameBasis]
 
 /-- The lattice is the integral span of the full toral basis and normalized root vectors in
 the realization. -/
 theorem frameLattice_toSubmodule_eq_span {J : Type*} (bY : Basis J ℤ Y) :
-    (frameLattice c E).toSubmodule = Submodule.span ℤ (range (rationalFrameBasis c E bY)) := by
-  -- The range submodule of the integral map is the image of the span of the source basis.
+    (frameLattice c E).toSubmodule = Submodule.span ℤ (range (baseChangeFrameBasis c E bY)) := by
+  -- The range submodule of the integral map is spanned by its values on the source basis.
   change (frameHom c E).toLinearMap.range = _
-  rw [LinearMap.range_eq_map, ← (basis c bY).span_eq, Submodule.map_span, ← Set.range_comp]
+  rw [(basis c bY).range_eq_span_comp (frameHom c E).toLinearMap]
   simp only [Function.comp_def, LieHom.coe_toLinearMap, frameHom_apply]
-  rw [funext (rationalFrameBasis_apply c E bY)]
+  rw [funext (baseChangeFrameBasis_apply c E bY)]
 
 /-- A vector lies in the lattice exactly when all its full frame coordinates are integral. -/
 theorem mem_frameLattice_iff {J : Type*} (bY : Basis J ℤ Y) (z : L) :
-    z ∈ frameLattice c E ↔ ∀ i, (rationalFrameBasis c E bY).repr z i ∈ range (algebraMap ℤ K) := by
+    z ∈ frameLattice c E ↔
+      ∀ i, (baseChangeFrameBasis c E bY).repr z i ∈ range (algebraMap ℤ K) := by
   rw [← LieSubalgebra.mem_toSubmodule, frameLattice_toSubmodule_eq_span c E bY]
-  exact (rationalFrameBasis c E bY).mem_span_range_iff_forall_repr_mem z
+  exact (baseChangeFrameBasis c E bY).mem_span_range_iff_forall_repr_mem z
 
 variable [CharZero K]
 
@@ -110,8 +116,9 @@ theorem frameHom_injective :
   simpa only [frameHom_apply c E, TensorProduct.mk_apply,
     LieEquiv.coe_toLieHom] using hw
 
-/-- The full integral frame is isomorphic over the integers to the lattice in the rational
-realization. Its inverse takes values in the original full cocharacter lattice. -/
+/-- The full integral frame is isomorphic over the integers to the lattice in the
+scalar-extended realization. Its inverse recovers the full integral Chevalley algebra, whose toral
+coordinate lies in the original cocharacter lattice. -/
 def frameLatticeEquiv :
     RootPairing.ChevalleyLieAlgebra c ≃ₗ⁅ℤ⁆ frameLattice c E :=
   LieEquiv.ofInjective _ (frameHom_injective c E)
@@ -128,18 +135,18 @@ def frameBasis {J : Type*} (bY : Basis J ℤ Y) : Basis (J ⊕ ι) ℤ
     (frameLattice c E) :=
   (basis c bY).map (frameLatticeEquiv c E).toLinearEquiv
 
-/-- The inverse integral coordinates are the coordinates of the same vector in the rational
-frame, viewed over the integers. -/
-@[simp] theorem rationalFrameBasis_repr_coe {J : Type*} (bY : Basis J ℤ Y)
+/-- The inverse integral coordinates are the coordinates of the same vector in the
+scalar-extended frame, viewed over the integers. -/
+@[simp] theorem baseChangeFrameBasis_repr_coe {J : Type*} (bY : Basis J ℤ Y)
     (z : frameLattice c E) (i : J ⊕ ι) :
-    (rationalFrameBasis c E bY).repr (z : L) i = ((frameBasis c E bY).repr z i : K) := by
+    (baseChangeFrameBasis c E bY).repr (z : L) i = ((frameBasis c E bY).repr z i : K) := by
   obtain ⟨a, rfl⟩ := (frameLatticeEquiv c E).surjective z
   rw [LieEquiv.coe_toLieHom, coe_frameLatticeEquiv_apply]
   have hE : E.toLinearEquiv.symm (E (1 ⊗ₜ[ℤ] a)) = 1 ⊗ₜ[ℤ] a :=
     E.toLinearEquiv.symm_apply_apply _
   have hF : (frameLatticeEquiv c E).toLinearEquiv.symm (frameLatticeEquiv c E a) = a :=
     (frameLatticeEquiv c E).toLinearEquiv.symm_apply_apply _
-  simp [rationalFrameBasis, frameBasis, hE, hF]
+  simp [baseChangeFrameBasis, frameBasis, hE, hF]
 
 /-- The integral toral basis vector is the image of the chosen cocharacter. -/
 @[simp] theorem frameBasis_inl {J : Type*} (bY : Basis J ℤ Y) (j : J) :
@@ -151,21 +158,27 @@ frame, viewed over the integers. -/
     frameBasis c E bY (.inr i) =
       frameLatticeEquiv c E (root c i) := by simp [frameBasis]
 
+/-- The integral frame coordinates are those of the inverse comparison in the integral
+Chevalley basis. -/
+theorem frameBasis_repr {J : Type*} (bY : Basis J ℤ Y) (z : frameLattice c E) :
+    (frameBasis c E bY).repr z = (basis c bY).repr ((frameLatticeEquiv c E).symm z) := by
+  have h : (frameLatticeEquiv c E).toLinearEquiv.symm z = (frameLatticeEquiv c E).symm z := by
+    rw [LieEquiv.eq_symm_apply, ← LieEquiv.coe_toLinearEquiv, LinearEquiv.apply_symm_apply]
+  rw [frameBasis, Basis.map_repr, LinearEquiv.trans_apply, h]
+
 /-- Inverse coordinates on the toral part of the integral frame. -/
 @[simp] theorem frameBasis_repr_inl {J : Type*} (bY : Basis J ℤ Y)
     (z : frameLattice c E) (j : J) :
     (frameBasis c E bY).repr z (.inl j) =
       bY.repr (equivProd c ((frameLatticeEquiv c E).symm z)).1 j := by
-  simp [frameBasis]
-  rfl
+  simp [frameBasis_repr]
 
 /-- Inverse coordinates on the root part of the integral frame. -/
 @[simp] theorem frameBasis_repr_inr {J : Type*} (bY : Basis J ℤ Y)
     (z : frameLattice c E) (i : ι) :
     (frameBasis c E bY).repr z (.inr i) =
       (equivProd c ((frameLatticeEquiv c E).symm z)).2 i := by
-  simp [frameBasis]
-  rfl
+  simp [frameBasis_repr]
 
 /-- Prescribed simple-root signs specify the comparison with any table of constants on
 the same datum. The forward and inverse maps fix the cocharacters and use the same root signs. -/
@@ -206,81 +219,15 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   (he : ∀ i j, (rootSystem H).pairingIn ℤ (e i) (e j) = P.pairing i j)
   (b : (rootSystem H).Base)
 
-/-- The toral map to the splitting Cartan, specified by evaluation against the simple roots.
-For a pairing-preserving root bijection, its kernel is the common kernel of all roots. -/
-def _root_.RootPairing.cartanProjection : K ⊗[ℤ] Y →ₗ[K] H :=
-  (Module.evalEquiv K H).symm.toLinearMap.comp <|
-    (b.toWeightBasis.constr K).toLinearMap.comp
-      (LinearMap.pi fun i : b.support ↦ (P.root' (e.symm i)).baseChange K)
-
-omit [Finite ι] in
-private theorem weight_cartanProjection_simple (i : b.support) (y : K ⊗[ℤ] Y) :
-    (i : Weight K H L) (P.cartanProjection e b y) = (P.root' (e.symm i)).baseChange K y := by
-  have h := b.toWeightBasis.constr_basis K
-    ((LinearMap.pi fun i : b.support ↦ (P.root' (e.symm i)).baseChange K) y) i
-  simpa only [RootPairing.cartanProjection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.pi_apply, ← Weight.toLinear_apply, Module.apply_evalEquiv_symm_apply,
-    RootPairing.Base.toWeightBasis_apply, rootSystem_root_apply] using h
-
-omit [Finite ι] in
-include he in
-/-- A coroot is sent to the corresponding coroot of the splitting Lie algebra. -/
-@[simp] theorem _root_.RootPairing.cartanProjection_tmul_coroot (j : ι) :
-    P.cartanProjection e b (1 ⊗ₜ[ℤ] P.coroot j) = (rootSystem H).coroot (e j) := by
-  apply (Module.evalEquiv K H).injective
-  apply b.toWeightBasis.ext
-  intro i
-  simp only [Module.evalEquiv_apply, Module.Dual.eval_apply, RootPairing.Base.toWeightBasis_apply,
-    rootSystem_root_apply, Weight.toLinear_apply, weight_cartanProjection_simple,
-    rootSystem_coroot_apply]
-  calc
-    _ = (P.pairing (e.symm i) j : K) := by simp [RootPairing.root_coroot_eq_pairing]
-    _ = _ := by
-      simpa only [Equiv.apply_symm_apply] using (coe_root_coroot_eq_pairing e he (e.symm i) j).symm
-
-omit [Finite ι] in
-include he in
-/-- All root evaluations agree under the toral map, including the nonsimple roots. -/
-@[simp] theorem _root_.RootPairing.weight_cartanProjection (i : ι) (y : K ⊗[ℤ] Y) :
-    (e i : Weight K H L) (P.cartanProjection e b y) = (P.root' i).baseChange K y := by
-  let : Finite ι := Finite.of_equiv H.root e.symm
-  let f := (e i : Weight K H L).toLinear.comp (P.cartanProjection e b) - (P.root' i).baseChange K
-  have h := P.isCompl_span_coroot_iInf_ker_baseChange K
-  obtain ⟨a, ha, z, hz, rfl⟩ := Submodule.mem_sup.mp
-    (h.sup_eq_top ▸ Submodule.mem_top (x := y))
-  have ha' : f a = 0 := by
-    have hspan : Submodule.span K (range fun j ↦ (1 : K) ⊗ₜ[ℤ] P.coroot j) ≤
-        LinearMap.ker f := by
-      apply Submodule.span_le.mpr
-      rintro _ ⟨j, rfl⟩
-      simp [f, P.cartanProjection_tmul_coroot e he b, coe_root_coroot_eq_pairing e he,
-        RootPairing.root_coroot_eq_pairing]
-    exact hspan ha
-  have hz' : ∀ j : ι, (P.root' j).baseChange K z = 0 := by
-    simpa only [Submodule.mem_iInf, LinearMap.mem_ker] using hz
-  have hγz : P.cartanProjection e b z = 0 := by
-    apply (Module.evalEquiv K H).injective
-    apply b.toWeightBasis.ext
-    intro j
-    simpa [weight_cartanProjection_simple] using hz' (e.symm j)
-  have hz'' : f z = 0 := by simp [f, hγz, hz']
-  simpa [f, sub_eq_zero] using (show f (a + z) = 0 by simp [ha', hz''])
-
 local notation "C" => hx.chevalleyConstants P e he
 local notation "A" => K ⊗[ℤ] RootPairing.ChevalleyLieAlgebra C
 
-private def cartanProjectionIntegral : Y →ₗ[ℤ] H :=
-  ((P.cartanProjection e b).restrictScalars ℤ).comp (TensorProduct.mk ℤ K Y 1)
-
-omit [Finite ι] in
-private theorem cartanProjectionIntegral_apply (y : Y) :
-    cartanProjectionIntegral P e b y = P.cartanProjection e b (1 ⊗ₜ[ℤ] y) := rfl
-
 /-- The scalar-extended map to the normalized semisimple frame. -/
 def toDerivedLieHom : A →ₗ⁅K⁆ L :=
-  (hx.toAmbientLieHom P e he (cartanProjectionIntegral P e b) (fun y i ↦ by
-    rw [cartanProjectionIntegral_apply, P.weight_cartanProjection e he b i]
-    simp)).liftBaseChange K
+  (hx.toAmbientLieHom P e he ((LinearMap.liftBaseChangeEquiv K).symm (P.cartanProjection e b))
+    (fun y i ↦ by
+      rw [LinearMap.liftBaseChangeEquiv_symm_apply, P.weight_cartanProjection e he b i]
+      simp)).liftBaseChange K
 
 /-- The normalized root vector is the image of the corresponding integral root generator. -/
 @[simp] theorem toDerivedLieHom_tmul_root (a : K) (i : ι) :
@@ -293,14 +240,15 @@ def toDerivedLieHom : A →ₗ⁅K⁆ L :=
   induction y using TensorProduct.inductionOn with
   | tmul a y =>
     rw [LinearMap.baseChange_tmul, toDerivedLieHom, LieHom.liftBaseChange_tmul,
-      hx.toAmbientLieHom_cartan, cartanProjectionIntegral_apply]
+      hx.toAmbientLieHom_cartan, LinearMap.liftBaseChangeEquiv_symm_apply]
     have h : a • P.cartanProjection e b (1 ⊗ₜ[ℤ] y) =
         P.cartanProjection e b (a ⊗ₜ[ℤ] y) := by
       rw [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
     exact congrArg Subtype.val h
   | add y z hy hz => simp [hy, hz]
 
-private theorem toDerivedLieHom_surjective : Function.Surjective (hx.toDerivedLieHom P e he b) := by
+/-- The projection to the normalized semisimple frame is surjective. -/
+theorem toDerivedLieHom_surjective : Function.Surjective (hx.toDerivedLieHom P e he b) := by
   let B := hx.toIsSl2System.rootSimpleCorootFieldBasis b
   refine LinearMap.range_eq_top.mp (top_unique ?_)
   rw [← B.span_eq]
@@ -312,7 +260,9 @@ private theorem toDerivedLieHom_surjective : Function.Surjective (hx.toDerivedLi
       P.cartanProjection_tmul_coroot e he b]
     simp [B]
 
-private theorem rootCoordinate_toDerivedLieHom (z : A) (i : ι) :
+/-- The coordinate of the image at a normalized root vector is the corresponding integral root
+coordinate. -/
+theorem rootCoordinate_toDerivedLieHom (z : A) (i : ι) :
     (hx.toIsSl2System.rootSimpleCorootFieldBasis b).repr
       (hx.toDerivedLieHom P e he b z) (.inl (e i)) = (baseChangeEquiv C K z).2 i := by
   classical
