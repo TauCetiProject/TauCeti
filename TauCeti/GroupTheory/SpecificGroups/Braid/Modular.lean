@@ -60,8 +60,7 @@ def modularHom : BraidGroup 3 →* SL(2, ℤ) :=
 theorem modularHom_sigma (j : Fin 2) : modularHom (sigma j) = ![T, S * T * S⁻¹] j := by
   apply Subtype.ext
   simp only [modularHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, conjJMulAut_apply,
-    coe_conjJ, toGLKerEquiv_symm_apply_coe, MonoidHom.codRestrict_apply, reducedBurauCol_sigma,
-    coe_reducedBurauColGL]
+    coe_conjJ, toGLKerEquiv_symm_apply_coe, MonoidHom.codRestrict_apply, coe_reducedBurauCol_sigma]
   revert j
   refine Fin.forall_fin_two.mpr ⟨?_, ?_⟩
   · rw [reducedBurauColMatrix_three_zero]
@@ -104,8 +103,8 @@ theorem ker_modularHom : modularHom.ker = Subgroup.zpowers (halfTwistThree ^ 4) 
   let π := QuotientGroup.mk' K
   -- Modulo Δ⁴, Δ⁻¹ and σ₀σ₁ satisfy the amalgam relations for S and -U.
   have hπ : π halfTwistThree ^ 4 = 1 := by
-    rw [← map_pow, ← MonoidHom.mem_ker, QuotientGroup.ker_mk']
-    exact Subgroup.mem_zpowers _
+    rw [← map_pow]
+    exact (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_zpowers _)
   have hsq : (π halfTwistThree)⁻¹ ^ 2 = π (σ₀ * σ₁) ^ 3 := by
     rw [inv_pow, ← map_pow π (σ₀ * σ₁), ← halfTwistThree_sq, map_pow]
     exact inv_eq_of_mul_eq_one_left (by rw [← sq, ← pow_mul]; exact hπ)
@@ -159,9 +158,8 @@ theorem modularHom_col_eq_iff_exists_zpow (b c : BraidGroup 3) (j : Fin 2) :
     · rintro ⟨n, hn⟩
       rw [hn]
       exact (funext (mul_T_zpow_apply_apply_zero _ _)).symm
-  have hj : j = 0 ∨ j = 1 := by omega
-  rcases hj with rfl | rfl
-  · exact h0 b c
+  revert j
+  refine Fin.forall_fin_two.mpr ⟨h0 b c, ?_⟩
   obtain ⟨x, rfl⟩ := (Equiv.mulRight halfTwistThree).surjective b
   obtain ⟨y, rfl⟩ := (Equiv.mulRight halfTwistThree).surjective c
   simp only [Equiv.coe_mulRight, modularHom_mul_halfTwistThree_col_one, h0]

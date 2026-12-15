@@ -54,8 +54,8 @@ theorem halfTwistThree_sq_mem_center : halfTwistThree ^ 2 ∈ Subgroup.center (B
     Subgroup.mem_centralizer_iff]
   rintro _ ⟨i, rfl⟩
   rw [sq, ← mul_assoc, mul_assoc halfTwistThree]
-  have hi : ∀ j : Fin (3 - 1), j = 0 ∨ j = 1 := by decide
-  rcases hi i with rfl | rfl
+  revert i
+  refine Fin.forall_fin_two.mpr ⟨?_, ?_⟩
   · rw [sigma_zero_mul_halfTwistThree, mul_assoc, sigma_one_mul_halfTwistThree]
   · rw [sigma_one_mul_halfTwistThree, mul_assoc, sigma_zero_mul_halfTwistThree]
 
