@@ -216,7 +216,7 @@ theorem mem_linearLieSubalgebra_iff (hG : IsClosed (G : Set Rˣ)) :
 open Filter Topology in
 /-- Every element of a closed subgroup near the identity is the
 exponential of a member of its linear Lie algebra. -/
-theorem eventually_exists_expUnit_of_isClosed {K : Subgroup Rˣ}
+theorem eventually_exists_expUnit_of_isClosed (K : Subgroup Rˣ)
     (hK : IsClosed (K : Set Rˣ)) :
     ∀ᶠ u : K in 𝓝 1, ∃ X ∈ K.linearLieAlgebra, TauCeti.expUnit X = u.val := by
   obtain ⟨s, hs, h⟩ :=

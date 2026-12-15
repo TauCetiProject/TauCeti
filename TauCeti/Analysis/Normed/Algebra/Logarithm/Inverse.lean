@@ -212,19 +212,19 @@ theorem exp_image_mem_nhds {U : Set A} (hu : U ∈ 𝓝 0) : exp '' U ∈ 𝓝 1
 
 /-- If the representation induces the topology on the source, a small logarithm
 places the corresponding element in any prescribed neighborhood of one. -/
-theorem exists_mem_nhds_preimage_image_exp_subset (hρ : Topology.IsInducing ρ) {V : Set G}
-    (hV : V ∈ 𝓝 1) :
+theorem _root_.Topology.IsInducing.exists_mem_nhds_preimage_image_exp_subset
+    (hρ : Topology.IsInducing ρ) {V : Set G} (hV : V ∈ 𝓝 1) :
     ∃ U ∈ 𝓝 (0 : A), (fun g ↦ (ρ g : A)) ⁻¹' (exp '' U) ⊆ V := by
   have h := Units.isOpenEmbedding_val.isInducing.comp hρ
   rw [h.nhds_eq_comap, Function.comp_apply, map_one, Units.val_one] at hV
   obtain ⟨W, hw, hs⟩ := mem_comap.mp hV
-  have ht := (exp_hasFPowerSeriesAt_zero (𝕂 := ℚ) (𝔸 := A)).continuousAt.tendsto
-  rw [exp_zero] at ht
+  have ht := tendsto_exp_nhds_zero_nhds_one ℚ (A := A)
   exact ⟨exp ⁻¹' W, ht hw, (Set.preimage_mono (Set.image_preimage_subset exp W)).trans hs⟩
 
 /-- For each neighborhood `U` of zero, the images of all elements sufficiently
 near one have a logarithm in `U`. -/
-theorem preimage_image_exp_mem_nhds (hρ : ContinuousAt ρ 1) {U : Set A} (hu : U ∈ 𝓝 0) :
+theorem _root_.ContinuousAt.preimage_image_exp_mem_nhds (hρ : ContinuousAt ρ 1)
+    {U : Set A} (hu : U ∈ 𝓝 0) :
     (fun g ↦ (ρ g : A)) ⁻¹' (exp '' U) ∈ 𝓝 1 := by
   have ht := Units.continuous_val.continuousAt.tendsto.comp hρ.tendsto
   rw [map_one, Units.val_one] at ht

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
-import Mathlib.Order.Minimal
+public import Mathlib.Order.Minimal
 
 /-!
 # Maximal connected unipotent subgroups
@@ -28,8 +28,8 @@ namespace Subgroup
 variable {R G : Type*} [Ring R] [Group G] [TopologicalSpace G]
   {ρ : G →* Rˣ} {L U V : Subgroup G}
 
-/-- A maximal closed connected unipotent subgroup of `L`. -/
-structure MaximalUnipotent (ρ : G →* Rˣ) (L V : Subgroup G) : Prop where
+/-- A closed connected subgroup of `L` whose elements have unipotent image. -/
+structure IsClosedConnectedUnipotent (ρ : G →* Rˣ) (L V : Subgroup G) : Prop where
   /-- The subgroup lies in `L`. -/
   le : V ≤ L
   /-- The subgroup is closed. -/
@@ -38,47 +38,49 @@ structure MaximalUnipotent (ρ : G →* Rˣ) (L V : Subgroup G) : Prop where
   connected : ConnectedSpace V
   /-- Every element has unipotent image. -/
   unipotent : ∀ u ∈ V, IsNilpotent ((ρ u).val - 1)
-  /-- No larger subgroup in `L` has these properties. -/
-  maximal : ∀ W : Subgroup G, V ≤ W → W ≤ L → IsClosed (W : Set G) →
-    ConnectedSpace W → (∀ u ∈ W, IsNilpotent ((ρ u).val - 1)) → W ≤ V
+
+/-- A maximal closed connected unipotent subgroup of `L`. -/
+def MaximalUnipotent (ρ : G →* Rˣ) (L V : Subgroup G) : Prop :=
+  Maximal (IsClosedConnectedUnipotent ρ L) V
 
 /-- Every closed connected unipotent subgroup of `L` lies in a maximal one. -/
 theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
-    [FiniteDimensional ℝ A] {ρ : G →* Aˣ} [ConnectedSpace U]
+    [FiniteDimensional ℝ A] {ρ : G →* Aˣ} (U : Subgroup G) [ConnectedSpace U]
     (hρ : IsClosedEmbedding ρ) (hUL : U ≤ L)
     (hU : IsClosed (U : Set G)) (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) :
     ∃ V, U ≤ V ∧ MaximalUnipotent ρ L V := by
-  let S := {W : Subgroup G | U ≤ W ∧ W ≤ L ∧ IsClosed (W : Set G) ∧ ConnectedSpace W ∧
-    ∀ u ∈ W, IsNilpotent ((ρ u).val - 1)}
+  let S := {W : Subgroup G | U ≤ W ∧ IsClosedConnectedUnipotent ρ L W}
   have hu : U ∈ S := ⟨le_rfl, hUL, hU, inferInstance, hn⟩
-  obtain ⟨V, ⟨huv, hvl, hc, ho, hv⟩, hmax⟩ := exists_maximalFor_of_wellFoundedGT
+  obtain ⟨V, ⟨huv, hv⟩, hmax⟩ := exists_maximalFor_of_wellFoundedGT
     (· ∈ S) (fun W ↦ (W.map ρ).linearLieSubalgebra) ⟨U, hu⟩
-  refine ⟨V, huv, hvl, hc, ho, hv, ?_⟩
-  intro W hvw hwl hwc hwo hw
-  have he := hmax (j := W) ⟨huv.trans hvw, hwl, hwc, hwo, hw⟩
+  refine ⟨V, huv, hv, ?_⟩
+  intro W hw hvw
+  have he := hmax (j := W) ⟨huv.trans hvw, hw⟩
     (Subgroup.linearLieSubalgebra_mono (Subgroup.map_mono hvw))
-  have hconn : IsConnected (W : Set G) := isConnected_iff_connectedSpace.mpr hwo
+  have hconn : IsConnected (W : Set G) := isConnected_iff_connectedSpace.mpr hw.connected
   apply (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
-  exact Subgroup.le_of_linearLieSubalgebra_le (hρ.isClosedMap _ hwc)
-    (hconn.image ρ hρ.continuous.continuousOn).isPreconnected (hρ.isClosedMap _ hc) he
+  exact Subgroup.le_of_linearLieSubalgebra_le (hρ.isClosedMap _ hw.closed)
+    (hconn.image ρ hρ.continuous.continuousOn).isPreconnected (hρ.isClosedMap _ hv.closed) he
 
 /-- A closed embedding preserves maximality inside the image subgroup. -/
 theorem MaximalUnipotent.map [TopologicalSpace R] (hv : MaximalUnipotent ρ L V)
     (hρ : IsClosedEmbedding ρ) :
     MaximalUnipotent (MonoidHom.id _) (L.map ρ) (V.map ρ) := by
-  have hconn : IsConnected (V : Set G) := isConnected_iff_connectedSpace.mpr hv.connected
-  refine ⟨Subgroup.map_mono hv.le, hρ.isClosedMap _ hv.closed,
-    isConnected_iff_connectedSpace.mp (hconn.image ρ hρ.continuous.continuousOn), ?_, ?_⟩
+  have hp := Maximal.prop hv
+  have hconn : IsConnected (V : Set G) := isConnected_iff_connectedSpace.mpr hp.connected
+  refine ⟨⟨Subgroup.map_mono hp.le, hρ.isClosedMap _ hp.closed,
+    isConnected_iff_connectedSpace.mp (hconn.image ρ hρ.continuous.continuousOn), ?_⟩, ?_⟩
   · rintro _ ⟨v, h, rfl⟩
-    exact hv.unipotent v h
-  intro W hvw hwl hwc hwo hw
+    exact hp.unipotent v h
+  rintro W ⟨hwl, hwc, hwo, hw⟩ hvw
   have he := Subgroup.map_comap_eq_self (hwl.trans (Subgroup.map_le_range ρ L))
   have hc : ConnectedSpace (W.comap ρ) := isConnected_iff_connectedSpace.mp
     ((isConnected_iff_connectedSpace.mpr hwo).preimage_of_isClosedMap
       hρ.injective hρ.isClosedMap (hwl.trans (Subgroup.map_le_range ρ L)))
   have hle : W.comap ρ ≤ L := (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
     (he.le.trans hwl)
-  exact he.ge.trans (Subgroup.map_mono (hv.maximal _ (Subgroup.map_le_iff_le_comap.mp hvw)
-    hle (hwc.preimage hρ.continuous) hc fun u hu ↦ hw (ρ u) hu))
+  refine he.ge.trans (Subgroup.map_mono (Maximal.le_of_ge hv ?_
+    (Subgroup.map_le_iff_le_comap.mp hvw)))
+  exact ⟨hle, hwc.preimage hρ.continuous, hc, fun u hu ↦ hw (ρ u) hu⟩
 
 end Subgroup

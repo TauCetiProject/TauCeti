@@ -36,31 +36,28 @@ nilpotent. -/
 theorem isNilpotent_of_mem_linearLieAlgebra [CompleteSpace R]
     (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) {X : R} (hX : X ∈ K.linearLieAlgebra) :
     IsNilpotent X := by
-  have ht : Tendsto (fun t : ℝ ↦ t • X) (𝓝[≠] 0) (𝓝 0) :=
-    (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).zero_smul_const X
-  have hnz : ∀ᶠ t : ℝ in 𝓝[≠] 0, t ≠ 0 :=
-    eventually_mem_nhdsWithin.mono fun _ h ↦ Set.mem_compl_singleton_iff.mp h
-  obtain ⟨t, ht, ht'⟩ := ((ht.eventually (NormedSpace.eventually_log_exp R)).and hnz).exists
+  have ht : Tendsto (fun t : ℝ ↦ t • X) (𝓝 0) (𝓝 0) := tendsto_id.zero_smul_const X
+  obtain ⟨t, ht', ht⟩ := (ht.eventually (NormedSpace.eventually_log_exp R)).exists_gt
   have h := hn _ (Subgroup.mem_linearLieAlgebra_iff.mp hX t)
   rw [TauCeti.expUnit_coe] at h
   rw [h.normedSpace_log_eq_log] at ht
   have h' := h.isNilpotent_log.smul t⁻¹
-  rwa [ht, inv_smul_smul₀ ht'] at h'
+  rwa [ht, inv_smul_smul₀ ht'.ne'] at h'
 
 /-- On a closed unipotent subgroup the finite logarithm takes values
 in the linear Lie algebra near the identity. -/
-theorem eventually_log_mem_linearLieAlgebra [FiniteDimensional ℝ R]
+theorem eventually_log_mem_linearLieAlgebra [FiniteDimensional ℝ R] (K : Subgroup Rˣ)
     (hK : IsClosed (K : Set Rˣ))
     (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) :
     ∀ᶠ u : K in 𝓝 1, IsNilpotent.log u.val.val ∈ K.linearLieAlgebra := by
-  filter_upwards [eventually_exists_expUnit_of_isClosed hK] with u hu
+  filter_upwards [K.eventually_exists_expUnit_of_isClosed hK] with u hu
   obtain ⟨X, hx, he⟩ := hu
   have h := isNilpotent_of_mem_linearLieAlgebra hn hx
   rwa [← he, TauCeti.expUnit_coe, h.normedSpace_exp_eq_exp, h.log_exp]
 
 /-- A unipotent element whose finite logarithm lies in the linear Lie
 algebra belongs to the subgroup. -/
-theorem mem_of_log_mem_linearLieAlgebra [CompleteSpace R]
+theorem mem_of_log_mem_linearLieAlgebra [CompleteSpace R] (K : Subgroup Rˣ)
     {u : Rˣ} (hu : IsNilpotent (u.val - 1))
     (h : IsNilpotent.log u.val ∈ K.linearLieAlgebra) : u ∈ K := by
   have he : TauCeti.expUnit (IsNilpotent.log u.val) = u := by
