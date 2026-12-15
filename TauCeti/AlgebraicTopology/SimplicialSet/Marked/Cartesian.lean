@@ -102,7 +102,9 @@ private lemma lastEdgeSimplex_zero_iff (a : Δ[1] ⟶ X.toSSet) :
     (∀ z ∈ ({(SSet.stdSimplex.edge 1 (Fin.last 0).castSucc (Fin.last 1)
       (Fin.le_last _))} : Set (Δ[1] _⦋1⦌)), a.app _ z ∈ X.marked) ↔
       SSet.yonedaEquiv a ∈ X.marked := by
-  rw [Set.forall_mem_singleton, SSet.stdSimplex.edge_zero_one_eq_yonedaEquiv_id,
+  rw [Set.forall_mem_singleton]
+  change a.app _ (SSet.stdSimplex.edge 1 0 1 (by decide)) ∈ X.marked ↔ _
+  rw [SSet.stdSimplex.edge_zero_one_eq_yonedaEquiv_id,
     ← SSet.yonedaEquiv_comp, Category.id_comp]
 
 /-- Lifting against the one-dimensional last-edge horn means every marked edge of the
