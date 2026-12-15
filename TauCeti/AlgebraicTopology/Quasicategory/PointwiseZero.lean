@@ -189,6 +189,7 @@ end Fiber
 
 /-- For a nonempty indexing shape a constant diagram is terminal exactly when its
 value is terminal. A diagram of empty shape is always terminal. -/
+@[simp]
 theorem isTerminalVertex_constMaps_iff (K : SSet.{u}) (x : C _⦋0⦌) :
     ((ihom K).obj C).IsTerminalVertex ((constMaps K C).app _ x) ↔
       (K.Nonempty → C.IsTerminalVertex x) := by
@@ -202,6 +203,7 @@ theorem isTerminalVertex_constMaps_iff (K : SSet.{u}) (x : C _⦋0⦌) :
 
 /-- For a nonempty indexing shape a constant diagram is initial exactly when its
 value is initial. A diagram of empty shape is always initial. -/
+@[simp]
 theorem isInitialVertex_constMaps_iff (K : SSet.{u}) (x : C _⦋0⦌) :
     ((ihom K).obj C).IsInitialVertex ((constMaps K C).app _ x) ↔
       (K.Nonempty → C.IsInitialVertex x) := by
@@ -215,6 +217,7 @@ theorem isInitialVertex_constMaps_iff (K : SSet.{u}) (x : C _⦋0⦌) :
 
 /-- A constant diagram is a zero object exactly when its value is a zero object
 or the indexing shape is empty. -/
+@[simp]
 theorem isZeroVertex_constMaps_iff (K : SSet.{u}) (x : C _⦋0⦌) :
     ((ihom K).obj C).IsZeroVertex ((constMaps K C).app _ x) ↔
       (K.Nonempty → C.IsZeroVertex x) := by
