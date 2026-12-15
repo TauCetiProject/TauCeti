@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
@@ -43,6 +44,8 @@ translates `g · 𝔤 = 𝔤 · g`.
   line of `x : R` is the Banach-algebra exponential line.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for a closed
   subgroup, membership in its Lie algebra is that exponential line staying inside the subgroup.
+* `Subgroup.eventually_exists_expUnit_of_isClosed` gives local exponential coordinates for
+  every closed subgroup.
 * `Subgroup.star_mem_linearLieAlgebra`: the exponential-line set of a subgroup is invariant under
   a star that preserves the subgroup.
 * `Subgroup.star_mem_linearLieSubalgebra`: the same for the Lie algebra of a closed subgroup.
@@ -52,6 +55,10 @@ translates `g · 𝔤 = 𝔤 · g`.
   `g · 𝔤 = 𝔤 · g` for elements of the normalizer.
 * `Subgroup.le_of_linearLieSubalgebra_le`: a closed connected subgroup lies in every closed
   subgroup whose Lie algebra contains its own.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.injective_mfderiv_unitsVal_subtypeVal` and
+  `TauCeti.Lie.EmbeddedLieSubgroupData.isSmoothEmbedding_unitsVal_subtypeVal`: the inclusion
+  `K → R` of an embedded Lie subgroup `K ≤ Rˣ` has injective differential (for any complete normed
+  algebra `R`) and is a smooth embedding (in finite dimension).
 * `TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal` and
   `TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal_eq_mulRight`: the
   tangent space in `R` at `g ∈ K` of an embedded Lie subgroup `K ≤ Rˣ` is `g · 𝔤 = 𝔤 · g`.
@@ -206,6 +213,24 @@ theorem mem_linearLieSubalgebra_iff (hG : IsClosed (G : Set Rˣ)) :
   rw [mem_linearLieSubalgebra]
   exact TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff hG x
 
+open Filter Topology in
+/-- Every element of a closed subgroup near the identity is the
+exponential of a member of its linear Lie algebra. -/
+theorem eventually_exists_expUnit_of_isClosed {K : Subgroup Rˣ}
+    (hK : IsClosed (K : Set Rˣ)) :
+    ∀ᶠ u : K in 𝓝 1, ∃ X ∈ K.linearLieAlgebra, TauCeti.expUnit X = u.val := by
+  obtain ⟨s, hs, h⟩ :=
+    TauCeti.Lie.exists_mem_nhds_one_iff_exists_mem_lieSubalgebraOfSubgroup_and_lieExp_eq_of_isClosed
+      (I := 𝓘(ℝ, R)) hK
+  have ht : Tendsto (Subtype.val : K → Rˣ) (𝓝 1) (𝓝 1) := continuous_subtypeVal.continuousAt
+  filter_upwards [ht hs] with u hu
+  obtain ⟨X, hx, he⟩ := (h u.val hu).mp u.property
+  refine ⟨unitsLieAlgebraEquiv X, ?_, ?_⟩
+  · rw [← Subgroup.mem_linearLieSubalgebra_iff hK, Subgroup.mem_linearLieSubalgebra,
+      TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_apply, LinearEquiv.symm_apply_apply]
+    exact hx
+  · rwa [← lieExp_eq_expUnit]
+
 /-- For a closed subgroup, the transported Lie subalgebra has the exponential-line set as its
 carrier. -/
 theorem coe_linearLieSubalgebra (hG : IsClosed (G : Set Rˣ)) :
@@ -301,6 +326,27 @@ end Subgroup
 
 namespace TauCeti.Lie
 
+section CompleteEmbeddedTangent
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
+  {K : Subgroup Rˣ} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+
+/-- At every `k ∈ K`, the differential of the inclusion `K → R` of an embedded Lie subgroup
+`K ≤ Rˣ` into a complete real normed algebra `R` is injective. -/
+theorem EmbeddedLieSubgroupData.injective_mfderiv_unitsVal_subtypeVal
+    (d : EmbeddedLieSubgroupData 𝓘(ℝ, R) K E') (k : K) :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    Function.Injective (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, R) (fun x : K ↦ ((x : Rˣ) : R)) k) := by
+  dsimp only
+  let _ : ChartedSpace E' K := d.chartedSpace
+  have hcomp : (fun x : K ↦ ((x : Rˣ) : R)) = Units.val ∘ fun x : K ↦ (x : Rˣ) := rfl
+  rw [hcomp, mfderiv_comp k (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mdifferentiableAt
+    (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)),
+    (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mfderiv]
+  exact d.injective_mfderiv_subtypeVal k
+
+end CompleteEmbeddedTangent
+
 section EmbeddedTangent
 
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
@@ -317,6 +363,16 @@ theorem EmbeddedLieSubgroupData.contMDiff_unitsVal_subtypeVal
     ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, R) ∞ (fun k : K ↦ ((k : Rˣ) : R)) := by
   let _ : ChartedSpace E' K := d.chartedSpace
   exact (Units.contMDiff_val (𝕜 := ℝ) (n := ∞)).comp d.contMDiff_subtypeVal
+
+/-- The inclusion `K → R` of an embedded Lie subgroup `K ≤ Rˣ` into a finite-dimensional real
+normed algebra is a smooth embedding. -/
+theorem EmbeddedLieSubgroupData.isSmoothEmbedding_unitsVal_subtypeVal
+    (d : EmbeddedLieSubgroupData 𝓘(ℝ, R) K E') :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, E') 𝓘(ℝ, R) ∞ (fun k : K ↦ ((k : Rˣ) : R)) := by
+  let _ : ChartedSpace E' K := d.chartedSpace
+  exact ⟨Units.isImmersion_val_comp d.isSmoothEmbedding_subtypeVal.isImmersion,
+    Units.isOpenEmbedding_val.isEmbedding.comp d.isSmoothEmbedding_subtypeVal.isEmbedding⟩
 
 variable [FiniteDimensional ℝ E']
 

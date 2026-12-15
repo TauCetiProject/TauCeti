@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
-import TauCeti.Geometry.Lie.Subgroup.CartanChart
 
 /-!
 # Exponential coordinates for a unipotent subgroup
@@ -22,7 +21,6 @@ recovers each generator.
 public section
 
 open Filter Set Topology
-open scoped ContDiff Manifold
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
@@ -33,34 +31,16 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] {K : Subgroup Rˣ}
 local instance [FiniteDimensional ℝ R] : CompleteSpace R :=
   FiniteDimensional.completeSpace ℝ R
 
-/-- Every element of a closed subgroup near the identity is the
-exponential of a member of its linear Lie algebra. -/
-theorem eventually_exists_expUnit_of_isClosed [FiniteDimensional ℝ R]
-    (hK : IsClosed (K : Set Rˣ)) :
-    ∀ᶠ u : K in 𝓝 1, ∃ X ∈ K.linearLieAlgebra, TauCeti.expUnit X = u.val := by
-  obtain ⟨s, hs, h⟩ :=
-    TauCeti.Lie.exists_mem_nhds_one_iff_exists_mem_lieSubalgebraOfSubgroup_and_lieExp_eq_of_isClosed
-      (I := 𝓘(ℝ, R)) hK
-  have ht : Tendsto (Subtype.val : K → Rˣ) (𝓝 1) (𝓝 1) := continuous_subtypeVal.continuousAt
-  filter_upwards [ht hs] with u hu
-  obtain ⟨X, hx, he⟩ := (h u.val hu).mp u.property
-  refine ⟨unitsLieAlgebraEquiv X, ?_, ?_⟩
-  · rw [← Subgroup.mem_linearLieSubalgebra_iff hK, Subgroup.mem_linearLieSubalgebra,
-      TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_apply, LinearEquiv.symm_apply_apply]
-    exact hx
-  · rwa [← lieExp_eq_expUnit]
-
 /-- Every element of the linear Lie algebra of a unipotent subgroup is
-nilpotent. Evaluate the local logarithm on a small nonzero scalar multiple. -/
+nilpotent. -/
 theorem isNilpotent_of_mem_linearLieAlgebra [CompleteSpace R]
     (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) {X : R} (hX : X ∈ K.linearLieAlgebra) :
     IsNilpotent X := by
-  have ht : Tendsto (fun t : ℝ ↦ t • X) (𝓝[≠] 0) (𝓝 0) := by
-    simpa only [ContinuousWithinAt, zero_smul] using
-      (show Continuous (fun t : ℝ ↦ t • X) by fun_prop).continuousWithinAt
-        (s := ({0}ᶜ : Set ℝ)) (x := 0)
-  obtain ⟨t, ht, ht'⟩ := ((ht.eventually (NormedSpace.eventually_log_exp R)).and
-    (show ∀ᶠ t : ℝ in 𝓝[≠] 0, t ≠ 0 from self_mem_nhdsWithin)).exists
+  have ht : Tendsto (fun t : ℝ ↦ t • X) (𝓝[≠] 0) (𝓝 0) :=
+    (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).zero_smul_const X
+  have hnz : ∀ᶠ t : ℝ in 𝓝[≠] 0, t ≠ 0 :=
+    eventually_mem_nhdsWithin.mono fun _ h ↦ Set.mem_compl_singleton_iff.mp h
+  obtain ⟨t, ht, ht'⟩ := ((ht.eventually (NormedSpace.eventually_log_exp R)).and hnz).exists
   have h := hn _ (Subgroup.mem_linearLieAlgebra_iff.mp hX t)
   rw [TauCeti.expUnit_coe] at h
   rw [h.normedSpace_log_eq_log] at ht
