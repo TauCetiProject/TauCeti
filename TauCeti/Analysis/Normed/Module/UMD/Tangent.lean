@@ -103,7 +103,7 @@ exchangeable martingale pair by the terminal norm of the other path, without mul
 constant a second time. This holds over real or complex scalars, including a predictable
 initial coefficient, on sigma-finite initial conditioning levels. The hypotheses on the
 coefficients and increment laws are required only through the terminal time. -/
-theorem CubeBound.eLpNorm_scalarTransform_le_of_exchangeable_martingaleOnCover
+theorem CubeBound.eLpNorm_scalarTransform_predictable_le_of_exchangeable_martingaleOnCover
     {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E]
     [SigmaFinite (μ.trim (F.le 0))] (hC : CubeBound 𝕜 E p C)
     (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
@@ -164,7 +164,8 @@ theorem CubeBound.eLpNorm_le_of_exchangeable_martingaleOnCover
     (hstart : f 0 =ᵐ[μ] g 0) (hp : 1 ≤ p) (hptop : p ≠ ∞) :
     eLpNorm (g n) p μ ≤ C * eLpNorm (f n) p μ := by
   simpa only [scalarTransform_one] using
-    hC.eLpNorm_scalarTransform_le_of_exchangeable_martingaleOnCover hf hg n hswap hstart hp hptop
+    hC.eLpNorm_scalarTransform_predictable_le_of_exchangeable_martingaleOnCover
+      hf hg n hswap hstart hp hptop
       (fun _ _ ↦ (1 : ℝ)) (fun _ _ ↦ aestronglyMeasurable_const)
       (fun _ _ ↦ by
         simpa only [eLpNorm_exponent_top aestronglyMeasurable_const, ENNReal.ofReal_one] using
