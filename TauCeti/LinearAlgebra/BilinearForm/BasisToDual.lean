@@ -41,8 +41,6 @@ of the symmetric functions.
   is the dot product of the coordinates of `x` and `y`.
 * `Module.Basis.posDef_toQuadraticMap_toDual`: over a linearly ordered semiring, `b.toDual x x > 0`
   for every `x ≠ 0`.
-* `Module.Basis.toMatrix_dualBasis_toDual`: the matrix of `b.toDual` in `b` and its dual basis is
-  the identity.
 * `Module.Basis.toDual_self_eq_one_iff`: for a basis over `ℤ`, `b.toDual x x = 1` exactly when
   `x = b i` or `x = -b i` for some `i`.
 * `Module.Basis.lid_rTensor_toDual_sum_tmul_self`,
@@ -142,15 +140,6 @@ theorem transpose_toMatrix_mul_toMatrix (u v : ι → M) :
     (b.toMatrix u)ᵀ * b.toMatrix v = Matrix.of fun i j => b.toDual (u i) (v j) := by
   ext i j
   simp [Matrix.mul_apply, toMatrix_apply, toDual_apply_eq_sum]
-
-/-- In a finite basis `b` and its dual basis, the matrix of `b.toDual` is the identity: `b.toDual`
-sends each basis vector to the corresponding vector of the dual basis. -/
-@[simp]
-theorem toMatrix_dualBasis_toDual : LinearMap.toMatrix b b.dualBasis b.toDual = 1 := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, b.coe_toDual_self, ← b.coe_dualBasis, b.dualBasis.repr_self,
-    Finsupp.single_apply, Matrix.one_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- **The dual-basis criterion for `∑ i, b i ⊗ b i`**: for families `u` and `v` indexed by the
 same finite type as `b`, `∑ i, u i ⊗ v i = ∑ i, b i ⊗ b i` exactly when `u` and `v` are dual for

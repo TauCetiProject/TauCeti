@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
-import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 
 /-!
 # Bases identifying a comodule with its contravariant dual
@@ -62,8 +61,11 @@ noncomputable def toContravariantDual (b : Basis ι R M) (θ : H →ₗc[R] H)
   { toLinearMap := b.toDual
     map_coact := by
       have := Fintype.ofFinite ι
+      -- `b.dualBasis` is `b` transported along `b.toDual`, so the matrix of `b.toDual` is `1`.
+      have hId : LinearMap.toMatrix b b.dualBasis b.toDual = 1 :=
+        LinearMap.toMatrix_id b.dualBasis
       refine (b.map_coact_iff_coefficientMatrix b.dualBasis b.toDual).mpr ?_
-      rw [toMatrix_dualBasis_toDual, coefficientMatrix_contravariantDual_dualBasis, h,
+      rw [hId, coefficientMatrix_contravariantDual_dualBasis, h,
         Matrix.transpose_transpose, Matrix.map_one _ (map_zero _) (map_one _), mul_one, one_mul] }
 
 variable (b : Basis ι R M) (θ : H →ₗc[R] H)
