@@ -42,6 +42,8 @@ For `g = 1` this decides real-rootedness: all roots of `f` in `R[i]` are real ex
 * `Polynomial.sigPos_sigNeg_hermiteMatrix`: **Hermite's theorem, inertia.**
 * `Polynomial.forall_nonneg_toQuadraticForm'_hermiteMatrix_one_iff`: `Her(f, 1)` is positive
   semidefinite exactly when all roots of `f` in `R[i]` are real.
+* `Polynomial.forall_nonneg_toQuadraticForm'_hermiteMatrix_one_iff_card_roots`: equivalently,
+  exactly when `f` has `deg f` roots in `R`, counted with multiplicity.
 * `Polynomial.posDef_toQuadraticForm'_hermiteMatrix_one_iff`: `Her(f, 1)` is positive definite
   exactly when `f` has `deg f` distinct real roots.
 
@@ -169,6 +171,31 @@ theorem forall_nonneg_toQuadraticForm'_hermiteMatrix_one_iff (f : R[X]) :
   refine ⟨fun h β hβ ↦ le_antisymm (not_lt.1 (h (Multiset.mem_toFinset.2 hβ))) ?_,
     fun h β hβ ↦ by simp [h β (Multiset.mem_toFinset.1 hβ)]⟩
   simpa using h (Multiset.mem_toFinset.2 (star_mem_aroots hβ))
+
+/-- **Real-rootedness, counted with multiplicity** (Bochnak–Coste–Roy, Corollary 6.2.7, p. 109).
+Over a real closed field `R`, Hermite's matrix `Her(f, 1)` is positive semidefinite exactly when
+`f` has `deg f` roots in `R`, counted with multiplicity. For `f = 0` both sides hold: the matrix
+is empty, and Mathlib's `roots 0` is empty. -/
+theorem forall_nonneg_toQuadraticForm'_hermiteMatrix_one_iff_card_roots (f : R[X]) :
+    (∀ x, 0 ≤ (hermiteMatrix f 1).toQuadraticForm' x) ↔ Multiset.card f.roots = f.natDegree := by
+  classical
+  set ι := algebraMap R (QuadraticAlgebra R (-1) 0)
+  have hinj : Function.Injective ι := algebraMap_injective
+  rw [forall_nonneg_toQuadraticForm'_hermiteMatrix_one_iff]
+  constructor
+  · -- All roots in `R[i]` are real, so they are the images of the roots of `f` in `R`, and
+    -- `f.map ι` splits over the algebraically closed field `R[i]`.
+    intro h
+    have hmap : (f.map ι).roots = f.roots.map ι := by
+      rw [← filter_roots_map_range_eq_map_roots hinj, Multiset.filter_eq_self.2 fun β hβ ↦
+        ⟨β.re, QuadraticAlgebra.ext (algebraMap_re _) ((algebraMap_im _).trans (h β hβ).symm)⟩]
+    rw [← Multiset.card_map ι, ← hmap, ← natDegree_map_eq_of_injective hinj f,
+      ← splits_iff_card_roots]
+    exact IsAlgClosed.splits _
+  · intro h β hβ
+    rw [(splits_iff_card_roots.2 h).roots_map_of_injective hinj] at hβ
+    obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hβ
+    exact algebraMap_im a
 
 /-- **Distinct real roots** (Bochnak–Coste–Roy, Remark 6.2.9, p. 110). Over a real closed field,
 Hermite's matrix `Her(f, 1)` is positive definite exactly when `f` has `deg f` distinct roots in
