@@ -22,7 +22,8 @@ proved independently for the representation at hand.
 The scalar input is the Sturm test for weak forms on `Γ(N)`,
 `TauCeti.IsWeakForm.eq_zero_of_sturm_bound`, applied to each component of `F - G`. Here `Δᵐ` is a
 power of the discriminant clearing the poles of the components, and
-`B = ⌊(k + 12 m) [SL₂(ℤ) : Γ(N)] / 12⌋` is the Sturm bound in weight `k + 12 m`.
+`B = ⌊max 0 ((k + 12 m) [SL₂(ℤ) : Γ(N)]) / 12⌋` is the Sturm bound in weight `k + 12 m` (so
+`B = 0` when `k + 12 m < 0`).
 
 ## Main declarations
 
@@ -77,9 +78,9 @@ theorem isWeakForm_apply {Γ' : Subgroup SL(2, ℤ)} (ρ : Γ →* GL ι ℂ) (h
 trivial on `Γ(N) ≤ Γ`, and let `F, G : ℍ → ℂ^ι` satisfy `F ∣[k] γ = ρ(γ) F` and
 `G ∣[k] γ = ρ(γ) G` componentwise for `γ ∈ Γ`, with holomorphic components of at most
 exponential growth at every cusp. Suppose that every component of `(F - G) Δᵐ` is bounded at every
-cusp, and put `B = ⌊(k + 12 m) [SL₂(ℤ) : Γ(N)] / 12⌋`. If the Laurent coefficients of each
-component of `F` and `G` at `i∞`, in `q_N = exp (2 π i τ / N)`, agree at every index `ℓ` with
-`-m N ≤ ℓ ≤ B - m N`, then `F = G`. -/
+cusp, and put `B = ⌊max 0 ((k + 12 m) [SL₂(ℤ) : Γ(N)]) / 12⌋`, so `B = 0` when `k + 12 m < 0`.
+If the Laurent coefficients of each component of `F` and `G` at `i∞`, in `q_N = exp (2 π i τ / N)`,
+agree at every index `ℓ` with `-m N ≤ ℓ ≤ B - m N`, then `F = G`. -/
 theorem eq_of_sturm_bound {N : ℕ} [NeZero N] (m : ℕ) (ρ : Γ →* GL ι ℂ) (hΓ : Gamma N ≤ Γ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1) {F G : ℍ → ι → ℂ}
     (hFhol : ∀ j, MDiff (fun τ ↦ F τ j)) (hGhol : ∀ j, MDiff (fun τ ↦ G τ j))

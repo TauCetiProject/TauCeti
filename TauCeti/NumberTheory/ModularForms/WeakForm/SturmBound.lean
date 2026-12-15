@@ -14,8 +14,9 @@ public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 
 Let `f` be a weak form of weight `k` on `Γ(N)` such that `f Δᵐ` is bounded at every cusp, so that
 `f Δᵐ` is a modular form of weight `K = k + 12 m` on `Γ(N)`, and let
-`B = ⌊K [SL₂(ℤ) : Γ(N)] / 12⌋` be its Sturm bound in the parameter `q_N = exp (2 π i τ / N)`, the
-strict width of `Γ(N)` at `i∞`. In `q_N` the discriminant has order `N`
+`B = ⌊max 0 (K [SL₂(ℤ) : Γ(N)]) / 12⌋` be its Sturm bound in the parameter
+`q_N = exp (2 π i τ / N)`, the strict width of `Γ(N)` at `i∞`; so `B = 0` when `K < 0`. In `q_N`
+the discriminant has order `N`
 (`TauCeti.ModularForm.orderTop_laurentQExpansion_discriminant_pow`), so `Δᵐ` has order `m N`.
 Since `f Δᵐ` has no pole at `i∞`, the Laurent expansion of `f` in `q_N` has no coefficient below
 `-m N`. If its coefficients of index `ℓ` with `-m N ≤ ℓ ≤ B - m N` all vanish, then `f Δᵐ`
@@ -47,10 +48,11 @@ namespace TauCeti
 variable {k : ℤ}
 
 /-- **A Sturm test for weak forms on `Γ(N)`.** Let `f` be a weak form of weight `k` on `Γ(N)` such
-that `f Δᵐ` is bounded at every cusp, and let `B = ⌊(k + 12 m) [SL₂(ℤ) : Γ(N)] / 12⌋` be the Sturm
-bound in weight `k + 12 m`. If the Laurent coefficients of `f` at `i∞` in
-`q_N = exp (2 π i τ / N)` vanish at every index `ℓ` with `-m N ≤ ℓ ≤ B - m N`, then `f = 0`. The
-coefficients below `-m N` vanish automatically, since `f Δᵐ` has no pole at `i∞`. -/
+that `f Δᵐ` is bounded at every cusp, and let `B = ⌊max 0 ((k + 12 m) [SL₂(ℤ) : Γ(N)]) / 12⌋` be
+the Sturm bound in weight `k + 12 m` (so `B = 0` when `k + 12 m < 0`). If the Laurent
+coefficients of `f` at `i∞` in `q_N = exp (2 π i τ / N)` vanish at every index `ℓ` with
+`-m N ≤ ℓ ≤ B - m N`, then `f = 0`. The coefficients below `-m N` vanish automatically, since
+`f Δᵐ` has no pole at `i∞`. -/
 theorem IsWeakForm.eq_zero_of_sturm_bound {N : ℕ} [NeZero N] {f : ℍ → ℂ} (m : ℕ)
     (hf : IsWeakForm (Gamma N) k f)
     (hpole : ∀ g : SL(2, ℤ),
