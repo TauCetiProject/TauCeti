@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.PoincarePolynomial
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Polynomial.XPow.ProdOneSub
 import TauCeti.Algebra.Polynomial.XPow.Regular
+import TauCeti.Data.Multiset.CountLE
 
 /-!
 # Heights of roots and factorizations of the Poincaré polynomial
@@ -63,61 +64,6 @@ public section
 namespace RootPairing
 
 open Polynomial TauCeti
-
-/-- The counting step: for multisets `D` and `H` of positive integers, `D + H` is
-`H` shifted up by one together with `card D` copies of `1` exactly when every `j ≥ 1` occurs in
-`H` as often as there are members of `D` above `j`. -/
-private lemma add_eq_replicate_add_map_iff {D H : Multiset ℕ} (hD : 0 ∉ D) (hH : 0 ∉ H) :
-    D + H = Multiset.replicate (Multiset.card D) 1 + H.map (· + 1) ↔
-      ∀ j, 1 ≤ j → H.count j = D.countP (j < ·) := by
-  have hshift (j : ℕ) : (H.map (· + 1)).count (j + 1) = H.count j :=
-    Multiset.count_map_eq_count' _ _ (add_left_injective 1) j
-  have hsucc (j : ℕ) : D.countP (j < ·) = D.count (j + 1) + D.countP (j + 1 < ·) := by
-    induction D using Multiset.induction_on with
-    | empty => simp
-    | cons a D ih =>
-      simp only [Multiset.countP_cons, Multiset.count_cons, ih fun h ↦ hD (by simp [h])]
-      split_ifs <;> omega
-  have hcard : D.countP (0 < ·) = Multiset.card D :=
-    Multiset.countP_eq_card.mpr fun a ha ↦ Nat.pos_of_ne_zero fun h ↦ hD (h ▸ ha)
-  have hH0 : H.count 0 = 0 := Multiset.count_eq_zero.mpr hH
-  have hD0 : D.count 0 = 0 := Multiset.count_eq_zero.mpr hD
-  rw [Multiset.ext]
-  simp only [Multiset.count_add, Multiset.count_replicate]
-  constructor
-  · intro h
-    -- Both sides of the claim satisfy the recursion `f j = #{d ∈ D : d = j + 1} + f (j + 1)` and
-    -- vanish above every member of `D + H`.
-    have hrec (j : ℕ) (hj : 1 ≤ j) : H.count j = D.count (j + 1) + H.count (j + 1) := by
-      have := h (j + 1)
-      rw [hshift] at this
-      split_ifs at this <;> omega
-    set N := (D + H).sup
-    have hbig (j : ℕ) (hj : N < j) : H.count j = 0 ∧ D.countP (j < ·) = 0 := by
-      refine ⟨Multiset.count_eq_zero.mpr fun hjH ↦ ?_, Multiset.countP_eq_zero.mpr fun a ha ↦ ?_⟩
-      · exact (Multiset.le_sup (Multiset.mem_add.mpr (.inr hjH))).not_gt hj
-      · exact ((Multiset.le_sup (Multiset.mem_add.mpr (.inl ha))).trans hj.le).not_gt
-    have key (k : ℕ) : ∀ j, 1 ≤ j → N < j + k → H.count j = D.countP (j < ·) := by
-      induction k with
-      | zero => exact fun j _ hj ↦ by rw [(hbig j hj).1, (hbig j hj).2]
-      | succ k ih =>
-        intro j hj hjk
-        rw [hrec j hj, ih (j + 1) (by omega) (by omega), hsucc j]
-    exact fun j hj ↦ key (N + 1) j hj (by omega)
-  · intro h v
-    rcases v with _ | _ | j
-    · simp [hH0, hD0]
-    · have h1 := h 1 le_rfl
-      have h0 := hsucc 0
-      have hs := hshift 0
-      simp only [zero_add] at h0 hs ⊢
-      simp only [↓reduceIte]
-      omega
-    · have h1 := h (j + 1) (by omega)
-      have h2 := h (j + 1 + 1) (by omega)
-      have hs := hsucc (j + 1)
-      rw [hshift]
-      split_ifs <;> omega
 
 variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N) [Finite ι]
@@ -208,7 +154,7 @@ theorem poincarePolynomial_weylCoxeterSystem_eq_prod_iff {κ : Type*} [Fintype �
     show (∏ k, ∑ i ∈ Finset.range (d k), (X : ℤ[X]) ^ i) * (Q H * (1 - X) ^ n) = Q (D + H) by
       rw [hQadd, ← hgeom]; ring,
     prod_map_one_sub_X_pow_inj hH' hD', eq_comm, add_comm (H.map _), ← hcardD,
-    add_eq_replicate_add_map_iff hD hH]
+    Multiset.add_eq_replicate_one_add_map_add_one_iff hD hH]
   refine forall₂_congr fun j hj ↦ ?_
   rw [← natCard_height_eq_count P b hj, hDdef, Multiset.countP_map, ← Finset.filter_val,
     Finset.card_val]

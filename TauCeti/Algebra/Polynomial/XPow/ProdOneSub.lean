@@ -65,7 +65,7 @@ theorem coeff_prod_map_one_sub_X_pow_of_forall_le {s : Multiset ℕ} {m : ℕ} (
         exact Multiset.prod_eq_one fun x hx ↦ by
           obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.mp hx
           simp [coeff_X_pow, (ne_of_mem_of_not_mem ha h0).symm]
-      simp [h1]
+      simp only [le_refl, ↓reduceIte, Nat.sub_self, h1, Nat.cast_add, Nat.cast_one]
       ring
     · simp [hlt.not_ge, hlt.ne]
 
@@ -86,7 +86,7 @@ theorem prod_map_one_sub_X_pow_inj [CharZero R] {s t : Multiset ℕ} (hs : 0 ∉
   -- coefficient of `X ^ m`.
   have hex : ∃ m, m ∈ s + t := Multiset.exists_mem_of_ne_zero hst
   classical
-  set m := Nat.find hex with hm
+  set m := Nat.find hex
   have hmin : ∀ a ∈ s + t, m ≤ a := fun a ha ↦ Nat.find_min' hex ha
   have hmem : m ∈ s + t := Nat.find_spec hex
   have hm0 : 0 < m := Nat.pos_of_ne_zero fun h0 ↦ by
