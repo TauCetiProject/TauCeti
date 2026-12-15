@@ -82,14 +82,14 @@ invariant built from common neighbours of the images of a point under powers of 
 points share; orbits of `c` joined when one contains a neighbour and a non-neighbour of a point of
 the other; and the general lemmas named above, which both files call.
 
-The invariant and the certificate are adapted to the model of `Fi₂₂`. There the points keep their
-numbers, the kernel checks on every point that both generators map neighbours to neighbours, the
-invariant compares a point with one image under a power of `c` and is counted over the points, and
-the chains are found in three rounds of a search. Here the points are renumbered along the cycles
-of `c`, so that the invariance of the graph under `c` is the agreement of the two copies of the
-bits of the masks and only `Fi22.b` is checked on every position, the invariant uses lists of five
-powers of `c` and is counted over the `270` cycles, and every chain passes through the points `0`
-and `1` only.
+The invariant and the certificate differ between the two files. In the proof for `J₃` the points
+keep their numbers, the kernel checks on every point that both generators map neighbours to
+neighbours, the invariant compares a point with one image under a power of `J3.a * J3.b` and is
+counted over the points, and the chains are found in three rounds of a search. In the proof for
+`Fi₂₂`, in this file, the points are renumbered along the cycles of `c`, so that the invariance of
+the graph under `c` is the agreement of the two copies of the bits of the masks and only `Fi22.b`
+is checked on every position, the invariant uses lists of five powers of `c` and is counted over
+the `270` cycles, and every chain passes through the points `0` and `1` only.
 
 ## Main declarations
 
