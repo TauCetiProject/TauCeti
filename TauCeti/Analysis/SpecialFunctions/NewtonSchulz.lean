@@ -68,6 +68,8 @@ convergence, the failure of Muon's quintic to converge to `1` and a five-step bo
 * `TauCeti.one_sub_oddScalar_quinticCoeffs_le`: the bound `1 - q(t) ≤ (5/2) (1 - t)³`.
 * `TauCeti.not_tendsto_muon_iterate`: no orbit of Muon's quintic converges to `1`.
 * `TauCeti.mapsTo_oddScalar_muonCoeffs_Icc`: Muon's quintic maps `[17/25, 5/4]` into itself.
+* `TauCeti.mapsTo_oddScalar_muonCoeffs_Ioc`, `TauCeti.mapsTo_oddScalar_muonCoeffs_Icc_zero`:
+  Muon's quintic maps `(0, 5/4]` and `[0, 5/4]` into themselves.
 * `TauCeti.muon_iterate_mem_Icc`: the orbit of `s ∈ (0, 5/4]` lies in `[17/25, 5/4]` from step
   `1 + ⌈log₃ (3 / (10 s))⌉₊` on.
 * `TauCeti.muon_iterate_five_mem_Icc`: five steps of Muon's quintic take `[1/270, 5/4]` into
@@ -397,6 +399,21 @@ theorem mapsTo_oddScalar_muonCoeffs_Icc_three_tenths :
 theorem mapsTo_oddScalar_muonCoeffs_Icc :
     MapsTo (oddScalar muonCoeffs) (Icc (17 / 25) (5 / 4)) (Icc (17 / 25) (5 / 4)) :=
   mapsTo_oddScalar_muonCoeffs_Icc_three_tenths.mono_left (Icc_subset_Icc (by norm_num) le_rfl)
+
+/-- Muon's quintic maps `(0, 5/4]` into itself. -/
+theorem mapsTo_oddScalar_muonCoeffs_Ioc :
+    MapsTo (oddScalar muonCoeffs) (Ioc 0 (5 / 4)) (Ioc 0 (5 / 4)) := fun t ht ↦ by
+  refine ⟨?_, oddScalar_muonCoeffs_le ht.2⟩
+  rcases le_total t (3 / 10) with h | h
+  · linarith [three_mul_le_oddScalar_muonCoeffs ⟨ht.1.le, h⟩, ht.1]
+  · linarith [(mapsTo_oddScalar_muonCoeffs_Icc_three_tenths ⟨h, ht.2⟩).1]
+
+/-- Muon's quintic maps `[0, 5/4]` into itself. -/
+theorem mapsTo_oddScalar_muonCoeffs_Icc_zero :
+    MapsTo (oddScalar muonCoeffs) (Icc 0 (5 / 4)) (Icc 0 (5 / 4)) := fun t ht ↦ by
+  rcases ht.1.eq_or_lt with rfl | h
+  · rwa [oddScalar_zero]
+  · exact Ioc_subset_Icc_self (mapsTo_oddScalar_muonCoeffs_Ioc ⟨h, ht.2⟩)
 
 /-- **Entry into the Muon band.** If `s ≤ 5/4` and `3ⁿ s ≥ 3/10`, then the orbit of `s` under
 Muon's quintic lies in `[17/25, 5/4]` at every step after the `n`-th. -/
