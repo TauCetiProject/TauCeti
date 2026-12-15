@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
+public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 
 /-!
 # Higher-order Euler transport for modular differential equations
@@ -47,6 +48,62 @@ private lemma eventuallyEq_of_eqOn_open {U : Set ℂ} (hU : IsOpen U) {q : ℂ} 
   filter_upwards [hU.mem_nhds hq] with z hz
   exact hfg hz
 
+private lemma comp_principalLogLift_eventuallyEq {U : Set ℂ} (hU : IsOpen U)
+    {q : ℂ} (hq : q ∈ U) {τ : ℂ → ℍ}
+    (hτ : Set.EqOn (fun z => (τ z : ℂ))
+      (fun z => Complex.log z / (2 * Real.pi * Complex.I)) U) (F : ℍ → ℂ) :
+    (F ∘ τ) =ᶠ[nhds q] fun z =>
+      (F ∘ UpperHalfPlane.ofComplex) (Complex.log z / (2 * Real.pi * Complex.I)) := by
+  apply eventuallyEq_of_eqOn_open hU hq
+  intro z hz
+  change F (τ z) = F (UpperHalfPlane.ofComplex
+    (Complex.log z / (2 * Real.pi * Complex.I)))
+  rw [← show (τ z : ℂ) = Complex.log z / (2 * Real.pi * Complex.I) from hτ hz]
+  simp
+
+/-- The genuine width-one cusp extension of the normalized weight-two Eisenstein series. -/
+@[expose] public def e2CuspExtension : ℂ → ℂ :=
+  Function.Periodic.cuspFunction 1 (E2 ∘ UpperHalfPlane.ofComplex)
+
+/-- The genuine cusp extension of `E₂` is analytic at the cusp. -/
+theorem e2CuspExtension_analyticAt : AnalyticAt ℂ e2CuspExtension 0 := by
+  simpa [e2CuspExtension, UpperHalfPlane.cuspFunction] using
+    (_root_.UpperHalfPlane.analyticAt_cuspFunction_zero (f := E2) one_pos
+      E2_periodic E2_mdifferentiable isBoundedAtImInfty_E2)
+
+/-- The value of the genuine cusp extension of `E₂` at the cusp is its constant term, one. -/
+@[simp]
+theorem e2CuspExtension_zero : e2CuspExtension 0 = 1 := by
+  have hvalue : UpperHalfPlane.valueAtInfty E2 = 1 :=
+    tendsto_E2_atImInfty.limUnder_eq
+  calc
+    e2CuspExtension 0 = UpperHalfPlane.valueAtInfty E2 := by
+      simpa [e2CuspExtension, UpperHalfPlane.cuspFunction] using
+        (_root_.UpperHalfPlane.cuspFunction_apply_zero (f := E2) one_pos
+          e2CuspExtension_analyticAt E2_periodic)
+    _ = 1 := hvalue
+
+/-- On a principal-log cusp chart, the genuine cusp extension of `E₂` agrees with the
+upper-half-plane Eisenstein series. -/
+theorem e2CuspExtension_eqOn_principalLogLift {U : Set ℂ}
+    (hslit : U ⊆ Complex.slitPlane) {τ : ℂ → ℍ}
+    (hτ : Set.EqOn (fun z => (τ z : ℂ))
+      (fun z => Complex.log z / (2 * Real.pi * Complex.I)) U) :
+    Set.EqOn e2CuspExtension (E2 ∘ τ) U := by
+  intro q hq
+  have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero (hslit hq)
+  rw [e2CuspExtension, Function.Periodic.cuspFunction_eq_of_ne_zero 1 _ hq0]
+  have hinv : Function.Periodic.invQParam 1 q = (τ q : ℂ) := by
+    calc
+      Function.Periodic.invQParam 1 q =
+          Complex.log q / (2 * Real.pi * Complex.I) := by
+        simp [Function.Periodic.invQParam, div_eq_mul_inv]
+        ring
+      _ = (τ q : ℂ) := (hτ hq).symm
+  change E2 (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = E2 (τ q)
+  rw [hinv]
+  simp
+
 /-- On the chosen principal-log branch, the normalized derivative on the upper half-plane is
 the Euler derivative in the width-one cusp coordinate. -/
 theorem eulerDeriv_comp_principalLogLift {U : Set ℂ} (hU : IsOpen U) {q : ℂ} (hq : q ∈ U)
@@ -64,11 +121,7 @@ theorem eulerDeriv_comp_principalLogLift {U : Set ℂ} (hU : IsOpen U) {q : ℂ}
   have hτq : (τ q : ℂ) = Complex.log q / c := by simpa [c] using hτ hq
   have hlocal : (F ∘ τ) =ᶠ[nhds q]
       fun z => (F ∘ UpperHalfPlane.ofComplex) (Complex.log z / c) := by
-    apply eventuallyEq_of_eqOn_open hU hq
-    intro z hz
-    change F (τ z) = F (UpperHalfPlane.ofComplex (Complex.log z / c))
-    rw [← show (τ z : ℂ) = Complex.log z / c by simpa [c] using hτ hz]
-    simp
+    simpa [c] using comp_principalLogLift_eventuallyEq hU hq hτ F
   have houter := (hF.differentiableAt
     (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds (τ q).im_pos)).hasDerivAt
   have houter' : HasDerivAt (F ∘ UpperHalfPlane.ofComplex)
@@ -96,11 +149,7 @@ theorem analyticAt_comp_principalLogLift {U : Set ℂ} (hU : IsOpen U) {q : ℂ}
   have hτq : (τ q : ℂ) = Complex.log q / c := by simpa [c] using hτ hq
   have hlocal : (F ∘ τ) =ᶠ[nhds q]
       fun z => (F ∘ UpperHalfPlane.ofComplex) (Complex.log z / c) := by
-    apply eventuallyEq_of_eqOn_open hU hq
-    intro z hz
-    change F (τ z) = F (UpperHalfPlane.ofComplex (Complex.log z / c))
-    rw [← show (τ z : ℂ) = Complex.log z / c by simpa [c] using hτ hz]
-    simp
+    simpa [c] using comp_principalLogLift_eventuallyEq hU hq hτ F
   have houter : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ q : ℂ) :=
     hF.analyticAt
       (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds (τ q).im_pos)
@@ -122,7 +171,8 @@ theorem serreJets_comp_principalLogLift {U : Set ℂ} (hU : IsOpen U)
     (hJ0 : J 0 = f) (hJstep : ∀ j,
       J (j + 1) = serreDerivative (k + 2 * (j : ℤ)) (J j)) :
     ∀ j, Set.EqOn (J j ∘ τ)
-      (eulerSerreIter k (fun q => E2 (τ q)) j (f ∘ τ)) U := by
+      (eulerSerreIter k e2CuspExtension j (f ∘ τ)) U := by
+  have he2 := e2CuspExtension_eqOn_principalLogLift hslit hτ
   intro j
   induction j with
   | zero =>
@@ -136,9 +186,11 @@ theorem serreJets_comp_principalLogLift {U : Set ℂ} (hU : IsOpen U)
       have hev := eventuallyEq_of_eqOn_open hU hq ih
       unfold eulerDeriv
       rw [hev.deriv_eq]
-      have hiq : J j (τ q) = eulerSerreIter k (fun z => E2 (τ z)) j (f ∘ τ) q := by
+      have hiq : J j (τ q) = eulerSerreIter k e2CuspExtension j (f ∘ τ) q := by
         simpa only [Function.comp_apply] using ih hq
-      rw [hiq]
+      have he2q : E2 (τ q) = e2CuspExtension q := by
+        simpa only [Function.comp_apply] using (he2 hq).symm
+      rw [hiq, he2q]
       push_cast
       ring
 
@@ -351,8 +403,8 @@ private lemma sum_coeff_step (a : ℕ → ℂ) (j : ℕ) (c X : ℂ) (ha : a (j 
   rw [hfirst]
   ring
 
-/-- At a cusp extension with `e(0)=1`, the constant triangular coefficients assemble to the
-product of the changing-weight indicial factors. -/
+/-- Algebraically, if an abstract coefficient function has value one at zero, its constant
+triangular coefficients assemble to the product of the changing-weight indicial factors. -/
 theorem eulerSerreCoeff_indicial (k : ℤ) {e : ℂ → ℂ} (he0 : e 0 = 1)
     (j : ℕ) (X : ℂ) :
     (∑ l ∈ Finset.range (j + 1), eulerSerreCoeff k e j l 0 * X ^ l) =
@@ -470,20 +522,22 @@ theorem serreJetEquation_comp_principalLogLift {U : Set ℂ} (hU : IsOpen U)
     (hEq : Set.EqOn (fun q => J s (τ q) +
       ∑ j ∈ Finset.range s, b j q * J j (τ q)) 0 U) :
     Set.EqOn (fun q => ∑ l ∈ Finset.range (s + 1),
-      eulerEquationCoeff k (fun z => E2 (τ z)) b s l q *
+      eulerEquationCoeff k e2CuspExtension b s l q *
         (eulerDeriv^[l]) (f ∘ τ) q) 0 U := by
   have hjets := serreJets_comp_principalLogLift hU hslit hτ k f J hJ hJ0 hJstep
-  have he : ∀ q ∈ U, AnalyticAt ℂ (fun z => E2 (τ z)) q := fun q hq =>
-    analyticAt_comp_principalLogLift hU hq (hslit hq) hτ
-      (UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable)
+  have he2 := e2CuspExtension_eqOn_principalLogLift hslit hτ
+  have he : ∀ q ∈ U, AnalyticAt ℂ e2CuspExtension q := fun q hq =>
+    (analyticAt_comp_principalLogLift hU hq (hslit hq) hτ
+      (UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable)).congr
+        (eventuallyEq_of_eqOn_open hU hq he2).symm
   have hf : DifferentiableOn ℂ (f ∘ UpperHalfPlane.ofComplex) {z | 0 < z.im} := by
     simpa [hJ0] using hJ 0
   have hy : ∀ q ∈ U, AnalyticAt ℂ (f ∘ τ) q := fun q hq =>
     analyticAt_comp_principalLogLift hU hq (hslit hq) hτ hf
   apply nativeEquation_transport_on hU k b he hy s
   intro q hq
-  change eulerSerreIter k (fun z => E2 (τ z)) s (f ∘ τ) q +
-    ∑ j ∈ Finset.range s, b j q * eulerSerreIter k (fun z => E2 (τ z)) j (f ∘ τ) q = 0
+  change eulerSerreIter k e2CuspExtension s (f ∘ τ) q +
+    ∑ j ∈ Finset.range s, b j q * eulerSerreIter k e2CuspExtension j (f ∘ τ) q = 0
   rw [← hjets s hq]
   simp_rw [← hjets _ hq]
   exact hEq hq
@@ -500,8 +554,8 @@ theorem eulerEquation_eq_sum (k : ℤ) {e y : ℂ → ℂ} (b : ℕ → ℂ → 
   exact eulerEquation_eq_sum_on isOpen_univ k b (fun z _ => he z) (fun z _ => hy z) s
     (Set.mem_univ q)
 
-/-- The ordinary regular-singular indicial polynomial of the transported monic equation is
-exactly the native changing-weight indicial polynomial. -/
+/-- Algebraic identity for the Euler-form indicial polynomial of an abstract normalized
+coefficient function. -/
 theorem eulerEquationCoeff_indicial (k : ℤ) {e : ℂ → ℂ} (he0 : e 0 = 1)
     (b : ℕ → ℂ → ℂ) (s : ℕ) (X : ℂ) :
     (∑ l ∈ Finset.range (s + 1), eulerEquationCoeff k e b s l 0 * X ^ l) =
@@ -519,6 +573,49 @@ theorem eulerEquationCoeff_indicial (k : ℤ) {e : ℂ → ℂ} (he0 : e 0 = 1)
   rw [sum_eulerSerreCoeff_extend k e (Nat.le_of_lt (Finset.mem_range.mp hj))
     0 (fun l => X ^ l)]
   rw [eulerSerreCoeff_indicial k he0]
+
+/-- The coefficients transported using the genuine `E₂` cusp extension are analytic at the
+cusp, and their Euler-form indicial polynomial is the native changing-weight polynomial with
+the actual cusp values of the lower coefficients. -/
+theorem e2Cusp_eulerEquationCoeff_analyticAt_and_indicial (k : ℤ)
+    (b : ℕ → ℂ → ℂ) (s : ℕ) (hb : ∀ j < s, AnalyticAt ℂ (b j) 0) :
+    (∀ l, AnalyticAt ℂ (eulerEquationCoeff k e2CuspExtension b s l) 0) ∧
+      ∀ X, (∑ l ∈ Finset.range (s + 1),
+        eulerEquationCoeff k e2CuspExtension b s l 0 * X ^ l) =
+          serreIndicialFactor k s X +
+            ∑ j ∈ Finset.range s, b j 0 * serreIndicialFactor k j X := by
+  constructor
+  · intro l
+    exact eulerEquationCoeff_analyticAt k e2CuspExtension_analyticAt
+      (fun j hj => hb j hj)
+  · intro X
+    exact eulerEquationCoeff_indicial k e2CuspExtension_zero b s X
+
+/-- An actual monic changing-weight equation on the principal-log chart transports using the
+genuine `E₂` cusp extension. If its lower coefficients extend analytically to the cusp, the same
+transported coefficients are analytic there and give the native changing-weight indicial
+polynomial with their actual cusp values. -/
+theorem serreJetEquation_comp_principalLogLift_indicial {U : Set ℂ} (hU : IsOpen U)
+    (hslit : U ⊆ Complex.slitPlane) {τ : ℂ → ℍ}
+    (hτ : Set.EqOn (fun z => (τ z : ℂ))
+      (fun z => Complex.log z / (2 * Real.pi * Complex.I)) U)
+    (k : ℤ) (f : ℍ → ℂ) (J : ℕ → ℍ → ℂ)
+    (hJ : ∀ j, DifferentiableOn ℂ (J j ∘ UpperHalfPlane.ofComplex) {z | 0 < z.im})
+    (hJ0 : J 0 = f) (hJstep : ∀ j,
+      J (j + 1) = serreDerivative (k + 2 * (j : ℤ)) (J j))
+    (b : ℕ → ℂ → ℂ) (s : ℕ) (hb : ∀ j < s, AnalyticAt ℂ (b j) 0)
+    (hEq : Set.EqOn (fun q => J s (τ q) +
+      ∑ j ∈ Finset.range s, b j q * J j (τ q)) 0 U) :
+    Set.EqOn (fun q => ∑ l ∈ Finset.range (s + 1),
+      eulerEquationCoeff k e2CuspExtension b s l q *
+        (eulerDeriv^[l]) (f ∘ τ) q) 0 U ∧
+      (∀ l, AnalyticAt ℂ (eulerEquationCoeff k e2CuspExtension b s l) 0) ∧
+        ∀ X, (∑ l ∈ Finset.range (s + 1),
+          eulerEquationCoeff k e2CuspExtension b s l 0 * X ^ l) =
+            serreIndicialFactor k s X +
+              ∑ j ∈ Finset.range s, b j 0 * serreIndicialFactor k j X := by
+  refine ⟨serreJetEquation_comp_principalLogLift hU hslit hτ k f J hJ hJ0 hJstep b s hEq, ?_⟩
+  exact e2Cusp_eulerEquationCoeff_analyticAt_and_indicial k b s hb
 
 private lemma stirling_step_sum (g : ℕ → ℂ) (j : ℕ) :
     (∑ l ∈ Finset.range (j + 1), (Nat.stirlingSecond j l : ℂ) *
@@ -625,67 +722,50 @@ theorem serreIndicialFactor_zero_three (X : ℂ) :
     serreIndicialFactor 0 3 X = X * (X - 6⁻¹) * (X - 3⁻¹) := by
   norm_num [serreIndicialFactor, Finset.prod_range_succ]
 
-/-- A concrete third-order consumer: with vanishing lower native coefficients, the transported
-ordinary regular-singular equation has roots `0`, `1/6`, and `1/3`. -/
-theorem eulerEquationCoeff_indicial_zero_three {e : ℂ → ℂ} (he0 : e 0 = 1) (X : ℂ) :
+/-- A concrete third-order consumer: with the genuine `E₂` cusp extension and vanishing lower
+coefficients, the Euler-form indicial polynomial has roots `0`, `1/6`, and `1/3`. -/
+theorem eulerEquationCoeff_indicial_zero_three (X : ℂ) :
     (∑ l ∈ Finset.range 4,
-      eulerEquationCoeff 0 e (fun _ _ => 0) 3 l 0 * X ^ l) =
+      eulerEquationCoeff 0 e2CuspExtension (fun _ _ => 0) 3 l 0 * X ^ l) =
       X * (X - 6⁻¹) * (X - 3⁻¹) := by
   simpa [serreIndicialFactor_zero_three] using
-    (eulerEquationCoeff_indicial (k := 0) he0 (fun _ _ => 0) 3 X)
+    (eulerEquationCoeff_indicial (k := 0) e2CuspExtension_zero (fun _ _ => 0) 3 X)
 
-/-- Ramanujan's identities give the first three actual changing-weight jets of `E₄`. -/
-theorem serreJets_E4_three :
-    serreDerivative 4 E₄ = (-3⁻¹ : ℂ) • E₆ ∧
-    serreDerivative 6 (serreDerivative 4 E₄) = (6⁻¹ : ℂ) • E₄ ^ 2 ∧
+/-- Ramanujan's identities give the second changing-weight jet of `E₄`. -/
+theorem serreJet_E4_two :
+    serreDerivative 6 (serreDerivative 4 E₄) = (6⁻¹ : ℂ) • E₄ ^ 2 := by
+  calc
+    _ = serreDerivative 6 ((-3⁻¹ : ℂ) • (E₆ : ℍ → ℂ)) := by
+      rw [Derivative.serreDerivative_E₄]
+    _ = (-3⁻¹ : ℂ) • serreDerivative 6 (E₆ : ℍ → ℂ) :=
+      Derivative.serreDerivative_smul 6 (-3⁻¹) E₆.holo'
+    _ = _ := by
+      rw [Derivative.serreDerivative_E₆]
+      ext τ
+      simp [Pi.smul_apply]
+      ring
+
+/-- Ramanujan's identities give the third changing-weight jet of `E₄`. -/
+theorem serreJet_E4_three :
     serreDerivative 8 (serreDerivative 6 (serreDerivative 4 E₄)) =
       (-9⁻¹ : ℂ) • (E₄ * E₆) := by
-  constructor
-  · exact Derivative.serreDerivative_E₄
-  constructor
-  · calc
-      _ = serreDerivative 6 ((-3⁻¹ : ℂ) • (E₆ : ℍ → ℂ)) := by
-        rw [Derivative.serreDerivative_E₄]
-      _ = (-3⁻¹ : ℂ) • serreDerivative 6 (E₆ : ℍ → ℂ) :=
-        Derivative.serreDerivative_smul 6 (-3⁻¹) E₆.holo'
-      _ = _ := by
-        rw [Derivative.serreDerivative_E₆]
-        ext τ
-        simp [Pi.smul_apply]
-        ring
-  · have h₂ : serreDerivative 6 (serreDerivative 4 E₄) = (6⁻¹ : ℂ) • E₄ ^ 2 := by
-      calc
-        _ = serreDerivative 6 ((-3⁻¹ : ℂ) • (E₆ : ℍ → ℂ)) := by
-          rw [Derivative.serreDerivative_E₄]
-        _ = (-3⁻¹ : ℂ) • serreDerivative 6 (E₆ : ℍ → ℂ) :=
-          Derivative.serreDerivative_smul 6 (-3⁻¹) E₆.holo'
-        _ = _ := by
-          rw [Derivative.serreDerivative_E₆]
-          ext τ
-          simp [Pi.smul_apply]
-          ring
-    rw [h₂]
-    calc
-      serreDerivative 8 ((6⁻¹ : ℂ) • ((E₄ : ℍ → ℂ) ^ 2)) =
-          (6⁻¹ : ℂ) • serreDerivative 8 ((E₄ : ℍ → ℂ) ^ 2) :=
-        Derivative.serreDerivative_smul 8 6⁻¹ (E₄.holo'.pow 2)
-      _ = (6⁻¹ : ℂ) •
-          (serreDerivative 4 (E₄ : ℍ → ℂ) * (E₄ : ℍ → ℂ) +
-            (E₄ : ℍ → ℂ) * serreDerivative 4 (E₄ : ℍ → ℂ)) := by
-        congr 1
-        rw [pow_two]
-        have hm := Derivative.serreDerivative_mul 4 4 E₄.holo' E₄.holo'
-        convert hm using 1
-        norm_num
-      _ = _ := by
-        rw [Derivative.serreDerivative_E₄]
-        ext τ
-        simp [Pi.smul_apply]
-        ring
-
-/-- The weight-twelve discriminant has zero first Serre jet. -/
-theorem serreJet_discriminant_one :
-    serreDerivative 12 ModularForm.discriminant = 0 :=
-  ModularForm.serreDerivative_discriminant
+  rw [serreJet_E4_two]
+  calc
+    serreDerivative 8 ((6⁻¹ : ℂ) • ((E₄ : ℍ → ℂ) ^ 2)) =
+        (6⁻¹ : ℂ) • serreDerivative 8 ((E₄ : ℍ → ℂ) ^ 2) :=
+      Derivative.serreDerivative_smul 8 6⁻¹ (E₄.holo'.pow 2)
+    _ = (6⁻¹ : ℂ) •
+        (serreDerivative 4 (E₄ : ℍ → ℂ) * (E₄ : ℍ → ℂ) +
+          (E₄ : ℍ → ℂ) * serreDerivative 4 (E₄ : ℍ → ℂ)) := by
+      congr 1
+      rw [pow_two]
+      have hm := Derivative.serreDerivative_mul 4 4 E₄.holo' E₄.holo'
+      convert hm using 1
+      norm_num
+    _ = _ := by
+      rw [Derivative.serreDerivative_E₄]
+      ext τ
+      simp [Pi.smul_apply]
+      ring
 
 end TauCeti.ModularCovariantDifferentialEquations
