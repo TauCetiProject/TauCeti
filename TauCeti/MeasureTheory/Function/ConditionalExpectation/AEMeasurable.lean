@@ -27,7 +27,9 @@ variable {α F 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace �
 
 /-- For `m ≤ m0`, complete `F` and `1 ≤ p`, the subspace `lpMeas F 𝕜 m p μ` of `Lᵖ(μ; F)` is
 closed. -/
-theorem isClosed_lpMeas (hm : m ≤ m0) : IsClosed (lpMeas F 𝕜 m p μ : Set (Lp F p μ)) :=
-  isClosed_aestronglyMeasurable hm
+theorem isClosed_lpMeas (hm : m ≤ m0) : IsClosed (lpMeas F 𝕜 m p μ : Set (Lp F p μ)) := by
+  have hset : (lpMeas F 𝕜 m p μ : Set (Lp F p μ)) = {f : Lp F p μ | AEStronglyMeasurable[m] f μ} :=
+    Set.ext fun _ ↦ mem_lpMeas_iff_aestronglyMeasurable
+  exact hset ▸ isClosed_aestronglyMeasurable hm
 
 end MeasureTheory
