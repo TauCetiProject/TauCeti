@@ -61,6 +61,17 @@ open IntermediateField ValuativeRel IsLocalRing TauCeti.LocalFieldsRamification
 
 namespace TauCeti
 
+-- The ambient field cannot be inferred from the goal `Algebra.IsSeparable K L`.
+-- Derive separability once when factoring the degree through an overgroup of the stabilizer.
+private theorem relIndex_mul_index_sup_embeddingSubgroup
+    (K L M : Type*) [Field K] [Field L] [Field M]
+    [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
+    (J : Subgroup Gal(M/K)) :
+    (embeddingSubgroup K L M).relIndex (J ⊔ embeddingSubgroup K L M) *
+      (J ⊔ embeddingSubgroup K L M).index = Module.finrank K L := by
+  have := Algebra.isSeparable_tower_bot_of_isSeparable K L M
+  rw [Subgroup.relIndex_mul_index le_sup_right, index_embeddingSubgroup]
+
 /-! ### Orbit counts of the upper ramification filtration -/
 
 section OrbitCount
@@ -106,7 +117,10 @@ theorem embeddingOrbitCount_le_of_tower (E : Type*) [Field E] [Algebra K E] [Alg
 /-- The orbit count never exceeds `[L : K]`. -/
 theorem embeddingOrbitCount_le_finrank (u : RamificationIndexDomain) :
     embeddingOrbitCount K L M u ≤ Module.finrank K L := by
-  rw [← index_embeddingSubgroup K L M]; exact Subgroup.index_antitone le_sup_right
+  have : Module.Finite K L := .left K L M
+  apply Nat.le_of_dvd Module.finrank_pos
+  rw [← relIndex_mul_index_sup_embeddingSubgroup K L M (upperRamificationGroup K M u)]
+  exact dvd_mul_left _ _
 
 /-- For `L = M`, the orbit count is the index of `G^u` in `Gal(M/K)`. -/
 @[simp]
@@ -138,12 +152,10 @@ theorem embeddingOrbitCount_herbrand (u : RamificationIndexDomain) :
 theorem embeddingOrbitCount_eq_finrank_iff (u : RamificationIndexDomain) :
     embeddingOrbitCount K L M u = Module.finrank K L ↔
       upperRamificationGroup K M u ≤ embeddingSubgroup K L M := by
-  have : Module.Finite K L := .left K L M
-  rw [embeddingOrbitCount_def, ← index_embeddingSubgroup K L M]
-  refine ⟨fun h ↦ le_sup_left.trans <| Subgroup.relIndex_eq_one.1 <|
-    Nat.eq_of_mul_eq_mul_right (index_embeddingSubgroup K L M ▸ Module.finrank_pos)
-      (h ▸ Subgroup.relIndex_mul_index (le_sup_right : embeddingSubgroup K L M ≤ _)
-        |>.trans (one_mul _).symm), fun h ↦ by rw [sup_eq_right.2 h]⟩
+  have hpos := embeddingOrbitCount_pos K L M u
+  rw [embeddingOrbitCount_def] at hpos ⊢
+  rw [← relIndex_mul_index_sup_embeddingSubgroup K L M (upperRamificationGroup K M u),
+    eq_comm, mul_eq_right₀ hpos.ne', Subgroup.relIndex_eq_one, sup_le_iff, and_iff_left le_rfl]
 
 /-- Beyond `φ_{M/K}(N - 1)` where `G_N = ⊥`, the upper ramification group `G^u` is trivial and
 the orbit count reaches `[L : K]`. -/
@@ -358,11 +370,9 @@ theorem relIndex_embeddingSubgroup_lowerRamificationGroup_one :
     (embeddingSubgroup K L M).relIndex
         (lowerRamificationGroup K M 1 ⊔ embeddingSubgroup K L M) =
       ringChar 𝓀[K] ^ wildRamificationExponent K L := by
-  have hmul := Subgroup.relIndex_mul_index
-    (le_sup_right : embeddingSubgroup K L M ≤
-      lowerRamificationGroup K M 1 ⊔ embeddingSubgroup K L M)
+  have hmul := relIndex_mul_index_sup_embeddingSubgroup K L M (lowerRamificationGroup K M 1)
   rw [index_lowerRamificationGroup_one_sup_embeddingSubgroup K L M,
-    index_embeddingSubgroup K L M, ← ramificationIndex_mul_inertiaDegree (K := K) (L := L),
+    ← ramificationIndex_mul_inertiaDegree (K := K) (L := L),
     ← tameRamificationIndex_mul_pow_wildRamificationExponent K L] at hmul
   exact Nat.eq_of_mul_eq_mul_right
     (Nat.mul_pos (inertiaDegree_pos (K := K) (L := L)) (tameRamificationIndex_pos K L))
@@ -679,9 +689,9 @@ theorem length_artinSlopeList :
   have hJ := index_lowerRamificationGroup_succ_sup_embeddingSubgroup K L M
     (largestLowerJump K M).toNat
   rw [lowerRamificationGroup_toNat_largestLowerJump_add_one, bot_sup_eq,
-    index_embeddingSubgroup, ← ramificationIndex_mul_inertiaDegree (K := K) (L := L),
-    ← tameRamificationIndex_mul_pow_wildRamificationExponent K L, mul_right_comm,
-    mul_comm (tameRamificationIndex K L)] at hJ
+    ← Subgroup.relIndex_mul_index (le_sup_right (a := lowerRamificationGroup K M 1)),
+    relIndex_embeddingSubgroup_lowerRamificationGroup_one,
+    index_lowerRamificationGroup_one_sup_embeddingSubgroup, mul_comm] at hJ
   have hpow := Nat.eq_of_mul_eq_mul_left
     (Nat.mul_pos (inertiaDegree_pos (K := K) (L := L)) (tameRamificationIndex_pos K L)) hJ
   rw [artinSlopeList_def, List.length_flatMap, ← List.sum_toFinset _ List.nodup_range,

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Retract
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplexChart
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Chart
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.LocalDegree
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.EuclideanNeighborhoodRetract

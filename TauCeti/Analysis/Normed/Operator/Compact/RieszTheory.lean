@@ -72,6 +72,8 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
   finite dimensional.
 * `IsCompactOperator.surjective_one_sub_of_injective`: Riesz's theorem, an injective `1 - K` is
   surjective.
+* `IsCompactOperator.bijective_one_sub_iff_injective`: so `1 - K` is bijective exactly when it is
+  injective.
 
 The argument is the classical Riesz theory of compact operators; see, for example, Conway,
 *A Course in Functional Analysis*, Chapter VI, Section 5, or Rudin, *Functional Analysis*,
@@ -310,6 +312,12 @@ theorem _root_.IsCompactOperator.surjective_one_sub_of_injective (hK : IsCompact
   rw [← hy, pow_succ]
   -- Multiplication of endomorphisms is composition, and A evaluates as the map 1 - K.
   rfl
+
+/-- By Riesz's theorem, a compact perturbation of the identity is bijective exactly when it is
+injective. -/
+theorem _root_.IsCompactOperator.bijective_one_sub_iff_injective (hK : IsCompactOperator K) :
+    Function.Bijective (1 - K : X →L[𝕜] X) ↔ Function.Injective (1 - K : X →L[𝕜] X) :=
+  ⟨fun h ↦ h.1, fun h ↦ ⟨h, hK.surjective_one_sub_of_injective h⟩⟩
 
 end IsCompactOperator
 
