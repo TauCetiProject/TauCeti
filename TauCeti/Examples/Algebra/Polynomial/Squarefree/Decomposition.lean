@@ -73,7 +73,7 @@ private theorem squarefreeFactor_example {i : ℕ} (hi : 1 ≤ i) :
       | exact ⟨-C (1 / 3), C (1 / 3), by linear_combination hthird⟩
       | exact ⟨-C (1 / 2) * (X + 1), C (1 / 2), by linear_combination hhalf⟩
       | exact ⟨C (1 / 3), -C (1 / 3), by linear_combination hthird⟩
-  · rw [show Finset.Icc 1 3 = {1, 2, 3} from rfl]
+  · rw [show Finset.Icc 1 3 = {1, 2, 3} by decide]
     norm_num [factor]
     ring
 
