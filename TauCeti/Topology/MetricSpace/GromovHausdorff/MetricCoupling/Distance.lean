@@ -10,8 +10,9 @@ public import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
 /-!
 # Gromov–Hausdorff distance through metric couplings
 
-The extended Gromov–Hausdorff distance between compact nonempty metric spaces, possibly in
-independent universes, is computed by the Hausdorff terms of their metric couplings. The
+The Gromov–Hausdorff distance between compact nonempty metric spaces, possibly in independent
+universes and read in `ℝ≥0∞` as `ENNReal.ofReal (ghDist X Y)`, is computed by the Hausdorff terms of
+their metric couplings. The
 Gromov–Hausdorff distance is at most the Hausdorff term of every metric coupling: for every radius
 strictly above that term, the strict sublevel is a correspondence of distortion at most twice the
 radius. Conversely, a correspondence gives a coupling whose Hausdorff term is at most half its
@@ -63,8 +64,7 @@ theorem IsMetricCoupling.ofReal_ghDist_le_hausdorffEDist {f : X → Y → ℝ≥
   exact ENNReal.div_le_of_le_mul ((iInf₂_le _ hC).trans (hD.trans_eq (mul_comm _ _)))
 
 variable (X Y) in
-/-- The extended Gromov–Hausdorff distance is the infimum of the Hausdorff terms of all metric
-couplings. -/
+/-- `ENNReal.ofReal (ghDist X Y)` is the infimum of the Hausdorff terms of all metric couplings. -/
 theorem ofReal_ghDist_eq_iInf_hausdorffEDist :
     ENNReal.ofReal (GromovHausdorff.ghDist X Y) =
       ⨅ (f : X → Y → ℝ≥0∞) (hf : IsMetricCoupling f),

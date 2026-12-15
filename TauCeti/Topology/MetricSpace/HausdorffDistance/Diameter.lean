@@ -58,7 +58,8 @@ theorem ediam_le_ediam_add_two_mul_hausdorffEDist [PseudoEMetricSpace X] :
     _ = ediam t + 2 * hausdorffEDist s t := by rw [hη]
 
 /-- The real diameter of `s` is at most that of `t` plus twice their Hausdorff distance when the
-Hausdorff edistance is finite. -/
+Hausdorff edistance is finite. The passage to real diameters follows Mathlib's
+`Metric.diam_cthickening_le`. -/
 theorem diam_le_diam_add_two_mul_hausdorffDist [PseudoMetricSpace X]
     (fin : hausdorffEDist s t ≠ ∞) :
     diam s ≤ diam t + 2 * hausdorffDist s t := by
@@ -67,6 +68,7 @@ theorem diam_le_diam_add_two_mul_hausdorffDist [PseudoMetricSpace X]
   have hfin : 2 * hausdorffEDist s t ≠ ∞ :=
     ENNReal.mul_ne_top ENNReal.ofNat_ne_top fin
   have hfin' : 2 * hausdorffEDist t s ≠ ∞ := by rwa [hausdorffEDist_comm]
+  -- By definition, diam s is (ediam s).toReal, as in Mathlib's `Metric.diam_cthickening_le`.
   refine (ENNReal.toReal_le_add_of_top_imp_top hst ?_ (flip absurd hfin)).trans_eq ?_
   · intro ht
     by_contra hs
