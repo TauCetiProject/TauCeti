@@ -17,7 +17,7 @@ Let `G = Spec H` be an affine group over a field `k`. Its conjugation invariants
 `O(G)^G = TauCeti.HopfAlgebra.conjugationInvariants k H` are the coordinate ring of the conjugacy
 quotient `Conj_G = G // G`, and the inclusion `O(G)^G → O(G)` is the quotient map
 `χ_G : G → Conj_G`. This file proves that, for `G` linearly reductive of finite type, `Conj_G` is
-an affine variety and `χ_G` is surjective:
+an affine scheme of finite type over `k` and `χ_G` is surjective:
 
 * `O(G)^G` is a finitely generated `k`-algebra
   (`TauCeti.HopfAlgebra.finiteType_conjugationInvariants`), hence noetherian;
@@ -80,7 +80,7 @@ include hH
 
 /-- **Finite generation of the conjugation invariants.** For a linearly reductive affine group of
 finite type over a field, the conjugation invariants form a finitely generated algebra: the
-conjugacy quotient is an affine variety. -/
+conjugacy quotient is an affine scheme of finite type over `k`. -/
 theorem finiteType_conjugationInvariants [Algebra.FiniteType k H] :
     Algebra.FiniteType k (conjugationInvariants k H) := by
   let := conjugationComoduleAlgebra (R := k) (H := H)

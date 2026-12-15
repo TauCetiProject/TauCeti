@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynolds
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
+import TauCeti.RingTheory.Spectrum.Prime.Basic
 
 /-!
 # Stable ideals and the affine quotient by a linearly reductive group
@@ -86,11 +87,7 @@ theorem reynolds_mem_of_coact_mem {I : Ideal A}
     (hI : ∀ a ∈ I, Comodule.coact (R := k) (C := H) a ∈
       I.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] H)) {a : A} (ha : a ∈ I) :
     hH.reynolds A a ∈ I :=
-  hH.reynolds_mem
-    { carrier := I.restrictScalars k
-      coact_mem' := fun b hb ↦ by
-        rw [← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq]
-        exact hI b hb } ha
+  hH.reynolds_mem (ComoduleAlgebra.idealSubcomodule I hI) ha
 
 end Coalgebra.IsLinearlyReductive
 
@@ -190,12 +187,10 @@ theorem disjoint_image_comap_zeroLocus {I I' : Ideal A}
         PrimeSpectrum.zeroLocus (I : Set A))
       (PrimeSpectrum.comap (algebraMap (coinvariants k H A) A) ''
         PrimeSpectrum.zeroLocus (I' : Set A)) := by
-  rw [Set.disjoint_iff_inter_eq_empty, ← PrimeSpectrum.zeroLocus_sup,
-    PrimeSpectrum.zeroLocus_empty_iff_eq_top] at hII'
   rw [image_comap_zeroLocus_eq_zeroLocus_comap hH hI,
-    image_comap_zeroLocus_eq_zeroLocus_comap hH hI', Set.disjoint_iff_inter_eq_empty,
-    ← PrimeSpectrum.zeroLocus_sup, PrimeSpectrum.zeroLocus_empty_iff_eq_top,
-    ← comap_sup_coinvariants hH hI hI', hII', Ideal.comap_top]
+    image_comap_zeroLocus_eq_zeroLocus_comap hH hI',
+    PrimeSpectrum.disjoint_zeroLocus_iff_sup_eq_top, ← comap_sup_coinvariants hH hI hI',
+    (PrimeSpectrum.disjoint_zeroLocus_iff_sup_eq_top _ _).1 hII', Ideal.comap_top]
 
 end ComoduleAlgebra
 
