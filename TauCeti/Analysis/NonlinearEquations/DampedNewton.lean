@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.Calculus.Newton
 public import TauCeti.Analysis.Normed.Operator.ConditionNumber
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -31,10 +32,12 @@ length `2⁻ʲ` is acceptable at `x` when
 The Newton direction is a descent direction of `h`: `Dh(x)(-d) = -2 h(x)`, so at a point where
 `Df(x)` is invertible, `x` is stationary for `h` exactly when it is a zero of `f`. Since moreover
 `γ(x) ‖d‖ ‖Dh(x)‖ ≤ 2 h(x)`, some step length is always acceptable, and damped Newton sequences
-exist from every starting point; along them `h` decreases. If the derivative is continuous and
-invertible at a cluster point `z` of such a sequence, one step length is acceptable uniformly near
-`z` with a decrease bounded below, so `z` cannot be a point where `h` is positive. When the level
-set `{x | h x ≤ h x₀}` is compact this gives global convergence in the sense of cluster points.
+exist from every starting point. Along them `h` is nonincreasing. Suppose the derivative is
+continuous and invertible at a cluster point `z`. If `f z ≠ 0`, a fixed step length is acceptable
+throughout a neighborhood of `z` and guarantees a uniform positive decrease there. Repeated visits
+would contradict `h ≥ 0`, so `f z = 0`. If the level set `K = {x | h x ≤ h x₀}` is compact,
+`f` is `C¹` on an open neighborhood of `K` and `Df` is invertible throughout `K`, every damped
+Newton sequence starting at `x₀` has a cluster point and every cluster point is a zero of `f`.
 
 The function `f : E → F` maps a real normed space to a real inner product space; `E` needs to be
 complete for the uniform neighborhood estimates and the convergence theorems. Inverses are
@@ -182,7 +185,8 @@ theorem dampedDecrease_le_sqResidual (f : E → F) (x : E) : dampedDecrease f x 
 
 /-- The damped Newton test (Stoer–Bulirsch, (5.4.2.4)): the step length `2⁻ʲ` is acceptable at
 `x` when `h(x - 2⁻ʲ d) ≤ h(x) - 2⁻ʲ (γ / 4) ‖d‖ ‖Dh(x)‖`, where `d` is the Newton direction, `h`
-the merit function and `γ = invCond (Df(x))`; the subtracted decrease is `dampedDecrease f x`. -/
+the merit function and `γ = invCond (Df(x))`. The required decrease per unit step length is
+`dampedDecrease f x`, so the test subtracts `2⁻ʲ * dampedDecrease f x`. -/
 def IsDampedAcceptable (f : E → F) (x : E) (j : ℕ) : Prop :=
   sqResidual f (x - (1 / 2 : ℝ) ^ j • newtonDir f x) ≤
     sqResidual f x - (1 / 2 : ℝ) ^ j * dampedDecrease f x
@@ -214,8 +218,8 @@ theorem isDampedNewtonSeq_iff {f : E → F} {x : ℕ → E} :
     IsDampedNewtonSeq f x ↔ ∀ k, IsDampedNewtonStep f (x k) (x (k + 1)) :=
   Iff.rfl
 
-/-- Along the Newton direction at a point with invertible derivative, all sufficiently short
-positive steps achieve any prescribed rate of decrease below twice the squared residual. -/
+/-- If `Df(x)` is invertible and `c < 2 h(x)`, then `h(x - t d) < h(x) - t c` for all sufficiently
+small positive `t`, where `d` is the Newton direction. For `c ≥ 0`, `h` strictly decreases. -/
 theorem eventually_sqResidual_sub_smul_newtonDir_lt {f : E → F} {x : E}
     (hinv : (fderiv ℝ f x).IsInvertible) {c : ℝ} (hc : c < 2 * sqResidual f x) :
     ∀ᶠ t in 𝓝[>] (0 : ℝ), sqResidual f (x - t • newtonDir f x) < sqResidual f x - t * c := by
@@ -223,12 +227,11 @@ theorem eventually_sqResidual_sub_smul_newtonDir_lt {f : E → F} {x : E}
   have hφ := (differentiableAt_sqResidual
     (differentiableAt_of_isInvertible_fderiv hinv)).hasFDerivAt.hasLineDerivAt (-newtonDir f x)
   rw [fderiv_sqResidual_neg_newtonDir hinv] at hφ
-  have hslope := hφ.tendsto_slope_zero_right.eventually
-    (gt_mem_nhds (by linarith : -2 * sqResidual f x < -c))
-  filter_upwards [hslope, self_mem_nhdsWithin] with t ht (htpos : 0 < t)
-  simp only [smul_eq_mul, smul_neg, ← sub_eq_add_neg] at ht
-  rw [inv_mul_lt_iff₀ htpos] at ht
-  linarith
+  unfold HasLineDerivAt at hφ
+  have h := hφ.add (hasDerivAt_mul_const c)
+  filter_upwards [h.hasDerivWithinAt.eventually_lt_of_neg (by linarith)] with t ht
+  apply lt_sub_iff_add_lt.mpr
+  simpa [sub_eq_add_neg, smul_neg] using ht
 
 /-- Every sufficiently short step length `2⁻ʲ` is acceptable; no hypothesis on `f` is needed, since
 the Newton direction is `0` wherever `Df(x)` is not invertible. -/
@@ -317,7 +320,7 @@ private theorem continuousAt_fderiv_sqResidual {f : E → F} {z : E}
   exact h.congr (hd.mono fun y hy ↦ (fderiv_sqResidual hy).symm)
 
 /-- Near a point `z` that is not a zero of `f`, where the derivative is continuous and invertible,
-the decrease asked for by the damped Newton test is bounded below by a positive constant. -/
+the required decrease per unit step length is bounded below by a positive constant. -/
 theorem exists_eventually_lt_dampedDecrease [CompleteSpace E] {f : E → F} {z : E}
     (hc : ContinuousAt (fderiv ℝ f) z) (hinv : (fderiv ℝ f z).IsInvertible) (hfz : f z ≠ 0) :
     ∃ c > 0, ∀ᶠ y in 𝓝 z, c < dampedDecrease f y := by
