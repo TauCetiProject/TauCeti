@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
@@ -35,6 +36,9 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
+* `TauCeti.tendstoInProbability_pi_iff`, `TauCeti.tendstoInProbability_piLp_iff`: in a finite
+  product, and in `PiLp` such as `EuclideanSpace ℝ (Fin k)`, convergence in probability is
+  coordinatewise.
 
 ## References
 
@@ -233,5 +237,32 @@ theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Typ
         exact ENNReal.ofReal_le_ofReal hXi
     _ = δ := by
         rw [← ENNReal.ofReal_add hη.le hη.le, add_halves, ENNReal.ofReal_toReal hδtop]
+
+/-- **Coordinatewise convergence in probability.** A family of random elements of a finite
+product of pseudometric spaces, with the sup metric, converges in probability to `c` exactly when
+each coordinate converges in probability to the matching coordinate of `c`. -/
+theorem tendstoInProbability_pi_iff {κ : Type*} [Fintype κ] {E : κ → Type*}
+    [∀ j, PseudoMetricSpace (E j)] {X : ∀ i, Ω i → ∀ j, E j} {c : ∀ j, E j} :
+    TendstoInProbability μ X l c ↔ ∀ j, TendstoInProbability μ (fun i ω ↦ X i ω j) l (c j) := by
+  refine ⟨fun h j ↦ h.continuousAt_comp (continuous_apply j).continuousAt, fun h ↦ ?_⟩
+  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
+  have hsum := tendsto_finsetSum Finset.univ fun j _ ↦ tendstoInProbability_iff_dist.1 (h j) ε hε
+  rw [Finset.sum_const_zero] at hsum
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ bot_le)
+    fun i ↦ (measure_mono fun ω hω ↦ ?_).trans (measure_iUnion_fintype_le _ _)
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion] at hω ⊢
+  by_contra! hlt
+  exact (not_lt.2 hω) ((dist_pi_lt_iff hε).2 hlt)
+
+/-- **Coordinatewise convergence in probability in `PiLp`**, for instance in
+`EuclideanSpace ℝ (Fin k) = PiLp 2 (fun _ ↦ ℝ)`: a family of random vectors converges in
+probability to `c` exactly when each coordinate converges in probability to the matching
+coordinate of `c`. -/
+theorem tendstoInProbability_piLp_iff (p : ℝ≥0∞) [Fact (1 ≤ p)] {κ : Type*} [Fintype κ]
+    {E : κ → Type*} [∀ j, PseudoMetricSpace (E j)] {X : ∀ i, Ω i → PiLp p E} {c : PiLp p E} :
+    TendstoInProbability μ X l c ↔ ∀ j, TendstoInProbability μ (fun i ω ↦ X i ω j) l (c j) := by
+  refine Iff.trans ⟨fun h ↦ h.continuousAt_comp (PiLp.continuous_ofLp p E).continuousAt,
+    fun h ↦ ?_⟩ tendstoInProbability_pi_iff
+  simpa only [WithLp.toLp_ofLp] using h.continuousAt_comp (PiLp.continuous_toLp p E).continuousAt
 
 end TauCeti

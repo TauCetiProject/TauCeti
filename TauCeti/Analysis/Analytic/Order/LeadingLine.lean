@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Analytic.Order
+import TauCeti.Analysis.Analytic.Constructions
 
 /-!
 # The leading line of a vector-valued analytic germ
@@ -48,11 +49,7 @@ theorem _root_.AnalyticAt.analyticOrderAt_and_leadingLine_comp_clm_apply
     (hφ.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero).mpr hφ'
   obtain ⟨d, hd, hd₀, hd_fact⟩ := hsub.analyticOrderAt_eq_natCast.mp horder
   let v : 𝕜 → F := fun z ↦ d z ^ k • B z (u (φ z))
-  have h_eval {g : 𝕜 → E} (hg : AnalyticAt 𝕜 g a) :
-      AnalyticAt 𝕜 (fun z ↦ B z (g z)) a :=
-    ((ContinuousLinearMap.apply 𝕜 F : E →L[𝕜] (E →L[𝕜] F) →L[𝕜] F).analyticAt_bilinear _).comp
-      (hg.prod hB)
-  have hv : AnalyticAt 𝕜 v a := (hd.pow k).smul (h_eval (hu.comp hφ))
+  have hv : AnalyticAt 𝕜 v a := (hd.pow k).smul (hB.clm_apply (hu.comp hφ))
   have hv₀ : v a ≠ 0 :=
     smul_ne_zero (pow_ne_zero _ hd₀) (fun h ↦ hu₀ (hB₀ (h.trans (map_zero _).symm)))
   have hv_fact : (fun z ↦ B z (f (φ z))) =ᶠ[𝓝 a] fun z ↦ (z - a) ^ k • v z := by
@@ -61,7 +58,7 @@ theorem _root_.AnalyticAt.analyticOrderAt_and_leadingLine_comp_clm_apply
     rw [hz, map_smul]
     simp only [pow_one, smul_eq_mul] at hzφ
     rw [hzφ, mul_pow, mul_smul]
-  refine ⟨(h_eval (hf.comp hφ)).analyticOrderAt_eq_natCast.mpr ⟨v, hv, hv₀, hv_fact⟩,
+  refine ⟨(hB.clm_apply (hf.comp hφ)).analyticOrderAt_eq_natCast.mpr ⟨v, hv, hv₀, hv_fact⟩,
     v, hv, hv₀, hv_fact, ?_⟩
   rw [Submodule.map_span, Set.image_singleton]
   exact Submodule.span_singleton_smul_eq (isUnit_iff_ne_zero.mpr (pow_ne_zero k hd₀)) _

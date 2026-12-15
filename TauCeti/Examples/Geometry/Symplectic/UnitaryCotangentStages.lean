@@ -202,33 +202,27 @@ theorem differential_momentMap_specialUnitaryGroup_surjective
     Surjective ((isEquivariantMomentMap_specialUnitaryGroup n).differential z) :=
   differential_momentMap_surjective (isEquivariantMomentMap_specialUnitaryGroup n) z
 
+/-! ### The first stage: `T*U(n) //₀ SU(n) ≅ T*U(1)` -/
+
+end TauCeti.Examples.UnitaryCotangentStages
+
+namespace TauCeti.Examples.UnitaryCotangentStages
+
+open CotangentBundle UnitaryGroup
+
 /-- The cotangent lift of the action of `SU(n)` to `T*U(n)`, recorded to shorten instance
 searches. -/
-local instance instMulActionCotangentBundle : MulAction (specialUnitaryGroup n ℂ)
-    (CotangentBundle (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)) :=
+local instance instMulActionCotangentBundle {n : Type*} [Fintype n] [DecidableEq n] :
+    MulAction (specialUnitaryGroup n ℂ)
+      (CotangentBundle (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)) :=
   CotangentBundle.instMulAction
 
 /-- The cotangent lift of the action of `SU(n)` is free, recorded to shorten instance searches. -/
-local instance instIsCancelSMulCotangentBundle : IsCancelSMul (specialUnitaryGroup n ℂ)
-    (CotangentBundle (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)) :=
+local instance instIsCancelSMulCotangentBundle {n : Type*} [Fintype n] [DecidableEq n] :
+    IsCancelSMul (specialUnitaryGroup n ℂ)
+      (CotangentBundle (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)) :=
   CotangentBundle.instIsCancelSMul
 
-/-! ### The first stage: `T*U(n) //₀ SU(n) ≅ T*U(1)` -/
-
-variable [Nonempty n]
-  {h : (symplecticForm (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)).IsEquivariantMomentMap
-    (momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ))}
-  (hreg : ∀ z, momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ) z = 0 →
-    Surjective (h.differential z))
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {m : ℕ}
-  (hm : finrank ℝ (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) ×
-      (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) →L[ℝ] ℝ)) -
-    finrank ℝ (GroupLieAlgebra (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ)) = m)
-  (d : Lie.EmbeddedLieSubgroupData (specialUnitaryGroup.model n ℂ)
-    ((Lie.coadjointRepresentation ℝ (specialUnitaryGroup.model n ℂ)
-      (specialUnitaryGroup n ℂ)).stabilizer 0) F)
-
-variable (h) in
 /-- **The first stage of reducing `T*U(n)` by `U(n)` in stages: `T*U(n) //₀ SU(n) ≅ T*U(1)`.**
 For a nonempty index type, the reduced space at zero of the cotangent lift of left multiplication
 of `SU(n)` on `U(n)`, with the atlas of the Marsden–Weinstein–Meyer theorem, is diffeomorphic to
@@ -237,7 +231,18 @@ the cotangent bundle of the circle `U(1)`, through the determinant.
 The hypotheses `h` and `hreg` are those of the atlas: they hold by
 `TauCeti.Examples.UnitaryCotangentStages.isEquivariantMomentMap_specialUnitaryGroup` and
 `TauCeti.Examples.UnitaryCotangentStages.differential_momentMap_specialUnitaryGroup_surjective`. -/
-def firstStageDiffeomorph :
+def firstStageDiffeomorph {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
+    (h : (symplecticForm (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)).IsEquivariantMomentMap
+      (momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ)))
+    (hreg : ∀ z, momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ) z = 0 →
+      Surjective (h.differential z))
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {m : ℕ}
+    (hm : finrank ℝ (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) ×
+        (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) →L[ℝ] ℝ)) -
+      finrank ℝ (GroupLieAlgebra (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ)) = m)
+    (d : Lie.EmbeddedLieSubgroupData (specialUnitaryGroup.model n ℂ)
+      ((Lie.coadjointRepresentation ℝ (specialUnitaryGroup.model n ℂ)
+        (specialUnitaryGroup n ℂ)).stabilizer 0) F) :
     haveI := properSMul (IG := specialUnitaryGroup.model n ℂ) (G := specialUnitaryGroup n ℂ)
       (I := Unitary.model (Matrix n n ℂ)) (M := unitaryGroup n ℂ)
     letI := h.orbitRelQuotientChartedSpace 0 hreg hm d
@@ -250,7 +255,19 @@ def firstStageDiffeomorph :
 
 /-- The symplectomorphism `T*U(n) //₀ SU(n) ≅ T*U(1)` sends the orbit of a covector at `q` to a
 covector at `det q`. -/
-theorem proj_firstStageDiffeomorph_mk (z : h.levelSubMulAction 0) :
+theorem proj_firstStageDiffeomorph_mk {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
+    {h : (symplecticForm (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)).IsEquivariantMomentMap
+      (momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ))}
+    (hreg : ∀ z, momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ) z = 0 →
+      Surjective (h.differential z))
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {m : ℕ}
+    (hm : finrank ℝ (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) ×
+        (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) →L[ℝ] ℝ)) -
+      finrank ℝ (GroupLieAlgebra (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ)) = m)
+    (d : Lie.EmbeddedLieSubgroupData (specialUnitaryGroup.model n ℂ)
+      ((Lie.coadjointRepresentation ℝ (specialUnitaryGroup.model n ℂ)
+        (specialUnitaryGroup n ℂ)).stabilizer 0) F)
+    (z : h.levelSubMulAction 0) :
     haveI := properSMul (IG := specialUnitaryGroup.model n ℂ) (G := specialUnitaryGroup n ℂ)
       (I := Unitary.model (Matrix n n ℂ)) (M := unitaryGroup n ℂ)
     letI := h.orbitRelQuotientChartedSpace 0 hreg hm d
@@ -262,7 +279,20 @@ theorem proj_firstStageDiffeomorph_mk (z : h.levelSubMulAction 0) :
 /-- **The reduced covector.** The symplectomorphism `T*U(n) //₀ SU(n) ≅ T*U(1)` sends the orbit of
 a covector `p` at `q` in the zero level to the covector `p'` at `det q` with `p'(d det_q v) = p(v)`.
 -/
-theorem firstStageDiffeomorph_mk_snd_apply_mfderiv (z : h.levelSubMulAction 0)
+theorem firstStageDiffeomorph_mk_snd_apply_mfderiv {n : Type*} [Fintype n] [DecidableEq n]
+    [Nonempty n]
+    {h : (symplecticForm (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)).IsEquivariantMomentMap
+      (momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ))}
+    (hreg : ∀ z, momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ) z = 0 →
+      Surjective (h.differential z))
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {m : ℕ}
+    (hm : finrank ℝ (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) ×
+        (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) →L[ℝ] ℝ)) -
+      finrank ℝ (GroupLieAlgebra (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ)) = m)
+    (d : Lie.EmbeddedLieSubgroupData (specialUnitaryGroup.model n ℂ)
+      ((Lie.coadjointRepresentation ℝ (specialUnitaryGroup.model n ℂ)
+        (specialUnitaryGroup n ℂ)).stabilizer 0) F)
+    (z : h.levelSubMulAction 0)
     (v : TangentSpace (Unitary.model (Matrix n n ℂ))
       (z : CotangentBundle (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)).proj) :
     haveI := properSMul (IG := specialUnitaryGroup.model n ℂ) (G := specialUnitaryGroup n ℂ)
@@ -276,7 +306,19 @@ theorem firstStageDiffeomorph_mk_snd_apply_mfderiv (z : h.levelSubMulAction 0)
 
 /-- **`T*U(n) //₀ SU(n) ≅ T*U(1)` is a symplectomorphism.** It pulls the canonical symplectic form
 of `T*U(1)` back to the reduced symplectic form `η` of the Marsden–Weinstein–Meyer theorem. -/
-theorem mpullback_firstStageDiffeomorph_symplecticForm :
+theorem mpullback_firstStageDiffeomorph_symplecticForm {n : Type*} [Fintype n] [DecidableEq n]
+    [Nonempty n]
+    {h : (symplecticForm (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)).IsEquivariantMomentMap
+      (momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ))}
+    (hreg : ∀ z, momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ) z = 0 →
+      Surjective (h.differential z))
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {m : ℕ}
+    (hm : finrank ℝ (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) ×
+        (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) →L[ℝ] ℝ)) -
+      finrank ℝ (GroupLieAlgebra (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ)) = m)
+    (d : Lie.EmbeddedLieSubgroupData (specialUnitaryGroup.model n ℂ)
+      ((Lie.coadjointRepresentation ℝ (specialUnitaryGroup.model n ℂ)
+        (specialUnitaryGroup n ℂ)).stabilizer 0) F) :
     haveI := properSMul (IG := specialUnitaryGroup.model n ℂ) (G := specialUnitaryGroup n ℂ)
       (I := Unitary.model (Matrix n n ℂ)) (M := unitaryGroup n ℂ)
     letI := h.levelSubMulActionChartedSpace 0 hreg hm
@@ -306,7 +348,19 @@ theorem mpullback_firstStageDiffeomorph_symplecticForm :
 /-- **The tautological forms descend compatibly.** Along the orbit projection of the zero level onto
 `T*U(n) //₀ SU(n)`, the symplectomorphism with `T*U(1)` pulls the Liouville form of `T*U(1)` back to
 the restriction of the Liouville form of `T*U(n)`. -/
-theorem mpullback_quotientMk_mpullback_firstStageDiffeomorph_liouvilleForm :
+theorem mpullback_quotientMk_mpullback_firstStageDiffeomorph_liouvilleForm
+    {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
+    {h : (symplecticForm (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)).IsEquivariantMomentMap
+      (momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ))}
+    (hreg : ∀ z, momentMap (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ) z = 0 →
+      Surjective (h.differential z))
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {m : ℕ}
+    (hm : finrank ℝ (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) ×
+        (TangentSpace (Unitary.model (Matrix n n ℂ)) (1 : unitaryGroup n ℂ) →L[ℝ] ℝ)) -
+      finrank ℝ (GroupLieAlgebra (specialUnitaryGroup.model n ℂ) (specialUnitaryGroup n ℂ)) = m)
+    (d : Lie.EmbeddedLieSubgroupData (specialUnitaryGroup.model n ℂ)
+      ((Lie.coadjointRepresentation ℝ (specialUnitaryGroup.model n ℂ)
+        (specialUnitaryGroup n ℂ)).stabilizer 0) F) :
     haveI := properSMul (IG := specialUnitaryGroup.model n ℂ) (G := specialUnitaryGroup n ℂ)
       (I := Unitary.model (Matrix n n ℂ)) (M := unitaryGroup n ℂ)
     letI := h.levelSubMulActionChartedSpace 0 hreg hm
@@ -346,7 +400,8 @@ example {h₁ : (symplecticForm (𝓡 1) Circle).IsEquivariantMomentMap (momentM
 /-- **The direct reduction `T*U(n) //₀ U(n)` is a point**: the reduced space at zero of the
 cotangent lift of left multiplication of `U(n)` on itself is nonempty and has at most one
 point. -/
-example {h₀ : (symplecticForm (Unitary.model (Matrix n n ℂ))
+example {n : Type*} [Fintype n] [DecidableEq n]
+    {h₀ : (symplecticForm (Unitary.model (Matrix n n ℂ))
       (unitaryGroup n ℂ)).IsEquivariantMomentMap
         (momentMap (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ))} :
     Nonempty (MulAction.orbitRel.Quotient
@@ -366,32 +421,34 @@ open CotangentBundle Matrix.UnitaryGroup
 attribute [local instance] finrank_real_complex_fact'
 
 /-- The unitary group `U(2)`. -/
-local notation "U₂" => Matrix.unitaryGroup (Fin 2) ℂ
+abbrev U₂ := Matrix.unitaryGroup (Fin 2) ℂ
 
 /-- The model of `U(2)`. -/
-local notation "𝓤" => Unitary.model (Matrix (Fin 2) (Fin 2) ℂ)
+abbrev 𝓤 := Unitary.model (Matrix (Fin 2) (Fin 2) ℂ)
 
 /-- The special unitary group `SU(2)`, the kernel of the determinant of `U(2)`. -/
-local notation "SU₂" => MonoidHom.ker (detCircle : U₂ →* Circle)
+abbrev SU₂ := MonoidHom.ker (detCircle : U₂ →* Circle)
 
 /-- The cotangent bundle `T*U(2)`. -/
-local notation "T*U₂" => CotangentBundle 𝓤 U₂
+abbrev TU₂ := CotangentBundle 𝓤 U₂
 
 /-- The model space of `U(2)`, its Lie algebra `𝔲(2)`. -/
-local notation "𝔲₂" => LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
+abbrev 𝔲₂ := LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
   (I := 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ)) (unitarySubgroup (Matrix (Fin 2) (Fin 2) ℂ)ˣ))
 
 /-- The Lie algebra `𝔰𝔲(2)` of `SU(2)`, the model of its closed-subgroup structure. -/
-local notation "𝔰𝔲₂" =>
+abbrev 𝔰𝔲₂ :=
   LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓤) SU₂)
 
 /-- `SU(2)` is closed in `U(2)` (`Matrix.UnitaryGroup.isClosed_ker_detCircle`). -/
-local notation "hSU₂" => isClosed_ker_detCircle (n := Fin 2)
+theorem isClosed_SU₂ : IsClosed (SU₂ : Set U₂) := isClosed_ker_detCircle (n := Fin 2)
 
 /-- The cotangent moment map of left multiplication of `U(2)` on `T*U(2)` is a
 coadjoint-equivariant moment map for the canonical symplectic form
 (`TauCeti.CotangentBundle.isEquivariantMomentMap_momentMap`). -/
-local notation "hμ" => isEquivariantMomentMap_momentMap (IG := 𝓤) (G := U₂) (I := 𝓤) (M := U₂)
+theorem isEquivariantMomentMap_TU₂ :
+    (symplecticForm 𝓤 U₂).IsEquivariantMomentMap (momentMap 𝓤 U₂) :=
+  isEquivariantMomentMap_momentMap (IG := 𝓤) (G := U₂) (I := 𝓤) (M := U₂)
 
 /-! ### Instances -/
 
@@ -399,55 +456,57 @@ local notation "hμ" => isEquivariantMomentMap_momentMap (IG := 𝓤) (G := U₂
 -- and the stages statements install their instances one after the other, so every structure
 -- used below is cached here once.
 local instance : T2Space U₂ := inferInstance
-local instance : ProperSMul U₂ T*U₂ := properSMul (IG := 𝓤) (G := U₂) (I := 𝓤) (M := U₂)
-local instance : T2Space T*U₂ := t2Space_of_properSMul_of_t1Group (G := U₂)
+local instance : ProperSMul U₂ TU₂ := properSMul (IG := 𝓤) (G := U₂) (I := 𝓤) (M := U₂)
+local instance : T2Space TU₂ := t2Space_of_properSMul_of_t1Group (G := U₂)
 /-- The charts of `SU(2)` as a closed subgroup of `U(2)`. -/
 local instance : ChartedSpace 𝔰𝔲₂ SU₂ :=
-  (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) hSU₂).chartedSpace
+  (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) isClosed_SU₂).chartedSpace
 local instance : LieGroup 𝓘(ℝ, 𝔰𝔲₂) ∞ SU₂ :=
-  (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) hSU₂).lieGroup
-local instance : IsClosed (SU₂ : Set U₂) := hSU₂
+  (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) isClosed_SU₂).lieGroup
+local instance : IsClosed (SU₂ : Set U₂) := isClosed_SU₂
 local instance : ContMDiffSMul 𝓘(ℝ, 𝔰𝔲₂) 𝓤 ∞ SU₂ U₂ :=
-  (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) hSU₂).contMDiffSMul
+  (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) isClosed_SU₂).contMDiffSMul
     (I'' := 𝓤) (M := U₂)
-local instance : ContMDiffSMul 𝓤 (ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) ∞ U₂ T*U₂ :=
+local instance : ContMDiffSMul 𝓤 (ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) ∞ U₂ TU₂ :=
   inferInstance
 
 -- `SU(2)` acts on `T*U(2)` by restricting the action of `U(2)`, as in the stages theorems for a
 -- closed subgroup. The cotangent lift of the action of `SU(2)` on `U(2)` is the same action, but
 -- it is not definitionally recognisable as such, so the restriction is given priority.
 /-- `SU(2)` acts on `T*U(2)` by restricting the action of `U(2)`. -/
-local instance (priority := high) : SMul SU₂ T*U₂ :=
+local instance (priority := high) : SMul SU₂ TU₂ :=
   Subgroup.instMulActionSubtypeMem.toSMul
 
-local instance : ContMDiffSMul 𝓘(ℝ, 𝔰𝔲₂) (ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) ∞ SU₂ T*U₂ :=
-  (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) hSU₂).contMDiffSMul
-    (I'' := ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) (M := T*U₂)
+local instance : ContMDiffSMul 𝓘(ℝ, 𝔰𝔲₂) (ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) ∞ SU₂ TU₂ :=
+  (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) isClosed_SU₂).contMDiffSMul
+    (I'' := ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) (M := TU₂)
 
 /-! ### Dimensions -/
 
 /-- The charts of the homogeneous space `U(2) ⧸ SU(2)`. -/
 local instance : ChartedSpace (Subgroup.QuotientModelSpace 𝓤 SU₂) (U₂ ⧸ SU₂) :=
-  Subgroup.quotientChartedSpaceOfIsClosed 𝓤 hSU₂
+  Subgroup.quotientChartedSpaceOfIsClosed 𝓤 isClosed_SU₂
 local instance : IsManifold 𝓘(ℝ, Subgroup.QuotientModelSpace 𝓤 SU₂) ∞ (U₂ ⧸ SU₂) :=
-  Subgroup.isManifold_quotientOfIsClosed (I := 𝓤) hSU₂
+  Subgroup.isManifold_quotientOfIsClosed (I := 𝓤) isClosed_SU₂
 
 /-- The Lie algebra `𝔰𝔲(2)` has dimension `3`. -/
 theorem finrank_lieSubalgebraOfSubgroup_specialUnitary : finrank ℝ 𝔰𝔲₂ = 3 := by
   have h := finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one (n := Fin 2)
   rw [Fintype.card_fin] at h
+  dsimp only [𝔰𝔲₂, SU₂, U₂, 𝓤]
   omega
 
 /-! ### The first stage: reduction by `SU(2)` -/
 
 /-- The restricted moment map `μ_SU(2) = μ ∘ dι` of `SU(2)` on `T*U(2)`. -/
-local notation "μ₁" => fun x : T*U₂ ↦ LinearMap.comp (momentMap 𝓤 U₂ x)
+abbrev μ₁ : TU₂ → Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, 𝔰𝔲₂) SU₂) :=
+  fun x : TU₂ ↦ LinearMap.comp (momentMap 𝓤 U₂ x)
   (ContinuousLinearMap.toLinearMap (MonoidHom.groupLieAlgebraMap (Subgroup.subtype SU₂)
     𝓘(ℝ, 𝔰𝔲₂) 𝓤))
 
 /-- The restricted moment map of `SU(2)` is a coadjoint-equivariant moment map. -/
 theorem isEquivariantMomentMap_restrict : (symplecticForm 𝓤 U₂).IsEquivariantMomentMap μ₁ :=
-  (hμ).comp_subtype_ofIsClosed hSU₂
+  (isEquivariantMomentMap_TU₂).comp_subtype_ofIsClosed isClosed_SU₂
 
 /-- Every value of the restricted moment map of `SU(2)` is regular, since `SU(2)` acts freely. -/
 theorem forall_differential_surjective_restrict :
@@ -467,7 +526,7 @@ theorem finrank_sub_finrank_specialUnitary :
   omega
 
 /-- The first-stage level `Z₁ = μ_SU(2)⁻¹(0)`. -/
-local notation "Z₁" => isEquivariantMomentMap_restrict.levelSubMulAction 0
+abbrev Z₁ := isEquivariantMomentMap_restrict.levelSubMulAction 0
 
 /-- The charts of the regular level `Z₁`. -/
 local instance : ChartedSpace (Fin 5 → ℝ) Z₁ :=
@@ -480,7 +539,7 @@ local instance : IsManifold 𝓘(ℝ, Fin 5 → ℝ) ∞ Z₁ :=
     finrank_sub_finrank_specialUnitary
 /-- `U(2)` acts on the first-stage level, which is invariant since `SU(2)` is normal. -/
 local instance (priority := high) instMulActionLevel : MulAction U₂ Z₁ :=
-  (hμ).subtypeLevelMulAction hSU₂
+  (isEquivariantMomentMap_TU₂).subtypeLevelMulAction isClosed_SU₂
 /-- The action of `U(2)` on the first-stage level. -/
 local instance (priority := high) : SMul U₂ Z₁ := instMulActionLevel.toSMul
 /-- `SU(2)` acts on the first-stage level by restricting the action of `U(2)`. -/
@@ -489,36 +548,36 @@ local instance (priority := high) instMulActionLevelSU : MulAction SU₂ Z₁ :=
 /-- The action of `SU(2)` on the first-stage level. -/
 local instance (priority := high) : SMul SU₂ Z₁ := instMulActionLevelSU.toSMul
 local instance : ContMDiffSMul 𝓤 𝓘(ℝ, Fin 5 → ℝ) ∞ U₂ Z₁ :=
-  (hμ).contMDiffSMul_subtypeLevelMulAction hSU₂
+  (isEquivariantMomentMap_TU₂).contMDiffSMul_subtypeLevelMulAction isClosed_SU₂
     forall_differential_surjective_restrict
     finrank_sub_finrank_specialUnitary
 local instance : ProperSMul U₂ Z₁ :=
-  (hμ).properSMul_subtypeLevelMulAction hSU₂
+  (isEquivariantMomentMap_TU₂).properSMul_subtypeLevelMulAction isClosed_SU₂
 local instance : IsCancelSMul SU₂ Z₁ :=
-  (hμ).isCancelSMul_subtypeLevelMulAction hSU₂
+  (isEquivariantMomentMap_TU₂).isCancelSMul_subtypeLevelMulAction isClosed_SU₂
     fun z _ ↦ IsCancelSMul.stabilizer_eq_bot z
 
 /-- The first-stage reduced space `Q₁ = Z₁ ⧸ SU(2)`. -/
-local notation "Q₁" => MulAction.orbitRel.Quotient SU₂ Z₁
+abbrev Q₁ := MulAction.orbitRel.Quotient SU₂ Z₁
 
 /-- The charts of the first-stage reduced space, those of the stages theorems. -/
 local instance : ChartedSpace (ProperSMul.QuotientModelSpace 𝔰𝔲₂ (Fin 5 → ℝ)) Q₁ :=
-  Subgroup.orbitRelQuotientChartedSpaceOfIsClosed 𝓤 𝓘(ℝ, Fin 5 → ℝ) Z₁ hSU₂
+  Subgroup.orbitRelQuotientChartedSpaceOfIsClosed 𝓤 𝓘(ℝ, Fin 5 → ℝ) Z₁ isClosed_SU₂
 local instance : IsManifold 𝓘(ℝ, ProperSMul.QuotientModelSpace 𝔰𝔲₂ (Fin 5 → ℝ)) ∞ Q₁ :=
   Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := 𝓤) (I' := 𝓘(ℝ, Fin 5 → ℝ)) (M := Z₁)
-    hSU₂
+    isClosed_SU₂
 
 /-- The orbit projection `Z₁ → Q₁` of the first stage is a submersion. -/
 theorem isSubmersion_quotientMk_firstStage :
     IsSubmersion 𝓘(ℝ, Fin 5 → ℝ) 𝓘(ℝ, ProperSMul.QuotientModelSpace 𝔰𝔲₂ (Fin 5 → ℝ)) ∞
       (Quotient.mk (MulAction.orbitRel SU₂ Z₁)) :=
   Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := 𝓤) (I' := 𝓘(ℝ, Fin 5 → ℝ)) (M := Z₁)
-    hSU₂
+    isClosed_SU₂
 
 /-- The first-stage level is an embedded submanifold of `T*U(2)`. -/
 theorem isSmoothEmbedding_coe_firstStageLevel :
     IsSmoothEmbedding 𝓘(ℝ, Fin 5 → ℝ) (ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) ∞
-      (Subtype.val : Z₁ → T*U₂) :=
+      (Subtype.val : Z₁ → TU₂) :=
   isEquivariantMomentMap_restrict.isSmoothEmbedding_coe_levelSubMulAction
     forall_differential_surjective_restrict finrank_sub_finrank_specialUnitary
 
@@ -526,20 +585,20 @@ theorem isSmoothEmbedding_coe_firstStageLevel :
 
 /-- The first-stage level is the zero level of the cotangent moment map of `SU(2)`, acting on
 `U(2)` by left multiplication. -/
-theorem momentMap_specialUnitary_eq_zero_iff (x : T*U₂) :
+theorem momentMap_specialUnitary_eq_zero_iff (x : TU₂) :
     momentMap 𝓘(ℝ, 𝔰𝔲₂) SU₂ x = 0 ↔ x ∈ Z₁ := by
   rw [isEquivariantMomentMap_restrict.mem_levelSubMulAction, ← momentMap_comp_groupLieAlgebraMap
     (Subgroup.subtype SU₂) ((Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤)
-      hSU₂).contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun _ _ ↦ rfl)]
+      isClosed_SU₂).contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun _ _ ↦ rfl)]
 
 /-- The fibres of the first-stage orbit projection are the `SU(2)`-orbits, for the cotangent lift
 of the action of `SU(2)` on `U(2)`. -/
 theorem quotientMk_eq_quotientMk_iff_firstStage (z z' : Z₁) :
     Quotient.mk (MulAction.orbitRel SU₂ Z₁) z = Quotient.mk _ z' ↔
-      ∃ k : SU₂, @HSMul.hSMul SU₂ T*U₂ T*U₂ (@instHSMul _ _ CotangentBundle.instSMul) k z =
-        (z' : T*U₂) := by
-  refine eq_comm.trans (((hμ).quotientMk_eq_quotientMk_iff_subtypeLevel
-    hSU₂ z' z).trans (exists_congr fun k ↦ ?_))
+      ∃ k : SU₂, @HSMul.hSMul SU₂ TU₂ TU₂ (@instHSMul _ _ CotangentBundle.instSMul) k z =
+        (z' : TU₂) := by
+  refine eq_comm.trans (((isEquivariantMomentMap_TU₂).quotientMk_eq_quotientMk_iff_subtypeLevel
+    isClosed_SU₂ z' z).trans (exists_congr fun k ↦ ?_))
   rw [subgroup_smul_eq_coe_smul, Subgroup.smul_def]
 
 /-- The first-stage reduced form: a symplectic form on `Q₁` whose pullback to the level is the
@@ -550,8 +609,8 @@ theorem exists_isSymplectic_mpullback_firstStage :
         SmoothForm.mpullback _ isSubmersion_quotientMk_firstStage.contMDiff η₁ =
           SmoothForm.mpullback Subtype.val isSmoothEmbedding_coe_firstStageLevel.contMDiff
             (symplecticForm 𝓤 U₂) :=
-  ((hμ).existsUnique_isSymplectic_mpullback_quotientMk_subtypeLevel
-    hSU₂ isSymplectic_symplecticForm
+  ((isEquivariantMomentMap_TU₂).existsUnique_isSymplectic_mpullback_quotientMk_subtypeLevel
+    isClosed_SU₂ isSymplectic_symplecticForm
     (fun k ↦ mpullback_smul_symplecticForm (k : U₂))
     (fun z _ ↦ IsCancelSMul.stabilizer_eq_bot z) finrank_sub_finrank_specialUnitary).exists
 
@@ -564,19 +623,19 @@ theorem finrank_quotientModelSpace_firstStage :
     ContinuousLinearMap.dual_finrank_eq, finrank_euclideanSpace_fin]
 
 /-- The model of the first-stage reduced space. -/
-local notation "𝓠₁" => 𝓘(ℝ, ProperSMul.QuotientModelSpace 𝔰𝔲₂ (Fin 5 → ℝ))
+abbrev 𝓠₁ := 𝓘(ℝ, ProperSMul.QuotientModelSpace 𝔰𝔲₂ (Fin 5 → ℝ))
 
 /-- The model of `T*U(1)`. -/
-local notation "𝓣₁" => ModelWithCorners.prod (𝓡 1) 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ)
+abbrev 𝓣₁ := ModelWithCorners.prod (𝓡 1) 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ)
 
 -- Elaboration performance: the forms and diffeomorphisms below need these manifolds at lower
 -- smoothness, which is otherwise searched for at every use; it is cached here.
 local instance : IsManifold 𝓣₁ ∞ (CotangentBundle (𝓡 1) Circle) := inferInstance
 local instance : IsManifold 𝓣₁ 2 (CotangentBundle (𝓡 1) Circle) := .of_le (n := ∞) (by simp)
 local instance : IsManifold 𝓣₁ 1 (CotangentBundle (𝓡 1) Circle) := .of_le (n := ∞) (by simp)
-local instance : IsManifold (ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) 2 T*U₂ :=
+local instance : IsManifold (ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) 2 TU₂ :=
   .of_le (n := ∞) (by simp)
-local instance : IsManifold (ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) 1 T*U₂ :=
+local instance : IsManifold (ModelWithCorners.prod 𝓤 𝓘(ℝ, 𝔲₂ →L[ℝ] ℝ)) 1 TU₂ :=
   .of_le (n := ∞) (by simp)
 local instance : IsManifold 𝓠₁ 2 Q₁ := .of_le (n := ∞) (by simp)
 local instance : IsManifold 𝓠₁ 1 Q₁ := .of_le (n := ∞) (by simp)
@@ -584,9 +643,9 @@ local instance : IsManifold 𝓘(ℝ, Fin 5 → ℝ) 2 Z₁ := .of_le (n := ∞)
 local instance : IsManifold 𝓘(ℝ, Fin 5 → ℝ) 1 Z₁ := .of_le (n := ∞) (by simp)
 
 /-- The covectors of the first-stage level vanish on the vertical directions of the determinant. -/
-theorem snd_eq_zero_of_mfderiv_detCircle_eq_zero (z : Z₁) (v : TangentSpace 𝓤 (z : T*U₂).proj)
-    (hv : mfderiv 𝓤 (𝓡 1) (detCircle : U₂ → Circle) (z : T*U₂).proj v = 0) :
-    (z : T*U₂).snd v = 0 :=
+theorem snd_eq_zero_of_mfderiv_detCircle_eq_zero (z : Z₁) (v : TangentSpace 𝓤 (z : TU₂).proj)
+    (hv : mfderiv 𝓤 (𝓡 1) (detCircle : U₂ → Circle) (z : TU₂).proj v = 0) :
+    (z : TU₂).snd v = 0 :=
   (momentMap_eq_zero_iff_of_ker_eq (ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion
     𝓘(ℝ, 𝔰𝔲₂) (isSubmersion_detCircle (n := Fin 2))
     (detCircle : U₂ →* Circle).apply_eq_apply_iff_exists_smul_eq _)).1
@@ -595,7 +654,7 @@ theorem snd_eq_zero_of_mfderiv_detCircle_eq_zero (z : Z₁) (v : TangentSpace �
 /-- The reduction map along the determinant is smooth on the first-stage level. -/
 theorem contMDiff_reductionMap_comp_firstStage :
     ContMDiff 𝓘(ℝ, Fin 5 → ℝ) 𝓣₁ ∞
-      (reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → T*U₂)) :=
+      (reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → TU₂)) :=
   contMDiff_reductionMap_comp (isSubmersion_detCircle (n := Fin 2))
     isSmoothEmbedding_coe_firstStageLevel.contMDiff
     snd_eq_zero_of_mfderiv_detCircle_eq_zero le_rfl
@@ -657,15 +716,15 @@ theorem exists_diffeomorph_comp_quotientMk_firstStage :
 `[g] • [z] = [g • z]` of `U(2) ⧸ SU(2)` on the first stage `Q₁` with the cotangent lift of left
 multiplication of `U(1)` on `T*U(1)`, through the determinant: `Φ ([g] • x) = det g • Φ x`. -/
 theorem apply_smul_firstStage {Φ : Q₁ → CotangentBundle (𝓡 1) Circle}
-    (hΦ : Φ ∘ Quotient.mk _ = reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → T*U₂))
+    (hΦ : Φ ∘ Quotient.mk _ = reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → TU₂))
     (g : U₂) (x : Q₁) : Φ ((g : U₂ ⧸ SU₂) • x) = detCircle g • Φ x := by
   induction x using Quotient.inductionOn with | h z => ?_
   calc Φ ((g : U₂ ⧸ SU₂) • Quotient.mk _ z) = Φ (Quotient.mk _ (g • z)) :=
       congrArg Φ (MulAction.orbitRel.Quotient.mk_smul_mk _ g z)
-    _ = reductionMap 𝓤 (𝓡 1) detCircle ((g • z : Z₁) : T*U₂) := congrFun hΦ (g • z)
-    _ = detCircle g • reductionMap 𝓤 (𝓡 1) detCircle (z : T*U₂) :=
+    _ = reductionMap 𝓤 (𝓡 1) detCircle ((g • z : Z₁) : TU₂) := congrFun hΦ (g • z)
+    _ = detCircle g • reductionMap 𝓤 (𝓡 1) detCircle (z : TU₂) :=
       (congrArg (reductionMap 𝓤 (𝓡 1) detCircle)
-        ((hμ).coe_smul_subtypeLevelMulAction hSU₂ g z)).trans
+        ((isEquivariantMomentMap_TU₂).coe_smul_subtypeLevelMulAction isClosed_SU₂ g z)).trans
         (reductionMap_detCircle_smul g (snd_eq_zero_of_mfderiv_detCircle_eq_zero z))
     _ = detCircle g • Φ (Quotient.mk _ z) := congrArg (detCircle g • ·) (congrFun hΦ z).symm
 
@@ -675,12 +734,12 @@ composed with the differential `d det : 𝔲(2) → 𝔲(1)` at the identity, is
 of `U(2)` at `z`, for every `z` in the first-stage level. This is the equation characterizing the
 moment map of the residual action of reduction in stages. -/
 theorem momentMap_apply_quotientMk_firstStage_comp {Φ : Q₁ → CotangentBundle (𝓡 1) Circle}
-    (hΦ : Φ ∘ Quotient.mk _ = reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → T*U₂))
+    (hΦ : Φ ∘ Quotient.mk _ = reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → TU₂))
     (z : Z₁) :
     (momentMap (𝓡 1) Circle (Φ (Quotient.mk _ z))).comp
         ((detCircle : U₂ →* Circle).groupLieAlgebraMap 𝓤 (𝓡 1)).toLinearMap =
-      momentMap 𝓤 U₂ (z : T*U₂) := by
-  have hΦz : Φ (Quotient.mk _ z) = reductionMap 𝓤 (𝓡 1) detCircle (z : T*U₂) := congrFun hΦ z
+      momentMap 𝓤 U₂ (z : TU₂) := by
+  have hΦz : Φ (Quotient.mk _ z) = reductionMap 𝓤 (𝓡 1) detCircle (z : TU₂) := congrFun hΦ z
   rw [hΦz]
   exact momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap
     (snd_eq_zero_of_mfderiv_detCircle_eq_zero z)
@@ -689,7 +748,8 @@ theorem momentMap_apply_quotientMk_firstStage_comp {Φ : Q₁ → CotangentBundl
 
 /-- The cotangent moment map of left multiplication of `U(1)` on `T*U(1)` is a
 coadjoint-equivariant moment map for the canonical symplectic form. -/
-local notation "hμU₁" =>
+private theorem isEquivariantMomentMap_TU₁ :
+    (symplecticForm (𝓡 1) Circle).IsEquivariantMomentMap (momentMap (𝓡 1) Circle) :=
   isEquivariantMomentMap_momentMap (IG := 𝓡 1) (G := Circle) (I := 𝓡 1) (M := Circle)
 
 -- Elaboration performance: the action of `U(1)` on `T*U(1)` is otherwise found only after a long
@@ -717,7 +777,7 @@ private theorem finrank_sub_finrank_circle :
 submersion: it is the orbit projection `Z₁ → Q₁` followed by the diffeomorphism `Q₁ ≅ T*U(1)`. -/
 private theorem isSubmersion_reductionMap_comp_firstStage :
     IsSubmersion 𝓘(ℝ, Fin 5 → ℝ) 𝓣₁ ∞
-      (reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → T*U₂)) := by
+      (reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → TU₂)) := by
   obtain ⟨Φ, hΦ, -⟩ := exists_diffeomorph_comp_quotientMk_firstStage
   rw [← hΦ]
   exact isSubmersion_quotientMk_firstStage.diffeomorph_comp Φ (by simp)
@@ -726,27 +786,31 @@ private theorem isSubmersion_reductionMap_comp_firstStage :
 -- stages theorem takes the action as an instance, and its smoothness instance is stated for the
 -- restriction.
 /-- `SU(2)` acts on `T*U(2)` by restricting the action of `U(2)`. -/
-local instance (priority := high) : MulAction SU₂ T*U₂ := Subgroup.instMulActionSubtypeMem
+local instance (priority := high) : MulAction SU₂ TU₂ := Subgroup.instMulActionSubtypeMem
 
 /-- The reduction map along the determinant from the first-stage level onto `T*U(1)`. -/
-local notation "π₁" => reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → T*U₂)
+private abbrev π₁ : Z₁ → CotangentBundle (𝓡 1) Circle :=
+  reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → TU₂)
 
 /-- The reduction map along the determinant is onto `T*U(1)`. -/
 private theorem surjective_reductionMap_comp_firstStage : Surjective π₁ := by
   obtain ⟨Φ, hΦ, -⟩ := exists_diffeomorph_comp_quotientMk_firstStage
+  dsimp only [π₁]
   exact hΦ ▸ Φ.surjective.comp Quotient.mk_surjective
 
 /-- The fibres of the reduction map along the determinant on the first-stage level are the
 `SU(2)`-orbits. -/
 private theorem reductionMap_comp_firstStage_eq_iff (z z' : Z₁) :
-    π₁ z = π₁ z' ↔ ∃ k : SU₂, k • (z' : T*U₂) = z := by
+    π₁ z = π₁ z' ↔ ∃ k : SU₂, k • (z' : TU₂) = z := by
   obtain ⟨Φ, hΦ, -⟩ := exists_diffeomorph_comp_quotientMk_firstStage
+  dsimp only [π₁]
   rw [← hΦ, Function.comp_apply, Function.comp_apply, EmbeddingLike.apply_eq_iff_eq]
-  exact (hμ).quotientMk_eq_quotientMk_iff_subtypeLevel hSU₂ z z'
+  exact (isEquivariantMomentMap_TU₂).quotientMk_eq_quotientMk_iff_subtypeLevel isClosed_SU₂ z z'
 
 /-- The reduction map along the determinant intertwines the actions through the determinant. -/
 private theorem reductionMap_comp_firstStage_smul (g : U₂) (z z' : Z₁)
-    (h : (z' : T*U₂) = g • (z : T*U₂)) : π₁ z' = detCircle g • π₁ z := by
+    (h : (z' : TU₂) = g • (z : TU₂)) : π₁ z' = detCircle g • π₁ z := by
+  dsimp only [π₁]
   rw [Function.comp_apply, Function.comp_apply, h]
   exact reductionMap_detCircle_smul g (snd_eq_zero_of_mfderiv_detCircle_eq_zero z)
 
@@ -761,13 +825,16 @@ zero levels, of `U(1)` on `T*U(1)` and of `U(2)` on `T*U(2)`, are single orbits 
 canonical forms restrict to zero, so the forms on the two points are zero. -/
 example : ∃ Φ : PUnit.{1} ≃ₘ⟮𝓘(ℝ, PUnit.{1}), 𝓘(ℝ, PUnit.{1})⟯ PUnit.{1},
     SmoothForm.mpullback Φ Φ.contMDiff (0 : SmoothTwoForm 𝓘(ℝ, PUnit.{1}) PUnit.{1}) = 0 := by
-  obtain ⟨Φ, -, hΦ⟩ := exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range hμ
-    ((Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) hSU₂).contMDiff_subtypeVal.mdifferentiableAt
-      (by simp)) (fun _ _ ↦ rfl) (detCircle_surjective (n := Fin 2))
+  obtain ⟨Φ, -, hΦ⟩ := exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range
+    isEquivariantMomentMap_TU₂
+    ((Lie.EmbeddedLieSubgroupData.ofIsClosed
+      (I := 𝓤) isClosed_SU₂).contMDiff_subtypeVal.mdifferentiableAt (by simp))
+    (fun _ _ ↦ rfl) (detCircle_surjective (n := Fin 2))
     (surjective_groupLieAlgebraMap_detCircle (n := Fin 2))
     (range_groupLieAlgebraMap_subtype_ker_detCircle (n := Fin 2)).ge
     forall_differential_surjective_restrict finrank_sub_finrank_specialUnitary
-    finrank_sub_finrank_unitary hμU₁ (fun y _ ↦ differential_momentMap_surjective hμU₁ y)
+    finrank_sub_finrank_unitary isEquivariantMomentMap_TU₁
+    (fun y _ ↦ differential_momentMap_surjective isEquivariantMomentMap_TU₁ y)
     finrank_sub_finrank_circle surjective_reductionMap_comp_firstStage
     reductionMap_comp_firstStage_eq_iff reductionMap_comp_firstStage_smul
     (fun z ↦ momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap
