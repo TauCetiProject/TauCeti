@@ -12,8 +12,9 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 # 3D Kronecker-sum cube modes
 
 Defines the three axis operators on `(V × W) × U`, proves pairwise commutativity
-`[axisX A, axisY B] = [axisX A, axisZ C] = [axisY B, axisZ C] = 0`, establishes the
-additive eigenvalue formula `lamA + lamB + lamC` on product modes `(v ⊗ w) ⊗ u`,
+`[axisX A, axisY B] = [axisX A, axisZ C] = [axisY B, axisZ C] = 0`, shows that the product
+mode `(v ⊗ w) ⊗ u` of vectors scaled by `A`, `B`, `C` (by `lamA`, `lamB`, `lamC`) is scaled by
+`lamA + lamB + lamC`,
 and identifies the adjacency matrix of the iterated box product `(G □ H) □ K` with
 `Matrix.cubeHamiltonian (G.adjMatrix R) (H.adjMatrix R) (K.adjMatrix R)` via
 `SimpleGraph.adjMatrix_boxProd`.
@@ -24,9 +25,13 @@ and identifies the adjacency matrix of the iterated box product `(G □ H) □ K
 * `Matrix.cubeHamiltonian`: 3D Kronecker-sum operator.
 * `Matrix.commute_axisX_axisY`, `Matrix.commute_axisX_axisZ`, `Matrix.commute_axisY_axisZ`.
 * `Matrix.cubeMode`: product mode `(v ⊗ w) ⊗ u`.
-* `Matrix.cubeHamiltonian_mulVec_cubeMode`: additive eigenvalue formula.
+* `Matrix.cubeHamiltonian_mulVec_cubeMode`: additive scaling on product modes.
 * `SimpleGraph.adjMatrix_boxProd_boxProd`: `A((G □ H) □ K) = cubeHamiltonian A(G) A(H) A(K)`.
-* `SimpleGraph.adjMatrix_boxProd_boxProd_mulVec_cubeMode`: additive eigenvalues on `(G □ H) □ K`.
+* `SimpleGraph.adjMatrix_boxProd_boxProd_mulVec_cubeMode`: additive scaling on `(G □ H) □ K`.
+
+The scaling identities say nothing about whether the product mode is nonzero, so they are
+eigenvector statements only when it is (for instance, over a ring without zero divisors and
+nonzero factors).
 
 ## References
 
@@ -89,13 +94,14 @@ theorem commute_axisY_axisZ [Fintype V] [Fintype W] [Fintype U]
     Commute (axisY (V := V) (U := U) B) (axisZ (V := V) (W := W) C) :=
   commute_kronecker_one_one_kronecker ((1 : Matrix V V R) ⊗ₖ B) C
 
-/-! ## Product modes and additive eigenvalues -/
+/-! ## Product modes and additive scaling -/
 
 /-- Pure tensor product vector `(v ⊗ w) ⊗ u` on `(V × W) × U`. -/
 def cubeMode [Mul R] (v : V → R) (w : W → R) (u : U → R) : (V × W) × U → R :=
   fun p ↦ (v p.1.1 * w p.1.2) * u p.2
 
-/-- Additive eigenvalue formula for the 3D Kronecker-sum Hamiltonian on product modes:
+/-- Additive scaling of the 3D Kronecker-sum Hamiltonian on product modes: if `A`, `B`, `C`
+scale `v`, `w`, `u` by `λA`, `λB`, `λC`, then
 `(A ⊗ I ⊗ I + I ⊗ B ⊗ I + I ⊗ I ⊗ C) (v ⊗ w ⊗ u) = (λA + λB + λC) (v ⊗ w ⊗ u)`. -/
 theorem cubeHamiltonian_mulVec_cubeMode
     [Fintype V] [Fintype W] [Fintype U]
@@ -143,7 +149,7 @@ variable {V W U : Type*}
 /-- The adjacency matrix of the iterated 3D box product `(G □ H) □ K` equals
 `Matrix.cubeHamiltonian (G.adjMatrix R) (H.adjMatrix R) (K.adjMatrix R)`. -/
 theorem adjMatrix_boxProd_boxProd [DecidableEq V] [DecidableEq W] [DecidableEq U]
-    [DecidableRel ((G □ H) □ K).Adj] (R : Type*) [CommSemiring R] :
+    [DecidableRel ((G □ H) □ K).Adj] (R : Type*) [NonAssocSemiring R] :
     ((G □ H) □ K).adjMatrix R =
       Matrix.cubeHamiltonian (G.adjMatrix R) (H.adjMatrix R) (K.adjMatrix R) := by
   classical
@@ -151,7 +157,8 @@ theorem adjMatrix_boxProd_boxProd [DecidableEq V] [DecidableEq W] [DecidableEq U
   simp only [Matrix.cubeHamiltonian, Matrix.axisX, Matrix.axisY, Matrix.axisZ,
     Matrix.add_kronecker]
 
-/-- Product-mode eigenvectors of `G`, `H`, `K` give an additive eigenvalue on `(G □ H) □ K`. -/
+/-- If the adjacency matrices of `G`, `H`, `K` scale `v`, `w`, `u` by `λG`, `λH`, `λK`, then
+the adjacency matrix of `(G □ H) □ K` scales the product mode by `λG + λH + λK`. -/
 theorem adjMatrix_boxProd_boxProd_mulVec_cubeMode
     [Fintype V] [Fintype W] [Fintype U]
     [DecidableRel ((G □ H) □ K).Adj]
