@@ -14,8 +14,8 @@ import TauCeti.LinearAlgebra.End.Binomial
 # Interpolation of powers of a linear automorphism
 
 Every linear coordinate of the powers of a complex automorphism has a regular
-extension to all character values and additive parameters. These extensions
-give the entries of the family used for real Jordan decomposition.
+extension to all character values and additive parameters. The result
+applies in particular to the entries of matrix powers.
 
 ## References
 
@@ -52,9 +52,7 @@ private theorem exists_regular_of_mem {v : V} {a : ℂ} (hv : v ∈ A.maxGenEige
     u.exists_polynomial_pow_apply_of_sub_one_pow_apply_eq_zero v hz ℓ
   refine ⟨_, Regular.atom (Units.mk0 a ha) p, fun n ↦ ?_⟩
   rw [generator_pow_fst, generator_pow_snd, Units.val_mk0, hp]
-  dsimp [u]
-  rw [_root_.smul_pow, LinearMap.smul_apply, map_smul, smul_eq_mul, ← mul_assoc, ← mul_pow,
-    mul_inv_cancel₀ ha, one_pow, one_mul]
+  simp [u, _root_.smul_pow, ha]
 
 /-- A linear coordinate of the powers of a complex automorphism has a
 regular extension from the natural samples to all character values. -/

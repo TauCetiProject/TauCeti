@@ -14,7 +14,7 @@ public import Mathlib.Algebra.Group.Hom.Basic
 
 A regular function of a character and an additive parameter is determined by
 its values on the natural powers of `generator`. This uniqueness result lets
-polynomial relations on matrix powers pass to the real Jordan factors.
+polynomial relations on natural samples extend to every point of `Point`.
 
 ## References
 
@@ -121,7 +121,8 @@ private theorem grouped (hf : Regular f) :
       eval_add, mul_add, Finset.sum_add_distrib]
 
 /-- The natural samples determine a regular function. -/
-theorem eq_zero (hf : Regular f) (h : ∀ n : ℕ, f (generator ^ n) = 0) (z : Point) :
+theorem eq_zero_of_forall_generator_pow (hf : Regular f)
+    (h : ∀ n : ℕ, f (generator ^ n) = 0) (z : Point) :
     f z = 0 := by
   classical
   obtain ⟨s, p, hp⟩ := hf.grouped
@@ -143,7 +144,7 @@ theorem eq_zero (hf : Regular f) (h : ∀ n : ℕ, f (generator ^ n) = 0) (z : P
 
 theorem eq_of_forall_generator_pow (hf : Regular f) (hg : Regular g)
     (h : ∀ n : ℕ, f (generator ^ n) = g (generator ^ n)) (z : Point) : f z = g z :=
-  sub_eq_zero.mp ((hf.sub hg).eq_zero (fun n ↦ sub_eq_zero.mpr (h n)) z)
+  sub_eq_zero.mp ((hf.sub hg).eq_zero_of_forall_generator_pow (fun n ↦ sub_eq_zero.mpr (h n)) z)
 
 end Regular
 

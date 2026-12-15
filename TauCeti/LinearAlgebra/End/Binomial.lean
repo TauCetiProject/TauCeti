@@ -25,7 +25,7 @@ namespace Module.End
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- The binomial sum for the orbit of a vector stops at the first vanishing power. -/
+/-- The binomial sum truncates at any power of `u - 1` that kills `v`. -/
 theorem pow_apply_eq_sum_choose_of_sub_one_pow_apply_eq_zero (u : End R V)
     (v : V) {d : ℕ} (hd : ((u - 1) ^ d) v = 0)
     (n : ℕ) : (u ^ n) v = ∑ k ∈ Finset.range d, n.choose k • (((u - 1) ^ k) v) := by

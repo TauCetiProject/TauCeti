@@ -13,8 +13,8 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 # A multiplicative family extending the powers of a matrix
 
 The powers of an invertible complex matrix extend to a multiplicative family
-with regular entries. Evaluating this family at the phase, dilation and
-translation parameters supplies the factors for real Jordan decomposition.
+with regular entries. A polynomial relation on the powers holds on the
+whole family.
 
 ## References
 
@@ -100,12 +100,12 @@ theorem regular_eval₂Hom (hF : IsRegularMatrixFamily F) (φ : R →+* ℂ)
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The whole family satisfies every polynomial equation satisfied by its natural samples.
-This applies in particular at the dilation parameter of a real Jordan decomposition. -/
+This applies in particular at `dilation t`. -/
 theorem eval₂Hom_eq_zero_of_forall_generator_pow (hF : IsRegularMatrixFamily F)
     {φ : R →+* ℂ} {p : MvPolynomial (ι × ι) R}
     (hp : ∀ n : ℕ, eval₂Hom φ (Function.uncurry (F (generator ^ n))) p = 0) (z : Point) :
     eval₂Hom φ (Function.uncurry (F z)) p = 0 :=
-  (hF.regular_eval₂Hom φ p).eq_zero hp z
+  (hF.regular_eval₂Hom φ p).eq_zero_of_forall_generator_pow hp z
 
 end Polynomial
 
@@ -118,9 +118,7 @@ private theorem exists_regular_entry {A : Matrix ι ι ℂ} (hA : IsUnit A) (i j
   obtain ⟨f, hf, he⟩ := exists_regular_pow_apply hinj (Matrix.entryLinearMap ℂ ℂ i j) 1
   refine ⟨f, hf, fun n ↦ ?_⟩
   rw [he, ← map_pow]
-  -- Here `L` acts by left multiplication and the linear form reads entry `(i, j)`.
-  change (A ^ n * (1 : Matrix ι ι ℂ)) i j = _
-  rw [mul_one]
+  simp [L, Algebra.coe_lmul_eq_mul]
 
 /-- The powers of an invertible complex matrix extend to a multiplicative
 matrix family with regular entries. -/

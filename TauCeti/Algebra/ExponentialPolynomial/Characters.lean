@@ -14,9 +14,9 @@ public import Mathlib.Analysis.Complex.Basic
 # Character factors for real Jordan decomposition
 
 The generator factors into the phase and the time-one dilation and translation.
-These parameters separate the elliptic, hyperbolic and unipotent factors in
-real Jordan decomposition. Regular functions with real natural samples take
-real values on the dilation and translation paths.
+Regular functions vary continuously along both paths. If the natural samples
+are real, the values on both paths are real. The intended application is the
+real Jordan decomposition.
 
 ## References
 
@@ -74,17 +74,16 @@ def dilation (t : ℝ) : Point :=
 def translation (t : ℝ) : Point := (1, Multiplicative.ofAdd (t : ℂ))
 
 @[simp]
-theorem dilation_fst (t : ℝ) (a : ℂˣ) :
+theorem coe_dilation_fst_apply (t : ℝ) (a : ℂˣ) :
     ((dilation t).1 a : ℂ) = ((‖(a : ℂ)‖ ^ t : ℝ) : ℂ) := by
-  -- Evaluate the underlying monoid homomorphism of the continuous character.
-  change (TauCeti.normCpowCharacter ℂ (t : ℂ) a : ℂ) = _
-  rw [TauCeti.coe_normCpowCharacter_apply, Complex.ofReal_cpow (norm_nonneg _)]
+  rw [Complex.ofReal_cpow (norm_nonneg _)]
+  exact TauCeti.coe_normCpowCharacter_apply ℂ (t : ℂ) a
 
 @[simp]
 theorem dilation_snd (t : ℝ) : (dilation t).2.toAdd = 0 := (rfl)
 
 @[simp]
-theorem translation_fst (t : ℝ) (a : ℂˣ) : ((translation t).1 a : ℂ) = 1 := (rfl)
+theorem coe_translation_fst_apply (t : ℝ) (a : ℂˣ) : ((translation t).1 a : ℂ) = 1 := (rfl)
 
 @[simp]
 theorem translation_snd (t : ℝ) : (translation t).2.toAdd = (t : ℂ) := (rfl)
@@ -131,15 +130,15 @@ def phase : Point := (TauCeti.complexAngularCharacter.toMonoidHom, 1)
 theorem phase_mul_dilation_one_mul_translation_one :
     phase * (dilation 1 * translation 1) = generator := by
   refine Prod.ext (MonoidHom.ext fun a ↦ Units.ext ?_) (Multiplicative.toAdd.injective ?_)
-  · simp only [Prod.fst_mul, MonoidHom.mul_apply, Units.val_mul, dilation_fst, translation_fst,
-      Real.rpow_one, mul_one, coe_phase_fst_apply, generator_fst, MonoidHom.id_apply]
+  · simp only [Prod.fst_mul, MonoidHom.mul_apply, Units.val_mul, coe_dilation_fst_apply,
+      coe_translation_fst_apply, Real.rpow_one, mul_one, coe_phase_fst_apply, generator_fst,
+      MonoidHom.id_apply]
     exact div_mul_cancel₀ _ (Complex.ofReal_ne_zero.mpr (norm_pos_iff.mpr a.ne_zero).ne')
   · simp
 
 /-- Every value of the phase character has norm one. -/
 theorem norm_phase_fst_apply (a : ℂˣ) : ‖(phase.1 a : ℂ)‖ = 1 := by
-  rw [coe_phase_fst_apply, norm_div, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (norm_nonneg _), div_self (norm_pos_iff.mpr a.ne_zero).ne']
+  simp [a.ne_zero]
 
 /-- A regular function is continuous along a path with continuous coordinates. -/
 theorem Regular.continuous_comp {f : Point → ℂ} (hf : Regular f) {p : ℝ → Point}
@@ -152,7 +151,7 @@ theorem Regular.continuous_comp {f : Point → ℂ} (hf : Regular f) {p : ℝ �
 theorem Regular.continuous_dilation {f : Point → ℂ} (hf : Regular f) :
     Continuous fun t ↦ f (dilation t) := by
   refine hf.continuous_comp (fun a ↦ ?_) continuous_const
-  simp only [dilation_fst]
+  simp only [coe_dilation_fst_apply]
   exact Complex.continuous_ofReal.comp (Real.continuous_const_rpow
     (norm_pos_iff.mpr a.ne_zero).ne')
 
