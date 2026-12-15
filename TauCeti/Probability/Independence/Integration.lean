@@ -239,16 +239,13 @@ theorem integrable_exp_mul_sq_left_of_add {Ω : Type*} [MeasurableSpace Ω] {μ 
     Integrable (fun ω ↦ Real.exp (c * Y ω ^ 2)) μ := by
   rcases eq_zero_or_neZero μ with rfl | hμ
   · exact integrable_zero_measure
-  set d := -(b * c / (b - c))
+  set d := b - (b - c)⁻¹ * b ^ 2
   have hbc : 0 < b - c := sub_pos.2 hcb
-  -- `c y² + d z² ≤ b (y + z)²`, as `b - c` times the difference is the square `((b - c) y + b z)²`.
+  -- `c y² + d z² ≤ b (y + z)²` is weighted Young's inequality `-2 b y z ≤ ε y² + ε⁻¹ (b z)²`
+  -- with weight `ε = b - c`.
   have hle (y z : ℝ) : c * y ^ 2 + d * z ^ 2 ≤ b * (y + z) ^ 2 := by
-    have key : (b - c) * (b * (y + z) ^ 2 - (c * y ^ 2 + d * z ^ 2)) =
-        ((b - c) * y + b * z) ^ 2 := by
-      simp only [d]
-      field_simp
-      ring
-    linarith [(mul_nonneg_iff_of_pos_left hbc).1 (key ▸ sq_nonneg _)]
+    simp only [d]
+    linear_combination two_mul_le_add_mul_sq (a := y) (b := -(b * z)) hbc
   refine (h.comp (φ := fun y ↦ Real.exp (c * y ^ 2)) (ψ := fun z ↦ Real.exp (d * z ^ 2))
     (by fun_prop) (by fun_prop)).integrable_left_of_integrable_op (· * ·) 1 one_ne_zero
     (fun x y ↦ by simp) ?_ (by fun_prop) (by fun_prop) ?_
