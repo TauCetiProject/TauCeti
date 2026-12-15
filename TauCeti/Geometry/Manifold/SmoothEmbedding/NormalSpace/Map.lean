@@ -148,6 +148,16 @@ theorem normalMap_normalClass (hn : n ≠ 0) (hm : m ≠ 0) (h : v ∘ f =ᶠ[�
     Manifold.IsImmersion.normalClassL_apply] using
     congrArg (fun L => L w) (f.normalMap_comp_normalClassL g hn hm h)
 
+/-- The normal map of a square `v ∘ f = g` over the identity sends the normal class of `w` to the
+normal class of `dv w`, read in the tangent space at `g x = v (f x)`. -/
+theorem normalMap_normalClass_of_comp (g : SmoothEmbedding I J' m M N') (hn : n ≠ 0)
+    (hm : m ≠ 0) (h : v ∘ f = g) (w : TangentSpace J (f x)) :
+    f.normalMap g (u := fun y ↦ y) hn hm (.of_eq h) (f.isImmersion.normalClass x hn w) =
+      g.isImmersion.normalClass x hm (mfderiv J J' v (f x) w) := by
+  rw [normalMap_normalClass]
+  -- `tangentSpaceCast` is the identity of the model space `F'` of every tangent space of `N'`.
+  rfl
+
 /-- The identity square induces the identity on the normal space. -/
 @[simp]
 theorem normalMap_id (hn : n ≠ 0) (x : M) :
