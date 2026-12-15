@@ -15,6 +15,7 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Independence
 import TauCeti.Probability.Independence.Conditional
+import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -464,10 +465,8 @@ theorem condIndepFun_iff_precision_eq_zero (μ : ι → ℝ) (hQ : Q.PosDef) (i 
   let a : A := ⟨i, by simp [A]⟩
   let b : A := ⟨j, by simp [A]⟩
   rw [condIndepFun_gaussianLaw_restrict_coord_iff μ hQ A a b]
-  exact (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq a b fun c ↦ by
-    rcases mem_insert.1 c.property with h | h
-    · exact Or.inl (Subtype.ext h)
-    · exact Or.inr (Subtype.ext (mem_singleton.1 h))
+  exact (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq a b
+    Finset.eq_or_eq_of_mem_pair
 
 /-- **Conditional independence of two blocks given a third.** For `x ~ N(μ, Q⁻¹)` with `Q`
 positive definite and finite sets `A` and `B` disjoint from `S`, the blocks `x_A` and `x_B` are
