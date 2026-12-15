@@ -37,7 +37,8 @@ compatibly with the two actions on the character lattice. Since `T` is its own s
 centralizer, this group is the quotient `N(R) / T(R)` of the rational points of the scheme
 normalizer by the rational points of the torus, which is thereby the Weyl group of the root
 datum; it has `N!` elements, also over the field with two elements. The class of a monomial
-matrix `diagGL d * permutationGL σ` corresponds to the root-datum automorphism attached to `σ`,
+matrix `Matrix.GeneralLinearGroup.diagonal d * permutationGL σ` corresponds to the root-datum
+automorphism attached to `σ`,
 as for `diagonalNormalizerPerm`, and transposition matrices correspond to root reflections.
 
 ## Main declarations
@@ -545,12 +546,13 @@ theorem diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_of_pointsMulEquiv_e
     (g : BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := R) (N := N)).hom
       (diagonalTorusCoordinateMap_surjective R N)) (d : Fin N → Rˣ) (σ : Equiv.Perm (Fin N))
     (hg : pointsMulEquiv N (g : WithConv (coordinateHopfAlgebra R N →ₐ[R] R)) =
-      diagGL d * permutationGL σ) :
+      Matrix.GeneralLinearGroup.diagonal d * permutationGL σ) :
     diagonalNormalizerPointsQuotientMulEquivWeylGroup (QuotientGroup.mk g) =
       diagonalTorusWeylGroupMulEquivWeylGroup (permToDiagonalTorusWeylGroup (R := R) σ) := by
   rw [← diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_permutationGL]
   congr 1
-  -- The two representatives differ by the diagonal matrix `diagGL d`, a point of the torus.
+  -- The two representatives differ by the diagonal matrix `Matrix.GeneralLinearGroup.diagonal d`, a
+  -- point of the torus.
   rw [QuotientGroup.eq_iff_div_mem, Subgroup.mem_subgroupOf,
     mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff, Subgroup.coe_div, map_div, hg,
     pointsMulEquiv_apply, pointToGeneralLinear_generalLinearToPoint, mul_div_cancel_right]

@@ -96,8 +96,7 @@ theorem posDef_iff_forall_det_leadingMinor_pos {𝕜 : Type*} [Field 𝕜] [Part
     have hlead : T.toBlocks₁₁.PosDef := by
       rw [hblock]
       exact ih hHerm (fun k hk ↦ by
-        simpa only [leadingBlock_eq_submatrix, submatrix_submatrix, Fin.castLE_comp_castLE] using
-          h k (hk.trans (Nat.le_succ n)))
+        simpa only [leadingBlock_leadingBlock] using h k (hk.trans (Nat.le_succ n)))
     have hTdet : 0 < T.det := by
       simpa only [T, det_submatrix_equiv_self, leadingBlock_self] using h (n + 1) le_rfl
     have hTpos : T.PosDef := (hlead.posDef_iff_det_pos_of_toBlocks₁₁ (hM.submatrix e)).mpr hTdet

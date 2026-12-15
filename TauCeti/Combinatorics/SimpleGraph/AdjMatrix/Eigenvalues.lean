@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
@@ -42,7 +43,8 @@ vector bounds the average degree, and hence the minimum degree, by
 that bound is strict for a graph that is not regular
 (`SimpleGraph.two_mul_card_edgeFinset_lt_card_mul_largestEigenvalue`). The complete graph on `n`
 vertices has the sorted spectrum `n - 1, -1, …, -1` (`SimpleGraph.largestEigenvalue_top`,
-`SimpleGraph.adjEigenvalues_top_of_ne_zero`). Gershgorin’s theorem
+`SimpleGraph.adjEigenvalues_top_of_ne_zero`). A cycle on at least three vertices has largest
+eigenvalue `2` (`SimpleGraph.largestEigenvalue_cycleGraph`). Gershgorin’s theorem
 bounds the absolute value of every adjacency eigenvalue by the maximum degree
 (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`). The two Rayleigh bounds together give
 `‖A x‖² ≤ θ₁² ‖x‖²` (`SimpleGraph.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le`); at the
@@ -94,6 +96,15 @@ theorem adjEigenvalues_mem_spectrum (i : Fin (Fintype.card V)) :
     G.adjEigenvalues i ∈ spectrum ℝ (G.adjMatrix ℝ) := by
   rw [G.adjEigenvalues_def]
   exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_mem_spectrum_real i
+
+/-- Each adjacency eigenvalue has a real unit eigenvector. -/
+theorem exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul (i : Fin (Fintype.card V)) :
+    ∃ x : V → ℝ, x ⬝ᵥ x = 1 ∧ G.adjMatrix ℝ *ᵥ x = G.adjEigenvalues i • x := by
+  obtain ⟨u, hu⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
+  rw [G.adjEigenvalues_def]
+  refine ⟨(u i).ofLp, ?_, hu i⟩
+  simpa only [dotProduct, pow_two, u.norm_eq_one, one_mul] using
+    (EuclideanSpace.real_norm_sq_eq (u i)).symm
 
 /-- The adjacency eigenvalues are listed in nonincreasing order. -/
 theorem adjEigenvalues_antitone : Antitone G.adjEigenvalues :=
@@ -364,12 +375,7 @@ of `G` is bounded by the largest adjacency eigenvalue of `H`. -/
 theorem abs_adjEigenvalues_le_of_le [Nonempty V] {H : SimpleGraph V} [DecidableRel H.Adj]
     (h : G ≤ H) (i : Fin (Fintype.card V)) :
     |G.adjEigenvalues i| ≤ H.largestEigenvalue := by
-  obtain ⟨u, hu⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  let x : V → ℝ := u i
-  have hxmul : G.adjMatrix ℝ *ᵥ x = G.adjEigenvalues i • x := hu i
-  have hunit : x ⬝ᵥ x = 1 := by
-    simpa only [dotProduct, pow_two, x, u.norm_eq_one, one_mul] using
-      (EuclideanSpace.real_norm_sq_eq (u i)).symm
+  obtain ⟨x, hunit, hxmul⟩ := G.exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul i
   let y : V → ℝ := fun v ↦ |x v|
   have hnorm : y ⬝ᵥ y = x ⬝ᵥ x := by
     simp only [dotProduct, y, abs_mul_abs_self]
@@ -552,6 +558,14 @@ theorem IsRegularOfDegree.largestEigenvalue_eq [Nonempty V] {k : ℕ} (hG : G.Is
   have h := G.card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff.2 ⟨k, hG⟩
   rw [← hsum] at h
   exact mul_left_cancel₀ (Nat.cast_pos.2 Fintype.card_pos).ne' h
+
+/-- **A cycle has index `2`.** The cycle graph on `n ≥ 3` vertices is `2`-regular, so its largest
+adjacency eigenvalue is `2`. -/
+theorem largestEigenvalue_cycleGraph {n : ℕ} (hn : 3 ≤ n) [Nonempty (Fin n)] :
+    (cycleGraph n).largestEigenvalue = 2 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have hreg : (cycleGraph (m + 3)).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
+  exact hreg.largestEigenvalue_eq
 
 /-- The complete graph on a nonempty vertex type has largest adjacency eigenvalue `n - 1`. -/
 @[simp]
