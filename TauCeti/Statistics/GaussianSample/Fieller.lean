@@ -11,11 +11,11 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # The shape of Fieller's confidence set for a ratio
@@ -38,6 +38,8 @@ Membership is the quadratic inequality `a r² - 2 b r + e ≤ 0` with `a = y₁�
 
 * `TauCeti.fiellerSet_eq_setOf_quadratic_nonpos`: Fieller's set is the set where a quadratic
   polynomial in `r` is nonpositive.
+* `TauCeti.discrim_fiellerSet_quadratic`: for `V` Hermitian with `det V ≠ 0`, the discriminant
+  of this quadratic polynomial is `4 c (Q - c) det V`.
 * `TauCeti.fiellerSet_cases`: for `V` positive definite and `0 < c`, Fieller's set is a closed
   bounded interval with distinct ends if `0 < a`, the union of two disjoint closed half-lines if
   `a < 0` and `c < Q`, one closed half-line if `a = 0` and `c < Q`, and the whole line if
@@ -90,20 +92,14 @@ theorem fiellerSet_eq_setOf_quadratic_nonpos (y : EuclideanSpace ℝ (Fin 2))
   congr 1
   ring
 
-/-- The determinant of a symmetric `2 × 2` real matrix is `V₀₀ V₁₁ - V₀₁²`. -/
-private theorem det_eq_of_isHermitian_fin_two {V : Matrix (Fin 2) (Fin 2) ℝ}
-    (hV : V.IsHermitian) : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := by
-  have hs : V 1 0 = V 0 1 := by simpa using (hV.apply 1 0).symm
-  rw [Matrix.det_fin_two, hs, sq]
-
-/-- For a symmetric `2 × 2` real matrix `V` with `det V ≠ 0`,
-`⟪y, V⁻¹ y⟫ det V = y₀² V₁₁ - 2 y₀ y₁ V₀₁ + y₁² V₀₀`. -/
-private theorem inner_inv_toEuclideanLin_mul_det_fin_two {V : Matrix (Fin 2) (Fin 2) ℝ}
-    (hV : V.IsHermitian) (hd : V.det ≠ 0) (y : EuclideanSpace ℝ (Fin 2)) :
-    ⟪y, (V⁻¹).toEuclideanLin y⟫ * V.det =
-      y 0 ^ 2 * V 1 1 - 2 * y 0 * y 1 * V 0 1 + y 1 ^ 2 * V 0 0 := by
-  have hs : V 1 0 = V 0 1 := by simpa using (hV.apply 1 0).symm
-  rw [Matrix.inner_inv_toEuclideanLin_fin_two, hs, div_mul_cancel₀ _ hd]
+/-- For `V` Hermitian with `det V ≠ 0` and `Q = ⟪y, V⁻¹ y⟫`, the discriminant of the quadratic
+polynomial `(y₁² - c V₁₁) r² - 2 (y₀ y₁ - c V₀₁) r + (y₀² - c V₀₀)` is `4 c (Q - c) det V`. -/
+theorem discrim_fiellerSet_quadratic {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.IsHermitian)
+    (hd : V.det ≠ 0) (y : EuclideanSpace ℝ (Fin 2)) (c : ℝ) :
+    discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1)) (y 0 ^ 2 - c * V 0 0) =
+      4 * c * ((⟪y, (V⁻¹).toEuclideanLin y⟫ - c) * V.det) := by
+  have hdet : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := by simpa using hV.det_fin_two
+  rw [discrim, sub_mul, hV.inner_inv_toEuclideanLin_mul_det_fin_two hd, hdet]
   ring
 
 /-- For `V` positive definite, `0 < c` and `0 < y₁² - c V₁₁`, Fieller's set is a closed bounded
@@ -118,7 +114,9 @@ theorem exists_lt_and_fiellerSet_eq_Icc {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V
     have hid : V 1 1 * discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1))
         (y 0 ^ 2 - c * V 0 0) = 4 * c * ((y 0 * V 1 1 - y 1 * V 0 1) ^ 2 +
           V.det * (y 1 ^ 2 - c * V 1 1)) := by
-      rw [discrim, det_eq_of_isHermitian_fin_two hV.isHermitian]
+      have hdet : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := by
+        simpa using hV.isHermitian.det_fin_two
+      rw [discrim, hdet]
       ring
     rw [hid]
     exact mul_pos (mul_pos four_pos hc)
@@ -141,14 +139,7 @@ theorem exists_lt_and_fiellerSet_eq_Iic_union_Ici {V : Matrix (Fin 2) (Fin 2) �
   have hc : 0 < c := by nlinarith [sq_nonneg (y 1), hV'.diag_pos (i := 1)]
   have hD : 0 < discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1))
       (y 0 ^ 2 - c * V 0 0) := by
-    -- `b² - a e = c det V (Q - c)`.
-    have hid : discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1))
-        (y 0 ^ 2 - c * V 0 0) =
-          4 * c * ((⟪y, (V⁻¹).toEuclideanLin y⟫ - c) * V.det) := by
-      rw [discrim, sub_mul, inner_inv_toEuclideanLin_mul_det_fin_two hV'.isHermitian
-        hV'.det_pos.ne', det_eq_of_isHermitian_fin_two hV'.isHermitian]
-      ring
-    rw [hid]
+    rw [discrim_fiellerSet_quadratic hV'.isHermitian hV'.det_pos.ne']
     exact mul_pos (mul_pos four_pos hc) (mul_pos (sub_pos.2 hQ) hV'.det_pos)
   have h2a : 2 * (y 1 ^ 2 - c * V 1 1) < 0 := by linarith
   exact ⟨_, _, (div_lt_div_right_of_neg h2a).2 (by linarith [Real.sqrt_pos.2 hD]),
@@ -165,13 +156,9 @@ theorem exists_fiellerSet_eq_Iic_or_Ici {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V
     lt_of_le_of_ne (by nlinarith [sq_nonneg (y 1), hV.diag_pos (i := 1)]) hc.symm
   -- For `a = 0` the reduced discriminant `b² - a e` is `b²`.
   have hb : 0 < (y 0 * y 1 - c * V 0 1) ^ 2 := by
-    have hid : (y 0 * y 1 - c * V 0 1) ^ 2 =
-        c * ((⟪y, (V⁻¹).toEuclideanLin y⟫ - c) * V.det) := by
-      rw [sub_mul, inner_inv_toEuclideanLin_mul_det_fin_two hV.isHermitian hV.det_pos.ne',
-        det_eq_of_isHermitian_fin_two hV.isHermitian]
-      linear_combination (y 0 ^ 2 - c * V 0 0) * ha
-    rw [hid]
-    exact mul_pos hc' (mul_pos (sub_pos.2 hQ) hV.det_pos)
+    have h := discrim_fiellerSet_quadratic hV.isHermitian hV.det_pos.ne' y c
+    rw [ha, discrim] at h
+    nlinarith [mul_pos hc' (mul_pos (sub_pos.2 hQ) hV.det_pos)]
   have hb0 : y 0 * y 1 - c * V 0 1 ≠ 0 := fun h ↦ by simp [h] at hb
   have hmem (r : ℝ) : r ∈ fiellerSet y V c ↔
       y 0 ^ 2 - c * V 0 0 ≤ r * (2 * (y 0 * y 1 - c * V 0 1)) := by
@@ -191,9 +178,9 @@ theorem fiellerSet_eq_univ {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.PosDef)
     (y : EuclideanSpace ℝ (Fin 2)) {c : ℝ} (hQ : ⟪y, (V⁻¹).toEuclideanLin y⟫ ≤ c) :
     fiellerSet y V c = Set.univ := by
   have h11 : 0 < V 1 1 := hV.diag_pos
-  have hdet := det_eq_of_isHermitian_fin_two hV.isHermitian
+  have hdet : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := by simpa using hV.isHermitian.det_fin_two
   have hd : 0 < V 0 0 * V 1 1 - V 0 1 ^ 2 := hdet ▸ hV.det_pos
-  have hN := inner_inv_toEuclideanLin_mul_det_fin_two hV.isHermitian hV.det_pos.ne' y
+  have hN := hV.isHermitian.inner_inv_toEuclideanLin_mul_det_fin_two hV.det_pos.ne' y
   rw [hdet] at hN
   refine Set.eq_univ_of_forall fun r ↦ ?_
   rw [mem_fiellerSet]

@@ -20,7 +20,9 @@ positivity properties. These formulas support centering identities
 for finite samples and Gaussian likelihood calculations.
 
 For a `2 × 2` real matrix `V`, `Matrix.inner_inv_toEuclideanLin_fin_two` writes the form
-`⟪y, V⁻¹ y⟫` of the inverse through the entries of `V` and `det V`.
+`⟪y, V⁻¹ y⟫` of the inverse through the entries of `V` and `det V`. For a Hermitian `V` with
+`det V ≠ 0`, `Matrix.IsHermitian.inner_inv_toEuclideanLin_mul_det_fin_two` gives
+`⟪y, V⁻¹ y⟫ det V = y₀² V₁₁ - 2 y₀ y₁ V₀₁ + y₁² V₀₀`.
 
 ## References
 
@@ -146,6 +148,16 @@ theorem inner_inv_toEuclideanLin_fin_two (V : Matrix (Fin 2) (Fin 2) ℝ)
     EuclideanSpace.inner_eq_star_dotProduct, dotProduct, ofLp_toLpLin, mulVec, of_apply, cons_val',
     cons_val_fin_one, Fin.sum_univ_two, cons_val_zero, cons_val_one, Pi.star_apply, star_trivial,
     neg_mul]
+  ring
+
+/-- For a Hermitian `2 × 2` real matrix `V` with `det V ≠ 0`,
+`⟪y, V⁻¹ y⟫ det V = y₀² V₁₁ - 2 y₀ y₁ V₀₁ + y₁² V₀₀`. -/
+theorem IsHermitian.inner_inv_toEuclideanLin_mul_det_fin_two {V : Matrix (Fin 2) (Fin 2) ℝ}
+    (hV : V.IsHermitian) (hd : V.det ≠ 0) (y : EuclideanSpace ℝ (Fin 2)) :
+    ⟪y, (V⁻¹).toEuclideanLin y⟫ * V.det =
+      y 0 ^ 2 * V 1 1 - 2 * y 0 * y 1 * V 0 1 + y 1 ^ 2 * V 0 0 := by
+  have hs : V 1 0 = V 0 1 := by simpa using (hV.apply 1 0).symm
+  rw [inner_inv_toEuclideanLin_fin_two, hs, div_mul_cancel₀ _ hd]
   ring
 
 end Matrix
