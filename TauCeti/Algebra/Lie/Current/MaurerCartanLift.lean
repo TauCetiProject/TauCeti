@@ -247,8 +247,8 @@ theorem proj_maurerCartanLiftEquiv (v : EΦ) :
 theorem maurerCartanLiftEquiv_ofProd_zero (u : C) :
     maurerCartanLiftEquiv hΦ hΦs h (ofProd cΦ (u, 0)) =
       ofProd cΦ (φ u, 0) - residueProductPairing R L Φ θ (φ u) • centralElement cΦ := by
-  rw [maurerCartanLiftEquiv_ofProd, zero_add, ofTwoCocycle.ofProd_eq_add_smul_centralElement,
-    LinearEquiv.apply_symm_apply, neg_smul, sub_eq_add_neg]
+  rw [maurerCartanLiftEquiv_ofProd, ofTwoCocycle.ofProd_eq_add_smul_centralElement]
+  simp [neg_smul, sub_eq_add_neg]
 
 /-- The lift fixes the central element `K`. -/
 @[simp]
@@ -292,8 +292,8 @@ theorem maurerCartanLiftEquiv_ofProd_one_tmul_of_mem_center {z : L}
         ((isMaurerCartanPair_one_iff Φ).2 (tmul_mem_center (HahnSeries.single (-1) 1) hz))
         (ofProd cΦ (1 ⊗ₜ y, 0)) =
       ofProd cΦ (1 ⊗ₜ y, 0) - Φ z y • centralElement cΦ := by
-  rw [maurerCartanLiftEquiv_ofProd_zero, one_apply_eq_self, residueProductPairing_tmul,
-    LaurentSeries.residueProductPairing_apply, mul_one, HahnSeries.coeff_single_same, one_mul]
+  rw [maurerCartanLiftEquiv_ofProd_zero]
+  simp [LaurentSeries.residueProductPairing_apply]
 
 end MaurerCartan
 

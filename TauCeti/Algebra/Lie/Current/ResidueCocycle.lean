@@ -260,8 +260,7 @@ theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
   | add w₁ w₂ hw₁ hw₂ => simp only [lie_add, map_add, hw₁, hw₂, neg_add]
   | tmul h z =>
   simp only [LieAlgebra.ExtendScalars.bracket_tmul, residueProductPairing_tmul,
-    LaurentSeries.residueProductPairing_apply, hΦ x y z]
-  rw [show g * (f * h) = f * g * h by ring, mul_neg]
+    LaurentSeries.residueProductPairing_apply, hΦ x y z, mul_neg, mul_assoc, mul_left_comm g f]
 
 /-- The residue pairing restricts to Mathlib's residue pairing on polynomial currents. -/
 @[simp]
