@@ -105,10 +105,18 @@ def inverseLimit : Set (∀ i, OrderingSpace (S i)) :=
   {p | ∀ ⦃i j⦄ (h : S i ≤ S j), comap (Subfield.inclusion h) (p j) = p i}
 
 /-- Unfolds `TauCeti.OrderingSpace.inverseLimit`. -/
+@[simp]
 theorem mem_inverseLimit {p : ∀ i, OrderingSpace (S i)} :
     p ∈ inverseLimit S ↔
       ∀ ⦃i j⦄ (h : S i ≤ S j), comap (Subfield.inclusion h) (p j) = p i :=
   Iff.rfl
+
+variable (S) in
+/-- The inverse limit of the spaces of orderings is closed in their product. -/
+theorem isClosed_inverseLimit : IsClosed (inverseLimit S) := by
+  simp only [inverseLimit, ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦ isClosed_eq
+    ((comap (Subfield.inclusion h)).continuous.comp (continuous_apply j)) (continuous_apply i)
 
 /-- The restrictions of an ordering of `F` to the subfields `S i` form a compatible family. -/
 theorem comap_subtype_mem_inverseLimit (P : OrderingSpace F) :
@@ -175,8 +183,7 @@ private theorem isOrdering_iSup_map_cone (hd : Directed (· ≤ ·) S) (hS : ∀
   exact (Subsemiring.IsPreordering.of_isSpanning hs hne).isOrdering_of_isSpanning hs
 
 /-- **Gluing orderings.** A compatible family of orderings of a directed family of subfields
-covering `F` is the family of restrictions of an ordering of `F`, whose cone is the union of the
-cones of the family. The ordering is unique by
+covering `F` is the family of restrictions of an ordering of `F`. The ordering is unique by
 `TauCeti.OrderingSpace.eq_of_forall_comap_subtype_eq`. -/
 theorem exists_forall_comap_subtype_eq (hd : Directed (· ≤ ·) S) (hS : ∀ x, ∃ i, x ∈ S i)
     (hp : p ∈ inverseLimit S) : ∃ P : OrderingSpace F, ∀ i, comap (S i).subtype P = p i :=
