@@ -22,7 +22,7 @@ real frame bound `M` with multiplicities `m : I → ℕ` for `Φ`. Using the rea
 matrix `TauCeti.WeilData.frameMatrix` at scale `b` satisfying
 `covolume L.lattice = ‖b‖² * M / (2 * τ W.j)` at every infinite place `τ`, pulling back degree-`m
 i.1` theta sections (in particular monomial sections of weighted degree `m i.1`) of a CM point
-`(L, t)` with discriminant `d ≡ 7 mod 8` along the rows of `W.frameMatrix n b w` produces a theta
+`(L, t)` for `d ≡ 7 mod 8` along the rows of `W.frameMatrix n b w` produces a theta
 function for any Appell–Humbert datum `D` on a subgroup `Λ ⊂ ℂ^{Φ × n}` whose rows carry `Λ` into
 `L.lattice` and which has the standard Fock form and canonical semicharacter for `conj (cmOmega d)`
 (`TauCeti.WeilData.prod_frameMatrix_mem_thetaSpace`,
