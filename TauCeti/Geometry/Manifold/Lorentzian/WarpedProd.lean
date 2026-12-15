@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorField.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Lorentzian warped products and Robertson–Walker spacetimes
@@ -32,7 +33,9 @@ all times, and Riemannian fibre `(N, h)` is the warped product of the time line 
 `∂_t`, the lift of the time orientation `[∂_t]` of the time line, and a tangent vector is
 future-directed causal exactly when it is causal and its time component is positive. With
 `a = cosh` and the round sphere as fibre this is de Sitter space, and with `a = 1` the static
-spacetime `ℝ × N`.
+spacetime `ℝ × N`. The fibre is an arbitrary Riemannian manifold, so these are the generalized
+Robertson–Walker spacetimes; O'Neill's Robertson–Walker spacetimes are the special case of a
+connected three-dimensional fibre of constant curvature.
 
 ## Main definitions
 
@@ -67,7 +70,8 @@ spacetime `ℝ × N`.
 ## References
 
 * B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press (1983),
-  Chapter 7, Definition 33 (warped products), and Chapter 12 (Robertson–Walker spacetimes).
+  Chapter 7, Definition 33 (warped products), and Chapter 12 (Robertson–Walker spacetimes, there
+  with a fibre of constant curvature).
 -/
 
 public section
@@ -202,11 +206,11 @@ theorem warpedProdTangentSpace_apply_warpedProd (T : g.TimelikeVectorField) (p :
 @[simp]
 theorem warpedProd_neg (T : g.TimelikeVectorField) :
     (-T).warpedProd hf hf₀ h = -T.warpedProd hf hf₀ h :=
-  ext fun p ↦ by
-    -- The lift of `-T` is `(-T, 0) = (-T, -0)`, the negative of the product field `(T, 0)`.
-    have := congrFun (prodVectorField_neg (I := I) (J := J) ⇑T 0) p
-    rw [neg_zero] at this
-    exact this
+  ext fun p ↦ (tangentSpaceProdEquiv p).injective <| by
+    -- Both sides have components `(-T p.1, 0) = (-T p.1, -0)`.
+    rw [TimelikeVectorField.neg_apply, map_neg, warpedProd_apply, warpedProd_apply,
+      tangentSpaceProdEquiv_prodVectorField, tangentSpaceProdEquiv_prodVectorField,
+      TimelikeVectorField.neg_apply, Prod.neg_mk, Pi.zero_apply, neg_zero]
 
 end TimelikeVectorField
 
@@ -283,19 +287,19 @@ end LorentzianMetric
 
 /-! ### The time line and Robertson–Walker spacetimes -/
 
-/-- The form `-dt²` on the time line is Lorentzian. -/
-private theorem isLorentzian_neg_mul :
-    (-ContinuousLinearMap.mul ℝ ℝ).toBilinForm.IsLorentzian := by
-  refine LinearMap.BilinForm.isLorentzian_iff_exists_apply_self_neg.mpr
-    ⟨⟨fun s t ↦ by simp [mul_comm]⟩, 1, by simp, fun w hw hw0 ↦ absurd (by simpa using hw) hw0⟩
-
 variable (k) in
 /-- The **time line** `(ℝ, -dt²)`: the real line with the constant Lorentzian metric pairing
 tangent vectors `s` and `t` to `-st`. It has every regularity class `C^k`. -/
 def timeLineMetric : LorentzianMetric 𝓘(ℝ) ℝ k :=
-  ⟨.const _ isLorentzian_neg_mul.isSymm isLorentzian_neg_mul.nondegenerate,
+  have hL : (-ContinuousLinearMap.mul ℝ ℝ).toBilinForm.IsLorentzian := by
+    have : (-ContinuousLinearMap.mul ℝ ℝ).toBilinForm = -LinearMap.mul ℝ ℝ := by
+      ext
+      simp
+    rw [this]
+    exact LinearMap.BilinForm.isLorentzian_neg_mul
+  ⟨.const _ hL.isSymm hL.nondegenerate,
     (ContMDiffNondegenerateMetric.isLorentzian_iff_signature _).2 fun _ ↦ by
-      rw [ContMDiffNondegenerateMetric.signature_const, isLorentzian_neg_mul.sigNeg_eq_one]⟩
+      rw [ContMDiffNondegenerateMetric.signature_const, hL.sigNeg_eq_one]⟩
 
 /-- The time line pairs tangent vectors `s` and `t` to `-st`. -/
 @[simp]
@@ -303,15 +307,17 @@ theorem timeLineMetric_apply (t : ℝ) (v w : TangentSpace 𝓘(ℝ) t) :
     timeLineMetric k t v w =
       -(NormedSpace.fromTangentSpace t v * NormedSpace.fromTangentSpace t w) := by
   rw [← LorentzianMetric.val_apply, timeLineMetric, ContMDiffNondegenerateMetric.const_apply]
-  -- `NormedSpace.fromTangentSpace t` is the identity of `ℝ`.
-  rfl
+  -- Read the tangent vectors in the model `ℝ` through `NormedSpace.fromTangentSpace t`.
+  conv_lhs =>
+    rw [← NormedSpace.fromTangentSpace_apply t v, ← NormedSpace.fromTangentSpace_apply t w]
+  rw [neg_apply, neg_apply, ContinuousLinearMap.mul_apply']
 
 /-- The pairing of a tangent vector of the time line with `∂_t = 1` is minus the vector. -/
 private theorem timeLineMetric_apply_one (t : ℝ) (v : TangentSpace 𝓘(ℝ) t) :
     timeLineMetric k t v (1 : ℝ) = -NormedSpace.fromTangentSpace t v := by
   have h := timeLineMetric_apply (k := k) t v ((NormedSpace.fromTangentSpace t).symm 1)
-  rw [ContinuousLinearEquiv.apply_symm_apply, mul_one] at h
-  -- The tangent vector `(NormedSpace.fromTangentSpace t).symm 1` is the real number `1`.
+  rw [ContinuousLinearEquiv.apply_symm_apply, mul_one,
+    NormedSpace.fromTangentSpace_symm_apply] at h
   exact h
 
 /-- The unit vector `∂_t` is timelike on the time line. -/
@@ -407,8 +413,9 @@ example [ConnectedSpace N] (τ : (robertsonWalkerMetric a ha ha₀ h).TimeOrient
 example [ConnectedSpace N] : Nat.card (robertsonWalkerMetric a ha ha₀ h).TimeOrientation = 2 :=
   LorentzianMetric.TimeOrientation.card_eq_two
 
-/-- In de Sitter space `-dt² + cosh² t h`, a tangent vector `∂_t + v` at time `0` with
-`h(v, v) = 1` is null and future-directed: `-1 + cosh² 0 · 1 = 0`. -/
+/-- In the Robertson–Walker spacetime `-dt² + cosh² t h` (de Sitter space when `(N, h)` is the
+unit round sphere), a tangent vector `∂_t + v` at time `0` with `h(v, v) = 1` is null and
+future-directed: `-1 + cosh² 0 · 1 = 0`. -/
 example {y : N} {v : TangentSpace J y} (hv : h.inner y v v = 1)
     {w : TangentSpace (𝓘(ℝ).prod J) ((0 : ℝ), y)}
     (hw : tangentSpaceProdEquiv _ w = ((NormedSpace.fromTangentSpace 0).symm 1, v)) :
