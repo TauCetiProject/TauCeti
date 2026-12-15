@@ -39,7 +39,7 @@ open LinearMap Module
 namespace TauCeti.IsProjectiveRep
 
 variable {K G E : Type*} [Field K] [Monoid G] [AddCommGroup E] [Module K E]
-  [FiniteDimensional K E] {ρ : G → E ≃ₗ[K] E} {α : G → G → Kˣ} {e : Module.End K E}
+  {ρ : G → E ≃ₗ[K] E} {α : G → G → Kˣ} {e : Module.End K E}
 
 /-- The scalar computation behind `TauCeti.IsProjectiveRep.exists_monoidHom_det_eq_sq`: if
 `κᵢ Dᵢ ^ 2` multiply up to `a ^ N` and the `Dᵢ` multiply up to `a ^ r` with `N + 1 = 2 r`, then
@@ -64,6 +64,7 @@ theorem exists_monoidHom_det_eq_sq (h : IsProjectiveRep ρ α) (he : IsIdempoten
     (hdim : finrank K E + 1 = 2 * finrank K (range e)) :
     ∃ W : G →* (E ≃ₗ[K] E), (∀ g, ∃ c : Kˣ, ∀ x, W g x = (c : K) • ρ g x) ∧
       ∀ g, (W g : Module.End K E).det = (e * (W g : Module.End K E) + 1 - e).det ^ 2 := by
+  have : FiniteDimensional K E := Module.finite_of_finrank_pos (by omega)
   -- `D g` is the determinant of `ρ g` on the range of `e`, and `κ g` the correcting scalar.
   let D (g : G) : Kˣ := (isUnit_det_mul_add_one_sub he
     ((Module.End.isUnit_iff _).2 (ρ g).bijective) (hρ g)).unit

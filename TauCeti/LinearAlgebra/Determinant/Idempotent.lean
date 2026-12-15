@@ -47,10 +47,9 @@ theorem det_mul_mul_add_one_sub (he : IsIdempotentElem e) {T : Module.End R M}
 
 /-- For an idempotent `e` commuting with an invertible `T`, the determinant of `e * T + 1 - e` is
 a unit. -/
-theorem isUnit_det_mul_add_one_sub [Module.Free R M] [Module.Finite R M]
-    (he : IsIdempotentElem e) {T : Module.End R M} (hT : IsUnit T) (hc : Commute e T) :
-    IsUnit (e * T + 1 - e).det :=
-  (isUnit_iff_isUnit_det _).1 (he.isUnit_mul_add_one_sub hT hc)
+theorem isUnit_det_mul_add_one_sub (he : IsIdempotentElem e) {T : Module.End R M}
+    (hT : IsUnit T) (hc : Commute e T) : IsUnit (e * T + 1 - e).det :=
+  (he.isUnit_mul_add_one_sub hT hc).map LinearMap.det
 
 end CommRing
 
@@ -89,6 +88,7 @@ theorem det_mul_smul_add_one_sub (he : IsIdempotentElem e) (c : K) (T : Module.E
   rw [← smul_one_mul c T, det_mul_mul_add_one_sub he hc, hscalar,
     det_one_add_smul_of_isIdempotentElem he, add_sub_cancel]
 
+omit [FiniteDimensional K M] in
 /-- **Uniqueness of the parity-determinant normalization.** Let `e` be an idempotent whose rank `r`
 satisfies `dim M + 1 = 2 r`, and suppose `det T = det (e * T + 1 - e) ^ 2` with `det T ≠ 0`. If
 the nonzero multiple `c • T` satisfies the same identity, then `c = 1`: the two sides scale by
@@ -97,6 +97,7 @@ theorem eq_one_of_det_smul_eq_sq (he : IsIdempotentElem e)
     (hdim : Module.finrank K M + 1 = 2 * Module.finrank K (range e)) {T : Module.End K M}
     (hT0 : T.det ≠ 0) (hT : T.det = (e * T + 1 - e).det ^ 2) {c : K} (hc : c ≠ 0)
     (hcT : (c • T).det = (e * (c • T) + 1 - e).det ^ 2) : c = 1 := by
+  have : FiniteDimensional K M := Module.finite_of_finrank_pos (by omega)
   have hpow : c ^ (2 * Module.finrank K (range e)) = c ^ Module.finrank K M * c := by
     rw [← hdim, pow_succ]
   rw [det_smul, det_mul_smul_add_one_sub he, mul_pow, ← pow_mul, mul_comm _ 2, hpow, ← hT]
