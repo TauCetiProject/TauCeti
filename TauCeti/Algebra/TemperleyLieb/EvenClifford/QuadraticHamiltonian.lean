@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.EvenClifford.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.StandardBivector
 import Mathlib.Basic.Complex.BigOperators
+import TauCeti.Algebra.Lie.Orthogonal.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 
 /-!
@@ -89,8 +90,8 @@ private theorem quadraticElement_smul {m : ℕ} (z : ℂ) (M : Matrix (Fin m) (F
 /-- The commutator `x * y - y * x`, as a linear function of `y`. -/
 private theorem mul_sub_mul_eq_mulLeft_sub_mulRight {m : ℕ}
     (x y : CliffordAlgebra (cliffordForm m)) :
-    x * y - y * x = (LinearMap.mulLeft ℂ x - LinearMap.mulRight ℂ x) y :=
-  (rfl)
+    x * y - y * x = (LinearMap.mulLeft ℂ x - LinearMap.mulRight ℂ x) y := by
+  rw [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply]
 
 /-- Multiplying generators on the left by a matrix, as a quadratic element. -/
 private theorem sum_smul_sum_smul_majorana_mul {m : ℕ} (S N : Matrix (Fin m) (Fin m) ℂ) :
@@ -217,8 +218,8 @@ theorem quadraticHamiltonian_def {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) :
 /-- `H_A` is `i / 4` times the quadratic element of the complexification of `A`. -/
 private theorem quadraticHamiltonian_eq_quadraticElement {m : ℕ}
     (A : Matrix (Fin m) (Fin m) ℝ) :
-    quadraticHamiltonian A = (Complex.I / 4) • quadraticElement (A.map (↑)) :=
-  (rfl)
+    quadraticHamiltonian A = (Complex.I / 4) • quadraticElement (A.map (↑)) := by
+  simp only [quadraticHamiltonian_def, quadraticElement, Matrix.map_apply]
 
 /-- `H_0 = 0`. -/
 @[simp]
@@ -290,8 +291,7 @@ theorem quadraticHamiltonian_eq_bivectorExterior {m : ℕ} {A : Matrix (Fin m) (
   let _ := CliffordAlgebra.bivectorLieRing Q
   let _ := CliffordAlgebra.bivectorLieAlgebra Q
   have hskew (l k : Fin m) : (A k l : ℂ) = -A l k := by
-    have hXT := (LieAlgebra.Orthogonal.mem_so _ _ _).1 X.property
-    simpa [hX] using congrFun (congrFun hXT l) k
+    simpa [hX] using LieAlgebra.Orthogonal.apply_swap_of_mem_so X.property l k
   rw [CliffordAlgebra.bivectorEquivSo_symm_eq_sum, hX, quadraticHamiltonian_def]
   simp only [map_sum, map_smul, CliffordAlgebra.bivectorExterior_apply_ιMulti,
     CliffordAlgebra.bivector_def, ← majorana_def, Matrix.map_apply, smul_sub,
