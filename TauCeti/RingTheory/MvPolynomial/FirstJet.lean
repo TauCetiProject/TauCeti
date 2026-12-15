@@ -211,7 +211,8 @@ theorem jetAlgebra_surjective [Finite σ] (P : σ → R) : Function.Surjective (
 /-- The kernel of the first jet at `P` is the square of the ideal of `P`: a polynomial lies in
 `𝔪_P²` exactly when its value and first partial derivatives vanish at `P`. -/
 theorem ker_jetAlgebra [Finite σ] (P : σ → R) :
-    RingHom.ker (jetAlgebra P) = RingHom.ker (eval P) ^ 2 := by
+    RingHom.ker (jetAlgebra P : MvPolynomial σ R →+* TrivSqZeroExt R (σ → R)) =
+      RingHom.ker (eval P) ^ 2 := by
   cases nonempty_fintype σ
   apply le_antisymm
   · intro f hf
@@ -220,7 +221,7 @@ theorem ker_jetAlgebra [Finite σ] (P : σ → R) :
   · rw [sq, Ideal.mul_le]
     intro f hf g hg
     rw [RingHom.mem_ker] at hf hg ⊢
-    rw [map_mul, jetAlgebra_apply, jetAlgebra_apply, hf, hg]
+    rw [RingHom.coe_coe, map_mul, jetAlgebra_apply, jetAlgebra_apply, hf, hg]
     simp
 
 omit [DecidableEq σ] in
@@ -232,7 +233,7 @@ theorem sum_mul_X_sub_C_mem_ker_eval_sq_iff [Fintype σ] (P : σ → R)
     ∑ j, a j * (X j - C (P j)) ∈ RingHom.ker (eval P) ^ 2 ↔ ∀ j, a j ∈ RingHom.ker (eval P) := by
   classical
   -- the gradient at `P` of the combination is the vector of values `aⱼ(P)`
-  rw [← ker_jetAlgebra, RingHom.mem_ker, jetAlgebra_eq_zero_iff]
+  rw [← ker_jetAlgebra, RingHom.mem_ker, RingHom.coe_coe, jetAlgebra_eq_zero_iff]
   simp [Derivation.leibniz, pderiv_X, Pi.single_apply, apply_ite (eval P)]
 
 /-- **Determinants of relations modulo `𝔪_P²`.** A square matrix `A` whose rows carry the

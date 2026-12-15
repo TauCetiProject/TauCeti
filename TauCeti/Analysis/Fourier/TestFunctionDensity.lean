@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convolution
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
+import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
@@ -48,7 +50,11 @@ All three theorems, and the three convergence lemmas below, are in the namespace
 `MeasureTheory.Integrable`, for dot notation on the integrability of `v`.
 
 Since smooth compactly supported functions are Schwartz functions, Schwartz functions are dense
-as well.
+as well. The sequential form is
+`exists_schwartzMap_tendsto_eLpNorm_sub_and_fourierInv_sub`. In the spatial picture,
+`exists_integrable_fourierInv_approximation` approximates any function in `L¹ ∩ Lᵖ`
+simultaneously in both norms by integrable inverse Fourier core functions. These joint
+approximations allow integral pairings to pass from Fourier-core tests to simple functions.
 
 The first statement is proved by two operations on the datum `v`, each of which converges in the
 joint norm.
@@ -196,7 +202,8 @@ theorem exists_contDiff_hasCompactSupport_eLpNorm_sub_add_eLpNorm_fourierInv_sub
       (f := fun _ ↦ (δ ^ finrank ℝ V)⁻¹)).contDiff_convolution_left (lsmul ℝ ℝ)
       (contDiff_const.smul (φ.contDiff_normed.comp (contDiff_const_smul _))) hv.locallyIntegrable
   have hwp : MemLp (𝓕⁻ w) p := by
-    have hd : MemLp (𝓕⁻ w - 𝓕⁻ v) p := memLp_iff.2
+    have hd : MemLp (𝓕⁻ w - 𝓕⁻ v) p :=
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
       (((le_add_self.trans_lt hδε).trans_le (min_le_right _ _)).trans ENNReal.one_lt_top)
     simpa using hd.add hvp
   -- Then cut off the frequencies of `w` with the bump function `χ = 𝓕 (𝓕⁻ χ)`, whose inverse
@@ -276,7 +283,8 @@ theorem exists_contDiff_hasCompactSupport_eLpNorm_sub_fourier_add_eLpNorm_fourie
   -- The joint distance to `g₀` is continuous on the Schwartz space.
   have hLp (q : ℝ≥0∞) [Fact (1 ≤ q)] (a : 𝓢(V, E)) :
       ‖SchwartzMap.toLpCLM ℂ E q volume a‖ₑ = eLpNorm a q volume :=
-    Lp.eNorm_toLp (a.memLp q volume)
+    by rw [SchwartzMap.toLpCLM_apply,
+      SchwartzMap.toLp_of_ne_zero _ (zero_lt_one.trans_le Fact.out).ne', Lp.eNorm_toLp]
   set F : 𝓢(V, E) → ℝ≥0∞ := fun g ↦
     eLpNorm ⇑((𝓕 g : 𝓢(V, E)) - 𝓕 g₀) 1 volume + eLpNorm ⇑(g - g₀) p volume
   have hF : Continuous F := by
@@ -319,7 +327,8 @@ theorem
   have hψi : Integrable ψ₀ := hψd.continuous.integrable_of_hasCompactSupport hψc
   have hψp : MemLp (𝓕⁻ ψ₀) p := by
     rw [← funext (hψc.toSchwartzMap_toFun hψd), ← SchwartzMap.fourierInv_coe]
-    exact (𝓕⁻ (hψc.toSchwartzMap hψd) : 𝓢(V, E)).memLp p volume
+    exact (𝓕⁻ (hψc.toSchwartzMap hψd) : 𝓢(V, E)).memLp p (zero_lt_one.trans_le Fact.out).ne'
+      volume
   -- Then remove its frequencies near zero with the bump function `χ = 𝓕 (𝓕⁻ χ)`, which equals
   -- one on the unit ball.
   let φ : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
@@ -348,5 +357,91 @@ theorem
           (eLpNorm w 1 volume + eLpNorm (𝓕⁻ w) p volume) := by simp only [sub_sub_cancel]
       _ < ε / 2 + ε / 2 := ENNReal.add_lt_add hψε hRε
       _ = ε := ENNReal.add_halves ε
+
+/-- An integrable `Lᵖ` function can be approximated simultaneously in `L¹` and `Lᵖ` by inverse
+Fourier transforms of integrable data whose inverse transforms are themselves integrable.
+This provides Fourier-core tests for integral duality arguments. -/
+theorem exists_integrable_fourierInv_approximation [Fact (1 ≤ p)] {f : V → E}
+    (hf : Integrable f) (hfp : MemLp f p) (hp : p ≠ (∞ : ℝ≥0∞)) :
+    ∃ v : ℕ → V → E,
+      (∀ n, Integrable (v n) ∧ Integrable (𝓕⁻ (v n)) ∧ MemLp (𝓕⁻ (v n)) p) ∧
+      Tendsto (fun n ↦ eLpNorm (𝓕⁻ (v n) - f) 1) atTop (𝓝 0) ∧
+      Tendsto (fun n ↦ eLpNorm (𝓕⁻ (v n) - f) p) atTop (𝓝 0) := by
+  let φ : ContDiffBump (0 : V) := ⟨1, 2, by norm_num, by norm_num⟩
+  let k : V → ℂ := 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ))
+  have hk : Integrable k := φ.integrable_fourierInv
+  have hk1 : ∫ x, k x = 1 := φ.integral_fourierInv
+  let δ (n : ℕ) : ℝ := (n + 1 : ℝ)⁻¹
+  have hδ (n : ℕ) : 0 < δ n := by dsimp [δ]; positivity
+  have hδlim : Tendsto δ atTop (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall hδ⟩
+    exact tendsto_inv_atTop_zero.comp
+      (tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop)
+  let ψ (n : ℕ) : V → ℂ := fun ξ ↦ (φ (δ n • ξ) : ℂ)
+  have hψ (n : ℕ) : Integrable (ψ n) := by
+    simpa only [ContDiffBump.lowPassSchwartz_apply, inv_one, one_smul] using
+      ((φ.lowPassSchwartz one_ne_zero).integrable.comp_smul (hδ n).ne')
+  let v (n : ℕ) : V → E := fun ξ ↦ ψ n ξ • 𝓕 f ξ
+  have hv (n : ℕ) : Integrable (v n) :=
+    (lsmul ℂ ℂ).integrable_of_bilin_of_bdd_right (∫ x, ‖f x‖)
+      (hψ n) hf.continuous_fourier.aestronglyMeasurable
+      (.of_forall fun ξ ↦ Real.norm_fourier_le_integral_norm f ξ)
+  let K (n : ℕ) : V → ℂ := fun x ↦ (δ n ^ finrank ℝ V)⁻¹ • k ((δ n)⁻¹ • x)
+  have hK (n : ℕ) : Integrable (K n) := hk.inv_pow_finrank_smul_comp_inv_smul (δ n)
+  have hψK (n : ℕ) : 𝓕⁻ (ψ n) = K n := by
+    ext x
+    simpa only [K, k, ψ, abs_of_pos (pow_pos (hδ n) _)] using
+      TauCeti.fourierInv_comp_smul (fun ξ : V ↦ (φ ξ : ℂ)) (δ n) x
+  have heq (n : ℕ) : 𝓕⁻ (v n) = K n ⋆[lsmul ℂ ℂ] f := by
+    rw [← hψK, ← convolution_flip]
+    exact (funext fun x ↦ Real.convolution_fourierInv_eq (lsmul ℂ ℂ).flip hf (hψ n) x).symm
+  refine ⟨v, fun n ↦ ⟨hv n, ?_, ?_⟩, ?_, ?_⟩
+  · rw [heq]
+    exact (hK n).integrable_convolution (lsmul ℂ ℂ) hf
+  · rw [heq]
+    exact (hK n).memLp_convolution (lsmul ℂ ℂ) hfp Fact.out
+  · simpa only [heq, hk1, one_smul, K, Function.comp_def] using
+      (TauCeti.tendsto_eLpNorm_convolution_comp_inv_smul_sub ENNReal.one_ne_top hk
+        (memLp_one_iff_integrable.mpr hf)).comp hδlim
+  · simpa only [heq, hk1, one_smul, K, Function.comp_def] using
+      (TauCeti.tendsto_eLpNorm_convolution_comp_inv_smul_sub hp hk hfp).comp hδlim
+
+/-- Schwartz data approximate integrable frequency data jointly in `L¹` and in the `Lᵖ` norm
+of their inverse Fourier transforms. -/
+theorem exists_schwartzMap_tendsto_eLpNorm_sub_and_fourierInv_sub [Fact (1 ≤ p)]
+    (hv : Integrable v) (hp : p ≠ (∞ : ℝ≥0∞)) (hvp : MemLp (𝓕⁻ v) p volume) :
+    ∃ s : ℕ → 𝓢(V, E),
+      Tendsto (fun n ↦ eLpNorm ((s n : V → E) - v) 1 volume) atTop (𝓝 0) ∧
+      Tendsto (fun n ↦ eLpNorm (𝓕⁻ (s n : V → E) - 𝓕⁻ v) p volume) atTop (𝓝 0) := by
+  have happrox (n : ℕ) : ∃ s : 𝓢(V, E),
+      eLpNorm (v - (s : V → E)) 1 volume +
+        eLpNorm (𝓕⁻ v - 𝓕⁻ (s : V → E)) p volume < (n + 1 : ℝ≥0∞)⁻¹ := by
+    obtain ⟨ψ, hd, hc, hψ⟩ :=
+      hv.exists_contDiff_hasCompactSupport_eLpNorm_sub_add_eLpNorm_fourierInv_sub_lt hp hvp
+        (ε := (n + 1 : ℝ≥0∞)⁻¹) (by simp)
+    refine ⟨hc.toSchwartzMap hd, ?_⟩
+    rw [funext (hc.toSchwartzMap_toFun hd)]
+    exact hψ
+  choose s hs using happrox
+  have hlim : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ≥0∞)⁻¹) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one] using
+      ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
+  have hfirst (n : ℕ) : eLpNorm ((s n : V → E) - v) 1 volume ≤ (n + 1 : ℝ≥0∞)⁻¹ := by
+    rw [eLpNorm_sub_comm]
+    calc eLpNorm (v - (s n : V → E)) 1 volume
+        ≤ eLpNorm (v - (s n : V → E)) 1 volume +
+          eLpNorm (𝓕⁻ v - 𝓕⁻ (s n : V → E)) p volume := le_self_add
+      _ ≤ (n + 1 : ℝ≥0∞)⁻¹ := (hs n).le
+  have hsecond (n : ℕ) : eLpNorm (𝓕⁻ (s n : V → E) - 𝓕⁻ v) p volume ≤
+      (n + 1 : ℝ≥0∞)⁻¹ := by
+    rw [eLpNorm_sub_comm]
+    calc eLpNorm (𝓕⁻ v - 𝓕⁻ (s n : V → E)) p volume
+        ≤ eLpNorm (v - (s n : V → E)) 1 volume +
+          eLpNorm (𝓕⁻ v - 𝓕⁻ (s n : V → E)) p volume := le_add_self
+      _ ≤ (n + 1 : ℝ≥0∞)⁻¹ := (hs n).le
+  exact ⟨s, tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+      (.of_forall fun _ ↦ zero_le) (.of_forall hfirst),
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+      (.of_forall fun _ ↦ zero_le) (.of_forall hsecond)⟩
 
 end MeasureTheory.Integrable

@@ -109,7 +109,10 @@ theorem mfderiv_unitSphereEquiv_extendSphereTangent
   rw [hfx] at h
   -- `TangentSpace` is a type alias indexed by the base point. After identifying
   -- the points, `erw` sees the common model space beneath these different indices.
-  erw [h, mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  erw [h, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
+  -- The two sides differ only by the identification `NormedSpace.fromTangentSpace`, the identity
+  -- of `F`.
   exact e.extendSphereTangent_apply_mfderiv v
 
 /-- An ambient linear isometry is the extension if and only if it sends the source point to

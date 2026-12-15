@@ -72,6 +72,8 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   smoothness statements, with at-point, on-set and global versions for the normalized process.
 * `LinearIsometry.map_gramSchmidt`, `LinearIsometry.map_gramSchmidtNormed` — a linear isometry
   maps the (normalized) Gram-Schmidt frame of a family to that of its image.
+* `InnerProductSpace.gramSchmidt_comp_orderIso` — reindexing a family along an order isomorphism
+  commutes with `gramSchmidt`.
 -/
 
 public section
@@ -153,6 +155,18 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
 attribute [local instance] IsWellOrder.toHasWellFounded
+
+/-- Reindexing a family along an order isomorphism commutes with Gram–Schmidt. -/
+@[simp]
+theorem gramSchmidt_comp_orderIso {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
+    (e : ι ≃o ι') (f : ι' → E) (i : ι) :
+    gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
+  induction i using WellFoundedLT.induction with
+  | ind i ih =>
+    simp only [gramSchmidt_def 𝕜 _ i, gramSchmidt_def 𝕜 _ (e i), Function.comp_apply]
+    congr 1
+    exact Finset.sum_equiv e.toEquiv (fun _ ↦ by simp) fun j hj ↦ by
+      rw [ih j (Finset.mem_Iio.mp hj), OrderIso.coe_toEquiv]
 
 /-- The Gram–Schmidt residual paired with its original input has squared norm. -/
 @[simp]
@@ -301,6 +315,29 @@ theorem ContinuousWithinAt.gramSchmidt (n : ι) (hv : ∀ i ≤ n, ContinuousWit
     exact ((hgi.inner (hv n le_rfl)).div (hnorm.pow 2) (pow_ne_zero 2 <| RCLike.ofReal_ne_zero.2 <|
       norm_ne_zero_iff.2 <| InnerProductSpace.gramSchmidt_ne_zero_coe i
         (hli.mono (Set.Iic_subset_Iio.2 hi)).linearIndependent)).smul hgi
+
+/-- The Gram-Schmidt residual at an index is continuous at a parameter where the inputs through
+that index are continuous and the strictly earlier inputs are linearly independent. -/
+theorem ContinuousAt.gramSchmidt (n : ι) (hv : ∀ i ≤ n, ContinuousAt (v i) x)
+    (hli : LinearIndepOn 𝕜 (fun i ↦ v i x) (Set.Iio n)) :
+    ContinuousAt (fun y ↦ InnerProductSpace.gramSchmidt 𝕜 (fun i ↦ v i y) n) x := by
+  simp only [← continuousWithinAt_univ] at hv ⊢
+  exact ContinuousWithinAt.gramSchmidt n hv hli
+
+/-- The Gram-Schmidt residual at an index is continuous on a set where the inputs through that
+index are continuous and the strictly earlier inputs are pointwise linearly independent. -/
+theorem ContinuousOn.gramSchmidt (n : ι) (hv : ∀ i ≤ n, ContinuousOn (v i) s)
+    (hli : ∀ y ∈ s, LinearIndepOn 𝕜 (fun i ↦ v i y) (Set.Iio n)) :
+    ContinuousOn (fun y ↦ InnerProductSpace.gramSchmidt 𝕜 (fun i ↦ v i y) n) s :=
+  fun y hy ↦ ContinuousWithinAt.gramSchmidt n (fun i hi ↦ hv i hi y hy) (hli y hy)
+
+/-- The Gram-Schmidt residual at an index is continuous when the inputs through that index are
+continuous and the strictly earlier inputs are pointwise linearly independent. -/
+theorem Continuous.gramSchmidt (n : ι) (hv : ∀ i ≤ n, Continuous (v i))
+    (hli : ∀ y, LinearIndepOn 𝕜 (fun i ↦ v i y) (Set.Iio n)) :
+    Continuous (fun y ↦ InnerProductSpace.gramSchmidt 𝕜 (fun i ↦ v i y) n) := by
+  simp only [← continuousOn_univ] at hv ⊢
+  exact ContinuousOn.gramSchmidt n hv (fun y _ ↦ hli y)
 
 /-- The normalized Gram-Schmidt process is continuous at every parameter where the input vectors
 up to and including the index are continuous and linearly independent. -/

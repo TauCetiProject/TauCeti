@@ -129,10 +129,11 @@ private def ideal : Ideal (Ambient R H G) :=
 variable {R H G}
 
 private lemma ideal_le_ker_iff {T : Type*} [Ring T] [Algebra R T] (g : Ambient R H G →ₐ[R] T) :
-    ideal R H G ≤ RingHom.ker g ↔ g.comp (comulLeft R H G) = g.comp (comulRight R H G) ∧
+    ideal R H G ≤ RingHom.ker (g : Ambient R H G →+* T) ↔
+      g.comp (comulLeft R H G) = g.comp (comulRight R H G) ∧
       g.comp (counitLeft R H G) = g.comp (counitRight R H G) := by
   simp only [ideal, Ideal.span_le, Set.union_subset_iff, Set.range_subset_iff,
-    SetLike.mem_coe, RingHom.mem_ker, map_sub, sub_eq_zero]
+    SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero]
   exact ⟨fun ⟨hc, he⟩ ↦ ⟨AlgHom.ext hc, AlgHom.ext he⟩,
     fun ⟨hc, he⟩ ↦ ⟨AlgHom.congr_fun hc, AlgHom.congr_fun he⟩⟩
 
@@ -147,7 +148,7 @@ private lemma ideal_fg [Algebra.FiniteType R H] : (ideal R H G).FG := by
     ((Finset.finite_toSet _).image _).union ((Finset.finite_toSet _).image _)
   suffices ideal R H G = J by rw [this]; exact hfg
   apply le_antisymm
-  · have h : ideal R H G ≤ RingHom.ker (Ideal.Quotient.mkₐ R J) := by
+  · have h : ideal R H G ≤ RingHom.ker (Ideal.Quotient.mkₐ R J : Ambient R H G →+* _ ⧸ J) := by
       apply (ideal_le_ker_iff _).2
       constructor
       · apply AlgHom.ext_of_adjoin_eq_top (out (R := R) (A := Ambient₂ R H G)).choose_spec
@@ -162,7 +163,7 @@ private lemma ideal_fg [Algebra.FiniteType R H] : (ideal R H G).FG := by
         apply sub_eq_zero.mp
         rw [← map_sub, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
         exact Ideal.subset_span (Or.inr ⟨x, hx, rfl⟩)
-    rwa [AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] at h
+    rwa [Ideal.Quotient.mkₐ_ker] at h
   · apply Ideal.span_le.2
     rintro _ (⟨x, _, rfl⟩ | ⟨x, _, rfl⟩)
     · exact Ideal.subset_span (Or.inl ⟨x, rfl⟩)
@@ -215,7 +216,7 @@ private lemma comp_counitRight (g : Ambient R H G →ₐ[R] T) :
 
 -- `g` kills the ideal exactly when the homomorphism it classifies is a bialgebra homomorphism.
 private lemma ideal_le_ker_iff_toAlgHom (g : Ambient R H G →ₐ[R] T) :
-    ideal R H G ≤ RingHom.ker g ↔
+    ideal R H G ≤ RingHom.ker (g : Ambient R H G →+* T) ↔
       (_root_.Bialgebra.counitAlgHom T (T ⊗[R] G)).comp (toAlgHom g) =
           _root_.Bialgebra.counitAlgHom T (T ⊗[R] H) ∧
         (map (toAlgHom g) (toAlgHom g)).comp (_root_.Bialgebra.comulAlgHom T (T ⊗[R] H)) =
@@ -242,7 +243,7 @@ private def quotEquiv : (Rep R H G →ₐ[R] T) ≃ (T ⊗[R] H →ₐc[T] T ⊗
   toFun g :=
     have hg := (ideal_le_ker_iff_toAlgHom (g.comp (Ideal.Quotient.mkₐ R (ideal R H G)))).1
       fun x hx ↦ by
-        rw [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+        rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
           Ideal.Quotient.eq_zero_iff_mem.2 hx, map_zero]
     BialgHom.ofAlgHom (toAlgHom (g.comp (Ideal.Quotient.mkₐ R (ideal R H G)))) hg.1 hg.2
   invFun F := Ideal.Quotient.liftₐ (ideal R H G)

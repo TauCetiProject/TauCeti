@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Normed.Ring.StableSequence
-import TauCeti.Analysis.InnerProductSpace.Coercive
 
 /-!
 # The spectral condition number of a matrix
@@ -24,18 +23,13 @@ The identity needs no invertibility hypothesis. At a singular matrix both sides 
 condition number of a non-unit is `0`, and so is the least singular value. For the empty matrix
 both sides are `0` as well.
 
-A real square matrix whose quadratic form is bounded below by `c ‖ξ‖²`, `c > 0`, has an inverse
-of `ℓ²` operator norm at most `c⁻¹`, whether or not it is symmetric
-(`Matrix.l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec`).
-
 ## Main results
 
 * `Matrix.l2_opNorm_inv_eq_inv_minimalStretch`: the `ℓ²` operator norm of the inverse is the
   reciprocal of the least singular value, `‖A⁻¹‖ = ℓ(A)⁻¹`, for every square matrix.
 * `Matrix.conditionNumber_eq_singularValues_div`: `κ(A) = σ₀ / σ_(N-1)`.
-* `Matrix.l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec`: a real matrix with
-  `c ‖ξ‖² ≤ ξ ⬝ᵥ (A *ᵥ ξ)` for all `ξ`, and `c > 0`, has `‖A⁻¹‖ ≤ c⁻¹`; no symmetry of `A` is
-  assumed.
+* `Matrix.l2_opNorm_inv_le_inv_of_forall_mul_norm_le`: a matrix with `c ‖v‖ ≤ ‖A v‖` for all
+  `v`, `c > 0`, has `‖A⁻¹‖ ≤ c⁻¹`.
 
 ## References
 
@@ -90,17 +84,14 @@ theorem conditionNumber_eq_singularValues_div (A : Matrix n n 𝕜) :
     l2_opNorm_inv_eq_inv_minimalStretch, LinearMap.minimalStretch_def, finrank_euclideanSpace,
     div_eq_mul_inv]
 
-omit [RCLike 𝕜] in
-/-- A real square matrix whose quadratic form is bounded below, `c ‖ξ‖² ≤ ξ ⬝ᵥ (A *ᵥ ξ)` with
-`c > 0`, has an inverse of `ℓ²` operator norm at most `c⁻¹`. No symmetry of `A` is required. -/
-theorem l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec {A : Matrix n n ℝ} {c : ℝ} (hc : 0 < c)
-    (hA : ∀ ξ : EuclideanSpace ℝ n, c * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A *ᵥ ξ)) : ‖A⁻¹‖ ≤ c⁻¹ := by
+/-- A square matrix that stretches every vector by at least `c > 0` has an inverse of Euclidean
+operator norm at most `c⁻¹`. -/
+theorem l2_opNorm_inv_le_inv_of_forall_mul_norm_le (A : Matrix n n 𝕜) {c : ℝ} (hc : 0 < c)
+    (h : ∀ v : EuclideanSpace 𝕜 n, c * ‖v‖ ≤ ‖A.toEuclideanLin v‖) : ‖A⁻¹‖ ≤ c⁻¹ := by
   rw [l2_opNorm_inv_eq_inv_minimalStretch]
   rcases isEmpty_or_nonempty n with hn | hn
-  · simp [LinearMap.minimalStretch_of_subsingleton, hc.le]
-  refine inv_anti₀ hc ((LinearMap.le_minimalStretch_iff _).mpr fun ξ ↦ ?_)
-  exact (toEuclideanLin A).toContinuousLinearMap.mul_norm_le_norm_apply_of_coercive
-    (fun z ↦ by simpa [real_inner_comm] using
-      (hA z).trans_eq (inner_toEuclideanLin_toLp_eq_dotProduct_mulVec A z.ofLp).symm) ξ
+  · rw [A.toEuclideanLin.minimalStretch_of_subsingleton, _root_.inv_zero]
+    exact inv_nonneg.2 hc.le
+  · exact inv_anti₀ hc ((A.toEuclideanLin.le_minimalStretch_iff).2 h)
 
 end Matrix

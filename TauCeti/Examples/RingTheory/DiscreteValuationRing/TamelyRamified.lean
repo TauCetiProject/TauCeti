@@ -75,7 +75,8 @@ private theorem eq_ker_of_omega_sub_mem {A : Type*} [CommRing A] [IsLocalRing A]
     (φ : QuadraticAlgebra A (-1) 0 →ₐ[A] ResidueField A)
     (hφ : φ QuadraticAlgebra.omega = residue A c)
     (M : Ideal (QuadraticAlgebra A (-1) 0)) [M.IsMaximal]
-    (hM : QuadraticAlgebra.omega - algebraMap A _ c ∈ M) : M = RingHom.ker φ := by
+    (hM : QuadraticAlgebra.omega - algebraMap A _ c ∈ M) :
+    M = RingHom.ker (φ : QuadraticAlgebra A (-1) 0 →+* ResidueField A) := by
   refine (φ.ker_isMaximal_residueField.eq_of_le (Ideal.IsMaximal.ne_top ‹_›)
     fun z hz ↦ ?_).symm
   -- Write `z = (re z + c im z) + im z (x - c)`; the first term lies in `𝔪_A`, which `M` contains.
@@ -107,11 +108,15 @@ private theorem ncard_setOf_isMaximal_quadraticAlgebra {A : Type*} [CommRing A] 
   have hφ : φ QuadraticAlgebra.omega = residue A c := by simp [φ]
   have hφ' : φ' QuadraticAlgebra.omega = residue A (-c) := by simp [φ']
   rw [Set.ncard_eq_two]
-  refine ⟨RingHom.ker φ, RingHom.ker φ', fun h ↦ ?_, Set.ext fun M ↦ ⟨fun hM ↦ ?_, ?_⟩⟩
+  refine ⟨RingHom.ker (φ : QuadraticAlgebra A (-1) 0 →+* ResidueField A),
+    RingHom.ker (φ' : QuadraticAlgebra A (-1) 0 →+* ResidueField A), fun h ↦ ?_,
+    Set.ext fun M ↦ ⟨fun hM ↦ ?_, ?_⟩⟩
   · -- `x - c` lies in the first kernel but not in the second, as `2c` is a unit.
-    have hx : QuadraticAlgebra.omega - algebraMap A _ c ∈ RingHom.ker φ := by
+    have hx : QuadraticAlgebra.omega - algebraMap A _ c ∈
+        RingHom.ker (φ : QuadraticAlgebra A (-1) 0 →+* ResidueField A) := by
       simp [apply_eq_residue φ hφ]
-    rw [h, RingHom.mem_ker, apply_eq_residue φ' hφ', residue_eq_zero_iff] at hx
+    rw [h, RingHom.mem_ker, RingHom.coe_coe, apply_eq_residue φ' hφ',
+      residue_eq_zero_iff] at hx
     refine (mem_maximalIdeal _).mp ?_ h2c
     rw [show 2 * c = -(-c + -c) by ring]
     exact neg_mem (by simpa using hx)
@@ -196,16 +201,17 @@ theorem test_gaussian_two (hv : (2 : ℤ) ∈ v.asIdeal) {i : L} (hi : i ^ 2 = -
   have : Algebra.IsIntegral A B :=
     have := Algebra.finite_adjoin_simple_of_isIntegral (R := A) (x := 1 + i) ⟨f, hmo, hroot⟩
     inferInstance
-  have : IsFractionRing B L := by
-    refine TauCeti.IntermediateField.isFractionRing_algebra_adjoin_of_adjoin_eq_top (K := ℚ) ?_
+  have hgen' : ℚ⟮1 + i⟯ = ⊤ := by
     rw [eq_top_iff, ← hgen, adjoin_simple_le_iff]
     simpa using sub_mem (mem_adjoin_simple_self ℚ (1 + i)) (one_mem ℚ⟮1 + i⟯)
+  have : IsFractionRing B L :=
+    TauCeti.IntermediateField.isFractionRing_algebra_adjoin_of_adjoin_eq_top hgen'
   have he (P : Ideal B) [P.IsMaximal] : P.ramificationIdx A = 2 :=
     hdeg ▸ hf.ramificationIdx_eq_natDegree hx hadj P
   refine ⟨inferInstance, inferInstance, he, fun h ↦ ?_⟩
-  -- The ramification index `2` is the uniformizer of `A`, so it vanishes in the residue field.
-  have := ((Algebra.isTamelyRamifiedWRT_iff_of_isIntegralClosure B).mp h (maximalIdeal B)).2
-  rw [he, ← map_natCast (Ideal.Quotient.mk _), Nat.cast_ofNat,
+  -- The degree `2` is the uniformizer of `A`, so it vanishes in the residue field.
+  have := (hf.isTamelyRamifiedWRT_iff hroot hgen').mp h
+  rw [hdeg, ← map_natCast (Ideal.Quotient.mk _), Nat.cast_ofNat,
     Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_maximalIdeal _).mpr h2.not_isUnit)] at this
   exact not_isUnit_zero this
 

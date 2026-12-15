@@ -91,7 +91,7 @@ private theorem mem_coeffConjSubfield {σ : ℂ →+* ℂ}
     F ∈ coeffConjSubfield σ ↔
       ∃ G, laurentQExpansion (cuspDatumInftyGamma N) G =
         HahnSeries.mapRingHom σ (laurentQExpansion (cuspDatumInftyGamma N) F) := by
-  simp [coeffConjSubfield, RingHom.mem_fieldRange]
+  simp [coeffConjSubfield]
 
 /-- **Conjugate expansions are expansions.** For every ring endomorphism `σ` of `ℂ` and every
 meromorphic function `F` on `X(N)`, applying `σ` to the coefficients of the Laurent expansion of
@@ -278,7 +278,7 @@ theorem modularFunctionCoeffAction_unop_modularFunctionActionZMod {σ : ℂ ≃+
   have h : φ.eqLocusField ψ = ⊤ := by
     refine subfield_eq_top_of_frickeMeromorphicFunction_mem (fun c ↦ ?_) ?_ fun a _ ↦ ?_ <;>
       simp only [RingHom.mem_eqLocusField, φ, ψ, RingHom.coe_comp, Function.comp_apply,
-        RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+        RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
     · simp
     · simp
     · rw [unop_modularFunctionActionZMod_frickeMeromorphicFunction,

@@ -262,6 +262,11 @@ theorem sq_norm_sectionValue (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) 
   simp only [mul_re, mul_im, add_re, add_im, ofReal_re, ofReal_im, I_re, I_im, re_ofNat, im_ofNat]
   ring
 
+/-- The squared modulus `|α|² = 4 (p² + q²)` of the section, as `Complex.normSq`. -/
+theorem normSq_sectionValue (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    normSq (sectionValue x z) = 4 * (x z 2 ^ 2 + x z 3 ^ 2) := by
+  rw [normSq_eq_norm_sq, sq_norm_sectionValue]
+
 /-- A lower bound `c² < 4 (p² + q²)` on the squared modulus of the section in the real field
 coordinates bounds its modulus: `c < |α|`. -/
 theorem lt_norm_sectionValue_of_sq_lt {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ} {c : ℝ}
@@ -1046,20 +1051,34 @@ theorem gaugeDirection_sub (x : ℂ → EuclideanSpace ℝ (Fin 4)) {f g : ℂ �
   ext i
   fin_cases i <;> simp [fderiv_sub hf hg] <;> ring
 
-/-- The infinitesimal gauge action of a `C^(n+1)` phase at a `Cⁿ` field is `Cⁿ`. -/
-theorem contDiff_gaugeDirection {x : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
-    {n : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hf : ContDiff ℝ (n + 1) f) :
-    ContDiff ℝ n (gaugeDirection x f) := by
-  have hdf (v : ℂ) : ContDiff ℝ n fun z ↦ fderiv ℝ f z v :=
-    (hf.fderiv_right le_rfl).clm_apply contDiff_const
-  have hf' : ContDiff ℝ n f := hf.of_le le_self_add
-  have hx' (i : Fin 4) : ContDiff ℝ n fun z ↦ x z i := contDiff_euclidean.1 hx i
+/-- The infinitesimal gauge actions of phases depending on a parameter, `C^(n+1)` jointly in the
+parameter and the point, at fields `Cⁿ` jointly in the parameter and the point, are `Cⁿ` jointly
+in the parameter and the point. -/
+theorem contDiff_parametric_gaugeDirection {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {n : WithTop ℕ∞} {x : P → ℂ → EuclideanSpace ℝ (Fin 4)} {f : P → ℂ → ℝ}
+    (hx : ContDiff ℝ n fun p : P × ℂ ↦ x p.1 p.2)
+    (hf : ContDiff ℝ (n + 1) fun p : P × ℂ ↦ f p.1 p.2) :
+    ContDiff ℝ n fun p : P × ℂ ↦ gaugeDirection (x p.1) (f p.1) p.2 := by
+  have hdf (v : ℂ) : ContDiff ℝ n fun p : P × ℂ ↦ fderiv ℝ (f p.1) p.2 v :=
+    ((ContDiff.fderiv (f := fun (p : P × ℂ) (z : ℂ) ↦ f p.1 z)
+      (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd le_rfl)).clm_apply
+      contDiff_const
+  have hf' : ContDiff ℝ n fun p : P × ℂ ↦ f p.1 p.2 := hf.of_le le_self_add
+  have hx' (i : Fin 4) : ContDiff ℝ n fun p : P × ℂ ↦ x p.1 p.2 i := contDiff_euclidean.1 hx i
   refine contDiff_euclidean.2 fun i ↦ ?_
   fin_cases i
   · simpa using (hdf 1).neg
   · simpa using (hdf I).neg
   · simpa using (hf'.mul (hx' 3)).neg
   · simpa using hf'.mul (hx' 2)
+
+/-- The infinitesimal gauge action of a `C^(n+1)` phase at a `Cⁿ` field is `Cⁿ`. -/
+theorem contDiff_gaugeDirection {x : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
+    {n : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hf : ContDiff ℝ (n + 1) f) :
+    ContDiff ℝ n (gaugeDirection x f) :=
+  (contDiff_parametric_gaugeDirection (P := Unit) (x := fun _ ↦ x) (f := fun _ ↦ f)
+    (hx.comp contDiff_snd) (hf.comp contDiff_snd)).comp
+    ((contDiff_const (c := ())).prodMk contDiff_id)
 
 /-- The zero phase has zero infinitesimal gauge action. -/
 @[simp]
@@ -1091,6 +1110,28 @@ theorem exists_norm_iteratedFDeriv_vacuumField_apply_le (i : Fin 4) (n : ℕ) :
     ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ vacuumField z i) z‖ ≤ C := by
   rw [vacuumField_eq_const]
   exact ⟨_, norm_iteratedFDeriv_const_le n (vacuumField 0 i)⟩
+
+/-- The section `α = 2 (p + i q)` of the vacuum has modulus one at infinity: `4 (p² + q²) = 1` at
+`(p, q) = (1/2, 0)`. -/
+theorem tendsto_normSq_vacuumField :
+    Tendsto (fun z ↦ 4 * (vacuumField z 2 ^ 2 + vacuumField z 3 ^ 2)) (cocompact ℂ) (𝓝 1) := by
+  have h (z : ℂ) : 4 * (vacuumField z 2 ^ 2 + vacuumField z 3 ^ 2) = 1 := by
+    simp [vacuumField_apply]
+    norm_num
+  simp_rw [h]
+  exact tendsto_const_nhds
+
+/-- The covariant derivative of the section of the vacuum vanishes. -/
+@[simp]
+theorem covariantDerivative_vacuumField (z v : ℂ) : covariantDerivative vacuumField z v = 0 := by
+  have hs : sectionValue vacuumField = fun _ ↦ 1 := funext sectionValue_vacuumField
+  simp [covariantDerivative_apply, hs, vacuumField_apply]
+
+/-- The covariant derivative of the section of the vacuum vanishes at infinity. -/
+theorem tendsto_covariantDerivative_vacuumField :
+    Tendsto (fun z ↦ covariantDerivative vacuumField z 1) (cocompact ℂ) (𝓝 0) := by
+  simp_rw [covariantDerivative_vacuumField]
+  exact tendsto_const_nhds
 
 /-- The zero phase acts as the identity. -/
 @[simp]

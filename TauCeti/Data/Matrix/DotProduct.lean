@@ -10,8 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
@@ -58,6 +60,8 @@ linearly ordered commutative ring yields the entrywise bound
   bilinear form over a non-unital ring is its sum over ordered off-diagonal pairs.
 * `Matrix.dotProduct_self_nonneg`: over a linearly ordered semiring satisfying `ExistsAddOfLE`,
   `v ⬝ᵥ v` is nonnegative.
+* `Matrix.dotProduct_self_eq_sum_sq`: `v ⬝ᵥ v = ∑ i, v i ^ 2`, and
+  `Matrix.dotProduct_self_pos_iff`: over a linearly ordered ring, `0 < v ⬝ᵥ v ↔ v ≠ 0`.
 * `Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self`: Cauchy–Schwarz for `⬝ᵥ` over a
   linearly ordered commutative semiring satisfying `ExistsAddOfLE`.
 * `Matrix.dotProduct_self_mulVec_le`, `Matrix.dotProduct_self_mulVec_le_of_abs_le`: Frobenius
@@ -65,6 +69,8 @@ linearly ordered commutative ring yields the entrywise bound
   linearly ordered commutative ring) bounds on `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ)`.
 * `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
   trace of `vecMulVec v w * M`.
+* `Matrix.add_dotProduct_mulVec_add`: the quadratic form of a square matrix at `w + d`, expanded
+  in `d`.
 * `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
   domination of its matrix and the entrywise absolute values of its arguments.
 * `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
@@ -79,9 +85,6 @@ linearly ordered commutative ring yields the entrywise bound
   is the cardinality of the intersection of their finsets.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
-* `Matrix.exists_eq_mul_of_subsingleton_left`,
-  `Matrix.exists_eq_mul_of_subsingleton_right`: when one factor of `m × n` is a
-  subsingleton, every vector on `m × n` is a product vector.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -95,6 +98,10 @@ linearly ordered commutative ring yields the entrywise bound
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
   of total weight `1`, the `p`-average of the differences `v i - c` is `p ⬝ᵥ v - c`, and that of
   the differences `c - v i` is `c - p ⬝ᵥ v`.
+* `TauCeti.sum_mul_dotProduct_sub_eq`, `TauCeti.sum_mul_dotProduct_sub_sum_smul_le`: for weights
+  `p` of total weight `1`, the second moment `∑_j p_j ‖y_j - a‖²` of points about `a` is the
+  variance about the mean `∑_j p_j y_j` plus the squared distance of the mean from `a`, hence at
+  least the variance.
 * `TauCeti.dotProduct_ite_eq_zero_of_single_weight`: if a coefficient vector of a single weight
   pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
@@ -139,6 +146,14 @@ rank-one matrix `vecMulVec v w` times `M`. -/
 theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v : n → R)
     (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
   rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
+
+/-- The quadratic form `v ↦ v ⬝ᵥ K *ᵥ v` at `w + d`, expanded in `d`. -/
+theorem add_dotProduct_mulVec_add {R : Type*} [CommSemiring R] (K : Matrix n n R)
+    (w d : n → R) :
+    (w + d) ⬝ᵥ K *ᵥ (w + d) = w ⬝ᵥ K *ᵥ w + d ⬝ᵥ (K + Kᵀ) *ᵥ w + d ⬝ᵥ K *ᵥ d := by
+  have hsym : w ⬝ᵥ K *ᵥ d = d ⬝ᵥ Kᵀ *ᵥ w := (dotProduct_transpose_mulVec K d w).symm
+  simp only [mulVec_add, add_mulVec, add_dotProduct, dotProduct_add, hsym]
+  ring
 
 /-- Entrywise domination of `|A i j|` by `B i j` bounds the absolute value of the bilinear form
 of `A` by the bilinear form of `B` on the entrywise absolute values of its arguments. -/
@@ -197,28 +212,6 @@ theorem mul_dotProduct_mul {R : Type*} [CommSemiring R] (a c : m → R) (b d : n
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
 
 omit [Fintype m] [Fintype n] in
-/-- With a subsingleton first factor, every vector `ξ : m × n → R` is a product vector
-`fun p ↦ a p.1 * b p.2`, that is a flattened rank-one matrix. -/
-theorem exists_eq_mul_of_subsingleton_left {R : Type*} [MulZeroOneClass R]
-    [Subsingleton m] (ξ : m × n → R) : ∃ (a : m → R) (b : n → R), ξ = fun p ↦ a p.1 * b p.2 := by
-  rcases isEmpty_or_nonempty m with hm | hm
-  · exact ⟨0, 0, funext fun p ↦ isEmptyElim p.1⟩
-  · obtain ⟨i₀⟩ := hm
-    refine ⟨1, fun j ↦ ξ (i₀, j), funext fun p ↦ ?_⟩
-    rw [Pi.one_apply, one_mul, ← Subsingleton.elim p.1 i₀]
-
-omit [Fintype m] [Fintype n] in
-/-- With a subsingleton second factor, every vector `ξ : m × n → R` is a product vector
-`fun p ↦ a p.1 * b p.2`, that is a flattened rank-one matrix. -/
-theorem exists_eq_mul_of_subsingleton_right {R : Type*} [MulZeroOneClass R]
-    [Subsingleton n] (ξ : m × n → R) : ∃ (a : m → R) (b : n → R), ξ = fun p ↦ a p.1 * b p.2 := by
-  rcases isEmpty_or_nonempty n with hn | hn
-  · exact ⟨0, 0, funext fun p ↦ isEmptyElim p.2⟩
-  · obtain ⟨j₀⟩ := hn
-    refine ⟨fun i ↦ ξ (i, j₀), 1, funext fun p ↦ ?_⟩
-    rw [Pi.one_apply, mul_one, ← Subsingleton.elim p.2 j₀]
-
-omit [Fintype m] [Fintype n] in
 /-- **Relabelling the indices preserves the matrix pairing**: for relabellings `e₁ : I₁ ≃ J₁` and
 `e₂ : I₂ ≃ J₂` of the rows and columns of `M`, the vectors `u ∘ e₁.symm` and `v ∘ e₂.symm` pair
 under `M.reindex e₁ e₂` as `u` and `v` do under `M`. -/
@@ -270,6 +263,19 @@ of squares, is nonnegative. -/
 theorem dotProduct_self_nonneg {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
     [ExistsAddOfLE R] (v : n → R) : 0 ≤ v ⬝ᵥ v :=
   Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+
+omit [Fintype m] in
+/-- The dot product `v ⬝ᵥ v` is the sum of the squares of the entries of `v`. -/
+theorem dotProduct_self_eq_sum_sq {R : Type*} [Semiring R] (v : n → R) :
+    v ⬝ᵥ v = ∑ i, v i ^ 2 := by
+  simp only [dotProduct, sq]
+
+omit [Fintype m] in
+/-- Over a linearly ordered ring, `v ⬝ᵥ v` is positive exactly when `v` is nonzero. -/
+@[simp]
+theorem dotProduct_self_pos_iff {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {v : n → R} : 0 < v ⬝ᵥ v ↔ v ≠ 0 :=
+  (dotProduct_self_nonneg v).lt_iff_ne'.trans dotProduct_self_eq_zero.not
 
 omit [Fintype m] in
 /-- **Cauchy–Schwarz** for the dot product over a linearly ordered commutative semiring satisfying
@@ -383,6 +389,20 @@ theorem const_dotProduct {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R]
     (v : n → R) : ((fun _ => t) ⬝ᵥ v) = t * ∑ i, v i := by
   simp [dotProduct, Finset.mul_sum]
 
+/-- A vector is orthogonal to all vectors summing to `0` if and only if it is constant (all entries
+equal `w i₀`). -/
+theorem forall_dotProduct_eq_zero_of_sum_eq_zero_iff {ι R : Type*} [Fintype ι]
+    [NonAssocRing R] {w : ι → R} (i₀ : ι) :
+    (∀ d : ι → R, ∑ i, d i = 0 → d ⬝ᵥ w = 0) ↔ ∀ i, w i = w i₀ := by
+  classical
+  constructor
+  · intro h i
+    have := h (Pi.single i 1 - Pi.single i₀ 1) (by simp [Finset.sum_sub_distrib])
+    simpa [sub_dotProduct, sub_eq_zero] using this
+  · intro h d hd
+    simp only [dotProduct, h _]
+    rw [← Finset.sum_mul, hd, zero_mul]
+
 /-- A nonnegative vector `y` pairs with `v` to at least the least entry of `v` times the sum of the
 entries of `y`. -/
 theorem inf'_mul_sum_le_dotProduct {n R : Type*} [Fintype n] [Nonempty n] [Semiring R]
@@ -403,6 +423,37 @@ theorem sum_mul_sub_eq_dotProduct_sub {ι R : Type*} [Fintype ι] [NonAssocRing 
 theorem sum_mul_sub_eq_sub_dotProduct {ι R : Type*} [Fintype ι] [NonAssocRing R] {p : ι → R}
     (hp : ∑ i, p i = 1) (v : ι → R) (c : R) : ∑ i, p i * (c - v i) = c - p ⬝ᵥ v := by
   simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hp, dotProduct]
+
+/-- **Second moment about a point.** For weights `p` summing to `1` and the mean
+`μ = ∑_j p_j y_j`, the second moment `∑_j p_j ‖y_j - a‖²` about a point `a` is the second moment
+about the mean plus `‖μ - a‖²`, with squared lengths written as dot products. This is
+`Finset.sum_mul_sub_sq_eq` summed over the coordinates. -/
+theorem sum_mul_dotProduct_sub_eq {ι k R : Type*} [Fintype ι] [Fintype k] [CommRing R]
+    (p : ι → R) (y : ι → k → R) (hp : ∑ j, p j = 1) (a : k → R) :
+    ∑ j, p j * ((y j - a) ⬝ᵥ (y j - a)) =
+      ∑ j, p j * ((y j - ∑ l, p l • y l) ⬝ᵥ (y j - ∑ l, p l • y l)) +
+        (∑ l, p l • y l - a) ⬝ᵥ (∑ l, p l • y l - a) := by
+  have hμ (r : k) : (∑ l, p l • y l) r = ∑ l, p l * y l r := by simp [Finset.sum_apply]
+  -- Swapping the sums over points and coordinates writes a second moment coordinatewise.
+  have hswap (b : k → R) :
+      ∑ j, p j * ((y j - b) ⬝ᵥ (y j - b)) = ∑ r, ∑ j, p j * (b r - y j r) ^ 2 := by
+    simp only [dotProduct, Pi.sub_apply, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  rw [hswap, hswap, dotProduct, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [Finset.sum_mul_sub_sq_eq Finset.univ hp (a r) (fun j ↦ y j r), Pi.sub_apply, hμ]
+  ring
+
+/-- **The variance is the least second moment.** For weights `p` summing to `1`, the second moment
+about the mean `μ = ∑_j p_j y_j` is at most the second moment about any point `a`. -/
+theorem sum_mul_dotProduct_sub_sum_smul_le {ι k R : Type*} [Fintype ι] [Fintype k] [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] (p : ι → R) (y : ι → k → R) (hp : ∑ j, p j = 1)
+    (a : k → R) :
+    ∑ j, p j * ((y j - ∑ l, p l • y l) ⬝ᵥ (y j - ∑ l, p l • y l)) ≤
+      ∑ j, p j * ((y j - a) ⬝ᵥ (y j - a)) := by
+  rw [sum_mul_dotProduct_sub_eq p y hp a]
+  exact le_add_of_nonneg_right (Fintype.sum_nonneg fun i ↦ mul_self_nonneg _)
 
 /-- Let `a` be a coefficient vector of a single weight `w` (`a d = 0` unless `u d = w`). If the
 combination of the `y d` with coefficients `a` vanishes, then so does its part of every weight

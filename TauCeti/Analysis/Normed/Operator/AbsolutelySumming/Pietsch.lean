@@ -203,8 +203,8 @@ private theorem exists_separating_functional (hp : p ≠ ∞) {T : E →L[𝕜] 
   let Φ : (E →₀ ℝ) →ₗ[ℝ] C(dualBall 𝕜 E, ℝ) := Finsupp.linearCombination ℝ g
   have hΦ (w : E →₀ ℝ) (f : dualBall 𝕜 E) : Φ w f = ∑ x ∈ w.support,
       w x * (‖T x‖ ^ p.toReal - C ^ p.toReal * ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal) := by
-    simp only [Φ, g, Finsupp.linearCombination_apply, Finsupp.sum, ContinuousMap.coe_sum,
-      ContinuousMap.coe_smul, ContinuousMap.coe_sub, ContinuousMap.coe_one, Finset.sum_apply,
+    simp only [Φ, g, Finsupp.linearCombination_apply, Finsupp.sum, FunLike.coe_sum,
+      FunLike.coe_smul, FunLike.coe_sub, FunLike.coe_one, Finset.sum_apply,
       Pi.smul_apply, Pi.sub_apply, Pi.one_apply, smul_eq_mul, mul_one, WeakDual.evalRpow_apply]
   -- The convex cone of nonnegative combinations of the `g x`.
   let Q : Set C(dualBall 𝕜 E, ℝ) := Φ '' Set.Ici 0

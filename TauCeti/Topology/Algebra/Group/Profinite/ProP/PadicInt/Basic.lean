@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Product
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.Padics.Module
 import Mathlib.Topology.Separation.Connected
 
 /-!
@@ -46,7 +47,11 @@ scalar multiplication by `l`, that is coordinatewise multiplication by `l`.
   `TauCeti.exists_padicIntLevel_le`: it consists of the multiples of `p ^ m`, has index `p ^ m`,
   and every open subgroup contains some level.
 * `TauCeti.padicIntLevelEquiv`: multiplication by `p ^ m`, as a topological isomorphism of
-  `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`.
+  `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`, whose inverse divides by `p ^ m`
+  (`TauCeti.toAdd_symm_padicIntLevelEquiv`).
+* `Subgroup.exists_eq_padicIntLevel_of_isClosed`: every nontrivial closed subgroup of
+  `Multiplicative ℤ_[p]` is a level. Closed additive subgroups are `ℤ_[p]`-submodules, and
+  Mathlib's classification of ideals of `ℤ_[p]` therefore applies.
 * `TauCeti.isProP_multiplicative_padicInt`: `Multiplicative ℤ_[p]` is pro-`p`.
 * `TauCeti.profiniteOrder_multiplicative_padicInt`: its supernatural order is `p ^ ∞`.
 * `TauCeti.topologicallyGenerates_ofAdd_one_padicInt`: the element `1` topologically
@@ -177,7 +182,43 @@ theorem coe_padicIntLevelEquiv_apply (t : Multiplicative ℤ_[p]) :
   -- unfolding instances.
   congrArg Subtype.val (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) t)
 
+/-- The inverse of `padicIntLevelEquiv` divides by `p ^ m`: the preimage of an element of the level
+`p ^ m ℤ_p`, multiplied by `p ^ m`, is the original level element. -/
+theorem toAdd_symm_padicIntLevelEquiv (y : padicIntLevel p m) :
+    ((padicIntLevelEquiv p m).symm y).toAdd * (p : ℤ_[p]) ^ m =
+      ((y : Multiplicative ℤ_[p])).toAdd := by
+  have h := congrArg Multiplicative.toAdd
+    (coe_padicIntLevelEquiv_apply p m ((padicIntLevelEquiv p m).symm y))
+  rw [ContinuousMulEquiv.apply_symm_apply] at h
+  simp only [toAdd_pow, nsmul_eq_mul, Nat.cast_pow] at h
+  rw [h, mul_comm]
+
 end Level
+
+/-- Every nontrivial closed subgroup of the additive group of `ℤ_[p]`, written
+multiplicatively, is a level `pⁿ ℤ_[p]`. -/
+theorem _root_.Subgroup.exists_eq_padicIntLevel_of_isClosed {p : ℕ} [Fact p.Prime]
+    (H : Subgroup (Multiplicative ℤ_[p]))
+    (hH : IsClosed (H : Set (Multiplicative ℤ_[p]))) (hne : H ≠ ⊥) :
+    ∃ n : ℕ, H = (padicIntLevel p n).toSubgroup := by
+  let A : ClosedAddSubgroup ℤ_[p] :=
+    ⟨H.toAddSubgroup', hH.preimage continuous_ofAdd⟩
+  let I : Ideal ℤ_[p] := (A.toPadicIntSubmodule p).toSubmodule
+  have hmem (x : ℤ_[p]) : x ∈ I ↔ Multiplicative.ofAdd x ∈ H :=
+    (A.mem_toPadicIntSubmodule p).trans (H.mem_toAddSubgroup' x)
+  have hI : I ≠ ⊥ := by
+    intro hi
+    apply hne
+    ext x
+    have hx : x.toAdd ∈ I ↔ x.toAdd = 0 := by rw [hi]; simp
+    rw [hmem] at hx
+    simpa using hx
+  obtain ⟨n, hn⟩ := PadicInt.ideal_eq_span_pow_p hI
+  refine ⟨n, Subgroup.ext fun x ↦ ?_⟩
+  calc
+    x ∈ H ↔ x.toAdd ∈ I := by simpa using (hmem x.toAdd).symm
+    _ ↔ (p : ℤ_[p]) ^ n ∣ x.toAdd := by rw [hn, Ideal.mem_span_singleton]
+    _ ↔ x ∈ (padicIntLevel p n).toSubgroup := (mem_padicIntLevel_iff p n).symm
 
 /-- The additive group of the `p`-adic integers, written multiplicatively, is pro-`p`: every open
 normal subgroup contains a level `p ^ m ℤ_p`, whose quotient is `ℤ ⧸ p ^ m`. -/
