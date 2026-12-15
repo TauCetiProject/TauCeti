@@ -69,8 +69,8 @@ class IsCell (p : ℕ) [Fact p.Prime] (V : Type*) [CommRing V] : Prop
 
 namespace IsCell
 
-/-- A cell is a test ring. The prime is not determined by the ring, so this is a theorem
-rather than an instance. -/
+/-- A cell is a test ring. This is a theorem because the target `IsTestRing V` does not
+mention the prime `q`, so typeclass synthesis cannot infer it. -/
 theorem isTestRing {q : ℕ} [Fact q.Prime] {V : Type*} [CommRing V] [IsCell q V] :
     IsTestRing V := by
   have : IsDomain V := IsCell.toIsDomain (p := q)
@@ -247,6 +247,12 @@ theorem coe_tiltAlgHom (f : c.ProdRing →ₐ[R] d.ProdRing) :
     (tiltAlgHom (c := c) f : c.TiltRing →+* d.TiltRing) = PreTilt.map p f.toRingHom :=
   PreTilt.coe_mapAlgHom _ _ f
 
+/-- On elements, the tilted algebra map acts by the tilt of the underlying ring map. -/
+@[simp]
+theorem tiltAlgHom_apply (f : c.ProdRing →ₐ[R] d.ProdRing) (x : c.TiltRing) :
+    c.tiltAlgHom f x = PreTilt.map p f.toRingHom x :=
+  PreTilt.mapAlgHom_apply _ _ f x
+
 /-- The tilt of the identity map of a test is the identity algebra map. -/
 @[simp]
 theorem tiltAlgHom_id :
@@ -363,8 +369,9 @@ theorem genericRingMap_apply (f : c.ProdRing →ₐ[R] d.ProdRing)
     (x : c.GenericRing) :
     haveI := isLocalizationAway_map c f
     genericRingMap (c := c) f x =
-      IsLocalization.Away.map c.GenericRing d.GenericRing f.toRingHom (p : c.ProdRing) x :=
-  (rfl)
+      IsLocalization.Away.map c.GenericRing d.GenericRing f.toRingHom (p : c.ProdRing) x := by
+  have := isLocalizationAway_map c f
+  exact IsLocalization.Away.mapₐ_apply c.GenericRing d.GenericRing f (p : c.ProdRing) x
 
 /-- The map of generic rings induced by a map of tests is the localization of that map: it
 sends the image of `x` in `S[1/p]` to the image of `f x`. -/
@@ -374,8 +381,8 @@ theorem genericRingMap_algebraMap (f : c.ProdRing →ₐ[R] d.ProdRing)
     genericRingMap (c := c) f (algebraMap c.ProdRing c.GenericRing x) =
       algebraMap d.ProdRing d.GenericRing (f x) := by
   have := isLocalizationAway_map c f
-  rw [genericRingMap_apply, IsLocalization.Away.map, IsLocalization.map_eq]
-  rfl
+  rw [genericRingMap_apply, IsLocalization.Away.map, IsLocalization.map_eq,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 /-- If a map of `p`-adic tests is surjective on `ProdRing`, then `genericRingMap` is surjective. -/
 theorem genericRingMap_surjective_of_surjective
@@ -397,8 +404,12 @@ theorem ker_genericRingMap (f : c.ProdRing →ₐ[R] d.ProdRing) :
     RingHom.ker (genericRingMap (c := c) f).toRingHom =
       (RingHom.ker f.toRingHom).map (algebraMap c.ProdRing c.GenericRing) := by
   have := isLocalizationAway_map c f
-  exact IsLocalization.ker_map (S := c.GenericRing) d.GenericRing f.toRingHom
-    (Submonoid.map_powers f.toRingHom (p : c.ProdRing))
+  refine Eq.trans (congrArg RingHom.ker ?_) (IsLocalization.ker_map (S := c.GenericRing)
+    d.GenericRing f.toRingHom (Submonoid.map_powers f.toRingHom (p : c.ProdRing)))
+  apply RingHom.ext
+  intro x
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, genericRingMap_apply,
+    IsLocalization.Away.map]
 
 /-- The map of generic rings induced by the identity map of a test is the identity. -/
 @[simp]
