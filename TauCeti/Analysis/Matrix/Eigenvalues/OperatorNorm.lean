@@ -289,7 +289,7 @@ theorem abs_dotProduct_mulVec_le_of_orthogonal (hT : T.IsHermitian) (i0 : n)
   by_cases hβ0 : 0 ≤ β
   · exact abs_le_of_sq_le_sq (by simpa only [mul_pow] using h) (by positivity)
   · -- With `β < 0`, `hβ` leaves no index other than `i₀`, so `x` vanishes.
-    rw [not_le] at hβ0
+    push Not at hβ0
     have hrepr : ∀ j, hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j = 0 := by
       intro j
       by_cases hj : j = i0
@@ -298,8 +298,8 @@ theorem abs_dotProduct_mulVec_le_of_orthogonal (hT : T.IsHermitian) (i0 : n)
     have hnorm : ‖WithLp.toLp 2 x‖ = 0 := by
       rw [← LinearIsometryEquiv.norm_map hT.eigenvectorBasis.repr (WithLp.toLp 2 x)]
       have h0 : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) = 0 := by
-        rw [WithLp.ext_iff, WithLp.ofLp_zero]
-        exact funext hrepr
+        ext j
+        exact hrepr j
       rw [h0, norm_zero]
     have hdot : x ⬝ᵥ (T *ᵥ y) = 0 := by
       rw [hT.dotProduct_mulVec_eq_sum x y]
