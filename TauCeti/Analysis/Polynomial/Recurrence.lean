@@ -5,19 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.Topology.Algebra.Polynomial
-public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Tactic.FieldSimp
+public import Mathlib.Topology.Algebra.Order.Field
+public import Mathlib.Algebra.Polynomial.Eval.Degree
+import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.Algebra.Polynomial.Reverse
+import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 
 /-!
-# Degree loss and recurrence of real polynomials
+# Degree loss and recurrence of polynomials
 
-Pointwise convergence in a fixed degree bound gives coefficient convergence
-by interpolation. If each polynomial has a root tending to infinity, dividing
-the root equation by the highest allowed power shows that the limit loses
-at least one degree. This step can be iterated when a family with a common
-zero recurs under translation. The family then consists of zero polynomials.
+For polynomials of bounded degree, pointwise convergence gives coefficient
+convergence by interpolation. Reflection sends a nonzero root to its inverse.
+If these inverses tend to zero, the leading term at the degree bound vanishes
+in the limit. A recurrent family with a common zero thus consists of zero
+polynomials. Each member may have its own return times.
 
 This gives the polynomial step of the recurrence argument for algebraic support.
 See G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
@@ -29,85 +30,70 @@ public section
 open Filter Polynomial
 open scoped Topology
 
-namespace Polynomial
+namespace TauCeti
 
-variable {ι : Type*} {l : Filter ι} {d : ℕ} {p : ι → ℝ[X]} {q : ℝ[X]} {t : ι → ℝ}
+variable {ι : Type*} {l : Filter ι} {d : ℕ}
 
-private theorem coeff_interpolate_nat (hq : q.natDegree ≤ d) (k : ℕ) :
-    q.coeff k = ∑ n ∈ Finset.range (d + 1), q.eval (n : ℝ) *
-      (Lagrange.basis (Finset.range (d + 1)) (Nat.cast : ℕ → ℝ) n).coeff k := by
-  have hd : q.degree < ↑(Finset.range (d + 1)).card := by
-    rw [Finset.card_range]
-    exact degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_of_le hq)
-  conv_lhs => rw [Lagrange.eq_interpolate (Nat.cast_injective (R := ℝ)).injOn hd,
-    Lagrange.interpolate_apply, finsetSum_coeff]
-  simp only [coeff_C_mul]
+section Interpolation
+
+variable {F : Type*} [Field F] [Infinite F] [TopologicalSpace F] [IsTopologicalRing F]
+  {p : ι → F[X]} {q : F[X]}
 
 /-- A common degree bound turns pointwise convergence into convergence
-of every coefficient. -/
+of every coefficient over any infinite field with continuous ring operations. -/
 theorem tendsto_coeff_of_tendsto_eval (hp : ∀ᶠ i in l, (p i).natDegree ≤ d)
     (hc : ∀ s, Tendsto (fun i ↦ (p i).eval s) l (𝓝 (q.eval s))) (k : ℕ) :
     Tendsto (fun i ↦ (p i).coeff k) l (𝓝 (q.coeff k)) := by
-  let D := max d q.natDegree
-  rw [coeff_interpolate_nat (show q.natDegree ≤ D from le_max_right _ _)]
-  refine (tendsto_finsetSum (Finset.range (D + 1)) (fun n _ ↦ (hc (n : ℝ)).mul_const
-    ((Lagrange.basis (Finset.range (D + 1)) (Nat.cast : ℕ → ℝ) n).coeff k))).congr' ?_
+  let x := Infinite.natEmbedding F
+  let s := Finset.range (max d q.natDegree + 1)
+  have hdeg {r : F[X]} (hr : r.natDegree ≤ max d q.natDegree) : r.degree < s.card := by
+    rw [Finset.card_range]
+    exact degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_of_le hr)
+  have hx : Set.InjOn x s := x.injective.injOn
+  rw [← Lagrange.sum_coeff_basis_mul_eval hx (hdeg (r := q) (le_max_right _ _)) k]
+  refine (tendsto_finsetSum s fun i _ ↦
+    (hc (x i)).const_mul ((Lagrange.basis s x i).coeff k)).congr' ?_
   filter_upwards [hp] with i hi
-  exact (coeff_interpolate_nat (hi.trans (le_max_left d q.natDegree)) k).symm
+  exact Lagrange.sum_coeff_basis_mul_eval hx (hdeg (r := p i) (hi.trans (le_max_left _ _))) k
 
-/-- At times tending to infinity the normalized samples approach the
-coefficient of the highest allowed power. -/
-theorem tendsto_eval_div_pow_of_tendsto_eval (hp : ∀ᶠ i in l, (p i).natDegree ≤ d)
-    (hc : ∀ s, Tendsto (fun i ↦ (p i).eval s) l (𝓝 (q.eval s)))
-    (ht : Tendsto t l atTop) :
-    Tendsto (fun i ↦ (p i).eval (t i) / t i ^ d) l (𝓝 (q.coeff d)) := by
-  have hc' := tendsto_coeff_of_tendsto_eval hp hc
-  have hs : Tendsto (fun i ↦ ∑ k ∈ Finset.range d,
-      (p i).coeff k / t i ^ (d - k)) l (𝓝 (∑ _ ∈ Finset.range d, (0 : ℝ))) := by
-    apply tendsto_finsetSum
-    intro k hk
-    have hkd : k < d := Finset.mem_range.mp hk
-    exact (hc' k).div_atTop ((tendsto_pow_atTop (Nat.sub_ne_zero_of_lt hkd)).comp ht)
-  simp only [Finset.sum_const_zero] at hs
-  have h := hs.add (hc' d)
-  rw [zero_add] at h
-  apply h.congr'
-  filter_upwards [ht.eventually_gt_atTop 0, hp] with i hi hi'
-  rw [eval_eq_sum_range' (Nat.lt_succ_of_le hi'), Finset.sum_range_succ,
-    add_div, mul_div_cancel_right₀ _ (pow_ne_zero d hi.ne'), div_eq_mul_inv, Finset.sum_mul]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro k hk
-  rw [pow_sub₀ _ hi.ne' (Finset.mem_range.mp hk).le]
-  field_simp
-
-/-- If a root escapes to infinity, the limit has strictly smaller degree
-than the common bound. This includes bound zero and the zero polynomial. -/
-theorem degree_lt_of_tendsto_of_escaping_root [l.NeBot]
+/-- If the inverses of nonzero roots tend to zero, the limit has degree strictly below
+the common bound. This also applies to fields without a real-valued norm. -/
+theorem degree_lt_of_tendsto_of_escaping_root [T2Space F] [l.NeBot] {t : ι → F}
     (hp : ∀ᶠ i in l, (p i).natDegree ≤ d)
     (hc : ∀ s, Tendsto (fun i ↦ (p i).eval s) l (𝓝 (q.eval s)))
-    (ht : Tendsto t l atTop) (hz : ∀ᶠ i in l, (p i).eval (t i) = 0) :
-    q.degree < (d : WithBot ℕ) := by
-  apply (degree_lt_iff_coeff_zero q d).mpr
-  intro k hk
-  rcases hk.eq_or_lt with rfl | h
-  · have h := tendsto_eval_div_pow_of_tendsto_eval hp hc ht
-    apply tendsto_nhds_unique h
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hz] with i hi
-    rw [hi, zero_div]
-  apply tendsto_nhds_unique (tendsto_coeff_of_tendsto_eval hp hc k)
-  exact tendsto_const_nhds.congr' (hp.mono fun _ hi ↦ (coeff_eq_zero_of_natDegree_lt
-    (hi.trans_lt h)).symm)
+    (ht : Tendsto (fun i ↦ (t i)⁻¹) l (𝓝 0)) (ht₀ : ∀ᶠ i in l, t i ≠ 0)
+    (hz : ∀ᶠ i in l, (p i).eval (t i) = 0) : q.degree < (d : WithBot ℕ) := by
+  by_contra! h
+  have hq := ne_zero_of_coe_le_degree h
+  have hle := le_natDegree_of_coe_le_degree h
+  let D := q.natDegree
+  have he : Tendsto (fun i ↦ ∑ k ∈ Finset.range (D + 1),
+      ((p i).reflect D).coeff k * (t i)⁻¹ ^ k) l
+      (𝓝 (∑ k ∈ Finset.range (D + 1), (q.reflect D).coeff k * (0 : F) ^ k)) := by
+    simp only [coeff_reflect]
+    exact tendsto_finsetSum _ fun k _ ↦ (tendsto_coeff_of_tendsto_eval hp hc _).mul (ht.pow k)
+  rw [← eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_reflect_le_of_natDegree_le
+    (p := q) le_rfl)), ← coeff_zero_eq_eval_zero, coeff_reflect, revAt_le (Nat.zero_le _),
+    Nat.sub_zero] at he
+  apply leadingCoeff_ne_zero.mpr hq
+  refine tendsto_nhds_unique he (tendsto_const_nhds.congr' ?_)
+  filter_upwards [hp, ht₀, hz] with i hi hti hzi
+  have hi' : (p i).natDegree ≤ D := hi.trans hle
+  rw [← eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_reflect_le_of_natDegree_le hi'))]
+  exact (IsRoot.def.mp (((p i).isRoot_reflect_inv_iff hi' hti).mpr hzi)).symm
 
-variable {ι κ : Type*} {l : Filter ι} [l.NeBot] {t : ι → ℝ} {p : κ → ℝ[X]}
+end Interpolation
+
+variable {κ F : Type*} [Field F] [LinearOrder F] [IsStrictOrderedRing F]
+  [TopologicalSpace F] [OrderTopology F] [l.NeBot] {p : κ → F[X]}
 
 /-- A recurrent family of bounded degree with a common zero at time zero
-consists entirely of zero polynomials. -/
-theorem eq_zero_of_recurrent_polynomials (ht : Tendsto t l atTop)
-    (hz : ∀ a, (p a).eval 0 = 0) {d : ℕ} (hd : ∀ a, (p a).natDegree ≤ d)
-    (hr : ∀ a, ∃ σ : ι → κ, ∀ s, Tendsto (fun i ↦ (p (σ i)).eval (s - t i)) l
-      (𝓝 ((p a).eval s))) : ∀ a, p a = 0 := by
+consists entirely of zero polynomials. The return times may depend on the member. -/
+theorem eq_zero_of_recurrent_polynomials
+    (hz : ∀ a, (p a).eval 0 = 0) (hd : ∀ a, (p a).natDegree ≤ d)
+    (hr : ∀ a, ∃ (t : ι → F) (σ : ι → κ), Tendsto t l atTop ∧
+      ∀ s, Tendsto (fun i ↦ (p (σ i)).eval (s - t i)) l (𝓝 ((p a).eval s))) :
+    ∀ a, p a = 0 := by
   induction d with
   | zero =>
     intro a
@@ -118,17 +104,18 @@ theorem eq_zero_of_recurrent_polynomials (ht : Tendsto t l atTop)
   | succ d ih =>
     apply ih
     intro a
-    obtain ⟨σ, hσ⟩ := hr a
+    obtain ⟨t, σ, ht, hσ⟩ := hr a
     let q (i : ι) := (p (σ i)).comp (X - C (t i))
     have hq (i : ι) : (q i).natDegree ≤ d + 1 := by
       simpa [q, natDegree_comp] using hd (σ i)
-    have hc (s : ℝ) : Tendsto (fun i ↦ (q i).eval s) l (𝓝 ((p a).eval s)) := by
+    have hc (s : F) : Tendsto (fun i ↦ (q i).eval s) l (𝓝 ((p a).eval s)) := by
       simpa [q, eval_comp] using hσ s
     have he (i : ι) : (q i).eval (t i) = 0 := by simp [q, eval_comp, hz]
-    have hh := degree_lt_of_tendsto_of_escaping_root (.of_forall hq) hc ht (.of_forall he)
+    have hh := degree_lt_of_tendsto_of_escaping_root (.of_forall hq) hc
+      (t := t) ht.inv_tendsto_atTop (ht.eventually_ne_atTop 0) (.of_forall he)
     by_cases ha : p a = 0
     · simp [ha]
     rw [degree_eq_natDegree ha, Nat.cast_lt] at hh
     exact Nat.le_of_lt_succ hh
 
-end Polynomial
+end TauCeti
