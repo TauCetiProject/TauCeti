@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import TauCeti.Algebra.Polynomial.Eval.AddUnits
+public import TauCeti.Algebra.Polynomial.ZeroSumFree
 public import TauCeti.RingTheory.Congruence.Nat
 public import TauCeti.RingTheory.Congruence.Saturated
 
