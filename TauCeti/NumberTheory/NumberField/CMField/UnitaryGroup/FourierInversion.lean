@@ -10,6 +10,7 @@ import Mathlib.GroupTheory.IndexNSmul
 import TauCeti.Algebra.Group.AddChar.Quotient
 import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.NumberTheory.NumberField.CMField.ThetaLatticeIndex
 
@@ -231,13 +232,11 @@ private theorem card_eq_card_of_bijective_quotient_idealLattice_zero
           (W.idealLattice n).toAddSubgroup) ∘ γ)) :
     Fintype.card Y = Fintype.card Γ := by
   have hY : Fintype.card Y = 1 := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_eq_of_bijective _ hy, ← AddSubgroup.index_eq_card,
-      ← AddSubgroup.relIndex, _root_.inv_zero, zero_smul, Submodule.zero_eq_bot,
-      Submodule.bot_toAddSubgroup, AddSubgroup.relIndex_bot_right]
+    rw [AddSubgroup.card_eq_relIndex_of_bijective_quotient hy, _root_.inv_zero, zero_smul,
+      Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup, AddSubgroup.relIndex_bot_right]
   have hΓ : Fintype.card Γ = Nat.card (W.idealLattice n).toAddSubgroup := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_eq_of_bijective _ hγ, ← AddSubgroup.index_eq_card,
-      ← AddSubgroup.relIndex, star_zero, zero_smul, Submodule.zero_eq_bot,
-      Submodule.bot_toAddSubgroup, AddSubgroup.relIndex_bot_left]
+    rw [AddSubgroup.card_eq_relIndex_of_bijective_quotient hγ, star_zero, zero_smul,
+      Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup, AddSubgroup.relIndex_bot_left]
   have hcard_ne : Nat.card (W.idealLattice n).toAddSubgroup ≠ 0 := by
     have : Nonempty Γ := ⟨(hγ.surjective 0).choose⟩
     rw [← hΓ]
@@ -268,16 +267,12 @@ theorem card_eq_card_of_bijective_quotient_idealLattice {δ : E}
   · exact W.card_eq_card_of_bijective_quotient_idealLattice_zero hy hγ
   · -- For `δ ≠ 0`, evaluate the double sum of `ψ₀((α⁻¹ γ_j)* (α⁻¹ y_i))` in both orders.
     classical
-    obtain ⟨i₀, hi₀⟩ := hy.surjective 0
-    obtain ⟨j₀, hj₀⟩ := hγ.surjective 0
-    have hy_mem (i : Y) : (y i : n → E) ∈ W.idealLattice n ↔ i = i₀ := by
-      rw [← Submodule.mem_toAddSubgroup, ← AddSubgroup.mem_addSubgroupOf
-        (K := (δ⁻¹ • W.idealLattice n).toAddSubgroup), ← QuotientAddGroup.eq_zero_iff, ← hi₀]
-      exact hy.injective.eq_iff
-    have hγ_mem (j : Γ) : (γ j : n → E) ∈ star δ • W.idealLattice n ↔ j = j₀ := by
-      rw [← Submodule.mem_toAddSubgroup, ← AddSubgroup.mem_addSubgroupOf
-        (K := (W.idealLattice n).toAddSubgroup), ← QuotientAddGroup.eq_zero_iff, ← hj₀]
-      exact hγ.injective.eq_iff
+    obtain ⟨i₀, hi₀⟩ := hy.surjective (QuotientAddGroup.mk 0)
+    obtain ⟨j₀, hj₀⟩ := hγ.surjective (QuotientAddGroup.mk 0)
+    have hy_mem (i : Y) : (y i : n → E) ∈ W.idealLattice n ↔ i = i₀ :=
+      AddSubgroup.mem_iff_eq_of_injective_quotient hy.injective hi₀ i
+    have hγ_mem (j : Γ) : (γ j : n → E) ∈ star δ • W.idealLattice n ↔ j = j₀ :=
+      AddSubgroup.mem_iff_eq_of_injective_quotient hγ.injective hj₀ j
     have h_left : ∑ j : Γ, ∑ i : Y,
         (W.selfDualAddChar (star (W.finImage (γ j : n → E)) ⬝ᵥ W.finImage (y i : n → E)) : ℂ) =
         Fintype.card Y := by
