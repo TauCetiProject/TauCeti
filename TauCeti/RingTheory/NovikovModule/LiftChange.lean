@@ -21,7 +21,8 @@ Novikov series in these bases, and computes how these matrices change with the r
 
 In the reference bases, the entry of the map of a Laurent kernel `m` in the column of the orbit `i`
 and the row of the orbit `k` is the series `∑ₕ m(r i, h +ᵥ r k) e^h` of the coefficients of the
-output of `m` at the reference generator of `i` (`TauCeti.NovikovModule.toMatrix_novikovMap`).
+output of `m` at the reference generator of `i`
+(`TauCeti.NovikovModule.IsLaurentKernel.toMatrix_novikovMap`).
 The same holds for the differential of a Novikov complex between its terms of degrees `a` and
 `a + 1` (`TauCeti.NovikovModule.toMatrix_novikovComplex_d`), for the components of the chain map
 of a Laurent chain map (`TauCeti.NovikovModule.toMatrix_novikovComplexHom_f`) and for those of the
@@ -53,7 +54,8 @@ the completed Floer complex.
   `TauCeti.NovikovModule.toMatrix_novikovComplexBasis_eq_diagonal_mul_mul_diagonal`: the change of
   the matrix of a Novikov-linear map, between completed modules or between terms of Novikov
   complexes, under a change of reference lifts.
-* `TauCeti.NovikovModule.toMatrix_novikovMap`: the matrix of the map of a Laurent kernel.
+* `TauCeti.NovikovModule.IsLaurentKernel.toMatrix_novikovMap`: the matrix of the map of a Laurent
+  kernel.
 * `TauCeti.NovikovModule.toMatrix_novikovComplex_d`,
   `TauCeti.NovikovModule.toMatrix_novikovComplexHom_f`,
   `TauCeti.NovikovModule.toMatrix_novikovComplexHomotopy_hom`: the matrices of the differential,
