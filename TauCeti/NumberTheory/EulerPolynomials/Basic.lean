@@ -26,7 +26,7 @@ The Euler polynomials `Eₙ ∈ ℚ[X]` are defined by strong recursion,
 * `Polynomial.sum_range_choose_smul_euler_add`:
   `∑_{k ≤ n} (n choose k) Eₖ + Eₙ = 2 Xⁿ`.
 * `Polynomial.euler_zero`, `Polynomial.euler_one`: `E₀ = 1` and `E₁ = X - 1/2`.
-* `Polynomial.natDegree_euler`, `Polynomial.euler_monic`: `Eₙ` is monic of degree `n`.
+* `Polynomial.natDegree_euler`, `Polynomial.monic_euler`: `Eₙ` is monic of degree `n`.
 * `Polynomial.euler_generating_function`: for a commutative `ℚ`-algebra `A` and `t ∈ A`,
   `(∑ Eₙ(t) Xⁿ / n!) * (e^X + 1) = 2 e^{tX}` in `A⟦X⟧` (DLMF 24.2.8).
 
@@ -67,7 +67,7 @@ theorem euler_zero : euler 0 = 1 := by
 
 /-- `E₁ = X - 1/2`. -/
 @[simp]
-theorem euler_one : euler 1 = X - C (1 / 2) := by
+theorem euler_one : euler 1 = X - C 2⁻¹ := by
   rw [euler_def]
   simp
 
@@ -97,9 +97,8 @@ theorem natDegree_euler (n : ℕ) : (euler n).natDegree = n := by
     rw [euler_def, natDegree_eq_of_degree_eq (degree_sub_eq_left_of_degree_lt
       (degree_C_mul_sum_lt n ih)), natDegree_X_pow]
 
-/-- `Eₙ` is monic of degree `n`. -/
-theorem euler_monic (n : ℕ) : (euler n).Monic ∧ (euler n).natDegree = n := by
-  refine ⟨?_, natDegree_euler n⟩
+/-- `Eₙ` is monic. -/
+theorem monic_euler (n : ℕ) : (euler n).Monic := by
   rw [euler_def]
   exact (monic_X_pow n).sub_of_left (degree_C_mul_sum_lt n fun k _ => natDegree_euler k)
 
