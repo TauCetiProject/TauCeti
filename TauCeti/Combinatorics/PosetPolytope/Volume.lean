@@ -75,13 +75,8 @@ theorem comp_mem_sortingCell_trans_iff {κ : Type*} (σ : κ ≃ ι) (e : ι ≃
 theorem measurableSet_sortingCell (e : ι ≃ Fin n) :
     MeasurableSet (sortingCell e) := by
   have : Finite ι := .of_equiv _ e.symm
-  have hmono : {f : ι → ℝ | Monotone (f ∘ e.symm)} =
-      ⋂ i, ⋂ j, ⋂ (_ : i ≤ j), {f | f (e.symm i) ≤ f (e.symm j)} := by
-    ext f
-    simp [Monotone]
-  rw [sortingCell, hmono]
-  exact measurableSet_Icc.inter <| .iInter fun i ↦ .iInter fun j ↦ .iInter fun _ ↦
-    measurableSet_le (measurable_pi_apply _) (measurable_pi_apply _)
+  exact measurableSet_Icc.inter
+    (isClosed_monotone.preimage (f := fun f : ι → ℝ ↦ f ∘ e.symm) (by fun_prop)).measurableSet
 
 /-- **The sorting cells cover the unit cube**: every function on `ι` with values in `[0, 1]` is
 monotone along some listing of `ι`. -/
