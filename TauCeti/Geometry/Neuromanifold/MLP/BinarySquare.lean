@@ -290,6 +290,13 @@ end MLPSpec
 
 section Real
 
+/-- Over `ℝ`, the coefficients of `v (u · x)²` with `v ≥ 0` are those of the square `(√v u · x)²`.
+This rescaling is what makes the half-space `v ≥ 0` map into the half-cone. -/
+theorem binarySquareCoefficients_mem_range_mk_one {v : ℝ} (hv : 0 ≤ v) (u : Fin 2 → ℝ) :
+    binarySquareCoefficients (u, v) ∈
+      Set.range (fun u : Fin 2 → ℝ => binarySquareCoefficients (u, 1)) :=
+  ⟨√v • u, by simp only [binarySquareCoefficients_smul, Real.sq_sqrt hv, mul_one]⟩
+
 /-- Over `ℝ`, the coefficients of the squares `(u · x)²`, with output weight fixed to `1`, form the
 half-cone `{b² = 4ac, a ≥ 0, c ≥ 0}`. -/
 theorem range_binarySquareCoefficients_mk_one :
@@ -303,9 +310,7 @@ theorem range_binarySquareCoefficients_mk_one :
   obtain ⟨⟨u, v⟩, rfl⟩ : z ∈ Set.range binarySquareCoefficients := by
     rwa [range_binarySquareCoefficients]
   rcases le_or_gt 0 v with hv | hv
-  · refine ⟨√v • u, ?_⟩
-    beta_reduce
-    rw [binarySquareCoefficients_smul, Real.sq_sqrt hv, mul_one]
+  · exact binarySquareCoefficients_mem_range_mk_one hv u
   · -- A negative `v` forces `u = 0`, since `v u₀² ≥ 0` and `v u₁² ≥ 0`.
     simp only [binarySquareCoefficients_apply_zero, binarySquareCoefficients_apply_two] at h₀ h₂
     have hu₀ : u 0 = 0 := by
@@ -338,18 +343,15 @@ theorem neurovariety_binarySquareCoefficients_mk_one :
       Set.range (fun u : Fin 2 → ℝ => binarySquareCoefficients (u, 1)) := by
     rintro _ ⟨y, hy, rfl⟩
     have hy₂ : 0 ≤ y 2 := by simpa [B] using hy 2 (Set.mem_univ _)
-    refine ⟨√(y 2) • ![y 0, y 1], ?_⟩
-    beta_reduce
-    rw [hP, binarySquareCoefficients_smul, Real.sq_sqrt hy₂, mul_one]
+    simp only [hP]
+    exact binarySquareCoefficients_mem_range_mk_one hy₂ _
   rw [← range_binarySquareCoefficients, neurovariety_def]
   rintro _ ⟨⟨u, v⟩, rfl⟩
   refine (zariskiClosure ℝ).monotone hBS
     (image_zariskiClosure_subset_zariskiClosure_image P B ?_)
-  have hu : ![u 0, u 1] = u := by
-    funext j
-    fin_cases j <;> rfl
   rw [hB]
-  exact ⟨![u 0, u 1, v], Set.mem_univ _, by beta_reduce; rw [hP]; simp [hu]⟩
+  exact ⟨![u 0, u 1, v], Set.mem_univ _, by
+    beta_reduce; rw [hP]; simp [show ![u 0, u 1] = u from FinVec.etaExpand_eq u]⟩
 
 /-- Over `ℝ`, the coefficient image of the squares `(u · x)²` is not algebraic: its neurovariety
 contains `(-1, 0, 0)`, the coefficients of `-x₀²`. -/
