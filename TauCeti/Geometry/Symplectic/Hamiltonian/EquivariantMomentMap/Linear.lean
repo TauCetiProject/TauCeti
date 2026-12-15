@@ -59,6 +59,10 @@ normal form of the action near the orbit of `p` is built from this quadratic mom
 * `TauCeti.SymplecticForm.hamiltonianTorusData_linearActionMomentMap`,
   `TauCeti.SymplecticForm.linearActionMomentMap_smul`: for a commutative Lie group, `μ` is the
   invariant moment map of a Hamiltonian torus action.
+* `TauCeti.SymplecticForm.linearActionMomentMap_real_smul`: the momentum map is homogeneous of
+  degree two, `μ(t v) = t² μ(v)`.
+* `TauCeti.SymplecticForm.linearActionMomentMap_add_of_forall_fundamentalLinearMap_eq_zero`: adding
+  a vector killed by every `ξ_V` does not change the momentum map.
 
 ## References
 
@@ -146,6 +150,26 @@ theorem linearActionMomentMap_apply_eq_linearMomentMap
       ω.linearMomentMap v ⟨fundamentalLinearMap I G V ξ,
         ω.fundamentalLinearMap_mem_skewAdjointLieSubalgebra hω ξ⟩ := by
   rw [linearActionMomentMap_apply, linearMomentMap_apply]
+
+omit [FiniteDimensional ℝ V] in
+/-- **The quadratic momentum map is homogeneous of degree two:** `μ(t v) = t² μ(v)`. -/
+theorem linearActionMomentMap_real_smul (t : ℝ) (v : V) :
+    linearActionMomentMap I G ω (t • v) = t ^ 2 • linearActionMomentMap I G ω v := by
+  ext ξ
+  simp only [linearActionMomentMap_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
+
+/-- **Translation by an infinitesimally fixed vector.** If every `ξ_V` kills `u`, then
+`μ(u + v) = μ(v)` for the quadratic momentum map of a linear symplectic action: in the
+polarization `μ_ξ(u + v) = μ_ξ(u) + ω(ξ_V u, v) + μ_ξ(v)` the first two terms vanish. -/
+theorem linearActionMomentMap_add_of_forall_fundamentalLinearMap_eq_zero
+    (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) {u : V}
+    (hu : ∀ ξ, fundamentalLinearMap I G V ξ u = 0) (v : V) :
+    linearActionMomentMap I G ω (u + v) = linearActionMomentMap I G ω v := by
+  ext ξ
+  rw [linearActionMomentMap_apply_eq_linearMomentMap ω hω,
+    linearActionMomentMap_apply_eq_linearMomentMap ω hω, linearMomentMap_add]
+  simp [hu]
 
 end Linear
 
