@@ -36,33 +36,33 @@ abbrev QiuIterate (p q : ℝ≥0∞) (E : Type u) : ℕ → Type u
 
 namespace QiuIterate
 
-variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+variable {p q : ℝ≥0∞}
 
-instance {E : Type*} [NormedAddCommGroup E] (n : ℕ) :
-    NormedAddCommGroup (QiuIterate p q E n) := by
-  induction n with
-  | zero => exact inferInstanceAs (NormedAddCommGroup E)
-  | succ n ih =>
-    letI := ih
-    exact inferInstanceAs (NormedAddCommGroup
+instance instNormedAddCommGroup {E : Type*} [NormedAddCommGroup E]
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
+    (n : ℕ) → NormedAddCommGroup (QiuIterate p q E n)
+  | 0 => inferInstanceAs (NormedAddCommGroup E)
+  | n + 1 =>
+    letI : NormedAddCommGroup (QiuIterate p q E n) := instNormedAddCommGroup n
+    inferInstanceAs (NormedAddCommGroup
       (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
 
-instance {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    (n : ℕ) : NormedSpace 𝕜 (QiuIterate p q E n) := by
-  induction n with
-  | zero => exact inferInstanceAs (NormedSpace 𝕜 E)
-  | succ n ih =>
-    letI := ih
-    exact inferInstanceAs (NormedSpace 𝕜
+instance instNormedSpace {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
+    (n : ℕ) → NormedSpace 𝕜 (QiuIterate p q E n)
+  | 0 => inferInstanceAs (NormedSpace 𝕜 E)
+  | n + 1 =>
+    letI : NormedSpace 𝕜 (QiuIterate p q E n) := instNormedSpace n
+    inferInstanceAs (NormedSpace 𝕜
       (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
 
-instance {E : Type*} [NormedAddCommGroup E] [CompleteSpace E] (n : ℕ) :
-    CompleteSpace (QiuIterate p q E n) := by
-  induction n with
-  | zero => exact inferInstanceAs (CompleteSpace E)
-  | succ n ih =>
-    let := ih
-    exact inferInstanceAs (CompleteSpace
+instance instCompleteSpace {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
+    (n : ℕ) → CompleteSpace (QiuIterate p q E n)
+  | 0 => inferInstanceAs (CompleteSpace E)
+  | n + 1 =>
+    letI : CompleteSpace (QiuIterate p q E n) := instCompleteSpace n
+    inferInstanceAs (CompleteSpace
       (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
 
 /-- The four-branch coordinate tree of depth `n`. -/
@@ -83,7 +83,8 @@ instance (n : ℕ) : Fintype (Index n) := by
   | zero => simp [Index]
   | succ n ih => simp [Index, ih, pow_succ]; ring
 
-variable (𝕜 : Type*) [NormedField 𝕜] (E : Type u)
+variable [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+  (𝕜 : Type*) [NormedField 𝕜] (E : Type u)
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- The coordinate identification with the iteration having both exponents equal to `p`.
@@ -108,6 +109,14 @@ def diagonalEquiv : (n : ℕ) → QiuIterate p q E n ≃ₗ[𝕜] QiuIterate p p
     (i j : Fin 2) : diagonalEquiv (p := p) (q := q) 𝕜 E (n + 1) x i j =
       diagonalEquiv (p := p) (q := q) 𝕜 E n (x i j) := (rfl)
 
+/-- Each inner block of the coordinate identification changes its exponent to `p`
+after recursively identifying its two entries. -/
+@[simp] theorem diagonalEquiv_succ_apply_eq (n : ℕ) (x : QiuIterate p q E (n + 1))
+    (i : Fin 2) : diagonalEquiv (p := p) (q := q) 𝕜 E (n + 1) x i =
+      WithLp.toLp p (fun j ↦ diagonalEquiv (p := p) (q := q) 𝕜 E n (x i j)) := by
+  ext j
+  exact diagonalEquiv_succ_apply 𝕜 E n x i j
+
 /-- The inverse coordinate identification acts recursively on the four subblocks. -/
 @[simp] theorem diagonalEquiv_symm_succ_apply (n : ℕ) (x : QiuIterate p p E (n + 1))
     (i j : Fin 2) : (diagonalEquiv (p := p) (q := q) 𝕜 E (n + 1)).symm x i j =
@@ -128,10 +137,7 @@ theorem norm_diagonalEquiv_le (n : ℕ) (x : QiuIterate p q E n) :
     have h₁ := PiLp.norm_toLp_ofLp_le_card_rpow_max (p := p) y
     have h₂ : ‖y‖ ≤ (2 ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n * ‖x i‖ :=
       PiLp.norm_le_mul_of_forall_norm_le_mul fun j ↦ ih (x i j)
-    have heq : diagonalEquiv (p := p) (q := q) 𝕜 E (n + 1) x i = WithLp.toLp p (WithLp.ofLp y) := by
-      ext j
-      exact diagonalEquiv_succ_apply 𝕜 E n x i j
-    rw [heq]
+    rw [diagonalEquiv_succ_apply_eq]
     calc
       _ ≤ 2 ^ max (1 / p.toReal - 1 / q.toReal) 0 * ‖y‖ := by simpa using h₁
       _ ≤ 2 ^ max (1 / p.toReal - 1 / q.toReal) 0 *
@@ -153,10 +159,7 @@ theorem norm_le_mul_norm_diagonalEquiv (n : ℕ) (x : QiuIterate p q E n) :
       PiLp.norm_le_mul_of_forall_norm_le_mul fun j ↦ ih (x i j)
     have h₂ := PiLp.norm_toLp_ofLp_le_card_rpow_max (p := q)
       (WithLp.toLp p (WithLp.ofLp y))
-    have heq : diagonalEquiv (p := p) (q := q) 𝕜 E (n + 1) x i = WithLp.toLp p (WithLp.ofLp y) := by
-      ext j
-      exact diagonalEquiv_succ_apply 𝕜 E n x i j
-    rw [heq]
+    rw [diagonalEquiv_succ_apply_eq]
     calc
       _ ≤ (2 ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n * ‖y‖ := h₁
       _ ≤ (2 ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n *
