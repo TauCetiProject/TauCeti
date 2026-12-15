@@ -29,6 +29,12 @@ network when a unit current flows from `a` to `z`. Every potential harmonic away
 is an affine function of `v`, so the effective resistance is the voltage drop divided by the
 current of any such potential (`TauCeti.ElectricalNetwork.effResistance_eq_div`).
 
+The voltage grounds the network at the second terminal `z`, but every grounding computes the
+same effective resistance: for any vertex `z`, the quadratic form of the inverse of the grounded
+Laplacian at `z` takes the value `R(x ↔ y)` at `δ_x - δ_y` with the coordinate `z` deleted. This
+is the grounded form of Spielman's definition of effective resistance as
+`(δ_x - δ_y)ᵀ L⁺ (δ_x - δ_y)` through the pseudoinverse `L⁺` of the Laplacian.
+
 The definitions take junk values off the connected case: `R(a ↔ a) = 0`, and on a disconnected
 network the inverse of the grounded Laplacian is Mathlib's junk value `0`, so every voltage and
 every effective resistance vanishes.
@@ -68,6 +74,11 @@ disconnected network, even between two vertices of one component.
 * `TauCeti.ElectricalNetwork.voltage_nonneg` and
   `TauCeti.ElectricalNetwork.voltage_le_effResistance`: the voltage takes its values in
   `[0, R(a ↔ z)]`.
+* `TauCeti.ElectricalNetwork.sub_eq_effResistance_of_laplacian_mulVec_eq`: on a preconnected
+  network every potential with Laplacian `δ_a - δ_z` drops by `R(a ↔ z)` from `a` to `z`.
+* `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec`: **effective resistance
+  through any grounding**, `bᵀ (L_z)⁻¹ b = R(x ↔ y)` for `b = δ_x - δ_y` with the coordinate `z`
+  deleted, whatever the grounded vertex `z`.
 
 ## References
 
@@ -75,6 +86,7 @@ disconnected network, even between two vertices of one component.
   Mathematical Society, 2017, §9.4, (9.11).
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
   §2.2, (2.4), and Exercise 2.62.
+* D. A. Spielman, *Spectral and algebraic graph theory*, draft of April 2, 2025, §12.1.
 * P. G. Doyle and J. L. Snell, *Random walks and electric networks*, Carus Mathematical
   Monographs 22, Mathematical Association of America, 1984, §1.3.4.
 -/
@@ -459,5 +471,70 @@ theorem voltage_le_effResistance (a z x : V) : N.voltage a z x ≤ N.effResistan
   rcases hb with rfl | rfl
   · rwa [effResistance_def]
   · exact hxb.trans ((N.voltage_apply_right _ _).trans_le (N.effResistance_nonneg _ _))
+
+/-! ### Effective resistance through any grounding -/
+
+/-- On a preconnected network, every potential `W` whose Laplacian is `δ_a - δ_z` drops by the
+effective resistance from `a` to `z`: `W a - W z = R(a ↔ z)`. Such a potential differs from the
+voltage of a unit current from `a` to `z` by a constant. -/
+theorem sub_eq_effResistance_of_laplacian_mulVec_eq (hN : N.graph.Preconnected) {W : V → ℝ}
+    (hW : N.laplacian *ᵥ W = Pi.single a 1 - Pi.single z 1) :
+    W a - W z = N.effResistance a z := by
+  -- `W - v` has Laplacian `0`, so it is harmonic everywhere and hence constant.
+  have hharm (x : V) : N.HarmonicAt (W - N.voltage a z) x := by
+    rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero, mulVec_sub, hW,
+      N.laplacian_mulVec_voltage hN, sub_self, Pi.zero_apply]
+  have h := N.eq_of_eqOn_of_harmonicAt (B := {z}) (f := W - N.voltage a z)
+    (g := fun _ => (W - N.voltage a z) z) (fun v hv => by rw [Set.mem_singleton_iff.1 hv])
+    (fun v _ => hharm v) (fun v _ => N.harmonicAt_const _ v) fun v => ⟨z, rfl, hN v z⟩
+  have ha := congrFun h a
+  simp only [Pi.sub_apply, voltage_apply_right, sub_zero] at ha
+  rw [effResistance_def]
+  linarith
+
+/-- On a preconnected network, the inverse of the grounded Laplacian at `z` solves the Poisson
+equation `L W = f` for every `f` whose entries sum to `0`: extending `(L_z)⁻¹ f` by `0` at `z`
+gives a potential whose Laplacian is `f`. -/
+theorem laplacian_mulVec_extend_inv_groundedLaplacian_mulVec (hN : N.graph.Preconnected) (z : V)
+    (hf : ∑ x, f x = 0) :
+    N.laplacian *ᵥ Function.extend Subtype.val
+      ((N.groundedLaplacian z)⁻¹ *ᵥ (f ∘ (Subtype.val : {x // x ≠ z} → V))) 0 = f := by
+  refine N.laplacian_mulVec_eq_of_forall_ne z (fun x hx => ?_) hf
+  rw [← N.groundedLaplacian_mulVec_apply z _ ⟨x, hx⟩, mulVec_mulVec,
+    mul_nonsing_inv _ (N.isUnit_det_groundedLaplacian hN z), one_mulVec, Function.comp_apply]
+
+/-- **Effective resistance through any grounding.** For all vertices `z`, `x`, `y`, let `b` be
+`δ_x - δ_y` with the coordinate `z` deleted, and let `L_z` be the grounded Laplacian at `z`. Then
+`bᵀ (L_z)⁻¹ b = R(x ↔ y)`. The grounded vertex `z` need not be `x` or `y`. No connectivity is
+assumed: on a disconnected network `(L_z)⁻¹` is Mathlib's junk value `0` and every effective
+resistance is `0`. -/
+theorem dotProduct_inv_groundedLaplacian_mulVec (z x y : V) :
+    ((Pi.single x 1 - Pi.single y 1 : V → ℝ) ∘ (Subtype.val : {t // t ≠ z} → V)) ⬝ᵥ
+        (N.groundedLaplacian z)⁻¹ *ᵥ ((Pi.single x 1 - Pi.single y 1 : V → ℝ) ∘ Subtype.val) =
+      N.effResistance x y := by
+  set d : V → ℝ := Pi.single x 1 - Pi.single y 1 with hd
+  by_cases hN : N.graph.Connected
+  swap
+  · have h : ¬IsUnit (N.groundedLaplacian z).det := by
+      rwa [isUnit_det_groundedLaplacian_iff]
+    simp [nonsing_inv_apply_not_isUnit _ h, N.effResistance_eq_zero_of_not_connected hN]
+  -- `W`, the extension of `(L_z)⁻¹ b` by `0` at `z`, has Laplacian `δ_x - δ_y`.
+  set W : V → ℝ := Function.extend Subtype.val
+    ((N.groundedLaplacian z)⁻¹ *ᵥ (d ∘ (Subtype.val : {t // t ≠ z} → V))) 0 with hW
+  have hLW : N.laplacian *ᵥ W = d :=
+    N.laplacian_mulVec_extend_inv_groundedLaplacian_mulVec hN.preconnected z
+      (by simp [hd, sum_sub_distrib])
+  rw [← N.sub_eq_effResistance_of_laplacian_mulVec_eq hN.preconnected hLW]
+  -- Since `W z = 0`, the pairing over the vertices other than `z` is the pairing `d ⬝ᵥ W`.
+  have hWz : W z = 0 := by
+    rw [hW, Function.extend_val_apply' (p := (· ≠ z)) (b := z) (fun h => h rfl), Pi.zero_apply]
+  calc (d ∘ Subtype.val) ⬝ᵥ (N.groundedLaplacian z)⁻¹ *ᵥ (d ∘ Subtype.val)
+      = d ⬝ᵥ W := by
+        rw [dotProduct, dotProduct, Fintype.sum_eq_add_sum_subtype_ne _ z, hWz, mul_zero,
+          zero_add]
+        refine Finset.sum_congr rfl fun t _ => ?_
+        rw [hW, Function.extend_val_apply (p := (· ≠ z)) t.property, Function.comp_apply]
+    _ = W x - W y := by
+        rw [hd, sub_dotProduct, single_one_dotProduct, single_one_dotProduct]
 
 end TauCeti.ElectricalNetwork
