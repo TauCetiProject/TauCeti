@@ -170,9 +170,10 @@ theorem HasWeight.nthProduct {G : ℤ → Submodule R V} {a b : ℤ} {A B : Vert
   have hunit (c k : ℤ) : c - (k + 1) • (1 : ℤ) = c - k - 1 := by
     rw [smul_eq_mul, mul_one]
     ring
-  intro m
-  have h := isHomogeneous_ncoeff_nthProduct (s := 1) (fun k ↦ hunit a k ▸ hA k)
-    (fun k ↦ hunit b k ▸ hB k) n m
+  refine hasWeight_iff_isHomogeneous.mpr fun m ↦ ?_
+  have h := isHomogeneous_ncoeff_nthProduct (G := G) (s := 1) (a := a) (b := b)
+    (fun k ↦ by simpa only [hunit] using hA.isHomogeneous k)
+    (fun k ↦ by simpa only [hunit] using hB.isHomogeneous k) n m
   rwa [hunit, hunit] at h
 
 /-- The modes of the identity field, for pieces indexed by any additive group `M` with a unit
@@ -189,7 +190,7 @@ theorem isHomogeneous_ncoeff_idField {M : Type*} [AddCommGroup M] (G : M → Sub
 /-- The identity field has weight zero. -/
 @[simp]
 theorem hasWeight_idField (G : ℤ → Submodule R V) : HasWeight G 0 (idField (R := R) (V := V)) := by
-  intro n
+  refine hasWeight_iff_isHomogeneous.mpr fun n ↦ ?_
   simpa only [smul_eq_mul, mul_one, sub_sub, add_comm (1 : ℤ)] using
     isHomogeneous_ncoeff_idField G 1 n
 

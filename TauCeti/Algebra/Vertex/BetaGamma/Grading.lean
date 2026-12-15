@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Derivation
 
@@ -343,35 +344,39 @@ theorem degreeCharge_inr (a : ι) (k : ℕ) :
   push_cast
   ring_nf
 
+/-- Twice the degree minus the total charge of a bidegree. -/
+private def twiceDegreeSubCharge : ℤ × (ι →₀ ℤ) →+ ℤ :=
+  2 • AddMonoidHom.fst ℤ (ι →₀ ℤ) -
+    (Finsupp.liftAddHom fun _ ↦ AddMonoidHom.id ℤ).comp (AddMonoidHom.snd ℤ (ι →₀ ℤ))
+
+/-- The positive natural weight `2 k + 1` of a creation variable at level `k`. -/
+private def levelWeight (i : ι × (ℕ ⊕ ℕ)) : ℕ :=
+  2 * Sum.elim id id i.2 + 1
+
 /-- Twice the degree minus the total charge is the positive natural weight `2 k + 1` of the
 creation variable at level `k`. -/
-private theorem twiceDegreeSubCharge_degreeCharge (i : ι × (ℕ ⊕ ℕ)) :
-    (2 • AddMonoidHom.fst ℤ (ι →₀ ℤ) -
-        (Finsupp.liftAddHom fun _ ↦ AddMonoidHom.id ℤ).comp (AddMonoidHom.snd ℤ (ι →₀ ℤ)))
-      (degreeCharge i) = ((2 * Sum.elim id id i.2 + 1 : ℕ) : ℤ) := by
+private theorem twiceDegreeSubCharge_comp_degreeCharge :
+    (Nat.castAddMonoidHom ℤ) ∘ levelWeight = twiceDegreeSubCharge ∘ degreeCharge (ι := ι) := by
+  funext i
   obtain ⟨a, k | k⟩ := i
-  · simp
+  · simp [levelWeight, twiceDegreeSubCharge]
     ring
-  · simp [Finsupp.sum_neg_index]
+  · simp [levelWeight, twiceDegreeSubCharge, Finsupp.sum_neg_index]
 
 /-- With finitely many pairs, only finitely many exponent vectors have a given bidegree. -/
 theorem finite_setOf_weight_degreeCharge_eq [Finite ι] (m : ℤ × (ι →₀ ℤ)) :
     {d : ι × (ℕ ⊕ ℕ) →₀ ℕ | Finsupp.weight degreeCharge d = m}.Finite := by
-  let w : ι × (ℕ ⊕ ℕ) → ℕ := fun i ↦ 2 * Sum.elim id id i.2 + 1
-  let φ := 2 • AddMonoidHom.fst ℤ (ι →₀ ℤ) -
-    (Finsupp.liftAddHom fun _ ↦ AddMonoidHom.id ℤ).comp (AddMonoidHom.snd ℤ (ι →₀ ℤ))
-  have hfin : {i | w i ≤ (φ m).toNat}.Finite := by
-    refine (Set.finite_univ.prod ((Set.finite_Iic (φ m).toNat).image Sum.inl |>.union
-      ((Set.finite_Iic (φ m).toNat).image Sum.inr))).subset ?_
-    rintro ⟨a, k | k⟩ hk <;> simp [w] at hk ⊢ <;> omega
-  refine (Finsupp.finite_of_nat_weight_eq_of_finite_le w (fun _ ↦ by simp [w]) _ hfin).subset ?_
+  have hfin : {i | levelWeight (ι := ι) i ≤ (twiceDegreeSubCharge m).toNat}.Finite := by
+    refine (Set.finite_univ.prod
+      ((Set.finite_Iic (twiceDegreeSubCharge m).toNat).image Sum.inl |>.union
+        ((Set.finite_Iic (twiceDegreeSubCharge m).toNat).image Sum.inr))).subset ?_
+    rintro ⟨a, k | k⟩ hk <;> simp [levelWeight] at hk ⊢ <;> omega
+  refine (Finsupp.finite_of_nat_weight_eq_of_finite_le levelWeight
+    (fun _ ↦ by simp [levelWeight]) _ hfin).subset ?_
   intro d hd
   rw [Set.mem_ofPred_eq] at hd ⊢
-  have hw : (Nat.castAddMonoidHom ℤ) ∘ w = φ ∘ degreeCharge := by
-    funext i
-    exact (twiceDegreeSubCharge_degreeCharge i).symm
-  have h := Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) w d
-  rw [hw, Finsupp.weight_comp, hd] at h
+  have h := Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) levelWeight d
+  rw [twiceDegreeSubCharge_comp_degreeCharge, Finsupp.weight_comp, hd] at h
   simp only [Nat.coe_castAddMonoidHom] at h
   omega
 
@@ -392,6 +397,6 @@ theorem finrank_weightedHomogeneousSubmodule_degreeCharge {R : Type*} [CommSemir
     Module.finrank R (weightedHomogeneousSubmodule R (degreeCharge (ι := ι)) m) =
       Nat.card {d : ι × (ℕ ⊕ ℕ) →₀ ℕ | Finsupp.weight degreeCharge d = m} := by
   rw [weightedHomogeneousSubmodule_eq_finsupp_supported]
-  exact Module.finrank_eq_nat_card_basis (basisRestrictSupport R _)
+  exact finrank_restrictSupport R _
 
 end TauCeti.BetaGamma
