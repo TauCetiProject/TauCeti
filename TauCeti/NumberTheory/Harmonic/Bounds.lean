@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.NumberTheory.Harmonic.Remainder
 
 /-!
 # Upper bounds on harmonic-type sums
@@ -27,9 +28,9 @@ The same Mathlib bound controls any sum of reciprocals `∑_{i ∈ s} (d i)⁻¹
 denominators are distinct elements of `[1, m]`: those reciprocals form a subfamily of the harmonic
 sum `∑_{j=1}^m 1/j`.
 
-Mathlib's lower bound `harmonic n - log (n + 1) < γ` for the Euler–Mascheroni constant `γ`
-(`Real.eulerMascheroniSeq_lt_eulerMascheroniConstant`), together with
-`log (n + 1) - log n ≤ 1 / n`, gives `harmonic n < log n + γ + 1 / n` for `n ≥ 1`.
+The explicit bound `harmonic n - log n - γ ≤ 1 / (2 n)` for the Euler–Mascheroni constant `γ`
+(`TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le`) gives the weaker but simpler
+`harmonic n < log n + γ + 1 / n` for `n ≥ 1`.
 
 ## Main results
 
@@ -125,14 +126,15 @@ end Nat
 namespace Real
 
 /-- For `n ≥ 1`, `harmonic n < log n + γ + 1 / n`, where `γ` is the Euler–Mascheroni constant:
-`harmonic n - log (n + 1) < γ` and `log (n + 1) - log n ≤ 1 / n`. -/
+a weakening of `harmonic n - log n - γ ≤ 1 / (2 n)`
+(`TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le`). -/
 theorem harmonic_lt_log_add_eulerMascheroniConstant_add_inv {n : ℕ} (hn : 0 < n) :
     (harmonic n : ℝ) < log n + eulerMascheroniConstant + (n : ℝ)⁻¹ := by
   have hn₀ : (0 : ℝ) < n := mod_cast hn
-  have hγ := eulerMascheroniSeq_lt_eulerMascheroniConstant n
-  rw [eulerMascheroniSeq] at hγ
-  have hlog := log_le_sub_one_of_pos (x := (n + 1) / n) (by positivity)
-  rw [log_div (by positivity) hn₀.ne', add_div, div_self hn₀.ne', one_div] at hlog
+  have h := TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le n
+  have h2 : 1 / (2 * (n : ℝ)) < (n : ℝ)⁻¹ := by
+    rw [one_div, inv_lt_inv₀ (by positivity) hn₀]
+    linarith
   linarith
 
 end Real
