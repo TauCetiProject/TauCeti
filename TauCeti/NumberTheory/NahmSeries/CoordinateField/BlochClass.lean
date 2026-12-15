@@ -216,6 +216,7 @@ theorem rationalNahmClass_eq (hA : A.IsSymm) (hd : d ≠ 0)
     ← Nat.cast_comm, inv_natCast_mul_tmul_nsmul (Nat.cast_ne_zero.2 A.den_ne_zero)]
 
 /-- The rationalised Nahm class of a matrix that is not symmetric is the junk value `0`. -/
+@[simp]
 theorem rationalNahmClass_of_not_isSymm (hA : ¬A.IsSymm) : rationalNahmClass A = 0 := by
   simp [rationalNahmClass, hA]
 

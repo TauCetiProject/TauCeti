@@ -155,19 +155,6 @@ section Power
 
 variable {M : Matrix ι ι ℤ} {d : ℕ} {x : ι → Rˣ}
 
-/-- If `(1 - x) ^ d` is the unit `u`, then the boundary of `d • [x]` is `x ∧ u`. -/
-private theorem boundary_nsmul_preBlochSymbol_of_one_sub_pow_eq {x u : Rˣ}
-    (h : (1 - (x : R)) ^ d = u) :
-    preBloch.boundary R (d • preBlochSymbol (x : R)) =
-      antisymSquare.mk ℤ _ (ofMul x) (ofMul u) := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · obtain rfl : u = 1 := Units.ext (by simpa using h.symm)
-    simp
-  obtain ⟨v, hv⟩ : IsUnit (1 - (x : R)) := (isUnit_pow_iff hd).1 (h ▸ u.isUnit)
-  obtain rfl : u = v ^ d := Units.ext (by rw [← h, ← hv, Units.val_pow_eq_pow_val])
-  rw [map_nsmul, preBloch.boundary_preBlochSymbol_coe (v := v) (by rw [hv, add_sub_cancel]),
-    ofMul_pow, map_nsmul]
-
 /-- **The boundary of a multiple of the Nahm class.** Let `M` be a symmetric integral matrix and
 `x` a tuple of units with `(1 - x i) ^ d = ε i * ∏ j, x j ^ M i j`, as for the coordinates of a
 solution of the Nahm equations of a rational matrix `A` with `M = d A`. Then the Bloch boundary
@@ -182,7 +169,7 @@ theorem boundary_nsmul_sum_preBlochSymbol (hM : M.IsSymm)
       antisymSquare.mk ℤ _ (ofMul (x i))
           (ofMul (Units.map (Int.castRingHom R : ℤ →* R) (ε i))) +
         ∑ j, M i j • antisymSquare.mk ℤ _ (ofMul (x i)) (ofMul (x j)) := by
-    rw [boundary_nsmul_preBlochSymbol_of_one_sub_pow_eq
+    rw [preBloch.boundary_nsmul_preBlochSymbol_of_one_sub_pow_eq
       (u := Units.map (Int.castRingHom R : ℤ →* R) (ε i) * ∏ j, x j ^ M i j)
       (by simpa using hx i), ofMul_mul, map_add, ofMul_prod, map_sum]
     simp only [ofMul_zpow, map_zsmul]
