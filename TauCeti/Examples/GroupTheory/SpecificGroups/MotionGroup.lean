@@ -32,9 +32,8 @@ example : orthonormalBasisOneI.repr.symm (planePoint (π / 2)) = I := by
 -- The two perpendicular unit translations give the diagonal 1 + i.
 example : planePolar 1 0 0 * planePolar 1 (π / 2) 0 = planePolar (Real.sqrt 2) (π / 4) 0 := by
   have diagonal : (√2 : ℂ) * cexp (π / 4 * I) = 1 + I := by
-    rw [exp_mul_I, Complex.cos_pi_div_four, Complex.sin_pi_div_four]
-    have hs : (√2 : ℂ) ^ 2 = 2 := by exact_mod_cast Real.sq_sqrt two_pos.le
-    linear_combination (1 + I) / 2 * hs
+    rw [div_mul_eq_mul_div, ← Real.div_sqrt, ofReal_div, ofReal_ofNat, div_mul_eq_mul_div,
+      mul_div_assoc, exp_pi_mul_I_div_four_div_sqrt_two, mul_div_cancel₀ _ two_ne_zero]
   rw [eq_planePolar_iff, orthonormalBasisOneI_repr_symm_planePolar_mul_planePolar_left_toAdd,
     planePolar_mul_planePolar_right]
   simp [exp_pi_div_two_mul_I, diagonal]
