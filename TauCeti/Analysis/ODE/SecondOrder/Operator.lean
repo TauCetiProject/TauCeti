@@ -15,7 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 # The second-order boundary value operator
 
 The real scalar operator `TauCeti.bvpOperator ε a b u` is `ε u'' + a u' + b u`.
-This file gives its linearity, constant and exponential evaluation rules, exponential
+This file gives its linearity, constant and exponential evaluation rules, its invariance under
+local equality of the solution (`Filter.EventuallyEq.bvpOperator_eq`), exponential
 change of variable, and the derivative of `u''` for a solution of `ε u'' + a u' + b u = f`
 (`TauCeti.hasDerivAt_iteratedDeriv_two_of_bvpOperator_eventuallyEq`), used in comparison
 principles and boundary-layer estimates.
@@ -45,6 +46,11 @@ theorem bvpOperator_eq_of_hasDerivAt {u' : ℝ → ℝ} {u'' : ℝ}
     bvpOperator ε a b u x = ε * u'' + a x * u' x + b x * u x := by
   have h : deriv u =ᶠ[𝓝 x] u' := hu.mono fun y hy ↦ hy.deriv
   rw [bvpOperator_def, iteratedDeriv_succ, iteratedDeriv_one, h.deriv_eq, hu'.deriv, h.self_of_nhds]
+
+/-- `bvpOperator` at `x` only depends on the solution near `x`. -/
+theorem _root_.Filter.EventuallyEq.bvpOperator_eq (h : u =ᶠ[𝓝 x] v) :
+    bvpOperator ε a b u x = bvpOperator ε a b v x := by
+  rw [bvpOperator_def, bvpOperator_def, h.iteratedDeriv_eq, h.deriv_eq, h.eq_of_nhds]
 
 /-- **The differentiated equation.** If `ε u'' + a u' + b u = f` near `x` with `ε ≠ 0`, and `a`,
 `b`, `f`, `u` and `u'` are differentiable at `x`, then so is `u''`, and its derivative is
