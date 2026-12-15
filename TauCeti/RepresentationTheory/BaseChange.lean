@@ -1231,10 +1231,15 @@ noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
   let E : (Representation.baseChange k' (X ⊗ Y).ρ).Equiv
       ((FDRep.of (Representation.baseChange k' X.ρ) ⊗
         FDRep.of (Representation.baseChange k' Y.ρ)).ρ) :=
+    -- The second `.trans` step composes with `FDRep.tprodEquiv` applied to the
+    -- `FDRep.of`-wrapped base changes; its source is stated with `(FDRep.of ρ).ρ`,
+    -- which is `ρ` by `FDRep.of_ρ'` (`rfl`), so it matches the target of
+    -- `baseChangeTprodEquiv k' X.ρ Y.ρ` only through that identification.
     (((FDRep.tprodEquiv X Y).baseChange k').trans (baseChangeTprodEquiv k' X.ρ Y.ρ)).trans
       (FDRep.tprodEquiv (FDRep.of (Representation.baseChange k' X.ρ))
         (FDRep.of (Representation.baseChange k' Y.ρ))).symm
-  E.toLinearEquiv.toFDRepIso fun g x => E.isIntertwining _ _ g x
+  E.toLinearEquiv.toFDRepIso fun g x => by
+    rw [FDRep.of_ρ']; exact E.isIntertwining _ _ g x
 
 end FDRepBaseChange
 

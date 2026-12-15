@@ -94,6 +94,7 @@ theorem IntertwiningMap.restrictScalars_apply_coe (f : V₁ →ₗ[k] V₂)
 
 /-- The linear map underlying `Representation.IntertwiningMap.restrictScalars` is the
 scalar restriction of the original linear map. -/
+@[simp]
 theorem IntertwiningMap.restrictScalars_toLinearMap (f : V₁ →ₗ[k] V₂)
     (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) :
     (IntertwiningMap.restrictScalars (S := S) f hf).toLinearMap = f.restrictScalars S :=
