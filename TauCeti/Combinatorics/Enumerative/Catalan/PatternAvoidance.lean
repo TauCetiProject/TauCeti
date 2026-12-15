@@ -12,7 +12,6 @@ public import TauCeti.Combinatorics.Enumerative.PermutationPattern
 import Mathlib.Combinatorics.Enumerative.Catalan.Tree
 import Mathlib.Data.List.NodupEquivFin
 import TauCeti.Data.List.Range
-import TauCeti.Data.List.Sublist
 import TauCeti.GroupTheory.Perm.List
 
 /-!
@@ -280,9 +279,10 @@ private theorem not_containsPattern_iff_listAvoids231 {n : ℕ} (σ : Equiv.Perm
     simp only [Fin.lt_def] at h01 h12 ⊢
     refine ⟨h01, h12, ?_, ?_⟩ <;> omega
   · rintro h ⟨i, j, k, hij, hjk, h1, h2⟩
-    have hsub := List.triple_getElem_sublist (List.ofFn fun i ↦ (σ i : ℕ)) hij hjk (by omega)
-    simp only [List.getElem_ofFn] at hsub
-    exact h _ _ _ hsub ⟨h1, h2⟩
+    have hsub := List.map_getElem_sublist (l := List.ofFn fun i ↦ (σ i : ℕ))
+      (is := [i.cast hlen.symm, j.cast hlen.symm, k.cast hlen.symm])
+      (by simp [hij, hjk, hij.trans hjk])
+    exact h (σ i) (σ j) (σ k) (by simpa using hsub) ⟨h1, h2⟩
 
 /-- **`231`-avoiding permutations are counted by the Catalan numbers.** Exactly `Cₙ`
 permutations of `Fin n` avoid the pattern `231` (Stanley, *Catalan Numbers*, item 116, p. 37,
