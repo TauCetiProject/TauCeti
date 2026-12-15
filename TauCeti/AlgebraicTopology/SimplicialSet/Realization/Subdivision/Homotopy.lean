@@ -71,6 +71,16 @@ theorem lastVertexRealization_naturality {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌)
   rw [← TopCat.comp_app, h, TopCat.comp_app,
     SimplexCategory.toTopHomeo_naturality_apply]
 
+/-- The realized last-vertex map carries a subdivided facet into the locus
+where the corresponding barycentric weight vanishes. -/
+theorem mapsTo_lastVertexRealization_facet {n : ℕ} (i : Fin (n + 2)) :
+    Set.MapsTo (lastVertexRealization.{u} (n + 1))
+      (Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i)))))
+      {w | w.weights i = 0} := by
+  rintro _ ⟨w, rfl⟩
+  rw [Set.mem_ofPred_eq, lastVertexRealization_naturality]
+  exact StdSimplex.weights_map_succAbove_self i _
+
 /-- The realized last-vertex map carries the subdivided boundary into the
 boundary of the original simplex. -/
 theorem mapsTo_lastVertexRealization_boundary (n : ℕ) :
@@ -79,8 +89,8 @@ theorem mapsTo_lastVertexRealization_boundary (n : ℕ) :
       {w | ∃ i, w.weights i = 0} := by
   rintro _ ⟨y, rfl⟩
   obtain ⟨i, w, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
-  rw [toTop_map_sd_boundary_ι_ι, lastVertexRealization_naturality]
-  exact ⟨i, StdSimplex.weights_map_succAbove_self i _⟩
+  rw [toTop_map_sd_boundary_ι_ι]
+  exact ⟨i, mapsTo_lastVertexRealization_facet i (Set.mem_range_self w)⟩
 
 /-- A face-vertex realizes at its largest vertex under the last-vertex map. -/
 @[simp]

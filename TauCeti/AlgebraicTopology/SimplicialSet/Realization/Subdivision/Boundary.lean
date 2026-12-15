@@ -45,7 +45,7 @@ theorem toTop_map_sd_boundary_ι_ι {n : ℕ} (i : Fin (n + 2))
     toTop.map (sd.map ∂Δ[n + 1].ι) (toTop.map (sd.map (boundary.ι i)) z) =
       toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i))) z := by
   rw [← TopCat.comp_app, ← Functor.map_comp, ← Functor.map_comp, boundary.ι_ι]
-  rfl
+  simp only [CosimplicialObject.δ]
 
 /-- The barycentric homeomorphism sends each subdivided facet to the
 corresponding locus of zero barycentric weight. -/
@@ -62,28 +62,38 @@ theorem sdRealizationHomeomorph_image_facet {n : ℕ} (i : Fin (n + 2)) :
   rw [h, (sdRealizationHomeomorph n).surjective.range_comp]
   exact Set.ext (StdSimplex.mem_range_map_succAbove_iff i)
 
+/-- The inverse barycentric homeomorphism carries the zero-weight facet
+into the corresponding realized subdivided facet. -/
+theorem mapsTo_sdRealizationHomeomorph_symm_facet {n : ℕ} (i : Fin (n + 2)) :
+    Set.MapsTo (sdRealizationHomeomorph.{u} (n + 1)).symm
+      {w | w.weights i = 0}
+      (Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i))))) := by
+  rw [← sdRealizationHomeomorph_image_facet i, ← Homeomorph.preimage_symm]
+  exact Set.mapsTo_preimage _ _
+
 /-- The barycentric homeomorphism identifies the actual subdivided boundary
 image with the boundary in barycentric coordinates. -/
 theorem sdRealizationHomeomorph_preimage_boundary (n : ℕ) :
     (sdRealizationHomeomorph.{u} (n + 1)) ⁻¹'
         (Set.ofPred fun w : StdSimplex ℝ (Fin (n + 2)) ↦ ∃ i, w.weights i = 0) =
       Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)) := by
-  ext z
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨i, hi⟩
-    obtain ⟨w, hw⟩ := (StdSimplex.mem_range_map_succAbove_iff i _).2 hi
-    let y := (sdRealizationHomeomorph.{u} n).symm w
-    have hz : toTop.map (sd.map (_root_.SSet.stdSimplex.δ i)) y = z := by
-      apply (sdRealizationHomeomorph (n + 1)).injective
-      simp only [CosimplicialObject.δ]
-      rw [sdRealizationHomeomorph_face, Homeomorph.apply_symm_apply, hw]
-    refine ⟨toTop.map (sd.map (boundary.ι i)) y, ?_⟩
-    rw [toTop_map_sd_boundary_ι_ι]
-    exact hz
-  · rintro ⟨y, rfl⟩
-    obtain ⟨i, w, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
-    rw [toTop_map_sd_boundary_ι_ι, sdRealizationHomeomorph_face]
-    exact ⟨i, StdSimplex.weights_map_succAbove_self i _⟩
+  have hRange : Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)) =
+      ⋃ i, Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i)))) := by
+    ext z
+    rw [Set.mem_iUnion]
+    constructor
+    · rintro ⟨y, rfl⟩
+      obtain ⟨i, w, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
+      exact ⟨i, w, (toTop_map_sd_boundary_ι_ι i w).symm⟩
+    · rintro ⟨i, w, rfl⟩
+      exact ⟨toTop.map (sd.map (boundary.ι i)) w, toTop_map_sd_boundary_ι_ι i w⟩
+  have hImage : sdRealizationHomeomorph.{u} (n + 1) ''
+      Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)) =
+        {w | ∃ i, w.weights i = 0} := by
+    rw [hRange, Set.image_iUnion]
+    simp_rw [sdRealizationHomeomorph_image_facet]
+    ext w
+    exact Set.mem_iUnion
+  rw [← hImage, Homeomorph.preimage_image]
 
 end TauCeti.SSet.stdSimplex
