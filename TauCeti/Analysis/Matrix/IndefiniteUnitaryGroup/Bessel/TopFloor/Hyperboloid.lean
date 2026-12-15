@@ -45,8 +45,9 @@ floor `l = ϱ`, for any s-finite inversion-invariant measure `μ` on `U(κ)`, th
 * `TauCeti.hyperboloidPoint`, `TauCeti.hyperboloidDensity`, `TauCeti.hyperboloidMeasure`,
   `TauCeti.star_dotProduct_hyperboloidPoint`, `TauCeti.lintegral_hyperboloidMeasure`:
   polar-coordinate parametrization, radial density, and measure on the hyperboloid `h(v, v) = Γ`.
-* `TauCeti.floorChartDensity`, `TauCeti.floorChartLaw`, `TauCeti.measurable_floorChart`,
-  `TauCeti.lintegral_floorChartLaw`: floor chart densities and laws `L_l` on `G₁`.
+* `TauCeti.floorChartDensity`, `TauCeti.floorChartLaw`, `TauCeti.continuousOn_floorChart`,
+  `TauCeti.measurable_floorChart`, `TauCeti.lintegral_floorChartLaw`: floor chart densities and
+  laws `L_l` on `G₁`.
 * `TauCeti.map_inv_mulVec_single_z_floorChartLaw_top`: orbit law of
   `L_ϱ ∗ₘ (splitInclusion ϱ 1)_* μ`.
 
@@ -273,56 +274,44 @@ private theorem floorChart_of_lt_entry (ϱ : ℕ) (k₀ : κ) {l : ℕ} (hlt : l
     · rw [hcol, floorWeylElement_mulVec_single_of_ne a _ hj1 hj2]
       simp [hj1, hj2, Pi.single_apply, Matrix.one_apply]
 
-private theorem measurable_floorWeyl_entry (ϱ : ℕ) (k₀ : κ) {l : ℕ} (hlt : l < ϱ)
-    (i j : BesselIndex ϱ κ) :
-    Measurable fun c : ℂ ↦
-      ((floorChart ϱ k₀ l c : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j := by
-  have hfun : (fun c : ℂ ↦ ((floorChart ϱ k₀ l c : GL (BesselIndex ϱ κ) ℂ) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j) = fun c ↦
-      if c = 0 then (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j
-      else if j = .inl ⟨l, hlt⟩ then if i = .inr (.inr ⟨l, hlt⟩) then c else 0
-      else if j = .inr (.inr ⟨l, hlt⟩) then if i = .inl ⟨l, hlt⟩ then (star c)⁻¹ else 0
-      else (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j := by
-    ext c
-    by_cases hc : c = 0
-    · subst hc; simp
-    · simp only [hc, ↓reduceIte, floorChart_of_lt_entry ϱ k₀ hlt hc]
-  rw [hfun]
-  refine Measurable.ite (measurableSet_singleton 0) measurable_const ?_
-  split_ifs <;> fun_prop
+/-- The floor chart `c ↦ floorChart ϱ k₀ l c` is continuous on `ℂ \ {0}`. -/
+theorem continuousOn_floorChart (ϱ : ℕ) (k₀ : κ) (l : ℕ) :
+    ContinuousOn (floorChart ϱ k₀ l) {0}ᶜ := by
+  have hind : IsInducing fun (u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) ↦
+      ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
+    Matrix.unitaryGroupOf.isInducing_val (isUnit_splitGram ϱ (isUnit_middleGram isUnit_one))
+  rw [hind.continuousOn_iff, continuousOn_iff_continuous_domRestrict]
+  rcases lt_trichotomy ϱ l with hgt | rfl | hlt
+  · exact (continuous_const (y := 1)).congr fun c ↦ by simp [floorChart_of_gt k₀ c.val hgt]
+  · have hdiv : Continuous fun c : ({0}ᶜ : Set ℂ) ↦ c.val / ((min 1 ‖c.val‖ : ℝ) : ℂ) :=
+      continuous_subtypeVal.div
+        (Complex.continuous_ofReal.comp
+          (continuous_const.min (continuous_norm.comp continuous_subtypeVal)))
+        fun c ↦ Complex.ofReal_ne_zero.2 (ne_of_gt (lt_min zero_lt_one (norm_pos_iff.2 c.property)))
+    exact ((continuous_splitBoostMatrix ϱ k₀).comp hdiv).congr fun c ↦ by
+      simp [floorChart_top k₀ c.property]
+  · refine continuous_matrix fun i j ↦ ?_
+    have hfun : (fun c : ({0}ᶜ : Set ℂ) ↦
+          (({0}ᶜ : Set ℂ).domRestrict
+            ((fun u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) ↦
+              ((u : GL (BesselIndex ϱ κ) ℂ) :
+                Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) ∘ floorChart ϱ k₀ l) c) i j) =
+        fun c ↦ if j = .inl ⟨l, hlt⟩ then if i = .inr (.inr ⟨l, hlt⟩) then c.val else 0
+          else if j = .inr (.inr ⟨l, hlt⟩) then if i = .inl ⟨l, hlt⟩ then (star c.val)⁻¹ else 0
+          else (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j :=
+      funext fun c ↦ floorChart_of_lt_entry ϱ k₀ hlt c.property i j
+    rw [hfun]
+    split_ifs <;> try exact continuous_const
+    · exact continuous_subtypeVal
+    · exact (continuous_star.comp continuous_subtypeVal).inv₀ fun c ↦ star_ne_zero.2 c.property
 
 /-- The floor chart `c ↦ floorChart ϱ k₀ l c` is measurable. -/
 @[fun_prop]
 theorem measurable_floorChart (ϱ : ℕ) (k₀ : κ) (l : ℕ)
     [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
     [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))] :
-    Measurable (floorChart ϱ k₀ l) := by
-  have hind : IsInducing fun (g : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))
-      (i j : BesselIndex ϱ κ) ↦
-      ((g : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j :=
-    Matrix.unitaryGroupOf.isInducing_val (isUnit_splitGram ϱ (isUnit_middleGram isUnit_one))
-  rw [← hind.measurable_comp_iff]
-  dsimp only [Function.comp_def]
-  refine measurable_pi_iff.2 fun i ↦ measurable_pi_iff.2 fun j ↦ ?_
-  rcases lt_trichotomy ϱ l with hgt | rfl | hlt
-  · have hfun : (fun c : ℂ ↦ ((floorChart ϱ k₀ l c : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j) =
-        fun _ ↦ (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j :=
-      funext fun c ↦ by simp [floorChart_of_gt k₀ c hgt]
-    rw [hfun]; exact measurable_const
-  · have hfun : (fun c : ℂ ↦ ((floorChart ϱ k₀ ϱ c : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j) =
-        fun c ↦ if c = 0 then (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j
-          else splitBoostMatrix ϱ k₀ (c / (min 1 ‖c‖ : ℝ)) i j := by
-      ext c
-      by_cases hc : c = 0
-      · subst hc; simp
-      · simp [hc, floorChart_top k₀ hc]
-    rw [hfun]
-    exact Measurable.ite (measurableSet_singleton 0) measurable_const
-      (((continuous_splitBoostMatrix ϱ k₀).matrix_elem i j).measurable.comp (by fun_prop))
-  · exact measurable_floorWeyl_entry ϱ k₀ hlt i j
+    Measurable (floorChart ϱ k₀ l) :=
+  measurable_of_continuousOn_compl_singleton 0 (continuousOn_floorChart ϱ k₀ l)
 
 /-- The **chart law `L_l`** on `G₁`: the image of `floorChartDensity ϱ κ l c dc` under
 `c ↦ (floorChart ϱ k₀ l c)⁻¹`. -/
@@ -344,18 +333,17 @@ instance sFinite_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
   unfold floorChartLaw
   infer_instance
 
-private theorem lintegral_map_withDensity_of_continuousOn_injOn
+private theorem lintegral_map_withDensity_of_injOn
     {s : Set ℂ} (hs : IsOpen s) {d : ℂ → ℝ≥0∞} (hd : Measurable d)
     (hfin : ∀ᵐ c, d c < ∞) (hvan : ∀ c ∉ s, d c = 0)
-    {G : Type*} [TopologicalSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-    {f : ℂ → G} (hf_meas : Measurable f) (hf_cont : ContinuousOn f s)
-    (hf_inj : Set.InjOn f s) (g : G → ℝ≥0∞) :
+    {G : Type*} [MeasurableSpace G] [MeasurableSpace.CountablySeparated G]
+    {f : ℂ → G} (hf_meas : Measurable f) (hf_inj : Set.InjOn f s) (g : G → ℝ≥0∞) :
     ∫⁻ σ, g σ ∂(volume.withDensity d).map f = ∫⁻ c : ℂ, d c * g (f c) := by
   have := hs.polishSpace
   have hval_emb : MeasurableEmbedding (Subtype.val : s → ℂ) :=
     MeasurableEmbedding.subtypeVal hs.measurableSet
   have hf_emb : MeasurableEmbedding (fun c : s ↦ f c.val) :=
-    hf_cont.domRestrict.measurableEmbedding hf_inj.injective
+    (hf_meas.comp measurable_subtypeVal).measurableEmbedding hf_inj.injective
   have hcompl : (volume.withDensity d) sᶜ = 0 := by
     rw [withDensity_apply _ hs.measurableSet.compl]
     exact setLIntegral_eq_zero hs.measurableSet.compl fun c hc ↦ hvan c hc
@@ -371,27 +359,6 @@ private theorem lintegral_map_withDensity_of_continuousOn_injOn
     lintegral_withDensity_eq_lintegral_mul_non_measurable _ hd hfin]
   simp only [Pi.mul_apply]
 
-private theorem continuousOn_floorChart_of_lt (ϱ : ℕ) (k₀ : κ) {l : ℕ} (hlt : l < ϱ) :
-    ContinuousOn (floorChart ϱ k₀ l) {0}ᶜ := by
-  have hind : IsInducing fun (u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) ↦
-      ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
-    Matrix.unitaryGroupOf.isInducing_val (isUnit_splitGram ϱ (isUnit_middleGram isUnit_one))
-  rw [hind.continuousOn_iff, continuousOn_iff_continuous_domRestrict]
-  refine continuous_matrix fun i j ↦ ?_
-  have hfun : (fun c : ({0}ᶜ : Set ℂ) ↦
-        (({0}ᶜ : Set ℂ).domRestrict
-          ((fun u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) ↦
-            ((u : GL (BesselIndex ϱ κ) ℂ) :
-              Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) ∘ floorChart ϱ k₀ l) c) i j) =
-      fun c ↦ if j = .inl ⟨l, hlt⟩ then if i = .inr (.inr ⟨l, hlt⟩) then c.val else 0
-        else if j = .inr (.inr ⟨l, hlt⟩) then if i = .inl ⟨l, hlt⟩ then (star c.val)⁻¹ else 0
-        else (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j :=
-    funext fun c ↦ floorChart_of_lt_entry ϱ k₀ hlt c.property i j
-  rw [hfun]
-  split_ifs <;> try exact continuous_const
-  · exact continuous_subtypeVal
-  · exact (continuous_star.comp continuous_subtypeVal).inv₀ fun c ↦ star_ne_zero.2 c.property
-
 /-- Integral formula for `floorChartLaw` (for any nonnegative function `g`, without measurability
 assumptions). -/
 theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
@@ -400,9 +367,6 @@ theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
     (g : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) → ℝ≥0∞) :
     ∫⁻ σ, g σ ∂floorChartLaw ϱ k₀ l =
       ∫⁻ c : ℂ, floorChartDensity ϱ κ l c * g (floorChart ϱ k₀ l c)⁻¹ := by
-  have hind : IsInducing fun (u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) ↦
-      ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
-    Matrix.unitaryGroupOf.isInducing_val (isUnit_splitGram ϱ (isUnit_middleGram isUnit_one))
   have hfin : ∀ᵐ c : ℂ, floorChartDensity ϱ κ l c < ∞ := ae_of_all _ fun c ↦ by
     unfold floorChartDensity hyperboloidDensity
     split_ifs
@@ -416,29 +380,24 @@ theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
       withDensity_apply _ MeasurableSet.univ, setLIntegral_univ, smul_eq_mul,
       ← lintegral_mul_const _ (measurable_floorChartDensity ϱ κ l)]
     simp_rw [floorChart_of_gt k₀ _ hgt, inv_one]
-  · refine lintegral_map_withDensity_of_continuousOn_injOn
+  · refine lintegral_map_withDensity_of_injOn
       (s := {c : ℂ | 1 < ‖c‖}) (isOpen_lt continuous_const continuous_norm)
       (measurable_floorChartDensity ϱ κ ϱ) hfin
       (fun c hc ↦ by
         rw [floorChartDensity_of_le ϱ κ le_rfl]
         exact hyperboloidDensity_eq_zero_of_le κ
           (by nlinarith [not_lt.1 (by simpa using hc : ¬ 1 < ‖c‖), norm_nonneg c]))
-      (measurable_inv.comp (measurable_floorChart ϱ k₀ ϱ)) ?_ ?_ g
-    · refine continuous_inv.comp_continuousOn ?_
-      rw [hind.continuousOn_iff]
-      refine (continuous_splitBoostMatrix ϱ k₀).continuousOn.congr fun c hc ↦ ?_
-      simp [floorChart_top_of_one_le k₀ (le_of_lt hc)]
-    · intro c₁ hc₁ c₂ hc₂ h
-      have heq : floorChart ϱ k₀ ϱ c₁ = floorChart ϱ k₀ ϱ c₂ := inv_injective h
-      rw [← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₁),
-        ← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₂), heq]
-  · refine lintegral_map_withDensity_of_continuousOn_injOn
+      (measurable_inv.comp (measurable_floorChart ϱ k₀ ϱ)) ?_ g
+    intro c₁ hc₁ c₂ hc₂ h
+    have heq : floorChart ϱ k₀ ϱ c₁ = floorChart ϱ k₀ ϱ c₂ := inv_injective h
+    rw [← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₁),
+      ← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₂), heq]
+  · refine lintegral_map_withDensity_of_injOn
       (s := {0}ᶜ) isOpen_compl_singleton (measurable_floorChartDensity ϱ κ l) hfin
       (fun c hc ↦ by
         rw [Set.mem_compl_iff, Set.mem_singleton_iff, not_not] at hc
         subst hc; rw [floorChartDensity_of_lt ϱ κ hlt, eNorm_zero, zero_pow (by omega)])
-      (measurable_inv.comp (measurable_floorChart ϱ k₀ l))
-      (continuous_inv.comp_continuousOn (continuousOn_floorChart_of_lt ϱ k₀ hlt)) ?_ g
+      (measurable_inv.comp (measurable_floorChart ϱ k₀ l)) ?_ g
     intro c₁ hc₁ c₂ hc₂ h
     have heq : floorChart ϱ k₀ l c₁ = floorChart ϱ k₀ l c₂ := inv_injective h
     have hentry (c : ℂ) (hc : c ≠ 0) :
