@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ArithmeticFunction.UnitaryDivisor
+public import TauCeti.NumberTheory.ArithmeticFunction.UnitaryDivisor.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Defs
-import TauCeti.Data.Nat.ExactDivisor.Powerset
 
 /-!
 # Multiplicativity of the unitary divisor sum
