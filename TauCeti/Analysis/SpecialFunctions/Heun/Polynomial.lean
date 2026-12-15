@@ -35,12 +35,14 @@ polynomial solutions with `(a, q; -n, β, γ, δ)` to those with `(1 - a, αβ -
 
 The same matrix governs every polynomial solution, not only `Hl`: Heun's equation has a nonzero
 polynomial solution of degree `n` only if `α = -n` or `β = -n` (its exponent `-n` at `∞` is one
-of `α`, `β`), and it has one exactly when moreover `q` is an eigenvalue of `Mₙ`, with no condition
-on `a` or `γ`. Multiplying by the powers `z ^ (1 - γ)`, `(z - 1) ^ (1 - δ)` and `(z - a) ^ (1 - ε)`
-(the F-homotopic transformations) gives Ronveaux's eight classes of solutions
-`z ^ σ₀ (z - 1) ^ σ₁ (z - a) ^ σ_a p(z)` with `p` a polynomial: each class is the polynomial
-problem for transformed parameters, and its solutions have exponent `-(σ₀ + σ₁ + σ_a + n)` at
-`∞`, which must be `α` or `β`.
+of `α`, `β`). It has a nonzero polynomial solution exactly when, for some `n` with `α = -n` or
+`β = -n`, `q` is moreover an eigenvalue of `Mₙ`, with no condition on `a` or `γ`; the eigenvalue
+condition only gives a solution of degree at most `n`, since for resonant parameters (`α` or `β`
+also in `{0, -1, …, -(n - 1)}`) the degree can be smaller. Multiplying by the powers
+`z ^ (1 - γ)`, `(z - 1) ^ (1 - δ)` and `(z - a) ^ (1 - ε)` (the F-homotopic transformations)
+gives Ronveaux's eight classes of solutions `z ^ σ₀ (z - 1) ^ σ₁ (z - a) ^ σ_a p(z)` with `p` a
+polynomial: each class is the polynomial problem for transformed parameters, and its solutions
+have exponent `-(σ₀ + σ₁ + σ_a + n)` at `∞`, which must be `α` or `β`.
 
 ## Main definitions
 
@@ -544,7 +546,8 @@ theorem IsHeunSolutionOn.eq_neg_natDegree_or_eq_neg_natDegree {p : ℂ[X]} {U : 
 /-- **Polynomial solutions of Heun's equation** (Ronveaux Part A, §3.6, (3.6.1)–(3.6.5)): on a
 nonempty open set avoiding `0`, `1` and `a`, Heun's equation with `(a, q; α, β, γ, δ)` has a
 nonzero polynomial solution if and only if `α` or `β` is a nonpositive integer `-n` and `q` is an
-eigenvalue of `Mₙ`. Unlike `TauCeti.heunLocal_polynomial_iff`, which is about the local solution
+eigenvalue of `Mₙ`. The solution obtained from such an `n` has degree at most `n`, not necessarily
+exactly `n`. Unlike `TauCeti.heunLocal_polynomial_iff`, which is about the local solution
 `Hl` and needs `a ≠ 0` and `γ ∉ {0, -1, -2, …}`, there is no hypothesis on the parameters, and the
 polynomial need not be normalized at `0`. -/
 theorem exists_isHeunSolutionOn_eval_iff {U : Set ℂ} (hU : IsOpen U) (hne : U.Nonempty)
