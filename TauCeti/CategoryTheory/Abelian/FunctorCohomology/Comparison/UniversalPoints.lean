@@ -175,7 +175,7 @@ lemma isExtComparisonBijective_fiberOverProj_of_isPullback (φ : C' ⥤ C) (β :
     (Functor.isoWhiskerRight (fiberOverIsoOfIsPullback φ hpb x) AddCommGrpCat.free) hsq).mpr
     (forall_bijective_iff_forall_bijectiveUpTo.mp hfib.bijective r)
 
-/-- **Fibre criterion for bijective Ext comparisons (§2.3 (c)).** If `v : E' ⟶ φ ⋙ E` is the
+/-- **Fibre criterion for bijective Ext comparisons.** If `v : E' ⟶ φ ⋙ E` is the
 pullback of `u : Y' ⟶ φ ⋙ Y` along `t : E ⟶ Y` and the Ext comparison is bijective along the
 fibre projection `fiberOverProj φ u (t.app A x)` for every point `x : E.obj A`, then the Ext
 comparison is bijective along `v` in every degree. -/
@@ -214,14 +214,10 @@ theorem isExtComparisonBijective_of_fibers
       (forall_bijective_iff_forall_bijectiveUpTo.mp hv₁_bij.bijective (r + 1))
     exact bijectiveUpTo_extComparison_free_of_witnessed φ β
       (Subfunctor.graph (FunctorToTypes.elementsCoverMap E)) (Subfunctor.graph (fiberCoverMap φ v))
-      (fun A e ↦ ⟨⟨Functor.elementsMk E A e, ⟨𝟙 A⟩⟩,
-        (Subfunctor.mem_graph_obj _ _).mpr
-          ((FunctorToTypes.elementsCoverMap_app E A ⟨Functor.elementsMk E A e, ⟨𝟙 A⟩⟩).trans
-            (E.map_id_apply A e))⟩)
-      (fun D e' ↦ ⟨⟨Functor.elementsMk E (φ.obj D) (v.app D e'),
-        fiberOver.mk e' (𝟙 (φ.obj D)) (by simp)⟩,
-        (Subfunctor.mem_graph_obj _ _).mpr
-          ((fiberCoverMap_app _ _ _ _).trans (fiberOver.pt_mk _ _ _))⟩)
+      (fun A e ↦ let ⟨l, hl⟩ := FunctorToTypes.elementsCoverMap_surjective E A e
+        ⟨l, (Subfunctor.mem_graph_obj _ _).mpr hl⟩)
+      (fun D e' ↦ let ⟨l', hl'⟩ := fiberCoverMap_surjective φ v D e'
+        ⟨l', (Subfunctor.mem_graph_obj _ _).mpr hl'⟩)
       v (fiberCoverComparison φ v) hrel h0 fun m ↦
       ih (Witnessed.fst _ (m + 1) ≫ t)
         ((isPullback_witnessedComparison_graph φ hpbL (m + 1)).paste_vert hpb)

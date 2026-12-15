@@ -123,12 +123,16 @@ lemma elementsCoverMap_app (E : C ⥤ Type (max u v w)) (B : C) (p : (elementsCo
     (elementsCoverMap E).app B p = E.map p.snd.down p.fst.val :=
   (rfl)
 
+/-- The canonical cover map `elementsCoverMap E` is surjective at every object `B`. -/
+lemma elementsCoverMap_surjective (E : C ⥤ Type (max u v w)) (B : C) :
+    Function.Surjective ((elementsCoverMap E).app B) := fun e ↦
+  ⟨⟨Functor.elementsMk E B e, ⟨𝟙 B⟩⟩,
+    (elementsCoverMap_app E B ⟨Functor.elementsMk E B e, ⟨𝟙 B⟩⟩).trans (E.map_id_apply B e)⟩
+
 /-- The canonical cover map `elementsCoverMap E : elementsCover E ⟶ E` is an epimorphism. -/
 instance epi_elementsCoverMap (E : C ⥤ Type (max u v w)) : Epi (elementsCoverMap E) :=
   have (B : C) : Epi ((elementsCoverMap E).app B) :=
-    (epi_iff_surjective _).mpr fun e ↦
-      ⟨⟨Functor.elementsMk E B e, ⟨𝟙 B⟩⟩,
-        (elementsCoverMap_app E B ⟨Functor.elementsMk E B e, ⟨𝟙 B⟩⟩).trans (E.map_id_apply B e)⟩
+    (epi_iff_surjective _).mpr (elementsCoverMap_surjective E B)
   NatTrans.epi_of_epi_app _
 
 end CategoryTheory.FunctorToTypes
@@ -238,27 +242,23 @@ noncomputable def fiberOverIsoOfIsPullback (φ : C' ⥤ C) {Y E : C ⥤ Type (ma
     (hpb : IsPullback v p' (φ.whiskerLeft t) u) {A : C} (x : E.obj A) :
     fiberOver φ v x ≅ fiberOver φ u (t.app A x) :=
   NatIso.ofComponents (fun D ↦
+    let toFun (q : (fiberOver φ v x).obj D) : (fiberOver φ u (t.app A x)).obj D :=
+      fiberOver.mk (p'.app D (fiberOver.pt q)) (fiberOver.hom q) <| by
+        have h1 : u.app D (p'.app D (fiberOver.pt q)) =
+            t.app (φ.obj D) (v.app D (fiberOver.pt q)) :=
+          (ConcreteCategory.congr_hom (NatTrans.congr_app hpb.w D)
+            (fiberOver.pt q : E'.obj D)).symm
+        rw [h1, fiberOver.app_pt q, NatTrans.naturality_apply]
     let lift (q : (fiberOver φ u (t.app A x)).obj D) :=
       Types.exists_of_isPullback (hpb.app D) (E.map (fiberOver.hom q) x) (fiberOver.pt q)
         ((NatTrans.naturality_apply t (fiberOver.hom q) x).trans (fiberOver.app_pt q).symm)
     Equiv.toIso
-      { toFun := fun (q : (fiberOver φ v x).obj D) ↦
-          fiberOver.mk (p'.app D (fiberOver.pt q)) (fiberOver.hom q) <| by
-            have h1 : u.app D (p'.app D (fiberOver.pt q)) =
-                t.app (φ.obj D) (v.app D (fiberOver.pt q)) :=
-              (ConcreteCategory.congr_hom (NatTrans.congr_app hpb.w D)
-                (fiberOver.pt q : E'.obj D)).symm
-            rw [h1, fiberOver.app_pt q, NatTrans.naturality_apply]
+      { toFun := toFun
         invFun := fun (q : (fiberOver φ u (t.app A x)).obj D) ↦
           fiberOver.mk (lift q).choose (fiberOver.hom q) (lift q).choose_spec.left
         left_inv := fun (q : (fiberOver φ v x).obj D) ↦ by
           dsimp only
-          have hex := (lift (fiberOver.mk (p'.app D (fiberOver.pt q)) (fiberOver.hom q) (by
-            have h1 : u.app D (p'.app D (fiberOver.pt q)) =
-                t.app (φ.obj D) (v.app D (fiberOver.pt q)) :=
-              (ConcreteCategory.congr_hom (NatTrans.congr_app hpb.w D)
-                (fiberOver.pt q : E'.obj D)).symm
-            rw [h1, fiberOver.app_pt q, NatTrans.naturality_apply]))).choose_spec
+          have hex := (lift (toFun q)).choose_spec
           exact fiberOver.ext
             (Types.ext_of_isPullback (hpb.app D) (hex.left.trans (fiberOver.app_pt q).symm)
               hex.right) rfl
@@ -316,13 +316,16 @@ lemma fiberCoverMap_app (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' �
     (fiberCoverMap φ v).app D p = fiberOver.pt p.snd :=
   (rfl)
 
+/-- The fibre cover map `fiberCoverMap φ v` is surjective at every object `D`. -/
+lemma fiberCoverMap_surjective (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
+    (v : E' ⟶ φ ⋙ E) (D : C') : Function.Surjective ((fiberCoverMap φ v).app D) := fun e' ↦
+  ⟨⟨Functor.elementsMk E (φ.obj D) (v.app D e'), fiberOver.mk e' (𝟙 (φ.obj D)) (by simp)⟩, rfl⟩
+
 /-- The fibre cover map `fiberCoverMap φ v : fiberCover φ v ⟶ E'` is an epimorphism. -/
 instance epi_fiberCoverMap (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
     (v : E' ⟶ φ ⋙ E) : Epi (fiberCoverMap φ v) :=
   have (D : C') : Epi ((fiberCoverMap φ v).app D) :=
-    (epi_iff_surjective _).mpr fun e' ↦
-      ⟨⟨Functor.elementsMk E (φ.obj D) (v.app D e'),
-        fiberOver.mk e' (𝟙 (φ.obj D)) (by simp)⟩, rfl⟩
+    (epi_iff_surjective _).mpr (fiberCoverMap_surjective φ v D)
   NatTrans.epi_of_epi_app _
 
 /-- The comparison map `fiberCover φ v ⟶ φ ⋙ FunctorToTypes.elementsCover E` acting by

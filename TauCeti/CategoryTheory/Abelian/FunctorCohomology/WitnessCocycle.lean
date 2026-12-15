@@ -41,6 +41,15 @@ witnessed chains commuting with reindexing, and a map `α` compatible with `from
 `CategoryTheory.Witnessed.map_cocycleClass` identifies the transported class with the cocycle class
 of the induced morphism on `coker(∂'_n)`.
 
+For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides:
+
+* the base-point projection `CategoryTheory.Witnessed.fst`, the identification of one-witness
+  points with `L` (`CategoryTheory.Witnessed.functorOneGraphIso`), and the degree-0 isomorphism
+  `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`; and
+* the comparison map `CategoryTheory.Functor.witnessedComparison` between witnessed functors along
+  relation-preserving maps, together with its pullback property for graph relations
+  (`CategoryTheory.Functor.isPullback_witnessedComparison_graph`).
+
 ## References
 
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
