@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import TauCeti.AlgebraicGeometry.IdealSheaf.SmoothRelativeCodimension
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
@@ -17,7 +18,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
-import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 
 /-!
 # Relative strict normal crossings divisors
@@ -82,31 +82,6 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-namespace IdealSheafData
-
-variable {X S : Scheme.{u}} (I : X.IdealSheafData) (f : X ⟶ S) (k : ℕ)
-
-/-- The closed subscheme of `I` is smooth over `S` of relative codimension `k` if, near each of
-its points, both the ambient scheme and the closed subscheme are smooth over `S` with relative
-dimensions differing by `k`. -/
-def IsSmoothOfRelativeCodimension : Prop :=
-  Smooth (I.subschemeι ≫ f) ∧
-  ∀ y : I.subscheme, ∃ (U : X.Opens) (n m : ℕ),
-    I.subschemeι y ∈ U ∧ SmoothOfRelativeDimension n (U.ι ≫ f) ∧
-    SmoothOfRelativeDimension m ((I.subschemeι ⁻¹ᵁ U).ι ≫ I.subschemeι ≫ f) ∧ n = m + k
-
-/-- Smooth relative codimension is expressed by smoothness of the closed subscheme over the
-base and the difference of the two relative dimensions near each of its points. -/
-theorem isSmoothOfRelativeCodimension_iff :
-    I.IsSmoothOfRelativeCodimension f k ↔
-      Smooth (I.subschemeι ≫ f) ∧
-      ∀ y : I.subscheme, ∃ (U : X.Opens) (n m : ℕ),
-        I.subschemeι y ∈ U ∧ SmoothOfRelativeDimension n (U.ι ≫ f) ∧
-        SmoothOfRelativeDimension m ((I.subschemeι ⁻¹ᵁ U).ι ≫ I.subschemeι ≫ f) ∧ n = m + k :=
-  Iff.rfl
-
-end IdealSheafData
-
 namespace SNCData
 
 variable {X S : Scheme.{u}} (C : X.SNCData)
@@ -132,7 +107,7 @@ variable {C} {f : X ⟶ S}
 /-- The partial intersections of a relatively transverse datum are smooth over the base. -/
 theorem smooth_stratum (hC : C.IsRelativeTransverse f) {J : Finset C.ι} (hJ : J.Nonempty) :
     Smooth ((C.stratum J).subschemeι ≫ f) :=
-  (hC J hJ).left
+  ((C.stratum J).isSmoothOfRelativeCodimension_iff f J.card |>.mp (hC J hJ)).1
 
 /-- The components of a relatively transverse datum are smooth over the base. -/
 theorem smooth_comp (hC : C.IsRelativeTransverse f) (i : C.ι) :
@@ -151,14 +126,23 @@ theorem support_eq_bot_of_comp_eq (hC : C.IsRelativeTransverse f) {i j : C.ι} (
   have hx₁ : x ∈ Set.range (C.stratum {i}).subschemeι := by
     rwa [IdealSheafData.range_subschemeι, stratum_singleton]
   obtain ⟨y₁, rfl⟩ := hx₁
-  obtain ⟨U₁, n₁, m₁, hyU₁, hn₁, hm₁, hdim₁⟩ := (hC {i} (Finset.singleton_nonempty i)).right y₁
+  have h₁ := hC {i} (Finset.singleton_nonempty i)
   have h₂ : (C.stratum {i}).IsSmoothOfRelativeCodimension f ({i, j} : Finset C.ι).card :=
     hpair ▸ hC {i, j} (Finset.insert_nonempty i {j})
-  obtain ⟨U₂, n₂, m₂, hyU₂, hn₂, hm₂, hdim₂⟩ := h₂.right y₁
-  have hn : n₁ = n₂ := f.relativeDimension_eq_of_mem hn₁ hn₂ hyU₁ hyU₂
-  have hm : m₁ = m₂ := ((C.stratum {i}).subschemeι ≫ f).relativeDimension_eq_of_mem hm₁ hm₂
-    ((C.stratum {i}).subschemeι.mem_preimage.mpr hyU₁)
-    ((C.stratum {i}).subschemeι.mem_preimage.mpr hyU₂)
+  rw [IdealSheafData.isSmoothOfRelativeCodimension_iff] at h₁ h₂
+  obtain ⟨U₁, n₁, m₁, hyU₁, hn₁, hm₁, hdim₁⟩ := h₁.2 y₁
+  obtain ⟨U₂, n₂, m₂, hyU₂, hn₂, hm₂, hdim₂⟩ := h₂.2 y₁
+  have : Smooth (U₁.ι ≫ f) := SmoothOfRelativeDimension.smooth n₁ _
+  have : Smooth (U₂.ι ≫ f) := SmoothOfRelativeDimension.smooth n₂ _
+  have : Smooth ((((C.stratum {i}).subschemeι ⁻¹ᵁ U₁).ι) ≫ (C.stratum {i}).subschemeι ≫ f) :=
+    SmoothOfRelativeDimension.smooth m₁ _
+  have : Smooth ((((C.stratum {i}).subschemeι ⁻¹ᵁ U₂).ι) ≫ (C.stratum {i}).subschemeι ≫ f) :=
+    SmoothOfRelativeDimension.smooth m₂ _
+  have hn : n₁ = n₂ := f.relativeDimension_eq_of_mem (n₁ := n₁) (n₂ := n₂) hyU₁ hyU₂
+  have hm : m₁ = m₂ :=
+    ((C.stratum {i}).subschemeι ≫ f).relativeDimension_eq_of_mem (n₁ := m₁) (n₂ := m₂)
+      ((C.stratum {i}).subschemeι.mem_preimage.mpr hyU₁)
+      ((C.stratum {i}).subschemeι.mem_preimage.mpr hyU₂)
   rw [Finset.card_singleton] at hdim₁
   rw [Finset.card_pair hij] at hdim₂
   omega
@@ -171,10 +155,13 @@ theorem comp_eq_top_of_etale (hC : C.IsRelativeTransverse f) [Etale f] (i : C.ι
   have hx₁ : x ∈ Set.range (C.stratum {i}).subschemeι := by
     rwa [IdealSheafData.range_subschemeι, stratum_singleton]
   obtain ⟨y, rfl⟩ := hx₁
-  obtain ⟨U, n, m, hyU, hn, -, hnm⟩ := (hC {i} (Finset.singleton_nonempty i)).right y
+  have h := hC {i} (Finset.singleton_nonempty i)
+  rw [IdealSheafData.isSmoothOfRelativeCodimension_iff] at h
+  obtain ⟨U, n, m, hyU, hn, -, hnm⟩ := h.2 y
+  have : Smooth (U.ι ≫ f) := SmoothOfRelativeDimension.smooth n _
   have hz : SmoothOfRelativeDimension 0 ((⊤ : X.Opens).ι ≫ f) :=
     IsZariskiLocalAtSource.comp (inferInstanceAs (SmoothOfRelativeDimension 0 f)) _
-  have hn0 : n = 0 := f.relativeDimension_eq_of_mem hn hz hyU (by simp)
+  have hn0 : n = 0 := f.relativeDimension_eq_of_mem (n₁ := n) (n₂ := 0) (V := ⊤) hyU (by simp)
   rw [Finset.card_singleton] at hnm
   omega
 
@@ -205,34 +192,18 @@ theorem isRelativeTransverse_iff_of_smoothOfRelativeDimension {C : X.SNCData} {f
             SmoothOfRelativeDimension m
               (((C.stratum J).subschemeι ⁻¹ᵁ U).ι ≫ (C.stratum J).subschemeι ≫ f) ∧
             n = m + J.card := by
+  simp only [isRelativeTransverse_iff, IdealSheafData.isSmoothOfRelativeCodimension_iff]
   refine ⟨fun hC J hJ ↦ ⟨(hC J hJ).left, fun y ↦ ?_⟩, fun hC J hJ ↦ ⟨(hC J hJ).left, fun y ↦ ?_⟩⟩
   · obtain ⟨U, n', m, hyU, hn', hm, hnm⟩ := (hC J hJ).right y
     have ht : SmoothOfRelativeDimension n ((⊤ : X.Opens).ι ≫ f) :=
       IsZariskiLocalAtSource.comp ‹_› _
-    have hn : n' = n := f.relativeDimension_eq_of_mem hn' ht hyU (by simp)
+    have : Smooth (U.ι ≫ f) := SmoothOfRelativeDimension.smooth n' _
+    have : Smooth ((⊤ : X.Opens).ι ≫ f) := SmoothOfRelativeDimension.smooth n _
+    have hn : n' = n := f.relativeDimension_eq_of_mem (n₁ := n') (n₂ := n) (V := ⊤) hyU (by simp)
     exact ⟨U, m, hyU, hm, hn ▸ hnm⟩
   · obtain ⟨U, m, hyU, hm, hnm⟩ := (hC J hJ).right y
     have : SmoothOfRelativeDimension n (U.ι ≫ f) := IsZariskiLocalAtSource.comp ‹_› U.ι
     exact ⟨U, n, m, hyU, inferInstance, hm, hnm⟩
-
-private theorem isSmoothOfRelativeCodimension_of_local_dimensions {X S : Scheme.{u}}
-    (I : X.IdealSheafData) (f : X ⟶ S) [Smooth f] [Smooth (I.subschemeι ≫ f)] {k : ℕ}
-    (hdim : ∀ (y : I.subscheme) (U₁ : X.Opens) (V₁ : I.subscheme.Opens) (n m : ℕ),
-      I.subschemeι y ∈ U₁ → y ∈ V₁ →
-      SmoothOfRelativeDimension n (U₁.ι ≫ f) →
-      SmoothOfRelativeDimension m (V₁.ι ≫ I.subschemeι ≫ f) → n = m + k) :
-    I.IsSmoothOfRelativeCodimension f k := by
-  refine ⟨‹_›, fun y ↦ ?_⟩
-  obtain ⟨U₁, n, hyU₁, hn⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth (I.subschemeι y)
-  obtain ⟨V₁, m, hyV₁, hm⟩ :=
-    (I.subschemeι ≫ f).exists_smoothOfRelativeDimension_ι_comp_of_smooth y
-  obtain ⟨U₂s, hU₂o, hU₂pre⟩ := I.subschemeι.isClosedEmbedding.isInducing.isOpen_iff.mp V₁.isOpen
-  let U₂ : X.Opens := ⟨U₂s, hU₂o⟩
-  have hyU₂ : I.subschemeι y ∈ U₂ := (Set.ext_iff.mp hU₂pre y).mpr hyV₁
-  refine ⟨U₁ ⊓ U₂, n, m, ⟨hyU₁, hyU₂⟩, ?_, ?_, hdim y U₁ V₁ n m hyU₁ hyV₁ hn hm⟩
-  · exact IsZariskiLocalAtSource.ι_comp_of_le hn inf_le_left
-  · have hle : I.subschemeι ⁻¹ᵁ (U₁ ⊓ U₂) ≤ V₁ := fun z hz ↦ (Set.ext_iff.mp hU₂pre z).mp hz.right
-    exact IsZariskiLocalAtSource.ι_comp_of_le hm hle
 
 /-- **Relative transversality pulls back along smooth morphisms.** For any smooth `u : Y ⟶ X`,
 the inverse image of a relatively transverse datum is relatively transverse over `S`. -/
@@ -246,7 +217,8 @@ theorem IsRelativeTransverse.comap {Y : Scheme.{u}} {C : X.SNCData} {f : X ⟶ S
   have hpb : IsPullback (I.comap u).subschemeι v u I.subschemeι :=
     I.isPullback_comap_subschemeι u
   have hv : Smooth v := MorphismProperty.of_isPullback hpb inferInstance
-  obtain ⟨hs, hdim⟩ := hC J hJ
+  obtain ⟨hs, hdim⟩ := (IdealSheafData.isSmoothOfRelativeCodimension_iff _ _ _).mp (hC J hJ)
+  apply (IdealSheafData.isSmoothOfRelativeCodimension_iff _ _ _).mpr
   refine ⟨?_, fun y ↦ ?_⟩
   · rw [← Category.assoc _ u f, hpb.w, Category.assoc]
     infer_instance
@@ -296,7 +268,8 @@ theorem IsRelativeTransverse.baseChange {S' : Scheme.{u}} {C : X.SNCData} {f : X
     I.isPullback_comap_subschemeι p
   have hpb_S : IsPullback v ((I.comap p).subschemeι ≫ f') (I.subschemeι ≫ f) g :=
     hpb_I.flip.paste_vert (IsPullback.of_hasPullback f g)
-  obtain ⟨hs, hdim⟩ := hC J hJ
+  obtain ⟨hs, hdim⟩ := (IdealSheafData.isSmoothOfRelativeCodimension_iff _ _ _).mp (hC J hJ)
+  apply (IdealSheafData.isSmoothOfRelativeCodimension_iff _ _ _).mpr
   refine ⟨MorphismProperty.of_isPullback hpb_S inferInstance, fun y ↦ ?_⟩
   obtain ⟨U, n, m, hyU, hn, hm, hnm⟩ := hdim (v y)
   have hyU' : (I.comap p).subschemeι y ∈ p ⁻¹ᵁ U := by
@@ -340,14 +313,14 @@ theorem IsRelativeTransverse.of_etale_surjective {Y : Scheme.{u}} {C : X.SNCData
   have hv_surj : Surjective v := MorphismProperty.of_isPullback hpb inferInstance
   have hI : (I.comap u).IsSmoothOfRelativeCodimension (u ≫ f) J.card :=
     C.stratum_comap u J ▸ hC J hJ
-  obtain ⟨hs, hdim⟩ := hI
+  obtain ⟨hs, hdim⟩ := (IdealSheafData.isSmoothOfRelativeCodimension_iff _ _ _).mp hI
   have hcomp : v ≫ I.subschemeι ≫ f = (I.comap u).subschemeι ≫ u ≫ f := by
     rw [← Category.assoc, ← hpb.w, Category.assoc]
   have hcomp_sm : Smooth (v ≫ I.subschemeι ≫ f) := hcomp ▸ hs
   have : LocallyOfFinitePresentation (I.subschemeι ≫ f) :=
     LocallyOfFinitePresentation.of_comp_surjective v (I.subschemeι ≫ f)
   have : Smooth (I.subschemeι ≫ f) := Smooth.of_comp_surjective v (I.subschemeι ≫ f)
-  refine isSmoothOfRelativeCodimension_of_local_dimensions I f
+  refine I.isSmoothOfRelativeCodimension_of_local_dimensions f
     fun y U₁ V₁ n₁ m₁ hyU₁ hyV₁ hn₁ hm₁ ↦ ?_
   obtain ⟨y', rfl⟩ := v.surjective y
   obtain ⟨W₂, n₂, m₂, hyW₂, hn₂, hm₂, hnm₂⟩ := hdim y'
@@ -509,7 +482,9 @@ theorem IsRelativeTransverse.isTransverse {C : X.SNCData} {f : X ⟶ S}
   intro J hJ
   have hsm := hC.smooth_stratum hJ
   refine ⟨IsRegular.of_smooth ((C.stratum J).subschemeι ≫ f), fun y ↦ ?_⟩
-  obtain ⟨U, n, m, hyU, hn, hm, hnm⟩ := (hC J hJ).right y
+  have h := hC J hJ
+  rw [IdealSheafData.isSmoothOfRelativeCodimension_iff] at h
+  obtain ⟨U, n, m, hyU, hn, hm, hnm⟩ := h.2 y
   let ιU := (C.stratum J).subschemeι.resLE U ((C.stratum J).subschemeι ⁻¹ᵁ U) le_rfl
   have hpbU : IsPullback ιU ((C.stratum J).subschemeι ⁻¹ᵁ U).ι U.ι (C.stratum J).subschemeι :=
     (C.stratum J).subschemeι.isPullback_resLE_of_eq U rfl
@@ -573,10 +548,10 @@ theorem SNCData.isRelativeTransverse_iff_isTransverse_of_perfectField [PerfectFi
     have := hC.isRegular hJ
     have hj : Smooth ((C.stratum J).subschemeι ≫ f) :=
       ((C.stratum J).subschemeι ≫ f).smooth_of_isRegularLocalRing_stalk
-    exact SNCData.isSmoothOfRelativeCodimension_of_local_dimensions (C.stratum J) f
-      fun y _ _ _ _ hyU₁ hyV₁ hn hm ↦
+    exact (C.stratum J).isSmoothOfRelativeCodimension_of_local_dimensions f
+      fun y _ _ n m hyU₁ hyV₁ _ _ ↦
         (C.stratum J).subschemeι.relativeDimension_eq_add_of_ringKrullDim_stalk_eq_add f y
-          hyU₁ hyV₁ hn hm (((SNCData.isTransverse_iff C).mp hC J hJ).right y)
+          (n := n) (m := m) hyU₁ hyV₁ (((SNCData.isTransverse_iff C).mp hC J hJ).right y)
 
 /-- **Over a perfect field, relative and absolute strict normal crossings coincide** on regular
 schemes locally of finite type. -/
