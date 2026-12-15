@@ -40,7 +40,7 @@ fields: `[L_a, L_b] = L_(a b' - b a')`, the bracket `[a ∂_X, b ∂_X] = (a b' 
 `LaurentSeries.lie_smul_laurentSeriesDerivation`. The Lie derivative is the first-order part of
 the pullback along an infinitesimal coordinate change: if `e ^ 2 = 0` and `X + e a` is a formal
 coordinate, its pullback on `n`-forms is `f ↦ f + e L_a f`
-(`TauCeti.LaurentSeries.substFormEquiv_infinitesimal`).
+(`TauCeti.LaurentSeries.substFormEquiv_infinitesimal_apply`).
 
 ## Main definitions
 
@@ -60,9 +60,9 @@ coordinate, its pullback on `n`-forms is `f ↦ f + e L_a f`
   and its case `TauCeti.LaurentSeries.substFormEquiv_apply_mul`, semilinearity over `f ↦ f (φ)`.
 * `TauCeti.LaurentSeries.mapRingHom_substFormEquiv`: naturality in the coefficient ring.
 * `TauCeti.LaurentSeries.lieDerivForm_commutator`: `[L_a, L_b] = L_(a b' - b a')`.
-* `TauCeti.LaurentSeries.substAlgEquiv_infinitesimal`: the substitution `X ↦ X + e a` acts on
+* `TauCeti.LaurentSeries.substAlgEquiv_infinitesimal_apply`: the substitution `X ↦ X + e a` acts on
   Laurent series by `f ↦ f + e a f'`.
-* `TauCeti.LaurentSeries.substFormEquiv_infinitesimal`: the pullback of `n`-forms along
+* `TauCeti.LaurentSeries.substFormEquiv_infinitesimal_apply`: the pullback of `n`-forms along
   `X + e a` is `f ↦ f + e (a f' + n a' f)`.
 
 ## References
@@ -187,6 +187,7 @@ theorem substFormEquiv_one (n : ℤ) : substFormEquiv n (1 : FormalCoordinate R)
 /-- **Pullbacks of `n`-forms compose contravariantly.** The pullback along `φ ∘ ψ = φ * ψ` is the
 pullback along `φ` followed by the pullback along `ψ`: coordinate pullback of `n`-forms is a right
 action of the coordinate group. -/
+@[simp]
 theorem substFormEquiv_mul (n : ℤ) (φ ψ : FormalCoordinate R) :
     substFormEquiv n (φ * ψ) = (substFormEquiv n φ).trans (substFormEquiv n ψ) :=
   LinearEquiv.ext <| substForm_mul n φ ψ
@@ -236,9 +237,10 @@ theorem mapRingHom_substFormEquiv {S : Type*} [CommRing S] (σ : R →+* S) (n :
 /-! ### The Lie derivative of `c`-forms -/
 
 /-- The Lie derivative `L_a (f (dX) ^ c) = (a f' + c a' f) (dX) ^ c` of `c`-forms along the
-vector field `a ∂_X`, for a weight `c ∈ R`. For an integer weight `n` it is the first-order part
-of the pullback of `n`-forms along the infinitesimal coordinate change `X ↦ X + e a`
-(`TauCeti.LaurentSeries.substFormEquiv_infinitesimal`). -/
+vector field `a ∂_X`, for a weight `c ∈ R`. For an integer weight `n` and a power series `a`
+with `e * a (0) = 0`, where `e ^ 2 = 0`, it is the first-order part of the pullback of `n`-forms
+along the infinitesimal coordinate change `X ↦ X + e a`
+(`TauCeti.LaurentSeries.substFormEquiv_infinitesimal_apply`). -/
 noncomputable def lieDerivForm (c : R) (a : R⸨X⸩) : R⸨X⸩ →ₗ[R] R⸨X⸩ where
   toFun f := a * _root_.LaurentSeries.derivative R f +
     HahnSeries.C c * (_root_.LaurentSeries.derivative R a * f)
@@ -261,9 +263,10 @@ theorem lieDerivForm_commutator (c : R) (a b f : R⸨X⸩) :
         b * _root_.LaurentSeries.derivative R a) f := by
   simp only [lieDerivForm_apply, ← laurentSeriesDerivation_apply, map_add, map_sub,
     Derivation.leibniz, smul_eq_mul]
+  -- a derivation kills the constants `C c = algebraMap R R⸨X⸩ c`
   have hC : laurentSeriesDerivation R (HahnSeries.C c) = 0 := by
-    rw [laurentSeriesDerivation_apply, ← ofPowerSeries_C, ← PowerSeries.coe_derivative,
-      PowerSeries.derivative_C, map_zero]
+    rw [← ofPowerSeries_C]
+    exact (laurentSeriesDerivation R).map_algebraMap c
   rw [hC]
   ring
 
@@ -276,7 +279,8 @@ variable {e : R}
 /-- **The infinitesimal substitution on Laurent series.** If `e ^ 2 = 0` and `X + e a` is a formal
 coordinate, its substitution automorphism of `R⸨X⸩` is `f ↦ f + e a f'`, as on power series
 (`TauCeti.infinitesimalSubstAlgEquiv_apply`). -/
-theorem substAlgEquiv_infinitesimal (he : e ^ 2 = 0) {a : R⟦X⟧} (ha : e * constantCoeff a = 0)
+@[simp]
+theorem substAlgEquiv_infinitesimal_apply (he : e ^ 2 = 0) {a : R⟦X⟧} (ha : e * constantCoeff a = 0)
     (f : R⸨X⸩) :
     substAlgEquiv (FormalCoordinate.infinitesimal e he a ha) f =
       f + HahnSeries.C e * ((a : R⸨X⸩) * _root_.LaurentSeries.derivative R f) := by
@@ -306,21 +310,21 @@ theorem val_derivativeUnit_infinitesimal (he : e ^ 2 = 0) {a : R⟦X⟧}
     ((FormalCoordinate.infinitesimal e he a ha).derivativeUnit : R⸨X⸩) =
       1 + HahnSeries.C e * _root_.LaurentSeries.derivative R (a : R⸨X⸩) := by
   rw [FormalCoordinate.val_derivativeUnit, FormalCoordinate.toPowerSeries_infinitesimal,
-    ← PowerSeries.coe_derivative, map_add, Derivation.map_smul, derivative_X, smul_eq_C_mul,
-    PowerSeries.coe_add, PowerSeries.coe_one, PowerSeries.coe_mul, PowerSeries.coe_derivative,
-    ofPowerSeries_C, HahnSeries.C_apply]
+    ← PowerSeries.coe_derivative]
+  simp [smul_eq_C_mul]
 
 /-- **The infinitesimal action of vector fields on `n`-forms.** If `e ^ 2 = 0` and `X + e a` is a
 formal coordinate, the pullback of `n`-forms along it is `f ↦ f + e (a f' + n a' f)`: the first
 order part of the pullback along `X ↦ X + e a` is the Lie derivative along `a ∂_X`. -/
-theorem substFormEquiv_infinitesimal (he : e ^ 2 = 0) {a : R⟦X⟧} (ha : e * constantCoeff a = 0)
-    (n : ℤ) (f : R⸨X⸩) :
+@[simp]
+theorem substFormEquiv_infinitesimal_apply (he : e ^ 2 = 0) {a : R⟦X⟧}
+    (ha : e * constantCoeff a = 0) (n : ℤ) (f : R⸨X⸩) :
     substFormEquiv n (FormalCoordinate.infinitesimal e he a ha) f =
       f + HahnSeries.C e * lieDerivForm (n : R) (a : R⸨X⸩) f := by
   have hE : (HahnSeries.C e : R⸨X⸩) ^ 2 = 0 := by rw [← map_pow, he, map_zero]
   have hx : (HahnSeries.C e * _root_.LaurentSeries.derivative R (a : R⸨X⸩)) ^ 2 = 0 := by
     rw [mul_pow, hE, zero_mul]
-  rw [substFormEquiv_apply, substAlgEquiv_infinitesimal,
+  rw [substFormEquiv_apply, substAlgEquiv_infinitesimal_apply,
     val_zpow_of_val_eq_one_add_of_sq_eq_zero (val_derivativeUnit_infinitesimal he ha) hx,
     lieDerivForm_apply, zsmul_eq_mul, ← map_intCast (HahnSeries.C : R →+* R⸨X⸩)]
   linear_combination ((a : R⸨X⸩) * _root_.LaurentSeries.derivative R f *
