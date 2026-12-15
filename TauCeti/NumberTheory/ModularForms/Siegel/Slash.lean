@@ -43,9 +43,10 @@ of `μ(γ)`. In genus one, with `ρ = det^k` and `e = k - 1`, it is Mathlib's we
 ## Main definitions
 
 * The instance `SlashAction (Representation ℂ (GL (Fin g) ℂ) V) (GSpPos (Fin g) ℝ) (H_g → V)`,
-  with `TauCeti.SiegelModularForm.slash_apply`, and the same action of `GLSymplectic (Fin g) ℝ`.
+  with `TauCeti.SiegelModularForm.slash_apply`, and the same action of `GLSymplectic (Fin g) ℝ`,
+  with `TauCeti.SiegelModularForm.GLSymplectic_slash_apply`.
 * `TauCeti.SiegelModularForm.multiplierSlash ρ e γ f`: the slash `μ(γ)^e (f ∣_ρ γ)` twisted by the
-  `e`-th power of the multiplier.
+  `e`-th power of the multiplier, with `TauCeti.SiegelModularForm.multiplierSlash_apply`.
 
 ## Main results
 
@@ -121,6 +122,14 @@ theorem slash_inclusion (ρ : Representation ℂ (GL (Fin g) ℂ) V) (γ : GLSym
     f ∣[ρ] Subgroup.inclusion (GSpPos.GLSymplectic_le_GSpPos (Fin g) ℝ) γ = f ∣[ρ] γ :=
   (rfl)
 
+/-- The value of a function slashed by `γ ∈ Sp_{2g}(ℝ)`: `(f ∣_ρ γ)(Ω) = ρ(C Ω + D)⁻¹ f(γ · Ω)`. -/
+theorem GLSymplectic_slash_apply (ρ : Representation ℂ (GL (Fin g) ℂ) V)
+    (γ : GLSymplectic (Fin g) ℝ) (f : SiegelUpperHalfSpace g → V) (Ω : SiegelUpperHalfSpace g) :
+    (f ∣[ρ] γ) Ω =
+      ρ (autFactor (Subgroup.inclusion (GSpPos.GLSymplectic_le_GSpPos (Fin g) ℝ) γ) Ω)⁻¹
+        (f (γ • Ω)) := by
+  rw [← slash_inclusion, slash_apply, inclusion_smul]
+
 /-- **The slash by `-1` is `ρ(-1)`**: `-1` fixes every point of `H_g` and has automorphy factor
 `-1`, so `(f ∣_ρ (-1))(Ω) = ρ(-1)⁻¹ f(Ω) = ρ(-1) f(Ω)`. -/
 theorem slash_of_coe_eq_neg_one (ρ : Representation ℂ (GL (Fin g) ℂ) V) {γ : GSpPos (Fin g) ℝ}
@@ -176,6 +185,13 @@ theorem multiplierSlash_def (ρ : Representation ℂ (GL (Fin g) ℂ) V) (e : �
     (γ : GSpPos (Fin g) ℝ) (f : SiegelUpperHalfSpace g → V) :
     multiplierSlash ρ e γ f = ((GSpPos.multiplier (Fin g) ℝ γ : ℝ) : ℂ) ^ e • f ∣[ρ] γ :=
   (rfl)
+
+/-- The value of the twisted slash: `(f ∣_{ρ,e} γ)(Ω) = μ(γ)^e ρ(C Ω + D)⁻¹ f(γ · Ω)`. -/
+theorem multiplierSlash_apply (ρ : Representation ℂ (GL (Fin g) ℂ) V) (e : ℤ)
+    (γ : GSpPos (Fin g) ℝ) (f : SiegelUpperHalfSpace g → V) (Ω : SiegelUpperHalfSpace g) :
+    multiplierSlash ρ e γ f Ω =
+      ((GSpPos.multiplier (Fin g) ℝ γ : ℝ) : ℂ) ^ e • ρ (autFactor γ Ω)⁻¹ (f (γ • Ω)) := by
+  rw [multiplierSlash_def, Pi.smul_apply, slash_apply]
 
 /-- The twisted slash by the identity is the identity. -/
 @[simp]

@@ -24,6 +24,8 @@ classical counterpart through these lemmas.
 
 ## Main results
 
+* `TauCeti.coe_reindex_finSumFinEquiv`: a block matrix indexed by `Fin 1 ⊕ Fin 1`, read as a
+  `2 × 2` matrix, is `!![a, b; c, d]`.
 * `TauCeti.det_siegelFactor_eq_denom`: in genus one, `det (C Ω + D)` is `c τ + d`.
 * `TauCeti.siegelAction_apply_eq_num_div_denom`: in genus one, the entry of `M · Ω` is
   `(a τ + b) / (c τ + d)`.
@@ -38,14 +40,26 @@ open Matrix UpperHalfPlane
 
 namespace TauCeti
 
+/-- **A genus-one block matrix as a `2 × 2` matrix**: reindexing `M = [[a, b], [c, d]]`, indexed
+by `Fin 1 ⊕ Fin 1`, along `finSumFinEquiv` gives the `2 × 2` matrix `!![a, b; c, d]`. -/
+theorem coe_reindex_finSumFinEquiv {R : Type*} [CommRing R] (M : GL (Fin 1 ⊕ Fin 1) R) :
+    (GeneralLinearGroup.reindex (n := Fin 2) R finSumFinEquiv M : Matrix (Fin 2) (Fin 2) R) =
+      !![M (.inl 0) (.inl 0), M (.inl 0) (.inr 0); M (.inr 0) (.inl 0), M (.inr 0) (.inr 0)] := by
+  have h₀ : finSumFinEquiv.symm (0 : Fin 2) = (.inl 0 : Fin 1 ⊕ Fin 1) :=
+    finSumFinEquiv_symm_apply_castAdd 0
+  have h₁ : finSumFinEquiv.symm (1 : Fin 2) = (.inr 0 : Fin 1 ⊕ Fin 1) :=
+    finSumFinEquiv_symm_last
+  rw [eta_fin_two (GeneralLinearGroup.reindex (n := Fin 2) R finSumFinEquiv M : Matrix _ _ R)]
+  simp [h₀, h₁]
+
 /-- **The genus-one automorphy factor is `c τ + d`**: for a real block matrix
 `M = [[a, b], [c, d]]`, `det (C Ω + D) = c Ω₀₀ + d`, Mathlib's `UpperHalfPlane.denom` of `M` read
 as a `2 × 2` matrix. -/
 theorem det_siegelFactor_eq_denom (M : GL (Fin 1 ⊕ Fin 1) ℝ) (Ω : Matrix (Fin 1) (Fin 1) ℂ) :
     (siegelFactor (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) Ω).det =
       denom (GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv M) (Ω 0 0) := by
-  simp [det_unique, siegelFactor_def, denom, finSumFinEquiv, Fin.addCases, Matrix.mul_apply,
-    toBlocks₂₁, toBlocks₂₂]
+  rw [denom, coe_reindex_finSumFinEquiv]
+  simp [det_unique, siegelFactor_def, Matrix.mul_apply, toBlocks₂₁, toBlocks₂₂]
 
 /-- **The genus-one action is `(a τ + b) / (c τ + d)`**: for a real block matrix
 `M = [[a, b], [c, d]]`, the entry of `M · Ω` is `(a Ω₀₀ + b) / (c Ω₀₀ + d)`, Mathlib's
@@ -55,9 +69,10 @@ theorem siegelAction_apply_eq_num_div_denom (M : GL (Fin 1 ⊕ Fin 1) ℝ)
     siegelAction (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) Ω i j =
       num (GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv M) (Ω 0 0) /
         denom (GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv M) (Ω 0 0) := by
-  rw [Subsingleton.elim i 0, Subsingleton.elim j 0, ← det_siegelFactor_eq_denom]
-  simp [det_unique, siegelAction_def, siegelNumerator_def, num, finSumFinEquiv, Fin.addCases,
-    Matrix.mul_apply, div_eq_mul_inv, toBlocks₁₁, toBlocks₁₂]
+  rw [Subsingleton.elim i 0, Subsingleton.elim j 0, ← det_siegelFactor_eq_denom, num,
+    coe_reindex_finSumFinEquiv]
+  simp [det_unique, siegelAction_def, siegelNumerator_def, Matrix.mul_apply, div_eq_mul_inv,
+    toBlocks₁₁, toBlocks₁₂]
 
 /-- **The action of `GSp⁺_2(ℝ)` on `H_1` is the Möbius action**: under
 `TauCeti.siegelUpperHalfSpaceOneEquiv`, `γ · Ω` is Mathlib's action on the upper half plane of `γ`
