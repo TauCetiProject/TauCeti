@@ -199,34 +199,6 @@ open QuiverHeckeAlgebra
 
 variable {P Λ β ν} {n m : ℕ}
 
-/-- The induction map sends the compressed sequence idempotent `e(j)` of content `β` to the sum
-of the `e(jl)` over the sequences `l` of content `ν`, that is to `e(j) ⊗ 1` in `R^Λ(β + ν)`. -/
-theorem val_contentInductionMap_compress_mkAlgHom_e {j : Fin n → I} (hj : content j = β) :
-    (contentInductionMap P Λ n m β ν
-        ((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
-          (mkAlgHom (e (P := P) j)))).val =
-      (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (β + ν)).compress
-        (∑ l : Fin m → I with content l = ν, mkAlgHom (e (P := P) (Fin.append j l))) := by
-  rw [val_contentInductionMap_apply, IsIdempotentElem.compressAlgHom_apply,
-    val_contentInitialBlockMap_apply, val_compress_mkAlgHom_e hj, ← concat_tmul]
-  congr 1
-  rw [contentIdempotent_def, TensorProduct.tmul_sum, map_sum]
-  simp only [concat_mkAlgHom_e_tmul_e]
-
-/-- The induction map along `mα_i` sends the compressed sequence idempotent `e(j)` of content
-`β` to the compressed idempotent `e(j iᵐ)` of the extended sequence. -/
-theorem val_contentInductionMap_single_compress_mkAlgHom_e {j : Fin n → I} (hj : content j = β)
-    (i : I) (m : ℕ) :
-    (contentInductionMap P Λ n (Finsupp.single i m).degree β (Finsupp.single i m)
-        ((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
-          (mkAlgHom (e (P := P) j)))).val =
-      (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (β + Finsupp.single i m)).compress
-        (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))) := by
-  rw [val_contentInductionMap_apply, IsIdempotentElem.compressAlgHom_apply,
-    val_contentInitialBlockMap_apply, val_compress_mkAlgHom_e hj, ← concat_tmul]
-  congr 1
-  rw [contentIdempotent_single_of_eq i (Finsupp.degree_single i m).symm, concat_mkAlgHom_e_tmul_e]
-
 /-- **`Ind_{β,mαᵢ} P(j) ≅ P(j iᵐ)`.** For a sequence `j` of content `β`, cyclotomic induction
 along `mαᵢ` sends the projective `R^Λ(β)e(j)` to the projective `R^Λ(β + mαᵢ)e(j iᵐ)` of the
 sequence extended by `m` strands of colour `i`, by `b ⊗ x ↦ b x`. For `m = 1` this is
