@@ -14,7 +14,9 @@ import TauCeti.Topology.MetricSpace.Isometry.CompactLimit
 Correspondences whose distortion tends to zero along a nontrivial filter between compact metric
 spaces have selections converging uniformly, along an ultrafilter finer than the given filter, to
 an isometry of one whole carrier onto the other. Any functions whose graphs lie in the
-correspondences can be used as the selections.
+correspondences can be used as the selections. The marked uniqueness theorem
+`TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt` is derived from this result without
+repeating the compact-limit argument.
 
 ## Main results
 
@@ -25,8 +27,7 @@ correspondences can be used as the selections.
 ## References
 
 * The proof combines the compact-limit lemmas of
-  `TauCeti.Topology.MetricSpace.Isometry.CompactLimit`; the marked uniqueness theorem
-  `TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt` is derived from it.
+  `TauCeti.Topology.MetricSpace.Isometry.CompactLimit`.
 * J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Section 5.
 * B. Kleiner and J. Lott, *Notes on Perelman's papers*, corrected 2013 version, Theorem 41.2,
   Case 2, cited for the compact-limit lemmas.
