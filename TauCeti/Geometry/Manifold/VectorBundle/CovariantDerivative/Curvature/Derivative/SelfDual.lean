@@ -52,10 +52,14 @@ identity above becomes `d_∇^* F = 2 d_∇^* F⁺` of four-dimensional gauge th
 (`CovariantDerivative.IsMetricCompatible.sum_derivCurvatureTensor_eq_two_smul_sum_hom_hom`). For the
 large-parameter Seiberg–Witten equations, whose curvature equation prescribes the self-dual part of
 the curvature but not its anti-self-dual part, this is the route by which the curvature equation
-is expected to control the divergence `∑ᵢ (∇_{eᵢ} R)(·, eᵢ)` that enters the differentiated
-Weitzenböck inequalities behind Taubes's gradient bound
+controls the divergence `∑ᵢ (∇_{eᵢ} R)(·, eᵢ)` that enters the differentiated Weitzenböck
+inequalities behind Taubes's gradient bound
 (`TauCeti.SeibergWitten.innerCovariantDerivative_self_add_mul_innerCovariantDerivative_self_le`),
-although `∇R` itself is not bounded.
+although `∇R` itself is not bounded. For the twisted spin connection `∇ + θ ⊗ J` this control is
+proved by the same argument applied to the scalar two-form `dθ`
+(`CovariantDerivative.IsMetricCompatible.`
+`sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`,
+`TauCeti.SeibergWitten.sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`).
 
 ## Main results
 
