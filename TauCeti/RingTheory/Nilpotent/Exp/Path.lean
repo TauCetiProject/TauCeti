@@ -1,0 +1,78 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Nilpotent.Exp
+public import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
+import Mathlib.RingTheory.Polynomial.Nilpotent
+
+/-!
+# Polynomial exponential paths of nilpotent elements
+
+Let `x` be a nilpotent element of a ring with a rational module structure.
+The ring may be noncommutative. The indeterminate commutes with the coefficients,
+so `C x * X` is nilpotent. Its exponential is a finite sum with coefficients
+`x ^ i / i!`. Rescaling the parameter thus gives a polynomial identity, and
+evaluation at a central scalar `t` recovers the exponential of `t • x`.
+-/
+
+public section
+
+open Polynomial
+
+/-- Multiplication by the indeterminate preserves nilpotence of a constant. -/
+theorem IsNilpotent.C_mul_X {R : Type*} [Semiring R] {x : R} (hx : IsNilpotent x) :
+    IsNilpotent (C x * X) := by
+  simpa only [pow_one] using isNilpotent_C_mul_pow_X_of_isNilpotent 1 hx
+
+variable {R : Type*} [Ring R] [Module ℚ R]
+
+namespace Polynomial
+
+/-- The polynomial path given by the finite exponential of a nilpotent generator. -/
+noncomputable def expPath (x : R) : R[X] := IsNilpotent.exp (C x * X)
+
+theorem expPath_def (x : R) : expPath x = IsNilpotent.exp (C x * X) := (rfl)
+
+@[simp] theorem expPath_zero : expPath (0 : R) = 1 := by
+  simp [expPath_def]
+
+end Polynomial
+
+namespace IsNilpotent
+
+variable {x : R}
+
+/-- The path of the negative of a nilpotent generator is a right inverse of its path. -/
+theorem expPath_mul_expPath_neg_self (hx : IsNilpotent x) : expPath x * expPath (-x) = 1 := by
+  simpa only [expPath_def, map_neg, neg_mul] using hx.C_mul_X.exp_mul_exp_neg_self
+
+/-- The coefficient of order `i` of a nilpotent exponential path is a divided power. -/
+@[simp] theorem coeff_expPath (hx : IsNilpotent x) (i : ℕ) :
+    (expPath x).coeff i = (i.factorial : ℚ)⁻¹ • x ^ i := by
+  obtain ⟨d, hd⟩ := hx.C_mul_X
+  have he : (C x * X) ^ (d + i + 1) = 0 := pow_eq_zero_of_le (by omega) hd
+  rw [expPath_def, exp_eq_sum he]
+  simp_rw [C_mul_X_eq_monomial, monomial_pow, one_mul, smul_monomial]
+  rw [finsetSum_coeff, Finset.sum_eq_single_of_mem i (Finset.mem_range.mpr (by omega))]
+  · exact coeff_monomial_same _ _
+  · exact fun _ _ hj ↦ coeff_monomial_of_ne _ hj.symm
+
+variable {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 R]
+
+/-- Rescaling a nilpotent exponential path by a central scalar rescales its generator. -/
+@[simp] theorem scale_expPath (hx : IsNilpotent x) (s : 𝕜) :
+    scale s (expPath x) = expPath (s • x) := by
+  rw [expPath_def, expPath_def, hx.C_mul_X.map_exp]
+  simp only [map_mul, scale_C, scale_X, mul_smul_comm, ← smul_mul_assoc, smul_C]
+
+/-- At a central scalar `s`, the path of a nilpotent generator `x` evaluates to `exp (s • x)`. -/
+@[simp] theorem atTime_expPath (hx : IsNilpotent x) (s : 𝕜) :
+    atTime s (expPath x) = exp (s • x) := by
+  rw [expPath_def, hx.C_mul_X.map_exp]
+  simp only [map_mul, atTime_C, atTime_X, Algebra.smul_def, Algebra.commutes]
+
+end IsNilpotent
