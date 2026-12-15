@@ -67,7 +67,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.eventually_l2_opNorm_le_of_forall_pow`: along a filter, growth bounds on the norms of
   the powers of Hermitian matrices bound their norms.
 * `Matrix.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq`: a Frobenius bound by the operator norm, and
-  `Matrix.sum_norm_sq_le_l2_opNorm_sq`: a bound on the squared norm of each row; conversely
+  `Matrix.sum_norm_sq_le_l2_opNorm_sq`: a bound on the squared norm of each row, with
+  `Matrix.norm_toLp_row_le_l2_opNorm` its Euclidean-norm form; conversely
   `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm.
 * `Matrix.l2_opNorm_vecMulVec`: the rank-one matrix `u vᵀ` has operator norm `‖u‖₂ ‖v‖₂`. So
   `Matrix.l2_opNorm_replicateRow` and `Matrix.l2_opNorm_replicateCol`: a matrix with a single row
@@ -354,6 +355,12 @@ theorem sum_norm_sq_le_l2_opNorm_sq {m : Type*} [Fintype m] (A : Matrix m n 𝕜
   simp only [submatrix_apply, id_eq, Fintype.univ_unit, Finset.sum_singleton, Fintype.card_unit,
     Nat.cast_one, one_mul] at h
   exact h.trans (pow_le_pow_left₀ (norm_nonneg _) hA 2)
+
+/-- Each row `A i` has Euclidean norm at most the `ℓ²` operator norm of `A`. -/
+theorem norm_toLp_row_le_l2_opNorm {m : Type*} [Fintype m] (A : Matrix m n 𝕜) (i : m) :
+    ‖WithLp.toLp 2 (A i)‖ ≤ ‖A‖ := by
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+  simpa [EuclideanSpace.norm_sq_eq] using A.sum_norm_sq_le_l2_opNorm_sq i
 
 /-- The absolute normalized trace is at most the Euclidean operator norm, including in dimension
 zero. -/
