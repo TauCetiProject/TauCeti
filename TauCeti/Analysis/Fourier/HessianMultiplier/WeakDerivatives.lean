@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Core
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 
 /-!
@@ -98,16 +99,16 @@ theorem hasWeakIteratedLineDerivOn_of_hessianSymbol
     have hr := integral_congr_ae (((∂_{v} (∂_{w} u)).coeFn_toLp hp0 volume).mono fun x hx ↦
       congrArg (φ x • ·) hx)
     rw [hl, hr]
-    have hb := SchwartzMap.integral_bilinear_lineDerivOp_right_eq_neg_left
-      (μ := volume) (TestFunction.toSchwartzMapCLM ℝ (∂_{v} φ)) u
-      (ContinuousLinearMap.lsmul ℝ ℝ) w
-    have hc := SchwartzMap.integral_bilinear_lineDerivOp_right_eq_neg_left
-      (μ := volume) (TestFunction.toSchwartzMapCLM ℝ φ) (∂_{w} u)
-      (ContinuousLinearMap.lsmul ℝ ℝ) v
-    simp only [← TestFunction.toSchwartzMapCLM_lineDerivOp,
-      TestFunction.coe_toSchwartzMapCLM, ContinuousLinearMap.lsmul_apply] at hb hc
-    rw [hb, neg_neg] at hc
-    exact hc.symm
+    have hrev : (![w, v] : Fin 2 → E) ∘ Fin.rev = ![v, w] := by
+      ext i
+      fin_cases i <;> rfl
+    have hb := SchwartzMap.integral_bilinear_iteratedLineDerivOp_left_eq_neg_one_pow_smul_right
+      (μ := volume) (ContinuousLinearMap.lsmul ℝ ℝ) ![w, v]
+      (TestFunction.toSchwartzMapCLM ℝ φ) u
+    simpa only [hrev, LineDeriv.iteratedLineDerivOp_succ_left,
+      Matrix.cons_val_zero, Fin.tail_vecCons, LineDeriv.iteratedLineDerivOp_fin_zero,
+      ← TestFunction.toSchwartzMapCLM_lineDerivOp, TestFunction.coe_toSchwartzMapCLM,
+      ContinuousLinearMap.lsmul_apply, neg_one_sq, one_smul] using hb
   let S := LinearMap.range (TestFunction.ambientToLp ℝ p (volume : Measure E) :
     𝓓((⊤ : Opens E), X) →L[ℝ] Lp X p (volume : Measure E)).toLinearMap
   let P := {q : Lp X p (volume : Measure E) × Lp X p (volume : Measure E) |
@@ -126,7 +127,7 @@ theorem hasWeakIteratedLineDerivOn_of_hessianSymbol
 
 /-- A finite Hessian multiplier bound gives an `Lᵖ` weak second directional derivative of
 every function whose weak Laplacian belongs to `Lᵖ`, with the same bound. -/
-theorem FourierMultiplierBound.exists_weak_secondDeriv_of_laplacian
+theorem FourierMultiplierBound.exists_hasWeakIteratedLineDerivOn_of_mem_graph_weakLaplacianLp
     (hp : p ≠ ∞) {v w : E} {C : ℝ≥0}
     (h : FourierMultiplierBound p
       (fun ξ ↦ hessianSymbol v w ξ • ContinuousLinearMap.id ℂ X) C)

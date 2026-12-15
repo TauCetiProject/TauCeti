@@ -36,7 +36,7 @@ variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- Two finite Riesz multiplier bounds control weak second directional derivatives by
 the weak Laplacian, with the product of their constants. This applies to arbitrary complex
 Banach fibres and requires no first weak derivative as an input. -/
-theorem exists_weak_secondDeriv_of_fourierMultiplierBound_rieszSymbol
+theorem exists_hasWeakIteratedLineDerivOn_of_fourierMultiplierBound_rieszSymbol
     (hp : p ≠ ∞) {v w : E} {C D : ℝ≥0}
     (hv : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) C)
@@ -54,6 +54,6 @@ theorem exists_weak_secondDeriv_of_fourierMultiplierBound_rieszSymbol
       smul_apply, ContinuousLinearMap.id_apply, smul_smul, rieszSymbol_mul_rieszSymbol,
       neg_smul, neg_neg]
   rw [heq] at h
-  exact h.exists_weak_secondDeriv_of_laplacian hp hfg
+  exact h.exists_hasWeakIteratedLineDerivOn_of_mem_graph_weakLaplacianLp hp hfg
 
 end TauCeti
