@@ -292,7 +292,8 @@ theorem dftMatrix_unitary :
 
 open scoped Matrix.Norms.L2Operator in
 /-- The `ℓ²` operator norm of the circulant with first column `v` is the sup norm of the
-discrete Fourier transform of `v`. -/
+discrete Fourier transform of `v`. In the scope `Matrix.Norms.L2Operator` this is
+`‖circulant v‖ = ‖ZMod.dft v‖`, by `Matrix.l2_opNorm_toEuclideanCLM`. -/
 theorem norm_toEuclideanCLM_circulant (v : ZMod N → ℂ) :
     ‖toEuclideanCLM (𝕜 := ℂ) (circulant v)‖ = ‖ZMod.dft v‖ := by
   have hU := inv_sqrt_smul_dftMatrix_mem_unitaryGroup (N := N)
