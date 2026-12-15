@@ -148,11 +148,9 @@ measurability. -/
 theorem aestronglyMeasurable_mul_cexp_neg_mul_iff {f : ℝ → ℂ} {μ : Measure ℝ} (z : ℂ) :
     AEStronglyMeasurable (fun t : ℝ ↦ f t * Complex.exp (-z * t)) μ ↔
       AEStronglyMeasurable f μ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.mul (g := fun t : ℝ ↦ Complex.exp (-z * t))
-    (by fun_prop : Continuous _).aestronglyMeasurable⟩
-  have := h.mul (g := fun t : ℝ ↦ Complex.exp (z * t))
-    (by fun_prop : Continuous _).aestronglyMeasurable
-  simpa [Pi.mul_def, mul_assoc, ← Complex.exp_add] using this
+  simpa only [smul_eq_mul, mul_comm] using aestronglyMeasurable_fun_smul_iff₀ (f := f)
+    (by fun_prop : Continuous fun t : ℝ ↦ Complex.exp (-z * t)).aestronglyMeasurable
+    (.of_forall fun t ↦ Complex.exp_ne_zero (-z * t))
 
 /-- Multiplying by the scalar exponential `t ↦ exp (-s * t)` preserves `IntervalIntegrable` for
 vector-valued functions with respect to any measure `μ`. -/

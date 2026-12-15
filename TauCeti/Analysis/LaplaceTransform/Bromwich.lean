@@ -19,7 +19,7 @@ import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Dini
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.MeasureTheory.Integral.Exp.Damped
 
 /-!
 # Inverse Laplace transforms
@@ -53,7 +53,8 @@ The Bromwich integrals are written with the path `z = σ + iy`, `dz = i dy`, as
 * `TauCeti.exists_inverseLaplace_isBigO_of_one_lt`,
   `TauCeti.exists_inverseLaplace_isBigO_of_deriv`: a function with power decay of order greater
   than `1`, or of positive order together with its derivative, has a Bromwich integral
-  independent of the line, of order `t^{a-1}` as `t → 0+`.
+  independent of the line, for every real `t` respectively every `t ≠ 0`, of order `t^{a-1}` as
+  `t → 0+`.
 * `Asymptotics.exists_inverseLaplace_hasExpansion_of_re_pos`,
   `Asymptotics.exists_inverseLaplace_hasExpansion`: DLMF 2.4.4–2.4.5.
 
@@ -98,12 +99,9 @@ theorem tendsto_inverseLaplace_of_differentiableAt {q : ℝ → ℂ} {c σ t : �
     Tendsto (fun η : ℝ => (2 * π * I)⁻¹ * ∫ y in -η..η,
         cexp (t * (σ + y * I)) * (∫ u in Ioi (0 : ℝ), cexp (-((σ + y * I) * u)) * q u) * I)
       atTop (𝓝 (q t)) := by
-  have hσq : IntegrableOn (fun u => Real.exp (-σ * u) • q u) (Ioi 0) := by
-    refine (integrable_cexp_neg_mul_smul_of_re_le (f := q) (s₀ := c) (s := σ)
-      (μ := volume.restrict (Ioi 0)) (hq.congr (.of_forall fun u => ?_))
-      ((ae_restrict_mem measurableSet_Ioi).mono fun _ hu => le_of_lt hu)
-      (by simpa using hσ)).congr (.of_forall fun u => ?_) <;>
-    simp [← ofReal_neg, ← ofReal_mul, ← ofReal_exp, Complex.real_smul]
+  have hσq : IntegrableOn (fun u => Real.exp (-σ * u) • q u) (Ioi 0) :=
+    integrable_exp_neg_mul_smul_of_le hq
+      ((ae_restrict_mem measurableSet_Ioi).mono fun _ hu => le_of_lt hu) hσ
   have heq : (fun u : ℝ => (Real.exp (-σ * u) : ℂ) * (Ioi 0).indicator q u) =
       (Ioi 0).indicator (fun u => Real.exp (-σ * u) • q u) := by
     funext u
@@ -112,8 +110,10 @@ theorem tendsto_inverseLaplace_of_differentiableAt {q : ℝ → ℂ} {c σ t : �
     rw [heq, integrable_indicator_iff measurableSet_Ioi]
     exact hσq
   have hm : AEStronglyMeasurable ((Ioi 0).indicator q) volume :=
-    (aestronglyMeasurable_mul_cexp_neg_mul_iff (σ : ℂ)).mp
-      (hg.aestronglyMeasurable.congr (.of_forall fun u => by push_cast; ring))
+    (aestronglyMeasurable_fun_smul_iff₀
+      (by fun_prop : Continuous fun u : ℝ => Real.exp (-σ * u)).aestronglyMeasurable
+      (.of_forall fun u => Real.exp_ne_zero _)).mp
+      (by simpa only [Complex.real_smul] using hg.aestronglyMeasurable)
   -- the extension of `q` by `0` agrees with `q` near `t > 0`, so it is differentiable at `t`
   have hqt' : DifferentiableAt ℝ ((Ioi 0).indicator q) t :=
     hqt.congr_of_eventuallyEq (eqOn_indicator.eventuallyEq_of_mem (Ioi_mem_nhds ht))
@@ -159,12 +159,12 @@ theorem tendsto_inverseLaplace_cpow_neg {α : ℂ} (hα : 0 < α.re) {σ t : ℝ
   refine setIntegral_congr_fun measurableSet_Ioi fun u _ => ?_
   ring
 
-/-- **The Bromwich integral does not depend on the line.** If `R` is holomorphic on the closed
-half-plane `c ≤ Re z` and tends to `0` at infinity in it, then for every real `t` the truncated
-Bromwich integrals of `R` on two lines `Re z = d` and `Re z = e` with `c ≤ d, e` differ by a
-quantity that tends to `0`. -/
+/-- **The Bromwich integral does not depend on the line.** If `R` is continuous on the closed
+half-plane `c ≤ Re z`, holomorphic on the open one, and tends to `0` at infinity in the closed
+half-plane, then for every real `t` the truncated Bromwich integrals of `R` on two lines
+`Re z = d` and `Re z = e` with `c ≤ d, e` differ by a quantity that tends to `0`. -/
 theorem tendsto_inverseLaplace_sub {R : ℂ → ℂ} {c d e : ℝ} (t : ℝ) (hd : c ≤ d) (he : c ≤ e)
-    (hR : DifferentiableOn ℂ R {z | c ≤ z.re})
+    (hRc : ContinuousOn R {z | c ≤ z.re}) (hR : DifferentiableOn ℂ R {z | c < z.re})
     (hR0 : Tendsto R (Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}) (𝓝 0)) :
     Tendsto (fun η : ℝ =>
       (2 * π * I)⁻¹ * (∫ y in -η..η, cexp (t * (e + y * I)) * R (e + y * I) * I) -
@@ -177,10 +177,13 @@ theorem tendsto_inverseLaplace_sub {R : ℂ → ℂ} {c d e : ℝ} (t : ℝ) (hd
       norm_exp_ofReal_mul_le_of_re_mem_uIcc hz))
   have hf := ((hR0.mono_left (inf_le_inf_left _ (principal_mono.mpr hS))).zero_mul_isBoundedUnder_le
     hb)
-  have hdiff : DifferentiableOn ℂ (fun z => R z * cexp (t * z)) (re ⁻¹' [[d, e]]) :=
-    (hR.mono hS).mul (by fun_prop : Differentiable ℂ fun z : ℂ => cexp (t * z)).differentiableOn
-  have h := (Contour.tendsto_intervalIntegral_vertical_sub_of_tendsto_zero hdiff hf).const_mul
-    (2 * π : ℂ)⁻¹
+  have hSo : re ⁻¹' uIoo d e ⊆ {z | c < z.re} := fun z hz => (le_min hd he).trans_lt hz.1
+  have hcont : ContinuousOn (fun z => R z * cexp (t * z)) (re ⁻¹' [[d, e]]) :=
+    (hRc.mono hS).mul (by fun_prop : Continuous fun z : ℂ => cexp (t * z)).continuousOn
+  have hdiff : DifferentiableOn ℂ (fun z => R z * cexp (t * z)) (re ⁻¹' uIoo d e) :=
+    (hR.mono hSo).mul (by fun_prop : Differentiable ℂ fun z : ℂ => cexp (t * z)).differentiableOn
+  have h := (Contour.tendsto_intervalIntegral_vertical_sub_of_tendsto_zero hcont hdiff
+    hf).const_mul (2 * π : ℂ)⁻¹
   simp only [mul_zero, mul_sub] at h
   simp only [inv_two_pi_I_mul_intervalIntegral_mul_I]
   simpa only [mul_comm (R _)] using h
@@ -215,15 +218,16 @@ private theorem integrable_and_norm_integral_le {R : ℂ → ℂ} {σ C t a : �
   refine (norm_integral_le_of_norm_le hi (.of_forall hb')).trans_eq ?_
   rw [integral_const_mul, integral_norm_add_mul_I_rpow_neg, abs_of_pos hσ]
 
-/-- **Inverse Laplace transforms of absolutely integrable decay.** Let `R` be holomorphic on the
-closed half-plane `c ≤ Re z` with `R(z) = O(‖z‖^{-a})` at infinity there, for some `a > 1`. Then
-the Bromwich integral `q(t)` of `R` exists for every `t > 0` and does not depend on the line
-`Re z = σ ≥ c`, and `q(t) = O(t^{a-1})` as `t → 0+`. -/
+/-- **Inverse Laplace transforms of absolutely integrable decay.** Let `R` be continuous on the
+closed half-plane `c ≤ Re z` and holomorphic on the open one, with `R(z) = O(‖z‖^{-a})` at
+infinity in the closed half-plane, for some `a > 1`. Then the Bromwich integral `q(t)` of `R`
+exists for every real `t` and does not depend on the line `Re z = σ ≥ c`, and
+`q(t) = O(t^{a-1})` as `t → 0+`. -/
 theorem exists_inverseLaplace_isBigO_of_one_lt {R : ℂ → ℂ} {c a : ℝ} (ha : 1 < a)
-    (hR : DifferentiableOn ℂ R {z | c ≤ z.re})
+    (hRc : ContinuousOn R {z | c ≤ z.re}) (hR : DifferentiableOn ℂ R {z | c < z.re})
     (hRa : R =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}] fun z => ‖z‖ ^ (-a)) :
     ∃ q : ℝ → ℂ,
-      (∀ t : ℝ, 0 < t → ∀ σ : ℝ, c ≤ σ → Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *
+      (∀ t : ℝ, ∀ σ : ℝ, c ≤ σ → Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *
           ∫ y in -η..η, cexp (t * (σ + y * I)) * R (σ + y * I) * I) atTop (𝓝 (q t))) ∧
       q =O[𝓝[>] 0] fun t => t ^ (a - 1) := by
   obtain ⟨C, -, hC⟩ := hRa.exists_pos
@@ -236,7 +240,7 @@ theorem exists_inverseLaplace_isBigO_of_one_lt {R : ℂ → ℂ} {c a : ℝ} (ha
   have hS : 0 < S := zero_lt_one.trans_le ((le_max_right _ _).trans (le_max_right _ _))
   have hlarge (σ : ℝ) (hσ : S ≤ σ) (t : ℝ) := by
     refine integrable_and_norm_integral_le (C := C) (t := t) (hS.trans_le hσ) ha
-      (hR.continuousOn.comp_continuous (by fun_prop) fun y => by simpa using hcS.trans hσ)
+      (hRc.comp_continuous (by fun_prop) fun y => by simpa using hcS.trans hσ)
       fun y => ?_
     have hn : σ ≤ ‖(σ : ℂ) + y * I‖ := by
       simpa [abs_of_pos (hS.trans_le hσ)] using abs_re_le_norm ((σ : ℂ) + y * I)
@@ -249,10 +253,10 @@ theorem exists_inverseLaplace_isBigO_of_one_lt {R : ℂ → ℂ} {c a : ℝ} (ha
   have hspec (t : ℝ) (σ : ℝ) (hσ : c ≤ σ) : Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (σ + y * I)) * R (σ + y * I) * I) atTop (𝓝 (q t)) := by
     have h := (tendsto_inverseLaplace_of_integrable (hlarge S le_rfl t).1).add
-      (tendsto_inverseLaplace_sub t hcS hσ hR hR0)
+      (tendsto_inverseLaplace_sub t hcS hσ hRc hR hR0)
     rw [add_zero] at h
     exact h.congr fun η => add_sub_cancel _ _
-  refine ⟨q, fun t _ σ hσ => hspec t σ hσ, IsBigO.of_bound (‖(2 * π : ℂ)⁻¹‖ * Real.exp 1 * C *
+  refine ⟨q, hspec, IsBigO.of_bound (‖(2 * π : ℂ)⁻¹‖ * Real.exp 1 * C *
     ∫ y : ℝ, ‖(1 : ℂ) + y * I‖ ^ (-a)) ?_⟩
   filter_upwards [self_mem_nhdsWithin, tendsto_inv_nhdsGT_zero.eventually_ge_atTop S] with t
     (ht : 0 < t) hSt
@@ -330,22 +334,23 @@ theorem tendsto_inverseLaplace_of_deriv {R : ℂ → ℂ} {σ t : ℝ} {L : ℂ}
 /-- **Inverse Laplace transforms of power decay.** Let `R` be holomorphic on a neighbourhood of
 the closed half-plane `c ≤ Re z`, with `R(z) = O(‖z‖^{-a})` and `R′(z) = O(‖z‖^{-a-1})` at
 infinity there, for some `a > 0`. Then the Bromwich integral `q(t)` of `R` exists for every
-`t > 0` and does not depend on the line `Re z = σ ≥ c`, and `q(t) = O(t^{a-1})` as `t → 0+`. -/
+`t ≠ 0` and does not depend on the line `Re z = σ ≥ c`, and `q(t) = O(t^{a-1})` as `t → 0+`. -/
 theorem exists_inverseLaplace_isBigO_of_deriv {R : ℂ → ℂ} {c a : ℝ} (ha : 0 < a)
     (hR : AnalyticOnNhd ℂ R {z | c ≤ z.re})
     (hRa : R =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}] fun z => ‖z‖ ^ (-a))
     (hRd : deriv R =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}] fun z => ‖z‖ ^ (-(a + 1))) :
     ∃ q : ℝ → ℂ,
-      (∀ t : ℝ, 0 < t → ∀ σ : ℝ, c ≤ σ → Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *
+      (∀ t : ℝ, t ≠ 0 → ∀ σ : ℝ, c ≤ σ → Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *
           ∫ y in -η..η, cexp (t * (σ + y * I)) * R (σ + y * I) * I) atTop (𝓝 (q t))) ∧
       q =O[𝓝[>] 0] fun t => t ^ (a - 1) := by
+  have hsub : {z : ℂ | c < z.re} ⊆ {z | c ≤ z.re} := ofPred_subset_ofPred.mpr fun _ => le_of_lt
   obtain ⟨qD, hqD, hbD⟩ := exists_inverseLaplace_isBigO_of_one_lt (by linarith : 1 < a + 1)
-    hR.deriv.differentiableOn hRd
+    hR.deriv.continuousOn (hR.deriv.differentiableOn.mono hsub) hRd
   have hR0 := hRa.trans_tendsto
     ((tendsto_norm_rpow_cobounded (neg_neg_of_pos ha)).mono_left inf_le_left)
   refine ⟨fun t => -qD t / t, fun t ht σ hσ => ?_, ?_⟩
-  · exact tendsto_inverseLaplace_of_deriv ht.ne' (fun y => hR _ (by simpa using hσ))
-      (hR0.comp (tendsto_ofReal_add_mul_I_cocompact hσ)) (hqD t ht σ hσ)
+  · exact tendsto_inverseLaplace_of_deriv ht (fun y => hR _ (by simpa using hσ))
+      (hR0.comp (tendsto_ofReal_add_mul_I_cocompact hσ)) (hqD t σ hσ)
   · obtain ⟨B, -, hB⟩ := hbD.exists_pos
     refine IsBigO.of_bound B ?_
     filter_upwards [self_mem_nhdsWithin, hB.bound] with t (ht : 0 < t) hbt
@@ -429,7 +434,7 @@ private theorem exists_inverseLaplace_sub_sum {Q : ℂ → ℂ} {c : ℝ} {α a 
     filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
     exact (hRd hz).symm
   obtain ⟨qN, h3, h4⟩ := exists_inverseLaplace_isBigO_of_deriv hαN hRa h1 h2
-  exact ⟨qN, h3, h4⟩
+  exact ⟨qN, fun t ht => h3 t ht.ne', h4⟩
 
 end TauCeti
 
@@ -469,7 +474,7 @@ theorem exists_inverseLaplace_hasExpansion_of_re_pos {Q : ℂ → ℂ} {c : ℝ}
     simpa only [Finset.range_zero, Finset.sum_empty, sub_zero] using
       (hexp' 0).trans_cpow_rpow (a := -((α 0).re + 1)) (by simp [sub_eq_add_neg, add_comm])
   obtain ⟨q, hq, -⟩ := exists_inverseLaplace_isBigO_of_deriv (hα 0) (hQa c le_rfl) h10 h20
-  refine ⟨q, hq, fun N => ?_⟩
+  refine ⟨q, fun t ht => hq t ht.ne', fun N => ?_⟩
   -- the remainder after `N` terms is treated on the half-plane `c' ≤ Re z`, with `c' = max c 1`
   obtain ⟨c', hcc', hc'0⟩ : ∃ c' : ℝ, c ≤ c' ∧ 0 < c' :=
     ⟨max c 1, le_max_left _ _, zero_lt_one.trans_le (le_max_right _ _)⟩
@@ -482,7 +487,7 @@ theorem exists_inverseLaplace_hasExpansion_of_re_pos {Q : ℂ → ℂ} {c : ℝ}
   have he (t : ℝ) (ht : 0 < t) :
       q t - ∑ s ∈ Finset.range N, a s * (t : ℂ) ^ (α s - 1) = qN t := by
     refine tendsto_nhds_unique ?_ (hqN t ht c' le_rfl)
-    refine ((hq t ht c' hcc').sub (tendsto_finsetSum _ fun s _ =>
+    refine ((hq t ht.ne' c' hcc').sub (tendsto_finsetSum _ fun s _ =>
       tendsto_inverseLaplace_cpow_neg_mul (hα s) hc'0 ht)).congr fun η => ?_
     exact (inverseLaplace_sub_sum (P := fun s z => z ^ (-α s) * (Gamma (α s) * a s))
       (continuous_comp_ofReal_add_mul_I fun y => (hQa c' hcc' _ (by simp)).continuousAt)

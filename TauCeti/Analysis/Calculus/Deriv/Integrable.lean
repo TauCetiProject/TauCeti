@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
@@ -71,31 +73,25 @@ theorem _root_.LipschitzWith.integrableOn_pow_mul_deriv_sq {k : ℕ} {K : ℝ≥
 
 /-- **Dini's condition at a point of differentiability.** If `f : ℝ → E` is a.e. strongly
 measurable and differentiable at `x`, then the difference quotient `v ↦ v⁻¹ • (f (x - v) - f x)`
-is integrable on `[-δ, δ]` for some `δ > 0`; it is bounded there. -/
+is integrable on `[-δ, δ]` for some `δ > 0`, since it converges as `v → 0`. -/
 theorem _root_.DifferentiableAt.exists_intervalIntegrable_inv_smul_sub {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ} (hf : DifferentiableAt ℝ f x)
     (hm : AEStronglyMeasurable f volume) :
     ∃ δ > 0, IntervalIntegrable (fun v : ℝ ↦ v⁻¹ • (f (x - v) - f x)) volume (-δ) δ := by
-  obtain ⟨C, -, hC⟩ := hf.hasDerivAt.isBigO_sub.exists_pos
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp hC.bound
-  refine ⟨ε / 2, by positivity, ?_⟩
-  rw [intervalIntegrable_iff]
-  refine Measure.integrableOn_of_bounded (M := max C 0)
-    ((measure_mono uIoc_subset_uIcc).trans_lt isCompact_uIcc.measure_lt_top).ne ?_ ?_
-  · exact measurable_inv.aestronglyMeasurable.smul ((hm.comp_quasiMeasurePreserving
+  -- the difference quotient converges along `𝓝[≠] 0`, hence almost everywhere near `0`
+  have hlim : Filter.Tendsto (fun v : ℝ ↦ v⁻¹ • (f (x - v) - f x)) (𝓝 0 ⊓ ae volume)
+      (𝓝 (-deriv f x)) := by
+    have h : HasDerivAt f (deriv f x) (x - 0) := by simpa using hf.hasDerivAt
+    simpa using (h.comp_const_sub x 0).tendsto_slope_zero.mono_left
+      (inf_le_inf_left _ (Filter.le_principal_iff.2 (Measure.ae_ne volume 0)))
+  have hmeas : AEStronglyMeasurable (fun v : ℝ ↦ v⁻¹ • (f (x - v) - f x)) volume :=
+    measurable_inv.aestronglyMeasurable.smul ((hm.comp_quasiMeasurePreserving
       (Measure.measurePreserving_sub_left volume x).quasiMeasurePreserving).sub
       aestronglyMeasurable_const)
-  · filter_upwards [ae_restrict_mem measurableSet_uIoc] with v hv
-    rcases eq_or_ne v 0 with rfl | hv0
-    · simp
-    have hv' : |v| ≤ ε / 2 := by
-      have := uIoc_subset_uIcc hv
-      rw [uIcc_of_le (by linarith)] at this
-      exact abs_le.mpr ⟨this.1, this.2⟩
-    have hsub : x - v - x = -v := by ring
-    have hb := hball (y := x - v) (by rw [Real.dist_eq, hsub, abs_neg]; linarith)
-    rw [hsub, norm_neg, Real.norm_eq_abs] at hb
-    rw [norm_smul, norm_inv, Real.norm_eq_abs, inv_mul_le_iff₀ (abs_pos.mpr hv0), mul_comm |v|]
-    exact hb.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (abs_nonneg _))
+  have hid : Filter.Tendsto (fun δ : ℝ ↦ δ) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
+  obtain ⟨δ, hint, hδ⟩ := ((hlim.eventually_intervalIntegrable_ae
+    hmeas.stronglyMeasurableAtFilter (volume.finiteAt_nhds 0)
+    (by simpa using hid.neg) hid).and self_mem_nhdsWithin).exists
+  exact ⟨δ, hδ, hint⟩
 
 end TauCeti
