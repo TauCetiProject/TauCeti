@@ -27,7 +27,9 @@ normed field, at any point of its ball of convergence, as the termwise different
 zero they recover the coefficients. Termwise differentiation of a scalar series represents the
 derivative on the same ball, and, besides `f y = ∑ c n * y ^ n`, gives the Euler operator
 `y * f' y` as `∑ n * c n * y ^ n` and `y ^ 2 * f'' y` as `∑ n * (n - 1) * c n * y ^ n`. Inside
-the disc of convergence, both `∑ c n * y ^ n` and `∑ n * c n * y ^ n` converge absolutely. The
+the disc of convergence, both `∑ c n * y ^ n` and `∑ n * c n * y ^ n` converge absolutely, and so
+do the moments `∑ n ^ k * c n * y ^ n` of every natural order
+(`FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius`). The
 real majorant series `∑ (n + 1) ‖c (n + 1)‖ r ^ n` also converges for every radius `r ≥ 0` below
 the convergence radius. In a possibly noncommutative normed algebra,
 `FormalMultilinearSeries.derivSeries_ofScalars_apply` identifies each derivative-series term
@@ -74,7 +76,8 @@ termwise antiderivative `∑_{n ≥ 1} cₙ zⁿ / n` has its series as power se
 every nonzero point of the disc of convergence (`TauCeti.hasDerivAt_tsum_div_mul_pow_succ`).
 Over a densely normed field, a scalar power series that converges on an open disc about the
 origin converges absolutely at every point of that disc
-(`TauCeti.summable_norm_mul_pow_of_summable`).
+(`TauCeti.summable_norm_mul_pow_of_summable`), and its sum has the scalar series as power series on
+that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
@@ -325,24 +328,32 @@ theorem summable_norm_mul_pow_of_lt_radius {𝕂 : Type*} [NontriviallyNormedFie
   refine ((ofScalars 𝕂 c).summable_norm_mul_pow hy).congr fun n ↦ ?_
   rw [ofScalars_norm, coe_nnNorm, norm_mul, norm_pow]
 
+/-- Inside the disc of convergence of a scalar series `∑ c n * z ^ n`, its absolute moments
+`∑ n ^ k * ‖c n‖ * ‖y‖ ^ n` of every natural order `k` converge. -/
+theorem summable_pow_mul_norm_mul_pow_of_lt_radius {𝕂 : Type*} [NontriviallyNormedField 𝕂]
+    (c : ℕ → 𝕂) (k : ℕ) {y : 𝕂} (hy : ‖y‖ₑ < (ofScalars 𝕂 c).radius) :
+    Summable fun n : ℕ ↦ (n : ℝ) ^ k * ‖c n‖ * ‖y‖ ^ n := by
+  obtain ⟨a, ha, C, -, hC⟩ := (ofScalars 𝕂 c).norm_mul_pow_le_mul_pow_of_lt_radius hy
+  -- compare with `C ∑ n ^ k * aⁿ` for the geometric ratio `a < 1` given by the radius
+  refine .of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
+    ((summable_pow_mul_geometric_of_norm_lt_one k (r := a)
+      (by rw [Real.norm_of_nonneg ha.1.le]; exact ha.2)).mul_left C)
+  have hn := hC n
+  rw [ofScalars_norm, coe_nnNorm] at hn
+  calc (n : ℝ) ^ k * ‖c n‖ * ‖y‖ ^ n = n ^ k * (‖c n‖ * ‖y‖ ^ n) := mul_assoc _ _ _
+    _ ≤ n ^ k * (C * a ^ n) := by gcongr
+    _ = C * (n ^ k * a ^ n) := by ring
+
 /-- Inside the disc of convergence of a scalar series `∑ c n * z ^ n`, the series
 `∑ n * c n * y ^ n` of the Euler operator converges absolutely. -/
 theorem summable_norm_natCast_mul_ofScalars {𝕂 : Type*} [NontriviallyNormedField 𝕂] (c : ℕ → 𝕂)
     {y : 𝕂} (hy : ‖y‖ₑ < (ofScalars 𝕂 c).radius) :
     Summable fun n : ℕ ↦ ‖(n : 𝕂) * c n * y ^ n‖ := by
-  obtain ⟨a, ha, C, -, hC⟩ := (ofScalars 𝕂 c).norm_mul_pow_le_mul_pow_of_lt_radius hy
-  -- compare with `C ∑ n * aⁿ` for the geometric ratio `a < 1` given by the radius
   refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    ((summable_pow_mul_geometric_of_norm_lt_one 1 (r := a)
-      (by rw [Real.norm_of_nonneg ha.1.le]; exact ha.2)).mul_left C)
-  have hn := hC n
-  rw [ofScalars_norm, coe_nnNorm] at hn
-  calc ‖(n : 𝕂) * c n * y ^ n‖ = ‖(n : 𝕂)‖ * (‖c n‖ * ‖y‖ ^ n) := by
-        rw [norm_mul, norm_mul, norm_pow, mul_assoc]
-    _ ≤ n * (C * a ^ n) := by
-        gcongr
-        exact (Nat.norm_cast_le n).trans_eq (by rw [norm_one, mul_one])
-    _ = C * (n ^ 1 * a ^ n) := by ring
+    (summable_pow_mul_norm_mul_pow_of_lt_radius c 1 hy)
+  rw [norm_mul, norm_mul, norm_pow, pow_one]
+  gcongr
+  exact (Nat.norm_cast_le n).trans_eq (by rw [norm_one, mul_one])
 
 /-- **Substituting `z ^ m` into a scalar power series.** Let `A` be a normed algebra over `𝕂`
 with `‖1‖ = 1`, for instance `𝕂` itself. If `f` is the sum of the scalar power series
@@ -457,6 +468,18 @@ theorem summable_norm_mul_pow_of_summable {𝕜 : Type*} [DenselyNormedField �
   simpa only [norm_mul, norm_pow] using
     FormalMultilinearSeries.summable_norm_mul_pow_of_lt_radius α
       ((eNorm_lt_ofReal_iff.2 (mem_ball_zero_iff.1 hξ)).trans_le hR)
+
+open FormalMultilinearSeries in
+/-- Over a densely normed field, a function that is the sum of a series in powers of `z` on a disc
+of positive radius about the origin has the scalar series of the coefficients as its power series on
+that disc. -/
+theorem hasFPowerSeriesOnBall_of_hasSum_mul_pow {𝕜 : Type*} [DenselyNormedField 𝕜]
+    {c : ℕ → 𝕜} {G : 𝕜 → 𝕜} {ρ : ℝ≥0∞} (hρ : 0 < ρ)
+    (hG : ∀ z ∈ Metric.eball (0 : 𝕜) ρ, HasSum (fun n ↦ c n * z ^ n) (G z)) :
+    HasFPowerSeriesOnBall G (ofScalars 𝕜 c) 0 ρ := by
+  refine ⟨le_radius_ofScalars_of_summable c (fun z _ hz ↦
+    (hG z (mem_eball_zero_iff.mpr hz)).summable), hρ, fun {z} hz ↦ ?_⟩
+  simpa only [ofScalars_apply_eq, smul_eq_mul, zero_add] using hG z hz
 
 section RealCoefficients
 

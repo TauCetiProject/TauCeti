@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Complex.PowerSeries.Moments
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # Hayman's saddle-point quantities
@@ -14,17 +15,19 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 For a function `G` on the complex plane, Hayman's saddle-point quantities on the positive axis are
 `a(r) = r G′(r)/G(r)` (`TauCeti.haymanA`, the real part of that quotient) and `b(r) = r a′(r)`
 (`TauCeti.haymanB`); `TauCeti.leftNhdsRadius ρ` is the filter of real `r → ρ⁻` for a radius
-`ρ ∈ (0, ∞]`, equal to `atTop` for `ρ = ∞` (`TauCeti.leftNhdsRadius_top`).
+`ρ ∈ (0, ∞]`, equal to `atTop` for `ρ = ∞` (`TauCeti.leftNhdsRadius_top`); the intervals
+`R < r < ρ` with `0 ≤ R < ρ` form a basis of it (`TauCeti.hasBasis_leftNhdsRadius`).
 
-When `G z = ∑ aₙ zⁿ` on the disc of radius `ρ` with real `aₙ`, `G` is real on `[0, ρ)`, with
-`r G′(r) = ∑ n aₙ rⁿ` by termwise differentiation. For `aₙ ≥ 0` and `G(r) ≠ 0`,
+When `G z = ∑ aₙ zⁿ` on the disc of radius `ρ` with real `aₙ`, `G` is real at the real
+points `r` of the disc, with `r G′(r) = ∑ n aₙ rⁿ` by termwise differentiation. For `aₙ ≥ 0`,
+`r ≥ 0` and `G(r) ≠ 0`,
 `a(r)` is the mean of the Boltzmann law `n ↦ aₙ rⁿ / G(r)` (`TauCeti.haymanA_eq_tsum_div`).
 If `aₙ ≥ 0` and two coefficients are nonzero,
 `a` is strictly increasing on `(0, ρ)` (`TauCeti.haymanA_strictMonoOn`): for `r < s`, the
 difference `(∑ n aₙ sⁿ)(∑ aₘ rᵐ) - (∑ n aₙ rⁿ)(∑ aₘ sᵐ)` is a double series whose symmetrization
 `½ ∑ aₙ aₘ (n - m)(sⁿ rᵐ - rⁿ sᵐ)` has nonnegative terms, positive at the two nonzero
 coefficients (`TauCeti.tsum_mul_tsum_lt`). For `aₙ ≥ 0`, the saddle-point bound is
-`aₙ ≤ G(r)/rⁿ` for `0 < r < ρ` (`TauCeti.le_div_pow_of_hasSum`).
+`aₙ ≤ G(r)/rⁿ` at every `r > 0` where the series converges (`TauCeti.le_div_pow_of_hasSum`).
 
 ## Main definitions
 
@@ -34,11 +37,14 @@ coefficients (`TauCeti.tsum_mul_tsum_lt`). For `aₙ ≥ 0`, the saddle-point bo
 
 ## Main results
 
+* `TauCeti.hasBasis_leftNhdsRadius`, `TauCeti.mem_leftNhdsRadius_iff`: basis and membership for the
+  filter `r → ρ⁻`.
 * `TauCeti.haymanA_eq_tsum_div`: `a(r) = (∑ n aₙ rⁿ)/G(r)` for a power series with real
   coefficients.
 * `TauCeti.haymanA_strictMonoOn`: `a` is strictly increasing on `(0, ρ)` for `aₙ ≥ 0`
   with at least two nonzero coefficients.
-* `TauCeti.le_div_pow_of_hasSum`: saddle-point bound `aₙ ≤ G(r)/rⁿ` for `aₙ ≥ 0` and `0 < r < ρ`.
+* `TauCeti.le_div_pow_of_hasSum`: saddle-point bound `aₙ ≤ (∑ aⱼ rʲ)/rⁿ` for `aₙ ≥ 0` and `r > 0`
+  where the series converges.
 
 ## References
 
@@ -109,22 +115,46 @@ theorem neBot_leftNhdsRadius {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) : (leftNhdsRadiu
   rw [← ENNReal.ofReal_toReal ht, leftNhdsRadius_ofReal (ENNReal.toReal_pos hρ ht)]
   infer_instance
 
-/-- Eventually the real argument is positive and inside the disc. -/
-theorem eventually_leftNhdsRadius {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) :
+/-- For `ρ ≠ 0`, the sets `{r | R < r < ρ}` with `0 ≤ R < ρ` form a basis of `r → ρ⁻`. -/
+theorem hasBasis_leftNhdsRadius {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) :
+    (leftNhdsRadius ρ).HasBasis (fun R : ℝ ↦ 0 ≤ R ∧ ENNReal.ofReal R < ρ)
+      fun R ↦ {r | R < r ∧ ENNReal.ofReal r < ρ} := by
+  refine ((nhdsLT_basis_of_exists_lt ⟨0, pos_of_ne_zero hρ⟩).comap ENNReal.ofReal).to_hasBasis
+    (fun x hx ↦ ?_) fun R hR ↦ ⟨ENNReal.ofReal R, hR.2, fun r hr ↦
+      ⟨(ENNReal.ofReal_lt_ofReal_iff_of_nonneg hR.1).1 hr.1, hr.2⟩⟩
+  have hx' : ENNReal.ofReal x.toReal = x := ENNReal.ofReal_toReal (ne_top_of_lt hx)
+  refine ⟨x.toReal, ⟨ENNReal.toReal_nonneg, hx'.trans_lt hx⟩, fun r hr ↦ ⟨?_, hr.2⟩⟩
+  exact hx'.symm.trans_lt
+    ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg ENNReal.toReal_nonneg).2 hr.1)
+
+/-- Membership in the filter `r → ρ⁻`, for `ρ ≠ 0`: a set belongs to it exactly when it contains
+all real `r` with `R < r < ρ`, for some real `0 ≤ R < ρ`. -/
+theorem mem_leftNhdsRadius_iff {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) {t : Set ℝ} :
+    t ∈ leftNhdsRadius ρ ↔ ∃ R : ℝ, 0 ≤ R ∧ ENNReal.ofReal R < ρ ∧
+      ∀ r, R < r → ENNReal.ofReal r < ρ → r ∈ t := by
+  simp only [(hasBasis_leftNhdsRadius hρ).mem_iff, Set.subset_def, Set.mem_ofPred_eq,
+    and_imp, and_assoc]
+
+/-- Eventually, as `r → ρ⁻`, the real argument is positive and inside the disc of radius `ρ`. At
+`ρ = 0` the filter is trivial and the statement is vacuous. -/
+theorem eventually_leftNhdsRadius (ρ : ℝ≥0∞) :
     ∀ᶠ r in leftNhdsRadius ρ, 0 < r ∧ ENNReal.ofReal r < ρ := by
-  exact ⟨Set.Ioo 0 ρ, Ioo_mem_nhdsLT (pos_of_ne_zero hρ),
-    fun _ hx ↦ ⟨ENNReal.ofReal_pos.mp hx.1, hx.2⟩⟩
+  rcases eq_or_ne ρ 0 with rfl | hρ
+  · simp [leftNhdsRadius]
+  · exact (hasBasis_leftNhdsRadius hρ).mem_of_mem
+      ⟨le_rfl, ENNReal.ofReal_zero.trans_lt (pos_of_ne_zero hρ)⟩
 
 variable {a : ℕ → ℝ} {ρ : ℝ≥0∞} {G : ℂ → ℂ}
 
-/-- For a power series with real coefficients, `a(r) = (∑ n aₙ rⁿ)/G(r)` on `[0, ρ)`; for
-`aₙ ≥ 0` and `G(r) ≠ 0` this is the mean of the Boltzmann law `n ↦ aₙ rⁿ/G(r)`. -/
+/-- For a power series with real coefficients, `a(r) = (∑ n aₙ rⁿ)/G(r)` at every real `r` in the
+disc of radius `ρ`; for `aₙ ≥ 0`, `r ≥ 0` and `G(r) ≠ 0` this is the mean of the Boltzmann law
+`n ↦ aₙ rⁿ/G(r)`. -/
 theorem haymanA_eq_tsum_div
-    (hG : ∀ z ∈ eball (0 : ℂ) ρ, HasSum (fun n ↦ (a n : ℂ) * z ^ n) (G z)) {r : ℝ} (hr : 0 ≤ r)
-    (hrρ : ENNReal.ofReal r < ρ) :
+    (hG : ∀ z ∈ eball (0 : ℂ) ρ, HasSum (fun n ↦ (a n : ℂ) * z ^ n) (G z)) {r : ℝ}
+    (hz : (r : ℂ) ∈ eball (0 : ℂ) ρ) :
     haymanA G r = (∑' n : ℕ, (n : ℝ) * a n * r ^ n) / (G r).re := by
-  have hz := (ofReal_mem_eball_zero_iff hr).2 hrρ
-  have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow (zero_le.trans_lt hrρ) hG
+  have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow
+    (zero_le.trans_lt (mem_eball_zero_iff.mp hz)) hG
   have hd := h.hasSum_mul_deriv_ofScalars (mem_eball_zero_iff.mp hz)
   have he : (r : ℂ) * deriv G r = ((∑' n : ℕ, (n : ℝ) * a n * r ^ n : ℝ) : ℂ) := by
     rw [← hd.tsum_eq, Complex.ofReal_tsum]
@@ -132,37 +162,42 @@ theorem haymanA_eq_tsum_div
   rw [haymanA, he, ← (hG r hz).ofReal_re_eq_of_mul_pow,
     ← Complex.ofReal_div, Complex.ofReal_re, Complex.ofReal_re]
 
-/-- **The saddle-point equation has its root increasing**: for coefficients `aₙ ≥ 0`, not all
-supported at one index, `a(r)` is strictly increasing on `(0, ρ)`
-(Flajolet–Sedgewick, Note VIII.4). -/
+/-- **Hayman's `a(r)` is strictly increasing** on `(0, ρ)` for coefficients `aₙ ≥ 0`, at least two
+of them nonzero (Flajolet–Sedgewick, Note VIII.4). So the saddle-point equation `a(r) = x` has at
+most one root in `(0, ρ)`, and the roots, when they exist, increase with `x`. -/
 theorem haymanA_strictMonoOn {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
     (hmono : ∃ m n, m ≠ n ∧ a m ≠ 0 ∧ a n ≠ 0) {ρ : ℝ≥0∞} {G : ℂ → ℂ}
     (hG : ∀ z ∈ Metric.eball (0 : ℂ) ρ, HasSum (fun n ↦ (a n : ℂ) * z ^ n) (G z)) :
     StrictMonoOn (haymanA G) {r | 0 < r ∧ ENNReal.ofReal r < ρ} := by
   obtain ⟨m₀, n₀, hmn, hm, hn⟩ := hmono
   intro r hr s hs hrs
+  have hmem {x : ℝ} (hx : x ∈ {r | 0 < r ∧ ENNReal.ofReal r < ρ}) : (x : ℂ) ∈ eball (0 : ℂ) ρ :=
+    (ofReal_mem_eball_zero_iff hx.1.le).2 hx.2
   have hS (x : ℝ) (hx : x ∈ {r | 0 < r ∧ ENNReal.ofReal r < ρ}) :
       HasSum (fun n ↦ a n * x ^ n) (G x).re ∧ 0 < (G x).re := by
-    have h := (hG x ((ofReal_mem_eball_zero_iff hx.1.le).2 hx.2)).re_mul_pow_ofReal
+    have h := (hG x (hmem hx)).re_mul_pow_ofReal
     refine ⟨h, h.tsum_eq ▸ h.summable.tsum_pos (fun n ↦ by have := ha n; have := hx.1; positivity)
       m₀ (mul_pos ((ha m₀).lt_of_ne' hm) (pow_pos hx.1 m₀))⟩
   obtain ⟨hSr, hr0⟩ := hS r hr
   obtain ⟨hSs, hs0⟩ := hS s hs
-  rw [haymanA_eq_tsum_div hG hr.1.le hr.2, haymanA_eq_tsum_div hG hs.1.le hs.2,
+  rw [haymanA_eq_tsum_div hG (hmem hr), haymanA_eq_tsum_div hG (hmem hs),
     div_lt_div_iff₀ hr0 hs0, ← hSr.tsum_eq, ← hSs.tsum_eq]
+  have hsρ := mem_eball_zero_iff.mp (hmem hs)
+  have hrad := hsρ.trans_le
+    (hasFPowerSeriesOnBall_of_hasSum_mul_pow (zero_le.trans_lt hsρ) hG).r_le
   exact tsum_mul_tsum_lt ha hr.1 hrs
     (by simpa only [pow_one, Complex.norm_real, Real.norm_of_nonneg hs.1.le,
-      Real.norm_eq_abs, abs_of_nonneg (ha _)] using
-      summable_pow_mul_norm_mul_pow hG 1 ((ofReal_mem_eball_zero_iff hs.1.le).2 hs.2)) hmn hm hn
+      Real.norm_of_nonneg (ha _)] using
+      FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius _ 1 hrad) hmn hm hn
 
-/-- **The saddle-point bound.** If `G z = ∑ aₙ zⁿ` on the disc of radius `ρ` with `aₙ ≥ 0`, then
-`aₙ ≤ G(r)/rⁿ` for every `0 < r < ρ` (Flajolet–Sedgewick, Corollary VIII.1). -/
-theorem le_div_pow_of_hasSum (ha : ∀ n, 0 ≤ a n)
-    (hG : ∀ z ∈ eball (0 : ℂ) ρ, HasSum (fun n ↦ (a n : ℂ) * z ^ n) (G z)) {r : ℝ} (hr : 0 < r)
-    (hrρ : ENNReal.ofReal r < ρ) (n : ℕ) : a n ≤ (G r).re / r ^ n := by
-  have h := (hG r ((ofReal_mem_eball_zero_iff hr.le).2 hrρ)).re_mul_pow_ofReal
-  rw [le_div_iff₀ (pow_pos hr n), ← h.tsum_eq]
-  exact h.summable.le_tsum n fun j _ ↦ by have := ha j; positivity
+/-- **The saddle-point bound** (Flajolet–Sedgewick, Corollary VIII.1). If `aₙ ≥ 0` and
+`∑ aⱼ rʲ = S` for one `r > 0`, then `aₙ ≤ S/rⁿ` for every `n`. For the real coefficients of a
+complex power series `G z = ∑ aₙ zⁿ` that converges at `r`, `HasSum.re_mul_pow_ofReal` gives the
+hypothesis with `S = Re G(r)`. -/
+theorem le_div_pow_of_hasSum (ha : ∀ n, 0 ≤ a n) {r S : ℝ} (hr : 0 < r)
+    (h : HasSum (fun j ↦ a j * r ^ j) S) (n : ℕ) : a n ≤ S / r ^ n := by
+  rw [le_div_iff₀ (pow_pos hr n)]
+  exact le_hasSum h n fun j _ ↦ mul_nonneg (ha j) (pow_nonneg hr.le j)
 
 end TauCeti
 

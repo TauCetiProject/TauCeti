@@ -5,59 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
-# Moments of power series
+# Moments of power series with real coefficients
 
-A pointwise series expansion on a disc gives a formal power series expansion there.
-Applying the Euler operator multiplies the coefficients by their indices, so all polynomial
-moments converge absolutely inside the disc. For nonnegative real coefficients supported
-at two or more indices, the ratio of the first moment to the zeroth is strictly increasing,
-as expressed after cross multiplication by `TauCeti.tsum_mul_tsum_lt`.
+A convergent power series with real coefficients is real on the real axis, where it sums to the
+real part of its complex sum (`HasSum.re_mul_pow_ofReal`, `HasSum.ofReal_re_eq_of_mul_pow`).
+
+For nonnegative coefficients `aₙ`, at least two of them nonzero, the ratio
+`(∑ n aₙ rⁿ) / (∑ aₙ rⁿ)` of the first moment to the zeroth is strictly increasing in `r`, for
+positive real `r` at which the first moment converges. `TauCeti.tsum_mul_tsum_lt` states this
+after cross multiplication.
 -/
 
 public section
 
-open Metric FormalMultilinearSeries
-open scoped ENNReal
-
 namespace TauCeti
-
-/-- A pointwise expansion in powers of the argument on a positive-radius disc gives a
-formal power series expansion on the same disc. -/
-theorem hasFPowerSeriesOnBall_of_hasSum_mul_pow {𝕜 : Type*} [DenselyNormedField 𝕜]
-    {c : ℕ → 𝕜} {G : 𝕜 → 𝕜} {ρ : ℝ≥0∞} (hρ : 0 < ρ)
-    (hG : ∀ z ∈ eball (0 : 𝕜) ρ, HasSum (fun n ↦ c n * z ^ n) (G z)) :
-    HasFPowerSeriesOnBall G (ofScalars 𝕜 c) 0 ρ := by
-  refine ⟨le_radius_ofScalars_of_summable c (fun z _ hz ↦
-    (hG z (mem_eball_zero_iff.mpr hz)).summable), hρ, fun {z} hz ↦ ?_⟩
-  simpa only [ofScalars_apply_eq, smul_eq_mul, zero_add] using hG z hz
-
-/-- Inside the disc of convergence, the absolute moments of every natural order converge. -/
-theorem summable_pow_mul_norm_mul_pow {𝕜 : Type*} [RCLike 𝕜] {c : ℕ → 𝕜}
-    {G : 𝕜 → 𝕜} {ρ : ℝ≥0∞} (hG : ∀ z ∈ eball (0 : 𝕜) ρ, HasSum (fun n ↦ c n * z ^ n) (G z))
-    (k : ℕ) {z : 𝕜} (hz : z ∈ eball (0 : 𝕜) ρ) :
-    Summable fun n : ℕ ↦ (n : ℝ) ^ k * ‖c n‖ * ‖z‖ ^ n := by
-  induction k generalizing c G with
-  | zero =>
-    have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow
-      (zero_le.trans_lt (mem_eball_zero_iff.mp hz)) hG
-    simpa [norm_mul, norm_pow] using summable_norm_mul_pow_of_lt_radius c
-      ((mem_eball_zero_iff.mp hz).trans_le h.r_le)
-  | succ k ih =>
-    have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow
-      (zero_le.trans_lt (mem_eball_zero_iff.mp hz)) hG
-    have hs := ih (c := fun n ↦ n * c n) (G := fun w ↦ w * deriv G w)
-      fun _ hw ↦ h.hasSum_mul_deriv_ofScalars (mem_eball_zero_iff.mp hw)
-    simpa only [norm_mul, RCLike.norm_natCast, pow_succ, mul_assoc] using hs
-
-/-- A real `r ≥ 0` lies in the disc of radius `ρ` iff `ENNReal.ofReal r < ρ`. -/
-theorem ofReal_mem_eball_zero_iff {r : ℝ} (hr : 0 ≤ r) {ρ : ℝ≥0∞} :
-    (r : ℂ) ∈ eball (0 : ℂ) ρ ↔ ENNReal.ofReal r < ρ := by
-  rw [mem_eball, edist_dist, dist_zero_right, Complex.norm_real, Real.norm_of_nonneg hr]
 
 variable {a : ℕ → ℝ}
 
