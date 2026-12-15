@@ -12,9 +12,16 @@ import TauCeti.Analysis.Calculus.Deriv.Polynomial
 # Divided differences of polynomials
 
 At nondecreasing nodes, including repeated nodes, the divided difference of order `n` of a
-polynomial of degree at most `n` is its coefficient of degree `n`. The recurrence for dividing
-a polynomial by `X` removes one node and lowers the degree, so it applies without requiring
-the nodes to be distinct.
+polynomial of degree at most `n` is its coefficient of degree `n`. As a corollary, at
+nondecreasing nodes the divided difference of order `n` vanishes on every polynomial of degree
+less than `n`.
+
+## Main statements
+
+* `TauCeti.dividedDifference_polynomial`: the order-`n` divided difference of a polynomial of
+  degree at most `n` is its coefficient of degree `n`.
+* `TauCeti.dividedDifference_polynomial_eq_zero`: it vanishes on polynomials of degree less
+  than `n`.
 
 ## References
 
