@@ -49,6 +49,8 @@ For a unit axis `η` in dimension `n = Fintype.card ι`, we also prove
 * `TauCeti.complexGradientPairing_complexLinearForm_pow_conjLinearForm_pow` gives
   `Γ(w^b, v^c) = b c w^(b-1) v^(c-1)`.
 
+These use `EuclideanSpace.sum_conj_mul_self`: `∑ⱼ conj xⱼ xⱼ = ‖x‖²` for a Euclidean vector `x`.
+
 Adapted from lean-SFVK (B. Braams, `lean-SFVK`, <https://github.com/bjbraams/lean-SFVK>), file
 `SFVK/Spheres/Basic/Disk.lean`.
 -/
@@ -59,6 +61,11 @@ noncomputable section
 
 open MvPolynomial
 open scoped ComplexConjugate InnerProductSpace
+
+/-- The sum of `conj xⱼ * xⱼ` over the coordinates of a Euclidean vector `x` is `‖x‖²`. -/
+theorem EuclideanSpace.sum_conj_mul_self {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    (x : EuclideanSpace 𝕜 ι) : ∑ j, conj (x j) * x j = (‖x‖ : 𝕜) ^ 2 := by
+  simpa only [PiLp.inner_apply, RCLike.inner_apply'] using inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) x
 
 namespace TauCeti
 
@@ -205,13 +212,6 @@ theorem isWeightedHomogeneous_transverseNormSq (η : EuclideanSpace ℂ ι) :
     complexLaplacian (conjLinearForm η ^ k) = 0 := by
   simp [complexLaplacian_apply]
 
-/-- `∑ⱼ conj ηⱼ ηⱼ = ‖η‖² = 1` for a unit vector `η`. -/
-private theorem sum_conj_mul_self {η : EuclideanSpace ℂ ι} (hη : ‖η‖ = 1) :
-    ∑ j, conj (η j) * η j = 1 := by
-  have := inner_self_eq_norm_sq_to_K (𝕜 := ℂ) η
-  simp only [hη, PiLp.inner_apply, RCLike.inner_apply'] at this
-  exact this.trans (by norm_num)
-
 section Unit
 
 variable {η : EuclideanSpace ℂ ι} (hη : ‖η‖ = 1)
@@ -219,7 +219,8 @@ include hη
 
 private theorem sum_C_conj_mul_C : ∑ j, C (conj (η j)) * C (η j) =
     (1 : MvPolynomial (ι ⊕ ι) ℂ) := by
-  simp_rw [← C_mul, ← map_sum, sum_conj_mul_self hη, C_1]
+  simp_rw [← C_mul, ← map_sum, EuclideanSpace.sum_conj_mul_self, hη]
+  simp
 
 /-- Multiplying `f` by `C (conj ηⱼ) C ηⱼ` and summing over `j` gives `f`, since `‖η‖ = 1`. -/
 private theorem sum_mul_C_conj_mul_C (f : MvPolynomial (ι ⊕ ι) ℂ) :
