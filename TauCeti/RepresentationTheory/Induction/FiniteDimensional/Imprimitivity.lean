@@ -7,8 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
-public import Mathlib.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Recognising a finite-dimensional induced representation
@@ -33,8 +31,6 @@ spaces.
   `H`-stable subspace `W` span `V`, then `dim V ≤ [G : H] · dim W`.
 * `Subrepresentation.nonempty_equiv_ind_of_iSup_map_eq_top`: if moreover
   `[G : H] · dim W ≤ dim V`, then `ρ` is induced from the representation of `H` on `W`.
-* `Representation.IsIrreducible.iSup_map_eq_top`: in an irreducible representation the translates
-  of any nonzero subspace span, so every nonzero `H`-stable subspace meets the hypothesis above.
 * `Representation.Equiv.exists_iSup_map_eq_top`: conversely, a representation induced from `H`
   has an `H`-stable subspace with spanning translates and `dim V = [G : H] · dim W`.
 
@@ -103,15 +99,6 @@ theorem nonempty_equiv_ind_of_iSup_map_eq_top [H.FiniteIndex] [FiniteDimensional
 end Subrepresentation
 
 namespace Representation
-
-/-- **Translates of a nonzero subspace span an irreducible representation.** If `ρ` is
-irreducible and `W` is a nonzero subspace of `V`, then the translates `ρ g W` span `V`. -/
-theorem IsIrreducible.iSup_map_eq_top [ρ.IsIrreducible] {W : Submodule k V} (hW : W ≠ ⊥) :
-    ⨆ g, W.map (ρ g) = ⊤ := by
-  obtain ⟨v, hv, hv0⟩ := W.ne_bot_iff.1 hW
-  rw [eq_top_iff, ← span_range_apply_eq_top (ρ := ρ) hv0, Submodule.span_le]
-  rintro _ ⟨g, rfl⟩
-  exact Submodule.mem_iSup_of_mem g (Submodule.mem_map_of_mem hv)
 
 /-- **Induced representations carry a system of imprimitivity.** If `ρ` is induced from a
 representation of a finite-index subgroup `H`, then `V` has an `H`-stable subspace `W`, the image

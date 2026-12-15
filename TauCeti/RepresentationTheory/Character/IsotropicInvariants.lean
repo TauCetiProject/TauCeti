@@ -202,14 +202,13 @@ theorem apply_mem_invariants_comp_subtype {U : Subgroup J} {q : J}
   have hc : (⟨u * q * u⁻¹ * q⁻¹, hθ.commutator_mem u q⟩ : H) =
       (⟨q * u * q⁻¹ * u⁻¹, hθ.commutator_mem q u⟩ : H)⁻¹ :=
     Subtype.ext (by simp only [InvMemClass.coe_inv]; group)
-  have hθ1 : θ ⟨u * q * u⁻¹ * q⁻¹, hθ.commutator_mem u q⟩ = 1 := by
-    rw [hc, map_inv, hq u hu, inv_one]
+  have hcomm (η : E) : ρ (u * q * u⁻¹ * q⁻¹) η = η := by
+    simpa [hc, hq u hu] using hρ ⟨_, hθ.commutator_mem u q⟩ η
   have hmul : u * q = u * q * u⁻¹ * q⁻¹ * q * u := by group
   have hu' : ρ u ξ = ξ := hξ ⟨u, hu⟩
-  have e : ρ u (ρ q ξ) = ρ (u * q) ξ := by rw [map_mul, mul_apply_eq_comp]
   simp only [MonoidHom.comp_apply, Subgroup.subtype_apply]
-  rw [e, hmul, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hu',
-    hρ ⟨_, hθ.commutator_mem u q⟩, hθ1, Units.val_one, one_smul]
+  rw [← mul_apply_eq_comp, ← map_mul, hmul, map_mul, map_mul]
+  simp only [mul_apply_eq_comp, hu', hcomm]
 
 /-- **Dimension of the `U`-invariants.** If `H` acts on the finite-dimensional space `E` by a
 fully ramified `θ` that is trivial on `U ∩ H`, then `[U : U ∩ H] · dim E^U = dim E`. -/
@@ -227,12 +226,19 @@ theorem relIndex_mul_finrank_invariants [Finite J] [CharZero k] [FiniteDimension
         (c := 1) fun ξ ↦ ?_).trans (mul_one _)
       simpa [hU u hu u.property] using hρ ⟨u, hu⟩ ξ
     · exact hθ.character_eq_zero_of_notMem ρ hρ (by rwa [Subgroup.mem_subgroupOf] at hu)
+  -- The character sums to `|U ∩ H| · dim E` over `U`, since it is supported on `U ∩ H`.
+  have hsum : ∑ u : U, Representation.character (ρ.comp U.subtype) u =
+      Nat.card (H.subgroupOf U) * finrank k E := by
+    rw [Finset.sum_congr rfl fun u _ ↦ hchar u, ← Finset.sum_filter, Finset.sum_const,
+      nsmul_eq_mul, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  -- Averaging over `|U| = |U ∩ H| · [U : U ∩ H]` gives `dim E^U = dim E / [U : U ∩ H]`.
   have h := card_inv_mul_sum_char_eq_finrank (ρ.comp U.subtype)
-  rw [Finset.sum_congr rfl fun u _ ↦ hchar u, ← Finset.sum_filter, Finset.sum_const,
-    nsmul_eq_mul, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-    ← (H.subgroupOf U).card_mul_index, Nat.cast_mul, mul_inv_rev, mul_assoc,
-    inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne'),
-    inv_mul_eq_iff_eq_mul₀ (Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite)] at h
+  rw [hsum, ← (H.subgroupOf U).card_mul_index] at h
+  have h0 : (Nat.card (H.subgroupOf U) : k) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  have h1 : ((H.subgroupOf U).index : k) ≠ 0 :=
+    Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite
+  push_cast at h
+  field_simp at h
   exact_mod_cast h.symm
 
 variable (hinv : ∀ (g : J) (h : H), θ ⟨g * h * g⁻¹, hθ.normal.conj_mem h h.property g⟩ = θ h)
