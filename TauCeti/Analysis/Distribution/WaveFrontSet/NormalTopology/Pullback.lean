@@ -111,9 +111,10 @@ private theorem exists_cutoff_forall_notMem
     simpa [ι, hζeq] using hζ
   obtain ⟨ε, hε, hεΓ⟩ := exists_forall_mem_thickening_forall_notMem (fstL 2 ℝ E D) hΓ hcone hΓ0
     (hK.image hι) (image_subset_iff.2 fun x hx ↦ hU (hKU hx)) hV hV0 hVcone hιKV
-  obtain ⟨δ, hδ, χ, hχ1, hχG⟩ := exists_cutoff_eq_one_prod_closedBall hK
-    (isOpen_thickening (δ := ε) (E := ι '' K))
-    fun x hx ↦ ⟨self_subset_thickening hε _ ⟨x, hx, rfl⟩, hU (hKU hx)⟩
+  obtain ⟨δ, hδ, χ, hχ1, hχG⟩ := exists_cutoff_eq_one_prod_closedBall (F := ℂ) (n := ⊤) hK
+    (G := thickening ε (ι '' K)) fun x hx ↦ by
+      rw [isOpen_thickening.interior_eq]
+      exact ⟨self_subset_thickening hε _ ⟨x, hx, rfl⟩, hU (hKU hx)⟩
   exact ⟨ε, hε, δ, hδ, χ, hχ1, fun p hp ζ hζ ↦ hεΓ p (hχG hp) ζ hζ⟩
 
 section Measurable
