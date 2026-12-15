@@ -36,6 +36,8 @@ restriction along its inclusion is the restriction map of equivariant K-theory a
 * `TauCeti.contRepRingRes_of`, `TauCeti.contRepRingRes_id` and `TauCeti.contRepRingRes_comp`: the
   value on classes and the functoriality of restriction.
 * `TauCeti.contRepRingToRepRing_contRepRingRes`: forgetting continuity commutes with restriction.
+* `TauCeti.contRepRingRes_of_ofContRepresentation`: on the class of a concrete continuous
+  representation `π`, restriction is the class of `π.restrict φ`.
 
 ## References
 
@@ -47,7 +49,7 @@ public section
 
 open CategoryTheory
 
-universe u v v' v''
+universe u v v' v'' w
 
 namespace TauCeti
 
@@ -106,5 +108,17 @@ theorem contRepRingToRepRing_contRepRingRes (φ : G →ₜ* H) (x : contRepRing 
     contRepRingToRepRing k G (contRepRingRes k φ x) =
       repRingRes k φ.toMonoidHom (contRepRingToRepRing k H x) :=
   RingHom.congr_fun (contRepRingToRepRing_comp_contRepRingRes φ) x
+
+/-- **Restriction of a concrete continuous representation**: restricting along `φ` the class of a
+continuous representation `π` on a finite-dimensional normed space is the class of the restricted
+representation `π.restrict φ`. -/
+theorem contRepRingRes_of_ofContRepresentation {𝕜 : Type u} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] {V : Type w} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    [FiniteDimensional 𝕜 V] (φ : G →ₜ* H) (π : ContRepresentation 𝕜 H V) (hπ : Continuous π) :
+    contRepRingRes 𝕜 φ (SplitK0.of (ContFDRep.ofContRepresentation π hπ)) =
+      SplitK0.of (ContFDRep.ofContRepresentation (π.restrict φ.toMonoidHom)
+        (hπ.comp φ.continuous)) := by
+  rw [contRepRingRes_of]
+  exact SplitK0.of_congr (ContFDRep.resObjOfContRepresentationIso φ π hπ)
 
 end TauCeti
