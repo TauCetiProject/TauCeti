@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Basic
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.NumberTheory.DedekindDomain.RelNorm
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 
 /-!
 # Norms on a Kummer cover as products of conjugates
@@ -37,7 +38,7 @@ relation `1 + ζ + ⋯ + ζ ^ (p - 1) = 0` satisfied by the automorphism `ζ` of
 * `TauCeti.algebraMap_norm_standardTameCover_eq_prod`: `N(r) = ∏ i < e, σ ^ i r`.
 * `TauCeti.prod_map_standardTameCover_eq_map_relNorm`: `∏ i < e, σ ^ i (I)` is the extension of
   `Ideal.relNorm A I`.
-* `TauCeti.prod_classGroup_mulEquiv_standardTameCover_eq_one`: over a principal ideal domain,
+* `TauCeti.prod_classGroupMulEquiv_standardTameCover_eq_one`: over a principal ideal domain,
   `∏ i < e, σ ^ i [I] = 1` in the class group of `S`.
 
 ## References
@@ -64,19 +65,6 @@ private theorem pow_apply_root
   | succ i ih => rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, AlgEquiv.commutes, hσ, pow_succ,
       map_mul, mul_assoc]
 
-/-- A nonzero scalar multiple of a nonzerodivisor of the cover is a nonzerodivisor: the cover is
-free, hence flat, over the domain `A`. -/
-private theorem smul_mem_nonZeroDivisors_of_ne_zero [IsDomain A] [NeZero e] {a : A} (ha : a ≠ 0)
-    {s : standardTameCover A f e} (hs : s ∈ nonZeroDivisors (standardTameCover A f e)) :
-    a • s ∈ nonZeroDivisors (standardTameCover A f e) := by
-  have := (monic_X_pow_sub_C f (NeZero.ne e)).free_adjoinRoot
-  have hreg : IsSMulRegular (standardTameCover A f e) a :=
-    Module.Flat.isSMulRegular_of_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha)
-  refine mem_nonZeroDivisors_iff_right.mpr fun y hy ↦ hreg (?_ : a • y = a • 0)
-  rw [smul_zero]
-  refine mem_nonZeroDivisors_iff_right.mp hs _ ?_
-  rw [smul_mul_assoc, ← mul_smul_comm, hy]
-
 /-- **The norm on a Kummer cover is the product of the conjugates.** If `ζ` is a primitive
 `e`-th root of unity in the domain `A`, `f ≠ 0`, and `σ` is the automorphism `y ↦ ζ y` of
 `A[y] ⧸ (y ^ e - f)`, then the norm of `r` to `A` is `r · σ r ⋯ σ ^ (e - 1) r`. -/
@@ -101,12 +89,15 @@ theorem algebraMap_norm_standardTameCover_eq_prod [IsDomain A] [NeZero e]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [hV, Matrix.map_apply, Algebra.leftMulMatrix_eq_repr_mul, Algebra.smul_def,
       map_mul (σ ^ (i : ℕ)), AlgEquiv.commutes, mul_comm]
-  -- `det V = ∏_{i < j} (ζ ^ j - ζ ^ i) y` is a nonzerodivisor
+  -- `det V = ∏_{i < j} (ζ ^ j - ζ ^ i) y` is a nonzerodivisor; the cover is free, hence flat,
+  -- so the nonzero scalars `ζ ^ j - ζ ^ i` stay nonzerodivisors in it
+  have := (monic_X_pow_sub_C f (NeZero.ne e)).free_adjoinRoot
   have hdet : V.det ∈ nonZeroDivisors (standardTameCover A f e) := by
     rw [Matrix.det_vandermonde]
     refine Submonoid.prod_mem _ fun i _ ↦ Submonoid.prod_mem _ fun j hj ↦ ?_
-    rw [← sub_smul]
-    refine smul_mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr fun h ↦ ?_)
+    rw [← sub_smul, Algebra.smul_def]
+    refine Submonoid.mul_mem _ (Module.Flat.algebraMap_mem_nonZeroDivisors
+      (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr fun h ↦ ?_)))
       ((standardTameCover_root_mem_nonZeroDivisors_iff (NeZero.ne e)).mpr
         (mem_nonZeroDivisors_of_ne_zero hf))
     exact (Finset.mem_Ioi.mp hj).ne' (Fin.ext (hζ.pow_inj j.isLt i.isLt h))
@@ -131,10 +122,11 @@ theorem prod_map_standardTameCover_eq_map_relNorm [NeZero e] [IsDedekindDomain A
   · rw [Finset.card_range, (standardTameCover_free A f e NeZero.one_le).2]
   · rw [Algebra.intNorm_eq_norm, algebraMap_norm_standardTameCover_eq_prod hζ hf hσ]
 
-/-- **`1 + σ + ⋯ + σ ^ (e - 1)` kills the class group.** If moreover `A` is a principal ideal
-domain, then for every ideal class `c` of `S = A[y] ⧸ (y ^ e - f)`, the product of its images
-under the automorphisms `σ ^ i`, `i < e`, of `Cl(S)` is trivial. -/
-theorem prod_classGroup_mulEquiv_standardTameCover_eq_one [NeZero e] [IsDomain A]
+/-- **`1 + σ + ⋯ + σ ^ (e - 1)` kills the class group.** If `ζ` is a primitive `e`-th root of
+unity in the principal ideal domain `A`, `f ≠ 0`, `S = A[y] ⧸ (y ^ e - f)` is a Dedekind domain and
+`σ` is the automorphism `y ↦ ζ y` of `S`, then for every ideal class `c` of `S`, the product of its
+images under the automorphisms of `Cl(S)` induced by `σ ^ i`, `i < e`, is trivial. -/
+theorem prod_classGroupMulEquiv_standardTameCover_eq_one [NeZero e] [IsDomain A]
     [IsPrincipalIdealRing A] [IsDedekindDomain (standardTameCover A f e)]
     (hζ : IsPrimitiveRoot ζ e) (hf : f ≠ 0)
     (hσ : σ (AdjoinRoot.root _) = algebraMap A _ ζ * AdjoinRoot.root _)

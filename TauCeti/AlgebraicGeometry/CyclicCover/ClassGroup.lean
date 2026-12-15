@@ -60,12 +60,11 @@ private theorem pow_apply_ofMul [IsDedekindDomain (CoordinateRing K n f)]
       (Additive.ofMul c) = Additive.ofMul (ClassGroup.mulEquiv (σ ^ i).toRingEquiv c) := by
   have h : (σ ^ i).toRingEquiv = σ.toRingEquiv ^ i :=
     RingEquiv.ext fun x ↦ by simp [RingAut.coe_pow]
-  rw [h, ← ClassGroup.mulEquivHom_apply (σ.toRingEquiv ^ i), map_pow, pow_apply_eq_iterate]
-  change _ = Additive.ofMul (MulAut.toPerm _ (ClassGroup.mulEquivHom σ.toRingEquiv ^ i) c)
-  rw [map_pow, Equiv.Perm.coe_pow]
-  refine (Function.Semiconj.iterate_right (fun _ ↦ ?_) i c).symm
-  rw [ClassGroup.mulEquivHom_apply]
-  rfl
+  rw [h, ClassGroup.mulEquiv_pow]
+  clear h
+  induction i with
+  | zero => simp
+  | succ i ih => rw [pow_succ', mul_apply_eq_comp, ih, pow_succ', MulAut.mul_apply]; simp
 
 /-- **`1 + σ + ⋯ + σ ^ (n - 1) = 0` on the class group of the cyclic cover `y ^ n = f(x)`.** If `ζ`
 is a primitive `n`-th root of unity in `K`, `f ≠ 0`, the affine ring `R` of `y ^ n = f(x)` is a
@@ -83,7 +82,7 @@ theorem sum_pow_classGroupMulEquiv_eq_zero [NeZero n] [IsDedekindDomain (Coordin
     rw [hσ, IsScalarTower.algebraMap_apply K K[X] (CoordinateRing K n f), algebraMap_eq]
   rw [LinearMap.sum_apply]
   simp only [pow_apply_ofMul]
-  rw [← ofMul_prod, prod_classGroup_mulEquiv_standardTameCover_eq_one
+  rw [← ofMul_prod, prod_classGroupMulEquiv_standardTameCover_eq_one
     (hζ.map_of_injective C_injective) hf hσ']
   simp
 
