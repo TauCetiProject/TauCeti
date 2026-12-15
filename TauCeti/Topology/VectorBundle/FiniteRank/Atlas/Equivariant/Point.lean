@@ -19,8 +19,6 @@ precise and deduces that the equivariant `K`-group of a point is the representat
 
 ## Main definitions
 
-* `TauCeti.FiniteRankAtlas.fiberHomeomorphTotalSpace`: over a point, the only fibre of a
-  variable-rank atlas is homeomorphic to its reconstructed total space.
 * `TauCeti.EquivariantFiniteRankAtlas.pointRep A`: the continuous representation of `G` on the
   fibre of a `G`-vector bundle `A` over a point.
 * `TauCeti.EquivariantFiniteRankAtlas.pointHomEquiv`: morphisms of `G`-vector bundles over a point
@@ -54,31 +52,6 @@ namespace TauCeti
 
 universe u v w
 
-namespace FiniteRankAtlas
-
-variable {𝕜 : Type v} [NontriviallyNormedField 𝕜]
-
-/-- Over a point, the only fibre of a variable-rank atlas is homeomorphic to the reconstructed
-total space, by the fibre inclusion. -/
-def fiberHomeomorphTotalSpace (A : FiniteRankAtlas 𝕜 PUnit.{u + 1}) :
-    A.Fiber PUnit.unit ≃ₜ TotalSpace Unit A.Fiber :=
-  Equiv.toHomeomorphOfIsInducing
-    { toFun v := ⟨PUnit.unit, v⟩
-      invFun p := p.snd
-      left_inv _ := rfl
-      right_inv _ := rfl }
-    (A.isInducing_mk PUnit.unit)
-
-@[simp]
-theorem fiberHomeomorphTotalSpace_apply (A : FiniteRankAtlas 𝕜 PUnit.{u + 1})
-    (v : A.Fiber PUnit.unit) : A.fiberHomeomorphTotalSpace v = ⟨PUnit.unit, v⟩ := (rfl)
-
-@[simp]
-theorem fiberHomeomorphTotalSpace_symm_apply (A : FiniteRankAtlas 𝕜 PUnit.{u + 1})
-    (p : TotalSpace Unit A.Fiber) : A.fiberHomeomorphTotalSpace.symm p = p.snd := (rfl)
-
-end FiniteRankAtlas
-
 namespace EquivariantFiniteRankAtlas
 
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
@@ -108,7 +81,8 @@ theorem continuous_pointRep (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}
   continuous_clm_apply.2 fun v ↦
     (A.fiberHomeomorphTotalSpace.symm.continuous.comp
       (A.action.continuous_act.comp (continuous_id.prodMk
-        (continuous_const (y := (⟨PUnit.unit, v⟩ : TotalSpace Unit A.Fiber)))))).congr fun _ ↦ rfl
+        (continuous_const (y := (⟨PUnit.unit, v⟩ : TotalSpace Unit A.Fiber)))))).congr fun _ ↦ by
+      simp
 
 /-! ### Morphisms over a point -/
 
@@ -119,11 +93,8 @@ map of the fibre representations. -/
 noncomputable def pointHom (f : A ⟶ D) : A.pointRep →ⁱL D.pointRep where
   toContinuousLinearMap := f.hom.fiberCLM PUnit.unit
   isIntertwining' g := ContinuousLinearMap.ext fun v ↦ by
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      FiniteRankAtlas.Hom.fiberCLM_apply, FiniteRankAtlas.Hom.fiberCLM_apply, pointRep_apply,
-      pointRep_apply]
     -- The fibre over `g • PUnit.unit` is the fibre over `PUnit.unit`, as `PUnit` has one point.
-    exact f.comm g PUnit.unit v
+    simpa using f.comm g PUnit.unit v
 
 @[simp]
 theorem pointHom_apply (f : A ⟶ D) (v : A.Fiber PUnit.unit) :
@@ -133,11 +104,14 @@ theorem pointHom_apply (f : A ⟶ D) (v : A.Fiber PUnit.unit) :
 /-- A continuous intertwining map of the fibre representations, as a morphism of `G`-vector
 bundles over a point. -/
 noncomputable def ofPointHom (φ : A.pointRep →ⁱL D.pointRep) : A ⟶ D where
+  -- Every point of `PUnit` is `PUnit.unit`, so every fibre, including the fibre over `g • x`, is
+  -- the fibre `A.Fiber PUnit.unit` of `pointRep`, and the total-space map is `φ` read through
+  -- `fiberHomeomorphTotalSpace`.
   hom :=
     { fiberMap _ := φ.toContinuousLinearMap.toLinearMap
-      continuous_totalSpaceMap := D.fiberHomeomorphTotalSpace.continuous.comp
-        (φ.cont.comp A.fiberHomeomorphTotalSpace.symm.continuous) }
-  comm g _ v := φ.isIntertwining g v
+      continuous_totalSpaceMap := (D.fiberHomeomorphTotalSpace.continuous.comp
+        (φ.cont.comp A.fiberHomeomorphTotalSpace.symm.continuous)).congr fun ⟨⟨⟩, _⟩ ↦ by simp }
+  comm g _ v := by simpa using φ.isIntertwining g v
 
 @[simp]
 theorem fiberMap_ofPointHom (φ : A.pointRep →ⁱL D.pointRep) (x : PUnit.{u + 1})
@@ -198,11 +172,11 @@ theorem homOfContRepresentationLinearEquiv_pointFunctor_map (f : A ⟶ D) :
 noncomputable def pointFunctorFullyFaithful : (pointFunctor.{u} 𝕜 G).FullyFaithful where
   preimage φ := ofPointHom (ContFDRep.homOfContRepresentationLinearEquiv _ _ φ)
   map_preimage φ := (ContFDRep.homOfContRepresentationLinearEquiv _ _).injective <| by
-    rw [homOfContRepresentationLinearEquiv_pointFunctor_map, ← pointHomEquiv_apply,
-      ← pointHomEquiv_symm_apply, Equiv.apply_symm_apply]
+    rw [homOfContRepresentationLinearEquiv_pointFunctor_map]
+    exact pointHomEquiv.apply_symm_apply _
   preimage_map f := by
-    rw [homOfContRepresentationLinearEquiv_pointFunctor_map, ← pointHomEquiv_apply,
-      ← pointHomEquiv_symm_apply, Equiv.symm_apply_apply]
+    rw [homOfContRepresentationLinearEquiv_pointFunctor_map]
+    exact pointHomEquiv.symm_apply_apply f
 
 instance : (pointFunctor.{u} 𝕜 G).Full := pointFunctorFullyFaithful.full
 
