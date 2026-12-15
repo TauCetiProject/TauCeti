@@ -377,12 +377,7 @@ theorem exists_zeroCount_entireCompletion_closedBall_le_mul_log {ε : ℝ} (hε 
     div_pos (add_pos_of_nonneg_of_pos (div_nonneg hK1 hlog3.le) hB) (Real.log_pos (by norm_num)),
     fun d hd hR hC hD hm hfe hfin hdP hS T hT hκL ↦ ?_⟩
   obtain ⟨hc, hbound⟩ := h d hd hR hC hD hm hfe hfin hdP hS T hT hκL
-  -- In positive degree the analytic conductor is at least `3`.
-  have hq3 : 3 ≤ d.analyticConductorAt (T * I) := by
-    have h := d.conductor_mul_three_pow_degree_le (T * I)
-    have hN : (1 : ℝ) ≤ d.conductor := Nat.one_le_cast.mpr d.conductor.pos
-    have h3 : (3 : ℝ) ≤ 3 ^ d.degree := le_self_pow₀ (by norm_num) hD.degree_pos.ne'
-    nlinarith
+  have hq3 := d.three_le_analyticConductorAt hD.degree_pos.ne' (T * I)
   have hq0 : 0 < d.analyticConductorAt (T * I) := by linarith
   have hlogq : Real.log 3 ≤ Real.log (d.analyticConductorAt (T * I)) :=
     Real.log_le_log (by norm_num) hq3
