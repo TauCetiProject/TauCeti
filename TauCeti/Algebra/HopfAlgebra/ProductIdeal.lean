@@ -33,8 +33,6 @@ product ideal is contained in `I` as soon as `J` lies in the augmentation ideal,
   product ideal lies in a factor when the other factor lies in the augmentation ideal.
 * `TauCeti.Bialgebra.isPrime_productIdeal`: the product ideal is prime when the tensor product of
   the two quotients is a domain.
-* `BialgHom.ker_le_ker_counitAlgHom`: the kernel of a homomorphism of bialgebras lies in the
-  augmentation ideal.
 * `TauCeti.HopfIdeal.toIdeal_le_productIdeal`: a Hopf ideal lies in its product ideal with itself.
 * `TauCeti.HopfIdeal.toIdeal_le_ker_convMul`, `TauCeti.HopfIdeal.toIdeal_le_ker_convInv`: the
   points vanishing on a Hopf ideal are closed under convolution products and inverses.
@@ -99,12 +97,6 @@ theorem ker_counitAlgHom_le_ker_convOne (A : Type w) [CommSemiring A] [Algebra R
       RingHom.ker ((1 : WithConv (H →ₐ[R] A)).ofConv : H →+* A) := fun x hx ↦ by
   have hx0 : Coalgebra.counit (R := R) x = 0 := by simpa using RingHom.mem_ker.mp hx
   rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.convOne_apply, hx0, map_zero]
-
-/-- The kernel of a homomorphism of bialgebras lies in the augmentation ideal. -/
-theorem _root_.BialgHom.ker_le_ker_counitAlgHom {K : Type w} [Semiring K] [Bialgebra R K]
-    (f : H →ₐc[R] K) :
-    RingHom.ker (f : H →+* K) ≤ RingHom.ker (Bialgebra.counitAlgHom R H : H →+* R) :=
-  fun x hx ↦ by simpa using congrArg (Coalgebra.counit (R := R)) (RingHom.mem_ker.mp hx)
 
 end Semiring
 

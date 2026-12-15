@@ -108,9 +108,7 @@ theorem exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero (f : A →ₐ[
     RingHom.FinitePresentation.comp (RingHom.finitePresentation_algebraMap.mpr
       (IsLocalization.Away.finitePresentation t)) hf
   have hker : RingHom.ker (ι.comp f : A →+* Localization.Away t) = RingHom.ker (f : A →+* B) :=
-    Ideal.ext fun a ↦ by
-      simp only [RingHom.mem_ker, RingHom.coe_coe, comp_apply]
-      exact map_eq_zero_iff ι hι
+    RingHom.ker_comp_of_injective f.toRingHom (f := ι.toRingHom) hι
   obtain ⟨a, ha, h⟩ := exists_notMem_ker_forall_exists_comp_eq (K := K) (ι.comp f) hfp
   refine ⟨a, hker ▸ ha, fun p hp hpa ↦ ?_⟩
   obtain ⟨q, hq⟩ := h p (hker ▸ hp) hpa

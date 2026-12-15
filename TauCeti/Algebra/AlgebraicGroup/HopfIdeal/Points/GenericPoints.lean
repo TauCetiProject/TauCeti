@@ -11,6 +11,7 @@ import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.Algebra.HopfAlgebra.Antipode
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.TensorProduct.IsDomain
@@ -132,16 +133,9 @@ theorem ContainsGenericPoints.productIdeal [IsAlgClosed k] [Algebra.FiniteType k
     (Bialgebra.productIdeal_eq_ker I J).symm
   have : Algebra.FiniteType k ((H ⧸ I) ⊗[k] (H ⧸ J)) :=
     Algebra.FiniteType.trans (S := H ⧸ I) inferInstance inferInstance
-  have ht : Ideal.Quotient.mkₐ k I g ⊗ₜ[k] Ideal.Quotient.mkₐ k J g' ≠ 0 := by
-    have h₁ : (Algebra.TensorProduct.includeLeft : H ⧸ I →ₐ[k] (H ⧸ I) ⊗[k] (H ⧸ J))
-        (Ideal.Quotient.mkₐ k I g) ≠ 0 :=
-      (map_ne_zero_iff _ (Algebra.TensorProduct.includeLeft_injective
-        (algebraMap k (H ⧸ J)).injective)).mpr (mt Ideal.Quotient.eq_zero_iff_mem.mp hg)
-    have h₂ : (Algebra.TensorProduct.includeRight : H ⧸ J →ₐ[k] (H ⧸ I) ⊗[k] (H ⧸ J))
-        (Ideal.Quotient.mkₐ k J g') ≠ 0 :=
-      (map_ne_zero_iff _ (Algebra.TensorProduct.includeRight_injective
-        (algebraMap k (H ⧸ I)).injective)).mpr (mt Ideal.Quotient.eq_zero_iff_mem.mp hg')
-    simpa using mul_ne_zero h₁ h₂
+  have ht : Ideal.Quotient.mkₐ k I g ⊗ₜ[k] Ideal.Quotient.mkₐ k J g' ≠ 0 :=
+    tmul_ne_zero (mt Ideal.Quotient.eq_zero_iff_mem.mp hg)
+      (mt Ideal.Quotient.eq_zero_iff_mem.mp hg')
   obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero (K := k)
     φ.finitePresentation_of_isNoetherianRing ht
   rw [hφ] at ha h

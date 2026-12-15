@@ -96,7 +96,7 @@ theorem quotientPointsSubgroup_commonKernelHopfIdeal_eq_closure (f : ∀ i, H �
           toConv (p.ofConv.comp ((f i).hom : H →ₐ[k] K i)))) := by
   refine le_antisymm ?_ (closure_iUnion_range_mapPoints_le_commonKernelPoints f _)
   obtain ⟨P, -, hPle, hPS⟩ := HopfAlgebra.exists_hopfIdeal_isPrime_forall_mem_of_toIdeal_le_ker
-    (fun i ↦ ((f i).hom : H →ₐ[k] K i)) (fun i ↦ (f i).hom.ker_le_ker_counitAlgHom)
+    (fun i ↦ ((f i).hom : H →ₐ[k] K i)) (fun i _ hx ↦ (f i).hom.counit_eq_zero_of_mem_ker hx)
     (Subgroup.closure (⋃ i, Set.range
         (fun p : HopfAlgebra.points (R := k) (H := K i) (CommAlgCat.of k k) =>
           toConv (p.ofConv.comp ((f i).hom : H →ₐ[k] K i)))))
