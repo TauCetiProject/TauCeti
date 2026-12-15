@@ -92,14 +92,19 @@ private theorem analyticOnNhd_of_eq_eulerIntegralShift {G : ℂ → ℂ → ℂ 
 private theorem exists_isEulerContinuation_eq_eulerIntegralShift :
     ∃ G, IsEulerContinuation G ∧ ∀ a b c z p q, (a, b, c, z) ∈ eulerIntegralShiftRegion p q →
       G a b c z = eulerIntegralShift p q a b c z := by
-  -- Choose a common value, rather than trying to choose locally constant counts.
-  have h (a b c z : ℂ) : ∃ v, ∀ p q, (a, b, c, z) ∈ eulerIntegralShiftRegion p q →
-      v = eulerIntegralShift p q a b c z := by
-    by_cases hz : 1 - z ∈ slitPlane
-    · obtain ⟨p, q, hx⟩ := exists_mem_eulerIntegralShiftRegion a b c hz
-      exact ⟨_, fun _ _ hy ↦ eulerIntegralShift_eq_eulerIntegralShift hx hy⟩
-    · exact ⟨0, fun _ _ hx ↦ (hz (mem_eulerIntegralShiftRegion.mp hx).2.2).elim⟩
-  choose G hG using h
+  classical
+  let F := iUnionLift (fun i : ℕ × ℕ ↦ eulerIntegralShiftRegion i.1 i.2)
+    (fun i x ↦ eulerIntegralShift i.1 i.2 x.val.1 x.val.2.1 x.val.2.2.1 x.val.2.2.2)
+    (fun _ _ _ hx hy ↦ eulerIntegralShift_eq_eulerIntegralShift hx hy)
+    {x | 1 - x.2.2.2 ∈ slitPlane} (by
+      rintro ⟨a, b, c, z⟩ hz
+      obtain ⟨p, q, hx⟩ := exists_mem_eulerIntegralShiftRegion a b c (z := z) hz
+      exact mem_iUnion.mpr ⟨(p, q), hx⟩)
+  let G (a b c z : ℂ) := if hz : 1 - z ∈ slitPlane then F ⟨(a, b, c, z), hz⟩ else 0
+  have hG (a b c z : ℂ) (p q : ℕ) (hx : (a, b, c, z) ∈ eulerIntegralShiftRegion p q) :
+      G a b c z = eulerIntegralShift p q a b c z := by
+    simp only [G, dite_eq_left (mem_eulerIntegralShiftRegion.mp hx).2.2]
+    exact iUnionLift_of_mem _ (i := (p, q)) hx
   have ha (a b c z : ℂ) (hz : 1 - z ∈ slitPlane) :=
     analyticOnNhd_of_eq_eulerIntegralShift hG (a, b, c, z) ⟨trivial, trivial, trivial, hz⟩
   refine ⟨G, ⟨?_, ?_, ?_⟩, hG⟩
