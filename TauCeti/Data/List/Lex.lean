@@ -123,9 +123,7 @@ theorem rightpad_lt_rightpad_iff {α : Type*} [LT α] [Std.Asymm (α := α) (· 
   induction s generalizing t n with
   | nil =>
     cases t with
-    | nil =>
-      have : Std.Irrefl (α := α) (· < ·) := ⟨fun a h => Std.Asymm.asymm a a h h⟩
-      exact iff_of_false (List.lt_irrefl _) (List.lt_irrefl _)
+    | nil => exact iff_of_false (List.lt_irrefl _) (List.lt_irrefl _)
     | cons y t =>
       refine iff_of_true ?_ (nil_lt_cons _ _)
       cases n with
