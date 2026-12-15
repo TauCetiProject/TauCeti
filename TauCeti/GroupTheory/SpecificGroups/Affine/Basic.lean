@@ -193,12 +193,14 @@ open SemidirectProduct Multiplicative
 
 variable {F : Type*} [Ring F] {x a : AffineGroup F}
 
+/-- An affine map with linear part one is the translation by its left coordinate. -/
+theorem inl_left_of_right_eq_one (ha : a.right = 1) : inl a.left = a := by
+  simpa only [ha, map_one, mul_one] using inl_left_mul_inr_right a
+
 /-- An integral power of a translation multiplies its displacement by the exponent. -/
 theorem zpow_translation (ha : a.right = 1) (s : ℤ) :
     a ^ s = inl (ofAdd ((s : F) * a.left.toAdd)) := by
-  have he : inl a.left = a := by
-    simpa only [ha, map_one, mul_one] using inl_left_mul_inr_right a
-  simpa only [he, ← zsmul_eq_mul, ← toAdd_zpow, ofAdd_toAdd] using
+  simpa only [inl_left_of_right_eq_one ha, ← zsmul_eq_mul, ← toAdd_zpow, ofAdd_toAdd] using
     (map_zpow (inl : Multiplicative F →* AffineGroup F) a.left s).symm
 
 /-- Composing a translation with a power of another adds the corresponding multiple
@@ -213,9 +215,8 @@ its displacement by the sum of the linear part and `m * s`. -/
 theorem conj_mul_pow_translation (g : AffineGroup F) (ha : a.right = 1) (s : ℤ) (m : ℕ) :
     g * a * g⁻¹ * (a ^ s) ^ m =
       inl (ofAdd (((g.right : F) + (m : F) * (s : F)) * a.left.toAdd)) := by
-  have he : inl a.left = a := by simpa using (zpow_translation ha 1).symm
   have hc : g * a * g⁻¹ = inl (affineAction F g.right a.left) := by
-    rw [← mul_inl_mul_inv_of_comm, he]
+    rw [← mul_inl_mul_inv_of_comm, inl_left_of_right_eq_one ha]
   rw [hc, zpow_translation ha, mul_pow_translation (right_inl _) (right_inl _)]
   simp [add_mul, mul_assoc]
 
