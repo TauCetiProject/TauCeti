@@ -21,9 +21,11 @@ central element pushes the extension forward along multiplication by that elemen
 (`extClass_center_smul` in `DerivationExtension.Scalar`).
 
 `extClass_center_smul'` expresses this compatibility as scalar multiplication on `Ext`, and
-`extClass_smul` gives the base-ring specialization. Together with `extClass_add` from
-`DerivationExtension.BaerSum`, these are the linearity properties of the class map originally
-constructed in `DerivationExtension.Outer`.
+`extClass_smul` gives the base-ring specialization. The central scaling law and `extClass_add`
+from `DerivationExtension.BaerSum` give the center-linearity of `extClassHom`. This map descends
+to continuous outer derivations in `DerivationExtension.Outer`. For a continuous center-linear
+family of derivations and a module with strict central character, the resulting class map on
+parameters descends to the parameter fiber in `DerivationExtension.Fiber`.
 -/
 
 public section
