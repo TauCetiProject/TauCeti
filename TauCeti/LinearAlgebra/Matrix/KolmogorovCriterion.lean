@@ -215,7 +215,7 @@ example [Field R] [LinearOrder R] [IsStrictOrderedRing R] :
   simp [prod_range_succ] at hcyc
 
 /-- The matrix `!![-1, 1; 0, 0]` satisfies the cycle condition but has no positive weights that
-satisfy detailed balance: it is not an irreducible generator, since `1` does not lead to `0`. -/
+satisfy detailed balance. -/
 example [Field R] [LinearOrder R] [IsStrictOrderedRing R] (B : Matrix (Fin 2) (Fin 2) R)
     (hB : B = !![-1, 1; 0, 0]) :
     (∀ (n : ℕ) (c : ℕ → Fin 2), c n = c 0 →
