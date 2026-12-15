@@ -623,13 +623,12 @@ theorem toSubmodule_cubicFixed :
       Submodule.span ℂ (Set.range fun a ↦ weyl N a + weyl N (-a)) := by
   let b := basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)
   let θ := (cubicInversion N).toLinearMap
-  have hb : (fun a ↦ weyl N a + weyl N (-a)) = (fun g ↦ b g + θ (b g)) ∘ Multiplicative.ofAdd :=
+  have hb : (fun a ↦ weyl N a + weyl N (-a)) = (⇑(1 + θ) ∘ b) ∘ Multiplicative.ofAdd :=
     funext fun a ↦ by simp [b, θ, of_eq_weyl, cubicInversion_weyl]
   rw [← ker_one_sub_cubicInversion, ← End.range_one_add_eq_ker_one_sub
     (cubicInversion_toLinearMap_sq N), hb, Multiplicative.ofAdd.surjective.range_comp,
     ← Submodule.span_eq (LinearMap.range _), LinearMap.coe_range,
     Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq]
-  rfl
 
 /-! ### The dimension of the fixed subalgebra -/
 
