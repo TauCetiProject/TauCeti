@@ -29,9 +29,10 @@ The **symbol** of `A` at `η` is the `N × N` matrix
 ## Main results
 
 * `Matrix.dotProduct_systemSymbol_mulVec`: `ζ ⬝ᵥ A(η) ζ' = (ζ ⊗ η) ⬝ᵥ A (ζ' ⊗ η)`. The symbol is
-  additive and homogeneous in `A` (`Matrix.systemSymbol_add`, `Matrix.systemSymbol_smul`), the
-  symbol of `Aᵀ` is the transpose of the symbol (`Matrix.systemSymbol_transpose`), and for real
-  `A` the symbol of the symmetric part of `A` is the symmetric part of the symbol
+  additive and homogeneous in `A` (`Matrix.systemSymbol_add`, `Matrix.systemSymbol_smul`) and
+  homogeneous of degree two in `η` (`Matrix.systemSymbol_smul_right`). The symbol of `Aᵀ` is the
+  transpose of the symbol (`Matrix.systemSymbol_transpose`), and for real `A` the symbol of the
+  symmetric part of `A` is the symmetric part of the symbol
   (`Matrix.systemSymbol_coefficientSymmetricPart`).
 * `TauCeti.PDE.legendreHadamard_of_legendre`: the Legendre condition implies the
   Legendre–Hadamard condition with the same constant; conversely when every matrix has rank at
@@ -53,7 +54,10 @@ The **symbol** of `A` at `η` is the `N × N` matrix
   `2` is invertible. Its entries are given by `TauCeti.PDE.isotropicTensor_apply`, and it is
   symmetric (`TauCeti.PDE.isotropicTensor_transpose`).
   On rank-one matrices it is `(λ + μ)(ζ ⬝ᵥ η)² + μ |ζ|² |η|²`, and its symbol is
-  `μ |η|² I + (λ + μ) η ηᵀ` (`TauCeti.PDE.systemSymbol_isotropicTensor`).
+  `μ |η|² I + (λ + μ) η ηᵀ` (`TauCeti.PDE.systemSymbol_isotropicTensor`), with eigenvalue
+  `(λ + 2μ) |η|²` on `η` (`TauCeti.PDE.systemSymbol_isotropicTensor_mulVec_self`) and `μ |η|²` on
+  the vectors orthogonal to `η`
+  (`TauCeti.PDE.systemSymbol_isotropicTensor_mulVec_of_dotProduct_eq_zero`).
 * `TauCeti.PDE.isotropicTensor_legendreHadamard_iff`: over a linearly ordered commutative ring, in
   dimension `d ≥ 2` the isotropic tensor
   satisfies the Legendre–Hadamard condition with constant `c` exactly when
@@ -124,6 +128,13 @@ theorem systemSymbol_smul (c : R) (A : Matrix (κ × ι) (κ × ι) R) (η : ι 
     systemSymbol (c • A) η = c • systemSymbol A η := by
   ext i j
   simp [Finset.mul_sum, mul_assoc]
+
+/-- The symbol is homogeneous of degree two in the covector: `A(c η) = c² A(η)`. -/
+@[simp]
+theorem systemSymbol_smul_right (A : Matrix (κ × ι) (κ × ι) R) (c : R) (η : ι → R) :
+    systemSymbol A (c • η) = c ^ 2 • systemSymbol A η := by
+  ext i j
+  simp [Finset.mul_sum, sq, mul_assoc, mul_left_comm]
 
 /-- The symbol of the transposed tensor is the transpose of the symbol. -/
 theorem systemSymbol_transpose (A : Matrix (κ × ι) (κ × ι) R) (η : ι → R) :
@@ -288,19 +299,20 @@ end Invertibility
 
 section SymmetricPart
 
-variable [Fintype κ] {A B : Matrix (κ × ι) (κ × ι) ℝ}
-
-/-- The Legendre condition depends only on the symmetric part `(A + Aᵀ) / 2` of the tensor. -/
-theorem legendre_iff_of_coefficientSymmetricPart_eq
+/-- The Legendre condition `λ (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)` depends only on the symmetric part
+`(A + Aᵀ) / 2` of the square matrix `A`, which may be a coefficient tensor (indexed by `κ × ι`) or
+its symbol at a covector (indexed by `κ`). -/
+theorem legendre_iff_of_coefficientSymmetricPart_eq {n : Type*} [Fintype n] {A B : Matrix n n ℝ}
     (h : coefficientSymmetricPart A = coefficientSymmetricPart B) {lam : ℝ} :
-    (∀ ξ : κ × ι → ℝ, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) ↔
-      ∀ ξ : κ × ι → ℝ, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (B *ᵥ ξ) := by
+    (∀ ξ : n → ℝ, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) ↔
+      ∀ ξ : n → ℝ, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (B *ᵥ ξ) := by
   simp only [← dotProduct_coefficientSymmetricPart_mulVec A,
     ← dotProduct_coefficientSymmetricPart_mulVec B, h]
 
 /-- The Legendre–Hadamard condition depends only on the symmetric part `(A + Aᵀ) / 2` of the
 tensor. -/
-theorem legendreHadamard_iff_of_coefficientSymmetricPart_eq
+theorem legendreHadamard_iff_of_coefficientSymmetricPart_eq [Fintype κ]
+    {A B : Matrix (κ × ι) (κ × ι) ℝ}
     (h : coefficientSymmetricPart A = coefficientSymmetricPart B) {lam : ℝ} :
     (∀ (ζ : κ → ℝ) (η : ι → ℝ), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
         (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2)) ↔
@@ -361,16 +373,17 @@ is `λ (tr ξ)² + 2μ |(ξ + ξᵀ) / 2|²` when `2` is invertible. -/
 theorem dotProduct_isotropicTensor_mulVec (lam mu : R) (ξ : ι × ι → R) :
     ξ ⬝ᵥ (isotropicTensor lam mu *ᵥ ξ) =
       lam * (∑ i, ξ (i, i)) ^ 2 + mu * ∑ q, ξ q * (ξ q + ξ q.swap) := by
-  have h₁ : ∑ q : ι × ι, ξ q * (if q.1 = q.2 then lam * ∑ i, ξ (i, i) else 0) =
+  have h₁ : (ξ ⬝ᵥ fun q => if q.1 = q.2 then lam * ∑ i, ξ (i, i) else 0) =
       lam * (∑ i, ξ (i, i)) ^ 2 := by
-    simp only [Fintype.sum_prod_type, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-      ite_true, ← Finset.sum_mul]
+    simp only [dotProduct, Fintype.sum_prod_type, mul_ite, mul_zero, Finset.sum_ite_eq,
+      Finset.mem_univ, ite_true, ← Finset.sum_mul]
     ring
-  have h₂ : ∑ q, ξ q * (mu * (ξ q + ξ q.swap)) = mu * ∑ q, ξ q * (ξ q + ξ q.swap) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun _ _ => mul_left_comm _ _ _
-  rw [isotropicTensor_mulVec, ← h₁, ← h₂, ← Finset.sum_add_distrib]
-  simp only [dotProduct, mul_add]
+  have hC : isotropicTensor lam mu *ᵥ ξ =
+      (fun q => if q.1 = q.2 then lam * ∑ i, ξ (i, i) else 0) +
+        mu • fun q => ξ q + ξ q.swap := by
+    ext q
+    simp [isotropicTensor_mulVec]
+  rw [hC, dotProduct_add, dotProduct_smul, h₁, smul_eq_mul, dotProduct]
 
 /-- On rank-one matrices the isotropic tensor gives
 `(ζ ⊗ η) ⬝ᵥ C (ζ ⊗ η) = (λ + μ) (ζ ⬝ᵥ η)² + μ |ζ|² |η|²`. -/
@@ -399,6 +412,23 @@ theorem systemSymbol_isotropicTensor (lam mu : R) (η : ι → R) :
   simp [add_mul, mul_add, Finset.sum_add_distrib, ite_and, Matrix.one_apply, vecMulVec_apply, sq,
     Finset.mul_sum, mul_assoc]
   ring
+
+/-- The symbol `C(η)` of the isotropic tensor multiplies `η` itself by `(λ + 2μ) |η|²`, its
+longitudinal eigenvalue when `η ≠ 0`. -/
+theorem systemSymbol_isotropicTensor_mulVec_self (lam mu : R) (η : ι → R) :
+    systemSymbol (isotropicTensor lam mu) η *ᵥ η =
+      ((lam + 2 * mu) * ∑ α, η α ^ 2) • η := by
+  ext i
+  simp [systemSymbol_isotropicTensor, add_mulVec, smul_mulVec, vecMulVec_mulVec,
+    dotProduct_self_eq_sum_sq]
+  ring
+
+/-- The symbol `C(η)` of the isotropic tensor multiplies every vector `ζ` orthogonal to `η` by
+`μ |η|²`, its transverse eigenvalue when there is such a `ζ ≠ 0`. -/
+theorem systemSymbol_isotropicTensor_mulVec_of_dotProduct_eq_zero (lam mu : R) {η ζ : ι → R}
+    (h : η ⬝ᵥ ζ = 0) :
+    systemSymbol (isotropicTensor lam mu) η *ᵥ ζ = (mu * ∑ α, η α ^ 2) • ζ := by
+  simp [systemSymbol_isotropicTensor, add_mulVec, smul_mulVec, vecMulVec_mulVec, h]
 
 end CommSemiring
 
