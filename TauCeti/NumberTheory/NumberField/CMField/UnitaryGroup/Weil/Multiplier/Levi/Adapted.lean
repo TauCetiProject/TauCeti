@@ -38,7 +38,7 @@ open scoped NumberField.AdeleRing ComplexOrder
 
 namespace TauCeti.IsotropicSplitting
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
   (D : IsotropicSplitting V.gram V₀.gram p) {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}

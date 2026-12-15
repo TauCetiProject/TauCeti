@@ -149,8 +149,7 @@ private theorem exists_phase_of_zeroTerm_dataWeilRep_adelicLevi (h_ne : D.zeroTe
     ∃ m : ℂ, 0 < c * conj m ∧
       0 ≤ m * (W.υ (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det x.1.1) *
         IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det x.1.2)) : ℂ) := by
-  -- The phase is read off from the slices of `u = ω(γ) vac` for an adapted `γ` and of `ω(m) u`,
-  -- with `Δ(γ⁻¹ m γ) = r Δ(g₀)`.
+  -- Read the phase off the slices of `u = ω(γ) vac` and `ω(m) u`, `Δ(γ⁻¹ m γ) = r Δ(g₀)`.
   obtain ⟨γ, hγ, hΔ⟩ := D.exists_isAdapted_one_weilMultiplier_inv_mul_adelicLevi_mul W h₄ h₇
   obtain ⟨r, hΔ, h_sign⟩ := hΔ x
   have hT := D.isMixedLaw_slice W μ hθ hθ₀
@@ -167,8 +166,7 @@ private theorem exists_phase_of_zeroTerm_dataWeilRep_adelicLevi (h_ne : D.zeroTe
   set A := Prod.adelicMulVec ((x.1.1 : Matrix p p (InfiniteAdeleRing E))ᴴ,
     (x.1.2 : Matrix p p 𝔸ᶠ[E])ᴴ)
   set J : ℝ := ∫ ξ, φ (A ξ) * φ ξ ∂W.vacuumMeasure p
-  -- The pairing `⟨u, ω(m) u⟩ = conj(Δ(γ⁻¹ m γ))⁻¹`, computed through the slices, gives
-  -- `|w|² c conj(Δ(g₀))⁻¹ J = C conj(r Δ(g₀))⁻¹` with `J = ∫ φ(a* ξ) φ(ξ)`.
+  -- `⟨u, ω(m) u⟩ = conj(Δ(γ⁻¹ m γ))⁻¹`, computed through the slices, with `J = ∫ φ(a* ξ) φ(ξ)`.
   have h_uv : conj w * w * c * (conj (W.weilMultiplier x.2))⁻¹ * (J : ℂ) =
       C * (conj (r * W.weilMultiplier x.2))⁻¹ := by
     have h_coeff : innerSL u (ω (D.adelicLevi x) u) =
@@ -177,34 +175,28 @@ private theorem exists_phase_of_zeroTerm_dataWeilRep_adelicLevi (h_ne : D.zeroTe
           ω (D.adelicLevi x) u = ω γ (ω (γ⁻¹ * D.adelicLevi x * γ) (W.dataVacuum s)) := by
         simp only [ω, u, map_mul, mul_apply_eq_comp, dataWeilRep_dataWeilRep_inv]
       rw [h_move, innerSL_dataWeilRep, innerSL_dataVacuum_dataWeilRep_dataVacuum]
-    have hvc :
-        W.dataWeilRep s₀ h₄ h₇ x.2 (W.dataVacuum s₀) 0 = (conj (W.weilMultiplier x.2))⁻¹ := by
-      rw [← innerSL_dataVacuum, innerSL_dataVacuum_dataWeilRep_dataVacuum]
     rw [← hΔ, ← h_coeff, ← hC, ← integral_complex_ofReal, ← integral_const_mul]
     refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
     have hv : S ξ (ω (D.adelicLevi x) u) = c • W.dataWeilRep s₀ h₄ h₇ x.2 (S (A ξ) u) :=
       slice_dataWeilRep_adelicLevi_of_zeroTerm h₄ h₇ hc ξ u
-    simp [hu, hv, hvc]
+    simp [hu, hv, -innerSL_dataVacuum, innerSL_dataVacuum_dataWeilRep_dataVacuum]
     ring
   -- Hence `c conj(|w|² J r) = C > 0`, and `|w|² J r υ(det a) ≥ 0` as `J ≥ 0`.
   have hr : conj r ≠ 0 :=
     (map_ne_zero _).2 fun h ↦ W.weilMultiplier_ne_zero _ (by rw [hΔ, h, zero_mul])
-  have h0 : conj (W.weilMultiplier x.2) ≠ 0 := (map_ne_zero _).2 (W.weilMultiplier_ne_zero _)
   have h1 : conj w * w * c * J = C * (conj r)⁻¹ := by
-    refine mul_right_cancel₀ (inv_ne_zero h0) ?_
+    refine mul_right_cancel₀ (inv_ne_zero ((map_ne_zero (starRingEnd ℂ)).2
+      (W.weilMultiplier_ne_zero x.2))) ?_
     rw [map_mul, mul_inv] at h_uv
     linear_combination h_uv
-  refine ⟨((‖w‖ ^ 2 * J : ℝ) : ℂ) * r, ?_, ?_⟩
-  · have h2 : c * conj (((‖w‖ ^ 2 * J : ℝ) : ℂ) * r) = C := by
-      rw [map_mul, Complex.conj_ofReal, Complex.ofReal_mul, Complex.ofReal_pow,
-        ← Complex.conj_mul']
-      calc _ = conj w * w * c * J * conj r := by ring
-        _ = C := by rw [h1, inv_mul_cancel_right₀ hr]
-    rw [h2]
-    exact_mod_cast hC0
-  · rw [mul_assoc]
-    exact mul_nonneg (Complex.zero_le_real.2
-      (mul_nonneg (by positivity) (integral_nonneg fun ξ ↦ by positivity))) h_sign
+  have h2 : c * conj (((‖w‖ ^ 2 * J : ℝ) : ℂ) * r) = C := by
+    rw [map_mul, Complex.conj_ofReal, Complex.ofReal_mul, Complex.ofReal_pow, ← Complex.conj_mul']
+    calc _ = conj w * w * c * J * conj r := by ring
+      _ = C := by rw [h1, inv_mul_cancel_right₀ hr]
+  refine ⟨((‖w‖ ^ 2 * J : ℝ) : ℂ) * r, by rw [h2]; exact_mod_cast hC0, ?_⟩
+  rw [mul_assoc]
+  exact mul_nonneg (Complex.zero_le_real.2
+    (mul_nonneg (by positivity) (integral_nonneg fun ξ ↦ by positivity))) h_sign
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The Levi formula for the zero term**: the adelic Levi element `m(a, g₀)` transforms the zero
