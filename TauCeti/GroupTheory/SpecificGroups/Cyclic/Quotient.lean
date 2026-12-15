@@ -41,11 +41,7 @@ noncomputable def modRangePowMonoidHomMulEquiv {n m : ℕ} (h : n.gcd (Nat.card 
   have : IsCyclic (G ⧸ (powMonoidHom n : G →* G).range) :=
     isCyclic_of_surjective _ (QuotientGroup.mk'_surjective _)
   mulEquivOfCyclicCardEq <| by
-    -- The `n`-th powers are the `(n : ℤ)`-th powers, whose index is `gcd(n, #G)`.
-    have hrange : (powMonoidHom n : G →* G).range = (zpowGroupHom (n : ℤ) : G →* G).range := by
-      ext x
-      simp
-    rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod, ← h, ← Int.gcd_natCast_natCast,
-      ← index_zpowGroupHom_range, ← hrange, Subgroup.index_eq_card]
+    simp [← Subgroup.index_eq_card, index_powMonoidHom_range_eq_gcd, h,
+      Nat.card_congr (Multiplicative.toAdd : Multiplicative (ZMod m) ≃ ZMod m)]
 
 end IsCyclic
