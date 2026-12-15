@@ -136,6 +136,11 @@ theorem isLeast_diffIndex (h : (diffIndexSet B A).Nonempty) :
     IsLeast (diffIndexSet B A) (diffIndex B A) :=
   isLeast_csInf h
 
+variable {B A} in
+/-- An admissible level bounds the differentiation index from above. -/
+theorem diffIndex_le_of_mem {ℓ : ℕ} (h : ℓ ∈ diffIndexSet B A) : diffIndex B A ≤ ℓ :=
+  Nat.sInf_le h
+
 /-- The index defaults to zero when there is no admissible level. -/
 theorem diffIndex_eq_zero_of_empty (h : diffIndexSet B A = ∅) : diffIndex B A = 0 := by
   rw [diffIndex_def, h, Nat.sInf_empty]
@@ -452,7 +457,6 @@ theorem diffIndexSet_eq (W : WeierstrassForm B A) :
   simp [diffIndexSet, W.isOneFull_inflatedMatrix_iff, W.rank_fromCols_inflatedMatrix]
 
 end Field
-
 
 end WeierstrassForm
 

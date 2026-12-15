@@ -163,7 +163,7 @@ variable [CommRing K] {B A : Matrix (Fin n) (Fin n) K} (W : WeierstrassForm B A)
 /-- The transpose of a Weierstrass form: from `P B Q = diag (1, N)` and `P A Q = diag (C, 1)`,
 `Qᵀ Bᵀ Pᵀ = diag (1, Nᵀ)` and `Qᵀ Aᵀ Pᵀ = diag (Cᵀ, 1)`, a Weierstrass form of the transposed
 pencil `λ Bᵀ + Aᵀ`. -/
-@[expose] def transpose : WeierstrassForm Bᵀ Aᵀ where
+def transpose : WeierstrassForm Bᵀ Aᵀ where
   r := W.r
   q := W.q
   e := W.e
@@ -181,22 +181,36 @@ pencil `λ Bᵀ + Aᵀ`. -/
     simpa [Matrix.mul_assoc, transpose_reindex, fromBlocks_transpose] using
       congrArg Matrix.transpose W.eq_A
 
-@[simp] theorem transpose_r : W.transpose.r = W.r := rfl
+/-- The differential block of the transposed form has the size of the original one. -/
+@[simp] theorem transpose_r : W.transpose.r = W.r := (rfl)
 
-@[simp] theorem transpose_q : W.transpose.q = W.q := rfl
+/-- The nilpotent block of the transposed form has the size of the original one. -/
+@[simp] theorem transpose_q : W.transpose.q = W.q := (rfl)
 
-@[simp] theorem transpose_e : W.transpose.e = W.e := rfl
+/-- The transposed form splits the indices as the original one, after the identification of the
+block sizes by `transpose_r` and `transpose_q`. -/
+@[simp] theorem transpose_e :
+    W.transpose.e = ((finCongr W.transpose_r).sumCongr (finCongr W.transpose_q)).trans W.e :=
+  Equiv.ext (by rintro (i | i) <;> rfl)
 
-@[simp] theorem transpose_P : W.transpose.P = W.Qᵀ := rfl
+/-- The left transformation of the transposed form is `Qᵀ`. -/
+@[simp] theorem transpose_P : W.transpose.P = W.Qᵀ := (rfl)
 
-@[simp] theorem transpose_Q : W.transpose.Q = W.Pᵀ := rfl
+/-- The right transformation of the transposed form is `Pᵀ`. -/
+@[simp] theorem transpose_Q : W.transpose.Q = W.Pᵀ := (rfl)
 
-@[simp] theorem transpose_C : W.transpose.C = W.Cᵀ := rfl
+/-- The differential block of the transposed form is `Cᵀ`, after the identification of the block
+sizes by `transpose_r`. -/
+@[simp] theorem transpose_C :
+    W.transpose.C = W.Cᵀ.submatrix (Fin.cast W.transpose_r) (Fin.cast W.transpose_r) := (rfl)
 
-@[simp] theorem transpose_N : W.transpose.N = W.Nᵀ := rfl
+/-- The nilpotent block of the transposed form is `Nᵀ`, after the identification of the block
+sizes by `transpose_q`. -/
+@[simp] theorem transpose_N :
+    W.transpose.N = W.Nᵀ.submatrix (Fin.cast W.transpose_q) (Fin.cast W.transpose_q) := (rfl)
 
 /-- Transposing a Weierstrass form twice recovers the original form. -/
-@[simp] theorem transpose_transpose : W.transpose.transpose = W := rfl
+@[simp] theorem transpose_transpose : W.transpose.transpose = W := (rfl)
 
 /-! ### The pencil in the coordinates of a Weierstrass form
 
