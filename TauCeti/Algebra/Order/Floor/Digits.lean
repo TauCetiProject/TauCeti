@@ -79,26 +79,27 @@ theorem eq_of_floor_two_pow_mul_eq {x y : K} {n k n' k' : ℕ}
   subst hn
   exact ⟨rfl, by omega⟩
 
+omit [FloorSemiring K] in
 /-- Each point of `[0, 1]` lies in a dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with
-`k < 2 ^ m`: that of index `⌊2 ^ m * x⌋₊` for `x < 1`, and that of index `2 ^ m - 1` for `x = 1`. -/
+`k < 2 ^ m`: that of the largest such `k` with `k / 2 ^ m ≤ x`. -/
 theorem exists_lt_two_pow_mem_Icc_dyadic (m : ℕ) {x : K} (hx : x ∈ Set.Icc (0 : K) 1) :
     ∃ k : ℕ, k < 2 ^ m ∧ x ∈ Set.Icc ((k : K) / 2 ^ m) ((k + 1) / 2 ^ m) := by
+  classical
   have h2 : (0 : K) < 2 ^ m := by positivity
-  rcases hx.2.lt_or_eq with hx1 | rfl
-  · have hx0 : 0 ≤ 2 ^ m * x := mul_nonneg h2.le hx.1
-    refine ⟨⌊2 ^ m * x⌋₊, (Nat.floor_lt hx0).2 ?_, ?_, ?_⟩
-    · rw [Nat.cast_pow, Nat.cast_ofNat]
-      exact mul_lt_of_lt_one_right h2 hx1
-    · rw [div_le_iff₀ h2, mul_comm x]
-      exact Nat.floor_le hx0
-    · rw [le_div_iff₀ h2, mul_comm x]
-      exact (Nat.lt_floor_add_one _).le
-  · have hcast : ((2 ^ m - 1 : ℕ) : K) + 1 = 2 ^ m := by
-      rw [← Nat.cast_add_one, Nat.sub_add_cancel Nat.one_le_two_pow, Nat.cast_pow, Nat.cast_ofNat]
-    refine ⟨2 ^ m - 1, Nat.sub_lt (Nat.two_pow_pos m) one_pos, ?_, ?_⟩
-    · rw [div_le_iff₀ h2, one_mul, ← hcast]
-      exact le_add_of_nonneg_right zero_le_one
-    · rw [hcast, div_self h2.ne']
+  have hone : 1 ≤ 2 ^ m := Nat.one_le_two_pow
+  set k := Nat.findGreatest (fun k : ℕ ↦ (k : K) / 2 ^ m ≤ x) (2 ^ m - 1)
+  have hk : k ≤ 2 ^ m - 1 := Nat.findGreatest_le _
+  refine ⟨k, by omega, Nat.findGreatest_spec (P := fun k : ℕ ↦ (k : K) / 2 ^ m ≤ x)
+    (Nat.zero_le _) (by simpa using hx.1), ?_⟩
+  rcases hk.lt_or_eq with hlt | heq
+  · have h := Nat.findGreatest_is_greatest (P := fun k : ℕ ↦ (k : K) / 2 ^ m ≤ x)
+      (Nat.lt_succ_self k) (by omega)
+    rw [Nat.cast_add_one] at h
+    exact (not_le.1 h).le
+  · have hcast : (k : K) + 1 = 2 ^ m := by
+      rw [← Nat.cast_add_one, heq, Nat.sub_add_cancel hone, Nat.cast_pow, Nat.cast_ofNat]
+    rw [hcast, div_self h2.ne']
+    exact hx.2
 
 end Semifield
 
