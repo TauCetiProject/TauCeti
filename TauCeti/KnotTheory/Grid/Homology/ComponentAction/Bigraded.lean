@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Equiv.RestrictScalarsOfAlgEquiv
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.CyclicPermutation
 public import TauCeti.KnotTheory.Grid.Homology.ComponentAction.Invariance
 public import TauCeti.KnotTheory.Grid.Stabilization.Bigraded
@@ -196,24 +197,12 @@ theorem finrank_piece_eq (h : G.CollapsedBigradedUnblockedHomologyIsomorphic G' 
   have := G'.isScalarTower_unblockedHomologyComponent R
   obtain ⟨e, f, hf⟩ := h
   -- The equivalence is linear over the ground ring, the constants of both component rings.
-  let F : G.unblockedHomology R ≃ₗ[R] G'.unblockedHomology R :=
-    { f.toAddEquiv with
-      map_smul' := fun r x ↦ by
-        have h := f.map_smulₛₗ (algebraMap R (MvPolynomial G.Components R) r) x
-        have hr : ((renameEquiv R e).toRingEquiv :
-            MvPolynomial G.Components R →+* MvPolynomial G'.Components R)
-              (algebraMap R (MvPolynomial G.Components R) r) =
-            algebraMap R (MvPolynomial G'.Components R) r :=
-          (renameEquiv R e).commutes r
-        rw [hr, algebraMap_smul, algebraMap_smul] at h
-        exact h }
-  -- `F` is built from `f.toAddEquiv`, so it has the underlying function of `f`.
-  have hFf (x : G.unblockedHomology R) : F x = f x := rfl
-  have hF : LinearMap.IsHomogeneous F.toLinearMap
+  have hF : LinearMap.IsHomogeneous
+      f.restrictScalarsOfAlgEquiv.toLinearMap
       (G.collapsedBigradedUnblockedHomologyGrading R).piece
       (G'.collapsedBigradedUnblockedHomologyGrading R).piece 0 :=
     LinearMap.isHomogeneous_def.mpr fun g y hy ↦ by
-      rw [add_zero, LinearEquiv.coe_toLinearMap, hFf]
+      rw [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_restrictScalarsOfAlgEquiv]
       exact (hf g y).mpr hy
   exact (hF.pieceEquiv g).finrank_eq
 
