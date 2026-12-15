@@ -59,13 +59,16 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+section Field
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
-  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [CompleteSpace E']
+  [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N]
   [IsManifold J ∞ N]
-  {D : Π x : M, Submodule ℝ (TangentSpace I x)} {D' : Π y : N, Submodule ℝ (TangentSpace J y)}
+  {D : Π x : M, Submodule 𝕜 (TangentSpace I x)} {D' : Π y : N, Submodule 𝕜 (TangentSpace J y)}
 
 /-- **Pullback of a vector field preserving a distribution.** Let `h : M → N` be a diffeomorphism
 whose differential carries `D` onto `D'`. If a differentiable vector field `X` on `N` preserves
@@ -76,8 +79,8 @@ theorem PreservesDistribution.mpullback {X : Π y : N, TangentSpace J y}
     PreservesDistribution I D (mpullback I J h X) := by
   rw [preservesDistribution_iff]
   intro U hU V hV hVD x hx
-  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
-  have : IsManifold J (minSmoothness ℝ 2) N := .of_le (n := ∞) (by simp)
+  have : IsManifold I (minSmoothness 𝕜 2) M := .of_le (n := ∞) (by simp)
+  have : IsManifold J (minSmoothness 𝕜 2) N := .of_le (n := ∞) (by simp)
   -- The pushforward `V' = (h⁻¹)^* V` of `V` is smooth and tangent to `D'` on `h(U)`.
   set V' := VectorField.mpullback J I h.symm V
   have hV' : CMDiff[h.symm ⁻¹' U] ∞ (T% V') :=
@@ -104,11 +107,21 @@ theorem _root_.Diffeomorph.preservesDistribution_mpullback_iff (h : M ≃ₘ⟮I
     (hXd : MDiff (T% X)) :
     PreservesDistribution I D (VectorField.mpullback I J h X) ↔ PreservesDistribution J D' X := by
   refine ⟨fun hX ↦ ?_, fun hX ↦ hX.mpullback hXd h hDD'⟩
-  have : IsManifold J (minSmoothness ℝ 2) N := .of_le (n := ∞) (by simp)
+  have : IsManifold J (minSmoothness 𝕜 2) N := .of_le (n := ∞) (by simp)
   have hX' := hX.mpullback
     (hXd.mpullback_vectorField h.contMDiff (fun _ ↦ h.isInvertible_mfderiv (by simp)) (by simp))
     h.symm (h.mem_iff_mfderiv_symm_apply_mem (by simp) hDD')
   rwa [h.mpullback_symm_mpullback (by simp)] at hX'
+
+end Field
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
+  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [IsManifold J ∞ N]
+  {D : Π x : M, Submodule ℝ (TangentSpace I x)} {D' : Π y : N, Submodule ℝ (TangentSpace J y)}
 
 /-- **The image of the Lie algebra of vector fields preserving a distribution.** If the
 differential of a diffeomorphism `h : M → N` carries `D` onto `D'`, pulling smooth vector fields
