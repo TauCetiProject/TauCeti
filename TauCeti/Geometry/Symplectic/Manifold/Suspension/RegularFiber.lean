@@ -29,6 +29,15 @@ primitive closed orbit, with its least period. The orbit-torus factorization of
 regular-fibre atlas on the actual level set in `C`. Translation in the independent circle
 recovers the entire surface from any one fibre and lifts uniquely to a smooth free
 circle action on the source.
+
+## References
+
+* Michael Hutchings and Michael Sullivan, *The periodic Floer homology of a Dehn twist*, Algebraic
+  & Geometric Topology 5 (2005), 301–354 (holomorphic curves in `ℝ × Y_φ` on which `ω_φ`
+  vanishes).
+* Eleny-Nicoleta Ionel and Thomas H. Parker, *Gromov invariants and symplectic maps*,
+  Mathematische Annalen 314 (1999), 127–158 (pseudoholomorphic tori over periodic orbits in
+  `S¹ × Y_φ`).
 -/
 
 public section
@@ -53,25 +62,38 @@ variable (hH : ∀ c, (mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c).range
     suspensionHorizontalSubspace φ (u c))
 
 include hH in
+private theorem mfderiv_mem_suspensionHorizontalSubspace_of_range_eq
+    (c : C) (w : TangentSpace I' c) :
+    mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c w ∈ suspensionHorizontalSubspace φ (u c) :=
+  (hH c).le (LinearMap.mem_range_self _ w)
+
+private theorem exists_mfderiv_fst_snd_of_horizontal {c : C}
+    (hc : (mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c).range =
+      suspensionHorizontalSubspace φ (u c))
+    (b : TangentSpace 𝓘(ℝ) (u c).1) {v : TangentSpace (𝓘(ℝ).prod I) (u c).2}
+    (hv : v ∈ ℝ ∙ timeVectorField φ (u c).2) :
+    ∃ w, mfderiv I' 𝓘(ℝ) (fun z ↦ (u z).1) c w = b ∧
+      mfderiv I' (𝓘(ℝ).prod I) (fun z ↦ (u z).2) c w = v := by
+  have hm : (Manifold.tangentSpaceProdEquiv (u c)).symm (b, v) ∈
+      (mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c).range := by
+    rw [hc, mem_suspensionHorizontalSubspace_iff, ContinuousLinearEquiv.apply_symm_apply]
+    exact hv
+  obtain ⟨w, hw⟩ := hm
+  rw [Manifold.tangentSpaceProdEquiv_symm_apply] at hw
+  by_cases hd : MDifferentiableAt I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c
+  · exact ⟨w, (hd.mfderiv_fst_apply w).trans (congrArg Prod.fst hw),
+      (hd.mfderiv_snd_apply w).trans (congrArg Prod.snd hw)⟩
+  · rw [mfderiv_zero_of_not_mdifferentiableAt hd] at hw
+    exact ⟨0, (map_zero _).trans (congrArg Prod.fst hw), (map_zero _).trans (congrArg Prod.snd hw)⟩
+
+include hH in
 /-- Every value of the independent circle coordinate is regular if the tangent images
 are horizontal planes. No smoothness beyond the tangent hypothesis is needed. -/
 theorem isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace (a : UnitAddCircle) :
     IsRegularValue I' 𝓘(ℝ) (fun c ↦ (u c).1) a := by
   refine isRegularValue_iff.2 fun c _ ↦ isRegularPoint_iff.2 fun b ↦ ?_
-  by_cases hb : b = 0
-  · exact ⟨0, (map_zero _).trans hb.symm⟩
-  have hm : (Manifold.tangentSpaceProdEquiv (u c)).symm (b, 0) ∈
-      (mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c).range := by
-    rw [hH, mem_suspensionHorizontalSubspace_iff, ContinuousLinearEquiv.apply_symm_apply]
-    exact Submodule.zero_mem _
-  obtain ⟨v, hv⟩ := hm
-  rw [Manifold.tangentSpaceProdEquiv_symm_apply] at hv
-  have hfst := congrArg Prod.fst hv
-  have hd : MDifferentiableAt I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c := by
-    by_contra hn
-    rw [mfderiv_zero_of_not_mdifferentiableAt hn] at hfst
-    exact hb hfst.symm
-  exact ⟨v, (hd.mfderiv_fst_apply v).trans hfst⟩
+  obtain ⟨w, hw, -⟩ := exists_mfderiv_fst_snd_of_horizontal (hH c) b (Submodule.zero_mem _)
+  exact ⟨w, hw⟩
 
 variable [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ C]
 
@@ -87,19 +109,25 @@ theorem isSubmersion_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace
 
 variable (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u)
 
+/-- The preferred regular-fibre atlas on the level set of the independent circle coordinate
+of a smooth map with horizontal tangent planes. -/
+abbrev horizontalFiberChartedSpace (a : UnitAddCircle) :
+    ChartedSpace (Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) {c : C // (u c).1 = a} :=
+  regularFiberChartedSpace (by simp) hu.fst BoundarylessManifold.isInteriorPoint
+    (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+
 include hu hH in
 /-- On a fibre of the independent circle coordinate, the mapping torus component has
 tangent image exactly the span of the time field. In particular the restriction has
 constant rank one when the time field is nowhere zero. -/
 theorem range_mfderiv_snd_regularFiber_eq_span_timeVectorField (a : UnitAddCircle) :
-    letI := regularFiberChartedSpace (by simp) hu.fst BoundarylessManifold.isInteriorPoint
-      (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+    letI := horizontalFiberChartedSpace hH hu a
     ∀ z : {c : C // (u c).1 = a},
       (mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) (𝓘(ℝ).prod I)
         ((fun c ↦ (u c).2) ∘ Subtype.val) z).range =
           ℝ ∙ timeVectorField φ (u z.val).2 := by
   have hr := isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a
-  let := regularFiberChartedSpace (by simp) hu.fst BoundarylessManifold.isInteriorPoint hr
+  let := horizontalFiberChartedSpace hH hu a
   have hi := isSmoothEmbedding_coe_regularFiber (by simp) hu.fst
     BoundarylessManifold.isInteriorPoint hr
   intro z
@@ -113,16 +141,10 @@ theorem range_mfderiv_snd_regularFiber_eq_span_timeVectorField (a : UnitAddCircl
   constructor
   · rintro ⟨w, -, rfl⟩
     exact mfderiv_snd_comp_mem_span_of_mem_suspensionHorizontalSubspace hd
-      ((hH _).le (LinearMap.mem_range_self _ w))
+      (mfderiv_mem_suspensionHorizontalSubspace_of_range_eq hH _ w)
   · intro hv
-    have hm : (Manifold.tangentSpaceProdEquiv (u z.val)).symm ((0 : ℝ), v) ∈
-        (mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u z.val).range := by
-      rw [hH, mem_suspensionHorizontalSubspace_iff, ContinuousLinearEquiv.apply_symm_apply]
-      exact hv
-    obtain ⟨w, hw⟩ := hm
-    rw [Manifold.tangentSpaceProdEquiv_symm_apply] at hw
-    exact ⟨w, LinearMap.mem_ker.2 ((hd.mfderiv_fst_apply w).trans (congrArg Prod.fst hw)),
-      (hd.mfderiv_snd_apply w).trans (congrArg Prod.snd hw)⟩
+    obtain ⟨w, hw, hw'⟩ := exists_mfderiv_fst_snd_of_horizontal (hH z.val) 0 hv
+    exact ⟨w, LinearMap.mem_ker.2 hw, hw'⟩
 
 include hH in
 /-- The mapping torus component embeds each fibre of an embedded horizontal surface.
@@ -130,12 +152,11 @@ This holds even for noncompact or disconnected surfaces. -/
 theorem isSmoothEmbedding_snd_regularFiber_of_range_mfderiv_eq_suspensionHorizontalSubspace
     [I.Boundaryless] [FiniteDimensional ℝ E] [IsManifold I ∞ M]
     (he : Manifold.IsSmoothEmbedding I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u) (a : UnitAddCircle) :
-    letI := regularFiberChartedSpace (by simp) he.contMDiff.fst BoundarylessManifold.isInteriorPoint
-      (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+    letI := horizontalFiberChartedSpace hH he.contMDiff a
     Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) (𝓘(ℝ).prod I) ∞
       (fun z : {z : C // (u z).1 = a} ↦ (u z.val).2) := by
   have hr := isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a
-  let := regularFiberChartedSpace (by simp) he.contMDiff.fst BoundarylessManifold.isInteriorPoint hr
+  let := horizontalFiberChartedSpace hH he.contMDiff a
   have := isManifold_regularFiber (by simp) he.contMDiff.fst BoundarylessManifold.isInteriorPoint hr
   have hi := isSmoothEmbedding_coe_regularFiber (by simp) he.contMDiff.fst
     BoundarylessManifold.isInteriorPoint hr
@@ -154,24 +175,6 @@ theorem isSmoothEmbedding_snd_regularFiber_of_range_mfderiv_eq_suspensionHorizon
 end Projection
 
 variable [IsManifold I ∞ M]
-
-/-- The horizontal space has dimension two at every point, independently of the dimension
-of the fibre manifold. -/
-@[simp]
-theorem finrank_suspensionHorizontalSubspace (φ : M ≃ₘ⟮I, I⟯ M)
-    (q : UnitAddCircle × SmoothMappingTorus φ) :
-    finrank ℝ (suspensionHorizontalSubspace φ q) = 2 := by
-  let e := (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).toLinearEquiv
-  have h : suspensionHorizontalSubspace φ q =
-      ((⊤ : Submodule ℝ (TangentSpace 𝓘(ℝ) q.1)).prod (ℝ ∙ timeVectorField φ q.2)).comap
-        e.toLinearMap := by
-    ext v
-    simp only [mem_suspensionHorizontalSubspace_iff, Submodule.mem_comap, Submodule.mem_prod,
-      Submodule.mem_top, true_and, LinearEquiv.coe_toLinearMap, e,
-      ContinuousLinearEquiv.coe_toLinearEquiv]
-  rw [h, (e.ofSubmodule' _).finrank_eq, (Submodule.prodEquiv _ _).finrank_eq, finrank_prod,
-    finrank_top, finrank_tangentSpace, finrank_self, finrank_span_singleton
-      (timeVectorField_ne_zero φ q.2)]
 
 section Embedded
 
@@ -203,7 +206,7 @@ theorem existsUnique_diffeomorph_orbitTorus_comp_eq_of_range_mfderiv_eq_suspensi
   have h₂ := finrank_eq_two_of_horizontal hH hinj c
   obtain ⟨v, hv, hsurj, heq⟩ :=
     exists_isLocalDiffeomorph_orbitTorus_comp_eq_of_mfderiv_mem_suspensionHorizontalSubspace
-      h₂ hu (fun z w ↦ (hH z).le (LinearMap.mem_range_self _ w)) hc hx hd hinj
+      h₂ hu (mfderiv_mem_suspensionHorizontalSubspace_of_range_eq hH) hc hx hd hinj
   have hvinj : Injective v := Injective.of_comp (f := orbitTorus φ hx) (by rw [heq]; exact hu₁)
   have hb : Bijective v := ⟨hvinj, hsurj⟩
   have hΦ : orbitTorus φ hx ∘ hv.diffeomorphOfBijective hb = u := by
@@ -219,8 +222,7 @@ identifies its mapping torus component with the primitive closed orbit through `
 theorem existsUnique_diffeomorph_regularFiber_closedOrbit
     [Fact (0 < (d : ℝ))] (hx : IsPeriodicPt φ d x) (hc : (u c).2 = mk φ t x)
     (hd : minimalPeriod φ x = d) (a : UnitAddCircle) :
-    letI := regularFiberChartedSpace (by simp) hu.fst BoundarylessManifold.isInteriorPoint
-      (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+    letI := horizontalFiberChartedSpace hH hu a
     ∃! e : {z : C // (u z).1 = a} ≃ₘ⟮𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ), 𝓘(ℝ)⟯
         AddCircle (d : ℝ), ∀ z, closedOrbit φ hx (e z) = (u z.val).2 := by
   obtain ⟨Φ, hΦ, -⟩ :=
@@ -233,7 +235,7 @@ theorem existsUnique_diffeomorph_regularFiber_closedOrbit
     simp only [r, σ, Diffeomorph.coe_refl, id_eq, Diffeomorph.coe_trans,
       Diffeomorph.coe_prodComm, comp_def, orbitTorus_apply, Prod.snd_swap]
   have hr := isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a
-  let := regularFiberChartedSpace (by simp) hu.fst BoundarylessManifold.isInteriorPoint hr
+  let := horizontalFiberChartedSpace hH hu a
   let e := RegularFiber.diffeomorphOfProd (by simp) hu.fst BoundarylessManifold.isInteriorPoint
     hr (Φ.trans σ) r hfst
   have he (z : {z : C // (u z).1 = a}) : closedOrbit φ hx (e z) = (u z.val).2 := by
@@ -249,8 +251,7 @@ circle with its fibre over any `a`. The diffeomorphism is uniquely characterized
 the circle coordinate from `a` to `s` while fixing the mapping torus coordinate. -/
 theorem existsUnique_diffeomorph_prod_regularFiber_of_range_mfderiv_eq_suspensionHorizontalSubspace
     (a : UnitAddCircle) :
-    letI := regularFiberChartedSpace (by simp) hu.fst BoundarylessManifold.isInteriorPoint
-      (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+    letI := horizontalFiberChartedSpace hH hu a
     ∃! Ψ : (UnitAddCircle × {z : C // (u z).1 = a}) ≃ₘ⟮
         𝓘(ℝ).prod 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ), I'⟯ C,
       ∀ s z, u (Ψ (s, z)) = (s, (u z.val).2) := by
@@ -258,14 +259,14 @@ theorem existsUnique_diffeomorph_prod_regularFiber_of_range_mfderiv_eq_suspensio
   obtain ⟨⟨t, x⟩, hc⟩ := uncurry_mk_surjective φ (u c).2
   have hp := minimalPeriod_pos_of_mfderiv_mem_suspensionHorizontalSubspace
     (finrank_eq_two_of_horizontal hH hinj c).ge
-    (hu.mdifferentiable (by simp)) (fun z w ↦ (hH z).le (LinearMap.mem_range_self _ w))
+    (hu.mdifferentiable (by simp))
+    (mfderiv_mem_suspensionHorizontalSubspace_of_range_eq hH)
     hinj (x := x) (t := t) hc.symm
   have : Fact (0 < (minimalPeriod φ x : ℝ)) := ⟨Nat.cast_pos.2 hp⟩
   obtain ⟨Φ, hΦ, -⟩ :=
     existsUnique_diffeomorph_orbitTorus_comp_eq_of_range_mfderiv_eq_suspensionHorizontalSubspace
       hu hH hinj hu₁ (isPeriodicPt_minimalPeriod φ x) (t := t) hc.symm rfl
-  have hr := isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a
-  let := regularFiberChartedSpace (by simp) hu.fst BoundarylessManifold.isInteriorPoint hr
+  let := horizontalFiberChartedSpace hH hu a
   obtain ⟨e, he, -⟩ := existsUnique_diffeomorph_regularFiber_closedOrbit hu hH hinj hu₁
     (isPeriodicPt_minimalPeriod φ x) (t := t) hc.symm rfl a
   let Ψ := ((Diffeomorph.refl 𝓘(ℝ) UnitAddCircle ∞).prodCongrOfModels e).trans Φ.symm
@@ -288,8 +289,7 @@ theorem existsUnique_addAction_of_range_mfderiv_eq_suspensionHorizontalSubspace 
         ∀ s : UnitAddCircle, ∀ c, u (s +ᵥ c) = (s + (u c).1, (u c).2) := by
   have : FiniteDimensional ℝ E' := .of_finrank_eq_succ
     (finrank_eq_two_of_horizontal hH hinj (Classical.arbitrary C))
-  have hr := isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH 0
-  let := regularFiberChartedSpace (by simp) hu.fst BoundarylessManifold.isInteriorPoint hr
+  let := horizontalFiberChartedSpace hH hu 0
   obtain ⟨Ψ, hΨ, -⟩ :=
     existsUnique_diffeomorph_prod_regularFiber_of_range_mfderiv_eq_suspensionHorizontalSubspace
       hu hH hinj hu₁ 0
