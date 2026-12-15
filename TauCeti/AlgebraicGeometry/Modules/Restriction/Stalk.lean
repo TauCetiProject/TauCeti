@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
-public import Mathlib.RingTheory.RingHom.Flat
 
 /-!
 # Stalks of the restriction of a module along an open immersion
@@ -15,20 +14,17 @@ Let `f : X ⟶ Y` be an open immersion and `M` a sheaf of modules on `Y`. The st
 restriction `M|_X` at a point `x` is the stalk of `M` at `f x`, through Mathlib's
 `AlgebraicGeometry.Scheme.Modules.restrictStalkNatIso`. This file records that this additive
 isomorphism is semilinear along the stalk map `f.stalkMap x : 𝒪_{Y, f x} ⟶ 𝒪_{X, x}`, which is an
-isomorphism of local rings. Consequently a module stalk of `M` that is flat over its local ring
-stays flat after restriction to an open subscheme.
+isomorphism of local rings.
 
-This is what transports a flatness hypothesis on a sheaf on `X` to its restrictions over the
-members of an affine open cover, where the affine cohomology and base change theorems apply.
+This is what transports a flatness hypothesis on a sheaf to its restrictions over the members of
+an affine open cover, where the affine cohomology and base change theorems apply.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Modules.restrictStalkAddEquiv`: the stalk of `M|_X` at `x` is the
   stalk of `M` at `f x`;
 * `AlgebraicGeometry.Scheme.Modules.restrictStalkAddEquiv_stalkMap_smul`: this identification is
-  semilinear along `f.stalkMap x`;
-* `AlgebraicGeometry.Scheme.Modules.flat_stalk_restrict`: flatness of a module stalk over its local
-  ring survives restriction along an open immersion.
+  semilinear along `f.stalkMap x`.
 -/
 
 public section
@@ -86,33 +82,5 @@ theorem restrictStalkAddEquiv_stalkMap_smul (r : Y.presheaf.stalk (f x))
     exact Y.presheaf.germ_res_apply _ (f x) _ r
   rw [hr, hm, ← germ_smul, restrictStalkAddEquiv_germ, restrictStalkAddEquiv_germ,
     smul_restrictAppIso_hom_apply, germ_smul, hr']
-
-/-- **Restriction preserves flat stalks.** If the stalk of `M` at `f x` is flat over the local
-ring `𝒪_{Y, f x}`, then the stalk at `x` of the restriction of `M` along the open immersion `f`
-is flat over `𝒪_{X, x}`. -/
-theorem flat_stalk_restrict [Module.Flat (Y.presheaf.stalk (f x)) (M.presheaf.stalk (f x))] :
-    Module.Flat (X.presheaf.stalk x) ((M.restrict f).presheaf.stalk x) := by
-  -- Let `𝒪_{X, x}` act on the stalk of `M` through the inverse of the stalk map, an isomorphism.
-  let ψ : X.presheaf.stalk x ⟶ Y.presheaf.stalk (f x) := inv (f.stalkMap x)
-  let _ : Algebra (X.presheaf.stalk x) (Y.presheaf.stalk (f x)) := ψ.hom.toAlgebra
-  let _ : Module (X.presheaf.stalk x) (M.presheaf.stalk (f x)) :=
-    Module.compHom _ ψ.hom
-  have : IsScalarTower (X.presheaf.stalk x) (Y.presheaf.stalk (f x)) (M.presheaf.stalk (f x)) :=
-    IsScalarTower.of_compHom _ _ _
-  have : Module.Flat (X.presheaf.stalk x) (Y.presheaf.stalk (f x)) :=
-    RingHom.flat_algebraMap_iff.mp
-      (RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso ψ))
-  have : Module.Flat (X.presheaf.stalk x) (M.presheaf.stalk (f x)) :=
-    Module.Flat.trans _ (Y.presheaf.stalk (f x)) _
-  refine Module.Flat.of_linearEquiv
-    { restrictStalkAddEquiv f M x with
-      map_smul' := fun r m ↦ ?_ }
-  -- The element `r` is `f.stalkMap x (ψ r)`.
-  have hr : f.stalkMap x (ψ r) = r := by
-    rw [← CommRingCat.comp_apply, IsIso.inv_hom_id, CommRingCat.id_apply]
-  -- On the target `r` acts through `Module.compHom`, that is, as `ψ r`.
-  change restrictStalkAddEquiv f M x (r • m) = ψ r • restrictStalkAddEquiv f M x m
-  conv_lhs => rw [← hr]
-  exact restrictStalkAddEquiv_stalkMap_smul f M x (ψ r) m
 
 end AlgebraicGeometry.Scheme.Modules

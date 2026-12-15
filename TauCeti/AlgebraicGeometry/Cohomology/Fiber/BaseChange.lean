@@ -192,28 +192,19 @@ variable {K : Type u} [Field K] {Y : Scheme.{u}} [Y.Over (Spec (.of K))] (N : Y.
   (s : Spec (.of K))
 
 /-- Over the spectrum of a field `K`, the fibre of `Y ⟶ Spec K` at its point is the base change of
-`Y` along the isomorphism `Spec κ(s) ≅ Spec K`, written as the spectrum of the ring map
-`K ⟶ κ(s)`. -/
-private lemma isPullback_fiberι_of_field :
+`Y` along the isomorphism `Spec κ(s) ≅ Spec K`, written as the spectrum of a ring map `K ⟶ κ(s)`
+whose spectrum is the canonical morphism, such as the one of
+`AlgebraicGeometry.Spec.exists_algebra_residueField`. -/
+private lemma isPullback_fiberι_of_field [Algebra K ((Spec (.of K)).residueField s)]
+    (he : Spec.map (CommRingCat.ofHom (algebraMap K ((Spec (.of K)).residueField s))) =
+      (Spec (.of K)).fromSpecResidueField s) :
     letI := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
-    letI : Algebra K ((Spec (.of K)).residueField s) :=
-      ((Scheme.ΓSpecIso (.of K)).inv ≫ (Spec (.of K)).presheaf.germ ⊤ s trivial ≫
-        (Spec (.of K)).residue s).hom.toAlgebra
     IsPullback ((Y ↘ Spec (.of K)).fiberι s)
       ((Y ↘ Spec (.of K)).fiber s ↘ Spec (.of ((Spec (.of K)).residueField s)))
       (Y ↘ Spec (.of K))
       (Spec.map (CommRingCat.ofHom (algebraMap K ((Spec (.of K)).residueField s)))) := by
-  -- The residue field map of the point is the composite of the residue field of `s` as a prime
-  -- and the identification of the two residue fields.
-  have key : ∀ g, (Spec (.of K)).fromSpecResidueField s = g →
-      IsPullback ((Y ↘ Spec (.of K)).fiberι s) ((Y ↘ Spec (.of K)).fiberToSpecResidueField s)
-        (Y ↘ Spec (.of K)) g := by
-    rintro _ rfl
-    exact IsPullback.of_hasPullback _ _
-  refine key _ ?_
-  rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField, ← Spec.map_comp,
-    Scheme.Spec.algebraMap_residueFieldIso_inv]
-  rfl
+  rw [he]
+  exact IsPullback.of_hasPullback _ _
 
 variable [CompactSpace Y] [QuasiSeparatedSpace Y] [N.IsQuasicoherent]
 
@@ -223,11 +214,9 @@ variable [CompactSpace Y] [QuasiSeparatedSpace Y] [N.IsQuasicoherent]
 theorem fiberCohomologyFinrank_eq_finrank_cohomology (n : ℕ) :
     fiberCohomologyFinrank N (Y ↘ Spec (.of K)) n s = Module.finrank K (Cohomology N n) := by
   let := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
-  let : Algebra K ((Spec (.of K)).residueField s) :=
-    ((Scheme.ΓSpecIso (.of K)).inv ≫ (Spec (.of K)).presheaf.germ ⊤ s trivial ≫
-      (Spec (.of K)).residue s).hom.toAlgebra
+  obtain ⟨_, -, he⟩ := Spec.exists_algebra_residueField s
   rw [fiberCohomologyFinrank_def]
-  exact finrank_cohomology_pullback_eq_of_isPullback (isPullback_fiberι_of_field s) N n
+  exact finrank_cohomology_pullback_eq_of_isPullback (isPullback_fiberι_of_field s he) N n
 
 /-- **Fibre cohomology over a field vanishes exactly when `Hⁿ(Y, N)` does.** For a
 quasi-compact quasi-separated scheme `Y` over a field `K`, the cohomology of `N` on the fibre of
@@ -236,10 +225,8 @@ theorem subsingleton_cohomology_fiber_iff_of_field (n : ℕ) :
     Subsingleton (Cohomology ((Scheme.Modules.pullback ((Y ↘ Spec (.of K)).fiberι s)).obj N) n) ↔
       Subsingleton (Cohomology N n) := by
   let := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
-  let : Algebra K ((Spec (.of K)).residueField s) :=
-    ((Scheme.ΓSpecIso (.of K)).inv ≫ (Spec (.of K)).presheaf.germ ⊤ s trivial ≫
-      (Spec (.of K)).residue s).hom.toAlgebra
-  exact subsingleton_cohomology_pullback_iff_of_isPullback (isPullback_fiberι_of_field s) N n
+  obtain ⟨_, -, he⟩ := Spec.exists_algebra_residueField s
+  exact subsingleton_cohomology_pullback_iff_of_isPullback (isPullback_fiberι_of_field s he) N n
 
 end Field
 

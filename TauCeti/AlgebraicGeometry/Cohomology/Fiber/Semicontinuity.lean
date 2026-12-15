@@ -8,27 +8,29 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
-public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.AlgebraicGeometry.Cover.Directed
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Loci
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Semicontinuity of fibre cohomology over a locally Noetherian base
 
-Let `f : X ⟶ S` be a proper flat morphism to a locally Noetherian scheme and `M` a coherent sheaf
-on `X` whose stalks are flat over the local rings of `X`, for instance a locally free sheaf of
-finite rank. Then `M` is flat over `S`, and for every `n` the function
-`s ↦ dim_{κ(s)} Hⁿ(X_s, M_s)` on `S` is upper semicontinuous
-(`AlgebraicGeometry.Scheme.Hom.upperSemicontinuous_fiberCohomologyFinrank`). If the cohomology
-of every fibre vanishes in degrees `≥ n`, the Euler characteristic
+Let `f : X ⟶ S` be a proper morphism to a locally Noetherian scheme and `M` a coherent sheaf on
+`X` that is flat over `S`: each stalk `M_x` is flat over the local ring `𝒪_{S, f x}`, acting
+through the stalk map of `f`. This holds for instance when `f` is flat and `M` is locally free of
+finite rank. Then for every `n` the function `s ↦ dim_{κ(s)} Hⁿ(X_s, M_s)` on `S` is upper
+semicontinuous (`AlgebraicGeometry.Scheme.Hom.upperSemicontinuous_fiberCohomologyFinrank`). If
+the cohomology of every fibre vanishes in degrees `≥ n`, the Euler characteristic
 `s ↦ χ(X_s, M_s) = ∑_{i < n} (-1)ⁱ dim_{κ(s)} Hⁱ(X_s, M_s)` is locally constant on `S`
 (`AlgebraicGeometry.Scheme.Hom.isLocallyConstant_eulerCharBelow_fiber`). Here
 `X_s = X ×_S Spec κ(s)` is the scheme-theoretic fibre `f.fiber s`.
@@ -37,13 +39,17 @@ Over an affine base these are the semicontinuity theorem
 `TauCeti.AlgebraicGeometry.upperSemicontinuous_finrank_cohomology_fiber` and its Euler
 characteristic companion `TauCeti.AlgebraicGeometry.isLocallyConstant_eulerCharBelow_fiber`.
 Both conclusions are local on `S`. Over an affine open `U ≅ Spec R` of `S`, the restriction of
-`f` to `f⁻¹ U` is a base change of `f`, so its fibres are those of `f` over the points of `U`
-(`CategoryTheory.IsPullback.fiberCohomologyFinrank_baseChange`); it is proper and flat over the
-Noetherian ring `R`, the restriction of `M` is flat over `R`
-(`AlgebraicGeometry.Scheme.Modules.flat_stalk_restrict`) and has finitely generated cohomology
-(`AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper`), and its fibres are the
-concrete fibres of the affine statements
+`f` to `f⁻¹ U` is a base change of `f`
+(`AlgebraicGeometry.IsAffineOpen.isPullback_morphismRestrict_isoSpec`), so its fibres are those of
+`f` over the points of `U` (`CategoryTheory.IsPullback.fiberCohomologyFinrank_baseChange`); it is
+proper over the Noetherian ring `R`. The restriction of `M` is flat over `R`, because `R ⟶ 𝒪_{S,s}`
+is a localization and the stalks of the restriction are those of `M`
+(`AlgebraicGeometry.Scheme.Modules.restrictStalkAddEquiv_stalkMap_smul`). It has finitely
+generated cohomology (`AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper`), and its
+fibres are the concrete fibres of the affine statements
 (`AlgebraicGeometry.Scheme.Modules.fiberCohomologyFinrank_eq_finrank_cohomology_pullback`).
+Semicontinuity then descends from the affine charts through
+`AlgebraicGeometry.Scheme.Hom.upperSemicontinuous_fiberCohomologyFinrank_iff_openCover`.
 
 ## Main results
 
@@ -71,6 +77,15 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
+/-- For a scheme `Y` over `Spec R` and a prime `q` of `R`, the projection to `Y` from the base
+change of `Y` to the residue field `κ(q)`: the concrete fibre of the affine semicontinuity
+theorems. -/
+private abbrev primeFiberι {R : Type u} [CommRing R] (Y : Scheme.{u}) [Y.Over (Spec (.of R))]
+    (q : PrimeSpectrum R) :
+    pullback (Y ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R q.asIdeal.ResidueField))) ⟶ Y :=
+  pullback.fst _ _
+
 variable {X S : Scheme.{u}} (f : X ⟶ S)
 
 section Chart
@@ -81,13 +96,81 @@ variable {U : S.Opens} (hU : IsAffineOpen U)
 private abbrev chart : (f ⁻¹ᵁ U).toScheme ⟶ Spec (.of Γ(S, U)) :=
   f ∣_ U ≫ hU.isoSpec.hom
 
-/-- The restriction of `f` over an affine open `U` is the base change of `f` along
-`Spec Γ(S, U) ≅ U ⊆ S`. -/
-private lemma isPullback_chart : IsPullback (f ⁻¹ᵁ U).ι (chart f hU) f hU.fromSpec := by
-  have H := (isPullback_morphismRestrict f U).flip.paste_vert
-    (IsPullback.of_vert_isIso (fst := U.ι) (snd := hU.isoSpec.hom) (f := 𝟙 S)
-      (g := hU.fromSpec) ⟨by simp [hU.isoSpec_hom_fromSpec]⟩)
-  rwa [Category.comp_id] at H
+/-- Through the chart of `f` over an affine open `U`, an element of `Γ(S, U)` maps to the local ring
+of `f⁻¹ U` at `y` as its germ at `f y`, pulled back along the stalk maps of `f` and of the
+inclusion `f⁻¹ U ⟶ X`. -/
+private lemma baseRingToStalk_chart (y : (f ⁻¹ᵁ U).toScheme) :
+    letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
+    Scheme.baseRingToStalk Γ(S, U) (f ⁻¹ᵁ U).toScheme y =
+      (S.presheaf.germ U (f ((f ⁻¹ᵁ U).ι y)) y.property ≫ f.stalkMap ((f ⁻¹ᵁ U).ι y) ≫
+        (f ⁻¹ᵁ U).ι.stalkMap y).hom := by
+  -- Both sides are germs at `y`: compare them through the restriction `f ∣_ U` and `U ⊆ S`.
+  have hU' (z : U.toScheme) (hz : U.ι z ∈ U) :
+      U.topIso.inv ≫ U.toScheme.presheaf.germ ⊤ z (TopologicalSpace.Opens.mem_top z) =
+        S.presheaf.germ U (U.ι z) hz ≫ U.ι.stalkMap z := by
+    refine Eq.trans ?_ (U.ι.germ_stalkMap U z hz).symm
+    rw [← U.toScheme.presheaf.germ_res (homOfLE (le_top : U.ι ⁻¹ᵁ U ≤ ⊤)) z hz,
+      ← Category.assoc]
+    congr 1
+    exact (S.presheaf.map_comp _ _).symm.trans (congrArg S.presheaf.map (Subsingleton.elim _ _))
+  have key : ∀ (g : (f ⁻¹ᵁ U).toScheme ⟶ S) (h : g y ∈ U), g = (f ⁻¹ᵁ U).ι ≫ f →
+      S.presheaf.germ U (g y) h ≫ g.stalkMap y =
+        S.presheaf.germ U (f ((f ⁻¹ᵁ U).ι y)) y.property ≫ f.stalkMap ((f ⁻¹ᵁ U).ι y) ≫
+          (f ⁻¹ᵁ U).ι.stalkMap y := by
+    rintro _ _ rfl
+    rw [Scheme.Hom.stalkMap_comp]
+    -- The points `((f ⁻¹ᵁ U).ι ≫ f) y` and `f ((f ⁻¹ᵁ U).ι y)` agree by definition.
+    rfl
+  have h : (f ∣_ U).appTop ≫
+      (f ⁻¹ᵁ U).toScheme.presheaf.germ ⊤ y (TopologicalSpace.Opens.mem_top y) =
+        U.toScheme.presheaf.germ ⊤ ((f ∣_ U) y) (TopologicalSpace.Opens.mem_top _) ≫
+          (f ∣_ U).stalkMap y :=
+    ((f ∣_ U).germ_stalkMap ⊤ y (TopologicalSpace.Opens.mem_top _)).symm
+  have hmor : (Scheme.ΓSpecIso (.of Γ(S, U))).inv ≫ (chart f hU).appTop ≫
+      (f ⁻¹ᵁ U).toScheme.presheaf.germ ⊤ y (TopologicalSpace.Opens.mem_top y) =
+        S.presheaf.germ U (f ((f ⁻¹ᵁ U).ι y)) y.property ≫ f.stalkMap ((f ⁻¹ᵁ U).ι y) ≫
+          (f ⁻¹ᵁ U).ι.stalkMap y := by
+    rw [Scheme.Hom.comp_appTop, hU.isoSpec_hom_appTop]
+    simp only [Category.assoc]
+    rw [show (Scheme.ΓSpecIso (.of Γ(S, U))).inv ≫ (Scheme.ΓSpecIso Γ(S, U)).hom ≫ _ = _ from
+        Iso.inv_hom_id_assoc _ _, h, reassoc_of% hU' _ ((f ∣_ U) y).property,
+      ← Scheme.Hom.stalkMap_comp]
+    exact key _ _ (morphismRestrict_ι f U)
+  -- The base-ring map is the pullback to global sections followed by the germ at `y`.
+  ext a
+  rw [Scheme.baseRingToStalk_apply, Scheme.Modules.baseRingToGlobalSections_apply]
+  exact ConcreteCategory.congr_hom hmor a
+
+/-- Over an affine open `U`, if the stalks of `M` are flat over the local rings of `S`, then the
+stalks of the restriction of `M` to `f⁻¹ U` are flat over `Γ(S, U)`. -/
+private lemma flat_stalk_chart (M : X.Modules)
+    (hM : ∀ x : X, letI := Module.compHom (M.presheaf.stalk x) (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
+    (y : (f ⁻¹ᵁ U).toScheme) :
+    letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
+    Module.Flat Γ(S, U) ((M.restrict (f ⁻¹ᵁ U).ι).presheaf.stalk y) := by
+  let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
+  let x := (f ⁻¹ᵁ U).ι y
+  let s : U := ⟨f x, y.property⟩
+  let _ : Module (S.presheaf.stalk s) (M.presheaf.stalk x) := Module.compHom _ (f.stalkMap x).hom
+  have := hM x
+  -- The localization `Γ(S, U) ⟶ 𝒪_{S, s}` is flat, so `M_x` is flat over `Γ(S, U)`.
+  let _ := S.presheaf.algebra_section_stalk s
+  have := hU.isLocalization_stalk s
+  have : Module.Flat Γ(S, U) (S.presheaf.stalk s) :=
+    IsLocalization.flat _ (hU.primeIdealOf s).asIdeal.primeCompl
+  let _ : Module Γ(S, U) (M.presheaf.stalk x) :=
+    Module.compHom _ (algebraMap Γ(S, U) (S.presheaf.stalk s))
+  have : IsScalarTower Γ(S, U) (S.presheaf.stalk s) (M.presheaf.stalk x) :=
+    IsScalarTower.of_compHom _ _ _
+  have : Module.Flat Γ(S, U) (M.presheaf.stalk x) := Module.Flat.trans _ (S.presheaf.stalk s) _
+  refine Module.Flat.of_linearEquiv
+    { Scheme.Modules.restrictStalkAddEquiv (f ⁻¹ᵁ U).ι M y with map_smul' := fun a m ↦ ?_ }
+  -- `a` acts on both stalks through the image of its germ in the local ring of `X` at `x`.
+  change Scheme.Modules.restrictStalkAddEquiv _ M y (Scheme.baseRingToStalk Γ(S, U) _ y a • m) =
+    f.stalkMap x (S.presheaf.germ U s s.property a) • Scheme.Modules.restrictStalkAddEquiv _ M y m
+  rw [baseRingToStalk_chart]
+  exact Scheme.Modules.restrictStalkAddEquiv_stalkMap_smul _ M y _ m
 
 variable [QuasiCompact f] [QuasiSeparated f] (M : X.Modules) [M.IsQuasicoherent]
 
@@ -98,7 +181,7 @@ private lemma fiberCohomologyFinrank_chart (n : ℕ) (q : Spec (.of Γ(S, U))) :
       Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q) := by
   rw [Scheme.Modules.fiberCohomologyFinrank_congr
     ((Scheme.Modules.restrictFunctorIsoPullback (f ⁻¹ᵁ U).ι).app M)]
-  exact (isPullback_chart f hU).fiberCohomologyFinrank_baseChange M n q
+  exact (hU.isPullback_morphismRestrict_isoSpec f).fiberCohomologyFinrank_baseChange M n q
 
 /-- The cohomology of the restriction of `M` over an affine open `U` on its fibres vanishes
 exactly where that of `M` vanishes on the fibres at the corresponding points of `U`. -/
@@ -112,7 +195,8 @@ private lemma subsingleton_cohomology_fiber_chart (n : ℕ) (q : Spec (.of Γ(S,
     ((Scheme.Modules.pullback ((chart f hU).fiberι q)).mapIso
       ((Scheme.Modules.restrictFunctorIsoPullback (f ⁻¹ᵁ U).ι).app M)) n
   rw [e.toEquiv.subsingleton_congr]
-  exact (isPullback_chart f hU).subsingleton_cohomology_fiber_baseChange_iff M n q
+  exact (hU.isPullback_morphismRestrict_isoSpec f).subsingleton_cohomology_fiber_baseChange_iff
+    M n q
 
 end Chart
 
@@ -127,8 +211,9 @@ private lemma eulerCharBelow_fiber_eq_sum (M : X.Modules) (n : ℕ) (s : S) :
 
 section Main
 
-variable [IsProper f] [Flat f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresentation]
-  (hM : ∀ x : X, Module.Flat (X.presheaf.stalk x) (M.presheaf.stalk x))
+variable [IsProper f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresentation]
+  (hM : ∀ x : X, letI := Module.compHom (M.presheaf.stalk x) (f.stalkMap x).hom
+    Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
 
 include hM in
 /-- Over an affine open `U` of `S`, the restriction of `M` to `f⁻¹ U`, a scheme over
@@ -141,23 +226,18 @@ private lemma chart_hypotheses {U : S.Opens} (hU : IsAffineOpen U) :
       (∀ y, Module.Flat Γ(S, U) ((M.restrict (f ⁻¹ᵁ U).ι).presheaf.stalk y)) ∧
       ∀ i, Module.Finite Γ(S, U) (Cohomology (M.restrict (f ⁻¹ᵁ U).ι) i) := by
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
-  have H := isPullback_chart f hU
   have : IsProper ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
-    MorphismProperty.of_isPullback H inferInstance
-  have : Flat ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
-    MorphismProperty.of_isPullback H inferInstance
+    MorphismProperty.of_isPullback (hU.isPullback_morphismRestrict_isoSpec f) inferInstance
   have : IsSeparated (terminal.from (f ⁻¹ᵁ U).toScheme) := by
     rw [← terminal.comp_from ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))]
     infer_instance
   have : (M.restrict (f ⁻¹ᵁ U).ι).IsFinitePresentation :=
     inferInstanceAs (M.restrict (f ⁻¹ᵁ U).ι).IsFinitePresentation
   have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  refine ⟨inferInstance, inferInstance,
+  exact ⟨inferInstance, inferInstance,
     QuasiCompact.compactSpace_of_compactSpace ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))),
-    inferInstance, fun y ↦ ?_, Scheme.Modules.finite_cohomology_of_isProper Γ(S, U) _⟩
-  have := hM ((f ⁻¹ᵁ U).ι y)
-  have := Scheme.Modules.flat_stalk_restrict (f ⁻¹ᵁ U).ι M y
-  exact (M.restrict (f ⁻¹ᵁ U).ι).flat_stalk_over_base Γ(S, U) y
+    inferInstance, flat_stalk_chart f hU M hM,
+    Scheme.Modules.finite_cohomology_of_isProper Γ(S, U) _⟩
 
 include hM in
 /-- Over an affine open `U` of `S`, the fibre cohomology finranks of `M` are upper semicontinuous
@@ -171,9 +251,8 @@ private lemma upperSemicontinuous_fiberCohomologyFinrank_fromSpec {U : S.Opens}
   have heq : (fun q : Spec (.of Γ(S, U)) ↦
       Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q)) =
       fun q : PrimeSpectrum Γ(S, U) ↦ Module.finrank q.asIdeal.ResidueField
-        (Cohomology ((Scheme.Modules.pullback (pullback.fst ((f ⁻¹ᵁ U).toScheme ↘
-          Spec (.of Γ(S, U))) (Spec.map (CommRingCat.ofHom
-            (algebraMap Γ(S, U) q.asIdeal.ResidueField))))).obj (M.restrict (f ⁻¹ᵁ U).ι)) n) := by
+        (Cohomology ((Scheme.Modules.pullback (primeFiberι (f ⁻¹ᵁ U).toScheme q)).obj
+          (M.restrict (f ⁻¹ᵁ U).ι)) n) := by
     funext q
     rw [← fiberCohomologyFinrank_chart f hU M n q]
     exact Scheme.Modules.fiberCohomologyFinrank_eq_finrank_cohomology_pullback _ q n
@@ -182,22 +261,27 @@ private lemma upperSemicontinuous_fiberCohomologyFinrank_fromSpec {U : S.Opens}
 
 include hM in
 /-- **The semicontinuity theorem over a locally Noetherian base.** Let `f : X ⟶ S` be a proper
-flat morphism to a locally Noetherian scheme and `M` a coherent sheaf on `X` with stalks flat over
-the local rings of `X`, such as a locally free sheaf of finite rank. Then for every `n`, the
-dimension `s ↦ dim_{κ(s)} Hⁿ(X_s, M_s)` of the cohomology of `M` on the fibres of `f` is an upper
-semicontinuous function on `S`. -/
+morphism to a locally Noetherian scheme and `M` a coherent sheaf on `X` that is flat over `S`, in
+that each stalk `M_x` is flat over `𝒪_{S, f x}`; for instance `f` flat and `M` locally free of
+finite rank. Then for every `n`, the dimension `s ↦ dim_{κ(s)} Hⁿ(X_s, M_s)` of the cohomology of
+`M` on the fibres of `f` is an upper semicontinuous function on `S`. -/
 theorem upperSemicontinuous_fiberCohomologyFinrank (n : ℕ) :
     UpperSemicontinuous (Scheme.Modules.fiberCohomologyFinrank M f n) := by
-  rw [upperSemicontinuous_iff_isOpen_preimage]
-  refine fun r ↦ isOpen_iff_forall_mem_open.mpr fun s hs ↦ ?_
-  -- Near `s`, compare with the affine open `U ≅ Spec Γ(S, U)` containing it.
-  obtain ⟨U, hU, hsU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top s)
-  obtain ⟨q, rfl⟩ : s ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
-  have ho := upperSemicontinuous_iff_isOpen_preimage.mp
-    (upperSemicontinuous_fiberCohomologyFinrank_fromSpec f M hM hU n) r
-  refine ⟨hU.fromSpec '' _, ?_, hU.fromSpec.isOpenEmbedding.isOpenMap _ ho, q, hs, rfl⟩
-  rintro _ ⟨q', hq', rfl⟩
-  exact hq'
+  refine (upperSemicontinuous_fiberCohomologyFinrank_iff_openCover f M S.directedAffineCover
+    n).mpr fun ⟨U, hU⟩ ↦ ?_
+  have hU : IsAffineOpen U := hU
+  -- Over the affine open `U ≅ Spec Γ(S, U)`, the base change of `f` has the fibres of `f`.
+  have h := (upperSemicontinuous_fiberCohomologyFinrank_fromSpec f M hM hU n).comp
+    hU.isoSpec.hom.continuous
+  have heq : (fun q ↦ Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q)) ∘
+      hU.isoSpec.hom = Scheme.Modules.fiberCohomologyFinrank
+        ((Scheme.Modules.pullback (pullback.fst f U.ι)).obj M) (pullback.snd f U.ι) n := by
+    funext s
+    have hs : hU.fromSpec (hU.isoSpec.hom s) = U.ι s := by
+      rw [← Scheme.Hom.comp_apply, hU.isoSpec_hom_fromSpec]
+    exact (congrArg (Scheme.Modules.fiberCohomologyFinrank M f n) hs).trans
+      ((IsPullback.of_hasPullback f U.ι).fiberCohomologyFinrank_baseChange M n s).symm
+  exact (congrArg UpperSemicontinuous heq).mp h
 
 include hM in
 /-- Over an affine open `U` of `S`, the Euler characteristic of the fibres of `M` is locally
@@ -212,19 +296,15 @@ private lemma isLocallyConstant_eulerCharBelow_fiber_fromSpec {U : S.Opens}
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
   obtain ⟨_, _, _, _, hN, hfin⟩ := chart_hypotheses f M hM hU
   have hn' (q : PrimeSpectrum Γ(S, U)) (m : ℕ) (hm : n ≤ m) :
-      Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst ((f ⁻¹ᵁ U).toScheme ↘
-          Spec (.of Γ(S, U))) (Spec.map (CommRingCat.ofHom
-            (algebraMap Γ(S, U) q.asIdeal.ResidueField))))).obj (M.restrict (f ⁻¹ᵁ U).ι)) m) :=
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (primeFiberι (f ⁻¹ᵁ U).toScheme q)).obj
+        (M.restrict (f ⁻¹ᵁ U).ι)) m) :=
     (Scheme.Modules.subsingleton_cohomology_fiber_iff_cohomology_pullback _ q m).mp
       ((subsingleton_cohomology_fiber_chart f hU M m q).mpr (hn _ m hm))
   have heq : (fun q : Spec (.of Γ(S, U)) ↦ ∑ i ∈ Finset.range n, (-1) ^ i *
       (Scheme.Modules.fiberCohomologyFinrank M f i (hU.fromSpec q) : ℤ)) =
-      fun q : PrimeSpectrum Γ(S, U) ↦ Scheme.Modules.eulerCharBelow q.asIdeal.ResidueField
-        (pullback ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
-          (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) q.asIdeal.ResidueField))))
-        ((Scheme.Modules.pullback (pullback.fst ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
-          (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) q.asIdeal.ResidueField))))).obj
-            (M.restrict (f ⁻¹ᵁ U).ι)) n := by
+      fun q : PrimeSpectrum Γ(S, U) ↦ Scheme.Modules.eulerCharBelow q.asIdeal.ResidueField _
+        ((Scheme.Modules.pullback (primeFiberι (f ⁻¹ᵁ U).toScheme q)).obj
+          (M.restrict (f ⁻¹ᵁ U).ι)) n := by
     funext q
     rw [Scheme.Modules.eulerCharBelow_def]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -236,11 +316,12 @@ private lemma isLocallyConstant_eulerCharBelow_fiber_fromSpec {U : S.Opens}
 
 include hM in
 /-- **Local constancy of the Euler characteristic over a locally Noetherian base.** Let
-`f : X ⟶ S` be a proper flat morphism to a locally Noetherian scheme and `M` a coherent sheaf on
-`X` with stalks flat over the local rings of `X`, such as a locally free sheaf of finite rank. If
-the cohomology of `M` on every fibre of `f` vanishes in degrees `≥ n`, then the Euler
-characteristic `s ↦ χ(X_s, M_s) = ∑_{i < n} (-1)ⁱ dim_{κ(s)} Hⁱ(X_s, M_s)` of the fibres is a
-locally constant function on `S`. -/
+`f : X ⟶ S` be a proper morphism to a locally Noetherian scheme and `M` a coherent sheaf on `X`
+that is flat over `S`, in that each stalk `M_x` is flat over `𝒪_{S, f x}`; for instance `f` flat
+and `M` locally free of finite rank. If the cohomology of `M` on every fibre of `f` vanishes in
+degrees `≥ n`, then the Euler characteristic
+`s ↦ χ(X_s, M_s) = ∑_{i < n} (-1)ⁱ dim_{κ(s)} Hⁱ(X_s, M_s)` of the fibres is a locally constant
+function on `S`. -/
 theorem isLocallyConstant_eulerCharBelow_fiber (n : ℕ)
     (hn : ∀ (s : S) (m : ℕ), n ≤ m →
       Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) m)) :

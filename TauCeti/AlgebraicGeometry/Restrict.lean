@@ -62,6 +62,9 @@ over the open lift along the same inclusion.
   restriction `f ⁻¹ᵁ U ⟶ U` of `f` has image the part of `T` over the range of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_morphismRestrict_homOfLE`: for opens `V ≤ U`, `f ∣_ V`
   is the pullback of `f ∣_ U` along the inclusion `V ⟶ U`.
+* `AlgebraicGeometry.IsAffineOpen.isPullback_morphismRestrict_isoSpec`: over an affine open `U`,
+  the restriction of `f` to `f ⁻¹ᵁ U`, as a morphism to `Spec Γ(Y, U)`, is the base change of `f`
+  along `Spec Γ(Y, U) ⟶ Y`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_pullback_fst_preimage`: the preimage of an open `U` of
   the source of `f` under `X ×_Y T ⟶ X` is the base change of `U` along `T ⟶ Y`.
 * `AlgebraicGeometry.Scheme.Hom.exists_dense_open_of_comp_iso`: a property respecting isomorphisms
@@ -226,6 +229,16 @@ theorem Scheme.Hom.isPullback_morphismRestrict_homOfLE {U V : Y.Opens} (hVU : V 
     (isPullback_morphismRestrict f U)).flip
   rw [Scheme.homOfLE_ι, Scheme.homOfLE_ι]
   exact isPullback_morphismRestrict f V
+
+/-- Over an affine open `U` of the target, the restriction of `f` to `f ⁻¹ᵁ U`, viewed as a
+morphism to `Spec Γ(Y, U)` through `hU.isoSpec`, is the base change of `f` along
+`hU.fromSpec : Spec Γ(Y, U) ⟶ Y`. -/
+theorem IsAffineOpen.isPullback_morphismRestrict_isoSpec {U : Y.Opens} (hU : IsAffineOpen U) :
+    IsPullback (f ⁻¹ᵁ U).ι (f ∣_ U ≫ hU.isoSpec.hom) f hU.fromSpec := by
+  have H := (isPullback_morphismRestrict f U).flip.paste_vert
+    (IsPullback.of_vert_isIso (fst := U.ι) (snd := hU.isoSpec.hom) (f := 𝟙 Y)
+      (g := hU.fromSpec) ⟨by simp [hU.isoSpec_hom_fromSpec]⟩)
+  rwa [Category.comp_id] at H
 
 /-- The preimage of an open `U` of `X` under the first projection `pr : X ×_Y T ⟶ X` is the base
 change of `U` along `t : T ⟶ Y`: the square with `pr ∣_ U`, the inclusion of `pr⁻¹(U)` followed by
