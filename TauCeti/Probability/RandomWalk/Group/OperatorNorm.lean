@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.RandomWalk.Group.SpectralRadius
+public import TauCeti.Probability.RandomWalk.Group.Basic
 public import TauCeti.Analysis.Normed.Lp.DiscreteConvolution
 import TauCeti.Analysis.Convex.Sequence.LogConvex
 import TauCeti.Topology.Algebra.InfiniteSum.Real
@@ -59,14 +59,6 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] {μ : G → ℝ}
 
-/-- A finitely supported real function is summable. -/
-private theorem summable_finsupp {α : Type*} (f : α →₀ ℝ) : Summable ⇑f :=
-  summable_of_ne_finset_zero fun _ ↦ Finsupp.notMem_support_iff.1
-
-/-- A nonzero finitely supported real function has positive `ℓ²` norm. -/
-private theorem l2Norm_finsupp_pos {α : Type*} {f : α →₀ ℝ} (hf : f ≠ 0) : 0 < l2Norm ⇑f :=
-  (l2Norm_pos_iff (summable_finsupp f).sq).2 (by simpa [← Finsupp.coe_zero] using hf)
-
 /-- For summable symmetric `μ`, `‖μ^{*n}‖₂ = √p_{2n}`. -/
 theorem l2Norm_convPow (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g) (n : ℕ) :
     l2Norm (convPow μ n) = √(returnProb μ (2 * n)) := by
@@ -78,7 +70,7 @@ private theorem sq_l2Norm_convPow_ringConvolution_le (hμ : Summable μ) (hs : �
     (f : G →₀ ℝ) (n : ℕ) :
     l2Norm (convPow μ (n + 1) ⋆ᵣ ⇑f) ^ 2 ≤
       l2Norm (convPow μ n ⋆ᵣ ⇑f) * l2Norm (convPow μ (n + 2) ⋆ᵣ ⇑f) := by
-  have hf : Summable ⇑f := summable_finsupp f
+  have hf : Summable ⇑f := summable_of_hasFiniteSupport f.hasFiniteSupport
   set u : ℕ → G → ℝ := fun k ↦ convPow μ k ⋆ᵣ ⇑f
   have hu (k : ℕ) : Summable fun x ↦ u k x ^ 2 :=
     summable_ringConvolution_sq (hμ.convPow k) hf.sq
@@ -102,7 +94,7 @@ private theorem l2Norm_ringConvolution_finsupp_le (h0 : ∀ g, 0 ≤ μ g) (hμ 
   classical
   rcases eq_or_ne f 0 with rfl | hf0
   · simp
-  have hf : Summable ⇑f := summable_finsupp f
+  have hf : Summable ⇑f := summable_of_hasFiniteSupport f.hasFiniteSupport
   set b : ℕ → ℝ := fun n ↦ l2Norm (convPow μ n ⋆ᵣ ⇑f)
   set C := ∑' x, |f x|
   have hb0 : b 0 = l2Norm ⇑f := by
