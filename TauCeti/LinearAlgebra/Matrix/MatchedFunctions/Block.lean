@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 import TauCeti.Data.Matrix.ColumnRowPartitioned
-import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
+import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.MulChar.Lemmas
@@ -64,7 +64,7 @@ theorem blockRowDatum_map (x : Matrix a (b ⊕ a) O) :
   (Matrix.map_injective O.subtype_injective).extend_apply _ _ x
 
 /-- The row block function vanishes off integral matrices. -/
-theorem blockRowDatum_eq_zero (x : Matrix a (b ⊕ a) A)
+theorem blockRowDatum_eq_zero_of_not_integral (x : Matrix a (b ⊕ a) A)
     (hx : ¬∃ x' : Matrix a (b ⊕ a) O, x'.map Subtype.val = x) : O.blockRowDatum χ f x = 0 :=
   Function.extend_apply' _ _ x hx
 
@@ -88,7 +88,7 @@ theorem blockColDatum_map (y : Matrix (b ⊕ a) b O) :
   (Matrix.map_injective O.subtype_injective).extend_apply _ _ y
 
 /-- The column block function vanishes off integral matrices. -/
-theorem blockColDatum_eq_zero (y : Matrix (b ⊕ a) b A)
+theorem blockColDatum_eq_zero_of_not_integral (y : Matrix (b ⊕ a) b A)
     (hy : ¬∃ y' : Matrix (b ⊕ a) b O, y'.map Subtype.val = y) : O.blockColDatum χ f y = 0 :=
   Function.extend_apply' _ _ y hy
 
@@ -136,7 +136,7 @@ the column block function `χ⁻¹ (det y₁) * f (-(y₂ * y₁⁻¹))` of any 
 theorem areMatrixPartners_blockData :
     O.AreMatrixPartners χ (O.blockRowDatum χ f) (O.blockColDatum χ f) := by
   refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, fun g ↦ ?_⟩
-  · obtain ⟨x, rfl⟩ := not_not.mp (mt (O.blockRowDatum_eq_zero χ f x) hx)
+  · obtain ⟨x, rfl⟩ := not_not.mp (mt (O.blockRowDatum_eq_zero_of_not_integral χ f x) hx)
     rw [blockRowDatum_map] at hx
     have hu : IsUnit (fromBlocks 1 0 x.toCols₁ x.toCols₂).det := by
       rw [det_fromBlocks_zero₁₂, det_one, one_mul]
@@ -144,7 +144,7 @@ theorem areMatrixPartners_blockData :
     refine ⟨(GeneralLinearGroup.mk'' _ hu)⁻¹, congrArg (Matrix.map · Subtype.val) ?_⟩
     rw [inv_inv, GeneralLinearGroup.val_mk'', ← fromRows_fromCols_eq_fromBlocks,
       toRows₂_fromRows, fromCols_toCols]
-  · obtain ⟨y, rfl⟩ := not_not.mp (mt (O.blockColDatum_eq_zero χ f y) hy)
+  · obtain ⟨y, rfl⟩ := not_not.mp (mt (O.blockColDatum_eq_zero_of_not_integral χ f y) hy)
     rw [blockColDatum_map] at hy
     have hu : IsUnit (fromBlocks y.toRows₁ 0 y.toRows₂ 1).det := by
       rw [det_fromBlocks_zero₁₂, det_one, mul_one]
