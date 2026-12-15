@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.Characterization
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Checks for Stein's characterization of the standard normal law
@@ -165,10 +166,10 @@ noncomputable def uniformLaw : Measure ℝ := ProbabilityTheory.cond volume (Icc
 private theorem integral_uniformLaw (g : ℝ → ℝ) :
     ∫ x, g x ∂uniformLaw = (2 * √3)⁻¹ * ∫ x in -√3..√3, g x := by
   have h3 : 0 ≤ √3 := sqrt_nonneg 3
-  rw [uniformLaw, ProbabilityTheory.cond, integral_smul_measure, Real.volume_Icc,
-    intervalIntegral.integral_of_le (by linarith), integral_Icc_eq_integral_Ioc,
-    ENNReal.toReal_inv, ENNReal.toReal_ofReal (by linarith), smul_eq_mul]
-  ring_nf
+  rw [uniformLaw, integral_cond_eq_setAverage, setAverage_eq,
+    Real.volume_real_Icc_of_le (by linarith), integral_Icc_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le (by linarith), smul_eq_mul]
+  ring
 
 /-- `∫_{-√3}^{√3} x f(x) dx = ∫_{-1}^{1} x² (1 - x²)² dx = 16/105`. -/
 private theorem integral_mul_steinTestFunction :
