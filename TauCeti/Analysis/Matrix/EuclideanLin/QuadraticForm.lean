@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.Analysis.InnerProductSpace.Coercive
 
 /-!
 # Quadratic forms of real matrices on Euclidean space
@@ -16,8 +17,10 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 of a real square matrix at a vector of Euclidean space (Mathlib's `Matrix.toQuadraticForm'` is the
 corresponding bundled `QuadraticForm` on coordinate vectors). This file provides its coordinate
 formula, its linearity in the matrix and homogeneity in the vector, continuity, measurability, and
-positivity properties. These formulas support centering identities
-for finite samples and Gaussian likelihood calculations.
+positivity properties, and the stretch bound `c ‖v‖ ≤ ‖A v‖` that a lower bound
+`c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)` on the quadratic form gives for any real square matrix, symmetric or
+not (`Matrix.mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec`). These formulas support
+centering identities for finite samples and Gaussian likelihood calculations.
 
 ## References
 
@@ -130,5 +133,15 @@ theorem PosDef.euclideanQuadForm_pos {A : Matrix d d ℝ} (hA : A.PosDef) {x : E
 theorem PosDef.euclideanQuadForm_eq_zero_iff {A : Matrix d d ℝ} (hA : A.PosDef)
     {x : EuclideanSpace ℝ d} : euclideanQuadForm A x = 0 ↔ x = 0 :=
   ⟨fun h ↦ by_contra fun hx ↦ (hA.euclideanQuadForm_pos hx).ne' h, by rintro rfl; simp⟩
+
+/-- A real square matrix whose quadratic form satisfies `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)` for every
+`ξ` stretches every vector of Euclidean space by at least `c`. No symmetry of `A` is assumed. -/
+theorem mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec {A : Matrix d d ℝ} {c : ℝ}
+    (h : ∀ ξ : d → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (v : EuclideanSpace ℝ d) :
+    c * ‖v‖ ≤ ‖A.toEuclideanLin v‖ := by
+  rw [← coe_toEuclideanCLM_eq_toEuclideanLin (𝕜 := ℝ), ContinuousLinearMap.coe_coe]
+  refine (toEuclideanCLM (𝕜 := ℝ) A).mul_norm_le_norm_apply_of_coercive (fun z ↦ ?_) v
+  simpa [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.norm_sq_eq, dotProduct, mul_comm,
+    ← pow_two] using h z.ofLp
 
 end Matrix

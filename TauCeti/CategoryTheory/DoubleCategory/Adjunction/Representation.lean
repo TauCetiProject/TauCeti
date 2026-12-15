@@ -388,10 +388,8 @@ def representedMatesDoubleIso :
     (fun {a b c d} {p q l r} ↦ leftAdjointDoubleCategory.mateCellEquiv B
       (p := p) (q := q) (l := l) (r := r))
     (fun _ ↦ rfl) (fun _ ↦ rfl)
-    (fun α β ↦ by
-      convert (matesDoubleIso B).hom.map_hComp α β using 1 <;> rfl)
-    (fun α β ↦ by
-      convert (matesDoubleIso B).hom.map_vComp α β using 1 <;> rfl)
+    (fun α β ↦ rightAdjointDoubleCategory.mates_map_hComp α β)
+    (fun α β ↦ rightAdjointDoubleCategory.mates_map_vComp α β)
     (by
       convert rightAdjointDoubleCategory.mates_preservesHorizontalRepresentation B using 1 <;> rfl)
     (by

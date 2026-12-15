@@ -144,6 +144,12 @@ theorem isOpen_preimage_val_intrinsicInterior :
   ext y
   simp only [mem_preimage, mem_intrinsicInterior, Subtype.coe_inj, exists_eq_right]
 
+/-- The intrinsic interior is a neighbourhood of each of its points within the affine span. -/
+theorem intrinsicInterior_mem_nhdsWithin_affineSpan {x : P} (hx : x ∈ intrinsicInterior 𝕜 s) :
+    intrinsicInterior 𝕜 s ∈ nhdsWithin x (affineSpan 𝕜 s) := by
+  rw [nhdsWithin_eq_map_subtypeVal (intrinsicInterior_subset_affineSpan hx), Filter.mem_map]
+  exact isOpen_preimage_val_intrinsicInterior.mem_nhds (Set.mem_preimage.2 hx)
+
 /-- The intrinsic interior of the whole space is the whole space. -/
 @[simp]
 theorem intrinsicInterior_univ : intrinsicInterior 𝕜 (univ : Set P) = univ := by
