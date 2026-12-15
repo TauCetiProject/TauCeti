@@ -187,7 +187,9 @@ def cofreeModAdjunction : Mod.forget (D := C) A ⊣ cofreeMod A :=
       homEquiv_naturality_left_symm := by
         intro M N Y f g
         -- In the inverse bijection we compose the underlying map with evaluation.
-        exact Category.assoc f.hom g.hom (cofreeModπ A Y)
+        refine (cofreeModHomEquiv_symm_apply A M Y (f ≫ g)).trans ?_
+        rw [Mod.comp_hom', Category.assoc]
+        exact congrArg (f.hom ≫ ·) (cofreeModHomEquiv_symm_apply A N Y g).symm
       homEquiv_naturality_right := by
         intro M Y Z f g
         exact (cofreeModLift_comp A M f g).symm }
@@ -211,11 +213,13 @@ lemma cofreeModAdjunction_counit_app (Y : C) :
     dsimp% (cofreeModAdjunction A).counit.app Y = cofreeModπ A Y := by
   rw [← Adjunction.homEquiv_symm_id, cofreeModAdjunction_homEquiv]
   -- Evaluating the underlying identity of the cofree module gives its projection.
-  exact Category.id_comp (cofreeModπ A Y)
+  refine (cofreeModHomEquiv_symm_apply A ((cofreeMod A).obj Y) Y (𝟙 _)).trans ?_
+  rw [Mod.id_hom', Category.id_comp]
 
 /-- Forgetting modules preserves left lifting against maps whose cofree maps lie over `T`. -/
 theorem llp_hom_of_cofreeMod {Q X : Mod C A} (q : Q ⟶ X) (T : MorphismProperty C)
     (hq : (T.inverseImage (Mod.forget A)).llp q) : (T.inverseImage (ihom A)).llp q.hom :=
+  -- The identity witness uses the definitional equality cofreeMod A ⋙ Mod.forget A = ihom A.
   (cofreeModAdjunction A).strictMap_llp_le_llp (P := T.inverseImage (Mod.forget A))
     (W := T.inverseImage (ihom A)) (fun _ _ _ hf ↦ hf) _ ⟨hq⟩
 
