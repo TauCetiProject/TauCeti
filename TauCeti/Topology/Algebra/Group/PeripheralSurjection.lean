@@ -34,16 +34,12 @@ variable {Γ Δ G : Type*} [Group Γ] [Group Δ] [Group G] [TopologicalSpace Γ]
 
 /-- Changing the marking preserves continuity since the target transformation is a fixed
 conjugation. -/
-theorem continuous_op_smul_iff [SeparatelyContinuousMul G] (g : Gᵐᵒᵖ)
-    (φ : PeripheralSurjection c G) : Continuous (g • φ).hom ↔ Continuous φ.hom := by
-  have h (a : Gᵐᵒᵖ) (ψ : PeripheralSurjection c G) (hψ : Continuous ψ.hom) :
-      Continuous (a • ψ).hom := by
-    rw [hom_op_smul, MonoidHom.conjAct_smul_def]
-    exact (IsTopologicalGroup.continuous_conj (unop a)⁻¹).comp hψ
-  exact ⟨fun hφ ↦ by simpa using h g⁻¹ (g • φ) hφ, h g φ⟩
+theorem continuous_op_smul_iff [ContinuousConstSMul (ConjAct G) G] (g : Gᵐᵒᵖ)
+    (φ : PeripheralSurjection c G) : Continuous (g • φ).hom ↔ Continuous φ.hom :=
+  continuous_const_smul_iff (f := φ.hom) (toConjAct (unop g)⁻¹)
 
 /-- The source and marking actions together preserve continuous surjections. -/
-theorem continuous_prod_smul_iff [SeparatelyContinuousMul G] (a : Γ × Gᵐᵒᵖ)
+theorem continuous_prod_smul_iff [ContinuousConstSMul (ConjAct G) G] (a : Γ × Gᵐᵒᵖ)
     (φ : PeripheralSurjection c G) : Continuous (a • φ).hom ↔ Continuous φ.hom := by
   rw [prod_smul, toConjAct_smul, continuous_op_smul_iff, continuous_op_smul_iff]
 

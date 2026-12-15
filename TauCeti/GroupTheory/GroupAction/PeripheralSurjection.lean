@@ -135,8 +135,15 @@ instance : MulAction (Γ × Gᵐᵒᵖ) (PeripheralSurjection c G) :=
   MulAction.compHom _ (toConjAct.toMonoidHom.prodMap (MonoidHom.id _))
 
 /-- The product action changes the marking and then the base path. -/
+@[simp]
 theorem prod_smul (a : Γ × Gᵐᵒᵖ) (φ : PeripheralSurjection c G) :
     a • φ = toConjAct a.1 • a.2 • φ := (rfl)
+
+/-- The joint action conjugates the source argument and then the resulting value. -/
+@[simp↓] -- Evaluate before simplifying the underlying homomorphism.
+theorem hom_prod_smul_apply (a : Γ × Gᵐᵒᵖ) (φ : PeripheralSurjection c G) (x : Γ) :
+    (a • φ).hom x = (unop a.2)⁻¹ * φ.hom (a.1⁻¹ * x * a.1) * unop a.2 := by
+  rw [prod_smul, hom_conjAct_smul_apply, hom_op_smul_apply, ofConjAct_toConjAct]
 
 /-- Moving the base path by `γ` changes the marking by `φ(γ)`. -/
 theorem toConjAct_smul (γ : Γ) (φ : PeripheralSurjection c G) :
@@ -243,6 +250,14 @@ theorem hom_pullback (ψ : PeripheralSurjection (p '' c) G) :
 @[simp↓]
 theorem hom_pullback_apply (ψ : PeripheralSurjection (p '' c) G) (γ : Γ) :
     (pullback p hp ψ).hom γ = ψ.hom (p γ) := (rfl)
+
+/-- Pullback intertwines the action of the source with the action of its quotient. -/
+@[simp]
+theorem pullback_toConjAct_smul (γ : Γ) (ψ : PeripheralSurjection (p '' c) G) :
+    pullback p hp (toConjAct (p γ) • ψ) = toConjAct γ • pullback p hp ψ := by
+  apply PeripheralSurjection.ext
+  ext x
+  simp
 
 /-- A marking on the quotient is determined by its pullback. -/
 theorem pullback_injective : Function.Injective (pullback (c := c) (G := G) p hp) :=
