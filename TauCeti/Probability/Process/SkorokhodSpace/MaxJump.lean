@@ -62,12 +62,8 @@ private theorem bddAbove_jumpSize (x : Cadlag E) (T : ℝ≥0) :
 theorem maxJump_le_iff {x : Cadlag E} {T : ℝ≥0} {a : ℝ} :
     x.maxJump T ≤ a ↔ ∀ t ≤ T, x.jumpSize t ≤ a := by
   rw [maxJump_def]
-  constructor
-  · intro h t ht
-    exact (le_ciSup_set (bddAbove_jumpSize x T) ht).trans h
-  · intro h
-    rw [ciSup_set_le_iff Set.nonempty_Iic (bddAbove_jumpSize x T)]
-    exact fun t ht ↦ h t (Set.mem_Iic.1 ht)
+  simpa only [Set.mem_Iic] using
+    ciSup_set_le_iff (a := a) Set.nonempty_Iic (bddAbove_jumpSize x T)
 
 /-- The largest jump exceeds `a` exactly when some jump up to the horizon does. -/
 theorem lt_maxJump_iff {x : Cadlag E} {T : ℝ≥0} {a : ℝ} :
@@ -133,19 +129,16 @@ two from Billingsley's Example 12.1. -/
 theorem dist_maxJump_le {x y : Cadlag E} {T : ℝ≥0} {C : ℝ}
     (h : ∀ s ≤ T, dist (x s) (y s) ≤ C) :
     dist (x.maxJump T) (y.maxJump T) ≤ 2 * C := by
-  have hC : 0 ≤ C := dist_nonneg.trans (h 0 bot_le)
   have hdist (t : ℝ≥0) (ht : t ≤ T) :
       dist (x.jumpSize t) (y.jumpSize t) ≤ 2 * C := by
     rw [jumpSize_eq_dist, jumpSize_eq_dist]
     exact (dist_dist_dist_le _ _ _ _).trans
       ((add_le_add (dist_leftLim_le h ht) (h t ht)).trans_eq (two_mul C).symm)
   rw [maxJump_def, maxJump_def, ← sSup_image', ← sSup_image', Real.dist_eq]
-  apply Real.abs_sSup_image_sub_sSup_image_le (mul_nonneg zero_le_two hC)
-  · intro u hu
-    exact sub_le_iff_le_add'.1 ((Real.sub_le_dist _ _).trans (hdist u hu))
-  · intro u hu
-    exact sub_le_iff_le_add'.1 ((Real.sub_le_dist _ _).trans
-      (by simpa only [dist_comm] using hdist u hu))
+  apply Real.abs_sSup_image_sub_sSup_image_le_of_abs_le
+    (mul_nonneg zero_le_two (dist_nonneg.trans (h 0 bot_le)))
+  intro u hu
+  simpa only [Real.dist_eq] using hdist u hu
 
 /-- The largest-jump function is right-continuous in its horizon. -/
 theorem isRightContinuous_maxJump (x : Cadlag E) : IsRightContinuous x.maxJump := by

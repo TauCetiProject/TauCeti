@@ -160,14 +160,10 @@ suprema. -/
 theorem dist_runningSup_le {x y : Cadlag ℝ} {t : ℝ≥0} {C : ℝ}
     (h : ∀ s ≤ t, dist (x s) (y s) ≤ C) :
     dist (x.runningSup t) (y.runningSup t) ≤ C := by
-  have hC : 0 ≤ C := dist_nonneg.trans (h 0 bot_le)
   rw [runningSup_apply, runningSup_apply, Real.dist_eq]
-  apply Real.abs_sSup_image_sub_sSup_image_le hC
-  · intro u hu
-    exact sub_le_iff_le_add'.1 ((Real.sub_le_dist _ _).trans (h u hu))
-  · intro u hu
-    exact sub_le_iff_le_add'.1 ((Real.sub_le_dist _ _).trans
-      (by simpa only [dist_comm] using h u hu))
+  apply Real.abs_sSup_image_sub_sSup_image_le_of_abs_le (dist_nonneg.trans (h 0 bot_le))
+  intro u hu
+  simpa only [Real.dist_eq] using h u hu
 
 /-- The path `x.runningSup`, considered in its time variable, is continuous at every continuity
 time of `x`. -/

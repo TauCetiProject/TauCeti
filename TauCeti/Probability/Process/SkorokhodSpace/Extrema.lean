@@ -89,7 +89,7 @@ private theorem inseparable_leftLim_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o 
       · exact isBot_iff_eq_bot.1 hbot
       · exact (not_covBy_of_denselyOrdered hb).elim
     subst t
-    have hc0 : c 0 = 0 := by simpa [bot_eq_zero'] using c.map_bot
+    have hc0 : c 0 = 0 := by simpa only [bot_eq_zero'] using c.map_bot
     rw [leftLim_eq_of_isBot isBot_zero, timeChange_apply, hc0,
       leftLim_eq_of_isBot isBot_zero]
   · apply tendsto_nhds_unique_inseparable
@@ -142,10 +142,7 @@ theorem continuous_runningSup : Continuous (runningSup : Cadlag ℝ → Cadlag �
     (tendsto_id : Tendsto (id : Cadlag ℝ → Cadlag ℝ) (𝓝 x) (𝓝 x))
   apply tendsto_iff_exists_logSlope.2
   refine ⟨clocks, hlog, fun T ↦ ?_⟩
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (hstate T)
-    (Eventually.of_forall fun _ ↦ bot_le)
-  apply Eventually.of_forall
-  intro y
+  refine tendsto_nhds_bot_mono' (hstate T) fun y ↦ ?_
   apply iSup₂_le
   intro t ht
   rw [← runningSup_timeChange_apply]
@@ -190,9 +187,8 @@ theorem continuousAt_maxJump_apply {E : Type*} [PseudoMetricSpace E]
     intro s hs
     have hsT : s ≤ t + 1 := hs.trans (Set.mem_Iic.1 hyT)
     have hd := (le_iSup₂_of_le s hsT le_rfl).trans_lt hyS
-    rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at hd
     rw [timeChange_apply]
-    exact hd.le
+    exact (edist_lt_ofReal.mp hd).le
   have hfirst := dist_maxJump_le hpoint
   rw [maxJump_timeChange] at hfirst
   calc dist (y.maxJump t) (x.maxJump t)
