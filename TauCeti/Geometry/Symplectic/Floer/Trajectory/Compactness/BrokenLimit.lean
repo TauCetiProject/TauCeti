@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -110,10 +111,8 @@ private theorem eventually_tendsto_of_tendstoLocallyUniformlyOn {w : ℕ → ℝ
       {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z})
     {l : Filter ℝ} (hl : ∀ a, ∀ᶠ s in l, s ≠ a) :
     ∀ᶠ s in l, Tendsto (fun n ↦ e (w n (s + σ n, 0))) atTop (𝓝 (e (v (s, 0)))) := by
-  filter_upwards [(Finset.eventually_all Z).2 fun z _ ↦ hl z.1] with s hs
-  have hmem : (s, (0 : ℝ)) ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} := fun hz ↦
-    hs _ (by simpa using hz) rfl
-  simpa [Prod.mk_add_mk] using h.tendsto_at hmem
+  simpa [Prod.mk_add_mk] using
+    eventually_tendsto_of_forall_fract_snd_notMem (fun _ hz ↦ h.tendsto_at hz) hl
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ F] in
 /-- The translate `w ↦ u(w + (c, 0))` of a smooth Floer cylinder `u` of period one in `t`, with

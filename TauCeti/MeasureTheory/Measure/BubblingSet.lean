@@ -550,19 +550,15 @@ theorem neg_mem_setOf_fract_snd_notMem {Z : Finset (ℝ × ℝ)} {y : ℝ × ℝ
     simp only [Prod.fst_neg, Prod.snd_neg, neg_neg, ht]⟩
 
 /-- If maps `wₙ` converge to `v` at every point off the translates `Z + (0, n)` of a finite set
-`Z`, then they converge to `v` at the points `(c s, 0)` for every `c ≠ 0` and every large `s`: far
-out along either end of the strip there are no translates of points of `Z`. -/
+`Z`, then eventually along any filter `l'` on `ℝ` that eventually avoids each point, such as `atTop`
+or `atBot`, they converge to `v` at `(s, 0)`. -/
 theorem eventually_tendsto_of_forall_fract_snd_notMem {X ι : Type*} [TopologicalSpace X]
     {l : Filter ι} {w : ι → ℝ × ℝ → X} {v : ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)}
     (h : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) l (𝓝 (v z)))
-    {c : ℝ} (hc : c ≠ 0) :
-    ∀ᶠ s in atTop, Tendsto (fun n ↦ w n (c * s, 0)) l (𝓝 (v (c * s, 0))) := by
-  obtain ⟨a, ha⟩ := exists_forall_lt_abs_fst_notMem Z
-  filter_upwards [eventually_gt_atTop (|a| / |c|)] with s hs
-  have hc' : 0 < |c| := abs_pos.2 hc
-  refine h _ (ha _ ((le_abs_self a).trans_lt ?_))
-  rw [abs_mul, abs_of_pos ((div_nonneg (abs_nonneg a) hc'.le).trans_lt hs)]
-  exact (div_lt_iff₀' hc').1 hs
+    {l' : Filter ℝ} (hl' : ∀ a, ∀ᶠ s in l', s ≠ a) :
+    ∀ᶠ s in l', Tendsto (fun n ↦ w n (s, 0)) l (𝓝 (v (s, 0))) := by
+  filter_upwards [(Finset.eventually_all Z).2 fun z _ ↦ hl' z.1] with s hs
+  exact h _ fun hz ↦ hs _ hz rfl
 
 /-- A band `ℝ × (a, a + 1)` with `a ∈ (-1, 0)`, and a translate `τ z = z + (0, n)` of every point
 `z` of a finite set `Z` in the strip `ℝ × [0, 1)` into it, such that the translates of `Z` in the

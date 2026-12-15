@@ -541,16 +541,16 @@ theorem exists_pos_forall_exists_strictMono_levels_and_levels_neg_continuationHo
     hneg (u := fun k ↦ u (φ₁ (φ₂ k))) (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _)
       (fun _ ↦ hint _) (fun _ ↦ hE _) hx₀ fun _ ↦ hux₀ _
   -- The chains start at the end orbits of the limit, which approximates the ends far out.
-  have hw (c : ℝ) (hc : c ≠ 0) := (eventually_tendsto_of_forall_fract_snd_notMem
-    (w := fun n ↦ u (φ₁ (φ₂ (φ₃ n))))
-    (fun z hz ↦ (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop) hc).mono fun _ hs ↦
-      (he.continuous.tendsto _).comp hs
+  have hw {l' : Filter ℝ} (hl' : ∀ a, ∀ᶠ s in l', s ≠ a) :=
+    (eventually_tendsto_of_forall_fract_snd_notMem (w := fun n ↦ u (φ₁ (φ₂ (φ₃ n))))
+      (fun z hz ↦ (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop) hl').mono fun _ hs ↦
+        (he.continuous.tendsto _).comp hs
   have hγ₁0 : γ₁ 0 = y₁ := hbase₁ hφ₃ (g := v)
-    ((hw 1 one_ne_zero).mono fun s hs ↦ by simpa only [one_mul, comp_def] using hs) hy₁
+    ((hw eventually_ne_atTop).mono fun s hs ↦ by simpa only [comp_def] using hs) hy₁
     ((he.continuous.tendsto _).comp (hpt₁ 0))
   have hγ₂0 : γ₂ 0 = fun t ↦ y₀ (-t) := hbase₂ strictMono_id (g := fun w ↦ v (-w))
-    ((hw (-1) (by norm_num)).mono fun s hs ↦ by
-      simpa only [Prod.neg_mk, neg_zero, neg_one_mul, id, comp_def] using hs)
+    ((tendsto_neg_atTop_atBot.eventually (hw eventually_ne_atBot)).mono fun s hs ↦ by
+      simpa only [Prod.neg_mk, neg_zero, id, comp_def] using hs)
     ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H₀).1 (by simpa using hy₀))
     (by simpa only [Prod.neg_mk, neg_zero, comp_def] using
       (he.continuous.tendsto _).comp ((hpt₀ 0).comp tendsto_neg_atTop_atBot))
