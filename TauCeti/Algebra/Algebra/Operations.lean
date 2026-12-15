@@ -12,7 +12,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Products and powers of submodules of an algebra
 
-Four facts about the powers of a submodule of an algebra, and how left multiplication by an element
+Facts about the powers of a submodule of an algebra, and how left multiplication by an element
 interacts with products of submodules.
 
 Once the powers of a submodule `M` repeat once, `M ^ (n + 1) = M ^ n`, they are constant from `n`
@@ -42,7 +42,8 @@ the computation of the cohomology of the twisting sheaves on the projective line
 
 The image of a submodule `P` under left multiplication by `c` is the product `span R {c} * P`
 (`Submodule.map_mulLeft_eq_span_singleton_mul`), so in a commutative algebra left multiplication by
-`c` commutes with products of submodules (`Submodule.mul_map_mulLeft`).
+`c` commutes with products of submodules (`Submodule.mul_map_mulLeft`). The spans of a unit and of
+its inverse are mutually inverse submodules.
 
 When `algebraMap R A` is injective, the submodule `1 = R · 1` of `A` is a copy of `R`
 (`Submodule.oneEquivOfInjective`), with basis the single vector `1`
@@ -61,6 +62,9 @@ When `algebraMap R A` is injective, the submodule `1 = R · 1` of `A` is a copy 
   by `c` maps `P` to `span R {c} * P`, and commutes with products of submodules.
 * `Submodule.oneEquivOfInjective`, `Submodule.basisOneOfInjective`: for injective `algebraMap`,
   the submodule `(1 : Submodule R A)` is isomorphic to `R`, with basis `1`.
+* `Submodule.span_singleton_mul_span_singleton_inv` and
+  `Submodule.span_singleton_inv_mul_span_singleton`: the spans of a unit `u` and of `u⁻¹` multiply
+  to `1` in either order.
 -/
 
 public section
@@ -152,6 +156,18 @@ noncomputable def basisOneOfInjective (ι : Type*) [Unique ι]
 theorem coe_basisOneOfInjective (ι : Type*) [Unique ι] (h : Function.Injective (algebraMap R A))
     (i : ι) : (basisOneOfInjective ι h i : A) = 1 := by
   simp [basisOneOfInjective]
+
+/-- The spans of a unit and of its inverse multiply to `1`. -/
+@[simp]
+theorem span_singleton_mul_span_singleton_inv (u : Aˣ) :
+    span R {(u : A)} * span R {((u⁻¹ : Aˣ) : A)} = 1 := by
+  rw [span_mul_span, Set.singleton_mul_singleton, Units.mul_inv, one_eq_span]
+
+/-- The spans of the inverse of a unit and of the unit multiply to `1`. -/
+@[simp]
+theorem span_singleton_inv_mul_span_singleton (u : Aˣ) :
+    span R {((u⁻¹ : Aˣ) : A)} * span R {(u : A)} = 1 := by
+  rw [span_mul_span, Set.singleton_mul_singleton, Units.inv_mul, one_eq_span]
 
 end Algebra
 

@@ -27,6 +27,10 @@ An open immersion out of an empty scheme has empty range
 Composing an open immersion with a further morphism gives an isomorphism exactly when the
 inclusion of its image gives an isomorphism with the same morphism
 (`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
+
+An open `W` of `X` maps to `Y` by an open immersion whenever it is covered by the preimages of
+opens of `Y` over which `g : X ⟶ Y` restricts to an open immersion
+(`AlgebraicGeometry.Scheme.Hom.isOpenImmersion_ι_comp_of_le_iSup`).
 -/
 
 public section
@@ -84,5 +88,20 @@ when composing with the open immersion does. -/
 theorem Hom.isIso_opensRange_ι_comp_iff {U X S : Scheme.{u}} (s : U ⟶ X)
     [IsOpenImmersion s] (f : X ⟶ S) : IsIso (s.opensRange.ι ≫ f) ↔ IsIso (s ≫ f) := by
   rw [← s.isoOpensRange_inv_comp, Category.assoc, isIso_comp_left_iff]
+
+/-- If an open `W` of `X` is covered by the preimages of opens `U k` of `Y` over which
+`g : X ⟶ Y` restricts to an open immersion, then `W → X → Y` is an open immersion. -/
+theorem Hom.isOpenImmersion_ι_comp_of_le_iSup {X Y : Scheme.{u}} (g : X ⟶ Y) {ι : Type*}
+    (U : ι → Y.Opens) (W : X.Opens) (hW : W ≤ ⨆ k, g ⁻¹ᵁ U k)
+    (h : ∀ k, IsOpenImmersion (g ∣_ U k)) :
+    IsOpenImmersion (W.ι ≫ g) := by
+  apply IsZariskiLocalAtTarget.of_range_subset_iSup (P := @IsOpenImmersion) U
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.mp (hW x.property)
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨k, hk⟩
+  · intro k
+    have := h k
+    have : IsOpenImmersion ((W.ι ∣_ (g ⁻¹ᵁ U k)) ≫ (g ∣_ U k)) := inferInstance
+    exact morphismRestrict_comp W.ι g (U k) ▸ this
 
 end AlgebraicGeometry.Scheme

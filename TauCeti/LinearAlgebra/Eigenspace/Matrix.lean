@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
@@ -42,6 +46,8 @@ integral over `A`.
 
 * `Matrix.mem_spectrum_iff_exists_mulVec_eq_smul`: `μ ∈ spectrum K A` if and only if
   `A *ᵥ v = μ • v` for some nonzero vector `v`.
+* `Matrix.exists_common_eigenvector`: a nonzero eigenspace invariant under a second matrix
+  contains a common eigenvector over an algebraically closed field.
 * `Matrix.diag_mem_spectrum_of_forall_ne_eq_zero`: a diagonal entry whose column vanishes off the
   diagonal lies in the spectrum.
 * `Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul`,
@@ -50,6 +56,8 @@ integral over `A`.
   `v ᵥ* A = μ • v`, for some nonzero vector `v`.
 * `Matrix.dotProduct_ne_zero_of_rootMultiplicity_eq_one`: if `μ` is a simple eigenvalue of `A`,
   `A *ᵥ x = μ • x` and `w ᵥ* A = μ • w` with `x` and `w` nonzero, then `w ⬝ᵥ x ≠ 0`.
+* `Matrix.eventually_isUnit_det_smul_one_sub`: the pencil `s • 1 - A` is invertible outside
+  a finite set of scalars.
 * `Matrix.algebraMap_mem_spectrum_map_iff`: `r` lies in the spectrum of `A` over `K` exactly when
   its image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`.
 * `Matrix.finrank_eigenspace_toLin'_eq_zero`: if `A - μ • 1` is invertible, the eigenspace of `A`
@@ -84,6 +92,27 @@ theorem mem_spectrum_iff_exists_mulVec_eq_smul {A : Matrix n n K} {μ : K} :
   rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum,
     Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
   simp only [Module.End.mem_eigenspace_iff, mulVecLin_apply, and_comm]
+
+/-- Over an algebraically closed field, if `P` preserves the eigenspace of `D` at an eigenvalue
+`μ`, then that eigenspace contains an eigenvector of `P`. -/
+theorem exists_common_eigenvector [IsAlgClosed K] {D P : Matrix n n K} {μ : K}
+    (hμ : μ ∈ spectrum K D)
+    (h : ∀ w, D *ᵥ w = μ • w → D *ᵥ (P *ᵥ w) = μ • (P *ᵥ w)) :
+    ∃ w : n → K, w ≠ 0 ∧ D *ᵥ w = μ • w ∧ ∃ c : K, P *ᵥ w = c • w := by
+  let W := Module.End.eigenspace D.mulVecLin μ
+  have he (w : n → K) : w ∈ W ↔ D *ᵥ w = μ • w := by
+    simp only [W, Module.End.mem_eigenspace_iff, mulVecLin_apply]
+  have : Nontrivial W := by
+    rw [Submodule.nontrivial_iff_ne_bot]
+    rwa [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum,
+      Module.End.hasEigenvalue_iff] at hμ
+  -- The restriction of P acts on a nonzero finite-dimensional space.
+  let L : Module.End K W :=
+    P.mulVecLin.restrict fun w hw => (he _).mpr (h w ((he w).mp hw))
+  obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue L
+  obtain ⟨w, hw⟩ := hc.exists_hasEigenvector
+  exact ⟨w, fun ew => hw.2 (Subtype.ext ew), (he w).mp w.property, c,
+    congrArg Subtype.val hw.apply_eq_smul⟩
 
 /-- If column `i` of a square matrix `A` over a nontrivial commutative ring vanishes off the
 diagonal, the diagonal entry `A i i` lies in the spectrum of `A`: `A i i • 1 - A` sends the `i`-th
@@ -128,6 +157,14 @@ theorem isRoot_charpoly_iff_exists_vecMul_eq_smul {A : Matrix n n R} {μ : R} :
   simp only [mulVec_transpose]
 
 end IsDomain
+
+/-- Over a field only finitely many shifts of a square matrix are singular. -/
+theorem eventually_isUnit_det_smul_one_sub (A : Matrix n n K) :
+    ∀ᶠ s : K in Filter.cofinite, IsUnit (s • (1 : Matrix n n K) - A).det := by
+  filter_upwards [A.finite_spectrum.compl_mem_cofinite] with s hs
+  have h : s ∉ spectrum K A := hs
+  rw [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one] at h
+  exact (isUnit_iff_isUnit_det _).mp h
 
 /-- **Left and right eigenvectors of a simple eigenvalue are not orthogonal.** If `μ` is a simple
 eigenvalue of a square matrix `A` over a field, a root of multiplicity one of its characteristic
