@@ -22,6 +22,9 @@ orientations of the endpoints.
 
 ## Main results
 
+* `TauCeti.BoxIntegral.HenstockIntervalIntegrable.integrableOn_Icc_of_ae_nonneg`: for `a ≤ b`, an
+  almost everywhere nonnegative Henstock–Kurzweil integrable function on `[a, b]` is Lebesgue
+  integrable there;
 * `TauCeti.BoxIntegral.HenstockIntervalIntegrable.integrableOn_of_ae_le`: a Henstock–Kurzweil
   integrable function bounded below almost everywhere by a Lebesgue integrable function is
   Lebesgue integrable;
@@ -55,10 +58,9 @@ namespace TauCeti.BoxIntegral
 
 variable {f g : ℝ → ℝ} {a b : ℝ}
 
-/-- An almost everywhere nonnegative Henstock–Kurzweil integrable function on `[a, b]` is
-Lebesgue integrable there: its primitive is monotone, and its derivative is the function almost
-everywhere. -/
-private theorem integrableOn_Icc_of_ae_nonneg (hab : a ≤ b)
+/-- An almost everywhere nonnegative Henstock–Kurzweil integrable function on `[a, b]`,
+`a ≤ b`, is Lebesgue integrable there. -/
+theorem HenstockIntervalIntegrable.integrableOn_Icc_of_ae_nonneg (hab : a ≤ b)
     (hf : HenstockIntervalIntegrable f a b) (h0 : ∀ᵐ x, x ∈ Icc a b → 0 ≤ f x) :
     IntegrableOn f (Icc a b) := by
   obtain ⟨F, hF⟩ := hf.exists_primitive
@@ -87,7 +89,7 @@ theorem HenstockIntervalIntegrable.integrableOn_of_ae_le (hf : HenstockIntervalI
     exact this hf.symm hg hgf (le_of_not_ge hab)
   have hgH := hg.intervalIntegrable.hasHenstockIntervalIntegral.henstockIntervalIntegrable
   rw [uIcc_of_le hab] at hg hgf ⊢
-  have h := integrableOn_Icc_of_ae_nonneg hab (hf.sub hgH)
+  have h := (hf.sub hgH).integrableOn_Icc_of_ae_nonneg hab
     (hgf.mono fun x h hx ↦ sub_nonneg.2 (h hx))
   exact (h.add hg).congr_fun (fun x _ ↦ sub_add_cancel (f x) (g x)) measurableSet_Icc
 
