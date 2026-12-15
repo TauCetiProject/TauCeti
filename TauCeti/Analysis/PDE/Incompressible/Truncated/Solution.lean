@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Analysis.ODE.Gronwall.Power
 import TauCeti.Analysis.ODE.Nonautonomous
 import TauCeti.Analysis.ODE.ScalarComparison
+import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation.BandLimited
 import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation.Complexification
 
 /-!
@@ -42,8 +43,9 @@ comparison.
 
 * `BesselPotentialSpace.truncatedSolenoidalRealProjectionCLM N s`: the projection `S_N = P_N ℙ R`
   onto the band-limited real solenoidal fields.
-* `BesselPotentialSpace.norm_inclusionLp_sub_truncatedSolenoidalRealProjectionCLM_le`: the `L²`
-  distance of `S_N u` and `S_{N'} u`, `0 ≤ N ≤ N'`, is at most `(1 + N²) ^ (-s / 2) ‖u‖_{Hˢ}`.
+* `BesselPotentialSpace.norm_inclusion_sub_truncatedSolenoidalRealProjectionCLM_le`: for `r ≤ s`,
+  the `Hʳ` distance of `S_N u` and `S_{N'} u`, `0 ≤ N ≤ N'`, is at most
+  `(1 + N²) ^ ((r - s) / 2) ‖u‖_{Hˢ}`.
 * `TauCeti.truncatedNavierStokesField hs ν N u`: the right-hand side
   `-P_N ℙ ((u · ∇) P_N u) + ν Δ_N u`.
 * `TauCeti.IsTruncatedNavierStokesSolution hs ν N T u`: `u` is a band-limited real solenoidal
@@ -132,6 +134,19 @@ theorem truncatedSolenoidalRealProjectionCLM_eq_self_iff {N : ℝ} {u : H^{s}(E,
       ← lerayProjectionCLM_complexRealPartCLM, complexRealPartCLM_complexRealPartCLM]
   · rw [truncatedSolenoidalRealProjectionCLM_apply, complexRealPartCLM_eq_self_iff.2 hc, hP, hN]
 
+/-- On real solenoidal fields the projection `S_N` is the truncation `P_N`. -/
+theorem truncatedSolenoidalRealProjectionCLM_eq_truncationCLM {N : ℝ} {u : H^{s}(E, E_ℂ)}
+    (hP : lerayProjectionCLM s u = u) (hc : complexConjCLM E s u = u) :
+    truncatedSolenoidalRealProjectionCLM N s u = truncationCLM N s s u := by
+  rw [truncatedSolenoidalRealProjectionCLM_apply, complexRealPartCLM_eq_self_iff.2 hc, hP]
+
+/-- A band-limited real solenoidal field at level `M` is one at every level `N ≥ M`. -/
+theorem truncatedSolenoidalRealProjectionCLM_eq_of_le {M N : ℝ} (h : M ≤ N)
+    {u : H^{s}(E, E_ℂ)} (hu : truncatedSolenoidalRealProjectionCLM M s u = u) :
+    truncatedSolenoidalRealProjectionCLM N s u = u := by
+  obtain ⟨hM, hP, hc⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 hu
+  exact truncatedSolenoidalRealProjectionCLM_eq_self_iff.2 ⟨truncationCLM_eq_of_le h hM, hP, hc⟩
+
 /-- For `s, r > d / 2`, the lift `P_N u ∈ Hʳ` of a band-limited real solenoidal field `u ∈ Hˢ`
 has the real continuous representative of `u`. -/
 theorem toZeroAtInfty_truncationCLM_of_truncatedSolenoidalRealProjectionCLM_eq
@@ -160,20 +175,17 @@ theorem norm_truncatedSolenoidalRealProjectionCLM_apply_le (N : ℝ) (u : H^{s}(
   exact (norm_truncationCLM_apply_le_of_le le_rfl N _).trans
     ((norm_lerayProjectionCLM_apply_le _).trans (norm_complexRealPartCLM_apply_le u))
 
-/-- The projections `S_N u` of `u ∈ Hˢ`, `0 ≤ s`, are `L²`-close: for `0 ≤ N ≤ N'`,
-`‖S_{N'} u - S_N u‖₂ ≤ (1 + N²) ^ (-s / 2) ‖u‖_{Hˢ}`. -/
-theorem norm_inclusionLp_sub_truncatedSolenoidalRealProjectionCLM_le (h0 : 0 ≤ s)
+/-- The projections `S_N u` of `u ∈ Hˢ` are close in lower norms: for `r ≤ s` and `0 ≤ N ≤ N'`,
+`‖S_{N'} u - S_N u‖_{Hʳ} ≤ (1 + N²) ^ ((r - s) / 2) ‖u‖_{Hˢ}`. -/
+theorem norm_inclusion_sub_truncatedSolenoidalRealProjectionCLM_le {r : ℝ} (hrs : r ≤ s)
     {N N' : ℝ} (hN : 0 ≤ N) (hNN' : N ≤ N') (u : H^{s}(E, E_ℂ)) :
-    ‖inclusionLp (p := 2) h0 (truncatedSolenoidalRealProjectionCLM N' s u -
-      truncatedSolenoidalRealProjectionCLM N s u)‖ ≤ (1 + N ^ 2) ^ (-s / 2) * ‖u‖ := by
-  have h : truncatedSolenoidalRealProjectionCLM N s u =
-      truncationCLM N s s (truncatedSolenoidalRealProjectionCLM N' s u) := by
-    rw [truncatedSolenoidalRealProjectionCLM_apply, truncatedSolenoidalRealProjectionCLM_apply,
-      truncationCLM_truncationCLM_of_ge hNN']
-  rw [h]
-  exact (norm_inclusionLp_sub_truncationCLM_le h0 hN _).trans
-    (mul_le_mul_of_nonneg_left (norm_truncatedSolenoidalRealProjectionCLM_apply_le N' u)
-      (by positivity))
+    ‖inclusion hrs (truncatedSolenoidalRealProjectionCLM N' s u -
+      truncatedSolenoidalRealProjectionCLM N s u)‖ ≤ (1 + N ^ 2) ^ ((r - s) / 2) * ‖u‖ := by
+  rw [truncatedSolenoidalRealProjectionCLM_apply, truncatedSolenoidalRealProjectionCLM_apply,
+    map_sub, inclusion_truncationCLM, inclusion_truncationCLM]
+  exact (norm_truncationCLM_sub_truncationCLM_le hrs hN hNN' _).trans
+    (mul_le_mul_of_nonneg_left ((norm_lerayProjectionCLM_apply_le _).trans
+      (norm_complexRealPartCLM_apply_le u)) (by positivity))
 
 /-- The truncated Laplacian commutes with `S_N`. -/
 theorem laplacianTruncationCLM_truncatedSolenoidalRealProjectionCLM (N M : ℝ) (u : H^{s}(E, E_ℂ)) :

@@ -244,13 +244,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 theorem inner_toLp_toLp {s : ℝ} (f g : H^{s}(E, F)) : inner ℂ f.toLp g.toLp = inner ℂ f g :=
   rfl
 
-/-- For `0 ≤ s` and `0 ≤ t`, the `L²` inner product of `f ∈ H^s(E, F)` and `g ∈ H^t(E, F)` is the
-inner product of their inclusions in `H^0(E, F)`. -/
-theorem inner_inclusionLp_inclusionLp {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (f : H^{s}(E, F))
-    (g : H^{t}(E, F)) :
-    inner ℂ (inclusionLp hs f) (inclusionLp ht g) = inner ℂ (inclusion hs f) (inclusion ht g) := by
-  rw [← toLp_inclusion, ← toLp_inclusion, inner_toLp_toLp]
-
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
 
 /-- The density pairing with `w ∈ H^{-s,q}(E, F⋆)` is the Bochner integral pairing of the `L^q`

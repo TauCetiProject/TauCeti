@@ -13,7 +13,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.PDE.Incompressible.EnergyEstimate
 
 /-!
-# The energy estimate for band-limited fields in `Hˢ`
+# The energy and commutator estimates for band-limited fields in `Hˢ`
 
 Velocity fields `u : E → E` are handled in the Hilbert Bessel-potential spaces `Hˢ(E; E_ℂ)` of
 their complexifications, `E_ℂ = WithLp 2 (Complexification E)`, and `(u · ∇) v` is the convective
@@ -21,10 +21,11 @@ term `BesselPotentialSpace.convectiveCLM`. For a real band-limited field `u ∈ 
 with continuous representative `U` that is divergence-free and has `‖∇U‖ ≤ K`, the lift
 `P_N u ∈ H^{s+1}` of `u` and the Kato–Ponce commutator estimate give
 `|Re ⟪(u · ∇) P_N u, u⟫_{Hˢ}| ≤ C K ‖u‖²_{Hˢ}` with `C` independent of `N`
-(`BesselPotentialSpace.exists_abs_re_inner_convectiveCLM_le`). In `L²`, for `s > d / 2`,
-`t ≥ 0`, `N ≥ 0` and `u, w ∈ Hˢ`, the frequencies `‖ξ‖ > N` of `v ∈ Hᵗ` pair with `(u · ∇) P_N w`
-at most as `C (1 + N²)^{(1-t)/2} ‖u‖_{Hˢ} ‖w‖_{Hˢ} ‖v‖_{Hᵗ}`
-(`BesselPotentialSpace.abs_re_inner_inclusionLp_sub_truncationCLM_convectiveCLM_le`).
+(`BesselPotentialSpace.exists_abs_re_inner_convectiveCLM_le`).
+
+For two fields, a real solenoidal `u ∈ Hˢ` and a real `w ∈ Hˢ` band-limited at level `N`, the
+commutator estimate gives `|Re ⟪(u · ∇) P_N w, w⟫_{Hˢ}| ≤ C ‖u‖ ‖w‖²` with `C` independent of `N`
+(`BesselPotentialSpace.exists_abs_re_inner_convectiveCLM_truncationCLM_le`).
 
 ## References
 
@@ -46,7 +47,7 @@ namespace BesselPotentialSpace
 open TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {s t : ℝ}
+  [MeasurableSpace E] [BorelSpace E] {s : ℝ}
 
 local notation "E_ℂ" => WithLp 2 (Complexification E)
 
@@ -99,35 +100,77 @@ theorem exists_abs_re_inner_convectiveCLM_le (hs : (finrank ℝ E : ℝ) + 2 < 2
   rw [hB, ← Real.coe_toNNReal K hK0]
   exact hbound
 
-/-- **The `L²` pairing of a tail with the convective term.** For `s > d / 2`, `0 ≤ t`, `0 ≤ N`,
-`u, w ∈ Hˢ` and `v ∈ Hᵗ`,
-`|Re ⟪v - P_N v, (u · ∇) P_N w⟫₂| ≤ ‖B‖ ⟨N⟩^{1-t} ‖u‖_{Hˢ} ‖w‖_{Hˢ} ‖v‖_{Hᵗ}`, where
-`⟨N⟩ = (1 + N²)^{1/2}` and `B` is the convective term: `‖v - P_N v‖₂ ≤ ⟨N⟩^{-t} ‖v‖_{Hᵗ}` and
-`‖P_N w‖_{H^{s+1}} ≤ ⟨N⟩ ‖w‖_{Hˢ}`. -/
-theorem abs_re_inner_inclusionLp_sub_truncationCLM_convectiveCLM_le
-    (hs : (finrank ℝ E : ℝ) < 2 * s) (ht : 0 ≤ t) {N : ℝ} (hN : 0 ≤ N) (u w : H^{s}(E, E_ℂ))
-    (v : H^{t}(E, E_ℂ)) :
-    |(⟪inclusionLp (p := 2) ht (v - truncationCLM N t t v),
-      inclusionLp (nonneg_of_finrank_lt_two_mul hs)
-        (convectiveCLM hs u (truncationCLM N (s + 1) s w))⟫_ℂ).re| ≤
-      ‖convectiveCLM (E := E) hs‖ * ((1 + N ^ 2) ^ ((1 - t) / 2) * ‖u‖ * ‖w‖ * ‖v‖) := by
-  have h0 := nonneg_of_finrank_lt_two_mul hs
-  set B := convectiveCLM (E := E) hs
-  have h₁ := norm_inclusionLp_sub_truncationCLM_le ht hN v
-  have h₂ : ‖inclusionLp (p := 2) h0 (B u (truncationCLM N (s + 1) s w))‖ ≤
-      ‖B‖ * ‖u‖ * ((1 + N ^ 2) ^ ((1 : ℝ) / 2) * ‖w‖) := by
-    refine (norm_inclusionLp_apply_le h0 _).trans ((B.le_opNorm₂ _ _).trans ?_)
-    gcongr
-    simpa only [add_sub_cancel_left] using
-      norm_truncationCLM_apply_le (r := s + 1) (by linarith) N w
-  have hρ : (1 + N ^ 2) ^ (-t / 2) * (1 + N ^ 2) ^ ((1 : ℝ) / 2) =
-      (1 + N ^ 2) ^ ((1 - t) / 2) := by
-    rw [← Real.rpow_add (by positivity), ← add_div, neg_add_eq_sub]
-  refine (Complex.abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
-  calc _ ≤ (1 + N ^ 2) ^ (-t / 2) * ‖v‖ * (‖B‖ * ‖u‖ * ((1 + N ^ 2) ^ ((1 : ℝ) / 2) * ‖w‖)) := by
-        gcongr
-    _ = ‖B‖ * ((1 + N ^ 2) ^ (-t / 2) * (1 + N ^ 2) ^ ((1 : ℝ) / 2) * ‖u‖ * ‖w‖ * ‖v‖) := by
-        ring
-    _ = _ := by rw [hρ]
+/-! ### The convective term of two fields -/
+
+/-- The complexified derivative `∇V · U` of bounded fields is essentially bounded. -/
+private theorem memLp_top_fderiv_apply {U V : E → E} (hUc : Continuous U) (hVc : ContDiff ℝ 1 V)
+    {A B : ℝ} (hA : ∀ x, ‖U x‖ ≤ A) (hB : ∀ x, ‖fderiv ℝ V x‖ ≤ B) (hB0 : 0 ≤ B) :
+    MemLp (fun x ↦ (complexificationOfRealₗᵢ E).toContinuousLinearMap (fderiv ℝ V x (U x))) ∞
+      volume := by
+  refine memLp_top_of_bound (((complexificationOfRealₗᵢ E).toContinuousLinearMap.continuous.comp
+    ((hVc.continuous_fderiv one_ne_zero).clm_apply hUc)).aestronglyMeasurable) (B * A)
+    (.of_forall fun x ↦ ?_)
+  refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+  refine (mul_le_of_le_one_left (norm_nonneg _)
+    (complexificationOfRealₗᵢ E).norm_toContinuousLinearMap_le).trans ?_
+  exact ((fderiv ℝ V x).le_opNorm _).trans (mul_le_mul (hB x) (hA x) (norm_nonneg _) hB0)
+
+/-- **The commutator estimate.** Let `s > d / 2 + 1`. There is `C` such that
+`|Re ⟪(u · ∇) P_N w, w⟫_{Hˢ}| ≤ C ‖u‖ ‖w‖²` for every `N`, every real solenoidal `u ∈ Hˢ` and
+every real `w ∈ Hˢ` band-limited at level `N`. -/
+theorem exists_abs_re_inner_convectiveCLM_truncationCLM_le
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
+    ∃ C, 0 ≤ C ∧ ∀ {N : ℝ} {u w : H^{s}(E, E_ℂ)}, lerayProjectionCLM s u = u →
+      complexConjCLM E s u = u → truncationCLM N s s w = w → complexConjCLM E s w = w →
+      |(⟪convectiveCLM (by linarith) u (truncationCLM N (s + 1) s w), w⟫_ℂ).re| ≤
+        C * ‖u‖ * ‖w‖ ^ 2 := by
+  have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
+  have hpos : 0 < s := by linarith [(Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ _)]
+  obtain ⟨C, hC, h⟩ := TauCeti.exists_toDistr_eq_and_abs_re_inner_le (E := E) (H := E_ℂ) hpos
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
+    (X := E) hs
+  refine ⟨2 * C * C₂, by positivity, fun {N u w} hPu hcu hNw hcw ↦ ?_⟩
+  have hU := toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hs0 hcu
+  have hV := toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hs0 hcw
+  set U : E → E := fun x ↦ complexificationReCLM E (toZeroAtInfty hs0 u x)
+  set V : E → E := fun x ↦ complexificationReCLM E (toZeroAtInfty hs0 w x)
+  let κ : E →L[ℝ] E_ℂ := (complexificationOfRealₗᵢ E).toContinuousLinearMap
+  have hUc : ContDiff ℝ 1 U :=
+    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs0 (by push_cast; linarith) hU
+  have hVc : ContDiff ℝ 1 V :=
+    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs0 (by push_cast; linarith) hV
+  have hUi : MemLp U ∞ volume := memLp_top_of_bound hUc.continuous.aestronglyMeasurable
+    ‖toZeroAtInfty hs0 u‖ (.of_forall (norm_le_of_toZeroAtInfty_eq_complexificationOfReal hs0 hU))
+  have hv : MemLp (fun x ↦ κ (V x)) 2 volume :=
+    κ.comp_memLp' (memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs0 hV)
+  have hL : ∀ᵐ x, ‖κ ∘L fderiv ℝ V x‖ ≤ (C₂ * ‖w‖).toNNReal := .of_forall fun x ↦
+    (complexificationOfRealₗᵢ E).norm_toContinuousLinearMap_comp.trans_le
+      ((h₂ hV x).trans (Real.le_coe_toNNReal _))
+  have hK : LipschitzWith (C₂ * ‖u‖).toNNReal U :=
+    lipschitzWith_of_nnNorm_fderiv_le (hUc.differentiable one_ne_zero) fun x ↦
+      (h₂ hU x).trans (Real.le_coe_toNNReal _)
+  have hsol : IsSolenoidalOn volume ⊤ U := hUc.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦
+    trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self hs hU hPu x
+  set f : E → E_ℂ := fun x ↦ κ (fderiv ℝ V x (U x))
+  have hf : MemLp f ∞ volume := memLp_top_fderiv_apply hUc.continuous hVc
+    (norm_le_of_toZeroAtInfty_eq_complexificationOfReal hs0 hU) (h₂ hV) (by positivity)
+  obtain ⟨w', hw'N, hb⟩ := h hUi hv hK hsol (hVc.contDiffOn.hasWeakFDerivOn_fderiv.clm_comp κ) hL
+    hf.coeFn_toLp (toDistr_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs0 hU hUi)
+    (toDistr_eq_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs0 hV hv)
+    (toDistr_truncationCLM_eq_of_eq hNw ▸ (truncationCLM N (s + 1) s w).memSobolev_toDistr)
+  have hPw (x : E) : toZeroAtInfty (s := s + 1) (by linarith) (truncationCLM N (s + 1) s w) x =
+      complexificationOfRealₗᵢ E (V x) := by
+    rw [toZeroAtInfty_truncationCLM_of_eq hNw hs0, hV]
+  have hB : convectiveCLM (by linarith) u (truncationCLM N (s + 1) s w) = w' := by
+    refine ext ?_
+    rw [hw'N, ← toTemperedDistribution_inclusionLp (nonneg_of_finrank_lt_two_mul hs0),
+      Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
+    filter_upwards [coeFn_inclusionLp_convectiveCLM_ae_eq hs0 hU hPw, hf.coeFn_toLp] with x h₁ h₂
+    rw [h₁, h₂]
+    simp only [f, κ, U, LinearIsometry.coe_toContinuousLinearMap]
+  rw [hB]
+  refine hb.trans ?_
+  rw [Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by positivity)]
+  nlinarith [norm_nonneg u, norm_nonneg w, mul_nonneg hC hC₂]
 
 end BesselPotentialSpace

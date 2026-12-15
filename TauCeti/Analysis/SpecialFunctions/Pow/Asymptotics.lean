@@ -140,12 +140,6 @@ For every real `C` and every natural number `r ≥ 4 C ^ 2`, `C ^ r r ^ ((1 - r)
 power `r ^ (r / 2)` outgrows every geometric sequence. This is the final contradiction of Gelfond's
 proof of the Gelfond–Schneider theorem.
 
-## Negative powers of `1 + x ^ 2`
-
-For `a < 0`, `(1 + x ^ 2) ^ a` tends to zero as the real number `x` tends to infinity
-(`Real.tendsto_one_add_sq_rpow_atTop_nhds_zero`): this is the decay of the weights
-`⟨x⟩ ^ (2 a)` in tail estimates for Sobolev spaces.
-
 ## Exponential limits of rescaled powers
 
 For all reals `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `Real.exp (a * b)` as the real
@@ -940,12 +934,6 @@ theorem tendsto_const_rpow_inv_atTop {B : ℝ} (hB : B ≠ 0) :
     Tendsto (fun q : ℝ => B ^ q⁻¹) atTop (𝓝 1) := by
   simpa only [Function.comp_def, rpow_zero] using
     (continuousAt_const_rpow hB).tendsto.comp tendsto_inv_atTop_zero
-
-/-- For `a < 0`, `(1 + x ^ 2) ^ a` tends to zero as the real number `x` tends to infinity. -/
-theorem tendsto_one_add_sq_rpow_atTop_nhds_zero {a : ℝ} (ha : a < 0) :
-    Tendsto (fun x : ℝ ↦ (1 + x ^ 2) ^ a) atTop (𝓝 0) := by
-  simpa only [neg_neg, Function.comp_def] using (tendsto_rpow_neg_atTop (neg_pos.2 ha)).comp
-    (tendsto_atTop_add_const_left atTop 1 (tendsto_pow_atTop two_ne_zero))
 
 /-- For any real numbers `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `exp (a * b)` as the
 real number `x` tends to infinity. -/
