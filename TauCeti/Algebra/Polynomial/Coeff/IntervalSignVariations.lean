@@ -117,6 +117,7 @@ theorem intervalSignVariations_self (f : R[X]) (a : R) : intervalSignVariations 
 
 /-- A root at the left endpoint is not seen by the Descartes bound: the factor `X - a` becomes the
 monomial `(b - a) y` of the transformed polynomial, so `V_{a,b}((X - a) g) = V_{a,b}(g)`. -/
+@[simp]
 theorem intervalSignVariations_X_sub_C_mul_left (g : R[X]) (a b : R) :
     intervalSignVariations ((X - C a) * g) a b = intervalSignVariations g a b := by
   rcases eq_or_ne a b with rfl | hab
@@ -127,8 +128,9 @@ theorem intervalSignVariations_X_sub_C_mul_left (g : R[X]) (a b : R) :
     mul_assoc, signVariations_C_mul _ (sub_ne_zero.mpr hab.symm), hX, intervalSignVariations_def]
 
 /-- A root at the right endpoint is not seen by the Descartes bound: the factor `X - b` becomes
-the nonzero constant `a - b` of the transformed polynomial, so `V_{a,b}((X - b) g) = V_{a,b}(g)`.
--/
+the constant `a - b` of the transformed polynomial, nonzero when `a ≠ b`, so
+`V_{a,b}((X - b) g) = V_{a,b}(g)`. When `a = b` both bounds vanish. -/
+@[simp]
 theorem intervalSignVariations_X_sub_C_mul_right (g : R[X]) (a b : R) :
     intervalSignVariations ((X - C b) * g) a b = intervalSignVariations g a b := by
   rw [intervalSignVariations_comm, intervalSignVariations_X_sub_C_mul_left,
