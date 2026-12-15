@@ -126,8 +126,42 @@ def discFamilyMollification (b : Module.Basis κ ℝ E) (hF : ContDiffOn ℝ ∞
   fiberIntegralCLM μ ν F hF hFΩ hsurj
     (smulLeftCLMOfContDiffOn (contDiffOn_repr_fderiv_mul b hF s) φ)
 
+/-- The defining formula of `TauCeti.discFamilyMollification`: the fibre integral along `F` of the
+density multiplied by the coordinates of the tangent vectors, whose smoothness on `Ω` is `hb`. -/
+theorem discFamilyMollification_def (b : Module.Basis κ ℝ E) (hF : ContDiffOn ℝ ∞ F Ω)
+    (hFΩ : MapsTo F Ω Ω') (hsurj : ∀ x ∈ Ω, Function.Surjective (fderiv ℝ F x)) (φ : 𝓓(Ω, ℝ))
+    (s : Fin 2 → κ) (hb : ContDiffOn ℝ ∞ (fun x ↦ b.repr (fderiv ℝ F x (0, 1)) (s 0) *
+      b.repr (fderiv ℝ F x (0, I)) (s 1)) Ω) :
+    discFamilyMollification μ ν F b hF hFΩ hsurj φ s =
+      fiberIntegralCLM μ ν F hF hFΩ hsurj (smulLeftCLMOfContDiffOn hb φ) :=
+  (rfl)
+
 variable {μ ν} {hF : ContDiffOn ℝ ∞ F Ω} {hFΩ : MapsTo F Ω Ω'}
   {hsurj : ∀ x ∈ Ω, Function.Surjective (fderiv ℝ F x)}
+
+/-- The mollified disc of the zero density vanishes. -/
+@[simp]
+theorem discFamilyMollification_zero (b : Module.Basis κ ℝ E) (s : Fin 2 → κ) :
+    discFamilyMollification μ ν F b hF hFΩ hsurj 0 s = 0 := by
+  simp only [discFamilyMollification, map_zero]
+
+/-- The mollified disc is additive in the density, so the mollified disc of a density split into
+pieces, for instance by a partition of unity subordinate to charts, is the sum of the mollified
+discs of the pieces. -/
+@[simp]
+theorem discFamilyMollification_add (b : Module.Basis κ ℝ E) (φ φ' : 𝓓(Ω, ℝ)) (s : Fin 2 → κ) :
+    discFamilyMollification μ ν F b hF hFΩ hsurj (φ + φ') s =
+      discFamilyMollification μ ν F b hF hFΩ hsurj φ s +
+        discFamilyMollification μ ν F b hF hFΩ hsurj φ' s := by
+  simp only [discFamilyMollification, map_add]
+
+/-- The mollified disc is homogeneous in the density. -/
+@[simp]
+theorem discFamilyMollification_smul (b : Module.Basis κ ℝ E) (c : ℝ) (φ : 𝓓(Ω, ℝ))
+    (s : Fin 2 → κ) :
+    discFamilyMollification μ ν F b hF hFΩ hsurj (c • φ) s =
+      c • discFamilyMollification μ ν F b hF hFΩ hsurj φ s := by
+  simp only [discFamilyMollification, map_smul]
 
 /-- **The defining identity of the mollified disc**: integrating a function `g` continuous on `Ω'`
 against the coefficient `ξ_s` is integrating `φ · b*_{s 0}(∂ₛF) b*_{s 1}(∂ₜF)` against `g ∘ F`. -/
