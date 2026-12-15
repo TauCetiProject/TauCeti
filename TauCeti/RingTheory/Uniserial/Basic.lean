@@ -54,7 +54,21 @@ theorem submodule_le_total_of_surjective [Std.Total (α := Submodule R M) (· �
 
 end LinearMap
 
+/-- Corresponding submodules under a lattice isomorphism are simultaneously uniserial. -/
+theorem OrderIso.submodule_le_total_iff {R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
+    (e : Submodule R M ≃o Submodule S N) (U : Submodule R M) :
+    Std.Total (α := Submodule S (e U)) (· ≤ ·) ↔ Std.Total (α := Submodule R U) (· ≤ ·) := by
+  let f := U.mapIic.trans ((e.Iic U).trans (e U).mapIic.symm)
+  exact ⟨fun _ ↦ f.toRelEmbedding.total, fun _ ↦ f.symm.toRelEmbedding.total⟩
+
 namespace Submodule
+
+/-- The zero module has only one submodule, so its submodule order is total. -/
+instance instTotalSubmoduleBot {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] :
+    Std.Total (α := Submodule R (⊥ : Submodule R M)) (· ≤ ·) :=
+  ⟨fun U V ↦ Or.inl (le_of_eq (Subsingleton.elim U V))⟩
 
 /-- Every submodule of a uniserial module is uniserial. -/
 instance instTotalSubmodule {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
