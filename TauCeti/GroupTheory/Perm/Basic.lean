@@ -1012,6 +1012,15 @@ theorem exists_lt_apply_of_ne_one {α : Type*} [LinearOrder α] [Finite α] {σ 
     (hσ : σ ≠ 1) : ∃ x, x < σ x :=
   exists_apply_lt_of_ne_one (α := αᵒᵈ) hσ
 
+/-- A nontrivial permutation of a finite linear order has an inversion: elements `i < j` with
+`σ j < σ i`. -/
+theorem exists_lt_and_apply_lt_of_ne_one {α : Type*} [LinearOrder α] [Finite α] {σ : Perm α}
+    (hσ : σ ≠ 1) : ∃ i j, i < j ∧ σ j < σ i := by
+  by_contra! h
+  obtain ⟨x, hx⟩ := exists_apply_lt_of_ne_one hσ
+  have hmono : StrictMono σ := fun i j hij ↦ (h i j hij).lt_of_ne (σ.injective.ne hij.ne)
+  exact hx.not_ge hmono.le_apply
+
 /-- For any permutation `σ` of a linear order and distinct `i ≠ j`, either `σ i < σ j` or
 `(σ * Equiv.swap i j) i < (σ * Equiv.swap i j) j`. -/
 theorem lt_or_mul_swap_lt {α : Type*} [LinearOrder α] (σ : Perm α) {i j : α} (h : i ≠ j) :

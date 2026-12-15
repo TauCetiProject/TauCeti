@@ -8,8 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 public import TauCeti.Combinatorics.LatticePath.Quiver
 public import TauCeti.Combinatorics.NonintersectingPaths.Basic
-import Mathlib.Data.Fin.Tuple.Sort
-import TauCeti.Combinatorics.NonintersectingPaths.LindstromGesselViennot
+import TauCeti.Combinatorics.NonintersectingPaths.Lattice
 import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
@@ -17,13 +16,12 @@ import TauCeti.Combinatorics.Quiver.Path.Weight
 
 In the north-east lattice quiver `TauCeti.LatticeQuiver`, the paths from `(0, -a)` to `(b, -b)`
 take `b` east and `a - b` north steps, so there are `a.choose b` of them. Take weakly increasing
-`r` and `c`, sources `(0, -r i)` and sinks `(c j, -c j)`. A path from a lower source to a sink
-further north-west meets every path from a higher source to a sink further south-east
-(`TauCeti.LatticeQuiver.exists_mem_vertices_of_crossing`), so only the identity permutation
-admits vertex-disjoint families, and the Lindström–Gessel–Viennot lemma
-`TauCeti.Quiver.det_pathMatrix_eq_disjointWeight` identifies the binomial determinant
-`det (C(r i, c j))` with the number of vertex-disjoint families from `(0, -r i)` to
-`(c i, -c i)` (`TauCeti.det_choose_eq_disjointWeight`). In particular every minor of the Pascal
+`r` and `c`, sources `(0, -r i)` and sinks `(c j, -c j)`. Listed in the reverse order, the
+sources and the sinks move weakly north-west, so only the identity permutation admits
+vertex-disjoint families (`TauCeti.LatticeQuiver.det_pathMatrix_eq_disjointWeight`), and the
+Lindström–Gessel–Viennot lemma identifies the binomial determinant `det (C(r i, c j))` with the
+number of vertex-disjoint families from `(0, -r i)` to `(c i, -c i)`
+(`TauCeti.det_choose_eq_disjointWeight`). In particular every minor of the Pascal
 matrix `(C(i, j))_{i, j ∈ ℕ}` is nonnegative (`TauCeti.isTotallyNonneg_choose`).
 
 The determinant vanishes as soon as `r i < c i` for some `i`, because there is then no path at
@@ -49,20 +47,6 @@ namespace TauCeti
 
 open _root_.Quiver TauCeti.Quiver
 
-/-- The total unit weight of the lattice paths from `(0, -a)` to `(b, -b)` is `a.choose b`. -/
-private theorem finsum_weight_one_path (a b : ℕ) :
-    ∑ᶠ p : Path (⟨0, -a⟩ : LatticeQuiver) ⟨b, -b⟩, p.weight (fun _ ↦ (1 : ℤ)) =
-      (a.choose b : ℤ) := by
-  simp only [Path.weight_const, one_pow]
-  let := Fintype.ofFinite (Path (⟨0, -a⟩ : LatticeQuiver) ⟨b, -b⟩)
-  rw [finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, nsmul_one,
-    ← Nat.card_eq_fintype_card]
-  norm_cast
-  rcases le_or_gt b a with h | h
-  · rw [LatticeQuiver.card_path _ _ b (a - b) (by simp) (by simp; omega), Nat.add_sub_cancel' h]
-  · have := LatticeQuiver.isEmpty_path (u := ⟨0, -a⟩) (v := ⟨b, -b⟩) (.inr (by simp; omega))
-    rw [Nat.card_of_isEmpty, Nat.choose_eq_zero_of_lt h]
-
 /-- **Binomial determinants count nonintersecting lattice paths** (Lindström, Gessel–Viennot).
 For weakly increasing `r` and `c`, the determinant of the matrix `(C(r i, c j))` is the number of
 vertex-disjoint families of north-east lattice paths whose `i`-th path runs from `(0, -r i)` to
@@ -72,19 +56,23 @@ theorem det_choose_eq_disjointWeight {n : ℕ} {r c : Fin n → ℕ} (hr : Monot
     (Matrix.of fun i j ↦ ((r i).choose (c j) : ℤ)).det =
       disjointWeight (fun _ ↦ (1 : ℤ)) (fun i ↦ (⟨0, -r i⟩ : LatticeQuiver))
         fun j ↦ ⟨c j, -c j⟩ := by
+  -- A path from `(0, -a)` to `(b, -b)` takes `b` east and `a - b` north steps.
   have hM : (Matrix.of fun i j ↦ ((r i).choose (c j) : ℤ)) =
-      pathMatrix (fun _ ↦ (1 : ℤ)) (fun i ↦ (⟨0, -r i⟩ : LatticeQuiver)) fun j ↦ ⟨c j, -c j⟩ :=
-    Matrix.ext fun i j ↦ by rw [pathMatrix_apply, finsum_weight_one_path, Matrix.of_apply]
+      pathMatrix (fun _ ↦ (1 : ℤ)) (fun i ↦ (⟨0, -r i⟩ : LatticeQuiver)) fun j ↦ ⟨c j, -c j⟩ := by
+    ext i j
+    rw [LatticeQuiver.pathMatrix_one_apply, Matrix.of_apply]
+    dsimp only
+    rcases le_or_gt (c j) (r i) with h | h
+    · rw [sub_zero, show -(c j : ℤ) - -(r i) = (r i - c j : ℕ) by omega, latticePathCount_natCast,
+        Nat.add_sub_cancel' h]
+    · rw [Nat.choose_eq_zero_of_lt h, latticePathCount_of_neg_right _ (by omega), Nat.cast_zero]
   rw [hM]
-  refine det_pathMatrix_eq_disjointWeight _ _ _ fun σ hσ P hP ↦ ?_
-  -- A permutation other than the identity has an inversion `i < k` with `σ k < σ i`: the path
-  -- `P i` then starts below the path `P k` on the vertical axis and ends to its left.
-  obtain ⟨i, k, hik, hσ'⟩ : ∃ i k, i < k ∧ σ k < σ i := by
-    by_contra! H
-    exact hσ ((Equiv.Perm.monotone_iff σ).mp (monotone_iff_forall_lt.mpr H))
-  obtain ⟨w, hw, hw'⟩ := LatticeQuiver.exists_mem_vertices_of_crossing (P i) (P k) le_rfl
-    (by simpa using hr hσ'.le) (by simpa using hc hik.le) (by simpa using hc hik.le)
-  exact (isVertexDisjoint_iff P).1 hP hik.ne hw hw'
+  -- Listed in the reverse order, the sources and the sinks move weakly north-west. The index
+  -- type `(Fin n)ᵒᵈ` is `Fin n` with the reversed order, so the matrix and the families over it
+  -- are those over `Fin n`, and `i ≤ k` in it is `k ≤ i` in `Fin n`.
+  exact LatticeQuiver.det_pathMatrix_eq_disjointWeight (ι := (Fin n)ᵒᵈ) _ antitone_const
+    (fun i k hik ↦ by simpa using hr hik) (fun i k hik ↦ by simpa using hc hik)
+    (fun i k hik ↦ by simpa using hc hik)
 
 /-- For weakly increasing `r` and `c`, the binomial determinant `det (C(r i, c j))` vanishes as
 soon as `r i < c i` for some `i`. -/
