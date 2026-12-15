@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 public import TauCeti.Probability.Kernel.Invariant
+import TauCeti.MeasureTheory.Group.TranslationStabilizer
 import TauCeti.Probability.Kernel.ConditionalExpectation
 
 /-!
@@ -37,6 +39,9 @@ among probability-valued families with these conditional expectations.
 * `TauCeti.ae_forall_map_smul_actionComponentKernel`,
   `TauCeti.ae_smulInvariantMeasure_actionComponentKernel`: for a countable measurable action
   preserving `μ`, almost every component is invariant.
+* `TauCeti.ae_smulInvariantMeasure_actionComponentKernel_of_le`: suppose that a separable,
+  first-countable space `S` acts continuously and preserves `μ`. If every almost invariant
+  event for `M` is almost invariant for `S`, almost every `M`-component is `S`-invariant.
 * `TauCeti.ae_eq_actionComponentKernel_of_indicator`: almost everywhere uniqueness.
 * `ErgodicSMul.ae_actionComponentKernel_eq`: for an ergodic probability, almost every component
   is `μ`.
@@ -134,6 +139,33 @@ theorem _root_.ErgodicSMul.ae_actionComponentKernel_eq {μ : Measure X} [IsProba
     · exact .inl (measure_eq_zero_iff_ae_notMem.2 h)
   exact Probability.ae_condExpKernel_eq_of_forall_zero_or_one
     (aeSMulInvariants_le (M := M) (μ := μ)) htriv
+
+section
+
+variable {S : Type*} [SMul S X] [SMulInvariantMeasure S X μ]
+  [TopologicalSpace S] [FirstCountableTopology S] [TopologicalSpace.SeparableSpace S]
+  [TopologicalSpace X] [BorelSpace X] [HasOuterApproxClosed X] [ContinuousSMul S X]
+
+/-- If every almost invariant event for `M` is almost invariant for `S`, almost every
+component for `M` is invariant under all of `S`. -/
+theorem ae_smulInvariantMeasure_actionComponentKernel_of_le
+    (h : aeSMulInvariants M μ ≤ aeSMulInvariants S μ) :
+    ∀ᵐ x ∂μ, SMulInvariantMeasure S X (actionComponentKernel M μ x) := by
+  obtain ⟨D, hc, hd⟩ := TopologicalSpace.exists_countable_dense S
+  have := hc.to_subtype
+  have hdense (d : D) : ∀ᵐ x ∂μ,
+      (actionComponentKernel M μ x).map (d.val • ·) = actionComponentKernel M μ x :=
+    Probability.map_condExpKernel_ae_eq_of_invariant (measurePreserving_smul d.val μ)
+      fun _ hs ↦ (measurableSet_aeSMulInvariants.1 (h _ hs)).2 d.val
+  filter_upwards [ae_all_iff.2 hdense] with x hx
+  let ν := actionComponentKernel M μ x
+  refine ⟨fun g s hs ↦ ?_⟩
+  have hg : ν.map (g • ·) = ν :=
+    hd.induction (P := fun k ↦ ν.map (k • ·) = ν) (fun k hk ↦ hx ⟨k, hk⟩)
+      (Measure.isClosed_setOf_map_smul_eq_self ν) g
+  rw [← Measure.map_apply (measurable_const_smul g) hs, hg]
+
+end
 
 variable [MeasurableConstSMul M X] [SMulInvariantMeasure M X μ]
 
