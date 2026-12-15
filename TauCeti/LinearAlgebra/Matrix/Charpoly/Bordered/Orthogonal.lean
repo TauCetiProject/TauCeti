@@ -25,7 +25,8 @@ remove the eigenvalue `0` that every skew-symmetric matrix of odd size has
 (`Matrix.X_mul_ggpSpectralPolynomial`). Away from `0` it has the roots of the characteristic
 polynomial; `0` is a root exactly when it is at least a double root of the characteristic
 polynomial, which over an algebraically closed field means that the kernel contains a nonzero
-isotropic vector (`Matrix.isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero`).
+isotropic vector
+(`Matrix.isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero_and_dotProduct_self_eq_zero`).
 
 The main result is the orthogonal case of [NV21, Lemma 14.4]: `c` lies in `ev(x) ∩ ev(x_H)` if and
 only if `x` has an isotropic eigenvector in `V_H` with eigenvalue `c` or `-c`
@@ -53,8 +54,8 @@ stabilizer [NV21, Theorem 14.2]; that equivalence is not proved here.
 * `Matrix.X_mul_ggpSpectralPolynomial`: in odd size a skew-symmetric matrix has characteristic
   polynomial `X` times its spectral polynomial.
 * `Matrix.isRoot_ggpSpectralPolynomial_iff_of_ne_zero`,
-  `Matrix.isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero`: the roots of the spectral
-  polynomial.
+  `Matrix.isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero_and_dotProduct_self_eq_zero`:
+  the roots of the spectral polynomial.
 * `Matrix.isRoot_ggpSpectralPolynomial_and_isRoot_ggpSpectralPolynomial_toBlocks₁₁_iff`: common
   roots of the spectral polynomials of `x` and `x_H` are eigenvalues of isotropic eigenvectors in
   `V_H`, up to sign. Its two cases are
@@ -178,11 +179,11 @@ variable [Field K] [NeZero (2 : K)]
 
 /-- Over an algebraically closed field, `0` is a root of the spectral polynomial of a skew-symmetric
 matrix exactly when its kernel contains a nonzero vector isotropic for the dot product. -/
-theorem isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero [IsAlgClosed K]
-    {x : Matrix n n K} (hx : xᵀ = -x) :
+theorem isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero_and_dotProduct_self_eq_zero
+    [IsAlgClosed K] {x : Matrix n n K} (hx : xᵀ = -x) :
     x.ggpSpectralPolynomial.IsRoot 0 ↔ ∃ v, v ≠ 0 ∧ x *ᵥ v = 0 ∧ v ⬝ᵥ v = 0 := by
   rw [isRoot_ggpSpectralPolynomial_zero_iff_X_sq_dvd_charpoly hx,
-    X_sq_dvd_charpoly_iff_exists_mulVec_eq_zero hx]
+    X_sq_dvd_charpoly_iff_exists_mulVec_eq_zero_and_dotProduct_self_eq_zero hx]
 
 end Field
 
@@ -210,10 +211,11 @@ theorem isRoot_ggpSpectralPolynomial_and_isRoot_ggpSpectralPolynomial_toBlocks�
     rw [vecMul_eq_neg_mulVec_of_transpose_eq_neg hx, neg_smul, neg_eq_iff_eq_neg]
   constructor
   · rintro (⟨v, hv₀, hve, hv⟩ | ⟨w, hw₀, hwe, hw⟩)
-    · exact ⟨v, hv₀, hve, dotProduct_self_eq_zero_of_mulVec_eq_smul hx hc hv, Or.inl hv⟩
+    · exact ⟨v, hv₀, hve,
+        dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul hx hc hv, Or.inl hv⟩
     · rw [hvec] at hw
-      exact ⟨w, hw₀, hwe,
-        dotProduct_self_eq_zero_of_mulVec_eq_smul hx (neg_ne_zero.2 hc) hw, Or.inr hw⟩
+      exact ⟨w, hw₀, hwe, dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul hx
+        (neg_ne_zero.2 hc) hw, Or.inr hw⟩
   · rintro ⟨v, hv₀, hve, -, hv | hv⟩
     · exact Or.inl ⟨v, hv₀, hve, hv⟩
     · exact Or.inr ⟨v, hv₀, hve, (hvec v).2 hv⟩
@@ -236,8 +238,8 @@ theorem isRoot_ggpSpectralPolynomial_and_isRoot_ggpSpectralPolynomial_toBlocks�
   have dotProduct_comp_inl_self {v : ι ⊕ Unit → K} (hv : v (Sum.inr ()) = 0) :
       (v ∘ Sum.inl) ⬝ᵥ (v ∘ Sum.inl) = v ⬝ᵥ v := by
     simp [dotProduct, Fintype.sum_sum_type, hv]
-  rw [isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero hx,
-    isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero
+  rw [isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero_and_dotProduct_self_eq_zero hx,
+    isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero_and_dotProduct_self_eq_zero
       (transpose_toBlocks₁₁_of_transpose_eq_neg hx)]
   constructor
   · rintro ⟨⟨a, ha₀, ha, haa⟩, ⟨b, hb₀, hb, hbb⟩⟩

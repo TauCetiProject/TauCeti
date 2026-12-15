@@ -92,8 +92,8 @@ linearly ordered commutative ring yields the entrywise bound
   `w ᵥ* x = -(x *ᵥ w)`, so it is skew-adjoint for the dot product.
 * `Matrix.dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg`: a skew-symmetric matrix `x`
   satisfies `v ⬝ᵥ x v = 0` when `2 ≠ 0` in the domain of coefficients.
-* `Matrix.dotProduct_self_eq_zero_of_mulVec_eq_smul`: an eigenvector of a skew-symmetric matrix for
-  a nonzero eigenvalue is isotropic.
+* `Matrix.dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul`: an eigenvector of a
+  skew-symmetric matrix for a nonzero eigenvalue is isotropic.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -361,8 +361,8 @@ theorem dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg {R : Type*} [CommRing
 
 /-- An eigenvector of a skew-symmetric matrix for a nonzero eigenvalue is isotropic for the dot
 product, over a domain in which `2 ≠ 0`. -/
-theorem dotProduct_self_eq_zero_of_mulVec_eq_smul {R : Type*} [CommRing R] [IsDomain R]
-    [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) {c : R} (hc : c ≠ 0) {v : n → R}
+theorem dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul {R : Type*} [CommRing R]
+    [IsDomain R] [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) {c : R} (hc : c ≠ 0) {v : n → R}
     (hv : x *ᵥ v = c • v) : v ⬝ᵥ v = 0 := by
   have h := dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hx v
   rw [hv, dotProduct_smul, smul_eq_mul] at h
