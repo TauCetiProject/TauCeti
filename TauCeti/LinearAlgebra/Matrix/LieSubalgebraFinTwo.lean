@@ -37,8 +37,8 @@ complex multiplications.
 
 * `Matrix.eq_zero_and_eq_zero_of_smul_one_add_smul_mul_eq_zero`: if `J * J = -1` and `-1` is not a
   square, `a • 1 + b • J` kills no nonzero matrix unless `a = b = 0`.
-* `Matrix.linearIndependent_one_mul_self_eq_neg_one`: if `J * J = -1` and a nonzero `Y`
-  anticommutes with `J`, then `1, J, Y, J * Y` are linearly independent.
+* `Matrix.linearIndependent_one_self_mul_of_mul_self_eq_neg_one_of_mul_eq_neg_mul`: if `J * J = -1`
+  and a nonzero `Y` anticommutes with `J`, then `1, J, Y, J * Y` are linearly independent.
 * `Matrix.eq_top_of_not_commute_of_mul_self_eq_neg_one`: a subspace of `M₂(K)` closed under
   commutators which contains `1`, `J` and a matrix not commuting with `J` is everything.
 * `Matrix.eq_top_of_forall_map_mem_of_mul_self_eq_neg_one`: the statement over `k` above.
@@ -88,8 +88,8 @@ theorem eq_zero_and_eq_zero_of_smul_one_add_smul_mul_eq_zero
 
 /-- Over a field in which `-1` is not a square, if `J * J = -1` and the nonzero matrix `Y`
 anticommutes with `J`, the matrices `1, J, Y, J * Y` are linearly independent. -/
-theorem linearIndependent_one_mul_self_eq_neg_one [Nonempty n] (hK : ¬IsSquare (-1 : K))
-    (hJ : J * J = -1) (hYJ : Y * J = -(J * Y)) (hY : Y ≠ 0) :
+theorem linearIndependent_one_self_mul_of_mul_self_eq_neg_one_of_mul_eq_neg_mul [Nonempty n]
+    (hK : ¬IsSquare (-1 : K)) (hJ : J * J = -1) (hYJ : Y * J = -(J * Y)) (hY : Y ≠ 0) :
     LinearIndependent K ![1, J, Y, J * Y] := by
   rw [Fintype.linearIndependent_iff]
   intro g hg
@@ -157,8 +157,8 @@ theorem eq_top_of_not_commute_of_mul_self_eq_neg_one (hK : ¬IsSquare (-1 : K))
     have := V.smul_mem (-2 : K)⁻¹ (hV J hJV _ hJYV)
     rwa [hdouble, smul_smul, inv_mul_cancel₀ h2, one_smul] at this
   refine eq_top_iff.mpr ?_
-  rw [← (linearIndependent_one_mul_self_eq_neg_one hK hJ hYJ hY0).span_eq_top_of_card_eq_finrank
-    (by simp [Module.finrank_matrix])]
+  rw [← (linearIndependent_one_self_mul_of_mul_self_eq_neg_one_of_mul_eq_neg_mul hK hJ hYJ
+    hY0).span_eq_top_of_card_eq_finrank (by simp [Module.finrank_matrix])]
   refine span_le.mpr ?_
   simp only [Matrix.range_cons, Matrix.range_empty, Set.union_empty, Set.singleton_union,
     Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe]
