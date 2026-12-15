@@ -94,7 +94,7 @@ theorem charpoly_adjMatrix_cycleGraph (hn : 3 ≤ n) :
     simp_rw [hdft]
   apply Polynomial.map_injective (algebraMap ℝ ℂ) RCLike.ofReal_injective
   rw [← charpoly_map, adjMatrix_map, hC, Polynomial.map_prod]
-  simp only [Polynomial.map_sub, map_X, map_C]
+  simp only [Polynomial.map_sub, map_X, map_C, Complex.coe_algebraMap]
   exact prod_nbij' ZMod.val (fun j ↦ (j : ZMod n)) (fun k _ ↦ mem_range.2 (ZMod.val_lt k))
     (fun _ _ ↦ mem_univ _) (fun k _ ↦ ZMod.natCast_zmod_val k)
     (fun j hj ↦ ZMod.val_cast_of_lt (mem_range.1 hj)) (fun _ _ ↦ rfl)
