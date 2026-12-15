@@ -87,6 +87,9 @@ compact.
   hypotheses on the subgroup.
 * `Measure.isMulRightInvariant_of_isInvInvariant`, `Measure.isAddRightInvariant_of_isNegInvariant`:
   a left- and inversion-invariant measure is right-invariant.
+* `Measure.smulInvariantMeasure_of_isScalarTower`, `Measure.vaddInvariantMeasure_of_vaddAssocClass`:
+  a left-invariant measure on `G` is invariant under every action on `G` by left translations, that
+  is with `[IsScalarTower H G G]`.
 * `Measure.isMulRightInvariant_map`, `Measure.isAddRightInvariant_map`: the push-forward of a
   right-invariant measure along a surjective measurable homomorphism is right-invariant.
 * `Subgroup.measure_eq_inv_index`, `AddSubgroup.measure_eq_inv_index`: a left-invariant
@@ -318,6 +321,16 @@ theorem isMulRightInvariant_of_isInvInvariant {G : Type*} [Group G] [MeasurableS
     [μ.IsInvInvariant] : μ.IsMulRightInvariant := by
   rw [← μ.inv_eq_self]
   infer_instance
+
+/-- **A left-invariant measure is invariant under actions by left translations**: if `H` acts on
+the group `G` with `[IsScalarTower H G G]`, then `h • y = (h • 1) * y`. Not an instance: register it
+locally. -/
+@[to_additive /-- **A left-invariant measure is invariant under actions by left translations**: if
+`H` acts on the additive group `G` with `[VAddAssocClass H G G]`, then `h +ᵥ y = (h +ᵥ 0) + y`. -/]
+theorem smulInvariantMeasure_of_isScalarTower {G H : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] [SMul H G] [IsScalarTower H G G] (μ : Measure G) [μ.IsMulLeftInvariant] :
+    SMulInvariantMeasure H G μ :=
+  ⟨fun h s _ => by simpa only [smul_one_mul] using measure_preimage_mul μ (h • (1 : G)) s⟩
 
 /-- **The product volume of left-invariant measure spaces is left-invariant**: the `volume`
 form of Mathlib's `Measure.prod.instIsMulLeftInvariant`, which instance search does not find
