@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Eps
 import TauCeti.Analysis.Convex.EffectiveDomain
-import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Subdifferential.Sum
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.MetricSpace.Ekeland
@@ -33,7 +32,6 @@ for subdifferentials, applicable because the norm is continuous, splits `0` into
 * `TauCeti.exists_mem_subdifferential_norm_sub_le`: a minimizer of `f - y₀ + c ‖· - z‖` carries a
   subgradient of `f` within `c` of `y₀`.
 * `TauCeti.exists_mem_subdifferential_near`: the Brøndsted–Rockafellar theorem.
-* `TauCeti.epsSubdifferential_nonempty`: existence of approximate subgradients.
 * `TauCeti.setOf_ne_top_subset_closure_setOf_subdifferential_nonempty`: density of the
   subdifferential domain in the effective domain.
 
@@ -53,23 +51,6 @@ open Set
 namespace TauCeti
 
 variable {E : Type*}
-
-/-- A lower semicontinuous convex function that never takes the value `⊥` has an
-`ε`-subgradient at each point of its effective domain for every positive `ε`. -/
-theorem epsSubdifferential_nonempty [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] {f : E → EReal}
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
-    (hbot : ∀ x, f x ≠ ⊥) {x : E} (hx : f x ≠ ⊤) {ε : ℝ} (hε : 0 < ε) :
-    (epsSubdifferential (topDualPairing ℝ E).flip ε f x).Nonempty := by
-  obtain ⟨a, ha⟩ : ∃ a : ℝ, f x = a := ⟨_, (EReal.coe_toReal hx (hbot x)).symm⟩
-  have ht : ((a - ε : ℝ) : EReal) < f x := by
-    rw [ha, EReal.coe_lt_coe_iff]
-    exact sub_lt_self _ hε
-  obtain ⟨ℓ, c, hle, heq⟩ := exists_affine_le_of_lt hf hlsc hbot ht
-  refine ⟨ℓ, (mem_epsSubdifferential_iff _).2 ⟨hbot x, hx, fun w ↦ le_trans ?_ (hle w)⟩⟩
-  rw [ha, ← EReal.coe_add, EReal.coe_le_coe_iff, LinearMap.flip_apply, topDualPairing_apply,
-    map_sub]
-  linarith
 
 section
 

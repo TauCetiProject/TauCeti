@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
+import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
 # The `ε`-subdifferential
@@ -26,6 +27,7 @@ empty wherever `f` is infinite.
 * `TauCeti.epsSubdifferential_mono`: the `ε`-subdifferential grows with `ε`.
 * `TauCeti.epsSubdifferential_eq_empty_of_eq_bot`, `TauCeti.epsSubdifferential_eq_empty_of_eq_top`:
   it is empty where `f` takes the value `⊥` or `⊤`.
+* `TauCeti.epsSubdifferential_nonempty`: existence of approximate subgradients.
 
 ## References
 
@@ -109,5 +111,22 @@ theorem epsSubdifferential_mono (h : ε ≤ ε') :
 theorem subdifferential_subset_epsSubdifferential (h : 0 ≤ ε) :
     subdifferential B f x ⊆ epsSubdifferential B ε f x :=
   by simpa using epsSubdifferential_mono B (f := f) (x := x) h
+
+/-- A lower semicontinuous convex function that never takes the value `⊥` has an
+`ε`-subgradient at each point of its effective domain for every positive `ε`. -/
+theorem epsSubdifferential_nonempty [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] {f : E → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) {x : E} (hx : f x ≠ ⊤) {ε : ℝ} (hε : 0 < ε) :
+    (epsSubdifferential (topDualPairing ℝ E).flip ε f x).Nonempty := by
+  obtain ⟨a, ha⟩ : ∃ a : ℝ, f x = a := ⟨_, (EReal.coe_toReal hx (hbot x)).symm⟩
+  have ht : ((a - ε : ℝ) : EReal) < f x := by
+    rw [ha, EReal.coe_lt_coe_iff]
+    exact sub_lt_self _ hε
+  obtain ⟨ℓ, c, hle, heq⟩ := exists_affine_le_of_lt hf hlsc hbot ht
+  refine ⟨ℓ, (mem_epsSubdifferential_iff _).2 ⟨hbot x, hx, fun w ↦ le_trans ?_ (hle w)⟩⟩
+  rw [ha, ← EReal.coe_add, EReal.coe_le_coe_iff, LinearMap.flip_apply, topDualPairing_apply,
+    map_sub]
+  linarith
 
 end TauCeti
