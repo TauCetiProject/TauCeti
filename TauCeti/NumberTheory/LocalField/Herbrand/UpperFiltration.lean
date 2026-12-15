@@ -47,7 +47,7 @@ of `Field.absoluteGaloisGroup K` up to instance search.
 ## Main results
 
 * `TauCeti.localAbsoluteUpperFiltration_coe`,
-  `TauCeti.localAbsoluteUpperFiltration_of_le_neg_one`: the steps of `F_K`.
+  `TauCeti.localAbsoluteUpperFiltration_eq_top_of_le_neg_one`: the steps of `F_K`.
 * `TauCeti.localAbsoluteUpperFiltration_zero`,
   `TauCeti.upperLimit_localAbsoluteUpperFiltration_zero`: the step at `0` is inertia and the right
   limit at `0` is wild inertia.
@@ -55,7 +55,7 @@ of `Field.absoluteGaloisGroup K` up to instance search.
 * `TauCeti.map_quotient_localAbsoluteUpperFiltration`,
   `TauCeti.map_quotient_localAbsoluteUpperFiltration_of_finite`: the quotient filtration on
   `G_K ⧸ M.fixingSubgroup ≃ₜ* Gal(M/K)` is the upper filtration of `Gal(M/K)`.
-* `TauCeti.quotient_localAbsoluteUpperFiltration_of_le_neg_one`,
+* `TauCeti.quotient_localAbsoluteUpperFiltration_eq_top_of_le_neg_one`,
   `TauCeti.quotient_localAbsoluteUpperFiltration_eq_bot`: every quotient filtration is everything
   up to `-1`, and a quotient by a subgroup containing inertia is trivial from index `0` on.
 
@@ -82,9 +82,8 @@ variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
 `K`, as a `GroupFiltration`: its step at `u` is the absolute upper ramification group `G_K(u)` for
 `u ≥ -1`, and the whole group `G_K = G_K(-1)` for `u < -1`. -/
 def localAbsoluteUpperFiltration : GroupFiltration (Field.absoluteGaloisGroup K) where
-  toFun u := localAbsoluteUpperRamificationGroup K ⟨max u (-1), le_max_right u (-1)⟩
-  antitone' _ _ h :=
-    localAbsoluteUpperRamificationGroup_antitone K (Subtype.mk_le_mk.2 (max_le_max_right _ h))
+  toFun u := localAbsoluteUpperRamificationGroup K (Set.projIci (-1) u)
+  antitone' _ _ h := localAbsoluteUpperRamificationGroup_antitone K (Set.monotone_projIci h)
   isClosed' _ := isClosed_localAbsoluteUpperRamificationGroup K _
   normal' _ := inferInstance
 
@@ -94,18 +93,18 @@ variable {K}
 @[simp]
 theorem localAbsoluteUpperFiltration_coe (v : RamificationIndexDomain) :
     localAbsoluteUpperFiltration K v = localAbsoluteUpperRamificationGroup K v :=
-  congrArg (localAbsoluteUpperRamificationGroup K) (Subtype.ext (max_eq_left v.property))
+  congrArg (localAbsoluteUpperRamificationGroup K) (Set.projIci_coe v)
 
 /-- The step of `F_K` at an index `u ≥ -1` is `G_K(u)`. -/
 theorem localAbsoluteUpperFiltration_of_neg_one_le {u : ℝ} (hu : -1 ≤ u) :
     localAbsoluteUpperFiltration K u = localAbsoluteUpperRamificationGroup K ⟨u, hu⟩ :=
-  localAbsoluteUpperFiltration_coe ⟨u, hu⟩
+  congrArg (localAbsoluteUpperRamificationGroup K) (Set.projIci_of_mem hu)
 
 /-- **`F_K` is the whole group up to `-1`.** -/
-theorem localAbsoluteUpperFiltration_of_le_neg_one {u : ℝ} (hu : u ≤ -1) :
+theorem localAbsoluteUpperFiltration_eq_top_of_le_neg_one {u : ℝ} (hu : u ≤ -1) :
     localAbsoluteUpperFiltration K u = ⊤ := by
   rw [← localAbsoluteUpperRamificationGroup_neg_one K]
-  exact congrArg (localAbsoluteUpperRamificationGroup K) (Subtype.ext (max_eq_right hu))
+  exact congrArg (localAbsoluteUpperRamificationGroup K) (Set.projIci_of_le hu)
 
 variable (K)
 
@@ -181,9 +180,9 @@ theorem map_quotient_localAbsoluteUpperFiltration_of_finite
 
 /-- **Quotients of `F_K` are everything up to `-1`**: every step of index `u ≤ -1` of the quotient
 filtration on `G_K ⧸ H` is the whole quotient. -/
-theorem quotient_localAbsoluteUpperFiltration_of_le_neg_one {u : ℝ} (hu : u ≤ -1) :
+theorem quotient_localAbsoluteUpperFiltration_eq_top_of_le_neg_one {u : ℝ} (hu : u ≤ -1) :
     (localAbsoluteUpperFiltration K).quotient H u = ⊤ := by
-  rw [GroupFiltration.quotient_apply, localAbsoluteUpperFiltration_of_le_neg_one hu]
+  rw [GroupFiltration.quotient_apply, localAbsoluteUpperFiltration_eq_top_of_le_neg_one hu]
   exact Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective H)
 
 /-- **Unramified quotients of `F_K` are trivial from index `0` on.** If `H` contains the inertia
