@@ -62,7 +62,10 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   functions with meromorphic cusp germs. At a single cusp `g ∞`, any positive `m` with
   `g T ^ m g⁻¹ ∈ Γ` is a period of `f ∣[k] g`, and its cusp germ in `exp (2 π i τ / m)` is
   meromorphic (`TauCeti.periodic_slash_comp_ofComplex_of_slash_conj_eq`,
-  `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_of_conj_mem`).
+  `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_of_conj_mem`). Every positive multiple of
+  the strict level of `Γ` is such an `m` at all cusps at once
+  (`TauCeti.periodic_slash_comp_ofComplex_of_strictLevel_dvd`,
+  `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_of_strictLevel_dvd`).
 * `TauCeti.IsWeakForm.inv`, `TauCeti.IsWeakForm.div`: inverses of and quotients by weak forms
   without zeros on `ℍ`.
 * `TauCeti.IsWeakForm.eq_zero_of_neg_one_mem`: in odd weight, a weak form on a subgroup containing
@@ -214,17 +217,23 @@ theorem periodic_slash_comp_ofComplex_of_slash_conj_eq {g : SL(2, ℤ)} {m : ℕ
       SlashAction.slash_mul, hf]
 
 /-- If `f` is invariant under the weight-`k` slash action of `Γ`, then every translate
+`f ∣[k] g`, `g ∈ SL₂(ℤ)`, has period every multiple of the strict level of `Γ`. -/
+theorem periodic_slash_comp_ofComplex_of_strictLevel_dvd (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    (g : SL(2, ℤ)) {m : ℕ} (hdvd : Γ.strictLevel ∣ m) : Periodic ((f ∣[k] g) ∘ ofComplex) m :=
+  periodic_slash_comp_ofComplex_of_slash_conj_eq (hf _ (Subgroup.strictLevel_dvd_iff.mp hdvd g))
+
+/-- If `f` is invariant under the weight-`k` slash action of `Γ`, then every translate
 `f ∣[k] g`, `g ∈ SL₂(ℤ)`, is periodic with period the strict level of `Γ`. -/
 theorem periodic_slash_comp_ofComplex (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (g : SL(2, ℤ)) :
     Periodic ((f ∣[k] g) ∘ ofComplex) Γ.strictLevel :=
-  periodic_slash_comp_ofComplex_of_slash_conj_eq (hf _ (Γ.conj_T_pow_strictLevel_mem g))
+  periodic_slash_comp_ofComplex_of_strictLevel_dvd hf g dvd_rfl
 
 /-- A function invariant under the weight-`k` slash action of `Γ` has period every multiple of
 the strict level of `Γ`. -/
 theorem periodic_comp_ofComplex_of_strictLevel_dvd (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
     {m : ℕ} (hdvd : Γ.strictLevel ∣ m) : Function.Periodic (f ∘ ofComplex) m := by
   simpa only [SlashAction.slash_one] using
-    periodic_slash_comp_ofComplex_of_slash_conj_eq (hf _ (Subgroup.strictLevel_dvd_iff.mp hdvd 1))
+    periodic_slash_comp_ofComplex_of_strictLevel_dvd hf 1 hdvd
 
 namespace IsWeakForm
 
@@ -262,13 +271,21 @@ theorem meromorphicAt_cuspFunction_slash_of_conj_mem (hf : IsWeakForm Γ k f) {g
   rw [SL_slash]
   exact hf.mdifferentiable.slash k _ τ
 
+/-- The cusp germ of a weak form at every cusp is meromorphic at every nonzero multiple `m` of the
+strict level of `Γ`: the cusp function of `f ∣[k] g` in `exp (2 π i τ / m)` is meromorphic at
+`0`. -/
+theorem meromorphicAt_cuspFunction_slash_of_strictLevel_dvd (hf : IsWeakForm Γ k f)
+    (g : SL(2, ℤ)) {m : ℕ} (hm : m ≠ 0) (hdvd : Γ.strictLevel ∣ m) :
+    MeromorphicAt (cuspFunction m (f ∣[k] g)) 0 :=
+  hf.meromorphicAt_cuspFunction_slash_of_conj_mem (Nat.pos_of_ne_zero hm)
+    (Subgroup.strictLevel_dvd_iff.mp hdvd g)
+
 /-- On a finite-index subgroup, the cusp germ of a weak form at every cusp is meromorphic: the
 cusp function of `f ∣[k] g` in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, is
 meromorphic at `0`. -/
 theorem meromorphicAt_cuspFunction_slash [Γ.FiniteIndex] (hf : IsWeakForm Γ k f)
     (g : SL(2, ℤ)) : MeromorphicAt (cuspFunction Γ.strictLevel (f ∣[k] g)) 0 :=
-  hf.meromorphicAt_cuspFunction_slash_of_conj_mem Γ.strictLevel_pos
-    (Γ.conj_T_pow_strictLevel_mem g)
+  hf.meromorphicAt_cuspFunction_slash_of_strictLevel_dvd g Γ.strictLevel_pos.ne' dvd_rfl
 
 /-- A weak form on `Γ(N)` has period `N`. -/
 theorem periodic_level {N : ℕ} (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
@@ -276,20 +293,20 @@ theorem periodic_level {N : ℕ} (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k
   simpa only [SlashAction.slash_one, CongruenceSubgroup.strictLevel_Gamma] using
     periodic_slash_comp_ofComplex hf.slash_eq 1
 
-/-- The cusp function of a weak form on `Γ(N)` at period `N` is meromorphic at `0`. -/
-theorem meromorphicAt_cuspFunction_level {N : ℕ} [NeZero N]
-    (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
-    _root_.MeromorphicAt (cuspFunction N f) 0 := by
-  simpa only [SlashAction.slash_one, CongruenceSubgroup.strictLevel_Gamma] using
-    hf.meromorphicAt_cuspFunction_slash 1
-
 /-- The cusp function of a weak form at every nonzero multiple `m` of the strict level of `Γ` is
 meromorphic at `0`. -/
 theorem meromorphicAt_cuspFunction_of_strictLevel_dvd (hf : IsWeakForm Γ k f)
     {m : ℕ} (hm : m ≠ 0) (hdvd : Γ.strictLevel ∣ m) :
     _root_.MeromorphicAt (cuspFunction m f) 0 := by
-  simpa only [SlashAction.slash_one] using hf.meromorphicAt_cuspFunction_slash_of_conj_mem
-    (Nat.pos_of_ne_zero hm) (Subgroup.strictLevel_dvd_iff.mp hdvd 1)
+  simpa only [SlashAction.slash_one] using
+    hf.meromorphicAt_cuspFunction_slash_of_strictLevel_dvd 1 hm hdvd
+
+/-- The cusp function of a weak form on `Γ(N)` at period `N` is meromorphic at `0`. -/
+theorem meromorphicAt_cuspFunction_level {N : ℕ} [NeZero N]
+    (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
+    _root_.MeromorphicAt (cuspFunction N f) 0 :=
+  hf.meromorphicAt_cuspFunction_of_strictLevel_dvd (NeZero.ne N)
+    (CongruenceSubgroup.strictLevel_Gamma N).dvd
 
 /-- In even weight, a weak form on `Γ` is a weak form on `±Γ`, since `-1` acts trivially. -/
 theorem adjoinNegOne (hf : IsWeakForm Γ k f) (hk : Even k) : IsWeakForm Γ.adjoinNegOne k f :=

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLev
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.LambdaField
 public import TauCeti.NumberTheory.ModularForms.WeakForm
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 import TauCeti.NumberTheory.ModularForms.QExpansion.Rational
@@ -137,32 +138,46 @@ private theorem laurentQExpansion_two_mul_mul (hper : Periodic (f ∘ ofComplex)
 
 /-! ### Spans over `ℚ(λ)` -/
 
-/-- If the substitution `t ↦ t ^ d` maps a set `S` of Laurent series into the `ℚ(λ)`-span of `S'`
-at level `2 d N`, it maps the `ℚ(λ)`-span of `S` at level `2 N` into it. -/
-private theorem expand_mem_span {N d : ℕ+} {S S' : Set (LaurentSeries ℂ)}
-    (hS : ∀ x ∈ S, LaurentSeries.expand ℂ d x ∈ Submodule.span (lambdaField ((d * N : ℕ+) : ℕ)) S')
-    {x : LaurentSeries ℂ} (hx : x ∈ Submodule.span (lambdaField N) S) :
-    LaurentSeries.expand ℂ d x ∈ Submodule.span (lambdaField ((d * N : ℕ+) : ℕ)) S' :=
-  (Submodule.image_span_subset (expandSemilinearMap N d) S _).2
-    (fun y hy ↦ by rw [expandSemilinearMap_apply]; exact hS y hy)
+/-- If a set of functions with meromorphic cusp functions at period `2 N` is closed under products,
+then the `ℚ(λ)`-span of its Laurent expansions is closed under multiplication. -/
+private theorem mul_mem_span_image {P : (ℍ → ℂ) → Prop} (hmul : ∀ f g, P f → P g → P (f * g))
+    (hmer : ∀ f, P f → MeromorphicAt (cuspFunction (2 * N) f) 0) {x y : LaurentSeries ℂ}
+    (hx : x ∈ Submodule.span (lambdaField N)
+      (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) '' {f | P f}))
+    (hy : y ∈ Submodule.span (lambdaField N)
+      (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) '' {f | P f})) :
+    x * y ∈ Submodule.span (lambdaField N)
+      (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) '' {f | P f}) := by
+  refine Submodule.mul_mem_span_of_forall_mul_mem ?_ hx hy
+  rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
+  rw [← TauCeti.UpperHalfPlane.laurentQExpansion_mul (hmer f hf) (hmer g hg)]
+  exact Submodule.subset_span ⟨f * g, hmul f g hf hg, rfl⟩
+
+/-- If the functions satisfying `P` have period `2 N`, have meromorphic cusp functions at that
+period and satisfy `Q`, then the substitution `t ↦ t ^ d` maps the `ℚ(λ)`-span at level `2 N` of
+the expansions of the functions satisfying `P` into the `ℚ(λ)`-span at level `2 d N` of the
+expansions of those satisfying `Q`. -/
+private theorem expand_mem_span_image {d : ℕ+} {P Q : (ℍ → ℂ) → Prop} (hPQ : ∀ f, P f → Q f)
+    (hper : ∀ f, P f → Periodic (f ∘ ofComplex) (2 * N : ℝ))
+    (hmer : ∀ f, P f → MeromorphicAt (cuspFunction (2 * N) f) 0) {x : LaurentSeries ℂ}
+    (hx : x ∈ Submodule.span (lambdaField N)
+      (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) '' {f | P f})) :
+    LaurentSeries.expand ℂ d x ∈ Submodule.span (lambdaField ((d * N : ℕ+) : ℕ))
+      (TauCeti.UpperHalfPlane.laurentQExpansion (2 * ((d * N : ℕ+) : ℕ)) '' {f | Q f}) := by
+  refine (Submodule.image_span_subset (expandSemilinearMap N d) _ _).2 ?_
     ⟨x, hx, expandSemilinearMap_apply N d x⟩
+  rintro _ ⟨f, hf, rfl⟩
+  rw [expandSemilinearMap_apply, ← laurentQExpansion_two_mul_mul (hper f hf) (hmer f hf)]
+  exact Submodule.subset_span ⟨f, hPQ f hf, rfl⟩
 
 /-- A `ℚ(λ)`-span of Laurent series with rational coefficients consists of Laurent series with
-rational coefficients: the rational Laurent series form a `ℚ(λ)`-subspace. -/
-private theorem coeff_mem_range_of_mem_span {N : ℕ+} {S : Set (LaurentSeries ℂ)}
+rational coefficients: the rational Laurent series form a field containing `ℚ(λ)`. -/
+private theorem coeff_mem_range_of_mem_span {S : Set (LaurentSeries ℂ)}
     (hS : ∀ x ∈ S, ∀ n, x.coeff n ∈ (algebraMap ℚ ℂ).range) {x : LaurentSeries ℂ}
-    (hx : x ∈ Submodule.span (lambdaField N) S) : ∀ n, x.coeff n ∈ (algebraMap ℚ ℂ).range := by
-  let K : IntermediateField (lambdaField N) (LaurentSeries ℂ) :=
-    (HahnSeries.mapRingHom (algebraMap ℚ ℂ) :
-      LaurentSeries ℚ →+* LaurentSeries ℂ).fieldRange.toIntermediateField
-      fun c ↦ by
-        rw [Subfield.algebraMap_ofSubfield, Subfield.subtype_apply]
-        exact lambdaField_le_fieldRange N c.property
-  have hmem {y : LaurentSeries ℂ} :
-      y ∈ K.toSubalgebra.toSubmodule ↔ ∀ n, y.coeff n ∈ (algebraMap ℚ ℂ).range := by
-    rw [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra, ← SetLike.mem_coe,
-      Subfield.coe_toIntermediateField, SetLike.mem_coe, HahnSeries.mem_fieldRange_mapRingHom_iff]
-  exact hmem.mp (Submodule.span_le.mpr (fun y hy ↦ hmem.mpr (hS y hy)) hx)
+    (hx : x ∈ Submodule.span (lambdaField N) S) : ∀ n, x.coeff n ∈ (algebraMap ℚ ℂ).range :=
+  (HahnSeries.mem_fieldRange_mapRingHom_iff _).mp <|
+    Subfield.span_subset (lambdaField_le_fieldRange N)
+      (fun y hy ↦ (HahnSeries.mem_fieldRange_mapRingHom_iff _).mpr (hS y hy)) hx
 
 /-! ### The congruence span `M₂N` -/
 
@@ -321,11 +336,9 @@ theorem mem_congruenceSpan_of_mem_lambdaField {x : LaurentSeries ℂ} (hx : x �
 /-- The congruence span is closed under multiplication. -/
 theorem mul_mem_congruenceSpan {x y : LaurentSeries ℂ} (hx : x ∈ congruenceSpan N)
     (hy : y ∈ congruenceSpan N) : x * y ∈ congruenceSpan N := by
-  refine Submodule.mul_mem_span_of_forall_mul_mem ?_ hx hy
-  rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
-  rw [← TauCeti.UpperHalfPlane.laurentQExpansion_mul hf.meromorphicAt_cuspFunction
-    hg.meromorphicAt_cuspFunction]
-  exact Submodule.subset_span ⟨f * g, hf.mul hg, rfl⟩
+  rw [congruenceSpan] at hx hy ⊢
+  exact mul_mem_span_image (fun _ _ hf hg ↦ hf.mul hg) (fun _ hf ↦ hf.meromorphicAt_cuspFunction)
+    hx hy
 
 /-- **The congruence span consists of rational Laurent series**: every element of `M₂N` has
 rational coefficients. -/
@@ -337,10 +350,9 @@ theorem coeff_mem_range_of_mem_congruenceSpan {x : LaurentSeries ℂ}
 `M₂dN`. -/
 theorem expand_mem_congruenceSpan {x : LaurentSeries ℂ} (hx : x ∈ congruenceSpan N)
     (d : ℕ+) : LaurentSeries.expand ℂ d x ∈ congruenceSpan (d * N) := by
-  refine expand_mem_span ?_ hx
-  rintro _ ⟨f, hf, rfl⟩
-  rw [← laurentQExpansion_two_mul_mul hf.periodic hf.meromorphicAt_cuspFunction]
-  exact (hf.mul_level d).laurentQExpansion_mem_congruenceSpan
+  rw [congruenceSpan] at hx ⊢
+  exact expand_mem_span_image (fun _ hf ↦ hf.mul_level d) (fun _ hf ↦ hf.periodic)
+    (fun _ hf ↦ hf.meromorphicAt_cuspFunction) hx
 
 /-- **Raising the level of the congruence span, as a map.** The substitution `t ↦ t ^ d`
 restricted to a map from `M₂N` to `M₂dN`, semilinear over the isomorphism
@@ -645,11 +657,9 @@ theorem IsBoundedDenominatorGenerator.exists_analyticAt_modularLambda_pow_mul
 theorem mul_mem_boundedDenominatorSpan {x y : LaurentSeries ℂ}
     (hx : x ∈ boundedDenominatorSpan N) (hy : y ∈ boundedDenominatorSpan N) :
     x * y ∈ boundedDenominatorSpan N := by
-  refine Submodule.mul_mem_span_of_forall_mul_mem ?_ hx hy
-  rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
-  rw [← TauCeti.UpperHalfPlane.laurentQExpansion_mul hf.meromorphicAt_cuspFunction
-    hg.meromorphicAt_cuspFunction]
-  exact Submodule.subset_span ⟨f * g, hf.mul hg, rfl⟩
+  rw [boundedDenominatorSpan] at hx hy ⊢
+  exact mul_mem_span_image (fun _ _ hf hg ↦ hf.mul hg) (fun _ hf ↦ hf.meromorphicAt_cuspFunction)
+    hx hy
 
 /-- **The bounded-denominator span consists of rational Laurent series**: every element of `R₂N`
 has rational coefficients. -/
@@ -662,10 +672,9 @@ theorem coeff_mem_range_of_mem_boundedDenominatorSpan {x : LaurentSeries ℂ}
 theorem expand_mem_boundedDenominatorSpan {x : LaurentSeries ℂ}
     (hx : x ∈ boundedDenominatorSpan N) (d : ℕ+) :
     LaurentSeries.expand ℂ d x ∈ boundedDenominatorSpan (d * N) := by
-  refine expand_mem_span ?_ hx
-  rintro _ ⟨f, hf, rfl⟩
-  rw [← laurentQExpansion_two_mul_mul hf.periodic hf.meromorphicAt_cuspFunction]
-  exact (hf.mul_level d).laurentQExpansion_mem_boundedDenominatorSpan
+  rw [boundedDenominatorSpan] at hx ⊢
+  exact expand_mem_span_image (fun _ hf ↦ hf.mul_level d) (fun _ hf ↦ hf.periodic)
+    (fun _ hf ↦ hf.meromorphicAt_cuspFunction) hx
 
 /-- **Raising the level of the bounded-denominator span, as a map.** The substitution
 `t ↦ t ^ d` restricted to a map from `R₂N` to `R₂dN`, semilinear over the isomorphism

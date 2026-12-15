@@ -15,6 +15,9 @@ When `k` is an `R`-algebra and `S` is a subfield of `k` containing the image of
 `algebraMap R k`, codomain restriction equips `S` with an `R`-algebra structure forming a
 scalar tower `R → S → k`.
 
+A subfield containing a subfield `K` is a `K`-subspace, so it contains the `K`-span of each of its
+subsets (`Subfield.span_subset`).
+
 `RingEquiv.subfieldCongr` identifies two equal subfields. This file also records that it keeps
 the underlying element of the ambient field, the subfield analogue of Mathlib's
 `RingEquiv.coe_subringCongr_apply`.
@@ -29,6 +32,7 @@ the underlying element of the ambient field, the subfield analogue of Mathlib's
 
 * `Subfield.isScalarTower_restrictAlgebra`: the scalar tower `IsScalarTower R S k` for
   `S.restrictAlgebra`.
+* `Subfield.span_subset`: if `K ≤ S` are subfields and `s ⊆ S`, the `K`-span of `s` lies in `S`.
 * `RingEquiv.coe_subfieldCongr_apply`: `RingEquiv.subfieldCongr` keeps the underlying element
   of the ambient field.
 * `RingHom.botSubfieldEquiv_apply_coe`: the induced prime-subfield equivalence acts by the
@@ -57,6 +61,18 @@ theorem isScalarTower_restrictAlgebra (S : Subfield k)
   refine IsScalarTower.of_algebraMap_eq fun r ↦ ?_
   rw [Algebra.algebraMap_ofSubsemiring_apply, RingHom.algebraMap_toAlgebra,
     RingHom.codRestrict_apply]
+
+/-- A subfield `S` containing the subfield `K` contains the `K`-span of each of its subsets. -/
+theorem span_subset {L : Type*} [DivisionRing L] {K S : Subfield L} (hKS : K ≤ S) {s : Set L}
+    (hs : s ⊆ S) : (Submodule.span K s : Set L) ⊆ S := fun x hx ↦ by
+  rw [SetLike.mem_coe] at hx ⊢
+  induction hx using Submodule.span_induction with
+  | mem x hx => exact hs hx
+  | zero => exact zero_mem S
+  | add x y _ _ hx hy => exact add_mem hx hy
+  | smul c x _ hx =>
+    rw [Subfield.smul_def, smul_eq_mul]
+    exact mul_mem (hKS c.property) hx
 
 end Subfield
 
