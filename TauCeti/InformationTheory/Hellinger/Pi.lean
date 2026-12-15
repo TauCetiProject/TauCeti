@@ -8,10 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.InformationTheory.Hellinger.Basic
-import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
-import TauCeti.MeasureTheory.Measure.PiWithDensity
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.InformationTheory.Hellinger.Prod
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -24,10 +21,10 @@ laws of `n` independent observations from `P` and from `Q` the affinity is there
 power, and the squared Hellinger distance is `2 (1 - (1 - sqHellinger P Q / 2) ^ n)`: this is the
 form used in lower bounds for samples of size `n`.
 
-With the dominating measures `P + Q` on each factor, the density of a product is the product of
-the densities, the square root of a product of nonnegative numbers is the product of the square
-roots, and the integral of a product of functions of separate coordinates is the product of the
-integrals.
+The affinity is the `toReal` value of the Hellinger integral of order `1/2`
+(`TauCeti.hellingerAffinity_eq_toReal_hellingerIntegral`), and the first two identities follow
+from the multiplicativity of the Hellinger integral (`TauCeti.hellingerIntegral_prod`,
+`TauCeti.hellingerIntegral_pi`).
 
 For an infinite product `Measure.infinitePi` of probability measures whose factors differ only on
 a finite set `S` of coordinates, the product splits into the finite block over `S` and the block
@@ -64,15 +61,8 @@ theorem hellingerAffinity_prod (P Q : Measure X) (P' Q' : Measure Y) [SigmaFinit
     [SigmaFinite Q] [SigmaFinite P'] [SigmaFinite Q'] :
     hellingerAffinity (P.prod P') (Q.prod Q') =
       hellingerAffinity P Q * hellingerAffinity P' Q' := by
-  have eP := Measure.prod_eq_withDensity_mul_rnDeriv
-    (Measure.absolutelyContinuous_self_add P Q) (Measure.absolutelyContinuous_self_add P' Q')
-  have eQ := Measure.prod_eq_withDensity_mul_rnDeriv
-    (Measure.absolutelyContinuous_add_self P Q) (Measure.absolutelyContinuous_add_self P' Q')
-  rw [hellingerAffinity_eq_integral_of_eq_withDensity eP eQ (by fun_prop) (by fun_prop),
-    hellingerAffinity_def, hellingerAffinity_def, ← integral_prod_mul]
-  refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
-  beta_reduce
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, mul_mul_mul_comm, Real.sqrt_mul (by positivity)]
+  simp only [hellingerAffinity_eq_toReal_hellingerIntegral, hellingerIntegral_prod,
+    ENNReal.toReal_mul]
 
 /-- The Hellinger affinity of finite products of σ-finite measures is the product of the
 affinities. -/
@@ -80,22 +70,8 @@ theorem hellingerAffinity_pi {ι : Type*} [Fintype ι] {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] (P Q : ∀ i, Measure (X i)) [∀ i, SigmaFinite (P i)]
     [∀ i, SigmaFinite (Q i)] :
     hellingerAffinity (Measure.pi P) (Measure.pi Q) = ∏ i, hellingerAffinity (P i) (Q i) := by
-  have eP := Measure.pi_eq_withDensity_prod_rnDeriv
-    fun i ↦ Measure.absolutelyContinuous_self_add (P i) (Q i)
-  have eQ := Measure.pi_eq_withDensity_prod_rnDeriv
-    fun i ↦ Measure.absolutelyContinuous_add_self (P i) (Q i)
-  have hm (R : ∀ i, Measure (X i)) :
-      AEMeasurable (fun x : ∀ i, X i ↦ ∏ i, (R i).rnDeriv (P i + Q i) (x i))
-        (Measure.pi fun i ↦ P i + Q i) :=
-    (Finset.measurable_prod _ fun i _ ↦
-      (Measure.measurable_rnDeriv _ _).comp (measurable_pi_apply i)).aemeasurable
-  rw [hellingerAffinity_eq_integral_of_eq_withDensity eP eQ (hm P) (hm Q)]
-  simp only [hellingerAffinity_def]
-  rw [← integral_fintype_prod_eq_prod]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  beta_reduce
-  rw [ENNReal.toReal_prod, ENNReal.toReal_prod, ← Finset.prod_mul_distrib,
-    Real.sqrt_prod _ fun i _ ↦ by positivity]
+  simp only [hellingerAffinity_eq_toReal_hellingerIntegral, hellingerIntegral_pi,
+    ENNReal.toReal_prod]
 
 /-- The Hellinger affinity between the laws of independent observations from `P` and from `Q`,
 indexed by a finite type `ι`, is `hellingerAffinity P Q ^ Fintype.card ι`. -/
