@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.Marked.Basic
-import TauCeti.Topology.MetricSpace.Isometry.CompactLimit
+import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence.Limit
 
 /-!
 # Uniqueness of marked compact Gromov–Hausdorff limits
@@ -52,28 +52,13 @@ theorem exists_isometryEquiv_of_forall_marked_distortion_lt
     · subst a
       simpa [f] using hxy n
     · simpa [f, ha] using hg n a
-  have hd (n : ℕ) (a b : X) : dist (dist a b) (dist (f n a) (f n b)) < ε n := by
-    rw [Real.dist_eq]
-    exact abs_dist_sub_dist_lt_of_distortion_lt (hf n a) (hf n b) (hD n)
-  have hdlim : TendstoUniformly (fun n (p : X × X) ↦ dist (f n p.1) (f n p.2))
-      (fun p ↦ dist p.1 p.2) atTop := by
-    rw [Metric.tendstoUniformly_iff]
-    intro δ hδ
-    filter_upwards [hε₀.eventually_lt_const hδ] with n hn p
-    exact (hd n p.1 p.2).trans hn
-  obtain ⟨U, hU, e, he, he'⟩ :=
-    exists_isometric_ultrafilter_limit f (fun a b ↦ hdlim.tendsto_at (a, b))
-  have hunif := he.tendstoUniformly_of_distortion_and_pointwise he'
-    (fun s hs ↦ hU (hdlim s hs))
-  have hsurj : Function.Surjective e := fun b ↦
-    he.continuous.mem_range_of_uniform_limit_and_approximation hunif fun δ hδ ↦ by
-      apply Eventually.frequently
-      filter_upwards [hε₀.eventually_lt_const hδ |>.filter_mono hU] with n hn
-      obtain ⟨a, ha⟩ := (isCorrespondence_iff.mp (hC n)).2 b
-      have hnear := abs_dist_sub_dist_lt_of_distortion_lt ha (hf n a) (hD n)
-      exact ⟨a, by simpa [dist_comm b (f n a)] using hnear.trans hn⟩
-  refine ⟨⟨Equiv.ofBijective e ⟨he.injective, hsurj⟩, he⟩, ?_⟩
-  exact tendsto_nhds_unique (he' x) (by simp [f])
+  have hDlim : Tendsto (fun n ↦ distortion (C n)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.tendsto_ofReal hε₀) (fun _ ↦ zero_le) (fun n ↦ (hD n).le)
+  obtain ⟨_U, _hU, e, he⟩ :=
+    exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion hC hf hDlim
+  refine ⟨e, ?_⟩
+  exact tendsto_nhds_unique (he.tendsto_at x) (by simp [f])
 
 /-- Two marked compact limits of a family along the same nontrivial filter are
 isometric by an isometry between their marks. -/
