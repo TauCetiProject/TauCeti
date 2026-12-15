@@ -25,7 +25,9 @@ along the renaming that merges the two variables in the stabilization block. Onl
 stabilization `G.stabilizeX s.castSucc (G.X s).castSucc s` is treated here.
 
 For a diagram with any number of components the comparison preserves the (`O`-Maslov, collapsed
-Alexander) bigrading (`TauCeti.GridDiagram.stabilizeXHomologyMap_mem_collapsedBigradedPiece`).
+Alexander) bigrading, on chains
+(`TauCeti.GridDiagram.stabilizeXChainMap_mem_collapsedBigradedChainMinusPiece`) and on homology
+(`TauCeti.GridDiagram.stabilizeXHomologyMap_mem_collapsedBigradedPiece`).
 
 ## References
 
@@ -41,7 +43,18 @@ namespace TauCeti
 
 namespace GridDiagram
 
-variable {n : ℕ} (G : GridDiagram n) (s : Fin n) (R : Type*) [CommRing R] [CharP R 2]
+variable {n : ℕ} (G : GridDiagram n) (s : Fin n) (R : Type*) [CommRing R]
+
+/-- The stabilization chain map preserves the (`O`-Maslov, collapsed Alexander) bigrading, for a
+diagram with any number of components. -/
+theorem stabilizeXChainMap_mem_collapsedBigradedChainMinusPiece {g : ℤ × ℤ}
+    {c : GridChainMinus R (n + 1)}
+    (hc : c ∈ (G.stabilizeX s.castSucc (G.X s).castSucc s).collapsedBigradedChainMinusPiece R g) :
+    G.stabilizeXChainMap s R c ∈ G.collapsedBigradedChainMinusPiece R g := by
+  rw [stabilizeXChainMap_apply]
+  exact G.stabilizeXCoefficientFormula_mem_collapsedBigradedChainMinusPiece s R hc
+
+variable [CharP R 2]
 
 /-- The stabilization comparison on homology preserves the (`O`-Maslov, collapsed Alexander)
 bigrading, for a diagram with any number of components. -/
@@ -52,11 +65,8 @@ theorem stabilizeXHomologyMap_mem_collapsedBigradedPiece {g : ℤ × ℤ}
     G.stabilizeXHomologyMap s R y ∈ (G.collapsedBigradedUnblockedHomologyGrading R).piece g := by
   obtain ⟨z, hz, rfl⟩ := (mem_collapsedBigradedUnblockedHomologyGrading_piece_iff _ R).mp hy
   rw [stabilizeXHomologyMap_unblockedHomologyClass]
-  refine G.unblockedHomologyClass_mem_collapsedBigradedUnblockedHomologyGrading_piece R ?_
-  -- The cycle produced by the class formula is the stabilization chain map applied to `z`.
-  change G.stabilizeXChainMap s R z ∈ _
-  rw [stabilizeXChainMap_apply]
-  exact G.stabilizeXCoefficientFormula_mem_collapsedBigradedChainMinusPiece s R hz
+  exact G.unblockedHomologyClass_mem_collapsedBigradedUnblockedHomologyGrading_piece R
+    (G.stabilizeXChainMap_mem_collapsedBigradedChainMinusPiece s R hz)
 
 end GridDiagram
 
@@ -71,11 +81,9 @@ theorem stabilizeXChainMap_mem_bigradedChainMinusPiece {g : ℤ × ℤ}
       ⟨G.val.stabilizeX s.castSucc (G.val.X s).castSucc s,
         (G.val.componentCount_stabilizeX _ _ _).symm ▸ G.property⟩ R g) :
     G.val.stabilizeXChainMap s R c ∈ G.bigradedChainMinusPiece R g := by
-  have hG' : G.stabilizeX s = ⟨G.val.stabilizeX s.castSucc (G.val.X s).castSucc s,
-      (G.val.componentCount_stabilizeX _ _ _).symm ▸ G.property⟩ := Subtype.ext (G.val_stabilizeX s)
-  rw [← hG'] at hc
-  rw [GridDiagram.stabilizeXChainMap_apply]
-  exact G.stabilizeXCoefficientFormula_mem_bigradedChainMinusPiece s R hc
+  rw [← collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece] at hc ⊢
+  simp only [GridDiagram.componentCount_stabilizeX] at hc
+  exact G.val.stabilizeXChainMap_mem_collapsedBigradedChainMinusPiece s R hc
 
 variable [CharP R 2]
 

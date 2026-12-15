@@ -209,12 +209,13 @@ theorem finrank_piece_eq (h : G.CollapsedBigradedUnblockedHomologyIsomorphic G' 
         exact h }
   -- `F` is built from `f.toAddEquiv`, so it has the underlying function of `f`.
   have hFf (x : G.unblockedHomology R) : F x = f x := rfl
-  refine (F.ofSubmodules _ _ ?_).finrank_eq
-  ext y
-  rw [Submodule.mem_map_equiv]
-  have h := hf g (F.symm y)
-  rw [← hFf, F.apply_symm_apply] at h
-  exact h.symm
+  have hF : LinearMap.IsHomogeneous F.toLinearMap
+      (G.collapsedBigradedUnblockedHomologyGrading R).piece
+      (G'.collapsedBigradedUnblockedHomologyGrading R).piece 0 :=
+    LinearMap.isHomogeneous_def.mpr fun g y hy ↦ by
+      rw [add_zero, LinearEquiv.coe_toLinearMap, hFf]
+      exact (hf g y).mpr hy
+  exact (hF.pieceEquiv g).finrank_eq
 
 end CollapsedBigradedUnblockedHomologyIsomorphic
 
