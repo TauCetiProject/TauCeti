@@ -19,11 +19,11 @@ from their image under `f` to their image under `g`. A map from a simplicial set
 composites. This construction records compatibility up to homotopy in diagrams
 where the two maps themselves depend on the parameter.
 
-* `pathEqualizer` pulls back the endpoint map of the path object of `X`.
-* `pathEqualizer.homEquiv` identifies maps into it with families of homotopies.
-* `pathEqualizer.homEquiv_comp` and `pathEqualizer.homEquiv_map` express naturality
+* `homotopyEqualizer` pulls back the endpoint map of the path object of `X`.
+* `homotopyEqualizer.homEquiv` identifies maps into it with families of homotopies.
+* `homotopyEqualizer.homEquiv_comp` and `homotopyEqualizer.homEquiv_map` express naturality
   under reparametrization and commuting maps of pairs.
-* `pathEqualizer.fibration_parameter` makes the projection to `A` a Kan fibration
+* `homotopyEqualizer.fibration_parameter` makes the projection to `A` a Kan fibration
   when `X` is Kan.
 -/
 
@@ -55,17 +55,17 @@ lemma pathEndpoints_face (i : Fin 2) :
   fin_cases i <;> simp [const_ihomObj₀Equiv_symm]
 
 /-- Points with a path from their first image to their second image. -/
-noncomputable def pathEqualizer : SSet.{u} :=
+noncomputable def homotopyEqualizer : SSet.{u} :=
   pullback (pathEndpoints f g) ((pre ∂Δ[1].ι).app X)
 
-namespace pathEqualizer
+namespace homotopyEqualizer
 
 /-- Project to the parameter determining the two endpoints. -/
-noncomputable def parameter : pathEqualizer f g ⟶ A :=
+noncomputable def parameter : homotopyEqualizer f g ⟶ A :=
   pullback.fst (pathEndpoints f g) ((pre ∂Δ[1].ι).app X)
 
 /-- Project to the path. -/
-noncomputable def path : pathEqualizer f g ⟶ (ihom Δ[1]).obj X :=
+noncomputable def path : homotopyEqualizer f g ⟶ (ihom Δ[1]).obj X :=
   pullback.snd (pathEndpoints f g) ((pre ∂Δ[1].ι).app X)
 
 /-- For Kan `X`, the projection to the parameter is a Kan fibration by base change
@@ -77,7 +77,7 @@ instance fibration_parameter [KanComplex X] : Fibration (parameter f g) := by
   exact inferInstanceAs (Fibration (pullback.fst (pathEndpoints f g)
     ((pre ∂Δ[1].ι).app X)))
 
-instance kanComplex [KanComplex A] [KanComplex X] : KanComplex (pathEqualizer f g) :=
+instance kanComplex [KanComplex A] [KanComplex X] : KanComplex (homotopyEqualizer f g) :=
   isFibrant_of_fibration (parameter f g)
 
 @[reassoc]
@@ -105,9 +105,9 @@ lemma condition_iff (a : P ⟶ A) (h : P ⟶ (ihom Δ[1]).obj X) :
     intro i
     rw [hf, hh, e]
 
-/-- A map into the path equalizer is determined by the parameter and path. -/
+/-- A map into the homotopy equalizer is determined by the parameter and path. -/
 @[ext]
-lemma hom_ext {a b : P ⟶ pathEqualizer f g}
+lemma hom_ext {a b : P ⟶ homotopyEqualizer f g}
     (h : a ≫ parameter f g = b ≫ parameter f g)
     (k : a ≫ path f g = b ≫ path f g) : a = b :=
   pullback.hom_ext h k
@@ -150,13 +150,13 @@ lemma Family.precomp_homotopy_h (a : Family f g P) (i : P' ⟶ P) :
 
 end
 
-private lemma toFamily_face (a : P ⟶ pathEqualizer f g) (i : Fin 2) :
+private lemma toFamily_face (a : P ⟶ homotopyEqualizer f g) (i : Fin 2) :
     stdSimplex.δ i ▷ P ≫ uncurry (a ≫ path f g) =
       snd _ _ ≫ (a ≫ parameter f g) ≫ ![g, f] i :=
   (condition_iff f g (a ≫ parameter f g) (a ≫ path f g)).1
     (by simp only [Category.assoc, condition]) i
 
-private noncomputable def toFamily (a : P ⟶ pathEqualizer f g) : Family f g P where
+private noncomputable def toFamily (a : P ⟶ homotopyEqualizer f g) : Family f g P where
   value := a ≫ parameter f g
   homotopy := Homotopy.mk' ((β_ _ _).hom ≫ uncurry (a ≫ path f g))
     (by rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one,
@@ -167,16 +167,16 @@ private noncomputable def toFamily (a : P ⟶ pathEqualizer f g) : Family f g P 
         simp)
 
 @[simp]
-private lemma toFamily_value (a : P ⟶ pathEqualizer f g) :
+private lemma toFamily_value (a : P ⟶ homotopyEqualizer f g) :
     (toFamily f g a).value = a ≫ parameter f g :=
   (rfl)
 
 @[simp]
-private lemma toFamily_homotopy_h (a : P ⟶ pathEqualizer f g) :
+private lemma toFamily_homotopy_h (a : P ⟶ homotopyEqualizer f g) :
     (toFamily f g a).homotopy.h = (β_ _ _).hom ≫ uncurry (a ≫ path f g) := by
   simp only [toFamily, Homotopy.mk'_h]
 
-private noncomputable def lift (a : Family f g P) : P ⟶ pathEqualizer f g :=
+private noncomputable def lift (a : Family f g P) : P ⟶ homotopyEqualizer f g :=
   pullback.lift a.value (curry ((β_ _ _).hom ≫ a.homotopy.h))
     ((condition_iff f g _ _).2 (by
       intro i
@@ -193,10 +193,10 @@ private lemma lift_path (a : Family f g P) :
     lift f g a ≫ path f g = curry ((β_ _ _).hom ≫ a.homotopy.h) :=
   pullback.lift_snd _ _ _
 
-/-- Maps `P ⟶ pathEqualizer f g` correspond to a map `a : P ⟶ A` together with
+/-- Maps `P ⟶ homotopyEqualizer f g` correspond to a map `a : P ⟶ A` together with
 a simplicial homotopy from `a ≫ f` to `a ≫ g`. -/
 noncomputable def homEquiv (P : SSet.{u}) :
-    (P ⟶ pathEqualizer f g) ≃ Family f g P where
+    (P ⟶ homotopyEqualizer f g) ≃ Family f g P where
   toFun := toFamily f g
   invFun := lift f g
   left_inv a := by
@@ -205,12 +205,12 @@ noncomputable def homEquiv (P : SSet.{u}) :
     apply Family.ext <;> simp
 
 @[simp]
-lemma homEquiv_apply_value (a : P ⟶ pathEqualizer f g) :
+lemma homEquiv_apply_value (a : P ⟶ homotopyEqualizer f g) :
     (homEquiv f g P a).value = a ≫ parameter f g :=
   toFamily_value f g a
 
 @[simp]
-lemma homEquiv_apply_homotopy (a : P ⟶ pathEqualizer f g) :
+lemma homEquiv_apply_homotopy_h (a : P ⟶ homotopyEqualizer f g) :
     (homEquiv f g P a).homotopy.h = (β_ _ _).hom ≫ uncurry (a ≫ path f g) :=
   toFamily_homotopy_h f g a
 
@@ -224,16 +224,16 @@ lemma homEquiv_symm_path (a : Family f g P) :
     (homEquiv f g P).symm a ≫ path f g = curry ((β_ _ _).hom ≫ a.homotopy.h) :=
   lift_path f g a
 
-/-- Precomposing a map into the path equalizer restricts the entire family. -/
-lemma homEquiv_comp {P' : SSet.{u}} (i : P' ⟶ P) (a : P ⟶ pathEqualizer f g) :
+/-- Precomposing a map into the homotopy equalizer restricts the entire family. -/
+lemma homEquiv_comp {P' : SSet.{u}} (i : P' ⟶ P) (a : P ⟶ homotopyEqualizer f g) :
     homEquiv f g P' (i ≫ a) = (homEquiv f g P a).precomp i := by
   apply Family.ext
   · simp
-  · rw [Family.precomp_homotopy_h, homEquiv_apply_homotopy, homEquiv_apply_homotopy,
+  · rw [Family.precomp_homotopy_h, homEquiv_apply_homotopy_h, homEquiv_apply_homotopy_h,
       Category.assoc, uncurry_natural_left, braiding_naturality_left_assoc]
 
 /-- Pulling a homotopy back restricts it in its parameter direction. -/
-lemma homEquiv_comp_homotopy {P' : SSet.{u}} (i : P' ⟶ P) (a : P ⟶ pathEqualizer f g) :
+lemma homEquiv_comp_homotopy_h {P' : SSet.{u}} (i : P' ⟶ P) (a : P ⟶ homotopyEqualizer f g) :
     (homEquiv f g P' (i ≫ a)).homotopy.h = i ▷ Δ[1] ≫ (homEquiv f g P a).homotopy.h := by
   rw [homEquiv_comp, Family.precomp_homotopy_h]
 
@@ -261,7 +261,7 @@ lemma Family.map_homotopy_h (a : Family f g P) :
   simp only [map, Homotopy.mk'_h, Homotopy.postcomp_h]
 
 /-- Send paths forward along a commuting map between pairs of morphisms. -/
-noncomputable def map : pathEqualizer f g ⟶ pathEqualizer f' g' :=
+noncomputable def map : homotopyEqualizer f g ⟶ homotopyEqualizer f' g' :=
   (homEquiv f' g' _).symm (((homEquiv f g _) (𝟙 _)).map u v hf hg)
 
 @[reassoc (attr := simp)]
@@ -290,20 +290,20 @@ lemma map_comp {C Z : SSet.{u}} {f'' g'' : C ⟶ Z} (u' : B ⟶ C) (v' : Y ⟶ Z
         (by rw [← Category.assoc, hg, Category.assoc, hg', Category.assoc]) := by
   apply hom_ext <;> simp
 
-/-- The map on path equalizers classifies the pushforward of the entire family. -/
-lemma homEquiv_map (a : P ⟶ pathEqualizer f g) :
+/-- The map on homotopy equalizers classifies the pushforward of the entire family. -/
+lemma homEquiv_map (a : P ⟶ homotopyEqualizer f g) :
     homEquiv f' g' P (a ≫ map u v hf hg) = (homEquiv f g P a).map u v hf hg := by
   apply Family.ext
   · simp
-  · rw [Family.map_homotopy_h, homEquiv_apply_homotopy, homEquiv_apply_homotopy,
+  · rw [Family.map_homotopy_h, homEquiv_apply_homotopy_h, homEquiv_apply_homotopy_h,
       Category.assoc, map_path, ← Category.assoc a, uncurry_natural_right, Category.assoc]
 
 /-- The homotopy in a family is pushed forward by postcomposition. -/
-lemma homEquiv_map_homotopy (a : P ⟶ pathEqualizer f g) :
+lemma homEquiv_map_homotopy_h (a : P ⟶ homotopyEqualizer f g) :
     (homEquiv f' g' P (a ≫ map u v hf hg)).homotopy.h =
       (homEquiv f g P a).homotopy.h ≫ v := by
   rw [homEquiv_map, Family.map_homotopy_h]
 
-end pathEqualizer
+end homotopyEqualizer
 
 end SSet
