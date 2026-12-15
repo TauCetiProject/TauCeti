@@ -66,13 +66,17 @@ private theorem aeval_tensorProductVariables_esymm (r : ℕ) :
   refine aeval_append_esymm_succ_eq_zero (fun k ↦ ?_) (fun k ↦ ?_) r
   · have h : (aeval fun i ↦ mk R (Fin n) (X i) ⊗ₜ[R] (1 : PolynomialCoinvariant R (Fin m))) =
         (Algebra.TensorProduct.includeLeft : PolynomialCoinvariant R (Fin n) →ₐ[R] _).comp
-          (mk R (Fin n)) :=
-      MvPolynomial.algHom_ext fun i ↦ by simp
+          (mk R (Fin n)) := by
+      simpa [Function.comp_def] using (MvPolynomial.aeval_unique (R := R)
+        (S₁ := PolynomialCoinvariant R (Fin n) ⊗[R] PolynomialCoinvariant R (Fin m))
+        (Algebra.TensorProduct.includeLeft.comp (mk R (Fin n)))).symm
     simp [h, mk_of_isSymmetric (esymm_isSymmetric _ _ _), constantCoeff_esymm]
   · have h : (aeval fun j ↦ (1 : PolynomialCoinvariant R (Fin n)) ⊗ₜ[R] mk R (Fin m) (X j)) =
         (Algebra.TensorProduct.includeRight : PolynomialCoinvariant R (Fin m) →ₐ[R] _).comp
-          (mk R (Fin m)) :=
-      MvPolynomial.algHom_ext fun j ↦ by simp
+          (mk R (Fin m)) := by
+      simpa [Function.comp_def] using (MvPolynomial.aeval_unique (R := R)
+        (S₁ := PolynomialCoinvariant R (Fin n) ⊗[R] PolynomialCoinvariant R (Fin m))
+        (Algebra.TensorProduct.includeRight.comp (mk R (Fin m)))).symm
     simp [h, mk_of_isSymmetric (esymm_isSymmetric _ _ _), constantCoeff_esymm]
 
 variable (R n m)
@@ -101,10 +105,11 @@ theorem toTensorProduct_mk (p : MvPolynomial (Fin (n + m)) R) :
 theorem toTensorProduct_mk_rename_castAdd (p : MvPolynomial (Fin n) R) :
     toTensorProduct R n m (mk R (Fin (n + m)) (rename (Fin.castAdd m) p)) =
       mk R (Fin n) p ⊗ₜ 1 := by
-  have h : ((toTensorProduct R n m).comp ((mk R (Fin (n + m))).comp (rename (Fin.castAdd m)))) =
-      Algebra.TensorProduct.includeLeft.comp (mk R (Fin n)) :=
-    MvPolynomial.algHom_ext fun i ↦ by simp
-  simpa using AlgHom.congr_fun h p
+  rw [toTensorProduct_mk, aeval_rename]
+  have h := MvPolynomial.aeval_unique (R := R)
+    (S₁ := PolynomialCoinvariant R (Fin n) ⊗[R] PolynomialCoinvariant R (Fin m))
+    (Algebra.TensorProduct.includeLeft.comp (mk R (Fin n)))
+  simpa [tensorProductVariables, Function.comp_def] using AlgHom.congr_fun h.symm p
 
 /-- A polynomial in the last `m` variables goes to the right tensor factor. -/
 -- Simplify this composite before the general representative rule expands it.
@@ -112,20 +117,11 @@ theorem toTensorProduct_mk_rename_castAdd (p : MvPolynomial (Fin n) R) :
 theorem toTensorProduct_mk_rename_natAdd (p : MvPolynomial (Fin m) R) :
     toTensorProduct R n m (mk R (Fin (n + m)) (rename (Fin.natAdd n) p)) =
       1 ⊗ₜ mk R (Fin m) p := by
-  have h : ((toTensorProduct R n m).comp ((mk R (Fin (n + m))).comp (rename (Fin.natAdd n)))) =
-      Algebra.TensorProduct.includeRight.comp (mk R (Fin m)) :=
-    MvPolynomial.algHom_ext fun j ↦ by simp
-  simpa using AlgHom.congr_fun h p
-
-/-- A product of a class in the first block and a class in the last block splits as the pure
-tensor of the two classes. -/
-theorem toTensorProduct_mk_rename_castAdd_mul (p₁ : MvPolynomial (Fin n) R)
-    (p₂ : MvPolynomial (Fin m) R) :
-    toTensorProduct R n m (mk R (Fin (n + m)) (rename (Fin.castAdd m) p₁) *
-        mk R (Fin (n + m)) (rename (Fin.natAdd n) p₂)) =
-      mk R (Fin n) p₁ ⊗ₜ mk R (Fin m) p₂ := by
-  rw [map_mul, toTensorProduct_mk_rename_castAdd, toTensorProduct_mk_rename_natAdd,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  rw [toTensorProduct_mk, aeval_rename]
+  have h := MvPolynomial.aeval_unique (R := R)
+    (S₁ := PolynomialCoinvariant R (Fin n) ⊗[R] PolynomialCoinvariant R (Fin m))
+    (Algebra.TensorProduct.includeRight.comp (mk R (Fin m)))
+  simpa [tensorProductVariables, Function.comp_def] using AlgHom.congr_fun h.symm p
 
 /-- **The block splitting is surjective.** -/
 theorem toTensorProduct_surjective : Function.Surjective (toTensorProduct R n m) := by
@@ -134,7 +130,8 @@ theorem toTensorProduct_surjective : Function.Surjective (toTensorProduct R n m)
   | tmul a b =>
     obtain ⟨p₁, rfl⟩ := mk_surjective a
     obtain ⟨p₂, rfl⟩ := mk_surjective b
-    exact ⟨_, toTensorProduct_mk_rename_castAdd_mul p₁ p₂⟩
+    refine ⟨mk R _ (rename (Fin.castAdd m) p₁) * mk R _ (rename (Fin.natAdd n) p₂), ?_⟩
+    simp
   | add s t hs ht =>
     obtain ⟨a, rfl⟩ := hs
     obtain ⟨b, rfl⟩ := ht

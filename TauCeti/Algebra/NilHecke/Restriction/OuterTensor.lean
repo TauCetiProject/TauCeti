@@ -106,42 +106,40 @@ private theorem toTensorProduct_blockMap_last_smul (b : NilHeckeAlgebra R m)
       smul_eq_coinvariantRepresentation, coinvariantRepresentation_mk]
   | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add]
 
-/-- **Splitting the variables is `NHₙ ⊗ NHₘ`-linear.** The splitting of the coinvariants of
-`n + m` variables intertwines the restriction to `NHₙ ⊗ NHₘ` with the factorwise action on
-`L(n) ⊠ L(m)`. -/
-theorem toTensorProduct_smul (z : NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m)
-    (q : PolynomialCoinvariant R (Fin (n + m))) :
-    toTensorProduct R n m (z • q) = z • toTensorProduct R n m q := by
-  induction z using TensorProduct.inductionOn generalizing q with
-  | tmul a b =>
-    have hab : a ⊗ₜ[R] b =
-        (a ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) * ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b) := by
-      rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
-    rw [tensorProduct_smul_eq_concat_smul, concat_tmul, mul_smul,
-      toTensorProduct_blockMap_zero_smul, toTensorProduct_blockMap_last_smul, ← mul_smul, ← hab]
-  | add z w hz hw => rw [add_smul, map_add, hz, hw, add_smul]
-
 variable (R n m) in
 /-- **The restriction maps onto the outer tensor product.** Splitting the variables is an
 `NHₙ ⊗ NHₘ`-linear map from the coinvariant module of `n + m` strands, restricted to
 `NHₙ ⊗ NHₘ`, to `L(n) ⊠ L(m)`. -/
 def coinvariantToTensorProduct :
     PolynomialCoinvariant R (Fin (n + m)) →ₗ[NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m]
-      PolynomialCoinvariant R (Fin n) ⊗[R] PolynomialCoinvariant R (Fin m) where
-  toFun := toTensorProduct R n m
-  map_add' := map_add _
-  map_smul' := toTensorProduct_smul
+      PolynomialCoinvariant R (Fin n) ⊗[R] PolynomialCoinvariant R (Fin m) :=
+  Algebra.TensorProduct.linearMapOfFactors _ (toTensorProduct R n m).toLinearMap
+    (fun a q ↦ by
+      simpa [tensorProduct_smul_eq_concat_smul, concat_tmul] using
+        toTensorProduct_blockMap_zero_smul a q)
+    (fun b q ↦ by
+      simpa [tensorProduct_smul_eq_concat_smul, concat_tmul] using
+        toTensorProduct_blockMap_last_smul b q)
 
 /-- The map onto the outer tensor product splits the variables. -/
 @[simp]
 theorem coinvariantToTensorProduct_apply (q : PolynomialCoinvariant R (Fin (n + m))) :
-    coinvariantToTensorProduct R n m q = toTensorProduct R n m q :=
-  (rfl)
+    coinvariantToTensorProduct R n m q = toTensorProduct R n m q := by
+  simp [coinvariantToTensorProduct]
+
+/-- **Splitting the variables is `NHₙ ⊗ NHₘ`-linear.** The splitting of the coinvariants of
+`n + m` variables intertwines the restriction to `NHₙ ⊗ NHₘ` with the factorwise action on
+`L(n) ⊠ L(m)`. -/
+theorem toTensorProduct_smul (z : NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m)
+    (q : PolynomialCoinvariant R (Fin (n + m))) :
+    toTensorProduct R n m (z • q) = z • toTensorProduct R n m q := by
+  simpa using (coinvariantToTensorProduct R n m).map_smul z q
 
 /-- The map onto the outer tensor product is surjective. -/
 theorem coinvariantToTensorProduct_surjective :
-    Function.Surjective (coinvariantToTensorProduct R n m) :=
-  toTensorProduct_surjective
+    Function.Surjective (coinvariantToTensorProduct R n m) := by
+  simpa only [Function.Surjective, coinvariantToTensorProduct_apply] using
+    (toTensorProduct_surjective (R := R) (n := n) (m := m))
 
 end CommRing
 
