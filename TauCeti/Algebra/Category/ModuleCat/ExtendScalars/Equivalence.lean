@@ -27,4 +27,10 @@ instance extendScalars_isEquivalence_of_ringEquiv {R : Type u} {S : Type v}
     (extendScalars.{u, v, max w v} e.toRingHom).IsEquivalence :=
   (extendRestrictScalarsAdj e.toRingHom).isEquivalence_left_of_isEquivalence_right
 
+/-- The same equivalence, for the ring isomorphism coerced to a ring homomorphism. -/
+instance extendScalars_isEquivalence_of_coe_ringEquiv {R : Type u} {S : Type v}
+    [CommRing R] [CommRing S] (e : R ≃+* S) :
+    (extendScalars.{u, v, max w v} (e : R →+* S)).IsEquivalence :=
+  extendScalars_isEquivalence_of_ringEquiv e
+
 end ModuleCat

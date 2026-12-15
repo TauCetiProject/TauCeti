@@ -8,11 +8,11 @@ module
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
-import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Measurable
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 public import TauCeti.Analysis.Normed.Interpolation.PiLp
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.LiftSimpleFunc
@@ -59,7 +59,7 @@ a simple function.
   `s ↦ v s` for a pointwise representative `v : α → X₀ ∩ X₁` of `u`.
 * `TauCeti.CompatibleCouple.exists_lpToBochnerComplexMethod_eq_ofInter`: every such `u` is the
   image of such a function, of norm at most `‖u‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖u‖_{L^{p₁}(X₁)} ^ θ`
-  (`TauCeti.CompatibleCouple.ComplexMethodSpace.eLpNorm_ofInter_le_rpow_mul_rpow`). Hence the
+  (`TauCeti.CompatibleCouple.exists_interFst_ae_eq_and_memLp_comp`). Hence the
   inclusion has dense range (`TauCeti.CompatibleCouple.denseRange_lpToBochnerComplexMethod`).
 * `TauCeti.CompatibleCouple.bochnerToPiLpComplexMethod`: the map to the weighted cell averages
   `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ → [ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ`, zero on null cells
@@ -229,7 +229,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
   classical
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   -- `g` is the sum of the indicators of the cells `A y = f ⁻¹' {y}` of the nonzero values `y`
-  obtain ⟨hμA, hd, hg⟩ := exists_eq_sum_indicatorConstLp_fiber hp0 hp_top hfg
+  obtain ⟨hμA, hd, hg⟩ := exists_eq_sum_indicatorConstLp_fiber hp_top hfg
   set S : Finset (C.ComplexMethodSpace θ) := f.range.erase 0
   set A : S → Set α := fun y => f ⁻¹' {y.val}
   have hA (y : S) : MeasurableSet (A y) := f.measurableSet_fiber _
@@ -285,36 +285,6 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc (hθ : θ �
     (g : Lp (C.ComplexMethodSpace θ) p μ) (Lp.simpleFunc.toSimpleFunc_eq_toFun g).symm
 
 end SimpleFunc
-
-/-! ### Functions with values in the intersection -/
-
-section InterValued
-
-variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [NormedAddCommGroup X₁]
-  [NormedSpace ℂ X₁] [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V]
-  [T1Space V] {C : CompatibleCouple ℂ X₀ X₁ V} {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
-  {p₀ p₁ p : ℝ≥0∞} {θ : ℝ}
-
-/-- **Log-convexity of the complex interpolation norm for Bochner functions.** For `0 ≤ θ ≤ 1`,
-`1 / p = (1 - θ) / p₀ + θ / p₁` and an a.e. strongly measurable function `v` with values in
-`X₀ ∩ X₁`, the `Lᵖ` seminorm of `s ↦ v s` in `[X₀, X₁]_θ` is at most
-`‖v‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖v‖_{L^{p₁}(X₁)} ^ θ`. -/
-theorem ComplexMethodSpace.eLpNorm_ofInter_le_rpow_mul_rpow (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {v : α → C.inter}
-    (hv : AEStronglyMeasurable v μ) :
-    eLpNorm (fun s ↦ ComplexMethodSpace.ofInter θ (v s)) p μ ≤
-      eLpNorm (fun s ↦ C.interFst (v s)) p₀ μ ^ (1 - θ) *
-        eLpNorm (fun s ↦ C.interSnd (v s)) p₁ μ ^ θ := by
-  refine eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ hp
-    ((ComplexMethodSpace.ofInter θ).continuous.comp_aestronglyMeasurable hv)
-    (C.interFst.continuous.comp_aestronglyMeasurable hv)
-    (C.interSnd.continuous.comp_aestronglyMeasurable hv) (ae_of_all _ fun s ↦ ?_)
-  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
-    ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (sub_nonneg.2 hθ.2),
-    ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hθ.1, ← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow hθ (v s))
-
-end InterValued
 
 /-! ### The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` -/
 
@@ -388,13 +358,9 @@ theorem lpToBochnerComplexMethod_eq_ofInter_iff (f : Lp (C.ComplexMethodSpace θ
       (f : α → C.ComplexMethodSpace θ) =ᵐ[μ] fun s ↦ ComplexMethodSpace.ofInter θ (v s) := by
   rw [← ComplexMethodSpace.toSum_injective.eq_iff,
     ← (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective.eq_iff,
-    sumSpaceEmbed_toSum_lpToBochnerComplexMethod, ComplexMethodSpace.toSum_ofInter hθ,
-    sumSpaceEmbed_fstToSum, bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
-  refine Filter.eventually_congr ?_
-  filter_upwards [ComplexMethodSpace.toSum.coeFn_compLp f,
-    C.fstToSum.coeFn_compLp ((C.bochnerCouple p₀ p₁ μ).interFst u), hv] with s h₁ h₂ h₃
-  rw [h₁, h₂, h₃, ← ComplexMethodSpace.toSum_ofInter hθ,
-    ComplexMethodSpace.toSum_injective.eq_iff]
+    sumSpaceEmbed_toSum_lpToBochnerComplexMethod, ComplexMethodSpace.toSum_ofInter hθ]
+  exact C.ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff _ ComplexMethodSpace.toSum_injective _
+    (ComplexMethodSpace.toSum_ofInter hθ) f u hv
 
 /-- Every element `u` of the intersection of the Bochner couple is the image of a function in
 `Lᵖ([X₀, X₁]_θ)` under the inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ`, of norm at
@@ -405,28 +371,12 @@ theorem exists_lpToBochnerComplexMethod_eq_ofInter [T2Space V]
       C.lpToBochnerComplexMethod hθ hp hp_top f = ComplexMethodSpace.ofInter θ u ∧
       ‖f‖ ≤ ‖(C.bochnerCouple p₀ p₁ μ).interFst u‖ ^ (1 - θ) *
         ‖(C.bochnerCouple p₀ p₁ μ).interSnd u‖ ^ θ := by
-  obtain ⟨v, hv, hvu⟩ := C.exists_stronglyMeasurable_inter
-    (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interFst u))
-    (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interSnd u).val)
-    (by simpa only [interFst_apply, interSnd_apply] using
-      C.mem_bochnerCouple_inter_iff.1 u.property)
-  have h₀ : (fun s ↦ C.interFst (v s)) =ᵐ[μ] (C.bochnerCouple p₀ p₁ μ).interFst u :=
-    hvu.mono fun _ hs ↦ hs.1
-  have h₁ : (fun s ↦ C.interSnd (v s)) =ᵐ[μ] ((C.bochnerCouple p₀ p₁ μ).interSnd u).val :=
-    hvu.mono fun _ hs ↦ hs.2
-  have hle := ComplexMethodSpace.eLpNorm_ofInter_le_rpow_mul_rpow hθ hp
-    (hv.aestronglyMeasurable (μ := μ))
-  rw [eLpNorm_congr_ae h₀, eLpNorm_congr_ae h₁] at hle
-  have hne : eLpNorm ((C.bochnerCouple p₀ p₁ μ).interFst u) p₀ μ ^ (1 - θ) *
-      eLpNorm ((C.bochnerCouple p₀ p₁ μ).interSnd u).val p₁ μ ^ θ ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hθ.2) (Lp.eLpNorm_ne_top _))
-      (ENNReal.rpow_ne_top_of_nonneg hθ.1 (Lp.eLpNorm_ne_top _))
-  have hmem : MemLp (fun s ↦ ComplexMethodSpace.ofInter θ (v s)) p μ := hle.trans_lt hne.lt_top
-  refine ⟨hmem.toLp _, (C.lpToBochnerComplexMethod_eq_ofInter_iff hθ hp hp_top _ u
-    h₀.symm).2 hmem.coeFn_toLp, ?_⟩
-  rw [Lp.norm_toLp, ← Submodule.norm_coe, Lp.norm_def, Lp.norm_def, ENNReal.toReal_rpow,
-    ENNReal.toReal_rpow, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono hne hle
+  obtain ⟨v, hvu, hmem, hle⟩ := C.exists_interFst_ae_eq_and_memLp_comp hθ hp
+    (ComplexMethodSpace.ofInter θ) (fun x ↦ (enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
+      ((ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow hθ x).trans_eq (one_mul _).symm)) u
+  rw [ENNReal.ofReal_one, one_mul, ← eLpNorm_congr_ae hmem.coeFn_toLp] at hle
+  exact ⟨hmem.toLp _, (C.lpToBochnerComplexMethod_eq_ofInter_iff hθ hp hp_top _ u
+    hvu).2 hmem.coeFn_toLp, Lp.norm_le_norm_rpow_mul_norm_rpow_of_eLpNorm_le hθ hle⟩
 
 /-- The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` has dense range: its range contains
 the image of the intersection of the Bochner couple. -/

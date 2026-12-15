@@ -16,8 +16,9 @@ import Mathlib.FieldTheory.Minpoly.Finite
 square-closed extension of a real closed field is trivial. `isAlgClosed_of_forall_isSquare`
 then proves algebraic closedness of that square-closed field. In particular,
 `isAlgClosed_quadraticAlgebra` proves that `R[i] = QuadraticAlgebra R (-1) 0` is
-algebraically closed. `Polynomial.natDegree_le_two_of_irreducible` bounds irreducible degrees
-by two; the polynomial IVT development uses this bound.
+algebraically closed, and `nonempty_algEquiv_or` deduces that an algebraic extension of `R` is
+`R` or `R[i]`. `Polynomial.natDegree_le_two_of_irreducible` bounds irreducible degrees by two;
+the polynomial IVT development uses this bound.
 Open `scoped TauCeti.RealClosure` to enable the algebraic-closedness instance on this
 quadratic algebra.
 
@@ -81,6 +82,12 @@ theorem isAlgClosed_of_forall_isSquare (hsq : ∀ x : C, IsSquare x) : IsAlgClos
 /-- The complexification `R[i]` of a real closed field is algebraically closed. -/
 scoped instance isAlgClosed_quadraticAlgebra : IsAlgClosed (QuadraticAlgebra R (-1) 0) :=
   isAlgClosed_of_forall_isSquare (R := R) QuadraticAlgebra.isSquare
+
+/-- An algebraic field extension of a real closed field `R` is isomorphic to `R` or to its
+complexification `R[i]`. This generalizes Mathlib's `Real.nonempty_algEquiv_or`. -/
+theorem nonempty_algEquiv_or (E : Type*) [Field E] [Algebra R E] [Algebra.IsAlgebraic R E] :
+    Nonempty (E ≃ₐ[R] R) ∨ Nonempty (E ≃ₐ[R] QuadraticAlgebra R (-1) 0) :=
+  IsAlgClosed.nonempty_algEquiv_or_of_finrank_eq_two E (QuadraticAlgebra.finrank_eq_two _ _)
 
 open Polynomial in
 /-- Irreducible polynomials over a real closed field have degree at most two. -/
