@@ -245,7 +245,7 @@ theorem coe_derived_mem_lowerCentralSeries (e : Isoclinism G H) {k : ℕ} {g : c
   | succ k ih =>
     rw [lowerCentralSeries_succ] at hg ⊢
     refine e.coe_derived_mem_commutator (fun a ha ↦ ?_) (fun b _ ↦ ?_) hg
-    · have ha₁ : a ∈ commutator G := lowerCentralSeries_succ_le_commutator k ha
+    · have ha₁ : a ∈ commutator G := top_lowerCentralSeries_succ_le_commutator k ha
       exact ⟨_, ih (g := ⟨a, ha₁⟩) ha, e.centralQuotient_mk_coe ⟨a, ha₁⟩⟩
     · obtain ⟨b', hb'⟩ := QuotientGroup.mk_surjective (e.centralQuotient b)
       exact ⟨b', mem_top b', hb'.symm⟩
@@ -292,7 +292,7 @@ theorem lowerCentralSeries_succ_eq_bot_iff (e : Isoclinism G H) (k : ℕ) :
     lowerCentralSeries (⊤ : Subgroup G) (k + 1) = ⊥ ↔
       lowerCentralSeries (⊤ : Subgroup H) (k + 1) = ⊥ :=
   Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff e.derived
-    (lowerCentralSeries_succ_le_commutator k) (lowerCentralSeries_succ_le_commutator k)
+    (top_lowerCentralSeries_succ_le_commutator k) (top_lowerCentralSeries_succ_le_commutator k)
     (e.coe_derived_mem_lowerCentralSeries_iff k)
 
 /-- Isoclinic groups have the same terms of the derived series equal to `⊥`, from the second
