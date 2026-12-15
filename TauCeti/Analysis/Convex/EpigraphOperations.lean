@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 import TauCeti.Data.EReal.Operations

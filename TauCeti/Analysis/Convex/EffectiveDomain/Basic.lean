@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
-public import Mathlib.Data.EReal.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Analysis.Convex.Prod
 import TauCeti.Data.EReal.Operations
 
