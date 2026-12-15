@@ -54,12 +54,12 @@ The proofs work with the arclength parametrization of the segment from `a` to `b
 `a` and `b`, gives an isometry, which by uniqueness is the segment from `a` to `b`; this identifies
 the range of the segment with `treeSegment a b`. The most recent common ancestor is the point of
 `[[ρ, a]]` at the largest distance from `ρ` where the parametrizations of `[[ρ, a]]` and `[[ρ, b]]`
-still agree. Two segments `[[a, c]]` and `[[c, b]]` meeting only at `c` concatenate
-into an injective path from `a` to `b`, whose range is then `[[a, b]]`; the distance formula
-applies this to the segments from `a` to `c` and from `c` to `b`. A preconnected set
-containing `a` and `b` contains every interior point `c` of `[[a, b]]`, since otherwise the open
-sets `{x | c ∈ [[a, x]], x ≠ c}` and `{x | c ∉ [[a, x]]}` would separate it (Le Gall, proof of
-Theorem 2.2).
+still agree. For `a ≠ c` and `c ≠ b`, two segments `[[a, c]]` and `[[c, b]]` meeting only
+at `c` concatenate into an injective path from `a` to `b` with range `[[a, b]]`. The union equality
+also holds for singleton segments and yields the distance formula.
+A preconnected set containing `a` and `b` contains every interior point `c` of `[[a, b]]`, since
+otherwise the open sets `{x | c ∈ [[a, x]], x ≠ c}` and `{x | c ∉ [[a, x]]}` would separate it
+(Le Gall, proof of Theorem 2.2).
 
 ## References
 
@@ -278,42 +278,36 @@ private theorem geod_dist_of_mem {a b x : T} (hx : x ∈ treeSegment a b) :
     rcases hs.lt_or_eq with h | h
     · simp [φ, not_le.2 h]
     · rw [← h, sub_self, hT.geod_zero, h1 e le_rfl, he, hT.geod_dist]
-  have hsplit : ∀ s ∈ Icc 0 (dist a b), ∀ t ∈ Icc 0 (dist a b), s ≤ e → e ≤ t →
-      dist (φ s) (φ t) = t - s := by
-    intro s hs t ht hse het
-    rw [h1 s hse, h2 t het]
-    refine le_antisymm ?_ ?_
-    · calc dist (hT.geod a x s) (hT.geod x b (t - e))
-          ≤ dist (hT.geod a x s) x + dist x (hT.geod x b (t - e)) := dist_triangle _ _ _
-        _ = (e - s) + (t - e) := by
-          rw [hT.dist_geod_right ⟨hs.1, hse⟩, hT.dist_geod_left ⟨by linarith, by linarith [ht.2]⟩]
-        _ = t - s := by ring
-    · have h4 := dist_triangle4 a (hT.geod a x s) (hT.geod x b (t - e)) b
-      rw [hT.dist_geod_left ⟨hs.1, hse⟩] at h4
-      have h5 := hT.dist_geod_right (a := x) (b := b) (s := t - e)
-        ⟨by linarith, by linarith [ht.2]⟩
-      linarith
   have hle : ∀ s ∈ Icc 0 (dist a b), ∀ t ∈ Icc 0 (dist a b), s ≤ t →
-      dist (φ s) (φ t) = t - s := by
+      dist (φ s) (φ t) ≤ t - s := by
     intro s hs t ht hst
     rcases le_total t e with hte | hte
     · rw [h1 s (hst.trans hte), h1 t hte, hT.dist_geod ⟨hs.1, hst.trans hte⟩ ⟨ht.1, hte⟩,
-        abs_of_nonpos (by linarith)]
-      ring
+        abs_of_nonpos (sub_nonpos.mpr hst), neg_sub]
     rcases le_total e s with hes | hse
     · rw [h2 s hes, h2 t hte, hT.dist_geod ⟨by linarith, by linarith [hs.2]⟩
-        ⟨by linarith, by linarith [ht.2]⟩, abs_of_nonpos (by linarith)]
-      ring
-    · exact hsplit s hs t ht hse hte
-  have hφ : ∀ s ∈ Icc 0 (dist a b), ∀ t ∈ Icc 0 (dist a b), dist (φ s) (φ t) = |s - t| := by
-    intro s hs t ht
-    rcases le_total s t with hst | hts
-    · rw [hle s hs t ht hst, abs_of_nonpos (by linarith)]
-      ring
-    · rw [dist_comm, hle t ht s hs hts, abs_of_nonneg (by linarith)]
+        ⟨by linarith, by linarith [ht.2]⟩, sub_sub_sub_cancel_right,
+        abs_of_nonpos (sub_nonpos.mpr hst), neg_sub]
+    rw [h1 s hse, h2 t hte]
+    refine (dist_triangle _ x _).trans ?_
+    rw [hT.dist_geod_right ⟨hs.1, hse⟩, hT.dist_geod_left ⟨by linarith, by linarith [ht.2]⟩]
+    linarith
   have h0 : φ 0 = a := by rw [h1 0 he0, hT.geod_zero]
   have hb : φ (dist a b) = b := by
     rw [h2 _ (by linarith), show dist a b - e = dist x b by linarith, hT.geod_dist]
+  have hψ : IsGeodesicSegment (fun t => φ (t * dist a b)) a b := by
+    refine isGeodesicSegment_of_dist_le (by rw [zero_mul, h0]) (by rw [one_mul, hb]) ?_
+    intro s hs t ht hst
+    rw [sub_mul]
+    exact hle _ (unitInterval.coe_mul_mem_Icc ⟨s, hs⟩ dist_nonneg)
+      _ (unitInterval.coe_mul_mem_Icc ⟨t, ht⟩ dist_nonneg)
+      (mul_le_mul_of_nonneg_right hst dist_nonneg)
+  have hφ : ∀ s ∈ Icc 0 (dist a b), ∀ t ∈ Icc 0 (dist a b), dist (φ s) (φ t) = |s - t| := by
+    intro s hs t ht
+    by_cases hd : dist a b = 0
+    · have hst : s = t := by grind
+      simp [hst]
+    simpa only [div_mul_cancel₀ _ hd] using hψ.dist_apply_div hs ht
   have := hT.eqOn_geod h0 hb hφ ⟨he0, by linarith⟩
   rw [← this, h1 e le_rfl, hT.geod_dist]
 
@@ -406,8 +400,7 @@ theorem range_eq_treeSegment_of_injective {a b : T} (q : Path a b)
   exact hT.range_iso a b
 
 /-- **Two segments meeting at one point.** In a real tree, if `[[a, c]]` and `[[c, b]]` meet
-only at `c`, then their union is `[[a, b]]`: the concatenation of the two segments is an injective
-path from `a` to `b`. -/
+only at `c`, then their union is `[[a, b]]`, even if one of the segments is a singleton. -/
 theorem treeSegment_union_eq_of_inter_eq_singleton {a b c : T}
     (h : treeSegment a c ∩ treeSegment c b = {c}) :
     treeSegment a c ∪ treeSegment c b = treeSegment a b := by
@@ -420,8 +413,7 @@ theorem treeSegment_union_eq_of_inter_eq_singleton {a b c : T}
   have hinj := Path.injective_trans hp₁ hp₂ (by rw [hr₁, hr₂]; exact h)
   rw [← hr₁, ← hr₂, ← Path.trans_range, hT.range_eq_treeSegment_of_injective _ hinj]
 
-/-- A real tree is a geodesic space: `s ↦ γ(s d(a, b))`, with `γ` the arclength parametrization
-of the segment, is a geodesic segment from `a` to `b`. -/
+/-- A real tree is a geodesic space. -/
 theorem isGeodesicSpace : IsGeodesicSpace T where
   exists_isGeodesicSegment a b := by
     refine ⟨fun s => hT.geod a b (s * dist a b), ⟨?_, ?_, fun s hs t ht => ?_⟩⟩
@@ -431,14 +423,13 @@ theorem isGeodesicSpace : IsGeodesicSpace T where
         (unitInterval.coe_mul_mem_Icc ⟨t, ht⟩ dist_nonneg),
         ← sub_mul, abs_mul, abs_of_nonneg dist_nonneg]
 
-/-- A real tree is path connected, being a nonempty geodesic space. -/
+/-- A real tree is path connected. -/
 theorem pathConnectedSpace : PathConnectedSpace T := by
   have := hT.isGeodesicSpace
   have := hT.nonempty
   exact IsLengthSpace.pathConnectedSpace
 
-/-- A real tree is locally path connected because its open balls of positive radius
-are path connected. -/
+/-- A real tree is locally path connected. -/
 theorem locallyPathConnectedSpace : LocallyPathConnectedSpace T := by
   have := hT.isGeodesicSpace
   exact IsLengthSpace.locallyPathConnectedSpace

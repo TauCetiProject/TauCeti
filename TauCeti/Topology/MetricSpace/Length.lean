@@ -190,8 +190,7 @@ theorem IsLengthSpace.exists_eVariationOn_lt_ofReal {X : Type*} [PseudoMetricSpa
   rw [edist_dist]
   exact ENNReal.ofReal_lt_ofReal_iff_of_nonneg dist_nonneg |>.2 hr
 
-/-- In a length space, every open extended-metric ball of positive radius is path connected.
-A curve from the centre of length less than the radius stays in the ball. -/
+/-- In a length space, every open extended-metric ball of positive radius is path connected. -/
 theorem IsLengthSpace.isPathConnected_eball [IsLengthSpace X] (p : X) {r : ℝ≥0∞}
     (hr : 0 < r) : IsPathConnected (Metric.eball p r) := by
   refine ⟨p, Metric.mem_eball_self hr, fun {y} hy => ?_⟩
@@ -208,8 +207,7 @@ theorem IsLengthSpace.isPathConnected_ball {X : Type*} [PseudoMetricSpace X] [Is
   simpa only [Metric.eball_ofReal] using
     IsLengthSpace.isPathConnected_eball p (ENNReal.ofReal_pos.mpr hr)
 
-/-- A length space is locally path connected. This is a theorem because its conclusion
-does not determine the extended metric. -/
+/-- A length space is locally path connected. -/
 theorem IsLengthSpace.locallyPathConnectedSpace [IsLengthSpace X] :
     LocallyPathConnectedSpace X :=
   LocallyPathConnectedSpace.of_bases (fun _ => Metric.nhds_basis_eball) fun p _ hr =>
