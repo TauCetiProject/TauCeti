@@ -141,13 +141,7 @@ theorem isGloballyGenerated_pullback_ι_iff {a : LineBundleClass X} {L : Inverti
 theorem IsGloballyGenerated.pullback_ι_of_le {a : LineBundleClass X} {U W : X.Opens}
     (h : (LineBundleClass.pullback U.ι a).IsGloballyGenerated) (hWU : W ≤ U) :
     (LineBundleClass.pullback W.ι a).IsGloballyGenerated := by
-  obtain ⟨L, rfl⟩ := mk_surjective a
-  rw [isGloballyGenerated_pullback_ι_iff rfl] at h ⊢
-  intro x hx
-  obtain ⟨s, hs⟩ := h x (hWU hx)
-  refine ⟨L.obj.presheaf.map (homOfLE hWU).op s, ?_⟩
-  rw [Scheme.Modules.nonvanishingLocus_map]
-  exact ⟨hx, hs⟩
+  simpa only [pullback_comp, Scheme.homOfLE_ι] using h.pullback (X.homOfLE hWU)
 
 /-- **Global generation on an open subscheme depends only on the open.** For an open immersion
 `j : Y ⟶ X`, the pullback of `a` to `Y` is globally generated exactly when the restriction of `a`
