@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.BaseFinite
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Matrix
 
@@ -92,34 +93,32 @@ variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
 
 variable {e : A}
 
-/-- The graded dimension of `e • M` as a shift-compatible invariant of finite graded modules. -/
-private def smulGradedDimensionInvariant (he : IsIdempotentElem e) (he₀ : e ∈ 𝒜 0) :
-    GradedExactStructure.ShiftInvariant (gradedFiniteModulesExactStructure 𝒜)
-      (laurentTAut ℤ (LaurentPolynomial ℤ)) where
-  obj M := M.obj.smulGradedDimension e
-  map_conflation S hS := by
-    rw [gradedFiniteModulesExactStructure_conflation_iff] at hS
-    have : Module.Finite k (S.map (gradedFiniteModules 𝒜).ι).X₁ :=
-      inferInstanceAs (Module.Finite k S.X₁.obj)
-    have : Module.Finite k (S.map (gradedFiniteModules 𝒜).ι).X₂ :=
-      inferInstanceAs (Module.Finite k S.X₂.obj)
-    have : Module.Finite k (S.map (gradedFiniteModules 𝒜).ι).X₃ :=
-      inferInstanceAs (Module.Finite k S.X₃.obj)
-    exact GradedModuleCat.smulGradedDimension_shortExact he he₀ hS
-  map_shift M := by
-    -- The restricted shift agrees with the ambient shift `M ↦ M{1}` up to isomorphism.
-    have : Module.Finite k
-        (((gradedFiniteModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor).obj M) :=
-      inferInstanceAs (Module.Finite k M.obj)
-    have : Module.Finite k
-        (((gradedFiniteModulesExactStructure 𝒜).shift.functor ⋙
-          (gradedFiniteModules 𝒜).ι).obj M) :=
-      inferInstanceAs
-        (Module.Finite k ((gradedFiniteModulesExactStructure 𝒜).shift.functor.obj M).obj)
-    refine (GradedModuleCat.smulGradedDimension_congr e
-      ((gradedFiniteModulesExactStructureShiftFunctorCompιIso (𝒜 := 𝒜)).app M)).trans ?_
-    rw [laurentTAut_apply, smul_eq_mul]
-    exact M.obj.smulGradedDimension_shiftObj e 1
+/-- Transport the base-finite coordinate together with its evaluation law. The exact structures
+are induced from the same ambient category, so after identifying the object properties their
+closure proofs agree by proof irrelevance. -/
+private def finiteIdempotentCoordinateData (he : IsIdempotentElem e) (he₀ : e ∈ 𝒜 0) :
+    {c : LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜) →ₗ[LaurentPolynomial ℤ]
+      LaurentPolynomial ℤ // ∀ M, c (LaurentK0.of.{uA} _ M) = M.obj.smulGradedDimension e} := by
+  have transport (P : ObjectProperty (GradedModuleCat.{uA} 𝒜))
+      [P.IsClosedUnderIsomorphisms] [P.ContainsZero] [P.IsClosedUnderBinaryProducts]
+      [ObjectProperty.EssentiallySmall.{uA} P]
+      [∀ M : P.FullSubcategory, Module.Finite k M.obj]
+      (hext : (GradedExactStructure.abelian _
+        (GradedModuleCat.shift 𝒜)).toExactStructure.IsExtensionClosed P)
+      (hshift : P.inverseImage
+        (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).shift.functor = P)
+      (hP : P = gradedBaseFiniteModules 𝒜) :
+      {c : LaurentK0.{uA}
+          ((GradedExactStructure.abelian _
+            (GradedModuleCat.shift 𝒜)).fullSubcategory P hext hshift) →ₗ[LaurentPolynomial ℤ]
+        LaurentPolynomial ℤ // ∀ M, c (LaurentK0.of.{uA} _ M) = M.obj.smulGradedDimension e} := by
+    subst P
+    rw [← gradedBaseFiniteModulesExactStructure_def]
+    exact ⟨gradedBaseFiniteIdempotentCoordinate he he₀,
+      gradedBaseFiniteIdempotentCoordinate_of he he₀⟩
+  exact transport (gradedFiniteModules 𝒜)
+    isExtensionClosed_gradedFiniteModules_gradedAbelian gradedFiniteModules_gradedAbelian_shift
+    gradedBaseFiniteModules_eq_finiteModules.symm
 
 /-- **The idempotent coordinate** on the graded Grothendieck group of finite graded modules over a
 finite-dimensional algebra: the `ℤ[q,q⁻¹]`-linear map sending the class of `M` to the graded
@@ -127,7 +126,7 @@ dimension `∑ₚ dim_k(e • Mₚ) qᵖ` of `e • M`, for an idempotent `e` of
 def gradedIdempotentCoordinate (he : IsIdempotentElem e) (he₀ : e ∈ 𝒜 0) :
     LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜) →ₗ[LaurentPolynomial ℤ]
       LaurentPolynomial ℤ :=
-  LaurentK0.lift _ (smulGradedDimensionInvariant he he₀)
+  (finiteIdempotentCoordinateData he he₀).val
 
 /-- **The idempotent coordinate of a class.** Evaluating `gradedIdempotentCoordinate` on the class
 `[M]` of a finite graded module recovers the graded dimension `∑ₚ dim_k(e • Mₚ) qᵖ` of `e • M`. -/
@@ -137,7 +136,7 @@ theorem gradedIdempotentCoordinate_of (he : IsIdempotentElem e) (he₀ : e ∈ �
     gradedIdempotentCoordinate he he₀
         (LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) M) =
       M.obj.smulGradedDimension e :=
-  LaurentK0.lift_of.{uA} _ M
+  (finiteIdempotentCoordinateData he he₀).property M
 
 /-- **Classes with diagonal idempotent coordinates are linearly independent.** If the graded
 dimension of `eᵢ • Sⱼ` is nonzero for `i = j` and `0` otherwise, the classes of the finite graded
@@ -153,11 +152,28 @@ theorem linearIndependent_laurentK0_of_smulGradedDimension {I : Type*} {e : I �
     (hself : ∀ i, (S i).obj.smulGradedDimension (e i) ≠ 0) :
     LinearIndependent (LaurentPolynomial ℤ) fun i =>
       LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) (S i) := by
-  refine linearIndependent_iff'.2 fun s g hrel i hi => ?_
-  have h := congr(gradedIdempotentCoordinate (he i) (he₀ i) $hrel)
-  rw [map_sum, map_zero, Finset.sum_eq_single i (fun j _ hji => by simp [hne hji.symm])
-    (fun hi' => absurd hi hi')] at h
-  simpa [hself i] using h
+  -- Generalize the object property with its closure proofs before identifying the categories.
+  have transport (P : ObjectProperty (GradedModuleCat.{uA} 𝒜))
+      [P.IsClosedUnderIsomorphisms] [P.ContainsZero] [P.IsClosedUnderBinaryProducts]
+      [ObjectProperty.EssentiallySmall.{uA} P]
+      [∀ M : P.FullSubcategory, Module.Finite k M.obj]
+      (hext : (GradedExactStructure.abelian _
+        (GradedModuleCat.shift 𝒜)).toExactStructure.IsExtensionClosed P)
+      (hshift : P.inverseImage
+        (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).shift.functor = P)
+      (hP : P = gradedBaseFiniteModules 𝒜)
+      (S : I → P.FullSubcategory)
+      (hne : Pairwise fun i j => (S j).obj.smulGradedDimension (e i) = 0)
+      (hself : ∀ i, (S i).obj.smulGradedDimension (e i) ≠ 0) :
+      LinearIndependent (LaurentPolynomial ℤ) fun i =>
+        LaurentK0.of.{uA} ((GradedExactStructure.abelian _
+          (GradedModuleCat.shift 𝒜)).fullSubcategory P hext hshift) (S i) := by
+    subst P
+    rw [← gradedBaseFiniteModulesExactStructure_def]
+    exact linearIndependent_laurentK0_baseFinite_of_smulGradedDimension he he₀ S hne hself
+  exact transport (gradedFiniteModules 𝒜)
+    isExtensionClosed_gradedFiniteModules_gradedAbelian gradedFiniteModules_gradedAbelian_shift
+    gradedBaseFiniteModules_eq_finiteModules.symm S hne hself
 
 end Coordinate
 

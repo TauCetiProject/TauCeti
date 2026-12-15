@@ -79,67 +79,6 @@ section Span
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A] [Module.Finite k A]
   {𝒜 : ℤ → Submodule k A} {I : Type uI} (S : I → (gradedFiniteModules 𝒜).FullSubcategory)
 
-/-- A finite graded module which is neither zero nor simple has a nonzero proper graded submodule
-`Y` with quotient `C`, so `[M] = [Y] + [C]` with both `Y` and `C` of smaller dimension. -/
-private theorem exists_laurentK0_of_eq_add (M : (gradedFiniteModules 𝒜).FullSubcategory)
-    [Nontrivial M.obj] (hs : ¬Simple M.obj) :
-    ∃ Y C : (gradedFiniteModules 𝒜).FullSubcategory,
-      Module.finrank k Y.obj < Module.finrank k M.obj ∧
-        Module.finrank k C.obj < Module.finrank k M.obj ∧
-          LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) M =
-            LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) Y +
-              LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) C := by
-  -- A nonzero module is a nonzero object, so it has a nonzero proper graded submodule.
-  have hM : ¬IsZero M.obj := fun hM => by
-    obtain ⟨x, hx⟩ := exists_ne (0 : M.obj)
-    have hid : 𝟙 M.obj = 0 := hM.eq_of_src _ _
-    exact hx (by simpa using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom hid) x)
-  obtain ⟨Y, f, hf, hYfinite, hCfinite, _, hYdim, hCdim⟩ :=
-    M.obj.exists_mono_cokernel_finrank_lt hM hs
-  have : Module.Finite k Y := hYfinite
-  have : Module.Finite A Y := Module.Finite.of_restrictScalars_finite k A Y
-  let C := GradedModuleCat.cokernelObj f
-  have : Module.Finite k C := hCfinite
-  have : Module.Finite A C := Module.Finite.of_restrictScalars_finite k A C
-  let T : ShortComplex (gradedFiniteModules 𝒜).FullSubcategory :=
-    ShortComplex.mk (X₁ := ⟨Y, gradedFiniteModules_iff.2 inferInstance⟩)
-      (X₃ := ⟨C, gradedFiniteModules_iff.2 inferInstance⟩)
-      (ObjectProperty.homMk f) (ObjectProperty.homMk (GradedModuleCat.cokernelπ f))
-      ((gradedFiniteModules 𝒜).ι.map_injective (by simp))
-  have hT : (gradedFiniteModulesExactStructure 𝒜).Conflation T :=
-    (gradedFiniteModulesExactStructure_conflation_iff T).2 (GradedModuleCat.shortExact_cokernelπ f)
-  exact ⟨T.X₁, T.X₃, hYdim, hCdim, LaurentK0.of_conflation.{uA} _ hT⟩
-
-private theorem laurentK0_of_mem_span (hS : IsExhaustiveGradedSimpleFamily S)
-    (M : (gradedFiniteModules 𝒜).FullSubcategory) :
-    LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) M ∈
-      Submodule.span (LaurentPolynomial ℤ)
-        (Set.range fun i => LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) (S i)) := by
-  set G := Submodule.span (LaurentPolynomial ℤ)
-    (Set.range fun i => LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) (S i))
-  -- Strong induction on the dimension of the underlying `k`-vector space.
-  induction hn : Module.finrank k M.obj using Nat.strong_induction_on generalizing M with
-  | _ n ih =>
-  -- A zero module has zero class.
-  by_cases hn₀ : n = 0
-  · have : Subsingleton M.obj := Module.finrank_zero_iff.mp (hn.trans hn₀)
-    have hM : IsZero M := IsZero.of_full_of_faithful_of_isZero (gradedFiniteModules 𝒜).ι M
-      (GradedModuleCat.isZero_of_subsingleton M.obj)
-    rw [← LaurentK0.ofExactK0_exactK0_of.{uA}, ExactK0.of_eq_zero_of_isZero.{uA} hM, map_zero]
-    exact G.zero_mem
-  have : Nontrivial M.obj := Module.nontrivial_of_finrank_pos (by rw [hn]; omega)
-  -- A simple module is a shift `Sᵢ{d}`, with class `qᵈ [Sᵢ]`.
-  by_cases hs : Simple M.obj
-  · obtain ⟨i, d, ⟨e⟩⟩ := (isExhaustiveGradedSimpleFamily_iff S).mp hS M hs
-    rw [LaurentK0.of_congr.{uA} _ (ObjectProperty.isoMk _ e :
-        M ≅ ⟨(S i).obj.shiftObj d, gradedFiniteModules_shiftObj (S i).property d⟩),
-      laurentK0_of_shiftObj]
-    exact G.smul_mem _ (Submodule.subset_span (Set.mem_range_self i))
-  -- Otherwise the class splits into two classes of smaller dimension.
-  obtain ⟨Y, C, hY, hC, h⟩ := exists_laurentK0_of_eq_add M hs
-  rw [h]
-  exact G.add_mem (ih _ (hn ▸ hY) Y rfl) (ih _ (hn ▸ hC) C rfl)
-
 /-- **The classes of an exhaustive family of graded simples span `G₀^gr(mod A)` over
 `ℤ[q,q⁻¹]`.** A finite graded module has a filtration by graded submodules with simple
 subquotients, each of which is a shift `Sᵢ{d}` of a member of the family, with class
@@ -148,14 +87,29 @@ theorem span_range_laurentK0_of_eq_top (hS : IsExhaustiveGradedSimpleFamily S) :
     Submodule.span (LaurentPolynomial ℤ)
         (Set.range fun i => LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) (S i)) =
       ⊤ := by
-  refine top_unique fun x _ => ?_
-  clear ‹x ∈ ⊤›
-  obtain ⟨x, rfl⟩ := (LaurentK0.ofExactK0.{uA} (gradedFiniteModulesExactStructure 𝒜)).surjective x
-  induction x using ExactK0.induction_on with
-  | zero => simp
-  | of M => simpa using laurentK0_of_mem_span S hS M
-  | add x y hx hy => simpa using Submodule.add_mem _ hx hy
-  | neg x hx => simpa using Submodule.neg_mem _ hx
+  -- Closure instances are proof-valued; generalizing them lets equality of object properties
+  -- identify the two induced exact structures without relying on a coercion unfolding.
+  have transport (P : ObjectProperty (GradedModuleCat.{uA} 𝒜))
+      [P.IsClosedUnderIsomorphisms] [P.ContainsZero] [P.IsClosedUnderBinaryProducts]
+      [ObjectProperty.EssentiallySmall.{uA} P]
+      [∀ M : P.FullSubcategory, Module.Finite k M.obj]
+      (hext : (GradedExactStructure.abelian _
+        (GradedModuleCat.shift 𝒜)).toExactStructure.IsExtensionClosed P)
+      (hshift : P.inverseImage
+        (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).shift.functor = P)
+      (hP : P = gradedBaseFiniteModules 𝒜)
+      (S : I → P.FullSubcategory)
+      (hS : ∀ M : P.FullSubcategory, Simple M.obj →
+        ∃ i d, Nonempty (M.obj ≅ (S i).obj.shiftObj d)) :
+      Submodule.span (LaurentPolynomial ℤ)
+        (Set.range fun i => LaurentK0.of.{uA} ((GradedExactStructure.abelian _
+            (GradedModuleCat.shift 𝒜)).fullSubcategory P hext hshift) (S i)) = ⊤ := by
+    subst P
+    rw [← gradedBaseFiniteModulesExactStructure_def]
+    exact span_range_laurentK0_baseFinite_eq_top S hS
+  exact transport (gradedFiniteModules 𝒜)
+    isExtensionClosed_gradedFiniteModules_gradedAbelian gradedFiniteModules_gradedAbelian_shift
+    gradedBaseFiniteModules_eq_finiteModules.symm S ((isExhaustiveGradedSimpleFamily_iff S).mp hS)
 
 end Span
 

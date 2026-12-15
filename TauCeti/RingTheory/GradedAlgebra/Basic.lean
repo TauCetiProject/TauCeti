@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Module.BigOperators
+public import Mathlib.RingTheory.Artinian.Module
 
 /-!
 # Basic results on graded algebras
@@ -323,5 +324,20 @@ idempotent in the degree-zero part. -/
 @[simp, norm_cast]
 theorem isIdempotentElem_coe {x : A 0} : IsIdempotentElem (x : R) ↔ IsIdempotentElem x := by
   rw [IsIdempotentElem, IsIdempotentElem, Subtype.ext_iff, coe_mul]
+
+end SetLike.GradeZero
+
+namespace SetLike.GradeZero
+
+/-- **The degree-zero part of a graded algebra is Artinian when it is finite** over an Artinian
+base ring, for instance finite-dimensional over a field. -/
+theorem isArtinianRing_of_finite {ι R A : Type*} [AddMonoid ι] [CommRing R] [IsArtinianRing R]
+    [Ring A] [Algebra R A] (𝒜 : ι → Submodule R A) [SetLike.GradedMonoid 𝒜]
+    [Module.Finite R (𝒜 0)] : IsArtinianRing (𝒜 0) := by
+  -- The subalgebra and the degree-zero submodule have definitionally equal underlying types
+  -- and ring structures, so the finite-module and Artinian instances transfer directly.
+  have : Module.Finite R (subalgebra 𝒜) := inferInstanceAs (Module.Finite R (𝒜 0))
+  have : IsArtinianRing (subalgebra 𝒜) := IsArtinianRing.of_finite R _
+  exact this
 
 end SetLike.GradeZero

@@ -51,6 +51,25 @@ public section
 
 namespace IsIdempotentElem
 
+variable {R : Type*} [Ring R] {e : R}
+
+/-- **An idempotent with local corner sees a unit in `w` or in `1 - w`.** If the corner `eRe` is a
+local ring, then for every `w` one of the compressions `e w e` and `e (1 - w) e` has a left inverse
+against `e`. -/
+theorem exists_mul_mul_mul_eq_or (he : IsIdempotentElem e) [IsLocalRing he.Corner] (w : R) :
+    (∃ v, v * (e * w * e) = e) ∨ ∃ v, v * (e * (1 - w) * e) = e := by
+  have hsum : he.compress w + he.compress (1 - w) = 1 := by
+    rw [← compress_add, add_sub_cancel, compress_one]
+  refine (IsLocalRing.isUnit_or_isUnit_of_add_one hsum).imp ?_ ?_ <;>
+  · intro hu
+    obtain ⟨v, hv⟩ := hu.exists_left_inv
+    refine ⟨v.val, ?_⟩
+    simpa only [Corner.val_mul, val_compress, Corner.val_one] using congrArg Subtype.val hv
+
+end IsIdempotentElem
+
+namespace IsIdempotentElem
+
 variable {A : Type*} [Ring A] {e : A}
 
 /-- The corner `eAe` is local when the endomorphism ring of the left ideal `Ae` is. -/

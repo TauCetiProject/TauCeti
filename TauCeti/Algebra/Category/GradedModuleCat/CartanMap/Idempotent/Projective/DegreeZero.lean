@@ -122,11 +122,7 @@ theorem exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProje
       Nonempty (M ≅ ⟨(gradedIdempotentProjective
           (SetLike.GradeZero.isIdempotentElem_coe.2 hf.isIdempotentElem) f.property).obj.shiftObj d,
         gradedFiniteProjectiveModules_shiftObj (gradedIdempotentProjective _ _).property d⟩) := by
-  -- The ring structure of `A₀` is that of the degree-zero subalgebra, finite-dimensional over `k`.
-  have : Module.Finite k (SetLike.GradeZero.subalgebra 𝒜) :=
-    inferInstanceAs (Module.Finite k (𝒜 0))
-  have : IsArtinianRing (SetLike.GradeZero.subalgebra 𝒜) := IsArtinianRing.of_finite k _
-  have : IsArtinianRing (𝒜 0) := this
+  have := SetLike.GradeZero.isArtinianRing_of_finite 𝒜
   obtain ⟨n, e, he, hprim⟩ := exists_completeOrthogonalIdempotents_isPrimitiveIdempotent (𝒜 0)
   have hI (i : Fin n) : (Ideal.span {(e i : A)} : Ideal A).IsHomogeneous 𝒜 :=
     Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, (e i).property⟩

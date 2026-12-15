@@ -31,8 +31,6 @@ finite-dimensional.
 
 ## Main results
 
-* `SetLike.GradeZero.isArtinianRing_of_finite`: a finite-dimensional degree-zero part is
-  Artinian.
 * `TauCeti.GradedModuleCat.nonempty_iso_shiftObj_of_smul_ne_zero`: two simple graded modules not
   killed by a degree-zero idempotent with local corner are isomorphic up to shift.
 * `TauCeti.GradedModuleCat.exists_isPrimitiveIdempotent_smul_ne_zero_and_pairwise_smul_eq_zero`:
@@ -51,38 +49,6 @@ finite-dimensional.
 public section
 
 noncomputable section
-
-namespace IsIdempotentElem
-
-variable {R : Type*} [Ring R] {e : R}
-
-/-- **An idempotent with local corner sees a unit in `w` or in `1 - w`.** If the corner `eRe` is a
-local ring, then for every `w` one of the compressions `e w e` and `e (1 - w) e` has a left inverse
-against `e`. -/
-theorem exists_mul_mul_mul_eq_or (he : IsIdempotentElem e) [IsLocalRing he.Corner] (w : R) :
-    (∃ v, v * (e * w * e) = e) ∨ ∃ v, v * (e * (1 - w) * e) = e := by
-  have hsum : he.compress w + he.compress (1 - w) = 1 := by
-    rw [← compress_add, add_sub_cancel, compress_one]
-  refine (IsLocalRing.isUnit_or_isUnit_of_add_one hsum).imp ?_ ?_ <;>
-  · intro hu
-    obtain ⟨v, hv⟩ := hu.exists_left_inv
-    refine ⟨v.val, ?_⟩
-    simpa only [Corner.val_mul, val_compress, Corner.val_one] using congrArg Subtype.val hv
-
-end IsIdempotentElem
-
-namespace SetLike.GradeZero
-
-/-- **The degree-zero part of a graded algebra is Artinian when it is finite** over an Artinian
-base ring, for instance finite-dimensional over a field. -/
-theorem isArtinianRing_of_finite {ι R A : Type*} [AddMonoid ι] [CommRing R] [IsArtinianRing R]
-    [Ring A] [Algebra R A] (𝒜 : ι → Submodule R A) [SetLike.GradedMonoid 𝒜]
-    [Module.Finite R (𝒜 0)] : IsArtinianRing (𝒜 0) := by
-  have : Module.Finite R (subalgebra 𝒜) := inferInstanceAs (Module.Finite R (𝒜 0))
-  have : IsArtinianRing (subalgebra 𝒜) := IsArtinianRing.of_finite R _
-  exact this
-
-end SetLike.GradeZero
 
 namespace TauCeti.GradedModuleCat
 
@@ -155,7 +121,7 @@ theorem smul_eq_zero_of_smul_eq_zero {M T : GradedModuleCat.{uA} 𝒜} [Simple T
   · refine ht₀ ?_
     rw [← hft, ← congrArg Subtype.val hu]
     have h1 : ((1 - z : 𝒜 0) : A) • t = 0 := by
-      rw [show ((1 - z : 𝒜 0) : A) = 1 - (z : A) from rfl, sub_smul, one_smul, hzt, sub_self]
+      rw [AddSubgroupClass.coe_sub, SetLike.GradeZero.coe_one, sub_smul, one_smul, hzt, sub_self]
     simp only [SetLike.GradeZero.coe_mul, mul_smul, hft, h1, smul_zero]
 
 /-- **Simple graded modules not killed by an idempotent with local corner are isomorphic up to
@@ -227,8 +193,7 @@ theorem exists_isPrimitiveIdempotent_smul_ne_zero_and_pairwise_smul_eq_zero
     by_contra! h
     refine hx ?_
     have hsum : ∑ j, (e j : A) = 1 := by
-      rw [← Submodule.coe_sum, he.complete]
-      rfl
+      rw [← Submodule.coe_sum, he.complete, SetLike.GradeZero.coe_one]
     rw [← one_smul A x, ← hsum, Finset.sum_smul]
     exact Finset.sum_eq_zero fun j _ => h j x
   choose j x hx using key
