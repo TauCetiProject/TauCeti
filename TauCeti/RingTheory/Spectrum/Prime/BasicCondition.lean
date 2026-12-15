@@ -238,6 +238,10 @@ theorem isReduced_coordinateRing (h : c.equations.IsRadical) : IsReduced c.coord
   have := (Ideal.isRadical_iff_quotient_reduced _).mp h
   inferInstance
 
+/-- The condition `(√a, s)` has a reduced coordinate ring. -/
+example : IsReduced (⟨c.equations.radical, c.inequation⟩ : BasicCondition A).coordinateRing :=
+  isReduced_coordinateRing _ (Ideal.radical_isRadical _)
+
 /-- The carrier of `(a ⊔ b, s * t)` is the intersection of the carriers of `(a, s)` and
 `(b, t)`. -/
 theorem carrier_sup_mul (d : BasicCondition A) :
