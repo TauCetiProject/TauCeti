@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
-import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.UnitFiltration
 
 /-!
@@ -32,21 +31,16 @@ totally complex.
    quotient by `K^× · U` places `ker Art_K` inside `K^× · U`. Varying `U` over the open-subgroup
    basis yields `ker Art_K ⊆ closure K^×`. Since `C` is `T₁`, `ker θ = θ⁻¹({1})` is closed and
    contains `K^×`, hence contains `ker Art_K`.
-3. **Compact slice and continuity**: `Ô^× · K_+^×` has finite index in `𝔸_{K,f}^×`
-   (`NumberField.finiteIndex_of_isOpen_of_totallyPositiveUnits_le`) and `Art_K` kills `K_+^×`
-   (`finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive`), so `Art_K` takes a finite union `S`
-   of translates of the compact subgroup `Ô^×` onto `range Art_K`. Since `range Art_K` is dense
-   (`denseRange_finiteIdeleArtinMap`) and `G_K^ab` is Hausdorff, `Art_K` maps the compact space `S`
-   continuously onto `G_K^ab` (in particular, `surjective_finiteIdeleArtinMap`). A continuous
-   surjection from a compact space to a Hausdorff space is a closed map, hence a quotient map,
-   which transfers continuity of `θ` on `S` to the unique factor `μ` on `G_K^ab`.
+3. **Compact slice and continuity**: by `exists_isCompact_surjOn_finiteIdeleArtinMap`, `Art_K`
+   maps a compact subset `S ⊆ 𝔸_{K,f}^×` continuously onto the Hausdorff group `G_K^ab` (in
+   particular, `surjective_finiteIdeleArtinMap`). A continuous surjection from a compact space to a
+   Hausdorff space is a closed map, hence a quotient map, which transfers continuity of `θ` on `S`
+   to the unique factor `μ` on `G_K^ab`.
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding`:
   the kernel of `finiteIdeleArtinMap K` lies in the closure of the principal finite ideles.
-* `TauCeti.ClassFieldTheory.surjective_finiteIdeleArtinMap`:
-  the global Artin map `finiteIdeleArtinMap K : 𝔸_{K,f}^× → G_K^ab` is surjective.
 * `TauCeti.ClassFieldTheory.existsUnique_continuous_comp_finiteIdeleArtinMap_eq`:
   every continuous homomorphism `θ : 𝔸_{K,f}^× →* C` into a `T₁` space with group structure,
   trivial on `K^×`, factors uniquely through `finiteIdeleArtinMap K` via a continuous homomorphism
@@ -111,52 +105,6 @@ theorem ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding :
   rw [hpu_inv]
   exact hU_sub (U.toSubgroup.inv_mem hu)
 
-/-- There is a compact subset `S ⊆ 𝔸_{K,f}^×` that `finiteIdeleArtinMap K` maps onto `G_K^ab`. -/
-private theorem exists_isCompact_surjOn_finiteIdeleArtinMap :
-    ∃ S : Set (FiniteAdeleRing (𝓞 K) K)ˣ,
-      IsCompact S ∧ Set.SurjOn (finiteIdeleArtinMap K) S Set.univ := by
-  set U := integralUnits (𝓞 K) K
-  set Ppos := totallyPositiveUnits.map (FiniteAdeleRing.unitEmbedding (𝓞 K) K)
-  set H₀ : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ := U ⊔ Ppos
-  have hH₀_open : IsOpen (H₀ : Set (FiniteAdeleRing (𝓞 K) K)ˣ) :=
-    Subgroup.isOpen_mono le_sup_left (TauCeti.isOpen_integralUnits (𝓞 K) K)
-  have hH₀_fin : H₀.FiniteIndex :=
-    finiteIndex_of_isOpen_of_totallyPositiveUnits_le hH₀_open fun x hx ↦
-      Subgroup.mem_sup_right ⟨x, hx, rfl⟩
-  have : Finite ((FiniteAdeleRing (𝓞 K) K)ˣ ⧸ H₀) := Subgroup.finite_quotient_of_finiteIndex
-  let S : Set (FiniteAdeleRing (𝓞 K) K)ˣ :=
-    ⋃ q : (FiniteAdeleRing (𝓞 K) K)ˣ ⧸ H₀, (q.out * ·) '' (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ)
-  have hS_compact : IsCompact S :=
-    isCompact_iUnion fun q ↦
-      (TauCeti.isCompact_integralUnits (𝓞 K) K).image (continuous_const_mul q.out)
-  have hS_range : finiteIdeleArtinMap K '' S = Set.range (finiteIdeleArtinMap K) := by
-    refine Set.Subset.antisymm (Set.image_subset_range _ _) ?_
-    rintro _ ⟨a, rfl⟩
-    let q : (FiniteAdeleRing (𝓞 K) K)ˣ ⧸ H₀ := a
-    have hq : q.out⁻¹ * a ∈ H₀ := (QuotientGroup.eq).mp (QuotientGroup.out_eq' q)
-    obtain ⟨u, hu, p, hp, hup⟩ := Subgroup.mem_sup.mp hq
-    obtain ⟨x, hx_pos, rfl⟩ := hp
-    have ha_eq : a = q.out * u * FiniteAdeleRing.unitEmbedding (𝓞 K) K x := by
-      rw [mul_assoc, hup, mul_inv_cancel_left]
-    refine ⟨q.out * u, Set.mem_iUnion.mpr ⟨q, u, hu, rfl⟩, ?_⟩
-    rw [ha_eq, map_mul (finiteIdeleArtinMap K) (q.out * u),
-      finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive (mem_totallyPositiveUnits.mp hx_pos),
-      mul_one]
-  have hclosed : IsClosed (finiteIdeleArtinMap K '' S) :=
-    (hS_compact.image (continuous_finiteIdeleArtinMap K)).isClosed
-  have huniv : finiteIdeleArtinMap K '' S = Set.univ := by
-    rw [← hclosed.closure_eq, hS_range, (denseRange_finiteIdeleArtinMap K).closure_eq]
-  exact ⟨S, hS_compact, huniv.ge⟩
-
-variable (K) in
-/-- **Surjectivity of the finite-idele Artin map.** For any number field `K`, the global Artin
-map `finiteIdeleArtinMap K : 𝔸_{K,f}^× → G_K^ab` is surjective. -/
-theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMap K) := by
-  obtain ⟨_, _, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap (K := K)
-  intro g
-  obtain ⟨a, -, ha⟩ := hS_surj (Set.mem_univ g)
-  exact ⟨a, ha⟩
-
 /-- **Continuous existence theorem on the finite ideles.** For any number field `K`, any group `C`
 equipped with a `T₁` topology, and any continuous homomorphism `θ : 𝔸_{K,f}^× →* C` trivial on
 `K^×`, there exists a unique continuous homomorphism `μ : G_K^ab →* C` satisfying
@@ -167,7 +115,7 @@ theorem existsUnique_continuous_comp_finiteIdeleArtinMap_eq
     (hθ : ∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) :
     ∃! μ : Field.absoluteGaloisGroupAbelianization K →* C,
       Continuous μ ∧ μ.comp (finiteIdeleArtinMap K) = θ := by
-  obtain ⟨S, hS_compact, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap (K := K)
+  obtain ⟨S, hS_compact, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap K
   have hsurj : Function.Surjective (finiteIdeleArtinMap K) := surjective_finiteIdeleArtinMap K
   have hker_closed : IsClosed (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
     rw [MonoidHom.coe_ker]

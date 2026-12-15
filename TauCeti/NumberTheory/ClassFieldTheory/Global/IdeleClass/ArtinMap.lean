@@ -124,25 +124,20 @@ theorem continuous_absoluteGlobalArtinMap : Continuous (absoluteGlobalArtinMap K
 
 /-- The absolute global Artin map of a number field has dense image in `G_K^ab`. -/
 theorem denseRange_absoluteGlobalArtinMap : DenseRange (absoluteGlobalArtinMap K) := by
-  have hsurj : Function.Surjective (fun c : IdeleClassGroup (𝓞 K) K ↦
-      globalGroundEquiv K (.ofMul c)) :=
-    (globalGroundEquiv K).surjective.comp Additive.ofMul.surjective
-  have h0 : DenseRange ((globalClassFormation K).absoluteArtinMap ∘
-      fun c : IdeleClassGroup (𝓞 K) K ↦ globalGroundEquiv K (.ofMul c)) := by
-    rw [DenseRange, hsurj.range_comp]
-    exact (globalClassFormation K).denseRange_absoluteArtinMap
-  have h1 : DenseRange (Additive.toMul ∘ (globalClassFormation K).absoluteArtinMap ∘
-      fun c : IdeleClassGroup (𝓞 K) K ↦ globalGroundEquiv K (.ofMul c)) :=
-    Additive.toMul.surjective.denseRange.comp h0 continuous_toMul
+  let A := (globalClassFormation K).absoluteArtinMap
+  let g : IdeleClassGroup (𝓞 K) K → _ := fun c ↦ globalGroundEquiv K (.ofMul c)
   let φ := (absoluteGaloisGroupRestrictEquiv K).symm.topologicalAbelianizationCongr
-  have h2 : DenseRange (φ ∘ Additive.toMul ∘ (globalClassFormation K).absoluteArtinMap ∘
-      fun c : IdeleClassGroup (𝓞 K) K ↦ globalGroundEquiv K (.ofMul c)) :=
-    φ.surjective.denseRange.comp h1 φ.continuous
-  have hfun : (φ ∘ Additive.toMul ∘ (globalClassFormation K).absoluteArtinMap ∘
-      fun c : IdeleClassGroup (𝓞 K) K ↦ globalGroundEquiv K (.ofMul c)) =
-      absoluteGlobalArtinMap K :=
-    funext fun c ↦ (absoluteGlobalArtinMap_apply K c).symm
-  rwa [hfun] at h2
+  have hfun : (absoluteGlobalArtinMap K : IdeleClassGroup (𝓞 K) K → _) =
+      φ ∘ Additive.toMul ∘ A ∘ g :=
+    funext (absoluteGlobalArtinMap_apply K)
+  have hg : Function.Surjective g :=
+    (globalGroundEquiv K).surjective.comp Additive.ofMul.surjective
+  have hAg : DenseRange (A ∘ g) := by
+    rw [DenseRange, hg.range_comp]
+    exact (globalClassFormation K).denseRange_absoluteArtinMap
+  rw [hfun]
+  exact φ.surjective.denseRange.comp
+    (Additive.toMul.surjective.denseRange.comp hAg continuous_toMul) φ.continuous
 
 /-- The absolute global Artin map kills the connected component of the identity of `C_K`. -/
 theorem absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent {c : IdeleClassGroup (𝓞 K) K}
