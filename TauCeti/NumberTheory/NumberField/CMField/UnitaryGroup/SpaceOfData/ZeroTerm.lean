@@ -66,6 +66,10 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   the rational vectors of `V` and a finite right-invariant `ν₀`, the slices satisfy the mixed law.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.apply_zero_dataHeisenbergRep_lVec`: a family with the
   mixed law is determined by its value at `0`, `T_ξ f = T_0(ϱ(x⁻¹ l ξ) f)`.
+* `TauCeti.IsotropicSplitting.IsMixedLaw.apply_add`,
+  `TauCeti.IsotropicSplitting.IsMixedLaw.continuous_apply`,
+  `TauCeti.IsotropicSplitting.IsMixedLaw.norm_apply_le`: a family with the mixed law moves along
+  `l`, `T_{ξ+a} f = T_ξ(ϱ(x⁻¹ l a) f)`, so `ξ ↦ T_ξ f` is continuous and `‖T_ξ f‖ ≤ ‖T_0‖ ‖f‖`.
 
 ## References
 
@@ -216,6 +220,34 @@ theorem IsMixedLaw.apply_zero_dataHeisenbergRep_lVec
     (hT : D.IsMixedLaw W T) (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     T 0 (W.dataHeisenbergRep s (D.lVec ξ) f) = T ξ f := by
   simpa using (isMixedLaw_iff D W).1 hT 0 ξ 0 0 f
+
+variable {D W} in
+/-- A family with the mixed law moves along `l`: `T_{ξ+a} f = T_ξ(ϱ(x⁻¹ l a) f)`. -/
+theorem IsMixedLaw.apply_add
+    {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hT : D.IsMixedLaw W T) (ξ a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
+    (f : W.spaceOfData s) : T (ξ + a) f = T ξ (W.dataHeisenbergRep s (D.lVec a) f) := by
+  simpa using ((isMixedLaw_iff D W).1 hT ξ a 0 0 f).symm
+
+variable {D W} in
+/-- For a family with the mixed law, `ξ ↦ T_ξ f` is continuous. -/
+theorem IsMixedLaw.continuous_apply
+    {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hT : D.IsMixedLaw W T) (f : W.spaceOfData s) :
+    Continuous fun ξ ↦ T ξ f := by
+  simp only [← hT.apply_zero_dataHeisenbergRep_lVec _ f]
+  exact (T 0).continuous.comp ((W.dataHeisenbergRep s).continuous_apply_apply
+    (map_continuous D.lVec) continuous_const)
+
+variable {D W} in
+/-- For a family with the mixed law, `‖T_ξ f‖ ≤ ‖T_0‖ ‖f‖`. -/
+theorem IsMixedLaw.norm_apply_le
+    {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hT : D.IsMixedLaw W T)
+    (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
+    ‖T ξ f‖ ≤ ‖T 0‖ * ‖f‖ := by
+  rw [← hT.apply_zero_dataHeisenbergRep_lVec]
+  exact ((T 0).le_opNorm _).trans_eq (by rw [HeisenbergDatum.Representation.norm_apply])
 
 variable [IsFiniteMeasure μ]
 
