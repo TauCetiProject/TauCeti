@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Bivariate
+public import TauCeti.Probability.Distributions.Gaussian.Bivariate.Basic
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
