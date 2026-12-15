@@ -127,7 +127,9 @@ private theorem gaugeFixedKerMap_bijective (h : d₁ ∘ₗ d₀ = 0)
     Function.Bijective (gaugeFixedKerMap d₀ (P := P) (d₁ := d₁)) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun b hb ↦ ?_, fun c ↦ ?_⟩
   · -- A slice element that is a gauge direction `d₀ g` has `P (d₀ g) = 0`, so `g = 0`.
-    obtain ⟨g, hg⟩ := (Submodule.Quotient.mk_eq_zero _).1 hb
+    simp only [gaugeFixedKerMap, comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+      Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_inclusion, mem_range] at hb
+    obtain ⟨g, hg⟩ := hb
     have hPb : P b = 0 := (mem_ker_prod.1 b.property).1
     have hg' : (b : B) = d₀ g := hg.symm
     have : g = 0 := hP.1 (by simp [← hg', hPb])
