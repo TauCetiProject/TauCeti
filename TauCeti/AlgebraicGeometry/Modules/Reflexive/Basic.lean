@@ -146,11 +146,8 @@ reflexive. -/
 theorem reflexiveHullLift_unique {F G : X.Modules} [((ihom F).obj (𝟙_ X.Modules)).IsReflexive]
     [G.IsReflexive] (f : F ⟶ G) (g : reflexiveHull F ⟶ G) (hg : doubleDualMap F ≫ g = f) :
     g = reflexiveHullLift f := by
-  have hiso : IsIso ((pre (doubleDualMap F)).app (𝟙_ X.Modules)) := by
-    have : IsIso (doubleDualMap ((ihom F).obj (𝟙_ X.Modules)) ≫
-        (pre (doubleDualMap F)).app (𝟙_ X.Modules)) := by
-      rw [doubleDualMap_comp_pre_doubleDualMap]; infer_instance
-    exact IsIso.of_isIso_comp_left (doubleDualMap ((ihom F).obj (𝟙_ X.Modules))) _
+  have hiso : IsIso ((pre (doubleDualMap F)).app (𝟙_ X.Modules)) :=
+    isIso_of_hom_comp_eq_id _ (doubleDualMap_comp_pre_doubleDualMap F)
   have hpre : (pre (doubleDualMap F ≫ g)).app (𝟙_ X.Modules) =
       (pre (doubleDualMap F ≫ reflexiveHullLift f)).app (𝟙_ X.Modules) := by
     rw [hg, doubleDualMap_comp_reflexiveHullLift]
@@ -170,10 +167,12 @@ theorem reflexiveHullLift_doubleDualMap (F : X.Modules)
 
 /-- The lift `reflexiveHullLift` is compatible with postcomposition by a morphism of reflexive
 modules. -/
-theorem reflexiveHullLift_comp {F G H : X.Modules} [((ihom F).obj (𝟙_ X.Modules)).IsReflexive]
-    [G.IsReflexive] [H.IsReflexive] (f : F ⟶ G) (g : G ⟶ H) :
-    reflexiveHullLift f ≫ g = reflexiveHullLift (f ≫ g) :=
-  reflexiveHullLift_unique (f ≫ g) (reflexiveHullLift f ≫ g) (by simp)
+theorem reflexiveHullLift_comp {F G H : X.Modules} [G.IsReflexive] [H.IsReflexive]
+    (f : F ⟶ G) (g : G ⟶ H) :
+    reflexiveHullLift f ≫ g = reflexiveHullLift (f ≫ g) := by
+  rw [← cancel_mono (doubleDualMap H), Category.assoc, doubleDualMap_naturality g]
+  simp only [reflexiveHullLift, IsReflexive.doubleDualIso_inv, Category.assoc,
+    IsIso.inv_hom_id_assoc, IsIso.inv_hom_id, Category.comp_id, pre_map, NatTrans.comp_app]
 
 end
 

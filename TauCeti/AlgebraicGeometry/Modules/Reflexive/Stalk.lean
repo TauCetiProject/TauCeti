@@ -165,15 +165,11 @@ theorem isReflexive_iff_forall_stalk_of_isFinitePresentation (M : X.Modules)
     · refine (SheafOfModules.isIso_iff_forall_bijective_stalkMap (doubleDualMap M)).mpr fun x ↦ ?_
       rw [← hcoe x]
       exact h x
-  refine hstalk.trans (forall_congr' fun x ↦ ⟨fun hbij ↦ ⟨?_⟩, fun _ ↦ ?_⟩)
-  · rw [← doubleDualStalkLinearEquiv_comp_stalkₗ_doubleDualMap M x, LinearMap.coe_comp]
-    exact (doubleDualStalkLinearEquiv M x).bijective.comp hbij
-  · have heq : ⇑((doubleDualMap M).stalkₗ x) = ⇑(doubleDualStalkLinearEquiv M x).symm ∘
-        ⇑(Module.Dual.eval (X.presheaf.stalk x) (M.presheaf.stalk x)) := by
-      rw [← doubleDualStalkLinearEquiv_comp_stalkₗ_doubleDualMap M x]
-      ext z; exact (LinearEquiv.symm_apply_apply (doubleDualStalkLinearEquiv M x) _).symm
-    rw [heq]
-    exact (doubleDualStalkLinearEquiv M x).symm.bijective.comp (Module.bijective_dual_eval _ _)
+  refine hstalk.trans (forall_congr' fun x ↦ ?_)
+  rw [← EquivLike.comp_bijective _ (doubleDualStalkLinearEquiv M x),
+    ← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp,
+    doubleDualStalkLinearEquiv_comp_stalkₗ_doubleDualMap]
+  exact ⟨fun h ↦ ⟨h⟩, fun _ ↦ Module.bijective_dual_eval _ _⟩
 
 /-- On a locally Noetherian scheme, a coherent `𝒪_X`-module is reflexive if and only if every
 stalk `M_x` is reflexive over `𝒪_{X,x}` (Stacks, Lemma 31.13.5 (0AY3)). -/
@@ -228,12 +224,10 @@ theorem isReflexive_iff_forall_affineOpens_sections [IsLocallyNoetherian X] (M :
     obtain ⟨_, _, _⟩ := hfp U'
     have : Module.IsReflexive Γ(X, U) Γ(M, U) := h U'
     let p := hU.primeIdealOf ⟨x, hxU⟩
-    let e := LinearEquiv.ofBijective _ (Module.bijective_dual_eval Γ(X, U) Γ(M, U))
     let S := p.asIdeal.primeCompl
+    have he := Module.bijective_dual_eval Γ(X, U) Γ(M, U)
     have hbij : Function.Bijective (LocalizedModule.map S (Module.Dual.eval Γ(X, U) Γ(M, U))) :=
-      (IsLocalizedModule.mapEquiv S (LocalizedModule.mkLinearMap S Γ(M, U))
-        (LocalizedModule.mkLinearMap S (Module.Dual Γ(X, U) (Module.Dual Γ(X, U) Γ(M, U))))
-        (Localization S) e).bijective
+      ⟨LocalizedModule.map_injective S _ he.1, LocalizedModule.map_surjective S _ he.2⟩
     have href := (M.bijective_localized_dual_eval_iff_isReflexive_stalk U' p.asIdeal).mp hbij
     -- Reduce the local point in `href` and use the eta rule for the prime spectrum point
     -- rebuilt from `p.asIdeal`; this lets `fromSpec_primeIdealOf` match directly.

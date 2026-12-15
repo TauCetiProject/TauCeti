@@ -51,17 +51,14 @@ noncomputable section
 
 variable {X : Scheme.{u}}
 
-private theorem isFinitePresentation_ihom_free (I : Type u) [Finite I] (N : X.Modules)
-    [N.IsQuasicoherent] [N.IsFiniteType] :
-    ((ihom (SheafOfModules.free (R := X.ringCatSheaf) I : X.Modules)).obj N).IsQuasicoherent ∧
+private theorem isFiniteType_ihom_free (I : Type u) [Finite I] (N : X.Modules)
+    [N.IsFiniteType] :
     ((ihom (SheafOfModules.free (R := X.ringCatSheaf) I : X.Modules)).obj N).IsFiniteType := by
   let F : X.Modules := SheafOfModules.free (R := X.ringCatSheaf) I
-  have : F.IsQuasicoherent := inferInstance; have : F.IsFiniteType := inferInstance
+  have : F.IsFiniteType := inferInstance
   let e : (ihom F).obj N ≅ F ⊗ N := TauCeti.SheafOfModules.ihomFreeIso (R := X.sheaf) I N
-  have hq : (F ⊗ N).IsQuasicoherent := inferInstance
-  have hf : (F ⊗ N).IsFiniteType := inferInstance
-  exact ⟨(SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso e.symm hq,
-    SheafOfModules.IsFiniteType.of_iso e.symm (M := F ⊗ N)⟩
+  have : (F ⊗ N).IsFiniteType := isFiniteType_tensorObj F N
+  exact SheafOfModules.IsFiniteType.of_iso e.symm (M := F ⊗ N)
 
 private theorem isFinitePresentation_ihom_of_presentation [IsLocallyNoetherian X]
     (M N : _root_.SheafOfModules.{u} X.ringCatSheaf) (P : M.Presentation) [P.IsFinite]
@@ -80,13 +77,16 @@ private theorem isFinitePresentation_ihom_of_presentation [IsLocallyNoetherian X
   have : P.relations.IsFiniteType := SheafOfModules.Presentation.IsFinite.isFiniteType_relations
   have : Finite P.generators.I := SheafOfModules.GeneratingSections.IsFiniteType.finite
   have : Finite P.relations.I := SheafOfModules.GeneratingSections.IsFiniteType.finite
-  obtain ⟨_, _⟩ := isFinitePresentation_ihom_free P.generators.I N
-  obtain ⟨_, _⟩ := isFinitePresentation_ihom_free P.relations.I N
+  let G : X.Modules := SheafOfModules.free (R := X.ringCatSheaf) P.generators.I
+  let R : X.Modules := SheafOfModules.free (R := X.ringCatSheaf) P.relations.I
+  have : ((ihom G).obj N).IsQuasicoherent :=
+    isQuasicoherent_ihom_of_isLocallyFree (X := X) G N
+  have : ((ihom R).obj N).IsQuasicoherent :=
+    isQuasicoherent_ihom_of_isLocallyFree (X := X) R N
+  have : ((ihom G).obj N).IsFiniteType := isFiniteType_ihom_free (X := X) P.generators.I N
   have e := TauCeti.ihomIsoKernelOfIsColimit f P.generators.π
     (by dsimp only [f]; rw [Category.assoc, kernel.condition, Limits.comp_zero]) P.isColimit N
-  let g : (ihom (SheafOfModules.free (R := X.ringCatSheaf) P.generators.I : X.Modules)).obj N ⟶
-      (ihom (SheafOfModules.free (R := X.ringCatSheaf) P.relations.I : X.Modules)).obj N :=
-    (pre f).app N
+  let g : (ihom G).obj N ⟶ (ihom R).obj N := (pre f).app N
   exact (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso e.symm
     (isFinitePresentation_kernel g)
 
