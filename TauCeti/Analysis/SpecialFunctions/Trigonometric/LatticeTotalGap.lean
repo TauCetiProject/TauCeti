@@ -8,40 +8,42 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Topology.Algebra.Order.Field
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 
 /-!
 
 # Total lattice gap
 
-Proves positivity of the Z₂ lattice gauge string tension `-log (tanh β)` for `β > 0`
-and positivity of the combined lattice gap `min (G N) (min (M d) (stringTension β))`
-for `N ≥ 2`, `d ≥ 4`, `β > 0`.
+Defines the coupling function `stringTension β = -log (tanh β)` and proves its positivity
+for `β > 0`, together with positivity of the combined minimum against the path-graph
+spectral factor `(SimpleGraph.pathGraph N).largestEigenvalue / 2` for `2 ≤ N`.
 
 ## Main results
 
-* `TauCeti.TightBinding.stringTension`: string tension `-log (tanh β)`.
-* `TauCeti.TightBinding.latticeTotalGap`: combined gap `min (G N) (min (M d) (stringTension β))`.
+* `TauCeti.TightBinding.stringTension`: coupling function `-log (tanh β)`.
+* `TauCeti.TightBinding.latticeTotalGap`: minimum of the path-graph spectral factor and
+  `stringTension β`.
 * `TauCeti.TightBinding.stringTension_pos`: positivity for `β > 0`.
-* `TauCeti.TightBinding.latticeTotalGap_pos`: positivity for `N ≥ 2`, `d ≥ 4`, `β > 0`.
+* `TauCeti.TightBinding.latticeTotalGap_pos`: positivity for `2 ≤ N`, `β > 0`.
 -/
 
 @[expose] public section
 
 namespace TauCeti.TightBinding
 
-open Real
+open Real SimpleGraph
 
 /-! ## String tension and total gap -/
 
-/-- String tension `-log (tanh β)` of the Z₂ lattice gauge field. -/
+/-- Coupling function `-log (tanh β)`. -/
 noncomputable def stringTension (β : ℝ) : ℝ := -log (tanh β)
 
-/-- Total lattice gap: the minimum of the chain gap, the dimensional gap
-`M d` and the string tension. -/
-noncomputable def latticeTotalGap (G M : ℕ → ℝ) (N d : ℕ) (β : ℝ) : ℝ :=
-  min (G N) (min (M d) (stringTension β))
+/-- Combined minimum of the path-graph spectral factor `(pathGraph N).largestEigenvalue / 2`
+and `stringTension β`. -/
+noncomputable def latticeTotalGap (N : ℕ) [Nonempty (Fin N)] (β : ℝ) : ℝ :=
+  min ((pathGraph N).largestEigenvalue / 2) (stringTension β)
 
-/-- The string tension is positive for `β > 0`: `tanh β ∈ (0, 1)`. -/
+/-- `stringTension β = -log (tanh β)` is positive for `β > 0`, since `tanh β ∈ (0, 1)`. -/
 lemma stringTension_pos {β : ℝ} (hβ : 0 < β) : 0 < stringTension β := by
   have hcosh : 0 < cosh β := cosh_pos β
   have hsinh : 0 < sinh β := sinh_pos_iff.mpr hβ
@@ -52,15 +54,21 @@ lemma stringTension_pos {β : ℝ} (hβ : 0 < β) : 0 < stringTension β := by
   unfold stringTension
   exact neg_pos.mpr hlog
 
-/-- Total lattice gap positivity for `2 ≤ N`, `4 ≤ d`, `0 < β`. -/
-lemma latticeTotalGap_pos (G M : ℕ → ℝ) {N d : ℕ} (hN : 2 ≤ N) (hd : 4 ≤ d)
-    {β : ℝ} (hβ : 0 < β) (hG : ∀ N : ℕ, 2 ≤ N → 0 < G N)
-    (hM : ∀ d : ℕ, 4 ≤ d → 0 < M d) :
-    0 < latticeTotalGap G M N d β := by
+/-- Positivity of `latticeTotalGap N β` for `2 ≤ N` and `0 < β`. -/
+lemma latticeTotalGap_pos {N : ℕ} [Nonempty (Fin N)] (hN : 2 ≤ N) {β : ℝ} (hβ : 0 < β) :
+    0 < latticeTotalGap N β := by
   unfold latticeTotalGap
   rw [lt_min_iff]
-  refine ⟨hG N hN, ?_⟩
-  rw [lt_min_iff]
-  exact ⟨hM d hd, stringTension_pos hβ⟩
+  refine ⟨?_, stringTension_pos hβ⟩
+  rw [largestEigenvalue_pathGraph]
+  have hden : (3 : ℝ) ≤ (N : ℝ) + 1 := by
+    have : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith
+  have hlt : π / ((N : ℝ) + 1) < π / 2 :=
+    div_lt_div_of_pos_left Real.pi_pos (by norm_num) (by linarith)
+  have hpos : 0 < π / ((N : ℝ) + 1) := div_pos Real.pi_pos (by linarith)
+  have hneg : -(π / 2) < π / ((N : ℝ) + 1) := by linarith [Real.pi_pos, hpos]
+  have hcos : 0 < cos (π / ((N : ℝ) + 1)) := cos_pos_of_mem_Ioo ⟨hneg, hlt⟩
+  linarith
 
 end TauCeti.TightBinding
