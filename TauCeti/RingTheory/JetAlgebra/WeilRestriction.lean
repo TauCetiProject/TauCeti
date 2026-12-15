@@ -61,44 +61,21 @@ open TauCeti.Algebra (WeilRestriction)
 
 variable (R : Type*) [CommRing R] (A : Type*) [CommRing A] [Algebra R A] (m : ℕ)
 
-/-- The base change `T ⊗[R] R[u]/(u^{m+1}) ≃ T[u]/(u^{m+1})`, with the truncated polynomial ring
-on the right of the tensor product as in `TauCeti.Algebra.WeilRestriction.tensorHomEquiv`. -/
-private def tensorEquiv (T : Type*) [CommRing T] [Algebra R T] :
-    T ⊗[R] AdjoinRoot (X ^ (m + 1) : R[X]) ≃ₐ[R] AdjoinRoot (X ^ (m + 1) : T[X]) :=
-  (Algebra.TensorProduct.comm R T _).trans (AdjoinRoot.tensorXPowAlgEquiv R T (m + 1))
-
-variable {R A m}
-
-private theorem tensorEquiv_comm {T : Type*} [CommRing T] [Algebra R T]
-    (y : AdjoinRoot (X ^ (m + 1) : R[X]) ⊗[R] T) :
-    tensorEquiv R m T (Algebra.TensorProduct.comm R _ T y) =
-      AdjoinRoot.tensorXPowAlgEquiv R T (m + 1) y := by
-  rw [tensorEquiv, AlgEquiv.trans_apply, ← Algebra.TensorProduct.comm_symm,
-    AlgEquiv.symm_apply_apply]
-
-private theorem tensorEquiv_map {T T' : Type*} [CommRing T] [Algebra R T] [CommRing T']
-    [Algebra R T'] (h : T →ₐ[R] T') (x : T ⊗[R] AdjoinRoot (X ^ (m + 1) : R[X])) :
-    tensorEquiv R m T' (Algebra.TensorProduct.map h (AlgHom.id R _) x) =
-      AdjoinRoot.mapAlgHom h (X ^ (m + 1)) (X ^ (m + 1)) (by simp) (tensorEquiv R m T x) := by
-  simp only [tensorEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.comm_comp_map_apply]
-  exact congr($(AdjoinRoot.tensorXPowAlgEquiv_comp_map (k := R) (N := m + 1) h) _)
-
-variable (R A m)
-
 /-- The jet algebra and the Weil restriction of `R[u]/(u^{m+1}) ⊗[R] A` represent the same
 functor: both classify the `T[u]/(u^{m+1})`-points of `Spec A`. -/
 private def homEquivWeil (T : Type*) [CommRing T] [Algebra R T] :
     (JetAlgebra R A m →ₐ[R] T) ≃ (WeilRestriction R (AdjoinRoot (X ^ (m + 1) : R[X]))
       (AdjoinRoot (X ^ (m + 1) : R[X]) ⊗[R] A) →ₐ[R] T) :=
-  (homEquiv R A m T).trans ((AlgEquiv.arrowCongr AlgEquiv.refl (tensorEquiv R m T)).symm.trans
-    (tensorHomEquiv R _ A T).symm)
+  (homEquiv R A m T).trans
+    ((AlgEquiv.arrowCongr AlgEquiv.refl (AdjoinRoot.tensorXPowAlgEquiv' R T (m + 1))).symm.trans
+      (tensorHomEquiv R _ A T).symm)
 
 variable {R A m}
 
 private theorem tensorHomEquiv_homEquivWeil {T : Type*} [CommRing T] [Algebra R T]
     (g : JetAlgebra R A m →ₐ[R] T) (a : A) :
     tensorHomEquiv R _ A T (homEquivWeil R A m T g) a =
-      (tensorEquiv R m T).symm (homEquiv R A m T g a) := by
+      (AdjoinRoot.tensorXPowAlgEquiv' R T (m + 1)).symm (homEquiv R A m T g a) := by
   simp only [homEquivWeil, Equiv.trans_apply, Equiv.apply_symm_apply, AlgEquiv.arrowCongr_symm,
     AlgEquiv.arrowCongr_apply, AlgHom.comp_apply, AlgEquiv.symm_symm, AlgEquiv.toAlgHom_apply,
     AlgEquiv.coe_refl, id_eq]
@@ -109,8 +86,10 @@ private theorem homEquivWeil_comp {T T' : Type*} [CommRing T] [Algebra R T] [Com
   apply (tensorHomEquiv R _ A T').injective
   ext a
   rw [tensorHomEquiv_comp, AlgHom.comp_apply, tensorHomEquiv_homEquivWeil,
-    tensorHomEquiv_homEquivWeil, AlgEquiv.symm_apply_eq, tensorEquiv_map,
-    AlgEquiv.apply_symm_apply, homEquiv_comp_apply, AdjoinRoot.coe_mapAlgHom]
+    tensorHomEquiv_homEquivWeil, AlgEquiv.symm_apply_eq]
+  refine Eq.trans ?_ (DFunLike.congr_fun (AdjoinRoot.tensorXPowAlgEquiv'_comp_map h) _).symm
+  rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.apply_symm_apply, homEquiv_comp_apply,
+    AdjoinRoot.coe_mapAlgHom]
 
 variable (R A m)
 
@@ -144,8 +123,9 @@ theorem homEquiv_comp_weilRestrictionAlgEquiv {T : Type*} [CommRing T] [Algebra 
   have h : homEquivWeil R A m T (g.comp (weilRestrictionAlgEquiv R A m).toAlgHom) = g := by
     rw [weilRestrictionAlgEquiv, AlgEquiv.toAlgHom_ofAlgHom, homEquivWeil_comp,
       Equiv.apply_symm_apply, AlgHom.comp_id]
-  rw [← AlgEquiv.apply_symm_apply (tensorEquiv R m T) (homEquiv R A m T _ a),
-    ← tensorHomEquiv_homEquivWeil, h, tensorHomEquiv_apply, tensorEquiv_comm]
+  rw [← AlgEquiv.apply_symm_apply (AdjoinRoot.tensorXPowAlgEquiv' R T (m + 1))
+      (homEquiv R A m T _ a),
+    ← tensorHomEquiv_homEquivWeil, h, tensorHomEquiv_apply, AdjoinRoot.tensorXPowAlgEquiv'_comm]
 
 /-- The isomorphism `TauCeti.JetAlgebra.weilRestrictionAlgEquiv` sends the jet coordinate `a⁽ᵏ⁾`
 to the coefficient of `uᵏ` of the universal point at `1 ⊗ a`, extracted by the functional

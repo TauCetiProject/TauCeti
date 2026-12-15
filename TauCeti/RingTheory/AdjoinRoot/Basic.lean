@@ -116,6 +116,9 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   `R[X]/(X ^ N)` is a finite free `R`-module.
 * `AdjoinRoot.tensorXPowAlgEquiv k R N`: for a `k`-algebra `R`, the `k`-algebra isomorphism
   `k[X]/(X ^ N) ⊗[k] R ≃ R[X]/(X ^ N)`, natural in `R` (`AdjoinRoot.tensorXPowAlgEquiv_comp_map`).
+  `AdjoinRoot.tensorXPowAlgEquiv' k R N` is the same base change with the factors swapped,
+  `R ⊗[k] k[X]/(X ^ N) ≃ R[X]/(X ^ N)`, also natural in `R`
+  (`AdjoinRoot.tensorXPowAlgEquiv'_comp_map`).
   `AdjoinRoot.tensorXPowAlgEquiv_mk_tmul` computes it on `mk p ⊗ r`, and
   `AdjoinRoot.coeff_modByMonicHom_tensorXPowAlgEquiv` reads off the coefficients of the image as
   contractions against the coefficient functionals of `k[X]/(X ^ N)`.
@@ -797,6 +800,39 @@ theorem tensorXPowAlgEquiv_comp_map {S : Type*} [CommRing S] [Algebra k S] (φ :
     (tensorXPowAlgEquiv k S N).toAlgHom.comp (Algebra.TensorProduct.map (AlgHom.id k _) φ) =
       (mapAlgHom φ (Polynomial.X ^ N) (Polynomial.X ^ N) (by simp)).comp
         (tensorXPowAlgEquiv k R N).toAlgHom := by
+  ext <;> simp
+
+variable (k R N) in
+/-- `AdjoinRoot.tensorXPowAlgEquiv` with the factors swapped: the base change
+`R ⊗[k] k[X]/(X ^ N) ≃ R[X]/(X ^ N)`, with the truncated polynomial algebra on the right of the
+tensor product. -/
+noncomputable def tensorXPowAlgEquiv' :
+    R ⊗[k] AdjoinRoot (Polynomial.X ^ N : k[X]) ≃ₐ[k] AdjoinRoot (Polynomial.X ^ N : R[X]) :=
+  (Algebra.TensorProduct.comm k R _).trans (tensorXPowAlgEquiv k R N)
+
+theorem tensorXPowAlgEquiv'_comm (y : AdjoinRoot (Polynomial.X ^ N : k[X]) ⊗[k] R) :
+    tensorXPowAlgEquiv' k R N (Algebra.TensorProduct.comm k _ R y) =
+      tensorXPowAlgEquiv k R N y := by
+  rw [tensorXPowAlgEquiv', AlgEquiv.trans_apply, ← Algebra.TensorProduct.comm_symm,
+    AlgEquiv.symm_apply_apply]
+
+@[simp]
+theorem tensorXPowAlgEquiv'_one_tmul_root :
+    tensorXPowAlgEquiv' k R N (1 ⊗ₜ root (Polynomial.X ^ N : k[X])) =
+      root (Polynomial.X ^ N : R[X]) := by
+  simp [tensorXPowAlgEquiv']
+
+@[simp]
+theorem tensorXPowAlgEquiv'_tmul_one (r : R) :
+    tensorXPowAlgEquiv' k R N (r ⊗ₜ 1) = of (Polynomial.X ^ N : R[X]) r := by
+  simp [tensorXPowAlgEquiv']
+
+/-- `AdjoinRoot.tensorXPowAlgEquiv'` is natural in the `k`-algebra `R`: base change along
+`φ : R →ₐ[k] S` corresponds to the coefficientwise map `R[X]/(X ^ N) → S[X]/(X ^ N)`. -/
+theorem tensorXPowAlgEquiv'_comp_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S) :
+    (tensorXPowAlgEquiv' k S N).toAlgHom.comp (Algebra.TensorProduct.map φ (AlgHom.id k _)) =
+      (mapAlgHom φ (Polynomial.X ^ N) (Polynomial.X ^ N) (by simp)).comp
+        (tensorXPowAlgEquiv' k R N).toAlgHom := by
   ext <;> simp
 
 /-- `AdjoinRoot.tensorXPowAlgEquiv` sends `mk p ⊗ r` to the class of `r` times the image of `p`
