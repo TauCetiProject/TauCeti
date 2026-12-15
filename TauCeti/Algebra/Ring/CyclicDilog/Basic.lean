@@ -32,6 +32,12 @@ values at `x` and at `ζ ^ s * x`; it is stated with denominators cleared, so it
 `n ^ (6 n)`. For odd `n` and any `n`-th root of unity `ζ`, `D_ζ(1)` is an `n`-th power up to the
 factor `ζ ^ (n / 3)`, which occurs only when `3 ∣ n`.
 
+Two further laws hold at any `n`-th root of unity `ζ`. The inversion law computes
+`x ^ (n (n - 1) / 2) * D_ζ(x) * D_ζ(x⁻¹)` as the same sign and power of `ζ` as `D_ζ(1) ^ 2` times
+an `n`-th power; its cleared form holds in every commutative ring. Replacing `ζ` by `ζ ^ a` with
+`a * b ≡ 1 [MOD n]` changes `D_ζ(x) ^ b` by an `n`-th power. These are the inversion and
+cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.KummerValue`.
+
 ## Main definitions
 
 * `TauCeti.cyclicDilog`: the finite product `∏ k ∈ Finset.range n, (1 - ζ ^ k * x) ^ k`.
@@ -43,7 +49,11 @@ factor `ζ ^ (n / 3)`, which occurs only when `3 ∣ n`.
   without zero divisors.
 * `TauCeti.cyclicDilog_quasiPeriodicity`: for a primitive `n`-th root `ζ` and every `s`,
   `(1 - x ^ n) ^ s * D_ζ(ζ ^ s * x) = D_ζ(x) * (∏ k ∈ Finset.range s, (1 - ζ ^ k * x)) ^ n`.
-* `TauCeti.cyclicDilog_one_ne_zero`: `D_ζ(1) ≠ 0` for a primitive `n`-th root of unity `ζ`.
+* `TauCeti.cyclicDilog_mul_prod_sub_pow_pow`, `TauCeti.cyclicDilog_mul_cyclicDilog_inv`: the
+  inversion law, with denominators cleared and over a field.
+* `TauCeti.exists_cyclicDilog_pow_eq_mul_pow`: changing the root of unity `ζ` to `ζ ^ a`.
+* `TauCeti.cyclicDilog_one_ne_zero`: `D_ζ(1) ≠ 0` for a primitive `n`-th root of unity `ζ`;
+  `TauCeti.cyclicDilog_one_eq_zero`: `D_ζ(1) = 0` at the other `n`-th roots of unity, for `0 < n`.
 * `TauCeti.cyclicDilog_one_sq`: the signed value of `D_ζ(1) ^ 2`, at every order `n`.
 * `TauCeti.cyclicDilog_one_pow_twelve`, `TauCeti.cyclicDilog_one_pow_twentyFour`:
   `D_ζ(1) ^ 12 = n ^ (6 * n)` and `D_ζ(1) ^ 24 = n ^ (12 * n)`.
@@ -192,23 +202,90 @@ private theorem cyclicDilog_succ_one (m : ℕ) :
   rw [cyclicDilog_eq_prod, prod_range_succ']
   simp
 
-/-- Pairing the factor of `D_ζ(1)` at `k + 1` with the factor at `c - k`, for `k < h ≤ c`, when
-`ζ ^ (c + 1) = 1`. -/
-private theorem prod_one_sub_pow_pow_mul_one_sub_pow_pow {c h : ℕ} (hζ : ζ ^ (c + 1) = 1)
-    (hh : h ≤ c) :
-    ∏ k ∈ range h, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (c - k)) ^ (c - k) =
+/-- Pairing the factor `(x - ζ ^ (k + 1)) ^ (k + 1)` with `(1 - ζ ^ (c - k) * x) ^ (c - k)`, for
+`k < h ≤ c`, when `ζ ^ (c + 1) = 1`. At `x = 1` these are the factors of `D_ζ(1)` at `k + 1` and at
+`c - k`. -/
+private theorem prod_sub_pow_pow_mul_one_sub_pow_mul_pow {c h : ℕ} (hζ : ζ ^ (c + 1) = 1)
+    (hh : h ≤ c) (x : R) :
+    ∏ k ∈ range h, (x - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (c - k) * x) ^ (c - k) =
       (-1) ^ (∑ i ∈ range (h + 1), i) * ζ ^ (∑ i ∈ range (h + 1), i ^ 2) *
-        (∏ k ∈ range h, (1 - ζ ^ (c - k))) ^ (c + 1) := by
-  have hpair : ∀ k ∈ range h, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (c - k)) ^ (c - k) =
-      (-1) ^ (k + 1) * ζ ^ ((k + 1) ^ 2) * (1 - ζ ^ (c - k)) ^ (c + 1) := by
+        (∏ k ∈ range h, (1 - ζ ^ (c - k) * x)) ^ (c + 1) := by
+  have hpair : ∀ k ∈ range h, (x - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (c - k) * x) ^ (c - k) =
+      (-1) ^ (k + 1) * ζ ^ ((k + 1) ^ 2) * (1 - ζ ^ (c - k) * x) ^ (c + 1) := by
     intro k hk
     have hkc : k + 1 + (c - k) = c + 1 := by have := mem_range.mp hk; omega
     have hζk : ζ ^ (k + 1) * ζ ^ (c - k) = 1 := by rw [← pow_add, hkc, hζ]
-    have h' : 1 - ζ ^ (k + 1) = -ζ ^ (k + 1) * (1 - ζ ^ (c - k)) := by linear_combination -hζk
+    have h' : x - ζ ^ (k + 1) = -ζ ^ (k + 1) * (1 - ζ ^ (c - k) * x) := by
+      linear_combination -x * hζk
     rw [h', mul_pow, mul_assoc, ← pow_add, hkc, neg_pow, ← pow_mul, sq]
   rw [prod_congr rfl hpair, prod_mul_distrib, prod_mul_distrib, prod_pow_eq_pow_sum,
     prod_pow_eq_pow_sum, prod_pow, sum_range_succ' _ h, sum_range_succ' (fun i ↦ i ^ 2) h]
   simp
+
+/-- **The inversion law of the cyclic dilogarithm**, with denominators cleared. If `ζ ^ n = 1`,
+then `D_ζ(x) * ∏ k < n, (x - ζ ^ k) ^ k` is
+`(-1) ^ (n (n - 1) / 2) * ζ ^ (n (n - 1) (2 n - 1) / 6) * (∏ k < n - 1, (1 - ζ ^ (k + 1) * x)) ^ n`.
+For invertible `x` the second factor on the left is `x ^ (n (n - 1) / 2) * D_ζ(x⁻¹)`, which gives
+`TauCeti.cyclicDilog_mul_cyclicDilog_inv`; at `x = 1` it is `D_ζ(1)`. -/
+theorem cyclicDilog_mul_prod_sub_pow_pow (hζ : ζ ^ n = 1) (x : R) :
+    cyclicDilog n ζ x * ∏ k ∈ range n, (x - ζ ^ k) ^ k =
+      (-1) ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) * (2 * n - 1) / 6) *
+        (∏ k ∈ range (n - 1), (1 - ζ ^ (k + 1) * x)) ^ n := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hrev := prod_range_add_sub_eq (fun k ↦ (1 - ζ ^ k * x) ^ k) 0 m
+  have hrev' := prod_range_add_sub_eq (fun k ↦ 1 - ζ ^ k * x) 0 m
+  simp only [zero_add] at hrev hrev'
+  rw [cyclicDilog_eq_prod, prod_range_succ', prod_range_succ' (fun k ↦ (x - ζ ^ k) ^ k), ← hrev]
+  simp only [pow_zero, mul_one]
+  rw [mul_comm (∏ k ∈ range m, (1 - ζ ^ (m - k) * x) ^ (m - k)), ← prod_mul_distrib,
+    prod_sub_pow_pow_mul_one_sub_pow_mul_pow hζ le_rfl, hrev', ← sum_range_id_sq, ← sum_range_id]
+  simp
+
+/-- **The inversion law of the cyclic dilogarithm.** If `ζ ^ n = 1` in a field and `x ≠ 0`, then
+`x ^ (n (n - 1) / 2) * D_ζ(x) * D_ζ(x⁻¹)` is
+`(-1) ^ (n (n - 1) / 2) * ζ ^ (n (n - 1) (2 n - 1) / 6) * (∏ k < n - 1, (1 - ζ ^ (k + 1) * x)) ^ n`.
+At `x = 1` this is `TauCeti.cyclicDilog_one_sq` before the product is evaluated. -/
+theorem cyclicDilog_mul_cyclicDilog_inv {K : Type*} [Field K] {ζ x : K} (hζ : ζ ^ n = 1)
+    (hx : x ≠ 0) :
+    x ^ (n * (n - 1) / 2) * cyclicDilog n ζ x * cyclicDilog n ζ x⁻¹ =
+      (-1) ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) * (2 * n - 1) / 6) *
+        (∏ k ∈ range (n - 1), (1 - ζ ^ (k + 1) * x)) ^ n := by
+  have hfac (k : ℕ) : (x - ζ ^ k) ^ k = x ^ k * (1 - ζ ^ k * x⁻¹) ^ k := by
+    rw [← mul_pow]
+    field_simp
+  rw [← cyclicDilog_mul_prod_sub_pow_pow hζ, prod_congr rfl fun k _ ↦ hfac k, prod_mul_distrib,
+    prod_pow_eq_pow_sum, sum_range_id, ← cyclicDilog_eq_prod]
+  ring
+
+/-- **Changing the root of unity.** If `ζ ^ n = 1` and `a * b ≡ 1 [MOD n]`, then `D_ζ(x) ^ b` is
+`D_{ζ ^ a}(x)` times an `n`-th power. Thus modulo `n`-th powers, replacing `ζ` by `ζ ^ a` raises
+the cyclic dilogarithm to the power inverse to `a` modulo `n`. -/
+theorem exists_cyclicDilog_pow_eq_mul_pow (hζ : ζ ^ n = 1) {a b : ℕ} (hab : a * b ≡ 1 [MOD n])
+    (x : R) : ∃ v : R, cyclicDilog n ζ x ^ b = cyclicDilog n (ζ ^ a) x * v ^ n := by
+  -- `k ↦ a * k % n` permutes `range n` with inverse `j ↦ b * j % n`, and it carries the exponent
+  -- `k` of `D_{ζ ^ a}` to an exponent `j` of `D_ζ` with `j * b ≡ k [MOD n]`.
+  have hmod {k l c : ℕ} (hkl : k * l ≡ 1 [MOD n]) (hc : c < n) : c * k % n * l % n = c := by
+    have : c * k % n * l ≡ c [MOD n] :=
+      calc c * k % n * l ≡ c * k * l [MOD n] := (Nat.mod_modEq _ _).mul_right _
+        _ = c * (k * l) := mul_assoc _ _ _
+        _ ≡ c * 1 [MOD n] := hkl.mul_left _
+        _ = c := mul_one c
+    rw [this, Nat.mod_eq_of_lt hc]
+  have hab' : b * a ≡ 1 [MOD n] := by rwa [mul_comm]
+  refine ⟨∏ k ∈ range n, (1 - ζ ^ (a * k) * x) ^ (k * a % n * b / n), ?_⟩
+  rw [cyclicDilog_eq_prod, cyclicDilog_eq_prod, ← prod_pow, ← prod_pow, ← prod_mul_distrib]
+  symm
+  refine prod_nbij' (fun k ↦ k * a % n) (fun j ↦ j * b % n) (fun k hk ↦ ?_) (fun j hj ↦ ?_)
+    (fun k hk ↦ hmod hab (mem_range.mp hk)) (fun j hj ↦ hmod hab' (mem_range.mp hj))
+    (fun k hk ↦ ?_)
+  · exact mem_range.mpr (Nat.mod_lt _ (pos_of_ne_zero (ne_zero_of_lt (mem_range.mp hk))))
+  · exact mem_range.mpr (Nat.mod_lt _ (pos_of_ne_zero (ne_zero_of_lt (mem_range.mp hj))))
+  · have hexp : k * a % n * b = k + n * (k * a % n * b / n) := by
+      conv_lhs => rw [← Nat.mod_add_div (k * a % n * b) n, hmod hab (mem_range.mp hk)]
+    conv_rhs => rw [← pow_eq_pow_mod _ hζ, ← pow_mul, hexp, pow_add, pow_mul]
+    ring
 
 /-- `D_ζ(1)` does not vanish at a primitive `n`-th root of unity `ζ` in a domain. -/
 theorem cyclicDilog_one_ne_zero [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :
@@ -221,6 +298,16 @@ theorem cyclicDilog_one_ne_zero [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :
     rw [mul_one]
     exact (hζ.pow_ne_one_of_pos_of_lt hk0.ne' (mem_range.mp hk)).symm
 
+/-- At an `n`-th root of unity `ζ` that is not primitive, with `0 < n`, `D_ζ(1) = 0`: some factor
+`1 - ζ ^ k` with `0 < k < n` vanishes. -/
+theorem cyclicDilog_one_eq_zero (hζ : ζ ^ n = 1) (hn : 0 < n) (h : ¬IsPrimitiveRoot ζ n) :
+    cyclicDilog n ζ 1 = 0 := by
+  obtain ⟨k, hk0, hkn, hk⟩ : ∃ k, 0 < k ∧ k < n ∧ ζ ^ k = 1 := by
+    by_contra! h'
+    exact h (IsPrimitiveRoot.mk_of_lt ζ hn hζ h')
+  rw [cyclicDilog_eq_prod]
+  exact prod_eq_zero (mem_range.mpr hkn) (by rw [mul_one, hk, sub_self, zero_pow hk0.ne'])
+
 /-- **The square of the cyclic dilogarithm at one.** For a primitive `n`-th root of unity `ζ` in
 a domain, `D_ζ(1) ^ 2 = (-1) ^ (n (n - 1) / 2) * ζ ^ (n (n - 1) (2 n - 1) / 6) * n ^ n`. -/
 theorem cyclicDilog_one_sq [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :
@@ -229,14 +316,12 @@ theorem cyclicDilog_one_sq [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hrev := prod_range_add_sub_eq (fun k ↦ (1 - ζ ^ k) ^ k) 0 m
-  have hrev' := prod_range_add_sub_eq (fun k ↦ 1 - ζ ^ k) 0 m
-  simp only [zero_add] at hrev hrev'
-  have hsq : cyclicDilog (m + 1) ζ 1 ^ 2 =
-      ∏ k ∈ range m, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (m - k)) ^ (m - k) := by
-    rw [prod_mul_distrib, hrev, cyclicDilog_succ_one, sq]
-  rw [hsq, prod_one_sub_pow_pow_mul_one_sub_pow_pow hζ.pow_eq_one le_rfl, hrev',
-    hζ.prod_one_sub_pow_eq_order, ← sum_range_id, ← sum_range_id_sq]
+  have h := cyclicDilog_mul_prod_sub_pow_pow hζ.pow_eq_one (1 : R)
+  have hD : ∏ k ∈ range (m + 1), (1 - ζ ^ k) ^ k = cyclicDilog (m + 1) ζ 1 := by
+    simp [cyclicDilog_eq_prod]
+  simp only [mul_one] at h
+  rw [hD] at h
+  rw [sq, h, Nat.add_sub_cancel, hζ.prod_one_sub_pow_eq_order]
   push_cast
   ring
 
@@ -268,7 +353,9 @@ private theorem exists_cyclicDilog_two_mul_add_one_one_eq {h : ℕ} (hζ : ζ ^ 
   have hsplit : ∏ k ∈ range (2 * h), (1 - ζ ^ (k + 1)) ^ (k + 1) =
       ∏ k ∈ range h, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (2 * h - k)) ^ (2 * h - k) := by
     rw [prod_mul_distrib, two_mul, prod_range_add, hrev]
-  rw [cyclicDilog_succ_one, hsplit, prod_one_sub_pow_pow_mul_one_sub_pow_pow hζ (by omega),
+  have hpair := prod_sub_pow_pow_mul_one_sub_pow_mul_pow hζ (by omega : h ≤ 2 * h) (1 : R)
+  simp only [mul_one] at hpair
+  rw [cyclicDilog_succ_one, hsplit, hpair,
     mul_pow, ← pow_mul, mul_comm _ (2 * h + 1), pow_mul,
     (Odd.neg_one_pow ⟨h, rfl⟩ : (-1 : R) ^ (2 * h + 1) = -1)]
   ring
