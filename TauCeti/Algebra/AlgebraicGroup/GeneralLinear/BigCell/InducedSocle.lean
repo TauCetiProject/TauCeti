@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Basi
 public import TauCeti.Algebra.AlgebraicGroup.Representation.InducedSocle
 public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Scheme
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BigCell.Open
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 
 /-!
@@ -28,7 +29,8 @@ from `P⁻` to `GLₙ` over a field: for a character `χ` of `P⁻`, the induced
 has at most a line of `U⁺`-fixed vectors, and, when it is nonzero, a unique simple
 subrepresentation, which is contained in every nonzero subrepresentation. For the Borel subgroup
 `B⁻` these are the highest weight line and the simple socle of the induced module of highest
-weight `χ`.
+weight `χ`. In characteristic zero, where `GLₙ` is linearly reductive, a nonzero induced module is
+simple, so it equals its socle.
 
 The universal point of the block big cell is the coordinate map `O(GLₙ) → O(big cell)` of its
 inclusion, which is injective over a domain
@@ -48,6 +50,8 @@ universal point is a product of a point of `P⁻` and a point of `U⁺`, and
   `TauCeti.GeneralLinear.le_of_isAtom_of_le_leftWeightSubcomodule_weightParabolic`: a nonzero
   module induced from `P⁻` has a unique simple subrepresentation, contained in every nonzero
   subrepresentation.
+* `TauCeti.GeneralLinear.isAtom_leftWeightSubcomodule_weightParabolic_of_charZero`: in
+  characteristic zero a nonzero module induced from `P⁻` is simple.
 
 ## References
 
@@ -202,6 +206,21 @@ theorem existsUnique_isAtom_le_leftWeightSubcomodule_weightParabolic
   GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule
     (UpperUnitriangular.unipotentCommHopfAlgProperty_coordinateHopfAlgebra n k)
     (injective_map_weightParabolic_upperUnitriangular_comp_comul k hw) hχ
+
+/-- **Modules induced to `GLₙ` are simple in characteristic zero.** Over a field of
+characteristic zero, let `P⁻` be the subgroup of `GLₙ` of the matrices that are block lower
+triangular for a monotone ranking `w` of the indices, and `χ` a character of `P⁻`. A nonzero induced
+module `Ind_{P⁻}^{GLₙ} χ` is simple, because `GLₙ` is linearly reductive. For a strictly monotone
+`w` it is the simple module of highest weight `χ`: the induced module, its simple socle and the
+simple module coincide. -/
+theorem isAtom_leftWeightSubcomodule_weightParabolic_of_charZero [CharZero k]
+    (hχ : χ.leftWeightSubcomodule (weightParabolicCoordinateMap k w).hom.toCoalgHom ≠ ⊥) :
+    IsAtom (χ.leftWeightSubcomodule (weightParabolicCoordinateMap k w).hom.toCoalgHom) :=
+  GroupLike.isAtom_leftWeightSubcomodule_of_isLinearlyReductive
+    (UpperUnitriangular.unipotentCommHopfAlgProperty_coordinateHopfAlgebra n k)
+    (injective_map_weightParabolic_upperUnitriangular_comp_comul k hw)
+    ((linearlyReductiveCommHopfAlgProperty_iff k _).mp
+      (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra k n)) hχ
 
 end Field
 
