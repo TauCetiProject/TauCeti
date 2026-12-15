@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.LineShift
@@ -66,68 +67,41 @@ open scoped ENNReal NNReal FourierTransform Real BoundedContinuousFunction ZeroA
 
 namespace TauCeti
 
-/-! ### The Gaussian on the line -/
-
-/-- The Gaussian `y ↦ exp (-(2π y)²)`, which bounds the boundary values of the damped strip
-functions below, is integrable. -/
-private theorem integrable_exp_neg_two_pi_mul_sq :
-    Integrable fun y : ℝ => Real.exp (-(2 * π * y) ^ 2) := by
-  have h := integrable_exp_neg_mul_sq (b := 4 * π ^ 2) (by positivity)
-  refine h.congr (ae_of_all _ fun y => ?_)
-  simp only
-  ring_nf
-
-/-- The Gaussian `y ↦ exp (-(2π y)²)` has `Lᵖ` norm at most one for every `1 ≤ p`: it is bounded by
-one and its integral is `(4π)^{-1/2}`. -/
-private theorem eLpNorm_exp_neg_two_pi_mul_sq_le_one {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    eLpNorm (fun y : ℝ => Real.exp (-(2 * π * y) ^ 2)) p volume ≤ 1 := by
-  set γ : ℝ → ℝ := fun y => Real.exp (-(2 * π * y) ^ 2) with hγ
-  have hγm : AEStronglyMeasurable γ volume := (by fun_prop : Continuous γ).aestronglyMeasurable
-  have hγ1 (y : ℝ) : ‖γ y‖ₑ ≤ 1 := by
-    rw [Real.eNorm_of_nonneg (Real.exp_pos _).le, ENNReal.ofReal_le_one, Real.exp_le_one_iff]
-    nlinarith [sq_nonneg (2 * π * y)]
-  rcases eq_or_ne p ∞ with rfl | hp_top
-  · simpa using eLpNorm_le_of_ae_bound (p := ∞) hγm (ae_of_all _ fun y => (by
-      simpa [← ofReal_norm] using hγ1 y : ‖γ y‖ ≤ 1))
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hpr : 1 ≤ p.toReal := by
-    simpa using ENNReal.toReal_mono hp_top hp
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hγm]
-  refine ENNReal.rpow_le_one ?_ (by positivity)
-  calc ∫⁻ y, ‖γ y‖ₑ ^ p.toReal
-      ≤ ∫⁻ y, ‖γ y‖ₑ := lintegral_mono fun y => ENNReal.rpow_le_self_of_le_one (hγ1 y) hpr
-    _ = ENNReal.ofReal (∫ y, γ y) := by
-        rw [ofReal_integral_eq_lintegral_ofReal integrable_exp_neg_two_pi_mul_sq
-          (ae_of_all _ fun y => (Real.exp_pos _).le)]
-        exact lintegral_congr fun y => Real.eNorm_of_nonneg (Real.exp_pos _).le
-    _ ≤ 1 := by
-        have hint : ∫ y, γ y = √(π / (4 * π ^ 2)) := by
-          rw [← integral_gaussian]
-          congr 1
-          ext y
-          simp only [hγ]
-          ring_nf
-        rw [ENNReal.ofReal_le_one, hint, Real.sqrt_le_one]
-        rw [div_le_one (by positivity)]
-        nlinarith [Real.two_le_pi]
+/-! ### Fourier bounds of Gaussian-dominated functions -/
 
 /-- A Fourier bound controls the Fourier transform of a continuous function dominated by a
-multiple of the Gaussian `y ↦ exp (-(2π y)²)`. -/
+multiple of the Gaussian `y ↦ exp (-4π² y²) = exp (-(2π y)²)`, whose `Lᵖ` norms are at most one
+(`SchwartzMap.eLpNorm_gaussian`, `SchwartzMap.eLpNorm_gaussian_top`). -/
 private theorem FourierBound.eLpNorm_fourier_le_of_norm_le {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℂ X] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {A : ℝ≥0}
     (hA : FourierBound X ℝ p q A) {k : ℝ → X} (hk : Continuous k) {c : ℝ}
-    (hkc : ∀ y, ‖k y‖ ≤ c * Real.exp (-(2 * π * y) ^ 2)) :
+    (hkc : ∀ y, ‖k y‖ ≤ c * Real.exp (-(4 * π ^ 2) * y ^ 2)) :
     eLpNorm (𝓕 k) q volume ≤ A * ENNReal.ofReal c := by
-  have hγ := integrable_exp_neg_two_pi_mul_sq
-  have hle : eLpNorm k p volume ≤ ENNReal.ofReal c := by
-    refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (g := fun y : ℝ => Real.exp (-(2 * π * y) ^ 2))
-      (c := c) hk.aestronglyMeasurable (ae_of_all _ fun y => ?_) p).trans ?_
-    · exact (hkc y).trans_eq (by rw [Real.norm_of_nonneg (Real.exp_pos _).le])
-    · calc ENNReal.ofReal c * eLpNorm (fun y : ℝ => Real.exp (-(2 * π * y) ^ 2)) p volume
-          ≤ ENNReal.ofReal c * 1 := by gcongr; exact eLpNorm_exp_neg_two_pi_mul_sq_le_one Fact.out
-        _ = ENNReal.ofReal c := mul_one _
+  -- The Gaussian is Tau Ceti's Schwartz Gaussian `SchwartzMap.gaussian` at `b = 4π²`.
+  have hb : 0 < ((4 * π ^ 2 : ℝ) : ℂ).re := by
+    rw [ofReal_re]
+    positivity
+  set γ : SchwartzMap ℝ ℂ := SchwartzMap.gaussian hb
+  have hkγ (y : ℝ) : ‖k y‖ ≤ c * ‖γ y‖ := by
+    rw [SchwartzMap.norm_gaussian_apply, ofReal_re, Real.norm_eq_abs, sq_abs]
+    exact hkc y
+  have hγ1 : eLpNorm γ p volume ≤ 1 := by
+    rcases eq_or_ne p ∞ with hp_top | hp_top
+    · rw [hp_top, SchwartzMap.eLpNorm_gaussian_top]
+    have hpr : 1 ≤ p.toReal := by
+      simpa using ENNReal.toReal_mono hp_top (Fact.out : (1 : ℝ≥0∞) ≤ p)
+    rw [SchwartzMap.eLpNorm_gaussian hb (zero_lt_one.trans_le Fact.out).ne' hp_top,
+      ENNReal.ofReal_le_one]
+    refine Real.rpow_le_one (by positivity) ?_ (by positivity)
+    rw [ofReal_re, div_le_one (by positivity)]
+    nlinarith [Real.two_le_pi]
+  have hle : eLpNorm k p volume ≤ ENNReal.ofReal c :=
+    calc eLpNorm k p volume ≤ ENNReal.ofReal c * eLpNorm γ p volume :=
+          eLpNorm_le_mul_eLpNorm_of_ae_le_mul hk.aestronglyMeasurable (ae_of_all _ hkγ) p
+      _ ≤ ENNReal.ofReal c * 1 := by gcongr
+      _ = ENNReal.ofReal c := mul_one _
   have hki : Integrable k :=
-    (hγ.const_mul c).mono' hk.aestronglyMeasurable (ae_of_all _ hkc)
+    (γ.integrable.norm.const_mul c).mono' hk.aestronglyMeasurable (ae_of_all _ hkγ)
   have hkp : MemLp k p volume := (memLp_iff_eLpNorm_of_ne_zero
     (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne').2 (hle.trans_lt ENNReal.ofReal_lt_top)
   calc eLpNorm (𝓕 k) q volume ≤ A * eLpNorm k p volume := hA.eLpNorm_fourier_le hki hkp
@@ -187,8 +161,9 @@ private theorem rpow_mul_norm_lineRep (θ σ : ℝ) (h : ℝ →ᵇ X) {t : ℝ}
   rw [lineRep, mellinInv_eq_fourierInv σ _ ht, hfun, Real.fourierInv_eq_fourier_neg, neg_neg,
     norm_smul, norm_smul, norm_cpow_eq_rpow_re_of_pos ht, norm_cpow_eq_rpow_re_of_pos ht]
   simp only [ofReal_re, neg_re]
-  rw [← mul_assoc, ← mul_assoc, ← Real.rpow_add ht, ← Real.rpow_add ht,
-    show σ - θ + θ + -σ = 0 by ring, Real.rpow_zero, one_mul]
+  have hexp : σ - θ + θ + -σ = 0 := by ring
+  rw [← mul_assoc, ← mul_assoc, ← Real.rpow_add ht, ← Real.rpow_add ht, hexp, Real.rpow_zero,
+    one_mul]
 
 /-- **The weighted norm of `lineRep` is bounded by a Fourier bound.** If `X` has the Fourier bound
 `A` at `(p, q)` on the line, then `‖t ↦ t ^ (σ - θ) lineRep θ σ h t‖_{L^q(dt / t)}` is at most
@@ -201,16 +176,17 @@ private theorem eLpNorm_rpow_mul_norm_lineRep_le {p q : ℝ≥0∞} [Fact (1 ≤
   have hk : Continuous k :=
     ((differentiable_stripGaussian 1 θ).continuous.comp (by fun_prop)).smul
       (h.continuous.comp (by fun_prop))
-  have hkb (y : ℝ) : ‖k y‖ ≤ Real.exp ((σ - θ) ^ 2) * ‖h‖ * Real.exp (-(2 * π * y) ^ 2) := by
+  have hkb (y : ℝ) : ‖k y‖ ≤ Real.exp ((σ - θ) ^ 2) * ‖h‖ * Real.exp (-(4 * π ^ 2) * y ^ 2) := by
     have hline := norm_stripGaussian_line θ σ (2 * π * y)
+    have hsq : -(2 * π * y) ^ 2 = -(4 * π ^ 2) * y ^ 2 := by ring
     simp only [ofReal_mul, ofReal_ofNat] at hline
-    rw [norm_smul, hline]
-    calc Real.exp ((σ - θ) ^ 2) * Real.exp (-(2 * π * y) ^ 2) * ‖h (2 * π * y)‖
-        ≤ Real.exp ((σ - θ) ^ 2) * Real.exp (-(2 * π * y) ^ 2) * ‖h‖ := by
+    rw [norm_smul, hline, hsq]
+    calc Real.exp ((σ - θ) ^ 2) * Real.exp (-(4 * π ^ 2) * y ^ 2) * ‖h (2 * π * y)‖
+        ≤ Real.exp ((σ - θ) ^ 2) * Real.exp (-(4 * π ^ 2) * y ^ 2) * ‖h‖ := by
           gcongr; exact h.norm_coe_le_norm _
       _ = _ := by ring
   have hki : Integrable k :=
-    (integrable_exp_neg_two_pi_mul_sq.const_mul _).mono' hk.aestronglyMeasurable
+    ((integrable_exp_neg_mul_sq (by positivity)).const_mul _).mono' hk.aestronglyMeasurable
       (ae_of_all _ hkb)
   rw [eLpNorm_congr_ae (g := fun t => ‖𝓕 k (Real.log t)‖)
     (ae_pos_multHaar.mono fun t ht => rpow_mul_norm_lineRep θ σ h ht),
@@ -337,12 +313,12 @@ private def meanRep (hF : C.IsBoundedStripFunction F g) (hθ : θ ∈ Icc 0 1) (
 private theorem interFst_meanRep (hF : C.IsBoundedStripFunction F g) (hθ : θ ∈ Icc 0 1)
     {t : ℝ} (ht : 0 < t) : C.interFst (hF.meanRep hθ t) = lineRep θ 0 g.1 t := by
   rw [interFst_apply]
-  exact indicator_of_mem (show t ∈ Ioi 0 from ht) _
+  exact indicator_of_mem (mem_Ioi.2 ht) _
 
 private theorem interSnd_meanRep (hF : C.IsBoundedStripFunction F g) (hθ : θ ∈ Icc 0 1)
     {t : ℝ} (ht : 0 < t) : C.interSnd (hF.meanRep hθ t) = lineRep θ 1 g.2 t := by
   rw [interSnd_apply]
-  exact indicator_of_mem (show t ∈ Ioi 0 from ht) _
+  exact indicator_of_mem (mem_Ioi.2 ht) _
 
 private theorem aestronglyMeasurable_meanRep (hF : C.IsBoundedStripFunction F g)
     (hθ : θ ∈ Icc 0 1) : AEStronglyMeasurable (hF.meanRep hθ) multHaar := by
