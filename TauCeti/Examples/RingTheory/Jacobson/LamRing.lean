@@ -307,6 +307,13 @@ instance isLocalHom_constantCoeff : IsLocalHom (constantCoeff k) :=
       ker_le_jacobson_lamRing
   ⟨fun a ha ↦ this.map_nonunit a ha⟩
 
+/-- The Jacobson radical of Lam's ring is the preimage of that of `k` under the scalar part, since
+the scalar part is surjective with kernel inside the Jacobson radical. -/
+theorem comap_jacobson_constantCoeff :
+    (Ring.jacobson k).comap (constantCoeff k : lamRing k →+* k) = Ring.jacobson (lamRing k) :=
+  Ring.comap_jacobson_of_ker_le (R := lamRing k) (S := k) constantCoeff_surjective
+    ker_le_jacobson_lamRing
+
 /-- The products `E 0 1 * E 1 2 * ⋯ * E n (n + 1)` equal `E 0 (n + 1)`. -/
 theorem prod_range_matrixUnit (n : ℕ) :
     ((List.range (n + 1)).map fun i ↦ matrixUnit k i (i + 1)).prod = matrixUnit k 0 (n + 1) := by
@@ -357,13 +364,7 @@ infinite matrices with finitely many nonzero entries, all above the diagonal
 (`TauCeti.LamRing.constantCoeff_eq_zero_iff`). -/
 theorem jacobson_lamRing_eq_ker :
     Ring.jacobson (lamRing k) = RingHom.ker (constantCoeff k : lamRing k →+* k) := by
-  refine le_antisymm (fun x hx ↦ RingHom.mem_ker.mpr (show constantCoeff k x = 0 from ?_))
-    ker_le_jacobson_lamRing
-  by_contra h
-  have hu := Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mp hx
-    (algebraMap k _ (-(constantCoeff k x)⁻¹))
-  rw [isUnit_iff_constantCoeff_ne_zero] at hu
-  simp [h] at hu
+  rw [← comap_jacobson_constantCoeff, IsSemisimpleRing.jacobson_eq_bot, RingHom.ker_eq_comap_bot]
 
 /-- **Lam's ring is right perfect** ([Lam-FC, (23.22)]): it is local, and its Jacobson radical is
 right T-nilpotent. -/
