@@ -22,8 +22,8 @@ and the right column for the others, so
 `det (X i (j + 1) + t X i j) = ∑_(c ≤ l) tᶜ det (X with column c deleted)`
 
 (`Matrix.det_submatrix_succ_add_smul_submatrix_castSucc`). Coefficientwise in `t`, the minor of
-`X` without column `c` is the sum of the determinants that take `c` rows from the left window and
-the others from the right one.
+`X` without column `c` is the sum of the determinants that take `c` columns from the left window
+and the remaining columns from the right one.
 
 The proof borders `X` by the row `((-t)ᶜ)_c`. Expanding along that row gives the right-hand side;
 adding `t` times each column to the next one, a unitriangular column operation, clears the row
@@ -76,8 +76,10 @@ theorem det_submatrix_succ_add_smul_submatrix_castSucc {l : ℕ}
   have hY : Y.det = ∑ c : Fin (l + 1), t ^ (c : ℕ) * (X.submatrix id c.succAbove).det := by
     rw [det_succ_row_zero]
     refine Finset.sum_congr rfl fun c _ => ?_
-    rw [hY0, ← mul_pow, neg_one_mul, neg_neg]
-    congr 2
+    have hYsub : Y.submatrix Fin.succ c.succAbove = X.submatrix id c.succAbove := by
+      ext i j
+      exact hYsucc i _
+    rw [hY0, ← mul_pow, neg_one_mul, neg_neg, hYsub]
   -- After the column operation the first row of `Y * (1 + t • N)` is `(1, 0, …, 0)`.
   rw [← hY, ← mul_one Y.det, ← hU, ← det_mul, det_succ_row_zero, Fin.sum_univ_succ,
     Finset.sum_eq_zero fun j _ => ?_, add_zero]

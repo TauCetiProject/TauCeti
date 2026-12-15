@@ -53,7 +53,7 @@ coefficient of `tᶜ` is that minor (`Matrix.det_submatrix_succ_add_smul_submatr
 * `TauCeti.SymmetricFunction.bernstein_apply_eq_sum`: `B_m x = ∑_(i < N) (-1)ⁱ h_(m+i) e_i^⊥ x`
   for every `N` beyond which the `e_i^⊥ x` vanish.
 * `TauCeti.SymmetricFunction.bernstein_schurInt`: `B_m s_α = s_(m, α)`.
-* `TauCeti.SymmetricFunction.bernstein_one`: `B_m 1 = h_m`.
+* `TauCeti.SymmetricFunction.bernstein_apply_one`: `B_m 1 = h_m`.
 * `TauCeti.SymmetricFunction.list_prod_bernstein_apply_one`:
   `B_(α₀) ⋯ B_(α_(l-1)) (1) = s_α`.
 * `TauCeti.SymmetricFunction.bernstein_mul_bernstein`: `B_m B_n = - B_(n-1) B_(m+1)`.
@@ -170,7 +170,9 @@ private theorem skewEsymmSeries_schurInt {l : ℕ} (α : Fin l → ℤ) :
     ring_nf
   · refine Finset.sum_congr rfl fun c _ => ?_
     rw [schurIntMinor, RingHom.map_det]
-    congr 2
+    refine congrArg (_ * Matrix.det ·) (Matrix.ext fun i j => ?_)
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.submatrix_apply,
+      id_eq, X]
 
 /-- `e_c^⊥ s_α` is the minor of `(h_(αᵢ - i + j - 1))_(i < l, j ≤ l)` without column `c`, and
 vanishes for `c > l`. -/
@@ -184,10 +186,25 @@ private theorem skew_esymm_schurInt {l : ℕ} (α : Fin l → ℤ) (c : ℕ) :
     · simp
     · intro b _ hb
       have : (b : ℕ) ≠ c := fun h' => hb (Fin.ext h')
-      split_ifs with h₁ <;> simp_all; omega
+      split_ifs with h₁ h₂
+      · omega
+      · rfl
+      · rfl
     · simp
-  · exact Finset.sum_eq_zero fun b _ => by
-      split_ifs with h₁ h₂ <;> first | rfl | omega
+  · refine Finset.sum_eq_zero fun b _ => ?_
+    split_ifs with h₁ h₂
+    · have := b.isLt
+      omega
+    · rfl
+    · rfl
+
+/-- Two `R`-linear endomorphisms of `Λ_R` are equal once they agree on every Jacobi--Trudi
+determinant `s_α`: the Schur functions, which form a basis, are among them. -/
+private theorem ext_schurInt {f g : Module.End R (SymmetricFunction R)}
+    (h : ∀ (l : ℕ) (α : Fin l → ℤ), f (schurInt R α) = g (schurInt R α)) : f = g :=
+  (schurBasis R).ext fun μ => by
+    rw [schurBasis_apply, of_stableSchur_eq_det_hsymmInt μ.2 le_rfl, ← schurInt_def]
+    exact h _ _
 
 /-! ### Bernstein's operators -/
 
@@ -253,7 +270,7 @@ theorem bernstein_schurInt (m : ℤ) {l : ℕ} (α : Fin l → ℤ) :
 
 /-- **Bernstein's operator on `1`**: `B_m 1 = h_m`. -/
 @[simp]
-theorem bernstein_one (m : ℤ) : bernstein R m 1 = hsymmInt R m := by
+theorem bernstein_apply_one (m : ℤ) : bernstein R m 1 = hsymmInt R m := by
   simpa using bernstein_schurInt (R := R) m (Fin.elim0 : Fin 0 → ℤ)
 
 /-- **Bernstein's operators create Jacobi--Trudi determinants**: for an integer sequence
@@ -271,8 +288,7 @@ theorem list_prod_bernstein_apply_one {l : ℕ} (α : Fin l → ℤ) :
 /-- **The commutation relation of Bernstein's operators**: `B_m B_n = - B_(n-1) B_(m+1)`. -/
 theorem bernstein_mul_bernstein (m n : ℤ) :
     bernstein R m * bernstein R n = -(bernstein R (n - 1) * bernstein R (m + 1)) := by
-  refine (schurBasis R).ext fun μ => ?_
-  rw [schurBasis_apply, of_stableSchur_eq_det_hsymmInt μ.2 le_rfl, ← schurInt_def]
+  refine ext_schurInt fun l α => ?_
   simp only [mul_apply_eq_comp, LinearMap.neg_apply, bernstein_schurInt]
   rw [← schurInt_update_sub_one_update_add_one (i := 0) (j := 1) _ rfl]
   congr 1
@@ -284,8 +300,7 @@ relation `TauCeti.SymmetricFunction.bernstein_mul_bernstein` only gives `2 B_m B
 `B_m B_(m+1) s_α = s_(m, m+1, α)` vanishes because its first two rows agree. -/
 @[simp]
 theorem bernstein_mul_bernstein_add_one (m : ℤ) : bernstein R m * bernstein R (m + 1) = 0 := by
-  refine (schurBasis R).ext fun μ => ?_
-  rw [schurBasis_apply, of_stableSchur_eq_det_hsymmInt μ.2 le_rfl, ← schurInt_def]
+  refine ext_schurInt fun l α => ?_
   simp only [mul_apply_eq_comp, bernstein_schurInt, LinearMap.zero_apply]
   exact schurInt_eq_zero_of_sub_eq _ (i := 0) (j := 1) (by simp) (by simp)
 
