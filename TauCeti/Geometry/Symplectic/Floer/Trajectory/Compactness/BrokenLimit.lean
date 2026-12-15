@@ -1111,8 +1111,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioo (hω : ω.IsNond
     have hlast : γ (Fin.last m) = γe ⟨m - 1, by omega⟩ := by
       rw [← (hγ ⟨m - 1, by omega⟩).2]
       exact congrArg γ (Fin.ext (by simp; omega))
-    exact (forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv
-      (hv ⟨m - 1, by omega⟩).2.2.2.2.2.2.2.2.2.2.2.1 hlast hγ).1
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hγe, -⟩ := hv ⟨m - 1, by omega⟩
+    exact (forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv hγe hlast hγ).1
   · obtain ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, -, hUs, hps, -, hUe, hpe⟩ := hv i
     rw [(hγ i).1, (hγ i).2]
     exact ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, hUs, hps, hUe, hpe⟩
