@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.Module.GradedModule.Quotient
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # The positive part and the indecomposables of a `ℤ`-graded algebra
@@ -21,8 +22,9 @@ module of indecomposables `Q(A) = A⁺ ⧸ A⁺ · A⁺` measure generators: whe
 degrees, `A⁺` is a two-sided ideal, and `Q(A)` is the space of elements of positive degree modulo
 the decomposable ones, those that are sums of products of two elements of positive degree. For the
 free graded-commutative algebra `ΛV` on generators of positive degree, `Q(ΛV)` is spanned by the
-classes of the generators, and a Sullivan algebra `(ΛV, d)` is minimal exactly when the map `d`
-induces on `Q(ΛV)` vanishes.
+classes of the generators. In the cut-coaction step of PeriodsAndSpecialValues PS.9.14, projecting
+to indecomposables kills products of at least two nonempty cut pieces; this module supplies that
+factorization step, not the subsequent primitive-kernel theorem.
 
 In a graded algebra the decomposables `A⁺ · A⁺` form a homogeneous submodule, so `Q(A)` is graded
 in turn: for `p > 0` its degree-`p` part `Qᵖ(A)` is `Aᵖ` modulo the span of the products
@@ -70,6 +72,11 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
 * `TauCeti.mul_mem_positivePart_of_left`, `TauCeti.mul_mem_positivePart_of_right`: when `A`
   vanishes in negative degrees, `A⁺` is a two-sided ideal, and so is `A⁺ · A⁺`
   (`TauCeti.mul_mem_positivePart_mul_positivePart_of_left` and its mirror).
+* `TauCeti.decompose_one_mul_of_mem_positivePart`: the degree-one component of `a * x` for
+  `x ∈ A⁺` is the product of the degree-zero component of `a` and the degree-one component of `x`
+  when `A` vanishes in negative degrees.
+* `TauCeti.exists_sub_algebraMap_mem_positivePart`: when `A` vanishes in negative degrees and
+  `A⁰ = R · 1`, every element is a scalar modulo `A⁺`.
 * `TauCeti.Indecomposables.map_id`, `TauCeti.Indecomposables.map_comp`: functoriality of the
   induced maps.
 * `TauCeti.Indecomposables.map_eq_zero_iff`: the induced map vanishes exactly when it carries
@@ -215,6 +222,26 @@ theorem mul_mem_positivePart_of_right (h𝒜 : ∀ p < 0, 𝒜 p = ⊥) (a : A) 
     · simp [(Submodule.eq_bot_iff _).1 (h𝒜 _ (by omega)) a ha]
   | add a a' ha ha' => simpa [add_mul] using add_mem ha ha'
 
+open _root_.DirectSum in
+/-- In a nonnegatively graded algebra, the degree-one component of `a * x` for `x` in the positive
+part is the product of the degree-zero component of `a` and the degree-one component of `x`. -/
+theorem decompose_one_mul_of_mem_positivePart (h𝒜 : ∀ p < 0, 𝒜 p = ⊥)
+    {x : A} (hx : x ∈ positivePart 𝒜) (a : A) :
+    (decompose 𝒜 (a * x) 1 : A) = (decompose 𝒜 a 0 : A) * (decompose 𝒜 x 1 : A) := by
+  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | add a b ha hb => simp only [add_mul, decompose_add, DirectSum.add_apply,
+      Submodule.coe_add, ha, hb]
+  | @homogeneous p a =>
+    rcases lt_trichotomy p 0 with hp | rfl | hp
+    · have ha : (a : A) = 0 := by simpa only [h𝒜 p hp, Submodule.mem_bot] using a.prop
+      simp [ha]
+    · rw [coe_decompose_mul_of_left_mem_zero 𝒜 a.prop, decompose_of_mem_same 𝒜 a.prop]
+    · have h := coe_decompose_mul_add_of_left_mem 𝒜 (j := 1 - p) (b := x) a.prop
+      rw [add_sub_cancel] at h
+      rw [h, mem_positivePart_iff.1 hx (1 - p) (by omega), mul_zero,
+        decompose_of_mem_ne 𝒜 a.prop (by omega), zero_mul]
+
 /-- When `A` vanishes in negative degrees, the decomposables `A⁺ · A⁺` form a right ideal. -/
 theorem mul_mem_positivePart_mul_positivePart_of_left (h𝒜 : ∀ p < 0, 𝒜 p = ⊥) {a : A}
     (ha : a ∈ positivePart 𝒜 * positivePart 𝒜) (b : A) :
@@ -234,6 +261,27 @@ theorem mul_mem_positivePart_mul_positivePart_of_right (h𝒜 : ∀ p < 0, 𝒜 
   · simpa [mul_add] using add_mem hb hb'
 
 end GradedAlgebra
+
+section Connected
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {𝒜 : ℤ → Submodule R A}
+  [GradedAlgebra 𝒜]
+
+/-- **Over a connected grading every element is a scalar modulo `A⁺`**: if `A` vanishes in
+negative degrees and its degree-zero piece is `R · 1`, then `a - c · 1` lies in the positive part
+for the scalar `c` of the degree-zero component of `a`. -/
+theorem exists_sub_algebraMap_mem_positivePart (hneg : ∀ p < 0, 𝒜 p = ⊥)
+    (h₀ : 𝒜 0 ≤ R ∙ (1 : A)) (a : A) : ∃ c : R, a - algebraMap R A c ∈ positivePart 𝒜 := by
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (h₀ (DirectSum.decompose 𝒜 a 0).property)
+  refine ⟨c, mem_positivePart_iff.2 fun p hp => ?_⟩
+  have hc1 := SetLike.algebraMap_mem_graded 𝒜 c
+  rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub]
+  rcases hp.lt_or_eq with hp | rfl
+  · rw [DirectSum.decompose_of_mem_ne 𝒜 hc1 hp.ne', sub_zero]
+    simpa [hneg p hp] using (DirectSum.decompose 𝒜 a p).property
+  · rw [DirectSum.decompose_of_mem_same 𝒜 hc1, Algebra.algebraMap_eq_smul_one, hc, sub_self]
+
+end Connected
 
 section Indecomposables
 
@@ -635,14 +683,17 @@ satisfies the augmentation Leibniz rule. -/
 theorem proj_mul (ε : A →ₐ[R] R)
     (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (a b : A) :
     proj 𝒜 (a * b) = ε a • proj 𝒜 b + ε b • proj 𝒜 a := by
-  have h := proj_eq_zero (𝒜 := 𝒜) (Submodule.mul_mem_mul (hsplit a) (hsplit b))
-  simp only [sub_mul, mul_sub, Algebra.algebraMap_eq_smul_one, mul_smul_comm,
-    smul_mul_assoc, mul_one, one_mul, map_sub, map_smul,
-    proj_one, smul_zero, sub_zero] at h
-  have h' := sub_eq_iff_eq_add.mp (sub_eq_zero.mp h)
-  exact h'.trans (add_comm _ _)
+  have hcross :
+      proj 𝒜 ((a - algebraMap R A (ε a)) * (b - algebraMap R A (ε b))) = 0 :=
+    proj_eq_zero (Submodule.mul_mem_mul (hsplit a) (hsplit b))
+  have h := congrArg (fun x : RingHom.ker (ε : A →+* R) => proj 𝒜 (x : A))
+    (ε.augmentationProjection_mul a b)
+  simpa only [AlgHom.coe_augmentationProjection, Submodule.coe_add,
+    Submodule.coe_smul_of_tower, map_sub, map_add, map_smul, proj_algebraMap, sub_zero,
+    smul_eq_mul, hcross, add_zero] using h
 
-/-- An augmentation derivation vanishes on products of positive-part elements. -/
+/-- Under the stated augmentation splitting hypothesis, an augmentation derivation vanishes on
+products of positive-part elements. -/
 theorem map_mul_eq_zero_of_augmentationLeibniz {M : Type*} [AddCommGroup M] [Module R M]
     (ε : A →ₐ[R] R)
     (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (D : A →ₗ[R] M)
