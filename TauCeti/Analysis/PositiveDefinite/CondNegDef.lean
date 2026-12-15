@@ -98,7 +98,8 @@ theorem IsCondNegDef.dotProduct_mulVec_nonpos (hγ : IsCondNegDef γ) {ι : Type
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- For an even `γ` and points `x : ι → G`, the matrix `(γ(xᵢ - xⱼ))` is symmetric. -/
-theorem _root_.Function.Even.isSymm_of_sub (heven : Function.Even γ) {ι : Type*} (x : ι → G) :
+theorem _root_.Function.Even.isSymm_of_sub {G R ι : Type*} [SubtractionMonoid G] {γ : G → R}
+    (heven : Function.Even γ) (x : ι → G) :
     (Matrix.of fun i j ↦ γ (x i - x j)).IsSymm :=
   Matrix.IsSymm.ext fun i j ↦ by simp only [Matrix.of_apply, ← neg_sub (x i), heven.eq]
 

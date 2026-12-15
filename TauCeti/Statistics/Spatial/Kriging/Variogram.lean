@@ -32,7 +32,7 @@ minimum have a closed form.
 ## Main definitions
 
 * `TauCeti.variogramMSE`: the variogram form `2 ∑ λᵢ γ(x₀ - xᵢ) - ∑ λᵢ λⱼ γ(xᵢ - xⱼ)` of the
-  mean squared error.
+  mean squared error, equal to it for weights summing to `1`.
 
 ## Main results
 
@@ -66,21 +66,24 @@ open MeasureTheory ProbabilityTheory Matrix Finset
 
 namespace TauCeti
 
-variable {ι G : Type*} [Fintype ι] [AddCommGroup G]
+variable {ι G : Type*} [Fintype ι]
 
-/-- The **variogram form of the mean squared error** of weights `λ` for predicting the value at
-`x₀` from the values at the sites `x`: `2 ∑ λᵢ γ(x₀ - xᵢ) - ∑ λᵢ λⱼ γ(xᵢ - xⱼ)`. -/
-def variogramMSE (γ : G → ℝ) (x : ι → G) (x₀ : G) (lam : ι → ℝ) : ℝ :=
+/-- The **variogram form of the mean squared error**: for weights `λ`, sites `x` and a target site
+`x₀`, the number `2 ∑ λᵢ γ(x₀ - xᵢ) - ∑ λᵢ λⱼ γ(xᵢ - xⱼ)`. When `∑ λᵢ = 1` and `γ` is the
+semivariogram of an intrinsically stationary field `Z`, it equals the mean squared error of the
+predictor `∑ λᵢ Z(xᵢ)` of `Z(x₀)` (see `integral_sq_sub_eq_variogramMSE`); for other weights it
+need not. -/
+def variogramMSE [Sub G] (γ : G → ℝ) (x : ι → G) (x₀ : G) (lam : ι → ℝ) : ℝ :=
   2 * ∑ i, lam i * γ (x₀ - x i) - ∑ i, ∑ j, lam i * lam j * γ (x i - x j)
 
 /-- The defining formula for `variogramMSE`. -/
-theorem variogramMSE_def (γ : G → ℝ) (x : ι → G) (x₀ : G) (lam : ι → ℝ) :
+theorem variogramMSE_def [Sub G] (γ : G → ℝ) (x : ι → G) (x₀ : G) (lam : ι → ℝ) :
     variogramMSE γ x x₀ lam =
       2 * ∑ i, lam i * γ (x₀ - x i) - ∑ i, ∑ j, lam i * lam j * γ (x i - x j) := (rfl)
 
 section MSE
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Z : G → Ω → ℝ}
+variable {Ω : Type*} [MeasurableSpace Ω] [AddCommGroup G] {P : Measure Ω} {Z : G → Ω → ℝ}
 
 /-- For an intrinsically stationary field, the product of the increments `Z s - Z t` and
 `Z s - Z u` is integrable with mean `γ(s - t) + γ(s - u) - γ(u - t)`, with `γ` the
@@ -152,7 +155,7 @@ variable {γ : G → ℝ} (x : ι → G) (x₀ : G)
 
 /-- `variogramMSE` in matrix form: `2 λ ⬝ᵥ g - λ ⬝ᵥ Γ λ`, with `g = (γ(x₀ - xᵢ))ᵢ` and
 `Γ = (γ(xᵢ - xⱼ))`. -/
-theorem variogramMSE_eq_dotProduct (lam : ι → ℝ) :
+theorem variogramMSE_eq_dotProduct [Sub G] (lam : ι → ℝ) :
     variogramMSE γ x x₀ lam = 2 * (lam ⬝ᵥ fun i ↦ γ (x₀ - x i)) -
       lam ⬝ᵥ (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam := by
   simp only [variogramMSE_def, dotProduct, mulVec, of_apply, mul_sum]
@@ -160,12 +163,13 @@ theorem variogramMSE_eq_dotProduct (lam : ι → ℝ) :
   exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
 
 /-- The rows of `Γ λ`, with `Γ = (γ(xᵢ - xⱼ))`, in the order of the kriging system. -/
-private theorem mulVec_of_sub_apply (lam : ι → ℝ) (i : ι) :
+private theorem mulVec_of_sub_apply [Sub G] (lam : ι → ℝ) (i : ι) :
     ((Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam) i = ∑ j, lam j * γ (x i - x j) := by
   simp only [mulVec, dotProduct, of_apply, mul_comm]
 
 /-- Expansion of `variogramMSE` along the line `λ + t d`, for an even `γ`. -/
-theorem variogramMSE_add_smul (heven : ∀ h, γ (-h) = γ h) (lam d : ι → ℝ) (t : ℝ) :
+theorem variogramMSE_add_smul [SubtractionMonoid G] (heven : ∀ h, γ (-h) = γ h)
+    (lam d : ι → ℝ) (t : ℝ) :
     variogramMSE γ x x₀ (lam + t • d) = variogramMSE γ x x₀ lam +
       2 * t * (d ⬝ᵥ ((fun i ↦ γ (x₀ - x i)) - (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam)) -
       t ^ 2 * (d ⬝ᵥ (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ d) := by
@@ -176,8 +180,8 @@ theorem variogramMSE_add_smul (heven : ∀ h, γ (-h) = γ h) (lam d : ι → �
 
 /-- **Lower bound**: for an even conditionally negative definite `γ` and weights summing to `1`,
 `γ 0 ≤ variogramMSE γ x x₀ λ`. -/
-theorem le_variogramMSE (hγ : IsCondNegDef γ) (heven : ∀ h, γ (-h) = γ h) {lam : ι → ℝ}
-    (hlam : ∑ i, lam i = 1) : γ 0 ≤ variogramMSE γ x x₀ lam := by
+theorem le_variogramMSE [AddCommGroup G] (hγ : IsCondNegDef γ) (heven : ∀ h, γ (-h) = γ h)
+    {lam : ι → ℝ} (hlam : ∑ i, lam i = 1) : γ 0 ≤ variogramMSE γ x x₀ lam := by
   -- Apply the defining inequality to the sites `x₀, x₁, …` with coefficients `1, -λ₁, …`.
   have h := hγ.sum_nonpos (fun a : Option ι ↦ a.elim 1 fun i ↦ -lam i)
     (fun a : Option ι ↦ a.elim x₀ x) (by simp [Fintype.sum_option, hlam])
@@ -189,7 +193,8 @@ theorem le_variogramMSE (hγ : IsCondNegDef γ) (heven : ∀ h, γ (-h) = γ h) 
   linarith
 
 /-- Adding a constant `c` to `γ` adds `c` to `variogramMSE` on the weights summing to `1`. -/
-theorem variogramMSE_add_const (γ : G → ℝ) (c : ℝ) {lam : ι → ℝ} (hlam : ∑ i, lam i = 1) :
+theorem variogramMSE_add_const [Sub G] (γ : G → ℝ) (c : ℝ) {lam : ι → ℝ}
+    (hlam : ∑ i, lam i = 1) :
     variogramMSE (fun h ↦ γ h + c) x x₀ lam = variogramMSE γ x x₀ lam + c := by
   have h1 : ∑ i, lam i * c = c := by rw [← sum_mul, hlam, one_mul]
   have h2 : ∑ i, ∑ j, lam i * lam j * c = c := by
@@ -200,7 +205,7 @@ theorem variogramMSE_add_const (γ : G → ℝ) (c : ℝ) {lam : ι → ℝ} (hl
 
 /-- **Value at a solution of the kriging system**: if `∑ⱼ λⱼ γ(xᵢ - xⱼ) + μ = γ(x₀ - xᵢ)` for
 all `i` and `∑ λᵢ = 1`, then `variogramMSE γ x x₀ λ = ∑ λᵢ γ(x₀ - xᵢ) + μ`. -/
-theorem variogramMSE_eq_sum_add {lam : ι → ℝ} (hlam : ∑ i, lam i = 1) {μ : ℝ}
+theorem variogramMSE_eq_sum_add [Sub G] {lam : ι → ℝ} (hlam : ∑ i, lam i = 1) {μ : ℝ}
     (h : ∀ i, ∑ j, lam j * γ (x i - x j) + μ = γ (x₀ - x i)) :
     variogramMSE γ x x₀ lam = ∑ i, lam i * γ (x₀ - x i) + μ := by
   have hrow (i : ι) : ∑ j, lam i * lam j * γ (x i - x j) = lam i * γ (x₀ - x i) - lam i * μ := by
@@ -208,6 +213,8 @@ theorem variogramMSE_eq_sum_add {lam : ι → ℝ} (hlam : ∑ i, lam i = 1) {μ
     simp only [mul_add, mul_sum, mul_assoc, add_sub_cancel_right]
   simp only [variogramMSE_def, hrow, sum_sub_distrib, ← sum_mul, hlam, one_mul]
   ring
+
+variable [AddCommGroup G]
 
 /-- **First-order condition**: for an even conditionally negative definite `γ`, weights `λ`
 summing to `1` minimize `variogramMSE` on the weights summing to `1` if and only if the
@@ -237,10 +244,12 @@ private theorem isMinOn_variogramMSE_iff_forall (hγ : IsCondNegDef γ)
     linarith
 
 /-- The kriging system as orthogonality of the gradient to the directions summing to `0`. -/
-private theorem exists_system_iff (lam : ι → ℝ) (i₀ : ι) :
+private theorem exists_system_iff (lam : ι → ℝ) :
     (∃ μ : ℝ, ∀ i, ∑ j, lam j * γ (x i - x j) + μ = γ (x₀ - x i)) ↔ ∀ d : ι → ℝ,
       ∑ i, d i = 0 →
         d ⬝ᵥ ((fun i ↦ γ (x₀ - x i)) - (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam) = 0 := by
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
+  · simp
   rw [forall_dotProduct_eq_zero_of_sum_eq_zero_iff i₀]
   simp only [Pi.sub_apply, mulVec_of_sub_apply]
   constructor
@@ -326,8 +335,7 @@ theorem isMinOn_variogramMSE_iff (hγ : IsCondNegDef γ) (heven : ∀ h, γ (-h)
     {lam : ι → ℝ} (hlam : ∑ i, lam i = 1) :
     IsMinOn (variogramMSE γ x x₀) {l | ∑ i, l i = 1} lam ↔
       ∃ μ : ℝ, ∀ i, ∑ j, lam j * γ (x i - x j) + μ = γ (x₀ - x i) := by
-  obtain ⟨i₀, -, -⟩ := exists_ne_zero_of_sum_ne_zero (hlam.trans_ne one_ne_zero)
-  rw [isMinOn_variogramMSE_iff_forall x x₀ hγ heven hlam, exists_system_iff x x₀ lam i₀]
+  rw [isMinOn_variogramMSE_iff_forall x x₀ hγ heven hlam, exists_system_iff]
 
 /-- For a nonempty family of sites and an even conditionally negative definite `γ`,
 `variogramMSE` attains its minimum over the weights summing to `1`. -/
@@ -338,22 +346,25 @@ theorem exists_isMinOn_variogramMSE [Nonempty ι] (hγ : IsCondNegDef γ)
   exact ⟨lam, (isMinOn_variogramMSE_iff x x₀ hγ heven hlam).2 hsys, hlam⟩
 
 /-- **Closed form** (Cressie, p. 122): for an even conditionally negative definite `γ`, with
-`Γ = (γ(xᵢ - xⱼ))`, `g = (γ(x₀ - xᵢ))ᵢ` and `one` the vector of ones, if `Γ` is nonsingular and
-`oneᵀΓ⁻¹one ≠ 0`, the minimum of `variogramMSE` over the weights summing to `1` is
-`gᵀΓ⁻¹g - (oneᵀΓ⁻¹g - 1)² / (oneᵀΓ⁻¹one)`, attained at `Γ⁻¹(g - μ one)` with
-`μ = (oneᵀΓ⁻¹g - 1) / (oneᵀΓ⁻¹one)`. -/
+`Γ = (γ(xᵢ - xⱼ))`, `g = (γ(x₀ - xᵢ))ᵢ` and `one` the vector of ones, if `oneᵀΓ⁻¹one ≠ 0` (which
+makes `Γ` nonsingular, since a singular `Γ` has `Γ⁻¹ = 0` by convention), the minimum of
+`variogramMSE` over the weights summing to `1` is `gᵀΓ⁻¹g - (oneᵀΓ⁻¹g - 1)² / (oneᵀΓ⁻¹one)`,
+attained at `Γ⁻¹(g - μ one)` with `μ = (oneᵀΓ⁻¹g - 1) / (oneᵀΓ⁻¹one)`. -/
 theorem variogramMSE_closedForm [DecidableEq ι] (hγ : IsCondNegDef γ)
     (heven : ∀ h, γ (-h) = γ h) :
     let Γ : Matrix ι ι ℝ := Matrix.of fun i j ↦ γ (x i - x j)
     let g : ι → ℝ := fun i ↦ γ (x₀ - x i)
     let one : ι → ℝ := fun _ ↦ 1
     let μ := (one ⬝ᵥ (Γ⁻¹ *ᵥ g) - 1) / (one ⬝ᵥ (Γ⁻¹ *ᵥ one))
-    IsUnit Γ.det → one ⬝ᵥ (Γ⁻¹ *ᵥ one) ≠ 0 →
+    one ⬝ᵥ (Γ⁻¹ *ᵥ one) ≠ 0 →
       ∑ i, (Γ⁻¹ *ᵥ (g - μ • one)) i = 1 ∧
       IsMinOn (variogramMSE γ x x₀) {l | ∑ i, l i = 1} (Γ⁻¹ *ᵥ (g - μ • one)) ∧
       variogramMSE γ x x₀ (Γ⁻¹ *ᵥ (g - μ • one)) =
         g ⬝ᵥ (Γ⁻¹ *ᵥ g) - (one ⬝ᵥ (Γ⁻¹ *ᵥ g) - 1) ^ 2 / (one ⬝ᵥ (Γ⁻¹ *ᵥ one)) := by
-  intro Γ g one μ hdet hne
+  intro Γ g one μ hne
+  have hdet : IsUnit Γ.det := by
+    by_contra h
+    simp [nonsing_inv_apply_not_isUnit _ h] at hne
   have hsum (v : ι → ℝ) : ∑ i, v i = one ⬝ᵥ v := by simp [dotProduct, one]
   have hΓ : Γ *ᵥ (Γ⁻¹ *ᵥ (g - μ • one)) = g - μ • one := by
     rw [mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
