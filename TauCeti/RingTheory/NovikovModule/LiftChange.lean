@@ -47,9 +47,8 @@ the completed Floer complex.
 
 ## Main results
 
-* `TauCeti.NovikovModule.basis_eq_unitsSMul`,
-  `TauCeti.NovikovModule.novikovComplexBasis_eq_unitsSMul`: changing the reference lifts rescales
-  the bases by monomial units.
+* `TauCeti.NovikovModule.novikovComplexBasis_eq_unitsSMul`: changing the reference lifts rescales
+  the bases of the terms of a Novikov complex by monomial units.
 * `TauCeti.NovikovModule.toMatrix_basis_basis_eq_diagonal_mul_mul_diagonal`,
   `TauCeti.NovikovModule.toMatrix_novikovComplexBasis_eq_diagonal_mul_mul_diagonal`: the change of
   the matrix of a Novikov-linear map, between completed modules or between terms of Novikov
@@ -76,26 +75,6 @@ open Matrix
 namespace TauCeti
 
 namespace NovikovModule
-
-section Basis
-
-variable {R H ι : Type*} [Semiring R] [AddGroup H] {N : H →+ ℝ} [Finite ι] {P : ι → Type*}
-  [∀ i, AddTorsor H (P i)] {F : (Σ i, P i) → ℝ}
-  (hF : ∀ i h (p : P i), F ⟨i, h +ᵥ p⟩ = F ⟨i, p⟩ - N h)
-
-/-- **Change of reference lifts.** The basis of the reference lifts `r'` is the basis of the
-reference lifts `r` with the vector of the orbit `i` rescaled by the monomial unit
-`e^(r' i -ᵥ r i)`. -/
-theorem basis_eq_unitsSMul (r r' : ∀ i, P i) :
-    letI := module (R := R) hF
-    basis (R := R) hF r' =
-      (basis hF r).unitsSMul fun i ↦ NovikovSeries.unitsSingle (r' i -ᵥ r i) 1 := by
-  let := module (R := R) hF
-  refine Module.Basis.eq_of_apply_eq fun i ↦ ?_
-  rw [Module.Basis.unitsSMul_apply, Units.smul_def, NovikovSeries.val_unitsSingle, Units.val_one]
-  exact basis_eq_single_smul hF r r' i
-
-end Basis
 
 section LaurentMap
 
