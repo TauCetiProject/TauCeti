@@ -90,7 +90,11 @@ compact.
   `Measure.isMulRightInvariant_comap_subtype`, `Measure.isAddRightInvariant_comap_subtype`: the
   instances for the pullback of an invariant measure to a subgroup, without measurability
   hypotheses on the subgroup.
-* `Measure.isMulRightInvariant_map`, `Measure.isAddRightInvariant_map`: the push-forward of a
+* `Measure.isMulRightInvariant_map`, `Measure.isAddRightInvariant_map`,
+  `Measure.isMulRightInvariant_map_of_aemeasurable`,
+  `Measure.isAddRightInvariant_map_of_aemeasurable`,
+  `Measure.isMulRightInvariant_map_of_measurableSingletonClass`,
+  `Measure.isAddRightInvariant_map_of_measurableSingletonClass`: the push-forward of a
   right-invariant measure along a surjective measurable homomorphism is right-invariant.
 * `Measure.isInvInvariant_map`, `Measure.isNegInvariant_map`: the push-forward of an
   inversion-invariant measure along an almost everywhere measurable homomorphism is
@@ -326,6 +330,23 @@ instance isMulRightInvariant_comap_subtype {G S : Type*} [Group G] [MeasurableSp
   isMulRightInvariant_comap μ (SubgroupClass.subtype H)
 
 /-- **The push-forward of a right-invariant measure along a surjective measurable multiplicative
+map is right-invariant**, assuming only that right translations on the source are almost everywhere
+measurable. -/
+@[to_additive /-- **The push-forward of a right-invariant measure along a surjective measurable
+additive map is right-invariant**, assuming only that right translations on the source are almost
+everywhere measurable. -/]
+theorem isMulRightInvariant_map_of_aemeasurable {G H : Type*} [Mul G] [MeasurableSpace G]
+    [Mul H] [MeasurableSpace H] [MeasurableMul H] {μ : Measure G} [μ.IsMulRightInvariant]
+    (h_ae : ∀ g : G, AEMeasurable (· * g) μ)
+    (f : G →ₙ* H) (hf : Measurable f) (h_surj : Function.Surjective f) :
+    (μ.map f).IsMulRightInvariant := by
+  refine ⟨fun h ↦ ?_⟩
+  obtain ⟨g, rfl⟩ := h_surj h
+  have hfg : (· * f g) ∘ f = f ∘ (· * g) := funext fun x ↦ (map_mul f x g).symm
+  rw [map_map (measurable_mul_const _) hf, hfg,
+    ← AEMeasurable.map_map_of_aemeasurable hf.aemeasurable (h_ae g), map_mul_right_eq_self]
+
+/-- **The push-forward of a right-invariant measure along a surjective measurable multiplicative
 map is right-invariant**: the right-handed form of Mathlib's `Measure.isMulLeftInvariant_map`. -/
 @[to_additive /-- **The push-forward of a right-invariant measure along a surjective measurable
 additive map is right-invariant**: the right-handed form of Mathlib's
@@ -333,12 +354,23 @@ additive map is right-invariant**: the right-handed form of Mathlib's
 theorem isMulRightInvariant_map {G H : Type*} [Mul G] [MeasurableSpace G] [MeasurableMul G]
     [Mul H] [MeasurableSpace H] [MeasurableMul H] {μ : Measure G} [μ.IsMulRightInvariant]
     (f : G →ₙ* H) (hf : Measurable f) (h_surj : Function.Surjective f) :
-    (μ.map f).IsMulRightInvariant := by
-  refine ⟨fun h ↦ ?_⟩
-  obtain ⟨g, rfl⟩ := h_surj h
-  have hfg : (· * f g) ∘ f = f ∘ (· * g) := funext fun x ↦ (map_mul f x g).symm
-  rw [map_map (measurable_mul_const _) hf, hfg, ← map_map hf (measurable_mul_const g),
-    map_mul_right_eq_self]
+    (μ.map f).IsMulRightInvariant :=
+  isMulRightInvariant_map_of_aemeasurable (fun g ↦ (measurable_mul_const g).aemeasurable) f hf
+    h_surj
+
+/-- **The push-forward of a right-invariant measure along a surjective measurable multiplicative
+map is right-invariant**, replacing `[MeasurableMul G]` by `[MeasurableSingletonClass G]` via
+`Measure.aemeasurable_of_map_eq_self`. -/
+@[to_additive /-- **The push-forward of a right-invariant measure along a surjective measurable
+additive map is right-invariant**, replacing `[MeasurableAdd G]` by `[MeasurableSingletonClass G]`
+via `Measure.aemeasurable_of_map_eq_self`. -/]
+theorem isMulRightInvariant_map_of_measurableSingletonClass {G H : Type*} [Mul G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] [Mul H] [MeasurableSpace H] [MeasurableMul H]
+    {μ : Measure G} [μ.IsMulRightInvariant]
+    (f : G →ₙ* H) (hf : Measurable f) (h_surj : Function.Surjective f) :
+    (μ.map f).IsMulRightInvariant :=
+  isMulRightInvariant_map_of_aemeasurable
+    (fun g ↦ aemeasurable_of_map_eq_self (map_mul_right_eq_self μ g)) f hf h_surj
 
 /-- **The product volume of left-invariant measure spaces is left-invariant**: the `volume`
 form of Mathlib's `Measure.prod.instIsMulLeftInvariant`, which instance search does not find

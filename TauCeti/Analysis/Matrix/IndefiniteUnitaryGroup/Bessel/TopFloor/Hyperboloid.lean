@@ -322,13 +322,10 @@ theorem lintegral_slice_eq_hyperboloid (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (
           (by linarith [mem_Ioi.1 hr]) u]
     · simp [G, indicator_of_notMem hr]
   have hsub : ∫⁻ r : ℝ, G r = ∫⁻ t : ℝ, (2 : ℝ≥0∞) * G (2 * t + ‖c‖ ^ 2) := by
-    rw [lintegral_const_mul' (2 : ℝ≥0∞) _ (by simp)]
-    have hsmul := Measure.lintegral_comp_smul (volume : Measure ℝ) (fun r ↦ G (r + ‖c‖ ^ 2))
-      (two_ne_zero (α := ℝ))
-    simp only [smul_eq_mul, Module.finrank_self, pow_one, abs_inv, abs_two,
-      ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat] at hsmul
-    rw [hsmul, ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul,
-      lintegral_add_right_eq_self]
+    rw [lintegral_const_mul' (2 : ℝ≥0∞) _ (by simp),
+      Measure.lintegral_comp_mul_add volume G (two_ne_zero (α := ℝ)) (‖c‖ ^ 2),
+      abs_inv, abs_two, ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat,
+      ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
   rw [lintegral_congr hcongr, hsub]
   refine lintegral_congr fun t ↦ ?_
   by_cases ht : 0 < 2 * t + ‖c‖ ^ 2
