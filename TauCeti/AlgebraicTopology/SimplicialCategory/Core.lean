@@ -81,7 +81,7 @@ lemma eHom_eq (X Y : TransportEnrichment coreFunctor.{u} C) :
   rfl
 
 /-- The inclusion into the original mapping object preserves the enriched identity. -/
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 lemma eId_ι (X : TransportEnrichment coreFunctor.{u} C) :
     eId SSet X ≫ (EnrichedCategory.Hom (C := C) (V := SSet) X X).core.ι =
       eId (C := C) SSet X := by
@@ -89,7 +89,7 @@ lemma eId_ι (X : TransportEnrichment coreFunctor.{u} C) :
   erw [TransportEnrichment.eId_eq, Category.assoc, coreFunctor_map, core.map_ι, ε_ι_assoc]
 
 /-- The inclusion into the original mapping object preserves enriched composition. -/
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 lemma eComp_ι (X Y Z : TransportEnrichment coreFunctor.{u} C) :
     eComp SSet X Y Z ≫ (EnrichedCategory.Hom (C := C) (V := SSet) X Z).core.ι =
       ((EnrichedCategory.Hom (C := C) (V := SSet) X Y).core.ι ⊗ₘ
