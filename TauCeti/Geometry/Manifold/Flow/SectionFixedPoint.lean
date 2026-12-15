@@ -12,7 +12,6 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Geometry.Manifold.Boundary.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
 # The closed-orbit equation on a transverse section

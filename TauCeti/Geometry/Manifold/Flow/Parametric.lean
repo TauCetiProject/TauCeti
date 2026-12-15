@@ -415,19 +415,12 @@ theorem hasFDerivAt_extChartAt_flowOf_param {Λ : Type*} [NormedAddCommGroup Λ]
     have h := (contMDiffAt_extChartAt (x := x)).comp_of_eq hfl' hx
     rw [contMDiffAt_iff_contDiffAt] at h
     exact h.differentiableAt (by simp)
-  have hv₀ : (V a (flowOf (V a) T₀ p) : E) = V a x := by rw [hx]
   have hΨw : HasFDerivAt (fun w ↦ Ψ (w, T₀)) D a :=
     hD.hasFDerivAt_extChartAt_comp_of_eq hx
   have hΨt : HasFDerivAt (fun t ↦ Ψ (a, t)) (ContinuousLinearMap.toSpanSingleton ℝ (V a x)) T₀ := by
-    have h := HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq
-      (mdifferentiableAt_flowOf (hV.apply_param a) hP).hasMFDerivAt hx
-    have hder : (mfderiv 𝓘(ℝ) I (fun s ↦ flowOf (V a) s p) T₀ : ℝ →L[ℝ] E) =
-        ContinuousLinearMap.toSpanSingleton ℝ (V a x) := by
-      ext1
-      exact (mfderiv_flowOf_trajectory_apply (hV.apply_param a) hP 1).trans
-        (congrArg (fun u : E ↦ (1 : ℝ) • u) hv₀)
-    rw [hder] at h
-    exact h
+    subst x
+    exact (isMIntegralCurveAt_flowOf (hV.apply_param a) hP).hasMFDerivAt
+      |>.hasFDerivAt_extChartAt_comp_of_eq rfl
   rw [← hΨw.fderiv, ← hΨt.fderiv, fderiv_slice_left hΨ, fderiv_slice_right hΨ,
     ContinuousLinearMap.coprod_comp_inl_inr]
   exact hΨ.hasFDerivAt
