@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.UMD.Basic
+public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.LowerBound
 import TauCeti.Probability.Martingale.PaleyWalsh.Hilbert
-import TauCeti.Probability.Martingale.PaleyWalsh.Subordination
+import TauCeti.Probability.Martingale.PaleyWalsh.Subordination.Basic
 
 /-!
 # Hilbert-space UMD cube bounds
@@ -17,7 +17,8 @@ the terminal L² seminorm under uniform probability on the finite Boolean cube. 
 optimal finite-test constant is at most one, and is exactly one on every inner product
 space with nonzero seminorm. At every real exponent `p > 1`, Hilbert-space differential
 subordination gives the upper bound `max p (Real.conjExponent p) - 1`. These statements
-also hold without completeness. Sharpness away from exponent two is not asserted here.
+also hold without completeness. On a space with nonzero seminorm the universal lower
+bound gives equality at every real exponent greater than one.
 
 ## References
 
@@ -65,5 +66,13 @@ theorem cubeBound_hilbert {p : ℝ} (hp : 1 < p) :
 theorem beta_hilbert_le {p : ℝ} (hp : 1 < p) :
     beta 𝕜 E (.ofReal p) ≤ .ofReal (max p (Real.conjExponent p) - 1) := by
   simpa only [ENNReal.ofReal] using (cubeBound_hilbert (𝕜 := 𝕜) (E := E) hp).beta_le
+
+/-- The optimal cube constant of every nonzero real or complex inner product space is
+exactly the larger conjugate exponent minus one. Completeness is unnecessary; for a
+seminormed inner product space, the assumption is that its seminorm is nonzero. -/
+@[simp]
+theorem beta_hilbert [NontrivialTopology E] {p : ℝ} (hp : 1 < p) :
+    beta 𝕜 E (.ofReal p) = .ofReal (max p (Real.conjExponent p) - 1) :=
+  le_antisymm (beta_hilbert_le hp) (max_conjExponent_sub_one_le_beta hp)
 
 end TauCeti.UMD
