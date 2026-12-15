@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CanonicalExtension.Values
-import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.GroupTheory.SemidirectProduct.CyclicCoset
 import TauCeti.RepresentationTheory.CharacterTable.Coset.Orthogonality
 import TauCeti.RepresentationTheory.CharacterTable.External.Basic
@@ -218,12 +217,10 @@ theorem IsCanonicalExtension.inv_natCard_mul_sum_mem_virtualCharacters [IsAlgClo
       ∑ t, β t * ψ (inr s * inl ((t⁻¹ : FixedPoints.subgroup S Γ) : Γ))) ∈
         virtualCharacters k S := by
   -- Pull `ψ` back along `C × S → Γ ⋊ S`, `(t, s) ↦ inr s * inl t`.
-  have hcomm (t : FixedPoints.subgroup S Γ) (s : S) :=
-    (commute_inr_inl_of_mem_fixedPoints s t.property).symm
   let h : FixedPoints.subgroup S Γ × S →* Γ ⋊[MulDistribMulAction.toMulAut S Γ] S :=
-    (inl.comp (FixedPoints.subgroup S Γ).subtype).noncommCoprod inr hcomm
-  have hh (t : FixedPoints.subgroup S Γ) (s : S) : h (t, s) = inr s * inl (t : Γ) :=
-    MonoidHom.noncommCoprod_apply' _ _ hcomm (t, s)
+    (prodFixedPointsHom Γ S).comp MulEquiv.prodComm.toMonoidHom
+  have hh (t : FixedPoints.subgroup S Γ) (s : S) : h (t, s) = inr s * inl (t : Γ) := by
+    simp [h]
   simpa only [Function.comp_apply, hh] using inv_natCard_mul_sum_mul_apply_mem_virtualCharacters
     (comp_mem_virtualCharacters h
       (irreducibleCharacters_subset_virtualCharacters (isCanonicalExtension_iff.1 hψ).1)) hβ
