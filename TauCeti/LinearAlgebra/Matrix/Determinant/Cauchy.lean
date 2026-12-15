@@ -134,12 +134,14 @@ theorem det_cauchy_ne_zero {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι
 
 /-- The Cauchy matrix of `a = (0, 1)` and `b = (1, 2)` has the determinant `1 / 12`. -/
 example : (of fun i j : Fin 2 ↦ ((![0, 1] : Fin 2 → ℚ) i + ![1, 2] j)⁻¹).det = 1 / 12 := by
-  norm_num [det_fin_two]
+  rw [det_cauchy _ _ (by norm_num [Fin.forall_fin_two])]
+  norm_num [Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ]
 
 /-- The `3 × 3` Hilbert matrix, the Cauchy matrix of `a = (0, 1, 2)` and `b = (1, 2, 3)`, has
 the determinant `1 / 2160`. -/
 example : (of fun i j : Fin 3 ↦ ((![0, 1, 2] : Fin 3 → ℚ) i + ![1, 2, 3] j)⁻¹).det = 1 / 2160 := by
-  norm_num [det_fin_three]
+  rw [det_cauchy _ _ (by norm_num [Fin.forall_fin_succ])]
+  norm_num [Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ]
 
 /-- For `a = (0, 1)` and `b = (0, -1)`, where `a 0 + b 0 = 0`, the matrix
 `of fun i j ↦ (a i + b j)⁻¹` has the determinant `1`. -/
