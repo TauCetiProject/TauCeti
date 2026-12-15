@@ -42,6 +42,8 @@ use.
 
 ## Main results
 
+* `Module.Basis.tendsto_bilinForm_apply`: convergence on pairs of basis vectors
+  gives convergence on any pair of vectors.
 * `LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap`: making a finite-dimensional
   bilinear form continuous and then forgetting continuity returns the original form.
 * `ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective`: the bilinear form of a
@@ -136,6 +138,21 @@ public section
 open scoped Matrix
 
 namespace TauCeti
+
+open Filter in
+open scoped Topology in
+/-- If bilinear forms converge on every pair of vectors in a basis, they converge
+on every pair of vectors. -/
+theorem _root_.Module.Basis.tendsto_bilinForm_apply
+    {R V A ι : Type*} [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R]
+    [SeparatelyContinuousMul R]
+    [AddCommMonoid V] [Module R V] (b : Module.Basis ι R V)
+    {l : Filter A} {F : A → LinearMap.BilinForm R V} {F₀ : LinearMap.BilinForm R V}
+    (h : ∀ i j, Tendsto (fun t ↦ F t (b i) (b j)) l (𝓝 (F₀ (b i) (b j)))) (u v : V) :
+    Tendsto (fun t ↦ F t u v) l (𝓝 (F₀ u v)) := by
+  simp_rw [← LinearMap.BilinForm.sum_repr_mul_repr_mul (B := _) b u v, Finsupp.sum, smul_eq_mul]
+  exact tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦
+    ((h i j).const_mul _).const_mul _
 
 /-- Making a bilinear form on a finite-dimensional topological vector space continuous and
 then forgetting continuity returns the original form. -/
