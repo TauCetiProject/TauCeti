@@ -75,7 +75,7 @@ variable (ρ) in
 intertwining map `c-Ind_{U₁}^G W₁ → c-Ind_{U₂}^G W₂` between compact inductions from compact
 open subgroups `U₁, U₂` of smooth representations `W₁, W₂` on `A`-modules of finite length. This
 is not finite presentation over the group algebra `A[G]`. -/
-def IsFinitelyPresented : Prop :=
+@[expose] def IsFinitelyPresented : Prop :=
   ∃ (U₁ U₂ : OpenSubgroup G) (W₁ : TauCeti.SmoothRep.{u} A (U₁ : Subgroup G))
     (W₂ : TauCeti.SmoothRep.{u} A (U₂ : Subgroup G)),
     IsCompact (U₁ : Set G) ∧ IsCompact (U₂ : Set G) ∧
