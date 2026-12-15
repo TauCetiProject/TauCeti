@@ -43,10 +43,10 @@ variable {σ R : Type*} [CommRing R] {m : MonomialOrder σ} {G : Set (MvPolynomi
 /-- For coprime leading monomials, the S-polynomial is the difference of the two products
 of each polynomial's tail with the other polynomial. -/
 theorem sPolynomial_eq_tail_mul_sub_tail_mul_of_degree_inf_eq_zero
-    (hgh : m.degree g ⊓ m.degree h = 0) :
+    (m : MonomialOrder σ) (hgh : m.degree g ⊓ m.degree h = 0) :
     m.sPolynomial g h = (g - m.leadingTerm g) * h - (h - m.leadingTerm h) * g := by
-  rw [sPolynomial, Finsupp.tsub_eq_left_of_inf_eq_zero hgh,
-    Finsupp.tsub_eq_left_of_inf_eq_zero ((inf_comm _ _).trans hgh), leadingTerm, leadingTerm]
+  rw [sPolynomial, (m.degree g).tsub_eq_left_of_inf_eq_zero hgh,
+    (m.degree h).tsub_eq_left_of_inf_eq_zero ((inf_comm _ _).trans hgh), leadingTerm, leadingTerm]
   ring
 
 -- A common leading exponent of the two products would force the leading monomial of
@@ -56,8 +56,11 @@ private theorem tail_mul_bound (hgh : m.degree g ⊓ m.degree h = 0)
     (m.toWithBotSyn (m.withBotDegree h) + m.toWithBotSyn (m.withBotDegree (g - m.leadingTerm g))) ⊔
     (m.toWithBotSyn (m.withBotDegree g) + m.toWithBotSyn (m.withBotDegree (h - m.leadingTerm h))) ≤
       m.toWithBotSyn (m.withBotDegree ((g - m.leadingTerm g) * h - (h - m.leadingTerm h) * g)) := by
-  rw [add_comm, ← map_add, ← m.withBotDegree_mul_of_right_mem_nonZeroDivisors hh,
-    add_comm, ← map_add, ← m.withBotDegree_mul_of_right_mem_nonZeroDivisors hg]
+  suffices m.toWithBotSyn (m.withBotDegree ((g - m.leadingTerm g) * h)) ⊔
+      m.toWithBotSyn (m.withBotDegree ((h - m.leadingTerm h) * g)) ≤
+      m.toWithBotSyn (m.withBotDegree ((g - m.leadingTerm g) * h - (h - m.leadingTerm h) * g)) by
+    simpa only [m.withBotDegree_mul_of_right_mem_nonZeroDivisors hh,
+      m.withBotDegree_mul_of_right_mem_nonZeroDivisors hg, map_add, add_comm] using this
   by_cases hg' : g - m.leadingTerm g = 0
   · simp [hg']
   by_cases hh' : h - m.leadingTerm h = 0
@@ -68,7 +71,7 @@ private theorem tail_mul_bound (hgh : m.degree g ⊓ m.degree h = 0)
     intro he
     have hle : m.degree g - m.degree h ≤ m.degree (g - m.leadingTerm g) :=
       tsub_le_iff_right.mpr (he.symm ▸ le_add_self)
-    rw [Finsupp.tsub_eq_left_of_inf_eq_zero hgh] at hle
+    rw [(m.degree g).tsub_eq_left_of_inf_eq_zero hgh] at hle
     exact (m.degree_sub_leadingTerm_lt_degree
       (m.degree_ne_zero_of_sub_leadingTerm_ne_zero hg')).not_ge (m.toSyn_monotone hle)
   have hdiff := sub_ne_zero.mpr (ne_of_apply_ne m.degree hne)
@@ -90,19 +93,17 @@ theorem isRemainder_sPolynomial_zero_of_degree_inf_degree_eq_zero_of_mem_nonZero
   rcases eq_or_ne g h with rfl | hne
   · simp
   have hbound := tail_mul_bound hgh (hg' hg₀) (hh' hh₀)
-  rw [sPolynomial_eq_tail_mul_sub_tail_mul_of_degree_inf_eq_zero hgh, isRemainder_iff]
+  rw [m.sPolynomial_eq_tail_mul_sub_tail_mul_of_degree_inf_eq_zero hgh, isRemainder_iff]
   refine ⟨⟨Finsupp.single (⟨h, hh⟩ : G) (g - m.leadingTerm g) -
     Finsupp.single (⟨g, hg⟩ : G) (h - m.leadingTerm h), ?_, fun b ↦ ?_⟩, by simp⟩
   · simp [Finsupp.linearCombination_single, sub_mul]
   -- Only the two chosen divisors have potentially nonzero coefficients.
   have hneG : (⟨g, hg⟩ : G) ≠ ⟨h, hh⟩ := ne_of_apply_ne Subtype.val hne
-  rw [Finsupp.sub_apply]
   rcases eq_or_ne b ⟨h, hh⟩ with rfl | bh
-  · rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hneG.symm, sub_zero]
-    exact le_sup_left.trans hbound
+  · simpa [Finsupp.single_eq_of_ne hneG.symm] using le_sup_left.trans hbound
   rcases eq_or_ne b ⟨g, hg⟩ with rfl | bg
-  · rw [Finsupp.single_eq_of_ne hneG, Finsupp.single_eq_same, zero_sub, withBotDegree_neg]
-    exact le_sup_right.trans hbound
+  · simpa [Finsupp.single_eq_of_ne hneG, withBotDegree_neg, -neg_sub] using
+      le_sup_right.trans hbound
   simp [Finsupp.single_eq_of_ne bh, Finsupp.single_eq_of_ne bg]
 
 /-- **Buchberger's first criterion.** Over a ring without zero divisors, if two polynomials
