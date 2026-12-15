@@ -81,3 +81,17 @@ theorem finite_setOf_isOpen_index_le_of_isOpen {V : Subgroup G} (hV : IsOpen (V 
     exact Nat.mul_le_mul_left _ hn
 
 end TauCeti
+
+/-- An open surjection pulls a finiteness bound on open subgroups of a given index
+back to the subgroups containing its kernel. -/
+theorem MonoidHom.finite_setOf_isOpen_index_le_ker_le {G Q : Type*} [Group G] [Group Q]
+    [TopologicalSpace G] [TopologicalSpace Q] (f : G →* Q) (hf : Function.Surjective f)
+    (ho : IsOpenMap f) {n : ℕ}
+    (h : {H : Subgroup Q | IsOpen (H : Set Q) ∧ H.index ≤ n}.Finite) :
+    {H : Subgroup G | IsOpen (H : Set G) ∧ H.index ≤ n ∧ f.ker ≤ H}.Finite := by
+  refine (h.image (Subgroup.comap f)).subset ?_
+  rintro H ⟨hH, hn, hk⟩
+  refine ⟨H.map f, ⟨?_, ?_⟩, Subgroup.comap_map_eq_self hk⟩
+  · rw [Subgroup.coe_map]
+    exact ho _ hH
+  · rwa [H.index_map_eq hf hk]
