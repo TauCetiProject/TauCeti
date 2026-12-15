@@ -166,7 +166,7 @@ theorem existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_bessel_ode
   have hKd : DifferentiableOn ℝ K (Ioi 0) := fun u hu ↦
     (hasDerivAt_positiveAxisBesselK_arg ν (ne_of_gt hu)).differentiableAt.differentiableWithinAt
   have hKd' : DifferentiableOn ℝ (deriv K) (Ioi 0) := fun u hu ↦
-    (differentiableAt_deriv_positiveAxisBesselK ν (ne_of_gt hu)).differentiableWithinAt
+    (hasDerivAt_deriv_positiveAxisBesselK ν (ne_of_gt hu)).differentiableAt.differentiableWithinAt
   have hId : DifferentiableOn ℝ I (Ioi 0) := fun u hu ↦
     (hI u hu).1.differentiableAt.differentiableWithinAt
   have hId' : DifferentiableOn ℝ (deriv I) (Ioi 0) := fun u hu ↦
@@ -232,7 +232,7 @@ private lemma tendsto_mul_and_integrableOn_of_isBigO (ν : ℂ) {f : ℝ → ℂ
     (by simpa only [mul_zero] using hexp.const_mul (C * c)), U, by linarith, ?_⟩
   have hcont : ContinuousOn (fun u ↦ deriv (positiveAxisBesselK ν) u * f u) (Ioi U) := by
     refine ContinuousOn.mul (fun u hu ↦ ?_) (hf.mono (Ioi_subset_Ioi (by linarith)))
-    exact (differentiableAt_deriv_positiveAxisBesselK ν
+    exact (hasDerivAt_deriv_positiveAxisBesselK ν
       (by linarith [mem_Ioi.mp hu])).continuousAt.continuousWithinAt
   refine Integrable.mono' ((exp_neg_integrableOn_Ioi U (by linarith : 0 < 1 - a)).const_mul
     (C * c)) (hcont.aestronglyMeasurable measurableSet_Ioi) ?_
@@ -267,7 +267,7 @@ theorem not_isBigO_besselI_exp (ν : ℂ) {a : ℝ} (ha : a < 1) :
       rw [uIcc_of_le hb]
       exact fun u hu ↦ mem_Ioi.mpr (by linarith [hu.1])
     have hFc : ContinuousOn F (uIcc U b) := fun u hu ↦
-      (continuousAt_const.mul ((differentiableAt_deriv_positiveAxisBesselK ν
+      (continuousAt_const.mul ((hasDerivAt_deriv_positiveAxisBesselK ν
         (mem_Ioi.mp (hsub hu)).ne').continuousAt.mul
         (hIder u (hsub hu)).continuousAt)).continuousWithinAt
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u hu ↦ hG u (hsub hu))

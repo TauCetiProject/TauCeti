@@ -88,7 +88,8 @@ axis it agrees with Macdonald's function `K_ν(z)`, which is holomorphic on the 
   derivative is `½ ∫₀^∞ (log u)^j exp(−c (u + u⁻¹) / 2) exp(ν log u) du / u`.
 * `Complex.hasDerivAt_positiveAxisBesselK_arg`: `c ↦ K_ν(c)` has derivative
   `−(K_{ν+1}(c) + K_{ν−1}(c))/2` for `c ≠ 0` (DLMF 10.29.2).
-* `Complex.differentiableAt_deriv_positiveAxisBesselK`: `K_ν′` is differentiable at `c ≠ 0`.
+* `Complex.hasDerivAt_deriv_positiveAxisBesselK`: `K_ν′` has derivative
+  `−(K_{ν+1}′(c) + K_{ν−1}′(c))/2` at `c ≠ 0`.
 * `Complex.exists_norm_positiveAxisBesselK_and_norm_deriv_le_exp`: `|K_ν(x)|` and `|K_ν′(x)|` are
   at most `C e^{−x}` for `x ≥ 1`.
 * `Complex.positiveAxisBesselK_add_one_sub_sub_one`:
@@ -600,17 +601,19 @@ theorem hasDerivAt_positiveAxisBesselK_arg (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
       add_mul, sub_mul, one_mul, exp_add, exp_sub, exp_neg]
     ring
 
-/-- The derivative `K_ν′` of `positiveAxisBesselK ν` in the real argument is differentiable at
-every `c ≠ 0`. -/
-theorem differentiableAt_deriv_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
-    DifferentiableAt ℝ (deriv (positiveAxisBesselK ν)) c := by
+/-- The derivative `K_ν′` of `positiveAxisBesselK ν` in the real argument has derivative
+`−(K_{ν+1}′(c) + K_{ν−1}′(c))/2` at every `c ≠ 0` (differentiating DLMF 10.29.2). -/
+theorem hasDerivAt_deriv_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
+    HasDerivAt (deriv (positiveAxisBesselK ν))
+      (-(deriv (positiveAxisBesselK (ν + 1)) c + deriv (positiveAxisBesselK (ν - 1)) c) / 2) c := by
   have he : deriv (positiveAxisBesselK ν) =ᶠ[𝓝 c] fun x ↦
       -(positiveAxisBesselK (ν + 1) x + positiveAxisBesselK (ν - 1) x) / 2 := by
     filter_upwards [isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hc)] with x hx
     exact (hasDerivAt_positiveAxisBesselK_arg ν (mem_compl_singleton_iff.mp hx)).deriv
-  exact ((((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).add
-    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc)).neg.div_const 2).differentiableAt
-    ).congr_of_eventuallyEq he
+  rw [(hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).deriv,
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc).deriv]
+  exact (((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).add
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc)).neg.div_const 2).congr_of_eventuallyEq he
 
 /-- **Exponential decay of the kernel and its derivative.** There is `C ≥ 0` with
 `|K_ν(x)| ≤ C e^{−x}` and `|K_ν′(x)| ≤ C e^{−x}` for all `x ≥ 1`. -/
@@ -698,15 +701,10 @@ theorem positiveAxisBesselK_ode (ν : ℂ) (c : ℝ) :
   by_cases hc : c = 0
   · subst c
     simp [positiveAxisBesselK_of_nonpos ν le_rfl]
-  have he : deriv (positiveAxisBesselK ν) =ᶠ[𝓝 c] fun x ↦
-      -(positiveAxisBesselK (ν + 1) x + positiveAxisBesselK (ν - 1) x) / 2 := by
-    have hn : ({0}ᶜ : Set ℝ) ∈ 𝓝 c :=
-      isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hc)
-    filter_upwards [hn] with x hx
-    exact (hasDerivAt_positiveAxisBesselK_arg ν (mem_compl_singleton_iff.mp hx)).deriv
-  have hd := (((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).add
-    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc)).neg.div_const 2).congr_of_eventuallyEq he
-  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv,
+  rw [Function.iterate_succ_apply', Function.iterate_one,
+    (hasDerivAt_deriv_positiveAxisBesselK ν hc).deriv,
+    (hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).deriv,
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc).deriv,
     (hasDerivAt_positiveAxisBesselK_arg ν hc).deriv]
   rw [add_sub_cancel_right, sub_add_cancel]
   have h₁ := positiveAxisBesselK_add_one_sub_sub_one (ν + 1) c
