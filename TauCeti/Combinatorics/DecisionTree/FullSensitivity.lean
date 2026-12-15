@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.BooleanFunction.Basic
 public import TauCeti.Combinatorics.DecisionTree.Sensitivity
 
 /-!
@@ -19,9 +20,6 @@ measures equal `n`.
 * `sensitivity_eq_of_sensitivityAt_eq`, `blockSensitivity_eq_of_sensitivityAt_eq`,
   `certComplexity_eq_of_sensitivityAt_eq`, `decisionTreeDepth_eq_of_sensitivityAt_eq`: an input
   of sensitivity `n` forces `s(f) = bs(f) = C(f) = D(f) = n`.
-* `sensitivityAt_eq_iff_forall_bitFlip_ne`: the sensitivity at `x` is `n` if and only if each
-  bit flip at `x` changes the value of `f`.
-* `orFn` and `andFn`: the OR and the AND functions on `n` variables.
 * `sensitivityAt_orFn_false`: the OR function on `n` variables has sensitivity `n` at the input
   with all variables `false`; `sensitivity_orFn`, `blockSensitivity_orFn`, `certComplexity_orFn`
   and `decisionTreeDepth_orFn` give the four measures of OR.
@@ -65,35 +63,6 @@ theorem decisionTreeDepth_eq_of_sensitivityAt_eq (hx : sensitivityAt f x = n) :
     decisionTreeDepth f = n :=
   (decisionTreeDepth_le f).antisymm <|
     (certComplexity_eq_of_sensitivityAt_eq hx).ge.trans (certComplexity_le_decisionTreeDepth f)
-
-/-- The sensitivity of `f` at `x` is `n` if and only if each bit flip at `x` changes the value
-of `f`. -/
-theorem sensitivityAt_eq_iff_forall_bitFlip_ne :
-    sensitivityAt f x = n ↔ ∀ i, f (bitFlip i x) ≠ f x := by
-  simpa [sensitivityAt_eq_card] using
-    card_filter_eq_iff (s := univ) (p := fun i => f (flipBlock x {i}) ≠ f x)
-
-variable (n) in
-/-- The OR function on `n` variables: its value is `true` if and only if some variable is
-`true`. -/
-def orFn (x : Fin n → Bool) : Bool :=
-  decide (∃ i, x i = true)
-
-/-- The value of `orFn n` at `x` is `true` if and only if some variable is `true`. -/
-@[simp]
-theorem orFn_eq_true_iff : orFn n x = true ↔ ∃ i, x i = true :=
-  decide_eq_true_iff
-
-variable (n) in
-/-- The AND function on `n` variables: its value is `true` if and only if each variable is
-`true`. -/
-def andFn (x : Fin n → Bool) : Bool :=
-  decide (∀ i, x i = true)
-
-/-- The value of `andFn n` at `x` is `true` if and only if each variable is `true`. -/
-@[simp]
-theorem andFn_eq_true_iff : andFn n x = true ↔ ∀ i, x i = true :=
-  decide_eq_true_iff
 
 /-- The OR function on `n` variables has sensitivity `n` at the input with all variables
 `false`. -/
