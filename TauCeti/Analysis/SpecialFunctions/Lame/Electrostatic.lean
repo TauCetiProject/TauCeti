@@ -37,6 +37,8 @@ it attains its maximum exactly at `t = ξ` (DLMF 29.12.10–29.12.12).
 
 ## Main results
 
+* `TauCeti.lameStieltjesProduct_nonneg` and `TauCeti.lameStieltjesProduct_pos_iff`: the sign of
+  `g` on the region and the criterion for strict positivity.
 * `TauCeti.lamePolynomial_zeros_maximize`: the increasing enumeration of the zeros of `P` lies in
   the region and is the unique maximiser of `g` there.
 
@@ -202,7 +204,7 @@ private theorem IsLameStieltjesInterior.log_lameStieltjesProduct {k : ℝ} (s c 
   · exact sum_congr rfl fun q _ ↦ Real.log_prod fun r hr ↦ (hv q r hr).ne'
 
 /-- A point of the region of DLMF 29.12.12 where `g` does not vanish lies in the interior. -/
-private theorem isLameStieltjesInterior_of_ne_zero {k : ℝ} (hK : 1 < (k ^ 2)⁻¹) {s c d : Bool}
+private theorem isLameStieltjesInterior_of_ne_zero {k : ℝ} (hK : 1 ≤ (k ^ 2)⁻¹) {s c d : Bool}
     {n m : ℕ}
     {t : Fin n → ℝ} (ht : t ∈ lameStieltjesRegion k m) (hne : lameStieltjesProduct k s c d t ≠ 0) :
     IsLameStieltjesInterior k m t := by
@@ -221,9 +223,36 @@ private theorem isLameStieltjesInterior_of_ne_zero {k : ℝ} (hK : 1 < (k ^ 2)�
     h2 (by rw [he, sub_self, Real.zero_rpow (lameCharge_pos d).ne'])
   refine ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩
   · obtain ⟨a, b⟩ := (hs j).1 hj
-    exact ⟨lt_of_le_of_ne a (Ne.symm e0), lt_of_le_of_ne b e1, by linarith⟩
+    have hlt := lt_of_le_of_ne b e1
+    exact ⟨lt_of_le_of_ne a (Ne.symm e0), hlt, hlt.trans_le hK⟩
   · obtain ⟨a, b⟩ := (hs j).2 hj
     exact ⟨lt_of_le_of_ne a (Ne.symm e1), lt_of_le_of_ne b e2⟩
+
+/-- The Lamé Stieltjes product is nonnegative throughout the region of DLMF 29.12.12. -/
+theorem lameStieltjesProduct_nonneg {k : ℝ} (s c d : Bool) {n m : ℕ} {t : Fin n → ℝ}
+    (hK : 1 ≤ (k ^ 2)⁻¹) (ht : t ∈ lameStieltjesRegion k m) :
+    0 ≤ lameStieltjesProduct k s c d t := by
+  by_cases h : lameStieltjesProduct k s c d t = 0
+  · exact h.ge
+  have hi := isLameStieltjesInterior_of_ne_zero hK ht h
+  exact (hi.log_lameStieltjesProduct s c d).1.le
+
+/-- On the region, the product is positive exactly when the coordinates are strictly increasing
+and lie in the open intervals between the fixed charges. -/
+theorem lameStieltjesProduct_pos_iff {k : ℝ} (s c d : Bool) {n m : ℕ} {t : Fin n → ℝ}
+    (hK : 1 ≤ (k ^ 2)⁻¹) (ht : t ∈ lameStieltjesRegion k m) :
+    0 < lameStieltjesProduct k s c d t ↔ StrictMono t ∧ ∀ j : Fin n,
+      ((j : ℕ) < m → t j ∈ Set.Ioo 0 1) ∧ (m ≤ (j : ℕ) → t j ∈ Set.Ioo 1 (k ^ 2)⁻¹) := by
+  constructor
+  · intro h
+    have hi := isLameStieltjesInterior_of_ne_zero hK ht h.ne'
+    exact ⟨hi.1, fun j ↦ ⟨fun hj ↦ ⟨((hi.2 j).1 hj).1, ((hi.2 j).1 hj).2.1⟩, (hi.2 j).2⟩⟩
+  · rintro ⟨hmono, hs⟩
+    have hi : IsLameStieltjesInterior k m t := by
+      refine ⟨hmono, fun j ↦ ⟨fun hj ↦ ?_, (hs j).2⟩⟩
+      obtain ⟨a, b⟩ := (hs j).1 hj
+      exact ⟨a, b, b.trans_le hK⟩
+    exact (hi.log_lameStieltjesProduct s c d).1
 
 /-- An interior point satisfying Stieltjes' equations is the strict maximum of `g` on the interior.
 -/
@@ -328,6 +357,7 @@ theorem lamePolynomial_zeros_maximize {k : ℝ} (hk : k ∈ Set.Ioo (0 : ℝ) 1)
     intro p
     have hmap := sum_map (univ.erase p) e.toEmbedding fun η ↦ 1 / (e p - η)
     rw [map_erase, map_orderEmbOfFin_univ] at hmap
+    unfold lameLogSlope lameCharge
     rw [← hst _ (hmem p)]
     congr 1
     refine hmap.symm.trans ?_
@@ -335,7 +365,7 @@ theorem lamePolynomial_zeros_maximize {k : ℝ} (hk : k ∈ Set.Ioo (0 : ℝ) 1)
       RelEmbedding.coe_toEmbedding]
   refine ⟨e, e.strictMono, hrange, ⟨e.strictMono.monotone, fun j ↦ ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩⟩,
     fun t ht ↦ lameStieltjesProduct_le_of_equilibrium s c d hint
-      (isLameStieltjesInterior_of_ne_zero hK ht) heq⟩
+      (isLameStieltjesInterior_of_ne_zero hK.le ht) heq⟩
   · exact ⟨((hint.2 j).1 hj).1.le, ((hint.2 j).1 hj).2.1.le⟩
   · exact ⟨((hint.2 j).2 hj).1.le, ((hint.2 j).2 hj).2.le⟩
 
