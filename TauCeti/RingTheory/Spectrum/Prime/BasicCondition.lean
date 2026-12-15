@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.ConstructibleSet
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import Mathlib.RingTheory.LocalProperties.Reduced
+import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Topology.LocallyClosed
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -319,6 +320,15 @@ theorem exists_disjoint_refinement {ι : Type*} [Finite ι] (c : ι → BasicCon
       rw [mem_carrier, ← hG i, Ideal.span_le] at hi
       exact ⟨fun e he ↦ (hj e (hGE i he)).mp (hi.1 he),
         fun hsT ↦ hi.2 ((hj _ (hsE i)).mpr hsT)⟩
+
+/-- Over a Noetherian ring, finitely many basic conditions have a finite refinement into pairwise
+disjoint basic conditions that cover the prime spectrum. -/
+example [IsNoetherianRing A] {ι : Type*} [Finite ι] (c : ι → BasicCondition A) :
+    ∃ (n : ℕ) (d : Fin n → BasicCondition A),
+      (∀ p : PrimeSpectrum A, ∃ j, p ∈ (d j).carrier) ∧
+      Pairwise (fun j k ↦ Disjoint (d j).carrier (d k).carrier) ∧
+      ∀ i j, (d j).carrier ⊆ (c i).carrier ∨ Disjoint (d j).carrier (c i).carrier :=
+  exists_disjoint_refinement c fun i ↦ IsNoetherian.noetherian (c i).equations
 
 end BasicCondition
 
