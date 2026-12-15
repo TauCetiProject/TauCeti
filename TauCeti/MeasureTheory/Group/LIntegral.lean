@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.MeasureTheory.Group.LIntegral
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Averaged translations of lower Lebesgue integrals
@@ -22,6 +22,11 @@ When the right translates of a set `K` by a countable family cover `G`, the inte
 over `G` is at most the integral over `K` of the sum over the translates
 (`MeasureTheory.lintegral_le_setLIntegral_tsum_mul`, additive form
 `MeasureTheory.lintegral_le_setLIntegral_tsum_add`).
+
+This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
+`MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
+inversion- or negation-invariant measure preserves `lintegral` of almost everywhere measurable
+integrands without requiring `MeasurableInv` or `MeasurableNeg`.
 
 ## References
 
@@ -84,5 +89,18 @@ theorem lintegral_le_setLIntegral_tsum_mul {G ι : Type*} [Group G] [MeasurableS
       simp only [Set.preimage_preimage, mul_div_cancel_right, Set.preimage_id']
     _ = ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ :=
       (lintegral_tsum fun i ↦ (hg.comp (measurable_mul_const (γ i))).aemeasurable).symm
+
+/-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`,
+`∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
+`MeasurableInv G`. -/
+@[to_additive /-- For a negation-invariant measure `μ` on a `MeasurableSingletonClass`,
+`∫⁻ x, f (-x) ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
+`MeasurableNeg G`. -/]
+theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] {μ : Measure G} [μ.IsInvInvariant] {f : G → ℝ≥0∞}
+    (hf : AEMeasurable f μ) : ∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ := by
+  have h := lintegral_map' (μ := μ) (by rwa [Measure.map_inv_eq_self μ]) μ.aemeasurable_inv
+  rw [Measure.map_inv_eq_self μ] at h
+  exact h.symm
 
 end MeasureTheory
