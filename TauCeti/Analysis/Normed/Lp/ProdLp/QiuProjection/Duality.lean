@@ -53,13 +53,16 @@ private theorem norm_qiuProjection_conjugate_le :
     simp only [hJ, qiuProjection_fst_fst, qiuProjection_fst_snd,
       qiuProjection_snd_fst, qiuProjection_snd_snd]
     ring
-  apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
-  intro a
-  rw [← J.norm_map (qiuProjection p' q' 𝕜 a)]
-  have hcomp : J (qiuProjection p' q' 𝕜 a) = (J a).comp (qiuProjection p q 𝕜) :=
-    ContinuousLinearMap.ext (htranspose a)
-  rw [hcomp]
-  simpa [J.norm_map, mul_comm] using (J a).opNorm_comp_le (qiuProjection p q 𝕜)
+  have hbound a : ‖qiuProjection p' q' 𝕜 a‖ ≤ ‖qiuProjection p q 𝕜‖ * ‖a‖ := by
+    rw [← J.norm_map (qiuProjection p' q' 𝕜 a)]
+    have hcomp : J (qiuProjection p' q' 𝕜 a) = (J a).comp (qiuProjection p q 𝕜) :=
+      ContinuousLinearMap.ext (htranspose a)
+    rw [hcomp]
+    calc
+      ‖(J a).comp (qiuProjection p q 𝕜)‖ ≤ ‖J a‖ * ‖qiuProjection p q 𝕜‖ :=
+        (J a).opNorm_comp_le _
+      _ = ‖qiuProjection p q 𝕜‖ * ‖a‖ := by rw [J.norm_map, mul_comm]
+  exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) hbound
 
 /-- Conjugating both mixed exponents preserves the norm of Qiu's coordinate projection.
 The real and complex scalar fields and the endpoints `1` and `∞` are included. -/

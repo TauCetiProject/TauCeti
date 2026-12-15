@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Lp.Dual.Family
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 import Mathlib.Analysis.Normed.Lp.LpEquiv
-import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
 # Dual pairing for binary ℓᵖ products
@@ -37,28 +36,71 @@ theorem norm_finTwo {E : Fin 2 → Type*} [∀ i, NormedAddCommGroup (E i)] {p :
     ‖x‖ = ‖toLp p (x 0, x 1)‖ := by
   classical
   rcases p.trichotomy with rfl | rfl | hp
-  · have hs : (lp.memℓp x).finite_dsupport.toFinset =
-        Finset.univ.filter (fun i ↦ x i ≠ 0) := by
-      ext i
-      simp
-    rw [lp.norm_eq_card_dsupport, hs, Finset.card_eq_sum_ones, Nat.cast_sum]
-    rw [Finset.sum_filter, Fin.sum_univ_two]
+  · rw [lp.norm_eq_card_dsupport, Set.Finite.toFinset_ofPred,
+      Finset.natCast_card_filter, Fin.sum_univ_two]
     simp
-  · rw [lp.norm_eq_ciSup, WithLp.prod_norm_eq_sup]
-    apply le_antisymm
-    · exact ciSup_le fun i ↦ by fin_cases i <;> simp
-    · exact max_le (le_ciSup (Set.finite_range (fun i : Fin 2 ↦ ‖x i‖)).bddAbove (0 : Fin 2))
-        (le_ciSup (Set.finite_range (fun i : Fin 2 ↦ ‖x i‖)).bddAbove (1 : Fin 2))
+  · rw [WithLp.prod_norm_eq_sup]
+    apply (lp.isLUB_norm x).unique
+    simpa [Fin.range_fin_succ, Fin.tail] using
+      (isLUB_pair : IsLUB {‖x 0‖, ‖x 1‖} (‖x 0‖ ⊔ ‖x 1‖))
   · simp [lp.norm_eq_tsum_rpow hp,
       WithLp.prod_norm_eq_add hp, tsum_fintype, Fin.sum_univ_two]
+
+/-- The two-coordinate sequence space is linearly isometric to the binary ℓᵖ product. -/
+def finTwoLinearIsometryEquiv (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    (E : Fin 2 → Type*) [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] : lp E p ≃ₗᵢ[𝕜] WithLp p (E 0 × E 1) where
+  __ := (lpPiLpₗᵢ E 𝕜).toLinearEquiv.trans ((LinearEquiv.piFinTwo 𝕜 E).withLpCongr p)
+  norm_map' x := by exact (norm_finTwo x).symm
+
+/-- The two-coordinate equivalence evaluates at the two indices. -/
+@[simp]
+theorem finTwoLinearIsometryEquiv_apply (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    (E : Fin 2 → Type*) [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : lp E p) :
+    finTwoLinearIsometryEquiv 𝕜 E p x = toLp p (x 0, x 1) := (rfl)
+
+/-- The inverse two-coordinate equivalence recovers the dependent tuple. -/
+theorem coe_finTwoLinearIsometryEquiv_symm (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    (E : Fin 2 → Type*) [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : WithLp p (E 0 × E 1)) :
+    ⇑((finTwoLinearIsometryEquiv 𝕜 E p).symm x) = (piFinTwoEquiv E).symm (ofLp x) := (rfl)
 
 end lp
 
 namespace WithLp
 
-universe u
+universe u v
 
-variable (𝕜 : Type*) (E F : Type u) [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+private theorem norm_prodDualPairing_sameUniverse
+    (𝕜 : Type*) (E F : Type u) [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
+    (a : WithLp p (StrongDual 𝕜 E × StrongDual 𝕜 F)) :
+    ‖(a.fst.coprod a.snd).comp (prodContinuousLinearEquiv q 𝕜 E F).toContinuousLinearMap‖ =
+      ‖a‖ := by
+  let V : Fin 2 → Type u := fun i ↦ match i with
+    | ⟨0, _⟩ => E
+    | ⟨_ + 1, _⟩ => F
+  let : ∀ i, NormedAddCommGroup (V i) := fun i ↦ match i with
+    | ⟨0, _⟩ => inferInstance
+    | ⟨_ + 1, _⟩ => inferInstance
+  let : ∀ i, NormedSpace 𝕜 (V i) := fun i ↦ match i with
+    | ⟨0, _⟩ => inferInstance
+    | ⟨_ + 1, _⟩ => inferInstance
+  let e := lp.finTwoLinearIsometryEquiv 𝕜 V q
+  let d := lp.finTwoLinearIsometryEquiv 𝕜 (fun i ↦ StrongDual 𝕜 (V i)) p
+  let P := lp.strongDualPairing 𝕜 V p q
+  have hP : (a.fst.coprod a.snd).comp
+      (prodContinuousLinearEquiv q 𝕜 E F).toContinuousLinearMap =
+      (P (d.symm a)).comp e.symm.toContinuousLinearEquiv.toContinuousLinearMap := by
+    ext x
+    simp [P, lp.strongDualPairing_apply, tsum_fintype, Fin.sum_univ_two,
+      e, d, lp.coe_finTwoLinearIsometryEquiv_symm, piFinTwoEquiv]
+  rw [hP, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv, P.norm_map, d.symm.norm_map]
+
+variable (𝕜 : Type*) (E : Type u) (F : Type v)
+  [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
 
@@ -71,42 +113,24 @@ def prodDualPairing :
   map_add' a b := by ext x; simp
   map_smul' c a := by ext x; simp [mul_add]
   norm_map' a := by
-    let V : Fin 2 → Type u := fun i ↦ match i with
-      | ⟨0, _⟩ => E
-      | ⟨_ + 1, _⟩ => F
-    let : ∀ i, NormedAddCommGroup (V i) := fun i ↦ match i with
-      | ⟨0, _⟩ => inferInstance
-      | ⟨_ + 1, _⟩ => inferInstance
-    let : ∀ i, NormedSpace 𝕜 (V i) := fun i ↦ match i with
-      | ⟨0, _⟩ => inferInstance
-      | ⟨_ + 1, _⟩ => inferInstance
-    let b : lp (fun i ↦ StrongDual 𝕜 (V i)) p :=
-      (lpPiLpₗᵢ (fun i ↦ StrongDual 𝕜 (V i)) 𝕜).symm
-        (toLp p (Fin.cons a.fst (fun _ ↦ a.snd)))
+    let eE : ULift.{v} E ≃ₗᵢ[𝕜] E := LinearIsometryEquiv.ulift 𝕜 _
+    let eF : ULift.{u} F ≃ₗᵢ[𝕜] F := LinearIsometryEquiv.ulift 𝕜 _
+    let e := eE.withLpProdCongr q eF
+    let b := toLp p (a.fst.comp eE.toContinuousLinearEquiv.toContinuousLinearMap,
+      a.snd.comp eF.toContinuousLinearEquiv.toContinuousLinearMap)
     have hb : ‖b‖ = ‖a‖ := by
-      exact (lp.norm_finTwo b).trans (congrArg norm (by
-        simp [WithLp.ext_iff, Prod.ext_iff, b, coe_lpPiLpₗᵢ_symm]))
-    let P := lp.strongDualPairing 𝕜 V p q
-    have hP (x : lp V q) : P b x = a.fst (x 0) + a.snd (x 1) := by
-      simp [P, lp.strongDualPairing_apply, tsum_fintype, Fin.sum_univ_two, b,
-        coe_lpPiLpₗᵢ_symm]
-    have hnormP : ‖P b‖ = ‖a‖ := (P.norm_map b).trans hb
-    apply le_antisymm
-    · apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a)
-      intro x
-      let y : lp V q :=
-        (lpPiLpₗᵢ V 𝕜).symm (toLp q (Fin.cons x.fst (fun _ ↦ x.snd)))
-      have hy : ‖y‖ = ‖x‖ := by
-        exact (lp.norm_finTwo y).trans (congrArg norm (by
-          simp [WithLp.ext_iff, Prod.ext_iff, y, coe_lpPiLpₗᵢ_symm]))
-      simpa [hP, hnormP, hy, y, coe_lpPiLpₗᵢ_symm] using (P b).le_opNorm y
-    · rw [← hnormP]
-      apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
-      intro x
-      simpa [hP, lp.norm_finTwo x] using
-        ((a.fst.coprod a.snd).comp
-          (prodContinuousLinearEquiv q 𝕜 E F).toContinuousLinearMap).le_opNorm
-          (toLp q (x 0, x 1))
+      rcases p.dichotomy with rfl | hp
+      · simp [b, prod_norm_eq_sup, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
+      · simp [b, prod_norm_eq_add (zero_lt_one.trans_le hp),
+          ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
+    let T := (a.fst.coprod a.snd).comp
+      (prodContinuousLinearEquiv q 𝕜 E F).toContinuousLinearMap
+    have hT : T.comp e.toContinuousLinearEquiv.toContinuousLinearMap = (b.fst.coprod b.snd).comp
+        (prodContinuousLinearEquiv q 𝕜 (ULift.{v} E) (ULift.{u} F)).toContinuousLinearMap := by
+      ext x
+      rfl
+    exact (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv T e).symm.trans
+      ((congrArg norm hT).trans ((norm_prodDualPairing_sameUniverse 𝕜 _ _ p q b).trans hb))
 
 /-- The product dual pairing is the sum of its coordinate evaluations. -/
 @[simp]
