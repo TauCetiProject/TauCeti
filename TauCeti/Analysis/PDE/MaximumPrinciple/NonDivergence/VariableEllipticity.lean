@@ -53,11 +53,12 @@ This file proves:
 * **the strong maximum principle** (Gilbarg–Trudinger, Theorem 3.5) on a preconnected open set
   `U`, where only the ratios `tr a / λ`, `‖b‖ / λ` and `c / λ` need to be bounded above near each
   point of `U`: a subsolution `c f ≤ L f` with `c ≥ 0` attaining a nonnegative maximum over `U` in
-  `U` is constant
-  (`TauCeti.PDE.eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn_of_norm_le_mul`),
-  as is a function with `0 ≤ L f` attaining its maximum over `U` in `U`, and the **strong
-  comparison principle** for `L u - c u` with no sign condition on `c`
-  (`TauCeti.PDE.eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq_of_norm_le_mul`).
+  `U` is constant, as is a function with `0 ≤ L f` attaining its maximum over `U` in `U`, and the
+  **strong comparison principle** holds for `L u - c u` with no sign condition on `c`. The first
+  and the last are
+`TauCeti.PDE.eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn_of_isBoundedUnder_div`
+  and
+`TauCeti.PDE.eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq_of_isBoundedUnder_div`.
 
 ## The argument
 
@@ -412,9 +413,10 @@ above on a neighbourhood of each point of `U`. A function that is `C²` on `U`, 
 `p ∈ U`, is constant on `U`.
 
 Nothing bounds `λ` away from zero, even locally, and `a`, `b` and `c` may be locally unbounded,
-as long as they are controlled by `λ`. For `λ` bounded below by a positive constant near each
-point this is `eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn`. -/
-theorem eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn_of_norm_le_mul
+as long as they are controlled by `λ`. When `λ` lies between two positive constants near each
+point of `U`, the ratio bounds amount to local upper bounds on `tr a`, `‖b‖` and `c`, and the
+hypotheses become those of `eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn`. -/
+theorem eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn_of_isBoundedUnder_div
     {U : Set (EuclideanSpace ℝ ι)} {p : EuclideanSpace ℝ ι}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {c u lam : EuclideanSpace ℝ ι → ℝ} (hU : IsOpen U) (hp : p ∈ U) (hUconn : IsPreconnected U)
@@ -448,10 +450,10 @@ omit [Nonempty ι] in
 /-- **The strong comparison principle with a variable ellipticity function.** Write
 `L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu - c u` with `a`, `b`, `λ` and the local bounds on `tr a / λ`,
 `‖b‖ / λ` and `c / λ` as in
-`eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn_of_norm_le_mul`, but with no
-sign condition on `c`. Let `u` and `v` be `C²` on the preconnected open set `U` with `L v ≤ L u`
+`eqOn_const_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isMaxOn_of_isBoundedUnder_div`, but with
+no sign condition on `c`. Let `u` and `v` be `C²` on the preconnected open set `U` with `L v ≤ L u`
 there. If `u ≤ v` on `U` and they agree at a point of `U`, then they agree on all of `U`. -/
-theorem eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq_of_norm_le_mul
+theorem eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq_of_isBoundedUnder_div
     {U : Set (EuclideanSpace ℝ ι)} {p : EuclideanSpace ℝ ι}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {c u v lam : EuclideanSpace ℝ ι → ℝ} (hU : IsOpen U) (hp : p ∈ U)
@@ -489,7 +491,7 @@ function** (Gilbarg–Trudinger, Theorem 3.5). Let `U` be a preconnected open se
 `λ > 0` be a function with `λ ‖ξ‖² ≤ ξᵀ a ξ` such that `tr a / λ` and `‖b‖ / λ` are locally bounded
 above. A function that is `C²` on `U` with `0 ≤ ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu` there and attains its
 maximum over `U` at a point `p ∈ U` is constant on `U`. -/
-theorem eqOn_const_of_sum_mul_fderiv_fderiv_add_fderiv_nonneg_of_isMaxOn_of_norm_le_mul
+theorem eqOn_const_of_sum_mul_fderiv_fderiv_add_fderiv_nonneg_of_isMaxOn_of_isBoundedUnder_div
     {U : Set (EuclideanSpace ℝ ι)} {p : EuclideanSpace ℝ ι}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {u lam : EuclideanSpace ℝ ι → ℝ} (hU : IsOpen U) (hp : p ∈ U) (hUconn : IsPreconnected U)
@@ -501,8 +503,8 @@ theorem eqOn_const_of_sum_mul_fderiv_fderiv_add_fderiv_nonneg_of_isMaxOn_of_norm
         (EuclideanSpace.single j 1) + fderiv ℝ u x (b x))
     (hmax : IsMaxOn u U p) :
     EqOn u (const _ (u p)) U :=
-  eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq_of_norm_le_mul (c := 0) hU hp
-    hUconn hcd (fun _ _ ↦ contDiffAt_const) hlam ha htr hb
+  eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_of_eq_of_isBoundedUnder_div (c := 0) hU
+    hp hUconn hcd (fun _ _ ↦ contDiffAt_const) hlam ha htr hb
     (fun _ _ ↦ by simpa only [Pi.zero_apply, zero_div] using isBoundedUnder_const)
     (fun x hx ↦ by simpa using hL x hx) (fun _ hx ↦ hmax hx) rfl
 
