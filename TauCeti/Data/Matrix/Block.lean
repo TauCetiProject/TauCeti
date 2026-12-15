@@ -296,14 +296,14 @@ end ToBlocksMulVec
 
 section BlockDiagonal'MulVec
 
-variable {o α : Type*} {m : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (m k)]
-  [NonUnitalNonAssocSemiring α]
+variable {o α : Type*} {m n : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (m k)]
+  [∀ k, Fintype (n k)] [NonUnitalNonAssocSemiring α]
 
 /-- The pairing `u ⬝ᵥ (blockDiagonal' M *ᵥ v)` is the sum over the blocks `k` of the pairings of the
 restrictions of `u` and `v` to block `k` through `M k`. -/
-public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (m k) α)
-    (u v : (Σ k, m k) → α) :
-    u ⬝ᵥ (blockDiagonal' M *ᵥ v) = ∑ k, (fun i ↦ u ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun i ↦ v ⟨k, i⟩) := by
+public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (n k) α)
+    (u : (Σ k, m k) → α) (v : (Σ k, n k) → α) :
+    u ⬝ᵥ (blockDiagonal' M *ᵥ v) = ∑ k, (fun i ↦ u ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun j ↦ v ⟨k, j⟩) := by
   simp only [dotProduct, mulVec, Fintype.sum_sigma, blockDiagonal'_apply', Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
