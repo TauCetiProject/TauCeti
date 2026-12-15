@@ -58,6 +58,8 @@ so `T` is almost surely finite exactly when some `F_t` is constant with positive
 * `TauCeti.Probability.backwardMap_toNat_backwardCoalescenceTime_apply_eq`,
   `TauCeti.Probability.forwardMap_toNat_forwardCoalescenceTime_apply_eq`: if the coalescence time
   `T` is finite, then the composition of `T` maps is constant.
+* `TauCeti.Probability.eventually_backwardMap_eq_backwardMap_toNat_backwardCoalescenceTime`: if
+  the backward coalescence time `T` is finite, then `F_t y` is eventually `F_T x`.
 * `TauCeti.Probability.backwardCoalescenceTime_le_congr`,
   `TauCeti.Probability.forwardCoalescenceTime_le_congr`: the event `T ≤ t` depends only on the
   first `t` noise coordinates.
@@ -67,6 +69,9 @@ so `T` is almost surely finite exactly when some `F_t` is constant with positive
 * `TauCeti.Probability.measurable_backwardCoalescenceTime`,
   `TauCeti.Probability.measurable_forwardCoalescenceTime`: on a countable state space with
   measurable singletons, the coalescence times depend measurably on the noise.
+* `TauCeti.Probability.aemeasurable_backwardMap_toNat_backwardCoalescenceTime`: if the backward
+  coalescence time `T` is almost surely finite, then `F_T x` is almost everywhere measurable in
+  the noise.
 * `TauCeti.Probability.measure_lt_backwardCoalescenceTime_add_le`,
   `TauCeti.Probability.measureReal_lt_backwardCoalescenceTime_add_le`: the tail of the backward
   coalescence time is submultiplicative.
