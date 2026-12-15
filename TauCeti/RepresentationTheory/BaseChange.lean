@@ -586,13 +586,6 @@ theorem coe_equivLinearMapAsModule_baseChange (f : IntertwiningMap ρ σ) (A : T
   -- `f.toLinearMap.baseChange A` (`Representation.IntertwiningMap.toLinearMap_baseChange`).
   rfl
 
-/-- The function of the `A[G]`-linear map attached to a base-changed intertwining map
-is the function of the intertwining map itself. -/
-theorem coe_equivLinearMapAsModule_baseChange_fun (f : IntertwiningMap ρ σ) (A : Type*)
-    [CommSemiring A] [Algebra R A] :
-    ⇑(equivLinearMapAsModule _ _ (f.baseChange A)) = ⇑(f.baseChange A) :=
-  funext fun x ↦ equivLinearMapAsModule_apply _ x
-
 /-- **Base change preserves composition**: the base change of `g ∘ f` is the composite of the base
 changes `A ⊗ g ∘ A ⊗ f`. -/
 @[simp]
@@ -697,11 +690,13 @@ theorem baseChange_injective_of_exact {V₁ V₂ V₃ : Type*} [AddCommGroup V�
     (hφ : Function.Injective φ) (hφψ : Function.Exact φ ψ) (hψ : Function.Surjective ψ)
     (A : Type*) [CommRing A] [Algebra R A] :
     Function.Injective (φ.baseChange A) := by
-  have hφ' : Function.Injective φ.toLinearMap := hφ
-  have hψ' : Function.Surjective ψ.toLinearMap := hψ
-  have hφψ' : Function.Exact φ.toLinearMap ψ.toLinearMap := hφψ
-  rw [← coe_equivLinearMapAsModule_baseChange_fun φ A,
-    coe_equivLinearMapAsModule_baseChange]
+  have hφ' : Function.Injective φ.toLinearMap := by
+    rwa [Representation.IntertwiningMap.coe_toLinearMap]
+  have hψ' : Function.Surjective ψ.toLinearMap := by
+    rwa [Representation.IntertwiningMap.coe_toLinearMap]
+  have hφψ' : Function.Exact φ.toLinearMap ψ.toLinearMap := by
+    simpa only [Representation.IntertwiningMap.coe_toLinearMap] using hφψ
+  rw [← coe_equivLinearMapAsModule, coe_equivLinearMapAsModule_baseChange]
   exact LinearMap.lTensor_injective_of_exact_of_flat ψ.toLinearMap hψ' φ.toLinearMap hφ'
     hφψ' A
 
@@ -716,10 +711,11 @@ theorem baseChange_exact_of_exact {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [
     (hφψ : Function.Exact φ ψ) (hψ : Function.Surjective ψ)
     (A : Type*) [CommRing A] [Algebra R A] :
     Function.Exact (φ.baseChange A) (ψ.baseChange A) := by
-  have hψ' : Function.Surjective ψ.toLinearMap := hψ
-  have hφψ' : Function.Exact φ.toLinearMap ψ.toLinearMap := hφψ
-  rw [← coe_equivLinearMapAsModule_baseChange_fun φ A,
-    ← coe_equivLinearMapAsModule_baseChange_fun ψ A,
+  have hψ' : Function.Surjective ψ.toLinearMap := by
+    rwa [Representation.IntertwiningMap.coe_toLinearMap]
+  have hφψ' : Function.Exact φ.toLinearMap ψ.toLinearMap := by
+    simpa only [Representation.IntertwiningMap.coe_toLinearMap] using hφψ
+  rw [← coe_equivLinearMapAsModule, ← coe_equivLinearMapAsModule,
     coe_equivLinearMapAsModule_baseChange, coe_equivLinearMapAsModule_baseChange]
   exact lTensor_exact A hφψ' hψ'
 
@@ -733,9 +729,9 @@ theorem baseChange_surjective {V₂ V₃ : Type*} [AddCommGroup V₂] [Module R 
     (hψ : Function.Surjective ψ)
     (A : Type*) [CommSemiring A] [Algebra R A] :
     Function.Surjective (ψ.baseChange A) := by
-  have hψ' : Function.Surjective ψ.toLinearMap := hψ
-  rw [← coe_equivLinearMapAsModule_baseChange_fun ψ A,
-    coe_equivLinearMapAsModule_baseChange]
+  have hψ' : Function.Surjective ψ.toLinearMap := by
+    rwa [Representation.IntertwiningMap.coe_toLinearMap]
+  rw [← coe_equivLinearMapAsModule, coe_equivLinearMapAsModule_baseChange]
   exact LinearMap.lTensor_surjective A hψ'
 
 end Representation.IntertwiningMap

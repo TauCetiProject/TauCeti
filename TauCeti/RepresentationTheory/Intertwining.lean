@@ -186,6 +186,18 @@ theorem equivLinearMapAsModule_apply
     equivLinearMapAsModule ρ σ f x = (f (x : V) : W) :=
   (rfl)
 
+/-- **The function of the `k[G]`-linear map attached to an intertwining map.** The map
+`Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f` is `f` itself as a function
+on the underlying types. -/
+@[simp]
+theorem coe_equivLinearMapAsModule
+    {k G V W : Type*} [CommSemiring k] [Monoid G]
+    [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W}
+    (f : IntertwiningMap ρ σ) :
+    ⇑(equivLinearMapAsModule ρ σ f) = ⇑f :=
+  funext fun x ↦ equivLinearMapAsModule_apply f x
+
 section codRestrict
 
 variable {A G V W : Type*} [Semiring A] [Monoid G]

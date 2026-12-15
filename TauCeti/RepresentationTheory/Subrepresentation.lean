@@ -463,15 +463,115 @@ lemma map_mono (f : Representation.IntertwiningMap ρ σ) :
 
 end ComapMap
 
-/-- **Exactness of the lattice maps of a short exact sequence.** Given intertwining maps
-`f : ρ₁ → ρ₂` and `g : ρ₂ → ρ₃` with `f` injective and the pair `f, g` exact, and a
-subrepresentation `L₂` of `ρ₂`, the inclusion of the pullback `L₂.comap f` into `L₂` and the
-pushforward map from `L₂` to `L₂.map g` are intertwining maps, and they form an exact pair:
-the first is injective, the second is surjective, and the pair is exact.
+/-- **The first lattice map of a short exact sequence.** For an intertwining map
+`f : ρ₁ → ρ₂` and a subrepresentation `L₂` of `ρ₂`, this is the restriction of `f` to
+the pullback `L₂.comap f`, corestricted to `L₂`: it sends a vector of the pullback to
+`f` of its underlying vector, read in `L₂`.
 
 Ported from PaperLib's `fdRepShortExact_latticeMaps` in
 `PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
+def comapIntertwiningMap {A G : Type*} [Semiring A] [Monoid G]
+    {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
+    {ρ₁ : Representation A G V₁} {ρ₂ : Representation A G V₂}
+    (f : Representation.IntertwiningMap ρ₁ ρ₂) (L₂ : Subrepresentation ρ₂) :
+    Representation.IntertwiningMap (L₂.comap f).toRepresentation L₂.toRepresentation :=
+  (f.comp (L₂.comap f).subtype).codRestrict L₂ fun x ↦ x.property
+
+/-- **The second lattice map of a short exact sequence.** For an intertwining map
+`g : ρ₂ → ρ₃` and a subrepresentation `L₂` of `ρ₂`, this is the restriction of `g` to
+`L₂`, corestricted to the pushforward `L₂.map g`: it sends a vector of `L₂` to `g` of
+its underlying vector, read in the pushforward.
+
+Ported from PaperLib's `fdRepShortExact_latticeMaps` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
+def mapIntertwiningMap {A G : Type*} [Semiring A] [Monoid G]
+    {V₂ V₃ : Type*} [AddCommMonoid V₂] [Module A V₂] [AddCommMonoid V₃] [Module A V₃]
+    {ρ₂ : Representation A G V₂} {ρ₃ : Representation A G V₃}
+    (g : Representation.IntertwiningMap ρ₂ ρ₃) (L₂ : Subrepresentation ρ₂) :
+    Representation.IntertwiningMap L₂.toRepresentation (L₂.map g).toRepresentation :=
+  (g.comp L₂.subtype).codRestrict (L₂.map g) fun x ↦
+    Submodule.mem_map.mpr ⟨x.val, x.property, rfl⟩
+
+/-- The first lattice map of a short exact sequence sends a vector of the pullback to
+the image under `f` of its underlying vector. -/
+@[simp]
+theorem comapIntertwiningMap_apply_coe {A G : Type*} [Semiring A] [Monoid G]
+    {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
+    {ρ₁ : Representation A G V₁} {ρ₂ : Representation A G V₂}
+    (f : Representation.IntertwiningMap ρ₁ ρ₂) (L₂ : Subrepresentation ρ₂)
+    (x : (L₂.comap f).toSubmodule) :
+    ((comapIntertwiningMap f L₂ x : V₂)) = f x.val :=
+  Representation.IntertwiningMap.codRestrict_apply_coe _ _ _ _
+
+/-- The second lattice map of a short exact sequence sends a vector of `L₂` to the
+image under `g` of its underlying vector. -/
+@[simp]
+theorem mapIntertwiningMap_apply_coe {A G : Type*} [Semiring A] [Monoid G]
+    {V₂ V₃ : Type*} [AddCommMonoid V₂] [Module A V₂] [AddCommMonoid V₃] [Module A V₃]
+    {ρ₂ : Representation A G V₂} {ρ₃ : Representation A G V₃}
+    (g : Representation.IntertwiningMap ρ₂ ρ₃) (L₂ : Subrepresentation ρ₂)
+    (x : L₂.toSubmodule) :
+    ((mapIntertwiningMap g L₂ x : V₃)) = g x.val :=
+  Representation.IntertwiningMap.codRestrict_apply_coe _ _ _ _
+
+/-- **Exactness of the lattice maps of a short exact sequence.** Given intertwining maps
+`f : ρ₁ → ρ₂` and `g : ρ₂ → ρ₃` with `f` injective and the pair `f, g` exact, and a
+subrepresentation `L₂` of `ρ₂`, the first lattice map
+`Subrepresentation.comapIntertwiningMap f L₂` (the restriction of `f` to the pullback
+`L₂.comap f`) is injective, the second lattice map
+`Subrepresentation.mapIntertwiningMap g L₂` (the restriction of `g` to `L₂`,
+corestricted to the pushforward `L₂.map g`) is surjective, and the pair is exact.
+
+Ported from PaperLib's `fdRepShortExact_latticeMaps` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
+theorem intertwiningMap_comap_map_exact {A G : Type*} [Semiring A] [Monoid G]
+    {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
+    [AddCommMonoid V₃] [Module A V₃]
+    {ρ₁ : Representation A G V₁} {ρ₂ : Representation A G V₂} {ρ₃ : Representation A G V₃}
+    (f : Representation.IntertwiningMap ρ₁ ρ₂) (g : Representation.IntertwiningMap ρ₂ ρ₃)
+    (hf_inj : Function.Injective f) (hfg_ex : Function.Exact f g)
+    (L₂ : Subrepresentation ρ₂) :
+    Function.Injective (comapIntertwiningMap f L₂) ∧
+      Function.Exact (comapIntertwiningMap f L₂) (mapIntertwiningMap g L₂) ∧
+      Function.Surjective (mapIntertwiningMap g L₂) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro a b hab
+    rw [Subtype.ext_iff] at hab ⊢
+    simp only [comapIntertwiningMap_apply_coe] at hab
+    exact hf_inj hab
+  · intro x
+    constructor
+    · intro hx
+      have hg0 : g x.val = 0 := by
+        have h := congrArg Subtype.val hx
+        simp only [mapIntertwiningMap_apply_coe] at h
+        exact h
+      obtain ⟨v₁, hv₁⟩ := (hfg_ex x.val).mp hg0
+      have hv₁_mem : v₁ ∈ (L₂.comap f).toSubmodule :=
+        Submodule.mem_comap.mpr (by
+          rw [Representation.IntertwiningMap.toLinearMap_apply, hv₁]; exact x.property)
+      refine ⟨⟨v₁, hv₁_mem⟩, ?_⟩
+      rw [Subtype.ext_iff]
+      simp only [comapIntertwiningMap_apply_coe]
+      exact hv₁
+    · rintro ⟨y, rfl⟩
+      rw [Subtype.ext_iff]
+      simp only [mapIntertwiningMap_apply_coe, comapIntertwiningMap_apply_coe]
+      exact hfg_ex.apply_apply_eq_zero y.val
+  · rintro ⟨_, ⟨y, hy, rfl⟩⟩
+    refine ⟨⟨y, hy⟩, ?_⟩
+    rw [Subtype.ext_iff]
+    simp only [mapIntertwiningMap_apply_coe,
+      Representation.IntertwiningMap.toLinearMap_apply]
+
+/-- **Exactness of the lattice maps of a short exact sequence, existential form.**
+The two canonical lattice maps of `Subrepresentation.intertwiningMap_comap_map_exact`
+exist and form an exact pair: the first is injective and the second is surjective.
+This is the existential packaging of that theorem, kept for consumers that do not
+need to know which maps witness it. -/
 theorem exists_intertwiningMap_comap_map_exact {A G : Type*} [Semiring A] [Monoid G]
     {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
     [AddCommMonoid V₃] [Module A V₃]
@@ -481,48 +581,9 @@ theorem exists_intertwiningMap_comap_map_exact {A G : Type*} [Semiring A] [Monoi
     (L₂ : Subrepresentation ρ₂) :
     ∃ (φ : Representation.IntertwiningMap (L₂.comap f).toRepresentation L₂.toRepresentation)
       (ψ : Representation.IntertwiningMap L₂.toRepresentation (L₂.map g).toRepresentation),
-      Function.Injective φ ∧ Function.Exact φ ψ ∧ Function.Surjective ψ := by
-  let L₁ := L₂.comap f
-  let L₃ := L₂.map g
-  have hφ_mem : ∀ x, (f.comp L₁.subtype) x ∈ L₂.toSubmodule :=
-    fun x ↦ x.property
-  have hψ_mem : ∀ c, (g.comp L₂.subtype) c ∈ L₃.toSubmodule :=
-    fun x ↦ Submodule.mem_map.mpr ⟨x.val, x.property, rfl⟩
-  refine ⟨(f.comp L₁.subtype).codRestrict L₂ hφ_mem,
-    (g.comp L₂.subtype).codRestrict L₃ hψ_mem, ?_, ?_, ?_⟩
-  · intro a b hab
-    rw [Subtype.ext_iff] at hab ⊢
-    simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
-      Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype] at hab
-    exact hf_inj hab
-  · intro x
-    constructor
-    · intro hx
-      have hg0 : g x.val = 0 := by
-        have h := congrArg Subtype.val hx
-        simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
-          Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype] at h
-        exact h
-      obtain ⟨v₁, hv₁⟩ := (hfg_ex x.val).mp hg0
-      have hv₁_mem : v₁ ∈ L₁.toSubmodule :=
-        Submodule.mem_comap.mpr (by
-          rw [Representation.IntertwiningMap.toLinearMap_apply, hv₁]; exact x.property)
-      refine ⟨⟨v₁, hv₁_mem⟩, ?_⟩
-      rw [Subtype.ext_iff]
-      simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
-        Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
-      exact hv₁
-    · rintro ⟨y, rfl⟩
-      rw [Subtype.ext_iff]
-      simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
-        Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
-      exact hfg_ex.apply_apply_eq_zero y.val
-  · rintro ⟨_, ⟨y, hy, rfl⟩⟩
-    refine ⟨⟨y, hy⟩, ?_⟩
-    rw [Subtype.ext_iff]
-    simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
-      Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype,
-      Representation.IntertwiningMap.toLinearMap_apply]
+      Function.Injective φ ∧ Function.Exact φ ψ ∧ Function.Surjective ψ :=
+  ⟨comapIntertwiningMap f L₂, mapIntertwiningMap g L₂,
+    intertwiningMap_comap_map_exact f g hf_inj hfg_ex L₂⟩
 
 /-- Restricting linear forms to a subrepresentation intertwines the dual representation with the
 dual of the subrepresentation: it is the transpose of the inclusion. -/

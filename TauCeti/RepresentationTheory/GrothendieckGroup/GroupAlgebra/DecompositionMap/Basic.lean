@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Univer
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.StableLattice
 public import TauCeti.RepresentationTheory.FDRep.Prod
 public import TauCeti.RepresentationTheory.Subrepresentation
-public import Mathlib.RepresentationTheory.FinGroupCharZero
 
 /-!
 # The decomposition map
@@ -134,7 +133,11 @@ it, at a general residue ring.** Let `k` be a commutative `O`-algebra whose stru
 `O → k` is surjective with kernel the maximal ideal of `O` (for instance the residue field
 of `O`). For a finite-dimensional representation `V` of `G` over `K` and any finitely
 generated torsion-free `O`-representation `ρL` whose scalar extension to `K` is equivalent
-to `V.ρ`, the reduction class of `V` at `k` is the class of the reduction of `ρL`. -/
+to `V.ρ`, the reduction class of `V` at `k` is the class of the reduction of `ρL`.
+
+Ported from PaperLib's `fdRepReductionObj_eq_of_equiv` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
 theorem _root_.FDRep.reductionK0_eq_of_equiv
     (hπ_surj : Function.Surjective (algebraMap O k))
     (hπ_ker : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O)
@@ -179,8 +182,10 @@ theorem _root_.FDRep.reductionK0_eq_of_iso {V W : FDRep K G} (e : V ≅ W) :
 
 /-! ### Additivity of the reduction class along short exact sequences
 
-The three lemmas in this section are the lattice-pullback apparatus for additivity of
-`FDRep.reductionK0` at a general residue ring `k`, ported from PaperLib:
+The four declarations in this section — the three lattice-pullback lemmas and the
+additivity theorem `FDRep.reductionK0_X₂_eq_add_of_shortExact` — are the
+lattice-pullback apparatus for additivity of `FDRep.reductionK0` at a general residue
+ring `k`, ported from PaperLib:
 `PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
 licensed under the Apache License 2.0. -/
@@ -389,7 +394,11 @@ omit [CharZero K] in
 /-- **The reduction class at `k` is additive along short exact sequences** of
 finite-dimensional representations over `K`: if the structure map `O → k` is surjective
 with kernel the maximal ideal of `O`, the reduction class of the middle term of a short
-exact sequence is the sum of the reduction classes of the outer terms. -/
+exact sequence is the sum of the reduction classes of the outer terms.
+
+Ported from PaperLib's `fdRepReductionObj_shortExact` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
 theorem _root_.FDRep.reductionK0_X₂_eq_add_of_shortExact
     (hπ_surj : Function.Surjective (algebraMap O k))
     (hπ_ker : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O)
