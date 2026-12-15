@@ -42,6 +42,9 @@ for a nonzero `T`: a linear map that is zero on `S_p` and not on `S₂` has `‖
   every map has `‖·‖_p = 0` (`TauCeti.schattenMapNorm_of_subsingleton`).
 * At `p = 2` the `S_p` norm of a bounded operator on `S₂` is its operator norm
   (`TauCeti.schattenMapNorm_two`).
+* For `T` bounded on `S₂` the supremum may be taken over finite-rank operators only
+  (`TauCeti.schattenMapNorm_eq_iSup_finiteRange`). Boundedness matters: a
+  discontinuous linear map on `S₂` can vanish on every finite-rank operator and have `‖T‖_p ≠ 0`.
 
 The completely bounded norm `‖T‖_{cb,p}` is the supremum of this norm over the amplifications
 `T^{(m)} : S₂(E^m, F^m) → S₂(E'^m, F'^m)`, `[A_{ij}] ↦ [T A_{ij}]`.
@@ -243,6 +246,41 @@ theorem eq_zero_of_schattenMapNorm_eq_zero
     (schattenGauge_lt_top_of_rank_le p hk).ne
   rw [hT, zero_mul, nonpos_iff_eq_zero, schattenGauge_eq_zero_iff] at h
   exact OperatorGauge.Carrier.toContinuousLinearMap_injective h
+
+/-- **Bounding the norm on finite-rank operators.** If `T` is bounded on `S₂` and `‖T A‖_p ≤ c` for
+every finite-rank `A` with `‖A‖_p ≤ 1`, then `‖T‖_p ≤ c`. -/
+theorem schattenMapNorm_le_of_finiteRange
+    {T : SchattenClass 𝕜 2 E F →L[𝕜] SchattenClass 𝕜 2 E' F'} {c : ℝ≥0∞}
+    (h : ∀ A : ContinuousLinearMap.finiteRange 𝕜 E F, schattenGauge p A.val ≤ 1 →
+      schattenGauge p (T (finiteRankToSchatten 2 A)).toContinuousLinearMap ≤ c) :
+    schattenMapNorm p (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') ≤ c := by
+  refine schattenMapNorm_le fun A hA ↦ ?_
+  -- `{B | ‖T B‖_p ≤ c}` is closed in `S₂`, since the gauge is lower semicontinuous
+  have hcont : Continuous fun B ↦ (T B).toContinuousLinearMap :=
+    ((OperatorGauge.Carrier.toContinuousLinearMapL _).comp T).continuous.congr fun B ↦ by simp
+  have hclosed : IsClosed {B : SchattenClass 𝕜 2 E F |
+      schattenGauge p (T B).toContinuousLinearMap ≤ c} :=
+    ((lowerSemicontinuous_schattenGauge p).isClosed_preimage c).preimage hcont
+  -- and it contains finite-rank operators arbitrarily close to `A`
+  refine hclosed.closure_subset (EMetric.mem_closure_iff.2 fun ε hε ↦ ?_)
+  obtain ⟨Y, k, hYk, hY, hYle⟩ := exists_rank_le_schattenGauge_sub_lt 2
+    (by simpa using A.gauge_lt_top) hε
+  let B : ContinuousLinearMap.finiteRange 𝕜 E F :=
+    ⟨Y, (mem_finiteRange_iff_exists_rank_le ..).2 ⟨k, hYk⟩⟩
+  refine ⟨finiteRankToSchatten 2 B, h B ((hYle p).trans hA), ?_⟩
+  rw [eDist_eq_eNorm_sub, SchattenClass.enorm_eq_schattenGauge]
+  simpa [B] using hY
+
+/-- **The `S_p` norm is a supremum over finite-rank operators.** If `T` is bounded on `S₂`, then
+`‖T‖_p = sup { ‖T A‖_p : A of finite rank, ‖A‖_p ≤ 1 }`. -/
+theorem schattenMapNorm_eq_iSup_finiteRange
+    (T : SchattenClass 𝕜 2 E F →L[𝕜] SchattenClass 𝕜 2 E' F') :
+    schattenMapNorm p (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') =
+      ⨆ (A : ContinuousLinearMap.finiteRange 𝕜 E F) (_ : schattenGauge p A.val ≤ 1),
+        schattenGauge p (T (finiteRankToSchatten 2 A)).toContinuousLinearMap :=
+  le_antisymm (schattenMapNorm_le_of_finiteRange fun A hA ↦ le_iSup₂_of_le A hA le_rfl)
+    (iSup₂_le fun A hA ↦ schattenGauge_apply_le_schattenMapNorm
+      (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') (by simpa using hA))
 
 /-- **Composition with a bounded map.** If `S` is bounded on `S₂`, then `‖S ∘ T‖_p ≤ ‖S‖_p ‖T‖_p`
 in `[0, ∞]` with no exception. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Elementary
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.MapNorm
 
 /-!
@@ -30,6 +30,12 @@ unchanged when `M` is changed on a null set.
   (`TauCeti.schurMultiplierNorm_mul_le`), because `S_M` is bounded on `S₂`.
 * At `p = 2` the norm is the essential supremum of the symbol: `‖S_M‖₂ = ‖M‖_∞`
   (`TauCeti.schurMultiplierNorm_two`).
+* The norm is also the supremum of `‖S_M(A)‖_p` over finite-rank `A` with `‖A‖_p ≤ 1`
+  (`TauCeti.schurMultiplierNorm_eq_iSup_finiteRange`), and, through kernels, the supremum of
+  `‖T_{M k}‖_p` over `k ∈ L²(μ ⊗ ν)` with `‖T_k‖_p ≤ 1`
+  (`TauCeti.schurMultiplierNorm_eq_iSup_integralOperatorL2`).
+* An elementary symbol `(x, y) ↦ f x * g y` has `‖S_{f ⊗ g}‖_p ≤ ‖f‖_∞ ‖g‖_∞` for every `p`
+  (`TauCeti.schurMultiplierNorm_prodMul_le`), since `S_{f ⊗ g}(A) = D_f A D_g`.
 * When `L²(μ) ≠ 0` and `L²(ν) ≠ 0`, the constant symbol `c` has `‖S_c‖_p = |c|` for every
   `p` (`TauCeti.schurMultiplierNorm_smul_one`); in particular `‖S_1‖_p = 1`
   (`TauCeti.schurMultiplierNorm_one`). On the zero space every norm is `0`
@@ -46,7 +52,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory MeasureTheory.Lp
 open scoped ENNReal
 
 namespace TauCeti
@@ -124,6 +130,50 @@ theorem schurMultiplierNorm_mul_le (M N : Lp 𝕜 ∞ (μ.prod ν)) :
 theorem schurMultiplierNorm_two (M : Lp 𝕜 ∞ (μ.prod ν)) : schurMultiplierNorm 2 M = ‖M‖ₑ := by
   rw [schurMultiplierNorm_def, schattenMapNorm_two, ← ofReal_norm, norm_schurMultiplierOperator,
     ofReal_norm]
+
+/-- **Bounding the norm on finite-rank operators.** If `‖S_M(A)‖_p ≤ c` for every finite-rank `A`
+with `‖A‖_p ≤ 1`, then `‖S_M‖_p ≤ c`. -/
+theorem schurMultiplierNorm_le_of_finiteRange {M : Lp 𝕜 ∞ (μ.prod ν)} {c : ℝ≥0∞}
+    (h : ∀ A : ContinuousLinearMap.finiteRange 𝕜 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ),
+      schattenGauge p A.val ≤ 1 → schattenGauge p
+        (schurMultiplierOperator M (finiteRankToSchatten 2 A)).toContinuousLinearMap ≤ c) :
+    schurMultiplierNorm p M ≤ c :=
+  schattenMapNorm_le_of_finiteRange h
+
+/-- **The norm through finite-rank operators.**
+`‖S_M‖_p = sup { ‖S_M(A)‖_p : A of finite rank, ‖A‖_p ≤ 1 }`. -/
+theorem schurMultiplierNorm_eq_iSup_finiteRange (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierNorm p M =
+      ⨆ (A : ContinuousLinearMap.finiteRange 𝕜 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ))
+        (_ : schattenGauge p A.val ≤ 1), schattenGauge p
+          (schurMultiplierOperator M (finiteRankToSchatten 2 A)).toContinuousLinearMap :=
+  schattenMapNorm_eq_iSup_finiteRange _
+
+/-- **The norm through kernels.** `‖S_M‖_p` is the supremum of `‖T_{M k}‖_p` over square-integrable
+kernels `k` whose integral operator has `‖T_k‖_p ≤ 1`. -/
+theorem schurMultiplierNorm_eq_iSup_integralOperatorL2 (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierNorm p M =
+      ⨆ (k : Lp 𝕜 2 (μ.prod ν)) (_ : schattenGauge p (integralOperatorL2 μ ν k) ≤ 1),
+        schattenGauge p (integralOperatorL2 μ ν (multiplicationOperator M k)) := by
+  refine le_antisymm (schurMultiplierNorm_le fun A hA ↦ ?_) (iSup₂_le fun k hk ↦ ?_)
+  · rw [SchattenClass.toContinuousLinearMap_schurMultiplierOperator]
+    exact le_iSup₂_of_le (SchattenClass.kernel A) (by simpa using hA) le_rfl
+  · have h := schattenGauge_apply_le_schattenMapNorm (p := p)
+      (schurMultiplierOperator M).toLinearMap (A := kernelUnitary 𝕜 μ ν k) (by simpa using hk)
+    simpa [SchattenClass.toContinuousLinearMap_schurMultiplierOperator,
+      schurMultiplierNorm_def] using h
+
+/-- **Elementary symbols.** For `f ∈ L^∞(μ)` and `g ∈ L^∞(ν)`, the Schur multiplier with symbol
+`(x, y) ↦ f x * g y` has `‖S_{f ⊗ g}‖_p ≤ ‖f‖_∞ ‖g‖_∞` for every `p`. -/
+theorem schurMultiplierNorm_prodMul_le (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν) :
+    schurMultiplierNorm p (prodMul f g) ≤ ‖f‖ₑ * ‖g‖ₑ := by
+  have h : (schurMultiplierOperator (prodMul f g) :
+      SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) =
+        SchattenClass.compCompₗ (multiplicationOperator f) (multiplicationOperator g) :=
+    LinearMap.ext fun A ↦ OperatorGauge.Carrier.ext (by simp)
+  rw [schurMultiplierNorm_def, h]
+  refine (schattenMapNorm_compCompₗ_le _ _).trans_eq ?_
+  simp_rw [← ofReal_norm, norm_multiplicationOperator]
 
 /-- On the zero space every Schur multiplier has `‖S_M‖_p = 0`. -/
 theorem schurMultiplierNorm_of_subsingleton
