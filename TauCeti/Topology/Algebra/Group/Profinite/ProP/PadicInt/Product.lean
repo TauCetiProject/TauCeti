@@ -305,7 +305,7 @@ theorem mem_padicIntPiCongruenceSubgroup_iff {s : Finset ι}
   simp [PadicInt.toZModPow_eq_zero_iff_dvd]
 
 /-- A uniform level is contained in every congruence subgroup with the same `n`. -/
-theorem padicIntPiPowSubgroup_le_congruenceSubgroup (s : Finset ι) :
+theorem padicIntPiPowSubgroup_le_padicIntPiCongruenceSubgroup (s : Finset ι) :
     padicIntPiPowSubgroup p ι n ≤ (padicIntPiCongruenceSubgroup p ι n s).toSubgroup := by
   intro x hx
   exact OpenSubgroup.mem_toSubgroup.mpr <|
@@ -366,7 +366,7 @@ theorem exists_padicIntPiPowSubgroup_le_ker {Q : Type*} [Monoid Q] [TopologicalS
     [DiscreteTopology Q] (f : Multiplicative (ι → ℤ_[p]) →ₜ* Q) :
     ∃ n : ℕ, padicIntPiPowSubgroup p ι n ≤ f.toMonoidHom.ker := by
   obtain ⟨s, n, hn⟩ := exists_padicIntPiCongruenceSubgroup_le_ker p ι f
-  exact ⟨n, (padicIntPiPowSubgroup_le_congruenceSubgroup p ι n s).trans hn⟩
+  exact ⟨n, (padicIntPiPowSubgroup_le_padicIntPiCongruenceSubgroup p ι n s).trans hn⟩
 
 omit n in
 /-- A continuous homomorphism to a discrete monoid factors continuously through the quotient by
