@@ -34,6 +34,8 @@ upper bound `L* log D < H(X) + log D`.
 
 ## Main statements
 
+* `TauCeti.exists_isPrefixCode_expectedLength_eq_minExpectedLength`: over an alphabet with at
+  least two letters, some prefix code has expected length `L*`.
 * `TauCeti.IsPrefixCode.labelEntropy_le_log_mul_expectedLength`: each prefix code `c` satisfies
   `H(X) ≤ log D * expectedLength μ X c`.
 * `TauCeti.labelEntropy_le_log_card_mul_minExpectedLength`: `H(X) ≤ log D * L*`.
@@ -114,6 +116,45 @@ theorem exists_isPrefixCode (ι α : Type*) [Finite ι] [Fintype α] (hα : 2 �
       _ ≤ (Fintype.card α : ℝ) ^ Fintype.card ι := pow_le_pow_left₀ (by norm_num) hD _
   obtain ⟨c, hc, -⟩ := exists_isPrefixCode_length_eq (α := α) (fun _ : ι ↦ Fintype.card ι) hK
   exact ⟨c, hc⟩
+
+/-- **The optimal expected length is attained.** Over an alphabet with at least two letters,
+some prefix code `c` has `expectedLength μ X c = minExpectedLength μ X α`. -/
+theorem exists_isPrefixCode_expectedLength_eq_minExpectedLength [Fintype α] (μ : Measure Ω)
+    (X : Ω → ι) (hα : 2 ≤ Fintype.card α) :
+    ∃ c : ι → List α, IsPrefixCode c ∧ expectedLength μ X c = minExpectedLength μ X α := by
+  classical
+  obtain ⟨c₀, hc₀⟩ := exists_isPrefixCode ι α hα
+  set S := {L | ∃ c : ι → List α, IsPrefixCode c ∧ expectedLength μ X c = L} with hS
+  set T := S ∩ Set.Iic (expectedLength μ X c₀)
+  -- Only finitely many expected lengths are at most that of `c₀`.
+  have hTfin : T.Finite := by
+    refine ((Set.Finite.pi fun a ↦ Set.finite_Iic
+      ⌊expectedLength μ X c₀ / μ.real (X ⁻¹' {a})⌋₊).image
+      fun n : ι → ℕ ↦ ∑ a, μ.real (X ⁻¹' {a}) * n a).subset ?_
+    rintro _ ⟨⟨c, -, rfl⟩, hle⟩
+    refine ⟨fun a ↦ if μ.real (X ⁻¹' {a}) = 0 then 0 else (c a).length, fun a _ ↦ ?_, ?_⟩
+    · by_cases ha : μ.real (X ⁻¹' {a}) = 0
+      · simp [ha]
+      simp only [ha, ite_false, Set.mem_Iic]
+      refine Nat.le_floor ((le_div_iff₀ (measureReal_nonneg.lt_of_ne' ha)).2 ?_)
+      refine le_trans ?_ (Set.mem_Iic.1 hle)
+      rw [mul_comm, expectedLength_def]
+      exact single_le_sum (f := fun b ↦ μ.real (X ⁻¹' {b}) * (c b).length)
+        (fun b _ ↦ mul_nonneg measureReal_nonneg (Nat.cast_nonneg _)) (mem_univ a)
+    · rw [expectedLength_def]
+      refine sum_congr rfl fun a _ ↦ ?_
+      by_cases ha : μ.real (X ⁻¹' {a}) = 0 <;> simp [ha]
+  obtain ⟨⟨c, hc, hcT⟩, hcle⟩ : sInf T ∈ T :=
+    Set.Nonempty.csInf_mem ⟨_, ⟨c₀, hc₀, rfl⟩, le_rfl⟩ hTfin
+  refine ⟨c, hc, ?_⟩
+  have hleast : IsLeast S (expectedLength μ X c) := by
+    refine ⟨⟨c, hc, rfl⟩, ?_⟩
+    rintro _ ⟨c', hc', rfl⟩
+    rw [hcT]
+    by_cases h' : expectedLength μ X c' ≤ expectedLength μ X c₀
+    · exact csInf_le hTfin.bddBelow ⟨⟨c', hc', rfl⟩, h'⟩
+    · exact (Set.mem_Iic.1 hcle).trans (not_le.1 h').le
+  rw [minExpectedLength_def, ← hS, hleast.csInf_eq]
 
 /-- The length `⌊-log p / log D⌋₊ + 1` has Kraft weight `(1 / D) ^ (⌊-log p / log D⌋₊ + 1) < p`. -/
 private theorem one_div_pow_floor_add_one_lt {p D : ℝ} (hp : 0 < p) (hD : 1 < D) :
