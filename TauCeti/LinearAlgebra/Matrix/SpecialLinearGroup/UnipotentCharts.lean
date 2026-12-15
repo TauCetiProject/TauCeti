@@ -23,13 +23,13 @@ On the overlap the sections differ by `n(-a⁻¹c⁻¹)` and the fiber coordinat
 The formulas commute with changes of rings and intertwine right upper-unipotent translation
 with addition in the fiber coordinate. These are the algebra-valued chart formulas for the
 first-column additive torsor. This file does not construct the scheme chart isomorphisms.
+Over a general ring a unimodular pair need not have either coordinate a unit, so these two
+charts are used locally on the base rather than as a cover of its set of ring-valued points.
 
 Written in root-subgroup coordinates, the upper-left chart is the big cell `U⁻TU⁺` of `SL₂`:
 an element `g` with `g₀₀ = a` a unit is `x₁₀(g₁₀a⁻¹) h(a) x₀₁(a⁻¹g₀₁)`, where `x₁₀` and `x₀₁`
 are the lower and upper transvections and `h(a) = diag(a, a⁻¹)`, and these three coordinates are
 unique.
-Over a general ring a unimodular pair need not have either coordinate a unit, so these two
-charts are used locally on the base rather than as a cover of its set of ring-valued points.
 
 ## References
 
