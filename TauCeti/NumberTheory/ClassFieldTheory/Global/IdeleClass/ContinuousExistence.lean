@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.UnitFiltration
 
 /-!
@@ -25,11 +24,8 @@ totally complex.
 
 ## Proof
 
-1. **Open-subgroup basis at `1` in `𝔸_{K,f}^×`**: the everywhere-integral units `Ô^×` form an open
-   subgroup carrying the product topology (`isEmbedding_coe_sIntegralUnits`), and each local unit
-   group `K_v^×` has the unit filtration as a neighbourhood basis of `1`
-   (`hasBasis_nhds_one_unitFiltration`), so every neighbourhood of `1` in `𝔸_{K,f}^×` contains a
-   finite intersection of open subgroups `unitFiltrationBox K v n`.
+1. **Open-subgroup basis at `1` in `𝔸_{K,f}^×`**: every neighbourhood of `1` in `𝔸_{K,f}^×` contains
+   an open subgroup (`IsDedekindDomain.FiniteAdeleRing.exists_isOpen_subgroup_subset_nhds_one`).
 2. **Kernel containment** (`ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding`): for any open
    subgroup `U` of `𝔸_{K,f}^×`, applying `exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker` to the
    quotient by `K^× · U` places `ker Art_K` inside `K^× · U`. Varying `U` over the open-subgroup
@@ -57,10 +53,10 @@ totally complex.
 
 Follows `New.exists_comp_artinMap` in `src/Lib/ClassField/Global/ExistenceTheorem.lean` of
 `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC), advancing `ShortGRH/IdelicReciprocityCountsAndCyclotomicClassGroups/README.md`
-§2.3 (c), generalized to arbitrary number fields `K` (dropping the totally-complex assumption) and
-to arbitrary `[Group C] [TopologicalSpace C] [T1Space C]` (dropping `[IsTopologicalGroup C]`),
-proved directly on Tau Ceti's global class formation and open-kernel existence theorem.
+Anthropic, PBC), generalized to arbitrary number fields `K` (dropping the totally-complex
+assumption) and to arbitrary `[Group C] [TopologicalSpace C] [T1Space C]` (dropping
+`[IsTopologicalGroup C]`), proved directly on Tau Ceti's global class formation and open-kernel
+existence theorem.
 
 ## References
 
@@ -77,48 +73,6 @@ open scoped RestrictedProduct
 namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [NumberField K]
-
-/-- Every neighbourhood of `1` in the finite ideles of a number field contains an open subgroup. -/
-private theorem exists_isOpen_subgroup_subset_nhds_one
-    {W : Set (FiniteAdeleRing (𝓞 K) K)ˣ} (hW : W ∈ 𝓝 (1 : (FiniteAdeleRing (𝓞 K) K)ˣ)) :
-    ∃ U : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ,
-      IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ) ∧ (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ) ⊆ W := by
-  classical
-  let e := isEmbedding_coe_sIntegralUnits (R := 𝓞 K) (K := K) Set.finite_empty
-  have hW_sub : ((↑) : sIntegralUnits (𝓞 K) K ∅ → (FiniteAdeleRing (𝓞 K) K)ˣ) ⁻¹' W ∈
-      𝓝 (1 : sIntegralUnits (𝓞 K) K ∅) :=
-    continuous_subtypeVal.continuousAt.preimage_mem_nhds hW
-  rw [e.isInducing.nhds_eq_comap, Filter.mem_comap] at hW_sub
-  obtain ⟨t, ht, hts⟩ := hW_sub
-  have he1 : ⇑(unitsContinuousMulEquiv (𝓞 K) K (1 : sIntegralUnits (𝓞 K) K ∅)) = 1 := by
-    ext v
-    simp only [OneMemClass.coe_one, map_one, RestrictedProduct.one_apply, Pi.one_apply]
-  rw [he1, nhds_pi, Filter.mem_pi] at ht
-  obtain ⟨I, hI, s, hs, hst⟩ := ht
-  have hU_local (v : HeightOneSpectrum (𝓞 K)) :
-      ∃ n : ℕ, (unitFiltration (v.adicCompletion K) n : Set (v.adicCompletion K)ˣ) ⊆ s v := by
-    obtain ⟨n, -, hn⟩ := (hasBasis_nhds_one_unitFiltration (K := v.adicCompletion K)).mem_iff.mp
-      (hs v)
-    exact ⟨n, hn⟩
-  choose n hn using hU_local
-  refine ⟨integralUnits (𝓞 K) K ⊓ ⨅ v ∈ hI.toFinset, unitFiltrationBox K v (n v), ?_, ?_⟩
-  · have hfin : IsOpen ((⨅ v ∈ hI.toFinset, unitFiltrationBox K v (n v) :
-        Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ) : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
-      simp only [Subgroup.coe_iInf]
-      exact isOpen_biInter_finset fun v _ ↦ isOpen_unitFiltrationBox v (n v)
-    exact (TauCeti.isOpen_integralUnits (𝓞 K) K).inter hfin
-  · intro x hx
-    have hx_int : x ∈ sIntegralUnits (𝓞 K) K ∅ := by
-      rw [sIntegralUnits_empty]
-      exact hx.1
-    exact hts (a := ⟨x, hx_int⟩) (hst fun v hv ↦ by
-      have hxv : x ∈ unitFiltrationBox K v (n v) := by
-        have hmem : x ∈ ⨅ w ∈ hI.toFinset, unitFiltrationBox K w (n w) := hx.2
-        rw [Subgroup.mem_iInf] at hmem
-        have hmem' := hmem v
-        rw [Subgroup.mem_iInf] at hmem'
-        exact hmem' (hI.mem_toFinset.mpr hv)
-      exact hn v (mem_unitFiltrationBox_iff.mp hxv).1)
 
 /-- **Kernel of the finite-idele Artin map.** Every finite idele killed by `finiteIdeleArtinMap K`
 lies in the closure of the principal finite ideles `K^×`. -/
@@ -138,17 +92,16 @@ theorem ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding :
   set H : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ := P ⊔ U
   have hH_open : IsOpen (H : Set (FiniteAdeleRing (𝓞 K) K)ˣ) :=
     Subgroup.isOpen_mono le_sup_right hU_open
-  let q := QuotientGroup.mk' H
+  set q := QuotientGroup.mk' H with hq_def
   have hq_ker : IsOpen (q.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
-    rw [QuotientGroup.ker_mk']
+    rw [hq_def, QuotientGroup.ker_mk']
     exact hH_open
   have hq_triv (x : Kˣ) : q (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1 :=
     (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_sup_left ⟨x, rfl⟩)
   obtain ⟨μ, -, hμ⟩ := exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker q hq_triv hq_ker
   have haH : a ∈ H := by
-    rw [← QuotientGroup.eq_one_iff]
-    change q a = 1
-    rw [← hμ, MonoidHom.comp_apply, SetLike.mem_coe.mp ha, map_one]
+    rw [← QuotientGroup.ker_mk' H, ← hq_def, MonoidHom.mem_ker, ← hμ, MonoidHom.comp_apply,
+      SetLike.mem_coe.mp ha, map_one]
   obtain ⟨p, hp, u, hu, hpu⟩ := Subgroup.mem_sup.mp haH
   refine ⟨p, ?_, hp⟩
   have hpu_inv : p = a * u⁻¹ := eq_mul_inv_of_mul_eq hpu
@@ -237,7 +190,8 @@ theorem existsUnique_continuous_comp_finiteIdeleArtinMap_eq
     obtain ⟨a, -, ha⟩ := hS_surj (Set.mem_univ g)
     exact ⟨a, ha⟩
   have hker_closed : IsClosed (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
-    change IsClosed (θ ⁻¹' {1})
+    rw [show (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) = θ ⁻¹' {1} from
+      Set.ext fun _ ↦ MonoidHom.mem_ker]
     exact isClosed_singleton.preimage hθ_cont
   have hker : (finiteIdeleArtinMap K).ker ≤ θ.ker := by
     intro a ha
