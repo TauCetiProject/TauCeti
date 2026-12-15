@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.UnitaryAntiunitar
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.Topology.Algebra.Module.Span
 
 /-!

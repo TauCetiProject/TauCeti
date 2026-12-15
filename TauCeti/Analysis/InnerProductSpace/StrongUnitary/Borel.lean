@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Basic
 public import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
 # Borel structure and matrix-coefficient measurability on `StrongUnitary`
