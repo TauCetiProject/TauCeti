@@ -417,7 +417,7 @@ theorem quotientBot_mk (x : G) : quotientBot (x : G ⧸ (⊥ : Subgroup G)) = x 
 is bijective (in fact equal to `id`). -/
 @[to_additive /-- Choosing a coset representative via `Quotient.out` and projecting back by
 `QuotientAddGroup.mk` is bijective (in fact equal to `id`). -/]
-theorem mk_comp_out_bijective (H : Subgroup G) :
+theorem mk_comp_out_bijective {H : Subgroup G} :
     Function.Bijective (mk (s := H) ∘ (Quotient.out : G ⧸ H → G)) := by
   have hcomp : mk (s := H) ∘ (Quotient.out : G ⧸ H → G) = id := funext QuotientGroup.out_eq'
   rw [hcomp]

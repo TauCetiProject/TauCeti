@@ -121,6 +121,6 @@ cosets of `H` sum to the index of `H` if `ψ` is trivial, and to `0` otherwise. 
 theorem sum_quotient_out_eq_ite {R : Type*} [CommSemiring R] [IsDomain R] (ψ : AddChar A R)
     (H : AddSubgroup A) [H.Normal] [Fintype (A ⧸ H)] (hψ : ∀ h ∈ H, ψ h = 1) [Decidable (ψ = 0)] :
     ∑ q : A ⧸ H, ψ q.out = if ψ = 0 then (Fintype.card (A ⧸ H) : R) else 0 :=
-  sum_eq_ite_of_bijective_quotient ψ H hψ (QuotientAddGroup.mk_comp_out_bijective H)
+  sum_eq_ite_of_bijective_quotient ψ H hψ QuotientAddGroup.mk_comp_out_bijective
 
 end AddChar
