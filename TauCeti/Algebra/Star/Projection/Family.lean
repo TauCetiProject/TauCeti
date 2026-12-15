@@ -21,7 +21,8 @@ idempotents. These formulas support simultaneous intertwining of projection fami
 requiring the spectral or polar-decomposition API here.
 
 In a star ring with a proper star, self-adjoint elements with an idempotent sum and with pairwise
-zero products are orthogonal idempotents (`orthogonalIdempotents_of_isIdempotentElem_sum`).
+zero products are orthogonal idempotents
+(`TauCeti.orthogonalIdempotents_of_isIdempotentElem_sum`).
 -/
 
 public section
@@ -90,6 +91,8 @@ theorem mul_projectionFamilyOverlap (hQ : OrthogonalIdempotents Q) (P : ι → R
 
 end OrthogonalIdempotents
 
+namespace TauCeti
+
 section IsProperStar
 
 variable {R ι : Type*} [Ring R] [StarRing R] [IsProperStar R] [Fintype ι] {b : ι → R}
@@ -114,3 +117,5 @@ theorem orthogonalIdempotents_of_isIdempotentElem_sum (hb : ∀ i, IsSelfAdjoint
   exact sub_eq_zero.1 (star_mul_self_eq_zero.1 hd)
 
 end IsProperStar
+
+end TauCeti

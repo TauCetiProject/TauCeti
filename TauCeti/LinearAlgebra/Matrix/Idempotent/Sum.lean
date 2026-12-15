@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Idempotents
-import Mathlib.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Algebra.Star.Projection.Family
 import TauCeti.LinearAlgebra.End.Cochran
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -31,7 +30,7 @@ idempotents to the additivity of the ranks is `Matrix.OrthogonalIdempotents.rank
 
 ## Main results
 
-* `Matrix.orthogonalIdempotents_of_sum_rank_le_rank_sum`: over a field, if `∑ i, B i` is
+* `IsIdempotentElem.orthogonalIdempotents_of_sum_rank_le_rank_sum`: over a field, if `∑ i, B i` is
   idempotent and `∑ i, rank (B i) ≤ rank (∑ i, B i)`, then the `B i` are orthogonal
   idempotents.
 * `Matrix.tfae_orthogonalIdempotents_of_isIdempotentElem_sum`: the generalized idempotent
@@ -40,7 +39,7 @@ idempotents to the additivity of the ranks is `Matrix.OrthogonalIdempotents.rank
 * `Matrix.orthogonalIdempotents_of_isIdempotentElem_sum`: Hermitian matrices over a star-ordered
   ring with a proper star (for example real symmetric matrices) with an idempotent sum and with
   `B i * B j = 0` for `i ≠ j` are orthogonal idempotents. This is the matrix case of
-  `orthogonalIdempotents_of_isIdempotentElem_sum` for self-adjoint elements of a star ring.
+  `TauCeti.orthogonalIdempotents_of_isIdempotentElem_sum` for self-adjoint elements of a star ring.
 
 ## References
 
@@ -79,7 +78,7 @@ private lemma sum_finrank_range_toLinAlgEquiv'_option_elim (B : κ → Matrix ι
 
 /-- Over a field, square matrices `B i` with an idempotent sum and with
 `∑ i, rank (B i) ≤ rank (∑ i, B i)` are orthogonal idempotents. -/
-theorem orthogonalIdempotents_of_sum_rank_le_rank_sum {B : κ → Matrix ι ι K}
+theorem _root_.IsIdempotentElem.orthogonalIdempotents_of_sum_rank_le_rank_sum {B : κ → Matrix ι ι K}
     (hB : IsIdempotentElem (∑ i, B i)) (h : ∑ i, (B i).rank ≤ (∑ i, B i).rank) :
     OrthogonalIdempotents B := by
   have hcard := IsIdempotentElem.rank_one_sub_add_rank hB
@@ -87,11 +86,9 @@ theorem orthogonalIdempotents_of_sum_rank_le_rank_sum {B : κ → Matrix ι ι K
     (sum_toLinAlgEquiv'_option_elim B) (by
       rw [sum_finrank_range_toLinAlgEquiv'_option_elim, Module.finrank_fintype_fun_eq_card]
       omega)
-  refine ⟨fun i ↦ toLinAlgEquiv'.injective ?_, fun i j hij ↦ toLinAlgEquiv'.injective ?_⟩
-  · rw [map_mul]
-    exact (hC.idem (some i)).eq
-  · rw [map_mul, map_zero]
-    exact hC.ortho ((Option.some_injective κ).ne hij)
+  let f := toLinAlgEquiv' (R := K) (n := ι)
+  exact (OrthogonalIdempotents.map_injective_iff (e := B) f.toAlgHom.toRingHom f.injective).mp
+    (hC.toOrthogonalIdempotents.embedding Function.Embedding.some)
 
 /-- **The generalized idempotent theorem.** Over a field of characteristic zero, let the square
 matrices `B i` have an idempotent sum. Then the following are equivalent: every `B i` is
@@ -107,9 +104,9 @@ theorem tfae_orthogonalIdempotents_of_isIdempotentElem_sum [CharZero K]
       (sum_toLinAlgEquiv'_option_elim B) fun o ↦ (hidem o).map toLinAlgEquiv'
     rw [sum_finrank_range_toLinAlgEquiv'_option_elim, Module.finrank_fintype_fun_eq_card] at hsum
     have hcard := IsIdempotentElem.rank_one_sub_add_rank hB
-    exact orthogonalIdempotents_of_sum_rank_le_rank_sum hB (by omega)
+    exact hB.orthogonalIdempotents_of_sum_rank_le_rank_sum (by omega)
   tfae_have 2 → 3 := fun h ↦ OrthogonalIdempotents.rank_sum h Finset.univ
-  tfae_have 3 → 2 := fun h ↦ orthogonalIdempotents_of_sum_rank_le_rank_sum hB h.ge
+  tfae_have 3 → 2 := fun h ↦ hB.orthogonalIdempotents_of_sum_rank_le_rank_sum h.ge
   tfae_have 2 → 1 := fun h ↦ h.idem
   tfae_finish
 
@@ -126,7 +123,7 @@ theorem orthogonalIdempotents_of_isIdempotentElem_sum (B : κ → Matrix ι ι R
     (hBh : ∀ i, (B i).IsHermitian) (hB : IsIdempotentElem (∑ i, B i))
     (hBB : Pairwise fun i j ↦ B i * B j = 0) :
     OrthogonalIdempotents B :=
-  _root_.orthogonalIdempotents_of_isIdempotentElem_sum (fun i ↦ (hBh i).isSelfAdjoint) hB hBB
+  TauCeti.orthogonalIdempotents_of_isIdempotentElem_sum (fun i ↦ (hBh i).isSelfAdjoint) hB hBB
 
 end StarOrderedRing
 
