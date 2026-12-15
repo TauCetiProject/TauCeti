@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PositiveDefinite.CondNegDef
 public import TauCeti.Probability.RandomField.Stationary
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -22,7 +23,7 @@ stationary field `Z` with semivariogram `γ` is
 No mean or variance of `Z(t)` itself enters.
 
 For an even conditionally negative definite `γ` the function `variogramMSE γ x x₀` is bounded
-below by `γ 0` and convex on the weights summing to `1`. For a nonempty family of sites it attains
+below by `γ 0` on the weights summing to `1`. For a nonempty family of sites it attains
 its minimum there. The minimizers are the solutions of the variogram kriging system
 `∑ⱼ λⱼ γ(xᵢ - xⱼ) + μ = γ(x₀ - xᵢ)`. Write `Γ = (γ(xᵢ - xⱼ))`, `g = (γ(x₀ - xᵢ))ᵢ` and `one`
 for the vector of ones. When `Γ` is nonsingular and `oneᵀ Γ⁻¹ one ≠ 0` the minimizer and the
@@ -35,6 +36,8 @@ minimum have a closed form.
 
 ## Main results
 
+* `TauCeti.variogramMSE_eq_dotProduct`: the matrix form `2 λ ⬝ g - λ ⬝ Γ λ`.
+* `TauCeti.variogramMSE_add_smul`: the expansion along a line `λ + t d`, for an even `γ`.
 * `TauCeti.integral_sq_sub_eq_variogramMSE`: for an intrinsically stationary field and weights
   summing to `1`, `E (Z(x₀) - ∑ λᵢ Z(xᵢ))² = variogramMSE (semivariogram Z P) x x₀ λ`.
 * `TauCeti.le_variogramMSE`: `γ 0 ≤ variogramMSE γ x x₀ λ` for an even conditionally negative
@@ -57,7 +60,7 @@ minimum have a closed form.
   Wiley, 2012, (3.19), p. 164.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Matrix Finset
 
@@ -149,38 +152,27 @@ variable {γ : G → ℝ} (x : ι → G) (x₀ : G)
 
 /-- `variogramMSE` in matrix form: `2 λ ⬝ᵥ g - λ ⬝ᵥ Γ λ`, with `g = (γ(x₀ - xᵢ))ᵢ` and
 `Γ = (γ(xᵢ - xⱼ))`. -/
-private theorem variogramMSE_eq_dotProduct (lam : ι → ℝ) :
+theorem variogramMSE_eq_dotProduct (lam : ι → ℝ) :
     variogramMSE γ x x₀ lam = 2 * (lam ⬝ᵥ fun i ↦ γ (x₀ - x i)) -
       lam ⬝ᵥ (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam := by
   simp only [variogramMSE_def, dotProduct, mulVec, of_apply, mul_sum]
   congr 1
   exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
 
-omit [Fintype ι] in
-/-- For an even `γ`, the matrix `(γ(xᵢ - xⱼ))` is symmetric. -/
-private theorem transpose_of_sub (heven : ∀ h, γ (-h) = γ h) :
-    (Matrix.of fun i j ↦ γ (x i - x j))ᵀ = Matrix.of fun i j ↦ γ (x i - x j) := by
-  ext i j
-  simp only [transpose_apply, of_apply]
-  rw [← neg_sub, heven]
+/-- The rows of `Γ λ`, with `Γ = (γ(xᵢ - xⱼ))`, in the order of the kriging system. -/
+private theorem mulVec_of_sub_apply (lam : ι → ℝ) (i : ι) :
+    ((Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam) i = ∑ j, lam j * γ (x i - x j) := by
+  simp only [mulVec, dotProduct, of_apply, mul_comm]
 
 /-- Expansion of `variogramMSE` along the line `λ + t d`, for an even `γ`. -/
-private theorem variogramMSE_add_smul (heven : ∀ h, γ (-h) = γ h) (lam d : ι → ℝ) (t : ℝ) :
+theorem variogramMSE_add_smul (heven : ∀ h, γ (-h) = γ h) (lam d : ι → ℝ) (t : ℝ) :
     variogramMSE γ x x₀ (lam + t • d) = variogramMSE γ x x₀ lam +
       2 * t * (d ⬝ᵥ ((fun i ↦ γ (x₀ - x i)) - (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam)) -
       t ^ 2 * (d ⬝ᵥ (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ d) := by
-  have hs : (Matrix.of fun i j ↦ γ (x i - x j)).IsSymm := transpose_of_sub x heven
-  rw [variogramMSE_eq_dotProduct, variogramMSE_eq_dotProduct, hs.dotProduct_mulVec_add_smul,
+  rw [variogramMSE_eq_dotProduct, variogramMSE_eq_dotProduct,
+    (Function.Even.isSymm_of_sub heven x).dotProduct_mulVec_add_smul,
     add_dotProduct, smul_dotProduct, smul_eq_mul, dotProduct_sub]
   ring
-
-/-- For a conditionally negative definite `γ`, the quadratic form of `(γ(xᵢ - xⱼ))` is
-nonpositive on the vectors summing to `0`. -/
-private theorem dotProduct_mulVec_nonpos (hγ : IsCondNegDef γ) {d : ι → ℝ} (hd : ∑ i, d i = 0) :
-    d ⬝ᵥ (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ d ≤ 0 := by
-  refine le_of_eq_of_le ?_ (hγ.sum_nonpos d x hd)
-  simp only [dotProduct, mulVec, of_apply, mul_sum]
-  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
 
 /-- **Lower bound**: for an even conditionally negative definite `γ` and weights summing to `1`,
 `γ 0 ≤ variogramMSE γ x x₀ λ`. -/
@@ -228,20 +220,12 @@ private theorem isMinOn_variogramMSE_iff_forall (hγ : IsCondNegDef γ)
   · intro hmin d hd
     have key (t : ℝ) := variogramMSE_add_smul x x₀ heven lam d t ▸
       isMinOn_iff.1 hmin (lam + t • d) (by simp [sum_add_distrib, ← mul_sum, hlam, hd])
-    have hC := dotProduct_mulVec_nonpos x hγ hd
-    generalize d ⬝ᵥ (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ d = C at key hC
-    generalize d ⬝ᵥ ((fun i ↦ γ (x₀ - x i)) - (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam) = A
-      at key ⊢
-    -- Along `λ + t d` with `t = -A / (|C| + 1)` the function would decrease.
-    by_contra hA
-    have hK : 0 < |C| + 1 := by positivity
-    have ht : -A / (|C| + 1) ≠ 0 := div_ne_zero (neg_ne_zero.2 hA) hK.ne'
-    have h := key (-A / (|C| + 1))
-    have hA' : A = -((-A / (|C| + 1)) * (|C| + 1)) := by field_simp
-    generalize -A / (|C| + 1) = t at h ht hA'
-    subst hA'
-    nlinarith [sq_pos_of_ne_zero ht, mul_nonneg (sq_nonneg t)
-      (by linarith [neg_abs_le C] : 0 ≤ |C| + C)]
+    set A := d ⬝ᵥ ((fun i ↦ γ (x₀ - x i)) - (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam)
+    set C := d ⬝ᵥ (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ d
+    -- The quadratic `t ↦ 2 t A - t² C` is nonnegative, so its discriminant `4 A²` is `≤ 0`.
+    have h := discrim_le_zero (a := -C) (b := 2 * A) (c := 0) fun t ↦ by linarith [key t]
+    rw [discrim] at h
+    nlinarith [sq_nonneg A]
   · intro h
     refine isMinOn_iff.2 fun l hl ↦ ?_
     have hd : ∑ i, (l - lam) i = 0 := by
@@ -249,7 +233,7 @@ private theorem isMinOn_variogramMSE_iff_forall (hγ : IsCondNegDef γ)
       simp [sum_sub_distrib, hl, hlam]
     have hl' := variogramMSE_add_smul x x₀ heven lam (l - lam) 1
     rw [one_smul, add_sub_cancel, h _ hd] at hl'
-    have hC := dotProduct_mulVec_nonpos x hγ hd
+    have hC := hγ.dotProduct_mulVec_nonpos x hd
     linarith
 
 /-- The kriging system as orthogonality of the gradient to the directions summing to `0`. -/
@@ -258,9 +242,7 @@ private theorem exists_system_iff (lam : ι → ℝ) (i₀ : ι) :
       ∑ i, d i = 0 →
         d ⬝ᵥ ((fun i ↦ γ (x₀ - x i)) - (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ lam) = 0 := by
   rw [forall_dotProduct_eq_zero_of_sum_eq_zero_iff i₀]
-  have hsum (i : ι) : ∑ j, γ (x i - x j) * lam j = ∑ j, lam j * γ (x i - x j) :=
-    sum_congr rfl fun _ _ ↦ mul_comm _ _
-  simp only [Pi.sub_apply, mulVec, dotProduct, of_apply, hsum]
+  simp only [Pi.sub_apply, mulVec_of_sub_apply]
   constructor
   · rintro ⟨μ, hμ⟩ i
     linarith [hμ i, hμ i₀]
@@ -271,19 +253,20 @@ private theorem exists_system_iff (lam : ι → ℝ) (i₀ : ι) :
 along a kernel direction `v` the function `variogramMSE` is affine, and it is bounded below. -/
 private theorem dotProduct_add_eq_zero_of_mem_ker [Nonempty ι] (hγ : IsCondNegDef γ)
     (heven : ∀ h, γ (-h) = γ h) {v : ι → ℝ} {s : ℝ} (hv : ∑ i, v i = 0)
-    (hs : ∀ i, s + ∑ j, γ (x i - x j) * v j = 0) :
+    (hs : ∀ i, ∑ j, v j * γ (x i - x j) + s = 0) :
     v ⬝ᵥ (fun i ↦ γ (x₀ - x i)) + s = 0 := by
   classical
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   have hΓv : (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ v = fun _ ↦ -s := by
     funext i
-    simp only [mulVec, dotProduct, of_apply]
+    rw [mulVec_of_sub_apply]
     linarith [hs i]
   have hvv : v ⬝ᵥ (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ v = 0 := by
     simp [hΓv, dotProduct, ← sum_mul, hv]
   have hvl : v ⬝ᵥ ((fun i ↦ γ (x₀ - x i)) - (Matrix.of fun i j ↦ γ (x i - x j)) *ᵥ
       Pi.single i₀ 1) = v ⬝ᵥ (fun i ↦ γ (x₀ - x i)) + s := by
-    rw [dotProduct_sub, dotProduct_mulVec, ← mulVec_transpose, transpose_of_sub x heven, hΓv]
+    rw [dotProduct_sub, dotProduct_mulVec, ← mulVec_transpose,
+      (Function.Even.isSymm_of_sub heven x).eq, hΓv]
     simp [dotProduct, Pi.single_apply]
   by_contra hA
   set Q := variogramMSE γ x x₀ (Pi.single i₀ 1)
@@ -312,24 +295,29 @@ private theorem exists_system [Nonempty ι] (hγ : IsCondNegDef γ) (heven : ∀
     · rfl
     · simp only [M, transpose_apply, of_apply, Option.elim]
       rw [← neg_sub, heven]
+  -- The rows of `M *ᵥ w`: the border row sums the weights, the other rows are the system.
+  have hnone (w : Option ι → ℝ) : (M *ᵥ w) none = ∑ i, w (some i) := by
+    simp [M, mulVec, dotProduct, Fintype.sum_option]
+  have hsome (w : Option ι → ℝ) (i : ι) :
+      (M *ᵥ w) (some i) = ∑ j, w (some j) * γ (x i - x j) + w none := by
+    simp [M, mulVec, dotProduct, Fintype.sum_option, mul_comm, add_comm]
+  -- The right-hand side `(1, g)` paired with `u` is `u none + uₛ ⬝ᵥ g`.
+  have hrhs (u : Option ι → ℝ) : u ⬝ᵥ (fun a ↦ a.elim 1 fun i ↦ γ (x₀ - x i)) =
+      (fun i ↦ u (some i)) ⬝ᵥ (fun i ↦ γ (x₀ - x i)) + u none := by
+    simp [dotProduct, Fintype.sum_option, add_comm]
   obtain ⟨w, hw⟩ := (mem_range_mulVecLin_iff_forall_vecMul_eq_zero M
-      (fun a ↦ a.elim 1 fun i ↦ γ (x₀ - x i))).2 (by
-    intro u hu
+      (fun a ↦ a.elim 1 fun i ↦ γ (x₀ - x i))).2 fun u hu ↦ by
     rw [← mulVec_transpose, hM] at hu
-    have h := congrFun hu
-    simp only [mulVec, dotProduct, Fintype.sum_option, M, of_apply, Option.elim,
-      Pi.zero_apply] at h
-    have := dotProduct_add_eq_zero_of_mem_ker x x₀ hγ heven (v := fun i ↦ u (some i))
-      (s := u none) (by simpa using h none) (fun i ↦ by simpa using h (some i))
-    simpa [dotProduct, Fintype.sum_option, add_comm, mul_comm] using this)
+    rw [hrhs]
+    refine dotProduct_add_eq_zero_of_mem_ker x x₀ hγ heven ?_ fun i ↦ ?_
+    · rw [← hnone, hu, Pi.zero_apply]
+    · rw [← hsome, hu, Pi.zero_apply]
   rw [mulVecLin_apply] at hw
-  have h := congrFun hw
-  simp only [mulVec, dotProduct, Fintype.sum_option, M, of_apply, Option.elim] at h
-  refine ⟨fun i ↦ w (some i), by simpa using h none, w none, fun i ↦ ?_⟩
-  have := h (some i)
-  simp only [one_mul] at this
-  rw [← this, add_comm]
-  exact congrArg (w none + ·) (sum_congr rfl fun _ _ ↦ mul_comm _ _)
+  refine ⟨fun i ↦ w (some i), ?_, w none, fun i ↦ ?_⟩
+  · rw [← hnone, hw]
+    rfl
+  · rw [← hsome, hw]
+    rfl
 
 /-- **The variogram kriging system**. For an even conditionally negative definite `γ`, weights
 summing to `1` minimize `variogramMSE` exactly when they solve the system for some `μ`.
@@ -376,12 +364,12 @@ theorem variogramMSE_closedForm [DecidableEq ι] (hγ : IsCondNegDef γ)
     ring
   have hsys : ∀ i, ∑ j, (Γ⁻¹ *ᵥ (g - μ • one)) j * γ (x i - x j) + μ = γ (x₀ - x i) := by
     intro i
-    have h : ∑ j, γ (x i - x j) * (Γ⁻¹ *ᵥ (g - μ • one)) j = γ (x₀ - x i) - μ := by
-      simpa [mulVec, dotProduct, Γ, g, one] using congrFun hΓ i
-    have hc : ∑ j, (Γ⁻¹ *ᵥ (g - μ • one)) j * γ (x i - x j) =
-        ∑ j, γ (x i - x j) * (Γ⁻¹ *ᵥ (g - μ • one)) j := sum_congr rfl fun _ _ ↦ mul_comm _ _
+    have h := congrFun hΓ i
+    simp only [Γ, mulVec_of_sub_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, g, one,
+      mul_one] at h
     linarith
-  have hsymm : (Γ⁻¹)ᵀ = Γ⁻¹ := by rw [transpose_nonsing_inv, transpose_of_sub x heven]
+  have hsymm : (Γ⁻¹)ᵀ = Γ⁻¹ := by
+    rw [transpose_nonsing_inv, (Function.Even.isSymm_of_sub heven x).eq]
   refine ⟨hlam, (isMinOn_variogramMSE_iff x x₀ hγ heven hlam).2 ⟨μ, hsys⟩, ?_⟩
   rw [variogramMSE_eq_sum_add x x₀ hlam hsys]
   have hdot : (Γ⁻¹ *ᵥ (g - μ • one)) ⬝ᵥ g =
