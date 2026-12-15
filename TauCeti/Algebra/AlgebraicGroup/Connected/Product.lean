@@ -11,9 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Product.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Properties
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
-import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
-import TauCeti.RingTheory.Idempotents.Connected.Geometric
 import TauCeti.RingTheory.Idempotents.Connected.TensorProduct
 
 /-!
