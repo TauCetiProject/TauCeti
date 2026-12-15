@@ -57,11 +57,21 @@ def polynomialRepresentation :
       rw [demazureLusztig_braid (R := R) ((q : R) ^ 2) (strand_ne_strandSucc r)
         (strandSucc_ne_strandSucc hrs) (strand_ne_strandSucc_of_succ h)])
     (fun {r s} h ↦ by
-      have hd := nodup_strand_strandSucc_strand_strandSucc (Or.inl h)
-      simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, not_or] at hd
+      have hrs : strand r ≠ strand s := by
+        simp only [ne_eq, Fin.ext_iff, val_strand]
+        omega
+      have hrs' : strand r ≠ strandSucc s := by
+        simp only [ne_eq, Fin.ext_iff, val_strand, val_strandSucc]
+        omega
+      have hr's : strandSucc r ≠ strand s := by
+        simp only [ne_eq, Fin.ext_iff, val_strand, val_strandSucc]
+        omega
+      have hr's' : strandSucc r ≠ strandSucc s := by
+        simp only [ne_eq, Fin.ext_iff, val_strandSucc]
+        omega
       rw [smul_mul_smul_comm, smul_mul_smul_comm, mul_comm (↑q⁻¹ : R) ↑q⁻¹,
         (demazureLusztig_comm (R := R) ((q : R) ^ 2) (strand_ne_strandSucc r)
-          (strand_ne_strandSucc s) hd.1.2.1 hd.1.2.2.1 hd.2.1.1 hd.2.1.2.1).eq])
+          (strand_ne_strandSucc s) hrs hrs' hr's hr's').eq])
 
 variable {R q n}
 

@@ -175,6 +175,7 @@ theorem demazureLusztig_X_right_mul (h : i ≠ j) (f : MvPolynomial σ R) :
   ring
 
 /-- The quadratic relation `T (T f) = (t - 1) T f + t f`: the eigenvalues are `t` and `-1`. -/
+@[simp]
 theorem demazureLusztig_demazureLusztig (h : i ≠ j) (f : MvPolynomial σ R) :
     demazureLusztig R t h (demazureLusztig R t h f) =
       (C t - 1) * demazureLusztig R t h f + C t * f := by
@@ -184,11 +185,12 @@ theorem demazureLusztig_demazureLusztig (h : i ≠ j) (f : MvPolynomial σ R) :
   ring
 
 /-- The quadratic relation of the Demazure–Lusztig operator as an identity of endomorphisms. -/
+@[simp]
 theorem demazureLusztig_mul_self (h : i ≠ j) :
     demazureLusztig R t h * demazureLusztig R t h =
       (t - 1) • demazureLusztig R t h + t • 1 := by
   refine LinearMap.ext fun f ↦ ?_
-  simp [demazureLusztig_demazureLusztig, smul_eq_C_mul]
+  simp [smul_eq_C_mul]
 
 /-- **The Hecke normalization.** For a unit `q`, the rescaled Demazure–Lusztig operator
 `q⁻¹ • T` with parameter `q ^ 2` satisfies the type-A Hecke quadratic relation
