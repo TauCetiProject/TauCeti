@@ -235,17 +235,24 @@ theorem HasHomotopyLiftingProperty.exists_lift_of_mem {U : Set B}
     funext fun z ↦ congrArg Subtype.val (congrFun hG z),
     fun a ↦ congrArg Subtype.val (hG₀ a)⟩
 
+/-- The homotopy lifting property passes to retracts of the test space. -/
+theorem HasHomotopyLiftingProperty.of_retract (hp : HasHomotopyLiftingProperty p A')
+    (i : C(A, A')) (r : C(A', A)) (hr : Function.LeftInverse r i) :
+    HasHomotopyLiftingProperty p A := by
+  intro f H h
+  obtain ⟨G, hG, hG₀⟩ := hp (f.comp r)
+    ⟨fun z ↦ H (z.1, r z.2), by fun_prop⟩ (fun y ↦ h (r y))
+  refine ⟨⟨fun z ↦ G (z.1, i z.2), by fun_prop⟩, ?_, ?_⟩
+  · funext z
+    simpa [hr z.2] using congrFun hG (z.1, i z.2)
+  · intro x
+    simpa [hr x] using hG₀ (i x)
+
 /-- The homotopy lifting property with respect to a space passes to every space homeomorphic to
 it. -/
 theorem HasHomotopyLiftingProperty.of_homeomorph (h : HasHomotopyLiftingProperty p A')
-    (e : A ≃ₜ A') : HasHomotopyLiftingProperty p A := by
-  -- transport the lifting problem along `e` and its solution back along `e.symm`
-  intro f H hH
-  let φ : C(I × A, I × A') := ⟨fun x ↦ (x.1, e x.2), by fun_prop⟩
-  let ψ : C(I × A', I × A) := ⟨fun x ↦ (x.1, e.symm x.2), by fun_prop⟩
-  obtain ⟨G, hG, hG₀⟩ := h (f.comp e.symm.toContinuousMap) (H.comp ψ) fun y ↦ hH (e.symm y)
-  refine ⟨G.comp φ, funext fun x ↦ ?_, fun x ↦ by simpa [φ] using hG₀ (e x)⟩
-  simpa [φ, ψ] using congrFun hG (φ x)
+    (e : A ≃ₜ A') : HasHomotopyLiftingProperty p A :=
+  h.of_retract e.toContinuousMap e.symm.toContinuousMap e.symm_apply_apply
 
 /-- If `p` has the homotopy lifting property with respect to every open subset of `A'`, then it has
 the homotopy lifting property with respect to every space admitting an open embedding into `A'`. -/

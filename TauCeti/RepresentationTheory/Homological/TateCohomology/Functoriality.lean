@@ -72,6 +72,9 @@ invariants of its conjugate through the resulting map in degree two.
   with the connecting maps of short exact sequences.
 * `TauCeti.TateCohomology.map_inner`: inner conjugation paired with the coefficient action
   is the identity.
+* `TauCeti.TateCohomology.map_trivial_zero_eq_id`,
+  `TauCeti.TateCohomology.map_trivial_negOne_eq_id`: an automorphism of `G`, paired with the
+  identity of trivial coefficients, acts as the identity in degrees `0` and `-1`.
 * `TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map_res`: every compatible pair factors
   as a morphism into the restriction of its target followed by the pair `Res(e)(N) → N`.
 * `TauCeti.TateCohomology.isZero_of_forall_isZero_res`: vanishing on every subgroup includes
@@ -672,6 +675,34 @@ theorem tateCohomologyFunctor_map_comp_map_res {M : Rep R G} {N : Rep R H} {e : 
     (by rw [hf]; rfl) n, CategoryTheory.Functor.map_id, Category.comp_id]
 
 end Degrees
+
+/-! ### Automorphisms acting on trivial coefficients in degrees `0` and `-1` -/
+
+section Trivial
+
+variable [Fintype G] (A : Type u) [AddCommGroup A] [Module R A]
+
+/-- **An automorphism of `G` acts as the identity on `Ĥ⁰(G, A)`** for the trivial action on `A`:
+it is the identity on the invariants `A`. -/
+@[simp]
+theorem map_trivial_zero_eq_id (α : G ≃* G) :
+    map (Rep.isIntertwiningMap_trivial (R := R) A (α : G →* G)) 0 =
+      𝟙 (tateCohomology (Rep.trivial R G A) 0) :=
+  map_zero_eq_id_of_mapInvariants_eq_id
+    (LinearMap.ext fun x ↦ Subtype.ext ((mapInvariants_apply_coe _ x).trans (rfl)))
+
+/-- **An automorphism of `G` acts as the identity on `Ĥ⁻¹(G, A)`** for the trivial action on `A`:
+it is the identity on the elements of norm zero. -/
+@[simp]
+theorem map_trivial_negOne_eq_id (α : G ≃* G) :
+    map (Rep.isIntertwiningMap_trivial (R := R) A (α : G →* G)) (-1) =
+      𝟙 (tateCohomology (Rep.trivial R G A) (-1)) := by
+  have h : mapKerNorm (Rep.isIntertwiningMap_trivial (R := R) A (α : G →* G)) = LinearMap.id :=
+    LinearMap.ext fun x ↦ Subtype.ext ((mapKerNorm_apply_coe _ x).trans (rfl))
+  rw [← cancel_epi (HNegOneπ _), HNegOneπ_comp_map, h, ModuleCat.ofHom_id, Category.id_comp,
+    Category.comp_id]
+
+end Trivial
 
 section Inner
 
