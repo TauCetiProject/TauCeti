@@ -524,7 +524,7 @@ theorem normUnitsContinuous_unitsMap_algebraMap_eq_neg_one_of_norm_eq_neg_one {u
   Units.ext <| by simp [hu]
 
 /-- A totally positive global unit has norm `1` in `O_pˣ`. -/
-theorem normUnitsContinuous_unitsMap_algebraMap_of_isTotallyPositive {u : (𝓞 K)ˣ}
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_isTotallyPositive {u : (𝓞 K)ˣ}
     (hu : NumberField.IsTotallyPositive ((u : 𝓞 K) : K)) :
     normUnitsContinuous K p
         (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
@@ -533,7 +533,7 @@ theorem normUnitsContinuous_unitsMap_algebraMap_of_isTotallyPositive {u : (𝓞 
 
 /-- A global unit congruent to `1` modulo an integer `N` not dividing `2` (in particular any
 `N ≥ 4`) has norm `1` in `O_pˣ`, with no total-positivity or prime-to-`p` hypothesis. -/
-theorem normUnitsContinuous_unitsMap_algebraMap_of_congruent_one {u : (𝓞 K)ˣ} {N : ℤ}
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_congruent_one {u : (𝓞 K)ˣ} {N : ℤ}
     (hN : ¬ N ∣ (2 : ℤ)) (hu : (u : 𝓞 K) - 1 ∈ Ideal.span {(N : 𝓞 K)}) :
     normUnitsContinuous K p
         (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=

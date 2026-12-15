@@ -431,7 +431,7 @@ variable (p : ℕ) [Fact p.Prime]
 
 /-- For `K = ℚ`, the inverse-norm map on `ℤ_pˣ` (read through `ratUnitsEquiv`) is
 `a ↦ (a ^ 2, a⁻¹)`. -/
-theorem inverseNormHom_rat_symm (a : ℤ_[p]ˣ) :
+theorem inverseNormHom_ratUnitsEquiv_symm (a : ℤ_[p]ˣ) :
     inverseNormHom ℚ p ((ratUnitsEquiv p).symm a) = ((ratUnitsEquiv p).symm (a ^ 2), a⁻¹) := by
   simp [map_pow]
 
