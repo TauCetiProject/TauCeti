@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 public import TauCeti.Analysis.Convex.StdSimplex.Faces
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
@@ -122,6 +123,30 @@ theorem normalizeWeights_mem_simplex_of_pos [Fintype ι] [Nonempty ι] {x : ι �
     (hx : ∀ i, 0 < x i) : normalizeWeights x ∈ simplex ι :=
   normalizeWeights_mem_simplex (fun i ↦ (hx i).le)
     (Finset.sum_pos (fun i _ ↦ hx i) Finset.univ_nonempty).ne'
+
+/-- The mass retained outside `S` is one minus the mass deleted from a simplex point. -/
+theorem sum_indicator_compl_of_mem_simplex [Fintype ι] [DecidableEq ι] {p : ι → ℝ}
+    (hp : p ∈ simplex ι) (S : Finset ι) :
+    ∑ i, (↑(Sᶜ) : Set ι).indicator p i = 1 - ∑ i ∈ S, p i := by
+  rw [sum_indicator_subset p (subset_univ _), compl_eq_univ_sdiff,
+    sum_sdiff_eq_sub (subset_univ _), (mem_simplex_iff.1 hp).2]
+
+/-- Deleting `S` and renormalising gives a simplex point if the deleted mass is less than one. -/
+theorem normalizeWeights_indicator_compl_mem_simplex [Fintype ι] [DecidableEq ι] {p : ι → ℝ}
+    (hp : p ∈ simplex ι) {S : Finset ι} (hS : ∑ i ∈ S, p i < 1) :
+    normalizeWeights ((↑(Sᶜ) : Set ι).indicator p) ∈ simplex ι := by
+  refine normalizeWeights_mem_simplex (Set.indicator_nonneg fun i _ ↦
+    (mem_simplex_iff.1 hp).1 i) ?_
+  rw [sum_indicator_compl_of_mem_simplex hp]
+  exact (sub_pos.mpr hS).ne'
+
+/-- A nonzero weight after deletion and renormalisation was nonzero and outside `S`. -/
+theorem notMem_and_ne_zero_of_normalizeWeights_indicator_compl_ne_zero
+    [Fintype ι] [DecidableEq ι] {p : ι → ℝ} {S : Finset ι} {i : ι}
+    (h : normalizeWeights ((↑(Sᶜ) : Set ι).indicator p) i ≠ 0) : i ∉ S ∧ p i ≠ 0 := by
+  rw [normalizeWeights_apply] at h
+  obtain ⟨hi, hpi⟩ := Set.indicator_apply_ne_zero.mp (div_ne_zero_iff.mp h).1
+  exact ⟨mem_compl.mp hi, hpi⟩
 
 variable (ι) in
 /-- The probability simplex is convex. -/
