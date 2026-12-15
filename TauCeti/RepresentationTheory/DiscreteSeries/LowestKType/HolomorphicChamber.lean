@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
-import Mathlib.Order.Prod.Lex.Basic
 import TauCeti.Algebra.Ring.Int.Units
-import TauCeti.Order.Preorder.Finite
 
 /-!
 # Holomorphic chamber parameters and lowest `K`-types
@@ -59,9 +57,6 @@ correspondence between `K`-dominant weights with a holomorphic gap
   chamber whose entries have the parity of `Fintype.card n - 1`.
 * `TauCeti.DiscreteSeries.lowestKType_holParam`: `lowestKType ε (holParam o w) = w` for a
   positive-first ordering `o` (`IsPosFirstOrder ε o`), `K`-dominant `w`, and `γ ≥ card n`.
-* `TauCeti.DiscreteSeries.exists_isPosFirstOrder_of_injective`: every injective map `l : n → α`
-  into a linear order admits a positive-first ordering `o : n → ℤ` reversing `l` within each sign
-  block.
 * `TauCeti.DiscreteSeries.hasHolGap_lowestKType_of_holChamber`: converse holomorphic-gap bound
   `HasHolGap ε (lowestKType ε l) (gap + 1)` from `HasGap gap ε l` and the cross-sign inequality.
 
@@ -242,28 +237,6 @@ theorem lowestKType_holParam {ε : n → ℤˣ} {o w : n → ℤ} (ho : IsPosFir
   have h := congrFun heq a
   rw [holParam_apply, holParam_apply] at h
   omega
-
-omit [Fintype n] in
-/-- Every injective map `l : n → α` from a finite type into a linear order admits a positive-first
-ordering `o : n → ℤ` for `ε` that strictly reverses `l` within each sign block. -/
-theorem exists_isPosFirstOrder_of_injective {α : Type*} [Finite n] [LinearOrder α]
-    {ε : n → ℤˣ} {l : n → α} (hl : Function.Injective l) :
-    ∃ o : n → ℤ, IsPosFirstOrder ε o ∧ ∀ a b : n, ε a = ε b → (o a < o b ↔ l b < l a) := by
-  let f : n → ℕ ×ₗ αᵒᵈ := fun i ↦ toLex (if ε i = 1 then 0 else 1, OrderDual.toDual (l i))
-  obtain ⟨g, hg_inj, hg_lt⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
-  refine ⟨fun i ↦ (g i : ℤ), isPosFirstOrder_iff.mpr ⟨Nat.cast_injective.comp hg_inj, ?_⟩, ?_⟩
-  · intro a b ha hb
-    have hlt : f a < f b := Prod.Lex.toLex_lt_toLex.mpr <| Or.inl (by simp [ha, hb])
-    exact Int.ofNat_lt.mpr (hg_lt a b hlt)
-  · intro a b hε
-    have hback : ∀ x y : n, ε x = ε y → l y < l x → (g x : ℤ) < (g y : ℤ) := fun x y hxy hlt ↦
-      Int.ofNat_lt.mpr <| hg_lt x y <|
-        Prod.Lex.toLex_lt_toLex.mpr <| Or.inr ⟨by simp [hxy], hlt⟩
-    refine ⟨fun hlt ↦ ?_, hback a b hε⟩
-    rcases lt_trichotomy (l b) (l a) with h | heq | h
-    · exact h
-    · exact absurd (congrArg g (hl heq)) (Int.ofNat_lt.mp hlt).ne'
-    · exact absurd hlt (hback b a hε.symm h).asymm
 
 /-- **Converse holomorphic gap in the holomorphic chamber.** For any `HasGap gap ε l` parameter
 that increases across the sign boundary (`ε a = 1`, `ε b = -1` implies `l a < l b`), the lowest
