@@ -29,7 +29,7 @@ laws.
 
 ## Main statements
 
-* `TauCeti.GraphicalModel.filter_moussourisLaw_eq_one`: the eight configurations of mass `1`.
+* `TauCeti.GraphicalModel.moussourisLaw_eq_one_iff`: the eight configurations of mass `1`.
 * `TauCeti.GraphicalModel.condIndep_moussourisLaw_of_one_mem_of_three_mem`,
   `TauCeti.GraphicalModel.condIndep_moussourisLaw_of_zero_mem_of_two_mem`: for Moussouris' law,
   `A ⊥ B | S` whenever `A ∩ B ⊆ S` and `S` contains two opposite vertices.
@@ -105,13 +105,11 @@ theorem sum_moussourisLaw : ∑ x, moussourisLaw x = 8 := by
 
 /-- The eight configurations of mass `1` of Moussouris' law, written `x 0 x 1 x 2 x 3`: `0000`,
 `1000`, `1100`, `1110`, `1111`, `0111`, `0011` and `0001`. -/
-theorem filter_moussourisLaw_eq_one : univ.filter (fun x => moussourisLaw x = 1) =
-    {![false, false, false, false], ![true, false, false, false], ![true, true, false, false],
+theorem moussourisLaw_eq_one_iff (x : Fin 4 → Bool) : moussourisLaw x = 1 ↔
+    x ∈ ({![false, false, false, false], ![true, false, false, false], ![true, true, false, false],
       ![true, true, true, false], ![true, true, true, true], ![false, true, true, true],
-      ![false, false, true, true], ![false, false, false, true]} := by
-  ext x
-  simp only [mem_filter, mem_univ, true_and, moussourisLaw_eq_ite, ite_eq_left_iff, zero_ne_one,
-    imp_false, not_not]
+      ![false, false, true, true], ![false, false, false, true]} : Finset (Fin 4 → Bool)) := by
+  simp only [moussourisLaw_eq_ite, ite_eq_left_iff, zero_ne_one, imp_false, not_not]
   revert x
   decide
 
@@ -244,17 +242,17 @@ theorem not_factorizes_moussourisLaw :
   rw [hp, prod_eq_zero (mem_univ C) hψy] at hy
   exact zero_ne_one hy
 
-/-- Moussouris' law is globally Markov but does not factorize for the four-cycle: positivity
-cannot be dropped from the Hammersley-Clifford theorem, even for globally Markov laws. -/
+-- Moussouris' law is globally Markov but does not factorize for the four-cycle: positivity
+-- cannot be dropped from the Hammersley-Clifford theorem, even for globally Markov laws.
 example : ∃ (G : SimpleGraph (Fin 4)) (p : (Fin 4 → Bool) → ℝ≥0),
     G.IsGlobalMarkov p ∧ ¬G.Factorizes p :=
   ⟨_, _, isGlobalMarkov_moussourisLaw, not_factorizes_moussourisLaw⟩
 
-/-- Given `x 0` and `x 2`, the variables `x 1` and `x 3` are independent. -/
+-- Given `x 0` and `x 2`, the variables `x 1` and `x 3` are independent.
 example : CondIndep moussourisLaw {1} {3} {0, 2} :=
   condIndep_moussourisLaw_of_zero_mem_of_two_mem (by decide) (by decide) (by decide)
 
-/-- Moussouris' law is locally Markov for the four-cycle. -/
+-- Moussouris' law is locally Markov for the four-cycle.
 example : (SimpleGraph.cycleGraph 4).IsLocalMarkov moussourisLaw :=
   isGlobalMarkov_moussourisLaw.isLocalMarkov
 
