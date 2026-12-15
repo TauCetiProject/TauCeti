@@ -686,6 +686,36 @@ theorem norm_endModelRotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
   simp only [Prod.mk.eta]
   linarith
 
+/-- **The rescaled rotated cylinder operator has a right inverse.** Let `v` be a `C¹` map of the
+cylinder, along which the coefficient field `D_v` on jets of the Floer data `(J_t, 0, H_{(s, t)})`
+is bounded, for a jointly `C²` Hamiltonian `H_{(s, t)}`. If `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` has a
+bounded right inverse `Q_v`, then for `k ≠ 0` so does the operator whose coefficient field is `k`
+times the rotation `a' + b' J_t(v)` of the end chart of `q` composed with `D_v`: `Q_v` preceded by
+multiplication by `k⁻¹` times the inverse rotation `a' - b' J_t(v)`. -/
+theorem exists_jetOperator_smul_endModelRotation_comp_floerJetCoeff_comp_eq_id
+    (ω : SymplecticForm V) (q : Puncture) {p : ℝ≥0∞} [Fact (1 ≤ p)] {Hv : ℝ × ℝ → V → ℝ}
+    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) {k : ℝ} (hk : k ≠ 0)
+    {Qv : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v).comp Qv = ContinuousLinearMap.id ℝ _) :
+    ∃ Q : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
+      ((jetOperator p StripSobolev.stripMeasure fun ζ ↦
+        (k • endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+          (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) Hv v ζ)).comp (CylinderSobolev.W1p V p).subtypeL).comp Q =
+        ContinuousLinearMap.id ℝ _ := by
+  obtain ⟨hRot, hRot', hFv⟩ :=
+    memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
+  exact ⟨_, jetOperator_comp_comp_operatorMultiplication_eq_id (hRot.const_smul k)
+    (hRot'.const_smul k⁻¹) hFv (.of_forall fun ζ ↦ by
+      rw [Pi.smul_apply, Pi.smul_apply, smul_comp, comp_smul, smul_smul, mul_inv_cancel₀ hk,
+        one_smul, endModelRotation_comp_endModelRotation_neg])
+    (by rwa [floerSobolevOperator_def] at hQv)⟩
+
 /-- **The glued coefficient field on `S`, from closeness in the end chart.** Let `(J, K'_s, K'_t)`
 be `C²` data on `S` agreeing with `(K_s, K_t)` below the height `R ≥ 1` of the end `q`, let the
 coefficient field of `(J, K_s, K_t)` along `u` be essentially bounded by `B_M`, and let `‖N‖ ≤ B_N`.
