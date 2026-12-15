@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.Contour.Cauchy.RayRotation
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
@@ -219,12 +218,11 @@ private theorem integrableOn_exp_smul_ray {q : ℂ → ℂ} {σ ρ θ C c : ℝ}
   rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
   exact mul_le_mul_of_nonneg_left (hb r hr) (Real.exp_pos _).le
 
-/-- Holomorphy of `rayLaplace q θ` on its strip, under the bound `C (r^{ρ-1} + e^{σ⁺r})`,
-`σ⁺ = max σ 0`, on the ray. -/
-private theorem differentiableOn_rayLaplace_of_norm_le {q : ℂ → ℂ} {σ ρ θ C : ℝ} (hρ : 0 < ρ)
-    (hcont : ContinuousOn (fun r : ℝ => q (r * cexp (θ * I))) (Ioi 0))
-    (hb : ∀ r : ℝ, 0 < r →
-      ‖q (r * cexp (θ * I))‖ ≤ C * (r ^ (ρ - 1) + Real.exp (max σ 0 * r))) :
+/-- Holomorphy of `rayLaplace q θ` on its strip, if `r ↦ e^{-cr} q(r e^{iθ})` is integrable on
+`(0, ∞)` for every `c > σ⁺ = max σ 0`. -/
+private theorem differentiableOn_rayLaplace_of_integrableOn {q : ℂ → ℂ} {σ θ : ℝ}
+    (hint : ∀ c, max σ 0 < c →
+      IntegrableOn (fun r : ℝ => Real.exp (-c * r) • q (r * cexp (θ * I))) (Ioi 0)) :
     DifferentiableOn ℂ (rayLaplace q θ) (rayLaplaceDomain σ θ) := by
   set Q : ℝ → ℂ := fun r => q (r * cexp (θ * I))
   have hL : DifferentiableOn ℂ (fun w : ℂ => ∫ t in Ioi (0 : ℝ), cexp (-w * t) • Q t)
@@ -232,8 +230,7 @@ private theorem differentiableOn_rayLaplace_of_norm_le {q : ℂ → ℂ} {σ ρ 
     refine differentiableOn_of_hasLaplace_re_gt fun w hw => HasLaplace.intro ?_ rfl
     refine integrable_cexp_neg_mul_smul_of_re_le (s₀ := (w.re : ℂ)) ?_
       (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => le_of_lt ht) (by simp)
-    refine (integrableOn_exp_smul_ray hρ (le_max_right σ 0) hw hcont hb).congr_fun (fun t _ => ?_)
-      measurableSet_Ioi
+    refine (hint _ hw).congr_fun (fun t _ => ?_) measurableSet_Ioi
     simp only [Q, ← Complex.coe_smul, ofReal_exp, ofReal_mul, ofReal_neg]
   have hmap : MapsTo (fun ζ : ℂ => cexp (ζ + θ * I)) (rayLaplaceDomain σ θ)
       {w | max σ 0 < w.re} := fun ζ hζ => (mem_rayLaplaceDomain.mp
@@ -324,9 +321,10 @@ theorem rayLaplace_differentiableOn_and_eqOn {q : ℂ → ℂ} {α₁ α₂ σ �
       (hgrowth _ hδ)
   refine ⟨?_, fun ζ hζ => ?_⟩
   · obtain ⟨C, hC⟩ := hbound hθ hθ
-    exact differentiableOn_rayLaplace_of_norm_le hρ
-      (continuousOn_ray_of_continuousAt fun r hr => (hd r hr θ hθ).continuousAt)
-      fun r hr => hC r hr θ (by simp)
+    exact differentiableOn_rayLaplace_of_integrableOn fun c hc =>
+      integrableOn_exp_smul_ray hρ (le_max_right σ 0) hc
+        (continuousOn_ray_of_continuousAt fun r hr => (hd r hr θ hθ).continuousAt)
+        fun r hr => hC r hr θ (by simp)
   · obtain ⟨C, hC⟩ := hbound hθ hθ'
     exact rayLaplace_eq_of_norm_le hρ (fun r hr y hy => hd r hr y (hsub hθ hθ' hy)) hC hζ.1 hζ.2
 
