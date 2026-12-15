@@ -35,7 +35,6 @@ translation-invariant kernel `(s, t) ↦ γ (s - t)` is conditionally negative s
 * `TauCeti.IsCondNegDef.sum_nonpos`: the defining inequality for every finite index type.
 * `TauCeti.IsCondNegDef.dotProduct_mulVec_nonpos`: the same inequality in matrix form, for the
   matrix `(γ(xᵢ - xⱼ))`.
-* `Function.Even.isSymm_of_sub`: for an even `γ` the matrix `(γ(xᵢ - xⱼ))` is symmetric.
 * `TauCeti.condNegSemidef_iff_isCondNegDef_and_even`: the kernel `(s, t) ↦ γ (s - t)` is
   conditionally negative semidefinite if and only if `γ` is conditionally negative definite and
   even.
@@ -96,12 +95,6 @@ theorem IsCondNegDef.dotProduct_mulVec_nonpos (hγ : IsCondNegDef γ) {ι : Type
   refine le_of_eq_of_le ?_ (hγ.sum_nonpos d x hd)
   simp only [dotProduct, mulVec, of_apply, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-
-/-- For an even `γ` and points `x : ι → G`, the matrix `(γ(xᵢ - xⱼ))` is symmetric. -/
-theorem _root_.Function.Even.isSymm_of_sub {G R ι : Type*} [SubtractionMonoid G] {γ : G → R}
-    (heven : Function.Even γ) (x : ι → G) :
-    (Matrix.of fun i j ↦ γ (x i - x j)).IsSymm :=
-  Matrix.IsSymm.ext fun i j ↦ by simp only [Matrix.of_apply, ← neg_sub (x i), heven.eq]
 
 /-- The translation-invariant kernel `(s, t) ↦ γ (s - t)` of an even conditionally negative
 definite function is conditionally negative semidefinite. -/

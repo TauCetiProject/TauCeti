@@ -12,6 +12,7 @@ import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Kriging with a variogram
@@ -43,7 +44,9 @@ minimum have a closed form.
 * `TauCeti.le_variogramMSE`: `γ 0 ≤ variogramMSE γ x x₀ λ` for an even conditionally negative
   definite `γ` and weights summing to `1`.
 * `TauCeti.variogramMSE_add_const`: replacing `γ` by `γ + c` adds `c` on the weights summing to
-  `1`, so the kriging system and its solutions do not change.
+  `1`.
+* `TauCeti.variogram_kriging_system_add_const_iff`: for weights summing to `1`, replacing `γ` by
+  `γ + c` does not change the kriging system: the same pairs `(λ, μ)` solve it.
 * `TauCeti.variogramMSE_eq_sum_add`: at a solution `(λ, μ)` of the kriging system the value is
   `∑ λᵢ γ(x₀ - xᵢ) + μ`.
 * `TauCeti.isMinOn_variogramMSE_iff`: feasible weights minimize the error exactly when they
@@ -85,36 +88,6 @@ section MSE
 
 variable {Ω : Type*} [MeasurableSpace Ω] [AddCommGroup G] {P : Measure Ω} {Z : G → Ω → ℝ}
 
-/-- For an intrinsically stationary field, the product of the increments `Z s - Z t` and
-`Z s - Z u` is integrable with mean `γ(s - t) + γ(s - u) - γ(u - t)`, with `γ` the
-semivariogram. -/
-private theorem integral_sub_mul_sub (hZ : IsIntrinsicallyStationary Z P) (s t u : G) :
-    Integrable (fun ω ↦ (Z s ω - Z t ω) * (Z s ω - Z u ω)) P ∧
-      ∫ ω, (Z s ω - Z t ω) * (Z s ω - Z u ω) ∂P =
-        semivariogram Z P (s - t) + semivariogram Z P (s - u) - semivariogram Z P (u - t) := by
-  -- Each increment `Z (a + h) - Z a` is square integrable and centred, so its second moment is
-  -- its variance `2 γ(h)`; the product is a polarization of three such squares.
-  have hsq (a b : G) : Integrable (fun ω ↦ (Z b ω - Z a ω) ^ 2) P ∧
-      ∫ ω, (Z b ω - Z a ω) ^ 2 ∂P = 2 * semivariogram Z P (b - a) := by
-    have hm := hZ.memLp_sub a (b - a)
-    have hc := hZ.integral_sub_eq_zero a (b - a)
-    have hv := hZ.variance_sub a (b - a)
-    simp only [add_sub_cancel] at hm hc hv
-    refine ⟨hm.integrable_sq, ?_⟩
-    rw [← hv, variance_of_integral_eq_zero hm.aestronglyMeasurable.aemeasurable hc]
-  have hpol : (fun ω ↦ (Z s ω - Z t ω) * (Z s ω - Z u ω)) = fun ω ↦
-      ((Z s ω - Z t ω) ^ 2 + (Z s ω - Z u ω) ^ 2 - (Z u ω - Z t ω) ^ 2) / 2 := by
-    funext ω
-    ring
-  have hi := ((hsq t s).1.add (hsq u s).1).sub (hsq t u).1
-  rw [hpol]
-  refine ⟨hi.div_const 2, ?_⟩
-  rw [integral_div, integral_sub, integral_add (hsq t s).1 (hsq u s).1, (hsq t s).2,
-    (hsq u s).2, (hsq t u).2]
-  · ring
-  · exact (hsq t s).1.add (hsq u s).1
-  · exact (hsq t u).1
-
 /-- **Mean squared error through the semivariogram**: for an intrinsically stationary field and
 weights summing to `1`, `E (Z(x₀) - ∑ λᵢ Z(xᵢ))²` is `variogramMSE` of the semivariogram. -/
 theorem integral_sq_sub_eq_variogramMSE (hZ : IsIntrinsicallyStationary Z P) (x : ι → G)
@@ -128,11 +101,11 @@ theorem integral_sq_sub_eq_variogramMSE (hZ : IsIntrinsicallyStationary Z P) (x 
       simp only [mul_sub, sum_sub_distrib, ← sum_mul, hlam, one_mul]
     rw [this, sq, sum_mul_sum]
     exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
-  have hint (i j : ι) := integral_sub_mul_sub hZ x₀ (x i) (x j)
   simp_rw [herr]
-  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ (hint i j).1.const_mul _]
-  simp_rw [integral_finsetSum _ fun j _ ↦ (hint _ j).1.const_mul _, integral_const_mul,
-    (hint _ _).2]
+  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
+    (hZ.integrable_sub_mul_sub x₀ (x i) (x j)).const_mul _]
+  simp_rw [integral_finsetSum _ fun j _ ↦ (hZ.integrable_sub_mul_sub x₀ _ (x j)).const_mul _,
+    integral_const_mul, hZ.integral_sub_mul_sub]
   set γ := semivariogram Z P
   -- Two of the three resulting double sums collapse by `∑ λ = 1`; the third is symmetric.
   have h1 : ∑ i, ∑ j, lam i * lam j * γ (x₀ - x i) = ∑ i, lam i * γ (x₀ - x i) :=
@@ -203,6 +176,15 @@ theorem variogramMSE_add_const [Sub G] (γ : G → ℝ) (c : ℝ) {lam : ι → 
   rw [h1, h2]
   ring
 
+/-- **Invariance of the kriging system**: for weights `λ` summing to `1`, the pair `(λ, μ)` solves
+the kriging system of `γ + c` if and only if it solves that of `γ`, with the same multiplier. -/
+theorem variogram_kriging_system_add_const_iff [Sub G] (γ : G → ℝ) (c : ℝ) {lam : ι → ℝ}
+    (hlam : ∑ i, lam i = 1) (μ : ℝ) :
+    (∀ i, ∑ j, lam j * (γ (x i - x j) + c) + μ = γ (x₀ - x i) + c) ↔
+      ∀ i, ∑ j, lam j * γ (x i - x j) + μ = γ (x₀ - x i) := by
+  simp only [mul_add, sum_add_distrib, ← sum_mul, hlam, one_mul, add_right_comm _ c μ,
+    add_left_inj]
+
 /-- **Value at a solution of the kriging system**: if `∑ⱼ λⱼ γ(xᵢ - xⱼ) + μ = γ(x₀ - xᵢ)` for
 all `i` and `∑ λᵢ = 1`, then `variogramMSE γ x x₀ λ = ∑ λᵢ γ(x₀ - xᵢ) + μ`. -/
 theorem variogramMSE_eq_sum_add [Sub G] {lam : ι → ℝ} (hlam : ∑ i, lam i = 1) {μ : ℝ}
@@ -217,8 +199,9 @@ theorem variogramMSE_eq_sum_add [Sub G] {lam : ι → ℝ} (hlam : ∑ i, lam i 
 variable [AddCommGroup G]
 
 /-- **First-order condition**: for an even conditionally negative definite `γ`, weights `λ`
-summing to `1` minimize `variogramMSE` on the weights summing to `1` if and only if the
-gradient `g - Γ λ` is orthogonal to the directions summing to `0`. -/
+summing to `1` minimize `variogramMSE` on the weights summing to `1` if and only if the kriging
+residual `g - Γ λ`, which is half the gradient at `λ`, is orthogonal to the directions summing to
+`0`. -/
 private theorem isMinOn_variogramMSE_iff_forall (hγ : IsCondNegDef γ)
     (heven : ∀ h, γ (-h) = γ h) {lam : ι → ℝ} (hlam : ∑ i, lam i = 1) :
     IsMinOn (variogramMSE γ x x₀) {l | ∑ i, l i = 1} lam ↔ ∀ d : ι → ℝ, ∑ i, d i = 0 →
@@ -243,7 +226,8 @@ private theorem isMinOn_variogramMSE_iff_forall (hγ : IsCondNegDef γ)
     have hC := hγ.dotProduct_mulVec_nonpos x hd
     linarith
 
-/-- The kriging system as orthogonality of the gradient to the directions summing to `0`. -/
+/-- The kriging system as orthogonality of the kriging residual `g - Γ λ` to the directions summing
+to `0`. -/
 private theorem exists_system_iff (lam : ι → ℝ) :
     (∃ μ : ℝ, ∀ i, ∑ j, lam j * γ (x i - x j) + μ = γ (x₀ - x i)) ↔ ∀ d : ι → ℝ,
       ∑ i, d i = 0 →
