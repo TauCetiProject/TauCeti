@@ -27,8 +27,8 @@ alternating. Through the type coordinates `ℝ ⊗[ℚ] E ≅ ℂ^Φ` of `TauCet
 its real scalar extension is `E_ξ(u, v) = 2 ∑_{φ ∈ Φ} Re(φ(ξ) u_φ conj v_φ)`. For the complex
 structure `J` of `Φ` (multiplication by `i` in every coordinate) this gives
 `E_ξ(u, J u) = 2 ∑_{φ ∈ Φ} Im φ(ξ) |u_φ|²`. So `E_ξ(u, J u) > 0` for every `u ≠ 0` exactly when
-`Im φ(ξ) > 0` for every `φ ∈ Φ`. This is Milne's criterion for `E_ξ` to be a Riemann form on the
-complex torus `ℂ^Φ / Φ(I)` attached to a lattice `I ⊆ E`.
+`Im φ(ξ) > 0` for every `φ ∈ Φ`. This is the positivity condition of Milne's criterion for `E_ξ`
+to be a Riemann form on the complex torus `ℂ^Φ / Φ(I)` attached to a lattice `I ⊆ E`.
 
 **Polarized CM lattice data** of type `Φ` for a subring `O ⊆ E` consist of a full `ℤ`-lattice
 `I ⊆ E` stable under `O`, and an element `ξ` with `conj ξ = -ξ`, `Im φ(ξ) > 0` for `φ ∈ Φ`, and
@@ -92,8 +92,9 @@ section Form
 variable {E : Type*} [CommRing E] [StarRing E] [Algebra ℚ E]
 
 /-- The **trace Riemann form** `E_ξ(x, y) = Tr_{E/ℚ}(ξ x conj y)` of an element `ξ` of a rational
-algebra with conjugation. For a CM algebra `E`, a CM type `Φ` and `conj ξ = -ξ` with
-`Im φ(ξ) > 0` on `Φ`, it is a Riemann form for the complex structure of `Φ`
+algebra with conjugation. For a CM algebra `E` and a CM type `Φ`, its real scalar extension
+satisfies `E_ξ(u, J u) > 0` for every nonzero `u`, where `J` is the complex structure of `Φ`,
+exactly when `Im φ(ξ) > 0` for every `φ ∈ Φ`
 (`TauCeti.CMType.forall_pos_baseChange_traceRiemannForm_iff`). -/
 noncomputable def traceRiemannForm (ξ : E) : LinearMap.BilinForm ℚ E :=
   (Algebra.traceForm ℚ E).compl₁₂ (LinearMap.mulLeft ℚ ξ)
@@ -283,9 +284,9 @@ variable {E : Type*} [CommRing E] [StarRing E] [Algebra ℚ E]
 operation is complex conjugation at every complex embedding: a full `ℤ`-lattice `I ⊆ E` stable
 under `O`, and an element `ξ` with `conj ξ = -ξ` and `Im φ(ξ) > 0` for every `φ ∈ Φ`, such that the
 trace Riemann form `E_ξ(x, y) = Tr_{E/ℚ}(ξ x conj y)` is integral on `I`. Integrality says that
-`I` lies in its dual lattice `I^#` for `E_ξ`. For a CM algebra the sign conditions make `E_ξ` a
-Riemann form on the complex torus `ℂ^Φ / Φ(I)`
-(`TauCeti.CMType.PolarizedLattice.baseChange_traceRiemannForm_pos`). -/
+`I` lies in its dual lattice `I^#` for `E_ξ`. The sign conditions make the real scalar extension
+of `E_ξ` positive, `E_ξ(u, J u) > 0` for every nonzero `u ∈ ℝ ⊗[ℚ] E`, where `J` is the complex
+structure of `Φ` (`TauCeti.CMType.PolarizedLattice.baseChange_traceRiemannForm_pos`). -/
 @[ext]
 structure PolarizedLattice (Φ : CMType E) (O : Subring E) where
   /-- The star operation of `E` is complex conjugation at every complex embedding. -/

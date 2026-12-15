@@ -8,6 +8,8 @@ module
 public import TauCeti.Examples.NumberTheory.NumberField.CMType.GaussianRationals.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.PolarizedLattice
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The principally polarized Gaussian lattice
@@ -51,8 +53,6 @@ every complex embedding. -/
 theorem map_star (ψ : K →+* ℂ) (x : K) : ψ (star x) = starRingEnd ℂ (ψ x) :=
   IsCMField.complexEmbedding_complexConj K ψ x
 
-theorem ζ_sq : ζ ^ 2 = -1 := φ.injective (by simp [φ_ζ])
-
 @[simp]
 theorem star_ζ : star ζ = -ζ := φ.injective (by simp [map_star, φ_ζ])
 
@@ -75,7 +75,7 @@ theorem traceRiemannForm_one_one : traceRiemannForm ξ₀ 1 1 = 0 :=
 theorem traceRiemannForm_one_ζ : traceRiemannForm ξ₀ 1 ζ = 1 := by
   have h : ξ₀ * 1 * star ζ = algebraMap ℚ K 2⁻¹ := by
     rw [star_ζ, map_inv₀, map_ofNat]
-    linear_combination (-(2 : K)⁻¹) * ζ_sq
+    linear_combination (-(2 : K)⁻¹) * isPrimitiveRoot_ζ.sq_eq_neg_one
   rw [traceRiemannForm_apply, h, trace_algebraMap]
   norm_num
 
@@ -104,24 +104,14 @@ noncomputable abbrev gaussianOrder : Subring K := Subring.closure {ζ}
 /-- Every element of `ℚ(i)` is `p + q i` with `p, q ∈ ℚ`. -/
 theorem exists_eq_add_mul_ζ (x : K) :
     ∃ p q : ℚ, x = algebraMap ℚ K p + algebraMap ℚ K q * ζ := by
-  have hx : x ∈ Algebra.adjoin ℚ {ζ} := by
-    rw [IsCyclotomicExtension.adjoin_primitive_root_eq_top isPrimitiveRoot_ζ]
-    trivial
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx =>
-    rw [Set.mem_singleton_iff.mp hx]
-    exact ⟨0, 1, by simp⟩
-  | algebraMap r => exact ⟨r, 0, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨p, q, rfl⟩ := hx
-    obtain ⟨p', q', rfl⟩ := hy
-    exact ⟨p + p', q + q', by simp only [map_add]; ring⟩
-  | mul x y _ _ hx hy =>
-    obtain ⟨p, q, rfl⟩ := hx
-    obtain ⟨p', q', rfl⟩ := hy
-    refine ⟨p * p' - q * q', p * q' + q * p', ?_⟩
-    simp only [map_add, map_sub, map_mul]
-    linear_combination (algebraMap ℚ K q * algebraMap ℚ K q') * ζ_sq
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨finrank_eq_two_of_isCyclotomicExtension_four⟩
+  have hζ : ζ ∉ Set.range (algebraMap ℚ K) := by
+    rintro ⟨r, hr⟩
+    have h := congrArg (fun z ↦ (φ z).im) hr
+    simp [φ_ζ] at h
+  obtain ⟨a, b, h⟩ :=
+    Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul ℚ K hζ x
+  exact ⟨b, a, h⟩
 
 theorem one_mem_gaussianIntegers : (1 : K) ∈ gaussianIntegers :=
   Submodule.subset_span (by simp)
@@ -150,7 +140,7 @@ theorem mul_mem_gaussianIntegers {a x : K} (ha : a ∈ gaussianOrder) (hx : x �
     obtain ⟨c, d, rfl⟩ := Submodule.mem_span_pair.mp hx
     have : ζ * (c • 1 + d • ζ) = (-d) • (1 : K) + c • ζ := by
       simp only [zsmul_eq_mul, Int.cast_neg]
-      linear_combination (d : K) * ζ_sq
+      linear_combination (d : K) * isPrimitiveRoot_ζ.sq_eq_neg_one
     rw [this]
     exact Submodule.mem_span_pair.mpr ⟨_, _, rfl⟩
   | zero => simp
