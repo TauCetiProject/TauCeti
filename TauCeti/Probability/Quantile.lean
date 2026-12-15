@@ -114,6 +114,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.upperQuantile_eq_quantile_of_continuousWithinAt` and
   `MeasureTheory.Measure.upperQuantile_eq_quantile_of_continuousWithinAt_Iio` — they agree where
   the lower quantile is right continuous or the upper quantile is left continuous;
+* `MeasureTheory.Measure.upperQuantile_ae_eq_quantile` — the two quantiles agree almost
+  everywhere on `(0, 1)`;
 * `MeasureTheory.Measure.upperQuantile_zero_of_tendsto_quantile` and
   `MeasureTheory.Measure.quantile_one_of_tendsto_upperQuantile` — the right limit of the lower
   quantile at `0` determines the upper quantile there, and the left limit of the upper quantile
@@ -136,7 +138,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   coordinates;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
-  `MeasureTheory.Measure.integrableOn_quantile_iff`;
+  `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
+  integrable, `MeasureTheory.Measure.integrableOn_quantile_Ioo_zero` still gives integrability on
+  the levels `Ioo 0 t` for `t < 1`;
 * `MeasureTheory.Measure.quantile_map_volume_Ioo_ae` — conversely, the law of a monotone function
   of a uniform variable has that function as its quantile function, almost everywhere;
 * `MeasureTheory.Measure.cdf_map_eq_volume_restrict` — the probability integral transform for an
@@ -697,6 +701,17 @@ theorem upperQuantile_eq_quantile_of_continuousWithinAt_Iio (μ : Measure ℝ)
       · exact (quantile_one_of_tendsto_upperQuantile μ h.tendsto).symm
       · rw [upperQuantile_of_one_le μ h1.le, quantile_of_one_lt μ h1]
 
+/-- The upper and lower quantiles agree at almost every level in `(0, 1)`, since the lower
+quantile has only countably many discontinuities there. -/
+theorem upperQuantile_ae_eq_quantile (μ : Measure ℝ) :
+    μ.upperQuantile =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] μ.quantile := by
+  refine (ae_restrict_iff' measurableSet_Ioo).2 ?_
+  filter_upwards [(monotoneOn_quantile μ).countable_not_continuousWithinAt.ae_notMem volume]
+    with t hct ht
+  have hc : ContinuousWithinAt μ.quantile (Ioo 0 1) t := by_contra fun h ↦ hct ⟨ht, h⟩
+  exact upperQuantile_eq_quantile_of_continuousWithinAt μ
+    (hc.continuousAt (Ioo_mem_nhds ht.1 ht.2)).continuousWithinAt
+
 /-- The upper quantile function is monotone on the levels where it is an honest generalized
 inverse. -/
 theorem monotoneOn_upperQuantile (μ : Measure ℝ) : MonotoneOn μ.upperQuantile (Ioo 0 1) := by
@@ -1152,6 +1167,27 @@ theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsZeroOrProbabilityMeasure
   · have h0 : (0 : Measure ℝ).quantile = fun _ ↦ 0 := funext Measure.quantile_zero
     simp [IntegrableOn, h0]
   exact (measurePreserving_quantile μ).integrable_comp aestronglyMeasurable_id
+
+/-- If the negative part of a real probability law (or the zero measure) is integrable, its quantile
+function is integrable on the levels `Ioo 0 t` for every `t < 1`: there it is bounded above by
+its value at `t`. -/
+theorem integrableOn_quantile_Ioo_zero (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ]
+    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (h1 : t < 1) :
+    IntegrableOn μ.quantile (Ioo 0 t) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
+  · have h0 : (0 : Measure ℝ).quantile = fun _ ↦ 0 := funext Measure.quantile_zero
+    simp [IntegrableOn, h0]
+  have hneg : IntegrableOn (fun s ↦ max (-μ.quantile s) 0) (Ioo 0 t) :=
+    IntegrableOn.mono_set ((measurePreserving_quantile μ).integrable_comp_of_integrable hμ)
+      (Ioo_subset_Ioo_right h1.le)
+  refine (hneg.add (integrableOn_const (C := |μ.quantile t|) (by simp))).mono'
+    (measurable_quantile μ).aestronglyMeasurable (ae_restrict_of_forall_mem measurableSet_Ioo ?_)
+  intro s hs
+  have hst := monotoneOn_quantile μ ⟨hs.1, hs.2.trans h1⟩ ⟨hs.1.trans hs.2, h1⟩ hs.2.le
+  rw [Pi.add_apply, Real.norm_eq_abs, abs_le]
+  constructor
+  · linarith [le_max_left (-μ.quantile s) 0, abs_nonneg (μ.quantile t)]
+  · linarith [le_max_right (-μ.quantile s) 0, le_abs_self (μ.quantile t)]
 
 /-- **The mean as the average quantile.** The average over the levels
 `Ioo 0 1` of the quantile function of a real probability law (or the zero measure) is its mean.
