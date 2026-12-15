@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FloorHeisenberg
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.DualPoint
 public import TauCeti.MeasureTheory.Measure.FiberMeasure
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -26,16 +27,12 @@ The proof factors into two steps via `TauCeti.dualPoint a (c, v) = e*_a + v + c 
 `TauCeti.isLeFiberMeasure_floorHeisenbergMeasure` (real part of `h(y, y)` on
 `volume.map (dualPoint a)`).
 
-## Main definitions and results
+## Main results
 
-* `TauCeti.dualPoint`, `TauCeti.dualPoint_def`, `TauCeti.dualPoint_inl_self`,
-  `TauCeti.dualPoint_eStar_self`, `TauCeti.dualPoint_of_le`, `TauCeti.dualPoint_of_lt`,
-  `TauCeti.continuous_dualPoint`: affine parametrization `(c, v) ↦ e*_a + v + c e_a`, its
-  coordinate evaluations, and its continuity.
-* `TauCeti.star_dualPoint_dotProduct_splitGram_mulVec`,
-  `TauCeti.re_star_dualPoint_dotProduct_splitGram_mulVec`: split-form pairing
-  `h(e*_a + v + c e_a, e*_a + v + c e_a) = c + star c + h(v, v)` and its real part
-  `2 Re c + Re h(v, v)`.
+* `TauCeti.continuous_dualPoint`: continuity of `TauCeti.dualPoint a` over any topological
+  semiring `R`.
+* `TauCeti.re_star_dualPoint_dotProduct_splitGram_mulVec`: real part `2 Re c + Re h(v, v)` of the
+  split-form pairing of `e*_a + v + c e_a` with itself over `ℂ`.
 * `TauCeti.isLeFiberMeasure_dualPoint`, `TauCeti.isLeFiberMeasure_floorHeisenbergMeasure`,
   `TauCeti.isLeFiberMeasure_dualVector`: the linear, quadratic, and combined fiber bounds at `ℂ`.
 
@@ -55,104 +52,28 @@ open scoped ENNReal
 
 namespace TauCeti
 
-section DualPoint
-
-variable {R : Type*} [CommRing R] {ϱ : ℕ} {μ : Type*} [DecidableEq μ]
-
-/-- Affine parametrization `(c, v) ↦ e*_a + v + c e_a` of vectors in `SplitIndex ϱ μ → R` with
-`e*_a`-coordinate `1`, where `v` is supported on floors strictly above `a`. -/
-noncomputable def dualPoint (a : Fin ϱ)
-    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)) : SplitIndex ϱ μ → R :=
-  Pi.single (.inr (.inr a)) 1 + Function.extend Subtype.val p.2 0 + p.1 • Pi.single (.inl a) 1
-
-/-- Unfolding lemma for `TauCeti.dualPoint`. -/
-theorem dualPoint_def (a : Fin ϱ)
-    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)) :
-    dualPoint a p =
-      Pi.single (.inr (.inr a)) 1 + Function.extend Subtype.val p.2 0 +
-        p.1 • Pi.single (.inl a) 1 := (rfl)
-
-/-- The `e_a`-coordinate of `dualPoint a (c, v)` is `c`. -/
-@[simp]
-theorem dualPoint_inl_self (a : Fin ϱ)
-    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)) :
-    dualPoint a p (.inl a) = p.1 := by
-  simp [dualPoint]
-
-/-- The `e*_a`-coordinate of `dualPoint a (c, v)` is `1`. -/
-@[simp]
-theorem dualPoint_eStar_self (a : Fin ϱ)
-    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)) :
-    dualPoint a p (.inr (.inr a)) = 1 := by
-  simp [dualPoint]
-
-/-- On floors strictly above `a`, `dualPoint a (c, v)` agrees with `v`. -/
-@[simp]
-theorem dualPoint_of_le (a : Fin ϱ)
-    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R))
-    {i : SplitIndex ϱ μ} (hi : a + 1 ≤ splitFloor i) :
-    dualPoint a p i = p.2 ⟨i, hi⟩ := by
-  have hne1 : i ≠ .inl a := by rintro rfl; simp at hi
-  have hne2 : i ≠ .inr (.inr a) := by rintro rfl; simp at hi
-  simp [dualPoint,
-    Function.extend_val_apply (p := fun j : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor j) hi,
-    Pi.single_eq_of_ne hne1, Pi.single_eq_of_ne hne2]
-
-/-- On floors strictly below `a`, `dualPoint a (c, v)` vanishes. -/
-@[simp]
-theorem dualPoint_of_lt (a : Fin ϱ)
-    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R))
-    {i : SplitIndex ϱ μ} (hi : splitFloor i < a) :
-    dualPoint a p i = 0 := by
-  have hnot : ¬(a + 1 ≤ splitFloor i) := by omega
-  have hne1 : i ≠ .inl a := by rintro rfl; simp at hi
-  have hne2 : i ≠ .inr (.inr a) := by rintro rfl; simp at hi
-  simp [dualPoint,
-    Function.extend_val_apply' (p := fun j : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor j) hnot,
-    Pi.single_eq_of_ne hne1, Pi.single_eq_of_ne hne2]
-
-/-- `dualPoint a` is continuous over any topological commutative ring. -/
+/-- `TauCeti.dualPoint a` is continuous over any topological semiring. -/
 @[fun_prop]
-theorem continuous_dualPoint [TopologicalSpace R] [IsTopologicalRing R] (a : Fin ϱ) :
-    Continuous (dualPoint (R := R) (ϱ := ϱ) (μ := μ) a) := by
-  have h_ext : Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R ↦
-      Function.extend Subtype.val v 0) :=
-    Function.ExtendByZero.continuous_linearMap R
-      (Subtype.val : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → _)
-  unfold dualPoint
-  exact (continuous_const.add (h_ext.comp continuous_snd)).add
-    (continuous_fst.smul continuous_const)
-
-/-- The split-form pairing of `e*_a + v + c e_a` with itself is `c + star c + h(v, v)`. -/
-theorem star_dualPoint_dotProduct_splitGram_mulVec [StarRing R] [Fintype μ]
-    {T : Matrix μ μ R} (a : Fin ϱ)
-    (c : R) (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
-    star (dualPoint a (c, v)) ⬝ᵥ splitGram ϱ T *ᵥ dualPoint a (c, v) =
-      c + star c +
-        star (Function.extend Subtype.val v 0) ⬝ᵥ
-          splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 := by
-  have h1 : star (Pi.single (.inl a) (1 : R) : SplitIndex ϱ μ → R) ⬝ᵥ
-      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 = 0 := by
-    rw [star_single_inl_dotProduct_splitGram_mulVec, extend_floor_apply_eStar]
-  have h2 : star (Pi.single (.inr (.inr a)) (1 : R) : SplitIndex ϱ μ → R) ⬝ᵥ
-      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 = 0 := by
-    rw [star_single_eStar_dotProduct_splitGram_mulVec, extend_floor_apply_e]
-  have h3 : star (Function.extend Subtype.val v 0) ⬝ᵥ
-      splitGram ϱ T *ᵥ Pi.single (.inl a) (1 : R) = 0 := by
-    rw [dotProduct_mulVec, dotProduct_single_one, vecMul_splitGram_apply_inl, Pi.star_apply,
-      extend_floor_apply_eStar, star_zero]
-  have h4 : star (Function.extend Subtype.val v 0) ⬝ᵥ
-      splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) (1 : R) = 0 := by
-    rw [dotProduct_mulVec, dotProduct_single_one, vecMul_splitGram_apply_eStar, Pi.star_apply,
-      extend_floor_apply_e, star_zero]
-  simp only [dualPoint, star_add, star_smul, add_dotProduct, smul_dotProduct, mulVec_add,
-    mulVec_smul, dotProduct_add, dotProduct_smul, smul_eq_mul, h1, h2, h3, h4,
-    star_single_inl_dotProduct_splitGram_mulVec, star_single_eStar_dotProduct_splitGram_mulVec,
-    Pi.single_eq_same, Pi.single_eq_of_ne Sum.inl_ne_inr, Pi.single_eq_of_ne Sum.inr_ne_inl,
-    mul_zero, mul_one, add_zero, zero_add]
-  ring
-
-end DualPoint
+theorem continuous_dualPoint {R : Type*} [Semiring R] [TopologicalSpace R] {ϱ : ℕ} {μ : Type*}
+    [DecidableEq μ] (a : Fin ϱ) : Continuous (dualPoint (R := R) (ϱ := ϱ) (μ := μ) a) := by
+  refine continuous_pi fun i ↦ ?_
+  by_cases hi1 : i = .inl a
+  · subst hi1; simp_rw [dualPoint_inl_self]; exact continuous_fst
+  · by_cases hi2 : i = .inr (.inr a)
+    · subst hi2; simp_rw [dualPoint_eStar_self]; exact continuous_const
+    · by_cases hle : a + 1 ≤ splitFloor i
+      · simp_rw [dualPoint_of_le a _ hle]
+        exact (continuous_apply (⟨i, hle⟩ : {j : SplitIndex ϱ μ // a + 1 ≤ splitFloor j})).comp
+          continuous_snd
+      · have hlt : splitFloor i < a := by
+          rcases i with b | m | b
+          · simp only [splitFloor_inl, not_le] at hle ⊢
+            exact lt_of_le_of_ne (Nat.lt_succ_iff.mp hle) fun h ↦ hi1 (congrArg Sum.inl (Fin.ext h))
+          · simp only [splitFloor_middle] at hle; exact absurd a.isLt hle
+          · simp only [splitFloor_eStar, not_le] at hle ⊢
+            exact lt_of_le_of_ne (Nat.lt_succ_iff.mp hle) fun h ↦
+              hi2 (congrArg (Sum.inr ∘ Sum.inr) (Fin.ext h))
+        simp_rw [dualPoint_of_lt a _ hlt]; exact continuous_const
 
 variable {ϱ : ℕ} {μ : Type*} [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
 
@@ -407,7 +328,7 @@ theorem isLeFiberMeasure_floorHeisenbergMeasure (hT : T.IsHermitian) (a : Fin ϱ
       ((u : GL (SplitIndex ϱ μ) ℂ) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) *ᵥ
         Pi.single (.inr (.inr a)) 1) ∘ floorHeisenbergParam hT a := by
     funext ⟨v, r⟩
-    simp only [ψ, q, Function.comp_apply, floorHeisenbergParam_mulVec_single_eStar, dualPoint,
+    simp only [ψ, q, Function.comp_apply, floorHeisenbergParam_mulVec_single_eStar, dualPoint_def,
       Complex.ofReal_zero, zero_div, zero_add]
   have h_norm (t : ℝ) (p : (S → ℂ) × ℝ) : (star (ψ t p) ⬝ᵥ splitGram ϱ T *ᵥ ψ t p).re = t := by
     have h_re : ((t / 2 : ℂ) + (p.2 : ℂ) * Complex.I - q p.1).re =

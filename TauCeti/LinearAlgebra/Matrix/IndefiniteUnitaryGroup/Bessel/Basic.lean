@@ -35,6 +35,8 @@ products of the frame with its image under `γ`.
 * `TauCeti.splitLevel`, `TauCeti.besselFloor`, `TauCeti.splitFloor`, `TauCeti.oppositeSplitIndex`,
   `TauCeti.besselFrame`: the level, floor, floor-preserving involution, and frame functions on
   `SplitIndex ϱ μ` and `BesselIndex ϱ κ`.
+* `TauCeti.extend_floor_apply_e`, `TauCeti.extend_floor_apply_eStar`: zero-extension of a vector
+  supported on floors strictly above `a` vanishes at `e_a` and `e*_a`.
 * `TauCeti.besselSubframe`: the indices of the subframe `e₀, …, e_{i-1}, z` in the frame.
 * `Matrix.frameGram`: the frame Gram matrix of a matrix `γ` for the split form of `T`.
 * `TauCeti.besselU`, `TauCeti.frameFixingSubgroup`, `TauCeti.besselU0`,
@@ -344,6 +346,20 @@ theorem oppositeSplitIndex_oppositeSplitIndex (i : SplitIndex ϱ μ) :
 theorem splitFloor_oppositeSplitIndex (i : SplitIndex ϱ μ) :
     splitFloor (oppositeSplitIndex i) = splitFloor i := by
   rcases i with _ | _ | _ <;> simp
+
+/-- Zero-extension of a vector supported on floors strictly above `a` vanishes at `e*_a`. -/
+theorem extend_floor_apply_eStar {R : Type*} [Zero R] (a : Fin ϱ)
+    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
+    Function.extend Subtype.val v 0 (.inr (.inr a)) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
+
+/-- Zero-extension of a vector supported on floors strictly above `a` vanishes at `e_a`. -/
+theorem extend_floor_apply_e {R : Type*} [Zero R] (a : Fin ϱ)
+    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
+    Function.extend Subtype.val v 0 (.inl a) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
 
 /-- The indices of the frame `(e₀, …, e_{ϱ-1}, z)`. -/
 def besselFrame : Fin (ϱ + 1) → BesselIndex ϱ κ := Fin.snoc Sum.inl (BesselIndex.z ϱ κ)

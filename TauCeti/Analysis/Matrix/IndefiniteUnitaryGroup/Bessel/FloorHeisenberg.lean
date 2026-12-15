@@ -40,8 +40,6 @@ This file constructs the floor Heisenberg parametrization and measure over `ℂ`
 
 ## Main results
 
-* `TauCeti.extend_floor_apply_e`, `TauCeti.extend_floor_apply_eStar`: zero-extension of a vector
-  supported on floors above `a` vanishes at `e_a` and `e*_a`.
 * `TauCeti.floorHeisenbergParam_def`, `TauCeti.floorHeisenbergParam_zero`,
   `TauCeti.floorHeisenbergParam_mul`, `TauCeti.floorHeisenbergParam_inv`,
   `TauCeti.floorHeisenbergParam_injective`, `TauCeti.floorHeisenbergParam_inj`,
@@ -84,20 +82,6 @@ section FloorHeisenberg
 variable {ϱ : ℕ} {μ : Type*}
 
 private lemma inv_two_add_star_inv_two : (2 : ℂ)⁻¹ + star (2 : ℂ)⁻¹ = 1 := by norm_num
-
-/-- Zero-extension of a vector supported on floors strictly above `a` vanishes at `e*_a`. -/
-theorem extend_floor_apply_eStar {R : Type*} [Zero R] (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
-    Function.extend Subtype.val v 0 (.inr (.inr a)) = 0 := by
-  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
-    Pi.zero_apply]
-
-/-- Zero-extension of a vector supported on floors strictly above `a` vanishes at `e_a`. -/
-theorem extend_floor_apply_e {R : Type*} [Zero R] (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
-    Function.extend Subtype.val v 0 (.inl a) = 0 := by
-  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
-    Pi.zero_apply]
 
 variable [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
 
