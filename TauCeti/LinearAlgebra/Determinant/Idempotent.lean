@@ -11,7 +11,7 @@ import TauCeti.Algebra.Ring.Idempotent.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Determinants of scalar perturbations of projections
+# Determinants of operators built from an idempotent
 
 For an idempotent `e`, the operator `1 + c e` acts by `1 + c` on its range and by `1` on
 its kernel. Its determinant is therefore `(1 + c) ^ dim (range e)`.
@@ -22,12 +22,13 @@ For `T` commuting with `e`, the operator `e * T + 1 - e` acts as `T` on the rang
 identity on its kernel, so its determinant is the determinant of `T` restricted to the range of
 `e`. It is multiplicative in `T` (`LinearMap.det_mul_mul_add_one_sub`), a unit for invertible `T`
 (`LinearMap.isUnit_det_mul_add_one_sub`), and scales by `c ^ dim (range e)` when `T` is scaled by
-`c` (`LinearMap.det_mul_smul_add_one_sub`). When `dim M + 1 = 2 dim (range e)`, at most one
-nonzero multiple `c • T` of an operator with nonzero determinant satisfies
-`det (c • T) = det (e * (c • T) + 1 - e) ^ 2` (`LinearMap.eq_one_of_det_smul_eq_sq`). This is the
-parity-determinant normalization of the finite Weil representation, with `e` the projector onto
-the even functions; see Neuhauser, *An explicit construction of the metaplectic representation
-over a finite field*, Theorem 4.3.
+`c` (`LinearMap.det_mul_smul_add_one_sub`). When `dim M + 1 = 2 dim (range e)`, its square
+therefore scales by `c ^ (dim M + 1)` (`LinearMap.det_mul_smul_add_one_sub_sq`), one power more
+than `det T`, so at most one nonzero multiple `c • T` of an operator with nonzero determinant
+satisfies `det (c • T) = det (e * (c • T) + 1 - e) ^ 2` (`LinearMap.eq_one_of_det_smul_eq_sq`).
+This is the parity-determinant normalization of the finite Weil representation, with `e` the
+projector onto the even functions; see Neuhauser, *An explicit construction of the metaplectic
+representation over a finite field*, Theorem 4.3.
 -/
 
 public section
@@ -89,6 +90,16 @@ theorem det_mul_smul_add_one_sub (he : IsIdempotentElem e) (c : K) (T : Module.E
     det_one_add_smul_of_isIdempotentElem he, add_sub_cancel]
 
 omit [FiniteDimensional K M] in
+/-- When `dim M + 1 = 2 dim (range e)`, scaling `T` by `c` scales the square of the determinant of
+`e * T + 1 - e` by `c ^ dim M * c`, one more power of `c` than the determinant of `T` picks up. -/
+theorem det_mul_smul_add_one_sub_sq (he : IsIdempotentElem e)
+    (hdim : Module.finrank K M + 1 = 2 * Module.finrank K (range e)) (c : K)
+    (T : Module.End K M) :
+    (e * (c • T) + 1 - e).det ^ 2 = c ^ Module.finrank K M * c * (e * T + 1 - e).det ^ 2 := by
+  have : FiniteDimensional K M := Module.finite_of_finrank_pos (by omega)
+  rw [det_mul_smul_add_one_sub he, mul_pow, ← pow_mul, mul_comm _ 2, ← hdim, pow_succ]
+
+omit [FiniteDimensional K M] in
 /-- **Uniqueness of the parity-determinant normalization.** Let `e` be an idempotent whose rank `r`
 satisfies `dim M + 1 = 2 r`, and suppose `det T = det (e * T + 1 - e) ^ 2` with `det T ≠ 0`. If
 the nonzero multiple `c • T` satisfies the same identity, then `c = 1`: the two sides scale by
@@ -97,13 +108,8 @@ theorem eq_one_of_det_smul_eq_sq (he : IsIdempotentElem e)
     (hdim : Module.finrank K M + 1 = 2 * Module.finrank K (range e)) {T : Module.End K M}
     (hT0 : T.det ≠ 0) (hT : T.det = (e * T + 1 - e).det ^ 2) {c : K} (hc : c ≠ 0)
     (hcT : (c • T).det = (e * (c • T) + 1 - e).det ^ 2) : c = 1 := by
-  have : FiniteDimensional K M := Module.finite_of_finrank_pos (by omega)
-  have hpow : c ^ (2 * Module.finrank K (range e)) = c ^ Module.finrank K M * c := by
-    rw [← hdim, pow_succ]
-  rw [det_smul, det_mul_smul_add_one_sub he, mul_pow, ← pow_mul, mul_comm _ 2, hpow, ← hT]
-    at hcT
+  rw [det_smul, det_mul_smul_add_one_sub_sq he hdim, ← hT] at hcT
   have hN : c ^ Module.finrank K M * T.det ≠ 0 := mul_ne_zero (pow_ne_zero _ hc) hT0
   exact (mul_left_cancel₀ hN (by linear_combination hcT)).symm
-
 
 end LinearMap

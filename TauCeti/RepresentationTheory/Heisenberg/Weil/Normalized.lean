@@ -84,16 +84,6 @@ structure IsNormalizedWeil (B : X →ₗ[k] Y →ₗ[k] k) (ψ : AddChar k K)
 
 end Defs
 
-/-- Twice the dimension of the even functions on a finite vector space `X` in characteristic
-different from two is `|X| + 1`, one more than the dimension of the Schrödinger model. -/
-private theorem finrank_add_one_eq_two_mul_finrank_range_evenPart (k : Type*) {X K : Type*}
-    [Field k] [AddCommGroup X] [Module k X] [Invertible (2 : k)] [Finite X] [Field K] [CharZero K]
-    [Invertible (2 : K)] : finrank K (X → K) + 1 = 2 * finrank K (range (evenPart K X K)) := by
-  let := Fintype.ofFinite X
-  rw [two_mul_finrank_range_evenPart K fun x hx ↦ ?_, finrank_fintype_fun_eq_card,
-    Nat.card_eq_fintype_card]
-  rwa [← two_smul k, smul_eq_zero_iff_right (isUnit_of_invertible (2 : k)).ne_zero] at hx
-
 section Finite
 
 variable {k X Y K : Type*} [Field k] [AddCommGroup X] [Module k X] [AddCommGroup Y] [Module k Y]
@@ -109,8 +99,16 @@ theorem exists_isNormalizedWeil (hψ : ψ ≠ 1) : ∃ W, B.IsNormalizedWeil ψ 
     (fun g ↦ (commute_evenPart_of_schroedinger_intertwines B ψ hψ g (A g) (hcov g)).symm)
     (finrank_add_one_eq_two_mul_finrank_range_evenPart k)
   refine ⟨W, fun g p f ↦ ?_, hdet⟩
-  obtain ⟨c, hc⟩ := hWA g
-  rw [hc, hc, hcov, map_smul]
+  rw [hWA, hWA, hcov, map_smul]
+
+/-- A normalized Weil representation commutes with parity: each `W(g)` commutes with the even
+projector, so `det (e * W(g) + 1 - e)` in `LinearMap.IsNormalizedWeil.det_eq_sq` is the
+determinant of `W(g)` on the even functions. -/
+theorem IsNormalizedWeil.commute_evenPart (hψ : ψ ≠ 1)
+    {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
+    (hW : B.IsNormalizedWeil ψ W) (g : isometryGroup (B.polarizedForm - B.polarizedForm.flip)) :
+    Commute (W g : Module.End K (X → K)) (evenPart K X K) :=
+  commute_evenPart_of_schroedinger_intertwines B ψ hψ g (W g) (hW.apply_schroedinger g)
 
 /-- **Uniqueness of the normalized Weil representation.** For a nontrivial `ψ`, two normalized
 Weil representations are equal. Egorov covariance alone determines each `W(g)` only up to a

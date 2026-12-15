@@ -19,8 +19,10 @@ This nonzero trace fixes the scalar ambiguity of parity in the finite Weil repre
 
 Since the even projector `TauCeti.evenPart` is the average of the identity and this pullback, its
 trace, which is the dimension of the even functions, is `(|X| + 1) / 2`
-(`TauCeti.two_mul_finrank_range_evenPart`). The gap of one between `|X|` and twice this dimension
-is what makes the parity-determinant normalization of the finite Weil representation unique.
+(`TauCeti.two_mul_finrank_range_evenPart`, and
+`TauCeti.finrank_add_one_eq_two_mul_finrank_range_evenPart` on a vector space). The gap of one
+between `|X|` and twice this dimension is what makes the parity-determinant normalization of the
+finite Weil representation unique.
 -/
 
 public section
@@ -60,11 +62,22 @@ theorem two_mul_finrank_range_evenPart (K : Type*) {X : Type*} [Field K] [CharZe
       Module.finrank K (LinearMap.range (evenPart K X K)) :=
     (LinearMap.IsIdempotentElem.isProj_range _ isIdempotentElem_evenPart).trace
   have htr : LinearMap.trace K (X → K) (evenPart K X K) = ⅟2 * (Nat.card X + 1) := by
-    rw [evenPart_def, halfOneAdd_def, map_smul, map_add, LinearMap.trace_one,
-      LinearMap.trace_funLeft_neg K h2, Module.finrank_fintype_fun_eq_card,
-      Nat.card_eq_fintype_card, smul_eq_mul]
+    simp [evenPart_def, halfOneAdd_def, LinearMap.trace_funLeft_neg K h2, mul_add]
   apply Nat.cast_injective (R := K)
-  rw [Nat.cast_mul, ← hrank, htr, ← mul_assoc, Nat.cast_ofNat, mul_invOf_self, one_mul,
-    Nat.cast_add, Nat.cast_one]
+  push_cast
+  rw [← hrank, htr, ← mul_assoc, mul_invOf_self, one_mul]
+
+/-- **The dimension of the even functions on a vector space.** On functions on a finite module `X`
+over a ring in which `2` is invertible, such as a finite vector space of characteristic different
+from two, twice the dimension of the even functions is one more than the dimension of all
+functions. -/
+theorem finrank_add_one_eq_two_mul_finrank_range_evenPart (k : Type*) {X K : Type*} [Semiring k]
+    [AddCommGroup X] [Module k X] [Invertible (2 : k)] [Finite X] [Field K] [CharZero K]
+    [Invertible (2 : K)] :
+    Module.finrank K (X → K) + 1 = 2 * Module.finrank K (LinearMap.range (evenPart K X K)) := by
+  let := Fintype.ofFinite X
+  rw [two_mul_finrank_range_evenPart K fun x hx ↦ ?_, Module.finrank_fintype_fun_eq_card,
+    Nat.card_eq_fintype_card]
+  rw [← invOf_smul_smul (2 : k) x, ofNat_smul_eq_nsmul, two_nsmul, hx, smul_zero]
 
 end TauCeti
