@@ -220,21 +220,15 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
       IsSliceChart q (hX₀.parametrizedPairTangent hX₁ Φ a b z : Set (ℝ × E))
         (univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b) := by
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
-  -- `exists_isSliceChart_inter_preimage_of_map_sup_eq_top` needs.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
   obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hzs) hzs
   have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
-  rw [← modelWithCornersSelf_prod] at hq₁ hΦ hW htr
-  obtain ⟨q, hzq, hq, hs⟩ := exists_isSliceChart_inter_preimage_of_map_sup_eq_top le_rfl hΦ hq₁ hs₁
-    hzq₁ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ) hs₂ hyψ hzs
-    (by rw [hW]; exact htr)
-  rw [hW, modelWithCornersSelf_prod] at hs
-  rw [modelWithCornersSelf_prod] at hq
-  exact ⟨q, hzq, hq, hs⟩
+  have h := exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod le_rfl hΦ hq₁ hs₁
+    hzq₁ ⟨mem_univ _, hzu⟩ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ)
+    hs₂ hyψ hzs (by rw [hW]; exact htr)
+  rw [hW] at h
+  exact h.1
 
 /-- **The tangent space of the unrestricted parametrized set.** For `(λ, y) ↦ Φ λ y` of class
 `C¹`, at a point `z` of the parametrized intersection from `a` to `b` at which the family is
@@ -253,20 +247,15 @@ theorem span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet
         (univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b) z) =
       hX₀.parametrizedPairTangent hX₁ Φ a b z := by
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
-  -- `span_mtangentConeAt_inter_preimage_of_map_sup_eq_top` needs.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
   obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hzs) hzs
   have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
-  rw [← modelWithCornersSelf_prod] at hq₁ hΦ hW htr
-  have h := span_mtangentConeAt_inter_preimage_of_map_sup_eq_top le_rfl hΦ hq₁ hs₁ hzq₁
-    ⟨mem_univ _, hzu⟩ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ) hs₂
-    hyψ hzs (by rw [hW]; exact htr)
-  rw [hW, modelWithCornersSelf_prod] at h
-  exact h
+  have h := exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod le_rfl hΦ hq₁ hs₁
+    hzq₁ ⟨mem_univ _, hzu⟩ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ)
+    hs₂ hyψ hzs (by rw [hW]; exact htr)
+  rw [hW] at h
+  exact h.2
 
 namespace IsParametrizedMorseSmalePair
 

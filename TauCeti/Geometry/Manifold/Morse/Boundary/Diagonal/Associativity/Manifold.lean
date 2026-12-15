@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Transverse
 -- Private: used only inside proofs.
-import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.LinearSlice
 import TauCeti.Geometry.Manifold.TangentCone.Preimage
 import TauCeti.Geometry.Manifold.TangentCone.Prod
@@ -69,7 +68,8 @@ charts and tangent space adapt
 `exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet` and
 `span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet`, and the manifold structure
 on the trees of nonzero length, from charts restricted to open half-spaces of lengths, adapts
-`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`.
+`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`. Both cuts are
+instances of `TauCeti.exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod`.
 
 ## Main declarations
 
@@ -318,17 +318,11 @@ theorem IsTreeTransverseAt.exists_isSliceChart (h : IsTreeTransverseAt E Φ ⊤ 
       IsSliceChart q (treeTangent E Φ A B C C' x : Set (ℝ × E))
         {y | y.2 ∈ A ∧ y.2 ∈ B ∧ Φ y ∈ C ∧ Φ y ∈ C'} := by
   obtain ⟨L, q₁, hxq₁, hq₁, hs₁, hW, L', ψ, hxψ, hψ, ht, hT⟩ := exists_cut_data h hx hA hB hC hC'
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
-  -- `exists_isSliceChart_inter_preimage_of_map_sup_eq_top` needs.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
-  have htr := h.map_sup_inf_eq_top
-  rw [← modelWithCornersSelf_prod] at hq₁ hΦ hW htr
-  obtain ⟨q, hxq, hq, hs⟩ := exists_isSliceChart_inter_preimage_of_map_sup_eq_top le_rfl hΦ hq₁
-    hs₁ hxq₁ hψ ht hxψ ⟨hx.2.2.1, hx.2.2.2⟩ (by rw [hW, hT]; exact htr)
-  rw [hW, hT, modelWithCornersSelf_prod, ← setOf_tree_eq] at hs
-  rw [modelWithCornersSelf_prod] at hq
-  exact ⟨q, hxq, hq, hs⟩
+  have hcut := exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod le_rfl hΦ hq₁
+    hs₁ hxq₁ ⟨mem_univ _, hx.1, hx.2.1⟩ hψ ht hxψ ⟨hx.2.2.1, hx.2.2.2⟩
+    (by rw [hW, hT]; exact h.map_sup_inf_eq_top)
+  rw [hW, hT, ← setOf_tree_eq] at hcut
+  exact hcut.1
 
 /-- **The tangent space of a set of trees.** Under the hypotheses of
 `TauCeti.IsTreeTransverseAt.exists_isSliceChart`, the tangent cone of the set of trees at `x` spans
@@ -349,16 +343,11 @@ theorem IsTreeTransverseAt.span_mtangentConeAt_eq_treeTangent
         {y | y.2 ∈ A ∧ y.2 ∈ B ∧ Φ y ∈ C ∧ Φ y ∈ C'} x) =
       treeTangent E Φ A B C C' x := by
   obtain ⟨L, q₁, hxq₁, hq₁, hs₁, hW, L', ψ, hxψ, hψ, ht, hT⟩ := exists_cut_data h hx hA hB hC hC'
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
-  -- `span_mtangentConeAt_inter_preimage_of_map_sup_eq_top` needs.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
-  have htr := h.map_sup_inf_eq_top
-  rw [← modelWithCornersSelf_prod] at hq₁ hΦ hW htr
-  have hspan := span_mtangentConeAt_inter_preimage_of_map_sup_eq_top le_rfl hΦ hq₁ hs₁ hxq₁
-    ⟨mem_univ _, hx.1, hx.2.1⟩ hψ ht hxψ ⟨hx.2.2.1, hx.2.2.2⟩ (by rw [hW, hT]; exact htr)
-  rw [hW, hT, modelWithCornersSelf_prod, ← setOf_tree_eq] at hspan
-  exact hspan
+  have hcut := exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod le_rfl hΦ hq₁
+    hs₁ hxq₁ ⟨mem_univ _, hx.1, hx.2.1⟩ hψ ht hxψ ⟨hx.2.2.1, hx.2.2.2⟩
+    (by rw [hW, hT]; exact h.map_sup_inf_eq_top)
+  rw [hW, hT, ← setOf_tree_eq] at hcut
+  exact hcut.2
 
 end TreeTangent
 
