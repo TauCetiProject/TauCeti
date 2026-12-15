@@ -12,6 +12,7 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The order of a principal quotient of a valuation ring
@@ -368,37 +369,19 @@ every element of the value group is a value of `V`. -/
 
 variable {K : Type*} [Field K] (V : ValuationSubring K) {a : V}
 
-/-- The valuation subring of `V.valuation` is `V`, as a ring isomorphism. -/
-private noncomputable def valuationSubringValuationEquiv : V.valuation.valuationSubring ≃+* V :=
-  RingEquiv.subringCongr (congrArg ValuationSubring.toSubring V.valuationSubring_valuation)
-
-/-- The element `a` of `V`, as an element of the valuation subring of `V.valuation`. -/
-private def toValuationSubringValuation (a : V) : V.valuation.valuationSubring :=
-  ⟨a, (V.valuation.mem_valuationSubring_iff _).2 (V.valuation_le_one a)⟩
-
-private theorem coe_toValuationSubringValuation (a : V) :
-    (V.toValuationSubringValuation a : K) = a :=
-  rfl
-
 /-- The principal quotient `V ⧸ (a)`, transported from the valuation subring of `V.valuation`. -/
 private noncomputable def quotientSpanSingletonEquiv (a : V) :
-    (V.valuation.valuationSubring ⧸ Ideal.span {V.toValuationSubringValuation a}) ≃+*
+    (V.valuation.valuationSubring ⧸ Ideal.span {V.valuationSubringValuationEquiv.symm a}) ≃+*
       (V ⧸ Ideal.span {a}) :=
-  Ideal.quotientEquiv _ _ V.valuationSubringValuationEquiv <| by
-    rw [Ideal.map_span, Set.image_singleton]
-    rfl
-
-private theorem toValuationSubringValuation_ne_zero (ha0 : a ≠ 0) :
-    V.toValuationSubringValuation a ≠ 0 :=
-  fun h ↦ ha0 <| Subtype.ext <| by
-    simpa [coe_toValuationSubringValuation] using congrArg Subtype.val h
+  Ideal.quotientEquiv _ _ V.valuationSubringValuationEquiv <| by simp [Ideal.map_span]
 
 /-- If `V ⧸ (a)` is finite, then `V` has only finitely many values in `[|a|, 1)`. -/
 theorem finite_Ico_of_finite_quotient [Finite (V ⧸ Ideal.span {a})] :
     (Set.Ico (V.valuation a) 1).Finite := by
   have := Finite.of_equiv _ (V.quotientSpanSingletonEquiv a).symm.toEquiv
-  simpa [V.valuation_surjective.range_eq, coe_toValuationSubringValuation] using
-    V.valuation.finite_range_inter_Ico_of_finite_quotient (a := V.toValuationSubringValuation a)
+  simpa [V.valuation_surjective.range_eq] using
+    V.valuation.finite_range_inter_Ico_of_finite_quotient
+      (a := V.valuationSubringValuationEquiv.symm a)
 
 /-- **The order of a principal quotient of a valuation subring.** For a nonzero `a ∈ V` such that
 `V` has only finitely many values in `[|a|, 1)`, the quotient `V ⧸ (a)` has `Nat.card k ^ e`
@@ -406,11 +389,12 @@ elements, where `k` is the residue field and `e` is the number of these values. 
 theorem natCard_quotient_span_singleton (ha0 : a ≠ 0) (hS : (Set.Ico (V.valuation a) 1).Finite) :
     Nat.card (V ⧸ Ideal.span {a}) =
       Nat.card (ResidueField V) ^ (Set.Ico (V.valuation a) 1).ncard := by
-  have hc := V.valuation.natCard_quotient_span_singleton (V.toValuationSubringValuation_ne_zero ha0)
-    (by simpa [V.valuation_surjective.range_eq, coe_toValuationSubringValuation] using hS)
+  have hc := V.valuation.natCard_quotient_span_singleton
+    (a := V.valuationSubringValuationEquiv.symm a) (by simpa using ha0)
+    (by simpa [V.valuation_surjective.range_eq] using hS)
   rw [Nat.card_congr (V.quotientSpanSingletonEquiv a).toEquiv,
     Nat.card_congr (ResidueField.mapEquiv V.valuationSubringValuationEquiv).toEquiv] at hc
-  simpa [V.valuation_surjective.range_eq, coe_toValuationSubringValuation] using hc
+  simpa [V.valuation_surjective.range_eq] using hc
 
 /-- **`d = e · f`.** If `V ⧸ (a)` has `q ^ d` elements and the residue field has `q ^ f`
 elements, with `1 < q`, then `e * f = d`, where `e` is the number of values of `V` in
