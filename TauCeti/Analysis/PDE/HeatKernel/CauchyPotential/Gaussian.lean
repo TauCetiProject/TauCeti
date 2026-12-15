@@ -17,6 +17,7 @@ random variable `Y` with law `N(0, 2)`.
 
 ## Main declarations
 
+* `TauCeti.heatKernel_real_eq_gaussianPDFReal`: on the line `K_t` is the density of `N(0, 2t)`.
 * `TauCeti.heatCauchyPotential_eq_integral_gaussianReal`: on the line the Cauchy heat potential
   is the expectation `E g(x - √t Y)` for `Y` with law `N(0, 2)`.
 -/
@@ -28,6 +29,21 @@ namespace TauCeti
 open Real MeasureTheory ProbabilityTheory
 open scoped NNReal
 
+/-- On the line the heat kernel `K_t` is the density of the Gaussian law `N(0, 2t)`. This is the
+one-dimensional form, for `gaussianPDFReal` on `ℝ`, of
+`TauCeti.Probability.multivariateGaussianPDFReal_smul_one` on `EuclideanSpace ℝ ι`. -/
+theorem heatKernel_real_eq_gaussianPDFReal (t : ℝ≥0) (y : ℝ) :
+    heatKernel (t : ℝ) y = gaussianPDFReal 0 (2 * t) y := by
+  have hc : (4 * π * t) ^ (-(1 : ℝ) / 2) = (√(2 * π * ((2 * t : ℝ≥0) : ℝ)))⁻¹ := by
+    rw [show -(1 : ℝ) / 2 = -(1 / 2) by ring, rpow_neg (by positivity), ← sqrt_eq_rpow]
+    congr 2
+    push_cast
+    ring
+  rw [heatKernel_real_apply, gaussianPDFReal, hc]
+  congr 2
+  push_cast
+  ring
+
 /-- On the line the Cauchy heat potential is a Gaussian expectation:
 `u(t, x) = E g(x - √t Y)` for `Y` with law `N(0, 2)`, whose density is the heat kernel `K₁`. -/
 theorem heatCauchyPotential_eq_integral_gaussianReal {F : Type*} [NormedAddCommGroup F]
@@ -35,16 +51,8 @@ theorem heatCauchyPotential_eq_integral_gaussianReal {F : Type*} [NormedAddCommG
     heatCauchyPotential g t x = ∫ y, g (x - √t * y) ∂gaussianReal 0 2 := by
   rw [heatCauchyPotential_def, integral_gaussianReal_eq_integral_smul two_ne_zero]
   refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  have hc : (4 * π * 1) ^ (-(1 : ℝ) / 2) = (√(2 * π * ((2 : ℝ≥0) : ℝ)))⁻¹ := by
-    rw [show -(1 : ℝ) / 2 = -(1 / 2) by ring, rpow_neg (by positivity), ← sqrt_eq_rpow]
-    congr 2
-    push_cast
-    ring
-  have hK : heatKernel 1 y = gaussianPDFReal 0 2 y := by
-    rw [heatKernel_real_apply, gaussianPDFReal, hc]
-    congr 2
-    push_cast
-    ring
+  have hK := heatKernel_real_eq_gaussianPDFReal 1 y
+  rw [NNReal.coe_one, mul_one] at hK
   simp only [hK, smul_eq_mul]
 
 end TauCeti

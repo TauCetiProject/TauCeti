@@ -179,23 +179,28 @@ theorem heatPolynomial_apply_zero (n : ℕ) (x : ℝ) : heatPolynomial n 0 x = x
 
 /-! ## The heat equation -/
 
+/-- `heatPolynomial_eq_eval_hermiteHeat` as an identity of functions of the space variable. -/
+private theorem heatPolynomial_eq_hermiteHeat_space (n : ℕ) (t : ℝ) :
+    heatPolynomial n t = fun y ↦ (hermiteHeat n (-2 * t)).eval y :=
+  funext (heatPolynomial_eq_eval_hermiteHeat n t)
+
+/-- `heatPolynomial_eq_eval_hermiteHeat` as an identity of functions of the time variable. -/
+private theorem heatPolynomial_eq_hermiteHeat_time (n : ℕ) (x : ℝ) :
+    (fun s ↦ heatPolynomial n s x) = (fun u ↦ (hermiteHeat n u).eval x) ∘ (-2 * ·) :=
+  funext fun s ↦ heatPolynomial_eq_eval_hermiteHeat n s x
+
 /-- **The spatial derivative.** `∂ₓvₙ₊₁ = (n + 1) vₙ`: the heat polynomials form an Appell
 sequence in `x`. -/
 theorem hasDerivAt_heatPolynomial_succ_space (n : ℕ) (t x : ℝ) :
     HasDerivAt (heatPolynomial (n + 1) t) ((n + 1) * heatPolynomial n t x) x := by
-  have h : heatPolynomial (n + 1) t = fun y ↦ (hermiteHeat (n + 1) (-2 * t)).eval y :=
-    funext (heatPolynomial_eq_eval_hermiteHeat (n + 1) t)
-  rw [h, heatPolynomial_eq_eval_hermiteHeat]
+  rw [heatPolynomial_eq_hermiteHeat_space, heatPolynomial_eq_eval_hermiteHeat]
   simpa using hasDerivAt_hermiteHeat_space (n + 1) (-2 * t) x
 
 /-- **The time derivative.** `∂ₜvₙ₊₂ = (n + 2)(n + 1) vₙ`. -/
 theorem hasDerivAt_heatPolynomial_add_two_time (n : ℕ) (t x : ℝ) :
     HasDerivAt (fun s ↦ heatPolynomial (n + 2) s x)
       ((n + 2) * (n + 1) * heatPolynomial n t x) t := by
-  have h : (fun s ↦ heatPolynomial (n + 2) s x) =
-      (fun u ↦ (hermiteHeat (n + 2) u).eval x) ∘ fun s ↦ -2 * s :=
-    funext fun s ↦ heatPolynomial_eq_eval_hermiteHeat (n + 2) s x
-  rw [h, heatPolynomial_eq_eval_hermiteHeat]
+  rw [heatPolynomial_eq_hermiteHeat_time, heatPolynomial_eq_eval_hermiteHeat]
   convert (hasDerivAt_hermiteHeat_time (n + 2) (-2 * t) x).comp t
     ((hasDerivAt_id t).const_mul (-2)) using 1
   push_cast [Nat.descFactorial_succ, Nat.descFactorial_zero, Nat.add_sub_cancel]
@@ -204,10 +209,8 @@ theorem hasDerivAt_heatPolynomial_add_two_time (n : ℕ) (t x : ℝ) :
 /-- **The second spatial derivative.** `∂ₓ²vₙ₊₂ = (n + 2)(n + 1) vₙ`. -/
 theorem iteratedDeriv_two_heatPolynomial_add_two (n : ℕ) (t x : ℝ) :
     iteratedDeriv 2 (heatPolynomial (n + 2) t) x = (n + 2) * (n + 1) * heatPolynomial n t x := by
-  have h : heatPolynomial (n + 2) t = fun y ↦ (hermiteHeat (n + 2) (-2 * t)).eval y :=
-    funext (heatPolynomial_eq_eval_hermiteHeat (n + 2) t)
-  rw [h, iteratedDeriv_succ, iteratedDeriv_one, deriv_deriv_hermiteHeat_space,
-    heatPolynomial_eq_eval_hermiteHeat]
+  rw [heatPolynomial_eq_hermiteHeat_space, iteratedDeriv_succ, iteratedDeriv_one,
+    deriv_deriv_hermiteHeat_space, heatPolynomial_eq_eval_hermiteHeat]
   push_cast [Nat.descFactorial_succ, Nat.descFactorial_zero]
   ring
 
@@ -215,12 +218,8 @@ theorem iteratedDeriv_two_heatPolynomial_add_two (n : ℕ) (t x : ℝ) :
 `s ↦ vₙ(s, x)` is differentiable at `t` with derivative `∂ₓ²vₙ(t, x)`. -/
 theorem hasDerivAt_heatPolynomial (n : ℕ) (t x : ℝ) :
     HasDerivAt (fun s ↦ heatPolynomial n s x) (iteratedDeriv 2 (heatPolynomial n t) x) t := by
-  have htime : (fun s ↦ heatPolynomial n s x) =
-      (fun u ↦ (hermiteHeat n u).eval x) ∘ fun s ↦ -2 * s :=
-    funext fun s ↦ heatPolynomial_eq_eval_hermiteHeat n s x
-  have hspace : heatPolynomial n t = fun y ↦ (hermiteHeat n (-2 * t)).eval y :=
-    funext (heatPolynomial_eq_eval_hermiteHeat n t)
-  rw [htime, hspace, iteratedDeriv_succ, iteratedDeriv_one, deriv_deriv_hermiteHeat_space]
+  rw [heatPolynomial_eq_hermiteHeat_time, heatPolynomial_eq_hermiteHeat_space, iteratedDeriv_succ,
+    iteratedDeriv_one, deriv_deriv_hermiteHeat_space]
   convert (hasDerivAt_hermiteHeat_time n (-2 * t) x).comp t
     ((hasDerivAt_id t).const_mul (-2)) using 1
   ring
