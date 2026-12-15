@@ -28,11 +28,12 @@ every abelian category with enough injectives, this statement assumes that produ
 `J` are exact: exactness is what makes the product of the copresentations short exact.
 Products in categories of functors to abelian groups are exact, so wherever such a functor
 category also has enough injectives, the cohomology of a functor with coefficients in a product of
-functors is the product of the cohomology groups. Neither Mathlib nor Tau Ceti currently provides
-enough injectives for such a functor category, so this file does not deliver that consequence by
-itself. For a product of countably many copies of a coefficient object, the equivalence turns the
-endomorphism of the product with components `πⱼ - πⱼ₊₁ ≫ a` into the telescope map
-`(xⱼ) ↦ (xⱼ - a • xⱼ₊₁)` on `Ext`; this is how
+functors is the product of the cohomology groups. For a small source category the functor category
+is a Grothendieck abelian category, so it has enough injectives. That argument is one of size: it
+does not apply to a large source category such as `TauCeti.TestRingCat`, where enough injectives
+remains a hypothesis. For a product of countably many copies of a coefficient object, the
+equivalence turns the endomorphism of the product with components `πⱼ - πⱼ₊₁ ≫ a` into the
+telescope map `(xⱼ) ↦ (xⱼ - a • xⱼ₊₁)` on `Ext`; this is how
 `TauCeti.Abelian.ExtWithAction.isDerivedComplete_of_isIso` carries derived completeness from
 coefficients to `Ext`.
 

@@ -28,10 +28,11 @@ This is the product argument for the derived completeness of cohomology. For fun
 shifting along projective presentations instead, under hypotheses on the size of the source
 category. The argument here replaces these hypotheses by three others: `C` has enough injectives,
 countable products in `C` are exact, and for every `f ∈ I` the telescope endomorphism of `∏_ℕ F`
-is an isomorphism. Products in functor categories to abelian groups are exact, but enough
-injectives in such a functor category is not currently available, and the telescope isomorphism
-must still be established for the coefficient functor, so this file does not reprove that
-result.
+is an isomorphism. Products in functor categories to abelian groups are exact. Such a functor
+category has enough injectives when the source category is small, since it is then a Grothendieck
+abelian category, but this size argument does not apply to large source categories such as
+`TauCeti.TestRingCat`. The telescope isomorphism must also be established for the coefficient
+functor, so this file does not reprove that result.
 
 ## Main results
 
