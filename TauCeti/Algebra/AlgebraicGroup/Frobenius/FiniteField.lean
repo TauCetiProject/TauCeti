@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.Finite.Frobenius
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.RingTheory.FiniteType.AlgHom
+import TauCeti.Algebra.WithConv
 
 /-!
 # The `q`-Frobenius on the points of a group scheme over `𝔽_q`
@@ -58,6 +59,10 @@ to the inclusion of a closed subgroup scheme, whose coordinate algebra is again 
 
 * `TauCeti.FiniteField.frobeniusPoints_apply_apply`: the Frobenius raises every value of a point
   to the `q ^ n`-th power.
+* `TauCeti.FiniteField.coe_frobeniusPoints_iterate`: the `n`-th iterate of the `q ^ m`-Frobenius
+  is the `q ^ (m * n)`-Frobenius.
+* `TauCeti.FiniteField.exists_frobeniusPoints_eq_self`: for `H` of finite type and `A` reduced
+  and algebraic over `K`, every point is fixed by a positive iterate of the Frobenius.
 * `TauCeti.FiniteField.mapDomain_frobeniusBialgHom`: for commutative `H`, the `q`-Frobenius on
   points is pre-composition with the Frobenius endomorphism `TauCeti.frobeniusBialgHom K H`.
 * `TauCeti.FiniteField.mapDomain_comp_frobeniusPoints`: the Frobenius on points commutes with
@@ -136,6 +141,16 @@ theorem frobeniusPoints_add (m n : ℕ) :
     simp only [frobeniusPoints_apply_apply, MonoidHom.comp_apply, ← pow_mul, ← pow_add,
       add_comm m n])
 
+variable (K) in
+/-- The `n`-th iterate of the `q ^ m`-Frobenius on points is the `q ^ (m * n)`-Frobenius. -/
+theorem coe_frobeniusPoints_iterate (m n : ℕ) :
+    (⇑(frobeniusPoints K m (H := H) (A := A)))^[n] = ⇑(frobeniusPoints K (m * n)) := by
+  induction n with
+  | zero => rw [Function.iterate_zero, mul_zero, frobeniusPoints_zero, MonoidHom.coe_id]
+  | succ n ih =>
+    rw [Function.iterate_succ', ih, Nat.mul_succ, add_comm, frobeniusPoints_add,
+      MonoidHom.coe_comp]
+
 /-- The Frobenius on points is natural in the coordinate bialgebra: it commutes with the map on
 points induced by any bialgebra morphism, that is, with every morphism of group schemes over
 `K`. -/
@@ -153,6 +168,23 @@ theorem mapValue_comp_frobeniusPoints {B : Type*} [CommRing B] [Algebra K B] (φ
   MonoidHom.ext fun f => ofConv_injective (AlgHom.ext fun h => by
     simp only [MonoidHom.comp_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
       frobeniusPoints_apply_apply, map_pow])
+
+/-- **Every point over a reduced algebraic `K`-algebra is fixed by a positive iterate of the
+Frobenius.** For a bialgebra `H` of finite type over `K`, the values of a point on finitely many
+generators of `H` are algebraic over `K`, so one `q ^ n`-power map with `n ≠ 0` fixes them all.
+In particular every point of a group scheme of finite type over `𝔽_q` with values in an algebraic
+closure of `𝔽_q` is defined over a finite subfield. -/
+theorem exists_frobeniusPoints_eq_self [Algebra.FiniteType K H] [IsReduced A]
+    [Algebra.IsAlgebraic K A] (f : WithConv (H →ₐ[K] A)) : ∃ n ≠ 0, frobeniusPoints K n f = f := by
+  classical
+  obtain ⟨s, hs⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra K H).FG)
+  obtain ⟨n, hn, h⟩ := exists_ne_zero_forall_pow_natCard_pow_eq_self (K := K)
+    (s := s.image f.ofConv) fun a _ ↦ Algebra.IsAlgebraic.isAlgebraic a
+  have hle : Algebra.adjoin K (s : Set H) ≤ (frobeniusFixedSubalgebra K A n).comap f.ofConv :=
+    Algebra.adjoin_le fun a ha ↦ by
+      simpa using h _ (Finset.mem_image_of_mem _ ha)
+  exact ⟨n, hn, frobeniusPoints_eq_self_iff.mpr fun a ↦ by
+    simpa using hle (hs ▸ Algebra.mem_top)⟩
 
 end Bialgebra
 
@@ -299,8 +331,6 @@ rational points of each of its closed subgroup schemes. -/
 theorem finite_fixedSubgroup_frobeniusPoints [Algebra.FiniteType K H] [IsDomain A] {n : ℕ}
     (hn : n ≠ 0) : Finite (fixedSubgroup (frobeniusPoints K n (H := H) (A := A))) := by
   have := finite_frobeniusFixedSubalgebra (K := K) (A := A) hn
-  have : Finite (WithConv (H →ₐ[K] frobeniusFixedSubalgebra K A n)) :=
-    Finite.of_injective ofConv ofConv_injective
   exact Finite.of_equiv _ (frobeniusFixedPointsMulEquiv K H A n).toEquiv
 
 /-- **Frobenius-fixed points of a closed subgroup scheme.** For a surjective bialgebra morphism
@@ -478,7 +508,6 @@ theorem mapDomain_rationalPointsMulEquivFixedSubgroupGeometricFrobenius (ψ : H 
 is of finite type. -/
 theorem finite_fixedSubgroup_mapDomain_geometricFrobeniusBialgHom [Algebra.FiniteType K H] :
     Finite (fixedSubgroup (BialgHom.mapDomain (A := k) (geometricFrobeniusBialgHom K k H))) :=
-  have : Finite (WithConv (H →ₐ[K] K)) := .of_equiv _ (WithConv.equiv _).symm
   .of_equiv _ (rationalPointsMulEquivFixedSubgroupGeometricFrobenius K k H).toEquiv
 
 end GeometricFixed
