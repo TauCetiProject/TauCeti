@@ -776,8 +776,10 @@ variable {M : GradedModuleCat.{uA} 𝒜}
   (r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading)
   [∀ n, Module.Finite A (r.X n)]
 
-/-- Diagonal Betti support forces linearity. Testing the universal degree quotient of each
-term suffices, without any choice of simple modules or minimality of the differentials. -/
+/-- Over a nonnegatively graded algebra with finite-dimensional degree-zero part, a graded
+projective resolution with finitely generated terms is linear if its Betti Poincaré series
+in the basis `[A eᵢ]` of degree-zero idempotent projectives vanish off the diagonal `j = n`.
+This implication requires neither minimality nor a family of detecting targets. -/
 theorem isLinear_of_diagonal_bettiPoincarePowerSeries
     (hneg : ∀ p < 0, 𝒜 p = ⊥)
     (hdiag : ∀ i (n : ℕ) (j : ℤ), (n : ℤ) ≠ j →
@@ -795,13 +797,14 @@ theorem isLinear_of_diagonal_bettiPoincarePowerSeries
     simpa only [add_neg_cancel] using GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated
       (N := Q) (p := p) (fun _ hq ↦ P.obj.degreeQuotient_piece_eq_bot hq) (-p)
   have : Module.Finite k N := GradedModuleCat.finite_of_concentrated hN
-  have := subsingleton_hom_shiftObj_of_coeff_repr_eq_zero he he₀ bP hbP P N hN p fun i ↦ by
+  let E := GradedModuleCat.shiftFunctorEquivalence 𝒜 p
+  -- The counit identifies its source, the shift by p of N = Q{-p}, with Q.
+  suffices Subsingleton (P.obj ⟶ (E.inverse ⋙ E.functor).obj Q) from
+    (Iso.homCongr (Iso.refl P.obj) (E.counitIso.app Q)).symm.subsingleton
+  simp only [E, Functor.comp_obj, GradedModuleCat.shiftFunctorEquivalence_inverse,
+    GradedModuleCat.shiftFunctorEquivalence_functor, GradedModuleCat.shiftFunctor_obj]
+  exact subsingleton_hom_shiftObj_of_coeff_repr_eq_zero he he₀ bP hbP P N hN p fun i ↦ by
     simpa only [coeff_bettiPoincarePowerSeries] using hdiag i n p hpn.symm
-  let eQ : N.shiftObj p ≅ Q := by
-    simpa only [Functor.comp_obj, GradedModuleCat.shiftFunctorEquivalence_inverse,
-      GradedModuleCat.shiftFunctorEquivalence_functor, GradedModuleCat.shiftFunctor_obj,
-      Functor.id_obj] using (GradedModuleCat.shiftFunctorEquivalence 𝒜 p).counitIso.app Q
-  exact (Iso.homCongr (Iso.refl P.obj) eQ).symm.subsingleton
 
 end GradedProjectiveResolution
 
@@ -816,8 +819,11 @@ variable (S : I → (gradedFiniteModules 𝒜).FullSubcategory)
 
 include hne hself
 
-/-- **Linearity is diagonal Betti support.** Each basis index needs a degree-zero target
-detected by its idempotent alone. The targets need not be simple or exhaustive. -/
+/-- Let `A` be nonnegatively graded with finite-dimensional `𝒜 0`. Fix a projective basis
+`[A eᵢ]` from degree-zero idempotents and finite-dimensional degree-zero targets `Sᵢ` with
+`gdim(eᵢ • Sᵢ) ≠ 0` and `gdim(eⱼ • Sᵢ) = 0` for `j ≠ i`. A graded projective resolution with
+finitely generated terms is linear exactly when all its Betti Poincaré series in this basis
+vanish off the diagonal `j = n`. The targets need not be simple or exhaustive. -/
 theorem GradedProjectiveResolution.isLinear_iff_diagonal_bettiPoincarePowerSeries
     {M : GradedModuleCat.{uA} 𝒜}
     (r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading)
@@ -833,8 +839,11 @@ variable {J : Type uJ} {M : J → GradedModuleCat.{uA} 𝒜}
   (r : ∀ j, GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 (M j).grading)
   [∀ j n, Module.Finite A ((r j).X n)]
 
-/-- A family of resolutions with finitely generated terms is linear exactly when every entry
-of its Betti Poincaré matrix has diagonal support. -/
+/-- Let `A` be nonnegatively graded with finite-dimensional `𝒜 0`. Fix a projective basis
+`[A eᵢ]` from degree-zero idempotents and finite-dimensional degree-zero targets `Sᵢ` with
+`gdim(eᵢ • Sᵢ) ≠ 0` and `gdim(eⱼ • Sᵢ) = 0` for `j ≠ i`. For a family of graded projective
+resolutions with finitely generated terms, all resolutions are linear exactly when every entry
+of the Betti Poincaré matrix in this basis vanishes off the diagonal `p = n`. -/
 theorem forall_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix
     (hneg : ∀ p < 0, 𝒜 p = ⊥) :
     (∀ j, (r j).IsLinear) ↔ ∀ i j (n : ℕ) (p : ℤ), (n : ℤ) ≠ p →
@@ -844,9 +853,12 @@ theorem forall_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix
   exact forall_congr' fun j ↦
     (r j).isLinear_iff_diagonal_bettiPoincarePowerSeries he he₀ bP hbP S hconc hne hself hneg
 
-/-- For a family of modules with chosen minimal resolutions by finitely generated terms,
-existence of linear resolutions is equivalent to diagonal support of the chosen Betti matrix.
-The family of modules can be independent of the family of detecting targets. -/
+/-- Let `A` be nonnegatively graded with finite-dimensional `𝒜 0`. Fix a projective basis
+`[A eᵢ]` from degree-zero idempotents and finite-dimensional degree-zero targets `Sᵢ` with
+`gdim(eᵢ • Sᵢ) ≠ 0` and `gdim(eⱼ • Sᵢ) = 0` for `j ≠ i`. Given a family of modules with
+chosen minimal resolutions by finitely generated terms, all modules admit linear resolutions
+exactly when every entry of the chosen Betti matrix vanishes off the diagonal `p = n`.
+The resolved modules may be indexed independently of the targets. -/
 theorem forall_exists_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix
     (hr : ∀ j, (r j).IsMinimal) (hneg : ∀ p < 0, 𝒜 p = ⊥) :
     (∀ j, ∃ r' : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 (M j).grading, r'.IsLinear) ↔
