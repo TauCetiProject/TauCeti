@@ -135,7 +135,7 @@ theorem initial_congr {S : Type*} [AddCommMonoid S] [LinearOrder S] [IsOrderedCa
 
 /-- An element `e` is a nonloop of the initial matroid `M.initial w` if and only if it lies in the
 ground set and is not spanned in `M` by the elements of weight greater than `w e`. -/
-theorem isNonloop_initial_iff :
+theorem initial_isNonloop_iff :
     (M.initial w).IsNonloop e ↔ e ∈ M.E ∧ e ∉ M.closure {x | w e < w x} := by
   refine ⟨fun he ↦ ⟨by simpa using he.mem_ground, fun hcl ↦ ?_⟩, fun ⟨heE, hcl⟩ ↦ ?_⟩
   · -- A base of maximum weight containing `e` spans the elements heavier than `e` without `e`.
@@ -165,17 +165,17 @@ theorem isNonloop_initial_iff :
 
 /-- The initial matroid `M.initial w` is loopless if and only if no element of `M.E` is spanned
 by the elements of greater weight. -/
-theorem loopless_initial_iff :
+theorem initial_loopless_iff :
     (M.initial w).Loopless ↔ ∀ e ∈ M.E, e ∉ M.closure {x | w e < w x} := by
   rw [loopless_iff_forall_isNonloop, initial_ground]
-  exact forall₂_congr fun e he ↦ by rw [isNonloop_initial_iff, and_iff_right he]
+  exact forall₂_congr fun e he ↦ by rw [initial_isNonloop_iff, and_iff_right he]
 
 /-- The initial matroid `M.initial w` is loopless if and only if, for every upper set `U` of
 weights, the elements of `M.E` with weight in `U` form a flat of `M`. Taking `U = ∅` shows
 that `M` is then loopless. -/
-theorem loopless_initial_iff_forall_isFlat :
+theorem initial_loopless_iff_forall_isFlat :
     (M.initial w).Loopless ↔ ∀ U : Set R, IsUpperSet U → M.IsFlat (M.E ∩ w ⁻¹' U) := by
-  rw [loopless_initial_iff]
+  rw [initial_loopless_iff]
   refine ⟨fun h U hU ↦ ?_, fun h e _ hcl ↦ ?_⟩
   · refine isFlat_iff_closure_eq.2 <| subset_antisymm (fun x hx ↦ ?_) (M.subset_closure _)
     refine ⟨mem_ground_of_mem_closure hx, by_contra fun hxU ↦ h x (mem_ground_of_mem_closure hx) ?_⟩
