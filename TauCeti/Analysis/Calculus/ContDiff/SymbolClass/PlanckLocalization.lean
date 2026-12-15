@@ -123,6 +123,7 @@ theorem planckScale_def (δ h : ℝ) (k : ℕ) :
     planckScale E δ h k = h ^ δ * 2 ^ k / (8 * (√(finrank ℝ E) + 1)) :=
   (rfl)
 
+@[simp]
 theorem mem_planckBall_iff {δ : ℝ} {p : ℕ × (Fin (finrank ℝ E) → ℤ)} {h : ℝ} {ξ : E} :
     ξ ∈ planckBall δ p h ↔
       ‖ξ - planckCenter δ p h‖ ≤ h ^ δ * √(1 + ‖planckCenter δ p h‖ ^ 2) / 2 :=
