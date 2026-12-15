@@ -279,6 +279,25 @@ theorem compactInductionOfSmooth_apply (hH : IsOpen (H : Set G)) {w : W}
   · simp only [dite_eq_left hx]
   · simp only [dite_eq_right hx]
 
+/-- Scalar multiplication commutes with taking identity-coset vectors: `c` times the
+identity-coset vector of `w` is the identity-coset vector of `c • w`. -/
+theorem compactInductionOfSmooth_smul (hH : IsOpen (H : Set G)) {w : W}
+    (hw : IsOpen (τ.stabilizer w : Set H)) (c : A) (hcw : IsOpen (τ.stabilizer (c • w) : Set H)) :
+    c • compactInductionOfSmooth hH hw = compactInductionOfSmooth hH hcw := by
+  classical
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply]
+  by_cases hx : x ∈ H <;> simp [hx]
+
+/-- The identity-coset vector of the zero vector is zero. -/
+theorem compactInductionOfSmooth_eq_zero (hH : IsOpen (H : Set G)) {w : W}
+    (hw : IsOpen (τ.stabilizer w : Set H)) (h : w = 0) : compactInductionOfSmooth hH hw = 0 := by
+  classical
+  subst h
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  simp only [compactInductionOfSmooth_apply, map_zero, dite_eq_ite, ite_self,
+    ZeroMemClass.coe_zero, Pi.zero_apply]
+
 /-- The compact induction lift restricts to the original map on identity-coset vectors. -/
 @[simp]
 theorem IntertwiningMap.compactInductionLift_apply_compactInductionOfSmooth
@@ -418,16 +437,11 @@ theorem isTorsion_compactInduction (hH : IsOpen (H : Set G)) (τ : Representatio
     obtain ⟨a, ha⟩ := hW (x := v.val.val q.out⁻¹)
     refine (Submodule.mem_torsion_iff _).2 ⟨a, ?_⟩
     rw [Submonoid.smul_def] at ha ⊢
-    -- The identity-coset vector of a vector killed by `a` is killed by `a`.
-    have h0 : (a : A) • compactInductionOfSmooth hH
-        (isOpen_stabilizer_compactInduction_apply v q.out⁻¹) = 0 := by
-      refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-      simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply,
-        ZeroMemClass.coe_zero, Pi.zero_apply]
-      split_ifs
-      · rw [← map_smul, ha, map_zero]
-      · exact smul_zero _
-    rw [← map_smul, h0, map_zero]
+    have hcw : IsOpen (τ.stabilizer ((a : A) • v.val.val q.out⁻¹) : Set H) := by
+      rw [ha, stabilizer_zero, Subgroup.coe_top]
+      exact isOpen_univ
+    rw [← map_smul, compactInductionOfSmooth_smul hH _ _ hcw,
+      compactInductionOfSmooth_eq_zero hH hcw ha, map_zero]
   exact fun x ↦ (Submodule.mem_torsion_iff x).1 (htop ▸ Submodule.mem_top)
 
 end Representation

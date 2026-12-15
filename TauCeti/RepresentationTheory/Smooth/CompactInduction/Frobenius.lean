@@ -76,12 +76,8 @@ noncomputable def compactInductionUnit (hH : IsOpen (H : Set G)) :
         refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
         simp only [Submodule.coe_add, Pi.add_apply, compactInductionOfSmooth_apply]
         by_cases hx : x ∈ H <;> simp [hx]
-      map_smul' c w := by
-        classical
-        refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-        simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply,
-          RingHom.id_apply]
-        by_cases hx : x ∈ H <;> simp [hx] }
+      map_smul' c w :=
+        (compactInductionOfSmooth_smul hH _ c (IsSmooth.isOpen_stabilizer (c • w))).symm }
     fun h w ↦ by
       classical
       refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
