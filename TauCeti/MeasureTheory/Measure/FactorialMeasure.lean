@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Sub
 import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.MeasureTheory.Measure.IntegerValued.Configuration
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
@@ -43,6 +44,8 @@ a measure, but it carries no combinatorial meaning.
   factorial powers of `μ` restricted to `W` are the factorial powers of `μ` restricted to `Wⁿ`.
 * `MeasureTheory.Measure.factorialMeasure_sum_dirac`: the factorial powers of `∑ᵢ δ_{xᵢ}` over a
   finite index type are the sums of `δ_{x ∘ σ}` over the injective tuples `σ` of indices.
+* `TauCeti.factorialMeasure_configurationMeasure`: the same formula for the measure
+  `TauCeti.configurationMeasure ⟨k, x⟩` of a configuration `x : Fin k → X`.
 * `MeasureTheory.Measure.factorialMeasure_sum_dirac_univ`: the `n`th factorial power of a sum of
   `k` point masses has total mass `k^{(n)} = k (k - 1) ⋯ (k - n + 1)`.
 
@@ -104,14 +107,7 @@ instance [SFinite μ] (n : ℕ) : SFinite (factorialMeasure μ n) := by
 theorem factorialMeasure_one [SFinite μ] : factorialMeasure μ 1 = μ.map fun x _ ↦ x := by
   rw [factorialMeasure_succ, factorialMeasure_zero, dirac_prod, Finset.univ_eq_empty,
     Finset.sum_empty, Measure.sub_zero, map_map (measurable_finSnoc _) measurable_prodMk_left]
-  -- `Fin.snoc finZeroElim x` is the constant one-entry tuple at `x`
-  congr 1
-
-/-- Appending to a tuple a copy of its `j`th entry is measurable; this is the map removed in
-the recursion `MeasureTheory.Measure.factorialMeasure_succ`. -/
-private theorem measurable_finSnoc_apply_self {n : ℕ} (j : Fin n) :
-    Measurable fun x : Fin n → X ↦ Fin.snoc (α := fun _ ↦ X) x (x j) :=
-  (measurable_finSnoc _).comp (measurable_id.prodMk (measurable_pi_apply j))
+  simp only [Function.comp_def, Fin.snoc_zero]
 
 /-- **Restriction.** The factorial powers of `μ` restricted to a measurable window `W` are the
 factorial powers of `μ` restricted to the tuples with all entries in `W`. -/
@@ -216,3 +212,17 @@ theorem factorialMeasure_nsmul_dirac (k : ℕ) (a : X) (n : ℕ) :
   simp [Function.comp_def, Fintype.card_embedding_eq]
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+/-- **Factorial powers of a configuration.** The `n`th factorial power of the measure
+`∑ᵢ δ_{xᵢ}` of a configuration `x : Fin k → X` is the sum of the point masses at its injective
+subtuples `x ∘ σ`. -/
+@[simp]
+theorem factorialMeasure_configurationMeasure {X : Type*} [MeasurableSpace X] {k : ℕ}
+    (x : Fin k → X) (n : ℕ) :
+    (configurationMeasure ⟨k, x⟩).factorialMeasure n =
+      ∑ σ : Fin n ↪ Fin k, MeasureTheory.Measure.dirac (x ∘ σ) := by
+  rw [configurationMeasure_def, MeasureTheory.Measure.factorialMeasure_sum_dirac]
+
+end TauCeti

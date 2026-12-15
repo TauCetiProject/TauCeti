@@ -103,7 +103,7 @@ theorem card_subtype_apply_eq_apply {α β : Type*} [Fintype α] [Fintype β] {i
   rw [card_congr (Equiv.subtypeApplyEqApplyEquivFun hij), card_fun, card_subtype_compl]
   simp
 
-/-- **Summing over injective tuples by their last entry.** An injective `(n + 1)`-tuple is an
+/-- **Products over injective tuples by their last entry.** An injective `(n + 1)`-tuple is an
 injective `n`-tuple `σ` with a last entry outside the range of `σ` appended by `Fin.snoc`. -/
 @[to_additive /-- **Summing over injective tuples by their last entry.** An injective
 `(n + 1)`-tuple is an injective `n`-tuple `σ` with a last entry outside the range of `σ` appended
