@@ -33,8 +33,6 @@ the complex exponential kernel `t ↦ Complex.exp (-s * t)`.
   `σ < Re s`.
 * `TauCeti.norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp`: the exponential bound and
   `σ < Re s` give the bound `M e^{-(Re s - σ)c} / (Re s - σ)` on the integral over `(c, ∞)`.
-* `TauCeti.aestronglyMeasurable_mul_cexp_neg_mul_iff`: multiplying by `t ↦ exp (-z * t)` preserves
-  almost-everywhere strong measurability for every measure.
 * `TauCeti.intervalIntegrable_cexp_neg_mul_smul_iff`: multiplying by `t ↦ exp (-s * t)` preserves
   `IntervalIntegrable` for vector-valued functions and arbitrary measures.
 * `TauCeti.intervalIntegrable_of_integrableOn_cexp_neg_mul_smul_Ioi`: integrability of
@@ -142,15 +140,6 @@ theorem norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp {f : ℝ → E} {s
   rw [integral_const_mul, integral_exp_mul_Ioi hσs, neg_div_neg_eq, mul_div_assoc]
 
 end ExponentialGrowth
-
-/-- Multiplying by the exponential kernel `cexp (-z t)` does not change almost-everywhere strong
-measurability. -/
-theorem aestronglyMeasurable_mul_cexp_neg_mul_iff {f : ℝ → ℂ} {μ : Measure ℝ} (z : ℂ) :
-    AEStronglyMeasurable (fun t : ℝ ↦ f t * Complex.exp (-z * t)) μ ↔
-      AEStronglyMeasurable f μ := by
-  simpa only [smul_eq_mul, mul_comm] using aestronglyMeasurable_fun_smul_iff₀ (f := f)
-    (by fun_prop : Continuous fun t : ℝ ↦ Complex.exp (-z * t)).aestronglyMeasurable
-    (.of_forall fun t ↦ Complex.exp_ne_zero (-z * t))
 
 /-- Multiplying by the scalar exponential `t ↦ exp (-s * t)` preserves `IntervalIntegrable` for
 vector-valued functions with respect to any measure `μ`. -/
