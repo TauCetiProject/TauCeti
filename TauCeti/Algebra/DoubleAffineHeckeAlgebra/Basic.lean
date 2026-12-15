@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
-import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.Algebra.RingQuot
-import Mathlib.GroupTheory.FreeGroup.Basic
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.MonoidAlgebra.FreeGroup
 
 /-!
 # The cyclic presentation of the GL double affine Hecke algebra
@@ -122,8 +121,8 @@ namespace DoubleAffineHeckeAlgebra
 
 variable {k q t n} {A : Type*} [Semiring A] [Algebra k A]
 
-/-- The quadratic relation expresses the inverse Hecke generator in terms of `T` and scalars. -/
-@[simp]
+/-- The quadratic relation expresses the inverse Hecke generator in terms of `T` and scalars.
+Use this rewrite explicitly so that `simp` can still cancel inverse pairs. -/
 theorem CyclicData.val_inv_T {B : Type*} [Ring B] [Algebra k B]
     (d : CyclicData k B q t n) (i : Fin n) :
     ↑(d.T i)⁻¹ = algebraMap k B (↑t⁻¹ : k) * (↑(d.T i) - algebraMap k B ((t : k) - 1)) := by
@@ -195,13 +194,6 @@ private theorem val_generator (a : Letter n) :
   exact (congrArg Units.val (assign_ofRel (RingQuot.mkAlgHom k (Rel k q t n))
     (fun _ _ h ↦ RingQuot.mkAlgHom_rel k h) a)).trans (val_image _ a)
 
-private theorem words_ext {F G : Words k n →ₐ[k] A}
-    (h : ∀ a, F (letter k a) = G (letter k a)) : F = G := by
-  apply (MonoidAlgebra.lift k A _).symm.injective
-  apply FreeGroup.ext_hom
-  intro a
-  simpa only [MonoidAlgebra.lift_symm_apply, letter, MonoidAlgebra.of_apply] using h a
-
 /-- Algebra maps out of the double affine Hecke algebra are determined by the images of
 the Laurent coordinates, the finite Hecke generators and the rotation. -/
 @[ext high]
@@ -210,9 +202,9 @@ theorem hom_ext {F G : DoubleAffineHeckeAlgebra k q t n →ₐ[k] A}
     (hT : ∀ i, F ((generators q t n).T i) = G ((generators q t n).T i))
     (hπ : F (generators q t n).π = G (generators q t n).π) : F = G := by
   apply RingQuot.ringQuot_ext' k F G
-  apply words_ext
+  apply MonoidAlgebra.algHom_ext_freeGroup
   intro a
-  -- `erw` sees through the algebra's definition as a `RingQuot`.
+  -- `erw` sees through `letter` and the algebra's definition as a `RingQuot`.
   erw [AlgHom.comp_apply, AlgHom.comp_apply, ← val_generator]
   cases a with
   | X i => exact hX i
@@ -299,8 +291,10 @@ private def evalEquiv : CyclicData k A q t n ≃
     exact CyclicData.ext (funext fun i ↦ h (.X i)) (funext fun i ↦ h (.T i)) (h .rot)
   right_inv F := by
     apply Subtype.ext
-    apply words_ext
+    apply MonoidAlgebra.algHom_ext_freeGroup
     intro a
+    -- The extensionality lemma gives the raw monomial; `eval_letter` matches `letter`.
+    change eval (ofRel F.val F.property) (letter k a) = F.val (letter k a)
     rw [eval_letter, assign_ofRel, val_image]
 
 /-- The universal property of the cyclic presentation: a choice of units satisfying the
@@ -334,9 +328,8 @@ theorem lift_zpow_X (i : Fin (n + 1)) (m : ℤ) :
     lift d (↑((generators q t n).X i ^ m)) = ↑(d.X i ^ m) :=
   Units.map_val_zpow (lift_X d i) m
 
-/-- The extension preserves all integral powers of a Hecke generator. Simplify before
-negative powers introduce inverse generators in the source. -/
-@[simp↓]
+/-- The extension preserves all integral powers of a Hecke generator. -/
+@[simp]
 theorem lift_zpow_T (i : Fin n) (m : ℤ) :
     lift d (↑((generators q t n).T i ^ m)) = ↑(d.T i ^ m) :=
   Units.map_val_zpow (lift_T d i) m
@@ -352,9 +345,8 @@ theorem lift_inv_X (i : Fin (n + 1)) :
     lift d (↑((generators q t n).X i)⁻¹) = ↑(d.X i)⁻¹ := by
   simpa only [zpow_neg_one] using lift_zpow_X d i (-1)
 
-/-- The extension preserves inverse Hecke generators. Simplify before `CyclicData.val_inv_T`
-expands the inverse in the source, since the target need only be a semiring. -/
-@[simp↓]
+/-- The extension preserves inverse Hecke generators. -/
+@[simp]
 theorem lift_inv_T (i : Fin n) : lift d (↑((generators q t n).T i)⁻¹) = ↑(d.T i)⁻¹ := by
   simpa only [zpow_neg_one] using lift_zpow_T d i (-1)
 
