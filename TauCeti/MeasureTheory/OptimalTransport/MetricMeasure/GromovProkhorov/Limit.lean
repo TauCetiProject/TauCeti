@@ -23,7 +23,7 @@ uniform limit of the selections. This supplies the measure half of
   couplings whose glued Lévy–Prokhorov terms and selection cross distances are eventually
   bounded by errors tending to zero make an a.e.-measurable uniform limit of selections push the
   source measure to the target measure. Finiteness of the target measure
-  follows from the coupling bounds.
+  follows from the vanishing Lévy–Prokhorov edistance.
 
 ## Implementation notes
 
@@ -117,13 +117,6 @@ theorem measure_map_eq_of_tendstoUniformly
       levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) < ENNReal.ofReal (ε i))
     {g : ι → X → Y} (hg : ∀ᶠ i in l, ∀ x, f i x (g i x) < ENNReal.ofReal (ε i))
     {e : X → Y} (he : AEMeasurable e μ) (hlim : TendstoUniformly g e l) : μ.map e = ν := by
-  have : IsFiniteMeasure ν := by
-    obtain ⟨i, hiLP⟩ := hLP.exists
-    have hb := (measure_le_of_levyProkhorovEDist_map_inl_inr_lt (hf i) hiLP).2
-      univ MeasurableSet.univ
-    have hb' : ν univ ≤ μ univ + ENNReal.ofReal (ε i) :=
-      hb.trans (add_le_add (measure_mono (subset_univ _)) le_rfl)
-    exact ⟨hb'.trans_lt (by finiteness)⟩
   have hzero := levyProkhorovEDist_map_eq_zero_of_tendstoUniformly hf hε hLP hg he hlim
   exact MeasureTheory.eq_of_levyProkhorovEDist_eq_zero hzero
 
