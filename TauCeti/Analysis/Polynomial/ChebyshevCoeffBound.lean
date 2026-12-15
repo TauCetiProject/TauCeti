@@ -16,7 +16,7 @@ of degree at most `n` is bounded below by the next Chebyshev coefficient:
 `(π/4) |a_{n+1}(f)| ≤ Eₙ(f)` (`TauCeti.pi_div_four_mul_abs_chebyshevCoeff_le_bestApproxError`).
 
 The coefficient `a_{n+1}` vanishes on polynomials of degree at most `n`
-(`TauCeti.chebyshevCoeff_eval_eq_zero_of_degree_le`), so `a_{n+1}(f) = a_{n+1}(f - p)` for every
+(`TauCeti.chebyshevCoeff_eval_eq_zero_of_degree_lt`), so `a_{n+1}(f) = a_{n+1}(f - p)` for every
 such `p`, and `|a_{n+1}(g)| ≤ (4/π) M` whenever `|g| ≤ M` on `[-1, 1]`
 (`TauCeti.norm_chebyshevCoeff_le_four_div_pi_mul`).
 
@@ -50,7 +50,8 @@ theorem pi_div_four_mul_abs_chebyshevCoeff_le_bestApproxError {f : ℝ → ℝ}
   -- the coefficient `a_{n+1}` does not see `p`
   have hcoef : chebyshevCoeff f (n + 1) = chebyshevCoeff (f - fun x ↦ p.eval x) (n + 1) := by
     rw [chebyshevCoeff_sub _ (hint hf) (hint p.continuous.continuousOn),
-      chebyshevCoeff_eval_eq_zero_of_degree_le (degree_le_of_natDegree_le hp), sub_zero]
+      chebyshevCoeff_eval_eq_zero_of_degree_lt
+        ((degree_le_of_natDegree_le hp).trans_lt (by exact_mod_cast n.lt_succ_self)), sub_zero]
   have hbound : ‖chebyshevCoeff (f - fun x ↦ p.eval x) (n + 1)‖ ≤ 4 / π * M :=
     norm_chebyshevCoeff_le_four_div_pi_mul hM (n + 1)
   rw [hcoef, ← norm_eq_abs]

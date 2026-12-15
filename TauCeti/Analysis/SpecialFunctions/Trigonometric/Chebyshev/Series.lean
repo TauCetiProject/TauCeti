@@ -43,8 +43,8 @@ projection are defined to be zero, even for nonzero constant functions.
   every `k`, which is sharper for `k ≠ 0`.
 * `TauCeti.chebyshevProj_eval_of_degree_le`: the projection reproduces polynomials of degree
   at most `n`.
-* `TauCeti.chebyshevCoeff_eval_eq_zero_of_degree_le`: the coefficient `a_{n+1}` of a polynomial
-  of degree at most `n` vanishes.
+* `TauCeti.chebyshevCoeff_eval_eq_zero_of_degree_lt`: the coefficient `a_k` of a polynomial of
+  degree less than `k` vanishes.
 
 The integration-free interpolation and aliasing API lives in
 `TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation`.
@@ -338,14 +338,17 @@ theorem chebyshevProj_eval_of_degree_le {p : ℝ[X]} (n : ℕ) (hp : p.degree �
       simp
     rw [heval, chebyshevProj_smul, hq]
 
-/-- The Chebyshev coefficient `a_{n+1}` of a polynomial of degree at most `n` vanishes. -/
-theorem chebyshevCoeff_eval_eq_zero_of_degree_le {p : ℝ[X]} {n : ℕ} (hp : p.degree ≤ n) :
-    chebyshevCoeff (fun x ↦ p.eval x) (n + 1) = 0 := by
+/-- The Chebyshev coefficient `a_k` of a polynomial of degree less than `k` vanishes. -/
+theorem chebyshevCoeff_eval_eq_zero_of_degree_lt {p : ℝ[X]} {k : ℕ} (hp : p.degree < k) :
+    chebyshevCoeff (fun x ↦ p.eval x) k = 0 := by
+  obtain _ | n := k
+  · -- only the zero polynomial has degree less than `0`
+    rw [Nat.cast_zero, Nat.WithBot.lt_zero_iff, degree_eq_bot] at hp
+    simp [hp, chebyshevCoeff_def]
   -- the projections of degree `n` and `n + 1` both reproduce `p`; compare them at `1`
-  have hle : p.degree ≤ (n + 1 : ℕ) := hp.trans (by exact_mod_cast Nat.le_succ n)
-  have h := congrFun (chebyshevProj_eval_of_degree_le (n + 1) hle) 1
-  rw [chebyshevProj_succ, chebyshevProj_eval_of_degree_le n hp, Chebyshev.T_eval_one,
-    one_smul, add_eq_left] at h
+  have h := congrFun (chebyshevProj_eval_of_degree_le (n + 1) hp.le) 1
+  rw [chebyshevProj_succ, chebyshevProj_eval_of_degree_le n (Order.le_of_lt_succ hp),
+    Chebyshev.T_eval_one, one_smul, add_eq_left] at h
   exact h
 
 end TauCeti
