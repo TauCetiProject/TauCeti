@@ -31,7 +31,9 @@ When `r ≤ s`, a multiple `c • π^r` lies in `𝔪^(r+1)` only for `c = 0`
 `det L`, using the top relation `∏_i ε_i = (-1)^(s+1) a π^s`:
 
 * if `r = s`, then `det (-L) = a * det O`; so over a field, if `det O ≠ 0`, the leading
-  coefficient `a` is `det (-L) / det O`, the coordinate formula for Gross's regulator `R_p(χ)`;
+  coefficient `a` is `det (-L) / det O`. For the logarithm and valuation matrices above, this
+  quotient is the coordinate expression of Gross's regulator `R_p(χ)`, which is how
+  Dasgupta–Kakde–Ventullo use it in (87); that identification is not formalized here;
 * if `r < s`, then `π^s ∈ 𝔪^(r+1)` and `det L = 0`: both sides of the leading-term identity
   vanish.
 
@@ -104,7 +106,9 @@ theorem det_neg_eq_mul_det (hs : Fintype.card ι = s) (L O : Matrix ι ι R)
 
 /-- **The leading coefficient in Case 1 when `r = s`.** Under the hypotheses of
 `TauCeti.GrossStark.CaseOneAlgebra.det_neg_eq_mul_det` over a field, if moreover `det O ≠ 0`, then
-`a = det (-L) / det O`: the leading coefficient is Gross's regulator in the coordinates `L`, `O`. -/
+`b = det (-L) / det O`. (When `L` and `O` are the logarithm and valuation matrices of
+Dasgupta–Kakde–Ventullo §5.1, this quotient is the coordinate expression of Gross's regulator used
+in their (87); that identification is not formalized here.) -/
 theorem eq_det_neg_div_det {K : Type*} [Field K] {b : K} (hs : Fintype.card ι = s)
     (L O : Matrix ι ι K) (N : Matrix ι ι (CaseOneAlgebra K ι s b))
     (hN : ∀ i j, N i j ∈ RingHom.ker (augmentation K ι s b : CaseOneAlgebra K ι s b →+* K) ^ 2)
