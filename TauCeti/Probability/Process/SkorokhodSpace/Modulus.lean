@@ -13,9 +13,12 @@ import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 /-!
 # The càdlàg modulus along J1 convergence
 
-If `x i → y` in the J1 topology along a filter and `0 < T < T'`, every strict upper bound of
-`w'(y, δ, T')` is eventually a strict upper bound of `w'(x i, δ, T)`; hence
+Write `w'(x, δ, T)` for `TauCeti.cadlagModulus x δ T`, the càdlàg modulus of Ethier and
+Kurtz. If `x i → y` in the J1 topology along a filter and `0 < T < T'`, every strict upper
+bound of `w'(y, δ, T')` is eventually a strict upper bound of `w'(x i, δ, T)`; hence
 `limsup w'(x i, δ, T) ≤ w'(y, δ, T')`. At a fixed horizon (`T = T'`) this fails.
+The neighbourhood form gives the Borel measurability of `w'` (Ethier and Kurtz, Lemma 6.2(c),
+p. 123), and the result is used in their relative compactness criterion (Theorem 6.3, p. 123).
 
 ## Main declarations
 
@@ -23,7 +26,7 @@ If `x i → y` in the J1 topology along a filter and `0 < T < T'`, every strict 
 * `Filter.Tendsto.limsup_cadlagModulus_le`: the limsup form on a longer horizon.
 
 Taking `T' = T + ε` gives Ethier and Kurtz's form
-`limsup w'(x_n, δ, T) ≤ w'(x, δ, T + ε)` for every `ε > 0`.
+`limsup w'(x i, δ, T) ≤ w'(y, δ, T + ε)` for every `ε > 0`.
 
 ## References
 
@@ -75,7 +78,8 @@ theorem _root_.Filter.Tendsto.eventually_cadlagModulus_lt (hx : Tendsto x l (�
     have hpk : p (k + 1) ≤ p n := hpmono.monotoneOn (Nat.succ_le_iff.2 hk) (Set.mem_Iic.2 le_rfl)
       (Nat.succ_le_iff.2 hk)
     rw [Set.image_image]
-    -- Each moved interval changes oscillation by at most twice the uniform distance (EK (6.3)).
+    -- Each moved interval changes oscillation by at most twice the uniform distance
+    -- (Ethier and Kurtz's (6.3)).
     refine le_trans (b := ediam (y '' Ico (p k) (p (k + 1))) + (η i + η i)) ?_ ?_
     · refine ediam_image_le_iff.2 fun s hs t ht ↦ ?_
       calc
@@ -94,12 +98,12 @@ theorem _root_.Filter.Tendsto.eventually_cadlagModulus_lt (hx : Tendsto x l (�
         (f := fun j (_ : j < n) ↦ ediam (y '' Ico (p j) (p (j + 1)))) k hk le_rfl
   exact ((monotoneOn_cadlagModulus (x i) δ hT (hT.trans_le hTi) hTi).trans hbound).trans_lt hMi
 
-/-- **The càdlàg modulus along J1 convergence** (EK, Lemma 6.2(b), p. 123): if `x i → y` in the
-J1 topology along `l` and `0 < T < T'`, then `limsup w'(x i, δ, T) ≤ w'(y, δ, T')`. -/
+/-- **The càdlàg modulus along J1 convergence** (Ethier and Kurtz, Lemma 6.2(b), p. 123):
+if `x i → y` in the J1 topology along `l` and `0 < T < T'`, then
+`limsup w'(x i, δ, T) ≤ w'(y, δ, T')`. -/
 theorem _root_.Filter.Tendsto.limsup_cadlagModulus_le (hx : Tendsto x l (𝓝 y)) (δ : ℝ≥0)
     (hT : 0 < T) (hTT' : T < T') :
     limsup (fun i ↦ cadlagModulus (x i) δ T) l ≤ cadlagModulus y δ T' := by
-  refine (limsup_le_iff (by isBoundedDefault) (by isBoundedDefault)).2 fun c hc ↦ ?_
-  exact hx.eventually_cadlagModulus_lt hT hTT' hc
+  exact (limsup_le_iff).2 fun _ hc ↦ hx.eventually_cadlagModulus_lt hT hTT' hc
 
 end TauCeti.Cadlag
