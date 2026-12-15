@@ -124,6 +124,12 @@ theorem block₁₁_apply (T : E →L[𝕜] F) (x : pkg.decDom.X₁) :
     pkg.block₁₁ T x = pkg.decCodom.proj (T x) :=
   (rfl)
 
+/-- The upper left block `A(T)` is the composite `proj ∘ T ∘ subtypeL` used by Mathlib's
+`FredholmPackage.eventually_nhds_isInvertible`. -/
+theorem block₁₁_eq_comp (T : E →L[𝕜] F) :
+    pkg.block₁₁ T = pkg.decCodom.proj ∘L T ∘L pkg.decDom.X₁.subtypeL :=
+  (rfl)
+
 theorem block₁₀_apply (T : E →L[𝕜] F) (x : pkg.decDom.X₀) :
     pkg.block₁₀ T x = pkg.decCodom.proj (T x) :=
   (rfl)
@@ -209,12 +215,11 @@ theorem isOpen_setOf_isInvertible_block₁₁ :
     IsOpen {T : E →L[𝕜] F | (pkg.block₁₁ T).IsInvertible} := by
   have : CompleteSpace pkg.decDom.X₁ :=
     pkg.decDom.isTopCompl.isClosed.isComplete.completeSpace_coe
-  exact isOpen_iff_mem_nhds.2 fun T hT ↦
-    pkg.block₁₁.continuous.continuousAt.eventually (hT.eventually_nhds)
+  exact isOpen_setOfPred_isInvertible.preimage pkg.block₁₁.continuous
 
 /-- The upper left block `A(T)` is invertible for every `T` near `T₀`. -/
-theorem eventually_isInvertible_block₁₁ : ∀ᶠ T in 𝓝 T₀, (pkg.block₁₁ T).IsInvertible :=
-  pkg.eventually_nhds_isInvertible
+theorem eventually_isInvertible_block₁₁ : ∀ᶠ T in 𝓝 T₀, (pkg.block₁₁ T).IsInvertible := by
+  simpa only [block₁₁_eq_comp] using pkg.eventually_nhds_isInvertible
 
 /-- The inverse `A(T)⁻¹` of the upper left block depends continuously on `T`, in the operator
 norm, wherever `A(T)` is invertible. -/
