@@ -37,11 +37,11 @@ Eisenstein series `E_a` satisfies the hypotheses at `p = ℓ`.
 
 ## Main results
 
-* `TauCeti.ModularForm.exists_lift_qExpansion_levelRaise_sub_map_toZMod_eq_one`:
+* `ModularForm.exists_lift_qExpansion_levelRaise_sub_map_toZMod_eq_one`:
   `g = V₁ f - p ^ k · V_p f` is congruent to `1` modulo `p`.
-* `TauCeti.ModularForm.exists_qExpansion_frickeOperator_levelRaise_sub_norm_coeff_le`:
+* `ModularForm.exists_qExpansion_frickeOperator_levelRaise_sub_norm_coeff_le`:
   every coefficient of `W_p g` has `p`-adic norm at most `p ^ (-k)`.
-* `TauCeti.ModularForm.exists_qExpansion_normalizedFrickeOperator_levelRaise_sub_norm_coeff_le`:
+* `ModularForm.exists_qExpansion_normalizedFrickeOperator_levelRaise_sub_norm_coeff_le`:
   in even weight every coefficient of `𝒲_p g` has `p`-adic norm at most `p ^ (-(1 + k / 2))`.
 * `TauCeti.ModularForm.exists_lift_qExpansion_E_sub_map_toZMod_eq_one`,
   `TauCeti.ModularForm.exists_qExpansion_normalizedFrickeOperator_E_sub_norm_coeff_le`: the
@@ -67,6 +67,43 @@ open scoped MatrixGroups ModularForm Pointwise
 namespace TauCeti.ModularForm
 
 variable {p : ℕ} [Fact p.Prime]
+
+/-- A `p`-adic integer reducing to `0` modulo `p` has norm at most `p⁻¹`. -/
+private theorem norm_le_inv_of_toZMod_eq_zero {x : ℤ_[p]} (hx : PadicInt.toZMod x = 0) :
+    ‖x‖ ≤ (p : ℝ)⁻¹ := by
+  obtain ⟨y, rfl⟩ := (PadicInt.toZMod_eq_zero_iff_dvd x).mp hx
+  rw [norm_mul, PadicInt.norm_p]
+  exact mul_le_of_le_one_right (by positivity) y.norm_le_one
+
+/-- If the rational power series `S` has a `p`-integral lift reducing to `1`, every coefficient
+of `p ^ j · (S(q ^ p) - S)` has `p`-adic norm at most `p ^ (-(j + 1))`: the difference
+`S(q ^ p) - S` lifts to `T(q ^ p) - T`, which reduces to `1 - 1 = 0`. -/
+private theorem norm_coeff_C_zpow_mul_expand_sub_le {S : ℚ⟦X⟧} {T : ℤ_[p]⟦X⟧}
+    (hT : S.map (Rat.castHom ℚ_[p]) = T.map (algebraMap ℤ_[p] ℚ_[p]))
+    (h1 : T.map PadicInt.toZMod = 1) (j : ℤ) (n : ℕ) :
+    ‖((C ((p : ℚ) ^ j) * (S.expand p (Fact.out : p.Prime).ne_zero - S)).coeff n : ℚ_[p])‖ ≤
+      (p : ℝ) ^ (-(j + 1)) := by
+  have hp0 := (Fact.out : p.Prime).ne_zero
+  set D := T.expand p hp0 - T
+  have hc : ((S.expand p hp0 - S).coeff n : ℚ_[p]) = (D.coeff n : ℚ_[p]) := by
+    have hD : (S.expand p hp0 - S).map (Rat.castHom ℚ_[p]) = D.map (algebraMap ℤ_[p] ℚ_[p]) := by
+      simp [D, hT]
+    simpa [coeff_expand, apply_ite] using congrArg (coeff n) hD
+  have hDn : ‖D.coeff n‖ ≤ (p : ℝ)⁻¹ := norm_le_inv_of_toZMod_eq_zero <| by
+    simpa using congrArg (coeff n) (show D.map PadicInt.toZMod = 0 by simp [D, h1])
+  rw [coeff_C_mul]
+  push_cast
+  rw [hc, norm_mul, Padic.norm_p_zpow, neg_add, zpow_add₀ (Nat.cast_ne_zero.mpr hp0),
+    zpow_neg_one]
+  exact mul_le_mul_of_nonneg_left hDn (by positivity)
+
+end TauCeti.ModularForm
+
+namespace ModularForm
+
+variable {p : ℕ} [Fact p.Prime]
+
+open TauCeti TauCeti.ModularForm
 
 /-- **The form `V₁ f - p ^ k · V_p f` is congruent to `1` modulo `p`** when the level-one form `f`
 of positive weight `k` is. Here `f` has rational expansion `S` with `p`-integral lift `T`
@@ -108,36 +145,15 @@ theorem exists_qExpansion_frickeOperator_levelRaise_sub_norm_coeff_le {k : ℤ}
     ∃ S' : ℚ⟦X⟧, S'.map (Rat.castHom ℂ) =
         qExpansion 1 (frickeOperator k (levelRaise 1 h₁ f - (p : ℂ) ^ k • levelRaise p hp f)) ∧
       ∀ n, ‖(S'.coeff n : ℚ_[p])‖ ≤ (p : ℝ) ^ (-k) := by
-  have hp0 := (Fact.out : p.Prime).ne_zero
-  refine ⟨C ((p : ℚ) ^ (k - 1)) * (S.expand p hp0 - S), ?_, fun n ↦ ?_⟩
+  refine ⟨C ((p : ℚ) ^ (k - 1)) * (S.expand p (Fact.out : p.Prime).ne_zero - S), ?_, fun n ↦ ?_⟩
   · rw [qExpansion_frickeOperator_levelRaise_one_sub_smul_levelRaise h₁ hp, ← hS]
     simp
-  -- The difference `T(q ^ p) - T` lifts `S(q ^ p) - S` and reduces to `1 - 1 = 0`, so each of
-  -- its coefficients is divisible by `p`.
-  set D := T.expand p hp0 - T
-  have hD : (S.expand p hp0 - S).map (Rat.castHom ℚ_[p]) = D.map (algebraMap ℤ_[p] ℚ_[p]) := by
-    simp [D, hT]
-  have hDn : ‖D.coeff n‖ ≤ (p : ℝ) ^ (-1 : ℤ) := by
-    have h0 : PadicInt.toZMod (D.coeff n) = 0 := by
-      have := congrArg (coeff n) (show D.map PadicInt.toZMod = 0 by simp [D, h1])
-      simpa using this
-    rw [PadicInt.toZMod_eq_zero_iff_dvd, ← PadicInt.norm_lt_one_iff_dvd, ← zpow_zero (p : ℝ),
-      PadicInt.norm_lt_pow_iff_norm_le_pow_sub_one] at h0
-    simpa using h0
-  have hc : ((S.expand p hp0 - S).coeff n : ℚ_[p]) = (D.coeff n : ℚ_[p]) := by
-    simpa [coeff_expand, apply_ite] using congrArg (coeff n) hD
-  have hpk : (p : ℝ) ^ (-k) = (p : ℝ) ^ (-(k - 1)) * (p : ℝ) ^ (-1 : ℤ) := by
-    rw [← zpow_add₀ (Nat.cast_ne_zero.mpr hp0)]
-    congr 1
-    ring
-  rw [coeff_C_mul, Rat.cast_mul, Rat.cast_zpow, Rat.cast_natCast, hc, norm_mul,
-    Padic.norm_p_zpow, ← PadicInt.norm_def, hpk]
-  exact mul_le_mul_of_nonneg_left hDn (by positivity)
+  · simpa using norm_coeff_C_zpow_mul_expand_sub_le hT h1 (k - 1) n
 
 /-- **Every coefficient of the normalized Fricke image of `V₁ f - p ^ k · V_p f` has `p`-adic norm
 at most `p ^ (-(1 + k / 2))`** when the level-one form `f` of even weight `k` is congruent to `1`
-modulo `p`. The witness equals `p ^ (k / 2) · (S(q ^ p) - S)`, where `S` is the rational
-expansion of `f`. -/
+modulo `p`. The witness is `p ^ (k / 2) · (S(q ^ p) - S)`, where `S` is the rational expansion
+of `f`. -/
 theorem exists_qExpansion_normalizedFrickeOperator_levelRaise_sub_norm_coeff_le {k : ℤ}
     (hk : Even k)
     (h₁ : (Gamma1 p).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • (Gamma1 1).map (mapGL ℝ))
@@ -149,19 +165,17 @@ theorem exists_qExpansion_normalizedFrickeOperator_levelRaise_sub_norm_coeff_le 
     ∃ S' : ℚ⟦X⟧, S'.map (Rat.castHom ℂ) = qExpansion 1
         (normalizedFrickeOperator k (levelRaise 1 h₁ f - (p : ℂ) ^ k • levelRaise p hp f)) ∧
       ∀ n, ‖(S'.coeff n : ℚ_[p])‖ ≤ (p : ℝ) ^ (-(1 + k / 2)) := by
-  have hp0 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  obtain ⟨S', hS', hn⟩ :=
-    exists_qExpansion_frickeOperator_levelRaise_sub_norm_coeff_le h₁ hp f hS hT h1
-  obtain ⟨m, rfl⟩ := hk
-  refine ⟨C ((p : ℚ) ^ (1 - m)) * S', ?_, fun n ↦ ?_⟩
-  · rw [normalizedFrickeOperator_def, LinearMap.smul_apply, FunLike.coe_smul,
-      _root_.ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map p), ← hS',
-      ← two_mul, atkinLehnerNormalizer_two_mul]
-    simp [smul_eq_C_mul]
-  · rw [coeff_C_mul, Rat.cast_mul, Rat.cast_zpow, Rat.cast_natCast, norm_mul, Padic.norm_p_zpow,
-      show (m + m) / 2 = m by omega, show -(1 + m) = -(1 - m) + -(m + m) by ring,
-      zpow_add₀ hp0]
-    exact mul_le_mul_of_nonneg_left (hn n) (by positivity)
+  refine ⟨C ((p : ℚ) ^ (k / 2)) * (S.expand p (Fact.out : p.Prime).ne_zero - S), ?_, fun n ↦ ?_⟩
+  · rw [qExpansion_normalizedFrickeOperator_levelRaise_one_sub_smul_levelRaise hk h₁ hp, ← hS]
+    simp
+  · rw [add_comm]
+    exact norm_coeff_C_zpow_mul_expand_sub_le hT h1 (k / 2) n
+
+end ModularForm
+
+namespace TauCeti.ModularForm
+
+variable {p : ℕ} [Fact p.Prime]
 
 /-- **The Eisenstein form `E_k - p ^ k · V_p E_k` is congruent to `1` modulo `p`** when the
 Eisenstein multiplier `-2k / B_k` has positive `p`-adic valuation, for instance when `p - 1`
