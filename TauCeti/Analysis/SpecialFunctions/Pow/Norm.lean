@@ -50,6 +50,12 @@ theorem normCpow_natCast (n : ℕ) (x : E) :
     normCpow (n : ℂ) x = (‖x‖ : ℂ) ^ n := by
   rw [normCpow_def, cpow_natCast]
 
+/-- At numeral exponents, the complex norm power is the usual natural power. -/
+@[simp]
+theorem normCpow_ofNat (n : ℕ) [n.AtLeastTwo] (x : E) :
+    normCpow (ofNat(n) : ℂ) x = (‖x‖ : ℂ) ^ ofNat(n) := by
+  rw [normCpow_def, cpow_ofNat]
+
 /-- For real exponents, the complex norm power is the real norm power. -/
 theorem normCpow_ofReal (r : ℝ) (x : E) :
     normCpow (r : ℂ) x = ((‖x‖ ^ r : ℝ) : ℂ) := by
@@ -332,7 +338,7 @@ theorem sum_norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le
 theorem fderiv_normCpow_apply_self (z : ℂ) {x : E} (hx : x ≠ 0) :
     fderiv ℝ (normCpow z) x x = z * normCpow z x := by
   have hp : normCpow (z - 2) x * (‖x‖ : ℂ) ^ 2 = normCpow z x := by
-    rw [← normCpow_natCast 2 x, Nat.cast_ofNat, ← normCpow_add _ _ hx, sub_add_cancel]
+    rw [← normCpow_ofNat 2 x, ← normCpow_add _ _ hx, sub_add_cancel]
   rw [(hasFDerivAt_normCpow z hx).fderiv]
   simp only [smul_apply, ContinuousLinearMap.comp_apply, coe_innerSL_apply,
     ofRealCLM_apply, smul_eq_mul, real_inner_self_eq_norm_sq, ofReal_pow]
