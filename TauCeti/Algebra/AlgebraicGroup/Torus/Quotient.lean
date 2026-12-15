@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Quotient
 
 /-!
 # Quotients of algebraic tori
@@ -33,14 +33,10 @@ theorem torusCommHopfAlgProperty.of_injective {k : Type u} [Field k]
     (f : H ⟶ K) (hf : Function.Injective (FiniteTypeCommHopfAlgCat.toBialgHom f)) :
     torusCommHopfAlgProperty k H := by
   rw [iff_multiplicativeType_and_geometricallyConnected_and_geometricallyReduced]
-  refine ⟨?_, geometricallyConnectedCommHopfAlgProperty.of_injective
-    f.hom.hom.toAlgHom hf hK.geometricallyConnected,
+  exact ⟨hK.multiplicativeType.of_injective f hf,
+    geometricallyConnectedCommHopfAlgProperty.of_injective
+      f.hom.hom.toAlgHom hf hK.geometricallyConnected,
     geometricallyReducedCommHopfAlgProperty.of_injective
       f.hom.hom.toAlgHom hf hK.geometricallyReduced⟩
-  rw [multiplicativeTypeCommHopfAlgProperty_iff]
-  exact DiagonalizableGroup.groupLikeSpannedProperty.of_injective
-    (AlgebraicClosure k) _ _ (FiniteTypeCommHopfAlgCat.baseChangeMap f)
-    (CommHopfAlgCat.baseChangeMap_injective f.hom hf)
-    ((multiplicativeTypeCommHopfAlgProperty_iff k K).mp hK.multiplicativeType)
 
 end TauCeti

@@ -6,12 +6,12 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
 import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Connected
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 
 /-!
 # Special pairs in pure Shimura data
@@ -24,7 +24,7 @@ Under a morphism of data the composite from the torus need no longer be an immer
 We take its image via `TauCeti.CommHopfAlgCat.imageι` and retain the induced map
 of torus data. This is the map needed to compare reciprocity laws at special points.
 
-The criterion `isSpecial_iff_torus_mumfordTate` identifies the smallest possible torus
+The Mumford–Tate criterion identifies the smallest possible torus
 using the connectedness of the Mumford–Tate group and Cartier’s smoothness theorem.
 
 See J. S. Milne, *Introduction to Shimura varieties*, Definition 12.5 and §13.
@@ -52,7 +52,7 @@ structure SpecialPair (D : PureDatum) where
   /-- The subgroup is a torus. -/
   isTorus : torusCommHopfAlgProperty ℚ (FiniteTypeCommHopfAlgCat.quotient D.G.obj ideal)
   /-- The homomorphism factors through the real extension of the subgroup. -/
-  le_mumfordTate : ideal ≤ DeligneTorus.mumfordTateHopfIdeal point.val
+  le_mumfordTateHopfIdeal : ideal ≤ DeligneTorus.mumfordTateHopfIdeal point.val
 
 variable {D E F : PureDatum}
 
@@ -67,11 +67,11 @@ abbrev torus : TorusCommHopfAlgCat ℚ :=
 /-- The homomorphism from the Deligne torus to the real extension of the special torus. -/
 def lift : (Fℝ).obj P.torus.obj.obj ⟶ S₀ :=
   CommHopfAlgCat.baseChangeLiftQuotient P.ideal P.point.val
-    (DeligneTorus.le_mumfordTateHopfIdeal_iff.mp P.le_mumfordTate)
+    (DeligneTorus.le_mumfordTateHopfIdeal_iff.mp P.le_mumfordTateHopfIdeal)
 
 /-- The lift recovers the marked point under the torus inclusion. -/
 @[reassoc (attr := simp)]
-theorem mkQuotient_comp_lift :
+theorem baseChangeMap_mkQuotient_comp_lift :
     (Fℝ).map (CommHopfAlgCat.mkQuotient D.G.obj.obj P.ideal) ≫ P.lift = P.point.val :=
   CommHopfAlgCat.baseChangeMap_mkQuotient_comp_baseChangeLiftQuotient _ _ _
 
@@ -91,7 +91,7 @@ def inclusion : P.datum ⟶ D where
     apply (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _
       (ofTorus.point P.torus P.lift)).mpr
     rw [coe_point_ofTorus]
-    exact P.mkQuotient_comp_lift.symm ▸ P.point.property
+    exact P.baseChangeMap_mkQuotient_comp_lift.symm ▸ P.point.property
 
 /-- The comorphism of the inclusion is the quotient by the defining ideal. -/
 @[simp]
@@ -105,7 +105,7 @@ theorem inclusion_mapPoint (x : P.datum.Point) :
     P.inclusion.mapPoint x = P.point := by
   apply Subtype.ext
   rw [Hom.coe_mapPoint, inclusion_comap, coe_point_ofTorus]
-  exact P.mkQuotient_comp_lift
+  exact P.baseChangeMap_mkQuotient_comp_lift
 
 section
 
@@ -114,19 +114,24 @@ variable {T : TorusCommHopfAlgCat ℚ} {h : (Fℝ).obj T.obj.obj ⟶ S₀}
 
 /-- A morphism from a torus datum gives a special pair with the image torus.
 This works even if the morphism has positive-dimensional kernel. -/
+-- The ideal must reduce to the kernel in the source type of the image inclusion.
+@[expose]
 def ofTorusHom : D.SpecialPair where
   point := f.mapPoint (ofTorus.point T h)
   ideal := HopfIdeal.ker f.comap.hom
   isTorus := T.property.of_injective
     (ObjectProperty.homMk (CommHopfAlgCat.imageι f.comap))
     (CommHopfAlgCat.imageι_injective f.comap)
-  le_mumfordTate := by
+  le_mumfordTateHopfIdeal := by
     rw [DeligneTorus.le_mumfordTateHopfIdeal_iff, Hom.coe_mapPoint]
     have hker := CommHopfAlgCat.baseChangeHopfIdeal_toIdeal_le_ker_baseChangeMap
       (K := ℝ) (HopfIdeal.ker f.comap.hom) f.comap (HopfIdeal.ker_toIdeal _).le
-    rw [CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, AlgHom.toRingHom_eq_coe,
-      AlgHom.comp_toRingHom, ← RingHom.comap_ker]
-    exact hker.trans (Ideal.ker_le_comap _)
+    rw [CommHopfAlgCat.hom_comp]
+    apply hker.trans
+    simpa only [HopfIdeal.ker_toIdeal, AlgHom.toRingHom_eq_coe] using
+      HopfIdeal.toIdeal_le_toIdeal.mpr
+        (HopfIdeal.ker_le_ker_comp (CommHopfAlgCat.baseChangeMap (K := ℝ) f.comap).hom
+          (ofTorus.point T h).val.hom)
 
 /-- The point of the image pair is the image of the unique source point. -/
 @[simp]
@@ -142,6 +147,8 @@ theorem ofTorusHom_ideal : (ofTorusHom f).ideal = HopfIdeal.ker f.comap.hom :=
 end
 
 /-- The image of a special pair under a morphism of pure Shimura data. -/
+-- The coordinate algebra in mapTorus_comap must reduce to the image quotient.
+@[expose]
 def map (f : D ⟶ E) : E.SpecialPair :=
   ofTorusHom (P.inclusion ≫ f)
 
@@ -154,7 +161,8 @@ theorem map_point (f : D ⟶ E) : (P.map f).point = f.mapPoint P.point := by
 @[simp]
 theorem map_ideal (f : D ⟶ E) : (P.map f).ideal = P.ideal.comap f.comap.hom := by
   rw [map, ofTorusHom_ideal, comp_comap, CommHopfAlgCat.hom_comp, HopfIdeal.ker_comp]
-  exact congrArg (fun I ↦ HopfIdeal.comap I f.comap.hom) (HopfIdeal.ker_mkBialgHom P.ideal)
+  apply congrArg (fun I ↦ HopfIdeal.comap I f.comap.hom)
+  erw [inclusion_comap, CommHopfAlgCat.hom_mkQuotient, HopfIdeal.ker_mkBialgHom]
 
 /-- Mapping by the identity preserves a special pair. -/
 @[simp]
@@ -192,6 +200,12 @@ def mapTorus (f : D ⟶ E) : P.datum ⟶ (P.map f).datum where
     (CommHopfAlgCat.mkImage_comp_imageι (P.inclusion ≫ f).comap)
     (by rw [comp_mapPoint, inclusion_mapPoint, map_point])
 
+/-- The coordinate map of the quotient onto the image torus is the image inclusion. -/
+@[simp]
+theorem mapTorus_comap (f : D ⟶ E) :
+    (P.mapTorus f).comap = CommHopfAlgCat.imageι (P.inclusion ≫ f).comap :=
+  (rfl)
+
 /-- The torus map and the ambient morphism commute with both closed immersions. -/
 @[reassoc (attr := simp)]
 theorem mapTorus_comp_inclusion (f : D ⟶ E) :
@@ -202,7 +216,8 @@ theorem mapTorus_comp_inclusion (f : D ⟶ E) :
 
 /-- The map to the image torus carries the lifted Deligne torus homomorphism to the
 lift for the image pair. In particular this compares the individual cocharacters. -/
-@[reassoc (attr := simp)]
+-- Match the composite before mapTorus_comap simplifies its first factor.
+@[reassoc (attr := simp↓)]
 theorem baseChangeMap_mapTorus_comap_comp_lift (f : D ⟶ E) :
     (Fℝ).map (P.mapTorus f).comap ≫ P.lift = (P.map f).lift := by
   have h := coe_point_ofTorus (P.map f).torus (P.map f).lift
@@ -212,8 +227,9 @@ theorem baseChangeMap_mapTorus_comap_comp_lift (f : D ⟶ E) :
 
 /-- The morphism onto the image torus is faithfully flat. -/
 theorem faithfullyFlat_mapTorus_comap (f : D ⟶ E) :
-    (P.mapTorus f).comap.hom.toAlgHom.toRingHom.FaithfullyFlat :=
-  CommHopfAlgCat.faithfullyFlat_imageι (P.inclusion ≫ f).comap
+    (P.mapTorus f).comap.hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  rw [mapTorus_comap]
+  exact CommHopfAlgCat.faithfullyFlat_imageι (P.inclusion ≫ f).comap
 
 /-- The closed immersion of a special pair is a monomorphism of Shimura data. -/
 instance : Mono P.inclusion where
@@ -264,17 +280,15 @@ theorem IsSpecial.mapPoint {x : D.Point} (hx : IsSpecial x) (f : D ⟶ E) :
   exact ⟨P.map f, P.map_point f⟩
 
 open torusCommHopfAlgProperty in
-/-- A point is special precisely when its Mumford–Tate group is a torus.
-Indeed, inside any special torus this group is a connected subgroup of multiplicative
-type, and conversely it supplies the smallest possible special torus. -/
-theorem isSpecial_iff_torus_mumfordTate (x : D.Point) :
+/-- A point is special precisely when its Mumford–Tate group is a torus. -/
+theorem isSpecial_iff_torusCommHopfAlgProperty_quotient_mumfordTateHopfIdeal (x : D.Point) :
     IsSpecial x ↔ torusCommHopfAlgProperty ℚ
       (FiniteTypeCommHopfAlgCat.quotient D.G.obj (DeligneTorus.mumfordTateHopfIdeal x.val)) := by
   constructor
   · rintro ⟨P, rfl⟩
     rw [iff_multiplicativeType_and_geometricallyConnected_and_geometricallyReduced]
     refine ⟨P.isTorus.multiplicativeType.of_surjective
-      (FiniteTypeCommHopfAlgCat.quotientMapOfLe D.G.obj P.le_mumfordTate)
+      (FiniteTypeCommHopfAlgCat.quotientMapOfLe D.G.obj P.le_mumfordTateHopfIdeal)
       (FiniteTypeCommHopfAlgCat.quotientMapOfLe_surjective _ _),
       DeligneTorus.geometricallyConnectedCommHopfAlgProperty_quotient_mumfordTateHopfIdeal _,
       ?_⟩
