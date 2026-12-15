@@ -25,6 +25,8 @@ ring acting on both factors can give two different actions on the quotient.
 
 public section
 
+universe w
+
 namespace TauCeti.BalancedTensorProduct
 
 open MulOpposite
@@ -112,6 +114,13 @@ theorem congr_smul_left (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
     congr f g hf hg (s • z) = s • congr f g hf hg z := by
   rw [congr_apply, congr_apply]
   exact map_smul_left S f.toLinearMap g.toLinearMap hf hg hfs s z
+
+/-- Lifting the universes of the factors respects the outer left action. -/
+theorem ulift_smul_left (s : S) (z : BalancedTensorProduct k A (ULift.{w} M) (ULift.{w} N)) :
+    ulift (s • z) = s • ulift z := by
+  induction z using induction_on with
+  | ht m n => simp [ULift.ext_iff]
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 end Map
 
