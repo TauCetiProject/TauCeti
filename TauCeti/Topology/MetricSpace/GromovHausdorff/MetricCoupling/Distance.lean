@@ -11,10 +11,11 @@ public import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
 # Gromov–Hausdorff distance through metric couplings
 
 The extended Gromov–Hausdorff distance between compact nonempty metric spaces, possibly in
-independent universes, is computed by the Hausdorff terms of their metric couplings. Every
-coupling gives an upper bound on their Gromov–Hausdorff distance through its strict-sublevel
-correspondence. Conversely, a correspondence gives the explicit bounded-infimum coupling, whose
-Hausdorff term is at most half its distortion.
+independent universes, is computed by the Hausdorff terms of their metric couplings. The
+Gromov–Hausdorff distance is at most the Hausdorff term of every metric coupling: for every radius
+strictly above that term, the strict sublevel is a correspondence of distortion at most twice the
+radius. Conversely, a correspondence gives a coupling whose Hausdorff term is at most half its
+distortion.
 
 ## Main results
 
@@ -29,10 +30,12 @@ Hausdorff term is at most half its distortion.
 * G. Miermont, *Tessellations of random maps of arbitrary genus*, Ann. Sci. Éc. Norm. Supér. 42
   (2009), 725–781, arXiv:0712.3688v2, proof of Proposition 6, pp. 39–40.
 * D. Burago, Y. Burago and S. Ivanov, *A Course in Metric Geometry*, AMS, 2001, Theorem 7.3.25,
-  for the distortion formula.
+  for the distortion formula, and Remark 7.3.12, p. 255, for the infimum over metrics on the
+  disjoint union.
 * R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
   between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper no. 14,
-  arXiv:1202.5464v1, (15), p. 10, for the Gromov–Hausdorff–Prokhorov lower bound prepared here.
+  arXiv:1202.5464v1, (15), p. 10, where the Gromov–Hausdorff–Prokhorov distance is bounded below by
+  the Gromov–Hausdorff distance through the Hausdorff term of a common embedding.
 -/
 
 public section
@@ -48,7 +51,7 @@ variable {X : Type u} {Y : Type v} [MetricSpace X] [CompactSpace X] [Nonempty X]
   [MetricSpace Y] [CompactSpace Y] [Nonempty Y]
 
 /-- The Hausdorff term of a metric coupling is an extended-value upper bound for the
-Gromov–Hausdorff distance, also when the carriers lie in independent universes. -/
+Gromov–Hausdorff distance. -/
 theorem IsMetricCoupling.ofReal_ghDist_le_hausdorffEDist {f : X → Y → ℝ≥0∞}
     (hf : IsMetricCoupling f) :
     ENNReal.ofReal (GromovHausdorff.ghDist X Y) ≤
@@ -61,7 +64,7 @@ theorem IsMetricCoupling.ofReal_ghDist_le_hausdorffEDist {f : X → Y → ℝ≥
 
 variable (X Y) in
 /-- The extended Gromov–Hausdorff distance is the infimum of the Hausdorff terms of all metric
-couplings, with no universe restriction on the two carriers. -/
+couplings. -/
 theorem ofReal_ghDist_eq_iInf_hausdorffEDist :
     ENNReal.ofReal (GromovHausdorff.ghDist X Y) =
       ⨅ (f : X → Y → ℝ≥0∞) (hf : IsMetricCoupling f),

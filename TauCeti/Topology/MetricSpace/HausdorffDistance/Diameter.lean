@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
 # Diameter bounds from Hausdorff distance
@@ -19,6 +20,7 @@ as does the real diameter of an unbounded set.
 ## Main results
 
 * `Metric.ediam_le_ediam_add_two_mul_hausdorffEDist`: the one-sided extended bound.
+* `Metric.diam_le_diam_add_two_mul_hausdorffDist`: the one-sided real bound.
 * `Metric.abs_diam_sub_diam_le_two_mul_hausdorffDist`: the two-sided real bound.
 
 ## References
@@ -42,27 +44,36 @@ variable {X : Type*} {s t : Set X}
 Neither boundedness nor nonemptiness is needed. -/
 theorem ediam_le_ediam_add_two_mul_hausdorffEDist [PseudoEMetricSpace X] :
     ediam s ≤ ediam t + 2 * hausdorffEDist s t := by
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε hbtop ↦ ?_
-  have hHfin : hausdorffEDist s t ≠ ∞ := by
-    intro hH
-    simp [hH] at hbtop
-  have hε2 : (ε / 2 : ℝ≥0∞) ≠ 0 := by simpa [pos_iff_ne_zero] using hε
-  have hr : hausdorffEDist s t < hausdorffEDist s t + ε / 2 :=
-    ENNReal.lt_add_right hHfin hε2
-  refine ediam_le fun x hx x' hx' ↦ ?_
-  obtain ⟨y, hy, hxy⟩ := exists_edist_lt_of_hausdorffEDist_lt hx hr
-  obtain ⟨y', hy', hx'y'⟩ := exists_edist_lt_of_hausdorffEDist_lt hx' hr
+  by_cases h : hausdorffEDist s t = ∞
+  · simp [h]
+  let η := (hausdorffEDist s t).toNNReal
+  have hη : (η : ℝ≥0∞) = hausdorffEDist s t := ENNReal.coe_toNNReal h
+  have hst : s ⊆ cthickening η t := by
+    intro x hx
+    rw [mem_cthickening_iff, ENNReal.ofReal_coe_nnreal, hη]
+    exact infEDist_le_hausdorffEDist_of_mem hx
   calc
-    edist x x' ≤ edist x y + edist y y' + edist y' x' := edist_triangle4 _ _ _ _
-    _ ≤ (hausdorffEDist s t + ε / 2) + ediam t +
-        (hausdorffEDist s t + ε / 2) :=
-      add_le_add (add_le_add hxy.le (edist_le_ediam_of_mem hy hy')) (by
-        rw [edist_comm y' x']
-        exact hx'y'.le)
-    _ = ediam t + 2 * hausdorffEDist s t + (ε / 2 + ε / 2) := by
-      rw [two_mul]
-      ring
-    _ = ediam t + 2 * hausdorffEDist s t + ε := by rw [ENNReal.add_halves]
+    ediam s ≤ ediam (cthickening η t) := ediam_mono hst
+    _ ≤ ediam t + 2 * η := ediam_cthickening_le η
+    _ = ediam t + 2 * hausdorffEDist s t := by rw [hη]
+
+/-- The real diameter of `s` is at most that of `t` plus twice their Hausdorff distance when the
+Hausdorff edistance is finite. -/
+theorem diam_le_diam_add_two_mul_hausdorffDist [PseudoMetricSpace X]
+    (fin : hausdorffEDist s t ≠ ∞) :
+    diam s ≤ diam t + 2 * hausdorffDist s t := by
+  have hst := ediam_le_ediam_add_two_mul_hausdorffEDist (s := s) (t := t)
+  have hts := ediam_le_ediam_add_two_mul_hausdorffEDist (s := t) (t := s)
+  have hfin : 2 * hausdorffEDist s t ≠ ∞ :=
+    ENNReal.mul_ne_top ENNReal.ofNat_ne_top fin
+  have hfin' : 2 * hausdorffEDist t s ≠ ∞ := by rwa [hausdorffEDist_comm]
+  refine (ENNReal.toReal_le_add_of_top_imp_top hst ?_ (flip absurd hfin)).trans_eq ?_
+  · intro ht
+    by_contra hs
+    have hne : ediam s + 2 * hausdorffEDist t s ≠ ∞ :=
+      ENNReal.add_ne_top.2 ⟨hs, hfin'⟩
+    exact hne (top_unique (ht ▸ hts))
+  · simp [diam, hausdorffDist, ENNReal.toReal_mul]
 
 /-- Real diameters differ by at most twice the Hausdorff distance when the Hausdorff edistance is
 finite. This hypothesis is needed because the real conversions of infinite edistance and of an
@@ -70,24 +81,9 @@ unbounded diameter are both zero. -/
 theorem abs_diam_sub_diam_le_two_mul_hausdorffDist [PseudoMetricSpace X]
     (fin : hausdorffEDist s t ≠ ∞) :
     |diam s - diam t| ≤ 2 * hausdorffDist s t := by
-  have hst := ediam_le_ediam_add_two_mul_hausdorffEDist (s := s) (t := t)
-  have hts := ediam_le_ediam_add_two_mul_hausdorffEDist (s := t) (t := s)
-  have hfin : 2 * hausdorffEDist s t ≠ ∞ :=
-    ENNReal.mul_ne_top ENNReal.ofNat_ne_top fin
-  have hfin' : 2 * hausdorffEDist t s ≠ ∞ := by rwa [hausdorffEDist_comm]
-  have htop {a b : Set X} (h : ediam a ≤ ediam b + 2 * hausdorffEDist a b)
-      (hf : 2 * hausdorffEDist a b ≠ ∞) : ediam a = ∞ → ediam b = ∞ := by
-    intro ha
-    by_contra hb
-    have hne : ediam b + 2 * hausdorffEDist a b ≠ ∞ := ENNReal.add_ne_top.2 ⟨hb, hf⟩
-    exact hne (top_unique (ha ▸ h))
-  have hreal_st := ENNReal.toReal_le_add_of_top_imp_top hst (htop hts hfin') (flip absurd hfin)
-  have hreal_ts := ENNReal.toReal_le_add_of_top_imp_top hts (htop hst hfin) (flip absurd hfin')
-  rw [ENNReal.toReal_mul] at hreal_st hreal_ts
-  norm_num at hreal_st hreal_ts
-  rw [hausdorffEDist_comm] at hreal_ts
-  rw [abs_le]
-  constructor <;> simp only [Metric.diam.eq_def, Metric.hausdorffDist.eq_def] <;>
-    linarith
+  rw [abs_sub_le_iff, sub_le_iff_le_add', sub_le_iff_le_add']
+  refine ⟨diam_le_diam_add_two_mul_hausdorffDist fin, ?_⟩
+  rw [hausdorffDist_comm]
+  exact diam_le_diam_add_two_mul_hausdorffDist (by rwa [hausdorffEDist_comm])
 
 end Metric
