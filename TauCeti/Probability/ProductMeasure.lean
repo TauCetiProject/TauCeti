@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Topology.Instances.CantorSpace
 -- Non-public: independence of disjoint coordinate blocks is used only inside the proofs.
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -53,6 +54,9 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   unless every factor is a probability measure.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
 * `TauCeti.infinitePi_pi'`: unconditional finite-cylinder formula for `Measure.infinitePi`.
+* `TauCeti.infinitePi_wordCylinder`: under the product of copies of `P` on `ℕ → α`, the sequences
+  beginning with a word `w` have mass `(w.map fun a ↦ P {a}).prod`, the product of `P {a}` over
+  the letters `a` of `w` counted with multiplicity.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
@@ -195,6 +199,20 @@ theorem infinitePi_pi' (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure 
     Finset.prod_attach s fun i ↦ μ i (t i)]
 
 end SplitAndCylinder
+
+/-- Under the product of copies of a probability measure `P` on `ℕ → α`, the word cylinder of `w`,
+the set of sequences beginning with `w`, has mass the product of the masses `P {a}` of the letters
+of `w`, counted with multiplicity. -/
+theorem infinitePi_wordCylinder {α : Type*} [MeasurableSpace α] (P : Measure α)
+    [IsProbabilityMeasure P] (w : List α) :
+    Measure.infinitePi (fun _ : ℕ ↦ P) (PiNat.wordCylinder w) = (w.map fun a ↦ P {a}).prod := by
+  have hw : PiNat.wordCylinder w = ((Finset.range w.length : Finset ℕ) : Set ℕ).pi
+      fun k ↦ if h : k < w.length then {w[k]} else Set.univ := by
+    ext y
+    simp +contextual [PiNat.mem_wordCylinder_iff]
+  rw [hw, infinitePi_pi', Finset.prod_range]
+  simp only [Fin.is_lt, dite_true]
+  exact Fin.prod_univ_fun_getElem w fun a ↦ P {a}
 
 /-- **Reindexing along an injective map preserves product measures.** For probability measures
 `P i` and an injective `f : α → ι`, the map `ω ↦ (a ↦ ω (f a))` sends `∏ i, P i` to

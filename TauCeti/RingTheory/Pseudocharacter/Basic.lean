@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Perm.Cycle.Product
 public import TauCeti.RingTheory.TraceFunctional.Radical
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.GroupTheory.Perm.Option
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -33,6 +34,8 @@ points included, is the cycle term `TauCeti.cycleTerm` of
 * `TauCeti.isPseudocharacter_one_iff`: the `1`-dimensional pseudocharacters are the linear maps
   that preserve `1` and products.
 * `TauCeti.cycleSum_fin_three`: the alternating sum over `S₃`, written out.
+* `TauCeti.cycleSum_snoc`: for `T(ab) = T(ba)`, the recursion
+  `∑ sgn T^σ(x, y) = T(y) ∑ sgn T^σ(x) − ∑ₖ ∑ sgn T^σ(x₀, …, y xₖ, …)` in the last entry.
 * `TauCeti.IsPseudocharacter.comp`, `TauCeti.isPseudocharacter_comp_iff`: pseudocharacters restrict
   along algebra homomorphisms, and descend along surjective ones; in particular
   `TauCeti.IsPseudocharacter.quotientTrace`, to the quotient by the radical of the trace pairing.
@@ -132,6 +135,45 @@ theorem cycleSum_comp {R' F : Type*} [Monoid R] [Monoid R'] [FunLike F R R']
     [MonoidHomClass F R R'] (T : R' → A) (f : F) (x : Fin n → R) :
     cycleSum T (f ∘ x) = cycleSum (T ∘ f) x := by
   simp [cycleSum_def, cycleTerm_comp]
+
+/-- **The cycle-sum recursion.** For `T` with `T(ab) = T(ba)`, adjoining a new last entry `y`
+to `x` gives `T(y)` times the cycle sum of `x`, minus the cycle sums of the tuples obtained from
+`x` by replacing one entry `x k` with `y * x k`. -/
+theorem cycleSum_snoc [Monoid R] {T : R → A} (hT : ∀ a b, T (a * b) = T (b * a))
+    (x : Fin n → R) (y : R) :
+    cycleSum T (Fin.snoc x y) =
+      T y * cycleSum T x - ∑ k, cycleSum T (Function.update x k (y * x k)) := by
+  -- A permutation of `Fin (n + 1)` is the permutation of `Fin n` left after deleting the last
+  -- point from its cycle, together with the image of the last point.
+  let e : Perm (Fin (n + 1)) ≃ Option (Fin n) × Perm (Fin n) :=
+    finSuccEquivLast.permCongr.trans Perm.decomposeOption
+  have he (o : Option (Fin n)) (σ : Perm (Fin n)) (u : Fin (n + 1)) :
+      e.symm (o, σ) u =
+        finSuccEquivLast.symm ((swap none o * σ.optionCongr) (finSuccEquivLast u)) := by
+    simp [e, Equiv.permCongr_apply]
+  have hsign (o : Option (Fin n)) (σ : Perm (Fin n)) :
+      Perm.sign (e.symm (o, σ)) = (if o = none then 1 else -1) * Perm.sign σ := by
+    rw [Equiv.symm_trans_apply, Equiv.permCongr_symm, Perm.sign_permCongr,
+      Perm.decomposeOption_symm_apply, Perm.sign_mul, Equiv.optionCongr_sign]
+    rcases o with _ | k
+    · simp
+    · simp [Perm.sign_swap (Option.some_ne_none k).symm]
+  have hnone (σ : Perm (Fin n)) :
+      cycleTerm T (e.symm (none, σ)) (Fin.snoc x y) = T y * cycleTerm T σ x :=
+    cycleTerm_snoc_eq_mul_cycleTerm T (fun i ↦ by simp [he]) (by simp [he]) x y
+  have hsome (k : Fin n) (σ : Perm (Fin n)) :
+      cycleTerm T (e.symm (some k, σ)) (Fin.snoc x y) =
+        cycleTerm T σ (Function.update x k (y * x k)) :=
+    cycleTerm_snoc_eq_cycleTerm_update hT (fun i ↦ by
+        rw [he]
+        simp only [finSuccEquivLast_castSucc, optionCongr_apply, Option.map_some, Perm.mul_apply,
+          swap_apply_def]
+        split_ifs <;> simp_all)
+      (by simp [he]) x y
+  rw [cycleSum_def, ← e.symm.sum_comp, Fintype.sum_prod_type, Fintype.sum_option]
+  simp only [hsign, hnone, hsome, cycleSum_def, Finset.mul_sum, Finset.sum_neg_distrib,
+    sub_eq_add_neg, reduceCtorEq, ite_true, ite_false, one_mul, Units.val_neg, neg_mul, neg_smul,
+    mul_smul_comm]
 
 variable [Semiring R] [Module A R]
 

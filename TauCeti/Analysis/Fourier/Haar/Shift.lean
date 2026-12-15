@@ -5,25 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.UMD.Randomized.OnCover
-public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Martingale
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 import TauCeti.Probability.IndependentSeries.PartialSum
+import TauCeti.Probability.Martingale.Difference.OnCover
 import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
-# Finite Petermichl Haar shifts
+# Randomized finite Petermichl Haar shifts
 
 The Petermichl shift sends the unnormalized Haar function `hₙ` to
 `h₂ₙ - h₂ₙ₊₁`. Its finite randomized sums have exactly the randomized seminorm of the
 original Haar sums: at each spatial point each summand changes only by a real sign.
-Both families are martingale differences, for two different samplings of the dyadic
-filtration. Consequently their finite shift bound is the product of the lower and upper
-randomized martingale constants, without a loss depending on the number of terms.
 
 All randomizations use independent real signs, including for complex Banach fibres
 regarded as real spaces. Arbitrary finite supports can be represented by zero coefficients.
-The coefficient estimate applies to mean-zero Bochner inputs and retains their full norm.
 Ordered partial sums with arbitrary Banach-valued coefficients form a martingale for the
 sampled dyadic filtration.
 
@@ -174,59 +170,5 @@ theorem martingale_petermichlPartialSum (c : ℕ → E) :
   · exact hi
   · intro n
     exact (((hd n).isRelativeCondExp (Fin.last n)).ae_eq_condExp (hi n)).symm
-
-/-- The upper randomized martingale bound controls the randomization of every finite
-Petermichl shift by the norm of the original Haar sum, with unchanged constant. -/
-theorem rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le {B : ℝ≥0}
-    (hB : UMD.RandomBound E true p B) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E) :
-    rademacherELpNorm
-      (fun i x ↦ (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i)
-      p volume ≤ B * eLpNorm (fun x ↦ ∑ i, haarFun (i.val + 1) x • c i) p volume := by
-  rw [rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul]
-  exact hB.le_of_lpDifferences (lpDifferences_haarFun_smul c p) hp hp_top
-
-/-- The lower randomized martingale bound controls the norm of the Petermichl shift by
-the randomized seminorm of the original Haar sum, with unchanged constant. -/
-theorem eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le_rademacherELpNorm {A : ℝ≥0}
-    (hA : UMD.RandomBound E false p A) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E) :
-    eLpNorm (fun x ↦ ∑ i,
-      (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i) p volume ≤
-      A * rademacherELpNorm (fun i x ↦ haarFun (i.val + 1) x • c i) p volume := by
-  have h := hA.le_of_lpDifferences (shift_lpDifferences c p) hp hp_top
-  simpa only [Bool.false_eq_true, ↓reduceIte,
-    rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul] using h
-
-/-- The finite Petermichl Haar shift is bounded by the product of the lower and upper
-randomized martingale bounds. Both constants use real signs. -/
-theorem eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le {A B : ℝ≥0}
-    (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E) :
-    eLpNorm (fun x ↦ ∑ i,
-      (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i) p volume ≤
-      (A * B : ℝ≥0) * eLpNorm (fun x ↦ ∑ i, haarFun (i.val + 1) x • c i) p volume := by
-  have hl := eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le_rademacherELpNorm
-    hA hp hp_top c
-  have hu := hB.le_of_lpDifferences (lpDifferences_haarFun_smul c p) hp hp_top
-  exact hl.trans (by simpa only [↓reduceIte, ENNReal.coe_mul, mul_assoc]
-    using mul_le_mul' (le_refl (A : ℝ≥0∞)) hu)
-
-/-- On mean-zero Bochner inputs, every ordered finite Petermichl shift of the Haar
-coefficients is bounded by the input seminorm times the two randomized constants. -/
-theorem eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_haarCoeff_le {A B : ℝ≥0}
-    (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {f : I → E} (hf : MemLp f p)
-    (hmean : ∫ x, f x = 0) (N : ℕ) :
-    eLpNorm (fun x ↦ ∑ i : Fin N,
-      (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) •
-        haarCoeff f (i.val + 1)) p volume ≤ (A * B : ℝ≥0) * eLpNorm f p volume := by
-  have he (x : I) : (∑ i : Fin N, haarFun (i.val + 1) x • haarCoeff f (i.val + 1)) =
-      ∑ i ∈ Finset.range (N + 1), haarFun i x • haarCoeff f i := by
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ haarFun (i + 1) x • haarCoeff f (i + 1)),
-      Finset.sum_range_succ']
-    simp [hmean]
-  refine (eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le
-    hA hB hp hp_top _).trans ?_
-  simp_rw [he]
-  exact mul_le_mul' le_rfl (eLpNorm_sum_range_haarFun_smul_haarCoeff_le hp hf _)
 
 end TauCeti.unitInterval
