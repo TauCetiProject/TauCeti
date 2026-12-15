@@ -153,12 +153,9 @@ vector of `M` has weight `x`, then every functional in the contravariant dual of
 theorem weightSpace_contravariantDual_eq_top
     (hθ : ∀ a, π (θ (HopfAlgebra.antipode R a)) = π a) {x : X} (h : weightSpace M π x = ⊤) :
     (letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
-     weightSpace (Module.Dual R M) π x) = ⊤ := by
-  classical
-  refine eq_top_iff.mpr fun φ _ ↦
-    (mem_weightSpace_contravariantDual_iff π θ hθ).mpr fun y hy v hv ↦ ?_
-  have hdisj := (isInternal_weightSpace M π).submodule_iSupIndep.pairwiseDisjoint hy
-  rw [Submodule.disjoint_def.mp hdisj v hv (h ▸ Submodule.mem_top), map_zero]
+     weightSpace (Module.Dual R M) π x) = ⊤ :=
+  letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
+  eq_top_of_weightSpace_eq_top π (fun _ ↦ mem_weightSpace_contravariantDual_iff π θ hθ) h
 
 /-- **Contravariant duality preserves weight spaces.** If `π ∘ θ ∘ S = π`, restricting
 functionals to the `x`-weight space of `M` identifies the `x`-weight space of the contravariant

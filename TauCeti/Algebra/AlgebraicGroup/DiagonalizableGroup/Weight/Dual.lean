@@ -42,6 +42,8 @@ carries that description over to the weight spaces defined by `π`.
   the `x`-weight space is bijective on the functionals that vanish on the other weight spaces.
 * `TauCeti.DiagonalizableGroup.eq_bot_iff_weightSpace_eq_bot`: on a projective module, there is
   a nonzero such functional if and only if the `x`-weight space is nonzero.
+* `TauCeti.DiagonalizableGroup.eq_top_of_weightSpace_eq_top`: if every vector has weight `x`, then
+  every functional is such a functional.
 * `TauCeti.DiagonalizableGroup.apply_eq_zero_of_mem_weightSpace_dual`: on a finite projective
   comodule over a Hopf algebra, a functional of weight `x` for the dual coaction vanishes on every
   vector of weight `y` with `x * y ≠ 1`. Here `X` is only a commutative monoid.
@@ -161,6 +163,16 @@ theorem eq_bot_iff_weightSpace_eq_bot [Module.Projective R V] {x : X}
     rw [LinearMap.domRestrict_apply, LinearMap.dualMap_apply, map_zero, Submodule.subtype_apply,
       hv, map_zero, LinearMap.zero_apply]
 
+/-- Let `N` be the module of the functionals that vanish on every vector whose weight is different
+from `x`. If every vector has weight `x`, then `N` contains every functional. -/
+theorem eq_top_of_weightSpace_eq_top {x : X} {N : Submodule R (Module.Dual R V)}
+    (hN : ∀ φ, φ ∈ N ↔ ∀ y, y ≠ x → ∀ v ∈ weightSpace V π y, φ v = 0)
+    (h : weightSpace V π x = ⊤) : N = ⊤ := by
+  classical
+  refine eq_top_iff.mpr fun φ _ ↦ (hN φ).mpr fun y hy v hv ↦ ?_
+  have hdisj := (isInternal_weightSpace V π).submodule_iSupIndep.pairwiseDisjoint hy
+  rw [Submodule.disjoint_def.mp hdisj v hv (h ▸ Submodule.mem_top), map_zero]
+
 end Functional
 
 /-! ### The dual comodule -/
@@ -261,12 +273,9 @@ theorem weightSpace_dual_eq_bot_iff {x : X} :
 /-- **The dual of a character is the inverse character.** If every vector of `V` has weight `x`,
 then every functional in the dual of `V` has weight `x⁻¹`. -/
 theorem weightSpace_dual_inv_eq_top {x : X} (h : weightSpace V π.toCoalgHom x = ⊤) :
-    weightSpace (Module.Dual R V) π.toCoalgHom x⁻¹ = ⊤ := by
-  classical
-  refine eq_top_iff.mpr fun φ _ ↦ (mem_weightSpace_dual_iff π).mpr fun y hy v hv ↦ ?_
-  rw [inv_inv] at hy
-  have hdisj := (isInternal_weightSpace V π.toCoalgHom).submodule_iSupIndep.pairwiseDisjoint hy
-  rw [Submodule.disjoint_def.mp hdisj v hv (h ▸ Submodule.mem_top), map_zero]
+    weightSpace (Module.Dual R V) π.toCoalgHom x⁻¹ = ⊤ :=
+  eq_top_of_weightSpace_eq_top π.toCoalgHom
+    (fun _ ↦ (mem_weightSpace_dual_iff π).trans (by rw [inv_inv])) h
 
 end Group
 
