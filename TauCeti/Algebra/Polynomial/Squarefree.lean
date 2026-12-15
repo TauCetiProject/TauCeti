@@ -19,8 +19,11 @@ A squarefree polynomial has nonzero derivative at every root in its coefficient 
 This supplies the pointwise simple-root premise of `TauCeti.Sturm.IsAlternating.sum_sign`,
 which requires `p.derivative.eval r ≠ 0` at each root `r` in the interval.
 
-The file also records that `-(X ^ 2 + 1)` is squarefree over a field of characteristic other than
-two, the polynomial of the conic `x ^ 2 + y ^ 2 + 1 = 0` in the form `y ^ 2 = f(x)`.
+The file also records that a nonempty product `∏_{a ∈ T} (X - a)` of distinct monic linear factors
+over an integral domain is not a constant times an `n`-th power for `n ≥ 2`
+(`Polynomial.not_exists_C_mul_pow_prod_X_sub_C`), and that `-(X ^ 2 + 1)` is squarefree over a
+field of characteristic other than two, the polynomial of the conic `x ^ 2 + y ^ 2 + 1 = 0` in the
+form `y ^ 2 = f(x)`.
 -/
 
 public section
@@ -41,6 +44,30 @@ theorem eval_derivative_ne_zero {R : Type*} [CommRing R] [Nontrivial R]
   exact not_isUnit_X_sub_C x (hp (X - C x) ⟨s, by rw [hs, mul_assoc]⟩)
 
 end Squarefree
+
+namespace Polynomial
+
+/-- A nonempty product of distinct monic linear factors `∏_{a ∈ T} (X - a)` over an integral domain
+is not a constant times an `n`-th power for any `n ≥ 2`. -/
+theorem not_exists_C_mul_pow_prod_X_sub_C {R : Type*} [CommRing R] [IsDomain R] {T : Finset R}
+    (hT : T.Nonempty) {n : ℕ} (hn : 2 ≤ n) :
+    ¬ ∃ c : R, ∃ h : R[X], ∏ a ∈ T, (X - C a) = C c * h ^ n := by
+  classical
+  rintro ⟨c, h, hEq⟩
+  have hne : (∏ a ∈ T, (X - C a) : R[X]) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun a _ ↦ X_sub_C_ne_zero a
+  have hc : c ≠ 0 := by
+    rintro rfl
+    exact hne (by simpa only [map_zero, zero_mul] using hEq)
+  have hroots : T.val = n • h.roots := by
+    rw [← roots_prod_X_sub_C T, hEq, roots_C_mul _ hc, roots_pow]
+  obtain ⟨a, ha⟩ := hT
+  have hcount := congrArg (Multiset.count a) hroots
+  rw [Multiset.count_eq_one_of_mem T.nodup ha, Multiset.count_nsmul] at hcount
+  have hle : n ≤ 1 := Nat.le_of_dvd Nat.one_pos ⟨h.roots.count a, hcount⟩
+  omega
+
+end Polynomial
 
 namespace TauCeti.Polynomial
 

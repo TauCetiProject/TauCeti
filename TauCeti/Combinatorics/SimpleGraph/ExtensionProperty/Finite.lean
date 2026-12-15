@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Bounded extension properties of simple graphs
@@ -20,7 +22,10 @@ bound `0` only the empty request remains, so the property says that the graph ha
 Over a family of at most `d` vertices, a graph with the extension property up to `d` has a vertex
 outside the family realising any adjacency pattern compatible with the repetitions in the family
 (`SimpleGraph.HasExtensionPropertyUpTo.exists_adj_iff`); with full extension the family may be any
-finite family (`SimpleGraph.HasExtensionProperty.exists_adj_iff`).
+finite family (`SimpleGraph.HasExtensionProperty.exists_adj_iff`). By greedy vertex-by-vertex
+extension, every finite graph on at most `d + 1` vertices embeds as an induced subgraph of any
+graph with the extension property up to `d`
+(`SimpleGraph.HasExtensionPropertyUpTo.nonempty_embedding`).
 -/
 
 public section
@@ -120,5 +125,31 @@ theorem HasExtensionProperty.exists_adj_iff {G : SimpleGraph V} (hG : G.HasExten
     {ι : Type*} [Finite ι] (a : ι → V) (p : ι → Prop) (hp : ∀ i j, a i = a j → (p i ↔ p j)) :
     ∃ x, (∀ i, x ≠ a i) ∧ ∀ i, G.Adj x (a i) ↔ p i :=
   (hG.hasExtensionPropertyUpTo _).exists_adj_iff a p hp le_rfl
+
+-- proof-specific: Fin-indexed inductive helper feeding HasExtensionPropertyUpTo.nonempty_embedding.
+/-- Every simple graph on `Fin k` with `k ≤ d + 1` embeds as an induced subgraph of any graph with
+the extension property up to `d`. -/
+private theorem HasExtensionPropertyUpTo.nonempty_embedding_fin {G : SimpleGraph V} {d : ℕ}
+    (hG : G.HasExtensionPropertyUpTo d) :
+    ∀ {k : ℕ}, k ≤ d + 1 → ∀ H : SimpleGraph (Fin k), Nonempty (H ↪g G)
+  | 0, _, H => ⟨⟨Function.Embedding.ofIsEmpty, fun {a} ↦ Fin.elim0 a⟩⟩
+  | m + 1, hm, H => by
+    obtain ⟨f⟩ := hG.nonempty_embedding_fin (by omega : m ≤ d + 1) (H.comap Fin.castSuccEmb)
+    obtain ⟨z, hz_ne, hadj⟩ := hG.exists_adj_iff f (fun i ↦ H.Adj (Fin.last m) i.castSucc)
+      (fun i j hij ↦ by rw [f.injective hij])
+      (by rw [Nat.card_eq_fintype_card, Fintype.card_fin]; omega)
+    exact f.nonempty_of_comap_castSucc hz_ne hadj
+
+/-- Every finite graph on at most `d + 1` vertices embeds as an induced subgraph of any graph with
+the extension property up to `d`. -/
+theorem HasExtensionPropertyUpTo.nonempty_embedding {G : SimpleGraph V} {d : ℕ}
+    (hG : G.HasExtensionPropertyUpTo d) {W : Type*} [Finite W] (H : SimpleGraph W)
+    (hW : Nat.card W ≤ d + 1) : Nonempty (H ↪g G) := by
+  have := Fintype.ofFinite W
+  let e : W ≃ Fin (Fintype.card W) := Fintype.equivFin W
+  obtain ⟨f⟩ := hG.nonempty_embedding_fin (by rwa [← Nat.card_eq_fintype_card]) (H.comap e.symm)
+  exact ⟨⟨e.toEmbedding.trans f.toEmbedding, fun {u v} ↦ by
+    simp only [Function.Embedding.trans_apply, Equiv.coe_toEmbedding, RelEmbedding.coe_toEmbedding,
+      f.map_rel_iff, comap_adj, Equiv.symm_apply_apply]⟩⟩
 
 end SimpleGraph

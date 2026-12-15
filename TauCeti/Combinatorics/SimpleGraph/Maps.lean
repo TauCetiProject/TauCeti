@@ -63,6 +63,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   corresponding range subtype vertex;
 * `SimpleGraph.Embedding.isoInduceImage` — the graph induced on a subset is isomorphic to the
   graph induced on its image under an embedding;
+* `SimpleGraph.Embedding.nonempty_of_comap_castSucc` — extending an induced embedding of
+  `H.comap Fin.castSuccEmb` by one vertex outside its image yields an induced embedding of `H`;
 * `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
   vertex with an automorphism-invariant property;
 * `SimpleGraph.Iso.nonempty_iso_of_iso_induce_compl_singleton` — two graphs are isomorphic once
@@ -277,6 +279,35 @@ theorem isoInduceImage_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (f : G 
 theorem apply_isoInduceImage_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
     {s : Set V} (w : f '' s) : f ((f.isoInduceImage s).symm w).val = w.val := by
   rw [← isoInduceImage_apply_val, RelIso.apply_symm_apply]
+
+/-- Extending an induced embedding of `H.comap Fin.castSuccEmb` into `G` by a vertex `z` outside
+the image of `f` whose adjacencies to `f i` match those of `Fin.last m` to `i.castSucc` yields an
+induced embedding of `H` into `G`. -/
+theorem nonempty_of_comap_castSucc {m : ℕ} {H : SimpleGraph (Fin (m + 1))} {G : SimpleGraph V}
+    (f : H.comap Fin.castSuccEmb ↪g G) {z : V} (hz_ne : ∀ i : Fin m, z ≠ f i)
+    (hadj : ∀ i : Fin m, G.Adj z (f i) ↔ H.Adj (Fin.last m) i.castSucc) :
+    Nonempty (H ↪g G) := by
+  have hinj : Function.Injective (Fin.lastCases z f) := by
+    intro u v
+    refine Fin.lastCases ?_ (fun i ↦ ?_) u <;> refine Fin.lastCases ?_ (fun j ↦ ?_) v <;>
+      intro hEq
+    · exact Eq.refl _
+    · simp only [Fin.lastCases_last, Fin.lastCases_castSucc] at hEq
+      exact absurd hEq (hz_ne j)
+    · simp only [Fin.lastCases_last, Fin.lastCases_castSucc] at hEq
+      exact absurd hEq.symm (hz_ne i)
+    · simp only [Fin.lastCases_castSucc] at hEq
+      exact congrArg Fin.castSucc (f.injective hEq)
+  refine ⟨⟨⟨Fin.lastCases z f, hinj⟩, fun {u v} ↦ ?_⟩⟩
+  refine Fin.lastCases ?_ (fun i ↦ ?_) u <;> refine Fin.lastCases ?_ (fun j ↦ ?_) v
+  · simp
+  · simp only [Function.Embedding.coeFn_mk, Fin.lastCases_last, Fin.lastCases_castSucc]
+    exact hadj j
+  · simp only [Function.Embedding.coeFn_mk, Fin.lastCases_last, Fin.lastCases_castSucc]
+    rw [G.adj_comm, H.adj_comm]
+    exact hadj i
+  · simp only [Function.Embedding.coeFn_mk, Fin.lastCases_castSucc]
+    exact f.map_rel_iff
 
 end Embedding
 
