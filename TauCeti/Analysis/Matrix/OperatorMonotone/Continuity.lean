@@ -51,24 +51,12 @@ variable {n : ℕ} {f : ℝ → ℝ} {I : Set ℝ}
 /-- Comparing `cfc f A ≤ cfc f B` on the vector `(3, 4)`, for `A` with eigenvectors `e₁`, `e₂`
 and `B` with eigenvector `(3, 4)`. -/
 private theorem IsMatrixMonotoneOn.mul_add_mul_le_mul_of_mul_eq_mul (hf : IsMatrixMonotoneOn 2 f I)
-    {A B : Matrix (Fin 2) (Fin 2) ℂ}
+    {A B : Matrix (Fin 2) (Fin 2) ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian)
     (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) {a a' b : ℝ}
     (hAe₁ : A * !![(1 : ℂ); 0] = !![(1 : ℂ); 0] * algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) a)
     (hAe₂ : A * !![(0 : ℂ); 1] = !![(0 : ℂ); 1] * algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) a')
     (hBw : B * !![(3 : ℂ); 4] = !![(3 : ℂ); 4] * algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) b) :
     9 * f a + 16 * f a' ≤ 25 * f b := by
-  -- The eigenvector equations say that `A` is the real diagonal matrix with entries `a`, `a'`.
-  have hAd : A = diagonal ![(a : ℂ), (a' : ℂ)] := by
-    ext i j
-    fin_cases j
-    · have h := congr($hAe₁ i 0)
-      fin_cases i <;> simpa [Matrix.mul_apply, Algebra.algebraMap_eq_smul_one] using h
-    · have h := congr($hAe₂ i 0)
-      fin_cases i <;> simpa [Matrix.mul_apply, Algebra.algebraMap_eq_smul_one] using h
-  have hA : A.IsHermitian := by
-    rw [hAd]
-    exact isHermitian_diagonal_iff.2 fun i ↦ by fin_cases i <;> simp [IsSelfAdjoint]
-  have hB : B.IsHermitian := by simpa using (Matrix.le_iff.1 hAB).isHermitian.add hA
   have hc (r : ℝ) : (algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) r).IsHermitian :=
     (IsSelfAdjoint.algebraMap _ (.all r)).isHermitian
   have hw : (!![3; 4] : Matrix (Fin 2) (Fin 1) ℂ) = (3 : ℂ) • !![1; 0] + (4 : ℂ) • !![0; 1] := by
@@ -119,7 +107,7 @@ private theorem IsMatrixMonotoneOn.mul_add_mul_le_mul_of_Icc_subset
   have hAB : A ≤ B := hle hBA (by norm_num)
   have hAlo : algebraMap ℝ _ (x - 65 * δ) ≤ A := hle hAlo' (by norm_num)
   have hBhi : B ≤ algebraMap ℝ _ (x + 20 * δ) := hle hBhi' (by norm_num)
-  refine hf.mul_add_mul_le_mul_of_mul_eq_mul (fun t ht ↦ hI ?_) (fun t ht ↦ hI ?_)
+  refine hf.mul_add_mul_le_mul_of_mul_eq_mul hA hB (fun t ht ↦ hI ?_) (fun t ht ↦ hI ?_)
     hAB ?_ ?_ ?_
   · exact ⟨(algebraMap_le_iff_le_spectrum (ha := hA.isSelfAdjoint)).1 hAlo t ht,
       (le_algebraMap_iff_spectrum_le (ha := hA.isSelfAdjoint)).1 (hAB.trans hBhi) t ht⟩
@@ -148,6 +136,8 @@ theorem IsMatrixMonotoneOn.continuousAt (hf : IsMatrixMonotoneOn n f I) (hn : 2 
     (monotoneOn_iff_monotone.mp ((hf.monotoneOn two_ne_zero).mono hIcc))
   have hgf (t : ℝ) (ht : t ∈ Icc (x - r / 2) (x + r / 2)) : g t = f t :=
     IccExtend_of_mem hab (fun t ↦ f t) ht
+  have hg₂ : IsMatrixMonotoneOn 2 g (Icc (x - r / 2) (x + r / 2)) :=
+    (hf.mono hIcc).congr fun t ht ↦ (hgf t ht).symm
   refine (hg.continuousAt_iff_leftLim_eq_rightLim.2 ?_).congr <| eventually_of_mem
     (Icc_mem_nhds hlo hhi) hgf
   -- Let `δ → 0⁺` in the test inequality.
@@ -156,10 +146,7 @@ theorem IsMatrixMonotoneOn.continuousAt (hf : IsMatrixMonotoneOn n f I) (hn : 2 
     filter_upwards [Ioo_mem_nhdsGT hr130] with δ hδ
     have hsub : Icc (x - 65 * δ) (x + 20 * δ) ⊆ Icc (x - r / 2) (x + r / 2) :=
       Icc_subset_Icc (by linarith [hδ.2]) (by linarith [hδ.2])
-    rw [hgf _ (hsub ⟨le_rfl, by linarith [hδ.1]⟩),
-      hgf _ (hsub ⟨by linarith [hδ.1], by linarith [hδ.1]⟩),
-      hgf _ (hsub ⟨by linarith [hδ.1], by linarith [hδ.1]⟩)]
-    exact hf.mul_add_mul_le_mul_of_Icc_subset hδ.1 (hsub.trans hIcc)
+    exact hg₂.mul_add_mul_le_mul_of_Icc_subset hδ.1 hsub
   -- The affine maps `δ ↦ k δ`, `δ ↦ x - k δ` and `δ ↦ x + 2 δ` respect the one-sided limits.
   have hmul (k : ℝ) (hk : 0 < k) : Tendsto (fun δ : ℝ ↦ k * δ) (𝓝[>] 0) (𝓝[>] 0) := by
     simpa only [mul_zero, id] using

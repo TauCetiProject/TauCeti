@@ -25,6 +25,8 @@ for functions bounded below on `[0, ∞)`, in particular for nonnegative ones, t
   contraction `K` and every positive semidefinite `A`.
 * `TauCeti.IsOperatorMonotoneOn.isOperatorConcaveOn`: operator monotone implies operator concave
   on `[0, ∞)`.
+* `TauCeti.IsMatrixConvexOn.isMatrixMonotoneOn_of_bddBelow`: at a fixed matrix order `d`, if `-f`
+  is matrix convex and `f` is bounded below on `[0, ∞)`, then `f` is matrix monotone there.
 * `TauCeti.IsOperatorConcaveOn.isOperatorMonotoneOn`: operator concave implies operator monotone
   on `[0, ∞)`, for `f` bounded below there.
 * `TauCeti.isOperatorMonotoneOn_Ici_iff_isOperatorConcaveOn`: the equivalence, for `f`
@@ -43,7 +45,8 @@ eigenvalue `0`, so no continuity at `0` is needed.
 
 Concave implies monotone. For `0 ≤ A ≤ B` and `0 < λ < 1`, write
 `B = λ A + (1 - λ) C` with `C = A + (1 - λ)⁻¹ (B - A) ≥ 0`. If `f ≥ b`, concavity gives
-`λ f(A) + (1 - λ) b I ≤ f(B)`. Letting `λ → 1` gives `f(A) ≤ f(B)` without continuity.
+`λ f(A) + (1 - λ) b I ≤ f(B)`. Letting `λ → 1` gives `f(A) ≤ f(B)` without continuity. The matrix
+order is fixed throughout.
 
 ## References
 
@@ -102,13 +105,14 @@ theorem IsOperatorMonotoneOn.conjTranspose_mul_cfc_mul_le_cfc
   hf.isOperatorConcaveOn.conjTranspose_mul_cfc_mul_le_cfc_of_conjTranspose_mul_self_le_one
     self_mem_Ici hf0 hA hAI hK
 
-/-- **Operator concave implies operator monotone on the half-line.** A function that is
-bounded below and operator concave on `[0, ∞)` is operator monotone on `[0, ∞)`. -/
-theorem IsOperatorConcaveOn.isOperatorMonotoneOn (hf : IsOperatorConcaveOn f (Ici 0))
-    (hbdd : BddBelow (f '' Ici 0)) :
-    IsOperatorMonotoneOn f (Ici 0) := by
+/-- **Matrix concave implies matrix monotone of the same order on the half-line.** If `f` is
+bounded below on `[0, ∞)` and `-f` is matrix convex of order `d` there, then `f` is matrix
+monotone of order `d` on `[0, ∞)`. -/
+theorem IsMatrixConvexOn.isMatrixMonotoneOn_of_bddBelow {d : ℕ}
+    (hf : IsMatrixConvexOn d (fun x ↦ -f x) (Ici 0)) (hbdd : BddBelow (f '' Ici 0)) :
+    IsMatrixMonotoneOn d f (Ici 0) := by
   obtain ⟨b, hb⟩ := hbdd
-  refine isOperatorMonotoneOn_iff.2 fun d ↦ isMatrixMonotoneOn_iff.2 ?_
+  refine isMatrixMonotoneOn_iff.2 ?_
   intro A B hA _ hAI _ hAB
   have hA0 : 0 ≤ A := (StarOrderedRing.nonneg_iff_spectrum_nonneg A hA.isSelfAdjoint).2 hAI
   -- The lower bound contributes a term that vanishes as `λ → 1`.
@@ -120,8 +124,9 @@ theorem IsOperatorConcaveOn.isOperatorMonotoneOn (hf : IsOperatorConcaveOn f (Ic
     have hC0 : 0 ≤ C := add_nonneg hA0
       (smul_nonneg (inv_nonneg.mpr (sub_pos.2 hl.2).le) (sub_nonneg.2 hAB))
     have hCI : spectrum ℝ C ⊆ Ici 0 := fun _ ht ↦ spectrum_nonneg_of_nonneg hC0 ht
-    have hconc := hf.le_cfc_one_sub_smul_add_smul hA hC0.isSelfAdjoint.isHermitian hAI hCI
+    have hconc := hf.cfc_one_sub_smul_add_smul_le hA hC0.isSelfAdjoint.isHermitian hAI hCI
       (t := 1 - l) ⟨(sub_pos.2 hl.2).le, by linarith [hl.1]⟩
+    simp only [cfc_neg, smul_neg, ← neg_add, neg_le_neg_iff] at hconc
     have hlB : (1 - (1 - l)) • A + (1 - l) • C = B := by
       rw [smul_add, smul_inv_smul₀ hl1]
       module
@@ -139,6 +144,14 @@ theorem IsOperatorConcaveOn.isOperatorMonotoneOn (hf : IsOperatorConcaveOn f (Ic
         (algebraMap ℝ (Matrix (Fin d) (Fin d) ℂ) b))).mono_left nhdsWithin_le_nhds
   exact le_of_tendsto hlimA
     (Filter.mem_of_superset (Ioo_mem_nhdsLT one_pos) key)
+
+/-- **Operator concave implies operator monotone on the half-line.** A function that is
+bounded below and operator concave on `[0, ∞)` is operator monotone on `[0, ∞)`. -/
+theorem IsOperatorConcaveOn.isOperatorMonotoneOn (hf : IsOperatorConcaveOn f (Ici 0))
+    (hbdd : BddBelow (f '' Ici 0)) :
+    IsOperatorMonotoneOn f (Ici 0) :=
+  isOperatorMonotoneOn_iff.2 fun d ↦
+    ((isOperatorConcaveOn_iff.1 hf).isMatrixConvexOn d).isMatrixMonotoneOn_of_bddBelow hbdd
 
 /-- **Operator monotone equals operator concave on the half-line** for functions bounded below:
 such an `f` is operator monotone on `[0, ∞)` if and only if it is operator concave on

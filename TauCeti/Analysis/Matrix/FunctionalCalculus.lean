@@ -507,24 +507,8 @@ theorem tendsto_matrix_cfc_fun {ι : Type*} {l : Filter ι} {F : ι → ℝ → 
 eigenvalue `0`. (For a non-Hermitian `A` both sides are the junk value `0` near `c = 1`.) -/
 theorem tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ} {A : Matrix n n 𝕜}
     (hf : ∀ t ∈ spectrum ℝ A, t ≠ 0 → ContinuousAt f t) :
-    Tendsto (fun c : ℝ ↦ cfc f (c • A)) (𝓝 1) (𝓝 (cfc f A)) := by
-  by_cases hA : IsSelfAdjoint A
-  swap
-  · -- Near `c = 1`, `c • A` is not self-adjoint either.
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ne_nhds one_ne_zero] with c hc0
-    let := invertibleOfNonzero hc0
-    have hcA : ¬IsSelfAdjoint (c • A) := fun h ↦
-      hA ((Matrix.isHermitian_smul_iff (.all c)).1 h.isHermitian).isSelfAdjoint
-    rw [cfc_apply_of_not_predicate A hA, cfc_apply_of_not_predicate _ hcA]
-  have heq (c : ℝ) : cfc f (c • A) = cfc (fun t ↦ f (c * t)) A :=
-    (cfc_comp_const_mul c f A ((A.finite_real_spectrum.image _).continuousOn _) hA).symm
-  simp_rw [heq]
-  refine tendsto_cfc_fun_of_finite_spectrum A.finite_real_spectrum fun t ht ↦ ?_
-  rcases eq_or_ne t 0 with rfl | ht0
-  · simp
-  · exact (hf t ht ht0).tendsto.comp
-      (by simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).mul_const t)
+    Tendsto (fun c : ℝ ↦ cfc f (c • A)) (𝓝 1) (𝓝 (cfc f A)) :=
+  tendsto_cfc_smul_nhds_one_of_finite_spectrum A.finite_real_spectrum hf
 
 /-- **Measurability of the Hermitian functional calculus.** For a continuous `f : ℝ → ℝ`, the
 map `A ↦ cfc f A` is Borel measurable on `Matrix n n 𝕜`. It is continuous on the closed set of
