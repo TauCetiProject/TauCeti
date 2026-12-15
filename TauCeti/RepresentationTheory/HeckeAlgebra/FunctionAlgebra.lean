@@ -47,12 +47,11 @@ of left cosets.
 * J. Tits, *Reductive groups over local fields*, Automorphic Forms, Representations and
   L-Functions, Proc. Sympos. Pure Math. 33 (1979), §3.3.3.
 * G. Shimura, *Introduction to the Arithmetic Theory of Automorphic Functions*, Ch. 3, §3.1.
-
-The "only if" direction of `Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff` is
-adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
-PBC), `New.Variety.heckeCosetFn_conjAtSplit_mul` in
-`grh/src/Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean` at commit
-`72fead102f663d5c7a407964a13dc0cf9d977207`.
+* The "only if" direction of `Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff` is
+  adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `grh/src/Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean`
+  (`New.Variety.heckeCosetFn_conjAtSplit_mul`).
 -/
 
 public section
@@ -108,10 +107,9 @@ theorem Representation.eq_of_heckeOp_ofMulAction_single_mk_one_eq {f f' : G → 
     ← coeff_heckeOp_ofMulAction_single_mk_one hf, ← coeff_heckeOp_ofMulAction_single_mk_one hf', h]
 
 /-- On the representation of `G` by left translations on `A[G ⧸ K]`, the Hecke operator of a right
-`K`-invariant `f` supported on finitely many left cosets maps `K`-fixed vectors to vectors on
-which `K'` acts by `χ' : K' →* A` if and only if `χ'(k) f(k g) = f(g)` for `k ∈ K'`. The "if"
-direction is `Representation.heckeOperator_apply_mem_weightSpace`; for the "only if" direction it
-suffices to look at the basis vector of the coset `K`, which determines `f`. -/
+`K`-invariant `f`, nonzero at the representatives of only finitely many left cosets of `K`, maps
+`K`-fixed vectors to vectors on which a subgroup `K'` acts by a character `χ' : K' →* A` if and
+only if `χ'(k) f(k g) = f(g)` for all `k ∈ K'` and `g ∈ G`. -/
 theorem Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff {f : G → A}
     (hf : ∀ g : G, ∀ k ∈ K, f (g * k) = f g)
     (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) {K' : Subgroup G}
@@ -136,9 +134,10 @@ theorem Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff {f : G �
   simpa using (congrFun h_fun (k * g)).symm
 
 /-- **Hecke operators with values in a level space.** The Hecke operator of a right `K`-invariant
-`f` supported on finitely many left cosets maps `K`-fixed vectors to vectors on which `K'` acts by
-`χ' : K' →* A`, in every representation of `G`, if and only if `χ'(k) f(k g) = f(g)` for
-`k ∈ K'`. The universe of the representations is the one of `A[G ⧸ K]`. -/
+`f`, nonzero at the representatives of only finitely many left cosets of `K`, maps `K`-fixed
+vectors to vectors on which a subgroup `K'` acts by a character `χ' : K' →* A`, in every
+representation of `G` on an `A`-module in the universe of `A[G ⧸ K]`, if and only if
+`χ'(k) f(k g) = f(g)` for all `k ∈ K'` and `g ∈ G`. -/
 theorem Representation.forall_heckeOperator_mapsTo_weightSpace_iff {f : G → A}
     (hf : ∀ g : G, ∀ k ∈ K, f (g * k) = f g)
     (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) {K' : Subgroup G}
