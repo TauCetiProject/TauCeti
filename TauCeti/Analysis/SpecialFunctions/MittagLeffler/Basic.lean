@@ -1,0 +1,259 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+
+/-!
+# The two-parameter Mittag-Leffler function
+
+This file defines the two-parameter Mittag-Leffler function
+`E_{α,β}(z) = ∑_{k ≥ 0} z ^ k / Γ(α k + β)` for real `α` and complex `β`, `z`. For `0 < α` the
+series converges absolutely at every `z`, the function is entire, and it satisfies the two
+recurrences `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)` and
+`E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`. The second recurrence gives the derivative
+`d/dt [t ^ (β - 1) E_{α,β}(c t ^ α)] = t ^ (β - 2) E_{α,β-1}(c t ^ α)` for `t > 0`.
+
+The convergence comes from the decay of `1 / Γ(α k + β)`: with `n = ⌊α k⌋₊`, the factorial
+bound `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` gives
+`‖1 / Γ(α k + β)‖ n! ≤ B (A + n) ^ N` with constants `A`, `B` and `N` that depend only on `β`.
+
+## Main definitions
+
+* `TauCeti.mittagLeffler α β z`: the two-parameter Mittag-Leffler function `E_{α,β}(z)`.
+
+## Main statements
+
+* `TauCeti.summable_norm_pow_div_Gamma_mul_add`: for `0 < α` the series converges absolutely.
+* `TauCeti.hasSum_mittagLeffler`, `TauCeti.differentiable_mittagLeffler`: for `0 < α` the series
+  has the sum `E_{α,β}(z)` at every `z`, and `E_{α,β}` is entire.
+* `TauCeti.mittagLeffler_eq_inv_gamma_add_mul`: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`.
+* `TauCeti.mittagLeffler_eq_mul_add_mul_deriv`:
+  `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`.
+* `TauCeti.hasDerivAt_rpow_mul_mittagLeffler`: for `t > 0`,
+  `d/dt [t ^ (β - 1) E_{α,β}(c t ^ α)] = t ^ (β - 2) E_{α,β-1}(c t ^ α)`.
+
+## References
+
+* K. Diethelm, *The Analysis of Fractional Differential Equations*, Lecture Notes in Mathematics
+  2004, Springer, Berlin, 2010. Definition 4.2, p. 67, and Theorem 4.1, p. 68.
+* R. Gorenflo, A. A. Kilbas, F. Mainardi and S. V. Rogosin, *Mittag-Leffler Functions, Related
+  Topics and Applications*, Springer Monographs in Mathematics, Springer, Berlin, 2014. (4.1.1),
+  p. 56; (4.2.3) and (4.2.4), p. 57; (4.3.1), p. 58.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open Filter Topology Complex
+open scoped Nat
+
+namespace TauCeti
+
+/-- The two-parameter Mittag-Leffler function `E_{α,β}(z) = ∑_{k ≥ 0} z ^ k / Γ(α k + β)`. -/
+def mittagLeffler (α : ℝ) (β z : ℂ) : ℂ :=
+  ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β)
+
+theorem mittagLeffler_def (α : ℝ) (β z : ℂ) :
+    mittagLeffler α β z = ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β) :=
+  rfl
+
+/-- `E_{α,β}(0) = 1 / Γ(β)`. -/
+@[simp]
+theorem mittagLeffler_zero (α : ℝ) (β : ℂ) : mittagLeffler α β 0 = (Complex.Gamma β)⁻¹ := by
+  rw [mittagLeffler_def, tsum_eq_single 0 fun k hk ↦ by simp [hk]]
+  simp
+
+/-- The reciprocal Gamma function decays factorially along real shifts: for every complex `β`
+there are `C, D ≥ 0` with `‖1 / Γ(x + β)‖ ⌊x⌋₊! ≤ C D ^ ⌊x⌋₊` for all real `x ≥ 0`. -/
+theorem exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le (β : ℂ) :
+    ∃ C D : ℝ, 0 ≤ C ∧ 0 ≤ D ∧ ∀ x : ℝ, 0 ≤ x →
+      ‖(Complex.Gamma (x + β))⁻¹‖ * ⌊x⌋₊ ! ≤ C * D ^ ⌊x⌋₊ := by
+  set N : ℕ := ⌈1 - β.re⌉₊
+  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    (f := fun t : ℝ ↦ (Complex.Gamma (β + t + N))⁻¹)
+    (differentiable_one_div_Gamma.continuous.comp (by fun_prop)).continuousOn
+  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 (by simp))
+  set A : ℝ := ‖β‖ + 1 + N
+  refine ⟨B * (A + 1) ^ N, 2 ^ N, by positivity, by positivity, fun x hx ↦ ?_⟩
+  set n : ℕ := ⌊x⌋₊
+  have hn₀ : (n : ℝ) ≤ x := Nat.floor_le hx
+  have hn₁ : x < n + 1 := Nat.lt_floor_add_one _
+  -- the decomposition `x + β = (β + t) + n` with `t = x - n ∈ [0, 1]`
+  have hdec : (x : ℂ) + β = β + ((x - n : ℝ) : ℂ) + n := by push_cast; ring
+  have hkey := norm_inv_Gamma_add_natCast_mul_factorial_le (c := β + ((x - n : ℝ) : ℂ))
+    (N := N) (R := ‖β‖ + 1) (by
+      rw [add_re, ofReal_re]
+      linarith [Nat.le_ceil (1 - β.re)]) (by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
+      linarith) n
+  rw [← hdec] at hkey
+  -- `(A + n) ^ N ≤ (A + 1) ^ N (2 ^ N) ^ n` because `A + n ≤ (A + 1) 2 ^ n`
+  have hpoly : (A + n) ^ N ≤ (A + 1) ^ N * (2 ^ N) ^ n := by
+    rw [← pow_mul, mul_comm N n, pow_mul, ← mul_pow]
+    have h2 : (n : ℝ) + 1 ≤ 2 ^ n := by exact_mod_cast Nat.lt_two_pow_self
+    have hA : 0 ≤ A := by positivity
+    gcongr
+    nlinarith
+  calc ‖(Complex.Gamma (x + β))⁻¹‖ * n !
+      ≤ B * ((A + 1) ^ N * (2 ^ N) ^ n) :=
+        hkey.trans (mul_le_mul (hB (x - n) ⟨by linarith, by linarith⟩) hpoly (by positivity) hB₀)
+    _ = B * (A + 1) ^ N * (2 ^ N) ^ n := by ring
+
+/-- For `0 < α`, the sequence `s ^ k ‖1 / Γ(α k + β)‖` is bounded for every real `s`. -/
+theorem exists_pow_mul_norm_inv_Gamma_mul_add_le {α : ℝ} (hα : 0 < α) (β : ℂ) (s : ℝ) :
+    ∃ C, ∀ k : ℕ, s ^ k * ‖(Complex.Gamma (α * k + β))⁻¹‖ ≤ C := by
+  obtain ⟨C, D, hC, hD, hCD⟩ := exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le β
+  set m : ℕ := ⌈1 / α⌉₊
+  set a : ℝ := max |s| 1
+  refine ⟨a ^ m * C * Real.exp (a ^ m * D), fun k ↦ ?_⟩
+  have hαk : 0 ≤ α * k := by positivity
+  set n : ℕ := ⌊α * k⌋₊
+  have hkey := hCD (α * k) hαk
+  push_cast at hkey
+  -- `s ^ k ≤ (a ^ m) ^ (n + 1)` because `k ≤ m (n + 1)`
+  have hk : k ≤ m * (n + 1) := by
+    have h₁ : 1 / α ≤ m := Nat.le_ceil _
+    rw [div_le_iff₀ hα] at h₁
+    have h₂ : (k : ℝ) ≤ m * (n + 1) := by
+      nlinarith [mul_nonneg (sub_nonneg.2 h₁) (Nat.cast_nonneg (α := ℝ) k),
+        mul_nonneg (sub_nonneg.2 (Nat.lt_floor_add_one (α * k)).le) (Nat.cast_nonneg (α := ℝ) m)]
+    exact_mod_cast h₂
+  have hpow : s ^ k ≤ (a ^ m) ^ (n + 1) := by
+    rw [← pow_mul]
+    refine (le_abs_self _).trans ?_
+    rw [abs_pow]
+    exact (pow_le_pow_left₀ (abs_nonneg s) (le_max_left _ _) k).trans
+      (pow_le_pow_right₀ (le_max_right _ _) hk)
+  have hf : (n ! : ℝ) ≠ 0 := by positivity
+  calc s ^ k * ‖(Complex.Gamma (α * k + β))⁻¹‖
+      ≤ (a ^ m) ^ (n + 1) * ‖(Complex.Gamma (α * k + β))⁻¹‖ :=
+        mul_le_mul_of_nonneg_right hpow (norm_nonneg _)
+    _ = a ^ m * ((a ^ m) ^ n / n !) * (‖(Complex.Gamma (α * k + β))⁻¹‖ * n !) := by
+        field_simp
+        ring
+    _ ≤ a ^ m * ((a ^ m) ^ n / n !) * (C * D ^ n) :=
+        mul_le_mul_of_nonneg_left hkey (by positivity)
+    _ = a ^ m * C * ((a ^ m * D) ^ n / n !) := by
+        rw [mul_pow]
+        ring
+    _ ≤ a ^ m * C * Real.exp (a ^ m * D) :=
+        mul_le_mul_of_nonneg_left (Real.pow_div_factorial_le_exp _ (by positivity) n)
+          (by positivity)
+
+/-- For `0 < α` the series `∑ z ^ k / Γ(α k + β)` converges absolutely at every `z`. -/
+theorem summable_norm_pow_div_Gamma_mul_add {α : ℝ} (hα : 0 < α) (β z : ℂ) :
+    Summable fun k : ℕ ↦ ‖z ^ k / Complex.Gamma (α * k + β)‖ := by
+  obtain ⟨C, hC⟩ := exists_pow_mul_norm_inv_Gamma_mul_add_le hα β (2 * ‖z‖)
+  refine Summable.of_nonneg_of_le (fun k ↦ norm_nonneg _) (fun k ↦ ?_)
+    ((summable_geometric_of_lt_one (by norm_num) (by norm_num : (1 / 2 : ℝ) < 1)).mul_left C)
+  rw [norm_div, norm_pow, div_eq_mul_inv, ← norm_inv]
+  calc ‖z‖ ^ k * ‖(Complex.Gamma (α * k + β))⁻¹‖
+      = (2 * ‖z‖) ^ k * ‖(Complex.Gamma (α * k + β))⁻¹‖ * (1 / 2) ^ k := by
+        rw [mul_pow, div_pow, one_pow]
+        field_simp
+    _ ≤ C * (1 / 2) ^ k := mul_le_mul_of_nonneg_right (hC k) (by positivity)
+
+/-- For `0 < α` the series `∑ z ^ k / Γ(α k + β)` has the sum `E_{α,β}(z)`. -/
+theorem hasSum_mittagLeffler {α : ℝ} (hα : 0 < α) (β z : ℂ) :
+    HasSum (fun k : ℕ ↦ z ^ k / Complex.Gamma (α * k + β)) (mittagLeffler α β z) :=
+  (summable_norm_pow_div_Gamma_mul_add hα β z).of_norm.hasSum
+
+/-- On the ball of radius `‖z‖ + 1`, the terms of the series are bounded by the terms at the
+real point `‖z‖ + 1`. -/
+private lemma norm_pow_div_Gamma_le_of_mem_ball (α : ℝ) (β : ℂ) {z w : ℂ}
+    (hw : w ∈ Metric.ball (0 : ℂ) (‖z‖ + 1)) (k : ℕ) :
+    ‖w ^ k / Complex.Gamma (α * k + β)‖ ≤
+      ‖(((‖z‖ + 1 : ℝ) : ℂ)) ^ k / Complex.Gamma (α * k + β)‖ := by
+  rw [norm_div, norm_div, norm_pow, norm_pow, Complex.norm_of_nonneg (by positivity)]
+  gcongr
+  exact (mem_ball_zero_iff.1 hw).le
+
+private lemma mem_ball_norm_add_one (z : ℂ) : z ∈ Metric.ball (0 : ℂ) (‖z‖ + 1) := by
+  simp
+
+/-- For `0 < α`, `E_{α,β}` is entire. -/
+theorem differentiable_mittagLeffler {α : ℝ} (hα : 0 < α) (β : ℂ) :
+    Differentiable ℂ (mittagLeffler α β) := fun z ↦
+  (differentiableOn_tsum_of_summable_norm
+    (F := fun (k : ℕ) w ↦ w ^ k / Complex.Gamma (α * k + β))
+    (summable_norm_pow_div_Gamma_mul_add hα β ((‖z‖ + 1 : ℝ) : ℂ))
+    (fun k ↦ ((differentiable_pow k).div_const _).differentiableOn) Metric.isOpen_ball
+    fun k _ hw ↦ norm_pow_div_Gamma_le_of_mem_ball α β hw k).differentiableAt
+    (Metric.isOpen_ball.mem_nhds (mem_ball_norm_add_one z))
+
+/-- For `0 < α` the termwise derivative of the series has the sum `E'_{α,β}(z)`. -/
+theorem hasSum_deriv_mittagLeffler {α : ℝ} (hα : 0 < α) (β z : ℂ) :
+    HasSum (fun k : ℕ ↦ k * z ^ (k - 1) / Complex.Gamma (α * k + β))
+      (deriv (mittagLeffler α β) z) :=
+  (hasSum_deriv_of_summable_norm (F := fun (k : ℕ) w ↦ w ^ k / Complex.Gamma (α * k + β))
+    (summable_norm_pow_div_Gamma_mul_add hα β ((‖z‖ + 1 : ℝ) : ℂ))
+    (fun k ↦ ((differentiable_pow k).div_const _).differentiableOn) Metric.isOpen_ball
+    (fun k _ hw ↦ norm_pow_div_Gamma_le_of_mem_ball α β hw k)
+    (mem_ball_norm_add_one z)).congr_fun fun k ↦ ((hasDerivAt_pow k z).div_const _).deriv.symm
+
+/-- The first recurrence: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`. -/
+theorem mittagLeffler_eq_inv_gamma_add_mul {α : ℝ} (hα : 0 < α) (β z : ℂ) :
+    mittagLeffler α β z = (Complex.Gamma β)⁻¹ + z * mittagLeffler α (α + β) z := by
+  have h : HasSum (fun k : ℕ ↦ z ^ (k + 1) / Complex.Gamma (α * ((k + 1 : ℕ) : ℂ) + β))
+      (z * mittagLeffler α (α + β) z) :=
+    ((hasSum_mittagLeffler hα (α + β) z).mul_left z).congr_fun fun k ↦ by
+      rw [pow_succ', mul_div_assoc, Nat.cast_succ, mul_add_one, add_assoc]
+  rw [(hasSum_mittagLeffler hα β z).unique
+    (HasSum.zero_add (f := fun k : ℕ ↦ z ^ k / Complex.Gamma (α * k + β)) h)]
+  simp only [pow_zero, Nat.cast_zero, mul_zero, zero_add, one_div]
+
+/-- The second recurrence: `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`. -/
+theorem mittagLeffler_eq_mul_add_mul_deriv {α : ℝ} (hα : 0 < α) (β z : ℂ) :
+    mittagLeffler α β z =
+      β * mittagLeffler α (β + 1) z + α * z * deriv (mittagLeffler α (β + 1)) z := by
+  refine (hasSum_mittagLeffler hα β z).unique
+    ((((hasSum_mittagLeffler hα (β + 1) z).mul_left β).add
+      ((hasSum_deriv_mittagLeffler hα (β + 1) z).mul_left (α * z))).congr_fun fun k ↦ ?_)
+  have h₁ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one ((α : ℂ) * k + β)
+  rw [add_assoc] at h₁
+  have h₂ : z * (k * z ^ (k - 1)) = k * z ^ k := by
+    rcases k with _ | k
+    · simp
+    · rw [Nat.add_sub_cancel, pow_succ]
+      ring
+  linear_combination z ^ k * h₁ - α * (Complex.Gamma (α * k + (β + 1)))⁻¹ * h₂
+
+/-- The derivative of the scaled function: for `t > 0`,
+`d/dt [t ^ (β - 1) E_{α,β}(c t ^ α)] = t ^ (β - 2) E_{α,β-1}(c t ^ α)`. -/
+theorem hasDerivAt_rpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) (β c : ℂ) {t : ℝ} (ht : 0 < t) :
+    HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ (β - 1) * mittagLeffler α β (c * ((t ^ α : ℝ) : ℂ)))
+      ((t : ℂ) ^ (β - 2) * mittagLeffler α (β - 1) (c * ((t ^ α : ℝ) : ℂ))) t := by
+  have hpow : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ (β - 1)) ((β - 1) * (t : ℂ) ^ (β - 1 - 1)) t :=
+    (hasStrictDerivAt_cpow_const (ofReal_mem_slitPlane.2 ht)).hasDerivAt.comp_ofReal
+  have hin : HasDerivAt (fun t : ℝ ↦ c * ((t ^ α : ℝ) : ℂ)) (c * ((α * t ^ (α - 1) : ℝ) : ℂ)) t :=
+    ((Real.hasDerivAt_rpow_const (Or.inl ht.ne')).ofReal_comp).const_mul c
+  have hE := (differentiable_mittagLeffler hα β (c * ((t ^ α : ℝ) : ℂ))).hasDerivAt
+  refine (hpow.mul (hE.comp t hin)).congr_deriv ?_
+  have hrec := mittagLeffler_eq_mul_add_mul_deriv hα (β - 1) (c * ((t ^ α : ℝ) : ℂ))
+  rw [sub_add_cancel] at hrec
+  have ht₀ : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
+  have hβ : (t : ℂ) ^ (β - 1) = (t : ℂ) ^ (β - 2) * t := by
+    have hsub : β - 1 = β - 2 + 1 := by ring
+    rw [hsub, cpow_add _ _ ht₀, cpow_one]
+  have hα' : ((t ^ (α - 1) : ℝ) : ℂ) * t = ((t ^ α : ℝ) : ℂ) := by
+    rw [← ofReal_mul, ← Real.rpow_add_one ht.ne', sub_add_cancel]
+  rw [Function.comp_apply, hrec, hβ, sub_sub, one_add_one_eq_two, ofReal_mul]
+  linear_combination (t : ℂ) ^ (β - 2) * deriv (mittagLeffler α β) (c * ((t ^ α : ℝ) : ℂ)) * c *
+    α * hα'
+
+end TauCeti
