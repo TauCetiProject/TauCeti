@@ -29,6 +29,11 @@ norm properties and the Cauchy–Schwarz inequality for the pairing `∑' x, f x
 * `TauCeti.abs_tsum_mul_le_l2Norm_mul_l2Norm`: the Cauchy–Schwarz inequality
   `|∑' x, f x * h x| ≤ ‖f‖₂ ‖h‖₂`.
 * `TauCeti.l2Norm_add_le`: the triangle inequality `‖f + h‖₂ ≤ ‖f‖₂ + ‖h‖₂`.
+* `TauCeti.abs_le_l2Norm`: each value of a square-summable `f` is at most `‖f‖₂` in absolute
+  value.
+* `TauCeti.l2Norm_le_l2Norm_of_abs_le`: `‖f‖₂ ≤ ‖h‖₂` when `|f| ≤ |h|` pointwise and `h` is square
+  summable.
+* `TauCeti.l2Norm_pi_single`: `‖Pi.single a c‖₂ = |c|`.
 -/
 
 public section
@@ -111,5 +116,28 @@ theorem l2Norm_add_le {f h : α → ℝ} (hf : Summable fun x ↦ f x ^ 2)
   refine le_of_eq_of_le ?_ (norm_add_le _ _)
   apply congrArg norm
   rw [lp.ext_iff, lp.coeFn_add]
+
+/-- Each value of a square-summable real function is bounded by its `ℓ²` norm:
+`|f x| ≤ ‖f‖₂`. -/
+theorem abs_le_l2Norm {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) (x : α) : |f x| ≤ l2Norm f := by
+  rw [l2Norm_def, ← Real.sqrt_sq_eq_abs]
+  exact Real.sqrt_le_sqrt (hf.le_tsum x fun _ _ ↦ sq_nonneg _)
+
+/-- The `ℓ²` norm is monotone in the absolute values: if `|f x| ≤ |h x|` for every `x` and `h` is
+square summable, then `‖f‖₂ ≤ ‖h‖₂`. -/
+theorem l2Norm_le_l2Norm_of_abs_le {f h : α → ℝ} (hh : Summable fun x ↦ h x ^ 2)
+    (hfh : ∀ x, |f x| ≤ |h x|) : l2Norm f ≤ l2Norm h := by
+  have hle (x : α) : f x ^ 2 ≤ h x ^ 2 := sq_le_sq.2 (hfh x)
+  rw [l2Norm_def, l2Norm_def]
+  exact Real.sqrt_le_sqrt ((hh.of_nonneg_of_le (fun _ ↦ sq_nonneg _) hle).tsum_le_tsum hle hh)
+
+/-- The `ℓ²` norm of `Pi.single a c`, the function with value `c` at `a` and `0` elsewhere, is
+`|c|`. -/
+@[simp]
+theorem l2Norm_pi_single [DecidableEq α] (a : α) (c : ℝ) : l2Norm (Pi.single a c) = |c| := by
+  have hsq : (fun x ↦ (Pi.single a c : α → ℝ) x ^ 2) = Pi.single a (c ^ 2) := by
+    funext x
+    by_cases hx : x = a <;> simp [hx]
+  rw [l2Norm_def, hsq, tsum_pi_single, Real.sqrt_sq_eq_abs]
 
 end TauCeti
