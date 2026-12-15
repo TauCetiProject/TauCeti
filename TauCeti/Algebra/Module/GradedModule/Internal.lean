@@ -444,14 +444,6 @@ theorem map_eq_map_decompose {N : Type w} [AddCommMonoid N] (G : InternalGrading
   · exact hf j _ (DirectSum.decompose G.piece x j).property hj
   · rw [DFinsupp.notMem_support_iff.mp hi, Submodule.coe_zero, map_zero]
 
-/-- A coordinate form of the homogeneous basis assembled from bases `b p` of the pieces vanishes
-on every piece other than that of its basis vector. -/
-theorem collectedBasis_coord_eq_zero (G : InternalGrading R M ι) {α : ι → Type*}
-    (b : (p : ι) → Module.Basis (α p) R (G.piece p)) (i : Σ p, α p) {p : ι} {x : M}
-    (hx : x ∈ G.piece p) (hp : p ≠ i.1) :
-    (G.isInternal.collectedBasis b).coord i x = 0 :=
-  G.isInternal.collectedBasis_repr_of_mem_ne b hp hx
-
 end InternalGrading
 
 /-- When all homogeneous pieces outside degree `i` vanish, every element has degree `i`. -/

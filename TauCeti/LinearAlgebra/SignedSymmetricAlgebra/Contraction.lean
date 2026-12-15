@@ -187,15 +187,15 @@ homogeneous basis of `V` assembled from bases `b p` of the pieces `G.piece p`: t
 the `i`-th coordinate form, of degree `-i.1`. -/
 noncomputable def pderiv (i : Σ p, α p) : SignedSym G →ₗ[R] SignedSym G :=
   contractLeft ((G.isInternal.collectedBasis b).coord i) (k := -i.1)
-    (fun _ _ hx hp => G.collectedBasis_coord_eq_zero b i hx
-      fun h => hp (by rw [h, add_neg_cancel]))
+    (fun _ _ hx hp => by exact (G.isInternal.collectedBasis_repr_of_mem_ne b
+      (fun h => hp (by rw [h, add_neg_cancel])) hx))
 
 /-- The partial derivative along `x_i` is the contraction with the `i`-th coordinate form. -/
 theorem pderiv_eq_contractLeft (i : Σ p, α p) :
     pderiv b i =
       contractLeft ((G.isInternal.collectedBasis b).coord i) (k := -i.1)
-        (fun _ _ hx hp => G.collectedBasis_coord_eq_zero b i hx
-          fun h => hp (by rw [h, add_neg_cancel])) := by
+        (fun _ _ hx hp => by exact (G.isInternal.collectedBasis_repr_of_mem_ne b
+          (fun h => hp (by rw [h, add_neg_cancel])) hx)) := by
   rw [pderiv]
 
 /-- The partial derivative of a generator is its coordinate. -/
