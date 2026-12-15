@@ -202,6 +202,7 @@ theorem map_flag_of_mem_besselUnipotent {n : specialOrthogonalGroup Q}
   simp
 
 /-- For a Bessel datum of index `0` the group `N₀` is trivial. -/
+@[simp]
 theorem besselUnipotent_eq_bot (D : OrthogonalBesselDatum Q 0) : D.besselUnipotent = ⊥ := by
   refine eq_bot_iff.mpr fun n hn ↦ ?_
   have h := hn.2
@@ -245,10 +246,12 @@ last index. In the usual numbering these are `e₂, …, e_ℓ, w`. -/
 def characterVector (i : Fin ℓ) : M :=
   if h : (i : ℕ) + 1 < ℓ then D.e ⟨i + 1, h⟩ else D.w
 
+@[simp]
 theorem characterVector_of_lt {i : Fin ℓ} (h : (i : ℕ) + 1 < ℓ) :
     D.characterVector i = D.e ⟨i + 1, h⟩ := by
   simp [characterVector, h]
 
+@[simp]
 theorem characterVector_of_add_one_eq {i : Fin ℓ} (h : (i : ℕ) + 1 = ℓ) :
     D.characterVector i = D.w := by
   simp [characterVector, h]
