@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.BetaGas.Basic
 
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.MeasurableSpace.Embedding
-import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.BetaGas.Dilation
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
 
 /-!
@@ -21,9 +19,10 @@ of the larger gas carries the factor `n + 1` instead of `n`. Integrating out the
 therefore gives the law of a single particle as an explicit density: the confinement of that
 particle times the expectation, under the rescaled `n`-particle gas, of its interaction
 `∏ⱼ |t - yⱼ|^β` with the others. Since the gas is exchangeable, every particle has this law, and
-the largest particle lies in a set `A` with probability at most `n + 1` times the probability
-that a fixed particle does. For the quadratic potential the rescaled gas is the image of the
-Gaussian gas under the dilation by `√(n / (n + 1))`, so the bound can be written with the
+some particle lies in a set `A` with probability at most `n + 1` times the probability that a
+fixed particle does (`TauCeti.Probability.betaGasMeasure_setOf_exists_mem_le`). For the quadratic
+potential the rescaled gas is the image of the Gaussian gas under the dilation by `√(n / (n + 1))`
+(`TauCeti.Probability.map_smul_betaGasMeasure_comp_mul`), so the bound can be written with the
 `n`-particle Gaussian gas.
 
 These are the finite-`n` identities from which Anderson, Guionnet and Zeitouni derive the
@@ -38,12 +37,11 @@ the ratio of partition functions and by the logarithmic potential of the smaller
   unnormalized weight of the rescaled `n`-particle gas.
 * `map_eval_betaGasMeasure_eq_withDensity_lintegral_betaGasMeasure`: the same law written with
   the ratio of partition functions and an expectation under the rescaled `n`-particle gas.
-* `betaGasMeasure_setOf_exists_mem_le`: the union bound `P(∃ i, xᵢ ∈ A) ≤ n P(x_k ∈ A)`.
 * `betaGasMeasure_setOf_exists_mem_le_lintegral`: the resulting bound on the probability that
   some particle of the `(n + 1)`-particle gas lies in `A`.
-* `map_smul_betaGasMeasure_comp_mul`: dilating the gas with potential `s ↦ V (a s)` by `a` gives
-  the gas with potential `V`.
 * `betaGasMeasure_const_mul_sq_div_two`: the rescaled Gaussian gas is a dilated Gaussian gas.
+* `betaGasPartitionFunction_const_mul_sq_div_two`: its partition function is an explicit multiple
+  of the Gaussian one.
 * `betaGasMeasure_sq_div_two_setOf_exists_mem_le_lintegral`: the bound for the Gaussian gas, with
   the expectation taken under the `n`-particle Gaussian gas.
 
@@ -85,17 +83,6 @@ theorem betaGasWeight_cons (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (t : ℝ) (y :
   rw [mul_add, exp_add, hsum]
   push_cast
   ring
-
-/-- **The particles of the beta gas are identically distributed**, since relabeling the particles
-preserves the gas. -/
-theorem map_eval_betaGasMeasure_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (i j : Fin n) :
-    (betaGasMeasure n β V).map (fun x ↦ x i) = (betaGasMeasure n β V).map (fun x ↦ x j) := by
-  have hperm := measurePreserving_comp_perm_betaGasMeasure n β V (Equiv.swap j i)
-  have hcomp : (fun x : Fin n → ℝ ↦ x i) =
-      (fun x ↦ x j) ∘ fun x : Fin n → ℝ ↦ x ∘ Equiv.swap j i := by
-    funext x
-    simp
-  rw [hcomp, ← Measure.map_map (measurable_pi_apply j) hperm.measurable, hperm.map_eq]
 
 /-- **The law of one particle of the beta gas.** Each particle of the `(n + 1)`-particle gas has
 the density `Z⁻¹ exp (-(β (n + 1) / 2) V t) ∫ ∏ⱼ |t - yⱼ|^β w(y) dy`, where `Z` is the partition
@@ -179,35 +166,12 @@ theorem map_eval_betaGasMeasure_eq_withDensity_lintegral_betaGasMeasure
     ← mul_assoc (ENNReal.ofReal Z'), ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 hZ).ne'
       ENNReal.ofReal_ne_top, one_mul]
 
-/-- **The union bound for the particles of the beta gas.** Some particle lies in `A` with
-probability at most `n` times the probability that the particle `i` does, since the particles are
-identically distributed. -/
-theorem betaGasMeasure_setOf_exists_mem_le (A : Set ℝ) (i : Fin n) :
-    betaGasMeasure n β V {x | ∃ j, x j ∈ A} ≤ n * betaGasMeasure n β V {x | x i ∈ A} := by
-  have hset : {x : Fin n → ℝ | ∃ j, x j ∈ A} = ⋃ j, (fun x ↦ x j) ⁻¹' A := by
-    ext x
-    simp
-  have hj : ∀ j : Fin n, betaGasMeasure n β V ((fun x ↦ x j) ⁻¹' A) =
-      betaGasMeasure n β V {x | x i ∈ A} := fun j ↦ by
-    let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) :=
-      MeasurableEquiv.arrowCongr' (Equiv.swap i j).symm (.refl ℝ)
-    have he : ⇑e = fun x ↦ x ∘ Equiv.swap i j := MeasurableEquiv.coe_arrowCongr'_symm_refl _
-    have hpre : (fun x : Fin n → ℝ ↦ x j) ⁻¹' A = e ⁻¹' {x | x i ∈ A} := by
-      ext x
-      simp [he]
-    have hmp : MeasurePreserving e (betaGasMeasure n β V) (betaGasMeasure n β V) :=
-      he ▸ measurePreserving_comp_perm_betaGasMeasure n β V (Equiv.swap i j)
-    rw [hpre, hmp.measure_preimage_equiv]
-  rw [hset]
-  refine (measure_iUnion_fintype_le _ _).trans_eq ?_
-  simp [hj]
-
-/-- **The largest particle of the beta gas lies in `A` with small probability** (Anderson,
-Guionnet and Zeitouni, proof of Theorem 2.6.6). Some particle of the `(n + 1)`-particle gas lies in
-`A` with probability at most `(n + 1) ∫_A (Z' / Z) exp (-(β (n + 1) / 2) V t) E'[∏ⱼ |t - yⱼ|^β] dt`,
-where `Z` is the partition function of the `(n + 1)`-particle gas, `Z'` that of the `n`-particle
-gas with potential `((n + 1) / n) V`, and `E'` the expectation under that `n`-particle gas. For
-`A = [x, ∞)` this bounds the probability that the largest particle is at least `x`. -/
+/-- **The one-particle bound for the beta gas** (Anderson, Guionnet and Zeitouni, proof of
+Theorem 2.6.6). Some particle of the `(n + 1)`-particle gas lies in `A` with probability at most
+`(n + 1) ∫_A (Z' / Z) exp (-(β (n + 1) / 2) V t) E'[∏ⱼ |t - yⱼ|^β] dt`, where `Z` is the partition
+function of the `(n + 1)`-particle gas, `Z'` that of the `n`-particle gas with potential
+`((n + 1) / n) V`, and `E'` the expectation under that `n`-particle gas. For `A = [x, ∞)` this
+bounds the probability that the largest particle is at least `x`. -/
 theorem betaGasMeasure_setOf_exists_mem_le_lintegral
     (hZ : 0 < betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * V s)) (A : Set ℝ) :
     betaGasMeasure (n + 1) β V {x | ∃ i, x i ∈ A} ≤ (n + 1) * ∫⁻ t in A,
@@ -217,7 +181,7 @@ theorem betaGasMeasure_setOf_exists_mem_le_lintegral
           ∂betaGasMeasure n β (fun s ↦ (n + 1) / n * V s) := by
   calc betaGasMeasure (n + 1) β V {x | ∃ i, x i ∈ A}
       ≤ (n + 1 : ℕ) * betaGasMeasure (n + 1) β V ((fun x ↦ x 0) ⁻¹' A) :=
-        betaGasMeasure_setOf_exists_mem_le A 0
+        betaGasMeasure_setOf_exists_mem_le (n + 1) β V A 0
     _ ≤ (n + 1 : ℕ) * (betaGasMeasure (n + 1) β V).map (fun x ↦ x 0) A := by
         gcongr
         exact Measure.le_map_apply
@@ -226,60 +190,6 @@ theorem betaGasMeasure_setOf_exists_mem_le_lintegral
         rw [map_eval_betaGasMeasure_eq_withDensity_lintegral_betaGasMeasure hZ 0,
           withDensity_apply' _ A, Nat.cast_succ]
 
-/-- Dilating the particles by `a` scales each pairwise interaction by `|a| ^ β` and turns the
-potential `V` into `s ↦ V (a s)`. -/
-private theorem betaGasWeight_smul (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (a : ℝ) (u : Fin n → ℝ) :
-    betaGasWeight n β V (a • u) =
-      (∏ i : Fin n, ∏ _j ∈ Finset.Ioi i, |a| ^ β) * betaGasWeight n β (fun s ↦ V (a * s)) u := by
-  simp only [betaGasWeight_def, Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul,
-    mul_rpow (abs_nonneg _) (abs_nonneg _), Finset.prod_mul_distrib]
-  ring
-
-/-- The pairwise dilation factor `∏_{i<j} |a| ^ β` is positive for `a ≠ 0`. -/
-private theorem prod_prod_abs_rpow_pos (n : ℕ) (β : ℝ) {a : ℝ} (ha : a ≠ 0) :
-    0 < ∏ i : Fin n, ∏ _j ∈ Finset.Ioi i, |a| ^ β :=
-  Finset.prod_pos fun _ _ ↦ Finset.prod_pos fun _ _ ↦ rpow_pos_of_pos (abs_pos.2 ha) _
-
-/-- The partition function of the dilated potential `s ↦ V (a s)`: the partition function of `V`
-is `|aⁿ| ∏_{i<j} |a| ^ β` times it, by the change of variables `x = a u`. -/
-private theorem betaGasPartitionFunction_eq_mul_comp_mul (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {a : ℝ}
-    (ha : a ≠ 0) :
-    betaGasPartitionFunction n β V = |a ^ n| * (∏ i : Fin n, ∏ _j ∈ Finset.Ioi i, |a| ^ β) *
-      betaGasPartitionFunction n β (fun s ↦ V (a * s)) := by
-  have h := Measure.integral_comp_smul (volume : Measure (Fin n → ℝ)) (betaGasWeight n β V) a
-  simp only [betaGasWeight_smul, integral_const_mul, Module.finrank_fin_fun, smul_eq_mul] at h
-  rw [betaGasPartitionFunction_def, betaGasPartitionFunction_def, mul_assoc, h, abs_inv,
-    ← mul_assoc, mul_inv_cancel₀ (abs_ne_zero.2 (pow_ne_zero n ha)), one_mul]
-
-/-- The beta-gas density of the dilated potential `s ↦ V (a s)` is the density of the gas with
-potential `V`, evaluated at the dilated configuration, times the Jacobian `|aⁿ|`. -/
-private theorem betaGasPDFReal_comp_mul (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {a : ℝ} (ha : a ≠ 0)
-    (u : Fin n → ℝ) :
-    betaGasPDFReal n β (fun s ↦ V (a * s)) u = |a ^ n| * betaGasPDFReal n β V (a • u) := by
-  have hC := (prod_prod_abs_rpow_pos n β ha).ne'
-  rw [betaGasPDFReal_def, betaGasPDFReal_def, betaGasPartitionFunction_eq_mul_comp_mul n β V ha,
-    betaGasWeight_smul]
-  field_simp [pow_ne_zero n ha]
-
-/-- **Dilation of the beta gas.** If `y` is distributed as the beta gas with potential
-`s ↦ V (a s)` for `a ≠ 0`, then `a y` is distributed as the beta gas with potential `V`. For the
-quadratic potential this identifies gases whose confinement differs by a constant factor. -/
-theorem map_smul_betaGasMeasure_comp_mul (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {a : ℝ} (ha : a ≠ 0) :
-    (betaGasMeasure n β (fun s ↦ V (a * s))).map (a • ·) = betaGasMeasure n β V := by
-  let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) := MeasurableEquiv.smul₀ a ha
-  have he : ⇑e = (a • ·) := MeasurableEquiv.coe_smul₀ ha
-  have hpdf : (fun u ↦ ENNReal.ofReal (betaGasPDFReal n β (fun s ↦ V (a * s)) u)) =
-      ENNReal.ofReal |a ^ n| • (fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x)) ∘ e := by
-    funext u
-    rw [betaGasPDFReal_comp_mul n β V ha, ENNReal.ofReal_mul (abs_nonneg _), he]
-    rfl
-  rw [← he, betaGasMeasure_def, hpdf, withDensity_smul' _ _ ENNReal.ofReal_ne_top,
-    Measure.map_smul, e.measurableEmbedding.map_withDensity_comp, he,
-    Measure.map_addHaar_smul _ ha, Module.finrank_fin_fun, withDensity_smul_measure, smul_smul,
-    ← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul, mul_inv_cancel₀ (pow_ne_zero n ha), abs_one,
-    ENNReal.ofReal_one, one_smul, betaGasMeasure_def]
-  exact e.measurable.aemeasurable
-
 /-- The rescaled quadratic potential `((n + 1) / n) s² / 2` becomes the standard one `s² / 2`
 after the dilation `s ↦ √(n / (n + 1)) s`. -/
 private theorem const_mul_sq_div_two_comp_mul_sqrt (hn : n ≠ 0) :
@@ -287,6 +197,11 @@ private theorem const_mul_sq_div_two_comp_mul_sqrt (hn : n ≠ 0) :
   funext s
   rw [mul_pow, sq_sqrt (by positivity)]
   field_simp
+
+/-- The dilation `√(n / (n + 1))` relating the rescaled and the standard quadratic potentials is
+nonzero when there are particles. -/
+private theorem sqrt_div_add_one_ne_zero (hn : n ≠ 0) : √(n / (n + 1) : ℝ) ≠ 0 :=
+  (sqrt_pos.2 (by positivity)).ne'
 
 /-- The rescaled quadratic potential of a gas without particles, `(1 / 0) s² / 2`, has the same
 weight `1` as the quadratic potential. -/
@@ -308,17 +223,42 @@ theorem betaGasMeasure_const_mul_sq_div_two (n : ℕ) (β : ℝ) :
       fun c ↦ funext fun x ↦ Subsingleton.elim _ _
     simp only [betaGasMeasure_def, betaGasPDFReal_def, betaGasPartitionFunction_def,
       betaGasWeight_zero_const_mul_sq_div_two, hmap, Measure.map_id]
-  have ha : √(n / (n + 1) : ℝ) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
-  have h := map_smul_betaGasMeasure_comp_mul n β (fun s : ℝ ↦ (n + 1) / n * (s ^ 2 / 2)) ha
-  rw [const_mul_sq_div_two_comp_mul_sqrt hn] at h
-  exact h.symm
+  rw [← const_mul_sq_div_two_comp_mul_sqrt hn, map_smul_betaGasMeasure_comp_mul n β
+    (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) (sqrt_div_add_one_ne_zero hn)]
 
-/-- **The largest particle of the Gaussian beta gas lies in `A` with small probability**
-(Anderson, Guionnet and Zeitouni, proof of Theorem 2.6.6). For the quadratic potential `s² / 2`,
-some particle of the `(n + 1)`-particle gas lies in `A` with probability at most
+/-- **The partition function of the rescaled Gaussian beta gas.** The partition function of the
+`n`-particle gas with potential `((n + 1) / n) s² / 2` is
+`(n / (n + 1)) ^ ((n + β n (n - 1) / 2) / 2)` times that of the Gaussian gas: dilating the
+rescaled potential by `√(n / (n + 1))` gives the quadratic one
+(`betaGasPartitionFunction_comp_mul`). -/
+theorem betaGasPartitionFunction_const_mul_sq_div_two (n : ℕ) (β : ℝ) :
+    betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) =
+      (n / (n + 1) : ℝ) ^ ((n + β * n.choose 2) / 2) *
+        betaGasPartitionFunction n β (fun s ↦ s ^ 2 / 2) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [betaGasPartitionFunction_def, betaGasPartitionFunction_def,
+      betaGasWeight_zero_const_mul_sq_div_two]
+    simp
+  have hx : 0 < (n / (n + 1) : ℝ) := by positivity
+  have ha := sqrt_div_add_one_ne_zero hn
+  have hc : |√(n / (n + 1) : ℝ)| ^ n * |√(n / (n + 1) : ℝ)| ^ (β * n.choose 2) =
+      (n / (n + 1) : ℝ) ^ ((n + β * n.choose 2) / 2) := by
+    rw [abs_of_nonneg (sqrt_nonneg _), sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul hx.le,
+      ← rpow_mul hx.le, ← rpow_add hx]
+    congr 1
+    ring
+  rw [← const_mul_sq_div_two_comp_mul_sqrt hn, betaGasPartitionFunction_comp_mul n β
+    (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) ha, ← hc, mul_inv_cancel_left₀ (by positivity)]
+
+/-- **The one-particle bound for the Gaussian beta gas** (Anderson, Guionnet and Zeitouni, proof
+of Theorem 2.6.6). For the quadratic potential `s² / 2`, some particle of the `(n + 1)`-particle
+gas lies in `A` with probability at most
 `(n + 1) ∫_A (Z' / Z) exp (-(β (n + 1) / 4) t²) E[∏ⱼ |t - √(n / (n + 1)) yⱼ|^β] dt`, where `Z` is
 the partition function of the `(n + 1)`-particle gas, `Z'` that of the `n`-particle gas with
-potential `((n + 1) / n) s² / 2`, and `E` the expectation under the `n`-particle Gaussian gas. -/
+potential `((n + 1) / n) s² / 2` (an explicit multiple of the Gaussian partition function, by
+`betaGasPartitionFunction_const_mul_sq_div_two`), and `E` the expectation under the `n`-particle
+Gaussian gas. For `A = [x, ∞)` this bounds the probability that the largest particle is at least
+`x`. -/
 theorem betaGasMeasure_sq_div_two_setOf_exists_mem_le_lintegral (hβ : 0 < β) (A : Set ℝ) :
     betaGasMeasure (n + 1) β (fun s ↦ s ^ 2 / 2) {x | ∃ i, x i ∈ A} ≤ (n + 1) * ∫⁻ t in A,
       ENNReal.ofReal (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
@@ -330,12 +270,8 @@ theorem betaGasMeasure_sq_div_two_setOf_exists_mem_le_lintegral (hβ : 0 < β) (
     rcases eq_or_ne n 0 with rfl | hn
     · exact betaGasPartitionFunction_pos_of_integrable 0 β _
         (betaGasWeight_zero_const_mul_sq_div_two β ▸ integrable_betaGasWeight_quadratic 0 hβ)
-    have ha : √(n / (n + 1) : ℝ) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
-    have h := betaGasPartitionFunction_eq_mul_comp_mul n β
-      (fun s : ℝ ↦ (n + 1) / n * (s ^ 2 / 2)) ha
-    rw [const_mul_sq_div_two_comp_mul_sqrt hn] at h
-    rw [h]
-    exact mul_pos (mul_pos (abs_pos.2 (pow_ne_zero n ha)) (prod_prod_abs_rpow_pos n β ha))
+    rw [betaGasPartitionFunction_const_mul_sq_div_two]
+    exact mul_pos (by positivity)
       (betaGasPartitionFunction_pos_of_integrable n β _ (integrable_betaGasWeight_quadratic n hβ))
   refine (betaGasMeasure_setOf_exists_mem_le_lintegral hZ A).trans_eq ?_
   congr 1
