@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
@@ -41,7 +42,9 @@ product of the `Φ_{2 d}` over the divisors `d` of `m`, and
 
 Over a nonzero ring, `Polynomial.cyclotomic_eq_one_iff` records that `Φ_n = 1` exactly when
 `n = 0`, and `Polynomial.isUnit_cyclotomic_iff` that `Φ_n` with `n ≠ 0` is a unit only over the
-zero ring. In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
+zero ring. Over a field, an irreducible `Φ_n` is separable also when `n` is zero in the field, as it
+comes from the prime field, which is perfect (`Polynomial.separable_cyclotomic_of_irreducible`).
+In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
 `Φ_{n p ^ e} = Φ_n ^ (p ^ e)` when `p ∣ n`, complementing Mathlib's
 `Polynomial.cyclotomic_mul_prime_pow_eq` for `p ∤ n`, and for every `n`
 `Polynomial.cyclotomic_pow_dvd_cyclotomic_mul_prime_pow` shows that `Φ_n ^ (p ^ e)` divides
@@ -208,6 +211,20 @@ theorem isUnit_cyclotomic_iff {n : ℕ} (hn : n ≠ 0) :
 theorem ne_zero_of_irreducible_cyclotomic {n : ℕ} (h : Irreducible (cyclotomic n R)) : n ≠ 0 := by
   rintro rfl
   exact h.not_isUnit (cyclotomic_zero R ▸ isUnit_one)
+
+/-- Over a field, an irreducible cyclotomic polynomial is separable, also when its order is zero in
+the field: it is the image of the cyclotomic polynomial over the prime field, which is irreducible
+too, and the prime field is perfect. -/
+theorem separable_cyclotomic_of_irreducible {K : Type*} [Field K] {n : ℕ}
+    (h : Irreducible (cyclotomic n K)) : (cyclotomic n K).Separable := by
+  obtain ⟨p, hchar⟩ := CharP.exists K
+  rcases CharP.char_is_prime_or_zero K p with hp | rfl
+  · have : Fact p.Prime := ⟨hp⟩
+    rw [← map_cyclotomic n (ZMod.castHom (dvd_refl p) K)] at h ⊢
+    exact (PerfectField.separable_of_irreducible
+      ((cyclotomic.monic n _).irreducible_of_irreducible_map _ _ h)).map
+  · have : CharZero K := CharP.charP_to_charZero K
+    exact h.separable
 
 /-- In characteristic `p`, if `p ∣ n` then `Φ_{n p ^ e} = Φ_n ^ (p ^ e)`. This iterates
 `Polynomial.cyclotomic_mul_prime_dvd_eq_pow`. -/
