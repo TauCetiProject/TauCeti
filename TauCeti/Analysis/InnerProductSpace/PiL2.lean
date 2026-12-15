@@ -188,6 +188,12 @@ theorem orthonormal_toLp_iff_star_dotProduct {𝕜 ι κ : Type*} [RCLike 𝕜] 
       ∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0 := by
   simp_rw [orthonormal_iff_ite, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
+open scoped ComplexConjugate in
+/-- The sum of `conj xⱼ * xⱼ` over the coordinates of a Euclidean vector `x` is `‖x‖²`. -/
+theorem sum_conj_mul_self {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    (x : EuclideanSpace 𝕜 ι) : ∑ j, conj (x j) * x j = (‖x‖ : 𝕜) ^ 2 := by
+  simpa only [PiLp.inner_apply, RCLike.inner_apply'] using inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) x
+
 /-- The positive orthant in finite real Euclidean space is measurable. -/
 theorem measurableSet_setOf_forall_pos {ι : Type*} [Finite ι] :
     MeasurableSet {x : EuclideanSpace ℝ ι | ∀ i, 0 < x i} := by

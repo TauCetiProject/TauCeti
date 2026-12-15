@@ -51,7 +51,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteS
 /-- If the spectrum of a self-adjoint partial linear map avoids `(c - s, c + s)`, then every
 spectral value of the resolvent `R(c)` has modulus at most `s⁻¹`. -/
 private theorem norm_le_of_mem_spectrum_resolvent (hA : IsSelfAdjoint A) (hs : 0 < s)
-    (hgap : ∀ t : ℝ, |t - c| < s → (t : ℂ) ∉ A.spectrum) (hc : (c : ℂ) ∈ A.resolventSet)
+    (hgap : ∀ t : ℝ, |t - c| < s → (t : ℂ) ∉ A.spectrum) (hc : (c : ℂ) ∈ A.continuousResolventSet)
     {μ : ℂ} (hμ : μ ∈ spectrum ℂ (A.resolvent (c : ℂ))) : ‖μ‖ ≤ s⁻¹ := by
   by_contra! hlt
   have hμ0 : μ ≠ 0 := by
@@ -72,7 +72,7 @@ private theorem norm_le_of_mem_spectrum_resolvent (hA : IsSelfAdjoint A) (hs : 0
     rw [sub_sub_cancel_left, abs_neg]
     exact (Complex.abs_re_le_norm _).trans_lt hinv
   · -- The point `c - μ⁻¹` is nonreal.
-    refine hA.mem_resolventSet_of_im_ne_zero ?_
+    refine hA.mem_continuousResolventSet_of_im_ne_zero ?_
     simpa using him
 
 /-- **Resolvent bound across a spectral gap.** If the spectrum of a self-adjoint partial linear
@@ -82,7 +82,7 @@ in the gap. -/
 theorem _root_.IsSelfAdjoint.norm_resolvent_le_of_spectrum_gap (hA : IsSelfAdjoint A)
     (hs : 0 < s) (hgap : ∀ t : ℝ, |t - c| < s → (t : ℂ) ∉ A.spectrum) :
     ‖A.resolvent (c : ℂ)‖ ≤ s⁻¹ := by
-  have hc : (c : ℂ) ∈ A.resolventSet := by
+  have hc : (c : ℂ) ∈ A.continuousResolventSet := by
     simpa using hgap c (by simpa using hs)
   have hR : IsSelfAdjoint (A.resolvent (c : ℂ)) :=
     hA.isSelfAdjoint_resolvent hc (by simp)
@@ -102,7 +102,7 @@ a complex Hilbert space avoids the real interval `(c - s, c + s)` with `s > 0`, 
 theorem _root_.IsSelfAdjoint.mul_norm_le_norm_smul_sub_of_spectrum_gap (hA : IsSelfAdjoint A)
     (hs : 0 < s) (hgap : ∀ t : ℝ, |t - c| < s → (t : ℂ) ∉ A.spectrum) (x : A.domain) :
     s * ‖(x : E)‖ ≤ ‖(c : ℂ) • (x : E) - A x‖ := by
-  have hc : (c : ℂ) ∈ A.resolventSet := by
+  have hc : (c : ℂ) ∈ A.continuousResolventSet := by
     simpa using hgap c (by simpa using hs)
   exact ((isResolventAt_resolvent hc).norm_le_inv_iff hs).mp
     (hA.norm_resolvent_le_of_spectrum_gap hs hgap) x

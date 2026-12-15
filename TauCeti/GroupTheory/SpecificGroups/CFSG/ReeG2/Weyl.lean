@@ -29,10 +29,13 @@ element `n` is an involution of the fixed-point group, it normalizes the torus o
 `TauCeti.ReeG2LieIndex.fixedTorus` and inverts each of its elements, it does not lie in that
 torus, and in the ambient group it exchanges each simple root subgroup with its opposite.
 
-An involution of the fixed-point group that moves the upper triangular subgroup off itself is
-what the rank-one construction `TauCeti.TitsSystem.ofRankOneOfSqEqOne` takes as its Weyl element.
-The Bruhat decomposition and the Tits system themselves are not constructed here, and no
-comparison with a different realization of the Ree groups is used.
+An element of the fixed-point group that normalizes the torus, has its square in the torus and
+conjugates some element of the upper triangular subgroup out of that subgroup is what the
+rank-one construction `TauCeti.TitsSystem.ofRankOneOfTorus` takes as its Weyl element. The Bruhat
+decomposition and the Tits system themselves are not constructed here: they are in
+`TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Bruhat` and
+`TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.TitsSystem`. No comparison with a different
+realization of the Ree groups is used.
 
 ## Main declarations
 
@@ -129,6 +132,17 @@ theorem fixedWeylRepresentative_mul_self :
 /-- The Weyl representative of the Ree group is its own inverse. -/
 theorem inv_fixedWeylRepresentative : d.fixedWeylRepresentative⁻¹ = d.fixedWeylRepresentative :=
   inv_eq_of_mul_eq_one_left d.fixedWeylRepresentative_mul_self
+
+/-- **Left multiplication by the Weyl representative of the Ree group reverses the rows of a
+matrix**, with the sign `(-1) ^ a` at the row `a`. -/
+theorem coe_fixedWeylRepresentative_mul_apply (g : d.FixedPoints) (a b : Fin 7) :
+    ((((d.fixedWeylRepresentative * g : d.FixedPoints) : d.AmbientGroup) :
+        Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+          Matrix (Fin 7) (Fin 7) d.val.Closure) a b =
+      (-1) ^ (a : ℕ) * (((g : d.AmbientGroup) : Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+        Matrix (Fin 7) (Fin 7) d.val.Closure) a.rev b := by
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, coe_fixedWeylRepresentative, coe_longestWeylPoint,
+    G2ShortRoot.IntegralToralClosure.coe_longestWeylPoint_mul_apply]
 
 /-- **The Weyl representative inverts the torus of the Ree group.** -/
 @[simp]

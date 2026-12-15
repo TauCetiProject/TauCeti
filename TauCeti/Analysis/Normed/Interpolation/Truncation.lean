@@ -157,8 +157,8 @@ private theorem ofReal_kFunctional_lpToLebesgueSum_le [Fact (1 ≤ p)] (h₀ : p
     _ = eLpNorm ({x | h < ‖f x‖ₑ}.indicator f) p₀ μ +
           ENNReal.ofReal t * eLpNorm ({x | ‖f x‖ₑ ≤ h}.indicator f) p₁ μ := by
         rw [ENNReal.ofReal_add (norm_nonneg _) (mul_nonneg ht (norm_nonneg _)),
-          ENNReal.ofReal_mul ht, Lp.norm_toLp, Lp.norm_toLp, ENNReal.ofReal_toReal m₀.ne,
-          ENNReal.ofReal_toReal m₁.ne]
+          ENNReal.ofReal_mul ht, Lp.norm_toLp, Lp.norm_toLp,
+          ENNReal.ofReal_toReal m₀.eLpNorm_ne_top, ENNReal.ofReal_toReal m₁.eLpNorm_ne_top]
     _ = _ := by rw [e₀, e₁]
 
 end Split

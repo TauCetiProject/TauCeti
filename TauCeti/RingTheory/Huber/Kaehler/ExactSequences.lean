@@ -164,7 +164,7 @@ private noncomputable def conormalQuotientDerivation
     {δ : Derivation A C ((C ⊗[B] ContinuousKaehlerDifferential A B) ⧸ L) //
       ∀ b : B, δ (algebraMap B C b) = L.mkQ (1 ⊗ₜ[B] D A B b)} := by
   let Q := (C ⊗[B] ContinuousKaehlerDifferential A B) ⧸ L
-  let f : B →ₐ[A] C := IsScalarTower.toAlgHom A B C; let J : Ideal B := RingHom.ker f
+  let f : B →ₐ[A] C := IsScalarTower.toAlgHom A B C; let J : Ideal B := RingHom.ker (f : B →+* C)
   let e : (B ⧸ J) ≃ₐ[A] C := Ideal.quotientKerAlgEquivOfSurjective (f := f) hsurj
   letI : Module (B ⧸ J) Q := Module.compHom Q e.toRingHom
   have hsmul_e (x : B ⧸ J) (q : Q) : x • q = e x • q := rfl

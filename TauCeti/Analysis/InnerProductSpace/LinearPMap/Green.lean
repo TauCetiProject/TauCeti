@@ -297,7 +297,7 @@ theorem isSelfAdjoint_greenOperator : IsSelfAdjoint (A.greenOperator hA h) := by
 /-- The Green operator is compact: `G = R(i) (i G - 1 + Π)` for the compact resolvent `R(i)`. -/
 theorem isCompactOperator_greenOperator : IsCompactOperator (A.greenOperator hA h) := by
   have := h.hasOrthogonalProjection_ker
-  have hi := hA.I_mem_resolventSet
+  have hi := hA.I_mem_continuousResolventSet
   have hG : A.greenOperator hA h = A.resolvent Complex.I ∘L
       (Complex.I • A.greenOperator hA h - ContinuousLinearMap.id ℂ H + A.ker.starProjection) := by
     ext f

@@ -66,8 +66,8 @@ lemma sum_star_mul_gram_mul [Fintype n] (x : n → E) (a b : n → A) :
     ∑ i, ∑ j, star (a i) * gram A x i j * b j =
       unop (inner Aᵐᵒᵖ (∑ i, op (a i) • x i) (∑ j, op (b j) • x j)) := by
   rw [Finset.sum_comm]
-  simp only [gram_apply, CStarModule.inner_sum_right, CStarModule.inner_op_smul_right,
-    CStarModule.inner_sum_left, CStarModule.inner_op_smul_left, Finset.unop_sum, unop_mul,
+  simp only [gram_apply, CStarModule.inner_sum_right, CStarModule.inner_smul_right,
+    CStarModule.inner_sum_left, CStarModule.inner_smul_left, Finset.unop_sum, unop_mul,
     unop_star, unop_op, Finset.sum_mul, mul_assoc]
 
 end Algebraic

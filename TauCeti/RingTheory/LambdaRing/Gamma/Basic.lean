@@ -311,7 +311,9 @@ theorem map_gammaFiltration_le {Λ' : PreLambdaStructure S} (f : PreLambdaHom Λ
   have hl' : ∀ p ∈ l.map fun p => (p.1, f p.2), 1 ≤ p.1 ∧ p.2 ∈ J := by
     simp only [List.mem_map]
     rintro _ ⟨p, hp, rfl⟩
-    exact ⟨(hl p hp).1, h (Ideal.mem_map_of_mem f (hl p hp).2)⟩
+    have hm := h (Ideal.mem_map_of_mem (f : R →+* S) (hl p hp).2)
+    rw [RingHom.coe_coe] at hm
+    exact ⟨(hl p hp).1, hm⟩
   have := list_prod_mem_gammaFiltration (Λ := Λ') (n := n) _ hl'
     (by rw [List.map_map]; exact hn)
   simpa [map_list_prod, List.map_map, Function.comp_def] using this

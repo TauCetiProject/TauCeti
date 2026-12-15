@@ -340,7 +340,7 @@ theorem norm_le_of_linftySigma_pairing_bound (f : Lp X 1 μ) {C : ℝ} (hC : 0 �
   -- `f` vanishes almost everywhere off a measurable set `t` on which `μ` is σ-finite, so a test
   -- function `g ∈ L∞(μ; X⋆)` pairs with `f` as its restriction `1_t g ∈ L∞_σ(μ; X⋆)` does.
   obtain ⟨t, ht, hvan, hσ⟩ :=
-    ((Lp.memLp f).aefinStronglyMeasurable one_ne_zero ENNReal.one_ne_top).exists_set_sigmaFinite
+    ((Lp.memLp f).aefinStronglyMeasurable ENNReal.one_ne_top).exists_set_sigmaFinite
   refine norm_le_of_dual_pairing_bound_of_ne_top (𝕜 := 𝕜) (q := ∞) ENNReal.one_ne_top f hC
     fun g ↦ ?_
   -- The cut-down `1_t g` lies in `L∞_σ(μ; X⋆)` and pairs with `f` as `g` does.
