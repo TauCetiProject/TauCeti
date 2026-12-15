@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.RingTheory.DividedPowers.RatAlgebra
-public import TauCeti.RingTheory.DividedPowers.Compatible
+public import TauCeti.RingTheory.DividedPowers.Compatibility
 public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.Algebra.TrivSqZeroExt.Basic
 import TauCeti.RingTheory.DividedPowers.Basic
@@ -337,8 +337,8 @@ compatible with `γ` along the inclusion `A → A ⊕ M`. -/
 theorem isCompatibleWith_trivSqZeroExt [DecidablePred (· ∈ kerIdeal A M)] :
     (OfSquareZero.dividedPowers ((kerIdeal_sq A M).trans Ideal.zero_eq_bot.symm)).IsCompatibleWith
       hI (inlHom A M) :=
-  isCompatibleWith_iff_exists_isDPMorphism.mpr ⟨_, hI.trivSqZeroExt M,
-    isDPMorphism_trivSqZeroExt_inlHom hI M, isDPMorphism_ofSquareZero_trivSqZeroExt hI M⟩
+  isCompatibleWith_of_isDPMorphism (isDPMorphism_trivSqZeroExt_inlHom hI M)
+    (isDPMorphism_ofSquareZero_trivSqZeroExt hI M)
 
 variable (M) in
 /-- The divided power structure on `M + I(A ⊕ M) = I ⊕ M` witnessing that the square-zero divided

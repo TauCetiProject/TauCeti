@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.DividedPowers.Padic
 public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 import TauCeti.Data.ZMod.Nilpotent
-public import TauCeti.RingTheory.DividedPowers.Compatible
+public import TauCeti.RingTheory.DividedPowers.Compatibility
 import TauCeti.RingTheory.DividedPowers.SubDPIdeal
 
 /-!
@@ -230,9 +230,9 @@ along `PadicInt.toZModPow e` if and only if it is `ZMod.dividedPowers p e`. -/
 theorem isCompatibleWith_iff_eq_dividedPowers
     (δ : DividedPowers (Ideal.span {(p : ZMod (p ^ e))})) :
     δ.IsCompatibleWith (PadicInt.dividedPowers p) (PadicInt.toZModPow e) ↔
-      δ = ZMod.dividedPowers p e := by
-  rw [DividedPowers.isCompatibleWith_iff_isDPMorphism (map_span_p_toZModPow p e).le]
-  exact ⟨dividedPowers_unique p e δ, fun h ↦ h ▸ toZModPow_isDPMorphism p e⟩
+      δ = ZMod.dividedPowers p e :=
+  DividedPowers.isCompatibleWith_iff_eq_of_map_eq (toZModPow_isDPMorphism p e)
+    (map_span_p_toZModPow p e)
 
 /-- `ZMod.dividedPowers p e` is compatible with `PadicInt.dividedPowers p` along
 `PadicInt.toZModPow e`. -/
