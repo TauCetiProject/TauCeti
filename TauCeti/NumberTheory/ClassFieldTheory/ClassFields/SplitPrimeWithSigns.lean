@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Embeddings
 import TauCeti.NumberTheory.Chebotarev.Density.NormCongruence
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
 import TauCeti.NumberTheory.NumberField.CMField.Basic
@@ -138,18 +139,12 @@ theorem infinite_setOf_narrowClassGroup_mk0_eq_and_natCast_absNorm_eq_one {m : �
   -- Embed `K = K⁺(ζ)` over `K⁺` in `M = L(μ_m)`, `L` the narrow Hilbert class field of `K⁺`:
   -- the minimal polynomial of `ζ` divides `X ^ m - 1`, which splits in `M`.
   obtain ⟨ι⟩ : Nonempty (K →ₐ[K⁺] CyclotomicField m (narrowHilbertClassField K⁺)) := by
-    refine nonempty_algHom_of_adjoin_splits (S := {ζ}) (fun s hs ↦ ?_)
-      (hζ.adjoin_eq_top_maximalRealSubfield hm)
-    rw [Set.mem_singleton_iff.mp hs]
-    refine ⟨Algebra.IsIntegral.isIntegral ζ, ?_⟩
-    refine (IsCyclotomicExtension.splits_X_pow_sub_one (S := {m})
+    refine nonempty_algHom_of_minpoly_dvd (hζ.adjoin_eq_top_maximalRealSubfield hm)
+      (Polynomial.X_pow_sub_C_ne_zero (NeZero.pos m) 1)
+      (minpoly.dvd K⁺ ζ (by simp [hζ.pow_eq_one])) ?_
+    simpa using IsCyclotomicExtension.splits_X_pow_sub_one (S := {m})
       (K := narrowHilbertClassField K⁺) (L := CyclotomicField m (narrowHilbertClassField K⁺))
-      (Set.mem_singleton m)).of_dvd
-      (Polynomial.map_ne_zero (Polynomial.X_pow_sub_C_ne_zero (NeZero.pos m) 1)) ?_
-    have h := Polynomial.map_dvd (algebraMap K⁺ (CyclotomicField m (narrowHilbertClassField K⁺)))
-      (minpoly.dvd K⁺ ζ (p := Polynomial.X ^ m - 1) (by simp [hζ.pow_eq_one]))
-    rw [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_one] at h ⊢
-    exact h
+      (Set.mem_singleton m)
   refine (Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one
     (hζ.map_of_injective ι.injective)
     (a := ⟨ζ + ζ⁻¹, add_inv_mem_maximalRealSubfield_of_pow_eq_one (NeZero.ne m) hζ.pow_eq_one⟩)

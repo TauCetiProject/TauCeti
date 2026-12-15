@@ -188,11 +188,6 @@ theorem infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one {ζ : M}
   obtain ⟨τ, hτ⟩ : ∃ τ : Gal(M/L), τ ζ ≠ ζ := by
     by_contra! h
     exact hζL (IntermediateField.mem_bot.mp ((IsGalois.mem_bot_iff_fixed (F := L) ζ).mpr h))
-  have hτL : (τ.restrictScalars K).restrictNormal L = 1 := by
-    ext x
-    apply (algebraMap L M).injective
-    rw [AlgEquiv.restrictNormal_commutes, AlgEquiv.one_apply]
-    exact τ.commutes x
   -- Correcting a lift of `σ` by `τ` gives an automorphism restricting to `σ` and fixing `ζ`.
   obtain ⟨ρ, hρL, hρζ⟩ : ∃ ρ : Gal(M/K), ρ.restrictNormal L = σ ∧ ρ ζ = ζ := by
     obtain ⟨ρ₀, hρ₀⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) M σ
@@ -200,9 +195,7 @@ theorem infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one {ζ : M}
     rcases hfix ρ₀ with h | h
     · exact ⟨ρ₀, hρ₀, h⟩
     · refine ⟨ρ₀ * τ.restrictScalars K, ?_, ?_⟩
-      · rw [← AlgEquiv.restrictNormalHom_apply_eq_restrictNormal K L M, map_mul,
-          AlgEquiv.restrictNormalHom_apply_eq_restrictNormal,
-          AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, hτL, mul_one, hρ₀]
+      · simpa only [AlgEquiv.restrictNormal_mul_restrictScalars] using hρ₀
       · rw [AlgEquiv.mul_apply, (hfix _).resolve_left hτ, map_inv₀, h, inv_inv]
   -- `ρ` fixes `ζ`, so its cyclotomic character is trivial.
   have : Nonempty {ρ : Gal(M/K) | IsConj (ρ.restrictNormal L) σ ∧ hζ.autToPow K ρ = 1} :=
