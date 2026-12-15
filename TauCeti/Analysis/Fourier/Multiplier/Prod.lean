@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Multiplier.Norm
+public import TauCeti.Analysis.Fourier.Multiplier.LinearChangeOfVariables
 public import TauCeti.Analysis.Fourier.Prod
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.WithLpVolume
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import Mathlib.Analysis.Normed.Module.Span
+import Mathlib.Analysis.InnerProductSpace.ProdL2
 
 /-!
 # Fourier multipliers independent of an extra variable
@@ -22,6 +24,8 @@ tested on the full inverse Fourier core and the fibres may be arbitrary complex 
 This identifies a multiplier independent of an auxiliary frequency with the original
 multiplier, including when their norms are infinite. In particular it allows estimates
 obtained by regularization in one extra dimension to return to the original dimension.
+Orthogonal splitting also identifies the bound and norm of a line symbol composed with
+the inner product against a unit vector with those of the original line symbol.
 
 ## References
 
@@ -32,7 +36,7 @@ obtained by regularization in one extra dimension to return to the original dime
 public noncomputable section
 
 open MeasureTheory WithLp
-open scoped ENNReal NNReal FourierTransform SchwartzMap
+open scoped ENNReal NNReal FourierTransform SchwartzMap RealInnerProductSpace
 
 namespace TauCeti
 
@@ -174,5 +178,36 @@ theorem fourierMultiplierNorm_prod_fst (hp : p ≠ 0) :
     fourierMultiplierNorm p (fun ξ : WithLp 2 (E × D) ↦ m ξ.fst) =
       fourierMultiplierNorm p m := by
   simp only [fourierMultiplierNorm_def, iInf_subtype, fourierMultiplierBound_prod_fst_iff hp]
+
+/-- Composing a line symbol with the inner product against a unit vector preserves exactly
+its admissible Fourier multiplier constants, at every nonzero exponent. -/
+@[simp]
+theorem fourierMultiplierBound_comp_inner_iff (hp : p ≠ 0) {v : E} (hv : ‖v‖ = 1)
+    (m : ℝ → X →L[ℂ] Y) :
+    FourierMultiplierBound p (fun ξ : E ↦ m ⟪ξ, v⟫) C ↔ FourierMultiplierBound p m C := by
+  let K := ℝ ∙ v
+  let A : WithLp 2 (ℝ × Kᗮ) ≃ₗᵢ[ℝ] E :=
+    (LinearIsometryEquiv.withLpProdCongr 2
+      (LinearIsometryEquiv.toSpanUnitSingleton v hv)
+      (LinearIsometryEquiv.refl ℝ Kᗮ)).trans K.orthogonalDecomposition.symm
+  have hA (ξ : WithLp 2 (ℝ × Kᗮ)) : ⟪A ξ, v⟫ = ξ.fst := by
+    have horth : ⟪(ξ.snd : E), v⟫ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp ξ.snd.property
+    simp [A, LinearIsometryEquiv.withLpProdCongr_apply,
+      Submodule.orthogonalDecomposition_symm_apply, inner_add_left,
+      real_inner_smul_left, hv, horth]
+  rw [← fourierMultiplierBound_comp_linearIsometryEquiv_iff
+    (fun ξ : E ↦ m ⟪ξ, v⟫) A]
+  simpa only [Function.comp_def, hA] using
+    (fourierMultiplierBound_prod_fst_iff (D := Kᗮ) (X := X) (Y := Y)
+      (m := m) hp)
+
+/-- Composing a line symbol with the inner product against a unit vector preserves its
+optimal Fourier multiplier norm, including when it is infinite. -/
+@[simp]
+theorem fourierMultiplierNorm_comp_inner (hp : p ≠ 0) {v : E} (hv : ‖v‖ = 1)
+    (m : ℝ → X →L[ℂ] Y) :
+    fourierMultiplierNorm p (fun ξ : E ↦ m ⟪ξ, v⟫) = fourierMultiplierNorm p m := by
+  simp only [fourierMultiplierNorm_def, iInf_subtype, fourierMultiplierBound_comp_inner_iff hp hv]
 
 end TauCeti

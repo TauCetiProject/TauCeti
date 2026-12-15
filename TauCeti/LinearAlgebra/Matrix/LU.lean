@@ -37,6 +37,7 @@ column `t` (an elementary transvection, undone on `U`) gives a second factorizat
 
 ## Main results
 
+* `Matrix.IsLU.map`: a ring homomorphism maps LU factorizations to LU factorizations.
 * `Matrix.IsLU.leadingBlock`: the leading blocks of the factors of an LU factorization form an LU
   factorization of the leading block.
 * `Matrix.IsLU.det_leadingBlock`: the leading minor of order `k` is the product of the first `k`
@@ -227,6 +228,15 @@ theorem IsLU.blockUnitriangular [Semiring R] [DecidableEq m] {A L U : Matrix m m
     (h : IsLU A L U) : L.BlockUnitriangular toDual :=
   blockUnitriangular_iff.mpr ⟨h.isLowerTriangular, fun i j hij ↦ by
     rw [toDual_inj.mp hij, one_apply_eq, h.left_apply_self]⟩
+
+/-- The image of an LU factorization under a ring homomorphism of the entries is an LU
+factorization. -/
+theorem IsLU.map [Semiring R] {S : Type*} [Semiring S] {A L U : Matrix m m R} (h : IsLU A L U)
+    (f : R →+* S) : IsLU (A.map f) (L.map f) (U.map f) where
+  isLowerTriangular := h.isLowerTriangular.map f
+  left_apply_self i := by rw [map_apply, h.left_apply_self, map_one]
+  isUpperTriangular := h.isUpperTriangular.map f
+  mul_eq := by rw [← Matrix.map_mul, h.mul_eq]
 
 end IsLU
 
