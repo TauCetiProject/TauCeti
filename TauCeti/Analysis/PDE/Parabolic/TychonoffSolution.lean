@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.PowDivFactorial
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.SmoothSeries
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.Data.Nat.Factorial.Basic
 
@@ -72,8 +73,9 @@ All declarations are in the `TauCeti.PDE` namespace.
 
 * A. Tychonoff, *Théorèmes d'unicité pour l'équation de la chaleur*, Mat. Sb. 42 (1935),
   199–216.
-* S. Angenent, *The heat equation — existence and uniqueness*, lecture notes for Math 819,
-  University of Wisconsin, 2016, section *The Tychonov solution*.
+* S. Angenent, *The heat equation — Tychonov's solution*, lecture notes for Math 819,
+  University of Wisconsin, 2016,
+  https://people.math.wisc.edu/~angenent/819.2016f/heatequationTychonov.html
 -/
 
 public section
@@ -171,24 +173,21 @@ private theorem profileDeriv_zero : profileDeriv 0 = tychonoffProfile := by
   · rfl
 
 /-- The Gaussian factor of the Cauchy estimate absorbs powers:
-`(2 |y|)ⁿ exp (-(2/9) y²) ≤ 3ⁿ √(n!)`. -/
+`(2 |y|)ⁿ exp (-(2/9) y²) ≤ 3ⁿ √(n!)`, the case `a = 2 / 9` of
+`TauCeti.abs_pow_mul_exp_neg_mul_sq_le`. -/
 private theorem two_mul_abs_pow_mul_exp_le (n : ℕ) (y : ℝ) :
     (2 * |y|) ^ n * Real.exp (-(2 / 9 * y ^ 2)) ≤ 3 ^ n * √(n ! : ℝ) := by
-  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
-  have h := Real.pow_div_factorial_le_exp (x := 4 / 9 * y ^ 2) (by positivity) n
-  rw [div_le_iff₀ (by positivity)] at h
-  set E := Real.exp (-(2 / 9 * y ^ 2))
-  have he : E ^ 2 * Real.exp (4 / 9 * y ^ 2) = 1 := by
-    rw [← Real.exp_natCast_mul, ← Real.exp_add]; ring_nf; exact Real.exp_zero
-  have h4 : (2 * |y|) ^ 2 = 9 * (4 / 9 * y ^ 2) := by rw [mul_pow, sq_abs]; ring
-  calc ((2 * |y|) ^ n * E) ^ 2 = 9 ^ n * ((4 / 9 * y ^ 2) ^ n * E ^ 2) := by
-        rw [mul_pow, ← pow_right_comm, h4, mul_pow, mul_assoc]
-    _ ≤ 9 ^ n * (n ! * Real.exp (4 / 9 * y ^ 2) * E ^ 2) := by
+  have h4 : (2 * (2 / 9) : ℝ) ^ n = ((2 / 3) ^ n) ^ 2 := by
+    rw [← pow_mul, mul_comm n 2, pow_mul]
+    norm_num
+  calc (2 * |y|) ^ n * Real.exp (-(2 / 9 * y ^ 2))
+      = 2 ^ n * (|y| ^ n * Real.exp (-(2 / 9) * y ^ 2)) := by ring_nf
+    _ ≤ 2 ^ n * √(n ! / (2 * (2 / 9)) ^ n) := by
         gcongr
-        linarith
-    _ = (3 ^ n * √(n ! : ℝ)) ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt (by positivity), ← pow_right_comm]
-        linear_combination (9 ^ n * n ! : ℝ) * he
+        exact abs_pow_mul_exp_neg_mul_sq_le (by norm_num) n y
+    _ = 3 ^ n * √(n ! : ℝ) := by
+        rw [h4, Real.sqrt_div' _ (by positivity), Real.sqrt_sq (by positivity), div_pow]
+        field_simp
 
 private theorem profileDeriv_of_nonpos (n : ℕ) {t : ℝ} (ht : t ≤ 0) : profileDeriv n t = 0 := by
   simp [profileDeriv, ht.not_gt]
@@ -299,29 +298,20 @@ private theorem gevreyBound_mono {m n : ℕ} (h : m ≤ n) : gevreyBound m ≤ g
   exact mul_le_mul (mul_le_mul h3 hf (by positivity) (by positivity)) (Real.sqrt_le_sqrt hf)
     (by positivity) (by positivity)
 
-/-- `(k + n)! ≤ 2^(k + n) k! n!`, together with the corresponding bound for square roots. -/
-private theorem factorial_add_le (k n : ℕ) :
-    ((k + n)! : ℝ) ≤ 2 ^ (k + n) * k ! * n ! ∧
-      √((k + n)! : ℝ) ≤ 2 ^ (k + n) * √(k ! : ℝ) * √(n ! : ℝ) := by
-  have hfac : ((k + n)! : ℝ) ≤ 2 ^ (k + n) * k ! * n ! := by
-    exact_mod_cast Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial k n
-  refine ⟨hfac, ?_⟩
-  calc √((k + n)! : ℝ) ≤ √(2 ^ (k + n) * k ! * n !) := Real.sqrt_le_sqrt hfac
-    _ = √(2 ^ (k + n)) * √(k ! : ℝ) * √(n ! : ℝ) := by
-      rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity)]
-    _ ≤ 2 ^ (k + n) * √(k ! : ℝ) * √(n ! : ℝ) := by
-      gcongr
-      calc √((2 : ℝ) ^ (k + n)) ≤ √((2 ^ (k + n)) ^ 2) :=
-            Real.sqrt_le_sqrt (le_self_pow₀ (one_le_pow₀ (by norm_num)) two_ne_zero)
-        _ = 2 ^ (k + n) := Real.sqrt_sq (by positivity)
-
 /-- The terms bounding the termwise derivatives of Tychonoff's series are at most
 `C ρᵏ / √(k!)`. -/
 private theorem gevreyBound_mul_le (n k : ℕ) (R : ℝ) :
     gevreyBound (k + n) * (2 * k + 1) ^ n * R ^ (2 * k) / (2 * k)! ≤
       (2 ^ 2 * 3) ^ n * n ! * √(n ! : ℝ) * (n ! * Real.exp 1) *
         ((2 ^ 2 * 3 * Real.exp 2 * R ^ 2) ^ k / √(k ! : ℝ)) := by
-  obtain ⟨hfac, hsqrt⟩ := factorial_add_le k n
+  have hfac : ((k + n)! : ℝ) ≤ 2 ^ (k + n) * k ! * n ! := by
+    exact_mod_cast Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial k n
+  have hsqrt : √((k + n)! : ℝ) ≤ 2 ^ (k + n) * √(k ! : ℝ) * √(n ! : ℝ) := by
+    rw [Real.sqrt_le_left (by positivity)]
+    simp only [mul_pow, Real.sq_sqrt, Nat.cast_nonneg]
+    refine hfac.trans ?_
+    gcongr
+    exact le_self_pow₀ (one_le_pow₀ (by norm_num)) two_ne_zero
   -- `(2k + 1)^n ≤ n! e^(2k + 1)`
   have hpow : (2 * k + 1 : ℝ) ^ n ≤ n ! * (Real.exp 1 * Real.exp 2 ^ k) := by
     have h := Real.pow_div_factorial_le_exp (x := (2 * k + 1 : ℝ)) (by positivity) n
@@ -378,30 +368,29 @@ private theorem contDiff_iteratedDeriv_tychonoffProfile (k : ℕ) :
   rw [iteratedDeriv_eq_iterate]
   exact contDiff_tychonoffProfile.iterate_deriv k
 
-/-- The `l`-th spatial derivatives of the terms of Tychonoff's series, on `|y| ≤ R`. -/
-private theorem abs_term_le (l k : ℕ) (t : ℝ) {R y : ℝ} (hR : 1 ≤ R) (hy : |y| ≤ R) :
-    |iteratedDeriv k tychonoffProfile t *
-        iteratedDeriv l (fun x : ℝ => x ^ (2 * k) / (2 * k)!) y| ≤
-      gevreyBound (k + l) * (2 * k + 1) ^ l * R ^ (2 * k) / (2 * k)! := by
-  rw [abs_mul]
-  have h2 := norm_iteratedDeriv_pow_div_factorial_le l (2 * k) hR (by rwa [Real.norm_eq_abs])
-  rw [Real.norm_eq_abs] at h2
+/-- The terms of Tychonoff's series with `j` further time derivatives and `l` spatial
+derivatives, on `‖y‖ ≤ R`. -/
+private theorem norm_term_le (j l k : ℕ) (t : ℝ) {R y : ℝ} (hR : 1 ≤ R) (hy : ‖y‖ ≤ R) :
+    ‖iteratedDeriv (k + j) tychonoffProfile t *
+        iteratedDeriv l (fun x : ℝ => x ^ (2 * k) / (2 * k)!) y‖ ≤
+      gevreyBound (k + (j + l)) * (2 * k + 1) ^ (j + l) * R ^ (2 * k) / (2 * k)! := by
+  have h2 := norm_iteratedDeriv_pow_div_factorial_le l (2 * k) hR hy
   push_cast at h2
-  calc _ ≤ gevreyBound k * ((2 * k + 1) ^ l * R ^ (2 * k) / (2 * k)!) :=
-        mul_le_mul (abs_iteratedDeriv_tychonoffProfile_le k t) h2 (abs_nonneg _)
-          (gevreyBound_nonneg k)
-    _ ≤ gevreyBound (k + l) * ((2 * k + 1) ^ l * R ^ (2 * k) / (2 * k)!) := by
-        gcongr
-        exact gevreyBound_mono (Nat.le_add_right k l)
-    _ = _ := by ring
+  rw [norm_mul, mul_assoc, mul_div_assoc]
+  refine mul_le_mul
+    ((abs_iteratedDeriv_tychonoffProfile_le _ t).trans (gevreyBound_mono (by omega)))
+    (h2.trans ?_) (norm_nonneg _) (gevreyBound_nonneg _)
+  gcongr
+  · linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+  · omega
 
 private theorem summable_term (l : ℕ) (t y : ℝ) :
     Summable fun k : ℕ =>
       iteratedDeriv k tychonoffProfile t *
         iteratedDeriv l (fun x : ℝ => x ^ (2 * k) / (2 * k)!) y :=
-  .of_norm_bounded (summable_gevreyBound l (|y| + 1)) fun k => by
-    rw [Real.norm_eq_abs]
-    exact abs_term_le l k t (by linarith [abs_nonneg y]) (by linarith)
+  .of_norm_bounded (summable_gevreyBound l (‖y‖ + 1)) fun k => by
+    simpa only [add_zero, zero_add] using
+      norm_term_le 0 l k t (by linarith [norm_nonneg y]) (by linarith)
 
 /-- Tychonoff's series converges for all `t` and `x`. -/
 theorem summable_tychonoffSolution (t x : ℝ) :
@@ -419,51 +408,37 @@ private theorem spaceSeries_zero (t : ℝ) : spaceSeries 0 t = tychonoffSolution
 
 private theorem hasDerivAt_spaceSeries (l : ℕ) (t y : ℝ) :
     HasDerivAt (spaceSeries l t) (spaceSeries (l + 1) t y) y := by
-  have hR : 1 ≤ |y| + 1 := by linarith [abs_nonneg y]
-  have hy : y ∈ ball (0 : ℝ) (|y| + 1) := by
-    rw [mem_ball_zero_iff, Real.norm_eq_abs]; linarith
+  have hR : 1 ≤ ‖y‖ + 1 := by linarith [norm_nonneg y]
+  have hy : y ∈ ball (0 : ℝ) (‖y‖ + 1) := by
+    rw [mem_ball_zero_iff]; linarith
   unfold spaceSeries
   refine hasDerivAt_tsum_of_isPreconnected (g := fun k z => iteratedDeriv k tychonoffProfile t *
       iteratedDeriv l (fun x : ℝ => x ^ (2 * k) / (2 * k)!) z)
     (g' := fun k z => iteratedDeriv k tychonoffProfile t *
       iteratedDeriv (l + 1) (fun x : ℝ => x ^ (2 * k) / (2 * k)!) z)
-    (summable_gevreyBound (l + 1) (|y| + 1)) isOpen_ball
+    (summable_gevreyBound (l + 1) (‖y‖ + 1)) isOpen_ball
     (convex_ball _ _).isPreconnected (fun k z _ => ?_) (fun k z hz => ?_) hy
     (summable_term l t y) hy
   · rw [iteratedDeriv_succ]
     refine HasDerivAt.const_mul _ (DifferentiableAt.hasDerivAt ?_)
     exact (ContDiff.differentiable_iteratedDeriv l (n := ∞) (by fun_prop)
       (by exact_mod_cast ENat.natCast_lt_top l)) z
-  · rw [Real.norm_eq_abs]
-    rw [mem_ball_zero_iff, Real.norm_eq_abs] at hz
-    exact abs_term_le (l + 1) k t hR hz.le
+  · simpa only [add_zero, zero_add] using norm_term_le 0 (l + 1) k t hR (mem_ball_zero_iff.1 hz).le
 
 private theorem hasDerivAt_tychonoffSolution_time (t x : ℝ) :
     HasDerivAt (fun s => tychonoffSolution s x)
       (∑' k : ℕ, iteratedDeriv (k + 1) tychonoffProfile t * (x ^ (2 * k) / (2 * k)!)) t := by
-  have hR : 1 ≤ |x| + 1 := by linarith [abs_nonneg x]
+  have hR : 1 ≤ ‖x‖ + 1 := by linarith [norm_nonneg x]
   unfold tychonoffSolution
   refine hasDerivAt_tsum (y₀ := t)
     (g := fun k s => iteratedDeriv k tychonoffProfile s * (x ^ (2 * k) / (2 * k)!))
     (g' := fun k s => iteratedDeriv (k + 1) tychonoffProfile s * (x ^ (2 * k) / (2 * k)!))
-    (summable_gevreyBound 1 (|x| + 1)) (fun k s => ?_) (fun k s => ?_)
+    (summable_gevreyBound 1 (‖x‖ + 1)) (fun k s => ?_) (fun k s => ?_)
     (summable_tychonoffSolution t x) t
   · rw [iteratedDeriv_succ]
     exact ((contDiff_iteratedDeriv_tychonoffProfile k).differentiable
       (by simp)).differentiableAt.hasDerivAt.mul_const _
-  · have h1 : |iteratedDeriv (k + 1) tychonoffProfile s| ≤ gevreyBound (k + 1) :=
-      abs_iteratedDeriv_tychonoffProfile_le (k + 1) s
-    have h2 := norm_iteratedDeriv_pow_div_factorial_le 0 (2 * k) hR (y := x)
-      (by rw [Real.norm_eq_abs]; linarith)
-    rw [iteratedDeriv_zero, pow_zero, one_mul, Real.norm_eq_abs] at h2
-    rw [Real.norm_eq_abs, abs_mul]
-    calc _ ≤ gevreyBound (k + 1) * ((|x| + 1) ^ (2 * k) / (2 * k)!) :=
-          mul_le_mul h1 h2 (abs_nonneg _) (gevreyBound_nonneg _)
-      _ ≤ gevreyBound (k + 1) * ((2 * k + 1) ^ 1 * (|x| + 1) ^ (2 * k) / (2 * k)!) := by
-          refine mul_le_mul_of_nonneg_left ?_ (gevreyBound_nonneg _)
-          rw [pow_one, mul_div_assoc]
-          exact le_mul_of_one_le_left (by positivity) (by linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)])
-      _ = _ := by ring
+  · simpa only [add_zero, iteratedDeriv_zero] using norm_term_le 1 0 k s hR (by linarith)
 
 /-- **Tychonoff's series solves the heat equation** `∂ₜu = ∂ₓ²u` on all of `ℝ²`. -/
 theorem hasDerivAt_tychonoffSolution (t x : ℝ) :
@@ -514,19 +489,12 @@ private theorem norm_iteratedFDeriv_term_le (m k : ℕ) {R : ℝ} (hR : 1 ≤ R)
           (gevreyBound (k + m) * ((2 * k + 1) ^ m * R ^ (2 * k) / (2 * k)!)) := by
         refine Finset.sum_le_sum fun i hi => ?_
         have hi : i ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-        rw [mul_assoc, Prod.norm_iteratedFDeriv_comp_fst, Prod.norm_iteratedFDeriv_comp_snd,
-          norm_iteratedFDeriv_eq_norm_iteratedDeriv, norm_iteratedFDeriv_eq_norm_iteratedDeriv,
-          Real.norm_eq_abs, Real.norm_eq_abs, iteratedDeriv_iteratedDeriv]
-        refine mul_le_mul_of_nonneg_left (mul_le_mul ?_ ?_ (abs_nonneg _)
-          (gevreyBound_nonneg _)) (by positivity)
-        · exact (abs_iteratedDeriv_tychonoffProfile_le _ _).trans (gevreyBound_mono (by omega))
-        · rw [← Real.norm_eq_abs]
-          refine (norm_iteratedDeriv_pow_div_factorial_le (m - i) (2 * k) hR
-            (by rwa [Real.norm_eq_abs])).trans ?_
-          push_cast
-          gcongr
-          · linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-          · omega
+        have h := norm_term_le i (m - i) k q.1 hR hq
+        rw [Nat.add_sub_cancel' hi, norm_mul, add_comm k i] at h
+        simp only [Prod.norm_iteratedFDeriv_comp_fst, Prod.norm_iteratedFDeriv_comp_snd,
+          norm_iteratedFDeriv_eq_norm_iteratedDeriv, iteratedDeriv_iteratedDeriv]
+        rw [mul_assoc]
+        exact mul_le_mul_of_nonneg_left (h.trans_eq (by ring)) (by positivity)
     _ = _ := by
         have hsum : (∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ)) = 2 ^ m := by
           exact_mod_cast Nat.sum_range_choose m

@@ -43,8 +43,8 @@ theorem iteratedDeriv_pow_add_div_factorial {𝕜 : Type*} [NontriviallyNormedFi
 theorem norm_iteratedDeriv_pow_div_factorial_le {𝕜 : Type*} [RCLike 𝕜] (l n : ℕ) {R : ℝ}
     {y : 𝕜} (hR : 1 ≤ R) (hy : ‖y‖ ≤ R) :
     ‖iteratedDeriv l (fun x : 𝕜 => x ^ n / n !) y‖ ≤ ((n : ℝ) + 1) ^ l * R ^ n / n ! := by
-  rw [iteratedDeriv_div_const, iteratedDeriv_pow, norm_div, norm_mul, RCLike.norm_natCast,
-    norm_pow, RCLike.norm_natCast]
+  simp only [iteratedDeriv_div_const, iteratedDeriv_pow, norm_div, norm_mul, norm_pow,
+    RCLike.norm_natCast]
   gcongr
   · exact_mod_cast (Nat.descFactorial_le_pow n l).trans (Nat.pow_le_pow_left n.le_succ l)
   · calc ‖y‖ ^ (n - l) ≤ R ^ (n - l) := pow_le_pow_left₀ (norm_nonneg y) hy _
