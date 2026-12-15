@@ -40,15 +40,16 @@ here.
 
 * **Slices.** By Fubini's theorem for Bochner spaces (`MeasureTheory.Lp.curryEquiv`), sending a
   section `f` of the strip to the path `s ↦ f(s, ·)` of its slices is a linear isometric
-  equivalence `L²(ℝ × [0, 1], E) ≃ L²(ℝ, L²((0, 1], E))`
+  equivalence `Lᵖ(ℝ × [0, 1], E) ≃ Lᵖ(ℝ, Lᵖ((0, 1], E))` for `1 ≤ p < ∞`
   (`TauCeti.StripSobolev.sliceLpₗᵢ`, with the slice formula
   `TauCeti.StripSobolev.ae_ae_sliceLpₗᵢ_apply`).
 * **Boundary conditions.** For a test section `ξ` each slice `t ↦ ξ(s, t)` is a `C¹` path with
   boundary values in `F₀` and `F₁`, whose jet is the slice of `(ξ, ξ_t)`. Since the paths in
-  `L²((0, 1], X × X)` with values in the closed subspace `H1 F₀ F₁` almost everywhere form a closed
-  subspace (`Submodule.isClosed_lp`), the slices of `(ξ, ξ_t)` lie in `H1 F₀ F₁` for almost every
-  `s` for every element of `H1 F₀ F₁` of the strip. So the slices of the value and of the
-  `t`-derivative are the value and the derivative of a path in `H1 F₀ F₁` of the segment.
+  `L²(ℝ, L²((0, 1], X × X))` that take values in the closed subspace `PathSobolev.H1 F₀ F₁`
+  almost everywhere form a closed subspace (`Submodule.isClosed_lp`), the slices of `(ξ, ξ_t)` lie
+  in `H1 F₀ F₁` for almost every `s` for every element of `H1 F₀ F₁` of the strip. So the slices of
+  the value and of the `t`-derivative are the value and the derivative of a path in `H1 F₀ F₁` of
+  the segment.
 * **The `s`-derivative.** The path of slices of `ξ_s` is the weak derivative of the path of slices
   of `ξ` (`TauCeti.StripSobolev.hasWeakLineDerivOn_sliceLpₗᵢ`). Pair the defect
   `∫ φ' ξ(s, ·) + ∫ φ ξ_s(s, ·)`, for a test function `φ` of `s`, with a test function `ψ` of `t`
@@ -76,7 +77,7 @@ periodicity and the slices are read directly in `L²((0, 1], X)`.
 
 ## Main definitions
 
-* `TauCeti.StripSobolev.sliceLpₗᵢ`: `L²(ℝ × [0, 1], E) ≃ L²(ℝ, L²((0, 1], E))`, by slices.
+* `TauCeti.StripSobolev.sliceLpₗᵢ`: `Lᵖ(ℝ × [0, 1], E) ≃ Lᵖ(ℝ, Lᵖ((0, 1], E))`, by slices.
 * `TauCeti.StripSobolev.sliceLpEquiv`: the same isomorphism onto the target of the trajectory
   operators, over `volume.restrict ⊤`.
 * `TauCeti.StripSobolev.sliceH1L`: slicing
@@ -107,7 +108,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter TopologicalSpace
-open scoped ENNReal Distributions ContDiff
+open scoped ENNReal Distributions ContDiff LineDeriv
 
 namespace TauCeti.StripSobolev
 
@@ -119,42 +120,41 @@ local notation "μ₀" => (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
 
 section Slice
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Sections of the strip as paths on the segment.** The linear isometric equivalence
-`L²(ℝ × [0, 1], E) ≃ L²(ℝ, L²((0, 1], E))` sending a section `f` to the path `s ↦ f(s, ·)` of its
-slices (`TauCeti.StripSobolev.ae_ae_sliceLpₗᵢ_apply`). -/
-def sliceLpₗᵢ : Lp E 2 stripMeasure ≃ₗᵢ[ℝ] Lp (Lp E 2 μ₁) 2 (volume : Measure ℝ) :=
-  (castLpₗᵢ stripMeasure_eq_prod_Ioc).trans
-    (Lp.curryEquiv ℝ E volume μ₁ ENNReal.ofNat_ne_top)
+/-- The cast `Lᵖ(ℝ, E) ≃ Lᵖ(ℝ, E)` from Lebesgue measure to its restriction to `⊤`. -/
+private def castTop : Lp E p (volume : Measure ℝ) ≃ₗᵢ[ℝ] Lp E p μ₀ :=
+  castLpₗᵢ (Measure.restrict_coe_opens_top (volume : Measure ℝ)).symm
+
+variable [CompleteSpace E]
+
+/-- **Sections of the strip as paths on the segment.** For `1 ≤ p < ∞`, the linear isometric
+equivalence `Lᵖ(ℝ × [0, 1], E) ≃ Lᵖ(ℝ, Lᵖ((0, 1], E))` sending a section `f` to the path
+`s ↦ f(s, ·)` of its slices (`TauCeti.StripSobolev.ae_ae_sliceLpₗᵢ_apply`). -/
+def sliceLpₗᵢ (hp : p ≠ ⊤) :
+    Lp E p stripMeasure ≃ₗᵢ[ℝ] Lp (Lp E p μ₁) p (volume : Measure ℝ) :=
+  (castLpₗᵢ stripMeasure_eq_prod_Ioc).trans (Lp.curryEquiv ℝ E volume μ₁ hp)
 
 /-- **The slice formula.** For almost every `s`, the value at `s` of the path of slices of `f` is
 represented by the slice `t ↦ f (s, t)`. -/
-theorem ae_ae_sliceLpₗᵢ_apply (f : Lp E 2 stripMeasure) :
-    ∀ᵐ s, ∀ᵐ t ∂μ₁, sliceLpₗᵢ f s t = f (s, t) := by
-  have h := Lp.ae_ae_curryₗᵢ_apply ℝ ENNReal.ofNat_ne_top
-    (castLpₗᵢ (𝕜 := ℝ) stripMeasure_eq_prod_Ioc f)
+theorem ae_ae_sliceLpₗᵢ_apply (hp : p ≠ ⊤) (f : Lp E p stripMeasure) :
+    ∀ᵐ s, ∀ᵐ t ∂μ₁, sliceLpₗᵢ hp f s t = f (s, t) := by
+  have h := Lp.ae_ae_curryₗᵢ_apply ℝ hp (castLpₗᵢ (𝕜 := ℝ) stripMeasure_eq_prod_Ioc f)
   simp only [coeFn_castLpₗᵢ] at h
   simpa only [sliceLpₗᵢ, LinearIsometryEquiv.trans_apply, Lp.curryEquiv_apply] using h
 
-/-- **Slicing onto the trajectory target.** Slicing, as an isomorphism of Banach spaces
-`L²(ℝ × [0, 1], E) ≃ L²(ℝ, L²((0, 1], E))` onto the `L²` space over `volume.restrict ⊤` that is
+/-- **Slicing onto the trajectory target.** Slicing, as a linear isometric equivalence
+`Lᵖ(ℝ × [0, 1], E) ≃ Lᵖ(ℝ, Lᵖ((0, 1], E))` onto the `Lᵖ` space over `volume.restrict ⊤` that is
 the target of the trajectory operators `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator` and
 carries the weak-derivative graphs. It is `TauCeti.StripSobolev.sliceLpₗᵢ` followed by the change
 of measure `volume = volume.restrict ⊤`. -/
-def sliceLpEquiv : Lp E 2 stripMeasure ≃L[ℝ] Lp (Lp E 2 μ₁) 2 μ₀ :=
-  (sliceLpₗᵢ.trans (castLpₗᵢ (Measure.restrict_coe_opens_top (volume : Measure ℝ)).symm)
-    ).toContinuousLinearEquiv
+def sliceLpEquiv (hp : p ≠ ⊤) : Lp E p stripMeasure ≃ₗᵢ[ℝ] Lp (Lp E p μ₁) p μ₀ :=
+  (sliceLpₗᵢ hp).trans castTop
 
-/-- The path `sliceLpEquiv f` is the path of slices `sliceLpₗᵢ f` of `f`. -/
-theorem coeFn_sliceLpEquiv (f : Lp E 2 stripMeasure) (s : ℝ) :
-    sliceLpEquiv f s = sliceLpₗᵢ f s := by
-  rw [sliceLpEquiv, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LinearIsometryEquiv.trans_apply, coeFn_castLpₗᵢ]
-
-/-- `TauCeti.StripSobolev.sliceLpEquiv` preserves norms. -/
-theorem norm_sliceLpEquiv (f : Lp E 2 stripMeasure) : ‖sliceLpEquiv f‖ = ‖f‖ := by
-  rw [sliceLpEquiv, LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map]
+/-- The path `sliceLpEquiv hp f` is the path of slices `sliceLpₗᵢ hp f` of `f`. -/
+theorem coeFn_sliceLpEquiv (hp : p ≠ ⊤) (f : Lp E p stripMeasure) (s : ℝ) :
+    sliceLpEquiv hp f s = sliceLpₗᵢ hp f s := by
+  rw [sliceLpEquiv, LinearIsometryEquiv.trans_apply, castTop, coeFn_castLpₗᵢ]
 
 end Slice
 
@@ -187,41 +187,28 @@ product `φ(s) ψ(t)` over the strip. -/
 private theorem segmentPairing_integral_smul_sliceLpₗᵢ (f : Lp X 2 stripMeasure) {φ : ℝ → ℝ}
     (hφ : Continuous φ) (hφc : HasCompactSupport φ) {ψ : ℝ → ℝ} (hψ : Continuous ψ)
     (hψc : HasCompactSupport ψ) :
-    segmentPairing hψ hψc (∫ s, φ s • sliceLpₗᵢ f s) =
+    segmentPairing hψ hψc (∫ s, φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top f s) =
       ∫ z, (φ z.1 * ψ z.2) • f z ∂stripMeasure := by
-  have hint : Integrable (fun s ↦ φ s • sliceLpₗᵢ f s) volume :=
+  have hint : Integrable (fun s ↦ φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top f s) volume :=
     ((Lp.memLp _).locallyIntegrable (by norm_num)).integrable_smul_left_of_hasCompactSupport
       hφ hφc
   rw [← (segmentPairing hψ hψc).integral_comp_comm hint,
     integral_mul_smul_eq_integral_smul_slice ((Lp.memLp f).locallyIntegrable (by norm_num)) hφ
       hφc hψ]
   refine integral_congr_ae ?_
-  filter_upwards [ae_ae_sliceLpₗᵢ_apply f] with s hs
+  filter_upwards [ae_ae_sliceLpₗᵢ_apply ENNReal.ofNat_ne_top f] with s hs
   rw [map_smul, segmentPairing_apply, integral_Icc_eq_integral_Ioc]
   exact congrArg (φ s • ·) (integral_congr_ae (hs.mono fun t ht ↦ by simp only [ht]))
-
-/-- The derivative of the tensor product `φ(s) ψ(t)` in the direction `(1, 0)` is `φ'(s) ψ(t)`. -/
-private theorem lineDeriv_prodSMulCLM_one_zero {O V : Opens ℝ} {W : Opens (ℝ × ℝ)}
-    (ψ : 𝓓(V, ℝ)) (hW : (O : Set ℝ) ×ˢ (V : Set ℝ) ⊆ W) (φ : 𝓓(O, ℝ)) (z : ℝ × ℝ) :
-    lineDeriv ℝ (TestFunction.prodSMulCLM ψ hW φ) z (1, 0) = deriv φ z.1 * ψ z.2 := by
-  refine HasLineDerivAt.lineDeriv ?_
-  have h := ((φ.contDiff.differentiable (by simp) (z.1 + 0)).hasDerivAt.comp_const_add z.1
-    0).mul_const (ψ z.2)
-  simp only [add_zero] at h
-  unfold HasLineDerivAt
-  convert h using 1
-  ext r
-  simp [mul_comm]
 
 /-- **The `s`-derivative of the slices.** For `x ∈ W^{1,2}_F(ℝ × [0, 1], X)` with value `ξ` and
 `s`-derivative `ξ_s`, the defect `∫ φ' ξ(s, ·) + ∫ φ ξ_s(s, ·)` of the paths of slices vanishes for
 every test function `φ` of `s`. -/
 private theorem integral_deriv_smul_add_integral_smul_eq_zero (x : H1 F₀ F₁)
     (φ : 𝓓((⊤ : Opens ℝ), ℝ)) :
-    (∫ s, deriv φ s • sliceLpₗᵢ (valueL F₀ F₁ 2 x) s) +
-      ∫ s, φ s • sliceLpₗᵢ (derivSL F₀ F₁ 2 x) s = 0 := by
-  set A := (∫ s, deriv φ s • sliceLpₗᵢ (valueL F₀ F₁ 2 x) s) +
-    ∫ s, φ s • sliceLpₗᵢ (derivSL F₀ F₁ 2 x) s with hA
+    (∫ s, deriv φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top (valueL F₀ F₁ 2 x) s) +
+      ∫ s, φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x) s = 0 := by
+  set A := (∫ s, deriv φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top (valueL F₀ F₁ 2 x) s) +
+    ∫ s, φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x) s with hA
   have hφ : ContDiff ℝ 1 (φ : ℝ → ℝ) := φ.contDiff.of_le (by simp)
   -- Paired with a test function of `t` supported in `(0, 1)`, `A` is the pairing of `ξ` and
   -- `ξ_s` with a product test function of the open strip, which vanishes.
@@ -237,8 +224,12 @@ private theorem integral_deriv_smul_add_integral_smul_eq_zero (x : H1 F₀ F₁)
     have hψ' (t : ℝ) : ψ' t = ψ t := (rfl)
     have h := (hasWeakLineDerivOn_derivSL x).integral_lineDeriv_smul_eq_neg_integral_smul
       (TestFunction.prodSMulCLM ψ' (by simp) φ)
-    simp only [lineDeriv_prodSMulCLM_one_zero, TestFunction.prodSMulCLM_apply, smul_eq_mul, hψ',
-      mul_comm (ψ _)] at h
+    have hl (s : ℝ) : ∂_{(1 : ℝ)} φ s = deriv φ s := by
+      rw [TestFunction.lineDerivOp_apply_eq_fderiv, fderiv_apply_one_eq_deriv]
+    simp only [← TestFunction.lineDerivOp_apply, TestFunction.lineDerivOp_prodSMulCLM,
+      LineDeriv.lineDerivOp_left_zero] at h
+    simp only [FunLike.coe_add, FunLike.coe_zero, Pi.add_apply, Pi.zero_apply,
+      TestFunction.prodSMulCLM_apply, hl, smul_eq_mul, hψ', zero_mul, add_zero, mul_comm (ψ _)] at h
     rw [h, neg_add_cancel]
   have hzero := isOpen_Ioo.ae_eq_zero_of_integral_contDiff_smul_eq_zero
     (((Lp.memLp A).locallyIntegrable (by norm_num)).locallyIntegrableOn _) hpair
@@ -251,8 +242,8 @@ private theorem integral_deriv_smul_add_integral_smul_eq_zero (x : H1 F₀ F₁)
 `x ∈ W^{1,2}_F(ℝ × [0, 1], X)` with value `ξ` and `s`-derivative `ξ_s`, the path
 `s ↦ ξ_s(s, ·)` in `L²((0, 1], X)` is the weak derivative of the path `s ↦ ξ(s, ·)`. -/
 theorem hasWeakLineDerivOn_sliceLpₗᵢ (x : H1 F₀ F₁) :
-    HasWeakLineDerivOn volume ⊤ (sliceLpₗᵢ (valueL F₀ F₁ 2 x))
-      (sliceLpₗᵢ (derivSL F₀ F₁ 2 x)) 1 := by
+    HasWeakLineDerivOn volume ⊤ (sliceLpₗᵢ ENNReal.ofNat_ne_top (valueL F₀ F₁ 2 x))
+      (sliceLpₗᵢ ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x)) 1 := by
   refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance,
     ((Lp.memLp _).locallyIntegrable (by norm_num)).locallyIntegrableOn _,
     ((Lp.memLp _).locallyIntegrable (by norm_num)).locallyIntegrableOn _, fun φ ↦ ?_⟩
@@ -284,19 +275,20 @@ variable (F₀ F₁) in
 /-- The path of the slices `(ξ(s, ·), ξ_t(s, ·))` of the value and the `t`-derivative of an element
 of `W^{1,2}_F(ℝ × [0, 1], X)`. -/
 private def slicePairL : H1 F₀ F₁ →L[ℝ] Lp (Lp (X × X) 2 μ₁) 2 (volume : Measure ℝ) :=
-  (sliceLpₗᵢ (E := X × X)).toLinearIsometry.toContinuousLinearMap ∘L
+  (sliceLpₗᵢ (E := X × X) (p := 2) ENNReal.ofNat_ne_top).toLinearIsometry.toContinuousLinearMap ∘L
     (valueDerivT X).compLpL 2 stripMeasure ∘L (H1 F₀ F₁).subtypeL
 
 private theorem slicePairL_apply (x : H1 F₀ F₁) :
     slicePairL F₀ F₁ x =
-      sliceLpₗᵢ ((valueDerivT X).compLpL 2 stripMeasure (x : Lp (X × X × X) 2 stripMeasure)) :=
+      sliceLpₗᵢ ENNReal.ofNat_ne_top
+        ((valueDerivT X).compLpL 2 stripMeasure (x : Lp (X × X × X) 2 stripMeasure)) :=
   (rfl)
 
 private theorem ae_ae_slicePairL_apply (x : H1 F₀ F₁) :
     ∀ᵐ s, ∀ᵐ t ∂μ₁, slicePairL F₀ F₁ x s t =
       (((x : Lp (X × X × X) 2 stripMeasure) (s, t)).1,
         ((x : Lp (X × X × X) 2 stripMeasure) (s, t)).2.2) := by
-  filter_upwards [ae_ae_sliceLpₗᵢ_apply
+  filter_upwards [ae_ae_sliceLpₗᵢ_apply ENNReal.ofNat_ne_top
       ((valueDerivT X).compLpL 2 stripMeasure (x : Lp (X × X × X) 2 stripMeasure)),
     ae_ae_of_ae_stripMeasure ((valueDerivT X).coeFn_compLpL (p := 2)
       (x : Lp (X × X × X) 2 stripMeasure))] with s h₁ h₂
@@ -333,11 +325,6 @@ private theorem slicePairL_mem_lp (x : H1 F₀ F₁) :
   rw [hw]
   exact Submodule.le_topologicalClosure _ (LinearMap.mem_range_self _ w)
 
-/-- The cast `L²(ℝ, E) ≃ L²(ℝ, E)` from Lebesgue measure to its restriction to `⊤`. -/
-private def castTop {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
-    Lp E 2 (volume : Measure ℝ) ≃ₗᵢ[ℝ] Lp E 2 μ₀ :=
-  castLpₗᵢ (Measure.restrict_coe_opens_top (volume : Measure ℝ)).symm
-
 private theorem castTop_slicePairL_mem_lp (x : H1 F₀ F₁) :
     castTop (slicePairL F₀ F₁ x) ∈ (PathSobolev.H1 F₀ F₁).lp 2 μ₀ := by
   rw [Submodule.mem_lp_iff, Measure.ae_restrict_coe_opens_top]
@@ -366,6 +353,15 @@ private theorem ae_coe_pathL (x : H1 F₀ F₁) :
   rw [← coeFn_castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure ℝ)).symm]
   exact hs
 
+/-- For almost every `s`, the path attached to `x` at `s` is represented by the slice
+`(ξ(s, ·), ξ_t(s, ·))` of the value and the `t`-derivative of `x`. -/
+private theorem ae_ae_coe_pathL_apply (x : H1 F₀ F₁) :
+    ∀ᵐ s, ∀ᵐ t ∂μ₁, ((pathL F₀ F₁ x s : PathSobolev.H1 F₀ F₁) : Lp (X × X) 2 μ₁) t =
+      (((x : Lp (X × X × X) 2 stripMeasure) (s, t)).1,
+        ((x : Lp (X × X × X) 2 stripMeasure) (s, t)).2.2) := by
+  filter_upwards [ae_coe_pathL x, ae_ae_slicePairL_apply x] with s hp hpair
+  rwa [hp]
+
 private theorem norm_pathL (x : H1 F₀ F₁) :
     ‖pathL F₀ F₁ x‖ =
       ‖(valueDerivT X).compLpL 2 stripMeasure (x : Lp (X × X × X) 2 stripMeasure)‖ := by
@@ -374,33 +370,31 @@ private theorem norm_pathL (x : H1 F₀ F₁) :
 
 /-- The value of the path attached to `x` is the path of slices of the value `ξ` of `x`. -/
 private theorem ae_valueL_pathL (x : H1 F₀ F₁) :
-    ∀ᵐ s, PathSobolev.valueL F₀ F₁ (pathL F₀ F₁ x s) = sliceLpₗᵢ (valueL F₀ F₁ 2 x) s := by
-  filter_upwards [ae_coe_pathL x, ae_ae_slicePairL_apply x,
-    ae_ae_sliceLpₗᵢ_apply (valueL F₀ F₁ 2 x), ae_ae_of_ae_stripMeasure (coeFn_valueL x)]
-    with s hp hpair hv hcv
+    ∀ᵐ s, PathSobolev.valueL F₀ F₁ (pathL F₀ F₁ x s) =
+      sliceLpₗᵢ ENNReal.ofNat_ne_top (valueL F₀ F₁ 2 x) s := by
+  filter_upwards [ae_ae_coe_pathL_apply x, ae_ae_sliceLpₗᵢ_apply ENNReal.ofNat_ne_top
+    (valueL F₀ F₁ 2 x), ae_ae_of_ae_stripMeasure (coeFn_valueL x)] with s hp hv hcv
   refine Lp.ext ?_
-  filter_upwards [PathSobolev.coeFn_valueL (pathL F₀ F₁ x s), hpair, hv, hcv]
-    with t h₁ h₂ h₃ h₄
-  rw [h₁, hp, h₂, h₃, h₄]
+  filter_upwards [PathSobolev.coeFn_valueL (pathL F₀ F₁ x s), hp, hv, hcv] with t h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
 
 /-- The derivative of the path attached to `x` is the path of slices of the `t`-derivative `ξ_t`
 of `x`. -/
 private theorem ae_derivL_pathL (x : H1 F₀ F₁) :
-    ∀ᵐ s, PathSobolev.derivL F₀ F₁ (pathL F₀ F₁ x s) = sliceLpₗᵢ (derivTL F₀ F₁ 2 x) s := by
-  filter_upwards [ae_coe_pathL x, ae_ae_slicePairL_apply x,
-    ae_ae_sliceLpₗᵢ_apply (derivTL F₀ F₁ 2 x), ae_ae_of_ae_stripMeasure (coeFn_derivTL x)]
-    with s hp hpair hv hcv
+    ∀ᵐ s, PathSobolev.derivL F₀ F₁ (pathL F₀ F₁ x s) =
+      sliceLpₗᵢ ENNReal.ofNat_ne_top (derivTL F₀ F₁ 2 x) s := by
+  filter_upwards [ae_ae_coe_pathL_apply x, ae_ae_sliceLpₗᵢ_apply ENNReal.ofNat_ne_top
+    (derivTL F₀ F₁ 2 x), ae_ae_of_ae_stripMeasure (coeFn_derivTL x)] with s hp hv hcv
   refine Lp.ext ?_
-  filter_upwards [PathSobolev.coeFn_derivL (pathL F₀ F₁ x s), hpair, hv, hcv]
-    with t h₁ h₂ h₃ h₄
-  rw [h₁, hp, h₂, h₃, h₄]
+  filter_upwards [PathSobolev.coeFn_derivL (pathL F₀ F₁ x s), hp, hv, hcv] with t h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
 
 private theorem hasWeakLineDerivOn_pathL (x : H1 F₀ F₁) :
     HasWeakLineDerivOn volume ⊤
       ((PathSobolev.valueL F₀ F₁).compLpL 2 μ₀ (pathL F₀ F₁ x))
-      (sliceLpEquiv (derivSL F₀ F₁ 2 x)) 1 := by
+      (sliceLpEquiv ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x)) 1 := by
   refine ((hasWeakLineDerivOn_sliceLpₗᵢ x).congr_ae ?_).congr_ae_deriv
-    (Eventually.of_forall fun s ↦ (coeFn_sliceLpEquiv _ s).symm)
+    (Eventually.of_forall fun s ↦ (coeFn_sliceLpEquiv (p := 2) ENNReal.ofNat_ne_top _ s).symm)
   have h := (PathSobolev.valueL F₀ F₁).coeFn_compLpL (p := 2) (μ := μ₀) (pathL F₀ F₁ x)
   rw [Measure.ae_restrict_coe_opens_top volume] at h ⊢
   filter_upwards [h, ae_valueL_pathL x] with s hs hv
@@ -425,8 +419,8 @@ def sliceH1L : H1 F₀ F₁ →L[ℝ]
       ((pathL F₀ F₁).prod
         (((ContinuousLinearMap.toSpanSingletonLIE ℝ
           (Lp X 2 μ₁)).toLinearIsometry.toContinuousLinearMap.compLpL 2 μ₀).comp
-          (((sliceLpEquiv (E := X)) : Lp X 2 stripMeasure →L[ℝ] Lp (Lp X 2 μ₁) 2 μ₀).comp
-            (derivSL F₀ F₁ 2)))))
+          ((sliceLpEquiv (E := X) (p := 2)
+            ENNReal.ofNat_ne_top).toLinearIsometry.toContinuousLinearMap.comp (derivSL F₀ F₁ 2)))))
     _ fun x ↦ (mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn _ _).2 (by
       simpa using (hasWeakLineDerivOn_pathL x).hasWeakFDerivOn_toSpanSingletonLIE_compLp)
 
@@ -438,28 +432,30 @@ private theorem weakFDeriv_sliceH1L (x : H1 F₀ F₁) :
     WeakDerivStep.weakFDeriv _ (sliceH1L F₀ F₁ x) =
       (ContinuousLinearMap.toSpanSingletonLIE ℝ
         (Lp X 2 μ₁)).toLinearIsometry.toContinuousLinearMap.compLp
-          (sliceLpEquiv (derivSL F₀ F₁ 2 x)) := by
+          (sliceLpEquiv ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x)) := by
   simp [WeakDerivStep.weakFDeriv_coe, sliceH1L]
 
 /-- The value of the path of `sliceH1L F₀ F₁ x` is the path of slices of the value `ξ` of `x`. -/
 theorem ae_valueL_prev_sliceH1L (x : H1 F₀ F₁) :
     ∀ᵐ s, PathSobolev.valueL F₀ F₁ (WeakDerivStep.prev _ (sliceH1L F₀ F₁ x) s) =
-      sliceLpₗᵢ (valueL F₀ F₁ 2 x) s := by
+      sliceLpₗᵢ ENNReal.ofNat_ne_top (valueL F₀ F₁ 2 x) s := by
   simpa only [prev_sliceH1L] using ae_valueL_pathL x
 
 /-- The derivative on the segment of the path of `sliceH1L F₀ F₁ x` is the path of slices of the
 `t`-derivative `ξ_t` of `x`. -/
 theorem ae_derivL_prev_sliceH1L (x : H1 F₀ F₁) :
     ∀ᵐ s, PathSobolev.derivL F₀ F₁ (WeakDerivStep.prev _ (sliceH1L F₀ F₁ x) s) =
-      sliceLpₗᵢ (derivTL F₀ F₁ 2 x) s := by
+      sliceLpₗᵢ ENNReal.ofNat_ne_top (derivTL F₀ F₁ 2 x) s := by
   simpa only [prev_sliceH1L] using ae_derivL_pathL x
 
 /-- The weak derivative in `s` of the path of `sliceH1L F₀ F₁ x` is the path of slices of the
 `s`-derivative `ξ_s` of `x`. -/
 theorem ae_weakFDeriv_sliceH1L_apply_one (x : H1 F₀ F₁) :
-    ∀ᵐ s, WeakDerivStep.weakFDeriv _ (sliceH1L F₀ F₁ x) s 1 = sliceLpₗᵢ (derivSL F₀ F₁ 2 x) s := by
+    ∀ᵐ s, WeakDerivStep.weakFDeriv _ (sliceH1L F₀ F₁ x) s 1 =
+      sliceLpₗᵢ ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x) s := by
   have h := ContinuousLinearMap.coeFn_compLp (ContinuousLinearMap.toSpanSingletonLIE ℝ
-    (Lp X 2 μ₁)).toLinearIsometry.toContinuousLinearMap (sliceLpEquiv (derivSL F₀ F₁ 2 x))
+    (Lp X 2 μ₁)).toLinearIsometry.toContinuousLinearMap
+      (sliceLpEquiv ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x))
   rw [Measure.ae_restrict_coe_opens_top volume] at h
   filter_upwards [h] with s hs
   rw [weakFDeriv_sliceH1L, hs, ← coeFn_sliceLpEquiv]
@@ -495,7 +491,7 @@ theorem norm_le_two_mul_norm_sliceH1L (x : H1 F₀ F₁) :
   have h₂ := WeakDerivStep.norm_weakFDeriv_le _ (sliceH1L F₀ F₁ x)
   rw [prev_sliceH1L, norm_pathL] at h₁
   rw [weakFDeriv_sliceH1L, LinearIsometry.toContinuousLinearMap_compLp, LinearIsometry.norm_map,
-    norm_sliceLpEquiv] at h₂
+    LinearIsometryEquiv.norm_map] at h₂
   linarith
 
 /-- `sliceH1L` is antilipschitz with constant `2`. -/
