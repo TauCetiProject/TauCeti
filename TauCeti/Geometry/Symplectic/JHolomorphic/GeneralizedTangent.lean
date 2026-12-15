@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
 public import TauCeti.Analysis.Normed.Operator.LeadingFactor
 public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
+import TauCeti.Analysis.Complex.LeadingFactor
+import TauCeti.Analysis.Complex.RiemannSurface.Degree
 import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
@@ -21,7 +24,7 @@ import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
-# The generalized tangent bundle of a pseudoholomorphic curve
+# The generalized tangent bundle and critical point orders of a pseudoholomorphic curve
 
 Let `u : S → N` be a nonconstant smooth pseudoholomorphic curve from a connected Riemann surface
 to a manifold with a smooth almost complex structure `J`. At a regular point `x` the image of
@@ -50,9 +53,31 @@ are `J`-invariant planes (`TauCeti.toEndomorphism_apply_mem_generalizedTangentSp
 `TauCeti.HasLocalContMDiffSubbundleFrames.contMDiffVectorBundle` they form a smooth vector bundle,
 a subbundle of the pullback `u *ᵖ TangentSpace I` of the tangent bundle.
 
+The exponent `k` of the same factorization is the *order* `ord(du; x)` of `x` as a critical point
+(`TauCeti.criticalPointOrder I u x`), the leading order (`TauCeti.leadingOrder`) of the derivative
+in the preferred charts. It is `0` at the regular points and positive at the critical points
+(`TauCeti.criticalPointOrder_pos_iff`), so it vanishes exactly where `du` is injective
+(`TauCeti.criticalPointOrder_eq_zero_iff`). On a compact connected Riemann surface the critical
+points are finitely many, and their orders add up to the total order
+`Z(du) = Σ_x ord(du; x)` (`TauCeti.totalCriticalPointOrder I u`), which vanishes exactly when `u`
+is an immersion (`TauCeti.totalCriticalPointOrder_eq_zero_iff`). For an integrable structure the
+order is the order of vanishing of the complex derivative
+(`TauCeti.leadingOrder_fderiv_eq_analyticOrderNatAt_deriv`). These are the integers in the degree
+`χ(Σ) + Z(du)` of `T_u` and in the index `D(u) - 2 Z(du)` of the normal Cauchy–Riemann operator
+(Wendl, §3.3).
+
+Composing `u` with a map of Riemann surfaces `φ`, holomorphic near `x`, with local multiplicity `e`
+at `x`, gives `ord(d(u ∘ φ); x) = (e - 1) + e * ord(du; φ x)`
+(`TauCeti.criticalPointOrder_comp`): in local coordinates `φ` reads `w ↦ a + w ^ e h w` and its
+derivative vanishes to order `e - 1`. In particular the order and the total order are invariant
+under biholomorphisms of the source (`TauCeti.criticalPointOrder_comp_diffeomorph`,
+`TauCeti.totalCriticalPointOrder_comp_diffeomorph`).
+
 ## Main definitions
 
 * `TauCeti.generalizedTangentSpace I u x`: the fibre of the generalized tangent bundle at `x`.
+* `TauCeti.criticalPointOrder I u x`: the order `ord(du; x)` of `x` as a critical point of `u`.
+* `TauCeti.totalCriticalPointOrder I u`: the total order `Z(du)` of the critical points of `u`.
 
 ## Main results
 
@@ -71,6 +96,20 @@ a subbundle of the pullback `u *ᵖ TangentSpace I` of the tangent bundle.
   line.
 * `TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`: the fibres have smooth local
   frames of size two in the pullback of the tangent bundle.
+* `TauCeti.criticalPointOrder_eq_of_fderiv_eq`: the order of a point is the exponent of a
+  factorization of the derivative in charts.
+* `TauCeti.criticalPointOrder_eq_zero_of_mfderiv_ne_zero`,
+  `TauCeti.criticalPointOrder_eq_zero_of_eventuallyConst`: regular points, and points near which
+  the curve is constant, have order zero.
+* `TauCeti.criticalPointOrder_pos_iff`, `TauCeti.criticalPointOrder_eq_zero_iff`: the points of
+  positive order are the critical points, and the points of order zero are the immersed points.
+* `TauCeti.finite_support_criticalPointOrder`: on a compact surface finitely many points have
+  positive order.
+* `TauCeti.totalCriticalPointOrder_eq_zero_iff`: `Z(du) = 0` exactly when `u` is an immersion.
+* `TauCeti.criticalPointOrder_comp`: the order of a critical point of a composite `u ∘ φ` with a
+  holomorphic map of local multiplicity `e` is `(e - 1) + e * ord(du; φ x)`.
+* `TauCeti.criticalPointOrder_comp_diffeomorph`, `TauCeti.totalCriticalPointOrder_comp_diffeomorph`:
+  naturality under biholomorphisms of the source.
 
 ## References
 
@@ -141,6 +180,59 @@ theorem generalizedTangentSpace_eq_range_mfderiv {u : S → N} {x : S}
   -- Both sides are the range of `du_x`, in `E` and in `TangentSpace I (u x)`, which is `E`.
   rfl
 
+variable (I) in
+/-- The **order of `x` as a critical point** of a curve `u : S → N` on a Riemann surface,
+`ord(du; x)`: the leading order at the chart image of `x` of the derivative of the coordinate
+expression of `u` in the preferred charts at `x` and `u x` (`TauCeti.criticalPointOrder_def`).
+It is the exponent `k` of any factorization `dg_z = F z ∘ (z - a) ^ k` of that derivative with
+continuous injective `F` (`TauCeti.criticalPointOrder_eq_of_fderiv_eq`), whose leading value spans
+the generalized tangent space. It is `0` at a regular point of a `C¹` curve
+(`TauCeti.criticalPointOrder_eq_zero_of_mfderiv_ne_zero`), and positive exactly at the critical
+points of a nonconstant smooth pseudoholomorphic curve on a connected Riemann surface
+(`TauCeti.criticalPointOrder_pos_iff`). Where the derivative has no leading factorization, for
+example along a locally constant curve, it is `0`
+(`TauCeti.criticalPointOrder_eq_zero_of_eventuallyConst`). -/
+def criticalPointOrder (u : S → N) (x : S) : ℕ :=
+  leadingOrder (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u)) (extChartAt 𝓘(ℝ, ℂ) x x)
+
+variable (I) in
+/-- The order of `x` as a critical point is the leading order at the chart image of `x` of the
+derivative of the coordinate expression of `u` in the preferred charts at `x` and `u x`. This is
+the unfolding of `TauCeti.criticalPointOrder`. -/
+theorem criticalPointOrder_def (u : S → N) (x : S) :
+    criticalPointOrder I u x =
+      leadingOrder (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u)) (extChartAt 𝓘(ℝ, ℂ) x x) :=
+  (rfl)
+
+/-- **A regular point has order zero.** At a point where a `C¹` curve has nonzero derivative, its
+order as a critical point is `0`. -/
+theorem criticalPointOrder_eq_zero_of_mfderiv_ne_zero {u : S → N} {x : S}
+    (hu : ContMDiffAt 𝓘(ℝ, ℂ) I 1 u x) (hx : mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0) :
+    criticalPointOrder I u x = 0 := by
+  have hd := (hu.mdifferentiableAt one_ne_zero).fderiv_writtenInExtChartAt
+  have hg : ContDiffAt ℝ 1 (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u) (extChartAt 𝓘(ℝ, ℂ) x x) := by
+    have h := (contMDiffAt_iff.1 hu).2
+    rwa [modelWithCornersSelf_coe, range_id, contDiffWithinAt_univ] at h
+  exact leadingOrder_eq_zero (hg.continuousAt_fderiv one_ne_zero) (by rwa [hd])
+
+/-- **A locally constant curve has order zero.** A curve constant near `x` has order `0` at `x`:
+its derivative vanishes near `x`, and the zero family has no leading factorization. -/
+theorem criticalPointOrder_eq_zero_of_eventuallyConst {u : S → N} {x : S}
+    (hu : EventuallyConst u (𝓝 x)) : criticalPointOrder I u x = 0 := by
+  -- The coordinate expression of `u` is constant near the chart image of `x`.
+  have : Nonempty N := ⟨u x⟩
+  obtain ⟨y, hy⟩ := eventuallyConst_iff_exists_eventuallyEq.1 hu
+  have hb : extChartAt 𝓘(ℝ, ℂ) x x = chartAt ℂ x x := by simp
+  have hconst : writtenInExtChartAt 𝓘(ℝ, ℂ) I x u =ᶠ[𝓝 (extChartAt 𝓘(ℝ, ℂ) x x)]
+      fun _ ↦ extChartAt I (u x) y := by
+    rw [hb]
+    filter_upwards [((chartAt ℂ x).tendsto_symm (mem_chart_source ℂ x)).eventually hy]
+      with z hz
+    simp [writtenInExtChartAt, hz]
+  rw [criticalPointOrder_def,
+    leadingOrder_congr (hconst.fderiv.filter_mono nhdsWithin_le_nhds), fderiv_fun_const,
+    leadingOrder_zero]
+
 section Factor
 
 variable {u : S → N} {x₀ : S} {k : ℕ} {r : ℝ} {F : ℂ → ℂ →L[ℝ] E}
@@ -176,7 +268,43 @@ theorem mem_generalizedTangentSpace_iff_of_fderiv_eq (hr : 0 < r)
   rw [mem_generalizedTangentSpace_iff_mem_leadingRange,
     leadingRange_eq_range_of_fderiv_eq hr hF hinj hfac]
 
+/-- At the centre `x₀`, the order of `x₀` as a critical point is the exponent `k` of any
+factorization `dg_z = F z ∘ (z - a) ^ k`, off the chart image `a` of `x₀`, of the derivative of the
+coordinate expression `g` of `u`, with `F` continuous and nonzero at `a`. -/
+theorem criticalPointOrder_eq_of_fderiv_eq (hF : ContinuousAt F (extChartAt 𝓘(ℝ, ℂ) x₀ x₀))
+    (hF₀ : F (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ≠ 0)
+    (hfac : ∀ᶠ z in 𝓝[≠] extChartAt 𝓘(ℝ, ℂ) x₀ x₀,
+      fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u) z =
+        F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k)) :
+    criticalPointOrder I u x₀ = k :=
+  leadingOrder_eq hF hF₀ hfac
+
 variable [IsManifold 𝓘(ℝ, ℂ) 1 S] [IsManifold I 1 N]
+
+omit [IsManifold 𝓘(ℝ, ℂ) 1 S] [IsManifold I 1 N] in
+/-- If the derivative of the coordinate expression `g` of a `C¹` curve `u` in the preferred charts
+at `x₀` and `u x₀` factors as `dg_z = F z ∘ (z - a) ^ k` on a ball about the chart image `a` of
+`x₀`, with `F` injective there, then `g` has this derivative at every point near `a`. -/
+private theorem eventually_hasFDerivAt_writtenInExtChartAt (hu : ContMDiffAt 𝓘(ℝ, ℂ) I 1 u x₀)
+    (hr : 0 < r) (hinj : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r, Injective (F z))
+    (hfac : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u) z =
+        F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k)) :
+    ∀ᶠ z in 𝓝 (extChartAt 𝓘(ℝ, ℂ) x₀ x₀), HasFDerivAt (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u)
+      (F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k)) z := by
+  filter_upwards [ball_mem_nhds _ hr] with z hz
+  rw [← hfac z hz]
+  refine DifferentiableAt.hasFDerivAt ?_
+  rcases eq_or_ne z (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) with rfl | hza
+  · -- At the centre, `g` is differentiable because `u` is.
+    have h := (hu.mdifferentiableAt one_ne_zero).differentiableWithinAt_writtenInExtChartAt
+    rwa [modelWithCornersSelf_coe, range_id, differentiableWithinAt_univ] at h
+  · -- Elsewhere the derivative `F z ∘ (z - a) ^ k` is nonzero, so `g` is differentiable.
+    by_contra hd
+    have h0 := hfac z hz
+    rw [fderiv_zero_of_not_differentiableAt hd, eq_comm,
+      comp_lsmul_eq_zero_iff _ (pow_ne_zero _ (sub_ne_zero.2 hza))] at h0
+    exact one_ne_zero (hinj z hz (by rw [h0, zero_apply, zero_apply]))
 
 /-- **The generalized tangent space read in a chart.** Let the derivative of the coordinate
 expression `g` of a `C¹` curve `u` in the preferred charts at `x₀` and `u x₀` factor as
@@ -370,6 +498,179 @@ theorem hasLocalContMDiffSubbundleFrames_generalizedTangentSpace
   · exact e.isSubbundleFrameOn_symm_comp hUe hFφ.continuousOn Complex.basisOneI
       (fun x hx ↦ hinj _ hx.2) hmem
   · exact e.contMDiffOn_section_symm hUe (hFφ.clm_apply contMDiffOn_const)
+
+/-! ### The order of a critical point -/
+
+/-- **The critical points are the points of positive order.** A point of a nonconstant smooth
+pseudoholomorphic curve on a connected Riemann surface has positive order as a critical point
+exactly when the derivative of the curve vanishes there. -/
+theorem criticalPointOrder_pos_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (x : S) : 0 < criticalPointOrder I u x ↔ mfderiv 𝓘(ℝ, ℂ) I u x = 0 := by
+  obtain ⟨k, r, hr, -, F, hF, hinj, -, hfac⟩ :=
+    exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow hu hJu hne x
+  have hF₀ : F (extChartAt 𝓘(ℝ, ℂ) x x) ≠ 0 := fun h ↦
+    one_ne_zero (hinj _ (mem_ball_self hr) (by rw [h, zero_apply, zero_apply]))
+  -- At the centre the derivative is the leading value composed with `0 ^ k`, which vanishes
+  -- exactly when `0 < k`.
+  have hk : 0 < k ↔ F (extChartAt 𝓘(ℝ, ℂ) x x) ∘L lsmul ℝ ℂ ((0 : ℂ) ^ k) = 0 := by
+    rcases k with - | k
+    · refine iff_of_false (lt_irrefl 0) fun h ↦ hF₀ ?_
+      ext w
+      simpa using congr($h w)
+    · exact iff_of_true k.succ_pos (by ext; simp)
+  rw [criticalPointOrder_eq_of_fderiv_eq (hF.continuousOn.continuousAt (ball_mem_nhds _ hr)) hF₀
+      (eventually_of_mem (nhdsWithin_le_nhds (ball_mem_nhds _ hr)) hfac),
+    ← (hu.mdifferentiableAt (by simp)).fderiv_writtenInExtChartAt, hfac _ (mem_ball_self hr),
+    sub_self]
+  exact hk
+
+/-- **The points of order zero are the immersed points.** A point of a nonconstant smooth
+pseudoholomorphic curve on a connected Riemann surface has order `0` as a critical point exactly
+when the derivative of the curve is injective there. -/
+theorem criticalPointOrder_eq_zero_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (x : S) : criticalPointOrder I u x = 0 ↔ Injective (mfderiv 𝓘(ℝ, ℂ) I u x) := by
+  rw [(hJu.isPseudoholomorphicAt x).injective_mfderiv_iff_ne_zero, Ne,
+    ← criticalPointOrder_pos_iff hu hJu hne, Nat.pos_iff_ne_zero, not_not]
+
+/-- The support of the order of the critical points of a nonconstant smooth pseudoholomorphic
+curve on a connected Riemann surface is its set of critical points. -/
+theorem support_criticalPointOrder (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
+    support (criticalPointOrder I u) = {x | mfderiv 𝓘(ℝ, ℂ) I u x = 0} := by
+  ext x
+  rw [mem_support, ← Nat.pos_iff_ne_zero]
+  exact criticalPointOrder_pos_iff hu hJu hne x
+
+/-- A nonconstant smooth pseudoholomorphic curve on a compact connected Riemann surface has
+finitely many points of positive order. -/
+theorem finite_support_criticalPointOrder [CompactSpace S] (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
+    (support (criticalPointOrder I u)).Finite := by
+  rw [support_criticalPointOrder hu hJu hne]
+  exact finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic (hu.of_le (by simp)) hJu hne
+
+/-! ### Composition with holomorphic maps -/
+
+variable {S' : Type*} [TopologicalSpace S'] [ChartedSpace ℂ S'] [IsManifold 𝓘(ℂ) ∞ S']
+
+open RiemannSurface
+
+/-- **The order of a critical point of a composite.** Let `u` be a nonconstant smooth
+pseudoholomorphic curve on a connected Riemann surface `S`, and `φ : S' → S` a map of Riemann
+surfaces, holomorphic near `x`, with local multiplicity `e` at `x`. Then `x` has order
+`(e - 1) + e * ord(du; φ x)` as a critical point of `u ∘ φ`. If `φ` is constant near `x`, then
+`e = 0` and both sides vanish. -/
+theorem criticalPointOrder_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {φ : S' → S} {x : S'} (hφ : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) φ y) :
+    criticalPointOrder I (u ∘ φ) x =
+      localMultiplicity φ x - 1 + localMultiplicity φ x * criticalPointOrder I u (φ x) := by
+  by_cases hφc : EventuallyConst φ (𝓝 x)
+  · simp [criticalPointOrder_eq_zero_of_eventuallyConst (hφc.comp u),
+      localMultiplicity_eq_zero_of_eventuallyConst hφc]
+  -- The derivative of the coordinate expression `g` of `u` at `φ x` factors as
+  -- `F z ∘ (z - a) ^ k`, with `k` the order of `φ x`.
+  obtain ⟨k, r, hr, -, F, hF, hinj, -, hfac⟩ :=
+    exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow hu hJu hne (φ x)
+  set c := chartAt ℂ x
+  set c' := chartAt ℂ (φ x)
+  have hFc := hF.continuousOn.continuousAt (ball_mem_nhds _ hr)
+  have hF₀ : F (extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x)) ≠ 0 := fun h ↦
+    one_ne_zero (hinj _ (mem_ball_self hr) (by rw [h, zero_apply, zero_apply]))
+  rw [criticalPointOrder_eq_of_fderiv_eq hFc hF₀
+    (eventually_of_mem (nhdsWithin_le_nhds (ball_mem_nhds _ hr)) hfac)]
+  -- Near `c x`, the coordinate expression of `u ∘ φ` is `g ∘ τ`, for the chart representative
+  -- `τ` of `φ`, which vanishes to order `e` at `c x` after recentring.
+  set τ : ℂ → ℂ := fun z ↦ c' (φ (c.symm z))
+  have he : analyticOrderAt (fun w ↦ τ w - extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x)) (c x) =
+      localMultiplicity φ x := by
+    simpa [c', τ] using (natCast_localMultiplicity hφ.self_of_nhds.continuousAt hφc).symm
+  have he₀ : localMultiplicity φ x ≠ 0 := ((localMultiplicity_pos_iff hφ).2 hφc).ne'
+  have hcont : Tendsto (fun z ↦ φ (c.symm z)) (𝓝 (c x)) (𝓝 (φ x)) :=
+    hφ.self_of_nhds.continuousAt.tendsto.comp (c.tendsto_symm (mem_chart_source ℂ x))
+  have heq : writtenInExtChartAt 𝓘(ℝ, ℂ) I x (u ∘ φ) =ᶠ[𝓝 (c x)]
+      writtenInExtChartAt 𝓘(ℝ, ℂ) I (φ x) u ∘ τ := by
+    filter_upwards [hcont.eventually (c'.open_source.mem_nhds (mem_chart_source ℂ (φ x)))]
+      with z hz
+    simp [τ, c, c', writtenInExtChartAt, c'.left_inv hz]
+  rw [criticalPointOrder_def, show extChartAt 𝓘(ℝ, ℂ) x x = c x by simp [c],
+    leadingOrder_congr (heq.fderiv.filter_mono nhdsWithin_le_nhds),
+    leadingOrder_fderiv_comp_of_analyticOrderAt (eventually_hasFDerivAt_writtenInExtChartAt
+      ((hu (φ x)).of_le (by simp)) hr hinj hfac) hFc hF₀ he he₀]
+
+/-- **Invariance of the order under reparametrization.** Composing a nonconstant smooth
+pseudoholomorphic curve on a connected Riemann surface with a map of Riemann surfaces that is
+holomorphic near `x` and has local multiplicity one at `x` does not change the order. -/
+theorem criticalPointOrder_comp_of_localMultiplicity_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {φ : S' → S} {x : S'} (hφ : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) φ y)
+    (hφ₁ : localMultiplicity φ x = 1) :
+    criticalPointOrder I (u ∘ φ) x = criticalPointOrder I u (φ x) := by
+  rw [criticalPointOrder_comp hu hJu hne hφ, hφ₁, Nat.sub_self, zero_add, one_mul]
+
+/-- **Naturality of the order under biholomorphisms.** For a biholomorphism `ψ : S' → S`, a point
+`x` has the same order as a critical point of `u ∘ ψ` as `ψ x` has for `u`. -/
+theorem criticalPointOrder_comp_diffeomorph (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (ψ : S' ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ S) (x : S') :
+    criticalPointOrder I (u ∘ ψ) x = criticalPointOrder I u (ψ x) :=
+  criticalPointOrder_comp_of_localMultiplicity_eq_one hu hJu hne
+    (.of_forall fun y ↦ ψ.contMDiff.mdifferentiable (by simp) y)
+    (ψ.localMultiplicity_eq_one (by simp) x)
+
+end Curve
+
+variable (I) in
+/-- The **total order of the critical points** of a curve `u : S → N` on a Riemann surface,
+`Z(du) = Σ_x ord(du; x)`. For a nonconstant smooth pseudoholomorphic curve on a compact connected
+Riemann surface the sum is finite (`TauCeti.finite_support_criticalPointOrder`), and it vanishes
+exactly when the curve is an immersion (`TauCeti.totalCriticalPointOrder_eq_zero_iff`). -/
+def totalCriticalPointOrder (u : S → N) : ℕ :=
+  ∑ᶠ x, criticalPointOrder I u x
+
+variable (I) in
+/-- The total order of the critical points is the sum of the orders of all points. This is the
+unfolding of `TauCeti.totalCriticalPointOrder`. -/
+theorem totalCriticalPointOrder_def (u : S → N) :
+    totalCriticalPointOrder I u = ∑ᶠ x, criticalPointOrder I u x :=
+  (rfl)
+
+section Curve
+
+variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [IsManifold I ∞ N]
+  [PreconnectedSpace S] [CompactSpace S] {J : SmoothAlmostComplexStructure I N} {u : S → N}
+
+/-- The order of each point as a critical point of a nonconstant smooth pseudoholomorphic curve on
+a compact connected Riemann surface is at most the total order of the critical points. -/
+theorem criticalPointOrder_le_totalCriticalPointOrder (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (x : S) : criticalPointOrder I u x ≤ totalCriticalPointOrder I u :=
+  single_le_finsum x (finite_support_criticalPointOrder hu hJu hne) fun _ ↦ Nat.zero_le _
+
+/-- **The total order vanishes exactly for immersions.** A nonconstant smooth pseudoholomorphic
+curve on a compact connected Riemann surface has total critical order `Z(du) = 0` exactly when its
+derivative is injective at every point. -/
+theorem totalCriticalPointOrder_eq_zero_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
+    totalCriticalPointOrder I u = 0 ↔ ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I u x) := by
+  simp_rw [← criticalPointOrder_eq_zero_iff hu hJu hne]
+  refine ⟨fun h x ↦ Nat.eq_zero_of_le_zero
+    (h ▸ criticalPointOrder_le_totalCriticalPointOrder hu hJu hne x), fun h ↦ ?_⟩
+  rw [totalCriticalPointOrder_def, finsum_congr h, finsum_zero]
+
+omit [CompactSpace S] in
+/-- **Naturality of the total order under biholomorphisms.** Reparametrizing a nonconstant smooth
+pseudoholomorphic curve on a connected Riemann surface by a biholomorphism does not change the
+total order of its critical points. -/
+theorem totalCriticalPointOrder_comp_diffeomorph {S' : Type*} [TopologicalSpace S']
+    [ChartedSpace ℂ S'] [IsManifold 𝓘(ℂ) ∞ S'] (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (ψ : S' ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ S) :
+    totalCriticalPointOrder I (u ∘ ψ) = totalCriticalPointOrder I u := by
+  simp only [totalCriticalPointOrder_def, criticalPointOrder_comp_diffeomorph hu hJu hne ψ]
+  exact finsum_comp_equiv ψ.toEquiv
 
 end Curve
 
