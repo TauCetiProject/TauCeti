@@ -23,6 +23,9 @@ use this reward.
 ## Main results
 
 * `TauCeti.lastSuccessReward_of_le`: there is no reward for stopping at or after the horizon.
+* `TauCeti.lastSuccessReward_apply_eq_one_iff`, `TauCeti.lastSuccessReward_apply_eq_zero_iff`:
+  stopping at `i` wins exactly when trial `i < n` is the last success before `n`, and loses
+  otherwise.
 * `TauCeti.measurable_lastSuccessReward`, `TauCeti.aemeasurable_lastSuccessReward`: the reward at
   `i` is (almost everywhere) measurable when the success events of trials `i, …, n - 1` are
   measurable (null-measurable).
@@ -55,6 +58,21 @@ theorem lastSuccessReward_def (n : ℕ) (A : ℕ → Set Ω) (i : ℕ) :
 theorem lastSuccessReward_of_le (h : n ≤ i) : lastSuccessReward n A i = 0 := by
   ext ω
   simp [lastSuccessReward_def, Nat.not_lt.2 h]
+
+/-- Stopping at `i` wins exactly when `i < n`, trial `i` succeeds and every later trial before `n`
+fails. -/
+@[simp]
+theorem lastSuccessReward_apply_eq_one_iff {ω : Ω} :
+    lastSuccessReward n A i ω = 1 ↔ i < n ∧ ω ∈ A i ∧ ∀ j ∈ Finset.Ioo i n, ω ∉ A j := by
+  rw [lastSuccessReward_def, Set.indicator_eq_one_iff_mem, Set.mem_ofPred_eq]
+
+/-- Stopping at `i` loses exactly when `i ≥ n`, trial `i` fails or a later trial before `n`
+succeeds. -/
+@[simp]
+theorem lastSuccessReward_apply_eq_zero_iff {ω : Ω} :
+    lastSuccessReward n A i ω = 0 ↔ i < n → ω ∈ A i → ∃ j ∈ Finset.Ioo i n, ω ∈ A j := by
+  rw [lastSuccessReward_def, Set.indicator_eq_zero_iff_notMem, Set.mem_ofPred_eq]
+  simp [and_assoc]
 
 /-- Before the horizon, the reward is the indicator that trial `i` succeeds and every later trial
 before `n` fails. -/

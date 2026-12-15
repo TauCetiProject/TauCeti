@@ -58,24 +58,27 @@ the Poisson-binomial law with success probabilities given by the coordinate even
 The coordinate spaces, laws, and sets may all vary with the index. -/
 theorem iIndepFun.hasLaw_card_filter_mem
     {ι Ω : Type*} {α : ι → Type*} [Fintype ι] [MeasurableSpace Ω]
-    [∀ i, MeasurableSpace (α i)] {P : Measure Ω} {μ : ∀ i, Measure (α i)}
-    [∀ i, IsProbabilityMeasure (μ i)] {X : ∀ i, Ω → α i}
+    [∀ i, MeasurableSpace (α i)] {P : Measure Ω} {μ : ∀ i, Measure (α i)} {X : ∀ i, Ω → α i}
     (hindep : iIndepFun X P) (hX : ∀ i, HasLaw (X i) (μ i) P)
     {s : ∀ i, Set (α i)} [∀ i, DecidablePred (· ∈ s i)]
     (hs : ∀ i, MeasurableSet (s i)) :
     HasLaw (fun ω ↦ #{i | X i ω ∈ s i})
-      (poissonBinomialMeasure fun i ↦ ⟨(μ i).real (s i), by simp⟩) P := by
+      (poissonBinomialMeasure fun i ↦ ⟨(μ i).real (s i), measureReal_nonneg, by
+        have := hindep.isProbabilityMeasure
+        have := (hX i).isProbabilityMeasure_iff.1 this
+        simp⟩) P := by
   have hmass (i : ι) : P.real (X i ⁻¹' s i) = (μ i).real (s i) := (hX i).measureReal_eq (hs i)
   convert (hindep.iIndepSet_preimage hs).hasLaw_card_filter_mem fun i ↦
     (hX i).aemeasurable.nullMeasurableSet_preimage (hs i) using 3
   · rfl
   · exact Subtype.ext (hmass _).symm
 
+open Classical in
 /-- The number of events of a finite subfamily `s` that occur, when the events indexed by `s`
 are independent and null-measurable, has the Poisson-binomial law of their masses. -/
 theorem iIndepSet.hasLaw_card_filter_finset_mem
-    {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {A : ι → Set Ω}
-    [∀ i, DecidablePred (· ∈ A i)] {s : Finset ι} (hindep : iIndepSet (fun i : s ↦ A i) P)
+    {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {A : ι → Set Ω} {s : Finset ι}
+    (hindep : iIndepSet (fun i : s ↦ A i) P)
     (hA : ∀ i ∈ s, NullMeasurableSet (A i) P) :
     HasLaw (fun ω ↦ #{i ∈ s | ω ∈ A i})
       (poissonBinomialMeasure fun i : s ↦
@@ -84,11 +87,12 @@ theorem iIndepSet.hasLaw_card_filter_finset_mem
   simp only [Finset.univ_eq_attach]
   rw [Finset.filter_attach (fun i ↦ ω ∈ A i), Finset.card_map, Finset.card_attach]
 
+open Classical in
 /-- **The probability of exactly one success.** If the events `A j` of trials `a, …, n - 1` are
 independent and null-measurable, with probabilities `p j`, then `TauCeti.oneSuccessProb p a n` is
 the probability that exactly one of them occurs. -/
 theorem iIndepSet.measureReal_card_filter_eq_one_eq_oneSuccessProb {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {A : ℕ → Set Ω} [∀ j, DecidablePred (· ∈ A j)] {p : ℕ → ℝ} {a n : ℕ}
+    {P : Measure Ω} {A : ℕ → Set Ω} {p : ℕ → ℝ} {a n : ℕ}
     (hindep : iIndepSet (fun j : Finset.Ico a n ↦ A j) P)
     (hA : ∀ j ∈ Finset.Ico a n, NullMeasurableSet (A j) P)
     (hp : ∀ j ∈ Finset.Ico a n, p j = P.real (A j)) :

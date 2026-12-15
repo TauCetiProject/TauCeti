@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.MeasureTheory.Measure.Measurability
 
@@ -258,7 +259,7 @@ success, is `∑ i, p i * ∏ j ≠ i, (1 - p j)`. -/
 theorem poissonBinomialMeasure_real_singleton_one [DecidableEq ι] (p : ι → unitInterval) :
     (poissonBinomialMeasure p).real {1} =
       ∑ i, (p i : ℝ) * ∏ j ∈ Finset.univ.erase i, (1 - (p j : ℝ)) := by
-  rw [poissonBinomialMeasure_real_singleton, Finset.powersetCard_one, Finset.sum_map]
+  rw [poissonBinomialMeasure_real_singleton, Finset.sum_powersetCard_one]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [poissonBinomialWeight_def, NNReal.coe_prod, Finset.compl_singleton]
 
