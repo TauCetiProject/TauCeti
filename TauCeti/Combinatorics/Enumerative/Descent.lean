@@ -6,21 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Order.OrderDual
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
-# Descent sets of words and the comajor index
+# Descent sets of words, the major index and the comajor index
 
 A *descent* of a word `u : Fin n → L` is a position `i`, counted from `0`, at which the next letter
 is smaller, `u (i + 1) < u i`. The descents form the **descent set** `TauCeti.descentSet u`, a
 subset of `{0, …, n - 2}`.
 
-For a set `D` of positions in a word of length `n`, the **comajor index** is
-`comaj(D) = ∑_(i ∈ D) (n - 1 - i)` (`TauCeti.comaj`); the comajor index of a word is that of its
-descent set. With positions counted from `1`, it is the sum of `n - s` over the positions `s`.
+For a set `D` of positions, the **major index** is `maj(D) = ∑_(i ∈ D) (i + 1)` (`TauCeti.maj`),
+and for positions in a word of length `n` the **comajor index** is
+`comaj(D) = ∑_(i ∈ D) (n - 1 - i)` (`TauCeti.comaj`); the major and comajor indices of a word are
+those of its descent set. With positions counted from `1`, they are the sums of `s` and of `n - s`
+over the positions `s`. Reading a word backwards, with the order of the letters reversed, exchanges
+the two (`TauCeti.comaj_descentSet_toDual_comp_rev`).
 
 ## Main definitions
 
 * `TauCeti.descentSet u`: the positions `i` of a word `u : Fin n → L` with `u (i + 1) < u i`.
+* `TauCeti.maj D`: the major index `∑_(i ∈ D) (i + 1)` of a set `D` of positions.
 * `TauCeti.comaj D n`: the comajor index `∑_(i ∈ D) (n - 1 - i)` of a set `D` of positions in a
   word of length `n`.
 
@@ -28,6 +35,9 @@ descent set. With positions counted from `1`, it is the sum of `n - s` over the 
 
 * `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`: membership in the descent set.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
+* `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
+* `TauCeti.comaj_descentSet_toDual_comp_rev`: the comajor index of the word read backwards, with
+  the order of the letters reversed, is the major index of the word.
 
 ## References
 
@@ -65,6 +75,15 @@ theorem mem_descentSet_iff_lt {n : ℕ} {u : Fin n → L} {i j : Fin n} (hij : (
   rw [mem_descentSet]
   exact ⟨fun ⟨_, h⟩ => by rwa [hj, Fin.eta] at h, fun h => ⟨hij ▸ j.isLt, by rwa [hj, Fin.eta]⟩⟩
 
+/-- The **major index** of a set `D` of positions, counted from `0`: `maj(D) = ∑_(i ∈ D) (i + 1)`.
+The major index of a word `u` is `maj (descentSet u)`. -/
+def maj (D : Finset ℕ) : ℕ :=
+  ∑ i ∈ D, (i + 1)
+
+/-- The major index of `D` is `∑_(i ∈ D) (i + 1)`. -/
+theorem maj_def (D : Finset ℕ) : maj D = ∑ i ∈ D, (i + 1) := by
+  rfl
+
 /-- The **comajor index** of a set `D` of positions, counted from `0`, in a word of length `n`:
 `comaj(D) = ∑_(i ∈ D) (n - 1 - i)`. The comajor index of a word `u` is `comaj (descentSet u) n`. -/
 def comaj (D : Finset ℕ) (n : ℕ) : ℕ :=
@@ -73,5 +92,36 @@ def comaj (D : Finset ℕ) (n : ℕ) : ℕ :=
 /-- The comajor index of `D` in a word of length `n` is `∑_(i ∈ D) (n - 1 - i)`. -/
 theorem comaj_def (D : Finset ℕ) (n : ℕ) : comaj D n = ∑ i ∈ D, (n - 1 - i) := by
   rfl
+
+/-- The major and comajor indices of a set `D` of positions in a word of length `n` add up to
+`n |D|`. -/
+theorem maj_add_comaj {D : Finset ℕ} {n : ℕ} (hD : ∀ i ∈ D, i < n) :
+    maj D + comaj D n = n * D.card := by
+  rw [maj_def, comaj_def, ← Finset.sum_add_distrib, mul_comm]
+  exact Finset.sum_const_nat fun i hi => by have := hD i hi; omega
+
+/-- **Reading a word backwards exchanges the major and comajor indices**: the comajor index of the
+word `u (n - 1), …, u 0`, compared in the reversed order of the letters, is the major index of
+`u`. -/
+theorem comaj_descentSet_toDual_comp_rev {n : ℕ} (u : Fin n → L) :
+    comaj (descentSet (OrderDual.toDual ∘ u ∘ Fin.rev)) n = maj (descentSet u) := by
+  -- `i` is a descent of the reversed word exactly when `n - 2 - i` is a descent of `u`
+  have key {i j : ℕ} (hij : i + j + 2 = n) :
+      i ∈ descentSet (OrderDual.toDual ∘ u ∘ Fin.rev) ↔ j ∈ descentSet u := by
+    have hi : Fin.rev (⟨i + 1, by omega⟩ : Fin n) = ⟨j, by omega⟩ :=
+      Fin.ext (by simp only [Fin.val_rev]; omega)
+    have hj : Fin.rev (⟨i, by omega⟩ : Fin n) = ⟨j + 1, by omega⟩ :=
+      Fin.ext (by simp only [Fin.val_rev]; omega)
+    simp only [mem_descentSet, Function.comp_apply, OrderDual.toDual_lt_toDual, hi, hj]
+    exact ⟨fun ⟨_, h⟩ => ⟨by omega, h⟩, fun ⟨_, h⟩ => ⟨by omega, h⟩⟩
+  rw [comaj_def, maj_def]
+  refine Finset.sum_nbij' (n - 2 - ·) (n - 2 - ·)
+    (fun i hi => (key ?_).mp hi) (fun j hj => (key ?_).mpr hj) (fun i hi => ?_) (fun j hj => ?_)
+    fun i hi => ?_
+  · have := lt_of_mem_descentSet hi; omega
+  · have := lt_of_mem_descentSet hj; omega
+  · have := lt_of_mem_descentSet hi; omega
+  · have := lt_of_mem_descentSet hj; omega
+  · have := lt_of_mem_descentSet hi; omega
 
 end TauCeti
