@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import TauCeti.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Analysis.Normed.Operator.Dense
@@ -25,7 +26,8 @@ preserves its finite-exponent `Lᵖ` norm in the limit. The weights may have eit
 
 This norm limit permits transfer of inequalities for adapted trigonometric polynomials
 from one circle to products of circles. Different coordinate frequencies can be separated
-without changing the limiting norms of either side of the inequality.
+without changing the limiting norms of either side of the inequality. The finite Fourier
+synthesis version allows repeated frequencies and arbitrary coefficient index sets.
 
 ## References
 
@@ -150,5 +152,42 @@ theorem tendsto_lpNorm_comp_mul_pow_zsmul {E : Type*} [NormedAddCommGroup E]
   simpa only [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hf,
     lpNorm_eq_integral_norm_rpow_toReal hp0 hp (hm _)] using
       h.rpow_const (p := p.toReal⁻¹) (Or.inr (by positivity))
+
+/-- Finite Fourier synthesis on the separated circle curves converges in norm to synthesis
+on the product torus. The coefficient index need not enumerate distinct frequencies. -/
+theorem tendsto_norm_sum_fourierModeLp_comp_mul_pow_zsmul {ι E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hr : ∀ i, r i ≠ 0) (s : Finset ι) (k : ι → Fin d → ℤ) (c : ι → E)
+    (hp : p ≠ ∞) :
+    Tendsto (fun N : ℕ ↦
+      ‖∑ b ∈ s, fourierModeLp (T := 1) p (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) (c b)‖)
+      atTop (𝓝 (lpNorm (fun x : UnitAddTorus (Fin d) ↦ ∑ b ∈ s, mFourier (k b) x • c b)
+        p volume)) := by
+  let f : C(UnitAddTorus (Fin d), E) :=
+    ⟨fun x ↦ ∑ b ∈ s, mFourier (k b) x • c b, by fun_prop⟩
+  have heq (N : ℕ) :
+      ‖∑ b ∈ s, fourierModeLp (T := 1) p (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) (c b)‖ =
+        lpNorm (fun t : UnitAddCircle ↦ f (fun i ↦ (r i * (N : ℤ) ^ (i : ℕ)) • t))
+          p volume := by
+    rw [TauCeti.UnitAddCircle.volume_eq_haarAddCircle]
+    apply Lp.norm_eq_lpNorm_of_ae_eq
+    filter_upwards [Lp.coeFn_finsetSum s (fun b ↦
+      fourierModeLp (T := 1) p (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) (c b)),
+      s.eventually_all.mpr (fun b _ ↦ coeFn_fourierModeLp (T := 1) (p := p)
+        (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) (c b))] with t ht hm
+    simp only [ht, Finset.sum_apply, f, ContinuousMap.coe_mk]
+    apply Finset.sum_congr rfl
+    intro b hb
+    rw [hm b hb]
+    congr 1
+    -- The restricted torus character has frequency the weighted sum of its coordinates.
+    have h := congrArg Additive.toMul (map_sum (fourierAddChar (T := 1) 1).toAddMonoidHom
+      (fun i ↦ (k b i * (r i * (N : ℤ) ^ (i : ℕ))) • t) Finset.univ)
+    simpa only [AddChar.toAddMonoidHom_apply, toMul_sum, toMul_ofMul,
+      fourierAddChar_apply, AddCircle.fourier_apply, one_smul, Finset.sum_smul,
+      mul_smul, mFourier, ContinuousMap.coe_mk] using h
+  simpa only [f, ContinuousMap.coe_mk] using
+    (tendsto_lpNorm_comp_mul_pow_zsmul r hr f hp).congr'
+      (Filter.Eventually.of_forall fun N ↦ (heq N).symm)
 
 end TauCeti.UnitAddTorus
