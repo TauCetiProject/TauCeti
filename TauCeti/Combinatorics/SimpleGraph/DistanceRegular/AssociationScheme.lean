@@ -36,6 +36,8 @@ distance-regular graphs, and conversely.
   scheme is distance-regular (connectedness follows).
 * `SimpleGraph.isDistanceRegular_iff`: a finite graph is distance-regular exactly when it is
   connected and its distance classes form a scheme.
+* `SimpleGraph.sum_smul_distAdjMatrix_apply`: on a graph of finite diameter, the entry of a
+  combination `∑_j u_j A_j` of the distance matrices at `(x, y)` is `u` at the class of `(x, y)`.
 * `SimpleGraph.IsDistanceRegular.intersectionNumber_distRel_one`: the intersection number
   `p^k_(i,1)` of the scheme is the number of neighbours of `y` at distance `i` from `x`, for
   `x`, `y` at distance `k`; so `c_k = p^k_(k-1,1)` for `1 ≤ k`, `a_k = p^k_(k,1)`, and
@@ -123,6 +125,19 @@ of the distance classes (those beyond the diameter are `0`). -/
 theorem distAdjMatrix_mem_bmAlgebra (hG : G.ediam ≠ ⊤) (i : ℕ) :
     G.distAdjMatrix ℝ i ∈ bmAlgebra G.distRel :=
   (mem_bmAlgebra_distRel_iff hG).2 fun x y x' y' h ↦ by simp [h]
+
+/-- On a graph of finite extended diameter `d`, the entry at `(x, y)` of a combination
+`∑_j u_j A_j` of the distance matrices `A_0, …, A_d` is `u` at the distance class of `(x, y)`. -/
+theorem sum_smul_distAdjMatrix_apply {R : Type*} [NonAssocSemiring R] (hG : G.ediam ≠ ⊤)
+    (u : Fin (G.diam + 1) → R) (x y : V) :
+    (∑ j, u j • G.distAdjMatrix R j) x y = u (G.distRel x y) := by
+  rw [Matrix.sum_apply, Finset.sum_eq_single (G.distRel x y)]
+  · have h : G.dist x y = G.distRel x y := ((distRel_eq_iff hG).1 rfl)
+    simp only [Matrix.smul_apply, distAdjMatrix_apply, h, ↓reduceIte, smul_eq_mul, mul_one]
+  · intro j _ hj
+    have : G.dist x y ≠ j := fun h ↦ hj ((distRel_eq_iff hG).2 h).symm
+    simp [this]
+  · simp
 
 variable [Fintype V]
 
