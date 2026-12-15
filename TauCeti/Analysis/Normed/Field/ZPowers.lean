@@ -44,9 +44,8 @@ is the room needed to move a triple of points of the Tate curve into general pos
 The powers of a unit of norm different from one form a discrete subgroup of the units:
 the open annulus between the norms of the unit and its inverse singles out the identity.
 
-In a proper normed division ring, such as `ℝ`, `ℂ` or `ℚ_[p]`, the units in a closed annulus
-`a ≤ ‖x‖ ≤ b` with `0 < a` form a compact set (`isCompact_setOf_le_norm_val_le`), and the powers
-of a unit `u` form a relatively compact subgroup of the units exactly when `‖u‖ = 1`
+In a proper normed division ring, such as `ℝ`, `ℂ` or `ℚ_[p]`, the powers of a unit `u` form a
+relatively compact subgroup of the units exactly when `‖u‖ = 1`
 (`isCompact_closure_zpowers_iff_norm_eq_one`). Both positive and negative powers matter: the
 positive powers of `p` are bounded in `ℚ_[p]`, while its negative powers are not.
 -/
@@ -173,18 +172,6 @@ theorem unitsQuotientZPowersEquivAnnulus_apply_mk (q : Kˣ) (hq : ‖(q : K)‖ 
     (u : Kˣ) (hu : ‖(q : K)‖ < ‖(u : K)‖ ∧ ‖(u : K)‖ ≤ 1) :
     unitsQuotientZPowersEquivAnnulus q hq (u : Kˣ ⧸ Subgroup.zpowers q) = ⟨u, hu⟩ :=
   (unitsQuotientZPowersEquivAnnulus q hq).apply_symm_apply ⟨u, hu⟩
-
-/-- In a proper normed division ring, the units in a closed annulus `a ≤ ‖x‖ ≤ b` with `0 < a`
-form a compact set: the annulus is compact in `K` and avoids `0`. -/
-theorem isCompact_setOf_le_norm_val_le [ProperSpace K] {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    IsCompact {x : Kˣ | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} := by
-  have h : ((↑) : Kˣ → K) '' {x | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} = {w | a ≤ ‖w‖ ∧ ‖w‖ ≤ b} := by
-    ext w
-    refine ⟨?_, fun hw ↦ ⟨Units.mk0 w (norm_pos_iff.1 (ha.trans_le hw.1)), hw, rfl⟩⟩
-    rintro ⟨x, hx, rfl⟩
-    exact hx
-  rw [Units.isEmbedding_val₀.isCompact_iff, h]
-  simpa only [sub_zero] using isCompact_setOf_le_norm_sub_le (0 : K) a b
 
 /-- In a proper normed division ring the powers of a unit `u` form a relatively compact subgroup
 of the units exactly when `‖u‖ = 1`. -/

@@ -74,7 +74,7 @@ theorem AddChar.map_sum_eq_prod {ι A M : Type*} [AddCommMonoid A] [CommMonoid M
 
 /-- **The geometric-sum identity for character sums.** For an additive character `ψ` of a
 semiring, `(∑_{i < N} ψ(i x)) (ψ(x) - 1) = ψ(N x) - 1`. -/
-theorem AddChar.sum_range_nat_mul_mul_sub_one {R M : Type*} [NonAssocSemiring R] [CommRing M]
+theorem AddChar.sum_range_nat_mul_mul_sub_one {R M : Type*} [NonAssocSemiring R] [Ring M]
     (ψ : AddChar R M) (x : R) (N : ℕ) :
     (∑ i ∈ Finset.range N, ψ ((i : R) * x)) * (ψ x - 1) = ψ ((N : R) * x) - 1 := by
   simp_rw [← nsmul_eq_mul, AddChar.map_nsmul_eq_pow, geom_sum_mul]

@@ -92,7 +92,7 @@ the ball of radius `p^N`. On a function with values killed by `t`, `u(b)` multip
 * `AddChar.eq_zero_of_sum_kirillovTwist_pow_apply_eq_zero`: if `∑ᵢ ε(yᵢ)` is a unit, every power
   of `∑ᵢ ε(yᵢ) e^{t yᵢ}` is injective; `AddChar.sum_kirillovTwist_pow_apply_eq_zero`: if
   `∑ᵢ ε(yᵢ) = 0`, then `(∑ᵢ ε(yᵢ) e^{t yᵢ})^k` kills the vectors killed by `t^k`.
-* `Representation.kirillovAction_sum_inl_pow_apply`: a polynomial `(∑ᵢ u(bᵢ))^k` in the unipotent
+* `Representation.sum_kirillovAction_inl_pow_apply`: a polynomial `(∑ᵢ u(bᵢ))^k` in the unipotent
   elements acts on the value at `x` by `(∑ᵢ τ(bᵢ x))^k`;
   `Representation.kirillovAction_padicPhi_zpow_apply`: `diag(p^m, 1)` acts by `x ↦ φ (p^m x)`.
 * `Representation.eq_zero_of_forall_kirillovAction_inl_eq_self`: no nonzero function is fixed by
@@ -379,7 +379,7 @@ theorem kirillovAction_inl_apply {F : Type*} [CommRing F]
 
 /-- **Polynomials in the unipotent elements act pointwise.** Under the Kirillov action,
 `(∑ᵢ u(bᵢ))^k` acts on the value at `x` by `(∑ᵢ τ(bᵢ x))^k`. -/
-theorem kirillovAction_sum_inl_pow_apply {F ι : Type*} [CommRing F]
+theorem sum_kirillovAction_inl_pow_apply {F ι : Type*} [CommRing F]
     (τ : Representation L (Multiplicative F) X) (s : Finset ι) (b : ι → F) (k : ℕ)
     (φ : Fˣ → X) (x : Fˣ) :
     ((∑ i ∈ s, kirillovAction τ (inl (ofAdd (b i)))) ^ k) φ x =

@@ -9,8 +9,8 @@ public import TauCeti.RepresentationTheory.Mirabolic.FiniteVectors
 public import TauCeti.RepresentationTheory.Mirabolic.Kirillov.Functions
 public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.NumberTheory.Padics.ProperSpace
-import TauCeti.Analysis.Normed.Field.ZPowers
-import TauCeti.NumberTheory.Padics.AddCharSum
+import TauCeti.Topology.MetricSpace.Annulus
+import TauCeti.NumberTheory.Padics.AddChar.Sum
 
 /-!
 # Kirillov functions of infinite slope
@@ -87,7 +87,7 @@ private lemma sum_pow_apply_padicPhi_zpow_apply (n k : ℕ) (m : ℤ) (φ : ℚ_
           (AffineGroup.padicPhi p ^ m) φ) x =
       ((∑ i ∈ range (p ^ n), ε.kirillovTwist t ht (ofAdd ((i : ℚ_[p]) * x))) ^ k)
         (φ (padicPrimeUnit p ^ m * x)) := by
-  rw [kirillovAction_sum_inl_pow_apply, kirillovAction_padicPhi_zpow_apply,
+  rw [sum_kirillovAction_inl_pow_apply, kirillovAction_padicPhi_zpow_apply,
     pow_apply_eq_iterate, pow_apply_eq_iterate]
   -- The restricted operators have the same underlying functions.
   congr 1

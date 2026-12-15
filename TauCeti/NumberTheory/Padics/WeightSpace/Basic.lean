@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.AddChar
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import TauCeti.NumberTheory.Padics.AddChar
+public import TauCeti.NumberTheory.Padics.AddChar.Basic
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 import Mathlib.Analysis.Normed.Algebra.Ultra
