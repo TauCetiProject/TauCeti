@@ -117,33 +117,28 @@ private def lameLogSlope (k : ℝ) (s c d : Bool) (x : ℝ) : ℝ :=
 private def IsLameStieltjesEquilibrium (k : ℝ) (s c d : Bool) {n : ℕ} (ξ : Fin n → ℝ) : Prop :=
   ∀ p, lameLogSlope k s c d (ξ p) + ∑ q ∈ univ.erase p, 1 / (ξ p - ξ q) = 0
 
-/-- The concavity estimate for the one-variable part of `log g`, on `(0, 1)` and on `(1, K)`. -/
+/-- The concavity estimate for the one-variable part of `log g`, for `x` and `y` on the same side
+of the charge at `1`. -/
 private theorem lameLogTerm_sub_le {k : ℝ} (s c d : Bool) {x y : ℝ}
-    (hxy : (0 < x ∧ x < 1 ∧ 0 < y ∧ y < 1 ∧ x < (k ^ 2)⁻¹ ∧ y < (k ^ 2)⁻¹) ∨
-      (1 < x ∧ x < (k ^ 2)⁻¹ ∧ 1 < y ∧ y < (k ^ 2)⁻¹)) :
+    (hx : 0 < x ∧ 0 < |x - 1| ∧ 0 < (k ^ 2)⁻¹ - x) (hy : 0 < y ∧ 0 < |y - 1| ∧ 0 < (k ^ 2)⁻¹ - y)
+    (hside : x < 1 ↔ y < 1) :
     lameLogTerm k s c d y - lameLogTerm k s c d x ≤
       (y - x) * lameLogSlope k s c d x ∧
     (y ≠ x → lameLogTerm k s c d y - lameLogTerm k s c d x <
       (y - x) * lameLogSlope k s c d x) := by
   set K := (k ^ 2)⁻¹
-  have hx0 : 0 < x := by rcases hxy with ⟨h, -⟩ | ⟨h, -⟩ <;> linarith
-  have hy0 : 0 < y := by rcases hxy with ⟨-, -, h, -⟩ | ⟨-, -, h, -⟩ <;> linarith
-  have hxK : 0 < K - x := by rcases hxy with ⟨-, -, -, -, h, -⟩ | ⟨-, h, -⟩ <;> linarith
-  have hyK : 0 < K - y := by rcases hxy with ⟨-, -, -, -, -, h⟩ | ⟨-, -, -, h⟩ <;> linarith
-  have hx1 : 0 < |x - 1| := abs_pos.2 (by rcases hxy with ⟨-, h, -⟩ | ⟨h, -⟩ <;> linarith)
-  have hy1 : 0 < |y - 1| :=
-    abs_pos.2 (by rcases hxy with ⟨-, -, -, h, -⟩ | ⟨-, -, h, -⟩ <;> linarith)
-  -- The quotients `(y' − x')/x'` for the three affine factors.
+  obtain ⟨hx0, hx1, hxK⟩ := hx
+  obtain ⟨hy0, hy1, hyK⟩ := hy
+  -- The quotients `(y' − x')/x'` for the factors `|x − 1|` and `K − x`.
   have e1 : (|y - 1| - |x - 1|) / |x - 1| = (y - x) / (x - 1) := by
-    rcases hxy with h | h
-    · rw [abs_of_neg (by linarith [h.2.2.2.1]), abs_of_neg (by linarith [h.2.1]),
-        show x - 1 = -(-(x - 1)) by ring, div_neg (y - x)]
-      ring
-    · rw [abs_of_pos (by linarith [h.2.2.1]), abs_of_pos (by linarith [h.1])]
-      ring
+    rcases lt_or_ge x 1 with h | h
+    · rw [abs_of_neg (sub_neg.2 (hside.1 h)), abs_of_neg (sub_neg.2 h), neg_sub_neg,
+        sub_sub_sub_cancel_right, ← neg_sub y x, neg_div_neg_eq]
+    · have hy : 1 ≤ y := not_lt.1 fun h' ↦ h.not_gt (hside.2 h')
+      rw [abs_of_nonneg (sub_nonneg.2 hy), abs_of_nonneg (sub_nonneg.2 h),
+        sub_sub_sub_cancel_right]
   have e2 : ((K - y) - (K - x)) / (K - x) = (y - x) / (x - K) := by
-    rw [show x - K = -(K - x) by ring, div_neg]
-    ring
+    rw [sub_sub_sub_cancel_left, ← neg_sub y x, ← neg_sub x K, neg_div_neg_eq]
   have b0 := Real.log_sub_log_le_sub_div hx0 hy0
   have b1 := Real.log_sub_log_le_sub_div hx1 hy1
   have b2 := Real.log_sub_log_le_sub_div hxK hyK
@@ -262,29 +257,25 @@ private theorem lameStieltjesProduct_lt_of_equilibrium {k : ℝ} (s c d : Bool) 
     (heq : IsLameStieltjesEquilibrium k s c d ξ)
     (hne : t ≠ ξ) :
     lameStieltjesProduct k s c d t < lameStieltjesProduct k s c d ξ := by
-  have hside : ∀ p, (0 < ξ p ∧ ξ p < 1 ∧ 0 < t p ∧ t p < 1 ∧ ξ p < (k ^ 2)⁻¹ ∧ t p < (k ^ 2)⁻¹) ∨
-      (1 < ξ p ∧ ξ p < (k ^ 2)⁻¹ ∧ 1 < t p ∧ t p < (k ^ 2)⁻¹) := fun p ↦ by
+  have hside : ∀ p, ξ p < 1 ↔ t p < 1 := fun p ↦ by
     rcases lt_or_ge (p : ℕ) m with h | h
-    · obtain ⟨a, b, c⟩ := (hξ.2 p).1 h
-      obtain ⟨a', b', c'⟩ := (ht.2 p).1 h
-      exact Or.inl ⟨a, b, a', b', c, c'⟩
-    · exact Or.inr ⟨((hξ.2 p).2 h).1, ((hξ.2 p).2 h).2, ((ht.2 p).2 h).1, ((ht.2 p).2 h).2⟩
+    · exact iff_of_true ((hξ.2 p).1 h).2.1 ((ht.2 p).1 h).2.1
+    · exact iff_of_false ((hξ.2 p).2 h).1.not_gt ((ht.2 p).2 h).1.not_gt
   -- The gaps: `log` of each gap is bounded by its tangent at `ξ`.
   have hV : ∑ q, ∑ r ∈ Ioi q, (Real.log (t r - t q) - Real.log (ξ r - ξ q)) ≤
       ∑ q, ∑ r ∈ Ioi q, ((t r - ξ r) - (t q - ξ q)) / (ξ r - ξ q) :=
     sum_le_sum fun q _ ↦ sum_le_sum fun r hr ↦ by
       have := Real.log_sub_log_le_sub_div (sub_pos.2 (hξ.1 (mem_Ioi.1 hr)))
         (sub_pos.2 (ht.1 (mem_Ioi.1 hr)))
-      convert this using 2
-      ring
+      rwa [sub_sub_sub_comm] at this
   -- The tangent terms add up to zero by Stieltjes' equations.
   have hsum : ∑ p, (t p - ξ p) * lameLogSlope k s c d (ξ p) +
       ∑ q, ∑ r ∈ Ioi q, ((t r - ξ r) - (t q - ξ q)) / (ξ r - ξ q) = 0 := by
     rw [sum_sum_Ioi_sub_div_sub (fun p ↦ t p - ξ p) ξ, ← sum_add_distrib]
     exact sum_eq_zero fun p _ ↦ by rw [← mul_add, heq p, mul_zero]
   obtain ⟨p, hp⟩ := Function.ne_iff.1 hne
-  have hT := sum_lt_sum (fun p _ ↦ (lameLogTerm_sub_le (k := k) s c d (hside p)).1)
-    ⟨p, mem_univ _, (lameLogTerm_sub_le (k := k) s c d (hside p)).2 hp⟩
+  have hterm := fun p ↦ lameLogTerm_sub_le s c d (hξ.pos p) (ht.pos p) (hside p)
+  have hT := sum_lt_sum (fun p _ ↦ (hterm p).1) ⟨p, mem_univ _, (hterm p).2 hp⟩
   obtain ⟨htpos, htlog⟩ := ht.log_lameStieltjesProduct s c d
   obtain ⟨hξpos, hξlog⟩ := hξ.log_lameStieltjesProduct s c d
   rw [← Real.log_lt_log_iff htpos hξpos, ← sub_neg, htlog, hξlog]
