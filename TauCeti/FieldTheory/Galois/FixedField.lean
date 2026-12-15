@@ -651,9 +651,10 @@ theorem restrictScalars_fixedField {L : Type*} [Field L] [Algebra K L] [Algebra 
   constructor
   · intro h σ hσ
     obtain ⟨τ, hτ, rfl⟩ := hσ
-    simpa using h τ hτ
+    simpa only [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply] using h τ hτ
   · intro h τ hτ
-    exact h _ ⟨τ, hτ, rfl⟩
+    simpa only [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply] using
+      h (τ.restrictScalarsHom K) ⟨τ, hτ, rfl⟩
 
 /-- By Artin's theorem, `M` has degree `orderOf σ` over the field fixed by an automorphism `σ`.
 When `σ` has infinite order both sides are `0`. -/

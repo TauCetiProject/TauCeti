@@ -498,84 +498,48 @@ theorem mem_padicIntLevel_galEquiv_restrictScalars [FiniteDimensional K M]
     (σ : Gal(L/M)) :
     E.galEquiv (σ.restrictScalars K) ∈ padicIntLevel p (E.towerIndex M) := by
   rw [mem_padicIntLevel_iff, ← E.mem_layerSubgroup_iff (n := E.towerIndex M)]
-  have hmem : σ.restrictScalars K ∈ embeddingSubgroup K M L :=
-    mem_embeddingSubgroup_iff.mpr fun x ↦ σ.commutes x
-  rwa [E.embeddingSubgroup_eq_layerSubgroup M] at hmem
+  have hmem : σ.restrictScalarsHom K ∈
+      (AlgEquiv.restrictScalarsHom K : Gal(L/M) →* Gal(L/K)).range := ⟨σ, rfl⟩
+  rwa [range_restrictScalarsHom_eq_embeddingSubgroup, E.embeddingSubgroup_eq_layerSubgroup M,
+    AlgEquiv.restrictScalarsHom_apply] at hmem
 
-/-- The coordinate of an automorphism of `L / M` as an element of the level
-`p ^ towerIndex ℤ_p`: the coordinate of its restriction to `L / K`. -/
-private noncomputable def towerTopGalFun [FiniteDimensional K M] (σ : Gal(L/M)) :
-    padicIntLevel p (E.towerIndex M) :=
-  ⟨E.galEquiv (σ.restrictScalars K), E.mem_padicIntLevel_galEquiv_restrictScalars M σ⟩
-
-private theorem continuous_towerTopGalFun [FiniteDimensional K M] :
-    Continuous (E.towerTopGalFun M) :=
-  Continuous.subtype_mk
-    (E.galEquiv.continuous.comp (AlgEquiv.continuous_restrictScalarsHom K M L))
-    (E.mem_padicIntLevel_galEquiv_restrictScalars M)
+/-- The coordinate of an automorphism of `L / M` in the level `p ^ towerIndex ℤ_p`. -/
+private noncomputable def towerTopLevelHom [FiniteDimensional K M] :
+    Gal(L/M) →* padicIntLevel p (E.towerIndex M) :=
+  (E.galEquiv.toMonoidHom.comp (AlgEquiv.restrictScalarsHom K)).codRestrict
+    (padicIntLevel p (E.towerIndex M)) (fun σ ↦ by
+      rw [MonoidHom.comp_apply, AlgEquiv.restrictScalarsHom_apply]
+      exact E.mem_padicIntLevel_galEquiv_restrictScalars M σ)
 
 /-- **The coordinate of an automorphism of `L / M`.** It is obtained by dividing the coordinate of
 the restriction of the automorphism to `L / K` by `p ^ towerIndex`: an element of
 `Gal(L/M)` has `p ^ n`-th multiple of its new coordinate equal to its old one, where
 `p ^ n = [M : K]`. -/
-noncomputable def towerTopGalHom [FiniteDimensional K M] :
+private noncomputable def towerTopGalHom [FiniteDimensional K M] :
     Gal(L/M) →* Multiplicative ℤ_[p] :=
-  (padicIntLevelEquiv p (E.towerIndex M)).symm.toMonoidHom.comp
-    ((E.galEquiv.toMonoidHom.comp (AlgEquiv.restrictScalarsHom K)).codRestrict
-      (padicIntLevel p (E.towerIndex M))
-      (E.mem_padicIntLevel_galEquiv_restrictScalars M))
+  (padicIntLevelEquiv p (E.towerIndex M)).symm.toMonoidHom.comp (E.towerTopLevelHom M)
 
-private theorem towerTopGalHom_apply [FiniteDimensional K M] (σ : Gal(L/M)) :
-    E.towerTopGalHom M σ =
-      (padicIntLevelEquiv p (E.towerIndex M)).symm (E.towerTopGalFun M σ) :=
-  (rfl)
-
-theorem continuous_towerTopGalHom [FiniteDimensional K M] :
+private theorem continuous_towerTopGalHom [FiniteDimensional K M] :
     Continuous (E.towerTopGalHom M) := by
-  rw [funext fun σ ↦ E.towerTopGalHom_apply M σ]
-  exact (padicIntLevelEquiv p (E.towerIndex M)).symm.continuous.comp (E.continuous_towerTopGalFun M)
+  have hlevel : Continuous (E.towerTopLevelHom M) :=
+    (E.galEquiv.continuous.comp (AlgEquiv.continuous_restrictScalarsHom K M L)).subtype_mk _
+  exact (padicIntLevelEquiv p (E.towerIndex M)).symm.continuous.comp hlevel
 
-/-- **The coordinate inclusion diagram.** Multiplying the new coordinate of an automorphism of
-`L / M` by `p ^ n`, where `p ^ n = [M : K]`, gives the old coordinate of its restriction to
-`L / K`. -/
-theorem toAdd_towerTopGalHom [FiniteDimensional K M] (σ : Gal(L/M)) :
-    (E.towerTopGalHom M σ).toAdd * (p : ℤ_[p]) ^ E.towerIndex M =
-      (E.galEquiv (σ.restrictScalars K)).toAdd := by
-  rw [towerTopGalHom_apply]
-  exact toAdd_symm_padicIntLevelEquiv p (E.towerIndex M) (E.towerTopGalFun M σ)
-
-theorem injective_towerTopGalHom [FiniteDimensional K M] :
+private theorem injective_towerTopGalHom [FiniteDimensional K M] :
     Function.Injective (E.towerTopGalHom M) := by
-  intro σ τ h
-  rw [towerTopGalHom_apply, towerTopGalHom_apply] at h
-  have h' : E.towerTopGalFun M σ = E.towerTopGalFun M τ :=
-    (padicIntLevelEquiv p (E.towerIndex M)).symm.injective h
-  exact AlgEquiv.restrictScalarsHom_injective K
-    (E.galEquiv.injective (Subtype.ext_iff.mp h'))
+  refine (padicIntLevelEquiv p (E.towerIndex M)).symm.injective.comp ?_
+  rw [towerTopLevelHom, MonoidHom.injective_codRestrict]
+  exact E.galEquiv.injective.comp (AlgEquiv.restrictScalarsHom_injective K)
 
-theorem surjective_towerTopGalHom [FiniteDimensional K M] :
+private theorem surjective_towerTopGalHom [FiniteDimensional K M] :
     Function.Surjective (E.towerTopGalHom M) := by
-  intro z
-  let τ : Gal(L/K) :=
-    E.galEquiv.symm (Multiplicative.ofAdd ((p : ℤ_[p]) ^ E.towerIndex M * z.toAdd))
-  have hτ : τ ∈ E.layerSubgroup (E.towerIndex M) := by
-    rw [E.mem_layerSubgroup_iff]
-    exact ⟨z.toAdd, by simp [τ]⟩
-  have hτ' : τ ∈ (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range := by
-    rw [range_restrictScalarsHom_eq_embeddingSubgroup, E.embeddingSubgroup_eq_layerSubgroup M]
-    exact hτ
-  obtain ⟨σ, hσ⟩ := hτ'
-  have hσ' : σ.restrictScalars K = τ := hσ
-  refine ⟨σ, ?_⟩
-  apply Multiplicative.toAdd.injective
-  have h := E.toAdd_towerTopGalHom M σ
-  rw [hσ'] at h
-  have hz : (E.galEquiv τ).toAdd = (p : ℤ_[p]) ^ E.towerIndex M * z.toAdd := by
-    simp [τ]
-  rw [hz] at h
-  refine mul_right_cancel₀ (pow_ne_zero (E.towerIndex M) (Nat.cast_ne_zero.mpr
-    (Fact.out : p.Prime).ne_zero)) ?_
-  rw [h, mul_comm]
+  refine (padicIntLevelEquiv p (E.towerIndex M)).symm.surjective.comp ?_
+  unfold towerTopLevelHom
+  refine (Set.surjective_codRestrict _).mpr ?_
+  rw [← MonoidHom.coe_range, MonoidHom.range_comp, range_restrictScalarsHom_eq_embeddingSubgroup,
+    E.embeddingSubgroup_eq_layerSubgroup M, E.layerSubgroup_toSubgroup,
+    Subgroup.map_comap_eq_self_of_surjective E.galEquiv.surjective]
+  rfl
 
 /-- **The tower over a finite intermediate field.** For a scalar tower `K → M → L` with `M`
 finite over `K` inside a `ℤ_p`-extension `L / K`, the extension `L / M` is again a
@@ -591,8 +555,7 @@ noncomputable def towerTopOfFinite [FiniteDimensional K M] : ZpExtension p M L w
       (E.continuous_towerTopGalHom M)
       ⟨E.injective_towerTopGalHom M, E.surjective_towerTopGalHom M⟩
 
-@[simp]
-theorem galEquiv_towerTopOfFinite_apply [FiniteDimensional K M] (σ : Gal(L/M)) :
+private theorem galEquiv_towerTopOfFinite_apply [FiniteDimensional K M] (σ : Gal(L/M)) :
     (E.towerTopOfFinite M).galEquiv σ = E.towerTopGalHom M σ := by
   have := E.isGalois
   have : IsGalois M L := IsGalois.tower_top_of_isGalois K M L
@@ -601,12 +564,17 @@ theorem galEquiv_towerTopOfFinite_apply [FiniteDimensional K M] (σ : Gal(L/M)) 
     (E.continuous_towerTopGalHom M)
     ⟨E.injective_towerTopGalHom M, E.surjective_towerTopGalHom M⟩) σ
 
-/-- **The coordinate inclusion diagram for the tower over a finite intermediate field.** -/
+/-- **The coordinate inclusion diagram.** Multiplying the new coordinate of an automorphism of
+`L / M` by `p ^ n`, where `p ^ n = [M : K]`, gives the old coordinate of its restriction to
+`L / K`. -/
 theorem toAdd_galEquiv_towerTopOfFinite [FiniteDimensional K M] (σ : Gal(L/M)) :
     ((E.towerTopOfFinite M).galEquiv σ).toAdd * (p : ℤ_[p]) ^ E.towerIndex M =
       (E.galEquiv (σ.restrictScalars K)).toAdd := by
-  rw [galEquiv_towerTopOfFinite_apply]
-  exact E.toAdd_towerTopGalHom M σ
+  rw [galEquiv_towerTopOfFinite_apply, towerTopGalHom, MonoidHom.comp_apply]
+  refine (toAdd_symm_padicIntLevelEquiv p (E.towerIndex M) (E.towerTopLevelHom M σ)).trans ?_
+  simp only [towerTopLevelHom, MonoidHom.codRestrict_apply, MonoidHom.comp_apply,
+    AlgEquiv.restrictScalarsHom_apply]
+  rfl
 
 /-- The inverse coordinate diagram: an automorphism of the tower over `M` with coordinate `z`
 restricts to an automorphism of `L / K` whose coordinate is `p ^ n * z`. -/
@@ -625,40 +593,22 @@ theorem map_restrictScalarsHom_layerSubgroup_towerTopOfFinite [FiniteDimensional
     Subgroup.map (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[M] L) →* (L ≃ₐ[K] L))
         ((E.towerTopOfFinite M).layerSubgroup m).toSubgroup =
       (E.layerSubgroup (E.towerIndex M + m)).toSubgroup := by
-  ext τ
-  simp only [Subgroup.mem_map]
-  constructor
-  · rintro ⟨σ, hσ, rfl⟩
-    obtain ⟨w, hw⟩ := (E.towerTopOfFinite M).mem_layerSubgroup_iff.mp hσ
-    have hdiv : (p : ℤ_[p]) ^ (E.towerIndex M + m) ∣
-        (E.galEquiv ((AlgEquiv.restrictScalarsHom K) σ)).toAdd := by
-      refine ⟨w, ?_⟩
-      simp only [AlgEquiv.restrictScalarsHom_apply]
-      rw [← E.toAdd_galEquiv_towerTopOfFinite M σ, hw, pow_add]
-      ring
-    exact E.mem_layerSubgroup_iff.mpr hdiv
-  · intro hτ
-    have hτ'' : τ ∈ E.layerSubgroup (E.towerIndex M + m) := hτ
-    have hτ' : τ ∈ E.layerSubgroup (E.towerIndex M) := by
-      rw [E.mem_layerSubgroup_iff] at hτ'' ⊢
-      exact dvd_trans (pow_dvd_pow _ (Nat.le_add_right _ _)) hτ''
-    have hmem : τ ∈ embeddingSubgroup K M L := by
-      rw [E.embeddingSubgroup_eq_layerSubgroup M]
-      exact hτ'
-    have hrange : τ ∈ (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range := by
-      rwa [range_restrictScalarsHom_eq_embeddingSubgroup]
-    obtain ⟨σ, hσ⟩ := hrange
-    refine ⟨σ, ?_, hσ⟩
-    have hz : (p : ℤ_[p]) ^ m ∣ ((E.towerTopOfFinite M).galEquiv σ).toAdd := by
-      have hp : (p : ℤ_[p]) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-      have h := E.mem_layerSubgroup_iff.mp hτ''
-      rw [← hσ] at h
-      refine (mul_dvd_mul_iff_right (a := (p : ℤ_[p]) ^ m) (c := (p : ℤ_[p]) ^ E.towerIndex M)
-        (pow_ne_zero _ hp)).mp ?_
-      rw [E.toAdd_galEquiv_towerTopOfFinite M σ, ← pow_add, Nat.add_comm]
-      exact h
-    exact (E.towerTopOfFinite M).mem_layerSubgroup_iff.mpr hz
+  have hcomap : ((E.towerTopOfFinite M).layerSubgroup m).toSubgroup =
+      (E.layerSubgroup (E.towerIndex M + m)).toSubgroup.comap
+        (AlgEquiv.restrictScalarsHom K) := by
+    refine SetLike.ext fun σ ↦ ?_
+    rw [Subgroup.mem_comap, AlgEquiv.restrictScalarsHom_apply]
+    refine ((E.towerTopOfFinite M).mem_layerSubgroup_iff (n := m) (σ := σ)).trans
+      (Iff.trans ?_ (E.mem_layerSubgroup_iff (n := E.towerIndex M + m)
+        (σ := σ.restrictScalars K)).symm)
+    have hp : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+    rw [← E.toAdd_galEquiv_towerTopOfFinite M σ, Nat.add_comm, pow_add,
+      mul_dvd_mul_iff_right (pow_ne_zero _ hp)]
+  rw [hcomap]
+  apply Subgroup.map_comap_eq_self
+  rw [range_restrictScalarsHom_eq_embeddingSubgroup, E.embeddingSubgroup_eq_layerSubgroup M,
+    OpenNormalSubgroup.toSubgroup_le]
+  exact E.layerSubgroup_antitone (Nat.le_add_right _ _)
 
 /-- **The layers of the tower over a finite intermediate field are shifted layers of the original
 tower.** The `m`-th layer of the tower over `M`, viewed over `K`, is the `(n + m)`-th layer of the
