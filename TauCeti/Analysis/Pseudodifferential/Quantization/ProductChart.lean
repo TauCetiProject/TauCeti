@@ -29,8 +29,8 @@ is a symbol on `ℝᴺ`.
 * **The chart decomposition is exact.** Let `θ'` be a second cutoff in the second factor, equal to
   `1` on the support of `θ`, and `ρ(z) = ψ(x) θ'(y)` the input cutoff in both variables. Then
   `Op(a ∘ (P₁ × P₁)) (ρ u) (z) = θ'(y) Op(a) (ψ v(·, y)) (x)`
-  (`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_smulLeftCLM_mul`), so the
-  amplified operator is `(φ ⊗ θ) Op(a ∘ (P₁ × P₁)) ρ` exactly: since `θ θ' = θ`, the
+  (`Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv_smulLeftCLM_mul`),
+  so the amplified operator is `(φ ⊗ θ) Op(a ∘ (P₁ × P₁)) ρ` exactly: since `θ θ' = θ`, the
   complementary cutoff `1 - ρ` does not contribute.
 * **The cut-off lift is `O(ε ^ m)` close.** Hence the error of replacing the amplified operator by
   `(φ ⊗ θ) Op(c a) ρ`, where `c a` is the cut-off lift, is
@@ -44,7 +44,7 @@ is a symbol on `ℝᴺ`.
   For operators of order `m = 1` and `s = 1` this is the bound `C ε` from `H¹` to `L²`.
 
 The same holds for chart operators of the second factor, amplified to `1 ⊗ Q`
-(`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_sndL_comp_smulLeftCLM_mul`,
+(`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv_smulLeftCLM_mul`,
 `TauCeti.Symbol.exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift_sndL_le`).
 These are the chart-by-chart comparisons of the external product of two elliptic operators with
 classical operators on the product, each of whose entries is a lift `P ⊗ 1` or `1 ⊗ Q`.
@@ -98,7 +98,8 @@ private theorem contDiff_and_hasCompactSupport_mul {g : CoordinateSpace n → �
 `Op(a ∘ (P₁ × P₁)) (ρ u) (z) = θ'(y) Op(a) (ψ v(·, y)) (x)`, with `v = u ∘ e⁻¹`.
 
 So the quantization of the uncut lift, after the input cutoff `ρ`, is `Op(a) ψ ⊗ θ'`. -/
-theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_smulLeftCLM_mul (a : Symbol n V W m)
+theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv_smulLeftCLM_mul
+    (a : Symbol n V W m)
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
     {θ' : CoordinateSpace n' → ℝ} (hθ' : ContDiff ℝ ∞ θ') (hθ'c : HasCompactSupport θ')
     (u : 𝓢(CoordinateSpace N, V)) (z : CoordinateSpace N) :
@@ -181,7 +182,8 @@ theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift
           (e z).fst =
         (φ (e z).fst * θ (e z).snd) • quantizeSchwartzValue (a.coefficient ∘ P₁.prodMap P₁)
           (SchwartzMap.smulLeftCLM V (fun z ↦ ψ (e z).fst * θ' (e z).snd) u) z := by
-    rw [quantizeSchwartzValue_comp_prodMap_fstL_comp_smulLeftCLM_mul e a hψ hψc hθ' hθ'c,
+    rw [quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv_smulLeftCLM_mul e a hψ hψc
+        hθ' hθ'c,
       Complex.coe_smul, smul_smul]
     by_cases h : θ (e z).snd = 0
     · simp [h]
@@ -199,7 +201,8 @@ theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift
 `Op(b ∘ (P₂ × P₂)) (ρ u) (z) = θ'(x) Op(b) (ψ v(x, ·)) (y)`, with `v = u ∘ e⁻¹`.
 
 So the quantization of the uncut lift, after the input cutoff `ρ`, is `θ' ⊗ Op(b) ψ`. -/
-theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_smulLeftCLM_mul (b : Symbol n' V W m)
+theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv_smulLeftCLM_mul
+    (b : Symbol n' V W m)
     {θ' : CoordinateSpace n → ℝ} (hθ' : ContDiff ℝ ∞ θ') (hθ'c : HasCompactSupport θ')
     {ψ : CoordinateSpace n' → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
     (u : 𝓢(CoordinateSpace N, V)) (z : CoordinateSpace N) :
@@ -281,7 +284,8 @@ theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift
           (e z).snd =
         (θ (e z).fst * φ (e z).snd) • quantizeSchwartzValue (b.coefficient ∘ P₂.prodMap P₂)
           (SchwartzMap.smulLeftCLM V (fun z ↦ θ' (e z).fst * ψ (e z).snd) u) z := by
-    rw [quantizeSchwartzValue_comp_prodMap_sndL_comp_smulLeftCLM_mul e b hθ' hθ'c hψ hψc,
+    rw [quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv_smulLeftCLM_mul e b hθ'
+        hθ'c hψ hψc,
       Complex.coe_smul, smul_smul]
     by_cases h : θ (e z).fst = 0
     · simp [h]
