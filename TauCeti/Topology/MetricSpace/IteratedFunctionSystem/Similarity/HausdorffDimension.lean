@@ -93,12 +93,9 @@ sequences beginning with a word `w` have mass `F.wordRatio w ^ s`. -/
 private theorem infinitePi_wordCylinder_eq_wordRatio_rpow (hP : ∀ i, P {i} = (F.ratio i ^ s : ℝ≥0))
     (w : List ι) :
     Measure.infinitePi (fun _ : ℕ ↦ P) (PiNat.wordCylinder w) = (F.wordRatio w ^ s : ℝ≥0) := by
-  rw [infinitePi_wordCylinder]
-  induction w with
-  | nil => simp
-  | cons i w ih =>
-    rw [List.map_cons, List.prod_cons, ih]
-    simp [hP, wordRatio_cons, NNReal.mul_rpow]
+  simp only [infinitePi_wordCylinder, hP, F.wordRatio_rpow w s]
+  exact (congrArg List.prod (List.map_map ..)).symm.trans
+    (map_list_prod ENNReal.ofNNRealHom _).symm
 
 /-- Let `π` be a coding map and `P` the probability measure on `ι` giving each `i` mass
 `F.ratio i ^ s`. If at most `C` stopping words at each scale `ρ` send a point of the attractor
