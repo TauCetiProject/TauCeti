@@ -131,8 +131,8 @@ theorem lengthEulerChar_eq_of_surjective {S : Type u} [CommRing S] [Algebra R S]
 of its module of global sections, since its higher cohomology vanishes. -/
 theorem lengthEulerChar_eq_length_of_isAffine [IsAffine X] (M : X.Modules) [M.IsQuasicoherent] :
     lengthEulerChar R M = (Module.length R Γ(M, ⊤)).toNat := by
-  rw [lengthEulerChar_eq_sum_range R M (n := 1) fun i hi ↦ ?_, Finset.sum_range_one, pow_zero,
-    one_mul, (cohomologyZeroBaseLinearEquiv R X M).length_eq]
+  rw [lengthEulerChar_eq_sum_range R M (n := 1) fun i hi ↦ ?_]
+  · simp [(cohomologyZeroBaseLinearEquiv R X M).length_eq]
   obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
   infer_instance
 
@@ -140,10 +140,8 @@ theorem lengthEulerChar_eq_length_of_isAffine [IsAffine X] (M : X.Modules) [M.Is
 length of `B` over `R`. -/
 theorem lengthEulerChar_trivial_spec (B : CommRingCat.{u}) [Algebra R B] :
     lengthEulerChar R (InvertibleSheaf.trivial (Spec B)).obj = (Module.length R B).toNat := by
-  rw [lengthEulerChar_eq_sum_range R _ (n := 1) fun i hi ↦ ?_, Finset.sum_range_one, pow_zero,
-    one_mul, (cohomologyZeroTrivialSpecLinearEquiv R B).length_eq]
-  obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-  infer_instance
+  rw [lengthEulerChar_eq_length_of_isAffine, ← (cohomologyZeroBaseLinearEquiv R _ _).length_eq,
+    (cohomologyZeroTrivialSpecLinearEquiv R B).length_eq]
 
 /-- Over a discrete valuation ring `A` with maximal ideal `𝔪`, the structure sheaf of
 `Spec (A ⧸ 𝔪 ^ n)` has length Euler characteristic `n`. -/
@@ -161,93 +159,7 @@ section ShortExact
 
 variable {S : ShortComplex X.Modules} (hS : S.ShortExact)
 
-/-- The alternating sum of the lengths of `Hⁱ(X, M)` over `i < n`. -/
-private def lengthSumBelow (M : X.Modules) (n : ℕ) : ℤ :=
-  ∑ i ∈ Finset.range n, (-1) ^ i * ((Module.length R (Cohomology M i)).toNat : ℤ)
-
 include hS
-
-/-- `Hⁱ(X, M₃)` lies between `Hⁱ(X, M₂)` and `Hⁱ⁺¹(X, M₁)` in the long exact sequence, so it has
-finite length when they do. -/
-private lemma isFiniteLength_X₃ (i : ℕ) (h₂ : IsFiniteLength R (Cohomology S.X₂ i))
-    (h₁ : IsFiniteLength R (Cohomology S.X₁ (i + 1))) :
-    IsFiniteLength R (Cohomology S.X₃ i) := by
-  rw [← Module.length_ne_top_iff] at h₁ h₂ ⊢
-  exact ne_top_of_le_ne_top (WithTop.add_ne_top.2 ⟨h₂, h₁⟩)
-    (length_le_add_of_exact (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS i))
-
-/-- In degree zero, `H⁰(X, M₁) → H⁰(X, M₂)` is injective, so its image has the length of
-`H⁰(X, M₁)`. -/
-private lemma length_X₁_zero :
-    ((Module.length R (Cohomology S.X₁ 0)).toNat : ℤ) =
-      (Module.length R (LinearMap.range (cohomologyMapBaseLinear R X S.f 0))).toNat := by
-  have := hS.mono_f
-  have hinj : Function.Injective (cohomologyMapBaseLinear R X S.f 0) := by
-    rw [coe_cohomologyMapBaseLinear]
-    exact cohomologyMap_injective S.f
-  rw [(LinearEquiv.ofInjective _ hinj).length_eq]
-
-/-- The kernel of `Hⁱ⁺¹(X, M₁) → Hⁱ⁺¹(X, M₂)` is the image of the connecting map out of
-`Hⁱ(X, M₃)`. -/
-private lemma length_X₁_succ (i : ℕ) (h : IsFiniteLength R (Cohomology S.X₁ (i + 1))) :
-    ((Module.length R (Cohomology S.X₁ (i + 1))).toNat : ℤ) =
-      (Module.length R (LinearMap.range (cohomologyMapBaseLinear R X S.f (i + 1)))).toNat +
-        (Module.length R (LinearMap.range (cohomologyδBaseLinear R X hS i (i + 1) rfl))).toNat := by
-  have hex : Function.Exact (cohomologyδBaseLinear R X hS i (i + 1) rfl)
-      (cohomologyMapBaseLinear R X S.f (i + 1)) := by
-    simpa only [coe_cohomologyδBaseLinear, coe_cohomologyMapBaseLinear] using
-      exact_cohomologyδ_cohomologyMap hS i (i + 1) rfl
-  rw [LinearMap.length_toNat_eq_length_ker_toNat_add_length_range_toNat
-    (cohomologyMapBaseLinear R X S.f (i + 1)) (Module.length_ne_top_iff.mpr h),
-    hex.linearMap_ker_eq]
-  push_cast
-  ring
-
-/-- The kernel of `Hⁱ(X, M₂) → Hⁱ(X, M₃)` is the image of `Hⁱ(X, M₁) → Hⁱ(X, M₂)`. -/
-private lemma length_X₂ (i : ℕ) (h : IsFiniteLength R (Cohomology S.X₂ i)) :
-    ((Module.length R (Cohomology S.X₂ i)).toNat : ℤ) =
-      (Module.length R (LinearMap.range (cohomologyMapBaseLinear R X S.g i))).toNat +
-        (Module.length R (LinearMap.range (cohomologyMapBaseLinear R X S.f i))).toNat := by
-  have hex : Function.Exact (cohomologyMapBaseLinear R X S.f i)
-      (cohomologyMapBaseLinear R X S.g i) := by
-    simpa only [coe_cohomologyMapBaseLinear] using exact_cohomologyMap_cohomologyMap hS i
-  rw [(cohomologyMapBaseLinear R X S.g i).length_toNat_eq_length_ker_toNat_add_length_range_toNat
-    (Module.length_ne_top_iff.mpr h), hex.linearMap_ker_eq]
-  push_cast
-  ring
-
-/-- The kernel of the connecting map out of `Hⁱ(X, M₃)` is the image of `Hⁱ(X, M₂) → Hⁱ(X, M₃)`. -/
-private lemma length_X₃ (i : ℕ) (h : IsFiniteLength R (Cohomology S.X₃ i)) :
-    ((Module.length R (Cohomology S.X₃ i)).toNat : ℤ) =
-      (Module.length R (LinearMap.range (cohomologyδBaseLinear R X hS i (i + 1) rfl))).toNat +
-        (Module.length R (LinearMap.range (cohomologyMapBaseLinear R X S.g i))).toNat := by
-  rw [LinearMap.length_toNat_eq_length_ker_toNat_add_length_range_toNat
-    (cohomologyδBaseLinear R X hS i (i + 1) rfl) (Module.length_ne_top_iff.mpr h),
-    (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS i).linearMap_ker_eq]
-  push_cast
-  ring
-
-/-- The defect of additivity of the truncated alternating sums of lengths on a short exact
-sequence is, up to sign, the length of the image of the connecting map that the truncation cuts
-off. -/
-private lemma lengthSumBelow_sub_sub (n : ℕ) (h₁ : ∀ i, IsFiniteLength R (Cohomology S.X₁ i))
-    (h₂ : ∀ i, IsFiniteLength R (Cohomology S.X₂ i))
-    (h₃ : ∀ i, IsFiniteLength R (Cohomology S.X₃ i)) :
-    lengthSumBelow R S.X₂ (n + 1) - lengthSumBelow R S.X₁ (n + 1) -
-        lengthSumBelow R S.X₃ (n + 1) =
-      (-1) ^ (n + 1) *
-        ((Module.length R (LinearMap.range (cohomologyδBaseLinear R X hS n (n + 1) rfl))).toNat :
-          ℤ) := by
-  induction n with
-  | zero =>
-    simp only [lengthSumBelow, zero_add, Finset.sum_range_one, pow_zero, one_mul]
-    rw [length_X₁_zero R hS, length_X₂ R hS 0 (h₂ 0), length_X₃ R hS 0 (h₃ 0)]
-    ring
-  | succ n ih =>
-    simp only [lengthSumBelow, Finset.sum_range_succ _ (n + 1)] at ih ⊢
-    rw [length_X₁_succ R hS n (h₁ (n + 1)), length_X₂ R hS (n + 1) (h₂ (n + 1)),
-      length_X₃ R hS (n + 1) (h₃ (n + 1))]
-    linear_combination ih
 
 /-- **Additivity of the length Euler characteristic.** Let `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` be a short
 exact sequence of sheaves of modules on a scheme over `R`, such that the cohomology of `M₁` and of
@@ -260,20 +172,22 @@ theorem lengthEulerChar_eq_add (h₁ : ∀ i, IsFiniteLength R (Cohomology S.X�
     (hv₂ : ∀ i, n ≤ i → Subsingleton (Cohomology S.X₂ i)) :
     lengthEulerChar R S.X₂ = lengthEulerChar R S.X₁ + lengthEulerChar R S.X₃ := by
   have h₃ : ∀ i, IsFiniteLength R (Cohomology S.X₃ i) := fun i ↦
-    isFiniteLength_X₃ R hS i (h₂ i) (h₁ (i + 1))
+    isFiniteLength_cohomology_X₃ R hS i (i + 1) rfl (h₂ i) (h₁ (i + 1))
   have hv₃ : ∀ i, n ≤ i → Subsingleton (Cohomology S.X₃ i) := fun i hi ↦
     subsingleton_cohomology_X₃ hS i (i + 1) rfl (hv₂ i hi) (hv₁ (i + 1) (by omega))
   -- The connecting map that the truncation at `n + 1` cuts off starts at `Hⁿ(X, M₃) = 0`.
   have hδ : cohomologyδBaseLinear R X hS n (n + 1) rfl = 0 := by
     have := hv₃ n le_rfl
-    exact LinearMap.ext fun x ↦ by rw [Subsingleton.elim x 0, map_zero, LinearMap.zero_apply]
-  have h := lengthSumBelow_sub_sub R hS n h₁ h₂ h₃
-  rw [hδ, LinearMap.range_zero, Module.length_bot, ENat.toNat_zero, Nat.cast_zero,
-    mul_zero] at h
+    ext x
+    simp [Subsingleton.elim x 0]
+  have h := sum_range_length_cohomology_sub_sub R hS n (fun i _ _ ↦ h₁ i) (fun i _ ↦ h₂ i) (h₃ n)
+  -- `simp` alone cannot remove the defect term: it would look for a `Subsingleton` instance on
+  -- the image of the connecting map, and that search times out.
+  rw [hδ, LinearMap.range_zero, Module.length_bot] at h
+  simp at h
   rw [lengthEulerChar_eq_sum_range R S.X₁ (n := n + 1) fun i hi ↦ hv₁ i (by omega),
     lengthEulerChar_eq_sum_range R S.X₂ (n := n + 1) fun i hi ↦ hv₂ i (by omega),
     lengthEulerChar_eq_sum_range R S.X₃ (n := n + 1) fun i hi ↦ hv₃ i (by omega)]
-  simp only [lengthSumBelow] at h
   linarith
 
 end ShortExact
