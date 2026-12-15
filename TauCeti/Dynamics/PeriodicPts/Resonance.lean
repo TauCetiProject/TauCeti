@@ -76,12 +76,13 @@ forces `sign det (1 + Q') = sign det (1 + Q)`
 `n ≥ 3`, the points of the orbits are not fixed by `φ₁^[2]`, so `p₀` and `p₁` are also the only
 points of `U` fixed by `φ₀^[2]` and `φ₁^[2]`, and the index of `φ_τ^[2]` gives
 `sign det (1 + P₁) = sign det (1 + P₀)`
-(`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq`). For `n = 2` this argument
-does not apply, since the orbit points are then fixed by `φ₁^[2]`, but none is needed: as
+(`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq_of_three_le`). For `n = 2` this
+argument does not apply, since the orbit points are then fixed by `φ₁^[2]`, but none is needed: as
 `det (1 - P ^ 2) = det (1 - P) det (1 + P)`, the index of the `n`-th iterates already gives
 `sign det (1 + P₁) = sign det (1 + P₀)`, through
 `ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_pow_eq` and
-`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_eq`.
+`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_eq`. The two cases together give
+`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq`, for every order `n`.
 
 ## Main definitions
 
@@ -105,8 +106,10 @@ does not apply, since the orbit points are then fixed by `φ₁^[2]`, but none i
   index identity for the `2 n`-th iterates.
 * `ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq_sign_det_one_add`: the two new
   orbits have the same sign of `det (1 + Q)`.
-* `ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq`: for `n ≥ 3`, the fixed point
-  keeps the sign of `det (1 + P)`.
+* `ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq_of_three_le`: for `n ≥ 3`, the
+  fixed point keeps the sign of `det (1 + P)`, with no hypotheses along the two orbits.
+* `ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq`: for every order `n`, the
+  fixed point keeps the sign of `det (1 + P)`.
 
 ## References
 
@@ -464,11 +467,10 @@ fixed points, with `1 - P₀ P₀` and `1 - P₁ P₁` invertible, have
 `sign det (1 + P₁) = sign det (1 + P₀)`. Then `p₀` and `p₁` are also the only points of `U` fixed
 by `φ₀^[2]` and `φ₁^[2]`, since the points of the two orbits have least period `n ≥ 3`, so the
 index of `φ_τ^[2]` gives `sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`, and
-`det (1 - P P) = det (1 - P) det (1 + P)`. For `n = 2` the same conclusion follows instead from
-`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_pow_eq` and
-`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_eq`, since
-`det (1 - P ^ 2) = det (1 - P) det (1 + P)`. -/
-theorem sign_det_one_add_eq (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (hn : 3 ≤ n)
+`det (1 - P P) = det (1 - P) det (1 + P)`. No derivatives along the two orbits are needed here;
+`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq` covers every order `n ≥ 2`. -/
+theorem sign_det_one_add_eq_of_three_le (hH : H.IsResonantBifurcation U n p₀ p₁ q q')
+    (hn : 3 ≤ n)
     (hK : IsCompact {p : unitInterval × U | (fun z ↦ H (p.1, z))^[2 * n] p.2 = p.2})
     (h₀ : ∀ z ∈ U, φ₀^[2 * n] z = z → φ₀^[n] z = z)
     (h₁ : ∀ z ∈ U, φ₁^[2 * n] z = z → φ₁^[n] z = z)
@@ -507,6 +509,40 @@ theorem sign_det_one_add_eq (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (h
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
   exact ContinuousLinearMap.sign_det_one_add_eq_of_comp_self hP₁' h₂ h₁'
+
+/-- **The fixed point keeps the sign of `det (1 + P)`** at a resonant bifurcation of any order
+`n`, when the fixed points of `φ_τ^[2 n]` in `U` form a compact set along the homotopy and are,
+at `τ = 0` and `τ = 1`, fixed by `φ_τ^[n]`: the derivatives `P₀` and `P₁` of `φ₀` and `φ₁` at their
+fixed points, with `1 - P₀ P₀` and `1 - P₁ P₁` invertible, have
+`sign det (1 + P₁) = sign det (1 + P₀)`, for a map `φ₁` differentiable along the two orbits, with
+nondegenerate derivatives `Q` and `Q'` of `φ₁^[n]` at `q` and `q'`. For `n ≥ 3` this is
+`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq_of_three_le`. For `n = 2` the
+index of the `n`-th iterates gives `sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`
+(`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_pow_eq`), and the index of `φ_τ`
+gives `sign det (1 - P₁) = sign det (1 - P₀)`
+(`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_eq`), while
+`det (1 - P P) = det (1 - P) det (1 + P)`. -/
+theorem sign_det_one_add_eq (hH : H.IsResonantBifurcation U n p₀ p₁ q q')
+    (hK : IsCompact {p : unitInterval × U | (fun z ↦ H (p.1, z))^[2 * n] p.2 = p.2})
+    (h₀ : ∀ z ∈ U, φ₀^[2 * n] z = z → φ₀^[n] z = z)
+    (h₁ : ∀ z ∈ U, φ₁^[2 * n] z = z → φ₁^[n] z = z)
+    {P₀ P₁ Q Q' : E →L[ℝ] E} (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁)
+    (hQ : HasFDerivAt φ₁^[n] Q q) (hQ' : HasFDerivAt φ₁^[n] Q' q')
+    (hd : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q)) (hd' : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q'))
+    (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0) (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0) (hQd : (1 - Q).det ≠ 0)
+    (hQd' : (1 - Q').det ≠ 0) :
+    SignType.sign (1 + P₁).det = SignType.sign (1 + P₀).det := by
+  rcases Nat.lt_or_eq_of_le hH.two_le with hn | rfl
+  · exact hH.sign_det_one_add_eq_of_three_le hn hK h₀ h₁ hP₀ hP₁ hP₀' hP₁'
+  · -- For `n = 2` the `n`-th iterates are the second iterates.
+    have hsq (P : E →L[ℝ] E) : P ^ 2 = P ∘L P := by
+      rw [sq, ContinuousLinearMap.mul_def]
+    have h₂ := hH.sign_det_one_sub_pow_eq hP₀ hP₁ hQ hQ' hd hd' (hsq P₀ ▸ hP₀') (hsq P₁ ▸ hP₁')
+      hQd hQd'
+    rw [hsq, hsq] at h₂
+    exact ContinuousLinearMap.sign_det_one_add_eq_of_comp_self hP₁' h₂
+      (hH.sign_det_one_sub_eq hP₀ hP₁ (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
+        (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁'))
 
 end IsResonantBifurcation
 

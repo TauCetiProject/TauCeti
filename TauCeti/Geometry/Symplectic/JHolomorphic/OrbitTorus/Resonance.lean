@@ -40,8 +40,9 @@ The fixed-point index of `φ_τ^[n]` gives `sgn det (1 - P₁) = sgn det (1 - P�
 `det (1 + P)` and `det (1 + Q)` come from the iterates that count the double covers of the tori:
 if the fixed points of `φ_τ^[2 n]` form a compact set along the homotopy and, at both ends, every
 point of `U` fixed by `φ_τ^[2 n]` is fixed by `φ_τ^[n]`, the index of `φ_τ^[2 n]` gives
-`sgn det (1 + Q') = sgn det (1 + Q)`, and for `n ≥ 3` the index of `φ_τ^[2]` gives
-`sgn det (1 + P₁) = sgn det (1 + P₀)`. Therefore
+`sgn det (1 + Q') = sgn det (1 + Q)`, and `sgn det (1 + P₁) = sgn det (1 + P₀)`: for `n ≥ 3` from
+the index of `φ_τ^[2]`, and for `n = 2` from the index of `φ_τ^[n]`, since
+`det (1 - P ^ 2) = det (1 - P) det (1 + P)`. Therefore
 
 * the torus of `p₁` has the label of the torus of `p₀`;
 * the tori of the two orbits have the same twist index and opposite untwisted signs, so their local
@@ -52,10 +53,7 @@ determinant one at which `P ^ n` has the eigenvalue `1`, one also expects
 `det (1 + P ^ n) = 2 + trace (P ^ n) = 4`, so that both tori have twist index `0` (not formalized
 here). Together, the weighted count is unchanged when the torus of `p₀` is replaced by the tori of
 `p₁`, `q` and `q'`, all with the labels that their return maps prescribe
-(`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`). That
-theorem derives `sgn det (1 + P₁) = sgn det (1 + P₀)` from the index of `φ_τ^[2]`, so it assumes
-`n ≥ 3`; the case `n = 2`, in which this sign follows from the index of `φ_τ^[n]` instead, is only
-a remark in `TauCeti.Dynamics.PeriodicPts.Resonance` and is not covered by the count theorem. For
+(`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`). For
 instance an elliptic fixed point, of local series `1 / (1 - t)`, stays elliptic and sheds an
 elliptic orbit of period `n`, of series `1 / (1 - tⁿ)` in the class of the torus of the fixed
 point, and a positive hyperbolic one, of series `1 - tⁿ` in that class: their product is `1`.
@@ -72,7 +70,7 @@ operators of the orbit tori is a separate comparison.
 ## Main results
 
 * `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`: invariance
-  of the count under the resonant bifurcation of an orbit torus of order `n ≥ 3`.
+  of the count under the resonant bifurcation of an orbit torus.
 
 ## References
 
@@ -100,7 +98,7 @@ homotopy of maps of the plane undergoing a resonant bifurcation of order `n` on 
 `P₀`, to the fixed point `p₁` of `φ₁`, with derivative `P₁`, and the orbits through `q` and `q'` of
 period `n` of `φ₁`, along which `φ₁` is differentiable, with return maps `Q` and `Q'` the
 derivatives of `φ₁^[n]` at `q` and `q'`.
-Suppose that `n ≥ 3`, that the points `(τ, z)` of `[0, 1] × U` with `φ_τ^[2 n] z = z` form a
+Suppose that the points `(τ, z)` of `[0, 1] × U` with `φ_τ^[2 n] z = z` form a
 compact set, and that at both ends every point of `U` fixed by `φ_τ^[2 n]` is fixed by `φ_τ^[n]`
 (no point of `U` has a least period dividing `2 n` but not `n`), with all these points
 nondegenerate as fixed points of the `2 n`-th iterates, the double covers of the tori. Let `c`,
@@ -116,7 +114,7 @@ theorem configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcati
     {P₀ P₁ Q Q' : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ} (hP₀ : HasFDerivAt φ₀ P₀ p₀)
     (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hQ : HasFDerivAt φ₁^[n] Q q) (hQ' : HasFDerivAt φ₁^[n] Q' q')
     (hdq : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q)) (hdq' : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q'))
-    (hn : 3 ≤ n) (hK : IsCompact {p : unitInterval × U | (fun z ↦ Φ (p.1, z))^[2 * n] p.2 = p.2})
+    (hK : IsCompact {p : unitInterval × U | (fun z ↦ Φ (p.1, z))^[2 * n] p.2 = p.2})
     (h₀ : ∀ z ∈ U, φ₀^[2 * n] z = z → φ₀^[n] z = z)
     (h₁ : ∀ z ∈ U, φ₁^[2 * n] z = z → φ₁^[n] z = z)
     (hP₀' : (1 - (P₀ ^ n) ∘L (P₀ ^ n)).det ≠ 0) (hP₁' : (1 - (P₁ ^ n) ∘L (P₁ ^ n)).det ≠ 0)
@@ -156,10 +154,11 @@ theorem configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcati
     (det_one_sub_ne_zero_of_comp_self hQd) (det_one_sub_ne_zero_of_comp_self hQd')
   have hPs := hΦ.sign_det_one_sub_eq hP₀ hP₁ (det_one_sub_ne_zero_of_comp_self hP₀₂)
     (det_one_sub_ne_zero_of_comp_self hP₁₂)
-  have hP := hΦ.sign_det_one_add_eq hn hK h₀ h₁ hP₀ hP₁ hP₀₂ hP₁₂
+  have hQd₁ := det_one_sub_ne_zero_of_comp_self hQd
+  have hP := hΦ.sign_det_one_add_eq hK h₀ h₁ hP₀ hP₁ hQ hQ' hdq hdq' hP₀₂ hP₁₂ hQd₁
+    (det_one_sub_ne_zero_of_comp_self hQd')
   have hQQ := hΦ.sign_det_one_add_eq_sign_det_one_add hK h₀ h₁ hP₀ hP₁ hQ hQ' hdq hdq' hP₀' hP₁'
     hQd hQd'
-  have hQd₁ := det_one_sub_ne_zero_of_comp_self hQd
   -- Read the determinants through the matrices of the maps.
   simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
     ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one, map_sub, map_add,
