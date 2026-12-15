@@ -50,6 +50,8 @@ specialization to the adjoint representation.
   direct sum of its weight submodules.**
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_ne_bot`: a comodule that is finitely
   generated as a module has finitely many nonzero weight submodules after corestriction.
+* `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
+  weight submodule after corestriction.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
   along `q : X →* Y` sums the weight submodules over the fibres of `q`.
 * `TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`: the coefficient
@@ -58,6 +60,8 @@ specialization to the adjoint representation.
   pulled-back coefficient functional of `x` is the `x`-weight projection, and
   `TauCeti.DiagonalizableGroup.range_convolutionAction_convPrecomp_monoidCoeff`: its image is the
   `x`-weight submodule.
+* `TauCeti.DiagonalizableGroup.eq_of_forall_rTensor_convolutionAction_eq`: an element of `V ⊗ N`
+  is determined by its images under the weight projections of `V`.
 * `TauCeti.DiagonalizableGroup.mem_weightSpace_iff_endOfPoint`: the universal point detects
   membership in a weight space.
 * `TauCeti.DiagonalizableGroup.map_mem_weightSpace`: a comodule morphism preserves weight vectors.
@@ -157,6 +161,14 @@ theorem finite_setOf_weightSpace_ne_bot [Module.Finite R V] (π : C →ₗc[R] M
     {x : X | weightSpace V π x ≠ ⊥}.Finite :=
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.finite_setOf_weightSpace_ne_bot R X V
+
+/-- **A nontrivial comodule has a nonzero weight submodule after corestriction.** -/
+theorem exists_weightSpace_ne_bot [Nontrivial V] (π : C →ₗc[R] MonoidAlgebra R X) :
+    ∃ x, weightSpace V π x ≠ ⊥ := by
+  by_contra! h
+  have htop := (isInternal_weightSpace V π).submodule_iSup_eq_top
+  rw [iSup_eq_bot.mpr h] at htop
+  exact bot_ne_top htop
 
 /-- **Pushing the characters forward along a monoid homomorphism collects weight submodules.** For
 `q : X →* Y`, the `y`-weight submodule after corestricting along `R[q] ∘ π` is the sum of the
@@ -273,6 +285,21 @@ theorem range_convolutionAction_convPrecomp_monoidCoeff (π : C →ₗc[R] Monoi
   refine le_antisymm ?_ fun v hv ↦ ⟨v, convolutionAction_convPrecomp_monoidCoeff_of_mem hv⟩
   rintro _ ⟨v, rfl⟩
   exact convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x v
+
+/-- **A tensor is determined by its weight components.** Two elements of `V ⊗ N` with the same
+image under `p ⊗ id`, for every weight projection `p` of `V`, are equal. The projection onto the
+`x`-weight submodule is convolution by the pullback along `π` of the coefficient functional of
+`x`. -/
+theorem eq_of_forall_rTensor_convolutionAction_eq (π : C →ₗc[R] MonoidAlgebra R X)
+    {N : Type*} [AddCommMonoid N] [Module R N] {y y' : V ⊗[R] N}
+    (h : ∀ x, (Comodule.convolutionAction (M := V)
+        (π.convPrecomp (toConv (Comodule.monoidCoeff R X x)))).rTensor N y =
+      (Comodule.convolutionAction (M := V)
+        (π.convPrecomp (toConv (Comodule.monoidCoeff R X x)))).rTensor N y') : y = y' := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  refine Comodule.eq_of_forall_rTensor_weightProj_eq (G := X) fun x ↦ ?_
+  rw [← convolutionAction_convPrecomp_monoidCoeff V π x]
+  exact h x
 
 end Convolution
 
