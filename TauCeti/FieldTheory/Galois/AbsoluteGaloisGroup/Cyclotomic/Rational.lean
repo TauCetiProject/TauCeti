@@ -12,7 +12,6 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 import TauCeti.NumberTheory.Padics.PrincipalUnits
@@ -88,12 +87,10 @@ open image in `ℤ_[p]ˣ`. -/
 theorem isOpen_range_localCyclotomicCharacter_of_numberField (p : ℕ) [Fact p.Prime]
     (K : Type*) [Field K] [NumberField K] :
     IsOpen ((localCyclotomicCharacter p K).range : Set ℤ_[p]ˣ) := by
-  have hd : (localCyclotomicCharacter p K).range.index ∣ Module.finrank ℚ K := by
-    simpa [MonoidHom.range_eq_top.mpr (surjective_localCyclotomicCharacter_rat p)] using
-      relIndex_range_localCyclotomicCharacter_dvd_finrank p ℚ K
-  have : (localCyclotomicCharacter p K).range.FiniteIndex :=
-    ⟨ne_zero_of_dvd_ne_zero Module.finrank_pos.ne' hd⟩
-  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ (isClosed_range_localCyclotomicCharacter p K)
+  have : (localCyclotomicCharacter p ℚ).range.FiniteIndex := by
+    simp [Subgroup.finiteIndex_iff,
+      MonoidHom.range_eq_top.mpr (surjective_localCyclotomicCharacter_rat p)]
+  exact isOpen_range_localCyclotomicCharacter_of_finiteIndex p ℚ K
 
 /-- Mathlib's `p`-adic cyclotomic character on ring automorphisms of `AlgebraicClosure ℚ`
 is surjective for every prime `p`. -/

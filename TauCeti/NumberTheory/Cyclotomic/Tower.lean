@@ -339,20 +339,26 @@ theorem range_cyclotomicTowerCharacter [∀ i, HasEnoughRootsOfUnity L (p ^ i)] 
   -- The absolute Galois group of `K` is `Gal(AlgebraicClosure K/K)`.
   exact congrArg MonoidHom.range (MonoidHom.ext fun σ ↦ (localCyclotomicCharacter_apply p K σ).symm)
 
+/-- An open image for the absolute cyclotomic character gives an open image for the tower
+character whenever `L` contains all `p`-power roots of unity. -/
+theorem isOpen_range_cyclotomicTowerCharacter_of_isOpen [∀ i, HasEnoughRootsOfUnity L (p ^ i)]
+    (h : IsOpen ((localCyclotomicCharacter p K).range : Set ℤ_[p]ˣ)) :
+    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) := by
+  rwa [range_cyclotomicTowerCharacter]
+
 /-- **For `K` finite over `ℚ_p`, the cyclotomic character identifies `Gal(K(μ_{p^∞})/K)` with an
 open subgroup of `ℤ_pˣ`.** -/
 theorem isOpen_range_cyclotomicTowerCharacter [∀ i, HasEnoughRootsOfUnity L (p ^ i)]
     [Algebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K] :
-    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) := by
-  rw [range_cyclotomicTowerCharacter]
-  exact isOpen_range_localCyclotomicCharacter p K
+    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) :=
+  isOpen_range_cyclotomicTowerCharacter_of_isOpen p K L (isOpen_range_localCyclotomicCharacter p K)
 
 /-- Over a number field the full cyclotomic character has open image. -/
 theorem isOpen_range_cyclotomicTowerCharacter_of_numberField [∀ i, HasEnoughRootsOfUnity L (p ^ i)]
     [NumberField K] :
-    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) := by
-  rw [range_cyclotomicTowerCharacter]
-  exact isOpen_range_localCyclotomicCharacter_of_numberField p K
+    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) :=
+  isOpen_range_cyclotomicTowerCharacter_of_isOpen p K L
+    (isOpen_range_localCyclotomicCharacter_of_numberField p K)
 
 end Character
 
