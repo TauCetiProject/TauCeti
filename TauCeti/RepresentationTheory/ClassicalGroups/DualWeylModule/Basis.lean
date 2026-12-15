@@ -69,7 +69,8 @@ span. Every subtraction keeps the coefficients in `R`, which is the saturation o
 * `TauCeti.DualWeylModule.eval_columnMinor_highestWeight` and
   `TauCeti.DualWeylModule.eval_bideterminant_highestWeight_eq_one`: evaluating a column minor of
   the highest-weight tableau at a matrix `M` gives the leading minor of `M` of size `μ.colLen j`,
-  and the highest-weight bideterminant evaluates to `1` when those leading minors are unitriangular.
+  and the highest-weight bideterminant evaluates to `1` when those leading submatrices are either
+  all upper unitriangular or all lower unitriangular.
 
 ## References
 
@@ -205,8 +206,9 @@ theorem eval_columnMinor_highestWeight {S : Type*} [CommRing S] {m n : ℕ} {μ 
     ext; exact val_ssytFilling_highestWeight μ hm _
   simp only [Matrix.submatrix_apply, ha]
 
-/-- If every leading `μ.colLen j × μ.colLen j` submatrix of `M` is upper- or lower-triangular with
-`1`s on the diagonal, then the highest-weight bideterminant of `μ` evaluates to `1` at `M`. -/
+/-- If the leading `μ.colLen j × μ.colLen j` submatrices of `M` are either all upper unitriangular
+or all lower unitriangular, then the highest-weight bideterminant of `μ` evaluates to `1` at
+`M`. -/
 theorem eval_bideterminant_highestWeight_eq_one {M : Matrix (Fin N) (Fin n) R}
     {μ : YoungDiagram} (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n)
     (hdiag : ∀ {j : ℕ} (a : Fin (μ.colLen j)),

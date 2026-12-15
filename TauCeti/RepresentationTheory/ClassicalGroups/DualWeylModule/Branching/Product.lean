@@ -66,50 +66,6 @@ namespace TauCeti.DualWeylModule
 
 section SinglePlace
 
-/-- Deleting `d` full columns of height `N` carries the highest-weight tableau of `ν` to that of
-`μ`. -/
-private theorem fullColumnsEquiv_highestWeight {N d : ℕ} {μ ν : YoungDiagram}
-    (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N) (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) :
-    BoundedSSYT.fullColumnsEquiv hμ hν h (BoundedSSYT.highestWeight ν hν) =
-      BoundedSSYT.highestWeight μ hμ := by
-  refine Subtype.ext (SemistandardYoungTableau.ext fun i j ↦ ?_)
-  rw [BoundedSSYT.fullColumnsEquiv_apply_val, BoundedSSYT.val_highestWeight,
-    BoundedSSYT.val_highestWeight, SemistandardYoungTableau.highestWeight_apply,
-    SemistandardYoungTableau.highestWeight_apply]
-  exact if_congr (YoungDiagram.add_mem_iff_of_rowLen_eq_add hμ hν h) rfl rfl
-
-/-- Deleting `d` full columns of height `N` identifies the cells of `κ₀'` in columns of height at
-least `q` with the cells of `κ₀` in columns of height `q ≤ h < N`, provided `κ₀'.colLen 0 < N`. -/
-private theorem card_filter_cells_eq_lt {N d q : ℕ} {κ₀' κ₀ : YoungDiagram}
-    (hκ₀N : κ₀.colLen 0 ≤ N)
-    (hκ₀_full : ∀ i < N, κ₀.rowLen i = κ₀'.rowLen i + d)
-    (hκ₀'_lt : ∀ x ∈ κ₀', κ₀'.colLen 0 < N) :
-    (κ₀'.cells.filter fun x ↦ q ≤ κ₀'.colLen x.2).card =
-      (κ₀.cells.filter fun x ↦ q ≤ κ₀.colLen x.2 ∧ κ₀.colLen x.2 < N).card := by
-  have hκ₀'N : κ₀'.colLen 0 ≤ N := by
-    rcases Nat.eq_zero_or_pos (κ₀'.colLen 0) with h0 | hpos
-    · exact h0.le.trans (Nat.zero_le N)
-    · exact (hκ₀'_lt (0, 0) (YoungDiagram.mem_iff_lt_colLen.mpr hpos)).le
-  refine Finset.card_nbij (fun x ↦ (x.1, x.2 + d)) (fun x hx ↦ ?_)
-    (fun ⟨i₁, j₁⟩ _ ⟨i₂, j₂⟩ _ h ↦ by
-      simp only [Prod.mk.injEq, add_left_inj] at h; exact Prod.ext h.1 h.2)
-    (fun y hy ↦ ?_)
-  · simp only [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hx ⊢
-    have hcol := YoungDiagram.colLen_add_of_rowLen_eq_add hκ₀'N hκ₀N hκ₀_full x.2
-    exact ⟨(YoungDiagram.add_mem_iff_of_rowLen_eq_add hκ₀'N hκ₀N hκ₀_full).mpr hx.1,
-      hcol.symm ▸ hx.2,
-      hcol.symm ▸ (κ₀'.colLen_anti 0 x.2 (Nat.zero_le _)).trans_lt (hκ₀'_lt x hx.1)⟩
-  · simp only [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hy
-    have hd : d ≤ y.2 := by
-      by_contra hlt
-      exact hy.2.2.ne (YoungDiagram.colLen_eq_of_rowLen_eq_add hκ₀N hκ₀_full (not_le.mp hlt))
-    refine ⟨(y.1, y.2 - d), ?_, Prod.ext rfl (Nat.sub_add_cancel hd)⟩
-    simp only [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells]
-    have hcol := YoungDiagram.colLen_add_of_rowLen_eq_add hκ₀'N hκ₀N hκ₀_full (y.2 - d)
-    rw [Nat.sub_add_cancel hd] at hcol
-    exact ⟨(YoungDiagram.add_mem_iff_of_rowLen_eq_add hκ₀'N hκ₀N hκ₀_full).mp
-      (by rw [Nat.sub_add_cancel hd]; exact hy.1), hcol ▸ hy.2.1⟩
-
 /-- Refining `exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul` to exclude columns of full height
 `N` from the cell bound `L`, by stripping the `κ.rowLen (N - 1)` full columns and restoring them
 via `BoundedSSYT.fullColumnsEquiv`. -/
@@ -151,9 +107,10 @@ private theorem exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul_lt {N : ℕ} {γ
           ((YoungDiagram.colLen_dropRows_le (n := N) (by omega)).trans (not_lt.mp hi))]; simp
   obtain ⟨c, hc_pos, hc_le, η', hη'⟩ := exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul
     hκ₀'_add hκ₀'N hκ₀'N (fun i hi ↦ by rw [hκ'_row, hκ'_row, hq i hi]) σ hσ
-  have hcard := card_filter_cells_eq_lt (q := q) hκ₀N hκ₀_full fun x hx ↦ by
-    have hNpos : 0 < N :=
-      (Nat.zero_le x.1).trans_lt ((YoungDiagram.lt_colLen_zero_of_mem hx).trans_le hκ₀'N)
+  have hcard := YoungDiagram.card_filter_cells_colLen_of_rowLen_eq_add (p := (q ≤ ·))
+    hκ₀N hκ₀_full fun hne ↦ by
+    have hNpos : 0 < N := Nat.pos_of_ne_zero fun hN0 ↦ hne <| le_bot_iff.mp fun x hx ↦
+      absurd ((YoungDiagram.lt_colLen_zero_of_mem hx).trans_le (hN0 ▸ hκ₀'N)) (Nat.not_lt_zero _)
     have hγd : (γ.dropRows 1).rowLen (N - 1) = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr
       (YoungDiagram.colLen_dropRows_le (n := N - 1) (by omega))
     exact Nat.lt_of_le_of_lt
@@ -167,7 +124,7 @@ private theorem exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul_lt {N : ℕ} {γ
   simp only [submatrix_mulVec_equiv, Equiv.symm_symm, schurMatrix_one, one_mulVec, Function.comp_id,
     transpose_one, mvPolynomialMulLeft_one, AlgHom.id_apply] at hpoly
   rw [hpoly, hη', mul_smul_comm, ← mul_left_comm,
-    ← fullColumnsEquiv_highestWeight hκ'N hκ hκ_full,
+    ← BoundedSSYT.fullColumnsEquiv_highestWeight hκ'N hκ hκ_full,
     ← bideterminant_ssytFilling_eq_pow_mul hκ'N hκ hκ_full le_rfl]
 
 /-- **Single-place integral branching matrix with Gram norm bound.** Given `ν = γ + κ` and
