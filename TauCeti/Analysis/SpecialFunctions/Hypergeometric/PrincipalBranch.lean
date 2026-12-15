@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Shift
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Meromorphic.Conj
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
@@ -324,10 +323,8 @@ theorem regularizedGaussHypergeometric_conj (a b c z : ℂ) :
     · have hw' : ‖conj w‖ < 1 := by rwa [norm_conj, ← mem_ball_zero_iff]
       simp only [Function.comp_apply]
       rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ (mem_ball_zero_iff.mp hw),
-        regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw']
-      -- Specialize the multiset conjugation identity to the Gauss parameters.
-      simpa [regularizedGaussHGFun, regularizedGaussHGFunSeries, regularizedHGFun] using
-        (congrArg conj (regularizedHGFun_map_conj {a, b} {c} w)).symm
+        regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw',
+        regularizedGaussHGFun_conj, conj_conj]
   · rw [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz,
       regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane (mt (hiff z).mp hz), map_zero]
 
