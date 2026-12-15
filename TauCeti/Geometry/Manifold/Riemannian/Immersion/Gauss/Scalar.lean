@@ -146,33 +146,18 @@ theorem scalarCurvature_eq_scalarCurvature_sub_two_mul_ricciTensor_add
         LinearMap.trace ℝ _ (immersionShapeOperatorAt (I := I) cov f x ν *
           immersionShapeOperatorAt (I := I) cov f x ν) := by
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  have hinj : Function.Injective (mfderiv I J f x) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-    have hvv := hg x hxU v v
-    rwa [hv, inner_zero_left, inner_self_eq_zero] at hvv
+  have hg' (v w : TangentSpace I x) := (hg x hxU v w).symm
+  have hinj : Function.Injective (mfderiv I J f x) :=
+    ((mfderiv I J f x).toLinearMap.isometryOfInner hg').injective
   have hline := finrank_orthogonalNormalSpace_eq_one hinj hdim
   -- The images `df eᵢ` and the unit normal `ν` form an orthonormal basis `c` of `T_{f x}N`.
-  let e : Option (Fin (finrank ℝ (TangentSpace I x))) → TangentSpace J (f x) :=
-    fun o ↦ o.elim ν fun i ↦ mfderiv I J f x (b i)
-  have hνd (i) : ⟪mfderiv I J f x (b i), ν⟫_ℝ = 0 := mem_orthogonalNormalSpace_iff.1 hν (b i)
-  have he : Orthonormal ℝ e := by
-    rw [orthonormal_iff_ite]
-    rintro (_ | i) (_ | j)
-    · simp [e, hν1]
-    · simpa [e, real_inner_comm] using hνd j
-    · simp [e, hνd]
-    · simp [e, ← hg x hxU, orthonormal_iff_ite.1 b.orthonormal]
-  have hcard : Fintype.card (Option (Fin (finrank ℝ (TangentSpace I x)))) =
-      finrank ℝ (TangentSpace J (f x)) := by
-    rw [Fintype.card_option, Fintype.card_fin, finrank_tangentSpace, finrank_tangentSpace, hdim]
-  let c := (basisOfOrthonormalOfCardEqFinrank he hcard).toOrthonormalBasis (by simpa using he)
-  have hc : ⇑c = e := by simp [c]
+  obtain ⟨c, hc⟩ := exists_orthonormalBasis_coe_eq_option_elim hg' hdim b hν hν1
   -- In the basis `c`, `Scal^N = 2 Ric^N(ν, ν) + ∑ⱼ ∑ᵢ ⟪df eᵢ, R^N(df eᵢ, df eⱼ) df eⱼ⟫`: the
   -- mixed terms with `ν` first are `Ric^N(ν, ν)` again by pair symmetry.
   have ht' : cov.torsion = 0 := (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero cov).1 ht
   have hRic := cov.ricciTensor_eq_sum_inner (f x) c ν ν
   have hScal := cov.scalarCurvature_eq_sum_inner_curvatureTensor (f x) c
-  simp only [hc, Fintype.sum_option, e, Option.elim, CovariantDerivative.curvatureTensor_self,
+  simp only [hc, Fintype.sum_option, Option.elim, CovariantDerivative.curvatureTensor_self,
     LinearMap.zero_apply, inner_zero_right, zero_add, Finset.sum_add_distrib] at hRic hScal
   have hswap (i : Fin (finrank ℝ (TangentSpace I x))) :
       ⟪ν, cov.curvatureTensor (f x) ν (mfderiv I J f x (b i)) (mfderiv I J f x (b i))⟫_ℝ =

@@ -15,9 +15,10 @@ import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 
 For an endomorphism `S` of a finite-dimensional real inner product space `V`, the quadratic
 invariant `(tr S)² - tr (S²)` is twice the second elementary symmetric function of its
-eigenvalues. For the shape operator of a hypersurface it is the second fundamental form term
-`H² - |A|²` of the traced Gauss equation, which turns principal curvature estimates into scalar
-curvature estimates.
+eigenvalues. For the shape operator `S_ν` of a hypersurface of dimension `m`, it is the second
+fundamental form term `m² |H|² - |B|²` of the scalar Gauss equation, with `H` the normalized mean
+curvature vector and `|B|²` the squared norm of the second fundamental form. This is how principal
+curvature estimates become scalar curvature estimates.
 
 If `S` is the multiple `c P` of the orthogonal projection `P` onto a subspace `K` of dimension `p`,
 then `(tr S)² - tr (S²) = p (p - 1) c²`. This file proves the corresponding lower bound when `S`
@@ -56,10 +57,10 @@ theorem le_sq_trace_sub_trace_mul_self (S : V →ₗ[ℝ] V) (K : Submodule ℝ 
     rw [hST, map_add, map_smul, K.trace_starProjection, smul_eq_mul]
   have htrSS : trace ℝ V (S * S) =
       c ^ 2 * finrank ℝ K + 2 * c * trace ℝ V (P * T) + trace ℝ V (T * T) := by
-    rw [hST, add_mul, mul_add, mul_add, smul_mul_smul, hPP, smul_mul_assoc, mul_smul_comm,
-      map_add, map_add, map_add, map_smul, map_smul, map_smul, trace_mul_comm ℝ T P,
-      K.trace_starProjection]
-    simp only [smul_eq_mul]
+    have htrP : trace ℝ V P = finrank ℝ K := K.trace_starProjection
+    rw [hST]
+    simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, hPP, map_add, map_smul,
+      smul_eq_mul, htrP, trace_mul_comm ℝ T P]
     ring
   -- The traces of `T`, `P T` and `T²` are controlled by `C`.
   have hT : ‖trace ℝ V T‖ ≤ finrank ℝ V * C := norm_trace_le_of_forall_norm_apply_le T hTv
