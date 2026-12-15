@@ -69,6 +69,11 @@ theorem signSamples_nonempty (p : R[X]) : p.signSamples.Nonempty := by
   exact ⟨(∑ x ∈ p.roots.toFinset, |x|) + 1, (p.mem_signSamples _).mpr
     (Or.inr (Or.inr (Or.inr rfl)))⟩
 
+/-- Every root lies strictly between the two outer samples of `signSamples`. -/
+theorem abs_lt_sum_abs_roots_add_one (p : R[X]) {x : R} (hx : x ∈ p.roots.toFinset) :
+    |x| < (∑ y ∈ p.roots.toFinset, |y|) + 1 :=
+  (single_le_sum (fun y _ => abs_nonneg y) hx).trans_lt (lt_add_one _)
+
 end OrderedRing
 
 variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
@@ -81,12 +86,8 @@ theorem exists_mem_signSamples (p : R[X]) (hp : p ≠ 0) (x : R) :
   let S := p.roots.toFinset
   let b : R := (∑ z ∈ S, |z|) + 1
   have hmem (z : R) : z ∈ S ↔ p.eval z = 0 := by simp [S, mem_roots hp]
-  have hbound (z : R) (hz : z ∈ S) : -b < z ∧ z < b := by
-    have hs : |z| ≤ ∑ w ∈ S, |w| := single_le_sum (fun w _ => abs_nonneg w) hz
-    have h₁ := neg_abs_le z
-    have h₂ := le_abs_self z
-    dsimp [b]
-    constructor <;> linarith
+  have hbound (z : R) (hz : z ∈ S) : -b < z ∧ z < b :=
+    abs_lt.mp (p.abs_lt_sum_abs_roots_add_one hz)
   by_cases hx : p.eval x = 0
   · exact ⟨x, (p.mem_signSamples x).mpr (Or.inl ((hmem x).mpr hx)), Or.inl rfl⟩
   -- Consecutive roots bound an interval sampled by Rolle; missing bounds give outer intervals.

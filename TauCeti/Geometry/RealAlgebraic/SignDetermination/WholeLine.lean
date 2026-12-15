@@ -176,10 +176,10 @@ theorem exists_sign_eval_eq_iff (Q : J → R[X]) (σ : J → SignType) :
   have hC : C ≠ 0 := sampleProduct_ne_zero Q
   -- The outer points of `C.signSamples` lie beyond every root of `C`.
   set b : R := (∑ y ∈ C.roots.toFinset, |y|) + 1
-  have habs (r : R) (hr : r ∈ C.roots.toFinset) : |r| < b :=
-    (single_le_sum (fun y _ => abs_nonneg y) hr).trans_lt (lt_add_one _)
-  have hlt (r : R) (hr : r ∈ C.roots.toFinset) : r < b := (le_abs_self r).trans_lt (habs r hr)
-  have hgt (r : R) (hr : r ∈ C.roots.toFinset) : -b < r := neg_lt_of_abs_lt (habs r hr)
+  have hlt (r : R) (hr : r ∈ C.roots.toFinset) : r < b :=
+    (abs_lt.mp (C.abs_lt_sum_abs_roots_add_one hr)).2
+  have hgt (r : R) (hr : r ∈ C.roots.toFinset) : -b < r :=
+    (abs_lt.mp (C.abs_lt_sum_abs_roots_add_one hr)).1
   constructor
   · rintro ⟨x, hx⟩
     obtain ⟨y, hy, hyx⟩ := exists_mem_signSamples_sign_eq Q x
@@ -190,11 +190,11 @@ theorem exists_sign_eval_eq_iff (Q : J → R[X]) (σ : J → SignType) :
       have hD : derivative C ≠ 0 :=
         derivative_ne_zero.mpr (natDegree_pos_iff_degree_pos.mpr (degree_pos_of_root hC hroot)).ne'
       refine Or.inl ⟨y, ?_, hσ⟩
-      rw [Multiset.mem_toFinset, mem_roots (mul_ne_zero hC hD), IsRoot, eval_mul, hroot, zero_mul]
+      simp [mem_roots (mul_ne_zero hC hD), hroot.eq_zero]
     · -- A root of `C'` is a root of `C * C'`.
       obtain ⟨hD, hroot⟩ := mem_roots'.mp (Multiset.mem_toFinset.mp hy)
       refine Or.inl ⟨y, ?_, hσ⟩
-      rw [Multiset.mem_toFinset, mem_roots (mul_ne_zero hC hD), IsRoot, eval_mul, hroot, mul_zero]
+      simp [mem_roots (mul_ne_zero hC hD), hroot.eq_zero]
     · exact Or.inr (Or.inr fun j =>
         (sign_eval_eq_sign_leadingCoeff_mul_of_forall_gt Q hgt j).symm.trans (hσ j))
     · exact Or.inr (Or.inl fun j =>
