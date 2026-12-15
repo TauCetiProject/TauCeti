@@ -25,6 +25,8 @@ matrix `of fun i j ↦ (a i + b j)⁻¹` has the determinant
   (∏ j, (b j.succ - b 0) / (a 0 + b j.succ))` times the determinant of the Cauchy matrix of
   `fun i ↦ a i.succ` and `fun j ↦ b j.succ`.
 * `Matrix.det_cauchy`: Cauchy's determinant formula.
+* `Matrix.det_cauchy_ne_zero_iff`, `Matrix.det_cauchy_eq_zero_iff`: over any finite index type,
+  the determinant is not zero if and only if `a` and `b` are injective.
 * `Matrix.det_cauchy_ne_zero`: for injective `a` and `b`, the determinant is not zero.
 
 ## References
@@ -95,11 +97,16 @@ theorem det_cauchy {K : Type*} [Field K] {n : ℕ} (a b : Fin n → K)
       prod_inv_distrib, div_eq_mul_inv, mul_inv]
     ring
 
-/-- For injective `a` and `b` with `a i + b j ≠ 0` for all `i` and `j`, the determinant of the
-Cauchy matrix `of fun i j ↦ (a i + b j)⁻¹` is not zero. -/
-theorem det_cauchy_ne_zero {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {a b : ι → K}
-    (ha : Function.Injective a) (hb : Function.Injective b) (h : ∀ i j, a i + b j ≠ 0) :
-    (of fun i j ↦ (a i + b j)⁻¹).det ≠ 0 := by
+/-- If `a i + b j ≠ 0` for all `i` and `j`, then the determinant of the Cauchy matrix
+`of fun i j ↦ (a i + b j)⁻¹` is not zero if and only if `a` and `b` are injective. -/
+theorem det_cauchy_ne_zero_iff {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {a b : ι → K}
+    (h : ∀ i j, a i + b j ≠ 0) :
+    (of fun i j ↦ (a i + b j)⁻¹).det ≠ 0 ↔ Function.Injective a ∧ Function.Injective b := by
+  refine ⟨fun hdet ↦ ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩, fun ⟨ha, hb⟩ ↦ ?_⟩
+  · by_contra hne
+    exact hdet (det_zero_of_row_eq hne (funext fun k ↦ by simp only [of_apply, hij]))
+  · by_contra hne
+    exact hdet (det_zero_of_column_eq hne fun k ↦ by simp only [of_apply, hij])
   let e := (Fintype.equivFin ι).symm
   have hdet : ((of fun i j ↦ (a i + b j)⁻¹).submatrix e e).det = _ :=
     det_cauchy (fun i ↦ a (e i)) (fun j ↦ b (e j)) fun i j ↦ h _ _
@@ -108,6 +115,22 @@ theorem det_cauchy_ne_zero {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι
     (prod_ne_zero_iff.2 fun i _ ↦ prod_ne_zero_iff.2 fun j _ ↦ h _ _)
   have hji : e j ≠ e i := e.injective.ne (mem_Ioi.1 hj).ne'
   exact mul_ne_zero (sub_ne_zero.2 (ha.ne hji)) (sub_ne_zero.2 (hb.ne hji))
+
+/-- If `a i + b j ≠ 0` for all `i` and `j`, then the determinant of the Cauchy matrix
+`of fun i j ↦ (a i + b j)⁻¹` is zero if and only if `a i = a j` or `b i = b j` for some
+`i ≠ j`. -/
+theorem det_cauchy_eq_zero_iff {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {a b : ι → K}
+    (h : ∀ i j, a i + b j ≠ 0) :
+    (of fun i j ↦ (a i + b j)⁻¹).det = 0 ↔ ∃ i j, (a i = a j ∨ b i = b j) ∧ i ≠ j := by
+  rw [← not_iff_not, ← Ne, det_cauchy_ne_zero_iff h]
+  simp only [Function.Injective, not_exists, not_and, not_not, or_imp, forall_and]
+
+/-- For injective `a` and `b` with `a i + b j ≠ 0` for all `i` and `j`, the determinant of the
+Cauchy matrix `of fun i j ↦ (a i + b j)⁻¹` is not zero. -/
+theorem det_cauchy_ne_zero {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {a b : ι → K}
+    (ha : Function.Injective a) (hb : Function.Injective b) (h : ∀ i j, a i + b j ≠ 0) :
+    (of fun i j ↦ (a i + b j)⁻¹).det ≠ 0 :=
+  (det_cauchy_ne_zero_iff h).2 ⟨ha, hb⟩
 
 /-- The Cauchy matrix of `a = (0, 1)` and `b = (1, 2)` has the determinant `1 / 12`. -/
 example : (of fun i j : Fin 2 ↦ ((![0, 1] : Fin 2 → ℚ) i + ![1, 2] j)⁻¹).det = 1 / 12 := by
