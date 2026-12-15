@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Staircase
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Summand
 public import TauCeti.Algebra.Matrix.Grading
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LowDimTopology.Bordered.Torus.Grading
 import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Maslov
@@ -779,26 +780,15 @@ private theorem sum_range_stepLength :
 private theorem stepLength_of_lt {l : ℕ} (h : l < m) : stepLength s l = ((s ⟨l, h⟩ : ℕ) : ℤ) := by
   simp [stepLength, h]
 
-/-- A sum over the first `i ≤ m` natural numbers, as a sum over the elements of `Fin m` below
-`i`. -/
-private theorem sum_range_eq_sum_filter {i : ℕ} (hi : i ≤ m) (F : ℕ → ℤ) :
-    ∑ l ∈ Finset.range i, F l = ∑ l : Fin m with Fin.val l < i, F l := by
-  rw [Finset.sum_filter, Fin.sum_univ_eq_sum_range (fun l ↦ if l < i then F l else 0),
-    ← Finset.sum_filter]
-  congr 1
-  ext l
-  simp only [Finset.mem_range, Finset.mem_filter]
-  omega
-
 private theorem sum_range_stepLength_eq {i : ℕ} (hi : i ≤ m) :
     ∑ l ∈ Finset.range i, stepLength s l = ∑ l : Fin m with Fin.val l < i, ((s l : ℕ) : ℤ) := by
-  rw [sum_range_eq_sum_filter hi]
+  rw [Fin.sum_range_eq_sum_filter_val_lt hi]
   exact Finset.sum_congr rfl fun l _ ↦ stepLength_val s l
 
 private theorem sum_range_stepLength_add_eq {i : ℕ} (hi : i ≤ m) :
     ∑ l ∈ Finset.range i, (stepLength s l + stepLength s (m - 1 - l)) =
       ∑ l : Fin m with Fin.val l < i, (((s l : ℕ) : ℤ) + ((s l.rev : ℕ) : ℤ)) := by
-  rw [sum_range_eq_sum_filter hi]
+  rw [Fin.sum_range_eq_sum_filter_val_lt hi]
   exact Finset.sum_congr rfl fun l _ ↦ by rw [stepLength_val, stepLength_rev]
 
 variable (R) in

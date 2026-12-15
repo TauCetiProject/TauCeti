@@ -51,6 +51,8 @@ so do their first factors, the products over the remaining indices agree. In par
 product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`).
 A product over `Fin i` through `Fin.castLE` is the product over the indices below `i : Fin n`
 (`Fin.prod_castLE_eq_prod_Iio`, additively `Fin.sum_castLE_eq_sum_Iio`).
+A product over `Finset.range i` with `i ≤ n` is the product over the elements of `Fin n` below `i`
+(`Fin.prod_range_eq_prod_filter_val_lt`, additively `Fin.sum_range_eq_sum_filter_val_lt`).
 
 A product (or sum) over all subsets `s : Finset (Fin n)` splits into `∅` and nonempty subsets
 grouped by their maximum element `j : Fin n` (`Fin.prod_univ_finset_eq_mul_prod_insert_max`,
@@ -354,6 +356,19 @@ theorem prod_castLE_eq_prod_Iio {M : Type*} [CommMonoid M] {n : ℕ} (i : Fin n)
   ext j
   simp only [Finset.mem_map, Finset.mem_univ, true_and, castLEEmb_apply, Finset.mem_Iio]
   exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ Fin.lt_def.2 k.isLt, fun hj ↦ ⟨⟨j, hj⟩, Fin.ext rfl⟩⟩
+
+/-- A product over the first `i ≤ n` natural numbers is the product over the elements of `Fin n`
+below `i`. -/
+@[to_additive /-- A sum over the first `i ≤ n` natural numbers is the sum over the elements of
+`Fin n` below `i`. -/]
+theorem prod_range_eq_prod_filter_val_lt {M : Type*} [CommMonoid M] {n i : ℕ} (hi : i ≤ n)
+    (f : ℕ → M) : ∏ l ∈ Finset.range i, f l = ∏ l : Fin n with l.val < i, f l := by
+  rw [Finset.prod_filter, Fin.prod_univ_eq_prod_range (fun l ↦ if l < i then f l else 1),
+    ← Finset.prod_filter]
+  congr 1
+  ext l
+  simp only [Finset.mem_range, Finset.mem_filter]
+  omega
 
 /-- A leading partial sum of a tuple in a canonically ordered monoid is at most its total. -/
 theorem sum_castLE_le_sum {M : Type*} [AddCommMonoid M] [Preorder M] [CanonicallyOrderedAdd M]
