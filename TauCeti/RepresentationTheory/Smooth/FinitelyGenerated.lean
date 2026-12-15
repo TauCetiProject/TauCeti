@@ -37,6 +37,9 @@ generation passes to finite direct sums and quotients.
 * `Representation.finite_asModule_iff_exists_surjective_isCompact`: for a locally profinite
   group, the `U_i` may be taken compact open.
 
+* `OpenSubgroup.exists_span_eq_top_forall_mem_invariants_of_finite`: given a compact open
+  subgroup, a finitely generated smooth representation has finitely many generators fixed by a
+  compact open subgroup contained in it.
 * `OpenSubgroup.exists_compactInduction_surjective_of_finite`: given a compact open subgroup,
   a finitely generated smooth representation is a quotient of compact induction from a compact
   open subgroup contained in it, with finitely generated trivial coefficients.
@@ -107,6 +110,24 @@ namespace Representation
 variable {A G V : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
   [TopologicalSpace G] [SeparatelyContinuousMul G] {ρ : Representation A G V}
 
+/-- Given a compact open subgroup `U₀`, a finitely generated smooth representation has a finite
+family of generators over `A[G]` all fixed by one compact open subgroup `U ≤ U₀`: the intersection
+of `U₀` with the open stabilizers of the generators. -/
+theorem _root_.OpenSubgroup.exists_span_eq_top_forall_mem_invariants_of_finite
+    [IsSmooth ρ] [Module.Finite A[G] ρ.asModule]
+    (U₀ : OpenSubgroup G) (hU₀ : IsCompact (U₀ : Set G)) :
+    ∃ (n : ℕ) (s : Fin n → ρ.asModule), Submodule.span A[G] (Set.range s) = ⊤ ∧
+      ∃ U : OpenSubgroup G, U ≤ U₀ ∧ IsCompact (U : Set G) ∧
+        ∀ i, ρ.asModuleEquiv (s i) ∈ invariants (ρ.comp (U : Subgroup G).subtype) := by
+  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := A[G]) (M := ρ.asModule)
+  have hK : IsOpen ((⨅ i, ρ.stabilizer (ρ.asModuleEquiv (s i)) : Subgroup G) : Set G) := by
+    rw [Subgroup.coe_iInf]
+    exact isOpen_iInter_of_finite fun i ↦ IsSmooth.isOpen_stabilizer _
+  let K : OpenSubgroup G := ⟨_, hK⟩
+  refine ⟨n, s, hs, U₀ ⊓ K, inf_le_left, hU₀.inter_right K.isClosed, fun i ↦ ?_⟩
+  exact (mem_invariants _ _).2 fun g ↦
+    mem_stabilizer.1 (Subgroup.mem_iInf.1 (inf_le_right (a := U₀) g.property) i)
+
 /-- Given a compact open subgroup `U₀`, a finitely generated smooth representation is a
 quotient of compact induction from a compact open subgroup of `U₀` acting trivially on a finite
 module. The construction uses the finite-generator argument of Shotton (2020), Lemma 2.4;
@@ -118,27 +139,19 @@ theorem _root_.OpenSubgroup.exists_compactInduction_surjective_of_finite
       ∃ S : Submodule A V, Module.Finite A S ∧
       ∃ f : IntertwiningMap (trivial A (U : Subgroup G) S).compactInduction.toRepresentation ρ,
         Function.Surjective f := by
-  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := A[G]) (M := ρ.asModule)
+  obtain ⟨n, s, hs, U, hUU₀, hU, hv⟩ :=
+    U₀.exists_span_eq_top_forall_mem_invariants_of_finite (ρ := ρ) hU₀
   let v (i : Fin n) : V := ρ.asModuleEquiv (s i)
-  let K := ⨅ i, ρ.stabilizer (v i)
-  have hK : IsOpen (K : Set G) := by
-    rw [Subgroup.coe_iInf]
-    exact isOpen_iInter_of_finite fun i ↦ IsSmooth.isOpen_stabilizer (v i)
-  let K₀ : OpenSubgroup G := ⟨K, hK⟩
-  let U := U₀ ⊓ K₀
-  have hU : IsCompact (U : Set G) := hU₀.inter_right K₀.isClosed
-  have hUK : (U : Subgroup G) ≤ K := inf_le_right
   let S := Submodule.span A (Set.range v)
   have hS : S ≤ invariants (ρ.comp (U : Subgroup G).subtype) := by
     rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    exact (mem_invariants _ _).2 fun g ↦
-      mem_stabilizer.1 (Subgroup.mem_iInf.1 (hUK g.property) i)
+    exact hv i
   let f : IntertwiningMap (trivial A (U : Subgroup G) S) (ρ.comp (U : Subgroup G).subtype) :=
     S.subtype.intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦
       ((mem_invariants _ _).1 (hS x.property) g).symm
   let F := f.compactInductionLift U.isOpen
-  refine ⟨U, inf_le_left, hU, S, Module.Finite.span_of_finite A (Set.finite_range v),
+  refine ⟨U, hUU₀, hU, S, Module.Finite.span_of_finite A (Set.finite_range v),
     F, F.surjective_of_span_eq_top hs fun i ↦ ?_⟩
   exact f.mem_range_compactInductionLift U.isOpen
     (IsSmooth.isOpen_stabilizer (ρ := trivial A (U : Subgroup G) S)

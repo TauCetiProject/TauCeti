@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.LittleWedderburn
 public import TauCeti.RepresentationTheory.Smooth.Admissible
+public import TauCeti.RepresentationTheory.Admissible
 import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 
 /-!
 # Intertwining maps into admissible representations
@@ -32,12 +34,15 @@ representations.
 
 * `Representation.finite_intertwiningMap_of_isAdmissible`: `Hom_G(ρ, σ)` is a finitely generated
   `A`-module for `ρ` smooth and finitely generated over `A[G]` and `σ` admissible.
+* `Representation.IsAdmissible.hasFiniteMultiplicities`: over a field, an admissible
+  representation has finite multiplicities.
 * `Representation.IsIrreducible.finiteDimensional_intertwiningMap_of_isAdmissible`: over a field,
   `Hom_G(ρ, σ)` is finite-dimensional for `ρ` irreducible and `σ` admissible; in particular
   the endomorphism algebra of an irreducible admissible representation is finite-dimensional
   (take `σ = ρ`).
-* `Representation.IsIrreducible.finite_intertwiningMap_self_of_isAdmissible`,
-  `Representation.IsIrreducible.isField_intertwiningMap_self_of_isAdmissible`: over a finite field,
+* `Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`: over a finite field,
+  there are finitely many intertwining maps from an irreducible to an admissible representation.
+* `Representation.IsIrreducible.isField_intertwiningMap_self_of_isAdmissible`: over a finite field,
   the endomorphism ring of an irreducible admissible representation is a finite field.
 
 ## References
@@ -66,21 +71,15 @@ theorem finite_intertwiningMap_of_isAdmissible [IsNoetherianRing A] [IsSmooth ρ
     (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
     Module.Finite A (IntertwiningMap ρ σ) := by
   obtain ⟨U₀, hU₀⟩ := hG
-  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := A[G]) (M := ρ.asModule)
+  -- Generators `v i` of `ρ`, all fixed by one compact open subgroup `U`.
+  obtain ⟨n, s, hs, U, -, hU, hsU⟩ :=
+    U₀.exists_span_eq_top_forall_mem_invariants_of_finite (ρ := ρ) hU₀
   let v (i : Fin n) : V := ρ.asModuleEquiv (s i)
-  -- A compact open subgroup `U` fixing every generator `v i`.
-  have hK : IsOpen ((⨅ i, ρ.stabilizer (v i) : Subgroup G) : Set G) := by
-    rw [Subgroup.coe_iInf]
-    exact isOpen_iInter_of_finite fun i ↦ IsSmooth.isOpen_stabilizer (v i)
-  let K : OpenSubgroup G := ⟨⨅ i, ρ.stabilizer (v i), hK⟩
-  let U := U₀ ⊓ K
-  have hU : IsCompact (U : Set G) := hU₀.inter_right K.isClosed
   have := IsAdmissible.finite_invariants (ρ := σ) U hU
   have hv (f : IntertwiningMap ρ σ) (i : Fin n) :
       f (v i) ∈ invariants (σ.comp (U : Subgroup G).subtype) :=
     (mem_invariants _ _).2 fun g ↦ by
-      have hg : ρ g (v i) = v i :=
-        mem_stabilizer.1 (Subgroup.mem_iInf.1 (inf_le_right (a := U₀) g.property) i)
+      have hg : ρ g (v i) = v i := (mem_invariants _ _).1 (hsU i) g
       simp [← f.isIntertwining, hg]
   -- An intertwining map is determined by its values on the generators, which are `U`-invariant.
   let Φ : IntertwiningMap ρ σ →ₗ[A] Fin n → invariants (σ.comp (U : Subgroup G).subtype) :=
@@ -91,9 +90,10 @@ theorem finite_intertwiningMap_of_isAdmissible [IsNoetherianRing A] [IsSmooth ρ
   refine (IntertwiningMap.equivLinearMapAsModule ρ σ).injective (LinearMap.ext_on_range hs ?_)
   intro i
   apply σ.asModuleEquiv.injective
-  rw [asModuleEquiv_apply, asModuleEquiv_apply, IntertwiningMap.equivLinearMapAsModule_apply,
-    IntertwiningMap.equivLinearMapAsModule_apply]
-  exact congrArg Subtype.val (congrFun h i)
+  -- Erase `asModuleEquiv` before `equivLinearMapAsModule`, while its argument still has type
+  -- `σ.asModule`; then the goal is `f (v i) = f' (v i)` in `W`.
+  simp only [asModuleEquiv_apply]
+  simpa [Φ, v] using congrArg Subtype.val (congrFun h i)
 
 end Ring
 
@@ -103,42 +103,43 @@ variable {k G V W : Type*} [Field k] [Group G] [TopologicalSpace G] [SeparatelyC
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   {ρ : Representation k G V} {σ : Representation k G W}
 
+/-- **Admissible representations have finite multiplicities.** Over a field, for a group with a
+compact open subgroup, an admissible representation `σ` has finite multiplicities: an irreducible
+subrepresentation is smooth and, being a simple `k[G]`-module, finitely generated. -/
+theorem IsAdmissible.hasFiniteMultiplicities [IsAdmissible σ]
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) : σ.HasFiniteMultiplicities := by
+  rw [hasFiniteMultiplicities_iff]
+  intro N hN
+  have := Module.IsNoetherian.finite k[G] N.toRepresentation.asModule
+  exact finite_intertwiningMap_of_isAdmissible hG
+
 /-- **Finite multiplicity in an admissible representation.** Over a field, for a group with a
 compact open subgroup, the space `Hom_G(ρ, σ)` is finite-dimensional when `ρ` is irreducible and
 `σ` is admissible. No smoothness of `ρ` is assumed: a nonzero intertwining map embeds `ρ` into the
 smooth representation `σ`. -/
 theorem IsIrreducible.finiteDimensional_intertwiningMap_of_isAdmissible [ρ.IsIrreducible]
     [IsAdmissible σ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
-    FiniteDimensional k (IntertwiningMap ρ σ) := by
-  by_cases h : ∃ f : IntertwiningMap ρ σ, f ≠ 0
-  · obtain ⟨f, hf⟩ := h
-    have : IsSmooth ρ :=
-      IsSmooth.of_injective f ((IsIrreducible.injective_or_eq_zero f).resolve_right hf)
-    -- An irreducible representation is a simple, hence finitely generated, `k[G]`-module.
-    have := Module.IsNoetherian.finite k[G] ρ.asModule
-    exact finite_intertwiningMap_of_isAdmissible hG
-  · push Not at h
-    have : Subsingleton (IntertwiningMap ρ σ) := ⟨fun f f' ↦ (h f).trans (h f').symm⟩
-    infer_instance
+    FiniteDimensional k (IntertwiningMap ρ σ) :=
+  (IsAdmissible.hasFiniteMultiplicities hG).finiteDimensional ρ
 
-/-- Over a finite field, for a group with a compact open subgroup, an irreducible admissible
-representation has finitely many intertwining endomorphisms. -/
-theorem IsIrreducible.finite_intertwiningMap_self_of_isAdmissible [Finite k] [ρ.IsIrreducible]
-    [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
-    Finite (IntertwiningMap ρ ρ) :=
-  have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
+/-- Over a finite field, for a group with a compact open subgroup, there are only finitely many
+intertwining maps from an irreducible representation to an admissible one. -/
+theorem IsIrreducible.finite_intertwiningMap_of_isAdmissible [Finite k] [ρ.IsIrreducible]
+    [IsAdmissible σ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
+    Finite (IntertwiningMap ρ σ) :=
+  have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := σ) hG
   Module.finite_of_finite k
 
 /-- **The endomorphism ring of an irreducible admissible representation over a finite field is a
 finite field.** Let `G` have a compact open subgroup and `k` be finite. For an irreducible
 admissible representation `ρ` of `G` over `k`, the intertwining endomorphisms form a division ring
 by Schur's lemma, finite by
-`Representation.IsIrreducible.finite_intertwiningMap_self_of_isAdmissible`, hence commutative by
+`Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`, hence commutative by
 Wedderburn's little theorem. -/
 theorem IsIrreducible.isField_intertwiningMap_self_of_isAdmissible [Finite k] [ρ.IsIrreducible]
     [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
     IsField (IntertwiningMap ρ ρ) := by
-  have := finite_intertwiningMap_self_of_isAdmissible (ρ := ρ) hG
+  have := IsIrreducible.finite_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
   -- Transport the field structure of the finite division ring `End_{k[G]}(ρ)` along `≃ₐ`.
   let e := IntertwiningMap.equivAlgEnd ρ
   have : Finite (Module.End k[G] ρ.asModule) := Finite.of_equiv _ e.toEquiv
