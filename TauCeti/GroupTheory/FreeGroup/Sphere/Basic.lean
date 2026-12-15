@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Fintype.Prod
-public import Mathlib.GroupTheory.FreeGroup.Reduce
+public import TauCeti.GroupTheory.FreeGroup.Reduce
 import Mathlib.Data.List.OfFn
 
 /-!
@@ -30,8 +30,7 @@ These are the counts behind the recursion for the sphere sums in the group algeb
 
 ## Main results
 
-* `FreeGroup.norm_mk_singleton_mul`, `FreeGroup.exists_norm_mk_singleton_mul_eq`: left
-  multiplication by a letter changes the norm by one, and decreases it for exactly one letter.
+* `FreeGroup.mem_sphere`: membership in the sphere of radius `m` is having norm `m`.
 * `FreeGroup.card_filter_norm_mk_singleton`, `FreeGroup.card_filter_norm_mk_singleton_mul`: the
   number of letters `σ` for which `σ x` has a given norm.
 
@@ -47,38 +46,13 @@ open Finset
 
 namespace FreeGroup
 
-variable {α : Type*} [DecidableEq α]
-
-/-- Multiplying on the left by a letter shortens the reduced word by one when the letter cancels
-its first letter, and lengthens it by one otherwise. -/
-theorem norm_mk_singleton_mul (a : α) (b : Bool) (x : FreeGroup α) :
-    norm (mk [(a, b)] * x) =
-      if x.toWord.head? = some (a, !b) then norm x - 1 else norm x + 1 := by
-  rw [norm, toWord_mk_mul_eq]
-  split_ifs <;> simp [norm]
-
-/-- For `x ≠ 1`, left multiplication by the inverse `σ₀` of the first letter of `x` shortens the
-reduced word, and left multiplication by any other letter lengthens it. -/
-theorem exists_norm_mk_singleton_mul_eq {x : FreeGroup α} (hx : x ≠ 1) :
-    ∃ σ₀ : α × Bool, ∀ σ, norm (mk [σ] * x) = if σ = σ₀ then norm x - 1 else norm x + 1 := by
-  obtain ⟨h, t, ht⟩ : ∃ h t, x.toWord = h :: t :=
-    List.exists_cons_of_ne_nil (mt toWord_eq_nil_iff.1 hx)
-  refine ⟨(h.1, !h.2), fun ⟨a, b⟩ ↦ ?_⟩
-  rw [norm_mk_singleton_mul, ht]
-  congr 1
-  simp only [List.head?_cons, Option.some.injEq, Prod.ext_iff]
-  grind
-
-/-- Every letter has norm `1`. -/
-theorem norm_mk_singleton (σ : α × Bool) : norm (mk [σ]) = 1 := by
-  simp [norm, toWord_mk]
-
-variable [Fintype α]
+variable {α : Type*} [DecidableEq α] [Fintype α]
 
 /-- The sphere of radius `m` in the free group: the elements whose reduced word has length `m`. -/
 def sphere (m : ℕ) : Finset (FreeGroup α) :=
   {x ∈ univ.image fun w : Fin m → α × Bool ↦ mk (List.ofFn w) | norm x = m}
 
+/-- Unfolds `FreeGroup.sphere`. -/
 theorem sphere_def (m : ℕ) : sphere (α := α) m =
     {x ∈ univ.image fun w : Fin m → α × Bool ↦ mk (List.ofFn w) | norm x = m} :=
   (rfl)

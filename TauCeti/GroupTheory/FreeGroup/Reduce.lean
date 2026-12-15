@@ -48,6 +48,11 @@ word of `x * y` do not overlap there (`FreeGroup.exists_toWord_mul_eq_append_app
 cancellation in `x * y` is that in `z * y` whenever `x` and `z` end with the same word `M ++ R` and
 the nonempty word `M` survives in `z * y` (`FreeGroup.toWord_mul_eq_of_middle`).
 
+Every letter has norm `1` (`FreeGroup.norm_mk_singleton`). Multiplying `x` on the left by a letter
+`(a, b)` shortens the reduced word of `x` by one when its first letter is the inverse `(a, !b)`, and
+lengthens it by one otherwise (`FreeGroup.norm_mk_singleton_mul`); for `x ≠ 1` exactly one letter
+shortens `x` (`FreeGroup.exists_norm_mk_singleton_mul_eq`).
+
 The reduced word of `g⁻¹ * f` arises from those of `g` and `f` by cancelling their
 longest common prefix, so `‖g⁻¹ * f‖ + 2 * commonPrefixLength g f = ‖g‖ + ‖f‖` for the word
 length `‖·‖`. Thus the Gromov product of word length is the common prefix length of reduced
@@ -615,6 +620,39 @@ theorem toWord_mul_eq_of_middle {x y z : FreeGroup α} {P L M R Q : List (α × 
   rw [hxy, mul_mk, mul_mk, toWord_mk, (h₁.append_overlap h₂ hM).reduce_eq]
 
 end Prefix
+
+section LetterMul
+
+/-! ### Left multiplication by a letter -/
+
+variable [DecidableEq α]
+
+/-- Multiplying on the left by a letter shortens the reduced word by one when the letter cancels
+its first letter, and lengthens it by one otherwise. -/
+theorem norm_mk_singleton_mul (a : α) (b : Bool) (x : FreeGroup α) :
+    norm (mk [(a, b)] * x) =
+      if x.toWord.head? = some (a, !b) then norm x - 1 else norm x + 1 := by
+  rw [norm, toWord_mk_mul_eq]
+  split_ifs <;> simp [norm]
+
+/-- For `x ≠ 1`, left multiplication by the inverse `σ₀` of the first letter of `x` shortens the
+reduced word, and left multiplication by any other letter lengthens it. -/
+theorem exists_norm_mk_singleton_mul_eq {x : FreeGroup α} (hx : x ≠ 1) :
+    ∃ σ₀ : α × Bool, ∀ σ, norm (mk [σ] * x) = if σ = σ₀ then norm x - 1 else norm x + 1 := by
+  obtain ⟨h, t, ht⟩ : ∃ h t, x.toWord = h :: t :=
+    List.exists_cons_of_ne_nil (mt toWord_eq_nil_iff.1 hx)
+  refine ⟨(h.1, !h.2), fun ⟨a, b⟩ ↦ ?_⟩
+  rw [norm_mk_singleton_mul, ht]
+  congr 1
+  simp only [List.head?_cons, Option.some.injEq, Prod.ext_iff]
+  grind
+
+/-- Every letter has norm `1`. -/
+@[simp]
+theorem norm_mk_singleton (σ : α × Bool) : norm (mk [σ]) = 1 := by
+  simp [norm, toWord_mk]
+
+end LetterMul
 
 section CommonPrefix
 
