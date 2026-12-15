@@ -60,8 +60,9 @@ The biproduct triangles are distinguished, so the class map is additive on bipro
   distinguished triangle of the ambient category with vertices in the subcategory gives the
   defining relation.
 * `TauCeti.TriangulatedK0.of_shift_one` and `TauCeti.TriangulatedK0.of_shift`: the class of a
-  shift, `[X⟦1⟧] = -[X]` and `[X⟦n⟧] = (-1)ⁿ[X]`; `TauCeti.TriangulatedK0.map_map_of_shift`: its
-  image `Z(v[X⟦n⟧]) = (-1)ⁿ Z(v[X])` under additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`.
+  shift, `[X⟦1⟧] = -[X]` and `[X⟦n⟧] = (-1)ⁿ[X]`; `AddMonoidHom.map_map_triangulatedK0_of_shift`:
+  its image `Z(v[X⟦n⟧]) = (-1)ⁿ Z(v[X])` under additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`, for
+  any `Λ` with `[AddZero Λ]` and any `M` with `[SubtractionMonoid M]`.
 * `TauCeti.TriangulatedK0.of_surjective`: every element of triangulated `K₀` is the class of a
   single object, with `TauCeti.TriangulatedK0.mem_range_map_iff` and
   `TauCeti.TriangulatedK0.mem_range_map_ι_iff` characterizing the ranges of `map F` and `map P.ι`.
@@ -229,8 +230,10 @@ theorem of_shift (n : ℤ) (X : C) :
     rw [hpred, Units.val_neg, neg_zsmul, ← ih, h, neg_neg]
 
 /-- For additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`, a shift by `n` multiplies `Z(v[X])` by the
-sign `Int.negOnePow n`, for any `Λ` with a zero. -/
-theorem map_map_of_shift {Λ M : Type*} [AddZeroClass Λ] [SubtractionMonoid M] (Z : Λ →+ M)
+sign `Int.negOnePow n`. `Λ` needs only `[AddZero Λ]`, a zero and an addition with no laws, and `M`
+needs `[SubtractionMonoid M]`. -/
+theorem _root_.AddMonoidHom.map_map_triangulatedK0_of_shift {Λ M : Type*} [AddZero Λ]
+    [SubtractionMonoid M] (Z : Λ →+ M)
     (v : TriangulatedK0 C →+ Λ) (n : ℤ) (X : C) :
     Z (v (of (X⟦n⟧))) = (n.negOnePow : ℤ) • Z (v (of X)) := by
   rw [of_shift, ← AddMonoidHom.comp_apply Z v, map_zsmul, AddMonoidHom.comp_apply]

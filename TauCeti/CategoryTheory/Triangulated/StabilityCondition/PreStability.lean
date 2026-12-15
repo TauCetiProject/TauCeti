@@ -14,7 +14,8 @@ import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 # Pre-stability conditions and the mass
 
 Let `C` be an essentially small pretriangulated category and `v : K₀(C) →+ Λ` an additive map from
-its triangulated Grothendieck group `TauCeti.TriangulatedK0 C`, the class map. A
+its triangulated Grothendieck group `TauCeti.TriangulatedK0 C`, the class map, to a type `Λ` with
+`[AddZero Λ]`: a zero and an addition, no laws needed. A
 *pre-stability condition* with respect to `v` (Bridgeland, Definition 5.1; Bayer, Definition 2.2)
 is a slicing `P` of `C` together with a central charge `Z : Λ →+ ℂ` such that every nonzero object
 `E` of a slice `P φ` has its central charge `Z(v[E])` on the open ray through `exp (iπφ)`. The
@@ -37,8 +38,7 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
 * `TauCeti.PreStabilityCondition.Z_ne_zero_of_mem`: the central charge of a nonzero object of a
   slice is nonzero.
 * `TauCeti.PreStabilityCondition.mass_eq_sum_factor`: the mass is the sum of the norms of the
-  central charges of the factors of any Harder–Narasimhan filtration of `E`, and
-  `TauCeti.PreStabilityCondition.mass_eq_sum_factor_of_iso` of any object isomorphic to `E`.
+  central charges of the factors of any Harder–Narasimhan filtration of `E`.
 * `TauCeti.PreStabilityCondition.norm_Z_le_mass`: `|Z(v[E])| ≤ σ.mass E`.
 * `TauCeti.PreStabilityCondition.mass_eq_norm_Z_of_mem`: for an object of a slice,
   `σ.mass E = |Z(v[E])|`.
@@ -65,7 +65,7 @@ universe w
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [EssentiallySmall.{w} C]
-  {Λ : Type*} [AddZeroClass Λ]
+  {Λ : Type*} [AddZero Λ]
 
 variable (v : TriangulatedK0.{w} C →+ Λ) in
 /-- A pre-stability condition with respect to the class map `v : K₀(C) →+ Λ` (Bridgeland,
@@ -107,26 +107,20 @@ lemma mass_def (E : C) :
   (rfl)
 
 /-- The mass of `E` is the sum of the norms of the central charges of the factors of any
-Harder–Narasimhan filtration, for the slicing of `σ`, of an object isomorphic to `E`. -/
-theorem mass_eq_sum_factor_of_iso {X : C} (F : HNFiltration σ.slicing.P X) (e : X ≅ E) :
-    σ.mass E = ∑ i, ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖ := by
-  have hn := σ.slicing.n_eq_n F (σ.slicing.hnFiltration E) e
-  rw [mass_def]
-  refine (Fintype.sum_equiv (finCongr hn) _ _ fun i ↦ ?_).symm
-  obtain ⟨e'⟩ := σ.slicing.nonempty_iso_factor F (σ.slicing.hnFiltration E) e (i := i)
-    (j := finCongr hn i) (by simp)
-  rw [TriangulatedK0.of_congr e', Slicing.hnFactor_def]
-
-/-- The mass of `E` is the sum of the norms of the central charges of the factors of any
 Harder–Narasimhan filtration of `E` for the slicing of `σ`. -/
 theorem mass_eq_sum_factor (F : HNFiltration σ.slicing.P E) :
-    σ.mass E = ∑ i, ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖ :=
-  σ.mass_eq_sum_factor_of_iso F (Iso.refl E)
+    σ.mass E = ∑ i, ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖ := by
+  have hn := σ.slicing.n_eq_n F (σ.slicing.hnFiltration E) (Iso.refl E)
+  rw [mass_def]
+  refine (Fintype.sum_equiv (finCongr hn) _ _ fun i ↦ ?_).symm
+  obtain ⟨e⟩ := σ.slicing.nonempty_iso_factor F (σ.slicing.hnFiltration E) (Iso.refl E) (i := i)
+    (j := finCongr hn i) (by simp)
+  rw [TriangulatedK0.of_congr e, Slicing.hnFactor_def]
 
 /-- Isomorphic objects have the same mass. -/
 theorem mass_congr (e : E ≅ E') : σ.mass E = σ.mass E' :=
   (σ.mass_eq_sum_factor (σ.slicing.hnFiltration E)).trans
-    (σ.mass_eq_sum_factor_of_iso (σ.slicing.hnFiltration E) e).symm
+    (σ.mass_eq_sum_factor ((σ.slicing.hnFiltration E).ofIso e)).symm
 
 /-- The mass is nonnegative. -/
 @[simp]
@@ -186,7 +180,7 @@ theorem mass_shift (E : C) (n : ℤ) : σ.mass (E⟦n⟧) = σ.mass E := by
   rw [mass_def, mass_def]
   refine Fintype.sum_equiv (finCongr hn) _ _ fun i ↦ ?_
   obtain ⟨e⟩ := σ.slicing.nonempty_iso_hnFactor_shift n (i := finCongr hn i) (j := i) (by simp)
-  rw [TriangulatedK0.of_congr e, TriangulatedK0.map_map_of_shift, ← Units.smul_def,
+  rw [TriangulatedK0.of_congr e, σ.Z.map_map_triangulatedK0_of_shift, ← Units.smul_def,
     norm_units_zsmul]
 
 end PreStabilityCondition
