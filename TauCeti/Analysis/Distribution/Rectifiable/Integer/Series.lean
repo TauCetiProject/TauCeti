@@ -15,7 +15,11 @@ import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
 # Summable series of integer-rectifiable currents
 
 A series of integer-rectifiable currents of locally summable mass has an integer-rectifiable
-sum. The union of the carriers has locally finite Hausdorff measure, and its approximate tangent
+sum (`Distribution.IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top`). This reassembles a
+current from countably many integer-rectifiable pieces, such as the boundaries of the superlevel
+sets of an integer-valued function of locally bounded variation.
+
+The union of the carriers has locally finite Hausdorff measure, and its approximate tangent
 plane agrees almost everywhere with the planes of the summands. A measurable frame identifies
 all their signed multiplicities, which sum to a locally integrable integer weight.
 
@@ -194,7 +198,8 @@ private theorem isIntegerRectifiable_of_hasSum_of_tsum_localMass_ne_top_of_nonem
       (∑' i, ∫⁻ x in K, ‖(w i x : ℝ)‖ₑ ∂μHE[k]) ≠ ∞ := by
     simpa only [hwe] using hsumK K hK hKΩ
   -- The aligned weights have a single measurable integer sum.
-  obtain ⟨v, hvm, hvz, hv, hloc⟩ := exists_locallyIntegrableOn_intCast_hasSum Ω.isOpen hwt hwfin
+  obtain ⟨v, hvm, hvz, hv, hloc⟩ := exists_locallyIntegrableOn_intCast_hasSum
+    Ω.isOpen.isLocallyClosed hwt hwfin
   have hwzero (i : ι) (x : E) (hx : x ∉ U) : θ i x = 0 := by
     by_contra h
     exact hx (mem_iUnion.mpr ⟨i, h⟩)

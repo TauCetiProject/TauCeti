@@ -14,8 +14,9 @@ import Mathlib.Order.Filter.AtTopBot.Finset
 # Summable series of integer weights
 
 A series of integrable integer weights with summable masses has a measurable integer
-representative and converges to it almost everywhere. The same construction gives a locally
-integrable representative when the mass series is finite on compact subsets of an open set.
+representative and converges to it almost everywhere. When the mass series is only finite on the
+compact subsets of a locally closed set, a single measurable, locally integrable integer
+representative still exists and gives the pointwise sum almost everywhere on each such compact set.
 The measure of the union of the supports is bounded by the sum of the masses.
 
 Adapted from Riccardo Brasca's integer-series theorem in
@@ -81,12 +82,12 @@ theorem measure_iUnion_int_support_le_tsum_lintegral {X ι : Type*}
     μ (⋃ i, S i) ≤ ∑' i, μ (S i) := measure_iUnion_le _
     _ ≤ _ := tsum_le_tsum hb
 
-/-- Integer weights whose absolute integrals have finite sum on each compact subset of an
-open set have a measurable locally integrable sum. The representative vanishes wherever all
-summands vanish and gives the pointwise sum almost everywhere on each such compact subset. -/
+/-- Integer weights whose absolute integrals have finite sum on each compact subset of a
+locally closed set have a measurable locally integrable sum. The representative vanishes wherever
+all summands vanish and gives the pointwise sum almost everywhere on each such compact subset. -/
 theorem exists_locallyIntegrableOn_intCast_hasSum {X ι : Type*}
     [TopologicalSpace X] [LocallyCompactSpace X] [MeasurableSpace X] [Countable ι]
-    {μ : Measure X} {w : ι → X → ℤ} {U : Set X} (hU : IsOpen U)
+    {μ : Measure X} {w : ι → X → ℤ} {U : Set X} (hU : IsLocallyClosed U)
     (hwt : ∀ i, Measurable (w i))
     (hwfin : ∀ K, IsCompact K → K ⊆ U →
       (∑' i, ∫⁻ x in K, ‖(w i x : ℝ)‖ₑ ∂μ) ≠ ∞) :
@@ -97,14 +98,12 @@ theorem exists_locallyIntegrableOn_intCast_hasSum {X ι : Type*}
   classical
   rcases isEmpty_or_nonempty ι with hι | hι
   · refine ⟨fun _ ↦ 0, measurable_const, by simp, ?_, fun _ _ _ ↦ .of_forall fun _ ↦ by simp⟩
-    simpa only [Int.cast_zero] using (locallyIntegrableOn_zero (s := U) (μ := μ) (ε'' := ℝ))
+    simpa only [Int.cast_zero] using
+      (locallyIntegrableOn_zero : LocallyIntegrableOn (fun _ ↦ (0 : ℝ)) U μ)
   obtain ⟨s, hs⟩ := exists_surjective_nat ι
   let I (n : ℕ) := (Finset.range n).image s
-  have hI : Tendsto I atTop atTop := by
-    apply ((Finset.image_mono s).comp Finset.range_mono).tendsto_atTop_finset
-    intro i
-    obtain ⟨j, rfl⟩ := hs i
-    exact ⟨j + 1, Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (Nat.lt_succ_self j), rfl⟩⟩
+  have hI : Tendsto I atTop atTop :=
+    (tendsto_finset_image_atTop_atTop (Function.rightInverse_surjInv hs)).comp tendsto_finset_range
   let v (x : X) := ⌊limsup (fun n ↦ ∑ i ∈ I n, (w i x : ℝ)) atTop⌋
   have hwmeas (i : ι) : Measurable (fun x ↦ (w i x : ℝ)) :=
     (measurable_of_countable (Int.cast : ℤ → ℝ)).comp (hwt i)
@@ -126,6 +125,6 @@ theorem exists_locallyIntegrableOn_intCast_hasSum {X ι : Type*}
       hz.mp (heq.mono fun _ hx hz ↦ hx.symm ▸ hz)⟩
   refine ⟨v, hvm, fun x hx ↦ ?_, ?_, fun K hK hKU ↦ (hloc K hK hKU).2⟩
   · simp [v, hx]
-  · exact (locallyIntegrableOn_iff hU.isLocallyClosed).mpr fun K hKU hK ↦ (hloc K hK hKU).1
+  · exact (locallyIntegrableOn_iff hU).mpr fun K hKU hK ↦ (hloc K hK hKU).1
 
 end MeasureTheory

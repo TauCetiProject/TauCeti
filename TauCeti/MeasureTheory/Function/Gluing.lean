@@ -19,6 +19,10 @@ pairwise intersections, come from a single function. This is the step which glue
 obtained on each member of a compact exhaustion, into one function, as in the diagonal argument
 for sequential compactness in `Lᵖ_loc`.
 
+When the functions need not agree on overlaps, one can still choose between them measurably: a
+countable family of measurable functions, each with a measurable set, has a measurable selector on
+the union of the sets, whose value at each point is that of a function whose set contains the point.
+
 In a second-countable space, a property holding almost everywhere on each member of an open cover
 of a set holds almost everywhere on that set, even if the cover is uncountable: Mathlib's
 `TopologicalSpace.isOpen_iUnion_countable` extracts a countable subcover. Likewise, continuous
@@ -40,6 +44,9 @@ interior and up to the boundary, into global ones.
 * `TauCeti.exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter`: functions on a sequence of
   measurable sets which agree almost everywhere on the pairwise intersections glue to a single
   function. The functions may be dependent, such as sections of a bundle.
+* `TauCeti.exists_measurable_eq_of_mem_iUnion`: a countable family of measurable functions on
+  measurable sets has a measurable selector on the union of the sets, with no compatibility required
+  on overlaps.
 * `TauCeti.exists_ae_eq_restrict_iSup_of_local`: fields characterized by a local property on
   the members of an open cover glue to one field on the union.
 * `TauCeti.ae_restrict_of_subset_iUnion_isOpen`: almost-everywhere statements on the members of an
