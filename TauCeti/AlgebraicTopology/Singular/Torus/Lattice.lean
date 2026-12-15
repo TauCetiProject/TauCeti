@@ -233,8 +233,8 @@ theorem firstHomologyEquivOfHomeomorph_loopClass (e : AddAction.orbitRel.Quotien
       Γ 1 - Γ 0 := by
   rw [firstHomologyEquivOfHomeomorph_apply, ContinuousMap.singularHomologyMap_loopClass]
   refine L.orbitRelQuotientFirstHomologyEquiv_loopClass _ Γ (funext fun t ↦ ?_)
-  change _ = e.symm (γ t)
-  rw [Function.comp_apply, ← hΓ t, Homeomorph.symm_apply_apply]
+  rw [Path.map_coe, Function.comp_apply, Function.comp_apply, Homeomorph.coe_toContinuousMap,
+    ← hΓ t, Homeomorph.symm_apply_apply]
 
 end Homeomorph
 
