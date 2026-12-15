@@ -92,8 +92,13 @@ noncomputable def flagStabilizer : Subgroup (specialOrthogonalGroup Q) :=
 @[simp]
 theorem mem_flagStabilizer_iff {g : specialOrthogonalGroup Q} :
     g ∈ D.flagStabilizer ↔ ∀ j, (D.flag j).map (g : M ≃ₗ[R] M).toLinearMap = D.flag j := by
+  -- The pointwise action of `g` on submodules is `Submodule.map` along `g`.
+  have hg : DistribSMul.toLinearMap R M (g : M ≃ₗ[R] M) = (g : M ≃ₗ[R] M).toLinearMap :=
+    LinearMap.ext fun x ↦ by
+      rw [DistribSMul.toLinearMap_apply, LinearEquiv.smul_def, LinearEquiv.coe_toLinearMap]
   simp only [flagStabilizer, Subgroup.mem_iInf, MulAction.mem_stabilizer_iff]
-  rfl
+  refine forall_congr' fun j ↦ ?_
+  rw [Subgroup.smul_def, Submodule.pointwise_smul_def, hg]
 
 /-! ### The Levi subgroup -/
 
@@ -331,11 +336,18 @@ private theorem polar_eq_zero_of_mem_middleSpace :
 noncomputable def leviMiddle :
     specialOrthogonalGroup (Q.restrict D.middleSpace) →* D.leviSubgroup :=
   (specialOrthogonalGroupExtendOfIsCompl D.isCompl_span_middleSpace.symm
-    D.polar_eq_zero_of_mem_middleSpace).codRestrict D.leviSubgroup fun h i ↦ by
+    D.polar_eq_zero_of_mem_middleSpace).codRestrict D.leviSubgroup fun h ↦
+    D.mem_leviSubgroup_iff.mpr fun i ↦ by
     rw [specialOrthogonalGroupExtendOfIsCompl_apply_of_mem _ _ _
       (Submodule.subset_span (Or.inl ⟨i, rfl⟩)), specialOrthogonalGroupExtendOfIsCompl_apply_of_mem
       _ _ _ (Submodule.subset_span (Or.inr ⟨i, rfl⟩))]
     exact ⟨Submodule.mem_span_singleton_self _, Submodule.mem_span_singleton_self _⟩
+
+/-- The factor `SO(V_ℓ)` is the extension by the identity of the span of the `e±ᵢ`. -/
+private theorem coe_leviMiddle (h : specialOrthogonalGroup (Q.restrict D.middleSpace)) :
+    (D.leviMiddle h : specialOrthogonalGroup Q) = specialOrthogonalGroupExtendOfIsCompl
+      D.isCompl_span_middleSpace.symm D.polar_eq_zero_of_mem_middleSpace h := by
+  rw [leviMiddle, MonoidHom.codRestrict_apply]
 
 /-- The factor `SO(V_ℓ)` fixes the span of the `e±ᵢ` pointwise. -/
 theorem leviMiddle_apply_of_mem_span (h : specialOrthogonalGroup (Q.restrict D.middleSpace))
@@ -393,7 +405,7 @@ private theorem injective_noncommCoprod_leviTorus_leviMiddle :
   subst ht
   rw [map_one, one_mul] at hth
   have hh : h = 1 := specialOrthogonalGroupExtendOfIsCompl_injective _ _
-    ((congrArg Subtype.val hth).trans (map_one _).symm)
+    ((D.coe_leviMiddle h).symm.trans ((congrArg Subtype.val hth).trans (map_one _).symm))
   rw [hh, Prod.mk_one_one]
 
 private theorem surjective_noncommCoprod_leviTorus_leviMiddle :
@@ -415,7 +427,7 @@ private theorem surjective_noncommCoprod_leviTorus_leviMiddle :
     D.polar_eq_zero_of_mem_middleSpace D.middleSpace_eq_orthogonal_polarBilin.ge] at hfix
   obtain ⟨h, hh⟩ := hfix
   refine ⟨(D.leviUnits g, h), ?_⟩
-  rw [MonoidHom.noncommCoprod_apply, show D.leviMiddle h = k from Subtype.ext hh, hk,
+  rw [MonoidHom.noncommCoprod_apply, Subtype.ext ((D.coe_leviMiddle h).trans hh), hk,
     mul_inv_cancel_left]
 
 /-- **The Levi decomposition.** Over a field, in finite dimension, the Levi subgroup of a Bessel
