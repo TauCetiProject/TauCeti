@@ -31,10 +31,11 @@ and do not require skew-symmetrizability.
 Applying a mutation word leaves a rectangular matrix mutation class unchanged
 (`TauCeti.range_matrixMutationWord_matrixMutationWord`), and simultaneous relabelling of a square
 integer matrix commutes with taking its mutation class
-(`TauCeti.range_matrixMutationWord_refl_submatrix_equiv`). Consequently, two square integer
-matrices have the same mutation class up to simultaneous relabelling exactly when the first is a
-simultaneous relabelling of some mutation of the second
-(`TauCeti.exists_equiv_range_matrixMutationWord_eq_iff`).
+(`TauCeti.range_matrixMutationWord_refl_submatrix_equiv`). Consequently, the mutation class of a
+square integer matrix equals the simultaneous relabelling of another along a fixed equivalence `e`
+exactly when the first matrix is the `e`-relabelling of some mutation of the second
+(`TauCeti.range_matrixMutationWord_eq_image_submatrix_iff`), and the two mutation classes agree up
+to simultaneous relabelling accordingly (`TauCeti.exists_equiv_range_matrixMutationWord_eq_iff`).
 
 ## References
 
@@ -159,6 +160,27 @@ theorem range_matrixMutationWord_refl_submatrix_equiv (e : K₁ ≃ K₂) (B : M
   · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
     exact ⟨w.map e.symm, matrixMutationWord_refl_submatrix_equiv_map_symm e B w⟩
 
+/-- The mutation class of `B₁` equals the simultaneous relabelling along `e` of the mutation class
+of `B₂` iff `B₁` equals the simultaneous relabelling along `e` of some mutation of `B₂`. -/
+theorem range_matrixMutationWord_eq_image_submatrix_iff (e : K₁ ≃ K₂)
+    (B₁ : Matrix K₁ K₁ ℤ) (B₂ : Matrix K₂ K₂ ℤ) :
+    Set.range (matrixMutationWord (Function.Embedding.refl K₁) B₁) =
+        (fun M : Matrix K₂ K₂ ℤ ↦ M.submatrix e e) ''
+          Set.range (matrixMutationWord (Function.Embedding.refl K₂) B₂) ↔
+      ∃ w : List K₂,
+        B₁ = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e e := by
+  constructor
+  · intro he
+    have hmem : B₁ ∈ (fun M : Matrix K₂ K₂ ℤ ↦ M.submatrix e e) ''
+        Set.range (matrixMutationWord (Function.Embedding.refl K₂) B₂) := by
+      rw [← he]
+      exact ⟨[], matrixMutationWord_nil _ _⟩
+    obtain ⟨_, ⟨w, rfl⟩, hB₁⟩ := hmem
+    exact ⟨w, hB₁.symm⟩
+  · rintro ⟨w, rfl⟩
+    rw [range_matrixMutationWord_refl_submatrix_equiv,
+      range_matrixMutationWord_matrixMutationWord]
+
 /-- Two square integer matrix mutation classes agree up to simultaneous relabelling iff `B₁` equals
 a simultaneous relabelling of some mutation of `B₂`. -/
 theorem exists_equiv_range_matrixMutationWord_eq_iff (B₁ : Matrix K₁ K₁ ℤ) (B₂ : Matrix K₂ K₂ ℤ) :
@@ -166,18 +188,8 @@ theorem exists_equiv_range_matrixMutationWord_eq_iff (B₁ : Matrix K₁ K₁ �
         (fun M : Matrix K₂ K₂ ℤ ↦ M.submatrix e e) ''
           Set.range (matrixMutationWord (Function.Embedding.refl K₂) B₂)) ↔
       ∃ (e : K₁ ≃ K₂) (w : List K₂),
-        B₁ = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e e := by
-  constructor
-  · rintro ⟨e, he⟩
-    have hmem : B₁ ∈ (fun M : Matrix K₂ K₂ ℤ ↦ M.submatrix e e) ''
-        Set.range (matrixMutationWord (Function.Embedding.refl K₂) B₂) := by
-      rw [← he]
-      exact ⟨[], matrixMutationWord_nil _ _⟩
-    obtain ⟨_, ⟨w, rfl⟩, hB₁⟩ := hmem
-    exact ⟨e, w, hB₁.symm⟩
-  · rintro ⟨e, w, rfl⟩
-    exact ⟨e, by rw [range_matrixMutationWord_refl_submatrix_equiv,
-      range_matrixMutationWord_matrixMutationWord]⟩
+        B₁ = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e e :=
+  exists_congr fun e ↦ range_matrixMutationWord_eq_image_submatrix_iff e B₁ B₂
 
 end RelabelledClass
 

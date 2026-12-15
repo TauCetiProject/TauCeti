@@ -16,19 +16,21 @@ import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Class
 # Reaching a finite-type Cartan companion within a mutation class
 
 Whether some matrix in the mutation class of a square integer matrix `B` has a finite-type Cartan
-companion depends only on the mutation class of `B` up to simultaneous relabelling. Conversely, a
-finite-type Cartan companion determines the mutation class up to simultaneous relabelling: two
-skew-symmetrizable matrices whose Cartan companions agree after a relabelling and are of finite
-type are related by mutation and that relabelling.
+companion depends only on the mutation class of `B` up to simultaneous relabelling. Conversely, if
+two skew-symmetrizable matrices have Cartan companions matching along an injective map `e` and of
+finite type, then the first matrix is the principal submatrix along `e` of a mutation of the
+second (in particular, when `e` is an equivalence, a finite-type Cartan companion determines the
+mutation class up to simultaneous relabelling).
 
 ## Main results
 
 * `TauCeti.exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff` and
   `TauCeti.exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff`: reaching a
   finite-type Cartan companion is invariant under mutation and simultaneous relabelling.
-* `TauCeti.exists_matrixMutationWord_submatrix_eq_of_cartanCompanion_eq`: skew-symmetrizable
-  matrices with equal finite-type Cartan companions up to relabelling are related by mutation and
-  that relabelling.
+* `TauCeti.exists_matrixMutationWord_submatrix_eq_of_cartanCompanion_eq`: if `B₁` and `B₂` are
+  skew-symmetrizable and `B₁.cartanCompanion` is of finite type and equals
+  `B₂.cartanCompanion.submatrix e e` for an injective map `e`, then `B₁` is the principal
+  submatrix along `e` of a mutation of `B₂`.
 
 ## References
 
@@ -74,22 +76,22 @@ theorem exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff (e 
     simpa [Matrix.submatrix_submatrix, Equiv.self_comp_symm] using h.submatrix e.symm.injective
   · exact fun h ↦ h.submatrix e.injective
 
-/-- **A finite-type Cartan companion determines the relabelled mutation class of skew-symmetrizable
-matrices.** If `B₁` and `B₂` are skew-symmetrizable, and the Cartan companion of `B₁` is of finite
-type and equals the Cartan companion of `B₂` after the simultaneous relabelling `e`, then `B₁` is
-the relabelling along `e` of a mutation of `B₂`. -/
+/-- **A finite-type Cartan companion determines a skew-symmetrizable principal submatrix up to
+mutation.** If `B₁` and `B₂` are skew-symmetrizable, `e` is injective, and the Cartan companion of
+`B₁` is of finite type and equals the principal submatrix of the Cartan companion of `B₂` along
+`e`, then `B₁` is the principal submatrix along `e` of a mutation of `B₂`. -/
 theorem exists_matrixMutationWord_submatrix_eq_of_cartanCompanion_eq {B₁ : Matrix K₁ K₁ ℤ}
     {B₂ : Matrix K₂ K₂ ℤ} {s₁ : K₁ → ℤ} {s₂ : K₂ → ℤ} (h₁ : B₁.IsSkewSymmetrizer s₁)
-    (h₂ : B₂.IsSkewSymmetrizer s₂) (e : K₁ ≃ K₂)
+    (h₂ : B₂.IsSkewSymmetrizer s₂) {e : K₁ → K₂} (he : Function.Injective e)
     (hcomp : B₁.cartanCompanion = B₂.cartanCompanion.submatrix e e)
     (hft : IsFiniteType B₁.cartanCompanion) :
     ∃ w : List K₂, B₁ = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e e := by
   have := hft.finite
   obtain ⟨u, -, hu⟩ := Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_eq_of_isFiniteType h₁
-    (h₂.submatrix e) (hcomp.trans (cartanCompanion_submatrix _ e.injective).symm) hft
+    (h₂.submatrix e) (hcomp.trans (cartanCompanion_submatrix _ he).symm) hft
   refine ⟨u.reverse.map e, ?_⟩
-  rw [← matrixMutationWord_refl_submatrix_equiv, ← hu,
-    matrixMutationWord_matrixMutationWord_reverse]
+  rw [← matrixMutationWord_submatrix (row' := Function.Embedding.refl K₁) he (fun _ ↦ rfl),
+    ← hu, matrixMutationWord_matrixMutationWord_reverse]
 
 end FiniteTypeMutationClass
 
