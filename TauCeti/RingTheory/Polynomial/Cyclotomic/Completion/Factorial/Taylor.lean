@@ -43,8 +43,9 @@ element `F = ∑ P_n` takes the values `F(1) = 1` and `F(-1) = 3` in every ring.
 * `TauCeti.CycloCompletion.evalRoot_factorialSeries_eq_aeval`: if `Φ_n ∣ P_N` and
   `∑_{m < N} b_m P_m = r + c Φ_n`, the value at a root of `Φ_n` is `r(ζ)`; and
   `TauCeti.CycloCompletion.evalRoot_kontsevich_of_cyclotomic_three`,
-  `evalRoot_kontsevich_of_cyclotomic_five`, `evalRoot_kontsevich_of_cyclotomic_six`: the values of
-  `F` at the roots of `Φ_3`, `Φ_5` and `Φ_6`.
+  `evalRoot_kontsevich_of_cyclotomic_four`, `evalRoot_kontsevich_of_cyclotomic_five`,
+  `evalRoot_kontsevich_of_cyclotomic_six`: the values of `F` at the roots of `Φ_3`, `Φ_4`, `Φ_5`
+  and `Φ_6`.
 * `TauCeti.CycloCompletion.coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le`: the Taylor
   coefficient at a root of `Φ_n` is that of the Taylor shift of the truncation for `N ≥ n (k + 1)`;
   and `TauCeti.CycloCompletion.coeff_two_taylorAt_one_kontsevich`,
@@ -56,7 +57,9 @@ element `F = ∑ P_n` takes the values `F(1) = 1` and `F(-1) = 3` in every ring.
 * K. Habiro, *Cyclotomic completions of polynomial rings*, Publ. Res. Inst. Math. Sci. **40**
   (2004), 1127–1146, §1.
 * D. Zagier, *Vassiliev invariants and a strange identity related to the Dedekind eta-function*,
-  Topology **40** (2001), 945–960, §5 (the values of `F` at roots of unity).
+  Topology **40** (2001), 945–960, §2, (24) (the expansion of `F` at `1`) and §5 (the values of `F`
+  at roots of unity).
+* The On-Line Encyclopedia of Integer Sequences, A022493 (the Fishburn numbers).
 -/
 
 public section
@@ -138,6 +141,23 @@ theorem evalRoot_kontsevich_of_cyclotomic_three [Ring B] [Algebra R B] (ζ : B)
   have h : ∑ m ∈ range 3, 1 * factorialPoly R m = 5 - X + (X - 2) * cyclotomic 3 R := by
     simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
       cyclotomic_three]
+    ring
+  rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
+  simp [map_ofNat]
+
+/-- **Kontsevich's element at the roots of `Φ_4`.** `F(ζ) = 8 - 3ζ` at every root `ζ` of `Φ_4` in
+any `R`-algebra: `P_0 + P_1 + P_2 + P_3 = 8 - 3q + (-q⁴ + q³ + 2q² - 4) Φ_4`. -/
+theorem evalRoot_kontsevich_of_cyclotomic_four [Ring B] [Algebra R B] (ζ : B)
+    (hζ : aeval ζ (cyclotomic 4 R) = 0) :
+    evalRoot (S := {m | 0 < m}) (n := 4) (by simp) ζ hζ (kontsevich R) = 8 - 3 * ζ := by
+  have hd : cyclotomic 4 R ∣ factorialPoly R 4 := by
+    simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (d := 4) (k := 1) (N := 4) le_rfl
+  have h4 : cyclotomic 4 R = X ^ 2 + 1 := by
+    simpa [cyclotomic_two] using
+      (cyclotomic_expand_eq_cyclotomic Nat.prime_two (dvd_refl 2) R).symm
+  have h : ∑ m ∈ range 4, 1 * factorialPoly R m = 8 - 3 * X +
+      (-X ^ 4 + X ^ 3 + 2 * X ^ 2 - 4) * cyclotomic 4 R := by
+    simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero, h4]
     ring
   rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
   simp [map_ofNat]

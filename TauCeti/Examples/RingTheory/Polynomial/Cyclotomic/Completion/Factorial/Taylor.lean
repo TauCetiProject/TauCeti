@@ -14,14 +14,14 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 Kontsevich's element `F = ∑_{n ≥ 0} P_n` of the full completion over `ℤ` takes the values
 `F(1) = 1` and `F(-1) = 3` in every ring (`TauCeti.CycloCompletion.evalRoot_one_kontsevich` and
-`TauCeti.CycloCompletion.evalRoot_neg_one_kontsevich`), and `F(i) = 8 - 3i` at the complex root of
-unity of order four. At every root `ζ` of `Φ_3` in any ring, for instance the universal root of
-`ℤ[q]/(Φ_3)`, it takes the value `5 - ζ`
-(`TauCeti.CycloCompletion.evalRoot_kontsevich_of_cyclotomic_three`). Likewise `F(ζ) = 9 - 5ζ - 3ζ²`
+`TauCeti.CycloCompletion.evalRoot_neg_one_kontsevich`). At every root `ζ` of `Φ_3` in any ring, for
+instance the universal root of `ℤ[q]/(Φ_3)`, it takes the value `5 - ζ`
+(`TauCeti.CycloCompletion.evalRoot_kontsevich_of_cyclotomic_three`). Likewise `F(ζ) = 8 - 3ζ` at
+every root of `Φ_4`, for instance `F(i) = 8 - 3i` at the complex root `i`, `F(ζ) = 9 - 5ζ - 3ζ²`
 at every root of `Φ_5` and `F(ζ) = 17 - 13ζ` at every root of `Φ_6`
-(`TauCeti.CycloCompletion.evalRoot_kontsevich_of_cyclotomic_five` and
-`evalRoot_kontsevich_of_cyclotomic_six`). Each value is a sum over the first `n` terms at a root of
-`Φ_n`.
+(`TauCeti.CycloCompletion.evalRoot_kontsevich_of_cyclotomic_four`,
+`evalRoot_kontsevich_of_cyclotomic_five` and `evalRoot_kontsevich_of_cyclotomic_six`). Each value
+is a sum over the first `n` terms at a root of `Φ_n`.
 
 Its Taylor expansion at `1` begins `1 - X + 2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4`, with the Fishburn numbers
 `1, 1, 2, 5, 15` up to sign as coefficients (the coefficients in degrees `2` through `4` are
@@ -51,20 +51,14 @@ namespace TauCeti.Examples
 
 open CycloCompletion
 
-/-- `F(1) = 1`, `F(-1) = 3` and `F(i) = 8 - 3i`. At `i`, where `i ^ 2 = -1` and `i ^ 3 = -i`, the
-sum `P_0 + P_1 + P_2 + P_3` is `1 + (1 - i) + 2 (1 - i) + 2 (1 - i) (1 + i)`, and
-`(1 - i) (1 + i) = 2`. -/
+/-- `F(1) = 1`, `F(-1) = 3` and `F(i) = 8 - 3i`, the last at the complex root `i` of `Φ_4`. -/
 example :
     evalRoot (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℂ) (by simp) (kontsevich ℤ) = 1 ∧
       evalRoot (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℂ) (by simp) (kontsevich ℤ) = 3 ∧
       evalRoot (S := {n | 0 < n}) (n := 4) (by simp) Complex.I
-          Complex.isPrimitiveRoot_I.aeval_cyclotomic (kontsevich ℤ) = 8 - 3 * Complex.I := by
-  refine ⟨evalRoot_one_kontsevich, evalRoot_neg_one_kontsevich, ?_⟩
-  rw [kontsevich_def, evalRoot_factorialSeries]
-  simp only [sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero, map_one,
-    map_mul, map_sub, map_pow, aeval_X, zero_add, Nat.reduceAdd, pow_one, Complex.I_sq,
-    Complex.I_pow_three]
-  linear_combination (-2 : ℂ) * Complex.I_sq
+          Complex.isPrimitiveRoot_I.aeval_cyclotomic (kontsevich ℤ) = 8 - 3 * Complex.I :=
+  ⟨evalRoot_one_kontsevich, evalRoot_neg_one_kontsevich,
+    evalRoot_kontsevich_of_cyclotomic_four _ _⟩
 
 /-- In characteristic two the cutoff `n ≤ N` is not needed: `Φ_2 = q + 1` divides `P_1 = 1 - q`
 over `𝔽_2`, so the value of a factorial series at a root of `Φ_2` is its first term. -/
