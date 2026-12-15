@@ -36,6 +36,7 @@ the binomial coefficient `n.choose 2`.
 * `Int.zero_le_mul_sub_of_abs_le_one` : `0 ≤ s * (s - δ)` whenever `|δ| ≤ 1`.
 * `Int.mul_sub_le_mul_sub_of_between` : between a minimum `m` or `m + 1` of
   `s ↦ s * (s - (2 m + 1))` and an integer `b`, the function is at most its value at `b`.
+* `Int.mul_sub_le_of_between` : a bound on `s * (s - ε)` at two integers holds between them.
 * `Int.two_dvd_sq_sub_self` : `2 ∣ c ^ 2 - c`.
 * `Int.even_sum_sq_iff` : `∑ c i ^ 2` is even exactly when `∑ c i` is.
 * `Int.two_mul_mul_sub_one_ediv_two` : `n * (n - 1) / 2` is an exact quotient.
@@ -80,6 +81,21 @@ theorem mul_sub_le_mul_sub_of_between (m : ℤ) {a b s : ℤ} (ha : a = m ∨ a 
   · exact le_rfl
   · nlinarith [mul_nonneg (sub_nonneg.mpr h3) (by linarith : (0 : ℤ) ≤ b + s - 2 * m - 1)]
   · nlinarith [mul_nonneg (sub_nonneg.mpr h3) (by linarith : (0 : ℤ) ≤ 2 * m + 1 - b - s)]
+
+/-- **Convexity of `s ↦ s * (s - ε)` on the integers.** A bound on its values at two integers `a`
+and `b` bounds its values at every integer between them. -/
+theorem mul_sub_le_of_between {ε a b s c : ℤ} (ha : a * (a - ε) ≤ c) (hb : b * (b - ε) ≤ c)
+    (h₁ : min a b ≤ s) (h₂ : s ≤ max a b) : s * (s - ε) ≤ c := by
+  -- `s` is no farther than one of the endpoints from the vertex `ε / 2` of the parabola.
+  have key : (s - a) * (s + a - ε) ≤ 0 ∨ (s - b) * (s + b - ε) ≤ 0 := by
+    rcases le_total a b with hab | hab <;>
+      simp only [hab, min_eq_left, min_eq_right, max_eq_left, max_eq_right] at h₁ h₂ <;>
+      rcases le_total (s + a) ε with h | h
+    · exact Or.inl (mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))
+    · exact Or.inr (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
+    · exact Or.inr (mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))
+    · exact Or.inl (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
+  rcases key with h | h <;> nlinarith
 
 /-- Every integer satisfies `c ^ 2 ≡ c` modulo `2`, since `c * (c - 1)` is even. -/
 theorem two_dvd_sq_sub_self (c : ℤ) : (2 : ℤ) ∣ c ^ 2 - c := by
