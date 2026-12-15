@@ -48,7 +48,8 @@ monic irreducible factors of degree `i`: with `f₀ = f`, it sets
 * `Polynomial.distinctDegreeRemainder_eq_one`: for `f` monic and squarefree, `fᵢ = 1` once every
   irreducible factor of `f` has degree at most `i`.
 * `Polynomial.prod_distinctDegreeFactor_mul_distinctDegreeRemainder`: `g₁ ⋯ gₙ fₙ = f`.
-* `Polynomial.prod_distinctDegreeFactor`: for `f` monic and squarefree, `∏_{i=1}^{deg f} gᵢ = f`.
+* `Polynomial.isUnit_distinctDegreeRemainder_natDegree`: for `f ≠ 0`, `f_{deg f}` is a unit.
+* `Polynomial.prod_distinctDegreeFactor`: for `f` monic, `∏_{i=1}^{deg f} gᵢ = f`.
 
 ## References
 
@@ -137,11 +138,17 @@ theorem distinctDegreeRemainder_succ (f : K[X]) (i : ℕ) :
       gcd (X ^ Nat.card K ^ (i + 1) - X) (distinctDegreeRemainder f i) := by
   rw [distinctDegreeRemainder]
 
+/-- The factor `gᵢ` is the gcd of `X ^ (q ^ i) - X` with the remainder `f_{i-1}`. -/
+theorem distinctDegreeFactor_def (f : K[X]) (i : ℕ) :
+    distinctDegreeFactor f i =
+      gcd (X ^ Nat.card K ^ i - X) (distinctDegreeRemainder f (i - 1)) := by
+  rw [distinctDegreeFactor]
+
 /-- The factor `g_{i+1}` is the gcd of `X ^ (q ^ (i+1)) - X` with the remainder `fᵢ`. -/
 theorem distinctDegreeFactor_succ (f : K[X]) (i : ℕ) :
     distinctDegreeFactor f (i + 1) =
       gcd (X ^ Nat.card K ^ (i + 1) - X) (distinctDegreeRemainder f i) := by
-  rw [distinctDegreeFactor, Nat.add_sub_cancel]
+  rw [distinctDegreeFactor_def, Nat.add_sub_cancel]
 
 /-- Each step of distinct-degree factorization splits the remainder: `g_{i+1} f_{i+1} = fᵢ`. -/
 theorem distinctDegreeFactor_succ_mul_distinctDegreeRemainder_succ (f : K[X]) (i : ℕ) :
@@ -246,13 +253,51 @@ theorem distinctDegreeRemainder_eq_one {f : K[X]} (hm : f.Monic) (hsq : Squarefr
     Multiset.filter_eq_nil.mpr fun g hg ↦ not_lt.mpr (hi g hg)
   rw [distinctDegreeRemainder_eq_prod hm hsq, h0, Multiset.prod_zero]
 
-/-- For `f` monic and squarefree, the distinct-degree factors `g₁, ..., g_{deg f}` multiply
-to `f`. -/
-theorem prod_distinctDegreeFactor {f : K[X]} (hm : f.Monic) (hsq : Squarefree f) :
+/-- If an irreducible `p` of degree `d` divides the remainder `fₘ`, then `p ^ (m / d)` divides
+`g₁ ⋯ gₘ`: each step `i ≤ m` with `d ∣ i` takes one factor `p` into `gᵢ`. -/
+private theorem pow_div_natDegree_dvd_prod_distinctDegreeFactor (f : K[X]) {p : K[X]}
+    (hp : Irreducible p) {m : ℕ} (hpm : p ∣ distinctDegreeRemainder f m) :
+    p ^ (m / p.natDegree) ∣ ∏ i ∈ Finset.Icc 1 m, distinctDegreeFactor f i := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hdvd : p ∣ distinctDegreeRemainder f m := by
+      rw [← distinctDegreeFactor_succ_mul_distinctDegreeRemainder_succ]
+      exact dvd_mul_of_dvd_right hpm _
+    rw [Finset.prod_Icc_succ_top (by omega)]
+    by_cases hd : p.natDegree ∣ m + 1
+    · rw [Nat.succ_div_of_dvd hd, pow_succ, distinctDegreeFactor_succ]
+      exact mul_dvd_mul (ih hdvd)
+        (dvd_gcd (hp.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp hd) hdvd)
+    · rw [Nat.succ_div_of_not_dvd hd]
+      exact dvd_mul_of_dvd_left (ih hdvd) _
+
+/-- For `f ≠ 0`, the remainder `f_{deg f}` is a unit. -/
+theorem isUnit_distinctDegreeRemainder_natDegree {f : K[X]} (hf : f ≠ 0) :
+    IsUnit (distinctDegreeRemainder f f.natDegree) := by
+  have hprod := prod_distinctDegreeFactor_mul_distinctDegreeRemainder f f.natDegree
+  have hR : distinctDegreeRemainder f f.natDegree ≠ 0 := fun h ↦ hf (by rw [← hprod, h, mul_zero])
+  by_contra hnu
+  obtain ⟨p, hp, hpR⟩ := WfDvdMonoid.exists_irreducible_factor hnu hR
+  -- Then `p ^ (deg f / deg p + 1)` divides `f`, which has too large a degree.
+  have hpf := mul_dvd_mul (pow_div_natDegree_dvd_prod_distinctDegreeFactor f hp hpR) hpR
+  rw [← pow_succ, hprod] at hpf
+  have hle := natDegree_le_of_dvd hpf hf
+  rw [natDegree_pow, add_mul, one_mul] at hle
+  exact (Nat.lt_div_mul_add hp.natDegree_pos).not_ge hle
+
+/-- For `f` monic, the distinct-degree factors `g₁, ..., g_{deg f}` multiply to `f`. -/
+theorem prod_distinctDegreeFactor {f : K[X]} (hm : f.Monic) :
     ∏ i ∈ Finset.Icc 1 f.natDegree, distinctDegreeFactor f i = f := by
-  have h := prod_distinctDegreeFactor_mul_distinctDegreeRemainder f f.natDegree
-  rwa [distinctDegreeRemainder_eq_one hm hsq fun g hg ↦
-    natDegree_le_of_dvd (dvd_of_mem_normalizedFactors hg) hsq.ne_zero, mul_one] at h
+  have hprod := prod_distinctDegreeFactor_mul_distinctDegreeRemainder f f.natDegree
+  -- Each factor is a gcd, hence normalized, and the remainder is a unit.
+  have hnorm : normalize ((∏ i ∈ Finset.Icc 1 f.natDegree, distinctDegreeFactor f i) *
+      distinctDegreeRemainder f f.natDegree) = ∏ i ∈ Finset.Icc 1 f.natDegree,
+        distinctDegreeFactor f i := by
+    rw [← coe_normalizeHom, map_mul, map_prod, coe_normalizeHom,
+      normalize_eq_one.mpr (isUnit_distinctDegreeRemainder_natDegree hm.ne_zero), mul_one]
+    exact Finset.prod_congr rfl fun i _ ↦ by rw [distinctDegreeFactor_def, normalize_gcd]
+  rw [← hnorm, hprod, hm.normalize_eq_self]
 
 /-- Over a finite field, every distinct-degree factor of `1` of positive index is `1`. -/
 example {i : ℕ} (hi : 1 ≤ i) : distinctDegreeFactor (1 : K[X]) i = 1 := by
