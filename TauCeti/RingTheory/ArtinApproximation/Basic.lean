@@ -98,8 +98,8 @@ theorem hasArtinApproximation_iff_aeval :
     let I := Ideal.span (Set.range f)
     have : Algebra.FinitePresentation A (MvPolynomial (Fin k) A ⧸ I) :=
       .quotient (Submodule.fg_span (Set.finite_range f))
-    have hxI : I ≤ RingHom.ker (aeval x) :=
-      Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ RingHom.mem_ker.mpr (hx i))
+    have hxI : I ≤ RingHom.ker (aeval (R := A) x : MvPolynomial (Fin k) A →+* _) :=
+      Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ RingHom.mem_ker.mpr (by exact hx i))
     obtain ⟨ψ, hψ⟩ := h _
       (Ideal.Quotient.liftₐ I (aeval x) fun p hp ↦ RingHom.mem_ker.mp (hxI hp)) n
     have hψX : ψ.comp (Ideal.Quotient.mkₐ A I) =
@@ -122,7 +122,7 @@ theorem hasArtinApproximation_iff_aeval :
     obtain ⟨y, hy, hxy⟩ := h k m g (fun j ↦ φ (π (X j)))
       (fun i ↦ by rw [← hφπ, AlgHom.comp_apply, hπ _ (hg ▸ Submodule.subset_span ⟨i, rfl⟩),
         map_zero]) n
-    have hyI : I ≤ RingHom.ker (aeval y) := hg ▸
+    have hyI : I ≤ RingHom.ker (aeval (R := A) y : MvPolynomial (Fin k) A →+* A) := hg ▸
       Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ RingHom.mem_ker.mpr (hy i))
     let ψ := Ideal.Quotient.liftₐ I (aeval y) fun p hp ↦ RingHom.mem_ker.mp (hyI hp)
     refine ⟨ψ.comp (e.symm : B →ₐ[A] _), fun b ↦ ?_⟩
@@ -176,7 +176,7 @@ theorem of_ringEquiv {A' : Type*} [CommRing A'] [IsLocalRing A'] (e : A ≃+* A'
       (maximalIdeal A').map (algebraMap A' (AdicCompletion (maximalIdeal A') A')) ^ n := by
     have hm : (maximalIdeal A').map (algebraMap A' (AdicCompletion (maximalIdeal A') A')) =
         ((maximalIdeal A).map (e : A →+* A')).map (algebraMap A' _) := by
-      rw [Ideal.map_coe, map_ringEquiv_maximalIdeal]
+      rw [map_ringEquiv_maximalIdeal]
     rw [Ideal.map_pow, Ideal.map_map, hm, Ideal.map_map]
     congr 2
     exact RingHom.ext hê

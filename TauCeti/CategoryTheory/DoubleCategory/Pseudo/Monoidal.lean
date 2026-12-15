@@ -222,6 +222,14 @@ theorem looseComp_def {a b c : MonoidalDouble.{u} C} (m : Loose a b) (n : Loose 
 theorem cellId_def {a b : MonoidalDouble.{u} C} (m : Loose a b) : cellId m = 𝟙 (m : C) :=
   (rfl)
 
+/-- Transport of tight frames does not change the underlying monoidal morphism. -/
+@[simp]
+theorem cast_cell {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {f f' : a ⟶ c} {g g' : b ⟶ d} (α : Cell m n f g) (hf : f = f') (hg : g = g') :
+    α.cast hf hg = (α : (m : C) ⟶ n) := by
+  subst hf hg
+  exact Cell.cast_rfl α
+
 @[simp]
 theorem vcomp_def {a b c d e e' : MonoidalDouble.{u} C}
     {m : Loose a b} {n : Loose c d} {p : Loose e e'}
@@ -240,6 +248,27 @@ theorem hcomp_def {a b c a' b' c' : MonoidalDouble.{u} C}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} (α : Cell m n f g) (β : Cell m' n' g h) :
     hcomp α β = (α : (m : C) ⟶ n) ⊗ₘ (β : (m' : C) ⟶ n') :=
   (rfl)
+
+/-- Globular composition is composition in the monoidal category. -/
+@[simp]
+theorem globular_comp {a b : MonoidalDouble.{u} C} {m n p : Loose a b}
+    (α : Globular m n) (β : Globular n p) :
+    Globular.comp α β = (α : (m : C) ⟶ n) ≫ β := by
+  simp only [Globular.comp_def, vcomp_def]
+
+/-- Left whiskering of globular cells is monoidal left whiskering. -/
+@[simp]
+theorem globular_whiskerLeft {a b c : MonoidalDouble.{u} C}
+    (m : Loose a b) {n p : Loose b c} (α : Globular n p) :
+    Globular.whiskerLeft m α = (m : C) ◁ (α : (n : C) ⟶ p) := by
+  simp only [Globular.whiskerLeft_def, hcomp_def, cellId_def, MonoidalCategory.id_tensorHom]
+
+/-- Right whiskering of globular cells is monoidal right whiskering. -/
+@[simp]
+theorem globular_whiskerRight {a b c : MonoidalDouble.{u} C}
+    {m n : Loose a b} (α : Globular m n) (p : Loose b c) :
+    Globular.whiskerRight α p = (α : (m : C) ⟶ n) ▷ (p : C) := by
+  simp only [Globular.whiskerRight_def, hcomp_def, cellId_def, MonoidalCategory.tensorHom_id]
 
 @[simp]
 theorem leftUnitor_def {a b : MonoidalDouble.{u} C} (m : Loose a b) :
@@ -271,6 +300,40 @@ theorem associator_def {a b c d : MonoidalDouble.{u} C}
 theorem associatorInv_def {a b c d : MonoidalDouble.{u} C}
     (m : Loose a b) (n : Loose b c) (p : Loose c d) :
     associatorInv m n p = (α_ (m : C) (n : C) (p : C)).inv :=
+  (rfl)
+
+/-- A cell in `MonoidalDouble C` over invertible tight frames is invertible iff its underlying
+morphism in `C` is an isomorphism. -/
+theorem isIsoCell_iff {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g] (α : Cell m n f g) :
+    IsIsoCell α ↔ IsIso (α : (m : C) ⟶ n) := by
+  constructor
+  · rintro ⟨⟨β, h₁, h₂⟩⟩
+    rw [vcomp_def, cellId_def] at h₁ h₂
+    exact ⟨⟨β, h₁, h₂⟩⟩
+  · rintro ⟨β, h₁, h₂⟩
+    refine ⟨⟨β, ?_, ?_⟩⟩
+    · rwa [vcomp_def, cellId_def]
+    · rwa [vcomp_def, cellId_def]
+
+/-- Convert an invertible cell in `MonoidalDouble C` to an isomorphism in `C`. -/
+def cellIsoToIso {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) : (m : C) ≅ (n : C) where
+  hom := α.hom
+  inv := α.inv
+  hom_inv_id := by simpa only [vcomp_def, cellId_def] using α.hom_inv_id
+  inv_hom_id := by simpa only [vcomp_def, cellId_def] using α.inv_hom_id
+
+@[simp]
+theorem cellIsoToIso_hom {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    (cellIsoToIso α).hom = (α.hom : (m : C) ⟶ n) :=
+  (rfl)
+
+@[simp]
+theorem cellIsoToIso_inv {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    (cellIsoToIso α).inv = (α.inv : (n : C) ⟶ m) :=
   (rfl)
 
 end PseudoDoubleCategory

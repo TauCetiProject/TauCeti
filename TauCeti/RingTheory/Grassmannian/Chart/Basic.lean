@@ -492,7 +492,7 @@ noncomputable def homEquiv :
       -- the generators of `chartIdeal R x` are sent to `ψ (x i) j - δᵢⱼ = 0`
       have : chartIdeal R x ≤ RingHom.ker (SymmetricAlgebra.lift
           (LinearMap.lsum R (fun _ ↦ M) R fun j ↦ LinearMap.proj j ∘ₗ ψ.val) :
-            SymmetricAlgebra R (Fin k → M) →ₐ[R] A) := by
+            SymmetricAlgebra R (Fin k → M) →+* A) := by
         rw [chartIdeal, Ideal.span_le, Set.range_subset_iff]
         intro ij
         simp [-LinearMap.lsum_apply, LinearMap.lsum_piSingle, ψ.property, Pi.single_apply]

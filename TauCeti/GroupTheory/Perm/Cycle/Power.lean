@@ -77,12 +77,13 @@ variable {α : Type*} [DecidableEq α] [Fintype α] {f : Perm α}
 `n / gcd n k` of that power. -/
 private theorem card_support_of_mem_cycleFactorsFinset_pow (hf : f.IsCycle) {k : ℕ} {c : Perm α}
     (hc : c ∈ (f ^ k).cycleFactorsFinset) :
-    c.support.card = f.support.card / f.support.card.gcd k := by
+    c.supportFinset.card = f.supportFinset.card / f.supportFinset.card.gcd k := by
   have hcyc : c.IsCycle := (mem_cycleFactorsFinset_iff.mp hc).1
   obtain ⟨x, hx, -⟩ := id hcyc
-  have hxf : f x ≠ x := mem_support.mp <|
-    support_pow_le f k (mem_cycleFactorsFinset_support_le hc (mem_support.mpr hx))
-  have hcx : c = (f ^ k).cycleOf x := cycle_is_cycleOf (mem_support.mpr hx) hc
+  have hxf : f x ≠ x := mem_supportFinset_iff.mp <|
+    supportFinset_pow_subset f k
+      (mem_cycleFactorsFinset_supportFinset_le hc (mem_supportFinset_iff.mpr hx))
+  have hcx : c = (f ^ k).cycleOf x := cycle_is_cycleOf (mem_supportFinset_iff.mpr hx) hc
   -- the right-hand side is the order of `f ^ k`
   rw [← hcyc.orderOf, ← hf.orderOf, ← orderOf_pow]
   refine orderOf_eq_orderOf_iff.mpr fun m => ?_
@@ -97,11 +98,13 @@ cycle, the permutation `f ^ k` is a product of `gcd n k` disjoint cycles, each o
 The exponent is assumed not to be a multiple of `n`, which is exactly what rules out
 `f ^ k = 1`. -/
 theorem _root_.Equiv.Perm.IsCycle.cycleType_pow_of_not_dvd (hf : f.IsCycle) {k : ℕ}
-    (hk : ¬f.support.card ∣ k) : (f ^ k).cycleType =
-      Multiset.replicate (f.support.card.gcd k) (f.support.card / f.support.card.gcd k) := by
-  have hn : 0 < f.support.card := zero_lt_two.trans_le hf.two_le_card_support
-  have hd : f.support.card.gcd k ∣ f.support.card := Nat.gcd_dvd_left _ _
-  have hsupp : (f ^ k).support = f.support := hf.support_pow_eq_iff.mpr (by rwa [hf.orderOf])
+    (hk : ¬f.supportFinset.card ∣ k) : (f ^ k).cycleType =
+      Multiset.replicate (f.supportFinset.card.gcd k)
+        (f.supportFinset.card / f.supportFinset.card.gcd k) := by
+  have hn : 0 < f.supportFinset.card := zero_lt_two.trans_le hf.two_le_card_supportFinset
+  have hd : f.supportFinset.card.gcd k ∣ f.supportFinset.card := Nat.gcd_dvd_left _ _
+  have hsupp : (f ^ k).supportFinset = f.supportFinset :=
+    hf.supportFinset_pow_eq_iff.mpr (by rwa [hf.orderOf])
   have hrep := Multiset.eq_replicate_sum_div_of_forall_eq (s := (f ^ k).cycleType)
     (fun m hm => by
       rw [cycleType_def, Multiset.mem_map] at hm

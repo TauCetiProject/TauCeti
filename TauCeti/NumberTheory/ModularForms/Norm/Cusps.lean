@@ -105,6 +105,16 @@ lemma coe_TSL_zpow (j : ℤ) :
   rw [TSL, ← map_zpow, MonoidHom.coe_rangeRestrict,
     ← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
 
+/-- **`x⁻¹ T ^ n x` in `GL(2, ℝ)`**: the image of `TSL ^ n` is the translation `[1, n; 0, 1]`, so
+the image of its conjugate by `x` is `x⁻¹ [1, n; 0, 1] x`. -/
+lemma coe_inv_mul_TSL_pow_mul (x : 𝒮ℒ) (n : ℕ) :
+    ((x⁻¹ * TSL ^ n * x : 𝒮ℒ) : GL (Fin 2) ℝ) =
+      (x : GL (Fin 2) ℝ)⁻¹ * Matrix.GeneralLinearGroup.upperRightHom (n : ℝ) * x := by
+  have hT : ((TSL ^ n : 𝒮ℒ) : GL (Fin 2) ℝ) =
+      Matrix.GeneralLinearGroup.upperRightHom (n : ℝ) := by
+    simpa [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, -map_pow] using coe_TSL_zpow n
+  simp only [Subgroup.coe_mul, InvMemClass.coe_inv, hT]
+
 /-- The **cusp translation orbits** of `𝒢`: the orbits of left translation by `T` on the coset
 space `𝒮ℒ ⧸ 𝒢 ⊓ 𝒮ℒ`. The orbit of the coset of `x` represents the cusp `x⁻¹ ∞` of `𝒢`, indexed
 for the full coset space rather than its projective quotient; see the module docstring. -/

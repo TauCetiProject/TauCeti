@@ -183,7 +183,7 @@ theorem completionExtension_mem_integers {x : P.Completion}
     (hx : x ∈ P.completionPlace.integers) :
     P.completionExtension P' hP x ∈ P'.completionPlace.integers := by
   rw [mem_integers_iff, completionPlace_valuation, valuation_completionExtension]
-  exact pow_le_one' (by simpa using P.completionPlace.mem_integers_iff.mp hx) _
+  exact pow_le_one (by simpa using P.completionPlace.mem_integers_iff.mp hx) _
 
 /-- The map of completed valuation rings induced by the completed extension. -/
 noncomputable def completionIntegersExtension :

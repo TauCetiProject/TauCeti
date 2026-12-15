@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convolution
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+
+/-!
+# The Haar step on the real line
+
+The function `TauCeti.haarStep` is one on the left half of `[0, 1)`, minus one on the
+right half, and zero elsewhere. Unlike the Haar basis on the unit interval, it is defined
+on the whole line, so its translates and dilates can be convolved with functions on ℝ.
+The correlation `TauCeti.shiftCorrelation k` averages a normed-space-valued shift generator
+against this real scalar step. It is convolution with the reflected step and preserves
+integrability.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Springer, 2016, §5.1.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set
+open scoped Convolution
+
+namespace TauCeti
+
+/-- The mean-zero Haar step supported on the half-open unit interval. -/
+def haarStep (x : ℝ) : ℝ :=
+  (Ico (0 : ℝ) (1 / 2)).indicator (fun _ ↦ 1) x -
+    (Ico (1 / 2 : ℝ) 1).indicator (fun _ ↦ 1) x
+
+/-- The pointwise values of the Haar step. -/
+theorem haarStep_apply (x : ℝ) : haarStep x =
+    if 0 ≤ x ∧ x < 1 / 2 then 1 else if 1 / 2 ≤ x ∧ x < 1 then -1 else 0 := by
+  simp only [haarStep, indicator, mem_Ico]
+  split_ifs <;> norm_num at *; grind
+
+/-- The Haar step is measurable. -/
+@[fun_prop]
+theorem measurable_haarStep : Measurable haarStep :=
+  (measurable_const.indicator measurableSet_Ico).sub
+    (measurable_const.indicator measurableSet_Ico)
+
+/-- The Haar step is integrable on the real line. -/
+theorem integrable_haarStep : Integrable haarStep := by
+  exact (integrable_indicator_Ico_one 0 (1 / 2)).sub (integrable_indicator_Ico_one (1 / 2) 1)
+
+/-- The integral of the Haar step is zero. -/
+@[simp]
+theorem integral_haarStep : ∫ x, haarStep x = 0 := by
+  simp only [haarStep]
+  rw [integral_sub]
+  · norm_num [integral_indicator_const, Real.volume_real_Ico]
+  all_goals exact integrable_indicator_Ico_one _ _
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The correlation of a shift generator with the Haar step, with the convention
+`φ(t) = ∫ h(u) k(t + u) du`. -/
+def shiftCorrelation (k : ℝ → E) (t : ℝ) : E := ∫ u, haarStep u • k (t + u)
+
+/-- The defining integral of the Haar correlation. -/
+theorem shiftCorrelation_def (k : ℝ → E) (t : ℝ) :
+    shiftCorrelation k t = ∫ u, haarStep u • k (t + u) := (rfl)
+
+/-- Haar correlation is convolution with the reflected Haar step. -/
+theorem shiftCorrelation_eq_convolution (k : ℝ → E) :
+    shiftCorrelation k = (fun u ↦ haarStep (-u)) ⋆ k := by
+  ext t
+  rw [shiftCorrelation_def, convolution_def]
+  simpa only [sub_eq_add_neg, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using
+    (integral_neg_eq_self (fun u ↦ haarStep u • k (t + u)) volume).symm
+
+/-- Correlation with the Haar step preserves integrability. -/
+theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
+    Integrable (shiftCorrelation k) := by
+  rw [shiftCorrelation_eq_convolution]
+  exact integrable_haarStep.comp_neg.integrable_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hk
+
+/-- Correlation with the Haar step is the difference of the integrals over its two halves. -/
+theorem shiftCorrelation_eq_intervalIntegral {k : ℝ → E} (t : ℝ)
+    (hk : IntervalIntegrable (fun u ↦ k (t + u)) volume 0 1) :
+    shiftCorrelation k t = (∫ u in (0 : ℝ)..(1 / 2), k (t + u)) -
+      ∫ u in (1 / 2 : ℝ)..1, k (t + u) := by
+  have hi := (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1 hk
+  have hiIco (a b : ℝ) (ha : 0 ≤ a) (hb : b ≤ 1) :
+      Integrable ((Ico a b).indicator (fun u ↦ k (t + u))) :=
+    (hi.mono_set (fun u (hu : u ∈ Ico a b) ↦
+      ⟨ha.trans hu.1, hu.2.le.trans hb⟩)).integrable_indicator measurableSet_Ico
+  have hIco (a b : ℝ) (hab : a ≤ b) :
+      (∫ u, (Ico a b).indicator (fun u ↦ k (t + u)) u) = ∫ u in a..b, k (t + u) := by
+    simp only [integral_indicator measurableSet_Ico, integral_Ico_eq_integral_Ioc,
+      intervalIntegral.integral_of_le hab]
+  have hstep (u : ℝ) : haarStep u • k (t + u) =
+      (Ico (0 : ℝ) (1 / 2)).indicator (fun u ↦ k (t + u)) u -
+        (Ico (1 / 2 : ℝ) 1).indicator (fun u ↦ k (t + u)) u := by
+    simp only [haarStep, sub_smul, indicator, ite_smul, one_smul, zero_smul]
+  simp_rw [shiftCorrelation_def, hstep]
+  rw [integral_sub (hiIco 0 (1 / 2) le_rfl (by norm_num))
+      (hiIco (1 / 2) 1 (by norm_num) le_rfl),
+    hIco 0 (1 / 2) (by norm_num), hIco (1 / 2) 1 (by norm_num)]
+
+end TauCeti

@@ -32,6 +32,9 @@ divide the order, all elements of order `2` are conjugate and so form a single c
 * `TauCeti.exists_mul_mul_inv_mem_zpowers_of_not_sq_dvd`: if `p ^ 2` does not divide the order of
   the group, some conjugate of an element of order `p` is a power of any other element of
   order `p`.
+* `TauCeti.not_sq_dvd_natCard_of_forall_commute_mem_zpowers`: if the elements of `p`-power order
+  that commute with an element `c` of order `p` are powers of `c`, then `p ^ 2` does not divide
+  the order of the group.
 * `TauCeti.isConj_of_orderOf_eq_two_of_not_four_dvd`: if `4` does not divide the order of the
   group, any two elements of order `2` are conjugate.
 * `TauCeti.carrier_mk_eq_setOf_orderOf_eq_two`: if `4` does not divide the order of the group,
@@ -110,6 +113,23 @@ theorem exists_mul_mul_inv_mem_zpowers_of_not_sq_dvd (hsq : ¬ p ^ 2 ∣ Nat.car
   have hmem : (x : G) ∈ (Pg : Subgroup G) := x.property
   simp only [Pg, Sylow.coe_ofCard] at hmem
   exact ⟨y, hy ▸ hmem⟩
+
+/-- If `c` has order `p` and every element with `g ^ p ^ 2 = 1` that commutes with `c` is a power
+of `c`, then `p ^ 2` does not divide the order of the group: a subgroup of order `p ^ 2` that
+contains `c` would be commutative. -/
+theorem not_sq_dvd_natCard_of_forall_commute_mem_zpowers [Finite G] {c : G} (hc : orderOf c = p)
+    (h : ∀ g : G, Commute g c → g ^ p ^ 2 = 1 → g ∈ Subgroup.zpowers c) :
+    ¬ p ^ 2 ∣ Nat.card G := by
+  intro hdvd
+  obtain ⟨K, hK, hle⟩ := Sylow.exists_subgroup_card_pow_succ (n := 1) hdvd
+    (H := Subgroup.zpowers c) (by rw [Nat.card_zpowers, hc, pow_one])
+  have : IsMulCommutative K := IsPGroup.isMulCommutative_of_card_eq_prime_sq hK
+  have hKc : K ≤ Subgroup.zpowers c := fun g hg ↦
+    h g (congrArg Subtype.val (mul_comm' (⟨g, hg⟩ : K) ⟨c, hle (Subgroup.mem_zpowers c)⟩))
+      (congrArg Subtype.val (hK ▸ pow_card_eq_one' (x := (⟨g, hg⟩ : K))))
+  have hcard := Subgroup.card_le_of_le hKc
+  rw [hK, Nat.card_zpowers, hc] at hcard
+  exact hcard.not_gt (lt_self_pow₀ hp.out.one_lt one_lt_two)
 
 /-- If `4` does not divide the order of a group, any two elements of order `2` are conjugate. For
 a finite group this applies exactly when the order is odd or twice an odd number. -/

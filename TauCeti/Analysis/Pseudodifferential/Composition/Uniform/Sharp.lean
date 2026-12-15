@@ -58,8 +58,8 @@ public section
 noncomputable section
 
 open MeasureTheory Real FourierTransform
-open ContinuousLinearMap (compL bilinearRestrictScalars_apply_apply compL_apply comp_apply
-  opNorm_comp_le le_opNorm integral_apply)
+open ContinuousLinearMap (compL bilinearRestrictScalars_apply coe_restrictScalars' compL_apply
+  comp_apply opNorm_comp_le le_opNorm integral_apply)
 open scoped ContDiff RealInnerProductSpace SchwartzMap Topology
 
 namespace TauCeti
@@ -168,10 +168,10 @@ private theorem IsUniform.exists_norm_uniformCompCoeff_le (hb : b.IsUniform)
 
 private theorem uniformCompIntegrand_eq_bilinear (a : Symbol n W U m') (b : Symbol n V W m)
     (p : CoordinateSpace n × CoordinateSpace n) (η : CoordinateSpace n) :
-    uniformCompIntegrand a b p η = (compL ℂ V W U).bilinearRestrictScalars ℝ
+    uniformCompIntegrand a b p η = (compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
       (((oneSubFrequencyLaplacian (m := m'))^[n + 1] a).coefficient (p.1, p.2 + (2 * π) • η))
       (𝓕 (weightedSlice b p.1 p.2) η) := by
-  simp only [uniformCompIntegrand, bilinearRestrictScalars_apply_apply, compL_apply]
+  simp only [uniformCompIntegrand, bilinearRestrictScalars_apply, coe_restrictScalars', compL_apply]
 
 private lemma coordinateDeriv_fst_uniformCompIntegrand (hb : b.IsUniform) (j : Fin n)
     (x ξ η : CoordinateSpace n) :
@@ -217,7 +217,7 @@ private lemma differentiableAt_uniformCompIntegrand (hb : b.IsUniform) (η : Coo
     DifferentiableAt ℝ (fun p ↦ uniformCompIntegrand a b p η) p := by
   set aN := (oneSubFrequencyLaplacian (m := m'))^[n + 1] a
   simp_rw [uniformCompIntegrand_eq_bilinear a b]
-  exact (((compL ℂ V W U).bilinearRestrictScalars ℝ).differentiableAt.comp p
+  exact (((compL ℂ V W U).bilinearRestrictScalars ℝ ℝ).differentiableAt.comp p
     ((aN.contDiff_coefficient.differentiable (by simp) _).comp p
       (differentiableAt_fst.prodMk (differentiableAt_snd.add_const _)))).clm_apply
     (hb.differentiableAt_fourier_weightedSlice_and_fderiv η p).1
@@ -296,9 +296,9 @@ private theorem contDiff_uniformCompCoeff (hb : b.IsUniform) :
       ⟨fun p ↦ (hb.differentiableAt_uniformCompCoeff_and_fderiv p).1, by simp, fun v ↦ ?_⟩
     rw [funext fun p ↦ (hb.differentiableAt_uniformCompCoeff_and_fderiv p).2 v]
     exact (ContDiff.sum fun j _ ↦ ((ih (a := spatialDeriv j a) hb).add
-        (ih (a := a) (hb.spatialDeriv j))).const_smul _).add
+        (ih (a := a) (hb.spatialDeriv j))).const_smul (v.1 j)).add
       (ContDiff.sum fun j _ ↦ ((ih (a := frequencyDeriv j a) hb).add
-        (ih (a := a) (hb.frequencyDeriv j))).const_smul _)
+        (ih (a := a) (hb.frequencyDeriv j))).const_smul (v.2 j))
 
 private theorem exists_bound_uniformCompCoeff (P : ∀ {m' : ℝ}, Symbol n W U m' → Prop)
     (hPspatial : ∀ {m' : ℝ} {a : Symbol n W U m'}, P a → ∀ j, P (spatialDeriv j a))

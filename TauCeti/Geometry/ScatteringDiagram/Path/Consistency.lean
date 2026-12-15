@@ -93,8 +93,6 @@ theorem isConsistent_iff_wallPathProduct_eq_one_at
     (b : WallComplement W) :
     IsConsistent ν label hcomm ↔
       ∀ p : AdmissiblePLPath b b, p.wallPathProduct ν label hcomm = 1 :=
-  isConsistent_iff_wallPathProduct_eq_one_at_of_reachable fun x => by
-    obtain ⟨q, -⟩ := AdmissiblePLPath.exists_length_eq_two hpoly hdim b x
-    exact ⟨q⟩
+  isConsistent_iff_wallPathProduct_eq_one_at_of_reachable (AdmissiblePLPath.nonempty hpoly hdim b)
 
 end TauCeti.WallComplement

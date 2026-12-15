@@ -86,7 +86,7 @@ class of its image `I.map (mapRingEquiv e)` in `𝓞 L`. -/
 theorem classGroupEquiv_mk0 [IsDedekindDomain (𝓞 K)] [IsDedekindDomain (𝓞 L)] (e : K ≃+* L)
     (I : (Ideal (𝓞 K))⁰) :
     e.classGroupEquiv (ClassGroup.mk0 I) =
-      ClassGroup.mk0 ⟨I.val.map (RingOfIntegers.mapRingEquiv e),
+      ClassGroup.mk0 ⟨I.val.map (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L),
         mem_nonZeroDivisors_iff_ne_zero.mpr <|
           (Ideal.map_eq_bot_iff_of_injective (RingOfIntegers.mapRingEquiv e).injective).not.mpr
             (mem_nonZeroDivisors_iff_ne_zero.mp I.property)⟩ := by
@@ -141,7 +141,8 @@ under `g`. -/
 @[simp]
 theorem classGroupAction_mk0 [NumberField K] (g : G) (I : (Ideal (𝓞 K))⁰) :
     classGroupAction G K g (ClassGroup.mk0 I) =
-      ClassGroup.mk0 ⟨I.val.map (RingOfIntegers.mapRingEquiv (MulSemiringAction.toRingEquiv G K g)),
+      ClassGroup.mk0 ⟨I.val.map
+          (RingOfIntegers.mapRingEquiv (MulSemiringAction.toRingEquiv G K g) : 𝓞 K →+* 𝓞 K),
         mem_nonZeroDivisors_iff_ne_zero.mpr <|
           (Ideal.map_eq_bot_iff_of_injective (RingEquiv.injective _)).not.mpr
             (mem_nonZeroDivisors_iff_ne_zero.mp I.property)⟩ := by

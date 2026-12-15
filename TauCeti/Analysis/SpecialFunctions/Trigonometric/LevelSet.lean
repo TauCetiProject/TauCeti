@@ -19,8 +19,8 @@ A real combination `a cos x + b sin x` is a single shifted cosine: with `z = a +
 
 (`Real.mul_cos_add_mul_sin_eq_norm_mul_cos_sub_arg`), the harmonic addition formula. Each level
 set of `cos` is a union of two cosets of `2πℤ`, so it is countable (`Real.countable_setOf_cos_eq`),
-hence a Lebesgue null set (`Real.volume_setOf_cos_eq`), and each level set of
-`a cos x + b sin x` is countable unless `a = b = 0`
+hence a Lebesgue null set (`Real.volume_setOf_cos_eq`; almost everywhere, `Real.ae_cos_ne`),
+and each level set of `a cos x + b sin x` is countable unless `a = b = 0`
 (`Real.countable_setOf_mul_cos_add_mul_sin_eq`). Since an interval of positive length is
 uncountable, the complement of such a level set, or of a countable union of them, is dense.
 
@@ -61,6 +61,10 @@ theorem countable_setOf_cos_eq (c : ℝ) : {x : ℝ | cos x = c}.Countable := by
 /-- **The level sets of `cos` are null sets**, being countable. -/
 theorem volume_setOf_cos_eq (c : ℝ) : MeasureTheory.volume {x : ℝ | cos x = c} = 0 :=
   (countable_setOf_cos_eq c).measure_zero _
+
+/-- Almost every `x` has `cos x ≠ c`, since the level set `{x | cos x = c}` is null. -/
+theorem ae_cos_ne (c : ℝ) : ∀ᵐ x : ℝ, cos x ≠ c := by
+  simpa only [MeasureTheory.ae_iff, ne_eq, not_not] using volume_setOf_cos_eq c
 
 /-- **The level sets of `a cos x + b sin x` are countable** unless `a = b = 0`. -/
 theorem countable_setOf_mul_cos_add_mul_sin_eq {a b : ℝ} (hab : a ≠ 0 ∨ b ≠ 0) (c : ℝ) :

@@ -79,7 +79,10 @@ at `y`.
 * `IsMIntegralCurveAt.mem_mtangentConeAt`: the velocity of an integral curve lies in the tangent
   cone of every set the curve stays in.
 * `HasMFDerivWithinAt.mapsTo_mtangentConeAt`: the derivative of a map within a set maps the
-  tangent cone of the set into the tangent cone of its image.
+  tangent cone of the set into the tangent cone of its image, and so its span into the span
+  (`HasMFDerivWithinAt.map_span_mtangentConeAt_le`).
+* `HasMFDerivAt.range_le_span_mtangentConeAt_range`: on a manifold without boundary, the range of
+  the derivative of a map lies in the tangent space of its range.
 * `HasMFDerivAt.span_mtangentConeAt_image_sup_eq_top`: a map with surjective derivative carries
   transverse sets to transverse sets.
 * `HasMFDerivAt.span_mtangentConeAt_preimage_eq_comap`: for a map with surjective derivative, the
@@ -264,6 +267,40 @@ theorem HasMFDerivWithinAt.mapsTo_mtangentConeAt {𝕜 E H M E' H' M' : Type*}
   rw [hcast] at hmaps
   exact tangentConeAt_mono himage hmaps
 
+/-- **The differential maps tangent spaces into tangent spaces.** If `f` has derivative `f'` at `x`
+within `s`, then `f'` maps the span of the tangent cone of `s` at `x` into the span of the tangent
+cone of `f '' s` at `f x`. -/
+theorem HasMFDerivWithinAt.map_span_mtangentConeAt_le {𝕜 E H M E' H' M' : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M] [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] {f : M → M'} {s : Set M} {x : M}
+    {f' : TangentSpace I x →L[𝕜] TangentSpace I' (f x)} (h : HasMFDerivWithinAt I I' f s x f') :
+    (Submodule.span 𝕜 (TauCeti.mtangentConeAt I s x)).map (f'.toLinearMap : E →ₗ[𝕜] E') ≤
+      Submodule.span 𝕜 (TauCeti.mtangentConeAt I' (f '' s) (f x)) := by
+  refine Submodule.map_le_iff_le_comap.2 (Submodule.span_le.2 fun v hv ↦ ?_)
+  exact Submodule.subset_span (R := 𝕜) (M := E') (h.mapsTo_mtangentConeAt hv)
+
+/-- **The differential is tangent to the range.** If `f` has derivative `f'` at a point `x` of a
+manifold without boundary, then the range of `f'` lies in the span of the tangent cone of the
+range of `f` at `f x`. -/
+theorem HasMFDerivAt.range_le_span_mtangentConeAt_range {𝕜 E H M E' H' M' : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+    {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] {f : M → M'}
+    {x : M} {f' : TangentSpace I x →L[𝕜] TangentSpace I' (f x)} (h : HasMFDerivAt I I' f x f') :
+    LinearMap.range (f'.toLinearMap : E →ₗ[𝕜] E') ≤
+      Submodule.span 𝕜 (TauCeti.mtangentConeAt I' (range f) (f x)) := by
+  rintro _ ⟨v, rfl⟩
+  -- Every vector is tangent to the whole manifold, since it has no boundary.
+  have hv : v ∈ TauCeti.mtangentConeAt I univ x := by
+    rw [TauCeti.mtangentConeAt_eq_univ_of_mem_nhds univ_mem]
+    exact mem_univ v
+  rw [← image_univ]
+  exact Submodule.subset_span (R := 𝕜) (M := E')
+    ((h.hasMFDerivWithinAt (s := univ)).mapsTo_mtangentConeAt hv)
+
 /-- **Surjective differentials carry transverse sets to transverse sets.** If `f` has a surjective
 derivative `f'` at `x`, and the tangent cones of `s` and `t` at `x` span the tangent space, then
 the tangent cones of `f '' s` and `f '' t` at `f x` span the tangent space. For instance, a
@@ -281,17 +318,13 @@ theorem HasMFDerivAt.span_mtangentConeAt_image_sup_eq_top {𝕜 E H M E' H' M' :
       Submodule.span 𝕜 (TauCeti.mtangentConeAt I' (f '' t) (f x)) = ⊤ := by
   -- The tangent spaces are the model spaces, so `f'` is a linear map `E → E'`.
   let F : E →ₗ[𝕜] E' := f'.toLinearMap
-  -- The derivative maps the span of the tangent cone of a set into that of its image.
-  have hmap (u : Set M) : (Submodule.span 𝕜 (TauCeti.mtangentConeAt I u x)).map F ≤
-      Submodule.span 𝕜 (TauCeti.mtangentConeAt I' (f '' u) (f x)) := by
-    rw [Submodule.map_span]
-    exact Submodule.span_mono hf.hasMFDerivWithinAt.mapsTo_mtangentConeAt.image_subset
   have hF : (⊤ : Submodule 𝕜 E).map F = ⊤ := by
     rw [Submodule.map_top]
     exact LinearMap.range_eq_top.2 hf'
   refine eq_top_iff.2 (hF.symm.le.trans ?_)
   rw [← h, Submodule.map_sup]
-  exact sup_le_sup (hmap s) (hmap t)
+  exact sup_le_sup (hf.hasMFDerivWithinAt.map_span_mtangentConeAt_le (s := s))
+    (hf.hasMFDerivWithinAt.map_span_mtangentConeAt_le (s := t))
 
 /-- **The tangent space of a preimage under a submersion.** If `f` has a surjective derivative `f'`
 at `x`, then `f'` maps the tangent space of `f ⁻¹' s` at `x` into the tangent space of `s` at

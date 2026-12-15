@@ -199,6 +199,20 @@ theorem sectionKernelOperator_transposeKernel_apply_doubleDualEquiv_symm
       sectionKernelOperator K s φ := by
   simp
 
+/-- **The transposed kernel exists and is unique.** For a distributional section `K` of
+`V ⊠ Hom(W, |Λ|_N)` over `M × N` there is exactly one distributional section `L` over `N × M`
+whose operator is the transpose of the operator of `K`: `⟨A_L φ, ψ⟩ = ⟨A_K ψ, φ⟩` for every
+dual-density test `φ` of `V` and every dual-density test `ψ` of `Hom(W, |Λ|_N)`, read on the right
+as a test of `W` (`TauCeti.DualDensityTest.doubleDualEquiv`). It is
+`TauCeti.BundleDistribution.transposeKernel`. -/
+theorem existsUnique_transposeKernel
+    (K : BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W)) :
+    ∃! L, ∀ (φ : DualDensityTest I M F V) (ψ : DualDensityTest J N (G →L[ℝ] ℝ) Wᵈ),
+      sectionKernelOperator L φ ψ =
+        sectionKernelOperator K (DualDensityTest.doubleDualEquiv ψ) φ :=
+  ⟨transposeKernel K, sectionKernelOperator_transposeKernel_apply K,
+    fun _ h ↦ eq_transposeKernel_iff.2 fun ψ φ ↦ by simpa using h φ ψ⟩
+
 /-- The transposed kernel of a sum is the sum of the transposed kernels. -/
 @[simp]
 theorem transposeKernel_add
