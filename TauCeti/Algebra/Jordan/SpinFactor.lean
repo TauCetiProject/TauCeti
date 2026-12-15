@@ -44,6 +44,7 @@ linearly ordered ring and `b u u > 0` for every `u ≠ 0`.
 * `TauCeti.Jordan.SpinFactor.not_isFormallyReal_of_mul_self_add_eq_zero`: if `s * s + b u u = 0`
   with `s * s ≠ 0`, the spin factor is not formally real. Two examples apply this to the form
   `u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ`, whose spin factor is a commutative Jordan ring.
+* `TauCeti.Jordan.isSpinFactor_iff`: the introduction and elimination rule of `IsSpinFactor`.
 * `TauCeti.Jordan.isSpinFactor_of_linearEquiv`: the spin factor of a symmetric real form that a
   linear equivalence `W ≃ₗ[ℝ] (Fin n → ℝ)` carries to the dot product satisfies `IsSpinFactor`.
 * `TauCeti.Jordan.isSpinFactor_dotProductBilin`: the spin factor of the dot product on
@@ -54,7 +55,7 @@ linearly ordered ring and `b u u > 0` for every `u ≠ 0`.
 * J. Faraut and A. Korányi, *Analysis on Symmetric Cones*, Oxford University Press, 1994.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti.Jordan
 
@@ -62,7 +63,7 @@ variable {R W : Type*} [CommRing R] [AddCommGroup W] [Module R W]
 
 /-- The spin factor of a bilinear form `b` on `W`: the module `R × W` with the product
 `(t, u) * (s, v) = (t * s + b u v, t • v + s • u)` and the unit `(1, 0)`. -/
-def SpinFactor (_b : LinearMap.BilinForm R W) : Type _ := R × W
+@[expose] def SpinFactor (_b : LinearMap.BilinForm R W) : Type _ := R × W
 
 namespace SpinFactor
 
@@ -76,14 +77,14 @@ instance [Module.Finite R W] : Module.Finite R (SpinFactor b) :=
   inferInstanceAs (Module.Finite R (R × W))
 
 /-- The scalar component of an element of a spin factor. -/
-def fst (x : SpinFactor b) : R := Prod.fst (α := R) (β := W) x
+@[expose] def fst (x : SpinFactor b) : R := Prod.fst (α := R) (β := W) x
 
 /-- The vector component of an element of a spin factor. -/
-def snd (x : SpinFactor b) : W := Prod.snd (α := R) (β := W) x
+@[expose] def snd (x : SpinFactor b) : W := Prod.snd (α := R) (β := W) x
 
 variable (b) in
 /-- The element of the spin factor with scalar component `t` and vector component `u`. -/
-def mk (t : R) (u : W) : SpinFactor b := (t, u)
+@[expose] def mk (t : R) (u : W) : SpinFactor b := (t, u)
 
 @[simp] theorem fst_mk (t : R) (u : W) : (mk b t u).fst = t := rfl
 
@@ -98,9 +99,9 @@ variable (b) in
 /-- The spin factor of `b` is the product module `R × W`. -/
 def toProd : SpinFactor b ≃ₗ[R] R × W := LinearEquiv.refl R (R × W)
 
-@[simp] theorem toProd_apply (x : SpinFactor b) : toProd b x = (x.fst, x.snd) := rfl
+@[simp] theorem toProd_apply (x : SpinFactor b) : toProd b x = (x.fst, x.snd) := (rfl)
 
-@[simp] theorem toProd_symm_apply (p : R × W) : (toProd b).symm p = mk b p.1 p.2 := rfl
+@[simp] theorem toProd_symm_apply (p : R × W) : (toProd b).symm p = mk b p.1 p.2 := (rfl)
 
 @[simp] theorem fst_zero : (0 : SpinFactor b).fst = 0 := rfl
 
@@ -263,13 +264,24 @@ def IsSpinFactor (J : Type*) [NonAssocCommRing J] [Module ℝ J] (n : ℕ) : Pro
         ((f x).1 * (f y).1 + ∑ i, (f x).2 i * (f y).2 i,
           (f x).1 • (f y).2 + (f y).1 • (f x).2)
 
+/-- `IsSpinFactor J n` holds if and only if a real linear equivalence
+`f : J ≃ₗ[ℝ] ℝ × (Fin n → ℝ)` carries the product of `J` to the product of the spin factor of the
+dot product. -/
+theorem isSpinFactor_iff {J : Type*} [NonAssocCommRing J] [Module ℝ J] {n : ℕ} :
+    IsSpinFactor J n ↔ ∃ f : J ≃ₗ[ℝ] ℝ × (Fin n → ℝ),
+      ∀ x y : J,
+        f (x * y) =
+          ((f x).1 * (f y).1 + ∑ i, (f x).2 i * (f y).2 i,
+            (f x).1 • (f y).2 + (f y).1 • (f x).2) :=
+  Iff.rfl
+
 /-- The spin factor of a symmetric bilinear form `b` on `W` is a spin factor `ℝ × ℝⁿ` when a
 linear equivalence `e : W ≃ₗ[ℝ] (Fin n → ℝ)` carries `b` to the dot product. -/
 theorem isSpinFactor_of_linearEquiv {W : Type*} [AddCommGroup W] [Module ℝ W]
     {b : LinearMap.BilinForm ℝ W} [Fact b.IsSymm] {n : ℕ} {e : W ≃ₗ[ℝ] (Fin n → ℝ)}
     (he : ∀ u v, b u v = ∑ i, e u i * e v i) : IsSpinFactor (SpinFactor b) n :=
-  ⟨(SpinFactor.toProd b).trans ((LinearEquiv.refl ℝ ℝ).prodCongr e), fun x y ↦ by
-    simp [he]⟩
+  isSpinFactor_iff.mpr ⟨(SpinFactor.toProd b).trans ((LinearEquiv.refl ℝ ℝ).prodCongr e),
+    fun x y ↦ by simp [he]⟩
 
 /-- The spin factor of the dot product on `Fin n → ℝ` satisfies `IsSpinFactor`. -/
 theorem isSpinFactor_dotProductBilin (n : ℕ) :
