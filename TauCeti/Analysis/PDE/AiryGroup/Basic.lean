@@ -146,9 +146,10 @@ theorem rieszAiry_add (f g : 𝓢(ℝ, ℂ)) {σ : ℝ} (hσ : -1 < σ) (t : ℝ
 theorem hasDerivAt_rieszAiry (f : 𝓢(ℝ, ℂ)) {σ : ℝ} (hσ : -1 < σ) (t x : ℝ) :
     HasDerivAt (f.rieszAiry σ t)
       (𝓕⁻ (fun ξ : ℝ ↦ (2 * π * Complex.I * ξ) • ((2 * π * ‖ξ‖) ^ σ •
-        (Complex.exp (((t * (2 * π * ξ) ^ 3 : ℝ) : ℂ) * Complex.I) * 𝓕 f ξ))) x) x :=
-  Real.hasDerivAt_fourierInv (integrable_rieszAirySymbol f hσ t)
-    (integrable_smul_rieszAirySymbol f hσ t) x
+        (Complex.exp (((t * (2 * π * ξ) ^ 3 : ℝ) : ℂ) * Complex.I) * 𝓕 f ξ))) x) x := by
+  rw [rieszAiry_eq_fourierInv_rieszAirySymbol]
+  simpa only [rieszAirySymbol] using Real.hasDerivAt_fourierInv
+    (integrable_rieszAirySymbol f hσ t) (integrable_smul_rieszAirySymbol f hσ t) x
 
 /-- For `σ > -1`, the derivative of `D^σ W(t) f` is the inverse Fourier integral of
 `2πiξ (2π|ξ|)^σ exp(i t (2πξ)³) 𝓕f(ξ)`. -/
