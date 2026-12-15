@@ -45,6 +45,7 @@ coefficients `map f` acts on the constant coefficient.
   `f₀ * gₖ + fₖ * g₀ + Σ_{0 < i < k} fᵢ * g_{k - i}`.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
   `f₀ * gₙ₊₁ + Σ_{j ≤ n} fₙ₊₁₋ⱼ * gⱼ`.
+* `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
@@ -257,6 +258,16 @@ theorem coeff_succ_mul_eq_add_sum (f g : R⟦X⟧) (n : ℕ) :
   simp only [Prod.fst_swap, Prod.snd_swap]
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ coeff j f * coeff i g),
     Finset.sum_range_succ, Nat.sub_self, add_comm]
+
+/-- The coefficients of a product `f * mk g` with `g 0 = 0`, indexed by the exponent `j` of the
+factor `mk g`: the term `j = 0` of the convolution vanishes. -/
+theorem coeff_mul_mk_of_apply_zero {g : ℕ → R} (hg : g 0 = 0) (f : R⟦X⟧) (n : ℕ) :
+    coeff n (f * PowerSeries.mk g) = ∑ j ∈ Finset.Icc 1 n, coeff (n - j) f * g j := by
+  rw [coeff_mul, ← Finset.Nat.sum_antidiagonal_swap,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.range_eq_Ico,
+    Finset.sum_eq_sum_Ico_succ_bot n.succ_pos]
+  simp only [Nat.succ_eq_add_one, Finset.Ico_add_one_right_eq_Icc, Prod.swap_prod_mk, coeff_mk,
+    hg, mul_zero, zero_add]
 
 /-- A power series whose coefficients vanish from `d₀` on is a polynomial of degree less than `d₀`
 (the zero polynomial if `d₀ = 0`). -/
