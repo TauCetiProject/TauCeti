@@ -12,6 +12,8 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.AlgebraicGeometry.EllipticCurve.LFunction.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.LFunction.LocalBounds
+import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Analytic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Multiplicative
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
@@ -196,15 +198,17 @@ dominated by the series of `ζ_K(s - 1/2)²`. -/
 theorem summable_idealTerm_eulerProductData {s : ℂ} (hs : 3 / 2 < s.re) :
     Summable (idealTerm K W.eulerProductData.toIdealArithmeticFunction s) := by
   have h₁ : Summable (idealTerm K (1 : IdealArithmeticFunction K) (s - 1 / 2)) :=
-    summable_idealTerm_one_iff.mpr (by
-      rw [Complex.sub_re, Complex.div_ofNat_re, Complex.one_re]
-      linarith)
+    summable_idealTerm_one_iff.mpr (by norm_num; linarith)
   refine Summable.of_norm_bounded (summable_idealTerm_convolution h₁ h₁).norm fun I ↦ ?_
   have hN : (0 : ℝ) < Ideal.absNorm (I : Ideal (𝓞 K)) := by
     exact_mod_cast Ideal.absNorm_pos_of_nonZeroDivisors I
-  rw [norm_idealTerm, norm_idealTerm, IdealArithmeticFunction.convolution_one_one_apply,
-    Complex.norm_natCast, Complex.sub_re, Complex.div_ofNat_re, Complex.one_re,
-    Real.rpow_sub hN, div_div_eq_mul_div, Real.rpow_div_two_eq_sqrt _ hN.le, Real.rpow_one]
+  -- The majorant term at `I` is `d(I) √N(I) / N(I) ^ Re s`.
+  have hmaj : ‖idealTerm K (IdealArithmeticFunction.convolution 1 1) (s - 1 / 2) I‖ =
+      (Ideal.divisorsAntidiagonal I).card * √(Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) /
+        (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ^ s.re := by
+    rw [norm_idealTerm, IdealArithmeticFunction.convolution_one_one_apply]
+    simp [Real.rpow_sub hN, Real.sqrt_eq_rpow, div_div_eq_mul_div]
+  rw [norm_idealTerm, hmaj]
   exact div_le_div_of_nonneg_right (W.norm_eulerProductData_apply_le I) (by positivity)
 
 /-! ### The local Euler factors -/
@@ -224,22 +228,13 @@ private theorem norm_mul_absNorm_cpow_neg_lt_one (P : HeightOneSpectrum (𝓞 K)
   rw [norm_mul]
   exact (mul_le_mul_of_nonneg_right hγ (norm_nonneg _)).trans_lt hlt
 
-/-- At real `s = σ` the parameter `N ^ (-s)` is the real number `N ^ (-σ)`. -/
-private theorem natCast_cpow_neg_ofReal (N : ℕ) (σ : ℝ) :
-    (N : ℂ) ^ (-(σ : ℂ)) = (((N : ℝ) ^ (-σ) : ℝ) : ℂ) := by
-  rw [Complex.ofReal_cpow (Nat.cast_nonneg _), Complex.ofReal_natCast, Complex.ofReal_neg]
-
-/-- The real values of an integer polynomial are its complex values at real arguments. -/
-private theorem ofReal_aeval (p : ℤ[X]) (t : ℝ) : ((aeval t p : ℝ) : ℂ) = aeval (t : ℂ) p := by
-  rw [← Complex.coe_algebraMap, aeval_algebraMap_apply]
-
 /-- The real-variable form of `norm_mul_absNorm_cpow_neg_lt_one`: for real `σ > 1/2` and
 `t ∈ [0, N𝔭 ^ (-σ)]`, `‖γ t‖ < 1` whenever `‖γ‖ ≤ √N𝔭`. -/
 private theorem norm_mul_ofReal_lt_one (P : HeightOneSpectrum (𝓞 K)) {σ : ℝ} (hσ : 1 / 2 < σ)
     {γ : ℂ} (hγ : ‖γ‖ ≤ √(Ideal.absNorm P.asIdeal : ℝ)) {t : ℝ}
     (ht : t ∈ Set.Icc 0 ((Ideal.absNorm P.asIdeal : ℝ) ^ (-σ))) : ‖γ * t‖ < 1 := by
   have hγx := norm_mul_absNorm_cpow_neg_lt_one P (s := σ) (by simpa using hσ) hγ
-  rw [natCast_cpow_neg_ofReal] at hγx
+  rw [← Complex.ofReal_neg, natCast_cpow_ofReal] at hγx
   refine lt_of_le_of_lt ?_ hγx
   rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real]
   exact mul_le_mul_of_nonneg_left (abs_le_abs_of_nonneg ht.1 ht.2) (norm_nonneg γ)
@@ -374,7 +369,8 @@ theorem LSeries_pos {σ : ℝ} (hσ : 3 / 2 < σ) : 0 < W.LSeries σ := by
   -- Each local factor is the image of a positive real number.
   have hfac (P : HeightOneSpectrum (𝓞 K)) : 0 < (aeval ((Ideal.absNorm P.asIdeal : ℂ) ^ (-σ : ℂ))
       ((W.baseChange (P.adicCompletion K)).localPolynomial (P.adicCompletionIntegers K)))⁻¹ := by
-    rw [natCast_cpow_neg_ofReal, ← ofReal_aeval, ← Complex.ofReal_inv, Complex.zero_lt_real]
+    rw [← Complex.ofReal_neg, natCast_cpow_ofReal, ← ofReal_aeval, ← Complex.ofReal_inv,
+      Complex.zero_lt_real]
     exact inv_pos.mpr (W.aeval_localPolynomial_pos P (by linarith))
   -- A nonzero limit of products of positive numbers is positive.
   refine lt_of_le_of_ne (isClosed_Ici.mem_of_tendsto (W.hasProd_LSeries hs)

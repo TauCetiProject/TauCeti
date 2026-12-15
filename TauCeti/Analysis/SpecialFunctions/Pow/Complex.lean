@@ -78,6 +78,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   cancel.
 * `TauCeti.natCast_cpow_ofReal_mul` -- the power `n ^ (c s)` of a positive integer is the
   exponential of `(c log n) s`.
+* `TauCeti.natCast_cpow_ofReal` -- at a real exponent `x`, the power `n ^ x` of a natural number
+  is the real power `(n : ℝ) ^ x`.
 * `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc` -- raising an inverse principal power recovers its
   base on a suitable sector.
 * `TauCeti.exists_analyticAt_pow_eq` -- near a nonzero point, a prescribed `k`-th root
@@ -309,6 +311,11 @@ theorem natCast_cpow_ofReal_mul {n : ℕ} (hn : n ≠ 0) (c : ℝ) (s : ℂ) :
   rw [cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr hn), ← natCast_log]
   push_cast
   ring_nf
+
+/-- At a real exponent `x`, the complex power `n ^ x` of a natural number is the real power
+`(n : ℝ) ^ x`, regarded as a complex number. -/
+theorem natCast_cpow_ofReal (n : ℕ) (x : ℝ) : (n : ℂ) ^ (x : ℂ) = (((n : ℝ) ^ x : ℝ) : ℂ) := by
+  rw [ofReal_cpow n.cast_nonneg, ofReal_natCast]
 
 /-- The principal power `u ^ (r⁻¹ : ℝ)` raised to the real power `r` is again `u`, for a
 positive `r` and a base whose argument lies in the sector `(-(r * π), r * π]`.  The intermediate
