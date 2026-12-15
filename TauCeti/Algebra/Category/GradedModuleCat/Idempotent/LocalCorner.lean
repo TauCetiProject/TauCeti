@@ -83,7 +83,8 @@ include hf
 an idempotent of `A₀` whose corner `f A₀ f` is local, and let `s ∈ M` and `t ∈ T` be nonzero
 homogeneous vectors fixed by `f`, with `T` a simple graded module. Then every element of `A` that
 kills `s` kills `t`. -/
-theorem smul_eq_zero_of_smul_eq_zero {M T : GradedModuleCat.{uA} 𝒜} [Simple T] {s : M} {t : T}
+private theorem smul_eq_zero_of_smul_eq_zero {M T : GradedModuleCat.{uA} 𝒜} [Simple T]
+    {s : M} {t : T}
     {a b : ℤ} (hs : s ∈ M.grading.piece a) (hfs : (f : A) • s = s) (hs₀ : s ≠ 0)
     (ht : t ∈ T.grading.piece b) (hft : (f : A) • t = t) (ht₀ : t ≠ 0) {x : A}
     (hx : x • s = 0) : x • t = 0 := by
