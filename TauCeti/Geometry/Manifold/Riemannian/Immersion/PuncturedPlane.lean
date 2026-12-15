@@ -10,14 +10,15 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Submodule
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.TotallyGeodesic
 
 /-!
-# Totally geodesic surfaces in punctured Euclidean three-space
+# Totally geodesic hypersurfaces in punctured Euclidean space
 
-A connected surface with vanishing second fundamental form and a global unit normal lies in
-an affine plane. If its image is relatively closed in punctured Euclidean space, it fills
-the plane away from the puncture. The filling step,
+A connected hypersurface with vanishing second fundamental form and a global unit normal lies in
+an affine hyperplane. If it has dimension greater than one and its image is relatively closed in
+the punctured ambient space, it fills the hyperplane away from the puncture. The case used for
+minimal surfaces is that of surfaces in Euclidean three-space. The filling step,
 `TauCeti.range_eq_punctured_affineSubspace_of_sub_mem`, holds for any boundaryless `C¹`
-immersion into an affine subspace of matching dimension greater than one in a
-finite-dimensional real inner product space.
+immersion into an affine subspace of matching finite dimension greater than one in a real
+normed space.
 
 Adapted from Riccardo Brasca's flat-leaf argument in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/tree/ee03acc80c133c04557e005c9b7eaf11997056e5),
@@ -39,7 +40,7 @@ open TauCeti.Manifold
 
 section General
 
-variable {E F H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H] [TopologicalSpace M]
   [ChartedSpace H M] {I : ModelWithCorners ℝ F H} [IsManifold I 1 M] {f : M → E}
 
@@ -52,12 +53,11 @@ theorem range_eq_punctured_affineSubspace_of_sub_mem [I.Boundaryless]
     (p : M) (hK : ∀ x, f x - f p ∈ K) (hpuncture : ∀ x, f x ∈ ({0}ᶜ : Set E))
     (hclosed : IsClosed (range (Set.codRestrict f _ hpuncture))) :
     range f = {y : E | y ≠ 0 ∧ y - f p ∈ K} := by
-  let g : M → K := fun x ↦ K.orthogonalProjectionOnto (f x - f p)
-  have hcoe (x : M) : (g x : E) = f x - f p :=
-    congrArg Subtype.val
-      (K.orthogonalProjectionOnto_mem_subspace_eq_self ⟨f x - f p, hK x⟩)
-  have hg : ContMDiff I 𝓘(ℝ, K) 1 g :=
-    K.orthogonalProjectionOnto.contMDiff.comp (hf.sub contMDiff_const)
+  have : FiniteDimensional ℝ K := .of_finrank_pos (zero_lt_one.trans hK₁)
+  obtain ⟨P, hP⟩ := Submodule.ClosedComplemented.of_finiteDimensional K
+  let g : M → K := fun x ↦ P (f x - f p)
+  have hcoe (x : M) : (g x : E) = f x - f p := congrArg Subtype.val (hP ⟨f x - f p, hK x⟩)
+  have hg : ContMDiff I 𝓘(ℝ, K) 1 g := P.contMDiff.comp (hf.sub contMDiff_const)
   have hopen := hg.isOpen_range_submodule_of_injective_mfderiv hcoe hinjF hdim le_rfl
   let U : Set K := {v | f p + (v : E) ≠ 0}
   let toAmbient : U → ({0}ᶜ : Set E) := fun v ↦ ⟨f p + (v.val : E), v.property⟩
@@ -99,6 +99,40 @@ theorem range_eq_punctured_affineSubspace_of_sub_mem [I.Boundaryless]
 
 end General
 
+section Hypersurface
+
+variable {E F H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M]
+  {I : ModelWithCorners ℝ F H} [IsManifold I 2 M] {f ν : M → E}
+
+local notation "J" => 𝓘(ℝ, E)
+local notation "∇₀" => leviCivitaConnection J E
+
+/-- A connected boundaryless hypersurface of dimension greater than one with vanishing second
+fundamental form, a global unit normal, and closed image in the punctured ambient space fills its
+affine tangent hyperplane away from the puncture. -/
+theorem range_eq_punctured_affineHyperplane_of_secondFundamentalFormAt_eq_zero
+    [I.Boundaryless] [PreconnectedSpace M]
+    (hdim : finrank ℝ E = finrank ℝ F + 1) (hF : 1 < finrank ℝ F)
+    (hf : ContMDiff I J 2 f) (hinj : ∀ x, Injective (mfderiv I J f x))
+    (hν : MDifferentiable I J ν) (hu : ∀ x, ‖ν x‖ = 1)
+    (hn : ∀ x, (ν x : TangentSpace J (f x)) ∈ orthogonalNormalSpace I J f x)
+    (hflat : ∀ x (v w : TangentSpace I x),
+      immersionSecondFundamentalFormAt (I := I) ∇₀ f x v w = 0) (p : M)
+    (hpuncture : ∀ x, f x ∈ ({0}ᶜ : Set E))
+    (hclosed : IsClosed (range (Set.codRestrict f _ hpuncture))) :
+    range f = {y : E | y ≠ 0 ∧ y - f p ∈ (ℝ ∙ ν p)ᗮ} := by
+  have hn₀ : ν p ≠ 0 := norm_ne_zero_iff.mp (by simp [hu])
+  have : Fact (finrank ℝ E = finrank ℝ F + 1) := ⟨hdim⟩
+  have hK : finrank ℝ (ℝ ∙ ν p)ᗮ = finrank ℝ F := Submodule.finrank_orthogonal_span_singleton hn₀
+  exact range_eq_punctured_affineSubspace_of_sub_mem (hf.of_le (by norm_num)) hinj hK.symm
+    (hK.symm ▸ hF) p
+    (sub_mem_orthogonal_of_secondFundamentalFormAt_eq_zero hdim hf hinj hν hu hn hflat p)
+    hpuncture hclosed
+
+end Hypersurface
+
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 local notation "J" => 𝓘(ℝ, ℝ³)
@@ -119,14 +153,8 @@ theorem range_eq_punctured_affinePlane_of_secondFundamentalFormAt_eq_zero
       immersionSecondFundamentalFormAt (I := I) ∇₀ f x v w = 0) (p : M)
     (hpuncture : ∀ x, f x ∈ ({0}ᶜ : Set ℝ³))
     (hclosed : IsClosed (range (Set.codRestrict f _ hpuncture))) :
-    range f = {y : ℝ³ | y ≠ 0 ∧ y - f p ∈ (ℝ ∙ ν p)ᗮ} := by
-  have hn₀ : ν p ≠ 0 := norm_ne_zero_iff.mp (by simp [hu])
-  have : Fact (finrank ℝ ℝ³ = 2 + 1) := ⟨by simp⟩
-  have hdim : finrank ℝ ℝ² = finrank ℝ (ℝ ∙ ν p)ᗮ := by
-    rw [finrank_euclideanSpace_fin, Submodule.finrank_orthogonal_span_singleton (n := 2) hn₀]
-  exact range_eq_punctured_affineSubspace_of_sub_mem (hf.of_le (by norm_num)) hinj hdim
-    (by rw [← hdim, finrank_euclideanSpace_fin]; norm_num) p
-    (sub_mem_orthogonal_of_secondFundamentalFormAt_eq_zero hf hinj hν hu hn hflat p)
-    hpuncture hclosed
+    range f = {y : ℝ³ | y ≠ 0 ∧ y - f p ∈ (ℝ ∙ ν p)ᗮ} :=
+  range_eq_punctured_affineHyperplane_of_secondFundamentalFormAt_eq_zero (by simp) (by simp)
+    hf hinj hν hu hn hflat p hpuncture hclosed
 
 end TauCeti

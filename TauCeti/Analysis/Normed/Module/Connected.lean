@@ -33,8 +33,8 @@ In any real seminormed space, the `δ`-thickening of a preconnected set is again
 (`IsPreconnected.thickening`), because `thickening δ s = s + ball 0 δ` is the continuous sum image
 of the product of two preconnected sets.
 
-Removing the origin from a translate of a real submodule of dimension greater than one also
-leaves a preconnected set, expressed in submodule coordinates by
+In any real topological vector space, removing the origin from a translate of a submodule of
+dimension greater than one also leaves a preconnected set, expressed in submodule coordinates by
 `Submodule.isPreconnected_setOf_add_coe_ne_zero`.
 
 ## Main declarations
@@ -66,13 +66,15 @@ open scoped Pointwise
 
 namespace Submodule
 
-/-- Removing the origin from a translate of a real submodule of dimension greater than one
-leaves a preconnected set in submodule coordinates. -/
-theorem isPreconnected_setOf_add_coe_ne_zero {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (K : Submodule ℝ E) (h : 1 < Module.rank ℝ K) (b : E) :
+/-- In a real topological vector space, removing the origin from a translate of a submodule of
+dimension greater than one leaves a preconnected set in submodule coordinates. -/
+theorem isPreconnected_setOf_add_coe_ne_zero {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] (K : Submodule ℝ E)
+    (h : 1 < Module.rank ℝ K) (b : E) :
     IsPreconnected {u : K | b + (u : E) ≠ 0} := by
   have hs : ({u : K | b + (u : E) = 0} : Set K).Subsingleton :=
     fun _ hu _ hv ↦ Subtype.val_injective (add_left_cancel (hu.trans hv.symm))
+  have : ContinuousAdd K := K.toAddSubmonoid.continuousAdd
   exact (hs.countable.isConnected_compl_of_one_lt_rank h).isPreconnected
 
 end Submodule
