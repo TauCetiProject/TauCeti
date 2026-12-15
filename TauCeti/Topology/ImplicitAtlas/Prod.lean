@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Group.Sum
 public import TauCeti.Analysis.Normed.Module.Sum
 public import TauCeti.Data.Sum.Basic
 public import TauCeti.RepresentationTheory.Pi.External
+public import TauCeti.Topology.Algebra.Module.Equiv.FinsetSum
 public import TauCeti.Topology.Homeomorph.Pi
 public import TauCeti.Topology.ImplicitAtlas.Basic
 public import Mathlib.Topology.Homeomorph.Lemmas
@@ -64,6 +65,8 @@ not treated here.
   other than their local product models.
 * `TauCeti.ImplicitAtlas.prod`: the product of two implicit atlases, of virtual dimension
   `d₁ + d₂`.
+* `TauCeti.ImplicitAtlas.obstructionSumEquiv`: the splitting `E_I ≃ E₁_(I.toLeft) × E₂_(I.toRight)`
+  of the obstruction spaces of a product atlas.
 
 ## Main results
 
@@ -151,6 +154,46 @@ theorem det_externalPi_sumElimRep (I : Finset (A₁ ⊕ A₂)) (g : (α : I) →
     (Fintype.prod_sum_type _).trans <|
     congrArg₂ (· * ·) (Representation.det_externalPi _ _).symm
       (Representation.det_externalPi _ _).symm
+
+/-- **The splitting of the obstruction spaces of a product atlas**: for a finite `B ⊆ A₁ ⊕ A₂`
+with left part `B₁ = B.toLeft` and right part `B₂ = B.toRight`, the obstruction space
+`E_B = ∏_(α ∈ B) E_α` is the product `E₁_(B₁) × E₂_(B₂)`. This is
+`ContinuousLinearEquiv.piFinsetSum`, stated with the factors `E₁ a` and `E₂ b` rather than
+`Sum.elim E₁ E₂ (.inl a)` and `Sum.elim E₁ E₂ (.inr b)`, which agree with them only after
+unfolding `Sum.elim`, so that the orientation lines of the factors of the product atlas are those
+of the obstruction spaces of the factor atlases. -/
+noncomputable def obstructionSumEquiv (B : Finset (A₁ ⊕ A₂)) :
+    ((α : B) → Sum.elim E₁ E₂ α) ≃L[ℝ] ((a : B.toLeft) → E₁ a) × ((b : B.toRight) → E₂ b) :=
+  ContinuousLinearEquiv.piFinsetSum ℝ (Sum.elim E₁ E₂) B B.toLeft B.toRight
+
+/-- `TauCeti.ImplicitAtlas.obstructionSumEquiv` splits a family into its left and right parts. -/
+@[simp]
+theorem obstructionSumEquiv_apply (B : Finset (A₁ ⊕ A₂)) (x : (α : B) → Sum.elim E₁ E₂ α) :
+    obstructionSumEquiv B x =
+      (fun a : B.toLeft ↦ x ⟨.inl a.val, Finset.mem_toLeft.1 a.property⟩,
+        fun b : B.toRight ↦ x ⟨.inr b.val, Finset.mem_toRight.1 b.property⟩) :=
+  congrFun
+    (ContinuousLinearEquiv.coe_piFinsetSum ℝ (Sum.elim E₁ E₂) B B.toLeft B.toRight _ _) x
+
+/-- The inverse of `TauCeti.ImplicitAtlas.obstructionSumEquiv` reads the left family at a
+left-tagged index. -/
+@[simp]
+theorem obstructionSumEquiv_symm_apply_inl (B : Finset (A₁ ⊕ A₂))
+    (p : ((a : B.toLeft) → E₁ a) × ((b : B.toRight) → E₂ b)) (a : A₁) (h : .inl a ∈ B) :
+    (obstructionSumEquiv B).symm p ⟨.inl a, h⟩ = p.1 ⟨a, Finset.mem_toLeft.2 h⟩ :=
+  (congrFun (congrFun (ContinuousLinearEquiv.coe_piFinsetSum_symm ℝ (Sum.elim E₁ E₂) B B.toLeft
+    B.toRight _ _) p) _).trans
+    (Equiv.piFinsetSum_symm_apply_inl (π := Sum.elim E₁ E₂) B B.toLeft B.toRight _ _ p a h)
+
+/-- The inverse of `TauCeti.ImplicitAtlas.obstructionSumEquiv` reads the right family at a
+right-tagged index. -/
+@[simp]
+theorem obstructionSumEquiv_symm_apply_inr (B : Finset (A₁ ⊕ A₂))
+    (p : ((a : B.toLeft) → E₁ a) × ((b : B.toRight) → E₂ b)) (b : A₂) (h : .inr b ∈ B) :
+    (obstructionSumEquiv B).symm p ⟨.inr b, h⟩ = p.2 ⟨b, Finset.mem_toRight.2 h⟩ :=
+  (congrFun (congrFun (ContinuousLinearEquiv.coe_piFinsetSum_symm ℝ (Sum.elim E₁ E₂) B B.toLeft
+    B.toRight _ _) p) _).trans
+    (Equiv.piFinsetSum_symm_apply_inr (π := Sum.elim E₁ E₂) B B.toLeft B.toRight _ _ p b h)
 
 end SumElim
 
