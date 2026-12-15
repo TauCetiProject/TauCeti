@@ -264,7 +264,7 @@ theorem standardWeightParabolicOrderEmbedding_apply [Nontrivial R] (J : Finset (
 
 section Field
 
-variable (k : Type u) [Field k] [Nontrivial kˣ]
+variable (k : Type u) [Field k]
 
 /-- The selected simple reflections are those represented by the adjacent indices in `J`. -/
 theorem weightParabolicSimple_standardWeight (J : Finset (Fin n)) :
