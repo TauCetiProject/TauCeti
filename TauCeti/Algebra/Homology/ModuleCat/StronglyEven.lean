@@ -18,9 +18,11 @@ public import TauCeti.LinearAlgebra.Dual.Rank
 
 A complex `C` of modules over a commutative ring `R` is *strongly even*
 (`HomologicalComplex.IsStronglyEven`) when every term `Cⁱ` has even rank at every prime of `R`,
-that is, when the localization of `Cⁱ` at every prime has even finite rank. For a complex of
-finite projective modules this says that each term has locally constant even rank; over a field
-it says that every term has even dimension
+that is, when the localization of `Cⁱ` at every prime has even `finrank`. As `finrank` is `0`
+for a module that is not finite, a term that is not finitely generated counts as even; the
+predicate is meant for complexes of finite modules. For a complex of finite projective modules
+it says that each term has locally constant even rank; over a field it says that every term has
+even `finrank`, which for finite-dimensional terms is even dimension
 (`HomologicalComplex.isStronglyEven_iff_forall_even_finrank`).
 
 Strong evenness concerns the terms only. In determinant computations it is the condition under
@@ -71,7 +73,9 @@ variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
 
 /-- A complex of `R`-modules is **strongly even** when each of its terms has even rank at every
 prime of `R`: for every index `i` and every prime `p`, the localization of `Cⁱ` at `p` has even
-finite rank. Over a field this says that every term has even dimension. -/
+`finrank`. Since `finrank` is `0` for modules that are not finite, a term that is not finitely
+generated counts as even. Over a field this says that every term has even `finrank`, that is,
+even dimension when the terms are finite-dimensional. -/
 def IsStronglyEven (C : HomologicalComplex (ModuleCat.{v} R) c) : Prop :=
   ∀ i (p : PrimeSpectrum R), Even (rankAtStalk (C.X i) p)
 
@@ -108,9 +112,9 @@ theorem isStronglyEven_of_forall_isZero (h : ∀ i, IsZero (C.X i)) : C.IsStrong
 theorem isStronglyEven_of_isZero (h : IsZero C) : C.IsStronglyEven :=
   isStronglyEven_of_forall_isZero fun i ↦ (eval _ c i).map_isZero h
 
-/-- A complex of free modules is strongly even exactly when every term has even rank. In
-particular, a complex of vector spaces is strongly even exactly when every term has even
-dimension. -/
+/-- A complex of free modules is strongly even exactly when every term has even `finrank`. In
+particular, a complex of finite-dimensional vector spaces is strongly even exactly when every
+term has even dimension. -/
 theorem isStronglyEven_iff_forall_even_finrank [Nontrivial R] [∀ i, Module.Free R (C.X i)] :
     C.IsStronglyEven ↔ ∀ i, Even (finrank R (C.X i)) := by
   simp only [isStronglyEven_iff, rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id,
@@ -184,6 +188,7 @@ theorem IsStronglyEven.even_eulerChar [c.EulerCharSigns] [Nontrivial R]
     [∀ i, Module.Free R (C.X i)]
     (hC : C.IsStronglyEven) : Even C.eulerChar := by
   rw [isStronglyEven_iff_forall_even_finrank] at hC
+  rw [eulerChar, GradedObject.eulerChar]
   exact finsum_induction _ Even.zero (fun _ _ ↦ Even.add) fun i ↦ (hC i).natCast.mul_left _
 
 end HomologicalComplex
