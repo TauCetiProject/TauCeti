@@ -25,7 +25,9 @@ coordinate vectors:
 
 In coordinates `εᵢ` moves the coefficient of `s` to `insert i s` and `ιᵢ` moves the coefficient of
 `s` to `s.erase i`, each with the shuffle sign `TauCeti.ExteriorAlgebra.basisEraseSign` that moves
-`i` to the front (`Module.Basis.exteriorCreation_apply`, `Module.Basis.exteriorContraction_apply`).
+`i` to the front (`Module.Basis.exteriorAlgebra_repr_ι_mul` in `Basis.repr` for arbitrary index
+types, and `Module.Basis.exteriorCreation_apply`, `Module.Basis.exteriorContraction_apply` for
+finite index types).
 So they depend only on the index type of the basis, not on the basis itself
 (`Module.Basis.exteriorCreation_eq_exteriorCreation`,
 `Module.Basis.exteriorContraction_eq_exteriorContraction`).
@@ -70,6 +72,42 @@ open CliffordAlgebra TauCeti.ExteriorAlgebra
 
 namespace Module.Basis
 
+section Repr
+
+variable {R M I : Type*} [CommRing R] [AddCommGroup M] [Module R M] [LinearOrder I]
+  (b : Module.Basis I R M)
+
+/-- **The coordinates of an exterior creation in `Basis.repr`**: the `s`-coordinate of
+`ι (b i) * x` in `b.ExteriorAlgebra` is `basisEraseSign i s • repr x (s.erase i)` when
+`i ∈ s`, and `0` otherwise. -/
+theorem exteriorAlgebra_repr_ι_mul (i : I) (x : _root_.ExteriorAlgebra R M) (s : Finset I) :
+    b.ExteriorAlgebra.repr (_root_.ExteriorAlgebra.ι R (b i) * x) s =
+      if i ∈ s then basisEraseSign i s • b.ExteriorAlgebra.repr x (s.erase i) else 0 := by
+  classical
+  conv_lhs =>
+    rw [← b.ExteriorAlgebra.linearCombination_repr x, Finsupp.linearCombination_apply,
+      Finsupp.sum, Finset.mul_sum]
+  simp only [Algebra.mul_smul_comm, map_sum, map_smul, TauCeti.ExteriorAlgebra.ι_mul_basis,
+    apply_ite, map_zero, map_zsmul_unit, Basis.repr_self, Finset.sum_apply',
+    Finsupp.coe_smul, smul_zero]
+  split_ifs with hi
+  · rw [Finset.sum_eq_single (s.erase i)]
+    · simp [Finset.insert_erase hi]
+    · intro t _ hts
+      split_ifs with hit
+      · rfl
+      · have : insert i t ≠ s := fun h ↦ hts (by rw [← h, Finset.erase_insert hit])
+        simp [this]
+    · intro hmem
+      simp [Finsupp.notMem_support_iff.mp hmem]
+  · refine Finset.sum_eq_zero fun t _ ↦ ?_
+    split_ifs with hit
+    · rfl
+    · have : insert i t ≠ s := fun h ↦ hi (h ▸ Finset.mem_insert_self i t)
+      simp [this]
+
+end Repr
+
 variable {R M I : Type*} [CommRing R] [AddCommGroup M] [Module R M] [LinearOrder I] [Fintype I]
   (b : Module.Basis I R M)
 
@@ -101,26 +139,9 @@ otherwise. -/
 @[simp]
 theorem exteriorCreation_apply (i : I) (φ : Finset I → R) (s : Finset I) :
     b.exteriorCreation i φ s = if i ∈ s then basisEraseSign i s • φ (s.erase i) else 0 := by
-  classical
   obtain ⟨x, rfl⟩ := b.ExteriorAlgebra.equivFun.surjective φ
-  rw [exteriorCreation_equivFun, ← b.ExteriorAlgebra.sum_repr x, Finset.mul_sum]
-  simp only [Algebra.mul_smul_comm, map_sum, map_smul, TauCeti.ExteriorAlgebra.ι_mul_basis,
-    apply_ite, map_zero, map_zsmul_unit, Basis.equivFun_apply, Basis.repr_self, Finset.sum_apply,
-    Pi.smul_apply, smul_zero, Finsupp.single_apply]
-  split_ifs with hi
-  · rw [Finset.sum_eq_single (s.erase i)]
-    · simp [Finset.insert_erase hi]
-    · intro t _ hts
-      split_ifs with hit
-      · rfl
-      · have : insert i t ≠ s := fun h ↦ hts (by rw [← h, Finset.erase_insert hit])
-        simp [this]
-    · simp
-  · refine Finset.sum_eq_zero fun t _ ↦ ?_
-    split_ifs with hit
-    · rfl
-    · have : insert i t ≠ s := fun h ↦ hi (h ▸ Finset.mem_insert_self i t)
-      simp [this]
+  rw [exteriorCreation_equivFun, Basis.equivFun_apply]
+  exact b.exteriorAlgebra_repr_ι_mul i x s
 
 /-- **The coordinates of an exterior contraction**: the coefficient of `s` in `ιᵢ φ` is the
 coefficient of `insert i s` in `φ`, with the sign that moves `i` to the front of `insert i s`, when
