@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.Determinant.SMul
+import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 
 /-!
 # Symplectic lattices with an adjoint order action
@@ -24,6 +26,12 @@ The action need not be faithful, and the zero lattice is permitted.
 The dual is constructed from `LinearMap.BilinForm.dualSubmodule`. Adjointness makes
 it an `O`-submodule. It is a full lattice containing the original lattice, with finite
 index, and its natural pairing with the original lattice is perfect over `ℤ`.
+
+The index of the lattice in its dual is the absolute value of the Gram determinant of the
+integral pairing in any `ℤ`-basis (`SymplecticOLattice.dualIndex_eq_natAbs_det`), so the
+integral pairing is nondegenerate. The lattice is self-dual at a prime `p`, meaning that it agrees
+with its dual after localizing at `p`, exactly when `p` does not divide the dual index
+(`SymplecticOLattice.isSelfDualAt_iff_not_dvd_dualIndex`).
 
 ## References
 
@@ -144,6 +152,41 @@ theorem dualIndex_eq_one_iff : L.dualIndex = 1 ↔ L.dual = L.toSubmodule := by
 instance : Finite (L.dual ⧸ L.toSubmodule.comap L.dual.subtype) := by
   exact Nat.finite_of_card_ne_zero L.dualIndex_ne_zero
 
+/-- The lattice is *self-dual at* a prime `p` if it agrees with its dual after localizing at `p`:
+every vector of the dual has a multiple by an integer prime to `p` in the lattice. The reverse
+inclusion of localizations always holds, since the lattice lies in its dual. -/
+def IsSelfDualAt (p : ℕ) : Prop :=
+  ∀ x ∈ L.dual, ∃ n : ℕ, ¬ p ∣ n ∧ n • x ∈ L.toSubmodule
+
+/-- Unfolding self-duality at `p`: every dual vector has a multiple prime to `p` in the
+lattice. -/
+theorem isSelfDualAt_iff {p : ℕ} : L.IsSelfDualAt p ↔
+    ∀ x ∈ L.dual, ∃ n : ℕ, ¬ p ∣ n ∧ n • x ∈ L.toSubmodule :=
+  Iff.rfl
+
+/-- **Self-duality at a prime is coprimality to the dual index**: the lattice is self-dual at a
+prime `p` exactly when `p` does not divide the order `L.dualIndex` of the discriminant module. -/
+theorem isSelfDualAt_iff_not_dvd_dualIndex {p : ℕ} (hp : p.Prime) :
+    L.IsSelfDualAt p ↔ ¬ p ∣ L.dualIndex := by
+  -- The discriminant module is the quotient of the dual by `H`, of order `L.dualIndex`.
+  let H := L.lattice.toAddSubgroup.addSubgroupOf L.dual.toAddSubgroup
+  have hmem (x : L.dual.toAddSubgroup) (n : ℕ) : n • x ∈ H ↔ n • (x : V) ∈ L.toSubmodule :=
+    AddSubgroup.mem_addSubgroupOf
+  constructor
+  · intro h hdvd
+    have : Fact p.Prime := ⟨hp⟩
+    have : H.FiniteIndex := ⟨L.dualIndex_ne_zero⟩
+    obtain ⟨q, hq⟩ := exists_prime_addOrderOf_dvd_card' (G := L.dual.toAddSubgroup ⧸ H) p
+      (by rwa [← AddSubgroup.index_eq_card])
+    induction q using QuotientAddGroup.induction_on with | H x =>
+    obtain ⟨n, hn, hx⟩ := L.isSelfDualAt_iff.mp h x x.property
+    apply hn
+    rw [← hq, addOrderOf_dvd_iff_nsmul_eq_zero, ← QuotientAddGroup.mk_nsmul,
+      QuotientAddGroup.eq_zero_iff]
+    exact (hmem x n).2 hx
+  · exact fun h ↦ L.isSelfDualAt_iff.mpr fun x hx ↦
+      ⟨L.dualIndex, h, (hmem ⟨x, hx⟩ _).1 (H.nsmul_index_mem _)⟩
+
 /-- The integer-valued form on the lattice, with its given integral normalization. -/
 def integralPairing : LinearMap.BilinForm ℤ L.lattice :=
   (L.pairing.dualSubmoduleToDual L.lattice).comp
@@ -168,6 +211,31 @@ theorem integralPairing_adjoint (a : O) (x y : L.lattice) :
   apply Int.cast_injective (α := ℚ)
   simp only [L.integralPairing_spec, L.coe_smul]
   exact L.adjoint a x y
+
+/-- **The dual index is the absolute value of the Gram determinant** of the integral pairing in
+any `ℤ`-basis of the lattice. -/
+theorem dualIndex_eq_natAbs_det {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι ℤ L.lattice) :
+    L.dualIndex = (LinearMap.BilinForm.toMatrix b L.integralPairing).det.natAbs := by
+  have h := L.pairing.relIndex_dualSubmodule_eq_abs_det (N := L.lattice)
+    ((Submodule.restrictScalars_mono ℤ L.le_dual).trans_eq L.dual_restrictScalars) b
+  have hmat : (Matrix.of fun i j ↦ L.pairing (b i) (b j)) =
+      (Int.castRingHom ℚ).mapMatrix (LinearMap.BilinForm.toMatrix b L.integralPairing) := by
+    ext i j
+    simp [LinearMap.BilinForm.toMatrix_apply]
+  rw [hmat, ← RingHom.map_det, Int.coe_castRingHom, ← Int.cast_abs, ← Nat.cast_natAbs,
+    ← L.dual_restrictScalars] at h
+  -- `dualIndex` is this relative index; restricting scalars keeps the additive subgroup.
+  exact_mod_cast h
+
+/-- The integral pairing is nondegenerate over `ℤ`: its Gram determinant is nonzero because the
+dual index is. -/
+theorem integralPairing_nondegenerate : L.integralPairing.Nondegenerate := by
+  classical
+  let b := Module.Free.chooseBasis ℤ L.lattice
+  rw [LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b]
+  intro h
+  exact L.dualIndex_ne_zero (by rw [L.dualIndex_eq_natAbs_det b, h, Int.natAbs_zero])
 
 /-- The pairing identifies the dual lattice with the integer linear dual of the lattice. -/
 def dualEquivDual : L.dual ≃ₗ[ℤ] Module.Dual ℤ L.lattice :=
