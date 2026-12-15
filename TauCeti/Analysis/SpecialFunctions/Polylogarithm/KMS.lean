@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Abel
@@ -40,7 +41,8 @@ Landen's identity do not cancel termwise: at that point
 
 ## Implementation notes
 
-On the surface `X - YZ = 1 - Z`, so Abel's five-term identity at `(x, y)` has the remaining
+On the slice `Z = 1` the surface forces `X = Y`, and the eight terms cancel directly. Off it,
+the surface gives `X - YZ = 1 - Z`, so Abel's five-term identity at `(x, y)` has the remaining
 arguments `x / (1 - y) = 1 / Y`, `y / (1 - x) = X` and `x y / ((1 - x)(1 - y)) = X / Y`. Landen's
 identity at `w = Z` and at `w = X / (YZ)` rewrites `Li₂(x)` and `Li₂(y)`, since
 `x = Z / (Z - 1)` and `y = w / (w - 1)` for the second `w`. Inversion at `YZ` together with
@@ -77,7 +79,7 @@ private lemma kms_abel_coordinates {X Y Z x y : ℂ} (hrel : (1 - Y) * Z = 1 - X
   have hZ1' : 1 - Z ≠ 0 := sub_ne_zero.mpr hZ1.symm
   have hZ1'' : Z - 1 ≠ 0 := sub_ne_zero.mpr hZ1
   have h1x : 1 - x = (1 - Z)⁻¹ := by
-    rw [← hx_def]; field_simp; ring
+    rw [← hx_def, ← neg_sub 1 Z, div_neg, sub_neg_eq_add, TauCeti.one_add_div_one_sub hZ1']
   have h1y : 1 - y = -(Y * Z) / (1 - Z) := by
     rw [← hy_def]; field_simp; linear_combination -hrel
   have hYZ0 : Y * Z ≠ 0 := fun h ↦ hy0 (by rw [h1y, h, neg_zero, zero_div])
@@ -141,8 +143,8 @@ theorem polylog_two_kms {X Y Z : ℂ} (hrel : (1 - Y) * Z = 1 - X)
   rw [hYZ, Complex.log_div_of_re_pos hy hx] at hinv
   linear_combination hinv + habel' - hlandenZ - hlandenw + polylog_two_one
 
-/-- The point `(X, Y, Z) = (1/5, 2, -4/5)` lies on the surface `(1 - Y) Z = 1 - X`, and its Abel
-coordinates are `Z / (Z - 1) = 4/9` and `X / (1 - Z) = 1/9`. -/
+/-- At the point `(X, Y, Z) = (1/5, 2, -4/5)` of the surface `(1 - Y) Z = 1 - X`, the norms of
+the Abel coordinates `Z / (Z - 1) = 4/9` and `X / (1 - Z) = 1/9` sum to `5/9`. -/
 private lemma norm_abel_center :
     ‖(-4 / 5 : ℂ) / (-4 / 5 - 1)‖ + ‖(1 / 5 : ℂ) / (1 - -4 / 5)‖ = 5 / 9 := by
   have h1 : (-4 / 5 : ℂ) / (-4 / 5 - 1) = ((4 / 9 : ℝ) : ℂ) := by push_cast; norm_num
