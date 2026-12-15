@@ -114,45 +114,6 @@ private theorem inv_mul_map_unitaryTransvection_mul {R : Type*} [CommRing R] [St
     Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
     Matrix.vecMul_vecMul, hvec]
 
-private theorem coe_integralGL_unitaryTransvection_one
-    {u : ι → 𝔸ᶠ[E]} (hu : ∀ i, u i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
-    {p : 𝓞 E} (hp : star (p : E) = -(p : E)) (hu_iso : star u ⬝ᵥ u = 0) :
-    let O := FiniteAdeleRing.integralAdeles (𝓞 E) E
-    ∃ h : GL ι O,
-      (↑(FiniteAdeleRing.integralGL E ι h) : Matrix ι ι 𝔸ᶠ[E]) =
-        1 + (-(algebraMap E 𝔸ᶠ[E] (p : E))) • vecMulVec u (star u) ∧
-      ∀ i j, (h : Matrix ι ι O) i j - (1 : Matrix ι ι O) i j ∈
-        FiniteAdeleRing.completedIdeal E (Ideal.span {p}) := by
-  intro O
-  let z : ι → O := fun i ↦ ⟨u i, hu i⟩
-  let a : O := -algebraMap (𝓞 E) O p
-  have ha_coe : (a : 𝔸ᶠ[E]) = -(algebraMap E 𝔸ᶠ[E] (p : E)) := by
-    rw [NegMemClass.coe_neg, FiniteAdeleRing.coe_algebraMap_integralAdeles]
-  have ha_add : a + star a = 0 := Subtype.ext <| by
-    rw [AddMemClass.coe_add, coe_star_integralAdeles, ha_coe, star_neg, ← algebraMap_star_comm, hp]
-    simp
-  have hz_iso : star z ⬝ᵥ (1 : Matrix ι ι O) *ᵥ z = 0 := Subtype.ext <| by
-    rw [Matrix.one_mulVec, dotProduct, ← Subalgebra.coe_val, map_sum, map_zero]
-    simpa only [O, dotProduct, Subalgebra.coe_val, MulMemClass.coe_mul, Pi.star_apply,
-      coe_star_integralAdeles, z] using hu_iso
-  have ha_adm : a + star a + a * star a * (star z ⬝ᵥ (1 : Matrix ι ι O) *ᵥ z) = 0 :=
-    unitaryGroupOf.add_star_add_mul_eq_zero_of_isotropic ha_add hz_iso
-  let g : unitaryGroupOf (1 : Matrix ι ι O) :=
-    unitaryGroupOf.unitaryTransvection Matrix.isHermitian_one z a ha_adm
-  have hg : ((g : GL ι O) : Matrix ι ι O) = 1 + a • vecMulVec z (star z) := by
-    rw [unitaryGroupOf.val_unitaryTransvection, unitaryTransvection_def,
-      TauCeti.starRingEnd_comp_eq_star, Matrix.vecMul_one]
-  refine ⟨(g : GL ι O), ?_, ?_⟩
-  · refine Matrix.ext fun r c ↦ ?_
-    have hstar_z : ((star (z c) : O) : 𝔸ᶠ[E]) = star (u c) := coe_star_integralAdeles (z c)
-    simp [FiniteAdeleRing.integralGL_apply, hg, ha_coe, hstar_z, z, Matrix.one_apply, apply_ite,
-      vecMulVec_apply, -algebraMap_smul]
-  · intro i j
-    rw [FiniteAdeleRing.completedIdeal_span_singleton, Ideal.mem_span_singleton, hg]
-    refine ⟨-(z i * star (z j)), ?_⟩
-    simp only [a, O, Matrix.add_apply, add_sub_cancel_left, Matrix.smul_apply, smul_eq_mul,
-      vecMulVec_apply, Pi.star_apply, neg_mul, mul_neg]
-
 /-- The **finite component of a rational transvection along an isotropic lattice vector** lies in
 the principal congruence level `K(p)`. -/
 theorem finiteRationalEmbedding_unitaryTransvection_mem_principalUnitaryLevel
@@ -162,17 +123,29 @@ theorem finiteRationalEmbedding_unitaryTransvection_mem_principalUnitaryLevel
       (unitaryGroupOf.unitaryTransvection V.isHermitian_gram y (-(p : E))
         (unitaryGroupOf.neg_add_star_neg_add_mul_eq_zero_of_star_eq_neg hp hy_iso)) ∈
       principalUnitaryLevel E ι (Ideal.span {p}) := by
+  let O := FiniteAdeleRing.integralAdeles (𝓞 E) E
   let u : ι → 𝔸ᶠ[E] := (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)
-  have hu_iso : star u ⬝ᵥ u = 0 := by
-    rw [← V.algebraMap_finiteAdele_star_dotProduct_gram_mulVec y y, hy_iso, map_zero]
-  obtain ⟨h, hmat, hmod⟩ :=
-    coe_integralGL_unitaryTransvection_one (V.mem_lattice_iff.1 hy) hp hu_iso
-  refine mem_principalUnitaryLevel_iff.2 ⟨h, ?_, hmod⟩
-  apply Units.ext
-  rw [V.coe_finiteRationalEmbedding, hmat, Units.val_mul, Units.val_mul]
-  simpa only [Matrix.vecMul_one] using (V.inv_mul_map_unitaryTransvection_mul (algebraMap E 𝔸ᶠ[E])
-    (fun x ↦ algebraMap_star_comm x) hp hy_iso V.frame.2 1
-    (by rw [Matrix.mul_one]; exact V.star_inv_frame_snd)).symm
+  let z : ι → O := fun i ↦ ⟨u i, V.mem_lattice_iff.1 hy i⟩
+  let a : O := -algebraMap (𝓞 E) O p
+  have ha_coe : (a : 𝔸ᶠ[E]) = -(algebraMap E 𝔸ᶠ[E] (p : E)) := by
+    rw [NegMemClass.coe_neg, FiniteAdeleRing.coe_algebraMap_integralAdeles]
+  have hmat : ((V.finiteRationalEmbedding
+      (unitaryGroupOf.unitaryTransvection V.isHermitian_gram y (-(p : E))
+        (unitaryGroupOf.neg_add_star_neg_add_mul_eq_zero_of_star_eq_neg hp hy_iso)) :
+      GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
+      1 + (-(algebraMap E 𝔸ᶠ[E] (p : E))) • vecMulVec u (star u) := by
+    rw [V.coe_finiteRationalEmbedding, Units.val_mul, Units.val_mul]
+    simpa only [Matrix.vecMul_one] using V.inv_mul_map_unitaryTransvection_mul (algebraMap E 𝔸ᶠ[E])
+      (fun x ↦ algebraMap_star_comm x) hp hy_iso V.frame.2 1
+      (by rw [Matrix.mul_one]; exact V.star_inv_frame_snd)
+  refine mem_principalUnitaryLevel_of_sub_eq (M := a • vecMulVec z (star z)) (fun i j ↦ ?_)
+    (fun i j ↦ ?_)
+  · rw [Matrix.smul_apply, smul_eq_mul]
+    exact Ideal.mul_mem_right _ _
+      (neg_mem (FiniteAdeleRing.algebraMap_mem_completedIdeal (Ideal.mem_span_singleton_self p)))
+  · have hstar_z : ((star (z j) : O) : 𝔸ᶠ[E]) = star (u j) := coe_star_integralAdeles (z j)
+    rw [hmat, Matrix.add_apply, add_sub_cancel_left]
+    simp [ha_coe, hstar_z, z, vecMulVec_apply, -algebraMap_smul]
 
 /-- The archimedean component at `w` (read through `Φ`) of the rational unitary transvection along
 an isotropic vector `y` with purely imaginary parameter `-p` is the complex unitary transvection

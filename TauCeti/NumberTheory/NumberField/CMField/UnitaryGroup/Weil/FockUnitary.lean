@@ -33,8 +33,9 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 
 * `TauCeti.coe_fockUnitaryAt`: the transport does not change the matrix.
 * `TauCeti.continuous_fockUnitaryAt`: the component is continuous.
-* `TauCeti.fockUnitaryEquiv_apply`: evaluating `fockUnitaryEquiv Φ s` at `w` gives
-  `fockUnitaryAt Φ w s`.
+* `TauCeti.fockUnitaryEquiv_apply`, `TauCeti.fockUnitaryEquiv_symm_apply`,
+  `TauCeti.fockUnitaryAt_fockUnitaryEquiv_symm`: evaluating `fockUnitaryEquiv Φ s` and its
+  inverse on components.
 * `TauCeti.multiplier_fockBlockUnitary`: the Fock multiplier of `(Φ_w g_w)_w` is
   `∏_w Δ_∞(Φ_w g_w)`.
 
@@ -70,9 +71,7 @@ def fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
 theorem coe_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤˣ}
     (g : infiniteAdelicUnitaryGroup E s) :
     (fockUnitaryAt Φ w s g : GL ι ℂ) = Φ.unitaryAt w s g := by
-  rw [fockUnitaryAt, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    ContinuousMulEquiv.toMulEquiv_eq_coe, ContinuousMulEquiv.coe_toMulEquiv,
-    Fock.coe_signMatrixEquiv]
+  simp [fockUnitaryAt]
 
 /-- The component of `G_∞(s)` at `w`, read in `U(s)` through `Φ_w`, is continuous. -/
 @[fun_prop]
@@ -96,8 +95,24 @@ def fockUnitaryEquiv (Φ : CMType E) (s : ι → ℤˣ) :
 theorem fockUnitaryEquiv_apply (Φ : CMType E) (s : ι → ℤˣ)
     (g : infiniteAdelicUnitaryGroup E s) (w : InfinitePlace E) :
     fockUnitaryEquiv Φ s g w = fockUnitaryAt Φ w s g := by
-  rw [fockUnitaryEquiv, ContinuousMulEquiv.trans_apply]
-  exact congrArg (Fock.signMatrixEquiv s) (Φ.placeEquiv_apply s g w)
+  simp [fockUnitaryEquiv, fockUnitaryAt]
+
+/-- The inverse of `fockUnitaryEquiv Φ s` reconstructs the archimedean element from its Fock
+unitary components via `Φ.ofPlaces` and `(Fock.signMatrixEquiv s).symm`. -/
+@[simp]
+theorem fockUnitaryEquiv_symm_apply (Φ : CMType E) (s : ι → ℤˣ)
+    (h : InfinitePlace E → Fock.unitaryGroup s) :
+    (fockUnitaryEquiv Φ s).symm h = Φ.ofPlaces s fun w ↦ (Fock.signMatrixEquiv s).symm (h w) := by
+  apply (fockUnitaryEquiv Φ s).injective
+  funext w
+  rw [ContinuousMulEquiv.apply_symm_apply, fockUnitaryEquiv_apply]
+  simp [fockUnitaryAt]
+
+/-- Reading `(fockUnitaryEquiv Φ s).symm h` at an infinite place `w` recovers `h w`. -/
+theorem fockUnitaryAt_fockUnitaryEquiv_symm (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ)
+    (h : InfinitePlace E → Fock.unitaryGroup s) :
+    fockUnitaryAt Φ w s ((fockUnitaryEquiv Φ s).symm h) = h w := by
+  rw [← fockUnitaryEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
 
 end Component
 
