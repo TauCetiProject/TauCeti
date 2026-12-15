@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
-import TauCeti.RingTheory.IsTensorProduct.Pushout
-import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 
 /-!
 # Closed Weil restrictions on an open cover of the source
@@ -50,31 +49,7 @@ theorem isWeilRestriction_iSup_of_openCover (𝒰 : Y.OpenCover)
     rw [comap_bot, ← comap_comp]
     exact (le_ker_iff_comap_eq_bot _ _).mp (hle i)
 
-variable {X P : Scheme.{u}} {p : P ⟶ X} {q : P ⟶ Y} {f : X ⟶ S}
-
-/-- A base change of an affine morphism with projective global sections over an
-affine base has projective sections over every affine open. -/
-theorem projective_app_of_isPullback [IsAffine S] [IsAffineHom g]
-    (H : IsPullback p q f g)
-    (hg : letI := (g.app ⊤).hom.toAlgebra
-          Module.Projective Γ(S, ⊤) Γ(Y, g ⁻¹ᵁ ⊤))
-    (V : X.affineOpens) :
-    letI := (p.app V).hom.toAlgebra
-    Module.Projective Γ(X, V) Γ(P, p ⁻¹ᵁ V) := by
-  have hV : V.val ≤ f ⁻¹ᵁ ⊤ := by simp
-  have hw : p ⁻¹ᵁ V.val = q ⁻¹ᵁ (g ⁻¹ᵁ ⊤) ⊓ p ⁻¹ᵁ V.val := by simp
-  have hpush := (isIso_pushoutSection_iff H.flip hV le_rfl hw).mp
-    (isIso_pushoutSection_of_isAffineOpen H.flip hV le_rfl hw (isAffineOpen_top S)
-      V.property ((isAffineOpen_top S).preimage g))
-  simp only [Scheme.Hom.appLE_eq_app] at hpush
-  algebraize [(g.app ⊤).hom, (f.appLE ⊤ V hV).hom,
-    (q.appLE (g ⁻¹ᵁ ⊤) (p ⁻¹ᵁ V) (hw ▸ inf_le_left)).hom, (p.app V).hom,
-    (p.app V).hom.comp (f.appLE ⊤ V hV).hom]
-  have : IsScalarTower Γ(S, ⊤) Γ(Y, g ⁻¹ᵁ ⊤) Γ(P, p ⁻¹ᵁ V) :=
-    .of_algebraMap_eq' congr($(hpush.w).hom).symm
-  have : Algebra.IsPushout Γ(S, ⊤) Γ(Y, g ⁻¹ᵁ ⊤) Γ(X, V) Γ(P, p ⁻¹ᵁ V) :=
-    CommRingCat.isPushout_iff_isPushout.mp hpush
-  exact Module.Projective.of_isPushout Γ(S, ⊤) Γ(Y, g ⁻¹ᵁ ⊤) Γ(X, V) Γ(P, p ⁻¹ᵁ V)
+variable {X P : Scheme.{u}} {p : P ⟶ X} {q : P ⟶ Y}
 
 /-- For any product of schemes over a field, closed Weil restriction along
 the projection represents the containment condition on every test scheme. -/
@@ -92,7 +67,7 @@ theorem isWeilRestriction_of_isPullback_spec_field {k : Type u} [Field k]
     have : IsAffineHom (𝒰.f i ≫ b) := isAffineHom_of_isAffine _
     have : IsAffineHom (𝒱.f i ≫ p) := MorphismProperty.of_isPullback hp ‹_›
     apply isWeilRestriction_weilRestriction
-    apply projective_app_of_isPullback hp.flip
+    apply hp.flip.projective_app
     let : Field Γ(Spec (.of k), ⊤) :=
       ((Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv.toMulEquiv.isField
         (Field.toIsField k)).toField

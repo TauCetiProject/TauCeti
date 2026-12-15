@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestrictionCover
+public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction.Cover
+public import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.Pullbacks
 
@@ -20,6 +21,13 @@ transporter of one closed subscheme into another.
 
 The ideal is the closed Weil restriction along the first projection of the
 pullback of the ideal of `Z` along the action restricted to `G × Y`.
+
+## References
+
+* J. S. Milne, *Algebraic Groups*, version 2.00 (2015),
+  [Proposition 1.58, p. 32](https://jmilne.org/math/CourseNotes/iAG200.pdf#page=32).
+  Here the action may be by a monoid scheme and the source may be any morphism
+  into `X`. No finite type hypotheses are needed.
 -/
 
 public noncomputable section
@@ -40,13 +48,19 @@ subscheme cut out by `Z`. The morphism `j` need not be an immersion. -/
 def transporterIdeal : G.left.IdealSheafData :=
   (Z.comap (G ◁ j ≫ γ[G, X]).left).weilRestriction (pullback.fst G.hom Y.hom)
 
+/-- The transporter is cut out by the closed Weil restriction of the ideal pulled
+back along the action restricted to `G × Y`. -/
+theorem transporterIdeal_def :
+    transporterIdeal G j Z =
+      (Z.comap (G ◁ j ≫ γ[G, X]).left).weilRestriction (pullback.fst G.hom Y.hom) := (rfl)
+
 /-- A family `g` belongs to the transporter if and only if acting by `g` on
 the family `Y` factors through the closed subscheme defined by `Z`. -/
 theorem transporterIdeal_le_ker_iff (g : T ⟶ G) :
     transporterIdeal G j Z ≤ g.left.ker ↔ Z ≤ ((g ⊗ₘ j) ≫ γ[G, X]).left.ker := by
   have H := isWeilRestriction_of_isPullback_spec_field
     (IsPullback.of_hasPullback G.hom Y.hom) (Z.comap (G ◁ j ≫ γ[G, X]).left)
-  rw [transporterIdeal, H.le_ker_iff_of_isPullback (Over.isPullback_whiskerRight g Y),
+  rw [transporterIdeal_def, H.le_ker_iff_of_isPullback (Over.isPullback_whiskerRight g Y),
     ← le_map_iff_comap_le, map_ker, tensorHom_def, Category.assoc, Over.comp_left (g ▷ Y)]
 
 /-- The transporter is represented by a closed subscheme of the acting monoid.
@@ -57,16 +71,7 @@ theorem existsUnique_lift_transporter_iff (g : T ⟶ G) :
       t ≫ (transporterIdeal G j Z).subschemeι = g.left) ↔
     (∃! z : (T ⊗ Y).left ⟶ Z.subscheme,
       z ≫ Z.subschemeι = ((g ⊗ₘ j) ≫ γ[G, X]).left) := by
-  have hl {A B : Scheme.{u}} (D : B.IdealSheafData) (f : A ⟶ B) :
-      (∃! h : A ⟶ D.subscheme, h ≫ D.subschemeι = f) ↔ D ≤ f.ker := by
-    constructor
-    · rintro ⟨h, rfl, _⟩
-      exact (ker_subschemeι D).ge.trans (Scheme.Hom.le_ker_comp _ _)
-    · intro h
-      refine ⟨IsClosedImmersion.lift D.subschemeι f (by rwa [ker_subschemeι]),
-        IsClosedImmersion.lift_fac _ _ _, fun t ht ↦ ?_⟩
-      rw [← cancel_mono D.subschemeι, ht, IsClosedImmersion.lift_fac]
-  rw [hl, hl, transporterIdeal_le_ker_iff]
+  rw [existsUnique_lift_iff_le_ker, existsUnique_lift_iff_le_ker, transporterIdeal_le_ker_iff]
 
 /-- The transporter condition can be tested on points after all further changes
 of the test scheme. In particular this retains the conditions at nonreduced points. -/
