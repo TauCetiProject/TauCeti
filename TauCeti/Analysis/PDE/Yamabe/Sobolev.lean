@@ -49,8 +49,9 @@ finite, norm-continuous, and positive away from `0`. We establish:
   `E_g(w, w) ≥ μ ‖w‖²_{L²}` with `μ > 0` makes `E_g` coercive on `H¹(M)`, since `Scal_g` is
   bounded below (`CovariantDerivative.exists_nonneg_forall_neg_le_scalarCurvature`,
   `neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul`, `neg_mul_norm_toLp_sq_le_energyForm`);
-* **Weak lower semicontinuity** (`energyForm_self_le_of_tendsto`): if `wₖ → w` weakly in `H¹(M)`
-  and `E_g(wₖ, wₖ) → c`, then `E_g(w, w) ≤ c`;
+* **Weak lower semicontinuity** (`tendsto_energyForm_sub_self`, `energyForm_self_le_of_tendsto`):
+  if `wₖ → w` weakly in `H¹(M)` and `E_g(wₖ, wₖ) → c`, then `E_g(wₖ - w, wₖ - w) → c - E_g(w, w)`
+  and `E_g(w, w) ≤ c`;
 * **Absolute values** (`energyForm_self_le_of_toLp_eq_abs`,
   `weakYamabeQuotient_le_of_toLp_eq_abs`, `exists_toLp_eq_abs_and_weakYamabeQuotient_le`,
   `sInf_weakYamabeQuotient_nonneg_eq`): replacing `w` by its absolute value in `H¹(M)`
@@ -239,6 +240,23 @@ theorem neg_mul_norm_toLp_sq_le_energyForm {K : ℝ}
     (SobolevH1.dirichletForm_self_nonneg w))
     (neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul hS w)
 
+/-- If `wₖ → x` weakly in `H¹(M)` and `E_g(wₖ, wₖ) → c`, then
+`E_g(wₖ - x, wₖ - x) → c - E_g(x, x)`. -/
+theorem tendsto_energyForm_sub_self {w : ℕ → SobolevH1 I M} {x : SobolevH1 I M} {c : ℝ}
+    (hw : Tendsto (fun k ↦ toWeakSpace ℝ (SobolevH1 I M) (w k)) atTop
+      (𝓝 (toWeakSpace ℝ (SobolevH1 I M) x)))
+    (hc : Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop (𝓝 c)) :
+    Tendsto (fun k ↦ energyForm I (w k - x) (w k - x)) atTop (𝓝 (c - energyForm I x x)) := by
+  have hlin : Tendsto (fun k ↦ energyForm I x (w k)) atTop (𝓝 (energyForm I x x)) :=
+    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hw (energyForm I x)
+  convert (hc.sub (hlin.const_mul 2)).add_const (energyForm I x x) using 1
+  · funext k
+    simp only [map_sub, sub_apply]
+    rw [energyForm_comm (w k) x]
+    ring
+  · congr 1
+    ring
+
 /-- **Weak lower semicontinuity of the energy.** On a closed manifold, if `wₖ → x` weakly in
 `H¹(M)` and `E_g(wₖ, wₖ) → c`, then `E_g(x, x) ≤ c`. -/
 theorem energyForm_self_le_of_tendsto [I.Boundaryless] {w : ℕ → SobolevH1 I M}
@@ -249,21 +267,14 @@ theorem energyForm_self_le_of_tendsto [I.Boundaryless] {w : ℕ → SobolevH1 I 
     energyForm I x x ≤ c := by
   obtain ⟨K, -, hS⟩ :=
     (CovariantDerivative.leviCivitaConnection I M).exists_nonneg_forall_neg_le_scalarCurvature
-  -- By Rellich–Kondrachov the values converge in `L²`, and `E_g(x, ·)` is weakly continuous.
+  -- By Rellich–Kondrachov the values converge in `L²`, so `-K ‖wₖ - x‖²_{L²} → 0`, and it bounds
+  -- `E_g(wₖ - x, wₖ - x) → c - E_g(x, x)` from below.
   have hL2 : Tendsto (fun k ↦ SobolevH1.toLp (w k)) atTop (𝓝 (SobolevH1.toLp x)) :=
     ContinuousLinearMap.isDunfordPettis_def.1 SobolevH1.isCompactOperator_toLp.isDunfordPettis hw
-  have hlin : Tendsto (fun k ↦ energyForm I x (w k)) atTop (𝓝 (energyForm I x x)) :=
-    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hw (energyForm I x)
-  have hlim : Tendsto (fun k ↦ 2 * energyForm I x (w k) - energyForm I x x -
-      K * ‖SobolevH1.toLp (w k) - SobolevH1.toLp x‖ ^ 2) atTop (𝓝 (energyForm I x x)) := by
-    have h0 : Tendsto (fun k ↦ ‖SobolevH1.toLp (w k) - SobolevH1.toLp x‖ ^ 2) atTop (𝓝 0) := by
-      simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 hL2).pow 2)
-    convert ((hlin.const_mul 2).sub_const (energyForm I x x)).sub (h0.const_mul K) using 2
-    ring
-  -- Expanding `E_g(wₖ - x, wₖ - x) ≥ -K ‖wₖ - x‖²_{L²}` bounds `E_g(wₖ, wₖ)` below.
-  refine le_of_tendsto_of_tendsto' hlim hc fun k ↦ ?_
-  have h := neg_mul_norm_toLp_sq_le_energyForm hS (w k - x)
-  simp only [map_sub, sub_apply, energyForm_comm (w k) x] at h
+  have h0 : Tendsto (fun k ↦ -K * ‖SobolevH1.toLp (w k - x)‖ ^ 2) atTop (𝓝 0) := by
+    simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 hL2).pow 2).const_mul (-K)
+  have h := le_of_tendsto_of_tendsto' h0 (tendsto_energyForm_sub_self hw hc)
+    fun k ↦ neg_mul_norm_toLp_sq_le_energyForm hS (w k - x)
   linarith
 
 /-- **An `L²` lower bound makes the energy form coercive.** In dimension `n > 2`, if

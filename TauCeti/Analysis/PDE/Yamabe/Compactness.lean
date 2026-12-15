@@ -11,6 +11,7 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Dichotomy
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.MeasureTheory.Integral.BrezisLieb
 import TauCeti.Order.Filter.Extr
@@ -35,7 +36,7 @@ theorem, and almost everywhere. Write `vₖ = wₖ - z` and `α = ∫ |z| ^ pₙ
 
 * By the Brezis–Lieb lemma (`TauCeti.tendsto_integral_norm_rpow_sub_integral_norm_sub_rpow`),
   `∫ |vₖ| ^ pₙ dV → 1 - α`.
-* By weak convergence, `E_g(vₖ, vₖ) → Y - E_g(z, z)`.
+* By weak convergence, `E_g(vₖ, vₖ) → Y - E_g(z, z)` (`TauCeti.Yamabe.tendsto_energyForm_sub_self`).
 * By the sharp Sobolev inequality on `M` up to `ε`
   (`TauCeti.Yamabe.exists_integral_abs_toLp_rpow_rpow_le_mul_dirichletForm_add_mul_of_lt`), applied
   with a leading constant `aₙ / c` for some `c` with `max Y 0 < c < Y(Sⁿ)`, and since `vₖ → 0` in
@@ -44,8 +45,9 @@ theorem, and almost everywhere. Write `vₖ = wₖ - z` and `α = ∫ |z| ^ pₙ
   (`TauCeti.Yamabe.sInf_weakYamabeQuotient_mul_le_energyForm`).
 
 Hence `c (1 - α) ^ (2 / pₙ) + Y α ^ (2 / pₙ) ≤ Y`, and since `2 / pₙ < 1` and `c > max Y 0`, this
-forces `α = 1`: no mass is lost. Then `z ≠ 0` and `E_g(z, z) ≤ Y` by weak lower semicontinuity, so
-`z` minimizes `Q_g`; and `E_g(vₖ, vₖ) → 0` upgrades the weak convergence to convergence in `H¹(M)`.
+forces `α = 1` (`Real.eq_one_of_mul_rpow_add_mul_rpow_le`): no mass is lost. Then `z ≠ 0` and
+`E_g(z, z) ≤ Y` by weak lower semicontinuity, so `z` minimizes `Q_g`; and `E_g(vₖ, vₖ) → 0`
+upgrades the weak convergence to convergence in `H¹(M)`.
 
 ## Main results
 
@@ -86,42 +88,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-
-/-- The arithmetic of the concentration alternative: if `c (1 - α) ^ t + Y α ^ t ≤ Y` with
-`0 ≤ α ≤ 1`, `0 < t ≤ 1`, `0 < c` and `Y < c`, then `α = 1`. -/
-private theorem eq_one_of_mul_rpow_add_mul_rpow_le {Y c t α : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
-    (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (hc : 0 < c) (hYc : Y < c)
-    (h : c * (1 - α) ^ t + Y * α ^ t ≤ Y) : α = 1 := by
-  set s := (1 - α) ^ t
-  have hs : s = 0 := by
-    refine le_antisymm (not_lt.1 fun hs ↦ ?_) (Real.rpow_nonneg (by linarith) t)
-    rcases le_or_gt Y 0 with hY | hY
-    · -- For `Y ≤ 0`, `Y α ^ t ≥ Y`, so `c s ≤ 0`.
-      have hαt : α ^ t ≤ 1 := Real.rpow_le_one hα0 hα1 ht0.le
-      nlinarith [mul_pos hc hs]
-    · -- For `Y > 0`, `α ^ t + s ≥ α + (1 - α) = 1`, so `c s ≤ Y s`.
-      have h1 : α ≤ α ^ t := Real.self_le_rpow_of_le_one hα0 hα1 ht1
-      have h2 : 1 - α ≤ s := Real.self_le_rpow_of_le_one (by linarith) (by linarith) ht1
-      nlinarith [mul_pos (sub_pos.2 hYc) hs]
-  linarith [(Real.rpow_eq_zero (by linarith) ht0.ne').1 hs]
-
-omit [I.Boundaryless] in
-/-- If `wₖ → z` weakly in `H¹(M)` and `E_g(wₖ, wₖ) → c`, then
-`E_g(wₖ - z, wₖ - z) → c - E_g(z, z)`. -/
-private theorem tendsto_energyForm_sub_self {w : ℕ → SobolevH1 I M} {z : SobolevH1 I M} {c : ℝ}
-    (hw : Tendsto (fun k ↦ toWeakSpace ℝ (SobolevH1 I M) (w k)) atTop
-      (𝓝 (toWeakSpace ℝ (SobolevH1 I M) z)))
-    (hc : Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop (𝓝 c)) :
-    Tendsto (fun k ↦ energyForm I (w k - z) (w k - z)) atTop (𝓝 (c - energyForm I z z)) := by
-  have hlin : Tendsto (fun k ↦ energyForm I z (w k)) atTop (𝓝 (energyForm I z z)) :=
-    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hw (energyForm I z)
-  convert (hc.sub (hlin.const_mul 2)).add_const (energyForm I z z) using 1
-  · funext k
-    simp only [map_sub, sub_apply]
-    rw [energyForm_comm (w k) z]
-    ring
-  · congr 1
-    ring
 
 omit [I.Boundaryless] in
 /-- If `Scal_g ≥ -K`, then `aₙ D(v, v) ≤ E_g(v, v) + K ‖v‖²_{L²}`. -/
@@ -226,7 +192,7 @@ private theorem integral_abs_toLp_rpow_eq_one_of_lt (hn : 2 < finrank ℝ E)
       _ ≤ _ := by linarith
   have hα1 : α ≤ 1 := sub_nonneg.1 (ge_of_tendsto' hN fun k ↦
     integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
-  exact eq_one_of_mul_rpow_add_mul_rpow_le (by positivity) ((div_le_one (by linarith)).2 hP.le)
+  exact Real.eq_one_of_mul_rpow_add_mul_rpow_le (by positivity) ((div_le_one (by linarith)).2 hP.le)
     (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _) hα1 hc0 hYc
     (by linarith [sInf_weakYamabeQuotient_mul_le_energyForm hn z])
 
