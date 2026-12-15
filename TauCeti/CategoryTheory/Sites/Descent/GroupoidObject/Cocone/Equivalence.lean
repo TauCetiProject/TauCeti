@@ -117,8 +117,8 @@ def ofStrongTransFunctor : (toPseudofunctor.{w'} G ⟶ H) ⥤ Cocone.{w'} G H wh
         refine (congrArg (· ≫ _) (cellApp_whiskerArrowIso_hom ψ r)).trans ?_
         refine Eq.trans ?_ (congrArg (_ ≫ ·) (cellApp_whiskerArrowIso_hom ψ' r).symm)
         exact (m.as.app a).toNatTrans.naturality (arrowObjIso r).hom }
-  map_id ψ := hom_ext (by ext; simp; rfl)
-  map_comp f g := hom_ext (by ext; simp; rfl)
+  map_id ψ := hom_ext (Bicategory.whiskerLeft_id (ofObjects G) ψ)
+  map_comp f g := hom_ext (Bicategory.whiskerLeft_comp (ofObjects G) f g)
 
 /-- The transformation between fibre functors attached to a morphism of cocones. -/
 def homNatTrans (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ') (a : LocallyDiscrete Cᵒᵖ) :
@@ -191,11 +191,15 @@ lemma ofObjects_comp_toStrongTrans_naturality_hom_app (f : a ⟶ b)
   refine (congrArg₂ (· ≫ ·) (c.map_eq_objAppMap (ofObjects_naturality_hom_app_arr f x))
     (c.toStrongTrans_naturality_hom_app f _)).trans ?_
   refine (objAppMap_trans_assoc _ _ _ _).trans ?_
-  exact (congrArg (· ≫ _) (objAppMap_rfl _ _)).trans (Category.id_comp _)
+  exact (congrArg (· ≫ _) (objAppMap_rfl _ _)).trans
+    ((Category.id_comp _).trans (objAppIso_hom _ _ _))
 
 /-- The strong transformation of a cocone restricts, on the objects, to the underlying strong
 transformation of the cocone. -/
 def ofObjectsCompToStrongTransIso : ofObjects G ≫ c.toStrongTrans ≅ c.hom :=
+  -- The components are identities. Naturality in the fibres is `map_ofObjectsFunctor_map`, and
+  -- compatibility with restriction is `ofObjects_comp_toStrongTrans_naturality_hom_app`, after
+  -- the identities are absorbed.
   StrongTrans.isoMk (fun _ ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _)
     (fun {_ _} φ ↦ (Category.comp_id _).trans
       ((c.map_ofObjectsFunctor_map φ).trans (Category.id_comp _).symm))))
@@ -205,6 +209,10 @@ def ofObjectsCompToStrongTransIso : ofObjects G ≫ c.toStrongTrans ≅ c.hom :=
 
 /-- The cocone of the strong transformation of a cocone `c` is isomorphic to `c`. -/
 def ofStrongTransToStrongTransIso : ofStrongTrans c.toStrongTrans ≅ c :=
+  -- The cell of `ofStrongTrans c.toStrongTrans` at `r` is the image of the arrow `r` under
+  -- `c.toStrongTrans` (`cellApp_whiskerArrowIso_hom`), that is `c.map` of it
+  -- (`toStrongTrans_app_toFunctor_map`), which is the cell of `c` at `r` (`map_def`,
+  -- `arrowApp_rfl`).
   isoMk c.ofObjectsCompToStrongTransIso (fun r ↦ (Category.comp_id _).trans
     ((cellApp_whiskerArrowIso_hom _ r).trans ((c.toStrongTrans_app_toFunctor_map _).trans
       ((c.map_def _).trans ((arrowApp_rfl _ r).trans (Category.id_comp _).symm)))))

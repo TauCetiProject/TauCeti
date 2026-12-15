@@ -48,7 +48,7 @@ object of `X ×_{[X/G]} X` along `f` precomposes its label with `f`
 public noncomputable section
 
 open CategoryTheory Limits Opposite Bicategory
-open Pseudofunctor.StrongTrans (objAppIso objAppMap objAppMap_rfl)
+open Pseudofunctor.StrongTrans (objAppIso objAppIso_hom objAppIso_inv objAppMap objAppMap_rfl)
 open scoped MonObj Pseudofunctor.StrongTrans
 
 namespace CategoryTheory.ModObj.actionQuotient
@@ -113,6 +113,7 @@ lemma πHomEquiv_map (f : V ⟶ T) {x y : T ⟶ X} (φ : πObj J (G := G) x ⟶ 
   refine (Eq.trans (congrArg Subtype.val ?_) hl).trans ?_
   · refine Eq.trans ?_ (πHomEquiv_hom J (f ≫ x) (f ≫ y) _)
     refine congrArg _ (((Iso.eq_comp_inv _).2 h).trans ((Category.assoc _ _ _).trans ?_))
+    rw [objAppIso_hom, objAppIso_inv]
     exact (TauCeti.Stack.twoFiberProduct.mapIso_hom _ _ f.op o).symm
   · exact congrArg (f ≫ ·) (congrArg Subtype.val (πHomEquiv_hom J x y (asIso φ))).symm
 

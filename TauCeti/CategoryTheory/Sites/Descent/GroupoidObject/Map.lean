@@ -137,6 +137,11 @@ of the source to identity arrows. Its naturality isomorphisms are identity arrow
       fun M ↦ Fiber.hom_ext <|
         (toPseudofunctor_comp_arr_of_right _ (toPseudofunctor_mapId_hom_app_arr _)).trans
           ((strongTransMkNatIso_hom_app_arr app hobj hmap (𝟙 a) M).trans (hid M).symm)
+  -- Both sides are identity arrows of `G`. On the left, the comparison `mapComp` (an identity
+  -- arrow) is absorbed by the identity arrow of the naturality isomorphism at `f ≫ g`. On the
+  -- right, the image of `mapComp` (an identity arrow, by `hcomp`) absorbs the naturality
+  -- isomorphisms at `f` and `g`. The goals are only type-correct up to unfolding the fibres of
+  -- the pseudofunctors, so the steps are composed as terms rather than with `rw`.
   naturality_comp f g :=
     Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _
       fun M ↦ Fiber.hom_ext <|

@@ -113,19 +113,8 @@ variable (G : GroupoidObject.{w} C) [(toPseudofunctor.{max (w + 1) u v} G).IsPre
 /-- If `X` has exactly one section over every object, then `[X/R]` is a relative gerbe over the
 terminal pseudofunctor. -/
 theorem isRelativeGerbe_terminal_lift [∀ U, Nonempty (G.X.obj U)] [∀ U, Subsingleton (G.X.obj U)] :
-    (terminal.lift (quotient J G)).IsRelativeGerbe J where
-  exists_covering_lift {U} z := ⟨⊤, J.top_mem U, fun V f _ ↦
-    ⟨((unit J G).app _).toFunctor.obj ⟨Classical.arbitrary _⟩,
-      ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩
-  exists_covering_liftIso {U} x x' b := by
-    obtain ⟨R, hR, h⟩ := (isLocallyEssSurj_π J G).exists_covering_lift x
-    obtain ⟨S, hS, h'⟩ := (isLocallyEssSurj_π J G).exists_covering_lift x'
-    refine ⟨R ⊓ S, J.intersection_covering hR hS, fun V f hf ↦ ?_⟩
-    obtain ⟨y, ⟨e⟩⟩ := h f hf.1
-    obtain ⟨y', ⟨e'⟩⟩ := h' f hf.2
-    have hy : y = y' := (ofPresheaf.objEquiv (op V)).injective (Subsingleton.elim _ _)
-    exact ⟨e.symm ≪≫ eqToIso (congrArg ((π J G).app (.mk (op V))).toFunctor.obj hy) ≪≫ e',
-      Subsingleton.elim _ _⟩
+    (terminal.lift (quotient J G)).IsRelativeGerbe J :=
+  StrongTrans.isRelativeGerbe_terminal_lift_of_isLocallyEssSurj (π J G)
 
 end Terminal
 

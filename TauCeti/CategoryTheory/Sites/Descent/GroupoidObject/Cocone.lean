@@ -217,6 +217,9 @@ variable (G) in
 @[expose] def arrowNatIso (a : LocallyDiscrete Cᵒᵖ) :
     ((ofPresheafMap.{w'} G.s ≫ ofObjects G).app a).toFunctor ≅
       ((ofPresheafMap.{w'} G.t ≫ ofObjects G).app a).toFunctor :=
+  -- Both composites are the arrow `r` composed with the identity arrow which is the image of a
+  -- morphism of the discrete fibre (`ofObjectsFunctor_map_arr`), and such a morphism relates equal
+  -- sections (`ofPresheaf.eq_of_hom`).
   NatIso.ofComponents (fun r ↦ arrowObjIso (ofPresheaf.objEquiv a.as r)) (fun {_ _} φ ↦
     Fiber.hom_ext <|
       (toPseudofunctor_comp_arr_of_left (arrowObjIso _).hom (ofObjectsFunctor_map_arr
@@ -230,6 +233,10 @@ variable (G) in
 whose component at a section `r` of `R` is the arrow `r` itself. -/
 @[expose] def arrowIso :
     ofPresheafMap.{w'} G.s ≫ ofObjects G ≅ ofPresheafMap.{w'} G.t ≫ ofObjects G :=
+  -- The naturality isomorphisms of `ofPresheafMap G.s ≫ ofObjects G` and
+  -- `ofPresheafMap G.t ≫ ofObjects G` are identity arrows
+  -- (`ofPresheafMap_comp_ofObjects_naturality_hom_app_arr`), which are absorbed, so both sides
+  -- are the restriction of the arrow `r` (`toPseudofunctor_map_map_arr`).
   StrongTrans.isoMk (fun a ↦ Cat.Hom.isoMk (arrowNatIso G a))
     (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun r ↦ Fiber.hom_ext <|
       (toPseudofunctor_comp_arr_of_right _
@@ -271,7 +278,10 @@ lemma arrowApp_whiskerArrowIso_hom {x y : (toPseudofunctor.{w'} G).obj a} (φ : 
   exact (arrowApp_rfl _ _).trans (cellApp_whiskerArrowIso_hom ψ r)
 
 /-- The cocone given by a strong transformation from the pseudofunctor of `G`: its restriction to
-the objects and its values on arrows. -/
+the objects and its values on arrows.
+
+The body is exposed because the statement of `ofStrongTrans_iso` uses that the underlying strong
+transformation is, by definition, `ofObjects G ≫ ψ`. -/
 @[expose] def ofStrongTrans : Cocone G H where
   hom := ofObjects G ≫ ψ
   iso := whiskerArrowIso ψ
@@ -283,6 +293,17 @@ the objects and its values on arrows. -/
     refine congrArg₂ (· ≫ ·) (cellApp_whiskerArrowIso_hom ψ r).symm
       ((arrowApp_whiskerArrowIso_hom ψ φ').symm.trans ?_)
     simp [arrowApp_def, φ']
+
+/-- The underlying strong transformation of `ofStrongTrans ψ` is the restriction of `ψ` to the
+objects. -/
+@[simp]
+lemma ofStrongTrans_hom : (ofStrongTrans ψ).hom = ofObjects G ≫ ψ :=
+  (rfl)
+
+/-- The invertible modification of `ofStrongTrans ψ` is `whiskerArrowIso ψ`. -/
+@[simp]
+lemma ofStrongTrans_iso : (ofStrongTrans ψ).iso = whiskerArrowIso ψ :=
+  (rfl)
 
 end Cocone
 

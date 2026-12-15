@@ -12,8 +12,12 @@ public import Mathlib.CategoryTheory.Sites.Over
 # Sheaves of continuous maps to topological groups on schemes
 
 For a topological group `G`, `continuousMapPresheafGrp G` sends a scheme `T` to the
-group `C(T, G)`. Its restriction `Scheme.continuousMapGroup S G` to the big fppf site of
-`S` is a sheaf, by Mathlib's fpqc sheaf theorem for continuous maps.
+group `C(T, G)`. This is the analogue for groups of Mathlib's
+`AlgebraicGeometry.continuousMapPresheafAb`, and its fpqc sheaf property
+`isSheaf_fpqcTopology_continuousMapPresheafGrp` is proved as in Mathlib's
+`AlgebraicGeometry.isSheaf_fpqcTopology_continuousMapPresheafAb`, from the fpqc sheaf theorem
+`AlgebraicGeometry.isSheaf_fpqcTopology_continuousMapPresheaf` for continuous maps.
+Its restriction `Scheme.continuousMapGroup S G` to the big fppf site of `S` is a sheaf.
 The construction is functorial in continuous homomorphisms of the target group.
 For discrete `G` this is the constant group sheaf.
 -/
@@ -22,7 +26,7 @@ public noncomputable section
 
 open CategoryTheory AlgebraicGeometry Opposite
 
-universe u
+universe v u
 
 namespace AlgebraicGeometry
 
@@ -30,17 +34,24 @@ namespace AlgebraicGeometry
 
 The body is exposed because the sections over `T` are, by definition, the continuous maps
 `C(T, G)`. Use `continuousMapPresheafGrp_map_apply` rather than unfolding the restrictions. -/
-@[expose] def continuousMapPresheafGrp (G : Type u) [TopologicalSpace G] [Group G]
-    [IsTopologicalGroup G] : Scheme.{u}ᵒᵖ ⥤ GrpCat.{u} where
+@[expose] def continuousMapPresheafGrp (G : Type v) [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] : Scheme.{u}ᵒᵖ ⥤ GrpCat.{max v u} where
   obj T := .of C(T.unop, G)
   map f := GrpCat.ofHom (ContinuousMap.compMonoidHom' f.unop.base.hom)
 
 /-- Restriction along `f` in `continuousMapPresheafGrp G` is precomposition with `f`. -/
 @[simp]
-lemma continuousMapPresheafGrp_map_apply {G : Type u} [TopologicalSpace G] [Group G]
+lemma continuousMapPresheafGrp_map_apply {G : Type v} [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] {T T' : Scheme.{u}ᵒᵖ} (f : T ⟶ T') (a : C(T.unop, G)) (x : T'.unop) :
     DFunLike.coe (F := C(T'.unop, G)) ((continuousMapPresheafGrp G).map f a) x = a (f.unop x) :=
   (rfl)
+
+/-- The presheaf of groups `T ↦ C(T, G)` is a sheaf for the fpqc topology. -/
+lemma isSheaf_fpqcTopology_continuousMapPresheafGrp (G : Type v) [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] :
+    Presheaf.IsSheaf Scheme.fpqcTopology (continuousMapPresheafGrp.{v, u} G) :=
+  Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget GrpCat)
+    (isSheaf_fpqcTopology_continuousMapPresheaf G)
 
 namespace Scheme
 
@@ -52,10 +63,8 @@ The body is exposed because the sections over `T` are, by definition, the contin
 @[expose] def continuousMapGroup (S : Scheme.{u}) (G : Type u) [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u} :=
   Sheaf.over
-    ⟨continuousMapPresheafGrp G,
-      Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget GrpCat)
-        (Presheaf.IsSheaf.of_le Scheme.fppfTopology_le_fpqcTopology
-          (isSheaf_fpqcTopology_continuousMapPresheaf G))⟩ S
+    ⟨continuousMapPresheafGrp G, Presheaf.IsSheaf.of_le Scheme.fppfTopology_le_fpqcTopology
+      (isSheaf_fpqcTopology_continuousMapPresheafGrp G)⟩ S
 
 variable (S : Scheme.{u}) {H G : Type u} [TopologicalSpace H] [Group H] [IsTopologicalGroup H]
   [TopologicalSpace G] [Group G] [IsTopologicalGroup G]

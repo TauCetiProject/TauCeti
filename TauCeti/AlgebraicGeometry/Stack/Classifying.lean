@@ -23,8 +23,8 @@ then `φ` is surjective: a constant section of `G` lifts to `H` over some nonemp
 
 * `AlgebraicGeometry.Scheme.surjective_of_isRelativeGerbe_classifying_map`: if `BH ⟶ BG` is a
   relative gerbe over a nonempty scheme, then `H →ₜ* G` is surjective.
-* `AlgebraicGeometry.Scheme.not_isRelativeGerbe_classifying_map_subgroupSubtype`: `BH ⟶ BG` is not
-  a relative gerbe for a proper subgroup `H` of `G`.
+* `AlgebraicGeometry.Scheme.not_isRelativeGerbe_classifying_map_subgroupSubtype`: over a nonempty
+  scheme `S`, `BH ⟶ BG` is not a relative gerbe for a proper subgroup `H` of `G`.
 
 ## References
 
@@ -62,6 +62,9 @@ theorem surjective_of_isRelativeGerbe_classifying_map [Nonempty S] (φ : H →�
   cases hf with
   | @of T f hf =>
   obtain ⟨t, ht⟩ := (Sieve.overEquiv_iff _ f).1 (hRS T f hf)
+  -- The sections of `continuousMapGroup S H` over `T` are, by the exposed definition, the
+  -- continuous maps `C(T, H)`, so `t` is read as a continuous map, and `ht` as an equality in
+  -- `C(T, G)`.
   let t' : C(T, H) := t
   have hy := continuousMapGroupMap_hom_app_apply S φ (op (Over.mk f)) t' y
   exact ⟨t' y, hy.symm.trans (congrArg (fun a : C(T, G) ↦ a y) ht)⟩

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.CategoryTheory.Groupoid.Discrete
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Bicategory.Functor.SingleObj
 public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
@@ -75,6 +76,9 @@ the universe `v` of the morphisms of `C`; this holds for pseudofunctors with val
   are equivalences, and identities, are relative gerbes.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_iso`: being a relative gerbe is
   invariant under invertible modifications.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_terminal_lift_of_isLocallyEssSurj`: a
+  pseudofunctor which locally comes from a presheaf with exactly one section over every object is a
+  relative gerbe over the terminal pseudofunctor.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essSurj_of_isLocallyEssSurj`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_iff_essSurj`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_of_isLocallyEssSurj`: for a
@@ -178,12 +182,10 @@ theorem isRelativeGerbe_of_isEquivalence
 /-- Being a relative gerbe is invariant under invertible modifications. -/
 theorem isRelativeGerbe_of_iso {α α' : F ⟶ G} (e : α ≅ α') [α.IsRelativeGerbe J] :
     α'.IsRelativeGerbe J := by
+  -- The component `α x ≅ α' x` of `e` at an object `x` of `F`.
   let i {U : C} (x : F.obj (.mk (op U))) :
       (α.app (.mk (op U))).toFunctor.obj x ≅ (α'.app (.mk (op U))).toFunctor.obj x :=
-    { hom := (e.hom.as.app _).toNatTrans.app x
-      inv := (e.inv.as.app _).toNatTrans.app x
-      hom_inv_id := congrArg (fun m ↦ (m.as.app _).toNatTrans.app x) e.hom_inv_id
-      inv_hom_id := congrArg (fun m ↦ (m.as.app _).toNatTrans.app x) e.inv_hom_id }
+    (Cat.Hom.toNatIso (isoApp e (.mk (op U)))).app x
   exact
   { exists_covering_lift {U} y := by
       obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := α) (J := J) y
@@ -196,17 +198,37 @@ theorem isRelativeGerbe_of_iso {α α' : F ⟶ G} (e : α ≅ α') [α.IsRelativ
       refine ⟨a, (α'.mapPullHom_eq_map_iff a.hom _).1 ?_⟩
       have hm := map_app_comp_mapPullHom e.hom a.hom
       rw [ha, ← CategoryTheory.Functor.map_comp] at hm
-      refine (cancel_epi ((G.map f.op.toLoc).toFunctor.mapIso (i x)).hom).1 (hm.trans ?_)
-      rw [Functor.mapIso_hom, ← CategoryTheory.Functor.map_comp]
-      refine congrArg _ ?_
-      exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
-        ((Category.assoc _ _ _).trans ((congrArg (b.hom ≫ ·) (i x').inv_hom_id).trans
-          (Category.comp_id _)))) }
+      have hi {x : F.obj (.mk (op U))} : (e.hom.as.app _).toNatTrans.app x = (i x).hom := by
+        simp [i]
+      simp only [hi] at hm
+      refine (cancel_epi ((G.map f.op.toLoc).toFunctor.mapIso (i x)).hom).1 ?_
+      simp [hm] }
 
 /-- The identity transformation of any pseudofunctor is a relative gerbe. -/
 instance isRelativeGerbe_id (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) :
     (StrongTrans.id F).IsRelativeGerbe J :=
   isRelativeGerbe_of_isEquivalence _ fun _ ↦ Functor.isEquivalence_refl
+
+/-- If a presheaf `P` with exactly one section over every object maps to `F` by a locally
+essentially surjective strong transformation, then `F` is a relative gerbe over the terminal
+pseudofunctor: locally, any two objects of `F` come from the unique section of `P`. -/
+theorem isRelativeGerbe_terminal_lift_of_isLocallyEssSurj {P : Cᵒᵖ ⥤ Type w}
+    {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}} (η : ofPresheaf.{w'} P ⟶ F)
+    [η.IsLocallyEssSurj J] [∀ U, Nonempty (P.obj U)] [∀ U, Subsingleton (P.obj U)] :
+    (TauCeti.Stack.terminal.lift F).IsRelativeGerbe J where
+  exists_covering_lift {U} _ := ⟨⊤, J.top_mem U, fun V _ _ ↦
+    ⟨(η.app _).toFunctor.obj ((ofPresheaf.objEquiv (op V)).symm (Classical.arbitrary _)),
+      ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩
+  exists_covering_liftIso {U} x x' _ := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) x
+    obtain ⟨S, hS, h'⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) x'
+    refine ⟨R ⊓ S, J.intersection_covering hR hS, fun V f hf ↦ ?_⟩
+    obtain ⟨y, ⟨e⟩⟩ := h f hf.1
+    obtain ⟨y', ⟨e'⟩⟩ := h' f hf.2
+    -- The local lifts agree because `P` has only one section over `V`.
+    have hy : y = y' := (ofPresheaf.objEquiv (op V)).injective (Subsingleton.elim _ _)
+    exact ⟨e.symm ≪≫ eqToIso (congrArg (η.app (.mk (op V))).toFunctor.obj hy) ≪≫ e',
+      Subsingleton.elim _ _⟩
 
 section BaseChange
 

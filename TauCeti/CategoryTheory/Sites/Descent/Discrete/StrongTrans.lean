@@ -78,9 +78,21 @@ lemma map_eq_objAppMap {x y : P.obj a.as}
   congrArg (h.app a).toFunctor.map (Subsingleton.elim _ _)
 
 /-- The comparison of `h` with restriction, at a section `x`. -/
-@[expose] def objAppIso (f : a ⟶ b) (x : P.obj a.as) :
+def objAppIso (f : a ⟶ b) (x : P.obj a.as) :
     objApp h (P.map f.as x) ≅ (H.map f).toFunctor.obj (objApp h x) :=
   (Cat.Hom.toNatIso (h.naturality f)).app ((ofPresheaf.objEquiv a.as).symm x)
+
+/-- The comparison `objAppIso` is the naturality isomorphism of `h` at the section `x`. -/
+lemma objAppIso_hom (f : a ⟶ b) (x : P.obj a.as) :
+    (objAppIso h f x).hom =
+      (h.naturality f).hom.toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x) :=
+  (rfl)
+
+/-- The inverse of `objAppIso` is the inverse naturality isomorphism of `h` at the section `x`. -/
+lemma objAppIso_inv (f : a ⟶ b) (x : P.obj a.as) :
+    (objAppIso h f x).inv =
+      (h.naturality f).inv.toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x) :=
+  (rfl)
 
 /-- The comparisons with restriction are natural for the identifications at equal sections. -/
 @[reassoc]
@@ -260,6 +272,11 @@ def isoOfCells (h : ofPresheaf.{w'} P ⟶ H)
         (cell r).hom ≫ objAppMap h (congrArg (t.app a.as) p) := by
     subst p
     simp
+  -- Naturality in the fibres is `key`, after `map_eq_objAppMap` identifies the images of the
+  -- morphisms of the discrete fibres. Compatibility with restriction is `hcell`, after
+  -- `objAppIso_ofPresheafMap_comp_hom` identifies the naturality isomorphisms of the composites.
+  -- The goals are only type-correct up to unfolding `ofPresheaf.objEquiv`, so the steps are
+  -- composed as terms rather than with `rw`.
   StrongTrans.isoMk (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents
       (fun r ↦ cell (ofPresheaf.objEquiv a.as r)) (fun {_ _} φ ↦
         (congrArg (· ≫ _) (map_eq_objAppMap h _)).trans <|

@@ -83,8 +83,11 @@ namespace quotient
 abbrev unit : toPseudofunctor.{max (w + 1) u v} G ⟶ quotient J G :=
   toStackification.{w, w, w} J (toPseudofunctor.{max (w + 1) u v} G)
 
-/-- The projection `π : X ⟶ [X/R]` (Stacks, Lemma 78.20.2 (044R)). -/
-@[stacks 044R] def π : ofPresheaf.{max (w + 1) u v} G.X ⟶ quotient J G :=
+/-- The projection `π : X ⟶ [X/R]` (Stacks, Lemma 78.20.2 (044R)).
+
+The body is exposed so that the images of sections of `X` under `π` can be identified with the
+images of the objects of the prestack of `G` under `unit`, as in `cellApp_arrowIso_hom`. -/
+@[stacks 044R, expose] def π : ofPresheaf.{max (w + 1) u v} G.X ⟶ quotient J G :=
   ofObjects G ≫ unit J G
 
 /-- The quotient projection is the composite of the object inclusion with stackification. -/
@@ -103,6 +106,17 @@ given by the arrow `r` at a section `r` of `R` (Stacks, Lemma 78.20.3 (044S)). -
 @[stacks 044S] def arrowIso :
     ofPresheafMap.{max (w + 1) u v} G.s ≫ π J G ≅ ofPresheafMap G.t ≫ π J G :=
   (Cocone.whiskerArrowIso (unit J G))
+
+/-- The definition of `arrowIso`, whose body is not exposed. -/
+lemma arrowIso_def : arrowIso J G = Cocone.whiskerArrowIso (unit J G) :=
+  (rfl)
+
+/-- The component of `arrowIso` at a section `r` of `R` is the image of the arrow `r`. -/
+@[simp]
+lemma cellApp_arrowIso_hom {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as) :
+    StrongTrans.cellApp (arrowIso J G).hom r =
+      ((unit J G).app a).toFunctor.map (GroupoidObject.arrowObjIso r).hom :=
+  Cocone.cellApp_whiskerArrowIso_hom (unit J G) r
 
 /-- The comparison `R ⟶ X ×_[X/R] X` given by `s`, `t` and `arrowIso`. -/
 def toTwoFiberProduct :

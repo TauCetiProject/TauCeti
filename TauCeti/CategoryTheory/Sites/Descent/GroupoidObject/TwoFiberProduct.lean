@@ -42,12 +42,15 @@ variable {C : Type u} [Category.{v} C] {G : GroupoidObject.{w} C}
   {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}} (ψ : toPseudofunctor.{w'} G ⟶ H)
 
 /-- The comparison `R ⟶ X ×_H X` sending an arrow `r` to its source, its target and the image of `r`
-under `ψ`. -/
-def toTwoFiberProduct :
+under `ψ`.
+
+The body is exposed so that the components of the image of an arrow can be stated
+(`toTwoFiberProduct_obj_fst`, `toTwoFiberProduct_obj_snd`, `toTwoFiberProduct_obj_iso_hom`). -/
+@[expose] def toTwoFiberProduct :
     ofPresheaf.{w'} G.R ⟶ twoFiberProduct (ofObjects G ≫ ψ) (ofObjects G ≫ ψ) :=
   twoFiberProduct.lift _ _ (ofPresheafMap G.s) (ofPresheafMap G.t) (Cocone.whiskerArrowIso ψ)
 
-/-- The definition of `toTwoFiberProduct`, whose body is not exposed. -/
+/-- The definition of `toTwoFiberProduct`. -/
 lemma toTwoFiberProduct_def :
     toTwoFiberProduct ψ = twoFiberProduct.lift _ _ (ofPresheafMap G.s) (ofPresheafMap G.t)
       (Cocone.whiskerArrowIso ψ) :=
@@ -55,8 +58,23 @@ lemma toTwoFiberProduct_def :
 
 variable (a : LocallyDiscrete Cᵒᵖ)
 
+/-- The first component of the image of an arrow `r` is its source. -/
+@[simp]
+lemma toTwoFiberProduct_obj_fst (r : G.R.obj a.as) :
+    (((toTwoFiberProduct ψ).app a).toFunctor.obj ((ofPresheaf.objEquiv a.as).symm r)).fst =
+      ((ofPresheafMap.{w'} G.s).app a).toFunctor.obj ((ofPresheaf.objEquiv a.as).symm r) :=
+  (rfl)
+
+/-- The second component of the image of an arrow `r` is its target. -/
+@[simp]
+lemma toTwoFiberProduct_obj_snd (r : G.R.obj a.as) :
+    (((toTwoFiberProduct ψ).app a).toFunctor.obj ((ofPresheaf.objEquiv a.as).symm r)).snd =
+      ((ofPresheafMap.{w'} G.t).app a).toFunctor.obj ((ofPresheaf.objEquiv a.as).symm r) :=
+  (rfl)
+
 /-- The identification carried by the image of an arrow `r` is the image of `r` under `ψ`. -/
-private lemma toTwoFiberProduct_obj_iso_hom (r : G.R.obj a.as) :
+@[simp]
+lemma toTwoFiberProduct_obj_iso_hom (r : G.R.obj a.as) :
     (((toTwoFiberProduct ψ).app a).toFunctor.obj ((ofPresheaf.objEquiv a.as).symm r)).iso.hom =
       (ψ.app a).toFunctor.map (arrowObjIso r).hom :=
   (StrongTrans.cellApp_def _ r).symm.trans (Cocone.cellApp_whiskerArrowIso_hom ψ r)
@@ -73,6 +91,10 @@ lemma full_toTwoFiberProduct_app [(ψ.app a).toFunctor.Faithful] :
         apply Limits.CategoricalPullback.hom_ext
         · exact Subsingleton.elim (α := (((ofPresheafMap.{w'} G.s).app a).toFunctor.obj r ⟶ _)) _ _
         · exact Subsingleton.elim (α := (((ofPresheafMap.{w'} G.t).app a).toFunctor.obj r ⟶ _)) _ _⟩
+    -- The compatibility `φ.w` of `φ` with the identifications of its source and target, which
+    -- are the images of the arrows `r` and `r'` under `ψ` (`toTwoFiberProduct_obj_iso_hom`). The
+    -- goal is only type-correct up to unfolding the fibres of `X ×_H X`, so the steps are
+    -- composed as terms rather than with `rw`.
     have key : (ψ.app a).toFunctor.map ((ofObjectsFunctor G a).map φ.fst ≫
           (arrowObjIso (ofPresheaf.objEquiv a.as r')).hom) =
         (ψ.app a).toFunctor.map ((arrowObjIso (ofPresheaf.objEquiv a.as r)).hom ≫
@@ -104,6 +126,8 @@ lemma essSurj_toTwoFiberProduct_app [(ψ.app a).toFunctor.Full] :
         (toPseudofunctor_comp_arr_of_right (arrowObjIso φ.arr).hom
           (ofObjectsFunctor_map_arr g.hom)).symm)
     have hφ : (ψ.app a).toFunctor.map φ = z.iso.hom := (ψ.app a).toFunctor.map_preimage _
+    -- Apply `ψ` to `h`; the image of the arrow `φ.arr` is the identification carried by its image
+    -- in `X ×_H X` (`toTwoFiberProduct_obj_iso_hom`).
     exact (congrArg (_ ≫ ·) hφ.symm).trans <| ((ψ.app a).toFunctor.map_comp _ _).symm.trans <|
       (congrArg (ψ.app a).toFunctor.map h).trans <| ((ψ.app a).toFunctor.map_comp _ _).trans
         (congrArg (· ≫ _) (toTwoFiberProduct_obj_iso_hom ψ a _).symm)

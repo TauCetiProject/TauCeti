@@ -41,10 +41,15 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 * `TauCeti.CategoryTheory.GroupoidObject.isSeparated_X`: `X` is separated if `R` is.
 * `TauCeti.CategoryTheory.GroupoidObject.Fiber G U`: the groupoid of sections of `G` over `U`,
   with `Fiber.Hom.arr` the underlying section of `R` of a morphism.
+* `TauCeti.CategoryTheory.GroupoidObject.Hom`: morphisms of groupoid objects, pairs of morphisms
+  `X ⟶ X'` and `R ⟶ R'` compatible with sources, targets and composition, and hence with
+  identities (`Hom.homR_e`), with identities `Hom.id` and composites `Hom.comp`.
 * `CategoryTheory.Sheaf.MulActionSheaf.actionGroupoid X`: the action groupoid of a sheaf of sets
   with an action of a sheaf of groups, with `actionGroupoid.homEquiv` identifying its morphisms
   `x ⟶ y` over `U` with the sections `g` of the group with `g • x = y`, and `isSheaf_R` the sheaf
   condition for its presheaf of arrows.
+* `CategoryTheory.Sheaf.MulActionSheaf.pointHom φ`: the morphism between the action groupoids on the
+  point induced by a morphism `φ` of sheaves of groups.
 
 ## References
 
@@ -231,6 +236,66 @@ lemma functor_ext {D : Type*} [Category* D] {F F' : D ⥤ Fiber.{w'} G U}
 
 end Fiber
 
+section Hom
+
+variable (G) (G' : GroupoidObject.{w} C)
+
+/-- A morphism of groupoid objects `(X, R) ⟶ (X', R')`: morphisms `X ⟶ X'` and `R ⟶ R'` compatible
+with sources, targets and composition. -/
+@[ext]
+structure Hom where
+  /-- The morphism on objects. -/
+  homX : G.X ⟶ G'.X
+  /-- The morphism on arrows. -/
+  homR : G.R ⟶ G'.R
+  /-- Compatibility with sources. -/
+  s_homR ⦃U : Cᵒᵖ⦄ (r : G.R.obj U) : G'.s.app U (homR.app U r) = homX.app U (G.s.app U r)
+  /-- Compatibility with targets. -/
+  t_homR ⦃U : Cᵒᵖ⦄ (r : G.R.obj U) : G'.t.app U (homR.app U r) = homX.app U (G.t.app U r)
+  /-- Compatibility with composition. -/
+  homR_c ⦃U : Cᵒᵖ⦄ (r r' : G.R.obj U) (h : G.t.app U r = G.s.app U r') :
+    homR.app U (G.c r r' h) =
+      G'.c (homR.app U r) (homR.app U r') (by rw [t_homR, s_homR, h])
+
+namespace Hom
+
+variable {G G'} {G'' : GroupoidObject.{w} C} (F : Hom G G')
+
+/-- A morphism of groupoid objects is compatible with identities. -/
+@[simp]
+lemma homR_e {U : Cᵒᵖ} (x : G.X.obj U) :
+    F.homR.app U (G.e.app U x) = G'.e.app U (F.homX.app U x) := by
+  let φ : (⟨F.homX.app U x⟩ : Fiber.{w} G' U) ⟶ ⟨F.homX.app U x⟩ :=
+    ⟨F.homR.app U (G.e.app U x), by rw [F.s_homR, G.s_e], by rw [F.t_homR, G.t_e]⟩
+  have hφ : φ ≫ φ = φ ≫ 𝟙 _ := by
+    rw [Category.comp_id]
+    refine Fiber.hom_ext ((F.homR_c _ _ (by rw [G.s_e, G.t_e])).symm.trans ?_)
+    exact congrArg (F.homR.app U) (G.e_c' x _ (by rw [G.s_e, G.t_e]))
+  exact congrArg Fiber.Hom.arr ((cancel_epi φ).1 hφ)
+
+variable (G) in
+/-- The identity morphism of a groupoid object. -/
+@[expose, simps]
+def id : Hom G G where
+  homX := 𝟙 _
+  homR := 𝟙 _
+  s_homR _ _ := rfl
+  t_homR _ _ := rfl
+  homR_c _ _ _ _ := rfl
+
+/-- The composite of two morphisms of groupoid objects. -/
+@[expose, simps]
+def comp (F' : Hom G' G'') : Hom G G'' where
+  homX := F.homX ≫ F'.homX
+  homR := F.homR ≫ F'.homR
+  s_homR _ r := (F'.s_homR _).trans (congrArg (F'.homX.app _) (F.s_homR r))
+  t_homR _ r := (F'.t_homR _).trans (congrArg (F'.homX.app _) (F.t_homR r))
+  homR_c _ r r' h := (congrArg (F'.homR.app _) (F.homR_c r r' h)).trans (F'.homR_c _ _ _)
+
+end Hom
+
+end Hom
+
 end GroupoidObject
 
 end TauCeti.CategoryTheory
@@ -392,5 +457,31 @@ lemma homEquiv_inv {U : Cᵒᵖ} {x y : GroupoidObject.Fiber.{w'} X.actionGroupo
   rw [homEquiv_apply_coe, GroupoidObject.Fiber.inv_arr, i_app_apply, homEquiv_apply_coe]
 
 end actionGroupoid
+
+/-- A morphism `φ : H ⟶ G` of sheaves of groups induces a morphism from the action groupoid of `H`
+on the point to the action groupoid of `G` on the point, given by `φ` on arrows. -/
+@[expose] def pointHom {H G : Sheaf J GrpCat.{w}} (φ : H ⟶ G) :
+    GroupoidObject.Hom (point H).actionGroupoid (point G).actionGroupoid where
+  homX := 𝟙 _
+  homR :=
+    { app U := ↾fun a ↦ (φ.hom.app U a.1, a.2)
+      naturality _ _ f := by
+        ext a
+        · exact NatTrans.naturality_apply φ.hom f a.1
+        · rfl }
+  s_homR _ _ := rfl
+  t_homR _ _ := rfl
+  homR_c U r r' _ := Prod.ext (map_mul (φ.hom.app U).hom r'.1 r.1) rfl
+
+/-- The identity of a sheaf of groups induces the identity of its action groupoid on the point. -/
+lemma pointHom_id (G : Sheaf J GrpCat.{w}) :
+    pointHom (𝟙 G) = GroupoidObject.Hom.id (point G).actionGroupoid :=
+  rfl
+
+/-- The morphism of action groupoids on the point induced by a composite is the composite of the
+induced morphisms. -/
+lemma pointHom_comp {H G K : Sheaf J GrpCat.{w}} (φ : H ⟶ G) (ψ : G ⟶ K) :
+    pointHom (φ ≫ ψ) = (pointHom φ).comp (pointHom ψ) :=
+  rfl
 
 end CategoryTheory.Sheaf.MulActionSheaf
