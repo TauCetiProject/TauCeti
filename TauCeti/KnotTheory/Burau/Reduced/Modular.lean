@@ -140,7 +140,7 @@ theorem ker_modularHom_le_center : modularHom.ker ≤ Subgroup.center (BraidGrou
 theorem modularHom_mul_halfTwistThree_col_one (b : BraidGroup 3) :
     (modularHom (b * halfTwistThree)).val.col 1 = (modularHom b).val.col 0 := by
   rw [map_mul, modularHom_halfTwistThree, S_inv, mul_neg]
-  exact funext (neg_mul_S_apply_apply_one _)
+  simp only [Matrix.col_apply', neg_mul_S_apply_apply_one]
 
 /-- At the matrix level the ambiguity is just a power of the corresponding shear. -/
 theorem modularHom_col_eq_iff_exists_zpow (b c : BraidGroup 3) (j : Fin 2) :
@@ -157,7 +157,7 @@ theorem modularHom_col_eq_iff_exists_zpow (b c : BraidGroup 3) (j : Fin 2) :
       simpa [T_eq_transvection] using hn
     · rintro ⟨n, hn⟩
       rw [hn]
-      exact (funext (mul_T_zpow_apply_apply_zero _ _)).symm
+      simp only [Matrix.col_apply', mul_T_zpow_apply_apply_zero]
   revert j
   refine Fin.forall_fin_two.mpr ⟨h0 b c, ?_⟩
   obtain ⟨x, rfl⟩ := (Equiv.mulRight halfTwistThree).surjective b
