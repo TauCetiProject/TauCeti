@@ -216,8 +216,9 @@ theorem coeFn_toLp_fractionalSobolevEquiv
   -- The forward map of `fractionalSobolevEquiv` is definitionally `e.pullback`.
   e.coeFn_toLp_pullback he hi u
 
-/-- Quantitative change of variables. Both this equivalence and its inverse are bounded
-in terms of the dimension, order, exponent and common Lipschitz constant alone. -/
+/-- Precomposition with `e` is bounded in terms of the dimension, order, exponent and common
+Lipschitz constant alone. For the inverse, rewrite with `fractionalSobolevEquiv_symm` and apply
+this lemma to `e.symm` to obtain the same bound. -/
 theorem norm_fractionalSobolevEquiv_le (u : FractionalSobolev 𝕜 X (volume.restrict e.target) s p) :
     ‖e.fractionalSobolevEquiv he hi 𝕜 X s p u‖ ≤
       max (((K : ℝ≥0∞) ^ finrank ℝ E) ^ (1 / p).toReal).toReal
