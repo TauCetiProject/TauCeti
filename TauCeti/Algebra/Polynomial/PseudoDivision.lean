@@ -5,14 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
-public import Mathlib.Algebra.Polynomial.Degree.Defs
-public import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Algebra.Polynomial.Degree.Operations
-import Mathlib.Algebra.Polynomial.Eval.Coeff
+public import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
-import Mathlib.Tactic.Ring
 
 /-!
 # Pseudo-division of polynomials
@@ -48,6 +43,10 @@ constant `f` by `0` is `f`.
 * `Polynomial.dvd_pseudoRem`: a common divisor of `f` and `g` divides the pseudo-remainder.
 * `Polynomial.map_pseudoQuo_pseudoRem`: base change along a ring homomorphism that preserves the
   degrees of `f` and of `g`.
+* `Polynomial.pseudoQuo_eq_divByMonic`, `Polynomial.pseudoRem_eq_modByMonic`: for a monic `g`,
+  pseudo-division is division with remainder by `g`.
+* `Polynomial.pseudoQuo_eq_C_mul_div`, `Polynomial.pseudoRem_eq_C_mul_mod`: over a field, the
+  pseudo-quotient is `lc(g)^δ (f / g)` for `g ≠ 0`, and the pseudo-remainder is `lc(g)^δ (f % g)`.
 
 ## References
 
@@ -59,8 +58,8 @@ constant `f` by `0` is `f`.
 
 The definitions and the results of pseudo-division over a commutative ring are adapted from
 B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), file
-`POLY/Division/PseudoDivision.lean`; the generalization of the identity to every ring and the
-base change are new, written with AI assistance (Claude).
+`POLY/Division/PseudoDivision.lean`; the generalization of the identity to every ring, the base
+change and the comparison with division with remainder are new, written with AI assistance (Claude).
 -/
 
 public section
@@ -133,6 +132,32 @@ theorem pseudoQuo_zero_right (f : R[X]) :
 @[simp]
 theorem pseudoRem_zero_right (f : R[X]) : pseudoRem f 0 = 0 := by
   simp [pseudoRem_def, pseudoDivModAux_succ]
+
+/-- The pseudo-quotient of the zero polynomial is zero. -/
+@[simp]
+theorem pseudoQuo_zero_left (g : R[X]) : pseudoQuo 0 g = 0 := by
+  rw [pseudoQuo_def, natDegree_zero, zero_add]
+  rcases Nat.eq_zero_or_pos g.natDegree with h | h
+  · simp [h, pseudoDivModAux_succ]
+  · rw [Nat.sub_eq_zero_of_le h, pseudoDivModAux_zero]
+
+/-- The pseudo-remainder of the zero polynomial is zero. -/
+@[simp]
+theorem pseudoRem_zero_left (g : R[X]) : pseudoRem 0 g = 0 := by
+  rw [pseudoRem_def, natDegree_zero, zero_add]
+  rcases Nat.eq_zero_or_pos g.natDegree with h | h
+  · simp [h, pseudoDivModAux_succ]
+  · rw [Nat.sub_eq_zero_of_le h, pseudoDivModAux_zero]
+
+/-- The pseudo-quotient is zero if the dividend has smaller degree than the divisor. -/
+theorem pseudoQuo_of_natDegree_lt {f g : R[X]} (h : f.natDegree < g.natDegree) :
+    pseudoQuo f g = 0 := by
+  rw [pseudoQuo_def, Nat.sub_eq_zero_of_le h, pseudoDivModAux_zero]
+
+/-- The pseudo-remainder is the dividend if the dividend has smaller degree than the divisor. -/
+theorem pseudoRem_of_natDegree_lt {f g : R[X]} (h : f.natDegree < g.natDegree) :
+    pseudoRem f g = f := by
+  rw [pseudoRem_def, Nat.sub_eq_zero_of_le h, pseudoDivModAux_zero]
 
 /-- The invariant of the pseudo-division loop: after `k` steps the state `(q, r)` satisfies
 `lc(g)^k f = q g + r`. -/
@@ -241,6 +266,52 @@ theorem eq_pseudoQuo_of_eq {f g q r : R[X]} (hb : g.leadingCoeff ∈ nonZeroDivi
 theorem dvd_pseudoRem {d f g : R[X]} (hf : d ∣ f) (hg : d ∣ g) : d ∣ pseudoRem f g :=
   (dvd_add_right (hg.mul_left _)).mp (C_leadingCoeff_pow_mul_eq f g ▸ hf.mul_left _)
 
+/-- For a monic divisor the pseudo-quotient is the quotient `f /ₘ g` of division with remainder. -/
+theorem pseudoQuo_eq_divByMonic (f : R[X]) {g : R[X]} (hg : g.Monic) :
+    pseudoQuo f g = f /ₘ g := by
+  nontriviality R
+  refine (eq_pseudoQuo_of_eq (hg.leadingCoeff ▸ one_mem _) ?_ (degree_modByMonic_lt f hg)).1.symm
+  rw [hg.leadingCoeff, C_1, one_pow, one_mul]
+  linear_combination -modByMonic_add_div f g
+
+/-- For a monic divisor the pseudo-remainder is the remainder `f %ₘ g` of division with
+remainder. -/
+theorem pseudoRem_eq_modByMonic (f : R[X]) {g : R[X]} (hg : g.Monic) :
+    pseudoRem f g = f %ₘ g := by
+  have h := C_leadingCoeff_pow_mul_eq f g
+  rw [hg.leadingCoeff, C_1, one_pow, one_mul, pseudoQuo_eq_divByMonic f hg] at h
+  linear_combination -h - modByMonic_add_div f g
+
 end CommRing
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- Over a field, the pseudo-quotient of `f` by `g ≠ 0` is `lc(g)^δ (f / g)` with
+`δ = natDegree f + 1 - natDegree g`. -/
+theorem pseudoQuo_eq_C_mul_div (f : K[X]) {g : K[X]} (hg : g ≠ 0) :
+    pseudoQuo f g = C (g.leadingCoeff ^ (f.natDegree + 1 - g.natDegree)) * (f / g) := by
+  refine (eq_pseudoQuo_of_eq (r := C (g.leadingCoeff ^ (f.natDegree + 1 - g.natDegree)) * (f % g))
+    (mem_nonZeroDivisors_of_ne_zero (leadingCoeff_ne_zero.mpr hg)) ?_ ?_).1.symm
+  · rw [C_pow]
+    linear_combination -C g.leadingCoeff ^ (f.natDegree + 1 - g.natDegree) *
+      EuclideanDomain.div_add_mod f g
+  · rw [degree_C_mul (pow_ne_zero _ (leadingCoeff_ne_zero.mpr hg))]
+    exact degree_mod_lt f hg
+
+/-- Over a field, the pseudo-remainder of `f` by `g` is `lc(g)^δ (f % g)` with
+`δ = natDegree f + 1 - natDegree g`. For `g = 0` both sides are zero. -/
+theorem pseudoRem_eq_C_mul_mod (f g : K[X]) :
+    pseudoRem f g = C (g.leadingCoeff ^ (f.natDegree + 1 - g.natDegree)) * (f % g) := by
+  rcases eq_or_ne g 0 with rfl | hg
+  · simp
+  have h := C_leadingCoeff_pow_mul_eq f g
+  rw [pseudoQuo_eq_C_mul_div f hg, C_pow] at h
+  rw [C_pow]
+  linear_combination -h - C g.leadingCoeff ^ (f.natDegree + 1 - g.natDegree) *
+    EuclideanDomain.div_add_mod f g
+
+end Field
 
 end Polynomial
