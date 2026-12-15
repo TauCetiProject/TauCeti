@@ -169,17 +169,15 @@ omit [Fact p.Prime] in
 theorem delta_sub_one_mem : delta p (q - 1) ∈ Ideal.span {q - 1} := by
   -- By the sum rule `δ (q - 1) = addCorrection p q (-1) - addCorrection p 1 (-1)`, which vanishes
   -- modulo `q - 1`.
-  have h₀ := delta_add (p := p) (1 : D) (-1)
-  rw [add_neg_cancel, delta_zero, delta_one] at h₀
   have h : delta p (q - 1) = addCorrection p q (-1) - addCorrection p 1 (-1) := by
-    rw [sub_eq_add_neg q, delta_add, hq]
-    linear_combination -h₀
+    rw [sub_eq_add_neg q, delta_add, hq, delta_neg, delta_one]
+    ring
   have hq₁ : Ideal.Quotient.mk (Ideal.span {q - 1}) q = 1 := by
     rw [← sub_eq_zero, ← map_one (Ideal.Quotient.mk _), ← map_sub,
       Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.mem_span_singleton_self _
-  rw [h, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_addCorrection, map_addCorrection, hq₁,
-    map_one, sub_self]
+  rw [h, ← Ideal.Quotient.eq_zero_iff_mem]
+  simp [map_addCorrection, hq₁]
 
 /-- If `δ q = 0` and `[p]_q` is a nonzerodivisor, then `γ (q - 1) ∈ (q - 1)`. -/
 theorem gamma_sub_one_mem (hreg : IsRegular (qInteger q p)) :

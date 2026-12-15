@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Prismatic.Crystalline
 public import TauCeti.RingTheory.Prismatic.Hom
 public import TauCeti.RingTheory.Prismatic.QDeRham
 
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ProjectiveDimension
 import TauCeti.RingTheory.Regular.ProjectiveDimension
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
@@ -234,7 +235,7 @@ theorem map_qInteger (f : Hom P Q) : f (qInteger P.q p) = qInteger Q.q p := by
 
 variable (P) in
 /-- The identity map of a `q`-PD pair. -/
-def id : Hom P P :=
+protected def id : Hom P P :=
   ⟨RingHom.id D, isDeltaMap_id p D, rfl, by rw [map_id]⟩
 
 /-- The composite of two maps of `q`-PD pairs. -/
@@ -257,7 +258,7 @@ theorem id_apply (x : D) : Hom.id P x = x :=
 
 /-- The identity map of a `q`-PD pair is the identity function. -/
 @[simp]
-theorem coe_id : ⇑(Hom.id P) = _root_.id :=
+theorem coe_id : ⇑(Hom.id P) = id :=
   (rfl)
 
 /-- The ring homomorphism underlying a composite is the composite. -/
@@ -327,7 +328,7 @@ theorem isRegular_natCast (h : P.IsDeltaPD) : IsRegular (p : D) := by
 /-- In a `δ`-PD pair, `γ` is `x ↦ x ^ p / p` on the ideal: `p * γ x = x ^ p`. -/
 theorem natCast_mul_gamma (h : P.IsDeltaPD) {x : D} (hx : x ∈ P.ideal) :
     (p : D) * gamma p P.q x = x ^ p :=
-  natCast_mul_gamma_of_eq_one h (P.le_frobeniusPreimageIdeal hx)
+  natCast_mul_gamma_of_eq_one ((isDeltaPD_iff P).1 h) (P.le_frobeniusPreimageIdeal hx)
 
 end IsDeltaPD
 
@@ -401,10 +402,8 @@ def crystalline : QPDPair p D where
     -- `D ⧸ (1 - 1)` is `D`.
     let e : D ⧸ span {(1 : D) - 1} ≃+* D :=
       (quotEquivOfEq (by rw [sub_self, span_singleton_eq_bot])).trans (RingEquiv.quotientBot D)
-    rw [isLeftRegular_iff, e.toEquiv.isSMulRegular_congr (s := (p : D)) fun x ↦ ?_,
-      ← isLeftRegular_iff]
-    · exact hB.left
-    · simp only [RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe, smul_eq_mul, map_mul, map_natCast]
+    rw [isLeftRegular_iff, ← isSMulRegular_map_iff e, map_natCast, ← isLeftRegular_iff]
+    exact hB.left
   exists_isZero_Tor := by
     refine ⟨0, fun N n hn ↦ ?_⟩
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -422,7 +421,7 @@ theorem crystalline_ideal : (crystalline hB hc).ideal = span {(p : D)} :=
 
 /-- The `q`-PD pair `(D, (p))` at `q = 1` is a `δ`-PD pair. -/
 theorem isDeltaPD_crystalline : (crystalline hB hc).IsDeltaPD :=
-  crystalline_q hB hc
+  (isDeltaPD_iff _).2 (crystalline_q hB hc)
 
 /-- The prism of the `δ`-PD pair `(D, (p))` is the crystalline prism `(D, (p))`. -/
 @[simp]
@@ -447,10 +446,9 @@ noncomputable def qDeRham : letI := DeltaRing.qDeRham p; QPDPair p ℤ_[p]⟦X�
     (by
       -- `ℤ_p⟦X⟧ ⧸ (X)` is `ℤ_p`, which is `p`-torsion-free.
       rw [add_sub_cancel_left, isLeftRegular_iff,
-        (PowerSeries.quotientSpanXAlgEquiv ℤ_[p] ℤ_[p]).toEquiv.isSMulRegular_congr
-          (s := (p : ℤ_[p])) fun x ↦ ?_, ← isLeftRegular_iff]
-      · exact (IsRegular.of_ne_zero (Nat.cast_ne_zero.mpr hp.out.ne_zero)).left
-      · simp only [AlgEquiv.toEquiv_eq_coe, EquivLike.coe_coe, smul_eq_mul, map_mul, map_natCast])
+        ← isSMulRegular_map_iff (PowerSeries.quotientSpanXAlgEquiv ℤ_[p] ℤ_[p]), map_natCast,
+        ← isLeftRegular_iff]
+      exact (IsRegular.of_ne_zero (Nat.cast_ne_zero.mpr hp.out.ne_zero)).left)
     (by
       -- `ℤ_p⟦X⟧ ⧸ (X)` has projective dimension at most one, since `X` is a nonzerodivisor.
       have hX : 1 + PowerSeries.X - 1 ∈ nonZeroDivisors ℤ_[p]⟦X⟧ := by
