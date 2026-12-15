@@ -135,21 +135,24 @@ of the Hom-sheafification is glued from the images under `ψ` of local morphisms
 /-- The components of `prestackificationLift J ψ` are the functors `Fiber.lift J ψ`. -/
 @[simp]
 lemma prestackificationLift_app_toFunctor (ψ : F ⟶ G) (a : LocallyDiscrete Cᵒᵖ) :
-    ((prestackificationLift J ψ).app a).toFunctor = Fiber.lift J ψ a.as.unop := (rfl)
+    ((prestackificationLift J ψ).app a).toFunctor = Fiber.lift J ψ a.as.unop :=
+  EssSurjExtension.lift_app_toFunctor ..
 
 /-- The naturality isomorphisms of `prestackificationLift J ψ` are those of `ψ`. -/
 @[simp]
 lemma prestackificationLift_naturality_hom_toNatTrans_app (ψ : F ⟶ G) {a b : LocallyDiscrete Cᵒᵖ}
     (f : a ⟶ b) (M : Fiber J F a.as.unop) :
     ((prestackificationLift J ψ).naturality f).hom.toNatTrans.app M =
-      (ψ.naturality f).hom.toNatTrans.app M.obj := (rfl)
+      (ψ.naturality f).hom.toNatTrans.app M.obj :=
+  EssSurjExtension.lift_naturality_hom_toNatTrans_app ..
 
 /-- The inverse naturality isomorphisms of `prestackificationLift J ψ` are those of `ψ`. -/
 @[simp]
 lemma prestackificationLift_naturality_inv_toNatTrans_app (ψ : F ⟶ G) {a b : LocallyDiscrete Cᵒᵖ}
     (f : a ⟶ b) (M : Fiber J F a.as.unop) :
     ((prestackificationLift J ψ).naturality f).inv.toNatTrans.app M =
-      (ψ.naturality f).inv.toNatTrans.app M.obj := (rfl)
+      (ψ.naturality f).inv.toNatTrans.app M.obj :=
+  EssSurjExtension.lift_naturality_inv_toNatTrans_app ..
 
 /-- The extension `prestackificationLift J ψ` restricts to `ψ` along `toPrestackification J F`,
 through identities on objects. -/

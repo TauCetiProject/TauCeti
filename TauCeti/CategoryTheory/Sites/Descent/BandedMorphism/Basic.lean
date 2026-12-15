@@ -84,16 +84,6 @@ lemma BandCompatible.mapPullHom_homAct {bF : F.AbelianBanding J A} (bG : G.Abeli
   congr 2
   exact bG.mulEquiv_hom_comp ((Cat.Hom.toNatIso (η.naturality f₂.op.toLoc)).app M₂) _
 
-/-- A band-preserving transformation commutes with the coefficient action on local morphisms. -/
-lemma BandPreserving.mapPullHom_homAct {bF : F.AbelianBanding J A} (bG : G.AbelianBanding J A)
-    (η : StrongTrans F G) [BandPreserving bF bG η]
-    ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄
-    ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
-    (m : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂)
-    (a : Multiplicative (A.obj.obj (op Y))) :
-    η.mapPullHom (bF.homAct m a) = bG.homAct (η.mapPullHom m) a := by
-  simpa using BandCompatible.mapPullHom_homAct bG (𝟙 A) η m a
-
 end BandCompatible
 
 end CategoryTheory.Pseudofunctor

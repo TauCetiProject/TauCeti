@@ -90,9 +90,13 @@ def changeBandBanding : (b.changeBand φ).AbelianBanding J B :=
 
 /-- The morphism `F ⟶ φ_* F` from a gerbe to its change of band: the comparison with the
 change-of-band prestack followed by the unit of the stackification. -/
--- The body is exposed so that precomposition with it can be split into the two factors.
-@[expose] def toChangeBand : F ⟶ b.changeBand φ :=
+def toChangeBand : F ⟶ b.changeBand φ :=
   b.toChangeBandPrestack φ ≫ toStackification.{t, t, t} J (b.changeBandPrestack φ)
+
+lemma toChangeBand_def :
+    b.toChangeBand φ =
+      b.toChangeBandPrestack φ ≫ toStackification.{t, t, t} J (b.changeBandPrestack φ) :=
+  (rfl)
 
 /-- The unit of the stackification of the change-of-band prestack preserves the bands. -/
 instance bandPreserving_toStackification_changeBandPrestack :

@@ -33,7 +33,9 @@ banded gerbe (`CategoryTheory.Pseudofunctor.AbelianBanding.changeBandPrestack`) 
   its `mapComp'` isomorphisms computed at arbitrary factorizations.
 * `CategoryTheory.Pseudofunctor.EssSurjExtension.strongTrans`: the strong transformation from `F`.
 * `CategoryTheory.Pseudofunctor.EssSurjExtension.lift`: lifting a strong transformation from `F`
-  along the extension using compatible functors on its new values.
+  along the extension using compatible functors on its new values, with its components
+  (`lift_app_toFunctor`, `lift_naturality_hom_toNatTrans_app`) and its restriction
+  `strongTransCompLiftIso`.
 -/
 
 public section
@@ -392,15 +394,22 @@ private lemma lift_naturality_comp {a b c : LocallyDiscrete B} (f : a ⟶ b) (g 
   erw [Category.comp_id]
   have hf := congrArg (G.map g).toFunctor.map (h f x)
   simp only [Functor.map_comp] at hf
-  erw [hf]
+  rw [hf]
   have hn := (N g).hom.naturality ((D.toObjIso f.as).hom.app x)
   simp only [Functor.comp_map] at hn
+  -- The arrows of `L c` here have endpoints in the fibre of `F.map f`, while `hn` and the
+  -- comparisons of `D` are stated at `F.map f.as.toLoc`; `f.as.toLoc` unfolds to `f`.
   erw [Functor.map_comp, Functor.map_comp, ← reassoc_of% hn,
     ← Functor.map_comp_assoc, ← Functor.map_comp_assoc]
   have hext := D.toObjIso_hom_app_comp_mapComp_hom_app f.as g.as (f ≫ g).as rfl x
+  -- `hext` is stated at `F.mapComp' f.as.toLoc g.as.toLoc (f ≫ g).as.toLoc`, whose composite
+  -- unfolds to `f.as.toLoc ≫ g.as.toLoc`, as `mapComp'_eq_mapComp` requires.
   erw [mapComp'_eq_mapComp] at hext
   simp only [← Category.assoc] at hext
+  -- `hext` is now at `F.mapComp f.as.toLoc g.as.toLoc`, which is `F.mapComp f g` by unfolding
+  -- `toLoc` and `as`.
   erw [← hext, Functor.map_comp, Category.assoc]
+  -- The two sides differ only in implicit endpoints at `F.map f` and `F.map f.as.toLoc`.
   rfl
 
 /-- Fibre functors with naturality isomorphisms lift a transformation out of `F` when
@@ -426,6 +435,26 @@ Essential surjectivity makes the unit and composition laws follow from the laws 
     _ _ _ _ _ (by
       obtain ⟨ψ, e, h⟩ := hLift
       exact lift_naturality_comp D ψ L N e h f g)
+
+variable {L N} in
+/-- The components of the lift are the given functors `L`. -/
+@[simp]
+lemma lift_app_toFunctor (hLift) (a : LocallyDiscrete B) :
+    ((D.lift L N hLift).app a).toFunctor = L a := (rfl)
+
+variable {L N} in
+/-- The naturality isomorphisms of the lift are the given isomorphisms `N`. -/
+@[simp]
+lemma lift_naturality_hom_toNatTrans_app (hLift) {a b : LocallyDiscrete B} (f : a ⟶ b)
+    (y : D.obj a.as) :
+    ((D.lift L N hLift).naturality f).hom.toNatTrans.app y = (N f).hom.app y := (rfl)
+
+variable {L N} in
+/-- The inverse naturality isomorphisms of the lift are the inverses of `N`. -/
+@[simp]
+lemma lift_naturality_inv_toNatTrans_app (hLift) {a b : LocallyDiscrete B} (f : a ⟶ b)
+    (y : D.obj a.as) :
+    ((D.lift L N hLift).naturality f).inv.toNatTrans.app y = (N f).inv.app y := (rfl)
 
 /-- The lift restricts along `D.strongTrans` to the original transformation, via `e`. -/
 def strongTransCompLiftIso : D.strongTrans ≫ D.lift L N ⟨ψ, e, h⟩ ≅ ψ :=

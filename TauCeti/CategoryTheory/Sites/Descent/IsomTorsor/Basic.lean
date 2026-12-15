@@ -335,6 +335,12 @@ lemma homAct_comp_hom (p : x ⟶ y) (e : y ≅ z) (a : Multiplicative (A.obj.obj
     b.homAct p a ≫ e.hom = b.homAct (p ≫ e.hom) a := by
   simp [homAct, b.mulEquiv_hom_comp e]
 
+/-- The action on morphisms commutes with postcomposition by a morphism that is an
+isomorphism. -/
+lemma homAct_comp (p : x ⟶ y) (q : y ⟶ z) [IsIso q] (a : Multiplicative (A.obj.obj (op U))) :
+    b.homAct p a ≫ q = b.homAct (p ≫ q) a :=
+  b.homAct_comp_hom p (asIso q) a
+
 /-- The restriction maps `pullHom` of the presheaves of morphisms carry the action of `a` on a
 morphism `φ` to the action of the restriction of `a` on the restriction of `φ`. -/
 lemma pullHom_homAct ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄

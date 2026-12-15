@@ -198,8 +198,7 @@ lemma changeBandLiftHom_comp {U : C} {x y z : b.ChangeBandFiber φ U} (s : x ⟶
       (congrArg _ ((b.toChangeBandFiber φ).map_comp p q).symm)
   · rw [Functor.map_comp, b.map_changeBandLiftHom φ bG ψ s f p c hc.symm,
       b.map_changeBandLiftHom φ bG ψ t f q c' hc'.symm, ψ.mapPullHom_comp,
-      bG.comp_homAct, ← asIso_hom (ψ.mapPullHom q), bG.homAct_comp_hom, ← homAct_mul,
-      mul_comm, asIso_hom]
+      bG.comp_homAct, bG.homAct_comp, ← homAct_mul, mul_comm]
 
 /-- The extension commutes with pullback along `q : V ⟶ U`, through the naturality isomorphisms
 of `ψ`. -/
@@ -221,7 +220,7 @@ lemma changeBandLiftHom_pullbackHom {U V : C} (q : V ⟶ U) {x y : b.ChangeBandF
         (m : X₂ ⟶ X₃) (i₁ : X₃ ≅ X₄) (i₂ : X₄ ≅ X₅) :
         u₁ ≫ u₂ ≫ bG.homAct m c ≫ i₁.hom ≫ i₂.hom =
           bG.homAct (u₁ ≫ u₂ ≫ m ≫ i₁.hom ≫ i₂.hom) c := by
-      rw [← Iso.trans_hom, bG.homAct_comp_hom, bG.comp_homAct, bG.comp_homAct, Iso.trans_hom]
+      rw [bG.homAct_comp, bG.comp_homAct, bG.comp_homAct]
     rw [Functor.map_comp, Functor.map_comp, map_eq_pullHom ((G.map q.op.toLoc).toFunctor.map
       (b.changeBandLiftHom φ bG ψ z)) g (g ≫ q) (g ≫ q) rfl rfl, pullHom_map,
       b.map_changeBandLiftHom φ bG ψ z (g ≫ q) p c hc.symm, ψ.mapPullHom_comp,
@@ -318,21 +317,23 @@ it sends an arrow that is locally `a • p` for arrows `p` of `F` to the arrow g
 @[simp]
 lemma changeBandLift_app_toFunctor (a : LocallyDiscrete Cᵒᵖ) :
     ((b.changeBandLift φ bG ψ).app a).toFunctor = b.changeBandLiftFunctor φ bG ψ a.as.unop :=
-  (rfl)
+  EssSurjExtension.lift_app_toFunctor ..
 
 /-- The naturality isomorphisms of `changeBandLift ψ` are those of `ψ`. -/
 @[simp]
 lemma changeBandLift_naturality_hom_toNatTrans_app {a c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ c)
     (x : b.ChangeBandFiber φ a.as.unop) :
     ((b.changeBandLift φ bG ψ).naturality f).hom.toNatTrans.app x =
-      (ψ.naturality f).hom.toNatTrans.app x.obj := (rfl)
+      (ψ.naturality f).hom.toNatTrans.app x.obj :=
+  EssSurjExtension.lift_naturality_hom_toNatTrans_app ..
 
 /-- The inverse naturality isomorphisms of `changeBandLift ψ` are those of `ψ`. -/
 @[simp]
 lemma changeBandLift_naturality_inv_toNatTrans_app {a c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ c)
     (x : b.ChangeBandFiber φ a.as.unop) :
     ((b.changeBandLift φ bG ψ).naturality f).inv.toNatTrans.app x =
-      (ψ.naturality f).inv.toNatTrans.app x.obj := (rfl)
+      (ψ.naturality f).inv.toNatTrans.app x.obj :=
+  EssSurjExtension.lift_naturality_inv_toNatTrans_app ..
 
 /-- The extension `changeBandLift ψ` restricts to `ψ` along `toChangeBandPrestack`, through
 identities on objects. -/
@@ -380,9 +381,8 @@ lemma changeBandLiftHom_comp_app [∀ U : C, IsGroupoid (G.obj (.mk (op U)))] {�
   refine IsPrestack.hom_ext hR fun V f hf ↦ ?_
   obtain ⟨c, hc⟩ := exists_smul_eq (b := b) (φ := φ) (pullbackHom f z) (hne f hf).some
   rw [Functor.map_comp, Functor.map_comp, b.map_changeBandLiftHom φ bG ψ z f _ c hc.symm,
-    b.map_changeBandLiftHom φ bG ψ' z f _ c hc.symm, bG.comp_homAct,
-    ← asIso_hom ((G.map f.op.toLoc).toFunctor.map ((Γ.as.app (.mk (op U))).toNatTrans.app y.obj)),
-    bG.homAct_comp_hom, asIso_hom, StrongTrans.map_app_comp_mapPullHom]
+    b.map_changeBandLiftHom φ bG ψ' z f _ c hc.symm, bG.comp_homAct, bG.homAct_comp,
+    StrongTrans.map_app_comp_mapPullHom]
 
 variable {bG} in
 /-- The composite of `toChangeBandPrestack` with a band-preserving transformation is compatible
@@ -416,9 +416,12 @@ lemma changeBandLiftHom_toChangeBandPrestack_comp (θ : b.changeBandPrestack φ 
   rw [StrongTrans.comp_mapPullHom, e]
   refine (StrongTrans.mapPullHom_map θ z f).symm.trans ?_
   refine (congrArg (fun t ↦ θ.mapPullHom t) hc.symm).trans ?_
-  exact (congrArg (fun t ↦ θ.mapPullHom t)
-    (b.changeBandPrestackBanding_homAct φ _ c).symm).trans
-      (BandPreserving.mapPullHom_homAct bG θ _ c)
+  refine (congrArg (fun t ↦ θ.mapPullHom t)
+    (b.changeBandPrestackBanding_homAct φ _ c).symm).trans ?_
+  -- A band-preserving transformation is compatible with the identity of the band.
+  refine (BandCompatible.mapPullHom_homAct bG (𝟙 B) θ _ c).trans ?_
+  -- The identity of `B` fixes the coefficient `c`.
+  exact congrArg _ (by simp)
 
 section Modification
 
