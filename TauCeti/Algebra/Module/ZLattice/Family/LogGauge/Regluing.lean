@@ -27,13 +27,13 @@ partial diffeomorphism `TauCeti.torusFamilyLogTransformPartialDiffeomorph`, the 
 compact, a fibre of the proper projection (`TauCeti.isProperMap_torusFamilyProjection`).
 
 The result is a `C^n` manifold for the glued atlas, with `M \ ι(Y₀)` and `Q` as open pieces
-(`TauCeti.isManifold_torusFamilyLogTransform`); for holomorphic periods and `n = ω` it is a
-complex manifold. It is Hausdorff when `M` is (`TauCeti.t2Space_torusFamilyLogTransform`): the
-projection of `Y` to the disc is proper, so points of `Q` near `F` are identified only with points
-of `M` near the compact set `ι(Y₀)`, which has been removed. Outside `M \ ι(Y₀)` the glued
-manifold is exactly the central fibre `F` of `Q`
-(`TauCeti.bijOn_glueInr_torusFamilyLogTransform`): the transform replaces `Y₀` by the multiple
-fibre `F`. The period family keeps varying throughout.
+(`TauCeti.isManifold_glueData_torusFamilyLogTransformPartialDiffeomorph`); for holomorphic
+periods and `n = ω` it is a complex manifold. It is Hausdorff when `M` is
+(`TauCeti.t2Space_glueData_torusFamilyLogTransformPartialDiffeomorph`): the projection of `Y` to
+the disc is proper, so points of `Q` near `F` are identified only with points of `M` near the
+compact set `ι(Y₀)`, which has been removed. Outside `M \ ι(Y₀)` the glued manifold is exactly
+the central fibre `F` of `Q` (`TauCeti.bijOn_glueInr_torusFamilyLogTransformPartialDiffeomorph`):
+the transform replaces `Y₀` by the multiple fibre `F`. The period family keeps varying throughout.
 
 ## Main definitions
 
@@ -48,10 +48,12 @@ fibre `F`. The period family keeps varying throughout.
   `TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_mk`,
   `TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_symm_mk`: the regluing map is defined on
   `Q*`, by the logarithmic gauge, with values in `ι(Y*)`; its inverse is the inverse gauge.
-* `TauCeti.isManifold_torusFamilyLogTransform`: the logarithmic transform is a `C^n` manifold.
-* `TauCeti.t2Space_torusFamilyLogTransform`: it is Hausdorff when `M` is.
-* `TauCeti.bijOn_glueInr_torusFamilyLogTransform`: outside `M \ ι(Y₀)` it is the central fibre of
-  `Q`.
+* `TauCeti.isManifold_glueData_torusFamilyLogTransformPartialDiffeomorph`: the logarithmic
+  transform is a `C^n` manifold.
+* `TauCeti.t2Space_glueData_torusFamilyLogTransformPartialDiffeomorph`: it is Hausdorff when `M`
+  is.
+* `TauCeti.bijOn_glueInr_torusFamilyLogTransformPartialDiffeomorph`: outside `M \ ι(Y₀)` it is
+  the central fibre of `Q`.
 
 ## References
 
@@ -266,7 +268,8 @@ theorem coe_torusFamilyLogTransformPartialDiffeomorph_symm_mk {t : Metric.ball (
 transform of `M` along the central fibre of `Y`, the gluing of `M \ ι(Y₀)` and the cyclic quotient
 `Q` along `TauCeti.torusFamilyLogTransformPartialDiffeomorph`, is a `C^n` manifold for the glued
 atlas. For holomorphic periods and `n = ω` it is a complex manifold. -/
-theorem isManifold_torusFamilyLogTransform [IsManifold (𝓘(ℂ).prod 𝓘(ℂ, E)) n M] :
+theorem isManifold_glueData_torusFamilyLogTransformPartialDiffeomorph
+    [IsManifold (𝓘(ℂ).prod 𝓘(ℂ, E)) n M] :
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
@@ -289,7 +292,7 @@ theorem isManifold_torusFamilyLogTransform [IsManifold (𝓘(ℂ).prod 𝓘(ℂ,
 transform of `M` along the central fibre of `Y`. The projection of `Y` to the disc is proper, so
 points of `Q` near its central fibre are identified only with points of `M` near the compact image
 `ι(Y₀)`, which has been removed. -/
-theorem t2Space_torusFamilyLogTransform :
+theorem t2Space_glueData_torusFamilyLogTransformPartialDiffeomorph :
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
@@ -320,7 +323,7 @@ theorem t2Space_torusFamilyLogTransform :
     rw [Subtype.isCompact_iff, Subtype.image_preimage_coe,
       inter_eq_right.2 (closedBall_subset_ball (by linarith))]
     exact isCompact_closedBall 0 _
-  exact t2Space_regluing _ _ _ _ _ hι.contMDiff.continuous
+  exact t2Space_glueData_regluingPartialDiffeomorph _ _ _ _ _ hι.contMDiff.continuous
     (p := fun y ↦ ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ))
     (continuous_subtypeVal.comp (continuous_torusFamilyProjection P))
     (continuous_torusFamilyCyclicQuotientProjection (fun _ _ ↦ AddMonoidHom.id E)
@@ -337,7 +340,7 @@ theorem t2Space_torusFamilyLogTransform :
 `M \ ι(Y₀)`, the logarithmic transform consists exactly of the central fibre `{t = 0}` of the
 cyclic quotient `Q`: the canonical map of `Q` is a bijection from it onto the complement of the
 image of `M \ ι(Y₀)`. -/
-theorem bijOn_glueInr_torusFamilyLogTransform :
+theorem bijOn_glueInr_torusFamilyLogTransformPartialDiffeomorph :
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)

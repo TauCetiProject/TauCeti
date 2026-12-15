@@ -31,14 +31,14 @@ neighbourhood.
 
 The glued space need not be Hausdorff, even when `M` and `Q` are: a point of `Q \ V` and a point
 of `M \ C` must not be limits of the same identified pairs. A radius function rules this out
-(`TauCeti.isClosed_graphOn_regluingPartialDiffeomorph`, `TauCeti.t2Space_regluing`). Suppose
-`p : Y → B` and `p_Q : Q → B` are continuous maps to a metric space with `p ∘ G = p_Q`, that `p_Q`
-takes the value `b₀` off `V`, that `ι` sends the zeros `p⁻¹(b₀)` into `C`, and that some closed
-sublevel `{dist (p y) b₀ ≤ ε}` is compact. Then points of `Q` near
-`Q \ V` are identified only with points of `M` near the compact set `ι(p⁻¹(b₀)) ⊆ C`, which lies
-outside `M \ C`, and the glued space is Hausdorff when `M` and `Q` are. For a family of tori over
-a disc, `p` is the projection to the disc, `b₀ = 0`, and the compactness of the sublevels is the
-properness of the projection.
+(`TauCeti.isClosed_graphOn_regluingPartialDiffeomorph`,
+`TauCeti.t2Space_glueData_regluingPartialDiffeomorph`). Suppose `p : Y → B` and `p_Q : Q → B`
+are continuous maps to a metric space with `p ∘ G = p_Q`, that `p_Q` takes the value `b₀` off
+`V`, that `ι` sends the zeros `p⁻¹(b₀)` into `C`, and that some closed sublevel
+`{dist (p y) b₀ ≤ ε}` is compact. Then points of `Q` near `Q \ V` are identified only with
+points of `M` near the compact set `ι(p⁻¹(b₀)) ⊆ C`, which lies outside `M \ C`, and the glued
+space is Hausdorff when `M` and `Q` are. For a family of tori over a disc, `p` is the projection
+to the disc, `b₀ = 0`, and the compactness of the sublevels is the properness of the projection.
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ properness of the projection.
   values and those of its inverse.
 * `TauCeti.isClosed_graphOn_regluingPartialDiffeomorph`: its graph is closed, under a radius
   function with a compact sublevel.
-* `TauCeti.t2Space_regluing`: the reglued manifold is then Hausdorff.
+* `TauCeti.t2Space_glueData_regluingPartialDiffeomorph`: the reglued manifold is then Hausdorff.
 
 ## References
 
@@ -208,7 +208,7 @@ theorem isClosed_graphOn_regluingPartialDiffeomorph [T2Space M] (hιc : Continuo
 /-- **The reglued manifold is Hausdorff.** Under the hypotheses of
 `TauCeti.isClosed_graphOn_regluingPartialDiffeomorph`, if moreover `Q` is Hausdorff, then gluing
 `Q` into `M \ C` along the regluing map gives a Hausdorff space. -/
-theorem t2Space_regluing [T2Space M] [T2Space Q] (hιc : Continuous ι)
+theorem t2Space_glueData_regluingPartialDiffeomorph [T2Space M] [T2Space Q] (hιc : Continuous ι)
     {B : Type*} [MetricSpace B] {b₀ : B} {p : Y → B} (hp : Continuous p) {pQ : Q → B}
     (hpQ : Continuous pQ) (hV : ∀ q ∉ V, pQ q = b₀) (hG : ∀ q : V, p (G q) = pQ q)
     (hYC : ∀ y, p y = b₀ → ι y ∈ C) {ε : ℝ} (hε : 0 < ε)
