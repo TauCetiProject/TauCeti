@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.NerveAdjunction
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 
 /-!
 # The nerve of a product of categories
@@ -16,7 +17,9 @@ products. For categories `C` and `D` with objects and morphisms in one universe,
 isomorphism `prodComparisonIso nerveFunctor (Cat.of C) (Cat.of D)`, with its source and target
 written as `nerve (C × D)` and `nerve C ⊗ nerve D`. Followed by the two projections of the product,
 it gives the nerves of the two projection functors of `C × D`
-(`CategoryTheory.nerve.prodIso_hom_fst`, `CategoryTheory.nerve.prodIso_hom_snd`).
+(`CategoryTheory.nerve.prodIso_hom_fst`, `CategoryTheory.nerve.prodIso_hom_snd`). Under this
+identification, the nerve of the diagonal functor `C ⥤ C × C` is the diagonal of the nerve of `C`
+(`CategoryTheory.nerve.nerveMap_diag_comp_prodIso_hom`).
 -/
 
 public section
@@ -47,5 +50,18 @@ functor `C × D ⥤ D`. -/
 lemma prodIso_hom_snd :
     (prodIso C D).hom ≫ snd _ _ = nerveMap (CategoryTheory.Prod.snd C D) :=
   prodComparison_snd nerveFunctor.{u, u} (Cat.of C) (Cat.of D)
+
+/-- The nerve of the diagonal functor `C ⥤ C × C`, followed by `nerve.prodIso C C`, is the
+diagonal of the nerve of `C`. -/
+@[reassoc (attr := simp)]
+lemma nerveMap_diag_comp_prodIso_hom :
+    nerveMap (Functor.diag C) ≫ (prodIso C C).hom = lift (𝟙 (nerve C)) (𝟙 (nerve C)) := by
+  -- The composites of the diagonal functor with the two projections are the identity functor,
+  -- by definition.
+  ext : 1
+  · rw [Category.assoc, prodIso_hom_fst, lift_fst, ← TauCeti.nerveMap_comp,
+      show Functor.diag C ⋙ CategoryTheory.Prod.fst C C = 𝟭 C from rfl, TauCeti.nerveMap_id]
+  · rw [Category.assoc, prodIso_hom_snd, lift_snd, ← TauCeti.nerveMap_comp,
+      show Functor.diag C ⋙ CategoryTheory.Prod.snd C C = 𝟭 C from rfl, TauCeti.nerveMap_id]
 
 end CategoryTheory.nerve
