@@ -130,8 +130,7 @@ theorem coefficientComparison_eq_algebraMap_coeff_zero_of_abs_lt {e₁ e₀ ε :
       NovikovSeries.gradeBy R (-area ω c) (degree ω c) (degree ω c 0) := by
     refine NovikovSeries.mem_gradeBy_iff.2 fun γ hγ ↦ ?_
     obtain ⟨A, hA, rfl⟩ := support_coefficientComparison_subset q hq a hγ
-    rw [Set.mem_preimage, Set.mem_singleton_iff, AddMonoidHom.neg_apply, map_neg, map_zero,
-      degree_eq_zero_of_mem_support_of_abs_lt q hN ha hlt hA, neg_zero]
+    simpa using degree_eq_zero_of_mem_support_of_abs_lt q hN ha hlt hA
   rw [algebraMap_self_apply]
   exact NovikovRing.eq_single_of_mem_gradeBy_degree hker hmem
 
