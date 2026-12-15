@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Nilpotent.Exp
+public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
 public import TauCeti.RingTheory.Polynomial.Nilpotent
 
@@ -21,7 +21,7 @@ evaluation at a central scalar `t` recovers the exponential of `t • x`.
 
 public section
 
-open Polynomial
+open Polynomial TauCeti
 
 variable {R : Type*} [Ring R] [Module ℚ R]
 
@@ -50,11 +50,14 @@ theorem expPath_neg_mul_expPath_self (hx : IsNilpotent x) : expPath (-x) * expPa
   simpa only [expPath_def, map_neg, neg_mul] using hx.C_mul_X.exp_neg_mul_exp_self
 
 /-- The coefficient of order `i` of a nilpotent exponential path is a divided power. -/
-@[simp] theorem coeff_expPath (hx : IsNilpotent x) (i : ℕ) :
-    (expPath x).coeff i = (i.factorial : ℚ)⁻¹ • x ^ i := by
-  obtain ⟨d, hd⟩ := hx.C_mul_X
-  have he : (C x * X) ^ (d + i + 1) = 0 := pow_eq_zero_of_le (by omega) hd
-  rw [expPath_def, exp_eq_sum he]
+@[simp] theorem coeff_expPath {S : Type*} [Ring S] [Algebra ℚ S] {y : S}
+    (hy : IsNilpotent y) (i : ℕ) :
+    (expPath y).coeff i = Associative.dividedPower i y := by
+  obtain ⟨d, hd⟩ := hy.C_mul_X
+  have he : (C y * X) ^ (d + i + 1) = 0 := pow_eq_zero_of_le (by omega) hd
+  have h := exp_smul_eq_sum_smul_dividedPower he (1 : ℚ)
+  simp only [one_smul, one_pow, Associative.dividedPower_def] at h
+  rw [expPath_def, h, Associative.dividedPower_def]
   simp_rw [C_mul_X_eq_monomial, monomial_pow, one_mul, smul_monomial]
   rw [finsetSum_coeff, Finset.sum_eq_single_of_mem i (Finset.mem_range.mpr (by omega))]
   · exact coeff_monomial_same _ _
@@ -63,10 +66,10 @@ theorem expPath_neg_mul_expPath_self (hx : IsNilpotent x) : expPath (-x) * expPa
 variable {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 R]
 
 /-- Rescaling a nilpotent exponential path by a central scalar rescales its generator. -/
-@[simp] theorem scale_expPath (hx : IsNilpotent x) (s : 𝕜) :
-    scale s (expPath x) = expPath (s • x) := by
+@[simp] theorem rescale_expPath (hx : IsNilpotent x) (s : 𝕜) :
+    rescale s (expPath x) = expPath (s • x) := by
   rw [expPath_def, expPath_def, hx.C_mul_X.map_exp]
-  simp only [map_mul, scale_C, scale_X, mul_smul_comm, ← smul_mul_assoc, smul_C]
+  simp only [map_mul, rescale_C, rescale_X, mul_smul_comm, ← smul_mul_assoc, smul_C]
 
 /-- At a central scalar `s`, the path of a nilpotent generator `x` evaluates to `exp (s • x)`. -/
 @[simp] theorem evalAlgebraMapAlgHom_expPath (hx : IsNilpotent x) (s : 𝕜) :

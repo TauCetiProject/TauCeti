@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.RingTheory.AlgebraTower
 public import TauCeti.Algebra.OreExtension.Basic
-public import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
+public import TauCeti.Algebra.Polynomial.Rescale
 
 /-!
 # The quantum plane
@@ -55,22 +55,22 @@ variable {R : Type*} [CommSemiring R]
 
 /-- The quantum plane `R⟨x, y⟩ / (x y - q y x)`, realized as the Ore extension `R[y][x; σ]`
 with `σ(y) = q y` and no skew derivation. -/
-abbrev QuantumPlane (q : R) : Type _ := OreExtension (Polynomial.scale (R := R) q) 0
+abbrev QuantumPlane (q : R) : Type _ := OreExtension (Polynomial.rescale (R := R) q) 0
 
 namespace QuantumPlane
 
 variable (q : R)
 
 /-- The generator `x` of the quantum plane, the Ore variable. -/
-def x : QuantumPlane q := OreExtension.X (σ := Polynomial.scale (R := R) q) (δ := 0)
+def x : QuantumPlane q := OreExtension.X (σ := Polynomial.rescale (R := R) q) (δ := 0)
 
 /-- The generator `y` of the quantum plane, the polynomial variable of the coefficients. -/
-def y : QuantumPlane q := OreExtension.C (σ := Polynomial.scale (R := R) q) (δ := 0) X
+def y : QuantumPlane q := OreExtension.C (σ := Polynomial.rescale (R := R) q) (δ := 0) X
 
 /-- The defining relation `x y = q y x` of the quantum plane. -/
 theorem x_mul_y : x q * y q = q • (y q * x q) := by
-  have h := OreExtension.X_mul_C (σ := Polynomial.scale (R := R) q) (δ := 0) X
-  rw [SigmaDerivation.coe_zero, Pi.zero_apply, map_zero, add_zero, scale_X, map_smul,
+  have h := OreExtension.X_mul_C (σ := Polynomial.rescale (R := R) q) (δ := 0) X
+  rw [SigmaDerivation.coe_zero, Pi.zero_apply, map_zero, add_zero, rescale_X, map_smul,
     smul_mul_assoc] at h
   exact h
 
@@ -127,11 +127,11 @@ variable {q} {A : Type*} [Semiring A] [Algebra R A] {a b : A}
 /-- An element `a` with `a b = q b a` satisfies the Ore commutation rule against the polynomials
 in `b`. -/
 private theorem mul_aeval_eq (h : a * b = q • (b * a)) (p : R[X]) :
-    a * aeval b p = aeval b (Polynomial.scale (R := R) q p) * a := by
+    a * aeval b p = aeval b (Polynomial.rescale (R := R) q p) * a := by
   have hab : SemiconjBy a b (algebraMap R A q * b) := by
     rw [SemiconjBy, mul_assoc, ← Algebra.smul_def]
     exact h
-  rw [scale_apply, smul_eq_C_mul, aeval_comp, map_mul, aeval_C, aeval_X]
+  rw [rescale_apply, smul_eq_C_mul, aeval_comp, map_mul, aeval_C, aeval_X]
   induction p using Polynomial.induction_on' with
   | add p p' hp hp' => rw [map_add, map_add, mul_add, add_mul, hp, hp']
   | monomial n c =>
@@ -159,9 +159,9 @@ theorem lift_y (h : a * b = q • (b * a)) : lift a b h (y q) = b :=
 @[ext]
 theorem algHom_ext {f g : QuantumPlane q →ₐ[R] A} (hx : f (x q) = g (x q))
     (hy : f (y q) = g (y q)) : f = g := by
-  refine OreExtension.algHom_ext (σ := Polynomial.scale (R := R) q) (δ := 0) (fun p => ?_) hx
-  have : f.comp (OreExtension.CAlgHom (σ := Polynomial.scale (R := R) q) (δ := 0)) =
-      g.comp (OreExtension.CAlgHom (σ := Polynomial.scale (R := R) q) (δ := 0)) :=
+  refine OreExtension.algHom_ext (σ := Polynomial.rescale (R := R) q) (δ := 0) (fun p => ?_) hx
+  have : f.comp (OreExtension.CAlgHom (σ := Polynomial.rescale (R := R) q) (δ := 0)) =
+      g.comp (OreExtension.CAlgHom (σ := Polynomial.rescale (R := R) q) (δ := 0)) :=
     Polynomial.algHom_ext (by rwa [AlgHom.comp_apply, AlgHom.comp_apply, OreExtension.CAlgHom_eq_C])
   simpa only [AlgHom.comp_apply, OreExtension.CAlgHom_eq_C] using DFunLike.congr_fun this p
 

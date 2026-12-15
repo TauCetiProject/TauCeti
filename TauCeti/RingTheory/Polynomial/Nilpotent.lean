@@ -8,7 +8,10 @@ module
 public import Mathlib.RingTheory.Polynomial.Nilpotent
 
 /-!
-# Polynomial rings over reduced rings are reduced
+# Nilpotent polynomials
+
+Over any semiring, `IsNilpotent.C_mul_X` gives nilpotence of `C x * X` when
+`x` is nilpotent. This gives the generator of a polynomial exponential path.
 
 A polynomial over a commutative ring is nilpotent exactly when all of its coefficients are
 (`Polynomial.isNilpotent_iff`). So the polynomial ring over a reduced commutative ring is reduced
