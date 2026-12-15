@@ -20,8 +20,9 @@ whose rows are indexed by the functions and whose columns are their iterated Ser
 `∂_k^[j]` of `TauCeti.serreIter`, with changing weights `k + 2j`. If the `f_i` are the components
 of a vector-valued modular form of weight `k` for a representation `ρ`, i.e.
 `f_i ∣[k] γ = ∑ₗ ρ(γ)_{il} f_l`, then column `j` transforms with weight `k + 2j` and the
-determinant picks up the factor `det ρ(γ)` once, so `W` is a scalar modular form of weight
-`∑_{j < s} (k + 2j) = s (k + s - 1)` with multiplier `det ρ`.
+determinant picks up the factor `det ρ(γ)` once, so `W` transforms like a scalar modular form of
+weight `∑_{j < s} (k + 2j) = s (k + s - 1)` with multiplier `det ρ`: it satisfies the
+corresponding slash law and is holomorphic on `ℍ`. Its behaviour at the cusp is not treated here.
 
 The same argument applies to any square determinant of Serre iterates, with an arbitrary choice
 of iterate in each column; its weight is the sum of the column weights. This also gives the
@@ -84,8 +85,8 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
     induction s using Finset.cons_induction with
     | empty => simp
     | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, ih, ← zpow_add₀ hd]
-  rw [ModularForm.SL_slash_apply, hcol, det_mul_row, det_mul, hprod, mul_comm, ← mul_assoc,
-    ← zpow_add₀ hd, neg_add_cancel, zpow_zero, one_mul]
+  rw [ModularForm.SL_slash_apply, hcol, det_mul_row, det_mul, hprod, _root_.zpow_neg]
+  field_simp
 
 /-- The modular Wronskian of `F : Fin s → ℍ → ℂ` in weight `k`: the determinant of the matrix
 whose entry in row `i` and column `j` is the iterated Serre derivative `∂_k^[j] (F i)`. -/

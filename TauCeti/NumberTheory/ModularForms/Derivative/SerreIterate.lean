@@ -36,7 +36,8 @@ is the transformation law of a vector-valued modular form `F(γτ) = (cτ + d)^k
 * `TauCeti.serreIter_serreIter`: `∂_(k + 2a)^[b] (∂_k^[a] f) = ∂_k^[a + b] f`.
 * `TauCeti.mdifferentiable_serreIter`: iterates of holomorphic functions are holomorphic.
 * `TauCeti.serreIter_add`, `TauCeti.serreIter_smul`, `TauCeti.serreIter_sum`: linearity on
-  holomorphic functions.
+  holomorphic functions; scalar multiplication needs no holomorphy
+  (`TauCeti.serreDerivative_smul'`).
 * `TauCeti.serreIter_slash`: `(∂_k^[j] f) ∣[k + 2j] γ = ∂_k^[j] (f ∣[k] γ)` for
   `γ ∈ SL(2, ℤ)`.
 * `TauCeti.serreIter_slash_eq_sum`: if `F i ∣[k] γ = ∑ₗ A i l • F l`, then
@@ -102,6 +103,7 @@ theorem mdifferentiable_serreIter (hf : MDiff f) (k : ℤ) (j : ℕ) : MDiff (se
   | zero => simpa using hf
   | succ j ih => exact Derivative.serreDerivative_mdifferentiable _ ih
 
+/-- Iterated Serre derivatives are additive on holomorphic functions. -/
 theorem serreIter_add (hf : MDiff f) (hg : MDiff g) (k : ℤ) (j : ℕ) :
     serreIter k j (f + g) = serreIter k j f + serreIter k j g := by
   induction j with
@@ -111,26 +113,39 @@ theorem serreIter_add (hf : MDiff f) (hg : MDiff g) (k : ℤ) (j : ℕ) :
       Derivative.serreDerivative_add _ (mdifferentiable_serreIter hf k j)
         (mdifferentiable_serreIter hg k j)]
 
-/-- Iterated Serre derivatives commute with scalar multiplication. No holomorphy is needed, since
-the derivative of `c • f` is `c` times the derivative of `f` even where `f` is not
-differentiable. -/
+/-- The normalized derivative `D` commutes with scalar multiplication. Unlike
+`Derivative.normalizedDerivOfComplex_smul`, no holomorphy is needed, since the derivative of
+`c • F` is `c` times the derivative of `F` even where `F` is not differentiable. -/
+theorem normalizedDerivOfComplex_smul' (c : ℂ) (F : ℍ → ℂ) :
+    Derivative.normalizedDerivOfComplex (c • F) = c • Derivative.normalizedDerivOfComplex F := by
+  ext τ
+  have h : (c • F) ∘ ofComplex = fun z ↦ c * (F ∘ ofComplex) z := rfl
+  simp only [Derivative.normalizedDerivOfComplex, h, deriv_const_mul_field, Pi.smul_apply,
+    smul_eq_mul]
+  ring
+
+/-- The Serre derivative commutes with scalar multiplication. Unlike
+`Derivative.serreDerivative_smul`, no holomorphy is needed. -/
+theorem serreDerivative_smul' (k c : ℂ) (F : ℍ → ℂ) :
+    Derivative.serreDerivative k (c • F) = c • Derivative.serreDerivative k F := by
+  ext τ
+  simp only [Derivative.serreDerivative_apply, normalizedDerivOfComplex_smul', Pi.smul_apply,
+    smul_eq_mul]
+  ring
+
+/-- Iterated Serre derivatives commute with scalar multiplication. No holomorphy is needed, by
+`TauCeti.serreDerivative_smul'`. -/
 theorem serreIter_smul (c : ℂ) (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
     serreIter k j (c • f) = c • serreIter k j f := by
   induction j with
   | zero => simp
-  | succ j ih =>
-    ext τ
-    have h : (c • serreIter k j f) ∘ ofComplex = fun z ↦ c * (serreIter k j f ∘ ofComplex) z := by
-      ext z
-      simp
-    simp only [serreIter_succ, ih, Derivative.serreDerivative_apply,
-      Derivative.normalizedDerivOfComplex, h, deriv_const_mul_field, Pi.smul_apply, smul_eq_mul]
-    ring
+  | succ j ih => rw [serreIter_succ, serreIter_succ, ih, serreDerivative_smul']
 
 @[simp]
 theorem serreIter_zero_fun (k : ℤ) (j : ℕ) : serreIter k j (0 : ℍ → ℂ) = 0 := by
   simpa using serreIter_smul 0 k j 0
 
+/-- Iterated Serre derivatives commute with finite sums of holomorphic functions. -/
 theorem serreIter_sum {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
     (hF : ∀ i ∈ s, MDiff (F i)) (k : ℤ) (j : ℕ) :
     serreIter k j (∑ i ∈ s, F i) = ∑ i ∈ s, serreIter k j (F i) := by
