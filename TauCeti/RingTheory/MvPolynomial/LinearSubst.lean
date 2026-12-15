@@ -421,7 +421,9 @@ theorem totalDegree_linearSubst [DecidableEq σ] (M : GL σ R) (p : MvPolynomial
   refine (totalDegree_linearSubst_le _ p).antisymm ?_
   calc p.totalDegree = ((linearSubstAlgEquiv M).symm (linearSubstAlgEquiv M p)).totalDegree := by
         rw [AlgEquiv.symm_apply_apply]
-    _ ≤ _ := totalDegree_linearSubst_le _ _
+    _ ≤ (linearSubst M.val p).totalDegree := by
+        rw [linearSubstAlgEquiv_symm, linearSubstAlgEquiv_apply, linearSubstAlgEquiv_apply]
+        exact totalDegree_linearSubst_le _ _
 
 /-- A linear change of variables whose determinant is a nonzerodivisor is injective over any
 commutative ring. -/

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticStatistics.DavenportHeilbronn.Basic
 public import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Int
-import TauCeti.Algebra.Polynomial.Cubic.Basic
+import TauCeti.Algebra.Polynomial.Cubic.ZMod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 
 /-!
@@ -139,14 +139,16 @@ theorem mem_maximalNotTotallyRamifiedSet_iff_of_map_eq {P Q : Cubic ℤ}
     (h : P.map (Int.castRingHom (ZMod (p ^ 2))) = Q.map (Int.castRingHom (ZMod (p ^ 2)))) :
     P ∈ maximalNotTotallyRamifiedSet p ↔ Q ∈ maximalNotTotallyRamifiedSet p := by
   exact and_congr (mem_davenportHeilbronnSet_iff_of_map_eq h) (not_congr
-    (mem_splittingSymbolSet_iff_of_map_eq (Cubic.map_intCast_eq_of_map_intCast_sq_eq h)))
+    (mem_splittingSymbolSet_iff_of_map_eq
+      (Cubic.map_intCast_zmod_eq_of_dvd (dvd_pow_self p two_ne_zero) h)))
 
 /-- Membership in `Y_p` depends only on the reduction modulo `p²`. -/
 theorem mem_maximalTotallyRamifiedSet_iff_of_map_eq {P Q : Cubic ℤ}
     (h : P.map (Int.castRingHom (ZMod (p ^ 2))) = Q.map (Int.castRingHom (ZMod (p ^ 2)))) :
     P ∈ maximalTotallyRamifiedSet p ↔ Q ∈ maximalTotallyRamifiedSet p := by
   exact and_congr (mem_davenportHeilbronnSet_iff_of_map_eq h)
-    (mem_splittingSymbolSet_iff_of_map_eq (Cubic.map_intCast_eq_of_map_intCast_sq_eq h))
+    (mem_splittingSymbolSet_iff_of_map_eq
+      (Cubic.map_intCast_zmod_eq_of_dvd (dvd_pow_self p two_ne_zero) h))
 
 /-! ### Invariance under `GL₂(ℤ)` -/
 
@@ -201,15 +203,13 @@ theorem disjoint_compl_davenportHeilbronnSet_maximalTotallyRamifiedSet :
 theorem mem_splittingSymbolSet_u_mul_v_mul_sub :
     (⟨0, 1, -1, 0⟩ : Cubic ℤ) ∈ splittingSymbolSet p {(1, 1), (1, 1), (1, 1)} := by
   rw [mem_splittingSymbolSet_iff_of_ne_zero (by simp)]
-  convert _root_.Cubic.splittingSymbol_u_mul_v_mul_sub (K := ZMod p) using 2
-  ext <;> simp [Cubic.map]
+  simpa [Cubic.map] using _root_.Cubic.splittingSymbol_u_mul_v_mul_sub (K := ZMod p)
 
 /-- The form `u² v` has the splitting symbol `(1²1)` at every prime. -/
 theorem mem_splittingSymbolSet_u_sq_mul_v :
     (⟨0, 1, 0, 0⟩ : Cubic ℤ) ∈ splittingSymbolSet p {(1, 2), (1, 1)} := by
   rw [mem_splittingSymbolSet_iff_of_ne_zero (by simp)]
-  convert _root_.Cubic.splittingSymbol_u_sq_mul_v (K := ZMod p) using 2
-  ext <;> simp [Cubic.map]
+  simpa [Cubic.map] using _root_.Cubic.splittingSymbol_u_sq_mul_v (K := ZMod p)
 
 /-- The form `v³ + p u³` is maximal and totally ramified at `p`. -/
 theorem mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube :
@@ -229,15 +229,13 @@ theorem mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube :
       rw [pow_two, mul_dvd_mul_iff_left hp.ne_zero] at h2
       exact hp.dvd_of_dvd_pow h2
     exact hp.not_isUnit ((g.isCoprime_row 0).isUnit_of_dvd' h00 h01)
-  · convert _root_.Cubic.splittingSymbol_v_cube (K := ZMod p) using 2
-    ext <;> simp [Cubic.map]
+  · simpa [Cubic.map] using _root_.Cubic.splittingSymbol_v_cube (K := ZMod p)
 
 /-- The form `v³ + p² u³` has the splitting symbol `(1³)` at `p`. -/
 theorem mem_splittingSymbolSet_v_cube_add_p_sq_mul_u_cube :
     (⟨p ^ 2, 0, 0, 1⟩ : Cubic ℤ) ∈ splittingSymbolSet p {(1, 3)} := by
   rw [mem_splittingSymbolSet_iff_of_ne_zero (by simp)]
-  convert _root_.Cubic.splittingSymbol_v_cube (K := ZMod p) using 2
-  ext <;> simp [Cubic.map]
+  simpa [Cubic.map] using _root_.Cubic.splittingSymbol_v_cube (K := ZMod p)
 
 omit [Fact p.Prime] in
 /-- The form `v³ + p² u³` is not maximal at `p`: the splitting symbol alone does not decide

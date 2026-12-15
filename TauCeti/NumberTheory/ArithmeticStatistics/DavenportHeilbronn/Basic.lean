@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 import TauCeti.Algebra.Polynomial.Cubic.Basic
+import TauCeti.Algebra.Polynomial.Cubic.ZMod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
@@ -46,16 +47,6 @@ coefficients divisible by `p²` and `p`, respectively. -/
 def davenportHeilbronnSet (p : ℕ) : Set (Cubic ℤ) :=
   {P | P.map (Int.castRingHom (ZMod p)) ≠ 0 ∧
     ∀ g : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (g • P).a ∧ (p : ℤ) ∣ (g • P).b)}
-
-/-- An integral cubic reduces to zero modulo `p` exactly when `p` divides each coefficient. -/
-theorem _root_.Cubic.map_intCast_zmod_eq_zero_iff (P : Cubic ℤ) (p : ℕ) :
-    P.map (Int.castRingHom (ZMod p)) = 0 ↔
-      (p : ℤ) ∣ P.a ∧ (p : ℤ) ∣ P.b ∧ (p : ℤ) ∣ P.c ∧ (p : ℤ) ∣ P.d := by
-  rw [Cubic.ext_iff]
-  exact (ZMod.intCast_zmod_eq_zero_iff_dvd P.a p).and
-    ((ZMod.intCast_zmod_eq_zero_iff_dvd P.b p).and
-      ((ZMod.intCast_zmod_eq_zero_iff_dvd P.c p).and
-        (ZMod.intCast_zmod_eq_zero_iff_dvd P.d p)))
 
 /-- Membership in `davenportHeilbronnSet p` excludes simultaneous divisibility of the
 four coefficients by `p`, and the two leading-coefficient divisibilities on every translate.
@@ -186,16 +177,6 @@ matrix is a witness. -/
 theorem notMem_davenportHeilbronnSet_of_sq_dvd_a_of_dvd_b {p : ℕ} {P : Cubic ℤ}
     (ha : (p : ℤ) ^ 2 ∣ P.a) (hb : (p : ℤ) ∣ P.b) : P ∉ davenportHeilbronnSet p := fun h ↦
   (mem_davenportHeilbronnSet_iff.mp h).2 1 (by rw [one_smul]; exact ⟨ha, hb⟩)
-
-/-- Two integral cubics with the same reduction modulo `p²` have the same reduction
-modulo `p`. -/
-theorem _root_.Cubic.map_intCast_eq_of_map_intCast_sq_eq {p : ℕ} {P Q : Cubic ℤ}
-    (h : P.map (Int.castRingHom (ZMod (p ^ 2))) = Q.map (Int.castRingHom (ZMod (p ^ 2)))) :
-    P.map (Int.castRingHom (ZMod p)) = Q.map (Int.castRingHom (ZMod p)) := by
-  have hφ : (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)).comp
-      (Int.castRingHom (ZMod (p ^ 2))) = Int.castRingHom (ZMod p) :=
-    RingHom.ext_int _ _
-  rw [← hφ, ← Cubic.map_map, h, Cubic.map_map]
 
 /-- An integral cubic `P` lies in `davenportHeilbronnSet p` if `p²` does not divide its
 discriminant. No primality assumption on `p` is needed. -/

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 public import TauCeti.RingTheory.MvPolynomial.FactorizationType
-import Mathlib.Algebra.Order.BigOperators.Group.List
-import Mathlib.Tactic.IntervalCases
+import TauCeti.Algebra.BigOperators.Multiset.WeightedSum
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
@@ -97,6 +97,7 @@ theorem splittingSymbol_smul (g : GL (Fin 2) K) (P : Cubic K) :
 
 /-- For a nonzero form, the degrees weighted by the multiplicities add up to three:
 `∑ fᵢ eᵢ = 3`. -/
+@[simp]
 theorem sum_map_mul_splittingSymbol {P : Cubic K} (hP : P ≠ 0) :
     (P.splittingSymbol.map fun x ↦ x.1 * x.2).sum = 3 := by
   rw [splittingSymbol, sum_map_mul_factorizationType, totalDegree_homogenize_toPoly hP]
@@ -107,47 +108,13 @@ theorem splittingSymbol_eq_zero_iff {P : Cubic K} : P.splittingSymbol = 0 ↔ P 
   refine ⟨fun h ↦ by_contra fun hP ↦ ?_, fun h ↦ h ▸ splittingSymbol_zero⟩
   simpa [h] using sum_map_mul_splittingSymbol hP
 
-/-- The multisets of pairs of positive integers `(f, e)` with `∑ f e = 3`. -/
-private theorem eq_or_of_sum_map_mul_eq_three {s : Multiset (ℕ × ℕ)}
-    (h₁ : ∀ x ∈ s, 0 < x.1) (h₂ : ∀ x ∈ s, 0 < x.2) (hs : (s.map fun x ↦ x.1 * x.2).sum = 3) :
-    s = {(1, 1), (1, 1), (1, 1)} ∨ s = {(1, 1), (2, 1)} ∨ s = {(3, 1)} ∨
-      s = {(1, 2), (1, 1)} ∨ s = {(1, 3)} := by
-  obtain ⟨l, rfl⟩ : ∃ l : List (ℕ × ℕ), (l : Multiset (ℕ × ℕ)) = s := Quot.exists_rep s
-  simp only [Multiset.mem_coe, Multiset.map_coe, Multiset.sum_coe] at h₁ h₂ hs
-  -- Each pair has `f e ≤ 3`, so it is one of five pairs.
-  have key : ∀ x ∈ l, x = (1, 1) ∨ x = (1, 2) ∨ x = (2, 1) ∨ x = (1, 3) ∨ x = (3, 1) := by
-    rintro ⟨a, b⟩ hx
-    have ha := h₁ _ hx
-    have hb := h₂ _ hx
-    have hle : a * b ≤ 3 :=
-      hs ▸ List.le_sum_of_mem (List.mem_map_of_mem (f := fun x : ℕ × ℕ ↦ x.1 * x.2) hx)
-    have ha3 : a ≤ 3 := (Nat.le_mul_of_pos_right a hb).trans hle
-    have hb3 : b ≤ 3 := (Nat.le_mul_of_pos_left b ha).trans hle
-    simp only at ha hb hle
-    interval_cases a <;> interval_cases b <;> simp_all
-  -- Each pair has `f e ≥ 1`, so there are at most three of them.
-  have hlen : l.length ≤ 3 := by
-    simpa only [List.length_map, hs] using List.length_le_sum_of_one_le
-      (l.map fun x ↦ x.1 * x.2)
-      (List.forall_mem_map.mpr fun x hx ↦ Nat.mul_pos (h₁ x hx) (h₂ x hx))
-  rcases l with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | ⟨w, l⟩⟩⟩⟩
-  · simp at hs
-  · rcases key x (by simp) with rfl | rfl | rfl | rfl | rfl <;> first | decide | simp at hs
-  · rcases key x (by simp) with rfl | rfl | rfl | rfl | rfl <;>
-      rcases key y (by simp) with rfl | rfl | rfl | rfl | rfl <;> first | decide | simp at hs
-  · rcases key x (by simp) with rfl | rfl | rfl | rfl | rfl <;>
-      rcases key y (by simp) with rfl | rfl | rfl | rfl | rfl <;>
-      rcases key z (by simp) with rfl | rfl | rfl | rfl | rfl <;> first | decide | simp at hs
-  · simp only [List.length_cons] at hlen
-    omega
-
 /-- **The five splitting symbols.** A nonzero binary cubic form has one of the splitting symbols
 `(111)`, `(12)`, `(3)`, `(1²1)` and `(1³)`. -/
 theorem splittingSymbol_eq_or {P : Cubic K} (hP : P ≠ 0) :
     P.splittingSymbol = {(1, 1), (1, 1), (1, 1)} ∨ P.splittingSymbol = {(1, 1), (2, 1)} ∨
       P.splittingSymbol = {(3, 1)} ∨ P.splittingSymbol = {(1, 2), (1, 1)} ∨
       P.splittingSymbol = {(1, 3)} :=
-  eq_or_of_sum_map_mul_eq_three (fun _ hx ↦ pos_fst_of_mem_factorizationType hx)
+  Multiset.eq_or_of_sum_map_mul_eq_three (fun _ hx ↦ pos_fst_of_mem_factorizationType hx)
     (fun _ hx ↦ pos_snd_of_mem_factorizationType hx) (sum_map_mul_splittingSymbol hP)
 
 /-- A form that is irreducible in `K[u, v]` has the splitting symbol `(3)`. -/
@@ -159,10 +126,6 @@ theorem splittingSymbol_of_irreducible {P : Cubic K} (h : Irreducible (P.toPoly.
   rw [splittingSymbol, factorizationType_of_irreducible h, totalDegree_homogenize_toPoly hP]
 
 section Representatives
-
-private theorem totalDegree_X_sub_X : (X 0 - X 1 : MvPolynomial (Fin 2) K).totalDegree = 1 :=
-  ((isHomogeneous_X K 0).sub (isHomogeneous_X K 1)).totalDegree
-    (sub_ne_zero.mpr ((X_injective (R := K)).ne (by decide)))
 
 /-- The form `u v (u - v)` has the splitting symbol `(111)`. -/
 theorem splittingSymbol_u_mul_v_mul_sub : (⟨0, 1, -1, 0⟩ : Cubic K).splittingSymbol =
@@ -180,9 +143,8 @@ theorem splittingSymbol_u_mul_v_mul_sub : (⟨0, 1, -1, 0⟩ : Cubic K).splittin
     factorizationType_mul h01, factorizationType_of_irreducible prime_X.irreducible,
     factorizationType_of_irreducible prime_X.irreducible,
     factorizationType_of_irreducible (prime_X_sub_X (by decide : (0 : Fin 2) ≠ 1)).irreducible,
-    totalDegree_X_sub_X]
-  simp only [totalDegree_X]
-  rfl
+    totalDegree_X_sub_X (by decide)]
+  simp
 
 /-- The form `u² v` has the splitting symbol `(1²1)`. -/
 theorem splittingSymbol_u_sq_mul_v : (⟨0, 1, 0, 0⟩ : Cubic K).splittingSymbol =
@@ -193,8 +155,7 @@ theorem splittingSymbol_u_sq_mul_v : (⟨0, 1, 0, 0⟩ : Cubic K).splittingSymbo
     (prime_X.irreducible.isRelPrime_iff_not_dvd.mpr (X_dvd_X.not.mpr (by decide))).pow_left
   rw [splittingSymbol, h, factorizationType_mul h01, factorizationType_pow_of_irreducible
     prime_X.irreducible two_ne_zero, factorizationType_of_irreducible prime_X.irreducible]
-  simp only [totalDegree_X]
-  rfl
+  simp
 
 /-- The form `u³` has the splitting symbol `(1³)`. -/
 theorem splittingSymbol_u_cube : (⟨1, 0, 0, 0⟩ : Cubic K).splittingSymbol = {(1, 3)} := by

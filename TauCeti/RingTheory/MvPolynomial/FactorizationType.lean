@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.UniqueFactorization
-import Mathlib.Algebra.MvPolynomial.Nilpotent
-import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+public import TauCeti.Algebra.MvPolynomial.Degrees
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
 # The factorization type of a multivariate polynomial
@@ -33,7 +35,8 @@ binary cubic form an invariant of its `GL₂`-orbit.
 
 ## Main results
 
-* `Associated.totalDegree_eq`: associated polynomials over a domain have the same total degree.
+* `MvPolynomial.mem_factorizationType_iff`: the entries of the type of `p ≠ 0` are the pairs
+  (total degree, multiplicity in `p`) of the irreducible factors of `p`.
 * `MvPolynomial.factorizationType_of_isUnit`, `Associated.factorizationType_eq`: units have the
   empty factorization type, and associated polynomials have the same one.
 * `MvPolynomial.factorizationType_mul`: the type of a product of relatively prime polynomials is
@@ -58,105 +61,22 @@ public section
 
 open UniqueFactorizationMonoid
 
-/-! ### Total degree over a domain -/
-
-/-- Associated multivariate polynomials over a domain have the same total degree: the units are
-the nonzero constants. -/
-theorem Associated.totalDegree_eq {σ R : Type*} [CommRing R] [IsDomain R]
-    {p q : MvPolynomial σ R} (h : Associated p q) : p.totalDegree = q.totalDegree := by
-  obtain ⟨u, rfl⟩ := h
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  rw [MvPolynomial.totalDegree_mul_of_isDomain hp u.ne_zero,
-    (MvPolynomial.isUnit_iff_totalDegree_of_isReduced.mp u.isUnit).2, add_zero]
-
-/-- Over a domain, the total degree of a product of nonzero polynomials is the sum of their
-total degrees. -/
-theorem MvPolynomial.totalDegree_multiset_prod_of_ne_zero {σ R : Type*} [CommRing R] [IsDomain R]
-    {s : Multiset (MvPolynomial σ R)} (hs : 0 ∉ s) :
-    s.prod.totalDegree = (s.map totalDegree).sum := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons q s ih =>
-    rw [Multiset.mem_cons, not_or] at hs
-    rw [Multiset.prod_cons, Multiset.map_cons, Multiset.sum_cons,
-      totalDegree_mul_of_isDomain (Ne.symm hs.1) (Multiset.prod_ne_zero hs.2), ih hs.2]
-
 namespace MvPolynomial
 
-/-! ### Irreducible factors as classes of associates -/
-
-section AssocFactors
-
-variable {α β : Type*} [CommMonoidWithZero α] [CommMonoidWithZero β]
-  [UniqueFactorizationMonoid α] [UniqueFactorizationMonoid β]
-
-/-- The irreducible factors of `p`, as classes of associated elements. -/
-private noncomputable def assocFactors (p : α) : Multiset (Associates α) :=
-  (factors p).map Associates.mk
-
-private theorem assocFactors_eq_of_associated {p q : α} (h : Associated p q) :
-    assocFactors p = assocFactors q :=
-  Associates.rel_associated_iff_map_eq_map.mp (factors_rel_of_associated h)
-
-private theorem assocFactors_mul {p q : α} (hp : p ≠ 0) (hq : q ≠ 0) :
-    assocFactors (p * q) = assocFactors p + assocFactors q := by
-  rw [assocFactors, Associates.rel_associated_iff_map_eq_map.mp (factors_mul hp hq),
-    Multiset.map_add]
-  rfl
-
-private theorem assocFactors_pow_of_irreducible {q : α} (hq : Irreducible q) (n : ℕ) :
-    assocFactors (q ^ n) = n • {Associates.mk q} := by
-  obtain ⟨b, hqb, hb⟩ := factors_eq_singleton_of_irreducible hq
-  rw [assocFactors, Associates.rel_associated_iff_map_eq_map.mp (factors_pow n),
-    Multiset.map_nsmul, hb, Multiset.map_singleton, Associates.mk_eq_mk_iff_associated.mpr hqb]
-
-private theorem assocFactors_map_mulEquiv (e : α ≃* β) (p : α) :
-    assocFactors (e p) = (assocFactors p).map (Associates.congr e) := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp [assocFactors]
-  have hmap : (assocFactors p).map (Associates.congr e) =
-      ((factors p).map e).map Associates.mk := by
-    simp [assocFactors, Multiset.map_map, Function.comp_def]
-  rw [hmap, assocFactors]
-  refine Associates.rel_associated_iff_map_eq_map.mp
-    (factors_unique irreducible_of_factor (fun x hx ↦ ?_) ?_)
-  · obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.mp hx
-    exact (MulEquiv.irreducible_iff e).mpr (irreducible_of_factor y hy)
-  · rw [← map_multiset_prod]
-    exact (factors_prod (by simpa using hp)).trans ((factors_prod hp).map e).symm
-
-private theorem disjoint_assocFactors {p q : α} (h : IsRelPrime p q) :
-    Disjoint (assocFactors p) (assocFactors q) := by
-  refine Multiset.disjoint_left.mpr fun {a} hap haq ↦ ?_
-  obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp hap
-  obtain ⟨r', hr', hrr'⟩ := Multiset.mem_map.mp haq
-  have hdvd : r ∣ q :=
-    (Associates.mk_eq_mk_iff_associated.mp hrr').symm.dvd.trans (dvd_of_mem_factors hr')
-  exact (irreducible_of_factor r hr).not_isUnit (h (dvd_of_mem_factors hr) hdvd)
-
-end AssocFactors
-
-variable {σ τ R S : Type*} [CommRing R] [IsDomain R] [CommRing S] [IsDomain S]
+variable {σ τ R S : Type*}
 
 /-! ### Degrees and multiplicities of classes of associates -/
 
 section Profile
 
-/-- The total degree of a class of associated polynomials. -/
-private noncomputable def assocTotalDegree : Associates (MvPolynomial σ R) → ℕ :=
-  Quotient.lift totalDegree fun _ _ h ↦ h.totalDegree_eq
-
-private theorem assocTotalDegree_mk (p : MvPolynomial σ R) :
-    assocTotalDegree (Associates.mk p) = p.totalDegree :=
-  (rfl)
+variable [CommSemiring R] [NoZeroDivisors R] [CommSemiring S] [NoZeroDivisors S]
 
 open scoped Classical in
 /-- The pairs (degree, number of occurrences) of the distinct classes in a multiset of classes
 of associated polynomials. -/
 private noncomputable def profile (s : Multiset (Associates (MvPolynomial σ R))) :
     Multiset (ℕ × ℕ) :=
-  s.dedup.map fun a ↦ (assocTotalDegree a, s.count a)
+  s.dedup.map fun a ↦ (a.totalDegree, s.count a)
 
 private theorem profile_add {s t : Multiset (Associates (MvPolynomial σ R))}
     (h : Disjoint s t) : profile (s + t) = profile s + profile t := by
@@ -169,28 +89,28 @@ private theorem profile_add {s t : Multiset (Associates (MvPolynomial σ R))}
       zero_add]
 
 private theorem profile_nsmul_singleton (a : Associates (MvPolynomial σ R)) {n : ℕ}
-    (hn : n ≠ 0) : profile (n • {a}) = {(assocTotalDegree a, n)} := by
+    (hn : n ≠ 0) : profile (n • {a}) = {(a.totalDegree, n)} := by
   classical
   simp [profile, Multiset.dedup_nsmul hn, Multiset.count_nsmul]
 
 private theorem profile_map {e : Associates (MvPolynomial σ R) → Associates (MvPolynomial τ S)}
-    (he : Function.Injective e) (hdeg : ∀ a, assocTotalDegree (e a) = assocTotalDegree a)
+    (he : Function.Injective e) (hdeg : ∀ a, (e a).totalDegree = a.totalDegree)
     (s : Multiset (Associates (MvPolynomial σ R))) : profile (s.map e) = profile s := by
   classical
   simp only [profile, Multiset.dedup_map_of_injective he, Multiset.map_map, Function.comp_def,
     Multiset.count_map_eq_count' e s he, hdeg]
 
 private theorem sum_map_mul_profile (s : Multiset (Associates (MvPolynomial σ R))) :
-    ((profile s).map fun x ↦ x.1 * x.2).sum = (s.map assocTotalDegree).sum := by
+    ((profile s).map fun x ↦ x.1 * x.2).sum = (s.map Associates.totalDegree).sum := by
   classical
-  rw [Finset.sum_multiset_map_count s assocTotalDegree, profile, Multiset.map_map,
+  rw [Finset.sum_multiset_map_count s Associates.totalDegree, profile, Multiset.map_map,
     Finset.sum_eq_multiset_sum, Multiset.toFinset_val]
   simp only [Function.comp_def, smul_eq_mul, mul_comm]
 
 open scoped Classical in
 private theorem exists_of_mem_profile {s : Multiset (Associates (MvPolynomial σ R))}
     {x : ℕ × ℕ} (hx : x ∈ profile s) :
-    ∃ a ∈ s, x = (assocTotalDegree a, s.count a) := by
+    ∃ a ∈ s, x = (a.totalDegree, s.count a) := by
   obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.mp hx
   exact ⟨a, Multiset.mem_dedup.mp ha, rfl⟩
 
@@ -198,23 +118,52 @@ end Profile
 
 /-! ### The factorization type -/
 
-variable [UniqueFactorizationMonoid R] [UniqueFactorizationMonoid S]
+variable [CommRing R] [IsDomain R] [UniqueFactorizationMonoid R]
+  [CommRing S] [IsDomain S] [UniqueFactorizationMonoid S]
 
 /-- The **factorization type** of a multivariate polynomial `p`: the multiset of pairs
 `(totalDegree q, e)`, one for each class of associated irreducible factors `q` of `p`, where `e`
 is the multiplicity of `q` in `p`. Units and the zero polynomial have the empty type. -/
 noncomputable def factorizationType (p : MvPolynomial σ R) : Multiset (ℕ × ℕ) :=
-  profile (assocFactors p)
+  profile (normalizedFactors (Associates.mk p))
+
+/-- The factorization type in terms of the normalized factors of the class of `p` up to
+associates: the pairs of the degree and the number of occurrences of each distinct factor. -/
+theorem factorizationType_def [DecidableEq (Associates (MvPolynomial σ R))]
+    (p : MvPolynomial σ R) :
+    factorizationType p = (normalizedFactors (Associates.mk p)).dedup.map
+      fun a ↦ (a.totalDegree, (normalizedFactors (Associates.mk p)).count a) := by
+  rw [factorizationType, profile]
+  congr!
+
+/-- The entries of the factorization type of a nonzero polynomial `p` are the pairs of the total
+degree and the multiplicity in `p` of an irreducible factor of `p`. -/
+theorem mem_factorizationType_iff {p : MvPolynomial σ R} (hp : p ≠ 0) {x : ℕ × ℕ} :
+    x ∈ factorizationType p ↔
+      ∃ q, Irreducible q ∧ q ∣ p ∧ (q.totalDegree, multiplicity q p) = x := by
+  classical
+  have hp' : Associates.mk p ≠ 0 := Associates.mk_ne_zero.mpr hp
+  have hcount {q : MvPolynomial σ R} (hq : Irreducible q) :
+      (normalizedFactors (Associates.mk p)).count (Associates.mk q) = multiplicity q p := by
+    rw [← multiplicity_eq_of_emultiplicity_eq emultiplicity_mk_eq_emultiplicity,
+      multiplicity_eq_count_normalizedFactors (Associates.irreducible_mk.mpr hq), normalize_eq]
+  simp only [factorizationType_def, Multiset.mem_map, Multiset.mem_dedup,
+    mem_normalizedFactors_iff hp', Associates.mk_surjective.exists]
+  refine exists_congr fun q ↦ ⟨fun ⟨⟨hq, hdvd⟩, hx⟩ ↦ ?_, fun ⟨hq, hdvd, hx⟩ ↦ ?_⟩
+  · have hq' := Associates.irreducible_mk.mp hq.irreducible
+    exact ⟨hq', Associates.mk_dvd_mk.mp hdvd, by rw [← hx, hcount hq', Associates.totalDegree_mk]⟩
+  · exact ⟨⟨(Associates.irreducible_mk.mpr hq).prime, Associates.mk_dvd_mk.mpr hdvd⟩,
+      by rw [hcount hq, Associates.totalDegree_mk, hx]⟩
 
 /-- The zero polynomial has the empty factorization type. -/
 @[simp]
 theorem factorizationType_zero : factorizationType (0 : MvPolynomial σ R) = 0 := by
-  simp [factorizationType, assocFactors, profile]
+  simp [factorizationType, profile]
 
 /-- A unit has the empty factorization type. -/
 theorem factorizationType_of_isUnit {p : MvPolynomial σ R} (hp : IsUnit p) :
     factorizationType p = 0 := by
-  simp [factorizationType, assocFactors, profile, factors_of_isUnit hp]
+  simp [factorizationType, profile, normalizedFactors_of_isUnit (Associates.isUnit_mk.mpr hp)]
 
 /-- The constant polynomial `1` has the empty factorization type. -/
 @[simp]
@@ -224,7 +173,7 @@ theorem factorizationType_one : factorizationType (1 : MvPolynomial σ R) = 0 :=
 /-- Associated polynomials have the same factorization type. -/
 theorem _root_.Associated.factorizationType_eq {p q : MvPolynomial σ R} (h : Associated p q) :
     factorizationType p = factorizationType q := by
-  rw [factorizationType, factorizationType, assocFactors_eq_of_associated h]
+  rw [factorizationType, factorizationType, Associates.mk_eq_mk_iff_associated.mpr h]
 
 /-- The factorization type of a product of two relatively prime polynomials is the sum of their
 factorization types. -/
@@ -234,15 +183,17 @@ theorem factorizationType_mul {p q : MvPolynomial σ R} (h : IsRelPrime p q) :
   · simp [factorizationType_of_isUnit (isRelPrime_zero_left.mp h)]
   rcases eq_or_ne q 0 with rfl | hq
   · simp [factorizationType_of_isUnit (isRelPrime_zero_right.mp h)]
-  rw [factorizationType, assocFactors_mul hp hq, profile_add (disjoint_assocFactors h)]
-  rfl
+  rw [factorizationType, factorizationType, factorizationType, ← Associates.mk_mul_mk,
+    normalizedFactors_mul (Associates.mk_ne_zero.mpr hp) (Associates.mk_ne_zero.mpr hq),
+    profile_add (disjoint_normalizedFactors (Associates.mk_isRelPrime_iff.mpr h))]
 
 /-- A positive power `qⁿ` of an irreducible polynomial has the factorization type
 `{(totalDegree q, n)}`. -/
 theorem factorizationType_pow_of_irreducible {q : MvPolynomial σ R} (hq : Irreducible q)
     {n : ℕ} (hn : n ≠ 0) : factorizationType (q ^ n) = {(q.totalDegree, n)} := by
-  rw [factorizationType, assocFactors_pow_of_irreducible hq, profile_nsmul_singleton _ hn,
-    assocTotalDegree_mk]
+  rw [factorizationType, Associates.mk_pow, normalizedFactors_pow,
+    normalizedFactors_irreducible (Associates.irreducible_mk.mpr hq), normalize_eq,
+    profile_nsmul_singleton _ hn, Associates.totalDegree_mk]
 
 /-- An irreducible polynomial `q` has the factorization type `{(totalDegree q, 1)}`. -/
 theorem factorizationType_of_irreducible {q : MvPolynomial σ R} (hq : Irreducible q) :
@@ -253,21 +204,30 @@ theorem factorizationType_of_irreducible {q : MvPolynomial σ R} (hq : Irreducib
 theorem factorizationType_map_mulEquiv (e : MvPolynomial σ R ≃* MvPolynomial τ S)
     (he : ∀ q, (e q).totalDegree = q.totalDegree) (p : MvPolynomial σ R) :
     factorizationType (e p) = factorizationType p := by
-  rw [factorizationType, factorizationType, assocFactors_map_mulEquiv,
+  rw [factorizationType, factorizationType, ← Associates.congr_mk,
+    normalizedFactors_map_mulEquiv (fun x ↦ by rw [normalize_eq, normalize_eq]),
     profile_map (Associates.congr e).injective]
   refine Associates.mk_surjective.forall.mpr fun q ↦ ?_
-  rw [Associates.congr_mk, assocTotalDegree_mk, assocTotalDegree_mk, he]
+  rw [Associates.congr_mk, Associates.totalDegree_mk, Associates.totalDegree_mk, he]
 
 /-- The sum of `degree × multiplicity` over the factorization type of `p` is the total degree
 of `p`. -/
+@[simp]
 theorem sum_map_mul_factorizationType (p : MvPolynomial σ R) :
     ((factorizationType p).map fun x ↦ x.1 * x.2).sum = p.totalDegree := by
   rcases eq_or_ne p 0 with rfl | hp
   · simp
-  rw [factorizationType, sum_map_mul_profile, assocFactors, Multiset.map_map]
-  simp only [Function.comp_def, assocTotalDegree_mk]
-  rw [← (factors_prod hp).totalDegree_eq, totalDegree_multiset_prod_of_ne_zero]
-  exact fun h ↦ (irreducible_of_factor _ h).ne_zero rfl
+  obtain ⟨t, ht⟩ := Multiset.map_surjective_of_surjective Associates.mk_surjective
+    (normalizedFactors (Associates.mk p))
+  have h0 : 0 ∉ t := fun h ↦ zero_notMem_normalizedFactors (Associates.mk p)
+    (ht ▸ Multiset.mem_map.mpr ⟨0, h, Associates.mk_zero⟩)
+  have hprod : Associated t.prod p := by
+    rw [← Associates.mk_eq_mk_iff_associated, ← Associates.prod_mk, ht,
+      ← associated_iff_eq]
+    exact prod_normalizedFactors (Associates.mk_ne_zero.mpr hp)
+  rw [factorizationType, sum_map_mul_profile, ← ht, Multiset.map_map,
+    ← hprod.totalDegree_eq, totalDegree_multiset_prod_of_ne_zero h0]
+  simp only [Function.comp_def, Associates.totalDegree_mk]
 
 /-- Every multiplicity in a factorization type is positive. -/
 theorem pos_snd_of_mem_factorizationType {p : MvPolynomial σ R} {x : ℕ × ℕ}
@@ -280,11 +240,11 @@ theorem pos_snd_of_mem_factorizationType {p : MvPolynomial σ R} {x : ℕ × ℕ
 not constant. -/
 theorem pos_fst_of_mem_factorizationType {K : Type*} [Field K] {p : MvPolynomial σ K}
     {x : ℕ × ℕ} (hx : x ∈ factorizationType p) : 0 < x.1 := by
-  obtain ⟨a, ha, rfl⟩ := exists_of_mem_profile hx
-  obtain ⟨q, hq, rfl⟩ := Multiset.mem_map.mp ha
-  have hirr := irreducible_of_factor q hq
-  rw [assocTotalDegree_mk, Nat.pos_iff_ne_zero]
-  intro h0
+  have hp : p ≠ 0 := by
+    rintro rfl
+    simp at hx
+  obtain ⟨q, hirr, -, rfl⟩ := (mem_factorizationType_iff hp).mp hx
+  refine Nat.pos_of_ne_zero fun h0 ↦ ?_
   rw [totalDegree_eq_zero_iff_eq_C] at h0
   rw [h0] at hirr
   refine hirr.not_isUnit ((Ne.isUnit fun hc ↦ hirr.ne_zero ?_).map C)
