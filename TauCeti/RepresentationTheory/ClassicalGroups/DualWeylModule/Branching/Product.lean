@@ -81,11 +81,15 @@ private theorem fullColumnsEquiv_highestWeight {N d : ℕ} {μ ν : YoungDiagram
 /-- Deleting `d` full columns of height `N` identifies the cells of `κ₀'` in columns of height at
 least `q` with the cells of `κ₀` in columns of height `q ≤ h < N`, provided `κ₀'.colLen 0 < N`. -/
 private theorem card_filter_cells_eq_lt {N d q : ℕ} {κ₀' κ₀ : YoungDiagram}
-    (hκ₀'N : κ₀'.colLen 0 ≤ N) (hκ₀N : κ₀.colLen 0 ≤ N)
+    (hκ₀N : κ₀.colLen 0 ≤ N)
     (hκ₀_full : ∀ i < N, κ₀.rowLen i = κ₀'.rowLen i + d)
     (hκ₀'_lt : ∀ x ∈ κ₀', κ₀'.colLen 0 < N) :
     (κ₀'.cells.filter fun x ↦ q ≤ κ₀'.colLen x.2).card =
       (κ₀.cells.filter fun x ↦ q ≤ κ₀.colLen x.2 ∧ κ₀.colLen x.2 < N).card := by
+  have hκ₀'N : κ₀'.colLen 0 ≤ N := by
+    rcases Nat.eq_zero_or_pos (κ₀'.colLen 0) with h0 | hpos
+    · exact h0.le.trans (Nat.zero_le N)
+    · exact (hκ₀'_lt (0, 0) (YoungDiagram.mem_iff_lt_colLen.mpr hpos)).le
   refine Finset.card_nbij (fun x ↦ (x.1, x.2 + d)) (fun x hx ↦ ?_)
     (fun ⟨i₁, j₁⟩ _ ⟨i₂, j₂⟩ _ h ↦ by
       simp only [Prod.mk.injEq, add_left_inj] at h; exact Prod.ext h.1 h.2)
@@ -147,7 +151,7 @@ private theorem exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul_lt {N : ℕ} {γ
           ((YoungDiagram.colLen_dropRows_le (n := N) (by omega)).trans (not_lt.mp hi))]; simp
   obtain ⟨c, hc_pos, hc_le, η', hη'⟩ := exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul
     hκ₀'_add hκ₀'N hκ₀'N (fun i hi ↦ by rw [hκ'_row, hκ'_row, hq i hi]) σ hσ
-  have hcard := card_filter_cells_eq_lt (q := q) hκ₀'N hκ₀N hκ₀_full fun x hx ↦ by
+  have hcard := card_filter_cells_eq_lt (q := q) hκ₀N hκ₀_full fun x hx ↦ by
     have hNpos : 0 < N :=
       (Nat.zero_le x.1).trans_lt ((YoungDiagram.lt_colLen_zero_of_mem hx).trans_le hκ₀'N)
     have hγd : (γ.dropRows 1).rowLen (N - 1) = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr
@@ -199,27 +203,25 @@ private theorem sum_smul_bideterminant_complex_of_ulift.{u} {N : ℕ} {γ κ ν 
   simp only [Matrix.vecMul, Matrix.mulVec, dotProduct, Matrix.map_apply, map_sum, map_mul,
     Function.comp_apply]
 
-/-- Descending `U(N)`-equivariance from `ULift.{u} ℂ` to `ℂ : Type 0`. -/
+/-- Descending `blockSucc`-equivariance from `ULift.{u} ℂ` to `ℂ : Type 0`. -/
 private theorem mul_schurMatrix_blockSucc_complex_of_ulift.{u} {N : ℕ} {γ ν κ₀ : YoungDiagram}
     {B : Matrix (BoundedSSYT N κ₀) (BoundedSSYT (N + 1) ν) ℤ}
     (hB_eq : ∀ (g : Matrix (Fin N) (Fin N) (ULift.{u} ℂ)) (s : ULift.{u} ℂ),
       B.map (Int.castRingHom (ULift.{u} ℂ)) *
           schurMatrix ν (diagonal (Fin.snoc 1 s) * blockSucc g) =
         s ^ γ.rowLen 0 • (schurMatrix κ₀ g * B.map (Int.castRingHom (ULift.{u} ℂ))))
-    (u : unitaryGroup (Fin N) ℂ) :
-    B.map (Int.castRingHom ℂ) * schurMatrix ν (blockSucc (u : Matrix (Fin N) (Fin N) ℂ)) =
-      schurMatrix κ₀ (u : Matrix (Fin N) (Fin N) ℂ) * B.map (Int.castRingHom ℂ) := by
+    (g : Matrix (Fin N) (Fin N) ℂ) :
+    B.map (Int.castRingHom ℂ) * schurMatrix ν (blockSucc g) =
+      schurMatrix κ₀ g * B.map (Int.castRingHom ℂ) := by
   let φ : ULift.{u} ℂ →+* ℂ := ULift.ringEquiv.toRingHom
-  have hup :=
-    hB_eq ((u : Matrix (Fin N) (Fin N) ℂ).map ULift.ringEquiv.symm.toRingHom) 1
+  have hup := hB_eq (g.map ULift.ringEquiv.symm.toRingHom) 1
   rw [one_pow, one_smul] at hup
   have hℂ := congrArg (Matrix.map · φ) hup
-  have hback : (φ ∘ ULift.ringEquiv.symm.toRingHom : ℂ → ℂ) = id := funext fun z ↦ by simp [φ]
-  rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_map_intCastRingHom, ← schurMatrix_map,
-    ← schurMatrix_map, Matrix.map_mul, Matrix.map_diagonal_snoc_one, Matrix.map_blockSucc,
-    Matrix.map_map, hback, Matrix.map_id, map_one] at hℂ
+  have hback : (g.map ULift.ringEquiv.symm.toRingHom).map φ = g := by ext i j; simp [φ]
   have hsnoc : Fin.snoc (α := fun _ : Fin (N + 1) ↦ ℂ) 1 1 = 1 := Fin.snoc_init_self 1
-  rwa [hsnoc, Matrix.diagonal_one', Matrix.one_mul] at hℂ
+  simpa only [Matrix.map_mul, Matrix.map_map_intCastRingHom, ← schurMatrix_map,
+    Matrix.map_diagonal_snoc_one, Matrix.map_blockSucc, hback, map_one, hsnoc,
+    Matrix.diagonal_one', Matrix.one_mul] using hℂ
 
 /-- **Single-place integral branching matrix with Gram norm bound.** Given `ν = γ + κ` and
 `κ₀ = γ.dropRows 1 + κ` with `γ.colLen 0 ≤ N`, `κ.colLen 0 ≤ N`, and all columns of `κ` of height
@@ -262,7 +264,8 @@ theorem exists_int_branchingMatrix_with_normBound.{u} {N : ℕ} {γ κ ν κ₀ 
     exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul_lt hκ₀ hγ hκ hκ₀N hq (finRotate N).symm hσ
   obtain ⟨B, hB_top, hB_eq⟩ := exists_int_branchingMatrix.{u} le_rfl hν hγ hκ hκ₀N hνN hη
   have hB_top_C := sum_smul_bideterminant_complex_of_ulift hγ hκ hκ₀N hνN (hB_top (ULift.{u} ℂ))
-  have hB_eq_u := mul_schurMatrix_blockSucc_complex_of_ulift (γ := γ) (hB_eq (ULift.{u} ℂ))
+  have hB_eq_u (u : unitaryGroup (Fin N) ℂ) :=
+    mul_schurMatrix_blockSucc_complex_of_ulift (γ := γ) (hB_eq (ULift.{u} ℂ)) u
   refine ⟨c, B, hc_pos, hc_le, ?_, hB_eq, hB_eq_u, ?_⟩
   · intro h0
     rw [h0] at hB_top_C
@@ -277,10 +280,8 @@ theorem exists_int_branchingMatrix_with_normBound.{u} {N : ℕ} {γ κ ν κ₀ 
       hν (hγ.trans (Nat.le_succ N)) hκ hκ₀N hνN hB_top_C (d := 0)
       (fun u ↦ by rw [zpow_zero, one_smul]; exact hB_eq_u u) ξ
     rw [hnorm] at hbound
-    rw [RCLike.re_to_complex, RCLike.re_to_complex,
-      Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, Matrix.smul_mulVec, dotProduct_smul,
-      Complex.real_smul, Complex.re_ofReal_mul]
-    exact hbound
+    simpa only [RCLike.re_to_complex, Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
+      Matrix.smul_mulVec, dotProduct_smul, Complex.real_smul, Complex.re_ofReal_mul] using hbound
 
 end SinglePlace
 

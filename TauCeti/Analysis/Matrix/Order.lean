@@ -62,11 +62,9 @@ theorem IsHermitian.le_of_re_star_dotProduct_mulVec_le {n 𝕜 : Type*} [RCLike 
     A ≤ B := by
   have hH : (B - A).IsHermitian := hB.sub hA
   refine Matrix.le_iff.mpr (Matrix.PosSemidef.of_dotProduct_mulVec_nonneg hH fun x ↦ ?_)
-  have hself : starRingEnd 𝕜 (star x ⬝ᵥ (B - A) *ᵥ x) = star x ⬝ᵥ (B - A) *ᵥ x := by
-    conv_lhs => rw [← RCLike.star_def, star_dotProduct, star_mulVec, hH.eq, star_star,
-      ← dotProduct_mulVec]
-  rw [← RCLike.conj_eq_iff_re.mp hself, RCLike.ofReal_nonneg]
-  simpa only [Matrix.sub_mulVec, dotProduct_sub, map_sub, sub_nonneg] using h x
+  exact RCLike.nonneg_iff.mpr
+    ⟨by simpa only [Matrix.sub_mulVec, dotProduct_sub, map_sub, sub_nonneg] using h x,
+      hH.im_star_dotProduct_mulVec_self x⟩
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Finite n]
 
