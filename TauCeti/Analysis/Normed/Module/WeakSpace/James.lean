@@ -13,7 +13,7 @@ import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.James
 import TauCeti.Analysis.Normed.Module.WeakDual.SeqCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # James's triangular obstruction to weak compactness
@@ -52,33 +52,9 @@ public section
 
 open Bornology Filter Function Metric NormedSpace RCLike Set TopologicalSpace Topology
 
-/-- A continuous linear functional attains its real-part supremum on any nonempty weakly
-compact set, without completeness or convexity. -/
-theorem StrongDual.exists_isMaxOn_re_of_isCompact_toWeakSpace
-    {𝕜 E : Type*} [RCLike 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
-    (f : StrongDual 𝕜 E) {A : Set E} (hne : A.Nonempty) (hA : IsCompact (toWeakSpace 𝕜 E '' A)) :
-    ∃ a ∈ A, IsMaxOn (fun b ↦ re (f b)) A a := by
-  have hcont : Continuous fun z : WeakSpace 𝕜 E ↦ re (f ((toWeakSpace 𝕜 E).symm z)) :=
-    continuous_re.comp (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) f)
-  obtain ⟨_, ⟨a, ha, rfl⟩, hmax⟩ := hA.exists_isMaxOn (hne.image _) hcont.continuousOn
-  exact ⟨a, ha, fun b hb ↦ by simpa using hmax (mem_image_of_mem _ hb)⟩
-
 namespace TauCeti
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {A : Set E}
-
-/-- If every continuous linear functional attains its real-part supremum on a set, then
-that set is bounded. The ambient space need not be complete. -/
-theorem isBounded_of_forall_exists_isMaxOn_re
-    (hmax : ∀ g : StrongDual 𝕜 E, ∃ a ∈ A, IsMaxOn (fun y ↦ re (g y)) A a) : IsBounded A := by
-  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  let : IsScalarTower ℝ 𝕜 E := .of_algebraMap_smul fun _ _ ↦ rfl
-  refine (NormedSpace.isBounded_iff_forall_dual_isBounded ℝ).2 fun f ↦ ?_
-  obtain ⟨x, -, hx⟩ := hmax f.extendRCLike
-  obtain ⟨y, -, hy⟩ := hmax (-f).extendRCLike
-  refine (isBounded_Icc (f y) (f x)).subset ?_
-  rintro _ ⟨a, ha, rfl⟩
-  exact ⟨by simpa using hy ha, by simpa using hx ha⟩
 
 /-- **James's triangular construction** for bounded sets. Failure of relative weak compactness
 produces a triangular array with a uniform positive lower bound on and above the diagonal.
@@ -105,8 +81,7 @@ theorem exists_seq_dual_triangular_of_not_isCompact_closure_toWeakSpace [Complet
   have step (s : Finset (E × F)) : ∃ q, P q ∧ ∀ p ∈ s, r p q := by
     obtain ⟨f, hf, hfφ, hf0⟩ := sep (s.image Prod.fst)
     have hft : θ < re (φ f) := by
-      change θ < re (φ.toStrongDual f)
-      rw [hfφ, ofReal_re]
+      rw [← WeakDual.toStrongDual_apply, hfφ, ofReal_re]
       exact half_lt_self hd
     let t := insert (⟨f, hft⟩ : F) (s.image Prod.snd)
     let U := ⋂ g ∈ t, {ψ : WeakDual 𝕜 (StrongDual 𝕜 E) | θ < re (ψ g.val)}
@@ -125,31 +100,6 @@ theorem exists_seq_dual_triangular_of_not_isCompact_closure_toWeakSpace [Complet
   rcases hij.eq_or_lt with rfl | hij
   · exact (h i).2.2.le
   · exact (hr i j hij).1.le
-
-/-- At a maximizer, a countable convex combination of triangular rows is at least the
-common lower bound on and above the diagonal. -/
-private theorem le_tsum_of_isMaxOn_triangular {β : Type*} {s : Set β} {x : ℕ → β}
-    {f : ℕ → β → ℝ} {M θ : ℝ} (hx : ∀ j, x j ∈ s) (hle : ∀ i j, i ≤ j → θ ≤ f i (x j))
-    (hb : ∀ i j, |f i (x j)| ≤ M) {w : ℕ → ℝ} (hw₀ : ∀ i, 0 ≤ w i)
-    (hw : HasSum w 1) {a : β} (ha : IsMaxOn (fun y ↦ ∑' i, w i * f i y) s a) :
-    θ ≤ ∑' i, w i * f i a := by
-  -- Shift by M so the tail beyond each finite triangle is nonnegative.
-  have ht := hw.tendsto_sum_nat.mul_const (θ + M)
-  rw [one_mul] at ht
-  apply le_of_add_le_add_right (a := M)
-  refine le_of_tendsto ht (Eventually.of_forall fun j ↦ ?_)
-  have hs := (hw.summable.mul_of_abs_le (fun i ↦ hb i j)).hasSum.add (hw.mul_right M)
-  rw [one_mul] at hs
-  refine le_trans ?_ (add_le_add_left (ha (hx j)) M)
-  rw [Finset.sum_mul]
-  refine le_trans (Finset.sum_le_sum ?_) (sum_le_hasSum (Finset.range j) ?_ hs)
-  · intro i hi
-    rw [← mul_add]
-    exact mul_le_mul_of_nonneg_left
-      (add_le_add_left (hle i j (Finset.mem_range.mp hi).le) _) (hw₀ i)
-  · intro i _
-    rw [← mul_add]
-    exact mul_nonneg (hw₀ i) (neg_le_iff_add_nonneg.mp (abs_le.mp (hb i j)).1)
 
 /-- On a set where every functional attains its real-part supremum, if uniformly bounded
 functionals have real parts at least `θ` on and above the diagonal, then at some point

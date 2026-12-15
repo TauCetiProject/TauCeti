@@ -74,9 +74,7 @@ theorem exists_pos_forall_finset_exists_dual_of_notMem_range_inclusionInDoubleDu
   · rw [norm_smul, norm_inv, RCLike.norm_ofNat]
     linarith
   · have heq : φ g = Φ φ := ht ⟨φ, mem_insert _ _⟩
-    rw [map_smul, smul_eq_mul, heq, hΦφ, div_eq_inv_mul]
-    push_cast
-    rfl
+    simp [map_smul, smul_eq_mul, heq, hΦφ, div_eq_inv_mul, map_ofNat]
   · have heq : J x g = Φ (J x) := ht ⟨J x, mem_insert_of_mem _ (mem_image_of_mem J hx)⟩
     have hz : g x = 0 := by simpa [J, dual_def] using heq.trans (hΦR (J x) ⟨x, rfl⟩)
     simp [hz]
