@@ -43,6 +43,10 @@ contribution of the empty configuration, and the upper bound is the Poisson seri
 
 * `TauCeti.Probability.coe_gibbsWeight`: as a real number, the weight is the Boltzmann factor
   `TauCeti.Probability.boltzmann β (H x)`.
+* `TauCeti.Probability.IsHereditaryEnergy.ne_top_of_subset`: a hereditary energy is finite on the
+  subconfigurations of a configuration of finite energy; and
+  `TauCeti.Probability.IsHereditaryEnergy.add_localEnergy`: for a hereditary energy,
+  `H x + localEnergy H x ξ = H (x ∪ {ξ})` also where `H x = ⊤`.
 * `TauCeti.Probability.measurable_gibbsWeight`: the weight of a measurable energy is measurable.
 * `TauCeti.Probability.gibbsWeight_le_pow`: for `β ≥ 0` the weight of a configuration with
   `H x ≥ A n(x)` is at most `(e^{-β A})^{n(x)}`.
@@ -187,6 +191,25 @@ theorem IsHereditaryEnergy.isHereditary_gibbsWeight {H : Finset S → WithTop �
   | insert ξ s _ ih =>
     rw [Finset.sdiff_insert]
     exact isHereditaryEnergy_iff.mp hH _ ξ ih
+
+omit [MeasurableSpace S] in
+/-- A hereditary energy is finite on every subconfiguration of a configuration of finite
+energy. -/
+theorem IsHereditaryEnergy.ne_top_of_subset {H : Finset S → WithTop ℝ}
+    (hH : IsHereditaryEnergy H) {x y : Finset S} (hyx : y ⊆ x) (hx : H x ≠ ⊤) : H y ≠ ⊤ :=
+  fun hy ↦ (hH.isHereditary_gibbsWeight 1).ne_zero hyx (by simpa using hx) (by simp [hy])
+
+omit [MeasurableSpace S] in
+/-- For a hereditary energy, adding the local energy of a point to the energy of a configuration
+gives the energy of the configuration with the point added, also where the energy is infinite. -/
+theorem IsHereditaryEnergy.add_localEnergy [DecidableEq S] {H : Finset S → WithTop ℝ}
+    (hH : IsHereditaryEnergy H) (x : Finset S) (ξ : S) :
+    H x + localEnergy H x ξ = H (insert ξ x) := by
+  by_cases hx : H x = ⊤
+  · rw [hx, WithTop.top_add, eq_comm]
+    by_contra h
+    exact hH.ne_top_of_subset (Finset.subset_insert ξ x) h hx
+  · exact TauCeti.Probability.add_localEnergy hx ξ
 
 omit [MeasurableSpace S] in
 /-- The weight of a finite energy value `a` is `e^{-β a}`. -/
