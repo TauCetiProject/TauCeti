@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.CanonicalDecomposition
 public import TauCeti.Analysis.Complex.Conformal.Moebius
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Data.Multiset.Fintype
 
@@ -405,25 +406,6 @@ theorem IsFiniteBlaschkeProduct.exists_eqOn_blaschkeFactor_mul {n : ℕ}
   simp only [hf hz, Fin.prod_univ_succAbove _ i]
   ring
 
-/-- For `z ≠ 0`, conjugating a product of `(conj z)⁻¹ - x i` and scaling by `z ^ m` gives the
-product of `1 - conj (x i) * z`. -/
-private theorem pow_mul_conj_prod_inv_conj_sub {z : ℂ} (hz : z ≠ 0) (x : Fin m → ℂ) :
-    z ^ m * conj (∏ i, ((conj z)⁻¹ - x i)) = ∏ i, (1 - conj (x i) * z) := by
-  rw [map_prod, ← Fin.prod_const m z, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [map_sub, map_inv₀, Complex.conj_conj]
-  field_simp
-
-/-- For `z ≠ 0`, conjugating a product of `1 - conj (x i) * (conj z)⁻¹` and scaling by `z ^ m`
-gives the product of `z - x i`. -/
-private theorem pow_mul_conj_prod_one_sub_conj_mul_inv_conj {z : ℂ} (hz : z ≠ 0)
-    (x : Fin m → ℂ) :
-    z ^ m * conj (∏ i, (1 - conj (x i) * (conj z)⁻¹)) = ∏ i, (z - x i) := by
-  rw [map_prod, ← Fin.prod_const m z, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [map_sub, map_mul, map_inv₀, Complex.conj_conj, Complex.conj_conj, map_one]
-  field_simp
-
 /-- For a constant `c` of modulus one, parameters `a i` in the open unit disc and `‖γ‖ < 1`, every
 solution `w` of `c * ∏ i, (w - a i) = γ * ∏ i, (1 - conj (a i) * w)` lies in the open unit disc:
 for `‖w‖ ≥ 1` the left side has the larger modulus. -/
@@ -516,9 +498,10 @@ private theorem prod_sub_mul_prod_eq {c γ l : ℂ} (hc : ‖c‖ = 1) {a b : Fi
   have hz0 : z ≠ 0 := hz
   have hw := congrArg conj (h (conj z)⁻¹)
   simp only [map_sub, map_mul] at hw
-  have h1 := pow_mul_conj_prod_inv_conj_sub hz0 a
-  have h2 := pow_mul_conj_prod_one_sub_conj_mul_inv_conj hz0 a
-  have h3 := pow_mul_conj_prod_inv_conj_sub hz0 b
+  have h1 := pow_card_mul_conj_prod_inv_conj_sub hz0 Finset.univ a
+  have h2 := pow_card_mul_conj_prod_one_sub_conj_mul_inv_conj hz0 Finset.univ a
+  have h3 := pow_card_mul_conj_prod_inv_conj_sub hz0 Finset.univ b
+  rw [Finset.card_univ, Fintype.card_fin] at h1 h2 h3
   linear_combination (c * z ^ m) * hw - h1 + conj γ * c * h2 + c * conj l * h3 -
     z ^ m * conj (∏ i, ((conj z)⁻¹ - a i)) * hcc
 
