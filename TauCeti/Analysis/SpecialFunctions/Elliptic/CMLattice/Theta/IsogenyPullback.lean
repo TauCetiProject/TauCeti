@@ -26,6 +26,8 @@ theta section for `D_θ`:
   `a ∈ {ω, conj(ω)}`, the semicharacter of `D_θ` equals `1` on `a * l` for every `l ∈ Λ`.
 * `PeriodPair.IsCMPoint.exists_int_semichar_translatedTheta_eq_neg_one_zpow`: for `d ≡ 7 mod 8`
   and `l ∈ Λ`, `n = ‖l‖² √d / (2 area(Λ))` is an integer and `χ_θ(l) = (-1) ^ n`.
+* `PeriodPair.IsCMPoint.semichar_translatedTheta_eq_circleExp`: for `d ≡ 7 mod 8` and `l ∈ Λ`,
+  `χ_θ(l) = exp (π i E(l, conj(ω) l))`, the canonical semicharacter for multiplication by `conj(ω)`.
 * `PeriodPair.IsCMPoint.semichar_translatedTheta_mul_of_isIsogeny`: under a CM isogeny of
   degree `N`, `χ'_{θ'}(a * l) = χ_θ(l) ^ N`.
 * `PeriodPair.IsCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny`: pulling back a section in
@@ -103,6 +105,28 @@ theorem exists_int_semichar_translatedTheta_eq_neg_one_zpow (h : L.IsCMPoint d t
   rwa [hsum, h.semichar_translatedTheta_cmOmega_mul hd (.inl rfl) l.property,
     h.semichar_translatedTheta_cmOmega_mul hd (.inr rfl) l.property, Circle.coe_one, mul_one,
     mul_one] at hcoc
+
+/-- For `d ≡ 7 mod 8` and `l ∈ Λ`, the translated-theta semicharacter is the canonical
+semicharacter `exp (π i E(l, conj(ω) l))` for multiplication by `conj(ω)`. -/
+theorem semichar_translatedTheta_eq_circleExp (h : L.IsCMPoint d t) (hd : d % 8 = 7)
+    (l : L.lattice) :
+    (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar l =
+      Circle.exp (π * (ZLattice.sigmaSignData L.lattice +
+        AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).riemannForm
+          l (conj (cmOmega d) * (l : ℂ))) := by
+  obtain ⟨n, hval, hsem⟩ := h.exists_int_semichar_translatedTheta_eq_neg_one_zpow hd l
+  have hE : (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).riemannForm
+        l (conj (cmOmega d) * (l : ℂ)) = n := by
+    rw [AppellHumbertData.riemannForm_eq_form_riemannForm, AppellHumbertData.form_add_ofAddChar,
+      ← AppellHumbertData.riemannForm_eq_form_riemannForm, ZLattice.riemannForm_sigmaSignData_apply,
+      map_mul, conj_conj, ← mul_assoc, mul_comm (l : ℂ) (cmOmega d), mul_assoc, Complex.mul_conj',
+      ← Complex.ofReal_pow, Complex.im_mul_ofReal, im_cmOmega, hval]
+    ring
+  apply Circle.ext
+  rw [hsem, hE, mul_comm π, Circle.exp_intCast_mul, Circle.coe_zpow, Circle.coe_exp,
+    Complex.exp_pi_mul_I]
 
 /-- Under a CM isogeny `a : ℂ` of degree `N` between two CM points for `d ≡ 7 mod 8`, the
 translated-theta semicharacters satisfy `χ'_{θ'}(a * l) = χ_θ(l) ^ N`. -/
