@@ -176,16 +176,8 @@ private theorem indInvBilinear_single (h : G) (c : k) (m : M) :
   have hcoeff : ⇑(MonoidAlgebra.coeffLinearEquiv k) ((MonoidAlgebra.single h c : k[G])) =
       Finsupp.single h c := by
     simp [MonoidAlgebra.coeffLinearEquiv_apply]
-  simp only [indInvBilinear, LinearMap.comp_apply]
-  -- The `erw` rewrites with `hcoeff` across a coercion mismatch: after the
-  -- unfolding above, the goal applies `MonoidAlgebra.coeffLinearEquiv k`
-  -- under the coercion displayed `↑(coeffLinearEquiv k) _`, while `hcoeff`
-  -- is stated with the `FunLike` coercion `⇑(coeffLinearEquiv k) _`. The
-  -- two applications are definitionally equal but not syntactically equal,
-  -- so `rw [hcoeff]` fails ("did not find an occurrence of the pattern")
-  -- and `simp only [hcoeff]` makes no progress; `erw`, which matches up
-  -- to reducible definitional equality, is used instead.
-  erw [hcoeff]
+  simp only [indInvBilinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [hcoeff]
   rw [Finsupp.lift_apply, Finsupp.sum_single_index (by simp)]
   simp [indTmulOne, BalancedExtension.smul_tmul, Representation.ofModule'_apply,
     MonoidAlgebra.smul_single, smul_eq_mul]
