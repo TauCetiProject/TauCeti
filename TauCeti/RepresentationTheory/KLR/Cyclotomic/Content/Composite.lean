@@ -17,8 +17,9 @@ and then to `R^Λ(β)` (cutting by `e(β, ν)`) is the same as restricting it to
 content `ν`. This holds when `ν` and `μ` are multiples of a single simple root `αᵢ`, and fails in
 general: a sequence of content `αᵢ + αⱼ` may start with `j`.
 
-The two routes land in fixed-content algebras whose strand counts, `(β + ν).degree + μ.degree`
-and `β.degree + (ν + μ).degree`, and contents, `β + ν + μ` and `β + (ν + μ)`, agree only
+The two routes start from modules over fixed-content algebras whose strand counts,
+`(β + ν).degree + μ.degree` and `β.degree + (ν + μ).degree`, and contents,
+`β + ν + μ` and `β + (ν + μ)`, agree only
 propositionally. They are compared through `contentCastAlgEquiv`, the isomorphism placing the
 strands of one cyclotomic quotient in the same positions of the other, and the induced
 transport `contentCastFunctor` of graded modules, which keeps underlying vectors and gradings.

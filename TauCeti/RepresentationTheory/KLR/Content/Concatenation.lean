@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Content.Induction
+public import TauCeti.RepresentationTheory.KLR.Concatenation.Basic
+public import TauCeti.RepresentationTheory.KLR.Content.Basic
+public import TauCeti.RingTheory.Idempotents.TensorProduct
 
 /-!
 # Content projections placed on a block
@@ -14,10 +16,15 @@ A block map places the quiver Hecke algebra on `n` strands on `n` consecutive st
 one. This file records how the image of a content projection `e(ν)` interacts with the sequence
 idempotents of the larger algebra: `e(l)` survives multiplication by it exactly when `l` has
 content `ν` on the block. It also proves transitivity of block projections under the
-prefix-content hypothesis used for iterated restriction.
+prefix-content hypothesis used for iterated restriction. The concatenation idempotent
+`concatIdempotent` is the image of `e(β) ⊗ e(ν)` under concatenation.
 -/
 
 public section
+
+noncomputable section
+
+open scoped TensorProduct
 
 namespace TauCeti.KLR
 
@@ -25,6 +32,54 @@ namespace QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k}
+
+section ConcatIdempotent
+
+variable (P) (n m : ℕ) (β ν : I →₀ ℕ)
+
+/-! ### The idempotent `e(β, ν)` -/
+
+/-- The idempotent `e(β, ν)` of `Rₙ₊ₘ`: the image under concatenation of the tensor product of
+the content idempotents `e(β)` of `Rₙ` and `e(ν)` of `Rₘ`. It is zero unless `β` has height `n`
+and `ν` has height `m`. -/
+def concatIdempotent : QuiverHeckeAlgebra P (n + m) :=
+  concat P n m (contentIdempotent β ⊗ₜ[k] contentIdempotent ν)
+
+theorem concatIdempotent_def :
+    concatIdempotent P n m β ν = concat P n m (contentIdempotent β ⊗ₜ[k] contentIdempotent ν) :=
+  (rfl)
+
+/-- `e(β, ν)` is the sum of the idempotents `e(ij)` over the sequences `i` of content `β` and `j`
+of content `ν`. -/
+theorem concatIdempotent_eq_sum :
+    concatIdempotent P n m β ν =
+      ∑ i : Fin n → I with content i = β, ∑ j : Fin m → I with content j = ν,
+        e (P := P) (Fin.append i j) := by
+  rw [concatIdempotent_def, contentIdempotent_def, contentIdempotent_def, TensorProduct.sum_tmul,
+    map_sum]
+  simp only [TensorProduct.tmul_sum, map_sum, concat_e_tmul_e]
+
+theorem isIdempotentElem_concatIdempotent : IsIdempotentElem (concatIdempotent P n m β ν) :=
+  ((isIdempotentElem_contentIdempotent β).tmul (isIdempotentElem_contentIdempotent ν)).map
+    (concat P n m)
+
+/-- `e(β, ν)` lies under the content idempotent `e(β + ν)`. -/
+@[simp]
+theorem contentIdempotent_add_mul_concatIdempotent :
+    contentIdempotent (β + ν) * concatIdempotent P n m β ν = concatIdempotent P n m β ν := by
+  rw [concatIdempotent_eq_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  simp [content_append, (Finset.mem_filter.mp hi).2, (Finset.mem_filter.mp hj).2]
+
+@[simp]
+theorem concatIdempotent_mul_contentIdempotent_add :
+    concatIdempotent P n m β ν * contentIdempotent (β + ν) = concatIdempotent P n m β ν := by
+  rw [← (isMulCentral_contentIdempotent (β + ν)).comm,
+    contentIdempotent_add_mul_concatIdempotent]
+
+end ConcatIdempotent
 
 /-- A block content idempotent, cut down by a sequence idempotent of the larger algebra, survives
 exactly when the larger sequence has the given content on the block. -/
