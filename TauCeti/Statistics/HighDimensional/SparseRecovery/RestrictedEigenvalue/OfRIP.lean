@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue.Basic
-import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
 import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
@@ -18,7 +17,9 @@ If `n^{-1/2} X` has the restricted isometry property of order `37 |S|` with cons
 `C_3(S) = {δ | ‖δ_{Sᶜ}‖₁ ≤ 3 ‖δ_S‖₁}` with constant `κ₀ = ((2/3)(1/√2 - √6/4))² ≈ 0.003989`.
 For `S = ∅` the cone is `{0}` and the condition holds trivially, so `S` need not be nonempty.
 
-The proof is the block argument, first in general form. The coordinates of `v_{Sᶜ}` are sorted
+The proof is the block argument, whose general form is
+`Matrix.HasRIP.mul_norm_le_mul_norm_toEuclideanLin` in
+`TauCeti.Analysis.Matrix.RestrictedIsometry`. The coordinates of `v_{Sᶜ}` are sorted
 by decreasing absolute value and cut into blocks `T₁, T₂, …` of `t` coordinates; `T₀ = S ∪ T₁`.
 Every coordinate of a block is at most the average of the preceding block, so on the cone
 `C_L(S) = {v | ‖v_{Sᶜ}‖₁ ≤ L ‖v_S‖₁}` with `|S| ≤ s`,
@@ -30,10 +31,7 @@ gives the constant `(2/3)(1/√2 - √6/4)` for `A = n^{-1/2} X`.
 
 ## Main results
 
-* `Matrix.HasRIP.mul_norm_le_mul_norm_toEuclideanLin`: under restricted isometry of order
-  `s + t` with constant `δ`, every `v` in the cone `C_L(S)` with `|S| ≤ s` satisfies
-  `(√(1 - δ) √t - L √s √(1 + δ)) ‖v‖ ≤ (√t + L √s) ‖A v‖`.
-* `Matrix.HasRIP.hasRestrictedEigenvalue`: the resulting restricted eigenvalue condition for `X`
+* `Matrix.HasRIP.hasRestrictedEigenvalue`: the general restricted eigenvalue condition for `X`
   on `C_L(S)` when `n^{-1/2} X` has the restricted isometry property.
 * `Matrix.HasRIP.mul_norm_le_norm_toEuclideanLin`: for `A` with the restricted
   isometry property of order `37 |S|` with constant `1/2`,
@@ -86,61 +84,6 @@ private theorem block_coefficients (k : ℕ) :
   constructor <;> ring
 
 namespace HasRIP
-
-/-- **The block estimate on a cone.** Let `A` have the restricted isometry property of order
-`s + t` with constant `δ`, let `S` have at most `s` elements, and let `v` lie in the cone
-`‖v_{Sᶜ}‖₁ ≤ L ‖v_S‖₁`. Then `(√(1 - δ) √t - L √s √(1 + δ)) ‖v‖ ≤ (√t + L √s) ‖A v‖`
-(compare Foucart–Rauhut, proof of Thm 6.9, for kernel vectors). -/
-theorem mul_norm_le_mul_norm_toEuclideanLin {A : Matrix m ι ℝ} {s t : ℕ} {δ : ℝ}
-    (hA : A.HasRIP (s + t) δ) {S : Finset ι} (hS : #S ≤ s) {L : ℝ} {v : EuclideanSpace ℝ ι}
-    (hv : v.restrictedL1Norm Sᶜ ≤ L * v.restrictedL1Norm S) :
-    (√(1 - δ) * √(t : ℝ) - L * √(s : ℝ) * √(1 + δ)) * ‖v‖ ≤
-      (√(t : ℝ) + L * √(s : ℝ)) * ‖toEuclideanLin A v‖ := by
-  rcases eq_or_ne v 0 with rfl | hv0
-  · simp
-  -- A nonzero vector of the cone has `‖v_S‖₁ > 0`, so `L ≥ 0`.
-  have hL : 0 ≤ L := nonneg_of_mul_nonneg_left
-    ((v.restrictedL1Norm_nonneg _).trans hv) (restrictedL1Norm_pos_of_compl_le hv0 hv)
-  have hM : 0 ≤ L * √(s : ℝ) := by positivity
-  have hP := Real.sqrt_nonneg (1 - δ)
-  have hQ := Real.sqrt_nonneg (1 + δ)
-  have hZ := norm_nonneg (toEuclideanLin A v)
-  have hD := norm_nonneg v
-  rcases Nat.eq_zero_or_pos t with rfl | ht
-  · simp only [CharP.cast_eq_zero, Real.sqrt_zero, mul_zero, zero_sub, zero_add]
-    nlinarith [mul_nonneg (mul_nonneg hM hQ) hD, mul_nonneg hM hZ]
-  obtain ⟨u, w, hdecomp, hsp0, hsp, hSu, hlater⟩ := v.exists_add_sum_eq_sparse S ht
-  set V := ∑ k ∈ range (Fintype.card ι), ‖w k‖
-  have hT : 0 < √(t : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 ht)
-  -- `√t ∑ₖ ‖wₖ‖ ≤ ‖v_{Sᶜ}‖₁ ≤ L ‖v_S‖₁ ≤ L √s ‖u‖`.
-  have hVU : √(t : ℝ) * V ≤ L * √(s : ℝ) * ‖u‖ := by
-    have h1 := v.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator S
-    have h2 : √(#S : ℝ) ≤ √(s : ℝ) := Real.sqrt_le_sqrt (by exact_mod_cast hS)
-    calc √(t : ℝ) * V ≤ L * v.restrictedL1Norm S := hlater.trans hv
-      _ ≤ L * (√(s : ℝ) * ‖u‖) := by
-          gcongr
-          exact h1.trans (mul_le_mul h2 hSu (norm_nonneg _) (Real.sqrt_nonneg _))
-      _ = L * √(s : ℝ) * ‖u‖ := by ring
-  -- `‖v‖ ≤ ‖u‖ + ∑ₖ ‖wₖ‖`.
-  have hnorm : ‖v‖ ≤ ‖u‖ + V := by
-    conv_lhs => rw [← hdecomp]
-    exact (norm_add_le _ _).trans (add_le_add le_rfl (norm_sum_le _ _))
-  -- Restricted isometry on the blocks: `√(1 - δ) ‖u‖ ≤ ‖A v‖ + √(1 + δ) ∑ₖ ‖wₖ‖`.
-  have hAv : √(1 - δ) * ‖u‖ ≤ ‖toEuclideanLin A v‖ + √(1 + δ) * V := by
-    have h : toEuclideanLin A u =
-        toEuclideanLin A v - ∑ k ∈ range (Fintype.card ι), toEuclideanLin A (w k) := by
-      rw [← hdecomp, map_add, map_sum, add_sub_cancel_right]
-    refine (hA.sqrt_one_sub_mul_norm_le (hsp0.trans (by omega))).trans ?_
-    rw [h, mul_sum]
-    exact (norm_sub_le _ _).trans (add_le_add le_rfl ((norm_sum_le _ _).trans (sum_le_sum
-      fun k _ ↦ hA.norm_le_sqrt_one_add_mul ((hsp k).trans (by omega)))))
-  -- Combine: when the coefficient of `‖v‖` is positive, the right side minus the left side is
-  -- at least `(√(1 - δ) + √(1 + δ)) (L √s ‖u‖ - √t ∑ₖ ‖wₖ‖) ≥ 0`.
-  rcases le_or_gt (√(1 - δ) * √(t : ℝ) - L * √(s : ℝ) * √(1 + δ)) 0 with hc | hc
-  · nlinarith [mul_nonneg (add_nonneg hT.le hM) hZ]
-  nlinarith [mul_le_mul_of_nonneg_left hnorm hc.le,
-    mul_le_mul_of_nonneg_left hAv (add_nonneg hT.le hM),
-    mul_nonneg (add_nonneg hP hQ) (sub_nonneg.2 hVU)]
 
 /-- **Restricted eigenvalues from restricted isometry, general form.** If `n^{-1/2} X` has the
 restricted isometry property of order `s + t` with constant `δ`, `S` has at most `s` elements
