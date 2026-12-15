@@ -188,40 +188,56 @@ end Equations
 
 /-! ### The monic form -/
 
-/-- The monic form: `pₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and `qₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Qₙ`, where
-`Pₙ = Polynomial.monicThreeTerm b β n`, `Qₙ = Polynomial.corecursive b β n` and `βₖ = aₖ₋₁²`,
-for every real sequence `a`. -/
-theorem firstKind_eq_monicThreeTerm (a b : ℕ → ℝ) (n : ℕ) :
-    firstKind a b n =
-        C (∏ k ∈ range n, a k)⁻¹ * monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n ∧
-      secondKind a b n =
-        C (∏ k ∈ range n, a k)⁻¹ * corecursive b (fun k ↦ a (k - 1) ^ 2) n := by
+/-- The step of the monic form: if `Pₙ` and `Pₙ₊₁` solve the monic recurrence, then
+`(a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and `(a₀ ⋯ aₙ)⁻¹ Pₙ₊₁` give `(a₀ ⋯ aₙ₊₁)⁻¹ Pₙ₊₂` through the recurrence of
+`firstKind`. -/
+private theorem C_inv_prod_mul_add_two (a b : ℕ → ℝ) (n : ℕ) (P₀ P₁ : ℝ[X]) :
+    C (a (n + 1))⁻¹ * ((X - C (b (n + 1))) *
+        (C (∏ k ∈ range (n + 1), a k)⁻¹ * P₁) - C (a n) * (C (∏ k ∈ range n, a k)⁻¹ * P₀)) =
+      C (∏ k ∈ range (n + 1 + 1), a k)⁻¹ * ((X - C (b (n + 1))) * P₁ - C (a n ^ 2) * P₀) := by
+  simp only [prod_range_succ]
+  generalize ∏ k ∈ range n, a k = c
+  have h₂ : (c * a n * a (n + 1))⁻¹ * a n ^ 2 = (a (n + 1))⁻¹ * a n * c⁻¹ := by
+    rw [mul_inv, mul_inv]
+    linear_combination (c⁻¹ * (a (n + 1))⁻¹) * inv_mul_mul_self (a n)
+  have e₁ : C (c * a n * a (n + 1))⁻¹ = C (a (n + 1))⁻¹ * C (c * a n)⁻¹ := by
+    rw [← C_mul, mul_inv_rev]
+  have e₂ : C (c * a n * a (n + 1))⁻¹ * C (a n ^ 2) =
+      C (a (n + 1))⁻¹ * C (a n) * C c⁻¹ := by
+    rw [← C_mul, ← C_mul, ← C_mul, h₂]
+  linear_combination (-(X - C (b (n + 1))) * P₁) * e₁ + P₀ * e₂
+
+/-- The monic form of the first kind: `pₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Pₙ`, where
+`Pₙ = Polynomial.monicThreeTerm b β n` and `βₖ = aₖ₋₁²`, for every real sequence `a`. -/
+theorem firstKind_eq_C_mul_monicThreeTerm (a b : ℕ → ℝ) (n : ℕ) :
+    firstKind a b n = C (∏ k ∈ range n, a k)⁻¹ * monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n := by
   induction n using Nat.twoStepInduction with
   | zero => simp
   | one => simp
   | more n ih₀ ih₁ =>
-    have step : ∀ P₀ P₁ : ℝ[X], C (a (n + 1))⁻¹ * ((X - C (b (n + 1))) *
-        (C (∏ k ∈ range (n + 1), a k)⁻¹ * P₁) - C (a n) * (C (∏ k ∈ range n, a k)⁻¹ * P₀)) =
-        C (∏ k ∈ range (n + 1 + 1), a k)⁻¹ * ((X - C (b (n + 1))) * P₁ - C (a n ^ 2) * P₀) := by
-      intro P₀ P₁
-      simp only [prod_range_succ]
-      generalize ∏ k ∈ range n, a k = c
-      have h₂ : (c * a n * a (n + 1))⁻¹ * a n ^ 2 = (a (n + 1))⁻¹ * a n * c⁻¹ := by
-        rw [mul_inv, mul_inv]
-        linear_combination (c⁻¹ * (a (n + 1))⁻¹) * inv_mul_mul_self (a n)
-      have e₁ : C (c * a n * a (n + 1))⁻¹ = C (a (n + 1))⁻¹ * C (c * a n)⁻¹ := by
-        rw [← C_mul, mul_inv_rev]
-      have e₂ : C (c * a n * a (n + 1))⁻¹ * C (a n ^ 2) =
-          C (a (n + 1))⁻¹ * C (a n) * C c⁻¹ := by
-        rw [← C_mul, ← C_mul, ← C_mul, h₂]
-      linear_combination (-(X - C (b (n + 1))) * P₁) * e₁ + P₀ * e₂
-    constructor
-    · rw [firstKind_add_two, ih₁.1, ih₀.1, monicThreeTerm_add_two]
-      simp only [Nat.add_sub_cancel]
-      exact step _ _
-    · rw [secondKind_add_two, ih₁.2, ih₀.2, corecursive_add_two]
-      simp only [Nat.add_sub_cancel]
-      exact step _ _
+    rw [firstKind_add_two, ih₁, ih₀, monicThreeTerm_add_two, C_inv_prod_mul_add_two]
+    simp only [Nat.add_sub_cancel]
+
+/-- The monic form of the second kind: `qₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Qₙ`, where
+`Qₙ = Polynomial.corecursive b β n` and `βₖ = aₖ₋₁²`, for every real sequence `a`. -/
+theorem secondKind_eq_C_mul_corecursive (a b : ℕ → ℝ) (n : ℕ) :
+    secondKind a b n = C (∏ k ∈ range n, a k)⁻¹ * corecursive b (fun k ↦ a (k - 1) ^ 2) n := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp
+  | more n ih₀ ih₁ =>
+    rw [secondKind_add_two, ih₁, ih₀, corecursive_add_two, C_inv_prod_mul_add_two]
+    simp only [Nat.add_sub_cancel]
+
+/-- The monic form of both kinds: `pₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and `qₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Qₙ`, where
+`Pₙ = Polynomial.monicThreeTerm b β n`, `Qₙ = Polynomial.corecursive b β n` and `βₖ = aₖ₋₁²`,
+for every real sequence `a` (Schmüdgen 2017, Corollary 5.7, for the leading coefficient). -/
+theorem firstKind_eq_monicThreeTerm (a b : ℕ → ℝ) (n : ℕ) :
+    firstKind a b n =
+        C (∏ k ∈ range n, a k)⁻¹ * monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n ∧
+      secondKind a b n =
+        C (∏ k ∈ range n, a k)⁻¹ * corecursive b (fun k ↦ a (k - 1) ^ 2) n :=
+  ⟨firstKind_eq_C_mul_monicThreeTerm a b n, secondKind_eq_C_mul_corecursive a b n⟩
 
 /-! ### The eigen-relations -/
 
