@@ -58,7 +58,7 @@ of `f` and `c`, which are unique almost everywhere, and it is additive and homog
 because the truncations are. Since `u` and `w` generate the same family `f`, the limit factors
 through `w`. Uniqueness follows from this factorization and the density of the terminal values of
 finite tests among the `ℱ₊`-measurable functions in `Lᵖ`
-(`MeasureTheory.MemLp.exists_martingaleOnCover_eLpNorm_sub_lt`).
+(`TauCeti.mem_closure_setOf_ae_eq_martingaleOnCover`).
 
 ## References
 
@@ -243,39 +243,9 @@ private theorem exists_truncation_bounds [SigmaFiniteFiltration μ ℱ] (hp : 1 
 /-- Every `u ∈ Lᵖ` has a relative conditional expectation `w ∈ Lᵖ` with respect to `⨆ j, ℱ j`,
 and `‖w‖ ≤ ‖u‖`. -/
 private theorem exists_isRelativeCondExp_iSup [SigmaFiniteFiltration μ ℱ] [Fact (1 ≤ p)]
-    (u : Lp E p μ) : ∃ w : Lp E p μ, IsRelativeCondExp (iSup_le ℱ.le) μ u w ∧ ‖w‖ ≤ ‖u‖ := by
+    (u : Lp E p μ) : ∃ w : Lp E p μ, IsRelativeCondExp (iSup_le ℱ.le) μ u w ∧ ‖w‖ ≤ ‖u‖ :=
   have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
-  have hp : 1 ≤ p := Fact.out
-  obtain ⟨w, hw⟩ :=
-    ((Lp.memLp u).sigmaIntegrable (iSup_le ℱ.le) hp).exists_isRelativeCondExp (iSup_le ℱ.le)
-  have hwp : MemLp w p μ := hw.memLp hp (Lp.memLp u)
-  refine ⟨hwp.toLp w, hw.congr_right hwp.coeFn_toLp.symm, ?_⟩
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hwp.coeFn_toLp]
-  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top u) (hw.eLpNorm_le hp)
-
-/-- Relative conditional expectations of `u ∈ Lᵖ` with respect to the levels `ℱ j` are also
-relative conditional expectations of a relative conditional expectation `w` of `u` with respect
-to `⨆ j, ℱ j`. -/
-private theorem isRelativeCondExp_of_isRelativeCondExp_iSup [Fact (1 ≤ p)]
-    [SigmaFiniteFiltration μ ℱ] {u : Lp E p μ} {w : Ω → E}
-    (hw : IsRelativeCondExp (iSup_le ℱ.le) μ u w) {f : ℤ → Ω → E}
-    (hf : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j)) (j : ℤ) :
-    IsRelativeCondExp (ℱ.le j) μ w (f j) :=
-  hw.isRelativeCondExp_of_le (hf j) (le_iSup ℱ j) ((Lp.memLp u).sigmaIntegrable (ℱ.le j) Fact.out)
-
-/-- Every `u ∈ Lᵖ` generates a family of relative conditional expectations with respect to the
-levels `ℱ j` that has an almost everywhere backward limit. -/
-private theorem exists_isRelativeCondExp_tendsto_atBot [SigmaFiniteFiltration μ ℱ]
-    [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) (u : Lp E p μ) :
-    ∃ (f : ℤ → Ω → E) (c : Ω → E), (∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j)) ∧
-      ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω)) := by
-  choose f hf using fun j ↦
-    ((Lp.memLp u).sigmaIntegrable (ℱ.le j) hp.le).exists_isRelativeCondExp (ℱ.le j)
-  obtain ⟨w, hw, -⟩ := exists_isRelativeCondExp_iSup (ℱ := ℱ) u
-  obtain ⟨_, c, -, -, -, -, hae, -⟩ :=
-    (Lp.memLp w).exists_martingaleOnCover_tendsto_eLpNorm_add_sub_sub hp hp_top
-      hw.aestronglyMeasurable (isRelativeCondExp_of_isRelativeCondExp_iSup hw hf)
-  exact ⟨f, c, hf, by filter_upwards [hae] with ω hω using hω.1⟩
+  Lp.exists_isRelativeCondExp_norm_le _ u
 
 /-- Let `f` be a family of relative conditional expectations of `u ∈ Lᵖ` with backward limit
 `c`. If the transform is bounded by `K` on finite tests, its truncations eventually lie in `Lᵖ`
@@ -294,7 +264,8 @@ private theorem exists_tendsto_truncationLp [SigmaFiniteFiltration μ ℱ] [Comp
   -- respect to `⨆ j, ℱ j`, which is the limit of the terminal values of the window tests.
   obtain ⟨w, hw, hwu⟩ := exists_isRelativeCondExp_iSup (ℱ := ℱ) u
   obtain ⟨W, hWp, hW, hbound, hsub⟩ := exists_truncation_bounds hp hp_top hK (Lp.memLp w)
-    hw.aestronglyMeasurable (isRelativeCondExp_of_isRelativeCondExp_iSup hw hf) hc
+    hw.aestronglyMeasurable (fun j ↦ hw.isRelativeCondExp_of_le (hf j) (le_iSup ℱ j)
+      ((Lp.memLp u).sigmaIntegrable (ℱ.le j) hp.le)) hc
   have hmem (t : ℤ × ℤ) (ht : t.1 ≤ t.2) : MemLp (truncation z v c f t) p μ :=
     (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 ((hbound t ht).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top (hWp t).eLpNorm_lt_top))
@@ -345,7 +316,7 @@ private theorem exists_linearMap_tendsto_truncationLp [SigmaFiniteFiltration μ 
   have hσ (u : Lp E p μ) (j : ℤ) : SigmaIntegrable (ℱ j) u μ :=
     (Lp.memLp u).sigmaIntegrable (ℱ.le j) hp.le
   choose F C hF hC using fun u : Lp E p μ ↦
-    exists_isRelativeCondExp_tendsto_atBot (ℱ := ℱ) hp hp_top u
+    (Lp.memLp u).exists_isRelativeCondExp_tendsto_atBot (ℱ := ℱ) hp.le hp_top
   choose L hL hLnorm using fun u ↦ exists_tendsto_truncationLp hp hp_top hK u (hF u) (hC u)
   -- The limit does not depend on the generated family and its backward limit.
   have hconv (u : Lp E p μ) (f : ℤ → Ω → E) (hf : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j))
@@ -407,13 +378,10 @@ private theorem eq_of_forall_finiteTest [SigmaFiniteFiltration μ ℱ] [Fact (1 
     (hST : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
       (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → ∀ u : Lp E p μ, u =ᵐ[μ] g b →
       S u =ᵐ[μ] T u) {w : Lp E p μ} (hw : AEStronglyMeasurable[⨆ j, ℱ j] w μ) : S w = T w := by
-  refine (isClosed_eq S.continuous T.continuous).closure_subset
-    (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)
-  obtain ⟨a, b, hab, g, hg, hga, hgb, hgp, hlt⟩ :=
-    (Lp.memLp w).exists_martingaleOnCover_eLpNorm_sub_lt hp hp_top hw (ENNReal.ofReal_pos.2 hε)
-  refine ⟨hgp.toLp _, Lp.ext (hST hab hg hga hgb _ hgp.coeFn_toLp), ?_⟩
-  rw [Lp.dist_def, eLpNorm_congr_ae (EventuallyEq.rfl.sub hgp.coeFn_toLp)]
-  exact ENNReal.toReal_lt_of_lt_ofReal hlt
+  refine (isClosed_eq S.continuous T.continuous).closure_subset_iff.2 ?_
+    (mem_closure_setOf_ae_eq_martingaleOnCover hp hp_top hw)
+  rintro u ⟨_, _, hab, _, hg, hga, hgb, hu⟩
+  exact Lp.ext (hST hab hg hga hgb u hu)
 
 /-- **Extension of a martingale transform to `Lᵖ`.** Let the measure be σ-finite on every level
 of a filtration `ℱ` indexed by `ℤ`, let `1 < p < ∞`, and let `z`, `v` be coefficient fields whose
@@ -479,10 +447,11 @@ theorem exists_Lp_extension_martingaleTransform [SigmaFiniteFiltration μ ℱ] [
   -- Factorization: `u` and its relative conditional expectation on `⨆ j, ℱ j` generate the same
   -- family, hence have the same truncations.
   have hfac (u w : Lp E p μ) (hw : IsRelativeCondExp (iSup_le ℱ.le) μ u w) : T u = T w := by
-    obtain ⟨f, c, hf, hc⟩ := exists_isRelativeCondExp_tendsto_atBot (μ := μ) (ℱ := ℱ) hp hp_top u
+    obtain ⟨f, c, hf, hc⟩ :=
+      (Lp.memLp u).exists_isRelativeCondExp_tendsto_atBot (ℱ := ℱ) hp.le hp_top
     rw [LinearMap.mkContinuous_apply, LinearMap.mkContinuous_apply]
-    exact tendsto_nhds_unique (hconv u f hf c hc)
-      (hconv w f (isRelativeCondExp_of_isRelativeCondExp_iSup hw hf) c hc)
+    exact tendsto_nhds_unique (hconv u f hf c hc) (hconv w f (fun j ↦ hw.isRelativeCondExp_of_le
+      (hf j) (le_iSup ℱ j) ((Lp.memLp u).sigmaIntegrable (ℱ.le j) hp.le)) c hc)
   refine ⟨T, hagree, hfac, fun S hS hSfac ↦ ?_, LinearMap.mkContinuous_norm_le _ K.coe_nonneg _,
     fun u f hf c hc ↦ ?_⟩
   · -- Uniqueness: both operators factor through the relative conditional expectation `w` of

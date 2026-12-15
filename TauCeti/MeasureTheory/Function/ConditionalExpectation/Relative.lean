@@ -150,7 +150,8 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
 * `TauCeti.IsRelativeCondExp.setLIntegral_eNorm_le`, `TauCeti.IsRelativeCondExp.integrableOn`:
   inheritance of integrability.
 * `TauCeti.IsRelativeCondExp.ae_eq`: uniqueness.
-* `TauCeti.SigmaIntegrable.exists_isRelativeCondExp`: existence when `μ.trim hm` is σ-finite.
+* `TauCeti.SigmaIntegrable.exists_isRelativeCondExp`: existence when `μ.trim hm` is σ-finite;
+  `MeasureTheory.Lp.exists_isRelativeCondExp_norm_le` gives a contractive witness in `Lᵖ`.
 * `TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`: agreement with Mathlib's conditional
   expectation on sets where `f` is integrable.
 * `TauCeti.IsRelativeCondExp.ofReal_ae_eq_condLExp`: agreement with Mathlib's nonnegative
@@ -855,6 +856,19 @@ theorem SigmaIntegrable.exists_isRelativeCondExp [CompleteSpace E] (hm : m ≤ m
   exact ⟨_, isRelativeCondExp_tsum_indicator_condExp hm (MeasurableSet.disjointed hA)
     (disjoint_disjointed A) (by rw [iUnion_disjointed, hAU])
     fun n ↦ (hfA n).mono_set (disjointed_subset A n)⟩
+
+/-- **Contractive relative conditional expectations in `Lᵖ`.** If the trimmed measure
+`μ.trim hm` is σ-finite and `1 ≤ p ≤ ∞`, every `u ∈ Lᵖ` has a relative conditional expectation
+`w ∈ Lᵖ` with respect to `m`, and `‖w‖ ≤ ‖u‖`. -/
+theorem _root_.MeasureTheory.Lp.exists_isRelativeCondExp_norm_le [CompleteSpace E] (hm : m ≤ m0)
+    [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : Lp E p μ) :
+    ∃ w : Lp E p μ, IsRelativeCondExp hm μ u w ∧ ‖w‖ ≤ ‖u‖ := by
+  have hp : 1 ≤ p := Fact.out
+  obtain ⟨w, hw⟩ := ((Lp.memLp u).sigmaIntegrable hm hp).exists_isRelativeCondExp hm
+  have hwp : MemLp w p μ := hw.memLp hp (Lp.memLp u)
+  refine ⟨hwp.toLp w, hw.congr_right hwp.coeFn_toLp.symm, ?_⟩
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hwp.coeFn_toLp]
+  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top u) (hw.eLpNorm_le hp)
 
 section IndicatorIdentities
 
