@@ -94,6 +94,10 @@ theorem ae_pos_laguerreWeight (α : ℝ) :
     ∀ᵐ x ∂(volume.restrict (Ioi (0 : ℝ))), 0 < x ^ α * exp (-x) :=
   ae_restrict_of_forall_mem measurableSet_Ioi fun _ hx => mul_pos (rpow_pos_of_pos hx α) (exp_pos _)
 
+/-- The Laguerre measure is concentrated on `(0, ∞)`. -/
+theorem ae_mem_Ioi_laguerreMeasure (α : ℝ) : ∀ᵐ x ∂laguerreMeasure α, x ∈ Ioi (0 : ℝ) :=
+  (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_Ioi)
+
 /-- On the nonnegative half-line, the square root of the Laguerre weight is the factor
 `x ^ (α / 2) * exp (-x / 2)` used to pass from Laguerre polynomials to Laguerre functions. -/
 theorem sqrt_laguerreWeight {α x : ℝ} (hx : 0 ≤ x) :
