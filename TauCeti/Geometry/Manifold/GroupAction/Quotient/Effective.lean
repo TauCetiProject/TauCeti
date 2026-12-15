@@ -5,61 +5,75 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Quotient
+public import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
+public import TauCeti.Geometry.Manifold.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.GroupAction.Effective
-import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
+import TauCeti.Geometry.Manifold.PullbackGroupoid
+import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
-# Orbit manifolds of proper actions whose stabilizers are the kernel
+# Orbit manifolds of proper actions with a single stabilizer
 
-The quotient manifold theorem (`ProperSMul.instIsManifoldOrbitRelQuotient`) asks for a free action.
-This file treats the next simplest case: a smooth proper action of a Lie group `G` on a
-boundaryless manifold `M` in which every point has the same stabilizer, necessarily the kernel `K`
-of the action. Equivalently every stabilizer `G_x` is contained in `K`, as the kernel is contained
-in every stabilizer. Such actions arise when a group acts on the points of a fixed orbit type: in
-singular symplectic reduction the normalizer `N(K)` of a compact subgroup `K` acts on the points
-with stabilizer exactly `K`.
+Let a finite-dimensional real Lie group `G` act smoothly and properly on a finite-dimensional
+boundaryless manifold `M`, and suppose that every point of `M` has the same stabilizer. That
+stabilizer is then the kernel `K` of the action
+(`TauCeti.stabilizer_eq_ker_toPermHom_of_forall_stabilizer_eq`), a closed normal subgroup of `G`
+(`TauCeti.isClosed_ker_toPermHom_of_properSMul`). The action is not free unless `K` is trivial,
+but the orbit space `M ⧸ G` is still a smooth manifold, of dimension `dim M - dim G + dim K`, and
+the orbit projection `π : M → M ⧸ G` is a smooth submersion whose vertical tangent space at `x` is
+the orbit tangent space `𝔤 · x`.
 
-The faithful quotient `G ⧸ K` is then a Lie group (`K` is closed), acting smoothly
+The proof passes to the faithful quotient. The quotient Lie group `G ⧸ K`
+(`Subgroup.lieGroup_quotientOfIsClosed`) acts smoothly on `M` by `[g] • x = g • x`
 (`TauCeti.contMDiffSMul_quotientKerToPermHom`), properly
-(`TauCeti.instProperSMulQuotientKerToPermHom`) and freely
-(`TauCeti.isCancelSMul_quotientKerToPermHom_iff`) on `M`, so its orbit space carries the charts of
-the quotient manifold theorem (`ProperSMul.faithfulOrbitRelQuotientChartedSpace`): it is a
-manifold (`ProperSMul.isManifold_faithfulOrbitRelQuotient`), onto which the orbit projection is a
-submersion (`ProperSMul.isSubmersion_quotientMk_faithfulOrbitRelQuotient`) whose differential has
-kernel `𝔤 · x` (`ProperSMul.ker_mfderiv_quotientMk_faithfulOrbitRelQuotient`). It has the same
-orbits as `G` (`TauCeti.effectiveOrbitHomeomorph`), and the orbit space `M ⧸ G` carries those
-charts transported along that homeomorphism (`ProperSMul.effectiveOrbitRelQuotientChartedSpace`),
-which becomes a diffeomorphism (`ProperSMul.effectiveOrbitDiffeomorph`). For these charts:
+(`TauCeti.instProperSMulQuotientKerToPermHom`) and, exactly because every stabilizer of `G` is
+`K`, freely (`TauCeti.isCancelSMul_quotientKerToPermHom_iff`). It has the same orbits as `G`
+(`TauCeti.effectiveOrbitHomeomorph`), so the quotient manifold theorem for `G ⧸ K`
+(`ProperSMul.orbitRelQuotientChartedSpace`) charts `M ⧸ G`
+(`ProperSMul.orbitRelQuotientChartedSpaceOfStabilizerEq`). The orbit tangent spaces of `G` and of
+`G ⧸ K` agree (`TauCeti.orbitTangent_fundamental_quotientKerToPermHom`): the fundamental vector
+field of `ξ ∈ Lie(G)` is that of its image in `Lie(G ⧸ K)`, and the projection of Lie algebras is
+onto.
 
-* `M ⧸ G` is a smooth manifold of dimension `dim M - (dim G - dim K)`
-  (`ProperSMul.isManifold_effectiveOrbitRelQuotient`);
-* the orbit projection `M → M ⧸ G` is a smooth submersion
-  (`ProperSMul.isSubmersion_quotientMk_effectiveOrbitRelQuotient`);
-* the kernel of its differential at `x` is the orbit tangent space `𝔤 · x` of `G`
-  (`ProperSMul.ker_mfderiv_quotientMk_effectiveOrbitRelQuotient`), since `G` and `G ⧸ K` have the
-  same orbit tangent spaces (`MonoidHom.orbitTangent_fundamental_eq_of_surjective`).
+This is the situation of the orbit-type pieces of a proper action. In the theory of singular
+symplectic reduction of Lerman–Sjamaar and Bates–Lerman, the points of a moment level with
+stabilizer exactly `K` form a manifold on which the normalizer `N(K)` acts with every stabilizer
+equal to `K`, and the stratum of type `K` of the singular reduced space is the orbit space of that
+action. The orbit projection supplied here is the submersion with vertical directions the orbit
+directions that the descent of the restricted symplectic form to the stratum takes as input.
+
+## Main definitions
+
+* `ProperSMul.orbitRelQuotientChartedSpaceOfStabilizerEq`: the charts of `M ⧸ G`, modelled on
+  `ℝ^(dim M - dim (G ⧸ K))`.
+
+## Main results
+
+* `ProperSMul.isManifold_orbitRelQuotientOfStabilizerEq`: the orbit space is a smooth manifold.
+* `ProperSMul.isSubmersion_orbitRelQuotientMkOfStabilizerEq`: the orbit projection is a smooth
+  submersion.
+* `ProperSMul.ker_mfderiv_orbitRelQuotientMkOfStabilizerEq`: its vertical tangent vectors at `x`
+  are the orbit directions `𝔤 · x`.
+* `ProperSMul.finrank_quotientModelSpace_add_finrank_eq_add_of_stabilizer_eq`: for nonempty `M`,
+  `dim (M ⧸ G) + dim G = dim M + dim K`.
 
 ## References
 
-* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer GTM 218 (2013), Theorem 21.10
-  (the quotient manifold theorem) and Theorem 21.26 (quotients of Lie groups by closed normal
-  subgroups).
-* J.-P. Ortega, T. S. Ratiu, *Momentum Maps and Hamiltonian Reduction*, Progress in Mathematics
-  222, Birkhäuser, 2004, Proposition 2.4.7 (the normalizer `N(K) / K` acts freely on the points of
-  isotropy type `K`).
+* L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J. Math.
+  181 (1997), 201–229, Section 2.
+* J. J. Duistermaat and J. A. C. Kolk, *Lie Groups*, Springer, 2000, Chapter 2 (orbit types of
+  proper actions and the manifolds of orbits of a single type).
+* E. Lerman and R. Sjamaar, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
+  (1991), 375–422, Section 2.
 -/
 
 public section
 
 noncomputable section
 
-open Function Manifold MulAction TauCeti
+open Function Manifold Module TauCeti _root_.MulAction
 open scoped ContDiff Manifold
-
-/-! ### The orbit manifold -/
 
 namespace ProperSMul
 
@@ -71,200 +85,137 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
-  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M]
+  [ContMDiffSMul I I' ∞ G M]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-variable (I) in
+/-! ### The faithful quotient group -/
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ E'] [I'.Boundaryless]
+  [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M] in
+variable (I G M) in
 include I in
-/-- The kernel of a proper action of a Lie group is closed, since `M` is Hausdorff. -/
-private theorem isClosed_ker_toPermHom' : IsClosed ((toPermHom G M).ker : Set G) := by
+/-- The kernel of a proper action of a Lie group is closed
+(`TauCeti.isClosed_ker_toPermHom_of_properSMul`), since a Lie group is Hausdorff. -/
+private theorem isClosed_ker_toPermHom_of_lieGroup [ProperSMul G M] :
+    IsClosed ((toPermHom G M).ker : Set G) :=
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  exact isClosed_ker_toPermHom G M fun x ↦ continuous_id.smul continuous_const
+  isClosed_ker_toPermHom_of_properSMul G M
 
-variable (I G I' M) in
-/-- **The charts of the orbit manifold of the faithful quotient.** If every stabilizer of the proper
-smooth action of `G` on `M` is contained in its kernel `K`, the Lie group `G ⧸ K` acts smoothly,
-properly and freely on `M`, so its orbit space carries the slice charts
-`ProperSMul.orbitRelQuotientChartedSpace` of the quotient manifold theorem. -/
+variable [ProperSMul G M]
+
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] in
+/-- The hypotheses of the quotient manifold theorem for the faithful quotient `G ⧸ K` acting on
+`M`, when every stabilizer is the kernel `K`. -/
+private theorem quotient_hypotheses (hst : ∀ x : M, stabilizer G x = (toPermHom G M).ker) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
+    LieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker) ∞
+        (G ⧸ (toPermHom G M).ker) ∧
+      ContMDiffSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker) I' ∞
+        (G ⧸ (toPermHom G M).ker) M ∧
+      ProperSMul (G ⧸ (toPermHom G M).ker) M ∧ IsCancelSMul (G ⧸ (toPermHom G M).ker) M :=
+  letI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  ⟨Subgroup.lieGroup_quotientOfIsClosed (I := I) _,
+    contMDiffSMul_quotientKerToPermHom (I := I) (I' := I') _, inferInstance,
+    isCancelSMul_quotientKerToPermHom_iff.2 hst⟩
+
+/-! ### The orbit manifold -/
+
+variable (I I' M) in
+/-- **The charts of the orbit space of an action with a single stabilizer.** If every point of `M`
+has stabilizer the kernel `K` of the action, the faithful quotient `G ⧸ K` acts freely, properly
+and smoothly with the same orbits as `G`. These are the charts of the quotient manifold theorem
+for that action (`ProperSMul.orbitRelQuotientChartedSpace`), carried to `M ⧸ G` along the
+identification of the two orbit spaces (`TauCeti.effectiveOrbitHomeomorph`). They are modelled on
+`ℝ^(dim M - dim (G ⧸ K))`. -/
 @[instance_reducible]
-def faithfulOrbitRelQuotientChartedSpace
-    (hstab : ∀ x : M, stabilizer G x ≤ (toPermHom G M).ker) :
-    ChartedSpace (QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E')
-      (orbitRel.Quotient (G ⧸ (toPermHom G M).ker) M) :=
-  have hK := isClosed_ker_toPermHom' I (G := G) (M := M)
-  letI := Subgroup.quotientChartedSpaceOfIsClosed I hK
-  haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
-  haveI := contMDiffSMul_quotientKerToPermHom (I := I) (I' := I') hK
-  haveI := (isCancelSMul_quotientKerToPermHom_iff G M).2 hstab
-  orbitRelQuotientChartedSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
-    (G ⧸ (toPermHom G M).ker) I' M
-
-/-- The quotient manifold theorem for the faithful quotient `G ⧸ K`: its orbit space is a manifold,
-onto which the orbit projection is a submersion whose kernel at `x` is the orbit tangent space
-`𝔤 · x` of `G`. -/
-private theorem faithfulOrbitRelQuotient_spec
-    (hstab : ∀ x : M, stabilizer G x ≤ (toPermHom G M).ker) :
-    letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-    IsManifold 𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') ∞
-        (orbitRel.Quotient (G ⧸ (toPermHom G M).ker) M) ∧
-      IsSubmersion I'
-        𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') ∞
-        (Quotient.mk (orbitRel (G ⧸ (toPermHom G M).ker) M)) ∧
-      ∀ x : M, (mfderiv I'
-        𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E')
-        (Quotient.mk (orbitRel (G ⧸ (toPermHom G M).ker) M)) x).ker =
-          (InfinitesimalAction.fundamental I G I' M).orbitTangent x := by
-  have hK := isClosed_ker_toPermHom' I (G := G) (M := M)
-  let := Subgroup.quotientChartedSpaceOfIsClosed I hK
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
-  have := contMDiffSMul_quotientKerToPermHom (I := I) (I' := I') hK
-  have := (isCancelSMul_quotientKerToPermHom_iff G M).2 hstab
-  let := orbitRelQuotientChartedSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
-    (G ⧸ (toPermHom G M).ker) I' M
-  refine ⟨instIsManifoldOrbitRelQuotient, isSubmersion_quotientMk, fun x ↦ ?_⟩
-  rw [ker_mfderiv_quotientMk]
-  -- `G` acts through the projection `G → G ⧸ K`, whose differential at `1` is onto.
-  exact ((QuotientGroup.mk' (toPermHom G M).ker).orbitTangent_fundamental_eq_of_surjective
-    ((Subgroup.isSubmersion_quotientMk (I := I) hK).contMDiff.mdifferentiableAt (by simp))
-    (fun g y ↦ (quotientKerToPermHom_mk_smul G M g y).symm)
-    (Subgroup.surjective_groupLieAlgebraMap_mk' hK) x).symm
-
-/-- **The orbit space of the faithful quotient is a smooth manifold**, for the charts
-`ProperSMul.faithfulOrbitRelQuotientChartedSpace`. -/
-theorem isManifold_faithfulOrbitRelQuotient
-    (hstab : ∀ x : M, stabilizer G x ≤ (toPermHom G M).ker) :
-    letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-    IsManifold 𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') ∞
-      (orbitRel.Quotient (G ⧸ (toPermHom G M).ker) M) :=
-  (faithfulOrbitRelQuotient_spec hstab).1
-
-/-- **The orbit projection of the faithful quotient is a smooth submersion** onto the orbit manifold
-`ProperSMul.faithfulOrbitRelQuotientChartedSpace`. -/
-theorem isSubmersion_quotientMk_faithfulOrbitRelQuotient
-    (hstab : ∀ x : M, stabilizer G x ≤ (toPermHom G M).ker) :
-    letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-    IsSubmersion I'
-      𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') ∞
-      (Quotient.mk (orbitRel (G ⧸ (toPermHom G M).ker) M)) :=
-  (faithfulOrbitRelQuotient_spec hstab).2.1
-
-/-- The kernel of the differential at `x` of the projection onto the orbit manifold
-`ProperSMul.faithfulOrbitRelQuotientChartedSpace` of the faithful quotient is the orbit tangent
-space `𝔤 · x` of `G`. -/
-theorem ker_mfderiv_quotientMk_faithfulOrbitRelQuotient
-    (hstab : ∀ x : M, stabilizer G x ≤ (toPermHom G M).ker) (x : M) :
-    letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-    (mfderiv I' 𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E')
-      (Quotient.mk (orbitRel (G ⧸ (toPermHom G M).ker) M)) x).ker =
-      (InfinitesimalAction.fundamental I G I' M).orbitTangent x :=
-  (faithfulOrbitRelQuotient_spec hstab).2.2 x
-
-variable (I G I' M) in
-/-- **The charts of the orbit manifold of an action whose stabilizers are the kernel.** If every
-stabilizer of the proper smooth action of `G` on `M` is contained in its kernel `K`, the faithful
-quotient `G ⧸ K` acts freely and properly with the same orbits, and the slice charts
-`ProperSMul.faithfulOrbitRelQuotientChartedSpace` for `G ⧸ K` are carried to `M ⧸ G` along
-`TauCeti.effectiveOrbitHomeomorph`. -/
-@[instance_reducible]
-def effectiveOrbitRelQuotientChartedSpace
-    (hstab : ∀ x : M, stabilizer G x ≤ (toPermHom G M).ker) :
+def orbitRelQuotientChartedSpaceOfStabilizerEq
+    (hst : ∀ x : M, stabilizer G x = (toPermHom G M).ker) :
     ChartedSpace (QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E')
       (orbitRel.Quotient G M) :=
-  letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
+  letI := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
+  haveI := (quotient_hypotheses (I := I) (I' := I') hst).1
+  haveI := (quotient_hypotheses (I := I) (I' := I') hst).2.1
+  haveI := (quotient_hypotheses (I := I) (I' := I') hst).2.2.1
+  haveI := (quotient_hypotheses (I := I) (I' := I') hst).2.2.2
+  letI := orbitRelQuotientChartedSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
+    (G ⧸ (toPermHom G M).ker) I' M
   (effectiveOrbitHomeomorph G M).pullbackChartedSpace
 
-variable (hstab : ∀ x : M, stabilizer G x ≤ (toPermHom G M).ker)
+variable (hst : ∀ x : M, stabilizer G x = (toPermHom G M).ker)
 
-variable (I G I' M) in
-/-- **The orbit manifolds of `G` and of its faithful quotient are diffeomorphic**, for the charts
-`ProperSMul.effectiveOrbitRelQuotientChartedSpace` and
-`ProperSMul.faithfulOrbitRelQuotientChartedSpace`: the identification
-`TauCeti.effectiveOrbitHomeomorph` of the two orbit spaces is a diffeomorphism. -/
-def effectiveOrbitDiffeomorph :
-    letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-    letI := effectiveOrbitRelQuotientChartedSpace I G I' M hstab
-    orbitRel.Quotient G M ≃ₘ⟮𝓘(ℝ, QuotientModelSpace
-        (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E'),
-      𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E')⟯
-      orbitRel.Quotient (G ⧸ (toPermHom G M).ker) M :=
-  letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-  (effectiveOrbitHomeomorph G M).pullbackDiffeomorph _ _
-
-/-- The diffeomorphism `ProperSMul.effectiveOrbitDiffeomorph` sends the orbit of `x` under `G` to
-its orbit under the faithful quotient. -/
-@[simp]
-theorem effectiveOrbitDiffeomorph_mk (x : M) :
-    letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-    letI := effectiveOrbitRelQuotientChartedSpace I G I' M hstab
-    effectiveOrbitDiffeomorph I G I' M hstab (Quotient.mk _ x) = Quotient.mk _ x := by
-  let := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-  rw [effectiveOrbitDiffeomorph, Homeomorph.coe_pullbackDiffeomorph, effectiveOrbitHomeomorph_mk]
-
-/-- The inverse of `ProperSMul.effectiveOrbitDiffeomorph` sends the orbit of `x` under the faithful
-quotient to its orbit under `G`. -/
-@[simp]
-theorem effectiveOrbitDiffeomorph_symm_mk (x : M) :
-    letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-    letI := effectiveOrbitRelQuotientChartedSpace I G I' M hstab
-    (effectiveOrbitDiffeomorph I G I' M hstab).symm (Quotient.mk _ x) = Quotient.mk _ x := by
-  let := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-  rw [effectiveOrbitDiffeomorph, Homeomorph.coe_pullbackDiffeomorph_symm,
-    effectiveOrbitHomeomorph_symm_mk]
-
-/-- The orbit projection of `G` is that of its faithful quotient followed by the inverse of
-`ProperSMul.effectiveOrbitDiffeomorph`. -/
-private theorem quotientMk_eq_effectiveOrbitDiffeomorph_symm_comp :
-    letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-    letI := effectiveOrbitRelQuotientChartedSpace I G I' M hstab
-    Quotient.mk (orbitRel G M) = (effectiveOrbitDiffeomorph I G I' M hstab).symm ∘
-      Quotient.mk (orbitRel (G ⧸ (toPermHom G M).ker) M) :=
-  funext fun x ↦ (effectiveOrbitDiffeomorph_symm_mk (I := I) (I' := I') hstab x).symm
-
-/-- **The orbit space of an action whose stabilizers are the kernel is a smooth manifold**, for the
-charts `ProperSMul.effectiveOrbitRelQuotientChartedSpace`. -/
-theorem isManifold_effectiveOrbitRelQuotient :
-    letI := effectiveOrbitRelQuotientChartedSpace I G I' M hstab
+/-- **The orbit space of an action with a single stabilizer is a smooth manifold**, for the charts
+`ProperSMul.orbitRelQuotientChartedSpaceOfStabilizerEq`. -/
+theorem isManifold_orbitRelQuotientOfStabilizerEq :
+    letI := orbitRelQuotientChartedSpaceOfStabilizerEq I I' M hst
     IsManifold 𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') ∞
-      (orbitRel.Quotient G M) :=
-  letI := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-  haveI := isManifold_faithfulOrbitRelQuotient (I := I) (I' := I') hstab
-  (effectiveOrbitHomeomorph G M).pullback_isManifold _ _
+      (orbitRel.Quotient G M) := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
+  obtain ⟨_, _, _, _⟩ := quotient_hypotheses (I := I) (I' := I') hst
+  let _ := orbitRelQuotientChartedSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
+    (G ⧸ (toPermHom G M).ker) I' M
+  exact (effectiveOrbitHomeomorph G M).pullback_isManifold _ _
 
-/-- **The orbit projection is a smooth submersion** onto the orbit manifold
-`ProperSMul.effectiveOrbitRelQuotientChartedSpace` of an action whose stabilizers are the kernel:
-it is the orbit projection of the faithful quotient followed by a diffeomorphism. -/
-theorem isSubmersion_quotientMk_effectiveOrbitRelQuotient :
-    letI := effectiveOrbitRelQuotientChartedSpace I G I' M hstab
+/-- **The orbit projection of an action with a single stabilizer is a smooth submersion**, for
+the charts `ProperSMul.orbitRelQuotientChartedSpaceOfStabilizerEq`: it is the orbit projection of
+the free action of `G ⧸ K` followed by a diffeomorphism. -/
+theorem isSubmersion_orbitRelQuotientMkOfStabilizerEq :
+    letI := orbitRelQuotientChartedSpaceOfStabilizerEq I I' M hst
     IsSubmersion I'
       𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') ∞
       (Quotient.mk (orbitRel G M)) := by
-  let := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-  let := effectiveOrbitRelQuotientChartedSpace I G I' M hstab
-  have := isManifold_faithfulOrbitRelQuotient (I := I) (I' := I') hstab
-  have hsub := isSubmersion_quotientMk_faithfulOrbitRelQuotient (I := I) (I' := I') hstab
-  have := isManifold_effectiveOrbitRelQuotient (I := I) (I' := I') hstab
-  rw [quotientMk_eq_effectiveOrbitDiffeomorph_symm_comp (I := I) (I' := I') hstab]
-  exact (effectiveOrbitDiffeomorph I G I' M hstab).symm.isLocalDiffeomorph.comp_isSubmersion hsub
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
+  obtain ⟨_, _, _, _⟩ := quotient_hypotheses (I := I) (I' := I') hst
+  let _ := orbitRelQuotientChartedSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
+    (G ⧸ (toPermHom G M).ker) I' M
+  let _ := orbitRelQuotientChartedSpaceOfStabilizerEq I I' M hst
+  have := isManifold_orbitRelQuotientOfStabilizerEq (I := I) (I' := I') hst
+  -- The orbit projection of `G` is that of `G ⧸ K` followed by the identification of orbit spaces.
+  have h : Quotient.mk (orbitRel G M) =
+      ((effectiveOrbitHomeomorph G M).pullbackDiffeomorph
+          𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') ∞).symm ∘
+        Quotient.mk (orbitRel (G ⧸ (toPermHom G M).ker) M) := by
+    funext y
+    simp
+  rw [h]
+  exact (isSubmersion_quotientMk (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker))
+    (G := G ⧸ (toPermHom G M).ker) (I' := I') (M := M)).diffeomorph_comp _ ENat.LEInfty.out
 
-/-- **The vertical tangent space of the orbit projection is the orbit tangent space.** For an
-action whose stabilizers are the kernel, the kernel of the differential at `x` of the projection
-onto the orbit manifold `ProperSMul.effectiveOrbitRelQuotientChartedSpace` is `𝔤 · x`. -/
-theorem ker_mfderiv_quotientMk_effectiveOrbitRelQuotient (x : M) :
-    letI := effectiveOrbitRelQuotientChartedSpace I G I' M hstab
+/-- **The vertical tangent vectors of the orbit projection are the orbit directions.** For an
+action with a single stabilizer, the kernel of the differential at `x` of the projection
+`M → M ⧸ G` is the orbit tangent space `𝔤 · x`. -/
+theorem ker_mfderiv_orbitRelQuotientMkOfStabilizerEq (x : M) :
+    letI := orbitRelQuotientChartedSpaceOfStabilizerEq I I' M hst
     (mfderiv I' 𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E')
-      (Quotient.mk (orbitRel G M)) x).ker =
+        (Quotient.mk (orbitRel G M)) x).ker =
       (InfinitesimalAction.fundamental I G I' M).orbitTangent x := by
-  let := faithfulOrbitRelQuotientChartedSpace I G I' M hstab
-  let := effectiveOrbitRelQuotientChartedSpace I G I' M hstab
-  have := isManifold_faithfulOrbitRelQuotient (I := I) (I' := I') hstab
-  have hsub := isSubmersion_quotientMk_faithfulOrbitRelQuotient (I := I) (I' := I') hstab
-  have hker := ker_mfderiv_quotientMk_faithfulOrbitRelQuotient (I := I) (I' := I') hstab x
-  have := isManifold_effectiveOrbitRelQuotient (I := I) (I' := I') hstab
-  rw [quotientMk_eq_effectiveOrbitDiffeomorph_symm_comp (I := I) (I' := I') hstab,
-    ((effectiveOrbitDiffeomorph I G I' M hstab).symm.isLocalDiffeomorph _).ker_mfderiv_comp
-      (by simp) (hsub.contMDiff.mdifferentiableAt (by simp)), hker]
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
+  obtain ⟨_, _, _, _⟩ := quotient_hypotheses (I := I) (I' := I') hst
+  let _ := orbitRelQuotientChartedSpaceOfStabilizerEq I I' M hst
+  rw [← orbitTangent_fundamental_quotientKerToPermHom (I := I) (I' := I')
+    (isClosed_ker_toPermHom_of_lieGroup I G M) x]
+  exact ker_mfderiv_eq_orbitTangent_of_isSubmersion
+    𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
+    (isSubmersion_orbitRelQuotientMkOfStabilizerEq (I := I) (I' := I') hst)
+    (fun _ _ ↦ quotientMk_eq_quotientMk_iff_exists_quotientKerToPermHom_smul_eq) x
+
+variable (I') in
+include I' hst in
+/-- **Dimension of the orbit manifold.** For an action with a single stabilizer on a nonempty
+manifold, `dim (M ⧸ G) + dim G = dim M + dim K` for the kernel `K` of the action. -/
+theorem finrank_quotientModelSpace_add_finrank_eq_add_of_stabilizer_eq [Nonempty M] :
+    finrank ℝ (QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') +
+        finrank ℝ E =
+      letI : T2Space G := I.t2Space_of_lieGroup ∞
+      finrank ℝ E' +
+        finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) (toPermHom G M).ker).toSubmodule := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
+  obtain ⟨_, _, _, _⟩ := quotient_hypotheses (I := I) (I' := I') hst
+  let _ := orbitRelQuotientChartedSpaceOfStabilizerEq I I' M hst
+  have h := finrank_eq_add_of_isSubmersion
+    (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker))
+    (isSubmersion_orbitRelQuotientMkOfStabilizerEq (I := I) (I' := I') hst)
+    (fun _ _ ↦ quotientMk_eq_quotientMk_iff_exists_quotientKerToPermHom_smul_eq)
+  have hK := Subgroup.finrank_quotientModelSpace_add_finrank_lieSubalgebraOfSubgroup I
+    (K := (toPermHom G M).ker) (isClosed_ker_toPermHom_of_lieGroup I G M)
+  omega
 
 end ProperSMul

@@ -561,8 +561,6 @@ theorem DolbeaultComplex.Hom.map_deligneMul {𝒜 : ℤ × ℤ → Submodule ℂ
     f (X.deligneMul p q n m x y) = Y.deligneMul p q n m (f x) (f y) := by
   rw [DolbeaultAlgebra.deligneMul_apply, DolbeaultAlgebra.deligneMul_apply,
     f.map_coneToDeligneMap, ← f.map_deligneToConeMap, ← f.map_deligneToConeMap]
-  have hs : ∀ (c : ℝ) z, f (c • z) = c • f z := fun c z ↦ by
-    rw [← f.coe_toLinearMap, LinearMap.map_smul_of_tower]
-  simp only [deligneConeMul_apply, hs, hf, map_add, map_zsmul_unit]
+  simp only [deligneConeMul_apply, LinearMapClass.map_smul_of_tower f, hf, map_add]
 
 end TauCeti.Hodge
