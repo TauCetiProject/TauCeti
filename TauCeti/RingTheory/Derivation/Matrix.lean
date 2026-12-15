@@ -41,11 +41,13 @@ stabilizer subgroup `Derivation.matrixGaugeStabilizer`, characterized by the lin
 equation `g.map D = g * M - N * g` (`Derivation.matrixGauge_eq_iff`) and compatible with base change
 along ring homomorphisms intertwining two derivations (`Derivation.map_matrixGauge`).
 
-The powers of the operator `D + Γ` on `ι → A`, for a connection matrix `Γ`, act on the standard
-basis through the matrices `Γ_k` with `Γ_0 = 1` and `Γ_{k + 1} = D(Γ_k) + Γ Γ_k`
-(`Derivation.connectionMatrixIterate`). The recursion multiplies by `Γ` on the left. For a single
-off-diagonal entry `a`, `Γ_{k + 1}` is the single entry `D^[k] a`
-(`Derivation.connectionMatrixIterate_single_succ`).
+The matrices `Derivation.iteratedConnectionMatrix`, defined by `Γ_0 = 1` and
+`Γ_{k + 1} = Γ_k.map D + Γ * Γ_k`, record the powers of the connection operator `D + Γ` on the
+standard basis vectors: the `j`-th column of `Γ_k` is the image of the `j`-th standard basis vector
+under `(D + Γ) ^ k` (`Derivation.iterate_apply_single_one_eq_col`). In general `Γ_k` is not the
+matrix of `(D + Γ) ^ k`, since `D + Γ` need not be `A`-linear. For a single off-diagonal entry
+`a`, `Γ_{k + 1}` is the single entry `D^[k] a`
+(`Derivation.iteratedConnectionMatrix_single_succ`).
 
 Finally, let `S` be an `A`-algebra with a basis `b`, and let `D'` be a derivation of `S` extending
 `D`, in the sense that `D' (algebraMap A S a) = algebraMap A S (D a)`. Then `D'` acts on
@@ -64,8 +66,8 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
 * `Derivation.matrixGauge`: the left gauge action `g * M * g⁻¹ - g.map D * g⁻¹` of `GL n A` on
   connection matrices `Matrix n n A`.
 * `Derivation.matrixGaugeStabilizer`: the stabilizer subgroup of `M` under `Derivation.matrixGauge`.
-* `Derivation.connectionMatrixIterate`: the matrices `Γ_k` of the iterates of `D + Γ` on the
-  standard basis, with `Γ_0 = 1` and `Γ_{k + 1} = D(Γ_k) + Γ Γ_k`.
+* `Derivation.iteratedConnectionMatrix`: the matrix whose columns are the images of the standard
+  basis vectors under the `k`-th power of `D + Γ`.
 
 ## Main results
 
@@ -81,10 +83,11 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
 * `Derivation.matrixGauge_one`, `Derivation.matrixGauge_mul`, `Derivation.matrixGauge_inv`,
   `Derivation.matrixGauge_eq_iff`, `Derivation.map_matrixGauge`: group action, frame dictionary,
   Sylvester differential equation characterization, and functoriality of `Derivation.matrixGauge`.
+* `Derivation.iterate_apply_single_one_eq_col`: the columns of `Derivation.iteratedConnectionMatrix`
+  are the iterates of `D + Γ` on the standard basis vectors.
 * `Derivation.basis_repr_apply`: the coordinates of `D' x` in a basis, for a derivation `D'`
   extending `D`.
 * `Derivation.map_leftMulMatrix`: the entrywise derivative of the matrix of multiplication.
-* `Derivation.connectionMatrixIterate_succ`: the recursion `Γ_{k + 1} = D(Γ_k) + Γ Γ_k`.
 -/
 
 public section
@@ -157,51 +160,69 @@ theorem matrixRightLogDeriv_scalar (u : Aˣ) :
 
 end RightLogDeriv
 
-section ConnectionMatrixIterate
+section IteratedConnectionMatrix
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] (Γ : Matrix ι ι A)
+open scoped Matrix
 
-/-- The matrices `Γ_k` of the iterates of the operator `D + Γ` on `ι → A` on the standard basis:
-`Γ_0 = 1` and `Γ_{k + 1} = D(Γ_k) + Γ * Γ_k`, where `D(Γ_k)` is `D` applied entrywise. The
-`j`-th column of `Γ_k` is `(D + Γ)^k` applied to the `j`-th standard basis vector. -/
-def connectionMatrixIterate (k : ℕ) : Matrix ι ι A :=
-  (fun N : Matrix ι ι A ↦ N.map D + Γ * N)^[k] 1
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The matrix `Γ_k` whose `j`-th column is the image of the `j`-th standard basis vector under
+the `k`-th power of the connection operator `D + Γ` on column vectors
+(`Derivation.iterate_apply_single_one_eq_col`), defined by `Γ_0 = 1` and
+`Γ_{k + 1} = Γ_k.map D + Γ * Γ_k`. In general `Γ_k` is not the matrix of `(D + Γ) ^ k`, since
+`D + Γ` need not be `A`-linear. -/
+def iteratedConnectionMatrix (D : Derivation R A A) (Γ : Matrix n n A) : ℕ → Matrix n n A
+  | 0 => 1
+  | k + 1 => (D.iteratedConnectionMatrix Γ k).map D + Γ * D.iteratedConnectionMatrix Γ k
 
 @[simp]
-theorem connectionMatrixIterate_zero : D.connectionMatrixIterate Γ 0 = 1 :=
+theorem iteratedConnectionMatrix_zero (Γ : Matrix n n A) : D.iteratedConnectionMatrix Γ 0 = 1 :=
   (rfl)
 
-theorem connectionMatrixIterate_succ (k : ℕ) :
-    D.connectionMatrixIterate Γ (k + 1) =
-      (D.connectionMatrixIterate Γ k).map D + Γ * D.connectionMatrixIterate Γ k :=
-  Function.iterate_succ_apply' _ k 1
+theorem iteratedConnectionMatrix_succ (Γ : Matrix n n A) (k : ℕ) :
+    D.iteratedConnectionMatrix Γ (k + 1) =
+      (D.iteratedConnectionMatrix Γ k).map D + Γ * D.iteratedConnectionMatrix Γ k :=
+  (rfl)
 
 @[simp]
-theorem connectionMatrixIterate_one : D.connectionMatrixIterate Γ 1 = Γ := by
-  ext i j
-  by_cases hij : i = j <;>
-    simp [connectionMatrixIterate_succ, hij]
+theorem iteratedConnectionMatrix_one (Γ : Matrix n n A) : D.iteratedConnectionMatrix Γ 1 = Γ := by
+  simp [iteratedConnectionMatrix_succ]
 
 /-- Without connection matrix, the iterates of `D` kill the standard basis vectors. -/
 @[simp]
-theorem connectionMatrixIterate_zero_succ (k : ℕ) :
-    D.connectionMatrixIterate (0 : Matrix ι ι A) (k + 1) = 0 := by
+theorem iteratedConnectionMatrix_zero_succ (k : ℕ) :
+    D.iteratedConnectionMatrix (0 : Matrix n n A) (k + 1) = 0 := by
   induction k with
   | zero => simp
-  | succ k ih => rw [connectionMatrixIterate_succ, ih]; simp
+  | succ k ih => rw [iteratedConnectionMatrix_succ, ih]; simp
 
 /-- For a connection matrix with a single off-diagonal entry `a` at `(i, j)`, the iterate
 `Γ_{k + 1}` has the single entry `D^[k] a` there. For instance, for `D = d/dx` on `𝔽_p[x]` and
 `a = x ^ (p - 1)`, Wilson's theorem `(p - 1)! = -1` gives `Γ_p = Matrix.single i j (-1)`. -/
-theorem connectionMatrixIterate_single_succ {i j : ι} (hij : i ≠ j) (a : A) (k : ℕ) :
-    D.connectionMatrixIterate (Matrix.single i j a) (k + 1) = Matrix.single i j (D^[k] a) := by
+theorem iteratedConnectionMatrix_single_succ {i j : n} (hij : i ≠ j) (a : A) (k : ℕ) :
+    D.iteratedConnectionMatrix (Matrix.single i j a) (k + 1) = Matrix.single i j (D^[k] a) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [connectionMatrixIterate_succ, ih, Matrix.map_single,
+    rw [iteratedConnectionMatrix_succ, ih, Matrix.map_single,
       Matrix.single_mul_single_of_ne (h := hij.symm), add_zero, Function.iterate_succ_apply']
 
-end ConnectionMatrixIterate
+/-- If `f` acts on column vectors as the connection operator `D + Γ`, then the `k`-th iterate of
+`f` sends the `j`-th standard basis vector to the `j`-th column of
+`D.iteratedConnectionMatrix Γ k`. -/
+theorem iterate_apply_single_one_eq_col {Γ : Matrix n n A} {f : (n → A) → n → A}
+    (hf : ∀ v, f v = (fun i ↦ D (v i)) + Γ *ᵥ v) (k : ℕ) (j : n) :
+    f^[k] (Pi.single j 1) = (D.iteratedConnectionMatrix Γ k).col j := by
+  induction k with
+  | zero =>
+    ext i
+    simp [Pi.single_apply, Matrix.one_apply, eq_comm]
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, hf, iteratedConnectionMatrix_succ]
+    ext i
+    simp [Matrix.mulVec, Matrix.mul_apply, dotProduct]
+
+end IteratedConnectionMatrix
 
 end CommSemiring
 

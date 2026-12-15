@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import TauCeti.Probability.LargeDeviations.Basic
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -38,6 +39,8 @@ the positive part of the kernel. The facts proved for every potential, such as t
 being `-∞`, concern this clipped quantity; they describe the signed energy only for a kernel
 bounded below by a real constant, for instance under a real floor on the confinement term.
 A kernel bounded below together with an integrable `exp (-(β / 2) V)` forces `β > 0`.
+For the quadratic potential `x ^ 2 / 2` of the Gaussian beta gas the confinement term tends to
+infinity, the kernel is bounded below, and `exp (-(β / 2) V)` is integrable for every `β > 0`.
 
 The confinement estimate comes from bounding the distance between two points by
 `(1 + |x|) (1 + |y|)`. When `V x / 2 - log (1 + |x|)` tends to infinity outside compact sets,
@@ -51,6 +54,11 @@ continuous approximations for continuous potentials. On an empirical measure the
 contribution is explicit, which gives a lower limit bound for the off-diagonal energies of finite
 particle configurations. The off-diagonal energy of `N` particles also dominates
 `2 (N - 1) / N²` times their confinement sum.
+
+Every probability measure is a weak limit of measures carried by bounded intervals with converging
+energies (`TauCeti.Probability.exists_ae_mem_Icc_tendsto_logarithmicEnergy`): its conditionings on
+`[-k, k]`. The shifted energy integral of such a conditioning is `μ([-k, k])⁻²` times that of `μ`
+over `[-k, k]²`, which increases to the full integral.
 
 ## References
 
@@ -222,6 +230,25 @@ theorem pos_of_integrable_of_le_logarithmicEnergyKernel {V : ℝ → ℝ} {β a 
   exact (integrable_const_iff_isFiniteMeasure one_ne_zero).mp hint |>.measure_univ_lt_top.ne
     Real.volume_univ
 
+/-- A confinement term tending to infinity forces `V → ∞`, so an integrable `exp (-(β / 2) V)`
+forces `β > 0`: for `β ≤ 0` the integrand is at least `1` off a compact set, whose complement has
+infinite Lebesgue measure. -/
+theorem pos_of_integrable_of_tendsto_logarithmicConfinement {V : ℝ → ℝ} {β : ℝ}
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
+    (hint : Integrable fun y ↦ Real.exp (-(β / 2) * V y)) : 0 < β := by
+  by_contra! hβ
+  obtain ⟨K, hK, hKV⟩ := mem_cocompact.1 (hconf.eventually_ge_atTop 0)
+  have hsub : Kᶜ ⊆ {y | 1 ≤ ‖Real.exp (-(β / 2) * V y)‖} := fun y hy ↦ by
+    have hVy : 0 ≤ logarithmicConfinement V y := hKV hy
+    have hlog := Real.log_nonneg (le_add_of_nonneg_right (abs_nonneg y))
+    rw [logarithmicConfinement_def] at hVy
+    rw [mem_ofPred_eq, Real.norm_of_nonneg (Real.exp_nonneg _)]
+    exact Real.one_le_exp (mul_nonneg (by linarith) (by linarith))
+  have h := measure_univ_le_add_compl (μ := (volume : Measure ℝ)) K
+  rw [Real.volume_univ, top_le_iff, ENNReal.add_eq_top] at h
+  exact (hint.measure_norm_ge_lt_top one_pos).ne
+    (measure_mono_top hsub (h.resolve_left hK.measure_lt_top.ne))
+
 /-- An eventual lower bound strictly above two on the ratio of the external potential to
 `log |x|` gives confinement. -/
 theorem tendsto_logarithmicConfinement_of_eventually_le_div_log {V : ℝ → ℝ} {c : ℝ}
@@ -265,6 +292,38 @@ theorem bddBelow_range_logarithmicConfinement {V : ℝ → ℝ} (hV : LowerSemic
   by_cases hy : y ∈ K
   · exact hx (mem_insert_of_mem 0 hy)
   · exact (hx (mem_insert 0 K)).trans (hle hy)
+
+/-- A lower semicontinuous potential whose confinement term tends to infinity has its energy
+kernel bounded below. -/
+theorem exists_le_logarithmicEnergyKernel {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) :
+    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z := by
+  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
+  exact ⟨_, coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)⟩
+
+/-- The quadratic potential `x ^ 2 / 2` of the Gaussian beta gas is lower semicontinuous. -/
+theorem lowerSemicontinuous_sq_div_two : LowerSemicontinuous fun x : ℝ ↦ x ^ 2 / 2 :=
+  ((continuous_pow 2).div_const 2).lowerSemicontinuous
+
+/-- The confinement term of the quadratic potential `x ^ 2 / 2` is bounded below. -/
+theorem exists_le_logarithmicConfinement_sq_div_two :
+    ∃ b : ℝ, ∀ x, b ≤ logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2) x := by
+  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement lowerSemicontinuous_sq_div_two
+    tendsto_logarithmicConfinement_sq_div_two
+  exact ⟨b, fun x ↦ hb (mem_range_self x)⟩
+
+/-- The energy kernel of the quadratic potential `x ^ 2 / 2` is bounded below. -/
+theorem exists_le_logarithmicEnergyKernel_sq_div_two :
+    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel (fun x : ℝ ↦ x ^ 2 / 2) z :=
+  exists_le_logarithmicEnergyKernel lowerSemicontinuous_sq_div_two
+    tendsto_logarithmicConfinement_sq_div_two
+
+/-- For `0 < β`, the weight `exp (-(β / 2) (y ^ 2 / 2))` of the quadratic potential `x ^ 2 / 2`
+of the Gaussian beta gas is integrable. -/
+theorem integrable_exp_neg_mul_sq_div_two {β : ℝ} (hβ : 0 < β) :
+    Integrable fun y : ℝ ↦ Real.exp (-(β / 2) * (y ^ 2 / 2)) :=
+  (integrable_exp_neg_mul_sq (b := β / 4) (by positivity)).congr
+    (.of_forall fun y ↦ by ring_nf)
 
 /-- Weighted logarithmic energy. For a kernel bounded below by a real constant, the energy
 is its extended integral against the square of `μ`. The kernel is shifted by its infimum
@@ -593,8 +652,7 @@ theorem integrable_log_one_add_abs_of_le_logarithmicConfinement {V : ℝ → ℝ
 theorem ae_fst_ne_snd_of_logarithmicEnergy_ne_top {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
     (hμ : logarithmicEnergy V μ ≠ ⊤) : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
   have := nullSingletonClass_of_logarithmicEnergy_ne_top hμ
-  rw [ProbabilityMeasure.toMeasure_prod]
-  exact Measure.ae_fst_ne_snd_prod _ _
+  exact ProbabilityMeasure.ae_fst_ne_snd_prod _ _
 
 /-- Conversely to `TauCeti.Probability.logarithmicEnergy_eq_integral_sub`, a measure of finite
 weighted energy whose potential is integrable has an integrable pair logarithm. -/
@@ -718,7 +776,7 @@ theorem logarithmicEnergy_ne_top_of_integrable {V : ℝ → ℝ} {μ : Probabili
     logarithmicEnergy V μ ≠ ⊤ := by
   rw [logarithmicEnergy_eq_integral_sub μ ha hV
     (by rw [ProbabilityMeasure.toMeasure_prod]; exact hlog)
-    (by rw [ProbabilityMeasure.toMeasure_prod]; exact Measure.ae_fst_ne_snd_prod _ _)]
+    (ProbabilityMeasure.ae_fst_ne_snd_prod _ _)]
   exact EReal.coe_ne_top _
 
 /-- The energy attains a finite global minimum for a lower semicontinuous confining potential. -/
@@ -807,6 +865,22 @@ theorem logarithmicEnergyRate_eq_zero_iff {V : ℝ → ℝ} {μ : ProbabilityMea
     le_iInf_iff, isMinOn_iff]
   simp
 
+/-- **The rate in affine form.** If the infimum of the energy over all probability measures is the
+real number `m`, then for `0 ≤ β` the negated rate `-(β / 2) (E_V(μ) - m)` of a probability measure
+is `-(β / 2) E_V(μ) + (β / 2) m` in `EReal`, including the value `⊥` when `E_V(μ) = ⊤` and
+`0 < β`. -/
+theorem neg_coe_ofReal_mul_logarithmicEnergyRate {V : ℝ → ℝ} {β : ℝ} (hβ : 0 ≤ β) {m : ℝ}
+    (hm : ⨅ ν, logarithmicEnergy V ν = m) (μ : ProbabilityMeasure ℝ) :
+    -((ENNReal.ofReal (β / 2) * logarithmicEnergyRate V μ : ℝ≥0∞) : EReal) =
+      ((-(β / 2) : ℝ) : EReal) * logarithmicEnergy V μ + ((β / 2 * m : ℝ) : EReal) := by
+  have h0 : 0 ≤ logarithmicEnergy V μ - m :=
+    (EReal.sub_nonneg (.inr (EReal.coe_ne_top m)) (.inr (EReal.coe_ne_bot m))).2
+      (hm ▸ iInf_le _ μ)
+  rw [logarithmicEnergyRate_def, hm, EReal.coe_ennreal_mul, EReal.coe_ennreal_ofReal,
+    max_eq_left (by linarith), EReal.coe_toENNReal h0,
+    EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_nonneg.2 (by linarith)) (EReal.coe_ne_top _),
+    ← EReal.coe_mul, EReal.neg_sub_coe, sub_eq_add_neg, add_comm, ← EReal.neg_mul, EReal.coe_neg]
+
 /-- For a lower semicontinuous potential whose confinement term tends to infinity at infinity,
 centering the weighted energy at its minimum gives a good rate function. -/
 theorem isGoodRateFunction_logarithmicEnergyRate {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
@@ -825,6 +899,15 @@ theorem isGoodRateFunction_logarithmicEnergyRate {V : ℝ → ℝ} (hV : LowerSe
   · intro α hα
     simpa only [logarithmicEnergyRate_le_iff, ← hm, ← EReal.coe_ennreal_toReal hα,
       ← EReal.coe_add] using isCompact_sublevel_logarithmicEnergy hV hconf (α.toReal + m)
+
+/-- The rate `(β / 2) (E_V - inf E_V)` of the beta-gas large deviation principle is good for
+`0 < β` and a lower semicontinuous potential whose confinement term tends to infinity. -/
+theorem isGoodRateFunction_ofReal_mul_logarithmicEnergyRate {V : ℝ → ℝ} {β : ℝ} (hβ : 0 < β)
+    (hV : LowerSemicontinuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) :
+    IsGoodRateFunction fun μ ↦ ENNReal.ofReal (β / 2) * logarithmicEnergyRate V μ :=
+  (isGoodRateFunction_logarithmicEnergyRate hV hconf).const_mul
+    (ENNReal.ofReal_pos.2 (half_pos hβ)).ne'
 
 /-- The real-valued kernel capped at height `M`, including on the diagonal. -/
 def truncatedLogarithmicEnergyKernel (V : ℝ → ℝ) (M : ℝ) (z : ℝ × ℝ) : ℝ :=
@@ -1189,5 +1272,78 @@ theorem logarithmicEnergy_le_liminf_offDiag {V : ℝ → ℝ} (hV : LowerSemicon
   simp only [f, ← EReal.coe_add, ← sub_eq_add_neg, sub_zero] at hlim
   exact hlim.trans (liminf_le_liminf (Eventually.of_forall fun i ↦
     coe_truncatedLogarithmicEnergy_sub_le_offDiag V M (x i)))
+
+/-! ### Truncation to a bounded interval -/
+
+/-- The shifted energy integral of a probability measure `ν` equal to the conditioning of `μ` on
+an event `s` is `μ(s)⁻²` times the shifted energy integral of `μ` over `s × s`. -/
+private theorem logarithmicEnergy_eq_of_coe_eq_cond {V : ℝ → ℝ} {μ ν : ProbabilityMeasure ℝ}
+    {s : Set ℝ} (hν : (ν : Measure ℝ) = ProbabilityTheory.cond (μ : Measure ℝ) s) :
+    logarithmicEnergy V ν =
+      (((((μ : Measure ℝ) s)⁻¹ ^ 2 * ∫⁻ z in s ×ˢ s, (logarithmicEnergyKernel V z -
+          ((sInf (range (logarithmicEnergyKernel V))).toReal : EReal)).toENNReal
+        ∂(μ.prod μ).toMeasure : ℝ≥0∞) : EReal) +
+        ((sInf (range (logarithmicEnergyKernel V))).toReal : EReal)) := by
+  simp only [logarithmicEnergy_def, ProbabilityMeasure.toMeasure_prod, hν, ProbabilityTheory.cond,
+    Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, lintegral_smul_measure,
+    Measure.prod_restrict, ← pow_two, smul_eq_mul]
+
+/-- **Recovery sequence of bounded support.** Every probability measure `μ` on `ℝ` is the weak
+limit of probability measures `ν n` carried by bounded intervals whose weighted logarithmic
+energies converge to that of `μ`: conditionings of `μ` on intervals `[-k, k]`. -/
+theorem exists_ae_mem_Icc_tendsto_logarithmicEnergy {V : ℝ → ℝ} (μ : ProbabilityMeasure ℝ) :
+    ∃ ν : ℕ → ProbabilityMeasure ℝ, (∀ n, ∃ M : ℝ, ∀ᵐ x ∂(ν n : Measure ℝ), x ∈ Icc (-M) M) ∧
+      Tendsto ν atTop (𝓝 μ) ∧
+      Tendsto (fun n ↦ logarithmicEnergy V (ν n)) atTop (𝓝 (logarithmicEnergy V μ)) := by
+  set I : ℕ → Set ℝ := fun k ↦ Icc (-(k : ℝ)) k
+  have hImono : Monotone I := fun k l hkl ↦
+    Icc_subset_Icc (neg_le_neg (Nat.cast_le.2 hkl)) (Nat.cast_le.2 hkl)
+  have hIunion : ⋃ k, I k = univ := eq_univ_of_forall fun x ↦ mem_iUnion.2
+    ⟨⌈|x|⌉₊, abs_le.1 (Nat.le_ceil _)⟩
+  -- Start the intervals at a radius `k₀` of positive mass.
+  obtain ⟨k₀, hk₀⟩ : ∃ k, (μ : Measure ℝ) (I k) ≠ 0 := by
+    by_contra! h
+    have := measure_iUnion_null h
+    rw [hIunion, measure_univ] at this
+    exact one_ne_zero this
+  set J : ℕ → Set ℝ := fun k ↦ I (k + k₀)
+  have hJmono : Monotone J := fun k l hkl ↦ hImono (Nat.add_le_add_right hkl k₀)
+  have hJunion : ⋃ k, J k = univ := eq_univ_of_forall fun x ↦ by
+    obtain ⟨k, hk⟩ := mem_iUnion.1 (hIunion.symm ▸ mem_univ x : x ∈ ⋃ k, I k)
+    exact mem_iUnion.2 ⟨k, hImono (Nat.le_add_right k k₀) hk⟩
+  have hJ0 (k : ℕ) : (μ : Measure ℝ) (J k) ≠ 0 :=
+    fun h ↦ hk₀ (measure_mono_null (hImono (Nat.le_add_left k₀ k)) h)
+  -- The masses `μ(J k)` increase to one.
+  have hmass : Tendsto (fun k ↦ (μ : Measure ℝ) (J k)) atTop (𝓝 1) := by
+    have h := tendsto_measure_iUnion_atTop (μ := (μ : Measure ℝ)) hJmono
+    rwa [hJunion, measure_univ] at h
+  set ν : ℕ → ProbabilityMeasure ℝ := fun k ↦ ⟨ProbabilityTheory.cond (μ : Measure ℝ) (J k),
+    ProbabilityTheory.cond_isProbabilityMeasure (hJ0 k)⟩
+  refine ⟨ν, fun k ↦ ⟨(k + k₀ : ℕ), ProbabilityTheory.ae_cond_mem measurableSet_Icc⟩,
+    ProbabilityMeasure.tendsto_of_coe_eq_cond (fun _ ↦ rfl) (by
+      simpa [Function.comp_def, measureReal_def] using
+        (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp hmass), ?_⟩
+  -- The energy integrals over `J k × J k` increase to the full one.
+  set b : ℝ := (sInf (range (logarithmicEnergyKernel V))).toReal
+  set G : ℝ × ℝ → ℝ≥0∞ := fun z ↦ (logarithmicEnergyKernel V z - (b : EReal)).toENNReal
+  have hset : Tendsto (fun k ↦ ∫⁻ z in J k ×ˢ J k, G z ∂(μ.prod μ).toMeasure) atTop
+      (𝓝 (∫⁻ z, G z ∂(μ.prod μ).toMeasure)) := by
+    have h := tendsto_measure_iUnion_atTop (μ := (μ.prod μ).toMeasure.withDensity G)
+      (s := fun k ↦ J k ×ˢ J k) fun k l hkl ↦ prod_mono (hJmono hkl) (hJmono hkl)
+    rw [iUnion_prod_of_monotone hJmono hJmono, hJunion, univ_prod_univ,
+      withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at h
+    exact h.congr fun k ↦ withDensity_apply _ (measurableSet_Icc.prod measurableSet_Icc)
+  have h₁ : Tendsto (fun k ↦ ((μ : Measure ℝ) (J k))⁻¹ ^ 2 *
+      ∫⁻ z in J k ×ˢ J k, G z ∂(μ.prod μ).toMeasure) atTop
+      (𝓝 (∫⁻ z, G z ∂(μ.prod μ).toMeasure)) := by
+    have hinv : Tendsto (fun k ↦ ((μ : Measure ℝ) (J k))⁻¹) atTop (𝓝 1) := by
+      simpa using hmass.inv
+    simpa using ENNReal.Tendsto.mul (ENNReal.Tendsto.pow (n := 2) hinv) (Or.inl (by simp)) hset
+      (Or.inr (by simp))
+  rw [logarithmicEnergy_def]
+  refine ((EReal.continuousAt_add (Or.inr (EReal.coe_ne_bot b))
+    (Or.inr (EReal.coe_ne_top b))).tendsto.comp
+      ((continuous_coe_ennreal_ereal.tendsto _ |>.comp h₁).prodMk_nhds tendsto_const_nhds)).congr
+    fun k ↦ (logarithmicEnergy_eq_of_coe_eq_cond (ν := ν k) rfl).symm
 
 end TauCeti.Probability

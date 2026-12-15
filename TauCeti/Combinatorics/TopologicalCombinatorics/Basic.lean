@@ -9,7 +9,13 @@ public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Logic.Equiv.Defs
+public import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
+import Mathlib.Algebra.Order.Group.Abs
+import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Simplex grids and staircase vertices
@@ -22,13 +28,20 @@ vertices by the sum of their coordinates weighted by the coordinate indices.
 
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
 simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
+Cumulative-coordinate formulas describe each step and show that any two vertices are
+coordinatewise within one, even when the staircase leaves the grid.
+
 This triangulation provides the cells for Sperner labellings; see H. W. Kuhn,
 *Some combinatorial lemmas in topology* (1960).
 -/
 
+-- Cumulative-coordinate and distance proofs adapted from TauCetiProject/TauCeti#58337.
+
 public section
 
 open scoped BigOperators
+
+open Finset
 
 namespace TauCeti.TopologicalCombinatorics
 
@@ -122,6 +135,79 @@ theorem kuhnVertex_injective {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Per
 @[simp] theorem kuhnVertex_inj {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
     {s t : Fin (n + 1)} : kuhnVertex v σ s = kuhnVertex v σ t ↔ s = t :=
   (kuhnVertex_injective v σ).eq_iff
+
+/-- In cumulative coordinates the step at position `σ.symm j` is the only one that changes
+the sum up to the coordinate `j.castSucc`, and it increments that sum by one. -/
+theorem sum_Iic_kuhnVertex_castSucc {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
+    (t : Fin (n + 1)) (j : Fin n) :
+    ∑ i ∈ Iic j.castSucc, kuhnVertex v σ t i =
+      (∑ i ∈ Iic j.castSucc, v i) + if (σ.symm j).castSucc < t then 1 else 0 := by
+  have hstep (k : Fin n) :
+      ∑ i ∈ Iic j.castSucc,
+        (Pi.single k.castSucc 1 - Pi.single k.succ 1 : Fin (n + 1) → ℤ) i =
+          if k = j then 1 else 0 := by
+    simp only [Pi.sub_apply, sum_sub_distrib, Pi.single_apply, sum_ite_eq', mem_Iic,
+      Fin.castSucc_le_castSucc_iff, Fin.succ_le_castSucc_iff]
+    rcases lt_trichotomy k j with h | rfl | h
+    · simp [h, h.le, h.ne]
+    · simp
+    · simp [h.not_ge, h.not_gt, h.ne']
+  induction t using Fin.induction with
+  | zero => simp
+  | succ k ih =>
+    simp only [kuhnVertex_succ, Pi.add_apply, sum_add_distrib, ih, hstep,
+      ← σ.eq_symm_apply, Fin.castSucc_lt_castSucc_iff, Fin.castSucc_lt_succ_iff]
+    by_cases h : σ.symm j = k
+    · simp [h]
+    · simp [h, Ne.symm h, le_iff_lt_or_eq]
+
+private theorem sum_Iic_kuhnVertex_sub_mem_Icc {n : ℕ}
+    (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) {s t : Fin (n + 1)} (hst : s ≤ t)
+    (i : Fin (n + 1)) :
+    (∑ k ∈ Iic i, kuhnVertex v σ t k) - (∑ k ∈ Iic i, kuhnVertex v σ s k) ∈
+      Icc (0 : ℤ) 1 := by
+  refine Fin.lastCases ?_ (fun j => ?_) i
+  · simp [← Fin.top_eq_last]
+  · rw [sum_Iic_kuhnVertex_castSucc, sum_Iic_kuhnVertex_castSucc, mem_Icc]
+    split_ifs with ht hs hs
+    · omega
+    · omega
+    · exact (ht (hs.trans_le hst)).elim
+    · omega
+
+private theorem sum_Iio_kuhnVertex_sub_mem_Icc {n : ℕ}
+    (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) {s t : Fin (n + 1)} (hst : s ≤ t)
+    (i : Fin (n + 1)) :
+    (∑ k ∈ Iio i, kuhnVertex v σ t k) - (∑ k ∈ Iio i, kuhnVertex v σ s k) ∈
+      Icc (0 : ℤ) 1 := by
+  refine Fin.cases (by simp [← bot_eq_zero]) (fun j => ?_) i
+  rw [← Fin.Iic_sub_one_eq_Iio (Fin.succ_pos j), Fin.succ_sub_one_eq_castSucc]
+  exact sum_Iic_kuhnVertex_sub_mem_Icc v σ hst _
+
+/-- In any coordinate, two vertices of the same staircase chain are at distance at most one,
+even when the chain leaves the simplex grid. -/
+theorem abs_kuhnVertex_sub_le_one {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
+    (s t i : Fin (n + 1)) : |kuhnVertex v σ s i - kuhnVertex v σ t i| ≤ 1 := by
+  wlog hst : s ≤ t generalizing s t
+  · rw [abs_sub_comm]
+    exact this t s (le_of_not_ge hst)
+  have hle := mem_Icc.1 (sum_Iic_kuhnVertex_sub_mem_Icc v σ hst i)
+  have hlt := mem_Icc.1 (sum_Iio_kuhnVertex_sub_mem_Icc v σ hst i)
+  simp only [← Finset.sum_Iio_add_eq_sum_Iic] at hle
+  rw [abs_le]
+  omega
+
+/-- The last coordinate drops by one when the chain takes the step indexed by `Fin.last n`. -/
+theorem kuhnVertex_apply_last {n : ℕ} (v : Fin (n + 2) → ℤ) (σ : Equiv.Perm (Fin (n + 1)))
+    (t : Fin (n + 2)) :
+    kuhnVertex v σ t (Fin.last (n + 1)) =
+      v (Fin.last (n + 1)) - if (σ.symm (Fin.last n)).castSucc < t then 1 else 0 := by
+  have hprefix := sum_Iic_kuhnVertex_castSucc v σ t (Fin.last n)
+  simp only [Fin.sum_Iic_castSucc, ← Fin.top_eq_last, Iic_top] at hprefix
+  simp only [Fin.top_eq_last] at hprefix
+  have htotal := sum_kuhnVertex v σ t
+  rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc (f := v)] at htotal
+  omega
 
 end TopologicalCombinatorics
 

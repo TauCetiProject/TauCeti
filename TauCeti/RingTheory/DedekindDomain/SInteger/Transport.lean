@@ -119,8 +119,8 @@ theorem ringEquivOfRingEquiv_integerRingEquiv (e : R ≃+* R')
     IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K') (integerRingEquiv K K' e hS) =
       IsFractionRing.ringEquivOfRingEquiv (L := K') e :=
   RingEquiv.toRingHom_injective <| IsFractionRing.ringHom_ext (A := S.integer K) fun x ↦ by
-    rw [RingEquiv.toRingHom_eq_coe, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-      RingEquiv.coe_toRingHom, IsFractionRing.ringEquivOfRingEquiv_algebraMap,
+    rw [RingEquiv.coe_toRingHom, RingEquiv.coe_toRingHom,
+      IsFractionRing.ringEquivOfRingEquiv_algebraMap,
       Subalgebra.algebraMap_apply, Subalgebra.algebraMap_apply, coe_integerRingEquiv]
 
 /-- The identification `integerEmptyEquiv` of the `∅`-integers with the base ring commutes with

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.EMetricSpace.Weak
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -28,6 +29,9 @@ spaces, `TauCeti.sturmEDist`, which minimises a transport cost over a metric cou
 coupling of the two measures, and of the Gromov–Prokhorov distance
 `TauCeti.gromovProkhorovEDist`, which minimises a Lévy–Prokhorov distance over metric couplings.
 These distances use the following facts proved here.
+
+* In any metric coupling, the discrepancy between two within-space distances is bounded by the
+  sum of the two cross distances.
 
 * Every pair of isometric embeddings into a common space induces a metric coupling
   (`TauCeti.IsMetricCoupling.of_isometry`); in particular the distance of `X` is a metric coupling
@@ -56,6 +60,9 @@ coupling or identically `∞`.
 * `TauCeti.IsMetricCoupling.pseudoEMetricSpace hf`: that extended pseudometric on `X ⊕ Y`.
 
 ## Main statements
+
+* `TauCeti.IsMetricCoupling.edist_edist_le_add`: the two cross distances bound the change
+  in within-space distance.
 
 * `TauCeti.isMetricCoupling_iff_exists_pseudoEMetricSpace`: the characterization by extended
   pseudometrics on the disjoint union.
@@ -279,6 +286,18 @@ theorem le_edist_add_add_edist (hf : IsMetricCoupling f) (x x' : X) (y y' : Y) :
   calc f x y ≤ edist x x' + f x' y := hf.le_edist_add_left x x' y
     _ ≤ edist x x' + (f x' y' + edist y' y) := by gcongr; exact hf.le_add_edist_right x' y y'
     _ = edist x x' + f x' y' + edist y' y := (add_assoc _ _ _).symm
+
+/-- Changing both endpoints of a distance changes it by at most their two cross distances. -/
+theorem edist_edist_le_add (hf : IsMetricCoupling f)
+    (x x' : X) (y y' : Y) : edist (edist x x') (edist y y') ≤ f x y + f x' y' := by
+  rw [ENNReal.edist_le_iff_le_add_right]
+  constructor
+  · have h := (hf.edist_left_le x x' y).trans
+      (add_le_add_right (hf.le_add_edist_right x' y y') _)
+    simpa [edist_comm y' y, add_comm, add_left_comm, add_assoc] using h
+  · have h := (hf.edist_right_le x y y').trans
+      (add_le_add_right (hf.le_edist_add_left x x' y') _)
+    simpa [add_comm, add_left_comm, add_assoc] using h
 
 /-- Whether a cross distance of a metric coupling is finite depends only on the finite-distance
 components of the two points: if `x` is at finite distance from `x₀` and `y` from `y₀`, then

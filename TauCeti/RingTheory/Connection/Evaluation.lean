@@ -18,9 +18,7 @@ covariant derivative on the module. `TauCeti.ModuleConnection.evalDerivation` is
 the derivation over the algebra and linear in the section over the base. Its Leibniz rule
 identifies the correction term for multiplying a section by a scalar.
 `evalDerivation_lie_smul_one` and `ad_evalDerivation_pow_apply_smul_one` express
-this rule and its iterates as commutators with scalar multiplication. On `A` itself, it makes
-the covariant derivative along `D` the operator `D + a` with `a = ∇_D 1`
-(`TauCeti.ModuleConnection.evalDerivation_eq_add_mulLeft`).
+this rule and its iterates as commutators with scalar multiplication.
 
 ## References
 
@@ -105,17 +103,6 @@ theorem evalDerivation_moduleConnection (D : Derivation R A A) :
     (KaehlerDifferential.D R A).moduleConnection.evalDerivation D = D.toLinearMap := by
   rw [evalDerivation_eq_contract, contract_moduleConnection,
     Derivation.liftKaehlerDifferential_comp]
-
-/-- On `A` itself, the covariant derivative along `D` is the operator `D + a`, with `a = ∇_D 1`
-acting by multiplication. -/
-theorem evalDerivation_eq_add_mulLeft (c : ModuleConnection (KaehlerDifferential.D R A) A)
-    (D : Derivation R A A) :
-    c.evalDerivation D = D.toLinearMap + LinearMap.mulLeft R (c.evalDerivation D 1) := by
-  ext x
-  have h := c.evalDerivation_leibniz D x 1
-  simp only [smul_eq_mul, mul_one] at h
-  simp only [LinearMap.add_apply, Derivation.coeFn_coe, LinearMap.mulLeft_apply, h]
-  ring
 
 variable [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 

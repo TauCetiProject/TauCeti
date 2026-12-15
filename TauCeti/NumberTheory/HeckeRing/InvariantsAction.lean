@@ -53,7 +53,7 @@ open DoubleCoset Representation
 open scoped HeckeCosetModule
 
 variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V] {Δ : Submonoid G}
-  {H : Subgroup G} [IsHeckeTriple Δ H H] (ρ : Representation R G V)
+  {H : Subgroup G} (ρ : Representation R G V)
 
 namespace HeckeCosetModule
 
@@ -75,6 +75,8 @@ theorem invariantsActionLinearMap_apply (f : 𝕋 Δ H R) :
 theorem invariantsActionLinearMap_single (D : HeckeCoset Δ H H) (c : R) :
     invariantsActionLinearMap ρ (single R D c) = c • D.invariantsHecke ρ :=
   sum_single_index R (zero_smul R _)
+
+variable [IsHeckeTriple Δ H H]
 
 /-- **The action of the Hecke ring on invariants.** For a Hecke pair `(H, Δ)` in `G` and a
 representation `ρ` of `G` over a commutative ring `R`, the element `∑_D c_D [D]` of `𝕋 Δ H R` acts

@@ -406,10 +406,10 @@ variable {ι : Type u} {β : ι → Type v} [DecidableEq ι]
 presentations of the finite conditions, by finite maps and by lookups, are order isomorphic. -/
 noncomputable def orderIsoLtPartialFunction :
     FinitePartialFunction β ≃o LtPartialFunction ℵ₀ β where
-  toFun p := ⟨p.lookup, lt_aleph0_iff_set_finite.2 <| p.keys.finite_toSet.subset fun _ hi =>
+  toFun p := ⟨p.lookup, mk_set_lt_aleph0_iff.2 <| p.keys.finite_toSet.subset fun _ hi =>
     mem_keys.2 hi⟩
   invFun q := ⟨Finmap.keysLookupEquiv.symm
-    ⟨((lt_aleph0_iff_set_finite.1 q.mk_dom_lt).toFinset, q.lookup), fun _ => by simp⟩⟩
+    ⟨((mk_set_lt_aleph0_iff.1 q.mk_dom_lt).toFinset, q.lookup), fun _ => by simp⟩⟩
   left_inv p := ext fun i => by simp
   right_inv q := LtPartialFunction.ext fun i => by simp
   map_rel_iff' {p q} := by

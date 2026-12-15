@@ -39,6 +39,9 @@ be combined with other permutation sums, such as those defining wedge products.
   maps, over any nontrivially normed field.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_compContinuousLinearMap`: alternatization
   commutes with pullback along a continuous linear map.
+* `ContinuousAlternatingMap.alternatizeUncurryFin_fderivCompContinuousLinearMap_comp_apply`: the
+  alternation of the derivative of pullback composed with a bilinear map `h` only sees the
+  antisymmetric part of `h`.
 * `ContinuousAlternatingMap.sub_compContinuousLinearMap_id_sub_smulRight`: for `P = id - l ⊗ e`,
   `f - f ∘ P = l ∧ ((ι_e f) ∘ P)`.
 * `ContinuousAlternatingMap.factorial_smul_alternatizeUncurryFin_apply`: the permutation-sum
@@ -126,6 +129,21 @@ theorem alternatizeUncurryFin_apply_eq_inv_factorial_smul_sum [CharZero 𝕜]
         Equiv.Perm.sign σ • f (v (σ 0)) (fun i => v (σ i.succ)) := by
   rw [← factorial_smul_alternatizeUncurryFin_apply, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul,
     inv_mul_cancel₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero), one_smul]
+
+/-- The alternation of `D ∘ h`, for `D` the derivative of `L ↦ f.compContinuousLinearMap L` at `g`
+and `h` a bilinear map, only sees the antisymmetric part `h a b - h b a` of `h`. This complements
+Mathlib's `alternatizeUncurryFin_fderivCompContinuousLinearMap_eq_zero` for symmetric `h`. -/
+theorem alternatizeUncurryFin_fderivCompContinuousLinearMap_comp_apply {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] (f : F [⋀^Fin (n + 1)]→L[𝕜] G) (g : E →L[𝕜] F)
+    (h : E →L[𝕜] E →L[𝕜] F) (v : Fin (n + 2) → E) :
+    alternatizeUncurryFin (f.fderivCompContinuousLinearMap g ∘L h) v =
+      ∑ i : Fin (n + 1), ∑ j ≥ i, (-1 : ℤ) ^ (i + j : ℕ) •
+        f (Matrix.vecCons (h (v i.castSucc) (v j.succ) - h (v j.succ) (v i.castSucc))
+          (g ∘ j.removeNth (i.castSucc.removeNth v))) := by
+  rw [fderivCompContinuousLinearMap_eq_alternatizeUncurryFin, ContinuousLinearMap.comp_assoc,
+    alternatizeUncurryFin_alternatizeUncurryFinCLM_comp_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp [map_vecCons_sub]
 
 open ContinuousLinearMap in
 /-- The alternation of `D ∘ N`, for `D` the derivative of `L ↦ ω.compContinuousLinearMap L` at the
