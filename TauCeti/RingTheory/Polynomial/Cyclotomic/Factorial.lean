@@ -330,6 +330,24 @@ theorem coe_factorialIndex (N : ℕ) :
     (factorialIndex R N : R[X]) = (-1) ^ N * factorialPoly R N :=
   (rfl)
 
+/-- `(-1) ^ 2 P_2 = Φ₁² Φ₂`: the index `factorialIndex R 2` factors into the cyclotomic polynomials
+of its orders. -/
+theorem coe_factorialIndex_two :
+    (factorialIndex R 2 : R[X]) = cyclotomic 1 R ^ 2 * cyclotomic 2 R := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 2 = {1, 2} by decide, Finset.prod_pair (by norm_num : (1 : ℕ) ≠ 2)]
+  norm_num
+
+/-- `(-1) ^ 3 P_3 = Φ₁³ Φ₂ Φ₃`: the index `factorialIndex R 3` factors into the cyclotomic
+polynomials of its orders. -/
+theorem coe_factorialIndex_three :
+    (factorialIndex R 3 : R[X]) = cyclotomic 1 R ^ 3 * (cyclotomic 2 R * cyclotomic 3 R) := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 3 = {1, 2, 3} by decide,
+    Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
+    Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
+  norm_num
+
 /-- The index `(-1) ^ N P_N` is associated to `P_N`. -/
 theorem associated_factorialIndex (N : ℕ) :
     Associated (factorialIndex R N : R[X]) (factorialPoly R N) := by
