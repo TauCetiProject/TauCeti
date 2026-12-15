@@ -36,6 +36,8 @@ exponent `e` with `π_S = u π_T ^ e` for uniformizers `π_S`, `π_T` and a unit
 * `TauCeti.IsDiscreteValuationRing.exists_unit_mul_pow_ramificationIdx_localization`: localization
   version at a prime `P` of an `A`-algebra `C` lying over `𝔪_A` whose localization is a discrete
   valuation ring in which `π` does not vanish.
+* `TauCeti.IsDiscreteValuationRing.mem_map_maximalIdeal_iff`: for an extension of discrete
+  valuation rings, `𝔪_S T` consists of the multiples of `ϖ ^ e` for a uniformizer `ϖ` of `T`.
 * `TauCeti.IsDiscreteValuationRing.addVal_algebraMap`: for an extension of discrete valuation
   rings, `v_T = e · v_S` on `S`.
 
@@ -172,6 +174,16 @@ section Extension
 variable {S T : Type*} [CommRing S] [IsDomain S] [_root_.IsDiscreteValuationRing S]
   [CommRing T] [IsDomain T] [_root_.IsDiscreteValuationRing T] [Algebra S T]
   [IsLocalHom (algebraMap S T)] [FaithfulSMul S T]
+
+/-- For an extension of discrete valuation rings with ramification index `e` and a uniformizer `ϖ`
+of `T`, the extension to `T` of the maximal ideal of `S` consists of the multiples of `ϖ ^ e`. -/
+theorem mem_map_maximalIdeal_iff {ϖ : T} (hϖ : Irreducible ϖ) {x : T} :
+    x ∈ (maximalIdeal S).map (algebraMap S T) ↔ ϖ ^ (maximalIdeal T).ramificationIdx S ∣ x := by
+  obtain ⟨π, hπ⟩ := exists_irreducible S
+  have hne : (maximalIdeal S).map (algebraMap S T) ≠ ⊥ := by
+    simp [hπ.maximalIdeal_eq, Ideal.map_span, hπ.ne_zero]
+  rw [map_maximalIdeal_eq_pow_ramificationIdx hne, hϖ.maximalIdeal_eq, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton]
 
 /-- For an extension of discrete valuation rings, the additive valuation of `T` restricts to `e`
 times that of `S`, where `e` is the ramification index of the maximal ideal of `T` over `S`. -/

@@ -39,6 +39,8 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
 * `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
 * `SimpleGraph.degree_smul`: a graph action preserves degrees.
 * `SimpleGraph.degree_eq_of_pretransitive`: a pretransitive graph action makes degrees equal.
+* `SimpleGraph.neighborSet_nontrivial_iff_one_lt_degree`: a vertex has at least two neighbours
+  exactly when its degree exceeds `1`.
 * `SimpleGraph.exists_injective_adj_ne_of_lt_degree`: a vertex of degree greater than `k` has an
   injective `Fin k`-indexed family of neighbours, all different from any given vertex.
 * `SimpleGraph.exists_adj_adj_ne_of_three_le_degree`: the case `k = 2`, as two distinct
@@ -109,6 +111,13 @@ theorem exists_injective_adj_of_le_degree {V : Type*} {G : SimpleGraph V} {v : V
     (β := G.neighborFinset v) (by simpa [card_neighborFinset_eq_degree] using hv)
   exact ⟨fun i ↦ f i, Subtype.val_injective.comp f.injective, fun i ↦
     (mem_neighborFinset ..).1 (f i).property⟩
+
+/-- A vertex has at least two neighbours exactly when its degree exceeds `1`. -/
+theorem neighborSet_nontrivial_iff_one_lt_degree {V : Type*} {G : SimpleGraph V}
+    (v : V) [Fintype (G.neighborSet v)] :
+    (G.neighborSet v).Nontrivial ↔ 1 < G.degree v := by
+  rw [← card_neighborFinset_eq_degree, Finset.one_lt_card_iff_nontrivial, ← Finset.nontrivial_coe,
+    coe_neighborFinset]
 
 /-- **Two distinct neighbours of `v` other than a given vertex `x`, from a degree of at least
 three.** -/
