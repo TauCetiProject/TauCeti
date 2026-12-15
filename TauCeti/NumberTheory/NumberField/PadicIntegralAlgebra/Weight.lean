@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.CompactOpen
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.Basic
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Prod
+import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
@@ -219,8 +220,8 @@ theorem inverseNormPullback_coprod (w : GeometricWeight K p R) (t : WeightSpace 
 
 /-- Pulling back a weight with trivial central coordinate gives `w ^ 2`. -/
 theorem inverseNormPullback_coprod_one (w : GeometricWeight K p R) :
-    inverseNormPullback K p R (w.coprod (1 : WeightSpace p R)) = w ^ 2 :=
-  ContinuousMonoidHom.ext fun x ↦ by simp
+    inverseNormPullback K p R (w.coprod (1 : WeightSpace p R)) = w ^ 2 := by
+  simp
 
 /-- **Pure norm-character formula.** Pulling back a weight with trivial first coordinate gives
 `(t ∘ N_p)⁻¹`. -/
@@ -333,40 +334,52 @@ theorem coe_algebraicWeight_apply (k : (K →+* E) → ℤ) (x : (PadicIntegralA
 
 @[simp]
 theorem algebraicWeight_zero : algebraicWeight K p E 0 = 1 :=
-  ContinuousMonoidHom.ext fun x ↦ by simp [algebraicWeight_apply]
+  ContinuousMonoidHom.ext fun x ↦ by
+    simpa only [algebraicWeight_apply, one_apply, TauCeti.torusCharacter_def] using
+      TauCeti.torusCharacter_zero (fun σ : K →+* E ↦ liftUnitsHom (σ.comp (algebraMap (𝓞 K) K)) x)
 
 @[simp]
 theorem algebraicWeight_add (k l : (K →+* E) → ℤ) :
     algebraicWeight K p E (k + l) = algebraicWeight K p E k * algebraicWeight K p E l :=
   ContinuousMonoidHom.ext fun x ↦ by
-    simp [algebraicWeight_apply, zpow_add, Finset.prod_mul_distrib]
+    simpa only [algebraicWeight_apply, mul_apply, TauCeti.torusCharacter_def] using
+      TauCeti.torusCharacter_add (fun σ : K →+* E ↦ liftUnitsHom (σ.comp (algebraMap (𝓞 K) K)) x)
+        k l
 
 @[simp]
 theorem algebraicWeight_neg (k : (K →+* E) → ℤ) :
     algebraicWeight K p E (-k) = (algebraicWeight K p E k)⁻¹ :=
   ContinuousMonoidHom.ext fun x ↦ by
-    simp [algebraicWeight_apply, zpow_neg, Finset.prod_inv_distrib]
+    simpa only [algebraicWeight_apply, inv_apply, TauCeti.torusCharacter_def] using
+      TauCeti.torusCharacter_neg (fun σ : K →+* E ↦ liftUnitsHom (σ.comp (algebraMap (𝓞 K) K)) x)
+        k
 
 @[simp]
 theorem algebraicWeight_sub (k l : (K →+* E) → ℤ) :
     algebraicWeight K p E (k - l) =
-      algebraicWeight K p E k / algebraicWeight K p E l := by
-  rw [sub_eq_add_neg, algebraicWeight_add, algebraicWeight_neg, div_eq_mul_inv]
+      algebraicWeight K p E k / algebraicWeight K p E l :=
+  ContinuousMonoidHom.ext fun x ↦ by
+    simpa only [algebraicWeight_apply, div_apply, TauCeti.torusCharacter_def] using
+      TauCeti.torusCharacter_sub (fun σ : K →+* E ↦ liftUnitsHom (σ.comp (algebraMap (𝓞 K) K)) x)
+        k l
 
 theorem algebraicWeight_zsmul (m : ℤ) (k : (K →+* E) → ℤ) :
     algebraicWeight K p E (m • k) = algebraicWeight K p E k ^ m :=
   ContinuousMonoidHom.ext fun x ↦ by
-    simp [algebraicWeight_apply, ContinuousMonoidHom.zpow_apply, Finset.prod_zpow, zpow_mul',
-      mul_comm]
+    simpa only [algebraicWeight_apply, ContinuousMonoidHom.zpow_apply,
+      TauCeti.torusCharacter_def] using
+      TauCeti.torusCharacter_zsmul (fun σ : K →+* E ↦ liftUnitsHom (σ.comp (algebraMap (𝓞 K) K)) x)
+        k m
 
 @[simp]
 theorem algebraicWeight_single [DecidableEq (K →+* E)] (σ : K →+* E) (m : ℤ) :
     algebraicWeight K p E (Pi.single σ m) =
       liftUnitsHom (σ.comp (algebraMap (𝓞 K) K)) ^ m :=
   ContinuousMonoidHom.ext fun x ↦ by
-    rw [algebraicWeight_apply,
-      Finset.prod_eq_single σ (fun τ _ hτ ↦ by rw [Pi.single_eq_of_ne hτ, zpow_zero]) (by simp),
-      Pi.single_eq_same, ContinuousMonoidHom.zpow_apply]
+    simpa only [algebraicWeight_apply, ContinuousMonoidHom.zpow_apply,
+      TauCeti.torusCharacter_def] using
+      TauCeti.torusCharacter_single
+        (fun τ : K →+* E ↦ liftUnitsHom (τ.comp (algebraMap (𝓞 K) K)) x) σ m
 
 /-- **The norm character as a parallel algebraic weight.** When `K` splits in `E`, raising the
 `ℤ_p`-algebra structure map composed with `N_p` to the `v`-th power gives the parallel algebraic
@@ -448,14 +461,14 @@ noncomputable def geometricWeightRatEquiv (R : Type*) [CommMonoid R] [Topologica
 @[simp]
 theorem geometricWeightRatEquiv_apply {R : Type*} [CommMonoid R] [TopologicalSpace R]
     [ContinuousMul R] (κ : GeometricWeight ℚ p R) (a : ℤ_[p]ˣ) :
-    geometricWeightRatEquiv p R κ a = κ ((ratUnitsEquiv p).symm a) :=
-  (rfl)
+    geometricWeightRatEquiv p R κ a = κ ((ratUnitsEquiv p).symm a) := by
+  simp [geometricWeightRatEquiv, ContinuousMulEquiv.coe_toContinuousMonoidHom]
 
 @[simp]
 theorem geometricWeightRatEquiv_symm_apply {R : Type*} [CommMonoid R] [TopologicalSpace R]
     [ContinuousMul R] (t : WeightSpace p R) (x : (PadicIntegralAlgebra ℚ p)ˣ) :
-    (geometricWeightRatEquiv p R).symm t x = t (ratUnitsEquiv p x) :=
-  (rfl)
+    (geometricWeightRatEquiv p R).symm t x = t (ratUnitsEquiv p x) := by
+  simp [geometricWeightRatEquiv, ContinuousMulEquiv.coe_toContinuousMonoidHom]
 
 /-- For `K = ℚ`, pulling back `(w, t)` along the inverse-norm homomorphism corresponds on `ℤ_pˣ` to
 `w ^ 2 * t⁻¹`. -/

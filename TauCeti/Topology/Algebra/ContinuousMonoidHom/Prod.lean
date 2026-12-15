@@ -67,14 +67,14 @@ variable {A B E : Type*} [Monoid A] [Monoid B] [CommMonoid E]
 /-- Restricting the coproduct `f.coprod g` to the first factor recovers `f`. -/]
 theorem coprod_comp_inl (f : A →ₜ* E) (g : B →ₜ* E) :
     (f.coprod g).comp (inl A B) = f :=
-  ext fun x ↦ by simp
+  toMonoidHom_injective (MonoidHom.coprod_comp_inl f.toMonoidHom g.toMonoidHom)
 
 /-- Restricting the coproduct `f.coprod g` to the second factor recovers `g`. -/
 @[to_additive (attr := simp)
 /-- Restricting the coproduct `f.coprod g` to the second factor recovers `g`. -/]
 theorem coprod_comp_inr (f : A →ₜ* E) (g : B →ₜ* E) :
     (f.coprod g).comp (inr A B) = g :=
-  ext fun y ↦ by simp
+  toMonoidHom_injective (MonoidHom.coprod_comp_inr f.toMonoidHom g.toMonoidHom)
 
 /-- A continuous homomorphism from a product is reconstructed from its restrictions to the two
 factors. -/
@@ -83,7 +83,7 @@ factors. -/
 the two factors. -/]
 theorem coprod_unique (h : A × B →ₜ* E) :
     (h.comp (inl A B)).coprod (h.comp (inr A B)) = h :=
-  ext fun p ↦ by simp [← map_mul]
+  toMonoidHom_injective (MonoidHom.coprod_unique h.toMonoidHom)
 
 /-- The coproduct of the two factor inclusions is the identity on `A × B`. -/
 @[to_additive (attr := simp)
@@ -99,7 +99,7 @@ theorem coprod_inl_inr (A B : Type*) [CommMonoid A] [CommMonoid B]
 theorem comp_coprod {F : Type*} [CommMonoid F] [TopologicalSpace F] [ContinuousMul F]
     (φ : E →ₜ* F) (f : A →ₜ* E) (g : B →ₜ* E) :
     φ.comp (f.coprod g) = (φ.comp f).coprod (φ.comp g) :=
-  ext fun p ↦ by simp
+  toMonoidHom_injective (MonoidHom.comp_coprod φ.toMonoidHom f.toMonoidHom g.toMonoidHom)
 
 /-- The coproduct of trivial homomorphisms is trivial. -/
 @[to_additive (attr := simp) /-- The coproduct of zero additive homomorphisms is zero. -/]

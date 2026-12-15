@@ -575,14 +575,17 @@ noncomputable def ratUnitsEquiv : (PadicIntegralAlgebra ℚ p)ˣ ≃ₜ* ℤ_[p]
 
 @[simp]
 theorem coe_ratUnitsEquiv_apply (x : (PadicIntegralAlgebra ℚ p)ˣ) :
-    (ratUnitsEquiv p x : ℤ_[p]) = ratAlgEquiv p x :=
-  (rfl)
+    (ratUnitsEquiv p x : ℤ_[p]) = ratAlgEquiv p x := by
+  rw [ratUnitsEquiv, Units.mapContinuousMulEquiv_apply, Units.coe_map]
+  rfl
 
 @[simp]
 theorem coe_ratUnitsEquiv_symm_apply (a : ℤ_[p]ˣ) :
     ((ratUnitsEquiv p).symm a : PadicIntegralAlgebra ℚ p) =
-      algebraMap ℤ_[p] (PadicIntegralAlgebra ℚ p) a :=
-  ratAlgEquiv_symm_apply p a
+      algebraMap ℤ_[p] (PadicIntegralAlgebra ℚ p) a := by
+  rw [ratUnitsEquiv, Units.symm_mapContinuousMulEquiv, Units.mapContinuousMulEquiv_apply,
+    Units.coe_map]
+  exact ratAlgEquiv_symm_apply p a
 
 /-- For `K = ℚ`, the continuous norm on `O_pˣ` is the canonical identification `O_pˣ ≃ₜ* ℤ_pˣ`. -/
 @[simp]
