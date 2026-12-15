@@ -57,8 +57,6 @@ homomorphism to `ℝ≥0ˣ`.
   principal idele of the global norm.
 * `NumberField.IdeleGroup.toFiniteIdele_ideleNormMap`, `Units.ideleNormMap_ofFiniteIdele`: the
   idele norm acts on finite components by the finite adele norm.
-* `TauCeti.GlobalNumberFields.finiteAdeleNorm_mem_integralAdeles`: the finite adele norm carries
-  `Ô_L` into `Ô_K`.
 * `TauCeti.GlobalNumberFields.toFiniteIdele_ideleNormMap_mem_integralUnits`: the norm of an idele
   with finite part in `Ô_L^×` has finite part in `Ô_K^×`.
 * `TauCeti.GlobalNumberFields.ideleNormMap_ideleExtension`,
@@ -221,17 +219,6 @@ theorem _root_.Units.ideleNormMap_ofFiniteIdele (a : (FiniteAdeleRing (𝓞 L) L
   apply Units.ext
   -- The infinite component of the norm is the norm of `1`.
   refine Prod.ext ?_ ?_ <;> simp
-
-variable {K L} in
-/-- The finite adele norm carries integral finite adeles to integral finite adeles: the local
-norms carry `𝒪_w` into `𝒪_v`. -/
-theorem finiteAdeleNorm_mem_integralAdeles {a : FiniteAdeleRing (𝓞 L) L}
-    (ha : a ∈ FiniteAdeleRing.integralAdeles (𝓞 L) L) :
-    finiteAdeleNorm K L a ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K :=
-  FiniteAdeleRing.mem_integralAdeles.mpr fun v ↦ by
-    rw [finiteAdeleNorm_apply]
-    exact finprod_norm_mem_adicCompletionIntegers K L _ v
-      fun w _ ↦ FiniteAdeleRing.mem_integralAdeles.mp ha w
 
 variable {K L} in
 /-- The norm of an idele whose finite part is a unit of `Ô_L` has finite part a unit of `Ô_K`:
