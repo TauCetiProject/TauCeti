@@ -64,8 +64,16 @@ private theorem log_div_two_add_le {n q : ℝ} (hn : 20001 ≤ n) (hq : 115 ≤ 
   set u := 9 * q / n with hu_def
   have hu0 : 0 ≤ u := by positivity
   have hun : u * n = 9 * q := by rw [hu_def]; field_simp
-  -- `u² ≤ 54 / n`, so `u ≤ 0.052`.
-  have hu : u ≤ 0.052 := by nlinarith
+  -- `u² n² = 81 q² ≤ 54 n`, so `u² ≤ 54 / n ≤ 54 / 20001` and `u ≤ 0.052`.
+  have hu2 : u ^ 2 * n ≤ 54 := by
+    have h : u ^ 2 * n * n ≤ 54 * n := by
+      rw [show u ^ 2 * n * n = (u * n) ^ 2 by ring, hun]
+      linarith
+    exact le_of_mul_le_mul_right h hn0
+  have hu : u ≤ 0.052 := by
+    have h : u ^ 2 ≤ 0.052 ^ 2 := by
+      linarith [(mul_le_mul_of_nonneg_left hn (sq_nonneg u)).trans hu2]
+    exact (pow_le_pow_iff_left₀ hu0 (by norm_num) two_ne_zero).1 h
   have hl2 := log_two_lt_d9
   have hl2' := log_two_gt_d9
   have hl3 := log_three_lt_d9
@@ -96,8 +104,10 @@ private theorem log_div_two_add_le {n q : ℝ} (hn : 20001 ≤ n) (hq : 115 ≤ 
   have hq3 : 1 / q ≤ 1 / 115 := one_div_le_one_div_of_le (by norm_num) hq
   have h2n3 : log (2 * n / 3) = log 2 + log n - log 3 := by
     rw [log_div (by positivity) (by norm_num), log_mul (by norm_num) hn0.ne']
+  have hprod : (log 6 + 0.07) * u ≤ 1.87 * 0.052 :=
+    mul_le_mul (by linarith) hu hu0 (by norm_num)
   rw [log_div hq0.ne' (by norm_num)]
-  nlinarith
+  linarith
 
 /-- With `r = √((q + 1) / 116)`, `log n < 6.12 + 4r` when `2n < 3(q + 1)²` and `q ≥ 115`. -/
 private theorem log_lt_add_four_mul_sqrt {n q : ℝ} (hn : 0 < n) (hq : 115 ≤ q)
@@ -189,7 +199,8 @@ theorem div_add_primeCounting_le_two_mul_div_log {N Q : ℕ} (hN : 20001 ≤ N)
         gcongr
     _ ≤ 2 * ((N : ℝ) - 1) / ℓ := by
         rw [div_add' _ _ _ hA0.ne', div_le_div_iff₀ hA0 (by linarith)]
-        nlinarith
+        -- This is `hkey` halved, after expanding both sides.
+        linarith
     _ ≤ 2 * (N - 1) / log (N - 1) := hR
 
 end TauCeti

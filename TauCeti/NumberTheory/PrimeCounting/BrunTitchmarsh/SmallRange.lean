@@ -128,7 +128,8 @@ theorem card_Ioc_filter_prime_modEq_le_two_mul_div_totient_mul_log {x y : ℝ} {
       linarith
     calc c * (φ k * log (y / k)) ≤ (y / k + 1) * (k / 2 * log (y / k)) := by
           gcongr
-      _ ≤ (y / k + 4) * log (y / k) * (k / 2) := by nlinarith
+      _ ≤ (y / k + 4) * (k / 2 * log (y / k)) := by gcongr; norm_num
+      _ = (y / k + 4) * log (y / k) * (k / 2) := by ring
       _ ≤ 4 * (y / k) * (k / 2) := by gcongr
       _ = 2 * y := by field_simp; ring
   · -- For odd `k`, the class has fewer than `y / k / 2 + 2` primes.
