@@ -108,11 +108,28 @@ def jsExpand : PlaneTree α → PlaneTree α
 @[simp] theorem jsExpand_leaf (a : α) : (leaf a).jsExpand = leaf a := by
   simp [leaf_def, jsExpand]
 
+/-- An empty child list gives a white leaf, just as in the forward transformation. -/
+@[simp] theorem jsExpand_node_nil (a : α) : (node a []).jsExpand = leaf a := by
+  rw [← leaf_def, jsExpand_leaf]
+
 /-- Expanding a nonleaf prepends one black child to the children of the recovered root. -/
 @[simp] theorem jsExpand_node_append_singleton (b : α) (ts : PlaneForest α) (t : PlaneTree α) :
     (node b (ts ++ [t])).jsExpand =
       node t.jsExpand.label (node b (ts.map jsExpand) :: t.jsExpand.children) := by
   simp [jsExpand]
+
+/-- With only the chain successor as a child, the recovered black vertex is a leaf. -/
+@[simp] theorem jsExpand_node_singleton (b : α) (t : PlaneTree α) :
+    (node b [t]).jsExpand = node t.jsExpand.label (leaf b :: t.jsExpand.children) := by
+  simpa only [List.nil_append, List.map_nil, leaf_def] using jsExpand_node_append_singleton b [] t
+
+/-- With at least two children, all but the last expand to children of the black vertex. -/
+@[simp] theorem jsExpand_node_cons_cons (b : α) (s t : PlaneTree α) (ts : PlaneForest α) :
+    (node b (s :: t :: ts)).jsExpand =
+      let u := ((t :: ts).getLast (by simp)).jsExpand
+      node u.label (node b (s.jsExpand :: (t :: ts).dropLast.map jsExpand) :: u.children) := by
+  conv_lhs => rw [← List.dropLast_concat_getLast (List.cons_ne_nil t ts)]
+  rw [← List.cons_append, jsExpand_node_append_singleton, List.map_cons]
 
 /-- Induction along the Janson–Stefánsson decomposition. In the nonleaf case one may
 recurse on the white grandchildren below the first black child, and on the tree left
@@ -140,7 +157,7 @@ theorem jsWhite_induction_on {P : PlaneTree α → Prop} (t : PlaneTree α)
     simp only [jsWhite_node_cons, label_node, children_node, jsExpand_node_append_singleton, hb, hs]
 
 /-- Applying the Janson–Stefánsson transformation after expansion recovers the starting tree. -/
-@[simp] theorem jsWhite_jsExpand (t : PlaneTree α) : t.jsExpand.jsWhite = t := by
+@[simp, simp↓] theorem jsWhite_jsExpand (t : PlaneTree α) : t.jsExpand.jsWhite = t := by
   induction t with
   | step b ts ih =>
     induction ts using List.reverseRecOn with
@@ -185,7 +202,7 @@ theorem labels_jsWhite_perm (t : PlaneTree α) : t.jsWhite.labels.Perm t.labels 
 @[simp, simp↓] theorem size_jsWhite (t : PlaneTree α) : t.jsWhite.size = t.size := by
   simpa only [length_labels] using t.labels_jsWhite_perm.length_eq
 
-@[simp] theorem size_jsExpand (t : PlaneTree α) : t.jsExpand.size = t.size := by
+@[simp, simp↓] theorem size_jsExpand (t : PlaneTree α) : t.jsExpand.size = t.size := by
   simpa only [jsWhite_jsExpand] using (size_jsWhite t.jsExpand).symm
 
 -- Record the new offspring counts in the original vertex order, with the root at depth i.
