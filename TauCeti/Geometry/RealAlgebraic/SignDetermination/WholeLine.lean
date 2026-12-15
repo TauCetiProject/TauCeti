@@ -37,7 +37,14 @@ S. Basu, R. Pollack, and M.-F. Roy,
 Chapter 10, for univariate sign determination by roots and complementary intervals.
 `exists_sign_eval_eq_iff` is adapted from Lemma 2.75 (p. 67) there, which treats strict sign
 conditions, and `exists_sign_eval_eq_iff_tarskiQuery` from Corollary 2.73 (p. 66) and
-Lemma 2.75.
+Lemma 2.75. `exists_sign_eval_eq_iff` is also adapted from C. Cohen, A. Mahboubi,
+[Formal proofs in real algebraic geometry: from ordered fields to quantifier elimination]
+(https://doi.org/10.2168/LMCS-8(1:2)2012), LMCS 8(1), 2012, §6.2.1, formula (6.2), p. 31,
+which treats a conjunction of strict inequalities.
+
+A prior Lean formalization of the signs near infinity and of realizability on the line with
+its Tarski-query form is `POLY/Semialgebraic/Realizable.lean` in B. Braams's `lean-POLY`
+(<https://github.com/bjbraams/lean-POLY>), commit ee86ee8.
 -/
 
 public section
