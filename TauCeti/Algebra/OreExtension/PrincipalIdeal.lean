@@ -20,11 +20,10 @@ so right division with remainder
 (`TauCeti.OreExtension.existsUnique_eq_mul_left_add_of_isUnit_leadingCoeff`) applies to it, and
 the usual Euclidean argument shows that every left ideal `I` is `R[X; σ, δ] * g` for any nonzero
 `g ∈ I` of least degree. In Mathlib's convention `Ideal A` is the type of left ideals of a
-noncommutative ring `A`, so this says that `R[X; σ, δ]` is an `IsPrincipalIdealRing`. It is also
-a domain, since the twist `σ` of a division ring is injective.
+noncommutative ring `A`, so this says that `R[X; σ, δ]` is an `IsPrincipalIdealRing`.
 
 Normalizing the leading coefficient, every nonzero left ideal has exactly one generator with
-leading coefficient `1`. Through `TauCeti.OreExtension.skewPolynomialEquiv` both instances hold for
+leading coefficient `1`. Through `TauCeti.OreExtension.skewPolynomialEquiv` the instance holds for
 Mathlib's `SkewPolynomial R` over a division ring, whatever the twist; for a field `k` of
 characteristic `p` this covers the ring `k{F}` of twisted polynomials, with `F * a = aᵖ * F`, and
 its analogue `L{τ}` with `τ * a = a ^ q * τ`. Combined with
@@ -43,8 +42,8 @@ and so is not available in `k{F}` over an imperfect field `k`.
 * `TauCeti.OreExtension.span_singleton_eq_iff_forall_natDegree_le`: over a division ring, a
   nonzero `g` generates `I` exactly when `g ∈ I` has least degree among the nonzero elements of
   `I`.
-* The instances `IsDomain (OreExtension σ δ)` and `IsPrincipalIdealRing (OreExtension σ δ)` over a
-  division ring, and the same for `SkewPolynomial R`.
+* The instance `IsPrincipalIdealRing (OreExtension σ δ)` over a division ring, and the same for
+  `SkewPolynomial R`.
 * `TauCeti.OreExtension.existsUnique_leadingCoeff_eq_one_and_span_singleton_eq`: a nonzero left
   ideal has a unique generator with leading coefficient `1`.
 
@@ -53,6 +52,8 @@ and so is not available in `k{F}` over an imperfect field `k`.
 * O. Ore, *Theory of non-commutative polynomials*, Ann. of Math. 34 (1933), 480–508.
 * J. S. Milne, *Algebraic Groups*, Cambridge University Press, 2017, Proposition 15.48.
 * P. M. Cohn, *Free Rings and Their Relations*, second edition, Chapter 2.
+* C. Armana, E. Berardini, X. Caruso, A. Leudière, J. Nardi, F. Pazuki, *A computational approach
+  to Drinfeld modules*, arXiv:2601.02162, §3.1 (unique monic generator of left ideals of `L{τ}`).
 -/
 
 public noncomputable section
@@ -82,10 +83,6 @@ end Ring
 section DivisionRing
 
 variable [DivisionRing R] [Algebra k R] {σ : R →ₐ[k] R} {δ : SigmaDerivation σ}
-
-/-- An Ore extension of a division ring is a domain: the twist of a division ring is injective. -/
-instance : IsDomain (OreExtension σ δ) :=
-  isDomain σ.toRingHom.injective
 
 /-- Over a division ring, a nonzero Ore polynomial `g` generates the left ideal `I` exactly when
 `g ∈ I` and no nonzero element of `I` has smaller degree. -/
@@ -125,17 +122,13 @@ theorem existsUnique_leadingCoeff_eq_one_and_span_singleton_eq {I : Ideal (OreEx
     exact hI (by rw [hg₀, Submodule.span_zero_singleton])
   obtain ⟨hg₀I, hg₀min⟩ := (span_singleton_eq_iff_forall_natDegree_le hg₀0).mp hg₀.symm
   have hu : g₀.leadingCoeff ≠ 0 := leadingCoeff_eq_zero.not.mpr hg₀0
-  have hinj := σ.toRingHom.injective
   -- Existence: scale `g₀` on the left by the inverse of its leading coefficient.
-  have hC : C (σ := σ) (δ := δ) g₀.leadingCoeff⁻¹ ≠ 0 := fun h ↦
-    inv_ne_zero hu (by simpa using congrArg leadingCoeff h)
   have hlc : (C g₀.leadingCoeff⁻¹ * g₀).leadingCoeff = 1 := by
-    rw [leadingCoeff_mul hinj, leadingCoeff_C, natDegree_C, Function.iterate_zero, id,
-      inv_mul_cancel₀ hu]
+    rw [leadingCoeff_C_mul, inv_mul_cancel₀ hu]
   have hspan : Ideal.span {C g₀.leadingCoeff⁻¹ * g₀} = I := by
-    refine (span_singleton_eq_iff_forall_natDegree_le (mul_ne_zero hC hg₀0)).mpr
+    refine (span_singleton_eq_iff_forall_natDegree_le (fun h ↦ by simp [h] at hlc)).mpr
       ⟨I.mul_mem_left _ hg₀I, fun f hf hf0 ↦ ?_⟩
-    rw [natDegree_mul hinj hC hg₀0, natDegree_C, zero_add]
+    rw [natDegree_C_mul (inv_ne_zero hu)]
     exact hg₀min f hf hf0
   refine ⟨C g₀.leadingCoeff⁻¹ * g₀, ⟨hlc, hspan⟩, fun g ⟨hg1, hgI⟩ ↦ ?_⟩
   -- Uniqueness: both generators have least degree in `I` and leading coefficient `1`, so their
@@ -143,7 +136,7 @@ theorem existsUnique_leadingCoeff_eq_one_and_span_singleton_eq {I : Ideal (OreEx
   have hg0 : g ≠ 0 := fun h ↦ by simp [h] at hg1
   obtain ⟨hgmem, hgmin⟩ := (span_singleton_eq_iff_forall_natDegree_le hg0).mp hgI
   have hdeg : g.natDegree = (C g₀.leadingCoeff⁻¹ * g₀).natDegree := by
-    rw [natDegree_mul hinj hC hg₀0, natDegree_C, zero_add]
+    rw [natDegree_C_mul (inv_ne_zero hu)]
     exact (hgmin g₀ hg₀I hg₀0).antisymm (hg₀min g hgmem hg0)
   have hsub : g - C g₀.leadingCoeff⁻¹ * g₀ = 0 ∨
       (g - C g₀.leadingCoeff⁻¹ * g₀).natDegree < g.natDegree := by
@@ -165,17 +158,12 @@ open Multiplicative TauCeti.OreExtension
 
 variable {R : Type*} [DivisionRing R] [MulSemiringAction (Multiplicative ℕ) R]
 
-/-- A skew polynomial ring over a division ring is a domain. -/
-instance : IsDomain (SkewPolynomial R) :=
-  MulEquiv.isDomain _ (skewPolynomialEquiv
-    (σ := (MulSemiringAction.toRingHom (Multiplicative ℕ) R (ofAdd 1)).toIntAlgHom)
-    fun _ ↦ rfl).symm.toMulEquiv
-
 /-- **Left ideals of a skew polynomial ring over a division ring are principal.** For a field `k`
 of characteristic `p`, this applies to the ring `k{F}` of twisted polynomials. -/
 instance : IsPrincipalIdealRing (SkewPolynomial R) :=
   let e := skewPolynomialEquiv
-    (σ := (MulSemiringAction.toRingHom (Multiplicative ℕ) R (ofAdd 1)).toIntAlgHom) fun _ ↦ rfl
+    (σ := (MulSemiringAction.toRingHom (Multiplicative ℕ) R (ofAdd 1)).toIntAlgHom)
+    fun _ ↦ by rw [RingHom.toIntAlgHom_apply, MulSemiringAction.toRingHom_apply]
   IsPrincipalIdealRing.of_surjective e e.surjective
 
 end SkewPolynomial

@@ -17,8 +17,8 @@ The degree filtration of an Ore extension is preserved by multiplication. At the
 the skew derivation contributes nothing: the coefficient of degree `m + n` in a product with
 degree bounds `m` and `n` is `coeff p m * σ^[m] (coeff q n)`. Consequently an Ore extension
 over a semiring without zero divisors has no zero divisors when its coefficient endomorphism is
-injective. This is the leading-term calculation used in iterated Ore presentations, and in
-division with remainder.
+injective; in particular an Ore extension of a division ring is a domain. This is the leading-term
+calculation used in iterated Ore presentations, and in division with remainder.
 
 The convention `natDegree 0 = 0` agrees with ordinary polynomials.
 
@@ -258,6 +258,24 @@ section NoZeroDivisors
 
 variable [NoZeroDivisors R]
 
+/-- Left multiplication by a nonzero constant preserves the natural degree. -/
+theorem natDegree_C_mul {a : R} {p : OreExtension σ δ} (ha : a ≠ 0) :
+    (C a * p).natDegree = p.natDegree := by
+  refine (natDegree_le_iff.mpr fun i hi ↦ ?_).antisymm ?_
+  · rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt hi, mul_zero]
+  · by_cases hp : p = 0
+    · simp [hp]
+    refine le_natDegree_of_ne_zero ?_
+    rw [coeff_C_mul]
+    exact mul_ne_zero ha (leadingCoeff_eq_zero.not.mpr hp)
+
+/-- Left multiplication by a constant multiplies the leading coefficient on the left. -/
+theorem leadingCoeff_C_mul (a : R) (p : OreExtension σ δ) :
+    (C a * p).leadingCoeff = a * p.leadingCoeff := by
+  by_cases ha : a = 0
+  · simp [ha]
+  rw [leadingCoeff_def, natDegree_C_mul ha, coeff_C_mul, leadingCoeff_def]
+
 /-- An Ore product has additive natural degree if both factors are nonzero and the coefficient
 endomorphism is injective. -/
 theorem natDegree_mul (hσ : Function.Injective σ) {p q : OreExtension σ δ}
@@ -298,5 +316,15 @@ theorem isDomain {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S}
     IsDomain (OreExtension τ ε) := by
   let := noZeroDivisors (δ := ε) hτ
   exact NoZeroDivisors.to_isDomain _
+
+section DivisionRing
+
+variable {S : Type*} [DivisionRing S] [Algebra k S] {τ : S →ₐ[k] S} {ε : SigmaDerivation τ}
+
+/-- An Ore extension of a division ring is a domain: the twist of a division ring is injective. -/
+instance : IsDomain (OreExtension τ ε) :=
+  isDomain τ.toRingHom.injective
+
+end DivisionRing
 
 end TauCeti.OreExtension
