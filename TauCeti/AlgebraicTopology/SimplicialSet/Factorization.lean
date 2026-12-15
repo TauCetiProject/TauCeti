@@ -60,7 +60,7 @@ instance isSmall_I : MorphismProperty.IsSmall.{u} I.{u} :=
 
 /-- Boundary inclusions together with folds of pairs of simplices. -/
 def simplexIsoTests : MorphismProperty SSet.{u} :=
-  I.{u} ⊔ ofHoms fun m : ℕ ↦ coprod.desc (𝟙 (Δ[m] : SSet.{u})) (𝟙 _)
+  I.{u} ⊔ ofHoms fun m : ℕ ↦ codiag (Δ[m] : SSet.{u})
 
 instance : IsSmall.{u} simplexIsoTests.{u} := by
   rw [simplexIsoTests]
@@ -81,7 +81,7 @@ theorem rlp_simplexIsoTests : simplexIsoTests.rlp = isomorphisms SSet.{u} := by
       obtain ⟨a, rfl⟩ := (@SSet.yonedaEquiv _ n.unop).surjective x
       obtain ⟨b, rfl⟩ := (@SSet.yonedaEquiv _ n.unop).surjective y
       have h : a ≫ p = b ≫ p := SSet.yonedaEquiv.injective he
-      let g := coprod.desc (𝟙 (Δ[n.unop.len] : SSet.{u})) (𝟙 _)
+      let g := codiag (Δ[n.unop.len] : SSet.{u})
       have := hp g (Or.inr ⟨n.unop.len⟩)
       have sq : CommSq (coprod.desc a b) g p (b ≫ p) := by
         constructor
