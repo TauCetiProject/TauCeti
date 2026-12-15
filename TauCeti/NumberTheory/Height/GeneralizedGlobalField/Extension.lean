@@ -20,8 +20,9 @@ Let `K` be a generalized global field and `L / K` a finite extension. This file 
 of absolute values of `L` that extends the one of `K`, and proves its product formula, giving
 `Height.GeneralizedGlobalField.extendAbsValues K L : Height.AdmissibleAbsValues L`
 (Conrad, §8). Every place `v` of `K` is replaced by
-the places `w ∣ v` of `L`, normalized so that `w` restricted to `K` is `v` raised to the local
-degree `[L_w : K_v]`:
+the places `w ∣ v` of `L`, and each `w` carries the local degree `[L_w : K_v]`: an archimedean `w`
+restricts to `v` itself on `K` and is counted with multiplicity `[L_w : K_v]`, while a
+nonarchimedean `w` is normalized so that its restriction to `K` is `v ^ [L_w : K_v]`:
 
 * An archimedean member `v` of `archAbsVal` is a power `v₀ ^ t` of an infinite place `v₀` of `K`
   (`AbsoluteValue.apply_eq_infinitePlace_rpow`). Above it, `L` gets the absolute values
