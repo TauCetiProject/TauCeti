@@ -86,6 +86,20 @@ theorem positiveExtLeftOrthogonal_hasFiniteResolution :
     exact (hasFiniteResolution.monotone P.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal)
       |>.trans P.positiveExtLeftOrthogonal.hasFiniteResolution_positiveExtRightOrthogonal_le
 
+/-- Finite `P`-coresolutions lie in the positive left orthogonal of the positive right
+orthogonal of `P`. -/
+theorem hasFiniteCoresolution_le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal :
+    P.op.hasFiniteResolution.unop ≤ P.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal := by
+  simpa only [positiveExtRightOrthogonal_hasFiniteCoresolution] using
+    P.op.hasFiniteResolution.unop.le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.{w}
+
+/-- Finite `P`-resolutions lie in the positive right orthogonal of the positive left
+orthogonal of `P`. -/
+theorem hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
+    P.hasFiniteResolution ≤ P.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal := by
+  simpa only [positiveExtLeftOrthogonal_hasFiniteResolution] using
+    P.hasFiniteResolution.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.{w}
+
 variable [P.IsStableUnderRetracts]
 
 /-- For retract-closed, self-orthogonal `P`, the objects with a finite coresolution by objects
