@@ -24,11 +24,18 @@ The identity needs no invertibility hypothesis. At a singular matrix both sides 
 condition number of a non-unit is `0`, and so is the least singular value. For the empty matrix
 both sides are `0` as well.
 
+A real square matrix whose quadratic form is bounded below by `c ‖ξ‖²`, `c > 0`, has an inverse
+of `ℓ²` operator norm at most `c⁻¹`, whether or not it is symmetric
+(`Matrix.l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec`).
+
 ## Main results
 
 * `Matrix.l2_opNorm_inv_eq_inv_minimalStretch`: the `ℓ²` operator norm of the inverse is the
   reciprocal of the least singular value, `‖A⁻¹‖ = ℓ(A)⁻¹`, for every square matrix.
 * `Matrix.conditionNumber_eq_singularValues_div`: `κ(A) = σ₀ / σ_(N-1)`.
+* `Matrix.l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec`: a real matrix with
+  `c ‖ξ‖² ≤ ξ ⬝ᵥ (A *ᵥ ξ)` for all `ξ`, and `c > 0`, has `‖A⁻¹‖ ≤ c⁻¹`; no symmetry of `A` is
+  assumed.
 
 ## References
 
