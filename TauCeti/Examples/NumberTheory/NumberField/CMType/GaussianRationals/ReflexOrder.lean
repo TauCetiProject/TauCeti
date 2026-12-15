@@ -61,14 +61,10 @@ theorem ζ_notMem_conductorThreeOrder : ζ ∉ conductorThreeOrder := by
   intro h
   obtain ⟨m, n, hmn⟩ := mem_conductorThreeOrder_iff.1 h
   -- Under `i ↦ I`, comparing imaginary parts gives `1 = 3 n`.
-  have him := congrArg (fun x : K ↦ (φ x).im) hmn
-  simp only [φ_ζ, Complex.I_im, map_add, map_intCast, map_mul, map_ofNat, Complex.add_im,
-    Complex.intCast_im, Complex.mul_im, Complex.mul_re, Complex.re_ofNat, Complex.intCast_re,
-    Complex.im_ofNat, mul_zero, sub_zero, mul_one, zero_mul, add_zero, Complex.I_re,
-    zero_add] at him
-  have h3 : (3 * n : ℤ) = 1 := by
-    have h' : ((3 * n : ℤ) : ℝ) = ((1 : ℤ) : ℝ) := by push_cast; linarith
-    exact_mod_cast h'
+  have hI : Complex.I = m + 3 * n * Complex.I := by
+    simpa only [map_add, map_mul, map_intCast, map_ofNat, φ_ζ] using congrArg φ hmn
+  have him : (1 : ℝ) = 3 * n := by simpa using congrArg Complex.im hI
+  have h3 : 1 = 3 * n := by exact_mod_cast him
   omega
 
 /-- The order `ℤ[3i]` consists of algebraic integers. -/
