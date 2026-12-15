@@ -34,6 +34,9 @@ product of jointly measurable actions is jointly measurable (`Prod.instMeasurabl
 and a scalar action of a countable measurable space with measurable singletons is jointly
 measurable whenever each fixed scalar acts measurably (`measurableSMul₂_of_countable`).
 
+`MeasurableSet.measurable_visits` and `MeasurableSet.lintegral_visits` give the
+measurability and integral of the volume of visits to a set.
+
 For a monoid `G` carrying a right-invariant probability measure `μ`, such as normalized Haar
 measure on a compact group, the law `μ.map (· • x)` of the orbit map at `x` is the same for all
 points of an orbit (`map_smul_const_smul`), so for a transitive action it does not depend on the
@@ -55,6 +58,34 @@ open Metric Set
 open scoped Pointwise ProbabilityTheory
 
 namespace MeasureTheory
+
+section Visits
+
+variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X] [SMul H X]
+  [MeasurableSMul₂ H X] {m : Measure H} [SFinite m] {B : Set H} {A : Set X}
+
+/-- The volume of parameters in `B` that send a point into `A` depends measurably on the point. -/
+theorem _root_.MeasurableSet.measurable_visits (hb : MeasurableSet B) (ha : MeasurableSet A) :
+    Measurable (fun x : X ↦ m (B ∩ (· • x) ⁻¹' A)) :=
+  measurable_measure_prodMk_right ((hb.preimage measurable_fst).inter
+    (ha.preimage (measurable_fst.smul measurable_snd)))
+
+/-- The integral of the volume of visits to `A` is the product of the two measures.
+The scalar multiplication need only be measurable and preserve the measure. -/
+theorem _root_.MeasurableSet.lintegral_visits {μ : Measure X} [SFinite μ]
+    [SMulInvariantMeasure H X μ] (hb : MeasurableSet B) (ha : MeasurableSet A) :
+    ∫⁻ x, m (B ∩ (· • x) ⁻¹' A) ∂μ = m B * μ A := by
+  have hs := (MeasurePreserving.id m).skew_product (g := fun u x ↦ u • x)
+    measurable_smul (.of_forall fun u ↦ (measurePreserving_smul u μ).map_eq)
+  rw [← Measure.prod_prod, ← hs.measure_preimage (hb.prod ha).nullMeasurableSet,
+    Measure.prod_apply_symm (hs.measurable (hb.prod ha))]
+  apply lintegral_congr
+  intro x
+  apply congrArg (fun S ↦ m S)
+  ext u
+  simp
+
+end Visits
 
 section Restrict
 

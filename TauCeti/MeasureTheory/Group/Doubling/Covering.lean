@@ -61,12 +61,28 @@ private theorem interior_translate {n : ℕ} (hn : 0 < n) (x : H) :
   exact ⟨x, mem_interior_iff_mem_nhds.mpr
     ((continuous_mul_const x⁻¹).continuousAt (by simpa using h.nhds n hn))⟩
 
+omit [BorelSpace H] [T2Space H] in
+/-- The first positive index supplies a compact neighborhood of the identity. -/
+theorem locallyCompactSpace : LocallyCompactSpace H :=
+  (h.compact 1 (by decide)).locallyCompactSpace_of_mem_nhds_of_group (h.nhds 1 (by decide))
+
+omit [IsTopologicalGroup H] [T2Space H] [BorelSpace H] in
+/-- A doubling family satisfies the tempering bound on the positive indices with
+the same constant. Symmetry and monotonicity put each product inside `F j * F j`. -/
+theorem measure_iUnion_inv_mul_le {j : ℕ} (hj : 0 < j) :
+    m (⋃ k ∈ Ioo 0 j, (F k)⁻¹ * F j) ≤ D * m (F j) := by
+  refine (measure_mono ?_).trans (h.bound j hj)
+  refine iUnion₂_subset fun k hk ↦ Set.mul_subset_mul ?_ Subset.rfl
+  intro x hx
+  have hkj := h.mono hk.1 hj hk.2.le
+  exact hkj (by simpa using h.symm k hk.1 x⁻¹ hx)
+
 variable [SigmaCompactSpace H] [m.IsMulRightInvariant]
 
 /-- Maximal inequality for translates with bounded index. Every center
 in `S` has a translate that contains at least the fraction `r` of its
-volume in the target set `A`. -/
-theorem covering_bound {A S : Set H} (hA : MeasurableSet A) {N : ℕ} {r : ℝ≥0∞}
+volume in the target set `A`. Then `r * m S ≤ D * m A`. -/
+theorem maximal_ineq_translate_of_le {A S : Set H} (hA : MeasurableSet A) {N : ℕ} {r : ℝ≥0∞}
     (hs : ∀ x ∈ S, ∃ n, 0 < n ∧ n ≤ N ∧ r * m (F n) ≤ m (((· * x) '' F n) ∩ A)) :
     r * m S ≤ D * m A := by
   let B : H × ℕ → Set H := fun p ↦ (· * p.1) '' F p.2
@@ -76,7 +92,7 @@ theorem covering_bound {A S : Set H} (hA : MeasurableSet A) {N : ℕ} {r : ℝ�
     (fun p ↦ (3 : ℝ) ^ p.2) 2 (by norm_num) (fun _ _ ↦ by positivity) (3 ^ N)
     (fun _ hp ↦ pow_le_pow_right₀ (by norm_num) hp.2.1)
     (fun p hp ↦ (h.interior_translate hp.1 p.1).mono interior_subset)
-  have := (h.compact 1 (by decide)).locallyCompactSpace_of_mem_nhds_of_group (h.nhds 1 (by decide))
+  have := h.locallyCompactSpace
   -- Haar measure counts the disjoint translates even if the given measure vanishes.
   have : Countable s := by
     rw [← countable_univ_iff]

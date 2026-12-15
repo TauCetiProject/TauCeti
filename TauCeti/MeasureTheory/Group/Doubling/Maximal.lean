@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Doubling.Covering
-public import TauCeti.MeasureTheory.Group.LIntegral
+public import TauCeti.MeasureTheory.Group.Action
 
 /-!
 # A maximal inequality for a measure preserving group action
 
-Apply the covering bound in the acting group to each orbit. Integration
-over the base point transfers the estimate to the original measure.
-The resulting bound is uniform over all positive indices in a doubling family.
+We prove a weak-type maximal inequality for averages over a `DoublingFamily` under
+a measure-preserving action. The bound is uniform in the positive index.
+`Visits.lean` applies it to obtain uniform visit estimates.
 -/
 
 public section
@@ -39,13 +39,13 @@ private theorem finite_bound (ha : MeasurableSet A) (r : ℝ≥0∞)
     (hf : ∀ x ∈ S, ∃ n, 0 < n ∧ n ≤ N ∧ r * m (F n) ≤ m (F n ∩ (· • x) ⁻¹' A)) :
     r * μ S ≤ D * D * μ A := by
   have hb := h.compact N hN
-  have := hb.locallyCompactSpace_of_mem_nhds_of_group (h.nhds N hN)
+  have := h.locallyCompactSpace
   have hc := hb.mul hb
   have hp (x : X) : r * m (F N ∩ (· • x) ⁻¹' S) ≤
       D * m ((F N * F N) ∩ (· • x) ⁻¹' A) := by
     have hA : MeasurableSet ((· • x) ⁻¹' A : Set H) :=
       ha.preimage (measurable_id.smul_const x)
-    apply h.covering_bound (hc.measurableSet.inter hA) (N := N)
+    apply h.maximal_ineq_translate_of_le (hc.measurableSet.inter hA) (N := N)
     intro u hu
     obtain ⟨n, hn, hle, hme⟩ := hf (u • x) hu.2
     refine ⟨n, hn, hle, hme.trans ?_⟩
@@ -66,11 +66,11 @@ private theorem finite_bound (ha : MeasurableSet A) (r : ℝ≥0∞)
     _ ≤ D * (D * m (F N) * μ A) := by gcongr; exact h.bound N hN
     _ = m (F N) * (D * D * μ A) := by ac_rfl
 
-/-- The weak maximal inequality. The factor `D * D` accounts for the
-covering step and the passage from an orbit to the invariant measure. -/
-theorem maximal_bound (ha : MeasurableSet A) (r : ℝ≥0∞) :
+/-- For any `r`, the measure of points whose visit fraction to `A` exceeds `r` at
+some positive index, multiplied by `r`, is at most `D * D * μ A`. -/
+theorem maximal_ineq (ha : MeasurableSet A) (r : ℝ≥0∞) :
     r * μ {x | ∃ n, 0 < n ∧ r * m (F n) < m (F n ∩ (· • x) ⁻¹' A)} ≤ D * D * μ A := by
-  have := (h.compact 1 (by decide)).locallyCompactSpace_of_mem_nhds_of_group (h.nhds 1 (by decide))
+  have := h.locallyCompactSpace
   rw [ofPred_exists, measure_iUnion_eq_iSup_accumulate, ENNReal.mul_iSup]
   refine iSup_le fun N ↦ h.finite_bound ha r (Nat.succ_pos N) ?_ ?_
   · rw [Set.accumulate_def]
