@@ -75,7 +75,7 @@ variable (R : W → W → Prop) (V : α → Set W) (w : W)
 
 /-- `□ⁿφ` is true at `w` if and only if `φ` is true at every world reached from `w` in `n`
 steps. -/
-theorem sat_box_iterate (n : ℕ) (φ : Formula α) :
+@[simp] theorem sat_box_iterate (n : ℕ) (φ : Formula α) :
     Sat R V w (box^[n] φ) ↔ ∀ u, Relation.relPow R n w u → Sat R V u φ := by
   induction n generalizing w with
   | zero => simp
@@ -85,7 +85,7 @@ theorem sat_box_iterate (n : ℕ) (φ : Formula α) :
 
 /-- `◇ⁿφ` is true at `w` if and only if `φ` is true at some world reached from `w` in `n`
 steps. -/
-theorem sat_dia_iterate (n : ℕ) (φ : Formula α) :
+@[simp] theorem sat_dia_iterate (n : ℕ) (φ : Formula α) :
     Sat R V w (dia^[n] φ) ↔ ∃ u, Relation.relPow R n w u ∧ Sat R V u φ := by
   induction n generalizing w with
   | zero => simp
