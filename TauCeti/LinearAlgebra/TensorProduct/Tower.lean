@@ -231,6 +231,22 @@ theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_comp_map_baseCh
       simp only [LinearMap.comp_apply, tmul_add, map_add] at h₁ h₂ ⊢; rw [h₁, h₂]
     | tmul b n => simp
 
+open TensorProduct.AlgebraTensorModule in
+/-- Distributing scalar extension over a tensor product commutes with linear maps in
+both tensor factors. -/
+theorem LinearMap.distribBaseChange_comp_baseChange_map
+    {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+    (f : M →ₗ[R] P) (g : N →ₗ[R] Q) :
+    (distribBaseChange R A P Q).toLinearMap ∘ₗ (TensorProduct.map f g).baseChange A =
+      TensorProduct.map (f.baseChange A) (g.baseChange A) ∘ₗ
+        (distribBaseChange R A M N).toLinearMap := by
+  refine LinearMap.ext fun x ↦ (distribBaseChange R A P Q).symm.injective ?_
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+    using (LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange f g)
+      (distribBaseChange R A M N x)).symm
+
 /-- Pure-tensor form of `distribBaseChange_symm_comp_map_baseChange`. -/
 theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange
     {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
