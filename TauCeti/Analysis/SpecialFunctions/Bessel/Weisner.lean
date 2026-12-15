@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Bessel.J
+public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import Mathlib.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Bessel.Generating
@@ -20,7 +20,7 @@ For a complex parameter `m`, the entire function
 
 `E_m(y) = ∑ₖ (-y/4)ᵏ / (2ᵐ k! Γ(m + k + 1)) = 2⁻ᵐ ₀𝐅₁(; m + 1; -y/4)`
 
-(`Complex.besselJEntire`, defined in `TauCeti.Analysis.SpecialFunctions.Bessel.J`), where
+(`Complex.besselJEntire`, defined in `TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic`), where
 `₀𝐅₁(; b; z) = ∑ₖ zᵏ / (k! Γ(b + k))` is Mathlib's regularized hypergeometric function
 `Complex.regularizedHGFun 0 {b}`, is `J_m` with the power `uᵐ` split off, as a function of `u²`:
 `J_m(u) = uᵐ E_m(u²)` for every complex `u`.

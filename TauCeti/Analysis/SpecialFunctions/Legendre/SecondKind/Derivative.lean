@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind
+public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 -- Reuse the private Heine base and square-root estimates from SecondKind.
-import all TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind
+import all TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 

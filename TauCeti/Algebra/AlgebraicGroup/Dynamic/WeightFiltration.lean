@@ -32,6 +32,9 @@ unipotent subgroup `U(l)` by these together with `c₀ - ε`. Hence:
 * `U(l)` acts trivially on the graded pieces of this filtration: for `v` of weight `n`, the
   weight `n` component of `g v` is `v` for `g` in `U(l)`
   (`BialgHom.map_convolutionAction_coact_eq_tmul_one`).
+* `U(l)` fixes the vectors of highest weight: if `v` has weight `n` and no weight of `V` is above
+  `n`, then `g v = v` for `g` in `U(l)`
+  (`BialgHom.lTensor_coact_eq_tmul_one_of_forall_weightSpace_eq_bot`).
 
 A subgroup of `P(l)` or of `U(l)` is represented by a linear map `q` out of `H` vanishing on the
 defining ideal of `P(l)` or of `U(l)`, such as the quotient map by a larger Hopf ideal. For an
@@ -269,5 +272,42 @@ theorem map_convolutionAction_coact_eq_tmul_one (l : H →ₐc[R] LaurentPolynom
             (Multiplicative.ofAdd n))))) q (Comodule.coact v) = v ⊗ₜ[R] q 1 := by
   have h := map_convolutionAction_coact_of_mem_weightSpace l q hv 0
   rwa [add_zero, lTensor_comp_conjugationCoeff_zero_coact l hq] at h
+
+/-- **The dynamic unipotent subgroup fixes the vectors of highest weight.** Let `v` be a vector of
+weight `n` for the cocharacter `l`, where the weight spaces of all weights above `n` are zero, and
+let `q` be a linear map vanishing on the defining ideal of the dynamic unipotent subgroup `U(l)`,
+such as the restriction of functions to a subgroup of `U(l)`. Applying `q` to the coaction
+`∑ v₀ ⊗ v₁` of `v` gives `v ⊗ q(1)`: the points of `U(l)` fix `v`. -/
+theorem lTensor_coact_eq_tmul_one_of_forall_weightSpace_eq_bot
+    (l : H →ₐc[R] LaurentPolynomial R) {q : H →ₗ[R] N}
+    (hq : ∀ h ∈ l.unipotentDefiningHopfIdeal, q h = 0) {n : ℤ} {v : V}
+    (hv : v ∈ weightSpace V
+      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom
+      (Multiplicative.ofAdd n))
+    (htop : ∀ m, n < m → weightSpace V
+      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom
+      (Multiplicative.ofAdd m) = ⊥) :
+    q.lTensor V (Comodule.coact v) = v ⊗ₜ[R] q 1 := by
+  -- Compare the components of every weight `m` of the two sides.
+  refine eq_of_forall_rTensor_convolutionAction_eq
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom fun x ↦ ?_
+  obtain ⟨m, rfl⟩ : ∃ m : ℤ, Multiplicative.ofAdd m = x := ⟨x.toAdd, rfl⟩
+  rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, LinearMap.rTensor_tmul]
+  rcases lt_trichotomy m n with hmn | rfl | hmn
+  · -- Below the weight of `v`: the dynamic parabolic preserves the weight filtration.
+    rw [map_convolutionAction_coact_eq_zero_of_lt l
+        (fun h hh ↦ hq h (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l hh)) hmn hv,
+      convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne
+        (fun h ↦ hmn.ne (Multiplicative.ofAdd.injective h)) hv, TensorProduct.zero_tmul]
+  · -- At the weight of `v`: the dynamic unipotent subgroup acts trivially on the graded piece.
+    rw [map_convolutionAction_coact_eq_tmul_one l hq hv,
+      convolutionAction_convPrecomp_monoidCoeff_of_mem hv]
+  · -- Above the weight of `v`: the weight space is zero, so the projection onto it vanishes.
+    have h₀ := range_convolutionAction_convPrecomp_monoidCoeff V
+      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom
+      (Multiplicative.ofAdd m)
+    rw [htop m hmn, LinearMap.range_eq_bot] at h₀
+    rw [h₀, TensorProduct.map_zero_left, LinearMap.zero_apply, LinearMap.zero_apply,
+      TensorProduct.zero_tmul]
 
 end BialgHom
