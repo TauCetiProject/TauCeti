@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.Comparison
+public import TauCeti.AlgebraicTopology.Cellular.Incidence
 public import TauCeti.AlgebraicTopology.Cellular.Map
 
 /-!
@@ -27,6 +28,13 @@ of `TauCeti.cellularCyclesIso` and `TauCeti.cellularSingularHomologyIso`. For ab
 complexes, the comparison `TauCeti.cellularSingularHomologyIsoOfCWComplex` with ordinary singular
 homology is natural for the same reason
 (`TauCeti.cellularSingularHomologyIsoOfCWComplex_hom_naturality`).
+
+With coefficients in a ring, a cellular map that carries the characteristic map of a cell to a
+self-map of degree `c` of the disk pair followed by the characteristic map of another cell sends
+the basis vector of the first cell to `c` times that of the second
+(`TauCeti.cellularChainGroupMap_cellularChainBasis_of_comp_eq`), and its effect on singular
+homology classes is computed on cellular cycles
+(`TauCeti.singularHomologyMap_cellularSingularHomologyIsoOfCWComplex_hom_homologyπ`).
 -/
 
 public section
@@ -148,5 +156,81 @@ lemma cellularSingularHomologyIsoOfCWComplex_hom_naturality :
           (Category.assoc _ _ _).symm)
 
 end Absolute
+
+section Basis
+
+/-! ### Cellular basis vectors and cycles with coefficients in a ring -/
+
+variable {X Y : Type w} [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
+  {D : Set X} {E : Set Y} (C : Set X) [RelCWComplex C D] (C' : Set Y) [RelCWComplex C' E]
+  {φ : TopCat.of C ⟶ TopCat.of C'} (hφ : IsCellular C C' φ) (R : Type w) [Ring R]
+
+/-- The cellular basis vector of a cell is the image of the generator of `Hₙ(Dⁿ, Sⁿ⁻¹; R)` under
+the characteristic map of the cell. -/
+theorem cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap {n : ℕ}
+    (j : cell C n) :
+    cellularChainBasis C R n j = TopPair.singularHomologyMap (characteristicCellPairMap C j)
+      (ModuleCat.of R R) n ((singularHomologyDiskBoundaryPairIso (ModuleCat.of R R) n).inv 1) := by
+  rw [cellularChainBasis_apply, ← ModuleCat.comp_apply,
+    ι_cellularChainGroupIso_inv_eq_singularHomologyMap_characteristicCellPairMap,
+    ModuleCat.comp_apply]
+
+/-- If a cellular map carries the characteristic map of an `n`-cell `j` to a self-map `ψ` of the
+disk pair followed by the characteristic map of an `n`-cell `j'`, and `ψ` acts on `Hₙ(Dⁿ, Sⁿ⁻¹; R)`
+by an integer `c`, then the induced map on cellular chains sends the basis vector of `j` to `c`
+times that of `j'`. -/
+theorem cellularChainGroupMap_cellularChainBasis_of_comp_eq {n : ℕ} {j : cell C n}
+    {j' : cell C' n} (ψ : diskBoundaryPair.{w} n ⟶ diskBoundaryPair.{w} n) {c : ℤ}
+    (hψ : TopPair.singularHomologyMap ψ (ModuleCat.of R R) n = c • 𝟙 _)
+    (hj : characteristicCellPairMap C j ≫ skeletonPairMap C C' hφ n =
+      ψ ≫ characteristicCellPairMap C' j') :
+    cellularChainGroupMap C C' hφ (ModuleCat.of R R) n (cellularChainBasis C R n j) =
+      c • cellularChainBasis C' R n j' := by
+  rw [cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap,
+    cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap, cellularChainGroupMap_def,
+    ← ModuleCat.comp_apply, ← TopPair.singularHomologyMap_comp, hj,
+    TopPair.singularHomologyMap_comp, ModuleCat.comp_apply, hψ, ← map_zsmul]
+  -- The morphism `c • 𝟙 _` of modules acts on elements as `c • ·` by definition.
+  rfl
+
+end Basis
+
+section CycleClass
+
+variable {X Y : Type w} [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
+  (C : Set X) [CWComplex C] (C' : Set Y) [CWComplex C']
+  {φ : TopCat.of C ⟶ TopCat.of C'} (hφ : IsCellular C C' φ) (R : Type w) [Ring R] (n : ℕ)
+  [IsIso ((skeletonBasePair C (n + 1)).singularHomologyMap
+    (skeletonBasePairToComplex C (n + 1)) (ModuleCat.of R R) n)]
+  [IsIso ((skeletonBasePair C' (n + 1)).singularHomologyMap
+    (skeletonBasePairToComplex C' (n + 1)) (ModuleCat.of R R) n)]
+
+/-- A cellular map `φ` sends the singular homology class of a cellular cycle with chain `x` to the
+class of any cellular cycle whose chain is the image of `x` under `φ`. -/
+theorem singularHomologyMap_cellularSingularHomologyIsoOfCWComplex_hom_homologyπ
+    {x : (cellularChainGroup C (ModuleCat.of R R) n : ModuleCat.{w} R)}
+    (z : (cellularChainComplex C (ModuleCat.of R R)).cycles n)
+    (hz : (cellularChainComplex C (ModuleCat.of R R)).iCycles n z =
+      eqToHom (cellularChainComplex_X C (ModuleCat.of R R) n).symm x)
+    (z' : (cellularChainComplex C' (ModuleCat.of R R)).cycles n)
+    (hz' : (cellularChainComplex C' (ModuleCat.of R R)).iCycles n z' =
+      eqToHom (cellularChainComplex_X C' (ModuleCat.of R R) n).symm
+        (cellularChainGroupMap C C' hφ (ModuleCat.of R R) n x)) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)).map φ
+        ((cellularSingularHomologyIsoOfCWComplex C (ModuleCat.of R R) n).hom
+          ((cellularChainComplex C (ModuleCat.of R R)).homologyπ n z)) =
+      (cellularSingularHomologyIsoOfCWComplex C' (ModuleCat.of R R) n).hom
+        ((cellularChainComplex C' (ModuleCat.of R R)).homologyπ n z') := by
+  rw [← ConcreteCategory.comp_apply,
+    ← cellularSingularHomologyIsoOfCWComplex_hom_naturality _ _ hφ, ConcreteCategory.comp_apply,
+    ← ConcreteCategory.comp_apply (HomologicalComplex.homologyπ _ n),
+    HomologicalComplex.homologyπ_naturality, ConcreteCategory.comp_apply]
+  congr 2
+  refine (ModuleCat.mono_iff_injective ((cellularChainComplex C' _).iCycles n)).1 inferInstance ?_
+  rw [hz', ← ConcreteCategory.comp_apply, HomologicalComplex.cyclesMap_i,
+    ConcreteCategory.comp_apply, hz, cellularChainComplexMap_f, ← ConcreteCategory.comp_apply,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ConcreteCategory.comp_apply]
+
+end CycleClass
 
 end TauCeti

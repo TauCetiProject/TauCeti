@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Basic
-import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 
 /-!
 # Attaching a cell to a sphere
@@ -94,6 +94,11 @@ unit sphere (`TauCeti.sphereMappingConeDiskMap_coe_sphere`), and on the open uni
 injective and misses `S(F) × {0}`. -/
 def sphereMappingConeDiskMap (x : E) : F × E :=
   (sphereCone (fun u ↦ (f u : F)) x, (1 - ‖x‖) • x)
+
+/-- The first coordinate of `TauCeti.sphereMappingConeDiskMap f` is the cone over `f`. -/
+theorem sphereMappingConeDiskMap_fst (x : E) :
+    (sphereMappingConeDiskMap f x).1 = sphereCone (fun u ↦ (f u : F)) x :=
+  (rfl)
 
 @[simp]
 theorem sphereMappingConeDiskMap_snd (x : E) :
