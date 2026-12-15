@@ -738,15 +738,6 @@ section OutputDeformation
 
 variable {X : Type*} [TopologicalSpace X] {h : ℝ} {u : ℝ × ℝ → X}
 
-/-- Up to the height `2`, the output sweep runs in the closed disc of radius `2`: through the core
-chart, which lies in the truncation `S₀`, and through the output circle. -/
-private theorem norm_symm_pairOfPantsOutputSweep_le {s : ℝ} (hs : s ≤ 2) (t : ℝ) :
-    ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputSweep (s, t))‖ ≤ 2 := by
-  rcases le_or_gt s 1 with h₁ | h₁
-  · rw [pairOfPantsOutputSweep_mk_of_le_one h₁]
-    exact (mem_truncation_zero_iff.1 (pairOfPantsCoreChart_mem_preimage_truncation (s, t))).2.2
-  · rw [pairOfPantsOutputSweep_mk_of_mem_Ioc ⟨h₁, hs⟩, norm_symm_pairOfPantsOutputCylinder]
-
 omit [TopologicalSpace X] in
 /-- The receiving half of `u` at the circle `s_∞ = h ≤ -1` is `u` along the output sweep up to
 the height `2`. -/
