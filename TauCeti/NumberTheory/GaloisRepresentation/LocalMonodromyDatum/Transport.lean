@@ -36,6 +36,8 @@ isomorphism, which has constant `c⁻¹`.
   of `ρ' ∘ α` for `D` exactly when `N'` is one of `ρ'` for `D'`.
 * `TauCeti.LocalMonodromyDatum.IsIso.isWeightMonodromyPure_comp_iff`: `ρ' ∘ α` is pure of weight
   `w` relative to `D` exactly when `ρ'` is pure of weight `w` relative to `D'`.
+* `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_smul_iff`: purity relative to `c • D` is
+  purity relative to `D`, the special case of the identity `D → c • D`.
 
 ## References
 
@@ -120,6 +122,25 @@ theorem isWeightMonodromyPure_comp_iff (hα : IsIso D D' α c) {ρ' : Representa
   rwa [hρ'] at h'
 
 end IsIso
+
+/-- Rescaling the tame character by `c` turns a monodromy operator `c N` for `D` into the
+monodromy operator `N` for `c • D`. This is `IsIso.isMonodromyOperator_comp_iff` for the identity
+`D → c • D`, which has constant `c`. -/
+theorem isMonodromyOperator_smul_iff {ρ : Representation E H V} {N : End E V} (c : ℚ_[ℓ]ˣ) :
+    (c • D).IsMonodromyOperator ρ N ↔ D.IsMonodromyOperator ρ (algebraMap ℚ_[ℓ] E c • N) :=
+  -- `ρ.comp (ContinuousMulEquiv.refl H)` is `ρ` by definition.
+  (isIso_refl_smul c D).isMonodromyOperator_comp_iff.symm
+
+/-- **Purity does not depend on the normalization of the tame character**: purity relative to
+`c • D` is purity relative to `D`, the monodromy operator `N` being replaced by `c⁻¹ N`, which has
+the same monodromy filtration. This is `IsIso.isWeightMonodromyPure_comp_iff` for the identity
+`D → c • D`. -/
+@[simp]
+theorem isWeightMonodromyPure_smul_iff [CharZero E] [FiniteDimensional E V] {w : ℤ}
+    {ρ : Representation E H V} (c : ℚ_[ℓ]ˣ) :
+    (c • D).IsWeightMonodromyPure ρ w ↔ D.IsWeightMonodromyPure ρ w :=
+  -- `ρ.comp (ContinuousMulEquiv.refl H)` is `ρ` by definition.
+  (isIso_refl_smul c D).isWeightMonodromyPure_comp_iff.symm
 
 end LocalMonodromyDatum
 
