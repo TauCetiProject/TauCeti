@@ -30,8 +30,6 @@ fair payoff `2 ^ w.length`.
 
 ## Main statements
 
-* `TauCeti.Probability.PatternRace.correlation_uniformOn_bool_add_two_le`: for a fair coin,
-  `correlation u v + 2 ≤ 2 ^ (v.length + 1)`.
 * `TauCeti.Probability.PatternRace.conwayReply_margin`: for a binary word `A` of length `m ≥ 3`
   and `B = conwayReply A`, the fair-coin correlations satisfy `AA + BA − BB − AB ≥ 2 ^ (m − 3)`.
 
@@ -80,24 +78,6 @@ theorem conwayReply_ne_self {A : List Bool} (hA : 2 ≤ A.length) : conwayReply 
   match A, hA with
   | a :: b :: w, _ => cases a <;> cases b <;> simp
 
-/-- For a fair coin, the correlation of `u` with `v` is at most `2 + 4 + ⋯ + 2 ^ v.length`, the
-sum of the fair payoffs of the nonempty prefixes of `v`. -/
-theorem correlation_uniformOn_bool_add_two_le (u v : List Bool) :
-    correlation (uniformOn Set.univ) u v + 2 ≤ 2 ^ (v.length + 1) := by
-  suffices h : ∀ j ≤ v.length, correlation (uniformOn Set.univ) u (v.take j) + 2 ≤ 2 ^ (j + 1) by
-    simpa using h v.length le_rfl
-  intro j hj
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have := ih (by omega)
-    rw [correlation_take_add_one _ u (by omega), chainPayoff_uniformOn_univ, List.length_take,
-      min_eq_left hj, pow_succ _ (j + 1)]
-    split_ifs
-    · simp only [Fintype.card_bool, Nat.cast_ofNat]
-      linarith
-    · linarith [pow_pos (two_pos (α := ℝ)) (j + 1)]
-
 /-- Conway's reply to `(a :: b :: T) ++ [z]` is `(!b) :: a :: b :: T`. -/
 private theorem conwayReply_cons_cons_append_singleton (a b z : Bool) (T : List Bool) :
     conwayReply ((a :: b :: T) ++ [z]) = (!b) :: a :: b :: T := by
@@ -113,7 +93,8 @@ private theorem correlation_conwayReply_right_add_le (a b z : Bool) (T : List Bo
   set A := (a :: b :: T) ++ [z] with hA_def
   set n := T.length
   have hAlen : A.length = n + 3 := by simp [hA_def, n]
-  rw [conwayReply_cons_cons_append_singleton]
+  have hBA := conwayReply_cons_cons_append_singleton a b z T
+  rw [hBA]
   set B := (!b) :: a :: b :: T with hB_def
   have hBlen : B.length = n + 3 := by simp [hB_def, n]
   -- `AB`: the terms of lengths `m` and `m - 1` vanish, and `B.take (m - 2) = (!b) :: A.take n`.
@@ -121,9 +102,8 @@ private theorem correlation_conwayReply_right_add_le (a b z : Bool) (T : List Bo
       2 * (1 + correlation (uniformOn Set.univ) A (A.take n)) := by
     have h1 := correlation_take_add_one (uniformOn Set.univ) A (v := B) (j := n + 2) (by omega)
     have h2 := correlation_take_add_one (uniformOn Set.univ) A (v := B) (j := n + 1) (by omega)
-    have hB1 : ¬ B <:+ A := fun h ↦ by
-      have := h.eq_of_length (by rw [hAlen, hBlen])
-      cases a <;> cases b <;> simp [hA_def, hB_def] at this
+    have hB1 : ¬ B <:+ A := fun h ↦
+      conwayReply_ne_self (by simp) (hBA.trans (h.eq_of_length (by rw [hAlen, hBlen])))
     have hB2 : ¬ B.take (n + 2) <:+ A := fun h ↦ by
       rw [List.suffix_iff_eq_drop, hAlen, List.length_take, hBlen] at h
       simp [hA_def, hB_def, n] at h
@@ -146,8 +126,7 @@ private theorem correlation_conwayReply_right_add_le (a b z : Bool) (T : List Bo
     simpa using monotone_correlation_take (uniformOn Set.univ) A A (by omega : n ≤ n + 2)
   have hY := correlation_uniformOn_bool_add_two_le A (A.take n)
   rw [List.length_take, hAlen, min_eq_left (by omega)] at hY
-  rw [pow_succ] at hY ⊢
-  rw [show n + 3 = n + 1 + 2 by omega, pow_add, pow_succ] at hAA
+  simp only [pow_succ] at hY hAA ⊢
   linarith
 
 /-- The self-correlation of `B = conwayReply A` for `A = a b … z` of length `m = n + 3`, with
@@ -165,7 +144,8 @@ private theorem correlation_conwayReply_self_eq (a b : Bool) (T : List Bool) :
   have h3 := correlation_take_add_one (uniformOn Set.univ) B (v := B) (j := n) (by omega)
   have hB2 : ¬ B.take (n + 2) <:+ B := fun h ↦ by
     rw [List.suffix_iff_eq_drop, List.length_take, hBlen] at h
-    cases a <;> cases b <;> simp [hB_def, n] at h
+    refine conwayReply_ne_self (A := a :: b :: T) (by simp) ?_
+    simpa [hB_def, n, List.dropLast_eq_take] using h
   have hB1 : ¬ B.take (n + 1) <:+ B := fun h ↦ by
     rw [List.suffix_iff_eq_drop, List.length_take, hBlen] at h
     cases b <;> simp [hB_def, n] at h
@@ -189,9 +169,10 @@ private theorem correlation_conwayReply_left_ge (a b z : Bool) (T : List Bool) :
   have hBlen : B.length = n + 3 := by simp [hB_def, hA'len]
   have h1 := correlation_take_add_one (uniformOn Set.univ) B (v := A) (j := n + 2) (by omega)
   have h2 := correlation_take_add_one (uniformOn Set.univ) B (v := A') (j := n + 1) (by omega)
-  have hAB : ¬ A <:+ B := fun h ↦ by
-    have := h.eq_of_length (by rw [hAlen, hBlen])
-    cases a <;> cases b <;> simp [hA_def, hB_def, hA'_def] at this
+  have hAB : ¬ A <:+ B := fun h ↦
+    conwayReply_ne_self (A := A) (by omega)
+      ((conwayReply_cons_cons_append_singleton a b z T).trans
+        (h.eq_of_length (by rw [hAlen, hBlen])).symm)
   have hAA' : A.take (n + 2) = A' := by
     rw [hA_def, List.take_append_of_le_length hA'len.ge, ← hA'len, List.take_length]
   rw [← hAlen, List.take_length, hAA'] at h1
@@ -232,8 +213,7 @@ private theorem correlation_conwayReply_self_le (a b z : Bool) (T : List Bool) :
       rw [hBk]
       simp only [Fintype.card_bool, Nat.cast_ofNat, List.length_singleton, pow_one] at hcons
       linarith
-  rw [show n + 3 = n + 2 + 1 by omega, pow_succ]
-  rw [show n + 2 = n + 1 + 1 by omega, pow_succ, pow_succ] at hBA ⊢
+  simp only [pow_succ] at hBA ⊢
   linarith
 
 /-- **The margin of Conway's reply.** For a binary word `A` of length `m ≥ 3` and its Conway reply
@@ -252,8 +232,7 @@ theorem conwayReply_margin (A : List Bool) (hA : 3 ≤ A.length) :
   have h2 := correlation_conwayReply_self_le a b z T
   have hlen : ((a :: b :: T) ++ [z]).length - 3 = T.length := by simp
   rw [hlen]
-  rw [pow_succ] at h1
-  rw [pow_succ, pow_succ] at h2
+  simp only [pow_succ] at h1 h2
   linarith
 
 end TauCeti.Probability.PatternRace

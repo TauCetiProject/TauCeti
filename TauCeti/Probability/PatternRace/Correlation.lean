@@ -39,6 +39,8 @@ law `μ`.
 * `TauCeti.Probability.PatternRace.correlation_eq_of_isSuffix`: if `u` is a suffix of `s`, and
   either `v` is not longer than `u` or `u` is not a factor of `v`, then
   `correlation μ s v = correlation μ u v`.
+* `TauCeti.Probability.PatternRace.correlation_uniformOn_bool_add_two_le`: for a fair coin,
+  `correlation u v + 2 ≤ 2 ^ (v.length + 1)`.
 
 ## References
 
@@ -109,12 +111,9 @@ theorem chainPayoff_nonneg (μ : Measure α) (w : List α) : 0 ≤ chainPayoff �
 @[simp]
 theorem chainPayoff_uniformOn_univ [Fintype α] [MeasurableSingletonClass α] (w : List α) :
     chainPayoff (uniformOn (Set.univ : Set α)) w = (Fintype.card α : ℝ) ^ w.length := by
-  induction w with
-  | nil => simp
-  | cons a w ih =>
-    rw [chainPayoff_cons, ih, List.length_cons, pow_succ', measureReal_def, uniformOn_univ,
-      Measure.count_singleton]
-    simp
+  simp only [chainPayoff_def, measureReal_def, uniformOn_univ, Measure.count_singleton]
+  rw [List.map_const', List.prod_replicate]
+  simp
 
 variable [DecidableEq α]
 
@@ -203,6 +202,24 @@ theorem correlation_take_add_one (μ : Measure α) (u : List α) {v : List α} {
       rw [min_eq_left (by omega : k ≤ j + 1), min_eq_left (by omega : k ≤ j)]
     · simp only [min_self, List.rtake_eq_drop, List.suffix_iff_eq_drop, List.length_take,
         min_eq_left (Nat.succ_le_of_lt hj), eq_comm]
+
+/-- For a fair coin, the correlation of `u` with `v` is at most `2 + 4 + ⋯ + 2 ^ v.length`, the
+sum of the fair payoffs of the nonempty prefixes of `v`. -/
+theorem correlation_uniformOn_bool_add_two_le (u v : List Bool) :
+    correlation (uniformOn Set.univ) u v + 2 ≤ 2 ^ (v.length + 1) := by
+  suffices h : ∀ j ≤ v.length, correlation (uniformOn Set.univ) u (v.take j) + 2 ≤ 2 ^ (j + 1) by
+    simpa using h v.length le_rfl
+  intro j hj
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have := ih (by omega)
+    rw [correlation_take_add_one _ u (by omega), chainPayoff_uniformOn_univ, List.length_take,
+      min_eq_left hj, pow_succ _ (j + 1)]
+    split_ifs
+    · simp only [Fintype.card_bool, Nat.cast_ofNat]
+      linarith
+    · linarith [pow_pos (two_pos (α := ℝ)) (j + 1)]
 
 /-- The correlation of `u` with a prefix of `v` grows with the length of the prefix. -/
 theorem monotone_correlation_take (μ : Measure α) (u v : List α) :
