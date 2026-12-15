@@ -71,10 +71,8 @@ this is a morphism of filtered algebras.
 ## References
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, second edition, Part I, §7.1–7.9.
-* Tau Ceti pull request #56522 (closed, not merged), an earlier formalization of the order
-  filtration. The definition of `TauCeti.Bialgebra.distributions` as the dual annihilator of
-  `I ^ (n + 1)` transported to the convolution dual is the one used there. The development here
-  was written independently, taking the review findings on that pull request into account.
+* Tau Ceti pull request #56522: the definition of `TauCeti.Bialgebra.distributions` as the dual
+  annihilator of `I ^ (n + 1)` transported to the convolution dual follows it.
 -/
 
 public section
