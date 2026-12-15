@@ -85,6 +85,14 @@ private theorem normalized_coefficients {Omega : Opens (EuclideanSpace ℝ ι)}
   ⟨h.inv_smul_of_le_mul hratio, ha.const_smul lam⁻¹, fun u v => by
     simpa only [smul_zero] using energyFormH1_smul_coefficients a 0 0 lam⁻¹ u v⟩
 
+/-- Dividing a datum by `λ > 0` divides its `Lᵖ` norm by `λ`. -/
+private theorem toReal_eLpNorm_inv_smul {α E : Type*} {m : MeasurableSpace α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E} {p : ℝ≥0∞} {μ : Measure α} {lam : ℝ}
+    (hlam : 0 < lam) : (eLpNorm (lam⁻¹ • f) p μ).toReal = (eLpNorm f p μ).toReal / lam := by
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg hlam.le]
+  ring
+
 /-- **The global Hölder estimate for the Dirichlet problem under an exterior density condition,
 normalized by the ellipticity constant.** Let `n ≥ 1` be the dimension, fix a bound `ratio` for the
 ellipticity ratio and a proportion `θ > 0`. There is an exponent `α₀ > 0`, depending only on
@@ -136,12 +144,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
     rw [heq, hu v]
     simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]) hR hext
   -- The normalized datum `λ⁻¹ f` has norm `‖f‖ / λ`.
-  have hn : (eLpNorm (lam⁻¹ • f) r (mu.restrict Omega)).toReal =
-      (eLpNorm f r (mu.restrict Omega)).toReal / lam := by
-    simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
-      Real.norm_of_nonneg h.pos.le]
-    ring
-  rwa [hn, div_one, ← mul_div_assoc] at key
+  rwa [toReal_eLpNorm_inv_smul h.pos, div_one, ← mul_div_assoc] at key
 
 /-- **The global Hölder estimate for the Dirichlet problem with Lipschitz boundary values and a
 divergence datum, under an exterior density condition, normalized by the ellipticity constant.**
@@ -203,8 +206,7 @@ theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_divergence_of_le_
     hgG hG hG0 hR hext
   refine ⟨v, huv, ?_⟩
   -- The normalized datum `λ⁻¹ F` has norm `‖F‖ / λ`.
-  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
-    Real.norm_of_nonneg h.pos.le, div_one] at key
+  simp only [toReal_eLpNorm_inv_smul h.pos, div_one] at key
   exact key.mono_const (Real.toNNReal_le_toNNReal (le_of_eq (by ring)))
 
 /-- **The global Hölder estimate for the Dirichlet problem with a scalar datum, a divergence
@@ -275,8 +277,7 @@ theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_add_divergence_of
     hgG hG hG0
   refine ⟨v, huv, ?_⟩
   -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
-  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
-    Real.norm_of_nonneg h.pos.le, div_one] at key
+  simp only [toReal_eLpNorm_inv_smul h.pos, div_one] at key
   exact key.mono_const (Real.toNNReal_le_toNNReal (le_of_eq (by ring)))
 
 end PDE
@@ -346,8 +347,7 @@ theorem exists_ae_eq_and_holderOnWith_add_divergence_of_le_mul [Nonempty ι]
     hgG hG hG0
   refine ⟨v, huv, ?_⟩
   -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
-  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
-    Real.norm_of_nonneg h.pos.le, div_one] at key
+  simp only [toReal_eLpNorm_inv_smul h.pos, div_one] at key
   exact key.mono_const (Real.toNNReal_le_toNNReal (le_of_eq (by ring)))
 
 /-- **The global `C^{0,α}` estimate for the Dirichlet problem on a bounded Lipschitz domain,
@@ -405,8 +405,7 @@ theorem exists_ae_eq_extend_and_norm_le_add_divergence_of_le_mul [Nonempty ι]
     hgG hG hG0
   refine ⟨v, huv, ?_⟩
   -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
-  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
-    Real.norm_of_nonneg h.pos.le, div_one] at key
+  simp only [toReal_eLpNorm_inv_smul h.pos, div_one] at key
   exact key.trans_eq (by ring)
 
 end Set.IsLipschitzDomain
