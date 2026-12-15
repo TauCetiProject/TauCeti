@@ -36,6 +36,27 @@ class of the capped cylinder. For a cylinder from `γ` to the constant loop, glu
 cap, this is the first Chern number of the sphere bounded by two caps of `γ` of
 `TauCeti.Geometry.Symplectic.Floer.Cap.Chern`.
 
+**Pairs of pants.** A smooth pair of pants with output `γ₀` and inputs `γ₁`, `γ₂` is a smooth based
+homotopy `w` from `γ₀` to the collared concatenation of `γ₁` and `γ₂`
+(`TauCeti.Geometry.Symplectic.Floer.Cap.Area`). For smooth based caps `u₀`, `u₁`, `u₂` of the three
+loops, with frames `χ₀`, `χ₁`, `χ₂` over them as above, where the frames over the two input caps
+agree at the base point, the raw cap `pantsGlue P D₁ D₂` of `γ₀` glued from the raw caps of `u₁`
+and `u₂` along the class `P` of the pair of pants satisfies
+
+`c₁(pantsGlue P D₁ D₂ -ᵥ D₀) = c₁^χ(w)`
+
+(`TauCeti.Floer.IsSmoothBasedHomotopy.firstChernHom_pantsGlue_vsub_eq_cylinderClutchingNumber`),
+relative to the restriction of `χ₀` along the output and to the frame along the collared
+concatenation that runs through the restrictions of `χ₁` and `χ₂` along the inputs. This is the
+statement for a cylinder, applied to the cap of the collared concatenation obtained by placing `u₁`
+and `u₂` side by side (`TauCeti.Floer.IsSmoothBasedCap.loopwiseTrans`), with the frame over it that
+runs through `χ₁` and `χ₂`. The input frame is the kind of frame along the end `s = 1` of a pair of
+pants for which
+`TauCeti.SmoothTwoForm.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_add_sub_eq`
+shows that `2 c₁^χ(w) + CZ^χ(Φ₁) + CZ^χ(Φ₂) - CZ^χ(Φ₀)` does not depend on the frames: read in
+frames which extend over the caps, the term `2 c₁^χ(w)` is twice the first Chern number of the
+class of the capped pair of pants.
+
 **The proof.** The glued cap `W = rectangleTrans w u₂` of `γ₁` is a smooth based cap
 (`TauCeti.Floer.IsSmoothBasedHomotopy.rectangleTrans`) whose raw cap is `w ≫ u₂`; choose a frame `χ`
 over it, constant on its edges (`TauCeti.Floer.IsSmoothBasedCap.exists_frame_eq_on_edges`). Along
@@ -58,6 +79,8 @@ over it, constant on its edges (`TauCeti.Floer.IsSmoothBasedCap.exists_frame_eq_
 * `TauCeti.Floer.IsSmoothBasedHomotopy.firstChernHom_comp_vsub_eq_cylinderClutchingNumber`: the
   first Chern number of the class of a capped cylinder is its relative first Chern number
   relative to frames along its ends which extend over the caps.
+* `TauCeti.Floer.IsSmoothBasedHomotopy.firstChernHom_pantsGlue_vsub_eq_cylinderClutchingNumber`:
+  the same for a capped pair of pants, with the raw cap of the output glued from the input caps.
 
 ## References
 
@@ -454,5 +477,240 @@ theorem IsSmoothBasedHomotopy.firstChernHom_comp_vsub_eq_cylinderClutchingNumber
     ← hu₁.firstChernHom_mul_two_pi_eq_neg_sweptAngle h hJ hW hχ₁ hχ hχ₁J hχJ hχ₁₀ hχ₀ hk hχk]
     at key
   exact_mod_cast (mul_right_cancel₀ (by positivity : (2 * Real.pi : ℝ) ≠ 0) key).symm
+
+/-! ### Pairs of pants -/
+
+/-- A map of the square paired with a frame along it, both read along `Real.smoothTransition` in
+the first coordinate, as smooth based caps are when they are placed side by side
+(`TauCeti.Floer.IsSmoothBasedCap.loopwiseTrans`). -/
+private def framePair (u : ℝ × ℝ → M) (χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)) (z : ℝ × ℝ) :
+    M × (G ≃L[ℝ] E) :=
+  (u (Real.smoothTransition z.1, z.2), χ (Real.smoothTransition z.1, z.2))
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
+/-- The first components of the frame pairs of two caps placed side by side run along the caps
+placed side by side. -/
+private theorem loopwiseTrans_framePair_fst {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)}
+    {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)} (z : ℝ × ℝ) :
+    (TauCeti.loopwiseTrans (framePair u₁ χ₁) (framePair u₂ χ₂) z).1 =
+      TauCeti.loopwiseTrans (u₁ ∘ Prod.map Real.smoothTransition id)
+        (u₂ ∘ Prod.map Real.smoothTransition id) z :=
+  apply_loopwiseTrans Prod.fst _ _ z
+
+/-- The frame over two smooth based caps placed side by side that runs through frames over the
+two caps (`TauCeti.Floer.framePair`). -/
+private def loopwiseFrame (u₁ u₂ : ℝ × ℝ → M) (χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z))
+    (χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)) (z : ℝ × ℝ) :
+    G ≃L[ℝ] TangentSpace I (TauCeti.loopwiseTrans (u₁ ∘ Prod.map Real.smoothTransition id)
+      (u₂ ∘ Prod.map Real.smoothTransition id) z) :=
+  (TauCeti.loopwiseTrans (framePair u₁ χ₁) (framePair u₂ χ₂) z).2
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
+/-- The smooth based caps `u₁` and `u₂` meet along the seams of their frame pairs, at the base
+point, and so do frames over them that are constant on their edges with the same value there. -/
+private theorem framePair_seam (hu₁ : IsSmoothBasedCap I γ₁ u₁) (hu₂ : IsSmoothBasedCap I γ₂ u₂)
+    {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)} {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)}
+    (hχ₁₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ₁ (s, t) v = χ₁ (1, 0) v)
+    (hχ₂₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ₂ (s, t) v = χ₂ (1, 0) v)
+    (hχ₁₂ : ∀ v, χ₁ (1, 0) v = χ₂ (1, 0) v) (s : ℝ) (v : G) :
+    (⟨(framePair u₁ χ₁ (s, 1)).1, (framePair u₁ χ₁ (s, 1)).2 v⟩ : TangentBundle I M) =
+      ⟨(framePair u₂ χ₂ (s, 0)).1, (framePair u₂ χ₂ (s, 0)).2 v⟩ ∧
+    (⟨(framePair u₂ χ₂ (s, 1)).1, (framePair u₂ χ₂ (s, 1)).2 v⟩ : TangentBundle I M) =
+      ⟨(framePair u₁ χ₁ (s, 0)).1, (framePair u₁ χ₁ (s, 0)).2 v⟩ := by
+  have hβ : Real.smoothTransition s ∈ Icc (0 : ℝ) 1 :=
+    ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩
+  have h01 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have h11 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
+  have hseam {γ : Ω M x} {u : ℝ × ℝ → M} (hu : IsSmoothBasedCap I γ u) :
+      u (Real.smoothTransition s, 0) = x ∧ u (Real.smoothTransition s, 1) = x := by
+    simpa [unitInterval.coe_smoothTransition] using
+      And.intro (hu.apply_seam (unitInterval.smoothTransition s))
+        (hu.apply_seam_one (unitInterval.smoothTransition s))
+  refine ⟨TotalSpace.ext ((hseam hu₁).2.trans (hseam hu₂).1.symm) (heq_of_eq ?_),
+    TotalSpace.ext ((hseam hu₂).2.trans (hseam hu₁).1.symm) (heq_of_eq ?_)⟩
+  · exact (hχ₁₀ _ 1 hβ h11 (Or.inr (Or.inr rfl)) v).trans <| (hχ₁₂ v).trans
+      (hχ₂₀ _ 0 hβ h01 (Or.inr (Or.inl rfl)) v).symm
+  · exact (hχ₂₀ _ 1 hβ h11 (Or.inr (Or.inr rfl)) v).trans <| (hχ₁₂ v).symm.trans
+      (hχ₁₀ _ 0 hβ h01 (Or.inr (Or.inl rfl)) v).symm
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)]
+  [T2Space M] [SigmaCompactSpace M] in
+/-- The frame over two smooth based caps placed side by side is continuous into the tangent
+bundle. -/
+private theorem continuous_loopwiseFrame (hu₁ : IsSmoothBasedCap I γ₁ u₁)
+    (hu₂ : IsSmoothBasedCap I γ₂ u₂) {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)}
+    {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)}
+    (hχ₁ : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u₁ q.1, χ₁ q.1 q.2⟩ : TangentBundle I M))
+    (hχ₂ : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u₂ q.1, χ₂ q.1 q.2⟩ : TangentBundle I M))
+    (hχ₁₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ₁ (s, t) v = χ₁ (1, 0) v)
+    (hχ₂₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ₂ (s, t) v = χ₂ (1, 0) v)
+    (hχ₁₂ : ∀ v, χ₁ (1, 0) v = χ₂ (1, 0) v) :
+    Continuous fun q : (ℝ × ℝ) × G ↦
+      (⟨TauCeti.loopwiseTrans (u₁ ∘ Prod.map Real.smoothTransition id)
+        (u₂ ∘ Prod.map Real.smoothTransition id) q.1, loopwiseFrame u₁ u₂ χ₁ χ₂ q.1 q.2⟩ :
+        TangentBundle I M) := by
+  have hβ : Continuous fun q : G × (ℝ × ℝ) ↦ ((Real.smoothTransition q.2.1, q.2.2), q.1) := by
+    fun_prop
+  -- It is the loopwise concatenation of the frames over the two caps, read in the tangent bundle.
+  have hcont := continuous_loopwiseTrans
+    (u₁ := fun (v : G) z ↦ (⟨(framePair u₁ χ₁ z).1, (framePair u₁ χ₁ z).2 v⟩ : TangentBundle I M))
+    (u₂ := fun (v : G) z ↦ (⟨(framePair u₂ χ₂ z).1, (framePair u₂ χ₂ z).2 v⟩ : TangentBundle I M))
+    (hχ₁.comp hβ) (hχ₂.comp hβ)
+    (fun v s ↦ (framePair_seam hu₁ hu₂ hχ₁₀ hχ₂₀ hχ₁₂ s v).1)
+    (fun v s ↦ (framePair_seam hu₁ hu₂ hχ₁₀ hχ₂₀ hχ₁₂ s v).2)
+  refine (hcont.comp (continuous_snd.prodMk continuous_fst)).congr fun q ↦
+    (apply_loopwiseTrans (fun p : M × (G ≃L[ℝ] E) ↦ (⟨p.1, p.2 q.2⟩ : TangentBundle I M))
+      (framePair u₁ χ₁) (framePair u₂ χ₂) q.1).symm.trans ?_
+  exact TotalSpace.ext (loopwiseTrans_framePair_fst q.1) HEq.rfl
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)]
+  [T2Space M] [SigmaCompactSpace M] in
+/-- The frame over two smooth based caps placed side by side is complex linear for `J` if the
+frames over the caps are. -/
+private theorem loopwiseFrame_apply_I_smul {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)}
+    {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)}
+    (hχ₁J : ∀ z v, χ₁ z (Complex.I • v) = J (u₁ z) (χ₁ z v))
+    (hχ₂J : ∀ z v, χ₂ z (Complex.I • v) = J (u₂ z) (χ₂ z v)) (z : ℝ × ℝ) (v : G) :
+    loopwiseFrame u₁ u₂ χ₁ χ₂ z (Complex.I • v) =
+      J (TauCeti.loopwiseTrans (u₁ ∘ Prod.map Real.smoothTransition id)
+        (u₂ ∘ Prod.map Real.smoothTransition id) z) (loopwiseFrame u₁ u₂ χ₁ χ₂ z v) := by
+  obtain ⟨s, t⟩ := z
+  have hmem : TauCeti.loopwiseTrans (framePair u₁ χ₁) (framePair u₂ χ₂) (s, t) ∈
+      {p : M × (G ≃L[ℝ] E) | ∀ v, p.2 (Complex.I • v) = J p.1 (p.2 v)} :=
+    loopwiseTrans_mem (fun _ _ v ↦ hχ₁J _ v) (fun _ _ v ↦ hχ₂J _ v)
+  rw [← loopwiseTrans_framePair_fst (χ₁ := χ₁) (χ₂ := χ₂)]
+  exact hmem v
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
+/-- Along the edges `t = 0` and `t = 1`, the frame over two caps placed side by side is the frame
+over the first cap at `t = 0`. -/
+private theorem loopwiseFrame_apply_of_snd_eq {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)}
+    {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)} {s t : ℝ} (ht : t = 0 ∨ t = 1) (v : G) :
+    loopwiseFrame u₁ u₂ χ₁ χ₂ (s, t) v = χ₁ (Real.smoothTransition s, 0) v := by
+  have h₀ : TauCeti.loopwiseTrans (framePair u₁ χ₁) (framePair u₂ χ₂) (s, 0) =
+      framePair u₁ χ₁ (s, 0) := by
+    rw [loopwiseTrans_of_le _ _ le_rfl (by norm_num), mul_zero, zero_sub,
+      Real.smoothTransition.zero_of_nonpos (by norm_num)]
+  rcases ht with rfl | rfl
+  · exact congrArg (fun p : M × (G ≃L[ℝ] E) ↦ p.2 v) h₀
+  · have h₁ := (loopwiseTrans_apply_add_one (framePair u₁ χ₁) (framePair u₂ χ₂) s 0).trans h₀
+    rw [zero_add] at h₁
+    exact congrArg (fun p : M × (G ≃L[ℝ] E) ↦ p.2 v) h₁
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
+/-- The frame over two caps placed side by side is constant on the three edges `s = 1`, `t = 0`,
+`t = 1` of the unit square if the frames over the caps are, with the same value. -/
+private theorem loopwiseFrame_eq_on_edges {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)}
+    {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)}
+    (hχ₁₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ₁ (s, t) v = χ₁ (1, 0) v)
+    (hχ₂₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ₂ (s, t) v = χ₂ (1, 0) v)
+    (hχ₁₂ : ∀ v, χ₁ (1, 0) v = χ₂ (1, 0) v) :
+    ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      loopwiseFrame u₁ u₂ χ₁ χ₂ (s, t) v = loopwiseFrame u₁ u₂ χ₁ χ₂ (1, 0) v := by
+  have hβ (s : ℝ) : Real.smoothTransition s ∈ Icc (0 : ℝ) 1 :=
+    ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩
+  have h01 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have h11 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
+  -- Every value on these edges is the value `χ₁ (1, 0)` of the frames at the centres of the caps.
+  have hedge (s : ℝ) {t : ℝ} (ht : t = 0 ∨ t = 1) (v : G) :
+      loopwiseFrame u₁ u₂ χ₁ χ₂ (s, t) v = χ₁ (1, 0) v :=
+    (loopwiseFrame_apply_of_snd_eq ht v).trans (hχ₁₀ _ 0 (hβ s) h01 (Or.inr (Or.inl rfl)) v)
+  intro s t _ ht hst v
+  rw [hedge 1 (Or.inl rfl)]
+  rcases hst with rfl | rfl | rfl
+  · have hmem : TauCeti.loopwiseTrans (framePair u₁ χ₁) (framePair u₂ χ₂) (1, t) ∈
+        {p : M × (G ≃L[ℝ] E) | ∀ v, p.2 v = χ₁ (1, 0) v} :=
+      loopwiseTrans_mem
+        (fun r hr v ↦ (frame_apply_congr χ₁ (z := (Real.smoothTransition 1, r)) (z' := (1, r))
+          (by rw [Real.smoothTransition.one]) v).trans (hχ₁₀ 1 r h11 hr (Or.inl rfl) v))
+        (fun r hr v ↦ (frame_apply_congr χ₂ (z := (Real.smoothTransition 1, r)) (z' := (1, r))
+          (by rw [Real.smoothTransition.one]) v).trans
+            ((hχ₂₀ 1 r h11 hr (Or.inl rfl) v).trans (hχ₁₂ v).symm))
+    exact hmem v
+  · exact hedge s (Or.inl rfl) v
+  · exact hedge s (Or.inr rfl) v
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
+/-- Along the edge `s = 0`, the frame over two caps placed side by side is the loopwise
+concatenation of the frames over the caps along their edges `s = 0`. -/
+private theorem loopwiseFrame_zero {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)}
+    {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)} (t : ℝ) :
+    (loopwiseFrame u₁ u₂ χ₁ χ₂ (0, t) : G ≃L[ℝ] E) =
+      TauCeti.loopwiseTrans (M := G ≃L[ℝ] E) (fun z ↦ χ₁ z) (fun z ↦ χ₂ z) (0, t) := by
+  refine (apply_loopwiseTrans Prod.snd (framePair u₁ χ₁) (framePair u₂ χ₂) (0, t)).trans ?_
+  -- Both frame pairs read their frames at `Real.smoothTransition 0 = 0`.
+  exact loopwiseTrans_congr
+    (fun r _ ↦ @congrArg ℝ (G ≃L[ℝ] E) _ _ (fun a ↦ χ₁ (a, r)) Real.smoothTransition.zero)
+    (fun r _ ↦ @congrArg ℝ (G ≃L[ℝ] E) _ _ (fun a ↦ χ₂ (a, r)) Real.smoothTransition.zero)
+
+/-- **The first Chern number of a capped pair of pants.** Let `w` be a smooth pair of pants with
+output `γ₀` and inputs `γ₁`, `γ₂` at `x`: a smooth based homotopy from `γ₀` to the collared
+concatenation of `γ₁` and `γ₂`, whose class as a pair of pants `γ₀ ⟶ γ₁ ⬝ γ₂` is
+`w.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂)`. Let `u₀`, `u₁`, `u₂` be smooth based caps of
+the three loops, in a manifold with a fiberwise nondegenerate two-form `σ` taming an almost complex
+structure `J`, and let `χ₀`, `χ₁`, `χ₂` be real frames of the tangent bundle along the caps,
+continuous into the tangent bundle, complex linear for `J`, and constant on the three edges
+`s = 1`, `t = 0`, `t = 1` of the unit square, where the caps are at the base point. Suppose that
+the frames over the two input caps agree there. Let `ρ₀` be the restriction of `χ₀` to the output
+end of the cylinder `c` of `w`, and `ρ₁` the frame along its input end, the collared concatenation
+of `γ₁` and `γ₂`, that runs through the restrictions of `χ₁` and `χ₂` to the two inputs. Then the
+first Chern number of the sphere by which the raw cap of `γ₀` glued from the input caps along the
+pair of pants (`TauCeti.Floer.RawCap.pantsGlue`) differs from `u₀` is the relative first Chern
+number of `(TM, J)` along the pair of pants relative to the frames `ρ₀` and `ρ₁`, which extend over
+the caps. -/
+theorem IsSmoothBasedHomotopy.firstChernHom_pantsGlue_vsub_eq_cylinderClutchingNumber
+    (h : σ.IsNondegenerate) (hJ : σ.Tames J) {γ₀ : Ω M x} {u₀ : ℝ × ℝ → M}
+    (hw : IsSmoothBasedHomotopy I γ₀ (γ₁.collaredTrans γ₂) w) (hu₀ : IsSmoothBasedCap I γ₀ u₀)
+    (hu₁ : IsSmoothBasedCap I γ₁ u₁) (hu₂ : IsSmoothBasedCap I γ₂ u₂)
+    {χ₀ : ∀ z, G ≃L[ℝ] TangentSpace I (u₀ z)} {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)}
+    {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)}
+    (hχ₀ : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u₀ q.1, χ₀ q.1 q.2⟩ : TangentBundle I M))
+    (hχ₁ : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u₁ q.1, χ₁ q.1 q.2⟩ : TangentBundle I M))
+    (hχ₂ : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u₂ q.1, χ₂ q.1 q.2⟩ : TangentBundle I M))
+    (hχ₀J : ∀ z v, χ₀ z (Complex.I • v) = J (u₀ z) (χ₀ z v))
+    (hχ₁J : ∀ z v, χ₁ z (Complex.I • v) = J (u₁ z) (χ₁ z v))
+    (hχ₂J : ∀ z v, χ₂ z (Complex.I • v) = J (u₂ z) (χ₂ z v))
+    (hχ₀₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ₀ (s, t) v = χ₀ (1, 0) v)
+    (hχ₁₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ₁ (s, t) v = χ₁ (1, 0) v)
+    (hχ₂₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ₂ (s, t) v = χ₂ (1, 0) v)
+    (hχ₁₂ : ∀ v, χ₁ (1, 0) v = χ₂ (1, 0) v)
+    {c : C(Fin 2 → unitInterval, M)} (hc : ∀ y, c y = w (y 0, y 1))
+    {ρ₀ : ∀ t, G ≃L[ℝ] TangentSpace I (c ![0, t])} {ρ₁ : ∀ t, G ≃L[ℝ] TangentSpace I (c ![1, t])}
+    (hρ₀J : ∀ t v, ρ₀ t (Complex.I • v) = J.toContMDiff 0 (c ![0, t]) (ρ₀ t v))
+    (hρ₁J : ∀ t v, ρ₁ t (Complex.I • v) = J.toContMDiff 0 (c ![1, t]) (ρ₁ t v))
+    (hρ₀ : ∀ t v, ρ₀ t v = χ₀ (0, t) v)
+    (hρ₁ : ∀ t v, ρ₁ t v = TauCeti.loopwiseTrans (M := G ≃L[ℝ] E) (fun z ↦ χ₁ z)
+      (fun z ↦ χ₂ z) (0, t) v) :
+    h.firstChernHom x (RawCap.pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂))
+        hu₁.homotopyClass hu₂.homotopyClass -ᵥ hu₀.homotopyClass) =
+      cylinderClutchingNumber c (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₀ t) (hρ₀J t))
+        (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₁ t) (hρ₁J t)) := by
+  -- The input caps placed side by side are a smooth based cap `v` of the collared concatenation,
+  -- whose raw cap is the raw cap glued from theirs, with a frame over it built from `χ₁`, `χ₂`.
+  have hv := hu₁.loopwiseTrans hu₂
+  have hglue : RawCap.pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂))
+      hu₁.homotopyClass hu₂.homotopyClass = hw.homotopyClass ≫ hv.homotopyClass := by
+    rw [← RawCap.comp_pantsGlue, RawCap.pantsGlue_def,
+      IsSmoothBasedCap.homotopyClass_loopwiseTrans hu₁ hu₂]
+  rw [hglue]
+  exact hw.firstChernHom_comp_vsub_eq_cylinderClutchingNumber h hJ hu₀ hv hχ₀
+    (continuous_loopwiseFrame hu₁ hu₂ hχ₁ hχ₂ hχ₁₀ hχ₂₀ hχ₁₂) hχ₀J
+    (loopwiseFrame_apply_I_smul hχ₁J hχ₂J) hχ₀₀ (loopwiseFrame_eq_on_edges hχ₁₀ hχ₂₀ hχ₁₂) hc
+    hρ₀J hρ₁J hρ₀ fun t v ↦
+      (hρ₁ t v).trans (DFunLike.congr_fun (loopwiseFrame_zero (χ₁ := χ₁) (χ₂ := χ₂) t).symm v)
 
 end TauCeti.Floer
