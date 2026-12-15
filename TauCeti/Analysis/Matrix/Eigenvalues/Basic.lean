@@ -75,7 +75,9 @@ Euclidean operators (`Matrix.eigenvalues₀_smul_add_smul`), so operator stateme
 All statements use Mathlib's decreasing enumeration `Matrix.IsHermitian.eigenvalues₀`,
 including multiplicities. For positive-semidefinite matrices its nonzero entries form an
 initial segment of length equal to the rank. Thus a rank bound is equivalent to vanishing
-of the corresponding sorted tail. A Hermitian matrix is positive (semi)definite exactly when its
+of the corresponding sorted tail, and padding a positive-semidefinite `A` to `[[0, 0], [0, A]]`
+appends zeros to the list (`Matrix.PosSemidef.eigenvalues₀_fromBlocks_zero₁₁_zero₁₂_zero₂₁`).
+A Hermitian matrix is positive (semi)definite exactly when its
 sorted eigenvalues are positive (nonnegative), and the shift `c • 1 - A` is positive definite
 (semidefinite) exactly when every eigenvalue of `A` is below (at most) `c`
 (`Matrix.IsHermitian.posDef_smul_one_sub_iff`, `Matrix.IsHermitian.posSemidef_smul_one_sub_iff`),
@@ -573,6 +575,35 @@ theorem PosSemidef.rank_le_iff_eigenvalues₀_eq_zero (hA : A.PosSemidef)
     intro i j hij
     exact Subtype.ext (Fin.ext (congrArg (fun x : Fin d ↦ x.val) hij))
   simpa only [Fintype.card_fin] using Fintype.card_le_of_injective f hf
+
+open Polynomial in
+/-- **Padding by a zero block.** The sorted eigenvalues of `[[0, 0], [0, A]]` for a
+positive-semidefinite `A` are those of `A`, followed by `card m` zeros. -/
+theorem PosSemidef.eigenvalues₀_fromBlocks_zero₁₁_zero₁₂_zero₂₁ {m : Type*} [Fintype m]
+    [DecidableEq m] (hA : A.PosSemidef)
+    (h : (fromBlocks 0 0 0 A : Matrix (m ⊕ ι) (m ⊕ ι) 𝕜).IsHermitian)
+    (k : Fin (Fintype.card (m ⊕ ι))) :
+    h.eigenvalues₀ k =
+      if hk : (k : ℕ) < Fintype.card ι then hA.isHermitian.eigenvalues₀ ⟨k, hk⟩ else 0 := by
+  -- The padded list, as a function of the natural-number index.
+  set g : ℕ → ℝ := fun k ↦
+    if hk : k < Fintype.card ι then hA.isHermitian.eigenvalues₀ ⟨k, hk⟩ else 0 with hg
+  have hanti : Antitone fun k : Fin (Fintype.card (m ⊕ ι)) ↦ g k := by
+    intro a b hab
+    simp only [hg]
+    split_ifs with hb ha ha
+    · exact hA.isHermitian.eigenvalues₀_antitone (Fin.mk_le_mk.2 hab)
+    · exact absurd (lt_of_le_of_lt (show (a : ℕ) ≤ b from hab) hb) ha
+    · exact hA.eigenvalues₀_nonneg _
+    · exact le_rfl
+  refine congrFun (h.eigenvalues₀_eq_of_charpoly_eq hanti ?_) k
+  -- Both characteristic polynomials are `X ^ card m * ∏ⱼ (X - λⱼ(A))`.
+  rw [charpoly_fromBlocks_zero₁₂, charpoly_zero, hA.isHermitian.charpoly_eq_prod_eigenvalues₀,
+    Fin.prod_univ_eq_prod_range (fun k ↦ X - C (g k : 𝕜)), Fintype.card_sum, add_comm,
+    Finset.prod_range_add, ← Fin.prod_univ_eq_prod_range, mul_comm]
+  congr 1
+  · exact Finset.prod_congr rfl fun j _ ↦ by simp [hg]
+  · simp [hg]
 
 /-- A Hermitian matrix is positive definite exactly when all its sorted eigenvalues are
 positive. -/
