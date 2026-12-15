@@ -25,16 +25,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 noncomputable section
 
-/-- Embed real matrices in complex matrices entry by entry. -/
-def complexify : Matrix ι ι ℝ →+* Matrix ι ι ℂ := Complex.ofRealHom.mapMatrix
-
-@[simp]
-theorem complexify_apply (A : Matrix ι ι ℝ) (i j : ι) : complexify A i j = (A i j : ℂ) := rfl
-
-theorem complexify_injective : Function.Injective (complexify (ι := ι)) := by
-  intro A B h
-  exact Matrix.ext fun i j ↦ Complex.ofReal_injective (congrArg (fun M ↦ M i j) h)
-
 /-- Regular dependence of each matrix entry on the parameter. -/
 def RegularMatrix (F : Point → Matrix ι ι ℂ) : Prop :=
   ∀ i j, Regular (fun z ↦ F z i j)
@@ -84,17 +74,17 @@ private theorem exists_regular_entry {A : Matrix ι ι ℂ} (hA : IsUnit A) (i j
   change (A ^ n * (1 : Matrix ι ι ℂ)) i j = _
   rw [mul_one]
 
-/-- The powers of an invertible real matrix extend to a multiplicative
+/-- The powers of an invertible complex matrix extend to a multiplicative
 matrix family with regular entries. -/
-theorem exists_regular_matrix_family (g : GeneralLinearGroup ι ℝ) :
-    ∃ F : Point →* Matrix ι ι ℂ, RegularMatrix F ∧ F generator = complexify g.val := by
-  choose f hf he using exists_regular_entry (g.isUnit.map complexify)
+theorem exists_regular_matrix_family {A : Matrix ι ι ℂ} (hA : IsUnit A) :
+    ∃ F : Point →* Matrix ι ι ℂ, RegularMatrix F ∧ F generator = A := by
+  choose f hf he using exists_regular_entry hA
   let F : Point → Matrix ι ι ℂ := fun z ↦ Matrix.of fun i j ↦ f i j z
   have hF : RegularMatrix F := hf
-  have hs (n : ℕ) : F (generator ^ n) = complexify g.val ^ n :=
+  have hs (n : ℕ) : F (generator ^ n) = A ^ n :=
     Matrix.ext fun i j ↦ he i j n
   refine ⟨⟨⟨F, ?_⟩, hF.map_mul hs⟩, hF, ?_⟩
-  · simpa only [pow_zero generator, pow_zero (complexify g.val)] using hs 0
+  · simpa only [pow_zero generator, pow_zero A] using hs 0
   · have he := hs 1
     rw [pow_one generator, pow_one] at he
     exact he

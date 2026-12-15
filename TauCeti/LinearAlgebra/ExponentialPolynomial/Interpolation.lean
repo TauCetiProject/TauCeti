@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.Regular
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.RingTheory.Polynomial.Pochhammer
+import Mathlib.RingTheory.Binomial
 
 /-!
 # Interpolation of powers of a linear automorphism
@@ -32,31 +32,28 @@ private theorem binomial (u : End ℂ V) (v : V) {d : ℕ} (hd : ((u - 1) ^ d) v
   simp only [sub_add_cancel, one_pow, mul_one, ← nsmul_eq_mul'] at he
   rw [he, LinearMap.sum_apply]
   simp only [LinearMap.smul_apply]
-  rcases le_total (n + 1) d with h | h
-  · apply Finset.sum_subset (Finset.range_mono h)
-    intro k _ hk
+  refine Finset.sum_congr_of_eq_on_inter ?_ ?_ (fun _ _ _ ↦ rfl)
+  · intro k _ hk
+    have hdk : d ≤ k := not_lt.mp (mt Finset.mem_range.mpr hk)
+    have hz : ((u - 1) ^ k) v = 0 := (u - 1).iterateKer.monotone hdk hd
+    rw [hz, smul_zero]
+  · intro k _ hk
     simp only [Finset.mem_range] at hk
     rw [Nat.choose_eq_zero_of_lt (show n < k by omega), zero_smul]
-  · symm
-    apply Finset.sum_subset (Finset.range_mono h)
-    intro k _ hk
-    have hdk : d ≤ k := not_lt.mp (mt Finset.mem_range.mpr hk)
-    have hz : ((u - 1) ^ k) v = 0 := by
-      rw [← Nat.sub_add_cancel hdk, pow_add, mul_apply_eq_comp, hd, map_zero]
-    rw [hz, smul_zero]
 
 private theorem exists_polynomial (u : End ℂ V) (v : V) {d : ℕ} (hd : ((u - 1) ^ d) v = 0)
     (ℓ : V →ₗ[ℂ] ℂ) :
     ∃ p : ℂ[X], ∀ n : ℕ, p.eval (n : ℂ) = ℓ ((u ^ n) v) := by
-  refine ⟨∑ k ∈ Finset.range d, C (ℓ (((u - 1) ^ k) v) / k.factorial) * descPochhammer ℂ k,
-    fun n ↦ ?_⟩
+  refine ⟨∑ k ∈ Finset.range d, Ring.choose (X : ℂ[X]) k * C (ℓ (((u - 1) ^ k) v)), fun n ↦ ?_⟩
   rw [eval_finsetSum, binomial u v hd n, map_sum]
   apply Finset.sum_congr rfl
   intro k _
-  rw [eval_mul, eval_C, descPochhammer_eval_eq_descFactorial,
-    Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, map_nsmul, nsmul_eq_mul]
-  have hk : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
-  field_simp
+  rw [eval_mul, eval_C, map_nsmul, nsmul_eq_mul]
+  congr 1
+  change evalRingHom (n : ℂ) (Ring.choose (X : ℂ[X]) k) = _
+  rw [Ring.map_choose]
+  change Ring.choose (eval (n : ℂ) X) k = _
+  rw [eval_X, Ring.choose_natCast]
 
 variable {A : End ℂ V} (hA : Function.Injective A) (ℓ : V →ₗ[ℂ] ℂ)
 
@@ -73,12 +70,12 @@ private theorem exists_regular_of_mem {v : V} {a : ℂ} (hv : v ∈ A.maxGenEige
   have hu : u - 1 = a⁻¹ • (A - a • 1) := by
     rw [smul_sub, inv_smul_smul₀ ha]
   have hz : ((u - 1) ^ d) v = 0 := by
-    rw [hu, smul_pow, LinearMap.smul_apply, hd, smul_zero]
+    rw [hu, _root_.smul_pow, LinearMap.smul_apply, hd, smul_zero]
   obtain ⟨p, hp⟩ := exists_polynomial u v hz ℓ
   refine ⟨_, Regular.atom (Units.mk0 a ha) p, fun n ↦ ?_⟩
   rw [generator_pow_fst, generator_pow_snd, Units.val_mk0, hp]
   dsimp [u]
-  rw [smul_pow, LinearMap.smul_apply, map_smul, smul_eq_mul, ← mul_assoc, ← mul_pow,
+  rw [_root_.smul_pow, LinearMap.smul_apply, map_smul, smul_eq_mul, ← mul_assoc, ← mul_pow,
     mul_inv_cancel₀ ha, one_pow, one_mul]
 
 /-- A linear coordinate of the powers of a complex automorphism has a

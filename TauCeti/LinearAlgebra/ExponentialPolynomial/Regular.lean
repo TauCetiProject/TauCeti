@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExponentialPolynomial.Shift
+public import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Algebra.Group.Hom.Basic
 
@@ -113,12 +113,23 @@ private theorem grouped (hf : Regular f) :
 /-- The natural samples determine a regular function. -/
 theorem eq_zero (hf : Regular f) (h : ∀ n : ℕ, f (generator ^ n) = 0) (z : Point) :
     f z = 0 := by
+  classical
   obtain ⟨s, p, hp⟩ := hf.grouped
   have he (n : ℕ) : ∑ a ∈ s, (a : ℂ) ^ n * (p a).eval (n : ℂ) = 0 := by
     simpa only [hp s (Finset.Subset.refl _), generator_pow_fst, generator_pow_snd] using h n
-  have hz := eq_zero_of_sum_pow_mul_eval s Units.val_injective.injOn (fun i _ ↦ i.ne_zero) p he
+  let q : ℂ → ℂ[X] := Function.extend Units.val p 0
+  have hq (a : ℂˣ) : q a = p a := Units.val_injective.extend_apply p 0 a
+  have hz : ∀ a ∈ s.image Units.val, q a = 0 := by
+    apply TauCeti.eq_zero_of_sum_eval_mul_pow_eq_zero
+    · intro a ha
+      obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ha
+      exact u.ne_zero
+    intro n
+    rw [Finset.sum_image Units.val_injective.injOn]
+    simpa only [hq, mul_comm] using he n
   rw [hp s (Finset.Subset.refl _)]
-  exact Finset.sum_eq_zero fun a ha ↦ by simp [hz a ha]
+  refine Finset.sum_eq_zero fun a ha ↦ ?_
+  rw [← hq, hz _ (Finset.mem_image_of_mem _ ha), eval_zero, mul_zero]
 
 theorem ext (hf : Regular f) (hg : Regular g)
     (h : ∀ n : ℕ, f (generator ^ n) = g (generator ^ n)) (z : Point) : f z = g z :=
