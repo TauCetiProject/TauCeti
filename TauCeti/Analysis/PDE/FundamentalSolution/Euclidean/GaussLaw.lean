@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Potential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.ShellPotential
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Gauss's law for the Newtonian potential on spheres
@@ -39,13 +41,11 @@ for every integrable `ρ`. The integrand is Lipschitz in `R` away from `0`, and 
 `R` off the sphere `‖y - c‖ = R`, which is Lebesgue-null, with derivative `(2 - n) R^(1 - n) ρ(y)`
 inside the ball and `0` outside. Differentiating under the integral sign gives
 `m'(R) = -R^(1 - n) ∫_{ball c R} ρ`, for every integrable `ρ`. When `ρ` is `C¹` with compact
-support, `u` is `C¹`, and differentiating `m` under the integral over the sphere gives
-`m'(R) = ∫_S Du(c + R θ) θ dσ(θ)`.
+support, `u` is `C¹`, and differentiating `m` under the integral over the sphere
+(`ContDiff.hasDerivAt_integral_toSphere_add_smul`) gives `m'(R) = ∫_S Du(c + R θ) θ dσ(θ)`.
 
 ## Main declarations
 
-* `ContDiff.hasDerivAt_integral_toSphere_add_smul`: the radial derivative of the sphere integrals
-  of a `C¹` function.
 * `TauCeti.hasDerivAt_integral_max_norm_sub_rpow_smul`: the radial derivative of
   `r ↦ ∫ max(‖y - c‖, r)^p ρ(y) dy` for `p ≤ 0`.
 * `TauCeti.integral_toSphere_newtonianKernel_convolution_add_smul`: the spherical mean of the
@@ -65,44 +65,6 @@ public section
 open MeasureTheory Metric Set Filter Topology
 open scoped Convolution
 
-section SphereIntegral
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {μ : Measure E} [μ.IsAddHaarMeasure]
-
-/-- **The radial derivative of sphere integrals.** For `u` of class `C¹`, the integral of `u` over
-the sphere of radius `r` about `c`, parametrized by the unit sphere with the surface measure
-`μ.toSphere`, has derivative `∫_S Du(c + R θ) θ dθ` in `r` at every `R`. -/
-theorem ContDiff.hasDerivAt_integral_toSphere_add_smul {u : E → F} (hu : ContDiff ℝ 1 u)
-    (c : E) (R : ℝ) :
-    HasDerivAt (fun r : ℝ ↦ ∫ θ : sphere (0 : E) 1, u (c + r • (θ : E)) ∂μ.toSphere)
-      (∫ θ : sphere (0 : E) 1, fderiv ℝ u (c + R • (θ : E)) θ ∂μ.toSphere) R := by
-  have hu' : Continuous (fderiv ℝ u) := hu.continuous_fderiv one_ne_zero
-  obtain ⟨C, hC⟩ := (isCompact_closedBall c (|R| + 1)).exists_bound_of_continuousOn
-    hu'.continuousOn
-  have hmem : ∀ r ∈ ball R 1, ∀ θ : sphere (0 : E) 1, c + r • (θ : E) ∈ closedBall c (|R| + 1) :=
-    fun r hr θ ↦ by
-      rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, norm_eq_of_mem_sphere θ,
-        mul_one, Real.norm_eq_abs]
-      linarith [abs_sub_abs_le_abs_sub r R, Real.dist_eq r R ▸ mem_ball.1 hr]
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ ↦ C)
-    (F' := fun r (θ : sphere (0 : E) 1) ↦ fderiv ℝ u (c + r • (θ : E)) θ) (ball_mem_nhds R one_pos)
-    (Eventually.of_forall fun r ↦ (hu.continuous.comp (by fun_prop)).aestronglyMeasurable)
-    ((hu.continuous.comp (by fun_prop)).integrable_of_hasCompactSupport (.of_compactSpace _))
-    ((hu'.comp (f := fun θ : sphere (0 : E) 1 ↦ c + R • (θ : E)) (by fun_prop)).clm_apply
-      (by fun_prop)).aestronglyMeasurable
-    (ae_of_all _ fun θ r hr ↦ ?_) (integrable_const C)
-    (ae_of_all _ fun θ r _ ↦ ?_)).2
-  · refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    rw [norm_eq_of_mem_sphere θ, mul_one]
-    exact hC _ (hmem r hr θ)
-  · simpa [Function.comp_def] using
-      ((hu.differentiable one_ne_zero (c + r • (θ : E))).hasFDerivAt.comp_hasDerivAt r
-        (((hasDerivAt_id r).smul_const (θ : E)).const_add c))
-
-end SphereIntegral
-
 namespace TauCeti
 
 section Truncated
@@ -111,41 +73,17 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure E} [μ.IsAddHaarMeasure]
 
-/-- For `p ≤ 0` and `0 < a`, the truncated power `r ↦ max s r ^ p` is Lipschitz on `(a, ∞)` with
-constant `|p| a^(p - 1)`. -/
-private theorem abs_max_rpow_sub_max_rpow_le {p a s r₁ r₂ : ℝ} (hp : p ≤ 0) (ha : 0 < a)
-    (hr₁ : a < r₁) (hr₂ : a < r₂) :
-    |max s r₁ ^ p - max s r₂ ^ p| ≤ |p| * a ^ (p - 1) * |r₁ - r₂| := by
-  have hlip : LipschitzOnWith (Real.nnabs (|p| * a ^ (p - 1))) (fun t : ℝ ↦ t ^ p) (Ici a) := by
-    refine (convex_Ici a).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
-      (fun t ht ↦ (Real.hasDerivAt_rpow_const (Or.inl (ha.trans_le ht).ne')).hasDerivWithinAt)
-      fun t ht ↦ ?_
-    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_nnabs, Real.norm_eq_abs, abs_mul,
-      abs_of_nonneg (Real.rpow_nonneg (ha.trans_le ht).le _),
-      abs_of_nonneg (mul_nonneg (abs_nonneg p) (Real.rpow_nonneg ha.le _))]
-    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos ha ht (by linarith))
-      (abs_nonneg p)
-  have hm : ∀ {r}, a < r → max s r ∈ Ici a := fun hr ↦ (hr.le.trans (le_max_right _ _))
-  have h := hlip.dist_le_mul _ (hm hr₁) _ (hm hr₂)
-  rw [Real.dist_eq, Real.dist_eq, Real.coe_nnabs,
-    abs_of_nonneg (mul_nonneg (abs_nonneg p) (Real.rpow_nonneg ha.le _))] at h
-  refine h.trans (mul_le_mul_of_nonneg_left ?_ (mul_nonneg (abs_nonneg p)
-    (Real.rpow_nonneg ha.le _)))
-  rw [max_comm s r₁, max_comm s r₂]
-  exact abs_max_sub_max_le_abs r₁ r₂ s
-
 /-- **The radial derivative of a truncated potential.** For `p ≤ 0`, `ρ` integrable and `R > 0`,
 the map `r ↦ ∫ max(‖y - c‖, r)^p ρ(y) dy` has derivative `p R^(p - 1) ∫_{ball c R} ρ` at `R`.
-For `p = 2 - n` this is the radial derivative of the spherical mean of the Newtonian potential,
-`TauCeti.integral_toSphere_newtonianKernel_convolution_add_smul`. -/
+For `p = 2 - n` this is, up to the factor `(n - 2)⁻¹`, the radial derivative of the spherical
+mean of the Newtonian potential, `TauCeti.integral_toSphere_newtonianKernel_convolution_add_smul`.
+-/
 theorem hasDerivAt_integral_max_norm_sub_rpow_smul {p : ℝ} (hp : p ≤ 0) {ρ : E → F}
     (hρ : Integrable ρ μ) (c : E) {R : ℝ} (hR : 0 < R) :
     HasDerivAt (fun r : ℝ ↦ ∫ y, max ‖y - c‖ r ^ p • ρ y ∂μ)
       ((p * R ^ (p - 1)) • ∫ y in ball c R, ρ y ∂μ) R := by
   have hR2 : 0 < R / 2 := half_pos hR
-  have hφ : ∀ r : ℝ, Measurable fun y : E ↦ max ‖y - c‖ r ^ p := fun r ↦
-    ((continuous_norm.comp (continuous_id.sub continuous_const)).max
-      continuous_const).measurable.pow_const p
+  have hφ : ∀ r : ℝ, Measurable fun y : E ↦ max ‖y - c‖ r ^ p := fun r ↦ by fun_prop
   have hmeas : ∀ r : ℝ, AEStronglyMeasurable (fun y ↦ max ‖y - c‖ r ^ p • ρ y) μ := fun r ↦
     (hφ r).aestronglyMeasurable.smul hρ.aestronglyMeasurable
   have hdiff : ∀ y, ‖y - c‖ ≠ R → HasDerivAt (fun r : ℝ ↦ max ‖y - c‖ r ^ p • ρ y)
@@ -167,7 +105,7 @@ theorem hasDerivAt_integral_max_norm_sub_rpow_smul {p : ℝ} (hp : p ≤ 0) {ρ 
     refine hρ.bdd_smul (R ^ p) (hφ R).aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)
     rw [Real.norm_of_nonneg (Real.rpow_nonneg (hR.le.trans (le_max_right _ _)) _)]
     exact Real.rpow_le_rpow_of_nonpos hR (le_max_right _ _) hp
-  have hK : 0 ≤ |p| * (R / 2) ^ (p - 1) := mul_nonneg (abs_nonneg p) (Real.rpow_nonneg hR2.le _)
+  have hK : 0 ≤ |p| * (R / 2) ^ (p - 1) := by positivity
   have key := (hasDerivAt_integral_of_dominated_loc_of_lip (μ := μ)
     (F := fun r y ↦ max ‖y - c‖ r ^ p • ρ y)
     (F' := (ball c R).indicator fun y ↦ (p * R ^ (p - 1)) • ρ y)
@@ -180,8 +118,16 @@ theorem hasDerivAt_integral_max_norm_sub_rpow_smul {p : ℝ} (hp : p ≤ 0) {ρ 
   calc dist (max ‖y - c‖ r₁ ^ p • ρ y) (max ‖y - c‖ r₂ ^ p • ρ y)
       = |max ‖y - c‖ r₁ ^ p - max ‖y - c‖ r₂ ^ p| * ‖ρ y‖ := by
         rw [dist_eq_norm, ← sub_smul, norm_smul, Real.norm_eq_abs]
-    _ ≤ |p| * (R / 2) ^ (p - 1) * |r₁ - r₂| * ‖ρ y‖ :=
-        mul_le_mul_of_nonneg_right (abs_max_rpow_sub_max_rpow_le hp hR2 hr₁ hr₂) (norm_nonneg _)
+    _ ≤ |p| * (R / 2) ^ (p - 1) * |r₁ - r₂| * ‖ρ y‖ := by
+        have hm : ∀ {r}, R / 2 < r → max ‖y - c‖ r ∈ Ici (R / 2) :=
+          fun hr ↦ hr.le.trans (le_max_right _ _)
+        have h := (Real.lipschitzOnWith_rpow_const_Ici (hp.trans zero_le_one) hR2).dist_le_mul _
+          (hm hr₁) _ (hm hr₂)
+        rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ hK] at h
+        gcongr
+        refine h.trans (mul_le_mul_of_nonneg_left ?_ hK)
+        rw [max_comm _ r₁, max_comm _ r₂]
+        exact abs_max_sub_max_le_abs r₁ r₂ _
     _ = _ := by
         rw [Real.coe_nnabs, abs_of_nonneg (mul_nonneg hK (norm_nonneg _)), Real.dist_eq]
         ring
@@ -204,9 +150,9 @@ private theorem integral_toSphere_newtonianKernel_convolution_add_zero_smul [Com
     ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         (newtonianKernel n ⋆ ρ) (c + (0 : ℝ) • (θ : EuclideanSpace ℝ (Fin n))) ∂volume.toSphere =
       ((n : ℝ) - 2)⁻¹ • ∫ y, max ‖y - c‖ 0 ^ (2 - (n : ℝ)) • ρ y := by
-  simp_rw [zero_smul, add_zero, integral_const, convolution_lsmul_swap, ← integral_smul,
-    smul_smul, toSphere_real_univ_mul_newtonianKernel, max_eq_left (norm_nonneg _),
-    norm_sub_rev c, div_eq_inv_mul]
+  simp_rw [convolution_lsmul_swap]
+  simp [← integral_smul, smul_smul, -Measure.toSphere_real_apply_univ,
+    toSphere_real_univ_mul_newtonianKernel, norm_sub_rev c, div_eq_inv_mul]
 
 /-- **The spherical mean of the Newtonian potential.** For `n ≥ 3`, `ρ` integrable and `R ≥ 0`,
 the integral of the Newtonian potential `Gₙ ⋆ ρ` over the sphere of radius `R` about `c`,
@@ -251,9 +197,7 @@ theorem integral_toSphere_newtonianKernel_convolution_add_smul (hn : 3 ≤ n)
           rw [integral_mul_const, hshell]
       simp_rw [Function.uncurry_apply_pair, hnorm]
       refine hρ.norm.bdd_mul (c := R ^ (2 - (n : ℝ)) / ((n : ℝ) - 2))
-        ((((continuous_norm.comp (continuous_id.sub continuous_const)).max
-          continuous_const).measurable.pow_const _).div_const _).aestronglyMeasurable
-        (ae_of_all _ fun y ↦ ?_)
+        (Measurable.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun y ↦ ?_)
       have hmax : 0 < max ‖y - c‖ R := hR.trans_le (le_max_right _ _)
       rw [Real.norm_of_nonneg (div_nonneg (Real.rpow_nonneg hmax.le _) hn2.le)]
       exact div_le_div_of_nonneg_right
@@ -297,7 +241,7 @@ theorem flux_newtonianKernel_convolution_sphere (hn : 3 ≤ n)
   have h := ((contDiff_newtonianKernel_convolution hρ hc).hasDerivAt_integral_toSphere_add_smul
     (μ := volume) c R).unique (hasDerivAt_integral_toSphere_newtonianKernel_convolution_add_smul hn
       (hρ.continuous.integrable_of_hasCompactSupport hc) c hR)
-  rw [h, smul_neg, smul_smul, ← Real.rpow_add hR, show (n : ℝ) - 1 + (1 - n) = 0 by ring,
-    Real.rpow_zero, one_smul]
+  rw [h, smul_neg, smul_smul, ← Real.rpow_add hR]
+  simp
 
 end TauCeti

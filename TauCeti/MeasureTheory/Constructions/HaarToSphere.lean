@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -92,6 +93,8 @@ Public formalization references:
 * `MeasureTheory.Measure.toSphere_singleton`: points are null in dimension at least two.
 * `ContinuousOn.hasDerivAt_setIntegral_ball`: the derivative in the radius of the integral of a
   continuous function over a ball is its integral over the sphere of that radius.
+* `ContDiff.hasDerivAt_integral_toSphere_add_smul`: the derivative in the radius of the integral
+  of a `C¹` function over a sphere is the integral of its radial derivative.
 
 The antipodal-invariance and singleton lemmas are adapted from Giada Franz's local
 formalization of Hersch's balancing lemma.
@@ -776,6 +779,35 @@ theorem _root_.ContinuousOn.hasDerivAt_setIntegral_ball {F : Type*} [NormedAddCo
   refine (hg.integral_hasDerivAt_of_mem_Ioo hσ).congr_of_eventuallyEq ?_
   filter_upwards [isOpen_Ioo.mem_nhds hσ] with s hs
   exact heq s (Ioo_subset_Icc_self hs)
+
+/-- **The radial derivative of sphere integrals.** For `u` of class `C¹`, the integral of `u` over
+the sphere of radius `r` about `c`, parametrized by the unit sphere with the surface measure
+`μ.toSphere`, has derivative `∫_S Du(c + R θ) θ dθ` in `r` at every `R`. -/
+theorem _root_.ContDiff.hasDerivAt_integral_toSphere_add_smul {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {u : E → F} (hu : ContDiff ℝ 1 u) (c : E) (R : ℝ) :
+    HasDerivAt (fun r : ℝ ↦ ∫ θ : sphere (0 : E) 1, u (c + r • (θ : E)) ∂μ.toSphere)
+      (∫ θ : sphere (0 : E) 1, fderiv ℝ u (c + R • (θ : E)) θ ∂μ.toSphere) R := by
+  have hu' : Continuous (fderiv ℝ u) := hu.continuous_fderiv one_ne_zero
+  obtain ⟨C, hC⟩ := (isCompact_closedBall c (|R| + 1)).exists_bound_of_continuousOn
+    hu'.continuousOn
+  have hmem : ∀ r ∈ ball R 1, ∀ θ : sphere (0 : E) 1, c + r • (θ : E) ∈ closedBall c (|R| + 1) :=
+    fun r hr θ ↦ by
+      simp [dist_eq_norm, norm_smul, norm_eq_of_mem_sphere θ]
+      linarith [abs_sub_abs_le_abs_sub r R, Real.dist_eq r R ▸ mem_ball.1 hr]
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ ↦ C)
+    (F' := fun r (θ : sphere (0 : E) 1) ↦ fderiv ℝ u (c + r • (θ : E)) θ) (ball_mem_nhds R one_pos)
+    (Eventually.of_forall fun r ↦ (hu.continuous.comp (by fun_prop)).aestronglyMeasurable)
+    ((hu.continuous.comp (by fun_prop)).integrable_of_hasCompactSupport (.of_compactSpace _))
+    ((hu'.comp (f := fun θ : sphere (0 : E) 1 ↦ c + R • (θ : E)) (by fun_prop)).clm_apply
+      (by fun_prop)).aestronglyMeasurable
+    (ae_of_all _ fun θ r hr ↦ ?_) (integrable_const C)
+    (ae_of_all _ fun θ r _ ↦ ?_)).2
+  · refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+    rw [norm_eq_of_mem_sphere θ, mul_one]
+    exact hC _ (hmem r hr θ)
+  · simpa [Function.comp_def] using
+      ((hu.differentiable one_ne_zero (c + r • (θ : E))).hasFDerivAt.comp_hasDerivAt r
+        (((hasDerivAt_id r).smul_const (θ : E)).const_add c))
 
 end Radial
 

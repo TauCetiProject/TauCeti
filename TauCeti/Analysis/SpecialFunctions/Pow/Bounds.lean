@@ -9,9 +9,11 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
@@ -93,6 +95,10 @@ of the antiderivative `t ↦ t ^ (α + 1) / (α + 1)` bracket `x ^ α`:
 `x ^ α ≤ (x ^ (α + 1) - (x - 1) ^ (α + 1)) / (α + 1)` for `1 ≤ x` and `-1 < α ≤ 0` (including the
 endpoint `x = 1` where `(x - 1) ^ (α + 1) = 0`). Telescoping these bounds controls discrete power
 sums `∑ j ^ α` in the sublinear regime `-1 < α ≤ 0`.
+
+For `p ≤ 1` and `0 < a`, `t ↦ t ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`
+(`Real.lipschitzOnWith_rpow_const_Ici`), the supremum of the absolute value of its derivative
+there; this controls how a truncated power `max s r ^ p` depends on the truncation level `r`.
 
 For every real exponent `β` and `0 ≤ t ≤ x`, `(x + t) ^ β ≤ max 1 (2 ^ β) * x ^ β`, bounding a
 power of either sign uniformly across `[x, 2 * x]` as needed for derivative remainder bounds on
@@ -396,6 +402,19 @@ theorem rpow_le_rpow_add_mul_rpow_sub_one_mul_sub {p u v : ℝ} (hp₀ : 0 ≤ p
   rw [rpow_sub_one hv.ne']
   calc u ^ p ≤ (1 + p * ((u - v) / v)) * v ^ p := h
     _ = v ^ p + p * (v ^ p / v) * (u - v) := by field_simp
+
+/-- **A Lipschitz bound for real powers away from zero.** For `p ≤ 1` and `0 < a`, the power
+`t ↦ t ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`, the largest absolute value
+of its derivative there. -/
+theorem lipschitzOnWith_rpow_const_Ici {p a : ℝ} (hp : p ≤ 1) (ha : 0 < a) :
+    LipschitzOnWith (|p| * a ^ (p - 1)).toNNReal (fun t : ℝ ↦ t ^ p) (Set.Ici a) := by
+  refine (convex_Ici a).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
+    (fun t ht ↦ (hasDerivAt_rpow_const (Or.inl (ha.trans_le ht).ne')).hasDerivWithinAt)
+    fun t (ht : a ≤ t) ↦ ?_
+  have ht₀ : 0 < t := ha.trans_le ht
+  rw [← NNReal.coe_le_coe, coe_nnNorm, coe_toNNReal _ (by positivity), norm_mul, norm_eq_abs,
+    norm_of_nonneg (by positivity)]
+  exact mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos ha ht (by linarith)) (abs_nonneg p)
 
 /-- For `0 ≤ β ≤ 1`, `(n + 1) ^ β - 1 ≤ β ∑_{k < n} (k + 1) ^ (β - 1)`,
 obtained by summing the concave tangent-line inequality over unit intervals. -/
