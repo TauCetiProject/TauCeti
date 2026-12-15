@@ -817,14 +817,7 @@ theorem aeval_append_esymm_succ_eq_zero {R S : Type*} [CommSemiring R] [CommSemi
     aeval (Fin.append u v) (esymm (Fin (n + m)) R (k + 1)) = 0 := by
   simp only [aeval_esymm_eq_multiset_esymm, Fin.univ_val_map, List.ofFn_fin_append,
     ← Multiset.coe_add] at hu hv ⊢
-  rw [Multiset.esymm_add]
-  refine Finset.sum_eq_zero fun p hp ↦ ?_
-  obtain ⟨i, j⟩ := p
-  rw [Finset.mem_antidiagonal] at hp
-  cases i with
-  | zero =>
-    obtain rfl : j = k + 1 := by simpa using hp
-    rw [hv, mul_zero]
-  | succ i => rw [hu, zero_mul]
+  rw [Multiset.esymm_add, Finset.Nat.sum_antidiagonal_succ]
+  simp [hu, hv]
 
 end TauCeti
