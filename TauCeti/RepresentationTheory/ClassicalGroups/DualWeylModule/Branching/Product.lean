@@ -250,7 +250,7 @@ private theorem schurRep_diagonal_snoc_blockSucc_equivariant {N : ℕ} {T : Type
 column-height cutoffs `q τ`, and exponents `e : Φ → ℤ`, there exists an integral matrix `br` whose
 complexification is nonzero, which is block-scalar equivariant over every commutative ring `T`, has
 squared multi-place Gram operator norm at most `(((L : ℝ) ^ L) ^ 3) ^ 2` whenever `L` bounds the
-cells of `κ₀ τ` in columns of height `q τ ≤ h < N τ`, and spans all
+total, over all `τ`, of the cells of `κ₀ τ` in columns of height `q τ ≤ h < N τ`, and spans all
 `∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant complex matrices. -/
 theorem exists_int_prodBranchingMatrix.{u} [DecidableEq Φ] {N : Φ → ℕ} {γ κ ν κ₀ : Φ → YoungDiagram}
     (e : Φ → ℤ) {q : Φ → ℕ}

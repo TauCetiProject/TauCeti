@@ -59,9 +59,9 @@ height `N` prepended: its cells are those of `μ` shifted `d` columns to the rig
 (`YoungDiagram.add_mem_iff_of_rowLen_eq_add`) together with the first `d` columns
 (`YoungDiagram.mem_of_rowLen_eq_add`), which have height `N`
 (`YoungDiagram.colLen_eq_of_rowLen_eq_add`), followed by the columns of `μ`
-(`YoungDiagram.colLen_add_of_rowLen_eq_add`); when `μ` itself has no full columns, this identifies
-the cells of `μ` whose column length satisfies a predicate `p` with the cells of `ν` in non-full
-columns satisfying `p` (`YoungDiagram.card_filter_cells_colLen_of_rowLen_eq_add`).
+(`YoungDiagram.colLen_add_of_rowLen_eq_add`); when `μ` itself has no full columns, `μ` has as many
+cells whose column length satisfies a predicate `p` as `ν` has in non-full columns satisfying `p`
+(`YoungDiagram.card_filter_cells_colLen_of_rowLen_eq_add`).
 
 The file closes with the two degenerate shapes, at the bottom and at the top of the dominance
 order.  A diagram with at most one column has its cells described one row at a time by
@@ -460,9 +460,9 @@ theorem colLen_add_of_rowLen_eq_add (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0
     rw [← mem_iff_lt_colLen, ← mem_iff_lt_colLen]
     exact add_mem_iff_of_rowLen_eq_add hμ hν h
 
-/-- Deleting `d` full columns of height `N` identifies the cells of `μ` whose column length
-satisfies `p` with the cells of `ν` whose column length satisfies `p` and is strictly less than
-`N`, provided `μ` itself has no column of height `N`. -/
+/-- If `ν` is `μ` with `d` columns of the full height `N` prepended and `μ` itself has no column
+of height `N`, then `μ` has as many cells whose column length satisfies `p` as `ν` has in columns
+of height strictly less than `N` satisfying `p`. -/
 theorem card_filter_cells_colLen_of_rowLen_eq_add {p : ℕ → Prop} [DecidablePred p]
     (hν : ν.colLen 0 ≤ N) (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d)
     (hμ : μ ≠ ⊥ → μ.colLen 0 < N) :
