@@ -101,6 +101,8 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.log_two_mul_mul_exp_rpow_le`: `log (2 x exp (x ^ ε)) ≤ 3 x ^ (1 + ε)` for `x ≥ 1` and
   `ε ≥ 0`.
 * `Real.min_one_le_logb_two_one_add`: `min 1 t ≤ logb 2 (1 + t)` for `t ≥ 0`.
+* `Real.neg_two_le_mul_log_one_add_div`: `-2 ≤ t * log (1 + (z - 1) / t)` for `0 ≤ z` and
+  `2 ≤ t`.
 -/
 
 public section
@@ -305,6 +307,26 @@ theorem min_one_le_logb_two_one_add {t : ℝ} (ht : 0 ≤ t) : min 1 t ≤ logb 
   · rw [min_eq_left h]
     exact (logb_self_eq_one one_lt_two).symm.le.trans
       (logb_le_logb_of_le one_lt_two two_pos (by linarith))
+
+/-- For `0 ≤ z` and `2 ≤ t`, the quantity `t * log (1 + (z - 1) / t)` is at least `-2`. -/
+theorem neg_two_le_mul_log_one_add_div {z t : ℝ} (hz : 0 ≤ z) (ht : 2 ≤ t) :
+    -2 ≤ t * log (1 + (z - 1) / t) := by
+  have ht0 : 0 < t := by linarith
+  have h1 : -1 / t ≤ (z - 1) / t := div_le_div_of_nonneg_right (by linarith) ht0.le
+  have h2 : 1 / t ≤ 1 / 2 := one_div_le_one_div_of_le two_pos ht
+  have hy : 1 / 2 ≤ 1 + (z - 1) / t := by linarith [neg_div t (1 : ℝ)]
+  have hty : t * ((1 + (z - 1) / t) - 1) = z - 1 := by
+    rw [add_sub_cancel_left, mul_div_cancel₀ _ ht0.ne']
+  set y := 1 + (z - 1) / t
+  have hy0 : 0 < y := by linarith
+  have hlog := one_sub_inv_le_log_of_pos hy0
+  have hkey : t * (1 - y⁻¹) = (z - 1) * y⁻¹ := by
+    rw [← hty, mul_assoc, sub_mul, mul_inv_cancel₀ hy0.ne', one_mul]
+  have hinv : y⁻¹ ≤ 2 := by
+    rw [inv_le_comm₀ hy0 two_pos]
+    linarith
+  have hinv0 : 0 ≤ y⁻¹ := (inv_pos.2 hy0).le
+  nlinarith [mul_le_mul_of_nonneg_left hlog ht0.le]
 
 end Real
 
