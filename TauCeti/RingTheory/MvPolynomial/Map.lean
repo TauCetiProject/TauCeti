@@ -31,7 +31,7 @@ integer polynomials independent over `ℤ` are independent over `ℂ`.
 
 ## Main results
 
-* `MvPolynomial.linearIndependent_map_algebraMap`: linear independence is preserved by mapping
+* `LinearIndependent.mvPolynomial_map_algebraMap`: linear independence is preserved by mapping
   coefficients along a flat algebra.
 * `MvPolynomial.exists_mem_forall_coeff_eq_of_mem_span_image_map`: the coordinate argument.
 * `MvPolynomial.toSubmodule_adjoin_image_map`: as a `K`-module, the extension of `A` is spanned
@@ -50,8 +50,9 @@ variable {σ k K : Type*}
 /-- **Linear independence under flat extension of scalars.** Polynomials over `k` that are linearly
 independent over `k` stay linearly independent over a flat `k`-algebra `K` once their coefficients
 are mapped to `K`. -/
-theorem linearIndependent_map_algebraMap {ι : Type*} [CommSemiring k] [CommSemiring K]
-    [Algebra k K] [Module.Flat k K] {F : ι → MvPolynomial σ k} (hF : LinearIndependent k F) :
+theorem _root_.LinearIndependent.mvPolynomial_map_algebraMap {ι : Type*} [CommSemiring k]
+    [CommSemiring K] [Algebra k K] [Module.Flat k K] {F : ι → MvPolynomial σ k}
+    (hF : LinearIndependent k F) :
     LinearIndependent K fun i ↦ map (algebraMap k K) (F i) := by
   -- The base change `K ⊗[k] MvPolynomial σ k ≃ MvPolynomial σ K` sends `1 ⊗ f` to
   -- `map (algebraMap k K) f`.

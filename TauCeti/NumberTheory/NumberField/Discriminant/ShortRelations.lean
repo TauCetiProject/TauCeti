@@ -38,10 +38,11 @@ at `κ`, all of whose coefficients have absolute value at most `√M · C ^ d`
 independent over `ℤ` stay independent over `ℂ`, and the complex span of `L` is the space of complex
 polynomials of total degree at most `d` vanishing at every conjugate of `κ`
 (`TauCeti.NumberField.span_intPoints_monomialRelations_eq_ker`), of dimension `ℓ`. So when
-`ℓ + 1 ≥ n` the relations kept span a subspace of codimension `n - 1` in it. A codimension
-smaller than `n` is what makes a common Jacobian minor of some `r` of these equations nonzero at
-every conjugate of `κ`, provided the conjugate points of `κ` are well poised in degree `d`, so that
-the relations map onto their gradients at all conjugate points
+`ℓ + 1 ≥ n` the relations kept span a subspace of codimension `n - 1` in it. Suppose the
+conjugate points of `κ` are well poised in degree `d`. Then this whole space of complex
+relations maps onto the joint gradients at all conjugate points; the relations kept need not,
+but since their span has codimension smaller than `n`, some `r` of them have a common Jacobian
+minor nonzero at every conjugate of `κ`
 (`TauCeti.NumberField.exists_aeval_jacobian_comp_ne_zero_of_wellPoised`). This gives `r` integer
 equations of total degree at most `d` with coefficients at most `√M · C ^ d`, vanishing at `κ`
 and with Jacobian determinant nonzero at `κ`

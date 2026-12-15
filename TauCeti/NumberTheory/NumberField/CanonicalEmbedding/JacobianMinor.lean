@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.JetInterpolation
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.RingTheory.MvPolynomial.Map
+import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
 /-!
 # A Jacobian minor of polynomial relations that is nonzero at every conjugate
@@ -37,7 +38,7 @@ derivatives at them can be prescribed (`TauCeti.WellPoised.firstJetDerivMap_surj
 has dimension `M - n`, where `M = (d + |σ| choose |σ|)`. For `W` one takes the complex span of
 integer polynomials of total degree at most `d` vanishing at `x` and linearly independent over `ℤ`,
 for instance the shortest such relations; independent over `ℤ`, they stay independent over `ℂ`
-(`MvPolynomial.linearIndependent_map_algebraMap`). If there are more than `M - 2n` of them, `W` has
+(`LinearIndependent.mvPolynomial_map_algebraMap`). If there are more than `M - 2n` of them, `W` has
 codimension less than `n` (`TauCeti.NumberField.exists_aeval_jacobian_comp_ne_zero_of_wellPoised`).
 The selected subsystem has the same number of equations as variables, vanishes at `x`, and has
 nonzero Jacobian there, as required to present `K` as a factor of the Jacobian-open algebra of the
@@ -109,12 +110,11 @@ theorem exists_aeval_jacobian_comp_ne_zero_of_wellPoised [Fintype κ] {x : σ �
   -- Evaluating an integer polynomial at the conjugate point `P τ` conjugates its value at `x`.
   have heval (f : MvPolynomial σ ℤ) (τ : K →+* ℂ) :
       eval (P τ) (map (algebraMap ℤ ℂ) f) = τ (aeval x f) := by
-    rw [eval_map, aeval_def, hom_eval₂, Subsingleton.elim (τ.comp (algebraMap ℤ K))
-      (algebraMap ℤ ℂ)]
+    rw [← aeval_eq_eval]
+    exact (map_aeval_eq_aeval_map (algebraMap ℤ ℂ) τ (Subsingleton.elim _ _) f x).symm
   -- The relations `F a`, as complex polynomials vanishing at every conjugate point.
-  -- The total degree is the largest degree in the support, and `map` shrinks the support.
   have hmem (a) : map (algebraMap ℤ ℂ) (F a) ∈ restrictTotalDegree σ ℂ d :=
-    (mem_restrictTotalDegree σ d _).2 ((Finset.sup_mono (support_map_subset _ _)).trans (hdeg a))
+    map_mem_restrictSupport (algebraMap ℤ ℂ) ((mem_restrictTotalDegree σ d _).2 (hdeg a))
   have hker (a) : (⟨_, hmem a⟩ : restrictTotalDegree σ ℂ d) ∈
       LinearMap.ker (firstJetValueMap P d) :=
     (mem_ker_firstJetValueMap P d).2 fun τ ↦ (heval _ τ).trans (by rw [hzero, map_zero])
@@ -122,15 +122,13 @@ theorem exists_aeval_jacobian_comp_ne_zero_of_wellPoised [Fintype κ] {x : σ �
   have hv : LinearIndependent ℂ v :=
     LinearIndependent.of_comp
       ((restrictTotalDegree σ ℂ d).subtype ∘ₗ (LinearMap.ker (firstJetValueMap P d)).subtype)
-      (linearIndependent_map_algebraMap hF)
+      hF.mvPolynomial_map_algebraMap
   -- The space of all relations has dimension `M - n`, as the value map onto `ℂ ^ n` is onto.
   have hV : Module.finrank ℂ (LinearMap.ker (firstJetValueMap P d)) =
       (d + Fintype.card σ).choose (Fintype.card σ) - Module.finrank ℚ K := by
-    have hrank := LinearMap.finrank_range_add_finrank_ker (firstJetValueMap P d)
-    rw [LinearMap.range_eq_top.2 hx.firstJetValueMap_surjective, finrank_top,
-      Module.finrank_fintype_fun_eq_card, _root_.NumberField.Embeddings.card K ℂ,
-      finrank_restrictTotalDegree] at hrank
-    omega
+    rw [LinearMap.finrank_ker_eq_sub_of_surjective _ hx.firstJetValueMap_surjective,
+      finrank_restrictTotalDegree, Module.finrank_fintype_fun_eq_card,
+      _root_.NumberField.Embeddings.card K ℂ]
   refine exists_aeval_jacobian_comp_ne_zero_of_rank_quotient_lt x F hx.firstJetDerivMap_surjective
     (W := Submodule.span ℂ (Set.range v)) ?_ ?_
   · have hquot := Submodule.finrank_quotient_add_finrank (Submodule.span ℂ (Set.range v))
