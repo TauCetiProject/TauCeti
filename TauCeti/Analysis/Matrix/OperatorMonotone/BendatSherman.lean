@@ -11,7 +11,6 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.OperatorJensen
-import TauCeti.Analysis.Matrix.OperatorMonotone.Inverse
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.LinearAlgebra.Matrix.StarProjection
 
@@ -35,8 +34,8 @@ monotonicity of `t ^ (r - 1)` and of `log`.
 ## The argument
 
 Write `g t = f t / t`. For positive definite `A ≤ B`, the matrix `K = B^(-1/2) A^(1/2)` is a
-contraction with `Kᴴ B K = A`, since `B⁻¹ ≤ A⁻¹`. The Hansen–Pedersen inequality
-`f (Kᴴ B K) ≤ Kᴴ f(B) K` and congruence by `A^(-1/2)` give `g(A) ≤ g(B)`.
+contraction with `Kᴴ B K = A`, since `A ≤ B` means `‖A^(1/2) B^(-1/2)‖ ≤ 1`. The Hansen–Pedersen
+inequality `f (Kᴴ B K) ≤ Kᴴ f(B) K` and congruence by `A^(-1/2)` give `g(A) ≤ g(B)`.
 
 Conversely, let `P` be the range projection of an isometry `V` and `A` positive definite. For
 `0 < s < 1` the matrix `K = (1 - s) P + s` has `K² = (1 - s²) P + s²` invertible and `≤ 1`, so
@@ -51,7 +50,7 @@ inequality `f (Vᴴ A V) ≤ Vᴴ f(A) V`, which characterizes operator convexit
 * R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer (1997),
   Theorem V.2.9, p. 122.
 * B. Simon, *Loewner's Theorem on Monotone Matrix Functions*, Springer (2019), Theorem 9.9,
-  p. 99.
+  p. 99 (for `C¹` functions `f` with `f(0+) = 0`).
 * J. Bendat, S. Sherman, *Monotone and convex operator functions*, Trans. Amer. Math. Soc. **79**
   (1955), 58–71.
 -/
@@ -66,28 +65,9 @@ namespace TauCeti
 variable {f : ℝ → ℝ}
 variable {m k : Type*} [Fintype m] [DecidableEq m] [Fintype k] [DecidableEq k]
 
-/-- Congruence by `A^(1/2)` multiplies the scalar function by the identity:
-`A^(1/2) u(A) A^(1/2) = cfc (fun x ↦ x * u x) A` for `A` with spectrum in `[0, ∞)`. -/
-private theorem cfc_sqrt_mul_cfc_mul_cfc_sqrt {A : Matrix m m ℂ} (hA : spectrum ℝ A ⊆ Ici 0)
-    (u : ℝ → ℝ) : cfc Real.sqrt A * cfc u A * cfc Real.sqrt A = cfc (fun x ↦ x * u x) A := by
-  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
-  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
-  refine cfc_congr fun x hx ↦ ?_
-  rw [mul_comm, ← mul_assoc, Real.mul_self_sqrt (hA hx)]
-
-/-- Congruence by `A^(-1/2)` divides the scalar function by the identity:
-`A^(-1/2) u(A) A^(-1/2) = cfc (fun x ↦ u x / x) A` for `A` with spectrum in `[0, ∞)`. -/
-private theorem cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt {A : Matrix m m ℂ}
-    (hA : spectrum ℝ A ⊆ Ici 0) (u : ℝ → ℝ) :
-    cfc (fun x ↦ (Real.sqrt x)⁻¹) A * cfc u A * cfc (fun x ↦ (Real.sqrt x)⁻¹) A =
-      cfc (fun x ↦ u x / x) A := by
-  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
-  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
-  refine cfc_congr fun x hx ↦ ?_
-  rw [mul_comm, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hA hx), div_eq_inv_mul]
-
+open scoped Matrix.Norms.L2Operator in
 /-- For Hermitian `A ≤ B` with spectra in `(0, ∞)`, the matrix `K = B^(-1/2) A^(1/2)` is a
-contraction with `Kᴴ B K = A`, since `B⁻¹ ≤ A⁻¹`. -/
+contraction with `Kᴴ B K = A`. -/
 private theorem conjTranspose_mul_self_le_one_and_eq_of_le {A B : Matrix m m ℂ}
     (hA : A.IsHermitian) (hB : B.IsHermitian) (hA0 : spectrum ℝ A ⊆ Ioi 0)
     (hB0 : spectrum ℝ B ⊆ Ioi 0) (hAB : A ≤ B) :
@@ -95,36 +75,33 @@ private theorem conjTranspose_mul_self_le_one_and_eq_of_le {A B : Matrix m m ℂ
         (cfc (fun x ↦ (Real.sqrt x)⁻¹) B * cfc Real.sqrt A) ≤ 1 ∧
       (cfc (fun x ↦ (Real.sqrt x)⁻¹) B * cfc Real.sqrt A)ᴴ * B *
         (cfc (fun x ↦ (Real.sqrt x)⁻¹) B * cfc Real.sqrt A) = A := by
-  have hSS : cfc Real.sqrt A * cfc Real.sqrt A = A := by
-    have hA0' : 0 ≤ A := (StarOrderedRing.nonneg_iff_spectrum_nonneg A hA.isSelfAdjoint).2
-      (hA0.trans Ioi_subset_Ici_self)
-    rw [← cfcₙ_eq_cfc, ← CFC.sqrt_eq_real_sqrt A hA0', CFC.sqrt_mul_sqrt_self A hA0']
-  set S := cfc Real.sqrt A
-  set R' := cfc (fun x ↦ (Real.sqrt x)⁻¹) B
-  have hSh : Sᴴ = S := IsSelfAdjoint.cfc.isHermitian.eq
-  have hR'h : R'ᴴ = R' := IsSelfAdjoint.cfc.isHermitian.eq
+  have hA0' : 0 ≤ A := (StarOrderedRing.nonneg_iff_spectrum_nonneg A hA.isSelfAdjoint).2
+    (hA0.trans Ioi_subset_Ici_self)
+  have hBpos : IsStrictlyPositive B :=
+    (StarOrderedRing.isStrictlyPositive_iff_spectrum_pos B hB.isSelfAdjoint).2 hB0
+  -- `S = A^(1/2)` and `R' = B^(-1/2)`, written through Mathlib's square root and power
+  have hS : cfc Real.sqrt A = CFC.sqrt A := by rw [CFC.sqrt_eq_real_sqrt A hA0', cfcₙ_eq_cfc]
+  have hR : cfc (fun x ↦ (Real.sqrt x)⁻¹) B = B ^ (-(1 / 2) : ℝ) := by
+    rw [CFC.rpow_eq_cfc_real hBpos.nonneg]
+    exact cfc_congr fun x hx ↦ by rw [Real.sqrt_eq_rpow, Real.rpow_neg (hB0 hx).le]
+  rw [hS, hR]
+  set S := CFC.sqrt A
+  set R' := B ^ (-(1 / 2) : ℝ)
+  have hSh : Sᴴ = S := (CFC.sqrt_nonneg A).isSelfAdjoint
+  have hR'h : R'ᴴ = R' := (CFC.rpow_nonneg (a := B)).isSelfAdjoint
   refine ⟨?_, ?_⟩
-  · have hinv := isOperatorMonotoneOn_neg_inv_Ioi.cfc_le_cfc hA0 hB0 hAB
-    rw [cfc_neg, cfc_neg, neg_le_neg_iff] at hinv
-    have hRR : R' * R' = cfc (fun x : ℝ ↦ x⁻¹) B := by
-      simpa only [cfc_const_one ℝ B, Matrix.mul_one, one_div] using
-        cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt (hB0.trans Ioi_subset_Ici_self) fun _ ↦ 1
-    have hA1 : S * cfc (fun x : ℝ ↦ x⁻¹) A * S = 1 := by
-      have h : cfc (fun x : ℝ ↦ x * x⁻¹) A = cfc (fun _ : ℝ ↦ (1 : ℝ)) A :=
-        cfc_congr fun x hx ↦ mul_inv_cancel₀ (hA0 hx).ne'
-      rw [cfc_sqrt_mul_cfc_mul_cfc_sqrt (hA0.trans Ioi_subset_Ici_self), h, cfc_const_one ℝ A]
-    rw [← hA1, show (R' * S)ᴴ * (R' * S) = S * (R' * R') * S by
-      simp only [conjTranspose_mul, hSh, hR'h, Matrix.mul_assoc], hRR]
-    simpa only [hSh] using conjTranspose_mul_mul_le_conjTranspose_mul_mul S hinv
-  · have hB' : R' * B * R' = 1 := by
-      have h : cfc (fun x : ℝ ↦ x / x) B = cfc (fun _ : ℝ ↦ (1 : ℝ)) B :=
-        cfc_congr fun x hx ↦ div_self (hB0 hx).ne'
-      conv_lhs => rw [← cfc_id' ℝ B hB.isSelfAdjoint]
-      rw [cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt (hB0.trans Ioi_subset_Ici_self), h,
-        cfc_const_one ℝ B]
+  · -- `‖S R'‖ ≤ 1` since `A ≤ B`, and `K = R' S = (S R')ᴴ`, so `‖Kᴴ K‖ = ‖K‖ ^ 2 ≤ 1`
+    have hK : ‖R' * S‖ ≤ 1 := by
+      rw [show R' * S = star (S * R') by simp only [star_mul, star_eq_conjTranspose, hSh, hR'h],
+        norm_star]
+      exact (le_iff_norm_sqrt_mul_rpow A B hA0' hBpos).1 hAB
+    refine (CStarAlgebra.norm_le_one_iff_of_nonneg _ (star_mul_self_nonneg (R' * S))).1 ?_
+    rw [CStarRing.norm_star_mul_self]
+    exact (mul_le_mul hK hK (norm_nonneg _) zero_le_one).trans (one_mul 1).le
+  · have hR'B : R' * B * R' = 1 := CFC.conjugate_rpow_neg_one_half B hBpos
     calc (R' * S)ᴴ * B * (R' * S) = S * (R' * B * R') * S := by
           simp only [conjTranspose_mul, hSh, hR'h, Matrix.mul_assoc]
-      _ = A := by rw [hB', Matrix.mul_one, hSS]
+      _ = A := by rw [hR'B, Matrix.mul_one, CFC.sqrt_mul_sqrt_self A hA0']
 
 /-- **The forward Bendat–Sherman implication.** If `f` is operator convex on a set `I` containing
 `0` and `f 0 ≤ 0`, then `t ↦ f t / t` is operator monotone on `I ∩ (0, ∞)` (Bhatia,
@@ -148,10 +125,11 @@ theorem IsOperatorConvexOn.isOperatorMonotoneOn_div {I : Set ℝ} (hf : IsOperat
       cfc_congr fun x hx ↦ mul_inv_cancel₀ (Real.sqrt_pos.2 (hA0 hx)).ne'
     rw [Matrix.mul_assoc, ← cfc_mul _ _ A (A.finite_real_spectrum.continuousOn _)
       (A.finite_real_spectrum.continuousOn _), h, cfc_const_one ℝ A, Matrix.mul_one]
+  have hS'h : S'ᴴ = S' := IsSelfAdjoint.cfc.isHermitian.eq
+  have hR'h : R'ᴴ = R' := IsSelfAdjoint.cfc.isHermitian.eq
   have h := conjTranspose_mul_mul_le_conjTranspose_mul_mul S' hHP
   rwa [show S'ᴴ * (Kᴴ * cfc f B * K) * S' = (K * S')ᴴ * cfc f B * (K * S') by
-      simp only [conjTranspose_mul, Matrix.mul_assoc], hKS', IsSelfAdjoint.cfc.isHermitian.eq,
-    IsSelfAdjoint.cfc.isHermitian.eq,
+      simp only [conjTranspose_mul, Matrix.mul_assoc], hKS', hS'h, hR'h,
     cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt (hA0.trans Ioi_subset_Ici_self),
     cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt (hB0.trans Ioi_subset_Ici_self)] at h
 
@@ -200,8 +178,7 @@ private theorem cfc_conjTranspose_mul_mul_le_of_mul_conjTranspose_le_one
     rw [Matrix.mul_assoc, hint, ← Matrix.mul_assoc, hYY',
       (isHermitian_conjTranspose_mul_mul K hAh).mul_cfc]
   have hKAK : 0 ≤ Kᴴ * A * K := by
-    rw [Matrix.nonneg_iff_posSemidef]
-    exact (Matrix.nonneg_iff_posSemidef.1 hA.nonneg).conjTranspose_mul_mul_same K
+    simpa using conjTranspose_mul_mul_le_conjTranspose_mul_mul K hA.nonneg
   have hf : cfc f (Kᴴ * A * K) ≤ cfc (fun t ↦ t * (f t / t)) (Kᴴ * A * K) := by
     refine cfc_mono (fun x hx ↦ ?_) ((Kᴴ * A * K).finite_real_spectrum.continuousOn _)
       ((Kᴴ * A * K).finite_real_spectrum.continuousOn _)
@@ -212,6 +189,11 @@ private theorem cfc_conjTranspose_mul_mul_le_of_mul_conjTranspose_le_one
   rw [hL, hR] at hmono
   exact hf.trans hmono
 
+/-- For a projection `P`, the matrix `(1 - s) P + s` is Hermitian. -/
+private theorem conjTranspose_smul_add_smul_one {P : Matrix m m ℂ} (hP : IsStarProjection P)
+    (s : ℝ) : ((1 - s) • P + s • 1)ᴴ = (1 - s) • P + s • (1 : Matrix m m ℂ) :=
+  ((hP.isSelfAdjoint.isHermitian.smul (.all _)).add (isHermitian_one.smul (.all _))).eq
+
 /-- The compression step at `K = (1 - s) P + s` for a projection `P` and `0 < s < 1`, applied to
 the strictly positive `A + s`: here `K² = (1 - s²) P + s²` is strictly positive and at most `1`. -/
 private theorem cfc_mul_mul_le_of_isStarProjection_of_mem_Ioo
@@ -220,8 +202,7 @@ private theorem cfc_mul_mul_le_of_isStarProjection_of_mem_Ioo
     cfc f (((1 - s) • P + s • 1) * (A + s • 1) * ((1 - s) • P + s • 1)) ≤
       ((1 - s) • P + s • 1) * cfc f (A + s • 1) * ((1 - s) • P + s • 1) := by
   set K : Matrix m m ℂ := (1 - s) • P + s • 1
-  have hKh : Kᴴ = K := ((hP.isSelfAdjoint.isHermitian.smul (.all _)).add
-    (isHermitian_one.smul (.all _))).eq
+  have hKh : Kᴴ = K := conjTranspose_smul_add_smul_one hP s
   have hKK : K * Kᴴ = (1 - s ^ 2) • P + s ^ 2 • 1 := by
     simp only [hKh, K, Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul,
       hP.isIdempotentElem.eq, Matrix.mul_one, Matrix.one_mul]
@@ -256,8 +237,7 @@ private theorem cfc_mul_mul_le_mul_cfc_mul_of_isStarProjection
   have hA0 : 0 ≤ A := (StarOrderedRing.nonneg_iff_spectrum_nonneg A hA.isSelfAdjoint).2 hAI
   have hcongr {X : Matrix m m ℂ} (hX : 0 ≤ X) (K : Matrix m m ℂ) (hK : Kᴴ = K) :
       0 ≤ K * X * K := by
-    rw [Matrix.nonneg_iff_posSemidef]
-    simpa only [hK] using (Matrix.nonneg_iff_posSemidef.1 hX).conjTranspose_mul_mul_same K
+    simpa [hK] using conjTranspose_mul_mul_le_conjTranspose_mul_mul K hX
   -- `F` is a continuous function agreeing with `f` on `[0, ∞)`, so `cfc F` is continuous
   set F : ℝ → ℝ := fun x ↦ f (max x 0)
   have hF : Continuous F :=
@@ -271,8 +251,7 @@ private theorem cfc_mul_mul_le_mul_cfc_mul_of_isStarProjection
       (tendsto_nhdsWithin_iff.2 ⟨hX, Eventually.of_forall hXh⟩)
   -- let `s → 0⁺` in the compression step at `K s = (1 - s) P + s` and `A + s`
   set K : ℝ → Matrix m m ℂ := fun s ↦ (1 - s) • P + s • 1
-  have hKh (s : ℝ) : (K s)ᴴ = K s := ((hP.isSelfAdjoint.isHermitian.smul (.all _)).add
-    (isHermitian_one.smul (.all _))).eq
+  have hKh (s : ℝ) : (K s)ᴴ = K s := conjTranspose_smul_add_smul_one hP s
   have hKt : Tendsto K (𝓝[>] 0) (𝓝 P) := by
     have h : Continuous K := ((continuous_const.sub continuous_id).smul continuous_const).add
       (continuous_id.smul continuous_const)
@@ -338,7 +317,7 @@ private theorem apply_zero_nonpos_of_monotoneOn_div (hfc : ContinuousWithinAt f 
 
 /-- **The Bendat–Sherman criterion.** For `f` continuous on `[0, ∞)`, `f` is operator convex on
 `[0, ∞)` with `f 0 ≤ 0` if and only if `t ↦ f t / t` is operator monotone on `(0, ∞)` (Bhatia,
-Theorem V.2.9; Simon, Theorem 9.9). -/
+Theorem V.2.9; Simon, Theorem 9.9 proves it for `C¹` functions `f` with `f(0+) = 0`). -/
 theorem isOperatorConvexOn_Ici_iff (hfc : ContinuousOn f (Ici 0)) :
     IsOperatorConvexOn f (Ici 0) ∧ f 0 ≤ 0 ↔ IsOperatorMonotoneOn (fun t ↦ f t / t) (Ioi 0) := by
   refine ⟨fun ⟨hf, hf0⟩ ↦ (hf.isOperatorMonotoneOn_div self_mem_Ici hf0).mono
