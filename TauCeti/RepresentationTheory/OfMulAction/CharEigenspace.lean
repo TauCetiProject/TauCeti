@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.OfMulAction.CharTwist
@@ -38,7 +37,8 @@ primes above `p` that split completely in the fixed field of a totally odd chara
 * `TauCeti.charEigenspaceOfMulActionBasis`: for a finite group and `k` without zero divisors,
   `k[X]^χ` is free on `TauCeti.charTrivialOrbits X χ`, the coordinate at an orbit being the
   coefficient at its chosen representative
-  (`TauCeti.charEigenspaceOfMulActionBasis_repr_apply`).
+  (`TauCeti.charEigenspaceOfMulActionBasis_repr_apply`); its vector at an orbit is the twisted
+  orbit sum for `χ⁻¹` at the representative (`TauCeti.coe_charEigenspaceOfMulActionBasis_apply`).
 * `TauCeti.coeff_smul_out_eq_mul_repr`: at another point `g • ω.out` of the orbit the coefficient
   is the coordinate times the unit `χ(g⁻¹)`.
 * `TauCeti.finrank_charEigenspace_baseChange_ofMulAction`: for a permutation lattice `R[X]` and a
@@ -60,14 +60,6 @@ open Representation MonoidAlgebra
 
 variable {k Γ X : Type*} [CommRing k] [Group Γ] [MulAction Γ X] (χ : Γ →* kˣ)
 
-variable (X) in
-/-- A character and its inverse are trivial on the same stabilizers, since they have the same
-kernel. -/
-@[simp]
-theorem charTrivialOrbits_inv : charTrivialOrbits X χ⁻¹ = charTrivialOrbits X χ := by
-  ext ω
-  rw [mem_charTrivialOrbits_iff, mem_charTrivialOrbits_iff, MonoidHom.ker_inv]
-
 variable [Finite Γ] [NoZeroDivisors k]
 
 variable (k Γ X) in
@@ -85,6 +77,13 @@ noncomputable def charEigenspaceOfMulActionBasis :
       (Set.equivOfEq (charTrivialOrbits_inv X χ))
 
 variable {χ}
+
+/-- The basis vector at an orbit `ω` is the twisted orbit sum for `χ⁻¹` at its representative
+`ω.out`: the vector with coefficient `χ(g)⁻¹` at `g • ω.out` and `0` off the orbit. -/
+@[simp]
+theorem coe_charEigenspaceOfMulActionBasis_apply (ω : charTrivialOrbits X χ) :
+    (charEigenspaceOfMulActionBasis k Γ X χ ω : k[X]) = twistedOrbitSum χ⁻¹ ω.val.out := by
+  simp [charEigenspaceOfMulActionBasis]
 
 /-- The coordinate of an eigenvector at an orbit is its coefficient at the representative. -/
 @[simp]

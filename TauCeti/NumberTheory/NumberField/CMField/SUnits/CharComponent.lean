@@ -70,6 +70,12 @@ namespace TauCeti.ClassFieldTheory
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   (S : Finset (HeightOneSpectrum (𝓞 K)))
 
+/-- The base change of the intertwining valuation map is the base change of its linear map. -/
+private theorem coe_baseChange_sUnitsValuation (R : Type*) [CommRing R] :
+    ⇑((sUnitsValuation (L := L) S).hom.baseChange R) =
+      (sUnitsValuation (L := L) S).hom.toLinearMap.baseChange R := by
+  rw [← IntertwiningMap.toLinearMap_baseChange, IntertwiningMap.coe_toLinearMap]
+
 variable (R : Type*) [CommRing R] [Algebra ℚ R] [IsCMField L] {c : L ≃ₐ[K] L}
 
 /-- **The valuation isomorphism on `χ`-components.** Let `L` be a CM field, `c ∈ Aut(L/K)` its
@@ -86,20 +92,20 @@ def sUnitsValuationCharEquiv (hc : ∀ x, c x = IsCMField.complexConj L x)
   LinearEquiv.ofBijective (((sUnitsValuation S).hom.baseChange R).charEigenspaceMap χ)
     ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ Subtype.ext <| by
       have hv : (sUnitsValuation S).hom.toLinearMap.baseChange R v.val = 0 := by
-        rw [← IntertwiningMap.toLinearMap_baseChange, IntertwiningMap.coe_toLinearMap,
-          ← IntertwiningMap.coe_charEigenspaceMap_apply, hv, Submodule.coe_zero]
+        rw [← coe_baseChange_sUnitsValuation, ← IntertwiningMap.coe_charEigenspaceMap_apply, hv,
+          Submodule.coe_zero]
       have hker := ker_baseChange_sUnitsValuation_le S R hc hv
       rw [mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at hker
       -- Multiplication by `χ(c) - 1 = -2` is injective, as `2` is a unit of `R`.
       have h2 : IsUnit ((χ c : R) - 1) := by
-        rw [hχ, Units.val_neg, Units.val_one, ← neg_add', one_add_one_eq_two, ← Nat.cast_ofNat]
-        exact (isUnit_natCast_of_ne_zero ℚ (A := R) two_ne_zero).neg
+        have : (χ c : R) - 1 = -((2 : ℕ) : R) := by rw [hχ]; norm_num
+        exact this ▸ (isUnit_natCast_of_ne_zero ℚ (A := R) two_ne_zero).neg
       exact eq_zero_of_mem_charEigenspace_of_apply_eq_self _ χ
         (fun _ _ h ↦ h2.smul_left_cancel.1 h) v.property
         (by rw [baseChange_apply]; exact hker.symm),
     IntertwiningMap.charEigenspaceMap_surjective χ
       (isUnit_natCast_of_ne_zero ℚ Nat.card_pos.ne') <| by
-      rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange]
+      rw [coe_baseChange_sUnitsValuation]
       exact baseChange_sUnitsValuation_surjective S R⟩
 
 /-- The isomorphism of `χ`-components is the restriction of the rationalized valuation map. -/
@@ -111,8 +117,8 @@ theorem coe_sUnitsValuationCharEquiv_apply (hc : ∀ x, c x = IsCMField.complexC
         R ⊗[ℤ] MonoidAlgebra ℤ (primesAbove (𝓞 K) (𝓞 L) ↑S)) =
       (sUnitsValuation S).hom.toLinearMap.baseChange R u := by
   -- `LinearEquiv.ofBijective` applies its underlying map definitionally.
-  refine (IntertwiningMap.coe_charEigenspaceMap_apply χ _ u).trans ?_
-  rw [← IntertwiningMap.toLinearMap_baseChange, IntertwiningMap.coe_toLinearMap]
+  rw [← coe_baseChange_sUnitsValuation]
+  exact IntertwiningMap.coe_charEigenspaceMap_apply χ _ u
 
 /-- **The rank of a `χ`-component of the `S`-units.** Let `L` be a CM field, `c ∈ Aut(L/K)` its
 complex conjugation and `χ : Aut(L/K) →* Rˣ` a linear character with `χ(c) = -1`, with values in
