@@ -35,6 +35,10 @@ measurably the product of their units (`MeasurableEquiv.piUnits`).
   addition on `MulMemClass` / `AddMemClass` subobjects.
 * `InvMemClass.measurableInv`, `NegMemClass.measurableNeg`: measurable inversion and negation on
   `InvMemClass` / `NegMemClass` subobjects.
+* `Submonoid.instMeasurableSMul₂`, `AddSubmonoid.instMeasurableVAdd₂`: joint measurability after
+  restricting the acting monoid.
+* `Subgroup.instMeasurableSMul₂`, `AddSubgroup.instMeasurableVAdd₂`: joint measurability after
+  restricting the acting group.
 * `SubMulAction.instMeasurableSMul₂`, `SubAddAction.instMeasurableVAdd₂`: the jointly measurable
   action on a `SubMulAction` / `SubAddAction`.
 * `Prod.instMeasurableConstSMul`, `Prod.instMeasurableConstVAdd`: the diagonal action on a
@@ -76,6 +80,26 @@ instance MulMemClass.measurableMul₂ {M S : Type*} [Mul M] [MeasurableSpace M] 
 instance InvMemClass.measurableInv {G S : Type*} [Inv G] [MeasurableSpace G] [MeasurableInv G]
     [SetLike S G] [InvMemClass S G] (s : S) : MeasurableInv s where
   measurable_inv := measurable_subtypeVal.inv.subtype_mk
+
+/-- Jointly measurable scalar multiplication remains jointly measurable when the scalars
+are restricted to a submonoid. -/
+@[to_additive AddSubmonoid.instMeasurableVAdd₂
+  /-- Jointly measurable vector addition remains jointly measurable when the vectors
+are restricted to an additive submonoid. -/]
+instance Submonoid.instMeasurableSMul₂ {M X : Type*} [MulOneClass M] [SMul M X]
+    [MeasurableSpace M] [MeasurableSpace X] [MeasurableSMul₂ M X] (s : Submonoid M) :
+    MeasurableSMul₂ s X :=
+  ⟨measurable_fst.subtypeVal.smul measurable_snd⟩
+
+/-- Jointly measurable scalar multiplication remains jointly measurable when the scalars
+are restricted to a subgroup. -/
+@[to_additive AddSubgroup.instMeasurableVAdd₂
+  /-- Jointly measurable vector addition remains jointly measurable when the vectors
+are restricted to an additive subgroup. -/]
+instance Subgroup.instMeasurableSMul₂ {G X : Type*} [Group G] [SMul G X]
+    [MeasurableSpace G] [MeasurableSpace X] [MeasurableSMul₂ G X] (H : Subgroup G) :
+    MeasurableSMul₂ H X :=
+  H.toSubmonoid.instMeasurableSMul₂
 
 /-- The restriction of a jointly measurable action to an invariant subset is jointly
 measurable. -/
