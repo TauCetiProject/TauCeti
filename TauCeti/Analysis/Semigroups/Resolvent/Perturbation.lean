@@ -14,8 +14,8 @@ public import TauCeti.Analysis.Semigroups.Resolvent.PowerBounds
 For a semigroup `S` of growth `(omega, M)` and a bounded operator `B`, the sharp Hille--Yosida
 bound `‖R(lambda, S.generator)‖ ≤ M / (lambda - omega)` makes the perturbation
 `B +ᵥ S.generator` small against the resolvent as soon as `lambda > omega + M ‖B‖`. The Neumann
-perturbation of a resolvent point (`ContinuousLinearMap.mem_resolventSet_vadd`) then puts every
-such `lambda` in the resolvent set of the perturbed generator, with
+perturbation of a resolvent point (`ContinuousLinearMap.mem_continuousResolventSet_vadd`) then puts
+every such `lambda` in the resolvent set of the perturbed generator, with
 `‖R(lambda, B + S.generator)‖ ≤ M / (lambda - omega - M ‖B‖)`.
 
 Only the first power of the perturbed resolvent is controlled this way: iterating the Neumann
@@ -25,8 +25,8 @@ generation theorem instead passes to an equivalent norm, reducing the operator a
 
 ## Main results
 
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.mem_resolventSet_generator_vadd`: the resolvent
-  set of the perturbed generator contains `(omega + M ‖B‖, ∞)`.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.mem_continuousResolventSet_generator_vadd`: the
+  resolvent set of the perturbed generator contains `(omega + M ‖B‖, ∞)`.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_resolvent_generator_vadd_le`: the norm
   bound for the perturbed generator resolvent.
 
@@ -47,13 +47,13 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X
 /-- **The resolvent set of a bounded perturbation of a generator.** For a semigroup of growth
 `(omega, M)` and a bounded `B`, every `lambda > omega + M ‖B‖` lies in the resolvent set of
 `B +ᵥ S.generator`. -/
-theorem mem_resolventSet_generator_vadd (S : StronglyContinuousSemigroup X)
+theorem mem_continuousResolventSet_generator_vadd (S : StronglyContinuousSemigroup X)
     (hb : S.HasGrowthBound omega M) (B : X →L[ℝ] X) (hlambda : omega + M * ‖B‖ < lambda) :
-    lambda ∈ LinearPMap.resolventSet ((B : X →ₗ[ℝ] X) +ᵥ S.generator) := by
+    lambda ∈ LinearPMap.continuousResolventSet ((B : X →ₗ[ℝ] X) +ᵥ S.generator) := by
   have hM : 0 < M := lt_of_lt_of_le zero_lt_one hb.one_le
   have hMB : 0 ≤ M * ‖B‖ := mul_nonneg hM.le (norm_nonneg B)
   have homega : omega < lambda := by linarith
-  refine B.mem_resolventSet_vadd (S.Ioi_subset_resolventSet_generator hb homega)
+  refine B.mem_continuousResolventSet_vadd (S.Ioi_subset_continuousResolventSet_generator hb homega)
     (r := M / (lambda - omega)) (by simpa using S.norm_generator_resolvent_pow_le hb homega 1) ?_
   rw [mul_div_assoc', div_lt_one (by linarith)]
   nlinarith
@@ -72,7 +72,7 @@ theorem norm_resolvent_generator_vadd_le (S : StronglyContinuousSemigroup X)
   have hsmall : ‖B‖ * (M / (lambda - omega)) < 1 := by
     rw [mul_div_assoc', div_lt_one hpos]
     nlinarith
-  refine (B.norm_resolvent_vadd_le (S.Ioi_subset_resolventSet_generator hb homega)
+  refine (B.norm_resolvent_vadd_le (S.Ioi_subset_continuousResolventSet_generator hb homega)
     (r := M / (lambda - omega)) (by simpa using S.norm_generator_resolvent_pow_le hb homega 1)
     hsmall).trans_eq ?_
   have hne : lambda - omega ≠ 0 := ne_of_gt hpos

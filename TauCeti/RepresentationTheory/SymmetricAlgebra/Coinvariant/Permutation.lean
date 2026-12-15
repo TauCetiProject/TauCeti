@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Basic
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.HilbertIdeal
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Permutation
 

@@ -179,6 +179,19 @@ theorem norm_le_norm_orthonormalJet (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ �
     ‖ξ z‖ ≤ ‖orthonormalJet ρ ξ z‖ :=
   norm_fst_le (orthonormalJet ρ ξ z)
 
+/-- The orthonormal jet of a map is bounded by its value plus `ρ^(-1/2)` times its differential. -/
+theorem norm_orthonormalJet_le (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖orthonormalJet ρ ξ z‖ ≤ ‖ξ z‖ + (√(ρ z))⁻¹ * ‖fderiv ℝ ξ z‖ := by
+  have hs : 0 ≤ (√(ρ z))⁻¹ := inv_nonneg.2 (Real.sqrt_nonneg _)
+  have h (v : ℝ × ℝ) (hv : ‖v‖ ≤ 1) :
+      ‖(√(ρ z))⁻¹ • fderiv ℝ ξ z v‖ ≤ ‖ξ z‖ + (√(ρ z))⁻¹ * ‖fderiv ℝ ξ z‖ := by
+    rw [norm_smul, Real.norm_of_nonneg hs]
+    exact (mul_le_mul_of_nonneg_left (((fderiv ℝ ξ z).le_opNorm_of_le hv).trans_eq
+      (mul_one _)) hs).trans (le_add_of_nonneg_left (norm_nonneg _))
+  rw [orthonormalJet_apply, Prod.norm_mk, Prod.norm_mk]
+  exact max_le (le_add_of_nonneg_right (by positivity)) (max_le (h (1, 0) (by simp))
+    (h (0, 1) (by simp)))
+
 /-- The differential of a map at a point where `ρ` is positive is bounded by `2 √ρ` times its
 orthonormal jet: each of its two components is `√ρ` times a component of the jet. -/
 theorem norm_fderiv_le_two_mul_sqrt_mul_norm_orthonormalJet {z : ℝ × ℝ} (hz : 0 < ρ z) :

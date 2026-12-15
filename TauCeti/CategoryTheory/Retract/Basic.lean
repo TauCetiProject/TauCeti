@@ -5,16 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.FullyFaithful
 public import Mathlib.CategoryTheory.Retract
 
 /-!
 # Retracts
 
-This module extends `Mathlib.CategoryTheory.Retract` with two composition lemmas.
+This module extends `Mathlib.CategoryTheory.Retract` with two composition lemmas and the
+reflection of retracts along a fully faithful functor.
 
 * `CategoryTheory.Retract.r_comp_i_idempotent`: the ambient idempotence equation of a retract.
 * `CategoryTheory.Retract.preimage_comp_preimage`: composition of preimages of transition maps
   between objects in the image of a fully faithful functor that share a common retract.
+* `CategoryTheory.Functor.FullyFaithful.preimageRetract`: if `G.obj X` is a retract of `G.obj Y`
+  for a fully faithful `G`, then `X` is a retract of `Y`.
 -/
 
 public section
@@ -38,3 +42,16 @@ theorem preimage_comp_preimage {D : Type*} [Category* D] {F : C ⥤ D} [F.Full] 
   F.map_injective (by simp)
 
 end CategoryTheory.Retract
+
+namespace CategoryTheory.Functor.FullyFaithful
+
+/-- A fully faithful functor reflects retracts: if `G.obj X` is a retract of `G.obj Y`, then `X`
+is a retract of `Y`, through the preimages of the two morphisms. -/
+@[expose, simps]
+def preimageRetract {D E : Type*} [Category* D] [Category* E] {G : D ⥤ E}
+    (hG : G.FullyFaithful) {X Y : D} (r : Retract (G.obj X) (G.obj Y)) : Retract X Y where
+  i := hG.preimage r.i
+  r := hG.preimage r.r
+  retract := hG.map_injective (by simp)
+
+end CategoryTheory.Functor.FullyFaithful

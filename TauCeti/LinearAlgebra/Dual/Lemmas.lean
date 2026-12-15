@@ -188,6 +188,23 @@ end Proj
 
 end CommSemiring
 
+/-- Replacing a coordinate projection by a form that is nonzero on the corresponding standard
+basis vector gives a linearly independent family. -/
+theorem linearIndependent_update_proj {R ι : Type*} [CommRing R] [IsDomain R] [Finite ι]
+    [DecidableEq ι] (l : Dual R (ι → R)) (j : ι) (hl : l (Pi.single j 1) ≠ 0) :
+    LinearIndependent R (Function.update LinearMap.proj j l) := by
+  have := Fintype.ofFinite ι
+  let e := Pi.basisFun R ι
+  have hproj : ⇑e.dualBasis = LinearMap.proj := by
+    ext i x
+    simp [e]
+  have hcoeff : e.dualBasis.repr l j ≠ 0 := by
+    simpa only [e, Basis.dualBasis_repr, Pi.basisFun_apply] using hl
+  rw [← hproj]
+  exact e.dualBasis.linearIndependent.update j l
+    ⟨1, one_mem _, e.dualBasis.repr l, mem_nonZeroDivisors_iff_ne_zero.mpr hcoeff,
+      by rw [one_smul, Basis.linearCombination_repr]⟩
+
 section OrderedCommRing
 
 variable {R V : Type*} [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [AddCommGroup V]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Filtration
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
@@ -79,3 +80,16 @@ theorem exists_comap_eq_of_le_comap [LinearOrder ι]
     (MeasurableSpace.comap_map_inf_eq_of_le_comap (h i hi))
 
 end MeasureTheory.Filtration
+
+namespace MeasureTheory.SigmaFiniteFiltration
+
+/-- Pulling a σ-finite filtration back along a measure-preserving map preserves σ-finiteness. -/
+theorem comap_of_measurePreserving {Ω β ι : Type*} [Preorder ι]
+    {m : MeasurableSpace Ω} {mβ : MeasurableSpace β} {μ : Measure Ω} {ν : Measure β}
+    {ℱ : Filtration ι mβ} (hℱ : SigmaFiniteFiltration ν ℱ) {f : Ω → β}
+    (hf : MeasurePreserving f μ ν) : SigmaFiniteFiltration μ (ℱ.comap hf.measurable) := by
+  refine ⟨fun j ↦ ?_⟩
+  exact @MeasurePreserving.sigmaFinite Ω β ((ℱ j).comap f) (ℱ j) _ _ f
+    (hf.trim_comap (ℱ.le j)) (hℱ.SigmaFinite j)
+
+end MeasureTheory.SigmaFiniteFiltration
