@@ -108,10 +108,10 @@ an isomorphism from `R[X] ⧸ (aX - g)` onto the affine blowup algebra `R[g/a] =
 inside a localization `S` of `R` away from `a`. -/
 noncomputable def adjoinRootEquivAffineBlowup (hag : IsWeaklyRegular R [a, g]) :
     AdjoinRoot (C a * X - C g) ≃ₐ[R] (span {a, g}).affineBlowup a S := by
-  have hag' : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by simpa using hag
+  have hlist : List.ofFn (fun _ : Fin 1 ↦ g) = [g] := by simp
+  have hag' : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by rwa [hlist]
   have hI : ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = span {a, g} := by
-    rw [show List.ofFn (fun _ : Fin 1 ↦ g) = [g] by simp,
-      ofList_cons, ofList_singleton, span_insert]
+    rw [hlist, ofList_cons, ofList_singleton, span_insert]
   exact (adjoinRootEquivMvPolynomialQuot a g).trans
     ((TauCeti.mvPolynomialQuotEquivAffineBlowup S hag').trans
       (Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S) hI)))
