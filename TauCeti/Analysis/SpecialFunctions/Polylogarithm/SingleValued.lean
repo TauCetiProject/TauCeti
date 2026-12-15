@@ -39,8 +39,9 @@ On the unit circle `log |z| = 0`, so `Lₙ(z) = πₙ(Liₙ(z))`: the parity pro
 exponential zeta function, with Fourier series `∑ cos (k t) / k^n` in odd weight and
 `∑ sin (k t) / k^n` in even weight at `z = e^{it}`. In weight two, `c₀ = 1` and `c₁ = -1` give
 `L₂(z) = Im (Li₂(z) - Li₁(z) log |z|)`, which is the Bloch–Wigner function
-`TauCeti.Polylog.blochWigner`. From the closed-disc values `Liₙ(-1) = (2^{1 - n} - 1) ζ(n)`, odd
-weights do not vanish on the real axis: `L₃(-1) = -3 ζ(3) / 4`.
+`TauCeti.Polylog.blochWigner`. Even weights vanish on the real ray `(-∞, 1]`, where every `Liⱼ` is
+real; from the closed-disc values `Liₙ(-1) = (2^{1 - n} - 1) ζ(n)`, odd weights do not vanish
+identically on the real axis: `L₃(-1) = -3 ζ(3) / 4`.
 
 The definition is meant for `n ≥ 2`. In weight one the truncated sum is `-log |1 - z|`, which is
 neither `log |z|` nor Zagier's `P₁(z) = log |z| / 2 - log |1 - z|`, whose extra term `k = n` (with
@@ -56,7 +57,8 @@ zero the sum is empty.
 
 * `TauCeti.Polylog.singleValued_zero`: `Lₙ(0) = 0`.
 * `TauCeti.Polylog.singleValued_one_of_odd`, `TauCeti.Polylog.singleValued_one_of_even`:
-  `Lₙ(1) = ζ(n)` for odd `n ≥ 2`, and `Lₙ(1) = 0` for even `n`;
+  `Lₙ(1) = ζ(n)` for odd `n ≥ 2`, and `Lₙ(1) = 0` for even `n`, a case of
+  `TauCeti.Polylog.singleValued_ofReal_of_even`: `Lₙ(x) = 0` for even `n` and real `x ≤ 1`;
   `TauCeti.Polylog.singleValued_one_pos_of_odd` and `TauCeti.Polylog.singleValued_three_one`
   record `L₃(1) = ζ(3) > 0`.
 * `TauCeti.Polylog.singleValued_of_norm_eq_one`: on the unit circle, `Lₙ(z) = πₙ(Liₙ(z))`.
@@ -137,13 +139,17 @@ theorem singleValued_one_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) :
     Int.cast_natCast]
   simp [hodd]
 
+/-- For even `n`, `Lₙ` vanishes on the real ray `(-∞, 1]`, where every principal polylogarithm
+is real. -/
+theorem singleValued_ofReal_of_even {n : ℕ} (heven : Even n) {x : ℝ} (hx : x ≤ 1) :
+    singleValued n x = 0 := by
+  rw [singleValued_of_even heven, Complex.im_sum]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  simp [Complex.mul_im, polylog_ofReal_im _ (Or.inr hx), ← Complex.ofReal_pow]
+
 /-- For even `n`, `Lₙ` vanishes at `1`. -/
 theorem singleValued_one_of_even {n : ℕ} (heven : Even n) : singleValued n 1 = 0 := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [singleValued_def]
-  · rw [singleValued_of_norm_eq_one hn.ne' norm_one]
-    simp only [Nat.not_odd_iff_even.mpr heven, ↓reduceIte]
-    exact_mod_cast polylog_ofReal_im n (x := 1) (Or.inr le_rfl)
+  exact_mod_cast singleValued_ofReal_of_even heven le_rfl
 
 /-- For odd `n ≥ 2`, `Lₙ(1) = ζ(n)` is positive. -/
 theorem singleValued_one_pos_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) :
@@ -196,15 +202,17 @@ theorem hasSum_singleValued_exp_mul_I_of_even {n : ℕ} (hn : 2 ≤ n) (heven : 
     (z := Complex.exp (t * Complex.I)) (by simp [Complex.norm_exp]))).congr_fun fun k ↦ ?_
   rw [exp_mul_I_pow_div, Complex.div_ofReal_im, Complex.exp_ofReal_mul_I_im]
 
-/-- **`Lₙ` at `-1` in odd weight**: for odd `n ≥ 2`, `Lₙ(-1) = (2^{1 - n} - 1) ζ(n)`. In
-particular odd-weight single-valued polylogarithms do not vanish on the real axis. -/
+/-- **`Lₙ` at `-1` in odd weight**: for odd `n ≥ 2`, `Lₙ(-1) = (2^{1 - n} - 1) ζ(n)`. Unlike
+the even weights, which vanish on `(-∞, 1]` (`singleValued_ofReal_of_even`), odd weights do not
+vanish identically on the real axis, as `2^{1 - n} - 1` and `ζ(n)` are nonzero. -/
 theorem singleValued_neg_one_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) :
     singleValued n (-1) = ((2 : ℝ) ^ (1 - (n : ℤ)) - 1) * (riemannZeta n).re := by
   rw [singleValued_of_norm_eq_one (by omega) (by simp),
     polylog_neg_one_eq_mul_riemannZeta (by omega), Int.cast_natCast]
   simp only [hodd, ↓reduceIte]
-  have h2 : (2 : ℂ) ^ (1 - (n : ℤ)) = ((2 ^ (1 - (n : ℤ)) : ℝ) : ℂ) := by push_cast; rfl
-  rw [h2, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.re_ofReal_mul]
+  have h2 : (2 : ℂ) ^ (1 - (n : ℤ)) - 1 = ((2 ^ (1 - (n : ℤ)) - 1 : ℝ) : ℂ) := by
+    simp [Complex.ofReal_zpow]
+  rw [h2, Complex.re_ofReal_mul]
 
 /-- **The trilogarithm at `-1`**: `L₃(-1) = -3 ζ(3) / 4`. -/
 theorem singleValued_three_neg_one : singleValued 3 (-1) = -(3 / 4) * (riemannZeta 3).re := by
