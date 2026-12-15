@@ -27,7 +27,8 @@ Sobolev inequality `‖w‖_{2*} ≤ C ‖∇w‖₂` holds for complex `f` with
 
 Write `f = u + i v` with `u, v ∈ D^{1,2}_0(E)`, and let `a = ∇u`, `b = ∇v`. The complex function
 `u + i v` has weak derivative `⟪a, ·⟫ + i ⟪b, ·⟫`, so by the weak derivative of the pointwise norm
-(`TauCeti.HasWeakFDerivOn.norm`) its modulus has weak gradient
+(`TauCeti.HasWeakFDerivOn.norm`, in its complex form
+`TauCeti.HasWeakFDerivOn.norm_ofReal_add_I_mul`) its modulus has weak gradient
 
 `∇|f| = |f|⁻¹ (u a + v b)`,
 
@@ -83,27 +84,6 @@ private theorem norm_inv_smul_smul_add_smul_sq_le {X : Type*} [NormedAddCommGrou
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The weak gradient of the modulus of `u + i v`, for real `u` and `v` with weak gradients `a`
-and `b`: `∇|u + i v| = |u + i v|⁻¹ (u a + v b)`. -/
-private theorem hasWeakFDerivOn_norm_ofReal_add_I_mul {μ : Measure E} [μ.IsAddHaarMeasure]
-    {Ω : Opens E} {u v : E → ℝ} {a b : E → E} (hu : HasWeakFDerivOn μ Ω u fun x ↦ innerSL ℝ (a x))
-    (hv : HasWeakFDerivOn μ Ω v fun x ↦ innerSL ℝ (b x)) :
-    HasWeakFDerivOn μ Ω (fun x ↦ ‖(u x : ℂ) + Complex.I * v x‖) fun x ↦
-      innerSL ℝ (‖(u x : ℂ) + Complex.I * v x‖⁻¹ • (u x • a x + v x • b x)) := by
-  -- The complex function `u + i v` has weak derivative `⟪a, ·⟫ + i ⟪b, ·⟫`.
-  have hφ : HasWeakFDerivOn μ Ω (fun x ↦ (u x : ℂ) + Complex.I * v x) fun x ↦
-      Complex.ofRealCLM.comp (innerSL ℝ (a x)) +
-        (Complex.I • Complex.ofRealCLM).comp (innerSL ℝ (b x)) := by
-    convert (hu.clm_comp Complex.ofRealCLM).add (hv.clm_comp (Complex.I • Complex.ofRealCLM))
-      using 1
-    funext x
-    simp
-  convert hφ.norm using 1
-  funext x
-  ext w
-  simp [Complex.inner]
-  ring
-
 namespace HomogeneousH1
 
 /-- Integrating a pointwise bound `|∇w| ≤ |∇f|` bounds the norm of `w ∈ D^{1,2}_0(E)` by that of
@@ -112,8 +92,8 @@ private theorem norm_le_of_ae_norm_le {w : D1p0 (volume : Measure E) ⊤ 2} {f :
     (h : ∀ᵐ x, ‖(w : Lp E 2 (volume.restrict ((⊤ : Opens E) : Set E))) x‖ ≤ ‖gradient f x‖) :
     ‖w‖ ≤ ‖f‖ := by
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
-  rw [← real_inner_self_eq_norm_sq, D1p0.inner_def, norm_sq_eq_integral]
-  simp only [Opens.coe_top, Measure.restrict_univ, real_inner_self_eq_norm_sq]
+  rw [D1p0.norm_sq_eq_integral, norm_sq_eq_integral]
+  simp only [Opens.coe_top, Measure.restrict_univ]
   refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity) ?_
     (h.mono fun x hx ↦ pow_le_pow_left₀ (norm_nonneg _) hx 2)
   exact (integrable_inner_gradient f f).re.congr
@@ -141,9 +121,10 @@ theorem exists_sobolevEmbeddingTopL_ae_eq_norm (hq : q ≠ ∞)
   set φ : E → ℂ := fun x ↦ (u x : ℂ) + Complex.I * v x
   -- The modulus `|φ|` of `φ = u + i v` has weak gradient `G = |φ|⁻¹ (u a + v b)`.
   set G : E → E := fun x ↦ ‖φ x‖⁻¹ • (u x • a x + v x • b x)
-  have hG : HasWeakFDerivOn volume ⊤ (fun x ↦ ‖φ x‖) fun x ↦ innerSL ℝ (G x) :=
-    hasWeakFDerivOn_norm_ofReal_add_I_mul (D1p0.hasWeakFDerivOn_sobolevEmbeddingL hq hexp _)
-      (D1p0.hasWeakFDerivOn_sobolevEmbeddingL hq hexp _)
+  have hG : HasWeakFDerivOn volume ⊤ (fun x ↦ ‖φ x‖) fun x ↦ innerSL ℝ (G x) := by
+    simpa only [G, map_smul, map_add] using
+      (D1p0.hasWeakFDerivOn_sobolevEmbeddingL hq hexp f.ofLp.re).norm_ofReal_add_I_mul
+        (D1p0.hasWeakFDerivOn_sobolevEmbeddingL hq hexp f.ofLp.im)
   have hGsq (x : E) : ‖G x‖ ^ 2 ≤ ‖a x‖ ^ 2 + ‖b x‖ ^ 2 :=
     norm_inv_smul_smul_add_smul_sq_le (u x) (v x) (a x) (b x)
   have hGle (x : E) : ‖G x‖ ≤ ‖gradient f x‖ := by

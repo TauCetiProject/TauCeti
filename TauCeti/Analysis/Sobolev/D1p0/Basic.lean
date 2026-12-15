@@ -55,8 +55,8 @@ are unique, a vanishing image forces a vanishing gradient, so the map is injecti
 * `TauCeti.mapsTo_d1p0Submodule` and `TauCeti.D1p0.ofLpEquiv`: a linear isometric equivalence of
   `Lᵖ(Ω, E)` that maps test-function gradients to test-function gradients, as does its inverse,
   restricts to `D^{1,p}_0(Ω)`. Translations and dilations of the whole space act this way.
-* `TauCeti.D1p0.inner_def` and `TauCeti.D1p0.inner_ofTestFunctionₗ`: the Hilbert space structure
-  of `D^{1,2}_0(Ω)`.
+* `TauCeti.D1p0.inner_def`, `TauCeti.D1p0.norm_sq_eq_integral` and
+  `TauCeti.D1p0.inner_ofTestFunctionₗ`: the Hilbert space structure of `D^{1,2}_0(Ω)`.
 * `TauCeti.D1p0.sobolevEmbeddingL`: the Sobolev embedding `D^{1,p}_0(Ω) →L[ℝ] L^{p⋆}(Ω)`, with
   `TauCeti.D1p0.sobolevEmbeddingL_ofTestFunctionₗ` (it is the identity on test functions),
   `TauCeti.D1p0.norm_sobolevEmbeddingL_le` (the Gagliardo--Nirenberg--Sobolev bound),
@@ -232,6 +232,12 @@ theorem D1p0.inner_def (u v : D1p0 mu Omega 2) :
     ⟪u, v⟫_ℝ = ∫ x in Omega, ⟪(u : Lp E 2 (mu.restrict Omega)) x,
       (v : Lp E 2 (mu.restrict Omega)) x⟫_ℝ ∂mu := by
   rw [Submodule.coe_inner, L2.inner_def]
+
+/-- The squared norm of `D^{1,2}_0(Ω)` is the Dirichlet energy `∫_Ω ‖∇u‖²`. -/
+theorem D1p0.norm_sq_eq_integral (u : D1p0 mu Omega 2) :
+    ‖u‖ ^ 2 = ∫ x in Omega, ‖(u : Lp E 2 (mu.restrict Omega)) x‖ ^ 2 ∂mu := by
+  rw [← real_inner_self_eq_norm_sq, D1p0.inner_def]
+  simp only [real_inner_self_eq_norm_sq]
 
 /-- On test functions, the inner product of `D^{1,2}_0(Ω)` is `∫ ⟪∇φ, ∇ψ⟫`. -/
 theorem D1p0.inner_ofTestFunctionₗ (phi psi : 𝓓(Omega, ℝ)) :

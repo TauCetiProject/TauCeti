@@ -272,8 +272,7 @@ private theorem mul_norm_mul_norm_le_energyFormD1p0 (hell : UniformlyEllipticOn 
   have hsq : Integrable (fun x => ‖U x‖ ^ 2) (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
     hU.integrable_norm_pow two_ne_zero
   have hnorm : ‖u‖ * ‖u‖ = ∫ x in Omega, ‖U x‖ ^ 2 := by
-    rw [← sq, ← real_inner_self_eq_norm_sq, D1p0.inner_def]
-    simp only [real_inner_self_eq_norm_sq, U]
+    rw [← sq, D1p0.norm_sq_eq_integral]
   have hint : Integrable (fun x => matrixBilinearForm (a x) (U x) (U x))
       (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
     (memLp_top_matrixBilinearForm ha (ae_restrict_of_forall_mem Omega.isOpen.measurableSet

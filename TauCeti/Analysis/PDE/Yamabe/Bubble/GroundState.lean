@@ -490,8 +490,8 @@ theorem rpow_integral_norm_sobolevEmbeddingL_mul_kineticEnergyW_le
         criticalExponent (finrank ℝ E) :=
     integral_congr_ae (hw.mono fun x hx ↦ by simp only [hx, abs_norm])
   have hgrad : ∫ x, ‖w.val x‖ ^ 2 = ‖w‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, D1p0.inner_def]
-    simp only [Opens.coe_top, Measure.restrict_univ, real_inner_self_eq_norm_sq]
+    rw [D1p0.norm_sq_eq_integral]
+    simp only [Opens.coe_top, Measure.restrict_univ]
   have hM : 0 ≤ (∫ x, groundStateW E x ^ criticalExponent (finrank ℝ E)) ^
       (2 / criticalExponent (finrank ℝ E)) :=
     Real.rpow_nonneg (integral_nonneg fun x ↦
