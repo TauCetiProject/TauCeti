@@ -209,7 +209,7 @@ theorem normAdj_mem_doublyStochastic [Fintype V] [Nonempty P]
   simpa only [Matrix.mulVec, dotProduct, Pi.one_apply, mul_one] using sum_normAdj R v
 
 /-- With a port, the normalized adjacency matrix fixes every constant vector. -/
-theorem normAdj_mulVec_const [Fintype V] [Nonempty P] (R : V × P → V × P) (c : ℝ) :
+@[simp] theorem normAdj_mulVec_const [Fintype V] [Nonempty P] (R : V × P → V × P) (c : ℝ) :
     normAdj R *ᵥ (fun _ ↦ c) = fun _ ↦ c := by
   funext v
   simp only [Matrix.mulVec, dotProduct, ← Finset.sum_mul, sum_normAdj, one_mul]

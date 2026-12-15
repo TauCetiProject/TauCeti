@@ -114,21 +114,18 @@ private theorem abs_mul_le_secondEigenvalue_rotationTensor (R : V × P → V × 
   · simpa [Fintype.sum_prod_type, ← Finset.mul_sum, ← Finset.sum_mul] using h0
   · simpa [Fintype.sum_prod_type, mul_pow, ← Finset.mul_sum, ← Finset.sum_mul] using h1
 
-omit [DecidableEq V] [Fintype V] in
-/-- The normalized constant vector `w ↦ 1 / √|W|` has sum of squares one, and is fixed by the
-normalized adjacency matrix when there is a port, so its quadratic form is one. -/
-private theorem sum_sq_and_dotProduct_normAdj_mulVec_const [Nonempty W] [Nonempty Q]
-    (S : W × Q → W × Q) :
+omit [DecidableEq V] [Fintype V] [DecidableEq W] in
+/-- The normalized constant vector `w ↦ 1 / √|W|` has sum of squares one, written both as a sum
+and as a dot product with itself. Since `normAdj S` fixes constant vectors when there is a port
+(`normAdj_mulVec_const`), the dot product form is its quadratic form for `normAdj S`. -/
+private theorem sum_sq_and_dotProduct_const_inv_sqrt_card [Nonempty W] :
     (∑ _w : W, ((√(Fintype.card W : ℝ))⁻¹) ^ 2 = 1) ∧
-      (fun _ : W ↦ (√(Fintype.card W : ℝ))⁻¹) ⬝ᵥ
-        (normAdj S *ᵥ fun _ ↦ (√(Fintype.card W : ℝ))⁻¹) = 1 := by
+      (fun _ : W ↦ (√(Fintype.card W : ℝ))⁻¹) ⬝ᵥ (fun _ ↦ (√(Fintype.card W : ℝ))⁻¹) = 1 := by
   have hW : (0 : ℝ) < Fintype.card W := by exact_mod_cast Fintype.card_pos
   have hsum : ∑ _w : W, ((√(Fintype.card W : ℝ))⁻¹) ^ 2 = 1 := by
     rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, inv_pow, Real.sq_sqrt hW.le,
       mul_inv_cancel₀ hW.ne']
-  refine ⟨hsum, ?_⟩
-  rw [normAdj_mulVec_const]
-  simpa only [dotProduct, sq] using hsum
+  exact ⟨hsum, by simpa only [dotProduct, sq] using hsum⟩
 
 /-- With a vertex and a port in the second factor, the spectral parameter of the tensor product is
 at least that of the first factor. No involutivity is needed. -/
@@ -137,7 +134,7 @@ theorem secondEigenvalue_le_secondEigenvalue_rotationTensor_left [Nonempty W] [N
     secondEigenvalue R ≤ secondEigenvalue (rotationTensor R S) := by
   rw [secondEigenvalue_le_iff]
   intro x hx hx1
-  obtain ⟨hsum, hquad⟩ := sum_sq_and_dotProduct_normAdj_mulVec_const S
+  obtain ⟨hsum, hquad⟩ := sum_sq_and_dotProduct_const_inv_sqrt_card (W := W)
   simpa [hquad] using abs_mul_le_secondEigenvalue_rotationTensor R S (u := x)
     (y := fun _ ↦ (√(Fintype.card W : ℝ))⁻¹) (by rw [hx, zero_mul]) (by rwa [hsum, mul_one])
 
@@ -148,7 +145,7 @@ theorem secondEigenvalue_le_secondEigenvalue_rotationTensor_right [Nonempty V] [
     secondEigenvalue S ≤ secondEigenvalue (rotationTensor R S) := by
   rw [secondEigenvalue_le_iff]
   intro y hy hy1
-  obtain ⟨hsum, hquad⟩ := sum_sq_and_dotProduct_normAdj_mulVec_const R
+  obtain ⟨hsum, hquad⟩ := sum_sq_and_dotProduct_const_inv_sqrt_card (W := V)
   simpa [hquad] using abs_mul_le_secondEigenvalue_rotationTensor R S
     (u := fun _ ↦ (√(Fintype.card V : ℝ))⁻¹) (y := y) (by rw [hy, mul_zero])
     (by rwa [hsum, one_mul])
