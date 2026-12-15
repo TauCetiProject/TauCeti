@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
@@ -24,7 +25,10 @@ index `0` carries the largest eigenvalue `ν₁` and index `n - 1` the smallest 
 Mathlib's `Matrix.IsHermitian.eigenvalues₀` of the Laplacian. Their sum is twice the number of
 edges (`SimpleGraph.sum_lapEigenvalues`), by `SimpleGraph.trace_lapMatrix_eq_twice_card_edges` and
 `Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace` and
-`SimpleGraph.sum_degrees_eq_twice_card_edges`.
+`SimpleGraph.sum_degrees_eq_twice_card_edges`. Eigenvalue counts below a threshold agree
+with the mapped-multiset count (`SimpleGraph.card_filter_lapEigenvalues_eq_card_filter_map`),
+and the at-or-above and below counts partition the vertex count
+(`SimpleGraph.card_filter_lapEigenvalues_ge_add_lt`).
 
 The Laplacian is positive semidefinite, so all its eigenvalues are nonnegative. Its kernel has
 one dimension for every connected component, so its rank is `n` minus the number `c` of
@@ -40,7 +44,9 @@ vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
 (`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The algebraic connectivity
 `SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue `νₙ₋₁`, at index `n - 2`,
 and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
-connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`).
+connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`). When exactly one eigenvalue
+lies below a Laplacian eigenvalue `c`, the algebraic connectivity equals `c`
+(`SimpleGraph.algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one`).
 
 By `SimpleGraph.abs_lapMatrix_apply`, the absolute row sums of the Laplacian are the
 row sums of the signless Laplacian. This gives
@@ -168,6 +174,28 @@ theorem sum_lapEigenvalues : ∑ i, G.lapEigenvalues i = 2 * (G.edgeFinset.card 
 theorem lapEigenvalues_antitone : Antitone G.lapEigenvalues :=
   (G.isHermitian_lapMatrix ℝ).eigenvalues₀_antitone
 
+/-- Counting eigenvalues below a threshold as a `Finset.filter` agrees with
+counting them in the mapped multiset of eigenvalues. -/
+theorem card_filter_lapEigenvalues_eq_card_filter_map (c : ℝ) :
+    #{i | G.lapEigenvalues i < c}
+      = ((Finset.univ.val.map G.lapEigenvalues).filter (· < c)).card := by
+  rw [Finset.card_def, Finset.filter_val, Multiset.filter_map, Multiset.card_map]
+  simp only [Function.comp_def]
+
+/-- The eigenvalues at least a threshold and those below it partition the sorted list:
+`#{i | c ≤ νᵢ} + #{i | νᵢ < c} = n`. -/
+theorem card_filter_lapEigenvalues_ge_add_lt (c : ℝ) :
+    #{i | c ≤ G.lapEigenvalues i} + #{i | G.lapEigenvalues i < c} = Fintype.card V := by
+  have h := Finset.card_filter_add_card_filter_not
+    (s := (Finset.univ : Finset (Fin (Fintype.card V))))
+    (p := fun i => c ≤ G.lapEigenvalues i)
+  rw [Finset.card_univ, Fintype.card_fin] at h
+  have h2 : (Finset.univ.filter (fun i => ¬ c ≤ G.lapEigenvalues i)) =
+      Finset.univ.filter (fun i => G.lapEigenvalues i < c) :=
+    Finset.filter_congr fun i _ => not_le
+  rw [h2] at h
+  exact h
+
 /-- The Laplacian eigenvalues are nonnegative. -/
 theorem lapEigenvalues_nonneg (i : Fin (Fintype.card V)) : 0 ≤ G.lapEigenvalues i :=
   (posSemidef_lapMatrix ℝ G).eigenvalues₀_nonneg i
@@ -240,6 +268,56 @@ theorem algebraicConnectivity_of_two_le (h : 2 ≤ Fintype.card V) :
 theorem algebraicConnectivity_of_lt_two (h : Fintype.card V < 2) :
     G.algebraicConnectivity = 0 :=
   dite_eq_right (by omega)
+
+/-- **The algebraic connectivity from a one-below spectral count.** If `c` is a Laplacian
+eigenvalue of `G` and exactly one sorted eigenvalue lies strictly below `c`, then the
+algebraic connectivity `a(G)` equals `c`. -/
+theorem algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one
+    (hcard : 2 ≤ Fintype.card V) {c : ℝ} (hc : c ∈ G.lapSpectrum)
+    (hcount : #{i | G.lapEigenvalues i < c} = 1) :
+    G.algebraicConnectivity = c := by
+  rw [G.algebraicConnectivity_of_two_le hcard]
+  obtain ⟨k, hk⟩ : ∃ k : Fin (Fintype.card V), G.lapEigenvalues k = c := by
+    rw [G.lapSpectrum_eq_map_lapEigenvalues] at hc
+    obtain ⟨k, -, hk⟩ := Multiset.mem_map.1 hc
+    exact ⟨k, hk⟩
+  apply le_antisymm
+  · -- `ν_{n-2} ≤ c`: otherwise `n - 1` eigenvalues lie above `c`, but `c` is itself an
+    -- eigenvalue, so fewer lie above it than at-or-above it, and the count below is `1`.
+    by_contra h
+    push Not at h
+    have hgt : Fintype.card V - 2 < #{i | c < G.lapEigenvalues i} :=
+      (Tuple.lt_card_gt_iff_apply_gt_of_antitone G.lapEigenvalues_antitone).2 h
+    have hsub : Finset.univ.filter (fun i => c < G.lapEigenvalues i) ⊂
+        Finset.univ.filter (fun i => c ≤ G.lapEigenvalues i) := by
+      rw [Finset.ssubset_iff_subset_ne]
+      refine ⟨?_, ?_⟩
+      · intro i hi
+        rw [Finset.mem_filter] at hi ⊢
+        exact ⟨hi.1, hi.2.le⟩
+      · intro heq
+        have hk' : k ∈ Finset.univ.filter (fun i => c ≤ G.lapEigenvalues i) :=
+          Finset.mem_filter.2 ⟨Finset.mem_univ k, hk.ge⟩
+        rw [← heq, Finset.mem_filter] at hk'
+        rw [hk] at hk'
+        exact lt_irrefl _ hk'.2
+    have hlt := Finset.card_lt_card hsub
+    have hsum := G.card_filter_lapEigenvalues_ge_add_lt c
+    omega
+  · -- `c ≤ ν_{n-2}`: otherwise sortedness puts at most `n - 2` eigenvalues at-or-above `c`,
+    -- hence at least two below it, contradicting the count `1`.
+    by_contra h
+    push Not at h
+    have hge : ¬ (⟨Fintype.card V - 2, by omega⟩ : Fin (Fintype.card V)) <
+        #{i | c ≤ G.lapEigenvalues i} := by
+      rw [Tuple.lt_card_ge_iff_apply_ge_of_antitone G.lapEigenvalues_antitone]
+      exact not_le.2 h
+    have hle : #{i | c ≤ G.lapEigenvalues i} ≤ Fintype.card V - 2 := by
+      by_contra hc'
+      push Not at hc'
+      exact hge (by exact_mod_cast hc')
+    have hsum := G.card_filter_lapEigenvalues_ge_add_lt c
+    omega
 
 theorem algebraicConnectivity_nonneg : 0 ≤ G.algebraicConnectivity := by
   unfold algebraicConnectivity
