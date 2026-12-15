@@ -18,9 +18,9 @@ equality pattern are carried to one another by a permutation. The least internal
 ordinal and every tuple's orbit rank are therefore zero, for finite, infinite, and
 empty sets alike. Their internal Scott rank is one.
 
-The permutation comes from `TauCeti.exists_perm_apply_eq_of_eq_iff` with a constant fiber map:
-tuples with the same equality pattern, possibly with repeated entries, are related by a
-permutation of the whole set.
+This follows via `TauCeti.selfStabilizesCompletely_zero_of_forall_perm` in
+`TauCeti.ModelTheory.Scott.Stabilization`, because every permutation vacuously preserves the
+(empty) relations of the empty language.
 
 The external Scott height, by contrast, sees the size of the set, because the partners of
 external stabilization range over pure sets of every countable size. A pure set `M` stabilizes
