@@ -33,9 +33,9 @@ All three chain conditions are invariant under additive equivalences.
 
 public section
 
-namespace CategoryTheory.ObjectProperty
+namespace TauCeti
 
-open Limits
+open CategoryTheory CategoryTheory.ObjectProperty CategoryTheory.Limits
 
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
   {n : ℕ}
@@ -136,17 +136,13 @@ theorem IsCosemisimpleChain.inverseImage (h : IsCosemisimpleChain P) :
     ext X
     exact ⟨IsZero.of_full_of_faithful_of_isZero e.functor X, e.functor.map_isZero⟩
   · intro i j hij
-    refine lt_of_le_not_ge (inverseImage_monotone (h.strictAnti hij).le _) fun hji ↦ ?_
-    apply (h.strictAnti hij).not_ge
-    intro X hX
-    exact (P j).prop_of_iso (e.counitIso.app X)
-      (hji _ ((P i).prop_of_iso (e.counitIso.app X).symm hX))
+    simpa only [lt_iff_le_not_ge, inverseImage_le_inverseImage_iff] using h.strictAnti hij
   · let E := e.congrFullSubcategory (Q := P i.castSucc) rfl
     refine (isCosemisimple_iff_of_equivalence E ?_ ?_).2 (h.cosemisimple i)
     · intro X hX
       simpa [E] using hX
     · intro Y hY
-      simpa [E] using (P i.succ).prop_of_iso (e.counitIso.app Y.obj).symm hY
+      simpa [E] using ((P i.succ).prop_inverseImage_inverse_obj_iff e Y.obj).2 hY
 
 /-- Cosemisimplicity of a chain of replete subcategories is invariant under additive
 equivalence. -/
@@ -167,8 +163,7 @@ theorem IsTotalRightRejectiveChain.inverseImage (h : IsTotalRightRejectiveChain 
     IsTotalRightRejectiveChain (fun i ↦ (P i).inverseImage e.functor) := by
   have := h.retracts
   refine ⟨h.toIsCosemisimpleChain.inverseImage e, fun i ↦ ?_⟩
-  exact (isRightRejective_iff_of_equivalence e (fun _ hX ↦ hX)
-    (fun Y ↦ (P i).prop_of_iso (e.counitIso.app Y).symm)).2 (h.rightRejective i)
+  exact ((P i).isRightRejective_inverseImage_iff e).2 (h.rightRejective i)
 
 /-- Total right rejectivity of a chain of replete subcategories is invariant under additive
 equivalence. -/
@@ -180,9 +175,8 @@ theorem isTotalRightRejectiveChain_inverseImage_iff [∀ i, (P i).IsClosedUnderI
       IsTotalRightRejectiveChain P := by
   refine ⟨fun h ↦ ⟨(isCosemisimpleChain_inverseImage_iff e).1 h.toIsCosemisimpleChain,
     fun i ↦ ?_⟩, fun h ↦ h.inverseImage e⟩
-  exact (isRightRejective_iff_of_equivalence e (fun _ hX ↦ hX)
-    (fun Y ↦ (P i).prop_of_iso (e.counitIso.app Y).symm)).1 (h.rightRejective i)
+  exact ((P i).isRightRejective_inverseImage_iff e).1 (h.rightRejective i)
 
 end Equivalence
 
-end CategoryTheory.ObjectProperty
+end TauCeti

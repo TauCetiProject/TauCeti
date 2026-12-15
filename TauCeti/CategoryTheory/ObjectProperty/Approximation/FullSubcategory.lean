@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Approximation
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Approximations in nested full subcategories
@@ -20,10 +20,6 @@ public section
 namespace CategoryTheory.ObjectProperty
 
 variable {C : Type*} [Category* C] {P Q : ObjectProperty C}
-
--- The underlying map of a morphism in the dual category has its endpoints exchanged.
-attribute [to_dual self (reorder := X Y)] InducedCategory.Hom
-attribute [to_dual self] homMk hom_ext
 
 /-- A right approximation inside a full subcategory is precisely a right approximation on
 underlying maps when all approximating objects belong to the subcategory. -/

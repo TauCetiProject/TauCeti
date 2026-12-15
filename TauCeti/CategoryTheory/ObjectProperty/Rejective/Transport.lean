@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.ObjectProperty.Rejective
 import Mathlib.CategoryTheory.Functor.EpiMono
 import TauCeti.CategoryTheory.ObjectProperty.Approximation.FullSubcategory
+import TauCeti.CategoryTheory.ObjectProperty.Equivalence
 
 /-!
 # Transport and restriction of rejective subcategories
@@ -56,6 +57,16 @@ theorem isRightRejective_iff_of_equivalence (e : C ≌ D)
     (hPR : ∀ X, P X → R (e.functor.obj X)) (hRP : ∀ Y, R Y → P (e.inverse.obj Y)) :
     P.IsRightRejective ↔ R.IsRightRejective :=
   ⟨fun h ↦ h.of_equivalence e hPR hRP, fun h ↦ h.of_equivalence e.symm hRP hPR⟩
+
+/-- Pullback along an equivalence preserves and reflects right rejectivity of a replete
+subcategory. -/
+@[to_dual isLeftRejective_inverseImage_iff
+  /-- Pullback along an equivalence preserves and reflects left rejectivity of a replete
+  subcategory. -/]
+theorem isRightRejective_inverseImage_iff (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    (e : D ≌ C) : (P.inverseImage e.functor).IsRightRejective ↔ P.IsRightRejective :=
+  isRightRejective_iff_of_equivalence e (fun _ hX ↦ hX)
+    (fun Y ↦ (P.prop_inverseImage_inverse_obj_iff e Y).2)
 
 end Equivalence
 
