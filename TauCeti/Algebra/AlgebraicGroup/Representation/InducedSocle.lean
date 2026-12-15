@@ -198,32 +198,11 @@ theorem isAtom_leftWeightSubcomodule_of_isLinearlyReductive
     IsAtom (χ.leftWeightSubcomodule f) := by
   set W := χ.leftWeightSubcomodule f
   refine ⟨hχ, fun S hSW ↦ ?_⟩
-  -- A complement of `S` in `W`, read as a subcomodule of the regular comodule.
-  obtain ⟨Q, hQ⟩ := (hC.isCompletelyReducible (V := W)).exists_isCompl
-    (S.comap (Subcomodule.subtype W))
-  have hQW : Q.map (Subcomodule.subtype W) ≤ W :=
-    Subcomodule.map_le_iff.mpr fun w _ ↦ by simpa only [Subcomodule.subtype_apply] using w.property
-  have hdisj : Disjoint S.toSubmodule (Q.map (Subcomodule.subtype W)).toSubmodule := by
-    refine Submodule.disjoint_def.mpr fun x hxS hxQ ↦ ?_
-    obtain ⟨q, hq, rfl⟩ := Subcomodule.mem_map.mp (Subcomodule.mem_toSubmodule.mp hxQ)
-    have hqS : q ∈ (S.comap (Subcomodule.subtype W)).toSubmodule :=
-      Subcomodule.mem_toSubmodule.mpr (Subcomodule.mem_comap.mpr hxS)
-    rw [Submodule.disjoint_def.mp hQ.disjoint q hqS (Subcomodule.mem_toSubmodule.mpr hq),
-      Subcomodule.subtype_apply, ZeroMemClass.coe_zero]
+  obtain ⟨Q, hQW, hdisj, hsup⟩ :=
+    (hC.isCompletelyReducible (V := W)).exists_complement_of_le hSW.le
   refine (eq_bot_or_eq_bot_of_le_leftWeightSubcomodule_of_disjoint hE hfg hSW.le hQW
-    hdisj).resolve_right fun hQ₀ ↦ hSW.not_ge fun w hw ↦ ?_
-  -- The complement is zero, so `S` contains all of `W`.
-  have hQbot : Q.toSubmodule = ⊥ := by
-    refine (Submodule.eq_bot_iff _).mpr fun q hq ↦ Subtype.ext ?_
-    have hmem := Subcomodule.mem_map_of_mem (Subcomodule.subtype W)
-      (Subcomodule.mem_toSubmodule.mp hq)
-    rwa [hQ₀, Subcomodule.mem_bot, Subcomodule.subtype_apply] at hmem
-  have htop := hQ.sup_eq_top
-  rw [hQbot, sup_bot_eq] at htop
-  have hmem : (⟨w, hw⟩ : W) ∈ (S.comap (Subcomodule.subtype W)).toSubmodule :=
-    htop ▸ Submodule.mem_top
-  simpa only [Subcomodule.mem_comap, Subcomodule.subtype_apply] using
-    Subcomodule.mem_toSubmodule.mp hmem
+    hdisj).resolve_right fun hQ₀ ↦ hSW.ne ?_
+  simpa [hQ₀] using hsup
 
 end Socle
 
