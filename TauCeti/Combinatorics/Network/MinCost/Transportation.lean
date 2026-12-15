@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Order.Filter.Extr
+public import TauCeti.Data.Matrix.Marginals
 
 import Mathlib.Algebra.Order.Monoid.Submonoid
 import TauCeti.Combinatorics.Network.MinCost.Integrality
@@ -19,9 +19,9 @@ import TauCeti.Combinatorics.Quiver.Path.Weight
 # Transportation integrality and duality
 
 A transportation plan ships goods from finitely many suppliers to finitely many customers.
-The row and column sums prescribe the quantities shipped and received. A price pair consists
-of a supplier price and a customer price whose sum on each route is at most the unit cost.
-Prices may have either sign.
+The row and column sums in `Matrix.HasMarginals` prescribe the quantities shipped and received.
+A price pair consists of a supplier price and a customer price whose sum on each route is at
+most the unit cost. Prices may have either sign.
 
 * `TauCeti.Transportation.exists_isMinOn_transportCost_mem` gives a cheapest plan in any
   additive subgroup containing the supplies and demands.
@@ -60,15 +60,14 @@ structure IsTransportPlan [AddCommMonoid K] [LE K] (a : ι → K) (d : κ → K)
     (X : ι → κ → K) : Prop where
   /-- Shipments are nonnegative. -/
   nonneg : ∀ i j, 0 ≤ X i j
-  /-- Each supplier ships its entire supply. -/
-  row_sum : ∀ i, ∑ j, X i j = a i
-  /-- Each customer receives its demand. -/
-  col_sum : ∀ j, ∑ i, X i j = d j
+  /-- Each supplier ships its entire supply and each customer receives its demand. -/
+  marginals : Matrix.HasMarginals (Matrix.of X) a d
 
 theorem isTransportPlan_iff [AddCommMonoid K] [LE K] :
     IsTransportPlan a d X ↔
       (∀ i j, 0 ≤ X i j) ∧ (∀ i, ∑ j, X i j = a i) ∧ ∀ j, ∑ i, X i j = d j :=
-  ⟨fun h ↦ ⟨h.nonneg, h.row_sum, h.col_sum⟩, fun ⟨h, hr, hc⟩ ↦ ⟨h, hr, hc⟩⟩
+  ⟨fun h ↦ ⟨h.nonneg, (Matrix.hasMarginals_def ..).1 h.marginals⟩,
+    fun ⟨h, hm⟩ ↦ ⟨h, (Matrix.hasMarginals_def ..).2 hm⟩⟩
 
 /-- The cost of shipping the quantities `X` at unit costs `c`. -/
 def transportCost [AddCommMonoid K] [Mul K] (c X : ι → κ → K) : K :=
@@ -86,10 +85,23 @@ theorem transportCost_def [AddCommMonoid K] [Mul K] (c X : ι → κ → K) :
     transportCost 0 X = 0 := by
   simp [transportCost_def]
 
+@[simp] theorem transportCost_add_left [NonUnitalNonAssocSemiring K] (c c' X : ι → κ → K) :
+    transportCost (c + c') X = transportCost c X + transportCost c' X := by
+  simp [transportCost_def, add_mul, sum_add_distrib]
+
+@[simp] theorem transportCost_add_right [NonUnitalNonAssocSemiring K] (c X Y : ι → κ → K) :
+    transportCost c (X + Y) = transportCost c X + transportCost c Y := by
+  simp [transportCost_def, mul_add, sum_add_distrib]
+
 /-- A shipment cannot exceed the supply at its origin. -/
 theorem IsTransportPlan.le_supply [AddCommMonoid K] [Preorder K] [AddLeftMono K]
     (hX : IsTransportPlan a d X) (i : ι) (j : κ) : X i j ≤ a i :=
-  (single_le_sum (fun k _ ↦ hX.nonneg i k) (mem_univ j)).trans_eq (hX.row_sum i)
+  (hX.marginals.apply_le hX.nonneg i j).1
+
+/-- A shipment cannot exceed the demand at its destination. -/
+theorem IsTransportPlan.le_demand [AddCommMonoid K] [Preorder K] [AddLeftMono K]
+    (hX : IsTransportPlan a d X) (i : ι) (j : κ) : X i j ≤ d j :=
+  (hX.marginals.apply_le hX.nonneg i j).2
 
 /-! ### Weak duality and complementary slackness -/
 
@@ -98,16 +110,15 @@ section Prices
 variable {u : ι → K} {p : κ → K}
 
 /-- Charging the two endpoint prices on each shipment gives the value of the price pair. -/
-theorem IsTransportPlan.transportCost_add_prices [NonUnitalCommSemiring K] [LE K]
+theorem IsTransportPlan.transportCost_add_prices [NonUnitalNonAssocCommSemiring K] [LE K]
     (hX : IsTransportPlan a d X) (u : ι → K) (p : κ → K) :
     transportCost (fun i j ↦ u i + p j) X = ∑ i, a i * u i + ∑ j, d j * p j := by
-  simp only [transportCost_def, add_mul, sum_add_distrib]
-  rw [sum_comm (f := fun i j ↦ p j * X i j)]
-  simp only [← mul_sum, hX.row_sum, hX.col_sum]
-  simp only [mul_comm]
+  simpa only [transportCost_def, Matrix.of_apply, mul_comm (X _ _)] using
+    hX.marginals.sum_sum_mul_add u p
 
 /-- **Weak duality.** Prices satisfying all route inequalities give a lower bound on cost. -/
-theorem IsTransportPlan.dual_le_transportCost [CommSemiring K] [PartialOrder K] [IsOrderedRing K]
+theorem IsTransportPlan.dual_le_transportCost [NonUnitalNonAssocCommSemiring K]
+    [Preorder K] [AddLeftMono K] [MulPosMono K]
     (hX : IsTransportPlan a d X) (h : ∀ i j, u i + p j ≤ c i j) :
     ∑ i, a i * u i + ∑ j, d j * p j ≤ transportCost c X := by
   rw [← hX.transportCost_add_prices, transportCost_def, transportCost_def]
@@ -116,8 +127,9 @@ theorem IsTransportPlan.dual_le_transportCost [CommSemiring K] [PartialOrder K] 
 
 /-- **Complementary slackness.** A feasible pair of prices attains the cost of a plan exactly
 when each route carrying a positive shipment is priced at its unit cost. -/
-theorem IsTransportPlan.dual_eq_transportCost_iff [CommSemiring K] [PartialOrder K]
-    [IsStrictOrderedRing K] (hX : IsTransportPlan a d X) (h : ∀ i j, u i + p j ≤ c i j) :
+theorem IsTransportPlan.dual_eq_transportCost_iff [NonUnitalNonAssocCommSemiring K]
+    [PartialOrder K] [IsOrderedCancelAddMonoid K] [MulPosStrictMono K]
+    (hX : IsTransportPlan a d X) (h : ∀ i j, u i + p j ≤ c i j) :
     ∑ i, a i * u i + ∑ j, d j * p j = transportCost c X ↔
       ∀ i j, 0 < X i j → u i + p j = c i j := by
   have hle (i : ι) (j : κ) := mul_le_mul_of_nonneg_right (h i j) (hX.nonneg i j)
@@ -152,6 +164,10 @@ private def assign (X : ι → κ → K) : Assignment (Hom (ι := ι) (κ := κ)
 private def entry (f : Assignment (Hom (ι := ι) (κ := κ)) K) (i : ι) (j : κ) : K :=
   f (x := inl i) (y := inr j) ()
 
+omit [Fintype ι] [Fintype κ] in
+private theorem entry_assign (X : ι → κ → K) : entry (assign X) = X :=
+  rfl
+
 private theorem flowCost_assign [NonUnitalNonAssocSemiring K] (c : ι → κ → K)
     (f : Assignment (Hom (ι := ι) (κ := κ)) K) :
     flowCost (assign c) f = transportCost c (entry f) := by
@@ -165,21 +181,24 @@ private abbrev Flow [Preorder K] (a : ι → K) (d : κ → K) (b : ι → K) :=
   ExcessFlow 0 (assign fun i (_ : κ) ↦ b i) (Sum.elim (-a) d)
 
 private theorem excessAt_eq_iff (f : Assignment (Hom (ι := ι) (κ := κ)) K) :
-    excessAt f = Sum.elim (-a) d ↔
-      (∀ i, ∑ j, entry f i j = a i) ∧ ∀ j, ∑ i, entry f i j = d j := by
+    excessAt f = Sum.elim (-a) d ↔ Matrix.HasMarginals (Matrix.of (entry f)) a d := by
   simp [funext_iff, Sum.forall, excessAt_def, Fintype.sum_sum_type, entry]
 
 private theorem plan_of_flow [Preorder K] {b : ι → K} (f : Flow a d b) :
-    IsTransportPlan a d (entry f.val) := by
-  rw [isTransportPlan_iff]
-  exact ⟨fun i j ↦ f.mem_Icc.1 (inl i) (inr j) (), (excessAt_eq_iff _).1 f.property.2⟩
+    IsTransportPlan a d (entry f.val) :=
+  ⟨fun i j ↦ f.mem_Icc.1 (inl i) (inr j) (), (excessAt_eq_iff _).1 f.property.2⟩
 
 private def toFlow [Preorder K] [AddLeftMono K]
     (hX : IsTransportPlan a d X) {b : ι → K} (hb : a ≤ b) : Flow a d b := by
-  refine ⟨assign X, ?_, (excessAt_eq_iff _).2 ⟨hX.row_sum, hX.col_sum⟩⟩
+  refine ⟨assign X, ?_, (excessAt_eq_iff _).2 (by rw [entry_assign]; exact hX.marginals)⟩
   constructor <;> rintro (i | j) (k | l) e <;> cases e
   · exact hX.nonneg i l
   · exact (hX.le_supply i l).trans (hb i)
+
+private theorem toFlow_val [Preorder K] [AddLeftMono K]
+    (hX : IsTransportPlan a d X) {b : ι → K} (hb : a ≤ b) :
+    (toFlow hX hb).val = assign X :=
+  rfl
 
 end Network
 
@@ -213,7 +232,7 @@ theorem exists_isMinOn_transportCost_mem (c : ι → κ → K) (H : AddSubgroup 
     hmem (x := inl i) (y := inr j) ()⟩
   intro Y hY
   have h := isMinCost_def.1 hf (toFlow hY le_rfl)
-  rw [flowCost_assign, flowCost_assign] at h
+  rw [flowCost_assign, flowCost_assign, toFlow_val, entry_assign] at h
   exact h
 
 /-- Adding one to the row bounds preserves optimality and leaves room on every route. -/
@@ -222,7 +241,7 @@ private theorem isMinCost_toFlow (hX : IsTransportPlan a d X)
     IsMinCost (assign c)
       (toFlow hX (b := fun i ↦ a i + 1) fun _ ↦ le_add_of_nonneg_right zero_le_one) := by
   refine isMinCost_def.2 fun f ↦ ?_
-  rw [flowCost_assign, flowCost_assign]
+  rw [flowCost_assign, flowCost_assign, toFlow_val, entry_assign]
   exact isMinOn_iff.1 hmin _ (plan_of_flow f)
 
 /-- Every cheapest plan admits prices in any additive subgroup containing the costs. Their
@@ -241,8 +260,9 @@ theorem IsTransportPlan.exists_tight_prices_mem (hX : IsTransportPlan a d X)
     refine isConservative_def.2 fun v P ↦ ?_
     rw [← Subtype.coe_le_coe, AddSubgroup.coe_zero, ← AddSubgroup.subtype_apply,
       @Quiver.Path.map_addWeight _ ⟨PositiveHom cap⟩]
-    exact isConservative_def.1 ((isMinCost_iff_isConservative _ _).1
-      (isMinCost_toFlow hX hmin)) P
+    have hcons := (isMinCost_iff_isConservative _ _).1 (isMinCost_toFlow hX hmin)
+    rw [toFlow_val] at hcons
+    exact isConservative_def.1 hcons P
   obtain ⟨y, hy⟩ := hw.exists_isPotential
   let q : ι ⊕ κ → K := fun v ↦ y v
   have hq {x z : ι ⊕ κ} (e : ResidualHom Hom x z) (he : 0 < cap e) :
