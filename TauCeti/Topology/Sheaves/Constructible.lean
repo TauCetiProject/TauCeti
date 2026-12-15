@@ -48,6 +48,10 @@ constant but not constructible.
   on which the sheaf is finite constant.
 * `TopCat.Sheaf.IsFiniteConstant.pullback`, `TopCat.Sheaf.IsFiniteConstantOn.pullback`: stability
   under inverse images.
+* `TopCat.Sheaf.nonempty_pullback_constantSheaf_iso_iff`: on a nonempty space, the inverse image of
+  a constant sheaf has the same value and no other.
+* `TopCat.Sheaf.nonempty_pullback_iso_constantSheaf_of_isZero`: the inverse image of a zero sheaf
+  is constant with value the zero module.
 * `TopCat.Sheaf.IsFiniteConstantOn.mono`: finite constancy passes to smaller subsets.
 * `TopCat.Sheaf.isFiniteConstantOn_univ_iff`: finite constancy on the whole space.
 * `TopCat.Sheaf.isConstructible_constantSheaf`: the constant sheaf with finitely generated value is
@@ -121,6 +125,34 @@ theorem IsFiniteConstant.pullback {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsFin
   ⟨M, hM, ⟨(TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).mapIso e ≪≫
     (Opens.map f).sheafPullbackConstantSheafIso (ModuleCat.{u} Λ) _ _ M⟩⟩
 
+/-- On a nonempty space, the inverse image of the constant sheaf with value `M` is the constant
+sheaf with value `N` exactly when `M ≅ N`. Thus the restriction of a constant sheaf to a nonempty
+subset has the same value, and no other. -/
+theorem nonempty_pullback_constantSheaf_iso_iff (f : Y ⟶ X) [Nonempty Y] (M N : ModuleCat.{u} Λ) :
+    Nonempty ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).obj
+        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj M) ≅
+      (constantSheaf (Opens.grothendieckTopology Y) (ModuleCat.{u} Λ)).obj N) ↔
+      Nonempty (M ≅ N) :=
+  -- `TopCat.Sheaf.pullback _ f` is by definition the sheaf pullback along `Opens.map f`.
+  ⟨fun ⟨e⟩ ↦ nonempty_iso_of_constantSheaf_iso
+      (((Opens.map f).sheafPullbackConstantSheafIso (ModuleCat.{u} Λ) _ _ M).symm ≪≫ e),
+    fun ⟨e⟩ ↦ ⟨(Opens.map f).sheafPullbackConstantSheafIso (ModuleCat.{u} Λ) _ _ M ≪≫
+      (constantSheaf _ _).mapIso e⟩⟩
+
+/-- The inverse image of a zero sheaf, for instance its restriction to any subset including the
+empty one, is the constant sheaf with value the zero module. -/
+theorem nonempty_pullback_iso_constantSheaf_of_isZero {F : X.Sheaf (ModuleCat.{u} Λ)}
+    (hF : IsZero F) (f : Y ⟶ X) :
+    Nonempty ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).obj F ≅
+      (constantSheaf (Opens.grothendieckTopology Y) (ModuleCat.{u} Λ)).obj
+        (ModuleCat.of Λ PUnit)) :=
+  -- The constant sheaf functor is a left adjoint, so it preserves zero objects.
+  haveI := (constantSheafAdj (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)
+    isTerminalTop).isLeftAdjoint
+  ⟨(TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).mapIso
+      (hF.iso (Functor.map_isZero _ (ModuleCat.isZero_of_subsingleton (ModuleCat.of Λ PUnit)))) ≪≫
+    (Opens.map f).sheafPullbackConstantSheafIso (ModuleCat.{u} Λ) _ _ _⟩
+
 /-- The stalks of a finite constant sheaf are finitely generated. -/
 theorem IsFiniteConstant.finite_stalk {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsFiniteConstant)
     (x : X) : Module.Finite Λ (F.presheaf.stalk x) :=
@@ -163,7 +195,7 @@ theorem IsFiniteConstantOn.isFiniteConstant_pullback {F : X.Sheaf (ModuleCat.{u}
     (hF : F.IsFiniteConstantOn Z) {T : TopCat.{u}} (φ : T ⟶ X) (hφ : ∀ t, φ t ∈ Z) :
     ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) φ).obj F).IsFiniteConstant :=
   -- `φ` factors through the inclusion of `Z`.
-  (hF.pullback (TopCat.ofHom ⟨fun t ↦ ⟨φ t, hφ t⟩, by fun_prop⟩)).of_iso
+  (IsFiniteConstant.pullback hF (TopCat.ofHom ⟨fun t ↦ ⟨φ t, hφ t⟩, by fun_prop⟩)).of_iso
     ((pullbackCompIsoOfEq (ModuleCat.{u} Λ) (h := φ) rfl).app F)
 
 /-- A sheaf finite constant on `Z` is finite constant on every subset of `Z`. -/

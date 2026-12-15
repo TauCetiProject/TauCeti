@@ -18,7 +18,9 @@ The stalk at a point `x` of the constant presheaf with value `M` on a topologica
 neighbourhoods of `x`, a cofiltered hence connected category. Since sheafification does not change
 stalks, the stalk at `x` of the constant sheaf with value `M` is also `M`
 (`TopCat.Sheaf.stalkConstantSheafIso`). Thus a constant sheaf determines its value, which is how
-finiteness conditions on the value of a constant sheaf are read off from its stalks.
+finiteness conditions on the value of a constant sheaf are read off from its stalks, and why on a
+nonempty space isomorphic constant sheaves have isomorphic values
+(`TopCat.Sheaf.nonempty_iso_of_constantSheaf_iso`).
 -/
 
 public section
@@ -73,5 +75,13 @@ theorem stalkConstantSheafIso_inv (M : C) (x : X) :
       (CategoryTheory.toSheafify (Opens.grothendieckTopology X)
         ((Functor.const (Opens X)ᵒᵖ).obj M)) :=
   (rfl)
+
+/-- On a nonempty space a constant sheaf determines its value: isomorphic constant sheaves have
+isomorphic values, as their stalks at any point are. -/
+theorem nonempty_iso_of_constantSheaf_iso [Nonempty X] {M N : C}
+    (e : (constantSheaf (Opens.grothendieckTopology X) C).obj M ≅
+      (constantSheaf (Opens.grothendieckTopology X) C).obj N) : Nonempty (M ≅ N) :=
+  ⟨(stalkConstantSheafIso M (Classical.arbitrary X)).symm ≪≫
+    (stalkFunctor C _).mapIso ((sheafToPresheaf _ _).mapIso e) ≪≫ stalkConstantSheafIso N _⟩
 
 end TopCat.Sheaf
