@@ -274,6 +274,7 @@ theorem isSpecial_ofTorus {T : TorusCommHopfAlgCat ℚ} {h : (Fℝ).obj T.obj.ob
   ⟨SpecialPair.ofTorusHom (𝟙 (ofTorus T h)), Subsingleton.elim _ _⟩
 
 /-- Morphisms of pure Shimura data carry special points to special points. -/
+@[simp]
 theorem IsSpecial.mapPoint {x : D.Point} (hx : IsSpecial x) (f : D ⟶ E) :
     IsSpecial (f.mapPoint x) := by
   obtain ⟨P, rfl⟩ := hx
