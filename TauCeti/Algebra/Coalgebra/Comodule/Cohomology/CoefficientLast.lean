@@ -169,6 +169,20 @@ noncomputable def complexFunctorIso :
     (fun M ↦ hochschildCoefficientLastComplex.{u, v, v} R H M)
     (fun M ↦ hochschildComplexIsoCoefficientLast.{u, v, v} R H M)
 
+/-- The forward comparison acts by the tensor permutation on each comodule. -/
+@[simp]
+theorem complexFunctorIso_hom_app (M : ComoduleCat.{u, v, v} R H) :
+    (complexFunctorIso R H).hom.app M =
+      (hochschildComplexIsoCoefficientLast.{u, v, v} R H M).hom :=
+  (rfl)
+
+/-- The inverse comparison acts by the inverse tensor permutation on each comodule. -/
+@[simp]
+theorem complexFunctorIso_inv_app (M : ComoduleCat.{u, v, v} R H) :
+    (complexFunctorIso R H).inv.app M =
+      (hochschildComplexIsoCoefficientLast.{u, v, v} R H M).inv :=
+  (rfl)
+
 /-- The coefficient complex functor is additive. -/
 instance : (cochainComplexFunctor R H).Additive :=
   Functor.additive_of_iso (complexFunctorIso R H)
@@ -177,6 +191,12 @@ instance : (cochainComplexFunctor R H).Additive :=
 noncomputable abbrev cohomologyFunctor (n : ℕ) :
     ComoduleCat.{u, v, v} R H ⥤ ModuleCat.{v} R :=
   cochainComplexFunctor R H ⋙ HomologicalComplex.homologyFunctor _ _ n
+
+/-- The cohomology functor computes homology of the complex with the coefficients last. -/
+theorem cohomologyFunctor_obj (n : ℕ) (M : ComoduleCat.{u, v, v} R H) :
+    (cohomologyFunctor R H n).obj M =
+      (hochschildCoefficientLastComplex.{u, v, v} R H M).homology n :=
+  (rfl)
 
 /-- The tensor permutation induces a natural isomorphism on cohomology in every degree. -/
 noncomputable def cohomologyFunctorIso (n : ℕ) :
