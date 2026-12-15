@@ -37,6 +37,12 @@ Over an algebraically closed field semisimplicity is diagonalizability, so the e
 an `f` decompose the space. Every power of `f` acts on the `μ`-eigenspace as the scalar `μ ^ m`,
 which turns the trace of `f ^ m` into the sum `∑ μ, dim(V_μ) * μ ^ m` over the eigenvalues.
 
+Over an algebraically closed field in which the order `n` is invertible, the eigenvalues of `f`
+determine its order: the minimal polynomial divides the separable `X ^ n - 1`, so it is the product
+of `X - μ` over the eigenvalues `μ`, and `f ^ m = 1` as soon as every eigenvalue is an `m`-th root
+of unity. In particular every prime power dividing the order of `f` divides the order of some
+eigenvalue.
+
 Without semisimplicity the trace of `f ^ m` is still the sum of `μ ^ m` over the roots `μ` of the
 characteristic polynomial of `f`, counted with multiplicity
 (`Matrix.trace_aeval_eq_sum_roots_charpoly_of_splits`). That sum is what makes the trace transform
@@ -59,6 +65,12 @@ on endomorphisms.
   unity.
 * `Module.End.isSemisimple_of_pow_eq_one`: an endomorphism of finite order `n`, with `n`
   invertible in the field, is semisimple.
+* `Module.End.pow_eq_one_of_forall_hasEigenvalue`: over an algebraically closed field, an
+  endomorphism of invertible finite order whose eigenvalues are all `m`-th roots of unity satisfies
+  `f ^ m = 1`.
+* `Module.End.exists_hasEigenvalue_pow_dvd_orderOf`: over an algebraically closed field, every
+  prime power dividing the invertible order of an endomorphism divides the order of one of its
+  eigenvalues.
 * `Module.End.isIntegral_trace_of_pow_eq_one`: over any field, the trace of an endomorphism of
   finite order is integral over `ℤ`.
 * `Module.End.isIntegral_trace_of_pow_eq_pow`: an endomorphism with two equal distinct powers
@@ -230,6 +242,58 @@ theorem map_trace_eq_trace_pow {j : ℕ} (hf : f ^ n = 1) (σ : k →+* k)
   simp [hσ μ (pow_eq_one_of_isRoot_charpoly hf (isRoot_of_mem_roots hμ))]
 
 end Eigenspace
+
+section Order
+
+variable [IsAlgClosed k]
+
+/-- **The order is read off from the eigenvalues.** If `f ^ n = 1` with `n` invertible in an
+algebraically closed field `k`, and every eigenvalue of `f` is an `m`-th root of unity, then
+`f ^ m = 1`. -/
+theorem pow_eq_one_of_forall_hasEigenvalue {f : End k V} {n m : ℕ} (hn : (n : k) ≠ 0)
+    (hf : f ^ n = 1) (h : ∀ μ, f.HasEigenvalue μ → μ ^ m = 1) : f ^ m = 1 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · exact pow_zero f
+  have hdvd : minpoly k f ∣ X ^ n - 1 := minpoly.dvd k f (by simp [hf])
+  have hm' : (X ^ m - 1 : k[X]) ≠ 0 := X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hm) 1
+  -- The minimal polynomial is separable, hence the product of `X - μ` over its distinct roots.
+  have hmin : minpoly k f ∣ X ^ m - 1 := by
+    rw [IsAlgClosed.dvd_iff_roots_le_roots (minpoly.ne_zero (Algebra.IsIntegral.isIntegral f))
+      hm', Multiset.le_iff_subset (nodup_roots ((X_pow_sub_one_separable_iff.2 hn).of_dvd hdvd))]
+    intro μ hμ
+    rw [mem_roots hm']
+    simpa [sub_eq_zero] using h μ (hasEigenvalue_iff_isRoot.2 (isRoot_of_mem_roots hμ))
+  obtain ⟨q, hq⟩ := hmin
+  have h0 : aeval f (X ^ m - 1 : k[X]) = 0 := by rw [hq, map_mul, minpoly.aeval, zero_mul]
+  simpa [sub_eq_zero] using h0
+
+/-- If an endomorphism `f` has finite order invertible in an algebraically closed field `k` and
+`p ^ j` divides that order, for a prime `p` and `j > 0`, then the order of some eigenvalue of `f`
+is divisible by `p ^ j`. -/
+theorem exists_hasEigenvalue_pow_dvd_orderOf {f : End k V} (hn : (orderOf f : k) ≠ 0) {p j : ℕ}
+    (hp : p.Prime) (hj : 0 < j) (hpj : p ^ j ∣ orderOf f) :
+    ∃ μ, f.HasEigenvalue μ ∧ p ^ j ∣ orderOf μ := by
+  by_contra! H
+  set n := orderOf f
+  have hn0 : n ≠ 0 := fun h ↦ hn (by rw [h, Nat.cast_zero])
+  have hnp : 0 < n / p :=
+    Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) ((dvd_pow_self p hj.ne').trans hpj))
+      hp.pos
+  -- Every eigenvalue is an `n / p`-th root of unity, so `f ^ (n / p) = 1`.
+  have h := pow_eq_one_of_forall_hasEigenvalue (m := n / p) hn (pow_orderOf_eq_one f) fun μ hμ ↦ by
+    obtain ⟨c, hc⟩ :=
+      orderOf_dvd_of_pow_eq_one (pow_eq_one_of_hasEigenvalue (pow_orderOf_eq_one f) hμ)
+    have hc' : n = orderOf μ * c := hc
+    obtain ⟨d, rfl⟩ : p ∣ c := by
+      by_contra hpc
+      exact H μ hμ ((Nat.Coprime.pow_left j ((Nat.Prime.coprime_iff_not_dvd hp).2
+        hpc)).dvd_of_dvd_mul_right (hc' ▸ hpj))
+    have hnd : n / p = orderOf μ * d := Nat.div_eq_of_eq_mul_left hp.pos (by rw [hc']; ring)
+    exact orderOf_dvd_iff_pow_eq_one.1 ⟨d, hnd⟩
+  exact (Nat.div_lt_self (Nat.pos_of_ne_zero hn0) hp.one_lt).not_ge
+    (Nat.le_of_dvd hnp (orderOf_dvd_of_pow_eq_one h))
+
+end Order
 
 section Complex
 
