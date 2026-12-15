@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Analysis.Complex.ContinuousLog.Rouche
 import TauCeti.Analysis.Polynomial.Irreducible.Complex
 import TauCeti.Order.Interval.Finite
@@ -50,19 +51,13 @@ open Finset Polynomial
 
 namespace TauCeti
 
-/-- The value of `xⁿ - c₁xⁿ⁻¹ - ⋯ - cₙ` at `w ∈ ℂ`. -/
-private theorem eval_brauer (n : ℕ) (c : ℕ → ℤ) (w : ℂ) :
-    ((X ^ n - ∑ i ∈ Icc 1 n, C (c i) * X ^ (n - i) : ℤ[X]).map (Int.castRingHom ℂ)).eval w =
-      w ^ n - ∑ i ∈ Icc 1 n, (c i : ℂ) * w ^ (n - i) := by
-  simp [Polynomial.map_sub, Polynomial.map_sum, eval_finsetSum]
-
 /-- The value of `x^{m+1} - c₁x^m - ⋯ - c_{m+1}` at `w`, with the sum indexed by `j = i - 1`. -/
 private theorem eval_brauer_range (m : ℕ) (c : ℕ → ℤ) (w : ℂ) :
     ((X ^ (m + 1) - ∑ i ∈ Icc 1 (m + 1), C (c i) * X ^ (m + 1 - i) : ℤ[X]).map
       (Int.castRingHom ℂ)).eval w =
       w ^ (m + 1) - ∑ j ∈ range (m + 1), (c (j + 1) : ℂ) * w ^ (m - j) := by
-  rw [eval_brauer, ← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-  exact congrArg _ (sum_congr rfl fun j _ => by rw [add_comm 1 j, Nat.add_sub_add_right])
+  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
+  simp [Polynomial.map_sub, Polynomial.map_sum, eval_finsetSum, add_comm 1]
 
 /-- **Brauer's identity**: for `n = m + 1`,
 `(w - 1)(wⁿ - c₁wⁿ⁻¹ - ⋯ - cₙ) = wⁿ⁺¹ - (1 + c₁)wⁿ + ∑_{i=1}^{n-1} (cᵢ - c_{i+1}) wⁿ⁻ⁱ + cₙ`,
@@ -148,32 +143,22 @@ private theorem brauer_ne_zero_of_norm_eq_one {m : ℕ} (hm : 1 ≤ m) {c : ℕ 
 private theorem brauer_ineq {m : ℕ} (hm : 1 ≤ m) {a b R : ℝ} (hb : 1 ≤ b) (hab : b ≤ a)
     (hR : 1 < R) (hR' : R ≤ 3 / 2) :
     R ^ (m + 2) + (a - b) * R ^ m + b < (1 + a) * R ^ (m + 1) := by
-  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (show m ≠ 0 from Nat.ne_of_gt hm)
   have hQ : 1 ≤ R ^ k := one_le_pow₀ hR.le
   have hpos : 0 < (R - 1) * (a * R + b - R ^ 2) := mul_pos (by linarith) (by nlinarith)
   have : (1 + a) * R ^ (k + 1 + 1) - (R ^ (k + 1 + 2) + (a - b) * R ^ (k + 1) + b) =
       R ^ k * ((R - 1) * (a * R + b - R ^ 2)) + b * (R ^ k - 1) := by ring
   nlinarith [mul_pos (by linarith : (0 : ℝ) < R ^ k) hpos]
 
-/-- The terms `c₁xᵐ + ⋯ + c_{m+1}` have degree at most `m`. -/
-private theorem natDegree_brauerSum_lt (m : ℕ) (c : ℕ → ℤ) :
-    (∑ i ∈ Icc 1 (m + 1), C (c i) * X ^ (m + 1 - i) : ℤ[X]).natDegree <
-      (X ^ (m + 1) : ℤ[X]).natDegree := by
-  rw [natDegree_X_pow]
+/-- The Brauer polynomial is monic of degree `m + 1`. -/
+private theorem isMonicOfDegree_brauer (m : ℕ) (c : ℕ → ℤ) :
+    (X ^ (m + 1) - ∑ i ∈ Icc 1 (m + 1), C (c i) * X ^ (m + 1 - i) : ℤ[X]).IsMonicOfDegree
+      (m + 1) := by
+  apply (isMonicOfDegree_X_pow ℤ (m + 1)).sub
   apply Nat.lt_succ_of_le
   refine natDegree_sum_le_of_forall_le _ _ fun i hi => (natDegree_C_mul_X_pow_le _ _).trans ?_
   rw [mem_Icc] at hi
   omega
-
-/-- The Brauer polynomial `x^{m+1} - c₁xᵐ - ⋯ - c_{m+1}` is monic. -/
-private theorem monic_brauer (m : ℕ) (c : ℕ → ℤ) :
-    (X ^ (m + 1) - ∑ i ∈ Icc 1 (m + 1), C (c i) * X ^ (m + 1 - i) : ℤ[X]).Monic :=
-  monic_X_pow_sub (by simpa only [degree_X_pow] using degree_lt_degree (natDegree_brauerSum_lt m c))
-
-/-- The Brauer polynomial `x^{m+1} - c₁xᵐ - ⋯ - c_{m+1}` has degree `m + 1`. -/
-private theorem natDegree_brauer (m : ℕ) (c : ℕ → ℤ) :
-    (X ^ (m + 1) - ∑ i ∈ Icc 1 (m + 1), C (c i) * X ^ (m + 1 - i) : ℤ[X]).natDegree = m + 1 := by
-  rw [natDegree_sub_eq_left_of_natDegree_lt (natDegree_brauerSum_lt m c), natDegree_X_pow]
 
 /-- **Brauer's root count on a circle**: for `m ≥ 1`, `c₁ ≥ ⋯ ≥ c_{m+1} ≥ 1` and
 `1 < R ≤ 3/2`, the polynomial `x^{m+1} - c₁xᵐ - ⋯ - c_{m+1}` has exactly `m` roots in `‖z‖ < R`.
@@ -185,7 +170,7 @@ private theorem countP_brauer_roots {m : ℕ} (hm : 1 ≤ m) {c : ℕ → ℤ}
       (Int.castRingHom ℂ)).roots.countP (fun z => ‖z‖ < R) = m := by
   set P := (X ^ (m + 1) - ∑ i ∈ Icc 1 (m + 1), C (c i) * X ^ (m + 1 - i) : ℤ[X]).map
     (Int.castRingHom ℂ)
-  have hP : P ≠ 0 := ((monic_brauer m c).map _).ne_zero
+  have hP : P ≠ 0 := ((isMonicOfDegree_brauer m c).map _).monic.ne_zero
   have hc1 : c (m + 1) ≤ c 1 := hc ⟨le_rfl, by omega⟩ ⟨by omega, le_rfl⟩ (by omega)
   have ha : (1 + c 1 : ℂ) ≠ 0 := by exact_mod_cast (by omega : (0 : ℤ) < 1 + c 1).ne'
   have hF : (X - C 1) * P ≠ 0 := mul_ne_zero (X_sub_C_ne_zero 1) hP
@@ -226,9 +211,9 @@ private theorem card_outer_roots_brauer_succ {m : ℕ} (hm : 1 ≤ m) {c : ℕ �
       (Int.castRingHom ℂ)).roots.filter fun z => 1 ≤ ‖z‖).card = 1 := by
   set P := (X ^ (m + 1) - ∑ i ∈ Icc 1 (m + 1), C (c i) * X ^ (m + 1 - i) : ℤ[X]).map
     (Int.castRingHom ℂ)
-  have hP : P ≠ 0 := ((monic_brauer m c).map _).ne_zero
+  have hP : P.IsMonicOfDegree (m + 1) := (isMonicOfDegree_brauer m c).map _
   have hcircle (z : ℂ) (hz : z ∈ P.roots) : ‖z‖ ≠ 1 := fun h => by
-    have := (mem_roots hP).mp hz
+    have := (mem_roots hP.monic.ne_zero).mp hz
     rw [IsRoot.def, eval_brauer_range] at this
     exact brauer_ne_zero_of_norm_eq_one hm hc hcn h this
   have hfin := P.roots.toFinset.finite_toSet.image (fun z => ‖z‖)
@@ -246,8 +231,7 @@ private theorem card_outer_roots_brauer_succ {m : ℕ} (hm : 1 ≤ m) {c : ℕ �
     exact h.not_ge ((min_le_left _ _).trans (hmin ‖z‖ ⟨z, Multiset.mem_toFinset.mpr hz, rfl⟩
       (lt_of_le_of_ne h' (hcircle z hz).symm)))
   have hcard : Multiset.card P.roots = m + 1 := by
-    rw [IsAlgClosed.card_roots_eq_natDegree, (monic_brauer m c).natDegree_map,
-      natDegree_brauer]
+    rw [IsAlgClosed.card_roots_eq_natDegree, hP.natDegree_eq]
   have := Multiset.card_eq_countP_add_countP (fun z : ℂ => ‖z‖ < 1) P.roots
   rw [← heq, countP_brauer_roots hm hc hcn hR1 hR2, hcard, Multiset.countP_eq_card_filter] at this
   simp only [not_lt] at this
@@ -259,7 +243,7 @@ theorem card_outer_roots_brauer {n : ℕ} (hn : 0 < n) {c : ℕ → ℤ}
     (hc : AntitoneOn c (Set.Icc 1 n)) (hcn : 1 ≤ c n) :
     (((X ^ n - ∑ i ∈ Finset.Icc 1 n, C (c i) * X ^ (n - i) : ℤ[X]).map
       (Int.castRingHom ℂ)).roots.filter fun z ↦ 1 ≤ ‖z‖).card = 1 := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · -- for `n = 1` the polynomial is `x - c₁`, with the root `c₁ ≥ 1`
     have hc1 : (1 : ℝ) ≤ ‖((c 1 : ℤ) : ℂ)‖ := by
@@ -277,8 +261,9 @@ theorem card_outer_roots_brauer {n : ℕ} (hn : 0 < n) {c : ℕ → ℤ}
 theorem irreducible_of_brauer {n : ℕ} (hn : 0 < n) {c : ℕ → ℤ}
     (hc : AntitoneOn c (Set.Icc 1 n)) (hcn : 1 ≤ c n) :
     Irreducible (X ^ n - ∑ i ∈ Finset.Icc 1 n, C (c i) * X ^ (n - i) : ℤ[X]) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  refine (monic_brauer m c).irreducible_of_card_filter_complex_roots_one_le_norm_eq_one ?_
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
+  have hmonic := (isMonicOfDegree_brauer m c).monic
+  refine hmonic.irreducible_of_card_filter_complex_roots_one_le_norm_eq_one ?_
     (card_outer_roots_brauer hn hc hcn)
   rw [coeff_sub, coeff_X_pow, finsetSum_coeff, sum_eq_single (m + 1)]
   · simp only [↓reduceIte, Nat.sub_self, coeff_C_mul_X_pow]
