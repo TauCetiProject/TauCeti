@@ -35,6 +35,8 @@ complex multiplications.
 
 ## Main declarations
 
+* `Matrix.eq_zero_and_eq_zero_of_smul_one_add_smul_mul_eq_zero`: if `J * J = -1` and `-1` is not a
+  square, `a • 1 + b • J` kills no nonzero matrix unless `a = b = 0`.
 * `Matrix.linearIndependent_one_mul_self_eq_neg_one`: if `J * J = -1` and a nonzero `Y`
   anticommutes with `J`, then `1, J, Y, J * Y` are linearly independent.
 * `Matrix.eq_top_of_not_commute_of_mul_self_eq_neg_one`: a subspace of `M₂(K)` closed under
@@ -69,7 +71,7 @@ variable {k K : Type*} [Field k] [Field K] [Algebra k K] {n : Type*} [Fintype n]
 
 /-- Over a field in which `-1` is not a square, if `J * J = -1` then `a • 1 + b • J` is
 invertible unless `a = b = 0`: it kills no nonzero matrix. -/
-private theorem eq_zero_and_eq_zero_of_smul_one_add_smul_mul_eq_zero
+theorem eq_zero_and_eq_zero_of_smul_one_add_smul_mul_eq_zero
     (hK : ¬IsSquare (-1 : K)) (hJ : J * J = -1) (hY : Y ≠ 0) {a b : K}
     (h : (a • 1 + b • J) * Y = 0) : a = 0 ∧ b = 0 := by
   have hsq : (a • (1 : Matrix n n K) - b • J) * (a • 1 + b • J) = (a * a + b * b) • 1 := by

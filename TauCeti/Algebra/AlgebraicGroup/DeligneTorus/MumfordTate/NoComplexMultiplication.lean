@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.Geometry.Hodge.WeightOne.EllipticEndomorphisms
 import TauCeti.LinearAlgebra.Complex.MulLeft
-import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.LieSubalgebraFinTwo
 
 /-!
@@ -51,8 +50,8 @@ Composing with a `ℚ`-linear form `π : ℝ → ℚ` gives a rational tangent v
 
 Taking `w = 1` shows `1 ∈ L`, and `J = M_i` is a complex structure, `J * J = -1`. A rational
 matrix commuting with `J` is the matrix of a `ℂ`-linear map, multiplication by some `α`, which
-is real by hypothesis; so it is scalar. The computation in `𝔤𝔩₂` of
-`Matrix.eq_top_of_forall_map_mem_of_mul_self_eq_neg_one` then shows `L = 𝔤𝔩₂(ℚ)`.
+is real by hypothesis; so it is scalar (`Complex.mem_range_scalar_of_commute`). The computation
+in `𝔤𝔩₂` of `Matrix.eq_top_of_forall_map_mem_of_mul_self_eq_neg_one` then shows `L = 𝔤𝔩₂(ℚ)`.
 
 ## Main declarations
 
@@ -186,34 +185,6 @@ private theorem map_toMatrix_mulLeft_mem (w : ℂ) (π : ℝ →ₗ[ℚ] ℚ) :
   rw [tangentMatrix_apply, Derivation.algEquivSelf_mapValueLinear_apply, ← tangentMatrix_apply,
     ← tangentLinearEquivMatrix_apply, LinearEquiv.apply_symm_apply, Matrix.map_apply]
 
-/-- Without complex multiplication, a rational matrix commuting with the matrix of
-multiplication by `i` is scalar: it is the matrix of multiplication by a real number. -/
-private theorem mem_range_scalar_of_commute
-    (h : ∀ (α : ℂ) (A : Matrix (Fin 2) (Fin 2) ℚ),
-      A.map (algebraMap ℚ ℝ) = LinearMap.toMatrix b b (LinearMap.mulLeft ℝ α) → α.im = 0)
-    {A : Matrix (Fin 2) (Fin 2) ℚ}
-    (hA : Commute (A.map (algebraMap ℚ ℝ))
-      (LinearMap.toMatrix b b (LinearMap.mulLeft ℝ Complex.I))) :
-    A ∈ Set.range (Matrix.scalar (Fin 2)) := by
-  have hα := Complex.eq_toMatrix_mulLeft_of_commute b hA
-  set α := Matrix.toLin b b (A.map (algebraMap ℚ ℝ)) 1
-  have hαim := h α A hα
-  have hre : LinearMap.mulLeft ℝ α = α.re • LinearMap.id := by
-    refine LinearMap.ext fun z ↦ ?_
-    rw [LinearMap.mulLeft_apply, LinearMap.smul_apply, LinearMap.id_apply, Complex.real_smul]
-    congr 1
-    exact Complex.ext (by simp) (by simp [hαim])
-  rw [hre, map_smul, LinearMap.toMatrix_id] at hα
-  have hent (i j : Fin 2) : (A i j : ℝ) = α.re * (1 : Matrix (Fin 2) (Fin 2) ℝ) i j := by
-    simpa using congrFun (congrFun hα i) j
-  have h01 := hent 0 1
-  have h10 := hent 1 0
-  have h00 := hent 0 0
-  have h11 := hent 1 1
-  simp only [Matrix.one_apply_ne zero_ne_one, Matrix.one_apply_ne one_ne_zero,
-    Matrix.one_apply_eq, mul_zero, mul_one, Rat.cast_eq_zero] at h01 h10 h00 h11
-  exact mem_range_scalar_fin_two_iff.mpr ⟨h01, h10, by exact_mod_cast h00.trans h11.symm⟩
-
 /-- **Without complex multiplication, the Mumford–Tate group of an elliptic curve is `GL₂`.** Let
 `b` be an `ℝ`-basis of `ℂ` such that multiplication by a non-real complex number never has a
 rational matrix in the basis `b`: the lattice spanned by `b` has no complex multiplication. Then the
@@ -241,7 +212,7 @@ theorem mumfordTateHopfIdeal_comoduleDeligneHom_eq_bot
         rw [tangentMatrix_lie, LieRing.of_associative_ring_bracket]⟩
     · have h1 := map_toMatrix_mulLeft_mem b 1 π₀
       rwa [LinearMap.mulLeft_one, LinearMap.toMatrix_id, Matrix.map_one _ (map_zero _) hπ₀1] at h1
-    · exact fun A _ hA ↦ mem_range_scalar_of_commute b h hA
+    · exact fun A _ hA ↦ Complex.mem_range_scalar_of_commute b h hA
   rw [eq_top_iff]
   intro d _
   obtain ⟨d', hd', hdd'⟩ := Submodule.mem_map.mp (hL ▸ Submodule.mem_top :
