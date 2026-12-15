@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Polynomial.HilbertPoly
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.MvPolynomial.AevalOfCommute
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.RingTheory.Ideal.Operations
@@ -297,33 +298,21 @@ variable {s : Finset R}
 private theorem mem_of_span_eq (hs : Ideal.span (s : Set R) = I) {a : R} (ha : a ∈ s) : a ∈ I :=
   hs ▸ Ideal.subset_span ha
 
-open scoped IsMulCommutative in
-/-- For a finite generating set `s` of `I`, the polynomial ring on `s` acts on the associated
-graded module, the variable of `a ∈ s` acting as multiplication by `a`. The commuting
-endomorphisms generate a commutative subalgebra, which receives the evaluation map. -/
-private noncomputable def mvPolynomialToEnd (hs : Ideal.span (s : Set R) = I) :
-    MvPolynomial s R →ₐ[R] Module.End R (⨁ n : ℤ, AdicPiece I M n) :=
-  letI B := Algebra.adjoin R
-    (Set.range fun i : s ↦ adicGradedSMul (M := M) (mem_of_span_eq hs i.property))
-  haveI : IsMulCommutative B := Algebra.isMulCommutative_adjoin R (by
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ -
-    exact commute_adicGradedSMul _ _)
-  B.val.comp (MvPolynomial.aeval fun i ↦ ⟨_, Algebra.subset_adjoin ⟨i, rfl⟩⟩)
-
-private theorem mvPolynomialToEnd_X (hs : Ideal.span (s : Set R) = I) (i : s) :
-    mvPolynomialToEnd (M := M) hs (MvPolynomial.X i) =
-      adicGradedSMul (mem_of_span_eq hs i.property) := by
-  simp [mvPolynomialToEnd]
-
-/-- The associated graded module as a module over the polynomial ring on `s`. -/
+/-- For a finite generating set `s` of `I`, the associated graded module as a module over the
+polynomial ring on `s`, the variable of `a ∈ s` acting as multiplication by `a`. -/
 private noncomputable abbrev adicGradedModule (hs : Ideal.span (s : Set R) = I) :
     Module (MvPolynomial s R) (⨁ n : ℤ, AdicPiece I M n) :=
-  Module.compHom (⨁ n : ℤ, AdicPiece I M n) (mvPolynomialToEnd (M := M) hs).toRingHom
+  Module.compHom (⨁ n : ℤ, AdicPiece I M n)
+    (MvPolynomial.aevalOfCommute
+      (fun i : s ↦ adicGradedSMul (M := M) (mem_of_span_eq hs i.property))
+      fun _ _ ↦ commute_adicGradedSMul _ _).toRingHom
 
 private theorem isScalarTower_adicGraded (hs : Ideal.span (s : Set R) = I) :
     letI := adicGradedModule (M := M) hs
     IsScalarTower R (MvPolynomial s R) (⨁ n : ℤ, AdicPiece I M n) :=
-  (mvPolynomialToEnd (M := M) hs).isScalarTower_compHom
+  (MvPolynomial.aevalOfCommute
+    (fun i : s ↦ adicGradedSMul (M := M) (mem_of_span_eq hs i.property))
+    fun _ _ ↦ commute_adicGradedSMul _ _).isScalarTower_compHom
 
 private theorem X_smul_adicGraded (hs : Ideal.span (s : Set R) = I) (i : s)
     (v : ⨁ n : ℤ, AdicPiece I M n) :
@@ -331,7 +320,7 @@ private theorem X_smul_adicGraded (hs : Ideal.span (s : Set R) = I) (i : s)
     (MvPolynomial.X i : MvPolynomial s R) • v =
       adicGradedSMul (mem_of_span_eq hs i.property) v := by
   rw [MulAction.compHom_smul_def]
-  exact LinearMap.congr_fun (mvPolynomialToEnd_X hs i) v
+  exact LinearMap.congr_fun (MvPolynomial.aevalOfCommute_X _ _ i) v
 
 open DirectSum in
 /-- A homogeneous polynomial of degree `k` raises degrees by `k`. -/
