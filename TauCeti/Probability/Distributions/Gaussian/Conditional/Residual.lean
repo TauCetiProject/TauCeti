@@ -123,8 +123,7 @@ theorem condDistrib_ae_eq_multivariateGaussian [IsFiniteMeasure P]
     ∀ᵐ t ∂P.map Y, condDistrib X Y P t = multivariateGaussian (g t) S := by
   have := Fintype.ofFinite σ
   have hL : HasLaw (fun ω ↦ X ω - g (Y ω)) (multivariateGaussian 0 S) P :=
-    (hXY.hasGaussianLaw_sub_affineMap g).fst.hasLaw_multivariateGaussian h0
-      (hasCrossCov_iff.mp hS)
+    (hXY.hasGaussianLaw_sub_affineMap g).fst.hasLaw_multivariateGaussian h0 hS
   -- `X` is `g Y` plus the residual, which is independent of `Y` with law `N(0, S)`.
   have hX : X = fun ω ↦ g (Y ω) + (X ω - g (Y ω)) := by
     funext ω

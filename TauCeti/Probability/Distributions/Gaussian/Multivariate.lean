@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.CrossCovariance
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -501,14 +502,11 @@ semidefinite. -/
 theorem _root_.ProbabilityTheory.HasGaussianLaw.hasLaw_multivariateGaussian
     {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Fintype ι] [DecidableEq ι]
     {X : Ω → EuclideanSpace ℝ ι} {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
-    (hX : HasGaussianLaw X P) (hm : ∫ ω, X ω ∂P = m)
-    (hS : ∀ a b : EuclideanSpace ℝ ι,
-      cov[fun ω ↦ ⟪a, X ω⟫, fun ω ↦ ⟪b, X ω⟫; P] = ⟪a, S.toEuclideanLin b⟫) :
+    (hX : HasGaussianLaw X P) (hm : ∫ ω, X ω ∂P = m) (hS : HasCrossCov P X X S) :
     HasLaw X (multivariateGaussian m S) P := by
   have := hX.isProbabilityMeasure
   have := hX.isGaussian_map
-  have hcov : covMatrix (P.map X) = S := Matrix.toEuclideanLin.injective <| LinearMap.ext fun b ↦
-    ext_inner_left ℝ fun a ↦ by rw [← hS a b, covariance_inner_eq_inner_covMatrix_map hX.memLp_two]
+  have hcov : covMatrix (P.map X) = S := (hS.eq_covMatrix_map hX.memLp_two).symm
   have hmean : ∫ x, x ∂P.map X = m := by
     rw [integral_map hX.aemeasurable (by fun_prop), hm]
   refine ⟨hX.aemeasurable, ?_⟩

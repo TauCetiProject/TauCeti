@@ -227,6 +227,7 @@ private theorem condDistrib_of_error [IsFiniteMeasure P] {n : ℕ} {X : Ω → E
     rw [hg]
     exact congrArg g (funext fun j ↦ Fin.val_injective.extend_apply t 0 j)
   simp only [hW] at h0 hobs hcov ⊢
+  replace hcov := hasCrossCov_iff.mpr hcov
   have horth (j : Fin (n + 1)) :
       HasCrossCov P (fun ω ↦ X ω - g (obsWindow y n ω)) (fun ω ↦ obsWindow y n ω j) 0 :=
     hasCrossCov_zero_iff.mpr fun a b ↦ by
@@ -234,7 +235,7 @@ private theorem condDistrib_of_error [IsFiniteMeasure P] {n : ℕ} {X : Ω → E
   refine ⟨hXW.indepFun_sub_affineMap g horth,
     (hXW.hasGaussianLaw_sub_affineMap g).fst.hasLaw_multivariateGaussian h0 hcov, ?_⟩
   simp_rw [hext]
-  exact hXW.condDistrib_ae_eq_multivariateGaussian g h0 (hasCrossCov_iff.mpr hcov) horth
+  exact hXW.condDistrib_ae_eq_multivariateGaussian g h0 hcov horth
 
 /-- The filtering error and the conditional law of the state given the observations up to
 time `k`. -/
