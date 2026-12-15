@@ -90,6 +90,7 @@ variable {k : Type*} [CommSemiring k] (φ : k →+* k)
 /-- The coefficients of the twist along `φ`: a copy of the semiring `k`, regarded as a `k`-algebra
 through `φ`. It is a separate type so that this `k`-algebra structure is never confused with the
 `k`-algebra structure of `k` over itself. -/
+@[ext]
 structure AlgebraTwist.Coeff (φ : k →+* k) where
   /-- The coefficient given by an element of `k`. -/
   of ::
@@ -105,8 +106,36 @@ def Coeff.equiv : Coeff φ ≃ k where
   left_inv _ := rfl
   right_inv _ := rfl
 
+@[simp]
+theorem Coeff.equiv_apply (c : Coeff φ) : Coeff.equiv φ c = c.val :=
+  (rfl)
+
+@[simp]
+theorem Coeff.equiv_symm_apply (μ : k) : (Coeff.equiv φ).symm μ = Coeff.of μ :=
+  (rfl)
+
 instance : CommSemiring (Coeff φ) :=
   (Coeff.equiv φ).commSemiring
+
+@[simp]
+theorem Coeff.of_val (c : Coeff φ) : Coeff.of c.val = c :=
+  (rfl)
+
+@[simp]
+theorem Coeff.val_zero : (0 : Coeff φ).val = 0 :=
+  (rfl)
+
+@[simp]
+theorem Coeff.val_one : (1 : Coeff φ).val = 1 :=
+  (rfl)
+
+@[simp]
+theorem Coeff.val_add (c d : Coeff φ) : (c + d).val = c.val + d.val :=
+  (rfl)
+
+@[simp]
+theorem Coeff.val_mul (c d : Coeff φ) : (c * d).val = c.val * d.val :=
+  (rfl)
 
 /-- The identification of `k` with the coefficients of the twist, as rings. -/
 def Coeff.ringEquiv : k ≃+* Coeff φ :=
@@ -185,7 +214,7 @@ theorem smul_mk_eq_tensorEquiv (μ : k) (a : A) :
 @[simp]
 theorem tensorEquiv_tmul (c : Coeff φ) (a : A) :
     tensorEquiv φ A (c ⊗ₜ a) = c.val • mk φ A a := by
-  rw [smul_mk_eq_tensorEquiv]
+  rw [smul_mk_eq_tensorEquiv, Coeff.of_val]
 
 /-- The tautological map is `φ`-semilinear on scalars: `mk λ = φ λ`. -/
 @[simp]
@@ -234,15 +263,16 @@ private def liftAux : AlgebraTwist φ A →+* B :=
   letI : Algebra k B := (g.comp φ).toAlgebra' fun μ ↦ hg (φ μ)
   (Algebra.TensorProduct.lift (S := k)
     ({ g.comp ((Coeff.ringEquiv φ).symm : Coeff φ →+* k) with
-        commutes' := fun μ ↦ congrArg g ((Coeff.ringEquiv φ).symm_apply_apply (φ μ)) } :
+        commutes' := fun μ ↦ by
+          -- The local `k`-algebra structure on `B` is `g ∘ φ`.
+          simpa using (RingHom.congr_fun (RingHom.algebraMap_toAlgebra' (g.comp φ) _) μ).symm } :
       Coeff φ →ₐ[k] B)
     ({ f with commutes' := h } : A →ₐ[k] B) fun _ _ ↦ hg _ _).toRingHom.comp
     ((tensorEquiv φ A).symm : AlgebraTwist φ A →+* Coeff φ ⊗[k] A)
 
 private theorem liftAux_tensorEquiv_tmul (c : Coeff φ) (a : A) :
     liftAux φ A g hg f h (tensorEquiv φ A (c ⊗ₜ a)) = g c.val * f a := by
-  simp only [liftAux, RingHom.comp_apply, RingEquiv.symm_apply_apply, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, Algebra.TensorProduct.lift_tmul, AlgHom.coe_mk, Coeff.ringEquiv_symm_apply]
+  simp [liftAux, -tensorEquiv_tmul]
 
 private theorem liftAux_smul_mk (μ : k) (a : A) :
     liftAux φ A g hg f h (μ • mk φ A a) = g μ * f a := by
@@ -322,10 +352,7 @@ variable {φ}
 /-- For bijective `φ`, the coefficients `Coeff φ` are `k` as a `k`-algebra, by `c ↦ φ⁻¹ c`. -/
 private noncomputable def coeffAlgEquiv (hφ : Function.Bijective φ) : Coeff φ ≃ₐ[k] k :=
   AlgEquiv.ofCommutes ((Coeff.ringEquiv φ).symm.trans (RingEquiv.ofBijective φ hφ).symm)
-    fun μ ↦ by
-      simp only [RingEquiv.trans_apply, Coeff.algebraMap_apply, Coeff.ringEquiv_symm_apply,
-        Algebra.algebraMap_self, RingHom.id_apply, RingEquiv.symm_apply_eq,
-        RingEquiv.ofBijective_apply]
+    fun μ ↦ by simp [RingEquiv.symm_apply_eq]
 
 /-- For bijective `φ`, the twist is isomorphic to `A` as a ring, inverting the tautological map:
 `λ ⊗ a ↦ φ⁻¹ λ • a`. Under this isomorphism `λ` acts on `A` as `φ⁻¹ λ`
@@ -401,16 +428,13 @@ private def formEquivInv : k ⊗[R] A₀ →ₐ[k] AlgebraTwist (ψ : k →+* k)
       commutes' := fun r ↦ by
         -- By the scalar tower `R → k → A^(ψ)` above, `r` acts on the twist through `k`, where
         -- `algebraMap R k r` is fixed by `ψ`.
-        rw [IsScalarTower.algebraMap_apply R k (AlgebraTwist (ψ : k →+* k) (k ⊗[R] A₀)),
-          ← ψ.commutes r, ← RingHom.coe_coe ψ, ← mk_algebraMap,
-          ← IsScalarTower.algebraMap_apply R k (k ⊗[R] A₀)]
-        exact congrArg (mk (ψ : k →+* k) (k ⊗[R] A₀))
-          (Algebra.TensorProduct.includeRight.commutes r) }
+        simpa [IsScalarTower.algebraMap_apply R k (AlgebraTwist (ψ : k →+* k) (k ⊗[R] A₀)),
+          Algebra.TensorProduct.algebraMap_apply] using
+          mk_algebraMap (ψ : k →+* k) (k ⊗[R] A₀) (algebraMap R k r) }
 
 private theorem formEquivInv_tmul (μ : k) (a : A₀) :
     formEquivInv ψ A₀ (μ ⊗ₜ a) = μ • mk (ψ : k →+* k) (k ⊗[R] A₀) (1 ⊗ₜ a) := by
-  simp only [formEquivInv, AlgHom.liftEquiv_tmul, AlgHom.coe_mk, RingHom.comp_apply,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply]
+  simp [formEquivInv]
 
 /-- **Identifying the twist through a form.** For an `R`-algebra endomorphism `ψ` of `k` and an
 `R`-algebra `A₀`, the twist of `k ⊗[R] A₀` along `ψ` is `k ⊗[R] A₀` itself, the tautological map
