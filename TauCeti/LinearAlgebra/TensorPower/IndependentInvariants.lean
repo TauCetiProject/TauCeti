@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.PiTensorProduct.Flat
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
-import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
+public import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
@@ -40,14 +39,6 @@ instance flat_symmetricTensors_one [Module.Flat R M] :
   Module.Flat.of_linearEquiv (symmetricTensorsOneEquiv R M)
 
 end
-
-/-- Symmetric tensors of a projective module are flat, since their inclusion into the tensor
-power splits. -/
-instance flat_symmetricTensors {R M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [Module.Projective R M] (n : ℕ) :
-    Module.Flat R (symmetricTensors R M n) := by
-  obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype (R := R) (M := M) n
-  exact Module.Flat.of_retract _ r hr
 
 variable {R A M N : Type*} [CommRing R] [AddCommGroup A] [Module R A]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]

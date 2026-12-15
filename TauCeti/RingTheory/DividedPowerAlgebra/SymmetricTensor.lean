@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DividedPowerAlgebra.TensorPower
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Sym.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Projective
 import TauCeti.Logic.Function.Basic
 
 /-!
@@ -341,6 +342,14 @@ theorem _root_.TensorPower.exists_leftInverse_symmetricTensors_subtype (d : ℕ)
   rw [← coe_mapSymmetricTensors_apply, ← Submodule.subtype_apply, ← LinearMap.comp_apply r,
     hr, LinearMap.id_apply, ← LinearMap.comp_apply, mapSymmetricTensors_comp, hi,
     mapSymmetricTensors_id, LinearMap.id_apply]
+
+open TensorPower in
+/-- Symmetric tensors of a projective module are projective as a direct summand of the
+tensor power. -/
+instance _root_.TensorPower.projective_symmetricTensors [Module.Projective R M] (d : ℕ) :
+    Module.Projective R (symmetricTensors R M d) := by
+  obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype (R := R) (M := M) d
+  exact Module.Projective.of_split _ r hr
 
 /-- For a projective module, Roby's comparison with symmetric tensors is bijective. -/
 theorem symmetricTensorMap_bijective [Module.Projective R M] (d : ℕ) :
