@@ -14,6 +14,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
+import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
 
 /-!
@@ -309,39 +310,21 @@ theorem forall_jordanRep_eq_self_iff {p : GL (Fin 6) R × Rˣ} :
         fun a ↦ by by_cases ha : i = a <;> by_cases hb : j = a <;> simp [ha, hb]⟩)
     rw [jordanRep_apply_eq_iff] at hx
     rw [← mul_single_sub_single_mul_transpose_apply, hx, Matrix.smul_apply, smul_eq_mul]
-  have hr : IsUnit r := p.2.isUnit
-  have hne : ∀ i k : Fin 6, ∃ j, j ≠ i ∧ j ≠ k := by decide
-  -- `h` is diagonal
-  have hoff (k i : Fin 6) (hki : k ≠ i) : h k i = 0 := by
-    obtain ⟨j, hji, hjk⟩ := hne i k
-    have h₁ : h k i * h j j - h k j * h j i = 0 := by
-      simpa [hjk, hki.symm] using hm i j k j
-    have h₂ : h i i * h j j - h i j * h j i = r := by
-      simpa [hji.symm] using hm i j i j
-    have h₃ : h k i * h i j - h k j * h i i = 0 := by
-      simpa [hjk, hki.symm] using hm i j k i
-    refine hr.mul_left_eq_zero.mp ?_
-    linear_combination h i i * h₁ - h k i * h₂ - h j i * h₃
-  -- its diagonal entries are all equal, with product `r`
-  have hdiag (i j : Fin 6) (hij : i ≠ j) : h i i * h j j = r := by
-    simpa [hoff i j hij, hoff j i hij.symm, single_apply, hij, hij.symm] using hm i j i j
-  have hu : IsUnit (h 0 0) := isUnit_of_mul_isUnit_left ((hdiag 0 1 (by decide)) ▸ hr)
-  have heq (i : Fin 6) : h i i = h 0 0 := by
-    obtain ⟨j, hj0, hji⟩ := hne 0 i
-    have hju : IsUnit (h j j) := isUnit_of_mul_isUnit_right ((hdiag 0 j hj0.symm) ▸ hr)
-    by_cases hi : i = 0
-    · rw [hi]
-    · exact hju.mul_left_inj.mp ((hdiag i j hji.symm).trans (hdiag 0 j hj0.symm).symm)
+  -- these are `r` times the minors of the identity matrix
+  have hminor : ∀ kl ij : Fin 6 × Fin 6,
+      h.pairMinor kl ij = r * (1 : Matrix (Fin 6) (Fin 6) R).pairMinor kl ij := by
+    rintro ⟨k, l⟩ ⟨i, j⟩
+    rw [pairMinor_eq, pairMinor_eq, hm]
+    congr 1
+    simp only [Matrix.sub_apply, single_apply, Matrix.one_apply, ite_zero_mul_ite_zero, mul_one,
+      @eq_comm _ i, @eq_comm _ j]
+  -- hence `h` is a scalar `c` with `c² = r`
+  obtain ⟨c, hc, hh⟩ :=
+    exists_eq_smul_one_of_pairMinor_eq_mul (by norm_num) p.2.isUnit hminor
+  have hu : IsUnit c := (isUnit_pow_iff two_ne_zero).mp (hc ▸ p.2.isUnit)
   refine ⟨hu.unit, Prod.ext (Units.ext ?_) (Units.ext ?_)⟩
-  · ext k l
-    by_cases hkl : k = l
-    · subst hkl
-      simp [h, heq]
-    · simp [h, hoff k l hkl, hkl]
-  · have h₁ := hdiag 0 1 (by decide)
-    rw [heq 1] at h₁
-    simp [r, ← h₁, sq]
-
+  · simp [h, hh, smul_one_eq_diagonal]
+  · simp [hc]
 
 /-- **The kernel of the action on `∧²F⁶ ⊗ ν⁻¹` is the centre** `{(z, z²)}`. Together with
 `TauCeti.PGSp6.jordanRep_JAntidiag_three_eq_iff`, the stabilizer `GSp₆` of the unit acts on the

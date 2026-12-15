@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
 # The kernel of the exterior-square action
@@ -58,46 +59,20 @@ theorem Module.Basis.exteriorPower_map_eq_id_iff (b : Module.Basis ι R M)
     (hι : 3 ≤ ENat.card ι) (f : M →ₗ[R] M) :
     exteriorPower.map 2 f = LinearMap.id ↔ ∃ c : R, c ^ 2 = 1 ∧ f = c • LinearMap.id := by
   classical
-  have hthird (i j : ι) : ∃ k : ι, k ≠ i ∧ k ≠ j :=
-    ENat.exists_ne_ne_of_three_le hι i j
   constructor
   · intro hf
-    -- `b.repr (f (b i)) k` is the `(k, i)` entry of the matrix of `f`, and the `2 × 2` minors
-    -- of this matrix are those of the identity matrix.
-    have hminor (k l i j : ι) :
-        b.repr (f (b i)) k * b.repr (f (b j)) l - b.repr (f (b i)) l * b.repr (f (b j)) k =
-          Finsupp.single i 1 k * Finsupp.single j 1 l -
-            Finsupp.single i 1 l * Finsupp.single j 1 k := by
-      simpa only [Module.Basis.coord_apply, Module.Basis.repr_self] using
-        TauCeti.exteriorPower_pairing_eq_of_map_eq_id hf (b.coord k) (b.coord l) (b i) (b j)
-    -- The minors on the columns `i` and `j`, for a third index `j`, kill the entry `(k, i)`.
-    have hoff (i k : ι) (hik : i ≠ k) : b.repr (f (b i)) k = 0 := by
-      obtain ⟨j, hji, hjk⟩ := hthird i k
-      have e₁ := hminor k i i j
-      have e₂ := hminor k j i j
-      have e₃ := hminor i j i j
-      simp only [Finsupp.single_apply, hik, hji, hjk, hji.symm, ite_true, ite_false]
-        at e₁ e₂ e₃
-      linear_combination (-(b.repr (f (b i)) k)) * e₃ + b.repr (f (b i)) i * e₂ -
-        b.repr (f (b i)) j * e₁
-    -- Hence the product of any two distinct diagonal entries is one.
-    have hdiag (i j : ι) (hij : i ≠ j) : b.repr (f (b i)) i * b.repr (f (b j)) j = 1 := by
-      simpa [hoff j i hij.symm, hij, hij.symm] using hminor i j i j
-    -- A third index then makes all diagonal entries equal.
-    obtain ⟨i₀⟩ := (ENat.card_pos_iff_nonempty ι).mp (lt_of_lt_of_le (by norm_num) hι)
-    set c := b.repr (f (b i₀)) i₀
-    have hsame (i : ι) : b.repr (f (b i)) i = c := by
-      obtain ⟨j, hji, hji₀⟩ := hthird i i₀
-      linear_combination c * hdiag i j hji.symm - b.repr (f (b i)) i * hdiag i₀ j hji₀.symm
-    -- The coordinate identities identify the endomorphism with scalar multiplication.
-    refine ⟨c, ?_, b.ext fun i ↦ b.repr.injective ?_⟩
-    · obtain ⟨j, hji₀, -⟩ := hthird i₀ i₀
-      simpa [pow_two, hsame j] using hdiag i₀ j hji₀.symm
-    ext k
-    by_cases hik : i = k
-    · subst k
-      simpa using hsame i
-    · simp [hoff i k hik, Ne.symm hik]
+    -- the matrix of `f`: its `2 × 2` minors are those of the identity matrix
+    set A : Matrix ι ι R := Matrix.of fun k i ↦ b.repr (f (b i)) k
+    have hA (p q : ι × ι) : A.pairMinor p q = 1 * (1 : Matrix ι ι R).pairMinor p q := by
+      have h := TauCeti.exteriorPower_pairing_eq_of_map_eq_id hf (b.coord p.1) (b.coord p.2)
+        (b q.1) (b q.2)
+      simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply] at h
+      simp only [one_mul, Matrix.pairMinor_eq, A, Matrix.of_apply, Matrix.one_apply,
+        @eq_comm _ p.1, @eq_comm _ p.2]
+      linear_combination h
+    obtain ⟨c, hc, hAc⟩ := Matrix.exists_eq_smul_one_of_pairMinor_eq_mul hι isUnit_one hA
+    refine ⟨c, hc, b.ext fun i ↦ b.repr.injective (Finsupp.ext fun k ↦ ?_)⟩
+    simpa [A, Matrix.one_apply, Finsupp.single_apply, eq_comm] using congrFun (congrFun hAc k) i
   · rintro ⟨c, hc, rfl⟩
     ext v
     simp [AlternatingMap.map_smul_univ, hc]
