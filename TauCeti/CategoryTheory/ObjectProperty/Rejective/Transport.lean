@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.ObjectProperty.Rejective
-import Mathlib.CategoryTheory.Functor.EpiMono
 import TauCeti.CategoryTheory.ObjectProperty.Approximation.FullSubcategory
 import TauCeti.CategoryTheory.ObjectProperty.Equivalence
 
@@ -53,7 +52,8 @@ theorem IsRightRejective.of_equivalence (hP : P.IsRightRejective) (e : C ≌ D)
 /-- Right rejectivity is invariant under equivalences respecting the properties. -/
 @[to_dual isLeftRejective_iff_of_equivalence
   /-- Left rejectivity is invariant under equivalences respecting the properties. -/]
-theorem isRightRejective_iff_of_equivalence (e : C ≌ D)
+theorem isRightRejective_iff_of_equivalence (P : ObjectProperty C) {R : ObjectProperty D}
+    (e : C ≌ D)
     (hPR : ∀ X, P X → R (e.functor.obj X)) (hRP : ∀ Y, R Y → P (e.inverse.obj Y)) :
     P.IsRightRejective ↔ R.IsRightRejective :=
   ⟨fun h ↦ h.of_equivalence e hPR hRP, fun h ↦ h.of_equivalence e.symm hRP hPR⟩
@@ -65,7 +65,7 @@ subcategory. -/
   subcategory. -/]
 theorem isRightRejective_inverseImage_iff (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
     (e : D ≌ C) : (P.inverseImage e.functor).IsRightRejective ↔ P.IsRightRejective :=
-  isRightRejective_iff_of_equivalence e (fun _ hX ↦ hX)
+  (P.inverseImage e.functor).isRightRejective_iff_of_equivalence e (fun _ hX ↦ hX)
     (fun Y ↦ (P.prop_inverseImage_inverse_obj_iff e Y).2)
 
 end Equivalence

@@ -7,10 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.ObjectProperty.Cosemisimple
 public import TauCeti.CategoryTheory.ObjectProperty.Rejective.Transport
-public import Mathlib.CategoryTheory.Functor.EpiMono
 import TauCeti.CategoryTheory.ObjectProperty.Approximation.FullSubcategory
 import TauCeti.CategoryTheory.ObjectProperty.Equivalence
-import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
 # Total rejective chains
@@ -120,11 +118,10 @@ theorem IsCosemisimpleChain.isTotalRightRejectiveChain_iff_of_preservesMonomorph
 
 section Equivalence
 
-variable (e : D ≌ C) [e.functor.Additive]
-
 /-- Pulling back a cosemisimple chain along an additive equivalence gives a cosemisimple
 chain of the same length. -/
-theorem IsCosemisimpleChain.inverseImage (h : IsCosemisimpleChain P) :
+theorem IsCosemisimpleChain.inverseImage (h : IsCosemisimpleChain P)
+    (e : D ≌ C) [e.functor.Additive] :
     IsCosemisimpleChain (fun i ↦ (P i).inverseImage e.functor) := by
   have hret := h.retracts
   have hprod := h.finiteProducts
@@ -146,7 +143,8 @@ theorem IsCosemisimpleChain.inverseImage (h : IsCosemisimpleChain P) :
 
 /-- Cosemisimplicity of a chain of replete subcategories is invariant under additive
 equivalence. -/
-theorem isCosemisimpleChain_inverseImage_iff [∀ i, (P i).IsClosedUnderIsomorphisms] :
+theorem _root_.CategoryTheory.Equivalence.isCosemisimpleChain_inverseImage_iff
+    (e : D ≌ C) [e.functor.Additive] [∀ i, (P i).IsClosedUnderIsomorphisms] :
     IsCosemisimpleChain (fun i ↦ (P i).inverseImage e.functor) ↔ IsCosemisimpleChain P := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.inverseImage e⟩
   have : e.symm.functor.Additive := e.inverse_additive
@@ -159,7 +157,8 @@ right rejective chain of the same length. -/
 @[to_dual
   /-- An additive equivalence pulls a total left rejective chain back to a total
   left rejective chain of the same length. -/]
-theorem IsTotalRightRejectiveChain.inverseImage (h : IsTotalRightRejectiveChain P) :
+theorem IsTotalRightRejectiveChain.inverseImage (h : IsTotalRightRejectiveChain P)
+    (e : D ≌ C) [e.functor.Additive] :
     IsTotalRightRejectiveChain (fun i ↦ (P i).inverseImage e.functor) := by
   have := h.retracts
   refine ⟨h.toIsCosemisimpleChain.inverseImage e, fun i ↦ ?_⟩
@@ -167,13 +166,14 @@ theorem IsTotalRightRejectiveChain.inverseImage (h : IsTotalRightRejectiveChain 
 
 /-- Total right rejectivity of a chain of replete subcategories is invariant under additive
 equivalence. -/
-@[to_dual isTotalLeftRejectiveChain_inverseImage_iff
+@[to_dual _root_.CategoryTheory.Equivalence.isTotalLeftRejectiveChain_inverseImage_iff
   /-- Total left rejectivity of a chain of replete subcategories is invariant under additive
   equivalence. -/]
-theorem isTotalRightRejectiveChain_inverseImage_iff [∀ i, (P i).IsClosedUnderIsomorphisms] :
+theorem _root_.CategoryTheory.Equivalence.isTotalRightRejectiveChain_inverseImage_iff
+    (e : D ≌ C) [e.functor.Additive] [∀ i, (P i).IsClosedUnderIsomorphisms] :
     IsTotalRightRejectiveChain (fun i ↦ (P i).inverseImage e.functor) ↔
       IsTotalRightRejectiveChain P := by
-  refine ⟨fun h ↦ ⟨(isCosemisimpleChain_inverseImage_iff e).1 h.toIsCosemisimpleChain,
+  refine ⟨fun h ↦ ⟨e.isCosemisimpleChain_inverseImage_iff.1 h.toIsCosemisimpleChain,
     fun i ↦ ?_⟩, fun h ↦ h.inverseImage e⟩
   exact ((P i).isRightRejective_inverseImage_iff e).1 (h.rightRejective i)
 
