@@ -50,7 +50,8 @@ among them make up a space `T(v)`, of dimension `275 = 23 · 24 / 2 - 1`.
   the sum with the same `a` and `b`, with `g w` and with the conjugate of `T`
   (`LinearMap.BilinForm.prodEquivSelfAdjointSubmodule` and
   `LinearMap.IsOrthogonal.conj_coe_prodEquivSelfAdjointSubmodule_apply`, which are stated for
-  a general symmetric form and a vector that is not isotropic). So the restriction of `300_x`
+  a general symmetric form on a space whose dimension is not `1` in the base field and a
+  vector that is not isotropic). So the restriction of `300_x`
   to `H` is the sum of two trivial constituents, of `v^⊥` and of `T(v)`, of dimensions `1`, `1`,
   `23` and `275`, as in Lemma 2.1 of Höhn and Seysen.
 

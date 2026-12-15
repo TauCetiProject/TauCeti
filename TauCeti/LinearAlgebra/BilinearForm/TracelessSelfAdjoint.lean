@@ -18,9 +18,15 @@ Let `B` be a bilinear form on a module `M` and let `v` be a vector of `M`. The e
 
 When `B` is symmetric and nondegenerate on a finite-dimensional space, `A ↦ B(A ·, ·)`
 identifies the self-adjoint endomorphisms with the symmetric bilinear forms. Those annihilating
-a vector `v` that is not isotropic are the symmetric forms on the orthogonal complement of `v`,
-and the condition on the trace removes the multiples of the restriction of `B`. So this
-submodule is the traceless part of the symmetric square of the orthogonal complement of `v`.
+a vector `v` that is not isotropic are the self-adjoint endomorphisms of the orthogonal
+complement of `v`, that is, the symmetric forms on this complement, and the condition on the
+trace takes the kernel of the trace on them. So this submodule is the traceless part of the
+symmetric square of the orthogonal complement of `v`. The restriction of `B` corresponds to the
+identity of the complement, of trace `n - 1` for a space of dimension `n`. When `n ≠ 1` in the
+base field, the condition on the trace therefore removes the nonzero multiples of the
+restriction of `B`, and the symmetric square of the complement is the direct sum of this
+submodule and of the line spanned by the restriction of `B`. When `n = 1` in the base field,
+the multiples of the restriction of `B` have trace zero and stay in this submodule.
 
 An equivalence `e` preserving `B` acts on the endomorphisms by conjugation. Conjugation
 preserves self-adjointness and the trace, and it carries the endomorphisms annihilating `v` to
@@ -51,8 +57,9 @@ traceless self-adjoint endomorphism annihilating `v` and also a combination of `
 `B(v, ·) v`.
 
 When `B` is moreover nondegenerate, the self-adjoint endomorphisms have dimension
-`n (n + 1) / 2`, and the decomposition gives the dimension `n (n + 1) / 2 - (n + 1)` of the
-traceless self-adjoint endomorphisms annihilating `v`.
+`n (n + 1) / 2`. Under the same hypotheses `B(v, v) ≠ 0` and `n ≠ 1` in `K`, the decomposition
+then gives the dimension `n (n + 1) / 2 - (n + 1)` of the traceless self-adjoint endomorphisms
+annihilating `v`.
 
 ## Main declarations
 
@@ -63,11 +70,14 @@ traceless self-adjoint endomorphisms annihilating `v`.
 * `LinearMap.IsOrthogonal.conj_mem_tracelessSelfAdjointSubmodule_iff`: conjugation by an
   equivalence `e` preserving the form carries the submodule at `v` to the submodule at `e v`.
 * `LinearMap.BilinForm.prodEquivSelfAdjointSubmodule`: the decomposition of the self-adjoint
-  endomorphisms at a vector `v` with `B(v, v) ≠ 0`.
+  endomorphisms at a vector `v` with `B(v, v) ≠ 0`, for a symmetric form on a space of
+  dimension `n` with `n ≠ 1` in `K`.
 * `LinearMap.IsOrthogonal.conj_coe_prodEquivSelfAdjointSubmodule_apply`: conjugation by an
   equivalence preserving the form and fixing `v` acts on the terms of the decomposition.
-* `LinearMap.BilinForm.finrank_tracelessSelfAdjointSubmodule`: the dimension
-  `n (n + 1) / 2 - (n + 1)` of the traceless self-adjoint endomorphisms annihilating `v`.
+* `LinearMap.BilinForm.finrank_tracelessSelfAdjointSubmodule`: for a nondegenerate symmetric
+  form on a space of dimension `n` with `n ≠ 1` in `K` and a vector `v` with `B(v, v) ≠ 0`, the
+  dimension `n (n + 1) / 2 - (n + 1)` of the traceless self-adjoint endomorphisms annihilating
+  `v`.
 -/
 
 public section
