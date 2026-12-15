@@ -108,14 +108,17 @@ theorem isNormal_iff_mul_le [IsStrictOrderedRing R] {p : R[X]} :
         rcases Nat.eq_zero_or_pos n with rfl | hn
         · exact (h0 _).lt_of_ne (Ne.symm (by simpa using hi))
         · exact (h0 _).lt_of_ne (hint i _ _ (by omega) (by omega) hi hj).symm
-      have h1 := ih (by omega)
-      have h2 := hlog (i + n)
-      rw [show i + n + 2 = i + (n + 1) + 1 by omega, show i + n + 1 = i + (n + 1) by omega] at h2
-      rw [show i + n + 1 = i + (n + 1) by omega] at h1
+      -- `ih` and log-concavity at `i + n` use the indices `i + n + 1` and `i + n + 2`; restate
+      -- them with the goal's indices `i + (n + 1)` and `i + (n + 1) + 1`.
+      have h1 : p.coeff i * p.coeff (i + (n + 1)) ≤ p.coeff (i + 1) * p.coeff (i + n) := by
+        simpa only [add_assoc] using ih (by omega)
+      have h2 : p.coeff (i + n) * p.coeff (i + (n + 1) + 1) ≤ p.coeff (i + (n + 1)) ^ 2 := by
+        simpa only [add_assoc] using hlog (i + n)
       refine le_of_mul_le_mul_left ?_ hn
       nlinarith [h0 i, h0 (i + (n + 1)), h0 (i + 1)]
   · rintro ⟨hp, h0, hle⟩
-    refine ⟨(h0 p.natDegree).lt_of_ne (leadingCoeff_ne_zero.2 hp).symm, h0,
+    refine ⟨(coeff_natDegree (p := p) ▸ h0 p.natDegree).lt_of_ne (leadingCoeff_ne_zero.2 hp).symm,
+      h0,
       fun k => by simpa [sq] using hle k (k + 1) (by omega), fun i j h hij hjh hi hh => ?_⟩
     -- `0 < aᵢ a_h ≤ aᵢ₊₁ a_{h-1}` gives `aᵢ₊₁ ≠ 0`; step from `i` towards `j`.
     have step (i : ℕ) (hih : i + 1 < h) (hi : p.coeff i ≠ 0) : p.coeff (i + 1) ≠ 0 := by
@@ -128,8 +131,9 @@ theorem isNormal_iff_mul_le [IsStrictOrderedRing R] {p : R[X]} :
     induction d generalizing i with
     | zero => simpa using step i (by omega) hi
     | succ d ih =>
+      -- `ih` at `i + 1` concerns the index `i + 1 + d + 1`; reassociate it to `i + (d + 1) + 1`.
       have := ih (i + 1) (step i (by omega) hi) (by omega) (by omega)
-      rwa [show i + 1 + d + 1 = i + (d + 1) + 1 by omega] at this
+      rwa [add_right_comm i 1 d] at this
 
 private theorem isNormal_iff_ne_zero_and_mulLe [IsStrictOrderedRing R] {p : R[X]} :
     IsNormal p ↔ p ≠ 0 ∧ MulLe p := by

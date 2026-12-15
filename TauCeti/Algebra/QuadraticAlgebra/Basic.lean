@@ -57,7 +57,7 @@ theorem omega_pow_of_even {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : E
 
 /-- An element of `QuadraticAlgebra R a b` with zero imaginary part is the image of its real
 part. -/
-theorem algebraMap_re_of_im_eq_zero {R : Type*} [CommRing R] {a b : R}
+theorem algebraMap_re_of_im_eq_zero {R : Type*} [CommSemiring R] {a b : R}
     {z : QuadraticAlgebra R a b} (h : z.im = 0) :
     algebraMap R (QuadraticAlgebra R a b) z.re = z :=
   QuadraticAlgebra.ext (by simp) (by simp [h])

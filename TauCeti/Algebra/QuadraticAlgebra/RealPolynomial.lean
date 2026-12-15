@@ -15,7 +15,8 @@ import TauCeti.Algebra.QuadraticAlgebra.Star
 /-!
 # Polynomials over `R` and their roots in a quadratic algebra
 
-For a polynomial `T` over a commutative ring `R`, viewed over `QuadraticAlgebra R a b`:
+For a polynomial `T` over a commutative ring (or, for the second fact, semiring) `R`, viewed over
+`QuadraticAlgebra R a b`:
 
 * conjugation maps roots of `T` to roots (`QuadraticAlgebra.isRoot_map_star`);
 * a root with zero imaginary part gives the root `Re z` of `T`
@@ -37,6 +38,20 @@ open Polynomial
 
 namespace QuadraticAlgebra
 
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R] {a b : R}
+
+/-- A root in `QuadraticAlgebra R a b` with zero imaginary part of a polynomial over `R` gives
+the root `Re z` of the polynomial. -/
+theorem isRoot_re_of_isRoot_map {T : R[X]} {z : QuadraticAlgebra R a b}
+    (hz : (T.map (algebraMap R (QuadraticAlgebra R a b))).IsRoot z) (h : z.im = 0) :
+    T.IsRoot z.re := by
+  rwa [← algebraMap_re_of_im_eq_zero h, IsRoot, eval_map, eval₂_at_apply,
+    map_eq_zero_iff _ algebraMap_injective] at hz
+
+end CommSemiring
+
 section CommRing
 
 variable {R : Type*} [CommRing R] {a b : R}
@@ -47,14 +62,6 @@ theorem isRoot_map_star {T : R[X]} {z : QuadraticAlgebra R a b}
     (T.map (algebraMap R (QuadraticAlgebra R a b))).IsRoot (star z) := by
   rw [IsRoot, eval_map_algebraMap] at hz ⊢
   rw [← starAlgEquiv_apply, aeval_algHom_apply, hz, map_zero]
-
-/-- A root in `QuadraticAlgebra R a b` with zero imaginary part of a polynomial over `R` gives
-the root `Re z` of the polynomial. -/
-theorem isRoot_re_of_isRoot_map {T : R[X]} {z : QuadraticAlgebra R a b}
-    (hz : (T.map (algebraMap R (QuadraticAlgebra R a b))).IsRoot z) (h : z.im = 0) :
-    T.IsRoot z.re := by
-  rwa [← algebraMap_re_of_im_eq_zero h, IsRoot, eval_map, eval₂_at_apply,
-    map_eq_zero_iff _ algebraMap_injective] at hz
 
 /-- The real polynomial `X² - 2 Re(z) X + |z|²` is `(X - z)(X - star z)` over
 `R[i] = QuadraticAlgebra R (-1) 0`. -/
