@@ -119,7 +119,7 @@ theorem tendsto_smul_sub_intervalProjectionSymbol (ξ : ℝ) :
 /-- On integrable frequency data, an interval projection is half the difference of the
 two translated Hilbert multipliers, multiplied by `i`. The identity is pointwise in space,
 since the endpoint discrepancies in frequency have measure zero. -/
-theorem fourierInv_intervalProjectionSymbol_apply {a b : ℝ} (hab : a ≤ b)
+theorem fourierInv_intervalProjectionSymbol_eq_smul_sub {a b : ℝ} (hab : a ≤ b)
     {g : ℝ → X} (hg : Integrable g) :
     𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) =
       (Complex.I / 2) •
