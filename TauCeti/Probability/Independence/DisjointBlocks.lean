@@ -48,6 +48,8 @@ and the two halves of a family indexed by a sum type.
   σ-algebras of disjoint blocks of an independent family are independent;
 * `ProbabilityTheory.iIndepFun.indepFun_compl_singleton` — the remaining coordinates are
   independent of a selected coordinate;
+* `ProbabilityTheory.iIndepFun.indepFun_finset_of_aemeasurable` — disjoint finite blocks of
+  coordinates are independent when only the coordinates in the blocks are a.e. measurable;
 * `ProbabilityTheory.iIndepFun.indepFun_prefix` — the finite prefix of an independent sequence
   is independent of the next coordinate;
 * `ProbabilityTheory.iIndepFun.indepFun_fun_sumElim` — if `Sum.elim X X'` is independent, the
@@ -206,6 +208,25 @@ theorem iIndepFun.indepFun_compl_singleton {Ω ι : Type*} [MeasurableSpace Ω]
   have hdisj : Disjoint {j | j ≠ i} {i} := by simp [Set.disjoint_singleton_right]
   exact (hind.indepFun_set₀ hdisj hX).comp measurable_id
     (measurable_pi_apply ⟨i, Set.mem_singleton i⟩)
+
+/-- Two disjoint finite blocks of coordinates of an independent family are independent when only
+the coordinates in the two blocks are almost everywhere measurable. Mathlib's
+`ProbabilityTheory.iIndepFun.indepFun_finset₀` assumes this of every coordinate. -/
+theorem iIndepFun.indepFun_finset_of_aemeasurable {Ω ι : Type*} [MeasurableSpace Ω]
+    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {μ : Measure Ω} {X : ∀ i, Ω → β i}
+    (hind : iIndepFun X μ) {S T : Finset ι} (hST : Disjoint S T)
+    (hXS : ∀ i ∈ S, AEMeasurable (X i) μ) (hXT : ∀ i ∈ T, AEMeasurable (X i) μ) :
+    IndepFun (fun ω (i : S) ↦ X i ω) (fun ω (i : T) ↦ X i ω) μ := by
+  classical
+  -- Restrict the family to the indices in `S` or `T`, where every member is a.e. measurable.
+  let p : ι → Prop := fun i ↦ i ∈ S ∨ i ∈ T
+  have h := (hind.precomp (Subtype.val_injective (p := p))).indepFun_finset₀ (S.subtype p)
+    (T.subtype p) (Finset.disjoint_left.2 fun i hS hT ↦
+      Finset.disjoint_left.1 hST (Finset.mem_subtype.1 hS) (Finset.mem_subtype.1 hT))
+    fun i ↦ i.property.elim (hXS i) (hXT i)
+  exact h.comp (φ := fun z (i : S) ↦ z ⟨⟨i, .inl i.property⟩, Finset.mem_subtype.2 i.property⟩)
+    (ψ := fun z (i : T) ↦ z ⟨⟨i, .inr i.property⟩, Finset.mem_subtype.2 i.property⟩)
+    (by fun_prop) (by fun_prop)
 
 /-- The completed prefix of an independent sequence is independent of its next coordinate. -/
 theorem iIndepFun.indepFun_prefix {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
