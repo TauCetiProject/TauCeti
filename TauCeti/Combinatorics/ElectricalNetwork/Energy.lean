@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.Combinatorics.WeightedGraph.SpectralGap
+public import TauCeti.Combinatorics.WeightedGraph.Cut
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
