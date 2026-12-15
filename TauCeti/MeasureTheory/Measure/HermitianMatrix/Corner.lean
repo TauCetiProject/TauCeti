@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Block
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Splitting off the last row and column of a Hermitian matrix

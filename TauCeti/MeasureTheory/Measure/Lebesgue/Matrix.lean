@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.RowCol
+public import TauCeti.Topology.Instances.Matrix
 
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -22,8 +23,8 @@ Matrices over a measure space inherit the product measure on their entries via
 Haar volume from its entries. The volume of the matrices with entries in a set is the volume
 of that set raised to the number of entries. Reindexing rows and columns along equivalences,
 placing the columns of two matrices side by side, and reading a vector as a one-column matrix
-only regroup the entries, so they preserve volume. The last of these is a homeomorphism,
-`Matrix.replicateColHomeomorph`, whose inverse reads the single column and also preserves volume.
+only regroup the entries, so they preserve volume. So does the inverse of the last, reading the
+single column of a matrix as a vector (`Matrix.volume_preserving_replicateColHomeomorph_symm`).
 
 Assembling a matrix from its corner, first row and column, and trailing block preserves product
 volume. The corresponding lower integral splits into four iterated lower integrals.
@@ -175,27 +176,6 @@ theorem volume_preserving_replicateCol (ι : Type*) [Fintype ι] [Unique ι] :
   ext i j
   -- Both sides unfold to `w i`.
   rfl
-
-/-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
-single column of a matrix as a vector. -/
-def replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
-    (m → α) ≃ₜ Matrix m ι α where
-  toFun := replicateCol ι
-  invFun M i := M i default
-  left_inv _ := rfl
-  right_inv M := by
-    ext i j
-    rw [replicateCol_apply, Subsingleton.elim j default]
-  continuous_toFun := continuous_id.matrix_replicateCol
-  continuous_invFun := continuous_pi fun i ↦ continuous_id.matrix_elem i default
-
-/-- `Matrix.replicateColHomeomorph` is `Matrix.replicateCol`. -/
-@[simp] theorem coe_replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
-    ⇑(replicateColHomeomorph m ι α) = replicateCol ι := (rfl)
-
-/-- The inverse of `Matrix.replicateColHomeomorph` reads the single column of a matrix. -/
-@[simp] theorem replicateColHomeomorph_symm_apply {m ι α : Type*} [Unique ι] [TopologicalSpace α]
-    (M : Matrix m ι α) : (replicateColHomeomorph m ι α).symm M = fun i ↦ M i default := (rfl)
 
 /-- Reading the single column of a matrix as a vector preserves product volume. -/
 theorem volume_preserving_replicateColHomeomorph_symm (ι : Type*) [Fintype ι] [Unique ι]
