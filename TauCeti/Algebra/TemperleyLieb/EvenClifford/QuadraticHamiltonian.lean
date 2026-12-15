@@ -51,7 +51,7 @@ reduces the spectral theory of `H_A` to the linear algebra of `A`.
 Commutators are written out as `x * y - y * x`: the Clifford algebra carries no global Lie ring
 structure. For skew-symmetric `A`, `H_A` is `i` times the Clifford bivector of the exterior
 bivector `CliffordAlgebra.bivectorEquivSo` assigns to `A`, so the commutator with a generator is
-`CliffordAlgebra.ι_bivectorEquivSo_mulVec_of_polar`. Since `[H_A, -]` is a derivation, this
+`CliffordAlgebra.ι_bivectorEquivSo_mulVec`. Since `[H_A, -]` is a derivation, this
 determines the commutator with the complex quadratic element `∑ l k, M l k • c_l c_k` of any
 complex matrix `M`; `H_B` is `i / 4` times the one of the complexification of `B`, which gives
 `[H_A, H_B]` for every real `B`, not only the skew-symmetric `B` covered by the Lie equivalence
@@ -275,29 +275,6 @@ theorem cliffordAdjoint_quadraticHamiltonian_of_transpose_eq_neg {m : ℕ}
 
 /-! ### The bivector form -/
 
-/-- The inverse of `CliffordAlgebra.bivectorEquivSo` on a skew-symmetric matrix `X` is
-`∑ l k, (X l k / 4) • (e_l ∧ e_k)`. -/
-private theorem bivectorEquivSo_symm_eq_sum {m : ℕ} (X : LieAlgebra.Orthogonal.so (Fin m) ℂ) :
-    let Q := QuadraticMap.weightedSumSquares ℂ (1 : Fin m → ℂ)
-    letI := CliffordAlgebra.bivectorLieRing Q
-    letI := CliffordAlgebra.bivectorLieAlgebra Q
-    (CliffordAlgebra.bivectorEquivSo m ℂ).symm X =
-      ∑ l, ∑ k, ((X : Matrix (Fin m) (Fin m) ℂ) l k / 4) •
-        exteriorPower.ιMulti ℂ 2 ![(Pi.single l 1 : Fin m → ℂ), Pi.single k 1] := by
-  intro Q
-  let _ := CliffordAlgebra.bivectorLieRing Q
-  let _ := CliffordAlgebra.bivectorLieAlgebra Q
-  have hX : (X : Matrix (Fin m) (Fin m) ℂ)ᵀ = -X :=
-    (LieAlgebra.Orthogonal.mem_so _ _ _).1 X.property
-  rw [LieEquiv.symm_apply_eq]
-  ext i j
-  have hji : (X : Matrix (Fin m) (Fin m) ℂ) j i = -(X : Matrix (Fin m) (Fin m) ℂ) i j := by
-    simpa using congrFun (congrFun hX i) j
-  simp only [map_sum, map_smul, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
-    Matrix.sum_apply, Matrix.smul_apply]
-  simp [Pi.single_apply, mul_sub, Finset.sum_sub_distrib, hji]
-  ring
-
 /-- **The quadratic Hamiltonian as a Clifford bivector**: if the skew-symmetric complex matrix
 `X` is the complexification of `A`, then `H_A` is `i` times the Clifford bivector of the exterior
 bivector that `CliffordAlgebra.bivectorEquivSo` assigns to `X`. -/
@@ -315,17 +292,18 @@ theorem quadraticHamiltonian_eq_bivectorExterior {m : ℕ} {A : Matrix (Fin m) (
   have hskew (l k : Fin m) : (A k l : ℂ) = -A l k := by
     have hXT := (LieAlgebra.Orthogonal.mem_so _ _ _).1 X.property
     simpa [hX] using congrFun (congrFun hXT l) k
-  rw [bivectorEquivSo_symm_eq_sum, hX, quadraticHamiltonian_def]
+  rw [CliffordAlgebra.bivectorEquivSo_symm_eq_sum, hX, quadraticHamiltonian_def]
   simp only [map_sum, map_smul, CliffordAlgebra.bivectorExterior_apply_ιMulti,
     CliffordAlgebra.bivector_def, ← majorana_def, Matrix.map_apply, smul_sub,
     Finset.sum_sub_distrib]
-  have hswap : ∑ l, ∑ k, ((A l k : ℂ) / 4) • ⅟(2 : ℂ) • (majorana m k * majorana m l) =
-      -∑ l, ∑ k, ((A l k : ℂ) / 4) • ⅟(2 : ℂ) • (majorana m l * majorana m k) := by
+  have hswap :
+      ∑ l, ∑ k, (⅟(2 : ℂ) * ⅟(2 : ℂ) * A l k) • ⅟(2 : ℂ) • (majorana m k * majorana m l) =
+        -∑ l, ∑ k, (⅟(2 : ℂ) * ⅟(2 : ℂ) * A l k) • ⅟(2 : ℂ) • (majorana m l * majorana m k) := by
     rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hskew, neg_div, neg_smul]
+    rw [hskew, mul_neg, neg_smul]
   rw [hswap, smul_neg, sub_neg_eq_add, ← two_smul ℂ]
   simp only [Finset.smul_sum, smul_smul, invOf_eq_inv]
   refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
@@ -345,19 +323,15 @@ private theorem quadraticHamiltonian_lie_ι {m : ℕ} {A : Matrix (Fin m) (Fin m
   let X : LieAlgebra.Orthogonal.so (Fin m) ℂ :=
     ⟨A.map (↑), (LieAlgebra.Orthogonal.mem_so _ _ _).2 (by
       rw [← Matrix.transpose_map, hA, Matrix.map_neg _ Complex.ofReal_neg])⟩
-  have hpolar (a b : Fin m → ℂ) :
-      QuadraticMap.polar (cliffordForm m) a b = 2 * ∑ i, a i * b i := by
-    rw [QuadraticMap.polar, cliffordForm_apply, cliffordForm_apply, cliffordForm_apply,
-      Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [Pi.add_apply]
-    ring
-  have h := CliffordAlgebra.ι_bivectorEquivSo_mulVec_of_polar m ℂ (cliffordForm m) hpolar
+  have h := CliffordAlgebra.ι_bivectorEquivSo_mulVec m ℂ
     ((CliffordAlgebra.bivectorEquivSo m ℂ).symm X) y
+  dsimp only at h
   rw [LieEquiv.apply_symm_apply,
     CliffordAlgebra.coe_bivectorExteriorEquivQuadraticLieSubalgebra_apply, Ring.lie_def] at h
-  rw [quadraticHamiltonian_eq_bivectorExterior X rfl, smul_mul_assoc, mul_smul_comm, ← smul_sub,
-    h]
+  rw [quadraticHamiltonian_eq_bivectorExterior X rfl, smul_mul_assoc, mul_smul_comm, ← smul_sub]
+  generalize (CliffordAlgebra.bivectorEquivSo m ℂ).symm X = b at h ⊢
+  rw [← cliffordForm_eq_weightedSumSquares] at h
+  rw [h]
 
 /-- For skew-symmetric `A`, the commutator of `H_A` with a generator `c_l` is `i c(A e_l)`. -/
 private theorem quadraticHamiltonian_lie_majorana {m : ℕ} {A : Matrix (Fin m) (Fin m) ℝ}

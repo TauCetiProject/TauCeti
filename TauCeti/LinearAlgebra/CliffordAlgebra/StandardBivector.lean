@@ -30,6 +30,8 @@ commutator action of Clifford bivectors, rather than by expanding a matrix commu
 * `CliffordAlgebra.bivectorEquivSo`: the standard exterior-bivector Lie equivalence.
 * `CliffordAlgebra.bivectorEquivSo_apply_ιMulti`: its value on a decomposable bivector.
 * `CliffordAlgebra.bivectorEquivSo_symm_repr_apply`: the coefficients of its inverse.
+* `CliffordAlgebra.bivectorEquivSo_symm_eq_sum`: its inverse as a sum over the standard
+  bivectors `e_l ∧ e_k`.
 * `CliffordAlgebra.ι_bivectorEquivSo_mulVec_of_polar`: its Clifford action for any form with
   the standard polar pairing.
 * `CliffordAlgebra.ι_bivectorEquivSo_mulVec`: its Clifford action for the standard form.
@@ -508,6 +510,30 @@ theorem bivectorEquivSo_symm_repr_apply (A : LieAlgebra.Orthogonal.so (Fin n) R)
       ((exteriorBasis n R).equivFun.symm (soCoordinates n R A)) s = _
   rw [LinearEquiv.apply_symm_apply]
   rfl
+
+/-- The inverse of `bivectorEquivSo` on a skew matrix `A` is the double sum
+`∑ l k, (⅟ 2 * ⅟ 2 * A l k) • (e_l ∧ e_k)` over the standard basis vectors. -/
+theorem bivectorEquivSo_symm_eq_sum (A : LieAlgebra.Orthogonal.so (Fin n) R) :
+    let Q := QuadraticMap.weightedSumSquares R (1 : Fin n → R)
+    letI := bivectorLieRing Q
+    letI := bivectorLieAlgebra Q
+    (bivectorEquivSo n R).symm A =
+      ∑ l, ∑ k, (⅟ (2 : R) * ⅟ (2 : R) * (A : Matrix (Fin n) (Fin n) R) l k) •
+        exteriorPower.ιMulti R 2 ![(Pi.single l 1 : Fin n → R), Pi.single k 1] := by
+  let Q := QuadraticMap.weightedSumSquares R (1 : Fin n → R)
+  let _ := bivectorLieRing Q
+  let _ := bivectorLieAlgebra Q
+  have hA : (A : Matrix (Fin n) (Fin n) R)ᵀ = -A :=
+    (LieAlgebra.Orthogonal.mem_so _ _ _).1 A.property
+  rw [LieEquiv.symm_apply_eq]
+  ext i j
+  have hji : (A : Matrix (Fin n) (Fin n) R) j i = -(A : Matrix (Fin n) (Fin n) R) i j := by
+    simpa using congrFun (congrFun hA i) j
+  simp only [map_sum, map_smul, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
+    Matrix.sum_apply, Matrix.smul_apply]
+  simp [Pi.single_apply, mul_sub, Finset.sum_sub_distrib, hji]
+  linear_combination
+    (-(1 + ⅟ (2 : R) * 2) * (A : Matrix (Fin n) (Fin n) R) i j) * invOf_mul_self (2 : R)
 
 /-- The standard exterior bivector `u ∧ v` acts on a vector by the polar-form-normalized
 infinitesimal rotation. -/
