@@ -470,12 +470,9 @@ lemma isMaximal_ker_augmentation {K : Type*} [Field K] (b d : K) :
   RingHom.ker_isMaximal_of_surjective _ (augmentation_surjective K ι s t b d)
 
 /-- Over a field, the Case 3 Artin algebra is a local ring. -/
-instance {K : Type*} [Field K] (b d : K) : IsLocalRing (CaseThreeAlgebra K ι s t b d) := by
-  obtain ⟨n, hn⟩ := isNilpotent_ker_augmentation K ι s t b d
-  refine (augmentation K ι s t b d : _ →+* K).isLocalRing_of_surjective_of_isNilpotent_ker
-    (augmentation_surjective K ι s t b d) fun x hx => ⟨n, ?_⟩
-  have hx' : x ∈ RingHom.ker (augmentation K ι s t b d : _ →+* K) := hx
-  simpa [hn] using Ideal.pow_mem_pow hx' n
+instance {K : Type*} [Field K] (b d : K) : IsLocalRing (CaseThreeAlgebra K ι s t b d) :=
+  (augmentation K ι s t b d : _ →+* K).isLocalRing_of_surjective_of_isNilpotent_ker'
+    (augmentation_surjective K ι s t b d) (isNilpotent_ker_augmentation K ι s t b d)
 
 /-- Over a field, the maximal ideal of the Case 3 Artin algebra is the augmentation ideal. -/
 lemma maximalIdeal_eq {K : Type*} [Field K] (b d : K) :

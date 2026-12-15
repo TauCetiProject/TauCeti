@@ -375,7 +375,7 @@ private lemma linearCombination_piCoord (n : ℕ) :
   unfold piCoord
   split_ifs with h
   · rw [Finsupp.linearCombination_single, one_smul]
-    rfl
+    simp only [basisFun]
   · rw [map_zero, pi_pow_eq_zero R ι s t a c (by omega)]
 
 private lemma linearCombination_yCoord {n : ℕ} (hn : n ≠ 0) :
@@ -404,7 +404,7 @@ private lemma linearCombination_epsCoord {J : Finset ι} (hJ : J.Nonempty) :
   unfold epsCoord
   split_ifs with h
   · rw [Finsupp.linearCombination_single, one_smul]
-    rfl
+    simp only [basisFun]
   · obtain rfl : J = Finset.univ := by
       by_contra hne
       exact h ⟨hJ, hne⟩
@@ -485,17 +485,15 @@ private lemma coordOf_basisExp
       Finsupp.single_eq_of_ne]
     rw [powCoord, ite_eq_right (Nat.succ_ne_zero _), zero_add, yCoord,
       dite_eq_left ⟨Nat.succ_ne_zero _, by omega⟩]
-    rfl
+    simp only [Nat.add_sub_cancel]
   · rw [basisExp, coordOf_epsExp R a c hJ.1, epsCoord, dite_eq_left hJ]
 
 private lemma mk_monomial_basisExp
     (k : Fin (s + 1) ⊕ Fin (t - 1) ⊕ {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ}) :
     mk R ι s t a c (monomial (basisExp k) 1) = basisFun R ι s t a c k := by
   rcases k with j | j | J
-  · rw [basisExp, ← X_pow_eq_monomial, map_pow, mk_X_none]
-    rfl
-  · rw [basisExp, ← X_pow_eq_monomial, map_pow, mk_X_some_none]
-    rfl
+  · rw [basisExp, ← X_pow_eq_monomial, map_pow, mk_X_none, basisFun]
+  · rw [basisExp, ← X_pow_eq_monomial, map_pow, mk_X_some_none, basisFun]
   · exact mk_monomial_epsExp R a c J.val
 
 private lemma mk_linearCombination_monomial

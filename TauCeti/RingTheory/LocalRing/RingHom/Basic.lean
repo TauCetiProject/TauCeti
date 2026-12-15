@@ -21,7 +21,8 @@ import TauCeti.RingTheory.Jacobson.Basic
 A surjective ring homomorphism whose kernel consists of nilpotent elements reflects units; the
 rings need not be commutative. Here unit reflection is Mathlib's `IsLocalHom`; neither ring is
 required to be local. If the target is local, so is the source
-(`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker`).
+(`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker`, and
+`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker'` for a nilpotent kernel ideal).
 
 Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
 to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
@@ -70,6 +71,16 @@ theorem isLocalRing_of_surjective_of_isNilpotent_ker {R S : Type*} [Ring R] [Rin
     (hnil : ∀ x, f x = 0 → IsNilpotent x) : IsLocalRing R :=
   have := f.isLocalHom_of_surjective_of_isNilpotent_ker hf hnil
   f.domain_isLocalRing
+
+/-- A ring with a surjective homomorphism onto a local ring whose kernel is a nilpotent ideal is
+local. This is `RingHom.isLocalRing_of_surjective_of_isNilpotent_ker` with a uniform nilpotence
+exponent for the kernel. -/
+theorem isLocalRing_of_surjective_of_isNilpotent_ker' {R S : Type*} [Ring R] [Ring S]
+    [IsLocalRing S] (f : R →+* S) (hf : Function.Surjective f) (hnil : IsNilpotent (ker f)) :
+    IsLocalRing R :=
+  let ⟨n, hn⟩ := hnil
+  f.isLocalRing_of_surjective_of_isNilpotent_ker hf fun x hx =>
+    ⟨n, by simpa [hn] using Ideal.pow_mem_pow (mem_ker.mpr hx) n⟩
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
