@@ -132,6 +132,7 @@ theorem tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_
   refine (((hc.tendsto z).comp tendsto_snd).prodMk_nhds ?_).mono_right (nhds_le_uniformity _)
   set r := ‖z‖ + 1
   set R := r + 1
+  have hr : 0 ≤ r := by positivity
   have hR : 0 < R := by positivity
   have hnear : ∀ᶠ x in cobounded ℂ ×ˢ 𝓝 z, R ≤ ‖x.1‖ ∧ ‖x.2‖ < r :=
     (tendsto_norm_cobounded_atTop.comp tendsto_fst |>.eventually_ge_atTop R).and
@@ -144,7 +145,7 @@ theorem tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_
     ?_ ?_ ?_).congr' ?_
   · refine summable_norm_regularizedHGFun_of_card_le_add_one (hcard (R : ℂ)) fun _ => ?_
     rw [norm_div, norm_real, norm_real, Real.norm_of_nonneg hR.le,
-      Real.norm_of_nonneg (show 0 ≤ r by positivity), div_lt_one hR]
+      Real.norm_of_nonneg hr, div_lt_one hR]
     exact lt_add_one r
   · intro n
     have hprod : Tendsto (fun α : ℂ => ∏ j ∈ range n, (1 + (j : ℂ) / α)) (cobounded ℂ)
