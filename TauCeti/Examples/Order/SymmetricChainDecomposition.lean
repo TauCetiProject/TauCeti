@@ -52,12 +52,6 @@ open scoped ArithmeticFunction.Omega
 
 namespace TauCeti.Examples.SymmetricChainDecomposition
 
-/-- A family of pairwise disjoint finsets is independent. The hypothesis is stated so that
-`decide` checks it. -/
-private theorem supIndep_of_forall {β : Type*} [DecidableEq β] {parts : Finset (Finset β)}
-    (h : ∀ c ∈ parts, ∀ d ∈ parts, c ≠ d → ∀ x ∈ c, x ∉ d) : parts.SupIndep id :=
-  supIndep_iff_pairwiseDisjoint.2 fun c hc d hd hcd ↦ disjoint_left.2 (h c hc d hd hcd)
-
 /-- A partition of the subsets of a finite type into chains whose sizes fill intervals
 `[r, R - r]` is a symmetric chain decomposition of total rank `R`. The hypothesis is decidable. -/
 private theorem isSymmetricChainDecomposition_of_forall {β : Type*} [Fintype β] [DecidableEq β]
@@ -74,7 +68,7 @@ private theorem isSymmetricChainDecomposition_of_forall {β : Type*} [Fintype β
 
 /-- The partition of the subsets of `{0, 1}` into the chains `∅ ⊂ {0} ⊂ {0, 1}` and `{1}`. -/
 def finTwoDecomposition : Finpartition (univ : Finset (Finset (Fin 2))) :=
-  .ofErase {{∅, {0}, univ}, {{1}}} (supIndep_of_forall (by decide)) (by decide)
+  .ofErase {{∅, {0}, univ}, {{1}}} (by decide) (by decide)
 
 -- It is a symmetric chain decomposition of total rank `2`.
 example : finTwoDecomposition.IsSymmetricChainDecomposition 2 :=
@@ -82,7 +76,7 @@ example : finTwoDecomposition.IsSymmetricChainDecomposition 2 :=
 
 /-- The partition of the subsets of `{0, 1}` into the chains `∅ ⊂ {0}` and `{1} ⊂ {0, 1}`. -/
 def finTwoNonsymmetric : Finpartition (univ : Finset (Finset (Fin 2))) :=
-  .ofErase {{∅, {0}}, {{1}, univ}} (supIndep_of_forall (by decide)) (by decide)
+  .ofErase {{∅, {0}}, {{1}, univ}} (by decide) (by decide)
 
 -- Its parts are saturated chains.
 example : ∀ c ∈ finTwoNonsymmetric.parts, ∀ x ∈ c, ∀ y ∈ c, x < y → x ⋖ y := by
@@ -107,9 +101,9 @@ private theorem mem_part_hookDecomposition_fin_three {x y : Fin 3} {a b : Fin (1
   have hP (z : Fin 3) : (Finpartition.indiscrete (univ_nonempty (α := Fin 3)).ne_empty).part z =
       univ :=
     Finpartition.part_eq_of_mem _ (mem_singleton_self _) (mem_univ z)
-  simp only [Finpartition.mem_part_hookDecomposition, Finpartition.hookIndex_apply, hP, hg,
-    true_and]
-  rfl
+  rw [Finpartition.mem_part_hookDecomposition_of_image_grade (R := 2) (r := 0)
+    (by rw [hP, hg]; decide) a (y, b)]
+  simp [hP]
 
 -- The hooks of the chain `0 ⋖ 1 ⋖ 2` times the chain `0 ⋖ 1`: the first runs along the chain at
 -- height `0` and then up the second factor, the second runs along the chain at height `1`.
@@ -135,9 +129,10 @@ private theorem mem_part_deBruijnTengbergenKruyswijk_two {x y : Fin 2 → Fin 3}
       min (y 1 : ℕ) (2 - y 0) = min (x 1 : ℕ) (2 - x 0) := by
   have hg : (grade ℕ : (Fin 1 → Fin 3) → ℕ) = fun x ↦ (x 0 : ℕ) := funext fun x ↦ by
     simp [Pi.grade_eq_sum, Fin.grade_eq_val]
-  simp only [mem_part_deBruijnTengbergenKruyswijk_succ, Finpartition.mem_part_hookDecomposition,
-    Finpartition.hookIndex_apply, part_deBruijnTengbergenKruyswijk_one, hg, true_and]
-  rfl
+  rw [mem_part_deBruijnTengbergenKruyswijk_succ,
+    Finpartition.mem_part_hookDecomposition_of_image_grade (R := 2) (r := 0)
+      (by rw [part_deBruijnTengbergenKruyswijk_one, hg]; decide)]
+  simp [part_deBruijnTengbergenKruyswijk_one, Fin.init]
 
 -- The de Bruijn–Tengbergen–Kruyswijk decomposition of the grid `{0, 1, 2} × {0, 1, 2}`: the hooks
 -- of the chain of the first coordinate times the chain of the second.
@@ -204,7 +199,7 @@ private def hanselParts : Finset (Finset (Finset (Fin 4))) :=
 property. Its parts are `∅ ⊂ {0} ⊂ {0, 1} ⊂ {0, 1, 2} ⊂ {0, 1, 2, 3}`, `{1} ⊂ {1, 2} ⊂ {1, 2, 3}`,
 `{2} ⊂ {2, 3} ⊂ {0, 2, 3}`, `{3} ⊂ {0, 3} ⊂ {0, 1, 3}`, `{0, 2}` and `{1, 3}`. -/
 def hanselCounterexample : Finpartition (univ : Finset (Finset (Fin 4))) :=
-  .ofErase hanselParts (supIndep_of_forall (by decide)) (by decide)
+  .ofErase hanselParts (by decide) (by decide)
 
 /-- `hanselCounterexample` is a symmetric chain decomposition of total rank `4`. -/
 theorem isSymmetricChainDecomposition_hanselCounterexample :
