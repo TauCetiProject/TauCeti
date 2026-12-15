@@ -8,7 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.BackwardError.Residual
 public import TauCeti.Analysis.Matrix.SkeelCondition
 public import Mathlib.LinearAlgebra.Matrix.Block
-import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.Triangular.RowPerturbation
 
 /-!
 # Backward error of triangular solves
@@ -105,33 +105,6 @@ theorem isRoundedBackSubstitution_iff {U : Matrix (Fin n) (Fin n) ℝ} {b x : Fi
         (x ∘ Fin.rev) :=
   Iff.rfl
 
-/-- Row perturbations of a lower triangular system: if row `i` of `T x = b` holds after
-multiplying `tᵢⱼ` by `1 + θᵢⱼ` (`j < i`) and `tᵢᵢ` by `1 + θ₀ᵢ`, all within `g i`, then
-`(T + E) x = b` with `|eᵢⱼ| ≤ g i |tᵢⱼ|`. -/
-private theorem exists_add_mulVec_eq_of_rows {T : Matrix (Fin n) (Fin n) ℝ} {b x : Fin n → ℝ}
-    {g : Fin n → ℝ} (hT : T.IsLowerTriangular)
-    (h : ∀ i : Fin n, ∃ (θ₀ : ℝ) (θ : Fin i → ℝ), |θ₀| ≤ g i ∧ (∀ j, |θ j| ≤ g i) ∧
-      T i i * x i * (1 + θ₀) = b i -
-        ∑ j, T i (Fin.castLE i.isLt.le j) * x (Fin.castLE i.isLt.le j) * (1 + θ j)) :
-    ∃ E : Matrix (Fin n) (Fin n) ℝ, (T + E) *ᵥ x = b ∧ ∀ i j, |E i j| ≤ g i * |T i j| := by
-  choose θ₀ θ hθ₀ hθ heq using h
-  -- the factor on `tᵢⱼ`: `θᵢⱼ` below the diagonal, `θ₀ᵢ` on and above it
-  let φ : Fin n → Fin n → ℝ := fun i j ↦ if hj : (j : ℕ) < i then θ i ⟨j, hj⟩ else θ₀ i
-  refine ⟨Matrix.of fun i j ↦ T i j * φ i j, funext fun i ↦ ?_, fun i j ↦ ?_⟩
-  · set f : Fin n → ℝ := fun j ↦ T i j * x j * (1 + φ i j)
-    have hrow : ((T + Matrix.of fun i j ↦ T i j * φ i j) *ᵥ x) i = ∑ j, f j := by
-      simp only [mulVec, dotProduct, f]
-      exact Finset.sum_congr rfl fun j _ ↦ by rw [Matrix.add_apply, of_apply]; ring
-    rw [hrow, Fin.sum_univ_eq_sum_castLE_add i f (fun j hj ↦ by simp [f, hT hj])]
-    simp only [f, φ, Fin.val_castLE, Fin.is_lt, lt_irrefl, dite_true, dite_false]
-    rw [heq i]
-    ring
-  · rw [of_apply, abs_mul, mul_comm (g i)]
-    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-    simp only [φ]
-    split_ifs
-    exacts [hθ _ _, hθ₀ _]
-
 /-- **Backward error of forward substitution.** For `T` lower triangular with nonzero diagonal
 and `n u < 1`, a computed solution `x` of `T x = b` satisfies `(T + E) x = b` with
 `|eᵢⱼ| ≤ γ_(i+1) |tᵢⱼ|`, hence `|eᵢⱼ| ≤ γₙ |tᵢⱼ|`. -/
@@ -143,8 +116,8 @@ theorem IsRoundedForwardSubstitution.exists_backwardError {T : Matrix (Fin n) (F
       ∀ i j, |E i j| ≤ roundingGamma u n * |T i j| := by
   have hk : ∀ i : Fin n, (((i : ℕ) + 1 : ℕ) : ℝ) * u < 1 := fun i ↦
     natCast_mul_lt_one_of_le i.isLt hn
-  obtain ⟨E, hE, hbound⟩ := exists_add_mulVec_eq_of_rows (g := fun i ↦ roundingGamma u (i + 1))
-    hT fun i ↦ (h i).exists_eq (hdiag i) (hk i)
+  obtain ⟨E, hE, hbound⟩ := hT.exists_add_mulVec_eq_of_rows
+    (g := fun i ↦ roundingGamma u (i + 1)) fun i ↦ (h i).exists_eq (hdiag i) (hk i)
   refine ⟨E, hE, hbound, fun i j ↦ (hbound i j).trans ?_⟩
   -- `0 ≤ u`, because the rounded division of row `i` has a relative error `|δ| ≤ u`
   obtain ⟨-, -, δ, hδ, -⟩ := isComputedResidualQuotient_iff.1 (h i)
@@ -159,7 +132,7 @@ theorem IsRoundedUnitForwardSubstitution.exists_backwardError {T : Matrix (Fin n
     (hT : T.IsLowerTriangular) (hdiag : ∀ i, T i i = 1) (hn : (n : ℝ) * u < 1) :
     ∃ E : Matrix (Fin n) (Fin n) ℝ, (T + E) *ᵥ x = b ∧
       ∀ i j, |E i j| ≤ roundingGamma u i * |T i j| := by
-  refine exists_add_mulVec_eq_of_rows hT fun i ↦ ?_
+  refine hT.exists_add_mulVec_eq_of_rows fun i ↦ ?_
   obtain ⟨θ₀, θ, hθ₀, hθ, heq⟩ := (h i).exists_eq (natCast_mul_lt_one_of_le i.isLt.le hn)
   exact ⟨θ₀, θ, hθ₀, hθ, by rw [hdiag, one_mul, heq]⟩
 

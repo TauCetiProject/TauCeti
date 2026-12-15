@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Order.Monotone.Monovary
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Order estimates for sums and products of finite sequences
@@ -60,6 +63,9 @@ monovariance of the sums of two functions over samples of one size passes to all
   `cᵢ ≤ B` whenever `i + k ≤ n`.
 * `Fin.monovary_sum_of_le`: if the sums of `f` and `g` over samples of size `m` vary together,
   so do their sums over samples of every size `n ≤ m`.
+* `Fin.exists_abs_le_and_sum_mul_one_add_eq`: for a family vanishing beyond `i`, bounded relative
+  perturbations of the terms before `i` and of the term at `i` are one bounded family of
+  perturbations of the whole sum.
 -/
 
 public section
@@ -280,5 +286,29 @@ theorem exists_mul_rev_lt_of_prod_sq_lt {R : Type*} [CommMonoidWithZero R] [Line
     _ ≤ (a 0 * a (Fin.last (n + 1))) ^ 2 * (∏ i : Fin (n + 1), a i.castSucc) ^ 2 :=
       mul_le_mul (pow_le_pow_left₀ hδ hends _) hp (pow_nonneg hδ _) (pow_nonneg (hδ.trans hends) _)
     _ = (a 0 * ∏ i, a i) ^ 2 := by rw [Fin.prod_univ_castSucc a, ← mul_pow]; congr 1; ac_rfl
+
+/-- **Merging perturbations of a partial sum and its last term.** Let `f` vanish beyond `i`. If the
+terms of `f` before `i` carry relative perturbations `θ` and the term at `i` carries `φ`, all of
+absolute value at most `g`, then the perturbed sum up to `i` is the sum over all indices with a
+single family `δ` of perturbations of absolute value at most `g`: `δ` extends `θ` by `φ`. -/
+theorem exists_abs_le_and_sum_mul_one_add_eq {R : Type*} [NonAssocRing R] [LinearOrder R] {n : ℕ}
+    (i : Fin n) {f : Fin n → R} (hf : ∀ j, i < j → f j = 0) {θ : Fin i → R} {φ g : R}
+    (hθ : ∀ p, |θ p| ≤ g) (hφ : |φ| ≤ g) :
+    ∃ δ : Fin n → R, (∀ j, |δ j| ≤ g) ∧ ∑ j, f j * (1 + δ j) =
+      ∑ p : Fin i, f (castLE i.isLt.le p) * (1 + θ p) + f i * (1 + φ) := by
+  have hprefix (p : Fin i) :
+      Function.extend (castLE i.isLt.le) θ (fun _ ↦ φ) (castLE i.isLt.le p) = θ p :=
+    (castLE_injective i.isLt.le).extend_apply _ _ p
+  have hlast (j : Fin n) (hj : i ≤ j) :
+      Function.extend (castLE i.isLt.le) θ (fun _ ↦ φ) j = φ := by
+    refine Function.extend_apply' _ _ _ ?_
+    rintro ⟨p, rfl⟩
+    exact absurd p.isLt (not_lt.2 hj)
+  refine ⟨Function.extend (castLE i.isLt.le) θ fun _ ↦ φ, fun j ↦ ?_, ?_⟩
+  · rcases lt_or_ge j i with hj | hj
+    · exact (hprefix ⟨j, hj⟩).symm ▸ hθ _
+    · exact (hlast j hj).symm ▸ hφ
+  · rw [sum_univ_eq_sum_castLE_add i _ fun j hj ↦ by rw [hf j hj, zero_mul]]
+    simp only [hprefix, hlast i le_rfl]
 
 end Fin

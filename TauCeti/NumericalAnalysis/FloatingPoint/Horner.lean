@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Error
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
 
 /-!

@@ -69,6 +69,9 @@ not necessarily associative ring with monotone addition satisfying `c * f k ≤ 
 `TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum family `L`,
 nonnegative on `p` and nonpositive on `¬p`, when `u` jumps by at least `δ` from `p` to `¬p`.
 
+`TauCeti.abs_sum_sub_sum_one_add_mul_le` bounds the effect of relative perturbations `|θ i| ≤ g`
+of the terms of a sum: `|∑ f i - ∑ (1 + θ i) * f i| ≤ g * ∑ |f i|` in a linearly ordered ring.
+
 `TauCeti.sq_sum_div_eq_sum_sq_div_iff` is the equality case of Bergström's inequality (also called
 Sedrakyan's or Titu's lemma) `Finset.sq_sum_div_le_sum_sq_div`: in a linearly ordered semifield
 with `ExistsAddOfLE`, if `b > 0` on `s`, then `(∑ a i) ^ 2 / ∑ b i = ∑ a i ^ 2 / b i` if and only
@@ -327,5 +330,15 @@ theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R
   refine (Finset.sum_le_sum hterm).trans_eq ?_
   simp only [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum,
     zero_mul, zero_sub]
+
+/-- **Forward error from a backward error**: a sum `∑ (1 + θᵢ) fᵢ` with relative perturbations
+`|θᵢ| ≤ g` differs from `∑ fᵢ` by at most `g ∑ |fᵢ|`. -/
+theorem abs_sum_sub_sum_one_add_mul_le {ι R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (s : Finset ι) {f θ : ι → R} {g : R} (hθ : ∀ i ∈ s, |θ i| ≤ g) :
+    |∑ i ∈ s, f i - ∑ i ∈ s, (1 + θ i) * f i| ≤ g * ∑ i ∈ s, |f i| := by
+  rw [← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
+  simp only [add_mul, one_mul, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg, abs_mul]
+  exact mul_le_mul_of_nonneg_right (hθ i hi) (abs_nonneg _)
 
 end TauCeti

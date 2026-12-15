@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.BackwardError.Residual
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.Analysis.Matrix.DiagonalScaling
-public import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+public import TauCeti.NumericalAnalysis.BackwardError.Residual
+import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
 # Backward error of Cholesky factorization
@@ -23,18 +24,18 @@ positive computed residual (`TauCeti.IsRoundedCholesky`).
 For symmetric `A` and `(n + 1) u < 1`, the computed factor is the exact factor of a nearby
 matrix for any summation order. The bound is `|R̂ᵀ R̂ - A| ≤ γ_(n+1) |R̂ᵀ| |R̂|` entrywise
 (`TauCeti.IsRoundedCholesky.abs_residual_le`). For `i < j` the formula for `rᵢⱼ` is the residual
-quotient `rᵢᵢ rᵢⱼ (1 + θ₀) = aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ (1 + θₚ)` with `|θ| ≤ γ_(i+1)`
+quotient `rᵢᵢ rᵢⱼ (1 + η) = aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ (1 + θₚ)` with `|η|, |θₚ| ≤ γ_(i+1)`
 (`TauCeti.IsComputedResidualQuotient.exists_eq`). For `i = j`, the residual
-`s (1 + θ₀) = aⱼⱼ - ∑_{p<j} rₚⱼ² (1 + θₚ)` with `|θ| ≤ γ_j` and `rⱼⱼ = √s (1 + δ)` give
-`aⱼⱼ = rⱼⱼ² (1 + θ₀) (1 + δ)⁻² + ∑_{p<j} rₚⱼ² (1 + θₚ)`, whose factor on `rⱼⱼ²` is within
+`s (1 + η) = aⱼⱼ - ∑_{p<j} rₚⱼ² (1 + θₚ)` with `|η|, |θₚ| ≤ γ_j` and `rⱼⱼ = √s (1 + δ)` give
+`aⱼⱼ = rⱼⱼ² (1 + η) (1 + δ)⁻² + ∑_{p<j} rₚⱼ² (1 + θₚ)`, whose factor on `rⱼⱼ²` is within
 `γ_(j+2) ≤ γ_(n+1)` of `1`. The entries below the diagonal follow by symmetry.
 
 ## Main definitions
 
-* `TauCeti.IsRoundedCholeskyUpTo rnd u A R k`: the columns `j < k` of `R` and the entries above
-  the diagonal of column `k` are computed Cholesky entries.
+* `TauCeti.IsRoundedCholeskyUpTo rnd u A R k`: the entries of `R` on and above the diagonal in the
+  columns `j < k`, and strictly above the diagonal in column `k`, are computed Cholesky entries.
 * `TauCeti.IsRoundedCholesky rnd u A R`: `R` is a computed Cholesky factor of `A`.
-* `Matrix.unitDiagonalScaling A`: for positive diagonal, `D⁻¹ A D⁻¹` with `D = diag(A)^{1/2}`.
+* `Matrix.unitDiagonalScaling A`: for nonnegative diagonal, `D⁻¹ A D⁻¹` with `D = diag(A)^{1/2}`.
 
 ## Main results
 
@@ -63,10 +64,11 @@ open Matrix
 
 variable {n : ℕ}
 
-/-- The columns `j < k` of `R`, and the entries above the diagonal of column `k`, are computed by
-the Cholesky formulas with inner sums in any order: `rᵢⱼ` (`i < j`) is a computed residual
-quotient `(aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ) / rᵢᵢ`, and `rⱼⱼ` is a rounded square root of a positive
-computed residual `aⱼⱼ - ∑_{p<j} rₚⱼ²`. -/
+/-- The entries of `R` on and above the diagonal in the columns `j < k`, and strictly above the
+diagonal in column `k`, are computed by the Cholesky formulas with inner sums in any order: `rᵢⱼ`
+(`i < j`) is a computed residual quotient `(aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ) / rᵢᵢ`, and `rⱼⱼ` is a rounded
+square root of a positive computed residual `aⱼⱼ - ∑_{p<j} rₚⱼ²`. Nothing is required of the
+entries below the diagonal. -/
 def IsRoundedCholeskyUpTo (rnd : ℝ → ℝ) (u : ℝ) {n : ℕ} (A R : Matrix (Fin n) (Fin n) ℝ)
     (k : ℕ) : Prop :=
   (∀ i j : Fin n, i < j → (j : ℕ) ≤ k → IsComputedResidualQuotient rnd u (A i j)
@@ -149,9 +151,10 @@ theorem diag_pos (h : IsRoundedCholeskyUpTo rnd u A R k) (hu : u < 1) {i : Fin n
   exact mul_pos (Real.sqrt_pos.2 hs) (by linarith [(abs_le.1 hδ).1])
 
 /-- The backward error bound holds on and above the diagonal through column `k`, excluding
-the pivot in column `k`, provided `R` is upper triangular and `(n + 1) u < 1`. -/
-theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k) (hT : R.IsUpperTriangular)
-    (hn : ((n + 1 : ℕ) : ℝ) * u < 1) {i j : Fin n} (hij : i ≤ j)
+the pivot in column `k`, provided `(n + 1) u < 1` and column `i` of `R` vanishes below the
+diagonal. -/
+theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k)
+    (hn : ((n + 1 : ℕ) : ℝ) * u < 1) {i j : Fin n} (hT : ∀ p, i < p → R p i = 0) (hij : i ≤ j)
     (hi : (i : ℕ) < k) (hj : (j : ℕ) ≤ k) :
     |(Rᵀ * R) i j - A i j| ≤ roundingGamma u (n + 1) * (Rᵀ.map abs * R.map abs) i j := by
   obtain ⟨hoff, hd⟩ := isRoundedCholeskyUpTo_iff.mp h
@@ -166,7 +169,7 @@ theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k) (hT : R.Is
   · -- Above the diagonal, the residual quotient contributes one rounding.
     obtain ⟨θ₀, θ, hθ₀, hθ, heq⟩ := (hoff i j hlt hj).exists_eq (h.diag_pos hu1 hi).ne' hk
     have hγ := roundingGamma_mono hu hi₁ hn
-    refine hT.abs_transpose_mul_self_sub_le (fun p ↦ (hθ p).trans hγ) (hθ₀.trans hγ) ?_
+    refine abs_transpose_mul_self_sub_le hT (fun p ↦ (hθ p).trans hγ) (hθ₀.trans hγ) ?_
     linarith
   · -- On the diagonal, the square root contributes two factors.
     obtain ⟨δ, hδ, hR⟩ := hasRelativeError_iff.mp herr
@@ -176,7 +179,7 @@ theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k) (hT : R.Is
     have hφ₂ := abs_one_add_mul_inv_one_add_sub_one_le
       (natCast_mul_lt_one_of_le hi₂ hn) hφ₁ hδ
     simp only [add_sub_cancel] at hφ₂
-    refine hT.abs_transpose_mul_self_sub_le
+    refine abs_transpose_mul_self_sub_le hT
       (fun p ↦ (hθ p).trans (roundingGamma_mono hu hi₀ hn))
       (hφ₂.trans (roundingGamma_mono hu hi₂ hn)) ?_
     -- `rᵢᵢ² = s (1 + δ)²`
@@ -200,12 +203,12 @@ theorem IsRoundedCholesky.abs_residual_le (h : IsRoundedCholesky rnd u A R) (hA 
   obtain ⟨hT, hrun⟩ := isRoundedCholesky_iff.mp h
   intro i j
   rcases le_total i j with hij | hji
-  · exact hrun.abs_residual_le_of_le hT hn hij i.isLt j.isLt.le
+  · exact hrun.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hij i.isLt j.isLt.le
   · -- below the diagonal, by symmetry of `A`, `R̂ᵀ R̂` and `|R̂ᵀ| |R̂|`
     have h₁ := (isSymm_transpose_mul_self R).apply i j
     have h₂ := (isSymm_transpose_mul_self (R.map abs)).apply i j
     rw [← Matrix.transpose_map] at h₂
     rw [← h₁, ← h₂, ← hA.apply i j]
-    exact hrun.abs_residual_le_of_le hT hn hji j.isLt i.isLt.le
+    exact hrun.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hji j.isLt i.isLt.le
 
 end TauCeti
