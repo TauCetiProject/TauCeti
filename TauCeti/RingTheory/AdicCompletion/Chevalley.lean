@@ -22,9 +22,7 @@ is precomplete for the `𝔪`-adic topology, for instance a finite module over a
 local ring. *Chevalley's lemma* says that a decreasing sequence of submodules `N₀ ⊇ N₁ ⊇ ⋯` of `M`
 with zero intersection is eventually contained in every `𝔪 ^ q M`. Equivalently, on `M` every
 decreasing sequence of submodules with zero intersection defines a topology at least as fine as the
-`𝔪`-adic one. This is what makes complete Noetherian local rings behave like compact spaces: a
-condition detected on the quotients by such a sequence is detected on each truncation
-`M ⧸ 𝔪 ^ q M`, and conversely.
+`𝔪`-adic one: each truncation `M ⧸ 𝔪 ^ q M` is a quotient of some `M ⧸ Nₙ`.
 
 The lemma is proved here in its general form, for an arbitrary family `(N i)` of submodules: for
 every `q`, a finite intersection of the `N i` lies in `(⨅ i, N i) ⊔ 𝔪 ^ q M`. When the family is

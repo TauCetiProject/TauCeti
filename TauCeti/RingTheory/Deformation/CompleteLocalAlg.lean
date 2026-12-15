@@ -419,8 +419,8 @@ theorem map_mem_maximalIdeal_pow (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) {a : 
 `f : A ⟶ B` of `\hat{C}_Λ`, for `m' ≤ m`. -/
 noncomputable def truncationHom (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) :
     A.truncation m ⟶ B.truncation m' :=
-  ArtinLocalAlg.homMk' (Ideal.Quotient.liftₐ _ ((Ideal.Quotient.mkₐ Λ _).comp f.hom.left.hom)
-      fun _ ha ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (map_mem_maximalIdeal_pow f h ha)) <| by
+  ArtinLocalAlg.homMk' (Ideal.quotientMapₐ _ f.hom.left.hom
+      fun _ ha ↦ Ideal.mem_comap.mpr (map_mem_maximalIdeal_pow f h ha)) <| by
     ext x
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
     exact (B.augmentation_truncation_mk m' _).trans
@@ -431,15 +431,8 @@ noncomputable def truncationHom (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) :
 theorem truncationHom_hom_left_hom_mk (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) (a : A.obj.left) :
     (truncationHom f h).hom.left.hom (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)) a) =
       Ideal.Quotient.mk (maximalIdeal B.obj.left ^ (m' + 1)) (f.hom.left.hom a) :=
-  DFunLike.congr_fun (ArtinLocalAlg.homMk'_hom_left_hom _ _) _
-
-/-- The morphism of truncations induced by the identity is the transition morphism. -/
-@[simp]
-theorem truncationHom_id {m m' : ℕ} (h : m' ≤ m) : truncationHom (𝟙 A) h = A.truncationMap h := by
-  ext x
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [truncationHom_hom_left_hom_mk, truncationMap_hom_left_hom_mk]
-  rfl
+  (DFunLike.congr_fun (ArtinLocalAlg.homMk'_hom_left_hom _ _) _).trans
+    (Ideal.quotient_map_mkₐ _ _ _)
 
 /-- The morphism `truncationHom f h` is the morphism of truncations induced by `f`: it commutes
 with the quotient morphisms. -/
@@ -451,6 +444,12 @@ theorem toTruncation_comp_truncationHom (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m
   simp only [comp_hom_left_hom_apply, toCompleteLocalAlg_map_hom_left_hom,
     toTruncation_hom_left_hom_apply]
   exact truncationHom_hom_left_hom_mk f h a
+
+/-- The morphism of truncations induced by the identity is the transition morphism. -/
+@[simp]
+theorem truncationHom_id {m m' : ℕ} (h : m' ≤ m) : truncationHom (𝟙 A) h = A.truncationMap h := by
+  apply toTruncation_cancel
+  simp
 
 /-- Morphisms of truncations induced by composable morphisms of `\hat{C}_Λ` compose. -/
 @[reassoc (attr := simp)]
