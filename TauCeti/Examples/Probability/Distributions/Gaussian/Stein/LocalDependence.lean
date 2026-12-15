@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Stein.LocalDependence
 public import TauCeti.Probability.Distributions.Rademacher.Basic
-import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -48,6 +48,11 @@ namespace TauCeti.Examples.SteinLocalDependence
 
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
+/-- A Rademacher sign has absolute value one almost surely. -/
+private theorem ae_abs_eq_one {X : Ω → ℝ} (hX : HasLaw X rademacherMeasure P) :
+    ∀ᵐ ω ∂P, |X ω| = 1 := by
+  simpa using hX.ae_norm_eq_one_of_rademacherMeasure
+
 /-- **Independent Rademacher signs.** For `n ≥ 1` independent signs `εᵢ` with the trivial
 neighbourhoods `N i = {i}`, the variable `T = ∑ εᵢ²` is the constant `n`, so the second term
 vanishes and the law of `∑ εᵢ / √n` is within `1 / √n` of the standard normal law in `W₁`. -/
@@ -80,16 +85,14 @@ example [Fintype ι] [Nonempty ι] {ε : ι → Ω → ℝ} (hindep : iIndepFun 
     (fun i => (hε i).memLp_rademacherMeasure 4) (fun i => (hε i).integral_rademacherMeasure) hind hs
     hvar
   refine hbound.trans_eq (congrArg ENNReal.ofReal ?_)
-  have habs (i : ι) : ∀ᵐ ω ∂P, |ε i ω| = 1 := by
-    simpa using (hε i).ae_norm_eq_one_of_rademacherMeasure
   have h1 (i : ι) : ∫ ω, |ε i ω| * (∑ j ∈ ({i} : Finset ι), ε j ω) ^ 2 ∂P = 1 := by
-    refine integral_eq_const ((habs i).mono fun ω hω => ?_)
+    refine integral_eq_const ((ae_abs_eq_one (hε i)).mono fun ω hω => ?_)
     rw [Finset.sum_singleton, ← sq_abs, hω]
     norm_num
   have hT : variance (fun ω => ∑ i, ε i ω * ∑ j ∈ ({i} : Finset ι), ε j ω) P = 0 := by
     rw [variance_congr (μ := P) (Y := fun _ => n)]
     · simp [variance_eq_integral measurable_const.aemeasurable]
-    · filter_upwards [ae_all_iff.2 habs] with ω hω
+    · filter_upwards [ae_all_iff.2 fun i => ae_abs_eq_one (hε i)] with ω hω
       have h1 (i : ι) : ε i ω * ε i ω = 1 := by rw [← sq, ← sq_abs, hω i, one_pow]
       simp [h1, hn_def]
   simp only [h1, hT, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, ← hn_def,
@@ -109,11 +112,8 @@ private theorem ae_forall_sign (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) 
 
 /-- A product of two signs is bounded, so it has every finite moment. -/
 private theorem memLp_mul (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) (a b : ℕ)
-    (p : ℝ≥0∞) : MemLp (fun ω => ε a ω * ε b ω) p P := by
-  have := (hε 0).isProbabilityMeasure
-  exact .of_bound ((hε a).aemeasurable.mul (hε b).aemeasurable).aestronglyMeasurable 1
-    ((ae_forall_sign hε).mono fun ω h => by
-      rcases h a with ha | ha <;> rcases h b with hb | hb <;> simp [ha, hb])
+    (p : ℝ≥0∞) : MemLp (fun ω => ε a ω * ε b ω) p P :=
+  ((hε a).memLp_rademacherMeasure ⊤).mul ((hε b).memLp_rademacherMeasure p)
 
 /-- A combination of products of two distinct signs has mean zero. -/
 private theorem integral_sum_mul_eq_zero {κ : Type*} (hindep : iIndepFun ε P)
@@ -201,7 +201,7 @@ private theorem integral_abs_mul_sq_left (hindep : iIndepFun ε P)
           (ε (![k, k + 1, k] j) ω * ε (![k + 1, k + 2, k + 2] j) ω) := by
     filter_upwards [ae_forall_sign hε] with ω h
     rcases h k with ha | ha <;> rcases h (k + 1) with hb | hb <;>
-      rcases h (k + 2) with hc | hc <;> simp [Fin.sum_univ_three, ha, hb, hc] <;> norm_num
+      rcases h (k + 2) with hc | hc <;> norm_num [Fin.sum_univ_three, ha, hb, hc]
   rw [integral_congr_ae hae]
   exact integral_const_add_sum_mul hindep hε _ _ _ _ _ (by intro j _; fin_cases j <;> simp)
 
@@ -216,7 +216,7 @@ private theorem integral_abs_mul_sq_right (hindep : iIndepFun ε P)
           (ε (![k, k, k + 1] j) ω * ε (![k + 1, k + 2, k + 2] j) ω) := by
     filter_upwards [ae_forall_sign hε] with ω h
     rcases h k with ha | ha <;> rcases h (k + 1) with hb | hb <;>
-      rcases h (k + 2) with hc | hc <;> simp [Fin.sum_univ_three, ha, hb, hc] <;> norm_num
+      rcases h (k + 2) with hc | hc <;> norm_num [Fin.sum_univ_three, ha, hb, hc]
   rw [integral_congr_ae hae]
   exact integral_const_add_sum_mul hindep hε _ _ _ _ _ (by intro j _; fin_cases j <;> simp)
 
@@ -235,7 +235,7 @@ private theorem integral_abs_mul_sq_interior (hindep : iIndepFun ε P)
     filter_upwards [ae_forall_sign hε] with ω h
     rcases h k with ha | ha <;> rcases h (k + 1) with hb | hb <;>
       rcases h (k + 2) with hc | hc <;> rcases h (k + 3) with hd | hd <;>
-      simp [Fin.sum_univ_succ, ha, hb, hc, hd] <;> norm_num
+      norm_num [Fin.sum_univ_succ, ha, hb, hc, hd]
   have hpairs : Integrable (fun ω => 18 + ∑ j : Fin 6, ![(8 : ℝ), 2, 8, 18, 8, 8] j *
       (ε (![k, k, k + 1, k + 1, k, k + 2] j) ω *
         ε (![k + 1, k + 3, k + 3, k + 2, k + 2, k + 3] j) ω)) P :=
@@ -278,11 +278,12 @@ private theorem variance_sum_movingSum (hindep : iIndepFun ε P)
   rw [Finset.sum_range_succ, Finset.sum_range_succ']
   have hmid : ∑ k ∈ Finset.range m, c (k + 1) ^ 2 = ∑ _k ∈ Finset.range m, (4 : ℝ) := by
     refine Finset.sum_congr rfl fun k hk => ?_
-    have : k ≠ m := by simp at hk; omega
-    simp [hc, this]
-    norm_num
+    have : k ≠ m := (Finset.mem_range.1 hk).ne
+    norm_num [hc, this]
   rw [hmid]
-  simp [hc]
+  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, hc, Nat.right_eq_add,
+    Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, add_zero, one_pow, zero_add,
+    Nat.cast_add, Nat.cast_one]
   ring
 
 /-- In the moving sums `Xᵢ = εᵢ + εᵢ₊₁`, each `Xᵢ` is independent of the family of the `Xⱼ`
@@ -413,7 +414,8 @@ private theorem sum_integral_abs_mul_sq_movingSum (hindep : iIndepFun ε P)
       have : k ≠ m := (Finset.mem_range.1 hk).ne
       simp [hg, this]
   rw [hmid]
-  simp [hg]
+  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, hg, ↓reduceIte,
+    Nat.add_eq_zero_iff, one_ne_zero, and_false, Nat.cast_add, Nat.cast_ofNat]
   ring
 
 /-- With `a = (4, 6, …, 6, 4)`, the combination `∑ₖ aₖ εₖ εₖ₊₁ + ∑ₖ 2 εₖ εₖ₊₂` of the moving
@@ -459,7 +461,8 @@ private theorem integral_sq_movingPairs (hindep : iIndepFun ε P)
         (fun h => (h hk).elim)]
       norm_num
   rw [hAA, hAB, hBB]
-  simp
+  simp only [mul_zero, add_zero, Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add,
+    Nat.cast_one, add_right_inj]
   ring
 
 /-- For the moving sums, `Var(∑ᵢ Xᵢ ∑_{|j - i| ≤ 1} Xⱼ) = 4² + 6² (n - 2) + 4² + 2² (n - 1)`,
@@ -494,10 +497,11 @@ private theorem variance_sum_mul_neighbour_movingSum (hindep : iIndepFun ε P)
       ∑ _k ∈ Finset.range m, (36 : ℝ) :=
     Finset.sum_congr rfl fun k hk => by
       have : k ≠ m := (Finset.mem_range.1 hk).ne
-      simp [this]
-      norm_num
+      norm_num [this]
   rw [hmid]
-  simp
+  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.right_eq_add,
+    Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, add_zero, Nat.cast_add,
+    Nat.cast_ofNat]
   ring
 
 /-- **Moving sums of independent signs.** Let `ε₀, ε₁, …` be independent Rademacher signs, and
@@ -528,11 +532,6 @@ theorem wassersteinEDist_map_movingSum_le (hindep : iIndepFun ε P)
   rwa [sum_integral_abs_mul_sq_movingSum hindep hε m,
     variance_sum_mul_neighbour_movingSum hindep hε m, Real.sq_sqrt h4.le] at hb
 
-/-- `0.797884 < √(2/π) < 0.797885`, from `3.141592 < π < 3.141593`. -/
-private theorem sqrt_two_div_pi_mem_Ioo : √(2 / π) ∈ Set.Ioo 0.797884 0.797885 :=
-  ⟨Real.lt_sqrt_of_sq_lt (by rw [lt_div_iff₀ pi_pos]; nlinarith [pi_lt_d6]),
-    (Real.sqrt_lt' (by norm_num)).2 (by rw [div_lt_iff₀ pi_pos]; nlinarith [pi_gt_d6])⟩
-
 /-- The value of the moving-sum bound `(18 n - 16) / σ³ + √(2/π) √(40 n - 44) / σ²`, with
 `σ² = 4 n - 2`, lies between the values computed from bounds `s₁ < σ < s₂` and
 `t₁ < √(40 n - 44) < t₂`. -/
@@ -543,7 +542,8 @@ private theorem movingSum_bound_mem_Ioo {n s₁ s₂ t₁ t₂ : ℝ} (hn : 1 �
         (18 * n - 16) / √(4 * n - 2) ^ 3 + √(2 / π) * √(40 * n - 44) / (4 * n - 2) ∧
       (18 * n - 16) / √(4 * n - 2) ^ 3 + √(2 / π) * √(40 * n - 44) / (4 * n - 2) <
         (18 * n - 16) / ((4 * n - 2) * s₁) + 0.797885 * t₂ / (4 * n - 2) := by
-  obtain ⟨hc, hc'⟩ := sqrt_two_div_pi_mem_Ioo
+  have hc := sqrt_two_div_pi_gt_d6
+  have hc' := sqrt_two_div_pi_lt_d6
   have hd : 0 < 4 * n - 2 := by linarith
   have h3 : √(4 * n - 2) ^ 3 = (4 * n - 2) * √(4 * n - 2) := by
     rw [pow_succ, Real.sq_sqrt hd.le]
@@ -573,9 +573,7 @@ example :
     (Real.lt_sqrt_of_sq_lt (by norm_num)) ((Real.sqrt_lt' (by norm_num)).2 (by norm_num))
     (Real.lt_sqrt_of_sq_lt (by norm_num))
     ((Real.sqrt_lt' (by norm_num)).2 (by norm_num))
-  norm_num at h5 h11
   rw [abs_sub_lt_iff, abs_sub_lt_iff]
-  norm_num
   refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith [h5.1, h5.2, h11.1, h11.2]
 
 end MovingSums
@@ -595,17 +593,18 @@ private theorem ofReal_one_div_four_lt_wassersteinEDist_rademacherMeasure :
   have i4 : Integrable (fun x : ℝ => x ^ 4) (gaussianReal 0 1) :=
     integrable_pow_gaussianReal 0 1 4
   -- a quartic minorant of `|(|x| - 1)|` whose Gaussian mean is explicit
+  have m1 : ∫ x, |x| ∂gaussianReal 0 1 = √(2 / π) := by
+    simpa using integral_abs_gaussianReal 1
+  have m2 : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 := by simpa using integral_sq_gaussianReal 0 1
+  have m3 : ∫ x, |x| ^ 3 ∂gaussianReal 0 1 = 2 * √(2 / π) := by
+    simpa using integral_abs_pow_three_gaussianReal 1
+  have m4 : ∫ x, x ^ 4 ∂gaussianReal 0 1 = 3 := by
+    simpa using integral_sub_pow_four_gaussianReal 0 1
   have hq : ∫ x, (1 - |x| - 3 / 2 * x ^ 2 + 2 * |x| ^ 3 - 1 / 2 * x ^ 4) ∂gaussianReal 0 1 =
       3 * √(2 / π) - 2 := by
-    rw [integral_sub, integral_add, integral_sub, integral_sub, integral_const, integral_const_mul,
-      integral_const_mul, integral_const_mul, integral_abs_gaussianReal,
-      integral_abs_pow_three_gaussianReal, integral_sq_gaussianReal]
-    · have h4 := integral_sub_pow_four_gaussianReal 0 1
-      simp only [sub_zero] at h4
-      rw [h4]
-      simp
-      ring
-    all_goals fun_prop
+    simp (disch := fun_prop) only [integral_sub, integral_add, integral_const_mul, m1, m2, m3, m4,
+      integral_const, probReal_univ, smul_eq_mul, mul_one]
+    ring
   have hle (x : ℝ) : 1 - |x| - 3 / 2 * x ^ 2 + 2 * |x| ^ 3 - 1 / 2 * x ^ 4 ≤ |(|x| - 1)| := by
     -- with `u = | |x| - 1 |`, the difference is `u (u - 1)² (u + 2) / 2 ≥ 0`
     have hs : 1 - |x| - 3 / 2 * x ^ 2 + 2 * |x| ^ 3 - 1 / 2 * x ^ 4 =
@@ -627,17 +626,18 @@ private theorem ofReal_one_div_four_lt_wassersteinEDist_rademacherMeasure :
     (integrable_rademacherMeasure _) hint.neg
   rw [integral_rademacherMeasure, integral_neg] at hd
   norm_num at hd
-  have hc := sqrt_two_div_pi_mem_Ioo.1
+  have hc := sqrt_two_div_pi_gt_d6
   have hgt : 1 / 4 < ∫ x, |(|x| - 1)| ∂gaussianReal 0 1 := by
     linarith [integral_mono (by fun_prop) hint hle]
   exact lt_of_lt_of_le (ENNReal.ofReal_lt_ofReal_iff'.2 ⟨hgt, by linarith⟩) hd
 
 variable {ε : Ω → ℝ}
 
-/-- A Rademacher sign squares to one almost surely. -/
-private theorem ae_sq_eq_one (hε : HasLaw ε rademacherMeasure P) : ∀ᵐ ω ∂P, ε ω ^ 2 = 1 :=
-  hε.ae_norm_eq_one_of_rademacherMeasure.mono fun ω h => by
-    rw [← sq_abs, ← Real.norm_eq_abs, h, one_pow]
+/-- Two copies of a Rademacher sign sum to `2 ε`, of variance `2²`. -/
+private theorem variance_sum_fin_two (hε : HasLaw ε rademacherMeasure P) :
+    variance (fun ω => ∑ _i : Fin 2, ε ω) P = 2 ^ 2 := by
+  have : (fun ω => ∑ _i : Fin 2, ε ω) = fun ω => 2 * ε ω := by ext; simp
+  rw [this, variance_const_mul, hε.variance_rademacherMeasure, mul_one]
 
 /-- **Two equal signs, with neighbourhoods too small for the independence hypothesis.** Take
 `X₁ = X₂ = ε` for a Rademacher sign `ε`, and `N i = {i}`, so that `Xᵢ` is not independent of the
@@ -654,8 +654,8 @@ example (hε : HasLaw ε rademacherMeasure P) :
       ¬ wassersteinEDist 1 (P.map fun ω => (∑ _i : Fin 2, ε ω) / 2) (gaussianReal 0 1) ≤
         ENNReal.ofReal (1 / 4) := by
   have := hε.isProbabilityMeasure
-  have hsq := ae_sq_eq_one hε
-  have habs : ∀ᵐ ω ∂P, |ε ω| = 1 := by simpa using hε.ae_norm_eq_one_of_rademacherMeasure
+  have hsq := hε.ae_sq_eq_one_of_rademacherMeasure
+  have habs := ae_abs_eq_one hε
   have hT : (fun ω => ∑ i : Fin 2, ε ω * ∑ _j ∈ ({i} : Finset (Fin 2)), ε ω) =ᵐ[P] fun _ => 2 :=
     hsq.mono fun ω h => by simp [← sq, h]
   have hlaw : P.map (fun ω => (∑ _i : Fin 2, ε ω) / 2) = rademacherMeasure := by
@@ -666,13 +666,11 @@ example (hε : HasLaw ε rademacherMeasure P) :
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [integral_congr_ae hT, integral_const]
     simp
-  · have : (fun ω => ∑ _i : Fin 2, ε ω) = fun ω => 2 * ε ω := by ext; simp
-    rw [this, variance_const_mul, hε.variance_rademacherMeasure, mul_one]
+  · exact variance_sum_fin_two hε
   · have h1 : ∫ ω, |ε ω| * ε ω ^ 2 ∂P = 1 := integral_eq_const <| (habs.and hsq).mono
       fun ω h => by rw [h.1, h.2, one_mul]
     rw [variance_congr hT]
-    simp [h1, variance_eq_integral measurable_const.aemeasurable]
-    norm_num
+    norm_num [h1, variance_eq_integral measurable_const.aemeasurable]
   · rw [hlaw, not_le]
     exact ofReal_one_div_four_lt_wassersteinEDist_rademacherMeasure
 
@@ -683,8 +681,8 @@ example (hε : HasLaw ε rademacherMeasure P) :
     wassersteinEDist 1 (P.map fun ω => (∑ _i : Fin 2, ε ω) / 2) (gaussianReal 0 1) ≤
       ENNReal.ofReal 1 := by
   have := hε.isProbabilityMeasure
-  have hsq := ae_sq_eq_one hε
-  have habs : ∀ᵐ ω ∂P, |ε ω| = 1 := by simpa using hε.ae_norm_eq_one_of_rademacherMeasure
+  have hsq := hε.ae_sq_eq_one_of_rademacherMeasure
+  have habs := ae_abs_eq_one hε
   -- there is no index outside the full neighbourhood, so the outside family is constant
   have hind : IndepFun ε (fun ω (_ : {j // j ∉ (Finset.univ : Finset (Fin 2))}) => ε ω) P := by
     have : (fun ω (_ : {j // j ∉ (Finset.univ : Finset (Fin 2))}) => ε ω) =
@@ -693,20 +691,18 @@ example (hε : HasLaw ε rademacherMeasure P) :
       exact (j.property (Finset.mem_univ _)).elim
     rw [this]
     exact indepFun_const_right _ _
-  have hvar : variance (fun ω => ∑ _i : Fin 2, ε ω) P = 2 ^ 2 := by
-    have : (fun ω => ∑ _i : Fin 2, ε ω) = fun ω => 2 * ε ω := by ext; simp
-    rw [this, variance_const_mul, hε.variance_rademacherMeasure, mul_one]
   have hb := wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods (X := fun _ => ε)
     (N := fun _ => Finset.univ) (fun _ => hε.memLp_rademacherMeasure 4)
-    (fun _ => hε.integral_rademacherMeasure) (fun _ => hind) two_pos hvar
+    (fun _ => hε.integral_rademacherMeasure) (fun _ => hind) two_pos (variance_sum_fin_two hε)
   refine hb.trans_eq (congrArg ENNReal.ofReal ?_)
   have hT : (fun ω => ∑ _i : Fin 2, ε ω * ∑ _j : Fin 2, ε ω) =ᵐ[P] fun _ => 4 :=
-    hsq.mono fun ω h => by simp; linear_combination 4 * h
+    hsq.mono fun ω h => by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat]
+      linear_combination 4 * h
   have h8 : ∫ ω, |ε ω| * (2 * ε ω) ^ 2 ∂P = 4 := integral_eq_const <|
-    (habs.and hsq).mono fun ω h => by simp [mul_pow, h.1, h.2]; norm_num
+    (habs.and hsq).mono fun ω h => by norm_num [mul_pow, h.1, h.2]
   rw [variance_congr hT]
-  simp [h8, variance_eq_integral measurable_const.aemeasurable]
-  norm_num
+  norm_num [h8, variance_eq_integral measurable_const.aemeasurable]
 
 end EqualSigns
 
