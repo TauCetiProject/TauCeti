@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Mat
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -167,27 +168,27 @@ theorem eq_single_iff {g : M ⟶ N} {i : M.ι} {j : N.ι} {f : M.X i ⟶ N.X j} 
 /-- The matrix unit with zero entry is zero. -/
 @[simp]
 theorem single_zero (i : M.ι) (j : N.ι) : single i j (0 : M.X i ⟶ N.X j) = 0 := by
-  ext i' j'
-  simp [single]
+  -- The additive structure on `M ⟶ N` is the pointwise one of `DMatrix`, so after the `Pi.single`
+  -- lemmas the two sides agree by `rfl`.
+  simp only [single, Pi.single_zero]; rfl
 
 /-- Matrix units are additive in their entry. -/
 @[simp]
 theorem single_add (i : M.ι) (j : N.ι) (f g : M.X i ⟶ N.X j) :
-    single i j (f + g) = single i j f + single i j g :=
-  (eq_single_iff.2 ⟨by simp, fun i' hi j' => by simp [single_apply_of_row_ne hi],
-    fun i' j' hj => by simp [single_apply_of_col_ne _ hj]⟩).symm
+    single i j (f + g) = single i j f + single i j g := by
+  simp only [single, Pi.single_add]; rfl
 
 /-- Matrix units commute with negation of their entry. -/
 @[simp]
 theorem single_neg (i : M.ι) (j : N.ι) (f : M.X i ⟶ N.X j) :
-    single i j (-f) = -single i j f :=
-  eq_neg_of_add_eq_zero_left (by rw [← single_add, neg_add_cancel, single_zero])
+    single i j (-f) = -single i j f := by
+  simp only [single, Pi.single_neg]; rfl
 
 /-- Matrix units commute with subtraction of their entries. -/
 @[simp]
 theorem single_sub (i : M.ι) (j : N.ι) (f g : M.X i ⟶ N.X j) :
     single i j (f - g) = single i j f - single i j g := by
-  rw [sub_eq_add_neg, single_add, single_neg, ← sub_eq_add_neg]
+  simp only [single, Pi.single_sub]; rfl
 
 /-- Matrix units compose like the entries they carry. -/
 @[simp]
@@ -211,14 +212,8 @@ theorem single_comp_single_of_ne (i : M.ι) {j j' : N.ι} (h : j ≠ j') (k : P.
   · rw [single_apply_of_col_ne _ hj, Limits.zero_comp]
 
 /-- A matrix is the sum of the matrix units carrying its entries. -/
-theorem sum_single (f : M ⟶ N) : ∑ i, ∑ j, single i j (f i j) = f := by
-  ext i' j'
-  simp only [sum_apply]
-  refine (Finset.sum_eq_single i' (fun k _ hk => Finset.sum_eq_zero fun l _ =>
-    single_apply_of_row_ne (Ne.symm hk) _ _ _) (by simp)).trans ?_
-  refine (Finset.sum_eq_single j' (fun l _ hl => single_apply_of_col_ne _ (Ne.symm hl) _)
-    (by simp)).trans ?_
-  simp
+theorem sum_single (f : M ⟶ N) : ∑ i, ∑ j, single i j (f i j) = f :=
+  Finset.univ_sum_single_single (M := fun i j => M.X i ⟶ N.X j) f
 
 /-- Cutting a matrix down by the diagonal matrix units with identity entries at `i` and `j`
 leaves its `(i, j)` entry as a matrix unit: the `(i, j)` corner of `M ⟶ N` is the Hom space
