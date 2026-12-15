@@ -504,8 +504,8 @@ theorem mem_iff_eq_of_injective_quotient {G ι : Type*} [Group G] {K L : Subgrou
     (hy : Function.Injective (QuotientGroup.mk (s := K.subgroupOf L) ∘ y))
     {i₀ : ι} (hi₀ : QuotientGroup.mk (s := K.subgroupOf L) (y i₀) = QuotientGroup.mk 1) (i : ι) :
     (y i : G) ∈ K ↔ i = i₀ := by
-  have h1 : (y i : G) ∈ K ↔ QuotientGroup.mk (s := K.subgroupOf L) (y i) = QuotientGroup.mk 1 := by
-    rw [QuotientGroup.eq, mul_one, inv_mem_iff, Subgroup.mem_subgroupOf]
+  have h1 : (y i : G) ∈ K ↔ QuotientGroup.mk (s := K.subgroupOf L) (y i) = QuotientGroup.mk 1 :=
+    (QuotientGroup.mk_eq_one_iff (s := K.subgroupOf L) (a := y i)).symm
   rw [h1, ← hi₀]
   exact hy.eq_iff
 

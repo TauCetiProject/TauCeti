@@ -104,8 +104,9 @@ theorem quotientLift_add {M : Type*} [CommMonoid M] (ψ χ : AddChar A M) (H : A
 on the subgroup `H`, and any finite family `y : ι → A` whose composition with `QuotientAddGroup.mk`
 is bijective, the sum of `ψ (y i)` equals `#ι` if `ψ = 0` and `0` otherwise.
 
-Generalizes Mathlib's `AddChar.sum_eq_ite` by transporting translation on `A ⧸ H` through the
-representative bijection `Equiv.ofBijective _ hy`. -/
+Generalizes Mathlib's `AddChar.sum_eq_ite` by reindexing onto `A ⧸ H` via
+`QuotientAddGroup.apply_out_mk` and applying left-translation invariance
+(`QuotientAddGroup.finsum_addLeft_eq`). -/
 theorem sum_eq_ite_of_bijective_quotient {R ι : Type*} [Semiring R] [IsRightCancelMulZero R]
     [Fintype ι] (ψ : AddChar A R) (H : AddSubgroup A) (hψ : ∀ h ∈ H, ψ h = 1) {y : ι → A}
     (hy : Function.Bijective (QuotientAddGroup.mk (s := H) ∘ y)) [Decidable (ψ = 0)] :
@@ -113,18 +114,18 @@ theorem sum_eq_ite_of_bijective_quotient {R ι : Type*} [Semiring R] [IsRightCan
   split_ifs with h0
   · simp [h0]
   · obtain ⟨x, hx⟩ := AddChar.ne_zero_iff.mp h0
-    let eQ : ι ≃ A ⧸ H := Equiv.ofBijective _ hy
-    let e : ι ≃ ι := (eQ.trans (AddAction.toPerm x)).trans eQ.symm
+    have : Finite (A ⧸ H) := Finite.of_surjective _ hy.surjective
+    have hinv : ∀ g, ∀ h ∈ H, ψ (g + h) = ψ g := fun g h hh ↦ by
+      rw [map_add_eq_mul, hψ h hh, mul_one]
+    have hsum : ∑ i : ι, ψ (y i) = ∑ᶠ q : A ⧸ H, ψ q.out := by
+      rw [← finsum_eq_sum_of_fintype]
+      refine (finsum_congr fun i ↦ (QuotientAddGroup.apply_out_mk hinv (y i)).symm).trans ?_
+      exact finsum_eq_of_bijective (QuotientAddGroup.mk (s := H) ∘ y) hy fun _ ↦ rfl
+    rw [hsum]
     refine eq_zero_of_mul_eq_self_left hx ?_
-    rw [Finset.mul_sum]
-    refine Fintype.sum_equiv e _ _ fun i ↦ ?_
-    have hmk : eQ (e i) = x +ᵥ eQ i := eQ.apply_symm_apply (x +ᵥ eQ i)
-    simp only [eQ, Equiv.ofBijective_apply, Function.comp_apply, AddAction.Quotient.vadd_mk,
-      vadd_eq_add] at hmk
-    have hmem : -(x + y i) + y (e i) ∈ H := QuotientAddGroup.eq.mp hmk.symm
-    calc ψ x * ψ (y i) = ψ (x + y i) * ψ (-(x + y i) + y (e i)) := by
-          rw [map_add_eq_mul, hψ _ hmem, mul_one]
-      _ = ψ (y (e i)) := by rw [← map_add_eq_mul, add_neg_cancel_left]
+    rw [mul_finsum]
+    exact (finsum_congr fun q : A ⧸ H ↦ (map_add_eq_mul ψ x q.out).symm).trans
+      (QuotientAddGroup.finsum_addLeft_eq x ψ hinv)
 
 /-- **Orthogonality over the cosets of a subgroup of finite index.** The values of an additive
 character `ψ` into a semiring with right cancellation by nonzero elements (`IsRightCancelMulZero`),
