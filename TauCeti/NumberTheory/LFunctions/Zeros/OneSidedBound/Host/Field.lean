@@ -232,6 +232,12 @@ theorem hostField_le_cyclotomic (s : ℕ) {ξ : ℂ} (hξ : IsPrimitiveRoot ξ (
 instance instNumberFieldHostField (s : ℕ) : NumberField (P.hostField s) :=
   IsCyclotomicExtension.numberField {P.q₁ s} P.baseField (P.hostField s)
 
+-- Use the number-field instance directly to avoid searching through the host's tower of fields.
+/-- The host is integral over `ℚ`, being a number field. -/
+instance instIsIntegralRatHostField (s : ℕ) : Algebra.IsIntegral ℚ (P.hostField s) := by
+  let : FiniteDimensional ℚ (P.hostField s) := (P.instNumberFieldHostField s).to_finiteDimensional
+  exact Algebra.IsIntegral.of_finite ℚ _
+
 /-- The absolute degree of the host is twice the totient of its cyclotomic level. -/
 theorem finrank_hostField (s : ℕ) : Module.finrank ℚ (P.hostField s) = 2 * (P.q₁ s).totient := by
   have h := IsCyclotomicExtension.finrank_eq_totient P.baseField (P.hostField s) (P.q₁ s)
