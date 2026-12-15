@@ -83,8 +83,21 @@ theorem existsUnique_twistedLeibniz (hx : IsFreeGradedCommutative 𝒜 x deg)
     hx.algHom_ext fun i => by simp [F', hFx, u]
   have hψ : (Matrix.upperTriangularDiagonalAlgHom K B (Fin 2) 1).comp F' = ψ :=
     hx.algHom_ext fun i => by simp [F', hFx, u]
-  have hφa (a : A) : F a 0 0 = φ a := AlgHom.congr_fun hφ a
-  have hψa (a : A) : F a 1 1 = ψ a := AlgHom.congr_fun hψ a
+  have hF'a (a : A) : (F' a : Matrix (Fin 2) (Fin 2) B) = F a := by
+    simpa only [F'] using
+      AlgHom.coe_codRestrict F U (fun a => htri ⟨a, Algebra.mem_top, rfl⟩) a
+  have hφa (a : A) : F a 0 0 = φ a := by
+    calc
+      F a 0 0 = (F' a).val 0 0 := congrArg (fun M => M 0 0) (hF'a a).symm
+      _ = φ a := by
+        simpa only [AlgHom.comp_apply, Matrix.upperTriangularDiagonalAlgHom_apply] using
+          AlgHom.congr_fun hφ a
+  have hψa (a : A) : F a 1 1 = ψ a := by
+    calc
+      F a 1 1 = (F' a).val 1 1 := congrArg (fun M => M 1 1) (hF'a a).symm
+      _ = ψ a := by
+        simpa only [AlgHom.comp_apply, Matrix.upperTriangularDiagonalAlgHom_apply] using
+          AlgHom.congr_fun hψ a
   let D : A →ₗ[K] B := (Matrix.entryLinearMap K B 0 1) ∘ₗ F.toLinearMap
   have hDx (i : ι) : D (x i) = b i := by
     simp [D, hFx, u]
