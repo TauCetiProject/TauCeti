@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Ext.EulerAdmissible
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.ProjectiveCoordinates
-public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
 # Betti Poincaré series of graded modules
@@ -77,9 +76,9 @@ In the namespace `TauCeti.GradedProjectiveResolution`:
 * `coeff_bettiPoincarePowerSeries_eq_zero_of_subsingleton`, `trunc_bettiPoincarePowerSeries`, and
   `eval_trunc_bettiPoincarePowerSeries`: vanishing terms, polynomial truncation for finite
   resolutions, and evaluation at `t = -1`.
-* `of_finiteProjectiveTerm_shiftObj` and `bettiPoincarePowerSeries_shiftObj`: regrading `M` to
-  `M{d}` multiplies each term class and Betti Poincaré series by `qᵈ`.
-* `IsMinimal.finiteProjectiveTermIso`, `IsMinimal.bettiPoincarePowerSeries_eq`,
+* `bettiPoincarePowerSeries_shiftObj`: regrading `M` to `M{d}` multiplies each Betti Poincaré
+  series by `qᵈ`.
+* `IsMinimal.bettiPoincarePowerSeries_eq`,
   `IsMinimal.bettiPoincarePowerSeries_eq_of_nonneg`, and
   `IsMinimal.bettiPoincarePowerSeries_shiftObj_eq`: independence for bounded-below terms
   and shift laws via uniqueness of minimal resolutions.
@@ -246,21 +245,6 @@ theorem coeff_bettiPoincarePowerSeries_of_iso_shiftObj [DecidableEq I]
 
 variable (r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading)
 
-/-- Shifting a resolution to `M{d}` multiplies the class of each resolution term by `qᵈ`. -/
-@[simp]
-theorem of_finiteProjectiveTerm_shiftObj (d : ℤ) (n : ℕ) [Module.Finite A (r.X n)] :
-    LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
-        ((r.shiftObj d).finiteProjectiveTerm n) =
-      (T d : LaurentPolynomial ℤ) •
-        LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
-          (r.finiteProjectiveTerm n) := by
-  have hterm : (r.shiftObj d).finiteProjectiveTerm n =
-      ⟨(r.finiteProjectiveTerm n).obj.shiftObj d,
-        gradedFiniteProjectiveModules_shiftObj (r.finiteProjectiveTerm n).property d⟩ :=
-    ObjectProperty.FullSubcategory.ext (by simp)
-  rw [hterm]
-  exact laurentK0_projective_of_shiftObj (r.finiteProjectiveTerm n) d
-
 /-- **Internal-shift law for Betti Poincaré series**: shifting a resolution of `M` to `M{d}`
 multiplies each Betti Poincaré power series by `qᵈ`. -/
 @[simp]
@@ -316,110 +300,6 @@ namespace GradedProjectiveResolution
 
 variable {M : GradedModuleCat.{uA} 𝒜}
   {r₁ r₂ : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading}
-
-section TermIso
-
-variable (hr₁ : r₁.IsMinimal) (hr₂ : r₂.IsMinimal)
-  (hb₁ : ∀ m, ∃ b : ℤ, ∀ p < b, (r₁.grading m).piece p = ⊥)
-  (hb₂ : ∀ m, ∃ b : ℤ, ∀ p < b, (r₂.grading m).piece p = ⊥) (n : ℕ)
-  [Module.Finite A (r₁.X n)] [Module.Finite A (r₂.X n)]
-
-include hr₁ hr₂ hb₁ hb₂
-
-/-- Any two minimal graded projective resolutions of `M` with bounded-below terms have isomorphic
-finite-projective terms in any homological degree `n` where both `n`th terms are finitely
-generated. -/
-def IsMinimal.finiteProjectiveTermIso :
-    r₁.finiteProjectiveTerm n ≅ r₂.finiteProjectiveTerm n :=
-  (gradedFiniteProjectiveModules 𝒜).fullyFaithfulι.preimageIso <|
-    eqToIso (r₁.finiteProjectiveTerm_obj n) ≪≫
-      hr₁.termObjIso hr₂ hb₁ hb₂ n ≪≫
-      eqToIso (r₂.finiteProjectiveTerm_obj n).symm
-
-/-- The underlying morphism of `(finiteProjectiveTermIso ...).hom` is `(termObjIso ...).hom`
-conjugated by `eqToHom` along `finiteProjectiveTerm_obj`. -/
-@[simp]
-theorem IsMinimal.finiteProjectiveTermIso_hom_hom :
-    (hr₁.finiteProjectiveTermIso hr₂ hb₁ hb₂ n).hom.hom =
-      eqToHom (r₁.finiteProjectiveTerm_obj n) ≫
-        (hr₁.termObjIso hr₂ hb₁ hb₂ n).hom ≫
-        eqToHom (r₂.finiteProjectiveTerm_obj n).symm := by
-  rw [← ObjectProperty.ι_map]
-  exact ((gradedFiniteProjectiveModules 𝒜).fullyFaithfulι.map_preimage _).trans
-    (by simp only [Iso.trans_hom, eqToIso.hom])
-
-/-- Including `finiteProjectiveTermIso` into `GradedModuleCat 𝒜` recovers `termObjIso`
-conjugated by `eqToIso` along `finiteProjectiveTerm_obj`. -/
-@[simp]
-theorem IsMinimal.mapIso_finiteProjectiveTermIso :
-    (gradedFiniteProjectiveModules 𝒜).ι.mapIso
-        (hr₁.finiteProjectiveTermIso hr₂ hb₁ hb₂ n) =
-      eqToIso (r₁.finiteProjectiveTerm_obj n) ≪≫
-        hr₁.termObjIso hr₂ hb₁ hb₂ n ≪≫
-        eqToIso (r₂.finiteProjectiveTerm_obj n).symm :=
-  Iso.ext <| by
-    rw [Functor.mapIso_hom, ObjectProperty.ι_map, finiteProjectiveTermIso_hom_hom]
-    simp only [Iso.trans_hom, eqToIso.hom]
-
-/-- The underlying morphism of `(finiteProjectiveTermIso ...).inv` is `(termObjIso ...).inv`
-conjugated by `eqToHom` along `finiteProjectiveTerm_obj`. -/
-@[simp]
-theorem IsMinimal.finiteProjectiveTermIso_inv_hom :
-    (hr₁.finiteProjectiveTermIso hr₂ hb₁ hb₂ n).inv.hom =
-      eqToHom (r₂.finiteProjectiveTerm_obj n) ≫
-        (hr₁.termObjIso hr₂ hb₁ hb₂ n).inv ≫
-        eqToHom (r₁.finiteProjectiveTerm_obj n).symm := by
-  rw [← ObjectProperty.ι_map]
-  exact (congrArg Iso.inv (hr₁.mapIso_finiteProjectiveTermIso hr₂ hb₁ hb₂ n)).trans
-    (by simp only [Iso.trans_inv, eqToIso.inv, Category.assoc])
-
-/-- Any two minimal graded projective resolutions of `M` with bounded-below terms have equal term
-classes in `K₀^gr(proj A)` in any homological degree `n` where both `n`th terms are finitely
-generated. -/
-theorem IsMinimal.of_finiteProjectiveTerm_eq :
-    LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
-        (r₁.finiteProjectiveTerm n) =
-      LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
-        (r₂.finiteProjectiveTerm n) :=
-  LaurentK0.of_congr.{uA} _ (hr₁.finiteProjectiveTermIso hr₂ hb₁ hb₂ n)
-
-end TermIso
-
-section Nonnegative
-
-variable [∀ n, Module.Finite A (r₁.X n)] [∀ n, Module.Finite A (r₂.X n)]
-
-/-- Over a nonnegatively graded algebra, any two minimal graded projective resolutions of `M` with
-finitely generated terms have isomorphic finite-projective terms in every homological degree. -/
-def IsMinimal.finiteProjectiveTermIsoOfNonneg
-    (hneg : ∀ p < 0, 𝒜 p = ⊥) (hr₁ : r₁.IsMinimal) (hr₂ : r₂.IsMinimal) (n : ℕ) :
-    r₁.finiteProjectiveTerm n ≅ r₂.finiteProjectiveTerm n :=
-  hr₁.finiteProjectiveTermIso hr₂
-    (fun _ ↦ InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 hneg)
-    (fun _ ↦ InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 hneg) n
-
-/-- `finiteProjectiveTermIsoOfNonneg` specializes `finiteProjectiveTermIso` using the automatic
-lower bounds on finitely generated modules over a nonnegatively graded algebra. -/
-@[simp]
-theorem IsMinimal.finiteProjectiveTermIsoOfNonneg_eq_finiteProjectiveTermIso
-    (hneg : ∀ p < 0, 𝒜 p = ⊥) (hr₁ : r₁.IsMinimal) (hr₂ : r₂.IsMinimal) (n : ℕ) :
-    hr₁.finiteProjectiveTermIsoOfNonneg hneg hr₂ n =
-      hr₁.finiteProjectiveTermIso hr₂
-        (fun _ ↦ InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 hneg)
-        (fun _ ↦ InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 hneg) n :=
-  (rfl)
-
-/-- Over a nonnegatively graded algebra, any two minimal graded projective resolutions of `M` with
-finitely generated terms have equal term classes in `K₀^gr(proj A)` in every homological degree. -/
-theorem IsMinimal.of_finiteProjectiveTerm_eq_of_nonneg
-    (hneg : ∀ p < 0, 𝒜 p = ⊥) (hr₁ : r₁.IsMinimal) (hr₂ : r₂.IsMinimal) (n : ℕ) :
-    LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
-        (r₁.finiteProjectiveTerm n) =
-      LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
-        (r₂.finiteProjectiveTerm n) :=
-  LaurentK0.of_congr.{uA} _ (hr₁.finiteProjectiveTermIsoOfNonneg hneg hr₂ n)
-
-end Nonnegative
 
 section Independence
 
@@ -707,6 +587,17 @@ theorem IsMinimal.coeff_coeff_bettiPoincarePowerSeries_eq_zero_iff (hr : r.IsMin
   rw [← Module.finrank_zero_iff (R := k), ← Int.natCast_eq_zero, ← hcoeff, mul_eq_zero,
     or_iff_right hc.ne']
 
+private theorem IsMinimal.C_finrank_mul_bettiPoincarePowerSeries (hr : r.IsMinimal)
+    (N : GradedModuleCat.{uA} 𝒜) [Module.Finite k N]
+    (hconc : ∀ p, p ≠ 0 → N.grading.piece p = ⊥) (i : I)
+    (hne : ∀ j, j ≠ i → N.smulGradedDimension (e j) = 0)
+    (h : IsGradedExtInternallyFinite.{w} k (GradedModuleCat.shift 𝒜) M N) :
+    PowerSeries.C (C (Module.finrank k ↥(e i • N.grading.piece 0) : ℤ)) *
+        r.bettiPoincarePowerSeries bP i =
+      bigradedExtPoincarePowerSeries k (GradedModuleCat.shift 𝒜) h := by
+  simpa only [GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hconc] using
+    hr.C_smulGradedDimension_mul_bettiPoincarePowerSeries he he₀ bP hbP N hconc i hne h
+
 /-- At `t = -1`, `dim_k(eᵢ • N₀)` times the Alexander-graded Euler power series of
 `r.bettiPoincarePowerSeries bP i` equals the Alexander-graded Euler power series of
 `bigradedExtPoincarePowerSeries`, with the Ext Euler witness supplied by default. -/
@@ -719,19 +610,14 @@ theorem IsMinimal.C_finrank_mul_eulerPowerSeries (hr : r.IsMinimal)
       hr.isGradedExtInternallyFinite hconc)
     (hE : Bigraded.HasEulerPowerSeries
       (bigradedExtPoincarePowerSeries k (GradedModuleCat.shift 𝒜) h) := (by
-        rw [← hr.C_smulGradedDimension_mul_bettiPoincarePowerSeries he he₀ bP hbP N hconc i hne h,
-          GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hconc]
+        rw [← hr.C_finrank_mul_bettiPoincarePowerSeries he he₀ bP hbP N hconc i hne h]
         exact hB.C_mul _)) :
     PowerSeries.C (Module.finrank k ↥(e i • N.grading.piece 0) : ℤ) *
         Bigraded.eulerPowerSeries hB =
       Bigraded.eulerPowerSeries hE := by
-  have hEq : PowerSeries.C (C (Module.finrank k ↥(e i • N.grading.piece 0) : ℤ)) *
-      r.bettiPoincarePowerSeries bP i =
-        bigradedExtPoincarePowerSeries k (GradedModuleCat.shift 𝒜) h := by
-    rw [← GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hconc]
-    exact hr.C_smulGradedDimension_mul_bettiPoincarePowerSeries he he₀ bP hbP N hconc i hne h
   rw [← Bigraded.eulerPowerSeries_C_mul hB _ (hB.C_mul _)]
-  exact Bigraded.eulerPowerSeries_congr _ _ hEq
+  exact Bigraded.eulerPowerSeries_congr _ _
+    (hr.C_finrank_mul_bettiPoincarePowerSeries he he₀ bP hbP N hconc i hne h)
 
 end GradedProjectiveResolution
 
@@ -911,7 +797,10 @@ theorem isLinear_of_diagonal_bettiPoincarePowerSeries
   have : Module.Finite k N := GradedModuleCat.finite_of_concentrated hN
   have := subsingleton_hom_shiftObj_of_coeff_repr_eq_zero he he₀ bP hbP P N hN p fun i ↦ by
     simpa only [coeff_bettiPoincarePowerSeries] using hdiag i n p hpn.symm
-  let eQ : N.shiftObj p ≅ Q := (GradedModuleCat.shiftFunctorEquivalence 𝒜 p).counitIso.app Q
+  let eQ : N.shiftObj p ≅ Q := by
+    simpa only [Functor.comp_obj, GradedModuleCat.shiftFunctorEquivalence_inverse,
+      GradedModuleCat.shiftFunctorEquivalence_functor, GradedModuleCat.shiftFunctor_obj,
+      Functor.id_obj] using (GradedModuleCat.shiftFunctorEquivalence 𝒜 p).counitIso.app Q
   exact (Iso.homCongr (Iso.refl P.obj) eQ).symm.subsingleton
 
 end GradedProjectiveResolution

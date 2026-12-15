@@ -115,13 +115,9 @@ theorem IsMinimal.coeff_bigradedExtPoincareSeries_eq_zero_of_lt (hr : r.IsMinima
     rw [Int.ofNat_eq_natCast] at hjm ⊢
     rw [coeff_bigradedExtPoincareSeries]
     split_ifs
-    · choose lb hlb using fun n ↦ (r.grading n).finite_piece_ne_bot.bddBelow
+    · choose lb hlb using fun n ↦ (r.grading n).exists_piece_eq_bot_of_lt_of_finite
       have hshift : Subsingleton (Ext.{w} M (N.shiftObj j) n) :=
-        hr.subsingleton_ext_of_lt hM lb
-          (fun n p hp ↦ by
-            by_contra hne
-            have := hlb n hne
-            omega)
+        hr.subsingleton_ext_of_lt hM lb hlb
           (p := j) (by omega) _ <| by
             simpa using GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated hN j
       rw [← GradedModuleCat.shiftFunctor_obj] at hshift

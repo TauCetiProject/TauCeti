@@ -204,9 +204,10 @@ theorem subsingleton_hom_shiftObj_of_coeff_repr_eq_zero
       GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hM, invert_C]
     rw [smul_eq_mul, mul_comm, coeff_C_mul, hp i, mul_zero]
   have hcoeff : (gradedHomShiftCoordinate M x).coeff p = 0 := by
-    rw [← bP.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-    rw [AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
-    exact Finset.sum_eq_zero fun i _ ↦ by rw [map_smul, hterm]
+    rw [← bP.linearCombination_repr x, Finsupp.apply_linearCombination,
+      Finsupp.linearCombination_apply, AddMonoidAlgebra.coeff_finsuppSum,
+      Finsupp.sum_apply'' (F := ℤ →₀ ℤ) _ _ p Finsupp.zero_apply (fun _ _ ↦ Finsupp.add_apply ..)]
+    exact Finset.sum_eq_zero fun i _ ↦ hterm i
   have := (GradedModuleCat.hasFiniteLaurentSupport_hom_shiftObj P.obj M).finiteDimensional p
   rw [gradedHomShiftCoordinate_of, coeff_gradedDimension, Int.natCast_eq_zero] at hcoeff
   exact (Module.finrank_zero_iff (R := k)).mp hcoeff
