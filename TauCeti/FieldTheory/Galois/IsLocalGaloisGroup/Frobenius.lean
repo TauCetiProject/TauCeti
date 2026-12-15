@@ -60,6 +60,7 @@ public section
 
 open MulAction IsLocalRing
 open scoped Pointwise ValuationSubring
+open ValuationSubring (coe_algebraMap_comap coe_smul_of_isInvariantSubring)
 
 namespace TauCeti.IsLocalGaloisGroup
 
@@ -90,8 +91,8 @@ scoped instance smulCommClass [IsInvariantSubring Γ A.toSubring] :
     SMulCommClass Γ (A.comap (algebraMap K Ω)) A :=
   ⟨fun g r x ↦ Subtype.ext <| by
     -- both actions on `A` are restrictions of those on `Ω`
-    change g • (algebraMap K Ω r * x) = algebraMap K Ω r * g • (x : Ω)
-    rw [smul_mul', smul_algebraMap]⟩
+    simp only [Algebra.smul_def, MulMemClass.coe_mul, coe_smul_of_isInvariantSubring,
+      coe_algebraMap_comap, smul_mul', smul_algebraMap]⟩
 
 include L in
 /-- The ring of `Γ`-invariants of `A` is `A ∩ K`. -/
@@ -99,8 +100,9 @@ scoped instance algebraIsInvariant [IsInvariantSubring Γ A.toSubring] :
     Algebra.IsInvariant (A.comap (algebraMap K Ω)) A Γ :=
   ⟨fun x hx ↦ by
     obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := Γ) (x : Ω)
-      fun g ↦ congrArg Subtype.val (hx g)
-    exact ⟨⟨y, show algebraMap K Ω y ∈ A from hy ▸ x.property⟩, Subtype.ext hy⟩⟩
+      fun g ↦ by rw [← coe_smul_of_isInvariantSubring, hx g]
+    exact ⟨⟨y, show algebraMap K Ω y ∈ A from hy ▸ x.property⟩,
+      Subtype.ext <| (coe_algebraMap_comap _).trans hy⟩⟩
 
 variable (K) in
 include L in
@@ -108,7 +110,10 @@ include L in
 theorem continuousSMul [IsInvariantSubring Γ A.toSubring] [TopologicalSpace A]
     [DiscreteTopology A] : ContinuousSMul Γ A :=
   continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
-    Subgroup.isOpen_mono (fun _ hg ↦ Subtype.ext hg) (L.isOpen_stabilizer (x : Ω))
+    Subgroup.isOpen_mono
+      (fun _ hg ↦ Subtype.ext <| (coe_smul_of_isInvariantSubring A _ x).trans
+        (MulAction.mem_stabilizer_iff.mp hg))
+      (L.isOpen_stabilizer (x : Ω))
 
 variable (K) in
 include L in
@@ -228,7 +233,7 @@ theorem isIntegral_comap {x : Ω} (hx : x ∈ A) : IsIntegral (A.comap (algebraM
     (A := A.comap (algebraMap K Ω)) (B := A) (G := Γ)).isIntegral ⟨x, hx⟩
   refine ⟨p, hp, ?_⟩
   have he : A.subtype.comp (algebraMap (A.comap (algebraMap K Ω)) A) =
-      algebraMap (A.comap (algebraMap K Ω)) Ω := RingHom.ext fun _ ↦ rfl
+      algebraMap (A.comap (algebraMap K Ω)) Ω := RingHom.ext coe_algebraMap_comap
   simpa [Polynomial.hom_eval₂, he] using congrArg A.subtype hpx
 
 /-- **Unramified characters.** For an arithmetic Frobenius element `φ` and `r ∈ ℚ ⧸ ℤ`, there is

@@ -277,6 +277,12 @@ restriction of `f`. Scoped, since it depends on the choice of `f`. -/
 noncomputable scoped instance algebraComap : Algebra (A.comap f) A :=
   (f.restrict (A.comap f) A fun _ ↦ mem_comap.mp).toAlgebra
 
+variable {A f} in
+/-- The algebra map of `algebraComap` is the restriction of `f`. -/
+@[simp]
+theorem coe_algebraMap_comap (x : A.comap f) : ((algebraMap (A.comap f) A x : A) : L) = f x :=
+  (rfl)
+
 /-- The maximal ideal of `A` lies over the maximal ideal of the pullback `A.comap f`. -/
 theorem under_maximalIdeal_comap :
     (maximalIdeal A).under (A.comap f) = maximalIdeal (A.comap f) :=
@@ -297,6 +303,13 @@ instance `IsInvariantSubring.toMulSemiringAction` acts on `A.toSubring` rather t
 scoped instance mulSemiringAction {G : Type*} [Monoid G] [MulSemiringAction G L]
     (A : ValuationSubring L) [IsInvariantSubring G A.toSubring] : MulSemiringAction G A :=
   IsInvariantSubring.toMulSemiringAction G A.toSubring
+
+/-- The action `mulSemiringAction` of `G` on `A` is the restriction of its action on `L`. -/
+@[simp]
+theorem coe_smul_of_isInvariantSubring {G : Type*} [Monoid G] [MulSemiringAction G L]
+    (A : ValuationSubring L) [IsInvariantSubring G A.toSubring] (g : G) (x : A) :
+    ((g • x : A) : L) = g • (x : L) :=
+  (rfl)
 
 section Pointwise
 
