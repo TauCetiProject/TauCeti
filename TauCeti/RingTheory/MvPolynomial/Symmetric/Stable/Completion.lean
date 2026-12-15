@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MvPowerSeries
+public import TauCeti.RingTheory.MvPowerSeries.HomogeneousComponentSeries
 
 /-!
 # The completion of the ring of symmetric functions
@@ -90,6 +91,9 @@ read `Ω = exp (Σ_(k ≥ 1) pₖ / k)` and `Σₙ eₙ = exp (Σ_(k ≥ 1) (-1)
   `TauCeti.CompletedSymmetricFunction.homogeneousComponent_specialization`: the specialization to
   `d` variables sets the other variables to zero, extends that of `Λ_R`, and is computed degree by
   degree.
+* `TauCeti.CompletedSymmetricFunction.homogeneousComponentSeries_specialization`: replacing every
+  `xᵢ` by `xᵢ t` in the specialization of `Σₙ fₙ` gives the power series in `t` whose coefficients
+  are the specializations of the `fₙ`.
 * `TauCeti.CompletedSymmetricFunction.coeff_map`, `TauCeti.CompletedSymmetricFunction.coeff_omega`:
   the change of coefficients and `ω` act degree by degree.
 * `TauCeti.CompletedSymmetricFunction.omega_hsymmSum`: `ω Ω = Σₙ eₙ`.
@@ -400,6 +404,18 @@ theorem homogeneousComponent_specialization (n d : ℕ) (f : CompletedSymmetricF
     rw [Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain]
   rw [MvPowerSeries.coeff_homogeneousComponent, MvPowerSeries.coeff_killCompl,
     MvPowerSeries.coeff_killCompl, MvPowerSeries.coeff_homogeneousComponent, ht]
+
+/-- **The specialization to `d` variables, with the degree recorded by a variable `t`**: replacing
+every `xᵢ` by `xᵢ t` in the specialization of `f = Σₙ fₙ` gives the power series in `t` whose
+coefficient of index `n` is the specialization of `fₙ`. -/
+theorem homogeneousComponentSeries_specialization (d : ℕ) (f : CompletedSymmetricFunction R) :
+    MvPowerSeries.homogeneousComponentSeries (Fin d) R (specialization R d f) =
+      PowerSeries.mk fun n =>
+        (SymmetricFunction.specialization R d (PowerSeries.coeff n (f : PowerSeries _)) :
+          MvPowerSeries (Fin d) R) := by
+  ext1 n
+  rw [MvPowerSeries.coeff_homogeneousComponentSeries, homogeneousComponent_specialization,
+    PowerSeries.coeff_mk]
 
 /-- **A criterion for the specialization of a formal sum**: if, in `d` variables, each `fₙ` is the
 homogeneous component of degree `n` of a polynomial `p`, then `Σₙ fₙ` specializes to `p`. -/

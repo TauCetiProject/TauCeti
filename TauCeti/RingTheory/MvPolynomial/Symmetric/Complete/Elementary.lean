@@ -33,6 +33,8 @@ Determinantal formulas index `h` and `e` by integers, with `h_m = e_m = 0` for `
 
 ## Main results
 
+* `TauCeti.mk_aeval_hsymm_mul_prod_one_sub_C_mul_X`: the generating function of the values of the
+  `h_n` at a family `ψ` is the inverse of `∏ᵢ (1 - ψᵢ t)`.
 * `TauCeti.mk_hsymm_mul_mk_neg_one_pow_mul_esymm_eq_one`: the generating functions of `h` and
   signed `e` are inverse.
 * `TauCeti.sum_antidiagonal_hsymm_mul_neg_one_pow_mul_esymm`: the convolution
@@ -61,6 +63,15 @@ public section
 open Finset
 
 namespace TauCeti
+
+/-- **The generating function of the `hₙ` at a family of values is the inverse of `∏ᵢ (1 - ψᵢ t)`**,
+for a family `ψ` in a commutative ring `S`. -/
+theorem mk_aeval_hsymm_mul_prod_one_sub_C_mul_X {σ R S : Type*} [Fintype σ] [DecidableEq σ]
+    [CommSemiring R] [CommRing S] [Algebra R S] (ψ : σ → S) :
+    PowerSeries.mk (fun n => MvPolynomial.aeval ψ (MvPolynomial.hsymm σ R n)) *
+      ∏ i, (1 - PowerSeries.C (ψ i) * PowerSeries.X) = 1 := by
+  rw [mk_aeval_hsymm_eq_prod_mk_pow, ← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i _ => powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (ψ i)
 
 /-- **The `h`--`e` generating functions are inverse**:
 `(∑ₙ hₙ tⁿ) · (∑ₙ (-1)ⁿ eₙ tⁿ) = 1`. -/
