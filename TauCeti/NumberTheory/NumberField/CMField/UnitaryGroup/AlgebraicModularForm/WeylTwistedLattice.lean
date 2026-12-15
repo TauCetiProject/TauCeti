@@ -30,6 +30,8 @@ the Weyl coordinates of its values at the class representatives are integral.
   is `1 ⊗ₖ prodGramMatrix ℚ N μ`.
 * `TauCeti.FramedHermitianSpace.mem_integral_weylTwistedLatticeOfLevelForms_iff`: integrality
   is integrality of the Weyl coordinates of the values at the class representatives.
+* `TauCeti.FramedHermitianSpace.mem_integralVectors_weylTwistedLatticeOfLevelForms_iff`: a source
+  vector is integral exactly when its lifts at all allowed levels have integral Weyl coordinates.
 * `TauCeti.FramedHermitianSpace.weylTwistedLatticeOfLevelForms_normSqAt`: the conjugate squared
   norm is the sum over classes of the Gram norms of the conjugated Weyl coordinates.
 
