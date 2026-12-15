@@ -191,6 +191,8 @@ lemma evalAt_eq_pre (k : K _⦋0⦌) (Y : SSet.{u}) :
     evalAt k Y = (pre (const k : Δ[0] ⟶ K)).app Y ≫ (sHomObj₀Iso Y).hom := by
   ext n s
   rw [evalAt_eq]
+  -- Precomposition by the constant simplex evaluates at k in every degree. The two
+  -- vertex formulas agree by reduction, so no separate rewrite of the simplex is needed.
   exact (sHomObj₀Iso_hom_app Y n (((pre (const k : Δ[0] ⟶ K)).app Y).app n s)).symm
 
 variable {X Y : SSet.{u}} in

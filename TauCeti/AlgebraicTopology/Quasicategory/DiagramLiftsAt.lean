@@ -102,26 +102,14 @@ structure Family (P : SSet.{u}) where
   compatibility : value ≫ F = lift (const k) (𝟙 P) ≫ diagram
 
 /-- For Kan parameters the equivalence conditions hold automatically. -/
+@[expose, simps]
 noncomputable def Family.ofKan [KanComplex P] (x : P ⟶ X) (D : K ⊗ P ⟶ Y)
     (h : x ≫ F = lift (const k) (𝟙 P) ≫ D) : Family F k P :=
   ⟨x, D, range_le_core_of_kanComplex _, range_le_core_of_kanComplex _, h⟩
 
-@[simp]
-lemma Family.ofKan_value [KanComplex P] (x : P ⟶ X) (D : K ⊗ P ⟶ Y)
-    (h : x ≫ F = lift (const k) (𝟙 P) ≫ D) :
-    (Family.ofKan F k x D h).value = x := by
-  unfold Family.ofKan
-  rfl
-
-@[simp]
-lemma Family.ofKan_diagram [KanComplex P] (x : P ⟶ X) (D : K ⊗ P ⟶ Y)
-    (h : x ≫ F = lift (const k) (𝟙 P) ≫ D) :
-    (Family.ofKan F k x D h).diagram = D := by
-  unfold Family.ofKan
-  rfl
-
 /-- Giving a map into the pullback is equivalent to giving a family, including
 the compatibility with the chosen lifts over every simplex of `P`. -/
+@[expose, simps apply_value apply_diagram]
 noncomputable def homEquiv (P : SSet.{u}) : (P ⟶ diagramLiftsAt F k) ≃ Family F k P where
   toFun f :=
     { value := (f ≫ value F k) ≫ X.core.ι
@@ -147,19 +135,6 @@ noncomputable def homEquiv (P : SSet.{u}) : (P ⟶ diagramLiftsAt F k) ≃ Famil
     refine Family.ext ?_ ?_
     · simp only [IsPullback.lift_fst, Subcomplex.lift_ι]
     · simp only [IsPullback.lift_snd, Subcomplex.lift_ι, uncurry_curry]
-
-@[simp]
-lemma homEquiv_apply_value (P : SSet.{u}) (f : P ⟶ diagramLiftsAt F k) :
-    (homEquiv F k P f).value = (f ≫ value F k) ≫ X.core.ι := by
-  unfold homEquiv
-  rfl
-
-@[simp]
-lemma homEquiv_apply_diagram (P : SSet.{u}) (f : P ⟶ diagramLiftsAt F k) :
-    (homEquiv F k P f).diagram =
-      uncurry ((f ≫ diagram F k) ≫ ((ihom K).obj Y).core.ι) := by
-  unfold homEquiv
-  rfl
 
 @[reassoc (attr := simp)]
 lemma homEquiv_symm_value (a : Family F k P) :
