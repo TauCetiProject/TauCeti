@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.PolyaUrn.Basic
+import TauCeti.Probability.Process.Cylinder
 
 /-!
 # Pólya urns: the predictive rule and the martingale of proportions
@@ -21,8 +22,7 @@ For a Pólya urn, given the first `n` draws, the next draw has colour `c` with c
 probability `urnProportion a X c n` (the predictive rule). Conversely, a process under a
 probability measure, with positive initial weights `a`, whose one-step predictive probabilities,
 for some filtration to which the draws are adapted with one step of delay, are these proportions
-is a Pólya urn. The proportion of
-each colour is a martingale for the filtration of past draws.
+is a Pólya urn. The proportion of each colour is a martingale for the filtration of past draws.
 
 ## Main definitions
 
@@ -172,25 +172,6 @@ theorem urnProportion_succ (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) {n 
 
 end Proportion
 
-/-- The draws `X n = c` within the prefix event of a word `w` of length `n` form the prefix event
-of the word `Fin.snoc w c`. -/
-theorem setOf_eq_inter_prefix {ι Ω : Type*} (X : ℕ → Ω → ι) {n : ℕ} (w : Fin n → ι)
-    (c : ι) :
-    {ω | X n ω = c} ∩ {ω | ∀ i : Fin n, X i ω = w i} =
-      {ω | ∀ i : Fin (n + 1), X i ω = (Fin.snoc w c : Fin (n + 1) → ι) i} := by
-  ext ω
-  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Fin.forall_fin_succ', Fin.snoc_castSucc,
-    Fin.snoc_last, Fin.val_castSucc, Fin.val_last]
-  exact and_comm
-
-/-- The prefix events of the draws are measurable. -/
-theorem measurableSet_setOf_forall_fin_eq {ι Ω : Type*} [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] {X : ℕ → Ω → ι} {m : MeasurableSpace Ω} {n : ℕ}
-    (hX : ∀ i : Fin n, Measurable[m] (X i)) (w : Fin n → ι) :
-    MeasurableSet[m] {ω | ∀ i : Fin n, X i ω = w i} := by
-  simp only [Set.ofPred_forall]
-  exact MeasurableSet.iInter fun i => hX i (measurableSet_singleton (w i))
-
 /-- The event that the first `n` draws form the word `w` is measurable at time `n`
 in the filtration of past draws. -/
 theorem measurableSet_drawFiltration_prefix {ι Ω : Type*} [MeasurableSpace ι]
@@ -219,17 +200,6 @@ theorem stronglyAdapted_urnProportion (a : ι → ℝ) {X : ℕ → Ω → ι} (
 /-! ### The predictive rule -/
 
 variable {μ : Measure Ω} {X : ℕ → Ω → ι} {a : ι → ℝ}
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- On the prefix event of a word `w` of length `n`, the indicator of `X n = c` integrates to the
-probability of the prefix event of `Fin.snoc w c`. -/
-private theorem setIntegral_indicator_prefix {n : ℕ} (hX : Measurable (X n)) (w : Fin n → ι)
-    (c : ι) :
-    ∫ ω in {ω | ∀ i : Fin n, X i ω = w i}, {ω | X n ω = c}.indicator (fun _ => (1 : ℝ)) ω ∂μ =
-      μ.real {ω | ∀ i : Fin (n + 1), X i ω = (Fin.snoc w c : Fin (n + 1) → ι) i} := by
-  have hm : MeasurableSet {ω | X n ω = c} := hX (measurableSet_singleton c)
-  rw [integral_indicator_const _ hm, measureReal_restrict_apply hm, setOf_eq_inter_prefix,
-    smul_eq_mul, mul_one]
 
 omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 /-- On the prefix event of a word `w` of length `n`, the proportion of colour `c` integrates to
@@ -282,8 +252,8 @@ theorem IsPolyaUrn.condExp_indicator_eq (h : IsPolyaUrn μ X a) (c : ι) (n : �
       fun w _ => (integrable_urnProportion a h.measurable c n).integrableOn,
     integral_biUnion_finset _ (fun w _ => hpre w ▸ hE w) hdisj fun w _ => hint.integrableOn]
   refine sum_congr rfl fun w _ => ?_
-  rw [hpre, setIntegral_urnProportion_prefix (hE w), setIntegral_indicator_prefix (h.measurable n),
-    h.word, h.word, polyaWordProb_snoc]
+  rw [hpre, setIntegral_urnProportion_prefix (hE w),
+    setIntegral_indicator_prefix (h.measurable n).aemeasurable, h.word, h.word, polyaWordProb_snoc]
 
 /-- **Recognition of a Pólya urn from its predictive probabilities.** Let `μ` be a probability
 measure, `a` positive weights and `𝓖` a filtration such that each draw `X i` is measurable for
@@ -307,7 +277,7 @@ theorem isPolyaUrn_of_condExp_indicator [IsProbabilityMeasure μ] (ha : ∀ c, 0
         (fun i : Fin n => (hX i).mono (𝓖.mono (Nat.succ_le_of_lt i.isLt)) le_rfl) w
       have hint : Integrable ({ω | X n ω = c}.indicator fun _ => (1 : ℝ)) μ :=
         (integrable_const 1).indicator ((hX n).mono (𝓖.le _) le_rfl (measurableSet_singleton c))
-      rw [← setIntegral_indicator_prefix ((hX n).mono (𝓖.le _) le_rfl),
+      rw [← setIntegral_indicator_prefix ((hX n).mono (𝓖.le _) le_rfl).aemeasurable,
         ← setIntegral_condExp (𝓖.le n) hint hE,
         setIntegral_congr_ae (𝓖.le n _ hE) ((hpred n c).mono fun ω hω _ => hω),
         setIntegral_urnProportion_prefix (𝓖.le n _ hE), ih, polyaWordProb_snoc]
