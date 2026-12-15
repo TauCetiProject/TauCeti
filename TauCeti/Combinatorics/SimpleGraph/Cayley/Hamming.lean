@@ -59,9 +59,9 @@ weight `1`. -/
 theorem hammingGraph_eq_addCayley (d : ℕ) (Q : Type*) [AddGroup Q] [DecidableEq Q] :
     hammingGraph d Q = addCayley {x : Fin d → Q | hammingNorm x = 1} := by
   ext x y
-  simp only [hammingGraph_adj, addCayley_adj, Set.mem_ofPred_eq, ← hammingDist_eq_hammingNorm,
-    hammingDist_comm y x, or_self]
-  exact ⟨fun h ↦ ⟨hammingDist_ne_zero.1 (by omega), h⟩, And.right⟩
+  have h : hammingDist x y = 1 → x ≠ y := fun h ↦ hammingDist_ne_zero.1 (by omega)
+  simpa [hammingGraph_adj, addCayley_adj, ← hammingDist_eq_hammingNorm, hammingDist_comm y x]
+    using h
 
 /-- The bijection `Bool ≃ ZMod 2` that sends `b` to `b.toNat`. -/
 def boolEquivZModTwo : Bool ≃ ZMod 2 where
@@ -90,10 +90,11 @@ def hypercubeIsoAddCayley (d : ℕ) :
         {x | hammingNorm x = 1} :=
       Set.ext fun x ↦ (hammingNorm_eq_one_iff_exists_eq_single_one.trans
         (exists_congr fun _ ↦ eq_comm)).symm
-    rw [hS, ← hammingGraph_eq_addCayley, hammingGraph_adj, hammingGraph_adj]
-    -- `Equiv.piCongrRight` applies the injective map `boolEquivZModTwo` in each coordinate.
-    exact Iff.of_eq <| congrArg (· = 1) <| hammingDist_comp (fun _ ↦ boolEquivZModTwo) (x := x)
-      (y := y) fun _ ↦ boolEquivZModTwo.injective
+    have h (z : Fin d → Bool) :
+        Equiv.piCongrRight (fun _ ↦ boolEquivZModTwo) z = fun i ↦ boolEquivZModTwo (z i) :=
+      funext fun _ ↦ by simp
+    rw [hS, ← hammingGraph_eq_addCayley, hammingGraph_adj, hammingGraph_adj, h, h,
+      hammingDist_comp (fun _ ↦ boolEquivZModTwo) fun _ ↦ boolEquivZModTwo.injective]
 
 /-- The isomorphism `hypercubeIsoAddCayley` sends the letter `b : Bool` to `b.toNat` in each
 coordinate. -/
