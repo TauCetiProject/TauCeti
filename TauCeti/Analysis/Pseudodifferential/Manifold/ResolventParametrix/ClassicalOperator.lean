@@ -151,7 +151,8 @@ private theorem chartSobolevQuantization_toChartSobolevSpace_eq {m : ℝ}
       toChartSobolevSpace he φ (r - m)
         ((∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i)) u) := by
   rw [chartSobolevQuantization_toChartSobolevSpace he θ φ hφ]
-  simp only [LinearMap.sum_apply, chartQuantization_eq_complexCutoffPullback]
+  simp only [patchedSymbolQuantization_apply, LinearMap.sum_apply,
+    chartQuantization_eq_complexCutoffPullback]
 
 omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [Fintype ι] in
