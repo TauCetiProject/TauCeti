@@ -44,11 +44,13 @@ forward to `φ • (J, u, v) = (φ_* J, φ ∘ u, φ ∘ v)`, where `φ_* J = (�
 from `J` to `φ_* J`, so composing with `φ` turns `J`-holomorphic spheres into `φ_* J`-holomorphic
 ones and back (`TauCeti.SmoothAlmostComplexStructure.isPseudoholomorphic_comp_iff`). When `φ` acts
 trivially on `H₂(S² × S²; ℤ)` it preserves bidegrees, so it maps the incidence space of `J` onto
-that of `φ_* J` (`TauCeti.rulingPushforward_mem_rulingIncidence_iff`); a diffeomorphism acting on
-homology as the swap maps it onto the incidence space of `φ_* J` with the two spheres exchanged
-(`TauCeti.comp_swap_mem_rulingIncidence_pullback_symm_iff`). When moreover `φ` preserves `Ω`, it
-maps tame structures to tame structures (`TauCeti.SmoothTwoForm.tames_pullback_symm_iff`), so
-`G₀` acts on the incidence bundle (`TauCeti.rulingPushforward_mem_rulingIncidenceBundle_iff`).
+that of `φ_* J` (`TauCeti.rulingPushforward_mem_rulingIncidence_iff`), and the two incidence spaces
+are homeomorphic for the compact-open topology (`TauCeti.rulingIncidenceHomeomorphPullbackSymm`);
+a diffeomorphism acting on homology as the swap maps it onto the incidence space of `φ_* J` with
+the two spheres exchanged (`TauCeti.comp_swap_mem_rulingIncidence_pullback_symm_iff`). When
+moreover `φ` preserves `Ω`, it maps tame structures to tame structures
+(`TauCeti.SmoothTwoForm.tames_pullback_symm_iff`), so `G₀` acts on the incidence bundle
+(`TauCeti.rulingPushforward_mem_rulingIncidenceBundle_iff`).
 
 **The pushforward of the standard data.** For the product structure `J₀ = i × i`, the standard
 leaves `z ↦ (z, p₀)` and `w ↦ (p₀, w)` form an incident pair. Pushing this triple forward along
@@ -75,6 +77,8 @@ parametrization `TauCeti.rulingLeafPair p₀ (g, h)` of the fibre over `J₀`
   `TauCeti.comp_swap_mem_rulingIncidence_pullback_symm_iff`: diffeomorphisms acting on
   `H₂(S² × S²; ℤ)` as the identity preserve the incidence spaces, and those acting as the swap
   exchange the two spheres.
+* `TauCeti.rulingIncidenceHomeomorphPullbackSymm`: the homeomorphism of incidence spaces induced
+  by a diffeomorphism acting trivially on `H₂(S² × S²; ℤ)`.
 * `TauCeti.rulingPushforward_mem_rulingIncidenceBundle_iff`: `G₀` acts on the incidence bundle.
 * `TauCeti.coe_rulingStandardPushforward_mul`,
   `TauCeti.coe_rulingStandardPushforward_moebiusProdHom`: `A` is the orbit map of the standard
@@ -234,6 +238,46 @@ theorem comp_swap_mem_rulingIncidence_pullback_symm_iff
       φ.contMDiff (Diffeomorph.contMDiff _) hH ‹_›,
     degree_comp_comp_eq_degree_comp_comp_of_singularHomologyMap_eq _ _ contMDiff_snd
       φ.contMDiff (Diffeomorph.contMDiff _) hH ‹_›, hfst, hsnd, and_comm]
+
+/-- **The homeomorphism of incidence spaces induced by a homologically trivial diffeomorphism.**
+Postcomposition with a diffeomorphism `φ` of `S² × S²` acting trivially on `H₂(S² × S²; ℤ)`
+identifies the incident pairs of `J`-holomorphic ruling spheres with those of
+`φ_* J`-holomorphic ruling spheres, for the compact-open topology. -/
+def rulingIncidenceHomeomorphPullbackSymm
+    (hφ : Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
+      (Diffeomorph.toHomeomorphHom φ) = 1)
+    (J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ))
+    (p₀ : OnePoint ℂ) :
+    rulingIncidence J p₀ ≃ₜ rulingIncidence (J.pullback φ.symm) p₀ :=
+  (((Homeomorph.refl _).arrowCongr φ.toHomeomorph).prodCongr
+    ((Homeomorph.refl _).arrowCongr φ.toHomeomorph)).subtype fun e ↦
+      (rulingPushforward_mem_rulingIncidence_iff (x := (J, e)) hφ).symm
+
+/-- `TauCeti.rulingIncidenceHomeomorphPullbackSymm` composes both spheres of the pair with `φ`. -/
+@[simp]
+theorem coe_rulingIncidenceHomeomorphPullbackSymm_apply
+    (hφ : Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
+      (Diffeomorph.toHomeomorphHom φ) = 1)
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
+    {p₀ : OnePoint ℂ} (e : rulingIncidence J p₀) :
+    (rulingIncidenceHomeomorphPullbackSymm hφ J p₀ e :
+        C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) × C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)) =
+      ((⟨φ, φ.continuous⟩ : C(_, _)).comp e.val.1, (⟨φ, φ.continuous⟩ : C(_, _)).comp e.val.2) :=
+  Prod.ext (ContinuousMap.ext fun _ ↦ rfl) (ContinuousMap.ext fun _ ↦ rfl)
+
+/-- The inverse of `TauCeti.rulingIncidenceHomeomorphPullbackSymm` composes both spheres of the
+pair with `φ⁻¹`. -/
+@[simp]
+theorem coe_rulingIncidenceHomeomorphPullbackSymm_symm_apply
+    (hφ : Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
+      (Diffeomorph.toHomeomorphHom φ) = 1)
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
+    {p₀ : OnePoint ℂ} (e : rulingIncidence (J.pullback φ.symm) p₀) :
+    ((rulingIncidenceHomeomorphPullbackSymm hφ J p₀).symm e :
+        C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) × C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)) =
+      ((⟨φ.symm, φ.symm.continuous⟩ : C(_, _)).comp e.val.1,
+        (⟨φ.symm, φ.symm.continuous⟩ : C(_, _)).comp e.val.2) :=
+  Prod.ext (ContinuousMap.ext fun _ ↦ rfl) (ContinuousMap.ext fun _ ↦ rfl)
 
 end Pushforward
 

@@ -191,6 +191,14 @@ theorem contentIdempotent_single (c : I) :
   simp only [contentIdempotent_def, content_eq_single_iff]
   rw [Finset.sum_eq_single (fun _ => c)] <;> simp_all
 
+/-- The content idempotent of `mα_c` on `n` strands is the idempotent of the constant sequence
+when `m = n`. This applies with `n` the height `(Finsupp.single c m).degree` of `mα_c`, the strand
+count of the fixed-content algebra `R(mα_c)`. -/
+theorem contentIdempotent_single_of_eq (c : I) {m : ℕ} (h : m = n) :
+    contentIdempotent (P := P) (n := n) (Finsupp.single c m) = e (fun _ => c) := by
+  subst h
+  exact contentIdempotent_single c
+
 /-- `e(ν) e(i)` is `e(i)` when `i` has content `ν`, and zero otherwise. -/
 @[simp]
 theorem contentIdempotent_mul_e (ν : I →₀ ℕ) (i : Fin n → I) :

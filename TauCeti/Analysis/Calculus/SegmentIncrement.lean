@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.TaylorIntegral
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 
 /-!
@@ -29,6 +30,10 @@ zero-length segment these hypotheses hold trivially.
 * `TauCeti.enorm_sub_le_lintegral_enorm_fderiv_apply`: the segment increment estimate.
 * `TauCeti.norm_sub_le_integral_norm_fderiv_along_segment`: the corresponding normalized
   real-integral estimate.
+* `TauCeti.enorm_sub_le_lintegral_fderiv_smul`: for a `C¹` function, the increment between two
+  points `a • ω` and `b • ω` of the line through a unit vector `ω`.
+* `TauCeti.enorm_apply_smul_le_lintegral_Ici`, `TauCeti.enorm_apply_smul_le_lintegral_Ioc`: the
+  bounds of a `C¹` function along a ray by the integral of the norm of its derivative.
 
 ## References
 
@@ -132,5 +137,44 @@ theorem norm_sub_le_integral_norm_fderiv_along_segment (x y : E)
     (fun t ht => ((hd t ht).comp t (by fun_prop)).differentiableWithinAt) hfB hBi
   rw [norm_sub_rev]
   simpa [hω_def, smul_smul, hL.ne'] using hkey
+
+/-- Along a unit vector `ω`, the increment of a `C¹` function between `a • ω` and `b • ω` is at
+most the integral of the norm of its derivative over `(a, b]`. -/
+theorem enorm_sub_le_lintegral_fderiv_smul {ω : E} (hu : ContDiff ℝ 1 u) (hω : ‖ω‖ = 1)
+    {a b : ℝ} (hab : a ≤ b) :
+    ‖u (b • ω) - u (a • ω)‖ₑ ≤ ∫⁻ t in Ioc a b, ‖fderiv ℝ u (t • ω)‖ₑ := by
+  have hγ : ContDiff ℝ 1 fun t : ℝ ↦ u (t • ω) := hu.comp (contDiff_id.smul contDiff_const)
+  refine ((eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc hγ.contDiffOn hab).trans_eq
+    (by rw [restrict_Ioc_eq_restrict_Icc])).trans (lintegral_mono fun t ↦ ?_)
+  have hd : deriv (fun t : ℝ ↦ u (t • ω)) t = fderiv ℝ u (t • ω) ω := by
+    simpa only [zero_add] using (hu.differentiable one_ne_zero (0 + t • ω)).deriv_comp_add_smul
+  simpa only [hd, ← ofReal_norm, hω, ENNReal.ofReal_one, mul_one] using
+    (fderiv ℝ u (t • ω)).le_opENorm ω
+
+open Metric
+
+variable {ω : E}
+
+/-- Along a unit vector, a compactly supported `C¹` function is bounded by the tail integral of
+the norm of its derivative. -/
+theorem enorm_apply_smul_le_lintegral_Ici (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u)
+    (hω : ‖ω‖ = 1) (r : ℝ) : ‖u (r • ω)‖ₑ ≤ ∫⁻ t in Ici r, ‖fderiv ℝ u (t • ω)‖ₑ := by
+  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
+  have hb : u (max r (R + 1) • ω) = 0 := image_eq_zero_of_notMem_tsupport fun hm ↦ by
+    have h := mem_closedBall_zero_iff.1 (hR hm)
+    rw [norm_smul, hω, mul_one, Real.norm_eq_abs] at h
+    linarith [le_abs_self (max r (R + 1)), le_max_right r (R + 1)]
+  calc ‖u (r • ω)‖ₑ = ‖u (max r (R + 1) • ω) - u (r • ω)‖ₑ := by rw [hb, zero_sub, eNorm_neg]
+    _ ≤ ∫⁻ t in Ioc r (max r (R + 1)), ‖fderiv ℝ u (t • ω)‖ₑ :=
+        enorm_sub_le_lintegral_fderiv_smul hu hω (le_max_left _ _)
+    _ ≤ _ := lintegral_mono_set (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
+
+/-- Along a unit vector, a `C¹` function vanishing at the origin is bounded by the integral of
+the norm of its derivative from the origin. -/
+theorem enorm_apply_smul_le_lintegral_Ioc (hu : ContDiff ℝ 1 u) (h0 : u 0 = 0)
+    (hω : ‖ω‖ = 1) {r : ℝ} (hr : 0 ≤ r) :
+    ‖u (r • ω)‖ₑ ≤ ∫⁻ t in Ioc 0 r, ‖fderiv ℝ u (t • ω)‖ₑ := by
+  calc ‖u (r • ω)‖ₑ = ‖u (r • ω) - u ((0 : ℝ) • ω)‖ₑ := by rw [zero_smul, h0, sub_zero]
+    _ ≤ _ := enorm_sub_le_lintegral_fderiv_smul hu hω hr
 
 end TauCeti
