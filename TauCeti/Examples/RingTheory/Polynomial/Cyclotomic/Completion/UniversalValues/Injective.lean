@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Localization.Int
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.UniversalValues.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.UniversalValues.Injective
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.ValuationClass
 
 /-!
 # Evaluation uniqueness: examples
@@ -22,6 +26,12 @@ prime, and also by its residues modulo the `Φ_{2 ^ (a + 1)}`.
 
 Over `ZMod 2` the powers of two form a connected set of orders, and the residues modulo the
 `Φ_{2 ^ a}` determine the elements of `(ZMod 2)[q]^{2 ^ a}`.
+
+Over `ℤ[1/Δ]` the positive orders are not connected when `Δ > 1`, but every valuation class is: for
+`Δ = 6`, `ℤ[1/6]` is separated at the primes `p ≥ 5`. So the universal values at all positive orders
+still determine the elements of `ℤ[1/Δ][q]^{n > 0}`. Over `ℚ`, separated at no prime, the orders
+prime to `6` are not connected, and the universal values do not determine the elements: `Φ_1` is
+coprime to every other `Φ_m`.
 
 ## References
 
@@ -82,5 +92,38 @@ example : Function.Injective
     exact .single ⟨⟨0, pow_zero 2⟩, ⟨a, rfl⟩, hadj a⟩
   · rintro _ ⟨a, rfl⟩
     exact ⟨⟨a, rfl⟩, hadj a⟩
+
+/-- Over `ℤ[1/6]` every valuation class for `Δ = 6` is connected, as `ℤ[1/6]` is separated at
+every prime not dividing `6`. Over `ℚ`, where `5` is a unit, the orders prime to `6` are not
+connected. -/
+example (a : (6 : ℕ).primeFactors → ℕ) :
+    IsCycloAdjConnected (Localization.Away (6 : ℤ)) (valuationOrders 6 a) ∧
+      ¬IsCycloAdjConnected ℚ (valuationOrders 6 0) := by
+  have : IsDomain (Localization.Away (6 : ℤ)) :=
+    IsLocalization.isDomain_localization (powers_le_nonZeroDivisors_of_noZeroDivisors (by norm_num))
+  refine ⟨(isCycloAdjConnected_valuationOrders_iff (by norm_num) a).2 fun p hp hp6 ↦ ?_,
+    fun h ↦ ?_⟩
+  · rw [isHausdorff_span_singleton_iff_not_isUnit,
+      isUnit_natCast_localizationAway_iff (by norm_num) hp]
+    exact fun h ↦ hp6 (Nat.dvd_of_mem_primeFactors h)
+  · exact ((isCycloAdjConnected_valuationOrders_iff (by norm_num) 0).1 h 5 Nat.prime_five
+      (by norm_num)).not_isUnit_of_span_singleton (isUnit_iff_ne_zero.2 (by norm_num))
+
+/-- Over `ℤ`, where `1` is a unit and every prime separates, an element of the Habiro ring is
+determined by its universal values at all positive orders. -/
+example : Function.Injective (universalValues ℤ (S := {n | 0 < n}) subset_rfl) :=
+  universalValues_pos_injective (Δ := 1) (by simp) fun _ hp _ ↦ hp.isHausdorff_int_span_singleton
+
+/-- Over `ℤ[1/Δ]`, an element of `ℤ[1/Δ][q]^{n > 0}` is determined by its universal values at all
+positive orders. -/
+example (Δ : ℕ) : Function.Injective
+    (universalValues (Localization.Away (Δ : ℤ)) (S := {n | 0 < n}) subset_rfl) :=
+  universalValues_pos_injective_of_isLocalizationAway Δ
+
+/-- Over `ℚ` the universal values at all positive orders do not determine the elements of
+`ℚ[q]^{n > 0}`: `Φ_1` is coprime to every other `Φ_m`. -/
+example : ¬Function.Injective (universalValues ℚ (S := {n | 0 < n}) subset_rfl) :=
+  universalValues_not_injective subset_rfl Nat.one_pos Nat.one_pos fun _ _ hm ↦
+    cyclotomic.isCoprime_rat hm.symm
 
 end TauCeti.Examples
