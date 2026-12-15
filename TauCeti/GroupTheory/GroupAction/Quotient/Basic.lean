@@ -22,7 +22,9 @@ through Mathlib's `MulAction.quotient`; a later section supplies the `MulAction.
 this needs.
 
 A `G`-equivariant map `f : G ⧸ H → X` out of a coset space is determined by `f [1]`: it sends the
-coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`.
+coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`. In particular an operator on
+`G ⧸ H` commuting with the left action of `G` is determined by where it sends the base coset: if it
+sends `[1]` to `[a]`, it is right multiplication by `a`.
 
 Let `r : G →* H` be a surjective group homomorphism and `M` a `G`-module on which the kernel of `r`
 acts trivially. Then `H` acts on `M` by `r g • m = g • m` (`MonoidHom.distribMulActionOfSurjective`,
@@ -46,6 +48,8 @@ the quotient `H` of `G`.
   range of an equivariant homomorphism. The subgroup need not be normal.
 * `TauCeti.apply_mk_eq_smul` and `TauCeti.range_eq_orbit`: a `G`-equivariant map `G ⧸ H → X`
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
+* `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
+  of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
 * `MonoidHom.distribMulActionOfSurjective`: the action of `H` on `M` through a surjection
   `r : G →* H` whose kernel acts trivially, characterised by
   `MonoidHom.smul_distribMulActionOfSurjective`: `r g • m = g • m`.
@@ -141,6 +145,14 @@ theorem range_eq_orbit (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f
   rintro ⟨q, rfl⟩
   induction q using QuotientGroup.induction_on with
   | H g => exact ⟨g, (apply_mk_eq_smul hsmul g).symm⟩
+
+/-- If an operator `m` on `G ⧸ H` commuting with the left action of `G` moves the base coset `[1]`
+to `[a]`, then it acts on every coset as right multiplication by `a`. -/
+theorem smul_mk_eq_mk_mul_of_smul_mk_one {M : Type*} [SMul M (G ⧸ H)] [SMulCommClass G M (G ⧸ H)]
+    {m : M} {a : G} (h : m • ((1 : G) : G ⧸ H) = (a : G ⧸ H)) (g : G) :
+    m • (g : G ⧸ H) = ((g * a : G) : G ⧸ H) := by
+  rw [apply_mk_eq_smul (f := (m • ·)) (fun g q ↦ (smul_comm g m q).symm) g, h,
+    MulAction.Quotient.smul_mk, smul_eq_mul]
 
 end TauCeti
 
