@@ -22,6 +22,7 @@ the standard basis.
 
 ## Main definitions
 
+* `TauCeti.boolEquivZModTwo`: the bijection `Bool ≃ ZMod 2` that sends `b` to `b.toNat`.
 * `TauCeti.hypercubeIsoAddCayley`: the isomorphism of the hypercube `Q_d` with the additive
   Cayley graph of `Fin d → ZMod 2` with respect to the standard basis vectors.
 
@@ -58,30 +59,41 @@ weight `1`. -/
 theorem hammingGraph_eq_addCayley (d : ℕ) (Q : Type*) [AddGroup Q] [DecidableEq Q] :
     hammingGraph d Q = addCayley {x : Fin d → Q | hammingNorm x = 1} := by
   ext x y
-  rw [hammingGraph_adj, addCayley_adj, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-    ← hammingDist_eq_hammingNorm, ← hammingDist_eq_hammingNorm,
+  simp only [hammingGraph_adj, addCayley_adj, Set.mem_ofPred_eq, ← hammingDist_eq_hammingNorm,
     hammingDist_comm y x, or_self]
   exact ⟨fun h ↦ ⟨hammingDist_ne_zero.1 (by omega), h⟩, And.right⟩
+
+/-- The bijection `Bool ≃ ZMod 2` that sends `b` to `b.toNat`. -/
+def boolEquivZModTwo : Bool ≃ ZMod 2 where
+  toFun b := (b.toNat : ZMod 2)
+  invFun a := decide (a = 1)
+  left_inv := by decide
+  right_inv := by decide
+
+/-- The bijection `boolEquivZModTwo` sends `b : Bool` to `b.toNat`. -/
+@[simp]
+theorem boolEquivZModTwo_apply (b : Bool) : boolEquivZModTwo b = (b.toNat : ZMod 2) := (rfl)
+
+/-- The inverse of `boolEquivZModTwo` sends `a : ZMod 2` to `true` exactly when `a = 1`. -/
+@[simp]
+theorem boolEquivZModTwo_symm_apply (a : ZMod 2) : boolEquivZModTwo.symm a = decide (a = 1) :=
+  (rfl)
 
 /-- **The hypercube is a Cayley graph.** The hypercube `Q_d` is isomorphic to the additive
 Cayley graph of `Fin d → ZMod 2` with respect to the standard basis vectors `Pi.single i 1`.
 The isomorphism sends the letter `b : Bool` to `b.toNat` in each coordinate. -/
 def hypercubeIsoAddCayley (d : ℕ) :
     hypercube d ≃g addCayley (Set.range fun i : Fin d ↦ (Pi.single i 1 : Fin d → ZMod 2)) where
-  toEquiv := Equiv.piCongrRight fun _ ↦
-    { toFun b := (b.toNat : ZMod 2)
-      invFun a := decide (a = 1)
-      left_inv := by decide
-      right_inv := by decide }
+  toEquiv := Equiv.piCongrRight fun _ ↦ boolEquivZModTwo
   map_rel_iff' {x y} := by
     have hS : Set.range (fun i : Fin d ↦ (Pi.single i 1 : Fin d → ZMod 2)) =
         {x | hammingNorm x = 1} :=
       Set.ext fun x ↦ (hammingNorm_eq_one_iff_exists_eq_single_one.trans
         (exists_congr fun _ ↦ eq_comm)).symm
     rw [hS, ← hammingGraph_eq_addCayley, hammingGraph_adj, hammingGraph_adj]
-    -- `Equiv.piCongrRight` applies the injective map `Bool → ZMod 2` in each coordinate.
-    change hammingDist (fun i ↦ ((x i).toNat : ZMod 2)) (fun i ↦ ((y i).toNat : ZMod 2)) = 1 ↔ _
-    rw [hammingDist_comp (fun _ (b : Bool) ↦ (b.toNat : ZMod 2)) fun _ ↦ by decide]
+    -- `Equiv.piCongrRight` applies the injective map `boolEquivZModTwo` in each coordinate.
+    exact Iff.of_eq <| congrArg (· = 1) <| hammingDist_comp (fun _ ↦ boolEquivZModTwo) (x := x)
+      (y := y) fun _ ↦ boolEquivZModTwo.injective
 
 /-- The isomorphism `hypercubeIsoAddCayley` sends the letter `b : Bool` to `b.toNat` in each
 coordinate. -/
