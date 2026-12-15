@@ -85,11 +85,14 @@ theorem gaugeAction_mem_matrixLieAlgebra {O : E → Matrix n n 𝕜} {x : E}
   rw [← hgx, Unitary.ringInverse_coe]
   exact ClosedSubgroup.mul_mul_star_mem_matrixLieAlgebra hg hA
 
+section
+
+attribute [local instance] Matrix.linftyOpTopologicalSpace
+
 /-- **The curvature of a `𝔤`-valued one-form is `𝔤`-valued.** If `A` takes values in the Lie
 algebra of `G` near `x`, then `connectionCurvature ℝ A x v w` lies in `G.matrixLieAlgebra`. -/
 theorem connectionCurvature_mem_matrixLieAlgebra
-    {A : E → @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) E _ _ (Matrix n n 𝕜)
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _}
+    {A : E → E →L[ℝ] Matrix n n 𝕜}
     {x : E} (hA : ∀ᶠ y in 𝓝 x, ∀ u, A y u ∈ G.matrixLieAlgebra) (v w : E) :
     connectionCurvature ℝ A x v w ∈ G.matrixLieAlgebra := by
   have hcl : IsClosed (G.matrixLieAlgebra.toSubmodule : Set (Matrix n n 𝕜)) :=
@@ -104,5 +107,7 @@ theorem connectionCurvature_mem_matrixLieAlgebra
   rw [connectionCurvature_apply]
   exact add_mem (sub_mem (hd v w) (hd w v))
     (LieSubalgebra.lie_mem _ (hA.self_of_nhds v) (hA.self_of_nhds w))
+
+end
 
 end TauCeti
