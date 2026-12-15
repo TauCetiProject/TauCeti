@@ -121,8 +121,8 @@ theorem isGlobalMarkovLaw_gaussianLaw_inv (μ : ι → ℝ)
   · -- the law is the point mass at `μ`, under which every block is almost surely constant
     refine isGlobalMarkovLaw_def.2 fun A B _ _ _ _ _ ↦ ?_
     refine (condIndepFun_const_left (A.restrict μ) B.restrict).congr ?_ .rfl
-    rw [gaussianLaw_inv_of_not_posDef μ hQ, Filter.EventuallyEq, ae_dirac_eq,
-      Filter.eventually_pure]
+    rw [gaussianLaw_inv_of_not_posDef μ hQ]
+    exact (ae_eq_dirac (A.restrict (π := fun _ ↦ ℝ))).symm
   rw [not_not] at hQ
   refine isGlobalMarkovLaw_def.2 fun A B S _ hAS hBS hsep ↦ ?_
   refine (condIndepFun_gaussianLaw_blocks_iff μ hQ hAS hBS).2 fun a ha b hb ↦ ?_
