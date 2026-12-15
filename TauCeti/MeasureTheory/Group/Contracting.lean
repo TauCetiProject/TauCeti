@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.ModularCharacter
-import Mathlib.Probability.BorelCantelli
+import TauCeti.Algebra.Group.Basic
 
 /-!
 # The Haar factor of an expanding automorphism
@@ -25,36 +25,32 @@ public section
 open MeasureTheory MeasureTheory.Measure Set Filter
 open scoped ENNReal NNReal Topology
 
-namespace MeasureTheory.Measure
-
 variable {V : Type*} [Group V] [TopologicalSpace V] [IsTopologicalGroup V]
   [LocallyCompactSpace V] [MeasurableSpace V] [BorelSpace V]
   (m : Measure V) [m.IsHaarMeasure] [m.Regular] {D : V ≃ₜ* V}
 
 /-- The preimages under the inverse have the opposite scaling. -/
-theorem measure_preimage_iterate_symm (D : V ≃ₜ* V) (A : Set V) (n : ℕ) :
+theorem MeasureTheory.Measure.measure_preimage_iterate_symm (D : V ≃ₜ* V) (A : Set V) (n : ℕ) :
     m (D.symm^[n] ⁻¹' A) = (mulEquivHaarChar D : ℝ≥0∞) ^ n * m A := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ, preimage_comp]
-    have h := mulEquivHaarChar_smul_preimage m (X := D.symm^[n] ⁻¹' A) D.symm
-    rw [mulEquivHaarChar_symm, ENNReal.smul_def, smul_eq_mul,
-      ENNReal.coe_inv (mulEquivHaarChar_pos D).ne', ih] at h
-    rw [pow_succ', mul_assoc, ← h, ENNReal.mul_inv_cancel_left
-      (by exact_mod_cast (mulEquivHaarChar_pos D).ne') ENNReal.coe_ne_top]
+  rw [Set.preimage_iterate_eq]
+  refine TauCeti.apply_iterate_eq_pow_mul (h := fun s ↦ m s) ?_ n A
+  intro s
+  have h := mulEquivHaarChar_smul_preimage m (X := D.symm ⁻¹' s) D
+  rw [← preimage_comp, D.symm_comp_self, preimage_id, ENNReal.smul_def, smul_eq_mul] at h
+  exact h.symm
+
+namespace TauCeti
 
 /-- An expanding automorphism cannot decrease Haar volume. -/
-theorem one_le_haarChar_of_contracting (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v)
-    atTop (𝓝 1)) : 1 ≤ (mulEquivHaarChar D : ℝ≥0∞) := by
+theorem one_le_mulEquivHaarChar_of_tendsto_iterate_symm
+    (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : 1 ≤ (mulEquivHaarChar D : ℝ≥0∞) := by
   let m : Measure V := haar
   by_contra! hlt
   obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds (1 : V)
   have hsum : (∑' n : ℕ, m (D.symm^[n] ⁻¹' K)) ≠ ∞ := by
     simp_rw [measure_preimage_iterate_symm m D]
-    rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric]
-    exact ENNReal.mul_ne_top (ENNReal.inv_ne_top.mpr (tsub_pos_of_lt hlt).ne')
-      hK.measure_lt_top.ne
+    rw [ENNReal.tsum_mul_right]
+    exact ENNReal.mul_ne_top (tsum_geometric_lt_top.mpr hlt).ne hK.measure_lt_top.ne
   obtain ⟨v, hv⟩ := (ae_eventually_notMem hsum).exists
   obtain ⟨n, hn, hn'⟩ := (hv.and ((hD v).eventually (eventually_mem_set.mpr hU))).exists
   exact hn hn'
@@ -65,29 +61,47 @@ theorem modularCharacter_eq_one_of_tendsto_iterate {g : V}
     (hg : Tendsto (fun n : ℕ ↦ D^[n] g) atTop (𝓝 1)) : modularCharacter g = 1 := by
   borelize V
   let ν : Measure V := haar
-  have he (n : ℕ) : modularCharacter (D^[n] g) = modularCharacter g := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      refine Eq.trans ?_ ih
-      rw [Function.iterate_succ_apply', TauCeti.modularCharacter_apply,
-        TauCeti.modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor (ν.map D),
-        modularCharacterFun_eq_haarScalarFactor ν,
-        ← haarScalarFactor_map (ν.map (fun x ↦ x * D^[n] g)) ν D]
-      congr 1
-      rw [Measure.map_map (by fun_prop) (by fun_prop),
-        Measure.map_map (by fun_prop) (by fun_prop)]
-      simp [Function.comp_def]
+  have h : (modularCharacter : V → ℝ≥0) ∘ D = modularCharacter := by
+    funext x
+    rw [Function.comp_apply, modularCharacter_apply, modularCharacter_apply,
+      modularCharacterFun_eq_haarScalarFactor (ν.map D),
+      modularCharacterFun_eq_haarScalarFactor ν,
+      ← haarScalarFactor_map (ν.map (fun y ↦ y * x)) ν D]
+    congr 1
+    rw [Measure.map_map (by fun_prop) (by fun_prop),
+      Measure.map_map (by fun_prop) (by fun_prop)]
+    simp [Function.comp_def]
+  have he (n : ℕ) : modularCharacter (D^[n] g) = modularCharacter g :=
+    congrFun (Function.iterate_invariant h n) g
   have ht := (TauCeti.continuous_modularCharacter.tendsto _).comp hg
   simp only [Function.comp_def, he, map_one] at ht
   exact tendsto_nhds_unique tendsto_const_nhds ht
 
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+omit [m.Regular] in
 /-- A locally compact group with a contracting automorphism is unimodular. -/
 theorem isMulRightInvariant_of_contracting
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : m.IsMulRightInvariant := by
   constructor
   intro g
-  rw [map_right_mul_eq_modularCharacter_smul_of_regular,
-    modularCharacter_eq_one_of_tendsto_iterate (D := D.symm) (hD g), one_smul]
+  obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds (1 : V)
+  have hcover : ⋃ n : ℕ, D^[n] '' K = univ := by
+    apply eq_univ_of_forall
+    intro x
+    obtain ⟨n, hn⟩ := ((hD x).eventually (eventually_mem_set.mpr hU)).exists
+    have hi : Function.LeftInverse D D.symm := D.apply_symm_apply
+    exact mem_iUnion.mpr ⟨n, _, hn, hi.iterate n x⟩
+  have hchar := TauCeti.modularCharacter_eq_one_of_tendsto_iterate (D := D.symm) (hD g)
+  rw [TauCeti.modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor m] at hchar
+  apply ext_of_iUnion_eq_univ hcover
+  intro n
+  ext s hs
+  rw [restrict_apply hs, restrict_apply hs]
+  have hc : IsCompact (D^[n] '' K) := hK.image (D.continuous.iterate n)
+  rw [measure_isMulInvariant_eq_smul_of_isCompact_closure _ m
+    (hc.closure_of_subset inter_subset_right), hchar, one_smul]
 
 end MeasureTheory.Measure
