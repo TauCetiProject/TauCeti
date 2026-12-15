@@ -29,8 +29,8 @@ which covers the straight lines `t ↦ θ + t a`.
 
 ## Main results
 
-* `TauCeti.hasPathwiseDerivative_semiparametric`: the parameter is pathwise differentiable, with
-  an explicit derivative.
+* `TauCeti.exists_hasPathwiseDerivative_semiparametric`: the parameter is pathwise
+  differentiable, with an explicit derivative.
 * `TauCeti.efficientInfluence_semiparametric`: the efficient influence function is
   `I_eff⁻¹ ℓ_eff`.
 * `TauCeti.efficientCovariance_semiparametric`: the efficient covariance is `I_eff⁻¹`.
@@ -57,24 +57,12 @@ variable {X ι κ : Type*} [MeasurableSpace X] {𝓜 : Set (Measure X)} {P ν : 
   {N : Set (Lp ℝ 2 P)} {ℓ : κ → Lp ℝ 2 P} {value : ι → ℝ → EuclideanSpace ℝ κ}
   {dir : ι → EuclideanSpace ℝ κ}
 
-/-- The combination `∑ l, I_eff⁻¹ j l • ℓ_eff l` recovers the `j`-th coefficient of a score
-`∑ i, a i • ℓ i + g` with `g` in the nuisance tangent space. -/
-private theorem inner_sum_inv_smul_efficientScore
-    (hI : (P.efficientInformationMatrix N ℓ).PosDef) (a : κ → ℝ) {g : Lp ℝ 2 P}
-    (hg : g ∈ P.tangentSpace N) (j : κ) :
-    ⟪∑ l, (P.efficientInformationMatrix N ℓ)⁻¹ j l • P.efficientScore N (ℓ l),
-      ∑ i, a i • ℓ i + g⟫_ℝ = a j := by
-  have hdet := (Matrix.isUnit_iff_isUnit_det _).mp hI.isUnit
-  simp_rw [sum_inner, real_inner_smul_left,
-    Measure.inner_efficientScore_sum_smul_add N ℓ a hg, ← Matrix.mulVec_apply_eq_sum]
-  rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet, Matrix.one_mulVec]
-
 /-- Along paths whose parameter values move in direction `dir i` and whose scores are
 `∑ j, dir i j • ℓ j` plus an element of the nuisance tangent space, the parameter is pathwise
 differentiable when the efficient information matrix `I_eff` is positive definite. The
 derivative sends `h` to `I_eff⁻¹ (⟪ℓ_eff l, h⟫)_l`, where `ℓ_eff l` is the efficient score of
 `ℓ l`. -/
-theorem hasPathwiseDerivative_semiparametric
+theorem exists_hasPathwiseDerivative_semiparametric
     (hvalue : ∀ i, HasDerivWithinAt (value i) (dir i) (Ici 0) 0)
     (hscore : ∀ i, F.score i - ∑ j, dir i j • ℓ j ∈ P.tangentSpace N)
     (hI : (P.efficientInformationMatrix N ℓ).PosDef) :
@@ -90,14 +78,14 @@ theorem hasPathwiseDerivative_semiparametric
   refine ⟨ψ', hasPathwiseDerivative_iff.mpr fun i ↦ ?_, fun h j ↦ ?_⟩
   · convert hvalue i using 1
     ext j
-    have hs := inner_sum_inv_smul_efficientScore hI (dir i) (hscore i) j
+    have hs := Measure.inner_sum_inv_smul_efficientScore N ℓ hI (dir i) (hscore i) j
     rwa [add_sub_cancel, ← hψ'] at hs
   · rw [hψ']
     simp [φ, sum_inner, real_inner_smul_left]
 
-/-- In the setting of `TauCeti.hasPathwiseDerivative_semiparametric`, if moreover the scores
-`ℓ j` and the nuisance scores lie in the tangent space of the family, then the efficient influence
-function of every pathwise derivative is `I_eff⁻¹ ℓ_eff`: its `j`-th coordinate is
+/-- In the setting of `TauCeti.exists_hasPathwiseDerivative_semiparametric`, if moreover the
+scores `ℓ j` and the nuisance scores lie in the tangent space of the family, then the efficient
+influence function of every pathwise derivative is `I_eff⁻¹ ℓ_eff`: its `j`-th coordinate is
 `∑ l, I_eff⁻¹ j l • ℓ_eff l`. -/
 theorem efficientInfluence_semiparametric {ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ}
     (hψ : HasPathwiseDerivative F value ψ')
@@ -111,7 +99,7 @@ theorem efficientInfluence_semiparametric {ψ' : Lp ℝ 2 P →L[ℝ] EuclideanS
   · refine isInfluenceFunction_iff.mpr fun i j ↦ ?_
     have hd : ψ' (F.score i) = dir i :=
       (uniqueDiffWithinAt_Ici 0).eq_deriv _ (hψ.hasDerivWithinAt i) (hvalue i)
-    have hs := inner_sum_inv_smul_efficientScore hI (dir i) (hscore i) j
+    have hs := Measure.inner_sum_inv_smul_efficientScore N ℓ hI (dir i) (hscore i) j
     rw [add_sub_cancel] at hs
     rw [hd, hs]
   · refine sum_mem fun l _ ↦ Submodule.smul_mem _ _ (htan ?_)
@@ -137,8 +125,9 @@ theorem efficientCovariance_semiparametric {ψ' : Lp ℝ 2 P →L[ℝ] Euclidean
         -(P.tangentSpace N).toSubmodule.starProjection (ℓ m) := by
       simp [Measure.efficientScore_eq_sub_starProjection, Pi.single_apply, sub_eq_add_neg]
     rw [hl]
-    exact inner_sum_inv_smul_efficientScore hI _ ((ClosedSubmodule.mem_toSubmodule_iff _ _).mp
-      (Submodule.neg_mem _ (Submodule.starProjection_apply_mem _ _))) i
+    exact Measure.inner_sum_inv_smul_efficientScore N ℓ hI _
+      ((ClosedSubmodule.mem_toSubmodule_iff _ _).mp
+        (Submodule.neg_mem _ (Submodule.starProjection_apply_mem _ _))) i
   simp_rw [inner_sum, real_inner_smul_right, hδ]
   simp [Pi.single_apply, ← hI.inv.isHermitian.apply i j]
 
