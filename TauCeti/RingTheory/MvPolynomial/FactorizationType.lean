@@ -89,13 +89,7 @@ namespace MvPolynomial
 section AssocFactors
 
 variable {α β : Type*} [CommMonoidWithZero α] [CommMonoidWithZero β]
-
-/-- `Multiset.map_mk_eq_map_mk_of_rel`, stated with `Associates.mk`. -/
-private theorem map_mk_eq_of_rel {s t : Multiset α} (h : Multiset.Rel Associated s t) :
-    s.map Associates.mk = t.map Associates.mk :=
-  Multiset.map_mk_eq_map_mk_of_rel h
-
-variable [UniqueFactorizationMonoid α] [UniqueFactorizationMonoid β]
+  [UniqueFactorizationMonoid α] [UniqueFactorizationMonoid β]
 
 /-- The irreducible factors of `p`, as classes of associated elements. -/
 private noncomputable def assocFactors (p : α) : Multiset (Associates α) :=
@@ -103,18 +97,19 @@ private noncomputable def assocFactors (p : α) : Multiset (Associates α) :=
 
 private theorem assocFactors_eq_of_associated {p q : α} (h : Associated p q) :
     assocFactors p = assocFactors q :=
-  map_mk_eq_of_rel (factors_rel_of_associated h)
+  Associates.rel_associated_iff_map_eq_map.mp (factors_rel_of_associated h)
 
 private theorem assocFactors_mul {p q : α} (hp : p ≠ 0) (hq : q ≠ 0) :
     assocFactors (p * q) = assocFactors p + assocFactors q := by
-  rw [assocFactors, map_mk_eq_of_rel (factors_mul hp hq), Multiset.map_add]
+  rw [assocFactors, Associates.rel_associated_iff_map_eq_map.mp (factors_mul hp hq),
+    Multiset.map_add]
   rfl
 
 private theorem assocFactors_pow_of_irreducible {q : α} (hq : Irreducible q) (n : ℕ) :
     assocFactors (q ^ n) = n • {Associates.mk q} := by
   obtain ⟨b, hqb, hb⟩ := factors_eq_singleton_of_irreducible hq
-  rw [assocFactors, map_mk_eq_of_rel (factors_pow n), Multiset.map_nsmul, hb,
-    Multiset.map_singleton, Associates.mk_eq_mk_iff_associated.mpr hqb]
+  rw [assocFactors, Associates.rel_associated_iff_map_eq_map.mp (factors_pow n),
+    Multiset.map_nsmul, hb, Multiset.map_singleton, Associates.mk_eq_mk_iff_associated.mpr hqb]
 
 private theorem assocFactors_map_mulEquiv (e : α ≃* β) (p : α) :
     assocFactors (e p) = (assocFactors p).map (Associates.congr e) := by
@@ -124,7 +119,8 @@ private theorem assocFactors_map_mulEquiv (e : α ≃* β) (p : α) :
       ((factors p).map e).map Associates.mk := by
     simp [assocFactors, Multiset.map_map, Function.comp_def]
   rw [hmap, assocFactors]
-  refine map_mk_eq_of_rel (factors_unique irreducible_of_factor (fun x hx ↦ ?_) ?_)
+  refine Associates.rel_associated_iff_map_eq_map.mp
+    (factors_unique irreducible_of_factor (fun x hx ↦ ?_) ?_)
   · obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.mp hx
     exact (MulEquiv.irreducible_iff e).mpr (irreducible_of_factor y hy)
   · rw [← map_multiset_prod]
@@ -175,10 +171,7 @@ private theorem profile_add {s t : Multiset (Associates (MvPolynomial σ R))}
 private theorem profile_nsmul_singleton (a : Associates (MvPolynomial σ R)) {n : ℕ}
     (hn : n ≠ 0) : profile (n • {a}) = {(assocTotalDegree a, n)} := by
   classical
-  have hdedup : (Multiset.replicate n a).dedup = {a} :=
-    (Multiset.Nodup.ext (Multiset.nodup_dedup _) (Multiset.nodup_singleton a)).mpr fun b ↦ by
-      simp [Multiset.mem_replicate, hn]
-  simp [Multiset.nsmul_singleton, profile, hdedup]
+  simp [profile, Multiset.dedup_nsmul hn, Multiset.count_nsmul]
 
 private theorem profile_map {e : Associates (MvPolynomial σ R) → Associates (MvPolynomial τ S)}
     (he : Function.Injective e) (hdeg : ∀ a, assocTotalDegree (e a) = assocTotalDegree a)

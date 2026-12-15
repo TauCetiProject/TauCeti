@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 public import TauCeti.RingTheory.MvPolynomial.FactorizationType
-import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Tactic.IntervalCases
+import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
 # The splitting symbol of a binary cubic form
@@ -126,6 +126,10 @@ private theorem eq_or_of_sum_map_mul_eq_three {s : Multiset (ℕ × ℕ)}
     simp only at ha hb hle
     interval_cases a <;> interval_cases b <;> simp_all
   -- Each pair has `f e ≥ 1`, so there are at most three of them.
+  have hlen : l.length ≤ 3 := by
+    simpa only [List.length_map, hs] using List.length_le_sum_of_one_le
+      (l.map fun x ↦ x.1 * x.2)
+      (List.forall_mem_map.mpr fun x hx ↦ Nat.mul_pos (h₁ x hx) (h₂ x hx))
   rcases l with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | ⟨w, l⟩⟩⟩⟩
   · simp at hs
   · rcases key x (by simp) with rfl | rfl | rfl | rfl | rfl <;> first | decide | simp at hs
@@ -134,11 +138,7 @@ private theorem eq_or_of_sum_map_mul_eq_three {s : Multiset (ℕ × ℕ)}
   · rcases key x (by simp) with rfl | rfl | rfl | rfl | rfl <;>
       rcases key y (by simp) with rfl | rfl | rfl | rfl | rfl <;>
       rcases key z (by simp) with rfl | rfl | rfl | rfl | rfl <;> first | decide | simp at hs
-  · have hx := Nat.mul_pos (h₁ x (by simp)) (h₂ x (by simp))
-    have hy := Nat.mul_pos (h₁ y (by simp)) (h₂ y (by simp))
-    have hz := Nat.mul_pos (h₁ z (by simp)) (h₂ z (by simp))
-    have hw := Nat.mul_pos (h₁ w (by simp)) (h₂ w (by simp))
-    simp only [List.map_cons, List.sum_cons] at hs
+  · simp only [List.length_cons] at hlen
     omega
 
 /-- **The five splitting symbols.** A nonzero binary cubic form has one of the splitting symbols
@@ -164,11 +164,6 @@ private theorem totalDegree_X_sub_X : (X 0 - X 1 : MvPolynomial (Fin 2) K).total
   ((isHomogeneous_X K 0).sub (isHomogeneous_X K 1)).totalDegree
     (sub_ne_zero.mpr ((X_injective (R := K)).ne (by decide)))
 
-private theorem irreducible_X_sub_X : Irreducible (X 0 - X 1 : MvPolynomial (Fin 2) K) := by
-  refine irreducible_of_totalDegree_eq_one totalDegree_X_sub_X fun x hx ↦ isUnit_of_dvd_one ?_
-  classical
-  simpa [coeff_X, Finsupp.single_left_inj] using hx (Finsupp.single 0 1)
-
 /-- The form `u v (u - v)` has the splitting symbol `(111)`. -/
 theorem splittingSymbol_u_mul_v_mul_sub : (⟨0, 1, -1, 0⟩ : Cubic K).splittingSymbol =
     {(1, 1), (1, 1), (1, 1)} := by
@@ -177,18 +172,15 @@ theorem splittingSymbol_u_mul_v_mul_sub : (⟨0, 1, -1, 0⟩ : Cubic K).splittin
     ring
   have h01 : IsRelPrime (X 0 : MvPolynomial (Fin 2) K) (X 1) :=
     prime_X.irreducible.isRelPrime_iff_not_dvd.mpr (X_dvd_X.not.mpr (by decide))
-  have h0 : IsRelPrime (X 0 : MvPolynomial (Fin 2) K) (X 0 - X 1) :=
-    prime_X.irreducible.isRelPrime_iff_not_dvd.mpr fun hd ↦
-      (X_dvd_X (R := K)).not.mpr (by decide : (0 : Fin 2) ≠ 1)
-        (by simpa using dvd_sub (dvd_refl _) hd)
-  have h1 : IsRelPrime (X 1 : MvPolynomial (Fin 2) K) (X 0 - X 1) :=
-    prime_X.irreducible.isRelPrime_iff_not_dvd.mpr fun hd ↦
-      (X_dvd_X (R := K)).not.mpr (by decide : (1 : Fin 2) ≠ 0)
-        (by simpa using dvd_add hd (dvd_refl _))
+  have h0 : IsRelPrime (X 0 : MvPolynomial (Fin 2) K) (X 0 - X 1) := by
+    simpa only [mul_one] using (IsRelPrime.mul_sub_left_right_iff (z := 1)).mpr h01
+  have h1 : IsRelPrime (X 1 : MvPolynomial (Fin 2) K) (X 0 - X 1) := by
+    simpa only [mul_one] using (IsRelPrime.sub_mul_left_right_iff (z := 1)).mpr h01.symm
   rw [splittingSymbol, h, factorizationType_mul (IsRelPrime.mul_left_iff.mpr ⟨h0, h1⟩),
     factorizationType_mul h01, factorizationType_of_irreducible prime_X.irreducible,
     factorizationType_of_irreducible prime_X.irreducible,
-    factorizationType_of_irreducible irreducible_X_sub_X, totalDegree_X_sub_X]
+    factorizationType_of_irreducible (prime_X_sub_X (by decide : (0 : Fin 2) ≠ 1)).irreducible,
+    totalDegree_X_sub_X]
   simp only [totalDegree_X]
   rfl
 

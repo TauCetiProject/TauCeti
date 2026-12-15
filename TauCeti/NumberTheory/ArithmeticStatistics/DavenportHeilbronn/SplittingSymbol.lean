@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Algebra.Polynomial.Cubic.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 
 /-!
 # Splitting symbols of integral binary cubic forms at a prime
@@ -217,7 +218,7 @@ theorem mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube :
   refine ⟨?_, (mem_splittingSymbolSet_iff_of_ne_zero (by simp)).mpr ?_⟩
   · rw [mem_davenportHeilbronnSet_iff]
     refine ⟨fun h ↦ hp.not_dvd_one h.2.2.2, fun g ⟨ha, _⟩ ↦ ?_⟩
-    -- From `p² ∣ p g₀₀³ + g₀₁³`, `p` divides `g₀₁` and then `g₀₀`, hence `det g`, a unit.
+    -- From `p² ∣ p g₀₀³ + g₀₁³`, `p` divides `g₀₁` and then `g₀₀`, which are coprime.
     simp only [_root_.Cubic.smul_a, zero_mul, add_zero, one_mul, Units.dvd_mul_left] at ha
     have h01 : (p : ℤ) ∣ g 0 1 := hp.dvd_of_dvd_pow (n := 3) <|
       (dvd_add_right (dvd_mul_right _ _)).mp ((dvd_pow_self _ two_ne_zero).trans ha)
@@ -227,10 +228,7 @@ theorem mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube :
       have h2 := (dvd_add_left h3).mp ha
       rw [pow_two, mul_dvd_mul_iff_left hp.ne_zero] at h2
       exact hp.dvd_of_dvd_pow h2
-    have hdet : (p : ℤ) ∣ ↑(GeneralLinearGroup.det g) := by
-      rw [GeneralLinearGroup.val_det_apply, det_fin_two]
-      exact (h00.mul_right _).sub (h01.mul_right _)
-    exact hp.not_isUnit (isUnit_of_dvd_unit hdet (GeneralLinearGroup.det g).isUnit)
+    exact hp.not_isUnit ((g.isCoprime_row 0).isUnit_of_dvd' h00 h01)
   · convert _root_.Cubic.splittingSymbol_v_cube (K := ZMod p) using 2
     ext <;> simp [Cubic.map]
 
