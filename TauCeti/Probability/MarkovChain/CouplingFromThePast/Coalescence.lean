@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.MeasurableSpace.LeastENatBound
+import TauCeti.MeasureTheory.Measure.AEEventuallyEq
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Kernel.Composition.Power
@@ -31,8 +32,8 @@ Once `G_t` is constant, every
 `G_s` with `s ≥ t` is constant, but its value can change.
 
 The exactness theorem of Propp and Wilson: if `f` is a jointly measurable random mapping
-representation of a kernel `κ` with a measurable backward coalescence time `T`, the noise is
-independent and identically distributed, and `T` is almost surely finite, then `F_T x` has law `π`
+representation of a kernel `κ`, the noise is independent and identically distributed, and the
+backward coalescence time `T` is almost surely finite, then `F_T x` has law `π`
 for every invariant probability measure `π` of `κ`. Here
 `F_T x` is `backwardMap f u T.toNat x`, which is the junk value `x` on the event `T = ⊤`. Under
 the same hypotheses, without an invariant measure given in advance, the law of `F_T x` is itself
@@ -246,18 +247,16 @@ theorem lt_backwardCoalescenceTime_shift_of_add_lt {s t : ℕ}
   simp only [← not_le, backwardCoalescenceTime_le_iff] at h ⊢
   exact fun ht => h fun x y => by rw [backwardMap_add, comp_apply, comp_apply, ht x y]
 
-variable (f) in
-/-- On the event `T ≤ t`, the value `F_T x` is `F_t y`. So `F_T x ∈ A` implies `F_t y ∈ A` or
-`t < T`. -/
-private theorem setOfPred_backwardMap_toNat_mem_subset (A : Set S) (t : ℕ)
-    (x y : S) :
-    {u | backwardMap f u (backwardCoalescenceTime f u).toNat x ∈ A} ⊆
-      {u | backwardMap f u t y ∈ A} ∪ {u | (t : ℕ∞) < backwardCoalescenceTime f u} := by
-  intro u hu
-  rcases le_or_gt (backwardCoalescenceTime f u) t with h | h
-  · left
-    rwa [Set.mem_ofPred_eq, ← backwardMap_toNat_backwardCoalescenceTime_eq_of_le h x y]
-  · exact Or.inr h
+/-- If the backward coalescence time `T` is finite, then for every state `y` the value `F_t y` is
+eventually the value `F_T x`. -/
+theorem eventually_backwardMap_eq_backwardMap_toNat_backwardCoalescenceTime
+    (h : backwardCoalescenceTime f u ≠ ⊤) (x y : S) :
+    ∀ᶠ t in Filter.atTop,
+      backwardMap f u t y = backwardMap f u (backwardCoalescenceTime f u).toNat x := by
+  filter_upwards [Filter.eventually_ge_atTop (backwardCoalescenceTime f u).toNat] with t ht
+  refine (backwardMap_toNat_backwardCoalescenceTime_eq_of_le ?_ x y).symm
+  rw [← ENat.natCast_toNat h]
+  exact_mod_cast ht
 
 end Deterministic
 
@@ -308,14 +307,48 @@ section Law
 variable [MeasurableSpace S] [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S → ξ → S}
   {U : ℕ → Ω → ξ} {P : Measure Ω} {ρ : Measure ξ}
 
+open Filter Topology
+
+/-- If the backward coalescence time `T` is almost surely finite, then the value `F_T x` of the
+backward composition at time `T` is almost everywhere measurable in the noise. -/
+theorem aemeasurable_backwardMap_toNat_backwardCoalescenceTime (hf : Measurable (uncurry f))
+    (hU : AEMeasurable (fun ω i => U i ω) P)
+    (hT : ∀ᵐ ω ∂P, backwardCoalescenceTime f (fun i => U i ω) < ⊤) (x : S) :
+    AEMeasurable (fun ω => backwardMap f (fun i => U i ω)
+      (backwardCoalescenceTime f (fun i => U i ω)).toNat x) P :=
+  AEMeasurable.of_ae_eventually_eq
+    (fun t => ((measurable_pi_apply x).comp (measurable_backwardMap hf t)).comp_aemeasurable hU)
+    (hT.mono fun _ hω =>
+      eventually_backwardMap_eq_backwardMap_toNat_backwardCoalescenceTime hω.ne x x)
+
+/-- If the backward coalescence time `T` is almost surely finite, then for every state `y` and
+every measurable set `A`, the probability `(κ ^ t) y A` that `F_t y` lies in `A` tends to the
+probability that `F_T x` lies in `A`. -/
+private theorem tendsto_pow_apply_backwardCoalescenceTime (hf : Measurable (uncurry f))
+    (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P) {κ : Kernel S S}
+    (hrep : ∀ x, ρ.map (f x) = κ x)
+    (hT : ∀ᵐ ω ∂P, backwardCoalescenceTime f (fun i => U i ω) < ⊤) (x y : S) {A : Set S}
+    (hA : MeasurableSet A) :
+    Tendsto (fun t => (κ ^ t) y A) atTop (𝓝 (P.map (fun ω => backwardMap f (fun i => U i ω)
+      (backwardCoalescenceTime f (fun i => U i ω)).toNat x) A)) := by
+  have := hindep.isProbabilityMeasure
+  have hU : AEMeasurable (fun ω i => U i ω) P :=
+    aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
+  have hFt : ∀ t, AEMeasurable (fun ω => backwardMap f (fun i => U i ω) t y) P := fun t =>
+    ((measurable_pi_apply y).comp (measurable_backwardMap hf t)).comp_aemeasurable hU
+  rw [Measure.map_apply_of_aemeasurable
+    (aemeasurable_backwardMap_toNat_backwardCoalescenceTime hf hU hT x) hA]
+  refine (tendsto_measure_preimage_of_ae_eventually_eq hFt (hT.mono fun _ hω =>
+    eventually_backwardMap_eq_backwardMap_toNat_backwardCoalescenceTime hω.ne x y) hA).congr
+    fun t => ?_
+  rw [← map_backwardMap_apply hf hindep hlaw hrep t y, Measure.map_apply_of_aemeasurable (hFt t) hA]
+
 /-- **The exactness theorem of Propp and Wilson.** Let `f` be a jointly measurable random
-mapping representation of `κ` with a measurable backward coalescence time, driven by
-independent noise with a common law. If the backward coalescence time `T` is almost surely
-finite, then for every invariant probability measure `π` of `κ` and every state `x`, the value
-`F_T x` of the backward composition at time `T` has law `π`. -/
+mapping representation of `κ`, driven by independent noise with a common law. If the backward
+coalescence time `T` is almost surely finite, then for every invariant probability measure `π` of
+`κ` and every state `x`, the value `F_T x` of the backward composition at time `T` has law `π`. -/
 theorem hasLaw_backwardMap_backwardCoalescenceTime (hf : Measurable (uncurry f))
-    (hTm : Measurable (backwardCoalescenceTime f)) (hindep : iIndepFun U P)
-    (hlaw : ∀ i, HasLaw (U i) ρ P)
+    (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P)
     {κ : Kernel S S} (hrep : ∀ x, ρ.map (f x) = κ x) {π : Measure S} [IsProbabilityMeasure π]
     (hπ : κ.Invariant π) (hT : ∀ᵐ ω ∂P, backwardCoalescenceTime f (fun i => U i ω) < ⊤)
     (x : S) :
@@ -324,37 +357,20 @@ theorem hasLaw_backwardMap_backwardCoalescenceTime (hf : Measurable (uncurry f))
   have := hindep.isProbabilityMeasure
   have hU : AEMeasurable (fun ω i => U i ω) P :=
     aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
-  have hY : AEMeasurable (fun ω => backwardMap f (fun i => U i ω)
-      (backwardCoalescenceTime f (fun i => U i ω)).toNat x) P :=
-    (measurable_backwardMap_toNat_backwardCoalescenceTime hf hTm x).comp_aemeasurable hU
-  have hTU : AEMeasurable (fun ω => backwardCoalescenceTime f (fun i => U i ω)) P :=
-    hTm.comp_aemeasurable hU
-  have := (Measure.isProbabilityMeasure_map_iff hY).2 this
-  have htail := tendsto_measure_natCast_lt_of_ae_lt_top ⟨0, measure_ne_top _ _⟩ hTU hT
-  refine ⟨hY, Measure.eq_of_le_of_isProbabilityMeasure (Measure.le_iff.2 fun A hA => ?_)⟩
-  rw [Measure.map_apply_of_aemeasurable hY hA]
-  refine ge_of_tendsto' (by simpa using tendsto_const_nhds.add htail) fun t => ?_
-  -- For each state `y`, `P (F_T x ∈ A) ≤ P (F_t y ∈ A) + P (t < T)`; average over `y` under `π`.
-  have hpt : ∀ y, P ((fun ω => backwardMap f (fun i => U i ω)
-      (backwardCoalescenceTime f (fun i => U i ω)).toNat x) ⁻¹' A) ≤
-      (κ ^ t) y A + P {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} := fun y => by
-    have hFt : AEMeasurable (fun ω => backwardMap f (fun i => U i ω) t y) P :=
-      ((measurable_pi_apply y).comp (measurable_backwardMap hf t)).comp_aemeasurable hU
-    rw [← map_backwardMap_apply hf hindep hlaw hrep t y, Measure.map_apply_of_aemeasurable hFt hA]
-    refine (measure_mono (Set.preimage_mono (f := fun ω i => U i ω)
-      (setOfPred_backwardMap_toNat_mem_subset f A t x y))).trans ?_
-    rw [Set.preimage_union]
-    exact measure_union_le _ _
-  -- Stationarity of `π`: averaging `(κ ^ t) y A` over `y` under `π` gives `π A`.
-  have hstat : ∫⁻ y, (κ ^ t) y A ∂π = π A := by
+  refine ⟨aemeasurable_backwardMap_toNat_backwardCoalescenceTime hf hU hT x,
+    Measure.ext fun A hA => ?_⟩
+  -- For each `t`, the average of `(κ ^ t) y A` over `y` under `π` is `π A`, by stationarity.
+  have hstat : ∀ t, ∫⁻ y, (κ ^ t) y A ∂π = π A := fun t => by
     rw [← Measure.bind_apply hA (κ ^ t).measurable.aemeasurable, (hπ.pow t).def]
-  calc _ = ∫⁻ _, P ((fun ω => backwardMap f (fun i => U i ω)
-        (backwardCoalescenceTime f (fun i => U i ω)).toNat x) ⁻¹' A) ∂π := by simp
-    _ ≤ ∫⁻ y, ((κ ^ t) y A +
-        P {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)}) ∂π := lintegral_mono hpt
-    _ = _ := by
-      rw [lintegral_add_right _ measurable_const, hstat]
-      simp
+  -- The probabilities `(κ ^ t) y A` are at most `1` and tend to `P (F_T x ∈ A)` for each `y`.
+  have hle : ∀ t y, (κ ^ t) y A ≤ 1 := fun t y => by
+    rw [← map_backwardMap_apply hf hindep hlaw hrep t y]
+    exact prob_le_one
+  have hconv := tendsto_lintegral_of_dominated_convergence (μ := π) (fun _ => 1)
+    (fun t => (κ ^ t).measurable_coe hA) (fun t => ae_of_all _ (hle t)) (by simp)
+    (ae_of_all _ fun y => tendsto_pow_apply_backwardCoalescenceTime hf hindep hlaw hrep hT x y hA)
+  simp only [hstat, lintegral_const, measure_univ, mul_one] at hconv
+  exact tendsto_nhds_unique tendsto_const_nhds hconv |>.symm
 
 end Law
 
@@ -484,68 +500,15 @@ section Invariance
 variable [MeasurableSpace S] [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S → ξ → S}
   {U : ℕ → Ω → ξ} {P : Measure Ω} {ρ : Measure ξ}
 
-/-- The law of `F_T x` under the product of copies of the noise law is invariant for `κ`. -/
-private theorem invariant_map_infinitePi [IsProbabilityMeasure ρ] (hf : Measurable (uncurry f))
-    (hTm : Measurable (backwardCoalescenceTime f)) {κ : Kernel S S}
-    (hrep : ∀ x, ρ.map (f x) = κ x)
-    (hT : ∀ᵐ u ∂Measure.infinitePi (fun _ : ℕ => ρ), backwardCoalescenceTime f u < ⊤) (x : S) :
-    κ.Invariant ((Measure.infinitePi fun _ : ℕ => ρ).map
-      fun u => backwardMap f u (backwardCoalescenceTime f u).toNat x) := by
-  have hΦ := measurable_backwardMap_toNat_backwardCoalescenceTime hf hTm x
-  -- The shifted noise has the law of the noise, so its coalescence time is a.s. finite.
-  have hshift : MeasurePreserving (fun u : ℕ → ξ => fun i => u (i + 1))
-      (Measure.infinitePi fun _ : ℕ => ρ) (Measure.infinitePi fun _ : ℕ => ρ) :=
-    measurePreserving_infinitePi_comp_of_injective _ (add_left_injective 1)
-  have hσ := hshift.measurable
-  have hg : Measurable fun u : ℕ → ξ => (u 0, fun i => u (i + 1)) :=
-    (measurable_pi_apply 0).prodMk hσ
-  have hh : Measurable fun p : ξ × (ℕ → ξ) =>
-      f (backwardMap f p.2 (backwardCoalescenceTime f p.2).toNat x) p.1 :=
-    hf.comp ((hΦ.comp measurable_snd).prodMk measurable_fst)
-  have hT' := hshift.quasiMeasurePreserving.ae hT
-  have hae : (fun u => backwardMap f u (backwardCoalescenceTime f u).toNat x)
-      =ᵐ[Measure.infinitePi fun _ : ℕ => ρ]
-      (fun p : ξ × (ℕ → ξ) => f (backwardMap f p.2 (backwardCoalescenceTime f p.2).toNat x) p.1) ∘
-        fun u => (u 0, fun i => u (i + 1)) := by
-    filter_upwards [hT'] with u hu
-    exact backwardMap_toNat_backwardCoalescenceTime_eq_apply_shift hu.ne x
-  -- The law of `F_T x` is the law of `f (F_T x) v` for a noise value `v` independent of it.
-  have hprod : (Measure.infinitePi fun _ : ℕ => ρ).map
-      (fun u => backwardMap f u (backwardCoalescenceTime f u).toNat x) =
-      (((Measure.infinitePi fun _ : ℕ => ρ).map
-        fun u => backwardMap f u (backwardCoalescenceTime f u).toNat x).prod ρ).map
-          (uncurry f) := by
-    -- The head and the shifted noise are independent with the noise law and the product law.
-    have hjoint : (Measure.infinitePi fun _ : ℕ => ρ).map (fun u => (u 0, fun i => u (i + 1))) =
-        ρ.prod (Measure.infinitePi fun _ : ℕ => ρ) :=
-      TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ _
-    -- After the swap of the two factors, the shifted sample is `f` applied to the pair.
-    have hcomp : (fun p : ξ × (ℕ → ξ) =>
-        f (backwardMap f p.2 (backwardCoalescenceTime f p.2).toNat x) p.1) ∘ Prod.swap =
-        uncurry f ∘
-          Prod.map (fun u => backwardMap f u (backwardCoalescenceTime f u).toNat x) id := by
-      funext ⟨v, a⟩
-      simp only [comp_apply, Prod.swap_prod_mk, Prod.map_apply, id_eq, uncurry_apply_pair]
-    calc _ = ((Measure.infinitePi fun _ : ℕ => ρ).prod ρ).map
-          (uncurry f ∘ Prod.map (fun u => backwardMap f u (backwardCoalescenceTime f u).toNat x)
-            id) := by
-          rw [Measure.map_congr hae, ← Measure.map_map hh hg, hjoint,
-            ← Measure.prod_swap (μ := Measure.infinitePi fun _ : ℕ => ρ) (ν := ρ),
-            Measure.map_map hh measurable_swap, hcomp]
-      _ = _ := by
-          rw [← Measure.map_map hf (hΦ.prodMap measurable_id),
-            ← Measure.map_prod_map _ _ hΦ measurable_id, Measure.map_id]
-  rw [Kernel.Invariant]
-  conv_rhs => rw [hprod, Measure.map_uncurry_prod_eq_bind_map _ _ hf.aemeasurable]
-  simp only [hrep]
+open Filter Topology
 
 /-- **Invariance of the law of the value at the coalescence time.** Let `f` be a jointly
-measurable random mapping representation of `κ` with a measurable backward coalescence time,
-driven by independent noise with a common law. If the backward coalescence time `T`
-is almost surely finite, then for every state `x` the law of `F_T x` is invariant for `κ`. -/
+measurable random mapping representation of `κ`, driven by independent noise with a common law. If
+the backward coalescence time `T` is almost surely finite, then for every state `x` the law of
+`F_T x` is invariant for `κ`. -/
 theorem invariant_map_backwardMap_backwardCoalescenceTime (hf : Measurable (uncurry f))
-    (hTm : Measurable (backwardCoalescenceTime f)) (hindep : iIndepFun U P)
-    (hlaw : ∀ i, HasLaw (U i) ρ P) {κ : Kernel S S} (hrep : ∀ x, ρ.map (f x) = κ x)
+    (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P) {κ : Kernel S S}
+    (hrep : ∀ x, ρ.map (f x) = κ x)
     (hT : ∀ᵐ ω ∂P, backwardCoalescenceTime f (fun i => U i ω) < ⊤) (x : S) :
     κ.Invariant (P.map fun ω => backwardMap f (fun i => U i ω)
       (backwardCoalescenceTime f (fun i => U i ω)).toNat x) := by
@@ -553,12 +516,35 @@ theorem invariant_map_backwardMap_backwardCoalescenceTime (hf : Measurable (uncu
   have : IsProbabilityMeasure ρ := (hlaw 0).isProbabilityMeasure_iff.mp inferInstance
   have hU : AEMeasurable (fun ω i => U i ω) P :=
     aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
-  have hlawU := hindep.hasLaw_infinitePi hlaw hU
-  have hΦ := measurable_backwardMap_toNat_backwardCoalescenceTime hf hTm x
-  have hfin : Measurable fun v : ℕ → ξ => backwardCoalescenceTime f v < ⊤ :=
-    measurableSet_setOfPred.1 (hTm (MeasurableSet.of_discrete : MeasurableSet (Set.Iio (⊤ : ℕ∞))))
-  rw [((hasLaw_map hΦ.aemeasurable).fun_comp hlawU).map_eq]
-  exact invariant_map_infinitePi hf hTm hrep ((hlawU.ae_iff hfin).1 hT) x
+  have hY := aemeasurable_backwardMap_toNat_backwardCoalescenceTime hf hU hT x
+  have hFt : ∀ t, AEMeasurable (fun ω => backwardMap f (fun i => U i ω) t x) P := fun t =>
+    ((measurable_pi_apply x).comp (measurable_backwardMap hf t)).comp_aemeasurable hU
+  rw [Kernel.Invariant]
+  ext A hA
+  rw [Measure.bind_apply hA κ.measurable.aemeasurable,
+    lintegral_map' (κ.measurable_coe hA).aemeasurable hY]
+  -- Pass to the limit in `(κ ^ (t + 1)) x A = ∫⁻ ω, κ (F_t x) A ∂P`.
+  have hstep : ∀ t, (κ ^ (t + 1)) x A =
+      ∫⁻ ω, κ (backwardMap f (fun i => U i ω) t x) A ∂P := fun t => by
+    rw [pow_succ', Kernel.mul_def, Kernel.comp_apply,
+      Measure.bind_apply hA κ.measurable.aemeasurable,
+      ← map_backwardMap_apply hf hindep hlaw hrep t x,
+      lintegral_map' (κ.measurable_coe hA).aemeasurable (hFt t)]
+  have hle : ∀ y, κ y A ≤ 1 := fun y => by
+    rw [← hrep y]
+    exact prob_le_one
+  have hlim := tendsto_lintegral_of_dominated_convergence' (μ := P)
+    (F := fun t ω => κ (backwardMap f (fun i => U i ω) t x) A)
+    (f := fun ω => κ (backwardMap f (fun i => U i ω)
+      (backwardCoalescenceTime f (fun i => U i ω)).toNat x) A) (fun _ => 1)
+    (fun t => (κ.measurable_coe hA).comp_aemeasurable (hFt t))
+    (fun t => ae_of_all _ fun _ => hle _) (by simp)
+    (hT.mono fun ω hω => tendsto_const_nhds.congr'
+      ((eventually_backwardMap_eq_backwardMap_toNat_backwardCoalescenceTime hω.ne x x).mono
+        fun t ht => by simp only [ht]))
+  exact tendsto_nhds_unique (hlim.congr fun t => (hstep t).symm)
+    ((tendsto_add_atTop_iff_nat (f := fun t => (κ ^ t) x A) 1).2
+      (tendsto_pow_apply_backwardCoalescenceTime hf hindep hlaw hrep hT x x hA))
 
 end Invariance
 
