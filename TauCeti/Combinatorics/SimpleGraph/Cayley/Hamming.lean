@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.Combinatorics.SimpleGraph.Hamming
+public import TauCeti.Data.ZMod.Two
 import TauCeti.InformationTheory.Hamming
 
 /-!
@@ -22,7 +23,6 @@ the standard basis.
 
 ## Main definitions
 
-* `TauCeti.boolEquivZModTwo`: the bijection `Bool ≃ ZMod 2` that sends `b` to `b.toNat`.
 * `TauCeti.hypercubeIsoAddCayley`: the isomorphism of the hypercube `Q_d` with the additive
   Cayley graph of `Fin d → ZMod 2` with respect to the standard basis vectors.
 
@@ -63,22 +63,6 @@ theorem hammingGraph_eq_addCayley (d : ℕ) (Q : Type*) [AddGroup Q] [DecidableE
   simpa [hammingGraph_adj, addCayley_adj, ← hammingDist_eq_hammingNorm, hammingDist_comm y x]
     using h
 
-/-- The bijection `Bool ≃ ZMod 2` that sends `b` to `b.toNat`. -/
-def boolEquivZModTwo : Bool ≃ ZMod 2 where
-  toFun b := (b.toNat : ZMod 2)
-  invFun a := decide (a = 1)
-  left_inv := by decide
-  right_inv := by decide
-
-/-- The bijection `boolEquivZModTwo` sends `b : Bool` to `b.toNat`. -/
-@[simp]
-theorem boolEquivZModTwo_apply (b : Bool) : boolEquivZModTwo b = (b.toNat : ZMod 2) := (rfl)
-
-/-- The inverse of `boolEquivZModTwo` sends `a : ZMod 2` to `true` exactly when `a = 1`. -/
-@[simp]
-theorem boolEquivZModTwo_symm_apply (a : ZMod 2) : boolEquivZModTwo.symm a = decide (a = 1) :=
-  (rfl)
-
 /-- **The hypercube is a Cayley graph.** The hypercube `Q_d` is isomorphic to the additive
 Cayley graph of `Fin d → ZMod 2` with respect to the standard basis vectors `Pi.single i 1`.
 The isomorphism sends the letter `b : Bool` to `b.toNat` in each coordinate. -/
@@ -100,12 +84,14 @@ def hypercubeIsoAddCayley (d : ℕ) :
 coordinate. -/
 @[simp]
 theorem hypercubeIsoAddCayley_apply (d : ℕ) (x : Fin d → Bool) (i : Fin d) :
-    hypercubeIsoAddCayley d x i = ((x i).toNat : ZMod 2) := (rfl)
+    hypercubeIsoAddCayley d x i = ((x i).toNat : ZMod 2) :=
+  boolEquivZModTwo_apply (x i)
 
 /-- The inverse of `hypercubeIsoAddCayley` sends the letter `a : ZMod 2` to `true` exactly when
 `a = 1`, in each coordinate. -/
 @[simp]
 theorem hypercubeIsoAddCayley_symm_apply (d : ℕ) (y : Fin d → ZMod 2) (i : Fin d) :
-    (hypercubeIsoAddCayley d).symm y i = decide (y i = 1) := (rfl)
+    (hypercubeIsoAddCayley d).symm y i = decide (y i = 1) :=
+  boolEquivZModTwo_symm_apply (y i)
 
 end TauCeti

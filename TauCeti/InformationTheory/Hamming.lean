@@ -574,8 +574,8 @@ theorem hammingDist_eq_one_iff {x y : ∀ i, β i} :
 
 /-- A word has Hamming weight `1` exactly when it is `Pi.single i a` for a coordinate `i` and a
 nonzero letter `a`. -/
-theorem hammingNorm_eq_one_iff_exists_eq_single {A : Type*} [Zero A] [DecidableEq A]
-    {x : ι → A} : hammingNorm x = 1 ↔ ∃ i a, a ≠ 0 ∧ x = Pi.single i a := by
+theorem hammingNorm_eq_one_iff_exists_eq_single [∀ i, Zero (β i)] {x : ∀ i, β i} :
+    hammingNorm x = 1 ↔ ∃ i, ∃ a : β i, a ≠ 0 ∧ x = Pi.single i a := by
   rw [← hammingDist_zero_left, hammingDist_eq_one_iff]
   exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨i, x i, hi.symm, hx⟩,
     fun ⟨i, a, ha, hx⟩ ↦ ⟨i, by simp [hx, ha.symm], by rw [hx, Pi.single_eq_same]; rfl⟩⟩
