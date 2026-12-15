@@ -152,11 +152,11 @@ theorem bottHomotopy_one_left {e p : 𝔸} (he : IsIdempotentElem e)
 /-- At `s = 0` the homotopy is constantly `1`: it is
 `exp(2πi(1 − r) p) exp(2πi r p) = exp(2πi p) = 1`. -/
 @[simp]
-theorem bottHomotopy_zero_right [CompleteSpace 𝔸] {e p : 𝔸} (hp : IsIdempotentElem p) (r : ℝ) :
+theorem bottHomotopy_zero_right {e p : 𝔸} (hp : IsIdempotentElem p) (r : ℝ) :
     bottHomotopy e p r 0 = 1 := by
-  rw [bottHomotopy_def]
-  simp only [ofReal_zero, zero_smul, zero_add, sub_zero, mul_one, smul_smul]
-  rw [← exp_add_smul, ← mul_add, sub_add_cancel, mul_one, hp.exp_two_pi_I_smul]
+  have h := bottLoop_mul_bottLoop_neg hp (-r)
+  rw [neg_neg, ← bottLoop_one_sub, ← exp_smul_eq_bottLoop hp, ← exp_smul_eq_bottLoop hp] at h
+  simpa [bottHomotopy_def, smul_smul] using h
 
 /-- At `s = 1` the homotopy is constantly `1`. -/
 @[simp]
