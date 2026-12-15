@@ -90,18 +90,9 @@ private noncomputable def leftCoord (x : X.E) : M :=
   ((GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
     X.inducesAction).symm x).left
 
-private theorem right_factorSetToGroupExtensionEquiv_symm (x : X.E) :
-    ((GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm x).right = X.toGroupExtension.rightHom x := by
-  simpa using GroupExtension.Equiv.rightHom_map
-    (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm x
-
 private theorem leftCoord_inl_mul (a : M) (g : G) :
     leftCoord X (X.toGroupExtension.inl a * X.continuousSection g) = a := by
-  have h := (GroupExtension.factorSetToGroupExtensionEquiv_apply X.continuousSection
-    X.continuousSection_one X.inducesAction ⟨a, g⟩).symm
-  rw [leftCoord, h, GroupExtension.Equiv.symm_apply_apply]
+  simp [leftCoord]
 
 private theorem leftCoord_inl (a : M) : leftCoord X (X.toGroupExtension.inl a) = a := by
   simpa using leftCoord_inl_mul X a 1
@@ -111,21 +102,15 @@ private theorem leftCoord_continuousSection (g : G) : leftCoord X (X.continuousS
 
 private theorem inl_leftCoord_mul (x : X.E) :
     X.toGroupExtension.inl (leftCoord X x) * X.continuousSection (X.toGroupExtension.rightHom x) =
-      x := by
-  have h := GroupExtension.factorSetToGroupExtensionEquiv_apply X.continuousSection
-    X.continuousSection_one X.inducesAction
-    ((GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm x)
-  rw [GroupExtension.Equiv.apply_symm_apply, right_factorSetToGroupExtensionEquiv_symm] at h
-  exact h.symm
+      x :=
+  GroupExtension.inl_factorSetToGroupExtensionEquiv_symm_left_mul _ _ _ x
 
 private theorem leftCoord_mul (x x' : X.E) :
     leftCoord X (x * x') = leftCoord X x * X.toGroupExtension.rightHom x • leftCoord X x' *
       GroupExtension.factorSet X.continuousSection X.continuousSection_one X.inducesAction
         (X.toGroupExtension.rightHom x, X.toGroupExtension.rightHom x') := by
-  rw [leftCoord, map_mul, FactorSet.Extension.mul_left, right_factorSetToGroupExtensionEquiv_symm,
-    right_factorSetToGroupExtensionEquiv_symm]
-  rfl
+  simp only [leftCoord, map_mul, FactorSet.Extension.mul_left,
+    GroupExtension.factorSetToGroupExtensionEquiv_symm_apply_right]
 
 private theorem continuous_leftCoord : Continuous (leftCoord X) :=
   FactorSet.Extension.continuous_left.comp
@@ -203,7 +188,7 @@ private theorem fiberProductToExtension_sectionPair (g : G) :
   · rw [right_fiberProductToExtension]
     simp [sectionPair]
 
-private theorem surjective_fiberProductToExtension :
+private theorem fiberProductToExtension_surjective :
     Function.Surjective (fiberProductToExtension X Y) := by
   intro z
   refine ⟨⟨(X.toGroupExtension.inl z.left * X.continuousSection z.right,
@@ -304,8 +289,8 @@ theorem rightHom_comp_baerSumHom :
   MonoidHom.ext fun p => by simp
 
 /-- **The canonical homomorphism from the fibre product onto the Baer sum is surjective.** -/
-theorem surjective_baerSumHom : Function.Surjective (X.baerSumHom Y) :=
-  surjective_fiberProductToExtension X Y
+theorem baerSumHom_surjective : Function.Surjective (X.baerSumHom Y) :=
+  fiberProductToExtension_surjective X Y
 
 /-- **The canonical homomorphism from the fibre product onto the Baer sum is open.** -/
 theorem isOpenMap_baerSumHom : IsOpenMap (X.baerSumHom Y) := by
@@ -335,7 +320,7 @@ theorem isOpenMap_baerSumHom : IsOpenMap (X.baerSumHom Y) := by
 /-- **The Baer sum carries the quotient topology of the fibre product**: the canonical homomorphism
 onto it is a continuous open surjection. -/
 theorem isOpenQuotientMap_baerSumHom : IsOpenQuotientMap (X.baerSumHom Y) :=
-  ⟨X.surjective_baerSumHom Y, X.continuous_baerSumHom Y, X.isOpenMap_baerSumHom Y⟩
+  ⟨X.baerSumHom_surjective Y, X.continuous_baerSumHom Y, X.isOpenMap_baerSumHom Y⟩
 
 /-- **The kernel of the canonical homomorphism onto the Baer sum is the antidiagonal** copy
 `{(inl a, inl a⁻¹)}` of `M` in the fibre product. -/
