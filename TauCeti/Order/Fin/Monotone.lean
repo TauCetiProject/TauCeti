@@ -64,20 +64,20 @@ def monotoneSnocEquiv (m : ℕ) (a b : P) :
 theorem monotoneSnocEquiv_apply_fst_coe (m : ℕ) (a b : P)
     (f : {f : Fin (m + 1 + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last (m + 1)) = b}) :
     ((monotoneSnocEquiv m a b f).fst : P) = f.val (Fin.last m).castSucc :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem monotoneSnocEquiv_apply_snd_coe (m : ℕ) (a b : P)
     (f : {f : Fin (m + 1 + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last (m + 1)) = b}) :
     ((monotoneSnocEquiv m a b f).snd : Fin (m + 1) → P) = Fin.init f.val :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem monotoneSnocEquiv_symm_apply_coe (m : ℕ) (a b : P)
     (g : Σ x : Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x}) :
     ((monotoneSnocEquiv m a b).symm g : Fin (m + 1 + 1) → P) =
       Fin.snoc (α := fun _ ↦ P) g.snd.val b :=
-  rfl
+  (rfl)
 
 /-- A monotone map `Fin (m + 1) → P` from `a` to `b` takes its values in `[a, b]`, so it is the
 same as a monotone map `Fin (m + 1) → [a, b]` from `a` to `b`. -/
@@ -96,13 +96,13 @@ def monotoneIccEquiv (m : ℕ) (a b : P) :
 theorem monotoneIccEquiv_apply_coe (m : ℕ) (a b : P)
     (f : {f : Fin (m + 1) → Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b}) :
     (monotoneIccEquiv m a b f : Fin (m + 1) → P) = fun i ↦ (f.val i : P) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem monotoneIccEquiv_symm_apply_coe (m : ℕ) (a b : P)
     (f : {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b}) (i : Fin (m + 1)) :
     (((monotoneIccEquiv m a b).symm f).val i : P) = f.val i :=
-  rfl
+  (rfl)
 
 /-- In a locally finite order there are finitely many monotone maps `Fin (m + 1) → P` from `a`
 to `b`. -/
