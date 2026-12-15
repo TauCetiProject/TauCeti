@@ -140,7 +140,7 @@ theorem isIndecomposableModule_standardQuotient :
 
 /-- The standard at a label vanishes exactly when the label is excluded from its own
 lower set. -/
-@[simp]
+@[simp↓]
 theorem isZero_standardQuotient_iff : IsZero (standardQuotient D.P i) ↔ ¬ i ≤ i := by
   constructor
   · exact fun h hi ↦ Simple.not_isZero (D.L i)
