@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
+import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 
 /-!
 # Log-slope characterization of convergence in the J1 topology
@@ -26,9 +27,6 @@ hypothesis on the index filter nor a metrizability hypothesis on the state space
 
 ## Main declarations
 
-* `OrderIso.tendsto_apply_of_tendsto_logSlope` and
-  `OrderIso.tendsto_symm_apply_of_tendsto_logSlope`: time changes and their inverses converge
-  pointwise when their log-slopes tend to zero.
 * `TauCeti.Cadlag.tendsto_iff_exists_logSlope`: the log-slope and bounded-horizon criterion.
 
 ## References
@@ -42,24 +40,6 @@ public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
-
-/-- Time changes whose log-slopes tend to `0` converge at every fixed time. -/
-theorem OrderIso.tendsto_apply_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
-    {clocks : ι → ℝ≥0 ≃o ℝ≥0} (hlog : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0)) (s : ℝ≥0) :
-    Tendsto (fun i ↦ clocks i s) l (𝓝 s) := by
-  rw [tendsto_iff_forall_eventually_mem]
-  intro U hU
-  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem s hU
-  filter_upwards [hlog.eventually_lt_const hc] with i hi
-  exact hcU (clocks i) hi
-
-/-- The inverses of time changes whose log-slopes tend to `0` converge at every fixed time. -/
-theorem OrderIso.tendsto_symm_apply_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
-    {clocks : ι → ℝ≥0 ≃o ℝ≥0} (hlog : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0)) (s : ℝ≥0) :
-    Tendsto (fun i ↦ (clocks i).symm s) l (𝓝 s) := by
-  have hsymm : Tendsto (fun i ↦ ((clocks i).symm).logSlope) l (𝓝 0) := by
-    simpa only [OrderIso.logSlope_symm] using hlog
-  exact OrderIso.tendsto_apply_of_tendsto_logSlope hsymm s
 
 namespace TauCeti.Cadlag
 

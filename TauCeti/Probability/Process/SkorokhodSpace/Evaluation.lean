@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
+import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 import TauCeti.Topology.Order.Cadlag
 
 /-!
