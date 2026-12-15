@@ -73,9 +73,9 @@ if the slice `x` is a vortex at `z(y)`, the pullback solves the flat equations a
 `P` and `N₁, N₂, N₃` vanish
 (`flatDirac_eq_zero_and_flatCurvature_eq_iff_of_sectionValue_eq_zero`).
 
-**The normalized vortex family.** Let `y_c` be the normalized plane vortex with divisor coordinates
-`c ∈ ℂᵐ` (`TauCeti.Vortex.normalizedVortex`), and let `σ : ℂ → ℂᵐ` describe a moving divisor. For
-the family `Φ (w, z) = y_{σ w} (z)` the velocity of the vortices
+**The normalized vortex family.** For `m ≥ 1` let `y_c` be the normalized plane vortex with
+divisor coordinates `c ∈ ℂᵐ` (`TauCeti.Vortex.normalizedVortex`), and let `σ : ℂ → ℂᵐ` describe
+a moving divisor. For the family `Φ (w, z) = y_{σ w} (z)` the velocity of the vortices
 (`TauCeti.Vortex.fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity`) is the kernel field
 of its divisor coordinates `E⁻¹ v` (`TauCeti.Vortex.normalizedVortexKernelEquiv`) plus the
 infinitesimal gauge transformation `d₀ u_c(v)` of its gauge velocity `u_c(v)`
@@ -680,13 +680,10 @@ variable {σ : ℂ → Fin m → ℂ} {w : ℂ}
 
 /-- The defect `∂_s Φ + J ∂_t Φ` of the moving normalized vortices `Φ (w', z) = y_{σ w'} (z)` at
 `w` is square integrable over the normal plane. -/
-theorem memLp_pairedBaseCoupling_fderiv_normalizedVortex
+theorem memLp_pairedBaseCoupling_fderiv_normalizedVortex (hm : 0 < m)
     (hσ : DifferentiableAt ℝ σ w) :
     MemLp (fun z ↦ pairedBaseCoupling (fderiv ℝ (fun w' ↦ Vortex.normalizedVortex (σ w') z) w))
       2 := by
-  rcases m.eq_zero_or_pos with rfl | hm
-  · rw [show σ = fun _ ↦ 0 from Subsingleton.elim _ _]
-    simp
   simp_rw [pairedBaseCoupling_fderiv_normalizedVortex_eq hm hσ]
   refine Vortex.memLp_add_gaugeDirection_add ?_
     (Vortex.memLp_of_mem_gaugeFixedKernel (Subtype.prop _))
@@ -705,7 +702,7 @@ theorem memLp_pairedBaseCoupling_fderiv_normalizedVortex
 theorem starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex
     (hm : 0 < m) (hσ : DifferentiableAt ℝ σ w) :
     (Vortex.weakGaugeFixedKernel (Vortex.normalizedVortex (σ w))).starProjection
-        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hσ).toLp _) =
+        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ).toLp _) =
       Vortex.gaugeFixedKernelToLp _ ((Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
         (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I)) := by
   have h := Vortex.starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add
@@ -722,19 +719,15 @@ theorem starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalized
   exact MemLp.toLp_congr _ _ (.of_forall (pairedBaseCoupling_fderiv_normalizedVortex_eq hm hσ))
 
 /-- **The kernel component of the defect of the moving normalized vortices vanishes exactly when
-`∂bar σ = 0`.** For `σ : ℂ → ℂᵐ` real differentiable at `w`, the `L²`-orthogonal
+`∂bar σ = 0`.** For `m ≥ 1` and `σ : ℂ → ℂᵐ` real differentiable at `w`, the `L²`-orthogonal
 projection of the base coupling `∂_s Φ + J ∂_t Φ` of `Φ (w', z) = y_{σ w'} (z)` onto the weak `L²`
 kernel of the gauge-fixed operator at `y_{σ w}` vanishes if and only if `∂_s σ + i ∂_t σ = 0` at
 `w`. -/
 theorem starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff
-    (hσ : DifferentiableAt ℝ σ w) :
+    (hm : 0 < m) (hσ : DifferentiableAt ℝ σ w) :
     (Vortex.weakGaugeFixedKernel (Vortex.normalizedVortex (σ w))).starProjection
-        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hσ).toLp _) = 0 ↔
+        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ).toLp _) = 0 ↔
       fderiv ℝ σ w 1 + I • fderiv ℝ σ w I = 0 := by
-  rcases m.eq_zero_or_pos with rfl | hm
-  · have hσ₀ : σ = fun _ ↦ 0 := Subsingleton.elim _ _
-    subst σ
-    simp [← Pi.zero_def, MemLp.toLp_zero]
   rw [starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex hm hσ,
     map_eq_zero_iff _ (Vortex.gaugeFixedKernelToLp_injective _), LinearEquiv.map_eq_zero_iff]
 
@@ -748,7 +741,7 @@ theorem starProjection_pairedBaseCoupling_fderiv_normalizedVortex (hm : 0 < m)
     (hσ : DifferentiableAt ℝ σ w) :
     letI := (Vortex.normalizedVortexKernelEquiv hm (σ w)).symm.finiteDimensional
     (LinearMap.range (Vortex.gaugeFixedKernelToLp (Vortex.normalizedVortex (σ w)))).starProjection
-        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hσ).toLp _) =
+        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ).toLp _) =
       Vortex.gaugeFixedKernelToLp _ ((Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
         (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I)) := by
   simp only [Vortex.range_gaugeFixedKernelToLp (Vortex.contDiff_normalizedVortex (σ w))
@@ -769,7 +762,7 @@ theorem integral_inner_pairedBaseCoupling_fderiv_normalizedVortex (hm : 0 < m)
       ∫ z, ⟪((Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
         (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I) : ℂ → EuclideanSpace ℝ (Fin 4)) z, κ z⟫ := by
   have h := Submodule.starProjection_inner_eq_zero
-    ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hσ).toLp _)
+    ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ).toLp _)
     (Vortex.gaugeFixedKernelToLp _ ⟨κ, hκ⟩)
     (Vortex.gaugeFixedKernelToLp_mem_weakGaugeFixedKernel
       (Vortex.contDiff_normalizedVortex (σ w)).continuous _)
@@ -781,19 +774,17 @@ theorem integral_inner_pairedBaseCoupling_fderiv_normalizedVortex (hm : 0 < m)
   exact h
 
 /-- **The defect of the moving normalized vortices is orthogonal to the kernel exactly where
-`∂bar σ = 0`.** Let `σ : ℂ → ℂᵐ` be real differentiable at `w`. The defect `∂_s Φ + J ∂_t Φ` of the
+`∂bar σ = 0`.** For
+`m ≥ 1` let `σ : ℂ → ℂᵐ` be real differentiable at `w`. The defect `∂_s Φ + J ∂_t Φ` of the
 family `Φ (w', z) = y_{σ w'} (z)` of normalized plane vortices at `w` is `L²`-orthogonal to the
 kernel of `L_{y_{σ w}}` exactly when `σ` satisfies the Cauchy–Riemann equation
 `∂_s σ + i ∂_t σ = 0` at `w`. -/
 theorem forall_integral_inner_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff
-    (hσ : DifferentiableAt ℝ σ w) :
+    (hm : 0 < m) (hσ : DifferentiableAt ℝ σ w) :
     (∀ κ ∈ Vortex.gaugeFixedKernel (Vortex.normalizedVortex (σ w)),
       ∫ z, ⟪pairedBaseCoupling (fderiv ℝ (fun w' ↦ Vortex.normalizedVortex (σ w') z) w), κ z⟫ =
         0) ↔
       fderiv ℝ σ w 1 + I • fderiv ℝ σ w I = 0 := by
-  rcases m.eq_zero_or_pos with rfl | hm
-  · rw [show σ = fun _ ↦ 0 from Subsingleton.elim _ _]
-    simp
   set E := Vortex.normalizedVortexKernelEquiv hm (σ w)
   refine ⟨fun h ↦ ?_, fun h κ hκ ↦ ?_⟩
   · -- Pairing with the kernel field `E⁻¹ (2 ∂bar σ)` itself gives its squared `L²` norm.
@@ -817,7 +808,7 @@ base coupling `P = ∂_s Φ + J ∂_t Φ` of the family `Φ (w', z) = y_{σ w'} 
 theorem orthogonalLeftInverse_normalizedVortexKernelFrame_pairedBaseCoupling_fderiv_normalizedVortex
     (hm : 0 < m) (hσ : DifferentiableAt ℝ σ w) :
     (Vortex.normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse
-        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hσ).toLp _) =
+        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ).toLp _) =
       fderiv ℝ σ w 1 + I • fderiv ℝ σ w I := by
   rw [← Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_starProjection,
     starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex hm hσ,

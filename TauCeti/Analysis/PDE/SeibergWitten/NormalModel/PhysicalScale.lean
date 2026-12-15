@@ -67,8 +67,7 @@ a base point `w` is the kernel field with divisor coordinates `2 ∂bar σ (w)` 
 `L²`-orthogonal to the kernel of the gauge-fixed operator
 (`TauCeti.SeibergWitten.integral_inner_pairedBaseCoupling_fderiv_normalizedVortex`). Hence, at
 every scale `h ≠ 0`, the pair at scale `h` can solve the large-parameter equations along the whole
-normal plane over `w` only if `∂_s σ + i ∂_t σ = 0` there (for differentiable `σ`, the
-Cauchy–Riemann equation)
+normal plane over `w` only if `σ` satisfies the Cauchy–Riemann equation `∂_s σ + i ∂_t σ = 0` at `w`
 (`TauCeti.SeibergWitten.fderiv_one_add_I_smul_fderiv_I_eq_zero_of_scaledFamily_normalizedVortex`):
 Taubes's leading slow equation `∂bar σ = 0` is the same at every scale.
 
@@ -520,15 +519,14 @@ theorem flatDirac_scaledFamily_eq_zero_and_add_hodgeStar_eq_iff_pairedBaseCoupli
     pairedBaseCoupling_dilate hh, smul_eq_zero, or_iff_right hh]
 
 /-- **Moving normalized vortices at scale `h` solve the equations over a normal plane only where
-`∂bar σ = 0`.** Let `σ : ℂ → ℂᵐ` describe a moving divisor and consider the
+`∂bar σ = 0`.** For `m ≥ 1` let `σ : ℂ → ℂᵐ` be real differentiable at `w`, and consider the
 family `Φ (w', z) = y_{σ w'} (z)` of normalized plane vortices with divisor coordinates `σ w'`
 (`TauCeti.Vortex.normalizedVortex`). If, for some `r` with `h² r = 1 / 2`, the pair at scale `h`
 solves the large-parameter Seiberg–Witten equations `D_b ψ = 0`, `F + ⋆F = (r / 4) ω - q(√r ψ)` at
-every point `y` of the normal plane over `w`, then `∂_s σ + i ∂_t σ = 0` there. This is the
-Cauchy–Riemann equation when `σ` is real differentiable at `w`. Otherwise the identity holds
-by the zero convention for `fderiv`. -/
+every point `y` of the normal plane over `w`, then `σ` satisfies the Cauchy–Riemann equation
+`∂_s σ + i ∂_t σ = 0` at `w`. -/
 theorem fderiv_one_add_I_smul_fderiv_I_eq_zero_of_scaledFamily_normalizedVortex {m : ℕ}
-    {σ : ℂ → Fin m → ℂ} {w : ℂ} {r : ℝ}
+    (hm : 0 < m) {σ : ℂ → Fin m → ℂ} {w : ℂ} (hσ : DifferentiableAt ℝ σ w) {r : ℝ}
     (hr : h ^ 2 * r = 1 / 2) (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hsol : ∀ y : V, baseCoord e y = w →
       flatDirac ρ (scaledFamilyConnection e h fun p ↦ Vortex.normalizedVortex (σ p.1) p.2)
@@ -542,11 +540,6 @@ theorem fderiv_one_add_I_smul_fderiv_I_eq_zero_of_scaledFamily_normalizedVortex 
             scaledFamilySpinor e u₀ h (fun p ↦ Vortex.normalizedVortex (σ p.1) p.2) y) :
               ⋀[ℝ]^2 V)) :
     fderiv ℝ σ w 1 + I • fderiv ℝ σ w I = 0 := by
-  rcases m.eq_zero_or_pos with rfl | hm
-  · exact Subsingleton.elim _ _
-  by_cases hσ : ¬ DifferentiableAt ℝ σ w
-  · simp [fderiv_zero_of_not_differentiableAt hσ]
-  push Not at hσ
   have hh : h ≠ 0 := by
     rintro rfl
     norm_num at hr
@@ -565,7 +558,7 @@ theorem fderiv_one_add_I_smul_fderiv_I_eq_zero_of_scaledFamily_normalizedVortex 
       hkl he h₀ h₂ hρ hu₀ hr hW hu₀₁ hΦ
         (Vortex.equation_normalizedVortex hm (σ (baseCoord e y)) _)).1 (hsol y hy.1)
     rwa [hy.1, hz] at this
-  refine (forall_integral_inner_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff hσ).1
+  refine (forall_integral_inner_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff hm hσ).1
     fun κ _ ↦ ?_
   simp [hP]
 
