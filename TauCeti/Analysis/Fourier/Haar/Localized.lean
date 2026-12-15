@@ -48,7 +48,8 @@ theorem FourierMultiplierBound.localized_inv_fourier_shiftCorrelation_haarStep
   let K : ℝ≥0 := ⟨2 * Real.pi, by positivity⟩
   have hd {ξ : ℝ} (hξ : ξ ∈ Icc (1 / 2 : ℝ) 1) :=
     differentiableAt_inv_fourier_shiftCorrelation_haarStep hξ
-  have hb := h.localized_of_hilbert_of_deriv_le hp (by norm_num : (1 / 2 : ℝ) ≤ 1)
+  have hb := FourierMultiplierBound.localized_of_deriv_le
+    (fun t ↦ h.intervalProjection_of_hilbert hp (1 / 2) t) hp (by norm_num : (1 / 2 : ℝ) ≤ 1)
     (fun ξ hξ ↦ (hd hξ).continuousAt.continuousWithinAt)
     (fun ξ hξ ↦ hd (mem_Icc_of_Ioo hξ))
     (M := M) (K := K) (norm_inv_fourier_shiftCorrelation_haarStep_le (by norm_num))
@@ -57,12 +58,13 @@ theorem FourierMultiplierBound.localized_inv_fourier_shiftCorrelation_haarStep
   apply mul_le_mul_of_nonneg_right _ (by positivity)
   have hnum : Real.pi ^ 2 / 4 + (1 - 1 / 2) * (2 * Real.pi) ≤ 9 := by
     nlinarith [Real.pi_pos, Real.pi_lt_d2]
+  dsimp only [M, K]
   exact_mod_cast hnum
 
 /-- On the full inverse Fourier core, the sharp reference-band projection is bounded by the
 input with the even Haar cutoff applied. In particular its `Lᵖ` membership follows from that
 of the cutoff input, with no spatial integrability assumption on either inverse transform. -/
-theorem FourierMultiplierBound.memLp_and_eLpNorm_intervalProjection_le_haar
+theorem FourierMultiplierBound.memLp_and_eLpNorm_intervalProjection_le_shiftCorrelation_haarStep
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hp : 1 ≤ p) {g : ℝ → X} (hg : Integrable g)
@@ -72,7 +74,7 @@ theorem FourierMultiplierBound.memLp_and_eLpNorm_intervalProjection_le_haar
       eLpNorm (𝓕⁻ fun ξ ↦ intervalProjectionSymbol X (1 / 2) 1 ξ (g ξ)) p volume ≤
         (9 * C : ℝ≥0) * eLpNorm (𝓕⁻ fun ξ ↦
           𝓕 (fun t ↦ ((shiftCorrelation (E := ℝ) haarStep t : ℝ) : ℂ)) ξ • g ξ) p volume := by
-  let k : ℝ → ℂ := fun t ↦ (shiftCorrelation (E := ℝ) haarStep t : ℂ)
+  set k : ℝ → ℂ := fun t ↦ (shiftCorrelation (E := ℝ) haarStep t : ℂ) with hk_def
   have hk : Integrable k := (integrable_shiftCorrelation integrable_haarStep).ofReal
   have hkg : Integrable (fun ξ ↦ 𝓕 k ξ • g ξ) :=
     hg.bdd_smul (∫ t, ‖k t‖) hk.continuous_fourier.aestronglyMeasurable
@@ -92,7 +94,8 @@ theorem FourierMultiplierBound.memLp_and_eLpNorm_intervalProjection_le_haar
       simp
   have hloc : FourierMultiplierBound p
       ((Ioo (1 / 2 : ℝ) 1).indicator (fun ξ ↦ (𝓕 k ξ)⁻¹ • ContinuousLinearMap.id ℂ X))
-      (9 * C) := h.localized_inv_fourier_shiftCorrelation_haarStep hp
+      (9 * C) := by
+    simpa only [hk_def] using h.localized_inv_fourier_shiftCorrelation_haarStep hp
   simpa only [heq] using hloc.memLp_and_eLpNorm_le hkg hgp
 
 end TauCeti
