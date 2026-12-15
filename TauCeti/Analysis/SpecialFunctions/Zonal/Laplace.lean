@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
 
 /-!
 # The Laplace integral of the zonal polynomials
@@ -30,6 +30,7 @@ polynomial `Σ_j C(l, 2j) ((1/2)_j / ((n - 1)/2)_j) tˡ⁻²ʲ (t² - 1)ʲ`, whi
 
 ## Main results
 
+* `TauCeti.mul_integral_sin_pow_eq_one`: the normalization `c'_n ∫₀^π sin^{n-3} θ dθ = 1`, `n ≥ 3`.
 * `TauCeti.zonalPolynomial_eval_cos_eq_integral`: the Laplace integral of `ω_{n,l}`, `n ≥ 3`.
 * `TauCeti.abs_zonalPolynomial_eval_le_one`: `|ω_{n,l}(t)| ≤ 1` for `|t| ≤ 1` and `n ≥ 2`.
 
@@ -140,20 +141,19 @@ private theorem derivative_laplacePoly {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
     by_cases hj : 2 * (j + 1) ≤ l + 1
     · rw [show l + 1 - 2 * (j + 1) + 1 = l - 2 * j by omega, Nat.add_sub_cancel]
     · have h0 : c (j + 1) = 0 := by
-        simp only [hc, Nat.choose_eq_zero_of_lt (by omega : l + 1 < 2 * (j + 1)), Nat.cast_zero,
-          zero_mul]
-      rw [h0, zero_mul, C_0, zero_mul, zero_mul]
+        simp [hc, Nat.choose_eq_zero_of_lt (by omega : l + 1 < 2 * (j + 1))]
+      simp [h0]
   have hcoef := laplaceCoeff_choose_add n hn l
   have h1 : ∑ j ∈ range (l + 1 + 1), C (c j * ((l + 1 - 2 * j : ℕ) : ℝ)) *
       (X ^ (l - 2 * j) * (X ^ 2 - 1) ^ j) = ∑ j ∈ range (l + 1),
         C (c j * ((l + 1 - 2 * j : ℕ) : ℝ)) * (X ^ (l - 2 * j) * (X ^ 2 - 1) ^ j) := by
-    rw [sum_range_succ, show l + 1 - 2 * (l + 1) = 0 by omega, Nat.cast_zero, mul_zero, C_0,
-      zero_mul, add_zero]
+    rw [sum_range_succ, show l + 1 - 2 * (l + 1) = 0 by omega]
+    simp
   have h2 : ∑ j ∈ range (l + 1 + 1), C (c j * (2 * (j : ℝ))) *
       (X ^ (l + 1 - 2 * j + 1) * (X ^ 2 - 1) ^ (j - 1)) = ∑ j ∈ range (l + 1),
         C (c (j + 1) * (2 * ((j + 1 : ℕ) : ℝ))) * (X ^ (l - 2 * j) * (X ^ 2 - 1) ^ j) := by
-    rw [sum_range_succ', Nat.cast_zero, mul_zero, mul_zero, C_0, zero_mul, add_zero]
-    exact sum_congr rfl fun j _ ↦ hshift j
+    rw [sum_range_succ', sum_congr rfl fun j _ ↦ hshift j]
+    simp
   have hCC (a b : ℝ) (p : ℝ[X]) : C a * (C b * p) = C (a * b) * p := by rw [C_mul, mul_assoc]
   rw [laplacePoly, laplacePoly, derivative_sum, Finset.mul_sum]
   simp only [derivative_C_mul, hterm, mul_add, sum_add_distrib, hCC]
@@ -176,57 +176,19 @@ private theorem zonalPolynomial_eq_laplacePoly {n : ℕ} (hn : 2 ≤ n) (l : ℕ
     rw [eval_sub, zonalPolynomial_eval_one, laplacePoly_eval_one, sub_self, eval_C] at h1
     rw [← sub_eq_zero, hc, ← h1, C_0]
 
-/-! ### The trigonometric moments -/
+/-! ### The normalized moments of the weight -/
 
-/-- The odd cosine moments of `sin^m` on `[0, π]` vanish. -/
-private theorem integral_cos_pow_odd_mul_sin_pow (m j : ℕ) :
-    ∫ θ in (0 : ℝ)..π, cos θ ^ (2 * j + 1) * sin θ ^ m = 0 := by
-  simp_rw [mul_comm (cos _ ^ _)]
-  rw [integral_sin_pow_mul_cos_pow_odd, sin_zero, sin_pi, intervalIntegral.integral_same]
-
-/-- The reduction formula `(m + 2j + 2) ∫ cos^{2j+2} sin^m = (2j + 1) ∫ cos^{2j} sin^m` on
-`[0, π]`. -/
-private theorem integral_cos_pow_even_mul_sin_pow_succ (m j : ℕ) :
-    ((m : ℝ) + 2 * j + 2) * ∫ θ in (0 : ℝ)..π, cos θ ^ (2 * (j + 1)) * sin θ ^ m =
-      (2 * j + 1) * ∫ θ in (0 : ℝ)..π, cos θ ^ (2 * j) * sin θ ^ m := by
-  have hderiv (θ : ℝ) : HasDerivAt (fun θ ↦ cos θ ^ (2 * j + 1) * sin θ ^ (m + 1))
-      ((m + 1) * (cos θ ^ (2 * (j + 1)) * sin θ ^ m) -
-        (2 * j + 1) * (cos θ ^ (2 * j) * sin θ ^ m - cos θ ^ (2 * (j + 1)) * sin θ ^ m)) θ := by
-    convert ((hasDerivAt_cos θ).pow (2 * j + 1)).mul ((hasDerivAt_sin θ).pow (m + 1)) using 1
-    have h := sin_sq_add_cos_sq θ
-    push_cast
-    simp only [Pi.pow_apply, pow_succ, pow_mul]
-    linear_combination (2 * (j : ℝ) + 1) * (cos θ ^ 2) ^ j * sin θ ^ m * h
-  have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := π)
-    (fun θ _ ↦ hderiv θ) (by apply Continuous.intervalIntegrable; fun_prop)
-  simp only [sin_zero, sin_pi, zero_pow (Nat.succ_ne_zero m), mul_zero, sub_zero] at hint
-  rw [intervalIntegral.integral_sub, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_sub] at hint
-  · linear_combination hint
-  all_goals apply Continuous.intervalIntegrable; fun_prop
-
-/-- `∫₀^π sin^m = √π Γ((m + 1)/2) / Γ((m + 2)/2)`, in multiplied-out form. -/
-private theorem integral_sin_pow_mul_Gamma (m : ℕ) :
-    (∫ θ in (0 : ℝ)..π, sin θ ^ m) * Gamma (((m : ℝ) + 2) / 2) =
-      √π * Gamma (((m : ℝ) + 1) / 2) := by
-  induction m using Nat.twoStepInduction with
-  | zero =>
-    norm_num [Gamma_one_half_eq, Real.mul_self_sqrt pi_pos.le]
-  | one =>
-    rw [show (((1 : ℕ) : ℝ) + 2) / 2 = 1 / 2 + 1 by norm_num, Gamma_add_one (by norm_num),
-      Gamma_one_half_eq]
-    norm_num [integral_sin]
-    ring
-  | more m ih _ =>
-    have : (0 : ℝ) ≤ m := m.cast_nonneg
-    rw [integral_sin_pow, sin_zero, sin_pi, show (((m + 2 : ℕ) : ℝ) + 2) / 2 =
-      ((m : ℝ) + 2) / 2 + 1 by push_cast; ring, show (((m + 2 : ℕ) : ℝ) + 1) / 2 =
-      ((m : ℝ) + 1) / 2 + 1 by push_cast; ring, Gamma_add_one (by positivity),
-      Gamma_add_one (by positivity)]
-    simp only [zero_pow (Nat.succ_ne_zero m), zero_mul, sub_zero, zero_div, zero_add]
-    have hm2 : (m : ℝ) + 2 ≠ 0 := by positivity
-    rw [mul_left_comm √π, ← ih]
-    field_simp
+/-- The constant `c'_n = Γ((n - 1)/2) / (√π Γ((n - 2)/2))` normalizes the weight `sin^{n-3}` on
+`[0, π]`: `c'_n ∫₀^π sin^{n-3} θ dθ = 1` for `n ≥ 3`. -/
+theorem mul_integral_sin_pow_eq_one {n : ℕ} (hn : 3 ≤ n) :
+    Gamma (((n : ℝ) - 1) / 2) / (√π * Gamma (((n : ℝ) - 2) / 2)) *
+        ∫ θ in (0 : ℝ)..π, sin θ ^ (n - 3) = 1 := by
+  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have h := integral_sin_pow_mul_Gamma (n - 3)
+  rw [Nat.cast_sub hn, show ((n : ℝ) - (3 : ℕ) + 2) / 2 = ((n : ℝ) - 1) / 2 by push_cast; ring,
+    show ((n : ℝ) - (3 : ℕ) + 1) / 2 = ((n : ℝ) - 2) / 2 by push_cast; ring] at h
+  have hG : 0 < Gamma (((n : ℝ) - 2) / 2) := Gamma_pos_of_pos (by linarith)
+  rw [div_mul_eq_mul_div, mul_comm, h, div_self (by positivity)]
 
 /-- The normalized even cosine moments of `sin^{n-3}` on `[0, π]` are `(1/2)_j / ((n - 1)/2)_j`. -/
 private theorem mul_integral_cos_pow_even_mul_sin_pow {n : ℕ} (hn : 3 ≤ n) (j : ℕ) :
@@ -235,16 +197,8 @@ private theorem mul_integral_cos_pow_even_mul_sin_pow {n : ℕ} (hn : 3 ≤ n) (
   have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
   have hcast : ((n - 3 : ℕ) : ℝ) = n - 3 := by rw [Nat.cast_sub hn]; norm_num
   induction j with
-  | zero =>
-    have h := integral_sin_pow_mul_Gamma (n - 3)
-    rw [hcast, show ((n : ℝ) - 3 + 2) / 2 = ((n : ℝ) - 1) / 2 by ring,
-      show ((n : ℝ) - 3 + 1) / 2 = ((n : ℝ) - 2) / 2 by ring] at h
-    have : Gamma (((n : ℝ) - 1) / 2) ≠ 0 := (Gamma_pos_of_pos (by linarith)).ne'
-    have h2 : Gamma (((n : ℝ) - 2) / 2) ≠ 0 := (Gamma_pos_of_pos (by linarith)).ne'
-    have hpi : √π ≠ 0 := (sqrt_pos.2 pi_pos).ne'
-    simp only [mul_zero, pow_zero, one_mul, laplaceCoeff_zero]
-    field_simp
-    linear_combination h
+  | zero => simpa only [mul_zero, pow_zero, one_mul, laplaceCoeff_zero] using
+      mul_integral_sin_pow_eq_one hn
   | succ j ih =>
     have : (0 : ℝ) ≤ j := j.cast_nonneg
     have hD : (2 * j + n - 1 : ℝ) ≠ 0 := by linarith
@@ -256,20 +210,6 @@ private theorem mul_integral_cos_pow_even_mul_sin_pow {n : ℕ} (hn : 3 ≤ n) (
     rw [laplaceCoeff_succ, ← ih, hW]
     ring
 
-/-- A finite sum whose odd terms vanish, and whose terms vanish beyond `l`, is the sum of its even
-terms. -/
-private theorem sum_range_eq_sum_range_two_mul (f : ℕ → ℂ) (l : ℕ)
-    (hodd : ∀ j, f (2 * j + 1) = 0) (hlarge : ∀ k, l < k → f k = 0) :
-    ∑ k ∈ range (l + 1), f k = ∑ j ∈ range (l + 1), f (2 * j) := by
-  have h2 (N : ℕ) : ∑ k ∈ range (2 * N), f k = ∑ j ∈ range N, f (2 * j) := by
-    induction N with
-    | zero => simp
-    | succ N ih => rw [show 2 * (N + 1) = 2 * N + 1 + 1 by ring, sum_range_succ, sum_range_succ,
-        ih, hodd, add_zero, sum_range_succ]
-  rw [← h2]
-  exact sum_subset (range_subset_range.2 (by omega)) fun k hk hk' ↦
-    hlarge k (by simp only [mem_range] at hk hk'; omega)
-
 /-! ### The Laplace integral -/
 
 /-- **The Laplace integral of the zonal polynomial.** For `n ≥ 3`,
@@ -280,7 +220,6 @@ theorem zonalPolynomial_eval_cos_eq_integral {n : ℕ} (hn : 3 ≤ n) (l : ℕ) 
       ((Gamma (((n : ℝ) - 1) / 2) / (√π * Gamma (((n : ℝ) - 2) / 2)) : ℝ) : ℂ) *
         ∫ θ in (0 : ℝ)..π, ((cos ϕ : ℂ) + Complex.I * sin ϕ * cos θ) ^ l *
           ((sin θ ^ (n - 3) : ℝ) : ℂ) := by
-  set κ := Gamma (((n : ℝ) - 1) / 2) / (√π * Gamma (((n : ℝ) - 2) / 2))
   have hexp (θ : ℝ) : ((cos ϕ : ℂ) + Complex.I * sin ϕ * cos θ) ^ l * ((sin θ ^ (n - 3) : ℝ) : ℂ) =
       ∑ k ∈ range (l + 1), (Complex.I * sin ϕ) ^ k * (cos ϕ : ℂ) ^ (l - k) * (l.choose k : ℂ) *
         ((cos θ ^ k * sin θ ^ (n - 3) : ℝ) : ℂ) := by
@@ -292,37 +231,40 @@ theorem zonalPolynomial_eval_cos_eq_integral {n : ℕ} (hn : 3 ≤ n) (l : ℕ) 
   rw [intervalIntegral.integral_finsetSum fun k _ ↦ by
     apply Continuous.intervalIntegrable; fun_prop]
   simp_rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal]
-  rw [Finset.mul_sum, sum_range_eq_sum_range_two_mul _ l (fun j ↦ by
-      rw [integral_cos_pow_odd_mul_sin_pow, Complex.ofReal_zero, mul_zero, mul_zero])
-    (fun k hk ↦ by rw [Nat.choose_eq_zero_of_lt hk, Nat.cast_zero, mul_zero, zero_mul, mul_zero]),
-    zonalPolynomial_eq_laplacePoly (by omega), laplacePoly, eval_finsetSum]
+  -- The terms beyond `k = l` vanish, so the sum can be extended to an even number of terms; then
+  -- the terms with odd `k` vanish too.
+  rw [← eventually_constant_sum (N := l + 1) (n := 2 * (l + 1))
+      (fun k hk ↦ by simp [Nat.choose_eq_zero_of_lt hk]) (by omega), sum_range_two_mul]
+  simp only [integral_cos_pow_odd_mul_sin_pow, Complex.ofReal_zero, mul_zero, sum_const_zero,
+    add_zero]
+  rw [Finset.mul_sum, zonalPolynomial_eq_laplacePoly (by omega), laplacePoly, eval_finsetSum]
   push_cast
   refine sum_congr rfl fun j _ ↦ ?_
   have hW := congrArg (fun x : ℝ ↦ (x : ℂ)) (mul_integral_cos_pow_even_mul_sin_pow hn j)
   have hs : (Complex.I * Complex.sin ϕ) ^ 2 = Complex.cos ϕ ^ 2 - 1 := by
     rw [mul_pow, Complex.I_sq, Complex.sin_sq]
     ring
-  simp only [Complex.ofReal_mul] at hW
+  simp only [Complex.ofReal_mul, Complex.ofReal_div] at hW
   simp only [eval_mul, eval_C, eval_pow, eval_sub, eval_X, eval_one]
   push_cast
   rw [← hW, pow_mul, hs]
   ring
 
-/-- **The zonal polynomials are bounded by one on `[-1, 1]`.** -/
+/-- **The zonal polynomials are bounded by one on `[-1, 1]`**, for `n ≥ 2`:
+`|ω_{n,l}(t)| ≤ 1` for `|t| ≤ 1`. -/
 theorem abs_zonalPolynomial_eval_le_one {n : ℕ} (hn : 2 ≤ n) (l : ℕ) {t : ℝ} (ht : |t| ≤ 1) :
     |(zonalPolynomial n l).eval t| ≤ 1 := by
   obtain ⟨ϕ, rfl⟩ : ∃ ϕ, cos ϕ = t := ⟨arccos t, cos_arccos (abs_le.1 ht).1 (abs_le.1 ht).2⟩
   rcases hn.eq_or_lt with rfl | hn
   · rw [zonalPolynomial_two, Chebyshev.T_real_cos]
     exact abs_cos_le_one _
-  have hκ := mul_integral_cos_pow_even_mul_sin_pow (n := n) hn 0
-  rw [mul_zero, laplaceCoeff_zero] at hκ
+  have hκ := mul_integral_sin_pow_eq_one (n := n) hn
   set κ := Gamma (((n : ℝ) - 1) / 2) / (√π * Gamma (((n : ℝ) - 2) / 2))
   have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
   have hκ0 : 0 ≤ κ := div_nonneg (Gamma_pos_of_pos (by linarith)).le
     (mul_nonneg (sqrt_nonneg _) (Gamma_pos_of_pos (by linarith)).le)
   have hle : ‖∫ θ in (0 : ℝ)..π, ((cos ϕ : ℂ) + Complex.I * sin ϕ * cos θ) ^ l *
-      ((sin θ ^ (n - 3) : ℝ) : ℂ)‖ ≤ ∫ θ in (0 : ℝ)..π, cos θ ^ 0 * sin θ ^ (n - 3) := by
+      ((sin θ ^ (n - 3) : ℝ) : ℂ)‖ ≤ ∫ θ in (0 : ℝ)..π, sin θ ^ (n - 3) := by
     refine intervalIntegral.norm_integral_le_of_norm_le pi_pos.le
       (Filter.Eventually.of_forall fun θ hθ ↦ ?_) (by apply Continuous.intervalIntegrable; fun_prop)
     have hsin : 0 ≤ sin θ := sin_nonneg_of_nonneg_of_le_pi hθ.1.le hθ.2
@@ -332,8 +274,7 @@ theorem abs_zonalPolynomial_eval_le_one {n : ℕ} (hn : 2 ≤ n) (l : ℕ) {t : 
         Complex.norm_def, sqrt_le_one]
       simp only [Complex.normSq_mk]
       nlinarith [sin_sq_add_cos_sq ϕ, sin_sq_add_cos_sq θ, sq_nonneg (sin ϕ * sin θ)]
-    rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg (pow_nonneg hsin _), pow_zero,
-      one_mul]
+    rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg (pow_nonneg hsin _)]
     exact mul_le_of_le_one_left (pow_nonneg hsin _) (pow_le_one₀ (norm_nonneg _) hz)
   have h := congrArg norm (zonalPolynomial_eval_cos_eq_integral hn l ϕ)
   rw [Complex.norm_real, norm_mul, Complex.norm_real, Real.norm_of_nonneg hκ0] at h
