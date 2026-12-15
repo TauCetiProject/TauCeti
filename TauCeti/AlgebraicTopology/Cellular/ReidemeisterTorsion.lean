@@ -24,7 +24,7 @@ homomorphism `f : R[G] →+* Q` into a reduced Artinian ring, such as the total 
 of `Q` is the torsion of the cellular complex with coefficients in that field. When `C` has cells
 in only finitely many dimensions, a component is `0` exactly when that complex is not acyclic
 (`TauCeti.mk_cellularReidemeisterTorsion_eq_zero_iff`); when `C` has cells in infinitely many
-dimensions, the torsion is `0` (`TauCeti.cellularReidemeisterTorsion_of_not_finite`).
+dimensions, the torsion is `0` (`TauCeti.cellularReidemeisterTorsion_of_not_finiteDimensional`).
 
 The lifts are determined only up to the action of `G`. Translating each lift `s n i` by
 `g n i ∈ G` multiplies the basis vector of the lifted cell by the deck monomial `[g n i]` of
@@ -41,12 +41,13 @@ this class is the **cellular torsion class** `TauCeti.cellularTorsionClass` of t
 with no choice of lifts or numberings (`TauCeti.mk_cellularReidemeisterTorsion`), and in particular
 its zero pattern in the residue fields of `Q` does not depend on these choices
 (`TauCeti.TorsionClass.map_eq_zero_iff_of_mk_eq_mk`). If `C` has cells in infinitely many
-dimensions, the class is that of `0` (`TauCeti.cellularTorsionClass_of_not_finite`). A ring
-homomorphism `g : Q →+* Q'` between reduced Artinian rings carries the torsion along `f` to the
-torsion along `g ∘ f` (`TauCeti.map_cellularReidemeisterTorsion`), and so the class along `f` to
-the class along `g ∘ f` (`TauCeti.map_cellularTorsionClass`); this is how the cellular torsion of
-a cover with deck group `H`, read in the total ring of fractions of `ℤ[H]`, is compared with a
-torsion read in a total ring of fractions of a completion of `ℤ[H]`.
+dimensions, the class is that of `0`
+(`TauCeti.cellularTorsionClass_of_not_finiteDimensional`). A ring homomorphism `g : Q →+* Q'`
+between reduced Artinian rings carries the torsion along `f` to the torsion along `g ∘ f`
+(`TauCeti.map_cellularReidemeisterTorsion`), and so the class along `f` to the class along
+`g ∘ f` (`TauCeti.map_cellularTorsionClass`); this is how the cellular torsion of a cover with
+deck group `H`, read in the total ring of fractions of `ℤ[H]`, is compared with a torsion read in a
+total ring of fractions of a completion of `ℤ[H]`.
 
 ## Main definitions
 
@@ -125,16 +126,18 @@ variable {C hG R s hs e}
 
 omit [T2Space B] in
 /-- The degrees of nonzero rank of the cellular basis are the dimensions of the cells of `C`, so
-there are finitely many of them exactly when `C` has cells in only finitely many dimensions. -/
+there are finitely many of them exactly when `C` is finite-dimensional. -/
 private theorem finite_extendRank_ne_zero_iff (e : ∀ n, cell C n ≃ Fin (k n)) :
-    {i : ℤ | extendRank k i ≠ 0}.Finite ↔ {n | Nonempty (cell C n)}.Finite := by
+    {i : ℤ | extendRank k i ≠ 0}.Finite ↔ RelCWComplex.FiniteDimensional C := by
   have : {i : ℤ | extendRank k i ≠ 0} = Nat.cast '' {n | Nonempty (cell C n)} := by
     ext i
     cases i with
     | ofNat n =>
       simp [(e n).nonempty_congr, ← Fin.pos_iff_nonempty, Nat.pos_iff_ne_zero]
     | negSucc n => simp
-  rw [this, Set.finite_image_iff Nat.cast_injective.injOn]
+  simp only [this, Set.finite_image_iff Nat.cast_injective.injOn, ← not_isEmpty_iff,
+    ← Filter.eventually_cofinite, Nat.cofinite_eq_atTop]
+  exact ⟨fun h ↦ ⟨h⟩, fun h ↦ h.eventually_isEmpty_cell⟩
 
 /-- **Naturality of the cellular torsion.** A ring homomorphism `g : Q →+* Q'` between reduced
 Artinian rings carries the cellular torsion along `f` to the cellular torsion along `g ∘ f`, for
@@ -147,7 +150,8 @@ theorem map_cellularReidemeisterTorsion {Q' : Type*} [CommRing Q'] [IsArtinianRi
 
 /-- The cellular torsion is `0` when `C` has cells in infinitely many dimensions. -/
 @[simp]
-theorem cellularReidemeisterTorsion_of_not_finite (hn : ¬{n | Nonempty (cell C n)}.Finite)
+theorem cellularReidemeisterTorsion_of_not_finiteDimensional
+    (hn : ¬RelCWComplex.FiniteDimensional C)
     (f : MonoidAlgebra R G →+* Q) : cellularReidemeisterTorsion C hG R s hs e f = 0 :=
   HomologicalComplex.componentwiseReidemeisterTorsion_of_not_finite
     ((finite_extendRank_ne_zero_iff e).not.2 hn)
@@ -155,14 +159,14 @@ theorem cellularReidemeisterTorsion_of_not_finite (hn : ¬{n | Nonempty (cell C 
 /-- When `C` has cells in only finitely many dimensions, the component of the cellular torsion in a
 residue field of `Q` is `0` exactly when the cellular complex with coefficients in that field is
 not acyclic. -/
-theorem mk_cellularReidemeisterTorsion_eq_zero_iff (hn : {n | Nonempty (cell C n)}.Finite)
+theorem mk_cellularReidemeisterTorsion_eq_zero_iff [RelCWComplex.FiniteDimensional C]
     (f : MonoidAlgebra R G →+* Q) (m : MaximalSpectrum Q) :
     Ideal.Quotient.mk m.asIdeal (cellularReidemeisterTorsion C hG R s hs e f) = 0 ↔
       ¬((cellularChainComplexGroupRing C hG R).matrixBaseChange
         (cellularChainComplexGroupRingBasis C hG R s hs e)
           ((Ideal.Quotient.mk m.asIdeal).comp f)).Acyclic :=
   HomologicalComplex.mk_componentwiseReidemeisterTorsion_eq_zero_iff
-    ((finite_extendRank_ne_zero_iff e).2 hn) m
+    ((finite_extendRank_ne_zero_iff e).2 ‹_›) m
 
 /-- In degree `n ≥ 0`, translating the lifts `s n i` by `g n i` and keeping the numbering
 multiplies the cellular basis by the deck monomials, so the determinant of the new basis with
@@ -327,9 +331,11 @@ theorem map_cellularTorsionClass {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] 
 /-- The cellular torsion class is the class of `0` when `C` has cells in infinitely many
 dimensions. -/
 @[simp]
-theorem cellularTorsionClass_of_not_finite (hn : ¬{n | Nonempty (cell C n)}.Finite)
-    (f : MonoidAlgebra R G →+* Q) : cellularTorsionClass C hG R f = 0 := by
-  rw [cellularTorsionClass, cellularReidemeisterTorsion_of_not_finite hn, TorsionClass.mk_zero]
+theorem cellularTorsionClass_of_not_finiteDimensional
+    (hn : ¬RelCWComplex.FiniteDimensional C) (f : MonoidAlgebra R G →+* Q) :
+    cellularTorsionClass C hG R f = 0 := by
+  rw [cellularTorsionClass, cellularReidemeisterTorsion_of_not_finiteDimensional hn,
+    TorsionClass.mk_zero]
 
 end Class
 
