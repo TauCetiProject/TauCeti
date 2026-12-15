@@ -51,6 +51,28 @@ variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {a b : ℤ} {f : ℤ → Ω → E} [CompleteSpace E] {ℱ : Filtration ℤ m} {g : ℤ → Ω → StrongDual ℝ Y}
   {p q : ℝ≥0∞} [p.HolderConjugate q]
 
+omit [CompleteSpace E] in
+/-- Pairing an adjoint transform with an `Lᵖ` function is integrable when its dual-valued
+input levels lie in the conjugate `L^q` and the primal coefficients have essentially bounded,
+almost everywhere strongly measurable evaluations. No measurability of the adjoint fields is
+needed. -/
+theorem _root_.MeasureTheory.MemLp.integrable_martingaleTransform_adjoint_apply
+    {u : Ω → E} (hu : MemLp u p μ) {g : ℤ → Ω → StrongDual ℝ Y} (hga : MemLp (g a) q μ)
+    (hg : ∀ j ∈ Ioc a b, MemLp (g j - g (j - 1)) q μ)
+    (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
+    (hzC : ∃ K, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ K * ‖x‖)
+    (hv : ∀ j ∈ Ioc a b, ∀ x, AEStronglyMeasurable (fun ω ↦ v j ω x) μ)
+    (hvC : ∀ j ∈ Ioc a b, ∃ K, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ K * ‖x‖) :
+    Integrable (fun ω ↦ martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
+      (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) a g b ω (u ω)) μ := by
+  have h₀ := hga.integrable_apply (hu.clm_apply_of_forall hz hzC.choose_spec)
+  have hj (j) (hj : j ∈ Ioc a b) :=
+    (hg j hj).integrable_apply (hu.clm_apply_of_forall (hv j hj) (hvC j hj).choose_spec)
+  convert h₀.add (integrable_finsetSum _ hj) using 1
+  ext ω
+  simp only [martingaleTransform_apply, _root_.add_apply, _root_.sum_apply,
+    ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply, Pi.add_apply, Pi.sub_apply]
+
 /-! ### Scalar pairings with fields measurable at an earlier time -/
 
 namespace MartingaleOnCover
