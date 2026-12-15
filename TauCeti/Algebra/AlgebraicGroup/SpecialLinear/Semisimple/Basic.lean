@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Center.Connected
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.Scalar
+import TauCeti.Algebra.AlgebraicGroup.Semisimple.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
@@ -27,6 +29,10 @@ The argument is `HopfIdeal.eq_augmentation_of_isFaithful_of_isNormal_of_isSolvab
 applied to the standard special-linear comodule. Reducedness of the subgroup is needed: this
 does not assert triviality of nonreduced connected central subgroup schemes such as `μ_p` in
 `SL_p`. The zero-rank case uses the faithful zero-dimensional representation separately.
+
+Over a perfect field, semisimplicity makes the reduced connected center of `SL_n` trivial
+(`SpecialLinear.reducedConnectedCenterDefiningIdeal_eq_augmentation`), although the center
+`μ_n` itself is not trivial for `n > 1`.
 
 ## References
 
@@ -89,6 +95,19 @@ theorem semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
   exact semisimpleCommHopfAlgProperty_of_geometricFiber_iso_of_isReduced_isSolvable k _ G
     hred.smooth hred.geometricallyConnected e fun I hI _ _ _ ↦
       eq_augmentation_of_isNormal_of_isSolvable n I hI
+
+/-- Over a perfect field, the reduced connected center of `SL_n` is trivial, in every rank and
+characteristic. In characteristic `p` the center `μ_p` of `SL_p` is connected and not reduced;
+it is its reduction that is trivial. -/
+@[simp]
+theorem reducedConnectedCenterDefiningIdeal_eq_augmentation
+    (k : Type u) [Field k] [PerfectField k] (n : ℕ) :
+    FiniteTypeCommHopfAlgCat.reducedConnectedCenterDefiningIdeal
+        (finiteTypeCoordinateHopfAlgebra k n) =
+      HopfIdeal.augmentation k (finiteTypeCoordinateHopfAlgebra k n) :=
+  (reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n)
+    |>.semisimple_iff_reducedConnectedCenterDefiningIdeal_eq_augmentation.mp
+      (semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n)
 
 end
 

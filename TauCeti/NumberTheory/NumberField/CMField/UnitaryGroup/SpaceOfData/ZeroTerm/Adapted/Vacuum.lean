@@ -137,7 +137,7 @@ seventh roots of unity. -/
 theorem IsMixedLaw.exists_eq_smul (hT : D.IsMixedLaw W T)
     {S : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
     (hS : D.IsMixedLaw W S) (hS0 : S 0 ≠ 0) : ∃ c : ℂ, T = c • S := by
-  obtain ⟨_, _, _, _, g, hg, -⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
+  obtain ⟨_, _, _, _, -, -, g, hg, -⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
   obtain ⟨c', hc'⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hS
   have hc'0 := hS.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇ hS0 hc'
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
@@ -197,7 +197,7 @@ theorem IsMixedLaw.exists_isCompact_tsum_enorm_le (hT : D.IsMixedLaw W T) :
       ∀ {I : Type*} [AddGroup I] (φ : I →+ (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
         (f : W.spaceOfData s), ∑' i, ‖T (φ i) f‖ₑ ≤ (φ ⁻¹' B).encard * M * ‖f‖ₑ := by
   -- A point `g` adapted to `1`: the mixed model of `ω(g) vac` is `c |vac|² vac₀`.
-  obtain ⟨_, _, _, _, g, hg, -⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
+  obtain ⟨_, _, _, _, -, -, g, hg, -⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
   set u := W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)
   have hu : u 0 ≠ 0 := by
