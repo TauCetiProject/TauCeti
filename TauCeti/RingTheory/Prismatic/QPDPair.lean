@@ -50,7 +50,9 @@ Since `δ q = 0`, the congruence `δ [p]_q ≡ 1` modulo `[p]_q` makes `[p]_q` d
 The ideal `(q - 1)` satisfies the conditions on `I` as soon as `D` satisfies those on `D`, so it is
 the smallest `q`-PD ideal (`TauCeti.QCrys.QPDPair.ofSpanSubOne`,
 `TauCeti.QCrys.QPDPair.span_sub_one_le`). Examples are the `q`-PD pair
-`(ℤ_p⟦q - 1⟧, (q - 1))` over the `q`-de Rham prism (`TauCeti.QCrys.QPDPair.qDeRham`), and, at
+`(ℤ_p⟦q - 1⟧, (q - 1))` over the `q`-de Rham prism (`TauCeti.QCrys.QPDPair.qDeRham`), built from
+the `p`-torsion-freeness of `ℤ_p⟦X⟧ ⧸ (X)` (`TauCeti.QCrys.isLeftRegular_natCast_quotient_span_X`)
+and the vanishing of its higher `Tor` (`TauCeti.QCrys.isZero_Tor_quotient_span_X`), and, at
 `q = 1`, the pair `(D, (p))` of a `p`-torsion-free derived `p`-complete `δ`-ring
 (`TauCeti.QCrys.QPDPair.crystalline`), whose prism is the crystalline prism `(D, (p))`.
 
@@ -402,7 +404,7 @@ def crystalline : QPDPair p D where
     -- `D ⧸ (1 - 1)` is `D`.
     let e : D ⧸ span {(1 : D) - 1} ≃+* D :=
       (quotEquivOfEq (by rw [sub_self, span_singleton_eq_bot])).trans (RingEquiv.quotientBot D)
-    rw [isLeftRegular_iff, ← isSMulRegular_map_iff e, map_natCast, ← isLeftRegular_iff]
+    rw [← isLeftRegular_map_iff e, map_natCast]
     exact hB.left
   exists_isZero_Tor := by
     refine ⟨0, fun N n hn ↦ ?_⟩
@@ -430,6 +432,30 @@ theorem prism_crystalline : (crystalline hB hc).prism = Prism.crystalline hB hc 
 
 end Crystalline
 
+end QPDPair
+
+/-- `ℤ_p⟦X⟧ ⧸ (X)` is `ℤ_p`, so it is `p`-torsion-free. -/
+theorem isLeftRegular_natCast_quotient_span_X :
+    IsLeftRegular (p : ℤ_[p]⟦X⟧ ⧸ span {(PowerSeries.X : ℤ_[p]⟦X⟧)}) := by
+  rw [← isLeftRegular_map_iff (PowerSeries.quotientSpanXAlgEquiv ℤ_[p] ℤ_[p]), map_natCast]
+  exact (IsRegular.of_ne_zero (Nat.cast_ne_zero.mpr hp.out.ne_zero)).left
+
+/-- `ℤ_p⟦X⟧ ⧸ (X)` has projective dimension at most one over `ℤ_p⟦X⟧`, since `X` is a
+nonzerodivisor, so its `Tor_n` over `ℤ_p⟦X⟧` vanishes for `n > 1`. -/
+theorem isZero_Tor_quotient_span_X (N : ModuleCat.{0} ℤ_[p]⟦X⟧) {n : ℕ} (hn : 1 < n) :
+    IsZero (((Tor (ModuleCat.{0} ℤ_[p]⟦X⟧) n).obj
+      (ModuleCat.of ℤ_[p]⟦X⟧ (ℤ_[p]⟦X⟧ ⧸ span {(PowerSeries.X : ℤ_[p]⟦X⟧)}))).obj N) := by
+  let A := ℤ_[p]⟦X⟧ ⧸ span {(PowerSeries.X : ℤ_[p]⟦X⟧)}
+  have : HasProjectiveDimensionLE (ModuleCat.of A A) 0 :=
+    projective_iff_hasProjectiveDimensionLT_one.1 inferInstance
+  exact ModuleCat.isZero_Tor_of_hasProjectiveDimensionLE A _
+    (ModuleCat.hasProjectiveDimensionLE_of_isScalarTower_quotient
+      (mem_nonZeroDivisors_of_ne_zero PowerSeries.X_ne_zero) 0 A) hn
+
+namespace QPDPair
+
+variable {p}
+
 variable (p) in
 /-- **The `q`-PD pair `(ℤ_p⟦q - 1⟧, (q - 1))`** over the `q`-de Rham prism, for the `δ`-structure
 `TauCeti.DeltaRing.qDeRham` with `φ (q) = q ^ p` (Bhatt and Scholze, Example 16.9 (1)). -/
@@ -443,22 +469,8 @@ noncomputable def qDeRham : letI := DeltaRing.qDeRham p; QPDPair p ℤ_[p]⟦X�
     (by
       have hb := (Prism.isBounded_iff _).1 (Prism.isBounded_qDeRham (p := p))
       rwa [Prism.qDeRham_ideal] at hb)
-    (by
-      -- `ℤ_p⟦X⟧ ⧸ (X)` is `ℤ_p`, which is `p`-torsion-free.
-      rw [add_sub_cancel_left, isLeftRegular_iff,
-        ← isSMulRegular_map_iff (PowerSeries.quotientSpanXAlgEquiv ℤ_[p] ℤ_[p]), map_natCast,
-        ← isLeftRegular_iff]
-      exact (IsRegular.of_ne_zero (Nat.cast_ne_zero.mpr hp.out.ne_zero)).left)
-    (by
-      -- `ℤ_p⟦X⟧ ⧸ (X)` has projective dimension at most one, since `X` is a nonzerodivisor.
-      have hX : 1 + PowerSeries.X - 1 ∈ nonZeroDivisors ℤ_[p]⟦X⟧ := by
-        rw [add_sub_cancel_left]
-        exact mem_nonZeroDivisors_of_ne_zero PowerSeries.X_ne_zero
-      let A := ℤ_[p]⟦X⟧ ⧸ span {(1 + PowerSeries.X - 1 : ℤ_[p]⟦X⟧)}
-      have : HasProjectiveDimensionLE (ModuleCat.of A A) 0 :=
-        projective_iff_hasProjectiveDimensionLT_one.1 inferInstance
-      exact ⟨1, fun N _ hn ↦ ModuleCat.isZero_Tor_of_hasProjectiveDimensionLE A _
-        (ModuleCat.hasProjectiveDimensionLE_of_isScalarTower_quotient hX 0 A) hn⟩)
+    (by rw [add_sub_cancel_left]; exact isLeftRegular_natCast_quotient_span_X p)
+    ⟨1, fun N _ hn ↦ by rw [add_sub_cancel_left]; exact isZero_Tor_quotient_span_X p _ hn⟩
 
 @[simp]
 theorem qDeRham_q : letI := DeltaRing.qDeRham p; (qDeRham p).q = 1 + PowerSeries.X :=
@@ -469,8 +481,7 @@ theorem qDeRham_q : letI := DeltaRing.qDeRham p; (qDeRham p).q = 1 + PowerSeries
 theorem qDeRham_ideal :
     letI := DeltaRing.qDeRham p; (qDeRham p).ideal = span {(PowerSeries.X : ℤ_[p]⟦X⟧)} := by
   let := DeltaRing.qDeRham p
-  rw [← add_sub_cancel_left 1 (PowerSeries.X : ℤ_[p]⟦X⟧)]
-  exact ofSpanSubOne_ideal _ _ _ _ _ _
+  exact (ofSpanSubOne_ideal ..).trans (by rw [add_sub_cancel_left])
 
 /-- The prism of the `q`-PD pair `(ℤ_p⟦q - 1⟧, (q - 1))` is the `q`-de Rham prism. -/
 @[simp]
