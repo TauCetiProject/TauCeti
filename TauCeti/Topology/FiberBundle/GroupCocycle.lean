@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.FiberBundle.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Basic
+import TauCeti.Topology.FiberBundle.Core
 
 /-!
 # Fiber bundles from group-valued transition functions
@@ -154,11 +155,8 @@ lemma fiberBundleCoreOfGroupCocycle_localTriv_coordChange (i j : ι) {b : B}
     (hb : b ∈ U i ∩ U j) (v : F) :
     ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i).coordChange
       ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv j) b v =
-        c i j b • v := by
-  simp only [Bundle.Trivialization.coordChange, FiberBundleCore.localTriv_symm_apply,
-    FiberBundleCore.localTriv_apply, fiberBundleCoreOfGroupCocycle_coordChange,
-    fiberBundleCoreOfGroupCocycle_indexAt]
-  rw [← mul_smul, hc i (indexAt b) j b ⟨⟨hb.1, hindex b⟩, hb.2⟩]
+        c i j b • v :=
+  FiberBundleCore.localTriv_coordChange _ hb v
 
 /-- The point with fibre coordinate `v` in chart `j` has fibre coordinate `c j i b • v` in chart
 `i`. -/

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Geometry.Manifold.FiberBundle.Basic
 public import TauCeti.Topology.FiberBundle.GroupCocycle
+import TauCeti.Geometry.Manifold.FiberBundle.Core
 
 /-!
 # Smooth fibre bundles glued from smooth cocycles
@@ -82,16 +83,15 @@ fibre bundle. -/
 theorem contMDiffFiberBundle_fiberBundleCoreOfGroupCocycle [ContMDiffSMul IG IF n G F]
     (hsmooth : ∀ i j, ContMDiffOn IB IG n (c i j) (U i ∩ U j)) :
     ContMDiffFiberBundle n F
-      (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber IB IF where
-  contMDiffOn_coordChange e e' he he' := by
-    obtain ⟨i, rfl⟩ := he.out
-    obtain ⟨j, rfl⟩ := he'.out
-    simp only [fiberBundleCoreOfGroupCocycle_localTriv_baseSet]
-    refine (((hsmooth i j).comp contMDiffOn_fst fun p hp ↦ (mem_prod.1 hp).1).smul
-      contMDiffOn_snd).congr ?_
-    rintro ⟨b, v⟩ ⟨hb, -⟩
-    exact fiberBundleCoreOfGroupCocycle_localTriv_coordChange U c hc F hU indexAt hindex
-      hcontinuous i j hb v
+      (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber IB IF :=
+  (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).contMDiffFiberBundle
+    fun i j ↦ by
+      -- The coordinate changes of the core are `(b, v) ↦ c i j b • v` over `U i ∩ U j`.
+      have hbase : ∀ k, (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex
+          hcontinuous).baseSet k = U k :=
+        fiberBundleCoreOfGroupCocycle_localTriv_baseSet U c hc F hU indexAt hindex hcontinuous
+      simp only [hbase, fiberBundleCoreOfGroupCocycle_coordChange]
+      exact ((hsmooth i j).comp contMDiffOn_fst fun _ hp ↦ (mem_prod.1 hp).1).smul contMDiffOn_snd
 
 variable {U c hc hU indexAt hindex hcontinuous} (c' : ι → ι → B → G)
   (hc' : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c' j k b * c' i j b = c' i k b)

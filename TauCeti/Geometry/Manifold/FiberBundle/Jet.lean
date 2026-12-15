@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Jet.Symmetric
 public import TauCeti.Geometry.Manifold.FiberBundle.Core
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.FiberBundle.CoordChange
 
 /-!
 # The bundle of `r`-jets of a fibre bundle
@@ -55,6 +56,9 @@ When `V` is a vector bundle, its transition functions are fibre-linear and the t
   (`TauCeti.FiberJetBundle.jet_congr_of_eventuallyEq`), its value is the value of the section read
   in the preferred trivialization (`TauCeti.FiberJetBundle.valueL_jet`), and truncation sends
   `jʳs(x)` to `jʳ's(x)` (`TauCeti.FiberJetBundle.truncate_jet`).
+* `TauCeti.FiberJetBundle.truncate`: the truncation `JʳV → Jʳ'V`, read in every chart as the
+  truncation of symmetric jets (`TauCeti.FiberJetBundle.trivializationAt_truncate`). Truncations
+  compose (`TauCeti.FiberJetBundle.truncate_truncate`).
 
 ## Implementation notes
 
@@ -82,7 +86,8 @@ namespace TauCeti
 
 open SymmetricJet
 open FirstJetBundle (mem_baseSet_iff mem_extChartAt_source_of_mem_baseSet
-  eventually_extChartAt_symm_mem_baseSet_nhds contDiffAt_ext_coord_change_of_mem_baseSet)
+  eventually_extChartAt_symm_mem_baseSet_nhds contDiffAt_ext_coord_change_of_mem_baseSet
+  contDiffAt_localRep)
 
 variable {𝕜 : Type*} [RCLike 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
@@ -145,23 +150,6 @@ theorem truncate_coordChange {r' : ℕ} (hr : r' ≤ r) (i j y : M) (A : Symmetr
       coordChange I F V r' i j y (truncate 𝕜 E F hr A) :=
   truncate_map hr _ _ _ A
 
-omit [NormedSpace 𝕜 F] in
-/-- **Transformation law for local representatives.** Near the image of a point `y` of the
-first-jet chart domains at `i` and `j`, the local representative at `j` is the coordinate change of
-`V` from `i` to `j` applied to the local representative at `i` after the change of charts. -/
-theorem localRep_eventuallyEq_fiberCoordChange (s : ∀ x, V x) {i j y : M}
-    (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
-    (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j) :
-    FirstJetBundle.localRep I F s j =ᶠ[𝓝 (extChartAt I j y)] fun z ↦ fiberCoordChange I F V i j
-      (z, FirstJetBundle.localRep I F s i ((extChartAt I i ∘ (extChartAt I j).symm) z)) := by
-  have hj₂ := ((mem_baseSet_iff F V).1 hj).2
-  filter_upwards [eventually_extChartAt_symm_mem_baseSet_nhds I hi hj₂] with z hzi
-  obtain ⟨hzi₁, hzi₂⟩ := (mem_baseSet_iff F V).1 hzi
-  rw [Function.comp_apply, FirstJetBundle.localRep_extChartAt I F s hzi₂, fiberCoordChange_apply,
-    FirstJetBundle.localRep_apply]
-  exact (Trivialization.coordChange_apply_snd _ _
-    (p := (⟨_, s ((extChartAt I j).symm z)⟩ : TotalSpace F V)) hzi₁).symm
-
 variable [I.Boundaryless]
 
 /-- On a boundaryless manifold, the coordinate change of `V`, written in a chart, is `C^n` at the
@@ -177,10 +165,7 @@ theorem contDiffAt_fiberCoordChange {n : ℕ∞ω} [IsManifold I n M]
       (fun p : M × F ↦ (trivializationAt F V i).coordChange (trivializationAt F V j) p.1 p.2)
       ((extChartAt I j).symm (extChartAt I j y), v) := by
     rw [(extChartAt I j).left_inv hy]
-    exact (ContMDiffFiberBundle.contMDiffOn_coordChange _ _).contMDiffAt
-      ((((trivializationAt F V i).open_baseSet.inter
-        (trivializationAt F V j).open_baseSet).prod isOpen_univ).mem_nhds
-          ⟨⟨hi, ((mem_baseSet_iff F V).1 hj).1⟩, mem_univ v⟩)
+    exact ContMDiffFiberBundle.contMDiffAt_coordChange _ _ ⟨hi, ((mem_baseSet_iff F V).1 hj).1⟩ v
   -- Reading the base point through the inverse of the extended chart is `C^n`.
   have hsymm : ContMDiffAt 𝓘(𝕜, E) I n (extChartAt I j).symm (extChartAt I j y) :=
     (contMDiffOn_extChartAt_symm j).contMDiffAt
@@ -381,41 +366,6 @@ variable {I F V r}
 
 /-! ### Jets of sections -/
 
-/-- **Local representatives of smooth sections are smooth.** The local representative of a section
-that is `C^n` at `y`, in any chart and trivialization defined at `y`, is `C^n` at the image of `y`,
-when `M` and `V` are. -/
-theorem contDiffAt_localRep {n : ℕ∞ω} [IsManifold I n M] [ContMDiffFiberBundle n F V I 𝓘(𝕜, F)]
-    {s : ∀ x, V x} {i y : M}
-    (hs : ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (s x)) y)
-    (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i) :
-    ContDiffAt 𝕜 n (FirstJetBundle.localRep I F s i) (extChartAt I i y) := by
-  have hy := mem_extChartAt_source_of_mem_baseSet I hi
-  -- The fibre coordinate of `s` in the trivialization at `y` is `C^n` at `y`, hence so is its
-  -- fibre coordinate in the trivialization at `i`, which is its coordinate change.
-  have hσ := (Bundle.contMDiffAt_section_iff y).1 hs
-  have hc : ContMDiffAt (I.prod 𝓘(𝕜, F)) 𝓘(𝕜, F) n
-      (fun p : M × F ↦ (trivializationAt F V y).coordChange (trivializationAt F V i) p.1 p.2)
-      (y, (trivializationAt F V y ⟨y, s y⟩).2) :=
-    (ContMDiffFiberBundle.contMDiffOn_coordChange _ _).contMDiffAt
-      ((((trivializationAt F V y).open_baseSet.inter
-        (trivializationAt F V i).open_baseSet).prod isOpen_univ).mem_nhds
-          ⟨⟨mem_baseSet_trivializationAt F V y, ((mem_baseSet_iff F V).1 hi).1⟩, mem_univ _⟩)
-  have hτ : ContMDiffAt I 𝓘(𝕜, F) n (fun x ↦ (trivializationAt F V i ⟨x, s x⟩).2) y := by
-    refine (hc.comp y (contMDiffAt_id.prodMk hσ)).congr_of_eventuallyEq ?_
-    filter_upwards [(trivializationAt F V y).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt F V y)] with x hx
-    exact (Trivialization.coordChange_apply_snd _ _ (p := (⟨x, s x⟩ : TotalSpace F V)) hx).symm
-  -- The local representative reads this fibre coordinate through the inverse of the chart.
-  have hsymm : ContMDiffAt 𝓘(𝕜, E) I n (extChartAt I i).symm (extChartAt I i y) :=
-    (contMDiffOn_extChartAt_symm i).contMDiffAt
-      ((isOpen_extChartAt_target i).mem_nhds ((extChartAt I i).map_source hy))
-  have hrep : FirstJetBundle.localRep I F s i =
-      (fun x ↦ (trivializationAt F V i ⟨x, s x⟩).2) ∘ (extChartAt I i).symm :=
-    funext fun z ↦ FirstJetBundle.localRep_apply I F s i z
-  rw [← (extChartAt I i).left_inv hy] at hτ
-  rw [hrep, ← contMDiffAt_iff_contDiffAt]
-  exact hτ.comp _ hsymm
-
 variable [IsManifold I r M] [ContMDiffFiberBundle r F V I 𝓘(𝕜, F)]
 
 variable (I F r) in
@@ -435,11 +385,12 @@ theorem toJets_jet {s : ∀ x, V x} {x : M}
       iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x) (extChartAt I x x) := by
   rw [jet]
   exact toJets_symmetrizeJets_iteratedFDeriv
-    (contDiffAt_localRep hs (FirstJetBundle.mem_baseSet_self F V x)) (by simp)
+    (contDiffAt_localRep I F hs (FirstJetBundle.mem_baseSet_self F V x)) (by simp)
 
 /-- **The value of a jet is the value of the section.** The component of order zero of the
 `r`-jet of a section at `x` is the value of the section at `x`, read in the trivialization at
 `x`. -/
+@[simp]
 theorem valueL_jet (s : ∀ x, V x) (x : M) :
     valueL 𝕜 E F r (jet I F r s x) = (trivializationAt F V x ⟨x, s x⟩).2 := by
   rw [jet, valueL_symmetrizeJets]
@@ -503,7 +454,7 @@ theorem toJets_trivializationAt_jet {s : ∀ x, V x} {y : M}
   have hrep : ContDiffAt 𝕜 r (FirstJetBundle.localRep I F s y)
       ((extChartAt I y ∘ (extChartAt I i).symm) (extChartAt I i y)) := by
     rw [hx]
-    exact contDiffAt_localRep hs hy
+    exact contDiffAt_localRep I F hs hy
   have hjet : jet I F r s y = mk (fun k : Fin (r + 1) ↦ iteratedFDeriv 𝕜 k.val
       (FirstJetBundle.localRep I F s y) ((extChartAt I y ∘ (extChartAt I i).symm)
         (extChartAt I i y))) (iteratedFDeriv_mem_symmetricJets hrep (by simp)) := by
@@ -519,7 +470,7 @@ theorem toJets_trivializationAt_jet {s : ∀ x, V x} {y : M}
     (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hy).1 hi _)]
   -- Near the image of `y`, the local representative at `i` is the transformed local
   -- representative at `y`.
-  have hloc := localRep_eventuallyEq_fiberCoordChange (I := I) s hy hi
+  have hloc := FirstJetBundle.localRep_eventuallyEq_coordChange_nhds I F s hy hi
   funext k
   exact ((hloc.iteratedFDeriv 𝕜 k.val).eq_of_nhds).symm
 
@@ -571,7 +522,20 @@ theorem truncate_def (hr : r' ≤ r) (x : M) (A : FiberJetBundle I F V r x) :
     truncate hr x A = SymmetricJet.truncate 𝕜 E F hr A :=
   (rfl)
 
+/-- Truncating to the same order is the identity. -/
+@[simp]
+theorem truncate_rfl (x : M) (A : FiberJetBundle I F V r x) : truncate (le_refl r) x A = A :=
+  DFunLike.congr_fun SymmetricJet.truncate_rfl A
+
+/-- **Truncations compose.** -/
+@[simp]
+theorem truncate_truncate {r'' : ℕ} [IsManifold I r'' M] [ContMDiffFiberBundle r'' F V I 𝓘(𝕜, F)]
+    (hr' : r'' ≤ r') (hr : r' ≤ r) (x : M) (A : FiberJetBundle I F V r x) :
+    truncate hr' x (truncate hr x A) = truncate (hr'.trans hr) x A :=
+  DFunLike.congr_fun (SymmetricJet.truncate_comp_truncate hr' hr) A
+
 /-- In every chart, the truncation of jets is the truncation of symmetric jets. -/
+@[simp]
 theorem trivializationAt_truncate (hr : r' ≤ r) (i x : M) (A : FiberJetBundle I F V r x) :
     (trivializationAt (SymmetricJet 𝕜 E F r') (FiberJetBundle I F V r') i
         ⟨x, truncate hr x A⟩).2 =
@@ -583,6 +547,7 @@ theorem trivializationAt_truncate (hr : r' ≤ r) (i x : M) (A : FiberJetBundle 
 
 /-- **Truncation of jets of sections.** The truncation of the `r`-jet of a section is its
 `r'`-jet. -/
+@[simp]
 theorem truncate_jet (hr : r' ≤ r) (s : ∀ x, V x) (x : M) :
     truncate hr x (jet I F r s x) = jet I F r' s x :=
   (truncate_symmetrizeJets hr _).trans (congrArg (symmetrizeJets 𝕜 E F r')

@@ -801,6 +801,7 @@ theorem map_eq_symmetricJetCoordChange [CharZero 𝕜] {h : E' → E} {g : E' �
 
 /-- **Truncation commutes with nonlinear coordinate changes** of symmetric jets, with no
 smoothness assumption on the coordinate maps. -/
+@[simp]
 theorem truncate_map {r' : ℕ} (hr : r' ≤ r) (h : E' → E) (g : E' × F → G) (x : E')
     (A : SymmetricJet 𝕜 E F r) :
     truncate 𝕜 E' G hr (map h g x A) = map h g x (truncate 𝕜 E F hr A) := by
