@@ -309,6 +309,20 @@ private theorem symmetricTensorMap_bijective_of_basis :
     obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp (ofFn_canonWord w).symm
     rw [← hσ, (TensorPower.mem_symmetricTensors_iff_repr b).mp ht]
 
+omit [DecidableEq κ] in
+/-- The inclusion of symmetric tensors of a free module splits over the base ring. -/
+theorem _root_.TensorPower.exists_leftInverse_symmetricTensors_subtype (d : ℕ)
+    [Module.Free R M] :
+    ∃ r : (⨂[R]^d M) →ₗ[R] TensorPower.symmetricTensors R M d,
+      r ∘ₗ (TensorPower.symmetricTensors R M d).subtype = LinearMap.id := by
+  classical
+  refine ⟨symmetricTensorMap R M d ∘ₗ fromTensorPower (Module.Free.chooseBasis R M), ?_⟩
+  ext x
+  obtain ⟨y, rfl⟩ := (symmetricTensorMap_bijective_of_basis (Module.Free.chooseBasis R M)).2 x
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, coe_symmetricTensorMap_apply,
+    ← LinearMap.comp_apply (fromTensorPower (Module.Free.chooseBasis R M)),
+    fromTensorPower_comp_toTensorPower, LinearMap.id_apply]
+
 end Free
 
 /-- For a projective module, Roby's comparison with symmetric tensors is bijective. -/
