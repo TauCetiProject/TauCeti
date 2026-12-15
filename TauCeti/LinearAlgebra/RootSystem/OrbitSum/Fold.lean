@@ -153,8 +153,9 @@ private theorem coroot'_orbitSum_eq_one_of_pairingIn_eq_neg_one
     omega
   have h12 := sum_pairingIn_orbitIndices_eq_one_or_two hσ (P := P) (i := a)
   rw [orbitIndices_eq_of_mem ha] at h12
-  rw [← orbitSum_eq_of_mem ha, coroot'_orbitSum_self_eq_sum, orbitIndices_eq_of_mem ha,
-    show ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k a = 1 by omega, map_one]
+  have hsum : ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k a = 1 := by omega
+  rw [← orbitSum_eq_of_mem ha, coroot'_orbitSum_self_eq_sum, orbitIndices_eq_of_mem ha, hsum,
+    map_one]
 
 end Orbit
 
@@ -376,10 +377,12 @@ private theorem root_add_notMem_range_root
   have hcs := b.orbitIndices_subset_support hσ hi hc
   have hne : a ≠ c := by rintro rfl; rw [pairingIn_same] at hac; omega
   by_cases hja : j = a
-  · rw [hja, show P.root t + P.root a = P.root c + 2 • P.root a by rw [ht, two_smul]; abel]
+  · have hta : P.root t + P.root a = P.root c + 2 • P.root a := by rw [ht, two_smul]; abel
+    rw [hja, hta]
     exact b.root_add_two_smul_notMem_range_root has hcs hne hca
   by_cases hjc : j = c
-  · rw [hjc, show P.root t + P.root c = P.root a + 2 • P.root c by rw [ht, two_smul]; abel]
+  · have htc : P.root t + P.root c = P.root a + 2 • P.root c := by rw [ht, two_smul]; abel
+    rw [hjc, htc]
     exact b.root_add_two_smul_notMem_range_root hcs has hne.symm hac
   -- Otherwise `αⱼ` is orthogonal to `αₐ` and to `α_c`, hence to `αₜ`.
   have hja' := pairingIn_eq_zero_of_pairingIn_eq_neg_one hσ ha hc hj

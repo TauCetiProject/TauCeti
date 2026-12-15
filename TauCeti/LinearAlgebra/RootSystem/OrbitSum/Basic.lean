@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Distinct root-orbit sums of a root-pairing automorphism
@@ -54,7 +56,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   carries the set of orbit sums of one onto that of the other; in particular
   `RootPairing.orbitSum_mem_fixedSubmodule` says each orbit sum is fixed by `σ`, and
   `RootPairing.coroot'_eq_of_mem_orbitIndices` says coroot evaluations on any `σ`-fixed weight are
-  constant along each `σ`-orbit.
+  constant along each `σ`-orbit; `RootPairing.smul_orbitSum_of_commute` says an automorphism
+  commuting with `σ` carries orbit sums to orbit sums.
 * `RootPairing.orbitSum_reflectionPerm_self`: the orbit sum of a negated root is the negated
   orbit sum.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
@@ -270,6 +273,14 @@ theorem weightMap_orbitSum_self : σ.weightMap (P.orbitSum σ i) = P.orbitSum σ
 theorem orbitSum_mem_fixedSubmodule :
     P.orbitSum σ i ∈ LinearMap.fixedSubmodule σ.weightMap :=
   LinearMap.mem_fixedSubmodule_iff.mpr (weightMap_orbitSum_self P σ i)
+
+variable {P σ} in
+/-- An automorphism `g` commuting with `σ` carries each orbit sum of `σ` to the orbit sum at the
+image index. -/
+theorem smul_orbitSum_of_commute {g : P.Aut} (hg : g * σ = σ * g) (t : ι) :
+    g • P.orbitSum σ t = P.orbitSum σ (g.indexEquiv t) := by
+  rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
+    weightMap_orbitSum g (Equiv.indexEquiv_comm_of_commute hg)]
 
 variable {P σ i} in
 /-- On a `σ`-fixed weight `x`, the coroot functionals `P.coroot' j` take the same value at every

@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Orbit-sum realizations of a root-pairing automorphism
@@ -250,14 +249,6 @@ end Finite
 end Base
 
 end FixedSubmoduleBasis
-
-/-- An automorphism `g` commuting with `σ` carries each orbit sum of `σ` to the orbit sum at the
-image index. -/
-theorem smul_orbitSum_of_commute {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι] {σ g : P.Aut}
-    (hg : g * σ = σ * g) (t : ι) : g • P.orbitSum σ t = P.orbitSum σ (g.indexEquiv t) := by
-  rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
-    weightMap_orbitSum g (Equiv.indexEquiv_comm_of_commute hg)]
 
 /-! ### Bundled orbit-sum realizations -/
 
