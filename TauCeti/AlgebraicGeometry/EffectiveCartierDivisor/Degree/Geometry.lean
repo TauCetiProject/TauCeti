@@ -81,17 +81,6 @@ private theorem smooth_and_isProper_of_effectiveCartierAddition {d : ℕ} {H H' 
     isSeparated_of_representableBy_relativeEffectiveCartierDegreeSubfunctor f (d + 1) e'
   exact ⟨Smooth.of_comp_surjective p H'.hom, ⟨⟩⟩
 
-/-- A scheme representing the degree-zero divisor functor is isomorphic to `S`. -/
-private theorem isIso_hom_of_representableBy_relativeEffectiveCartierDegreeSubfunctor_zero
-    {H : Over S} (e : (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.RepresentableBy H) :
-    IsIso H.hom := by
-  let i : H ≅ Over.mk (𝟙 S) := e.uniqueUpToIso
-    (Functor.RepresentableBy.ofIsTerminal _ Over.mkIdTerminal)
-  -- `(Over.mk (𝟙 S)).hom` is `𝟙 S` by definition (`Over.mk_hom`).
-  have : IsIso (Over.mk (𝟙 S)).hom := inferInstanceAs (IsIso (𝟙 S))
-  rw [← Over.w i.hom]
-  infer_instance
-
 private theorem smooth_and_isProper_of_representableBy (d : ℕ)
     (hd : ∀ n < d, (relativeEffectiveCartierDegreeSubfunctor f n).toFunctor.IsRepresentable)
     {H : Over S} (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H) :
