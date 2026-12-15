@@ -24,6 +24,10 @@ Deleting coefficients of the wrong weight gives a homogeneous parameter family. 
 polynomial is exactly the component of the original polynomial at the prescribed leading weight;
 this construction commutes with coefficient change.
 
+Over a `ℤ`-graded coefficient ring, a family is homogeneous over the grading
+(`TauCeti.KLR.Parameters.IsHomogeneousOver`) when each lower coefficient has the degree missing
+from its monomial; over a ring concentrated in degree `0` this is ordinary homogeneity.
+
 ## Main results
 
 * `TauCeti.KLR.Parameters.IsHomogeneous.eq_ofUnits`: when each pair of colours has a Cartan entry
@@ -75,6 +79,43 @@ theorem IsHomogeneous.map {P : Parameters A k} (hP : P.IsHomogeneous) (f : k →
     (P.map f).IsHomogeneous := by
   intro i j hij p q hw
   simp [hP i j hij p q hw]
+
+section GradedCoefficients
+
+variable {σ : Type*} [SetLike σ k] (𝓑 : ℤ → σ)
+
+/-- Parameters over a `ℤ`-graded coefficient ring are *homogeneous over* the grading `𝓑` when
+every leading unit `tᵢⱼ` has degree `0` and the coefficient `sᵢⱼ^(pq)` of `u^p v^q` has the
+missing degree `2(dᵢ(-aᵢⱼ) - p dᵢ - q dⱼ)`. Then every quadratic relation polynomial `Qᵢⱼ` is
+homogeneous of degree `2dᵢ(-aᵢⱼ)` when the variables have degrees `2dᵢ` and `2dⱼ`. -/
+structure IsHomogeneousOver : Prop where
+  /-- Leading units have degree zero. -/
+  t_mem (i j : I) (h : i ≠ j) : (P.t i j h : k) ∈ 𝓑 0
+  /-- Lower coefficients have their missing degree. -/
+  s_mem (i j : I) (h : i ≠ j) (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)) :
+    P.s i j h p q ∈ 𝓑 (2 * ((A.symmetrizer i * edgeDegree A i j : ℕ) -
+      (A.symmetrizer i * p + A.symmetrizer j * q : ℕ) : ℤ))
+
+variable {𝓑} in
+/-- Over a coefficient ring concentrated in degree `0`, homogeneity over the grading is ordinary
+homogeneity. -/
+theorem isHomogeneousOver_iff_isHomogeneous (h𝓑 : ∀ a (b : k), b ∈ 𝓑 a ↔ a = 0 ∨ b = 0) :
+    P.IsHomogeneousOver 𝓑 ↔ P.IsHomogeneous := by
+  have hw (i j : I) (p q : ℕ) :
+      2 * (((A.symmetrizer i * edgeDegree A i j : ℕ) : ℤ) -
+        ((A.symmetrizer i * p + A.symmetrizer j * q : ℕ) : ℤ)) = 0 ↔
+        p * A.symmetrizer i + q * A.symmetrizer j = A.symmetrizer i * edgeDegree A i j := by
+    rw [mul_comm p, mul_comm q]
+    omega
+  refine ⟨fun hP i j h p q hne => ((h𝓑 _ _).mp (hP.s_mem i j h p q)).resolve_left
+    fun h0 => hne ((hw i j p q).mp h0), fun hP => ⟨fun i j h => (h𝓑 _ _).mpr (.inl rfl),
+    fun i j h p q => (h𝓑 _ _).mpr ?_⟩⟩
+  by_cases hne : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j =
+    A.symmetrizer i * edgeDegree A i j
+  · exact .inl ((hw i j p q).mpr hne)
+  · exact .inr (hP i j h p q hne)
+
+end GradedCoefficients
 
 /-- Vanishing lower coefficients always give homogeneous parameters. -/
 @[simp]

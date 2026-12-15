@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.Deriv.AddCircle
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Topology.Instances.AddCircle.Lift
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Extending a diffeomorphism of the circle over the disc
@@ -208,14 +209,15 @@ private theorem injective_circleLiftMap : Injective (circleLiftMap F) := by
   rw [Complex.exp_eq_exp_iff_exists_int]
   exact ⟨k, by push_cast; ring⟩
 
-private theorem surjective_circleLiftMap : Surjective (circleLiftMap F) := by
+omit hF hpos in
+private theorem surjective_circleLiftMap (hc : Continuous F) : Surjective (circleLiftMap F) := by
   intro w
-  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
-  obtain ⟨G, -, hG, -, -⟩ := AddCircle.exists_lift_inverse (hasDerivAt_lift hF (weight ‖w‖))
-    (AddCircle.add_mul_sub_add_period hper (weight ‖w‖)) (deriv_lift_pos hpos ‖w‖)
-  have hGw : G (arg w) + weight ‖w‖ * (F (G (arg w)) - G (arg w)) = arg w := hG (arg w)
-  refine ⟨‖w‖ * exp (G (arg w) * I), ?_⟩
-  rw [circleLiftMap_mul_exp hper (norm_nonneg _), hGw, norm_mul_exp_arg_mul_I]
+  have h : Continuous (fun x ↦ x + weight ‖w‖ * (F x - x)) := by fun_prop
+  obtain ⟨x, hx⟩ := h.surjective_of_forall_add_eq_add two_pi_pos.ne'
+    (AddCircle.add_mul_sub_add_period hper (weight ‖w‖)) (arg w)
+  simp only at hx
+  refine ⟨‖w‖ * exp (x * I), ?_⟩
+  rw [circleLiftMap_mul_exp hper (norm_nonneg _), hx, norm_mul_exp_arg_mul_I]
 
 /-! ### The derivative -/
 
@@ -331,7 +333,7 @@ private theorem hasStrictFDerivAt_circleLiftMap (z : ℂ) :
 theorem. -/
 private def circleLiftHomeomorph : ℂ ≃ₜ ℂ :=
   (Equiv.ofBijective _ ⟨injective_circleLiftMap hper hF hpos,
-    surjective_circleLiftMap hper hF hpos⟩).toHomeomorphOfContinuousOpen
+    surjective_circleLiftMap hper hF.continuous⟩).toHomeomorphOfContinuousOpen
     (contDiff_circleLiftMap hper hF).continuous
     (isOpenMap_of_hasStrictFDerivAt_equiv (hasStrictFDerivAt_circleLiftMap hper hF hpos))
 
