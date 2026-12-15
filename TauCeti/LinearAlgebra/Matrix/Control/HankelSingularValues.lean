@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 
 /-!
-# Hankel singular values from factored Gramians
+# Hankel singular values from factored Lyapunov solutions
 
 Let `P = U * Uᵀ` and `Q = L * Lᵀ` solve the controllability and observability Lyapunov
 equations. For a real singular value decomposition `Uᵀ * L = Z * diagonal η * Yᵀ` with square
@@ -23,7 +23,7 @@ Thus none of the diagonal entries can vanish, even for arbitrary square outer fa
 
 ## Main results
 
-* `Matrix.IsControllable.diagonal_entry_pos_of_gramian_factorization`: each nonnegative
+* `Matrix.IsControllable.diagonal_entry_pos_of_lyapunov`: each nonnegative
   diagonal entry is positive over a linearly ordered commutative ring.
 
 ## References
@@ -44,7 +44,7 @@ variable {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [Finty
 /-- For a controllable and observable system with factored Lyapunov solutions `U * Uᵀ` and
 `L * Lᵀ`, each nonnegative diagonal entry in a square factorization
 `Uᵀ * L = Z * diagonal η * Yᵀ` is strictly positive. The outer factors need not be orthogonal. -/
-theorem IsControllable.diagonal_entry_pos_of_gramian_factorization [Fintype p] {C : Matrix p n K}
+theorem IsControllable.diagonal_entry_pos_of_lyapunov [Fintype p] {C : Matrix p n K}
     (hc : IsControllable A B) (ho : IsObservable A C) {U L Z Y : Matrix n n K} {η : n → K}
     (hP : A * (U * Uᵀ) + U * Uᵀ * Aᵀ + B * Bᵀ = 0)
     (hQ : Aᵀ * (L * Lᵀ) + L * Lᵀ * A + Cᵀ * C = 0)
