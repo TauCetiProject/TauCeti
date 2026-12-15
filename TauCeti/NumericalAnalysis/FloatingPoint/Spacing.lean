@@ -117,7 +117,7 @@ theorem succ_eq_add_quantum {x : ℝ} (hx : x ∈ F.numbers) (h₀ : 0 < x) (hΩ
       rw [maxFinite_def, ← h, ← heq, add_sub_cancel_right]
       exact (F.value_integralSignificand hx).symm
     rw [hsum, value_exponent, heq, Int.cast_pow, Int.cast_natCast, radix_pow_mul_quantum]
-    exact F.radix_zpow_mem_numbers (by omega) (by omega)
+    exact F.radix_zpow_mem_numbers_of_spacing_exponent_le (by omega) (by omega)
   · obtain ⟨N, rfl⟩ := exists_int_mul_quantum hy
       (exponent_mono h₀.ne' (by rw [abs_of_pos h₀, abs_of_pos (h₀.trans hxy)]; exact hxy.le))
     have hlt : (M : ℝ) * F.quantum x < N * F.quantum x := by rw [← hxM]; exact hxy
@@ -340,8 +340,8 @@ theorem mem_numbers_of_eq_intCast_mul_quantum_of_abs_le_radix_pow {x y : ℝ}
   · refine mem_numbers_of_eq_intCast_mul_quantum hy.le hxN ?_
     rw [hxN, abs_mul, abs_of_pos (F.quantum_pos y), ← Int.cast_abs]
     exact mul_lt_mul_of_pos_right (by exact_mod_cast hN) (F.quantum_pos y)
-  have hP := F.radix_zpow_mem_numbers (e := F.exponent y + 1) (by linarith [F.emin_le_exponent y])
-    (by omega)
+  have hP := F.radix_zpow_mem_numbers_of_spacing_exponent_le (e := F.exponent y + 1)
+    (by have := F.emin_le_exponent y; omega) (by omega)
   rw [← radix_pow_mul_quantum] at hP
   rcases abs_eq (pow_nonneg (Int.natCast_nonneg _) _) |>.1 hN with rfl | rfl
   · simpa only [hxN, Int.cast_pow, Int.cast_natCast] using hP

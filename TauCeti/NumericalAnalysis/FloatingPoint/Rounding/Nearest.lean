@@ -68,7 +68,8 @@ theorem eq_of_eq_intCast_mul_quantum (h : F.IsRoundToNearest rnd) {x : ℝ} {K :
   -- otherwise `P = β ^ (exponent (rnd x) + 1)`, with the sign of `x`, is strictly closer to `x`
   have hPmem : (F.radix : ℝ) ^ F.precision * F.quantum (rnd x) ∈ F.numbers := by
     rw [radix_pow_mul_quantum]
-    exact F.radix_zpow_mem_numbers (by linarith [F.emin_le_exponent (rnd x)])
+    exact F.radix_zpow_mem_numbers_of_spacing_exponent_le
+      (by have := F.emin_le_exponent (rnd x); omega)
       (by have := hP.resolve_right hxP; omega)
   set P := (F.radix : ℝ) ^ F.precision * F.quantum (rnd x)
   have hs : |rnd x| < P := F.abs_lt_radix_pow_mul_quantum (rnd x)
