@@ -169,8 +169,7 @@ private theorem dlrWeight_eq_of_apply_union_add_apply {x' : Finset S}
   rw [dlrWeight_def, dlrWeight_def]
   congr 1
   rw [div_eq_div_iff (gibbsWeight_pos_of_ne_top hx).ne' (gibbsWeight_pos_of_ne_top hx').ne',
-    ← NNReal.coe_inj, NNReal.coe_mul, NNReal.coe_mul, coe_gibbsWeight, coe_gibbsWeight,
-    coe_gibbsWeight, coe_gibbsWeight, ← boltzmann_add, ← boltzmann_add, h]
+    ← NNReal.coe_inj, coe_gibbsWeight_mul_gibbsWeight, coe_gibbsWeight_mul_gibbsWeight, h]
 
 open Classical in
 /-- **The DLR weight is local.** For a hereditary energy `H` of finite range `R`, an inner

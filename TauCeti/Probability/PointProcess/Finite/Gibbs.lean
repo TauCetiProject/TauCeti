@@ -42,7 +42,9 @@ contribution of the empty configuration, and the upper bound is the Poisson seri
 ## Main statements
 
 * `TauCeti.Probability.coe_gibbsWeight`: as a real number, the weight is the Boltzmann factor
-  `TauCeti.Probability.boltzmann β (H x)`.
+  `TauCeti.Probability.boltzmann β (H x)`; and
+  `TauCeti.Probability.coe_gibbsWeight_mul_gibbsWeight`: a product of two weights is the
+  Boltzmann factor of the sum of the energies.
 * `TauCeti.Probability.IsHereditaryEnergy.ne_top_of_subset`: a hereditary energy is finite on the
   subconfigurations of a configuration of finite energy; and
   `TauCeti.Probability.IsHereditaryEnergy.add_localEnergy`: for a hereditary energy,
@@ -142,6 +144,13 @@ theorem coe_gibbsWeight (β : ℝ) (H : Finset S → WithTop ℝ) (x : Finset S)
   split_ifs <;> simp [Real.coe_toNNReal _ (Real.exp_pos _).le]
 
 omit [MeasurableSpace S] in
+/-- As a real number, the product of the Boltzmann weights of two configurations is the
+Boltzmann factor of the sum of their energies. -/
+theorem coe_gibbsWeight_mul_gibbsWeight (β : ℝ) (H : Finset S → WithTop ℝ) (x y : Finset S) :
+    ((gibbsWeight β H x * gibbsWeight β H y : ℝ≥0) : ℝ) = boltzmann β (H x + H y) := by
+  rw [NNReal.coe_mul, coe_gibbsWeight, coe_gibbsWeight, boltzmann_add]
+
+omit [MeasurableSpace S] in
 /-- At `β = 0` every configuration has weight `1`, also where the energy is infinite. -/
 @[simp]
 theorem gibbsWeight_zero_left (H : Finset S → WithTop ℝ) (x : Finset S) :
@@ -175,29 +184,25 @@ theorem gibbsWeight_eq_zero_iff {β : ℝ} {H : Finset S → WithTop ℝ} {x : F
   rw [← NNReal.coe_eq_zero, coe_gibbsWeight, boltzmann_eq_zero_iff, and_comm]
 
 omit [MeasurableSpace S] in
-/-- The Boltzmann weight of a hereditary energy is hereditary at every inverse temperature. -/
-theorem IsHereditaryEnergy.isHereditary_gibbsWeight {H : Finset S → WithTop ℝ}
-    (hH : IsHereditaryEnergy H) (β : ℝ) : IsHereditary (gibbsWeight β H) := by
+/-- A hereditary energy is finite on every subconfiguration of a configuration of finite
+energy. -/
+theorem IsHereditaryEnergy.ne_top_of_subset {H : Finset S → WithTop ℝ}
+    (hH : IsHereditaryEnergy H) {x y : Finset S} (hyx : y ⊆ x) (hx : H x ≠ ⊤) : H y ≠ ⊤ := by
   classical
-  apply isHereditary_def.mpr
-  intro x y hyx hx hzero
-  obtain ⟨hy, hβ⟩ := gibbsWeight_eq_zero_iff.mp hzero
-  suffices H y ≠ ⊤ from this hy
   rw [← Finset.sdiff_sdiff_eq_self hyx]
   induction x \ y using Finset.induction_on with
-  | empty =>
-    rw [Finset.sdiff_empty]
-    exact fun htop ↦ hx (gibbsWeight_of_eq_top htop hβ)
+  | empty => rwa [Finset.sdiff_empty]
   | insert ξ s _ ih =>
     rw [Finset.sdiff_insert]
     exact isHereditaryEnergy_iff.mp hH _ ξ ih
 
 omit [MeasurableSpace S] in
-/-- A hereditary energy is finite on every subconfiguration of a configuration of finite
-energy. -/
-theorem IsHereditaryEnergy.ne_top_of_subset {H : Finset S → WithTop ℝ}
-    (hH : IsHereditaryEnergy H) {x y : Finset S} (hyx : y ⊆ x) (hx : H x ≠ ⊤) : H y ≠ ⊤ :=
-  fun hy ↦ (hH.isHereditary_gibbsWeight 1).ne_zero hyx (by simpa using hx) (by simp [hy])
+/-- The Boltzmann weight of a hereditary energy is hereditary at every inverse temperature. -/
+theorem IsHereditaryEnergy.isHereditary_gibbsWeight {H : Finset S → WithTop ℝ}
+    (hH : IsHereditaryEnergy H) (β : ℝ) : IsHereditary (gibbsWeight β H) := by
+  refine isHereditary_def.mpr fun x y hyx hx hzero ↦ ?_
+  obtain ⟨hy, hβ⟩ := gibbsWeight_eq_zero_iff.mp hzero
+  exact hH.ne_top_of_subset hyx (fun htop ↦ hx (gibbsWeight_of_eq_top htop hβ)) hy
 
 omit [MeasurableSpace S] in
 /-- For a hereditary energy, adding the local energy of a point to the energy of a configuration
