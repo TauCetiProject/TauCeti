@@ -45,6 +45,10 @@ convergence: if `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → �
 `ρ`-th powers. Neither side needs to be finite and no
 measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space.
 
+Distances measured by the sum of an `Lᵖ` and an `L^q` seminorm, for `1 ≤ p` and `1 ≤ q`, satisfy
+the triangle inequality: `‖a - c‖_{Lᵖ} + ‖f - h‖_{L^q}` is at most the sum of the corresponding
+distances through `(b, g)` (`TauCeti.eLpNorm_sub_add_eLpNorm_sub_le`).
+
 Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
 (`TauCeti.eLpNorm_nsmul_le`).
 -/
@@ -72,6 +76,22 @@ namespace TauCeti
 
 variable {α E F G : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E]
   [NormedAddCommGroup F] [NormedAddCommGroup G] {p : ℝ≥0∞}
+
+/-- Transfer a seminorm estimate between two pairs of approximating functions. Errors `δ`
+in the input and `η` in the output enlarge the bound by `C * δ + η`, for `1 ≤ p`. -/
+theorem eLpNorm_le_mul_add_of_approx (hp : 1 ≤ p) {f g : α → E} {u v : α → F}
+    {C δ η : ℝ≥0∞} (huv : eLpNorm (u - v) p μ ≤ δ)
+    (hfg : eLpNorm (f - g) p μ ≤ η) (hg : eLpNorm g p μ ≤ C * eLpNorm v p μ) :
+    eLpNorm f p μ ≤ C * eLpNorm u p μ + C * δ + η := by
+  have hv := eLpNorm_sub_le (f := u) (g := u - v) (μ := μ) hp
+  rw [sub_sub_cancel] at hv
+  have hf := eLpNorm_add_le (f := f - g) (g := g) (μ := μ) hp
+  rw [sub_add_cancel] at hf
+  calc
+    _ ≤ η + C * eLpNorm v p μ := hf.trans (add_le_add hfg hg)
+    _ ≤ η + C * (eLpNorm u p μ + δ) :=
+      add_le_add le_rfl (mul_le_mul' le_rfl (hv.trans (add_le_add le_rfl huv)))
+    _ = _ := by ring
 
 /-- If `‖f‖ ≤ A ‖g‖ + B ‖h‖` almost everywhere, then for `1 ≤ p`,
 `‖f‖_{Lᵖ} ≤ A ‖g‖_{Lᵖ} + B ‖h‖_{Lᵖ}`. -/
@@ -229,6 +249,17 @@ theorem tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
         _ = _ := by rw [eLpNorm_neg]
   simpa [Function.comp_def, ENNReal.rpow_rpow_inv hρ.ne'] using
     ((ENNReal.continuous_rpow_const (y := ρ⁻¹)).tendsto _).comp key
+
+/-- **The triangle inequality for a sum of two seminorm distances.** For `1 ≤ p` and `1 ≤ q`,
+the distance `‖a - c‖_{Lᵖ} + ‖f - h‖_{L^q}` between the pairs `(a, f)` and `(c, h)` is at most the
+sum of the distances from `(a, f)` to `(b, g)` and from `(b, g)` to `(c, h)`. -/
+theorem eLpNorm_sub_add_eLpNorm_sub_le {q : ℝ≥0∞} (hp : 1 ≤ p) (hq : 1 ≤ q) (a b c : α → E)
+    (f g h : α → F) :
+    eLpNorm (a - c) p μ + eLpNorm (f - h) q μ ≤
+      (eLpNorm (a - b) p μ + eLpNorm (f - g) q μ) +
+        (eLpNorm (b - c) p μ + eLpNorm (g - h) q μ) := by
+  rw [add_add_add_comm, ← sub_add_sub_cancel a b c, ← sub_add_sub_cancel f g h]
+  exact add_le_add (eLpNorm_add_le hp) (eLpNorm_add_le hq)
 
 /-- A multiple `n • f` has `Lᵖ` seminorm at most `n ‖f‖_{Lᵖ}`, for every exponent `p` and every
 normed group of values. -/

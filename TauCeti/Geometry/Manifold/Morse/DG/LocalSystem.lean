@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Differential
+public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Complex
 public import TauCeti.Geometry.Manifold.Morse.DG.Classical
 
 /-!
@@ -105,14 +105,13 @@ identity, as the collapse of a tree through the critical points followed by a ho
 For a local system `L` on `M`, the DG Morse complex of `S` with coefficients in `L`, read at `y₀` as
 a DG local system concentrated in degree zero (`TauCeti.classicalDGLocalSystem`), is isomorphic to
 the Morse complex of `f` with coefficients in `L` itself
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplex`). So DG Morse homology with coefficients
-concentrated in degree zero is Morse homology with local coefficients. -/
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplex`). So DG Morse homology with
+coefficients concentrated in degree zero is Morse homology with local coefficients. -/
 noncomputable def dgMorseComplexClassicalHomotopyIso :
     hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L) ≅
-      hX.twistedMorseComplex 𝔬 L hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 L) :=
+      h.twistedMorseComplex hf 𝔬 L :=
   h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L ≪≫
-    h.twistedMorseComplexIso hf _ _
+    h.twistedMorseComplexIso hf 𝔬
       ((LocalCoefficientSystem.pullbackHomotopyIso H).app L ≪≫
         (LocalCoefficientSystem.pullbackIdIso _).app L)
 
@@ -125,11 +124,11 @@ from `L(θ x)` to `L(x)` along the path `t ↦ H(t, x)` traced by the homotopy. 
 theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalHomotopyIso_hom_f (n : ℤ)
     (g : (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).X n)
     (x : criticalPoints 𝓘(ℝ, E) f) :
-    (twistedMorseComplexXEquiv hf _ n
+    (h.twistedMorseComplexXEquiv hf 𝔬 _ n
         (((h.dgMorseComplexClassicalHomotopyIso hf hdense hθ hc S 𝔬 hS H L).hom.f n).hom g) :
           (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) x =
       L.map ⟦H.evalAt x⟧
-        ((twistedMorseComplexXEquiv hf _ n
+        ((h.twistedMorseComplexXEquiv hf 𝔬 _ n
           (((h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L).hom.f n).hom g) :
             (p : criticalPoints 𝓘(ℝ, E) f) →
               ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj

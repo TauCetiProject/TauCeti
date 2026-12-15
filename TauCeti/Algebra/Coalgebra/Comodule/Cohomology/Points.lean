@@ -231,41 +231,35 @@ variable {R : Type u} [CommRing R] {H : Type v} [Ring H] [Bialgebra R H]
   (V : Type v) [AddCommGroup V] [Module R V] [Comodule R H V]
   {A : Type w} [CommRing A] [Algebra R A]
 
+/-- Evaluation of the degree-zero differential is the inhomogeneous coboundary `g • v - v`. -/
+theorem pointCochain_hochschildDifferential_zero (g : H →ₐ[R] A) (v : V) :
+    pointCochain V g (hochschildDifferential R H V 0 v) =
+      endOfPoint V g (1 ⊗ₜ[R] v) - 1 ⊗ₜ[R] v := by
+  rw [hochschildDifferential_zero_apply, map_sub, pointCochain_tmul, map_one, endOfPoint_tmul,
+    one_smul, pointCochain_apply]
+
 /-- Evaluation of the degree-one differential is the inhomogeneous coboundary
 `g • b(h) - b(gh) + b(g)`. -/
-theorem pointTwoCochain_d_one (g h : WithConv (H →ₐ[R] A)) (b : V ⊗[R] H) :
-    pointTwoCochain V g.ofConv h.ofConv (Cohomology.d R H V 1 b) =
+theorem pointTwoCochain_hochschildDifferential_one (g h : WithConv (H →ₐ[R] A)) (b : V ⊗[R] H) :
+    pointTwoCochain V g.ofConv h.ofConv (hochschildDifferential R H V 1 b) =
       endOfPoint V g.ofConv (pointCochain V h.ofConv b) -
         pointCochain V (g * h).ofConv b + pointCochain V g.ofConv b := by
   induction b using TensorProduct.inductionOn with
   | add b b' hb hb' => simp only [map_add, hb, hb']; abel
   | tmul v x =>
-    rw [Cohomology.d_succ_tmul, Cohomology.d_zero_apply]
+    rw [hochschildDifferential_succ_tmul, hochschildDifferential_zero_apply,
+      endOfPoint_pointCochain, pointCochain_convMul]
     simp only [Nat.zero_add, pow_one, neg_smul, one_smul, map_sub, map_add, map_neg,
-      TensorProduct.sub_tmul, pointCochain_tmul]
-    have hcoact :
-        pointTwoCochain V g.ofConv h.ofConv ((coact (R := R) (C := H) v) ⊗ₜ[R] x) =
-          endOfPoint V g.ofConv (h.ofConv x ⊗ₜ[R] v) := by
-      rw [endOfPoint_tmul]
-      induction coact (R := R) (C := H) v using TensorProduct.inductionOn with
-      | tmul w y => simp [TensorProduct.smul_tmul', mul_comm]
-      | add c c' hc hc' => simp_all only [TensorProduct.add_tmul, map_add, smul_add]
-    have hcomul :
-        pointTwoCochain V g.ofConv h.ofConv
-            ((TensorProduct.assoc R V H H).symm (v ⊗ₜ[R] Coalgebra.comul x)) =
-          (g * h).ofConv x ⊗ₜ[R] v := by
-      simp only [pointTwoCochain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.apply_symm_apply, pointCochain_tmul]
-      have hh := (Algebra.TensorProduct.lift g.ofConv h.ofConv
-        (fun _ _ ↦ Commute.all _ _)).toConv_comp_comulAlgHom
-      simpa using congrArg (fun q ↦ q.ofConv x ⊗ₜ[R] v) hh
-    simp only [hcoact, hcomul, pointTwoCochain_tmul, map_one, one_mul, mul_one]
+      TensorProduct.sub_tmul, pointTwoCochain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
+      TensorProduct.assoc_tmul, pointCochain_tmul, Algebra.TensorProduct.lift_tmul, map_one,
+      one_mul, mul_one]
     abel
 
 /-- Evaluation of the degree-two differential is the inhomogeneous cocycle expression. -/
-theorem pointThreeCochain_d_two (g h j : WithConv (H →ₐ[R] A))
+theorem pointThreeCochain_hochschildDifferential_two (g h j : WithConv (H →ₐ[R] A))
     (c : (V ⊗[R] H) ⊗[R] H) :
-    pointThreeCochain V g.ofConv h.ofConv j.ofConv (Cohomology.d R H V 2 c) =
+    pointThreeCochain V g.ofConv h.ofConv j.ofConv (hochschildDifferential R H V 2 c) =
       endOfPoint V g.ofConv (pointTwoCochain V h.ofConv j.ofConv c) -
         pointTwoCochain V (g * h).ofConv j.ofConv c +
         pointTwoCochain V g.ofConv (h * j).ofConv c -
@@ -273,18 +267,12 @@ theorem pointThreeCochain_d_two (g h j : WithConv (H →ₐ[R] A))
   induction c using TensorProduct.inductionOn with
   | add c c' hc hc' => simp only [map_add, hc, hc']; abel
   | tmul b y =>
-    have hcomul :
-        Algebra.TensorProduct.lift h.ofConv j.ofConv (fun _ _ ↦ Commute.all _ _)
-            (Coalgebra.comul y) = (h * j).ofConv y := by
-      have hh := (Algebra.TensorProduct.lift h.ofConv j.ofConv
-        (fun _ _ ↦ Commute.all _ _)).toConv_comp_comulAlgHom
-      simpa using congrArg (fun q ↦ q.ofConv y) hh
-    rw [Cohomology.d_succ_tmul]
+    rw [hochschildDifferential_succ_tmul]
     simp only [Nat.reduceAdd, neg_one_sq, one_smul, map_add, map_sub,
       pointThreeCochain_tmul_right,
-      pointThreeCochain_assoc_symm, hcomul, pointTwoCochain_tmul_right, map_one,
+      pointThreeCochain_assoc_symm, ← AlgHom.convMul_apply, pointTwoCochain_tmul_right, map_one,
       one_smul, map_smul, smul_sub]
-    rw [pointTwoCochain_d_one V g h]
+    rw [pointTwoCochain_hochschildDifferential_one V g h]
     simp only [smul_add, smul_sub]
     abel
 
@@ -297,8 +285,8 @@ variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [Bialgebra R H]
 
 /-- A regular two-cochain is closed exactly when its values satisfy the group cocycle
 identity over every commutative value algebra. The test uses no field-point density. -/
-theorem d_two_eq_zero_iff (c : (V ⊗[R] H) ⊗[R] H) :
-    Cohomology.d R H V 2 c = 0 ↔
+theorem hochschildDifferential_two_eq_zero_iff (c : (V ⊗[R] H) ⊗[R] H) :
+    hochschildDifferential R H V 2 c = 0 ↔
       ∀ (A : Type v) [CommRing A] [Algebra R A] (g h j : WithConv (H →ₐ[R] A)),
         endOfPoint V g.ofConv (pointTwoCochain V h.ofConv j.ofConv c) -
           pointTwoCochain V (g * h).ofConv j.ofConv c +
@@ -306,7 +294,7 @@ theorem d_two_eq_zero_iff (c : (V ⊗[R] H) ⊗[R] H) :
           pointTwoCochain V g.ofConv h.ofConv c = 0 := by
   constructor
   · intro hc A _ _ g h j
-    rw [← pointThreeCochain_d_two V g h j, hc, map_zero]
+    rw [← pointThreeCochain_hochschildDifferential_two V g h j, hc, map_zero]
   · intro hc
     apply pointThreeCochain_include_injective V
     let g := toConv ((Algebra.TensorProduct.includeLeft
@@ -318,23 +306,23 @@ theorem d_two_eq_zero_iff (c : (V ⊗[R] H) ⊗[R] H) :
     let j := toConv (Algebra.TensorProduct.includeRight
       (R := R) (A := H ⊗[R] H) (B := H))
     rw [map_zero]
-    exact (pointThreeCochain_d_two V g h j c).trans (hc _ g h j)
+    exact (pointThreeCochain_hochschildDifferential_two V g h j c).trans (hc _ g h j)
 
 /-- Equality to a regular coboundary can be checked on all pairs of algebra-valued points. -/
-theorem d_one_eq_iff (b : V ⊗[R] H) (c : (V ⊗[R] H) ⊗[R] H) :
-    Cohomology.d R H V 1 b = c ↔
+theorem hochschildDifferential_one_eq_iff (b : V ⊗[R] H) (c : (V ⊗[R] H) ⊗[R] H) :
+    hochschildDifferential R H V 1 b = c ↔
       ∀ (A : Type v) [CommRing A] [Algebra R A] (g h : WithConv (H →ₐ[R] A)),
         endOfPoint V g.ofConv (pointCochain V h.ofConv b) -
           pointCochain V (g * h).ofConv b + pointCochain V g.ofConv b =
             pointTwoCochain V g.ofConv h.ofConv c := by
   constructor
   · intro hb A _ _ g h
-    rw [← pointTwoCochain_d_one V g h, hb]
+    rw [← pointTwoCochain_hochschildDifferential_one V g h, hb]
   · intro hb
     apply pointTwoCochain_include_injective V
     let g := toConv (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := H) (B := H))
     let h := toConv (Algebra.TensorProduct.includeRight (R := R) (A := H) (B := H))
-    exact (pointTwoCochain_d_one V g h b).trans (hb _ g h)
+    exact (pointTwoCochain_hochschildDifferential_one V g h b).trans (hb _ g h)
 
 end Detection
 

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
 public import TauCeti.Analysis.PDE.Vortex.ScalarEquation
 public import TauCeti.Analysis.PDE.Vortex.Zeros
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 
 /-!
 # Uniqueness of plane vortices with the same zeros
@@ -107,7 +108,7 @@ theorem laplacian_log_norm_sq_eq {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {h :
   have hxz : x z 2 ^ 2 + x z 3 ^ 2 ≠ 0 := by
     rw [sq_add_sq_eq_norm_sq_mul hα.self_of_nhds]
     exact mul_ne_zero hhz' hyz
-  have hw : ContDiffAt ℝ 2 (fun w ↦ Real.log (‖h w‖ ^ 2)) z := (hh.norm_sq ℝ).log hhz'
+  have hw : ContDiffAt ℝ 2 (fun w ↦ Real.log (‖h w‖ ^ 2)) z := hh.log_norm_sq ℝ hhz
   have hℓy : ContDiffAt ℝ 2 (fun w ↦ Real.log (4 * (y w 2 ^ 2 + y w 3 ^ 2))) z :=
     (contDiffAt_const.mul ((hyp.pow 2).add (hyq.pow 2))).log
       (mul_ne_zero four_ne_zero hyz)
@@ -141,7 +142,7 @@ theorem norm_eq_one_of_forall_section_eq_mul {x y : ℂ → EuclideanSpace ℝ (
     (hdense : Dense {z | y z 2 ^ 2 + y z 3 ^ 2 ≠ 0}) (z : ℂ) :
     ‖h z‖ = 1 := by
   have hh₀' (z : ℂ) : ‖h z‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ z))
-  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) := (hh.norm_sq ℝ).log hh₀'
+  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) := hh.log_norm_sq ℝ hh₀
   -- The scalar equation for `w = log |h|²` holds off the zeros of `α_y`, hence everywhere.
   have hΔ : Δ (fun z ↦ Real.log (‖h z‖ ^ 2)) =
       fun z ↦ (y z 2 ^ 2 + y z 3 ^ 2) * (‖h z‖ ^ 2 - 1) :=

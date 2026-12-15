@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
+import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 
 /-!
@@ -25,8 +26,8 @@ a homomorphism.
 ## Main results
 
 * `AbelianVariety.IsIsogeny.comp` composes isogenies;
-* `AbelianVariety.IsIsogeny.baseChange` shows that an isogeny remains one after extending the
-  ground field;
+* `AbelianVariety.isIsogeny_baseChange_iff` shows that field extension preserves and reflects
+  isogenies;
 * `AbelianVariety.isIsogeny_mulBy_neg_one` supplies the multiplication-by-negative-one isogeny.
 
 That multiplication by every nonzero integer `n` is an isogeny requires torsion theory that is
@@ -119,24 +120,45 @@ lemma surjective (hf : IsIsogeny f) : Surjective (Hom.toSchemeHom f) :=
 lemma comp (hf : IsIsogeny f) (hg : IsIsogeny g) : IsIsogeny (f ≫ g) :=
   (isogenies K).comp_mem f g hf hg
 
-/-- Extending the ground field preserves isogenies. -/
-lemma baseChange (hf : IsIsogeny f) (L : Type u) [Field L] [Algebra K L] :
-    IsIsogeny (Hom.baseChange f L) := by
-  rw [isIsogeny_iff] at hf ⊢
-  exact ⟨(baseChange_property_iff f L @IsFinite).mpr
-      (MorphismProperty.overPullbackMap _ (Hom.toOverHom f) hf.1),
-    (baseChange_property_iff f L @Surjective).mpr
-      (MorphismProperty.overPullbackMap _ (Hom.toOverHom f) hf.2)⟩
-
 end IsIsogeny
+
+/-- A homomorphism of abelian varieties is an isogeny exactly when its base change along a field
+extension is an isogeny. Finiteness descends by
+`IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact`. -/
+@[simp high]
+lemma isIsogeny_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ B)
+    (L : Type u) [Field L] [Algebra K L] : IsIsogeny (Hom.baseChange f L) ↔ IsIsogeny f := by
+  rw [isIsogeny_iff, isIsogeny_iff]
+  let P : MorphismProperty Scheme.{u} := @IsFinite ⊓ @Surjective
+  let Q : MorphismProperty Scheme.{u} := @Surjective ⊓ @Flat ⊓ @QuasiCompact
+  have : P.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  have : P.DescendsAlong Q :=
+    MorphismProperty.DescendsAlong.inf (P := @IsFinite) (W := @Surjective)
+  have : (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.IsStableUnderBaseChange.inf
+  have : Q.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  have hcover : Q (B.baseChangeπ L) :=
+    Q.of_isPullback (isPullback_baseChangeπ B L).flip
+      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
+  exact MorphismProperty.iff_of_isPullback (P := P) (Q := Q)
+    (isPullback_toSchemeHom_baseChange f L) hcover
+
+/-- Extending the ground field preserves isogenies. -/
+lemma IsIsogeny.baseChange {A B : AbelianVariety K} {f : A ⟶ B} (hf : IsIsogeny f)
+    (L : Type u) [Field L] [Algebra K L] : IsIsogeny (Hom.baseChange f L) :=
+  (isIsogeny_baseChange_iff f L).mpr hf
 
 /-! ### A multiplication isogeny -/
 
-/-- Multiplication by negative one is an isogeny. -/
-lemma isIsogeny_mulBy_neg_one (A : AbelianVariety K) : IsIsogeny (mulBy A (-1)) := by
+/-- Multiplication by negative one is an isomorphism. -/
+lemma isIso_mulBy_neg_one (A : AbelianVariety K) : IsIso (mulBy A (-1)) := by
   have hsq : mulBy A (-1) ≫ mulBy A (-1) = 𝟙 A := by
     simpa using (mulBy_mul A (-1) (-1)).symm
-  let : IsIso (mulBy A (-1)) := IsIso.mk ⟨mulBy A (-1), hsq, hsq⟩
+  exact IsIso.mk ⟨mulBy A (-1), hsq, hsq⟩
+
+/-- Multiplication by negative one is an isogeny. -/
+lemma isIsogeny_mulBy_neg_one (A : AbelianVariety K) : IsIsogeny (mulBy A (-1)) := by
+  have := isIso_mulBy_neg_one A
   exact isIsogeny_of_isIso _
 
 end

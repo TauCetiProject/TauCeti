@@ -47,15 +47,21 @@ compute the first-order dependence of the flow on parameters of the vector field
   along.
 * `TauCeti.continuous_fderiv_flowOfLipschitz`, `TauCeti.continuous_fderiv_flowOfLipschitz_neg`:
   for a `C¹` field, `τ ↦ Dφ_τ(x)` and its inverse `σ ↦ Dφ_{-σ}(φ_σ x)` are continuous.
-* `TauCeti.contDiff_timeDependentFlow` and `TauCeti.hasDerivAt_fderiv_timeDependentFlow`: the
+* `TauCeti.contDiff_succ_timeDependentFlow` and `TauCeti.hasDerivAt_fderiv_timeDependentFlow`: the
   time-dependent flow `φ(s, t)` of a jointly `C^(n+1)` field (`TauCeti.timeDependentFlow`) is
   `C^(n+1)` in `(s, t, x)`, and `∂ₜ Dφ(s, t)(x) = Dvₜ(φ(s, t) x) ∘ Dφ(s, t)(x)`.
-* `TauCeti.contDiff_timeDependentFlow_apply`: the time maps of a `C^r` time-dependent field are
-  `C^r`, for every `r : ℕ∞`.
+* `TauCeti.contDiff_timeDependentFlow`, `TauCeti.contDiff_timeDependentFlow_apply`: the
+  time-dependent flow of a jointly `C^r` field is `C^r` in `(s, t, x)`, and so are its time maps,
+  for every `r : ℕ∞`.
 * `TauCeti.differentiable_timeDependentFlow` and
   `TauCeti.fderiv_timeDependentFlow_eq_dysonSeriesLeft`: consequently `Dφ(s, t)(x)` exists and is
   the propagator `TauCeti.dysonSeriesLeft` of the linearized equation `ξ' = Dv_r(φ(s, r) x) ξ`
   along the orbit of `x`, from time `s` to time `t`.
+* `TauCeti.exists_forall_norm_fderiv_fderiv_timeDependentFlow_le`: for a jointly `C²` field the
+  second derivatives of the time maps are bounded on compact sets of times and points.
+* `TauCeti.fderiv_timeDependentFlow_comp_fderiv_timeDependentFlow`,
+  `TauCeti.surjective_fderiv_timeDependentFlow`: `Dφ(s, t)(φ(t, s) x) ∘ Dφ(t, s)(x)` is the
+  identity, so every `Dφ(s, t)(x)` is onto.
 * `ContDiffAt.hasDerivAt_fderiv_of_eventually_hasDerivAt`: the variational equation at the initial
   time holds for any family of maps of a finite-dimensional space whose curves solve the equation
   of a field which is `C¹` near the initial point, not only for a global flow. This is the form in
@@ -277,7 +283,7 @@ private theorem timeDependentSuspension_eq (v : ℝ → E → E) :
 
 /-- A time-dependent field which is jointly `C^(n+1)` has a `C^(n+1)` time-dependent flow,
 jointly in the initial time, the final time and the initial point. -/
-theorem contDiff_timeDependentFlow (n : ℕ)
+theorem contDiff_succ_timeDependentFlow (n : ℕ)
     (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) :
     ContDiff ℝ (n + 1) fun p : (ℝ × ℝ) × E ↦ timeDependentFlow v hv p.1.1 p.1.2 p.2 := by
   have hS : ContDiff ℝ (n + 1) (timeDependentSuspension v) := by
@@ -288,14 +294,44 @@ theorem contDiff_timeDependentFlow (n : ℕ)
   funext p
   simp [globalSolution_timeDependentSuspension]
 
+/-- A time-dependent field which is jointly `C^r` has a time-dependent flow which is `C^r` jointly
+in the initial time, the final time and the initial point, for every `r : ℕ∞`. -/
+theorem contDiff_timeDependentFlow {r : ℕ∞}
+    (hvs : ContDiff ℝ r fun p : ℝ × E ↦ v p.1 p.2) :
+    ContDiff ℝ r fun p : (ℝ × ℝ) × E ↦ timeDependentFlow v hv p.1.1 p.1.2 p.2 := by
+  refine contDiff_iff_forall_nat_le.2 fun m hm ↦ ?_
+  cases m with
+  | zero => exact contDiff_zero.2 (continuous_timeDependentFlow v hv)
+  | succ m => exact contDiff_succ_timeDependentFlow hv m (hvs.of_le (by exact_mod_cast hm))
+
 /-- A time-dependent field which is jointly `C^r` has `C^r` time maps, for every `r : ℕ∞`. -/
 theorem contDiff_timeDependentFlow_apply {r : ℕ∞} (hvs : ContDiff ℝ r fun p : ℝ × E ↦ v p.1 p.2)
-    (s t : ℝ) : ContDiff ℝ r (timeDependentFlow v hv s t) := by
-  refine contDiff_iff_forall_nat_le.2 fun m hm ↦ ?_
-  have hι : ContDiff ℝ m fun x : E ↦ ((s, t), x) := contDiff_const.prodMk contDiff_id
-  cases m with
-  | zero => exact contDiff_zero.2 ((continuous_timeDependentFlow v hv).comp hι.continuous)
-  | succ m => exact (contDiff_timeDependentFlow hv m (hvs.of_le (by exact_mod_cast hm))).comp hι
+    (s t : ℝ) : ContDiff ℝ r (timeDependentFlow v hv s t) :=
+  (contDiff_timeDependentFlow hv hvs).comp
+    (contDiff_const.prodMk contDiff_id : ContDiff ℝ r fun x : E ↦ ((s, t), x))
+
+/-- **The second derivative of the time maps is bounded on compact sets.** For a jointly `C²`
+field, an initial time `s`, a compact set `T` of final times and a compact set `B` of points, the
+second derivatives `D²φ(s, t)(x)` with `t ∈ T` and `x ∈ B` are bounded, since they depend
+continuously on `(t, x)`. -/
+theorem exists_forall_norm_fderiv_fderiv_timeDependentFlow_le
+    (hvs : ContDiff ℝ 2 fun p : ℝ × E ↦ v p.1 p.2) (s : ℝ) {T : Set ℝ} (hT : IsCompact T)
+    {B : Set E} (hB : IsCompact B) :
+    ∃ M, ∀ t ∈ T, ∀ x ∈ B, ‖fderiv ℝ (fderiv ℝ (timeDependentFlow v hv s t)) x‖ ≤ M := by
+  -- `Dφ(s, t)(x)` is jointly `C¹` in `(t, x)`, so its derivative in `x` is jointly continuous.
+  have hD : ContDiff ℝ 1 fun p : ℝ × E ↦ fderiv ℝ (timeDependentFlow v hv s p.1) p.2 :=
+    ContDiff.fderiv (f := fun (p : ℝ × E) (x : E) ↦ timeDependentFlow v hv s p.1 x)
+      ((contDiff_succ_timeDependentFlow hv 1 (hvs.of_le (by norm_num))).comp
+        (by fun_prop : ContDiff ℝ (1 + 1) fun q : (ℝ × E) × E ↦ ((s, q.1.1), q.2)))
+      contDiff_snd le_rfl
+  have hDD : Continuous fun p : ℝ × E ↦
+      fderiv ℝ (fun x ↦ fderiv ℝ (timeDependentFlow v hv s p.1) x) p.2 :=
+    (ContDiff.fderiv (m := 1) (n := 0)
+      (f := fun (p : ℝ × E) (x : E) ↦ fderiv ℝ (timeDependentFlow v hv s p.1) x)
+      (hD.comp (by fun_prop : ContDiff ℝ 1 fun q : (ℝ × E) × E ↦ (q.1.1, q.2))) contDiff_snd
+      (by norm_num)).continuous
+  obtain ⟨M, hM⟩ := (hT.prod hB).exists_bound_of_continuousOn hDD.continuousOn
+  exact ⟨M, fun t ht x hx ↦ hM (t, x) ⟨ht, hx⟩⟩
 
 variable (hvs : ContDiff ℝ 1 fun p : ℝ × E ↦ v p.1 p.2)
 include hvs
@@ -331,6 +367,25 @@ theorem differentiable_timeDependentFlow (s t : ℝ) :
     Differentiable ℝ (timeDependentFlow v hv s t) :=
   (contDiff_timeDependentFlow_apply hv (r := 1) (by simpa using hvs) s t).differentiable
     one_ne_zero
+
+/-- **The derivatives of the evolutions from `s` to `t` and back are inverse.** For a jointly `C¹`
+field, `Dφ(s, t)(φ(t, s) x) ∘ Dφ(t, s)(x)` is the identity, since `φ(s, t) ∘ φ(t, s)` is. -/
+theorem fderiv_timeDependentFlow_comp_fderiv_timeDependentFlow (s t : ℝ) (x : E) :
+    (fderiv ℝ (timeDependentFlow v hv s t) (timeDependentFlow v hv t s x)).comp
+      (fderiv ℝ (timeDependentFlow v hv t s) x) = ContinuousLinearMap.id ℝ E := by
+  rw [← fderiv_comp x (differentiable_timeDependentFlow hv hvs s t _)
+    (differentiable_timeDependentFlow hv hvs t s x)]
+  have h : timeDependentFlow v hv s t ∘ timeDependentFlow v hv t s = id := funext fun y ↦ by simp
+  rw [h, fderiv_id]
+
+/-- The derivative of each time map of the time-dependent flow of a jointly `C¹` field is onto. -/
+theorem surjective_fderiv_timeDependentFlow (s t : ℝ) (x : E) :
+    Function.Surjective (fderiv ℝ (timeDependentFlow v hv s t) x) := fun w ↦ by
+  refine ⟨fderiv ℝ (timeDependentFlow v hv t s) (timeDependentFlow v hv s t x) w, ?_⟩
+  have h := DFunLike.congr_fun
+    (fderiv_timeDependentFlow_comp_fderiv_timeDependentFlow hv hvs s t
+      (timeDependentFlow v hv s t x)) w
+  simpa using h
 
 /-- **The derivative of a time-dependent flow is the propagator of the linearized equation.**
 For a jointly `C¹` time-dependent field whose suspension is globally Lipschitz, the derivative

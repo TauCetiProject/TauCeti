@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.KoszulBraiding
 public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Pair
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.RelativeCup
 
@@ -59,7 +60,13 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   `TopPair.singularCup_gradedComm`.
 * `TopCat.singularRelativeCup`, characterized by
   `TopCat.homologyMap_cochainComplexMap_singularRelativeCup`, with
-  `TopCat.singularCohomologyπ_singularRelativeCup` and `TopCat.singularRelativeCup_naturality`.
+  `TopCat.singularCohomologyπ_singularRelativeCup` and `TopCat.singularRelativeCup_naturality`;
+  `TopCat.singularCup_mem_range_singularCohomologyπ`: the cup product of classes coming from
+  `Hᵖ(X, U)` and `H^q(X, V)` comes from `Hⁿ(X, U ∪ V)`.
+* `TopCat.singularCup_eq_zero_of_union_eq_univ`: classes restricting to `0` on the two sets `U` and
+  `V` of an open cover of `X` have zero cup product.
+  In the cohomology ring `⨁ n, Hⁿ(X; k)`, classes whose components restrict to `0` on `U` and
+  on `V` have zero product (`TopCat.singularCohomology_mul_eq_zero_of_union_eq_univ`).
 * `TauCeti.singularRelativeCross`, with `TauCeti.singularRelativeCross_apply`,
   `TauCeti.singularCohomologyπ_singularRelativeCross` and
   `TauCeti.singularRelativeCross_naturality`.
@@ -72,7 +79,9 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   (`TauCeti.singularRelativeCross_eq_singularRelativeCupPullback`).  With coefficients in a
   commutative ring, its Kronecker pairing with the image of a homology cross product is the
   product of the Kronecker pairings
-  (`TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCross`).
+  (`TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCross`), a case
+  of the same statement for any diagonal of the chain coefficients
+  (`TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_of_map_eq_singularHomologyCross`).
 
 ## References
 
@@ -411,6 +420,62 @@ lemma singularCohomologyπ_singularRelativeCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N
     (X.alexanderWhitneyDiagonal u) _ _ _ (chainComplexπ_relativeAlexanderWhitneyDiagonal U V u)
     p q n h a b).symm
 
+/-- The cup product of a class of `Hᵖ(X)` coming from `Hᵖ(X, U)` and a class of `H^q(X)` coming
+from `H^q(X, V)`, for subsets `U` and `V` open in `U ∪ V`, comes from `Hⁿ(X, U ∪ V)`: it is the
+image of their relative cup product. -/
+lemma singularCup_mem_range_singularCohomologyπ (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U V : Set X}
+    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V)))
+    {p q n : ℕ} (h : p + q = n) {x : X.singularCohomology R k M p}
+    {y : X.singularCohomology S k N q}
+    (hx : x ∈ Set.range ((TopPair.ofSubset U).singularCohomologyπ R k M p))
+    (hy : y ∈ Set.range ((TopPair.ofSubset V).singularCohomologyπ S k N q)) :
+    X.singularCup k u μ p q n h x y ∈
+      Set.range ((TopPair.ofSubset (U ∪ V)).singularCohomologyπ T k L n) := by
+  obtain ⟨a, rfl⟩ := hx
+  obtain ⟨b, rfl⟩ := hy
+  exact ⟨_, singularCohomologyπ_singularRelativeCup k u μ U V hU hV p q n h a b⟩
+
+/-- **Classes vanishing on the two sets of an open cover have zero cup product.** If `x ∈ Hᵖ(X)`
+restricts to `0` on an open set `U` and `y ∈ H^q(X)` restricts to `0` on an open set `V`, with
+`U ∪ V = X`, then `x ⌣ y = 0`: by the long exact sequences of the pairs, `x` and `y` come from
+`Hᵖ(X, U)` and `H^q(X, V)`, so `x ⌣ y` comes from `Hⁿ(X, U ∪ V) = Hⁿ(X, X)`, whose image in
+`Hⁿ(X)` is `0`. -/
+lemma singularCup_eq_zero_of_union_eq_univ (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U V : Set X}
+    (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ) {p q n : ℕ} (h : p + q = n)
+    {x : X.singularCohomology R k M p} {y : X.singularCohomology S k N q}
+    (hx : TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩) p x =
+      0)
+    (hy : TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩) q y =
+      0) :
+    X.singularCup k u μ p q n h x y = 0 :=
+  TopPair.eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ hUV
+    (singularCup_mem_range_singularCohomologyπ k u μ (hU.preimage continuous_subtypeVal)
+      (hV.preimage continuous_subtypeVal) h
+      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
+        ((TopPair.ofSubset U).singularCohomology_exact_space R k M p) hx)
+      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
+        ((TopPair.ofSubset V).singularCohomology_exact_space S k N q) hy))
+
+open DirectSum in
+/-- **Classes vanishing on the two sets of an open cover have zero product in the cohomology
+ring.** If every component of `x ∈ ⨁ n, Hⁿ(X; k)` restricts to `0` on an open set `U` and every
+component of `y` restricts to `0` on an open set `V`, with `U ∪ V = X`, then `x * y = 0`: the
+product is a sum of cup products of such components
+(`TopCat.singularCup_eq_zero_of_union_eq_univ`). -/
+theorem singularCohomology_mul_eq_zero_of_union_eq_univ {k : Type w} [CommRing k]
+    {X : TopCat.{w}} {U V : Set X} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ)
+    {x y : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)}
+    (hx : ∀ n, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩)
+      n (x n) = 0)
+    (hy : ∀ n, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩)
+      n (y n) = 0) :
+    x * y = 0 := by
+  classical
+  rw [← DirectSum.sum_support_of x, ← DirectSum.sum_support_of y, Finset.sum_mul_sum]
+  refine Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun q _ ↦ ?_
+  rw [TopCat.of_mul_of_singularCohomology,
+    TopCat.singularCup_eq_zero_of_union_eq_univ _ _ _ hU hV hUV _ (hx p) (hy q), map_zero]
+
 /-- **Naturality of the relative cup product** in maps `f : X ⟶ Y` carrying `U` into `U'` and `V`
 into `V'`. -/
 lemma singularRelativeCup_naturality (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U V : Set X}
@@ -601,6 +666,43 @@ section Kronecker
 
 variable {K : Type w} [CommRing K]
 
+/-- **The Kronecker pairing of a relative cup product of pullbacks with a cross product.** Let
+`u : T ⟶ R ⊗ S` be a diagonal of the chain coefficients and `μ : M ⊗ N ⟶ L` a pairing of the
+cochain values, in modules over a commutative ring `K`, linear over any ring `k`. For open `A ⊆ X`
+and `B ⊆ Y`, classes `a ∈ Hᵖ(X, A; R, M)` and `b ∈ H^q(Y, B; S, N)`, absolute classes
+`x ∈ Hₚ(X; R)` and `y ∈ H_q(Y; S)`, and a class `c ∈ Hₙ(X × Y; T)` which `u` carries to the
+homology cross product `x × y`, the relative cup product `pr₁^* a ⌣ pr₂^* b` along `u` and `μ`,
+restricted to `(X × Y, Z)` for `Z ⊆ A × Y ∪ X × B`, evaluates on the image of `c` in
+`Hₙ(X × Y, Z; T)` to `μ (⟨a, x⟩ ⊗ ⟨b, y⟩)`, where `x` and `y` are read in `Hₚ(X, A; R)` and
+`H_q(Y, B; S)`. -/
+theorem singularKronecker_singularRelativeCupPullback_fst_snd_of_map_eq_singularHomologyCross
+    {k : Type*} [CommRing k] [Linear k (ModuleCat.{w} K)] [MonoidalLinear k (ModuleCat.{w} K)]
+    (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA : IsOpen A) (hB : IsOpen B) {Z : Set ↑(X ⊗ Y)}
+    (hZ : Z ⊆ fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B) {R S T M N L : ModuleCat.{w} K} (u : T ⟶ R ⊗ S)
+    (μ : M ⊗ N ⟶ L) {p q n : ℕ} (h : p + q = n)
+    (a : (TopPair.ofSubset A).singularCohomology R k M p)
+    (b : (TopPair.ofSubset B).singularCohomology S k N q)
+    (x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) p).obj R).obj X)
+    (y : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) q).obj S).obj Y)
+    (c : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) n).obj T).obj (X ⊗ Y))
+    (hc : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) n).map u).app (X ⊗ Y) c =
+      singularHomologyCross X Y R S p q n h (x ⊗ₜ y)) :
+    (TopPair.ofSubset Z).singularKronecker k n
+        (singularRelativeCupPullback k u μ (fst X Y) (snd X Y) hA hB hZ p q n h a b)
+        ((TopPair.ofSubset Z).singularHomologyπ T n c) =
+      μ ((TopPair.ofSubset A).singularKronecker k p a
+          ((TopPair.ofSubset A).singularHomologyπ R p x) ⊗ₜ
+        (TopPair.ofSubset B).singularKronecker k q b
+          ((TopPair.ofSubset B).singularHomologyπ S q y)) := by
+  -- Evaluating on the image of an absolute class is evaluating the image in absolute cohomology,
+  -- where the relative cup product becomes the cup product of the pull-backs along the projections.
+  refine (TopPair.singularKronecker_singularCohomologyπ_apply _ k n _ _).symm.trans ?_
+  rw [singularCohomologyπ_singularRelativeCupPullback]
+  exact (singularKronecker_singularCup_fst_snd_of_map_eq_singularHomologyCross X Y u μ h _ _ x y c
+    hc).trans (congrArg μ.hom (congrArg₂ (· ⊗ₜ ·)
+      (TopPair.singularKronecker_singularCohomologyπ_apply _ k p a x)
+      (TopPair.singularKronecker_singularCohomologyπ_apply _ k q b y)))
+
 /-- **The Kronecker pairing of a relative cross product with an absolute cross product.** For open
 `A ⊆ X` and `B ⊆ Y`, classes `a ∈ Hᵖ(X, A; K)` and `b ∈ H^q(Y, B; K)`, and absolute classes
 `x ∈ Hₚ(X; K)` and `y ∈ H_q(Y; K)`, the relative cup product `pr₁^* a ⌣ pr₂^* b`, restricted to
@@ -627,14 +729,12 @@ theorem singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCr
       (TopPair.ofSubset A).singularKronecker K p a
           ((TopPair.ofSubset A).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) p x) *
         (TopPair.ofSubset B).singularKronecker K q b
-          ((TopPair.ofSubset B).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) q y) := by
-  -- Evaluating on the image of an absolute class is evaluating the image in absolute cohomology,
-  -- where the relative cup product becomes the cup product of the pull-backs along the projections.
-  refine (TopPair.singularKronecker_singularCohomologyπ_apply _ K n _ _).symm.trans ?_
-  rw [singularCohomologyπ_singularRelativeCupPullback]
-  exact (singularKronecker_singularCup_fst_snd_singularHomologyCross X Y h _ _ x y).trans
-    (congrArg₂ (· * ·) (TopPair.singularKronecker_singularCohomologyπ_apply _ K p a x)
-      (TopPair.singularKronecker_singularCohomologyπ_apply _ K q b y))
+          ((TopPair.ofSubset B).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) q y) :=
+  (singularKronecker_singularRelativeCupPullback_fst_snd_of_map_eq_singularHomologyCross X Y hA hB
+    hZ _ _ h a b x y _ (Iso.hom_inv_id_apply
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) n).mapIso
+        (λ_ (𝟙_ (ModuleCat.{w} K)))).app (X ⊗ Y)) _)).trans
+    (ModuleCat.MonoidalCategory.leftUnitor_hom_apply (M := 𝟙_ (ModuleCat.{w} K)) _ _)
 
 end Kronecker
 

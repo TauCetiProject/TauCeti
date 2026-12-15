@@ -12,10 +12,11 @@ public import TauCeti.RingTheory.MvPolynomial.Discriminant.Lazard
 # Lazard projection conditions for products
 
 Constant Lazard valuations on a projection set give constant valuations of the leading
-coefficient, trailing coefficient and discriminant of the product of any subfamily of an
-irreducible basis. Together with `Finset.IsSquarefreeBasis.discr_prod_ne_zero`, these are the
-formal-polynomial conditions needed to apply a single-polynomial Lazard lifting theorem to
-the product, without requiring nonvanishing of its ordinary fibers.
+coefficient, trailing coefficient and discriminant of the product of any subfamily of a basis;
+for the discriminant, the members of the subfamily must have positive degree. Together with
+`Finset.IsSquarefreeBasis.discr_prod_ne_zero`, these are the formal-polynomial conditions needed
+to apply a single-polynomial Lazard lifting theorem to the product, without requiring
+nonvanishing of its ordinary fibers.
 
 The coefficient of degree zero also has constant valuation. It agrees with the trailing
 coefficient when it is a nonzero formal polynomial; otherwise its valuation is everywhere
@@ -77,15 +78,16 @@ theorem lazardValuation_coeff_zero_prod_eq_of_lazardProjection (hA : A ⊆ B) (a
     exact lazardValuation_trailingCoeff_prod_eq_of_lazardProjection hA a b h
 
 /-- The Lazard projection determines the valuation of the discriminant of the product of any
-subfamily of an irreducible basis. The formal discriminant can vanish at both base points;
-no nonvanishing of its values or of specialized leading coefficients is assumed. -/
-theorem IsIrreducibleBasis.lazardValuation_discr_prod_eq_of_lazardProjection
-    (hB : F.IsIrreducibleBasis B) (hA : A ⊆ B) (a b : σ → R)
+subfamily of the basis whose members have positive degree. The formal discriminant can vanish
+at both base points; no nonvanishing of its values or of specialized leading coefficients is
+assumed. -/
+theorem lazardValuation_discr_prod_eq_of_lazardProjection (hA : A ⊆ B)
+    (hdeg : ∀ p ∈ A, 0 < p.natDegree) (a b : σ → R)
     (h : ∀ p ∈ F.lazardProjection B, p.lazardValuation a = p.lazardValuation b) :
     (∏ p ∈ A, p).discr.lazardValuation a =
       (∏ p ∈ A, p).discr.lazardValuation b := by
   exact Finset.lazardValuation_discr_prod_eq A id
-    (fun p hp ↦ hB.natDegree_pos p (hA hp)) a b
+    hdeg a b
     (fun p hp ↦ h _ (discr_mem_lazardProjection (hA hp)))
     (fun p hp q hq hne ↦ h _ (resultant_mem_lazardProjection (hA hp) (hA hq) hne))
 
