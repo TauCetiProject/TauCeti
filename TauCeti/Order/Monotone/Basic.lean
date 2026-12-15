@@ -143,19 +143,9 @@ theorem Monotone.update {α β : Type*} [PartialOrder α] [Preorder β] [Decidab
 the values at points before `a` and above those at points after `a`. -/
 theorem Antitone.update {α β : Type*} [PartialOrder α] [Preorder β] [DecidableEq α] {f : α → β}
     (hf : Antitone f) {a : α} {b : β} (hlt : ∀ t < a, b ≤ f t) (hgt : ∀ t, a < t → f t ≤ b) :
-    Antitone (update f a b) := by
-  intro x y hxy
-  by_cases hxa : x = a <;> by_cases hya : y = a
-  · subst hxa hya
-    exact le_rfl
-  · subst hxa
-    rw [update_self, update_of_ne hya]
-    exact hgt y (lt_of_le_of_ne hxy (Ne.symm hya))
-  · subst hya
-    rw [update_self, update_of_ne hxa]
-    exact hlt x (lt_of_le_of_ne hxy hxa)
-  · rw [update_of_ne hxa, update_of_ne hya]
-    exact hf hxy
+    Antitone (update f a b) :=
+  -- `Antitone f` is by definition `Monotone f` with `f` valued in the order dual `βᵒᵈ`.
+  Monotone.update (β := βᵒᵈ) hf hlt hgt
 
 /-- A function strictly monotone on `s` maps `(a, ∞) ∩ s` onto `(f a, ∞) ∩ f '' s`, for
 `a ∈ s`. -/
