@@ -54,8 +54,7 @@ theorem IsHermitian.inv_mul_isSelfAdjoint_inner (hA : A.IsHermitian) (hM : M.IsH
   have hMM : M * (M⁻¹ * A) = A := by
     rw [← Matrix.mul_assoc, mul_nonsing_inv _ hMd, Matrix.one_mul]
   have hBM : (M⁻¹ * A)ᴴ * M = A := by
-    rw [conjTranspose_mul, conjTranspose_nonsing_inv, hA.eq, hM.eq, Matrix.mul_assoc,
-      nonsing_inv_mul _ hMd, Matrix.mul_one]
+    simp [conjTranspose_nonsing_inv, hA.eq, hM.eq, Matrix.mul_assoc, nonsing_inv_mul _ hMd]
   refine ⟨fun x y ↦ ?_, fun hApos x hx ↦ ?_⟩
   · rw [mulVec_mulVec, hMM, star_mulVec, dotProduct_mulVec, dotProduct_mulVec, vecMul_vecMul,
       hBM]
@@ -68,11 +67,7 @@ theorem IsHermitian.inv_mul_isSelfAdjoint_inner (hA : A.IsHermitian) (hM : M.IsH
 theorem IsHermitian.posSemidef_sub_smul_iff (hA : A.IsHermitian) (hM : M.PosDef) (γ : ℝ) :
     ((A - γ • M).PosSemidef ↔ ∀ μ ∈ spectrum 𝕜 (M⁻¹ * A), (γ : 𝕜) ≤ μ) ∧
       ((γ • M - A).PosSemidef ↔ ∀ μ ∈ spectrum 𝕜 (M⁻¹ * A), μ ≤ (γ : 𝕜)) := by
-  obtain ⟨P, hP⟩ : ∃ P : Matrix ι ι 𝕜, Pᴴ * M * P = 1 := by
-    -- an auxiliary linear order on `ι`, for a triangular factor; the identity does not see it
-    let _ : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
-    obtain ⟨P, -, hP⟩ := hM.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one
-    exact ⟨P, by convert hP⟩
+  obtain ⟨P, hP⟩ := hM.exists_conjTranspose_mul_mul_eq_one
   have hPM : M * (P * Pᴴ) = 1 := by
     rw [← Matrix.mul_assoc]
     exact mul_eq_one_comm.1 (by rw [← Matrix.mul_assoc]; exact hP)
@@ -80,27 +75,30 @@ theorem IsHermitian.posSemidef_sub_smul_iff (hA : A.IsHermitian) (hM : M.PosDef)
   suffices h : ∀ B : Matrix ι ι 𝕜, B.IsHermitian → ∀ c : ℝ,
       ((B - c • M).PosSemidef ↔ ∀ μ ∈ spectrum 𝕜 (M⁻¹ * B), (c : 𝕜) ≤ μ) by
     refine ⟨h A hA γ, ?_⟩
-    have := h (-A) hA.neg (-γ)
-    rw [neg_smul, sub_neg_eq_add, neg_add_eq_sub, Matrix.mul_neg, ← spectrum.neg_eq,
-      RCLike.ofReal_neg] at this
-    rw [this]
-    refine ⟨fun h μ hμ ↦ neg_le_neg_iff.1 (h (-μ) (by simpa using hμ)),
-      fun h μ hμ ↦ neg_le.2 (h (-μ) hμ)⟩
+    -- the second equivalence is the first one for `-A` and `-γ`
+    have hneg : γ • M - A = -A - (-γ) • M := by simp [sub_eq_add_neg, add_comm]
+    have hspec (μ : 𝕜) : μ ∈ spectrum 𝕜 (M⁻¹ * -A) ↔ -μ ∈ spectrum 𝕜 (M⁻¹ * A) := by
+      simp [← spectrum.neg_eq]
+    rw [hneg, h (-A) hA.neg (-γ)]
+    refine ⟨fun h μ hμ ↦ ?_, fun h μ hμ ↦ ?_⟩
+    · simpa using h (-μ) ((hspec (-μ)).2 (by simpa using hμ))
+    · simpa using neg_le_neg (h (-μ) ((hspec μ).1 hμ))
   intro B hB c
-  -- congruence by `P` turns the pencil into the Hermitian matrix `Pᴴ * B * P`
-  have hcong : Pᴴ * (B - c • M) * P = Pᴴ * B * P - c • 1 := by
-    rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, hP]
-  have hspec : spectrum 𝕜 (M⁻¹ * B) = spectrum 𝕜 (Pᴴ * B * P) := by
-    have hu : (↑hPu.unit⁻¹ : Matrix ι ι 𝕜) * P = 1 := hPu.val_inv_mul
-    rw [Matrix.inv_eq_right_inv hPM, ← spectrum.units_conjugate' (u := hPu.unit),
-      IsUnit.unit_spec, Matrix.mul_assoc P, ← Matrix.mul_assoc _ P, hu, Matrix.one_mul]
+  -- congruence by `P` turns the pencil into the Hermitian matrix `Pᴴ * B * P - c`
+  have hcong : star P * (B - c • M) * P = Pᴴ * B * P - algebraMap 𝕜 (Matrix ι ι 𝕜) c := by
+    simp [star_eq_conjTranspose, Matrix.mul_sub, Matrix.sub_mul, hP,
+      Algebra.algebraMap_eq_smul_one]
   have hherm : (Pᴴ * B * P - algebraMap 𝕜 (Matrix ι ι 𝕜) c).IsHermitian := by
-    rw [Algebra.algebraMap_eq_smul_one, ← RCLike.real_smul_eq_coe_smul, ← hcong]
+    rw [← hcong]
     exact isHermitian_conjTranspose_mul_mul P
       (hB.sub (hM.isHermitian.smul (IsSelfAdjoint.all c)))
-  rw [← Matrix.IsUnit.posSemidef_star_left_conjugate_iff hPu, star_eq_conjTranspose, hcong, hspec,
-    posSemidef_iff_isHermitian_and_spectrum_nonneg, RCLike.real_smul_eq_coe_smul (K := 𝕜),
-    ← Algebra.algebraMap_eq_smul_one, ← spectrum.sub_singleton_eq, and_iff_right hherm]
-  simp [Set.subset_def, sub_nonneg]
+  -- `M⁻¹ * B = P * (Pᴴ * B * P) * P⁻¹` is similar to `Pᴴ * B * P`
+  have hspec : spectrum 𝕜 (M⁻¹ * B) = spectrum 𝕜 (Pᴴ * B * P) := by
+    rw [← spectrum.units_conjugate' (u := hPu.unit)]
+    simp [Matrix.inv_eq_right_inv hPM, Matrix.mul_assoc,
+      nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det P).1 hPu)]
+  rw [← Matrix.IsUnit.posSemidef_star_left_conjugate_iff hPu, hcong, hspec,
+    posSemidef_iff_isHermitian_and_spectrum_nonneg, ← spectrum.sub_singleton_eq]
+  simp [hherm, Set.subset_def, sub_nonneg]
 
 end Matrix
