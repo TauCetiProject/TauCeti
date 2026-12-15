@@ -230,8 +230,10 @@ theorem abs_monicLocalFactor_sub_one_le (n : ℕ) {p : ℕ+} (hp : (p : ℕ).Pri
   -- In degree at least three, `λ_n(p) - 1 = -a - b (-1/p) ^ n` with `|(-1/p) ^ n| ≤ 1/p ^ 3`.
   rw [monicLocalFactor_eq_sub_mul_pow hn3 hp hp2]
   have hpow : |(-1 / (p : ℝ)) ^ n| ≤ 1 / (p : ℝ) ^ 3 := by
-    rw [abs_pow, abs_div, abs_neg, abs_one, abs_of_pos hp0, div_pow, one_pow]
-    exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by linarith) hn3)
+    have h : ((p : ℝ) ^ n)⁻¹ ≤ ((p : ℝ) ^ 3)⁻¹ := by
+      gcongr
+      linarith
+    simpa [abs_div, abs_of_pos hp0] using h
   have ha : 0 ≤ (3 * (p : ℝ) - 1) / ((p : ℝ) ^ 2 * ((p : ℝ) + 1)) := by
     apply div_nonneg <;> nlinarith
   have hb : 0 ≤ ((p : ℝ) - 1) ^ 2 / ((p : ℝ) + 1) := by positivity
@@ -240,7 +242,8 @@ theorem abs_monicLocalFactor_sub_one_le (n : ℕ) {p : ℕ+} (hp : (p : ℕ).Pri
       = |(3 * (p : ℝ) - 1) / ((p : ℝ) ^ 2 * ((p : ℝ) + 1)) +
           ((p : ℝ) - 1) ^ 2 / ((p : ℝ) + 1) * (-1 / (p : ℝ)) ^ n| := by
         rw [← abs_neg]
-        ring_nf
+        congr 1
+        ring
     _ ≤ (3 * (p : ℝ) - 1) / ((p : ℝ) ^ 2 * ((p : ℝ) + 1)) +
           ((p : ℝ) - 1) ^ 2 / ((p : ℝ) + 1) * (1 / (p : ℝ) ^ 3) := by
         refine (abs_add_le _ _).trans ?_
@@ -294,8 +297,7 @@ theorem tendsto_monicLocalFactor {p : ℕ+} (hp : (p : ℕ).Prime) :
   have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
   have hlim : Tendsto (fun n ↦ (-1 / (p : ℝ)) ^ n) atTop (𝓝 0) := by
     refine tendsto_pow_atTop_nhds_zero_of_abs_lt_one ?_
-    rw [abs_div, abs_neg, abs_one, abs_of_pos (by linarith)]
-    exact (div_lt_one (by linarith)).2 hp1
+    simpa [abs_div, abs_of_pos (zero_lt_one.trans hp1)] using inv_lt_one_of_one_lt₀ hp1
   have := (tendsto_const_nhds (x := 1 - (3 * (p : ℝ) - 1) / ((p : ℝ) ^ 2 * ((p : ℝ) + 1)))).sub
     (hlim.const_mul (((p : ℝ) - 1) ^ 2 / ((p : ℝ) + 1)))
   rw [mul_zero, sub_zero] at this
