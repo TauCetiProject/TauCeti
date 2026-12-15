@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 public import TauCeti.Algebra.ContinuedFractions.Denominators
 public import TauCeti.Order.Interval.Set.UnorderedInterval
 import Mathlib.FieldTheory.Perfect
+import TauCeti.Order.Interval.Finite
 
 /-!
 # Root isolation between consecutive convergents
@@ -55,8 +56,7 @@ theorem countP_roots_between_convs_le_one (f : K[X]) (hf : Squarefree f) (c : Si
     (fun _ hε ↦ c.eventually_abs_convs_sub_convs_succ_lt hc hε)] with m hm
   rw [Multiset.countP_eq_card_filter, ← Multiset.toFinset_card_of_nodup (hn.filter _),
     Multiset.toFinset_filter, Finset.card_le_one_iff_subsingleton]
-  refine hm.anti fun x hx => ?_
-  obtain ⟨hr, hbetween⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hx)
-  exact mem_inter (Finset.mem_coe.mpr hr) (uIoo_subset_uIcc_self hbetween)
+  simp only [Finset.coe_filter, ← Finset.mem_coe, ← inter_ofPred_eq_sep, ofPred_mem_eq]
+  exact hm.anti (inter_subset_inter_right _ uIoo_subset_uIcc_self)
 
 end Polynomial

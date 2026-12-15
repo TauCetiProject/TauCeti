@@ -18,6 +18,9 @@ Chern number `ψ_c(A) = ⟨c₁(TS²), [S²]⟩ = 2` of the vertical tangent bun
 checks this on the loop `t ↦ (s ↦ p (s, t))` traced by the standard sphere `p` of the Riemann
 sphere, the based sphere `TauCeti.riemannSphereSquare` of degree one with the complex orientation
 (`TauCeti.Examples.RiemannSphereTransgression.chernTransgression_sphereLoop_riemannSphereSquare`).
+Read on `H₂`, the vertical Chern number `ψ_c` takes the value `2` on the torus class `A` of this
+loop (`TauCeti.Examples.RiemannSphereTransgression.`
+`verticalChernNumberHom_torusClassHom_sphereLoop_riemannSphereSquare`).
 
 In the Floer theory of the identity of `S²` the Conley–Zehnder index on the universal cover of the
 component of the constant loop at `∞` changes under recapping by `A` by twice the Chern number,
@@ -60,6 +63,24 @@ theorem chernTransgression_sphereLoop_riemannSphereSquare (G : Type*) [NormedAdd
       2 := by
   rw [SmoothMappingTorus.chernTransgression_refl_sphereLoop,
     OnePoint.firstChernHom_fubiniStudyForm_apply_mk_riemannSphereSquare]
+
+/-- **The vertical Chern number of the identity of `S²` on the class of `S²` is `2`.** For the
+identity of the Riemann sphere with its Fubini–Study form, the vertical Chern number `ψ_c` takes the
+value `c₁(TS²)[S²] = 2` on the torus class `A ∈ H₂(S² × S¹; ℤ)` of the loop of free loops
+`t ↦ (s ↦ p (s, t))` traced by the standard sphere `p` at `∞`, for any complex model fibre `G` of
+the vertical bundle. -/
+theorem verticalChernNumberHom_torusClassHom_sphereLoop_riemannSphereSquare (G : Type*)
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ (Fin (finrank ℝ ℂ) → ℝ) = 2 * finrank ℂ G)] :
+    SmoothMappingTorus.verticalChernNumberHom (SmoothForm.mpullback_refl OnePoint.fubiniStudyForm)
+        OnePoint.isSymplectic_fubiniStudyForm.isNondegenerate G
+        (SeamedPath.torusClassHom _
+          (SeamedPath.const OnePoint.infty (SmoothMappingTorus.isFixedPt_refl_symm _))
+          (Additive.ofMul ⟦SeamedPath.sphereLoop (SmoothMappingTorus.isFixedPt_refl_symm _)
+            riemannSphereSquare⟧)) =
+      2 := by
+  rw [SmoothMappingTorus.verticalChernNumberHom_torusClassHom,
+    chernTransgression_sphereLoop_riemannSphereSquare]
 
 /-- **The index shift of a cap change by the sphere on `S²` is `4`.** For the identity of the
 Riemann sphere with its Fubini–Study form and the constant reference loop at `∞`, recapping a point

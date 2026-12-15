@@ -6,11 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
-public import Mathlib.Basic.Finite.Defs
-public import Mathlib.Order.Filter.Basic
 public import Mathlib.Order.Interval.Set.Disjoint
-import Mathlib.Basic.Finite.Prod
-import TauCeti.Data.Fintype.Lattice
 
 /-!
 # Unordered intervals
@@ -23,12 +19,9 @@ open-interval form of Mathlib's `Set.mem_uIcc`. A function that maps the unorder
 points together form the closed interval between the least and the greatest of the four
 (`Set.uIcc_union_uIcc_union_uIcc`). In a densely ordered linear order, subintervals `uIoc s t`
 of closed intervals with disjoint interiors are disjoint
-(`Set.disjoint_uIoc_of_disjoint_Ioo`).
-
-In a linearly ordered additive commutative group, sufficiently short closed intervals meet a
-fixed finite set in at most one point. In particular, this holds eventually along any filter
-on which the gaps between the endpoints shrink to zero
-(`Set.Finite.eventually_subsingleton_inter_uIcc`).
+(`Set.disjoint_uIoc_of_disjoint_Ioo`). In a linearly ordered additive group, two points at the
+same least distance from a point have no point of the set strictly between them
+(`TauCeti.forall_notMem_uIoo_of_abs_sub_eq`).
 -/
 
 public section
@@ -41,7 +34,7 @@ variable {α : Type*} [LinearOrder α] {a b x : α}
 
 /-- Membership in an open unordered interval is decidable by comparing with its endpoints. -/
 instance decidableMemUIoo : Decidable (x ∈ uIoo a b) :=
-  inferInstanceAs (Decidable (x ∈ Ioo (min a b) (max a b)))
+  decidable_of_iff (x ∈ Ioo (min a b) (max a b)) (by rw [Ioo_min_max])
 
 /-- A point lies in the open unordered interval `uIoo a b` exactly when it lies strictly between
 `a` and `b`, in either order. -/
@@ -74,34 +67,26 @@ theorem disjoint_uIoc_of_disjoint_Ioo [DenselyOrdered α] {c d c' d' s t s' t' :
   exact (min_le_min (max_le hs.2 ht.2) (max_le hs'.2 ht'.2)).trans
     ((Ioo_disjoint_Ioo.1 h).trans (max_le_max (le_min hs.1 ht.1) (le_min hs'.1 ht'.1)))
 
-section Finite
-
-variable {K : Type*} [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K] {s : Set K}
-
-/-- In a nontrivial linearly ordered additive commutative group, there is a positive length
-below which every closed interval meets a given finite set in at most one point. -/
-theorem Finite.exists_pos_forall_subsingleton_inter_uIcc [Nontrivial K] (hs : s.Finite) :
-    ∃ δ > 0, ∀ {a b : K}, |a - b| < δ → (s ∩ uIcc a b).Subsingleton := by
-  have := hs.to_subtype
-  obtain ⟨δ, hδ, hsep⟩ := TauCeti.Finite.exists_pos_forall_le_of_pos
-    (fun p : s × s ↦ |(p.1 : K) - p.2|)
-  refine ⟨δ, hδ, fun {a b} hab x hx y hy ↦ ?_⟩
-  rw [mem_inter_iff] at hx hy
-  by_contra hxy
-  have hle := hsep (⟨x, hx.1⟩, ⟨y, hy.1⟩) (abs_pos.mpr (sub_ne_zero.mpr hxy))
-  rw [abs_sub_comm] at hab
-  exact hab.not_ge (hle.trans (abs_sub_le_of_uIcc_subset_uIcc (uIcc_subset_uIcc hy.2 hx.2)))
-
-/-- Along any filter where the gap between the endpoints shrinks to zero, the closed intervals
-between them eventually meet a given finite set in at most one point. -/
-theorem Finite.eventually_subsingleton_inter_uIcc {ι : Type*} {l : Filter ι} {a b : ι → K}
-    (hs : s.Finite) (h : ∀ ε > 0, ∀ᶠ i in l, |a i - b i| < ε) :
-    ∀ᶠ i in l, (s ∩ uIcc (a i) (b i)).Subsingleton := by
-  rcases subsingleton_or_nontrivial K with hK | hK
-  · exact Filter.Eventually.of_forall fun _ ↦ subsingleton_of_subsingleton
-  obtain ⟨δ, hδ, hsep⟩ := hs.exists_pos_forall_subsingleton_inter_uIcc
-  exact (h δ hδ).mono fun _ hi ↦ hsep hi
-
-end Finite
-
 end Set
+
+namespace TauCeti
+
+/-- Two points at the same least distance from `x` have no point of the set strictly between
+them. -/
+theorem forall_notMem_uIoo_of_abs_sub_eq {α : Type*} [AddCommGroup α] [LinearOrder α]
+    [IsOrderedAddMonoid α] {S : Set α} {a b x : α}
+    (ha : ∀ t ∈ S, |a - x| ≤ |t - x|) (heq : |b - x| = |a - x|) :
+    ∀ z ∈ S, z ∉ Set.uIoo a b := by
+  intro z hz hzab
+  refine (ha z hz).not_gt ?_
+  have closer {l r : α} (hl : |l - x| = |a - x|) (hr : |r - x| = |a - x|)
+      (hzlr : z ∈ Set.Ioo l r) : |z - x| < |a - x| := by
+    apply abs_sub_lt_iff.2
+    constructor
+    · exact (sub_lt_sub_right hzlr.2 x).trans_le ((le_abs_self _).trans_eq hr)
+    · rw [← hl, abs_sub_comm l x]
+      exact (sub_lt_sub_left hzlr.1 x).trans_le (le_abs_self _)
+  rw [Set.uIoo_eq_union] at hzab
+  exact hzab.elim (closer rfl heq) (closer heq rfl)
+
+end TauCeti

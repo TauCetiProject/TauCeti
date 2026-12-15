@@ -9,7 +9,7 @@ public import Mathlib.Order.Filter.AtTopBot.Archimedean
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Order.Filter.AtTopBot.Field
 import Mathlib.Topology.Algebra.Module.Cardinality
-import TauCeti.Order.Interval.Set.UnorderedInterval
+import TauCeti.Order.Interval.Finite
 
 /-!
 # Grids separating a finite set of reals
