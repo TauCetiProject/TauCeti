@@ -9,11 +9,12 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Grad
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Finite
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Remainder
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct.Graded
+import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.Algebra.Regular.NatCast
 
 /-!
-# The graded Taylor map and injectivity of the joint Taylor map
+# The graded Taylor map and the rational Taylor isomorphism
 
 Let `ι : R[q]^{>0} → TaylorProduct R` be the joint Taylor map, and let `H_{R,N}` and `P_{R,N}` be
 the factorial and the weighted Taylor filtrations. As `ι` maps `H_{R,N}` into `P_{R,N}` for every
@@ -40,10 +41,23 @@ completion whose Taylor collection lies in `P_{R,N}` lies in `H_{R,N}`, and the 
 `ι_{R,N}` is injective. Over a ring that is torsion-free as a `ℤ`-module this holds at every
 precision, and as the factorial ideals meet in zero, the joint Taylor map `ι` is injective.
 
+When `N!` is a unit of `R`, `E_N` is moreover surjective and each `D_{m,N/m}` is a unit, so the
+graded Taylor map is bijective. By induction on the precision, when `(N - 1)!` is a unit, every
+Taylor collection agrees modulo `P_{R,N}` with the Taylor collection of an element of the
+completion, and the finite Taylor map `ι_{R,N}` is bijective. When every factorial is a unit, for
+instance over a `ℚ`-algebra, all graded Taylor maps are surjective. As the factorial filtration is
+complete (`TauCeti.CycloCompletion.isCompleteFiltration_factorialIdeal`), successive approximation
+(`TauCeti.IsCompleteFiltration.surjOn`) then shows that `ι` is surjective. Hence `ι` is an
+isomorphism `R[q]^{>0} ≃ TaylorProduct R`, which maps `H_{R,N}` onto `P_{R,N}`. This is a statement
+about the completion over the coefficient ring `R`, not about tensoring an integral completion with
+`ℚ`.
+
 ## Main definitions
 
 * `TauCeti.CycloCompletion.gradedIota R N`: the graded Taylor map
   `H_{R,N} / H_{R,N+1} →ₗ[R] P_{R,N} / P_{R,N+1}`.
+* `TauCeti.CycloCompletion.iotaEquiv R h`: the rational Taylor isomorphism
+  `R[q]^{>0} ≃ₐ[R] TaylorProduct R`, when every factorial is a unit of `R`.
 
 ## Main results
 
@@ -60,6 +74,18 @@ precision, and as the factorial ideals meet in zero, the joint Taylor map `ι` i
   injective.
 * `TauCeti.CycloCompletion.iota_injective`: the joint Taylor map is injective over a ring that is
   torsion-free as a `ℤ`-module.
+* `TauCeti.CycloCompletion.gradedIota_surjective`,
+  `TauCeti.CycloCompletion.exists_mem_factorialIdeal_sub_iota_mem_weightIdeal`: the graded Taylor
+  map is surjective when `N!` is a unit.
+* `TauCeti.CycloCompletion.exists_sub_iota_mem_weightIdeal`,
+  `TauCeti.CycloCompletion.finiteIota_surjective`, `TauCeti.CycloCompletion.finiteIota_bijective`:
+  when `(N - 1)!` is a unit, every Taylor collection is approximated modulo `P_{R,N}` by the Taylor
+  collection of an element of the completion, and the finite Taylor map at precision `N` is
+  bijective.
+* `TauCeti.CycloCompletion.iota_surjective`, `TauCeti.CycloCompletion.iota_bijective`: when every
+  factorial is a unit, the joint Taylor map is bijective.
+* `TauCeti.CycloCompletion.map_factorialIdeal_iotaEquiv`: the rational Taylor isomorphism maps
+  `H_{R,N}` onto `P_{R,N}`.
 
 ## References
 
@@ -172,12 +198,46 @@ theorem gradedIota_injective {N : ℕ} (hN : IsLeftRegular (N.factorial : R)) :
   have hD : IsLeftRegular (leadingTaylorFactor m (N / m) : R) := by
     refine (hN.pow (2 * (N / m))).of_dvd ?_
     rw [← Nat.cast_pow]
-    refine Nat.cast_dvd_cast ?_
-    simpa [Nat.mul_div_cancel' m.property] using
-      leadingTaylorFactor_dvd_factorial_pow m.val.pos (N / m)
+    exact Nat.cast_dvd_cast (leadingTaylorFactor_div_dvd_factorial_pow m N)
   have := (cyclotomic.monic (m : ℕ) R).free_adjoinRoot
   exact IsSMulRegular.of_flat (S := AdjoinRoot (cyclotomic (m : ℕ) R)) hD
     (by simpa only [map_natCast, smul_eq_mul] using congrFun h m)
+
+/-- **The graded Taylor map is surjective** when `N!` is a unit of `R`: then `E_N` is surjective,
+and each `D_{m,N/m}`, a divisor of a power of `N!`, is a unit. -/
+theorem gradedIota_surjective {N : ℕ} (hN : IsUnit (N.factorial : R)) :
+    Function.Surjective (gradedIota R N) := by
+  rcases eq_or_ne N 0 with rfl | hN0
+  · -- `P_{R,0}` and `P_{R,1}` are the whole product, so the target is zero.
+    have : Subsingleton ((weightIdeal R 0).Subquotient (weightIdeal R (0 + 1))) :=
+      Submodule.Quotient.subsingleton_iff.2 <| by
+        rw [zero_add, weightIdeal_one, Submodule.comap_top]
+    exact fun _ ↦ ⟨0, Subsingleton.elim _ _⟩
+  have : NeZero N := ⟨hN0⟩
+  -- `D_{m,N/m}` divides `N! ^ (2 (N / m))`, so it is a unit of `R` and of `A_m(R)`.
+  have hD (m : {m : ℕ+ // (m : ℕ) ∣ N}) :
+      IsUnit (leadingTaylorFactor m (N / m) : AdjoinRoot (cyclotomic (m : ℕ) R)) := by
+    refine isUnit_of_dvd_unit ?_ ((hN.map (algebraMap R _)).pow (2 * (N / m)))
+    rw [map_natCast, ← Nat.cast_pow]
+    exact Nat.cast_dvd_cast (leadingTaylorFactor_div_dvd_factorial_pow m N)
+  intro b
+  obtain ⟨y, hy⟩ := simultaneousRemainder_surjective
+    (isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_factorial (NeZero.pos N) le_rfl)) hN)
+    fun m ↦ ↑(hD m).unit⁻¹ * gradedEquiv R N b m
+  refine ⟨factorialGradedEquiv R N y, (gradedEquiv R N).injective ?_⟩
+  rw [gradedEquiv_gradedIota_factorialGradedEquiv, hy]
+  funext m
+  rw [← mul_assoc, IsUnit.mul_val_inv, one_mul]
+
+/-- **Graded surjectivity in elements.** If `N!` is a unit of `R`, every collection of `P_{R,N}`
+agrees modulo `P_{R,N+1}` with the Taylor collection of an element of `H_{R,N}`. -/
+theorem exists_mem_factorialIdeal_sub_iota_mem_weightIdeal {N : ℕ}
+    (hN : IsUnit (N.factorial : R)) {z : TaylorProduct R} (hz : z ∈ weightIdeal R N) :
+    ∃ x ∈ factorialIdeal R N, z - iota R x ∈ weightIdeal R (N + 1) := by
+  obtain ⟨y, hy⟩ := gradedIota_surjective hN (Submodule.Quotient.mk ⟨z, hz⟩)
+  obtain ⟨⟨x, hx⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [gradedIota_mk, Submodule.Subquotient.mk_eq_mk_iff] at hy
+  exact ⟨x, hx, by rw [← neg_sub]; exact neg_mem hy⟩
 
 /-- **The filtrations correspond at finite precision.** If `(N - 1)!` is not a zero divisor of `R`,
 an element of the completion lies in `H_{R,N}` exactly when its Taylor collection lies in
@@ -212,6 +272,34 @@ theorem finiteIota_injective {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : 
   rw [finiteIota_quotientFactorialIdealAlgEquiv_mk, Ideal.Quotient.eq_zero_iff_mem] at hy
   rw [Ideal.Quotient.eq_zero_iff_mem.2 ((iota_mem_weightIdeal_iff hN).1 hy), map_zero]
 
+/-- **Approximation at finite precision.** If `(N - 1)!` is a unit of `R`, every Taylor collection
+agrees modulo `P_{R,N}` with the Taylor collection of an element of the completion. -/
+theorem exists_sub_iota_mem_weightIdeal {N : ℕ} (hN : IsUnit ((N - 1).factorial : R))
+    (z : TaylorProduct R) : ∃ x, z - iota R x ∈ weightIdeal R N := by
+  induction N with
+  | zero => exact ⟨0, by rw [weightIdeal_zero]; exact Submodule.mem_top⟩
+  | succ N ih =>
+    rw [Nat.add_sub_cancel] at hN
+    obtain ⟨x, hx⟩ := ih (hN.natCast_factorial_of_le (Nat.sub_le N 1))
+    obtain ⟨y, -, hy⟩ := exists_mem_factorialIdeal_sub_iota_mem_weightIdeal hN hx
+    exact ⟨x + y, by rwa [map_add, ← sub_sub]⟩
+
+/-- **The finite Taylor maps are surjective** when `(N - 1)!` is a unit of `R`. -/
+theorem finiteIota_surjective {N : ℕ} (hN : IsUnit ((N - 1).factorial : R)) :
+    Function.Surjective (finiteIota R N) := by
+  intro z
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
+  obtain ⟨x, hx⟩ := exists_sub_iota_mem_weightIdeal hN z
+  refine ⟨quotientFactorialIdealAlgEquiv R N (Ideal.Quotient.mk _ x), ?_⟩
+  rw [finiteIota_quotientFactorialIdealAlgEquiv_mk, Ideal.Quotient.eq, ← neg_sub]
+  exact neg_mem hx
+
+/-- **The finite Taylor maps are bijective** when `(N - 1)!` is a unit of `R`, for instance over a
+`ℚ`-algebra. -/
+theorem finiteIota_bijective {N : ℕ} (hN : IsUnit ((N - 1).factorial : R)) :
+    Function.Bijective (finiteIota R N) :=
+  ⟨finiteIota_injective hN.isRegular.left, finiteIota_surjective hN⟩
+
 variable (R) in
 /-- **Joint Taylor injectivity.** Over a ring that is torsion-free as a `ℤ`-module, the joint
 Taylor map `ι` is injective: every `n!` is then not a zero divisor
@@ -224,5 +312,58 @@ theorem iota_injective [Module.IsTorsionFree ℤ R] : Function.Injective (iota R
   rw [← Ideal.mem_bot, ← iInf_factorialIdeal]
   exact Ideal.mem_iInf.2 fun N ↦ (iota_mem_weightIdeal_iff
     (isRegular_natCast_of_ne_zero (N - 1).factorial_ne_zero).left).1 (hx ▸ Ideal.zero_mem _)
+
+/-- **The joint Taylor map is surjective** when every factorial is a unit of `R`, for instance over
+a `ℚ`-algebra (`IsUnit.natCast_factorial_of_algebra`): it is surjective on the graded pieces, and
+the factorial filtration is complete. -/
+theorem iota_surjective (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Function.Surjective (iota R) := by
+  intro z
+  obtain ⟨x, -, hx⟩ := ((isCompleteFiltration_factorialIdeal R).restrictScalars R).surjOn
+    (G := fun N ↦ (weightIdeal R N).restrictScalars R)
+    (fun y hy ↦ by
+      rw [← Ideal.mem_bot, ← iInf_weightIdeal]
+      exact Ideal.mem_iInf.2 hy)
+    (iota R).toLinearMap (fun _ ↦ Submodule.map_le_iff_le_comap.2 fun _ ↦ iota_mem_weightIdeal)
+    (fun N _ hz ↦ exists_mem_factorialIdeal_sub_iota_mem_weightIdeal (h N) hz)
+    (show z ∈ (weightIdeal R 0).restrictScalars R by simp [weightIdeal_zero])
+  exact ⟨x, hx⟩
+
+/-- **The joint Taylor map is bijective** when every factorial is a unit of `R`, for instance over a
+`ℚ`-algebra. -/
+theorem iota_bijective (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Function.Bijective (iota R) := by
+  -- A nonzero `n` divides `n!`, so it is a unit of `R`, and multiplication by it is injective.
+  have : HasUniqueDiv R := ⟨fun n hn a b hab ↦ (isUnit_of_dvd_unit
+    (Nat.cast_dvd_cast (Nat.dvd_factorial (Nat.pos_of_ne_zero hn) le_rfl)) (h n)).mul_left_cancel
+      (by simpa [nsmul_eq_mul] using hab)⟩
+  exact ⟨iota_injective R, iota_surjective h⟩
+
+variable (R) in
+/-- **The rational Taylor isomorphism.** If every factorial is a unit of `R`, for instance over a
+`ℚ`-algebra, the joint Taylor map `ι` is an isomorphism of `R`-algebras
+`R[q]^{>0} ≃ TaylorProduct R`. -/
+noncomputable def iotaEquiv (h : ∀ N : ℕ, IsUnit (N.factorial : R)) :
+    CycloCompletion R {n | 0 < n} ≃ₐ[R] TaylorProduct R :=
+  AlgEquiv.ofBijective (iota R) (iota_bijective h)
+
+/-- The rational Taylor isomorphism is the joint Taylor map. -/
+@[simp]
+theorem iotaEquiv_apply (h : ∀ N : ℕ, IsUnit (N.factorial : R))
+    (x : CycloCompletion R {n | 0 < n}) : iotaEquiv R h x = iota R x := by
+  simp [iotaEquiv]
+
+/-- The inverse of the rational Taylor isomorphism is a section of the joint Taylor map. -/
+@[simp]
+theorem iota_iotaEquiv_symm_apply (h : ∀ N : ℕ, IsUnit (N.factorial : R)) (z : TaylorProduct R) :
+    iota R ((iotaEquiv R h).symm z) = z := by
+  rw [← iotaEquiv_apply h, AlgEquiv.apply_symm_apply]
+
+/-- **The rational Taylor isomorphism respects the filtrations.** It maps the factorial ideal
+`H_{R,N}` onto the weighted Taylor ideal `P_{R,N}`. -/
+theorem map_factorialIdeal_iotaEquiv (h : ∀ N : ℕ, IsUnit (N.factorial : R)) (N : ℕ) :
+    (factorialIdeal R N).map (iotaEquiv R h) = weightIdeal R N := by
+  refine le_antisymm (Ideal.map_le_iff_le_comap.2 fun _ ↦ iota_mem_weightIdeal) fun z hz ↦ ?_
+  rw [← (iotaEquiv R h).apply_symm_apply z]
+  refine Ideal.mem_map_of_mem _ ((iota_mem_weightIdeal_iff (h (N - 1)).isRegular.left).1 ?_)
+  rwa [iota_iotaEquiv_symm_apply]
 
 end TauCeti.CycloCompletion
