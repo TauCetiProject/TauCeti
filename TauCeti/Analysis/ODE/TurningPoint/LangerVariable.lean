@@ -36,6 +36,9 @@ turning point by the Airy functions `Ai(u^{2/3} ζ)` and `Bi(u^{2/3} ζ)`.
 
 ## Main results
 
+* `TauCeti.langerZeta_of_le`, `TauCeti.langerZeta_of_lt`, and their inverse forms
+  `TauCeti.integral_sqrt_eq_langerZeta_rpow` and `TauCeti.integral_sqrt_neg_eq_neg_langerZeta_rpow`:
+  the defining equations, which relate `ζ` to `∫_{x₀}^x f^{1/2}` and `∫_x^{x₀} (-f)^{1/2}`;
 * `TauCeti.langerZeta_mul_deriv_sq`: `ζ (dζ/dx)² = f` on `I`;
 * `TauCeti.deriv_langerZeta_pos` and `TauCeti.strictMonoOn_langerZeta`: `dζ/dx > 0` on `I`, and
   `ζ` is strictly increasing there, with `ζ(x₀) = 0` (`TauCeti.langerZeta_self`);
@@ -84,6 +87,36 @@ theorem langerZeta_self (f : ℝ → ℝ) (x₀ : ℝ) : langerZeta f x₀ x₀ 
   simp [langerZeta]
 
 variable {I : Set ℝ} {f p : ℝ → ℝ} {x₀ x : ℝ}
+
+/-- The defining equation of the Langer variable at or to the right of the turning point. -/
+theorem langerZeta_of_le (h : x₀ ≤ x) :
+    langerZeta f x₀ x = (3 / 2 * ∫ t in x₀..x, √(f t)) ^ (2 / 3 : ℝ) := by
+  simp [langerZeta, h]
+
+/-- The defining equation of the Langer variable to the left of the turning point. -/
+theorem langerZeta_of_lt (h : x < x₀) :
+    langerZeta f x₀ x = -((3 / 2 * ∫ t in x..x₀, √(-f t)) ^ (2 / 3 : ℝ)) := by
+  simp [langerZeta, not_le.2 h]
+
+/-- To the right of the turning point, `∫_{x₀}^x f^{1/2} = (2/3) ζ^{3/2}` (Olver, *Asymptotics and
+Special Functions*, Ch. 11, (3.03)). -/
+theorem integral_sqrt_eq_langerZeta_rpow (h : x₀ ≤ x) :
+    ∫ t in x₀..x, √(f t) = 2 / 3 * langerZeta f x₀ x ^ (3 / 2 : ℝ) := by
+  have h0 : 0 ≤ ∫ t in x₀..x, √(f t) := integral_nonneg h fun _ _ ↦ Real.sqrt_nonneg _
+  rw [langerZeta_of_le h, ← Real.rpow_mul (by positivity)]
+  norm_num
+  ring
+
+/-- To the left of the turning point, `∫_x^{x₀} (-f)^{1/2} = (2/3) (-ζ)^{3/2}` (Olver,
+*Asymptotics and Special Functions*, Ch. 11, (3.03)). -/
+theorem integral_sqrt_neg_eq_neg_langerZeta_rpow (h : x ≤ x₀) :
+    ∫ t in x..x₀, √(-f t) = 2 / 3 * (-langerZeta f x₀ x) ^ (3 / 2 : ℝ) := by
+  rcases h.lt_or_eq with hlt | rfl
+  · have h0 : 0 ≤ ∫ t in x..x₀, √(-f t) := integral_nonneg h fun _ _ ↦ Real.sqrt_nonneg _
+    rw [langerZeta_of_lt hlt, neg_neg, ← Real.rpow_mul (by positivity)]
+    norm_num
+    ring
+  · simp
 
 /-! ### The amplitude `q` and the quotient `h = ζ / (x - x₀)` -/
 
