@@ -33,6 +33,8 @@ right-invariant `ν` the mean is invariant under all the operators `ϱ (φ a)`.
   an isotropic image.
 * `TauCeti.HeisenbergDatum.Representation.norm_isotropicMean_le`: the bound
   `‖ℓ₀‖ ≤ ν(A ⧸ Γ) ‖ℓ‖`.
+* `TauCeti.HeisenbergDatum.Representation.integral_apply_map_out_apply_map`: for a
+  right-invariant `ν`, finite or not, `∫ ℓ (ϱ (φ a) (ϱ (φ b) v)) dν(a) = ∫ ℓ (ϱ (φ a) v) dν(a)`.
 * `TauCeti.HeisenbergDatum.Representation.isotropicMean_apply_map`: for a right-invariant `ν`,
   the mean `ℓ₀` satisfies `ℓ₀ (ϱ (φ a) v) = ℓ₀ v` for every `a`.
 * `TauCeti.HeisenbergDatum.Representation.norm_sub_isotropicMean_apply_le`: for a probability
@@ -133,19 +135,28 @@ theorem norm_isotropicMean_le (hφ : ∀ a b, β (φ a) (φ b) = 1)
     ‖ϱ.isotropicMean ν hφ hℓ‖ ≤ ν.real Set.univ * ‖ℓ‖ :=
   LinearMap.mkContinuous_norm_le _ (by positivity) _
 
+omit [OpensMeasurableSpace (A ⧸ Γ)] [IsFiniteMeasure ν] in
+/-- For a right-invariant measure `ν` on `A ⧸ Γ`, finite or not, the integral
+`∫ ℓ (ϱ (φ a) v) dν(a)` is unchanged when `v` is replaced by `ϱ (φ b) v`. -/
+theorem integral_apply_map_out_apply_map [MeasurableAdd (A ⧸ Γ)] [ν.IsAddRightInvariant]
+    (hφ : ∀ a b, β (φ a) (φ b) = 1) (hℓ : ∀ γ ∈ Γ, ∀ v, ℓ (ϱ (φ γ) v) = ℓ v) (b : A) (v : X) :
+    ∫ q, ℓ (ϱ (φ (Quotient.out q)) (ϱ (φ b) v)) ∂ν = ∫ q, ℓ (ϱ (φ (Quotient.out q)) v) ∂ν := by
+  have h_shift (q : A ⧸ Γ) :
+      ℓ (ϱ (φ (Quotient.out q)) (ϱ (φ b) v)) =
+        ℓ (ϱ (φ (Quotient.out (q + (b : A ⧸ Γ)))) v) := by
+    rw [← ϱ.map_add_apply hφ, QuotientAddGroup.add_mk_eq_mk_out_add,
+      QuotientAddGroup.apply_out_mk (f := fun a ↦ ℓ (ϱ (φ a) v))
+        fun a _ hγ ↦ ϱ.apply_map_add_of_mem hφ hℓ v a hγ]
+  simp only [h_shift]
+  exact integral_add_right_eq_self (fun q : A ⧸ Γ ↦ ℓ (ϱ (φ (Quotient.out q)) v)) _
+
 /-- For a right-invariant measure on `A ⧸ Γ`, the mean `ℓ₀` of an invariant form is invariant
 under every operator of the isotropic image: `ℓ₀ (ϱ (φ a) v) = ℓ₀ v`. -/
 theorem isotropicMean_apply_map [MeasurableAdd (A ⧸ Γ)] [ν.IsAddRightInvariant]
     (hφ : ∀ a b, β (φ a) (φ b) = 1) (hℓ : ∀ γ ∈ Γ, ∀ v, ℓ (ϱ (φ γ) v) = ℓ v) (a : A) (v : X) :
     ϱ.isotropicMean ν hφ hℓ (ϱ (φ a) v) = ϱ.isotropicMean ν hφ hℓ v := by
-  have h_shift (q : A ⧸ Γ) :
-      ℓ (ϱ (φ (Quotient.out q)) (ϱ (φ a) v)) =
-        ℓ (ϱ (φ (Quotient.out (q + (a : A ⧸ Γ)))) v) := by
-    rw [← ϱ.map_add_apply hφ, QuotientAddGroup.add_mk_eq_mk_out_add,
-      QuotientAddGroup.apply_out_mk (f := fun b ↦ ℓ (ϱ (φ b) v))
-        fun b _ hγ ↦ ϱ.apply_map_add_of_mem hφ hℓ v b hγ]
-  simp only [isotropicMean_apply, h_shift]
-  exact integral_add_right_eq_self (fun q : A ⧸ Γ ↦ ℓ (ϱ (φ (Quotient.out q)) v)) _
+  simp only [isotropicMean_apply]
+  exact ϱ.integral_apply_map_out_apply_map ν hφ hℓ a v
 
 end IsFiniteMeasure
 

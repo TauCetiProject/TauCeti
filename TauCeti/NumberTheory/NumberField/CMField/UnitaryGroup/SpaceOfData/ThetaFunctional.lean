@@ -46,6 +46,7 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
 * `TauCeti.WeilData.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of the
   Heisenberg datum of the space of data.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_boxProd`,
+  `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`: theta
   functionals factor over products of data.
 
@@ -109,6 +110,27 @@ theorem exists_apply_boxProd {I : Type*} [AddCommGroup I]
   simpa only [boxProd_eq] using hθ.exists_apply_tmul (W.splitOrthogonalSum hs) h₁ h₂
     (W.isSelfDualLattice_rationalVectors V₁) (W.isSelfDualLattice_rationalVectors V₂) hθ₁ hθ₂
 
+/-- **Theta functionals factor with a unit constant over a matching splitting.** If the splitting
+`𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` of `e` identifies `Λ_{V₁} × Λ_{V₂}` with the lattice `Λ = φ(I)` via an
+equivalence `ψ`, and `θ`, `θ₁`, `θ₂` are theta functionals of `Λ`, `Λ_{V₁}`, `Λ_{V₂}`, then
+`θ(f₁ ⊠ f₂) = c · θ₁(f₁) · θ₂(f₂)` for a constant `c` with `‖c‖ = 1`. -/
+theorem exists_norm_eq_one_apply_boxProd {I : Type*} [AddCommGroup I]
+    {φ : I →+ (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
+    [CompactSpace (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ φ.range)]
+    [OpensMeasurableSpace (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ φ.range)]
+    [MeasurableAdd (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ φ.range)]
+    {ν : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ φ.range)}
+    [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
+    {θ : W.spaceOfData s →L[ℂ] ℂ} (hθ : IsThetaFunctional φ ν θ) (hs : s ∘ e = Sum.elim s₁ s₂)
+    (ψ : (n₁ → E) × (n₂ → E) ≃ I)
+    (hψ : ∀ p, φ (ψ p) = adelicSplitEquiv E e (V₁.rationalVectors p.1, V₂.rationalVectors p.2))
+    (hθ₁ : IsThetaFunctional V₁.rationalVectors ν₁ θ₁)
+    (hθ₂ : IsThetaFunctional V₂.rationalVectors ν₂ θ₂) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ f₁ f₂, θ (W.boxProd hs f₁ f₂) = c * θ₁ f₁ * θ₂ f₂ := by
+  simp_rw [← splitOrthogonalSum_equiv W hs] at hψ
+  simpa only [boxProd_eq] using hθ.exists_norm_eq_one_apply_tmul (W.splitOrthogonalSum hs) ψ hψ
+    (W.isSelfDualLattice_rationalVectors V₁) (W.isSelfDualLattice_rationalVectors V₂) hθ₁ hθ₂
+
 /-- **Theta functionals factor over the orthogonal sum of spaces**, with a unit constant: for
 theta functionals `θ`, `θ₁`, `θ₂` of the rational vectors of `V₁ ⊕ V₂`, `V₁`, `V₂`,
 `θ(f₁ ⊠ f₂) = c · θ₁(f₁) · θ₂(f₂)` with `‖c‖ = 1`. -/
@@ -120,11 +142,8 @@ theorem exists_norm_eq_one_apply_boxProd_sum
     (hθ₁ : IsThetaFunctional V₁.rationalVectors ν₁ θ₁)
     (hθ₂ : IsThetaFunctional V₂.rationalVectors ν₂ θ₂) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ f₁ f₂,
-      θ (W.boxProd (s := Sum.elim s₁ s₂) (e := Equiv.refl _) rfl f₁ f₂) = c * θ₁ f₁ * θ₂ f₂ := by
-  have hs : Sum.elim s₁ s₂ ∘ Equiv.refl (n₁ ⊕ n₂) = Sum.elim s₁ s₂ := rfl
-  simpa only [boxProd_eq W hs] using hθ.exists_norm_eq_one_apply_tmul (W.splitOrthogonalSum hs)
-    (Equiv.sumArrowEquivProdArrow _ _ _).symm
-    (fun p ↦ by rw [splitOrthogonalSum_equiv]; exact V₁.rationalVectors_sum V₂ p.1 p.2)
-    (W.isSelfDualLattice_rationalVectors V₁) (W.isSelfDualLattice_rationalVectors V₂) hθ₁ hθ₂
+      θ (W.boxProd (s := Sum.elim s₁ s₂) (e := Equiv.refl _) rfl f₁ f₂) = c * θ₁ f₁ * θ₂ f₂ :=
+  hθ.exists_norm_eq_one_apply_boxProd (e := Equiv.refl _) rfl
+    (Equiv.sumArrowEquivProdArrow _ _ _).symm (fun p ↦ V₁.rationalVectors_sum V₂ p.1 p.2) hθ₁ hθ₂
 
 end TauCeti.ReproducingModel.IsThetaFunctional
