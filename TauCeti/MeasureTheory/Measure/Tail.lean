@@ -15,7 +15,8 @@ public import Mathlib.MeasureTheory.Measure.Real
 * `TauCeti.measureReal_le_abs_le_add`: the tail event of an absolute value is the union of the
   upper and lower tails, so its measure is at most the sum of their measures.
 * `TauCeti.tendsto_measure_natCast_lt_of_ae_lt_top`: if some tail `μ {n < X}` is finite, the tail
-  `μ {n < X}` of an almost everywhere finite `ℕ∞`-valued function `X` tends to `0`.
+  `μ {n < X}` of an almost everywhere measurable, almost everywhere finite `ℕ∞`-valued
+  function `X` tends to `0`.
 -/
 
 public section
