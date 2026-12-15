@@ -713,6 +713,7 @@ noncomputable def binaryFormsSocle (d : ℕ) :
 variable (k d) in
 /-- The underlying submodule of the socle of the binary forms of degree `d` is spanned by the
 monomials `xⁱ yʲ` of degree `d` whose binomial coefficient `d choose i` is nonzero in `k`. -/
+@[simp]
 theorem binaryFormsSocle_toSubmodule :
     (binaryFormsSocle k d).toSubmodule =
       MvPolynomial.restrictSupport k {m | m 0 + m 1 = d ∧ (d.choose (m 0) : k) ≠ 0} :=

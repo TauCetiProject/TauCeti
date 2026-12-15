@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.MvPolynomial
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 import TauCeti.Algebra.HopfAlgebra.Basic
 
@@ -90,10 +91,15 @@ theorem corestrict_polynomial (φ : H →ₐc[R] K) (b : Basis ι R V) :
   let _ := polynomial H b
   refine Comodule.ext (LinearMap.ext fun f ↦ ?_)
   rw [corestrict_coact_apply, polynomial_coact_apply, polynomial_coact_apply,
-    ← map_comp_polynomialCoact φ b]
-  -- Both sides apply `id ⊗ φ` to the coaction: on underlying linear maps,
-  -- `Algebra.TensorProduct.map` is the tensor product of linear maps by definition.
-  rfl
+    ← map_comp_polynomialCoact φ b, AlgHom.comp_apply]
+  -- `φ` has the same underlying linear map as a coalgebra and as an algebra morphism.
+  have hφ : φ.toCoalgHom.toLinearMap = (φ : H →ₐ[R] K).toLinearMap := by
+    rw [CoalgHom.toLinearMap_eq_ofClass, BialgHom.toCoalgHom_toLinearMap,
+      AlgHom.toLinearMap_eq_coe, BialgHom.toAlgHom_toLinearMap]
+  -- On underlying linear maps, `Algebra.TensorProduct.map` is the tensor product of linear maps.
+  rw [hφ, ← AlgHom.toLinearMap_apply (Algebra.TensorProduct.map _ _),
+    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
+    AlgHom.toLinearMap_id]
 
 end Corestrict
 

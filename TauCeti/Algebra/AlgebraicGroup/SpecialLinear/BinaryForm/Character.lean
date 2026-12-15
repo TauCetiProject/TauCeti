@@ -161,9 +161,9 @@ private theorem formalCharacter_of_toSubmodule_eq_restrictSupport
       Finset.mem_filter, Finset.mem_range]
     constructor
     · rintro ⟨hm, hP⟩
+      have hm1 : d - m 0 = m 1 := by omega
       refine ⟨m 0, ⟨by omega, hP⟩, Finsupp.ext fun j ↦ ?_⟩
-      fin_cases j <;> simp [e]
-      omega
+      fin_cases j <;> simp [e, hm1]
     · rintro ⟨i, ⟨hi, hP⟩, rfl⟩
       simpa [e] using ⟨by omega, hP⟩
   rw [Subcomodule.formalCharacter_of_corestrict_eq_ofWeights _ (basisMonomials (Fin 2) k) _

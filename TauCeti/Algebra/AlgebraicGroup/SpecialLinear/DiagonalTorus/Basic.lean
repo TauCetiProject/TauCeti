@@ -77,12 +77,14 @@ theorem diagonalTorusWeight_apply (k : Fin (r + 1)) (i : ULift.{u} (Fin r)) :
   (rfl)
 
 /-- For `SL₂` the first standard weight `ε₀` is the fundamental weight. -/
+@[simp]
 theorem diagonalTorusWeight_one_zero : diagonalTorusWeight.{u} 1 0 = fun _ ↦ 1 := by
   ext ⟨i⟩
   fin_cases i
   simp
 
 /-- For `SL₂` the second standard weight `ε₁` is the negative of the fundamental weight. -/
+@[simp]
 theorem diagonalTorusWeight_one_one : diagonalTorusWeight.{u} 1 1 = fun _ ↦ -1 := by
   ext ⟨i⟩
   fin_cases i

@@ -257,8 +257,7 @@ theorem _root_.Module.Basis.comoduleFormalCharacter_eq_sum_of_range_eq_span {ι 
   let bW : Basis S k W := (Basis.span hli).map
     ((LinearEquiv.ofEq _ _ hspan).trans (LinearEquiv.ofInjective f.toLinearMap hf).symm)
   have hbW (s : S) : f (bW s) = b s := by
-    rw [← Hom.coe_toLinearMap, Basis.map_apply, LinearEquiv.trans_apply,
-      LinearEquiv.ofInjective_symm_apply, LinearEquiv.coe_ofEq_apply, Basis.span_apply]
+    simp [bW, ← Hom.coe_toLinearMap]
   rw [bW.comoduleFormalCharacter_eq_sum (fun s ↦ wt s) fun s ↦ ?_,
     Finset.sum_coe_sort S fun s ↦ MonoidAlgebra.single (wt s) (1 : ℤ)]
   rw [f.weightSpace_eq_comap_of_injective hf, Submodule.mem_comap, Hom.coe_toLinearMap, hbW]
