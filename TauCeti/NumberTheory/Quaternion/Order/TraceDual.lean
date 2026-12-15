@@ -37,8 +37,8 @@ characteristic other than two, trace duality behaves as duality of lattices shou
   `{x | I x ⊆ I}` of `I` (`TauCeti.QuaternionAlgebra.mem_leftOrder_traceDual_iff`).
 
 For an order `O` over a Dedekind domain the last point says that the codifferent `O^♯` has left
-order `O` (`TauCeti.IntegralOrder.IsOrder.leftOrder_traceDual`) and right order `O`
-(`TauCeti.IntegralOrder.IsOrder.forall_mul_mem_traceDual_iff`). For the standard order
+order `O` (`TauCeti.QuaternionAlgebra.leftOrder_traceDual_of_isOrder`) and right order `O`
+(`TauCeti.QuaternionAlgebra.forall_mul_mem_traceDual_iff_of_isOrder`). For the standard order
 `R⟨i, j⟩` of `ℍ[F,a,b]` the dual basis of `1, i, j, k` gives the codifferent explicitly
 (`TauCeti.QuaternionAlgebra.traceDual_standardOrder`): for the Lipschitz order `ℤ⟨i, j⟩` of
 Hamilton's quaternions it is spanned by `1/2, -i/2, -j/2, -k/2`, so it is `(1/2) ℤ⟨i, j⟩`.
@@ -60,10 +60,11 @@ The lattice-theoretic input, for an arbitrary nondegenerate symmetric bilinear f
   `(β I)^♯ = I^♯ β⁻¹` and `(I β)^♯ = β⁻¹ I^♯` for a unit `β`.
 * `TauCeti.QuaternionAlgebra.traceDual_traceDual`: `(I^♯)^♯ = I` over a Dedekind domain.
 * `TauCeti.QuaternionAlgebra.mem_leftOrder_traceDual_iff`: `O_L(I^♯) = O_R(I)`.
-* `TauCeti.IntegralOrder.IsOrder.toSubmodule_le_traceDual`: an order lies in its codifferent.
-* `TauCeti.IntegralOrder.IsOrder.leftOrder_traceDual` and
-  `TauCeti.IntegralOrder.IsOrder.forall_mul_mem_traceDual_iff`: both multiplier orders of the
-  codifferent of `O` are `O`.
+* `TauCeti.QuaternionAlgebra.toSubmodule_le_traceDual_of_isOrder`: an order lies in its
+  codifferent.
+* `TauCeti.QuaternionAlgebra.leftOrder_traceDual_of_isOrder` and
+  `TauCeti.QuaternionAlgebra.forall_mul_mem_traceDual_iff_of_isOrder`: both multiplier orders of
+  the codifferent of `O` are `O`.
 
 ## References
 
@@ -304,18 +305,13 @@ example : traceDual (Subalgebra.toSubmodule (standardOrder ℤ (-1 : ℚ) 0 (-1)
 
 end StandardOrder
 
-end TauCeti.QuaternionAlgebra
+section Order
 
-namespace TauCeti.IntegralOrder.IsOrder
-
-open TauCeti.QuaternionAlgebra
-
-variable {R F : Type*} [CommRing R] [Field F] [Algebra R F] {c₁ c₂ c₃ : F}
-  [IsFractionRing R F] {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
+variable [IsFractionRing R F] {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
 
 /-- **An order lies in its codifferent.** Over an integrally closed domain `R` with fraction field
 `F`, the elements of an `R`-order have reduced trace in `R`, so `trd (x y) ∈ R` for `x, y ∈ Λ`. -/
-theorem toSubmodule_le_traceDual [IsIntegrallyClosed R] (h : IsOrder F Λ) :
+theorem toSubmodule_le_traceDual_of_isOrder [IsIntegrallyClosed R] (h : IsOrder F Λ) :
     Subalgebra.toSubmodule Λ ≤ traceDual (Subalgebra.toSubmodule Λ) := fun x hx ↦
   mem_traceDual.2 fun y hy ↦ by
     rw [reducedTrace_apply]
@@ -326,7 +322,7 @@ variable [IsDedekindDomain R] (hB : (reducedTraceForm c₁ c₂ c₃).Nondegener
 include hB in
 /-- **The left order of the codifferent.** Over a Dedekind domain, if the reduced trace pairing is
 nondegenerate, the codifferent `O^♯` of an order `O` has left order `O`. -/
-theorem leftOrder_traceDual (h : IsOrder F Λ) :
+theorem leftOrder_traceDual_of_isOrder (h : IsOrder F Λ) :
     (traceDual (Subalgebra.toSubmodule Λ)).leftOrder = Λ := by
   have := isOrder_iff_isFullLattice.1 h
   ext x
@@ -337,11 +333,12 @@ include hB in
 /-- **The right order of the codifferent.** Over a Dedekind domain, if the reduced trace pairing
 is nondegenerate, the codifferent `O^♯` of an order `O` has right order `O`: `x` multiplies `O^♯`
 into itself from the right exactly when `x ∈ O`. -/
-theorem forall_mul_mem_traceDual_iff (h : IsOrder F Λ) {x : ℍ[F,c₁,c₂,c₃]} :
+theorem forall_mul_mem_traceDual_iff_of_isOrder (h : IsOrder F Λ) {x : ℍ[F,c₁,c₂,c₃]} :
     (∀ y ∈ traceDual (Subalgebra.toSubmodule Λ), y * x ∈ traceDual (Subalgebra.toSubmodule Λ)) ↔
       x ∈ Λ := by
   have := isOrder_iff_isFullLattice.1 h
-  rw [TauCeti.QuaternionAlgebra.forall_mul_mem_traceDual_iff hB,
-    Subalgebra.leftOrder_toSubmodule]
+  rw [forall_mul_mem_traceDual_iff hB, Subalgebra.leftOrder_toSubmodule]
 
-end TauCeti.IntegralOrder.IsOrder
+end Order
+
+end TauCeti.QuaternionAlgebra
