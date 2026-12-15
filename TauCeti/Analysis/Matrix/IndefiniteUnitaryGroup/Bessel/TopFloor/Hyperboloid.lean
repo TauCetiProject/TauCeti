@@ -42,9 +42,9 @@ measure `μ` on `U(κ)`, the orbit map `σ ↦ σ⁻¹ z` carries
 
 * `TauCeti.hyperboloidPoint`, `TauCeti.hyperboloidDensity`, `TauCeti.hyperboloidMeasure`,
   `TauCeti.star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint`,
-  `TauCeti.lintegral_hyperboloidMeasure`: hyperboloid parametrization, radial density, and
-  pushforward measure carried by `h(v, v) = Γ` (the geometric polar-coordinate measure when `μ`
-  is normalized Haar measure on `U(κ)` and `κ` is nonempty).
+  `TauCeti.ae_hyperboloidMeasure`, `TauCeti.lintegral_hyperboloidMeasure`: hyperboloid
+  parametrization, radial density, and pushforward measure carried by `h(v, v) = Γ` (the geometric
+  polar-coordinate measure when `μ` is normalized Haar measure on `U(κ)` and `κ` is nonempty).
 * `TauCeti.floorChartDensity`, `TauCeti.floorChartLaw`, `TauCeti.measurable_floorChart`,
   `TauCeti.lintegral_floorChartLaw`: floor chart densities, measurability, and laws `L_l` on `G₁`.
 * `TauCeti.map_inv_mulVec_single_z_floorChartLaw_top_mconv`: orbit law of
@@ -193,6 +193,15 @@ theorem hyperboloidDensity_eq_zero_of_nonpos (κ : Type*) [Fintype κ] {Γ : ℝ
     (h : Γ + ‖c‖ ^ 2 ≤ 0) : hyperboloidDensity κ Γ c = 0 := by
   simp [hyperboloidDensity, not_lt.2 h]
 
+/-- `hyperboloidDensity κ Γ c` is nonzero if and only if `0 < Γ + ‖c‖²`. -/
+theorem hyperboloidDensity_ne_zero_iff (κ : Type*) [Fintype κ] (Γ : ℝ) (c : ℂ) :
+    hyperboloidDensity κ Γ c ≠ 0 ↔ 0 < Γ + ‖c‖ ^ 2 := by
+  unfold hyperboloidDensity
+  split_ifs with h
+  · simp only [ne_eq, ENNReal.ofReal_eq_zero, not_le, h, iff_true]
+    positivity
+  · simp [h]
+
 /-- `hyperboloidDensity` is always finite. -/
 theorem hyperboloidDensity_lt_top (κ : Type*) [Fintype κ] (Γ : ℝ) (c : ℂ) :
     hyperboloidDensity κ Γ c < ∞ := by
@@ -204,8 +213,8 @@ theorem hyperboloidDensity_lt_top (κ : Type*) [Fintype κ] (Γ : ℝ) (c : ℂ)
 /-- If `hyperboloidDensity κ (-1) c ≠ 0`, then `1 ≤ ‖c‖`. -/
 theorem one_le_norm_of_hyperboloidDensity_neg_one_ne_zero {κ : Type*} [Fintype κ] {c : ℂ}
     (h : hyperboloidDensity κ (-1) c ≠ 0) : 1 ≤ ‖c‖ := by
-  by_contra hlt
-  exact h (hyperboloidDensity_eq_zero_of_nonpos κ (by nlinarith [not_le.1 hlt, norm_nonneg c]))
+  have hpos := (hyperboloidDensity_ne_zero_iff κ (-1) c).1 h
+  nlinarith [norm_nonneg c]
 
 /-- The pushforward of `hyperboloidDensity κ Γ c dc × dμ(u)` under `hyperboloidPoint ϱ k₀ Γ` on
 `ℂ^{BesselIndex ϱ κ}`, carried by the hyperboloid `h(v, v) = Γ` of `V_ϱ = X₀ ⊕ ℂ z` (extended by
@@ -231,6 +240,21 @@ instance sFinite_hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (uni
   have := Measure.sFinite_prod_of_sFinite_left (volume : Measure ℂ) μ
   unfold hyperboloidMeasure
   infer_instance
+
+/-- `hyperboloidMeasure ϱ k₀ μ Γ` is supported on the hyperboloid `h(v, v) = Γ`. -/
+theorem ae_hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ)]
+    [OpensMeasurableSpace (unitaryGroup κ ℂ)] (μ : Measure (unitaryGroup κ ℂ)) (Γ : ℝ) :
+    ∀ᵐ v ∂hyperboloidMeasure ϱ k₀ μ Γ,
+      star v ⬝ᵥ splitGram ϱ (middleGram (κ := κ) (1 : ℂ)) *ᵥ v = (Γ : ℂ) := by
+  have hs : MeasurableSet {v : BesselIndex ϱ κ → ℂ |
+      star v ⬝ᵥ splitGram ϱ (middleGram (κ := κ) (1 : ℂ)) *ᵥ v = (Γ : ℂ)} :=
+    (isClosed_eq (by fun_prop) continuous_const).measurableSet
+  rw [hyperboloidMeasure_def,
+    ae_map_iff (continuous_hyperboloidPoint ϱ k₀ Γ).measurable.aemeasurable hs,
+    ae_withDensity_iff (by fun_prop)]
+  exact Filter.Eventually.of_forall fun ⟨c, u⟩ hp ↦
+    star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint k₀
+      (le_of_lt ((hyperboloidDensity_ne_zero_iff κ Γ c).1 hp)) u
 
 /-- Iterated-integral formula for `hyperboloidMeasure`. -/
 theorem lintegral_hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ)]
