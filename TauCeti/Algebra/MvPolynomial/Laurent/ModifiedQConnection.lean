@@ -192,8 +192,8 @@ theorem unit_gamma (q : Bˣ) (i : K) (f : LaurentRing B K) : (unit K q).gamma i 
 /-- The modified derivatives of the unit are `∇'_i f = x_i⁻¹ (σ_i f - f)`. -/
 theorem unit_nabla (q : Bˣ) (i : K) (f : LaurentRing B K) :
     (unit K q).nabla i f =
-      (((unitX i)⁻¹ : (LaurentRing B K)ˣ) : LaurentRing B K) * (qShift q i f - f) :=
-  (rfl)
+      (((unitX i)⁻¹ : (LaurentRing B K)ˣ) : LaurentRing B K) * (qShift q i f - f) := by
+  rw [nabla_apply, unit_gamma, smul_eq_mul]
 
 /-- The modified derivatives of the unit on monomials:
 `∇'_i x^m = (q ^ m_i - 1) x^(m - e_i)`, for every integer exponent `m`. -/
@@ -231,7 +231,7 @@ def tensor (Γ : ModifiedQConnection K q M) (Γ' : ModifiedQConnection K q N) :
 @[simp]
 theorem tensor_gamma_tmul (Γ' : ModifiedQConnection K q N) (i : K) (m : M) (n : N) :
     (Γ.tensor Γ').gamma i (m ⊗ₜ n) = Γ.gamma i m ⊗ₜ Γ'.gamma i n :=
-  (rfl)
+  TensorProduct.congr_tmul _ _ m n
 
 /-- The inverse operators of a tensor product act factorwise:
 `Γ_i⁻¹ (m ⊗ n) = Γ_i⁻¹ m ⊗ Γ_i⁻¹ n`. -/
