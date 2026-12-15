@@ -23,6 +23,12 @@ permutation), `MulAction.mem_ker_toPermHom_iff` (the action kernel consists of t
 every point) and `FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a
 faithfully acting type that are compatible with the same injective map are equal.
 
+The faithful quotient acts freely exactly when every stabilizer is the action kernel
+(`TauCeti.isCancelSMul_quotientKerToPermHom_iff`), as happens when all points have the same
+stabilizer (`TauCeti.stabilizer_eq_ker_toPermHom_of_forall_stabilizer_eq`). Such actions, for
+instance that of the normalizer `N(K)` of a subgroup `K` on the points whose stabilizer is exactly
+`K`, have the orbits of a free action.
+
 ## References
 
 * A. Adem, J. Leida and Y. Ruan, *Orbifolds and Stringy Topology*, Chapter 1.
@@ -87,6 +93,35 @@ theorem orbitRel_quotientKerToPermHom_iff (x y : X) :
     orbitRel (G ⧸ (toPermHom G X).ker) X x y ↔ orbitRel G X x y := by
   simp only [orbitRel_apply, mem_orbit_iff, QuotientGroup.mk_surjective.exists,
     quotientKerToPermHom_mk_smul]
+
+variable {G X} in
+/-- Two points lie in the same `G`-orbit exactly when one is a translate of the other by an
+element of the faithful quotient `G ⧸ K`, for the action kernel `K`. -/
+theorem quotientMk_eq_quotientMk_iff_exists_quotientKerToPermHom_smul_eq {x y : X} :
+    Quotient.mk (orbitRel G X) x = Quotient.mk _ y ↔ ∃ q : G ⧸ (toPermHom G X).ker, q • x = y := by
+  rw [Quotient.eq, ← orbitRel_quotientKerToPermHom_iff, Setoid.comm', orbitRel_apply, mem_orbit_iff]
+
+variable {G X} in
+/-- If all points have the same stabilizer, then that stabilizer is the action kernel: the kernel
+is the intersection of the stabilizers. -/
+theorem stabilizer_eq_ker_toPermHom_of_forall_stabilizer_eq
+    (h : ∀ x y : X, stabilizer G x = stabilizer G y) (x : X) :
+    stabilizer G x = (toPermHom G X).ker := by
+  rw [ker_toPermHom_eq_iInf_stabilizer]
+  exact le_antisymm (le_iInf fun y ↦ (h x y).le) (iInf_le _ x)
+
+variable {G X} in
+/-- **The faithful quotient acts freely exactly when every stabilizer is the action kernel.** The
+stabilizer of `x` in `G ⧸ K`, for the kernel `K` of the action, is the image of the stabilizer of
+`x` in `G`, which always contains `K`. -/
+theorem isCancelSMul_quotientKerToPermHom_iff :
+    IsCancelSMul (G ⧸ (toPermHom G X).ker) X ↔ ∀ x : X, stabilizer G x = (toPermHom G X).ker := by
+  rw [isCancelSMul_iff_eq_one_of_smul_eq]
+  refine ⟨fun h x ↦ le_antisymm (fun g hg ↦ ?_) fun g hg ↦ ?_, fun h q x hq ↦ ?_⟩
+  · exact (QuotientGroup.eq_one_iff g).1 (h _ x (mem_stabilizer_iff.1 hg))
+  · exact mem_stabilizer_iff.2 (mem_ker_toPermHom_iff.1 hg x)
+  · induction q using QuotientGroup.induction_on with | H g =>
+    exact (QuotientGroup.eq_one_iff g).2 ((h x).le (mem_stabilizer_iff.2 hq))
 
 /-- The projection onto the faithful quotient restricts to a homomorphism of stabilizers. -/
 def effectiveStabilizerMap (x : X) :

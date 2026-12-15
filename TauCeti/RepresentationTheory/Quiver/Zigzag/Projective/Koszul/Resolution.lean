@@ -372,7 +372,7 @@ theorem exact_zigzagKoszulDifferential_zigzagKoszulAugmentation (v : V) :
         Submodule.coe_smul_of_tower, coe_zigzagProjectiveGenerator] at h3
     have he := zigzagVertexIdempotent_mem_zigzagIntegerGrade_zero k G v
     have h0 := decompose_eq_zero_of_mem_gradedPositiveMulIdeal
-      (fun p hp => zigzagIntegerGrade_eq_bot_of_neg k G hp) he hmem le_rfl
+      (fun p hp => zigzagIntegerGrade_eq_bot_of_neg k G hp) hmem le_rfl
     rw [DirectSum.decompose_of_mem_same _ (Submodule.smul_mem _ c he)] at h0
     have hc : c = 0 := (smul_eq_zero.1 h0).resolve_right (zigzagVertexIdempotent_ne_zero k G v)
     refine ⟨g, zigzagKoszulTerm_zero_ext k G ?_⟩
