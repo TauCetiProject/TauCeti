@@ -114,19 +114,24 @@ theorem oblateMap_neg (c : ℝ) (p : ℝ × ℝ × ℝ) : oblateMap (-c) p = -ob
 
 /-! ### Steps shared by the prolate and the oblate case -/
 
-/-- Let `c > 0`, `ξ, ξ' > 0`, `φ, φ' ∈ [0, 2π)`, `(ξ² + a)(1 - η²) > 0`,
-`(ξ'² + a)(1 - η'²) > 0` and `ξ'² + a η² ≠ 0`. If `c √((ξ² + a)(1 - η²)) (cos φ, sin φ)` and
+/-- Let `c > 0`, `ξ, ξ' > 0`, `φ, φ' ∈ [0, 2π)`, `(ξ'² + a)(1 - η'²) > 0` and
+`ξ'² + a η² ≠ 0`. If `c √((ξ² + a)(1 - η²)) (cos φ, sin φ)` and
 `c ξ η` agree with the same values at `(ξ', η', φ')`, then `(ξ, η, φ) = (ξ', η', φ')`. The
 prolate case is `a = -1` and the oblate case is `a = 1`. -/
 private theorem eq_of_mul_sqrt_mul_cos_eq {a c ξ η φ ξ' η' φ' : ℝ} (hc : 0 < c) (hξ : 0 < ξ)
     (hξ' : 0 < ξ') (hφ : φ ∈ Ico 0 (2 * π)) (hφ' : φ' ∈ Ico 0 (2 * π))
-    (hq₀ : 0 < (ξ ^ 2 + a) * (1 - η ^ 2)) (hq₀' : 0 < (ξ' ^ 2 + a) * (1 - η' ^ 2))
-    (hne : ξ' ^ 2 + a * η ^ 2 ≠ 0)
+    (hq₀' : 0 < (ξ' ^ 2 + a) * (1 - η' ^ 2)) (hne : ξ' ^ 2 + a * η ^ 2 ≠ 0)
     (h0 : c * √((ξ ^ 2 + a) * (1 - η ^ 2)) * cos φ =
       c * √((ξ' ^ 2 + a) * (1 - η' ^ 2)) * cos φ')
     (h1 : c * √((ξ ^ 2 + a) * (1 - η ^ 2)) * sin φ =
       c * √((ξ' ^ 2 + a) * (1 - η' ^ 2)) * sin φ')
     (h2 : c * ξ * η = c * ξ' * η') : (ξ, η, φ) = (ξ', η', φ') := by
+  have hq₀ : 0 < (ξ ^ 2 + a) * (1 - η ^ 2) := by
+    by_contra! hle
+    rw [Real.sqrt_eq_zero'.2 hle, mul_zero, zero_mul] at h0 h1
+    rcases Real.mul_cos_ne_zero_or_mul_sin_ne_zero
+      (mul_pos hc (Real.sqrt_pos.2 hq₀')).ne' φ' with h | h
+    exacts [h h0.symm, h h1.symm]
   obtain ⟨hrr, rfl⟩ := Prod.mk.inj (@Real.injOn_mul_cos_mul_sin 0 (2 * π) (by rw [sub_zero])
     (c * √((ξ ^ 2 + a) * (1 - η ^ 2)), φ) ⟨mul_pos hc (Real.sqrt_pos.2 hq₀), hφ⟩
     (c * √((ξ' ^ 2 + a) * (1 - η' ^ 2)), φ') ⟨mul_pos hc (Real.sqrt_pos.2 hq₀'), hφ'⟩
@@ -177,7 +182,7 @@ private theorem prolateMap_injOn {c : ℝ} (hc : 0 < c) :
   simp only [prolateMap_apply_zero, prolateMap_apply_one, prolateMap_apply_two,
     sub_eq_add_neg (_ ^ 2) (1 : ℝ)] at h0 h1 h2
   exact eq_of_mul_sqrt_mul_cos_eq hc (by linarith) (by linarith) hφ hφ'
-    (mul_pos (by nlinarith) (by nlinarith)) (mul_pos (by nlinarith) (by nlinarith))
+    (mul_pos (by nlinarith) (by nlinarith))
     (by nlinarith : 0 < ξ' ^ 2 + -1 * η ^ 2).ne' h0 h1 h2
 
 /-- The prolate coordinates map `(1, ∞) × (-1, 1) × [0, 2π)` onto space without the
@@ -277,7 +282,7 @@ private theorem oblateMap_injOn {c : ℝ} (hc : 0 < c) :
   have h2 := congrArg (· 2) h
   simp only [oblateMap_apply_zero, oblateMap_apply_one, oblateMap_apply_two] at h0 h1 h2
   exact eq_of_mul_sqrt_mul_cos_eq hc hξ hξ' hφ hφ' (mul_pos (by positivity) (by nlinarith))
-    (mul_pos (by positivity) (by nlinarith)) (by positivity) h0 h1 h2
+    (by positivity) h0 h1 h2
 
 /-- The oblate coordinates map `(0, ∞) × (-1, 1) × [0, 2π)` onto space without the `z`-axis
 and the focal disk `z = 0`, `x² + y² ≤ c²`. -/
