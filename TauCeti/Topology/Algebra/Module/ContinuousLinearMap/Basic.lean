@@ -52,6 +52,7 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   continuous linear endomorphisms is `A ∘ A = -id`.
 * `ContinuousLinearMap.involutive_of_mul_self_eq_one`: a continuous linear endomorphism `f` with
   `f * f = 1` is involutive.
+* `ContinuousLinearMap.mem_ker_one_sub_iff`: the kernel of `1 - T` consists of fixed points of `T`.
 * `ContinuousLinearMap.ker_equiv_comp_comp_symm`: the kernel of a conjugate `e ∘ T ∘ f⁻¹` by
   continuous linear equivalences is the image of the kernel of `T` under `f`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
@@ -148,6 +149,13 @@ theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [Topologic
 theorem involutive_of_mul_self_eq_one {f : M₁ →L[R₁] M₁} (h : f * f = 1) :
     Function.Involutive f :=
   fun x ↦ by rw [← mul_apply_eq_comp, h, one_apply_eq_self]
+
+/-- A vector lies in the nullspace of `1 - T` iff it is a fixed point of `T`. -/
+theorem mem_ker_one_sub_iff {R Z : Type*} [Ring R] [AddCommGroup Z] [Module R Z]
+    [TopologicalSpace Z] [IsTopologicalAddGroup Z] {T : Z →L[R] Z} {z : Z} :
+    z ∈ LinearMap.ker ((1 - T : Z →L[R] Z) : Z →ₗ[R] Z) ↔ T z = z := by
+  rw [LinearMap.mem_ker, coe_coe, sub_apply, one_apply_eq_self, sub_eq_zero,
+    eq_comm]
 
 /-- The kernel of a conjugate `e ∘ T ∘ f⁻¹` by continuous linear equivalences `e` and `f` is the
 image of the kernel of `T` under `f`. -/

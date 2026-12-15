@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.DualSystem
-import Mathlib.LinearAlgebra.Quotient.Bilinear
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
+import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The Fredholm alternative for a degenerate pairing
@@ -46,14 +47,9 @@ variable {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
 
 section Descend
 
-variable {N : Submodule 𝕜 X} {A : X →L[𝕜] X} {A' : X ⧸ N →L[𝕜] X ⧸ N}
+open ContinuousLinearMap (mem_ker_one_sub_iff)
 
-/-- A vector lies in the nullspace of `1 - T` iff it is a fixed point of `T`. -/
-private theorem mem_ker_one_sub_iff {R Z : Type*} [Ring R] [AddCommGroup Z] [Module R Z]
-    [TopologicalSpace Z] [IsTopologicalAddGroup Z] {T : Z →L[R] Z} {z : Z} :
-    z ∈ LinearMap.ker ((1 - T : Z →L[R] Z) : Z →ₗ[R] Z) ↔ T z = z := by
-  rw [mem_ker, ContinuousLinearMap.coe_coe, sub_apply, one_apply_eq_self, sub_eq_zero,
-    eq_comm]
+variable {N : Submodule 𝕜 X} {A : X →L[𝕜] X} {A' : X ⧸ N →L[𝕜] X ⧸ N}
 
 /-- If `A x - x ∈ N` and `A` vanishes on `N`, then `A x` is a fixed point of `A`. -/
 private theorem apply_apply_eq (hN : N ≤ LinearMap.ker (A : X →ₗ[𝕜] X)) {x : X}
@@ -82,7 +78,10 @@ private theorem finrank_ker_one_sub_eq_descend :
       (mk_mem_ker_one_sub_iff hA').2 (by
         rw [Submodule.subtype_apply, mem_ker_one_sub_iff.1 x.property, sub_self]
         exact N.zero_mem)
-  have hg : ∀ x, (g x : X ⧸ N) = Submodule.Quotient.mk (x : X) := fun _ => rfl
+  have hg : ∀ x, (g x : X ⧸ N) = Submodule.Quotient.mk (x : X) := by
+    intro x
+    unfold g
+    erw [codRestrict_apply, comp_apply, Submodule.mkQ_apply, Submodule.subtype_apply]
   refine LinearEquiv.finrank_eq (LinearEquiv.ofBijective g ⟨?_, ?_⟩)
   · refine (injective_iff_map_eq_zero g).2 fun x hx => Subtype.ext ?_
     have hxN : (x : X) ∈ N := by
@@ -150,25 +149,27 @@ theorem fredholm_alternative_of_ker_le_ker (P : X →ₗ[𝕜] Y →ₗ[𝕜] �
       finrank 𝕜 (LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) =
         finrank 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) ∧
       ∀ f : X, (∃ φ, φ - A φ = f) ↔ ∀ ψ, B ψ = ψ → P f ψ = 0 := by
-  set N := LinearMap.ker P
-  set M := LinearMap.ker P.flip
+  set N := TauCeti.leftRadical P
+  set M := TauCeti.rightRadical P
+  have hN : LinearMap.ker P = N := by
+    ext x; simp [N, TauCeti.mem_leftRadical_iff, LinearMap.ext_iff]
+  have hM : LinearMap.ker P.flip = M := by
+    ext y; simp [M, TauCeti.mem_rightRadical_iff, LinearMap.ext_iff]
+  rw [hN] at hX hAk
+  rw [hM] at hY hBk
   set A' := N.liftQL (N.mkQL ∘L A) fun x hx => by simp [show A x = 0 from hAk hx]
   set B' := M.liftQL (M.mkQL ∘L B) fun y hy => by simp [show B y = 0 from hBk hy]
-  have hA' : ∀ x, A' (Submodule.Quotient.mk x) = Submodule.Quotient.mk (A x) := fun _ => rfl
-  have hB' : ∀ y, B' (Submodule.Quotient.mk y) = Submodule.Quotient.mk (B y) := fun _ => rfl
+  have hA' : ∀ x, A' (Submodule.Quotient.mk x) = Submodule.Quotient.mk (A x) := by
+    intro x; erw [Submodule.liftQL_apply, Submodule.liftQ_apply]; simp
+  have hB' : ∀ y, B' (Submodule.Quotient.mk y) = Submodule.Quotient.mk (B y) := by
+    intro y; erw [Submodule.liftQL_apply, Submodule.liftQ_apply]; simp
   have hA'c : IsCompactOperator A' := (hA.clm_comp N.mkQL).liftQL _
   have hB'c : IsCompactOperator B' := (hB.clm_comp M.mkQL).liftQL _
-  set P' := P.liftQ₂ N M le_rfl le_rfl
+  set P' := TauCeti.numericalPairing P
   have hP'mk : ∀ x y, P' (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) = P x y :=
-    fun _ _ => rfl
-  have hP' : P'.Nondegenerate := by
-    refine ⟨fun x' hx' => ?_, fun y' hy' => ?_⟩
-    · obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective N x'
-      refine (Submodule.Quotient.mk_eq_zero N).2 (LinearMap.ext fun y => ?_)
-      simpa [hP'mk] using hx' (Submodule.Quotient.mk y)
-    · obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective M y'
-      refine (Submodule.Quotient.mk_eq_zero M).2 (LinearMap.ext fun x => ?_)
-      simpa [hP'mk] using hy' (Submodule.Quotient.mk x)
+    by simpa only [TauCeti.leftNumericalQuotientMk_apply, TauCeti.rightNumericalQuotientMk_apply]
+      using TauCeti.numericalPairing_mk P
+  have hP' : P'.Nondegenerate := TauCeti.numericalPairing_nondegenerate P
   have hAB' : ∀ x' y', P' (A' x') y' = P' x' (B' y') := by
     intro x' y'
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective N x'
@@ -188,12 +189,9 @@ theorem fredholm_alternative_of_ker_le_ker (P : X →ₗ[𝕜] Y →ₗ[𝕜] �
     · simpa [hP'mk] using h (Submodule.Quotient.mk ψ) (by rw [hB', hψ])
     · obtain ⟨ψ, rfl⟩ := Submodule.Quotient.mk_surjective M ψ'
       rw [hB', Submodule.Quotient.eq] at hψ'
-      have hψ : B ψ - ψ ∈ M := hψ'
-      have h0 : P f (B ψ - ψ) = 0 := by
-        simpa using LinearMap.congr_fun (LinearMap.mem_ker.1 hψ) f
-      have h1 : P f ψ = P f (B ψ) - P f (B ψ - ψ) := by
-        rw [map_sub]
-        abel
-      rw [hP'mk, h1, h0, h (B ψ) (apply_apply_eq hBk hψ), sub_zero]
+      have h0 : P f (B ψ - ψ) = 0 :=
+        (TauCeti.mem_rightRadical_iff P _).1 hψ' f
+      rw [map_sub, sub_eq_zero] at h0
+      rw [hP'mk, ← h0, h (B ψ) (apply_apply_eq hBk hψ')]
 
 end LinearMap
