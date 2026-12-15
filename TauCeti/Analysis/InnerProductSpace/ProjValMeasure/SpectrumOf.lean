@@ -29,6 +29,9 @@ continuous and pure point spectra `TauCeti.ProjValMeasure.acSpectrum`,
 * `Filter.HasBasis.mem_spectrumOf_iff` and `TauCeti.ProjValMeasure.mem_spectrumOf_iff_forall_Ioo`:
   membership can be tested on a basis of neighbourhoods, for instance on the intervals
   `(t - ε, t + ε)` on the real line.
+* `TauCeti.ProjValMeasure.mem_spectrumOf_mem_iff_forall_Ioo`: on the real line, `t` lies in the
+  spectrum of `P` on a subspace `U` exactly when `P((t - ε, t + ε))` does not vanish on `U` for
+  every `ε > 0`.
 * `TauCeti.ProjValMeasure.perfect_spectrumOf`: on a hereditarily Lindelöf space, if no diagonal
   measure of a vector satisfying `p` charges a singleton, the spectrum is a perfect set.
 * `TauCeti.ProjValMeasure.mem_spectrumOf_iff_exists_mem_support`: on a first countable `T₁`
@@ -199,6 +202,24 @@ end SingleVector
 theorem mem_spectrumOf_iff_forall_Ioo {P : ProjValMeasure ℝ H} {t : ℝ} :
     t ∈ P.spectrumOf p ↔ ∀ ε > 0, ∃ f : H, p f ∧ 0 < P.diag f (Ioo (t - ε) (t + ε)) := by
   simpa [Real.ball_eq_Ioo] using Metric.nhds_basis_ball.mem_spectrumOf_iff (P := P) (p := p)
+
+/-- On the real line, `t` lies in the spectrum of `P` on a subspace `U` exactly when for every
+`ε > 0` the projection of `(t - ε, t + ε)` does not vanish on `U`, that is, `P((t - ε, t + ε)) Q`
+is nonzero for the orthogonal projection `Q` onto `U`. -/
+theorem mem_spectrumOf_mem_iff_forall_Ioo {P : ProjValMeasure ℝ H} {U : Submodule ℂ H}
+    [U.HasOrthogonalProjection] {t : ℝ} :
+    t ∈ P.spectrumOf (· ∈ U) ↔
+      ∀ ε > 0, P.proj (Ioo (t - ε) (t + ε)) measurableSet_Ioo * U.starProjection ≠ 0 := by
+  refine mem_spectrumOf_iff_forall_Ioo.trans (forall₂_congr fun ε _ ↦ ⟨?_, fun h ↦ ?_⟩)
+  · rintro ⟨f, hf, hpos⟩ h
+    have hPf := ContinuousLinearMap.ext_iff.1 h f
+    rw [mul_apply_eq_comp, Submodule.starProjection_eq_self_iff.2 hf,
+      zero_apply, ← P.diag_apply_eq_zero_iff] at hPf
+    exact hpos.ne' hPf
+  · by_contra! hall
+    refine h (ContinuousLinearMap.ext fun x ↦ ?_)
+    rw [mul_apply_eq_comp, zero_apply, ← P.diag_apply_eq_zero_iff]
+    exact nonpos_iff_eq_zero.1 (hall _ (U.starProjection_apply_mem x))
 
 end ProjValMeasure
 end TauCeti
