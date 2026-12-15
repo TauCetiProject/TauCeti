@@ -77,8 +77,7 @@ diagonal block of `x` is the Gauss sum, by `AddChar.IsPrimitive.exists_traceFour
   `src/New/Determinant/Chain/SquareLaw.lean` (declarations `New.Exchange.SquareLaw`,
   `New.Exchange.SquareLaw.sum_eq_nextDatum`,
   `New.Exchange.SquareLaw.exists_sum_matrixFourier_eq_sum_nextDatum`); Apache 2.0, Copyright 2026
-  Anthropic, PBC. The statements follow this declaration as named by the roadmap; the proofs here
-  were written from the roadmap's method, without reading the grh-lean code.
+  Anthropic, PBC. The statements follow these declarations.
 -/
 
 public section

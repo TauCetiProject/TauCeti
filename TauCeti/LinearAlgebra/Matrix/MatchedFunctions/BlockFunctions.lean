@@ -48,9 +48,7 @@ and the block `-z` on the rows `a`.
 
 * `grh-lean`, https://github.com/lsernau/grh-lean, file
   `src/New/Determinant/Exchange/MatchingPartners.lean` (declaration `New.Rows.areMatched_block`);
-  Apache 2.0, Copyright 2026 Anthropic, PBC. The statements follow this declaration as named by
-  the roadmap; the proofs here were written from the roadmap's method, without reading the
-  grh-lean code.
+  Apache 2.0, Copyright 2026 Anthropic, PBC. The statements follow this declaration.
 -/
 
 public section
@@ -137,12 +135,17 @@ theorem areMatrixPartners_rowBlockFun_colBlockFun [Fintype a] [Fintype b] [Decid
   set y := (k : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁
   have hk : IsUnit (k : Matrix (b ⊕ a) (b ⊕ a) R).det := isUnits_det_units k
   have hjac : y.toRows₁.det = (k : Matrix (b ⊕ a) (b ⊕ a) R).det * x.toCols₂.det := by
-    have h := det_submatrix_comp_inl_eq_det_mul_det_submatrix_comp_inr_nonsing_inv _ hk
-      (Equiv.refl (b ⊕ a))
-    simp only [Equiv.coe_refl, Function.id_comp] at h
-    simp only [x, y, coe_units_inv]
     -- The blocks of the first columns and of the last rows are the principal submatrices.
-    exact h
+    have hys : y.toRows₁ = (k : Matrix (b ⊕ a) (b ⊕ a) R).submatrix Sum.inl Sum.inl := by
+      ext i j
+      simp only [y, toRows₁_apply, toCols₁_apply, submatrix_apply]
+    have hxs : x.toCols₂ = (k : Matrix (b ⊕ a) (b ⊕ a) R)⁻¹.submatrix Sum.inr Sum.inr := by
+      ext i j
+      simp only [x, toCols₂_apply, toRows₂_apply, submatrix_apply, coe_units_inv]
+    rw [hys, hxs]
+    simpa only [Equiv.coe_refl, Function.id_comp] using
+      det_submatrix_comp_inl_eq_det_mul_det_submatrix_comp_inr_nonsing_inv _ hk
+        (Equiv.refl (b ⊕ a))
   have hxy : x.toCols₁ * y.toRows₁ = -(x.toCols₂ * y.toRows₂) := by
     have h : x * y = 0 := k.toRows₂_inv_mul_toCols₁
     rw [← fromCols_toCols x, ← fromRows_toRows y, fromCols_mul_fromRows] at h

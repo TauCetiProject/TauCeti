@@ -78,8 +78,8 @@ theorem areMatrixPartners_top_iff (χ : MulChar A C) (Φ : Matrix a (b ⊕ a) A 
       ∀ k : GL (b ⊕ a) A, Φ k⁻¹.val.toRows₂ = χ k.val.det * Ψ k.val.toCols₁ := by
   -- Every invertible matrix over `A` comes from `⊤`; transport frames and determinants along it.
   let e := GeneralLinearGroup.map (n := b ⊕ a) (⊤ : Subring A).subtype
-  have he : Function.Surjective e := fun g ↦
-    (GeneralLinearGroup.mem_range_map_subtype_iff ⊤).mpr ⟨fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩
+  have he : Function.Surjective e := fun g ↦ MonoidHom.mem_range.mp
+    ((GeneralLinearGroup.mem_range_map_subtype_iff ⊤).mpr ⟨fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩)
   have hrow (k : GL (b ⊕ a) (⊤ : Subring A)) :
       k⁻¹.val.toRows₂.map Subtype.val = (e k)⁻¹.val.toRows₂ := by
     ext i j
