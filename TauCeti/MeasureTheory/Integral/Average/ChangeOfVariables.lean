@@ -24,8 +24,10 @@ is the average of `g ∘ f` over `f ⁻¹' s` with respect to `μ`.
   `TauCeti.setIntegral_comp_preimage_of_map_eq_smul`,
   `TauCeti.setLAverage_comp_preimage_of_map_eq_smul`,
   `TauCeti.setAverage_comp_preimage_of_map_eq_smul`,
+  `TauCeti.setLAverage_enorm_sub_setAverage_rpow_comp_preimage_of_map_eq_smul`,
   `TauCeti.setLAverage_enorm_sub_setAverage_comp_preimage_of_map_eq_smul`: integrals, averages
-  and mean oscillations under a measurable equivalence that rescales the measure by a constant.
+  and mean oscillations (of order `p` and of order one) under a measurable equivalence that
+  rescales the measure by a constant.
 * `TauCeti.setAverage_map`: averages with respect to a push-forward measure.
 * `TauCeti.laverage_smul_measure`, `TauCeti.average_smul_measure`,
   `TauCeti.setLAverage_smul_measure`, `TauCeti.setAverage_smul_measure`: averages are unchanged
@@ -78,6 +80,17 @@ theorem setAverage_comp_preimage_of_map_eq_smul (he : μ.map e = a • ν) (ha :
   rw [setAverage_eq, setAverage_eq, setIntegral_comp_preimage_of_map_eq_smul he, hmeas,
     smul_smul, mul_inv_rev, inv_mul_cancel_right₀ (ENNReal.toReal_ne_zero.2 ⟨ha, ha'⟩)]
 
+/-- Mean oscillations of order `p` are invariant under a measurable equivalence `e` that pushes `μ`
+forward to a positive finite multiple of `ν`: the average of `‖f ∘ e - (f ∘ e)_{e ⁻¹' s}‖ₑ ^ p`
+over `e ⁻¹' s` is the average of `‖f - f_s‖ₑ ^ p` over `s`. -/
+theorem setLAverage_enorm_sub_setAverage_rpow_comp_preimage_of_map_eq_smul
+    (he : μ.map e = a • ν) (ha : a ≠ 0) (ha' : a ≠ ∞) (f : Y → F) (s : Set Y) (p : ℝ) :
+    ⨍⁻ x in e ⁻¹' s, ‖f (e x) - ⨍ z in e ⁻¹' s, f (e z) ∂μ‖ₑ ^ p ∂μ =
+      ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂ν‖ₑ ^ p ∂ν := by
+  rw [setAverage_comp_preimage_of_map_eq_smul he ha ha' f s]
+  exact setLAverage_comp_preimage_of_map_eq_smul he ha ha'
+    (fun y => ‖f y - ⨍ z in s, f z ∂ν‖ₑ ^ p) s
+
 /-- Mean oscillations are invariant under a measurable equivalence `e` that pushes `μ` forward to
 a positive finite multiple of `ν`: the mean oscillation of `f ∘ e` on `e ⁻¹' s` is that of `f`
 on `s`. -/
@@ -85,8 +98,7 @@ theorem setLAverage_enorm_sub_setAverage_comp_preimage_of_map_eq_smul (he : μ.m
     (ha : a ≠ 0) (ha' : a ≠ ∞) (f : Y → F) (s : Set Y) :
     ⨍⁻ x in e ⁻¹' s, ‖f (e x) - ⨍ z in e ⁻¹' s, f (e z) ∂μ‖ₑ ∂μ =
       ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂ν‖ₑ ∂ν := by
-  rw [setAverage_comp_preimage_of_map_eq_smul he ha ha' f s]
-  exact setLAverage_comp_preimage_of_map_eq_smul he ha ha' (fun y => ‖f y - ⨍ z in s, f z ∂ν‖ₑ) s
+  simpa using setLAverage_enorm_sub_setAverage_rpow_comp_preimage_of_map_eq_smul he ha ha' f s 1
 
 end ChangeOfVariables
 

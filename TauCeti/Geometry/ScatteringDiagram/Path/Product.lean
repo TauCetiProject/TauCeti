@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Events
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
+public import TauCeti.Geometry.ScatteringDiagram.Path.Subdivision
 public import TauCeti.Data.Finset.NoncommProd
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Combinatorics.Network.Walk
 import TauCeti.Data.Finset.Sort
 
 /-!
@@ -22,7 +24,9 @@ all coincident indexed walls. Multiplying these event products in reverse time
 order gives the segment transport; concatenating segments gives polygonal
 transport. The first crossing is rightmost and a positive normal velocity gives
 the inverse label. Reversal inverts transport, group homomorphisms preserve it, and it lies
-in every subgroup containing the labels.
+in every subgroup containing the labels. Polygonal transport is unchanged by subdivision and
+depends only on the vertices in the ambient space
+(`Quiver.Path.wallPathProduct_eq_of_map_vertices_eq`).
 
 This evaluates `WallComplement.signedCrossingEvent` using Mathlib's
 `Finset.noncommProd`, rather than choosing an enumeration of simultaneous walls.
@@ -45,6 +49,11 @@ The identity-transport lemmas support the wall-escape argument from
 `Mei/Geometry/Convex/Polyhedron/Path/Escape.lean` in the same repository at
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache-2.0).
 Original copyright (c) 2026 Mei contributors.
+
+The subdivision results (`WallComplement.segmentPathProduct_subdivide` and
+`Quiver.Path.IsSubdivision.wallPathProduct_eq`), including the ordered-crossing-time argument,
+follow `Mei/Geometry/Convex/Polyhedron/Path/Subdivision.lean` in the same repository at
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache-2.0).
 -/
 
 public section
@@ -535,6 +544,98 @@ theorem segmentPathProduct_eq_prod (e : x ⟶ y) :
 
 end TauCeti.WallComplement
 
+namespace TauCeti.WallComplement
+
+variable {V ι G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite ι] [Group G]
+  {W : ι → Set V} (ν : ι → V →ₗ[ℝ] ℝ) (label : ι → G)
+  (hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (label i) (label j))
+  {x y z : WallComplement W}
+
+private theorem orderedCrossingTimes_subdivide (e : x ⟶ y) (e₁ : x ⟶ z) (e₂ : z ⟶ y)
+    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) (hz : z.val = AffineMap.lineMap x.val y.val t) :
+    orderedCrossingTimes e =
+      (orderedCrossingTimes e₁).map (· * t) ++
+        (orderedCrossingTimes e₂).map (fun s => 1 - (1 - s) * (1 - t)) := by
+  have ht0 : 0 < t := ht.1
+  have ht1 : 0 < 1 - t := sub_pos.mpr ht.2
+  have hp : ((orderedCrossingTimes e₁).map (· * t) ++
+      (orderedCrossingTimes e₂).map (fun s => 1 - (1 - s) * (1 - t))).Pairwise (· < ·) := by
+    rw [List.pairwise_append]
+    refine ⟨(pairwise_orderedCrossingTimes e₁).map _ (fun _ _ h => mul_lt_mul_of_pos_right h ht0),
+      (pairwise_orderedCrossingTimes e₂).map _ (fun a b hab => by nlinarith), ?_⟩
+    rintro a ha b hb
+    obtain ⟨s₁, hs₁, rfl⟩ := List.mem_map.mp ha
+    obtain ⟨s₂, hs₂, rfl⟩ := List.mem_map.mp hb
+    have hs₁I := mem_Ioo_of_mem_orderedCrossingTimes e₁ hs₁
+    have hs₂I := mem_Ioo_of_mem_orderedCrossingTimes e₂ hs₂
+    nlinarith [mul_lt_mul_of_pos_right hs₁I.2 ht0, mul_pos (sub_pos.mpr hs₂I.1) ht1]
+  apply (pairwise_orderedCrossingTimes e).eq_of_mem_iff hp
+  intro r
+  rw [mem_orderedCrossingTimes, List.mem_append, List.mem_map, List.mem_map]
+  simp_rw [mem_orderedCrossingTimes]
+  constructor
+  · rintro ⟨j, hj⟩
+    rw [crossings_subdivide hz ht] at hj
+    rcases hj with ⟨⟨j', s⟩, hs, he⟩ | ⟨⟨j', s⟩, hs, he⟩
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+      exact Or.inl ⟨s, ⟨j', hs⟩, rfl⟩
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+      exact Or.inr ⟨s, ⟨j', hs⟩, rfl⟩
+  · rintro (⟨s, ⟨j, hj⟩, rfl⟩ | ⟨s, ⟨j, hj⟩, rfl⟩) <;> refine ⟨j, ?_⟩
+    · rw [crossings_subdivide hz ht]
+      exact Or.inl ⟨(j, s), hj, rfl⟩
+    · rw [crossings_subdivide hz ht]
+      exact Or.inr ⟨(j, s), hj, rfl⟩
+
+/-- Splitting an admissible segment at an allowed interior vertex factors its segment transport,
+with the second subsegment acting on the left. -/
+theorem segmentPathProduct_subdivide (e : x ⟶ y) (e₁ : x ⟶ z) (e₂ : z ⟶ y)
+    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) (hz : z.val = AffineMap.lineMap x.val y.val t) :
+    segmentPathProduct ν label hcomm e =
+      segmentPathProduct ν label hcomm e₂ * segmentPathProduct ν label hcomm e₁ := by
+  have ht0 : 0 < t := ht.1
+  have ht1 : 0 < 1 - t := sub_pos.mpr ht.2
+  have hL1 (s : ℝ) (hs : s ∈ orderedCrossingTimes e₁) :
+      crossingEventProduct ν label hcomm e (s * t) =
+        crossingEventProduct ν label hcomm e₁ s := by
+    have hsI := Ioo_subset_Icc_self (mem_Ioo_of_mem_orderedCrossingTimes e₁ hs)
+    have hstI : s * t ∈ Icc (0 : ℝ) 1 :=
+      ⟨mul_nonneg hsI.1 ht0.le, (mul_le_of_le_one_left ht0.le hsI.2).trans ht.2.le⟩
+    have hp : AffineMap.lineMap x.val y.val (s * t) = AffineMap.lineMap x.val z.val s := by
+      rw [hz, AffineMap.lineMap_lineMap_right]
+    have hdir : z.val - x.val = t • (y.val - x.val) := by
+      rw [hz]
+      simpa only [vsub_eq_sub] using AffineMap.lineMap_vsub_left x.val y.val t
+    rw [crossingEventProduct_eq_germCrossingProduct ν label hcomm e hstI,
+      crossingEventProduct_eq_germCrossingProduct ν label hcomm e₁ hsI]
+    simp_rw [hp]
+    rw [hdir, germCrossingProduct_smul_direction _ _ _ _ ht0]
+  have hL2 (s : ℝ) (hs : s ∈ orderedCrossingTimes e₂) :
+      crossingEventProduct ν label hcomm e (1 - (1 - s) * (1 - t)) =
+        crossingEventProduct ν label hcomm e₂ s := by
+    have hsI := Ioo_subset_Icc_self (mem_Ioo_of_mem_orderedCrossingTimes e₂ hs)
+    have hstI : 1 - (1 - s) * (1 - t) ∈ Icc (0 : ℝ) 1 := by
+      constructor <;> nlinarith [hsI.1, hsI.2, ht0, ht1]
+    have hp : AffineMap.lineMap x.val y.val (1 - (1 - s) * (1 - t)) =
+        AffineMap.lineMap z.val y.val s := by
+      rw [hz, AffineMap.lineMap_lineMap_left]
+    have hdir : y.val - z.val = (1 - t) • (y.val - x.val) := by
+      rw [hz]
+      simpa only [vsub_eq_sub] using AffineMap.right_vsub_lineMap x.val y.val t
+    rw [crossingEventProduct_eq_germCrossingProduct ν label hcomm e hstI,
+      crossingEventProduct_eq_germCrossingProduct ν label hcomm e₂ hsI]
+    simp_rw [hp]
+    rw [hdir, germCrossingProduct_smul_direction _ _ _ _ ht1]
+  rw [segmentPathProduct_def, orderedCrossingTimes_subdivide e e₁ e₂ ht hz, List.reverse_append,
+    List.map_append, List.prod_append, segmentPathProduct_def, segmentPathProduct_def]
+  congr 1 <;> simp only [List.map_reverse, List.map_map, Function.comp_def]
+  · congr 2
+    exact List.map_congr_left hL2
+  · congr 2
+    exact List.map_congr_left hL1
+
+end TauCeti.WallComplement
+
 namespace Quiver.Path
 
 open TauCeti WallComplement
@@ -701,6 +802,46 @@ theorem wallPathProduct_mem {S : Subgroup G} (hS : ∀ i, label i ∈ S) (p : Ad
   refine S.list_prod_mem fun g hg => ?_
   obtain ⟨a, -, rfl⟩ := List.mem_map.mp hg
   exact zpow_mem (hS a.1) _
+
+/-- Subdividing an admissible polygonal path preserves its wall path product. -/
+theorem IsSubdivision.wallPathProduct_eq {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
+    q.wallPathProduct ν label hcomm = p.wallPathProduct ν label hcomm := by
+  induction hpq with
+  | refl => rfl
+  | split e e₁ e₂ ht hz =>
+    simp only [wallPathProduct_comp, wallPathProduct_toPath,
+      ← segmentPathProduct_subdivide ν label hcomm e e₁ e₂ ht hz]
+  | comp _ _ ihp ihq => simp only [wallPathProduct_comp, ihp, ihq]
+  | trans _ _ ihpq ihqr => exact ihqr.trans ihpq
+
+/-- Two admissible polygonal paths with the same ambient vertex list have the same wall path
+product, since an admissible segment is determined by its endpoints. -/
+theorem wallPathProduct_eq_of_map_vertices_eq {x₁ y₁ x₂ y₂ : WallComplement W}
+    (p : AdmissiblePLPath x₁ y₁) (q : AdmissiblePLPath x₂ y₂)
+    (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
+    p.wallPathProduct ν label hcomm = q.wallPathProduct ν label hcomm := by
+  have hv : p.vertices = q.vertices :=
+    (List.map_injective_iff.mpr fun _ _ => WallComplement.ext) hpq
+  obtain rfl : x₁ = x₂ := Option.some_injective _ <| by
+    rw [← p.vertices_head?, ← q.vertices_head?, hv]
+  obtain rfl : y₁ = y₂ := Option.some_injective _ <| by
+    rw [← ArrowWalk.vertices_getLast? (Q := fun a b : WallComplement W => a ⟶ b) p,
+      ← ArrowWalk.vertices_getLast? (Q := fun a b : WallComplement W => a ⟶ b) q]
+    exact congrArg List.getLast? hv
+  rw [ArrowWalk.vertices_injective (Q := fun a b : WallComplement W => a ⟶ b) hv]
+
+/-- Along an equality of wall families, an admissible polygonal path transports to one with the
+same endpoints and vertices in the ambient space and the same wall path product. -/
+theorem exists_wallPathProduct_eq_of_walls_eq {W₁ W₂ : ι → Set V} (hW : W₁ = W₂)
+    (hcomm₁ : ∀ i j, affineSpan ℝ (W₁ i) = affineSpan ℝ (W₁ j) → Commute (label i) (label j))
+    {x y : WallComplement W₁} (p : AdmissiblePLPath x y) :
+    ∃ (x' y' : WallComplement W₂) (p' : AdmissiblePLPath x' y')
+      (hcomm₂ : ∀ i j, affineSpan ℝ (W₂ i) = affineSpan ℝ (W₂ j) → Commute (label i) (label j)),
+      x'.val = x.val ∧ y'.val = y.val ∧
+      p'.vertices.map WallComplement.val = p.vertices.map WallComplement.val ∧
+      p'.wallPathProduct ν label hcomm₂ = p.wallPathProduct ν label hcomm₁ := by
+  subst hW
+  exact ⟨x, y, p, hcomm₁, rfl, rfl, rfl, rfl⟩
 
 end Quiver.Path
 

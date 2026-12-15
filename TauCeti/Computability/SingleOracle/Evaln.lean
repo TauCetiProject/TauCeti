@@ -64,6 +64,8 @@ the program relative to every oracle extending those answers.
 
 * R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, Chapter III.1, in
   particular the use principle III.1.9.
+* [PR #44791](https://github.com/TauCetiProject/TauCeti/pull/44791) introduced the finite-family
+  raw-run preservation argument using the largest recorded use.
 * The definition and the proofs of persistence, soundness and completeness follow Mathlib's
   `Nat.Partrec.Code.evaln`, `Nat.Partrec.Code.evaln_mono`, `Nat.Partrec.Code.evaln_sound` and
   `Nat.Partrec.Code.evaln_complete`, extended by the oracle instruction and the use.
@@ -480,6 +482,16 @@ theorem evaln_eq_some_of_eqOn {τ : ℕ → Option ℕ} : ∀ {k c n d}, evaln �
       · exact evaln_succ_rfind'_eq_some.2 ⟨hn, dx,
           hf _ _ hdx (hστ.mono (Set.Iio_subset_Iio (le_max_left _ _))), Or.inr ⟨hx0, d',
             evaln_eq_some_of_eqOn hd' (hστ.mono (Set.Iio_subset_Iio (le_max_right _ _))), rfl⟩⟩
+
+/-- A finite family of raw runs persists at the original or any larger fuels when the
+answers agree below the largest recorded use. -/
+theorem forall_evaln_eq_some_of_eqOn_sup_use {ι : Type*} {I : Finset ι} {τ : ℕ → Option ℕ}
+    {c : ι → Code} {x k : ι → ℕ} {d : ι → Halt}
+    (hrun : ∀ i ∈ I, evaln σ (k i) (c i) (x i) = some (d i))
+    (hστ : Set.EqOn σ τ (Set.Iio (I.sup fun i => (d i).use))) :
+    ∀ i ∈ I, ∀ t ≥ k i, evaln τ t (c i) (x i) = some (d i) :=
+  fun i hi _ ht => evaln_mono ht <| evaln_eq_some_of_eqOn (hrun i hi)
+    (hστ.mono (Set.Iio_subset_Iio (Finset.le_sup (f := fun j => (d j).use) hi)))
 
 /-- **The zero-query case.** A successful run with use `0` succeeds with the same output against
 every oracle answers. -/

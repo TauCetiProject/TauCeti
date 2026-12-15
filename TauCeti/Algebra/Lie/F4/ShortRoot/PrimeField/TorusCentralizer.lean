@@ -72,7 +72,8 @@ theorem mem_centralizer_range_weightTorusPoints_iff_apply_eq_zero_of_weightChar_
       ((x : GL (Fin 26) A) : Matrix (Fin 26) (Fin 26) A)) hcomm
     simp only [Subgroup.coe_mul, Units.val_mul, coe_weightTorusPoints,
       F4ShortRoot.coe_weightTorusPoints,
-      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe] at hmatrix
+      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+          GeneralLinearGroup.coe_diagonal_apply] at hmatrix
     exact apply_eq_zero_of_commute_diagonal hmatrix (fun h ↦ hs (Units.ext h))
   · intro hblock
     rw [Subgroup.mem_centralizer_iff]
@@ -91,7 +92,7 @@ theorem mem_centralizer_range_weightTorusPoints_iff_apply_eq_zero_of_weightChar_
         (weightTorusPoints A s : GL (Fin 26) A) (g : GL (Fin 26) A) := by
       apply Units.ext
       rw [Units.val_mul, Units.val_mul, coe_weightTorusPoints, F4ShortRoot.coe_weightTorusPoints,
-        UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+        UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, GeneralLinearGroup.coe_diagonal_apply]
       exact hmatrix.eq
     exact (Commute.of_map (points A).subtype_injective hgeneralLinear).eq
 

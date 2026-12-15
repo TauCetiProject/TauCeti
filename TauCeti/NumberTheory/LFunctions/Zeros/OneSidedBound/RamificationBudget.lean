@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.ModularForms.ThetaLift.RamifiedCodimension
@@ -27,7 +27,7 @@ The estimates follow `New.Data.log_N_mem_Icc` and `New.Data.f_div_N_sub_one_le` 
 
 public section
 
-open NumberField NumberField.IsCMField Real Set
+open IsDedekindDomain NumberField NumberField.IsCMField Real Set
 open scoped BigOperators NNReal NumberField
 
 namespace TauCeti.OneSidedBound.AdmissibleData
@@ -106,6 +106,13 @@ theorem isCoprime_levelPrime_auxiliaryLevelFactor :
     RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] using
     D.isCoprime_levelPrime_πM.map ((algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e)))).comp
       (ringOfIntegersComplexConj P.baseField).toRingHom)
+
+/-- A place above the rational level prime `N` is not a chosen auxiliary place. -/
+theorem notMem_auxiliaryPrimePlaces_of_levelPrime_mem
+    {w : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))}
+    (hw : (D.N : 𝓞 (P.hostField (22 * D.e))) ∈ w.asIdeal) : w ∉ D.auxiliaryPrimePlaces := by
+  rw [D.mem_auxiliaryPrimePlaces_iff]
+  exact w.isPrime.notMem_of_isCoprime_of_mem D.isCoprime_levelPrime_auxiliaryLevelFactor hw
 
 /-- The selected level prime is strictly beyond the second prime-sum cutoff. -/
 theorem x₁_lt_levelPrime : D.x₁ < D.N := by

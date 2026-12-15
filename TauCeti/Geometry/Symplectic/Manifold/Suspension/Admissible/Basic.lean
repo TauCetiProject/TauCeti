@@ -104,9 +104,11 @@ The same holds in every finite order. For a `C^n` section `S` of the endomorphis
 `v + a ∂_s + b T ↦ S v - b ∂_s + a T` of the tangent endomorphism bundle of `X_φ`. It is
 characterized by acting as `S` on `V`, sending `∂_s` to `T` and `T` to `-∂_s`
 (`TauCeti.SmoothMappingTorus.eq_blockSection_iff`), and it squares to `-1` when `S` does
-(`TauCeti.SmoothMappingTorus.blockSection_comp_self`). So a complex structure `J` on `V` given by
-a `C^n` section `S` has a block `C^n` almost complex structure on `X_φ`
-(`TauCeti.SmoothMappingTorus.blockContMDiffAlmostComplexStructure`) with endomorphism section
+(`TauCeti.SmoothMappingTorus.blockSection_comp_self`). Conversely, every `C^n` section `B` sending
+`∂_s` to `T` and `T` to `-∂_s` and preserving `V` is a block section, that of its vertical part
+`π_V ∘ B ∘ ι_V` (`TauCeti.SmoothMappingTorus.exists_eq_blockSection_iff`). So a complex
+structure `J` on `V` given by a `C^n` section `S` has a block `C^n` almost complex structure on
+`X_φ` (`TauCeti.SmoothMappingTorus.blockContMDiffAlmostComplexStructure`) with endomorphism section
 `S_X`; for `n = ∞` this is the block structure above. For covering frame systems, `S ↦ S_X` is a
 closed embedding for the compact derivative topologies of `C^n` sections
 (`TauCeti.SmoothMappingTorus.isClosedEmbedding_blockSection_frameTopology`): block sections
@@ -162,6 +164,10 @@ topology
 * `TauCeti.SmoothMappingTorus.eq_blockSection_iff`,
   `TauCeti.SmoothMappingTorus.blockSection_comp_self`: the characterization of the block section,
   and `S_X² = -1` when `S² = -1`.
+* `TauCeti.SmoothMappingTorus.exists_eq_blockSection_iff`: the block sections are exactly the
+  sections sending `∂_s` to `T` and `T` to `-∂_s` and preserving `V`.
+* `TauCeti.SmoothMappingTorus.blockSection_apply_inj`: two block sections agree at a point exactly
+  when their vertical parts do.
 * `TauCeti.SmoothMappingTorus.isClosedEmbedding_blockSection_frameTopology`: for every `n ≤ ∞`,
   `S ↦ S_X` is a closed embedding for the compact derivative topologies of `C^n` sections.
 * `TauCeti.SmoothMappingTorus.continuous_blockContMDiffAlmostComplexStructure_frameTopology_iff`:
@@ -1055,6 +1061,18 @@ private def verticalBlockSection
       (suspensionVerticalSubspace φ q).subtypeL)
     (contMDiff_totalSpace_verticalBlock.of_le (WithTop.coe_le_coe.2 le_top)) B
 
+/-- The vertical block of `B` at a vertical vector is the vertical projection of its image. -/
+private theorem verticalBlockSection_apply_coe
+    (B : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q⟯)
+    (q : UnitAddCircle × SmoothMappingTorus φ) (v : suspensionVerticalSubspace φ q) :
+    (verticalBlockSection φ B q v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) =
+      verticalProj φ q (B q v) := by
+  simp only [verticalBlockSection, ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_codRestrict_apply, Submodule.subtypeL_apply]
+
 /-- The vertical block of the block section of `S` is `S`. -/
 private theorem verticalBlockSection_blockSection
     (S : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
@@ -1062,10 +1080,36 @@ private theorem verticalBlockSection_blockSection
         suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) :
     verticalBlockSection φ (blockSection φ S) = S :=
   ContMDiffSection.ext fun q ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext <| by
-    simp only [verticalBlockSection, ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.coe_codRestrict_apply, Submodule.subtypeL_apply,
-      blockSection_apply_of_mem S q v.property]
+    rw [verticalBlockSection_apply_coe, blockSection_apply_of_mem S q v.property]
     exact verticalProj_of_mem (S q v).property
+
+/-- **The block sections are the sections of block form.** A `C^n` section `B` of the tangent
+endomorphism bundle of `X_φ` is the block section of a `C^n` section of the endomorphism bundle
+of `V` exactly when it sends `∂_s` to the suspension vector field `T`, sends `T` to `-∂_s` and
+preserves the vertical bundle. -/
+theorem exists_eq_blockSection_iff
+    (B : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q⟯) :
+    (∃ S, B = blockSection φ S) ↔
+      (∀ q : UnitAddCircle × SmoothMappingTorus φ,
+        B q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+          (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) ∧
+      (∀ q : UnitAddCircle × SmoothMappingTorus φ,
+        B q ((Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) =
+          -(Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) ∧
+      ∀ (q : UnitAddCircle × SmoothMappingTorus φ) (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q),
+        ξ ∈ suspensionVerticalSubspace φ q → B q ξ ∈ suspensionVerticalSubspace φ q := by
+  refine ⟨?_, fun ⟨hs, hT, hV⟩ ↦ ⟨verticalBlockSection φ B, (eq_blockSection_iff _ B).2
+    ⟨hs, hT, fun q ξ hξ ↦ ?_⟩⟩⟩
+  · rintro ⟨S, rfl⟩
+    obtain ⟨hs, hT, -⟩ := (eq_blockSection_iff S _).1 rfl
+    exact ⟨hs, hT, fun q _ hξ ↦ blockSection_apply_mem S q hξ⟩
+  · -- The vertical block of `B` at a vertical vector is the vertical projection of its image,
+    -- which is that image since `B` preserves `V`.
+    rw [verticalBlockSection_apply_coe]
+    exact (verticalProj_of_mem (hV q ξ hξ)).symm
 
 variable {ι κ : Type*}
   (e : ι → Trivialization ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))

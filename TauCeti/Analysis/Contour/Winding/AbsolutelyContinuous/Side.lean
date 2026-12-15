@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
 import Mathlib.Topology.Algebra.Group.Order
 import TauCeti.Analysis.Calculus.Deriv.TraceNearTangent
 import TauCeti.Order.Interval.Set.Injective

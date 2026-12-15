@@ -35,7 +35,7 @@ variable (T : TorusCommHopfAlgCat ℚ)
 /-- The Deligne torus homomorphism projected to a torus's center quotient satisfies SV2. -/
 theorem DeligneTorus.isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp_of_torus :
     DeligneTorus.IsCartanInvolutionAtI
-      (CommHopfAlgCat.baseChangeMap T.property.reductive.centerQuotientι ≫ h) := by
+      (CommHopfAlgCat.baseChangeMap T.obj.centerQuotientι ≫ h) := by
   apply DeligneTorus.IsCartanInvolutionAtI.of_augmentation_eq_bot
   rw [← CommHopfAlgCat.baseChangeHopfIdeal_augmentation,
     T.property.reductive.augmentation_centerQuotient_eq_bot_of_isCocomm,
@@ -46,7 +46,7 @@ namespace Shimura
 /-- The center quotient of a torus has no nontrivial rational quotients, so SV3 holds. -/
 theorem IsNontrivialOnRationalQuotients.baseChangeMap_centerQuotientι_comp_of_torus :
     IsNontrivialOnRationalQuotients
-      (CommHopfAlgCat.baseChangeMap T.property.reductive.centerQuotientι ≫ h) :=
+      (CommHopfAlgCat.baseChangeMap T.obj.centerQuotientι ≫ h) :=
   of_augmentation_eq_bot T.property.reductive.augmentation_centerQuotient_eq_bot_of_isCocomm
 
 namespace PureDatum

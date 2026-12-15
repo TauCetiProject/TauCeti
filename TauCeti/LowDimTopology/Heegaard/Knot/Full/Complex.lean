@@ -87,8 +87,8 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 /-- The full differential maps a chain of integer degree `m + 1` to a chain of degree `m`. -/
 theorem IsMaslovGrading.fullDifferential_mem_fullGradedPiece (hgr : H.IsMaslovGrading χ gr)
     {m : ℤ} {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)}
-    (hc : c ∈ H.fullGradedPiece gr ((m + 1 : ℤ) : ℚ)) :
-    H.fullDifferential χ c ∈ H.fullGradedPiece gr (m : ℚ) := by
+    (hc : c ∈ H.fullGradedPiece (ZMod 2) gr ((m + 1 : ℤ) : ℚ)) :
+    H.fullDifferential χ c ∈ H.fullGradedPiece (ZMod 2) gr (m : ℚ) := by
   have h := hgr.isHomogeneous_fullDifferential.map_mem hc
   rwa [Int.cast_add, Int.cast_one, add_neg_cancel_right] at h
 
@@ -97,14 +97,15 @@ theorem IsMaslovGrading.fullDifferential_mem_fullGradedPiece (hgr : H.IsMaslovGr
 /-- The full differential restricted to the pieces of consecutive integer degrees `m + 1` and `m`
 of the full complex. -/
 noncomputable def fullGradedDifferential (hgr : H.IsMaslovGrading χ gr) (m : ℤ) :
-    H.fullGradedPiece gr ((m + 1 : ℤ) : ℚ) →ₗ[ZMod 2] H.fullGradedPiece gr (m : ℚ) :=
+    H.fullGradedPiece (ZMod 2) gr ((m + 1 : ℤ) : ℚ) →ₗ[ZMod 2]
+      H.fullGradedPiece (ZMod 2) gr (m : ℚ) :=
   ((H.fullDifferential χ).restrictScalars (ZMod 2)).restrict fun _ hc =>
     hgr.fullDifferential_mem_fullGradedPiece hc
 
 /-- The restricted differential is the full differential of the underlying chain. -/
 @[simp]
 theorem coe_fullGradedDifferential (hgr : H.IsMaslovGrading χ gr) (m : ℤ)
-    (c : H.fullGradedPiece gr ((m + 1 : ℤ) : ℚ)) :
+    (c : H.fullGradedPiece (ZMod 2) gr ((m + 1 : ℤ) : ℚ)) :
     (fullGradedDifferential hgr m c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)) =
       H.fullDifferential χ c :=
   (rfl)
@@ -124,7 +125,7 @@ the chains `X^e x` with `gr(x) - 2 ∑ᵢ e(zᵢ) = m`, with the full differenti
 noncomputable def fullGradedComplex (hgr : H.IsMaslovGrading χ gr)
     (hsq : H.fullDifferential χ ∘ₗ H.fullDifferential χ = 0) :
     ChainComplex (ModuleCat (ZMod 2)) ℤ :=
-  ChainComplex.of (fun m => ModuleCat.of (ZMod 2) (H.fullGradedPiece gr (m : ℚ)))
+  ChainComplex.of (fun m => ModuleCat.of (ZMod 2) (H.fullGradedPiece (ZMod 2) gr (m : ℚ)))
     (fun m => ModuleCat.ofHom (fullGradedDifferential hgr m)) fun m => by
       rw [← ModuleCat.ofHom_comp, fullGradedDifferential_comp_eq_zero hgr hsq,
         ModuleCat.ofHom_zero]
@@ -134,7 +135,8 @@ variable (hgr : H.IsMaslovGrading χ gr) (hsq : H.fullDifferential χ ∘ₗ H.f
 /-- The term of degree `m` of the Maslov-graded full complex is the piece of degree `m`. -/
 @[simp]
 theorem fullGradedComplex_X (m : ℤ) :
-    (fullGradedComplex hgr hsq).X m = ModuleCat.of (ZMod 2) (H.fullGradedPiece gr (m : ℚ)) :=
+    (fullGradedComplex hgr hsq).X m =
+      ModuleCat.of (ZMod 2) (H.fullGradedPiece (ZMod 2) gr (m : ℚ)) :=
   (rfl)
 
 /-- The differential of the Maslov-graded full complex is the restricted full differential. -/
@@ -157,14 +159,15 @@ variable {F F' F'' : Submodule (ZMod 2) (H.Generator →₀ MvPolynomial Basepoi
 consecutive integer degrees `m + 1` and `m`. -/
 noncomputable def fullGradedSubcomplexDifferential (hF : ∀ c ∈ F, H.fullDifferential χ c ∈ F)
     (m : ℤ) :
-    ↥(H.fullGradedPiece gr ((m + 1 : ℤ) : ℚ) ⊓ F) →ₗ[ZMod 2] ↥(H.fullGradedPiece gr (m : ℚ) ⊓ F) :=
+    ↥(H.fullGradedPiece (ZMod 2) gr ((m + 1 : ℤ) : ℚ) ⊓ F) →ₗ[ZMod 2]
+      ↥(H.fullGradedPiece (ZMod 2) gr (m : ℚ) ⊓ F) :=
   ((H.fullDifferential χ).restrictScalars (ZMod 2)).restrict fun c hc =>
     ⟨hgr.fullDifferential_mem_fullGradedPiece hc.1, hF c hc.2⟩
 
 /-- The restricted differential is the full differential of the underlying chain. -/
 @[simp]
 theorem coe_fullGradedSubcomplexDifferential (hF : ∀ c ∈ F, H.fullDifferential χ c ∈ F) (m : ℤ)
-    (c : ↥(H.fullGradedPiece gr ((m + 1 : ℤ) : ℚ) ⊓ F)) :
+    (c : ↥(H.fullGradedPiece (ZMod 2) gr ((m + 1 : ℤ) : ℚ) ⊓ F)) :
     (fullGradedSubcomplexDifferential hgr hF m c :
         H.Generator →₀ MvPolynomial Basepoint (ZMod 2)) =
       H.fullDifferential χ c :=
@@ -186,7 +189,7 @@ differential: its term in degree `m` consists of the chains of `F` of degree `m`
 of an Alexander filtration this is that level of the filtered Maslov-graded complex. -/
 noncomputable def fullGradedSubcomplex (hF : ∀ c ∈ F, H.fullDifferential χ c ∈ F) :
     ChainComplex (ModuleCat (ZMod 2)) ℤ :=
-  ChainComplex.of (fun m => ModuleCat.of (ZMod 2) ↥(H.fullGradedPiece gr (m : ℚ) ⊓ F))
+  ChainComplex.of (fun m => ModuleCat.of (ZMod 2) ↥(H.fullGradedPiece (ZMod 2) gr (m : ℚ) ⊓ F))
     (fun m => ModuleCat.ofHom (fullGradedSubcomplexDifferential hgr hF m)) fun m => by
       rw [← ModuleCat.ofHom_comp, fullGradedSubcomplexDifferential_comp_eq_zero hgr hsq hF,
         ModuleCat.ofHom_zero]
@@ -196,7 +199,7 @@ degree `m`. -/
 @[simp]
 theorem fullGradedSubcomplex_X (hF : ∀ c ∈ F, H.fullDifferential χ c ∈ F) (m : ℤ) :
     (fullGradedSubcomplex hgr hsq hF).X m =
-      ModuleCat.of (ZMod 2) ↥(H.fullGradedPiece gr (m : ℚ) ⊓ F) :=
+      ModuleCat.of (ZMod 2) ↥(H.fullGradedPiece (ZMod 2) gr (m : ℚ) ⊓ F) :=
   (rfl)
 
 /-- The differential of the subcomplex cut out by `F` is the restricted full differential. -/
@@ -247,8 +250,8 @@ theorem fullGradedSubcomplexMap_f (hF : ∀ c ∈ F, H.fullDifferential χ c ∈
 theorem fullGradedSubcomplexι_f (hF : ∀ c ∈ F, H.fullDifferential χ c ∈ F) (m : ℤ) :
     (fullGradedSubcomplexι hgr hsq hF).f m =
       eqToHom (fullGradedSubcomplex_X hgr hsq hF m) ≫
-        ModuleCat.ofHom (Submodule.inclusion (p := H.fullGradedPiece gr (m : ℚ) ⊓ F)
-          (p' := H.fullGradedPiece gr (m : ℚ)) inf_le_left) ≫
+        ModuleCat.ofHom (Submodule.inclusion (p := H.fullGradedPiece (ZMod 2) gr (m : ℚ) ⊓ F)
+          (p' := H.fullGradedPiece (ZMod 2) gr (m : ℚ)) inf_le_left) ≫
           eqToHom (fullGradedComplex_X hgr hsq m).symm :=
   (rfl)
 
@@ -317,7 +320,7 @@ include hd in
 `m` is `V m`, with differentials `δ`, given by `𝔽₂`-linear equivalences `e m` of the pieces of
 degree `m` with `V m` which intertwine the full differential with `δ`. -/
 noncomputable def fullGradedComplexIsoOfLinearEquiv
-    (e : ∀ m : ℤ, H.fullGradedPiece gr (m : ℚ) ≃ₗ[ZMod 2] V m)
+    (e : ∀ m : ℤ, H.fullGradedPiece (ZMod 2) gr (m : ℚ) ≃ₗ[ZMod 2] V m)
     (he : ∀ m c, e m (fullGradedDifferential hgr m c) = δ m (e (m + 1) c)) :
     fullGradedComplex hgr hsq ≅ C :=
   ChainComplex.isoOfLinearEquiv (fullGradedComplex_X hgr hsq) (fullGradedComplex_d hgr hsq) hX hd
@@ -326,7 +329,7 @@ noncomputable def fullGradedComplexIsoOfLinearEquiv
 /-- The isomorphism with `C` is `e m` in degree `m`. -/
 @[simp]
 theorem fullGradedComplexIsoOfLinearEquiv_hom_f
-    (e : ∀ m : ℤ, H.fullGradedPiece gr (m : ℚ) ≃ₗ[ZMod 2] V m)
+    (e : ∀ m : ℤ, H.fullGradedPiece (ZMod 2) gr (m : ℚ) ≃ₗ[ZMod 2] V m)
     (he : ∀ m c, e m (fullGradedDifferential hgr m c) = δ m (e (m + 1) c)) (m : ℤ) :
     (fullGradedComplexIsoOfLinearEquiv hgr hsq hX hd e he).hom.f m =
       eqToHom (fullGradedComplex_X hgr hsq m) ≫ ModuleCat.ofHom (e m).toLinearMap ≫
@@ -336,7 +339,7 @@ theorem fullGradedComplexIsoOfLinearEquiv_hom_f
 /-- The inverse of the isomorphism with `C` is `(e m).symm` in degree `m`. -/
 @[simp]
 theorem fullGradedComplexIsoOfLinearEquiv_inv_f
-    (e : ∀ m : ℤ, H.fullGradedPiece gr (m : ℚ) ≃ₗ[ZMod 2] V m)
+    (e : ∀ m : ℤ, H.fullGradedPiece (ZMod 2) gr (m : ℚ) ≃ₗ[ZMod 2] V m)
     (he : ∀ m c, e m (fullGradedDifferential hgr m c) = δ m (e (m + 1) c)) (m : ℤ) :
     (fullGradedComplexIsoOfLinearEquiv hgr hsq hX hd e he).inv.f m =
       eqToHom (hX m) ≫ ModuleCat.ofHom (e m).symm.toLinearMap ≫
@@ -348,7 +351,7 @@ include hd in
 `m` is `V m`, with differentials `δ`, given by `𝔽₂`-linear equivalences `e m` of the chains of `F`
 of degree `m` with `V m` which intertwine the full differential with `δ`. -/
 noncomputable def fullGradedSubcomplexIsoOfLinearEquiv (hF : ∀ c ∈ F, H.fullDifferential χ c ∈ F)
-    (e : ∀ m : ℤ, ↥(H.fullGradedPiece gr (m : ℚ) ⊓ F) ≃ₗ[ZMod 2] V m)
+    (e : ∀ m : ℤ, ↥(H.fullGradedPiece (ZMod 2) gr (m : ℚ) ⊓ F) ≃ₗ[ZMod 2] V m)
     (he : ∀ m c, e m (fullGradedSubcomplexDifferential hgr hF m c) = δ m (e (m + 1) c)) :
     fullGradedSubcomplex hgr hsq hF ≅ C :=
   ChainComplex.isoOfLinearEquiv (fullGradedSubcomplex_X hgr hsq hF)
@@ -357,7 +360,7 @@ noncomputable def fullGradedSubcomplexIsoOfLinearEquiv (hF : ∀ c ∈ F, H.full
 /-- The isomorphism of the subcomplex with `C` is `e m` in degree `m`. -/
 @[simp]
 theorem fullGradedSubcomplexIsoOfLinearEquiv_hom_f (hF : ∀ c ∈ F, H.fullDifferential χ c ∈ F)
-    (e : ∀ m : ℤ, ↥(H.fullGradedPiece gr (m : ℚ) ⊓ F) ≃ₗ[ZMod 2] V m)
+    (e : ∀ m : ℤ, ↥(H.fullGradedPiece (ZMod 2) gr (m : ℚ) ⊓ F) ≃ₗ[ZMod 2] V m)
     (he : ∀ m c, e m (fullGradedSubcomplexDifferential hgr hF m c) = δ m (e (m + 1) c))
     (m : ℤ) :
     (fullGradedSubcomplexIsoOfLinearEquiv hgr hsq hX hd hF e he).hom.f m =
@@ -368,7 +371,7 @@ theorem fullGradedSubcomplexIsoOfLinearEquiv_hom_f (hF : ∀ c ∈ F, H.fullDiff
 /-- The inverse of the isomorphism of the subcomplex with `C` is `(e m).symm` in degree `m`. -/
 @[simp]
 theorem fullGradedSubcomplexIsoOfLinearEquiv_inv_f (hF : ∀ c ∈ F, H.fullDifferential χ c ∈ F)
-    (e : ∀ m : ℤ, ↥(H.fullGradedPiece gr (m : ℚ) ⊓ F) ≃ₗ[ZMod 2] V m)
+    (e : ∀ m : ℤ, ↥(H.fullGradedPiece (ZMod 2) gr (m : ℚ) ⊓ F) ≃ₗ[ZMod 2] V m)
     (he : ∀ m c, e m (fullGradedSubcomplexDifferential hgr hF m c) = δ m (e (m + 1) c))
     (m : ℤ) :
     (fullGradedSubcomplexIsoOfLinearEquiv hgr hsq hX hd hF e he).inv.f m =

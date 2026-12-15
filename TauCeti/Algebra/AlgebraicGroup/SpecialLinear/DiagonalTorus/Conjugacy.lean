@@ -88,7 +88,7 @@ theorem exists_conjugate_diagonalTorusDefiningIdeal_le
   -- The generic point of the subgroup, conjugated by `g`, is diagonal.
   have hdiag : Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := k) (A := Q) (r + 1)
       (toConv ((πS : coordinateHopfAlgebra k (r + 1) →ₐ[k] Q).comp
-        (HopfAlgebra.pointConjugationAlgHom g)))) = diagGL t := by
+        (HopfAlgebra.pointConjugationAlgHom g)))) = Matrix.GeneralLinearGroup.diagonal t := by
     have hmatrix' : Matrix.SpecialLinearGroup.toGL
         (pointsMulEquiv (R := k) (A := Q) (r + 1)
           (toConv ((πS : coordinateHopfAlgebra k (r + 1) →ₐ[k] Q).comp
@@ -105,7 +105,7 @@ theorem exists_conjugate_diagonalTorusDefiningIdeal_le
   have hmem := (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff r k Q
     (toConv ((πS : coordinateHopfAlgebra k (r + 1) →ₐ[k] Q).comp
       (HopfAlgebra.pointConjugationAlgHom g)))).mpr (by
-        rw [hdiag, diagGL_coe]
+        rw [hdiag, Matrix.GeneralLinearGroup.coe_diagonal_apply]
         exact Matrix.isDiag_diagonal _)
   exact ⟨g⁻¹, HopfIdeal.conjugate_inv_le_of_mem_quotientPointsSubgroup_mkQuotient
     I (diagonalTorusDefiningIdeal r k) g hmem⟩

@@ -28,6 +28,8 @@ point and generizes it, hence equals it because the underlying space of a scheme
 points of coheight zero are the maximal ones, this identifies the points of coheight zero of an
 irreducible scheme with its generic point. On an irreducible scheme of dimension at most one,
 every other point then has codimension exactly one.
+Every nondominant morphism from an irreducible scheme to an irreducible scheme of dimension
+at most one is constant at the image of the source generic point.
 
 On an integral scheme `X`, the morphism `Spec k(X) ⟶ X` from the spectrum of the function field
 to the generic point is quasi-compact, since `Spec k(X)` is a single point. Over a nonempty affine
@@ -57,6 +59,8 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
   than the generic point.
 * `TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint`: on an irreducible
   scheme of dimension at most one, every point other than the generic point is closed.
+* `AlgebraicGeometry.Scheme.Hom.apply_eq_of_not_isDominant`: a nondominant morphism from an
+  irreducible scheme to an irreducible scheme of dimension at most one is constant on points.
 * `TauCeti.AlgebraicGeometry.Scheme.surjective_of_isClosedImmersion`: on such a scheme, a closed
   immersion from an irreducible scheme with more than one point is surjective.
 * `TauCeti.AlgebraicGeometry.Scheme.isClosed_of_isLocallyClosed_of_genericPoint_notMem`: on a
@@ -167,6 +171,18 @@ theorem isClosed_singleton_of_ne_genericPoint (hX : topologicalKrullDim X ≤ 1)
   exact TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hdim
     ((coheight_eq_one_iff_ne_genericPoint hX).mpr hz)
 
+/-- A nondominant morphism between irreducible schemes with target of dimension at most one
+sends every point to the image of the source generic point. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.apply_eq_of_not_isDominant
+    {Y : Scheme.{u}} [IrreducibleSpace Y] (f : X ⟶ Y) (hdim : topologicalKrullDim Y ≤ 1)
+    (hf : ¬ IsDominant f) (x : X) : f x = f (genericPoint X) := by
+  have hclosed : IsClosed {f (genericPoint X)} :=
+    Scheme.isClosed_singleton_of_ne_genericPoint hdim
+      (mt isDominant_iff_genericPoint_eq.mpr hf)
+  have hmem := specializes_iff_mem_closure.mp
+    (f.base.hom.map_specializes (genericPoint_specializes x))
+  rwa [hclosed.closure_eq, Set.mem_singleton_iff] at hmem
+
 /-- On an irreducible scheme of dimension at most one, a closed immersion from an irreducible
 scheme with more than one point is surjective. -/
 theorem surjective_of_isClosedImmersion (hX : topologicalKrullDim X ≤ 1) {C : Scheme.{u}}
@@ -234,6 +250,21 @@ theorem fromSpecStalk_preimage_eq_top {X : Scheme.{u}} {x : X} {U : X.Opens} (hx
   top_le_iff.mp fun y _ ↦ (IsLocalRing.specializes_closedPoint y).mem_open
     (X.fromSpecStalk x ⁻¹ᵁ U).isOpen
     ((Scheme.Hom.mem_preimage _).mpr (by rwa [Scheme.fromSpecStalk_closedPoint]))
+
+open CategoryTheory in
+/-- Pulling a section over a nonempty open back to the spectrum of the generic stalk is the
+germ map followed by the identification of the stalk with the global sections of its spectrum. -/
+theorem _root_.AlgebraicGeometry.Scheme.fromSpecStalk_genericPoint_appLE (X : Scheme.{u})
+    [IrreducibleSpace X] (U : X.Opens) [Nonempty U] :
+    (X.fromSpecStalk (genericPoint X)).appLE U ⊤ (fromSpecStalk_preimage_eq_top
+        (genericPoint_mem U)).ge =
+      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv := by
+  have hη : genericPoint X ∈ (𝟙 X : X ⟶ X) ⁻¹ᵁ U := genericPoint_mem U
+  have hpre : ⊤ ≤ (X.fromSpecStalk (genericPoint X) ≫ 𝟙 X) ⁻¹ᵁ U := by
+    rw [Category.comp_id, fromSpecStalk_preimage_eq_top (genericPoint_mem U)]
+  have h := (𝟙 X : X ⟶ X).fromSpecStalk_comp_appLE hη hpre
+  simp only [Category.comp_id, Scheme.Hom.id_app] at h
+  exact h.trans (Category.id_comp _)
 
 open CategoryTheory in
 /-- For an open `U` containing `x`, the restriction from the global sections of `Spec 𝒪_{X,x}` to

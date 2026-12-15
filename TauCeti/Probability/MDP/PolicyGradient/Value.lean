@@ -86,6 +86,14 @@ theorem IsPolicy.sum_mul_le [Fintype A] {π : S → A → ℝ} (hπ : IsPolicy �
         Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left (hf a) (hπ.nonneg s a)
     _ = c := by rw [← Finset.sum_mul, hπ.sum_eq_one, one_mul]
 
+/-- A deterministic decision rule `d : S → A` gives the policy that plays the action `d s` at
+every state `s`. -/
+theorem isPolicy_single [Fintype A] [DecidableEq A] (d : S → A) :
+    IsPolicy fun s ↦ (Pi.single (d s) 1 : A → ℝ) where
+  nonneg s a := by
+    by_cases h : a = d s <;> simp [h]
+  sum_eq_one s := by simp
+
 /-- Each row of a policy is a point of the probability simplex. -/
 theorem IsPolicy.mem_simplex [Fintype A] {π : S → A → ℝ} (hπ : IsPolicy π) (s : S) :
     π s ∈ simplex A :=
