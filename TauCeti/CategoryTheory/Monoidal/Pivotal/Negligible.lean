@@ -39,20 +39,21 @@ The two notions agree in every spherical category
 (`TauCeti.leftNegligibleIdeal_eq_rightNegligibleIdeal`), since there the two traces coincide; this
 is the classical theorem that the negligible morphisms of a spherical category form a tensor
 ideal. Following Etingof and Ostrik they also agree in a Krull–Schmidt pivotal category over a
-field `k` in which every endomorphism of an indecomposable object is a scalar plus a nilpotent
-endomorphism, the left trace vanishes on nilpotent endomorphisms, and an indecomposable object has
-left dimension zero exactly when it has right dimension zero
+division ring `k` in which every endomorphism of an indecomposable object is a scalar plus a
+nilpotent endomorphism, the left trace vanishes on nilpotent endomorphisms, and an indecomposable
+object has left dimension zero exactly when it has right dimension zero
 (`TauCeti.leftNegligibleIdeal_eq_rightNegligibleIdeal_of_isKrullSchmidt`). The proof has three
 steps.
 
 * The vanishing of left traces of nilpotent endomorphisms implies that of right traces
   (`TauCeti.rightTrace_eq_zero_of_isNilpotent`), because the right adjoint mate exchanges the two
-  traces and preserves nilpotence.
+  traces and preserves nilpotence (`IsNilpotent.rightAdjointMate`).
 * If every endomorphism of `X` is a scalar plus a nilpotent, then the traces of a loop `f ≫ g` at
-  `X` are its scalar `c` times the dimensions of `X`. Since `End (𝟙_ C)` is a `k`-vector space,
-  `c • leftDim X = 0` exactly when `c = 0` or `leftDim X = 0`, and likewise on the right. So when
-  the two dimensions of `X` vanish together, left and right negligibility agree on morphisms out
-  of `X` (`TauCeti.isLeftNegligible_iff_isRightNegligible_of_forall_isNilpotent_sub_smul`).
+  `X` are its scalar `c` times the dimensions of `X`. Since `End (𝟙_ C)` is a module over the
+  division ring `k`, `c • leftDim X = 0` exactly when `c = 0` or `leftDim X = 0`, and likewise on
+  the right. So when the two dimensions of `X` vanish together, left and right negligibility agree
+  on morphisms out of `X`
+  (`TauCeti.isLeftNegligible_iff_isRightNegligible_of_forall_isNilpotent_sub_smul`).
 * An ideal of a Krull–Schmidt category is determined by its morphisms out of objects with local
   endomorphism rings (`TauCeti.MorphismIdeal.ext_of_isKrullSchmidt`), and these objects are
   indecomposable.
@@ -68,7 +69,8 @@ ideal is the ideal of the scalar-valued cyclic trace `TauCeti.CyclicTrace.ofLeft
 * `TauCeti.leftNegligibleIdeal` and `TauCeti.rightNegligibleIdeal`: the ideals they form;
 * `TauCeti.IsLeftNegligible.whiskerLeft` and `TauCeti.IsRightNegligible.whiskerRight`: one-sided
   closure under whiskering, through the partial-trace identities
-  `TauCeti.leftTrace_whiskerLeft_comp` and `TauCeti.rightTrace_whiskerRight_comp`;
+  `TauCeti.leftTrace_whiskerLeft_comp` and `TauCeti.rightTrace_whiskerRight_comp` of
+  `TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor`;
 * `TauCeti.negligibleIdeal`: when left and right negligibility agree, the negligible morphisms
   form a tensor ideal;
 * `TauCeti.leftNegligibleIdeal_eq_rightNegligibleIdeal`: they agree in a spherical category;
@@ -93,32 +95,6 @@ universe v u
 namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C] [PivotalCategory C]
-
-/-! ### Partial traces of whiskered morphisms -/
-
-/-- **Tracing out a left whiskering factor.** The left trace of `(W ◁ f) ≫ g` is the left trace of
-`f` followed by the left partial trace of `g` over `W`. -/
-theorem leftTrace_whiskerLeft_comp (W : C) {X Y : C} (f : X ⟶ Y) (g : W ⊗ Y ⟶ W ⊗ X) :
-    leftTrace ((W ◁ f) ≫ g) = leftTrace (f ≫ (λ_ Y).inv ≫
-      @coevaluation C _ _ Wᘁ W (pivotalExactPairing W) ▷ Y ≫ (α_ Wᘁ W Y).hom ≫
-        Wᘁ ◁ g ≫ (α_ Wᘁ W X).inv ≫ ε_ W Wᘁ ▷ X ≫ (λ_ X).hom) := by
-  rw [leftTrace_tensorObj]
-  congr 1
-  simp only [whiskerLeft_comp, Category.assoc]
-  rw [← associator_naturality_right_assoc, ← whisker_exchange_assoc,
-    ← leftUnitor_inv_naturality_assoc]
-
-/-- **Tracing out a right whiskering factor.** The right trace of `(f ▷ W) ≫ g` is the right trace
-of `f` followed by the right partial trace of `g` over `W`. -/
-theorem rightTrace_whiskerRight_comp (W : C) {X Y : C} (f : X ⟶ Y) (g : Y ⊗ W ⟶ X ⊗ W) :
-    rightTrace ((f ▷ W) ≫ g) = rightTrace (f ≫ (ρ_ Y).inv ≫ Y ◁ η_ W Wᘁ ≫ (α_ Y W Wᘁ).inv ≫
-      g ▷ Wᘁ ≫ (α_ X W Wᘁ).hom ≫ X ◁ @evaluation C _ _ Wᘁ W (pivotalExactPairing W) ≫
-        (ρ_ X).hom) := by
-  rw [rightTrace_tensorObj]
-  congr 1
-  simp only [comp_whiskerRight, Category.assoc]
-  rw [← associator_inv_naturality_left_assoc, whisker_exchange_assoc,
-    ← rightUnitor_inv_naturality_assoc]
 
 /-! ### Negligible morphisms -/
 
@@ -311,20 +287,8 @@ trace of `f` is the left trace of its right adjoint mate, which is nilpotent wit
 theorem rightTrace_eq_zero_of_isNilpotent
     (hnil : ∀ (X : C) (f : X ⟶ X), IsNilpotent (End.of f) → leftTrace f = 0) {X : C}
     {f : X ⟶ X} (hf : IsNilpotent (End.of f)) : rightTrace f = 0 := by
-  obtain ⟨n, hn⟩ := hf
-  have hpow : ∀ m : ℕ, End.of (fᘁ) ^ m = End.of (rightAdjointMate (End.of f ^ m).asHom) := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ, ih, pow_succ']
-      simp [comp_rightAdjointMate]
   rw [← leftTrace_rightAdjointMate]
-  refine hnil _ _ ⟨n, ?_⟩
-  have h0 : rightAdjointMate (0 : X ⟶ X) = 0 := by
-    simp [rightAdjointMate, zero_whiskerRight_of_hasRightDual]
-  rw [hpow, hn, End.zero_asHom, h0]
-  rfl
+  exact hnil _ _ hf.rightAdjointMate
 
 end Nilpotent
 
