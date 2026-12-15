@@ -40,8 +40,6 @@ ray ideals to coordinate hyperplane ideals.
   scheme is regular.
 * `TauCeti.Toric.IsRegularCone.iInf_rayChartIdeal_eq_prod`: on a regular cone, the intersection of
   the ray ideals equals their product.
-* `TauCeti.Toric.IsRegularCone.isPrime_biSup_rayChartIdeal`: boundary strata ideals on a regular
-  chart are prime over any domain.
 
 ## References
 
@@ -128,20 +126,6 @@ theorem map_regularChartRingEquiv_biSup_rayChartIdeal (J : Set (ToricRay σ)) :
       Ideal.span (boundaryCoordinate R (ι →₀ ℤ) '' J) := by
   simp_rw [Ideal.map_iSup, map_regularChartRingEquiv_rayChartIdeal, Set.image_eq_iUnion,
     Ideal.span_iUnion]
-
-/-- On a regular cone, the supremum of any set of ray ideals is prime over a domain. -/
-theorem IsRegularCone.isPrime_biSup_rayChartIdeal [NoZeroDivisors R] [Nontrivial R]
-    (hσ : IsRegularCone i σ) (J : Set (ToricRay σ)) :
-    (⨆ ρ ∈ J, rayChartIdeal hi hσ.toIsToricCone R ρ).IsPrime := by
-  obtain ⟨l, b, hb⟩ := hσ.exists_basis_sum
-  let e := regularChartRingEquiv R hi hσ.toIsToricCone hb
-  have hm : (Ideal.map e.toRingHom
-      (⨆ ρ ∈ J, rayChartIdeal hi hσ.toIsToricCone R ρ)).IsPrime := by
-    rw [map_regularChartRingEquiv_biSup_rayChartIdeal]
-    exact isPrime_span_boundaryCoordinate_image J
-  rw [← (⨆ ρ ∈ J, rayChartIdeal hi hσ.toIsToricCone R ρ).comap_map_of_bijective
-    e.toRingHom e.bijective]
-  exact Ideal.IsPrime.comap e.toRingHom (hK := hm)
 
 end ChartEquiv
 

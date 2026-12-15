@@ -43,6 +43,8 @@ codimension-one point of the affine chart: the generic point of the boundary div
 * `TauCeti.Toric.rayChartIdeal`: the ray ideal in the chart ring `R[P_σ]`, with
   `TauCeti.Toric.mem_rayChartIdeal_iff` and `TauCeti.Toric.single_mem_rayChartIdeal_iff`.
 * `TauCeti.Toric.isPrime_rayChartIdeal`: the ray ideal is prime over a domain.
+* `TauCeti.Toric.IsToricCone.isPrime_biSup_rayChartIdeal`: the supremum of any set of ray ideals
+  is prime over a domain.
 * `TauCeti.Toric.comap_faceAffineChartRingMap_rayChartIdeal`: compatibility with face maps.
 * `TauCeti.Toric.rayChartIdeal_map_algebraMap`: compatibility with coefficient ring change.
 * `TauCeti.Toric.iInf_rayChartIdeal_eq_span_of'_image` and
@@ -152,6 +154,15 @@ ideal of a ray is prime. -/
 instance isPrime_rayChartIdeal [NoZeroDivisors R] [Nontrivial R] (ρ : ToricRay σ) :
     (rayChartIdeal hi hσ R ρ).IsPrime :=
   (rayCharacterFace hi hσ ρ).faceIdeal_isPrime (addSaturated_rayCharacterFace hi hσ ρ)
+
+/-- Over a nontrivial coefficient semiring without zero divisors, the supremum of any set of
+ray ideals is prime. It is the ideal of the face of characters vanishing on all selected rays. -/
+theorem IsToricCone.isPrime_biSup_rayChartIdeal [NoZeroDivisors R] [Nontrivial R]
+    (J : Set (ToricRay σ)) : (⨆ ρ ∈ J, rayChartIdeal hi hσ R ρ).IsPrime := by
+  simp_rw [rayChartIdeal, ← AddSubmonoid.faceIdeal_iInf]
+  exact AddSubmonoid.faceIdeal_isPrime _
+    (AddSubmonoid.AddSaturated.iInf fun ρ ↦
+      AddSubmonoid.AddSaturated.iInf fun _ ↦ addSaturated_rayCharacterFace hi hσ ρ)
 
 /-- For a face `τ` of a toric cone `σ` and a ray `ρ` of `τ`, the ray ideal of `ρ` in `R[P_σ]` is
 the preimage of its ray ideal in `R[P_τ]` under the face map `R[P_σ] → R[P_τ]`. -/

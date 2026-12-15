@@ -204,10 +204,6 @@ section StrataDivisor
 variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} (Φ : Fan i) (R : Type u) [CommRing R]
 
-/-- An enumeration of `Φ.Ray` lifted to universe `u`. -/
-noncomputable def Fan.rayCardEquiv : ULift.{u} (Fin (Nat.card Φ.Ray)) ≃ Φ.Ray :=
-  Equiv.ulift.trans (Finite.equivFin Φ.Ray).symm
-
 /-- The boundary stratum ideal sheaf `⨆ ρ ∈ J, D_ρ` associated to a finite set `J` of rays. -/
 noncomputable def Fan.boundaryStratum (J : Finset Φ.Ray) :
     (Φ.finiteFanScheme R).IdealSheafData :=
@@ -299,31 +295,6 @@ sheaves. -/
 theorem Fan.boundaryIdealSheaf_def :
     Φ.boundaryIdealSheaf R = ⨅ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ :=
   (rfl)
-
-/-- The rays of a cone `σ` belonging to a subset `J : Finset Φ.Ray`. -/
-noncomputable def Fan.raySlice (J : Finset Φ.Ray) (σ : Φ.cones) [Fintype (ToricRay σ.val)] :
-    Finset (ToricRay σ.val) :=
-  letI := Classical.decEq Φ.Ray
-  Finset.univ.filter fun τ : ToricRay σ.val ↦ Fan.Ray.ofToricRay Φ σ τ ∈ J
-
-/-- A ray of `σ` belongs to `raySlice J σ` iff the corresponding fan ray belongs to `J`. -/
-@[simp]
-theorem Fan.mem_raySlice {J : Finset Φ.Ray} {σ : Φ.cones} [Fintype (ToricRay σ.val)]
-    {τ : ToricRay σ.val} :
-    τ ∈ Φ.raySlice J σ ↔ Fan.Ray.ofToricRay Φ σ τ ∈ J := by
-  classical
-  simp [Fan.raySlice]
-
-/-- When every ray in `J` lies in `σ`, `raySlice J σ` has the same cardinality as `J`. -/
-theorem Fan.card_raySlice {J : Finset Φ.Ray} {σ : Φ.cones} [Fintype (ToricRay σ.val)]
-    (h : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
-    (Φ.raySlice J σ).card = J.card := by
-  refine Finset.card_bij' (fun τ _ ↦ ((Φ.rayEquiv σ).symm τ).val)
-    (fun ρ hρ ↦ Φ.rayEquiv σ ⟨ρ, h ρ hρ⟩)
-    (fun τ hτ ↦ by simpa [Fan.rayEquiv_symm_apply] using (Φ.mem_raySlice).mp hτ)
-    (fun ρ hρ ↦ (Φ.mem_raySlice).mpr (by simpa [Fan.rayEquiv_apply] using hρ))
-    (fun τ _ ↦ by simp)
-    (fun ρ hρ ↦ congrArg Subtype.val ((Φ.rayEquiv σ).symm_apply_apply ⟨ρ, h ρ hρ⟩))
 
 /-- On a cone containing every ray of `J`, `boundaryStratum R J` restricts to the supremum of
 the corresponding chart ray ideals. -/
@@ -430,17 +401,16 @@ section RegularMain
 variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} {Φ : Fan i}
 
-/-- On any affine chart of a regular fan, the boundary ideal sheaf restricts to the product of the
-chart's ray ideals. -/
-theorem Fan.IsRegular.comap_affineChartι_boundaryIdealSheaf (hΦ : Φ.IsRegular) (R : Type u)
-    [CommRing R] (σ : Φ.cones) [Fintype (ToricRay σ.val)] :
+/-- On the affine chart of a regular cone, the boundary ideal sheaf restricts to the product of
+the chart's ray ideals. -/
+theorem Fan.comap_affineChartι_boundaryIdealSheaf_of_isRegularCone (Φ : Fan i) (R : Type u)
+    [CommRing R] (σ : Φ.cones) (hσ : IsRegularCone i σ.val) [Fintype (ToricRay σ.val)] :
     (Φ.boundaryIdealSheaf R).comap (Φ.affineChartι R σ) =
       Scheme.IdealSheafData.ofIdealTop
         ((∏ ρ : ToricRay σ.val,
           rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R ρ).map
             (Scheme.ΓSpecIso (.of _)).inv.hom) := by
-  rw [Φ.comap_affineChartι_boundaryIdealSheaf R σ,
-    (Fan.isRegular_iff.mp hΦ σ.val σ.property).iInf_rayChartIdeal_eq_prod R Φ.lattice]
+  rw [Φ.comap_affineChartι_boundaryIdealSheaf R σ, hσ.iInf_rayChartIdeal_eq_prod R Φ.lattice]
 
 /-- On a regular fan, the toric boundary ideal sheaf equals the product of all global ray ideal
 sheaves. -/
@@ -453,7 +423,8 @@ theorem Fan.IsRegular.boundaryIdealSheaf_eq_prod (hΦ : Φ.IsRegular) (R : Type 
         (∏ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) := by
     let _ := ToricRay.finite_of_fg (Φ.isToricCone σ.property).fg
     let _ := Fintype.ofFinite (ToricRay σ.val)
-    rw [hΦ.comap_affineChartι_boundaryIdealSheaf R σ, Scheme.IdealSheafData.comap_prod,
+    rw [Φ.comap_affineChartι_boundaryIdealSheaf_of_isRegularCone R σ
+      (Fan.isRegular_iff.mp hΦ σ.val σ.property), Scheme.IdealSheafData.comap_prod,
       ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ)]
     have hother : ∏ ρ ∈ Finset.univ.filter (fun ρ : Φ.Ray ↦ ¬ ρ.toCone ≤ σ),
         (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) = ⊤ :=
