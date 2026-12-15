@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Bandit.HalvingSchedule
 public import TauCeti.Probability.Bandit.Policy
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Concentration.SubsetSelection
 
@@ -227,10 +228,11 @@ theorem dependsOn_empMean (a : ι) (t : ℕ) : DependsOn (empMean a t) (Set.Iio 
   simp only [empMean_def]
   rw [(dependsOn_phaseSum a 0 t).mono Set.Ico_subset_Iio_self h, dependsOn_pullCount a t h]
 
-/-- Under a finite measure on trajectories, the expected pull count of the arm `a` before round
-`n` is the sum over the rounds `t < n` of the probability that round `t` plays `a`. -/
-theorem integral_pullCount [MeasurableSpace ι] [MeasurableSingletonClass ι]
-    (μ : Measure (ℕ → ι × ℝ)) [IsFiniteMeasure μ] (a : ι) (n : ℕ) :
+/-- Under a finite measure `μ` on trajectories, the integral of the pull count of the arm `a`
+before round `n` is the sum over the rounds `t < n` of the `μ`-measure of the event that round `t`
+plays `a`. For a probability measure, this is the expected pull count as a sum of probabilities. -/
+theorem _root_.MeasureTheory.Measure.integral_pullCount [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] (μ : Measure (ℕ → ι × ℝ)) [IsFiniteMeasure μ] (a : ι) (n : ℕ) :
     ∫ ω, (pullCount a n ω : ℝ) ∂μ = ∑ t ∈ range n, μ.real ((fun ω ↦ (ω t).1) ⁻¹' {a}) := by
   have hS (t : ℕ) (ht : t ∈ Ico 0 n) :
       {ω : ℕ → ι × ℝ | t ∈ {s ∈ Ico 0 n | (ω s).1 = a}} = (fun ω ↦ (ω t).1) ⁻¹' {a} := by
@@ -279,9 +281,8 @@ of the arms. -/
 theorem integral_gap_arm (t : ℕ) :
     ∫ ω, gap ν (ω t).1 ∂banditLaw ν π =
       ∑ a, (banditLaw ν π).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) * gap ν a := by
-  have h := integral_arm_reward (fun _ ↦ rewardKernel ν) π (t := t) (F := fun a _ ↦ gap ν a)
-    fun _ ↦ integrable_const _
-  simpa [banditLaw_def] using h
+  simpa only [smul_eq_mul] using integral_comp_eq_sum_measureReal_preimage_singleton
+    (μ := banditLaw ν π) (measurable_fst.comp (measurable_pi_apply t)).aemeasurable (gap ν)
 
 /-- If every arm has a finite mean, the expected gap of the arm of round `t` is the largest mean
 reward minus the expected reward of round `t`. -/
@@ -317,7 +318,7 @@ sum over the arms of the gap times the expected pull count before round `n`. -/
 theorem regret_eq_sum_gap_mul_integral_pullCount [DecidableEq ι]
     (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (n : ℕ) :
     regret ν π n = ∑ a, gap ν a * ∫ ω, (pullCount a n ω : ℝ) ∂banditLaw ν π := by
-  simp_rw [regret_eq_sum_integral_gap π hν, integral_gap_arm, integral_pullCount, mul_sum]
+  simp_rw [regret_eq_sum_integral_gap π hν, integral_gap_arm, Measure.integral_pullCount, mul_sum]
   rw [sum_comm]
   exact sum_congr rfl fun t _ ↦ sum_congr rfl fun a _ ↦ mul_comm _ _
 

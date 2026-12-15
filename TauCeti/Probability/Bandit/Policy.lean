@@ -278,7 +278,7 @@ theorem restrict_map_eval_envLaw (t : ℕ) (a : ι) :
     Measure.restrict_singleton_compProd,
     Measure.map_apply (by fun_prop) (measurableSet_singleton a)]
 
-variable {E : Type*} [NormedAddCommGroup E] {t : ℕ}
+variable {E : Type*} {t : ℕ}
 
 section Arm
 
@@ -287,7 +287,7 @@ variable [DecidableEq ι] {a : ι}
 omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 /-- The value `f` of the reward of round `t` on the event that round `t` plays the arm `a` is the
 indicator of the fibre over `a`, evaluated at round `t`. -/
-private theorem ite_arm_eq_indicator_comp (f : ℝ → E) :
+private theorem ite_arm_eq_indicator_comp [Zero E] (f : ℝ → E) :
     (fun ω : ℕ → ι × ℝ ↦ if (ω t).1 = a then f (ω t).2 else 0) =
       (Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd) ∘ (fun ω ↦ ω t) := by
   ext ω
@@ -295,7 +295,8 @@ private theorem ite_arm_eq_indicator_comp (f : ℝ → E) :
 
 /-- If `f` is integrable for the reward law `ρ t a`, then `f` of the reward of round `t`, on the
 event that round `t` plays the arm `a`, is integrable for the law of the interaction. -/
-theorem integrable_ite_arm {f : ℝ → E} (hf : Integrable f (ρ t a)) :
+theorem integrable_ite_arm [TopologicalSpace E] [ESeminormedAddMonoid E] {f : ℝ → E}
+    (hf : Integrable f (ρ t a)) :
     Integrable (fun ω ↦ if (ω t).1 = a then f (ω t).2 else 0) (envLaw ρ π) := by
   have h : Integrable ((Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd))
       ((envLaw ρ π).map (fun ω ↦ ω t)) := by
@@ -309,7 +310,8 @@ theorem integrable_ite_arm {f : ℝ → E} (hf : Integrable f (ρ t a)) :
 
 /-- The expectation of `f` of the reward of round `t` on the event that round `t` plays the arm `a`
 is the probability of the event times the integral of `f` for the reward law `ρ t a`. -/
-theorem integral_ite_arm [NormedSpace ℝ E] {f : ℝ → E} (hf : AEStronglyMeasurable f (ρ t a)) :
+theorem integral_ite_arm [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    (hf : AEStronglyMeasurable f (ρ t a)) :
     ∫ ω, (if (ω t).1 = a then f (ω t).2 else 0) ∂envLaw ρ π =
       (envLaw ρ π).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) • ∫ x, f x ∂ρ t a := by
   have hs : MeasurableSet (Prod.fst ⁻¹' {a} : Set (ι × ℝ)) :=
@@ -330,7 +332,8 @@ end Arm
 
 /-- With finitely many arms, a function `F` of the arm and reward of round `t` is integrable for
 the law of the interaction if each `F a` is integrable for the reward law `ρ t a`. -/
-theorem integrable_arm_reward [Finite ι] {F : ι → ℝ → E} (hF : ∀ a, Integrable (F a) (ρ t a)) :
+theorem integrable_arm_reward [TopologicalSpace E] [ESeminormedAddCommMonoid E] [ContinuousAdd E]
+    [Finite ι] {F : ι → ℝ → E} (hF : ∀ a, Integrable (F a) (ρ t a)) :
     Integrable (fun ω ↦ F (ω t).1 (ω t).2) (envLaw ρ π) := by
   classical
   cases nonempty_fintype ι
@@ -338,10 +341,10 @@ theorem integrable_arm_reward [Finite ι] {F : ι → ℝ → E} (hF : ∀ a, In
     (ae_of_all _ fun ω ↦ ?_)
   simp
 
-/-- With finitely many arms, the expectation of a function `F` of the arm and reward of round `t`
-is the sum over the arms `a` of the probability that round `t` plays `a` times the integral of
-`F a` for the reward law `ρ t a`. -/
-theorem integral_arm_reward [NormedSpace ℝ E] [Fintype ι] {F : ι → ℝ → E}
+/-- With finitely many arms, if each `F a` is integrable for the reward law `ρ t a`, the
+expectation of a function `F` of the arm and reward of round `t` is the sum over the arms `a` of
+the probability that round `t` plays `a` times the integral of `F a` for the reward law `ρ t a`. -/
+theorem integral_arm_reward [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] {F : ι → ℝ → E}
     (hF : ∀ a, Integrable (F a) (ρ t a)) :
     ∫ ω, F (ω t).1 (ω t).2 ∂envLaw ρ π =
       ∑ a, (envLaw ρ π).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) • ∫ x, F a x ∂ρ t a := by
