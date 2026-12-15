@@ -13,14 +13,14 @@ import TauCeti.GroupTheory.QuotientGroup.Basic
 # Additive characters trivial on a subgroup
 
 An additive character `ψ` of an additive group `A` that is trivial on a normal subgroup `H`
-factors through the quotient `A ⧸ H` (`AddChar.quotientLift`). When `A ⧸ H` is finite and
-the character takes values in a commutative semiring that is a domain (`IsDomain`, including
-multiplicative cancellation by nonzero elements), the
-orthogonality of characters of finite groups, Mathlib's `AddChar.sum_eq_ite`, then evaluates the
-sum of the values of `ψ` at representatives of the cosets of `H`: it is the index of `H` if `ψ`
-is trivial and `0` otherwise (`AddChar.sum_quotient_out_eq_ite`). This is the form in which finite
-Fourier analysis on `A ⧸ H` is used for groups `A` that are not themselves finite, such as a
-lattice of integral adelic vectors modulo a smaller lattice.
+factors through the quotient `A ⧸ H` (`AddChar.quotientLift`). For any subgroup `H` (not
+necessarily normal) with `A ⧸ H` finite and any additive character `ψ` into a commutative semiring
+that is a domain (`IsDomain`, including multiplicative cancellation by nonzero elements), left
+translation on the cosets of `H` gives orthogonality over any system of coset representatives: the
+sum of `ψ` over representatives of `A ⧸ H` is `#(A ⧸ H)` if `ψ` is trivial and `0` otherwise
+(`AddChar.sum_eq_ite_of_bijective_quotient`, `AddChar.sum_quotient_out_eq_ite`). This is the form in
+which finite Fourier analysis on `A ⧸ H` is used for groups `A` that are not themselves finite, such
+as a lattice of integral adelic vectors modulo a smaller lattice.
 
 ## Main definitions
 
@@ -100,26 +100,40 @@ theorem quotientLift_add {M : Type*} [CommMonoid M] (ψ χ : AddChar A M) (H : A
   simp
 
 /-- **Orthogonality over an arbitrary system of coset representatives.** For an additive character
-`ψ` into a commutative semiring that is a domain, trivial on the normal subgroup `H`, and any
-finite family `y : ι → A` whose composition with `QuotientAddGroup.mk` is bijective, the sum of
-`ψ (y i)` equals `#ι` if `ψ = 0` and `0` otherwise. -/
+`ψ` into a commutative semiring that is a domain, trivial on the subgroup `H`, and any finite
+family `y : ι → A` whose composition with `QuotientAddGroup.mk` is bijective, the sum of `ψ (y i)`
+equals `#ι` if `ψ = 0` and `0` otherwise. -/
 theorem sum_eq_ite_of_bijective_quotient {R ι : Type*} [CommSemiring R] [IsDomain R] [Fintype ι]
-    (ψ : AddChar A R) (H : AddSubgroup A) [H.Normal] (hψ : ∀ h ∈ H, ψ h = 1) {y : ι → A}
+    (ψ : AddChar A R) (H : AddSubgroup A) (hψ : ∀ h ∈ H, ψ h = 1) {y : ι → A}
     (hy : Function.Bijective (QuotientAddGroup.mk (s := H) ∘ y)) [Decidable (ψ = 0)] :
     ∑ i : ι, ψ (y i) = if ψ = 0 then (Fintype.card ι : R) else 0 := by
-  classical
-  let : Fintype (A ⧸ H) := Fintype.ofBijective _ hy
-  have hsum : ∑ i : ι, ψ (y i) = ∑ q : A ⧸ H, ψ.quotientLift H hψ q :=
-    Fintype.sum_bijective _ hy _ _ fun i ↦ (quotientLift_mk ψ H hψ (y i)).symm
-  rw [hsum, sum_eq_ite, Fintype.card_of_bijective hy]
-  exact if_congr (quotientLift_eq_zero_iff ψ H hψ) rfl rfl
+  split_ifs with h0
+  · simp [h0]
+  · have ⟨x, hx⟩ : ∃ x : A, ψ x ≠ 1 := by
+      by_contra h
+      push Not at h
+      exact h0 (by ext a; exact h a)
+    let eQ : ι ≃ A ⧸ H := Equiv.ofBijective _ hy
+    let e : ι ≃ ι := (eQ.trans (AddAction.toPerm x)).trans eQ.symm
+    have hmul : ψ x * ∑ i : ι, ψ (y i) = ∑ i : ι, ψ (y i) := by
+      rw [Finset.mul_sum]
+      nth_rw 2 [← Equiv.sum_comp e]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      have hmk : (QuotientAddGroup.mk (y (e i)) : A ⧸ H) = QuotientAddGroup.mk (x + y i) :=
+        eQ.apply_symm_apply (x +ᵥ eQ i)
+      have hmem : -(x + y i) + y (e i) ∈ H := QuotientAddGroup.eq.mp hmk.symm
+      calc ψ x * ψ (y i) = ψ (x + y i) * ψ (-(x + y i) + y (e i)) := by
+            rw [map_add_eq_mul, hψ _ hmem, mul_one]
+        _ = ψ (y (e i)) := by rw [← map_add_eq_mul, add_neg_cancel_left]
+    by_contra hsum
+    exact hx (mul_right_cancel₀ hsum (by simpa using hmul))
 
 /-- **Orthogonality over the cosets of a subgroup of finite index.** The values of an additive
 character `ψ` into a commutative semiring that is a domain (`IsDomain`, including multiplicative
-cancellation by nonzero elements), trivial on the normal subgroup `H`, at representatives of the
-cosets of `H` sum to the index of `H` if `ψ` is trivial, and to `0` otherwise. -/
+cancellation by nonzero elements), trivial on the subgroup `H`, at representatives of the cosets
+of `H` sum to the index of `H` if `ψ` is trivial, and to `0` otherwise. -/
 theorem sum_quotient_out_eq_ite {R : Type*} [CommSemiring R] [IsDomain R] (ψ : AddChar A R)
-    (H : AddSubgroup A) [H.Normal] [Fintype (A ⧸ H)] (hψ : ∀ h ∈ H, ψ h = 1) [Decidable (ψ = 0)] :
+    (H : AddSubgroup A) [Fintype (A ⧸ H)] (hψ : ∀ h ∈ H, ψ h = 1) [Decidable (ψ = 0)] :
     ∑ q : A ⧸ H, ψ q.out = if ψ = 0 then (Fintype.card (A ⧸ H) : R) else 0 :=
   sum_eq_ite_of_bijective_quotient ψ H hψ QuotientAddGroup.mk_comp_out_bijective
 
