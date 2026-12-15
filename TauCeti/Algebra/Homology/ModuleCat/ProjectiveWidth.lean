@@ -222,9 +222,10 @@ then the models above can be chosen with finitely generated stably free terms. C
 end keeps the terms away from the cut, and puts in degree `k` the cycles `Zₖ` of `K`, respectively
 in degree `l` the opcycles `Qₗ`. Along the split short exact sequences `0 ⟶ Zⱼ₊₁ ⟶ Kⱼ₊₁ ⟶ Zⱼ ⟶ 0`
 and `0 ⟶ Qⱼ ⟶ Kⱼ₋₁ ⟶ Qⱼ₋₁ ⟶ 0` these stay stably free (`Module.IsStablyFree.of_exact_left` and
-`Module.IsStablyFree.of_exact_right`). In general they cannot be made free: if `P × Rⁿ ≃ Rᵐ`, the
-projection `Rᵐ ⟶ Rⁿ` placed in degrees `1` and `0` is a complex of finitely generated free modules
-which is exact in degree `0`, and every model concentrated in degree `1` has its homology `P` there.
+`Module.IsStablyFree.of_exact_right`). In general they cannot be made free: if `P × Rⁿ ≃ Rᵐ` with
+`P` not free, the projection `Rᵐ ⟶ Rⁿ` placed in degrees `1` and `0` is a complex of finitely
+generated free modules which is exact in degree `0`, and every model concentrated in degree `1` has
+its homology `P` there.
 -/
 
 section StablyFree
@@ -360,18 +361,12 @@ theorem exists_homotopyEquiv_finite_isStablyFree_iff (K : ChainComplex (ModuleCa
     · exact finite_isStablyFree_of_isZero (hP i hi)
   have (i : ℤ) : Module.Finite R (P.X i) := (hPfs i).1
   have (i : ℤ) : IsStablyFree R (P.X i) := (hPfs i).2
-  -- Cut off the lower end: `L` has the terms of `P` above `k` and `Zₖ(P)` in degree `k`.
+  -- Cut off the lower end with the one-sided criterion applied to `P`.
   have haP (i : ℤ) (hi : i < a) : IsZero (P.X i) := (ha i hi).of_mono (hPK i).some.i
   have hkP (i : ℤ) (hi : i < k) : P.ExactAt i := (exactAt_iff_of_quasiIsoAt eP.hom i).2 (hk i hi)
-  obtain ⟨L, hL, hLP, hLP', ⟨eZ⟩, ⟨eL⟩⟩ :=
-    P.exists_homotopyEquiv_of_exactAt_lt k haP hkP fun i _ ↦ inferInstance
-  refine ⟨L, fun i hi ↦ hi.elim (hL i) fun hi ↦ (hP i hi).of_mono (hLP i).some.i,
-    fun i ↦ ?_, ⟨eL.trans eP⟩⟩
-  obtain hi | rfl | hi := lt_trichotomy i k
-  · exact finite_isStablyFree_of_isZero (hL i hi)
-  · exact finite_isStablyFree_of_iso eZ
-      (P.finite_isStablyFree_cycles_of_exactAt_lt haP i hkP fun j _ ↦ hPfs j)
-  · exact finite_isStablyFree_of_iso (hLP' i hi).some (hPfs i)
+  obtain ⟨L, hL, hLfs, ⟨eL⟩⟩ :=
+    (P.exists_homotopyEquiv_finite_isStablyFree_iff_exactAt_lt haP hP k).2 hkP
+  exact ⟨L, hL, hLfs, ⟨eL.trans eP⟩⟩
 
 end StablyFree
 
