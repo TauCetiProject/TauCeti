@@ -64,8 +64,8 @@ isomorphic orientation local systems and twisted homology groups.
 An orientation, simple connectivity of the piece or `2 = 0` in the ring makes the twist invisible.
 Over a commutative ring a Thom class suffices. For a Morse function each piece is a point, and
 the twisted counts recover the critical counts (`sum_twistedBettiNumber_eq_criticalCount`).
-Over a field of characteristic different from two, `twistedBettiNumber_zero` detects whether
-the negative normal bundle is orientable.
+Over a commutative ring with `2 ≠ 0`, `twistedBettiNumber_zero` detects whether the negative
+normal bundle is orientable.
 
 More generally, take a compact band `f⁻¹[a, b]` between regular values of a Morse–Bott function.
 The manifold can be noncompact and the family infinite. Use the ranks of the relative homology
@@ -82,7 +82,7 @@ Finally `r j + dim (S j) ≤ dim M` and `twistedBettiNumber_eq_zero_of_finrank_l
 the shifted counts vanish above the dimension of `M`. This yields Euler's equality and the
 polynomial identity from the strong inequalities.
 
-The manifolds, pieces, model space `E` of `M` and coefficient ring lie in one universe.
+For the inequalities the manifolds, pieces, model space `E` and coefficient ring share a universe.
 Relabelling frames by `ULift (Fin (r j))` puts the model fibre in that universe for the band
 computation, without changing the orientation local system or its homology.
 
@@ -102,7 +102,7 @@ In the namespace `TauCeti.IsMorseBottFamily`, the main entry points are
   the Möbius line. Taking the class of noetherian modules proves
   `finite_singularHomology_sublevelPair` over commutative noetherian rings without rank-nullity,
 * the `_of_isThomClass` and `_of_orientation` theorems for untwisted counts on compact bands.
-  With oriented negative bundles, even indices and vanishing odd Betti numbers on the pieces,
+  With oriented negative bundles, even indices and vanishing odd Betti numbers in the band,
   `finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even` gives perfection.
 
 ## References
@@ -127,7 +127,7 @@ open TauCeti.VectorBundleOrientationCover TauCeti.LocalCoefficientSystem
 open Polynomial (monomial)
 open scoped ContDiff Manifold Polynomial
 
-universe u
+universe u v w
 
 namespace TauCeti.IsMorseBottFamily
 
@@ -349,7 +349,8 @@ end Counts
 
 end Ring
 
-variable [CommRing K] in
+variable [CommRing K]
+
 /-- **The twisted Betti numbers of a piece whose negative normal bundle has a Thom class.** If the
 negative normal bundle `ν⁻ j` of the piece `S j` has a Thom class with coefficients in `K`, then
 `rank Hₖ(S j; o(ν⁻ j) ⊗ K) = bₖ(S j; K)`
@@ -377,13 +378,12 @@ theorem twistedBettiNumber_eq_bettiNumber_of_isThomClass (j : ι)
   rw [twistedBettiNumber_def]
   exact finrank_twistedHomology_signLocalSystem_of_isThomClass _ K hu k
 
-variable [Field K] in
 open scoped Classical in
 /-- **The twist in degree zero.** If `2 ≠ 0` in `K`, the zeroth twisted Betti number
 `rank H₀(S j; o(ν⁻ j) ⊗ K)` of a piece is `1` when its negative normal bundle `ν⁻ j` is orientable
 and `0` when it is not, whereas its ordinary zeroth Betti number is `1`, the piece being connected.
-So over `ℚ` a piece of index `r j` whose negative normal bundle is not orientable, such as a
-critical circle with a Möbius negative line, contributes nothing in degree `r j`. -/
+For example, a critical circle with a Möbius negative line contributes zero to the count in
+degree `r j` over both `ℚ` and `ℤ`, although its twisted zeroth homology over `ℤ` is `ℤ/2ℤ`. -/
 theorem twistedBettiNumber_zero (h2 : (2 : K) ≠ 0) (j : ι) :
     h.twistedBettiNumber hn hdim g hV K j 0 =
       if Nonempty ((h.isNondegenerateCriticalSubmanifold j).NegativeNormalBundleOrientation hn
@@ -482,16 +482,15 @@ end Additivity
 
 /-! ### A single critical value -/
 
-variable [Ring K] in
 include h in
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M]
   [∀ j, FiniteDimensional ℝ (E' j)] [∀ j, (J j).Boundaryless] in
 /-- A piece whose image lies in a compact set is compact, so it has finite CW type and its homology
 with coefficients in a local system of finitely generated modules over a noetherian ring is
 finitely generated. -/
-theorem finite_twistedHomology_of_range_subset [IsNoetherianRing K] {C : Set M}
-    (hC : IsCompact C) {j : ι}
-    (hj : range (i j) ⊆ C) (L : LocalCoefficientSystem.{u, u, u} K (TopCat.of (S j)))
+theorem finite_twistedHomology_of_range_subset (K : Type v) [Ring K] [IsNoetherianRing K]
+    {C : Set M} (hC : IsCompact C) {j : ι} (hj : range (i j) ⊆ C)
+    (L : LocalCoefficientSystem.{v, u, max u w} K (TopCat.of (S j)))
     [∀ x, Module.Finite K (L.obj x)] (k : ℕ) : Module.Finite K (L.twistedHomology k) := by
   have : CompactSpace (S j) := h.compactSpace_of_range_subset hC hj
   have : T2Space (S j) := (i j).isEmbedding.t2Space
@@ -1296,17 +1295,18 @@ theorem exists_sum_range_monomial_finsum_eq_sublevelPair_add_mul_of_orientation 
 
 section Even
 
-variable (heven : ∀ j, Even (r j)) (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0)
+variable (heven : ∀ j, (∀ x, f (i j x) ∈ Ioc a b) → Even (r j))
+  (hodd : ∀ j, (∀ x, f (i j x) ∈ Ioc a b) → ∀ m, Odd m → bettiNumber K (S j) m = 0)
 
 include heven hodd
 
 /-- **A Morse–Bott function with oriented negative normal bundles and pieces of even index is
 perfect on a compact band.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on
-a boundaryless manifold `M`, not necessarily compact, the piece `S j` having even index `r j`, let
-`g j` be smooth fibre metrics on the normal bundles of the pieces, and suppose that the negative
-normal bundle of every piece relative to `g j` is oriented. Let `K` be a commutative noetherian ring
-with the rank-nullity property, such as `ℚ` or `ℤ`, and let `a ≤ b` be regular values of `f` with
-compact band `f⁻¹[a, b]`. If the odd Betti numbers of every piece over `K` vanish, then
+a boundaryless manifold `M`, not necessarily compact. Let `g j` be smooth fibre metrics on the
+normal bundles of the pieces, and suppose that the negative normal bundle of every piece relative
+to `g j` is oriented. Let `K` be a commutative noetherian ring with the rank-nullity property, such
+as `ℚ` or `ℤ`, and let `a ≤ b` be regular values of `f` with compact band `f⁻¹[a, b]`. If each piece
+with value in `(a, b]` has even index `r j` and vanishing odd Betti numbers over `K`, then
 `rank Hₙ({f ≤ b}, {f ≤ a}; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the pieces with values
 in `(a, b]` and `r j ≤ n`. -/
 theorem finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even (n : ℕ) :

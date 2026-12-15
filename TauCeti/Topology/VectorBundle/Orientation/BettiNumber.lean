@@ -17,7 +17,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.TwistedHomology.Basic
 Let `E → B` be a real vector bundle and `o(E)` its orientation local system
 (`TauCeti.VectorBundleOrientationCover.signLocalSystem`), with coefficients in a ring `K`: its
 fibre over `b` is a copy of `K` whose two generators are the two orientations of `E_b`. The
-dimensions `dim Hⱼ(B; o(E) ⊗ K)` of the homology of `B` with these coefficients are the twisted
+ranks `rank Hⱼ(B; o(E) ⊗ K)` of the homology of `B` with these coefficients are the twisted
 Betti numbers of `B`. They are the coefficients through which a bundle that need not be
 orientable enters the Thom isomorphism `Hⱼ₊ᵣ(E, E₀; K) ≅ Hⱼ(B; o(E) ⊗ K)` of a bundle of rank `r`,
 and so the contribution of a critical submanifold `B` with negative normal bundle `E` to the
@@ -34,8 +34,9 @@ Morse–Bott inequalities. This file compares them with the ordinary Betti numbe
   (`TauCeti.VectorBundleOrientationCover.twistedHomologySignLocalSystemIsoOfTwoEqZero` and
   `TauCeti.VectorBundleOrientationCover.finrank_twistedHomology_signLocalSystem_of_two_eq_zero`).
 * Otherwise the twist is visible already in degree zero: over a connected, locally path-connected
-  base and a field `K` with `2 ≠ 0`, `dim H₀(B; o(E) ⊗ K)` is `1` if `E` is orientable and `0` if
-  not (`TauCeti.VectorBundleOrientationCover.finrank_twistedHomology_zero_signLocalSystem`),
+  base and a commutative ring `K` with `2 ≠ 0`, `rank H₀(B; o(E) ⊗ K)` is `1` if `E` is orientable
+  and `0` otherwise
+  (`TauCeti.VectorBundleOrientationCover.finrank_twistedHomology_zero_signLocalSystem`),
   while the ordinary zeroth Betti number of such a base is `1`. For the Möbius line over the
   circle, which is not orientable, the twisted zeroth Betti number over `ℚ` is `0`.
 * The twist never changes the alternating sum: since every fibre of `o(E)` has rank one, over a
@@ -129,25 +130,30 @@ theorem VectorBundleOrientationCover.twistedHomologySignLocalSystemIsoOfTwoEqZer
   (rfl)
 
 open scoped Classical in
-/-- **The twist in degree zero.** Over a connected, locally path-connected base and a field `K`
-in which `2 ≠ 0`, the zeroth homology of `B` with coefficients in the orientation local system
-has dimension `1` if `E` is orientable and `0` if it is not. -/
+/-- **The twist in degree zero.** Over a connected, locally path-connected base and a
+commutative ring `K` in which `2 ≠ 0`, the zeroth homology with coefficients in the orientation
+local system has rank `1` if `E` is orientable and `0` otherwise. In the latter case the homology
+can still be nonzero, for example `ℤ/2ℤ` over `ℤ`. -/
 theorem VectorBundleOrientationCover.finrank_twistedHomology_zero_signLocalSystem
-    [FiniteDimensional ℝ F] [ConnectedSpace B] [LocallyPathConnectedSpace B] {K : Type u}
-    [Field K] (h2 : (2 : K) ≠ 0) :
+    [ConnectedSpace B] [LocallyPathConnectedSpace B] {K : Type u}
+    [CommRing K] (h2 : (2 : K) ≠ 0) :
     finrank K (twistedHomology.{u, uB, max uE uι u} (signLocalSystem F E K hι) 0) =
       if Nonempty (VectorBundleOrientation F E ι) then 1 else 0 := by
+  have : Nontrivial K := ⟨2, 0, h2⟩
   have : PathConnectedSpace B := PathConnectedSpace.of_locallyPathConnectedSpace
   obtain ⟨b⟩ := (inferInstance : Nonempty B)
   split_ifs with h
   · exact ((VectorBundleOrientation.twistedHomology₀Equiv hι h.some b).finrank_eq).trans
       (finrank_self K)
-  -- Otherwise `H₀(B; o(E)) ≅ K ⧸ 2K`, which vanishes since `2` is a unit of `K`.
+  -- An empty index type always gives the positive orientation.
+  have : Nonempty ι := not_isEmpty_iff.1 fun _ ↦ h ⟨VectorBundleOrientation.positive F E ι⟩
+  have : FiniteDimensional ℝ F := finite_of_finrank_pos (hι ▸ Fintype.card_pos)
+  -- Multiplication by the nonzero scalar 2 kills every class in K ⧸ 2K.
   obtain ⟨q, -⟩ := surjective_proj (F := F) (E := E) hι b
-  have : Subsingleton (K ⧸ Ideal.span {(2 : K)}) :=
-    Ideal.Quotient.subsingleton_iff.2 (Ideal.span_singleton_eq_top.2 (IsUnit.mk0 _ h2))
   rw [(twistedHomology₀EquivQuotientTwo hι (not_nonempty_iff.1 h) q.orientation).finrank_eq]
-  exact finrank_zero_of_subsingleton
+  refine finrank_eq_zero_of_rank_eq_zero (rank_eq_zero_iff.2 fun x ↦ ⟨2, h2, ?_⟩)
+  rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
+    Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Set.mem_singleton _)), zero_mul]
 
 end Iso
 
