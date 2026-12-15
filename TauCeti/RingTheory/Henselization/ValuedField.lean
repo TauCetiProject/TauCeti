@@ -189,10 +189,20 @@ private noncomputable def liftInt : TauCeti.Henselization.algebra (maximalIdeal 
   letI := (restrictComap f hf).toAlgebra
   (TauCeti.Henselization.lift (J := maximalIdeal W) (map_maximalIdeal_le _)).toRingHom
 
+/-- `liftInt f hf` is the universal map `TauCeti.Henselization.lift` out of `Vʰ`, as a ring map.
+The proofs about `liftInt` rewrite with this to use the API of `lift`. -/
+private theorem liftInt_eq :
+    haveI := isLocalHom_restrict W f hf.symm
+    letI := (restrictComap f hf).toAlgebra
+    liftInt f hf =
+      (TauCeti.Henselization.lift (J := maximalIdeal W) (map_maximalIdeal_le _)).toRingHom :=
+  rfl
+
 private theorem liftInt_algebraMap (v : V) :
-    liftInt f hf (algebraMap V _ v) = restrictComap f hf v :=
-  letI := (restrictComap f hf).toAlgebra
-  AlgHom.commutes _ v
+    liftInt f hf (algebraMap V _ v) = restrictComap f hf v := by
+  let := (restrictComap f hf).toAlgebra
+  rw [liftInt_eq, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.commutes,
+    RingHom.algebraMap_toAlgebra]
 
 private theorem coe_liftInt_algebraMap (v : V) :
     (liftInt f hf (algebraMap V _ v) : M) = f v := by
@@ -247,7 +257,7 @@ private theorem map_maximalIdeal_liftInt_le :
       maximalIdeal W := by
   have := isLocalHom_restrict W f hf.symm
   let := (restrictComap f hf).toAlgebra
-  rw [TauCeti.Henselization.maximalIdeal_eq_extended]
+  rw [TauCeti.Henselization.maximalIdeal_eq_extended, liftInt_eq]
   exact (TauCeti.Henselization.map_extended _ _).trans_le (map_maximalIdeal_le _)
 
 /-- `henselizationLift f hf` pulls `W` back to `Vʰ`: it is an extension of valued fields from
