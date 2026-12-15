@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.KTheory.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateFunctor
+import TauCeti.Data.Int.Cast.Basic
 
 /-!
 # Continuous coordinate functors on topological `K⁰`
@@ -79,17 +80,6 @@ theorem rankHom_kZeroMap (c : ℕ) (hΦ : ∀ n, Φ.rank n = c * n) (a : Topolog
   | add a b ha hb => simp only [map_add, ha, hb, smul_add]
   | neg a ha => simp only [map_neg, ha, smul_neg]
 
-/-- Multiplying a locally constant integer by `c` multiplies its positive part by `c`. -/
-private theorem map_toNat_nsmul (c : ℕ) (s : LocallyConstant X ℤ) :
-    (s.map Int.toNat).map (c * ·) = (c • s).map Int.toNat :=
-  LocallyConstant.ext fun x ↦ by
-    simp only [LocallyConstant.map_apply, Function.comp_apply, LocallyConstant.smul_apply]
-    rw [nsmul_eq_mul]
-    rcases le_total 0 (s x) with h | h
-    · rw [Int.toNat_mul (Int.natCast_nonneg c) h, Int.toNat_natCast]
-    · rw [Int.toNat_eq_zero.2 h, Int.toNat_eq_zero.2 (Int.mul_nonpos_of_nonneg_of_nonpos
-        (Int.natCast_nonneg c) h), mul_zero]
-
 /-- When `Φ` multiplies ranks by `c`, `Φ.kZeroMap X` sends the difference of trivial bundles of
 locally constant rank `r` to the difference of trivial bundles of rank `c • r`. -/
 theorem kZeroMap_trivialHom (c : ℕ) (hΦ : ∀ n, Φ.rank n = c * n) (r : LocallyConstant X ℤ) :
@@ -97,7 +87,11 @@ theorem kZeroMap_trivialHom (c : ℕ) (hΦ : ∀ n, Φ.rank n = c * n) (r : Loca
   have h (s : LocallyConstant X ℤ) :
       Φ.kZeroMap X (SplitK0.of (trivial 𝕜 X (s.map Int.toNat))) =
         SplitK0.of (trivial 𝕜' X ((c • s).map Int.toNat)) := by
-    rw [kZeroMap_of, SplitK0.of_congr (Φ.mapAtlasTrivialIso _), funext hΦ, map_toNat_nsmul]
+    rw [kZeroMap_of, SplitK0.of_congr (Φ.mapAtlasTrivialIso _), funext hΦ]
+    congr 2
+    ext x
+    simp only [LocallyConstant.map_apply, Function.comp_apply, LocallyConstant.smul_apply]
+    rw [nsmul_eq_mul, Int.toNat_natCast_mul]
   rw [trivialHom_apply, trivialHom_apply, map_sub, h, h, smul_neg]
 
 end
