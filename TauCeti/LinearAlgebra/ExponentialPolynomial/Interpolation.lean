@@ -5,55 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExponentialPolynomial.Regular
+public import TauCeti.Algebra.ExponentialPolynomial.Regular
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.RingTheory.Binomial
+import TauCeti.LinearAlgebra.End.Binomial
 
 /-!
 # Interpolation of powers of a linear automorphism
 
-On a generalized eigenspace, each coordinate of the orbit is an
-exponential times a polynomial by the binomial theorem. Addition then
-gives regular interpolation on the whole space.
+Every linear coordinate of the powers of a complex automorphism has a regular
+extension to all character values and additive parameters. These extensions
+give the entries of the family used for real Jordan decomposition.
+
+## References
+
+* D. W. Morris, *Ratner's Theorems on Unipotent Flows*, §4.3, Proposition 4.3.3 and
+  Theorem 4.3.4, pp. 131–132, for the real Jordan factors in an algebraic group.
+  The interpolation argument here uses exponential polynomials.
 -/
 
 public section
 
 open Polynomial Module
 
-namespace ExponentialPolynomial
+namespace TauCeti.ExponentialPolynomial
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V]
-
-private theorem binomial (u : End ℂ V) (v : V) {d : ℕ} (hd : ((u - 1) ^ d) v = 0)
-    (n : ℕ) : (u ^ n) v = ∑ k ∈ Finset.range d, n.choose k • (((u - 1) ^ k) v) := by
-  have he := (Commute.one_right (u - 1)).add_pow n
-  simp only [sub_add_cancel, one_pow, mul_one, ← nsmul_eq_mul'] at he
-  rw [he, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply]
-  refine Finset.sum_congr_of_eq_on_inter ?_ ?_ (fun _ _ _ ↦ rfl)
-  · intro k _ hk
-    have hdk : d ≤ k := not_lt.mp (mt Finset.mem_range.mpr hk)
-    have hz : ((u - 1) ^ k) v = 0 := (u - 1).iterateKer.monotone hdk hd
-    rw [hz, smul_zero]
-  · intro k _ hk
-    simp only [Finset.mem_range] at hk
-    rw [Nat.choose_eq_zero_of_lt (show n < k by omega), zero_smul]
-
-private theorem exists_polynomial (u : End ℂ V) (v : V) {d : ℕ} (hd : ((u - 1) ^ d) v = 0)
-    (ℓ : V →ₗ[ℂ] ℂ) :
-    ∃ p : ℂ[X], ∀ n : ℕ, p.eval (n : ℂ) = ℓ ((u ^ n) v) := by
-  refine ⟨∑ k ∈ Finset.range d, Ring.choose (X : ℂ[X]) k * C (ℓ (((u - 1) ^ k) v)), fun n ↦ ?_⟩
-  rw [eval_finsetSum, binomial u v hd n, map_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [eval_mul, eval_C, map_nsmul, nsmul_eq_mul]
-  congr 1
-  change evalRingHom (n : ℂ) (Ring.choose (X : ℂ[X]) k) = _
-  rw [Ring.map_choose]
-  change Ring.choose (eval (n : ℂ) X) k = _
-  rw [eval_X, Ring.choose_natCast]
 
 variable {A : End ℂ V} (hA : Function.Injective A) (ℓ : V →ₗ[ℂ] ℂ)
 
@@ -71,7 +48,8 @@ private theorem exists_regular_of_mem {v : V} {a : ℂ} (hv : v ∈ A.maxGenEige
     rw [smul_sub, inv_smul_smul₀ ha]
   have hz : ((u - 1) ^ d) v = 0 := by
     rw [hu, _root_.smul_pow, LinearMap.smul_apply, hd, smul_zero]
-  obtain ⟨p, hp⟩ := exists_polynomial u v hz ℓ
+  obtain ⟨p, hp⟩ :=
+    u.exists_polynomial_pow_apply_of_sub_one_pow_apply_eq_zero v hz ℓ
   refine ⟨_, Regular.atom (Units.mk0 a ha) p, fun n ↦ ?_⟩
   rw [generator_pow_fst, generator_pow_snd, Units.val_mk0, hp]
   dsimp [u]
@@ -93,4 +71,4 @@ theorem exists_regular_pow_apply [FiniteDimensional ℂ V] (v : V) :
     obtain ⟨g, hg, he'⟩ := hy
     exact ⟨_, hf.add hg, fun n ↦ by rw [he, he', map_add, map_add]⟩
 
-end ExponentialPolynomial
+end TauCeti.ExponentialPolynomial

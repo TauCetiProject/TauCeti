@@ -12,16 +12,22 @@ public import Mathlib.Algebra.Group.Hom.Basic
 /-!
 # Extension of exponential polynomials
 
-A pair consisting of a multiplicative character of the nonzero complex
-numbers and an additive parameter evaluates exponential polynomials.
-The natural powers of one distinguished point determine all values.
+A regular function of a character and an additive parameter is determined by
+its values on the natural powers of `generator`. This uniqueness result lets
+polynomial relations on matrix powers pass to the real Jordan factors.
+
+## References
+
+* D. W. Morris, *Ratner's Theorems on Unipotent Flows*, §4.3, Proposition 4.3.3 and
+  Theorem 4.3.4, pp. 131–132, for the real Jordan factors in an algebraic group.
+  The interpolation argument here uses exponential polynomials.
 -/
 
-@[expose] public section
+public section
 
 open Polynomial
 
-namespace ExponentialPolynomial
+namespace TauCeti.ExponentialPolynomial
 
 /-- A character evaluates the exponential factors. The second coordinate
 evaluates the polynomial factors. -/
@@ -29,8 +35,12 @@ abbrev Point := (ℂˣ →* ℂˣ) × Multiplicative ℂ
 
 noncomputable section
 
-/-- Its powers give the ordinary natural samples. -/
+/-- The point `(id, ofAdd 1)`. Its `n`th power evaluates exponential polynomials at `n`. -/
 def generator : Point := (MonoidHom.id _, Multiplicative.ofAdd 1)
+
+@[simp] theorem generator_fst : generator.1 = MonoidHom.id _ := (rfl)
+
+@[simp] theorem generator_snd : generator.2.toAdd = 1 := (rfl)
 
 theorem generator_pow_fst (n : ℕ) (a : ℂˣ) :
     ((generator ^ n).1 a : ℂ) = (a : ℂ) ^ n := by
@@ -131,7 +141,7 @@ theorem eq_zero (hf : Regular f) (h : ∀ n : ℕ, f (generator ^ n) = 0) (z : P
   refine Finset.sum_eq_zero fun a ha ↦ ?_
   rw [← hq, hz _ (Finset.mem_image_of_mem _ ha), eval_zero, mul_zero]
 
-theorem ext (hf : Regular f) (hg : Regular g)
+theorem eq_of_forall_generator_pow (hf : Regular f) (hg : Regular g)
     (h : ∀ n : ℕ, f (generator ^ n) = g (generator ^ n)) (z : Point) : f z = g z :=
   sub_eq_zero.mp ((hf.sub hg).eq_zero (fun n ↦ sub_eq_zero.mpr (h n)) z)
 
@@ -139,4 +149,4 @@ end Regular
 
 end
 
-end ExponentialPolynomial
+end TauCeti.ExponentialPolynomial
