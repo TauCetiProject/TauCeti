@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.AdjointAction.ModuleTwist
 public import TauCeti.Algebra.Lie.Sl2.Character
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 
@@ -29,23 +28,15 @@ an isomorphism of the restricted modules is exactly an intertwiner of the three 
 the recognition of triples compares filtrations: two triples that are to be conjugate must have
 isomorphic restrictions on every module.
 
-Conjugate triples do have them. Twisting a module by an inner automorphism `g ∈ Int(L)` gives an
-isomorphic module (`TauCeti.exists_intertwiner_of_mem_intLieAlgebra`), as soon as ad-nilpotent
-elements of `L` act nilpotently on it, which holds on every finite-dimensional module over a Lie
-algebra with nondegenerate Killing form. So the weight filtrations of `h` and of `g h` have the same
-dimension in every degree.
-
 ## Main results
 
 * `TauCeti.IsSl2TripleOrZero.finrank_weightFiltration_eq_iff_exists_intertwiner`: equal dimensions
   of the weight filtrations in every degree are equivalent to an intertwining linear isomorphism.
-* `TauCeti.finrank_weightFiltration_smul_of_mem_intLieAlgebra`: the dimensions of the weight
-  filtration are invariant under inner automorphisms.
 
 ## References
 
 * D. Ciubotaru and M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
-  fields*, arXiv:2311.15300, §2.2, and Appendix, Lemma 10.9 and its proof.
+  fields*, arXiv:2311.15300, §2.2 and the proof of Lemma 10.9.
 -/
 
 public section
@@ -100,28 +91,5 @@ theorem finrank_weightFiltration_eq_iff_exists_intertwiner [IsAlgClosed K]
       ψ.map_lie (SpecialLinear.single 1 0 one_ne_zero 1) m
 
 end IsSl2TripleOrZero
-
-/-! ### Invariance under inner automorphisms -/
-
-section InnerInvariance
-
-variable {K L M : Type*} [CommRing K] [Algebra ℚ K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
-  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
-
-/-- **The weight filtration is invariant under inner automorphisms.** If every ad-nilpotent element
-of `L` acts nilpotently on `M`, then for every inner automorphism `g ∈ Int(L)` and every `h ∈ L`,
-the weight filtrations of `g h` and of `h` on `M` have the same dimension in every degree. In
-particular `Int(L)`-conjugate `sl₂` triples have weight filtrations of equal dimensions on `M`.
-
-On a finite-dimensional module over a Lie algebra with nondegenerate Killing form in
-characteristic zero, the hypothesis is `TauCeti.isNilpotent_toEnd_of_isNilpotent_ad`. -/
-theorem finrank_weightFiltration_smul_of_mem_intLieAlgebra
-    (hM : ∀ x : L, IsNilpotent (ad K L x) → IsNilpotent (toEnd K L M x))
-    {g : LinearMap.GeneralLinearGroup K L} (hg : g ∈ intLieAlgebra K L) (h : L) (i : ℤ) :
-    finrank K (weightFiltration K (g • h) M i) = finrank K (weightFiltration K h M i) := by
-  obtain ⟨T, hT⟩ := exists_intertwiner_of_mem_intLieAlgebra hM hg
-  exact (finrank_weightFiltration_eq_of_intertwine (hT h) i).symm
-
-end InnerInvariance
 
 end TauCeti
