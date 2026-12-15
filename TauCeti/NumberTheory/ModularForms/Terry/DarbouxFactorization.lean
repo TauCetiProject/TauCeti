@@ -47,7 +47,7 @@ theorem serreDerivativeState_iterate_fst (k : ℂ) (f : ℍ → ℂ) : ∀ n,
   | n + 1 => by
       rw [Function.iterate_succ_apply', serreDerivativeState,
         serreDerivativeState_iterate_fst k f n]
-      push_cast; ring
+      push_cast; ring_nf
 
 /-- A successor state's function component is one Serre derivative at the shifted weight. -/
 theorem serreDerivativeState_iterate_succ_snd (k : ℂ) (f : ℍ → ℂ) (n : ℕ) :
@@ -85,8 +85,9 @@ theorem iteratedSerreDerivative_slash_equivariant {k : ℤ} {f : ℍ → ℂ} (h
             serreDerivative ((k : ℂ) + 2 * (n : ℂ))
               (((serreDerivativeState^[n]) ((k : ℂ), f)).2 ∣[k + 2 * (n : ℤ)] γ) := by
         simpa [Int.cast_add, Int.cast_mul] using hd
-      convert hd'.trans (congrArg (serreDerivative ((k : ℂ) + 2 * (n : ℂ))) ih) using 1 <;>
-        push_cast <;> ring
+      convert hd'.trans (congrArg (serreDerivative ((k : ℂ) + 2 * (n : ℂ))) ih) using 1
+      push_cast
+      ring
 
 /-- Iterated Serre differentiation is additive on holomorphic functions. -/
 theorem iteratedSerreDerivative_add (k : ℂ) {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
@@ -279,7 +280,7 @@ theorem iteratedSerreDerivative_serreDerivative (k : ℂ) (f : ℍ → ℂ) : �
         serreDerivativeState, serreDerivativeState_iterate_fst,
         iteratedSerreDerivative_serreDerivative k f n]
       congr 1
-      push_cast; ring
+      push_cast; ring_nf
 
 /-- A scalar Serre differential operator of order `s`, normalized to have leading coefficient
 one.  Coefficient `j` multiplies the `j`-fold Serre derivative. -/
@@ -361,7 +362,6 @@ theorem eval_slash_equivariant {κ : ℂ} {k : ℤ} (hκ : κ = (k : ℂ)) {s : 
   have hj : (j : ℕ) ≤ s := Nat.le_of_lt_succ j.isLt
   have hw : k + 2 * (s : ℤ) =
       2 * ((s - (j : ℕ) : ℕ) : ℤ) + (k + 2 * (j : ℤ)) := by
-    push_cast
     omega
   rw [hw, ModularForm.mul_slash_SL2, hL j,
     iteratedSerreDerivative_slash_equivariant hf]
@@ -546,7 +546,7 @@ theorem isBoundedAtImInfty_normalizedLogDerivative_of_meromorphic {h : ℝ} (hh 
       rw [hq]
       have hq0' : q ≠ 0 := by simpa using hq0
       simp only [sub_zero]
-      field_simp [hq0'] <;> ring
+      field_simp [hq0']
     simpa using (tendsto_const_nhds.add (hq0.mul hu')).congr' heq
   have hqparam : Tendsto (fun z : ℍ ↦ Function.Periodic.qParam h z) atImInfty
       (𝓝[≠] (0 : ℂ)) := tendsto_nhdsWithin_iff.mpr
