@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.PGroup.Extraspecial
 public import TauCeti.RepresentationTheory.Character.FullyRamified
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.LinearCharacter.Extension
 
 /-!
 # Representations of extraspecial groups
@@ -119,34 +120,19 @@ private theorem apply_eq_smul (h : IsExtraspecial p G) {z : G} (hz : z ∈ cente
 private theorem exists_isFullyRamified (h : IsExtraspecial p G) {z : G} (hz : z ∈ center G)
     {ζ : k} (hζ : ζ ≠ 1) (ρ : Representation k G V) [Nontrivial V] (hρ : ∀ ξ, ρ z ξ = ζ • ξ) :
     ∃ θ : center G →* kˣ, θ.IsFullyRamified ∧ z ≠ 1 ∧ (θ ⟨z, hz⟩ : k) = ζ := by
-  have := Fact.mk h.prime
-  have := h.finite_center
   obtain ⟨ξ₀, hξ₀⟩ := exists_ne (0 : V)
+  have hinj := smul_left_injective k hξ₀
   have hz1 : z ≠ 1 := by
     rintro rfl
-    exact hζ (smul_left_injective k hξ₀ (by simpa using (hρ ξ₀).symm))
-  have hne : (⟨z, hz⟩ : center G) ≠ 1 := fun h1 ↦ hz1 (by simpa using h1)
-  have hzp : (⟨z, hz⟩ : center G) ^ p = 1 := by
-    rw [← h.natCard_center]
-    exact pow_card_eq_one'
-  have hzp' : z ^ p = 1 := by simpa using congrArg Subtype.val hzp
-  -- The scalar `ζ` is a `p`-th root of unity, because `z ^ p = 1` acts by `ζ ^ p`.
-  have hpow (n : ℕ) (ξ : V) : ρ (z ^ n) ξ = ζ ^ n • ξ := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ', map_mul, mul_apply_eq_comp, ih, hρ, smul_smul, pow_succ']
-  have hζp : ζ ^ p = 1 :=
-    smul_left_injective k hξ₀ (by simpa [hzp'] using (hpow p ξ₀).symm)
-  obtain ⟨u, hu⟩ := IsUnit.of_pow_eq_one hζp h.prime.ne_zero
-  have hord : orderOf u ∣ orderOf (⟨z, hz⟩ : center G) := by
-    rw [orderOf_eq_prime hzp hne]
-    exact orderOf_dvd_of_pow_eq_one (Units.ext (by simpa [hu] using hζp))
-  -- The character of the centre, which `z` generates, taking the value `ζ` at `z`.
-  let θ : center G →* kˣ :=
-    monoidHomOfForallMemZpowers (fun _ ↦ mem_zpowers_of_prime_card h.natCard_center hne) hord
-  have hθz : θ ⟨z, hz⟩ = u := monoidHomOfForallMemZpowers_apply_gen _ _
-  refine ⟨θ, h.isFullyRamified fun h1 ↦ hζ ?_, hz1, by rw [hθz, hu]⟩
-  rw [← hu, ← hθz, h1, MonoidHom.one_apply, Units.val_one]
+    exact hζ (hinj (by simpa using (hρ ξ₀).symm))
+  -- The centre, which `z` generates, acts on `ξ₀` by scalars; take its eigencharacter there.
+  have hle : center G ≤ ρ.eigenSubgroup ξ₀ := by
+    rw [h.center_eq_zpowers hz hz1, zpowers_le]
+    exact ρ.mem_eigenSubgroup_iff_exists_smul.2 ⟨ζ, hρ ξ₀⟩
+  have hθz : (((ρ.eigenCharacter hinj).comp (inclusion hle)) ⟨z, hz⟩ : k) = ζ :=
+    ρ.coe_eigenCharacter_eq_of_apply_eq_smul hinj (hρ ξ₀)
+  refine ⟨_, h.isFullyRamified fun h1 ↦ hζ ?_, hz1, hθz⟩
+  rw [← hθz, h1, MonoidHom.one_apply, Units.val_one]
 
 /-- **Characters with a nontrivial central scalar vanish outside the centre.** In a representation
 of an extraspecial group on which a central element `z` acts by a scalar `ζ ≠ 1`, the character
