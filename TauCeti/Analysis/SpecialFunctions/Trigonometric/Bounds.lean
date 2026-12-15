@@ -30,7 +30,9 @@ angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`)
 Every open interval of length greater than `π` contains a zero of cosine
 (`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
-(`TauCeti.exists_abs_sub_int_lt_of_cos_lt`).
+(`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). For `1 ≤ x ≤ N - 1`, in particular for the discrete
+frequencies `x = 1, …, N - 1`, the sine of `π x / (2N)` lies between `sin (π / (2N))` and
+`cos (π / (2N))` (`TauCeti.sin_pi_mul_div_two_mul_mem_Icc`).
 
 For angles `α, β > 0` and `γ ≥ 0` with
 `α + β + γ < π`, the quotient `(cos α cos β + cos γ) / (sin α sin β)` is greater than `1`; by the
@@ -260,6 +262,24 @@ theorem cos_pi_div_pos {x : ℝ} (hx : 2 < x) : 0 < cos (π / x) := by
   have hx₀ : 0 < x := by linarith
   refine cos_pos_of_mem_Ioo ⟨by linarith [div_pos pi_pos hx₀, pi_pos], ?_⟩
   rwa [div_lt_div_iff_of_pos_left pi_pos hx₀ two_pos]
+
+/-- For `1 ≤ x ≤ N - 1`, the sine of `π x / (2N)` lies between `sin (π / (2N))` and
+`cos (π / (2N))`, its values at `x = 1` and `x = N - 1`. -/
+theorem sin_pi_mul_div_two_mul_mem_Icc {x N : ℝ} (h1 : 1 ≤ x) (hx : x ≤ N - 1) :
+    sin (π * x / (2 * N)) ∈ Set.Icc (sin (π / (2 * N))) (cos (π / (2 * N))) := by
+  have hN : 0 < N := by linarith
+  have hpos : 0 < π / (2 * N) := by positivity
+  have h₁ : π / (2 * N) ≤ π * x / (2 * N) := by
+    gcongr
+    exact le_mul_of_one_le_right pi_pos.le h1
+  have h₂ : π * x / (2 * N) ≤ π / 2 - π / (2 * N) := by
+    have h : π * (N - 1) / (2 * N) = π / 2 - π / (2 * N) := by
+      field_simp
+    rw [← h]
+    gcongr
+  refine ⟨sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) h₁, ?_⟩
+  rw [← sin_pi_div_two_sub]
+  exact sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) h₂
 
 /-- For a real denominator greater than six, the cosine of `π / x` exceeds
 `cos (π / 6) = √3 / 2`. -/
