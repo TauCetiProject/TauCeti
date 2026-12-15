@@ -262,6 +262,11 @@ theorem sq_norm_sectionValue (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) 
   simp only [mul_re, mul_im, add_re, add_im, ofReal_re, ofReal_im, I_re, I_im, re_ofNat, im_ofNat]
   ring
 
+/-- The squared modulus `|α|² = 4 (p² + q²)` of the section, as `Complex.normSq`. -/
+theorem normSq_sectionValue (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    normSq (sectionValue x z) = 4 * (x z 2 ^ 2 + x z 3 ^ 2) := by
+  rw [normSq_eq_norm_sq, sq_norm_sectionValue]
+
 /-- A lower bound `c² < 4 (p² + q²)` on the squared modulus of the section in the real field
 coordinates bounds its modulus: `c < |α|`. -/
 theorem lt_norm_sectionValue_of_sq_lt {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ} {c : ℝ}
@@ -1105,6 +1110,28 @@ theorem exists_norm_iteratedFDeriv_vacuumField_apply_le (i : Fin 4) (n : ℕ) :
     ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ vacuumField z i) z‖ ≤ C := by
   rw [vacuumField_eq_const]
   exact ⟨_, norm_iteratedFDeriv_const_le n (vacuumField 0 i)⟩
+
+/-- The section `α = 2 (p + i q)` of the vacuum has modulus one at infinity: `4 (p² + q²) = 1` at
+`(p, q) = (1/2, 0)`. -/
+theorem tendsto_normSq_vacuumField :
+    Tendsto (fun z ↦ 4 * (vacuumField z 2 ^ 2 + vacuumField z 3 ^ 2)) (cocompact ℂ) (𝓝 1) := by
+  have h (z : ℂ) : 4 * (vacuumField z 2 ^ 2 + vacuumField z 3 ^ 2) = 1 := by
+    simp [vacuumField_apply]
+    norm_num
+  simp_rw [h]
+  exact tendsto_const_nhds
+
+/-- The covariant derivative of the section of the vacuum vanishes. -/
+@[simp]
+theorem covariantDerivative_vacuumField (z v : ℂ) : covariantDerivative vacuumField z v = 0 := by
+  have hs : sectionValue vacuumField = fun _ ↦ 1 := funext sectionValue_vacuumField
+  simp [covariantDerivative_apply, hs, vacuumField_apply]
+
+/-- The covariant derivative of the section of the vacuum vanishes at infinity. -/
+theorem tendsto_covariantDerivative_vacuumField :
+    Tendsto (fun z ↦ covariantDerivative vacuumField z 1) (cocompact ℂ) (𝓝 0) := by
+  simp_rw [covariantDerivative_vacuumField]
+  exact tendsto_const_nhds
 
 /-- The zero phase acts as the identity. -/
 @[simp]
