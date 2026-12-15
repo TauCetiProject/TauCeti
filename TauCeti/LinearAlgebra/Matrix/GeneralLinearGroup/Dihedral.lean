@@ -41,6 +41,8 @@ irreducible.
 
 * `TauCeti.transvectionWeylElement_mul_diagInvGL`: `J diag(μ, μ⁻¹) = diag(μ⁻¹, μ) J`.
 * `TauCeti.transvectionWeylElement_inv_mul_diagInvGL_mul`: `J⁻¹ diag(μ, μ⁻¹) J = diag(μ⁻¹, μ)`.
+* `TauCeti.dihedralGL_le_iff`: `dihedralGL S ≤ H` exactly when `H` contains `J` and the
+  `diag(μ, μ⁻¹)` with `μ ∈ S`.
 * `TauCeti.mem_dihedralGL_iff`: the elements of `dihedralGL S`.
 * `TauCeti.closure_pair_diagInvGL_transvectionWeylElement`: `diag(μ, μ⁻¹)` and `J` generate
   `dihedralGL ⟨μ⟩`.
@@ -99,6 +101,19 @@ def dihedralGL (S : Subgroup Rˣ) : Subgroup (GL (Fin 2) R) :=
   closure (insert (transvectionWeylElement zero_ne_one) (diagInvGL '' S))
 
 variable {S : Subgroup Rˣ}
+
+theorem dihedralGL_def (S : Subgroup Rˣ) :
+    dihedralGL S =
+      Subgroup.closure (insert (transvectionWeylElement zero_ne_one) (diagInvGL '' S)) := by
+  rw [dihedralGL]
+
+/-- `dihedralGL S` is contained in a subgroup `H` exactly when `H` contains `J` and every
+`diag(μ, μ⁻¹)` with `μ ∈ S`. -/
+theorem dihedralGL_le_iff {H : Subgroup (GL (Fin 2) R)} :
+    dihedralGL S ≤ H ↔
+      transvectionWeylElement zero_ne_one ∈ H ∧ ∀ μ ∈ S, diagInvGL μ ∈ H := by
+  rw [dihedralGL_def, closure_le, Set.insert_subset_iff, Set.image_subset_iff]
+  rfl
 
 @[simp]
 theorem transvectionWeylElement_mem_dihedralGL :
@@ -167,14 +182,14 @@ theorem diagInvGL_mem_dihedralGL_iff {μ : Rˣ} :
 /-- The matrices `diag(μ, μ⁻¹)` and `J` generate `dihedralGL ⟨μ⟩`. -/
 theorem closure_pair_diagInvGL_transvectionWeylElement (μ : Rˣ) :
     closure {diagInvGL μ, transvectionWeylElement zero_ne_one} = dihedralGL (zpowers μ) := by
-  refine le_antisymm (closure_le _ |>.2 ?_) (closure_le _ |>.2 ?_)
+  refine le_antisymm (closure_le _ |>.2 ?_)
+    (dihedralGL_le_iff.2 ⟨subset_closure (Set.mem_insert_of_mem _ rfl), ?_⟩)
   · rintro g (rfl | rfl)
     · exact diagInvGL_mem_dihedralGL (mem_zpowers μ)
     · exact transvectionWeylElement_mem_dihedralGL
-  · rintro g (rfl | ⟨ν, ⟨k, rfl⟩, rfl⟩)
-    · exact subset_closure (Set.mem_insert_of_mem _ rfl)
-    · rw [map_zpow]
-      exact zpow_mem (subset_closure (Set.mem_insert _ _)) k
+  · rintro _ ⟨k, rfl⟩
+    rw [map_zpow]
+    exact zpow_mem (subset_closure (Set.mem_insert _ _)) k
 
 /-- The elements of `dihedralGL S` have determinant one. -/
 theorem det_of_mem_dihedralGL {g : GL (Fin 2) R} (hg : g ∈ dihedralGL S) :
