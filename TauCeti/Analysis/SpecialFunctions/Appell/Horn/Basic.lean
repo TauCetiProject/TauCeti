@@ -66,6 +66,7 @@ The bidisc `Complex.appellBidisc` comes from `TauCeti.Analysis.SpecialFunctions.
   coefficients `Complex.hornG2Coeff`, `Complex.hornG3Coeff`, with
   `Complex.summable_norm_hornG2Coeff`, `Complex.summable_norm_hornG3Coeff` and the symmetries
   `Complex.hornG2Coeff_swap`, `Complex.hornG3Coeff_swap`.
+* `Complex.hornG2Coeff_zero_zero`, `Complex.hornG3Coeff_zero_zero`: the constant coefficients.
 * `Complex.hornG2Coeff_recurrence_left`, `Complex.hornG3Coeff_recurrence_left`: the coefficient
   recurrences in the first index, from `Γ(z + 1) = z Γ(z)`.
 * `Complex.hornG2Coeff_recurrence_right`, `Complex.hornG3Coeff_recurrence_right`: the corresponding
@@ -390,6 +391,12 @@ theorem hornG2Coeff_def (a a' b b' : ℂ) (p : ℕ × ℕ) :
         pochZ b' ((p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ) :=
   (rfl)
 
+/-- The constant coefficient of `G₂` is `Γ(β) / Γ(β) · Γ(β′) / Γ(β′)`, which is `1` when neither
+`β` nor `β′` is a nonpositive integer (`Complex.pochZ_zero`) and `0` otherwise. -/
+@[simp] theorem hornG2Coeff_zero_zero (a a' b b' : ℂ) :
+    hornG2Coeff a a' b b' (0, 0) = pochZ b 0 * pochZ b' 0 := by
+  simp [hornG2Coeff_def]
+
 /-- `G₂` as the double power series with coefficients `Complex.hornG2Coeff`. -/
 theorem hornG2_eq_tsum (a a' b b' x y : ℂ) :
     hornG2 a a' b b' x y = ∑' p : ℕ × ℕ, hornG2Coeff a a' b b' p * x ^ p.1 * y ^ p.2 :=
@@ -499,6 +506,12 @@ theorem hornG3Coeff_def (a a' : ℂ) (p : ℕ × ℕ) :
     hornG3Coeff a a' p =
       pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ) :=
   (rfl)
+
+/-- The constant coefficient of `G₃` is `Γ(α) / Γ(α) · Γ(α′) / Γ(α′)`, which is `1` when neither
+`α` nor `α′` is a nonpositive integer (`Complex.pochZ_zero`) and `0` otherwise. -/
+@[simp] theorem hornG3Coeff_zero_zero (a a' : ℂ) :
+    hornG3Coeff a a' (0, 0) = pochZ a 0 * pochZ a' 0 := by
+  simp [hornG3Coeff_def]
 
 /-- `G₃` as the double power series with coefficients `Complex.hornG3Coeff`. -/
 theorem hornG3_eq_tsum (a a' x y : ℂ) :
