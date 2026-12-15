@@ -10,11 +10,13 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Finsupp.Multiset
+public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Data.Sym.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Finset.NatAntidiagonal
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.FinRange
+import Mathlib.Data.List.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Fintype.Fiber
@@ -46,6 +48,8 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   of the ordered tuple taking that value.
 * `Sym.sum_single_eq_sum_single_iff`: two ordered tuples have the same letter counts
   `∑ₜ single (f t) 1` exactly when they have the same underlying unordered tuple.
+* `Sym.sortEquiv`: in a linear order, sorting identifies the unordered `n`-tuples with the
+  monotone ordered ones, the inverse being `Sym.ofFn`.
 * `Sym.basepointDivisor` is the set of unordered tuples containing a fixed point;
   `Sym.range_cons` identifies it with the range of adjoining that point.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
@@ -218,6 +222,59 @@ theorem sum_single_eq_sum_single_iff {f g : Fin n → α} :
       DFunLike.congr_fun h a
   · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply, Nat.cast_id] using
       congrArg (fun s : Sym α n => Multiset.count a (s : Multiset α)) h
+
+/-! ### Sorting unordered tuples -/
+
+section Sorting
+
+variable [LinearOrder α]
+
+/-- The entries of an unordered tuple, listed in increasing order. -/
+private def sortFn (s : Sym α n) : Fin n → α :=
+  fun j => (s : Multiset α).sort[(j : ℕ)]'(by simp)
+
+private theorem ofFn_sortFn (s : Sym α n) : List.ofFn (sortFn s) = (s : Multiset α).sort :=
+  List.ext_getElem (by simp) fun k _ _ => by rw [List.getElem_ofFn, sortFn]
+
+private theorem monotone_sortFn (s : Sym α n) : Monotone (sortFn s) := by
+  rw [← List.sortedLE_ofFn_iff, ofFn_sortFn]
+  exact (Multiset.pairwise_sort _ _).sortedLE
+
+/-- **Sorting an unordered tuple.** In a linear order, listing the entries of an unordered
+`n`-tuple in increasing order identifies `Sym α n` with the monotone ordered `n`-tuples; the
+inverse forgets the order, through `Sym.ofFn`. -/
+def sortEquiv : Sym α n ≃ {f : Fin n → α // Monotone f} where
+  toFun s := ⟨sortFn s, monotone_sortFn s⟩
+  invFun f := ofFn f
+  left_inv s := Sym.coe_injective (by rw [coe_ofFn, ofFn_sortFn, Multiset.sort_eq])
+  right_inv f := Subtype.ext <| List.ofFn_injective <| by
+    -- A monotone tuple is the sorted listing of its entries.
+    rw [ofFn_sortFn, coe_ofFn]
+    exact List.Perm.eq_of_sortedLE (Multiset.pairwise_sort _ _).sortedLE f.property.sortedLE_ofFn
+      (Multiset.coe_eq_coe.mp (Multiset.sort_eq _ _))
+
+/-- The sorted tuple of `s` lists the entries of `s` in increasing order. -/
+theorem coe_sortEquiv_apply (s : Sym α n) (j : Fin n) :
+    (sortEquiv s : Fin n → α) j = (Multiset.sort (s : Multiset α))[(j : ℕ)]'(by simp) :=
+  (rfl)
+
+/-- The inverse of sorting forgets the order of a monotone tuple. -/
+@[simp]
+theorem sortEquiv_symm_apply (f : {f : Fin n → α // Monotone f}) :
+    sortEquiv.symm f = ofFn (f : Fin n → α) :=
+  (rfl)
+
+/-- Forgetting the order of the sorted tuple of `s` gives back `s`. -/
+@[simp]
+theorem ofFn_sortEquiv_apply (s : Sym α n) : ofFn (sortEquiv s : Fin n → α) = s :=
+  sortEquiv.symm_apply_apply s
+
+/-- Sorting the entries of a monotone tuple gives back the tuple. -/
+@[simp]
+theorem sortEquiv_ofFn {f : Fin n → α} (hf : Monotone f) : (sortEquiv (ofFn f) : Fin n → α) = f :=
+  congrArg Subtype.val (sortEquiv.apply_symm_apply ⟨f, hf⟩)
+
+end Sorting
 
 /-! ### Adjoining a fixed point -/
 

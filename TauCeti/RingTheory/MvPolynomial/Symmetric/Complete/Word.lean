@@ -8,7 +8,8 @@ module
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Combinatorics.Enumerative.Composition
-import Mathlib.Data.List.Sort
+import TauCeti.Data.Fin.Adjacent
+import TauCeti.Data.Sym.Basic
 
 /-!
 # Complete homogeneous symmetric polynomials as sums over words
@@ -16,9 +17,9 @@ import Mathlib.Data.List.Sort
 Over a finite linearly ordered alphabet `σ`, the monomials of degree `d` are the unordered
 `d`-tuples of letters, and listing the letters of such a tuple in increasing order gives a weakly
 increasing word `Fin d → σ`; conversely a weakly increasing word is the sorted listing of its
-multiset of letters. So the complete homogeneous symmetric polynomial `h_d` is the sum of the
-monomials `x_(u 0) ⋯ x_(u (d-1))` over the weakly increasing words `u` of length `d`
-(`TauCeti.hsymm_eq_sum_prod_X`).
+multiset of letters (`Sym.sortEquiv`). So the complete homogeneous symmetric polynomial `h_d` is
+the sum of the monomials `x_(u 0) ⋯ x_(u (d-1))` over the weakly increasing words `u` of length
+`d` (`TauCeti.hsymm_eq_sum_prod_X`).
 
 For a composition `β = (β₀, β₁, …)` of `n`, a word of length `n` is the same as a family of words,
 one of length `βᵢ` on each block of `β`. Multiplying the expansions of the factors, the product
@@ -43,58 +44,21 @@ namespace TauCeti
 
 open Finset MvPolynomial
 
-variable {σ : Type*} (R : Type*) [CommSemiring R]
-
-/-- The multiset of letters of a word, as an unordered tuple. -/
-private def symOfWord {d : ℕ} (u : Fin d → σ) : Sym σ d :=
-  ⟨univ.val.map u, by simp⟩
-
-private theorem val_symOfWord {d : ℕ} (u : Fin d → σ) : (symOfWord u).val = ↑(List.ofFn u) :=
-  Fin.univ_val_map u
-
-variable [LinearOrder σ]
-
-/-- The letters of an unordered tuple, listed in increasing order. -/
-private def wordOfSym {d : ℕ} (s : Sym σ d) : Fin d → σ :=
-  fun j => (s.val.sort)[(j : ℕ)]'(by simp)
-
-private theorem ofFn_wordOfSym {d : ℕ} (s : Sym σ d) : List.ofFn (wordOfSym s) = s.val.sort :=
-  List.ext_getElem (by simp) fun k _ _ => by rw [List.getElem_ofFn, wordOfSym]
-
-private theorem monotone_wordOfSym {d : ℕ} (s : Sym σ d) : Monotone (wordOfSym s) := by
-  rw [← List.sortedLE_ofFn_iff, ofFn_wordOfSym]
-  exact (Multiset.pairwise_sort _ _).sortedLE
+variable {σ : Type*} (R : Type*) [CommSemiring R] [LinearOrder σ]
 
 /-- **The word model of complete homogeneous symmetric polynomials**: `h_d` is the sum of the
 monomials `x_(u 0) ⋯ x_(u (d-1))` over the weakly increasing words `u` of length `d`. -/
 theorem hsymm_eq_sum_prod_X [Fintype σ] (d : ℕ) :
     hsymm σ R d = ∑ u : Fin d → σ with Monotone u, ∏ j, X (u j) := by
   rw [hsymm]
-  refine (Finset.sum_nbij' symOfWord wordOfSym (fun _ _ => mem_univ _)
-    (fun s _ => mem_filter.mpr ⟨mem_univ _, monotone_wordOfSym s⟩) (fun u hu => ?_)
-    (fun s _ => ?_) fun u _ => ?_).symm
-  · -- A weakly increasing word is the sorted listing of its letters.
-    refine List.ofFn_injective ?_
-    rw [ofFn_wordOfSym, val_symOfWord]
-    exact List.Perm.eq_of_sortedLE (Multiset.pairwise_sort _ _).sortedLE
-      (mem_filter.mp hu).2.sortedLE_ofFn (Multiset.coe_eq_coe.mp (Multiset.sort_eq _ _))
-  · exact Subtype.ext (by rw [val_symOfWord, ofFn_wordOfSym, Multiset.sort_eq])
-  · rw [val_symOfWord, Multiset.map_coe, Multiset.prod_coe, List.map_ofFn, List.prod_ofFn]
-    rfl
-
-/-- A word weakly increases exactly when it weakly increases between adjacent positions. -/
-private theorem monotone_iff_forall_adjacent {d : ℕ} {u : Fin d → σ} :
-    Monotone u ↔ ∀ j j' : Fin d, (j' : ℕ) = j + 1 → u j ≤ u j' := by
-  cases d with
-  | zero => exact ⟨fun _ j => j.elim0, fun _ j => j.elim0⟩
-  | succ d =>
-    rw [Fin.monotone_iff_le_succ]
-    refine ⟨fun h j j' hj => ?_, fun h i => h _ _ (by simp)⟩
-    have hj' : (j : ℕ) < d := by omega
-    have hcast : (⟨j, hj'⟩ : Fin d).castSucc = j := Fin.ext rfl
-    have hsucc : (⟨j, hj'⟩ : Fin d).succ = j' := Fin.ext (by simp [hj])
-    rw [← hcast, ← hsucc]
-    exact h _
+  -- Sorting identifies the unordered `d`-tuples with the weakly increasing words.
+  refine (Finset.sum_nbij' Sym.ofFn (fun s => (Sym.sortEquiv s : Fin d → σ))
+    (fun _ _ => mem_univ _) (fun s _ => mem_filter.mpr ⟨mem_univ _, (Sym.sortEquiv s).property⟩)
+    (fun u hu => Sym.sortEquiv_ofFn (mem_filter.mp hu).2) (fun s _ => Sym.ofFn_sortEquiv_apply s)
+    fun u _ => ?_).symm
+  rw [Sym.val_eq_coe, Sym.coe_ofFn, Multiset.map_coe, Multiset.prod_coe, List.map_ofFn,
+    List.prod_ofFn]
+  rfl
 
 /-- **The word model of complete homogeneous products**: `h_β = h_(β₀) h_(β₁) ⋯` is the sum of the
 monomials `x_(w 0) ⋯ x_(w (n-1))` over the words `w` that weakly increase within each block of
@@ -104,7 +68,7 @@ theorem prod_hsymm_eq_sum_prod_X [Fintype σ] {n : ℕ} (β : Composition n) :
       ∑ w : Fin n → σ with
         ∀ t t' : Fin n, (t' : ℕ) = t + 1 → β.index t = β.index t' → w t ≤ w t',
         ∏ t, X (w t) := by
-  simp_rw [hsymm_eq_sum_prod_X, monotone_iff_forall_adjacent]
+  simp_rw [hsymm_eq_sum_prod_X, Fin.monotone_iff_forall_adjacent]
   rw [Finset.prod_univ_sum]
   -- A word on `Fin n` is a family of words, one on each block of `β`.
   let Φ : (Fin n → σ) ≃ ∀ i, Fin (β.blocksFun i) → σ :=

@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Composition
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finsupp.Weight
+import TauCeti.Data.Fin.Adjacent
 import TauCeti.Data.Finsupp.Single
 
 /-!
@@ -145,6 +146,13 @@ theorem sizeUpTo_add_le (c : Composition n) {i j : ℕ} (h : i + j ≤ c.length)
     have h₂ := c.sizeUpTo_strict_mono (i := i + j) (by omega)
     rw [← add_assoc i j 1]
     omega
+
+/-- Every block is nonempty, so the total size of the first `b` blocks exceeds that of the first
+`a ≤ b` blocks by at least `b - a`. -/
+theorem sizeUpTo_add_sub_le (c : Composition n) {a b : ℕ} (hab : a ≤ b) (hb : b ≤ c.length) :
+    c.sizeUpTo a + (b - a) ≤ c.sizeUpTo b := by
+  have h := c.sizeUpTo_add_le (i := a) (j := b - a) (by omega)
+  rwa [Nat.add_sub_cancel' hab] at h
 
 /-- The block index of a position is at most the position, since every earlier block is nonempty. -/
 theorem val_index_le (c : Composition n) (x : Fin n) : (c.index x : ℕ) ≤ x := by
@@ -600,16 +608,6 @@ theorem mem_compositionAsSetEquiv_iff_index_ne (c : Composition n) (i : Fin (n -
     dsimp only at hlt this
     exact ⟨(c.index ⟨i + 1, by omega⟩).castSucc, by rw [Fin.val_castSucc]; omega⟩
 
-/-- A statement about all pairs of adjacent positions `t` and `t + 1` of `Fin n` is a statement
-about all `i : Fin (n - 1)`, read as the pair `i`, `i + 1`. -/
-private theorem forall_adjacent_iff {p : Fin n → Fin n → Prop} :
-    (∀ t t' : Fin n, (t' : ℕ) = t + 1 → p t t') ↔
-      ∀ i : Fin (n - 1), p ⟨i, by omega⟩ ⟨i + 1, by omega⟩ := by
-  refine ⟨fun h i => h _ _ rfl, fun h t t' ht => ?_⟩
-  obtain ⟨m, hm⟩ := t'
-  obtain rfl : m = t + 1 := ht
-  exact h ⟨t, by omega⟩
-
 /-! ### Words with a given descent composition -/
 
 variable (c : Composition n) {α : Type*} [LinearOrder α]
@@ -637,7 +635,7 @@ there. -/
 theorem isDescentComposition_iff_compositionAsSetEquiv {w : Fin n → α} :
     c.IsDescentComposition w ↔ ∀ i : Fin (n - 1),
       (w ⟨i + 1, by omega⟩ < w ⟨i, by omega⟩ ↔ i ∈ compositionAsSetEquiv n c.toCompositionAsSet) :=
-  c.isDescentComposition_iff.trans <| forall_adjacent_iff.trans <| by
+  c.isDescentComposition_iff.trans <| Fin.forall_adjacent_iff.trans <| by
     simp only [c.mem_compositionAsSetEquiv_iff_index_ne]
 
 /-- A word weakly increases between adjacent positions in the same block of `c` exactly when it
@@ -647,7 +645,7 @@ theorem forall_index_eq_imp_le_iff_compositionAsSetEquiv {w : Fin n → α} :
     (∀ t t' : Fin n, (t' : ℕ) = t + 1 → c.index t = c.index t' → w t ≤ w t') ↔
       ∀ i : Fin (n - 1), i ∉ compositionAsSetEquiv n c.toCompositionAsSet →
         w ⟨i, by omega⟩ ≤ w ⟨i + 1, by omega⟩ :=
-  forall_adjacent_iff.trans <| by
+  Fin.forall_adjacent_iff.trans <| by
     simp only [c.mem_compositionAsSetEquiv_iff_index_ne, not_not]
 
 variable {c}

@@ -40,9 +40,14 @@ polynomials.
 * `Composition.mem_ribbonOuter`, `Composition.mem_ribbonInner`: the cells of the two diagrams.
 * `Composition.card_ribbonOuter_sub_card_ribbonInner`: the ribbon of a composition of `n` has
   `n` cells.
-* `Composition.ribbonInner_single`, `Composition.ribbonInner_ones`: the ribbons of `(n)` and of
-  `(1, …, 1)` are a row and a column.
-* `Composition.content_apply_eq_card`: a ribbon tableau contains each letter as often as its word.
+* `Composition.card_ribbonOuter_of_ribbonInner_eq_bot`: a ribbon with empty inner diagram has an
+  outer diagram of `n` cells.
+* `Composition.ribbonInner_single`, `Composition.colLen_ribbonOuter_single_le`: the ribbon of `(n)`
+  is a row, with empty inner diagram.
+* `Composition.ribbonInner_ones`, `Composition.rowLen_ribbonOuter_ones_le`: the ribbon of
+  `(1, …, 1)` is a column, with empty inner diagram.
+* `Composition.content_apply_eq_card_ribbonTableauEquiv`: a ribbon tableau contains each letter as
+  often as its word.
 
 ## References
 
@@ -61,13 +66,6 @@ namespace Composition
 variable {n : ℕ} (c : Composition n)
 
 /-! ### The ribbon shape -/
-
-/-- Every block is nonempty, so the total size of the first `b` blocks exceeds that of the first
-`a ≤ b` blocks by at least `b - a`. -/
-private theorem sizeUpTo_add_sub_le {a b : ℕ} (hab : a ≤ b) (hb : b ≤ c.length) :
-    c.sizeUpTo a + (b - a) ≤ c.sizeUpTo b := by
-  have h := c.sizeUpTo_add_le (i := a) (j := b - a) (by omega)
-  rwa [Nat.add_sub_cancel' hab] at h
 
 /-- The outer diagram of the ribbon of `c`. Its row `r < ℓ(c)` holds the block `ℓ(c) - 1 - r` of
 `c`, and has length `c.sizeUpTo (ℓ(c) - r) - (ℓ(c) - 1 - r)`; see `Composition.mem_ribbonOuter`. -/
@@ -253,6 +251,12 @@ theorem card_ribbonOuter_sub_card_ribbonInner : c.ribbonOuter.card - c.ribbonInn
     ← card_sdiff_of_subset (YoungDiagram.cells_subset_iff.mpr c.ribbonInner_le_ribbonOuter),
     ← Fintype.card_coe, ← Fintype.card_congr c.ribbonCellEquiv, Fintype.card_fin]
 
+/-- A ribbon whose inner diagram is empty has an outer diagram of `n` cells. -/
+theorem card_ribbonOuter_of_ribbonInner_eq_bot (h : c.ribbonInner = ⊥) :
+    c.ribbonOuter.card = n := by
+  simpa only [h, YoungDiagram.card, YoungDiagram.cells_bot, Finset.card_empty, Nat.sub_zero] using
+    c.card_ribbonOuter_sub_card_ribbonInner
+
 /-- Two consecutive positions in the same block are in consecutive columns of the same row. -/
 theorem ribbonCell_of_index_eq {t t' : Fin n} (h : (t' : ℕ) = t + 1)
     (hi : c.index t = c.index t') :
@@ -428,8 +432,8 @@ theorem ribbonTableauEquiv_symm_apply_ribbonCell
   simpa using (val_ribbonTableauEquiv_apply c ((c.ribbonTableauEquiv N).symm w) t).symm
 
 /-- A ribbon tableau contains each letter as often as its word does. -/
-theorem content_apply_eq_card (T : TauCeti.BoundedSkewSSYT N c.ribbonInner c.ribbonOuter)
-    (a : ℕ) :
+theorem content_apply_eq_card_ribbonTableauEquiv
+    (T : TauCeti.BoundedSkewSSYT N c.ribbonInner c.ribbonOuter) (a : ℕ) :
     T.val.content a = #{t | ((c.ribbonTableauEquiv N T).val t : ℕ) = a} := by
   rw [TauCeti.SkewSemistandardYoungTableau.content_apply]
   refine (Finset.card_bij (fun t _ => c.ribbonCell t) (fun t ht => ?_) (fun t₁ _ t₂ _ h => ?_)

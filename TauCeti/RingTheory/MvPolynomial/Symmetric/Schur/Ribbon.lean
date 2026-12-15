@@ -25,10 +25,10 @@ A semistandard tableau of a ribbon is the same as a word with descent compositio
 (`Composition.ribbonTableauEquiv`), so `r_α` is the sum of the monomials `x_(w 0) ⋯ x_(w (n-1))`
 over the words `w` that weakly increase within each block of `α` and strictly decrease between
 consecutive blocks (`TauCeti.ribbonSchurPoly_eq_sum_prod_X`). Dropping the strict descents
-gives the words weakly increasing within each block of `β`, whose monomials add up to
-`h_β = h_(β₀) h_(β₁) ⋯` (`TauCeti.prod_hsymm_eq_sum_prod_X`, in
+gives the words weakly increasing within each block of `α`, whose monomials add up to
+`h_α = h_(α₀) h_(α₁) ⋯` (`TauCeti.prod_hsymm_eq_sum_prod_X`, in
 `TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Word`); inclusion–exclusion over the
-descents then expresses `r_α` in the `h_β`.
+descents then expresses `r_α` in the `h_β` for the compositions `β` that `α` refines.
 
 ## Main definitions
 
@@ -81,8 +81,8 @@ private theorem weight_eq_sum_single (α : Composition n)
     (T : BoundedSkewSSYT N α.ribbonInner α.ribbonOuter) :
     T.weight = ∑ t, Finsupp.single ((α.ribbonTableauEquiv N T).val t) 1 := by
   ext a
-  rw [BoundedSkewSSYT.weight_apply, α.content_apply_eq_card, Finset.sum_apply',
-    Finset.card_filter]
+  rw [BoundedSkewSSYT.weight_apply, α.content_apply_eq_card_ribbonTableauEquiv,
+    Finset.sum_apply', Finset.card_filter]
   refine Finset.sum_congr rfl fun t _ => ?_
   simp only [Finsupp.single_apply, Fin.val_inj]
 
@@ -114,23 +114,17 @@ complete homogeneous symmetric polynomial: `r_(n) = h_n`. -/
 @[simp]
 theorem ribbonSchurPoly_single (h : 0 < n) :
     ribbonSchurPoly N R (Composition.single n h) = hsymm (Fin N) R n := by
-  have hcard := (Composition.single n h).card_ribbonOuter_sub_card_ribbonInner
-  rw [Composition.ribbonInner_single] at hcard
   rw [ribbonSchurPoly_def, Composition.ribbonInner_single, skewSchurPoly_bot,
-    diagramSchurPoly_eq_hsymm_of_colLen_le_one (Composition.colLen_ribbonOuter_single_le h)]
-  simp only [YoungDiagram.card, YoungDiagram.cells_bot, Finset.card_empty, Nat.sub_zero] at hcard
-  exact congrArg _ hcard
+    diagramSchurPoly_eq_hsymm_of_colLen_le_one (Composition.colLen_ribbonOuter_single_le h),
+    Composition.card_ribbonOuter_of_ribbonInner_eq_bot _ (Composition.ribbonInner_single h)]
 
 /-- The ribbon of the composition `(1, …, 1)` is a single column, so its ribbon Schur polynomial
 is the elementary symmetric polynomial: `r_(1, …, 1) = e_n`. -/
 @[simp]
 theorem ribbonSchurPoly_ones : ribbonSchurPoly N R (Composition.ones n) = esymm (Fin N) R n := by
-  have hcard := (Composition.ones n).card_ribbonOuter_sub_card_ribbonInner
-  rw [Composition.ribbonInner_ones] at hcard
   rw [ribbonSchurPoly_def, Composition.ribbonInner_ones, skewSchurPoly_bot,
-    diagramSchurPoly_eq_esymm_of_rowLen_le_one Composition.rowLen_ribbonOuter_ones_le]
-  simp only [YoungDiagram.card, YoungDiagram.cells_bot, Finset.card_empty, Nat.sub_zero] at hcard
-  exact congrArg _ hcard
+    diagramSchurPoly_eq_esymm_of_rowLen_le_one Composition.rowLen_ribbonOuter_ones_le,
+    Composition.card_ribbonOuter_of_ribbonInner_eq_bot _ Composition.ribbonInner_ones]
 
 end CommSemiring
 
