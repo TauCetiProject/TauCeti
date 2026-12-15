@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.Cardinality
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Theorem
 
-import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Module.ZMod.Annihilator
 import TauCeti.NumberTheory.ClassFieldTheory.FiniteCohomology.Basic
 
@@ -31,8 +30,8 @@ express the order of `H¹(G_K, M)` through invariants:
 ```
 
 For `M = L/ℓ^m L` with `L` free of rank `d` over `ℤ_ℓ` and `ℓ = p` the residue characteristic
-of `K` (the module `Vbar` of roadmap §5.2, where `K` is finite over `ℚ_ℓ`), the last factor is
-`p^{m d [K : ℚ_p]}`. For a prime `ℓ ≠ p`, `#M` is prime to `p` and the last factor is `1`.
+of `K`, the last factor is `p^{m d [K : ℚ_p]}`. For a prime `ℓ ≠ p`, `#M` is prime to `p` and the
+last factor is `1`.
 
 The two statements that do not mention the Euler characteristic,
 `natCard_ker_compl₂_dualityMap1_mul_natCard` and `eq_ker_compl₂_dualityMap1_iff`, hold over every
@@ -76,26 +75,6 @@ variable (p : ℕ) [Fact p.Prime]
 
 section General
 
-/-- **Order of an annihilator under local Tate duality.** Over a nonarchimedean local field `K` in
-which `n` is invertible, for a finite discrete `G_K`-module `M` killed by `n` and every subgroup
-`Y` of `H¹(G_K, Hom(M, μₙ))`, the annihilator `Y^⊥ ≤ H¹(G_K, M)` of `Y` under `dualityMap1`
-satisfies `#Y^⊥ · #Y = #H¹(G_K, M)`. -/
-theorem natCard_ker_compl₂_dualityMap1_mul_natCard (hn : IsUnit (n : K))
-    (hM : ∀ x : M, n • x = 0)
-    (Y : AddSubgroup (H1 (AbsoluteGaloisGroup K)
-      (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n)))) :
-    Nat.card ((dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n)).compl₂ Y.subtype).ker *
-        Nat.card Y =
-      Nat.card (H1 (AbsoluteGaloisGroup K) M) := by
-  have : NeZero n := NeZero.of_neZero_natCast K (h := ⟨hn.ne_zero⟩)
-  let d := dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n)
-  let eC := explicitH2MuEquivZMod K hn
-  have he : Function.Bijective (d.compr₂ eC.toAddMonoidHom) :=
-    eC.addMonoidHomCongrRight.bijective.comp (dualityMap1_kummerCoeff_bijective hn M hM)
-  rw [← AddMonoidHom.ker_compl₂_compr₂_of_injective d Y.subtype eC.toAddMonoidHom eC.injective]
-  exact (d.compr₂ eC.toAddMonoidHom).natCard_ker_compl₂_subtype_mul_natCard_zmod he
-    (nsmul_H1_eq_zero (G := AbsoluteGaloisGroup K) (InternalHom.nsmul_eq_zero_of_domain hM)) Y
-
 /-- **Exact annihilators under local Tate duality, by counting.** Over a nonarchimedean local field
 `K` in which `n` is invertible, for a finite discrete `G_K`-module `M` killed by `n`, a subgroup
 `U ≤ H¹(G_K, M)` is the annihilator of `Y ≤ H¹(G_K, Hom(M, μₙ))` under `dualityMap1` if and only
@@ -115,6 +94,19 @@ theorem eq_ker_compl₂_dualityMap1_iff (hn : IsUnit (n : K)) (hM : ∀ x : M, n
     ).eq_ker_compl₂_subtype_iff_forall_eq_zero_and_natCard_mul_eq_of_addEquiv_zmod
       (explicitH2MuEquivZMod K hn) (dualityMap1_kummerCoeff_bijective hn M hM)
       (nsmul_H1_eq_zero (G := AbsoluteGaloisGroup K) (InternalHom.nsmul_eq_zero_of_domain hM)) U Y
+
+/-- **Order of an annihilator under local Tate duality.** Over a nonarchimedean local field `K` in
+which `n` is invertible, for a finite discrete `G_K`-module `M` killed by `n` and every subgroup
+`Y` of `H¹(G_K, Hom(M, μₙ))`, the annihilator `Y^⊥ ≤ H¹(G_K, M)` of `Y` under `dualityMap1`
+satisfies `#Y^⊥ · #Y = #H¹(G_K, M)`. -/
+theorem natCard_ker_compl₂_dualityMap1_mul_natCard (hn : IsUnit (n : K))
+    (hM : ∀ x : M, n • x = 0)
+    (Y : AddSubgroup (H1 (AbsoluteGaloisGroup K)
+      (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n)))) :
+    Nat.card ((dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n)).compl₂ Y.subtype).ker *
+        Nat.card Y =
+      Nat.card (H1 (AbsoluteGaloisGroup K) M) :=
+  ((eq_ker_compl₂_dualityMap1_iff M hn hM _ Y).mp rfl).2
 
 end General
 
@@ -170,12 +162,16 @@ theorem natCard_mul_natCard_le_of_forall_dualityMap1_eq_zero (hM : ∀ x : M, n 
           (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n))) *
         p ^ (Module.finrank ℚ_[p] K * padicValNat p (Nat.card M)) := by
   have := FinitePadicExtension.charZero K p
+  have hn : IsUnit (n : K) := (NeZero.ne (n : K)).isUnit
   have : Finite (H1 (AbsoluteGaloisGroup K) M) :=
     finite_H1_of_nsmul_eq_zero (NeZero.ne (n : K)) M hM
-  rw [← natCard_ker_compl₂_dualityMap1_mul_natCard_eq_mul p M hM Y]
-  refine Nat.mul_le_mul_right _ (AddSubgroup.card_le_of_le fun x hx ↦ ?_)
-  rw [AddMonoidHom.mem_ker_compl₂_subtype_iff]
-  exact fun y hy ↦ horth x hx y hy
+  let eC := explicitH2MuEquivZMod K hn
+  rw [← natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom_mul p M hM]
+  let d := dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n)
+  exact (d.compr₂ eC.toAddMonoidHom).natCard_mul_natCard_le_zmod
+    (eC.addMonoidHomCongrRight.bijective.comp (dualityMap1_kummerCoeff_bijective hn M hM))
+    (nsmul_H1_eq_zero (G := AbsoluteGaloisGroup K) (InternalHom.nsmul_eq_zero_of_domain hM))
+    fun x hx y hy ↦ by simp [d, horth x hx y hy]
 
 end Padic
 
