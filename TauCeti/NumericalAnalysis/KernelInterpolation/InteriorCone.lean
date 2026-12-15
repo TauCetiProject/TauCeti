@@ -31,8 +31,8 @@ the apex of such a cone with a unit axis that lies in `Ω`.
   `δ > 0` satisfies the interior cone condition with angle `π / 3` and radius `δ`.
 * `TauCeti.not_interiorConeCondition_ball`: an open ball of radius `δ` does not satisfy the
   interior cone condition with radius `δ`.
-* `TauCeti.interiorConeCondition_ball`: in a nontrivial space, an open ball of radius `δ > 0`
-  satisfies the interior cone condition with angle `π / 3` and radius `δ / 2`.
+* `TauCeti.interiorConeCondition_ball`: in a nontrivial space, an open ball of radius `δ`
+  satisfies the interior cone condition with angle `π / 3` and each radius `r ∈ (0, δ)`.
 * `TauCeti.InteriorConeCondition.infinite`: a nonempty set that satisfies an interior cone
   condition is infinite.
 * `TauCeti.interiorConeCondition_empty`: the empty set satisfies each interior cone condition.
@@ -171,18 +171,18 @@ theorem interiorConeCondition_closedBall [Nontrivial E] (c : E) {δ : ℝ} (hδ 
   nlinarith [mul_nonneg (sub_nonneg.2 hx) (sub_nonneg.2 htδ), mul_nonneg ha (sub_nonneg.2 hx),
     mul_nonneg ht₀ (sub_nonneg.2 htδ), mul_nonneg (mul_nonneg ha ht₀) (sub_nonneg.2 hcos)]
 
-/-- An open ball of radius `δ > 0` in a nontrivial real inner product space satisfies the
-interior cone condition with angle `π / 3` and radius `δ / 2`. -/
-theorem interiorConeCondition_ball [Nontrivial E] (c : E) {δ : ℝ} (hδ : 0 < δ) :
-    InteriorConeCondition (Metric.ball c δ) (Real.pi / 3) (δ / 2) := by
+/-- An open ball of radius `δ` in a nontrivial real inner product space satisfies the
+interior cone condition with angle `π / 3` and each radius `r` with `0 < r < δ`. -/
+theorem interiorConeCondition_ball [Nontrivial E] (c : E) {δ r : ℝ} (hr : 0 < r) (hrδ : r < δ) :
+    InteriorConeCondition (Metric.ball c δ) (Real.pi / 3) r := by
   refine interiorConeCondition_iff.2
-    ⟨by positivity, by linarith [Real.pi_pos], by positivity, fun x hx => ?_⟩
+    ⟨by positivity, by linarith [Real.pi_pos], hr, fun x hx => ?_⟩
   rw [Metric.mem_ball] at hx
-  -- The cone of the closed ball of radius `max (dist x c) (δ / 2) < δ` through `x`.
-  have hρ : 0 < max (dist x c) (δ / 2) := lt_max_of_lt_right (by positivity)
+  -- The cone of the closed ball of radius `max (dist x c) r < δ` through `x`.
+  have hρ : 0 < max (dist x c) r := lt_max_of_lt_right hr
   obtain ⟨-, -, -, hcone⟩ := interiorConeCondition_iff.1 (interiorConeCondition_closedBall c hρ)
   obtain ⟨ξ, hξ, hsub⟩ := hcone x (Metric.mem_closedBall.2 (le_max_left _ _))
   exact ⟨ξ, hξ, (cone_subset_cone le_rfl (le_max_right _ _)).trans
-    (hsub.trans (Metric.closedBall_subset_ball (max_lt hx (by linarith))))⟩
+    (hsub.trans (Metric.closedBall_subset_ball (max_lt hx hrδ)))⟩
 
 end TauCeti
