@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.PositiveDegrees.FinitelyGenerated
+public import TauCeti.Geometry.Convex.Cone.Saturation
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Finiteness
 
 /-!
@@ -45,6 +46,14 @@ theorem ofCone_monoid (hσ : IsLatticeRational i σ) (hi : IsIntegralLattice i) 
     (hδ : ∀ {n}, i n ∈ σ → n ≠ 0 → 0 < δ n) :
     (ofCone hσ hi δ hδ).monoid = σ.toAddSubmonoid.comap i :=
   ofFG_monoid _ _ _
+
+/-- The allowed monoid of the lattice points of a cone is saturated under division by positive
+natural multiples. -/
+theorem nsmulSaturated_ofCone_monoid (hσ : IsLatticeRational i σ) (hi : IsIntegralLattice i)
+    (δ : N →+ ℤ) (hδ : ∀ {n}, i n ∈ σ → n ≠ 0 → 0 < δ n) :
+    (ofCone hσ hi δ hδ).monoid.NSMulSaturated := by
+  rw [ofCone_monoid, ← PointedCone.latticePoints_def]
+  exact σ.nsmulSaturated_latticePoints i
 
 /-- The cone construction retains the prescribed integral functional. -/
 @[simp]
