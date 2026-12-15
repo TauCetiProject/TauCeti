@@ -88,11 +88,10 @@ theorem indicator_smul_eq_sub_integral_intervalProjectionSymbol
 
 variable {p : ℝ≥0∞} {C : ℝ≥0}
 
-/-- A Hilbert multiplier bound controls an interval-localized scalar symbol by its right
-endpoint norm plus the integral of its derivative norm. The estimate includes `p = ∞`. -/
-theorem FourierMultiplierBound.localized_of_hilbert
-    (h : FourierMultiplierBound p
-      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+/-- Uniform interval-projection bounds control an interval-localized scalar symbol by its
+right endpoint norm plus the integral of its derivative norm. The estimate includes `p = ∞`. -/
+theorem FourierMultiplierBound.localized
+    (hI : ∀ t, FourierMultiplierBound p (intervalProjectionSymbol X a t) C)
     (hp : 1 ≤ p) (hφ : ContinuousOn φ (Icc a b))
     (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
     (hi : IntegrableOn (deriv φ) (Icc a b)) :
@@ -102,14 +101,8 @@ theorem FourierMultiplierBound.localized_of_hilbert
   let D : ℝ≥0 := ⟨∫ t in Icc a b, ‖deriv φ t‖, integral_nonneg fun _ ↦ norm_nonneg _⟩
   have hm : StronglyMeasurable (fun z : ℝ × ℝ ↦
       deriv φ z.1 • intervalProjectionSymbol X a z.1 z.2) := by
-    have hproj : StronglyMeasurable (fun z : ℝ × ℝ ↦ intervalProjectionSymbol X a z.1 z.2) := by
-      have hs : MeasurableSet {z : ℝ × ℝ | a < z.2 ∧ z.2 < z.1} :=
-        (measurableSet_lt measurable_const measurable_snd).inter
-          (measurableSet_lt measurable_snd measurable_fst)
-      convert ((stronglyMeasurable_const (b := ContinuousLinearMap.id ℂ X)).indicator hs) using 1
-      ext z
-      simp only [intervalProjectionSymbol_apply, indicator_apply, mem_ofPred_eq]
-    exact ((stronglyMeasurable_deriv φ).comp_measurable measurable_fst).smul hproj
+    exact ((stronglyMeasurable_deriv φ).comp_measurable measurable_fst).smul
+      (stronglyMeasurable_intervalProjectionSymbol_uncurry a)
   have hb (t ξ : ℝ) : ‖deriv φ t • intervalProjectionSymbol X a t ξ‖ ≤ ‖deriv φ t‖ := by
     rw [intervalProjectionSymbol_apply]
     split_ifs
@@ -125,8 +118,8 @@ theorem FourierMultiplierBound.localized_of_hilbert
       exact congrArg (· * (C : ℝ≥0∞)) (ENNReal.ofReal_coe_nnreal (p := D)))
   have hbound := FourierMultiplierBound.integral (μ := volume.restrict (Icc a b)) hp hm
     hi.norm hb (Filter.Eventually.of_forall fun t ↦
-      (h.intervalProjection_of_hilbert hp a t).smul (deriv φ t)) hD
-  have hsum := ((h.intervalProjection_of_hilbert hp a b).smul (φ b)).sub hbound hp
+      (hI t).smul (deriv φ t)) hD
+  have hsum := ((hI b).smul (φ b)).sub hbound hp
   rw [← add_mul] at hsum
   by_cases hab : a ≤ b
   · have hint : IntervalIntegrable (deriv φ) volume a b :=
@@ -138,9 +131,8 @@ theorem FourierMultiplierBound.localized_of_hilbert
 
 /-- A uniform derivative bound gives the interval length times that bound in the localized
 multiplier estimate. Neither the symbol nor its derivative needs control off the interval. -/
-theorem FourierMultiplierBound.localized_of_hilbert_of_deriv_le
-    (h : FourierMultiplierBound p
-      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+theorem FourierMultiplierBound.localized_of_deriv_le
+    (hI : ∀ t, FourierMultiplierBound p (intervalProjectionSymbol X a t) C)
     (hp : 1 ≤ p) (hab : a ≤ b) (hφ : ContinuousOn φ (Icc a b))
     (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
     {M K : ℝ≥0} (hM : ‖φ b‖ ≤ M) (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K) :
@@ -150,7 +142,7 @@ theorem FourierMultiplierBound.localized_of_hilbert_of_deriv_le
   have hi : IntegrableOn (deriv φ) (Icc a b) :=
     Integrable.of_bound (aestronglyMeasurable_deriv φ _) K
       (ae_restrict_of_forall_mem measurableSet_Icc hK)
-  apply (h.localized_of_hilbert hp hφ hd hi).mono
+  apply (FourierMultiplierBound.localized hI hp hφ hd hi).mono
   apply mul_le_mul_of_nonneg_right _ (by positivity)
   apply add_le_add (by exact_mod_cast hM)
   have hb := norm_setIntegral_le_of_norm_le_const (f := fun t ↦ ‖deriv φ t‖)
@@ -160,5 +152,32 @@ theorem FourierMultiplierBound.localized_of_hilbert_of_deriv_le
     simpa only [Real.norm_eq_abs, abs_of_nonneg hn, Real.volume_real_Icc,
       max_eq_left (sub_nonneg.mpr hab), mul_comm] using hb :
         (∫ t in Icc a b, ‖deriv φ t‖) ≤ (b - a) * K)
+
+/-- A Hilbert multiplier bound controls an interval-localized scalar symbol by its right
+endpoint norm plus the integral of its derivative norm. The estimate includes `p = ∞`. -/
+theorem FourierMultiplierBound.localized_of_hilbert
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
+    (hi : IntegrableOn (deriv φ) (Icc a b)) :
+    FourierMultiplierBound p
+      ((Ioo a b).indicator (fun ξ ↦ φ ξ • ContinuousLinearMap.id ℂ X))
+      ((‖φ b‖₊ + ⟨∫ t in Icc a b, ‖deriv φ t‖, integral_nonneg fun _ ↦ norm_nonneg _⟩) * C) :=
+  FourierMultiplierBound.localized (fun t ↦ h.intervalProjection_of_hilbert hp a t) hp hφ hd hi
+
+/-- A Hilbert multiplier bound and uniform scalar bounds control a localized symbol by its
+endpoint bound plus the interval length times its derivative bound. -/
+theorem FourierMultiplierBound.localized_of_hilbert_of_deriv_le
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
+    {M K : ℝ≥0} (hM : ‖φ b‖ ≤ M) (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K) :
+    FourierMultiplierBound p
+      ((Ioo a b).indicator (fun ξ ↦ φ ξ • ContinuousLinearMap.id ℂ X))
+      ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * C) :=
+  FourierMultiplierBound.localized_of_deriv_le
+    (fun t ↦ h.intervalProjection_of_hilbert hp a t) hp hab hφ hd hM hK
 
 end TauCeti

@@ -61,6 +61,17 @@ theorem stronglyMeasurable_intervalProjectionSymbol (a b : ℝ) :
     StronglyMeasurable (intervalProjectionSymbol X a b) :=
   stronglyMeasurable_const.indicator measurableSet_Ioo
 
+/-- The interval symbol is jointly strongly measurable in its right endpoint and frequency. -/
+@[fun_prop]
+theorem stronglyMeasurable_intervalProjectionSymbol_uncurry (a : ℝ) :
+    StronglyMeasurable (fun z : ℝ × ℝ ↦ intervalProjectionSymbol X a z.1 z.2) := by
+  have hs : MeasurableSet {z : ℝ × ℝ | a < z.2 ∧ z.2 < z.1} :=
+    (measurableSet_lt measurable_const measurable_snd).inter
+      (measurableSet_lt measurable_snd measurable_fst)
+  convert ((stronglyMeasurable_const (b := ContinuousLinearMap.id ℂ X)).indicator hs) using 1
+  ext z
+  simp only [intervalProjectionSymbol_apply, indicator_apply, mem_ofPred_eq]
+
 /-- Interval symbols are uniformly essentially bounded and measurable on each vector. -/
 theorem isFourierSymbol_intervalProjectionSymbol (a b : ℝ) :
     IsFourierSymbol volume (intervalProjectionSymbol X a b) := by
