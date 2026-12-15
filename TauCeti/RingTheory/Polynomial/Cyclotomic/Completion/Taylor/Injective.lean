@@ -281,7 +281,9 @@ theorem taylorAt_injective_of_irreducible {S : Set ℕ} (hS : IsCycloAdjConnecte
 
 /-- **A connected cyclotomic completion at an irreducible `Φ_n` is a domain.** If the set of orders
 `S` is connected over `R` and contains an order `n` such that `Φ_n` is irreducible over a field `F`
-containing `R`, then `R[q]^S` embeds in a power series ring over the field `F[q]/(Φ_n)`. -/
+containing `R`, then `R[q]^S` is a domain. By
+`TauCeti.CycloCompletion.taylorAt_injective_of_irreducible` at the root of `Φ_n` in the field
+`F[q]/(Φ_n)`, it embeds in the power series over that field. -/
 theorem isDomain_of_isCycloAdjConnected_of_irreducible {S : Set ℕ}
     (hS : IsCycloAdjConnected R S) {n : ℕ} (hn : n ∈ S) {F : Type*} [Field F] [Algebra R F]
     [FaithfulSMul R F] (hirr : Irreducible (cyclotomic n F)) : IsDomain (CycloCompletion R S) := by

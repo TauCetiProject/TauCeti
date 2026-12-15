@@ -87,8 +87,10 @@ the order `3`. -/
 example : ¬IsHausdorff (Ideal.span {(3 : Algebra.adjoin ℤ {(3 : ℚ)⁻¹})})
     (Algebra.adjoin ℤ {(3 : ℚ)⁻¹}) := fun h ↦
   h.not_isUnit_of_span_singleton
-    (.of_mul_eq_one ⟨(3 : ℚ)⁻¹, Algebra.subset_adjoin rfl⟩
-      (Subtype.ext (show (3 : ℚ) * 3⁻¹ = 1 by norm_num)))
+    (.of_mul_eq_one ⟨(3 : ℚ)⁻¹, Algebra.self_mem_adjoin_singleton ℤ _⟩ <| Subtype.ext <| by
+      rw [← map_ofNat (algebraMap ℤ (Algebra.adjoin ℤ {(3 : ℚ)⁻¹})) 3, Subalgebra.coe_mul,
+        Subalgebra.coe_algebraMap, map_ofNat, Subalgebra.coe_one]
+      norm_num)
 
 /-- *test_int_third_taylor_injective*: the Taylor expansion of `ℤ[1/3][q]^{3}` at a root of `Φ₃` in
 any algebra containing `ℤ[1/3]` is injective, as `Φ₃` is irreducible over `ℚ`. -/

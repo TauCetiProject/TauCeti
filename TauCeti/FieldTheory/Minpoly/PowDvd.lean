@@ -103,8 +103,9 @@ theorem pow_dvd_iff_X_sub_C_pow_dvd_map {R F B : Type*} [CommRing R] [Field F] [
     FaithfulSMul.algebraMap_injective R B (congrArg Subtype.val h)
   have hA : (X - C ζ) ^ m ∣ g.map (algebraMap R B) ↔ (X - C ζA) ^ m ∣ g.map (algebraMap R A) := by
     rw [← map_dvd_map (A.val : A →+* B) Subtype.val_injective ((monic_X_sub_C ζA).pow m),
-      Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, Polynomial.map_map]
-    rfl
+      Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, Polynomial.map_map,
+      AlgHom.comp_algebraMap]
+    simp [ζA]
   rw [hA]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hζf : X - C ζA ∣ f.map (algebraMap R A) := by
