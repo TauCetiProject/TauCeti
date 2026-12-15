@@ -116,6 +116,31 @@ theorem tendsto_smul_sub_intervalProjectionSymbol (ξ : ℝ) :
       hright, hξ, hξ.not_gt, rieszSymbol_real, Real.sign_of_pos hξ]
     simp
 
+/-- On integrable frequency data, an interval projection is half the difference of the
+two translated Hilbert multipliers, multiplied by `i`. The identity is pointwise in space,
+since the endpoint discrepancies in frequency have measure zero. -/
+theorem fourierInv_intervalProjectionSymbol_apply {a b : ℝ} (hab : a ≤ b)
+    {g : ℝ → X} (hg : Integrable g) :
+    𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) =
+      (Complex.I / 2) •
+        (𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - a) • g ξ) -
+          𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - b) • g ξ)) := by
+  have hi (t : ℝ) : Integrable (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - t) • g ξ) := by
+    refine hg.bdd_smul 1
+      ((measurable_rieszSymbol (1 : ℝ)).comp (measurable_id.sub_const t)).aestronglyMeasurable
+      (.of_forall fun ξ ↦ ?_)
+    simpa using norm_rieszSymbol_le (1 : ℝ) (ξ - t)
+  have heq : (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) =ᵐ[volume]
+      (Complex.I / 2) • ((fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - a) • g ξ) -
+        (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - b) • g ξ)) := by
+    filter_upwards [intervalProjectionSymbol_ae_eq_smul_sub_rieszSymbol (X := X) hab]
+      with ξ hξ
+    rw [hξ]
+    simp only [FunLike.coe_smul, Pi.smul_apply, FunLike.coe_sub,
+      Pi.sub_apply, ContinuousLinearMap.id_apply]
+  rw [funext (Real.fourierInv_congr_ae heq), Real.fourierInv_const_smul,
+    (hi a).fourierInv_sub (hi b)]
+
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- A bound for one nondegenerate interval projection bounds every bounded interval projection,
