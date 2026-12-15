@@ -158,6 +158,18 @@ def relativePicardAddPresheafBaseChangeIso :
     Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (Over.map g).op (eqToIso (relativePicardAddPresheaf_eq f).symm)
 
+/-- The additive comparison is the multiplicative comparison transported along the
+additive presheaf identifications. -/
+theorem relativePicardAddPresheafBaseChangeIso_hom_def :
+    (relativePicardAddPresheafBaseChangeIso f g).hom =
+      eqToHom (relativePicardAddPresheaf_eq _) ≫
+        Functor.whiskerRight (relativePicardPresheafBaseChangeIso f g).hom
+          CommGrpCat.toAddCommGrp ≫
+        (Functor.associator _ _ _).hom ≫
+        Functor.whiskerLeft (Over.map g).op (eqToHom (relativePicardAddPresheaf_eq f).symm) := by
+  simp only [relativePicardAddPresheafBaseChangeIso, Iso.trans_hom, eqToIso.hom,
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom]
+
 /-- `relativePicardAddPresheafBaseChangeIso` sends the class of a line bundle on `T ×_{S'} X'` to
 the class of its pullback along `T ×_S X ≅ T ×_{S'} X'`. -/
 lemma relativePicardAddPresheafBaseChangeIso_hom_app_mk (T : (Over S')ᵒᵖ)

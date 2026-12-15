@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import TauCeti.Probability.Moments.CondVar
@@ -48,12 +49,17 @@ whose composition with `π` is a martingale, is a martingale for the image measu
 `s` of finite measure is a martingale on the subtype `s` for the pulled back filtration and measure
 (`MeasureTheory.Martingale.comp_subtypeVal`). Scaling the measure by a finite constant preserves
 σ-finiteness relative to a filtration (an instance) and martingales on σ-finite filtrations
-(`MeasureTheory.Martingale.smul_measure`). Combining these, a martingale for
+(`MeasureTheory.Martingale.smul_measure`), and a process that is a martingale for two measures, each
+σ-finite on every level, is a martingale for their sum (`MeasureTheory.Martingale.add_measure`).
+Combining these, a martingale for
 a finite measure whose levels up to time `n` take finitely many values factors, up to time `n`,
 through a measurable map onto some `Fin N`, for the image measure
 (`MeasureTheory.Martingale.exists_fin_factor_of_finite_range`), and for a nonzero finite measure
 also for a probability measure on `Fin N` that scales all `Lᵖ` norms by a common factor
-(`MeasureTheory.Martingale.exists_fin_probability_factor_of_finite_range`).
+(`MeasureTheory.Martingale.exists_fin_probability_factor_of_finite_range`). On a finite
+sample space a finite horizon also admits a martingale in a finite-dimensional subspace,
+with the same filtration and values
+(`MeasureTheory.Martingale.exists_finiteDimensional_martingale_up_to`).
 
 The following results need only a preordered time index. Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
@@ -239,6 +245,19 @@ theorem Martingale.smul_measure [SigmaFiniteFiltration μ ℱ] (hX : Martingale 
   rw [Measure.restrict_smul, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
     hX.setIntegral_eq hij hA]
 
+/-- A process that is a martingale for two measures, each σ-finite on every level of the
+filtration, is a martingale for their sum. -/
+theorem Martingale.add_measure {ν : Measure Ω} [SigmaFiniteFiltration μ ℱ]
+    [SigmaFiniteFiltration ν ℱ] (hμ : Martingale X ℱ μ) (hν : Martingale X ℱ ν) :
+    Martingale X ℱ (μ + ν) := by
+  have : SigmaFiniteFiltration (μ + ν) ℱ :=
+    ⟨fun i ↦ by rw [trim_add]; infer_instance⟩
+  refine (hμ.stronglyAdapted.martingale_iff_setIntegral_eq fun i ↦
+    (hμ.integrable i).add_measure (hν.integrable i)).2 fun i j hij A hA ↦ ?_
+  rw [Measure.restrict_add, integral_add_measure (hμ.integrable i).integrableOn
+      (hν.integrable i).integrableOn, integral_add_measure (hμ.integrable j).integrableOn
+      (hν.integrable j).integrableOn, hμ.setIntegral_eq hij hA, hν.setIntegral_eq hij hA]
+
 end Transfer
 
 section FiniteRange
@@ -423,6 +442,24 @@ theorem _root_.ContinuousLinearMap.martingale_comp {F : Type*} [NormedAddCommGro
   ⟨fun t ↦ T.continuous.comp_stronglyMeasurable (hX.stronglyAdapted t), fun s t hst ↦
     (T.comp_condExp_comm (hX.integrable t)).symm.trans
       ((hX.condExp_ae_eq hst).mono fun ω hω ↦ by simp only [Function.comp_apply, hω])⟩
+
+/-- A martingale whose joint range spans a finite-dimensional subspace is a martingale in
+that subspace, with exactly the same values after inclusion. In particular, this applies to
+finite time and sample types, without any restriction on the measure.
+
+This is the finite-dimensional reduction used in Hytönen–van Neerven–Veraar–Weis,
+*Analysis in Banach Spaces I*, §4.3, pp. 307–309. -/
+theorem Martingale.exists_finiteDimensional_martingale {𝕜 : Type*} [RCLike 𝕜]
+    [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] (hX : Martingale X ℱ μ)
+    [FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range fun z : ι × Ω ↦ X z.1 z.2))] :
+    ∃ (S : Submodule 𝕜 E) (_ : FiniteDimensional 𝕜 S) (g : ι → Ω → S),
+      Martingale g ℱ μ ∧ ∀ i ω, (g i ω : E) = X i ω := by
+  let S := Submodule.span 𝕜 (Set.range fun z : ι × Ω ↦ X z.1 z.2)
+  have hmem (i : ι) (ω : Ω) : X i ω ∈ S := Submodule.subset_span ⟨(i, ω), rfl⟩
+  obtain ⟨P, hP⟩ := Submodule.ClosedComplemented.of_finiteDimensional S
+  refine ⟨S, inferInstance, fun i ω ↦ P (X i ω),
+    (P.restrictScalars ℝ).martingale_comp hX, fun i ω ↦ ?_⟩
+  exact congrArg Subtype.val (hP ⟨X i ω, hmem i ω⟩)
 
 /-- A martingale value inherits Lᵖ integrability from a later value for `p ≥ 1`. -/
 theorem Martingale.memLp_of_le (hX : Martingale X ℱ μ) {i j : ι} (hij : i ≤ j)
@@ -669,6 +706,25 @@ theorem Martingale.const_min [SigmaFiniteFiltration μ ℱ] (hX : Martingale X �
         hint]
   · rw [min_eq_right hsw.le]
     exact hX.condExp_ae_eq (le_min hsw.le hst)
+
+/-- On a finite sample space, every finite horizon of a Banach-valued martingale lies
+in a finite-dimensional subspace. The subspace-valued martingale has the original
+filtration and agrees pointwise with the original process through the specified horizon. -/
+theorem Martingale.exists_finiteDimensional_martingale_up_to {𝕜 : Type*} [RCLike 𝕜]
+    [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] [Finite Ω]
+    {F : Filtration ℕ mΩ} [SigmaFiniteFiltration μ F] {f : ℕ → Ω → E}
+    (hf : Martingale f F μ) (n : ℕ) :
+    ∃ (S : Submodule 𝕜 E) (_ : FiniteDimensional 𝕜 S) (g : ℕ → Ω → S),
+      Martingale g F μ ∧ ∀ j ≤ n, ∀ ω, (g j ω : E) = f j ω := by
+  let a : Fin (n + 1) × Ω → E := fun z ↦ f z.1 z.2
+  have hfin : (Set.range fun z : ℕ × Ω ↦ f (min n z.1) z.2).Finite := by
+    apply (Set.finite_range a).subset
+    rintro _ ⟨⟨j, ω⟩, rfl⟩
+    exact ⟨(⟨min n j, by omega⟩, ω), rfl⟩
+  let := FiniteDimensional.span_of_finite 𝕜 hfin
+  obtain ⟨S, hS, g, hg, hgf⟩ :=
+    (hf.const_min n).exists_finiteDimensional_martingale (𝕜 := 𝕜)
+  exact ⟨S, hS, g, hg, fun j hj ω ↦ by simpa [min_eq_right hj] using hgf j ω⟩
 
 /-- If a martingale `Y` vanishes up to a date `r`, and `a` is a random variable known at time `r`
 such that every product `a * Y t` is integrable, then `t ↦ a * Y t` is a martingale. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.SmallMeanOscillation
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
@@ -755,13 +756,8 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset {p : �
   have hν : ‖ν‖ = 1 := by simp [ν]
   let B : Opens E := ⟨ball x ρ, isOpen_ball⟩
   let H : Opens E := ⟨{y | ⟪x, ν⟫_ℝ - ρ < ⟪y, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
-  have hBH : (B : Set E) ⊆ H := fun y hy => by
-    have h : |⟪y - x, ν⟫_ℝ| < ρ := (abs_real_inner_le_norm _ _).trans_lt <| by
-      rw [hν, mul_one, ← dist_eq_norm]
-      exact hy
-    rw [inner_sub_left] at h
-    simp only [H, Opens.coe_mk, mem_ofPred_eq]
-    linarith [(abs_lt.1 h).1]
+  have hBH : (B : Set E) ⊆ H := ball_subset_setOf_lt_inner (c := ⟪x, ν⟫_ℝ - ρ)
+    (ne_zero_of_norm_ne_zero (hν ▸ one_ne_zero)) (by rw [hν, mul_one, sub_add_cancel])
   have hΩB : (Omega : Set E) ∩ B = (H : Set E) ∩ B := by
     have hBΩ : (B : Set E) ⊆ Omega := hρΩ
     rw [inter_eq_right.2 hBΩ, inter_eq_right.2 hBH]

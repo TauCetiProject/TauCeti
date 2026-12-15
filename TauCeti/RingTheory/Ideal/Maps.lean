@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.Algebra.Tower
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
@@ -41,6 +43,10 @@ transported element, and its annihilator to the annihilator of that ideal. The p
 result applies to ideals extended from a common commutative semiring, without assuming the algebras
 commutative.
 
+An algebra homomorphism induces a linear map `AlgHom.idealMap` between extensions of a fixed ideal.
+A finitely generated submodule of an extended ideal lies in the image of every coefficient
+subalgebra containing a suitable finite set of coefficients.
+
 If `t ∈ I` and `r • I ≤ (t)`, then `I` extends to the principal ideal `(f t)` along every ring
 homomorphism `f` for which `f r` is a unit. An ideal extended along a ring homomorphism into a
 finite product is the product of its component extensions.
@@ -55,10 +61,24 @@ If the images of any two elements of `I` are comparable for divisibility, as whe
 target is a valuation ring, the extension of `I` consists of the multiples of images of elements
 of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime.
 Membership in an ideal product is witnessed in the image of any map containing suitable
-finitely many elements.
+finitely many elements. For a ring homomorphism from a ring to a semiring, `x - y` lies in the
+kernel if and only if `f x = f y` (`RingHom.sub_mem_ker_iff_eq`); when `f` is surjective, the
+contraction of an extended ideal `I` is `I ⊔ RingHom.ker f`
+(`Ideal.comap_map_eq_sup_ker_of_surjective`) and the extension of a prime ideal containing the
+kernel is prime (`Ideal.isPrime_map_of_surjective`).
 -/
 
 public section
+
+/-- For a ring homomorphism `f` from a ring `R` to a semiring `S`, `x - y` lies in `RingHom.ker f`
+if and only if `f x = f y`. Unlike `RingHom.sub_mem_ker_iff`, the target `S` need only be a
+semiring. -/
+theorem RingHom.sub_mem_ker_iff_eq {R S : Type*} [Ring R] [Semiring S] (f : R →+* S)
+    {x y : R} :
+    x - y ∈ RingHom.ker f ↔ f x = f y := by
+  -- Addition by `f y` is cancellable even when addition in `S` need not be.
+  rw [RingHom.mem_ker, ← ((AddGroup.isAddUnit y).map f).add_left_inj]
+  simp only [← map_add, sub_add_cancel, zero_add]
 
 namespace Ideal
 
@@ -164,6 +184,99 @@ theorem map_map_algebraMap {R A B F : Type*} [CommSemiring R] [Semiring A] [Semi
     (I.map (algebraMap R A)).map φ = I.map (algebraMap R B) := by
   rw [← (AlgHom.ofClass φ).comp_algebraMap, ← map_map]
   rfl
+
+section AlgebraMap
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+
+/-- The linear map between extensions of a fixed ideal induced by an algebra homomorphism. -/
+def _root_.AlgHom.idealMap (f : A →ₐ[R] B) (I : Ideal R) :
+    I.map (algebraMap R A) →ₗ[R] I.map (algebraMap R B) :=
+  f.toLinearMap.restrict (p := (I.map (algebraMap R A)).restrictScalars R)
+    (q := (I.map (algebraMap R B)).restrictScalars R) fun x hx ↦ by
+      -- Restricting scalars preserves membership in the ideal.
+      change f x ∈ I.map (algebraMap R B)
+      rw [← Ideal.map_map_algebraMap f I]
+      exact Ideal.mem_map_of_mem f.toRingHom hx
+
+/-- On underlying elements, `AlgHom.idealMap` applies the given algebra homomorphism. -/
+@[simp]
+theorem _root_.AlgHom.idealMap_apply_coe (f : A →ₐ[R] B) (I : Ideal R)
+    (x : I.map (algebraMap R A)) : (f.idealMap I x : B) = f (x : A) := by
+  unfold AlgHom.idealMap
+  exact LinearMap.coe_restrict_apply (f := f.toLinearMap)
+    (p := (I.map (algebraMap R A)).restrictScalars R)
+    (q := (I.map (algebraMap R B)).restrictScalars R) _ x
+
+/-- The identity algebra homomorphism induces the identity on the extended ideal. -/
+@[simp]
+theorem _root_.AlgHom.idealMap_id (I : Ideal R) :
+    (AlgHom.id R A).idealMap I = LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  simp only [AlgHom.idealMap_apply_coe, AlgHom.id_apply, LinearMap.id_apply]
+
+/-- Restriction to the extended ideal commutes with composition of algebra homomorphisms. -/
+theorem _root_.AlgHom.idealMap_comp {C : Type*} [Semiring C] [Algebra R C]
+    (f : A →ₐ[R] B) (g : B →ₐ[R] C) (I : Ideal R) :
+    (g.comp f).idealMap I = g.idealMap I ∘ₗ f.idealMap I := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, AlgHom.idealMap_apply_coe, AlgHom.comp_apply]
+
+/-- An injective algebra homomorphism induces an injective map of extended ideals. -/
+theorem _root_.AlgHom.idealMap_injective (f : A →ₐ[R] B) (I : Ideal R)
+    (hf : Function.Injective f) : Function.Injective (f.idealMap I) := by
+  intro x y h
+  apply Subtype.ext
+  apply hf
+  simpa only [AlgHom.idealMap_apply_coe] using
+    congrArg (fun z : I.map (algebraMap R B) ↦ (z : B)) h
+
+/-- Mapping an extended ideal after extension from the base agrees with direct extension. -/
+@[simp]
+theorem _root_.AlgHom.idealMap_comp_idealMap (f : A →ₐ[R] B) (I : Ideal R) :
+    f.idealMap I ∘ₗ Algebra.idealMap A I = Algebra.idealMap B I := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, AlgHom.idealMap_apply_coe, Algebra.idealMap_apply_coe,
+    AlgHom.commutes]
+
+/-- The ambient inclusion composed with the ideal extension is the algebra map on the ideal. -/
+@[simp]
+theorem map_subtype_comp_idealMap (I : Ideal R) :
+    (I.map (algebraMap R A)).subtype.restrictScalars R ∘ₗ Algebra.idealMap A I =
+      Algebra.linearMap R A ∘ₗ I.subtype := by
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Submodule.subtype_apply,
+    Algebra.idealMap_apply_coe, Algebra.linearMap_apply]
+
+/-- A finitely generated submodule of an extended ideal lies in the image of that ideal over
+every coefficient subalgebra containing a suitable finite set of coefficients. -/
+theorem exists_finset_le_range_idealMap (I : Ideal R)
+    (Q : Submodule R (I.map (algebraMap R A))) (hQ : Q.FG) :
+    ∃ s : Finset A, ∀ C : Subalgebra R A, (↑s : Set A) ⊆ C →
+      Q ≤ LinearMap.range (C.val.idealMap I) := by
+  classical
+  obtain ⟨G, rfl⟩ := hQ
+  have hrepr (x : I.map (algebraMap R A)) :=
+    (mem_map_iff_exists_sum_mul_map (algebraMap R A)).mp x.property
+  choose t ht c hc using hrepr
+  refine ⟨G.biUnion fun x ↦ Finset.univ.image (c x), fun C hC ↦ Submodule.span_le.mpr ?_⟩
+  intro x hx
+  let b (i : t x) : C :=
+    ⟨c x i, hC (Finset.mem_biUnion.mpr ⟨x, hx, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩)⟩
+  refine ⟨⟨∑ i : t x, b i * algebraMap R C i,
+    sum_mul_map_mem (s := Finset.univ) (algebraMap R C) b (fun i _ ↦ ht x i.property)⟩,
+    Subtype.ext ?_⟩
+  rw [AlgHom.idealMap_apply_coe, map_sum]
+  simpa only [map_mul, AlgHom.commutes, Subalgebra.val_apply, b, Subtype.coe_mk] using hc x
+
+end AlgebraMap
 
 /-- Extending an ideal of `R` through a scalar tower `R → A → B` agrees with extending it
 directly along `R → B`. -/
@@ -339,6 +452,34 @@ theorem isPrime_of_isGreatest_comap_le {V W : Type*} [CommSemiring V] [CommSemir
   isPrime_of_maximally_disjoint q (p.primeCompl.map f)
     (disjoint_map_primeCompl_iff_comap_le.mpr hq.1)
     fun _ hJ hdisj ↦ hJ.not_ge (hq.2 (disjoint_map_primeCompl_iff_comap_le.mp hdisj))
+
+/-- For a surjective ring homomorphism `f` from a ring `R` to a semiring `S`, the contraction of
+the extension of an ideal `I` is `I ⊔ RingHom.ker f`. Unlike `Ideal.comap_map_of_surjective'`,
+the target `S` need only be a semiring. -/
+theorem comap_map_eq_sup_ker_of_surjective {R S : Type*} [Ring R] [Semiring S] {f : R →+* S}
+    (hf : Function.Surjective f) (I : Ideal R) :
+    (I.map f).comap f = I ⊔ RingHom.ker f := by
+  refine le_antisymm (fun r hr ↦ ?_)
+    (sup_le le_comap_map (RingHom.ker_eq_comap_bot f ▸ comap_mono bot_le))
+  obtain ⟨a, ha, har⟩ := (mem_map_iff_of_surjective f hf).mp hr
+  exact Submodule.mem_sup.mpr
+    ⟨a, ha, r - a, (RingHom.sub_mem_ker_iff_eq f).mpr har.symm, add_sub_cancel a r⟩
+
+/-- For a surjective ring homomorphism `f` from a ring `R` to a semiring `S`, the extension of a
+prime ideal `I` containing `RingHom.ker f` is prime. Unlike `Ideal.map_isPrime_of_surjective`,
+the target `S` need only be a semiring. -/
+theorem isPrime_map_of_surjective {R S : Type*} [Ring R] [Semiring S] {f : R →+* S}
+    (hf : Function.Surjective f) {I : Ideal R} [H : I.IsPrime] (hk : RingHom.ker f ≤ I) :
+    (I.map f).IsPrime := by
+  have hcomap : (I.map f).comap f = I := by
+    rw [comap_map_eq_sup_ker_of_surjective hf, sup_eq_left.mpr hk]
+  refine ⟨fun h ↦ H.ne_top (by rw [← hcomap, h, comap_top]), fun {x y} hxy ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := hf x
+  obtain ⟨b, rfl⟩ := hf y
+  have hab : a * b ∈ I := by
+    rw [← hcomap, mem_comap, map_mul]
+    exact hxy
+  exact (H.mem_or_mem hab).imp (mem_map_of_mem f) (mem_map_of_mem f)
 
 end Ideal
 

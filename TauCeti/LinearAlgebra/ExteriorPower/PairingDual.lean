@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
+public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.Logic.Function.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # Exterior powers of the dual of a finite projective module
@@ -29,6 +31,7 @@ In top degree `n = r` for a module of constant rank `r` this is the identificati
 ## Main declarations
 
 * `exteriorPower.pairingDual_comp_map_dualMap`: naturality of the pairing.
+* `exteriorPower.toDualBilin`: the alternating form on the dual induced by an exterior two-form.
 * `exteriorPower.bijective_pairingDual_of_projective`: the pairing is bijective for finite
   projective modules.
 * `exteriorPower.pairingDualEquiv`: the resulting isomorphism `⋀ⁿ (M^*) ≃ₗ[R] (⋀ⁿ M)^*`.
@@ -60,6 +63,58 @@ theorem pairingDual_comp_map_dualMap (n : ℕ) (f : M →ₗ[R] N) :
     pairingDual R M n ∘ₗ map n f.dualMap = (map n f).dualMap ∘ₗ pairingDual R N n := by
   refine linearMap_ext (AlternatingMap.ext fun φ ↦ linearMap_ext (AlternatingMap.ext fun v ↦ ?_))
   simp [Function.comp_def]
+
+/-- The alternating bilinear form on `Module.Dual R M` induced by an exterior two-form
+`ω : ⋀[R]^2 M` via the canonical pairing `pairingDual R M 2`. -/
+def toDualBilin (ω : ⋀[R]^2 M) : LinearMap.BilinForm R (Module.Dual R M) :=
+  LinearMap.mk₂ R (fun φ ψ ↦ pairingDual R M 2 (ιMulti R 2 ![φ, ψ]) ω)
+    (fun φ₁ φ₂ ψ ↦ by simp [ιMulti_two_add_left])
+    (fun c φ ψ ↦ by simp [ιMulti_two_smul_left])
+    (fun φ ψ₁ ψ₂ ↦ by simp [ιMulti_two_add_right])
+    (fun c φ ψ ↦ by simp [ιMulti_two_smul_right])
+
+/-- Evaluation of the induced bilinear form by pairing with a wedge of dual vectors. -/
+theorem toDualBilin_apply (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
+    toDualBilin ω φ ψ = pairingDual R M 2 (ιMulti R 2 ![φ, ψ]) ω := by simp [toDualBilin]
+
+/-- Evaluating `toDualBilin` on a pure bivector `u ∧ v`. -/
+@[simp] theorem toDualBilin_ιMulti_two (u v : M) (φ ψ : Module.Dual R M) :
+    toDualBilin (ιMulti R 2 ![u, v]) φ ψ = φ u * ψ v - ψ u * φ v := by
+  simp [toDualBilin, pairingDual_ιMulti_ιMulti, Matrix.det_fin_two, mul_comm]
+
+/-- `toDualBilin ω` vanishes on the diagonal. -/
+@[simp] theorem toDualBilin_self (ω : ⋀[R]^2 M) (φ : Module.Dual R M) :
+    toDualBilin ω φ φ = 0 := by simp [toDualBilin, ιMulti_two_self]
+
+/-- `toDualBilin ω` is skew-symmetric. -/
+theorem toDualBilin_swap (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
+    toDualBilin ω ψ φ = -toDualBilin ω φ ψ := by
+  rw [toDualBilin, LinearMap.mk₂_apply, ιMulti_two_swap, map_neg, LinearMap.neg_apply]; rfl
+
+/-- `toDualBilin ω` is alternating (`IsAlt`). -/
+theorem toDualBilin_isAlt (ω : ⋀[R]^2 M) : (toDualBilin ω).IsAlt := toDualBilin_self ω
+
+/-- `toDualBilin` sends `0` to `0`. -/
+@[simp] theorem toDualBilin_zero : toDualBilin (0 : ⋀[R]^2 M) = 0 := by ext; simp [toDualBilin]
+
+/-- `toDualBilin` is additive in the two-form. -/
+@[simp] theorem toDualBilin_add (ω₁ ω₂ : ⋀[R]^2 M) :
+    toDualBilin (ω₁ + ω₂) = toDualBilin ω₁ + toDualBilin ω₂ := by ext; simp [toDualBilin]
+
+/-- `toDualBilin` is `R`-homogeneous in the two-form. -/
+@[simp] theorem toDualBilin_smul (c : R) (ω : ⋀[R]^2 M) :
+    toDualBilin (c • ω) = c • toDualBilin ω := by ext; simp [toDualBilin]
+
+/-- Naturality of `toDualBilin` under `exteriorPower.map 2 f`. -/
+theorem toDualBilin_map (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :
+    toDualBilin (map 2 f ω) = (toDualBilin ω).comp f.dualMap f.dualMap := by
+  ext φ ψ
+  have h := LinearMap.congr_fun₂ (pairingDual_comp_map_dualMap 2 f) (ιMulti R 2 ![φ, ψ]) ω
+  have hcomp : f.dualMap ∘ ![φ, ψ] = ![f.dualMap φ, f.dualMap ψ] := by
+    funext i
+    fin_cases i <;> rfl
+  simpa only [LinearMap.comp_apply, LinearMap.dualMap_apply, toDualBilin_apply,
+    LinearMap.BilinForm.comp_apply, map_apply_ιMulti, hcomp] using h.symm
 
 /-- **The exterior power pairing of a finite projective module is perfect**: `⋀ⁿ (M^*)` is the
 dual of `⋀ⁿ M` through `φ₁ ∧ ⋯ ∧ φₙ ↦ (v₁ ∧ ⋯ ∧ vₙ ↦ det (φⱼ vᵢ))`. This extends Mathlib's

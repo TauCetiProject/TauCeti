@@ -34,6 +34,7 @@ different Coxeter matrices. These facts feed the Poincaré polynomial in
 
 * `CoxeterSystem.lengthParityEquiv`: left multiplication by a simple reflection, as an
   equivalence between the even-length and the odd-length elements.
+* `CoxeterSystem.reducedWord`: a chosen reduced word for each element.
 * `CoxeterSystem.lengthPowHom`: raising an element `a` with `a ^ 2 = 1` to the Coxeter length, as a
   homomorphism `W →* G`.
 
@@ -80,6 +81,14 @@ theorem length_mul_add_and_iff (u v w : W) :
   have h₄ := cs.length_mul_le u (v * w)
   rw [mul_assoc] at h₃
   omega
+
+/-- Concatenating reduced words gives a reduced word when their products have additive length. -/
+theorem IsReduced.append_of_length_mul {cs : CoxeterSystem M W} {α β : List B}
+    (hα : cs.IsReduced α) (hβ : cs.IsReduced β)
+    (h : cs.length (cs.wordProd α * cs.wordProd β) =
+      cs.length (cs.wordProd α) + cs.length (cs.wordProd β)) :
+    cs.IsReduced (α ++ β) := by
+  simp only [IsReduced, cs.wordProd_append, List.length_append, h, hα.eq, hβ.eq]
 
 /-! ### Simple reflections are involutions -/
 
@@ -219,6 +228,26 @@ theorem induction_on_rightDescent {P : W → Prop} (w : W) (one : P 1)
     · obtain ⟨i, hi⟩ := cs.exists_rightDescent_of_ne_one hw
       have hlen := cs.isRightDescent_iff.mp hi
       exact step w i hi (ih _ (by omega) _ rfl)
+
+/-! ### A chosen reduced word -/
+
+/-- A chosen reduced word for each element of a Coxeter group. -/
+noncomputable def reducedWord (w : W) : List B :=
+  Classical.choose (cs.exists_isReduced w)
+
+/-- The chosen reduced word is reduced. -/
+theorem isReduced_reducedWord (w : W) : cs.IsReduced (cs.reducedWord w) :=
+  (Classical.choose_spec (cs.exists_isReduced w)).1
+
+/-- The chosen reduced word of `w` is a word for `w`. -/
+@[simp]
+theorem wordProd_reducedWord (w : W) : cs.wordProd (cs.reducedWord w) = w :=
+  (Classical.choose_spec (cs.exists_isReduced w)).2.symm
+
+/-- The chosen reduced word of `w` has length `ℓ(w)`. -/
+@[simp]
+theorem length_reducedWord (w : W) : (cs.reducedWord w).length = cs.length w := by
+  rw [← (cs.isReduced_reducedWord w).eq, wordProd_reducedWord]
 
 /-! ### Transport along a reindexing or a group isomorphism -/
 

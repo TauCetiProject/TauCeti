@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
 public import TauCeti.NumberTheory.NumberField.IntegralSqrt
@@ -19,7 +20,7 @@ import TauCeti.NumberTheory.RamificationInertia.Inert
 # The quadratic character of a quadratic field decides how primes decompose
 
 The discriminant `D` of a quadratic number field `K` is a fundamental discriminant
-(`TauCeti.Multiquadratic.isFundamentalDiscr_discr`), so it carries the primitive quadratic
+(`NumberField.QuadraticField.isFundamentalDiscr_discr`), so it carries the primitive quadratic
 Dirichlet character `χ_D = fundamentalDiscriminantChar D` of conductor `|D|`. This file proves the
 decomposition law of `K` in terms of `χ_D`. For every rational prime `p`:
 
@@ -90,6 +91,7 @@ public section
 open Polynomial Ideal Module
 open scoped NumberField
 open NumberField (ramifiedPrimes)
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.Multiquadratic
 
@@ -99,7 +101,7 @@ variable {K : Type*} [Field K] [NumberField K]
 discriminant `D`, the character `χ_D` vanishes at a prime `p` iff `p` ramifies in `K`. -/
 theorem fundamentalDiscriminantChar_discr_eq_zero_iff (hK : finrank ℚ K = 2) (p : ℕ)
     [hp : Fact p.Prime] :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 0 ↔
+    fundamentalDiscriminantChar (NumberField.discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 0 ↔
       p ∈ ramifiedPrimes K := by
   rw [← Int.cast_natCast, DirichletCharacter.apply_eq_zero_iff, Int.natCast_natAbs,
     IsCoprime.abs_right_iff, (Nat.prime_iff_prime_int.mp hp.out).coprime_iff_not_dvd, not_not,
@@ -109,7 +111,7 @@ theorem fundamentalDiscriminantChar_discr_eq_zero_iff (hK : finrank ℚ K = 2) (
 discriminant `D`, the character `χ_D` vanishes at a prime `p` iff `p ∣ D`. -/
 theorem fundamentalDiscriminantChar_discr_eq_zero_iff_dvd (hK : finrank ℚ K = 2) (p : ℕ)
     [hp : Fact p.Prime] :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 0 ↔
+    fundamentalDiscriminantChar (NumberField.discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 0 ↔
       (p : ℤ) ∣ NumberField.discr K :=
   (fundamentalDiscriminantChar_discr_eq_zero_iff hK p).trans
     (NumberField.mem_ramifiedPrimes_iff_dvd_discr hp.out)
@@ -117,9 +119,11 @@ theorem fundamentalDiscriminantChar_discr_eq_zero_iff_dvd (hK : finrank ℚ K = 
 /-- At an unramified prime, `χ_D` is `1` with two primes above `p`, or `-1` with one. -/
 private theorem fundamentalDiscriminantChar_discr_of_notMem_ramifiedPrimes
     (hK : finrank ℚ K = 2) (p : ℕ) [hp : Fact p.Prime] (hram : p ∉ ramifiedPrimes K) :
-    (fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 1 ∧
+    (fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 1 ∧
         (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 2) ∨
-      (fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1 ∧
+      (fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = -1 ∧
         (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 1) := by
   obtain ⟨θ, d, hmin, hgen, hsf⟩ := NumberField.exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top hK
   have hD := discr_eq_fundamentalDiscriminant hmin hgen hsf
@@ -138,13 +142,15 @@ private theorem fundamentalDiscriminantChar_discr_of_notMem_ramifiedPrimes
       NumberField.ncard_primesOver_two_of_mod_four_eq_one hmin hgen hd4]
     split_ifs <;> simp
   · -- At an odd prime: the genus-character splitting law, transported to `χ_D`.
-    obtain ⟨s, hs, _, hprod⟩ := (isFundamentalDiscr_discr hK).exists_finset_primeDiscriminant
+    obtain ⟨s, hs, _, hprod⟩ :=
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩).exists_finset_primeDiscriminant
     have hsplit := ncard_primesOver_eq_finrank_iff_genusCharFun_eq_one hs (hprod.trans hD) hmin
       hgen hsf hp2
-    rw [hK, ← fundamentalDiscriminantChar_apply_int (isFundamentalDiscr_discr hK) hs hprod,
+    rw [hK, ← fundamentalDiscriminantChar_apply_int (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) hs hprod,
       Int.cast_natCast] at hsplit
     have h0 :
-        fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p ≠ 0 :=
+        fundamentalDiscriminantChar (NumberField.discr K)
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p ≠ 0 :=
       mt (fundamentalDiscriminantChar_discr_eq_zero_iff hK p).mp hram
     rcases (fundamentalDiscriminantChar_isQuadratic _ p).resolve_left h0 with h | h
     · exact Or.inl ⟨h, hsplit.mpr h⟩
@@ -158,7 +164,7 @@ the character `χ_D` takes the value `1` at a prime `p` iff there are two primes
 above `p`. -/
 theorem fundamentalDiscriminantChar_discr_eq_one_iff (hK : finrank ℚ K = 2) (p : ℕ)
     [Fact p.Prime] :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 1 ↔
+    fundamentalDiscriminantChar (NumberField.discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 1 ↔
       (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 2 := by
   by_cases hram : p ∈ ramifiedPrimes K
   · rw [(fundamentalDiscriminantChar_discr_eq_zero_iff hK p).mpr hram,
@@ -175,7 +181,8 @@ theorem ncard_primesOver_eq_finrank_of_modEq_one_discr (hK : finrank ℚ K = 2)
   have : Fact p.Prime := ⟨hp⟩
   have hpD := (ZMod.natCast_eq_natCast_iff _ _ _).mpr h
   have hval :
-      fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 1 := by
+      fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 1 := by
     rw [hpD, Nat.cast_one, map_one]
   rw [hK]
   exact (fundamentalDiscriminantChar_discr_eq_one_iff hK p).mp hval
@@ -193,7 +200,8 @@ the character `χ_D` takes the value `-1` at a prime `p` iff `p` is unramified i
 single prime of `𝓞 K` above `p`. -/
 theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff (hK : finrank ℚ K = 2) (p : ℕ)
     [Fact p.Prime] :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1 ↔
+    fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = -1 ↔
       p ∉ ramifiedPrimes K ∧ (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 1 := by
   by_cases hram : p ∈ ramifiedPrimes K
   · rw [(fundamentalDiscriminantChar_discr_eq_zero_iff hK p).mpr hram]
@@ -207,7 +215,8 @@ theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff (hK : finrank ℚ K = 2
 theorem isUnramifiedIn_iff_fundamentalDiscriminantChar_discr_ne_zero
     (hK : finrank ℚ K = 2) (p : ℕ) [hp : Fact p.Prime] :
     Algebra.IsUnramifiedIn (𝓞 K) (span {(p : ℤ)}) ↔
-      fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p ≠ 0 := by
+      fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p ≠ 0 := by
   rw [ne_eq, fundamentalDiscriminantChar_discr_eq_zero_iff hK p, NumberField.mem_ramifiedPrimes_iff,
     not_and, not_not]
   exact ⟨fun h _ => h, fun h => h hp.out⟩
@@ -217,7 +226,8 @@ discriminant `D`, if `χ_D(p) = 1`, then `p 𝓞 K = 𝔭 𝔮` for two distinct
 of `𝓞 K`. -/
 theorem exists_span_natCast_eq_mul_of_fundamentalDiscriminantChar_discr_eq_one
     (hK : finrank ℚ K = 2) (p : ℕ) [hp : Fact p.Prime]
-    (h : fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 1) :
+    (h : fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 1) :
     ∃ 𝔭 𝔮 : Ideal (𝓞 K), 𝔭.IsPrime ∧ 𝔮.IsPrime ∧ 𝔭 ≠ 𝔮 ∧ span {(p : 𝓞 K)} = 𝔭 * 𝔮 := by
   classical
   have hun := (isUnramifiedIn_iff_fundamentalDiscriminantChar_discr_ne_zero hK p).mpr
@@ -240,7 +250,8 @@ theorem exists_span_natCast_eq_mul_of_fundamentalDiscriminantChar_discr_eq_one
 `D`, if `χ_D(p) = -1`, then `p 𝓞 K` is the prime `𝔭` of `𝓞 K` above `p`. -/
 theorem span_natCast_eq_of_fundamentalDiscriminantChar_discr_eq_neg_one (hK : finrank ℚ K = 2)
     (p : ℕ) [Fact p.Prime] (𝔭 : Ideal (𝓞 K)) [𝔭.IsPrime] [𝔭.LiesOver (span {(p : ℤ)})]
-    (h : fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1) :
+    (h : fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = -1) :
     span {(p : 𝓞 K)} = 𝔭 := by
   have hun := (isUnramifiedIn_iff_fundamentalDiscriminantChar_discr_ne_zero hK p).mpr
     (by rw [h]; exact neg_ne_zero.mpr one_ne_zero)
@@ -253,7 +264,8 @@ theorem span_natCast_eq_of_fundamentalDiscriminantChar_discr_eq_neg_one (hK : fi
 `χ_D(p) = -1`, then `p 𝓞 K` is a prime ideal of `𝓞 K`. -/
 theorem isPrime_span_natCast_of_fundamentalDiscriminantChar_discr_eq_neg_one
     (hK : finrank ℚ K = 2) (p : ℕ) [Fact p.Prime]
-    (h : fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1) :
+    (h : fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = -1) :
     (span {(p : 𝓞 K)}).IsPrime := by
   obtain ⟨𝔭, _, _⟩ := (inferInstance : Nonempty ((span {(p : ℤ)}).primesOver (𝓞 K)))
   rw [span_natCast_eq_of_fundamentalDiscriminantChar_discr_eq_neg_one hK p 𝔭 h]
@@ -263,7 +275,8 @@ theorem isPrime_span_natCast_of_fundamentalDiscriminantChar_discr_eq_neg_one
 has residue degree two. -/
 theorem inertiaDeg_span_natCast_of_fundamentalDiscriminantChar_discr_eq_neg_one
     (hK : finrank ℚ K = 2) (p : ℕ) [Fact p.Prime]
-    (h : fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1) :
+    (h : fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = -1) :
     (span {(p : 𝓞 K)}).inertiaDeg ℤ = 2 := by
   obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty ((span {(p : ℤ)}).primesOver (𝓞 K)))
   have hun := (isUnramifiedIn_iff_fundamentalDiscriminantChar_discr_ne_zero hK p).mpr
@@ -278,7 +291,8 @@ theorem inertiaDeg_span_natCast_of_fundamentalDiscriminantChar_discr_eq_neg_one
 `χ_D(p) = -1`, then the prime of `𝓞 K` above `p` has absolute norm `p²`. -/
 theorem absNorm_eq_sq_of_fundamentalDiscriminantChar_discr_eq_neg_one (hK : finrank ℚ K = 2)
     (p : ℕ) [Fact p.Prime] (𝔭 : Ideal (𝓞 K)) [𝔭.IsPrime] [𝔭.LiesOver (span {(p : ℤ)})]
-    (h : fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1) :
+    (h : fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = -1) :
     absNorm 𝔭 = p ^ 2 := by
   rw [← span_natCast_eq_of_fundamentalDiscriminantChar_discr_eq_neg_one hK p 𝔭 h,
     absNorm_span_natCast, NumberField.RingOfIntegers.rank, hK]
@@ -287,7 +301,8 @@ theorem absNorm_eq_sq_of_fundamentalDiscriminantChar_discr_eq_neg_one (hK : finr
 if `χ_D(p) ≠ -1`, then every prime of `𝓞 K` above `p` has absolute norm `p`. -/
 theorem absNorm_eq_of_fundamentalDiscriminantChar_discr_ne_neg_one (hK : finrank ℚ K = 2)
     (p : ℕ) [Fact p.Prime] (𝔭 : Ideal (𝓞 K)) [𝔭.IsPrime] [𝔭.LiesOver (span {(p : ℤ)})]
-    (h : fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p ≠ -1) :
+    (h : fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p ≠ -1) :
     absNorm 𝔭 = p := by
   by_cases hram : p ∈ ramifiedPrimes K
   · exact NumberField.absNorm_eq_of_mem_ramifiedPrimes hK hram 𝔭
@@ -299,8 +314,8 @@ theorem absNorm_eq_of_fundamentalDiscriminantChar_discr_ne_neg_one (hK : finrank
 /-- The complex quadratic character `χ_D` of a quadratic field is nontrivial: the discriminant of
 a quadratic field is not `1`. -/
 theorem ringHomComp_fundamentalDiscriminantChar_discr_ne_one (hK : finrank ℚ K = 2) :
-    (fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK)).ringHomComp
-      (Int.castRingHom ℂ) ≠ 1 :=
+    (fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp (Int.castRingHom ℂ) ≠ 1 :=
   (MulChar.ringHomComp_ne_one_iff Int.cast_injective).mpr
     (fundamentalDiscriminantChar_ne_one _ (NumberField.discr_ne_one (by omega)))
 
@@ -309,9 +324,9 @@ discriminant (`NumberField.discr_eq_discr_of_algEquiv`), so their characters `χ
 integer. -/
 theorem fundamentalDiscriminantChar_discr_apply_eq_of_algEquiv {L : Type*} [Field L]
     [NumberField L] (hK : finrank ℚ K = 2) (σ : K ≃ₐ[ℚ] L) (n : ℤ) :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) n =
+    fundamentalDiscriminantChar (NumberField.discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) n =
       fundamentalDiscriminantChar (NumberField.discr L)
-        (isFundamentalDiscr_discr (σ.toLinearEquiv.finrank_eq.symm.trans hK)) n := by
+        (@isFundamentalDiscr_discr L _ _ ⟨σ.toLinearEquiv.finrank_eq.symm.trans hK⟩) n := by
   simp only [fundamentalDiscriminantChar_intCast, NumberField.discr_eq_discr_of_algEquiv K σ]
 
 /-! ### The field `ℚ(√-q)` for a prime `q ≡ 3 (mod 4)` -/
@@ -325,8 +340,8 @@ field `K` generated by a square root `x` of `-q`, the quadratic character `χ_D`
 Legendre symbol `(· / q)`: `K` has discriminant `-q`, the odd prime discriminant of `q`. -/
 theorem fundamentalDiscriminantChar_discr_eq_legendreSym (hq4 : q % 4 = 3)
     (hx : x ^ 2 = algebraMap ℤ K (-(q : ℤ))) (hgen : Algebra.adjoin ℚ {x} = ⊤) (n : ℤ) :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr
-      (NumberField.finrank_rat_eq_two_of_sq_eq_neg_natCast hx (Fact.out : q.Prime).ne_zero hgen))
+    fundamentalDiscriminantChar (NumberField.discr K) (@isFundamentalDiscr_discr K _ _
+      ⟨NumberField.finrank_rat_eq_two_of_sq_eq_neg_natCast hx (Fact.out : q.Prime).ne_zero hgen⟩)
         n = legendreSym q n := by
   have hodd : Odd q := Nat.odd_iff.mpr (by omega)
   rw [fundamentalDiscriminantChar_intCast, discr_eq_neg_of_sq_eq_neg Fact.out hq4 hx hgen,
@@ -339,8 +354,8 @@ theorem fundamentalDiscriminantChar_discr_eq_legendreSym (hq4 : q % 4 = 3)
 `(p / q)`. -/
 theorem fundamentalDiscriminantChar_discr_natCast_eq_legendreSym (hq4 : q % 4 = 3)
     (hx : x ^ 2 = algebraMap ℤ K (-(q : ℤ))) (hgen : Algebra.adjoin ℚ {x} = ⊤) (p : ℕ) :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr
-      (NumberField.finrank_rat_eq_two_of_sq_eq_neg_natCast hx (Fact.out : q.Prime).ne_zero hgen))
+    fundamentalDiscriminantChar (NumberField.discr K) (@isFundamentalDiscr_discr K _ _
+      ⟨NumberField.finrank_rat_eq_two_of_sq_eq_neg_natCast hx (Fact.out : q.Prime).ne_zero hgen⟩)
         p = legendreSym q p := by
   rw [← Int.cast_natCast, fundamentalDiscriminantChar_discr_eq_legendreSym hq4 hx hgen]
 

@@ -13,11 +13,10 @@ import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
 /-!
-# Symplectic toric manifolds are locally determined over the interior of the polytope
+# Free Hamiltonian torus actions are locally determined by the moment map
 
 Let a commutative Lie group `G` with Lie algebra `𝔤`, such as a torus, act on two symplectic
 manifolds `(M₁, σ₁)` and `(M₂, σ₂)`, preserving the forms, with moment maps `μ₁` and `μ₂`
@@ -28,13 +27,12 @@ map intertwining the moment maps (`exists_partialDiffeomorph_of_eventually_stabi
 compactness is needed.
 
 For symplectic toric manifolds, compact and connected with an effective action of a torus, the
-action is free over the interior of the moment polytope. So two symplectic toric manifolds for the
-same torus are equivariantly symplectomorphic near any two points over a common interior point of
-their moment polytopes, compatibly with the moment maps
-(`exists_partialDiffeomorph_of_mem_interior_convexHull_range`). This is the local model over the
-open face of the polytope in the uniqueness half of Delzant's classification, in which such local
-symplectomorphisms over the faces of the polytope are glued; the model at a vertex is
-`TauCeti.SmoothTwoForm.IsMomentMap.exists_partialDiffeomorph_of_convexHull_range_eventuallyEq`.
+action is free over the interior of the moment polytope, so this is the local model over the open
+face of the polytope in the uniqueness half of Delzant's classification, in which such local
+symplectomorphisms over the faces of the polytope are glued. The local model at every point of the
+polytope, including its interior, is
+`exists_partialDiffeomorph_of_convexHull_range_eventuallyEq`, in the same namespace and the module
+on slices of toric manifolds.
 
 The proof compares action–angle coordinates. Through each `x_j` passes a smooth isotropic local
 section `s_j` of `μ_j` over an open set `U ∋ μ_j(x_j)` of `𝔤*`, through free points
@@ -58,8 +56,6 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusDat
   differ by a symplectic partial diffeomorphism.
 * `exists_partialDiffeomorph_of_eventually_stabilizer_eq_bot`: local uniqueness near points with
   free actions and equal moment values.
-* `exists_partialDiffeomorph_of_mem_interior_convexHull_range`: local uniqueness of symplectic
-  toric manifolds over a common interior point of their moment polytopes.
 
 ## References
 
@@ -288,51 +284,5 @@ theorem exists_partialDiffeomorph_of_eventually_stabilizer_eq_bot [PreconnectedS
     exact (hμs₂ c hp.2.2).trans (hμs₁ c hp.2.1).symm
 
 end Free
-
-/-! ### Local uniqueness over the interior of the moment polytope -/
-
-variable [IsTopologicalGroup G] [CompactSpace G] [PreconnectedSpace G]
-  {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
-  {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace E₁ M₁] [IsManifold 𝓘(ℝ, E₁) ∞ M₁] [T2Space M₁]
-  [CompactSpace M₁] [PreconnectedSpace M₁] [MulAction G M₁] [ContMDiffSMul I 𝓘(ℝ, E₁) ∞ G M₁]
-  [FaithfulSMul G M₁]
-  {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
-  {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace E₂ M₂] [IsManifold 𝓘(ℝ, E₂) ∞ M₂] [T2Space M₂]
-  [CompactSpace M₂] [PreconnectedSpace M₂] [MulAction G M₂] [ContMDiffSMul I 𝓘(ℝ, E₂) ∞ G M₂]
-  [FaithfulSMul G M₂]
-  {σ₁ : SmoothTwoForm 𝓘(ℝ, E₁) M₁} {μ₁ : M₁ → Module.Dual ℝ (GroupLieAlgebra I G)}
-  {σ₂ : SmoothTwoForm 𝓘(ℝ, E₂) M₂} {μ₂ : M₂ → Module.Dual ℝ (GroupLieAlgebra I G)}
-
-/-- **Symplectic toric manifolds are locally determined over the interior of the moment
-polytope.** Let a torus `G` act smoothly and effectively on two compact connected symplectic
-manifolds `(M₁, σ₁)` and `(M₂, σ₂)` without boundary, preserving the forms, with moment maps `μ₁`
-and `μ₂`, and with `dim M₁ = dim M₂ = 2 dim G`. Let `x₁ ∈ M₁` and `x₂ ∈ M₂` have the same image
-`μ₁(x₁) = μ₂(x₂)` in the interior of both moment polytopes `conv μ₁(M₁)` and `conv μ₂(M₂)`. Then
-there is a partial diffeomorphism `Φ` from a `G`-invariant neighbourhood of `x₁` onto a
-neighbourhood of `x₂` with `Φ x₁ = x₂` which is `G`-equivariant, pulls `σ₂` back to `σ₁` and
-satisfies `μ₂ ∘ Φ = μ₁`. -/
-theorem exists_partialDiffeomorph_of_mem_interior_convexHull_range
-    (h₁ : σ₁.HamiltonianTorusData μ₁) (hσ₁ : σ₁.IsSymplectic)
-    (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E)
-    (h₂ : σ₂.HamiltonianTorusData μ₂) (hσ₂ : σ₂.IsSymplectic)
-    (hdim₂ : finrank ℝ E₂ = 2 * finrank ℝ E) {x₁ : M₁} {x₂ : M₂}
-    (hx₁ : (LinearMap.toContinuousLinearMap (μ₁ x₁) : StrongDual ℝ E) ∈
-      interior (convexHull ℝ
-        (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ E))))
-    (hx₂ : (LinearMap.toContinuousLinearMap (μ₂ x₂) : StrongDual ℝ E) ∈
-      interior (convexHull ℝ
-        (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E))))
-    (hμ : μ₁ x₁ = μ₂ x₂) :
-    ∃ Φ : PartialDiffeomorph 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) M₁ M₂ ∞, x₁ ∈ Φ.source ∧ Φ x₁ = x₂ ∧
-      (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
-      (∀ x ∈ Φ.source, ∀ v w : TangentSpace 𝓘(ℝ, E₁) x,
-        σ₂.eval₂ (Φ x) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ x v) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ x w) =
-          σ₁.eval₂ x v w) ∧
-      ∀ x ∈ Φ.source, μ₂ (Φ x) = μ₁ x :=
-  exists_partialDiffeomorph_of_eventually_stabilizer_eq_bot h₁ hσ₁ hdim₁ h₂ hσ₂ hdim₂
-    (h₁.toIsMomentMap.eventually_stabilizer_eq_bot_of_mem_interior_convexHull_range hσ₁
-      h₁.mpullback_smul hdim₁.le hx₁)
-    (h₂.toIsMomentMap.eventually_stabilizer_eq_bot_of_mem_interior_convexHull_range hσ₂
-      h₂.mpullback_smul hdim₂.le hx₂) hμ
 
 end TauCeti.SmoothTwoForm.HamiltonianTorusData

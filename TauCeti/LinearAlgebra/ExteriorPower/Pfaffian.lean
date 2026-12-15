@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
+public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
+public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
-public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
+public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
 import Mathlib.Algebra.CharP.Defs
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
@@ -33,76 +35,20 @@ public section
 
 open scoped Matrix TensorProduct
 
-namespace exteriorPower
-
-section DualBilin
-
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N]
-
-/-- The alternating bilinear form on `Module.Dual R M` induced by an exterior two-form
-`ω : ⋀[R]^2 M` via the canonical pairing `pairingDual R M 2`. -/
-@[expose] noncomputable def toDualBilin (ω : ⋀[R]^2 M) : LinearMap.BilinForm R (Module.Dual R M) :=
-  LinearMap.mk₂ R (fun φ ψ ↦ pairingDual R M 2 (ιMulti R 2 ![φ, ψ]) ω)
-    (fun φ₁ φ₂ ψ ↦ by simp [ιMulti_two_add_left])
-    (fun c φ ψ ↦ by simp [ιMulti_two_smul_left])
-    (fun φ ψ₁ ψ₂ ↦ by simp [ιMulti_two_add_right])
-    (fun c φ ψ ↦ by simp [ιMulti_two_smul_right])
-
-/-- Evaluating `toDualBilin` on a pure bivector `u ∧ v`. -/
-@[simp] theorem toDualBilin_ιMulti_two (u v : M) (φ ψ : Module.Dual R M) :
-    toDualBilin (ιMulti R 2 ![u, v]) φ ψ = φ u * ψ v - ψ u * φ v := by
-  simp [toDualBilin, pairingDual_ιMulti_ιMulti, Matrix.det_fin_two, mul_comm]
-
-/-- `toDualBilin ω` vanishes on the diagonal. -/
-@[simp] theorem toDualBilin_self (ω : ⋀[R]^2 M) (φ : Module.Dual R M) :
-    toDualBilin ω φ φ = 0 := by simp [toDualBilin, ιMulti_two_self]
-
-/-- `toDualBilin ω` is skew-symmetric. -/
-theorem toDualBilin_swap (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
-    toDualBilin ω ψ φ = -toDualBilin ω φ ψ := by
-  rw [toDualBilin, LinearMap.mk₂_apply, ιMulti_two_swap, map_neg, LinearMap.neg_apply]; rfl
-
-/-- `toDualBilin ω` is alternating (`IsAlt`). -/
-theorem toDualBilin_isAlt (ω : ⋀[R]^2 M) : (toDualBilin ω).IsAlt := toDualBilin_self ω
-
-/-- `toDualBilin` sends `0` to `0`. -/
-@[simp] theorem toDualBilin_zero : toDualBilin (0 : ⋀[R]^2 M) = 0 := by ext; simp [toDualBilin]
-
-/-- `toDualBilin` is additive in the two-form. -/
-@[simp] theorem toDualBilin_add (ω₁ ω₂ : ⋀[R]^2 M) :
-    toDualBilin (ω₁ + ω₂) = toDualBilin ω₁ + toDualBilin ω₂ := by ext; simp [toDualBilin]
-
-/-- `toDualBilin` is `R`-homogeneous in the two-form. -/
-@[simp] theorem toDualBilin_smul (c : R) (ω : ⋀[R]^2 M) :
-    toDualBilin (c • ω) = c • toDualBilin ω := by ext; simp [toDualBilin]
-
-/-- Naturality of `toDualBilin` under `exteriorPower.map 2 f`. -/
-theorem toDualBilin_map (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :
-    toDualBilin (map 2 f ω) = (toDualBilin ω).comp f.dualMap f.dualMap := by
-  ext φ ψ
-  have h : (pairingDual R N 2 (ιMulti R 2 ![φ, ψ])).comp (map 2 f) =
-      pairingDual R M 2 (ιMulti R 2 ![f.dualMap φ, f.dualMap ψ]) :=
-    linearMap_ext_ιMulti_two fun u v ↦ by simp [pairingDual_ιMulti_ιMulti, Matrix.det_fin_two]
-  simpa [toDualBilin] using LinearMap.congr_fun h ω
-
-end DualBilin
-
-end exteriorPower
-
 namespace Module.Basis
 
 variable {R M N ι κ : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N]
 
 /-- The alternating matrix of an exterior two-form `ω : ⋀[R]^2 M` relative to a basis `b`. -/
-@[expose] noncomputable def toAlternatingMatrix (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
+noncomputable def toAlternatingMatrix (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
     Matrix ι ι R :=
   Matrix.of fun i j ↦ exteriorPower.toDualBilin ω (b.coord i) (b.coord j)
 
 /-- Entry `(i, j)` of `b.toAlternatingMatrix ω`. -/
 @[simp] theorem toAlternatingMatrix_apply (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) (i j : ι) :
-    b.toAlternatingMatrix ω i j = exteriorPower.toDualBilin ω (b.coord i) (b.coord j) := rfl
+    b.toAlternatingMatrix ω i j = exteriorPower.toDualBilin ω (b.coord i) (b.coord j) := by
+  simp [toAlternatingMatrix]
 
 /-- Alternating matrix of a pure bivector `u ∧ v`. -/
 theorem toAlternatingMatrix_ιMulti_two (b : Module.Basis ι R M) (u v : M) (i j : ι) :
@@ -171,38 +117,44 @@ theorem sum_toAlternatingMatrix_smul_ιMulti [LinearOrder ι] [Fintype ι]
     simp only [LinearMap.compAlternatingMap_apply, LinearMap.id_apply, hbw,
       L, LinearMap.sum_apply, LinearMap.smulRight_apply]
     rcases hw01.lt_or_gt with h | h
-    · simpa [toAlternatingMatrix, exteriorPower.toDualBilin] using
+    · simpa [toAlternatingMatrix_apply, exteriorPower.toDualBilin_apply] using
         sum_toAlternatingMatrix_smul_ιMulti_lt b h
     · rw [exteriorPower.ιMulti_two_swap]
       simp_rw [map_neg, neg_smul, Finset.sum_neg_distrib]
       congr 1
-      simpa [L, exteriorPower.toDualBilin, toAlternatingMatrix] using
+      simpa [L, exteriorPower.toDualBilin_apply, toAlternatingMatrix_apply] using
         sum_toAlternatingMatrix_smul_ιMulti_lt b h
-  simpa [L, exteriorPower.toDualBilin] using LinearMap.congr_fun hL ω
-
-private theorem toMatrix_dualMap [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-    (b : Module.Basis ι R M) (c : Module.Basis κ R N) (f : M →ₗ[R] N) :
-    LinearMap.toMatrix c.dualBasis b.dualBasis f.dualMap = (LinearMap.toMatrix b c f)ᵀ := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, b.dualBasis_repr, LinearMap.dualMap_apply, c.dualBasis_apply,
-    Matrix.transpose_apply, LinearMap.toMatrix_apply]
+  simpa [L, exteriorPower.toDualBilin_apply] using LinearMap.congr_fun hL ω
 
 /-- Transformation of `toAlternatingMatrix` under a linear map `f`. -/
-theorem toAlternatingMatrix_map [Fintype ι] [DecidableEq ι] [Finite κ]
+theorem toAlternatingMatrix_map [Fintype ι]
     (b : Module.Basis ι R M) (c : Module.Basis κ R N) (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :
     c.toAlternatingMatrix (exteriorPower.map 2 f ω) =
-      LinearMap.toMatrix b c f * b.toAlternatingMatrix ω * (LinearMap.toMatrix b c f)ᵀ := by
+      c.toMatrix (f ∘ b) * b.toAlternatingMatrix ω * (c.toMatrix (f ∘ b))ᵀ := by
   classical
-  let := Fintype.ofFinite κ
-  rw [← toMatrix_dualBasis_toDualBilin, exteriorPower.toDualBilin_map,
-    LinearMap.BilinForm.toMatrix_comp (b := b.dualBasis), toMatrix_dualMap,
-    Matrix.transpose_transpose, toMatrix_dualBasis_toDualBilin]
+  ext i j
+  -- Expand the pulled-back target coordinates in the finite source dual basis.
+  have hcoord (k : κ) : f.dualMap (c.coord k) =
+      ∑ l, c.toMatrix (f ∘ b) k l • b.coord l := by
+    simpa only [Module.Basis.dualBasis_repr, Module.Basis.coe_dualBasis, LinearMap.dualMap_apply,
+      Module.Basis.toMatrix_apply, Function.comp_apply, Module.Basis.coord_apply] using
+      (b.dualBasis.sum_repr (f.dualMap (c.coord k))).symm
+  rw [toAlternatingMatrix_apply, exteriorPower.toDualBilin_map, LinearMap.BilinForm.comp_apply,
+    hcoord i, hcoord j, map_sum]
+  simp_rw [LinearMap.map_smul, LinearMap.map_sum₂, LinearMap.map_smul₂, smul_eq_mul,
+    Matrix.mul_apply, Matrix.transpose_apply, toAlternatingMatrix_apply, Finset.sum_mul,
+    Finset.mul_sum]
+  exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
 
 /-- The Pfaffian of an exterior two-form `ω : ⋀[R]^2 M` relative to a finite linearly ordered
 basis `b`. -/
-@[expose] noncomputable def pfaffian [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M)
+noncomputable def pfaffian [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M)
     (ω : ⋀[R]^2 M) : R :=
   (b.toAlternatingMatrix ω).pfaffian
+
+/-- The basis Pfaffian is the Pfaffian of the alternating coordinate matrix. -/
+theorem pfaffian_def [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
+    b.pfaffian ω = (b.toAlternatingMatrix ω).pfaffian := by rw [pfaffian]
 
 /-- Scaling behavior of `b.pfaffian`. -/
 theorem pfaffian_smul [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M) (c : R)
@@ -210,35 +162,27 @@ theorem pfaffian_smul [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M) (c
   simp [pfaffian, Matrix.pfaffian_smul]
 
 /-- Functoriality of `Module.Basis.pfaffian` under a linear map `f : M →ₗ[R] N`. -/
-theorem pfaffian_map [LinearOrder ι] [Fintype ι] [DecidableEq ι]
+theorem pfaffian_map [LinearOrder ι] [Fintype ι]
     (b : Module.Basis ι R M) (c : Module.Basis ι R N) (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :
     c.pfaffian (exteriorPower.map 2 f ω) = (LinearMap.toMatrix b c f).det * b.pfaffian ω := by
-  rw [pfaffian, toAlternatingMatrix_map b c f ω]
+  have hmatrix : c.toMatrix (f ∘ b) = LinearMap.toMatrix b c f := by
+    ext i j
+    simp [Module.Basis.toMatrix_apply, LinearMap.toMatrix_apply]
+  rw [pfaffian_def, toAlternatingMatrix_map b c f ω, hmatrix, pfaffian_def]
   exact Matrix.pfaffian_mul_mul_transpose _ _ (b.toAlternatingMatrix_transpose ω)
     (b.toAlternatingMatrix_diag ω)
-
-private theorem topVector_eq_ιMulti_orderIso [Nontrivial R] [LinearOrder ι] [Fintype ι]
-    (b : Module.Basis ι R M) (e : Fin (Module.finrank R M) ≃o ι) :
-    b.topVector = exteriorPower.ιMulti R (Module.finrank R M) (b ∘ e) := by
-  set s : Set.powersetCard ι (Module.finrank R M) :=
-    ⟨Finset.univ, by simp [Module.finrank_eq_card_basis b]⟩
-  have he : Set.powersetCard.ofFinEmbEquiv.symm s = e.toOrderEmbedding := by
-    refine OrderEmbedding.eq_of_range_eq ?_
-    ext i
-    simpa [s] using
-      (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).2 (Finset.mem_univ i)
-  rw [← b.topVector_eq_exteriorPower s, exteriorPower.basis_apply, exteriorPower.ιMulti_family, he]
-  rfl
 
 private lemma pfaffian_reindex_orderIso [LinearOrder ι] [Fintype ι]
     (b : Module.Basis ι R M) (e : Fin (Module.finrank R M) ≃o ι) (ω : ⋀[R]^2 M) :
     (b.reindex e.symm.toEquiv).pfaffian ω = b.pfaffian ω := by
+  have hcoord (i : Fin (Module.finrank R M)) :
+      (b.reindex e.symm.toEquiv).coord i = b.coord (e i) := by
+    ext x
+    simp
   have hm : (b.reindex e.symm.toEquiv).toAlternatingMatrix ω =
       (b.toAlternatingMatrix ω).submatrix e e := by
     ext i j
-    simp only [toAlternatingMatrix_apply, Matrix.submatrix_apply]
-    rw [show (b.reindex e.symm.toEquiv).coord i = b.coord (e i) from by ext x; simp,
-      show (b.reindex e.symm.toEquiv).coord j = b.coord (e j) from by ext x; simp]
+    simp only [toAlternatingMatrix_apply, Matrix.submatrix_apply, hcoord]
   rw [pfaffian, hm, Matrix.pfaffian_submatrix_orderIso, pfaffian]
 
 /-- Independence of `b.pfaffian ω • b.topVector` on the choice of basis `b`. -/
@@ -248,7 +192,8 @@ theorem pfaffian_smul_topVector_eq [Nontrivial R] [LinearOrder ι] [Fintype ι]
   classical
   let eb := Fintype.orderIsoFinOfCardEq ι (Module.finrank_eq_card_basis b).symm
   let ec := Fintype.orderIsoFinOfCardEq κ (Module.finrank_eq_card_basis c).symm
-  let b' := b.reindex eb.symm.toEquiv; let c' := c.reindex ec.symm.toEquiv
+  let b' := b.reindex eb.symm.toEquiv
+  let c' := c.reindex ec.symm.toEquiv
   have hpf := pfaffian_map b' c' LinearMap.id ω
   rw [exteriorPower.map_id, LinearMap.id_apply] at hpf
   have htop : b.topVector = (LinearMap.toMatrix b' c' LinearMap.id).det • c.topVector := by
@@ -304,7 +249,7 @@ theorem pfaffian_eq_zero_of_odd_finrank [Module.Free R M] [Module.Finite R M]
   rcases subsingleton_or_nontrivial R with _ | _
   · exact eq_of_subsingleton_exteriorPower _ _ _
   · let b := Module.finBasis R M
-    rw [pfaffian_eq_basis b ω, Module.Basis.pfaffian,
+    rw [pfaffian_eq_basis b ω, Module.Basis.pfaffian_def,
       Matrix.pfaffian_eq_zero_of_odd_card _ (by simpa using h), zero_smul]
 
 /-- Scaling behavior of `exteriorPower.pfaffian`. -/
@@ -334,10 +279,6 @@ theorem pfaffian_map_eq_map_pfaffian [Module.Free R M] [Module.Finite R M] (f : 
     apply b.exteriorPowerTopEquiv.injective
     rw [b.exteriorPowerTopEquiv_map, pfaffian_map, map_smul, smul_eq_mul]
 
-private lemma prod_list_ofFn_finCongr {α : Type*} [Monoid α] {n m : ℕ} (h : n = m)
-    (g : Fin m → α) : (List.ofFn fun i : Fin n ↦ g (finCongr h i)).prod = (List.ofFn g).prod := by
-  cases h; rfl
-
 private lemma toAlternatingMatrix_baseChange [Module.Free R M] [Module.Finite R M]
     (A : Type*) [CommRing A] [Algebra R A] [Nontrivial A] (ω : ⋀[R]^2 M) :
     let _ : Nontrivial R := RingHom.domain_nontrivial (algebraMap R A)
@@ -357,9 +298,9 @@ private lemma toAlternatingMatrix_baseChange [Module.Free R M] [Module.Finite R 
     have hbc : baseChangeEquiv R M A 2 (1 ⊗ₜ[R] ιMulti R 2 ![u, v]) =
         ιMulti A 2 ![1 ⊗ₜ[R] u, 1 ⊗ₜ[R] v] := by
       rw [baseChangeEquiv_tmul_ιMulti, one_smul]; congr 1; ext t; fin_cases t <;> rfl
-    simp [lhs, rhs, hbc, bA, Module.Basis.coord_apply, toDualBilin, pairingDual_ιMulti_ιMulti,
+    simp [lhs, rhs, hbc, bA, Module.Basis.coord_apply, toDualBilin_apply, pairingDual_ιMulti_ιMulti,
       Matrix.det_fin_two, Algebra.smul_def, mul_comm]
-  simpa [lhs, rhs, toDualBilin] using LinearMap.congr_fun hL ω
+  simpa [lhs, rhs, toDualBilin_apply] using LinearMap.congr_fun hL ω
 
 /-- Base-change compatibility of `exteriorPower.pfaffian` along `R →+* A`. -/
 theorem pfaffian_baseChange [Module.Free R M] [Module.Finite R M]
@@ -369,21 +310,21 @@ theorem pfaffian_baseChange [Module.Free R M] [Module.Finite R M]
   rcases subsingleton_or_nontrivial A with _ | _
   · exact @Subsingleton.elim _ (Module.subsingleton A _) _ _
   · have : Nontrivial R := RingHom.domain_nontrivial (algebraMap R A)
-    let b := Module.finBasis R M; let bA := b.baseChange A
+    let b := Module.finBasis R M
+    let bA := b.baseChange A
     have hfin : Module.finrank A (A ⊗[R] M) = Module.finrank R M :=
       (Module.finrank_eq_card_basis bA).trans (Fintype.card_fin _)
     have hpf : bA.pfaffian (baseChangeEquiv R M A 2 (1 ⊗ₜ[R] ω)) =
         algebraMap R A (b.pfaffian ω) := by
-      rw [Module.Basis.pfaffian, toAlternatingMatrix_baseChange A ω, Matrix.pfaffian_map,
-        Module.Basis.pfaffian]
+      rw [Module.Basis.pfaffian_def, toAlternatingMatrix_baseChange A ω, Matrix.pfaffian_map,
+        Module.Basis.pfaffian_def]
     have htop : (bA.topVector : ExteriorAlgebra A (A ⊗[R] M)) =
         ExteriorAlgebra.baseChangeEquiv R M A (1 ⊗ₜ[R] (b.topVector : ExteriorAlgebra R M)) := by
       rw [← TauCeti.exteriorPower.coe_baseChangeEquiv_tmul, b.topVector_eq_ιMulti rfl,
         baseChangeEquiv_tmul_ιMulti, one_smul, bA.topVector_eq_ιMulti hfin, ιMulti_apply_coe,
         ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply, ExteriorAlgebra.ιMulti_apply]
       simp only [Function.comp_apply]
-      rw [prod_list_ofFn_finCongr hfin (fun i ↦ ExteriorAlgebra.ι A (bA i)),
-        prod_list_ofFn_finCongr rfl (fun i ↦ ExteriorAlgebra.ι A (1 ⊗ₜ[R] b i))]
+      rw [List.ofFn_congr hfin]
       simp [bA]
     rw [pfaffian_eq_basis b ω, pfaffian_eq_basis bA _, Submodule.coe_smul, Submodule.coe_smul,
       TensorProduct.tmul_smul, ← algebraMap_smul A, map_smul, hpf, htop]
@@ -397,7 +338,8 @@ theorem pow_coe_eq_factorial_smul_pfaffian [Module.Free R M] [Module.Finite R M]
   · exact @Subsingleton.elim _ (Module.subsingleton R _) _ _
   · obtain ⟨k, hk⟩ := heven
     have hfin : Module.finrank R M = 2 * k := by omega
-    rw [show Module.finrank R M / 2 = k by omega]
+    have hhalf : Module.finrank R M / 2 = k := by omega
+    rw [hhalf]
     let b := Module.finBasisOfFinrankEq R M hfin
     have hsum := congrArg Subtype.val (b.sum_toAlternatingMatrix_smul_ιMulti ω)
     simp only [Submodule.coe_sum, SetLike.val_smul, ιMulti_apply_coe,
@@ -413,8 +355,8 @@ theorem pow_coe_eq_factorial_smul_pfaffian [Module.Free R M] [Module.Finite R M]
         (fun i ↦ h2 (b i)) (b.toAlternatingMatrix ω), pfaffian_eq_basis b ω, Submodule.coe_smul,
       b.topVector_eq_ιMulti hfin, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]
     simp only [Function.comp_apply]
-    rw [prod_list_ofFn_finCongr hfin (fun i ↦ ExteriorAlgebra.ι R (b i)), smul_comm]
-    simp [Module.Basis.pfaffian]
+    rw [List.ofFn_congr hfin, smul_comm]
+    simp [Module.Basis.pfaffian_def]
 
 /-- Over a domain, `toDualBilin ω` is nondegenerate if and only if `pfaffian ω ≠ 0`. -/
 theorem toDualBilin_nondegenerate_iff_pfaffian_ne_zero [IsDomain R] [Module.Free R M]
@@ -423,10 +365,11 @@ theorem toDualBilin_nondegenerate_iff_pfaffian_ne_zero [IsDomain R] [Module.Free
   rw [LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b.dualBasis,
     b.toMatrix_dualBasis_toDualBilin ω, ← Matrix.pfaffian_ne_zero_iff_det_ne_zero _
       (b.toAlternatingMatrix_transpose ω) (b.toAlternatingMatrix_diag ω),
-    ← Module.Basis.pfaffian, ← b.exteriorPowerFinrankEquiv_pfaffian ω]
+    ← Module.Basis.pfaffian_def, ← b.exteriorPowerFinrankEquiv_pfaffian ω]
   exact b.exteriorPowerFinrankEquiv.map_ne_zero_iff
 
-/-- When `(r/2)! ≠ 0` over a domain, `ω ^ (r/2) ≠ 0` is equivalent to `pfaffian ω ≠ 0`. -/
+/-- For even rank `r` over a domain with `(r/2)! ≠ 0`, `ω ^ (r/2) ≠ 0` is equivalent to
+`pfaffian ω ≠ 0`. -/
 theorem pow_coe_ne_zero_iff [IsDomain R] [Module.Free R M] [Module.Finite R M]
     (heven : Even (Module.finrank R M))
     (hfac : ((Module.finrank R M / 2).factorial : R) ≠ 0) (ω : ⋀[R]^2 M) :
@@ -438,14 +381,16 @@ theorem pow_coe_ne_zero_iff [IsDomain R] [Module.Free R M] [Module.Finite R M]
     ← b.exteriorPowerFinrankEquiv.map_eq_zero_iff (x := pfaffian ω),
     map_smul, smul_eq_mul, mul_eq_zero, or_iff_right hfac]
 
-/-- When `(r/2)! ≠ 0` over a domain, `ω ^ (r/2) ≠ 0` characterizes nondegeneracy of `ω`. -/
+/-- For even rank `r` over a domain with `(r/2)! ≠ 0`, `ω ^ (r/2) ≠ 0` characterizes
+nondegeneracy of `ω`. -/
 theorem pow_coe_ne_zero_iff_nondegenerate [IsDomain R] [Module.Free R M] [Module.Finite R M]
     (heven : Even (Module.finrank R M))
     (hfac : ((Module.finrank R M / 2).factorial : R) ≠ 0) (ω : ⋀[R]^2 M) :
     (ω : ExteriorAlgebra R M) ^ (Module.finrank R M / 2) ≠ 0 ↔ (toDualBilin ω).Nondegenerate :=
   (pow_coe_ne_zero_iff heven hfac ω).trans (toDualBilin_nondegenerate_iff_pfaffian_ne_zero ω).symm
 
-/-- In positive characteristic `≤ r / 2`, every two-form satisfies `ω ^ (r / 2) = 0`. -/
+/-- For even rank `r` in positive characteristic `≤ r / 2`, every two-form satisfies
+`ω ^ (r / 2) = 0`. -/
 theorem pow_coe_eq_zero_of_ringChar_le [Module.Free R M] [Module.Finite R M]
     (heven : Even (Module.finrank R M)) (hpos : 0 < ringChar R)
     (hle : ringChar R ≤ Module.finrank R M / 2) (ω : ⋀[R]^2 M) :
@@ -460,7 +405,7 @@ theorem exists_nondegenerate_pfaffian_ne_zero_and_pow_two_eq_zero [IsDomain R] [
   let b := Pi.basisFun R (Fin 4)
   let σ : ⋀[R]^2 (Fin 4 → R) := ιMulti R 2 ![b 0, b 1] + ιMulti R 2 ![b 2, b 3]
   have hb : b.pfaffian σ = 1 := by
-    rw [Module.Basis.pfaffian, Matrix.pfaffian_fin_four]
+    rw [Module.Basis.pfaffian_def, Matrix.pfaffian_fin_four]
     simp [σ, Module.Basis.coord_apply, b]
   have hnz : pfaffian σ ≠ 0 := by
     intro h

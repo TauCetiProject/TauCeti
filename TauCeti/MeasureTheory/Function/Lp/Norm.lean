@@ -46,6 +46,9 @@ bounds.
   of `g` on `ball z t ∩ H` is nondecreasing in the radius while the ball stays inside `U`.
 * `MeasureTheory.L1.norm_eq_integral_of_nonneg`: the norm of a nonnegative real `L¹` function is
   its integral.
+* `MeasureTheory.MemLp.eLpNorm_le_mul_of_ae_le_majorant_of_integral_nonpos`: an a.e. power
+  majorant with nonpositive integral bounds the finite-exponent seminorm of an a.e. strongly
+  measurable `g` by that of `f ∈ Lᵖ`.
 * `MeasureTheory.Lp.integral_norm_rpow_eq_norm_rpow`: for `0 < p < ∞`, the integral of the `p`-th
   power of the pointwise norm of an `Lᵖ` function is the `p`-th power of its `Lᵖ` norm.
 * `MeasureTheory.Lp.norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall`: a two-point bound
@@ -56,6 +59,8 @@ bounds.
   equal to the class.
 * `MeasureTheory.Lp.eNorm_rpow_eq_lintegral` and `MeasureTheory.Lp.eNorm_rpow_two_eq_lintegral`:
   the same identities for the extended norm and the lower integral of an `Lᵖ` function.
+* `MeasureTheory.Lp.eLpNorm_rpow_eq_lintegral_lintegral`: for an `Lᵖ`-valued function `g`, the
+  `p`-th power of its `Lᵖ` seminorm is the iterated lower integral of `‖g x y‖ₑ ^ p`.
 * `MeasureTheory.Lp.integral_norm_mul_norm_le`: Cauchy–Schwarz, `∫ ‖f‖ ‖g‖ ≤ ‖f‖₂ ‖g‖₂` for
   `L²` functions.
 * `MeasureTheory.MemLp.norm_toLp_sq`: the same for the class of a square-integrable function.
@@ -591,6 +596,18 @@ theorem Lp.eNorm_rpow_eq_lintegral {alpha F : Type*} [MeasurableSpace alpha]
     ‖f‖ₑ ^ p.toReal = ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂m := by
   rw [Lp.eNorm_def, lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (Lp.aestronglyMeasurable f)]
 
+/-- For `1 ≤ p < ∞`, the `p`-th power of the `Lᵖ` seminorm of an almost everywhere strongly
+measurable function `g` with values in `Lᵖ(β; F)` is the iterated lower integral of the `p`-th
+power of the pointwise extended norm of the representatives. -/
+theorem Lp.eLpNorm_rpow_eq_lintegral_lintegral {alpha beta F : Type*} [MeasurableSpace alpha]
+    [MeasurableSpace beta] {ν : Measure alpha} {m : Measure beta} [NormedAddCommGroup F]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {g : alpha → Lp F p m}
+    (hg : AEStronglyMeasurable g ν) :
+    eLpNorm g p ν ^ p.toReal = ∫⁻ x, ∫⁻ y, ‖(g x : beta → F) y‖ₑ ^ p.toReal ∂m ∂ν := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hg]
+  exact lintegral_congr fun x ↦ Lp.eNorm_rpow_eq_lintegral hp0 hp (g x)
+
 /-- The squared extended norm of an `L²` function is the lower integral of its squared pointwise
 extended norm. -/
 theorem Lp.eNorm_rpow_two_eq_lintegral {alpha F : Type*} [MeasurableSpace alpha]
@@ -1121,6 +1138,44 @@ theorem integral_norm_rpow_le_toReal_rpow_of_eLpNorm_le {V : Type*} [NormedAddCo
   have hI : 0 ≤ ∫ x, ‖f x‖ ^ p ∂μ := integral_nonneg fun x ↦ by positivity
   calc ∫ x, ‖f x‖ ^ p ∂μ = ((∫ x, ‖f x‖ ^ p ∂μ) ^ p⁻¹) ^ p := (Real.rpow_inv_rpow hI hp.ne').symm
     _ ≤ B.toReal ^ p := Real.rpow_le_rpow (by positivity) hfB hp.le
+
+/-- An integrable majorant of the difference of the `p`th powers of two norms, with
+nonpositive integral, yields the corresponding `Lᵖ` bound when the majorization holds
+almost everywhere, `f` belongs to `Lᵖ`, and `g` is a.e. strongly measurable. The exponent
+is finite; zero is allowed, where the seminorm vanishes. The moment comparison is extracted
+from `TauCeti.ZigzagConcave.eLpNorm_paleyWalshProcess_le`. -/
+theorem MemLp.eLpNorm_le_mul_of_ae_le_majorant_of_integral_nonpos
+    {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {f : α → E} {g : α → F} {p : ℝ≥0∞}
+    (hf : MemLp f p μ) (hg : AEStronglyMeasurable g μ) (hp : p ≠ ∞) {C : ℝ≥0} {U : α → ℝ}
+    (hU : Integrable U μ)
+    (hmajorant : ∀ᵐ x ∂μ, ‖g x‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖f x‖ ^ p.toReal ≤ U x)
+    (hzero : ∫ x, U x ∂μ ≤ 0) : eLpNorm g p μ ≤ C * eLpNorm f p μ := by
+  by_cases hp₀ : p = 0
+  · subst p
+    rw [eLpNorm_exponent_zero hg]
+    exact zero_le
+  have hfi := hf.integrable_norm_rpow hp₀ hp
+  have hgi : Integrable (fun x ↦ ‖g x‖ ^ p.toReal) μ :=
+    (hU.add (hfi.const_mul _)).mono_nonneg (hg.norm.aemeasurable.pow_const _).aestronglyMeasurable
+      (.of_forall fun x ↦ Real.rpow_nonneg (norm_nonneg _) _)
+      (hmajorant.mono fun x hx ↦ sub_le_iff_le_add.1 hx)
+  have hmoment : (∫ x, ‖g x‖ ^ p.toReal ∂μ) ≤
+      (C : ℝ) ^ p.toReal * ∫ x, ‖f x‖ ^ p.toReal ∂μ := by
+    have hle := integral_mono_ae (hgi.sub (hfi.const_mul _)) hU hmajorant
+    simp only [Pi.sub_apply] at hle
+    rw [integral_sub hgi (hfi.const_mul _), integral_const_mul] at hle
+    exact sub_nonpos.mp (hle.trans hzero)
+  have hmoment' := ENNReal.ofReal_le_ofReal hmoment
+  rw [ofReal_integral_eq_lintegral_ofReal hgi
+      (.of_forall fun x ↦ Real.rpow_nonneg (norm_nonneg _) _),
+    ENNReal.ofReal_mul (Real.rpow_nonneg C.coe_nonneg _),
+    ofReal_integral_eq_lintegral_ofReal hfi
+      (.of_forall fun x ↦ Real.rpow_nonneg (norm_nonneg _) _)] at hmoment'
+  rw [ENNReal.coe_nnreal_eq]
+  apply TauCeti.eLpNorm_le_eLpNorm_of_lintegral_rpow_le C.coe_nonneg hp hg
+  simpa only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) ENNReal.toReal_nonneg,
+    ofReal_norm] using hmoment'
 
 end IntegralRpow
 

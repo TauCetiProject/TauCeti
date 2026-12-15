@@ -120,7 +120,7 @@ the negative nilradical: the vector of exponent `n` is the ordered monomial of
 `v_lam` (`TauCeti.vermaBasis_apply`). It is a basis because `M(lam)` is a free `U(n⁻)`-module of
 rank one on `v_lam`. -/
 noncomputable def vermaBasis : Basis (σ →₀ ℕ) K (VermaModule b lam) :=
-  B.pbwBasis.map (universalEnvelopingEquivVermaModule b lam)
+  B.pbwBasis.map ((universalEnvelopingEquivVermaModule b lam).restrictScalars K)
 
 /-- The basis vector of exponent `n` is the ordered monomial of exponent `n` in `B`, applied to the
 canonical generator. -/
@@ -128,7 +128,8 @@ theorem vermaBasis_apply (n : σ →₀ ℕ) :
     vermaBasis b lam B n =
       UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl (B.pbwBasis n) •
         vermaGenerator b lam := by
-  rw [vermaBasis, Basis.map_apply, universalEnvelopingEquivVermaModule_apply]
+  rw [vermaBasis, Basis.map_apply, LinearEquiv.restrictScalars_apply,
+    universalEnvelopingEquivVermaModule_apply]
 
 /-- **The basis vectors of a Verma module are weight vectors.** If the Cartan subalgebra acts on
 each vector `B i` of the basis of `n⁻` through `w i`, then the basis vector of exponent `n` has
