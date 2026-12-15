@@ -8,7 +8,6 @@ module
 public import Mathlib.Order.Filter.Cofinite
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
-import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 
 /-!
 # Split-place Hecke polynomials and eigenforms for the finite adelic unitary group
