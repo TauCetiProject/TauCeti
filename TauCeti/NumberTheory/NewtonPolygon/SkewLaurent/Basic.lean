@@ -285,25 +285,18 @@ private theorem newtonFace_nonempty_of_exists_ne_top {P : SkewMonoidAlgebra K (M
     {v : AddValuation K (WithTop ℝ)} (hP : ∃ i, v (P.coeff i) ≠ ⊤) (σ : ℝ) :
     (P.newtonFace v σ).Nonempty := by
   classical
-  let height (a : Multiplicative ℤ) : ℝ := (v (P.coeff a)).untop₀ - σ * a.toAdd
   let finiteHeight := P.support.filter fun a ↦ v (P.coeff a) ≠ ⊤
   have hmem {a : Multiplicative ℤ} (ha : v (P.coeff a) ≠ ⊤) : a ∈ finiteHeight :=
     Finset.mem_filter.mpr ⟨mem_support_iff.mpr (by rintro h; exact ha (by simp [h])), ha⟩
   have hs : finiteHeight.Nonempty := by
     obtain ⟨a, ha⟩ := hP
     exact ⟨a, hmem ha⟩
-  obtain ⟨a, ha, hmin⟩ := Finset.exists_min_image finiteHeight height hs
-  have hheight {b : Multiplicative ℤ} (hb : b ∈ finiteHeight) :
-      ((height b + σ * b.toAdd : ℝ) : WithTop ℝ) = v (P.coeff b) := by
-    simp [height, WithTop.coe_untop₀_of_ne_top, (Finset.mem_filter.mp hb).2]
-  have hle (n : ℤ) : ((height a + σ * n : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd n)) := by
-    by_cases hn : v (P.coeff (ofAdd n)) = ⊤
-    · simp [hn]
-    · rw [← hheight (hmem hn), toAdd_ofAdd, WithTop.coe_le_coe]
-      exact add_le_add_left (hmin _ (hmem hn)) _
-  have ha' : v (P.coeff (ofAdd a.toAdd)) = ((height a + σ * a.toAdd : ℝ) : WithTop ℝ) := by
-    simpa using (hheight ha).symm
-  exact ⟨a.toAdd, mem_newtonFace.mpr ⟨_, intSupportingValue_eq_of_forall_le_of_eq hle ha', ha'⟩⟩
+  obtain ⟨a, ha, hmax⟩ := Finset.exists_max_image finiteHeight
+    (fun a ↦ -(v (P.coeff a)).untop₀ - (-σ) * a.toAdd) hs
+  refine ⟨a.toAdd, ?_⟩
+  rw [← neg_neg σ, mem_newtonFace_neg_iff_upper]
+  refine ⟨by simpa using (Finset.mem_filter.mp ha).2, fun n hn ↦ ?_⟩
+  simpa using hmax (ofAdd n) (hmem hn)
 
 variable {L : Type*} [DivisionRing L]
 

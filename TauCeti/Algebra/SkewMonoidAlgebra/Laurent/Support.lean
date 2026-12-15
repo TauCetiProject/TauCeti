@@ -24,7 +24,7 @@ exponents of a product of two nonzero operators are the sums of those of the fac
 (extracted via `SkewMonoidAlgebra.coeff_mul_ofAdd_add_of_unique`), so support
 width is additive on products of two nonzero operators (`SkewMonoidAlgebra.supportWidth_mul`),
 and units have support width zero (`SkewMonoidAlgebra.supportWidth_eq_zero_of_isUnit`).
-Over a division ring the units are exactly the nonzero operators of support width zero
+Over a division semiring the units are exactly the nonzero operators of support width zero
 (`SkewMonoidAlgebra.isUnit_iff_ne_zero_and_supportWidth_eq_zero`).
 
 The integer-indexed coefficient formulas for multiplication by a monomial are
@@ -343,18 +343,18 @@ theorem supportWidth_eq_zero_of_isUnit {P : SkewMonoidAlgebra R (Multiplicative 
 
 end NoZeroDivisors
 
-section DivisionRing
+section DivisionSemiring
 
-variable {L : Type*} [DivisionRing L] [MulSemiringAction (Multiplicative ℤ) L]
+variable {L : Type*} [DivisionSemiring L] [MulSemiringAction (Multiplicative ℤ) L]
 
-/-- A skew Laurent operator over a division ring is a unit exactly when it is nonzero of support
-width zero. -/
+/-- A skew Laurent operator over a division semiring is a unit exactly when it is nonzero of
+support width zero. -/
 theorem isUnit_iff_ne_zero_and_supportWidth_eq_zero {P : SkewMonoidAlgebra L (Multiplicative ℤ)} :
     IsUnit P ↔ P ≠ 0 ∧ P.supportWidth = 0 := by
   refine ⟨fun hP ↦ ⟨hP.ne_zero, supportWidth_eq_zero_of_isUnit hP⟩, fun ⟨hP, hw⟩ ↦ ?_⟩
   obtain ⟨a, c, hc, rfl⟩ := (supportWidth_eq_zero_iff_exists_single hP).mp hw
   exact isUnit_single (Group.isUnit a) hc.isUnit
 
-end DivisionRing
+end DivisionSemiring
 
 end SkewMonoidAlgebra
