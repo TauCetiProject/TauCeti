@@ -51,10 +51,10 @@ variable {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
 theorem LikelihoodRatioLE.map (h : LikelihoodRatioLE μ ν) {φ : ℝ → ℝ} (hφ : Monotone φ) :
     LikelihoodRatioLE (μ.map φ) (ν.map φ) := by
   have hm : Measurable φ := hφ.measurable
-  rw [likelihoodRatioLE_iff_measure_mul_le] at h ⊢
+  rw [likelihoodRatioLE_def] at h ⊢
   intro s t hs ht hst
-  rw [Measure.map_apply hm hs, Measure.map_apply hm ht, Measure.map_apply hm hs,
-    Measure.map_apply hm ht]
+  rw [map_measureReal_apply hm hs, map_measureReal_apply hm ht, map_measureReal_apply hm hs,
+    map_measureReal_apply hm ht]
   have hA : MeasurableSet (φ ⁻¹' s) := hm hs
   have hB : MeasurableSet (φ ⁻¹' t) := hm ht
   -- A point of `A` strictly above a point of `B` lies in `B`, and the lower point lies in `A`.
@@ -71,23 +71,11 @@ theorem LikelihoodRatioLE.map (h : LikelihoodRatioLE μ ν) {φ : ℝ → ℝ} (
     fun x hx y hy ↦ below x hx.1 y hy.1 (Or.inl hx.2)
   have h₃ := h _ _ (hA.inter hB) (hB.diff hA)
     fun x hx y hy ↦ below x hx.1 y hy.1 (Or.inr hy.2)
-  rw [← measure_sdiff_add_inter (μ := μ) (φ ⁻¹' s) hB,
-    ← measure_sdiff_add_inter (μ := μ) (φ ⁻¹' t) hA,
-    ← measure_sdiff_add_inter (μ := ν) (φ ⁻¹' s) hB,
-    ← measure_sdiff_add_inter (μ := ν) (φ ⁻¹' t) hA, inter_comm (φ ⁻¹' t)]
-  calc (μ (φ ⁻¹' t \ φ ⁻¹' s) + μ (φ ⁻¹' s ∩ φ ⁻¹' t)) *
-        (ν (φ ⁻¹' s \ φ ⁻¹' t) + ν (φ ⁻¹' s ∩ φ ⁻¹' t))
-      = μ (φ ⁻¹' t \ φ ⁻¹' s) * ν (φ ⁻¹' s \ φ ⁻¹' t) +
-          μ (φ ⁻¹' t \ φ ⁻¹' s) * ν (φ ⁻¹' s ∩ φ ⁻¹' t) +
-          μ (φ ⁻¹' s ∩ φ ⁻¹' t) * ν (φ ⁻¹' s \ φ ⁻¹' t) +
-          μ (φ ⁻¹' s ∩ φ ⁻¹' t) * ν (φ ⁻¹' s ∩ φ ⁻¹' t) := by ring
-    _ ≤ μ (φ ⁻¹' s \ φ ⁻¹' t) * ν (φ ⁻¹' t \ φ ⁻¹' s) +
-          μ (φ ⁻¹' s ∩ φ ⁻¹' t) * ν (φ ⁻¹' t \ φ ⁻¹' s) +
-          μ (φ ⁻¹' s \ φ ⁻¹' t) * ν (φ ⁻¹' s ∩ φ ⁻¹' t) +
-          μ (φ ⁻¹' s ∩ φ ⁻¹' t) * ν (φ ⁻¹' s ∩ φ ⁻¹' t) :=
-      add_le_add (add_le_add (add_le_add h₂ h₃) h₁) le_rfl
-    _ = (μ (φ ⁻¹' s \ φ ⁻¹' t) + μ (φ ⁻¹' s ∩ φ ⁻¹' t)) *
-        (ν (φ ⁻¹' t \ φ ⁻¹' s) + ν (φ ⁻¹' s ∩ φ ⁻¹' t)) := by ring
+  rw [← measureReal_sdiff_add_inter (μ := μ) (s := φ ⁻¹' s) hB,
+    ← measureReal_sdiff_add_inter (μ := μ) (s := φ ⁻¹' t) hA,
+    ← measureReal_sdiff_add_inter (μ := ν) (s := φ ⁻¹' s) hB,
+    ← measureReal_sdiff_add_inter (μ := ν) (s := φ ⁻¹' t) hA, inter_comm (φ ⁻¹' t)]
+  linear_combination h₁ + h₂ + h₃
 
 /-! ### The hazard rate order -/
 
