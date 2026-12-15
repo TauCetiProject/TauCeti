@@ -131,7 +131,7 @@ theorem kernelHopfIdeal_centerQuotientι_eq (hH : reductiveCommHopfAlgProperty k
     CommHopfAlgCat.kernelHopfIdeal H.centerQuotientι =
       CommHopfAlgCat.centerDefiningIdeal H.obj := by
   let _ : Algebra.Smooth k H := hH.smooth
-  exact CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq
+  exact CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
 
 /-- The center quotient of a commutative reductive group is trivial. -/

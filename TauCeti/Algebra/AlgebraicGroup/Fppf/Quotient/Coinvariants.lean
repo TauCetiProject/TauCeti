@@ -21,8 +21,9 @@ The isomorphism `coinvariantsFppfQuotientIso` identifies the sheaf quotient proj
 with the morphism induced by the inclusion of coinvariants. The coordinate maps form
 a short exact sequence, recorded by `isShortExact_coinvariantsι_mkQuotient`.
 
-This combines `faithfullyFlat_coinvariantsι`, `kernelHopfIdeal_coinvariantsι_eq`,
-and the fppf first isomorphism theorem `kernelFppfQuotientIso`.
+This combines `faithfullyFlat_coinvariantsι`,
+`kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced`, and the fppf first isomorphism
+theorem `kernelFppfQuotientIso`.
 
 ## References
 
@@ -48,7 +49,7 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
 affine group is represented by its coinvariant Hopf algebra. -/
 def coinvariantsFppfQuotientIso (hI : I.IsNormal) :
     fppfQuotientSheaf H I hI ≅ pointsFppfGroupObject (coinvariants hI) :=
-  eqToIso (by simp only [kernelHopfIdeal_coinvariantsι_eq hI]) ≪≫
+  eqToIso (by simp only [kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hI]) ≪≫
     kernelFppfQuotientIso (coinvariantsι hI) (faithfullyFlat_coinvariantsι hI)
       (finitePresentation_coinvariantsι hI)
 
@@ -65,7 +66,8 @@ theorem fppfQuotientProjection_comp_coinvariantsFppfQuotientIso_hom
       fppfQuotientProjection H I hI ≫ eqToHom e = fppfQuotientProjection H J hJ := by
     subst J
     simp
-  rw [transport _ _ (kernelHopfIdeal_coinvariantsι_eq hI), kernelFppfQuotientIso_hom]
+  rw [transport _ _ (kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hI),
+    kernelFppfQuotientIso_hom]
   exact fppfQuotientProjection_comp_kernelFppfQuotientHom (coinvariantsι hI)
 
 end
