@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.Zariski.Basic
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -30,9 +31,25 @@ public section
 
 open CategoryTheory AlgebraicGeometry Opposite
 
-namespace TauCeti.CommAlgCat
+namespace TauCeti
 
 universe u
+
+/-- The product of a finite family of ring maps is faithfully flat exactly when the corresponding
+family of affine scheme morphisms is flat and jointly surjective. -/
+theorem faithfullyFlat_pi_iff_mem_flat_precoverage {ι : Type*} [_root_.Finite ι]
+    {A : CommRingCat.{u}} {B : ι → CommRingCat.{u}} (f : ∀ i, A ⟶ B i) :
+    (RingHom.pi fun i ↦ (f i).hom).FaithfullyFlat ↔
+      Presieve.ofArrows (fun i ↦ Spec (B i)) (fun i ↦ Spec.map (f i)) ∈
+        Scheme.precoverage @Flat (Spec A) := by
+  refine (faithfullyFlat_pi_iff _).trans ?_
+  refine Iff.trans ?_ (Scheme.ofArrows_mem_precoverage_iff (@Flat.{u})
+    (f := fun i ↦ Spec.map (f i))).symm
+  simp only [Set.mem_range, Spec.map_apply]
+  exact and_comm.trans (and_congr Iff.rfl (forall_congr' fun i ↦
+    (HasRingHomProperty.Spec_iff (P := @Flat.{u}) (φ := f i)).symm))
+
+namespace CommAlgCat
 
 variable (R : Type u) [CommRing R]
 
@@ -44,11 +61,16 @@ instance isCoverDense_algSpec_fpqc :
 
 variable {R}
 
+-- Instance search misses Mathlib's instances at `algSpec (CommRingCat.of R)`.
+noncomputable local instance : (algSpec (CommRingCat.of R)).Full :=
+  (algSpec.fullyFaithful (R := CommRingCat.of R)).full
+
+local instance : (algSpec (CommRingCat.of R)).Faithful :=
+  (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
+
 private theorem fpqcTopology_le_inducedTopology :
     fpqcTopology R ≤ (algSpec (CommRingCat.of R)).inducedTopology
       (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))) := by
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   intro A S hS
   obtain ⟨n, B, f, hf, hSf⟩ := mem_fpqcTopology_iff.mp hS
   rw [Functor.mem_inducedTopology_iff_of_isCoverDense]
@@ -56,14 +78,12 @@ private theorem fpqcTopology_le_inducedTopology :
       (fun i ↦ (algSpec (CommRingCat.of R)).obj (op (B i)))
       (fun i ↦ (algSpec (CommRingCat.of R)).map (f i).op) ∈
         (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))) _ := by
-    obtain ⟨hflat, hsurj⟩ := (TauCeti.faithfullyFlat_pi_iff _).mp hf
     rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
     let 𝒰 : (Spec (CommRingCat.of A.unop)).Cover (Scheme.precoverage @Flat.{u}) :=
       { I₀ := Fin n
         X i := Spec (CommRingCat.of (B i))
         f i := Spec.map (CommRingCat.ofHom (f i).hom.toRingHom)
-        mem₀ := (Scheme.presieve₀_mem_precoverage_iff _).mpr
-          ⟨hsurj, fun i ↦ (HasRingHomProperty.Spec_iff (P := @Flat.{u})).mpr (hflat i)⟩ }
+        mem₀ := (faithfullyFlat_pi_iff_mem_flat_precoverage _).mp hf }
     have (i : Fin n) : QuasiCompact (𝒰.f i) :=
       inferInstanceAs (QuasiCompact (Spec.map (CommRingCat.ofHom (f i).hom.toRingHom)))
     have : Scheme.JointlySurjective (Scheme.precoverage @Flat.{u}) :=
@@ -84,8 +104,6 @@ private theorem mem_fpqcTopology_of_scheme_cover {A : (CommAlgCat.{u} R)ᵒᵖ}
       (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))) _) :
     S ∈ fpqcTopology R A := by
   let F := algSpec (CommRingCat.of R)
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   rw [GrothendieckTopology.mem_over_iff,
     Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
   obtain ⟨P, hP, hPS⟩ := hS
@@ -103,23 +121,19 @@ private theorem mem_fpqcTopology_of_scheme_cover {A : (CommAlgCat.{u} R)ᵒᵖ}
   let (i : 𝒱.I₀) : Algebra R (𝒱.X i) := (φ i).hom.toAlgebra
   let B (i : 𝒱.I₀) : CommAlgCat.{u} R := .of R (𝒱.X i)
   have hφ (i : 𝒱.I₀) :
-      Spec.map (CommRingCat.ofHom (algebraMap R (𝒱.X i))) = 𝒱.cover.f i ≫ (F.obj A).hom :=
-    Spec.map_preimage _
+      Spec.map (CommRingCat.ofHom (algebraMap R (𝒱.X i))) = 𝒱.cover.f i ≫ (F.obj A).hom := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    exact Spec.map_preimage _
   let g (i : 𝒱.I₀) : F.obj (op (B i)) ⟶ F.obj A := Over.homMk (𝒱.cover.f i) (hφ i).symm
   let f (i : 𝒱.I₀) : A.unop ⟶ B i := (F.preimage (g i)).unop
   have hf (i : 𝒱.I₀) :
       Spec.map (CommRingCat.ofHom (f i).hom.toRingHom) = 𝒱.cover.f i := by
     exact congrArg Over.Hom.left (F.map_preimage (g i))
   have hff : (RingHom.pi fun i ↦ (f i).hom.toRingHom).FaithfullyFlat := by
-    rw [TauCeti.faithfullyFlat_pi_iff]
-    refine ⟨fun i ↦ ?_, fun p ↦ ?_⟩
-    · apply (HasRingHomProperty.Spec_iff (P := @Flat.{u})
-        (φ := CommRingCat.ofHom (f i).hom.toRingHom)).mp
-      rw [hf]
-      exact 𝒱.cover.map_prop i
-    · obtain ⟨i, q, hq⟩ := ((Scheme.presieve₀_mem_precoverage_iff _).mp 𝒱.cover.mem₀).1 p
-      exact ⟨i, q, (Spec.map_apply _ q).symm.trans
-        ((congrArg (fun z ↦ z q) (hf i)).trans hq)⟩
+    apply (faithfullyFlat_pi_iff_mem_flat_precoverage
+      (fun i ↦ CommRingCat.ofHom (f i).hom.toRingHom)).mpr
+    simp only [hf]
+    exact 𝒱.cover.mem₀
   apply (fpqcTopology R).superset_covering ((Sieve.generate_le_iff _ _).mpr
     (Presieve.ofArrows_le_iff.mpr ?_)) (generate_ofArrows_mem_fpqcTopology f hff)
   intro i
@@ -127,19 +141,14 @@ private theorem mem_fpqcTopology_of_scheme_cover {A : (CommAlgCat.{u} R)ᵒᵖ}
     rw [← v.w₀ i]
     exact (Sieve.overEquiv (F.obj A) (S.functorPushforward F)).downward_closed
       (hPS _ _ ⟨v.s₀ i⟩) (v.h₀ i)
-  have hi' : S.functorPushforward F (g i) := by
-    simpa only [OrderIso.symm_apply_apply] using
-      (Sieve.overEquiv_symm_iff (Sieve.overEquiv (F.obj A) (S.functorPushforward F)) (g i)).mpr hi
-  rw [← F.map_preimage (g i)] at hi'
-  exact (congrArg (fun T : Sieve A ↦ T (F.preimage (g i)))
-    (Sieve.functorPullback_functorPushforward_eq F)).mp hi'
+  exact (mem_iff_overEquiv_functorPushforward_algSpec S (F.preimage (g i))).mpr (by
+    rw [F.map_preimage]
+    exact hi)
 
 /-- The algebraic affine fpqc topology is induced from the big fpqc topology over the base. -/
 theorem fpqcTopology_eq_inducedTopology :
     fpqcTopology R = (algSpec (CommRingCat.of R)).inducedTopology
       (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))) := by
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   refine le_antisymm fpqcTopology_le_inducedTopology fun A S hS ↦ ?_
   exact mem_fpqcTopology_of_scheme_cover
     ((Functor.mem_inducedTopology_iff_of_isCoverDense _ _ _).mp hS)
@@ -153,8 +162,6 @@ instance isContinuous_algSpec_fpqc :
 
 /-- The algebraic affine fpqc topology is subcanonical. -/
 noncomputable instance fpqcTopology_subcanonical : (fpqcTopology R).Subcanonical := by
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   rw [fpqcTopology_eq_inducedTopology]
   exact GrothendieckTopology.subcanonical_of_full_of_faithful
     (algSpec (CommRingCat.of R)) _ (Scheme.fpqcTopology.over (Spec (CommRingCat.of R)))
@@ -163,8 +170,6 @@ noncomputable instance fpqcTopology_subcanonical : (fpqcTopology R).Subcanonical
 instance isDenseSubsite_algSpec_fpqc :
     (algSpec (CommRingCat.of R)).IsDenseSubsite (fpqcTopology R)
       (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))) := by
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   rw [fpqcTopology_eq_inducedTopology]
   infer_instance
 
@@ -172,9 +177,9 @@ instance isDenseSubsite_algSpec_fpqc :
 theorem mem_fpqcTopology_iff_functorPushforward {A : (CommAlgCat.{u} R)ᵒᵖ} {S : Sieve A} :
     S ∈ fpqcTopology R A ↔ S.functorPushforward (algSpec (CommRingCat.of R)) ∈
       (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))) _ := by
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
-  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   rw [fpqcTopology_eq_inducedTopology]
   exact Functor.mem_inducedTopology_iff_of_isCoverDense _ _ _
 
-end TauCeti.CommAlgCat
+end CommAlgCat
+
+end TauCeti
