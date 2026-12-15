@@ -42,7 +42,7 @@ theorem IsDiagonalizableResidue.maxGenEigenspace_eq_eigenspace
     · subst j
       simp
     · simp [Matrix.diagonal, hij, hD i j hij]
-  letI : Invertible P := Matrix.invertibleOfIsUnitDet P (isUnit_iff_ne_zero.mpr hP)
+  let : Invertible P := Matrix.invertibleOfIsUnitDet P (isUnit_iff_ne_zero.mpr hP)
   let e : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ) := P.toLinearEquiv' inferInstance
   have hcomp : A₀.mulVecLin.comp (e : Module.End ℂ (Fin d → ℂ)) =
       (e : Module.End ℂ (Fin d → ℂ)).comp D.mulVecLin := by
@@ -119,7 +119,6 @@ theorem exp_period_mul_injective_of_re_mem_Ico
           2 * (Real.pi : ℂ) * Complex.I * γ +
             k * (2 * (Real.pi : ℂ) * Complex.I) := hk
       _ = 2 * (Real.pi : ℂ) * Complex.I * (γ + (k : ℂ)) := by
-        push_cast
         ring
   have hre : β.re = γ.re + (k : ℝ) := by
     simpa using congrArg Complex.re hperiod
@@ -203,7 +202,11 @@ ODE uniqueness propagates them through the whole cover region. -/
           (fun z : ℂ => !![(0 : ℂ), 0; exp z, 1] i j) by
         funext z
         rw [forcedSystemMatrix_eq]]
-      fin_cases i <;> fin_cases j <;> simp <;> fun_prop
+      fin_cases i <;> fin_cases j
+      · exact continuousOn_const
+      · exact continuousOn_const
+      · exact Complex.continuous_exp.continuousOn
+      · exact continuousOn_const
     have hcomb : ∀ z ∈ coverRegion R,
         HasDerivAt (fun w => forcedFundamental w *ᵥ c)
           (forcedSystemMatrix (exp z) *ᵥ (forcedFundamental z *ᵥ c)) z := by
@@ -362,8 +365,8 @@ theorem CoverFundamental.rawDeckPrimaryBasis_mem (F : CoverFundamental R A)
   have hsingle := F.iSupIndep_rawDeckPrimarySpace.linearEquiv_symm_apply
     F.iSup_rawDeckPrimarySpace_eq_top hv
   apply_fun F.rawDeckPrimaryDecomposition at hsingle
-  simpa [CoverFundamental.rawDeckPrimaryBasis, CoverFundamental.rawDeckPrimaryDecomposition,
-    v, DFinsupp.basis] using hsingle.symm
+  simp [CoverFundamental.rawDeckPrimaryBasis, CoverFundamental.rawDeckPrimaryDecomposition,
+    DFinsupp.basis]
 /-- The primary-basis index has exactly `d` elements, so it can be used as the column index of a
 new fundamental matrix without changing the rank. -/
 noncomputable def CoverFundamental.rawDeckPrimaryIndexEquivFin (F : CoverFundamental R A) :
@@ -403,7 +406,7 @@ theorem CoverFundamental.det_rawDeckPrimaryBasisMatrix_ne_zero
   let e := Pi.basisFun ℂ (Fin d)
   let b := F.rawDeckPrimaryFinBasis
   change (e.toMatrix b).det ≠ 0
-  letI := Module.Basis.invertibleToMatrix e b
+  let := Module.Basis.invertibleToMatrix e b
   exact ((Matrix.isUnit_iff_isUnit_det (e.toMatrix b)).mp
     (isUnit_of_invertible (e.toMatrix b))).ne_zero
 /-- The same complete fundamental matrix with columns aligned to actual generalized monodromy
@@ -580,7 +583,7 @@ theorem forcedMonodromySpectrumMatchesResidue :
     MonodromySpectrumMatchesResidue forcedResidue
       (unipotentDeck (2 * (Real.pi : ℂ) * I)) := by
   have hperiod : exp (2 * (Real.pi : ℂ) * I) = 1 := by
-    simpa using Complex.exp_periodic 0
+    simp
   have hdeck :
       Matrix.charpoly (unipotentDeck (2 * (Real.pi : ℂ) * I)) =
         (Polynomial.X - Polynomial.C 1) ^ 2 := by
@@ -641,7 +644,8 @@ theorem twoGroupFundamental_mul_inv (σ ρ z : ℂ) :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [twoGroupFundamental, twoGroupFundamentalInv, Matrix.mul_apply, Fin.sum_univ_four,
-      Complex.exp_ne_zero] <;> ring
+      Complex.exp_ne_zero]
+  ring
 /-- Hence the higher-rank consumer is nonsingular at every cover point. -/
 theorem det_twoGroupFundamental_ne_zero (σ ρ z : ℂ) :
     (twoGroupFundamental σ ρ z).det ≠ 0 := by
@@ -661,22 +665,19 @@ theorem twoGroupFundamental_isSolution (σ ρ z : ℂ) :
     simpa [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four] using
       hasDerivAt_const z (0 : ℂ)
   · convert hasDerivAt_exp_const_mul σ z using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four] <;> ring
+      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four]
   · convert (hasDerivAt_exp_const_mul (σ + 1) z).mul (hasDerivAt_id z) using 1
     · funext w
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
-        ← Complex.exp_add]
+      simp [twoGroupFundamental]
     · simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
         ← Complex.exp_add]
       ring
   · convert hasDerivAt_exp_const_mul (σ + 1) z using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
-        ← Complex.exp_add] <;> ring
+      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four]
   · convert hasDerivAt_exp_const_mul ρ z using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four] <;> ring
+      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four]
   · convert hasDerivAt_exp_const_mul (ρ + 1) z using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
-        ← Complex.exp_add] <;> ring
+      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four]
 /-- The exact two-group right deck matrix for a period `τ` of the exponential. -/
 def twoGroupDeck (σ ρ τ : ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   !![exp (σ * τ), 0, 0, 0;
@@ -692,13 +693,13 @@ theorem twoGroupFundamental_add_of_exp_eq {σ ρ z τ : ℂ}
   fin_cases i <;> fin_cases j <;>
     simp [twoGroupFundamental, twoGroupDeck, Matrix.mul_apply, Fin.sum_univ_four,
       Complex.exp_add, mul_add, add_mul, hτ]
-  all_goals ring
+  ring
 /-- Canonical deck law for the higher-rank two-group consumer. -/
 theorem twoGroupFundamental_deck (σ ρ z : ℂ) :
     twoGroupFundamental σ ρ (z + 2 * (Real.pi : ℂ) * I) =
       twoGroupFundamental σ ρ z * twoGroupDeck σ ρ (2 * (Real.pi : ℂ) * I) := by
   apply twoGroupFundamental_add_of_exp_eq
-  simpa using Complex.exp_periodic 0
+  simp
 /-- On a nilpotent matrix the analytic exponential is exactly the existing finite algebraic
 nilpotent exponential: every term at or above a nilpotency exponent vanishes. -/
 theorem normedSpace_exp_eq_isNilpotent_exp
@@ -828,7 +829,7 @@ theorem CoverFundamental.norm_reverseHorizontal_le_of_A_bound
       (t := t) (s := s) (K := K)
   · intro u hu
     rw [coverRegion]
-    simp only [Set.mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     have hexp : Real.exp (-u) < R :=
       (Real.exp_le_exp.mpr (neg_le_neg hu.1)).trans_lt (ha.trans_le hrR)
     rw [← Real.exp_log hR] at hexp
@@ -848,13 +849,13 @@ theorem CoverFundamental.exists_norm_vertical_bound
       ‖F.Y (-(a : ℂ) + Complex.I * s)‖ ≤ C := by
   have hregion (s : ℝ) : (-(a : ℂ) + Complex.I * s) ∈ coverRegion R := by
     rw [coverRegion]
-    simp only [Set.mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     have hexp : Real.exp (-a) < Real.exp (Real.log R) := by
       simpa only [Real.exp_log hR] using ha
     simpa using Real.exp_lt_exp.mp hexp
   have hcont : ContinuousOn (fun s : ℝ => F.Y (-(a : ℂ) + Complex.I * s))
       (Set.Icc (-Real.pi) Real.pi) := by
-    intro s hs
+    intro s _hs
     have hinner : ContinuousWithinAt (fun u : ℝ => -(a : ℂ) + Complex.I * u)
         (Set.Icc (-Real.pi) Real.pi) s := by fun_prop
     have hcomp := ContinuousAt.comp_continuousWithinAt
@@ -894,7 +895,7 @@ theorem ResonantSystemInput.exists_coverFundamental_integer_growth_data
       ∀ t : ℝ, a ≤ t → ∀ s ∈ Set.Icc (-Real.pi) Real.pi,
         ‖F.Y (-(t : ℂ) + Complex.I * s)‖ ≤
           C * Real.exp ((N : ℝ) * (t - a)) := by
-  obtain ⟨a, K, C, hK, hC, hgrowth⟩ := input.exists_coverFundamental_gronwall_data F
+  obtain ⟨a, K, C, _hK, hC, hgrowth⟩ := input.exists_coverFundamental_gronwall_data F
   refine ⟨a, Nat.ceil K, C, hC, fun t hat s hs => ?_⟩
   apply (hgrowth t hat s hs).trans
   rw [gronwallBound_ε0]
@@ -943,7 +944,6 @@ theorem ResonantSystemInput.exists_coverFundamental_principalLog_growth
   apply (hgrowth t hat s hs).trans_eq
   rw [exp_integer_log_norm_sub q hq0 N a]
   simp only [C', mul_div_assoc]
-set_option backward.isDefEq.respectTransparency false in
 /-- Matrix exponentials along a nonnegative real ray satisfy the same native Gronwall estimate as
 any constant-coefficient matrix ODE. -/
 theorem norm_matrixExp_real_smul_le_gronwall
@@ -956,19 +956,21 @@ theorem norm_matrixExp_real_smul_le_gronwall
   have hbound := norm_le_gronwallBound_of_norm_deriv_right_le
       (f := f) (f' := f') (δ := ‖(1 : Matrix (Fin d) (Fin d) ℂ)‖)
       (K := ‖B‖) (ε := 0) (a := 0) (b := t) (by
-        intro u hu
+        intro u _hu
         have hcomplex := hasDerivAt_exp_smul_const B (u : ℂ)
         exact ((hcomplex.hasFDerivAt.restrictScalars ℝ).comp u
           Complex.ofRealCLM.hasFDerivAt).continuousAt.continuousWithinAt) (by
-        intro u hu
+        intro u _hu
         have hcomplex := hasDerivAt_exp_smul_const B (u : ℂ)
-        simpa only [f, f', Function.comp_def, ContinuousLinearMap.comp_apply,
+        have hreal := ((hcomplex.hasFDerivAt.restrictScalars ℝ).comp u
+          Complex.ofRealCLM.hasFDerivAt).hasDerivAt.hasDerivWithinAt (s := Set.Ici u)
+        convert hreal using 1
+        all_goals simp only [f, f', Function.comp_def, ContinuousLinearMap.comp_apply,
           ContinuousLinearMap.coe_restrictScalars', Complex.ofRealCLM_apply,
-          Complex.ofReal_one, ContinuousLinearMap.toSpanSingleton_apply, one_smul] using
-          ((hcomplex.hasFDerivAt.restrictScalars ℝ).comp u
-            Complex.ofRealCLM.hasFDerivAt).hasDerivAt.hasDerivWithinAt) (by
+          Complex.ofReal_one, ContinuousLinearMap.toSpanSingleton_apply, one_smul]
+        all_goals rfl) (by
         simp [f]) (by
-        intro u hu
+        intro u _hu
         dsimp only [f']
         simpa only [add_zero, mul_comm] using norm_mul_le (f u) B)
       t ⟨ht, le_rfl⟩
@@ -981,7 +983,7 @@ theorem exists_norm_matrixExp_imag_bound (B : Matrix (Fin d) (Fin d) ℂ) :
   have hcont : ContinuousOn
       (fun s : ℝ => NormedSpace.exp ((-(Complex.I * s)) • B))
       (Set.Icc (-Real.pi) Real.pi) := by
-    intro s hs
+    intro s _hs
     have hinner : ContinuousWithinAt (fun u : ℝ => -(Complex.I * u))
         (Set.Icc (-Real.pi) Real.pi) s := by fun_prop
     have houter : ContinuousAt (fun z : ℂ => NormedSpace.exp (z • B))
@@ -1063,8 +1065,8 @@ noncomputable def normalizedDeckExponent (μ : ℂ) : ℂ :=
 /-- The real part of the principal deck exponent is the principal argument divided by `2π`. -/
 theorem principalDeckExponent_re (μ : ℂ) :
     (principalDeckExponent μ).re = (Complex.log μ).im / (2 * Real.pi) := by
-  simp [principalDeckExponent, Complex.div_re, Complex.normSq_apply] <;>
-    field_simp [Real.pi_ne_zero] <;> ring
+  simp [principalDeckExponent, Complex.div_re, Complex.normSq_apply]
+  field_simp [Real.pi_ne_zero]
 /-- The period correction places every scalar deck exponent in the Levelt strip. -/
 theorem normalizedDeckExponent_re_mem_Ico (μ : ℂ) :
     0 ≤ (normalizedDeckExponent μ).re ∧
@@ -1078,7 +1080,7 @@ theorem normalizedDeckExponent_re_mem_Ico (μ : ℂ) :
     refine ⟨hnonneg, lt_of_le_of_lt ((div_le_iff₀ hden).2 ?_)
       (by norm_num : (1 / 2 : ℝ) < 1)⟩
     nlinarith
-  · have hneg : (principalDeckExponent μ).re < 0 := lt_of_not_ge hnonneg
+  · have _hneg : (principalDeckExponent μ).re < 0 := lt_of_not_ge hnonneg
     simp only [add_re, one_re]
     refine ⟨?_, by linarith⟩
     rw [principalDeckExponent_re]
@@ -1100,7 +1102,7 @@ theorem exp_period_mul_normalizedDeckExponent {μ : ℂ} (hμ : μ ≠ 0) :
   split_ifs with h
   · exact exp_period_mul_principalDeckExponent hμ
   · rw [mul_add, Complex.exp_add, exp_period_mul_principalDeckExponent hμ]
-    simpa using Complex.exp_periodic 0
+    simp
 /-- The normalized logarithm on one actual primary deck block.  Its scalar part is the unique
 representative in the Levelt strip, while its nilpotent part is the finite logarithm of the
 unipotent primary factor, divided by the deck period. -/
@@ -1222,7 +1224,7 @@ theorem CoverFundamental.rawDeckPrimaryEigenvalue_ne_zero
   have hb : F.rawDeckPrimaryFinBasis j ≠ 0 := by
     intro hz
     have hc := congrArg (fun v => F.rawDeckPrimaryFinBasis.repr v j) hz
-    simpa using hc
+    simp at hc
   exact hb hmem
 /-- The primary-aligned deck matrix is its actual endomorphism in the joined basis. -/
 theorem CoverFundamental.rawDeckPrimaryFundamental_rawDeckMatrix_eq_toMatrix
@@ -1239,7 +1241,7 @@ theorem CoverFundamental.rawDeckPrimaryFundamental_rawDeckMatrix_eq_toMatrix
     exact Matrix.inv_eq_right_inv (Module.Basis.toMatrix_mul_toMatrix_flip e b)
   have hM : F.rawDeckMatrix = LinearMap.toMatrix e e F.rawDeckEnd := by
     ext i j
-    simp [CoverFundamental.rawDeckEnd, e, LinearMap.toMatrix_apply]
+    simp [CoverFundamental.rawDeckEnd, e]
   rw [F.rawDeckPrimaryFundamental_rawDeckMatrix, hinv, hP, hM]
   exact basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix b e b e F.rawDeckEnd
 end TauCeti.DistinctResonanceFrobenius

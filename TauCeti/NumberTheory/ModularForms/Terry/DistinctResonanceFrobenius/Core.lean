@@ -101,8 +101,7 @@ private theorem analyticAt_matrix_of_entries {B : ℂ → Matrix (Fin d) (Fin d)
   have hp : AnalyticAt ℂ (fun w i j => B w i j) z :=
     analyticAt_pi_iff.2 fun i => analyticAt_pi_iff.2 fun j => hB i j
   have ho := ((Matrix.ofContinuousLinearEquiv ℂ).analyticAt _).comp hp
-  simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe,
-    Matrix.coe_ofContinuousLinearEquiv] at ho
+  simp only [Function.comp_def, Matrix.coe_ofContinuousLinearEquiv] at ho
   exact ho.congr (Filter.Eventually.of_forall fun x => by ext; rfl)
 /-- Matrix multiplication is analytic entrywise, independently of the chosen finite matrix norm. -/
 private theorem analyticAt_matrix_mul {B C : ℂ → Matrix (Fin d) (Fin d) ℂ} {z : ℂ}
@@ -451,15 +450,14 @@ def coefficientOperator (A₀ : Matrix (Fin 2) (Fin 2) ℂ) (n : ℕ)
 theorem forcedCoupling_ne_zero : forcedCoupling ≠ 0 := by
   intro h
   have h10 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M 1 0) h
-  simpa [forcedCoupling] using h10
+  simp [forcedCoupling] at h10
 /-- The degree-one coefficient operator is singular in the resonant direction. -/
 @[simp]
 theorem coefficientOperator_one_forcedCoupling :
     coefficientOperator forcedResidue 1 forcedCoupling = 0 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [coefficientOperator, forcedResidue, forcedCoupling, Matrix.mul_apply,
-      Fin.sum_univ_two]
+    simp [coefficientOperator, forcedResidue, forcedCoupling]
 /-- The actual degree-one forcing lies outside the range of the resonant coefficient operator.
 Thus the ordinary power-series gauge equation is obstructed; the logarithm is not a choice of
 normalization. -/
@@ -472,13 +470,13 @@ theorem coefficientOperator_one_ne_forcedCoupling
     simp [coefficientOperator, forcedResidue, Matrix.mul_apply, Matrix.vecMul,
       dotProduct, Fin.sum_univ_two]
   rw [hz] at h10
-  simpa [forcedCoupling] using h10
+  simp [forcedCoupling] at h10
 /-- The same resonant direction is the commutator which creates the logarithmic correction. -/
 theorem forcedResidue_commutator :
     forcedResidue * forcedCoupling - forcedCoupling * forcedResidue = forcedCoupling := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [forcedResidue, forcedCoupling, Matrix.mul_apply, Fin.sum_univ_two]
+    simp [forcedResidue, forcedCoupling]
 /-- The resonant direction is square-zero. -/
 @[simp]
 theorem forcedCoupling_sq : forcedCoupling * forcedCoupling = 0 := by
@@ -513,7 +511,7 @@ theorem forcedSystemMatrix_mul_forcedFundamentalAt (q z : ℂ) :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [forcedSystemMatrix, forcedResidue, forcedCoupling, forcedFundamentalAt,
-      forcedFundamentalDerivAt, Matrix.mul_apply, Fin.sum_univ_two, mul_add, add_mul] <;> ring
+      forcedFundamentalDerivAt, Matrix.mul_apply, Fin.sum_univ_two, mul_add, add_comm]
 /-- The forced fundamental matrix after the analytic specialization `q = exp z`. -/
 def forcedFundamental (z : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   forcedFundamentalAt (exp z) z
@@ -545,7 +543,7 @@ theorem forcedFundamental_isSolution (z : ℂ) :
   exact hasDerivAt_forcedFundamental z
 /-- The actual forced-logarithm fundamental matrix is nonsingular at every cover point. -/
 theorem det_forcedFundamental_ne_zero (z : ℂ) : (forcedFundamental z).det ≠ 0 := by
-  simpa [forcedFundamental] using Complex.exp_ne_zero z
+  simp [forcedFundamental]
 /-- The solution with constant coordinate vector `c` in the explicit forced fundamental matrix. -/
 def forcedCombination (c : Fin 2 → ℂ) (z : ℂ) : Fin 2 → ℂ :=
   forcedFundamental z *ᵥ c
@@ -576,8 +574,15 @@ theorem forcedSolution_existsUnique (y : ℂ → Fin 2 → ℂ)
   have hA : ∀ i j : Fin 2,
       ContinuousOn (fun z : ℂ => forcedSystemMatrix (exp z) i j) Set.univ := by
     intro i j
-    fin_cases i <;> fin_cases j <;>
-      simp [forcedSystemMatrix, forcedResidue, forcedCoupling] <;> fun_prop
+    fin_cases i <;> fin_cases j
+    · change ContinuousOn (fun z : ℂ => (0 : ℂ) + exp z * 0) Set.univ
+      fun_prop
+    · change ContinuousOn (fun z : ℂ => (0 : ℂ) + exp z * 0) Set.univ
+      fun_prop
+    · change ContinuousOn (fun z : ℂ => (0 : ℂ) + exp z * 1) Set.univ
+      fun_prop
+    · change ContinuousOn (fun z : ℂ => (1 : ℂ) + exp z * 0) Set.univ
+      fun_prop
   have heq : Set.EqOn y (forcedCombination (y 0)) Set.univ :=
     isOpen_univ.eqOn_of_hasDerivAt_mulVec isPreconnected_univ hA
       (fun z _ => hy z) (fun z _ => forcedCombination_isSolution (y 0) z)
@@ -598,7 +603,7 @@ theorem forcedFundamentalAt_add (q z τ : ℂ) :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [forcedFundamentalAt, unipotentDeck, Matrix.mul_apply, Fin.sum_univ_two,
-      mul_add, add_mul]
+      mul_add]
 
 /-- Any period of the exponential gives the corresponding exact right deck law.  The canonical
 deck translation is obtained by taking `τ = 2 * π * I`. -/
@@ -625,7 +630,7 @@ theorem unipotentDeck_sub_one (τ : ℂ) :
 theorem unipotentDeck_nilpotent_part_sq (τ : ℂ) :
     (unipotentDeck τ - 1) * (unipotentDeck τ - 1) = 0 := by
   rw [unipotentDeck_sub_one]
-  simp [smul_mul, mul_smul, forcedCoupling_sq]
+  simp [forcedCoupling_sq]
 
 /-- A nonzero deck translation gives genuinely nontrivial monodromy, despite the semisimple
 residue `diag(0,1)`. -/
@@ -642,7 +647,6 @@ theorem unipotentDeck_two_pi_mul_I_ne_one :
   exact mul_ne_zero (mul_ne_zero (by norm_num) (ofReal_ne_zero.mpr Real.pi_ne_zero)) I_ne_zero
 
 /-! ## A nonreal common shift -/
-
 /-- Elementary derivative used by the shifted and higher-rank explicit consumers. -/
 theorem hasDerivAt_exp_const_mul (a z : ℂ) :
     HasDerivAt (fun w : ℂ => exp (a * w)) (a * exp (a * z)) z := by
@@ -661,34 +665,22 @@ def shiftedForcedFundamental (σ z : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
 theorem shiftedForcedFundamental_isSolution (σ z : ℂ) :
     HasDerivAt (shiftedForcedFundamental σ)
       (shiftedForcedSystemMatrix σ (exp z) * shiftedForcedFundamental σ z) z := by
-  have he := hasDerivAt_exp_const_mul σ z
-  have hF := hasDerivAt_forcedFundamental z
+  have hA : shiftedForcedSystemMatrix σ (exp z) = σ • 1 + forcedSystemMatrix (exp z) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [shiftedForcedSystemMatrix, forcedSystemMatrix, forcedResidue, forcedCoupling]
+  change HasDerivAt (fun w : ℂ => exp (σ * w) • forcedFundamental w)
+    (shiftedForcedSystemMatrix σ (exp z) * (exp (σ * z) • forcedFundamental z)) z
+  rw [hA, Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.mul_smul]
+  simp only [smul_smul, forcedFundamental, forcedSystemMatrix_mul_forcedFundamentalAt]
   apply hasDerivAt_pi.2
   intro i
   apply hasDerivAt_pi.2
   intro j
-  fin_cases i <;> fin_cases j
-  · convert he using 1 <;>
-      simp [shiftedForcedFundamental, shiftedForcedSystemMatrix, forcedFundamental,
-        forcedFundamentalAt, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-  · simpa [shiftedForcedFundamental, shiftedForcedSystemMatrix, forcedFundamental,
-      forcedFundamentalAt, Matrix.mul_apply, Fin.sum_univ_two] using hasDerivAt_const z (0 : ℂ)
-  · have hF10 := hasDerivAt_pi.1
-        (HasDerivAt.matrixColumn (d := 2) hF (0 : Fin 2)) (1 : Fin 2)
-    convert he.mul hF10 using 1 <;>
-      simp [shiftedForcedFundamental, shiftedForcedSystemMatrix, forcedFundamental,
-        forcedFundamentalAt, forcedFundamentalDerivAt, Matrix.mul_apply, Fin.sum_univ_two]
-    · funext x
-      simp only [Pi.mul_apply]
-    · ring_nf
-  · have hF11 := hasDerivAt_pi.1
-        (HasDerivAt.matrixColumn (d := 2) hF (1 : Fin 2)) (1 : Fin 2)
-    convert he.mul hF11 using 1 <;>
-      simp [shiftedForcedFundamental, shiftedForcedSystemMatrix, forcedFundamental,
-        forcedFundamentalAt, forcedFundamentalDerivAt, Matrix.mul_apply, Fin.sum_univ_two]
-    funext x
-    simp [Pi.mul_apply]
-    all_goals ring
+  have hFij := hasDerivAt_pi.1
+    (HasDerivAt.matrixColumn (d := 2) (hasDerivAt_forcedFundamental z) j) i
+  convert (hasDerivAt_exp_const_mul σ z).mul hFij using 1
+  all_goals rfl
 
 /-- Its determinant never vanishes, including for a genuinely nonreal `σ`. -/
 theorem det_shiftedForcedFundamental_ne_zero (σ z : ℂ) :
@@ -708,7 +700,7 @@ theorem shiftedForcedFundamental_add_of_exp_eq {σ z τ : ℂ}
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [shiftedForcedFundamental, shiftedDeck, forcedFundamental, forcedFundamentalAt,
-      unipotentDeck, Matrix.mul_apply, Fin.sum_univ_two, Complex.exp_add, mul_add, add_mul, hτ]
+      unipotentDeck, Matrix.mul_apply, Fin.sum_univ_two, Complex.exp_add, mul_add, hτ]
   all_goals ring
 
 /-- Canonical deck law for the shifted model. -/
@@ -764,7 +756,7 @@ theorem logFreeFundamental_isSolution (z : ℂ) :
 
 /-- The actual log-free comparison is nonsingular everywhere on the cover. -/
 theorem det_logFreeFundamental_ne_zero (z : ℂ) : (logFreeFundamental z).det ≠ 0 := by
-  simpa [logFreeFundamental] using Complex.exp_ne_zero z
+  simp [logFreeFundamental]
 
 /-- Constant-coordinate solutions in the log-free comparison fundamental matrix. -/
 def logFreeCombination (c : Fin 2 → ℂ) (z : ℂ) : Fin 2 → ℂ :=
@@ -918,7 +910,7 @@ theorem convex_coverRegion (R : ℝ) : Convex ℝ (coverRegion R) := by
 
 /-- The half-plane is simply connected. -/
 theorem isSimplyConnected_coverRegion (R : ℝ) : IsSimplyConnected (coverRegion R) := by
-  letI : ContractibleSpace (coverRegion R) :=
+  let : ContractibleSpace (coverRegion R) :=
     (convex_coverRegion R).contractibleSpace
       ⟨(Real.log R - 1 : ℝ), by change Real.log R - 1 < Real.log R; linarith⟩
   change SimplyConnectedSpace (coverRegion R)
@@ -981,7 +973,15 @@ therefore has a finite principal part. -/
 theorem logFreeFundamentalAt_hasFinitePrincipalPart (i j : Fin 2) :
     HasFinitePrincipalPart (fun q => logFreeFundamentalAt q i j) := by
   apply AnalyticAt.hasFinitePrincipalPart
-  fin_cases i <;> fin_cases j <;> simp [logFreeFundamentalAt] <;> fun_prop
+  fin_cases i <;> fin_cases j
+  · change AnalyticAt ℂ (fun _ : ℂ => (1 : ℂ)) 0
+    fun_prop
+  · change AnalyticAt ℂ (fun _ : ℂ => (0 : ℂ)) 0
+    fun_prop
+  · change AnalyticAt ℂ (fun _ : ℂ => (0 : ℂ)) 0
+    fun_prop
+  · change AnalyticAt ℂ (fun q : ℂ => q) 0
+    fun_prop
 
 /-- The Levelt gauge data required by the endpoint.  Meromorphicity is made quantitative by
 `finitePrincipalPart`; no analytic invertible extension with `H 0 = 1` is assumed. -/
