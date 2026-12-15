@@ -356,7 +356,7 @@ noncomputable def ofPreBloch : preBloch F →+ extendedPreBloch F := by
   classical
   exact preBloch.lift (fun x => if x = 0 then 0 else mk F (of (x : OnePoint F)))
     (fun x hx => by
-      rw [mem_exceptionalUnits_iff_ne, not_and_or, not_not, not_not] at hx
+      simp only [mem_exceptionalUnits_iff_ne, not_and_or, not_not] at hx
       rcases hx with rfl | rfl <;> simp)
     (fun x y hxy => by
       obtain ⟨hx, hx1, hy, hy1, hxy⟩ := isFiveTermAdmissible_iff_ne.1 hxy
@@ -482,15 +482,13 @@ variable (F) in
 noncomputable def equivKerBoundary :
     modifiedBlochGroup F ≃+ (extendedPreBloch.boundary F).ker :=
   (QuotientAddGroup.quotientAddEquivOfEq ker_toKerBoundary.symm).trans
-    (QuotientAddGroup.quotientKerEquivOfSurjective _ toKerBoundary_surjective)
+    (QuotientAddGroup.quotientKerEquivOfRightInverse _ (Function.surjInv toKerBoundary_surjective)
+      (Function.rightInverse_surjInv _))
 
 @[simp]
 theorem coe_equivKerBoundary_cycleClass (α : (projBoundary F).ker) :
     (equivKerBoundary F (cycleClass F α) : extendedPreBloch F) = extendedPreBloch.mk F α := by
-  rw [equivKerBoundary, AddEquiv.trans_apply, cycleClass_apply,
-    QuotientAddGroup.quotientAddEquivOfEq_mk, QuotientAddGroup.quotientKerEquivOfSurjective,
-    QuotientAddGroup.quotientKerEquivOfRightInverse_apply, QuotientAddGroup.kerLift_mk,
-    coe_toKerBoundary]
+  simp [equivKerBoundary, cycleClass_apply, coe_toKerBoundary]
 
 end modifiedBlochGroup
 
