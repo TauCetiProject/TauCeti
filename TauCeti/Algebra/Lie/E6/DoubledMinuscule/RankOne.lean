@@ -147,7 +147,8 @@ theorem rankOneMatrix_diag2nUnit (u : Rˣ) :
       (weightTorusPoints R (Pi.mulSingle i u) : GL (Fin 54) R) := by
   apply Units.ext
   rw [coe_rankOneMatrix, coe_weightTorusPoints,
-    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe,
+    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply,
     Matrix.SpecialLinearGroup.diag2nUnit_inv]
   simp only [Matrix.SpecialLinearGroup.diag2nUnit_coe, Matrix.diagonal_transpose, inv_inv]
   rw [E6Minuscule.weightTable.sl2BlockMatrix_diagonal_unit]

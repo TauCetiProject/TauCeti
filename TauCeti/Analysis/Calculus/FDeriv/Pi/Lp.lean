@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
 # Derivatives of coordinates on finite `L^p` products
@@ -22,6 +23,20 @@ Freezing all but one coordinate of a scalar function on `PiLp 2 E` gives a funct
 that factor. At a differentiability point, its derivative norm equals the norm of the
 corresponding coordinate of the full gradient. The squared coordinate norms therefore add
 up to the squared norm of the full derivative, as required in product energy estimates.
+
+Conversely, a function `f` on a factor `E i`, precomposed with the coordinate projection
+`PiLp.proj p E i`, has a derivative of the same operator norm as `f`
+(`PiLp.norm_fderiv_comp_proj`). The derivative of `f ∘ PiLp.proj p E i` at `x` is
+`(fderiv f (x i)).comp (PiLp.proj p E i)`; the projection has norm at most one, and the inclusion
+`PiLp.single p i` preserves norms, so neither side bounds the other strictly. When `f` is not
+differentiable at `x i`, neither is `f ∘ PiLp.proj p E i` at `x`, since `f` is its restriction to
+the affine coordinate slice through `x` obtained by varying the `i`-th coordinate, and both
+derivatives are zero. This lifts the derivative energy of a test function on a factor to the
+product unchanged.
+
+On Euclidean space, the second derivative of a function read through the coordinates
+`WithLp.ofLp`, along two directions, is the second derivative of the function on `ι → ℝ` along
+the coordinates of these directions (`TauCeti.iteratedFDeriv_two_comp_ofLp_apply`).
 -/
 
 public section
@@ -58,6 +73,48 @@ theorem HasDerivWithinAt.piLp_apply {n : ℕ} {F : Fin n → Type*} [∀ i, Norm
 end Coordinate
 
 namespace PiLp
+
+section Proj
+
+variable {𝕜 ι F : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] {E : ι → Type*}
+  [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {p : ENNReal} [Fact (1 ≤ p)]
+
+/-- Precomposing a function on a factor `E i` of a finite `L^p` product with the coordinate
+projection `PiLp.proj p E i` preserves the norm of its derivative at every point. -/
+theorem norm_fderiv_comp_proj (i : ι) (f : E i → F) (x : PiLp p E) :
+    ‖fderiv 𝕜 (fun y : PiLp p E ↦ f ((PiLp.proj p E i : PiLp p E →L[𝕜] E i) y)) x‖ =
+      ‖fderiv 𝕜 f (x i)‖ := by
+  classical
+  set q := (PiLp.proj p E i : PiLp p E →L[𝕜] E i)
+  by_cases hf : ¬DifferentiableAt 𝕜 f (x i)
+  · -- `f` is `f ∘ q` on the coordinate slice `y ↦ toLp (update x i y)`, which contains `x`.
+    have hg : ¬DifferentiableAt 𝕜 (fun y ↦ f (q y)) x := by
+      intro hg
+      have hg' : DifferentiableAt 𝕜 (fun y ↦ f (q y))
+          (WithLp.toLp p (Function.update (WithLp.ofLp x) i (x i))) := by
+        simpa using hg
+      have hu := ((PiLp.hasFDerivAt_toLp (𝕜 := 𝕜) p _).comp (x i)
+        (hasFDerivAt_update (𝕜 := 𝕜) (WithLp.ofLp x) (x i))).differentiableAt
+      refine hf ((hg'.comp (x i) hu).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall fun y ↦ ?_))
+      simp [q]
+    rw [fderiv_zero_of_not_differentiableAt hf, fderiv_zero_of_not_differentiableAt hg,
+      norm_zero, norm_zero]
+  rw [not_not] at hf
+  have hderiv : fderiv 𝕜 (fun y : PiLp p E ↦ f (q y)) x = (fderiv 𝕜 f (x i)).comp q := by
+    simpa only [Function.comp_def] using (hf.hasFDerivAt.comp x q.hasFDerivAt).fderiv
+  rw [hderiv]
+  apply le_antisymm
+  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun y ↦ ?_
+    exact ((fderiv 𝕜 f (x i)).le_opNorm (q y)).trans
+      (mul_le_mul_of_nonneg_left (PiLp.norm_apply_le y i) (norm_nonneg _))
+  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun y ↦ ?_
+    have hle := ((fderiv 𝕜 f (x i)).comp q).le_opNorm (PiLp.single p i y)
+    simpa only [ContinuousLinearMap.comp_apply, q, PiLp.proj_apply,
+      PiLp.ofLp_single, Pi.single_eq_same, PiLp.norm_single] using hle
+
+end Proj
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {E : ι → Type*}
   [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℝ (E i)]
@@ -96,3 +153,21 @@ theorem norm_fderiv_update (f : PiLp 2 E → ℝ) (x : ∀ i, E i) (i : ι) (y :
   rw [heq, LinearIsometryEquiv.norm_map]
 
 end PiLp
+
+namespace TauCeti
+
+variable {ι F : Type*} [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The second derivative of a function on Euclidean space, read through the coordinates
+`WithLp.ofLp`, along two directions `v` and `w` is the second derivative of the function on
+`ι → ℝ` along `v.ofLp` and `w.ofLp`. No differentiability is needed. -/
+theorem iteratedFDeriv_two_comp_ofLp_apply (f : (ι → ℝ) → F) (x v w : EuclideanSpace ℝ ι) :
+    iteratedFDeriv ℝ 2 (fun x : EuclideanSpace ℝ ι ↦ f x.ofLp) x ![v, w] =
+      fderiv ℝ (fderiv ℝ f) x.ofLp v.ofLp w.ofLp := by
+  have h := ContinuousLinearEquiv.iteratedFDeriv_comp_right
+    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)) f x 2
+  rw [PiLp.coe_continuousLinearEquiv, Function.comp_def] at h
+  rw [h, ContinuousMultilinearMap.compContinuousLinearMap_apply, iteratedFDeriv_two_apply]
+  simp [PiLp.coe_continuousLinearEquiv]
+
+end TauCeti

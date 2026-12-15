@@ -6,20 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
-public import Mathlib.Analysis.Convex.Slope
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
 # Convex functions bounded above on a whole space are constant
 
-A convex function `f : E → ℝ` on a real vector space which is bounded above is constant
-(`ConvexOn.eq_of_bddAbove`). On a line this is the monotonicity of slopes: if `f 1 < f 0`, then
-for `t < 0` the slope of `f` on `[t, 0]` is at most the slope `f 1 - f 0 < 0` on `[0, 1]`, so
-`f t ≥ f 0 + (f 0 - f 1) (-t)` grows without bound as `t → -∞`. The general case restricts `f`
-to the line through two points.
+A convex function `f : E → 𝕜` on a vector space over an ordered field `𝕜` which is bounded above
+on one ray `x + σ • d`, `σ ≥ 0`, does not increase along the direction `d` from any point
+(`ConvexOn.map_add_smul_le_of_forall_le`): it is then bounded
+above, by `B` say, on the parallel ray from `y`, and `y + σ • d` lies on the segment from `y` to
+`y + (m σ) • d` at the fraction `1 / m`, so `f (y + σ • d) - f y ≤ (B - f y) / m` for every
+`m ≥ 1`. In particular a convex function which is bounded above on the whole space is constant
+(`ConvexOn.eq_of_bddAbove`).
 
 This is the elementary form of the maximum principle used for convexity arguments on a whole
 line. A nonnegative function with `f'' ≥ κ f` for some `κ > 0` is convex, so if it is bounded it
@@ -31,36 +31,61 @@ public section
 
 open Set
 
-/-- On the real line, a convex function bounded above has `f 0 ≤ f 1`. -/
-private theorem ConvexOn.apply_zero_le_apply_one_of_bddAbove {f : ℝ → ℝ}
-    (hf : ConvexOn ℝ univ f) (hb : BddAbove (range f)) : f 0 ≤ f 1 := by
-  by_contra! h
-  obtain ⟨C, hC⟩ := hb
-  -- For `t < 0`, the slope on `[t, 0]` is at most the slope `f 1 - f 0 < 0` on `[0, 1]`.
-  have hgrow (t : ℝ) (ht : t < 0) : f 0 + (f 0 - f 1) * -t ≤ f t := by
-    have hs := hf.slope_mono_adjacent (mem_univ t) (mem_univ 1) ht zero_lt_one
-    rw [zero_sub, div_le_iff₀ (neg_pos.2 ht)] at hs
-    linarith
-  set t := -((C - f 0) / (f 0 - f 1) + 1) with ht_def
-  have hpos : 0 < f 0 - f 1 := sub_pos.2 h
-  have ht : t < 0 := by
-    have : f 0 ≤ C := hC (mem_range_self 0)
-    rw [ht_def, neg_neg_iff_pos]
-    positivity
-  have hle := (hgrow t ht).trans (hC (mem_range_self t))
-  rw [ht_def, neg_neg, mul_add, mul_div_cancel₀ _ hpos.ne'] at hle
-  linarith
+/-- **Directions of non-increase.** Let `f : E → 𝕜` be convex on a whole vector space over an
+ordered field `𝕜`. If `f` is bounded above on the ray `x + σ • d`, `σ ≥ 0`, from one point `x`,
+then `f` does not increase along `d` from any point: `f (y + σ • d) ≤ f y` for every `y` and
+`σ ≥ 0`. -/
+theorem ConvexOn.map_add_smul_le_of_forall_le {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    {f : E → 𝕜} (hf : ConvexOn 𝕜 univ f) {x d : E} {C : 𝕜}
+    (h : ∀ σ : 𝕜, 0 ≤ σ → f (x + σ • d) ≤ C) (y : E) {σ : 𝕜} (hσ : 0 ≤ σ) :
+    f (y + σ • d) ≤ f y := by
+  -- `f` is bounded above on the ray from `y`: the point `y + ρ • d` is the midpoint of
+  -- `2 • y - x` and `x + (2 * ρ) • d`.
+  obtain ⟨B, hB⟩ : ∃ B : 𝕜, ∀ ρ : 𝕜, 0 ≤ ρ → f (y + ρ • d) ≤ B := by
+    refine ⟨2⁻¹ * f ((2 : 𝕜) • y - x) + 2⁻¹ * C, fun ρ hρ ↦ ?_⟩
+    have hc := hf.2 (mem_univ ((2 : 𝕜) • y - x)) (mem_univ (x + (2 * ρ) • d))
+      (inv_nonneg.mpr zero_le_two) (inv_nonneg.mpr zero_le_two) (by norm_num)
+    have heq : (2⁻¹ : 𝕜) • ((2 : 𝕜) • y - x) + (2⁻¹ : 𝕜) • (x + (2 * ρ) • d) = y + ρ • d := by
+      module
+    rw [heq, smul_eq_mul, smul_eq_mul] at hc
+    linarith [h (2 * ρ) (by positivity)]
+  by_contra! hlt
+  have hΔ : 0 < f (y + σ • d) - f y := sub_pos.mpr hlt
+  have hB0 : f y ≤ B := by simpa only [zero_smul, add_zero] using hB 0 le_rfl
+  -- Choose `m ≥ 1` with `B - f y < m * (f (y + σ • d) - f y)`. The point `y + σ • d` lies on the
+  -- segment from `y` to `y + (m * σ) • d` at the fraction `m⁻¹`, which gives the reverse
+  -- inequality.
+  obtain ⟨m, hm1, hmΔ⟩ : ∃ m : 𝕜, 1 ≤ m ∧ B - f y < m * (f (y + σ • d) - f y) := by
+    refine ⟨(B - f y) / (f (y + σ • d) - f y) + 1,
+      le_add_of_nonneg_left (div_nonneg (sub_nonneg.mpr hB0) hΔ.le), ?_⟩
+    rw [add_mul, div_mul_cancel₀ _ hΔ.ne', one_mul]
+    exact lt_add_of_pos_right _ hΔ
+  have hm : 0 < m := zero_lt_one.trans_le hm1
+  have hc := hf.2 (mem_univ y) (mem_univ (y + (m * σ) • d))
+    (sub_nonneg.mpr (inv_le_one_of_one_le₀ hm1)) (inv_nonneg.mpr hm.le) (sub_add_cancel 1 m⁻¹)
+  have heq : (1 - m⁻¹) • y + m⁻¹ • (y + (m * σ) • d) = y + σ • d := by
+    rw [smul_add, smul_smul, inv_mul_cancel_left₀ hm.ne']
+    module
+  rw [heq, smul_eq_mul, smul_eq_mul] at hc
+  have hle := mul_le_mul_of_nonneg_left (hB (m * σ) (mul_nonneg hm.le hσ)) (inv_nonneg.mpr hm.le)
+  have h2 : f (y + σ • d) - f y ≤ m⁻¹ * (B - f y) := by linarith
+  have hmul : m * (f (y + σ • d) - f y) ≤ m * (m⁻¹ * (B - f y)) :=
+    mul_le_mul_of_nonneg_left h2 hm.le
+  rw [mul_inv_cancel_left₀ hm.ne'] at hmul
+  exact hmΔ.not_ge hmul
 
-/-- **A convex function bounded above is constant.** A convex function on a whole real vector
-space whose values are bounded above takes the same value at any two points. -/
-theorem ConvexOn.eq_of_bddAbove {E : Type*} [AddCommGroup E] [Module ℝ E] {f : E → ℝ}
-    (hf : ConvexOn ℝ univ f) (hb : BddAbove (range f)) (x y : E) : f x = f y := by
-  -- Restrict `f` to the line through `x` and `y`, in both directions.
+/-- **A convex function bounded above is constant.** A convex function on a whole vector space
+over an ordered field whose values are bounded above takes the same value at any two points. -/
+theorem ConvexOn.eq_of_bddAbove {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {f : E → 𝕜}
+    (hf : ConvexOn 𝕜 univ f) (hb : BddAbove (range f)) (x y : E) : f x = f y := by
+  obtain ⟨C, hC⟩ := hb
+  -- `f` is bounded above on the ray from `y` through `x`, so it does not increase along it.
   have hline (x y : E) : f x ≤ f y := by
-    have hc : ConvexOn ℝ univ (f ∘ AffineMap.lineMap (k := ℝ) x y) := hf.comp_affineMap _
-    have hbl : BddAbove (range (f ∘ AffineMap.lineMap (k := ℝ) x y)) :=
-      hb.mono (range_comp_subset_range _ _)
-    simpa using hc.apply_zero_le_apply_one_of_bddAbove hbl
+    simpa only [one_smul, add_sub_cancel] using
+      hf.map_add_smul_le_of_forall_le (x := y) (d := x - y)
+        (fun σ _ ↦ hC (mem_range_self _)) y zero_le_one
   exact (hline x y).antisymm (hline y x)
 
 namespace TauCeti

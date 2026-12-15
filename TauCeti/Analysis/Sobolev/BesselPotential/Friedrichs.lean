@@ -187,7 +187,7 @@ variable [NormedSpace ℂ F]
 
 private theorem integrable_fourier_sub_smul_fourier (φ : 𝓢(E, ℂ)) (f : 𝓢(E, F)) (ξ : E) :
     Integrable (fun y ↦ 𝓕 φ (ξ - y) • 𝓕 f y) :=
-  ((𝓕 φ).integrable.comp_sub_left ξ).smul_of_top_left ((𝓕 f).memLp ⊤)
+  ((𝓕 φ).integrable.comp_sub_left ξ).smul_of_top_left ((𝓕 f).memLp ⊤ ENNReal.top_ne_zero)
 
 section CompleteSpace
 

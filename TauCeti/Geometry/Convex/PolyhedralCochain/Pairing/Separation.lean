@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.PolyhedralCochain.Pairing.Basic
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Skeleton
 import TauCeti.Analysis.Convex.OpenSimplex
 import TauCeti.Analysis.Normed.Affine.TransverseSimplex
+import TauCeti.Geometry.Convex.PolyhedralCochain.Complex
 
 /-!
 # Detecting polyhedral cochains on a finite complex
@@ -245,11 +246,8 @@ theorem ofFinsupp_eq_iff_intersectionPairing_eq (g : OrientedCell h k →₀ E)
       rcases Finset.mem_union.mp (Finsupp.support_sub hτ) with hτ | hτ
       · exact hf τ hτ
       · exact hg τ hτ
-    have hex (Q : C.cellsOfCodimension k) :
-        ∃ τ : OrientedCell h k, τ.carrier = (Q : Set V) := by
-      obtain ⟨hQC, hdim⟩ := mem_cellsOfCodimension.mp Q.property
-      exact (C.rational Q hQC).exists_orientedCell (C.nonempty Q hQC) hdim
-    choose σ hσ using hex
+    choose σ hσ using fun Q : C.cellsOfCodimension k =>
+      C.exists_orientedCell_of_mem_cellsOfCodimension Q.property
     rw [← sub_eq_zero, ← map_sub, ofFinsupp_eq_sum_sub_reverse C σ hσ (f - g) hfg]
     apply Finset.sum_eq_zero
     intro Q _
