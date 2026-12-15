@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Basic
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basis
+import TauCeti.Combinatorics.Quiver.Star
 
 /-!
 # Special biserial, string and gentle presentations
@@ -40,9 +41,9 @@ variable {k : Type w} {Q : Type u} [Quiver.{v} Q]
 
 /-- The branch bound ensures finiteness of each arrow type. -/
 theorem HasTwoBranches.finite_hom (h : HasTwoBranches Q) (i j : Q) : Finite (i ⟶ j) := by
-  have : Finite (Σ l : Q, i ⟶ l) :=
+  have : Finite (_root_.Quiver.Star i) :=
     ENat.card_lt_top.mp ((h.outgoing i).trans_lt (ENat.natCast_lt_top 2))
-  exact Finite.of_injective (Sigma.mk j : (i ⟶ j) → Σ l : Q, i ⟶ l) sigma_mk_injective
+  exact _root_.Quiver.finiteHomOfFiniteStar i j
 
 variable [Finite Q]
 
