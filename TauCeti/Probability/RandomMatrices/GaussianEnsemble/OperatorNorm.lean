@@ -15,6 +15,8 @@ import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
+import TauCeti.LinearAlgebra.Matrix.Triangular.StrictPart
+import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Matrix
 
@@ -37,9 +39,11 @@ The proof writes `√N H = W + Wᵀ` for `β = 1` and `√N H = (X + Xᴴ) / √
 otherwise, where the real upper-triangular matrix `W` carries the coordinates `g (i, j)`, `i < j`,
 and `g (i, i) / √2`, and the real strictly upper-triangular matrix `V` carries the coordinates
 `g (j, i)`, `i < j`. The entries of these two real triangular matrices are coordinates of `g`
-times weights of absolute value at most `1`, so the sub-Gaussian net bound
+times weights of absolute value at most `1`, so by the sub-Gaussian net bound
 `ProbabilityTheory.iIndepFun.measureReal_weighted_matrix_l2_opNorm_gt_le` (Vershynin, Theorem
-4.4.5) bounds their norms by `8 K (2 √N + t)` outside probability `2 exp (-t²)`.
+4.4.5), for every `t ≥ 0` each of the two norms separately exceeds `8 K (2 √N + t)` with
+probability at most `2 exp (-t²)`. A union bound gives the joint failure probability
+`4 exp (-t²)`.
 
 ## Main results
 
@@ -78,9 +82,10 @@ variable {β n : ℕ}
 private def upperPart (g : Fin n × Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   fun i j ↦ if i < j then g (i, j) else if i = j then (√2)⁻¹ * g (i, j) else 0
 
-/-- The real strictly upper-triangular matrix with entries `g (j, i)` above the diagonal. -/
+/-- The real strictly upper-triangular matrix with entries `g (j, i)` above the diagonal: the
+strictly upper-triangular part of the transposed array. -/
 private def lowerPart (g : Fin n × Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
-  fun i j ↦ if i < j then g (j, i) else 0
+  strictUpperPart (Matrix.of fun i j ↦ g (j, i))
 
 /-- The upper-triangular part as a weighted array: its `(i, j)` entry is `g (i, j)` times the
 weight `1`, `(√2)⁻¹` or `0`. -/
@@ -95,7 +100,7 @@ private theorem upperPart_eq_of (g : Fin n × Fin n → ℝ) : upperPart g = Mat
 private theorem lowerPart_eq_of (g : Fin n × Fin n → ℝ) : lowerPart g = Matrix.of fun i j ↦
     (if i < j then 1 else 0) * g (Prod.swap (i, j)) := by
   ext i j
-  simp only [lowerPart, of_apply, Prod.swap_prod_mk]
+  simp only [lowerPart, strictUpperPart_apply, of_apply, Prod.swap_prod_mk]
   split_ifs <;> simp
 
 /-- The GOE matrix is `(W + Wᵀ) / √N` for the upper-triangular part `W`. -/
@@ -129,17 +134,17 @@ private theorem gaussianEnsemble_eq_of_ne_one (hβ : β ≠ 1) (g : Fin n × Fin
     Matrix.add_apply, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul, conjTranspose_apply,
     map_apply, Complex.conj_ofReal]
   rcases lt_trichotomy i j with h | rfl | h
-  · simp only [upperPart, lowerPart, h, h.ne, h.ne', h.not_gt, ite_true, ite_false,
-      Complex.ofReal_zero, mul_zero, neg_zero, add_zero]
+  · simp only [upperPart, lowerPart, strictUpperPart_apply, of_apply, h, h.ne, h.ne', h.not_gt,
+      ite_true, ite_false, Complex.ofReal_zero, mul_zero, neg_zero, add_zero]
     field_simp
-  · simp only [upperPart, lowerPart, lt_irrefl, ite_true, ite_false, Complex.ofReal_mul,
-      Complex.ofReal_inv, Complex.ofReal_zero, mul_zero, neg_zero, add_zero]
+  · simp only [upperPart, lowerPart, strictUpperPart_apply, lt_irrefl, ite_true, ite_false,
+      Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_zero, mul_zero, neg_zero, add_zero]
     field_simp
     rw [← Complex.ofReal_pow, Real.sq_sqrt zero_le_two]
     push_cast
     ring
-  · simp only [upperPart, lowerPart, h, h.ne', h.not_gt, ite_true, ite_false,
-      Complex.ofReal_zero, mul_zero, zero_add]
+  · simp only [upperPart, lowerPart, strictUpperPart_apply, of_apply, h, h.ne', h.not_gt,
+      ite_true, ite_false, Complex.ofReal_zero, mul_zero, zero_add]
     field_simp
     ring
 
@@ -218,13 +223,11 @@ theorem _root_.ProbabilityTheory.iIndepFun.measureReal_lt_l2_opNorm_gaussianEnse
     simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_lt] at hnot hω
     have hbound := l2_opNorm_gaussianEnsemble_le β (G ω)
     have hsq : 2 / √(n : ℝ) * (r + r) ≤ 32 * K * (2 + s) := by
-      rcases eq_or_lt_of_le (Real.sqrt_nonneg (n : ℝ)) with h0 | hpos
-      · rw [← h0, div_zero, zero_mul]
-        positivity
-      · refine le_of_eq ?_
+      have hr2 : 2 / √(n : ℝ) * (r + r) = √(n : ℝ) / √(n : ℝ) * (32 * K * (2 + s)) := by
         simp only [r]
-        field_simp
         ring
+      rw [hr2]
+      exact mul_le_of_le_one_left (by positivity) (div_self_le_one _)
     have hmono : 2 / √(n : ℝ) * (‖upperPart (G ω)‖ + ‖lowerPart (G ω)‖) ≤
         2 / √(n : ℝ) * (r + r) :=
       mul_le_mul_of_nonneg_left (add_le_add hnot.1 hnot.2) (by positivity)
@@ -257,10 +260,9 @@ private theorem integrable_excess_and_integral_le {G : Ω → Fin n × Fin n →
           refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
           have hYt : {ω | t < Y ω} ⊆ {ω | 32 * K * (2 + t) < ‖gaussianEnsemble β n (G ω)‖} := by
             intro ω hω
-            simp only [Set.mem_ofPred_eq, Y, lt_max_iff, ht.not_gt, or_false] at hω ⊢
-            have h := (lt_div_iff₀ hK32).1 (by linarith : 2 + t < X ω / (32 * K))
-            simp only [X] at h
-            linarith
+            have hω' : X ω / (32 * K) ∈ {x : ℝ | t < max (x - 2) 0} := hω
+            rw [TauCeti.setOf_lt_max_sub_zero ht.le] at hω'
+            exact (lt_div_iff₀' hK32).mp hω'
           calc P {ω | t < Y ω} ≤ P {ω | 32 * K * (2 + t) < ‖gaussianEnsemble β n (G ω)‖} :=
                 measure_mono hYt
             _ = ENNReal.ofReal (P.real {ω | 32 * K * (2 + t) < ‖gaussianEnsemble β n (G ω)‖}) :=
@@ -308,8 +310,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.integral_l2_opNorm_gaussianEnsemble_l
     rw [integral_congr_ae h0]
     simp
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · have h0 (ω : Ω) : ‖gaussianEnsemble β 0 (G ω)‖ = 0 := by
-      rw [Subsingleton.elim (gaussianEnsemble β 0 (G ω)) 0, norm_zero]
+  · have h0 (ω : Ω) : ‖gaussianEnsemble β 0 (G ω)‖ = 0 := norm_of_subsingleton _
     simp only [h0, integral_zero]
     positivity
   have hK32 : (0 : ℝ) < 32 * K := by have := pos_iff_ne_zero.2 hK; positivity

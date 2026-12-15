@@ -241,8 +241,9 @@ theorem iIndepFun.measureReal_matrix_l2_opNorm_gt_le [DecidableEq n] [IsProbabil
 for a matrix whose entries are reindexed and weighted coordinates of an array `G` of independent
 random variables, each sub-Gaussian with variance proxy `K²`: the `(i, j)` entry is
 `c (i, j) * G (σ (i, j))` for an injective reindexing `σ` and weights `c` of absolute value at
-most `1`. For instance, the two triangular halves of a symmetric or Hermitian matrix built from one
-independent array are of this form. -/
+most `1`. The matrix is real. For instance, a symmetric or Hermitian random matrix built from one
+independent array is assembled from real triangular matrices of this form, which carry, up to
+scaling, the real and the imaginary parts of its upper-triangular entries. -/
 theorem iIndepFun.measureReal_weighted_matrix_l2_opNorm_gt_le [DecidableEq n] {ι : Type*}
     {G : Ω → ι → ℝ} (hind : iIndepFun (fun p ω ↦ G ω p) μ) {K : ℝ≥0}
     (hsub : ∀ p, HasSubgaussianMGF (fun ω ↦ G ω p) (K ^ 2) μ) {σ : m × n → ι}
