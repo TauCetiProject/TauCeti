@@ -188,15 +188,16 @@ theorem ker_baseChangeGrMap (i : ℕ) :
   rw [LinearMap.mem_ker, baseChangeGrMap_baseChangeEquivOfInjective, hex]
   simp only [Submodule.mem_comap, Submodule.subtype_apply,
     Submodule.baseChangeEquivOfInjective_apply]
+  have hcomp (w : A' ⊗[A] ↥(F.N (i + 1))) :
+      (F.N i).subtype.lTensor A' ((Submodule.inclusion (F.mono i)).lTensor A' w) =
+        (F.N (i + 1)).subtype.baseChange A' w := by
+    rw [← LinearMap.lTensor_comp_apply, Submodule.subtype_comp_inclusion,
+      LinearMap.baseChange_eq_lTensor]
   constructor
   · rintro ⟨w, rfl⟩
-    refine ⟨w, ?_⟩
-    rw [LinearMap.baseChange_eq_lTensor, ← LinearMap.lTensor_comp_apply,
-      Submodule.subtype_comp_inclusion]
+    exact ⟨w, (hcomp w).symm⟩
   · rintro ⟨w, hw⟩
-    refine ⟨w, F.lTensor_subtype_N_injective hI i ?_⟩
-    rw [← hw, LinearMap.baseChange_eq_lTensor, ← LinearMap.lTensor_comp_apply,
-      Submodule.subtype_comp_inclusion]
+    exact ⟨w, F.lTensor_subtype_N_injective hI i ((hcomp w).trans hw)⟩
 
 omit hI in
 /-- A graded piece `X ⧸ Y` of an `A'`-module that is the base change `A' ⊗[A] (N i ⧸ N (i + 1))`

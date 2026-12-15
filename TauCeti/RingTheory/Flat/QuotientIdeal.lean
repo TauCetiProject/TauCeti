@@ -125,13 +125,8 @@ private theorem lTensor_injective_of_exact_finsupp (hI : Injective (I.subtype.lT
     exact ht
   have hs0 : s = 0 := by
     refine lTensor_mapRange_injective hI ?_
-    have h := congr((snd A K (ι →₀ A)).lTensor N $hs)
-    rw [← lTensor_comp_apply, ← lTensor_comp_apply, snd_comp_inl, hsnd, lTensor_neg,
-      lTensor_zero] at h
-    simpa using h.symm
-  have h := congr((fst A K (ι →₀ A)).lTensor N $hs)
-  rwa [hs0, map_zero, map_zero, ← lTensor_comp_apply, fst_comp_inl, lTensor_id, id_apply,
-    eq_comm] at h
+    simpa [← lTensor_comp_apply, hsnd] using congr((snd A K (ι →₀ A)).lTensor N $hs).symm
+  simpa [hs0, ← lTensor_comp_apply, eq_comm] using congr((fst A K (ι →₀ A)).lTensor N $hs)
 
 /-- **Tensor products against projective modules over `A ⧸ I`.** If `N ⊗[A] I → N ⊗[A] A` is
 injective, then for every short exact sequence `0 → K → M → P → 0` of `A`-modules in which `P` is

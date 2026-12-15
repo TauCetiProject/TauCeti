@@ -418,13 +418,10 @@ theorem lTensor_mapRange_injective {ι P Q : Type*} [AddCommGroup P] [Module A P
   have hcomm : f ∘ₗ Finsupp.lapply i =
       Finsupp.lapply i ∘ₗ (Finsupp.mapRange.linearMap f : (ι →₀ P) →ₗ[A] ι →₀ Q) := by
     ext j x
-    simp only [comp_apply, Finsupp.lapply_apply, Finsupp.mapRange.linearMap_apply,
-      Finsupp.mapRange_single, Finsupp.lsingle_apply]
-    rw [Finsupp.single_apply, Finsupp.single_apply]
-    split_ifs <;> simp
+    simp [Finsupp.single_apply, apply_ite f]
   refine hf ?_
-  rw [map_zero, Finsupp.coe_zero, Pi.zero_apply, map_zero, finsuppRight_apply,
-    ← lTensor_comp_apply, hcomm, lTensor_comp_apply, ht, map_zero]
+  simpa [finsuppRight_apply, ← lTensor_comp_apply, hcomm] using
+    congr((Finsupp.lapply i).lTensor N $ht)
 
 end LinearMap
 
