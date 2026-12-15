@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Combinatorics.Young.RowStandardTableau.Dominance
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Straightening
 import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.Algebra.MonoidAlgebra.ComapDomain
 import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -248,8 +249,9 @@ theorem det_standardPolytabloidMatrix : (standardPolytabloidMatrix R μ).det = 1
 minor to its standard tabloid coefficients. This map is defined on the entire permutation module. -/
 noncomputable def standardPolytabloidCoords :
     (permutationModule (R := R) (shapePartition μ)).V →ₗ[R] (StandardYoungTableau μ → R) :=
-  (standardPolytabloidMatrix R μ)⁻¹.mulVecLin ∘ₗ LinearMap.pi fun S ↦
-    (permutationModuleBasis (R := R) (shapePartition μ)).coord (tabloid S.toTableau)
+  (standardPolytabloidMatrix R μ)⁻¹.mulVecLin ∘ₗ
+    (MonoidAlgebra.basis (StandardYoungTableau μ) R).equivFun.toLinearMap ∘ₗ
+    MonoidAlgebra.comapDomainOfFinite R (fun S : StandardYoungTableau μ ↦ tabloid S.toTableau)
 
 /-- Only the coefficients of the standard tabloids of `v` enter the coordinate formula. -/
 theorem standardPolytabloidCoords_apply (v : (permutationModule (R := R) (shapePartition μ)).V) :
@@ -257,8 +259,8 @@ theorem standardPolytabloidCoords_apply (v : (permutationModule (R := R) (shapeP
       (standardPolytabloidMatrix R μ)⁻¹ *ᵥ fun S ↦ v.coeff (tabloid S.toTableau) := by
   rewrite [standardPolytabloidCoords, LinearMap.comp_apply, Matrix.mulVecLin_apply]
   exact congrArg (standardPolytabloidMatrix R μ)⁻¹.mulVec <| funext fun S ↦ by
-    rw [LinearMap.pi_apply, Module.Basis.coord_apply, permutationModuleBasis,
-      MonoidAlgebra.basis_repr]
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply,
+      MonoidAlgebra.basis_repr, MonoidAlgebra.coeff_comapDomainOfFinite]
 
 /-- The recovered coordinates are the unique solution of the standard tabloid equations. -/
 theorem eq_standardPolytabloidCoords_iff (v : (permutationModule (R := R) (shapePartition μ)).V)
@@ -269,6 +271,8 @@ theorem eq_standardPolytabloidCoords_iff (v : (permutationModule (R := R) (shape
   rw [standardPolytabloidCoords_apply, ← Matrix.toLinearEquiv_basisFun_symm_apply _ hdet,
     LinearEquiv.eq_symm_apply, Matrix.toLinearEquiv_basisFun_apply]
 
+-- Before looking up these coordinate rules, `simp` reduces the permutation module's `Rep.V`
+-- projection to the underlying monoid algebra. `dsimp% only` indexes the same reduced carrier.
 /-- Multiplying the recovered coordinates by the minor returns the standard tabloid coefficients
 of the original ambient vector. -/
 @[simp]
@@ -339,9 +343,10 @@ theorem coe_standardPolytabloidBasis (μ : YoungDiagram) (T : StandardYoungTable
   simp [standardPolytabloidBasis]
 
 /-- On the rational Specht module, the ambient recovery map gives the standard basis coordinates. -/
+@[simp]
 theorem standardPolytabloidCoords_coe_apply (μ : YoungDiagram)
     (v : (spechtSubrepresentation (R := ℚ) μ).toSubmodule) (T : StandardYoungTableau μ) :
-    standardPolytabloidCoords ℚ μ v T = (standardPolytabloidBasis μ).repr v T := by
+    (dsimp% only (standardPolytabloidCoords ℚ μ v T)) = (standardPolytabloidBasis μ).repr v T := by
   let f := (standardPolytabloidCoords ℚ μ).comp
     (spechtSubrepresentation (R := ℚ) μ).toSubmodule.subtype
   refine ((standardPolytabloidBasis μ).repr_apply_eq f f.map_add f.map_smul ?_ v T).symm
