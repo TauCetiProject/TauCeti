@@ -212,20 +212,6 @@ theorem projModelResidueFieldAlgEquiv_residue (y : CodimensionOnePoint W.projMod
     Scheme.toPlaceResidueFieldAlgEquiv_residue, IsLocalRing.ResidueField.mapAlgEquiv_residue,
     AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
 
-/-- **Germs that are units are the functions of order zero.** A nonzero germ at a
-codimension-one point `y` of `projModel W` is a unit of the local ring exactly when its rational
-function has order zero at the place of `y`. -/
-theorem ord_projModelCodimensionOnePointEquivPlace_eq_zero_iff_isUnit
-    (y : CodimensionOnePoint W.projModel) {a : W.projModel.presheaf.stalk (y : W.projModel)}
-    (ha : a ≠ 0) :
-    (projModelCodimensionOnePointEquivPlace W y).ord
-        (W.projModelFunctionFieldEquiv (algebraMap _ W.projModel.functionField a)) = 0 ↔
-      IsUnit a := by
-  have hne : (projModelStalkAlgEquivIntegers W y a : W.toAffine.FunctionField) ≠ 0 := by
-    simpa using ha
-  rw [← isUnit_map_iff (projModelStalkAlgEquivIntegers W y) a, Place.isUnit_iff_ord_eq_zero _ hne,
-    coe_projModelStalkAlgEquivIntegers]
-
 /-- **Residue units at a place are reductions of local units.** If a function `f ∈ K(W)ˣ` of
 order zero at the place of a codimension-one point `y` of `projModel W` is the rational function
 of a germ `a` at `y`, then its residue unit at that place is the image of the residue of `a` in
