@@ -270,8 +270,10 @@ theorem natCard_monoidHom_center : Nat.card (G →* center G) = (center G).index
     exact h.pow_mem_center g
   rw [Nat.card_congr Group.Abelianization.lift, Nat.card_congr MonoidHom.toAdditive,
     e.natCard_addMonoidHom_zmod fun x ↦ congrArg Additive.ofMul (hpow x.toMul),
-    ← h.commutator_eq_center, index_eq_card]
-  exact Nat.card_congr Additive.toMul
+    Nat.card_congr Additive.toMul]
+  -- The abelianization is the image of `G` under a map whose kernel is the centre.
+  rw [← h.commutator_eq_center, ← Group.Abelianization.ker_of, index_ker,
+    MonoidHom.range_eq_top.2 (Group.Abelianization.surjective_of G), card_top]
 
 open scoped IsMulCommutative in
 /-- **The commutator pairing of a finite extraspecial group is perfect**: every homomorphism from
