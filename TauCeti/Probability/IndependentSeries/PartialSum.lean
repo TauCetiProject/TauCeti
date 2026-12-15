@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Group.Arithmetic
-import Mathlib.Order.Filter.EventuallyConst
 
 /-!
 # Partial sums of a sequence of random variables
