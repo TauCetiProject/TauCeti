@@ -91,6 +91,7 @@ theorem coeff_aeval_hsymm_prod_map_X (m n : ℕ) (e : σ →₀ ℕ) :
       Nat.card {t : Sym (Sym σ m) n //
         Multiset.toFinsupp ((t : Multiset (Sym σ m)).bind (↑)) = e} := by
   rw [hsymm, map_sum, coeff_sum]
+  simp only [Sym.val_eq_coe]
   -- The term of `t` is the monomial of the letters of all the multisets in `t`.
   have hterm (t : Sym (Sym σ m) n) :
       aeval (fun s : Sym σ m => ((s : Multiset σ).map (X : σ → MvPolynomial σ R)).prod)

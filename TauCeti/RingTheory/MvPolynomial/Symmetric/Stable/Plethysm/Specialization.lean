@@ -128,17 +128,17 @@ theorem specialization_plethysm_stableHsymm_of_stableHsymm (d m n : ℕ) :
     exact isLine_mvPolynomial_monomial_one _
 
 /-- **The monomial coordinates of `hₙ[hₘ]` count multisets of multisets**: for a partition `γ` of
-`m * n` and any `d` at least its number of parts, the coordinate of `hₙ[hₘ]` at `m_γ` is the number
+any size and any `d` at least its number of parts, the coordinate of `hₙ[hₘ]` at `m_γ` is the number
 of multisets of `n` multisets of `m` letters from `Fin d` in which each letter `i` occurs `γᵢ`
-times in total. -/
-theorem monomialBasis_repr_plethysm_stableHsymm_of_stableHsymm (m n : ℕ)
-    (γ : (m * n).Partition) {d : ℕ} (hd : γ.parts.card ≤ d) :
+times in total. In particular it is zero unless `γ` is a partition of `m * n`. -/
+theorem monomialBasis_repr_plethysm_stableHsymm_of_stableHsymm (m n : ℕ) {k : ℕ}
+    (γ : k.Partition) {d : ℕ} (hd : γ.parts.card ≤ d) :
     (monomialBasis ℤ).repr (plethysm ℤ symmetricFunction (DirectSum.of _ m (stableHsymm ℤ m))
-        (DirectSum.of _ n (stableHsymm ℤ n))) ⟨m * n, γ⟩ =
+        (DirectSum.of _ n (stableHsymm ℤ n))) ⟨k, γ⟩ =
       Nat.card {t : Sym (Sym (Fin d) m) n //
         Multiset.toFinsupp ((t : Multiset (Sym (Fin d) m)).bind (↑)) =
           rowLenWeight d (YoungDiagram.ofPartition γ)} := by
-  rw [monomialBasis_repr_eq_coeff_specialization _ ⟨m * n, γ⟩ hd,
+  rw [monomialBasis_repr_eq_coeff_specialization _ ⟨k, γ⟩ hd,
     specialization_plethysm_stableHsymm_of_stableHsymm, coeff_aeval_hsymm_prod_map_X]
 
 end SymmetricFunction
