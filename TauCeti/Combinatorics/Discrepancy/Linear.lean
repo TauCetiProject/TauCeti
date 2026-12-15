@@ -50,7 +50,8 @@ approximation of an arbitrary weight vector by such vectors gives the bound `2 h
 * L. Lovász, J. Spencer and K. Vesztergombi, *Discrepancy of set-systems and matrices*,
   European J. Combin. 7 (1986), 151-160.
 * N. Bansal and A. Nikolov, *Discrepancy Theory: An Algorithmic and Geometric Perspective*,
-  arXiv:2608.00140v1 (2026), Theorem 1.4.
+  arXiv:2608.00140v1 (2026), Theorem 1.4 (the `0/1` form `lindisc ≤ herdisc`, equivalent to the
+  `±1` bound with constant `2`).
 -/
 
 public section
@@ -235,12 +236,16 @@ private theorem exists_forall_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy_a
   cases nonempty_fintype ι
   obtain ⟨q, hq⟩ := pow_unbounded_of_one_lt ((∑ i, ∑ j, |A i j|) / ε) (one_lt_two (α := ℝ))
   have hP : (0 : ℝ) < 2 ^ q := by positivity
-  have hfl (j : V) := Int.abs_floor_mul_two_pow_le (hw j) q
-  obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_div_two_pow_le q _ fun j ↦ (hfl j).1
+  have hfl (j : V) : |⌊w j * 2 ^ q⌋| ≤ 2 ^ q := by
+    simpa only [Nat.cast_pow, Nat.cast_ofNat] using Int.abs_floor_mul_natCast_le (hw j) (2 ^ q)
+  have hfr (j : V) : |(⌊w j * 2 ^ q⌋ : ℝ) / 2 ^ q - w j| ≤ 1 / 2 ^ q := by
+    simpa only [Nat.cast_pow, Nat.cast_ofNat] using
+      Int.abs_floor_mul_natCast_div_natCast_sub_le (w j) (Nat.two_pow_pos q)
+  obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_div_two_pow_le q _ hfl
   refine ⟨x, fun i ↦ ?_⟩
   have hterm (j : V) : |A i j * ((⌊w j * 2 ^ q⌋ : ℝ) / 2 ^ q - w j)| ≤ |A i j| / 2 ^ q := by
     rw [abs_mul, div_eq_mul_one_div |A i j|]
-    exact mul_le_mul_of_nonneg_left (hfl j).2 (abs_nonneg _)
+    exact mul_le_mul_of_nonneg_left (hfr j) (abs_nonneg _)
   have hrow : ∑ j, |A i j| / 2 ^ q ≤ ε := by
     rw [← Finset.sum_div, div_le_iff₀ hP]
     refine (Finset.single_le_sum (f := fun i ↦ ∑ j, |A i j|)
@@ -282,7 +287,10 @@ private theorem iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy [Fint
       |>.exists_forall_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy_add
         (w := fun j ↦ (w j : ℝ)) (fun j ↦ (w j).property) hε
     have hle := A.hereditaryDiscrepancy_submatrix_rows_le ((↑) : Set.range r → ι) hA
-    exact (hr x).not_ge ((hx ⟨r x, x, rfl⟩).trans (by linarith))
+    have hxr : |∑ j, A (r x) j * (((x j : ℤ) : ℝ) - (w j : ℝ))| ≤
+        2 * (A.submatrix ((↑) : Set.range r → ι) id).hereditaryDiscrepancy + ε := by
+      simpa only [submatrix_apply, id_eq] using hx ⟨r x, x, rfl⟩
+    exact (hr x).not_ge (hxr.trans (by linarith))
   · push Not at hA
     obtain ⟨j, hj⟩ := hA
     obtain ⟨x, hx⟩ := A.exists_not_bddAbove_abs_sum_mul_sub (fun j ↦ (w j : ℝ)) hj

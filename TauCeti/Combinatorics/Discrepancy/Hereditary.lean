@@ -31,9 +31,9 @@ discrepancy can be `0` also for a matrix with one column.
   colouring keeps every row sum over `J` within `[-c, c]`.
 * `Matrix.discrepancy_le_hereditaryDiscrepancy`: for finitely many columns, the discrepancy is at
   most the hereditary discrepancy.
-* `Matrix.hereditaryDiscrepancy_submatrix_le`: for finitely many columns, a choice of columns,
-  possibly with repetitions, does not increase the hereditary discrepancy.
-* `Matrix.hereditaryDiscrepancy_submatrix_le_of_finite`: for finitely many rows and columns, a
+* `Matrix.hereditaryDiscrepancy_submatrix_columns_le`: for finitely many columns, a choice of
+  columns, possibly with repetitions, does not increase the hereditary discrepancy.
+* `Matrix.hereditaryDiscrepancy_submatrix_le`: for finitely many rows and columns, a
   choice of rows and columns, possibly with repetitions, does not increase the hereditary
   discrepancy.
 
@@ -173,7 +173,7 @@ private theorem discrepancy_submatrix_comp_le [DecidableEq V] (A : Matrix ι V �
 
 /-- For a matrix with finitely many columns, choosing columns, possibly with repetitions, does not
 increase the hereditary discrepancy. -/
-theorem hereditaryDiscrepancy_submatrix_le [Finite V] (A : Matrix ι V ℝ) (f : W → V) :
+theorem hereditaryDiscrepancy_submatrix_columns_le [Finite V] (A : Matrix ι V ℝ) (f : W → V) :
     (A.submatrix id f).hereditaryDiscrepancy ≤ A.hereditaryDiscrepancy := by
   classical
   rw [hereditaryDiscrepancy_def]
@@ -191,17 +191,19 @@ theorem hereditaryDiscrepancy_submatrix_rows_le [Finite V] (A : Matrix ι V ℝ)
   have hbdd : BddAbove (Set.range fun i ↦ |∑ j : J, A i j * ((x j : ℤ) : ℝ)|) :=
     ⟨∑ j : J, C j, Set.forall_mem_range.2 fun i ↦ (Finset.abs_sum_le_sum_abs _ _).trans
       (Finset.sum_le_sum fun j _ ↦ by simpa [abs_mul, abs_unit_intCast] using hC j ⟨i, rfl⟩)⟩
-  refine (((A.submatrix id ((↑) : J → V)).submatrix g id).discrepancy_le x).trans ?_
+  simp only [submatrix_apply, id_eq] at hx
+  refine (((A.submatrix g id).submatrix id ((↑) : J → V)).discrepancy_le x).trans ?_
   refine Real.iSup_le (fun k ↦ ?_) A.hereditaryDiscrepancy_nonneg
+  simp only [submatrix_apply, id_eq]
   exact (le_ciSup hbdd (g k)).trans
     (hx.trans_le (A.discrepancy_submatrix_le_hereditaryDiscrepancy J))
 
 /-- For a matrix with finitely many rows and columns, choosing rows and columns, possibly with
 repetitions, does not increase the hereditary discrepancy. -/
-theorem hereditaryDiscrepancy_submatrix_le_of_finite [Finite ι] [Finite V] (A : Matrix ι V ℝ)
+theorem hereditaryDiscrepancy_submatrix_le [Finite ι] [Finite V] (A : Matrix ι V ℝ)
     (g : κ → ι) (f : W → V) :
     (A.submatrix g f).hereditaryDiscrepancy ≤ A.hereditaryDiscrepancy :=
-  ((A.submatrix g id).hereditaryDiscrepancy_submatrix_le f).trans
+  ((A.submatrix g id).hereditaryDiscrepancy_submatrix_columns_le f).trans
     (A.hereditaryDiscrepancy_submatrix_rows_le g fun _ ↦ (Set.finite_range _).bddAbove)
 
 /-- A matrix with no rows has hereditary discrepancy `0`. -/
