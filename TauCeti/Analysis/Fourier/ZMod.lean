@@ -292,14 +292,13 @@ theorem dft_stdAddChar_mul (b : ZMod N) :
 omit [NeZero v] in
 /-- The discrete Fourier transform of the constant function `c` is `N c` times the indicator
 function of `0`. -/
-theorem dft_const (c : ℂ) :
-    𝓕 (fun _ : ZMod N ↦ c) = fun k ↦ if k = 0 then (N : ℂ) * c else 0 := by
+theorem dft_const (c : E) :
+    𝓕 (fun _ : ZMod N ↦ c) = fun k ↦ if k = 0 then (N : ℂ) • c else 0 := by
   ext k
   have h := congr_fun (dft_stdAddChar_mul (N := N) 0) k
-  simp only [zero_mul, AddChar.map_zero_eq_one] at h
-  rw [show (fun _ : ZMod N ↦ c) = fun _ ↦ c * 1 by simp, dft_const_mul]
-  simp only [h]
-  split_ifs <;> ring
+  simp only [zero_mul, AddChar.map_zero_eq_one, dft_apply, smul_eq_mul, mul_one] at h
+  rw [dft_apply, ← Finset.sum_smul, h]
+  split_ifs <;> simp
 
 section Parseval
 

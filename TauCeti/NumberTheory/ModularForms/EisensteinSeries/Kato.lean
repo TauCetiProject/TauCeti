@@ -16,7 +16,6 @@ public import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Fourier.ZMod
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.NumberTheory.Bernoulli.Polynomials
 import TauCeti.NumberTheory.LSeries.HurwitzZeta.Values
 import TauCeti.NumberTheory.LSeries.RiemannZeta.EvenValues
 import TauCeti.NumberTheory.LSeries.ZMod
@@ -313,18 +312,28 @@ theorem coe_katoEisensteinE_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
   refine if_congr ?_ rfl rfl
   rw [Matrix.SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv, ← map_inv, inv_inv]
 
-/-- **The group action on `F^(k)`.** For `γ ∈ SL(2, ℤ)`, `F^(k)_a ∣[k] γ = F^(k)_(a γ)`. -/
-theorem coe_katoEisensteinF_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
-    ⇑(katoEisensteinF k hk a) ∣[(k : ℤ)] γ =
-      ⇑(katoEisensteinF k hk (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) := by
-  rw [coe_katoEisensteinF, coe_katoEisensteinF, SL_smul_slash, weightedEisensteinSeries_slash_apply]
-  congr 2
+/-- Reindexing the symplectic character `x ↦ ζ_N^(a₁ x₀ - a₀ x₁)` by `x ↦ x γ⁻¹` gives the
+symplectic character of `a γ`, by the invariance of the symplectic form under `SL(2)`. -/
+private lemma stdAddChar_symplectic_vecMul_inv (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
+    (fun x : Fin 2 → ZMod N ↦ ZMod.stdAddChar
+      (a 1 * (x ᵥ* (((γ⁻¹ : SL(2, ℤ)) : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) 0 -
+        a 0 * (x ᵥ* (((γ⁻¹ : SL(2, ℤ)) : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) 1)) =
+      fun x ↦ ZMod.stdAddChar
+        ((a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) 1 * x 0 -
+          (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) 0 * x 1) := by
   ext x
   -- reindex by `x = (x γ⁻¹) γ`, then use the invariance of the symplectic form
   have hx := (Matrix.SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv
     ((γ⁻¹ : SL(2, ℤ)) : SL(2, ZMod N)) x _).mp rfl
   rw [← map_inv, inv_inv] at hx
   conv_rhs => rw [hx, Matrix.SpecialLinearGroup.vecMul_symplectic]
+
+/-- **The group action on `F^(k)`.** For `γ ∈ SL(2, ℤ)`, `F^(k)_a ∣[k] γ = F^(k)_(a γ)`. -/
+theorem coe_katoEisensteinF_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
+    ⇑(katoEisensteinF k hk a) ∣[(k : ℤ)] γ =
+      ⇑(katoEisensteinF k hk (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) := by
+  rw [coe_katoEisensteinF, coe_katoEisensteinF, SL_smul_slash, weightedEisensteinSeries_slash_apply,
+    stdAddChar_symplectic_vecMul_inv]
 
 /-! ### Level one -/
 
@@ -838,14 +847,8 @@ theorem coe_katoEisensteinE2_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
 theorem coe_katoEisensteinF2_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
     ⇑(katoEisensteinF2 a) ∣[(2 : ℤ)] γ =
       ⇑(katoEisensteinF2 (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) := by
-  rw [coe_katoEisensteinF2, coe_katoEisensteinF2, SL_smul_slash, weightedG2_slash_apply]
-  congr 2
-  ext x
-  -- reindex by `x = (x γ⁻¹) γ`, then use the invariance of the symplectic form
-  have hx := (Matrix.SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv
-    ((γ⁻¹ : SL(2, ℤ)) : SL(2, ZMod N)) x _).mp rfl
-  rw [← map_inv, inv_inv] at hx
-  conv_rhs => rw [hx, Matrix.SpecialLinearGroup.vecMul_symplectic]
+  rw [coe_katoEisensteinF2, coe_katoEisensteinF2, SL_smul_slash, weightedG2_slash_apply,
+    stdAddChar_symplectic_vecMul_inv]
 
 /-- The constant term of `E~^(2)`: the row `x₀ = 0` of the weight `δ_a - N⁻²`, whose total mass is
 zero, gives the row of `E^(2)_(a/N)` minus that of `E^(2)_(0,0)`, with
@@ -870,21 +873,19 @@ private lemma katoFactorE2_mul_tsum_row_zero (a : Fin 2 → ZMod N) :
   have hL2 : (fun j ↦ 𝓕 (fun _ : ZMod N ↦ ((N : ℂ) ^ 2)⁻¹) (-j)) =
       fun j ↦ (N : ℂ)⁻¹ * (Pi.single 0 1 : ZMod N → ℂ) j := by
     ext j
-    simp only [ZMod.dft_const, neg_eq_zero, Pi.single_apply]
+    simp only [ZMod.dft_const, neg_eq_zero, Pi.single_apply, smul_eq_mul]
     split_ifs <;> simp
     field_simp
   rw [hL1, hL2, ZMod.LFunction_const_mul, ZMod.LFunction_const_mul,
-    show (1 : ℂ) - 2 = -((1 : ℕ) : ℂ) by norm_num, ZMod.LFunction_neg_nat (Pi.single 0 1)]
-  simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
-    ↓reduceIte, one_add_one_eq_two, Polynomial.bernoulli_two, Polynomial.map_add,
-    Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C,
-    Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-    Polynomial.eval_C, map_inv₀, map_ofNat, div_self hN, Nat.add_one_sub_one, Nat.factorial_one,
-    Nat.cast_one]
+    show (1 : ℂ) - 2 = -1 by norm_num, ZMod.LFunction_single_neg_one, ZMod.val_zero,
+    Nat.cast_zero, zero_div, bernoulliFun_two]
+  simp only [Nat.add_one_sub_one, Nat.factorial_one, Nat.cast_one]
   split_ifs
-  · field_simp
+  · push_cast
+    field_simp
     ring
-  · field_simp
+  · push_cast
+    field_simp
     ring
 
 /-- The discrete Fourier coefficients of the rows `c` and `-c` of the weight `δ_a - N⁻²`, folded
@@ -906,7 +907,7 @@ private lemma dft_singleRow_sub_fold (a : Fin 2 → ZMod N) (c m : ZMod N) :
     simp only [Pi.add_apply]
     ring
   rw [hsplit, map_add, Pi.add_apply, dft_singleRow_fold, ZMod.dft_const]
-  simp only [neg_eq_zero, even_two.neg_one_pow, one_mul]
+  simp only [neg_eq_zero, even_two.neg_one_pow, one_mul, smul_eq_mul]
   rw [show (N : ℂ) * -(2 * ((N : ℂ) ^ 2)⁻¹) = -(2 / N) by field_simp]
   split_ifs <;> ring
 
@@ -955,9 +956,8 @@ theorem qExpansion_katoEisensteinF2_coeff {a : Fin 2 → ZMod N} (ha : a ≠ 0) 
       weightedG2MF (fun x ↦ ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1)) :=
     DFunLike.coe_injective (by rw [FunLike.coe_smul, coe_weightedG2MF, coe_katoEisensteinF2])
   rw [hF, FunLike.coe_smul, ModularForm.qExpansion_smul (Nat.cast_pos.mpr (NeZero.pos N)) hN,
-    PowerSeries.coeff_smul, smul_eq_mul, qExpansion_weightedG2MF_coeff]
-  -- the weight has total mass zero, so it needs no regularization
-  simp only [ZMod.sum_stdAddChar_symplectic, ha, ↓reduceIte, mul_zero, sub_zero]
+    PowerSeries.coeff_smul, smul_eq_mul,
+    qExpansion_weightedG2MF_coeff_of_sum_eq_zero (by simp [ZMod.sum_stdAddChar_symplectic, ha])]
   split_ifs with hn
   · -- the constant term is the series `∑_d ζ_N^(-a₀ d) d^(-2)`, an `L`-value at `-1`
     have hs := ZMod.hasSum_mul_zpow_neg_LFunction (fun d ↦ ZMod.stdAddChar
@@ -992,21 +992,7 @@ exponent `B₂(α) / 2` of `q` in the product formula for the Siegel function `g
 theorem qExpansion_katoEisensteinF2_coeff_zero {a : Fin 2 → ZMod N} (ha : a ≠ 0) :
     (qExpansion N (katoEisensteinF2 a)).coeff 0 = -(bernoulliFun 2 ((a 0).val / N) : ℂ) / 2 := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  rw [qExpansion_katoEisensteinF2_coeff ha, ite_eq_left rfl,
-    show (-1 : ℂ) = -((1 : ℕ) : ℂ) by simp, ZMod.LFunction_neg_nat]
-  -- `L(δ_{a₀}, -1) = -N B₂(r / N) / 2` with `r ∈ {1, …, N}` representing `a₀`, and `B₂(1) = B₂(0)`
-  simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
-    ↓reduceIte, bernoulliFun_two, one_add_one_eq_two, Polynomial.bernoulli_two]
-  simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X,
-    Polynomial.map_C, Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow,
-    Polynomial.eval_X, Polynomial.eval_C, map_inv₀, map_ofNat]
-  split_ifs with h0
-  · simp only [h0, ZMod.val_zero, div_self hN]
-    push_cast
-    field_simp
-    ring
-  · push_cast
-    field_simp
-    ring
+  rw [qExpansion_katoEisensteinF2_coeff ha, ite_eq_left rfl, ZMod.LFunction_single_neg_one]
+  field_simp
 
 end TauCeti.EisensteinSeries

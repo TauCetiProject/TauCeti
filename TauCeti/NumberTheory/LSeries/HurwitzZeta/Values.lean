@@ -41,6 +41,7 @@ is taken in `{1, …, N}`, so that `r(0) = N`.
   natural `k` and `x ∈ (0, 1]`.
 * `ZMod.LFunction_neg_nat`: `L(Φ, -k) = -Nᵏ / (k + 1) ∑ⱼ Φ(j) Bₖ₊₁(r(j) / N)` for every
   `Φ : ZMod N → ℂ` and natural `k`, with representatives `r(j) ∈ {1, …, N}`.
+* `ZMod.LFunction_single_neg_one`: `L(δ_j, -1) = -(N / 2) B₂(j / N)` with `0 ≤ j < N`.
 -/
 
 public section
@@ -144,5 +145,28 @@ theorem LFunction_neg_nat {N : ℕ} [NeZero N] (Φ : ZMod N → ℂ) (k : ℕ) :
   rw [← hrj, toAddCircle_natCast, HurwitzZeta.hurwitzZeta_neg_nat_of_mem_Ioc k hmem, hrj]
   push_cast
   ring
+
+/-- **The `L`-function of a single residue class at `-1`.** `L(δ_j, -1) = -(N / 2) B₂(j / N)`,
+where `0 ≤ j < N` represents `j`. The representative `N` of the zero class used by
+`LFunction_neg_nat` may be replaced by `0`, since `B₂(1) = B₂(0)`. -/
+theorem LFunction_single_neg_one {N : ℕ} [NeZero N] (j : ZMod N) :
+    LFunction (Pi.single j 1) (-1) = -((N : ℂ) / 2) * (bernoulliFun 2 (j.val / N) : ℝ) := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  -- the complex Bernoulli polynomial at a real point is the real Bernoulli function
+  have hB (x : ℝ) : ((Polynomial.bernoulli 2).map (algebraMap ℚ ℂ)).eval (x : ℂ) =
+      (bernoulliFun 2 x : ℂ) := by
+    have h := Polynomial.hom_eval₂ (Polynomial.bernoulli 2) (algebraMap ℚ ℝ) ofRealHom x
+    rw [Subsingleton.elim (ofRealHom.comp (algebraMap ℚ ℝ)) (algebraMap ℚ ℂ)] at h
+    rw [bernoulliFun, Polynomial.eval_map, Polynomial.eval_map]
+    exact h.symm
+  rw [show (-1 : ℂ) = -((1 : ℕ) : ℂ) by simp, LFunction_neg_nat]
+  simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
+    ↓reduceIte, one_add_one_eq_two, Nat.cast_one, pow_one]
+  split_ifs with h0
+  · rw [div_self hN, ← ofReal_one, hB, bernoulliFun_eval_one, h0, ZMod.val_zero]
+    simp
+    ring
+  · rw [show ((j.val : ℕ) : ℂ) / N = ((j.val / N : ℝ) : ℂ) by push_cast; rfl, hB]
+    ring
 
 end ZMod
