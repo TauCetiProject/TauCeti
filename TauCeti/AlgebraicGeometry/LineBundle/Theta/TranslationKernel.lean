@@ -237,23 +237,20 @@ theorem leftTranslation_pow_comp_projectiveMap (h : IsThetaStructure Lg z L X c)
     have hsmul : ((asIso (L.obj.globalSectionsSmul u)).symm.hom.app ⊤) (a • X s) = X s := by
       apply (ConcreteCategory.bijective_of_isIso
         ((asIso (L.obj.globalSectionsSmul u)).hom.app ⊤)).1
-      change ((asIso (L.obj.globalSectionsSmul u)).inv ≫
-        (asIso (L.obj.globalSectionsSmul u)).hom).app ⊤ (a • X s) = _
-      rw [Iso.inv_hom_id, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply, asIso_hom,
+      rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Iso.symm_hom,
+        Iso.inv_hom_id, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply, asIso_hom,
         Scheme.Modules.globalSectionsSmul_app_top_apply]
       exact Scheme.Modules.base_smul_globalSections (R := R) (X := G.left) (M := L.obj) a (X s)
     have hid : (((Scheme.Modules.pullbackId G.left).app L.obj).symm.hom.app ⊤) (X s) =
         g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge (X s) := by
       apply (ConcreteCategory.bijective_of_isIso
         (((Scheme.Modules.pullbackId G.left).app L.obj).hom.app ⊤)).1
-      change (((Scheme.Modules.pullbackId G.left).app L.obj).inv ≫
-        ((Scheme.Modules.pullbackId G.left).app L.obj).hom).app ⊤ (X s) = _
-      rw [Iso.inv_hom_id, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply,
+      rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Iso.symm_hom,
+        Iso.inv_hom_id, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply,
         Scheme.Hom.pullbackSectionsLE_top]
       exact (Scheme.Hom.pullbackSections_id L.obj ⊤ (X s)).symm
-    change (((Scheme.Modules.pullbackId G.left).app L.obj).symm.hom.app ⊤)
-      (((asIso (L.obj.globalSectionsSmul u)).symm.hom.app ⊤)
-        (e.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (X s)))) = _
+    dsimp only [e']
+    simp only [Iso.trans_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
     rw [he s, hsmul, hid]
   simpa only [f, g, Category.id_comp] using hcomp
 

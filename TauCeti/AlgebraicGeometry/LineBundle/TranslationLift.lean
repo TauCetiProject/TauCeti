@@ -34,8 +34,10 @@ structure morphism, so when `z^*c = 1^*c`, for instance when the Picard group of
   when `z^*c = 1^*c`, the point `z` is in the kernel of the pairing of `c` exactly when
   `t_z^*c = c`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.leftTranslation_mul`,
-  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.leftTranslation_one`: lifts of `t_z` and `t_w`
-  compose to a lift of `t_{z w}`, and the identity map is a lift of `t_1`.
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.leftTranslation_one`,
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.leftTranslation_iterate`: lifts of `t_z` and `t_w`
+  compose to a lift of `t_{z w}`, the identity map is a lift of `t_1`, and the `k`-th iterate of a
+  lift of `t_z` is a lift of `t_{z ^ k}`.
 * `TauCeti.AlgebraicGeometry.exists_isSectionLift_leftTranslation_iff`: when
   `z^*[L] = 1^*[L]`, a lift of `t_z` to `L` exists exactly when `z` is in the kernel of the pairing
   of `[L]`.
