@@ -17,10 +17,9 @@ A nonnegative finitely supported function into an ordered additive monoid has to
 exactly when it vanishes (`Finsupp.sum_eq_zero_iff_of_nonneg`). If the monoid is moreover
 cancellative, its total sum equals its value at a single index exactly when all off-index values
 vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). Reindexing along a bijection of indices preserves
-and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`, `Finsupp.domCongr_nonneg_iff`). A
-sum of single-coordinate functions at distinct indices is bounded by a nonnegative finitely
-supported function exactly when each summand fits at its own coordinate
-(`Finsupp.sum_single_le_iff_of_injective`).
+and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`). A sum of single-coordinate
+functions at distinct indices is bounded by a nonnegative finitely supported function exactly when
+each summand fits at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`).
 
 On a linearly ordered index type, a finitely supported function splits into its coordinates below a
 chosen index, its value at that index, and its coordinates above it. A natural-valued finitely
@@ -96,12 +95,6 @@ theorem equivMapDomain_nonneg_iff {ι κ M : Type*} [Zero M] [LE M] (e : ι ≃ 
     0 ≤ equivMapDomain e f ↔ 0 ≤ f := by
   simp only [le_def, coe_zero, Pi.zero_apply, equivMapDomain_apply]
   exact (e.forall_congr_left (p := fun i ↦ 0 ≤ f i)).symm
-
-/-- Reindexing a finitely supported function along a bijection of indices, as an additive
-equivalence, preserves and reflects nonnegativity. -/
-theorem domCongr_nonneg_iff {ι κ M : Type*} [AddCommMonoid M] [LE M] (e : ι ≃ κ) {f : ι →₀ M} :
-    0 ≤ Finsupp.domCongr e f ↔ 0 ≤ f := by
-  rw [Finsupp.domCongr_apply, equivMapDomain_nonneg_iff]
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/
 theorem sum_eq_zero_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [PartialOrder M]

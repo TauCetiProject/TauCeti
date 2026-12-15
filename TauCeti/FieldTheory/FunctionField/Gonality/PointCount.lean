@@ -148,7 +148,7 @@ private theorem apply_ne_pow (hF' : IsFunctionField k' F') {σ : k' ≃+* k'} {�
     heq ▸ (mem_riemannRochSpace_domCongr_equivOfRingEquiv_iff σ τ hτ _ w).mpr
       (mem_riemannRochSpace_poles hF' u)
   have hle := Divisor.finrank_adjoin_le_degree_of_mem_riemannRochSpace hF'
-    ((Finsupp.domCongr_nonneg_iff _).mpr (Divisor.poles_nonneg hF' u)) hmem
+    (by simp) hmem
   have hwq : Transcendental k' ((u ^ q : F'ˣ) : F') := by
     simpa [u] using hw.pow (n := q) (by omega)
   have hpow := Divisor.degree_poles hF' (u ^ q) hwq
@@ -170,8 +170,8 @@ private theorem finrank_adjoin_apply_sub_pow_le (hF' : IsFunctionField k' F') {�
     (Module.finrank k'⟮τ w - w ^ q⟯ F' : ℤ) ≤ Module.finrank k'⟮w⟯ F' * (q + 1) := by
   obtain ⟨u, rfl⟩ : ∃ u : F'ˣ, (u : F') = w := ⟨Units.mk0 w hw.ne_zero, rfl⟩
   have hD := Divisor.poles_nonneg hF' u
-  have hDτ : 0 ≤ Finsupp.domCongr (Place.equivOfRingEquiv σ τ hτ) (Divisor.poles hF' u) :=
-    (Finsupp.domCongr_nonneg_iff _).mpr hD
+  have hDτ : 0 ≤ Finsupp.domCongr (Place.equivOfRingEquiv σ τ hτ) (Divisor.poles hF' u) := by
+    simp
   have hqD : 0 ≤ (q : ℤ) • Divisor.poles hF' u := zsmul_nonneg hD (by positivity)
   have hmem : τ u - (u : F') ^ q ∈ riemannRochSpace
       (Finsupp.domCongr (Place.equivOfRingEquiv σ τ hτ) (Divisor.poles hF' u) +
