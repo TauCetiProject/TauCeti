@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.SU2.Euler
+public import TauCeti.RepresentationTheory.SU2.Euler.Basic
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Orthogonality
 import Mathlib.MeasureTheory.Measure.FiniteMeasureExt
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
@@ -36,7 +36,10 @@ element `D^{n/2}_{n/2, n/2}(g) = g₀₀^n`, in Euler angles by an elementary in
 
 ## Main results
 
-* `TauCeti.SU2.integral_normSq_apply_zero_zero_pow`: the Haar moments `∫ |g₀₀|^{2n} = (n + 1)⁻¹`.
+* `TauCeti.SU2.integral_eulerMeasure`: an integral against `eulerMeasure` is
+  `(16π²)⁻¹ ∫_box sin β • F(α, β, γ)`.
+* `TauCeti.SU2.integral_eulerMeasure_mul_mul`: the integral of `F(α) G(β) H(γ)` against
+  `eulerMeasure` splits into three one-dimensional integrals.
 * `TauCeti.SU2.haarProb_eq_map_eulerMeasure`: the normalized Haar measure of `SU(2)` is the
   image of `eulerMeasure` under the Euler parametrization.
 * `TauCeti.SU2.isProbabilityMeasure_eulerMeasure`: `eulerMeasure` is a probability measure.
@@ -96,28 +99,34 @@ private theorem isFiniteMeasure_eulerMeasure : IsFiniteMeasure eulerMeasure := b
       exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
         (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top)
 
-/-- Integrals of products of functions of one angle each split into three one-dimensional
-integrals for the Euler-angle measure. -/
-private theorem integral_eulerMeasure_mul_mul (F G H : ℝ → ℂ) :
-    ∫ p, F p.1 * G p.2.1 * H p.2.2 ∂eulerMeasure =
-      ((16 * π ^ 2)⁻¹ : ℝ) * (∫ α in Ico 0 (2 * π), F α) *
-        (∫ β in Ioo 0 π, G β * Real.sin β) * ∫ γ in Ico (-(2 * π)) (2 * π), H γ := by
+/-- An integral against the Euler-angle measure is a set integral over `eulerBox` with the weight
+`(16π²)⁻¹ sin β`. -/
+theorem integral_eulerMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (F : ℝ × ℝ × ℝ → E) :
+    ∫ p, F p ∂eulerMeasure =
+      ((16 * π ^ 2)⁻¹ : ℝ) • ∫ p in eulerBox, Real.sin p.2.1 • F p := by
   rw [eulerMeasure_def, integral_smul_measure,
     integral_withDensity_eq_integral_toReal_smul (by fun_prop)
       (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
-    ENNReal.toReal_ofReal (by positivity), Complex.real_smul]
-  have h : ∫ p : ℝ × ℝ × ℝ,
-        (ENNReal.ofReal (Real.sin p.2.1)).toReal • (F p.1 * G p.2.1 * H p.2.2)
-        ∂volume.restrict eulerBox =
-      ∫ p : ℝ × ℝ × ℝ, F p.1 * ((G p.2.1 * Real.sin p.2.1) * H p.2.2)
-        ∂volume.restrict eulerBox := by
-    refine integral_congr_ae ?_
-    filter_upwards [ae_restrict_mem measurableSet_eulerBox] with p hp
-    have hβ := (mem_eulerBox.mp hp).2.1
-    rw [ENNReal.toReal_ofReal (Real.sin_nonneg_of_nonneg_of_le_pi hβ.1.le hβ.2.le),
-      Complex.real_smul]
+    ENNReal.toReal_ofReal (by positivity)]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_eulerBox fun p hp ↦ ?_
+  have hβ := (mem_eulerBox.mp hp).2.1
+  rw [ENNReal.toReal_ofReal (Real.sin_nonneg_of_nonneg_of_le_pi hβ.1.le hβ.2.le)]
+
+/-- **Fubini for the Euler-angle measure.** The integral against `eulerMeasure` of a product
+`F(α) G(β) H(γ)` of functions of one angle each is `(16π²)⁻¹` times the product of the integrals
+of `F` over `[0, 2π)`, of `G(β) sin β` over `(0, π)` and of `H` over `[-2π, 2π)`. -/
+theorem integral_eulerMeasure_mul_mul (F G H : ℝ → ℂ) :
+    ∫ p, F p.1 * G p.2.1 * H p.2.2 ∂eulerMeasure =
+      ((16 * π ^ 2)⁻¹ : ℝ) * (∫ α in Ico 0 (2 * π), F α) *
+        (∫ β in Ioo 0 π, G β * Real.sin β) * ∫ γ in Ico (-(2 * π)) (2 * π), H γ := by
+  have h (p : ℝ × ℝ × ℝ) : Real.sin p.2.1 • (F p.1 * G p.2.1 * H p.2.2) =
+      F p.1 * ((G p.2.1 * Real.sin p.2.1) * H p.2.2) := by
+    rw [Complex.real_smul]
     ring
-  rw [h, eulerBox_def, Measure.volume_eq_prod,
+  simp_rw [integral_eulerMeasure, h]
+  rw [Complex.real_smul, eulerBox_def, Measure.volume_eq_prod,
     setIntegral_prod_mul F (fun q : ℝ × ℝ ↦ (G q.1 * Real.sin q.1) * H q.2),
     Measure.volume_eq_prod, setIntegral_prod_mul (fun β ↦ G β * Real.sin β) H]
   ring
@@ -270,27 +279,14 @@ private theorem integral_coordinateMonomial_euler_radial (n : ℕ) :
   field_simp
   ring
 
-/-! ### Haar moments -/
-
-/-- **The Haar moments of the top-left entry.** For the normalized Haar measure of `SU(2)`,
-`∫ |g₀₀|^{2n} = (n + 1)⁻¹`. -/
-theorem integral_normSq_apply_zero_zero_pow (n : ℕ) :
-    ∫ g, normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) ^ n ∂haarProb SU2 = ((n : ℝ) + 1)⁻¹ := by
-  have h := integral_matrixElement_mul_conj n n (Fin.last n) (Fin.last n) (Fin.last n)
-    (Fin.last n)
-  simp only [matrixElement_last_last, mul_conj, and_self, ite_true] at h
-  rw [integral_complex_ofReal] at h
-  simp only [map_pow] at h
-  apply ofReal_injective
-  rw [h]
-  norm_num
+/-! ### Coordinate monomials under Haar measure -/
 
 /-- The Haar integral of an unbalanced coordinate monomial vanishes, by torus invariance. -/
 private theorem integral_coordinateMonomial_haar_eq_zero {a b c d : ℕ}
     (hne : a ≠ b ∨ c ≠ d) :
     ∫ g, coordinateMonomial a b c d g ∂haarProb SU2 = 0 := by
-  have hπ (k : ℤ) (hk : k ≠ 0) : exp (k * (π / k : ℝ) * I) = -1 := by
-    rw [ofReal_div, ofReal_intCast, mul_div_cancel₀ _ (Int.cast_ne_zero.2 hk), exp_pi_mul_I]
+  have hπ (k : ℤ) (hk : k ≠ 0) : exp (k * (π / k : ℂ) * I) = -1 := by
+    rw [mul_div_cancel₀ _ (Int.cast_ne_zero.2 hk), exp_pi_mul_I]
   by_cases hl : leftWeight a b c d = 0
   · have hr : rightWeight a b c d ≠ 0 := by
       simp only [leftWeight, rightWeight] at hl ⊢
@@ -299,16 +295,12 @@ private theorem integral_coordinateMonomial_haar_eq_zero {a b c d : ℕ}
     intro g
     have h := coordinateMonomial_torusExp_mul_mul_torusExp a b c d 0
       (π / rightWeight a b c d) g
-    rw [torusExp_zero, one_mul, hl, Int.cast_zero, zero_mul, zero_mul, exp_zero, one_mul,
-      hπ _ hr, neg_one_mul] at h
-    exact h
+    simpa [hl, hπ _ hr] using h
   · refine integral_eq_zero_of_mul_left_eq_neg (g := torusExp (π / leftWeight a b c d)) ?_
     intro g
     have h := coordinateMonomial_torusExp_mul_mul_torusExp a b c d
       (π / leftWeight a b c d) 0 g
-    rw [torusExp_zero, mul_one, ofReal_zero, mul_zero, zero_mul, exp_zero, mul_one,
-      hπ _ hl, neg_one_mul] at h
-    exact h
+    simpa [hπ _ hl] using h
 
 /-- A balanced coordinate monomial is a product of powers of `|g₀₀|²` and `|g₀₁|²`. -/
 private theorem coordinateMonomial_balanced (a b : ℕ) (g : SU2) :
@@ -462,14 +454,7 @@ theorem integral_haarProb_eq_smul_setIntegral_eulerBox {E : Type*} [NormedAddCom
     ∫ g, f g ∂haarProb SU2 =
       ((16 * π ^ 2)⁻¹ : ℝ) • ∫ p in eulerBox, Real.sin p.2.1 • f (euler p.1 p.2.1 p.2.2) := by
   rw [haarProb_eq_map_eulerMeasure] at hf ⊢
-  rw [integral_map continuous_euler.aemeasurable hf, eulerMeasure_def, integral_smul_measure,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
-    ENNReal.toReal_ofReal (by positivity)]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_eulerBox fun p hp ↦ ?_
-  have hβ := (mem_eulerBox.mp hp).2.1
-  rw [ENNReal.toReal_ofReal (Real.sin_nonneg_of_nonneg_of_le_pi hβ.1.le hβ.2.le)]
+  rw [integral_map continuous_euler.aemeasurable hf, integral_eulerMeasure]
 
 /-- **The Haar integral in Euler angles.** For every a.e. strongly measurable complex-valued `f`,
 in particular for every Haar-integrable `f`, `∫ f = (16π²)⁻¹ ∫_box f(euler α β γ) sin β`. -/

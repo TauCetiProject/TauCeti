@@ -407,6 +407,7 @@ theorem bijOn_euler :
 /-! ### Continuity -/
 
 /-- The middle Euler factor depends continuously on its angle. -/
+@[fun_prop]
 theorem continuous_eulerMiddle : Continuous eulerMiddle := by
   refine continuous_induced_rng.2 ?_
   simp only [Function.comp_def, coe_eulerMiddle]
@@ -415,8 +416,6 @@ theorem continuous_eulerMiddle : Continuous eulerMiddle := by
 /-- The Euler parametrization is continuous in the three angles. -/
 theorem continuous_euler : Continuous fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2.1 p.2.2 := by
   simp only [euler_def]
-  have := continuous_eulerMiddle
-  have := continuous_torusExp
   fun_prop
 
 end TauCeti.SU2
