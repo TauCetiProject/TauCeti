@@ -38,9 +38,9 @@ generator `TauCeti.TemperleyLieb.walkGenerator` works with an arbitrary index ty
 vertex sequences, which may start at different vertices. The representations and traces work
 over semifields. Only the comparison with the trace radical requires a field.
 
-For finite `W`, at most one intermediate sequence contributes to each entry
-in the zigzag and commutation proofs. The quadratic relation involves a sum over a neighbourhood.
-It still holds for zero weights, since a zero denominator gives a zero row.
+For finite `W`, the zigzag and commutation relations require no local finiteness of `G`.
+On a locally finite graph, the quadratic relation
+(`TauCeti.TemperleyLieb.walkGenerator_mul_self`) allows zero vertex weights.
 
 The algebra on `n` strands acts on functions of vertex sequences `s : Fin (n + 1) → V`, among
 which the walks from `v₀` (`SimpleGraph.IsWalkFrom`) are the states of the model. The
@@ -296,8 +296,7 @@ theorem walkGenerator_mul_apply [Semiring K] [Div K] [G.LocallyFinite]
   · exact Finset.sum_eq_zero fun _ _ ↦ by
       rw [walkGenerator_apply, ite_eq_right fun ⟨h1, h2, _⟩ ↦ hs ⟨h1, h2⟩, zero_mul]
 
-/-- The quadratic relation `e ^ 2 = δ • e` also holds for zero weights. A zero denominator
-makes the whole row vanish. -/
+/-- The quadratic relation `e ^ 2 = δ • e` holds even when some vertex weights vanish. -/
 theorem walkGenerator_mul_self [Semifield K] [G.LocallyFinite] {δ : K}
     {a b c : Fin (m + 1)}
     (hab : a ≠ b) (hcb : c ≠ b)

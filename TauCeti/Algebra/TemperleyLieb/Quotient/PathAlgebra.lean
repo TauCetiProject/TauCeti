@@ -830,8 +830,8 @@ variable {K : Type*} [Field K] {V : Type*} (G : SimpleGraph V) [DecidableEq V]
   (hδ : IsPathEigenvectorUpTo G v₀ r δ n) {tr : ∀ k : ℕ, TemperleyLieb K δ k →ₗ[K] K}
   (htr : IsMarkovTrace K δ tr)
 
-/-- Nonzero endpoint weights make the trace pairing nondegenerate. Testing against a
-matrix unit in a single block recovers one matrix coefficient up to its weight. -/
+/-- The trace radical of `pathAlgebraTrace` is trivial when the normalized weight
+`r t / r v₀` is nonzero at every endpoint `t` of an `n`-step walk from `v₀`. -/
 theorem traceRadical_pathAlgebraTrace
     (hw : ∀ t : G.walkEndpoints v₀ n, r t.val / r v₀ ≠ 0) :
     (pathAlgebraTrace G v₀ r (n := n)).traceRadical pathAlgebraTrace_mul_comm = ⊥ := by
@@ -847,8 +847,10 @@ theorem traceRadical_pathAlgebraTrace
     simp [PathAlgebra.blockSingle_apply_of_ne hs]
 
 include hr hδ in
-/-- The dimension of `htr.Quotient n` equals the sum of squared `n`-step walk counts in `G`.
-The trace pairing suffices over any field, without positivity or a star structure. -/
+/-- Over any field, suppose the vertex weights are nonzero and their squares satisfy the
+eigenvector equation up to depth `n`. If `G` admits an injective unit-step height `f` with
+`f v₀ = 0`, the dimension of `htr.Quotient n` equals the sum over endpoints of the squared
+counts of `n`-step walks from `v₀`. -/
 theorem IsMarkovTrace.finrank_quotient_eq_sum_card_sq {f : V → ℕ} (hf : Function.Injective f)
     (hf₀ : f v₀ = 0) (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x) :
     Module.finrank K (htr.Quotient n) =
