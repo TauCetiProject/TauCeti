@@ -72,6 +72,19 @@ def equivProd (R : Type*) : Cubic R ≃ R × R × R × R where
 @[simp] theorem equivProd_symm_apply (R : Type*) (x : R × R × R × R) :
     (equivProd R).symm x = ⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩ := (rfl)
 
+/-- A nonzero cubic has nonzero dehomogenization. -/
+theorem toPoly_ne_zero {S : Type*} [Semiring S] {F : Cubic S} (hF : F ≠ 0) : F.toPoly ≠ 0 :=
+  mt F.toPoly_eq_zero_iff.mp hF
+
+/-- The degree drop of a cubic gives a power of `X` dividing its coefficient reversal. -/
+theorem X_pow_dvd_reversed_toPoly {R : Type*} [Semiring R] (P : Cubic R) :
+    X ^ (3 - P.toPoly.natDegree) ∣ (Cubic.mk P.d P.c P.b P.a).toPoly := by
+  apply X_pow_dvd_iff.mpr
+  intro j hj
+  have hj' : j ≤ 2 := by omega
+  have h := coeff_eq_zero_of_natDegree_lt (p := P.toPoly) (n := 3 - j) (by omega)
+  interval_cases j <;> simpa using h
+
 section Map
 
 variable {R S : Type*}

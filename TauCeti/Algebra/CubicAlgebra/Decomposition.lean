@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CubicAlgebra.Reduction
+public import TauCeti.Algebra.Polynomial.Cubic.Basic
 public import TauCeti.RingTheory.AdjoinRoot.Primary
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -58,14 +59,6 @@ private def affineHom : P.CubicAlgebra →ₐ[R] AdjoinRoot P.toPoly :=
     (by
       simp only [Algebra.smul_def, map_neg, map_mul]
       linear_combination (i P.a * x + i P.b) * h)
-
-private theorem X_pow_dvd_reversed_toPoly :
-    X ^ (3 - P.toPoly.natDegree) ∣ (Cubic.mk P.d P.c P.b P.a).toPoly := by
-  apply X_pow_dvd_iff.mpr
-  intro j hj
-  have hj' : j ≤ 2 := by omega
-  have h := coeff_eq_zero_of_natDegree_lt (p := P.toPoly) (n := 3 - j) (by omega)
-  interval_cases j <;> simpa using h
 
 -- In the reciprocal coordinate y = v/u, only the component supported at y = 0 remains.
 private def infinityHom :
@@ -154,9 +147,6 @@ private theorem chart_injective (hF : F ≠ 0) :
     grind
   obtain ⟨h, h', h''⟩ := affine_coeffs_eq_zero h₁ (by rw [F.natDegree_of_a_ne_zero ha]; decide)
   grind
-
-private theorem toPoly_ne_zero {S : Type*} [Semiring S] {F : Cubic S} (hF : F ≠ 0) : F.toPoly ≠ 0 :=
-  mt F.toPoly_eq_zero_iff.mp hF
 
 private theorem chart_bijective (hF : F ≠ 0) :
     Function.Bijective ((affineHom F).prod (infinityHom F)) := by

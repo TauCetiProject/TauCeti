@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.AdjoinRoot.Factors
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 public import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.AdjoinRoot.Separable
 import Mathlib.Tactic.LinearCombination
 
@@ -56,24 +57,15 @@ theorem exists_taylor_eq_X_mul_of_separable (hs : p.Separable) :
 divisibility by the `n`th power of a separable polynomial. -/
 theorem X_pow_dvd_taylor_root_iff (hs : p.Separable) (n : ℕ) (q : R[X]) :
     X ^ n ∣ taylor (root p) (q.map (algebraMap R _)) ↔ p ^ n ∣ q := by
-  obtain ⟨u, hu, hcop⟩ := exists_taylor_eq_X_mul_of_separable hs
-  refine ⟨?_, ?_⟩
-  · induction n generalizing q with
-    | zero => simp
-    | succ n ih =>
-      intro h
-      have h₀ : p ∣ q := by
-        simpa only [X_dvd_iff, taylor_root_coeff_zero, mk_eq_zero] using
-          (dvd_pow_self X n.succ_ne_zero).trans h
-      obtain ⟨r, rfl⟩ := h₀
-      rw [pow_succ']
-      refine mul_dvd_mul_left p (ih r (hcop.pow_left.dvd_of_dvd_mul_left ?_))
-      obtain ⟨s, he⟩ := h
-      rw [Polynomial.map_mul, taylor_mul, hu, pow_succ', mul_assoc, mul_assoc] at he
-      exact ⟨s, isRegular_X.left he⟩
-  · rintro ⟨r, rfl⟩
-    rw [Polynomial.map_mul, Polynomial.map_pow, taylor_mul, taylor_pow, hu, mul_pow]
-    exact dvd_mul_of_dvd_left (dvd_mul_right _ _) _
+  simp only [X_pow_dvd_iff, coeff_taylor_map_algebraMap]
+  symm
+  apply pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero (ζ := root p)
+  · rw [aeval_eq, mk_self]
+  · intro r
+    rw [aeval_eq, mk_eq_zero]
+    exact id
+  · rw [aeval_eq]
+    exact (separable_iff_isUnit_mk_derivative.mp hs).mem_nonZeroDivisors
 
 -- Lift the constant coefficient first. Multiplication by p then reduces lifting the
 -- remaining coefficients to one fewer term since the cofactor of X is invertible mod X^n.
