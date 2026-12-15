@@ -262,6 +262,14 @@ theorem ungradedStasheffDiff_snoc_eq_zero
   · rw [hF _ _ _ _ (Fin.last (n + 1)) t (by omega)
       (by rw [Function.update_of_ne (Ne.symm hl), hcl]), LinearMap.zero_apply]
 
+/-- The differential term in the single right input `ιA t` of a relation of a family vanishes when
+`dA (ιA t) = 0`. -/
+theorem ungradedStasheffDiff_one_eq_zero {dA : A →ₗ[R] A} {t : T} (ht : dA (ιA t) = 0) {i : ℕ}
+    (b : Fin i → B) (m : M) :
+    ungradedStasheffDiff (fun n => F i n b) dA 1 (fun _ => ιA t) m = 0 := by
+  rw [ungradedStasheffDiff_apply, Fin.sum_univ_one, (F i 1 b).map_coord_zero 0 (by simp [ht]),
+    LinearMap.zero_apply]
+
 /-- Among the product terms in the right inputs `a₁, …, aₙ₊₁, ιA t` of a relation of a family
 whose components with at least two algebra inputs vanish on the unit `ιA t`, only the one with the
 product `aₙ₊₁ * ιA t` survives. -/
@@ -327,6 +335,40 @@ theorem ungradedBimoduleComp_snoc
       (fun l => congrArg b (Fin.ext (by
         simp only [Fin.val_zero, zero_add]; exact (Fin.val_cast _ _).symm)))
       (fun l => by rw [← hcc]; rfl) rfl)
+
+/-- Among the composite terms of a family `G` after a family `F`, with the single right input
+`ιA t`, only `G_{0,1,1}(F_{i,1,0}(b, m), ιA t)` and `G_{i,1,0}(b, F_{0,1,1}(m, ιA t))` survive when
+the components of both families with at least two algebra inputs vanish on the unit `ιA t`. -/
+theorem ungradedBimoduleComp_one
+    {G : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (N →ₗ[R] M'))}
+    (hG : ∀ i j (b : Fin i → B) (a : Fin j → A) (l : Fin j) (t : T), 2 ≤ i + j → a l = ιA t →
+      G i j b a = 0)
+    (hF : ∀ i j (b : Fin i → B) (a : Fin j → A) (l : Fin j) (t : T), 2 ≤ i + j → a l = ιA t →
+      F i j b a = 0)
+    {t : T} {i : ℕ} (b : Fin i → B) (a : Fin 0 → A) (m : M) :
+    ungradedBimoduleComp G F i 1 b (fun _ => ιA t) m =
+      G 0 1 Fin.elim0 (fun _ => ιA t) (F i 0 b a m) +
+        G i 0 b a (F 0 1 Fin.elim0 (fun _ => ιA t) m) := by
+  rw [ungradedBimoduleComp_def]
+  simp only [Fin.sum_univ_succ (n := 1), Fin.sum_univ_one, sum_add_distrib]
+  rw [sum_eq_single (0 : Fin (i + 1)) (fun p _ hp => by
+      have hp' : (p : ℕ) ≠ 0 := fun h => hp (Fin.ext h)
+      rw [hG p _ _ _ ⟨0, by simp⟩ t (by simp; omega) rfl, LinearMap.zero_apply]) (by simp),
+    sum_eq_single (Fin.last i) (fun p _ hp => by
+      have hp' : (p : ℕ) < i := Fin.val_lt_last hp
+      rw [hF (i - p) _ _ _ ⟨0, by simp⟩ t (by simp; omega) rfl, LinearMap.zero_apply,
+        map_zero]) (by simp)]
+  congr 1
+  · exact ungradedFamily_apply_congr G rfl (by simp) (fun l => l.elim0) (fun _ => rfl)
+      (ungradedFamily_apply_congr F (by simp) rfl
+        (fun l => congrArg b (Fin.ext (by
+          simp only [Fin.val_zero, zero_add]; exact (Fin.val_cast _ _).symm)))
+        (fun l => l.elim0) rfl)
+  · refine ungradedFamily_apply_congr G (by simp) (by simp) (fun l => congrArg b (Fin.ext rfl))
+      (fun l => l.elim0) ?_
+    exact ungradedFamily_apply_congr F (by simp) (by simp) (fun l => absurd l.isLt (by simp))
+      (fun _ => rfl) rfl
 
 end RightUnit
 
@@ -441,6 +483,32 @@ theorem ungradedStasheffMul_left_ungradedMatrixAct (i j : ℕ) (b : Fin i → B)
     refine sum_congr rfl fun x _ => ?_
     split_ifs <;> simp
 
+/-- The path sums of a multilinear map in the left and the right inputs vanish on left inputs `b`
+and matrices `G` when the map vanishes as soon as one of its left inputs is some `ιB s` or one of
+its right inputs is some `ιA t`, and either one of the left inputs is some `ιB s` or one of the
+matrices is a diagonal matrix of units: along a path, such a matrix contributes a unit on the
+diagonal and `0` off it. -/
+theorem ungradedMatrixAct_compMultilinearMap_apply_eq_zero {S T : Type*} {ιB : S → B}
+    {ιA : T → A} {i j : ℕ}
+    {f : MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))} {b : Fin i → B}
+    (hf : ∀ a : Fin j → A, ((∃ l s, b l = ιB s) ∨ ∃ l t, a l = ιA t) → f b a = 0)
+    {G : Fin j → Matrix X X A}
+    (hbG : (∃ l s, b l = ιB s) ∨ ∃ l, ∃ e : X → T, G l = Matrix.diagonal fun x => ιA (e x)) :
+    (ungradedMatrixAct X j).compMultilinearMap f b G = 0 := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  rw [LinearMap.compMultilinearMap_apply, ungradedMatrixAct_apply, LinearMap.zero_apply,
+    Pi.zero_apply]
+  refine sum_eq_zero fun x _ => ?_
+  split_ifs
+  · rcases hbG with ⟨l, s, hl⟩ | ⟨l, e, hl⟩
+    · rw [hf _ (Or.inl ⟨l, s, hl⟩), LinearMap.zero_apply]
+    · by_cases hx : x l.castSucc = x l.succ
+      · rw [hf _ (Or.inr ⟨l, e (x l.castSucc), by simp [hl, ← hx]⟩), LinearMap.zero_apply]
+      · rw [(f b).map_coord_zero l (by simp [hl, Matrix.diagonal_apply_ne _ hx]),
+          LinearMap.zero_apply]
+  · rfl
+
 end MatrixFamily
 
 /-- An **ungraded `A∞` bimodule** `_B M_A`, left over the algebra `B` with differential `dB` and
@@ -548,39 +616,16 @@ theorem IsStrictlyUnital.act_zero_one_act_zero [CharP R 2] (hMm : Mm.IsStrictlyU
     Mm.act 0 1 Fin.elim0 (fun _ => ιA t) (Mm.act i 0 b a m) =
       Mm.act i 0 b a (Mm.act 0 1 Fin.elim0 (fun _ => ιA t) m) := by
   -- This is the relation with left inputs `b₁, …, bᵢ` and the single right input `ιA t`: every
-  -- other term has `ιA t` among the inputs of an operation with at least two algebra inputs.
-  have h := Mm.stasheff i 1 b (fun _ => ιA t) m
-  rw [ungradedBimoduleComp_def] at h
-  simp only [Fin.sum_univ_succ (n := 1), Fin.sum_univ_one, sum_add_distrib] at h
-  -- Among the composite terms only `m_{0,1,1}(m_{i,1,0}(b, m), ιA t)` and
-  -- `m_{i,1,0}(b, m_{0,1,1}(m, ιA t))` survive.
-  rw [sum_eq_single (0 : Fin (i + 1)) (fun p _ hp => by
-      have hp' : (p : ℕ) ≠ 0 := fun h => hp (Fin.ext h)
-      rw [hMm.act_eq_zero_of_right (l := ⟨0, by simp⟩) (t := t) (by simp; omega) _ rfl,
-        LinearMap.zero_apply]) (by simp),
-    sum_eq_single (Fin.last i) (fun p _ hp => by
-      have hp' : (p : ℕ) < i := Fin.val_lt_last hp
-      rw [hMm.act_eq_zero_of_right (i := i - p) (l := ⟨0, by simp⟩) (t := t) (by simp; omega) _
-        rfl, LinearMap.zero_apply, map_zero]) (by simp)] at h
+  -- other term has `ιA t` among the inputs of an operation with at least two algebra inputs, and
+  -- the differential term in the right input vanishes since `dA (ιA t) = 0`.
   have hF : ∀ i j (b : Fin i → B) (a : Fin j → A) (l : Fin j) (t : T), 2 ≤ i + j →
       a l = ιA t → Mm.act i j b a = 0 := fun _ _ b _ _ _ hij hl => hMm.act_eq_zero_of_right hij b hl
-  -- The differential term in the right input vanishes since `dA (ιA t) = 0`.
-  have hD : ungradedStasheffDiff (fun n => Mm.act i n b) dA 1 (fun _ => ιA t) m = 0 := by
-    rw [ungradedStasheffDiff_apply, Fin.sum_univ_one, (Mm.act i 1 b).map_coord_zero 0
-      (by simp [ht]), LinearMap.zero_apply]
-  rw [ungradedStasheffDiff_leftFamily_eq_zero_of_right hF b (k := 0) rfl,
-    ungradedStasheffMul_leftFamily_eq_zero_of_right hF b (k := 0) rfl, hD,
-    ungradedStasheffMul_succ_apply,
-    Fin.sum_univ_zero, add_zero, add_zero, add_zero, add_zero,
-    add_eq_zero_iff_eq_of_charTwo R] at h
-  convert h using 1
-  · exact ungradedFamily_apply_congr Mm.act rfl rfl (fun l => l.elim0) (fun _ => rfl)
-      (ungradedFamily_apply_congr Mm.act (by simp) rfl (fun l => by simp) (fun l => l.elim0)
-        rfl)
-  · exact ungradedFamily_apply_congr Mm.act (by simp) (by simp) (fun l => by simp)
-      (fun l => l.elim0)
-      (ungradedFamily_apply_congr Mm.act (by simp) (by simp) (fun l => l.elim0) (fun _ => rfl)
-        rfl)
+  have h := Mm.stasheff i 1 b (fun _ => ιA t) m
+  rwa [ungradedBimoduleComp_one hF hF b a,
+    ungradedStasheffDiff_leftFamily_eq_zero_of_right hF b (k := 0) rfl,
+    ungradedStasheffMul_leftFamily_eq_zero_of_right hF b (k := 0) rfl,
+    ungradedStasheffDiff_one_eq_zero ht, ungradedStasheffMul_succ_apply, Fin.sum_univ_zero,
+    add_zero, add_zero, add_zero, add_zero, add_eq_zero_iff_eq_of_charTwo R] at h
 
 /-- **A right unit acting on the output of an operation.** For a strictly unital bimodule over a
 ring of characteristic two, with `dA (ιA t) = 0`,
@@ -690,20 +735,9 @@ variable {S T : Type*} {ιB : S → B} {ιA : T → A} {Mm}
 /-- **The matrix bimodule of a strictly unital bimodule is strictly unital**, for the same units
 on the left and the diagonal matrices of units on the right. -/
 theorem IsStrictlyUnital.matrix (hMm : Mm.IsStrictlyUnital ιB ιA) :
-    (Mm.matrix X).IsStrictlyUnital ιB fun e : X → T => Matrix.diagonal fun x => ιA (e x) := by
-  refine (isStrictlyUnital_iff _).2 fun i j hij b F hbF => ?_
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  rw [matrix_act, matrixAct_apply, LinearMap.zero_apply, Pi.zero_apply]
-  refine Finset.sum_eq_zero fun x _ => ?_
-  split_ifs
-  · rcases hbF with ⟨l, s, hl⟩ | ⟨l, e, hl⟩
-    · rw [hMm.act_eq_zero_of_left hij _ hl, LinearMap.zero_apply]
-    · by_cases hx : x l.castSucc = x l.succ
-      · rw [hMm.act_eq_zero_of_right hij b (l := l) (t := e (x l.castSucc)) (by simp [hl, ← hx]),
-          LinearMap.zero_apply]
-      · rw [(Mm.act i j b).map_coord_zero l (by simp [hl, Matrix.diagonal_apply_ne _ hx]),
-          LinearMap.zero_apply]
-  · rfl
+    (Mm.matrix X).IsStrictlyUnital ιB fun e : X → T => Matrix.diagonal fun x => ιA (e x) :=
+  (isStrictlyUnital_iff _).2 fun i j hij b _ hbF =>
+    ungradedMatrixAct_compMultilinearMap_apply_eq_zero X (hMm i j hij b) hbF
 
 end Matrix
 

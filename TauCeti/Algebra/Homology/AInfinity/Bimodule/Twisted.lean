@@ -415,6 +415,19 @@ section StrictUnit
 
 variable {S T : Type*} {ιB : S → B} {ιA : T → A} {Mm}
 
+/-- The twisted components `∑ₙ F_{i,1,n}(b, ·, β, …, β)` of a family `F` vanish on left inputs `b`
+on which all its components vanish. -/
+theorem finsum_leftFamily_apply_eq_zero {N : Type*} [AddCommGroup N] [Module R N]
+    {F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))}
+    (β : A) {i : ℕ} {b : Fin i → B} (hF : ∀ j (a : Fin j → A), F i j b a = 0) :
+    (∑ᶠ n, ungradedBimoduleLeftFamily F n (fun _ => β) i) b = 0 := by
+  by_cases hfin : (Function.support fun n =>
+      ungradedBimoduleLeftFamily F n (fun _ => β) i).Finite
+  · rw [finsum_eq_sum _ hfin, _root_.sum_apply]
+    exact sum_eq_zero fun n _ => by rw [ungradedBimoduleLeftFamily_apply, hF]
+  · rw [finsum_of_infinite_support hfin, _root_.zero_apply]
+
 /-- **Twisted operations of a strictly unital bimodule vanish on a left unit.** If `M` is strictly
 unital, the twisted operation `m^β_{i+1}` with `i ≥ 2` vanishes as soon as one of its left inputs
 is some `ιB s`. -/
@@ -423,12 +436,7 @@ theorem IsStrictlyUnital.twistedLeftAct_eq_zero (hMm : Mm.IsStrictlyUnital ιB �
     Mm.twistedLeftAct β i b = 0 := by
   -- Every operation `m_{i,1,n}` with `i ≥ 2` vanishes on the left unit.
   rw [twistedLeftAct_def]
-  by_cases hfin : (Function.support fun n =>
-      ungradedBimoduleLeftFamily Mm.act n (fun _ => β) i).Finite
-  · rw [finsum_eq_sum _ hfin, _root_.sum_apply]
-    refine sum_eq_zero fun n _ => ?_
-    rw [ungradedBimoduleLeftFamily_apply, hMm.act_eq_zero_of_left (by omega) _ hl]
-  · rw [finsum_of_infinite_support hfin, _root_.zero_apply]
+  exact finsum_leftFamily_apply_eq_zero β fun _ _ => hMm.act_eq_zero_of_left (by omega) _ hl
 
 variable (X : Type*) [Fintype X] [DecidableEq X]
 
