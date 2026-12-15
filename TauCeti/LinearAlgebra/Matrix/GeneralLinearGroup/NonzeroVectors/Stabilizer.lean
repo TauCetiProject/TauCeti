@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.GroupTheory.GroupAction.Transitive
+import TauCeti.GroupTheory.GroupAction.SubMulAction
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
@@ -51,7 +52,7 @@ theorem index_comap_pi_stabilizer_generalLinearGroup
       ∏ i, (Nat.card (R i) ^ Nat.card (n i) - 1) := by
   let W := ∀ i, Units.nonZeroSubMul (Matrix (n i) (n i) (R i)) (n i → R i)
   let : MulAction G W := MulAction.compHom W ρ
-  let x : W := fun i ↦ ⟨v i, hv i⟩
+  let x : W := fun i ↦ ⟨v i, Units.mem_nonZeroSubMul.2 (hv i)⟩
   -- The action of `g` through `compHom`, the `Pi` action and the subtype action of
   -- `Units.nonZeroSubMul` is, by definition, the action of `ρ g i` in each coordinate.
   have hsmul (g : G) (y : W) (i : ι) : ((g • y) i : n i → R i) = ρ g i • (y i : n i → R i) :=
@@ -64,10 +65,10 @@ theorem index_comap_pi_stabilizer_generalLinearGroup
       fun h ↦ funext fun i ↦ Subtype.ext ((hsmul g x i).trans (h i))⟩
   have : IsPretransitive G W := (isPretransitive_iff_orbit_eq_univ (G := G) x).2 <|
     Set.eq_univ_of_forall fun w ↦ by
-      obtain ⟨g, hg⟩ := horbit (fun i ↦ w i) (fun i ↦ (w i).property)
+      obtain ⟨g, hg⟩ := horbit (fun i ↦ w i) (fun i ↦ Units.mem_nonZeroSubMul.1 (w i).property)
       exact mem_orbit_iff.mpr ⟨g, funext fun i ↦ Subtype.ext ((hsmul g x i).trans (hg i))⟩
   rw [← hstab, index_stabilizer_of_transitive, Nat.card_pi]
-  exact Finset.prod_congr rfl fun i _ ↦ TauCeti.natCard_nonzeroVectors
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [Units.natCard_nonZeroSubMul, Nat.card_fun]
 
 /-- Over finite semirings, for a tuple of nonzero vectors whose orbit under `ρ` contains all such
 tuples, the simultaneous point stabilizer index is at least the product of the residue sizes

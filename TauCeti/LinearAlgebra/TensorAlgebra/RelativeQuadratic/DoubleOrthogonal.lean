@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Bimodule
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Basic
+import TauCeti.Algebra.Module.Bimodule
 import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 import TauCeti.LinearAlgebra.Exact
 
@@ -71,10 +72,10 @@ theorem mem_orthogonal_iff_exists_quotient (z : U) : z ∈ orthogonal R ↔
   · intro h
     exact LinearMap.ext fun x ↦ by
       simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.zero_apply] using
-        h x x.property
+        h x (Subbimodule.mem_toSubmodule'.1 x.property)
   · intro h x hx
     simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.zero_apply] using
-      LinearMap.congr_fun h (⟨x, hx⟩ : p)
+      LinearMap.congr_fun h (⟨x, Subbimodule.mem_toSubmodule'.2 hx⟩ : p)
 
 variable (k S V)
 
@@ -93,6 +94,8 @@ def leftOrthogonal (Q : Relations k S (D V)) : Relations k S V where
   smul_mem' a x hx z hz := by
     induction a using TensorProduct.inductionOn with
     | tmul s b =>
+      -- The `S ⊗[k] Sᵐᵒᵖ`-action on `Relations` is `TensorProduct.Algebra.module` of the outer
+      -- actions, so `Subbimodule.smul_mem'` gives closure under the right action alone.
       have h : op s • z ∈ Q := Subbimodule.smul_mem' Q (op s) hz
       rw [← op_unop b, pair_smul_tmul, hx _ h, zero_mul]
     | add a b ha hb => rw [add_smul, map_add, ha, hb, zero_add]
@@ -130,7 +133,7 @@ theorem leftOrthogonal_orthogonal_of_separates (hpair : Function.Surjective pair
   apply le_antisymm
   · intro x hx
     have h := hsep _ ((mem_leftOrthogonal_orthogonal_iff R hpair x).1 hx)
-    rwa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h
+    rwa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Subbimodule.mem_toSubmodule'] at h
   · intro x hx
     rw [mem_leftOrthogonal_iff]
     exact fun z hz ↦ (mem_orthogonal_iff R z).1 hz x hx

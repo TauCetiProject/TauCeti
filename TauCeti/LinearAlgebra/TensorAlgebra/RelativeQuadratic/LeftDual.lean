@@ -60,6 +60,8 @@ def leftDualRelations : Relations k S (L V) where
   smul_mem' c z hz x hx := by
     induction c using TensorProduct.inductionOn with
     | tmul s b =>
+      -- The `S ⊗[k] Sᵐᵒᵖ`-action on `Relations` is `TensorProduct.Algebra.module` of the outer
+      -- actions, so `Subbimodule.smul_mem'` gives closure under the right action alone.
       have h : op s • x ∈ R := Subbimodule.smul_mem' R (op s) hx
       rw [← op_unop b, BimoduleLeftDual.tensorBimoduleMap_smul_tmul_apply, hz _ h, zero_mul]
     | add a b ha hb => rw [add_smul, map_add, LinearMap.add_apply, ha, hb, zero_add]
