@@ -42,6 +42,11 @@ functor `G` are the elements of `G(A)`
 (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). Mathlib states this only for the
 standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts.
 
+A corepresentation of `Y` by `A` is also a representation by `op A` of the presheaf
+`unopUnop C ⋙ Y` on `Cᵒᵖ` (`CategoryTheory.Functor.CorepresentableBy.unopUnop`), which brings the
+presheaf API, such as group objects built from representing presheaves, to corepresentable
+functors.
+
 ## Main results
 
 * `TauCeti.CategoryTheory.isIso_iff_existsUnique_of_homEquiv`: the isomorphism criterion.
@@ -60,6 +65,8 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
   Yoneda presheaf.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types.
+* `CategoryTheory.Functor.CorepresentableBy.unopUnop`: a corepresentation as a representation on
+  the opposite category.
 
 ## References
 
@@ -262,5 +269,18 @@ theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C}
       (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
         (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- A corepresentation of a functor `Y : C ⥤ Type w` by `A` is a representation by `op A` of the
+presheaf `unopUnop C ⋙ Y` on the opposite category `Cᵒᵖ`. -/
+def unopUnop : (unopUnop C ⋙ Y).RepresentableBy (Opposite.op A) where
+  homEquiv {X} := (opEquiv X (Opposite.op A)).trans e.homEquiv
+  homEquiv_comp f g := e.homEquiv_comp f.unop g.unop
+
+/-- The representation of `unopUnop C ⋙ Y` on the opposite category classifies a morphism by the
+classifying element of its underlying morphism of `C`. Not `@[simp]`: `simp` rewrites the type
+of the left-hand side, so the lemma would not be in simp normal form. -/
+theorem unopUnop_homEquiv_apply {X : Cᵒᵖ} (f : X ⟶ Opposite.op A) :
+    e.unopUnop.homEquiv f = e.homEquiv f.unop :=
+  (rfl)
 
 end CategoryTheory.Functor.CorepresentableBy
