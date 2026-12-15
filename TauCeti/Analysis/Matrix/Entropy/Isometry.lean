@@ -105,7 +105,8 @@ theorem IsHermitian.vonNeumannEntropy_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ�
       diagonal (fun p : ι × κ ↦ ((h₁.eigenvalues p.1 * h₂.eigenvalues p.2 : ℝ) : 𝕜)) *
         (U₁ ⊗ₖ U₂)ᴴ := by
     conv_lhs => rw [e₁, e₂]
-    simp only [kronecker_mul_mul_conjTranspose, diagonal_kronecker_diagonal, RCLike.ofReal_mul]
+    simp only [mul_mul_conjTranspose_kronecker_mul_mul_conjTranspose, diagonal_kronecker_diagonal,
+      RCLike.ofReal_mul]
   rw [hρ, vonNeumannEntropy_mul_mul_conjTranspose hV, vonNeumannEntropy_def, cfc_diagonal_ofReal,
     trace_diagonal, map_sum, Fintype.sum_prod_type, h₁.vonNeumannEntropy_eq_sum_negMulLog,
     h₂.vonNeumannEntropy_eq_sum_negMulLog, h₁.trace_eq_sum_eigenvalues,
@@ -114,16 +115,16 @@ theorem IsHermitian.vonNeumannEntropy_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ�
     Finset.sum_mul_sum]
   exact congrArg (· + _) Finset.sum_comm
 
-/-- A positive multiple of a relative entropy is never `⊥`. -/
-private theorem coe_mul_relativeEntropy_ne_bot {t : ℝ} (ht : 0 < t) (ρ σ : Matrix ι ι 𝕜) :
-    (t : EReal) * relativeEntropy ρ σ ≠ ⊥ := by
-  exact (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _), .inr (relativeEntropy_ne_bot ρ σ),
-    .inl (EReal.coe_ne_top _), .inl (EReal.coe_nonneg.mpr ht.le)⟩
+/-- A nonnegative multiple of a relative entropy is never `⊥`. -/
+private theorem coe_mul_relativeEntropy_ne_bot {t : ℝ} (ht : 0 ≤ t) (ρ σ : Matrix ι ι 𝕜) :
+    (t : EReal) * relativeEntropy ρ σ ≠ ⊥ :=
+  (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _), .inr (relativeEntropy_ne_bot ρ σ),
+    .inl (EReal.coe_ne_top _), .inl (EReal.coe_nonneg.mpr ht)⟩
 
 /-- The cross term `Tr (ρ log σ)` of a Kronecker product against real diagonal matrices splits,
 when both support conditions hold. -/
 private theorem re_trace_kronecker_mul_log_diagonal {ρ₁ : Matrix ι ι 𝕜} {ρ₂ : Matrix κ κ 𝕜}
-    (hρ₁ : ρ₁.IsHermitian) (hρ₂ : ρ₂.IsHermitian) {d₁ : ι → ℝ} {d₂ : κ → ℝ}
+    (hρ₂ : ρ₂.IsHermitian) {d₁ : ι → ℝ} {d₂ : κ → ℝ}
     (k₁ : LinearMap.ker (diagonal fun i ↦ (d₁ i : 𝕜)).mulVecLin ≤ LinearMap.ker ρ₁.mulVecLin)
     (k₂ : LinearMap.ker (diagonal fun j ↦ (d₂ j : 𝕜)).mulVecLin ≤ LinearMap.ker ρ₂.mulVecLin) :
     RCLike.re ((ρ₁ ⊗ₖ ρ₂) * cfc Real.log
@@ -135,8 +136,7 @@ private theorem re_trace_kronecker_mul_log_diagonal {ρ₁ : Matrix ι ι 𝕜} 
   have hterm (i : ι) (j : κ) : RCLike.re ((ρ₁ ⊗ₖ ρ₂) (i, j) (i, j)) * Real.log (d₁ i * d₂ j) =
       RCLike.re (ρ₁ i i) * Real.log (d₁ i) * RCLike.re (ρ₂ j j) +
         RCLike.re (ρ₁ i i) * (RCLike.re (ρ₂ j j) * Real.log (d₂ j)) := by
-    rw [kronecker_apply, ← hρ₁.coe_re_apply_self, ← hρ₂.coe_re_apply_self, ← RCLike.ofReal_mul]
-    simp only [RCLike.ofReal_re]
+    rw [kronecker_apply, ← hρ₂.coe_re_apply_self, RCLike.re_mul_ofReal, RCLike.ofReal_re]
     rcases eq_or_ne (d₁ i) 0 with hi | hi
     · simp [ker_mulVecLin_diagonal_le_iff.1 k₁ i (by simp [hi]) i]
     rcases eq_or_ne (d₂ j) 0 with hj | hj
@@ -169,16 +169,16 @@ private theorem relativeEntropy_kronecker_diagonal {ρ₁ : Matrix ι ι 𝕜} {
   swap
   · rw [relativeEntropy_of_not_ker_le (fun h ↦ k₁ (hK.1 h).1), relativeEntropy_of_not_ker_le k₁,
       EReal.coe_mul_top_of_pos (hρ₂.re_trace_pos h₂),
-      EReal.top_add_of_ne_bot (coe_mul_relativeEntropy_ne_bot (hρ₁.re_trace_pos h₁) _ _)]
+      EReal.top_add_of_ne_bot (coe_mul_relativeEntropy_ne_bot (hρ₁.re_trace_pos h₁).le _ _)]
   by_cases k₂ : LinearMap.ker (diagonal fun j ↦ (d₂ j : 𝕜)).mulVecLin ≤ LinearMap.ker ρ₂.mulVecLin
   swap
   · rw [relativeEntropy_of_not_ker_le (fun h ↦ k₂ (hK.1 h).2), relativeEntropy_of_not_ker_le k₂,
       EReal.coe_mul_top_of_pos (hρ₁.re_trace_pos h₁),
-      EReal.add_top_of_ne_bot (coe_mul_relativeEntropy_ne_bot (hρ₂.re_trace_pos h₂) _ _)]
+      EReal.add_top_of_ne_bot (coe_mul_relativeEntropy_ne_bot (hρ₂.re_trace_pos h₂).le _ _)]
   rw [hρ₁.isHermitian.relativeEntropy_eq_neg_vonNeumannEntropy_sub k₁,
     hρ₂.isHermitian.relativeEntropy_eq_neg_vonNeumannEntropy_sub k₂,
     (hρ₁.kronecker hρ₂).isHermitian.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hK.2 ⟨k₁, k₂⟩),
-    re_trace_kronecker_mul_log_diagonal hρ₁.isHermitian hρ₂.isHermitian k₁ k₂,
+    re_trace_kronecker_mul_log_diagonal hρ₂.isHermitian k₁ k₂,
     hρ₁.isHermitian.vonNeumannEntropy_kronecker hρ₂.isHermitian, ← EReal.coe_mul,
     ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_eq_coe_iff]
   ring
@@ -203,8 +203,9 @@ theorem relativeEntropy_kronecker {ρ₁ σ₁ : Matrix ι ι 𝕜} {ρ₂ σ₂
     (mul_mul_mul_mul_of_mul_eq_one hU₂m.2 ρ₂).symm
   have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 :=
     (kronecker_mem_unitary hU₁m hU₂m).1
-  rw [hρ₁e, hρ₂e, e₁, e₂, kronecker_mul_mul_conjTranspose, kronecker_mul_mul_conjTranspose,
-    relativeEntropy_mul_mul_conjTranspose hV, relativeEntropy_mul_mul_conjTranspose hU₁,
+  rw [hρ₁e, hρ₂e, e₁, e₂, mul_mul_conjTranspose_kronecker_mul_mul_conjTranspose,
+    mul_mul_conjTranspose_kronecker_mul_mul_conjTranspose, relativeEntropy_mul_mul_conjTranspose hV,
+    relativeEntropy_mul_mul_conjTranspose hU₁,
     relativeEntropy_mul_mul_conjTranspose hU₂,
     trace_mul_mul_of_mul_eq_one hU₁, trace_mul_mul_of_mul_eq_one hU₂]
   exact relativeEntropy_kronecker_diagonal (hρ₁.conjTranspose_mul_mul_same U₁)

@@ -85,7 +85,7 @@ theorem ker_mulVecLin_diagonal_kronecker_le_iff [NoZeroDivisors R] [Fintype κ] 
 /-- **Kernels under an isometric conjugation.** For `V` with `Vᴴ * V = 1`, the kernel of
 `V * σ * Vᴴ` is contained in that of `V * ρ * Vᴴ` exactly when the kernel of `σ` is contained in
 that of `ρ`. -/
-theorem ker_mulVecLin_mul_mul_conjTranspose_le_iff [StarRing R] [Fintype κ] {V : Matrix κ ι R}
+theorem ker_mulVecLin_mul_mul_conjTranspose_le_iff [Star R] [Fintype κ] {V : Matrix κ ι R}
     (hV : Vᴴ * V = 1) {ρ σ : Matrix ι ι R} :
     LinearMap.ker (V * σ * Vᴴ).mulVecLin ≤ LinearMap.ker (V * ρ * Vᴴ).mulVecLin ↔
       LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin := by
