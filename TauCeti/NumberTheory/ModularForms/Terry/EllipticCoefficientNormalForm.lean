@@ -153,7 +153,7 @@ theorem sum_spectralProjection_apply {A : V →L[ℂ] V} {ξ : ℂ} {m : ℕ}
   rw [Finset.sum_congr rfl hinner]
   rw [Finset.sum_eq_single 0]
   · simp [hmℂ]
-  · intro j hj hj0
+  · intro j _ hj0
     simp [hj0]
   · simp [hm]
 /-- On `ker (A ^ m - 1)`, the range of the `a`th Fourier projector is contained in the
