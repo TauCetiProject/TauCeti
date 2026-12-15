@@ -50,6 +50,8 @@ equating it with a derivative value, and covers `u = v`.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
+* `TauCeti.exists_abs_deriv_le_of_abs_le`: a function bounded by `C` at both endpoints of
+  `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
 
 ## The mean value theorem for second differences
 
@@ -254,5 +256,17 @@ theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} 
     exact ⟨d, hd, by simp⟩
   · obtain ⟨d, hd, h⟩ := hlt hv hu hvu
     exact ⟨d, hd, by linarith⟩
+
+/-- **A derivative bound from endpoint values.** If `f` is continuous on `[p, q]`, `p < q`, has
+derivative `f'` on `(p, q)`, and `|f p| ≤ C` and `|f q| ≤ C`, then `|f' ξ| ≤ 2 C / (q - p)` at
+some `ξ ∈ (p, q)`. -/
+theorem exists_abs_deriv_le_of_abs_le {f f' : ℝ → ℝ} {p q C : ℝ} (hpq : p < q)
+    (hf : ContinuousOn f (Icc p q)) (hf' : ∀ y ∈ Ioo p q, HasDerivAt f (f' y) y)
+    (hp : |f p| ≤ C) (hq : |f q| ≤ C) : ∃ ξ ∈ Ioo p q, |f' ξ| ≤ 2 * C / (q - p) := by
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope f f' hpq hf hf'
+  refine ⟨ξ, hξ, ?_⟩
+  rw [hξeq, abs_div, abs_of_pos (sub_pos.2 hpq)]
+  gcongr
+  linarith [abs_sub (f q) (f p)]
 
 end TauCeti
