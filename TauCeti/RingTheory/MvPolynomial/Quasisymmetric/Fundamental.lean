@@ -20,7 +20,10 @@ the compositions `β` of `n` that refine `α`, that is, whose set of partial sum
 It has a second description, as a sum of monomials `x_(f 0) ⋯ x_(f (n-1))`, one for each weakly
 increasing word `f : Fin n → σ` that strictly increases at every interior partial sum of `α`:
 `f i < f k` whenever `k = i + 1`, with `0 < k < n`, is a partial sum `a_0 + ⋯ + a_j` of `α`
-(`TauCeti.fundamentalQuasisymmetric_eq_sum_prod_X`). The two descriptions are matched by cutting
+(`TauCeti.fundamentalQuasisymmetric_eq_sum_prod_X`). Indexing `F` by a set `D` of zero-indexed
+descent positions instead, the words are those with `f i < f (i + 1)` for every `i ∈ D`; this is
+`F_α` for the composition `α = Composition.ofDescentSet n D`
+(`TauCeti.fundamentalQuasisymmetric_ofDescentSet`). The two descriptions are matched by cutting
 a weakly increasing word into its maximal constant runs (`TauCeti.ascentComposition`): the run
 lengths form a composition `β`, the run values are a strictly increasing map `Fin β.length → σ`
 (`TauCeti.monomialQuasisymmetric_eq_sum_prod_X`), and `β` refines `α` exactly when the word
@@ -51,6 +54,8 @@ standard tableaux and the fundamental theorem of `P`-partitions are stated.
   refining `α`.
 * `TauCeti.fundamentalQuasisymmetric_eq_sum_prod_X`: `F_α` is the sum of the monomials of the
   weakly increasing words that strictly increase at the interior partial sums of `α`.
+* `TauCeti.fundamentalQuasisymmetric_ofDescentSet`: the same description for the composition
+  `Composition.ofDescentSet n D` of a set `D` of descent positions, `F` indexed by a descent set.
 * `TauCeti.monomialQuasisymmetric_eq_sum_fundamentalQuasisymmetric`: the inverse expansion of
   `M_α` in the `F_β`.
 * `TauCeti.fundamentalQuasisymmetric_single` and `TauCeti.fundamentalQuasisymmetric_ones`:
@@ -117,6 +122,21 @@ theorem fundamentalQuasisymmetric_eq_sum_prod_X (α : Composition n) :
     exact ⟨⟨hf, boundaries_subset_boundaries_ascentComposition_iff.mp (mem_filter.mp hβ).2⟩, rfl⟩
   · rintro ⟨⟨hf, -⟩, h⟩
     exact ⟨hf, h⟩
+
+open Classical in
+/-- **`F` indexed by a descent set**: for a set `D` of zero-indexed descent positions, the
+fundamental quasisymmetric polynomial of the composition `Composition.ofDescentSet n D` is the sum
+of the monomials `x_(f 0) ⋯ x_(f (n-1))` over the weakly increasing words `f : Fin n → σ` with
+`f i < f (i + 1)` whenever `i ∈ D`. -/
+theorem fundamentalQuasisymmetric_ofDescentSet (D : Finset ℕ) :
+    fundamentalQuasisymmetric σ R (Composition.ofDescentSet n D) =
+      ∑ f with Monotone f ∧ ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j,
+        ∏ i, X (f i) := by
+  rw [fundamentalQuasisymmetric_eq_sum_prod_X]
+  refine sum_congr (filter_congr fun f _ => and_congr_right fun _ => ?_) fun _ _ => rfl
+  exact ⟨fun h i j hi hij =>
+      h i j hij ((Composition.castSucc_mem_boundaries_ofDescentSet hij).mpr hi),
+    fun h i j hij hj => h i j ((Composition.castSucc_mem_boundaries_ofDescentSet hij).mp hj) hij⟩
 
 /-- `F_α` is quasisymmetric. -/
 theorem isQuasisymmetric_fundamentalQuasisymmetric (α : Composition n) :

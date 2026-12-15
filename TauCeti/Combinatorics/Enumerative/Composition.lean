@@ -26,6 +26,9 @@ The boundaries of a composition, the partial sums of its blocks, determine it
 when the second one is a boundary (`Composition.index_lt_index_iff_castSucc_mem_boundaries`).
 Since `0` and `n` are always boundaries, an inclusion between the boundaries of two compositions
 only needs to be checked at the interior points (`Composition.boundaries_subset_boundaries_iff`).
+A set `D` of zero-indexed descent positions gives the composition `Composition.ofDescentSet n D`,
+whose interior boundaries are the `i + 1` with `i ∈ D`
+(`Composition.castSucc_mem_boundaries_ofDescentSet`).
 The composition `(1, …, 1)` has every point as a boundary, and the composition `(n)` only `0` and
 `n`. Through their boundaries, the compositions between two compositions `α` and `γ` in the
 refinement order are the sets between `α.boundaries` and `γ.boundaries`, so the alternating sum
@@ -215,6 +218,29 @@ theorem index_lt_index_iff_castSucc_mem_boundaries (c : Composition n) {i k : Fi
       have := (c.index_lt_iff k m).mp h
       omega
     omega
+
+/-- The composition of `n` with zero-indexed descent set `D`: its boundaries are `0`, `n` and the
+points `i + 1 < n` with `i ∈ D`, so that it cuts `n` after the position `i` exactly when `i ∈ D`.
+Elements of `D` from `n - 1` on are ignored. It is obtained from Mathlib's
+`compositionAsSetEquiv`, applied to the elements of `D` below `n - 1`. -/
+def ofDescentSet (n : ℕ) (D : Finset ℕ) : Composition n :=
+  ((compositionAsSetEquiv n).symm
+    (Finset.univ.filter fun i : Fin (n - 1) => (i : ℕ) ∈ D)).toComposition
+
+/-- An interior point `k = i + 1` is a boundary of `ofDescentSet n D` exactly when `i ∈ D`. -/
+theorem castSucc_mem_boundaries_ofDescentSet {D : Finset ℕ} {i k : Fin n}
+    (hik : (k : ℕ) = i + 1) : k.castSucc ∈ (ofDescentSet n D).boundaries ↔ (i : ℕ) ∈ D := by
+  simp only [ofDescentSet, compositionAsSetEquiv, Equiv.coe_fn_symm_mk,
+    CompositionAsSet.toComposition_boundaries, Set.toFinset_ofPred, Finset.mem_filter,
+    Finset.mem_univ, true_and, exists_prop, Fin.ext_iff, Fin.val_castSucc, Fin.val_zero,
+    Fin.val_last]
+  have := k.isLt
+  refine ⟨?_, fun h => Or.inr (Or.inr ⟨⟨i, by omega⟩, h, hik⟩)⟩
+  -- `k` is neither endpoint, so it is `j + 1` for some `j ∈ D`, and then `j = i`.
+  rintro (h | h | ⟨j, hj, h⟩)
+  · omega
+  · omega
+  · rwa [show (i : ℕ) = j by omega]
 
 /-- **The Möbius function of the refinement order on compositions**: the signed sum
 `∑ (-1)^(ℓ(β) - ℓ(α))` over the compositions `β` whose boundaries lie between those of `α` and
