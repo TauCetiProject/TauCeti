@@ -58,11 +58,10 @@ theorem transpose_submatrix_mul_submatrix_sub_one_apply (A : Matrix m ι ℝ) (S
     ((A.submatrix id (Subtype.val : S → ι))ᵀ * A.submatrix id (Subtype.val : S → ι) -
       1 : Matrix S S ℝ) j k =
       ⟪A.designCol j, A.designCol k⟫ - (1 : Matrix S S ℝ) j k := by
-  rw [Matrix.sub_apply, designCol_def, designCol_def]
-  congr 1
-  -- Restricting the columns leaves the sum over rows unchanged.
-  simpa only [conjTranspose_eq_transpose_of_trivial] using!
-    (inner_matrix_col_col A A j.val k.val).symm
+  rw [Matrix.sub_apply, transpose_submatrix,
+    ← submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_apply,
+    designCol_def, designCol_def, Matrix.col, inner_matrix_col_col,
+    conjTranspose_eq_transpose_of_trivial]
 
 omit [Fintype ι] in
 /-- The inner product of two distinct columns in `S` is at most the Gram deviation of `S` in
