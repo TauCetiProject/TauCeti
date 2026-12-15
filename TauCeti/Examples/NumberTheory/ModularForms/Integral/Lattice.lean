@@ -8,7 +8,6 @@ module
 public import TauCeti.Examples.NumberTheory.ModularForms.Integral.EtaTwentyThree
 public import TauCeti.NumberTheory.ModularForms.Integral.Lattice
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.QExpansion
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
@@ -76,12 +75,6 @@ open PowerSeries TauCeti.ModularForm
 
 namespace TauCeti.Examples.EtaTwentyThree
 
-private theorem etaTwentyThree_mem_cuspFormCharSpace :
-    etaTwentyThree ∈ cuspFormCharSpace 1 (etaQuotientChar 23 (fun _ ↦ 1) 1 sum_exponents
-      dvd_sum_divisor_mul_exponents dvd_sum_codivisor_mul_exponents) := by
-  simpa only [etaTwentyThree] using etaQuotientCuspForm_mem_cuspFormCharSpace 23 (fun _ ↦ 1) 1
-    sum_exponents dvd_sum_divisor_mul_exponents dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
-
 /-- Every diamond translate of `η(z) η(23z)` has integral coefficients at infinity. -/
 theorem etaTwentyThree_mem_diamondIntegral :
     etaTwentyThree ∈ CuspForm.diamondIntegral (Int.castRingHom ℂ).range 23 1 := by
@@ -124,9 +117,7 @@ example : 0 < Module.finrank ℤ (CuspForm.diamondIntegral (Int.castRingHom ℂ)
     ⟨etaTwentyThree, etaTwentyThree_mem_diamondIntegral⟩
   have hf : f ≠ 0 := by
     apply (Submodule.coe_eq_zero (x := f)).not.mp
-    simpa only [f, Submodule.coe_mk, etaTwentyThree] using
-      etaQuotientCuspForm_ne_zero 23 (fun _ ↦ 1) 1 sum_exponents dvd_sum_divisor_mul_exponents
-        dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
+    simpa only [f, Submodule.coe_mk] using etaTwentyThree_ne_zero
   have := nontrivial_of_ne f 0 hf
   exact Module.finrank_pos
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.NumberTheory.ModularForms.Integral.EtaTwentyThree
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
-import TauCeti.NumberTheory.ModularForms.DedekindEta.QExpansion
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
@@ -16,7 +15,7 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 The eta product `f = η(z) η(23z)` is a cusp form of weight one on `Γ₁(23)`. Its `q`-expansion is
 `q ∏ₙ (1 - qⁿ)(1 - q²³ⁿ) = q - q² - q³ + ⋯`, the pentagonal series times its `q²³`-expansion
-(`TauCeti.ModularForm.qExpansion_etaQuotient_prime`).
+(`TauCeti.Examples.EtaTwentyThree.qExpansion_etaTwentyThree`).
 Multiplying by `Δ = q - 24q² + 252q³ + ⋯` gives the form `f Δ = q² - 25q³ + ⋯` of weight `13`.
 Multiplying back by `Δ⁻¹ = q⁻¹ (1 + 24q + ⋯)` recovers `a₁ = b₂ = 1` and
 `a₂ = b₃ + 24 b₂ = -1` from the coefficients `bₙ` of `f Δ`: integral combinations, so the
@@ -45,12 +44,8 @@ theorem qExpansion_etaTwentyThreeMulDiscriminant :
         one_mem_strictPeriods_SL
   have hcoe : ⇑(CuspForm.toModularFormₗ etaTwentyThree) = ⇑etaTwentyThree :=
     funext (CuspForm.toModularFormₗ_apply _)
-  have hf : AnalyticAt ℂ (cuspFunction 1 etaTwentyThree) 0 := by
-    rw [etaTwentyThree, coe_etaQuotientCuspForm]
-    exact analyticAt_cuspFunction_etaQuotient_prime (by decide : Nat.Prime 23)
-      (r := fun _ ↦ 1) (a := 1) (b := 1) (m := 1) rfl rfl (by norm_num)
   rw [coe_mulDiscriminant, hcoe]
-  exact qExpansion_mul hf hΔ
+  exact qExpansion_mul analyticAt_cuspFunction_etaTwentyThree hΔ
 
 /-- `f Δ = q² - 25q³ + ⋯`. -/
 theorem qExpansion_etaTwentyThreeMulDiscriminant_coeff :
