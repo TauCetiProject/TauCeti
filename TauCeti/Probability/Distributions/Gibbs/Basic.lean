@@ -28,7 +28,8 @@ For an energy `U : S → ℝ` on a finite set `S` and an inverse temperature `β
 (`TauCeti.finiteBoltzmannMeasure`) of the weight `exp (-β U)` on the whole of `S`, and it is
 Mathlib's exponential tilt of the counting measure by `-β U` (`TauCeti.gibbs_eq_tilted`). It is a
 probability measure as soon as `S` is nonempty, and every point has positive mass
-(`TauCeti.gibbs_real_singleton_pos`). At `β = 0` it is the uniform law
+(`TauCeti.gibbs_real_singleton_pos`); for every σ-algebra, each set that contains a point has
+positive mass (`TauCeti.gibbs_pos_of_mem`). At `β = 0` it is the uniform law
 (`TauCeti.gibbs_zero_right`), and it does not change when a constant is added to the energy
 (`TauCeti.gibbs_add_const`).
 
@@ -151,6 +152,26 @@ theorem hasDerivAt_gibbs_real_singleton (U : S → ℝ) (β : ℝ) (x : S) :
 
 end Fintype
 
+section Finite
+
+variable [Finite S]
+
+/-- The Gibbs law gives positive mass to every set that contains a point, for every σ-algebra:
+the atom at the point alone has positive mass. -/
+theorem gibbs_pos_of_mem (U : S → ℝ) (β : ℝ) {s : Set S} {x : S} (hx : x ∈ s) :
+    0 < gibbs U β s := by
+  cases nonempty_fintype S
+  rw [gibbs_eq_sum_smul_dirac, FunLike.coe_sum, Finset.sum_apply]
+  refine lt_of_lt_of_le ?_ (Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ x))
+  rw [_root_.smul_apply, smul_eq_mul, Measure.dirac_apply_of_mem hx, mul_one]
+  exact ENNReal.ofReal_pos.2 (div_pos (exp_pos _) (sum_exp_neg_mul_pos U β x))
+
+/-- Every point has positive mass under the Gibbs law. -/
+theorem gibbs_singleton_pos (U : S → ℝ) (β : ℝ) (x : S) : 0 < gibbs U β {x} :=
+  gibbs_pos_of_mem U β (Set.mem_singleton x)
+
+end Finite
+
 section FiniteSingleton
 
 variable [Finite S] [MeasurableSingletonClass S]
@@ -160,12 +181,6 @@ theorem gibbs_real_singleton_pos (U : S → ℝ) (β : ℝ) (x : S) : 0 < (gibbs
   cases nonempty_fintype S
   rw [gibbs_real_singleton]
   exact div_pos (exp_pos _) (sum_exp_neg_mul_pos U β x)
-
-/-- Every point has positive mass under the Gibbs law. -/
-theorem gibbs_singleton_pos (U : S → ℝ) (β : ℝ) (x : S) : 0 < gibbs U β {x} := by
-  have h := gibbs_real_singleton_pos U β x
-  rw [measureReal_def] at h
-  exact (ENNReal.toReal_pos_iff.1 h).1
 
 /-- **The Gibbs law is an exponential tilt of the counting measure**, by the potential `-β U`. -/
 theorem gibbs_eq_tilted (U : S → ℝ) (β : ℝ) :

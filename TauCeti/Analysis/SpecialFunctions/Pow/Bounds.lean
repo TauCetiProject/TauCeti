@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
@@ -127,6 +128,8 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `Real.rpow_le_rpow_add_rpow_of_mem_Icc`: `u ^ p ≤ u ^ p₁ + u ^ p₂` for `0 < u` and
   `p ∈ Set.Icc p₁ p₂`.
 * `Real.rpow_add_one_le_rpow_mul`: `x ^ (s + 1) ≤ X ^ s * x` for `0 < X ≤ x` and `s ≤ 0`.
+* `Real.rpow_le_rpow_sub_mul_rpow_of_le`: `x ^ γ ≤ T ^ (γ - β) * x ^ β` for `0 ≤ x ≤ T`,
+  `β ≤ γ` and `0 < γ`.
 * `Real.rpow_neg_div_pow`: `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p` for `b ≥ 0` and `q ≠ 0`.
 * `Real.rpow_neg_div_lt_iff` and `Real.lt_rpow_neg_div_iff`: `b ^ (-p / q) < u ↔ 1 < u ^ q * b ^ p`
   and `u < b ^ (-p / q) ↔ u ^ q * b ^ p < 1` for `b > 0`, `u ≥ 0`, and `q ≠ 0`.
@@ -175,10 +178,11 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `TauCeti.one_add_norm_add_rpow_le`: `(1 + ‖x + y‖) ^ s ≤ 2 ^ s ((1 + ‖x‖) ^ s + (1 + ‖y‖) ^ s)`
   for `0 ≤ s`.
 * `TauCeti.one_add_norm_add_le`: `1 + ‖x + y‖ ≤ (1 + ‖x‖) (1 + ‖y‖)`.
+* `TauCeti.one_add_norm_smul_add_smul_le`: `1 + ‖a • y + b • z‖ ≤ (1 + A R + B) (1 + ‖z‖)` for
+  `‖a‖ ≤ A`, `‖b‖ ≤ B` and `‖y‖ ≤ R`.
 * `TauCeti.one_add_norm_add_rpow_le_mul`: `(1 + ‖x + y‖) ^ p ≤ (1 + ‖x‖) ^ |p| * (1 + ‖y‖) ^ p`
   for any `p : ℝ`.
-* `TauCeti.one_add_norm_rpow_le_two_rpow_mul_of_norm_sub_le_one` and
-  `TauCeti.one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one`:
+* `TauCeti.one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one`:
   `(1 + ‖x‖) ^ p ≤ 2 ^ |p| (1 + ‖y‖) ^ p` when `x` and `y` are at distance at most `1`.
 * `TauCeti.abs_norm_add_rpow_sub_norm_rpow_le`: the elementary Brezis–Lieb inequality
   `|‖a + b‖ ^ p - ‖b‖ ^ p| ≤ ((1 + δ) ^ p - 1) ‖b‖ ^ p + (1 + δ⁻¹) ^ p ‖a‖ ^ p` for `0 ≤ p` and
@@ -214,6 +218,15 @@ theorem rpow_add_one_le_rpow_mul {X x s : ℝ} (hX : 0 < X) (hXx : X ≤ x) (hs 
   calc x ^ (s + 1) = x ^ s * x := rpow_add_one (hX.trans_le hXx).ne' s
     _ ≤ X ^ s * x :=
       mul_le_mul_of_nonneg_right (rpow_le_rpow_of_nonpos hX hXx hs) (hX.le.trans hXx)
+
+/-- For `0 ≤ x ≤ T`, `β ≤ γ` and `0 < γ`, `x ^ γ ≤ T ^ (γ - β) * x ^ β`: on `[0, T]` a power
+`x ^ γ` is dominated by a constant multiple of the smaller power `x ^ β`. -/
+theorem rpow_le_rpow_sub_mul_rpow_of_le {x T β γ : ℝ} (hx : 0 ≤ x) (hxT : x ≤ T)
+    (hβγ : β ≤ γ) (hγ : 0 < γ) : x ^ γ ≤ T ^ (γ - β) * x ^ β := by
+  rcases hx.eq_or_lt with rfl | hx
+  · rw [zero_rpow hγ.ne']
+    exact mul_nonneg (rpow_nonneg hxT _) (rpow_nonneg le_rfl _)
+  · exact rpow_le_rpow_sub_mul_rpow hx (rpow_le_rpow hx.le hxT (sub_nonneg.2 hβγ))
 
 /-- For `b ≥ 0` and `q ≠ 0`, `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p`. -/
 theorem rpow_neg_div_pow {b : ℝ} {p q : ℕ} (hb : 0 ≤ b) (hq : q ≠ 0) :
@@ -749,6 +762,21 @@ theorem one_add_norm_add_le {E : Type*} [SeminormedAddGroup E] (x y : E) :
   nlinarith [norm_add_le x y, norm_nonneg x, norm_nonneg y,
     mul_nonneg (norm_nonneg x) (norm_nonneg y)]
 
+/-- An affine image with bounded coefficients and bounded base point grows at most linearly: if
+`‖a‖ ≤ A`, `‖b‖ ≤ B` and `‖y‖ ≤ R`, then `1 + ‖a • y + b • z‖ ≤ (1 + A R + B) (1 + ‖z‖)`. The
+constant does not depend on `y`, so a polynomial bound along `z ↦ a • y + b • z` becomes one in
+`‖z‖` uniformly over such `y`. -/
+theorem one_add_norm_smul_add_smul_le {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {a b : 𝕜} {y : E} {A B R : ℝ} (ha : ‖a‖ ≤ A) (hb : ‖b‖ ≤ B)
+    (hy : ‖y‖ ≤ R) (z : E) : 1 + ‖a • y + b • z‖ ≤ (1 + A * R + B) * (1 + ‖z‖) := by
+  have h := norm_add_le (a • y) (b • z)
+  rw [norm_smul, norm_smul] at h
+  have hAR : ‖a‖ * ‖y‖ ≤ A * R := mul_le_mul ha hy (norm_nonneg _) ((norm_nonneg _).trans ha)
+  have hBz : ‖b‖ * ‖z‖ ≤ B * ‖z‖ := mul_le_mul_of_nonneg_right hb (norm_nonneg _)
+  nlinarith [norm_nonneg z, (norm_nonneg b).trans hb, mul_nonneg (norm_nonneg a) (norm_nonneg y),
+    mul_nonneg (add_nonneg zero_le_one ((mul_nonneg (norm_nonneg a) (norm_nonneg y)).trans hAR))
+      (norm_nonneg z)]
+
 /-- Multiplicative shift bound (Peetre's inequality) for the weight `1 + ‖x‖`: for every real
 exponent `p`, `(1 + ‖x + y‖) ^ p ≤ (1 + ‖x‖) ^ |p| * (1 + ‖y‖) ^ p`. -/
 theorem one_add_norm_add_rpow_le_mul {E : Type*} [SeminormedAddGroup E] (p : ℝ) (x y : E) :
@@ -766,21 +794,6 @@ theorem one_add_norm_add_rpow_le_mul {E : Type*} [SeminormedAddGroup E] (p : ℝ
       _ = (1 + ‖x‖) ^ |p| * (1 + ‖y‖) ^ p := by
             rw [Real.mul_rpow (by positivity) (by positivity), Real.inv_rpow (by positivity),
               ← Real.rpow_neg (by positivity), abs_of_nonpos hp, mul_comm]
-
-/-- For a nonpositive exponent `p` and points at distance at most `1`, the weight
-`(1 + ‖x‖) ^ p` is bounded by `2 ^ (-p)` times its value at `y`. -/
-theorem one_add_norm_rpow_le_two_rpow_mul_of_norm_sub_le_one {E : Type*} [SeminormedAddGroup E]
-    {p : ℝ} (hp : p ≤ 0) {x y : E} (h : ‖y - x‖ ≤ 1) :
-    (1 + ‖x‖) ^ p ≤ (2 : ℝ) ^ (-p) * (1 + ‖y‖) ^ p := by
-  have hy : ‖y‖ ≤ 1 + ‖x‖ := (norm_le_norm_sub_add y x).trans (by gcongr)
-  have hbase : (1 + ‖y‖) / 2 ≤ 1 + ‖x‖ := by
-    linarith [norm_nonneg x]
-  calc
-    (1 + ‖x‖) ^ p ≤ ((1 + ‖y‖) / 2) ^ p :=
-      Real.rpow_le_rpow_of_nonpos (by positivity) hbase hp
-    _ = (2 : ℝ) ^ (-p) * (1 + ‖y‖) ^ p := by
-      rw [Real.div_rpow (by positivity) (by positivity), Real.rpow_neg (by positivity)]
-      ring
 
 /-- For any real exponent `p` and points at distance at most `1`, the weight `(1 + ‖x‖) ^ p` is
 bounded by `2 ^ |p|` times its value at `y`. -/
