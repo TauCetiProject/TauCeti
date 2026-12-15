@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Algebra.Group.BackwardDiff
 import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Order.Partition.Surjection
@@ -23,7 +24,8 @@ A surjection `α → β` is a partition of `α` into blocks together with a bije
 to `β` (`Finpartition.labelledEquivSurjective`). A partition into `#β` blocks has `#β!` such
 labellings and any other partition has none, and there are `S(#α, #β)` partitions of `α` into
 `#β` blocks (`Finset.card_finpartition_filter_card_parts`). The alternating sum is the `k`-th
-forward difference of `t ↦ t ^ n` at `0`, which is `k! S(n, k)` (`fwdDiff_iter_pow_apply_zero`).
+backward difference of `t ↦ t ^ n` at `k` (`bwdDiff_iter_eq_sum`), that is, its `k`-th forward
+difference at `0`, which is `k! S(n, k)` (`fwdDiff_iter_pow_apply_zero`).
 
 ## References
 
@@ -63,11 +65,10 @@ theorem card_surjective_eq_sum_choose (α β : Type*) [Fintype α] [Fintype β] 
     (Nat.card {f : α → β // Function.Surjective f} : ℤ) =
       ∑ j ∈ range (Fintype.card β + 1),
         (-1) ^ j * (Fintype.card β).choose j * ((Fintype.card β : ℤ) - j) ^ Fintype.card α := by
-  rw [card_surjective_eq_factorial_mul_stirlingSecond, Nat.cast_mul,
-    ← fwdDiff_iter_pow_apply_zero, fwdDiff_iter_eq_sum_shift, ← sum_range_reflect]
-  refine sum_congr rfl fun j hj ↦ ?_
-  have hj : j ≤ Fintype.card β := Nat.lt_succ_iff.1 (mem_range.1 hj)
-  rw [add_tsub_cancel_right, Nat.sub_sub_self hj, Nat.choose_symm hj]
-  simp [Nat.cast_sub hj, mul_assoc]
+  have h := bwdDiff_iter_eq_sum 1 (fun t : ℤ ↦ t ^ Fintype.card α) (Fintype.card β)
+    (Fintype.card β)
+  rw [bwdDiff_iter_eq_fwdDiff_iter_sub, nsmul_one, sub_self, fwdDiff_iter_pow_apply_zero] at h
+  rw [card_surjective_eq_factorial_mul_stirlingSecond, Nat.cast_mul, h]
+  simp only [nsmul_one, zsmul_eq_mul, Int.cast_id]
 
 end TauCeti
