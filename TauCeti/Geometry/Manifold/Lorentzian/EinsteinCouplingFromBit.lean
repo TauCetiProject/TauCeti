@@ -12,9 +12,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 # Einstein coupling from the horizon bit
 
-Defines the Einstein gravitational coupling `8π ℓ²`, proves the common bit-area scale
-identity `2π a² = 8π ℓ² log 2 ↔ a² = 4 ℓ² log 2`, and packages the `SoftCouplingClosure`
-closing interface.
+Defines the Einstein gravitational coupling `8π ℓ²`, proves its positivity for `0 < ℓ`,
+and proves the common bit-area scale identity `2π a² = 8π ℓ² log 2 ↔ a² = 4 ℓ² log 2`.
 
 ## Main results
 
@@ -22,8 +21,6 @@ closing interface.
 * `TauCeti.Manifold.common_bit_scale_iff`: `2π a² = 8π ℓ² log 2 ↔ a² = 4 ℓ² log 2`.
 * `TauCeti.Manifold.einsteinCoupling_pos`: positivity for `0 < ℓ`.
 * `TauCeti.Manifold.einsteinCoupling_mul_log_two`: `8π ℓ² log 2 = 2π a²`.
-* `TauCeti.Manifold.SoftCouplingClosure`: soft-coupling closure interface.
-* `TauCeti.Manifold.tightBindingAlphaModel_closing`: constructor for `SoftCouplingClosure`.
 
 ## References
 
@@ -40,7 +37,7 @@ namespace TauCeti.Manifold
 
 /-! ## Einstein coupling and bit-area scale -/
 
-/-- Einstein gravitational coupling `8π ℓ²` emerging from Clausius with Planck length `ℓ`. -/
+/-- Einstein gravitational coupling `8π ℓ²` with length scale `ℓ`. -/
 noncomputable def einsteinCoupling (ℓ : ℝ) : ℝ := 8 * Real.pi * ℓ ^ 2
 
 /-- Bit-area scale identity: `2π a² = 8π ℓ² log 2 ↔ a² = 4 ℓ² log 2`. -/
@@ -58,34 +55,9 @@ lemma einsteinCoupling_pos {ℓ : ℝ} (hℓ : 0 < ℓ) : 0 < einsteinCoupling �
   have := Real.pi_pos
   positivity
 
-/-- Exact ratio between `einsteinCoupling ℓ` and the single-bit lattice area `2π a²`
-under `a² = 4 ℓ² log 2`: `einsteinCoupling ℓ * log 2 = 2π a²`. -/
+/-- Exact identity `einsteinCoupling ℓ * log 2 = 2π a²` under `a² = 4 ℓ² log 2`. -/
 lemma einsteinCoupling_mul_log_two {a ℓ : ℝ} (ha : a ^ 2 = 4 * ℓ ^ 2 * log 2) :
     einsteinCoupling ℓ * log 2 = 2 * Real.pi * a ^ 2 :=
   ((common_bit_scale_iff a ℓ).mpr ha).symm
-
-/-- Soft-coupling closing plug: bundles positivity of the total lattice gap, positivity
-of the boundary-bit cosmological constant, positivity of the Einstein coupling `8π ℓ²`,
-the common bit-area scale, and the soft-coupling window `α ∈ (0, 1)`. -/
-structure SoftCouplingClosure (gap lam ℓ a α : ℝ) : Prop where
-  gap_pos : 0 < gap
-  lam_pos : 0 < lam
-  einstein_pos : 0 < einsteinCoupling ℓ
-  bit_scale : einsteinCoupling ℓ * log 2 = 2 * Real.pi * a ^ 2
-  alpha_pos : 0 < α
-  alpha_lt_one : α < 1
-
-/-- Construct the soft-coupling closing plug from verified supplier hypotheses. -/
-lemma tightBindingAlphaModel_closing {gap lam ℓ a α : ℝ}
-    (hgap : 0 < gap) (hlam : 0 < lam) (hℓ : 0 < ℓ)
-    (hscale : a ^ 2 = 4 * ℓ ^ 2 * log 2)
-    (hα0 : 0 < α) (hα1 : α < 1) :
-    SoftCouplingClosure gap lam ℓ a α where
-  gap_pos := hgap
-  lam_pos := hlam
-  einstein_pos := einsteinCoupling_pos hℓ
-  bit_scale := einsteinCoupling_mul_log_two hscale
-  alpha_pos := hα0
-  alpha_lt_one := hα1
 
 end TauCeti.Manifold
