@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 
 /-!
 # Matrices that contract under conjugation
@@ -34,12 +35,11 @@ theorem isNilpotent_sub_one_of_one_mem_closure_conj {A : Matrix ι ι R}
   have he : ((1 : Matrix ι ι R) - 1).charpoly = (A - 1).charpoly := by
     refine closure_minimal ?_ hc h
     rintro _ ⟨g, rfl⟩
+    -- Expand membership in the preimage to compare the two characteristic polynomials.
     change ((g : Matrix ι ι R) * A * (↑(g⁻¹) : Matrix ι ι R) - 1).charpoly = (A - 1).charpoly
     rw [← charpoly_units_conj g (A - 1)]
     simp [mul_sub, sub_mul]
   rw [sub_self, charpoly_zero] at he
-  refine ⟨Fintype.card ι, ?_⟩
-  have hself := (A - 1).aeval_self_charpoly
-  rwa [← he, map_pow, aeval_X] at hself
+  exact ⟨Fintype.card ι, Matrix.pow_eq_zero_of_charpoly_eq_X_pow he.symm⟩
 
 end Matrix
