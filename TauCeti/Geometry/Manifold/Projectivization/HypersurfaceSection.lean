@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Projectivization.TransverseHyperplane
+public import TauCeti.Geometry.Manifold.Projectivization.Lefschetz
+public import TauCeti.Geometry.Manifold.Projectivization.TransverseSection
 
-import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Projectivization.Veronese
-import TauCeti.LinearAlgebra.Projectivization.Veronese
-import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 
 /-!
 # Lefschetz theorems for a transverse hypersurface section
@@ -30,17 +29,18 @@ The proof transports the hyperplane argument through the Veronese map of degree 
 degree `e`, the value of `g` at `v` is `ℓ ⬝ᵥ veroneseMonomials e v`
 (`TauCeti.eval_veroneseMonomials_veroneseLinearForm`). A linear change of coordinates `φ` of the
 target of the Veronese map making `ℓ` a coordinate `x_i` sends the image of `ℂℙⁿ \ Y` into the
-standard affine chart `U_i`, and the Veronese map read through `φ` is a holomorphic immersion
-(`Projectivization.isImmersion_map_comp_veronese`). So the affine coordinates of the image of a
-point of `X \ Y` give a holomorphic immersion of the complex manifold `X \ Y` into affine space,
-and the reciprocal squared distance of `TauCeti.exists_isMorse_affineChartInvOneAddDistSq_comp`,
-read on `X`, is a Morse function on `X \ Y`, nonpositive on `X ∩ Y`, whose critical points have
-index at least `n - |ι|`. The tubular neighbourhood of the transverse section `X ∩ Y`
+standard affine chart `U_i` (`TauCeti.exists_map_veronese_mem_affineOpen_iff`), and the Veronese map
+read through `φ` is a holomorphic immersion (`Projectivization.isImmersion_map_comp_veronese`). So
+the affine coordinates of the image of a point of `X \ Y` give a holomorphic immersion of the
+complex manifold `X \ Y` into affine space, and the reciprocal squared distance of
+`TauCeti.exists_isMorse_affineChartInvOneAddDistSq_comp`, read on `X`, is a Morse function on
+`X \ Y`, nonpositive on `X ∩ Y`, whose critical points have index at least `n - |ι|`. The tubular
+neighbourhood of the transverse section `X ∩ Y`
 (`TauCeti.exists_isOpen_homotopyEquiv_complexProjectiveZeroLocus_mem_complexProjectiveZeroLocus`)
 supplies a neighbourhood of `X ∩ Y` homotopy equivalent to it, and the high-index Morse theory of
 `TauCeti.Geometry.Manifold.Morse.Cell.Connectivity` gives the theorems. For `e = 1` they are the
-Lefschetz theorems for the transverse hyperplane `{g = 0}` of
-`TauCeti.Geometry.Manifold.Projectivization.TransverseHyperplane`.
+Lefschetz theorems for a transverse hyperplane `{g = 0}`, which
+`TauCeti.Geometry.Manifold.Projectivization.TransverseHyperplane` derives from them.
 
 ## Main results
 
@@ -74,48 +74,6 @@ namespace TauCeti
 
 variable {n : ℕ} {ι : Type*} {p : ι → MvPolynomial (Fin (n + 1)) ℂ} {d : ι → ℕ}
   {g : MvPolynomial (Fin (n + 1)) ℂ} {e : ℕ}
-
-/-- **A hypersurface is a hyperplane section through the Veronese map.** For a nonzero
-homogeneous polynomial `g` of degree `e`, the Veronese map of degree `e`, read through a suitable
-linear isomorphism `f` of its space of homogeneous coordinates, sends a point of `ℂℙⁿ` into the
-standard affine open `U_i` exactly when it lies off the hypersurface `{g = 0}`. -/
-private theorem exists_map_veronese_mem_affineOpen_iff (hg : g.IsHomogeneous e) (hg0 : g ≠ 0) :
-    ∃ (i : Fin (veroneseDim (n + 1) e - 1 + 1))
-      (f : (Fin (veroneseDim (n + 1) e) → ℂ) →ₗ[ℂ] Fin (veroneseDim (n + 1) e - 1 + 1) → ℂ)
-      (hf : Injective f), ∀ x : ℙ ℂ (Fin (n + 1) → ℂ),
-        Projectivization.map f hf (Projectivization.veronese ℂ e x) ∈
-            Projectivization.affineOpen i ↔
-          x ∉ complexProjectiveZeroLocus fun _ : Unit ↦ g := by
-  set K := veroneseDim (n + 1) e
-  -- The coefficient vector `ℓ` of `g` in the monomials of degree `e`, and its reindexing `r ℓ`
-  -- by `Fin (K - 1 + 1)`.
-  let ℓ : Fin K → ℂ := fun k ↦
-    g.coeff (Finsupp.equivFunOnFinite.symm (veroneseExponent (n + 1) e k))
-  let r := Projectivization.finSubOneAddOneLinearEquiv ℂ K
-  have hℓ (v : Fin (n + 1) → ℂ) : r ℓ ⬝ᵥ r (veroneseMonomials e v) = eval v g := by
-    rw [← eval_veroneseMonomials_veroneseLinearForm hg, eval_veroneseLinearForm, dotProduct]
-    exact Fintype.sum_equiv (finCongr (Nat.sub_one_add_one (NeZero.ne K)))
-      (fun k ↦ r ℓ k * r (veroneseMonomials e v) k) (fun k ↦ ℓ k * veroneseMonomials e v k)
-      fun _ ↦ by simp [r]
-  have hℓ0 : r ℓ ≠ 0 := by
-    obtain ⟨v, hv⟩ : ∃ v, eval v g ≠ 0 := by
-      by_contra! h
-      exact hg0 (MvPolynomial.funext fun v ↦ by simp [h v])
-    intro h0
-    exact hv (by rw [← hℓ, h0, zero_dotProduct])
-  obtain ⟨i, φ, hφ⟩ := exists_mapProjectivization_notMem_affineOpen_iff hℓ0
-  refine ⟨i, (φ : (Fin (K - 1 + 1) → ℂ) →ₗ[ℂ] Fin (K - 1 + 1) → ℂ) ∘ₗ r.toLinearMap,
-    φ.injective.comp r.injective, fun x ↦ ?_⟩
-  induction x using Projectivization.ind with | h v hv => ?_
-  have hw : veroneseMonomials e v ≠ 0 := veroneseMonomials_ne_zero e hv
-  have hrw : r (veroneseMonomials e v) ≠ 0 := (LinearEquiv.map_ne_zero_iff r).2 hw
-  rw [Projectivization.veronese_mk, Projectivization.map_mk,
-    show Projectivization.mk ℂ _ _ = φ.mapProjectivization (Projectivization.mk ℂ _ hrw) by
-      rw [ContinuousLinearEquiv.mapProjectivization_mk]; rfl,
-    ← not_iff_not, not_not, hφ,
-    complexProjectiveZeroLocus_mk_iff fun _ ↦ Matrix.toMvPolynomial_isHomogeneous _ _,
-    complexProjectiveZeroLocus_mk_iff fun _ ↦ hg]
-  simp [Matrix.toMvPolynomial_eval_eq_apply, Matrix.replicateRow_mulVec_eq_const, hℓ]
 
 /-- **A high-index Morse function off a hypersurface section.** Let `X` be the zero locus of a
 homogeneous family `p` whose cone Jacobian is onto off the hypersurface `Y = {g = 0}` of a nonzero
@@ -151,9 +109,8 @@ private theorem exists_isMorse_of_ne_zero [Fintype ι] (hp : ∀ m, (p m).IsHomo
     isCompact_iff_compactSpace.1 (isClosed_complexProjectiveZeroLocus p).isCompact
   let j : (complexProjectiveZeroLocus p ∩ V : Set _) → complexProjectiveZeroLocus p :=
     Set.inclusion inter_subset_left
-  have hrange : range j = {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈ V} := by
-    ext x
-    simp [j, range_inclusion]
+  have hrange : range j = {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈ V} :=
+    Set.ext fun x ↦ by simp [j, range_inclusion]
   have hj : IsOpenEmbedding j :=
     ⟨IsEmbedding.inclusion _, hrange ▸ hV.preimage continuous_subtypeVal⟩
   -- Step 2: the Veronese map, read through `f`, sends `X \ Y` into the affine chart `U_i`, and its
@@ -173,22 +130,21 @@ private theorem exists_isMorse_of_ne_zero [Fintype ι] (hp : ∀ m, (p m).IsHomo
   have hinj (z) : Injective (mfderiv 𝓘(ℂ, Fin (n - Fintype.card ι) → ℂ)
       𝓘(ℂ, Fin (veroneseDim (n + 1) e - 1) → ℂ) (Projectivization.affineChart i ∘ P ∘ j) z) := by
     -- `P ∘ j` is the Veronese immersion after the embedding `X \ Y ↪ ℂℙⁿ`.
+    have hPj : P ∘ j = (Projectivization.map f hf ∘ Projectivization.veronese ℂ e) ∘
+        (Subtype.val : (complexProjectiveZeroLocus p ∩ V : Set _) → _) :=
+      funext fun _ ↦ by simp [P, j]
     refine Projectivization.injective_mfderiv_affineChart_comp
       ((hQ z).mdifferentiableAt (by simp)) (hjP z) ?_
-    rw [show P ∘ j = (Projectivization.map f hf ∘ Projectivization.veronese ℂ e) ∘
-        (Subtype.val : (complexProjectiveZeroLocus p ∩ V : Set _) → _) from rfl, mfderiv_comp z
-      ((Projectivization.contMDiff_map_comp_veronese f hf ∞ _).mdifferentiableAt (by simp))
-      (hemb.contMDiff.mdifferentiableAt (by simp)), ContinuousLinearMap.coe_comp]
-    exact ((Projectivization.isImmersion_map_comp_veronese he f hf (r := ∞) (by simp))
-      |>.mfderiv_injective (by simp) _).comp (hemb.isImmersion.mfderiv_injective (by simp) z)
+    rw [hPj]
+    exact injective_mfderiv_comp ((Projectivization.isImmersion_map_comp_veronese he f hf
+      (r := ∞) (by simp)).mfderiv_injective (by simp) _)
+      (hemb.isImmersion.mfderiv_injective (by simp) z)
   -- Step 3: the reciprocal squared distance in these coordinates, read on `X`.
-  obtain ⟨F, hF, hf, hbdd, hAF, hpos, hcpt, hindex⟩ :=
+  obtain ⟨F, hF, hmorse, hbdd, hAF, hpos, hcpt, hindex⟩ :=
     exists_isMorse_affineChartInvOneAddDistSq_comp hP i hjP hψ hinj
-  have hY (x : complexProjectiveZeroLocus p) : P x ∉ Projectivization.affineOpen i ↔
-      (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈ complexProjectiveZeroLocus fun _ : Unit ↦ g := by
-    rw [hfi, not_not]
-  refine ⟨_, _, hman.restrictScalars ℝ, j, F, hj, hF, hf, hbdd,
-    fun x hx ↦ hAF x ((hY x).2 (not_not.1 (by rwa [hrange] at hx))), fun x hx ↦ hAF x ((hY x).2 hx),
+  -- Off `range j`, which is `V = ℂℙⁿ \ Y` read on `X`, and on `X ∩ Y`, `P` lies off `U_i`.
+  refine ⟨_, _, hman.restrictScalars ℝ, j, F, hj, hF, hmorse, hbdd,
+    fun x hx ↦ hAF x fun h ↦ hx (hrange ▸ (hfi x).1 h), fun x hx ↦ hAF x fun h ↦ (hfi x).1 h hx,
     fun x hx ↦ hpos x ((hfi x).2 hx), hcpt, fun q hq ↦ ?_⟩
   simpa [Module.finrank_fin_fun] using hindex q hq
 

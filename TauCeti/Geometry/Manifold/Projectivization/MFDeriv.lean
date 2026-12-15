@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -345,9 +346,9 @@ theorem injective_mfderiv_affineChart_comp (hf : MDifferentiableAt I 𝓘(𝕜, 
     filter_upwards [hf.continuousAt.preimage_mem_nhds ((isOpen_affineOpen i).mem_nhds hx)]
       with y hy
     exact ((affineChart i).left_inv (by rwa [affineChart_source])).symm
-  rw [heq.mfderiv_eq, mfderiv_comp x
-    ((contMDiff_affineChart_symm i 1 _).mdifferentiableAt one_ne_zero) (hc.comp x hf)] at hinj
-  exact fun v w h ↦ hinj (by simp only [ContinuousLinearMap.comp_apply, h])
+  rw [heq.mfderiv_eq] at hinj
+  exact TauCeti.injective_mfderiv_of_injective_mfderiv_comp
+    ((contMDiff_affineChart_symm i 1 _).mdifferentiableAt one_ne_zero) (hc.comp x hf) hinj
 
 end AffineChart
 
