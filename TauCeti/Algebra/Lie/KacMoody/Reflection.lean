@@ -47,8 +47,9 @@ variable {I K H : Type*} [Field K] [CharZero K] [AddCommGroup H] [Module K H]
 noncomputable local instance : LieAlgebra ℚ (PresentedLieAlgebra R) := ratLieAlgebra K _
 
 /-- Kac's simple Weyl automorphism `exp (ad eᵢ) exp (ad (-fᵢ)) exp (ad eᵢ)` of the algebra on the
-full realization. It is the composite of `TauCeti.weylAut`, but is defined without the `sl₂`
-triple, whose coroot need not be nonzero for a general realization. -/
+full realization. It is the same composite as `TauCeti.weylAut` (and equals it whenever the
+generators form an `sl₂` triple, see `TauCeti.KacMoody.weylAut_eq_weylAut`), but is defined
+without the triple, whose coroot image need not be nonzero for a general realization. -/
 noncomputable def weylAut (i : I) : PresentedLieAlgebra R ≃ₗ⁅K⁆ PresentedLieAlgebra R :=
   (expAd _ (locallyNilpotent_positiveGenerator R i)).trans
     ((expAd (-negativeGenerator R i) fun y ↦
@@ -224,7 +225,7 @@ theorem finrank_rootSpace_of_mem_realRoots (hinj : Function.Injective (cartanEle
   rw [finrank_rootSpace_smul R hdiag]
   exact finrank_rootSpace_root hinj i
 
-/-- No positive integer multiple of a real root of order at least two is a root. -/
+/-- For a real root `α` and `n ≥ 2`, the root space of `n • α` vanishes. -/
 theorem rootSpace_nsmul_eq_bot_of_mem_realRoots {α : Module.Dual K H}
     (hα : α ∈ R.realRoots (CartanRealization.diag_map_intCast hdiag))
     {n : ℕ} (hn : 2 ≤ n) : rootSpace R (n • α) = ⊥ := by
