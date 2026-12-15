@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.Basic.Real.Basic
+public import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Module
 
@@ -251,11 +252,6 @@ example : ¬ IsFormallyReal (SpinFactor (Matrix.diagonal ![(1 : ℝ), -1]).toBil
     (by simp [Matrix.toBilin'_apply']) (by norm_num)
 
 end SpinFactor
-
-/-- The dot product on `m → S` is a symmetric bilinear form. -/
-instance fact_isSymm_dotProductBilin {S m : Type*} [CommSemiring S] [Fintype m] :
-    Fact (LinearMap.BilinForm.IsSymm (dotProductBilin S S : LinearMap.BilinForm S (m → S))) :=
-  ⟨⟨dotProduct_comm⟩⟩
 
 /-- `J` is isomorphic to the spin factor `ℝ × ℝⁿ` of the dot product: a real linear equivalence
 `f : J ≃ₗ[ℝ] ℝ × (Fin n → ℝ)` carries the product of `J` to
