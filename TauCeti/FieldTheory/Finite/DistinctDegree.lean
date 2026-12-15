@@ -14,7 +14,6 @@ public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.Extension
-import Mathlib.Tactic.Ring
 import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.Polynomial.Roots
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
@@ -48,8 +47,7 @@ monic irreducible factors of degree `i`: with `f₀ = f`, it sets
   of the monic irreducible factors of `f` of degree `i`.
 * `Polynomial.distinctDegreeRemainder_eq_one`: for `f` monic and squarefree, `fᵢ = 1` once every
   irreducible factor of `f` has degree at most `i`.
-* `Polynomial.prod_distinctDegreeFactor_mul_distinctDegreeRemainder`: for `f` squarefree,
-  `g₁ ⋯ gₙ fₙ = f`.
+* `Polynomial.prod_distinctDegreeFactor_mul_distinctDegreeRemainder`: `g₁ ⋯ gₙ fₙ = f`.
 * `Polynomial.prod_distinctDegreeFactor`: for `f` monic and squarefree, `∏_{i=1}^{deg f} gᵢ = f`.
 
 ## References
@@ -145,6 +143,24 @@ theorem distinctDegreeFactor_succ (f : K[X]) (i : ℕ) :
       gcd (X ^ Nat.card K ^ (i + 1) - X) (distinctDegreeRemainder f i) := by
   rw [distinctDegreeFactor, Nat.add_sub_cancel]
 
+/-- Each step of distinct-degree factorization splits the remainder: `g_{i+1} f_{i+1} = fᵢ`. -/
+theorem distinctDegreeFactor_succ_mul_distinctDegreeRemainder_succ (f : K[X]) (i : ℕ) :
+    distinctDegreeFactor f (i + 1) * distinctDegreeRemainder f (i + 1) =
+      distinctDegreeRemainder f i := by
+  rw [distinctDegreeFactor_succ, distinctDegreeRemainder_succ]
+  obtain h | h := eq_or_ne (gcd (X ^ Nat.card K ^ (i + 1) - X) (distinctDegreeRemainder f i)) 0
+  · rw [h, zero_mul, ((gcd_eq_zero_iff _ _).mp h).2]
+  · exact EuclideanDomain.mul_div_cancel' h (gcd_dvd_right _ _)
+
+/-- The distinct-degree factors and the remainder multiply back: `g₁ ⋯ gₙ fₙ = f`. -/
+theorem prod_distinctDegreeFactor_mul_distinctDegreeRemainder (f : K[X]) (n : ℕ) :
+    (∏ i ∈ Finset.Icc 1 n, distinctDegreeFactor f i) * distinctDegreeRemainder f n = f := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.prod_Icc_succ_top (by omega), mul_assoc,
+      distinctDegreeFactor_succ_mul_distinctDegreeRemainder_succ, ih]
+
 /-- For a squarefree `f`, the product of the normalized factors of `f` that satisfy a predicate
 `p` is monic and squarefree, and its normalized factors are these factors. -/
 theorem monic_squarefree_prod_filter_normalizedFactors {f : K[X]} (hsq : Squarefree f)
@@ -229,25 +245,11 @@ theorem distinctDegreeRemainder_eq_one {f : K[X]} (hm : f.Monic) (hsq : Squarefr
     Multiset.filter_eq_nil.mpr fun g hg ↦ not_lt.mpr (hi g hg)
   rw [distinctDegreeRemainder_eq_prod hm hsq, h0, Multiset.prod_zero]
 
-/-- For `f` squarefree, `g₁ ⋯ gₙ fₙ = f`. -/
-theorem prod_distinctDegreeFactor_mul_distinctDegreeRemainder {f : K[X]} (hsq : Squarefree f)
-    (n : ℕ) :
-    (∏ i ∈ Finset.Icc 1 n, distinctDegreeFactor f i) * distinctDegreeRemainder f n = f := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    refine Eq.trans ?_ ih
-    rw [Finset.prod_Icc_succ_top (by omega), distinctDegreeFactor_eq_prod hsq (by omega),
-      distinctDegreeRemainder_eq_C_leadingCoeff_mul_prod hsq,
-      distinctDegreeRemainder_eq_C_leadingCoeff_mul_prod hsq n,
-      prod_filter_lt_natDegree_eq_mul f n]
-    ring
-
 /-- For `f` monic and squarefree, the distinct-degree factors `g₁, ..., g_{deg f}` multiply
 to `f`. -/
 theorem prod_distinctDegreeFactor {f : K[X]} (hm : f.Monic) (hsq : Squarefree f) :
     ∏ i ∈ Finset.Icc 1 f.natDegree, distinctDegreeFactor f i = f := by
-  have h := prod_distinctDegreeFactor_mul_distinctDegreeRemainder hsq f.natDegree
+  have h := prod_distinctDegreeFactor_mul_distinctDegreeRemainder f f.natDegree
   rwa [distinctDegreeRemainder_eq_one hm hsq fun g hg ↦
     natDegree_le_of_dvd (dvd_of_mem_normalizedFactors hg) hsq.ne_zero, mul_one] at h
 
