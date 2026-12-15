@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Node.IdealPresentation
-public import Mathlib.LinearAlgebra.Dual.Defs
 
 /-!
 # The dual of the section ideal of a pointed node
