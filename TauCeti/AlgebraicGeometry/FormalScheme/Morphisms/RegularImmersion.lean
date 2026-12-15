@@ -253,11 +253,7 @@ private theorem exists_isRegular_map_localizationToStalk_iff [IsNoetherianRing A
           Ideal.ofList rs = J := by
   algebraize [Spf.localizationToStalk p]
   have : Module.FaithfullyFlat (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
-      ((Spf A).presheaf.stalk p) :=
-    have : Module.Flat _ _ := Spf.flat_localizationToStalk p
-    have : IsLocalHom (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
-      ((Spf A).presheaf.stalk p)) := Spf.isLocalHom_localizationToStalk p
-    .of_flat_of_isLocalHom
+      ((Spf A).presheaf.stalk p) := Spf.faithfullyFlat_localizationToStalk p
   constructor
   · rintro ⟨rs, hrs, h⟩
     obtain ⟨ts, -, hts, hreg⟩ := (Ideal.exists_isRegular_ofList_eq_map_iff (I := J) rs.length).mp

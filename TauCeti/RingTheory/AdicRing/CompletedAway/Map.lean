@@ -65,6 +65,7 @@ theorem map_algebraMap (a : A) :
 
 /-- The map `A_{f} → B_{φ f}` induced by `φ` extends `φ`, as an equation of ring
 homomorphisms. -/
+@[simp]
 theorem map_comp_algebraMap :
     (map φ hφ f).comp (algebraMap A (CompletedAway A f)) =
       (algebraMap B (CompletedAway B (φ f))).comp φ :=
