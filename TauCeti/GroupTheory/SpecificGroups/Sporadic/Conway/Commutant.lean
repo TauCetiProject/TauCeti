@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.MinimalVectors
+public import TauCeti.LinearAlgebra.BilinearForm.TracelessSelfAdjoint
 import TauCeti.LinearAlgebra.BilinearForm.SkewAdjoint
 import TauCeti.LinearAlgebra.Matrix.Trace.LinearMap
 
@@ -101,8 +102,9 @@ are opposite.
   invariant under the stabilizer of a minimal vector.
 * `TauCeti.Sporadic.Co0.eq_bot_or_eq_span_singleton_or_eq_orthogonal_or_eq_top_of_forall_apply_mem`:
   the subspaces invariant under the stabilizer of a minimal vector.
-* `TauCeti.Sporadic.Co0.tracelessSelfAdjointSubmodule`: the traceless self-adjoint endomorphisms
-  annihilating a vector.
+* `TauCeti.Sporadic.Co0.conj_mem_tracelessSelfAdjointSubmodule_iff`: conjugation by an isometry
+  `g` carries the traceless self-adjoint endomorphisms annihilating `v`
+  (`LinearMap.BilinForm.tracelessSelfAdjointSubmodule`) to those annihilating `g v`.
 * `TauCeti.Sporadic.Co0.eq_bot_or_eq_tracelessSelfAdjointSubmodule_of_forall_conj_mem`: the
   stabilizer of a minimal vector acts irreducibly on them.
 * `TauCeti.Sporadic.Co0.tracelessSelfAdjointSubmodule_ne_bot`: they are not all zero.
@@ -121,6 +123,7 @@ public section
 namespace TauCeti.Sporadic
 
 open IntegralLattice BinaryGolay MulAction Matrix
+open LinearMap.BilinForm (mem_tracelessSelfAdjointSubmodule_iff)
 
 namespace Co0
 
@@ -622,26 +625,6 @@ theorem eq_bot_or_eq_span_singleton_or_eq_orthogonal_or_eq_top_of_forall_apply_m
 
 /-! ### The traceless self-adjoint endomorphisms annihilating a vector -/
 
-/-- The endomorphisms of the ambient space of the Leech lattice that are self-adjoint for the
-form of the lattice, have trace zero and annihilate `v`. Through `A ↦ B(A ·, ·)` they are the
-symmetric bilinear forms whose radical contains `v` and whose trace against `B` vanishes: the
-traceless part of the symmetric square of the orthogonal complement of `v`, of dimension `275`
-when `v` is not isotropic. The dimension is not computed here. -/
-noncomputable def tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) :
-    Submodule ℚ (Module.End ℚ (Fin 24 → ℚ)) :=
-  leechLattice.form.selfAdjointSubmodule ⊓ LinearMap.ker (LinearMap.trace ℚ (Fin 24 → ℚ)) ⊓
-    LinearMap.ker (LinearMap.applyₗ v)
-
-/-- An endomorphism lies in `TauCeti.Sporadic.Co0.tracelessSelfAdjointSubmodule v` exactly when
-it is self-adjoint for the form of the Leech lattice, has trace zero and annihilates `v`. -/
-@[simp]
-theorem mem_tracelessSelfAdjointSubmodule_iff {v : Fin 24 → ℚ} :
-    A ∈ tracelessSelfAdjointSubmodule v ↔
-      leechLattice.form.IsSelfAdjoint A ∧ LinearMap.trace ℚ (Fin 24 → ℚ) A = 0 ∧ A v = 0 := by
-  rw [tracelessSelfAdjointSubmodule, Submodule.mem_inf, Submodule.mem_inf,
-    LinearMap.mem_selfAdjointSubmodule, LinearMap.mem_ker, LinearMap.mem_ker,
-    LinearMap.applyₗ_apply_apply, and_assoc]
-
 /-- The conjugate `g A g⁻¹` of an endomorphism by an isometry of the Leech lattice. -/
 private theorem conj_apply (g : Co0) (A : Module.End ℚ (Fin 24 → ℚ)) (x : Fin 24 → ℚ) :
     (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A x = g (A (g.symm x)) := by
@@ -650,17 +633,13 @@ private theorem conj_apply (g : Co0) (A : Module.End ℚ (Fin 24 → ℚ)) (x : 
 /-- Conjugation by an isometry `g` of the Leech lattice carries the traceless self-adjoint
 endomorphisms annihilating `v` to those annihilating `g v`. -/
 theorem conj_mem_tracelessSelfAdjointSubmodule_iff (g : Co0) {v : Fin 24 → ℚ} :
-    (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A ∈ tracelessSelfAdjointSubmodule (g v) ↔
-      A ∈ tracelessSelfAdjointSubmodule v := by
-  rw [mem_tracelessSelfAdjointSubmodule_iff, mem_tracelessSelfAdjointSubmodule_iff,
-    LinearMap.trace_conj', conj_apply, Isometry.symm_apply_apply,
-    map_eq_zero_iff g (EquivLike.injective g)]
-  refine and_congr ⟨fun h x y ↦ ?_, fun h x y ↦ ?_⟩ Iff.rfl
-  · have hxy := h (g x) (g y)
-    simpa only [conj_apply, Isometry.symm_apply_apply, Isometry.map_app] using hxy
-  · have hxy := h (g.symm x) (g.symm y)
-    rw [← g.map_app, ← g.map_app (g.symm x)] at hxy
-    simpa only [conj_apply, Isometry.apply_symm_apply] using hxy
+    (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A ∈
+        leechLattice.form.tracelessSelfAdjointSubmodule (g v) ↔
+      A ∈ leechLattice.form.tracelessSelfAdjointSubmodule v := by
+  have hg : leechLattice.form.IsOrthogonal (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)) := fun x y ↦ by
+    rw [Isometry.coe_toLinearEquiv, g.map_app]
+  simpa only [Isometry.coe_toLinearEquiv] using
+    hg.conj_mem_tracelessSelfAdjointSubmodule_iff (A := A) (v := v)
 
 /-- Pairing with the coordinate vector `eᵢ` reads off half the coordinate `i`. -/
 private theorem leechLattice_form_single (x : Fin 24 → ℚ) (i : Fin 24) :
@@ -916,7 +895,8 @@ private theorem apply_single_eq_zero_of_ne
 /-- Two diagonal entries away from `0` and `1` add up to four times the entry at `(0, 0)`. -/
 private theorem apply_single_add_apply_single
     (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
-    (hWT : W ≤ tracelessSelfAdjointSubmodule ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
     (h23 : ∀ B ∈ W, B (Pi.single 3 1) 2 = 0) (hA : A ∈ W)
     {j k : Fin 24} (hj0 : j ≠ 0) (hj1 : j ≠ 1) (hk0 : k ≠ 0) (hk1 : k ≠ 1) (hkj : k ≠ j) :
     A (Pi.single j 1) j + A (Pi.single k 1) k = 4 * A (Pi.single 0 1) 0 := by
@@ -934,7 +914,8 @@ private theorem apply_single_add_apply_single
 `(0, 0)`, which is also the entry at `(1, 1)`, and the trace is zero. -/
 private theorem apply_single_self_eq_zero
     (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
-    (hWT : W ≤ tracelessSelfAdjointSubmodule ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
     (h23 : ∀ B ∈ W, B (Pi.single 3 1) 2 = 0) (hA : A ∈ W) (j : Fin 24) :
     A (Pi.single j 1) j = 0 := by
   obtain ⟨hsa, htr, hAv⟩ := mem_tracelessSelfAdjointSubmodule_iff.mp (hWT hA)
@@ -964,7 +945,8 @@ private theorem apply_single_self_eq_zero
 /-- Two entries of the row `0` away from the columns `0` and `1` are opposite. -/
 private theorem apply_single_zero_add_apply_single_zero
     (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
-    (hWT : W ≤ tracelessSelfAdjointSubmodule ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
     (h23 : ∀ B ∈ W, B (Pi.single 3 1) 2 = 0) (hA : A ∈ W)
     {j k : Fin 24} (hj0 : j ≠ 0) (hj1 : j ≠ 1) (hk0 : k ≠ 0) (hk1 : k ≠ 1) (hkj : k ≠ j) :
     A (Pi.single j 1) 0 + A (Pi.single k 1) 0 = 0 := by
@@ -985,7 +967,8 @@ under the stabilizer of that vector, in which every endomorphism has the entry `
 is zero. -/
 private theorem eq_bot_of_forall_apply_single_eq_zero
     (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
-    (hWT : W ≤ tracelessSelfAdjointSubmodule ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
     (h23 : ∀ B ∈ W, B (Pi.single 3 1) 2 = 0) : W = ⊥ := by
   refine (Submodule.eq_bot_iff W).mpr fun A hA ↦ ?_
   obtain ⟨hsa, -, hAv⟩ := mem_tracelessSelfAdjointSubmodule_iff.mp (hWT hA)
@@ -1023,7 +1006,8 @@ stable under the stabilizer of that vector, contains the endomorphism exchanging
 `e₃`. -/
 private theorem swapUnit_mem
     (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
-    (hWT : W ≤ tracelessSelfAdjointSubmodule ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
     (hne : W ≠ ⊥) : swapUnit ∈ W := by
   by_contra hS
   refine hne (eq_bot_of_forall_apply_single_eq_zero hW hWT fun B hB ↦ ?_)
@@ -1037,7 +1021,8 @@ private theorem swapUnit_mem
 /-- The endomorphism exchanging `e₂` and `e₃` is a nonzero traceless self-adjoint endomorphism
 annihilating `(4, 4, 0, …, 0) / 2`. -/
 private theorem swapUnit_mem_tracelessSelfAdjointSubmodule :
-    swapUnit ∈ tracelessSelfAdjointSubmodule ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) ∧
+    swapUnit ∈ leechLattice.form.tracelessSelfAdjointSubmodule
+        ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) ∧
       swapUnit ≠ 0 := by
   refine ⟨mem_tracelessSelfAdjointSubmodule_iff.mpr ⟨fun x y ↦ ?_, ?_, ?_⟩, fun h ↦ ?_⟩
   · simp only [LinearMap.add_apply, LinearMap.smulRight_apply, LinearMap.proj_apply,
@@ -1058,10 +1043,10 @@ endomorphism annihilating `v` that lies in every nonzero space of such endomorph
 under the stabilizer of `v`: a conjugate of the endomorphism exchanging `e₂` and `e₃`. -/
 private theorem exists_ne_zero_forall_mem {v : leechLattice}
     (hv : v ∈ leechLattice.vectorsOfNorm 4) :
-    ∃ L ∈ tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ), L ≠ 0 ∧
+    ∃ L ∈ leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ), L ≠ 0 ∧
       ∀ W : Submodule ℚ (Module.End ℚ (Fin 24 → ℚ)),
         StableUnderStabilizer (v : Fin 24 → ℚ) W →
-        W ≤ tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) → W ≠ ⊥ → L ∈ W := by
+        W ≤ leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) → W ≠ ⊥ → L ∈ W := by
   obtain ⟨v₀, hv₀, hv₀e⟩ := exists_mem_vectorsOfNorm_four_coe_eq
   obtain ⟨h, hh⟩ := exists_apply_eq_of_mem_vectorsOfNorm_four hv₀ hv
   rw [hv₀e] at hh
@@ -1077,11 +1062,8 @@ private theorem exists_ne_zero_forall_mem {v : leechLattice}
       Module.End ℚ (Fin 24 → ℚ) →ₗ[ℚ] Module.End ℚ (Fin 24 → ℚ))) (fun g hg B hB ↦ ?_)
     (fun B hB ↦ ?_) ?_
   · have hB' := hW (h * g * h⁻¹) (hh ▸ mul_mul_inv_apply_apply hg h) _ hB
-    rw [LinearEquiv.coe_toLinearMap, Isometry.mul_def, Isometry.mul_def, Isometry.inv_def,
-      Isometry.toLinearEquiv_trans, Isometry.toLinearEquiv_trans, Isometry.toLinearEquiv_symm,
-      ← LinearEquiv.conj_trans, ← LinearEquiv.conj_trans, LinearEquiv.trans_apply,
-      LinearEquiv.trans_apply, LinearEquiv.conj_symm_conj] at hB'
-    exact hB'
+    simpa [Isometry.toLinearEquiv_mul, Isometry.toLinearEquiv_inv, ← LinearEquiv.conj_trans]
+      using hB'
   · have hB' := hWT hB
     rwa [← hh, LinearEquiv.coe_toLinearMap, conj_mem_tracelessSelfAdjointSubmodule_iff] at hB'
   · obtain ⟨C, hC, hC0⟩ := (Submodule.ne_bot_iff W).mp hne
@@ -1117,15 +1099,14 @@ private theorem eq_zero_of_trace_mul_self_eq_zero (hA : leechLattice.form.IsSelf
 endomorphisms annihilating `v`, of a space stable under the stabilizer of `v` is stable. -/
 private theorem stableUnderStabilizer_orthogonal_inf {v : Fin 24 → ℚ}
     (hW : StableUnderStabilizer v W) :
-    StableUnderStabilizer v (traceForm.orthogonal W ⊓ tracelessSelfAdjointSubmodule v) := by
+    StableUnderStabilizer v
+      (traceForm.orthogonal W ⊓ leechLattice.form.tracelessSelfAdjointSubmodule v) := by
   intro g hg C hC
   refine Submodule.mem_inf.mpr ⟨fun D hD ↦ ?_, ?_⟩
   · -- Conjugation preserves the trace form, and `g⁻¹ D g` lies in `W`.
     have h := hC.1 _ (hW g⁻¹ (inv_apply_eq_self hg) D hD)
-    rw [traceForm_apply, ← LinearMap.trace_conj' _ (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)),
-      Module.End.mul_eq_comp, LinearEquiv.conj_comp, Isometry.inv_def,
-      Isometry.toLinearEquiv_symm, LinearEquiv.conj_conj_symm] at h
-    exact h
+    rw [traceForm_apply, ← LinearMap.trace_conj' _ (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ))] at h
+    simpa [Isometry.toLinearEquiv_inv, Module.End.mul_eq_comp, LinearEquiv.conj_comp] using h
   · have h := (conj_mem_tracelessSelfAdjointSubmodule_iff g).mpr hC.2
     rwa [hg] at h
 
@@ -1135,24 +1116,26 @@ endomorphisms annihilating `v` that is preserved by conjugation with every isome
 lattice fixing `v` is zero or consists of all of these endomorphisms. -/
 theorem eq_bot_or_eq_tracelessSelfAdjointSubmodule_of_forall_conj_mem {v : leechLattice}
     (hv : v ∈ leechLattice.vectorsOfNorm 4)
-    (hWT : W ≤ tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ))
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ))
     (hW : ∀ g : Co0, g (v : Fin 24 → ℚ) = v → ∀ A ∈ W,
       (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A ∈ W) :
-    W = ⊥ ∨ W = tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) := by
+    W = ⊥ ∨ W = leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) := by
   obtain ⟨L, hLT, hL0, hL⟩ := exists_ne_zero_forall_mem hv
   -- The trace form is definite on `W`, so `W` and its orthogonal complement are complementary.
   have hcompl := (LinearMap.BilinForm.isCompl_orthogonal_iff_disjoint (W := W)
     traceForm_isRefl).mpr (Submodule.disjoint_def.mpr fun C hC hC' ↦
       eq_zero_of_trace_mul_self_eq_zero (mem_tracelessSelfAdjointSubmodule_iff.mp (hWT hC)).1
         (hC' C hC))
-  have hsup : W ⊔ traceForm.orthogonal W ⊓ tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) =
-      tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) := by
+  have hsup : W ⊔ traceForm.orthogonal W ⊓
+        leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) =
+      leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) := by
     rw [← sup_inf_assoc_of_le _ hWT, hcompl.sup_eq_top, top_inf_eq]
   by_cases hne : W = ⊥
   · exact Or.inl hne
   -- Otherwise the complement of `W` is zero: it is stable, and were it nonzero, the
   -- endomorphism `L` would lie in `W` and be orthogonal to `W`.
-  have hbot : traceForm.orthogonal W ⊓ tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) = ⊥ := by
+  have hbot : traceForm.orthogonal W ⊓
+      leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) = ⊥ := by
     by_contra hne'
     have hLW' := hL _ (stableUnderStabilizer_orthogonal_inf hW) inf_le_right hne'
     exact hL0 (eq_zero_of_trace_mul_self_eq_zero (mem_tracelessSelfAdjointSubmodule_iff.mp hLT).1
@@ -1164,7 +1147,7 @@ theorem eq_bot_or_eq_tracelessSelfAdjointSubmodule_of_forall_conj_mem {v : leech
 lattice is not zero. -/
 theorem tracelessSelfAdjointSubmodule_ne_bot {v : leechLattice}
     (hv : v ∈ leechLattice.vectorsOfNorm 4) :
-    tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) ≠ ⊥ := by
+    leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) ≠ ⊥ := by
   obtain ⟨L, hLT, hL0, -⟩ := exists_ne_zero_forall_mem hv
   exact (Submodule.ne_bot_iff _).mpr ⟨L, hLT, hL0⟩
 
