@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.ConservationLaws.GridFunction
+public import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Basic
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Order.SuccPred.Int
 
@@ -14,9 +14,8 @@ import Mathlib.Order.SuccPred.Int
 
 The grid variation `TauCeti.gridTV v = ∑ⱼ ‖v (j + 1) - v j‖ₑ` of a grid function `v : ℤ → E` is
 Mathlib's (pointwise) variation `eVariationOn v univ` of `v` on the linearly ordered set `ℤ`,
-in `ℝ≥0∞` and including the case of infinite variation: a monotone finite sequence of integers
-refines to consecutive integers, and the triangle inequality bounds every partition sum by the
-sum of the consecutive jumps.
+in `ℝ≥0∞` and including the case of infinite variation. This is the case of the linear order `ℤ`
+in `eVariationOn.univ_eq_tsum_edist_succ`, which holds on every locally finite successor order.
 
 ## Main results
 
