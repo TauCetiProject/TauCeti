@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PowerRayTower.Filtration
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.TorsionFree
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Free
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
 
 /-!
@@ -29,7 +29,7 @@ The subgroup `Uₘ` is open, and its quotients `Uₘ ⧸ Uₙ` have exponent div
 for every `m ≥ 1`. Under the hypothesis on units, `Uₘ` is torsion-free
 (`TauCeti.ClassFieldTheory.eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one`), its `p`-th
 powers form the open subgroup `Uₘ₊₁`
-(`TauCeti.ClassFieldTheory.map_powMonoidHom_ker_restrictNormalHom_rayTowerField`), and
+(`TauCeti.ClassFieldTheory.range_powMonoidHom_ker_restrictNormalHom_rayTowerField`), and
 `[Uₘ : Uₘ₊₁] = p ^ [K : ℚ]`
 (`TauCeti.ClassFieldTheory.relIndex_ker_restrictNormalHom_rayTowerField`). So the Frattini subgroup
 of `Uₘ` is open of index `p ^ [K : ℚ]`, and Burnside's basis theorem together with the structure
@@ -134,26 +134,6 @@ instance compactSpace_ker_restrictNormalHom_rayTowerField (m : ℕ) :
   isCompact_iff_compactSpace.mp
     (Subgroup.isClosed_of_isOpen _ (isOpen_ker_restrictNormalHom_rayTowerField p 𝔣 m)).isCompact
 
--- The level `n = m + 1` is a separate variable: elaborating the kernel at the literal level
--- `m + 1` from scratch times out in the search for its `Normal` instance.
-/-- In `Uₘ`, the `p`-th powers are the elements of `Uₙ` for `n = m + 1`, when `m ≥ 2` and no unit
-`u ≠ 1` of `𝓞 K` is congruent to one modulo `pᵐ 𝔣`. -/
-private theorem range_powMonoidHom_ker_restrictNormalHom_rayTowerField (hp : p.Prime) {m n : ℕ}
-    (hm : 2 ≤ m) (hU : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) = ⊥) (hn : n = m + 1) :
-    (powMonoidHom p : (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker →*
-      (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker).range =
-      ((inclusion (rayClassField_le_rayTowerField p 𝔣 n)).restrictNormalHom.ker).subgroupOf
-        (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker := by
-  subst hn
-  ext ⟨σ, hσ⟩
-  simp only [MonoidHom.mem_range, powMonoidHom_apply, Subgroup.mem_subgroupOf]
-  refine ⟨fun ⟨τ, hτ⟩ ↦ ?_, fun h ↦ ?_⟩
-  · have h := pow_pow_mem_ker_restrictNormalHom_rayTowerField (n := m + 1) (by omega) m.le_succ
-      τ.property
-    rwa [Nat.add_sub_cancel_left, pow_one, ← Subgroup.coe_pow, hτ] at h
-  · obtain ⟨τ, hτ, hτσ⟩ := exists_pow_eq_of_restrictNormalHom_eq_one hp hm hU h
-    exact ⟨⟨τ, hτ⟩, Subtype.ext hτσ⟩
-
 /-- **The subgroups `Uₘ` are topologically finitely generated** once `m ≥ 2` and no unit `u ≠ 1`
 of `𝓞 K` is congruent to one modulo `pᵐ 𝔣`: their Frattini subgroup `Uₘ₊₁` is open. -/
 theorem isTopologicallyFinitelyGenerated_ker_restrictNormalHom_rayTowerField (hp : p.Prime)
@@ -164,7 +144,7 @@ theorem isTopologicallyFinitelyGenerated_ker_restrictNormalHom_rayTowerField (hp
   refine (isProP_ker_restrictNormalHom_rayTowerField (p := p) (𝔣 := 𝔣) (m := m) (by omega)
     ).isTopologicallyFinitelyGenerated_iff_isOpen_proPFrattini.mpr ?_
   rw [proPFrattini_eq_range_powMonoidHom hp,
-    range_powMonoidHom_ker_restrictNormalHom_rayTowerField hp hm hU rfl]
+    range_powMonoidHom_ker_restrictNormalHom_rayTowerField hp hm hU]
   exact (isOpen_ker_restrictNormalHom_rayTowerField p 𝔣 _).preimage continuous_subtypeVal
 
 /-- **The subgroups `Uₘ` have rank `[K : ℚ]`.** Once `m ≥ 2` and no unit `u ≠ 1` of `𝓞 K` is
@@ -182,7 +162,7 @@ theorem topologicalGeneratorRankNat_ker_restrictNormalHom_rayTowerField (hp : p.
   rw [← (isProP_ker_restrictNormalHom_rayTowerField (p := p) (𝔣 := 𝔣) (m := m)
       (by omega)).natCard_quotient_proPFrattini,
     ← Subgroup.index_eq_card, proPFrattini_eq_range_powMonoidHom hp,
-    range_powMonoidHom_ker_restrictNormalHom_rayTowerField hp hm hU rfl, ← Subgroup.relIndex,
+    range_powMonoidHom_ker_restrictNormalHom_rayTowerField hp hm hU, ← Subgroup.relIndex,
     relIndex_ker_restrictNormalHom_rayTowerField (by omega) (Nat.le_add_right m 1) hU,
     Nat.add_sub_cancel_left, mul_one]
 

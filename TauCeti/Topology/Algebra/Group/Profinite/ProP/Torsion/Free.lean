@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.CohomFp
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Rank
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Extension
 
@@ -36,8 +35,6 @@ quotient is then `ℤ_p ^ d`, even though the group itself need not be pro-`p`.
 
 * `TauCeti.mem_of_pow_mem_of_not_dvd`: in a torsion-free commutative group, a compact pro-`p`
   subgroup contains every element having a power prime to `p` in it.
-* `TauCeti.IsProP.nonempty_continuousMulEquiv_pi_padicInt`: a torsion-free topologically finitely
-  generated abelian pro-`p` group `A` is topologically isomorphic to `ℤ_p ^ d(A)`.
 * `TauCeti.isProP_of_isOpen`: a torsion-free commutative compact group with an open pro-`p`
   subgroup is pro-`p`.
 * `TauCeti.nonempty_continuousMulEquiv_pi_padicInt_of_isOpen`: a torsion-free commutative
@@ -102,19 +99,6 @@ theorem isProP_of_isOpen [TotallyDisconnectedSpace B] {U : Subgroup B}
   rwa [QuotientGroup.ker_mk']
 
 variable [TotallyDisconnectedSpace B]
-
-/-- **A torsion-free finitely generated abelian pro-`p` group is `ℤ_p ^ d(A)`**, where `d(A)` is
-its topological generator rank. This is `TauCeti.IsProP.exists_continuousMulEquiv_pi_padicInt`
-with the rank identified: `d(ℤ_p ^ r) = r`. -/
-theorem IsProP.nonempty_continuousMulEquiv_pi_padicInt {A : Type*} [CommGroup A]
-    [TopologicalSpace A] [IsTopologicalGroup A] [CompactSpace A] [TotallyDisconnectedSpace A]
-    [IsMulTorsionFree A] (hA : IsProP p A) (hfg : IsTopologicallyFinitelyGenerated A) :
-    Nonempty (A ≃ₜ* Multiplicative (Fin (topologicalGeneratorRankNat A hfg) → ℤ_[p])) := by
-  obtain ⟨r, ⟨e⟩⟩ := hA.exists_continuousMulEquiv_pi_padicInt hfg
-  have hr : r = topologicalGeneratorRankNat A hfg := by
-    rw [topologicalGeneratorRankNat_congr e hfg,
-      topologicalGeneratorRankNat_multiplicative_pi_padicInt, Nat.card_fin]
-  exact ⟨hr ▸ e⟩
 
 /-- **A torsion-free commutative profinite group with an open `ℤ_p`-lattice is `ℤ_p ^ d`.** Let
 `B` be a commutative profinite group without torsion, and `U` an open subgroup that is pro-`p`

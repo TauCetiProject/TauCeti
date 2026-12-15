@@ -7,12 +7,14 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.ElementaryDivisors
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.StructureTheorem
+public import TauCeti.Topology.Algebra.Group.Profinite.Rank
 public import TauCeti.Topology.Algebra.Group.Torsion
 public import TauCeti.NumberTheory.Padics.Module
 import Mathlib.Topology.Separation.Connected
 import Mathlib.Algebra.Module.Projective
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.CohomFp
 
 /-!
 # The torsion subgroup of a topologically finitely generated abelian pro-`p` group
@@ -49,6 +51,8 @@ group is read off from it.
   exactly when the group is finite.
 * `TauCeti.IsProP.exists_continuousMulEquiv_pi_padicInt`: a torsion-free topologically finitely
   generated abelian pro-`p` group is topologically isomorphic to `ℤ_p ^ r`.
+* `TauCeti.IsProP.nonempty_continuousMulEquiv_pi_padicInt`: the same, with `r` the topological
+  generator rank of the group.
 * `TauCeti.IsProP.exists_continuousMulEquiv_quotient_torsion_pi_padicInt`: the quotient by the
   torsion subgroup is topologically isomorphic to `ℤ_p ^ r`.
 * `TauCeti.eq_of_continuousMulEquiv_pi_padicInt_prod`: uniqueness of the rank `r`.
@@ -144,6 +148,18 @@ theorem exists_continuousMulEquiv_pi_padicInt [IsMulTorsionFree A] (hA : IsProP 
   have := subsingleton_of_mulEquiv isAddTorsion_of_finite f.toMulEquiv
   let _ : Unique ((i : Fin m) → ZMod (p ^ e i)) := uniqueOfSubsingleton 0
   exact ⟨r, ⟨f.trans (ContinuousMulEquiv.multiplicativeProdUnique _ _)⟩⟩
+
+/-- **A torsion-free finitely generated abelian pro-`p` group is `ℤ_p ^ d(A)`**, where `d(A)` is
+its topological generator rank. This is `TauCeti.IsProP.exists_continuousMulEquiv_pi_padicInt`
+with the rank identified: `d(ℤ_p ^ r) = r`. -/
+theorem nonempty_continuousMulEquiv_pi_padicInt [IsMulTorsionFree A] (hA : IsProP p A)
+    (hfg : IsTopologicallyFinitelyGenerated A) :
+    Nonempty (A ≃ₜ* Multiplicative (Fin (topologicalGeneratorRankNat A hfg) → ℤ_[p])) := by
+  obtain ⟨r, ⟨e⟩⟩ := hA.exists_continuousMulEquiv_pi_padicInt hfg
+  have hr : r = topologicalGeneratorRankNat A hfg := by
+    rw [topologicalGeneratorRankNat_congr e hfg,
+      topologicalGeneratorRankNat_multiplicative_pi_padicInt, Nat.card_fin]
+  exact ⟨hr ▸ e⟩
 
 /-- **The torsion-free quotient of a topologically finitely generated abelian pro-`p` group is
 `ℤ_p ^ r`.** The quotient by the torsion subgroup is topologically isomorphic to the free factor of
