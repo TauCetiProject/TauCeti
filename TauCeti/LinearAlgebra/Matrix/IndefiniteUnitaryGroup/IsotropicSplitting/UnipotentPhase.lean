@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import Mathlib.Algebra.Group.AddChar
-public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Algebra.Group.AddChar.Star
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
@@ -54,9 +53,8 @@ theorem map_trace_unipotent_slice [Fintype m] {M : Type*} [Monoid M] (ψ : AddCh
   have hk : y * D.k = x := by simp [y, Matrix.mul_assoc]
   have hl : y * D.l = -(x * (⅟(2 : R) • ((↑j⁻¹ : R) • (b + bᴴ) + cᴴ * A₀ * c))) := by
     simp [y, Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_sub]
-  have hG : (xᴴ * B * x).IsHermitian := by simp [IsHermitian, hB.eq, Matrix.mul_assoc]
-  have hC : (cᴴ * A₀ * c).IsHermitian := by
-    simp [IsHermitian, D.isHermitian_core.eq, Matrix.mul_assoc]
+  have hG := Matrix.isHermitian_conjTranspose_mul_mul x hB
+  have hC := Matrix.isHermitian_conjTranspose_mul_mul c D.isHermitian_core
   have hj' : star (↑j⁻¹ : R) = -↑j⁻¹ :=
     skewAdjoint.mem_iff.mp (Units.inv_mem_skewAdjoint (skewAdjoint.mem_iff.mpr hj))
   rw [hl, hk, conjTranspose_neg, conjTranspose_mul, Matrix.neg_mul, Matrix.neg_mul,
