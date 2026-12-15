@@ -153,6 +153,19 @@ Fréchet derivative to the parameter factor. It is `0` where the map is not diff
 def TauCeti.parameterFDeriv (F : P × E → F') (x : E) (t : P) : P →L[𝕜] F' :=
   (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E)
 
+/-- The derivative in the parameter as the restriction of the full derivative to the parameter
+factor. -/
+theorem TauCeti.parameterFDeriv_def (F : P × E → F') (x : E) (t : P) :
+    parameterFDeriv (𝕜 := 𝕜) F x t =
+      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E) :=
+  (rfl)
+
+/-- The derivative in the parameter, as a function of the parameter. -/
+theorem TauCeti.parameterFDeriv_eq (F : P × E → F') (x : E) :
+    parameterFDeriv (𝕜 := 𝕜) F x = fun t =>
+      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E) :=
+  (rfl)
+
 /-- The derivative in the parameter applied to `h` is the derivative applied to `(h, 0)`. -/
 @[simp]
 theorem TauCeti.parameterFDeriv_apply (F : P × E → F') (x : E) (t h : P) :
