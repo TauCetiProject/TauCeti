@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic
 import TauCeti.Algebra.QuadraticDiscriminant
@@ -139,13 +140,17 @@ theorem exists_lt_and_fiellerSet_eq_Icc {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V
     (fiellerSet_eq_setOf_quadratic_nonpos y V c).trans
       (setOf_quadratic_nonpos_eq_Icc ha (Real.mul_self_sqrt hD.le).symm (Real.sqrt_nonneg _))⟩
 
-/-- For `V` positive definite, `y₁² - c V₁₁ < 0` and `c < ⟪y, V⁻¹ y⟫`, Fieller's set is the union
-of two disjoint closed half-lines. -/
+/-- For `V` positive semidefinite, `y₁² - c V₁₁ < 0` and `c < ⟪y, V⁻¹ y⟫`, Fieller's set is the
+union of two disjoint closed half-lines. -/
 theorem exists_lt_and_fiellerSet_eq_Iic_union_Ici {V : Matrix (Fin 2) (Fin 2) ℝ}
-    (hV : V.PosDef) (y : EuclideanSpace ℝ (Fin 2)) {c : ℝ} (ha : y 1 ^ 2 - c * V 1 1 < 0)
+    (hV : V.PosSemidef) (y : EuclideanSpace ℝ (Fin 2)) {c : ℝ} (ha : y 1 ^ 2 - c * V 1 1 < 0)
     (hQ : c < ⟪y, (V⁻¹).toEuclideanLin y⟫) :
     ∃ l₁ l₂, l₁ < l₂ ∧ fiellerSet y V c = Set.Iic l₁ ∪ Set.Ici l₂ := by
-  obtain ⟨-, h11, hd, hN⟩ := posDef_fin_two_facts hV y
+  -- A singular `V` gives `Q = 0`, so `c < 0` and `0 ≤ y₁² - c V₁₁`.
+  have hV' : V.PosDef := hV.posDef_iff_det_ne_zero.2 fun hdet ↦ by
+    rw [inner_inv_toEuclideanLin_fin_two, hdet, div_zero] at hQ
+    nlinarith [sq_nonneg (y 1), hV.diag_nonneg (i := 1)]
+  obtain ⟨-, h11, hd, hN⟩ := posDef_fin_two_facts hV' y
   have hc : 0 < c := by nlinarith [sq_nonneg (y 1)]
   have hD : 0 < discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1))
       (y 0 ^ 2 - c * V 0 0) := by
@@ -227,7 +232,8 @@ theorem fiellerSet_cases {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.PosDef)
       (y 1 ^ 2 - c * V 1 1 = 0 → c < ⟪y, (V⁻¹).toEuclideanLin y⟫ →
         ∃ l, fiellerSet y V c = Set.Iic l ∨ fiellerSet y V c = Set.Ici l) ∧
       (⟪y, (V⁻¹).toEuclideanLin y⟫ ≤ c → fiellerSet y V c = Set.univ) :=
-  ⟨exists_lt_and_fiellerSet_eq_Icc hV y hc, exists_lt_and_fiellerSet_eq_Iic_union_Ici hV y,
+  ⟨exists_lt_and_fiellerSet_eq_Icc hV y hc,
+    exists_lt_and_fiellerSet_eq_Iic_union_Ici hV.posSemidef y,
     exists_fiellerSet_eq_Iic_or_Ici hV y hc.ne', fiellerSet_eq_univ hV y⟩
 
 /-! ### Examples for `V = [[2, 1], [1, 1]]` -/
