@@ -163,26 +163,6 @@ theorem eventually_norm_floerJetCoeff_sub_lt (ω : SymplecticForm V) (J₀ : V �
   rw [neg_sub_neg, ← dist_eq_norm]
   exact hs t ht
 
-/-- Far out on the negative end, Floer data cylindrical near the ends are those `(0, H₋_t)` of a
-Floer trajectory. -/
-private theorem eventually_atBot_hamiltonian_eq {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ}
-    {R : ℝ} {u : ℝ × ℝ → V} (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
-    ∀ᶠ s in atBot, ∀ t, Ks (s, t) = 0 ∧ Kt (s, t) = Hm t := by
-  filter_upwards [eventually_le_atBot (-R)] with s hs t
-  exact ⟨hcyl.hamiltonianS_eq_zero (s, t) fun h ↦ (lt_irrefl _ (hs.trans_lt h.1)),
-    hcyl.hamiltonianT_eq_of_le_neg (s, t) hs⟩
-
-/-- Far out on the positive end, Floer data cylindrical near the ends are those `(0, H₊_t)` of a
-Floer trajectory. -/
-private theorem eventually_atTop_hamiltonian_eq {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ}
-    {R : ℝ} {u : ℝ × ℝ → V} (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
-    ∀ᶠ s in atTop, ∀ t, Ks (s, t) = 0 ∧ Kt (s, t) = Hp t := by
-  filter_upwards [eventually_ge_atTop R] with s hs t
-  exact ⟨hcyl.hamiltonianS_eq_zero (s, t) fun h ↦ (lt_irrefl _ (h.2.trans_le hs)),
-    hcyl.hamiltonianT_eq_of_le (s, t) hs⟩
-
 /-- For a constant complex structure `J₀`, the coefficient field of the linearized Floer operator
 along a continuous map `u` is essentially bounded on the cylinder when the data are `C²` along the
 graph of `u` and equal to those `(0, H±_t)` of Floer trajectories far out on the ends, and the
@@ -271,8 +251,8 @@ private theorem isFredholm_jetOperator_floerJetCoeff_sub_smul_fst_of_isInvertibl
         Ks Kt u z - c z.1 • fst ℝ F (F × F)).comp (W1p F p).subtypeL).IsFredholm := by
   set J₀ := (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
   -- Far out on the ends the data are those of the Floer trajectories of `H₋` and `H₊`.
-  have hm := eventually_atBot_hamiltonian_eq hcyl
-  have hp := eventually_atTop_hamiltonian_eq hcyl
+  have hm := hcyl.eventually_atBot_hamiltonian_eq
+  have hp := hcyl.eventually_atTop_hamiltonian_eq
   -- The model coefficients are those of stationary cylinder operators, so they are bounded.
   have hmodel {H : ℝ → F → ℝ} (hH : ContDiff ℝ 2 (uncurry H)) {x : ℝ → F} (hx : Continuous x)
       (δ : ℝ) : MemLp (fun z ↦ ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun w ↦ H w.2)

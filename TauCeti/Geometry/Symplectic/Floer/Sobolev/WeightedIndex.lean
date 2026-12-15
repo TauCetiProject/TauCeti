@@ -100,35 +100,6 @@ local notation "J₀" =>
 local notation "K₀" =>
   ContinuousMap.const (AddCircle (1 : ℝ)) (I • ContinuousLinearMap.id ℝ F)
 
-/-- The coefficient fields of the stationary cylinder operators `∂s + i (∂t - A_t)` and
-`∂s + i (∂t - B_t)` are within `‖A_t - B_t‖` of each other at `(s, t)`. -/
-private theorem norm_stationaryJetCoeff_sub_le (A B : ℝ → F →L[ℝ] F) (z : ℝ × ℝ) :
-    ‖Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) A z -
-      Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) B z‖ ≤
-        ‖A z.2 - B z.2‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
-  have hv : (Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) A z -
-      Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) B z) v =
-        I • ((B z.2 - A z.2) v.1) := by
-    simp only [sub_apply, Floer.stationaryJetCoeff_apply,
-      AlmostComplexStructure.ofComplexModule_apply, smul_sub]
-    abel
-  rw [hv, norm_smul, norm_I, one_mul, norm_sub_rev (A z.2)]
-  exact ((B z.2 - A z.2).le_opNorm v.1).trans
-    (mul_le_mul_of_nonneg_left (norm_fst_le v) (norm_nonneg _))
-
-/-- A shift `A - δ ι` of the asymptotic operator `A = i (d/dt - S)` of a loop `S` is invertible
-exactly when the return map of `ζ' = (S_t - δ i) ζ` has no nonzero fixed vector. -/
-private theorem isInvertible_I_smul_loopOperator_sub_smul_iff_det_ne_zero
-    (S : C(AddCircle (1 : ℝ), F →L[ℝ] F)) (δ : ℝ) :
-    (I • CircleSobolev.loopOperator 1 S - δ • ι).IsInvertible ↔
-      LinearMap.det ((1 - dysonSeriesLeft (fun r : ℝ ↦ S r - δ • J₀) 1 : F →L[ℝ] F) :
-        F →ₗ[ℝ] F) ≠ 0 := by
-  rw [← CircleSobolev.I_smul_loopOperator_sub_smul_const_I,
-    ContinuousLinearMap.isInvertible_I_smul_iff,
-    CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero, Floer.coe_sub_smul_const_I]
-  simp
-
 /-- Far out on an end where the data are `(i, 0, H_t)`, the slope is `δ`, the loops of `u`
 converge uniformly to a loop `x`, and the path of loops `S'` approaches `S_x - δ i` for the
 linearized fields `S_x(t) = dX_{H_t}(x(t))`, the coefficient field of `D_u - c(s)` is uniformly
@@ -157,7 +128,7 @@ private theorem eventually_norm_floerJetCoeff_sub_smul_fst_sub_le (ω : Symplect
         (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) - δ • J₀) (s, t) -
       Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
         (fun t : ℝ ↦ S' s t) (s, t)‖ ≤ ε / 2 := by
-    refine (norm_stationaryJetCoeff_sub_le _ _ (s, t)).trans ?_
+    refine (Floer.norm_stationaryJetCoeff_sub_le _ _ (s, t)).trans ?_
     dsimp only
     rw [hSt]
     refine ((ContinuousMap.norm_coe_le_norm _ _).trans_eq (norm_sub_rev _ _)).trans ?_
@@ -202,10 +173,10 @@ private theorem exists_forall_ae_norm_floerJetCoeff_sub_smul_fst_sub_le (ω : Sy
         Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
           (fun t : ℝ ↦ S' z.1 t) z‖ ≤ ε := by
   obtain ⟨a, ha⟩ := eventually_atBot.1 (eventually_norm_floerJetCoeff_sub_smul_fst_sub_le ω hHm
-    hxm hSm huxm (hcyl.eventually_atBot.mono fun s hs t ↦ ((hs t).self_of_nhds).2)
+    hxm hSm huxm hcyl.eventually_atBot_hamiltonian_eq
     (eventually_atBot.2 ⟨-R, hcm⟩) hbot hε)
   obtain ⟨b, hb⟩ := eventually_atTop.1 (eventually_norm_floerJetCoeff_sub_smul_fst_sub_le ω hHp
-    hxp hSp huxp (hcyl.eventually_atTop.mono fun s hs t ↦ ((hs t).self_of_nhds).2)
+    hxp hSp huxp hcyl.eventually_atTop_hamiltonian_eq
     (eventually_atTop.2 ⟨R, hcp⟩) htop hε)
   refine ⟨max (-a) b, ?_⟩
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hzT
@@ -277,17 +248,14 @@ theorem index_floerWeightedSobolevOperator_eq_familyDomainTrajectoryOperator {c 
   obtain ⟨M, hMdef⟩ : ∃ M : ℝ × ℝ → F × F × F →L[ℝ] F, M = fun z ↦
       ω.floerJetCoeff (fun _ _ ↦ J₀) Ks Kt u z - c z.1 • ContinuousLinearMap.fst ℝ F (F × F) :=
     ⟨_, rfl⟩
-  have hm : ∀ᶠ s in atBot, ∀ t, Ks (s, t) = 0 ∧ Kt (s, t) = Hm t :=
-    hcyl.eventually_atBot.mono fun s hs t ↦ ((hs t).self_of_nhds).2
-  have hp : ∀ᶠ s in atTop, ∀ t, Ks (s, t) = 0 ∧ Kt (s, t) = Hp t :=
-    hcyl.eventually_atTop.mono fun s hs t ↦ ((hs t).self_of_nhds).2
   obtain ⟨Bc, hBc⟩ := exists_forall_norm_le_of_eventually_eq hc
     (eventually_atBot.2 ⟨-R, hcm⟩) (eventually_atTop.2 ⟨R, hcp⟩)
   have hMb : MemLp M ∞ stripMeasure := by
     rw [hMdef]
     exact memLp_floerJetCoeff_sub_smul_fst ω (memLp_floerJetCoeff_const ω J₀ hu
       hcyl.contDiffAt_hamiltonianS hcyl.contDiffAt_hamiltonianT (hHm.of_le (by norm_num))
-      hxm.continuous huxm hm (hHp.of_le (by norm_num)) hxp.continuous huxp hp) hc.measurable hBc
+      hxm.continuous huxm hcyl.eventually_atBot_hamiltonian_eq (hHp.of_le (by norm_num))
+      hxp.continuous huxp hcyl.eventually_atTop_hamiltonian_eq) hc.measurable hBc
   -- `M` and `M₀` agree on the derivatives, and far out on the ends they are close. So the
   -- model differs from `D_u - c(s)` by a compact operator, and has its index.
   have hval : ∀ᵐ z ∂stripMeasure, ∀ a b : F, M z (0, a, b) = M₀ z (0, a, b) :=
@@ -371,8 +339,8 @@ theorem index_floerWeightedSobolevOperator_eq_conleyZehnderIndex_sub {c : ℝ �
   exact index_familyDomainTrajectoryOperator_I_smul_loopOperator_sub_smul_eq_conleyZehnderIndex_sub
     hSc (tendsto_smoothSegmentPath_atBot Sm Sp) (tendsto_smoothSegmentPath_atTop Sm Sp) hSmω hSpω
     hlam (tendsto_smoothSegmentPath_atBot δm δp) (tendsto_smoothSegmentPath_atTop δm δp)
-    ((isInvertible_I_smul_loopOperator_sub_smul_iff_det_ne_zero Sm δm).2 (hfm ▸ hdetm))
-    ((isInvertible_I_smul_loopOperator_sub_smul_iff_det_ne_zero Sp δp).2 (hfp ▸ hdetp))
+    ((Floer.isInvertible_I_smul_loopOperator_sub_smul_iff_det_ne_zero (S := Sm) δm).2 (hfm ▸ hdetm))
+    ((Floer.isInvertible_I_smul_loopOperator_sub_smul_iff_det_ne_zero (S := Sp) δp).2 (hfp ▸ hdetp))
     hAL.coeFn_toLp Ψm Ψp hΨm hΨp (fun t ↦ by rw [hΨmf, hfm]) (fun t ↦ by rw [hΨpf, hfp])
 
 /-- **Moving the weights across the spectra of the ends.** In the setting of
@@ -421,7 +389,7 @@ theorem index_floerWeightedSobolevOperator_eq_add_finsum_sub_finsum {c c' : ℝ 
       LinearMap.det ((1 - dysonSeriesLeft (fun t ↦
         fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) - δ • J₀) 1 : F →L[ℝ] F) :
           F →ₗ[ℝ] F) ≠ 0 := by
-    rw [isInvertible_I_smul_loopOperator_sub_smul_iff_det_ne_zero] at h
+    rw [Floer.isInvertible_I_smul_loopOperator_sub_smul_iff_det_ne_zero] at h
     simpa only [hSx] using h
   rw [index_floerWeightedSobolevOperator_eq_familyDomainTrajectoryOperator ω hω hcyl hu hHm
       hHmper hxm hxmper huxm hHp hHpper hxp hxpper huxp hc' hcm' hcp' (hdet hSm hm')

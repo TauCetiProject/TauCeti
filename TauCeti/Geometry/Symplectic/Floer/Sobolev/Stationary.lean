@@ -335,6 +335,23 @@ section Unitary
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
+/-- The coefficient fields of the stationary cylinder operators `∂s + i (∂t - A_t)` and
+`∂s + i (∂t - B_t)` are within `‖A_t - B_t‖` of each other at `(s, t)`. -/
+theorem norm_stationaryJetCoeff_sub_le (A B : ℝ → F →L[ℝ] F) (z : ℝ × ℝ) :
+    ‖stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) A z -
+      stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) B z‖ ≤
+        ‖A z.2 - B z.2‖ := by
+  refine opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
+  have hv : (stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) A z -
+      stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) B z) v =
+        Complex.I • ((B z.2 - A z.2) v.1) := by
+    simp only [sub_apply, stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply,
+      smul_sub]
+    abel
+  rw [hv, norm_smul, Complex.norm_I, one_mul, norm_sub_rev (A z.2)]
+  exact ((B z.2 - A z.2).le_opNorm v.1).trans
+    (mul_le_mul_of_nonneg_left (norm_fst_le v) (norm_nonneg _))
+
 /-- **The stationary cylinder operator at a nondegenerate orbit has dense range on `W^{1,p}`.**
 Let `F` be a finite-dimensional complex inner product space, with `J_t = i`, and let `S` be a `C¹`
 loop of real-linear maps of `F`, infinitesimally symplectic for `Im ⟪·, ·⟫`, with
