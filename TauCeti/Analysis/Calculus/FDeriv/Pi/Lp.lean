@@ -67,18 +67,18 @@ end Coordinate
 
 section Slice
 
-variable {𝕜 G H : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  [NormedAddCommGroup H] [NormedSpace 𝕜 H] {p : ENNReal} [Fact (1 ≤ p)]
+variable {𝕜 ι G H : Type*} {E : ι → Type*} [NontriviallyNormedField 𝕜] [Finite ι]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+  [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)] {p : ENNReal} [Fact (1 ≤ p)]
 
 /-- The partial derivatives in the second variable of a coordinate of a function on a product
 into a finite `L^p` product, at a point where the function is differentiable, are the coordinates
-of its joint derivative in the directions `(0, v)`. The factors are indexed by `Fin n`, as in
-`HasDerivWithinAt.piLp_apply`: the composition of derivatives needs `ContinuousAdd (PiLp p F)`,
-which Mathlib provides only for a `Fintype` index. -/
-theorem DifferentiableAt.fderiv_slice_snd_piLp_apply {n : ℕ} {F : Fin n → Type*}
-    [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)] {f : G × H → PiLp p F}
-    {q : G × H} (hf : DifferentiableAt 𝕜 f q) (i : Fin n) (v : H) :
+of its joint derivative in the directions `(0, v)`. -/
+theorem DifferentiableAt.fderiv_slice_snd_piLp_apply {f : G × H → PiLp p E} {q : G × H}
+    (hf : DifferentiableAt 𝕜 f q) (i : ι) (v : H) :
     fderiv 𝕜 (fun y ↦ f (q.1, y) i) q.2 v = fderiv 𝕜 f q (0, v) i := by
+  -- The slice lemma needs the normed structure on `PiLp p E`, which uses a `Fintype` index.
+  have := Fintype.ofFinite ι
   rw [hf.hasFDerivAt_slice_snd.differentiableAt.fderiv_piLp_apply,
     hf.hasFDerivAt_slice_snd.fderiv]
   rfl
