@@ -60,7 +60,7 @@ theorem slice.rlp_restrictionMap_boundary_zero [Y.Quasicategory]
 
 /-- An inner fibration inducing weak homotopy equivalences on all right mapping
 spaces lifts every positive-dimensional simplex boundary. -/
-theorem InnerFibration.hasLiftingProperty_boundary_succ [Y.Quasicategory]
+theorem hasLiftingProperty_boundary_succ_of_forall_isWeakHomotopyEquivalence_map [Y.Quasicategory]
     (p : X ⟶ Y) [InnerFibration p]
     (h : ∀ x y : X _⦋0⦌, IsWeakHomotopyEquivalence (rightMappingSpace.map x y p))
     (n : ℕ) : HasLiftingProperty ∂Δ[n + 1].ι p := by
@@ -91,7 +91,7 @@ theorem rlp_monomorphisms_iff_innerFibration_and_surjective_and_forall_isWeakHom
       exact ⟨⟨{ l := yonedaEquiv.symm x
                 fac_left := Subcomplex.isInitialBot.hom_ext _ _
                 fac_right := by rw [yonedaEquiv_symm_comp, hx, Equiv.symm_apply_apply] }⟩⟩
-    · exact InnerFibration.hasLiftingProperty_boundary_succ p he n
+    · exact hasLiftingProperty_boundary_succ_of_forall_isWeakHomotopyEquivalence_map p he n
 
 /-- A categorical fibration between quasicategories is a categorical equivalence
 exactly when it is a trivial fibration. -/

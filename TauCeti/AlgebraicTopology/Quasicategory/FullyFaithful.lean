@@ -106,6 +106,12 @@ instance (x y : X _⦋0⦌) : Mono (fiberToSlice x y) := by
   dsimp only [fiberToSlice]
   infer_instance
 
+/-- The fibre inclusion lies over its source vertex. -/
+@[reassoc (attr := simp)]
+lemma fiberToSlice_comp_π (x y : X _⦋0⦌) :
+    fiberToSlice x y ≫ slice.π (yonedaEquiv.symm y) = const x := by
+  rw [fiberToSlice, Category.assoc, fiber.ι_comp, comp_const]
+
 -- The same inclusion over `Y`, transported to the slice over `yonedaEquiv.symm y ≫ p`.
 private noncomputable def mappedFiberToSlice (p : X ⟶ Y) (x y : X _⦋0⦌) :
     (Y.rightMappingSpace (p.app _ x) (p.app _ y) : SSet.{u}) ⟶
@@ -136,6 +142,23 @@ noncomputable def slicePullbackMap (p : X ⟶ Y) (x y : X _⦋0⦌) :
   simp only [mappedFiberToSlice, fiberToSlice, Category.assoc, slice.map_π,
     Category.comp_id, fiber.ι_comp, comp_const]
 
+/-- The first projection recovers the source vertex. -/
+@[reassoc (attr := simp)]
+lemma slicePullbackMap_fst_π (p : X ⟶ Y) (x y : X _⦋0⦌) :
+    slicePullbackMap p x y ≫ pullback.fst _ _ ≫ slice.π _ = const x := by
+  have : IsIso (slice.π ((⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι ≫ yonedaEquiv.symm y)) :=
+    slice.isIso_π _ (by rintro ⟨⟨_, ⟨⟩⟩⟩)
+  simp only [slicePullbackMap, pullback.lift_fst_assoc, Category.assoc,
+    IsIso.inv_hom_id, Category.comp_id]
+
+/-- The second projection includes the fibre in the transported slice. -/
+@[reassoc (attr := simp)]
+lemma slicePullbackMap_snd (p : X ⟶ Y) (x y : X _⦋0⦌) :
+    slicePullbackMap p x y ≫ pullback.snd _ _ =
+      fiberToSlice (p.app _ x) (p.app _ y) ≫
+        slice.map (𝟙 _) (𝟙 _) (by rw [Category.id_comp, Category.comp_id, yonedaEquiv_symm_comp]) :=
+  pullback.lift_snd _ _ _
+
 /-- Each vertex of the target of relative slice restriction along the empty diagram
 comes from a target mapping space, with source prescribed by the first projection. -/
 lemma exists_slicePullbackMap_app (p : X ⟶ Y) (y : X _⦋0⦌) (z) :
@@ -157,9 +180,8 @@ lemma exists_slicePullbackMap_app (p : X ⟶ Y) (y : X _⦋0⦌) (z) :
   have ht : t ≫ slicePullbackMap p x y = f := by
     apply pullback.hom_ext
     · rw [← cancel_mono (slice.π _)]
-      simp only [slicePullbackMap, Category.assoc, pullback.lift_fst_assoc, IsIso.inv_hom_id,
-        Category.comp_id, comp_const, hx]
-    · simp [t, slicePullbackMap, mappedFiberToSlice, fiberToSlice, e]
+      simp only [Category.assoc, slicePullbackMap_fst_π, comp_const, hx]
+    · simp [t, slicePullbackMap_snd, fiberToSlice, e]
   exact ⟨x, yonedaEquiv t, by rw [← yonedaEquiv_comp, ht, Equiv.apply_symm_apply]⟩
 
 /-- **The map of right mapping spaces is a base change of a relative slice map.** For a map
@@ -176,12 +198,9 @@ lemma isPullback_map (p : X ⟶ Y) (x y : X _⦋0⦌) :
   set fE := fiberToSlice x y with hfE
   set φ := mappedFiberToSlice p x y with hφ
   set g := slicePullbackMap p x y with hg
-  have hg₁ : g ≫ pullback.fst _ _ ≫ slice.π _ = const x := by
-    simp only [hg, slicePullbackMap, pullback.lift_fst_assoc, Category.assoc,
-      IsIso.inv_hom_id, Category.comp_id]
-  have hg₂ : g ≫ pullback.snd _ _ = φ := pullback.lift_snd _ _ _
-  have hE : fE ≫ slice.π (yonedaEquiv.symm y) = const x := by
-    rw [hfE, fiberToSlice, Category.assoc, fiber.ι_comp, comp_const]
+  have hg₁ : g ≫ pullback.fst _ _ ≫ slice.π _ = const x := slicePullbackMap_fst_π p x y
+  have hg₂ : g ≫ pullback.snd _ _ = φ := slicePullbackMap_snd p x y
+  have hE : fE ≫ slice.π (yonedaEquiv.symm y) = const x := fiberToSlice_comp_π x y
   have hfst : slice.restrictionMap (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι p (yonedaEquiv.symm y) ≫
       pullback.fst _ _ ≫ slice.π _ = slice.π (yonedaEquiv.symm y) := by
     rw [slice.restrictionMap_fst_assoc, slice.map_π, Category.comp_id]
