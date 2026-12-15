@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import TauCeti.Probability.RandomMatrix.Wigner.Edge.Limit
 
 /-!
@@ -150,21 +151,16 @@ private theorem identDistrib_coupledDiag (β : ℕ) (i : ℕ) :
       by rw [Measure.infinitePi_map_eval, Measure.map_id]⟩
   exact heval.comp (by unfold diagEntry; split_ifs <;> fun_prop)
 
-private theorem memLp_ofReal_fst :
-    MemLp (fun p : ℝ × ℝ ↦ (p.1 : ℂ)) 4 ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-  ((memLp_id_gaussianReal 4).comp_fst _).ofReal
-
-private theorem memLp_ofReal_snd :
-    MemLp (fun p : ℝ × ℝ ↦ (p.2 : ℂ)) 4 ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-  ((memLp_id_gaussianReal 4).comp_snd _).ofReal
-
 private theorem memLp_upperEntry (β : ℕ) :
     MemLp (upperEntry β) 4 ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+  have h₁ : MemLp (fun p : ℝ × ℝ ↦ (p.1 : ℂ)) 4 ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
+    ((memLp_id_gaussianReal 4).comp_fst _).ofReal
+  have h₂ : MemLp (fun p : ℝ × ℝ ↦ (p.2 : ℂ)) 4 ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
+    ((memLp_id_gaussianReal 4).comp_snd _).ofReal
   unfold upperEntry
   split_ifs
-  · exact memLp_ofReal_fst
-  · simpa only [div_eq_mul_inv, Pi.add_apply] using
-      (memLp_ofReal_fst.add (memLp_ofReal_snd.const_mul Complex.I)).mul_const _
+  · exact h₁
+  · simpa only [div_eq_mul_inv, Pi.add_apply] using (h₁.add (h₂.const_mul Complex.I)).mul_const _
 
 private theorem integral_upperEntry (β : ℕ) :
     ∫ p, upperEntry β p ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = 0 := by
@@ -179,8 +175,12 @@ private theorem integral_upperEntry (β : ℕ) :
   unfold upperEntry
   split_ifs with hβ
   · exact h₁
-  · rw [integral_div, integral_add (memLp_ofReal_fst.integrable (by norm_num))
-      ((memLp_ofReal_snd.integrable (by norm_num)).const_mul _), integral_const_mul, h₁, h₂]
+  · have hi : Integrable id (gaussianReal 0 1) := (memLp_id_gaussianReal 1).integrable le_rfl
+    have hi₁ : Integrable (fun p : ℝ × ℝ ↦ (p.1 : ℂ))
+        ((gaussianReal 0 1).prod (gaussianReal 0 1)) := (hi.comp_fst _).ofReal
+    have hi₂ : Integrable (fun p : ℝ × ℝ ↦ (p.2 : ℂ))
+        ((gaussianReal 0 1).prod (gaussianReal 0 1)) := (hi.comp_snd _).ofReal
+    rw [integral_div, integral_add hi₁ (hi₂.const_mul _), integral_const_mul, h₁, h₂]
     simp
 
 private theorem integral_norm_upperEntry_sq (β : ℕ) :
@@ -262,32 +262,11 @@ private theorem tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi
     have h := measurePreserving_infinitePi_comp_of_injective
       (fun _ : ℕ × ℕ ↦ gaussianReal 0 1) hinj
     exact ⟨h.measurable.aemeasurable, by rw [h.map_eq, Measure.infinitePi_eq_pi]⟩
-  have hS (n : ℕ) : MeasurableSet {g | ε ≤ |F n g - c|} :=
-    measurableSet_le measurable_const (by fun_prop)
-  have heq (n : ℕ) : P n {ω | ε ≤ |F n (G n ω) - c|} =
-      Measure.infinitePi (fun _ : ℕ × ℕ ↦ gaussianReal 0 1)
-        {ω | ε ≤ |F n (fun p ↦ ω (p.1.val, p.2.val)) - c|} :=
-    calc P n {ω | ε ≤ |F n (G n ω) - c|}
-        = (P n).map (G n) {g | ε ≤ |F n g - c|} :=
-          (Measure.map_apply_of_aemeasurable (hG n).aemeasurable (hS n)).symm
-      _ = (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1).map
-            (fun ω p ↦ ω (p.1.val, p.2.val)) {g | ε ≤ |F n g - c|} := by
-          rw [(hG n).map_eq, (hcorner n).map_eq]
-      _ = _ := Measure.map_apply_of_aemeasurable (hcorner n).aemeasurable (hS n)
-  simp_rw [heq]
-  have hmeas (n : ℕ) : AEStronglyMeasurable (fun ω : ℕ × ℕ → ℝ ↦
-      F n fun p ↦ ω (p.1.val, p.2.val)) (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1) :=
-    ((hF n).comp_aemeasurable (hcorner n).aemeasurable).aestronglyMeasurable
-  simpa only [Real.dist_eq] using
-    tendstoInMeasure_iff_dist.1 (tendstoInMeasure_of_tendsto_ae (g := fun _ ↦ c) hmeas h) ε hε
-
-/-- The eigenvalue `eigenvalues₀ k` of the Gaussian ensemble is a measurable function of the
-array. -/
-private theorem measurable_eigenvalues₀_gaussianEnsemble (β n : ℕ)
-    (k : Fin (Fintype.card (Fin n))) :
-    Measurable fun g : Fin n × Fin n → ℝ ↦ (isHermitian_gaussianEnsemble β n g).eigenvalues₀ k :=
-  (measurable_pi_apply k).comp <| measurable_eigenvalues₀.comp
-    (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
+  have hid (n : ℕ) : IdentDistrib (G n) (fun (ω : ℕ × ℕ → ℝ) p ↦ ω (p.1.val, p.2.val)) (P n)
+      (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1) :=
+    ⟨(hG n).aemeasurable, (hcorner n).aemeasurable, (hG n).map_eq.trans (hcorner n).map_eq.symm⟩
+  simpa only [Real.dist_eq, Function.comp_apply] using
+    tendsto_measure_le_dist_of_identDistrib_of_ae_tendsto (fun n ↦ (hid n).comp (hF n)) h hε
 
 /-- **The largest eigenvalue of the GOE and GUE tends to `2` in probability.** Let `G n` be
 arrays with independent standard Gaussian coordinates, on possibly different probability spaces.
@@ -299,7 +278,7 @@ theorem tendsto_measure_le_abs_eigenvalues₀_zero_gaussianEnsemble_sub_two (β 
     Tendsto (fun n ↦ P n {ω | ε ≤ |(isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues₀
       ⟨0, Fintype.card_pos⟩ - 2|}) atTop (𝓝 0) :=
   tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi hG
-    (fun n ↦ measurable_eigenvalues₀_gaussianEnsemble β (n + 1) _)
+    (fun _ ↦ measurable_eigenvalues₀_gaussianEnsemble _)
     ((ae_tendsto_eigenvalues₀_gaussianEnsemble_infinitePi β).mono fun _ h ↦ h.1) hε
 
 /-- **The smallest eigenvalue of the GOE and GUE tends to `-2` in probability.** Let `G n` be
@@ -312,7 +291,7 @@ theorem tendsto_measure_le_abs_eigenvalues₀_last_gaussianEnsemble_add_two (β 
       ⟨Fintype.card (Fin (n + 1)) - 1, Nat.sub_one_lt Fintype.card_ne_zero⟩ + 2|})
       atTop (𝓝 0) := by
   simpa only [sub_neg_eq_add] using tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi hG
-    (fun n ↦ measurable_eigenvalues₀_gaussianEnsemble β (n + 1) _)
+    (fun _ ↦ measurable_eigenvalues₀_gaussianEnsemble _)
     ((ae_tendsto_eigenvalues₀_gaussianEnsemble_infinitePi β).mono fun _ h ↦ h.2) hε
 
 /-- **The operator norm of the GOE and GUE tends to `2` in probability.** Let `G n` be arrays with
