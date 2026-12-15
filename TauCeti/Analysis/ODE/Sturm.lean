@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.Deriv.SimpleZero
 public import TauCeti.Analysis.ODE.Wronskian
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Sturm's comparison and separation theorems
@@ -35,9 +38,19 @@ to `v / u` produces a zero of the Wronskian. For two solutions of the same equat
 product `p (u v' - u' v)` is nonzero at one point, and the zeros of such solutions interlace:
 between two consecutive zeros of one lies exactly one zero of the other.
 
+*Simple zeros and the zero count.* Where `p ≠ 0` and `q` is continuous, a solution `u` with
+`u(x₀) = u'(x₀) = 0` vanishes identically, since the vector `(u, p u')` satisfies a linear
+Grönwall bound. So the zeros of a nontrivial solution are simple, and finitely many in any compact
+set. For a family of nontrivial solutions depending continuously on a parameter, together with
+their derivatives, whose zeros stay away from the ends of the interval locally uniformly in the
+parameter, the number of zeros is therefore a locally constant function of the parameter
+(`TauCeti.continuousOn_ncard_setOf_eq_zero_of_sturmLiouville`, an instance of
+`TauCeti.continuousOn_ncard_setOf_eq_zero` for functions with simple zeros).
+
 These theorems are the tools for locating and counting the real zeros of the Bessel and the
 Legendre functions; for the Legendre functions the equation is `((1 - x²) y')' + q y = 0` on a
-subinterval of `(-1, 1)`, and, multiplied by `-1`, on a subinterval of `(1, ∞)`.
+subinterval of `(-1, 1)`, and, multiplied by `-1`, on a subinterval of `(1, ∞)`. The theorems on
+simple zeros and the zero count assume only `p ≠ 0`, so they apply to `p = 1 - x²` on both.
 
 ## Main results
 
@@ -49,6 +62,13 @@ subinterval of `(-1, 1)`, and, multiplied by `-1`, on a subinterval of `(1, ∞)
 * `TauCeti.existsUnique_mem_Ioo_eq_zero_of_sturmLiouville`: **Sturm's separation theorem**:
   between two consecutive zeros of a solution `u` lies exactly one zero of every solution `v`
   whose product `p (u v' - u' v)` is nonzero at one point.
+* `TauCeti.eqOn_zero_of_sturmLiouville`: a solution vanishing together with its derivative at one
+  point vanishes identically.
+* `TauCeti.deriv_ne_zero_of_sturmLiouville`: the zeros of a nontrivial solution are simple.
+* `TauCeti.finite_setOf_eq_zero_of_sturmLiouville`: a nontrivial solution has finitely many zeros
+  in a compact set.
+* `TauCeti.continuousOn_ncard_setOf_eq_zero_of_sturmLiouville`: **continuity of the zero count**
+  of a family of solutions with fixed behaviour at the ends of the interval.
 
 ## References
 
@@ -260,5 +280,90 @@ theorem existsUnique_mem_Ioo_eq_zero_of_sturmLiouville {V : Set ℝ} (hV : IsOpe
   · rfl
   · obtain ⟨z, hz, huz⟩ := hsep hu hv hW' hxy (hsub hx hy) hvx hvy
     exact absurd huz (hu₀ z ⟨hx.1.trans hz.1, hz.2.trans hy.2⟩)
+
+/-- **Uniqueness for the Sturm–Liouville equation.** Let `u` solve `p y'' + p' y' + q y = 0` on an
+interval `I`, where `p` is differentiable with `p ≠ 0` on `I` and `q` is continuous on `I`. If `u`
+and `u'` both vanish at a point of `I`, then `u` vanishes on `I`. -/
+theorem eqOn_zero_of_sturmLiouville {I : Set ℝ} (hI : I.OrdConnected)
+    (hp : ∀ x ∈ I, HasDerivAt p (p' x) x) (hp₀ : ∀ x ∈ I, p x ≠ 0) (hq : ContinuousOn q I)
+    (hu : ∀ x ∈ I, DifferentiableAt ℝ u x) (hu' : ∀ x ∈ I, DifferentiableAt ℝ (deriv u) x)
+    (huq : ∀ x ∈ I, p x * deriv (deriv u) x + p' x * deriv u x + q x * u x = 0)
+    {x₀ : ℝ} (hx₀ : x₀ ∈ I) (hu₀ : u x₀ = 0) (hu₁ : deriv u x₀ = 0) : EqOn u 0 I := by
+  intro x hx
+  have hJ : uIcc x₀ x ⊆ I := hI.uIcc_subset hx₀ hx
+  -- Bounds for `1 / p` and `q` on `uIcc x₀ x`.
+  have hpc : ContinuousOn (fun s ↦ (p s)⁻¹) (uIcc x₀ x) := fun s hs ↦
+    ((hp s (hJ hs)).continuousAt.inv₀ (hp₀ s (hJ hs))).continuousWithinAt
+  obtain ⟨K₁, hK₁⟩ := isCompact_uIcc.exists_bound_of_continuousOn hpc
+  obtain ⟨K₂, hK₂⟩ := isCompact_uIcc.exists_bound_of_continuousOn (hq.mono hJ)
+  -- `(u, p u')` has derivative `(u', -q u)`, of norm at most `max K₁ K₂` times its own norm.
+  have hderiv (s : ℝ) (hs : s ∈ I) :
+      HasDerivAt (fun r ↦ (u r, p r * deriv u r)) (deriv u s, -(q s * u s)) s := by
+    refine ((hu s hs).hasDerivAt.prodMk ((hp s hs).mul (hu' s hs).hasDerivAt)).congr_deriv ?_
+    rw [Prod.mk.injEq]
+    exact ⟨rfl, by linear_combination huq s hs⟩
+  have hbound (s : ℝ) (hs : s ∈ uIcc x₀ x) :
+      ‖(deriv u s, -(q s * u s))‖ ≤ max K₁ K₂ * ‖(u s, p s * deriv u s)‖ := by
+    have h₁ := hK₁ s hs
+    have h₂ := hK₂ s hs
+    simp only [Prod.norm_def, Real.norm_eq_abs, abs_neg] at h₁ h₂ ⊢
+    have hu's : |deriv u s| = |(p s)⁻¹| * |p s * deriv u s| := by
+      rw [← abs_mul, inv_mul_cancel_left₀ (hp₀ s (hJ hs))]
+    rw [hu's, abs_mul (q s)]
+    have hK : 0 ≤ max K₁ K₂ := (abs_nonneg _).trans (h₂.trans (le_max_right _ _))
+    exact max_le
+      (mul_le_mul (h₁.trans (le_max_left _ _)) (le_max_right _ _) (abs_nonneg _) hK)
+      (mul_le_mul (h₂.trans (le_max_right _ _)) (le_max_left _ _) (abs_nonneg _) hK)
+  have h := eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc (a := x₀ ⊓ x) (b := x₀ ⊔ x)
+    (fun s hs ↦ (hderiv s (hJ hs)).hasDerivWithinAt) hbound left_mem_uIcc
+    (by simp [hu₀, hu₁]) x right_mem_uIcc
+  exact congrArg Prod.fst h
+
+/-- **The zeros of a nontrivial solution are simple.** Let `u` solve `p y'' + p' y' + q y = 0` on
+an interval `I`, where `p` is differentiable with `p ≠ 0` on `I` and `q` is continuous on `I`. If
+`u` does not vanish identically on `I`, then `u' ≠ 0` at every zero of `u` in `I`. -/
+theorem deriv_ne_zero_of_sturmLiouville {I : Set ℝ} (hI : I.OrdConnected)
+    (hp : ∀ x ∈ I, HasDerivAt p (p' x) x) (hp₀ : ∀ x ∈ I, p x ≠ 0) (hq : ContinuousOn q I)
+    (hu : ∀ x ∈ I, DifferentiableAt ℝ u x) (hu' : ∀ x ∈ I, DifferentiableAt ℝ (deriv u) x)
+    (huq : ∀ x ∈ I, p x * deriv (deriv u) x + p' x * deriv u x + q x * u x = 0)
+    (hne : ∃ x ∈ I, u x ≠ 0) {x₀ : ℝ} (hx₀ : x₀ ∈ I) (hu₀ : u x₀ = 0) : deriv u x₀ ≠ 0 := by
+  intro hu₁
+  obtain ⟨x, hx, hux⟩ := hne
+  exact hux (eqOn_zero_of_sturmLiouville hI hp hp₀ hq hu hu' huq hx₀ hu₀ hu₁ hx)
+
+/-- A nontrivial solution of `p y'' + p' y' + q y = 0` on an interval `I`, where `p` is
+differentiable with `p ≠ 0` on `I` and `q` is continuous on `I`, whose zeros in `I` lie in a
+compact set `C ⊆ I`, has only finitely many zeros in `I`. -/
+theorem finite_setOf_eq_zero_of_sturmLiouville {I C : Set ℝ} (hI : I.OrdConnected)
+    (hp : ∀ x ∈ I, HasDerivAt p (p' x) x) (hp₀ : ∀ x ∈ I, p x ≠ 0) (hq : ContinuousOn q I)
+    (hu : ∀ x ∈ I, DifferentiableAt ℝ u x) (hu' : ∀ x ∈ I, DifferentiableAt ℝ (deriv u) x)
+    (huq : ∀ x ∈ I, p x * deriv (deriv u) x + p' x * deriv u x + q x * u x = 0)
+    (hne : ∃ x ∈ I, u x ≠ 0) (hC : IsCompact C) (hCI : C ⊆ I) (hzero : ∀ x ∈ I \ C, u x ≠ 0) :
+    {x ∈ I | u x = 0}.Finite :=
+  finite_setOf_eq_zero_of_hasDerivAt_ne_zero (fun x hx ↦ (hu x hx).hasDerivAt)
+    (fun _ hx ↦ deriv_ne_zero_of_sturmLiouville hI hp hp₀ hq hu hu' huq hne hx) hC hCI hzero
+
+/-- **Continuity of the zero count.** Let `y t`, for `t` in a set `T` of parameters, be nontrivial
+solutions of `p y'' + p' y' + q t y = 0` on an open interval `I`, where `p` is differentiable with
+`p ≠ 0` on `I` and each `q t` is continuous on `I`. Suppose that `(t, x) ↦ y t x` and
+`(t, x) ↦ (y t)' x` are continuous on `T × I`, and that the zeros stay away from the ends of `I`
+locally uniformly in `t`: near each parameter the zeros of `y t` lie in a fixed compact subset of
+`I`. Then the number of zeros of `y t` in `I`, which is finite
+(`TauCeti.finite_setOf_eq_zero_of_sturmLiouville`), is a continuous, that is locally constant,
+function of `t ∈ T`. -/
+theorem continuousOn_ncard_setOf_eq_zero_of_sturmLiouville {τ : Type*} [TopologicalSpace τ]
+    {T : Set τ} {I : Set ℝ} {q y : τ → ℝ → ℝ} (hI : IsOpen I) (hIc : I.OrdConnected)
+    (hp : ∀ x ∈ I, HasDerivAt p (p' x) x) (hp₀ : ∀ x ∈ I, p x ≠ 0)
+    (hq : ∀ t ∈ T, ContinuousOn (q t) I) (hy : ∀ t ∈ T, ∀ x ∈ I, DifferentiableAt ℝ (y t) x)
+    (hy' : ∀ t ∈ T, ∀ x ∈ I, DifferentiableAt ℝ (deriv (y t)) x)
+    (hyq : ∀ t ∈ T, ∀ x ∈ I,
+      p x * deriv (deriv (y t)) x + p' x * deriv (y t) x + q t x * y t x = 0)
+    (hne : ∀ t ∈ T, ∃ x ∈ I, y t x ≠ 0) (hyc : ContinuousOn (Function.uncurry y) (T ×ˢ I))
+    (hy'c : ContinuousOn (Function.uncurry fun t ↦ deriv (y t)) (T ×ˢ I))
+    (hend : ∀ t ∈ T, ∃ C ⊆ I, IsCompact C ∧ ∀ᶠ s in 𝓝[T] t, ∀ x ∈ I \ C, y s x ≠ 0) :
+    ContinuousOn (fun t ↦ {x ∈ I | y t x = 0}.ncard) T :=
+  continuousOn_ncard_setOf_eq_zero hI (fun t ht x hx ↦ (hy t ht x hx).hasDerivAt) hyc hy'c
+    (fun t ht _ hx ↦ deriv_ne_zero_of_sturmLiouville hIc hp hp₀ (hq t ht) (hy t ht) (hy' t ht)
+      (hyq t ht) (hne t ht) hx) hend
 
 end TauCeti
