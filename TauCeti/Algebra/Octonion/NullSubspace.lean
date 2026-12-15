@@ -361,13 +361,11 @@ private theorem exists_map_eq_upper_of_a_eq_zero {x : Octonion K} (ha : x.a = 0)
 private theorem exists_map_upper_eq_upper {v : Fin 3 → K} (hv : v ≠ 0) :
     ∃ g : automorphismGroup K (Octonion K),
       (g : Octonion K ≃ₗ[K] Octonion K) ⟨0, 0, v, 0⟩ = ⟨0, 0, Pi.single 0 1, 0⟩ := by
-  obtain ⟨A, hA⟩ := exists_specialLinearGroup_smul_eq_of_ne_zero (n := Fin 3) (by simp) hv
-    (Pi.single_ne_zero_iff.2 one_ne_zero)
-  refine ⟨specialLinearAut A, Octonion.ext ?_ ?_ ?_ ?_⟩
-  · rw [specialLinearAut_apply_a]
-  · rw [specialLinearAut_apply_b]
-  · rw [specialLinearAut_apply_v, ← smul_eq_mulVec, ← SpecialLinearGroup.smul_def, hA]
-  · rw [specialLinearAut_apply_w, mulVec_zero]
+  obtain ⟨A, hA⟩ := exists_specialLinearGroup_smul_eq_of_ne_zero (n := Fin 3)
+    (w := Pi.single 0 1) (by simp) hv (Pi.single_ne_zero_iff.2 one_ne_zero)
+  rw [SpecialLinearGroup.smul_def, smul_eq_mulVec] at hA
+  refine ⟨specialLinearAut A, ?_⟩
+  ext : 1 <;> simp [hA]
 
 /-- An octonion `x ≠ 0` with vanishing diagonal and `x.v ⬝ᵥ x.w = 0` is moved to
 `⟨0, 0, e₀, 0⟩`. When `x.v = 0`, the pinned involution first moves `x = ⟨0, 0, 0, x.w⟩` to an upper
@@ -410,8 +408,7 @@ theorem exists_map_eq_upper_of_norm_eq_zero {x : Octonion K} (ht : trace x = 0)
       simpa using mul_self_eq_zero.1 this
     · obtain ⟨j, hj⟩ := Function.ne_iff.1 hw
       refine ⟨upperAut ((x.a / x.w j) • Pi.single j 1), ?_⟩
-      rw [upperAut_apply_a, smul_dotProduct, single_one_dotProduct, smul_eq_mul,
-        div_mul_cancel₀ _ hj, sub_self]
+      simp [div_mul_cancel₀ _ hj]
   set y := (g : Octonion K ≃ₗ[K] Octonion K) x
   have hyt : trace y = 0 := by rw [trace_map_of_mem_automorphismGroup g.property, ht]
   have hyn : norm y = 0 := by rw [norm_map_of_mem_automorphismGroup g.property, hn]
@@ -474,17 +471,11 @@ private theorem exists_map_lower_eq_lower {t : Fin 3 → K} (ht : t ≠ 0) (ht�
         ext i <;> fin_cases i <;> simp [ht₀, ht₁]
     · refine ⟨⟨!![1, 0, 0; 0, t 1, t 2; 0, 0, (t 1)⁻¹], by simp [det_fin_three, ht₁]⟩, ?_, ?_⟩ <;>
         ext i <;> fin_cases i <;> simp [ht₀]
-  refine ⟨specialLinearAut A, ?_, ?_⟩ <;> refine Octonion.ext ?_ ?_ ?_ ?_
-  · rw [specialLinearAut_apply_a]
-  · rw [specialLinearAut_apply_b]
-  · rw [specialLinearAut_apply_v, hA₀]
-  · rw [specialLinearAut_apply_w, mulVec_zero]
-  · rw [specialLinearAut_apply_a]
-  · rw [specialLinearAut_apply_b]
-  · rw [specialLinearAut_apply_v, mulVec_zero]
-  · -- `(adj A)ᵀ` inverts `Aᵀ`, which sends `e₁` to the second row `t` of `A`.
-    rw [specialLinearAut_apply_w, ← hA₁, mulVec_mulVec, ← transpose_mul, mul_adjugate, A.det_coe,
-      one_smul, transpose_one, one_mulVec]
+  -- `(adj A)ᵀ` inverts `Aᵀ`, which sends `e₁` to the second row `t` of `A`.
+  have hw : (A : Matrix (Fin 3) (Fin 3) K).adjugateᵀ *ᵥ t = Pi.single 1 1 := by
+    rw [← hA₁, mulVec_mulVec, ← transpose_mul, mul_adjugate]
+    simp [-mulVec_single]
+  refine ⟨specialLinearAut A, ?_, ?_⟩ <;> ext : 1 <;> simp [hA₀, hw]
 
 /-- A null plane through `⟨0, 0, e₀, 0⟩` is moved onto the span of `⟨0, 0, e₀, 0⟩` and
 `⟨0, 0, 0, e₁⟩` by an automorphism fixing `⟨0, 0, e₀, 0⟩`. -/
