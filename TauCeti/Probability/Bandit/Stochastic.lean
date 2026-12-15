@@ -47,7 +47,8 @@ plays the arm `(ω t).1` and receives the reward `(ω t).2`.
   `0` exactly when almost surely every round `t < n` plays an arm of gap `0`.
 
 The conditional law of the reward of a round given the earlier rounds and its arm is
-`TauCeti.Bandit.condDistrib_reward_succ` for the reward kernel, and the expectations of the
+`TauCeti.Bandit.condDistrib_reward_zero` for round `0` and `TauCeti.Bandit.condDistrib_reward_succ`
+for the later rounds, both for the reward kernel, and the expectations of the
 reward of one round are `TauCeti.Bandit.integral_ite_arm` and `TauCeti.Bandit.integral_arm_reward`.
 
 ## References
