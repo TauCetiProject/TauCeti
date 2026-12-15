@@ -207,6 +207,11 @@ theorem IsStrict.comp {χ : Hom c₂ c₃} {ψ : Hom c₁ c₂} (hχ : χ.IsStri
 def IsEmbedding (ψ : Hom c₁ c₂) : Prop :=
   Function.Injective fun o : Option B₁ => o.bind ψ
 
+/-- Unfolds `TauCeti.KashiwaraCrystal.Hom.IsEmbedding`. -/
+theorem isEmbedding_def {ψ : Hom c₁ c₂} :
+    ψ.IsEmbedding ↔ Function.Injective fun o : Option B₁ => o.bind ψ :=
+  Iff.rfl
+
 /-- A morphism is an embedding exactly when it sends no element to `0` and is injective. -/
 theorem isEmbedding_iff {ψ : Hom c₁ c₂} :
     ψ.IsEmbedding ↔ (∀ x, ψ x ≠ none) ∧ Function.Injective ψ := by
@@ -406,7 +411,7 @@ theorem isEmbedding_toHom : ψ.toHom.IsEmbedding :=
 
 /-- If a morphism induces a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}`, the bijection `B₁ ≃ B₂` obtained by
 removing `0` agrees with it. -/
-theorem some_removeNone_ofBijective_apply (ψ : Hom c₁ c₂)
+private theorem some_removeNone_ofBijective_apply (ψ : Hom c₁ c₂)
     (h : Function.Bijective fun o : Option B₁ => o.bind ψ) (x : B₁) :
     some ((Equiv.ofBijective _ h).removeNone x) = ψ x :=
   Equiv.removeNone_some _ (Option.ne_none_iff_exists'.1 ((Hom.isEmbedding_iff.1 h.1).1 x))
