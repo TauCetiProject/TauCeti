@@ -116,44 +116,6 @@ theorem quotientTrace_quotientExpectation (n : ℕ) (a : htr.Quotient (n + 1)) :
       δ⁻¹ * (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)) a := by
   simp [quotientExpectation]
 
-/-- A map pulling a trace back to the normalized quotient trace has nondegenerate
-trace pairing on its range. -/
-theorem smul_quotientTrace_nondegenerate_range (hδ : δ ≠ 0) {n : ℕ}
-    {B : Type*} [Ring B] [Algebra K B] (f : htr.Quotient n →ₐ[K] B) {σ : B →ₗ[K] K}
-    (hf : ∀ a, σ (f a) = ((δ ^ n)⁻¹ • (tr n).quotientTrace (htr.map_mul_comm n)) a) :
-    ∀ x ∈ f.range, (∀ y ∈ f.range, σ (x * y) = 0) → x = 0 := by
-  refine (tr n).quotientTrace_nondegenerate_range (htr.map_mul_comm n) f fun a ha ↦ ?_
-  rw [hf, LinearMap.smul_apply, smul_eq_mul] at ha
-  exact (mul_eq_zero.mp ha).resolve_left (inv_ne_zero (pow_ne_zero n hδ))
-
-/-- For nonzero loop parameter the normalized quotient trace has nondegenerate pairing
-on the ordinary copy of the previous stage. -/
-theorem smul_quotientTrace_nondegenerate_range_quotientStrandIncl (hδ : δ ≠ 0) (n : ℕ) :
-    ∀ x ∈ (htr.quotientStrandIncl n).range, (∀ y ∈ (htr.quotientStrandIncl n).range,
-      ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1))) (x * y) = 0) →
-      x = 0 :=
-  htr.smul_quotientTrace_nondegenerate_range hδ (htr.quotientStrandIncl n)
-    (htr.smul_quotientTrace_quotientStrandIncl hδ n)
-
-/-- The normalized trace pairing is nondegenerate on the shifted row. -/
-theorem smul_quotientTrace_nondegenerate_range_quotientShift (hδ : δ ≠ 0) (n : ℕ) :
-    ∀ x ∈ (htr.quotientShift n).range, (∀ y ∈ (htr.quotientShift n).range,
-      ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1))) (x * y) = 0) →
-      x = 0 :=
-  htr.smul_quotientTrace_nondegenerate_range hδ (htr.quotientShift n)
-    (htr.smul_quotientTrace_quotientShift hδ n)
-
-/-- The normalized trace pairing is nondegenerate on the common shifted corner. -/
-theorem smul_quotientTrace_nondegenerate_range_quotientStrandIncl_comp_quotientShift
-    (hδ : δ ≠ 0) (n : ℕ) :
-    ∀ x ∈ ((htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n)).range,
-      (∀ y ∈ ((htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n)).range,
-        ((δ ^ (n + 2))⁻¹ • (tr (n + 2)).quotientTrace (htr.map_mul_comm (n + 2))) (x * y) = 0) →
-      x = 0 := by
-  refine htr.smul_quotientTrace_nondegenerate_range hδ _ fun a ↦ ?_
-  rw [AlgHom.comp_apply, htr.smul_quotientTrace_quotientStrandIncl hδ,
-    htr.smul_quotientTrace_quotientShift hδ]
-
 /-- Expectation onto the ordinary copy of the previous stage for the normalized trace
 is the quotient expectation followed by reinclusion. -/
 @[simp]
@@ -162,8 +124,10 @@ theorem traceExpectation_range_quotientStrandIncl_of_ne_zero (hδ : δ ≠ 0) (n
     (htr.quotientStrandIncl n).range.traceExpectation
         ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1))) x =
       htr.quotientStrandIncl n (htr.quotientExpectation n x) := by
-  refine (Subalgebra.traceExpectation_eq_iff
-    (htr.smul_quotientTrace_nondegenerate_range_quotientStrandIncl hδ n)
+  have h := htr.smul_quotientTrace_nondegenerate_range_quotientStrandIncl
+    (isUnit_iff_ne_zero.mpr hδ) n
+  simp only [Ring.inverse_eq_inv] at h
+  refine (Subalgebra.traceExpectation_eq_iff h
     ((htr.quotientStrandIncl n).mem_range_self _)).mpr ?_
   intro z hz
   obtain ⟨y, rfl⟩ := (htr.quotientStrandIncl n).mem_range.mp hz
@@ -272,7 +236,7 @@ theorem eq_quotientExpectation (hδ : δ ≠ 0) (n : ℕ)
     (h₂ : ∀ a b, g (Ideal.Quotient.mk _ (strandIncl a * e δ (Fin.last n) * strandIncl b)) =
       δ⁻¹ • Ideal.Quotient.mk _ (a * b)) :
     g = htr.quotientExpectation (n + 1) := by
-  refine htr.quotient_linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
+  refine quotient_linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
   · rw [h₁, htr.quotientExpectation_mk_strandIncl hδ]
   · rw [h₂, quotientExpectation_mk_strandIncl_mul_e_last_mul]
 
@@ -297,7 +261,7 @@ theorem quotientExpectation_quotientShift (n : ℕ) (x : htr.Quotient (n + 1)) :
     suffices htr.quotientExpectation (n + 2) ∘ₗ (htr.quotientShift (n + 2)).toLinearMap =
         (htr.quotientShift (n + 1)).toLinearMap ∘ₗ htr.quotientExpectation (n + 1) by
       simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply] using LinearMap.congr_fun this x
-    refine htr.quotient_linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
+    refine quotient_linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
     · simp [htr.quotientExpectation_mk_strandIncl hδ]
     · simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, quotientShift_mk,
         map_mul (strandShift _), strandShift_strandIncl, strandShift_e, Fin.succ_last,

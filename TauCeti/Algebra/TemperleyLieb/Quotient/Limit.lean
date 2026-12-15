@@ -264,6 +264,16 @@ theorem jonesShift_toJonesAlgebra (n : ℕ) (x : htr.Quotient n) :
   rw [jonesShift, toJonesAlgebra_apply, CStarInductiveLimit.liftStarAlgHom_of,
     StarAlgHom.comp_apply, quotientShiftStarAlgHom_apply]
 
+/-- A unital ⋆-endomorphism of the Jones algebra is the shift if it acts by the
+quotient shift on every finite stage. -/
+theorem eq_jonesShift (φ : htr.JonesAlgebra →⋆ₐ[ℂ] htr.JonesAlgebra)
+    (hφ : ∀ n x, φ (htr.toJonesAlgebra n x) =
+      htr.toJonesAlgebra (n + 1) (htr.quotientShift n x)) :
+    φ = htr.jonesShift := by
+  refine CStarInductiveLimit.starAlgHom_ext fun n ↦ StarAlgHom.ext fun x ↦ ?_
+  rw [StarAlgHom.comp_apply, StarAlgHom.comp_apply, CStarInductiveLimit.ofStarAlgHom_apply,
+    ← toJonesAlgebra_apply, hφ, jonesShift_toJonesAlgebra]
+
 /-- The shift is injective, including for the discrete loop parameters. -/
 theorem jonesShift_injective : Function.Injective htr.jonesShift := by
   rw [jonesShift, CStarInductiveLimit.liftStarAlgHom_injective_iff]

@@ -494,8 +494,9 @@ end SmallCases
 
 /-! ### Adding a first strand and reflecting the tower
 
-Reflection interchanges the two inclusions, allowing the same trace-radical calculation
-to apply at either end.
+Reflection interchanges the two inclusions. At positive strand counts the first-strand
+shift preserves and reflects membership in the trace radical of a Markov trace
+(`IsMarkovTrace.strandShift_mem_traceRadical_iff`).
 -/
 
 /-- Reflection in a vertical axis reverses the order of the strands. -/
@@ -558,6 +559,12 @@ theorem strandShift_strandInclAll (n : ℕ) (x : TemperleyLieb R δ n) :
 theorem reflect_strandIncl (x : TemperleyLieb R δ (n + 1)) :
     reflect (n + 2) (strandIncl x) = strandShift (n + 1) (reflect (n + 1) x) := by
   simp [strandShift]
+
+/-- Reflection turns a straight first strand into a straight last strand. -/
+@[simp]
+theorem reflect_strandShift (x : TemperleyLieb R δ (n + 1)) :
+    reflect (n + 2) (strandShift (n + 1) x) = strandIncl (reflect (n + 1) x) := by
+  rw [← reflect_reflect x, ← reflect_strandIncl, reflect_reflect, reflect_reflect]
 
 section Kauffman
 

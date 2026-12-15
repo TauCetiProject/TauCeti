@@ -39,9 +39,11 @@ theorem isCommutingSquare_quotientShift_of_ne_zero {K : Type*} [Field K] {δ : K
   let f := (htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n)
   have hA : f.range ≤ (htr.quotientStrandIncl (n + 1)).range := AlgHom.range_comp_le_range _ _
   have hS := htr.range_quotientStrandIncl_comp_quotientShift_le n
-  have h₀ := htr.smul_quotientTrace_nondegenerate_range_quotientStrandIncl_comp_quotientShift hδ n
-  have h₁ := htr.smul_quotientTrace_nondegenerate_range_quotientStrandIncl hδ (n + 1)
-  have h₂ := htr.smul_quotientTrace_nondegenerate_range_quotientShift hδ (n + 1)
+  have hu := isUnit_iff_ne_zero.mpr hδ
+  have h₀ := htr.smul_quotientTrace_nondegenerate_range_quotientStrandIncl_comp_quotientShift hu n
+  have h₁ := htr.smul_quotientTrace_nondegenerate_range_quotientStrandIncl hu (n + 1)
+  have h₂ := htr.smul_quotientTrace_nondegenerate_range_quotientShift hu (n + 1)
+  simp only [Ring.inverse_eq_inv] at h₀ h₁ h₂
   have hτ (a b) : τ (a * b) = τ (b * a) := by
     simp only [τ, LinearMap.smul_apply, LinearMap.quotientTrace_mul_comm _ _ a b]
   refine Subalgebra.IsCommutingSquare.symm h₀ h₁ h₂ hτ hS ?_

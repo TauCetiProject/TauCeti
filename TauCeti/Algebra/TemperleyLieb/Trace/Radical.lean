@@ -61,26 +61,6 @@ theorem mem_traceRadical_iff {n : ℕ} {x : TemperleyLieb R δ n} :
 /-- The trace-radical quotient of `TemperleyLieb R δ n` for a Markov trace `htr`. -/
 abbrev Quotient (n : ℕ) := TemperleyLieb R δ n ⧸ htr.traceRadical n
 
-/-- Linear maps from a trace quotient are determined by the two parts of the tower
-normal form, as in the characterization of the quotient expectation. -/
-theorem quotient_linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M] {n : ℕ}
-    {f g : htr.Quotient (n + 2) →ₗ[R] M}
-    (h₁ : ∀ a, f (Ideal.Quotient.mk _ (strandIncl a)) = g (Ideal.Quotient.mk _ (strandIncl a)))
-    (h₂ : ∀ a b, f (Ideal.Quotient.mk _ (strandIncl a * e δ (Fin.last n) * strandIncl b)) =
-      g (Ideal.Quotient.mk _ (strandIncl a * e δ (Fin.last n) * strandIncl b))) :
-    f = g := by
-  let q := (Ideal.Quotient.mkₐ R (htr.traceRadical (n + 2))).toLinearMap
-  have hq : f ∘ₗ q = g ∘ₗ q := by
-    refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
-    rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩) <;>
-      simp only [q, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
-    · exact h₁ a
-    · exact h₂ a b
-  ext x
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  simpa only [q, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
-    using LinearMap.congr_fun hq a
-
 -- Reduce reflection and shift before LinearMap.mem_traceRadical expands the pairing.
 /-- Reflection preserves and reflects membership in the trace radical. -/
 @[simp high]
@@ -254,8 +234,9 @@ theorem range_quotientShift (n : ℕ) :
         Ideal.Quotient.mk (htr.traceRadical (n + 2)) (e δ i.succ)) := by
   let q := Ideal.Quotient.mkₐ R (htr.traceRadical (n + 1))
   let f := htr.quotientShift (n + 1)
-  have hq : q.range = ⊤ := (AlgHom.range_eq_top q).mpr (Ideal.Quotient.mkₐ_surjective _ _)
-  have hr : (f.comp q).range = f.range := by rw [AlgHom.range_comp, hq, Algebra.map_top]
+  have hr : (f.comp q).range = f.range :=
+    SetLike.coe_injective
+      ((Ideal.Quotient.mkₐ_surjective R (htr.traceRadical (n + 1))).range_comp f)
   rw [← hr, ← Algebra.adjoin_image_eq_range _ adjoin_range_e, ← Set.range_comp]
   simp only [f, q, Function.comp_def, AlgHom.comp_apply,
     Ideal.Quotient.mkₐ_eq_mk, quotientShift_mk, strandShift_e]
@@ -290,10 +271,12 @@ theorem quotientShift_quotientStrandIncl (n : ℕ) (x : htr.Quotient n) :
 theorem range_quotientStrandIncl_comp_quotientShift_le (n : ℕ) :
     ((htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n)).range ≤
       (htr.quotientShift (n + 1)).range := by
-  intro z hz
-  obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hz
-  rw [AlgHom.comp_apply, ← quotientShift_quotientStrandIncl]
-  exact (htr.quotientShift (n + 1)).mem_range_self _
+  have h : (htr.quotientShift (n + 1)).comp (htr.quotientStrandIncl n) =
+      (htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n) := by
+    ext x
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, quotientShift_quotientStrandIncl]
+  rw [← h]
+  exact AlgHom.range_comp_le_range _ _
 
 /-- A Jones–Wenzl projection is negligible exactly when its next quantum integer vanishes.
 No invertibility assumption is imposed on that next quantum integer. -/
@@ -308,26 +291,87 @@ theorem jonesWenzl_mem_traceRadical_iff {n : ℕ}
   · intro hz y
     rw [jonesWenzl_mul h, map_smul, htr.map_jonesWenzl n h, hz, smul_zero]
 
+/-- Adding a last strand preserves the algebraic normalized trace for a unit `δ`. -/
+@[simp↓]
+theorem smul_quotientTrace_quotientStrandIncl (hδ : IsUnit δ) (n : ℕ) (x : htr.Quotient n) :
+    (Ring.inverse (δ ^ (n + 1)) • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)))
+        (htr.quotientStrandIncl n x) =
+      (Ring.inverse (δ ^ n) • (tr n).quotientTrace (htr.map_mul_comm n)) x := by
+  simp only [LinearMap.smul_apply, smul_eq_mul, quotientTrace_quotientStrandIncl,
+    pow_succ', Ring.inverse_mul (Or.inl hδ), mul_assoc, Ring.inverse_mul_cancel_left _ _ hδ]
+
+/-- Adding a first strand preserves the algebraic normalized trace for a unit `δ`. -/
+@[simp↓]
+theorem smul_quotientTrace_quotientShift (hδ : IsUnit δ) (n : ℕ) (x : htr.Quotient n) :
+    (Ring.inverse (δ ^ (n + 1)) • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)))
+        (htr.quotientShift n x) =
+      (Ring.inverse (δ ^ n) • (tr n).quotientTrace (htr.map_mul_comm n)) x := by
+  simp only [LinearMap.smul_apply, smul_eq_mul, quotientTrace_quotientShift,
+    pow_succ', Ring.inverse_mul (Or.inl hδ), mul_assoc, Ring.inverse_mul_cancel_left _ _ hδ]
+
+/-- A map pulling a trace back to the normalized quotient trace has nondegenerate
+trace pairing on its range. -/
+theorem smul_quotientTrace_nondegenerate_range (hδ : IsUnit δ) {n : ℕ}
+    {B : Type*} [Ring B] [Algebra R B] (f : htr.Quotient n →ₐ[R] B) {σ : B →ₗ[R] R}
+    (hf : ∀ a, σ (f a) =
+      (Ring.inverse (δ ^ n) • (tr n).quotientTrace (htr.map_mul_comm n)) a) :
+    ∀ x ∈ f.range, (∀ y ∈ f.range, σ (x * y) = 0) → x = 0 := by
+  refine (tr n).quotientTrace_nondegenerate_range (htr.map_mul_comm n) f fun a ha ↦ ?_
+  rwa [hf, LinearMap.smul_apply, smul_eq_mul,
+    Ring.inverse_mul_eq_iff_eq_mul _ _ _ (hδ.pow n), mul_zero] at ha
+
+/-- For a unit loop parameter the normalized quotient trace has nondegenerate pairing
+on the ordinary copy of the previous stage. -/
+theorem smul_quotientTrace_nondegenerate_range_quotientStrandIncl (hδ : IsUnit δ) (n : ℕ) :
+    ∀ x ∈ (htr.quotientStrandIncl n).range, (∀ y ∈ (htr.quotientStrandIncl n).range,
+      (Ring.inverse (δ ^ (n + 1)) • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)))
+        (x * y) = 0) → x = 0 :=
+  htr.smul_quotientTrace_nondegenerate_range hδ (htr.quotientStrandIncl n)
+    (htr.smul_quotientTrace_quotientStrandIncl hδ n)
+
+/-- The normalized trace pairing is nondegenerate on the shifted row. -/
+theorem smul_quotientTrace_nondegenerate_range_quotientShift (hδ : IsUnit δ) (n : ℕ) :
+    ∀ x ∈ (htr.quotientShift n).range, (∀ y ∈ (htr.quotientShift n).range,
+      (Ring.inverse (δ ^ (n + 1)) • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)))
+        (x * y) = 0) → x = 0 :=
+  htr.smul_quotientTrace_nondegenerate_range hδ (htr.quotientShift n)
+    (htr.smul_quotientTrace_quotientShift hδ n)
+
+/-- The normalized trace pairing is nondegenerate on the common shifted corner. -/
+theorem smul_quotientTrace_nondegenerate_range_quotientStrandIncl_comp_quotientShift
+    (hδ : IsUnit δ) (n : ℕ) :
+    ∀ x ∈ ((htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n)).range,
+      (∀ y ∈ ((htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n)).range,
+        (Ring.inverse (δ ^ (n + 2)) • (tr (n + 2)).quotientTrace (htr.map_mul_comm (n + 2)))
+          (x * y) = 0) → x = 0 := by
+  refine htr.smul_quotientTrace_nondegenerate_range hδ _ fun a ↦ ?_
+  rw [AlgHom.comp_apply, htr.smul_quotientTrace_quotientStrandIncl hδ,
+    htr.smul_quotientTrace_quotientShift hδ]
+
 section Field
 
 variable {K : Type*} [Field K] {δ : K} {tr : ∀ n : ℕ, TemperleyLieb K δ n →ₗ[K] K}
   (htr : IsMarkovTrace K δ tr)
 
 /-- Adding a last strand preserves the algebraic normalized trace for `δ ≠ 0`. -/
-theorem smul_quotientTrace_quotientStrandIncl (hδ : δ ≠ 0) (n : ℕ) (x : htr.Quotient n) :
+@[simp↓]
+theorem smul_quotientTrace_quotientStrandIncl_of_ne_zero (hδ : δ ≠ 0)
+    (n : ℕ) (x : htr.Quotient n) :
     ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)))
         (htr.quotientStrandIncl n x) =
       ((δ ^ n)⁻¹ • (tr n).quotientTrace (htr.map_mul_comm n)) x := by
-  simp only [LinearMap.smul_apply, smul_eq_mul, quotientTrace_quotientStrandIncl,
-    pow_succ', mul_inv_rev, mul_assoc, inv_mul_cancel_left₀ hδ]
+  simpa only [Ring.inverse_eq_inv] using
+    htr.smul_quotientTrace_quotientStrandIncl (isUnit_iff_ne_zero.mpr hδ) n x
 
 /-- Adding a first strand preserves the algebraic normalized trace for `δ ≠ 0`. -/
-theorem smul_quotientTrace_quotientShift (hδ : δ ≠ 0) (n : ℕ) (x : htr.Quotient n) :
+@[simp↓]
+theorem smul_quotientTrace_quotientShift_of_ne_zero (hδ : δ ≠ 0)
+    (n : ℕ) (x : htr.Quotient n) :
     ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)))
         (htr.quotientShift n x) =
       ((δ ^ n)⁻¹ • (tr n).quotientTrace (htr.map_mul_comm n)) x := by
-  simp only [LinearMap.smul_apply, smul_eq_mul, quotientTrace_quotientShift,
-    pow_succ', mul_inv_rev, mul_assoc, inv_mul_cancel_left₀ hδ]
+  simpa only [Ring.inverse_eq_inv] using
+    htr.smul_quotientTrace_quotientShift (isUnit_iff_ne_zero.mpr hδ) n x
 
 end Field
 

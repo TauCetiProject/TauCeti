@@ -162,8 +162,7 @@ theorem map_strandShift (htr : IsMarkovTraceUpTo R δ N tr) {n : ℕ} (hn : n + 
           δ • tr (n + 2) (Nat.le_of_succ_le hn) by
         simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.smul_apply,
           smul_eq_mul] using LinearMap.congr_fun this x
-      refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
-      rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩)
+      refine linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
       · simp [htr.map_strandIncl, ih]
       · simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, strandShift_strandIncl,
           strandShift_e, Fin.succ_last, htr.map_strandIncl_mul_e_last_mul, LinearMap.smul_apply,
@@ -185,10 +184,9 @@ theorem map_strandShift_mul_e_zero (htr : IsMarkovTraceUpTo R δ N tr) {n : ℕ}
         (strandShift (n + 2)).toLinearMap = tr (n + 2) (Nat.le_of_succ_le hn) by
       simpa only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply]
         using LinearMap.congr_fun this x
-    refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
     have h₀ : e (n := n + 3) δ (0 : Fin (n + 2)) =
         strandIncl (e δ (0 : Fin (n + 1))) := by simp
-    rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩)
+    refine linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
     · simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,
         strandShift_strandIncl, h₀, ← map_mul, htr.map_strandIncl, ih]
     · simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,

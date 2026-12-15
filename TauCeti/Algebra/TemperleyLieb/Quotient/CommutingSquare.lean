@@ -12,8 +12,7 @@ public import TauCeti.Algebra.TemperleyLieb.Trace.CommutingSquare
 # Commuting squares in the Jones quotient tower
 
 At admissible loop parameters the shifted row and the ordinary row of positive Jones
-quotients form commuting squares for the normalized trace, even before their inclusion
-graph stabilizes.
+quotients form commuting squares for the normalized trace at every level.
 
 ## References
 
@@ -32,8 +31,7 @@ variable {δ : ℝ}
 
 /-- **The two-row Jones quotient tower commutes.** Inside `Q_(n+2)` the shifted copy of
 `Q_(n+1)` and the ordinary copy of `Q_(n+1)` form a commuting square over their common
-shifted copy of `Q_n`, for the normalized Markov trace. This holds even before the
-inclusion graph stabilizes. -/
+shifted copy of `Q_n` for the normalized Markov trace at every level `n ≥ 0`. -/
 theorem isCommutingSquare_quotientShift (n : ℕ) :
     Subalgebra.IsCommutingSquare
       ((htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n)).range
