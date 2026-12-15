@@ -13,9 +13,9 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 Real powers of a positive-degree chi variable have finite expectation exactly above minus its
 degrees of freedom. In particular, all natural moments exist. This file computes these moments,
 the mean and variance, establishes the two-sided mean bounds
-`s * k / √(k + 1) ≤ ∫ x, x ∂chiMeasure k s ≤ s * √k`, and proves finiteness of every exponential
-moment, without asserting a closed form for the moment-generating function. Degree zero is handled
-by its Dirac law.
+`s * k / √(k + 1) ≤ ∫ x, x ∂chiMeasure k s ≤ s * √k`, the upper one strict at positive degree and
+scale, and proves finiteness of every exponential moment, without asserting a closed form for the
+moment-generating function. Degree zero is handled by its Dirac law.
 
 The real-power formulas follow from Gamma moments through the defining square-root pushforward.
 
@@ -165,6 +165,33 @@ theorem integral_id_chiMeasure_le {k s : ℝ} (hs : 0 ≤ s) :
     _ = √((∫ x, x ∂chiMeasure k s) ^ 2) := (sqrt_sq_eq_abs _).symm
     _ ≤ √((s * √k) ^ 2) := sqrt_le_sqrt hsq
     _ = s * √k := sqrt_sq (by positivity)
+
+/-- At positive degrees and positive scale the chi mean is strictly below `s * √k`: the chi law
+has a density, so it is not a Dirac mass and its variance is positive. -/
+theorem integral_id_chiMeasure_lt (hk : 0 < k) (hs : 0 < s) :
+    ∫ x, x ∂chiMeasure k s < s * √k := by
+  let _ := isProbabilityMeasure_chiMeasure hk.le hs
+  set m := ∫ x, x ∂chiMeasure k s
+  have hLp : MemLp id 2 (chiMeasure k s) :=
+    (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 (integrable_pow_chiMeasure k s 2)
+  -- A vanishing variance would make the law the Dirac mass at `m`, which has an atom.
+  have hvar : 0 < variance id (chiMeasure k s) := by
+    refine (variance_nonneg id _).lt_of_ne fun h ↦ ?_
+    have hae : ∀ᵐ x ∂chiMeasure k s, x = m := by
+      have h0 : evariance id (chiMeasure k s) = 0 := by
+        rw [← hLp.ofReal_variance_eq, ← h, ENNReal.ofReal_zero]
+      exact (evariance_eq_zero_iff aemeasurable_id).1 h0
+    have hsing : chiMeasure k s {m} = 0 := by
+      rw [chiMeasure_eq_withDensity hk]
+      exact measure_singleton m
+    have huniv : chiMeasure k s univ = 0 :=
+      measure_mono_null (fun x _ ↦ em (x = m)) (measure_union_null hsing
+        (ae_iff.1 hae))
+    simp at huniv
+  rw [variance_eq_sub hLp] at hvar
+  simp only [Pi.pow_apply, id_eq, integral_sq_chiMeasure hk.le hs] at hvar
+  rw [← sqrt_sq hs.le, ← sqrt_mul (sq_nonneg s)]
+  exact lt_sqrt_of_sq_lt (by linarith)
 
 /-- The chi mean is bounded below by `s * k / √(k + 1)` for nonnegative degrees and scale. -/
 theorem mul_div_sqrt_add_one_le_integral_id_chiMeasure (hk : 0 ≤ k) (hs : 0 ≤ s) :

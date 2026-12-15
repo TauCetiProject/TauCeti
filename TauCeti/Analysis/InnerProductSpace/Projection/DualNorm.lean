@@ -11,7 +11,10 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 # Dual norm of a restricted inner product
 
 A uniform bound on the inner product with vectors in a subspace is equivalent to the
-same bound on the norm of the orthogonal projection onto that subspace.
+same bound on the norm of the orthogonal projection onto that subspace. Over `ℝ`, the bound is
+attained: the supremum of `⟪x, u⟫` over the unit vectors `u` of a subspace `K` is `‖P_K x‖`
+(`Submodule.iSup_inner_inter_sphere_eq_norm_starProjection`). This is the support function of the
+unit sphere of `K`, which computes the Gaussian width of that sphere.
 -/
 
 public section
@@ -49,5 +52,39 @@ theorem forall_norm_inner_starProjection_sub_le_iff (S : Submodule 𝕜 E) {L : 
     (Submodule.starProjection_comp_starProjection_of_le hSL)
   simp only [ContinuousLinearMap.comp_apply] at h
   rw [h]
+
+/-- For a real subspace `K`, the supremum of `⟪x, u⟫` over the unit vectors `u` of `K` is the norm
+of the orthogonal projection of `x` onto `K`. The supremum is over the subtype; for `K ≠ ⊥` it is
+attained, at the normalized projection when that is nonzero, and for `K = ⊥` both sides are `0`. -/
+theorem iSup_inner_inter_sphere_eq_norm_starProjection {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (K : Submodule ℝ F) [K.HasOrthogonalProjection] (x : F) :
+    ⨆ u : ((K : Set F) ∩ Metric.sphere 0 1 : Set F), ⟪x, (u : F)⟫_ℝ = ‖K.starProjection x‖ := by
+  set p := K.starProjection x
+  have hpK : p ∈ K := K.starProjection_apply_mem x
+  rcases eq_or_ne K ⊥ with rfl | hK
+  · have : IsEmpty (((⊥ : Submodule ℝ F) : Set F) ∩ Metric.sphere 0 1 : Set F) :=
+      ⟨fun ⟨u, hu, hs⟩ ↦ by simp_all⟩
+    rw [Real.iSup_of_isEmpty, (Submodule.mem_bot ℝ).1 hpK, norm_zero]
+  -- Against a vector of `K`, `x` pairs as its projection does.
+  have hinner : ∀ u ∈ K, ⟪x, u⟫_ℝ = ⟪p, u⟫_ℝ := fun u hu ↦ by
+    rw [← sub_eq_zero, ← inner_sub_left, K.starProjection_inner_eq_zero x u hu]
+  -- A unit vector of `K` at which the supremum is attained.
+  obtain ⟨u₀, hu₀K, hu₀, hpu₀⟩ : ∃ u ∈ K, ‖u‖ = 1 ∧ ⟪p, u⟫_ℝ = ‖p‖ := by
+    by_cases hp : p = 0
+    · obtain ⟨v, hvK, hv⟩ := K.exists_mem_ne_zero_of_ne_bot hK
+      exact ⟨‖v‖⁻¹ • v, K.smul_mem _ hvK, norm_smul_inv_norm hv, by simp [hp]⟩
+    · refine ⟨‖p‖⁻¹ • p, K.smul_mem _ hpK, norm_smul_inv_norm hp, ?_⟩
+      rw [real_inner_smul_right, real_inner_self_eq_norm_sq, sq,
+        inv_mul_cancel_left₀ (norm_ne_zero_iff.2 hp)]
+  have hle : ∀ u : ((K : Set F) ∩ Metric.sphere 0 1 : Set F), ⟪x, (u : F)⟫_ℝ ≤ ‖p‖ := by
+    rintro ⟨u, huK, hu⟩
+    rw [mem_sphere_zero_iff_norm] at hu
+    simpa [hinner u huK, hu] using real_inner_le_norm p u
+  have hmem : u₀ ∈ (K : Set F) ∩ Metric.sphere 0 1 := ⟨hu₀K, mem_sphere_zero_iff_norm.2 hu₀⟩
+  have : Nonempty ((K : Set F) ∩ Metric.sphere 0 1 : Set F) := ⟨⟨u₀, hmem⟩⟩
+  refine le_antisymm (ciSup_le hle) ?_
+  rw [← hpu₀, ← hinner u₀ hu₀K]
+  exact le_ciSup (f := fun u : ((K : Set F) ∩ Metric.sphere 0 1 : Set F) ↦ ⟪x, (u : F)⟫_ℝ)
+    ⟨‖p‖, Set.forall_mem_range.2 hle⟩ ⟨u₀, hmem⟩
 
 end Submodule
