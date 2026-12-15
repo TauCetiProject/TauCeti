@@ -11,7 +11,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.Separation
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Topology.Instances.EReal
 
 /-!

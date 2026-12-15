@@ -11,11 +11,10 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Convex.Conjugate
 public import TauCeti.Probability.LargeDeviations.Basic
-import TauCeti.Analysis.Convex.EffectiveDomain
-import TauCeti.Analysis.Convex.EffectiveDomainCover
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.EffectiveDomain.Cover
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Probability.Independence.Integration
@@ -55,6 +54,8 @@ vanishes at the mean, by Jensen's inequality.
 * `TauCeti.Probability.isGoodRateFunction_legendreRate`: in finite dimension, if `0` is an
   interior point of `{t | Λ t < ⊤}`, then `legendreRate Λ` is a good rate function.
 * `MeasureTheory.Measure.convex_epigraph_logMGF`: `ν.logMGF` has a convex epigraph.
+* `TauCeti.Probability.convex_epigraph_inv_mul_log_lintegral_exp`: each normalized logarithmic
+  moment generating function has a convex real epigraph.
 * `MeasureTheory.Measure.lowerSemicontinuous_legendreRate_logMGF`,
   `MeasureTheory.Measure.isGoodRateFunction_legendreRate_logMGF`: these facts for the Cramér rate
   `legendreRate ν.logMGF`.
@@ -298,6 +299,20 @@ theorem convex_epigraph_logMGF :
     _ ≤ ENNReal.ofReal (Real.exp r) ^ a * ENNReal.ofReal (Real.exp u) ^ b := by gcongr
     _ = ENNReal.ofReal (Real.exp (a * r + b * u)) := by
         rw [hpow _ ha, hpow _ hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+
+/-- For `c > 0`, the normalized logarithmic moment generating function
+`t ↦ c⁻¹ log ∫ exp (c ⟪t, x⟫) dν(x)` of any measure `ν` has a convex real epigraph. -/
+theorem _root_.TauCeti.Probability.convex_epigraph_inv_mul_log_lintegral_exp
+    {c : ℝ} (hc : 0 < c) (ν : Measure E) :
+    Convex ℝ {p : E × ℝ | ((c⁻¹ : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (c * ⟪p.1, x⟫)) ∂ν) ≤ p.2} := by
+  -- The epigraph is the preimage of the epigraph of `ν.logMGF` under the scaling by `c`.
+  convert (ν.convex_epigraph_logMGF).linear_preimage (c • LinearMap.id : E × ℝ →ₗ[ℝ] E × ℝ)
+    using 1
+  ext ⟨t, r⟩
+  simp only [mem_ofPred_eq, mem_preimage, LinearMap.smul_apply, LinearMap.id_apply,
+    Prod.smul_mk, smul_eq_mul, Measure.logMGF_def, real_inner_smul_left]
+  rw [EReal.coe_mul, EReal.le_coe_mul_iff_coe_inv_mul_le hc]
 
 variable (ν) in
 /-- **The Cramér rate is a convex rate function.** For a measure of total mass at most `1`,

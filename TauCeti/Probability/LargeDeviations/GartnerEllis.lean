@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 public import TauCeti.Probability.LargeDeviations.Weak
-import TauCeti.Analysis.Convex.EffectiveDomainCover
+import TauCeti.Analysis.Convex.EffectiveDomain.Cover
 import TauCeti.Analysis.Convex.EpigraphOperations
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
-import TauCeti.Data.EReal.Operations
 import TauCeti.Probability.LargeDeviations.ExponentialChebyshev
 
 /-!
@@ -35,8 +34,6 @@ interior of the domain of `Λ`, and it extends the bound from compact to closed 
 
 ## Main results
 
-* `TauCeti.Probability.convex_epigraph_inv_mul_log_lintegral_exp`: each normalized logarithmic
-  moment generating function has a convex real epigraph.
 * `TauCeti.Probability.isExponentiallyTight_of_limsup_lintegral_exp_inner_le`: exponential
   moments of finite rate near `0` give exponential tightness in finite dimension.
 * `TauCeti.Probability.limsup_coe_mul_log_measure_le_legendreRate_of_isClosed`: the closed-set
@@ -63,20 +60,6 @@ namespace TauCeti.Probability
 section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- For `c > 0`, the normalized logarithmic moment generating function
-`t ↦ c⁻¹ log ∫ exp (c ⟪t, x⟫) dν(x)` of any measure `ν` has a convex real epigraph. -/
-theorem convex_epigraph_inv_mul_log_lintegral_exp [MeasurableSpace E] [OpensMeasurableSpace E]
-    {c : ℝ} (hc : 0 < c) (ν : Measure E) :
-    Convex ℝ {p : E × ℝ | ((c⁻¹ : ℝ) : EReal) *
-      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (c * ⟪p.1, x⟫)) ∂ν) ≤ p.2} := by
-  -- The epigraph is the preimage of the epigraph of `ν.logMGF` under the scaling by `c`.
-  convert (ν.convex_epigraph_logMGF).linear_preimage (c • LinearMap.id : E × ℝ →ₗ[ℝ] E × ℝ)
-    using 1
-  ext ⟨t, r⟩
-  simp only [mem_ofPred_eq, mem_preimage, LinearMap.smul_apply, LinearMap.id_apply,
-    Prod.smul_mk, smul_eq_mul, Measure.logMGF_def, real_inner_smul_left]
-  rw [EReal.coe_mul, EReal.le_coe_mul_iff_coe_inv_mul_le hc]
 
 /-! ### Exponential tightness and the closed-set upper bound -/
 

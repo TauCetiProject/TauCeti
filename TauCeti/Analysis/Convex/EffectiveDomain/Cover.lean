@@ -53,7 +53,7 @@ theorem exists_closedBall_compl_subset_iUnion_inner {E : Type*} [NormedAddCommGr
   by_contra hnot
   simp only [mem_iUnion, mem_ofPred_eq, not_exists, not_le] at hnot
   have hbound (j) : ⟪w j, x⟫ < δ * R := by
-    rw [show δ * R = |L| + ∑ j, |r j| from mul_div_cancel₀ _ hδ.ne']
+    simp only [R, mul_div_cancel₀ _ hδ.ne']
     exact (hnot j).trans_le (by
       rw [add_comm]
       exact add_le_add (le_abs_self L) ((le_abs_self _).trans
