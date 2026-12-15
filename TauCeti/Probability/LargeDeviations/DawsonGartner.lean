@@ -192,7 +192,7 @@ private theorem biInf_le_iSup_biInf_closure [∀ i, T1Space (S i)]
   -- The limit point lies in `F`, since `F` is closed.
   have hxF : x ∈ F := by
     by_contra hxF
-    obtain ⟨k, V, hV, hxV, hVF⟩ := hF.isOpen_compl.exists_isOpen_restrictFin_preimage_subset hxF
+    obtain ⟨k, V, hV, hxV, hVF⟩ := hF.isOpen_compl.exists_isOpen_fin_preimage_subset hxF
     obtain ⟨_, hyV, y, hy, rfl⟩ := mem_closure_iff.1 (mem_iInter.1 hx k).2 V hV hxV
     exact hVF hyV hy
   exact (biInf_le _ hxF).trans (mem_iInter.1 hx 0).1
@@ -219,7 +219,7 @@ private theorem lower_bound_iSup_restrict
     -((⨅ x ∈ G, ⨆ k, I k (restrictFin k x) : ℝ≥0∞) : EReal) ≤
       liminf (fun n ↦ ((ε n : ℝ) : EReal) * ENNReal.log (μ n G)) l := by
   refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx ↦ ?_
-  obtain ⟨k, V, hV, hxV, hVG⟩ := hG.exists_isOpen_restrictFin_preimage_subset hx
+  obtain ⟨k, V, hV, hxV, hVG⟩ := hG.exists_isOpen_fin_preimage_subset hx
   calc -((⨆ k, I k (restrictFin k x) : ℝ≥0∞) : EReal)
       ≤ -((⨅ y ∈ V, I k y : ℝ≥0∞) : EReal) :=
         EReal.neg_le_neg_iff.2 <| EReal.coe_ennreal_le_coe_ennreal_iff.2 <|
@@ -232,11 +232,13 @@ private theorem lower_bound_iSup_restrict
 
 /-- The upper bound of the Dawson–Gärtner theorem: a closed set lies in the cylinders over the
 closures of its projections. -/
-private theorem upper_bound_iSup_restrict [l.NeBot] (hI : ∀ k, IsGoodRateFunction (I k))
+private theorem upper_bound_iSup_restrict (hI : ∀ k, IsGoodRateFunction (I k))
     (h : ∀ k, HasLDP l ε (fun n ↦ (μ n).map (restrictFin k)) (I k))
     {F : Set (∀ i, S i)} (hF : IsClosed F) :
     limsup (fun n ↦ ((ε n : ℝ) : EReal) * ENNReal.log (μ n F)) l ≤
       -((⨅ x ∈ F, ⨆ k, I k (restrictFin k x) : ℝ≥0∞) : EReal) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · simp
   have hle (k) : limsup (fun n ↦ ((ε n : ℝ) : EReal) * ENNReal.log (μ n F)) l ≤
       -((⨅ y ∈ closure (restrictFin k '' F), I k y : ℝ≥0∞) : EReal) := by
     refine (ENNReal.limsup_coe_mul_log_mono (.of_forall fun n ↦ ?_)).trans
@@ -261,9 +263,6 @@ theorem hasLDP_pi (hI : ∀ k, IsGoodRateFunction (I k))
     IsGoodRateFunction (fun (x : ∀ i, S i) ↦ ⨆ k, I k (fun i ↦ x i)) ∧
       HasLDP l ε μ (fun (x : ∀ i, S i) ↦ ⨆ k, I k (fun i ↦ x i)) := by
   refine ⟨isGoodRateFunction_iSup_restrict hI, ?_⟩
-  rcases l.eq_or_neBot with rfl | hl
-  · exact ⟨(isGoodRateFunction_iSup_restrict hI).lowerSemicontinuous, fun _ _ ↦ by simp,
-      fun _ _ ↦ by simp⟩
   -- `restrictFin k` is, by definition, the map `x ↦ (x 0, …, x (k - 1))` of the hypotheses.
   have h' : ∀ k, HasLDP l ε (fun n ↦ (μ n).map (restrictFin k)) (I k) := h
   exact ⟨(isGoodRateFunction_iSup_restrict hI).lowerSemicontinuous,
