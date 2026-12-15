@@ -53,7 +53,8 @@ compared with automorphic functions on `G(s)`.
   `(K, χ)`.
 * `Representation.adelicFunction ρ L`: the linear map `φ ↦ φ_L`.
 * `TauCeti.FramedHermitianSpace.classRationalPart`, `TauCeti.FramedHermitianSpace.classLevelPart`:
-  for representatives `c` of the classes `Γ_{V,f} \ G_f / J`, a chosen factorisation
+  for a level subgroup `J` of `G_f` (the variable `J` of the code, not the hermitian form of `V`)
+  and representatives `c` of the classes `Γ_{V,f} \ G_f / J`, a chosen factorisation
   `g = γ_f · c(y) · η` of a point `g` of class `y`, with `γ` rational and `η ∈ J`.
 
 ## Main results
@@ -69,8 +70,8 @@ compared with automorphic functions on `G(s)`.
 * `Representation.adelicFunction_rationalPoint_mul`, `Representation.adelicFunction_mul_ofFinite`,
   `Representation.adelicFunction_mul_ofInfinite`, `Representation.continuous_adelicFunction`,
   `Representation.forall_adelicFunction_eq_iff`: the properties of `φ_L`.
-* `TauCeti.FramedHermitianSpace.apply_eq_coefficientRep_classRationalPart`: a form of level
-  `(J, 1)` satisfies `φ(g) = ρ(γ_∞) φ(c(y))`.
+* `TauCeti.FramedHermitianSpace.apply_eq_coefficientRep_classRationalPart`: for a level
+  subgroup `J` of `G_f`, as above, a form of level `(J, 1)` satisfies `φ(g) = ρ(γ_∞) φ(c(y))`.
 
 ## References
 
