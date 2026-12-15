@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
 
 /-!
@@ -32,6 +33,14 @@ These combine Mathlib's preservation of kernels and cokernels by `P.ι`
 (`ObjectProperty.preservesKernels_ι`, `ObjectProperty.preservesCokernels_ι`) with the fact that an
 additive functor preserving kernels (cokernels) preserves finite limits (colimits),
 `Functor.preservesFiniteLimits_of_preservesKernels`.
+
+In any preadditive category, a retract `X` of `Y` is the kernel of the complementary idempotent
+`𝟙 Y - r.r ≫ r.i` (via `CategoryTheory.Limits.isSplitMonoEqualizes` and
+`CategoryTheory.Preadditive.isLimitKernelForkOfFork`), so any object property closed under kernels
+is automatically stable under retracts (`isStableUnderRetracts_of_isClosedUnderKernels`).
+
+Takes up the definition part of the closed [#43025](https://github.com/TauCetiProject/TauCeti/pull/43025).
+Credit to its author chrisflav for the earlier work.
 -/
 
 public section
@@ -65,6 +74,19 @@ instance (priority := 100) isClosedUnderIsomorphisms_of_isClosedUnderCokernels
       hX hX
 
 end IsClosedUnderIsomorphisms
+
+section IsStableUnderRetracts
+
+/-- A property of objects in a preadditive category that is closed under kernels is stable under
+retracts: a retract `X` of `Y` is the kernel of the complementary idempotent `𝟙 Y - r.r ≫ r.i`. -/
+instance (priority := 100) isStableUnderRetracts_of_isClosedUnderKernels {C : Type*}
+    [Category* C] [Preadditive C] (P : ObjectProperty C) [P.IsClosedUnderKernels] :
+    P.IsStableUnderRetracts where
+  of_retract r hY :=
+    P.prop_of_isLimit_kernelFork
+      (Preadditive.isLimitKernelForkOfFork (isSplitMonoEqualizes r.i)) hY hY
+
+end IsStableUnderRetracts
 
 section ExactInclusion
 

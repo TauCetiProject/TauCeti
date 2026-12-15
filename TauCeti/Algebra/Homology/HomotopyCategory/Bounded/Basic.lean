@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.Double
 public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
 public import TauCeti.Algebra.Homology.EssentiallySmall
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
+public import TauCeti.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.ObjectProperty.Small
 import Mathlib.CategoryTheory.Localization.OfQuotient
 
@@ -31,6 +32,10 @@ shifts and, up to isomorphism, under distinguished triangles (the representative
 remembered strictly, so the property itself is not closed under isomorphism). Complexes
 concentrated in one degree, or in two adjacent degrees, are bounded
 (`CochainComplex.bounded_single`, `CochainComplex.bounded_double`).
+
+Boundedness is stable under retracts. In particular, finite support passes to a retract
+componentwise. A complex with nonzero terms in all degrees at or below some fixed degree is
+unbounded (`CochainComplex.not_bounded_of_forall_le_not_isZero`).
 
 The construction follows the organization of Mathlib's bounded-below category
 `HomotopyCategory.Plus`, replacing its one-sided support condition by two-sided boundedness.
@@ -68,6 +73,9 @@ has a triangulated Grothendieck group.
   bounded-below homotopy category supplies the formal pattern used here.
 * Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter II,
   Exercise 9.15.
+
+Takes up the definition part of the closed [#43025](https://github.com/TauCetiProject/TauCeti/pull/43025).
+Credit to its author chrisflav for the earlier work.
 -/
 
 public section
@@ -106,6 +114,16 @@ lemma bounded_iff_exists_finset_isZero_X [HasZeroMorphisms C] (K : CochainComple
       (K.isStrictlyLE_iff b).2 fun i hi ↦ hs i fun h ↦ absurd (hb h) (not_le.2 hi)⟩
 
 variable {C} in
+/-- A complex with nonzero terms in every degree at or below a given degree is unbounded. -/
+lemma not_bounded_of_forall_le_not_isZero [HasZeroMorphisms C] {K : CochainComplex C ℤ}
+    {n : ℤ} (hK : ∀ i ≤ n, ¬ IsZero (K.X i)) : ¬ bounded C K := by
+  intro h
+  obtain ⟨a, _, _, _⟩ := (bounded_iff C K).mp h
+  let i := min (a - 1) n
+  exact hK i (min_le_right _ _)
+    (K.isZero_of_isStrictlyGE a i ((min_le_left _ _).trans_lt (by omega)))
+
+variable {C} in
 /-- A complex concentrated in one degree is bounded. -/
 lemma bounded_single [HasZeroMorphisms C] [HasZeroObject C] (n : ℤ) (A : C) :
     bounded C ((HomologicalComplex.single C (.up ℤ) n).obj A) :=
@@ -122,6 +140,12 @@ lemma bounded_double [HasZeroMorphisms C] [HasZeroObject C] {X₀ X₁ : C} (f :
 
 instance [HasZeroMorphisms C] : (CochainComplex.bounded C).IsClosedUnderIsomorphisms :=
   inferInstanceAs (CochainComplex.plus C ⊓ CochainComplex.minus C).IsClosedUnderIsomorphisms
+
+instance [HasZeroMorphisms C] : (CochainComplex.bounded C).IsStableUnderRetracts where
+  of_retract {E F} r hF := by
+    obtain ⟨s, hs⟩ := (bounded_iff_exists_finset_isZero_X C F).mp hF
+    exact (bounded_iff_exists_finset_isZero_X C E).mpr ⟨s, fun i hi ↦
+      ObjectProperty.prop_of_retract IsZero (r.map (eval C (.up ℤ) i)) (hs i hi)⟩
 
 instance [Preadditive C] : (CochainComplex.bounded C).IsStableUnderShift ℤ :=
   inferInstanceAs ((CochainComplex.plus C ⊓ CochainComplex.minus C).IsStableUnderShift ℤ)
