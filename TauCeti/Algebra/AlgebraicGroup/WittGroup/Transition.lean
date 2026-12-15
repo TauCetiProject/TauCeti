@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Frobenius
 public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Data.Fin.Cast
 import TauCeti.RingTheory.MvPolynomial.Ideal
@@ -395,7 +396,7 @@ theorem iterateVerschiebung_hom_apply (k : ℕ) (a : coordinateHopfAlgebra p (n 
         killCompl_X_of_notMem_range _ fun ⟨j, hj⟩ ↦ Fin.castLE_ne_addNat i j hj.symm
       simp [h0]
     · have h1 : killCompl (R := R) (Fin.addNatEmb k).injective (X (i.addNat k)) = X i := by
-        rw [← Fin.addNatEmb_apply, ← rename_X, killCompl_rename_app]
+        rw [← Fin.addNatEmb_apply, killCompl_X]
       simp [h1]
   exact AlgHom.congr_fun h a
 
@@ -427,9 +428,9 @@ theorem ker_iterateVerschiebung (k : ℕ) :
     rw [hc, ← Set.range_comp, ← Set.range_comp]
     rfl
   ext a
-  rw [hS, ← Ideal.map_span, Ideal.mem_map_of_equiv, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, BialgHom.coe_toAlgHom, iterateVerschiebung_hom_apply,
-    map_eq_zero_iff _ (AlgEquiv.injective _), ← RingHom.mem_ker, ker_killCompl]
+  rw [BialgHom.mem_ker_toAlgHom_toRingHom, iterateVerschiebung_hom_apply,
+    map_eq_zero_iff _ (AlgEquiv.injective _), ← RingHom.mem_ker, ker_killCompl, hS,
+    ← Ideal.map_span, Ideal.mem_map_of_equiv]
   exact ⟨fun h ↦ ⟨_, h, AlgEquiv.apply_symm_apply _ a⟩, fun ⟨b, hb, hba⟩ ↦ hba ▸ by simpa⟩
 
 end IterateVerschiebung

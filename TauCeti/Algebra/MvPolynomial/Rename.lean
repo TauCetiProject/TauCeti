@@ -44,8 +44,8 @@ discarding `X a` and renaming back.
   along the induced map of exponents.
 * `MvPolynomial.isSumSq_rename_iff`: along an injective renaming, a polynomial is a sum of squares
   exactly when its renaming is.
-* `MvPolynomial.killCompl_X_of_notMem_range`: a variable outside the range of an injective
-  renaming is killed by `killCompl`.
+* `MvPolynomial.killCompl_X`, `MvPolynomial.killCompl_X_of_notMem_range`: `killCompl` sends a
+  variable `X (f i)` in the range of an injective renaming back to `X i`, and kills the others.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
 * `MvPolynomial.killCompl_expand`, `MvPolynomial.aeval_snoc_zero_expand`: for `n ≠ 0`, discarding
@@ -125,6 +125,11 @@ theorem isSumSq_rename_iff (hf : Function.Injective f) {p : MvPolynomial σ R} :
   -- `killCompl hf` is a left inverse of the renaming, and ring homomorphisms map sums of squares
   -- to sums of squares.
   ⟨fun h ↦ by simpa using h.map (killCompl hf), fun h ↦ h.map (rename f)⟩
+
+/-- Along an injective renaming `f`, `killCompl` sends the variable `X (f i)` back to `X i`. -/
+@[simp]
+theorem killCompl_X (i : σ) : killCompl (R := R) hf (X (f i)) = X i := by
+  rw [← rename_X, killCompl_rename_app]
 
 /-- A variable outside the range of an injective renaming is killed by `killCompl`. -/
 @[simp]

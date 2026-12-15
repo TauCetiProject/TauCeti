@@ -165,9 +165,8 @@ theorem faithfullyFlat_iterateFrobenius (m : ℕ) :
       ((expand (p ^ m)).comp (coordinateAlgEquiv p n R).symm.toAlgHom) :=
     coordinateHopfAlgebra_algHom_ext p n R fun i ↦ by simp
   rw [he]
-  exact ((RingHom.FaithfullyFlat.of_bijective (coordinateAlgEquiv p n R).symm.bijective).comp
-    (TauCeti.MvPolynomial.faithfullyFlat_expand (pow_pos (Fact.out : p.Prime).pos m))).comp
-    (.of_bijective (coordinateAlgEquiv p n R).bijective)
+  exact RingHom.FaithfullyFlat.algEquiv_comp_comp_algEquiv _
+    (TauCeti.MvPolynomial.faithfullyFlat_expand (pow_pos (Fact.out : p.Prime).pos m)) _
 
 section Points
 

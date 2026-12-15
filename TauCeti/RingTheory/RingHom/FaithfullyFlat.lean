@@ -37,6 +37,8 @@ faithful flatness of its finite-type stages.
 * `Ideal.faithfullyFlat_baseChange_iff_map_eq_top`: the spectral-complement criterion for
   faithful flatness after base change.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
+* `RingHom.FaithfullyFlat.algEquiv_comp_comp_algEquiv`: faithful flatness of an algebra
+  homomorphism is preserved by composing with algebra equivalences on both sides.
 * `RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective`: a flat first factor is faithfully
   flat if the composite is surjective on prime spectra.
 * `RingHom.FaithfullyFlat.of_flat_of_comp_eq_id`: a flat ring homomorphism with a retraction is
@@ -92,6 +94,14 @@ theorem comp {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   refine iff_flat_and_comap_surjective.mpr ⟨hf.flat.comp hg.flat, ?_⟩
   exact (iff_flat_and_comap_surjective.mp hf).2.comp
     (iff_flat_and_comap_surjective.mp hg).2
+
+/-- Faithful flatness of an algebra homomorphism is preserved by composing with algebra
+equivalences on both sides. -/
+theorem algEquiv_comp_comp_algEquiv {R A B C D : Type*} [CommSemiring R] [CommRing A]
+    [CommRing B] [CommRing C] [CommRing D] [Algebra R A] [Algebra R B] [Algebra R C]
+    [Algebra R D] (e₁ : C ≃ₐ[R] D) {g : B →ₐ[R] C} (hg : g.toRingHom.FaithfullyFlat)
+    (e₂ : A ≃ₐ[R] B) : (e₁.toAlgHom.comp (g.comp e₂.toAlgHom)).toRingHom.FaithfullyFlat :=
+  ((of_bijective e₂.bijective).comp hg).comp (of_bijective e₁.bijective)
 
 /-- A flat ring homomorphism `f` is faithfully flat if it admits a composite `g.comp f`
 that is surjective on prime spectra. -/
