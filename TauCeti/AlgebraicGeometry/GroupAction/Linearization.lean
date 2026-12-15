@@ -354,7 +354,7 @@ def forget : LinearizedInvertibleSheaf G X ⥤ AlgebraicGeometry.InvertibleSheaf
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ LinearizedModules.forget G X) fun A ↦ A.property
 
 instance : (forget G X).Faithful :=
-  Functor.Faithful.of_comp_iso (ObjectProperty.liftCompιIso _ _ _)
+  ObjectProperty.instFaithfulFullSubcategoryLift _ _ _
 
 instance : (forget G X).ReflectsIsomorphisms :=
   have : (forget G X ⋙ ObjectProperty.ι _).ReflectsIsomorphisms :=
