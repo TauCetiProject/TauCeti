@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Nat.Log
 public import Mathlib.Data.Set.Card
-public import TauCeti.Statistics.Learning.Online.LevelTree
+public import TauCeti.Statistics.Learning.Online.Littlestone
 
 /-!
 # Shattered mistake trees and the Littlestone dimension

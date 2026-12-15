@@ -25,7 +25,8 @@ is at least the VC dimension. The thresholds of
 
 * `Set.natCast_lt_vcDimSet_iff_exists_isShatteredTree_constant_on_levels`: the VC dimension
   exceeds `n` exactly when a tree constant on levels is shattered at depth `n + 1`.
-* `Set.vcDimSet_eq_iSup_level_shattered_trees`: the VC dimension as a supremum of depths.
+* `Set.vcDimSet_eq_iSup_isShatteredTree_constant_on_levels`: the VC dimension as a supremum
+  of depths.
 * `Set.vcDimSet_le_littlestoneDim`: the VC dimension of a class is at most its Littlestone
   dimension.
 
@@ -89,7 +90,7 @@ theorem natCast_lt_vcDimSet_iff_exists_isShatteredTree_constant_on_levels
 
 /-- The VC dimension is the supremum of the depths of the shattered mistake trees whose
 instances depend only on the level. This also holds on the empty type, where no tree exists. -/
-theorem vcDimSet_eq_iSup_level_shattered_trees (H : Set (X → Bool)) :
+theorem vcDimSet_eq_iSup_isShatteredTree_constant_on_levels (H : Set (X → Bool)) :
     ((fun h : X → Bool ↦ {x | h x = true}) '' H).vcDimSet =
       ⨆ (d : ℕ) (_ : ∃ t, H.IsShatteredTree d t ∧
         ∀ l r : List Bool, l.length < d → l.length = r.length → t l = t r), (d : ℕ∞) := by
@@ -106,7 +107,7 @@ theorem vcDimSet_eq_iSup_level_shattered_trees (H : Set (X → Bool)) :
 is at most its Littlestone dimension. -/
 theorem vcDimSet_le_littlestoneDim (H : Set (X → Bool)) :
     ((fun h : X → Bool ↦ {x | h x = true}) '' H).vcDimSet ≤ H.littlestoneDim := by
-  rw [vcDimSet_eq_iSup_level_shattered_trees]
+  rw [vcDimSet_eq_iSup_isShatteredTree_constant_on_levels]
   exact iSup₂_le fun _ ⟨_, ht, _⟩ ↦ ht.le_littlestoneDim
 
 end Set
