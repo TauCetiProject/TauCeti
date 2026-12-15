@@ -53,9 +53,9 @@ open Matrix Polynomial RatFunc
 
 namespace PowerSeries
 
-section CommSemiring
+section Semiring
 
-variable {R : Type*} [CommSemiring R] {f : PowerSeries R} {n : ℕ} {q : R[X]}
+variable {R : Type*} [Semiring R] {f : PowerSeries R} {n : ℕ} {q : R[X]}
 
 /-- The coefficient of `X^k` in `f q`, for a polynomial `q` of degree at most `n`, is
 `∑_{l ≤ n} c_{k-l} q_l`, with `c_j = 0` for `j < 0`. -/
@@ -66,12 +66,12 @@ theorem coeff_mul_coe_eq_sum_coeffZ (f : PowerSeries R) (hq : q.natDegree ≤ n)
   rw [Polynomial.coe_sum, Finset.mul_sum, map_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [← C_mul_X_pow_eq_monomial, Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_pow,
-    Polynomial.coe_X, mul_left_comm, coeff_C_mul, coeff_mul_X_pow', mul_comm]
+    Polynomial.coe_X, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C]
   split_ifs with hl
   · rw [← coeffZ_natCast, Nat.cast_sub hl]
   · rw [coeffZ_of_neg f (by omega), zero_mul]
 
-end CommSemiring
+end Semiring
 
 section CommRing
 

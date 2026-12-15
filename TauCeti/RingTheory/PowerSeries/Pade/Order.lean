@@ -47,7 +47,7 @@ namespace PowerSeries
 
 section NoZeroDivisors
 
-variable {R : Type*} [CommSemiring R] [NoZeroDivisors R]
+variable {R : Type*} [Semiring R] [NoZeroDivisors R]
 
 /-- A nonzero polynomial factor `c` takes away at most `deg c` powers of `X`: if `X^k` divides
 `c g` in the power series ring, then `X^{k - deg c}` divides `g`. -/
