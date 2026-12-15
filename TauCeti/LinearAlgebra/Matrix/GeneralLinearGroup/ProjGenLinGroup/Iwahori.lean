@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 import TauCeti.Algebra.BigOperators.Pi
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 
 /-!
@@ -67,8 +68,7 @@ theorem mk_mem_projUpperTriangularCongruenceSubgroup_iff {g : GL m R} :
     Subgroup.comap_map_eq_self]
   rw [ProjGenLinGroup.ker_mk, GeneralLinearGroup.center_eq_range_scalar]
   rintro _ ⟨u, rfl⟩
-  rw [← diagGL_const]
-  exact diagGL_mem_upperTriangularCongruenceSubgroup _
+  exact scalar_mem_upperTriangularCongruenceSubgroup u
 
 /-- A projective triangular class belongs to the unitriangular level iff the diagonal of
 its representative reduces to a constant tuple coming from a single unit of `R`. -/
@@ -115,9 +115,8 @@ noncomputable def diag (I : Ideal R) :
       rintro ⟨g, hg⟩ ⟨u, rfl⟩
       rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
         QuotientGroup.eq_one_iff]
-      refine ⟨Units.map (Ideal.Quotient.mk I).toMonoidHom u, ?_⟩
-      ext i
-      simp [GeneralLinearGroup.coe_scalar]⟩
+      exact ⟨Units.map (Ideal.Quotient.mk I).toMonoidHom u,
+        (UpperTriangularCongruenceSubgroup.diag_scalar u).symm⟩⟩
 
 /-- On representatives, the projective diagonal is the class of the ordinary diagonal. -/
 @[simp]
@@ -175,7 +174,9 @@ theorem quotientEquiv_mk (hI : I ≤ Ring.jacobson R)
     (x : projUpperTriangularCongruenceSubgroup m I) :
     quotientEquiv hI (x : projUpperTriangularCongruenceSubgroup m I ⧸
       (projUpperUnitriangularCongruenceSubgroup m I).subgroupOf
-        (projUpperTriangularCongruenceSubgroup m I)) = diag I x := (rfl)
+        (projUpperTriangularCongruenceSubgroup m I)) = diag I x := by
+  rw [quotientEquiv, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
 
 /-- Homomorphisms from the projective triangular level are determined by their values on
 classes of triangular representatives. -/
@@ -226,17 +227,14 @@ theorem exists_diagChar_iff (hI : Function.Surjective (Units.map (Ideal.Quotient
     ext v
     obtain ⟨u, rfl⟩ := hI v
     let g : upperTriangularCongruenceSubgroup m I :=
-      ⟨GeneralLinearGroup.scalar m u, mk_mem_projUpperTriangularCongruenceSubgroup_iff.mp
-        (by rw [ProjGenLinGroup.mk_scalar]; exact one_mem _)⟩
+      ⟨GeneralLinearGroup.scalar m u, scalar_mem_upperTriangularCongruenceSubgroup u⟩
     have he : (⟨ProjGenLinGroup.mk (g : GL m R),
         mk_mem_projUpperTriangularCongruenceSubgroup_iff.mpr g.property⟩ :
           projUpperTriangularCongruenceSubgroup m I) = 1 :=
       Subtype.ext (ProjGenLinGroup.mk_scalar u)
-    have hd (i : m) : UpperTriangularCongruenceSubgroup.diag I g i =
-        Units.map (Ideal.Quotient.mk I).toMonoidHom u := by
-      ext
-      simp [g, GeneralLinearGroup.coe_scalar]
-    simpa [hd, he] using (hψ g).symm
+    have h := hψ g
+    rw [he, map_one] at h
+    simpa [g] using h.symm
   · intro hχ
     exact ⟨diagChar χ hχ, fun g ↦ diagChar_mk χ hχ _⟩
 
