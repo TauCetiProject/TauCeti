@@ -379,53 +379,6 @@ private theorem exists_forall_norm_transferCoeff_translate_endCutoff_le {c : ℝ
     gcongr
   linarith
 
-/-- Far out on the output end recentred at `c`, the conformal scale of its chart times the square
-root of the cylindrical weight is at least `1`, as it is on the standard output end, where it is
-at least `2π`. -/
-theorem exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight (c : ℝ) :
-    ∃ a : ℝ, ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
-      1 ≤ ((positiveEndBandChart inf).translate (c, 0)).scale ζ *
-        √(cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ)) := by
-  obtain ⟨T, hT⟩ := exists_forall_abs_one_sub_sqrt_cylindricalWeight_div_le c
-    (show (0 : ℝ) < 1 / 2 by norm_num)
-  refine ⟨T + 1, fun ζ hζ ↦ ?_⟩
-  have h2π := two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight inf ζ
-  have h0 : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠ 0 := by
-    simpa only [endCenter_inf] using equivRealProdCLM_symm_positiveEndChart_ne_endCenter inf ζ
-  have h := hT (positiveEndChart inf ζ) h0 (by
-    rw [fst_positiveEndCoord_positiveEndChart]
-    linarith)
-  rw [ConformalBandChart.translate_scale, ConformalBandChart.translate_chart]
-  rw [positiveEndBandChart_chart] at h2π ⊢
-  set a := √(cylindricalWeight (positiveEndChart inf ζ))
-  set b := √(cylindricalWeight (positiveEndChart inf ζ + (c, 0)))
-  -- The ratio `a / b` is within `1 / 2` of `1`, so `b ≠ 0` and `a ≤ 3 b / 2`.
-  have hb : 0 < b := by
-    refine (Real.sqrt_nonneg _).lt_of_ne fun hb ↦ ?_
-    rw [show b = 0 from hb.symm, div_zero, sub_zero, abs_one] at h
-    norm_num at h
-  have hab : a ≤ 3 / 2 * b := by
-    have h' := (abs_le.1 h).1
-    rw [le_sub_iff_add_le, ← le_sub_iff_add_le', div_le_iff₀ hb] at h'
-    linarith
-  have hs := (positiveEndBandChart inf).scale_pos ζ
-  nlinarith [Real.two_le_pi]
-
-/-- The chart `ζ ↦ φ'_q(ζ) + v` of the translate by `v` of the band chart of the end `q` is
-smooth. -/
-theorem contDiff_positiveEndBandChart_translate_chart (q : Puncture) (v : ℝ × ℝ)
-    {n : WithTop ℕ∞} : ContDiff ℝ n ((positiveEndBandChart q).translate v).chart := by
-  rw [positiveEndBandChart_translate_chart]
-  exact (contDiff_positiveEndChart q n).add contDiff_const
-
-/-- **The translate by `v` of the output end band chart leaves every compact set** of the plane as
-`s → +∞`, since its chart is `ζ ↦ φ'_∞(ζ) + v`. -/
-theorem exists_forall_le_fst_positiveEndBandChart_inf_translate_chart_notMem (v : ℝ × ℝ)
-    {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → ((positiveEndBandChart inf).translate v).chart ζ ∉ K := by
-  simpa only [positiveEndBandChart_translate_chart] using
-    exists_forall_le_fst_positiveEndChart_inf_add_notMem v hK
-
 end Floer
 
 namespace SymplecticForm
@@ -1172,7 +1125,6 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
   -- bound on its scale far out.
   obtain ⟨β, τ, Tr, hTr, hβN, hτ, hβ1⟩ := exists_transferH1_translate_positiveEndBandChart_inf
     (V := V) hc₀ hc₁
-  obtain ⟨a, hρ⟩ := exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight c
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
@@ -1183,11 +1135,12 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
   -- The index additivity of the linear gluing along the recentred chart, whose chart is `C²`.
   set Φc := (positiveEndBandChart inf).translate (c, 0)
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φc.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
-    (Tr := Tr) (a := max 3 a) measurable_cylindricalWeight
+    (Tr := Tr) (a := 3) measurable_cylindricalWeight
     (contDiff_positiveEndBandChart_translate_chart inf (c, 0))
     (fun _ _ ↦ exists_forall_le_fst_positiveEndBandChart_inf_translate_chart_notMem (c, 0)) hTr hβN
-    hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ)) (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM
-    hN hMGc hNG hDu hDv' B
+    hτ hβ1 (fun ζ hζ ↦ (by linarith [Real.two_le_pi] : (1 : ℝ) ≤ Real.pi).trans
+      (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
+        ((abs_of_nonneg hc₀).trans_le hc₁) (by linarith))) hM hN hMGc hNG hDu hDv' B
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR
   obtain ⟨hF, hind⟩ := hglue R hR _ hM' hMB hcore hend
   rw [hindv] at hind

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Linearization
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 
@@ -179,7 +178,6 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued ω hH hHs hc₀ hc₁
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨a', hρ⟩ := exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight c
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff ω J Ks Kt u
@@ -191,10 +189,13 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
   -- coefficient fields of `D_u`, of the cylinder piece and of `D_{w_R}`.
   set Φc := (positiveEndBandChart inf).translate (c, 0)
   obtain ⟨δ, hδ, R₀, hbij⟩ := Φc.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
-    (a := max a a') measurable_cylindricalWeight
+    (a := max a 0) measurable_cylindricalWeight
     (contDiff_positiveEndBandChart_translate_chart inf (c, 0))
     (fun _ _ ↦ exists_forall_le_fst_positiveEndBandChart_inf_translate_chart_notMem (c, 0)) hTr hβN
-    hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ)) (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM hN
+    hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ))
+    (fun ζ hζ ↦ (by linarith [Real.two_le_pi] : (1 : ℝ) ≤ Real.pi).trans
+      (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
+        ((abs_of_nonneg hc₀).trans_le hc₁) (le_of_max_le_right hζ))) hM hN
     hMG hNG hQu (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
       (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg inf _ ζ) hQv) B C₁
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
