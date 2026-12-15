@@ -180,14 +180,15 @@ theorem componentVector_def :
   decide
 
 /-- Independent exchanges of `C₀,C₁` (left) and `C₇,C₈` (right) in diagram numbering. -/
-def tipSwap (l r : Bool) : Equiv.Perm (Fin 9) :=
-  (if l then Equiv.swap 0 7 else 1) * (if r then Equiv.swap 6 8 else 1)
+def tipSwap (l r : Bool) : (D 8).graph ≃g (D 8).graph :=
+  (if l then swapLeavesD8Left else .refl).comp (if r then swapLeavesD8Right else .refl)
 
-/-- Action of the two tip swaps on a node. -/
-@[simp] theorem tipSwap_apply (l r : Bool) (i : Fin 9) :
-    tipSwap l r i = (if l then Equiv.swap 0 7 else Equiv.refl _)
-      ((if r then Equiv.swap 6 8 else Equiv.refl _) i) := by
-  cases l <;> cases r <;> rfl
+/-- Action of the two tip swaps on the nodes. -/
+@[simp↓] theorem coe_tipSwap (l r : Bool) :
+    ⇑(tipSwap l r) = (if l then Equiv.swap 0 7 else Equiv.refl _) ∘
+      (if r then Equiv.swap 6 8 else Equiv.refl _) := by
+  rw [tipSwap, SimpleGraph.Iso.coe_comp]
+  cases l <;> cases r <;> simp [-nodes_D] <;> rfl
 
 /-- Both tip exchanges lift to integral involutions preserving the first Gram matrix and
 fixing `R,F`. The same basis change preserves the second Gram matrix exactly when the left
@@ -199,7 +200,7 @@ theorem exists_matrix_tipSwap (l r : Bool) :
       Pᵀ * firstGram * P = firstGram ∧ (Pᵀ * secondGram * P = secondGram ↔ l = false) := by
   let u := componentVector ∘ tipSwap l r
   refine ⟨(of ![u 7, u 1, u 2, u 3, u 4, u 5, u 6, u 8, Pi.single 8 1, Pi.single 9 1])ᵀ, ?_⟩
-  unfold u
+  simp only [u, coe_tipSwap]
   cases l <;> cases r <;> decide +kernel
 
 private theorem nonzero_isotropic_iff_pairs {L : IntegralLattice (Fin 10 → ℚ)} {hL : L.IsEven}
@@ -231,7 +232,7 @@ theorem nonzero_isotropic_firstLattice_iff (x : firstLattice.dualCarrier)
     (mk_eq_firstDualClass_spinor_iff x ha hx)).trans ?_
   clear hx
   revert a
-  rw [weightedDegreeVectors_D8_two]
+  simp only [weightedDegreeVectors_D8_two, coe_tipSwap]
   decide +kernel
 
 /-- In `N₂` only the right swap is needed, leaving the two alternatives `{C₀,C₈}`
@@ -249,7 +250,7 @@ theorem nonzero_isotropic_secondLattice_iff (x : secondLattice.dualCarrier)
     (mk_eq_secondDualClass_spinor_iff x ha hx)).trans ?_
   clear hx
   revert a
-  rw [weightedDegreeVectors_D8_two]
+  simp only [weightedDegreeVectors_D8_two, coe_tipSwap]
   decide +kernel
 
 end TauCeti.EnriquesTenCurve
