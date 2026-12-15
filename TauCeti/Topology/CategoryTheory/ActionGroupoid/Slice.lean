@@ -340,7 +340,10 @@ theorem isTopologicallyEssSurj_inducedFunctor_of_isLocalHomeomorph_smul
       have h := e.right_inv (x := y'.back) hy'
       rw [← he] at h
       exact h
-    simp [h, ActionCategory.objEquiv]
+    simp only [ActionCategory.totalEquiv_symm_apply_left, inducedFunctor_obj,
+      ActionCategory.totalEquiv_symm_apply_right, h, true_and]
+    -- `y'.back` is `(ActionCategory.objEquiv G M).symm y'` by definition.
+    exact (ActionCategory.objEquiv G M).apply_symm_apply y'
 
 /-- **The pullback along a slice is essentially equivalent to the action groupoid.** If the slice
 map `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M` and every orbit meets the image of
