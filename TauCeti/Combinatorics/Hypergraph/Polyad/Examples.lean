@@ -245,7 +245,8 @@ private theorem color_markZero {a b : κ} {x : {x : Fin 3 → Fin 6 // Function.
   obtain ⟨-, h₁, h₂⟩ := hx
   have h₁ : x.val 1 ≠ 0 := by intro h; simp [h] at h₁
   have h₂ : x.val 2 ≠ 0 := by intro h; simp [h] at h₂
-  simp [markZero, Fin.exists_fin_succ, h₁, h₂]
+  simp only [markZero, Set.powersetCard.val_ofFinEmb_fin_three]
+  simp [h₁.symm, h₂.symm, eq_comm (a := (0 : Fin 6))]
 
 variable [DecidableEq κ] {a b c : κ}
 
