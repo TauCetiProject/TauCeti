@@ -106,23 +106,18 @@ theorem adZeroRepresentation_apply_eq_self_iff_of_upperUnipotent {G : Type*} [Mo
     adZeroRepresentation ρ u X = X ↔
       ∃ c : A, (X : Matrix (Fin 2) (Fin 2) A) = !![0, c; 0, 0] := by
   have htr : trace (X : Matrix (Fin 2) (Fin 2) A) = 0 := X.property
-  rw [← Subtype.coe_inj, coe_adZeroRepresentation_apply, adRepresentation_apply_eq_self_iff, hu,
-    Commute, SemiconjBy]
+  rw [adZeroRepresentation_apply_eq_self_iff, hu, Commute, SemiconjBy]
   obtain ⟨a, b, c, d, hX⟩ : ∃ a b c d : A, (X : Matrix (Fin 2) (Fin 2) A) = !![a, b; c, d] :=
     ⟨_, _, _, _, eta_fin_two _⟩
   rw [hX, trace_fin_two_of] at htr
   rw [hX]
   constructor
   · intro h
-    have h00 := congrFun₂ h 0 0
-    have h01 := congrFun₂ h 0 1
-    have h10 := congrFun₂ h 1 0
-    simp only [mul_fin_two, of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',
-      cons_val_fin_one, one_mul, zero_mul, zero_add, mul_one] at h00 h01 h10
+    have hc : c = 0 := by simpa using congrFun₂ h 0 0
+    have h01 : b + d = a + b := by simpa using congrFun₂ h 0 1
     have ha : a = 0 := (mem_nonZeroDivisors_iff_right.1 h2) a (by linear_combination htr - h01)
     subst ha
     refine ⟨b, ?_⟩
-    have hc : c = 0 := by linear_combination h00
     have hd : d = 0 := by linear_combination htr
     rw [hc, hd]
   · rintro ⟨y, hy⟩
@@ -140,13 +135,13 @@ theorem invariants_adZeroRepresentation_eq_bot {G : Type*} [Group G] (ρ : G →
   rw [mem_invariants] at hX
   -- fixed by `u`, the matrix `X` is `[[0, b], [0, 0]]`; commuting with `ρ v` then forces `b = 0`
   obtain ⟨b, hb⟩ := (adZeroRepresentation_apply_eq_self_iff_of_upperUnipotent ρ hu h2 X).1 (hX u)
-  have h := (adRepresentation_apply_eq_self_iff ρ v X).1
-    (by rw [← coe_adZeroRepresentation_apply, hX v])
+  have h := (adZeroRepresentation_apply_eq_self_iff ρ v X).1 (hX v)
   rw [hv, hb, Commute, SemiconjBy] at h
-  have h00 := congrFun₂ h 0 0
-  simp only [mul_fin_two, of_apply, cons_val', cons_val_zero, empty_val', cons_val_fin_one,
-    one_mul, zero_mul, mul_one, add_zero, zero_add] at h00
-  exact Subtype.ext (hb.trans (by rw [← h00]; exact eta_fin_two 0 |>.symm))
+  have h00 : 0 = b := by simpa using congrFun₂ h 0 0
+  refine Subtype.ext ?_
+  rw [hb, ← h00]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The trace-zero adjoint representation of `SL(2, A)` has no nonzero invariants exactly when
 `2` is a non-zero-divisor of `A`. In particular `H⁰(SL(2, k), ad⁰) = 0` for every field `k` of
@@ -162,8 +157,7 @@ theorem invariants_adZeroRepresentation_toGL_eq_bot_iff :
   -- if `a * 2 = 0`, the scalar matrix `a` has trace zero and is fixed by every element
   have hmem :
       a • (1 : Matrix (Fin 2) (Fin 2) A) ∈ LinearMap.ker (traceLinearMap (Fin 2) A A) := by
-    rw [LinearMap.mem_ker, traceLinearMap_apply, trace_smul, trace_one, Fintype.card_fin,
-      smul_eq_mul, Nat.cast_ofNat, ha]
+    simpa [trace_smul] using ha
   have hinv : (⟨_, hmem⟩ : LinearMap.ker (traceLinearMap (Fin 2) A A)) ∈
       (adZeroRepresentation (SpecialLinearGroup.toGL (n := Fin 2) (R := A))).invariants :=
     (mem_invariants _ _).2 fun g ↦ Subtype.ext (by simp)

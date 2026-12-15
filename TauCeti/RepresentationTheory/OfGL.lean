@@ -238,6 +238,12 @@ theorem adZeroRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
     adZeroRepresentation (ρ.comp f) = (adZeroRepresentation ρ).comp f :=
   (rfl)
 
+/-- A trace-zero matrix is fixed by `g` in `ad⁰ ρ` exactly when it commutes with `ρ g`. -/
+theorem adZeroRepresentation_apply_eq_self_iff (ρ : G →* GL n A) (g : G)
+    (X : LinearMap.ker (traceLinearMap n A A)) :
+    adZeroRepresentation ρ g X = X ↔ Commute (ρ g : Matrix n n A) X := by
+  rw [← Subtype.coe_inj, coe_adZeroRepresentation_apply, adRepresentation_apply_eq_self_iff]
+
 /-- An element that `ρ` maps into the centre of `GL(n, A)` acts trivially on the trace-zero
 adjoint representation `ad⁰ ρ`. -/
 theorem adZeroRepresentation_eq_one_of_mem_center (ρ : G →* GL n A) {g : G}
