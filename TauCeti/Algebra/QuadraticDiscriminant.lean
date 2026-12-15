@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors, Wentao Li
 module
 
 public import Mathlib.Algebra.QuadraticDiscriminant
+public import Mathlib.Order.Interval.Set.Defs
+import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith.Frontend
 import Mathlib.Tactic.Positivity.Basic
@@ -50,6 +52,10 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   field which is non-negative everywhere has `0 ≤ a`.
 * `TauCeti.four_mul_mul_mul_le_sq_sub_mul_of_forall_quadratic_le`: Cleveland's comparison
   inequality for quadratic polynomials over a linearly ordered field.
+* `TauCeti.setOf_quadratic_nonpos_eq_Icc`, `TauCeti.setOf_quadratic_nonpos_eq_Iic_union_Ici`:
+  for `discrim a b c = s * s` with `0 ≤ s`, the set where `a x² + b x + c ≤ 0` is the closed
+  interval between the roots `(-b ∓ s) / (2 a)` if `0 < a`, and the union of the two closed
+  half-lines outside them if `a < 0`.
 * `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant;
   conversely, by `exists_neg_of_discrim_pos`, a form of positive discriminant takes a negative
   value.
@@ -466,5 +472,52 @@ theorem not_dvd_two_mul_add_of_not_dvd_sq_add_four_mul {p b c x : R} (hd : ¬ p 
     (hx : p ∣ x ^ 2 + b * x - c) : ¬ p ∣ 2 * x + b := by
   simpa using not_dvd_two_mul_mul_add_of_not_dvd_discrim (a := 1) (c := -c)
     (by rwa [discrim, mul_neg, sub_neg_eq_add, mul_one]) (by rwa [one_mul, ← sq, ← sub_eq_add_neg])
+
+end TauCeti
+
+namespace TauCeti
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- If `0 < a` and `discrim a b c = s * s` with `0 ≤ s`, then `a x² + b x + c ≤ 0` exactly on the
+closed interval from `(-b - s) / (2 a)` to `(-b + s) / (2 a)`. -/
+theorem setOf_quadratic_nonpos_eq_Icc {a b c s : K} (ha : 0 < a) (h : discrim a b c = s * s)
+    (hs : 0 ≤ s) :
+    {x : K | a * (x * x) + b * x + c ≤ 0} =
+      Set.Icc ((-b - s) / (2 * a)) ((-b + s) / (2 * a)) := by
+  have h2a : 0 < 2 * a := by linarith
+  ext x
+  have hid : 4 * a * (a * (x * x) + b * x + c) = (2 * a * x + b) ^ 2 - s ^ 2 := by
+    rw [sq s, ← h, discrim]
+    ring
+  rw [Set.mem_ofPred_eq, Set.mem_Icc, div_le_iff₀ h2a, le_div_iff₀ h2a]
+  constructor
+  · intro hq
+    have hz := abs_le_of_sq_le_sq' (a := 2 * a * x + b) (by nlinarith) hs
+    constructor <;> linarith [hz.1, hz.2]
+  · rintro ⟨h₁, h₂⟩
+    have hz : (2 * a * x + b) ^ 2 ≤ s ^ 2 := sq_le_sq' (by linarith) (by linarith)
+    nlinarith
+
+/-- If `a < 0` and `discrim a b c = s * s` with `0 ≤ s`, then `a x² + b x + c ≤ 0` exactly on the
+union of the closed half-lines `x ≤ (-b + s) / (2 a)` and `(-b - s) / (2 a) ≤ x`. -/
+theorem setOf_quadratic_nonpos_eq_Iic_union_Ici {a b c s : K} (ha : a < 0)
+    (h : discrim a b c = s * s) (hs : 0 ≤ s) :
+    {x : K | a * (x * x) + b * x + c ≤ 0} =
+      Set.Iic ((-b + s) / (2 * a)) ∪ Set.Ici ((-b - s) / (2 * a)) := by
+  have h2a : 2 * a < 0 := by linarith
+  ext x
+  have hid : 4 * a * (a * (x * x) + b * x + c) = (2 * a * x + b) ^ 2 - s ^ 2 := by
+    rw [sq s, ← h, discrim]
+    ring
+  rw [Set.mem_ofPred_eq, Set.mem_union, Set.mem_Iic, Set.mem_Ici, le_div_iff_of_neg h2a,
+    div_le_iff_of_neg h2a]
+  constructor
+  · intro hq
+    by_contra! hz
+    nlinarith [mul_pos (sub_pos.2 hz.1) (sub_pos.2 hz.2)]
+  · rintro (hz | hz)
+    · nlinarith [mul_nonneg (sub_nonneg.2 hz) (by linarith : (0 : K) ≤ x * (2 * a) + b + s)]
+    · nlinarith [mul_nonneg (sub_nonneg.2 hz) (by linarith : (0 : K) ≤ s - x * (2 * a) - b)]
 
 end TauCeti
