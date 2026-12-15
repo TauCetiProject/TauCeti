@@ -108,7 +108,8 @@ the first factor gives a neat embedding. -/
 theorem map_fst_continuousLinearEquiv (hΦ : c.IsNeatEmbedding Φ) (hk0 : k ≠ 0)
     (e : V ≃L[ℝ] V') : c.IsNeatEmbedding fun x ↦ (e (Φ x).1, (Φ x).2) := by
   let L : (V × ℝ) ≃L[ℝ] (V' × ℝ) := e.prodCongr (ContinuousLinearEquiv.refl ℝ ℝ)
-  have hL : (fun x ↦ (e (Φ x).1, (Φ x).2)) = (L : (V × ℝ) →L[ℝ] (V' × ℝ)) ∘ Φ := rfl
+  have hL : (fun x ↦ (e (Φ x).1, (Φ x).2)) = (L : (V × ℝ) →L[ℝ] (V' × ℝ)) ∘ Φ := by
+    ext x <;> simp [L]
   obtain ⟨ε, hε, hcol⟩ := hΦ.exists_apply_collar_eq
   rw [hL]
   refine ⟨(L : (V × ℝ) →L[ℝ] (V' × ℝ)).contMDiff.comp hΦ.contMDiff,
@@ -117,8 +118,7 @@ theorem map_fst_continuousLinearEquiv (hΦ : c.IsNeatEmbedding Φ) (hk0 : k ≠ 
   · rw [mfderiv_comp x (L : (V × ℝ) →L[ℝ] (V' × ℝ)).mdifferentiableAt
       (hΦ.contMDiff.mdifferentiableAt hk0), ContinuousLinearMap.mfderiv_eq]
     exact L.injective.comp (hΦ.mfderiv_injective x)
-  · simp only [comp_apply, hcol p hp]
-    rfl
+  · simp [hcol p hp, L]
 
 end IsNeatEmbedding
 
@@ -249,8 +249,7 @@ theorem neatMap_apply_of_le (ψ : ↥B → V) (g : M → W) (p : ↥B × normalI
 theorem neatMap_boundary (ψ : ↥B → V) (g : M → W) (y : ↥B) :
     c.neatMap ψ g y = ((ψ y, 0), 0) := by
   have h0 : ((normalIioOpensZero one_pos : normalIioOpens 1) : EuclideanHalfSpace 1).val 0 = 0 := by
-    rw [coe_normalIioOpensZero]
-    rfl
+    simp [coe_normalIioOpensZero]
   have h := c.neatMap_apply_of_le ψ g (y, normalIioOpensZero one_pos) (by rw [h0]; norm_num)
   rwa [c.apply_zero, h0] at h
 
