@@ -114,9 +114,9 @@ theorem coe_ofSL2Z (γ : SL(2, ℤ)) :
 /-- The image of `γ ∈ SL(2, ℤ)` has multiplier `1`. -/
 @[simp]
 theorem multiplier_ofSL2Z (γ : SL(2, ℤ)) : multiplier l R (ofSL2Z l R γ) = 1 := by
-  rw [multiplier_eq_det, Units.ext_iff, GeneralLinearGroup.val_det_apply, coe_ofSL2Z_eq_submatrix,
-    det_submatrix_equiv_self, ← GeneralLinearGroup.val_det_apply, SpecialLinearGroup.det_mapGL,
-    Units.val_one]
+  rw [multiplier_eq_det]
+  ext
+  simp [-coe_ofSL2Z, coe_ofSL2Z_eq_submatrix, ← Int.cast_det]
 
 /-- The morphism `SL(2, ℤ) →* GSp(l ⊕ l, R)` commutes with change of value ring. -/
 @[simp]
