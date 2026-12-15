@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.Taylor.Lagrange
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # The quadratic variation of a stationary process on `[0, 1]`
@@ -152,8 +153,8 @@ private theorem abs_nat_mul_sub_sub_le
   have h1 : 1 / (n : ℝ) ≤ 1 := (div_le_one hn').2 (Nat.one_le_cast.2 hn)
   have hsub : Ioo 0 (1 / (n : ℝ)) ⊆ Ioo 0 1 := Ioo_subset_Ioo_right h1
   have h := abs_sub_sub_mul_le_of_abs_iteratedDeriv_le (by positivity)
-    ((continuousOn_Icc_of_hasDerivWithinAt_Ici hd hf.continuousOn).mono
-      (Icc_subset_Icc le_rfl h1)) hd
+    ((continuousOn_Icc_of_continuousWithinAt_Ici hd.continuousWithinAt
+      hf.continuousOn).mono (Icc_subset_Icc le_rfl h1)) hd
     (hf.mono (hsub.trans Ioo_subset_Ioc_self)) fun t ht ↦ abs_iteratedDeriv_le hM (hsub ht)
   have he : (n : ℝ) * (f 0 - f (1 / n)) - D =
       -(n * (f (1 / n) - f 0 - -D * (1 / n - 0))) := by
@@ -173,8 +174,8 @@ private theorem abs_second_difference_le
   have hd := hasDerivWithinAt_Ici_zero_of_isLittleO_sub_sub_mul_abs hK
   have hsub : Ioo (y - h) (y + h) ⊆ Ioo 0 1 := Ioo_subset_Ioo (by linarith) hy1
   have h2 := abs_secondDifference_le_of_abs_iteratedDeriv_le hh
-    ((continuousOn_Icc_of_hasDerivWithinAt_Ici hd hf.continuousOn).mono
-      (Icc_subset_Icc (by linarith) hy1))
+    ((continuousOn_Icc_of_continuousWithinAt_Ici hd.continuousWithinAt
+      hf.continuousOn).mono (Icc_subset_Icc (by linarith) hy1))
     (hf.mono (hsub.trans Ioo_subset_Ioc_self)) fun t ht ↦ abs_iteratedDeriv_le hM (hsub ht)
   rw [← abs_neg]
   convert h2 using 2

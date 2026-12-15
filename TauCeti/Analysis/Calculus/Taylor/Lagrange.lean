@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # The Lagrange remainder within a convex set and the second difference quotient
@@ -203,7 +203,8 @@ theorem abs_deriv_sub_le_of_abs_iteratedDeriv_le {f : ℝ → ℝ} {a x f' M u :
     exact hM y hy
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM u hu)
   have hcont (v : ℝ) (hv : v < x) : ContinuousOn f (Icc a v) :=
-    continuousOn_Icc_of_hasDerivWithinAt_Ici hd (hf.continuousOn.mono (Ioc_subset_Ioo_right hv))
+    continuousOn_Icc_of_continuousWithinAt_Ici hd.continuousWithinAt
+      (hf.continuousOn.mono (Ioc_subset_Ioo_right hv))
   have hslope (v : ℝ) (hv : v ∈ s) :
       ∃ c ∈ Ioo a v, derivWithin f s c = (f v - f a) / (v - a) :=
     exists_hasDerivAt_eq_slope f (derivWithin f s) hv.1 (hcont v hv.2)

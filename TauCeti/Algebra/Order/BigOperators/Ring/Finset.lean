@@ -335,7 +335,7 @@ theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R
 /-- A square array with constant diagonal `d` and off-diagonal entries of absolute value at most
 `B` has `|∑ᵢ ∑ⱼ cᵢⱼ² - n d²| ≤ n² B²`, where `n` is the number of indices. -/
 theorem abs_sum_sum_sq_sub_card_mul_sq_le {ι R : Type*} [Fintype ι] [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] (c : ι → ι → R) {d B : R} (hd : ∀ i, c i i = d)
+    [IsOrderedRing R] (c : ι → ι → R) {d B : R} (hd : ∀ i, c i i = d)
     (hB : ∀ i j, i ≠ j → |c i j| ≤ B) :
     |∑ i, ∑ j, c i j ^ 2 - Fintype.card ι * d ^ 2| ≤ Fintype.card ι ^ 2 * B ^ 2 := by
   classical
@@ -343,7 +343,7 @@ theorem abs_sum_sum_sq_sub_card_mul_sq_le {ι R : Type*} [Fintype ι] [CommRing 
     by_cases hij : i = j
     · subst hij
       simp only [hd, ↓reduceIte, sub_self, abs_zero]
-      positivity
+      exact sq_nonneg B
     · simp only [hij, ↓reduceIte, sub_zero]
       rw [abs_of_nonneg (sq_nonneg _), ← sq_abs]
       exact pow_le_pow_left₀ (abs_nonneg _) (hB i j hij) 2

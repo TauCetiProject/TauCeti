@@ -47,6 +47,7 @@ when the limit is finite.
 A continuous strictly increasing function on a compact interval has a continuous inverse on
 its range, extended to the whole codomain by clamping.
 A function continuous on every closed interval `[a, b]` with `b ≥ a` is continuous on `[a, ∞)`.
+A function continuous on `(a, b]` and right-continuous at `a` is continuous on `[a, b]`.
 A path that starts in an open set and leaves it has a first exit time.
 A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` is so on `[a, b]`.
 
@@ -78,6 +79,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   between two of its points.
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
+* `TauCeti.continuousOn_Icc_of_continuousWithinAt_Ici` — continuity on `Icc a b` from continuity
+  on `Ioc a b` and continuity at `a` within `Ici a`.
 * `TauCeti.exists_Icc_subset_uIcc_disjoint` — a point of the open interval between `a` and `b`
   outside a closed set `s` lies in an open interval `Ioo c d` disjoint from `s`, with
   `Icc c d ⊆ [[a, b]]`.
@@ -368,6 +371,21 @@ theorem continuousOn_Ici_of_forall_Icc {α X : Type*} [LinearOrder α] [Topologi
         (h b (mem_Ici.1 ht |>.trans htb.le)).mono fun _ hr ↦ ⟨hr.1, hr.2.le⟩⟩
     · simp only [not_exists, not_lt] at hb
       exact ⟨univ, isOpen_univ, trivial, (h t (mem_Ici.1 ht)).mono fun _ hr ↦ ⟨hr.1, hb _⟩⟩
+
+/-- A function that is right-continuous at `a`, that is, continuous at `a` within `[a, ∞)`, and
+continuous on `(a, b]` is continuous on `[a, b]`. -/
+theorem continuousOn_Icc_of_continuousWithinAt_Ici {α X : Type*} [PartialOrder α]
+    [TopologicalSpace α] [T1Space α] [TopologicalSpace X] {f : α → X} {a b : α}
+    (ha : ContinuousWithinAt f (Ici a) a) (hf : ContinuousOn f (Ioc a b)) :
+    ContinuousOn f (Icc a b) := by
+  intro y hy
+  rcases hy.1.eq_or_lt with rfl | hay
+  · exact ha.mono Icc_subset_Ici_self
+  · -- Near `y ≠ a` the sets `[a, b]` and `(a, b]` agree.
+    refine (hf y ⟨hay, hy.2⟩).mono_of_mem_nhdsWithin ?_
+    filter_upwards [self_mem_nhdsWithin,
+      mem_nhdsWithin_of_mem_nhds (isOpen_compl_singleton.mem_nhds hay.ne')] with z hz hza
+    exact ⟨hz.1.lt_of_ne' hza, hz.2⟩
 
 /-- Around any point `t` of the open interval between `a` and `b` outside a closed set `s` there
 are `c < t < d` with `Icc c d ⊆ [[a, b]]` and the open interval `Ioo c d` disjoint from `s`. -/
