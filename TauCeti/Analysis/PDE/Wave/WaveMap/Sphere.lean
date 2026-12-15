@@ -54,8 +54,10 @@ theorem isWaveMapOn_sphere_iff {I : Set ℝ} (hI : IsOpen I)
     have : HasFDerivAt (fun z ↦ (2 : ℝ) • innerSL ℝ z) ((2 : ℝ) • innerSL ℝ) z :=
       (innerSL ℝ).hasFDerivAt.const_smul (2 : ℝ)
     rw [hDg, this.fderiv]
-    simp
-    rfl
+    simp only [smul_apply, smul_eq_mul]
+    -- `innerSL ℝ` is conjugate-linear, here read as a linear map: over `ℝ` the conjugation is the
+    -- identity by definition. So `innerSL_apply_apply` applies by `exact`, but not by `rw`.
+    exact congrArg (2 * ·) (innerSL_apply_apply ℝ a b)
   have hN : {z | g z = 0} = sphere (0 : EuclideanSpace ℝ (Fin m)) 1 := by
     ext z
     simp only [mem_ofPred_eq, mem_sphere_zero_iff_norm, hg_def]
@@ -64,7 +66,8 @@ theorem isWaveMapOn_sphere_iff {I : Set ℝ} (hI : IsOpen I)
     have := h1 t ht x
     rw [← hN] at this
     exact this
-  rw [← hN, isWaveMapOn_setOf_eq_zero_iff (hg_def ▸ (contDiff_norm_sq ℝ).sub contDiff_const)
+  rw [← hN, isWaveMapOn_setOf_eq_zero_iff
+    (fun z _ ↦ hg_def ▸ ((contDiff_norm_sq ℝ).sub contDiff_const).contDiffAt)
     (fun z hz ↦ by
       rw [hgrad]
       exact smul_ne_zero two_ne_zero (by rintro rfl; norm_num [hg_def] at hz))
