@@ -470,6 +470,20 @@ theorem exponent_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.exponent 
   exact max_le_max le_rfl (Int.log_mono_right (abs_pos.2 hx) h)
 
 variable {F} in
+/-- If a nonzero magnitude is at most twice another, its exponent exceeds the other
+exponent by at most one, in any radix. -/
+theorem exponent_le_add_one_of_abs_le_two_mul {x a : ℝ} (hx : x ≠ 0) (h : |x| ≤ 2 * |a|) :
+    F.exponent x ≤ F.exponent a + 1 := by
+  have hlt : |x| < (F.radix : ℝ) ^ (1 + (Int.log F.radix |a| + 1)) := by
+    rw [zpow_one_add₀ F.radix_pos.ne']
+    exact h.trans_lt (mul_lt_mul_of_le_of_lt_of_nonneg_of_pos
+      (by exact_mod_cast F.two_le_radix) (Int.lt_zpow_succ_log_self F.one_lt_radix_nat _)
+      (abs_nonneg _) F.radix_pos)
+  have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.2 hx)).mp hlt
+  simp only [exponent_def]
+  omega
+
+variable {F} in
 /-- The quantum grows with the magnitude, away from zero. -/
 theorem quantum_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.quantum x ≤ F.quantum y := by
   have := exponent_mono (F := F) hx h
