@@ -55,7 +55,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
 * `TauCeti.infinitePi_pi'`: unconditional finite-cylinder formula for `Measure.infinitePi`.
 * `TauCeti.infinitePi_wordCylinder`: under the product of copies of `P` on `ℕ → α`, the sequences
-  beginning with a word `w` have mass `∏ a ∈ w, P {a}`.
+  beginning with a word `w` have mass `(w.map fun a ↦ P {a}).prod`, the product of `P {a}` over
+  the letters `a` of `w` counted with multiplicity.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
 * `TauCeti.infinitePi_iInter_preimage_reindex_eq_prod_cylinder`: the product formula for the
@@ -197,7 +198,7 @@ end SplitAndCylinder
 
 /-- Under the product of copies of a probability measure `P` on `ℕ → α`, the word cylinder of `w`,
 the set of sequences beginning with `w`, has mass the product of the masses `P {a}` of the letters
-of `w`. -/
+of `w`, counted with multiplicity. -/
 theorem infinitePi_wordCylinder {α : Type*} [MeasurableSpace α] (P : Measure α)
     [IsProbabilityMeasure P] (w : List α) :
     Measure.infinitePi (fun _ : ℕ ↦ P) (PiNat.wordCylinder w) = (w.map fun a ↦ P {a}).prod := by
