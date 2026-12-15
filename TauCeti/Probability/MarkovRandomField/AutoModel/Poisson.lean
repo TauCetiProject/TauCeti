@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.MarkovRandomField.AutoModel.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
+import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -87,13 +87,6 @@ theorem autoPoissonWeight_pos (α : S → ℝ) (β : S → S → ℝ) (x : S →
     0 < autoPoissonWeight α β x :=
   Real.exp_pos _
 
-/-- The exponential of one Poisson term of the auto-Poisson exponent: `e^{a n - log n!}` is the
-unnormalized Poisson weight `(e^a)^n / n!`. -/
-private theorem exp_mul_add_neg_log_factorial (a : ℝ) (n : ℕ) :
-    Real.exp (a * n + -Real.log n !) = Real.exp a ^ n / n ! := by
-  rw [← sub_eq_add_neg, Real.exp_sub, Real.exp_log (by positivity), mul_comm,
-    Real.exp_natCast_mul]
-
 /-- If `β_{ij} + β_{ji} ≤ 0` for all `i ≠ j`, the auto-Poisson weight is at most the product of
 the unnormalized Poisson weights `(e^{α_i})^{x_i} / x_i!`. -/
 theorem autoPoissonWeight_le_prod (α : S → ℝ) {β : S → S → ℝ}
@@ -122,7 +115,7 @@ theorem autoPoissonWeight_le_prod (α : S → ℝ) {β : S → S → ℝ}
           (by norm_num) hpair))
     _ = ∏ i, Real.exp (α i) ^ x i / (x i)! := by
         rw [Real.exp_sum]
-        exact prod_congr rfl fun i _ ↦ exp_mul_add_neg_log_factorial _ _
+        exact prod_congr rfl fun i _ ↦ by rw [← sub_eq_add_neg, Real.exp_mul_sub_log_factorial]
 
 /-- **Normalizability with nonpositive interactions** (Besag, §4.2.4). If `β_{ij} + β_{ji} ≤ 0`
 for all `i ≠ j`, the auto-Poisson weight has finite total mass. -/
@@ -169,26 +162,6 @@ private theorem autoModel_update_update_zero (α : S → ℝ) (β : S → S → 
     Nat.factorial_zero, Nat.cast_one, Real.log_one, neg_zero] at h1 h2
   linear_combination h1 + h2
 
-/-- For `b > 0`, `(a k + b k² - 2 log k!)` tends to infinity along the natural numbers: since
-`k! ≤ k^k`, it is at least `k (b k + a - 2 log k)`, and `log k = o(k)`. -/
-private theorem tendsto_mul_add_mul_sq_sub_log_factorial (a : ℝ) {b : ℝ} (hb : 0 < b) :
-    Tendsto (fun k : ℕ ↦ a * k + b * k ^ 2 - 2 * Real.log k !) atTop atTop := by
-  have hlin : Tendsto (fun t : ℝ ↦ b / 2 * t + a) atTop atTop :=
-    tendsto_atTop_add_const_right _ a (tendsto_id.const_mul_atTop (by positivity))
-  have hlog : ∀ᶠ t : ℝ in atTop, b / 2 * t + a ≤ b * t + a - 2 * Real.log t := by
-    filter_upwards [Real.isLittleO_log_id_atTop.def (c := b / 4) (by positivity),
-      eventually_ge_atTop 0] with t ht ht0
-    rw [Real.norm_eq_abs, id, Real.norm_of_nonneg ht0] at ht
-    linarith [le_abs_self (Real.log t)]
-  have hreal : Tendsto (fun t : ℝ ↦ t * (b * t + a - 2 * Real.log t)) atTop atTop :=
-    tendsto_id.atTop_mul_atTop₀ (tendsto_atTop_mono' atTop hlog hlin)
-  refine tendsto_atTop_mono (fun k ↦ ?_) (hreal.comp tendsto_natCast_atTop_atTop)
-  have hfac : Real.log k ! ≤ k * Real.log k := by
-    rw [← Real.log_pow]
-    exact Real.log_le_log (by positivity) (by exact_mod_cast Nat.factorial_le_pow k)
-  simp only [Function.comp_apply]
-  nlinarith
-
 /-- **Divergence with a positive interaction** (Besag, §4.2.4). If `β_{ij} + β_{ji} > 0` for
 some distinct sites `i`, `j`, the auto-Poisson weight has infinite total mass. -/
 theorem tsum_autoPoissonWeight_eq_top (α : S → ℝ) {β : S → S → ℝ} {i j : S} (hij : i ≠ j)
@@ -198,8 +171,8 @@ theorem tsum_autoPoissonWeight_eq_top (α : S → ℝ) {β : S → S → ℝ} {i
       (Function.update (Function.update (0 : S → ℕ) i k) j k))) atTop (𝓝 ∞) := by
     refine ENNReal.tendsto_ofReal_atTop.comp (Real.tendsto_exp_atTop.comp ?_)
     simpa only [Function.comp_def, autoModel_update_update_zero α β hij] using
-      tendsto_mul_add_mul_sq_sub_log_factorial (α i + α j) (b := 2⁻¹ * (β i j + β j i))
-        (by positivity)
+      Real.tendsto_mul_add_mul_sq_sub_mul_log_factorial (α i + α j) 2
+        (b := 2⁻¹ * (β i j + β j i)) (by positivity)
   exact top_le_iff.1 (le_of_tendsto' hlim fun k ↦
     le_tsum (fun x : S → ℕ ↦ ENNReal.ofReal (autoPoissonWeight α β x)) _)
 
@@ -237,7 +210,7 @@ theorem fullConditional_autoPoisson (α : S → ℝ) {β : S → S → ℝ} (hβ
   simp only [autoPoissonWeight_def]
   rw [fullConditional_autoModel (E := fun _ ↦ ℕ) _ α hβ, lintegral_count, poissonMeasure_singleton,
     Real.coe_toNNReal _ hr0.le]
-  simp only [exp_mul_add_neg_log_factorial, ← hr,
+  simp only [← sub_eq_add_neg, Real.exp_mul_sub_log_factorial, ← hr,
     ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 (Nat.factorial_pos _)), ENNReal.ofReal_pow hr0.le,
     ENNReal.ofReal_natCast, ENNReal.tsum_ofReal_pow_div_factorial hr0.le]
   rw [ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.ofReal_pow hr0.le, Real.exp_neg,

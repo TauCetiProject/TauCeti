@@ -44,6 +44,9 @@ every real `x ≥ 0`.
 * `TauCeti.eventually_factorial_succ_mul_pow_le`: for `0 < d < e`, eventually
   `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`.
 * `Real.sum_log_div_le`: `∑_{1 ≤ k ≤ x} log (x / k) ≤ x` for `0 ≤ x`.
+* `Real.exp_mul_sub_log_factorial`: `e^{a n - log n!} = (e^a)^n / n!`.
+* `Real.tendsto_mul_add_mul_sq_sub_mul_log_factorial`: for `b > 0`,
+  `a k + b k² - c log k! → ∞` along the natural numbers.
 -/
 
 public section
@@ -171,6 +174,45 @@ theorem sum_log_div_le (hx : 0 ≤ x) : ∑ k ∈ Finset.Icc 1 ⌊x⌋₊, log (
   rw [← log_prod fun k hk ↦ (div_pos hx1 (by
     exact_mod_cast (Finset.mem_Icc.mp hk).1)).ne', hprod]
   exact (log_le_iff_le_exp (by positivity)).mpr (pow_div_factorial_le_exp x hx _)
+
+/-- `e^{a n - log n!}` is the term `(e^a)^n / n!` of the exponential series of `e^a`. -/
+theorem exp_mul_sub_log_factorial (a : ℝ) (n : ℕ) :
+    exp (a * n - log n !) = exp a ^ n / n ! := by
+  rw [exp_sub, exp_log (by positivity), mul_comm, exp_natCast_mul]
+
+open Filter in
+/-- For `b > 0`, `a k + b k² - c log k!` tends to infinity along the natural numbers: since
+`0 ≤ log k! ≤ k log k`, it is at least `k (b k + a - |c| log k)`, and `log k = o(k)`. -/
+theorem tendsto_mul_add_mul_sq_sub_mul_log_factorial (a c : ℝ) {b : ℝ} (hb : 0 < b) :
+    Tendsto (fun k : ℕ ↦ a * k + b * k ^ 2 - c * log k !) atTop atTop := by
+  have hlin : Tendsto (fun t : ℝ ↦ b / 2 * t + a) atTop atTop :=
+    tendsto_atTop_add_const_right _ a (tendsto_id.const_mul_atTop (by positivity))
+  have hc : 0 < |c| + 1 := by positivity
+  have hlog : ∀ᶠ t : ℝ in atTop, b / 2 * t + a ≤ b * t + a - |c| * log t := by
+    filter_upwards [isLittleO_log_id_atTop.def (c := b / 2 / (|c| + 1)) (by positivity),
+      eventually_ge_atTop 0] with t ht ht0
+    rw [norm_eq_abs, id, norm_of_nonneg ht0] at ht
+    have h1 : |c| * log t ≤ |c| * (b / 2 / (|c| + 1) * t) :=
+      mul_le_mul_of_nonneg_left ((le_abs_self _).trans ht) (abs_nonneg c)
+    have hq : |c| * (b / 2 / (|c| + 1)) ≤ b / 2 := by
+      rw [mul_div_assoc', div_le_iff₀ hc]
+      linarith
+    have h2 : |c| * (b / 2 / (|c| + 1) * t) ≤ b / 2 * t := by
+      rw [← mul_assoc]
+      exact mul_le_mul_of_nonneg_right hq ht0
+    linarith
+  have hreal : Tendsto (fun t : ℝ ↦ t * (b * t + a - |c| * log t)) atTop atTop :=
+    tendsto_id.atTop_mul_atTop₀ (tendsto_atTop_mono' atTop hlog hlin)
+  refine tendsto_atTop_mono (fun k ↦ ?_) (hreal.comp tendsto_natCast_atTop_atTop)
+  have hfac : log k ! ≤ k * log k := by
+    rw [← log_pow]
+    exact log_le_log (by positivity) (by exact_mod_cast Nat.factorial_le_pow k)
+  have hfac0 : 0 ≤ log k ! := log_natCast_nonneg _
+  have hcl : c * log k ! ≤ |c| * (k * log k) :=
+    (mul_le_mul_of_nonneg_right (le_abs_self c) hfac0).trans
+      (mul_le_mul_of_nonneg_left hfac (abs_nonneg c))
+  simp only [Function.comp_apply]
+  nlinarith
 
 end Real
 
