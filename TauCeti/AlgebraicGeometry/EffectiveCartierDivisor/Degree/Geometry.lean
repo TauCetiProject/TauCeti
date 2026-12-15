@@ -120,7 +120,7 @@ end Base
 
 section Field
 
-variable {k : Type u} [Field k] {C : Scheme.{u}} (g : C ⟶ Spec (.of k))
+variable {k : Type u} [Field k] {C : Scheme.{u}} {g : C ⟶ Spec (.of k)}
   [SmoothOfRelativeDimension 1 g] [IsProper g]
 
 /-- **The scheme of effective divisors of a curve has dimension `d`.** Over a field `k`, a scheme

@@ -47,7 +47,7 @@ namespace AlgebraicGeometry
 variable {X Y : Scheme.{u}}
 
 /-- A flat, locally quasi-finite morphism of schemes preserves the codimension of every point. -/
-theorem Scheme.Hom.coheight_apply_eq_of_flat_of_locallyQuasiFinite (f : X ⟶ Y) [Flat f]
+@[simp] theorem Scheme.Hom.coheight_apply_eq_of_flat_of_locallyQuasiFinite (f : X ⟶ Y) [Flat f]
     [LocallyQuasiFinite f] (x : X) : Order.coheight (f x) = Order.coheight x :=
   le_antisymm ((Flat.generalizingMap f).coheight_apply_le_coheight f.continuous x)
     (f.coheight_le_coheight_apply x)
