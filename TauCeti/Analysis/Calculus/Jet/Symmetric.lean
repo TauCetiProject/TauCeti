@@ -30,6 +30,11 @@ enough it is the restriction of `linearJetCoordChange`, and it then satisfies th
 cocycle laws on the nose, so it can serve as the transition function of a vector bundle. It
 commutes with the truncation of symmetric jets to lower order.
 
+For a possibly nonlinear, base-dependent change of fibre coordinates `g : E' × F → G`, the
+higher-order chain rule `TauCeti.jetCoordChange` followed by the symmetrization is the nonlinear
+coordinate change of symmetric jets `TauCeti.SymmetricJet.map`, which serves in the same way as the
+transition function of the bundle of jets of a fibre bundle.
+
 ## Main declarations
 
 * `TauCeti.isClosed_symmetricJets`: the symmetric `r`-jets `TauCeti.symmetricJets` form a
@@ -63,6 +68,15 @@ commutes with the truncation of symmetric jets to lower order.
 * `TauCeti.SymmetricJet.oneEquiv`: a symmetric jet of order one is a value and a derivative, and
   its coordinate changes are the first-jet transformations
   `ContinuousLinearMap.firstJetPullback` (`TauCeti.SymmetricJet.oneEquiv_symmetricJetCoordChange`).
+* `TauCeti.SymmetricJet.map`: the nonlinear coordinate change of symmetric jets, with its value
+  `TauCeti.SymmetricJet.valueL_map`, its identity and cocycle laws `TauCeti.SymmetricJet.map_id` and
+  `TauCeti.SymmetricJet.map_comp`, its action on jets of maps
+  `TauCeti.SymmetricJet.toJets_map_mk_iteratedFDeriv`, its dependence on germs only
+  `TauCeti.SymmetricJet.map_congr`, its compatibility with truncation
+  `TauCeti.SymmetricJet.truncate_map`, its joint smoothness in the base point and the jet
+  `TauCeti.SymmetricJet.contDiffAt_map` and `TauCeti.SymmetricJet.contDiffOn_map`, and its
+  agreement with `TauCeti.symmetricJetCoordChange` for fibre-linear changes
+  (`TauCeti.SymmetricJet.map_eq_symmetricJetCoordChange`).
 
 ## Implementation notes
 
@@ -231,6 +245,13 @@ theorem toJets_symmetrizeJets (A : (i : Fin (r + 1)) → E [×i.val]→L[𝕜] F
   rw [toJets_symmetrizeJets_eq_linearJetCoordChange]
   funext i
   exact linearJetCoordChange_apply i contDiffAt_id contDiffAt_const A |>.trans (by simp)
+
+/-- **The symmetrization keeps the value.** The component of order zero of the symmetrization of
+a tuple is the component of order zero of the tuple. -/
+theorem valueL_symmetrizeJets (A : (i : Fin (r + 1)) → E [×i.val]→L[𝕜] F) :
+    valueL 𝕜 E F r (symmetrizeJets 𝕜 E F r A) = A 0 0 := by
+  rw [valueL_apply, toJets_symmetrizeJets]
+  exact (iteratedFDeriv_zero_apply _).trans (finiteJetPolynomial_self r A 0)
 
 /-- **The symmetrization fixes symmetric jets.** -/
 theorem symmetrizeJets_of_mem [CharZero 𝕜] {A : (i : Fin (r + 1)) → E [×i.val]→L[𝕜] F}
@@ -674,6 +695,145 @@ theorem oneEquiv_symmetricJetCoordChange [CharZero 𝕜] {h : E' → E} {g : E' 
   refine (congrArg (fun L ↦ L B) h1).trans (hcomp.trans ?_)
   rw [hTB.fderiv, add_comm]
   simp only [P, B, finiteJetPolynomial_self]
+
+end SymmetricJet
+
+/-! ### Nonlinear coordinate changes of symmetric jets -/
+
+/-- **Nonlinear coordinate changes produce symmetric jets.** If `h` and `g` are `C^n` at `x` and
+at `(x, A 0 0)`, with `minSmoothness 𝕜 r ≤ n` (`C^r` over `ℝ` or `ℂ`, analytic otherwise), the
+higher-order chain rule sends symmetric jets to symmetric jets. -/
+theorem jetCoordChange_mem_symmetricJets {h : E' → E} {g : E' × F → G} {x : E'} {n : ℕ∞ω}
+    {A : (i : Fin (r + 1)) → E [×i.val]→L[𝕜] F} (hn : minSmoothness 𝕜 r ≤ n)
+    (hh : ContDiffAt 𝕜 n h x) (hg : ContDiffAt 𝕜 n g (x, A 0 0))
+    (hA : A ∈ symmetricJets 𝕜 E F r) :
+    jetCoordChange r h g x A ∈ symmetricJets 𝕜 E' G r :=
+  mem_symmetricJets.2 (jetCoordChange_comp_perm hn hh hg (mem_symmetricJets.1 hA))
+
+namespace SymmetricJet
+
+/-- The **nonlinear coordinate change of symmetric `r`-jets** under a change of base coordinates
+`h : E' → E` and a possibly nonlinear, base-dependent change of fibre coordinates
+`g : E' × F → G`, at `x : E'`. It is the higher-order chain rule `TauCeti.jetCoordChange` followed
+by the symmetrization, so it is defined for all `h` and `g`; when they are smooth enough near `x`
+and near the value of the jet, the symmetrization does nothing
+(`TauCeti.SymmetricJet.toJets_map`). For a fibre-linear `g` it is the linear coordinate change
+`TauCeti.symmetricJetCoordChange` (`TauCeti.SymmetricJet.map_eq_symmetricJetCoordChange`). -/
+def map (h : E' → E) (g : E' × F → G) (x : E') (A : SymmetricJet 𝕜 E F r) :
+    SymmetricJet 𝕜 E' G r :=
+  symmetrizeJets 𝕜 E' G r (jetCoordChange r h g x (toJets 𝕜 E F r A))
+
+/-- Unfolding the nonlinear coordinate change of symmetric jets. -/
+theorem map_apply (h : E' → E) (g : E' × F → G) (x : E') (A : SymmetricJet 𝕜 E F r) :
+    map h g x A = symmetrizeJets 𝕜 E' G r (jetCoordChange r h g x (toJets 𝕜 E F r A)) :=
+  (rfl)
+
+/-- **The value transforms by the fibre map.** The value of the transformed jet is `g` at the
+base point and the value of the jet. -/
+theorem valueL_map (h : E' → E) (g : E' × F → G) (x : E') (A : SymmetricJet 𝕜 E F r) :
+    valueL 𝕜 E' G r (map h g x A) = g (x, valueL 𝕜 E F r A) := by
+  rw [map_apply, valueL_symmetrizeJets, jetCoordChange_zero_apply, valueL_apply]
+
+/-- If `h` and `g` are `C^n` at `x` and at `(x, value of A)`, with `minSmoothness 𝕜 r ≤ n`
+(`C^r` over `ℝ` or `ℂ`, analytic otherwise), the nonlinear coordinate change of a symmetric jet
+is the higher-order chain rule applied to its tuple. -/
+theorem toJets_map [CharZero 𝕜] {h : E' → E} {g : E' × F → G} {x : E'} {n : ℕ∞ω}
+    {A : SymmetricJet 𝕜 E F r} (hh : ContDiffAt 𝕜 n h x)
+    (hg : ContDiffAt 𝕜 n g (x, valueL 𝕜 E F r A)) (hn : minSmoothness 𝕜 r ≤ n) :
+    toJets 𝕜 E' G r (map h g x A) = jetCoordChange r h g x (toJets 𝕜 E F r A) := by
+  rw [map_apply, symmetrizeJets_of_mem
+    (jetCoordChange_mem_symmetricJets (A := toJets 𝕜 E F r A) hn hh hg (toJets_mem A)), toJets_mk]
+
+/-- Nonlinear coordinate changes of symmetric jets depend only on the germs of the coordinate maps
+at the base point and at the base point and the value of the jet. -/
+theorem map_congr {h h' : E' → E} {g g' : E' × F → G} {x : E'} (A : SymmetricJet 𝕜 E F r)
+    (hh : h =ᶠ[𝓝 x] h') (hg : g =ᶠ[𝓝 (x, valueL 𝕜 E F r A)] g') :
+    map h g x A = map h' g' x A := by
+  rw [map_apply, map_apply, jetCoordChange_congr (toJets 𝕜 E F r A) hh hg]
+
+/-- **The identity law.** The identity coordinate change fixes every symmetric jet. -/
+@[simp]
+theorem map_id [CharZero 𝕜] (x : E) (A : SymmetricJet 𝕜 E F r) :
+    map id (Prod.snd : E × F → F) x A = A := by
+  rw [map_apply, jetCoordChange_id, symmetrizeJets_toJets]
+
+/-- **The cocycle law.** If `h` and `g` are `C^n` at `k y` and at `(k y, value of A)`, with
+`minSmoothness 𝕜 r ≤ n` (`C^r` over `ℝ` or `ℂ`, analytic otherwise), and `k` and `l` are `C^r`
+at `y` and at the transformed value, then transforming a symmetric jet first by `(h, g)` at `k y`
+and then by `(k, l)` at `y` is transforming it by the composite coordinate change. -/
+theorem map_comp [CharZero 𝕜] {n : ℕ∞ω} {h : E' → E} {k : E'' → E'} {g : E' × F → G}
+    {l : E'' × G → H} {y : E''} {A : SymmetricJet 𝕜 E F r} (hn : minSmoothness 𝕜 r ≤ n)
+    (hh : ContDiffAt 𝕜 n h (k y)) (hk : ContDiffAt 𝕜 r k y)
+    (hg : ContDiffAt 𝕜 n g (k y, valueL 𝕜 E F r A))
+    (hl : ContDiffAt 𝕜 r l (y, g (k y, valueL 𝕜 E F r A))) :
+    map k l y (map h g (k y) A) =
+      map (h ∘ k) (fun p : E'' × F ↦ l (p.1, g (k p.1, p.2))) y A := by
+  have hr : (r : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
+  rw [map_apply k, toJets_map hh hg hn,
+    jetCoordChange_comp (toJets 𝕜 E F r A) (hh.of_le hr) hk (hg.of_le hr) hl, map_apply]
+
+/-- **Nonlinear coordinate changes of jets of maps.** If `h`, `g` and `s` are `C^n`, with
+`minSmoothness 𝕜 r ≤ n` (`C^r` over `ℝ` or `ℂ`, analytic otherwise), the nonlinear coordinate
+change takes the `r`-jet of `s` at `h x` to the `r`-jet at `x` of the transformed map
+`y ↦ g (y, s (h y))`. -/
+theorem toJets_map_mk_iteratedFDeriv [CharZero 𝕜] {n : ℕ∞ω} {h : E' → E} {g : E' × F → G}
+    {x : E'} {s : E → F} (hs : ContDiffAt 𝕜 n s (h x)) (hn : minSmoothness 𝕜 r ≤ n)
+    (hh : ContDiffAt 𝕜 n h x) (hg : ContDiffAt 𝕜 n g (x, s (h x))) :
+    toJets 𝕜 E' G r (map h g x
+        (mk (fun i : Fin (r + 1) ↦ iteratedFDeriv 𝕜 i.val s (h x))
+          (iteratedFDeriv_mem_symmetricJets hs hn))) =
+      fun i : Fin (r + 1) ↦ iteratedFDeriv 𝕜 i.val (fun y ↦ g (y, s (h y))) x := by
+  have hr : (r : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
+  have hval : valueL 𝕜 E F r (mk (fun i : Fin (r + 1) ↦ iteratedFDeriv 𝕜 i.val s (h x))
+      (iteratedFDeriv_mem_symmetricJets hs hn)) = s (h x) := by
+    rw [valueL_apply, toJets_mk, Fin.val_zero, iteratedFDeriv_zero_apply]
+  rw [toJets_map hh (hval ▸ hg) hn, toJets_mk]
+  exact jetCoordChange_iteratedFDeriv (hh.of_le hr) (hs.of_le hr) (hg.of_le hr)
+
+/-- **Fibre-linear coordinate changes.** For a fibre-linear change of fibre coordinates
+`(z, v) ↦ g z v`, with `h` and `g` of class `C^r` at `x`, the nonlinear coordinate change of
+symmetric jets is the linear one `TauCeti.symmetricJetCoordChange`. -/
+theorem map_eq_symmetricJetCoordChange [CharZero 𝕜] {h : E' → E} {g : E' → F →L[𝕜] G} {x : E'}
+    (hh : ContDiffAt 𝕜 r h x) (hg : ContDiffAt 𝕜 r g x) (A : SymmetricJet 𝕜 E F r) :
+    map h (fun p : E' × F ↦ g p.1 p.2) x A = symmetricJetCoordChange r h g x A := by
+  rw [map_apply, symmetricJetCoordChange_apply,
+    linearJetCoordChange_eq_jetCoordChange hh hg (toJets_mem A)]
+
+/-- **Truncation commutes with nonlinear coordinate changes** of symmetric jets, with no
+smoothness assumption on the coordinate maps. -/
+theorem truncate_map {r' : ℕ} (hr : r' ≤ r) (h : E' → E) (g : E' × F → G) (x : E')
+    (A : SymmetricJet 𝕜 E F r) :
+    truncate 𝕜 E' G hr (map h g x A) = map h g x (truncate 𝕜 E F hr A) := by
+  rw [map_apply, truncate_symmetrizeJets, jetTruncate_jetCoordChange, map_apply, toJets_truncate]
+
+/-- **Smoothness of nonlinear coordinate changes of symmetric jets.** If `h` is `C^n` at `p₀.1`
+and `g` is `C^n` at `p₀.1` and the value of the jet `p₀.2`, then the nonlinear coordinate change of
+symmetric `r`-jets is `C^m` near `p₀`, jointly in the base point and the jet, provided
+`m + r ≤ n`. -/
+theorem contDiffAt_map {n m : ℕ∞ω} {h : E' → E} {g : E' × F → G}
+    {p₀ : E' × SymmetricJet 𝕜 E F r} (hh : ContDiffAt 𝕜 n h p₀.1)
+    (hg : ContDiffAt 𝕜 n g (p₀.1, valueL 𝕜 E F r p₀.2)) (hmn : m + r ≤ n) :
+    ContDiffAt 𝕜 m (fun p : E' × SymmetricJet 𝕜 E F r ↦ map h g p.1 p.2) p₀ := by
+  have hφ : ContDiff 𝕜 m fun p : E' × SymmetricJet 𝕜 E F r ↦ (p.1, toJets 𝕜 E F r p.2) :=
+    contDiff_fst.prodMk ((toJets 𝕜 E F r).contDiff.comp contDiff_snd)
+  have hJ : ContDiffAt 𝕜 m
+      (fun q : E' × ((i : Fin (r + 1)) → E [×i.val]→L[𝕜] F) ↦ jetCoordChange r h g q.1 q.2)
+      (p₀.1, toJets 𝕜 E F r p₀.2) :=
+    contDiffAt_jetCoordChange hh hg hmn
+  have hc := hJ.comp p₀ hφ.contDiffAt
+  exact (symmetrizeJets 𝕜 E' G r).contDiff.contDiffAt.comp p₀ hc
+
+/-- **Smoothness of nonlinear coordinate changes of symmetric jets on open sets.** If `h` is `C^n`
+on an open set `u` and `g` is `C^n` on an open set `v`, then the nonlinear coordinate change of
+symmetric `r`-jets is `C^m`, jointly in the base point and the jet, where the base point lies in `u`
+and the base point and the value of the jet lie in `v`, provided `m + r ≤ n`. -/
+theorem contDiffOn_map {n m : ℕ∞ω} {u : Set E'} {v : Set (E' × F)} {h : E' → E}
+    {g : E' × F → G} (hu : IsOpen u) (hv : IsOpen v) (hh : ContDiffOn 𝕜 n h u)
+    (hg : ContDiffOn 𝕜 n g v) (hmn : m + r ≤ n) :
+    ContDiffOn 𝕜 m (fun p : E' × SymmetricJet 𝕜 E F r ↦ map h g p.1 p.2)
+      {p | p.1 ∈ u ∧ (p.1, valueL 𝕜 E F r p.2) ∈ v} := fun _ hp ↦
+  (contDiffAt_map (hh.contDiffAt (hu.mem_nhds hp.1)) (hg.contDiffAt (hv.mem_nhds hp.2))
+    hmn).contDiffWithinAt
 
 end SymmetricJet
 
