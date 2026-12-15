@@ -189,24 +189,6 @@ theorem uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAver
     simpa only [mul_one] using
       forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul hratio hosc⟩
 
-/-- Dividing the coefficient matrix and the datum by `λ ≠ 0` does not change the weak solutions
-of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in `H¹₀(Ω)`. -/
-private theorem energyFormH1_inv_smul_eq {lam : ℝ}
-    {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {u : W1p0 volume Omega 2}
-    (hu : ∀ v : W1p0 volume Omega 2,
-      energyFormH1 a 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
-        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ)
-    (v : W1p0 volume Omega 2) :
-    energyFormH1 (lam⁻¹ • a) 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
-      ∫ x in Omega, ⟪(lam⁻¹ • G) x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ := by
-  have h := energyFormH1_smul_coefficients a 0 0 lam⁻¹ (u : W1p volume Omega 2)
-    (v : W1p volume Omega 2)
-  rw [smul_zero, smul_zero] at h
-  simp only [h, hu v, Pi.smul_apply, real_inner_smul_left, integral_const_mul]
-
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, `2 < p < ∞`.** Let `2 < p < ∞` and
 `0 < λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the
 following property. Let `Ω ⊆ ℝ^{n+1}` be open, of finite measure and `(δ, R₀)`-Reifenberg flat for
@@ -425,7 +407,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat_of_le_mul {p : 
     uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
       hratio ham hosc
   rw [← eLpNorm_inv_smul_of_pos ha.pos]
-  exact h ha' ham' hfin (energyFormH1_inv_smul_eq hu) hR₀ hflat hosc' (hGp.const_smul lam⁻¹)
+  refine h ha' ham' hfin (fun v => ?_) hR₀ hflat hosc' (hGp.const_smul lam⁻¹)
+  simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu v)
 
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains by the datum alone, normalized by
 the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`. There are constants `C` and `δ > 0`,
@@ -474,7 +457,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat_of_le_mul {
     uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
       hratio ham hosc
   rw [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
-  exact h ha' ham' hfin (energyFormH1_inv_smul_eq hu) hR₀ hflat hosc' (hGp.const_smul lam⁻¹)
+  refine h ha' ham' hfin (fun v => ?_) hR₀ hflat hosc' (hGp.const_smul lam⁻¹)
+  simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu v)
 
 end PDE
 

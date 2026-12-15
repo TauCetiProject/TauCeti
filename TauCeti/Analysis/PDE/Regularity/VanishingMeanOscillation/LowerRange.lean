@@ -377,26 +377,6 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat
 
 /-! ### The estimates normalized by the ellipticity constant -/
 
-/-- Dividing the coefficient matrix and the datum by `λ ≠ 0` does not change the weak solutions
-tested in the form `∫ ⟪∇v, a ∇u⟫ = -∫ ⟪F, ∇v⟫`. -/
-private theorem integral_matrixBilinearForm_inv_smul_eq_neg_iff {μ : Measure E} {lam : ℝ}
-    (hlam : lam ≠ 0) (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (F η ξ g : E → E) :
-    (∫ x, matrixBilinearForm ((lam⁻¹ • a) x) (η x) (ξ x) ∂μ =
-        -∫ x, ⟪(lam⁻¹ • F) x, g x⟫_ℝ ∂μ) ↔
-      ∫ x, matrixBilinearForm (a x) (η x) (ξ x) ∂μ = -∫ x, ⟪F x, g x⟫_ℝ ∂μ := by
-  simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, real_inner_smul_left,
-    integral_const_mul, ← mul_neg]
-  exact mul_right_inj' (inv_ne_zero hlam)
-
-/-- Dividing the coefficient matrix and the datum by `λ ≠ 0` does not change the weak solutions
-tested in the form `a(u, v) = -∫ ⟪F, ∇v⟫`. -/
-private theorem energyFormIntegral_inv_smul_eq_neg_iff {μ : Measure E} {lam : ℝ} (hlam : lam ≠ 0)
-    (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (U V : E → ℝ × E) (F g : E → E) :
-    energyFormIntegral μ (lam⁻¹ • a) 0 0 U V = -∫ x, ⟪(lam⁻¹ • F) x, g x⟫_ℝ ∂μ ↔
-      energyFormIntegral μ a 0 0 U V = -∫ x, ⟪F x, g x⟫_ℝ ∂μ := by
-  rw [energyFormIntegral_zero_zero_eq_integral, energyFormIntegral_zero_zero_eq_integral]
-  exact integral_matrixBilinearForm_inv_smul_eq_neg_iff hlam a F _ _ g
-
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, `1 < p ≤ 2`, normalized by the
 ellipticity constant.** Let `1 < p ≤ 2` with conjugate exponent `q`, and fix `ratio`. There are
 constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property. Let
@@ -440,7 +420,7 @@ theorem exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two_of_le_mul {p q 
       hratio ham hosc
   rw [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
   exact h ha' ham' hfin hR₀ hflat hosc' fun v hv =>
-    (integral_matrixBilinearForm_inv_smul_eq_neg_iff ha.pos.ne' a F _ _ _).2 (hu v hv)
+    (integral_matrixBilinearForm_smul_eq_neg_iff _ a (inv_ne_zero ha.pos.ne') F _ _ _).2 (hu v hv)
 
 /-- **Existence for the Dirichlet problem on Reifenberg-flat domains, `1 < p ≤ 2`, normalized by
 the ellipticity constant.** Let `1 < p ≤ 2` with conjugate exponent `q`, and fix `ratio`. There are
@@ -480,7 +460,8 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_isReife
     uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
       hratio ham hosc
   obtain ⟨u, hu, hle⟩ := h ha' ham' hfin hR₀ hflat hosc' _ (hF.const_smul lam⁻¹)
-  refine ⟨u, fun v => (energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).1 (hu v), ?_⟩
+  refine ⟨u, fun v => (energyFormIntegral_smul_zero_zero_eq_neg_iff _ a _ _
+    (inv_ne_zero ha.pos.ne') F _).1 (hu v), ?_⟩
   rwa [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
 
 /-- **The global `W^{1,p}` estimate on bounded Reifenberg-flat domains, `1 < p ≤ 2`, against
@@ -521,7 +502,7 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbe
       hratio ham hosc
   rw [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
   exact h hb ha' ham' hR₀ hflat hosc' fun v =>
-    (energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).2 (hu v)
+    (energyFormIntegral_smul_zero_zero_eq_neg_iff _ a _ _ (inv_ne_zero ha.pos.ne') F _).2 (hu v)
 
 /-- **Uniqueness for the Dirichlet problem on bounded Reifenberg-flat domains, `1 < p ≤ 2`, with a
 threshold depending on the ellipticity ratio.** Let `1 < p ≤ 2` with conjugate exponent `q`, and
@@ -559,8 +540,10 @@ theorem eq_of_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat_of_le_
     uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
       hratio ham hosc
   exact h hb ha' ham' hR₀ hflat hosc'
-    (fun v => (energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).2 (hu₁ v))
-    (fun v => (energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).2 (hu₂ v))
+    (fun v =>
+      (energyFormIntegral_smul_zero_zero_eq_neg_iff _ a _ _ (inv_ne_zero ha.pos.ne') F _).2 (hu₁ v))
+    (fun v =>
+      (energyFormIntegral_smul_zero_zero_eq_neg_iff _ a _ _ (inv_ne_zero ha.pos.ne') F _).2 (hu₂ v))
 
 /-- **Well-posedness of the Dirichlet problem on bounded Reifenberg-flat domains, `1 < p ≤ 2`, with
 a threshold depending on the ellipticity ratio.** Let `1 < p ≤ 2` with conjugate exponent `q`, and
@@ -598,7 +581,7 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat
     uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
       hratio ham hosc
   exact (existsUnique_congr fun u => forall_congr' fun v =>
-    energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).1
+    energyFormIntegral_smul_zero_zero_eq_neg_iff _ a _ _ (inv_ne_zero ha.pos.ne') F _).1
       (h hb ha' ham' hR₀ hflat hosc' (hF.const_smul lam⁻¹))
 
 end PDE
