@@ -21,7 +21,6 @@ compact for the bound by the sup norm.
 
 ## Main results
 
-* `TauCeti.continuousOn_extendBoundary`: the extension is continuous on `Γ`.
 * `TauCeti.abs_extendBoundary_le`: for compact `Γ` it is bounded by the sup norm of `φ`.
 -/
 
@@ -50,14 +49,6 @@ theorem extendBoundary_coe (φ : C(Γ, ℝ)) (x : Γ) : extendBoundary φ x = φ
 @[simp]
 theorem extendBoundary_of_notMem (φ : C(Γ, ℝ)) {x : X} (hx : x ∉ Γ) : extendBoundary φ x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
-
-/-- The extension of a boundary density is continuous on the boundary. -/
-theorem continuousOn_extendBoundary (φ : C(Γ, ℝ)) :
-    ContinuousOn (extendBoundary φ) Γ := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  convert φ.continuous using 1
-  funext x
-  exact extendBoundary_coe φ x
 
 /-- The extension of a density on a compact boundary is bounded by the sup norm. -/
 theorem abs_extendBoundary_le [CompactSpace Γ] (φ : C(Γ, ℝ)) (x : X) :
