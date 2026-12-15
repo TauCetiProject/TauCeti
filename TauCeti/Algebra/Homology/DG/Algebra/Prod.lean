@@ -38,14 +38,12 @@ theorem IsDGAlgebra.prod (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) :
 namespace DGAlgHom
 
 /-- The first projection of a product of DG algebras. -/
-@[expose]
 def fst (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) : DGAlgHom (hA.prod hB) hA where
   toAlgHom := AlgHom.fst R A B
   map_mem ha := ha.1
   map_d' _ := rfl
 
 /-- The second projection of a product of DG algebras. -/
-@[expose]
 def snd (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) : DGAlgHom (hA.prod hB) hB where
   toAlgHom := AlgHom.snd R A B
   map_mem ha := ha.2
@@ -53,16 +51,15 @@ def snd (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) : DGAlgHom (hA.prod
 
 @[simp]
 theorem fst_apply (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) (a : A × B) :
-    fst hA hB a = a.1 := rfl
+    fst hA hB a = a.1 := (rfl)
 
 @[simp]
 theorem snd_apply (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) (a : A × B) :
-    snd hA hB a = a.2 := rfl
+    snd hA hB a = a.2 := (rfl)
 
 variable {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB} {hC : IsDGAlgebra 𝒞 dC}
 
 /-- Pair two DG algebra maps with a common source. -/
-@[expose]
 def prod (f : DGAlgHom hA hB) (g : DGAlgHom hA hC) : DGAlgHom hA (hB.prod hC) where
   toAlgHom := f.toGradedAlgHom.toAlgHom.prod g.toGradedAlgHom.toAlgHom
   map_mem ha := ⟨f.map_mem ha, g.map_mem ha⟩
@@ -70,7 +67,7 @@ def prod (f : DGAlgHom hA hB) (g : DGAlgHom hA hC) : DGAlgHom hA (hB.prod hC) wh
 
 @[simp]
 theorem prod_apply (f : DGAlgHom hA hB) (g : DGAlgHom hA hC) (a : A) :
-    f.prod g a = (f a, g a) := rfl
+    f.prod g a = (f a, g a) := (rfl)
 
 @[simp]
 theorem fst_comp_prod (f : DGAlgHom hA hB) (g : DGAlgHom hA hC) :

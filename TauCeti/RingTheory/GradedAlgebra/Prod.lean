@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Module.GradedModule.Prod
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # Coordinatewise products of graded algebras
 
@@ -34,6 +36,19 @@ noncomputable instance DirectSum.instDecompositionProd :
       TauCeti.InternalGrading.ofDecomposition_piece]
   rw [← hpieces]
   exact (G.prod H).isInternal.chooseDecomposition
+
+/-- The homogeneous component of a pair is the pair of its homogeneous components. -/
+@[simp]
+theorem DirectSum.coe_decompose_prod (x : A × B) (i : ι) :
+    (DirectSum.decompose (fun i ↦ (𝒜 i).prod (ℬ i)) x i : A × B) =
+      ((DirectSum.decompose 𝒜 x.1 i : A), (DirectSum.decompose ℬ x.2 i : B)) := by
+  apply Prod.ext
+  · exact DirectSum.map_decompose_shift (fun i ↦ (𝒜 i).prod (ℬ i)) 𝒜
+      (LinearMap.fst R A B).toAddMonoidHom id Function.injective_id
+      (fun _ _ hx ↦ (Submodule.mem_prod.mp hx).1) i x
+  · exact DirectSum.map_decompose_shift (fun i ↦ (𝒜 i).prod (ℬ i)) ℬ
+      (LinearMap.snd R A B).toAddMonoidHom id Function.injective_id
+      (fun _ _ hx ↦ (Submodule.mem_prod.mp hx).2) i x
 
 variable {R ι A B : Type*} [CommSemiring R] [AddMonoid ι] [DecidableEq ι]
   [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]

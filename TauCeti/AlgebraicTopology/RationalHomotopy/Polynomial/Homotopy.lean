@@ -108,31 +108,9 @@ theorem tensorEval_surjective (hA : IsDGAlgebra 𝒜 dA) (a : K) :
   fun x ↦ ⟨dgTensorIncludeLeft hA (isDGAlgebra K) x, by simp⟩
 
 /-- Simultaneous evaluation from `A ⊗ Λ(t, dt)` to `A × A` at two points. -/
-noncomputable abbrev tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+noncomputable def tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
     DGAlgHom (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) (hA.prod hA) :=
   (tensorEval hA a).prod (tensorEval hA b)
-
-theorem fst_comp_tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
-    (DGAlgHom.fst hA hA).comp (tensorEvalPair hA a b) = tensorEval hA a := by
-  simp [tensorEvalPair]
-
-theorem snd_comp_tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
-    (DGAlgHom.snd hA hA).comp (tensorEvalPair hA a b) = tensorEval hA b := by
-  simp [tensorEvalPair]
-
-@[simp]
-theorem tensorEvalPair_fst (hA : IsDGAlgebra 𝒜 dA) (a b : K)
-    (z : 𝒜 ᵍ⊗[K] trivSqZeroExtGrading K K[X] K[X]) :
-    (tensorEvalPair hA a b z).1 = tensorEval hA a z := by
-  change DGAlgHom.fst hA hA (tensorEvalPair hA a b z) = tensorEval hA a z
-  rw [← DGAlgHom.comp_apply, fst_comp_tensorEvalPair]
-
-@[simp]
-theorem tensorEvalPair_snd (hA : IsDGAlgebra 𝒜 dA) (a b : K)
-    (z : 𝒜 ᵍ⊗[K] trivSqZeroExtGrading K K[X] K[X]) :
-    (tensorEvalPair hA a b z).2 = tensorEval hA b z := by
-  change DGAlgHom.snd hA hA (tensorEvalPair hA a b z) = tensorEval hA b z
-  rw [← DGAlgHom.comp_apply, snd_comp_tensorEvalPair]
 
 /-- Simultaneous evaluation is surjective at distinct points, in arbitrary characteristic,
 by the two Lagrange basis polynomials. -/
@@ -142,11 +120,13 @@ theorem tensorEvalPair_surjective (hA : IsDGAlgebra 𝒜 dA) {a b : K} (hab : a 
   refine ⟨x ᵍ⊗ₜ[K] TrivSqZeroExt.inl (Lagrange.basisDivisor a b) +
     y ᵍ⊗ₜ[K] TrivSqZeroExt.inl (Lagrange.basisDivisor b a), ?_⟩
   apply Prod.ext
-  · simp only [map_add, Prod.fst_add, tensorEvalPair_fst, tensorEval_tmul, eval_apply,
+  · simp only [map_add, tensorEvalPair, DGAlgHom.prod_apply, Prod.fst_add, tensorEval_tmul,
+      eval_apply,
       TrivSqZeroExt.fst_inl, Lagrange.eval_basisDivisor_right,
       Lagrange.eval_basisDivisor_left_of_ne hab,
       one_smul, zero_smul, add_zero]
-  · simp only [map_add, Prod.snd_add, tensorEvalPair_snd, tensorEval_tmul, eval_apply,
+  · simp only [map_add, tensorEvalPair, DGAlgHom.prod_apply, Prod.snd_add, tensorEval_tmul,
+      eval_apply,
       TrivSqZeroExt.fst_inl, Lagrange.eval_basisDivisor_right,
       Lagrange.eval_basisDivisor_left_of_ne hab.symm, one_smul, zero_smul, zero_add]
 
