@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 
 /-!
 # Cauchy's determinant
@@ -101,13 +98,16 @@ theorem det_cauchy {K : Type*} [Field K] {n : ℕ} (a b : Fin n → K)
 
 /-- For injective `a` and `b` with `a i + b j ≠ 0` for all `i` and `j`, the determinant of the
 Cauchy matrix `of fun i j ↦ (a i + b j)⁻¹` is not zero. -/
-theorem det_cauchy_ne_zero {K : Type*} [Field K] {n : ℕ} {a b : Fin n → K}
+theorem det_cauchy_ne_zero {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {a b : ι → K}
     (ha : Function.Injective a) (hb : Function.Injective b) (h : ∀ i j, a i + b j ≠ 0) :
     (of fun i j ↦ (a i + b j)⁻¹).det ≠ 0 := by
-  rw [det_cauchy a b h]
+  let e := (Fintype.equivFin ι).symm
+  have hdet : ((of fun i j ↦ (a i + b j)⁻¹).submatrix e e).det = _ :=
+    det_cauchy (fun i ↦ a (e i)) (fun j ↦ b (e j)) fun i j ↦ h _ _
+  rw [← det_submatrix_equiv_self e, hdet]
   refine div_ne_zero (prod_ne_zero_iff.2 fun i _ ↦ prod_ne_zero_iff.2 fun j hj ↦ ?_)
-    (prod_ne_zero_iff.2 fun i _ ↦ prod_ne_zero_iff.2 fun j _ ↦ h i j)
-  have hji : j ≠ i := (mem_Ioi.1 hj).ne'
+    (prod_ne_zero_iff.2 fun i _ ↦ prod_ne_zero_iff.2 fun j _ ↦ h _ _)
+  have hji : e j ≠ e i := e.injective.ne (mem_Ioi.1 hj).ne'
   exact mul_ne_zero (sub_ne_zero.2 (ha.ne hji)) (sub_ne_zero.2 (hb.ne hji))
 
 /-- The Cauchy matrix of `a = (0, 1)` and `b = (1, 2)` has the determinant `1 / 12`. -/
