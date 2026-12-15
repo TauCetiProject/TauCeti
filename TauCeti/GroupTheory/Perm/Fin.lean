@@ -129,14 +129,8 @@ theorem exists_equiv_comp_castAdd_eq {r N : ℕ} (g : Fin r ↪ Fin N) :
   have hr : r ≤ N := by simpa using Fintype.card_le_of_embedding g
   let c : Fin r → Fin N := finCongr (Nat.add_sub_cancel' hr) ∘ castAdd (N - r)
   have hc : Function.Injective c := (finCongr _).injective.comp (castAdd_injective _ _)
-  -- Match the image of the first `r` indices with the image of `g`, and extend to all of `Fin N`.
-  let σ : Equiv.Perm (Fin N) :=
-    ((Equiv.ofInjective c hc).symm.trans (Equiv.ofInjective g g.injective)).extendSubtype
-  refine ⟨(finCongr (Nat.add_sub_cancel' hr)).trans σ, funext fun i ↦ ?_⟩
-  simp only [Function.comp_apply, Equiv.trans_apply]
-  rw [Equiv.extendSubtype_apply_of_mem _ _ ⟨i, rfl⟩]
-  simp only [Equiv.trans_apply, Equiv.ofInjective_apply]
-  exact congrArg g (Equiv.ofInjective_symm_apply hc i)
+  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair c g hc g.injective
+  exact ⟨(finCongr (Nat.add_sub_cancel' hr)).trans σ, funext hσ⟩
 
 /-- Reversing indices twice via `Fin.revPerm` is the identity permutation. -/
 @[simp]
