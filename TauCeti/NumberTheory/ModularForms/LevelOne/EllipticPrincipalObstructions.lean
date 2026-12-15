@@ -749,7 +749,7 @@ theorem existsUnique_isEllipticPrincipalRealization_iff {a b N : ℕ} (h : a + b
     (∃! f : ℍ → ℂ, IsEllipticPrincipalRealization N a b c f) ↔
       SatisfiesEllipticObstructions h c := by
   constructor
-  · rintro ⟨f, hf, huniq⟩
+  · rintro ⟨f, hf, -⟩
     exact ((isEllipticPrincipalRealization_iff h c f).mp hf).1
   · intro hobs
     refine ⟨ellipticCandidateFunction a b N (ellipticSolution h c),
@@ -765,7 +765,7 @@ theorem isEllipticPrincipalRealization_of_lt_iff {a b N : ℕ} (h : N < a + b)
   constructor
   · intro hf
     obtain ⟨P, hPdeg, hPf⟩ := exists_natDegree_le_and_aeval_j_eq (R := ℂ) hf.holo
-      hf.invariant hf.meromorphic hf.poleOrder (fun n hn ↦ by simp)
+      hf.invariant hf.meromorphic hf.poleOrder (fun n _ ↦ by simp)
     have hdiv : ellipticFactor a b ∣ P :=
       (ellipticFactor_dvd_iff_orders_of_aeval_j_eq hPf a b).mpr ⟨hf.order_ρ, hf.order_I⟩
     have hPzero : P = 0 := by
