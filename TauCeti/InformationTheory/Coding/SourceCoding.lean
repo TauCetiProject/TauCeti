@@ -119,6 +119,11 @@ theorem expectedLength_nonneg (μ : Measure Ω) (X : Ω → ι) (c : ι → List
     0 ≤ expectedLength μ X c :=
   sum_nonneg fun _ _ ↦ mul_nonneg measureReal_nonneg (Nat.cast_nonneg _)
 
+/-- The optimal expected length is nonnegative. -/
+theorem minExpectedLength_nonneg (μ : Measure Ω) (X : Ω → ι) (α : Type*) :
+    0 ≤ minExpectedLength μ X α :=
+  Real.sInf_nonneg fun _ ⟨c, _, hc⟩ ↦ hc ▸ expectedLength_nonneg μ X c
+
 /-- The optimal expected length is at most the expected length of each prefix code. -/
 theorem IsPrefixCode.minExpectedLength_le_expectedLength {c : ι → List α} (hc : IsPrefixCode c)
     (μ : Measure Ω) (X : Ω → ι) : minExpectedLength μ X α ≤ expectedLength μ X c :=
@@ -311,6 +316,25 @@ private theorem ceil_mul_log_lt {p D : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (hD : 1
   have h := mul_lt_mul_of_pos_right (Nat.ceil_lt_add_one h0) hlogD
   rwa [add_mul, div_mul_cancel₀ _ hlogD.ne', one_mul] at h
 
+/-- The gap `H(X) + log D - log D * expectedLength μ X c`, as a sum over the values of `X`. -/
+private theorem labelEntropy_add_log_sub_log_mul_expectedLength (hX : Measurable X)
+    (c : ι → List α) :
+    labelEntropy μ X + Real.log (Fintype.card α) -
+        Real.log (Fintype.card α) * expectedLength μ X c =
+      ∑ a, μ.real (X ⁻¹' {a}) * (-Real.log (μ.real (X ⁻¹' {a})) + Real.log (Fintype.card α) -
+        (c a).length * Real.log (Fintype.card α)) := by
+  have hp1 : ∑ a, μ.real (X ⁻¹' {a}) = 1 :=
+    sum_measureReal_preimage_singleton_eq_one fun a ↦ hX (measurableSet_singleton a)
+  symm
+  calc _ = ∑ a, negMulLog (μ.real (X ⁻¹' {a})) +
+        (∑ a, μ.real (X ⁻¹' {a})) * Real.log (Fintype.card α) -
+          Real.log (Fintype.card α) * ∑ a, μ.real (X ⁻¹' {a}) * (c a).length := by
+        rw [sum_mul, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+        refine sum_congr rfl fun a _ ↦ ?_
+        simp only [negMulLog]
+        ring
+    _ = _ := by rw [hp1, one_mul, labelEntropy_def, expectedLength_def]
+
 /-- **A prefix code within one letter of the entropy.** Let `D ≥ 2` be the number of letters of
 `α`. If every value of the measurable label `X` has positive probability, then some prefix code
 `c` satisfies `log D * expectedLength μ X c < H(X) + log D`. -/
@@ -321,32 +345,20 @@ theorem exists_isPrefixCode_log_mul_expectedLength_lt (hX : Measurable X)
         labelEntropy μ X + Real.log (Fintype.card α) := by
   have : Nonempty α := Fintype.card_pos_iff.1 (by omega)
   have hD : (1 : ℝ) < Fintype.card α := Nat.one_lt_cast.2 (by omega)
-  have hlogD : 0 < Real.log (Fintype.card α) := Real.log_pos hD
-  obtain ⟨p, hp⟩ : ∃ p : ι → ℝ, p = fun a ↦ μ.real (X ⁻¹' {a}) := ⟨_, rfl⟩
-  have hp0 (a : ι) : 0 < p a := by rw [hp]; exact hpos a
-  have hp1 : ∑ a, p a = 1 := by
-    rw [hp]; exact sum_measureReal_preimage_singleton_eq_one fun a ↦ hX (measurableSet_singleton a)
-  have hp_le (a : ι) : p a ≤ 1 :=
-    hp1 ▸ single_le_sum (fun b _ ↦ (hp0 b).le) (mem_univ a)
+  have hp1 : ∑ a, μ.real (X ⁻¹' {a}) = 1 :=
+    sum_measureReal_preimage_singleton_eq_one fun a ↦ hX (measurableSet_singleton a)
+  have : Nonempty ι := by
+    rcases isEmpty_or_nonempty ι with hι | hι
+    · simp at hp1
+    · exact hι
   obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq (α := α)
-    (fun a ↦ ⌈-Real.log (p a) / Real.log (Fintype.card α)⌉₊)
-    ((sum_le_sum fun a _ ↦ one_div_pow_ceil_le (hp0 a) hD).trans hp1.le)
-  refine ⟨c, hc, ?_⟩
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simpa [expectedLength_def, labelEntropy_def] using hlogD
-  have hE : Real.log (Fintype.card α) * expectedLength μ X c =
-      ∑ a, p a * (⌈-Real.log (p a) / Real.log (Fintype.card α)⌉₊ * Real.log (Fintype.card α)) := by
-    simp only [expectedLength_def, hlen, hp, mul_sum]
-    exact sum_congr rfl fun a _ ↦ by ring
-  have hH : labelEntropy μ X = ∑ a, -(p a * Real.log (p a)) := by
-    simp only [labelEntropy_def, negMulLog, hp, neg_mul]
-  rw [hE, hH]
-  calc ∑ a, p a * (⌈-Real.log (p a) / Real.log (Fintype.card α)⌉₊ * Real.log (Fintype.card α))
-      < ∑ a, p a * (-Real.log (p a) + Real.log (Fintype.card α)) :=
-        sum_lt_sum_of_nonempty univ_nonempty fun a _ ↦
-          mul_lt_mul_of_pos_left (ceil_mul_log_lt (hp0 a) (hp_le a) hD) (hp0 a)
-    _ = ∑ a, -(p a * Real.log (p a)) + Real.log (Fintype.card α) := by
-        simp only [mul_add, mul_neg, sum_add_distrib, ← sum_mul, hp1, one_mul]
+    (fun a ↦ ⌈-Real.log (μ.real (X ⁻¹' {a})) / Real.log (Fintype.card α)⌉₊)
+    ((sum_le_sum fun a _ ↦ one_div_pow_ceil_le (hpos a) hD).trans hp1.le)
+  refine ⟨c, hc, sub_pos.1 ?_⟩
+  rw [labelEntropy_add_log_sub_log_mul_expectedLength hX]
+  refine sum_pos (fun a _ ↦ ?_) univ_nonempty
+  rw [hlen a]
+  exact mul_pos (hpos a) (by linarith [ceil_mul_log_lt (hpos a) measureReal_le_one hD])
 
 /-- **A prefix code within one letter of the entropy.** Let `D ≥ 2` be the number of letters of
 `α`. For a measurable label `X`, some prefix code `c` satisfies
@@ -357,29 +369,18 @@ theorem exists_isPrefixCode_log_mul_expectedLength_le (hX : Measurable X)
       Real.log (Fintype.card α) * expectedLength μ X c ≤
         labelEntropy μ X + Real.log (Fintype.card α) := by
   have hD : (1 : ℝ) < Fintype.card α := Nat.one_lt_cast.2 (by omega)
-  obtain ⟨p, hp⟩ : ∃ p : ι → ℝ, p = fun a ↦ μ.real (X ⁻¹' {a}) := ⟨_, rfl⟩
-  have hp0 (a : ι) : 0 ≤ p a := by rw [hp]; exact measureReal_nonneg
-  have hp1 : ∑ a, p a = 1 := by
-    rw [hp]; exact sum_measureReal_preimage_singleton_eq_one fun a ↦ hX (measurableSet_singleton a)
-  have hp_le (a : ι) : p a ≤ 1 := hp1 ▸ single_le_sum (fun b _ ↦ hp0 b) (mem_univ a)
-  obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq_floor_add_one (α := α) hp0 hp1.le hα
-  refine ⟨c, hc, ?_⟩
-  have hterm (a : ι) : Real.log (Fintype.card α) * (p a * (c a).length) ≤
-      -(p a * Real.log (p a)) + p a * Real.log (Fintype.card α) := by
-    by_cases ha : p a = 0
-    · simp [ha]
-    have hpa := (hp0 a).lt_of_ne' ha
-    have h := mul_le_mul_of_nonneg_left (floor_add_one_mul_log_le hpa (hp_le a) hD) hpa.le
-    rw [hlen a ha]
-    nlinarith [h]
-  calc Real.log (Fintype.card α) * expectedLength μ X c
-      = ∑ a, Real.log (Fintype.card α) * (p a * (c a).length) := by
-        simp only [expectedLength_def, hp, mul_sum]
-    _ ≤ ∑ a, (-(p a * Real.log (p a)) + p a * Real.log (Fintype.card α)) :=
-        sum_le_sum fun a _ ↦ hterm a
-    _ = labelEntropy μ X + Real.log (Fintype.card α) := by
-        rw [sum_add_distrib, ← sum_mul, hp1, one_mul, labelEntropy_def]
-        simp only [negMulLog, hp, neg_mul]
+  have hp1 : ∑ a, μ.real (X ⁻¹' {a}) = 1 :=
+    sum_measureReal_preimage_singleton_eq_one fun a ↦ hX (measurableSet_singleton a)
+  obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq_floor_add_one (α := α)
+    (p := fun a ↦ μ.real (X ⁻¹' {a})) (fun _ ↦ measureReal_nonneg) hp1.le hα
+  refine ⟨c, hc, sub_nonneg.1 ?_⟩
+  rw [labelEntropy_add_log_sub_log_mul_expectedLength hX]
+  refine sum_nonneg fun a _ ↦ ?_
+  by_cases ha : μ.real (X ⁻¹' {a}) = 0
+  · simp [ha]
+  rw [hlen a ha]
+  exact mul_nonneg measureReal_nonneg (by
+    linarith [floor_add_one_mul_log_le (measureReal_nonneg.lt_of_ne' ha) measureReal_le_one hD])
 
 /-- **The entropy upper bound for the optimal expected length.** Let `D` be the number of
 letters of `α`. For a measurable label `X`, `log D * L* ≤ H(X) + log D`. -/
