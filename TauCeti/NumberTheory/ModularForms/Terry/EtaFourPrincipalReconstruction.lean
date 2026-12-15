@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Power
 public import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
+import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
@@ -141,49 +142,24 @@ theorem intCast_etaFourIntegralLaurentCoeff (P : ℤ[X]) (n : ℤ) :
 /-- The canonical integral polynomial `B n`. It starts with `B 0 = 1`; at stage `n + 1`,
 the already constructed basis elements remove all coefficients from `q⁰` through `q⁻ⁿ` in
 `jⁿ⁺¹`. This is the augmented principal basis, including index zero. -/
-private noncomputable def etaFourPrincipalPolynomialAux : ℕ → ℤ[X]
+noncomputable def etaFourPrincipalPolynomial : ℕ → ℤ[X]
   | 0 => 1
   | n + 1 => X ^ (n + 1) - ∑ k : Fin (n + 1),
       C (etaFourIntegralLaurentCoeff (X ^ (n + 1)) (-(k : ℕ) : ℤ)) *
-        etaFourPrincipalPolynomialAux k
+        etaFourPrincipalPolynomial k
 termination_by n => n
 decreasing_by omega
 
-/-- Data consisting of the unique triangular recursion used to construct the augmented
-principal basis. Packaging the recursion makes its defining equations available across module
-boundaries without exposing the implementation of well-founded recursion. -/
-structure EtaFourPrincipalData where
-  /-- The integral polynomial at augmented principal index `n`. -/
-  polynomial : ℕ → ℤ[X]
-  zero_eq : polynomial 0 = 1
-  succ_eq : ∀ n, polynomial (n + 1) = X ^ (n + 1) - ∑ k : Fin (n + 1),
-    C (etaFourIntegralLaurentCoeff (X ^ (n + 1)) (-(k : ℕ) : ℤ)) * polynomial k
-
-/-- The triangular recursion has a solution. -/
-theorem etaFourPrincipalData_nonempty : Nonempty EtaFourPrincipalData := by
-  refine ⟨⟨etaFourPrincipalPolynomialAux, ?_, ?_⟩⟩
-  · rw [etaFourPrincipalPolynomialAux]
-  · intro n
-    rw [etaFourPrincipalPolynomialAux]
-
-/-- The canonical data obtained from the triangular recursion. -/
-noncomputable def etaFourPrincipalData : EtaFourPrincipalData :=
-  Classical.choice etaFourPrincipalData_nonempty
-
-/-- The canonical integral polynomial `B n`. -/
-noncomputable def etaFourPrincipalPolynomial (n : ℕ) : ℤ[X] :=
-  etaFourPrincipalData.polynomial n
-
 @[simp]
-theorem etaFourPrincipalPolynomial_zero : etaFourPrincipalPolynomial 0 = 1 :=
-  etaFourPrincipalData.zero_eq
+theorem etaFourPrincipalPolynomial_zero : etaFourPrincipalPolynomial 0 = 1 := by
+  rw [etaFourPrincipalPolynomial]
 
 /-- The defining triangular step for the principal polynomials. -/
 theorem etaFourPrincipalPolynomial_succ (n : ℕ) :
     etaFourPrincipalPolynomial (n + 1) = X ^ (n + 1) - ∑ k : Fin (n + 1),
       C (etaFourIntegralLaurentCoeff (X ^ (n + 1)) (-(k : ℕ) : ℤ)) *
-        etaFourPrincipalPolynomial k :=
-  etaFourPrincipalData.succ_eq n
+        etaFourPrincipalPolynomial k := by
+  rw [etaFourPrincipalPolynomial]
 
 /-- The first nonconstant basis polynomial is `j - 744`. This statement is intentionally
 expressed through the canonical Laurent coefficient, so it does not duplicate the numerical
@@ -289,24 +265,6 @@ theorem etaFourReconstruction_apply (N : ℕ) (c : Fin (N + 1) → ℂ) (τ : �
   rw [map_mul, aeval_C, Algebra.algebraMap_self_apply]
   exact mul_left_comm _ _ _
 
-/-- Every principal polynomial has integral coefficients by construction. -/
-theorem etaFourPrincipalPolynomial_intCoeffs (n : ℕ) :
-    ∃ P : ℤ[X], P = etaFourPrincipalPolynomial n :=
-  ⟨etaFourPrincipalPolynomial n, rfl⟩
-
-/-- The integral Laurent coefficient of `j ^ N` vanishes strictly below `q ^ (-N)`. -/
-theorem etaFourIntegralLaurentCoeff_X_pow_of_lt (N r : ℕ) (hNr : N < r) :
-    etaFourIntegralLaurentCoeff (X ^ N) (-(r : ℤ)) = 0 := by
-  apply (Int.cast_injective : Function.Injective (fun z : ℤ ↦ (z : ℂ)))
-  rw [intCast_etaFourIntegralLaurentCoeff, Int.cast_zero,
-    Polynomial.laurentQExpansion_aeval_j]
-  simp only [eval₂_pow, eval₂_X]
-  apply HahnSeries.coeff_eq_zero_of_lt_orderTop
-  rw [HahnSeries.orderTop_pow, orderTop_laurentQExpansion_j]
-  change ((-(r : ℤ) : ℤ) : WithTop ℤ) < N • (((-1 : ℤ) : ℤ) : WithTop ℤ)
-  rw [← WithTop.coe_nsmul, WithTop.coe_lt_coe, nsmul_eq_mul]
-  omega
-
 /-- The leading integral Laurent coefficient of `j ^ N`, at `q ^ (-N)`, is one. -/
 theorem etaFourIntegralLaurentCoeff_X_pow_self (N : ℕ) :
     etaFourIntegralLaurentCoeff (X ^ N) (-(N : ℤ)) = 1 := by
@@ -314,20 +272,7 @@ theorem etaFourIntegralLaurentCoeff_X_pow_self (N : ℕ) :
   rw [intCast_etaFourIntegralLaurentCoeff, Int.cast_one,
     Polynomial.laurentQExpansion_aeval_j]
   simp only [eval₂_pow, eval₂_X]
-  have horderTop : (UpperHalfPlane.laurentQExpansion 1 j ^ N).orderTop =
-      ((-(N : ℤ) : ℤ) : WithTop ℤ) := by
-    rw [HahnSeries.orderTop_pow, orderTop_laurentQExpansion_j]
-    change N • (((-1 : ℤ) : ℤ) : WithTop ℤ) = ((-(N : ℤ) : ℤ) : WithTop ℤ)
-    rw [← WithTop.coe_nsmul, WithTop.coe_eq_coe, nsmul_eq_mul]
-    omega
-  have hne : UpperHalfPlane.laurentQExpansion 1 j ^ N ≠ 0 := by
-    rw [← HahnSeries.orderTop_ne_top, horderTop]
-    exact WithTop.coe_ne_top
-  have horder : (UpperHalfPlane.laurentQExpansion 1 j ^ N).order = -(N : ℤ) := by
-    apply WithTop.coe_injective
-    rw [HahnSeries.order_eq_orderTop_of_ne_zero hne, horderTop]
-  rw [← horder, ← HahnSeries.leadingCoeff_eq, HahnSeries.leadingCoeff_pow,
-    leadingCoeff_laurentQExpansion_j, one_pow]
+  exact laurentQExpansion_j_pow_coeff_neg N
 
 /-- Taking an integral Laurent coefficient commutes with the defining triangular step. -/
 theorem etaFourIntegralLaurentCoeff_principal_succ (n : ℕ) (z : ℤ) :
@@ -752,6 +697,28 @@ theorem hasEtaFourPoleAtMost_iff_exists_reconstruction {f : ℍ → ℂ}
   · rintro ⟨c, rfl⟩
     exact hasEtaFourPoleAtMost_reconstruction N c
 
+/-- The eta-four forms with analytic pole order at most `N`. -/
+def EtaFourPoleSpace (N : ℕ) :=
+  {f : ℍ → ℂ // IsEtaFourWeakForm f ∧ HasEtaFourPoleAtMost f N}
+
+/-- The finite augmented principal coordinates classify the pole-bounded eta-four forms. -/
+noncomputable def etaFourPoleSpaceEquiv (N : ℕ) :
+    (Fin (N + 1) → ℂ) ≃ EtaFourPoleSpace N where
+  toFun c := ⟨etaFourReconstruction N c,
+    isEtaFourWeakForm_reconstruction N c, hasEtaFourPoleAtMost_reconstruction N c⟩
+  invFun f := Classical.choose
+    (existsUnique_etaFourReconstruction_of_poleAtMost f.property.1 N f.property.2)
+  left_inv c := by
+    exact etaFourReconstruction_injective N
+      (Classical.choose_spec
+        (existsUnique_etaFourReconstruction_of_poleAtMost
+          (isEtaFourWeakForm_reconstruction N c) N
+          (hasEtaFourPoleAtMost_reconstruction N c))).1
+  right_inv f := by
+    apply Subtype.ext
+    exact (Classical.choose_spec
+      (existsUnique_etaFourReconstruction_of_poleAtMost f.property.1 N f.property.2)).1
+
 /-- The integral gauge index `n` corresponds to actual eta-four exponent `n + 1 / 6`. -/
 def etaFourActualExponent (n : ℤ) : ℚ := n + 1 / 6
 
@@ -782,15 +749,7 @@ theorem taylorSeries_etaFourQUnit :
 theorem taylorSeries_etaFourQUnit_eq_map_int :
     TauCeti.taylorSeries etaFourQUnit 0 =
       PowerSeries.map (Int.castRingHom ℂ) (PowerSeries.pentagonalSeries ℤ ^ 4) := by
-  rw [taylorSeries_etaFourQUnit, map_pow]
-  congr 1
-  ext n
-  have hℤ := PowerSeries.coeff_pentagonalSeries_mul_eq_extend ℤ n (fun _ ↦ 1)
-  have hℂ := PowerSeries.coeff_pentagonalSeries_mul_eq_extend ℂ n (fun _ ↦ 1)
-  simp only [mul_one] at hℤ hℂ
-  rw [PowerSeries.coeff_map, hℤ, hℂ,
-    Function.apply_extend ⇑(Int.castRingHom ℂ)]
-  simp [Function.comp_def, Int.coe_negOnePow, Pi.zero_def]
+  rw [taylorSeries_etaFourQUnit, map_pow, PowerSeries.map_pentagonalSeries]
 
 /-- Every Taylor coefficient of the eta-four q-unit is an integer. -/
 theorem etaFourQUnit_taylorCoeff_mem_intCast (n : ℕ) :

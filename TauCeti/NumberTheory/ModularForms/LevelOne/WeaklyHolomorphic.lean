@@ -163,12 +163,12 @@ private theorem laurentQExpansion_j_pow_coeff (N : ℕ) (n : ℤ) :
     ← map_pow, PowerSeries.coeff_coe, sub_eq_add_neg]
 
 /-- The Laurent `q`-expansion of `jᴺ` vanishes below `q⁻ᴺ`. -/
-private theorem laurentQExpansion_j_pow_coeff_of_lt (N : ℕ) {n : ℤ} (hn : n < -N) :
+theorem laurentQExpansion_j_pow_coeff_of_lt (N : ℕ) {n : ℤ} (hn : n < -N) :
     (UpperHalfPlane.laurentQExpansion 1 j ^ N).coeff n = 0 := by
   simp [laurentQExpansion_j_pow_coeff, show n + N < 0 by omega]
 
 /-- The leading Laurent `q`-coefficient of `jᴺ` is `1`, the coefficient of `q⁻ᴺ`. -/
-private theorem laurentQExpansion_j_pow_coeff_neg (N : ℕ) :
+theorem laurentQExpansion_j_pow_coeff_neg (N : ℕ) :
     (UpperHalfPlane.laurentQExpansion 1 j ^ N).coeff (-N) = 1 := by
   have h := qExpansion_qParam_mul_j_coeff_zero
   rw [PowerSeries.coeff_zero_eq_constantCoeff_apply] at h
