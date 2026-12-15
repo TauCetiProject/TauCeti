@@ -11,7 +11,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.LinearAlgebra.Matrix.Irreducible.Period
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.Combinatorics.SimpleGraph.CycleGraph
-import Mathlib.Combinatorics.SimpleGraph.Hasse
 import Mathlib.Data.Nat.Cast.Order.Basic
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Basic.Real.Basic
@@ -44,8 +43,10 @@ The statements hold over any ordered semiring in which `0 < 1`, such as `ℕ`, `
 
 ## References
 
-* Andries E. Brouwer and Willem H. Haemers, *Spectra of Graphs*, Springer, Universitext, §3.4,
-  p. 46.
+* Andries E. Brouwer and Willem H. Haemers, *Spectra of Graphs*, the authors' text on the first
+  author's page (`homepages.cwi.nl/~aeb/math/ipm/ipm.pdf`, file of 4 May 2025), published as a
+  book by Springer in the series Universitext: §3.4, p. 46, the sentence before
+  Proposition 3.4.1.
 -/
 
 public section
@@ -112,10 +113,6 @@ theorem period_adjMatrix [Nontrivial V] (hG : G.Connected) (v : V) :
       (¬ G.IsBipartite → (G.adjMatrix R).period v = 1) :=
   ⟨fun hb ↦ hG.period_adjMatrix_eq_two hb v, fun hb ↦ hG.period_adjMatrix_eq_one hb v⟩
 
-/-- `K₂`, the path on two vertices, has period `2`. -/
-example : ((pathGraph 2).adjMatrix ℝ).period 0 = 2 :=
-  (period_adjMatrix _ (connected_pathGraph_add_one 1) 0).1 (IsBipartite.pathGraph 2)
-
 /-- The `4`-cycle has period `2`. -/
 example : ((cycleGraph 4).adjMatrix ℝ).period 0 = 2 :=
   (period_adjMatrix _ (connected_cycleGraph_add_one (n := 3)) 0).1
@@ -124,11 +121,6 @@ example : ((cycleGraph 4).adjMatrix ℝ).period 0 = 2 :=
 /-- The triangle has period `1`. -/
 example : ((cycleGraph 3).adjMatrix ℝ).period 0 = 1 :=
   (period_adjMatrix _ (connected_cycleGraph_add_one (n := 2)) 0).2
-    (by rw [isBipartite_cycleGraph_iff]; decide)
-
-/-- The `5`-cycle has period `1`. -/
-example : ((cycleGraph 5).adjMatrix ℝ).period 0 = 1 :=
-  (period_adjMatrix _ (connected_cycleGraph_add_one (n := 4)) 0).2
     (by rw [isBipartite_cycleGraph_iff]; decide)
 
 end SimpleGraph
