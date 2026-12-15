@@ -181,6 +181,14 @@ def BrunTitchmarshFiniteRange : Prop :=
   ∀ n : ℕ, 25 ≤ n → n ≤ 20000 → ∃ Q : ℕ, 2 ≤ Q ∧
     (weightedSieveDiagonal 1 Q (n + 1))⁻¹ + Nat.primeCounting Q ≤ 2 * (n : ℝ) / log n
 
+/-- The finite-range input is equivalent to a cutoff bound at each integer from
+`25` through `20000`. -/
+theorem brunTitchmarshFiniteRange_iff :
+    BrunTitchmarshFiniteRange ↔
+      ∀ n : ℕ, 25 ≤ n → n ≤ 20000 → ∃ Q : ℕ, 2 ≤ Q ∧
+        (weightedSieveDiagonal 1 Q (n + 1))⁻¹ + Nat.primeCounting Q ≤ 2 * (n : ℝ) / log n :=
+  Iff.rfl
+
 /-- The cutoff condition for every real relative length at least `25`.
 The unweighted diagonal estimate is required only up to the square-root cutoff. -/
 theorem exists_weightedSieveDiagonal_cutoff (hE : BrunTitchmarshFiniteRange)
@@ -194,7 +202,7 @@ theorem exists_weightedSieveDiagonal_cutoff (hE : BrunTitchmarshFiniteRange)
   have hlt : t < (⌊t⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one _
   have htlog : 0 < log t := log_pos (by linarith)
   by_cases hsmall : ⌊t⌋₊ ≤ 20000
-  · obtain ⟨Q, hQ, h⟩ := hE _ hn hsmall
+  · obtain ⟨Q, hQ, h⟩ := brunTitchmarshFiniteRange_iff.mp hE _ hn hsmall
     refine ⟨Q, hQ, h.trans ?_⟩
     have hmono := log_div_self_antitoneOn
       (Set.mem_Ici.mpr (exp_one_lt_three.le.trans (by linarith : (3 : ℝ) ≤ ⌊t⌋₊)))
