@@ -14,10 +14,8 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
-import TauCeti.Algebra.MvPolynomial.Eval
-import TauCeti.Algebra.MvPolynomial.PDeriv
-import TauCeti.Data.ZMod.AddMulEquiv
 import TauCeti.NumberTheory.GeometricSieve.PointsModPrime
+import TauCeti.NumberTheory.MvPolynomial.ZModZeroCount
 import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
@@ -33,17 +31,18 @@ applies to the discriminants of binary quartic and binary cubic forms, whose cop
 derivative in the last coefficient is `TauCeti.BinaryQuartic.isRelPrime_discPoly_pderiv` and
 `TauCeti.Cubic.isRelPrime_discrPoly_pderiv`.
 
-Write a residue modulo `p²` as `a + p b` with `a, b ∈ (ℤ ⧸ p)ⁿ`. Since `p² = 0` in `ℤ ⧸ p²`, the
-first-order Taylor expansion `f(a + p b) = f(a) + p ∑ⱼ bⱼ ∂ⱼf(a)` is exact there
-(`MvPolynomial.aeval_add_smul_of_sq_eq_zero`). So `f(a + p b) = 0` forces `f(a) ≡ 0 (mod p)`, and
-the pairs `(a, b)` split into two kinds:
+Sort the zeros of `f` modulo `p²` by their reductions `a` modulo `p`: those above `a` are the zero
+lifts `MvPolynomial.zeroLifts f p 1 a`, and there are none unless `f(a) ≡ 0 (mod p)`. The zeros
+`a` modulo `p` split into two kinds:
 
-* `a` is a common zero of `f` and `∂ᵢf` modulo `p`. Over `ℚ`, the coprime `f` and `∂ᵢf` cut out a
-  locus of dimension at most `n - 2`
+* `a` is singular, so in particular a common zero of `f` and `∂ᵢf` modulo `p`. Over `ℚ`, the
+  coprime `f` and `∂ᵢf` cut out a locus of dimension at most `n - 2`
   (`Ideal.ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime`), so by the uniform bound for
-  points modulo large primes there are `O(p ^ (n - 2))` such `a`, each with `pⁿ` choices of `b`.
-* `a` is a zero of `f` but not of `∂ᵢf` modulo `p`. There are `O(p ^ (n - 1))` such `a`, and for
-  each the coordinates `bⱼ`, `j ≠ i`, determine `bᵢ`, since `∂ᵢf(a)` is invertible.
+  points modulo large primes there are `O(p ^ (n - 2))` such `a`, each with at most `pⁿ` zero
+  lifts (`MvPolynomial.natCard_zeroLifts_of_isSingularMod`).
+* `a` is smooth. There are `O(p ^ (n - 1))` zeros of `f` modulo `p`, and each smooth one has
+  exactly `pⁿ⁻¹` zero lifts (`MvPolynomial.natCard_zeroLifts_of_not_isSingularMod`): this is
+  Hensel's lemma modulo `p²`.
 
 The finitely many primes below the thresholds of the point counts contribute at most
 `p ^ (2n)` residues each and are absorbed into `C`. Primitivity of `f` is not needed for this
@@ -71,6 +70,7 @@ reason: a prime dividing every coefficient of `f` is one of those finitely many 
 public section
 
 open MvPolynomial
+open scoped Finset
 
 namespace TauCeti.GeometricSieve
 
@@ -78,122 +78,55 @@ variable {σ : Type*}
 
 section ZModSq
 
-variable {p : ℕ}
-
-/-- Reduction from `ℤ ⧸ p²` to `ℤ ⧸ p`. -/
-private abbrev reduce (p : ℕ) : ZMod (p ^ 2) →+* ZMod p :=
-  ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)
-
-/-- The number of elements of `κ → ℤ ⧸ p` for a finite type `κ`. -/
-private theorem ncard_univ_fun_zmod (κ : Type*) [Finite κ] :
-    (Set.univ : Set (κ → ZMod p)).ncard = p ^ Nat.card κ := by
-  rw [Set.ncard_univ, Nat.card_fun, Nat.card_zmod]
-
-variable [Fact p.Prime]
-
-/-- The lift `a ↦ a.val` of `ℤ ⧸ p` to `ℤ ⧸ p²` is a section of the reduction. -/
-private theorem reduce_natCast_val (x : ZMod p) : reduce p (x.val : ZMod (p ^ 2)) = x := by
-  rw [map_natCast, ZMod.natCast_zmod_val]
-
-/-- In `ℤ ⧸ p²`, `p y = 0` forces `y ≡ 0 (mod p)`. -/
-private theorem reduce_eq_zero_of_natCast_mul_eq_zero {y : ZMod (p ^ 2)}
-    (h : (p : ZMod (p ^ 2)) * y = 0) : reduce p y = 0 := by
-  rw [← ZMod.natCast_zmod_val y, ← Nat.cast_mul, ZMod.natCast_eq_zero_iff] at h
-  rw [ZMod.castHom_apply, ZMod.cast_eq_val, ZMod.natCast_eq_zero_iff]
-  exact Nat.dvd_of_mul_dvd_mul_left (Fact.out : p.Prime).pos (by rw [← pow_two p]; exact h)
-
-/-- The lift `a ↦ (a.val)ⱼ` of points of `(ℤ ⧸ p)^σ` to `(ℤ ⧸ p²)^σ`. -/
-private def liftVal (a : σ → ZMod p) : σ → ZMod (p ^ 2) :=
-  fun j ↦ ((a j).val : ZMod (p ^ 2))
-
-/-- The parametrization `(a, b) ↦ a + p b` of `(ℤ ⧸ p²)^σ` by pairs of points of `(ℤ ⧸ p)^σ`. -/
-private def liftPair (ab : (σ → ZMod p) × (σ → ZMod p)) : σ → ZMod (p ^ 2) :=
-  liftVal ab.1 + (p : ZMod (p ^ 2)) • liftVal ab.2
-
-private theorem reduce_comp_liftVal (a : σ → ZMod p) : reduce p ∘ liftVal a = a :=
-  funext fun j ↦ reduce_natCast_val (a j)
-
-private theorem reduce_comp_liftPair (ab : (σ → ZMod p) × (σ → ZMod p)) :
-    reduce p ∘ liftPair ab = ab.1 :=
-  funext fun j ↦ by
-    simp only [liftPair, liftVal, Function.comp_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      map_add, map_mul, map_natCast, ZMod.natCast_zmod_val, ZMod.natCast_self, zero_mul, add_zero]
-
-/-- Every point of `(ℤ ⧸ p²)^σ` is `a + p b`: coordinatewise, this is the digit expansion
-`TauCeti.zmodAddMulEquiv p p` of residues modulo `p * p`. -/
-private theorem surjective_liftPair : Function.Surjective (liftPair (σ := σ) (p := p)) := by
-  intro v
-  choose x hx using fun j ↦ (zmodAddMulEquiv p p).surjective (ZMod.ringEquivCongr (sq p) (v j))
-  refine ⟨(fun j ↦ (x j).1, fun j ↦ (x j).2),
-    funext fun j ↦ (ZMod.ringEquivCongr (sq p)).injective ?_⟩
-  rw [← hx j, zmodAddMulEquiv_apply]
-  simp only [liftPair, liftVal, Pi.add_apply, Pi.smul_apply, smul_eq_mul, map_add, map_mul,
-    map_natCast, Nat.cast_add, Nat.cast_mul]
-
-/-- **Hensel uniqueness modulo `p²`.** If `∂ᵢf(a) ≠ 0` modulo `p`, two zeros `a + p b` and
-`a + p b'` of `f` modulo `p²` with `bⱼ = b'ⱼ` for `j ≠ i` coincide: by the first-order Taylor
-expansion, exact as `p² = 0`, their difference is `p ∂ᵢf(a) (bᵢ - b'ᵢ) = 0`. -/
-private theorem eq_of_aeval_liftPair_eq_zero [Finite σ] {f : MvPolynomial σ ℤ} {i : σ}
-    {a b b' : σ → ZMod p} (ha : aeval a (pderiv i f) ≠ 0) (hb : aeval (liftPair (a, b)) f = 0)
-    (hb' : aeval (liftPair (a, b')) f = 0) (hoff : ∀ j ≠ i, b j = b' j) : b = b' := by
-  classical
-  let := Fintype.ofFinite σ
-  have htaylor (c : σ → ZMod p) : aeval (liftPair (a, c)) f =
-      aeval (liftVal a) f + p * ∑ j, aeval (liftVal a) (pderiv j f) * liftVal c j :=
-    aeval_add_smul_of_sq_eq_zero f (ZMod.natCast_pow_eq_zero_of_le p le_rfl) _ _
-  have h0 : (p : ZMod (p ^ 2)) *
-      ∑ j, aeval (liftVal a) (pderiv j f) * (liftVal b j - liftVal b' j) = 0 := by
-    simp only [mul_sub, Finset.sum_sub_distrib]
-    linear_combination hb - hb' - htaylor b + htaylor b'
-  rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [liftVal, hoff j hj]) (by simp)] at h0
-  have hred := reduce_eq_zero_of_natCast_mul_eq_zero h0
-  rw [map_mul, map_sub, comp_aeval_apply_int, reduce_comp_liftVal] at hred
-  have hbi : b i = b' i := by
-    simpa [liftVal, reduce_natCast_val, sub_eq_zero] using (mul_eq_zero.mp hred).resolve_left ha
-  exact funext fun j ↦ if hj : j = i then hj ▸ hbi else hoff j hj
+variable {p : ℕ} [Fact p.Prime]
 
 /-- **Zeros modulo `p²` from zeros modulo `p`.** For every prime `p` and every variable `i`, the
 zeros of `f` in `(ℤ ⧸ p²)ⁿ` number at most `pⁿ` times the common zeros of `f` and `∂ᵢf` in
-`(ℤ ⧸ p)ⁿ`, plus `pⁿ⁻¹` times the zeros of `f` in `(ℤ ⧸ p)ⁿ`. -/
+`(ℤ ⧸ p)ⁿ`, plus `pⁿ⁻¹` times the zeros of `f` in `(ℤ ⧸ p)ⁿ`: sorted by their reductions modulo
+`p`, they are the zero lifts `MvPolynomial.zeroLifts f p 1` of the zeros modulo `p`, of which a
+smooth zero has `pⁿ⁻¹` (`MvPolynomial.natCard_zeroLifts_of_not_isSingularMod`) and a singular
+zero, a common zero of `f` and `∂ᵢf`, at most `pⁿ`
+(`MvPolynomial.natCard_zeroLifts_of_isSingularMod`). -/
 private theorem ncard_zmod_sq_points_le [Finite σ] (f : MvPolynomial σ ℤ) (i : σ) :
     {v : σ → ZMod (p ^ 2) | aeval v f = 0}.ncard ≤
       {a : σ → ZMod p | aeval a f = 0 ∧ aeval a (pderiv i f) = 0}.ncard * p ^ Nat.card σ +
         {a : σ → ZMod p | aeval a f = 0}.ncard * p ^ (Nat.card σ - 1) := by
   classical
-  let T := {ab : (σ → ZMod p) × (σ → ZMod p) | aeval (liftPair ab) f = 0}
-  let Y := {a : σ → ZMod p | aeval a f = 0 ∧ aeval a (pderiv i f) = 0}
-  let Z := {a : σ → ZMod p | aeval a f = 0}
-  let S := {ab : (σ → ZMod p) × (σ → ZMod p) | ab.1 ∈ Z ∧ aeval ab.1 (pderiv i f) ≠ 0 ∧ ab ∈ T}
-  -- Every zero modulo `p²` is `a + p b` for a pair `(a, b) ∈ T`; then `a ∈ Y`, or `(a, b) ∈ S`.
-  have hsurj : {v : σ → ZMod (p ^ 2) | aeval v f = 0} ⊆ liftPair '' T := fun v hv ↦ by
-    obtain ⟨ab, rfl⟩ := surjective_liftPair v
-    exact ⟨ab, hv, rfl⟩
-  have hsplit : T ⊆ Y ×ˢ Set.univ ∪ S := fun ab hab ↦ by
-    have hZ : aeval ab.1 f = 0 := by
-      have h := congrArg (reduce p) (show aeval (liftPair ab) f = 0 from hab)
-      rwa [comp_aeval_apply_int, reduce_comp_liftPair, map_zero] at h
-    by_cases hi : aeval ab.1 (pderiv i f) = 0
-    · exact Or.inl ⟨⟨hZ, hi⟩, Set.mem_univ _⟩
-    · exact Or.inr ⟨hZ, hi, hab⟩
-  -- On `S`, a pair is determined by `a` and the coordinates `bⱼ`, `j ≠ i`.
-  have hS : S.ncard ≤ Z.ncard * p ^ (Nat.card σ - 1) := by
-    refine (Set.ncard_le_ncard_of_injOn (fun ab ↦ (ab.1, fun j : {j // j ≠ i} ↦ ab.2 j)) (s := S)
-      (t := Z ×ˢ Set.univ) (fun ab hab ↦ ⟨hab.1, trivial⟩) ?_).trans_eq ?_
-    · rintro ⟨a, b⟩ ⟨-, ha, hb⟩ ⟨a', b'⟩ ⟨-, -, hb'⟩ hg
-      simp only [Prod.mk.injEq] at hg
-      obtain ⟨rfl, hbb'⟩ := hg
-      exact Prod.ext rfl (eq_of_aeval_liftPair_eq_zero ha hb hb' fun j hj ↦ congrFun hbb' ⟨j, hj⟩)
-    · let := Fintype.ofFinite σ
-      rw [Set.ncard_prod, ncard_univ_fun_zmod, Nat.card_eq_fintype_card,
-        Nat.card_eq_fintype_card, Fintype.card_subtype_compl, Fintype.card_subtype_eq]
-  calc {v : σ → ZMod (p ^ 2) | aeval v f = 0}.ncard ≤ (liftPair '' T).ncard :=
-        Set.ncard_le_ncard hsurj (Set.toFinite _)
-    _ ≤ T.ncard := Set.ncard_image_le (Set.toFinite _)
-    _ ≤ (Y ×ˢ Set.univ ∪ S).ncard := Set.ncard_le_ncard hsplit (Set.toFinite _)
-    _ ≤ (Y ×ˢ Set.univ).ncard + S.ncard := Set.ncard_union_le _ _
-    _ ≤ Y.ncard * p ^ Nat.card σ + Z.ncard * p ^ (Nat.card σ - 1) := by
-        rw [Set.ncard_prod, ncard_univ_fun_zmod]
-        exact Nat.add_le_add_left hS _
+  let := Fintype.ofFinite σ
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  -- Count modulo `p ^ (1 + 1)` and `p ^ 1`, the moduli of `MvPolynomial.zeroLifts f p 1`.
+  have key : {v : σ → ZMod (p ^ (1 + 1)) | aeval v f = 0}.ncard ≤
+      {a : σ → ZMod (p ^ 1) | aeval a f = 0 ∧
+        aeval (fun j ↦ ((a j).cast : ZMod p)) (pderiv i f) = 0}.ncard * p ^ Fintype.card σ +
+        {a : σ → ZMod (p ^ 1) | aeval a f = 0}.ncard * p ^ (Fintype.card σ - 1) := by
+    have : NeZero (p ^ 1) := ⟨pow_ne_zero 1 (NeZero.ne p)⟩
+    have : NeZero (p ^ (1 + 1)) := ⟨pow_ne_zero _ (NeZero.ne p)⟩
+    simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
+      Finset.sum_mul, ite_mul, one_mul, zero_mul, ← Finset.sum_add_distrib]
+    rw [← Finset.card_filter, Finset.card_eq_sum_card_fiberwise (t := Finset.univ)
+      (f := (ZMod.castHom (Dvd.intro_left p (pow_succ' p 1).symm) (ZMod (p ^ 1)) ∘ ·))
+      fun _ _ ↦ Finset.mem_univ _]
+    refine Finset.sum_le_sum fun x _ ↦ ?_
+    have hfib : #{v ∈ {v : σ → ZMod (p ^ (1 + 1)) | aeval v f = 0} |
+        ZMod.castHom (Dvd.intro_left p (pow_succ' p 1).symm) (ZMod (p ^ 1)) ∘ v = x} =
+        Nat.card (f.zeroLifts p 1 x) := by
+      rw [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card']
+      congr 1
+      ext y
+      simp [and_comm]
+    rw [hfib]
+    rcases (f.zeroLifts p 1 x).eq_empty_or_nonempty with h | h
+    · simp [h]
+    have hx := f.aeval_eq_zero_of_mem_zeroLifts h.some_mem
+    by_cases hs : f.IsSingularMod p x
+    · rw [f.natCard_zeroLifts_of_isSingularMod one_ne_zero hs h,
+        ite_eq_left ⟨hx, (f.isSingularMod_iff.mp hs) i⟩]
+      exact Nat.le_add_right _ _
+    · rw [f.natCard_zeroLifts_of_not_isSingularMod one_ne_zero hx hs, ite_eq_left hx]
+      exact Nat.le_add_left _ _
+  rw [pow_one] at key
+  simp only [ZMod.cast_id] at key
+  rwa [Nat.card_eq_fintype_card]
 
 end ZModSq
 
