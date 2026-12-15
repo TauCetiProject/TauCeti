@@ -51,6 +51,8 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
 * `DifferentiableAt.hasDerivAt_wronskian_of_secondOrderLinearEquation`: Abel's identity at a
   point `t` for `P y'' + Q y' + R y = 0` with scalar coefficients `P ≠ 0`, `Q`, `R` (the
   coefficients evaluated at `t`), written with `deriv`.
+* `DifferentiableAt.wronskian_mul`: the Wronskian of `e f` and `e g` is `e²` times that of `f`
+  and `g`.
 
 ## References
 
@@ -121,6 +123,15 @@ theorem _root_.DifferentiableAt.hasDerivAt_wronskian_of_secondOrderLinearEquatio
     linear_combination hfe
   · field_simp
     linear_combination hge
+
+/-- **The Wronskian of a common multiple**: if `e`, `f` and `g` are differentiable at `t`, the
+Wronskian of `e f` and `e g` at `t` is `e(t)²` times the Wronskian `f g' - f' g` at `t`. -/
+theorem _root_.DifferentiableAt.wronskian_mul {e f g : 𝕜 → 𝕜} {t : 𝕜}
+    (he : DifferentiableAt 𝕜 e t) (hf : DifferentiableAt 𝕜 f t) (hg : DifferentiableAt 𝕜 g t) :
+    e t * f t * deriv (fun s ↦ e s * g s) t - deriv (fun s ↦ e s * f s) t * (e t * g t) =
+      e t ^ 2 * (f t * deriv g t - deriv f t * g t) := by
+  rw [deriv_fun_mul he hg, deriv_fun_mul he hf]
+  ring
 
 end FirstOrderTerm
 
