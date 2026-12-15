@@ -225,9 +225,9 @@ lemma single_obj_one : (single hA hA').obj 1 = A :=
 
 /-- The top step of `single hA hA'`, at the index `⊤`, is `A`. -/
 @[simp]
-lemma single_obj_top : (single hA hA').obj ⊤ = A :=
-  -- `⊤` is the last step `Fin.last 1` of `![0, A]`, by definition of `single`, with `n := 1`
-  (rfl)
+lemma single_obj_top : (single hA hA').obj ⊤ = A := by
+  rw [Fin.top_eq_last]
+  simp
 
 end single
 
