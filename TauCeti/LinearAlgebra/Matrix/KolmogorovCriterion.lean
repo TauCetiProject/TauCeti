@@ -36,12 +36,8 @@ this quotient satisfy detailed balance.
 
 ## Main statements
 
-* `Matrix.prod_range_add_apply_of_reverse`: the product of entries along a walk followed by a
-  reversed walk.
 * `Matrix.prod_mul_prod_eq_of_forall_cycle`: under the cycle condition, two walks with the same
   ends have proportional forward and backward products.
-* `Matrix.div_mul_apply_eq_of_forall_cycle`: under the cycle condition, the quotients of the
-  forward by the backward products satisfy detailed balance between the ends of two walks.
 * `Matrix.HasDetailedBalance.mul_prod_range_eq`: detailed balance multiplies along a walk.
 * `Matrix.HasDetailedBalance.prod_range_eq_of_cycle`: detailed balance with a cancellable
   weight at the start gives equal products along a closed walk and its reverse.
@@ -67,32 +63,26 @@ section Walk
 
 variable [CommMonoid R]
 
-/-- Two sequences that agree up to `n` have the same product of entries along their first `n`
-steps. -/
-theorem prod_range_apply_congr (B : Matrix S S R) {n : ℕ} {c e : ℕ → S}
-    (hc : ∀ k ≤ n, e k = c k) :
-    ∏ k ∈ range n, B (e k) (e (k + 1)) = ∏ k ∈ range n, B (c k) (c (k + 1)) :=
-  prod_congr rfl fun k hk ↦ by
-    rw [mem_range] at hk
-    rw [hc k hk.le, hc (k + 1) hk]
-
 /-- The product of entries along a walk that follows `c` up to step `n` and then takes one more
 step. -/
-theorem prod_range_succ_apply_of_forall_le (B : Matrix S S R) {n : ℕ} {c e : ℕ → S}
+private theorem prod_range_succ_apply_of_forall_le (B : Matrix S S R) {n : ℕ} {c e : ℕ → S}
     (hc : ∀ k ≤ n, e k = c k) :
     ∏ k ∈ range (n + 1), B (e k) (e (k + 1)) =
       (∏ k ∈ range n, B (c k) (c (k + 1))) * B (c n) (e (n + 1)) := by
-  rw [prod_range_succ, prod_range_apply_congr B hc, hc n le_rfl]
+  rw [prod_range_succ, hc n le_rfl]
+  congr 1
+  exact prod_congr rfl fun k hk ↦ by rw [hc k (mem_range.1 hk).le, hc (k + 1) (mem_range.1 hk)]
 
 /-- The product of entries along a walk that follows `c` for `n` steps and then follows `d`
 backwards for `m` steps is the forward product along `c` times the backward product along `d`. -/
-theorem prod_range_add_apply_of_reverse (B : Matrix S S R) {n m : ℕ} {c d e : ℕ → S}
+private theorem prod_range_add_apply_of_reverse (B : Matrix S S R) {n m : ℕ} {c d e : ℕ → S}
     (hc : ∀ k ≤ n, e k = c k) (hd : ∀ k ≤ m, e (n + k) = d (m - k)) :
     ∏ k ∈ range (n + m), B (e k) (e (k + 1)) =
       (∏ k ∈ range n, B (c k) (c (k + 1))) * ∏ k ∈ range m, B (d (k + 1)) (d k) := by
-  rw [prod_range_add, prod_range_apply_congr B hc,
-    ← prod_range_reflect (fun k ↦ B (d (k + 1)) (d k)) m]
-  refine congrArg _ (prod_congr rfl fun k hk ↦ ?_)
+  rw [prod_range_add, ← prod_range_reflect (fun k ↦ B (d (k + 1)) (d k)) m]
+  congr 1
+  · exact prod_congr rfl fun k hk ↦ by rw [hc k (mem_range.1 hk).le, hc (k + 1) (mem_range.1 hk)]
+  refine prod_congr rfl fun k hk ↦ ?_
   rw [mem_range] at hk
   rw [hd k hk.le, add_assoc, hd (k + 1) hk, show m - 1 - k + 1 = m - k by omega,
     show m - 1 - k = m - (k + 1) by omega]
@@ -138,7 +128,7 @@ end Walk
 /-- **Detailed balance gives the cycle condition.** If `π` satisfies detailed balance for `B` and
 the weight `π (c 0)` is nonzero, then along a closed walk `c 0, ..., c n = c 0` the product of the
 entries equals the product of the entries of the reversed walk. -/
-theorem HasDetailedBalance.prod_range_eq_of_cycle [CommMonoidWithZero R] [IsLeftCancelMulZero R]
+theorem HasDetailedBalance.prod_range_eq_of_cycle [CommMonoid R] [Zero R] [IsLeftCancelMulZero R]
     {B : Matrix S S R} {π : S → R} (h : B.HasDetailedBalance π) {n : ℕ} {c : ℕ → S}
     (hc : c n = c 0) (hπ : π (c 0) ≠ 0) :
     ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k) :=
@@ -170,7 +160,7 @@ theorem IsMetzler.apply_pos_of_forall_cycle [CommSemiring R] [PartialOrder R]
 
 /-- Under the cycle condition, the quotients of the forward product by the backward product along
 two walks `c` and `d` with the same start satisfy detailed balance between their ends. -/
-theorem div_mul_apply_eq_of_forall_cycle [Semifield R] {B : Matrix S S R}
+private theorem div_mul_apply_eq_of_forall_cycle [Semifield R] {B : Matrix S S R}
     (hcyc : ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
       ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k))
     {n m : ℕ} {c d : ℕ → S} (h0 : c 0 = d 0)
@@ -192,7 +182,7 @@ theorem div_mul_apply_eq_of_forall_cycle [Semifield R] {B : Matrix S S R}
 /-- **Kolmogorov's criterion.** A Metzler matrix `B` that is an irreducible generator has strictly
 positive weights satisfying detailed balance if and only if, along every closed walk
 `c 0, ..., c n = c 0`, the product of the entries equals the product of the entries of the
-reversed walk. -/
+reversed walk. This is Theorem 1.8 and equation (1.22) of Kelly, p. 23. -/
 theorem exists_detailedBalance_iff_cycle [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
     {B : Matrix S S R} (hB : B.IsMetzler) (hirr : B.IsIrreducibleGenerator) :
     (∃ π : S → R, (∀ i, 0 < π i) ∧ B.HasDetailedBalance π) ↔
