@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.LocalLimit.IntegerSpan
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
-public import TauCeti.Probability.Process.HittingTime
 public import TauCeti.Probability.RandomWalk.FirstPassage
 
 /-!
