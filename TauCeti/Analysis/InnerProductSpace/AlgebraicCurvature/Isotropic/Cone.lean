@@ -54,7 +54,7 @@ have positive scalar curvature.
 * `TauCeti.FourTensor.comap_algebraicCurvaturePullback_picCone` and
   `TauCeti.FourTensor.comap_algebraicCurvaturePullback_pic2Cone`: orthogonal invariance.
 * `TauCeti.FourTensor.salient_pic2Cone`: the PIC2 cone is salient in dimension at least four.
-* `TauCeti.FourTensor.IsAlgebraicCurvature.isotropicExpression_eq_inner_curvatureEndomorphism_add`:
+* `IsAlgebraicCurvature.isotropicExpression_eq_inner_curvatureEndomorphism_add_inner`:
   the isotropic expression as a sum of two values of the curvature operator.
 * `TauCeti.FourTensor.nonnegCurvatureOperatorCone_le_pic2Cone`: a nonnegative curvature operator
   satisfies PIC2.
@@ -283,7 +283,7 @@ theorem nonempty_interior_picCone :
 tensor `r` with curvature operator `R = curvatureEndomorphism r` and vectors `f₀, f₁, f₂, f₃`,
 the isotropic expression is `⟪R α, α⟫ + ⟪R β, β⟫` for the bivectors `α = f₀ ∧ f₂ - f₁ ∧ f₃` and
 `β = f₀ ∧ f₃ + f₁ ∧ f₂`, the real and imaginary parts of `(f₀ + i f₁) ∧ (f₂ + i f₃)`. -/
-theorem IsAlgebraicCurvature.isotropicExpression_eq_inner_curvatureEndomorphism_add
+theorem IsAlgebraicCurvature.isotropicExpression_eq_inner_curvatureEndomorphism_add_inner
     {r : FourTensor V} (hr : IsAlgebraicCurvature r) (f : Fin 4 → V) :
     isotropicExpression r f =
       ⟪curvatureEndomorphism r
@@ -305,7 +305,7 @@ is a sum of two values of the curvature operator. -/
 theorem nonnegCurvatureOperatorCone_le_pic2Cone : nonnegCurvatureOperatorCone V ≤ pic2Cone V :=
   fun r hr ↦ mem_pic2Cone.mpr <| isPIC2FourFrame_of_forall_isotropicExpression_nonneg fun f ↦ by
     have hR := mem_algebraicCurvatureSubmodule.mp r.property
-    rw [hR.isotropicExpression_eq_inner_curvatureEndomorphism_add]
+    rw [hR.isotropicExpression_eq_inner_curvatureEndomorphism_add_inner]
     exact add_nonneg (mem_nonnegCurvatureOperatorCone.mp hr _)
       (mem_nonnegCurvatureOperatorCone.mp hr _)
 
