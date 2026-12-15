@@ -72,21 +72,21 @@ theorem isContact_mpullback_fst_realLineCoordForm_iff (τ : SmoothForm I M ℝ 2
   let L : TangentSpace (𝓘(ℝ).prod I) p ≃ₗ[ℝ] ℝ × TangentSpace I p.2 :=
     (Manifold.tangentSpaceProdEquiv p).toLinearEquiv.trans
       ((NormedSpace.fromTangentSpace p.1).toLinearEquiv.prodCongr (LinearEquiv.refl ℝ _))
+  have hL : ∀ v, L v = (NormedSpace.fromTangentSpace p.1 (Manifold.tangentSpaceProdEquiv p v).1,
+      (Manifold.tangentSpaceProdEquiv p v).2) := fun _ ↦ rfl
   have ha : (degreeOneEquiv (mpullback Prod.fst contMDiff_fst realLineCoordForm :
       SmoothForm (𝓘(ℝ).prod I) (ℝ × M) ℝ 1) p : TangentSpace (𝓘(ℝ).prod I) p →ₗ[ℝ] ℝ) =
       LinearMap.fst ℝ ℝ (TangentSpace I p.2) ∘ₗ L.toLinearMap :=
     LinearMap.ext fun v ↦ by
-      rw [degreeOneEquiv_coe_apply, mpullback_fst_realLineCoordForm_apply]
-      simp only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-        LinearEquiv.prodCongr_apply, LinearMap.fst_apply, ContinuousLinearEquiv.coe_toLinearEquiv]
+      rw [degreeOneEquiv_coe_apply, mpullback_fst_realLineCoordForm_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap, hL, LinearMap.fst_apply]
   have hB : (mpullback Prod.snd contMDiff_snd τ).bilinFormAt p =
       ((τ.bilinFormAt p.2).compl₁₂ (LinearMap.snd ℝ ℝ _) (LinearMap.snd ℝ ℝ _)).compl₁₂
         L.toLinearMap L.toLinearMap :=
     LinearMap.ext₂ fun v w ↦ by
       rw [bilinFormAt_apply, eval₂_mpullback_snd]
-      simp only [L, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-        LinearEquiv.prodCongr_apply, LinearMap.snd_apply, LinearEquiv.refl_apply, bilinFormAt_apply,
-        ContinuousLinearEquiv.coe_toLinearEquiv]
+      simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, hL, LinearMap.snd_apply,
+        bilinFormAt_apply]
   rw [ha, hB, Module.Dual.isContact_comp_linearEquiv_compl₁₂_iff,
     Module.Dual.isContact_fst_compl₁₂_snd_iff]
 

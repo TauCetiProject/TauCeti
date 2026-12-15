@@ -131,25 +131,35 @@ private theorem apply_zero_neg_one_eq_iff {J : AlmostComplexStructure ((ℝ × �
   · rw [show (((0 : ℝ), (-1 : ℝ)), (0 : F)) = -(((0 : ℝ), (1 : ℝ)), (0 : F)) by ext <;> simp,
       J.toLinearMap.map_neg, J.apply_eq_neg_of_apply_eq h, neg_neg]
 
-/-- **The dictionary between cylindrical complex structures.** Let `τ` be a left-separating
-bilinear form on `F`, and `J` a complex structure on `(ℝ_s × ℝ_t) × F`. Read through the
-coordinate change `a = -t`, `J` is cylindrical for the first projection of `ℝ_s × F` and for `τ`
-on the second components, that is `J ∂_a = ∂ₛ`, `J` preserves `{0} × F` and is compatible with `τ`
-there, exactly when
+/-- A complex structure on `ℝ × (ℝ × F)` that is cylindrical for the first projection of `ℝ × F`
+and for `τ` on the second components forces `τ` to be left-separating, by its positivity. -/
+private theorem separatingLeft_of_isCylindricalComplexStructure
+    {J : AlmostComplexStructure (ℝ × (ℝ × F))}
+    (hJ : Module.Dual.IsCylindricalComplexStructure (LinearMap.fst ℝ ℝ F)
+      (τ.compl₁₂ (LinearMap.snd ℝ ℝ F) (LinearMap.snd ℝ ℝ F)) J) :
+    τ.SeparatingLeft := fun w hw ↦ by
+  by_contra hne
+  have h := hJ.pos (0, w) rfl (by simpa using hne)
+  rw [LinearMap.compl₁₂_apply, LinearMap.snd_apply, hw] at h
+  exact lt_irrefl 0 h
+
+/-- **The dictionary between cylindrical complex structures.** Let `J` be a complex structure on
+`(ℝ_s × ℝ_t) × F`. Read through the coordinate change `a = -t`, `J` is cylindrical for the first
+projection of `ℝ_s × F` and for `τ` on the second components, that is `J ∂_a = ∂ₛ`, `J` preserves
+`{0} × F` and is compatible with `τ` there, exactly when
 
 * `J ∂ₛ = ∂ₜ`, as for Lipshitz's almost complex structures;
 * `J` preserves the vertical subspace `{0} × F`;
 * `τ (w, J w) > 0` for every nonzero vertical `w`, and `τ` is invariant under `J` on vertical
   vectors. -/
 theorem isCylindricalComplexStructure_transport_heegaardEndEquiv_symm_iff
-    (hτ : LinearMap.SeparatingLeft τ) (J : AlmostComplexStructure ((ℝ × ℝ) × F)) :
+    (J : AlmostComplexStructure ((ℝ × ℝ) × F)) :
     Module.Dual.IsCylindricalComplexStructure (LinearMap.fst ℝ ℝ F)
         (τ.compl₁₂ (LinearMap.snd ℝ ℝ F) (LinearMap.snd ℝ ℝ F))
         (J.transport (heegaardEndEquiv F).symm) ↔
       J ((1, 0), 0) = ((0, 1), 0) ∧ (∀ w, (J ((0, 0), w)).1 = 0) ∧
         (∀ w, w ≠ 0 → 0 < τ w (J ((0, 0), w)).2) ∧
         ∀ v w, τ (J ((0, 0), v)).2 (J ((0, 0), w)).2 = τ v w := by
-  have hR := Module.Dual.reebVector_fst_compl₁₂_snd hτ
   -- The vertical vectors of `ℝ_s × F` are those of `ker ds`.
   have hker : ∀ v : ℝ × F, LinearMap.fst ℝ ℝ F v = 0 ↔ v = (0, v.2) := fun v ↦
     ⟨fun h ↦ Prod.ext h rfl, fun h ↦ by rw [h, LinearMap.fst_apply]⟩
@@ -157,30 +167,30 @@ theorem isCylindricalComplexStructure_transport_heegaardEndEquiv_symm_iff
   · intro hJ
     refine ⟨apply_zero_neg_one_eq_iff.1 ?_, fun w ↦ ?_, fun w hw ↦ ?_, fun v w ↦ ?_⟩
     · have h := hJ.apply_one_zero
-      rw [hR, AlmostComplexStructure.transport_apply, LinearEquiv.symm_symm,
-        heegaardEndEquiv_apply] at h
-      have h' := congrArg (heegaardEndEquiv F) h
-      simpa using h'
+      rw [Module.Dual.reebVector_fst_compl₁₂_snd
+        (separatingLeft_of_isCylindricalComplexStructure hJ),
+        AlmostComplexStructure.transport_symm_apply, heegaardEndEquiv_apply] at h
+      simpa using congrArg (heegaardEndEquiv F) h
     · have h₁ := hJ.fst_apply_zero (0, w) rfl
       have h₂ := hJ.apply_snd_apply_zero (0, w) rfl
-      simp only [AlmostComplexStructure.transport_apply, LinearEquiv.symm_symm,
-        heegaardEndEquiv_apply, heegaardEndEquiv_symm_apply, LinearMap.fst_apply, neg_eq_zero,
-        neg_zero] at h₁ h₂
+      simp only [AlmostComplexStructure.transport_symm_apply, heegaardEndEquiv_apply,
+        heegaardEndEquiv_symm_apply, LinearMap.fst_apply, neg_eq_zero, neg_zero] at h₁ h₂
       exact Prod.ext h₂ h₁
-    · have h := hJ.pos (0, w) rfl (by simpa using hw)
-      simpa using h
-    · have h := hJ.invariant (0, v) (0, w) rfl rfl
-      simpa using h
+    · simpa using hJ.pos (0, w) rfl (by simpa using hw)
+    · simpa using hJ.invariant (0, v) (0, w) rfl rfl
   · rintro ⟨h₁, h₂, h₃, h₄⟩
+    -- Positivity on the vertical vectors makes `τ` left-separating.
+    have hτ : τ.SeparatingLeft := fun w hw ↦ by
+      by_contra hne
+      exact (h₃ w hne).ne' (hw _)
     have hvert : ∀ w, J.transport (heegaardEndEquiv F).symm (0, (0, w)) =
         (0, (0, (J ((0, 0), w)).2)) := fun w ↦ by
-      have h := h₂ w
-      simp only [AlmostComplexStructure.transport_apply, LinearEquiv.symm_symm,
-        heegaardEndEquiv_apply, heegaardEndEquiv_symm_apply, neg_zero]
-      rw [h]
+      simp only [AlmostComplexStructure.transport_symm_apply, heegaardEndEquiv_apply,
+        heegaardEndEquiv_symm_apply, neg_zero]
+      rw [h₂ w]
       simp
     refine ⟨?_, fun v hv ↦ ?_, fun v hv ↦ ?_, fun v hv hv0 ↦ ?_, fun v w hv hw ↦ ?_⟩
-    · rw [hR, AlmostComplexStructure.transport_apply, LinearEquiv.symm_symm,
+    · rw [Module.Dual.reebVector_fst_compl₁₂_snd hτ, AlmostComplexStructure.transport_symm_apply,
         heegaardEndEquiv_apply]
       simp only [Prod.fst_zero, Prod.snd_zero]
       rw [apply_zero_neg_one_eq_iff.2 h₁]
@@ -195,11 +205,11 @@ theorem isCylindricalComplexStructure_transport_heegaardEndEquiv_symm_iff
 
 /-- **The sign of `a = -t` is forced.** Under an identification of `ℝ_a × (ℝ_s × F)` with
 `(ℝ_s × ℝ_t) × F` reading `a` as `t`, that is `(a, (s, w)) ↦ ((s, a), w)`, no complex structure `J`
-on `(ℝ_s × ℝ_t) × F` with `J ∂ₛ = ∂ₜ` is cylindrical for the first projection of `ℝ_s × F` and a
-left-separating form `τ` on the second components: it sends `∂_a = ∂ₜ` to `-∂ₛ`, the negative of
-the Reeb vector. -/
+on `(ℝ_s × ℝ_t) × F` with `J ∂ₛ = ∂ₜ` is cylindrical for the first projection of `ℝ_s × F` and any
+form `τ` on the second components: it sends `∂_a = ∂ₜ` to `-∂ₛ`, the negative of the Reeb
+vector. -/
 theorem not_isCylindricalComplexStructure_transport_symm_of_apply_eq
-    (hτ : LinearMap.SeparatingLeft τ) {e : (ℝ × (ℝ × F)) ≃ₗ[ℝ] ((ℝ × ℝ) × F)}
+    {e : (ℝ × (ℝ × F)) ≃ₗ[ℝ] ((ℝ × ℝ) × F)}
     (he : ∀ x, e x = ((x.2.1, x.1), x.2.2)) {J : AlmostComplexStructure ((ℝ × ℝ) × F)}
     (hJ : J ((1, 0), 0) = ((0, 1), 0)) :
     ¬Module.Dual.IsCylindricalComplexStructure (LinearMap.fst ℝ ℝ F)
@@ -211,8 +221,8 @@ theorem not_isCylindricalComplexStructure_transport_symm_of_apply_eq
     ext <;> simp
   have hs : e.symm ((-1, 0), 0) = (0, (-1, 0)) := by
     rw [LinearEquiv.symm_apply_eq, he]
-  rw [Module.Dual.reebVector_fst_compl₁₂_snd hτ, AlmostComplexStructure.transport_apply,
-    LinearEquiv.symm_symm, he] at h₁
+  rw [Module.Dual.reebVector_fst_compl₁₂_snd (separatingLeft_of_isCylindricalComplexStructure h),
+    AlmostComplexStructure.transport_symm_apply, he] at h₁
   simp only [Prod.fst_zero, Prod.snd_zero, ht, hs] at h₁
   have h₂ := congrArg (fun x : ℝ × (ℝ × F) ↦ x.2.1) h₁
   norm_num at h₂
@@ -220,25 +230,27 @@ theorem not_isCylindricalComplexStructure_transport_symm_of_apply_eq
 variable [FiniteDimensional ℝ F]
 
 /-- **The dictionary produces tame structures.** If `J` on `(ℝ_s × ℝ_t) × F` is cylindrical for
-the first projection of `ℝ_s × F` and for an alternating nondegenerate form `τ` on the second
-components, read through the coordinate change `a = -t`, then `J` is tamed by the split form
-`ds ∧ dt + τ`. This is the tameness condition of Lipshitz's cylindrical almost complex
-structures. -/
+the first projection of `ℝ_s × F` and for an alternating form `τ` on the second components, read
+through the coordinate change `a = -t`, then `J` is tamed by the split form `ds ∧ dt + τ`. This is
+the tameness condition of Lipshitz's cylindrical almost complex structures. -/
 theorem mul_sub_mul_add_apply_pos_of_isCylindricalComplexStructure_transport
-    (hτ : τ.IsAlt) (hτ' : τ.Nondegenerate) {J : AlmostComplexStructure ((ℝ × ℝ) × F)}
+    (hτ : τ.IsAlt) {J : AlmostComplexStructure ((ℝ × ℝ) × F)}
     (hJ : Module.Dual.IsCylindricalComplexStructure (LinearMap.fst ℝ ℝ F)
         (τ.compl₁₂ (LinearMap.snd ℝ ℝ F) (LinearMap.snd ℝ ℝ F))
         (J.transport (heegaardEndEquiv F).symm)) (x : (ℝ × ℝ) × F) (hx : x ≠ 0) :
     0 < x.1.1 * (J x).1.2 - x.1.2 * (J x).1.1 + τ x.2 (J x).2 := by
   have hB : LinearMap.BilinForm.IsAlt (τ.compl₁₂ (LinearMap.snd ℝ ℝ F) (LinearMap.snd ℝ ℝ F)) :=
     fun v ↦ hτ v.2
-  have hc := hJ.compatible hB (Module.Dual.isContact_fst_compl₁₂_snd_iff.2 hτ')
-  have h : 0 < (Module.Dual.symplectizationSymplecticForm _ _ hB
-      (Module.Dual.isContact_fst_compl₁₂_snd_iff.2 hτ')).toBilinForm ((heegaardEndEquiv F).symm x)
+  -- An alternating form is nondegenerate once it is left-separating.
+  have ha := Module.Dual.isContact_fst_compl₁₂_snd_iff.2
+    (hτ.isRefl.nondegenerate_iff_separatingLeft.2
+      (separatingLeft_of_isCylindricalComplexStructure hJ))
+  have h : 0 < (Module.Dual.symplectizationSymplecticForm _ _ hB ha).toBilinForm
+      ((heegaardEndEquiv F).symm x)
       ((J.transport (heegaardEndEquiv F).symm) ((heegaardEndEquiv F).symm x)) :=
-    hc.tames _ ((LinearEquiv.map_ne_zero_iff _).2 hx)
+    (hJ.compatible hB ha).tames _ ((LinearEquiv.map_ne_zero_iff _).2 hx)
   simp only [Module.Dual.symplectizationSymplecticForm_toBilinForm] at h
-  rwa [AlmostComplexStructure.transport_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply,
+  rwa [AlmostComplexStructure.transport_symm_apply, LinearEquiv.apply_symm_apply,
     symplectizationForm_heegaardEndEquiv_symm_apply] at h
 
 end TauCeti
