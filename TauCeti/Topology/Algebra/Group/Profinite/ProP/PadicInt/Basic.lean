@@ -141,19 +141,6 @@ theorem index_padicIntLevel : (padicIntLevel p m).toSubgroup.index = p ^ m := by
     Subgroup.index_comap_of_surjective ⊥ (surjective_toMultiplicative_toZModPow p m),
     Subgroup.index_bot, Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
 
-/-- **The levels of `ℤ_p` are cofinal.** Every open subgroup of `Multiplicative ℤ_[p]` contains the
-level `p ^ m ℤ_p` for some `m`: an open subgroup contains a ball around `1`, and the balls around
-`1` are the levels. -/
-theorem exists_padicIntLevel_le (U : OpenSubgroup (Multiplicative ℤ_[p])) :
-    ∃ m, (padicIntLevel p m).toOpenSubgroup ≤ U := by
-  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.mp (U.isOpen.mem_nhds U.one_mem)
-  obtain ⟨m, hm⟩ := PadicInt.exists_pow_neg_lt p hε
-  refine ⟨m, fun x hx ↦ hεU ?_⟩
-  have hx' : ‖x.toAdd‖ ≤ (p : ℝ) ^ (-m : ℤ) :=
-    (PadicInt.norm_le_pow_iff_mem_span_pow _ m).mpr
-      (Ideal.mem_span_singleton.mpr ((mem_padicIntLevel_iff p m).mp hx))
-  simpa [Metric.mem_ball, dist_zero_right] using hx'.trans_lt hm
-
 /-- **The principal ideals `p ^ m ℤ_p` form a neighbourhood basis of `0`.** Every neighbourhood of
 `0` in `ℤ_[p]` contains the multiples of `p ^ m` for some `m`. -/
 theorem exists_pow_dvd_subset_of_mem_nhds {U : Set ℤ_[p]} (hU : U ∈ nhds (0 : ℤ_[p])) :
@@ -164,6 +151,16 @@ theorem exists_pow_dvd_subset_of_mem_nhds {U : Set ℤ_[p]} (hU : U ∈ nhds (0 
   have hx' : ‖x‖ ≤ (p : ℝ) ^ (-m : ℤ) :=
     (PadicInt.norm_le_pow_iff_mem_span_pow x m).mpr (Ideal.mem_span_singleton.mpr hx)
   simpa [Metric.mem_ball, dist_zero_right] using hx'.trans_lt hm
+
+/-- **The levels of `ℤ_p` are cofinal.** Every open subgroup of `Multiplicative ℤ_[p]` contains the
+level `p ^ m ℤ_p` for some `m`: an open subgroup contains a ball around `1`, and the balls around
+`1` are the levels. -/
+theorem exists_padicIntLevel_le (U : OpenSubgroup (Multiplicative ℤ_[p])) :
+    ∃ m, (padicIntLevel p m).toOpenSubgroup ≤ U := by
+  have hU : {x : ℤ_[p] | Multiplicative.ofAdd x ∈ U.toSubgroup} ∈ nhds (0 : ℤ_[p]) :=
+    (U.isOpen.preimage continuous_ofAdd).mem_nhds (by simp)
+  obtain ⟨m, hm⟩ := exists_pow_dvd_subset_of_mem_nhds p hU
+  exact ⟨m, fun x hx ↦ hm x.toAdd ((mem_padicIntLevel_iff p m).mp hx)⟩
 
 /-- **Multiplication by `p ^ m` identifies `ℤ_p` with its level `p ^ m ℤ_p`**, as topological
 groups: `t ↦ t ^ p ^ m` in multiplicative notation. It is injective since `ℤ_[p]` is a domain of

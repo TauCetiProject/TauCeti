@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-public import Mathlib.Data.Fintype.Prod
-public import Mathlib.RingTheory.Filtration
+public import TauCeti.NumberTheory.Padics.FiniteSublattice
 
 /-!
 # Uniform levels of products of `p`-adic integers
@@ -69,21 +68,12 @@ variable (p : ℕ) [Fact p.Prime] (ι : Type u) (n : ℕ)
 
 /-! ## Coordinatewise reduction -/
 
-/-- Coordinatewise reduction modulo `p ^ n` on the additive product `ι → ℤ_[p]`. -/
-private noncomputable def padicIntPiToZModPowAdd :
-    (ι → ℤ_[p]) →+ (ι → ZMod (p ^ n)) where
-  toFun x i := PadicInt.toZModPow n (x i)
-  map_zero' := by
-    ext i
-    simp
-  map_add' x y := by
-    ext i
-    simp [map_add]
-
-/-- Coordinatewise reduction modulo `p ^ n` on `ℤ_[p] ^ ι`, written multiplicatively. -/
+/-- Coordinatewise reduction modulo `p ^ n` on `ℤ_[p] ^ ι`, written multiplicatively. Its
+underlying additive map is the existing coordinatewise reduction `padicVectorReduction` of
+`p`-adic vectors. -/
 noncomputable def padicIntPiToZModPow :
     Multiplicative (ι → ℤ_[p]) →ₜ* Multiplicative (ι → ZMod (p ^ n)) where
-  toFun x := ofAdd (padicIntPiToZModPowAdd p ι n x.toAdd)
+  toFun x := ofAdd (padicVectorReduction ι p n x.toAdd)
   map_one' := by
     apply Multiplicative.toAdd.injective
     simp
@@ -91,28 +81,31 @@ noncomputable def padicIntPiToZModPow :
     apply Multiplicative.toAdd.injective
     simp [map_add]
   continuous_toFun := by
-    have h : Continuous (padicIntPiToZModPowAdd p ι n) := by
+    have h : Continuous (fun x : Multiplicative (ι → ℤ_[p]) =>
+        padicVectorReduction ι p n x.toAdd) := by
       refine continuous_pi fun i => ?_
-      exact (PadicInt.continuous_toZModPow (p := p) n).comp (continuous_apply i)
-    exact continuous_ofAdd.comp (h.comp continuous_toAdd)
+      simp only [padicVectorReduction_apply]
+      exact (PadicInt.continuous_toZModPow (p := p) n).comp
+        ((continuous_apply i).comp continuous_toAdd)
+    exact continuous_ofAdd.comp h
 
 /-- Coordinatewise reduction modulo `p ^ n` evaluates as the truncation in each coordinate. -/
 @[simp]
 theorem padicIntPiToZModPow_apply (x : Multiplicative (ι → ℤ_[p])) (i : ι) :
     (padicIntPiToZModPow p ι n x).toAdd i = PadicInt.toZModPow n (x.toAdd i) :=
-  (rfl)
+  padicVectorReduction_apply ι p n x.toAdd i
 
-/-- Coordinatewise reduction modulo `p ^ n` is surjective, because each coordinate truncation is
-surjective. -/
+/-- Coordinatewise reduction modulo `p ^ n` is surjective, because the coordinatewise reduction of
+p-adic vectors is. -/
 theorem surjective_padicIntPiToZModPow :
     Function.Surjective (padicIntPiToZModPow p ι n) := by
   intro y
-  choose x hx using fun i =>
-    ZMod.ringHom_surjective (PadicInt.toZModPow (p := p) n) (y.toAdd i)
+  obtain ⟨x, hx⟩ := padicVectorReduction_surjective ι p n y.toAdd
   refine ⟨ofAdd x, ?_⟩
   apply Multiplicative.toAdd.injective
   ext i
-  simpa using hx i
+  rw [padicIntPiToZModPow_apply]
+  simpa using congrFun hx i
 
 /-! ## The uniform level -/
 
@@ -129,15 +122,18 @@ noncomputable def padicIntPiPowSubgroup : Subgroup (Multiplicative (ι → ℤ_[
 @[simp]
 theorem mem_padicIntPiPowSubgroup_iff {x : Multiplicative (ι → ℤ_[p])} :
     x ∈ padicIntPiPowSubgroup p ι n ↔ ∀ i, (p : ℤ_[p]) ^ n ∣ x.toAdd i := by
-  rw [padicIntPiPowSubgroup, MonoidHom.mem_ker]
+  have hmem : x ∈ padicIntPiPowSubgroup p ι n ↔
+      padicVectorReduction ι p n x.toAdd = 0 := by
+    rw [padicIntPiPowSubgroup, MonoidHom.mem_ker]
+    exact ofAdd_eq_one
+  rw [hmem, ← LinearMap.mem_ker, mem_ker_padicVectorReduction_iff]
   constructor
-  · intro h i
-    have h' := congrArg (fun y : Multiplicative (ι → ZMod (p ^ n)) => y.toAdd i) h
-    simpa [PadicInt.toZModPow_eq_zero_iff_dvd] using h'
+  · rintro ⟨y, hy⟩ i
+    rw [hy, Pi.smul_apply, smul_eq_mul]
+    exact ⟨y i, rfl⟩
   · intro h
-    apply Multiplicative.toAdd.injective
-    ext i
-    simpa [PadicInt.toZModPow_eq_zero_iff_dvd] using h i
+    choose y hy using h
+    exact ⟨y, funext fun i => by rw [hy i, Pi.smul_apply, smul_eq_mul]⟩
 
 /-- The uniform level `p ^ n` is the range of the coordinatewise `p ^ n`-power map. -/
 theorem padicIntPiPowSubgroup_eq_range :
@@ -155,17 +151,12 @@ theorem padicIntPiPowSubgroup_eq_range :
   · rintro ⟨y, rfl⟩ i
     simp [toAdd_pow, nsmul_eq_mul, Nat.cast_pow]
 
-/-- The coordinatewise `p ^ n`-power map is injective. -/
+/-- The coordinatewise `p ^ n`-power map is injective, because `ℤ_[p] ^ ι` is torsion-free. -/
 theorem padicIntPiPow_injective :
     Function.Injective (fun x : Multiplicative (ι → ℤ_[p]) => x ^ p ^ n) := by
   intro x y hxy
-  have hp : (p : ℤ_[p]) ^ n ≠ 0 :=
-    pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-  apply Multiplicative.toAdd.injective
-  funext i
-  have h := congrArg (fun z : Multiplicative (ι → ℤ_[p]) => z.toAdd i) hxy
-  simp only [toAdd_pow, nsmul_eq_mul, Nat.cast_pow] at h
-  exact mul_left_cancel₀ hp h
+  exact IsMulTorsionFree.eq_of_pow_eq_pow_of_commute
+    (pow_ne_zero n (Fact.out : p.Prime).ne_zero) (Commute.all x y) hxy
 
 /-- **The coordinatewise `p ^ n`-power map identifies `ℤ_[p] ^ ι` with the uniform level
 `p ^ n`**, as topological groups. It is injective because `ℤ_[p]` has no zero divisors, and its
@@ -177,15 +168,9 @@ noncomputable def padicIntPiPowEquiv :
       (mem_padicIntPiPowSubgroup_iff p ι n).mpr fun i =>
         ⟨x.toAdd i, by simp [toAdd_pow, nsmul_eq_mul, Nat.cast_pow]⟩)
     ((continuous_pow (p ^ n)).subtype_mk _) <| by
-    refine ⟨fun x y hxy => padicIntPiPow_injective p ι n ?_, fun y => ?_⟩
-    · have h := congrArg (fun z : padicIntPiPowSubgroup p ι n =>
-        (z : Multiplicative (ι → ℤ_[p]))) hxy
-      simpa only [MonoidHom.codRestrict_apply, powMonoidHom_apply] using h
-    · have hy : (y : Multiplicative (ι → ℤ_[p])) ∈
-          (powMonoidHom (p ^ n) : Multiplicative (ι → ℤ_[p]) →* _).range :=
-        (padicIntPiPowSubgroup_eq_range p ι n).le y.property
-      obtain ⟨x, hx⟩ := MonoidHom.mem_range.mp hy
-      exact ⟨x, Subtype.ext hx⟩
+    refine ⟨(MonoidHom.injective_codRestrict _ _ _).mpr (padicIntPiPow_injective p ι n), ?_⟩
+    exact (Set.surjective_codRestrict _).mpr
+      (by rw [padicIntPiPowSubgroup_eq_range, MonoidHom.coe_range])
 
 /-- The identification `ℤ_[p] ^ ι ≃ p ^ n ℤ_[p] ^ ι` is coordinatewise `t ↦ t ^ p ^ n`. -/
 @[simp]
@@ -198,30 +183,16 @@ theorem coe_padicIntPiPowEquiv_apply (x : Multiplicative (ι → ℤ_[p])) :
 
 /-- The uniform level `p ^ n` is closed. -/
 theorem isClosed_padicIntPiPowSubgroup :
-    IsClosed (padicIntPiPowSubgroup p ι n : Set (Multiplicative (ι → ℤ_[p]))) := by
-  have h : (padicIntPiPowSubgroup p ι n : Set (Multiplicative (ι → ℤ_[p]))) =
-      (padicIntPiToZModPow p ι n) ⁻¹' {1} := by
-    ext x
-    simp [padicIntPiPowSubgroup, MonoidHom.mem_ker]
-  rw [h]
-  exact isClosed_singleton.preimage (padicIntPiToZModPow p ι n).continuous
+    IsClosed (padicIntPiPowSubgroup p ι n : Set (Multiplicative (ι → ℤ_[p]))) :=
+  (padicIntPiToZModPow p ι n).isClosed_ker
 
 /-- The uniform level `p ^ n` is characteristic: it is the range of the coordinatewise
 `p ^ n`-power map, which every automorphism preserves. -/
 theorem characteristic_padicIntPiPowSubgroup :
     (padicIntPiPowSubgroup p ι n).Characteristic := by
   rw [padicIntPiPowSubgroup_eq_range]
-  refine Subgroup.characteristic_iff_map_eq.mpr fun φ => ?_
-  apply le_antisymm
-  · rintro _ ⟨y, hy, rfl⟩
-    obtain ⟨z, rfl⟩ := MonoidHom.mem_range.mp hy
-    refine MonoidHom.mem_range.mpr ⟨φ z, ?_⟩
-    simp [map_pow]
-  · intro x hx
-    obtain ⟨z, rfl⟩ := MonoidHom.mem_range.mp hx
-    refine Subgroup.mem_map.mpr ⟨φ.symm z ^ (p ^ n), ?_, ?_⟩
-    · exact MonoidHom.mem_range.mpr ⟨φ.symm z, rfl⟩
-    · simp [map_pow]
+  exact Subgroup.characteristic_iff_map_eq.mpr fun φ =>
+    MulEquiv.map_range_powMonoidHom φ (p ^ n)
 
 omit n in
 /-- The uniform levels are antitone: `p ^ m ℤ_[p] ^ ι ⊆ p ^ n ℤ_[p] ^ ι` for `n ≤ m`. -/
@@ -232,28 +203,18 @@ theorem padicIntPiPowSubgroup_antitone : Antitone (padicIntPiPowSubgroup p ι) :
 
 omit n in
 /-- **The intersection of the uniform levels is trivial.** A `p`-adic integer divisible by every
-power of `p` is zero, since the powers of the maximal ideal of `ℤ_[p]` have trivial
-intersection. -/
+power of `p` is zero, since the truncations modulo `p ^ n` separate the points of `ℤ_[p]`. -/
 theorem iInf_padicIntPiPowSubgroup_eq_bot :
     (⨅ n, padicIntPiPowSubgroup p ι n) = ⊥ := by
   refine le_antisymm ?_ bot_le
   intro x hx
   rw [Subgroup.mem_bot]
-  apply Multiplicative.toAdd.injective
-  ext i
-  have hdiv : ∀ n, (p : ℤ_[p]) ^ n ∣ x.toAdd i := fun n =>
-    (mem_padicIntPiPowSubgroup_iff p ι n).mp (Subgroup.mem_iInf.mp hx n) i
-  have hmem : ∀ n, x.toAdd i ∈ IsLocalRing.maximalIdeal ℤ_[p] ^ n := by
-    intro n
-    rw [PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-    exact hdiv n
-  have hbot := Ideal.iInf_pow_eq_bot_of_isLocalRing (IsLocalRing.maximalIdeal ℤ_[p])
-    (Ideal.IsPrime.ne_top inferInstance)
-  have hzero : x.toAdd i = 0 := by
-    have hmem' := Ideal.mem_iInf.mpr hmem
-    rwa [hbot, Ideal.mem_bot] at hmem'
-  rw [hzero]
-  simp
+  have hx0 : x.toAdd = 0 := by
+    funext i
+    refine PadicInt.ext_of_toZModPow (p := p).mp fun m => ?_
+    rw [Pi.zero_apply, map_zero, PadicInt.toZModPow_eq_zero_iff_dvd]
+    exact (mem_padicIntPiPowSubgroup_iff p ι m).mp (Subgroup.mem_iInf.mp hx m) i
+  exact Multiplicative.toAdd.injective (by rw [hx0]; rfl)
 
 /-! ## The quotient by a uniform level -/
 
@@ -271,12 +232,6 @@ theorem padicIntPiQuotientEquiv_mk (x : Multiplicative (ι → ℤ_[p])) :
     padicIntPiQuotientEquiv p ι n (QuotientGroup.mk x) = padicIntPiToZModPow p ι n x :=
   ContinuousMonoidHom.quotientKerEquivOfSurjective_apply_mk _ _ x
 
-/-- On each coordinate the quotient isomorphism is the truncation modulo `p ^ n`. -/
-theorem padicIntPiQuotientEquiv_mk_apply (x : Multiplicative (ι → ℤ_[p])) (i : ι) :
-    (padicIntPiQuotientEquiv p ι n (QuotientGroup.mk x)).toAdd i =
-      PadicInt.toZModPow n (x.toAdd i) := by
-  rw [padicIntPiQuotientEquiv_mk, padicIntPiToZModPow_apply]
-
 /-! ## The finite-rank levels -/
 
 /-- For finite `ι`, the uniform level `p ^ n` is an open normal subgroup: it is the kernel of a
@@ -293,22 +248,13 @@ theorem padicIntPiLevel_toSubgroup [Finite ι] :
   rw [padicIntPiLevel, OpenNormalSubgroup.toSubgroup_comap, OpenNormalSubgroup.toSubgroup_bot,
     MonoidHom.comap_bot, padicIntPiPowSubgroup]
 
-omit [Fact p.Prime] in
-/-- The cardinality of `ι → ZMod (p ^ n)` is `p ^ (n * #ι)`. -/
-private theorem natCard_pi_zmod [Finite ι] :
-    Nat.card (ι → ZMod (p ^ n)) = p ^ (n * Nat.card ι) := by
-  rw [@Nat.card_pi ι (fun _ => ZMod (p ^ n)) (Fintype.ofFinite ι)]
-  simp only [Nat.card_zmod]
-  rw [Finset.prod_const, @Finset.card_univ ι (Fintype.ofFinite ι),
-    ← @Nat.card_eq_fintype_card ι (Fintype.ofFinite ι), ← pow_mul]
-
 /-- **The finite-rank uniform level has index `p ^ (n * #ι)`.** -/
 theorem index_padicIntPiLevel [Finite ι] :
     (padicIntPiLevel p ι n).toSubgroup.index = p ^ (n * Nat.card ι) := by
   rw [padicIntPiLevel_toSubgroup, padicIntPiPowSubgroup, Subgroup.index_ker,
     MonoidHom.range_eq_top.mpr (surjective_padicIntPiToZModPow p ι n),
-    Nat.card_congr Subgroup.topEquiv.toEquiv, Nat.card_congr Multiplicative.toAdd]
-  exact natCard_pi_zmod p ι n
+    Nat.card_congr Subgroup.topEquiv.toEquiv, Nat.card_congr Multiplicative.toAdd,
+    Nat.card_fun, Nat.card_zmod, ← pow_mul]
 
 /-- **A positive uniform level of an infinite product is not open.** If `ι` is infinite and
 `n ≠ 0`, then `ι → ZMod (p ^ n)` is infinite, so the uniform level has infinite index and
@@ -326,10 +272,10 @@ theorem not_isOpen_padicIntPiPowSubgroup_of_infinite [Infinite ι] (hn : n ≠ 0
 /-! ## Congruence subgroups -/
 
 /-- The homomorphism that reduces the coordinates in a finite set `s` modulo `p ^ n` and forgets
-the other coordinates. -/
+the other coordinates: it is the coordinatewise reduction of the restricted vector. -/
 noncomputable def padicIntPiCongruenceHom (s : Finset ι) :
     Multiplicative (ι → ℤ_[p]) →ₜ* Multiplicative (s → ZMod (p ^ n)) where
-  toFun x := ofAdd fun i : s => PadicInt.toZModPow n (x.toAdd (i : ι))
+  toFun x := padicIntPiToZModPow p s n (ofAdd fun i : s => x.toAdd (i : ι))
   map_one' := by
     apply Multiplicative.toAdd.injective
     ext i
@@ -339,16 +285,16 @@ noncomputable def padicIntPiCongruenceHom (s : Finset ι) :
     ext i
     simp [map_add]
   continuous_toFun := by
+    refine (padicIntPiToZModPow p s n).continuous.comp ?_
     refine continuous_ofAdd.comp (continuous_pi fun i => ?_)
-    exact (PadicInt.continuous_toZModPow (p := p) n).comp <|
-      (continuous_apply (i : ι)).comp continuous_toAdd
+    exact (continuous_apply (i : ι)).comp continuous_toAdd
 
 /-- The congruence homomorphism evaluates as the truncation in each retained coordinate. -/
 @[simp]
 theorem padicIntPiCongruenceHom_apply (s : Finset ι) (x : Multiplicative (ι → ℤ_[p]))
     (i : s) :
     (padicIntPiCongruenceHom p ι n s x).toAdd i = PadicInt.toZModPow n (x.toAdd (i : ι)) :=
-  (rfl)
+  padicIntPiToZModPow_apply p s n _ i
 
 /-- **The congruence subgroup of a finite set of coordinates.** It consists of the vectors whose
 coordinates in `s` are divisible by `p ^ n`; the other coordinates are unconstrained. -/
@@ -419,11 +365,8 @@ theorem exists_padicIntPiCongruenceSubgroup_le_ker {Q : Type*} [Group Q] [Topolo
     [DiscreteTopology Q] (f : Multiplicative (ι → ℤ_[p]) →ₜ* Q) :
     ∃ (s : Finset ι) (n : ℕ),
       (padicIntPiCongruenceSubgroup p ι n s).toSubgroup ≤ f.toMonoidHom.ker := by
-  have hker : IsOpen ((f.toMonoidHom.ker :
-      Subgroup (Multiplicative (ι → ℤ_[p]))) : Set (Multiplicative (ι → ℤ_[p]))) := by
-    rw [MonoidHom.coe_ker]
-    exact (isOpen_discrete ({1} : Set Q)).preimage f.continuous
-  exact exists_padicIntPiCongruenceSubgroup_le p ι ⟨f.toMonoidHom.ker, hker⟩
+  exact exists_padicIntPiCongruenceSubgroup_le p ι
+    ⟨f.toMonoidHom.ker, f.toMonoidHom.continuous_iff_isOpen_ker.mp f.continuous⟩
 
 omit n in
 /-- A continuous homomorphism from `ℤ_[p] ^ ι` to a discrete group kills a uniform
@@ -451,11 +394,8 @@ omit n in
 theorem isPGroup_range_of_continuous_discrete {Q : Type*} [Group Q] [TopologicalSpace Q]
     [DiscreteTopology Q] (f : Multiplicative (ι → ℤ_[p]) →ₜ* Q) :
     IsPGroup p f.toMonoidHom.range := by
-  have hker : IsOpen ((f.toMonoidHom.ker :
-      Subgroup (Multiplicative (ι → ℤ_[p]))) : Set (Multiplicative (ι → ℤ_[p]))) := by
-    rw [MonoidHom.coe_ker]
-    exact (isOpen_discrete ({1} : Set Q)).preimage f.continuous
-  exact (isProP_multiplicative_pi_padicInt p ι).isPGroup_range f.toMonoidHom hker
+  exact (isProP_multiplicative_pi_padicInt p ι).isPGroup_range f.toMonoidHom
+    (f.toMonoidHom.continuous_iff_isOpen_ker.mp f.continuous)
 
 omit n in
 /-- **Every continuous quotient of `ℤ_[p] ^ ι` by a discrete group is a `p`-group.** In
