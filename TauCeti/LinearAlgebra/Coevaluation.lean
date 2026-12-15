@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Coevaluation
+public import TauCeti.LinearAlgebra.Contraction
 
 /-!
 # Dinaturality of coevaluation
@@ -21,11 +22,23 @@ equals applying its transpose on the dual factor at `N` (`LinearMap.rTensor_coev
 After `TensorProduct.comm` swaps the factors to `M* ⊗ N`, `dualTensorHomEquiv` sends both
 tensors to `f`. This dinaturality proves invariance under the contragredient action of a
 Hopf algebra.
+
+`Module.Finite.of_zigzag` shows that any module with a solution of the zigzag equation is
+finitely generated, using Mathlib's dual-basis criterion.
 -/
 
 public section
 
 open TensorProduct
+
+/-- A module with a solution of the zigzag equation is finitely generated: the tensor and
+pairing express the identity as a finite sum of rank-one endomorphisms. -/
+theorem Module.Finite.of_zigzag {R M N : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] {t : M ⊗[R] N} {e : N ⊗[R] M →ₗ[R] R}
+    (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
+    Module.Finite R M :=
+  Module.Finite.of_one_mem_range_dualTensorHom
+    ⟨_, LinearMap.ext fun x ↦ (LinearMap.dualTensorHom_comm_lTensor_apply e t x).trans (h x)⟩
 
 section FiniteProjective
 

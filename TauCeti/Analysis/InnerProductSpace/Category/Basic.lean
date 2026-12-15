@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
-public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.Analysis.CStarAlgebra.Category.Subcategory
 public import TauCeti.CategoryTheory.Dagger.Functor
@@ -603,7 +602,7 @@ variable {𝕜 : Type u} [RCLike 𝕜] {X Y : FDHilbertCat.{u, v} 𝕜}
 
 /-- The isomorphism of finite-dimensional Hilbert spaces given by a linear isometric
 equivalence. -/
-@[expose] def toFDHilbertCatIso (e : X ≃ₗᵢ[𝕜] Y) : X ≅ Y where
+def toFDHilbertCatIso (e : X ≃ₗᵢ[𝕜] Y) : X ≅ Y where
   hom := ObjectProperty.homMk (e : X →L[𝕜] Y)
   inv := ObjectProperty.homMk (e.symm : Y →L[𝕜] X)
   hom_inv_id := by ext x; exact e.symm_apply_apply x

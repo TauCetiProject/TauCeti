@@ -97,27 +97,33 @@ variable {X Y Z}
 
 /-- The associator is `TensorProduct.assocIsometry`. -/
 @[simp] theorem associator_hom_hom :
-    (α_ X Y Z).hom.hom = (assocIsometry 𝕜 X Y Z : (X ⊗[𝕜] Y) ⊗[𝕜] Z →L[𝕜] _) := (rfl)
+    (α_ X Y Z).hom.hom = (assocIsometry 𝕜 X Y Z : (X ⊗[𝕜] Y) ⊗[𝕜] Z →L[𝕜] _) :=
+  LinearIsometryEquiv.toFDHilbertCatIso_hom_hom _
 
 /-- The inverse associator is the inverse of `TensorProduct.assocIsometry`. -/
 @[simp] theorem associator_inv_hom :
-    (α_ X Y Z).inv.hom = ((assocIsometry 𝕜 X Y Z).symm : X ⊗[𝕜] (Y ⊗[𝕜] Z) →L[𝕜] _) := (rfl)
+    (α_ X Y Z).inv.hom = ((assocIsometry 𝕜 X Y Z).symm : X ⊗[𝕜] (Y ⊗[𝕜] Z) →L[𝕜] _) :=
+  LinearIsometryEquiv.toFDHilbertCatIso_inv_hom _
 
 /-- The left unitor is `TensorProduct.lidIsometry`. -/
 @[simp] theorem leftUnitor_hom_hom :
-    (λ_ X).hom.hom = (lidIsometry 𝕜 X : 𝕜 ⊗[𝕜] X →L[𝕜] X) := (rfl)
+    (λ_ X).hom.hom = (lidIsometry 𝕜 X : 𝕜 ⊗[𝕜] X →L[𝕜] X) :=
+  LinearIsometryEquiv.toFDHilbertCatIso_hom_hom _
 
 /-- The inverse left unitor is the inverse of `TensorProduct.lidIsometry`. -/
 @[simp] theorem leftUnitor_inv_hom :
-    (λ_ X).inv.hom = ((lidIsometry 𝕜 X).symm : X →L[𝕜] 𝕜 ⊗[𝕜] X) := (rfl)
+    (λ_ X).inv.hom = ((lidIsometry 𝕜 X).symm : X →L[𝕜] 𝕜 ⊗[𝕜] X) :=
+  LinearIsometryEquiv.toFDHilbertCatIso_inv_hom _
 
 /-- The right unitor is `TensorProduct.ridIsometry`. -/
 @[simp] theorem rightUnitor_hom_hom :
-    (ρ_ X).hom.hom = (ridIsometry 𝕜 X : X ⊗[𝕜] 𝕜 →L[𝕜] X) := (rfl)
+    (ρ_ X).hom.hom = (ridIsometry 𝕜 X : X ⊗[𝕜] 𝕜 →L[𝕜] X) :=
+  LinearIsometryEquiv.toFDHilbertCatIso_hom_hom _
 
 /-- The inverse right unitor is the inverse of `TensorProduct.ridIsometry`. -/
 @[simp] theorem rightUnitor_inv_hom :
-    (ρ_ X).inv.hom = ((ridIsometry 𝕜 X).symm : X →L[𝕜] X ⊗[𝕜] 𝕜) := (rfl)
+    (ρ_ X).inv.hom = ((ridIsometry 𝕜 X).symm : X →L[𝕜] X ⊗[𝕜] 𝕜) :=
+  LinearIsometryEquiv.toFDHilbertCatIso_inv_hom _
 
 end Formulas
 
@@ -130,9 +136,18 @@ instance instMonoidalCategory : MonoidalCategory (FDHilbertCat.{u, u} 𝕜) :=
       whiskerRight_eq _ Y := by ext1; exact ContinuousLinearMap.toLinearMap_rTensor Y _
       tensorHom_eq _ _ := by ext1; exact TensorProduct.toLinearMap_mapL _ _
       εIso := Iso.refl _
-      associator_eq _ _ _ := by ext1; exact TensorProduct.ext (TensorProduct.ext rfl)
-      leftUnitor_eq _ := by ext1; exact TensorProduct.ext rfl
-      rightUnitor_eq _ := by ext1; exact TensorProduct.ext rfl }
+      associator_eq _ _ _ := by
+        ext1
+        simp only [forgetToModule_map, associator_hom_hom]
+        exact TensorProduct.ext (TensorProduct.ext rfl)
+      leftUnitor_eq _ := by
+        ext1
+        simp only [forgetToModule_map, leftUnitor_hom_hom]
+        exact TensorProduct.ext rfl
+      rightUnitor_eq _ := by
+        ext1
+        simp only [forgetToModule_map, rightUnitor_hom_hom]
+        exact TensorProduct.ext rfl }
 
 /-- The forgetful functor to `𝕜`-modules is monoidal. -/
 instance : (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, u} 𝕜 ⥤ _).Monoidal :=

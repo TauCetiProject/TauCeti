@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Coevaluation
-public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.LinearAlgebra.Coevaluation
 public import TauCeti.LinearAlgebra.Trace.Projective
 
 /-!
@@ -51,29 +50,9 @@ theorem trace_eq_contractLeft_comm_rTensor_coevaluation (f : V →ₗ[K] V) :
 
 section Zigzag
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N]
   {t : M ⊗[R] N} {e : N ⊗[R] M →ₗ[R] R}
-
-/-- A module `M` with a solution of the zigzag equation is finitely generated: if `t : M ⊗ N` and
-`e : N ⊗ M →ₗ[R] R` satisfy `(M ◁ e) ∘ α ∘ (t ⊗ -) = ρ⁻¹`, then every `x` is `∑ e (yᵢ ⊗ x) • xᵢ`
-for `t = ∑ xᵢ ⊗ yᵢ`, so the `xᵢ` span `M`. -/
-theorem _root_.Module.Finite.of_zigzag
-    (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
-    Module.Finite R M := by
-  have key (s : M ⊗[R] N) : ∃ S : Submodule R M, S.FG ∧
-      ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (s ⊗ₜ x))) ∈ S := by
-    induction s using TensorProduct.inductionOn with
-    | tmul m y =>
-      exact ⟨R ∙ m, Submodule.fg_span_singleton m, fun x ↦ by
-        simpa using Submodule.smul_mem _ (e (y ⊗ₜ x)) (Submodule.mem_span_singleton_self m)⟩
-    | add c c' hc hc' =>
-      obtain ⟨S, hS, hcS⟩ := hc
-      obtain ⟨S', hS', hcS'⟩ := hc'
-      exact ⟨S ⊔ S', hS.sup hS', fun x ↦ by
-        simpa [TensorProduct.add_tmul] using Submodule.add_mem_sup (hcS x) (hcS' x)⟩
-  obtain ⟨S, hS, htS⟩ := key t
-  have hS_top : ⊤ ≤ S := fun x _ ↦ h x ▸ htS x
-  exact ⟨top_le_iff.1 hS_top ▸ hS⟩
 
 /-- The trace of an endomorphism `f` of a free module `M` is the closed loop of any solution of
 the zigzag equation: if `t : M ⊗ N` and `e : N ⊗ M →ₗ[R] R` satisfy
@@ -84,15 +63,9 @@ theorem trace_eq_apply_comm_rTensor_of_zigzag [Module.Free R M] (f : M →ₗ[R]
     (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
     trace R M f = e (TensorProduct.comm R M N (f.rTensor N t)) := by
   have := Module.Finite.of_zigzag h
-  -- The endomorphism `x ↦ ∑ e (yᵢ ⊗ x) • xᵢ` attached to `t = ∑ xᵢ ⊗ yᵢ` is the identity.
-  have hid (s : M ⊗[R] N) (x : M) : dualTensorHom R M M (TensorProduct.comm R M (Module.Dual R M)
-      (((TensorProduct.mk R N M).compr₂ e).lTensor M s)) x =
-        TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (s ⊗ₜ x))) := by
-    induction s using TensorProduct.inductionOn with
-    | tmul m y => simp
-    | add c c' hc hc' => simp_all [TensorProduct.add_tmul]
   rw [← projectiveTrace_eq_trace, ← projectiveTrace_comp_dualTensorHom_comm_lTensor,
-    show dualTensorHom R M M _ = LinearMap.id from LinearMap.ext fun x ↦ (hid t x).trans (h x),
+    show dualTensorHom R M M _ = LinearMap.id from
+      LinearMap.ext fun x ↦ (dualTensorHom_comm_lTensor_apply e t x).trans (h x),
     comp_id]
 
 /-- The rank of a free module `M` is the closed loop of any solution `(t, e)` of the zigzag
@@ -101,7 +74,13 @@ theorem finrank_eq_apply_comm_of_zigzag [Module.Free R M] (e : N ⊗[R] M →ₗ
     (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
     (finrank R M : R) = e (TensorProduct.comm R M N t) := by
   have := Module.Finite.of_zigzag h
-  rw [← trace_id, trace_eq_apply_comm_rTensor_of_zigzag _ h, LinearMap.rTensor_id,
+  have hid : trace R M LinearMap.id = (finrank R M : R) := by
+    classical
+    cases subsingleton_or_nontrivial R
+    · exact Subsingleton.elim _ _
+    rw [trace_eq_matrix_trace R (Module.Free.chooseBasis R M), toMatrix_id,
+      Matrix.trace_one, finrank_eq_card_chooseBasisIndex]
+  rw [← hid, trace_eq_apply_comm_rTensor_of_zigzag _ h, LinearMap.rTensor_id,
     LinearMap.id_apply]
 
 end Zigzag
