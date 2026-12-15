@@ -53,7 +53,8 @@ completed element by `f` once its image modulo `f` vanishes.
   `TauCeti.CycloCompletion.exists_proj_cycloChainIndex_eq_mk`: elements are determined by, and can
   be built from, their projections along the cofinal chain `cycloChainIndex R S`.
 * `TauCeti.CycloCompletion.fromPoly_injective_iff`: the polynomial map is injective exactly when
-  `S` contains a positive order or `R` is the zero ring.
+  `S` contains a positive order or `R` is the zero ring. It is injective whenever the completion is
+  nontrivial (`TauCeti.CycloCompletion.fromPoly_injective_of_nontrivial`).
 * `TauCeti.CycloCompletion.subsingleton_iff`: the completion is the zero ring exactly when `R` is
   or `S` contains no positive order.
 * `TauCeti.CycloCompletion.isUnit_fromPoly_iff`,
@@ -65,6 +66,8 @@ completed element by `f` once its image modulo `f` vanishes.
 * `TauCeti.CycloCompletion.isRegular_fromPoly`: the image of an index is a regular element.
 * `TauCeti.CycloCompletion.ker_proj`, `TauCeti.CycloCompletion.proj_eq_zero_iff_dvd`: the finite
   quotient theorem.
+* `TauCeti.CycloCompletion.proj_eq_proj_of_isCoprime`: elements with the same coordinates at
+  coprime indices `f` and `g` have the same coordinate at every index dividing `f g`.
 * `TauCeti.CycloCompletion.existsUnique_modByMonic_eq_fromPoly_add_mul`,
   `TauCeti.CycloCompletion.exists_eq_fromPoly_add_mul`: every element is `fromPoly b + f c`,
   uniquely so with `b` reduced modulo `f`.
@@ -262,6 +265,15 @@ theorem fromPoly_injective_iff :
     · exact fromPoly_injective hn hpos
     · exact Function.injective_of_subsingleton _
 
+/-- If `R[q]^S` is nontrivial, for instance a domain, then the polynomial map `R[q] → R[q]^S` is
+injective: `S` then contains a positive order. -/
+theorem fromPoly_injective_of_nontrivial [Nontrivial (CycloCompletion R S)] :
+    Function.Injective (fromPoly R S) := by
+  refine fromPoly_injective_iff.2 (.inl ?_)
+  by_contra! hS
+  exact not_subsingleton (CycloCompletion R S)
+    (subsingleton_of_subset_zero fun n hn ↦ Nat.le_zero.mp (hS n hn))
+
 /-! ### The finite quotient theorem -/
 
 /-- For `f ∣ g` in the index monoid, a polynomial representing the coordinate at `g` also represents
@@ -329,6 +341,17 @@ divides `x` in `CycloCompletion R S`. -/
 theorem proj_eq_zero_iff_dvd (f : cycloIndex R S) (x : CycloCompletion R S) :
     proj f x = 0 ↔ fromPoly R S (f : R[X]) ∣ x := by
   rw [← Ideal.mem_span_singleton, ← ker_proj, RingHom.mem_ker, RingHom.coe_coe]
+
+/-- **Coordinates at coprime products.** Elements with the same coordinates at coprime indices `f`
+and `g` have the same coordinate at every index `h` dividing `f g`: by the finite quotient theorem
+the images of `f` and `g` divide the difference of the elements, so the image of `f g` does. -/
+theorem proj_eq_proj_of_isCoprime {f g h : cycloIndex R S} (hfg : (h : R[X]) ∣ f * g)
+    (hcop : IsCoprime (f : R[X]) g) {x y : CycloCompletion R S} (hf : proj f x = proj f y)
+    (hg : proj g x = proj g y) : proj h x = proj h y := by
+  rw [← sub_eq_zero, ← map_sub, proj_eq_zero_iff_dvd] at hf hg ⊢
+  refine (map_dvd (fromPoly R S) hfg).trans ?_
+  rw [map_mul]
+  exact (hcop.map (fromPoly R S : R[X] →+* CycloCompletion R S)).mul_dvd hf hg
 
 @[simp]
 theorem ker_proj_one :

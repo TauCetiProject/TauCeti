@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.ReducedLevi
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -24,13 +25,16 @@ For `V = (J, x)` (Gram matrix `J`, adelic frame `x`, signs `s`) over a CM field 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.besselLevi_besselLeviSection`: `p` retracts the section.
+* `TauCeti.FramedHermitianSpace.besselLeviSection_mem_besselRationalPoints`: `σ` carries the
+  rational points of the definite group `U(X)` into `R(E)`.
 * `TauCeti.FramedHermitianSpace.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent`:
   for `N ≠ 0`, `r · σ(p(r))⁻¹` is unipotent in the graded coordinates.
 
 ## Attribution
 
 This follows `New.Grading.besselProj`, `New.Grading.inclX`, `exists_besselGroup_proj`
-and `continuous_inclX` in `src/Lib/Weil/Periods/Grading.lean` of grh-lean
+and `continuous_inclX` in `src/Lib/Weil/Periods/Grading.lean` of grh-lean (and a step of
+`New.Grading.isCocompact_ratBessel` in `src/Lib/Weil/Periods/BesselIntegral.lean`)
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -104,6 +108,23 @@ def besselLeviSection : adelicUnitaryGroup E (1 : X → ℤˣ) →* adelicUnitar
 /-- The section takes values in `R(𝔸)`. -/
 theorem besselLeviSection_mem_besselGroup (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
     V.besselLeviSection Y a ∈ V.besselGroup Y := by simp
+
+/-- The section `σ` carries the rational points of the standard space `I_X` into the rational
+points `R(E)` of the adelic Bessel group. -/
+theorem besselLeviSection_mem_besselRationalPoints {a : adelicUnitaryGroup E (1 : X → ℤˣ)}
+    (ha : a ∈ (standard E X).rationalPoints) :
+    V.besselLeviSection Y a ∈ V.besselRationalPoints Y := by
+  rw [rationalPoints_def] at ha
+  obtain ⟨γ, rfl⟩ := ha
+  refine (V.mem_besselRationalPoints_iff Y).2 ⟨Y.unitaryGroupEquiv.symm (gradedInclusion X m N
+    (unitaryEquivOfEq (by rw [gram_standard]; exact unitaryGroupOf_one) γ)), by simp,
+    V.ext_gradedCoords Y ?_ ?_⟩ <;> ext : 2 <;>
+    simp only [coe_infiniteGradedCoords_rationalEmbedding, coe_finiteGradedCoords_rationalEmbedding,
+      MulEquiv.apply_symm_apply, map_apply, infiniteGradedCoords_besselLeviSection,
+      finiteGradedCoords_besselLeviSection,
+      infinitePart_rationalEmbedding, finitePart_rationalEmbedding] <;>
+    rw [← GeneralLinearGroup.map_apply, map_gradedInclusion] <;>
+    simp [coe_fromBlocksGL, coe_gradedInclusion, coe_unitaryEquivOfEq]
 
 /-- The section is continuous. -/
 theorem continuous_besselLeviSection : Continuous (V.besselLeviSection Y) := by

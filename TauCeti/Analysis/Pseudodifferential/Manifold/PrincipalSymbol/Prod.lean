@@ -432,7 +432,7 @@ private theorem chartCotangentSymbol_conicCutoffFstCotangentSymbol
   simp only [chartCotangentSymbol_apply, conicCutoffFstCotangentSymbol_apply,
     prodCotangentFst_innerSL_comp_mvfderiv hx, prodCotangentSnd_innerSL_comp_mvfderiv hx,
     Complex.ofReal_re]
-  rw [prodEuclideanChartedSpace_chartAt_symm_apply]
+  rw [prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.prodEuclidean_symm_apply]
 
 /-- **The cut-off lift from the first factor is a homogeneous symbol.** Let `q₁` and `q₂` be
 smooth positively homogeneous functions of a common degree `k > 0` on the cotangent bundles of
@@ -464,7 +464,9 @@ theorem conicCutoffFstCotangentSymbol_mem_homogeneousCotangentSymbols {k m : ℝ
   set e := chartAt (CoordinateSpace (n₁ + n₂)) p
   -- In the product chart at `p`, the lift reads as `χ(Q₁ / (Q₁ + Q₂)) S` on the blocks.
   set F := EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n₁) (m := n₂)
-  have hwt := (mem_prodEuclideanChartedSpace_chartAt_target_iff p).1 hw.1
+  have hwt := hw.1
+  simp only [e, prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.prodEuclidean_target,
+    Set.mem_preimage, Set.mem_prod] at hwt
   refine ((contDiffAt_conicCutoff_mul_chartCotangentSymbol χ hk hq₁ hq₂ hq₁pos hq₂pos hs
     (IsManifold.chart_mem_maximalAtlas p.1) (IsManifold.chart_mem_maximalAtlas p.2)
     (π := fun w ↦ ((F w.1).1, (F w.2).1)) (π' := fun w ↦ ((F w.1).2, (F w.2).2))
@@ -501,7 +503,8 @@ private theorem chartCotangentSymbol_conicCutoffSndCotangentSymbol
   simp only [chartCotangentSymbol_apply, conicCutoffSndCotangentSymbol_apply,
     prodCotangentFst_innerSL_comp_mvfderiv hx, prodCotangentSnd_innerSL_comp_mvfderiv hx,
     Complex.ofReal_re]
-  rw [prodEuclideanChartedSpace_chartAt_symm_apply, add_comm (q₁ _ _)]
+  rw [prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.prodEuclidean_symm_apply,
+    add_comm (q₁ _ _)]
 
 /-- **The cut-off lift from the second factor is a homogeneous symbol.** Let `q₁` and `q₂` be
 smooth positively homogeneous functions of a common degree `k > 0` on the cotangent bundles of
@@ -532,7 +535,9 @@ theorem conicCutoffSndCotangentSymbol_mem_homogeneousCotangentSymbols {k m : ℝ
   set e := chartAt (CoordinateSpace (n₁ + n₂)) p
   -- In the product chart at `p`, the lift reads as `χ(Q₂ / (Q₂ + Q₁)) S` on the blocks.
   set F := EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n₁) (m := n₂)
-  have hwt := (mem_prodEuclideanChartedSpace_chartAt_target_iff p).1 hw.1
+  have hwt := hw.1
+  simp only [e, prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.prodEuclidean_target,
+    Set.mem_preimage, Set.mem_prod] at hwt
   refine ((contDiffAt_conicCutoff_mul_chartCotangentSymbol χ hk hq₂ hq₁ hq₂pos hq₁pos hs
     (IsManifold.chart_mem_maximalAtlas p.2) (IsManifold.chart_mem_maximalAtlas p.1)
     (π := fun w ↦ ((F w.1).2, (F w.2).2)) (π' := fun w ↦ ((F w.1).1, (F w.2).1))

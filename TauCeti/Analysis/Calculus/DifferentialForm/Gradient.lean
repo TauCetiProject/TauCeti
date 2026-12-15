@@ -70,20 +70,6 @@ open scoped ContDiff
 
 namespace TauCeti
 
-/-- **The exterior derivative of a covector field.** The one-form `β = ofSubsingletonLIE 0 ∘ L` of
-a covector field `L : E → E →L[𝕜] F` differentiable at `x` has exterior derivative
-`dβ(v, w) = dL(v)(w) - dL(w)(v)` at `x`. -/
-theorem extDeriv_ofSubsingletonLIE_apply_pair {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    {L : E → E →L[𝕜] F} {x : E} (hL : DifferentiableAt 𝕜 L x) (v w : E) :
-    extDeriv (fun y ↦ ofSubsingletonLIE (0 : Fin 1) (L y)) x ![v, w] =
-      fderiv 𝕜 L x v w - fderiv 𝕜 L x w v := by
-  have hβ : DifferentiableAt 𝕜 (fun y ↦ ofSubsingletonLIE (0 : Fin 1) (L y)) x :=
-    (ofSubsingletonLIE (𝕜 := 𝕜) (E := E) (F := F) (0 : Fin 1)).differentiableAt.comp x hL
-  rw [extDeriv_apply_pair_of_differentiableAt hβ]
-  simp [(hL.hasFDerivAt.clm_apply (hasFDerivAt_const w x)).fderiv,
-    (hL.hasFDerivAt.clm_apply (hasFDerivAt_const v x)).fderiv]
-
 /-- **Covector fields with symmetric derivative have closed one-forms.** If `L : E → E →L[𝕜] F`
 is differentiable at `x` with symmetric derivative there, `dL(v)(w) = dL(w)(v)`, then the one-form
 `ofSubsingletonLIE 0 ∘ L` has exterior derivative zero at `x`. -/

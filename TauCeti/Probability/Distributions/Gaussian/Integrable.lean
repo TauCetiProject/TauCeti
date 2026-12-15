@@ -22,7 +22,8 @@ and second derivatives.
 More generally, `ProbabilityTheory.HasGaussianLaw.memLp_comp_of_norm_le` shows that a function
 of polynomial growth of a Gaussian random variable has moments of every finite order; in particular
 a function of polynomial growth is integrable for a Gaussian measure
-(`ProbabilityTheory.IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow`).
+(`ProbabilityTheory.IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow`), for instance the
+polynomial weights `(1 + ‖x‖) ^ n` (`ProbabilityTheory.IsGaussian.integrable_one_add_norm_pow`).
 -/
 
 public section
@@ -101,5 +102,10 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 theorem integrable_of_norm_le_mul_one_add_norm_pow {g : E → F} (hg : AEStronglyMeasurable g μ)
     {C : ℝ} {m : ℕ} (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ m) : Integrable g μ :=
   memLp_one_iff_integrable.1 (hasGaussianLaw_id.memLp_comp_of_norm_le hg hgC ENNReal.one_ne_top)
+
+/-- The polynomial weight `(1 + ‖x‖) ^ n` is integrable for a Gaussian measure. -/
+theorem integrable_one_add_norm_pow (n : ℕ) : Integrable (fun x : E ↦ (1 + ‖x‖) ^ n) μ :=
+  integrable_of_norm_le_mul_one_add_norm_pow (C := 1) (m := n) (by fun_prop)
+    (fun x ↦ by simp [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + ‖x‖)])
 
 end ProbabilityTheory.IsGaussian

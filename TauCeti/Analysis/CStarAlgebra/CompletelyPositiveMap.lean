@@ -40,6 +40,8 @@ with unital domain is `‖φ 1‖`.
   completely positive exactly when it is `n`-positive for every `n`.
 * `TauCeti.IsNPositive.mono`: an `n`-positive map is `m`-positive for `m ≤ n`, and
   `TauCeti.isNPositive_one_iff`: `1`-positivity is positivity.
+* `TauCeti.IsNPositive.map_cstarMatrix_nonneg_of_card_le`: an `n`-positive map is positive on
+  matrices indexed by any finite type with at most `n` elements.
 * `TauCeti.IsNPositive.toPositiveLinearMap`: an `n`-positive map with `0 < n` is positive.
 * `TauCeti.IsNPositive.eq_zero_of_map_one_eq_zero`: an `n`-positive map with `0 < n` on a unital
   C⋆-algebra that vanishes at `1` is zero.
@@ -179,6 +181,18 @@ theorem IsNPositive.mono {m n : ℕ} {φ : A →ₗ[ℂ] B} (hmn : m ≤ n) (hφ
     using 1
   ext i j
   simp [hf.extend_apply]
+
+/-- An `n`-positive map sends positive matrices indexed by any finite type with at most `n`
+elements to positive matrices. -/
+theorem IsNPositive.map_cstarMatrix_nonneg_of_card_le {n : ℕ} {φ : A →ₗ[ℂ] B}
+    (hφ : IsNPositive n φ) {ι : Type*} [Fintype ι] (hι : Fintype.card ι ≤ n)
+    {M : CStarMatrix ι ι A} (hM : 0 ≤ M) : 0 ≤ M.map φ := by
+  -- Reindex `M` by `Fin (Fintype.card ι)`, apply `φ`, and reindex back.
+  let e := Fintype.equivFin ι
+  convert CStarMatrix.submatrix_nonneg e
+    (hφ.mono hι _ (CStarMatrix.submatrix_nonneg e.symm hM)) using 1
+  ext i j
+  simp
 
 /-- An `n`-positive map with `0 < n` sends positive elements to positive elements. -/
 theorem IsNPositive.map_nonneg {n : ℕ} {φ : A →ₗ[ℂ] B} (hφ : IsNPositive n φ) (hn : 0 < n)
