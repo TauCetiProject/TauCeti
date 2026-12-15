@@ -18,8 +18,8 @@ derivatives of the heat kernel under parabolic scaling, can be computed by induc
 
 Rescaling the variable of a profile `φ : ℝ → F` by `s`, the function `s ↦ φ(r / s)` has derivative
 `-s⁻¹ (r / s) φ'(r / s)` at each `s ≠ 0` where `φ` is differentiable at `r / s`
-(`TauCeti.hasDerivAt_comp_const_div`). This is the derivative in the radius of a radial cut-off
-`φ(‖y - x‖ / s)`.
+(`DifferentiableAt.hasDerivAt_comp_const_div`). This is the derivative in the radius of a radial
+cut-off `φ(‖y - x‖ / s)`.
 -/
 
 public section
@@ -59,8 +59,9 @@ theorem hasDerivAt_rpow_smul_comp_rpow_smul {Ψ : E → F} (a b : ℝ) (x : E) {
 
 /-- The derivative in `s` of `φ(r / s)` is `-s⁻¹ (r / s) φ'(r / s)`, for `s ≠ 0` and `φ`
 differentiable at `r / s`. -/
-theorem hasDerivAt_comp_const_div {φ : ℝ → F} {r s : ℝ} (hφ : DifferentiableAt ℝ φ (r / s))
-    (hs : s ≠ 0) : HasDerivAt (fun s ↦ φ (r / s)) ((-(s⁻¹ * (r / s))) • deriv φ (r / s)) s := by
+theorem _root_.DifferentiableAt.hasDerivAt_comp_const_div {φ : ℝ → F} {r s : ℝ}
+    (hφ : DifferentiableAt ℝ φ (r / s)) (hs : s ≠ 0) :
+    HasDerivAt (fun s ↦ φ (r / s)) ((-(s⁻¹ * (r / s))) • deriv φ (r / s)) s := by
   have h := hφ.hasDerivAt.scomp s ((hasDerivAt_inv hs).const_mul r)
   convert h using 1
   · ext s
