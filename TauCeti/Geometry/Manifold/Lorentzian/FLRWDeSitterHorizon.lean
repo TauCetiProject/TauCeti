@@ -5,7 +5,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Tactic.FieldSimp
@@ -34,10 +34,6 @@ every `S > 0` and `ℓ ≠ 0`, with `H² = π c² / (ℓ² S)` strictly decreasi
   de Sitter solves the 1st Friedmann equation.
 * `Cosmology.FLRW.deSitterScaleFactor_secondOrderFriedmann`:
   de Sitter solves the 2nd Friedmann equation.
-* `Cosmology.FLRW.entropyCosmologicalConstant_firstOrderFriedmann`:
-  `Λ(S, ℓ)` solves the 1st Friedmann equation.
-* `Cosmology.FLRW.entropyCosmologicalConstant_secondOrderFriedmann`:
-  `Λ(S, ℓ)` solves the 2nd Friedmann equation.
 * `Cosmology.FLRW.sq_hubbleConstant_entropyCosmologicalConstant`: `H² = π c² / (ℓ² S)`.
 * `Cosmology.FLRW.entropyCosmologicalConstant_strictAntiOn`:
   `Λ(·, ℓ)` is strictly decreasing on `(0, ∞)`.
@@ -68,9 +64,9 @@ def SecondOrderFriedmann (a ρ p : ℝ → ℝ) (Λ G c t : ℝ) : Prop :=
   deriv (deriv a) t / a t =
     -(4 * Real.pi * G / 3) * (ρ t + 3 * p t / c ^ 2) + Λ * c ^ 2 / 3
 
-/-- Hubble parameter `H(t) = a'(t) / a(t)`. -/
-noncomputable def hubbleConstant (a : ℝ → ℝ) (t : ℝ) : ℝ :=
-  deriv a t / a t
+/-- Hubble parameter `H(t) = a'(t) / a(t)` (Mathlib's `logDeriv`). -/
+noncomputable abbrev hubbleConstant (a : ℝ → ℝ) (t : ℝ) : ℝ :=
+  logDeriv a t
 
 /-- De Sitter scale factor `a(t) = a₀ exp(σ √(Λ/3) c t)` for `σ = ±1`. -/
 noncomputable def deSitterScaleFactor (a₀ σ Λ c : ℝ) : ℝ → ℝ :=
@@ -142,8 +138,7 @@ lemma deSitterScaleFactor_secondOrderFriedmann {a₀ σ Λ G c : ℝ} (hΛ : 0 <
 /-- Hubble parameter of the de Sitter solution equals `σ √(Λ/3) c`. -/
 lemma hubbleConstant_deSitterScaleFactor {a₀ σ Λ c : ℝ} (ha₀ : a₀ ≠ 0) (t : ℝ) :
     hubbleConstant (deSitterScaleFactor a₀ σ Λ c) t = σ * √(Λ / 3) * c := by
-  unfold hubbleConstant
-  rw [deriv_deSitterScaleFactor]
+  rw [hubbleConstant, logDeriv_apply, deriv_deSitterScaleFactor]
   simp only [deSitterScaleFactor]
   have he := Real.exp_ne_zero (σ * √(Λ / 3) * c * t)
   field_simp
@@ -193,20 +188,6 @@ lemma deSitterEntropy_entropyCosmologicalConstant {S ℓ : ℝ} (hS : 0 < S) (h�
     deSitterEntropy (entropyCosmologicalConstant S ℓ) ℓ = S := by
   rw [deSitterEntropy_eq (entropyCosmologicalConstant_pos hS hℓ), entropyCosmologicalConstant]
   field_simp
-
-/-- De Sitter scale factor with `Λ = 3π / (ℓ² S)` solves the first-order Friedmann equation. -/
-lemma entropyCosmologicalConstant_firstOrderFriedmann {a₀ σ S ℓ G c : ℝ} (hS : 0 < S)
-    (hℓ : ℓ ≠ 0) (ha₀ : a₀ ≠ 0) (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
-    FirstOrderFriedmann (deSitterScaleFactor a₀ σ (entropyCosmologicalConstant S ℓ) c)
-      (fun _ => 0) 0 (entropyCosmologicalConstant S ℓ) G c t :=
-  deSitterScaleFactor_firstOrderFriedmann (entropyCosmologicalConstant_pos hS hℓ) ha₀ hσ t
-
-/-- De Sitter scale factor with `Λ = 3π / (ℓ² S)` solves the second-order Friedmann equation. -/
-lemma entropyCosmologicalConstant_secondOrderFriedmann {a₀ σ S ℓ G c : ℝ} (hS : 0 < S)
-    (hℓ : ℓ ≠ 0) (ha₀ : a₀ ≠ 0) (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
-    SecondOrderFriedmann (deSitterScaleFactor a₀ σ (entropyCosmologicalConstant S ℓ) c)
-      (fun _ => 0) (fun _ => 0) (entropyCosmologicalConstant S ℓ) G c t :=
-  deSitterScaleFactor_secondOrderFriedmann (entropyCosmologicalConstant_pos hS hℓ) ha₀ hσ t
 
 /-- Hubble parameter of the entropy-fixed de Sitter horizon obeys `H² = π c² / (ℓ² S)`. -/
 lemma sq_hubbleConstant_entropyCosmologicalConstant {a₀ σ S ℓ c : ℝ} (hS : 0 < S)
