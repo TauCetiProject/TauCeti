@@ -59,10 +59,24 @@ theorem norm_designCol_sq (X : Matrix m ι ℝ) (j : ι) : ‖X.designCol j‖ ^
   rw [EuclideanSpace.real_norm_sq_eq]
   simp
 
+/-- A diagonal entry of the scaled Gram matrix is the scaled squared column norm. -/
+theorem smul_transpose_mul_self_apply_same (X : Matrix m ι ℝ) (a : ℝ) (j : ι) :
+    (a • (Xᵀ * X)) j j = a * ‖X.designCol j‖ ^ 2 := by
+  rw [norm_designCol_sq]
+  simp [Matrix.mul_apply, sq]
+
 /-- The inner product of the `j`-th column of `X` with `ε` is the `j`-th coordinate of `Xᵀε`. -/
 theorem inner_designCol [DecidableEq m] (X : Matrix m ι ℝ) (j : ι) (ε : EuclideanSpace ℝ m) :
     ⟪X.designCol j, ε⟫ = toEuclideanLin Xᵀ ε j := by
   simp [PiLp.inner_apply, mulVec, dotProduct, mul_comm]
+
+/-- Correlations with the columns of `X * B` are obtained by applying `Bᵀ` to the
+correlations with the columns of `X`. -/
+theorem inner_designCol_mul {κ : Type*} [Fintype ι] (X : Matrix m ι ℝ) (B : Matrix ι κ ℝ)
+    (j : κ) (e : EuclideanSpace ℝ m) :
+    ⟪(X * B).designCol j, e⟫ = (Bᵀ *ᵥ fun l ↦ ⟪X.designCol l, e⟫) j := by
+  classical
+  simp only [inner_designCol, toLpLin_apply, WithLp.ofLp_toLp, transpose_mul, mulVec_mulVec]
 
 variable [Fintype ι] [DecidableEq ι]
 
