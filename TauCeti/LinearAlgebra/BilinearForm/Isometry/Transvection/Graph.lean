@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.SymplecticGeneration
-import Mathlib.Tactic.Module
 
 /-!
 # Generating transvections along a connected graph
@@ -28,33 +26,9 @@ open Submodule
 
 namespace LinearMap.BilinForm.IsAlt
 
-/-- A parallelogram identity for symplectic transvections in orthogonal directions. -/
-theorem symplecticTransvection_parallelogram {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] {ω : LinearMap.BilinForm R M} (hω : ω.IsAlt) {x y : M} (hxy : ω x y = 0)
-    (r : R) :
-    hω.symplecticTransvection (x + y) r * hω.symplecticTransvection (x - y) r =
-      hω.symplecticTransvection x (2 * r) * hω.symplecticTransvection y (2 * r) := by
-  refine Subtype.ext (LinearEquiv.ext fun z ↦ ?_)
-  simp only [Subgroup.coe_mul, mul_apply_eq_comp, symplecticTransvection_apply,
-    map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, map_smul,
-    hω.self_eq_zero, hxy, hω.isRefl.eq_zero hxy, mul_zero, add_zero]
-  module
-
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
   {ω : LinearMap.BilinForm K V} (hω : ω.IsAlt)
   {S : Type*} [SetLike S ω.isometryGroup] [SubmonoidClass S ω.isometryGroup] {H : S}
-
-private theorem transvection_add_of_pairing_ne_zero {x y : V}
-    (hx : ∀ t, hω.symplecticTransvection x t ∈ H)
-    (hy : ∀ t, hω.symplecticTransvection y t ∈ H)
-    (hxy : ω x y ≠ 0) (t : K) : hω.symplecticTransvection (x + y) t ∈ H := by
-  have hi : (hω.symplecticTransvection x (ω x y)⁻¹)⁻¹ ∈ H := by
-    rw [symplecticTransvection_inv]
-    exact hx _
-  have h := mul_mem (mul_mem (hx (ω x y)⁻¹) (hy t)) hi
-  rw [mul_symplecticTransvection_mul_inv, symplecticTransvection_apply, inv_mul_cancel₀ hxy,
-    one_smul, add_comm] at h
-  exact h
 
 /-- Perturb `x` by `z` in the old subspace, add `y`, then remove the perturbation. -/
 private theorem transvection_add_of_neighbor {U : Submodule K V}
@@ -65,10 +39,9 @@ private theorem transvection_add_of_neighbor {U : Submodule K V}
     (t : K) : hω.symplecticTransvection (x + y) t ∈ H := by
   have h₁ : ω (x + z) y ≠ 0 := by simpa [hxy] using hzy
   have h₂ : ω (-z) (x + z + y) ≠ 0 := by
-    rw [map_neg, LinearMap.neg_apply, neg_ne_zero, map_add, map_add, hω.self_eq_zero, add_zero]
-    rwa [map_add] at hn
-  have hp := hω.transvection_add_of_pairing_ne_zero (hU _ (U.add_mem hx hz)) hy h₁
-  have h := hω.transvection_add_of_pairing_ne_zero (hU _ (U.neg_mem hz)) hp h₂ t
+    simpa [hω.self_eq_zero, ← neg_add_rev] using hn
+  have hp := hω.symplecticTransvection_add_mem_of_pairing_ne_zero (hU _ (U.add_mem hx hz)) hy h₁
+  have h := hω.symplecticTransvection_add_mem_of_pairing_ne_zero (hU _ (U.neg_mem hz)) hp h₂ t
   rwa [show -z + (x + z + y) = x + y by module] at h
 
 variable {ι : Type*} {G : SimpleGraph ι} {v : ι → V}
@@ -89,7 +62,7 @@ private theorem exists_extension_of_preconnected (hG : G.Preconnected)
     | @tail j k _ hjk ih =>
       obtain ⟨W, hUW, hW, hj⟩ := ih
       exact ⟨W ⊔ K ∙ v k, hUW.trans le_sup_left, hstep W hW hj hjk,
-        (show K ∙ v k ≤ W ⊔ K ∙ v k from le_sup_right) (mem_span_singleton_self _)⟩
+        mem_sup_right (mem_span_singleton_self _)⟩
   | zero => exact fun U hU _ ↦ ⟨U, le_rfl, hU, U.zero_mem⟩
   | add x y _ _ ihx ihy =>
     intro U hU h₀
@@ -123,8 +96,7 @@ private theorem transvection_sup_span_singleton {U : Submodule K V}
     · -- If z is orthogonal to the sum, it pairs nontrivially with the difference.
       have hd : ω z (x + -(a • v)) ≠ 0 := by
         rw [map_add, add_eq_zero_iff_eq_neg] at hn
-        rw [map_add, hn, map_neg, ← two_mul]
-        exact mul_ne_zero two_ne_zero (neg_ne_zero.mpr hzy)
+        simpa [hn, ← two_mul, two_ne_zero] using hzy
       have hneg (r : K) : hω.symplecticTransvection (-(a • v)) r ∈ H := by
         rw [← neg_one_smul K (a • v), symplecticTransvection_smul]
         exact hy' _
@@ -134,7 +106,7 @@ private theorem transvection_sup_span_singleton {U : Submodule K V}
       have hp := mul_mem (mul_mem (hU x hx (2 * t)) (hy' (2 * t))) h
       rwa [← hω.symplecticTransvection_parallelogram hxy, mul_inv_cancel_right] at hp
     exact hω.transvection_add_of_neighbor hU hx hz hy' hxy hzy hn t
-  exact hω.transvection_add_of_pairing_ne_zero (hU _ hx) hy' hxy t
+  exact hω.symplecticTransvection_add_mem_of_pairing_ne_zero (hU _ hx) hy' hxy t
 
 /-- **Transvections along a connected graph.** If the pairing is nonzero along each edge
 of a preconnected graph, a submonoid containing the transvection subgroup at each vertex
