@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Minimum
-import TauCeti.Data.Fin.Tuple.Append
+import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -68,9 +69,7 @@ theorem coe_blockSum (A : PosDefForm n) (B : PosDefForm m) :
 theorem blockSum_mulVec_append (A : PosDefForm n) (B : PosDefForm m) (x : Fin n → ℝ)
     (y : Fin m → ℝ) :
     (blockSum A B).val *ᵥ Fin.append x y = Fin.append (A.val *ᵥ x) (B.val *ᵥ y) := by
-  rw [coe_blockSum, reindex_apply, submatrix_mulVec_equiv, Equiv.symm_symm, fromBlocks_mulVec]
-  ext i
-  induction i using Fin.addCases <;> simp [Function.comp_def]
+  rw [coe_blockSum, reindex_fromBlocks_zero_zero_mulVec_append]
 
 /-- `(A ⊕ B)[(x, y), (x', y')] = A[x, x'] + B[y, y']`. -/
 @[simp]
@@ -100,6 +99,7 @@ theorem eval_blockSum_intCast_append (A : PosDefForm n) (B : PosDefForm m) (u : 
 
 /-- In positive ranks, the minimum of an orthogonal sum is the smaller of the minima of its
 blocks. -/
+@[simp]
 theorem minimum_blockSum [NeZero n] [NeZero m] (A : PosDefForm n) (B : PosDefForm m) :
     (blockSum A B).minimum = min A.minimum B.minimum := by
   obtain ⟨x, hx, hxA⟩ := A.exists_eval_eq_minimum
@@ -161,7 +161,7 @@ theorem minimalVectors_blockSum_of_minimum_eq (A : PosDefForm n) (B : PosDefForm
   have : NeZero m := ⟨fun hm ↦ A.minimum_pos.ne' (h.trans (B.minimum_eq_zero_iff.2 hm))⟩
   ext z
   rw [← Fin.append_castAdd_natAdd (f := z), append_mem_minimalVectors_blockSum_iff]
-  simp [h, Fin.append_inj, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
+  simp [h, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
 
 /-- If `A` has positive rank and `min A < min B`, the minimal vectors of `A ⊕ B` are the vectors
 `(x, 0)` with `x` minimal for `A`. -/
@@ -171,7 +171,7 @@ theorem minimalVectors_blockSum_of_minimum_lt [NeZero n] (A : PosDefForm n) (B :
   have : NeZero m := ⟨fun hm ↦ (A.minimum_nonneg.trans_lt h).ne' (B.minimum_eq_zero_iff.2 hm)⟩
   ext z
   rw [← Fin.append_castAdd_natAdd (f := z), append_mem_minimalVectors_blockSum_iff]
-  simp [h.le, h.not_ge, Fin.append_inj, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
+  simp [h.le, h.not_ge, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
 
 /-- If `B` has positive rank and `min B < min A`, the minimal vectors of `A ⊕ B` are the vectors
 `(0, y)` with `y` minimal for `B`. -/
@@ -181,7 +181,7 @@ theorem minimalVectors_blockSum_of_minimum_gt [NeZero m] (A : PosDefForm n) (B :
   have : NeZero n := ⟨fun hn ↦ (B.minimum_nonneg.trans_lt h).ne' (A.minimum_eq_zero_iff.2 hn)⟩
   ext z
   rw [← Fin.append_castAdd_natAdd (f := z), append_mem_minimalVectors_blockSum_iff]
-  simp [h.le, h.not_ge, Fin.append_inj, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
+  simp [h.le, h.not_ge, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
 
 /-- The orthogonal sum `[2] ⊕ [3]` has determinant `6` and takes the value `5` at `(1, 1)`. -/
 example :
