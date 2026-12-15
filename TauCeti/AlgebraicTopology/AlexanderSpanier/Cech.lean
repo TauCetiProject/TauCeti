@@ -360,7 +360,7 @@ private lemma ker_cocycleClass_le (n : ℕ) :
     have hφ0 : cochainClass R X A 0 φ.val = 0 := by
       rw [← Submodule.subtype_apply φ, ← LinearMap.comp_apply, ← hy,
         (cochainComplex R X A).shape 0 0 (by simp)]
-      rfl
+      simp only [ModuleCat.hom_zero, LinearMap.zero_apply]
     obtain ⟨V, hV, hφV⟩ := exists_cechConstantCochain_eq_zero_of_isLocallyZero A
       (cochainClass_eq_zero_iff.1 hφ0) (cocycleCover A φ)
     exact toCechAux_eq_zero A CochainComplex.prev_nat_zero φ hV ⟨0, by rw [map_zero, hφV]⟩
@@ -390,6 +390,11 @@ def cohomologyToCech (n : ℕ) :
   ModuleCat.ofHom ((cocycleClass A n).liftOfSurjective (cocycleClass_surjective A n)
     ⟨toCechAux A n, ker_cocycleClass_le A n⟩)
 
+/-- The comparison map sends the class of a cocycle function to its Čech class `toCechAux`. -/
+private lemma cohomologyToCech_cocycleClass {n : ℕ} (φ : cocycleFunctions A (X := X) n) :
+    (cohomologyToCech A n).hom (cocycleClass A n φ) = toCechAux A n φ :=
+  LinearMap.equivOfSurjective_apply (cocycleClass_surjective A n) (ker_cocycleClass_le A n)
+
 /-- **The comparison map on classes.** Let `φ` be a function on `(n + 1)`-tuples of points of `X`
 whose Alexander–Spanier class is a cocycle, and `W` a point-neighbourhood cover on which the
 cochain of the constant sheaf with coordinates `φ` is a Čech cocycle; such covers exist inside
@@ -411,12 +416,11 @@ theorem cohomologyToCech_homologyπ {n : ℕ} (φ : (Fin (n + 1) → X) → A)
           (((cechComplexFunctor W.opens).obj
             ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
               ).moduleCatCyclesMk (cechConstantCochain W.opens A n φ) (n + 1) (by simp) hW)) := by
-  have h := (LinearMap.equivOfSurjective_apply (cocycleClass_surjective A n)
-    (ker_cocycleClass_le A n) (m := ⟨φ, LinearMap.mem_ker.2 hφ⟩)).trans
-      (toCechFun_eq A ⟨φ, LinearMap.mem_ker.2 hφ⟩ (LinearMap.mem_ker.2 hW))
-  rw [cocycleClass_apply, HomologicalComplex.moduleCatHomologyClass_apply, cechClass_apply,
+  have h := cohomologyToCech_cocycleClass A ⟨φ, LinearMap.mem_ker.2 hφ⟩
+  rw [toCechAux_apply, toCechFun_eq A ⟨φ, LinearMap.mem_ker.2 hφ⟩ (LinearMap.mem_ker.2 hW),
+    cocycleClass_apply, HomologicalComplex.moduleCatHomologyClass_apply, cechClass_apply,
     coverClass_apply, HomologicalComplex.moduleCatHomologyClass_apply] at h
-  exact h
+  simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using h
 
 /-- **The comparison map is injective in degree `0`.** A degree `0` Alexander–Spanier class is the
 class of a function `φ` on points. If its Čech class vanishes, then on some point-neighbourhood
@@ -429,9 +433,8 @@ theorem injective_cohomologyToCech_zero :
   obtain ⟨φ, rfl⟩ := cocycleClass_surjective A 0 c
   have hW := mem_cechCocycleFunctions_cocycleCover A φ
   -- the class of `φ` on its cover vanishes in the colimit
-  have h0 : cechClass A (cocycleCover A φ) 0 ⟨φ, hW⟩ = 0 :=
-    (LinearMap.equivOfSurjective_apply (cocycleClass_surjective A 0)
-      (ker_cocycleClass_le A 0) (m := φ)).symm.trans hc
+  have h0 : cechClass A (cocycleCover A φ) 0 ⟨φ, hW⟩ = 0 := by
+    rwa [cohomologyToCech_cocycleClass, toCechAux_apply, toCechFun_eq A φ hW] at hc
   rw [cechClass_apply, TauCeti.CategoryTheory.cechCohomologyι_app] at h0
   -- hence on some finer cover `k`, and then on the cover `V = k ∩ cocycleCover A φ`
   obtain ⟨k, f, g, hk⟩ := Concrete.colimit_exists_of_rep_eq
