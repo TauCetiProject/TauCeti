@@ -324,7 +324,6 @@ lemma homotopyPresheafMap_id (p : E ⟶ S) [RightFibration p] :
 
 /-- A composite of maps of right fibrations induces the composite of the corresponding
 natural transformations. -/
-@[simp]
 lemma homotopyPresheafMap_comp {G : SSet.{u}} {r : G ⟶ S} [RightFibration r]
     (g : E ⟶ F) (hg : g ≫ q = p) (h : F ⟶ G) (hh : h ≫ r = q) :
     homotopyPresheafMap (g ≫ h) (by rw [Category.assoc, hh, hg]) =
@@ -337,6 +336,17 @@ lemma homotopyPresheafMap_comp {G : SSet.{u}} {r : G ⟶ S} [RightFibration r]
       fiber.map_comp g hg h hh]
     exact SpacesΔ.homotopyClass_comp (A := fiberSpace p x) (B := fiberSpace q x)
       (C := fiberSpace r x) (fiber.map g hg x) (fiber.map h hh x)
+
+/-- For the canonical intermediate projection, the composition rule is a simp rule.
+The general statement also allows an arbitrary intermediate projection, which cannot
+be recovered from the composite by the simplifier. -/
+@[simp]
+lemma homotopyPresheafMap_comp_over {G : SSet.{u}} {r : G ⟶ S} [RightFibration r]
+    (g : E ⟶ F) (h : F ⟶ G) [RightFibration (h ≫ r)] (w : (g ≫ h) ≫ r = p) :
+    homotopyPresheafMap (g ≫ h) w =
+      homotopyPresheafMap g ((Category.assoc g h r).symm.trans w) ≫
+        homotopyPresheafMap h (rfl : h ≫ r = h ≫ r) :=
+  homotopyPresheafMap_comp g ((Category.assoc g h r).symm.trans w) h rfl
 
 end RightFibration
 
