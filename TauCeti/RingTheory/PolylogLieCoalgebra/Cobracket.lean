@@ -29,8 +29,8 @@ Goncharov and Rudenko define the cobracket of their weight-four symbols on the r
 where a product or ratio in the unit slot stands for the signed sum of the vectors
 `TauCeti.unitVector` of its factors, the vector of `0` being `0`. So the slot `(1−x)/(1−y)` is
 `u(1−x) − u(1−y)`, also when `x = 1` or `y = 1`, and the formula needs no separate cases at the
-degenerate arguments `1` (`TauCeti.RawPolylogSymbols.weightFourCobracketThreeOne_double_one`,
-`TauCeti.RawPolylogSymbols.weightFourCobracketThreeOne_one_double`).
+degenerate arguments `1` (`TauCeti.RawPolylogSymbols.weightFourCobracketThreeOne_double_one_right`,
+`TauCeti.RawPolylogSymbols.weightFourCobracketThreeOne_double_one_left`).
 
 The two components are `δ₃₁ : Raw₄(F) → L₃(F) ⊗ U(F)`,
 `TauCeti.RawPolylogSymbols.weightFourCobracketThreeOne`, and `δ₂₂ : Raw₄(F) → Λ²B₂(F)`,
@@ -108,9 +108,10 @@ theorem weightFourCobracketTwoTwo_double_swap (x y : Fˣ) :
     ← AlternatingMap.map_swap _ _ (show (0 : Fin 2) ≠ 1 by decide)]
   congr 1
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-- The `Λ²B₂` component vanishes on the diagonal double symbols `D₃₁(x, x)`. -/
+@[simp high]
 theorem weightFourCobracketTwoTwo_double_self (x : Fˣ) :
     weightFourCobracketTwoTwo (double x x) = 0 := by
   rw [weightFourCobracketTwoTwo_double]
@@ -167,7 +168,7 @@ theorem weightFourCobracketThreeOne_double (x y : Fˣ) :
 
 /-- The `L₃ ⊗ U` component at the degenerate second argument `1`:
 `δ₃₁D₃₁(x, 1) = D₂₁(x, 1) ⊗ x + S₃(x) ⊗ u(1−x) − S₃(1) ⊗ u(1−1/x)`. -/
-theorem weightFourCobracketThreeOne_double_one (x : Fˣ) :
+theorem weightFourCobracketThreeOne_double_one_right (x : Fˣ) :
     weightFourCobracketThreeOne (double x 1) =
       (PolylogPresentation.double x 1 : PolylogWeightThree F) ⊗ₜ
           ((1 : ℚ) ⊗ₜ Additive.ofMul x) +
@@ -177,7 +178,7 @@ theorem weightFourCobracketThreeOne_double_one (x : Fˣ) :
 
 /-- The `L₃ ⊗ U` component at the degenerate first argument `1`:
 `δ₃₁D₃₁(1, y) = −D₂₁(1, y) ⊗ y − S₃(1/y) ⊗ u(1−y) + S₃(1) ⊗ u(1−1/y)`. -/
-theorem weightFourCobracketThreeOne_one_double (y : Fˣ) :
+theorem weightFourCobracketThreeOne_double_one_left (y : Fˣ) :
     weightFourCobracketThreeOne (double 1 y) =
       -(PolylogPresentation.double 1 y : PolylogWeightThree F) ⊗ₜ
           ((1 : ℚ) ⊗ₜ Additive.ofMul y) -
@@ -221,7 +222,6 @@ theorem weightFourCobracket_apply (s : RawPolylogSymbols F) :
 /-- The raw weight-four cobracket vanishes on `D₃₁(1, 1)`. -/
 theorem weightFourCobracket_double_one_one :
     weightFourCobracket (double (1 : Fˣ) 1) = 0 := by
-  rw [weightFourCobracket_apply, weightFourCobracketTwoTwo_double_self, Prod.mk_eq_zero]
   simp
 
 /-- **Functoriality.** The raw weight-four cobracket commutes with the maps induced by a field
