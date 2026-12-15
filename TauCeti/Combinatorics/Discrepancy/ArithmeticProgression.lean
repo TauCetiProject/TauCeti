@@ -10,10 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Polynomial.OfFn
-import Mathlib.Data.Nat.Sqrt
 import TauCeti.Analysis.Complex.Polynomial.Fourier
 import TauCeti.Analysis.Complex.Polynomial.PowSumAverage
 import TauCeti.Data.Fin.Extend
+import TauCeti.Data.Nat.ProgressionSum
+import TauCeti.Data.Nat.Sqrt
 
 /-!
 # The arithmetic progressions in an interval
@@ -206,22 +207,6 @@ private theorem exists_sum_arithProg_eq {n : ℕ} (hn : 0 < n) (f : Fin n → M)
   rw [Nat.add_sub_cancel, Nat.sub_mul]
   omega
 
-/-- The number of pairs `(d, m)` with `1 ≤ d ≤ 4 L - 1` and `m < n + (L - 1) d` is at most
-`2 n (4 L - 1)` when `2 L (L - 1) ≤ n`. -/
-private theorem sum_range_add_mul_succ_le {n L : ℕ} (h : 2 * L * (L - 1) ≤ n) :
-    ∑ i ∈ range (4 * L - 1), (n + (L - 1) * (i + 1)) ≤ 2 * n * (4 * L - 1) := by
-  rcases Nat.eq_zero_or_pos L with rfl | hL
-  · simp
-  obtain ⟨K, rfl⟩ : ∃ K, L = K + 1 := ⟨L - 1, by omega⟩
-  have h4K : 4 * (K + 1) - 1 = 4 * K + 3 := by omega
-  rw [h4K, Nat.add_sub_cancel] at *
-  have g : (∑ i ∈ range (4 * K + 3), (i + 1)) * 2 = (4 * K + 4) * (4 * K + 3) := by
-    have := sum_range_id_mul_two (4 * K + 3 + 1)
-    rw [sum_range_succ'] at this
-    simpa using this
-  rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, ← mul_sum]
-  nlinarith
-
 /-- The Fourier step of Roth's theorem: if every set of `arithProg n` has imbalance at most `c`
 under the real weights `f`, then
 `L ^ 2 / 4 * ∑ v, f v ^ 2 ≤ c ^ 2 * ∑_{1 ≤ d ≤ 4 L - 1} (n + (L - 1) d)`. -/
@@ -277,20 +262,6 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) {c : ℝ}
   refine hlower.trans ((sum_le_sum hupper).trans_eq ?_)
   rw [mul_sum]
 
-/-- The length `L = ⌊√n⌋ / 2 + 1` satisfies `2 L (L - 1) ≤ n` and `n < 4 L ^ 2`. -/
-private theorem exists_two_mul_mul_pred_le (n : ℕ) :
-    ∃ L, 2 * L * (L - 1) ≤ n ∧ n < 4 * L * L := by
-  set s := Nat.sqrt n
-  have hs2 : s * s ≤ n := Nat.sqrt_le n
-  have hs3 : n < (s + 1) * (s + 1) := Nat.lt_succ_sqrt n
-  have h2s : 2 * (s / 2) ≤ s := by omega
-  refine ⟨s / 2 + 1, ?_, ?_⟩
-  · rw [Nat.add_sub_cancel]
-    nlinarith [Nat.mul_le_mul h2s h2s, Nat.le_mul_self (s / 2)]
-  · have hs1 : s + 1 ≤ 2 * (s / 2 + 1) := by omega
-    have h := Nat.mul_self_le_mul_self hs1
-    nlinarith
-
 /-- Roth's lower bound: for every `n`, the discrepancy of the arithmetic progressions in
 `{0, ..., n - 1}` is at least `n ^ (1 / 4) / 8`. -/
 theorem rpow_div_eight_le_setSystemDisc_arithProg (n : ℕ) :
@@ -309,7 +280,7 @@ theorem rpow_div_eight_le_setSystemDisc_arithProg (n : ℕ) :
       rw [hc4, one_pow, div_le_one (by norm_num)]
       exact_mod_cast hsmall.le
     exact le_of_pow_le_pow_left₀ (by norm_num) (by norm_num) this
-  obtain ⟨L, hLL, hnL⟩ := exists_two_mul_mul_pred_le n
+  obtain ⟨L, hLL, hnL⟩ := Nat.exists_two_mul_mul_pred_le n
   have hL1 : 1 ≤ L := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hnL
   have : Nonempty (Fin n × Fin n × Fin (n + 1)) := ⟨(⟨0, hn⟩, ⟨0, hn⟩, 0)⟩
   rw [le_setSystemDisc_iff]
@@ -324,7 +295,7 @@ theorem rpow_div_eight_le_setSystemDisc_arithProg (n : ℕ) :
   rw [hx2] at hcore
   have hcount : (∑ i ∈ range (4 * L - 1), ((n + (L - 1) * (i + 1) : ℕ) : ℝ)) ≤
       2 * n * (4 * L - 1) := by
-    have := (Nat.cast_le (α := ℝ)).2 (sum_range_add_mul_succ_le hLL)
+    have := (Nat.cast_le (α := ℝ)).2 (Nat.sum_range_add_mul_succ_le hLL)
     rw [Nat.cast_sum] at this
     refine this.trans_eq ?_
     rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega)]
