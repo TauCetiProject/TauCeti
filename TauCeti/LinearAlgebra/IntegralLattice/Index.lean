@@ -202,7 +202,9 @@ theorem discriminant_restrict_mul_natCard_quotient_sq (L : IntegralLattice V) {N
         obtain ⟨w, hw, hyw⟩ := hyN
         have hwy : e_sat y = w := (L.restrictCarrierEquiv S).injective <| by
           rw [LinearEquiv.apply_symm_apply]
-          exact Subtype.ext (Eq.symm (hyw : _ = y.val))
+          apply Subtype.ext
+          simpa only [restrictSubmoduleEmb, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+            Submodule.subtype_apply] using hyw.symm
         exact hwy ▸ hw
       · exact fun hz ↦ ⟨L.restrictCarrierEquiv S z,
           Submodule.mem_comap.mpr (by rw [restrictFull_carrier]; exact ⟨z, hz, rfl⟩),

@@ -174,8 +174,7 @@ theorem finrank_isotropicQuotient_add_two (L : IntegralLattice V) [L.IsNondegene
   let D := ℚ ∙ (δ : V)
   have hrange : LinearMap.range f = L.form.orthogonal D := by
     rw [L.range_restrictMap_orthogonal, L.range_restrictMap, Submodule.map_span,
-      Set.image_singleton, Submodule.span_span_of_tower]
-    rfl
+      Set.image_singleton, Submodule.subtype_apply, Submodule.span_span_of_tower]
   have hline : Module.finrank ℚ D = 1 :=
     finrank_span_singleton (fun h ↦ hδ (Subtype.ext h))
   have hperp := L.form.finrank_orthogonal L.form_nondegenerate D
@@ -329,37 +328,6 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
     L.isotropicQuotientQuotEquiv hδ M hδM (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (L.isotropicQuotientMap δ x) := (rfl)
 
-/-- The quotient of the carrier by the orthogonal complement of a vector is torsion-free. -/
-theorem isTorsionFree_quotient_orthogonal_span_singleton (L : IntegralLattice V) (δ : L) :
-    Module.IsTorsionFree ℤ (L ⧸ L.integralForm.orthogonal (ℤ ∙ δ)) := by
-  rw [LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton]
-  exact Submodule.isTorsionFree_quotient_iff.mpr fun k x hk hkx ↦
-    LinearMap.mem_ker.mpr ((mul_eq_zero.mp <| by
-      simpa only [map_zsmul, smul_eq_mul] using LinearMap.mem_ker.mp hkx).resolve_left hk.ne_zero)
-
-/-- For any `δ : L` and any submodule `M ≤ δ^⊥`, the torsion submodule of `L / M` is
-linearly equivalent to the torsion submodule of `δ^⊥ / M`. -/
-noncomputable def torsionQuotientOrthogonalEquiv (L : IntegralLattice V) (δ : L)
-    (M : Submodule ℤ L) (hM : M ≤ L.integralForm.orthogonal (ℤ ∙ δ)) :
-    Submodule.torsion ℤ (L ⧸ M) ≃ₗ[ℤ]
-      Submodule.torsion ℤ
-        (L.integralForm.orthogonal (ℤ ∙ δ) ⧸
-          M.submoduleOf (L.integralForm.orthogonal (ℤ ∙ δ))) := by
-  letI := L.isTorsionFree_quotient_orthogonal_span_singleton δ
-  exact (L.integralForm.orthogonal (ℤ ∙ δ)).torsionQuotientEquivOfIsTorsionFree M hM
-
-/-- The inverse torsion equivalence sends a class in `δ^⊥ / M` to the same class in `L / M`. -/
-@[simp] theorem coe_torsionQuotientOrthogonalEquiv_symm_apply (L : IntegralLattice V) (δ : L)
-    (M : Submodule ℤ L) (hM : M ≤ L.integralForm.orthogonal (ℤ ∙ δ))
-    (x : Submodule.torsion ℤ
-      (L.integralForm.orthogonal (ℤ ∙ δ) ⧸ M.submoduleOf (L.integralForm.orthogonal (ℤ ∙ δ)))) :
-    ((L.torsionQuotientOrthogonalEquiv δ M hM).symm x : L ⧸ M) =
-      (M.comap (L.integralForm.orthogonal (ℤ ∙ δ)).subtype).mapQ M
-        (L.integralForm.orthogonal (ℤ ∙ δ)).subtype le_rfl
-        (x : L.integralForm.orthogonal (ℤ ∙ δ) ⧸ M.submoduleOf _) := by
-  have := L.isTorsionFree_quotient_orthogonal_span_singleton δ
-  rw [torsionQuotientOrthogonalEquiv, Submodule.coe_torsionQuotientEquivOfIsTorsionFree_symm_apply]
-
 /-- For a primitive `δ` in a nondegenerate lattice and any submodule `M` with `δ ∈ M ≤ δ^⊥`,
 `#Tor((L.isotropicQuotient δ) / Mbar) = #Tor(L / M)`. -/
 theorem natCard_torsion_quotient_isotropicQuotient (L : IntegralLattice V) [L.IsNondegenerate]
@@ -369,7 +337,7 @@ theorem natCard_torsion_quotient_isotropicQuotient (L : IntegralLattice V) [L.Is
         (M.submoduleOf (L.integralForm.orthogonal (ℤ ∙ δ))).map (L.isotropicQuotientMap δ))) =
       Nat.card (Submodule.torsion ℤ (L ⧸ M)) := by
   let e1 := L.isotropicQuotientQuotEquiv hδ M hδM
-  exact ((Nat.card_congr (L.torsionQuotientOrthogonalEquiv δ M hM).toEquiv).trans
+  exact ((Nat.card_congr (L.torsionQuotientOrthogonalEquiv (ℤ ∙ δ) M hM).toEquiv).trans
     ((Nat.card_congr (e1.submoduleMap _).toEquiv).trans
       (congrArg (fun S : Submodule ℤ _ ↦ Nat.card S) e1.map_torsion))).symm
 

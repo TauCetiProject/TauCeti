@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Index
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -18,8 +19,9 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 # Orthogonal complements and saturation of integral sublattices
 
 For an integral lattice `L` and a submodule `S ≤ L`, the rational span of the orthogonal
-complement `S^⊥` inside `L` equals the rational orthogonal complement of `ℚ ⊗ S`. When `L` is
-nondegenerate:
+complement `S^⊥` inside `L` equals the rational orthogonal complement of `ℚ ⊗ S`.
+The quotient `L / S^⊥` is torsion-free, so for `M ≤ S^⊥` the torsion of `L / M` is computed
+inside `S^⊥ / M`. When `L` is nondegenerate:
 
 * `L.restrict S^⊥` is nondegenerate if and only if `L.restrict S` is nondegenerate;
 * the double orthogonal `S^⊥⊥` is the saturation of `S` in `L`, i.e., the set of vectors
@@ -30,6 +32,9 @@ nondegenerate:
 ## Main results
 
 * `TauCeti.IntegralLattice.range_restrictMap_orthogonal`: rational span of `S^⊥` equals `(ℚ ⊗ S)^⊥`.
+* `TauCeti.IntegralLattice.isTorsionFree_quotient_orthogonal`: `L / S^⊥` is torsion-free.
+* `TauCeti.IntegralLattice.torsionQuotientOrthogonalEquiv`: `Tor(L / M) ≃ₗ[ℤ] Tor(S^⊥ / M)`
+  for `M ≤ S^⊥`.
 * `TauCeti.IntegralLattice.isNondegenerate_restrict_orthogonal_iff`: `S^⊥` is nondegenerate iff
   `S` is nondegenerate.
 * `TauCeti.IntegralLattice.disjoint_orthogonal_of_restrict_isNondegenerate`: a nondegenerate
@@ -83,6 +88,39 @@ theorem range_restrictMap_orthogonal (L : IntegralLattice V) (S : Submodule ℤ 
     refine ⟨(k : ℚ)⁻¹ ⊗ₜ[ℤ] ⟨⟨(k : ℤ) • v, hkv⟩, hkvR⟩, ?_⟩
     rw [restrictMap_tmul, Submodule.coe_mk, ← Int.cast_smul_eq_zsmul ℚ,
       inv_smul_smul₀ (Int.cast_ne_zero.mpr hk)]
+
+/-- The quotient of an integral lattice by the orthogonal complement of any submodule is
+torsion-free. -/
+theorem isTorsionFree_quotient_orthogonal (L : IntegralLattice V) (S : Submodule ℤ L) :
+    Module.IsTorsionFree ℤ (L ⧸ L.integralForm.orthogonal S) := by
+  refine Submodule.isTorsionFree_quotient_iff.mpr fun k x hk hx ↦
+    LinearMap.BilinForm.mem_orthogonal_iff.mpr fun y hy ↦ ?_
+  have h := LinearMap.BilinForm.mem_orthogonal_iff.mp hx y hy
+  rw [map_zsmul, smul_eq_mul] at h
+  exact (mul_eq_zero.mp h).resolve_left hk.ne_zero
+
+/-- For submodules `S` and `M ≤ S^⊥`, the torsion submodule of `L / M` is
+linearly equivalent to the torsion submodule of `S^⊥ / M`. -/
+noncomputable def torsionQuotientOrthogonalEquiv (L : IntegralLattice V)
+    (S M : Submodule ℤ L) (hM : M ≤ L.integralForm.orthogonal S) :
+    Submodule.torsion ℤ (L ⧸ M) ≃ₗ[ℤ]
+      Submodule.torsion ℤ
+        (L.integralForm.orthogonal S ⧸
+          M.submoduleOf (L.integralForm.orthogonal S)) := by
+  letI := L.isTorsionFree_quotient_orthogonal S
+  exact (L.integralForm.orthogonal S).torsionQuotientEquivOfIsTorsionFree M hM
+
+/-- The inverse torsion equivalence sends a class in `S^⊥ / M` to the same class in `L / M`. -/
+@[simp] theorem coe_torsionQuotientOrthogonalEquiv_symm_apply (L : IntegralLattice V)
+    (S M : Submodule ℤ L) (hM : M ≤ L.integralForm.orthogonal S)
+    (x : Submodule.torsion ℤ
+      (L.integralForm.orthogonal S ⧸ M.submoduleOf (L.integralForm.orthogonal S))) :
+    ((L.torsionQuotientOrthogonalEquiv S M hM).symm x : L ⧸ M) =
+      (M.comap (L.integralForm.orthogonal S).subtype).mapQ M
+        (L.integralForm.orthogonal S).subtype le_rfl
+        (x : L.integralForm.orthogonal S ⧸ M.submoduleOf _) := by
+  have := L.isTorsionFree_quotient_orthogonal S
+  rw [torsionQuotientOrthogonalEquiv, Submodule.coe_torsionQuotientEquivOfIsTorsionFree_symm_apply]
 
 /-- When `L` is nondegenerate, `S^⊥` has nondegenerate restriction if and only if `S` does. -/
 theorem isNondegenerate_restrict_orthogonal_iff (L : IntegralLattice V) [L.IsNondegenerate]

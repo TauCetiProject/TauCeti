@@ -353,16 +353,17 @@ private theorem gram_quotientCycleVec (i j : Fin (n - 1)) :
       (-CartanMatrix.A (n - 1)) i j := by
   rw [integralForm_restrictCarrierEquiv, quotientCycleVec, quotientCycleVec,
     C.integralForm_quotientComp, C.integralForm_comp]
+  have hi : i.val < n := by omega
+  have hj : j.val < n := by omega
+  have hiSucc : i.val + 1 < n := by omega
+  have hjSucc : j.val + 1 < n := by omega
+  have hcast := CharP.natCast_injOn_Iio (ZMod n) n
   have heq : ((i.val : ZMod n) = (j.val : ZMod n)) ↔ i = j := by
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-      Fin.ext_iff]
+    rw [hcast.eq_iff hi hj, Fin.ext_iff]
   have hsucc : ((j.val : ZMod n) = (i.val : ZMod n) + 1) ↔ i.val + 1 = j.val := by
-    rw [← Nat.cast_add_one,
-      ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-      eq_comm]
+    rw [← Nat.cast_add_one, hcast.eq_iff hj hiSucc, eq_comm]
   have hpred : ((j.val : ZMod n) = (i.val : ZMod n) - 1) ↔ j.val + 1 = i.val := by
-    rw [eq_sub_iff_add_eq, ← Nat.cast_add_one,
-      ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+    rw [eq_sub_iff_add_eq, ← Nat.cast_add_one, hcast.eq_iff hjSucc hi]
   simp only [Matrix.neg_apply, CartanMatrix.A, Matrix.of_apply, heq, hsucc, hpred]
   by_cases hij : i = j
   · subst hij; simp
@@ -554,7 +555,8 @@ theorem saturationIndex_eq_natCard_torsion [L.IsNondegenerate] :
   exact L.natCard_torsion_quotient_isotropicQuotient C.isPrimitive_sum C.cycleSubmodule
     C.nullVector_mem_cycleSubmodule C.cycleSubmodule_le_nullOrthogonal
 
-/-- **`disc(Mbar^sat) · s² = n`.** Index scaling along `Mbar ≤ Mbar^sat` in `ℚ ⊗ Mbar^sat`. -/
+/-- **`disc(Mbar^sat) · s² = n`.** The discriminant of the saturation of the projected cycle,
+times the square of the saturation index, equals the cycle length. -/
 theorem discriminant_restrict_saturation_mul_sq :
     (C.quotientLattice.restrict C.saturation).discriminant * C.saturationIndex ^ 2 = n := by
   rw [saturationIndex, saturation, C.quotientOrthogonal_eq_orthogonal,
