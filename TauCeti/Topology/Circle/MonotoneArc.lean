@@ -10,7 +10,7 @@ public import Mathlib.Topology.Connected.PathConnected
 import Mathlib.Analysis.Convex.PathConnected
 
 /-!
-# Arcs of the circle along which the real part is monotone
+# Arcs of the circle bounded in real part
 
 Every point `z` of the unit circle is joined to `-1` by an arc on which the real part is at most
 `Re z` (`Circle.joinedIn_setOf_re_le_re_neg_one`), and to `1` by an arc on which the real part is at
@@ -61,8 +61,8 @@ private theorem re_exp_sign_mul {ε : ℝ} (hε : ε = 1 ∨ ε = -1) (t : ℝ) 
     ((Circle.exp (ε * t) : Circle) : ℂ).re = Real.cos t := by
   rcases hε with rfl | rfl <;> rw [re_exp] <;> simp
 
-/-- **A point of the circle is joined to `-1` along an arc on which the real part decreases**: the
-arc stays in `{w | Re w ≤ Re z}`. -/
+/-- **A point `z` of the circle is joined to `-1` by an arc on which the real part stays at most
+`Re z`**: the arc stays in `{w | Re w ≤ Re z}`. -/
 theorem joinedIn_setOf_re_le_re_neg_one (z : Circle) :
     JoinedIn {w : Circle | (w : ℂ).re ≤ (z : ℂ).re} z (-1) := by
   obtain ⟨ε, hε, hεz⟩ := exists_sign_mul_abs_arg z
@@ -76,8 +76,8 @@ theorem joinedIn_setOf_re_le_re_neg_one (z : Circle) :
   rw [Set.mem_ofPred_eq, re_exp_sign_mul hε, re_eq_cos_abs_arg z]
   exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) hθ.2 hθ.1
 
-/-- **A point of the circle is joined to `1` along an arc on which the real part increases**: the
-arc stays in `{w | Re z ≤ Re w}`. -/
+/-- **A point `z` of the circle is joined to `1` by an arc on which the real part stays at least
+`Re z`**: the arc stays in `{w | Re z ≤ Re w}`. -/
 theorem joinedIn_setOf_re_le_re_one (z : Circle) :
     JoinedIn {w : Circle | (z : ℂ).re ≤ (w : ℂ).re} z 1 := by
   obtain ⟨ε, hε, hεz⟩ := exists_sign_mul_abs_arg z
