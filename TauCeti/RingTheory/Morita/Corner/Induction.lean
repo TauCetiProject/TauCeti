@@ -586,6 +586,30 @@ theorem spanSingletonEquiv_symm_apply (y : (Ideal.span {(φ f).val} : Ideal B)) 
     LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.toSpanSingleton_apply, smul_tmul,
     mul_one]
 
+variable (he φ) {g : B} (hg : (φ f).val = g)
+
+/-- Induction of the principal ideal `Af`, with the image of `f` identified with `g`:
+`Be ⊗_A Af ≅ Bg`. -/
+noncomputable def spanSingletonEquivOfEq :
+    he.Induction φ (Ideal.span {f} : Ideal A) ≃ₗ[B] (Ideal.span {g} : Ideal B) :=
+  (spanSingletonEquiv he φ hf).trans
+    (LinearEquiv.ofEq _ _ (by rw [← hg]))
+
+/-- Induction of `Af` with image generator `g` sends `be ⊗ x` to `be φ(x)`. -/
+@[simp]
+theorem coe_spanSingletonEquivOfEq_tmul (b : B) (x : (Ideal.span {f} : Ideal A)) :
+    (spanSingletonEquivOfEq he φ hf hg (tmul he φ b x) : B) = b * (φ x.val).val := by
+  rw [spanSingletonEquivOfEq, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    coe_spanSingletonEquiv_tmul]
+
+/-- The inverse of induction of `Af` with image generator `g` sends `y ∈ Bg` to `y ⊗ f`. -/
+@[simp]
+theorem spanSingletonEquivOfEq_symm_apply (y : (Ideal.span {g} : Ideal B)) :
+    (spanSingletonEquivOfEq he φ hf hg).symm y =
+      tmul he φ y.val (TauCeti.spanSingletonGenerator f) := by
+  rw [spanSingletonEquivOfEq, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    spanSingletonEquiv_symm_apply, LinearEquiv.coe_ofEq_apply]
+
 end SpanSingleton
 
 section FiniteProjective
