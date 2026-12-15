@@ -38,8 +38,8 @@ through an end of the interval.
 
 ## Main results
 
-* `TauCeti.finite_setOf_eq_zero_of_hasDerivAt_ne_zero`: finitely many simple zeros in a compact
-  set.
+* `TauCeti.finite_setOf_eq_zero_of_hasDerivAt_ne_zero`: a function whose zeros in `I` are simple
+  and lie in a compact subset of `I` has finitely many zeros in `I`.
 * `TauCeti.eventually_ncard_setOf_eq_zero_eq`: the zero count of a family is locally constant at
   a parameter where all zeros are simple.
 * `TauCeti.continuousOn_ncard_setOf_eq_zero`: the zero count of a family with simple zeros is a
@@ -125,8 +125,7 @@ private theorem eventually_exists_zero_and_injOn (hI : IsOpen I)
     rw [(hyt x (hball hx').2).deriv]
     exact (hpab hta (hball hx').1).le
   have hcenter {r : ℝ} (hr : δ ≤ r) : |y t z - 0| < m * min (z - (z - r)) (z + r - z) := by
-    rw [sub_zero, sub_sub_cancel, add_sub_cancel_left, min_self]
-    exact hvt.trans_le (mul_le_mul_of_nonneg_left hr hm.le)
+    simpa using hvt.trans_le (mul_le_mul_of_nonneg_left hr hm.le)
   refine ⟨?_, fun x₁ hx₁ x₂ hx₂ h₁ h₂ ↦ ?_⟩
   · obtain ⟨x, ⟨hx, hx0⟩, -⟩ :=
       existsUnique_level_of_le_abs_deriv hm (hderiv (by linarith [hδ.1])) (hcenter le_rfl)
@@ -140,8 +139,8 @@ of real functions on an open set `I`, differentiable on `I` with derivative `y' 
 `t₀`, such that `(t, x) ↦ y t x` and `(t, x) ↦ y' t x` are continuous at each `(t₀, x)` with
 `x ∈ I`. Suppose that the zeros of `y t₀` in `I` are simple, and that for `t` near `t₀` the zeros
 of `y t` in `I` lie in a fixed compact set `C ⊆ I`. Then for `t` near `t₀` the functions `y t`
-and `y t₀` have the same number of zeros in `I`, and this number is finite
-(`TauCeti.finite_setOf_eq_zero_of_hasDerivAt_ne_zero`). -/
+and `y t₀` have the same number of zeros in `I`, as counted by `Set.ncard`. The zero set of `y t₀`
+in `I` is finite (`TauCeti.finite_setOf_eq_zero_of_hasDerivAt_ne_zero`). -/
 theorem eventually_ncard_setOf_eq_zero_eq (hI : IsOpen I) (ht₀ : t₀ ∈ T)
     (hy : ∀ᶠ t in 𝓝[T] t₀, ∀ x ∈ I, HasDerivAt (y t) (y' t x) x)
     (hyc : ∀ x ∈ I, ContinuousWithinAt (uncurry y) (T ×ˢ I) (t₀, x))
@@ -155,7 +154,7 @@ theorem eventually_ncard_setOf_eq_zero_eq (hI : IsOpen I) (ht₀ : t₀ ∈ T)
   -- One radius `δ` that works for every zero of `y t₀`.
   obtain ⟨δ, hδ, hδZ⟩ := (eventually_mem_nhdsWithin.and (hfin.eventually_all.2 fun z hz ↦
     eventually_exists_zero_and_injOn hI hy hyc hy'c hz.1 hz.2 (hsimple z hz.1 hz.2))).exists
-  replace hδ : 0 < δ := hδ
+  replace hδ : 0 < δ := Set.mem_Ioi.1 hδ
   -- Two distinct zeros of `y t₀` are at least `2 δ` apart.
   have hsep {z z' : ℝ} (hz : z ∈ Z₀) (hz' : z' ∈ Z₀) (h : z' ∈ Ioo (z - 2 * δ) (z + 2 * δ)) :
       z' = z :=

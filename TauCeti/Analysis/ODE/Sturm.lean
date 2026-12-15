@@ -40,10 +40,11 @@ between two consecutive zeros of one lies exactly one zero of the other.
 
 *Simple zeros and the zero count.* Where `p ≠ 0` and `q` is continuous, a solution `u` with
 `u(x₀) = u'(x₀) = 0` vanishes identically, since the vector `(u, p u')` satisfies a linear
-Grönwall bound. So the zeros of a nontrivial solution are simple, and finitely many in any compact
-set. For a family of nontrivial solutions depending continuously on a parameter, together with
-their derivatives, whose zeros stay away from the ends of the interval locally uniformly in the
-parameter, the number of zeros is therefore a locally constant function of the parameter
+Grönwall bound. So the zeros of a nontrivial solution on an interval `I` are simple, and finitely
+many in `I` when they lie in a compact subset of `I`. For a family of nontrivial solutions
+depending continuously on a parameter, together with their derivatives, whose zeros stay away from
+the ends of the interval locally uniformly in the parameter, the number of zeros is therefore a
+locally constant function of the parameter
 (`TauCeti.continuousOn_ncard_setOf_eq_zero_of_sturmLiouville`, an instance of
 `TauCeti.continuousOn_ncard_setOf_eq_zero` for functions with simple zeros).
 
@@ -65,8 +66,8 @@ simple zeros and the zero count assume only `p ≠ 0`, so they apply to `p = 1 -
 * `TauCeti.eqOn_zero_of_sturmLiouville`: a solution vanishing together with its derivative at one
   point vanishes identically.
 * `TauCeti.deriv_ne_zero_of_sturmLiouville`: the zeros of a nontrivial solution are simple.
-* `TauCeti.finite_setOf_eq_zero_of_sturmLiouville`: a nontrivial solution has finitely many zeros
-  in a compact set.
+* `TauCeti.finite_setOf_eq_zero_of_sturmLiouville`: a nontrivial solution whose zeros in `I` lie
+  in a compact subset of `I` has finitely many zeros in `I`.
 * `TauCeti.continuousOn_ncard_setOf_eq_zero_of_sturmLiouville`: **continuity of the zero count**
   of a family of solutions with fixed behaviour at the ends of the interval.
 
