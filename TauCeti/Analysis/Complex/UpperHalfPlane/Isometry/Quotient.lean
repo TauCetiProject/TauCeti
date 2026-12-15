@@ -6,18 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Isometry
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjGenLinGroup
+public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction.Discrete
 public import TauCeti.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Topology.MetricSpace.Orbit.Covering
 public import Mathlib.Topology.Covering.Quotient
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
-import Mathlib.FieldTheory.IsRealClosed.Real
-import Mathlib.Topology.Algebra.Group.DiscontinuousSubgroup
-import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
 import TauCeti.Analysis.Convex.Lipschitz
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.SignDet
-import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Topology.Algebra.ProperAction.TorsionFree
 import TauCeti.Topology.Covering.Quotient.Lift
 
@@ -33,10 +29,10 @@ are included, and no compactness or smoothness hypothesis is required.
 Discrete projective subgroups act properly discontinuously because their positive
 determinant part has index at most two and pulls back to a discrete subgroup of
 `PSL(2, ℝ)`. Torsion-freeness then makes the orbit projections covering maps.
-Continuous lifts of an isometry and its inverse exist by simple connectedness.
-Local preservation of distance, integrated along hyperbolic geodesics, makes these
-lifts isometric. The projective isometry classification identifies the lift with
-an element of `PGL(2, ℝ)`.
+The universal-cover comparison gives a homeomorphism lifting the quotient isometry.
+Local preservation of distance, integrated along hyperbolic geodesics for this
+homeomorphism and its inverse, makes the lift isometric. The projective isometry
+classification identifies it with an element of `PGL(2, ℝ)`.
 
 The covering and deck comparison follows the Apache 2.0 formalization
 [shuxuezhuyi/lean-low-dimensional-topology](https://github.com/shuxuezhuyi/lean-low-dimensional-topology),
@@ -51,36 +47,6 @@ noncomputable section
 
 open Filter Set UpperHalfPlane
 open scoped MatrixGroups NNReal Topology
-
-namespace Subgroup
-
-/-- A discrete subgroup of the full projective isometry group acts properly
-discontinuously on the upper half-plane. -/
-instance properlyDiscontinuousSMul_upperHalfPlane (Γ : Subgroup PGL(2, ℝ))
-    [DiscreteTopology Γ] : ProperlyDiscontinuousSMul Γ ℍ := by
-  let f := Matrix.ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℝ)
-  have hd : DiscreteTopology (Γ.comap f) :=
-    DiscreteTopology.preimage_of_continuous_injective (Γ : Set PGL(2, ℝ))
-      Matrix.ProjectiveSpecialLinearGroup.continuous_toPGL
-      Matrix.ProjectiveSpecialLinearGroup.toPGL_injective
-  have hdisc : ProperlyDiscontinuousSMul (Γ.comap f) ℍ :=
-    ((Γ.comap f).properlyDiscontinuousSMul_iff_discreteTopology).mpr hd
-  have hmap : ProperlyDiscontinuousSMul ((Γ.comap f).map f) ℍ := by
-    rw [Subgroup.properlyDiscontinuousSMul_iff] at hdisc ⊢
-    intro U V hu hv
-    refine ((hdisc hu hv).image f).subset ?_
-    rintro _ ⟨⟨k, hk, rfl⟩, z, ⟨x, hx, he⟩, hz⟩
-    exact ⟨k, ⟨hk, z, ⟨x, hx, (UpperHalfPlane.toPGL_smul k x).symm.trans he⟩, hz⟩, rfl⟩
-  have : ProperlyDiscontinuousSMul ↥(f.range ⊓ Γ : Subgroup PGL(2, ℝ)) ℍ := by
-    rw [← Subgroup.map_comap_eq]
-    exact hmap
-  have hindex : f.range.IsFiniteRelIndex Γ :=
-    Matrix.ProjectiveSpecialLinearGroup.isFiniteRelIndex_range_toPGL Γ
-  have : (f.range ⊓ Γ).IsFiniteRelIndex Γ :=
-    Subgroup.IsFiniteRelIndex.inf hindex inferInstance
-  exact ProperlyDiscontinuousSMul.ofFiniteRelIndex Γ (f.range ⊓ Γ)
-
-end Subgroup
 
 namespace TauCeti.UpperHalfPlane
 
@@ -100,9 +66,10 @@ private theorem dist_le_of_quotient_lift
     refine (convex_univ : Convex ℝ (univ : Set ℝ)).lipschitzOnWith_of_locally_dist_le
       fun t _ ↦ ?_
     rw [nhdsWithin_univ]
+    obtain ⟨U, hU, hi⟩ := isLocallyInjective_iff_nhds.mp
+      hq.isLocalHomeomorph.isLocallyInjective (F (geodesicLine g t))
     filter_upwards [((F.continuous.comp hc.continuous).tendsto t).eventually
-      (eventually_dist_mk_eq hq.isLocalHomeomorph.isLocallyInjective
-        (F (geodesicLine g t)))] with s hs
+      (hi.eventually_dist_orbitRel_mk_eq hU)] with s hs
     simp only [Function.comp_apply, NNReal.coe_one, one_mul] at hs ⊢
     rw [← hs, hF, hF, e.dist_eq, ← hc.dist_eq s t]
     exact dist_mk_mk_le _ _
@@ -116,22 +83,17 @@ private theorem exists_isometry_quotient_lift
     (e : MulAction.orbitRel.Quotient G ℍ ≃ᵢ MulAction.orbitRel.Quotient H ℍ) :
     ∃ F : ℍ → ℍ, Isometry F ∧ ∀ z, ⟦F z⟧ = e ⟦z⟧ := by
   obtain ⟨y, hy⟩ := Quotient.exists_rep (e ⟦UpperHalfPlane.I⟧)
-  obtain ⟨F, ⟨hx, hf⟩, -⟩ := hq.existsUnique_continuousMap_lifts
-    ⟨_, e.continuous.comp hp.continuous⟩ UpperHalfPlane.I y hy
-  obtain ⟨L, ⟨hy', hl⟩, -⟩ := hp.existsUnique_continuousMap_lifts
-    ⟨_, e.symm.continuous.comp hq.continuous⟩ y UpperHalfPlane.I
-      (e.symm_apply_eq.mpr hy).symm
+  obtain ⟨F, -, hf⟩ :=
+    (hp.homeomorph_comp e.toHomeomorph).exists_homeomorph_comp_eq_of_simplyConnectedSpace
+      hq (e₀ := UpperHalfPlane.I) rfl hy
   have hF (z : ℍ) : ⟦F z⟧ = e ⟦z⟧ := congrFun hf z
-  have hL (z : ℍ) : ⟦L z⟧ = e.symm ⟦z⟧ := congrFun hl z
-  have hleft : (L ∘ F : ℍ → ℍ) = id := by
-    apply hp.eq_of_comp_eq (L.continuous.comp F.continuous) continuous_id _ UpperHalfPlane.I
-    · simp [hx, hy']
-    · funext z
-      exact (hL (F z)).trans (by rw [hF, e.symm_apply_apply]; rfl)
+  have hL (z : ℍ) : ⟦F.symm z⟧ = e.symm ⟦z⟧ := by
+    simpa only [F.apply_symm_apply, e.symm_apply_apply] using
+      (congrArg e.symm (hF (F.symm z))).symm
   refine ⟨F, Isometry.of_dist_eq fun z w ↦
-    le_antisymm (dist_le_of_quotient_lift hq e F hF z w) ?_, hF⟩
-  have aux (z : ℍ) : L (F z) = z := congrFun hleft z
-  simpa only [aux] using dist_le_of_quotient_lift hp e.symm L hL (F z) (F w)
+    le_antisymm (dist_le_of_quotient_lift hq e F.toContinuousMap hF z w) ?_, hF⟩
+  simpa only [Homeomorph.coe_toContinuousMap, F.symm_apply_apply] using
+    dist_le_of_quotient_lift hp e.symm F.symm.toContinuousMap hL (F z) (F w)
 
 end TauCeti.UpperHalfPlane
 

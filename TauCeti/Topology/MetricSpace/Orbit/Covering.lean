@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.Orbit.Quotient
-public import Mathlib.Topology.IsLocalHomeomorph
 
 /-!
-# Distance near a point of an orbit covering
+# Distance near a locally injective orbit projection
 
-For an isometric group action, local injectivity of the orbit projection implies
-that it preserves distance from each point on a neighborhood of that point.
-In particular this applies when the orbit projection is a covering map. It allows
-continuous lifts of quotient isometries to be compared metrically upstairs.
+For an isometric group action, injectivity of the orbit projection on a neighborhood
+of a point implies that it preserves distance from that point nearby. No injectivity
+at other orbits is required. In particular this applies at every point when the
+orbit projection is a covering map, allowing continuous lifts of quotient
+isometries to be compared metrically upstairs.
 -/
 
 public section
@@ -22,22 +22,23 @@ public section
 open Filter Set
 open scoped Topology
 
-namespace MulAction.orbitRel.Quotient
+namespace Set.InjOn
 
 variable {X G : Type*} [PseudoMetricSpace X] [Group G] [MulAction G X] [IsIsometricSMul G X]
+  {U : Set X} {x : X}
 
-/-- A locally injective orbit projection preserves distances from each point nearby. -/
-theorem eventually_dist_mk_eq
-    (hp : IsLocallyInjective (Quotient.mk (MulAction.orbitRel G X))) (x : X) :
+/-- An orbit projection injective on a neighborhood preserves distances from its center nearby. -/
+theorem eventually_dist_orbitRel_mk_eq
+    (hi : U.InjOn (Quotient.mk (MulAction.orbitRel G X))) (hU : U ∈ 𝓝 x) :
     ∀ᶠ y in 𝓝 x, dist (⟦y⟧ : MulAction.orbitRel.Quotient G X) ⟦x⟧ = dist y x := by
-  obtain ⟨U, ho, hx, hi⟩ := hp x
-  obtain ⟨r, hr, hsub⟩ := Metric.mem_nhds_iff.mp (ho.mem_nhds hx)
+  obtain ⟨r, hr, hsub⟩ := Metric.mem_nhds_iff.mp hU
   filter_upwards [Metric.ball_mem_nhds x hr] with y hy
-  refine le_antisymm (dist_mk_mk_le y x) (le_of_not_gt fun h ↦ ?_)
+  refine le_antisymm (MulAction.orbitRel.Quotient.dist_mk_mk_le y x)
+    (le_of_not_gt fun h ↦ ?_)
   have hmem : (⟦y⟧ : MulAction.orbitRel.Quotient G X) ∈ Metric.ball ⟦x⟧ (dist y x) := h
-  rw [ball_mk] at hmem
+  rw [MulAction.orbitRel.Quotient.ball_mk] at hmem
   obtain ⟨z, hz, he⟩ := hmem
   have hzy := hi (hsub (Metric.ball_subset_ball (Metric.mem_ball.mp hy).le hz)) (hsub hy) he
   exact (Metric.mem_ball.mp hz).ne (congrArg (dist · x) hzy)
 
-end MulAction.orbitRel.Quotient
+end Set.InjOn

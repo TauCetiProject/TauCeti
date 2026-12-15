@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Torsion
-public import Mathlib.Topology.Algebra.ConstMulAction
+public import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Freeness of properly discontinuous torsion-free actions
@@ -29,5 +29,4 @@ instance ProperlyDiscontinuousSMul.isCancelSMul_of_isMulTorsionFree
     [ProperlyDiscontinuousSMul G X] [IsMulTorsionFree G] : IsCancelSMul G X := by
   refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g x hx ↦ ?_
   let S := MulAction.stabilizer G x
-  let : Finite S := (ProperlyDiscontinuousSMul.finite_stabilizer x).to_subtype
   exact (S.subtype.isOfFinOrder (isOfFinOrder_of_finite (⟨g, hx⟩ : S))).eq_one'
