@@ -68,8 +68,8 @@ theorem locallyCompactSpace : LocallyCompactSpace H :=
 
 omit [IsTopologicalGroup H] [T2Space H] [BorelSpace H] in
 /-- A doubling family satisfies the tempering bound on the positive indices with
-the same constant. Symmetry and monotonicity put each product inside `F j * F j`. -/
-theorem measure_iUnion_inv_mul_le {j : ℕ} (hj : 0 < j) :
+the same constant. -/
+theorem measure_biUnion_inv_mul_le {j : ℕ} (hj : 0 < j) :
     m (⋃ k ∈ Ioo 0 j, (F k)⁻¹ * F j) ≤ D * m (F j) := by
   refine (measure_mono ?_).trans (h.bound j hj)
   refine iUnion₂_subset fun k hk ↦ Set.mul_subset_mul ?_ Subset.rfl
@@ -105,8 +105,10 @@ theorem maximal_ineq_translate_of_le {A S : Set H} (hA : MeasurableSet A) {N : �
     intro x hx
     obtain ⟨n, hn, hn', hh⟩ := hs x hx
     obtain ⟨p, hp, hi, hle⟩ := hc (x, n) ⟨hn, hn', hh⟩
-    refine mem_iUnion.mpr ⟨⟨p, hp⟩, Set.mem_image_mul_right_of_inter_nonempty ?_ hi⟩
-    exact fun u hu ↦ h.mono hn (hst hp).1 (radius_le hle) (h.symm _ hn u hu)
+    refine mem_iUnion.mpr ⟨⟨p, hp⟩, x * p.1⁻¹, ?_, inv_mul_cancel_right x p.1⟩
+    refine Set.mul_subset_mul ?_ Subset.rfl (Set.mul_inv_mem_inv_mul_of_inter_nonempty hi)
+    intro u hu
+    exact h.mono hn (hst hp).1 (radius_le hle) (by simpa using h.symm _ hn u⁻¹ hu)
   have hdis : Pairwise (Function.onFun Disjoint fun p : s ↦ B p ∩ A) :=
     (hd.mono (g := fun p ↦ B p ∩ A) (fun _ ↦ inter_subset_left)).subtype
   have hm (p : s) : MeasurableSet (B p ∩ A) :=

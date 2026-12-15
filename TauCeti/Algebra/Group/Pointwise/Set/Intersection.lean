@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 
 /-!
 # Intersections of translates
@@ -20,16 +21,17 @@ open scoped Pointwise
 
 namespace Set
 
-/-- If right translates of `S` and `T` meet and `U` contains the inverses from `S`,
-the first translation parameter belongs to the corresponding translate of `U * T`. -/
-@[to_additive /-- If right translates of `S` and `T` meet and `U` contains the negatives from
-`S`, the first translation parameter belongs to the corresponding translate of `U + T`. -/]
-theorem mem_image_mul_right_of_inter_nonempty {H : Type*} [Group H] {S T U : Set H}
-    {x y : H} (h : ∀ u ∈ S, u⁻¹ ∈ U) (hi : ((· * x) '' S ∩ (· * y) '' T).Nonempty) :
-    x ∈ (· * y) '' (U * T) := by
-  obtain ⟨_, ⟨u, hu, rfl⟩, v, hv, he⟩ := hi
-  dsimp only at he
-  refine ⟨u⁻¹ * v, mul_mem_mul (h _ hu) hv, ?_⟩
-  simp only [mul_assoc, he, inv_mul_cancel_left]
+/-- When two right translates meet, their parameters differ by a product in `S⁻¹ * T`. -/
+@[to_additive /-- When two right translates meet, their parameters differ by a sum in
+`-S + T`. -/]
+theorem mul_inv_mem_inv_mul_of_inter_nonempty {H : Type*} [Group H] {S T : Set H}
+    {x y : H} (hi : ((· * x) '' S ∩ (· * y) '' T).Nonempty) :
+    x * y⁻¹ ∈ S⁻¹ * T := by
+  obtain ⟨u, v, ⟨hu, hv⟩, he⟩ :=
+    (op_smul_inter_nonempty_iff (s := S) (t := (· * y) '' T) (x := MulOpposite.op x)).mp hi
+  obtain ⟨w, hw, rfl⟩ := hv
+  change u⁻¹ * (w * y) = x at he
+  rw [← he, ← mul_assoc, mul_inv_cancel_right]
+  exact mul_mem_mul (inv_mem_inv.mpr hu) hw
 
 end Set
