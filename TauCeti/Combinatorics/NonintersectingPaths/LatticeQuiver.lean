@@ -8,16 +8,17 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Combinatorics.LatticePath.Quiver
 public import TauCeti.Combinatorics.NonintersectingPaths.Basic
-import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.NonintersectingPaths.LindstromGesselViennot
+import TauCeti.Data.Finset.Inversions
 
 /-!
 # Nonintersecting paths in the north-east lattice quiver
 
-Take sources `a i` and sinks `b i` of the north-east lattice quiver `TauCeti.LatticeQuiver`, both
-moving weakly east and weakly south as the index `i` grows. If `i < k` and `σ k < σ i`, the path
-from `a (σ i)` to `b i` starts weakly south-east of the path from `a (σ k)` to `b k` and finishes
-weakly north-west of it, so the two meet (`TauCeti.LatticeQuiver.exists_mem_vertices_of_crossing`).
+Take sources `a i` and sinks `b i` of the north-east lattice quiver `TauCeti.LatticeQuiver`,
+indexed by a finite linear order, both moving weakly east and weakly south as `i` grows. If
+`i < k` and `σ k < σ i`, the path from `a (σ i)` to `b i` starts weakly south-east of the path from
+`a (σ k)` to `b k` and finishes weakly north-west of it, so the two meet
+(`TauCeti.LatticeQuiver.exists_mem_vertices_of_crossing`).
 Hence only the identity permutation admits vertex-disjoint families, and the
 Lindström–Gessel–Viennot lemma `TauCeti.Quiver.det_pathMatrix_eq_disjointWeight` identifies the
 determinant of the path matrix with the total weight of the vertex-disjoint families from `a i`
@@ -39,8 +40,9 @@ open _root_.Quiver TauCeti.Quiver
 the north-east lattice quiver both move weakly east and weakly south as `i` grows, the determinant
 of the path matrix is the total weight of the vertex-disjoint families of paths from `a i` to
 `b i`. -/
-theorem det_pathMatrix_eq_disjointWeight_of_monotone {R : Type*} [CommRing R] {n : ℕ}
-    (w : ∀ {x y : LatticeQuiver}, (x ⟶ y) → R) {a b : Fin n → LatticeQuiver}
+theorem det_pathMatrix_eq_disjointWeight_of_monotone {R ι : Type*} [CommRing R]
+    [Fintype ι] [LinearOrder ι] (w : ∀ {x y : LatticeQuiver}, (x ⟶ y) → R)
+    {a b : ι → LatticeQuiver}
     (hax : Monotone fun i ↦ (a i).x) (hay : Antitone fun i ↦ (a i).y)
     (hbx : Monotone fun i ↦ (b i).x) (hby : Antitone fun i ↦ (b i).y) :
     (pathMatrix w a b).det = disjointWeight w a b := by
@@ -50,7 +52,7 @@ theorem det_pathMatrix_eq_disjointWeight_of_monotone {R : Type*} [CommRing R] {n
   -- end.
   obtain ⟨i, k, hik, hσ'⟩ : ∃ i k, i < k ∧ σ k < σ i := by
     by_contra! H
-    exact hσ ((Equiv.Perm.monotone_iff σ).mp (monotone_iff_forall_lt.mpr H))
+    exact hσ (Equiv.Perm.eq_one_of_monotone (monotone_iff_forall_lt.mpr H))
   obtain ⟨w, hw, hw'⟩ := exists_mem_vertices_of_crossing (P i) (P k) (hax hσ'.le) (hay hσ'.le)
     (hbx hik.le) (hby hik.le)
   exact (isVertexDisjoint_iff P).1 hP hik.ne hw hw'

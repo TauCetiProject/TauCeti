@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.LinearAlgebra.Matrix.Hankel
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.LatticePath.Quiver
 import TauCeti.Combinatorics.NonintersectingPaths.LatticeQuiver
@@ -84,12 +84,9 @@ theorem det_choose_toeplitz_pos {n m N : ℕ} (h : m ≤ N) :
     Matrix.ext fun i j ↦ by
       rw [pathMatrix_apply, finsum_weight_one_path_toeplitz, Matrix.of_apply]
   -- Sources and sinks move weakly east and weakly south as the index grows.
-  have hle (i k : Fin n) (hik : i ≤ k) : (i : ℤ) ≤ k := by exact_mod_cast hik
-  rw [hM, LatticeQuiver.det_pathMatrix_eq_disjointWeight_of_monotone _
-    (fun i k hik ↦ by have := hle i k hik; simp only [src]; omega)
-    (fun i k hik ↦ by have := hle i k hik; simp only [src]; omega)
-    (fun i k hik ↦ by have := hle i k hik; simp only [snk]; omega)
-    (fun i k hik ↦ by have := hle i k hik; simp only [snk]; omega)]
+  have hi : Monotone fun i : Fin n ↦ (i : ℤ) := Nat.mono_cast.comp Fin.val_strictMono.monotone
+  rw [hM, LatticeQuiver.det_pathMatrix_eq_disjointWeight_of_monotone _ hi hi.neg
+    (hi.const_add _) fun _ _ hik ↦ sub_le_sub_left (hi hik) _]
   -- The east-then-north hooks form a vertex-disjoint family.
   have hP (i : Fin n) := LatticeQuiver.exists_path_hook (u := src i) (v := snk i)
     (by simp [src, snk]; omega) (by simp [src, snk])
@@ -107,23 +104,26 @@ theorem det_choose_toeplitz_pos {n m N : ℕ} (h : m ≤ N) :
 
 /-- **The sign of a binomial Hankel determinant** (Adiprasito–Huh–Katz, Lemma 7.8). For
 `q ≤ a` and `q ≤ b`, the `(q + 1) × (q + 1)` Hankel matrix `(C(a + b - 2q, a - i - j))_{i, j}`,
-with entries zero when `a < i + j`, has a nonzero determinant of sign `(-1)^(q(q+1)/2)`. -/
+with entries zero when `a < i + j`, has a nonzero determinant of sign `(-1)^(q(q+1)/2)`. The
+determinant is stated as the Hankel determinant `TauCeti.hankelDet` of the sequence
+`k ↦ C(a + b - 2q, a - k)`, zero for `k > a`. -/
 theorem det_choose_hankel_sign {a b q : ℕ} (hqa : q ≤ a) (hqb : q ≤ b) :
-    0 < (-1) ^ (q * (q + 1) / 2) * (Matrix.of fun i j : Fin (q + 1) ↦
-      if (i : ℕ) + j ≤ a then ((a + b - 2 * q).choose (a - i - j) : ℤ) else 0).det := by
+    0 < (-1) ^ (q * (q + 1) / 2) *
+      hankelDet (fun k ↦ if k ≤ a then ((a + b - 2 * q).choose (a - k) : ℤ) else 0) (q + 1) := by
   -- Reversing the rows gives the Toeplitz matrix of `det_choose_toeplitz_pos` with `m = a - q`.
-  have hM : (Matrix.of fun i j : Fin (q + 1) ↦
-      if (i : ℕ) + j ≤ a then ((a + b - 2 * q).choose (a - i - j) : ℤ) else 0) =
+  have hM : hankelMatrix (fun k ↦ if k ≤ a then ((a + b - 2 * q).choose (a - k) : ℤ) else 0)
+      (q + 1) =
       (Matrix.of fun i j : Fin (q + 1) ↦ if (j : ℕ) ≤ a - q + i then
         ((a + b - 2 * q).choose (a - q + i - j) : ℤ) else 0).submatrix Fin.revPerm id := by
     ext i j
-    simp only [Matrix.of_apply, Matrix.submatrix_apply, Fin.revPerm_apply, Fin.val_rev, id]
-    have := i.isLt
-    rw [show a - q + (q + 1 - (i + 1)) - j = a - i - j by omega]
-    exact if_congr (by omega) rfl rfl
+    simp only [hankelMatrix_apply, Matrix.of_apply, Matrix.submatrix_apply, Fin.revPerm_apply,
+      Fin.val_rev, id]
+    refine if_congr (by omega) ?_ rfl
+    congr 2
+    omega
   -- The sign of the row reversal is `(-1) ^ (q * (q + 1) / 2)`, which cancels the prefactor.
-  rw [hM, Matrix.det_permute, Fin.sign_revPerm, Nat.choose_two_right, Nat.add_sub_cancel,
-    Nat.mul_comm (q + 1)]
+  rw [← det_hankelMatrix, hM, Matrix.det_permute, Fin.sign_revPerm, Nat.choose_two_right,
+    Nat.add_sub_cancel, Nat.mul_comm (q + 1)]
   push_cast
   rw [← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
   exact det_choose_toeplitz_pos (by omega)

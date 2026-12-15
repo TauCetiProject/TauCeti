@@ -54,8 +54,8 @@ private theorem finsum_weight_one_path (a b : ℕ) :
 For weakly increasing `r` and `c`, the determinant of the matrix `(C(r i, c j))` is the number of
 vertex-disjoint families of north-east lattice paths whose `i`-th path runs from `(0, -r i)` to
 `(c i, -c i)`, counted as their total weight for unit arrow weights. -/
-theorem det_choose_eq_disjointWeight {n : ℕ} {r c : Fin n → ℕ} (hr : Monotone r)
-    (hc : Monotone c) :
+theorem det_choose_eq_disjointWeight {ι : Type*} [Fintype ι] [LinearOrder ι]
+    {r c : ι → ℕ} (hr : Monotone r) (hc : Monotone c) :
     (Matrix.of fun i j ↦ ((r i).choose (c j) : ℤ)).det =
       disjointWeight (fun _ ↦ (1 : ℤ)) (fun i ↦ (⟨0, -r i⟩ : LatticeQuiver))
         fun j ↦ ⟨c j, -c j⟩ := by

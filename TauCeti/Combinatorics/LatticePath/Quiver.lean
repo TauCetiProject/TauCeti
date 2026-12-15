@@ -215,34 +215,16 @@ segment from `⟨v.x, u.y⟩` to `v`. -/
 theorem exists_path_hook (hx : u.x ≤ v.x) (hy : u.y ≤ v.y) :
     ∃ p : Path u v, ∀ w ∈ p.vertices,
       w.y = u.y ∧ u.x ≤ w.x ∧ w.x ≤ v.x ∨ w.x = v.x ∧ u.y ≤ w.y ∧ w.y ≤ v.y := by
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, v.x + v.y = u.x + u.y + n :=
-    ⟨(v.x + v.y - u.x - u.y).toNat, by omega⟩
-  induction n generalizing v with
-  | zero =>
-    obtain rfl : v = u := LatticeQuiver.ext (by omega) (by omega)
-    exact ⟨.nil, by simp⟩
-  | succ n ih =>
-    by_cases hy' : u.y < v.y
-    · -- The last step is a north step.
-      obtain ⟨p, hp⟩ := ih (v := ⟨v.x, v.y - 1⟩) hx (by dsimp only; omega) (by dsimp only; omega)
-      refine ⟨p.cons ⟨by dsimp only; omega⟩, fun w hw ↦ ?_⟩
-      simp only [Path.vertices_cons, List.concat_eq_append, List.mem_append,
-        List.mem_singleton] at hw
-      rcases hw with hw | rfl
-      · have := hp w hw
-        dsimp only at this
-        omega
-      · omega
-    · -- Otherwise `v` lies east of `u` on the same row, and the last step is an east step.
-      obtain ⟨p, hp⟩ := ih (v := ⟨v.x - 1, v.y⟩) (by dsimp only; omega) hy (by dsimp only; omega)
-      refine ⟨p.cons ⟨by dsimp only; omega⟩, fun w hw ↦ ?_⟩
-      simp only [Path.vertices_cons, List.concat_eq_append, List.mem_append,
-        List.mem_singleton] at hw
-      rcases hw with hw | rfl
-      · have := hp w hw
-        dsimp only at this
-        omega
-      · omega
+  obtain ⟨p⟩ := (nonempty_path_iff (u := u) (v := ⟨v.x, u.y⟩)).2 ⟨hx, le_rfl⟩
+  obtain ⟨q⟩ := (nonempty_path_iff (u := ⟨v.x, u.y⟩) (v := v)).2 ⟨le_rfl, hy⟩
+  refine ⟨p.comp q, fun w hw ↦ ?_⟩
+  rcases (Path.mem_vertices_comp p q).1 hw with hw | hw
+  · obtain ⟨p₁, p₂, -⟩ := p.exists_eq_comp_of_mem_vertices hw
+    exact .inl ⟨le_antisymm (le_of_path p₂).2 (le_of_path p₁).2, (le_of_path p₁).1,
+      (le_of_path p₂).1⟩
+  · obtain ⟨q₁, q₂, -⟩ := q.exists_eq_comp_of_mem_vertices hw
+    exact .inr ⟨le_antisymm (le_of_path q₂).1 (le_of_path q₁).1, (le_of_path q₁).2,
+      (le_of_path q₂).2⟩
 
 /-- The position on a path of its vertex on a given level lies within its vertex list. -/
 private theorem toNat_sub_lt_length_vertices (p : Path u v)
