@@ -48,7 +48,9 @@ a real isomorphism `Λ⁺_x ≃ {T | T* = T, tr T = 0}` with inverse `τ_x / 4`
 identification of the curvature term `F_A⁺` of the Seiberg–Witten equations with a trace-free
 endomorphism of `W⁺`.
 
-The smoothness of these fibre maps along smooth sections is not treated here.
+The fibre maps `C_x` and `τ_x` are smooth bundle maps
+(`TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMap`,
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordAdjoint`).
 
 ## Main definitions
 

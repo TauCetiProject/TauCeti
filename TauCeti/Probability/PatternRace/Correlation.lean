@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.List.DropRight
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.List
 import TauCeti.Data.List.DropRight
 
@@ -38,6 +39,8 @@ law `μ`.
 * `TauCeti.Probability.PatternRace.correlation_eq_of_isSuffix`: if `u` is a suffix of `s`, and
   either `v` is not longer than `u` or `u` is not a factor of `v`, then
   `correlation μ s v = correlation μ u v`.
+* `TauCeti.Probability.PatternRace.correlation_uniformOn_bool_add_two_le`: for a fair coin,
+  `correlation u v + 2 ≤ 2 ^ (v.length + 1)`.
 
 ## References
 
@@ -54,7 +57,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 
 namespace TauCeti.Probability.PatternRace
 
@@ -102,6 +105,15 @@ theorem chainPayoff_nonneg (μ : Measure α) (w : List α) : 0 ≤ chainPayoff �
   refine List.prod_nonneg fun x hx ↦ ?_
   obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
   exact inv_nonneg.2 measureReal_nonneg
+
+/-- Under the uniform law on a finite alphabet `α`, the fair payoff of a word `w` is
+`(Fintype.card α) ^ w.length`. -/
+@[simp]
+theorem chainPayoff_uniformOn_univ [Fintype α] [MeasurableSingletonClass α] (w : List α) :
+    chainPayoff (uniformOn (Set.univ : Set α)) w = (Fintype.card α : ℝ) ^ w.length := by
+  simp only [chainPayoff_def, measureReal_def, uniformOn_univ, Measure.count_singleton]
+  rw [List.map_const', List.prod_replicate]
+  simp
 
 variable [DecidableEq α]
 
@@ -163,6 +175,90 @@ theorem correlation_nonneg (μ : Measure α) (u v : List α) : 0 ≤ correlation
   split_ifs
   · exact chainPayoff_nonneg μ _
   · exact le_rfl
+
+/-- Lengthening the prefix `v.take j` of `v` by one letter adds to the correlation of `u` with it
+the fair payoff of the longer prefix if that prefix is a suffix of `u`, and nothing otherwise. -/
+theorem correlation_take_add_one (μ : Measure α) (u : List α) {v : List α} {j : ℕ}
+    (hj : j < v.length) :
+    correlation μ u (v.take (j + 1)) = correlation μ u (v.take j) +
+      if v.take (j + 1) <:+ u then chainPayoff μ (v.take (j + 1)) else 0 := by
+  simp only [correlation_def, List.length_take, List.take_take, min_eq_left hj.le,
+    min_eq_left (Nat.succ_le_of_lt hj)]
+  rcases le_or_gt u.length j with hu | hu
+  · have hns : ¬ v.take (j + 1) <:+ u := fun h ↦ by
+      have := h.length_le
+      rw [List.length_take] at this
+      omega
+    rw [min_eq_left hu, min_eq_left (by omega)]
+    simp only [hns, ite_false, add_zero]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    rw [Finset.mem_Icc] at hk
+    rw [min_eq_left (by omega : k ≤ j + 1), min_eq_left (by omega : k ≤ j)]
+  · rw [min_eq_right (Nat.succ_le_of_lt hu), min_eq_right hu.le,
+      Finset.sum_Icc_succ_top (by omega)]
+    congr 1
+    · refine Finset.sum_congr rfl fun k hk ↦ ?_
+      rw [Finset.mem_Icc] at hk
+      rw [min_eq_left (by omega : k ≤ j + 1), min_eq_left (by omega : k ≤ j)]
+    · simp only [min_self, List.rtake_eq_drop, List.suffix_iff_eq_drop, List.length_take,
+        min_eq_left (Nat.succ_le_of_lt hj), eq_comm]
+
+/-- For a fair coin, the correlation of `u` with `v` is at most `2 + 4 + ⋯ + 2 ^ v.length`, the
+sum of the fair payoffs of the nonempty prefixes of `v`. -/
+theorem correlation_uniformOn_bool_add_two_le (u v : List Bool) :
+    correlation (uniformOn Set.univ) u v + 2 ≤ 2 ^ (v.length + 1) := by
+  suffices h : ∀ j ≤ v.length, correlation (uniformOn Set.univ) u (v.take j) + 2 ≤ 2 ^ (j + 1) by
+    simpa using h v.length le_rfl
+  intro j hj
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have := ih (by omega)
+    rw [correlation_take_add_one _ u (by omega), chainPayoff_uniformOn_univ, List.length_take,
+      min_eq_left hj, pow_succ _ (j + 1)]
+    split_ifs
+    · simp only [Fintype.card_bool, Nat.cast_ofNat]
+      linarith
+    · linarith [pow_pos (two_pos (α := ℝ)) (j + 1)]
+
+/-- The correlation of `u` with a prefix of `v` grows with the length of the prefix. -/
+theorem monotone_correlation_take (μ : Measure α) (u v : List α) :
+    Monotone fun j ↦ correlation μ u (v.take j) := by
+  refine monotone_nat_of_le_succ fun j ↦ ?_
+  rcases lt_or_ge j v.length with hj | hj
+  · rw [correlation_take_add_one μ u hj, le_add_iff_nonneg_right]
+    split_ifs
+    · exact chainPayoff_nonneg μ _
+    · exact le_rfl
+  · rw [List.take_of_length_le hj, List.take_of_length_le (by omega)]
+
+/-- The correlation of `u` with `x :: v` is at most the fair payoff `(μ.real {x})⁻¹` of `x`
+times `1 + correlation μ u v`. -/
+theorem correlation_cons_right_le (μ : Measure α) (u v : List α) (x : α) :
+    correlation μ u (x :: v) ≤ (μ.real {x})⁻¹ * (1 + correlation μ u v) := by
+  have hx : 0 ≤ (μ.real {x})⁻¹ := inv_nonneg.2 measureReal_nonneg
+  suffices h : ∀ j ≤ v.length,
+      correlation μ u ((x :: v).take (j + 1)) ≤ (μ.real {x})⁻¹ * (1 + correlation μ u (v.take j)) by
+    simpa using h v.length le_rfl
+  intro j hj
+  induction j with
+  | zero =>
+    rw [List.take_succ_cons, List.take_zero, correlation_singleton_right,
+      correlation_nil_right, add_zero, mul_one]
+    split_ifs
+    · exact le_rfl
+    · exact hx
+  | succ j ih =>
+    rw [correlation_take_add_one μ u (v := x :: v) (j := j + 1)
+      (by rw [List.length_cons]; omega),
+      correlation_take_add_one μ u (v := v) (j := j) (by omega), ← add_assoc, mul_add (b := 1 + _)]
+    refine add_le_add (ih (by omega)) ?_
+    rw [List.take_succ_cons, chainPayoff_cons]
+    split_ifs with h h'
+    · exact le_rfl
+    · exact absurd ((List.suffix_cons x _).trans h) h'
+    · exact mul_nonneg hx (chainPayoff_nonneg μ _)
+    · rw [mul_zero]
 
 /-- If `u` is a suffix of `s` and either `v` is not longer than `u` or `u` is not a factor of `v`,
 then `s` and `u` have the same correlation with `v`. -/
