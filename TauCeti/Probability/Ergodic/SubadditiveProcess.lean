@@ -39,6 +39,7 @@ logarithmic exterior-power norms of linear cocycles.
   `TauCeti.subadditiveRate_lt_top`, `TauCeti.subadditiveRate_ne_top`,
   `TauCeti.coe_toReal_subadditiveRate`, `TauCeti.subadditiveRate_nonneg`,
   `TauCeti.coe_toReal_subadditiveRate_of_nonneg`,
+  `TauCeti.iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate`,
   `TauCeti.bot_lt_subadditiveRate_of_eventually_mul_le_integral`,
   `TauCeti.bot_lt_subadditiveRate_of_eventually_ae_mul_le`,
   `TauCeti.subadditiveRate_eq_of_forall_integral_div_eq`,
@@ -90,7 +91,7 @@ public section
 noncomputable section
 
 open Filter Function MeasureTheory
-open scoped Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -491,6 +492,37 @@ theorem subadditiveRate_nonneg {f : ℕ → Ω → ℝ} (hf : ∀ n, 0 < n → 0
 theorem coe_toReal_subadditiveRate_of_nonneg {f : ℕ → Ω → ℝ} (hf : ∀ n, 0 < n → 0 ≤ᵐ[μ] f n) :
     ((subadditiveRate μ f).toReal : EReal) = subadditiveRate μ f :=
   coe_toReal_subadditiveRate (EReal.bot_lt_zero.trans_le (subadditiveRate_nonneg hf))
+
+/-- For a sequence of `ℝ≥0`-valued functions whose positive-time terms are integrable, the infimum
+of `(∫⁻ f n) / n` over `n ≥ 1` is the subadditive rate, which is then finite and nonnegative. -/
+theorem iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate {f : ℕ → Ω → ℝ≥0}
+    (hint : ∀ n, 0 < n → Integrable (fun x ↦ (f n x : ℝ)) μ) :
+    ⨅ (n : ℕ) (_ : 0 < n), (∫⁻ x, (f n x : ℝ≥0∞) ∂μ) / n =
+      ENNReal.ofReal (subadditiveRate μ fun n x ↦ (f n x : ℝ)).toReal := by
+  -- `(∫⁻ f n) / n = ofReal ((∫ f n) / n)` for `n ≥ 1`.
+  have hdiv (n : ℕ) (hn : 0 < n) : (∫⁻ x, (f n x : ℝ≥0∞) ∂μ) / n =
+      ENNReal.ofReal ((∫ x, (f n x : ℝ) ∂μ) / n) := by
+    rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
+      ofReal_integral_eq_lintegral_ofReal (hint n hn) (.of_forall fun x ↦ NNReal.coe_nonneg _)]
+    simp only [ENNReal.ofReal_coe_nnreal]
+  have hnn (n : ℕ) : 0 ≤ (∫ x, (f n x : ℝ) ∂μ) / n :=
+    div_nonneg (integral_nonneg fun x ↦ NNReal.coe_nonneg _) n.cast_nonneg
+  have hf0 : ∀ n, 0 < n → 0 ≤ᵐ[μ] fun x ↦ (f n x : ℝ) :=
+    fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _
+  have h0 := subadditiveRate_nonneg hf0
+  have hℓ := coe_toReal_subadditiveRate_of_nonneg hf0
+  set ℓ := (subadditiveRate μ fun n x ↦ (f n x : ℝ)).toReal
+  rw [iInf_congr fun n ↦ iInf_congr fun hn ↦ hdiv n hn]
+  refine le_antisymm (not_lt.1 fun h ↦ ?_)
+    (le_iInf₂ fun n hn ↦ ENNReal.ofReal_le_ofReal (EReal.coe_le_coe_iff.1
+      (hℓ ▸ subadditiveRate_le_div hn)))
+  -- Otherwise the infimum `c` exceeds some `(∫ f n) / n`, since `ℓ < c` is their infimum.
+  set c := ⨅ (n : ℕ) (_ : 0 < n), ENNReal.ofReal ((∫ x, (f n x : ℝ) ∂μ) / n)
+  have hc : c ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (iInf₂_le 1 one_pos)
+  have hℓc := (ENNReal.ofReal_lt_iff_lt_toReal (EReal.coe_nonneg.1 (hℓ ▸ h0)) hc).1 h
+  obtain ⟨n, hn, hlt⟩ := subadditiveRate_lt_iff.1 (hℓ ▸ EReal.coe_lt_coe_iff.2 hℓc)
+  exact ((ENNReal.ofReal_lt_iff_lt_toReal (hnn n) hc).2 (EReal.coe_lt_coe_iff.1 hlt)).not_ge
+    (iInf₂_le n hn)
 
 end SubadditiveProcess
 

@@ -23,9 +23,9 @@ of law `ν` on `ℝ≥0`, that is, let `τ` have the law `ν^{⊗E}` on the edge
 `E = ι × (ι → ℤ)`. Write `T(x, y)` for the first-passage time and `eᵢ` for the `i`-th unit vector.
 For every `z`, the sequence `n ↦ T(0, n z)` is a subadditive process over the translation of the
 weights by `z`, which preserves `ν^{⊗E}` and, for `z ≠ 0`, is ergodic, since its powers move
-every finite set of edges off every finite set. If `E T(0, eᵢ) < ∞`, Kingman's subadditive
-ergodic theorem gives the almost sure convergence of `T(0, n eᵢ) / n` to the constant
-`inf_{n ≥ 1} E T(0, n eᵢ) / n`, the time constant.
+every finite set of edges off every finite set. If `E T(0, z) < ∞`, Kingman's subadditive
+ergodic theorem gives the almost sure convergence of `T(0, n z) / n` to the constant
+`inf_{n ≥ 1} E T(0, n z) / n`; for `z = e₀` this is the time constant.
 
 ## Main definitions
 
@@ -40,6 +40,10 @@ ergodic theorem gives the almost sure convergence of `T(0, n eᵢ) / n` to the c
   by a nonzero vector is ergodic.
 * `TauCeti.FirstPassage.isSubadditiveProcess_passageTime`: `n ↦ T(0, n z)` is a subadditive
   process over the translation by `z`.
+* `TauCeti.FirstPassage.integrable_passageTime_nsmul`: if `E T(0, z) < ∞`, every `T(0, n z)` is
+  integrable.
+* `TauCeti.FirstPassage.tendsto_passageTime_nsmul_div`: if `E T(0, z) < ∞`, then `T(0, n z) / n`
+  converges almost surely to the finite constant `inf_{n ≥ 1} E T(0, n z) / n`.
 * `TauCeti.FirstPassage.timeConstant_le_div` and `TauCeti.FirstPassage.le_timeConstant_iff`: the
   time constant is the greatest lower bound of `E T(0, n e₀) / n` over `n ≥ 1`.
 * `TauCeti.FirstPassage.tendsto_passageTime_div`: if `E T(0, e₀) < ∞`, the time constant is finite
@@ -177,6 +181,56 @@ theorem lintegral_passageTime_zero_single_le (ν : Measure ℝ≥0) [IsProbabili
         (measurePreserving_eval_infinitePi (fun _ ↦ ν) (i, 0)).lintegral_comp
           measurable_coe_nnreal_ennreal
 
+/-- **Integrability of the passage times along a direction.** For i.i.d. edge weights of law `ν`
+on a lattice with countably many directions, if `E T(0, z) < ∞` then every `T(0, n z)` is
+integrable. -/
+theorem integrable_passageTime_nsmul [Countable ι] (ν : Measure ℝ≥0) [IsProbabilityMeasure ν]
+    {z : ι → ℤ} (hz : ∫⁻ τ, (passageTime τ 0 z : ℝ≥0∞)
+      ∂(Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν) < ∞) (n : ℕ) :
+    Integrable (fun τ ↦ (passageTime τ 0 (n • z) : ℝ))
+      (Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  set μ := Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν
+  have hf := isSubadditiveProcess_passageTime μ z
+  have hf1 : Integrable (fun τ ↦ (passageTime τ 0 (1 • z) : ℝ)) μ := by
+    refine ⟨hf.aestronglyMeasurable 1 one_pos, hasFiniteIntegral_iff_ofNNReal.2 ?_⟩
+    simpa only [one_smul] using hz
+  exact hf.integrable_of_ae_le (measurePreserving_translateWeights ν z)
+    (hf1.congr (.of_forall fun τ ↦ (max_eq_left (NNReal.coe_nonneg _)).symm))
+    (integrable_zero _ _ μ) hn (.of_forall fun τ ↦ NNReal.coe_nonneg _)
+
+/-- **Convergence of the passage times along a direction.** For i.i.d. edge weights of law `ν` on
+a lattice with countably many directions, if `E T(0, z) < ∞` then `inf_{n ≥ 1} E T(0, n z) / n` is
+finite and `T(0, n z) / n` converges to it almost surely. -/
+theorem tendsto_passageTime_nsmul_div [Countable ι] (ν : Measure ℝ≥0) [IsProbabilityMeasure ν]
+    {z : ι → ℤ} (hz : ∫⁻ τ, (passageTime τ 0 z : ℝ≥0∞)
+      ∂(Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν) < ∞) :
+    ⨅ (n : ℕ) (_ : 0 < n), (∫⁻ τ, (passageTime τ 0 (n • z) : ℝ≥0∞)
+      ∂(Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν)) / n < ∞ ∧
+    ∀ᵐ τ ∂(Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν),
+      Tendsto (fun n : ℕ ↦ (passageTime τ 0 (n • z) : ℝ≥0∞) / n) atTop
+        (𝓝 (⨅ (n : ℕ) (_ : 0 < n), (∫⁻ τ, (passageTime τ 0 (n • z) : ℝ≥0∞)
+          ∂(Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν)) / n)) := by
+  rcases eq_or_ne z 0 with rfl | hz0
+  · -- The translation by `0` is not ergodic, but all the passage times vanish.
+    have h0 : ⨅ (n : ℕ) (_ : 0 < n), (0 : ℝ≥0∞) = 0 := le_antisymm (iInf₂_le 1 one_pos) zero_le
+    simp only [smul_zero, passageTime_self, ENNReal.coe_zero, lintegral_zero, ENNReal.zero_div, h0]
+    exact ⟨ENNReal.zero_lt_top, .of_forall fun _ ↦ tendsto_const_nhds⟩
+  set μ := Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν
+  have hint (n : ℕ) (_ : 0 < n) := integrable_passageTime_nsmul ν hz n
+  rw [iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate hint]
+  refine ⟨ENNReal.ofReal_lt_top, ?_⟩
+  have hf := isSubadditiveProcess_passageTime μ z
+  filter_upwards [hf.ae_tendsto_subadditiveRate_of_ergodic
+    (ergodic_translateWeights_infinitePi ν hz0) hint] with τ hτ
+  rw [← coe_toReal_subadditiveRate_of_nonneg fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _]
+    at hτ
+  refine ((ENNReal.continuous_ofReal.tendsto _).comp (EReal.tendsto_coe.1 hτ)).congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [Function.comp_apply, ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_coe_nnreal]
+
 /-! ### The time constant -/
 
 section TimeConstant
@@ -237,31 +291,8 @@ theorem timeConstant_eq_ofReal_toReal_subadditiveRate (ν : Measure ℝ≥0)
     timeConstant (d := d) ν = ENNReal.ofReal (subadditiveRate
       (Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν)
       fun n τ ↦ (passageTime τ 0 (n • Pi.single 0 1) : ℝ)).toReal := by
-  set μ := Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν
-  set f : ℕ → (Fin d × (Fin d → ℤ) → ℝ≥0) → ℝ := fun n τ ↦ passageTime τ 0 (n • Pi.single 0 1)
-  -- `E T(0, n e₀) / n = ofReal ((∫ f n) / n)` for `n ≥ 1`.
-  have hdiv (n : ℕ) (hn : 0 < n) : (∫⁻ τ, (passageTime τ 0 (n • Pi.single 0 1) : ℝ≥0∞) ∂μ) / n =
-      ENNReal.ofReal ((∫ τ, f n τ ∂μ) / n) := by
-    rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
-      ofReal_integral_eq_lintegral_ofReal (hint n hn) (.of_forall fun τ ↦ NNReal.coe_nonneg _)]
-    simp only [ENNReal.ofReal_coe_nnreal]
-  have hnn (n : ℕ) : 0 ≤ (∫ τ, f n τ ∂μ) / n :=
-    div_nonneg (integral_nonneg fun τ ↦ NNReal.coe_nonneg _) n.cast_nonneg
-  have hf0 : ∀ n, 0 < n → 0 ≤ᵐ[μ] f n := fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _
-  have h0 := subadditiveRate_nonneg hf0
-  have hℓ := coe_toReal_subadditiveRate_of_nonneg hf0
-  set ℓ := (subadditiveRate μ f).toReal
-  rw [timeConstant_def, iInf_congr fun n ↦ iInf_congr fun hn ↦ hdiv n hn]
-  refine le_antisymm (not_lt.1 fun h ↦ ?_)
-    (le_iInf₂ fun n hn ↦ ENNReal.ofReal_le_ofReal (EReal.coe_le_coe_iff.1
-      (hℓ ▸ subadditiveRate_le_div hn)))
-  -- Otherwise the infimum `c` exceeds some `(∫ f n) / n`, since `ℓ < c` is their infimum.
-  set c := ⨅ (n : ℕ) (_ : 0 < n), ENNReal.ofReal ((∫ τ, f n τ ∂μ) / n)
-  have hc : c ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (iInf₂_le 1 one_pos)
-  have hℓc := (ENNReal.ofReal_lt_iff_lt_toReal (EReal.coe_nonneg.1 (hℓ ▸ h0)) hc).1 h
-  obtain ⟨n, hn, hlt⟩ := subadditiveRate_lt_iff.1 (hℓ ▸ EReal.coe_lt_coe_iff.2 hℓc)
-  exact ((ENNReal.ofReal_lt_iff_lt_toReal (hnn n) hc).2 (EReal.coe_lt_coe_iff.1 hlt)).not_ge
-    (iInf₂_le n hn)
+  rw [timeConstant_def]
+  exact iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate hint
 
 /-- **The time constant of first-passage percolation.** For i.i.d. edge weights of law `ν` on
 `ℤ^d` with `E T(0, e₀) < ∞`, the time constant is finite and `T(0, n e₀) / n` converges to it
@@ -273,28 +304,7 @@ theorem tendsto_passageTime_div (ν : Measure ℝ≥0) [IsProbabilityMeasure ν]
     ∀ᵐ τ ∂(Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν),
       Tendsto (fun n : ℕ ↦ (passageTime τ 0 (n • Pi.single 0 1) : ℝ≥0∞) / n) atTop
         (𝓝 (timeConstant (d := d) ν)) := by
-  set μ := Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν
-  set f : ℕ → (Fin d × (Fin d → ℤ) → ℝ≥0) → ℝ := fun n τ ↦ passageTime τ 0 (n • Pi.single 0 1)
-  have hT := ergodic_translateWeights_infinitePi ν (Pi.single_ne_zero_iff.2 one_ne_zero :
-    Pi.single (0 : Fin d) (1 : ℤ) ≠ 0)
-  have hf := isSubadditiveProcess_passageTime μ (Pi.single (0 : Fin d) (1 : ℤ))
-  have hf1 : Integrable (f 1) μ := by
-    refine ⟨hf.aestronglyMeasurable 1 one_pos, hasFiniteIntegral_iff_ofNNReal.2 ?_⟩
-    simpa only [one_smul] using hν
-  have hint (n : ℕ) (hn : 0 < n) : Integrable (f n) μ :=
-    hf.integrable_of_ae_le hT.toMeasurePreserving
-      (hf1.congr (.of_forall fun τ ↦ (max_eq_left (NNReal.coe_nonneg _)).symm))
-      (integrable_zero _ _ μ) hn (.of_forall fun τ ↦ NNReal.coe_nonneg _)
-  refine ⟨(timeConstant_le_lintegral ν).trans_lt hν, ?_⟩
-  have hℓ := timeConstant_eq_ofReal_toReal_subadditiveRate ν hint
-  filter_upwards [hf.ae_tendsto_subadditiveRate_of_ergodic hT hint] with τ hτ
-  rw [← coe_toReal_subadditiveRate_of_nonneg fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _]
-    at hτ
-  rw [hℓ]
-  refine ((ENNReal.continuous_ofReal.tendsto _).comp (EReal.tendsto_coe.1 hτ)).congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  rw [Function.comp_apply, ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_coe_nnreal]
+  simpa only [timeConstant_def] using tendsto_passageTime_nsmul_div ν hν
 
 /-- **The time constant under a first moment.** If the edge weights have finite mean, the time
 constant is finite and `T(0, n e₀) / n` converges to it almost surely. -/
