@@ -7,21 +7,22 @@ module
 
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
-public import Mathlib.Data.Finsupp.Basic
+public import TauCeti.Data.Finsupp.Prod
 
 /-!
 # Margins of arrays with rows symmetric about the diagonal
 
 Let `a : ι × ι →₀ M` be a finitely supported array indexed by a linearly ordered additive
-commutative group `ι` (for instance `ℤ`), with values in a canonically ordered cancellative
-additive monoid `M` (for instance `ℕ`). Its row margin is `a.mapDomain Prod.fst`, whose value at
-`i` is `∑ k, a (i, k)`, and its column margin is `a.mapDomain Prod.snd`, whose value at `k` is
-`∑ i, a (i, k)`.
+commutative group `ι` (for instance `ℤ`), with values in a cancellative additive commutative
+monoid `M` without nonzero additive units (for instance `ℕ`). Its row margin is
+`a.mapDomain Prod.fst`, whose value at `i` is `∑ k, a (i, k)`, and its column margin is
+`a.mapDomain Prod.snd`, whose value at `k` is `∑ i, a (i, k)`.
 
 Call the rows of `a` symmetric about the diagonal when `a (i, i + j) = a (i, i - j)` for all
 `i` and `j`. For such an array the two margins agree only in the trivial case: either `a` is
-supported on the diagonal, and then the margins are equal, or at the greatest index where the
-margins differ the column margin is strictly larger. This is Property A of Ciubotaru and Harris.
+supported on the diagonal, and then the margins are equal, or, when `M` is canonically ordered, at
+the greatest index where the margins differ the column margin is strictly larger. This is
+Property A of Ciubotaru and Harris.
 
 The source of such arrays is the weight–monodromy theory of a lisse sheaf `L` with integer
 weights on an open subcurve at a missing place `u`: if `a (i, k)` is the multiplicity of the
@@ -33,16 +34,14 @@ exactly when every local monodromy operator on the graded pieces vanishes.
 
 ## Main results
 
-* `Finsupp.mapDomain_fst_eq_mapDomain_snd_of_support_subset_diagonal`: an array supported on the
-  diagonal has equal row and column margins.
+* `Finsupp.mapDomain_fst_eq_mapDomain_snd_iff`: an array with rows symmetric about the diagonal has
+  equal margins exactly when it is supported on the diagonal. This needs no order on `M`.
 * `Finsupp.support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd` (Property A): an
   array with rows symmetric about the diagonal is supported on the diagonal, or there is an index
   `i₀` above which its margins agree and at which the row margin is smaller than the column
   margin.
 * `Finsupp.mapDomain_fst_apply_le_mapDomain_snd_apply`: for such an array, at every index above
   which the margins agree, the row margin is at most the column margin.
-* `Finsupp.mapDomain_fst_eq_mapDomain_snd_iff`: such an array has equal margins exactly when it is
-  supported on the diagonal.
 
 ## Implementation notes
 
@@ -63,12 +62,6 @@ public section
 namespace Finsupp
 
 variable {ι M : Type*} [AddCommMonoid M] {a : ι × ι →₀ M}
-
-/-- An array supported on the diagonal has equal row and column margins. -/
-theorem mapDomain_fst_eq_mapDomain_snd_of_support_subset_diagonal
-    (ha : (a.support : Set (ι × ι)) ⊆ Set.diagonal ι) :
-    a.mapDomain Prod.fst = a.mapDomain Prod.snd :=
-  mapDomain_congr rfl fun _ hp ↦ ha hp
 
 variable [AddCommGroup ι] [LinearOrder ι] [IsOrderedAddMonoid ι]
 
@@ -94,13 +87,11 @@ private theorem exists_lt_snd_of_mem_support (h : ∀ i j, a (i, i + j) = a (i, 
     · rw [lt_sub_iff_add_lt, add_sub_cancel]
       exact hki
 
-variable [PartialOrder M] [CanonicallyOrderedAdd M]
-
 /-- The off-diagonal part of an array with rows symmetric about the diagonal: if it is nonzero,
 there is an index from which its row margin vanishes, above which its column margin vanishes,
 and at which its column margin does not vanish. -/
-private theorem exists_mapDomain_fst_eq_zero_of_ne_zero (h : ∀ i j, a (i, i + j) = a (i, i - j))
-    (hd : ∀ p ∈ a.support, p.1 ≠ p.2) (ha : a ≠ 0) :
+private theorem exists_mapDomain_fst_eq_zero_of_ne_zero [Subsingleton (AddUnits M)]
+    (h : ∀ i j, a (i, i + j) = a (i, i - j)) (hd : ∀ p ∈ a.support, p.1 ≠ p.2) (ha : a ≠ 0) :
     ∃ m, (∀ x, m ≤ x → a.mapDomain Prod.fst x = 0) ∧
       (∀ x, m < x → a.mapDomain Prod.snd x = 0) ∧ a.mapDomain Prod.snd m ≠ 0 := by
   classical
@@ -112,16 +103,55 @@ private theorem exists_mapDomain_fst_eq_zero_of_ne_zero (h : ∀ i j, a (i, i + 
     obtain ⟨q', hq', hlt⟩ := exists_lt_snd_of_mem_support h hd hq
     exact hlt.trans_le (hsnd q' hq')
   refine ⟨m, fun x hx ↦ ?_, fun x hx ↦ ?_, ?_⟩
-  · rw [← notMem_support_iff, mapDomain_support_of_subsingletonAddUnits]
-    simp only [Finset.mem_image, not_exists, not_and]
-    exact fun q hq hqx ↦ (hfst q hq).not_ge (hqx ▸ hx)
-  · rw [← notMem_support_iff, mapDomain_support_of_subsingletonAddUnits]
-    simp only [Finset.mem_image, not_exists, not_and]
-    exact fun q hq hqx ↦ (hsnd q hq).not_gt (hqx ▸ hx)
+  · refine mapDomain_of_notMem_image_support ?_
+    rintro ⟨q, hq, rfl⟩
+    exact (hfst q hq).not_ge hx
+  · refine mapDomain_of_notMem_image_support ?_
+    rintro ⟨q, hq, rfl⟩
+    exact (hsnd q hq).not_gt hx
   · rw [← mem_support_iff, mapDomain_support_of_subsingletonAddUnits]
     exact (a.support.image Prod.snd).max'_mem hs
 
-variable [IsOrderedCancelAddMonoid M]
+/-- If the rows of `a` are symmetric about the diagonal, then either `a` is supported on the
+diagonal, or there is an index at which the column margin is the row margin plus a nonzero term,
+and above which the margins agree. -/
+private theorem support_subset_diagonal_or_exists_mapDomain_snd_eq_add
+    [Subsingleton (AddUnits M)] (h : ∀ i j, a (i, i + j) = a (i, i - j)) :
+    (a.support : Set (ι × ι)) ⊆ Set.diagonal ι ∨
+      ∃ i₀, ∃ c ≠ 0, a.mapDomain Prod.snd i₀ = a.mapDomain Prod.fst i₀ + c ∧
+        ∀ i, i₀ < i → a.mapDomain Prod.fst i = a.mapDomain Prod.snd i := by
+  classical
+  -- Split `a` into its diagonal part `d` and its off-diagonal part `b`.
+  set d := a.filter (fun p ↦ p.1 = p.2)
+  set b := a.filter (fun p ↦ ¬p.1 = p.2)
+  by_cases hb : b = 0
+  · exact .inl (support_subset_iff.mpr ((filter_eq_zero_iff (fun p : ι × ι ↦ ¬p.1 = p.2) a).mp hb))
+  obtain ⟨m, hfst, hsnd, hm⟩ := exists_mapDomain_fst_eq_zero_of_ne_zero
+    (filter_ne_apply_add_eq_apply_sub h)
+    (fun p hp ↦ by simp only [support_filter, Finset.mem_filter] at hp; exact hp.2) hb
+  have hdiag : d.mapDomain Prod.fst = d.mapDomain Prod.snd :=
+    mapDomain_fst_eq_mapDomain_snd_of_support_subset_diagonal
+      fun p hp ↦ by
+        simp only [d, Finset.mem_coe, support_filter, Finset.mem_filter] at hp
+        exact hp.2
+  have hab : a = d + b := (filter_add_filter_not a _).symm
+  refine .inr ⟨m, b.mapDomain Prod.snd m, hm, ?_, fun i hi ↦ ?_⟩
+  -- Both margins of `a` are the common margin of `d` plus the corresponding margin of `b`.
+  · rw [hab, mapDomain_add, mapDomain_add, add_apply, add_apply, hdiag, hfst m le_rfl, add_zero]
+  · rw [hab, mapDomain_add, mapDomain_add, add_apply, add_apply, hdiag, hfst i hi.le, hsnd i hi]
+
+/-- A finitely supported array whose rows are symmetric about the diagonal has equal row and
+column margins exactly when it is supported on the diagonal. -/
+theorem mapDomain_fst_eq_mapDomain_snd_iff [Subsingleton (AddUnits M)] [IsCancelAdd M]
+    (h : ∀ i j, a (i, i + j) = a (i, i - j)) :
+    a.mapDomain Prod.fst = a.mapDomain Prod.snd ↔ (a.support : Set (ι × ι)) ⊆ Set.diagonal ι := by
+  refine ⟨fun heq ↦ ?_, mapDomain_fst_eq_mapDomain_snd_of_support_subset_diagonal⟩
+  rcases support_subset_diagonal_or_exists_mapDomain_snd_eq_add h with ha | ⟨m, c, hc, hm, -⟩
+  · exact ha
+  · rw [← heq] at hm
+    exact absurd (left_eq_add.mp hm) hc
+
+variable [PartialOrder M] [CanonicallyOrderedAdd M] [IsOrderedCancelAddMonoid M]
 
 /-- **Property A.** If the rows of a finitely supported array `a` are symmetric about the
 diagonal, then either `a` is supported on the diagonal, or there is an index `i₀` such that the
@@ -133,29 +163,9 @@ theorem support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd
     (a.support : Set (ι × ι)) ⊆ Set.diagonal ι ∨
       ∃ i₀, a.mapDomain Prod.fst i₀ < a.mapDomain Prod.snd i₀ ∧
         ∀ i, i₀ < i → a.mapDomain Prod.fst i = a.mapDomain Prod.snd i := by
-  classical
-  -- Split `a` into its diagonal part `d` and its off-diagonal part `b`.
-  set d := a.filter (fun p ↦ p.1 = p.2)
-  set b := a.filter (fun p ↦ ¬p.1 = p.2)
-  by_cases hb : b = 0
-  · refine .inl fun p hp ↦ by_contra fun hne ↦ ?_
-    have : b p = a p := filter_apply_pos _ _ hne
-    rw [hb, zero_apply] at this
-    exact mem_support_iff.mp hp this.symm
-  obtain ⟨m, hfst, hsnd, hm⟩ := exists_mapDomain_fst_eq_zero_of_ne_zero
-    (filter_ne_apply_add_eq_apply_sub h)
-    (fun p hp ↦ by simp only [support_filter, Finset.mem_filter] at hp; exact hp.2) hb
-  have hdiag : d.mapDomain Prod.fst = d.mapDomain Prod.snd :=
-    mapDomain_fst_eq_mapDomain_snd_of_support_subset_diagonal
-      fun p hp ↦ by
-        simp only [d, Finset.mem_coe, support_filter, Finset.mem_filter] at hp
-        exact hp.2
-  have hab : a = d + b := (filter_add_filter_not a _).symm
-  refine .inr ⟨m, ?_, fun i hi ↦ ?_⟩
-  -- Both margins of `a` are the common margin of `d` plus the corresponding margin of `b`.
-  · rw [hab, mapDomain_add, mapDomain_add, add_apply, add_apply, hdiag, hfst m le_rfl, add_zero]
-    exact lt_add_of_pos_right _ (pos_iff_ne_zero.mpr hm)
-  · rw [hab, mapDomain_add, mapDomain_add, add_apply, add_apply, hdiag, hfst i hi.le, hsnd i hi]
+  refine (support_subset_diagonal_or_exists_mapDomain_snd_eq_add h).imp_right ?_
+  rintro ⟨m, c, hc, hm, hgt⟩
+  exact ⟨m, hm ▸ lt_add_of_pos_right _ (pos_iff_ne_zero.mpr hc), hgt⟩
 
 /-- If the rows of a finitely supported array are symmetric about the diagonal, then at every
 index `i₀` above which its row and column margins agree, the row margin is at most the column
@@ -170,15 +180,5 @@ theorem mapDomain_fst_apply_le_mapDomain_snd_apply (h : ∀ i j, a (i, i + j) = 
   · exact absurd (hi₀ m hlt) hm.ne
   · exact hm.le
   · exact (hgt i₀ hgt').le
-
-/-- A finitely supported array whose rows are symmetric about the diagonal has equal row and
-column margins exactly when it is supported on the diagonal. -/
-theorem mapDomain_fst_eq_mapDomain_snd_iff (h : ∀ i j, a (i, i + j) = a (i, i - j)) :
-    a.mapDomain Prod.fst = a.mapDomain Prod.snd ↔ (a.support : Set (ι × ι)) ⊆ Set.diagonal ι := by
-  refine ⟨fun heq ↦ ?_, mapDomain_fst_eq_mapDomain_snd_of_support_subset_diagonal⟩
-  rcases support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd h with
-    ha | ⟨m, hm, -⟩
-  · exact ha
-  · exact absurd (congr($heq m)) hm.ne
 
 end Finsupp
