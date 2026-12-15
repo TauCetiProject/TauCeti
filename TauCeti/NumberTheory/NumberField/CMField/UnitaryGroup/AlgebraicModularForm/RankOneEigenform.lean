@@ -137,7 +137,7 @@ theorem exists_isSplitHeckeEigenform_rank_one [IsAlgClosed k] [FiniteDimensional
   -- At a split place `u` with `u ≠ v` and `u.conjPlace ≠ v` there is a Hecke polynomial.
   have hex (u : HeightOneSpectrum (𝓞 E)) (hu : u.conjPlace ≠ u) (huv : u ≠ v)
       (huv' : u.conjPlace ≠ v) : ∃ Q : k[X], τ.HasSplitHeckePolynomialAt u hu f Q :=
-    exists_hasSplitHeckePolynomialAt_of_character hf hχ fun x hx ↦ hfix x
+    exists_hasSplitHeckePolynomialAt_of_character hχ fun x hx ↦ hfix x
       (sphericalSubgroup_le_principalUnitaryLevel hu (hnle huv) (hnle huv') hx)
   choose! P hP using hex
   have hS : τ.IsSphericalOff {v} f P := isSphericalOff_iff.2 ⟨hf, fun g hg ↦ hfix g

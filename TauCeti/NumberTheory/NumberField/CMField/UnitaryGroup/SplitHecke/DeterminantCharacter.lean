@@ -21,7 +21,7 @@ coset times the value of the character on the appropriate power of the uniformiz
 In particular the polynomial for a fixed vector has the geometric progression of roots
 `1, q, …, q^(n-1)` for residue cardinality `q`.
 
-In rank one every invertible matrix is the scalar of its determinant, so a nonzero vector on which
+In rank one every invertible matrix is the scalar of its determinant, so a vector on which
 `U(1)(𝔸_f)` acts by a character and which is spherical at `w` has a Hecke polynomial at `w`
 (`Representation.exists_hasSplitHeckePolynomialAt_of_character`).
 
@@ -132,11 +132,13 @@ variable {B M : Type*} [CommRing B] [IsDomain B] [AddCommGroup M] [Module B M]
   [Module.IsTorsionFree B M] {τ : Representation B (finiteAdelicUnitaryGroup E (Fin 1)) M}
   {χ : finiteAdelicUnitaryGroup E (Fin 1) →* Bˣ} {m : M}
 
-/-- **Rank-one criterion.** A nonzero vector on which `U(1)(𝔸_f)` acts by a character `χ` and
+/-- **Rank-one criterion.** A vector on which `U(1)(𝔸_f)` acts by a character `χ` and
 which is fixed by `K_w` at a split place `w` has a Hecke polynomial at `w`. -/
-theorem exists_hasSplitHeckePolynomialAt_of_character (hm : m ≠ 0)
+theorem exists_hasSplitHeckePolynomialAt_of_character
     (hχ : ∀ g, τ g m = (χ g : B) • m) (hK : ∀ x ∈ sphericalSubgroup E (Fin 1) w hw, τ x m = m) :
     ∃ P, τ.HasSplitHeckePolynomialAt w hw m P := by
+  obtain rfl | hm := eq_or_ne m 0
+  · exact ⟨_, τ.hasSplitHeckePolynomialAt_of_fixed fun g ↦ by simp⟩
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
     (w.adicCompletionIntegers E) (w.adicCompletion E)
   let ψ : (w.adicCompletion E)ˣ →* B := (Units.coeHom B).comp
