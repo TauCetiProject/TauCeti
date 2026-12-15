@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
 import TauCeti.GroupTheory.GroupAction.Stabilizer.DistribMulAction
+import TauCeti.GroupTheory.GroupAction.Stabilizer.GroupWithZero
 
 /-!
 # The frontier condition at the fixed piece of a linear symplectic representation
@@ -35,7 +36,7 @@ The pieces are cones over the fixed vectors. For a fixed vector `u` and a real `
   homogeneous of degree two and does not change when a vector killed by every `ξ_V` is added;
 * `K_{u + t v} = K_v`, because `K_{u + w} = K_w`
   (`MulAction.stabilizer_add_eq_right_of_mem_fixedPoints`) and `K_{t v} = K_v`
-  (`MulAction.stabilizer_smul_eq_right`),
+  (`MulAction.stabilizer_smul_eq_right₀`),
 
 so `v ↦ u + t v` preserves each orbit-type piece of the zero level
 (`linearActionMomentMap_add_smul_eq_zero_and_stabilizer_eq_iff`), and as `t` tends to zero it moves
@@ -76,25 +77,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [DistribMulAction K V] [SMulCommClass K ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) 1 K V]
   (ω : SymplecticForm V)
 
-/-- **The momentum map along a cone over a fixed vector.** For a vector `u` fixed by `K` and any
-`t`, `μ(u + t v) = t² μ(v)`. -/
-theorem linearActionMomentMap_add_smul_of_mem_fixedPoints
-    (hω : ∀ (g : K) (u w : V), ω (g • u) (g • w) = ω u w) {u : V} (hu : u ∈ fixedPoints K V)
-    (t : ℝ) (v : V) :
-    linearActionMomentMap I K ω (u + t • v) = t ^ 2 • linearActionMomentMap I K ω v := by
-  rw [ω.linearActionMomentMap_add_of_forall_fundamentalLinearMap_eq_zero hω
-    (fundamentalLinearMap_apply_eq_zero_of_mem_fixedPoints hu), linearActionMomentMap_real_smul]
-
-omit [FiniteDimensional ℝ V] in
-/-- A vector fixed by `K` lies on the zero level of the quadratic momentum map. -/
-theorem linearActionMomentMap_eq_zero_of_mem_fixedPoints {u : V} (hu : u ∈ fixedPoints K V) :
-    linearActionMomentMap I K ω u = 0 := by
-  ext ξ
-  simp [fundamentalLinearMap_apply_eq_zero_of_mem_fixedPoints hu]
-
 /-- **The orbit-type pieces of the zero level are cones over the fixed vectors.** For a vector `u`
 fixed by `K` and `t ≠ 0`, the map `v ↦ u + t v` preserves the piece
-`{v | μ(v) = 0 ∧ G_v = L}` of the zero level, for every subgroup `L`. -/
+`{v | μ(v) = 0 ∧ K_v = L}` of the zero level, for every subgroup `L`. -/
 theorem linearActionMomentMap_add_smul_eq_zero_and_stabilizer_eq_iff
     (hω : ∀ (g : K) (u w : V), ω (g • u) (g • w) = ω u w) {u : V} (hu : u ∈ fixedPoints K V)
     {t : ℝ} (ht : t ≠ 0) (v : V) (L : Subgroup K) :
@@ -102,7 +87,7 @@ theorem linearActionMomentMap_add_smul_eq_zero_and_stabilizer_eq_iff
       (linearActionMomentMap I K ω v = 0 ∧ stabilizer K v = L) := by
   rw [ω.linearActionMomentMap_add_smul_of_mem_fixedPoints hω hu,
     smul_eq_zero_iff_right (pow_ne_zero 2 ht), stabilizer_add_eq_right_of_mem_fixedPoints hu,
-    ← Units.val_mk0 ht, ← Units.smul_def, stabilizer_smul_eq_right]
+    stabilizer_smul_eq_right₀ ht]
 
 omit [FiniteDimensional ℝ V] in
 /-- **The fixed piece of the zero level.** The points of the zero level of the quadratic momentum
@@ -119,7 +104,7 @@ theorem setOf_linearActionMomentMap_eq_zero_and_stabilizer_eq_top :
 
 /-- **The frontier condition at the fixed piece.** Every vector fixed by `K` lies in the closure of
 each orbit-type piece of the zero level of the quadratic momentum map: if `μ(v) = 0`, then
-`V^K ⊆ closure {w | μ(w) = 0 ∧ G_w = G_v}`. -/
+`V^K ⊆ closure {w | μ(w) = 0 ∧ K_w = K_v}`. -/
 theorem fixedPoints_subset_closure_setOf_linearActionMomentMap_eq_zero_and_stabilizer_eq
     (hω : ∀ (g : K) (u w : V), ω (g • u) (g • w) = ω u w) {v : V}
     (hv : linearActionMomentMap I K ω v = 0) :
