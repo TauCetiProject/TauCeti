@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fourier.STFT.Wigner
+public import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
+import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import Mathlib.Tactic.Module
+
+/-!
+# Schwartz time-frequency distributions
+
+Multiplying the signal and the conjugate window in separate variables produces a
+Schwartz kernel. The STFT, ambiguity and Wigner distributions are its partial Fourier
+transforms in three different coordinates. We use the Hilbert product on phase space.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory TauCeti
+open scoped FourierTransform InnerProductSpace ComplexConjugate
+
+namespace TauCeti.TimeFrequencyAnalysis
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+open SchwartzMap
+local notation "Z" => WithLp 2 (E × E)
+
+section Kernels
+
+variable [NormedSpace ℝ E]
+
+private def sliceCoords (c : ℝ) : (E × E) ≃ₗ[ℝ] (E × E) where
+  toFun z := (z.2 + c • z.1, z.2 + c • z.1 - z.1)
+  invFun w := (w.1 - w.2, w.1 - c • (w.1 - w.2))
+  left_inv z := by ext <;> simp
+  right_inv w := by ext <;> simp
+  map_add' z w := by ext <;> simp <;> abel
+  map_smul' r z := by ext <;> simp [smul_add, smul_sub, smul_comm c r]
+
+variable [FiniteDimensional ℝ E]
+
+private def sliceKernel (c : ℝ) (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
+  compCLMOfContinuousLinearEquiv ℂ ((WithLp.prodContinuousLinearEquiv 2 ℝ E E).trans
+    (sliceCoords c).toContinuousLinearEquiv) (prodSMul f (conjCLM g))
+
+private theorem sliceKernel_apply (c : ℝ) (f g : 𝓢(E, ℂ)) (x t : E) :
+    sliceKernel c f g (WithLp.toLp 2 (x, t)) =
+      f (t + c • x) * conj (g (t + c • x - x)) := by
+  simp [sliceKernel, compCLMOfContinuousLinearEquiv_apply, sliceCoords, conjCLM_apply]
+
+private def wignerKernel (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
+  compCLMOfContinuousLinearEquiv ℂ
+    (LinearIsometryEquiv.withLpProdComm 2 ℝ E E).toContinuousLinearEquiv (sliceKernel 2⁻¹ f g)
+
+private theorem wignerKernel_apply (f g : 𝓢(E, ℂ)) (q t : E) :
+    wignerKernel f g (WithLp.toLp 2 (q, t)) =
+      f (q + (2 : ℝ)⁻¹ • t) * conj (g (q - (2 : ℝ)⁻¹ • t)) := by
+  have he : q + (2 : ℝ)⁻¹ • t - t = q - (2 : ℝ)⁻¹ • t := by module
+  simp [wignerKernel, compCLMOfContinuousLinearEquiv_apply, sliceKernel_apply, he]
+
+end Kernels
+
+variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- The short-time Fourier transform as a Schwartz function on phase space. -/
+def stftSchwartz (g f : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) := partialFourierSnd (sliceKernel 0 f g)
+
+/-- The Schwartz STFT agrees everywhere with the Hilbert space coefficient. -/
+theorem stftSchwartz_apply (g f : 𝓢(E, ℂ)) (x ω : E) :
+    stftSchwartz g f (WithLp.toLp 2 (x, ω)) =
+      stft (g.toLp 2 volume) (f.toLp 2 volume) (x, ω) := by
+  rw [stftSchwartz, coe_partialFourierSnd, Real.partialFourierSnd_apply, stft_eq_fourier]
+  apply Real.fourier_congr_ae
+  filter_upwards [f.coeFn_toLp two_ne_zero,
+    (measurePreserving_sub_right volume x).quasiMeasurePreserving.ae_eq_comp
+      (g.coeFn_toLp two_ne_zero)] with t hf hg
+  simp only [Function.comp_apply] at hg
+  simp [sliceKernel_apply, hf, hg]
+
+/-- The cross-ambiguity function in Schwartz space. -/
+def ambiguitySchwartz (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
+  partialFourierSnd (sliceKernel 2⁻¹ f g)
+
+/-- The Schwartz ambiguity function agrees everywhere with the centered coefficient. -/
+theorem ambiguitySchwartz_apply (f g : 𝓢(E, ℂ)) (x ω : E) :
+    ambiguitySchwartz f g (WithLp.toLp 2 (x, ω)) =
+      ambiguity (f.toLp 2 volume) (g.toLp 2 volume) (x, ω) := by
+  rw [ambiguitySchwartz, coe_partialFourierSnd, Real.partialFourierSnd_apply, ambiguity_eq_fourier]
+  apply Real.fourier_congr_ae
+  let a := (2 : ℝ)⁻¹ • x
+  filter_upwards [(measurePreserving_add_right volume a).quasiMeasurePreserving.ae_eq_comp
+      (f.coeFn_toLp two_ne_zero),
+    (measurePreserving_sub_right volume a).quasiMeasurePreserving.ae_eq_comp
+      (g.coeFn_toLp two_ne_zero)] with t hf hg
+  have he : t + a - x = t - a := by unfold a; module
+  simp only [Function.comp_apply] at hf hg
+  simp only [WithLp.toLp_fst, sliceKernel_apply]
+  rw [he, hf, hg]
+
+/-- The cross-Wigner distribution in Schwartz space. -/
+def wignerSchwartz (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
+  partialFourierSnd (wignerKernel f g)
+
+/-- The Schwartz and L² definitions of the Wigner distribution agree pointwise. -/
+theorem wignerSchwartz_apply (f g : 𝓢(E, ℂ)) (q p : E) :
+    wignerSchwartz f g (WithLp.toLp 2 (q, p)) =
+      wigner (f.toLp 2 volume) (g.toLp 2 volume) (q, p) := by
+  rw [wignerSchwartz, coe_partialFourierSnd, Real.partialFourierSnd_apply, wigner_eq_fourier]
+  apply Real.fourier_congr_ae
+  have h := wigner_slice_congr (f.coeFn_toLp two_ne_zero volume)
+    (g.coeFn_toLp two_ne_zero volume) q
+  simp only [WithLp.toLp_fst, wignerKernel_apply]
+  exact h.symm
+
+/-- On Schwartz inputs the full Fourier transform at the quarter turn of a
+phase point takes the Wigner distribution to the ambiguity function. -/
+theorem fourier_wignerSchwartz (f g : 𝓢(E, ℂ)) (x ω : E) :
+    𝓕 (wignerSchwartz f g) (WithLp.toLp 2 (ω, -x)) =
+      ambiguitySchwartz f g (WithLp.toLp 2 (x, ω)) := by
+  rw [fourier_eq_partialFourierFst_partialFourierSnd, coe_partialFourierFst,
+    Real.partialFourierFst_apply, ambiguitySchwartz, wignerSchwartz]
+  simp_rw [partialFourierSnd_partialFourierSnd]
+  simp [Real.partialFourierSnd_apply, wignerKernel, compCLMOfContinuousLinearEquiv_apply]
+
+end TauCeti.TimeFrequencyAnalysis
