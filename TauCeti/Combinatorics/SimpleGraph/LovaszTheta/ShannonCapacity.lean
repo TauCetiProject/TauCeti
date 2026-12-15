@@ -41,6 +41,9 @@ The index `k = 0` is excluded from the supremum: `G^⊠0` has one vertex, and th
 * `SimpleGraph.indepNum_le_shannonCapacity_le_lovaszTheta`: Lovász's bound
   `α(G) ≤ Θ(G) ≤ ϑ(G)` on a finite vertex type, with the two halves
   `SimpleGraph.indepNum_le_shannonCapacity` and `SimpleGraph.shannonCapacity_le_lovaszTheta`.
+* `SimpleGraph.shannonCapacity_of_isEmpty`, `SimpleGraph.shannonCapacity_bot`,
+  `SimpleGraph.shannonCapacity_top`: `Θ = 0` on the empty vertex type, `Θ = n` for the edgeless
+  graph on `n` vertices and `Θ = 1` for a complete graph on a nonempty finite vertex type.
 * `SimpleGraph.indepNum_strongPow_cycleGraph_five_two`: `α(C₅ ⊠ C₅) = 5`.
 * `SimpleGraph.shannonCapacity_cycleGraph_five`: Lovász's theorem `Θ(C₅) = √5`.
 
@@ -71,11 +74,11 @@ theorem shannonCapacity_def : G.shannonCapacity =
   rw [shannonCapacity]
 
 /-- For `k ≥ 1`, the term `α(G^⊠k)^(1/k)` is at most the number of vertices. -/
-theorem indepNum_strongPow_rpow_le [Finite V] {k : ℕ} (hk : k ≠ 0) :
+theorem indepNum_strongPow_rpow_le_natCard [Finite V] {k : ℕ} (hk : k ≠ 0) :
     ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k) ≤ Nat.card V := by
   rw [one_div, Real.rpow_inv_le_iff_of_pos (Nat.cast_nonneg _) (Nat.cast_nonneg _)
     (by positivity), Real.rpow_natCast]
-  exact_mod_cast G.indepNum_strongPow_le k
+  exact_mod_cast G.indepNum_strongPow_le_natCard_pow k
 
 /-- For `k ≥ 1`, the term `α(G^⊠k)^(1/k)` is at most the Shannon capacity. -/
 theorem indepNum_strongPow_rpow_le_shannonCapacity [Finite V] {k : ℕ} (hk : k ≠ 0) :
@@ -85,22 +88,28 @@ theorem indepNum_strongPow_rpow_le_shannonCapacity [Finite V] {k : ℕ} (hk : k 
   refine le_ciSup (f := fun k : ℕ => ((G.strongPow (k + 1)).indepNum : ℝ) ^ ((1 : ℝ) / (k + 1)))
     ⟨Nat.card V, ?_⟩ k
   rintro - ⟨j, rfl⟩
-  simpa only [Nat.cast_add_one] using G.indepNum_strongPow_rpow_le j.succ_ne_zero
+  simpa only [Nat.cast_add_one] using G.indepNum_strongPow_rpow_le_natCard j.succ_ne_zero
 
-/-- On the empty vertex type every term with `k ≥ 1` is `0`, so the sequence tends to `Θ = 0`. -/
+/-- On the empty vertex type every term `α(G^⊠k)^(1/k)` with `k ≥ 1` is `0`. -/
+private theorem indepNum_strongPow_rpow_of_isEmpty [IsEmpty V] {k : ℕ} (hk : k ≠ 0) :
+    ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k) = 0 := by
+  have hα : (G.strongPow k).indepNum = 0 := by
+    simpa [hk] using G.indepNum_strongPow_le_natCard_pow k
+  rw [hα, Nat.cast_zero, Real.zero_rpow (by positivity)]
+
+/-- The Shannon capacity of a graph on the empty vertex type is `0`. -/
+@[simp]
+theorem shannonCapacity_of_isEmpty [IsEmpty V] : G.shannonCapacity = 0 := by
+  rw [shannonCapacity_def]
+  refine (iSup_congr fun k => ?_).trans ciSup_const
+  simpa only [Nat.cast_add_one] using G.indepNum_strongPow_rpow_of_isEmpty k.succ_ne_zero
+
 private theorem tendsto_shannonCapacity_of_isEmpty [IsEmpty V] :
     Tendsto (fun k : ℕ => ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k)) atTop
       (𝓝 G.shannonCapacity) := by
-  have h0 (k : ℕ) (hk : k ≠ 0) : ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k) = 0 := by
-    have hα : (G.strongPow k).indepNum = 0 := by
-      simpa [hk] using G.indepNum_strongPow_le k
-    rw [hα, Nat.cast_zero, Real.zero_rpow (by positivity)]
-  have hΘ : G.shannonCapacity = 0 := by
-    rw [shannonCapacity_def]
-    refine (iSup_congr fun k => ?_).trans ciSup_const
-    simpa only [Nat.cast_add_one] using h0 (k + 1) k.succ_ne_zero
-  rw [hΘ]
-  exact tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun k hk => (h0 k (by omega)).symm⟩)
+  rw [shannonCapacity_of_isEmpty]
+  exact tendsto_const_nhds.congr' (eventually_atTop.2
+    ⟨1, fun k hk => (G.indepNum_strongPow_rpow_of_isEmpty (by omega)).symm⟩)
 
 /-- On a nonempty vertex type, `α(G^⊠k)⁻¹` is submultiplicative and positive, so by Fekete's
 lemma its `k`-th roots converge to a positive limit `L`, and `α(G^⊠k)^(1/k)` tends to
@@ -123,7 +132,7 @@ private theorem tendsto_shannonCapacity_of_nonempty [Finite V] [Nonempty V] :
     refine ge_of_tendsto hlim (eventually_atTop.2 ⟨1, fun k hk => ?_⟩)
     rw [← inv_inv ((((G.strongPow k).indepNum : ℝ)⁻¹) ^ (k : ℝ)⁻¹), hinv]
     exact inv_anti₀ (Real.rpow_pos_of_pos (hpos k) _)
-      (G.indepNum_strongPow_rpow_le (by omega))
+      (G.indepNum_strongPow_rpow_le_natCard (by omega))
   have hL0 : 0 < hu.lim := (inv_pos.2 (by exact_mod_cast Nat.card_pos)).trans_le hL
   have ht := (hlim.inv₀ hL0.ne').congr hinv
   have hΘ : G.shannonCapacity = hu.lim⁻¹ := by
@@ -161,9 +170,26 @@ theorem indepNum_le_shannonCapacity_le_lovaszTheta [Fintype V] :
     (G.indepNum : ℝ) ≤ G.shannonCapacity ∧ G.shannonCapacity ≤ G.lovaszTheta :=
   ⟨G.indepNum_le_shannonCapacity, G.shannonCapacity_le_lovaszTheta⟩
 
-/-- The independence number of the strong square of the pentagon is `5`: the five words
-`(i, 2 i)` are independent, and `α(C₅ ⊠ C₅) ≤ ϑ(C₅)² = 5`. -/
+/-- The Shannon capacity of the edgeless graph on `n` vertices is `n`. -/
+@[simp]
+theorem shannonCapacity_bot [Finite V] : (⊥ : SimpleGraph V).shannonCapacity = Nat.card V := by
+  have := Fintype.ofFinite V
+  have h := (⊥ : SimpleGraph V).indepNum_le_shannonCapacity_le_lovaszTheta
+  rw [lovaszTheta_bot, ← cliqueNum_compl, compl_bot, cliqueNum_top,
+    ← Nat.card_eq_fintype_card] at h
+  exact h.2.antisymm h.1
+
+/-- The Shannon capacity of the complete graph on a nonempty finite vertex type is `1`. -/
+@[simp]
+theorem shannonCapacity_top [Finite V] [Nonempty V] : (⊤ : SimpleGraph V).shannonCapacity = 1 := by
+  have := Fintype.ofFinite V
+  have h := (⊤ : SimpleGraph V).indepNum_le_shannonCapacity_le_lovaszTheta
+  rw [lovaszTheta_top, ← cliqueNum_compl, compl_top, cliqueNum_bot, Nat.cast_one] at h
+  exact h.2.antisymm h.1
+
+/-- The independence number of the strong square of the pentagon is `5`. -/
 theorem indepNum_strongPow_cycleGraph_five_two : ((cycleGraph 5).strongPow 2).indepNum = 5 := by
+  -- The five words `(i, 2 i)` are independent, and `α(C₅ ⊠ C₅) ≤ ϑ(C₅)² = 5`.
   have hle : (((cycleGraph 5).strongPow 2).indepNum : ℝ) ≤ 5 := by
     have h := indepNum_le_lovaszTheta ((cycleGraph 5).strongPow 2)
     rwa [lovaszTheta_strongPow, lovaszTheta_cycleGraph_five, Real.sq_sqrt (by norm_num)] at h
