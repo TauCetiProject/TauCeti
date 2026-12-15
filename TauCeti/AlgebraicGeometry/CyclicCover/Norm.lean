@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Norm.RelNorm
 public import TauCeti.AlgebraicGeometry.CyclicCover.CoordinateRing
 import Mathlib.Algebra.Polynomial.Expand
+import TauCeti.Data.Nat.ModEq
 import TauCeti.LinearAlgebra.Matrix.Determinant.CirculantSingle
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.RingTheory.AdjoinRoot.Norm
@@ -83,11 +84,11 @@ variable {K n f}
 
 /-- Reduction modulo `y` is the quotient by `(y)` followed by
 `TauCeti.standardTameCoverQuotientSpanRootAlgEquiv` and
-`Polynomial.quotientSpanAlgEquivAdjoinRoot`. This holds by `rfl`: it unfolds the composite and
-the scalar restriction that define `reduceModY`. -/
+`Polynomial.quotientSpanAlgEquivAdjoinRoot`. -/
 theorem reduceModY_apply (r : CoordinateRing K n f) :
     reduceModY K n f r = quotientSpanAlgEquivAdjoinRoot f
       (standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n) (Ideal.Quotient.mk _ r)) := by
+  -- unfold the composite and the scalar restriction that define `reduceModY`
   rfl
 
 /-- Reduction modulo `y` sends a polynomial `a(x)` to its class `a(T)`. -/
@@ -142,16 +143,6 @@ theorem mk_norm_eq_reduceModY_pow (r : CoordinateRing K n f) :
     AdjoinRoot.mk f (Algebra.norm K[X] r) = reduceModY K n f r ^ n := by
   rw [reduceModY_eq_mk_repr_zero, ← map_pow, AdjoinRoot.mk_eq_mk]
   exact AdjoinRoot.dvd_norm_sub_repr_zero_pow n f r
-
-omit [NeZero n] in
-/-- The coordinates `c_k y ^ k` of a function on the cyclic cover have pairwise distinct weights
-`n deg c_k + k deg f` when `n` is prime to `deg f`. -/
-private theorem eq_of_weight_eq (hcop : n.Coprime f.natDegree) {k l : Fin n} {a b : ℕ}
-    (h : n * a + k * f.natDegree = n * b + l * f.natDegree) : k = l := by
-  have hmod : (k : ℕ) * f.natDegree ≡ l * f.natDegree [MOD n] := by
-    have := congrArg (· % n) h
-    simpa [Nat.ModEq, Nat.mul_add_mod] using this
-  exact Fin.ext <| (hmod.cancel_right_of_coprime hcop).eq_of_lt_of_lt k.isLt l.isLt
 
 /-- The entries of the matrix of multiplication by `r = ∑ c_k y ^ k`, after substituting `x ^ n`
 for `x` and multiplying row `i` by `x ^ (i deg f)`: if `c_(i - j) ≠ 0`, the entry at `(i, j)` has
@@ -211,7 +202,8 @@ private theorem natDegree_le_and_coeff_X_pow_mul_expand (hf : f.Monic)
   · rw [Pi.single_eq_of_ne hk]
     refine coeff_eq_zero_of_natDegree_lt (h1 ▸ ?_)
     exact Nat.add_lt_add_right
-      (lt_of_le_of_ne (hmax _ hc) fun h ↦ hk (eq_of_weight_eq hcop h)) _
+      (lt_of_le_of_ne (hmax _ hc) fun h ↦ hk <| Fin.ext
+        ((Nat.mul_add_mul_eq_mul_add_mul_iff_of_coprime hcop (i - j).isLt k₀.isLt).mp h).2) _
 
 omit [NeZero n] in
 /-- **The leading coefficient of a norm on the cyclic cover is an `n`-th power.** If `n` is odd
