@@ -16,7 +16,7 @@ import TauCeti.Probability.Martingale.Convergence.RadonNikodym
 # Almost everywhere convergence of Petermichl shifts
 
 The ordered partial sums of the Petermichl shift are a martingale for the dyadic
-filtration sampled at twice the Haar index. For mean-zero Bochner inputs, finite upper
+filtration sampled at twice the Haar index. For arbitrary Bochner inputs, finite upper
 and lower randomized martingale bounds therefore give almost everywhere convergence
 of these sums. The limit has the same product bound as the finite shifts. Complex
 Banach spaces are treated as real spaces, and all randomizations use real signs.
@@ -43,12 +43,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable [CompleteSpace E]
 
 /-- Finite upper and lower real-sign randomized martingale bounds give almost everywhere
-convergence of the Petermichl shift of every mean-zero Bochner `Lᵖ` input, with the
+convergence of the Petermichl shift of every Bochner `Lᵖ` input, with the
 product bound on its limit. This holds for every finite exponent at least one. -/
 theorem exists_ae_tendsto_petermichlPartialSum_haarCoeff {p : ℝ≥0∞} {A B : ℝ≥0}
     (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {f : I → E} (hf : MemLp f p)
-    (hmean : ∫ x, f x = 0) :
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {f : I → E} (hf : MemLp f p) :
     ∃ g : I → E, MemLp g p ∧ eLpNorm g p volume ≤ (A * B : ℝ≥0) * eLpNorm f p volume ∧
       ∀ᵐ x, Tendsto (fun N ↦ petermichlPartialSum (fun n ↦ haarCoeff f (n + 1)) N x)
         atTop (𝓝 (g x)) := by
@@ -68,7 +67,7 @@ theorem exists_ae_tendsto_petermichlPartialSum_haarCoeff {p : ℝ≥0∞} {A B :
       simp [pow_succ, pow_mul, sub_eq_add_neg]
     simpa only [petermichlPartialSum_def, ← Fin.sum_univ_eq_sum_range, hg] using
       eLpNorm_sum_haarBlockGenerator_smul_haarCoeff_le (r := 1) (a := fun j ↦ (-1 : ℝ) ^ j)
-        (fun j _ ↦ by simp) hA hB hp hp_top hf hmean N
+        (fun j _ ↦ by simp) hA hB hp hp_top hf N
   have htop : (A * B : ℝ≥0) * eLpNorm f p volume ≠ ∞ := by finiteness
   have hm := martingale_petermichlPartialSum (fun n ↦ haarCoeff f (n + 1))
   obtain ⟨g, -, hg, hlim⟩ :=

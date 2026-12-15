@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.OnCover
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Martingale
+import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
 import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 import TauCeti.Probability.Distributions.Rademacher.Moment
 
@@ -236,23 +237,47 @@ theorem eLpNorm_sum_haarBlockGenerator_smul_le {r : ℕ} {a : ℕ → ℝ}
     simpa only [Bool.false_eq_true, ↓reduceIte, ENNReal.coe_mul, mul_assoc] using
       mul_le_mul' (le_refl (A : ℝ≥0∞)) hu)
 
-/-- On mean-zero inputs, ordered finite block shifts satisfy the product estimate
-with respect to the full input norm. -/
+/-- Randomized finite block shifts of an arbitrary Bochner input are bounded by its full
+norm times the upper real-sign randomized martingale bound. No lower bound is needed,
+and suppression of the mean costs no factor. -/
+theorem rademacherELpNorm_haarBlockGenerator_smul_haarCoeff_le {r : ℕ} {a : ℕ → ℝ}
+    (ha : ∀ j, 0 < j → |a j| ≤ 1) {B : ℝ≥0} (hB : UMD.RandomBound E true p B)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {f : I → E} (hf : MemLp f p) (N : ℕ) :
+    rademacherELpNorm (fun i : Fin N ↦ fun x ↦
+      haarBlockGenerator r a i.val x • haarCoeff f (i.val + 1)) p volume ≤
+      B * eLpNorm f p volume := by
+  let F := dyadicFiltration.comp (τ := fun j : ℕ ↦ j + 1) (monotone_id.add_const 1)
+  have heq (j : ℕ) :
+      (fun x : I ↦ ∑ k ∈ Finset.range (j + 1), haarFun k x • haarCoeff f k) =ᵐ[volume]
+        volume[f | F j] := by
+    simpa only [F, Filtration.comp_apply] using
+      sum_range_haarFun_smul_haarCoeff_ae_eq_condExp (hf.integrable hp) (Nat.succ_pos j)
+  have hd (i : Fin N) : (fun x : I ↦ haarFun (i.val + 1) x • haarCoeff f (i.val + 1)) =ᵐ[volume]
+      volume[f | F (i.val + 1)] - volume[f | F i.val] := by
+    filter_upwards [heq (i.val + 1), heq i.val] with x hx hx'
+    simp only [Pi.sub_apply, ← hx, ← hx', Finset.sum_range_succ, add_sub_cancel_left]
+  have hu := hB.rademacherELpNorm_le_with_initial_value (martingale_condExp f F volume)
+    hp hp_top (n := N) (hf.condExp hp)
+  rw [← rademacherELpNorm_congr_ae _ p volume hd] at hu
+  exact (rademacherELpNorm_haarBlockGenerator_smul_le (r := r) ha hp hp_top _).trans
+    (hu.trans (mul_le_mul' le_rfl (eLpNorm_condExp_le_eLpNorm f hp)))
+
+/-- Ordered finite block shifts satisfy the product estimate with respect to the full
+input norm. The input may have nonzero mean, and suppressing its mean costs no factor. -/
 theorem eLpNorm_sum_haarBlockGenerator_smul_haarCoeff_le {r : ℕ} {a : ℕ → ℝ}
     (ha : ∀ j, 0 < j → |a j| ≤ 1) {A B : ℝ≥0}
     (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {f : I → E} (hf : MemLp f p)
-    (hmean : ∫ x, f x = 0) (N : ℕ) :
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {f : I → E} (hf : MemLp f p) (N : ℕ) :
     eLpNorm (fun x ↦ ∑ i : Fin N,
       haarBlockGenerator r a i.val x • haarCoeff f (i.val + 1)) p volume ≤
       (A * B : ℝ≥0) * eLpNorm f p volume := by
-  have he (x : I) : (∑ i : Fin N, haarFun (i.val + 1) x • haarCoeff f (i.val + 1)) =
-      ∑ i ∈ Finset.range (N + 1), haarFun i x • haarCoeff f i := by
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ haarFun (i + 1) x • haarCoeff f (i + 1)),
-      Finset.sum_range_succ']
-    simp [hmean]
-  refine (eLpNorm_sum_haarBlockGenerator_smul_le ha hA hB hp hp_top _).trans ?_
-  simp_rw [he]
-  exact mul_le_mul' le_rfl (eLpNorm_sum_range_haarFun_smul_haarCoeff_le hp hf _)
+  have hl := hA.le_of_lpDifferences
+    (lpDifferences_haarBlockGenerator_smul r a (fun i : Fin N ↦ haarCoeff f (i.val + 1)) p)
+    hp hp_top
+  have hu := rademacherELpNorm_haarBlockGenerator_smul_haarCoeff_le (r := r)
+    ha hB hp hp_top hf N
+  exact hl.trans (by
+    simpa only [Bool.false_eq_true, ↓reduceIte, ENNReal.coe_mul, mul_assoc] using
+      mul_le_mul' (le_refl (A : ℝ≥0∞)) hu)
 
 end TauCeti.unitInterval
