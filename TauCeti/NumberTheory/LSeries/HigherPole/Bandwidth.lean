@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LSeries.HigherPole.Smoothed.Boundary
-import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.Analysis.SpecialFunctions.Hat
 import TauCeti.Dynamics.Flow.Translation
 import TauCeti.NumberTheory.LSeries.HigherPole.SmoothedModel
-import TauCeti.Probability.Distributions.Polya
 
 /-!
 # Bounded bandwidths do not suffice for monotone unsmoothing
@@ -37,20 +34,6 @@ open scoped Topology
 namespace TauCeti.HigherPoleTauberian
 
 variable {ell ω a C : ℝ}
-
-/-- A cosine at or above the cutoff frequency has zero average against every translate
-of the squared-sinc kernel. -/
-theorem integral_cos_mul_squaredSinc_sub_eq_zero (hell : 0 < ell) (hω : 2 * ell ≤ |ω|)
-    (T : ℝ) : ∫ t : ℝ, cos (ω * t) * squaredSinc ell (t - T) = 0 := by
-  have hL : 0 < 2 * ell := by positivity
-  have := Probability.isProbabilityMeasure_polyaMeasure hL
-  have h := integral_cos_mul_sub_eq_re_exp_mul_charFun
-    (μ := Probability.polyaMeasure (2 * ell)) (-T) ω
-  rw [Probability.charFun_polyaMeasure hL, max_zero_one_sub_abs_div_eq_zero_of_le hL hω,
-    Probability.integral_polyaMeasure_eq hL.le] at h
-  rw [← integral_add_right_eq_self _ T]
-  simpa only [smul_eq_mul, mul_comm (squaredSinc _ _), mul_div_cancel_left₀ ell two_ne_zero,
-    sub_neg_eq_add, add_sub_cancel_right, Complex.ofReal_zero, mul_zero, Complex.zero_re] using h
 
 /-- The cosine still averages to zero in the limit when the kernel is restricted to
 positive time and multiplied by the normalized Delange weight. -/
