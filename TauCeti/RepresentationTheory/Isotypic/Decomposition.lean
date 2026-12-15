@@ -11,10 +11,6 @@ public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.Isotypic
 import TauCeti.Algebra.DirectSum.Module
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Multiplicity spaces and the isotypic decomposition by evaluation
@@ -67,11 +63,6 @@ decomposition.
 
 * `Representation.range_evalTensor`: the image of evaluation is the isotypic component.
 * `Representation.evalTensor_injective`: evaluation is injective for absolutely irreducible `σ`.
-* `Representation.iSupIndep_isotypicComponent`: the isotypic components of pairwise inequivalent
-  irreducible representations are independent.
-* `Representation.iSup_isotypicComponent_eq_top`: a semisimple representation is the sum of the
-  isotypic components of a family containing every irreducible subrepresentation up to
-  equivalence.
 * `Representation.directSumToModule_evalTensor_injective` and
   `Representation.directSumToModule_evalTensor_surjective`: the two halves of the decomposition.
 
@@ -253,39 +244,6 @@ section Family
 
 variable {ι : Type*} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
   {σ : ∀ i, Representation k G (W i)}
-
-open scoped MonoidAlgebra in
-/-- **The isotypic components of pairwise inequivalent irreducible representations are
-independent.** This is `TauCeti.iSupIndep_isotypicComponent` for the modules over the group
-algebra. -/
-theorem iSupIndep_isotypicComponent [∀ i, (σ i).IsIrreducible]
-    (hσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j) :
-    iSupIndep fun i ↦ ρ.isotypicComponent (σ i) := by
-  have h := TauCeti.iSupIndep_isotypicComponent k[G] ρ.asModule (fun i ↦ (σ i).asModule)
-    fun i j hij ↦ hσ i j (TauCeti.Representation.nonempty_equiv_iff.2 hij)
-  have hres : iSupIndep fun i ↦
-      (_root_.isotypicComponent k[G] ρ.asModule (σ i).asModule).restrictScalars k := fun i ↦ by
-    simpa only [← Submodule.restrictScalars_iSup, Submodule.disjoint_restrictScalars_iff]
-      using h i
-  convert hres.map_orderIso (Submodule.orderIsoMapComap ρ.asModuleEquiv) with i
-  ext v
-  simp only [Function.comp_apply, Submodule.orderIsoMapComap_apply, mem_isotypicComponent_iff,
-    Submodule.mem_map_equiv]
-  exact (Submodule.restrictScalars_mem k _ _).symm
-
-/-- **A semisimple representation is the sum of the isotypic components** of a family of
-representations to one of which each irreducible subrepresentation is equivalent. -/
-theorem iSup_isotypicComponent_eq_top [ρ.IsSemisimpleRepresentation]
-    (hσ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
-      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i))) :
-    ⨆ i, ρ.isotypicComponent (σ i) = ⊤ := by
-  rw [eq_top_iff, ← (isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := ρ)).1 ‹_›]
-  refine iSup_le fun U ↦ ?_
-  obtain ⟨i, ⟨e⟩⟩ := hσ U (isIrreducible_toRepresentation_of_isAtom U.property)
-  refine le_iSup_of_le i fun v hv ↦ ?_
-  have hf := apply_mem_isotypicComponent ((U.val.subtype).comp e.symm.toIntertwiningMap)
-    (e ⟨v, hv⟩)
-  simpa using hf
 
 variable [DecidableEq ι]
 
