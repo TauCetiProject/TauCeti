@@ -350,6 +350,10 @@ the infinite product converges, so every use needs the finiteness hypothesis. -/
 noncomputable def excludedWeight (S : Set ℕ) : ℝ :=
   ∏ᶠ p ∈ {p : ℕ | p.Prime ∧ p ∉ S}, (1 - (p : ℝ)⁻¹)⁻¹
 
+/-- The defining `finprod` of `w_S`, valid without any finiteness hypothesis. -/
+theorem excludedWeight_def (S : Set ℕ) :
+    excludedWeight S = ∏ᶠ p ∈ {p : ℕ | p.Prime ∧ p ∉ S}, (1 - (p : ℝ)⁻¹)⁻¹ := (rfl)
+
 /-- When only finitely many primes lie outside `S`, `w_S` is the finite product
 `∏_{p ∉ S} (1 - 1 / p)⁻¹`. -/
 theorem excludedWeight_eq_prod (hS : {p : ℕ | p.Prime ∧ p ∉ S}.Finite) :
@@ -361,7 +365,7 @@ theorem excludedWeight_of_setOf_prime_subset (hS : {p : ℕ | p.Prime} ⊆ S) :
     excludedWeight S = 1 := by
   have : {p : ℕ | p.Prime ∧ p ∉ S} = ∅ :=
     Set.eq_empty_of_forall_notMem fun p hp ↦ hp.2 (hS hp.1)
-  rw [excludedWeight, this, finprod_mem_empty]
+  rw [excludedWeight_def, this, finprod_mem_empty]
 
 /-- The excluded weight is multiplicative in the excluded set: if only finitely many primes lie
 outside `S` and outside `S'`, and every prime lies in `S` or in `S'` (so that the excluded sets are
@@ -376,7 +380,8 @@ theorem excludedWeight_inter {S' : Set ℕ} (hS : {p : ℕ | p.Prime ∧ p ∉ S
     tauto
   have hdisj : Disjoint {p : ℕ | p.Prime ∧ p ∉ S} {p : ℕ | p.Prime ∧ p ∉ S'} :=
     Set.disjoint_left.2 fun p hp hp' ↦ (h p hp.1).elim hp.2 hp'.2
-  rw [excludedWeight, hunion, finprod_mem_union hdisj hS hS', excludedWeight, excludedWeight]
+  rw [excludedWeight_def, hunion, finprod_mem_union hdisj hS hS', excludedWeight_def,
+    excludedWeight_def]
 
 /-- When only finitely many primes lie outside `S`, the reciprocals `1 / a` of the `a ≥ 1` all of
 whose prime factors lie outside `S` sum to the excluded weight `w_S`. -/
@@ -408,7 +413,7 @@ theorem excludedWeight_setOf_not_dvd {q : ℕ} (hq : q ≠ 0) :
     excludedWeight {p | ¬ p ∣ q} = q / q.totient := by
   have h : {p : ℕ | p.Prime ∧ p ∉ {p : ℕ | ¬ p ∣ q}} = q.primeFactors := by
     simpa only [Set.mem_ofPred_eq, not_not] using Nat.setOf_prime_and_dvd hq
-  rw [excludedWeight, h, finprod_mem_coe_finset,
+  rw [excludedWeight_def, h, finprod_mem_coe_finset,
     Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hq)]
 
 /-! ### Bounds for the restricted logarithmic sum -/
