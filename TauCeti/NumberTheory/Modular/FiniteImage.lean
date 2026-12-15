@@ -9,6 +9,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -126,10 +127,6 @@ section NonCongruence
 
 variable {w : ℂ}
 
-/-- A root `w` of `X² + X + 1` is a cube root of unity. -/
-private theorem pow_three_eq_one (hw : w ^ 2 + w + 1 = 0) : w ^ 3 = 1 := by
-  linear_combination (w - 1) * hw
-
 /-- The involution `A = diag(-1, 1)`. -/
 private def matA : GL (Fin 2) ℂ :=
   ⟨!![-1, 0; 0, 1], !![-1, 0; 0, 1], by simp [one_fin_two], by simp [one_fin_two]⟩
@@ -137,9 +134,12 @@ private def matA : GL (Fin 2) ℂ :=
 /-- The matrix `R = [[w, 1], [0, 1]]`, with inverse `[[w², -w²], [0, 1]]` as `w³ = 1`. -/
 private def matR (hw : w ^ 2 + w + 1 = 0) : GL (Fin 2) ℂ :=
   ⟨!![w, 1; 0, 1], !![w ^ 2, -w ^ 2; 0, 1],
-    by have := pow_three_eq_one hw; ext i j; fin_cases i <;> fin_cases j <;> simp <;> grind,
     by
-      have := pow_three_eq_one hw
+      have := pow_three_eq_one_of_sq_add_add_one_eq_zero hw
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp <;> grind,
+    by
+      have := pow_three_eq_one_of_sq_add_add_one_eq_zero hw
       ext i j
       fin_cases i <;> fin_cases j <;> simp
       grind⟩
@@ -151,7 +151,7 @@ private theorem matA_pow_four : (matA : GL (Fin 2) ℂ) ^ 4 = 1 := by
 /-- `A² = 1 = R³`. -/
 private theorem matA_sq_eq_matR_pow_three (hw : w ^ 2 + w + 1 = 0) :
     (matA : GL (Fin 2) ℂ) ^ 2 = matR hw ^ 3 := by
-  have := pow_three_eq_one hw
+  have := pow_three_eq_one_of_sq_add_add_one_eq_zero hw
   ext i j
   fin_cases i <;> fin_cases j <;> simp [matA, matR, pow_succ] <;> grind
 
@@ -167,7 +167,7 @@ theorem exists_pow_T_eq_one_and_infinite_range :
     have := (Complex.isPrimitiveRoot_exp 3 (by norm_num)).geom_sum_eq_zero (by norm_num)
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, zero_add] at this
     linear_combination this
-  have := pow_three_eq_one hw
+  have := pow_three_eq_one_of_sq_add_add_one_eq_zero hw
   set ρ := slLift matA (matR hw) matA_pow_four (matA_sq_eq_matR_pow_three hw)
   refine ⟨ρ, ?_, ?_⟩
   · rw [← S_inv_mul_R, map_mul, map_inv, slLift_S, slLift_R]
