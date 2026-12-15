@@ -78,11 +78,9 @@ private theorem pderiv_axisRestrict (f : MvPolynomial (Fin 2) k) :
   rw [axisRestrict, pderiv_aeval, Fin.sum_univ_two]
   simp
 
-private theorem totalDegree_axisRestrict_le (f : MvPolynomial (Fin 2) k) :
-    (axisRestrict f).totalDegree ≤ f.totalDegree := by
-  have h : ∀ j ∈ f.vars, (![X (), 0] j : MvPolynomial Unit k).totalDegree ≤ 1 :=
-    fun j _ ↦ by fin_cases j <;> simp
-  simpa [axisRestrict] using totalDegree_aeval_le f h
+private theorem axisRestrict_mem_restrictTotalDegree {m : ℕ} {f : MvPolynomial (Fin 2) k}
+    (hf : f ∈ restrictTotalDegree (Fin 2) k m) : axisRestrict f ∈ restrictTotalDegree Unit k m :=
+  aeval_mem_restrictTotalDegree f (fun j _ ↦ by fin_cases j <;> simp) hf
 
 /-- The first-jet rows of a univariate jet, placed in the value and `x`-derivative rows of a point
 of the plane, with zero `y`-derivative rows. -/
@@ -152,8 +150,8 @@ private theorem uniqueAlgEquiv_axisRestrict_pderiv_one_mem_degreeLT {d : ℕ}
     simp
   | succ e =>
     rw [← map_restrictTotalDegree_uniqueAlgEquiv (σ := Unit)]
-    refine Submodule.mem_map_of_mem ((mem_restrictTotalDegree _ _ _).2 ?_)
-    refine (totalDegree_axisRestrict_le _).trans ((totalDegree_pderiv_le _ _).trans ?_)
+    refine Submodule.mem_map_of_mem (axisRestrict_mem_restrictTotalDegree
+      ((mem_restrictTotalDegree _ _ _).2 ((totalDegree_pderiv_le _ _).trans ?_)))
     omega
 
 /-- Every jet at the points `(a i, 0)` splits into the jet of `f(x, 0)` and the jet of
@@ -162,10 +160,7 @@ private theorem range_firstJetMap_axis_le :
     LinearMap.range (firstJetMap (fun i ↦ ![a i, 0]) d) ≤
       LinearMap.range (axisJet a d) ⊔ LinearMap.range (transverseJet a d) := by
   rintro _ ⟨f, rfl⟩
-  have hg : axisRestrict (f : MvPolynomial (Fin 2) k) ∈ restrictTotalDegree Unit k d :=
-    (mem_restrictTotalDegree _ _ _).2 ((totalDegree_axisRestrict_le _).trans
-      ((mem_restrictTotalDegree _ _ _).1 f.property))
-  refine Submodule.mem_sup.2 ⟨_, ⟨⟨_, hg⟩, rfl⟩, _,
+  refine Submodule.mem_sup.2 ⟨_, ⟨⟨_, axisRestrict_mem_restrictTotalDegree f.property⟩, rfl⟩, _,
     ⟨⟨_, uniqueAlgEquiv_axisRestrict_pderiv_one_mem_degreeLT f.property⟩, rfl⟩, ?_⟩
   funext i z
   rcases z with _ | j
