@@ -142,7 +142,7 @@ theorem stableLocus_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (t : Modul
 of `N` to `B` is stable under the base change `t_B` of `t` exactly when `f` kills
 `N.stableLocus t`. -/
 theorem stableLocus_le_ker_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (t : Module.End R M) :
-    N.stableLocus t ≤ RingHom.ker f ↔
+    N.stableLocus t ≤ RingHom.ker (f : A →+* B) ↔
       (map f N).toSubmodule ∈ Module.End.invtSubmodule (t.baseChange B) := by
   rw [← stableLocus_eq_bot_iff, stableLocus_map, Ideal.map_eq_bot_iff_le_ker]
 

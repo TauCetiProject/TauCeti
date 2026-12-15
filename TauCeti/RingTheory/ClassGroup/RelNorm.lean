@@ -8,9 +8,7 @@ module
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.ClassGroup.ExtendedHom
 public import Mathlib.RingTheory.Ideal.Norm.RelNorm
-public import TauCeti.RingTheory.FractionalIdeal.RelNorm
 import Mathlib.GroupTheory.Congruence.Basic
-import TauCeti.RingTheory.ClassGroup.Basic
 
 /-!
 # The relative norm on ideal class groups
@@ -34,8 +32,6 @@ descent instead goes through the monoid congruence `Con.ker` and
 
 * `ClassGroup.relNorm_mk0`: `relNorm R (mk0 I) = mk0 (relNorm0 R I)`, the defining computation on
   an integral representative.
-* `ClassGroup.relNorm_mk`: on the class of an invertible fractional ideal `I`, the relative norm
-  is the class of the relative norm `FractionalIdeal.relNorm R K I` of fractional ideals.
 * `ClassGroup.relNorm_extendedHom`: **extend then norm is the `finrank`-th power**,
   `relNorm R (extendedHom R S c) = c ^ Module.finrank R S`, with
   `ClassGroup.relNorm_comp_extendedHom` the same statement as an identity of monoid homomorphisms.
@@ -147,37 +143,6 @@ theorem relNorm_mk0 (I : (Ideal S)⁰) :
     (MulEquiv.symm_apply_eq _).mpr (Con.kerLift_mk (f := ClassGroup.mk0) I).symm
   rw [relNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, h, Con.lift_coe,
     MonoidHom.comp_apply]
-
-/-- The relative norm of the class of an invertible fractional ideal `I` is the class of the
-relative norm `FractionalIdeal.relNorm R K I` of fractional ideals. This is the computation rule
-for `ClassGroup.relNorm` on a fractional representative, in any fraction fields `K` and `L` of `R`
-and `S`. -/
-theorem relNorm_mk {K L : Type*} [Field K] [Algebra R K] [IsFractionRing R K] [Field L]
-    [Algebra S L] [IsFractionRing S L] (I : (FractionalIdeal S⁰ L)ˣ) :
-    relNorm R (ClassGroup.mk L I) =
-      ClassGroup.mk K (Units.map (FractionalIdeal.relNorm R K (B := S) (L := L) : _ →* _) I) := by
-  -- The principal multiple `(N(I.den)) N(I) = N(I.num)` of the relative norm of `I` is integral.
-  have hd : (I.val.den : S) ≠ 0 := nonZeroDivisors.coe_ne_zero _
-  have hn : I.val.num ∈ (Ideal S)⁰ :=
-    mem_nonZeroDivisors_of_ne_zero (FractionalIdeal.num_eq_zero_iff.not.mpr I.ne_zero)
-  have hNd : algebraMap R K (Algebra.intNorm R S I.val.den) ≠ 0 := by
-    have := FractionalIdeal.coeIdeal_relNorm_span_singleton_ne_zero R K hd
-    rwa [Ideal.relNorm_singleton, FractionalIdeal.coeIdeal_span_singleton, Ne,
-      FractionalIdeal.spanSingleton_eq_zero_iff] at this
-  have hK : toPrincipalIdeal R K (Units.mk0 _ hNd) *
-      Units.map (FractionalIdeal.relNorm R K (B := S) (L := L) : _ →* _) I =
-        FractionalIdeal.mk0 K (Ideal.relNorm0 R ⟨_, hn⟩) :=
-    Units.ext <| by
-      simp only [Units.val_mul, coe_toPrincipalIdeal, Units.coe_map, FractionalIdeal.coe_mk0,
-        Ideal.coe_relNorm0, MonoidHom.coe_ofClass, Units.val_mk0]
-      rw [FractionalIdeal.relNorm_apply, Ideal.relNorm_singleton,
-        FractionalIdeal.coeIdeal_span_singleton, mul_div_cancel₀]
-      rwa [Ne, FractionalIdeal.spanSingleton_eq_zero_iff]
-  have hmk : ClassGroup.mk L I = ClassGroup.mk L (FractionalIdeal.mk0 L ⟨_, hn⟩) :=
-    (ClassGroup.mk_num I).symm.trans
-      (congrArg _ (Units.ext (by rw [IsUnit.unit_spec, FractionalIdeal.coe_mk0])))
-  rw [hmk, ClassGroup.mk_mk0, relNorm_mk0, ← ClassGroup.mk_mk0 K, ← hK, map_mul,
-    ClassGroup.mk_toPrincipalIdeal, one_mul]
 
 /-- **Extending a class and taking its relative norm raises it to the `finrank`-th power.**
 

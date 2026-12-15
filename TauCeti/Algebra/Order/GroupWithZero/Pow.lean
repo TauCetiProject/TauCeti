@@ -203,7 +203,7 @@ private theorem one_le_of_forall_exists_le_pow_eq {Γ : Type*}
     by_contra! h1
     exact hlt.not_ge ((one_le_pow₀ h1).trans_eq hδ)
   have hpow : δ ^ k ≤ u ^ n :=
-    (pow_le_pow_left' (hle δ hδ1) k).trans (pow_le_pow_of_le_one zero_le hu1.le hkn)
+    (pow_le_pow_left (hle δ hδ1) k).trans (pow_le_pow_of_le_one zero_le hu1.le hkn)
   exact hn.not_ge (hδ ▸ hpow)
 
 /-- **No nontrivial arbitrarily divisible values in a discrete archimedean ordered group with

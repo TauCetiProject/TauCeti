@@ -346,6 +346,15 @@ theorem HasLaplace.cexp_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace
     HasLaplace (fun t : ℝ ↦ Complex.exp (w * t) • f t) s z μ :=
   hasLaplace_cexp_mul_smul_iff.mpr hf
 
+/-- Multiplying a real function by `exp t` shifts its Laplace variable by `1`: the Laplace
+transform of `t ↦ exp t * g t` at `s` is that of `g` at `s - 1`. This is
+`TauCeti.hasLaplace_cexp_mul_smul_iff` with `w = 1`, for real-valued `g`. -/
+theorem hasLaplace_ofReal_exp_mul_iff {g : ℝ → ℝ} {s v : ℂ} {μ : Measure ℝ} :
+    HasLaplace (fun t : ℝ ↦ ((Real.exp t * g t : ℝ) : ℂ)) s v μ ↔
+      HasLaplace (fun t : ℝ ↦ (g t : ℂ)) (s - 1) v μ := by
+  simpa only [one_mul, Complex.ofReal_mul, Complex.ofReal_exp, smul_eq_mul] using
+    (hasLaplace_cexp_mul_smul_iff (s := s) (w := 1) (z := v) (μ := μ) (f := fun t ↦ (g t : ℂ)))
+
 /-- Positive time dilation for the one-sided Laplace transform: for `0 < c`,
 `HasLaplace f (s / c) z` gives `HasLaplace (fun t ↦ f (c * t)) s (c⁻¹ • z)`. The value is the real
 scalar `c⁻¹ • z`, so no compatibility of the real and complex actions on `E` is needed; for `E = ℂ`

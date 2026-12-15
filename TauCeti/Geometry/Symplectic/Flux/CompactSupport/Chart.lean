@@ -85,8 +85,11 @@ private theorem mfderiv_hamiltonianVectorField_eq (hσ : σ.IsNondegenerate)
     mfderiv I 𝓘(ℝ, V) κ y (σ.hamiltonianVectorField f y) = ω₀.hamiltonianVectorField F (κ y) := by
   have hsurj : Surjective (mvfderiv I κ y) := fun w ↦ by
     obtain ⟨v, hv⟩ := (κ.isInvertible_mfderiv (by simp) hy).surjective w
-    exact ⟨v, by rw [mvfderiv_apply_eq_mfderiv_apply]; exact hv⟩
-  rw [hf.hamiltonianVectorField_eq σ, ← mvfderiv_apply_eq_mfderiv_apply]
+    exact ⟨v, by
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+      exact hv⟩
+  rw [hf.hamiltonianVectorField_eq σ, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply]
   exact hσ.mvfderiv_hamiltonianVectorField_comp (κ.mdifferentiableAt (by simp) hy) hsurj
     (hκσ _ hy) hFy
 

@@ -200,11 +200,11 @@ theorem exists_isAssociatedPrime_comap_eq [IsNoetherianRing S] {p : Ideal R} [hm
   obtain ⟨q, hq, hle⟩ := exists_le_isAssociatedPrime_of_isNoetherianRing S x hx
   have := hq.isPrime
   -- The contraction of `q` is a prime containing the annihilator of `x` in `R`, hence `p`.
-  refine ⟨q, hq, (hmax.eq_of_le (Ideal.comap_isPrime _ q).ne_top ?_).symm⟩
+  refine ⟨q, hq, (hmax.eq_of_le (Ideal.comap_isPrime q _).ne_top ?_).symm⟩
   have hcolon := Submodule.comap_colon_singleton (R := R) (⊥ : Submodule S M) x
   rw [Submodule.restrictScalars_bot] at hcolon
   rw [hpx, ← hcolon]
-  exact (Ideal.comap_isPrime _ q).radical_le_iff.2 (Ideal.comap_mono hle)
+  exact (Ideal.comap_isPrime q _).radical_le_iff.2 (Ideal.comap_mono hle)
 
 end IsAssociatedPrime
 

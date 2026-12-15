@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Matrix
+public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Resolving
 public import TauCeti.Algebra.Polynomial.Laurent.Units
 public import TauCeti.CategoryTheory.GrothendieckGroup.Laurent.Resolution
 
@@ -72,23 +73,6 @@ universe uk uA
 
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A) [DirectSum.Decomposition 𝒜]
-
-omit [DirectSum.Decomposition 𝒜] in
-/-- A graded module admitting a finite resolution by finite graded projectives is itself finite.
-Each resolution step presents its target as a quotient of a finite graded module. -/
-theorem gradedAdmitsFiniteProjectiveResolution_le_finiteModules :
-    (gradedModuleCanonicalExactStructure 𝒜).admitsFiniteResolution
-        (gradedFiniteProjectiveModules 𝒜) ≤ gradedFiniteModules 𝒜 := by
-  intro M hM
-  refine (gradedModuleCanonicalExactStructure 𝒜).admitsFiniteResolution_induction
-    (gradedFiniteProjectiveModules 𝒜) gradedFiniteProjectiveModules_le_finiteModules
-    (fun {K Q X} hQ {i p zero} hconf _ => ?_) hM
-  rw [gradedModuleCanonicalExactStructure, GradedExactStructure.abelian_toExactStructure,
-    ExactStructure.abelian_conflation] at hconf
-  have : Module.Finite A Q := (gradedFiniteModules_iff.1
-    (gradedFiniteProjectiveModules_le_finiteModules Q hQ))
-  exact gradedFiniteModules_iff.2 <| Module.Finite.of_surjective p.hom
-    ((GradedModuleCat.epi_iff_surjective p).1 hconf.epi_g)
 
 instance : ObjectProperty.EssentiallySmall.{uA}
     ((gradedModuleCanonicalExactStructure 𝒜).admitsFiniteResolution

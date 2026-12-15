@@ -150,10 +150,7 @@ no membership hypothesis is needed. -/
 theorem chartLocalFrame_eq_symmL (α x : M) (i : Fin (Module.finrank ℝ E)) :
     chartLocalFrame (I := I) α i x =
       (trivializationAt E (TangentSpace I) α).symmL ℝ x (Module.finBasis ℝ E i) := by
-  by_cases hx : x ∈ (trivializationAt E (TangentSpace I) α).baseSet
-  · rw [chartLocalFrame_def, TauCeti.Manifold.symmL_basis_eq_localFrame _ hx]
-  · rw [chartLocalFrame_def, Trivialization.localFrame_apply_of_notMem _ _ hx,
-      Trivialization.symmL_apply_of_notMem _ hx]
+  rw [chartLocalFrame_def, TauCeti.Manifold.symmL_basis_eq_localFrame]
 
 /-- In the chart at `α`, the derivative of the inverse chart sends the reindexed
 `Module.finBasis` basis of the model space to the reindexed chart-local frame. -/

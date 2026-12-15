@@ -41,6 +41,8 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.sub_sub_coe_eq_add_coe_sub` and `EReal.sub_coe_add_eq_add_sub` — a real subtrahend
   moves freely through sums and differences, as in `sub_sub_eq_add_sub` and `sub_add_eq_add_sub`
   for groups;
+* `EReal.sub_coe_eq_sub_coe_add` and `EReal.coe_ennreal_add_ofReal_sub_add` — changing a real
+  subtrahend or summand from `a` to `b` adds `b - a`;
 * `EReal.sub_coe_eq_iff_eq_add_coe` — a real subtrahend can be moved across an equation, as in
   `sub_eq_iff_eq_add` for groups;
 * `EReal.add_eq_coe_iff_neg_add_neg_eq` — an equation between a sum and a real number can be
@@ -231,6 +233,22 @@ theorem sub_sub_coe_eq_add_coe_sub (x y : EReal) (a : ℝ) :
 theorem sub_coe_add_eq_add_sub (x y : EReal) (a : ℝ) :
     x - (a : EReal) + y = x + y - (a : EReal) := by
   rw [sub_eq_add_neg, sub_eq_add_neg, add_right_comm]
+
+/-- Changing a real subtrahend from `b` to `a` adds `b - a`, for every extended-real minuend:
+`x - a = (x - b) + (b - a)`. -/
+theorem sub_coe_eq_sub_coe_add (x : EReal) (a b : ℝ) :
+    x - (a : EReal) = (x - (b : EReal)) + ((b - a : ℝ) : EReal) := by
+  induction x with
+  | bot => simp
+  | coe x => norm_cast; ring
+  | top => rw [top_sub_coe, top_sub_coe, top_add_coe]
+
+/-- For `a ≤ b` and an extended nonnegative real `L`, adding `ENNReal.ofReal (b - a)` to `L` and
+then `a` is adding `b`. -/
+theorem coe_ennreal_add_ofReal_sub_add (L : ℝ≥0∞) {a b : ℝ} (hab : a ≤ b) :
+    ((L + ENNReal.ofReal (b - a) : ℝ≥0∞) : EReal) + (a : EReal) = (L : EReal) + (b : EReal) := by
+  rw [coe_ennreal_add, coe_ennreal_ofReal, max_eq_left (_root_.sub_nonneg.mpr hab), add_assoc,
+    coe_sub, sub_add_cancel]
 
 /-- A real subtrahend can be moved across an equation in `EReal`, for all extended-real `x` and
 `y`: this is `sub_eq_iff_eq_add` for `EReal`, with no finiteness hypothesis. -/

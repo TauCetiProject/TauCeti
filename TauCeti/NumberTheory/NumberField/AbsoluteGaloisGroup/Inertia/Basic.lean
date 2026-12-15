@@ -112,11 +112,13 @@ theorem IsArithFrobAtIntegralPrime.restrictNormalHom (E : IntermediateField F (A
     [Normal F E] {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))}
     (hσ : IsArithFrobAtIntegralPrime σ Q) :
     IsArithFrobAt (𝓞 F) (AlgEquiv.restrictNormalHom E σ)
-      (Q.comap (ringOfIntegersToIntegralClosure E)) := by
+      (Q.comap (ringOfIntegersToIntegralClosure E :
+        𝓞 E →+* integralClosure (𝓞 F) (AlgebraicClosure F))) := by
   have : Q.LiesOver (Q.under (𝓞 F)) := ⟨rfl⟩
   intro y
-  rw [← Ideal.over_def (Q.comap (ringOfIntegersToIntegralClosure E)) (Q.under (𝓞 F)),
-    Ideal.mem_comap, MulSemiringAction.toAlgHom_apply, map_sub, map_pow,
+  rw [← Ideal.over_def (Q.comap (ringOfIntegersToIntegralClosure E :
+      𝓞 E →+* integralClosure (𝓞 F) (AlgebraicClosure F))) (Q.under (𝓞 F)),
+    Ideal.mem_comap, RingHom.coe_coe, MulSemiringAction.toAlgHom_apply, map_sub, map_pow,
     ringOfIntegersToIntegralClosure_smul]
   exact hσ _
 
@@ -136,8 +138,8 @@ theorem inertiaGroup_le_fixingSubgroup (E : IntermediateField F (AlgebraicClosur
   intro σ hσ
   rw [Ideal.mem_inertia] at hσ
   set ι := ringOfIntegersToIntegralClosure E
-  let P : Ideal (𝓞 E) := Q.comap ι
-  have : P.IsPrime := Ideal.comap_isPrime ι Q
+  let P : Ideal (𝓞 E) := Q.comap (ι : 𝓞 E →+* integralClosure (𝓞 F) (AlgebraicClosure F))
+  have : P.IsPrime := ‹Q.IsPrime›.comap _
   have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
   have : P.LiesOver v.asIdeal := Ideal.comap_liesOver Q v.asIdeal ι
   -- the restriction `τ` of `σ` to `E` lies in the inertia group of `P` in `Gal(E/F)`
@@ -145,7 +147,7 @@ theorem inertiaGroup_le_fixingSubgroup (E : IntermediateField F (AlgebraicClosur
   have hτP : τ ∈ P.inertia (E ≃ₐ[F] E) := by
     rw [Ideal.mem_inertia]
     intro y
-    rw [Ideal.mem_comap, map_sub, ringOfIntegersToIntegralClosure_smul]
+    rw [Ideal.mem_comap, RingHom.coe_coe, map_sub, ringOfIntegersToIntegralClosure_smul]
     exact hσ (ι y)
   -- which is trivial since `v` is unramified in `E`
   have hur : Algebra.IsUnramifiedAt (𝓞 F) P := by

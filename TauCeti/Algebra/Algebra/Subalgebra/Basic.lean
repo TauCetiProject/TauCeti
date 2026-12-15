@@ -32,6 +32,9 @@ subalgebra.
 
 Any subalgebra contained in the range of an injective algebra homomorphism lifts uniquely to
 a homomorphism into the source algebra (`Subalgebra.codRestrictOfInjective`).
+An injective algebra homomorphism is an equivalence onto any subalgebra equal to its range
+(`AlgHom.equivOfRangeEq`). Two algebra homomorphisms agree on the range of a homomorphism `f`
+exactly when they agree after composition with `f` (`AlgHom.comp_val_range_eq_iff`).
 
 Right translates of a basis of a subalgebra `O` span the right translate of `O`.
 
@@ -50,6 +53,10 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   algebra is regular in the subalgebra.
 * `Subalgebra.codRestrictOfInjective`: lift a subalgebra contained in the range of an injective
   algebra homomorphism into the source algebra.
+* `AlgHom.equivOfRangeEq`: an injective homomorphism gives an equivalence with a specified
+  subalgebra equal to its range.
+* `AlgHom.comp_val_range_eq_iff`: two homomorphisms agree on the range of `f` exactly when
+  they agree after composition with `f`.
 * `Module.Basis.mem_span_range_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
   products `b i * μ` is `O * μ`.
 -/
@@ -199,6 +206,31 @@ theorem comp_codRestrictOfInjective (A₀ : Subalgebra R B) (f : A →ₐ[R] A')
 end CodRestrictOfInjective
 
 end Subalgebra
+
+namespace AlgHom
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- An injective algebra homomorphism identifies its domain with any subalgebra equal to its
+range. -/
+noncomputable def equivOfRangeEq (f : A →ₐ[R] B) (hf : Function.Injective f)
+    {S : Subalgebra R B} (hS : f.range = S) : A ≃ₐ[R] S :=
+  (AlgEquiv.ofInjective f hf).trans (Subalgebra.equivOfEq _ _ hS)
+
+/-- The equivalence with a specified range acts by the original homomorphism. -/
+@[simp]
+theorem coe_equivOfRangeEq_apply (f : A →ₐ[R] B) (hf : Function.Injective f)
+    {S : Subalgebra R B} (hS : f.range = S) (x : A) :
+    (f.equivOfRangeEq hf hS x : B) = f x := (rfl)
+
+/-- Two algebra homomorphisms agree on the range of an algebra homomorphism `f` exactly when
+they agree after composition with `f`. -/
+theorem comp_val_range_eq_iff {C : Type*} [Semiring C] [Algebra R C] {f : A →ₐ[R] B}
+    {g g' : B →ₐ[R] C} :
+    g.comp f.range.val = g'.comp f.range.val ↔ g.comp f = g'.comp f := by
+  rw [← cancel_right f.rangeRestrict_surjective, comp_assoc, comp_assoc, val_comp_rangeRestrict]
+
+end AlgHom
 
 namespace Module.Basis
 

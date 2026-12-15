@@ -7,33 +7,77 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.CellAverage
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.Lp.LiftSimpleFunc
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
-# The second mean of simple functions in the Bochner couple
+# The second mean in the Bochner couple
 
 Let `(X₀, X₁)` be a compatible couple of Banach spaces, `0 < θ < 1`, `1 ≤ p₀, p₁ ≤ ∞` and
 `1 / p = (1 - θ) / p₀ + θ / p₁`. For pairwise disjoint measurable sets `A i` of finite measure and
 elements `x i` of the sum `X₀ + X₁`, the function `f = ∑ i, 𝟙_{A i} x i` lies in the sum of the
-Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`, and its second mean is at most the `Lᵖ` seminorm of
-the cell function `s ↦ M(f(s))` of the fibre second means:
+Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`, and its second mean is the `Lᵖ` seminorm of the
+cell function `s ↦ M(f(s))` of the fibre second means:
 
-`M_{(L^{p₀}(X₀), L^{p₁}(X₁))}(f) ≤ ‖∑ i, 𝟙_{A i} M_{(X₀, X₁)}(x i)‖_{Lᵖ(μ)}`
+`M_{(L^{p₀}(X₀), L^{p₁}(X₁))}(f) = ‖∑ i, 𝟙_{A i} M_{(X₀, X₁)}(x i)‖_{Lᵖ(μ)}`
 
-(`TauCeti.CompatibleCouple.secondMean_sum_bochnerIndicator_le`). Both representation exponents
+(`TauCeti.CompatibleCouple.secondMean_sum_bochnerIndicator`). Both representation exponents
 are kept on both sides, as in Lions and Peetre's description of real interpolation of Bochner
-spaces. The measure is arbitrary, the exponents may be infinite, and the bound holds also when some
-fibre second means are infinite.
+spaces. The measure is arbitrary, the exponents may be infinite, and the identity holds also when
+some fibre second means are infinite.
 
-To prove it, represent each `x i` by a mean representation `u i`, dilated so that its two weighted
-norms are balanced against the weight of its cell. The function `t ↦ ∑ i, 𝟙_{A i} u i t`
-represents `f` in the Bochner couple, and its weighted norms are the `L^{p₀}(μ)` and `L^{p₁}(μ)`
-seminorms of the cell functions of the weighted norms of the `u i`
-(`TauCeti.eLpNorm_mul_eNorm_sum_indicatorConstLp`). This is the cellwise form of the finite-sum
-estimate `TauCeti.CompatibleCouple.secondMean_sum_sumSingle_le`.
+The upper bound `TauCeti.CompatibleCouple.secondMean_sum_bochnerIndicator_le` represents each
+`x i` by a mean representation `u i`, dilated so that its two weighted norms are balanced against
+the weight of its cell. The function `t ↦ ∑ i, 𝟙_{A i} u i t` represents `f` in the Bochner couple,
+and its weighted norms are the `L^{p₀}(μ)` and `L^{p₁}(μ)` seminorms of the cell functions of the
+weighted norms of the `u i` (`TauCeti.eLpNorm_mul_eNorm_sum_indicatorConstLp`). This is the
+cellwise form of the finite-sum estimate `TauCeti.CompatibleCouple.secondMean_sum_sumSingle_le`.
+
+The lower bound `TauCeti.CompatibleCouple.eLpNorm_sum_indicator_secondMean_le` goes the other way.
+Averaging over a cell `A i` of positive measure is a map of couples from the Bochner couple to
+`(X₀, X₁)` that sends `f` to `x i`
+(`TauCeti.CompatibleCouple.bochnerSetAverage_sum_bochnerIndicator`), so it turns a mean
+representation `U` of `f` into mean representations `u i` of the `x i`, and `M(x i)` is at most
+the geometric mean `a i ^ (1 - θ) b i ^ θ` of their weighted norms. By Hölder's inequality, the
+cell function of the `M(x i)` has `Lᵖ(μ)` seminorm at most the product of the `L^{p₀}(μ)` seminorm
+of the cell function of the `a i` and the `L^{p₁}(μ)` seminorm of that of the `b i`, to the powers
+`1 - θ` and `θ`. These are at most the weighted norms of `U`, because averaging over disjoint cells
+contracts mixed norms (`TauCeti.eLpNorm_sum_indicator_eLpNorm_mul_enorm_setAverage_le`).
+
+Let `S(X₀, X₁)` be the second mean space `TauCeti.CompatibleCouple.MeanSpace θ p₀ p₁`, for
+Banach `X₀` and `X₁`. If `p < ∞`, simple functions are dense in `Lᵖ(μ; S(X₀, X₁))`, so the
+identity extends to the inclusion
+`TauCeti.CompatibleCouple.lpToBochnerMeanSpace : Lᵖ(μ; S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))`.
+It is a continuous linear map lying over the embedding of `Lᵖ(μ; X₀ + X₁)` into `L¹ + L^∞`
+(`TauCeti.CompatibleCouple.sumSpaceEmbed_toSumₗ_lpToBochnerMeanSpace`), and it preserves norms
+(`TauCeti.CompatibleCouple.norm_lpToBochnerMeanSpace`, through
+`ContinuousLinearMap.norm_liftOfSimpleFunc`). In terms of second means,
+`M_{(L^{p₀}(X₀), L^{p₁}(X₁))}(f) = ‖s ↦ M_{(X₀, X₁)}(f(s))‖_{Lᵖ(μ)}`
+(`TauCeti.CompatibleCouple.secondMean_toSumₗ_lpToBochnerMeanSpace`).
+
+The inclusion is onto (`TauCeti.CompatibleCouple.lpToBochnerMeanSpace_surjective`). Its range is
+closed, being the isometric image of a complete space, and dense
+(`TauCeti.CompatibleCouple.denseRange_lpToBochnerMeanSpace`): it contains the image of the
+intersection of the Bochner couple: an element `u` of the intersection has a strongly measurable
+representative `v` with values in `X₀ ∩ X₁`, the function `s ↦ v s` lies in `Lᵖ(μ; S(X₀, X₁))` by
+the interpolation inequality `‖v‖_S ≤ e ^ θ ‖v‖_{X₀} ^ (1 - θ) ‖v‖_{X₁} ^ θ` and Hölder's
+inequality, and the inclusion sends it to `u`
+(`TauCeti.CompatibleCouple.lpToBochnerMeanSpace_eq_ofInter_iff`). Since `p < ∞` forces `p₀ < ∞` or
+`p₁ < ∞`, that image is dense (`TauCeti.CompatibleCouple.MeanSpace.denseRange_ofInter`). This
+gives Lions and Peetre's isometric isomorphism
+
+`Lᵖ(μ; S(X₀, X₁)) ≃ S(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`
+
+(`TauCeti.CompatibleCouple.lpEquivBochnerMeanSpace`), for every measure `μ` and all exponents
+`1 ≤ p₀, p₁ ≤ ∞` with `p < ∞`. The complex-method counterpart of the inclusion is
+`TauCeti.CompatibleCouple.lpToBochnerComplexMethod`.
 
 ## References
 
@@ -249,5 +293,284 @@ theorem secondMean_sum_bochnerIndicator_le [CompleteSpace X₀] [CompleteSpace X
   rw [eLpNorm_indicator_const' (hA i).nullMeasurableSet h hp₀, hi, eNorm_eq_self,
     ENNReal.top_mul (ENNReal.rpow_pos (pos_iff_ne_zero.2 h) (hμA i)).ne'] at hle
   exact top_le_iff.1 hle
+
+/-- The cell function of the fibre second means of a simple function is bounded by the geometric
+mean of the two weighted norms of any mean representation `U` of the simple function in the
+Bochner couple. -/
+private theorem eLpNorm_sum_indicator_secondMean_le_rpow_mul_rpow [CompleteSpace X₀]
+    [CompleteSpace X₁] (hθ : θ ∈ Ioo 0 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace)
+    {U : ℝ → (C.bochnerCouple p₀ p₁ μ).inter}
+    (hU : (C.bochnerCouple p₀ p₁ μ).IsMeanRepresentation U
+      (∑ i, C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i))) :
+    eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.secondMean θ p₀ p₁ (x i)) a) p μ ≤
+      (C.bochnerCouple p₀ p₁ μ).meanENormFst θ p₀ U ^ (1 - θ) *
+        (C.bochnerCouple p₀ p₁ μ).meanENormSnd θ p₁ U ^ θ := by
+  have hn (r : ℝ≥0∞) [Fact (1 ≤ r)] : r ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  -- Averaging a mean representation of the simple function over the cell `A i` gives a mean
+  -- representation `u i` of the value `x i`, whenever the cell has positive measure.
+  set u : ι → ℝ → C.inter := fun i t ↦ (C.bochnerCouple p₀ p₁ μ).interMap
+    (Set.setAverageLp (𝕜 := 𝕜) (p := p₀) (A i) (hμA i).lt_top)
+    ((Set.setAverageLp (𝕜 := 𝕜) (p := p₁) (A i) (hμA i).lt_top).comp
+      (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL)
+    (C.fstToSum_setAverageLp_interFst (hμA i)) (U t)
+  have hu (i : ι) (hi : μ (A i) ≠ 0) : C.IsMeanRepresentation (u i) (x i) := by
+    rw [← C.bochnerSetAverage_sum_bochnerIndicator (p₀ := p₀) (p₁ := p₁) hA hμA hd hi x,
+      bochnerSetAverage_eq_sumLift]
+    exact IsMeanRepresentation.interMap _ _ _ _ hU
+  have hw (r : ℝ) : AEMeasurable (fun t : ℝ ↦ ENNReal.ofReal (t ^ r)) multHaar :=
+    (measurable_id.pow_const _).ennreal_ofReal.aemeasurable
+  -- By Hölder's inequality, the cell function of the second means of the `x i` is dominated by the
+  -- cell functions of the two weighted norms of the `u i`; averaging over the cells does not
+  -- increase the weighted norms of `U`.
+  calc _ ≤ eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.meanENormFst θ p₀ (u i)) a) p₀ μ ^
+          (1 - θ) * eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.meanENormSnd θ p₁ (u i)) a)
+            p₁ μ ^ θ := by
+        refine eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le ⟨hθ.1.le, hθ.2.le⟩ hp
+          (measurable_sum_indicator_const hA _).aestronglyMeasurable
+          (measurable_sum_indicator_const hA _).aestronglyMeasurable
+          (measurable_sum_indicator_const hA _).aestronglyMeasurable ?_
+        filter_upwards [ae_forall_notMem_of_measure_eq_zero A] with a ha
+        by_cases haA : ∃ i, a ∈ A i
+        · obtain ⟨i, hai⟩ := haA
+          simp only [Finset.sum_indicator_apply_of_mem (hd.set_pairwise _) (Finset.mem_univ i) hai,
+            eNorm_eq_self]
+          exact secondMean_le_rpow_mul_rpow hθ (hn p₀) (hn p₁) (hu i fun h ↦ ha i h hai)
+        · simp only [not_exists] at haA
+          simp [haA]
+    _ ≤ _ := by
+        have hm := hU.aestronglyMeasurable
+        gcongr
+        · linarith [hθ.2]
+        · simpa only [meanENormFst_eq_eLpNorm_eNorm, u, interFst_apply, coe_interMap_fst,
+            Set.setAverageLp_apply] using eLpNorm_sum_indicator_eLpNorm_mul_enorm_setAverage_le
+              hA hμA hd (hw _)
+                ((C.bochnerCouple p₀ p₁ μ).interFst.continuous.comp_aestronglyMeasurable hm)
+        · exact hθ.1.le
+        · simpa only [meanENormSnd_eq_eLpNorm_eNorm, u, interSnd_apply, coe_interMap_snd,
+            ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Set.setAverageLp_apply,
+            ← ofReal_norm, ← Submodule.norm_coe] using
+              eLpNorm_sum_indicator_eLpNorm_mul_enorm_setAverage_le hA hμA hd (hw _)
+                ((bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL.continuous.comp_aestronglyMeasurable
+                  ((C.bochnerCouple p₀ p₁ μ).interSnd.continuous.comp_aestronglyMeasurable hm))
+
+/-- **The second mean of a simple function in the Bochner couple is at least the `Lᵖ` norm of its
+fibre second means.** Let `0 < θ < 1`, `1 ≤ p₀, p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`. For
+pairwise disjoint measurable sets `A i` of finite measure and `x i` in the sum `X₀ + X₁`, the
+`Lᵖ(μ)` seminorm of the function equal to the fibre second mean of `x i` on `A i`, that is,
+`(∑ i, μ (A i) M(x i) ^ p) ^ (1 / p)` for `p < ∞`, is at most the second mean of
+`∑ i, 𝟙_{A i} x i` in the Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`. -/
+theorem eLpNorm_sum_indicator_secondMean_le [CompleteSpace X₀] [CompleteSpace X₁]
+    (hθ : θ ∈ Ioo 0 1) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace) :
+    eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.secondMean θ p₀ p₁ (x i)) a) p μ ≤
+      (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁
+        (∑ i, C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i)) := by
+  have hn (r : ℝ≥0∞) [Fact (1 ≤ r)] : r ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  rw [secondMean_eq_iInf_mul hθ (hn p₀) (hn p₁)]
+  exact le_iInf₂ fun U hU ↦
+    eLpNorm_sum_indicator_secondMean_le_rpow_mul_rpow hθ hp hA hμA hd x hU
+
+/-- **The second mean of a simple function in the Bochner couple.** Let `0 < θ < 1`,
+`1 ≤ p₀, p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`. For pairwise disjoint measurable sets `A i`
+of finite measure and `x i` in the sum `X₀ + X₁`, the second mean of `∑ i, 𝟙_{A i} x i` in the
+Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` is the `Lᵖ(μ)` seminorm of the function equal to
+the fibre second mean of `x i` on `A i`, that is, `(∑ i, μ (A i) M(x i) ^ p) ^ (1 / p)` for
+`p < ∞`. -/
+theorem secondMean_sum_bochnerIndicator [CompleteSpace X₀] [CompleteSpace X₁]
+    (hθ : θ ∈ Ioo 0 1) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace) :
+    (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁
+        (∑ i, C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i)) =
+      eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.secondMean θ p₀ p₁ (x i)) a) p μ :=
+  le_antisymm (secondMean_sum_bochnerIndicator_le hθ hp hA hμA hd x)
+    (eLpNorm_sum_indicator_secondMean_le hθ hp hA hμA hd x)
+
+/-! ### The inclusion `Lᵖ(μ; S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` -/
+
+section Inclusion
+
+variable [hθ : Fact (θ ∈ Ioo 0 1)] [Fact (1 ≤ p)]
+
+variable [CompleteSpace X₀] [CompleteSpace X₁]
+
+variable (C) in
+/-- **The norm of simple functions.** A simple function `f ∈ Lᵖ(μ; S(X₀, X₁))` lies in the
+second mean space of the Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`, with norm `‖f‖_p`. -/
+private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_eq
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
+    (f : SimpleFunc α (C.MeanSpace θ p₀ p₁)) (g : Lp (C.MeanSpace θ p₀ p₁) p μ)
+    (hfg : ⇑g =ᵐ[μ] f) :
+    ∃ w : (C.bochnerCouple p₀ p₁ μ).MeanSpace θ p₀ p₁,
+      (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (MeanSpace.toSum w) =
+        L1AddLinfty.ofLp (MeanSpace.toSum.compLp g) ∧ ‖w‖ = ‖g‖ := by
+  classical
+  -- `g` is the sum of the indicators of the cells `A y = f ⁻¹' {y}` of the nonzero values `y`
+  obtain ⟨hμA, hd, hg⟩ := exists_eq_sum_indicatorConstLp_fiber hp_top hfg
+  set A : (f.range.erase 0 : Finset _) → Set α := fun y ↦ f ⁻¹' {y.val}
+  have hA (y) : MeasurableSet (A y) := f.measurableSet_fiber _
+  set x : (C.bochnerCouple p₀ p₁ μ).SumSpace :=
+    ∑ y, C.bochnerIndicator p₀ p₁ (hA y) (hμA y) (MeanSpace.toSum y.val)
+  -- the second mean of `x` is `‖f‖_p`
+  have heq : (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁ x = eLpNorm g p μ := by
+    rw [secondMean_sum_bochnerIndicator hθ.out hp hA hμA hd, ← Lp.eNorm_def g, hg,
+      eNorm_sum_indicatorConstLp_eq_eLpNorm hA hμA hd]
+    simp only [MeanSpace.toSum_apply, ← MeanSpace.ofReal_norm, ofReal_norm]
+  refine ⟨MeanSpace.mk x (mem_secondMeanDomain_iff.2 (heq.trans_lt (Lp.eLpNorm_lt_top g))), ?_,
+    ?_⟩
+  · rw [MeanSpace.toSum_apply, MeanSpace.toSumₗ_mk, hg, ← ContinuousLinearMap.compLpL_apply,
+      map_sum, map_sum, map_sum]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp]
+    exact C.sumSpaceEmbed_bochnerIndicator p (hA y) (hμA y) _
+  · rw [MeanSpace.norm_mk, Lp.norm_def, heq]
+
+variable (C) in
+/-- `exists_sumSpaceEmbed_toSum_eq_and_norm_eq` for the simple functions of `Lᵖ`. -/
+private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_eq_simpleFunc
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
+    (g : Lp.simpleFunc (C.MeanSpace θ p₀ p₁) p μ) :
+    ∃ w : (C.bochnerCouple p₀ p₁ μ).MeanSpace θ p₀ p₁,
+      ((C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed.comp MeanSpace.toSum) w =
+        (L1AddLinfty.ofLp.comp (MeanSpace.toSum.compLpL p μ))
+          (g : Lp (C.MeanSpace θ p₀ p₁) p μ) ∧
+        ‖w‖ = ‖(g : Lp (C.MeanSpace θ p₀ p₁) p μ)‖ :=
+  exists_sumSpaceEmbed_toSum_eq_and_norm_eq C hp hp_top (Lp.simpleFunc.toSimpleFunc g)
+    (g : Lp (C.MeanSpace θ p₀ p₁) p μ) (Lp.simpleFunc.toSimpleFunc_eq_toFun g).symm
+
+variable (C) in
+/-- **Real interpolation of Bochner spaces, `Lᵖ(S(X₀, X₁)) ⊆ S(L^{p₀}(X₀), L^{p₁}(X₁))`.**
+For `0 < θ < 1` and the interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁` with `p < ∞`, the
+inclusion of `Lᵖ(μ; S(X₀, X₁))` into the second mean space of the Bochner couple
+`(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`, where both second means use the representation exponents
+`p₀, p₁`. It lies over the embedding of `Lᵖ(μ; X₀ + X₁)` into `L¹ + L^∞`
+(`sumSpaceEmbed_toSumₗ_lpToBochnerMeanSpace`), preserves norms (`norm_lpToBochnerMeanSpace`)
+and is onto (`lpToBochnerMeanSpace_surjective`). -/
+def lpToBochnerMeanSpace (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hp_top : p ≠ ∞) :
+    Lp (C.MeanSpace θ p₀ p₁) p μ →L[𝕜] (C.bochnerCouple p₀ p₁ μ).MeanSpace θ p₀ p₁ :=
+  (L1AddLinfty.ofLp.comp (MeanSpace.toSum.compLpL p μ)).liftOfSimpleFunc
+    ((C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed.comp MeanSpace.toSum)
+    (by
+      rw [ContinuousLinearMap.coe_comp]
+      exact (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective.comp MeanSpace.toSum_injective)
+    fun g ↦ (exists_sumSpaceEmbed_toSum_eq_and_norm_eq_simpleFunc C hp hp_top g).imp
+      fun _ hw ↦ ⟨hw.1, hw.2.le⟩
+
+variable (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
+
+/-- The inclusion `Lᵖ(S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` lies over the embedding into
+`L¹ + L^∞`: the element it produces is the function `f`, with values taken in `X₀ + X₁`. -/
+@[simp]
+theorem sumSpaceEmbed_toSumₗ_lpToBochnerMeanSpace (f : Lp (C.MeanSpace θ p₀ p₁) p μ) :
+    (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed
+        (MeanSpace.toSumₗ (C.lpToBochnerMeanSpace hp hp_top f)) =
+      L1AddLinfty.ofLp (MeanSpace.toSum.compLp f) := by
+  rw [← MeanSpace.toSum_apply]
+  exact ContinuousLinearMap.apply_liftOfSimpleFunc
+    (ι := (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed.comp MeanSpace.toSum) _ hp_top f
+
+/-- **The inclusion `Lᵖ(S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` preserves norms.** -/
+@[simp]
+theorem norm_lpToBochnerMeanSpace (f : Lp (C.MeanSpace θ p₀ p₁) p μ) :
+    ‖C.lpToBochnerMeanSpace hp hp_top f‖ = ‖f‖ :=
+  ContinuousLinearMap.norm_liftOfSimpleFunc _ hp_top (fun g ↦
+    (exists_sumSpaceEmbed_toSum_eq_and_norm_eq_simpleFunc C hp hp_top g).imp
+      fun _ hw ↦ ⟨hw.1, hw.2.ge⟩) f
+
+/-- The inclusion `Lᵖ(S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` is injective. -/
+theorem lpToBochnerMeanSpace_injective :
+    Function.Injective (C.lpToBochnerMeanSpace hp hp_top :
+      Lp (C.MeanSpace θ p₀ p₁) p μ → (C.bochnerCouple p₀ p₁ μ).MeanSpace θ p₀ p₁) :=
+  ContinuousLinearMap.liftOfSimpleFunc_injective _ hp_top fun f g hfg ↦
+    MeanSpace.toSum.compLp_injective MeanSpace.toSum_injective
+      (L1AddLinfty.ofLp_injective (by simpa using hfg))
+
+/-- The inclusion `Lᵖ(S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` sends `f` to an element `u` of the
+intersection of the Bochner couple exactly when `f` is the function `s ↦ v s`, with values in
+`X₀ ∩ X₁ ⊆ S(X₀, X₁)`, for a pointwise representative `v` of the first component of `u`. -/
+theorem lpToBochnerMeanSpace_eq_ofInter_iff (f : Lp (C.MeanSpace θ p₀ p₁) p μ)
+    (u : (C.bochnerCouple p₀ p₁ μ).inter) {v : α → C.inter}
+    (hv : ((C.bochnerCouple p₀ p₁ μ).interFst u : α → X₀) =ᵐ[μ] fun s ↦ C.interFst (v s)) :
+    C.lpToBochnerMeanSpace hp hp_top f = MeanSpace.ofInter θ p₀ p₁ u ↔
+      (f : α → C.MeanSpace θ p₀ p₁) =ᵐ[μ] fun s ↦ MeanSpace.ofInter θ p₀ p₁ (v s) := by
+  rw [← MeanSpace.toSumₗ_injective.eq_iff,
+    ← (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective.eq_iff,
+    sumSpaceEmbed_toSumₗ_lpToBochnerMeanSpace, MeanSpace.toSumₗ_ofInter]
+  exact C.ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff _ MeanSpace.toSum_injective _
+    (fun x ↦ (MeanSpace.toSum_apply _).trans (MeanSpace.toSumₗ_ofInter x)) f u hv
+
+/-- Every element `u` of the intersection of the Bochner couple is the image of a function in
+`Lᵖ(μ; S(X₀, X₁))`: a strongly measurable representative `v` of `u` with values in `X₀ ∩ X₁` gives
+the function `s ↦ v s`, which lies in `Lᵖ` by the interpolation inequality on the intersection and
+Hölder's inequality. -/
+private theorem exists_lpToBochnerMeanSpace_eq_ofInter [T2Space V]
+    (u : (C.bochnerCouple p₀ p₁ μ).inter) :
+    ∃ f : Lp (C.MeanSpace θ p₀ p₁) p μ,
+      C.lpToBochnerMeanSpace hp hp_top f = MeanSpace.ofInter θ p₀ p₁ u := by
+  obtain ⟨v, hvu, hmem, -⟩ := C.exists_interFst_ae_eq_and_memLp_comp (p := p)
+    (Ioo_subset_Icc_self hθ.out) hp (MeanSpace.ofInter θ p₀ p₁)
+    MeanSpace.enorm_ofInter_le_rpow_mul_rpow u
+  exact ⟨hmem.toLp _, (C.lpToBochnerMeanSpace_eq_ofInter_iff hp hp_top _ u hvu).2
+    hmem.coeFn_toLp⟩
+
+/-- The inclusion `Lᵖ(S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` has dense range: its range contains
+the image of the intersection of the Bochner couple. -/
+theorem denseRange_lpToBochnerMeanSpace [T2Space V] :
+    DenseRange (C.lpToBochnerMeanSpace (μ := μ) hp hp_top) := by
+  have hfin : p₀ ≠ ∞ ∨ p₁ ≠ ∞ := by
+    rw [← not_and_or, ← eq_top_iff_of_inv_eq hθ.out hp]
+    exact hp_top
+  refine Dense.mono ?_ (MeanSpace.denseRange_ofInter (C := C.bochnerCouple p₀ p₁ μ) hfin)
+  rintro _ ⟨u, rfl⟩
+  exact exists_lpToBochnerMeanSpace_eq_ofInter hp hp_top u
+
+variable (C) in
+/-- **Real interpolation of Bochner spaces** (Lions–Peetre). For `0 < θ < 1` and the
+interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁` with `p < ∞`, the isometric isomorphism
+
+`Lᵖ(μ; S(X₀, X₁)) ≃ S(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`
+
+between the Bochner space of the second mean space of `(X₀, X₁)` and the second mean space of the
+Bochner couple, where both second means use the representation exponents `p₀, p₁`. It is the
+inclusion `lpToBochnerMeanSpace` (`coe_lpEquivBochnerMeanSpace`): a function `f` goes to itself,
+with values taken in `X₀ + X₁`. -/
+def lpEquivBochnerMeanSpace [T2Space V] :
+    Lp (C.MeanSpace θ p₀ p₁) p μ ≃ₗᵢ[𝕜] (C.bochnerCouple p₀ p₁ μ).MeanSpace θ p₀ p₁ :=
+  LinearIsometry.equivOfDenseRange
+    { toLinearMap := (C.lpToBochnerMeanSpace (μ := μ) hp hp_top).toLinearMap
+      norm_map' := norm_lpToBochnerMeanSpace (C := C) hp hp_top }
+    (denseRange_lpToBochnerMeanSpace hp hp_top)
+
+/-- The isometric isomorphism `Lᵖ(μ; S(X₀, X₁)) ≃ S(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` is the
+inclusion `lpToBochnerMeanSpace`. -/
+@[simp]
+theorem coe_lpEquivBochnerMeanSpace [T2Space V] :
+    ⇑(C.lpEquivBochnerMeanSpace hp hp_top (μ := μ)) = C.lpToBochnerMeanSpace (μ := μ) hp hp_top :=
+  LinearIsometry.coe_equivOfDenseRange _ _
+
+/-- **Real interpolation of Bochner spaces, `S(L^{p₀}(X₀), L^{p₁}(X₁)) ⊆ Lᵖ(S(X₀, X₁))`.** The
+inclusion `Lᵖ(S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` is onto. -/
+theorem lpToBochnerMeanSpace_surjective [T2Space V] :
+    Function.Surjective (C.lpToBochnerMeanSpace (μ := μ) hp hp_top) := by
+  rw [← coe_lpEquivBochnerMeanSpace]
+  exact (C.lpEquivBochnerMeanSpace hp hp_top).surjective
+
+/-- **The second mean of the Bochner couple is the `Lᵖ` norm of the fibre second means.** For
+`f ∈ Lᵖ(μ; S(X₀, X₁))`, the second mean in the Bochner couple of its image is
+`‖s ↦ M(f(s))‖_{Lᵖ(μ)}`, the `Lᵖ` norm of the fibre second means. -/
+theorem secondMean_toSumₗ_lpToBochnerMeanSpace (f : Lp (C.MeanSpace θ p₀ p₁) p μ) :
+    (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁
+        (MeanSpace.toSumₗ (C.lpToBochnerMeanSpace hp hp_top f)) =
+      eLpNorm (fun s ↦ C.secondMean θ p₀ p₁ (MeanSpace.toSumₗ (f s))) p μ := by
+  rw [← MeanSpace.ofReal_norm, norm_lpToBochnerMeanSpace, ofReal_norm, Lp.eNorm_def,
+    ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable f)]
+  simp only [← MeanSpace.ofReal_norm, ofReal_norm]
+
+end Inclusion
 
 end TauCeti.CompatibleCouple

@@ -69,8 +69,8 @@ along the extension of number fields `L / K`: the relative norm of the finite pa
 infinite place `v` of `K` the sum of the archimedean coefficients at the places of `L` above `v`.
 It is the push-forward of Arakelov divisors along `Spec 𝓞 L → Spec 𝓞 K`. -/
 def relNorm : ArakelovDivisor L →+ ArakelovDivisor K where
-  toFun D := ⟨Units.map (FractionalIdeal.relNorm (𝓞 K) K (B := 𝓞 L) (L := L) : _ →* _)
-      D.finitePart, fun v ↦ ∑ w with w.comap (algebraMap K L) = v, D.infinitePart w⟩
+  toFun D := ⟨FractionalIdeal.relNorm (𝓞 K) K D.finitePart,
+    fun v ↦ ∑ w with w.comap (algebraMap K L) = v, D.infinitePart w⟩
   map_zero' := by
     ext1
     · simp
@@ -84,7 +84,7 @@ def relNorm : ArakelovDivisor L →+ ArakelovDivisor K where
 
 @[simp] theorem finitePart_relNorm (D : ArakelovDivisor L) :
     (relNorm K D).finitePart =
-      Units.map (FractionalIdeal.relNorm (𝓞 K) K (B := 𝓞 L) (L := L) : _ →* _) D.finitePart :=
+      FractionalIdeal.relNorm (𝓞 K) K D.finitePart :=
   (rfl)
 
 @[simp] theorem infinitePart_relNorm [DecidableEq (InfinitePlace K)] (D : ArakelovDivisor L)
@@ -97,8 +97,7 @@ def relNorm : ArakelovDivisor L →+ ArakelovDivisor K where
 /-- The norm of a divisor `(𝔞, 0)` with no archimedean part is `(N_{L/K} 𝔞, 0)`. -/
 @[simp] theorem relNorm_ofFinitePart (𝔞 : Additive (FractionalIdeal (𝓞 L)⁰ L)ˣ) :
     relNorm K (ofFinitePart L 𝔞) = ofFinitePart K
-      (Additive.ofMul
-        (Units.map (FractionalIdeal.relNorm (𝓞 K) K (B := 𝓞 L) (L := L) : _ →* _) 𝔞.toMul)) := by
+      (Additive.ofMul (FractionalIdeal.relNorm (𝓞 K) K 𝔞.toMul)) := by
   classical
   ext1
   · simp
@@ -121,8 +120,7 @@ place of `K` below them leaves the sum of the archimedean coefficients unchanged
 @[simp] theorem degree_relNorm (D : ArakelovDivisor L) :
     degree K (relNorm K D) = degree L D := by
   classical
-  rw [degree_apply, degree_apply, finitePart_relNorm, Units.coe_map, MonoidHom.coe_ofClass,
-    absNorm_relNorm]
+  rw [degree_apply, degree_apply, finitePart_relNorm, absNorm_relNorm]
   simp only [infinitePart_relNorm]
   exact congrArg _ (Finset.sum_fiberwise _ _ _)
 
@@ -135,7 +133,7 @@ place `v` of `K` it is the local norm formula `∏_{w ∣ v} |f|_w ^ mult(w) = |
       principal K (Additive.ofMul (Units.map (Algebra.norm K : L →* K) f.toMul)) := by
   classical
   ext1
-  · simp [Units.ext_iff, coe_toPrincipalIdeal]
+  · simp
   · ext v
     have hf : (f.toMul : L) ≠ 0 := f.toMul.ne_zero
     have hplaces : (v.placesOver L).toFinset =
