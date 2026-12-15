@@ -60,6 +60,30 @@ private theorem pow_le_pow_card_add_one (h : ∀ t, v t < 1 → v t ^ n ≤ v a)
       _ = v a ^ ((insert (v y) T).card + 1) := by
           rw [Finset.card_insert_of_notMem fun hmem ↦ (hbT _ hmem).false, ← pow_succ]
 
+/-- If `v t < 1` and `v a < v t ^ n`, then `v a` and the `n` values `v t ^ i`, `1 ≤ i ≤ n`, are
+`n + 1` distinct values of `v` in `[v a, 1)`. -/
+private theorem add_one_le_encard_range_inter_Ico {t : K} (ht : v t < 1) (hlt : v a < v t ^ n) :
+    (n + 1 : ℕ∞) ≤ (Set.range v ∩ Set.Ico (v a) 1).encard := by
+  have hpow : ∀ i ∈ Set.Icc 1 n, v a < v t ^ i ∧ v t ^ i < 1 := fun i hi ↦
+    ⟨hlt.trans_le (pow_le_pow_right_of_le_one ht.le hi.2),
+      pow_lt_one₀ zero_le ht (Nat.one_le_iff_ne_zero.1 hi.1)⟩
+  have hinj : Set.InjOn (v t ^ ·) (Set.Icc 1 n) := by
+    intro i hi j _ hij
+    have ht0 : v t ≠ 0 := fun ht0 ↦ by
+      simpa [ht0, zero_pow (Nat.one_le_iff_ne_zero.1 hi.1)] using (hpow i hi).1
+    exact (pow_right_strictAnti₀ (pos_iff_ne_zero.2 ht0) ht).injective hij
+  have hsub : insert (v a) ((v t ^ ·) '' Set.Icc 1 n) ⊆ Set.range v ∩ Set.Ico (v a) 1 := by
+    rintro _ (rfl | ⟨i, hi, rfl⟩)
+    · exact ⟨⟨a, rfl⟩, le_rfl, hlt.trans_le (pow_le_one₀ zero_le ht.le)⟩
+    · exact ⟨⟨t ^ i, map_pow v t i⟩, (hpow i hi).1.le, (hpow i hi).2⟩
+  have hmem : v a ∉ (v t ^ ·) '' Set.Icc 1 n := by
+    rintro ⟨i, hi, hia⟩
+    exact (hpow i hi).1.ne' hia
+  have hIcc : (Set.Icc 1 n).encard = n := by
+    simp [← Finset.coe_Icc, Set.encard_coe_eq_coe_finsetCard]
+  have hcard := Set.encard_le_encard hsub
+  rwa [Set.encard_insert_of_notMem hmem, hinj.encard_image, hIcc] at hcard
+
 /-- **The ramification bound, multiplicatively.** There are at most `n` values of `v` in
 `[v a, 1)` exactly when `v t ^ n ≤ v a` for every `t : K` with `v t < 1`. -/
 theorem encard_range_inter_Ico_le_iff :
@@ -67,26 +91,7 @@ theorem encard_range_inter_Ico_le_iff :
   constructor
   · intro hS t ht
     by_contra! hlt
-    -- `v a` and the `n` values `v t ^ i`, `1 ≤ i ≤ n`, are `n + 1` values in `[v a, 1)`.
-    have hpow : ∀ i ∈ Set.Icc 1 n, v a < v t ^ i ∧ v t ^ i < 1 := fun i hi ↦
-      ⟨hlt.trans_le (pow_le_pow_right_of_le_one ht.le hi.2),
-        pow_lt_one₀ zero_le ht (Nat.one_le_iff_ne_zero.1 hi.1)⟩
-    have hinj : Set.InjOn (v t ^ ·) (Set.Icc 1 n) := by
-      intro i hi j _ hij
-      have ht0 : v t ≠ 0 := fun ht0 ↦ by
-        simpa [ht0, zero_pow (Nat.one_le_iff_ne_zero.1 hi.1)] using (hpow i hi).1
-      exact (pow_right_strictAnti₀ (pos_iff_ne_zero.2 ht0) ht).injective hij
-    have hsub : insert (v a) ((v t ^ ·) '' Set.Icc 1 n) ⊆ Set.range v ∩ Set.Ico (v a) 1 := by
-      rintro _ (rfl | ⟨i, hi, rfl⟩)
-      · exact ⟨⟨a, rfl⟩, le_rfl, hlt.trans_le (pow_le_one₀ zero_le ht.le)⟩
-      · exact ⟨⟨t ^ i, map_pow v t i⟩, (hpow i hi).1.le, (hpow i hi).2⟩
-    have hcard := (Set.encard_le_encard hsub).trans hS
-    have hmem : v a ∉ (v t ^ ·) '' Set.Icc 1 n := by
-      rintro ⟨i, hi, hia⟩
-      exact (hpow i hi).1.ne' hia
-    have hIcc : (Set.Icc 1 n).encard = n := by
-      simp [← Finset.coe_Icc, Set.encard_coe_eq_coe_finsetCard]
-    rw [Set.encard_insert_of_notMem hmem, hinj.encard_image, hIcc] at hcard
+    have hcard := (v.add_one_le_encard_range_inter_Ico ht hlt).trans hS
     exact ((ENat.add_one_le_iff (ENat.natCast_ne_top n)).1 hcard).false
   · intro h
     by_contra! hS

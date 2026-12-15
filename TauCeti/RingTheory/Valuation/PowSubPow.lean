@@ -104,8 +104,9 @@ theorem map_pow_sub_self_of_lt_one (v : Valuation R Γ₀) {q : ℕ} (hq : 1 < q
     refine (v.map_sub_eq_of_lt_right ?_).trans v.map_one
     rw [map_pow, map_one]
     exact pow_lt_one₀ zero_le ht (by omega)
-  rw [← mul_one (v t), ← h1, mul_comm, ← map_mul, sub_mul, ← pow_succ, Nat.sub_add_cancel hq.le,
-    one_mul]
+  have hfac : t ^ q - t = (t ^ (q - 1) - 1) * t := by
+    rw [sub_mul, ← pow_succ, Nat.sub_add_cancel hq.le, one_mul]
+  rw [hfac, map_mul, h1, one_mul]
 
 /-- If `1 < q` and `1 < v x`, then `x ^ q - x` has the value `v x ^ q`. -/
 theorem map_pow_sub_self_of_one_lt (v : Valuation R Γ₀) {x : R} {q : ℕ} (hq : 1 < q)
@@ -115,7 +116,9 @@ theorem map_pow_sub_self_of_one_lt (v : Valuation R Γ₀) {x : R} {q : ℕ} (hq
     refine (v.map_sub_eq_of_lt_left ?_).trans (map_pow v x _)
     rw [map_pow, map_one]
     exact one_lt_pow hx (by omega)
-  rw [← Nat.sub_add_cancel hq.le, pow_succ (v x), ← h1, ← map_mul, sub_mul, ← pow_succ, one_mul]
+  have hfac : x ^ q - x = (x ^ (q - 1) - 1) * x := by
+    rw [sub_mul, ← pow_succ, Nat.sub_add_cancel hq.le, one_mul]
+  rw [hfac, map_mul, h1, ← pow_succ, Nat.sub_add_cancel hq.le]
 
 end Ring
 
