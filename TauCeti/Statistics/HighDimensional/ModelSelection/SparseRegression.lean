@@ -120,7 +120,7 @@ variable {n p : ℕ}
 column subsets with the penalty `κ σ² (dim S_m + log (1 / π_m)) / n` has integrable squared error,
 with risk at most `(8 κ + 23) σ² D log (e p / D)` at `Xβ` when `β` has exactly `D ≥ 1` nonzero
 coordinates. The noise scale `σ` is an arbitrary real number. -/
-theorem integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le (hn : 0 < n)
+theorem integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le
     (X : Matrix (Fin n) (Fin p) ℝ) {κ σ : ℝ} (hκ : 8 ≤ κ)
     {mh : EuclideanSpace ℝ (Fin n) → Finset (Fin p)} (hmh : Measurable mh)
     (hsel : ∀ Y m, penalizedCriterion X.columnSpan
@@ -146,17 +146,23 @@ theorem integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le (hn : 0
   have hf : (X.columnSpan m).starProjection f = f :=
     Submodule.starProjection_eq_self_iff.2 (X.toEuclideanLin_mem_columnSpan β fun j hj ↦ by
       simpa [m] using hj)
-  obtain ⟨hsum, hsum1⟩ := Nat.summable_subsetWeight_and_tsum_le_one p
-  obtain ⟨hint, hle⟩ := integrable_and_integral_norm_starProjection_sub_sq_le hn X.columnSpan
-    p.subsetWeight _ f (κ := κ) hκ Finset.subsetWeight_pos hsum hsum1 (fun _ ↦ le_rfl) hmh hsel m
-  refine ⟨hint, hle.trans ?_⟩
-  -- Bound the penalty at the support by `4 κ σ² D log (e p / D)`.
   have hD1 : (1 : ℝ) ≤ D := by exact_mod_cast hD
   set L := Real.log (Real.exp 1 * p / D)
   have hp1 : (0 : ℝ) < p := Nat.cast_pos.mpr (by omega)
   have hL : 1 ≤ L := by
     rw [Real.le_log_iff_exp_le (by positivity), le_div_iff₀ (by positivity)]
     exact mul_le_mul_of_nonneg_left (by exact_mod_cast hDp) (Real.exp_pos 1).le
+  -- Without observations the squared error vanishes.
+  obtain rfl | hn := Nat.eq_zero_or_pos n
+  · have hR : 0 ≤ (8 * κ + 23) * σ ^ 2 * D * L := by
+      have : 0 ≤ 8 * κ + 23 := by linarith
+      positivity
+    simpa [Subsingleton.elim _ (0 : EuclideanSpace ℝ (Fin 0))] using hR
+  obtain ⟨hsum, hsum1⟩ := Nat.summable_subsetWeight_and_tsum_le_one p
+  obtain ⟨hint, hle⟩ := integrable_and_integral_norm_starProjection_sub_sq_le hn X.columnSpan
+    p.subsetWeight _ f (κ := κ) hκ Finset.subsetWeight_pos hsum hsum1 (fun _ ↦ le_rfl) hmh hsel m
+  refine ⟨hint, hle.trans ?_⟩
+  -- Bound the penalty at the support by `4 κ σ² D log (e p / D)`.
   have hlog2 : Real.log 2 ≤ 1 := by
     have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
     linarith
@@ -186,7 +192,7 @@ theorem integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le (hn : 0
 theorem sparse_regression_upper :
     ∃ κ₀ : ℝ, 0 < κ₀ ∧ ∀ κ > κ₀, ∃ C : ℝ, 0 < C ∧
       ∀ (n p D : ℕ) (X : Matrix (Fin n) (Fin p) ℝ) (σ : ℝ)
-        (mh : EuclideanSpace ℝ (Fin n) → Finset (Fin p)), 0 < n → 1 ≤ D → Measurable mh →
+        (mh : EuclideanSpace ℝ (Fin n) → Finset (Fin p)), 1 ≤ D → Measurable mh →
         (∀ Y m, penalizedCriterion X.columnSpan
             (fun m ↦ κ * σ ^ 2 * (Module.finrank ℝ (X.columnSpan m) +
               Real.log (1 / p.subsetWeight m)) / n) Y (mh Y) ≤
@@ -203,7 +209,7 @@ theorem sparse_regression_upper :
             ∂(stdGaussian (EuclideanSpace ℝ (Fin n))) ≤
             C * σ ^ 2 * D * Real.log (Real.exp 1 * p / D) :=
   ⟨8, by norm_num, fun κ hκ ↦ ⟨8 * κ + 23, by linarith,
-    fun _ _ _ X _ _ hn hD hmh hsel β hβ ↦
-      integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le hn X hκ.le hmh hsel β hD hβ⟩⟩
+    fun _ _ _ X _ _ hD hmh hsel β hβ ↦
+      integrable_and_integral_norm_starProjection_columnSpan_sub_sq_le X hκ.le hmh hsel β hD hβ⟩⟩
 
 end TauCeti

@@ -110,7 +110,9 @@ end Matrix
 
 namespace Matrix
 
-variable {𝕜 m ι : Type*} [RCLike 𝕜]
+section Span
+
+variable {𝕜 m ι : Type*} [Ring 𝕜]
 
 /-- The span of the columns of the design `X` indexed by `s`. -/
 def columnSpan (X : Matrix m ι 𝕜) (s : Finset ι) : Submodule 𝕜 (EuclideanSpace 𝕜 m) :=
@@ -125,8 +127,9 @@ theorem columnSpan_empty (X : Matrix m ι 𝕜) : X.columnSpan ∅ = ⊥ := by
   simp [columnSpan_def]
 
 theorem designCol_mem_columnSpan (X : Matrix m ι 𝕜) {s : Finset ι} {j : ι} (hj : j ∈ s) :
-    X.designCol j ∈ X.columnSpan s :=
-  Submodule.subset_span ⟨j, hj, rfl⟩
+    X.designCol j ∈ X.columnSpan s := by
+  rw [columnSpan_def]
+  exact Submodule.subset_span (Set.mem_image_of_mem _ (Finset.mem_coe.mpr hj))
 
 /-- The column span of `s` is contained in a submodule exactly when every column indexed by `s`
 is. -/
@@ -134,18 +137,23 @@ theorem columnSpan_le_iff {X : Matrix m ι 𝕜} {s : Finset ι}
     {K : Submodule 𝕜 (EuclideanSpace 𝕜 m)} :
     X.columnSpan s ≤ K ↔ ∀ j ∈ s, X.designCol j ∈ K := by
   rw [columnSpan_def, Submodule.span_le, Set.image_subset_iff]
-  rfl
+  simp [Set.subset_def]
 
 theorem columnSpan_mono (X : Matrix m ι 𝕜) {s t : Finset ι} (h : s ⊆ t) :
-    X.columnSpan s ≤ X.columnSpan t :=
-  Submodule.span_mono (Set.image_mono (Finset.coe_subset.2 h))
+    X.columnSpan s ≤ X.columnSpan t := by
+  rw [columnSpan_def, columnSpan_def]
+  exact Submodule.span_mono (Set.image_mono (Finset.coe_subset.2 h))
 
 /-- The column span has dimension at most the number of columns. -/
-theorem finrank_columnSpan_le (X : Matrix m ι 𝕜) (s : Finset ι) :
+theorem finrank_columnSpan_le [StrongRankCondition 𝕜] (X : Matrix m ι 𝕜) (s : Finset ι) :
     Module.finrank 𝕜 (X.columnSpan s) ≤ s.card := by
   classical
   rw [columnSpan_def, ← Finset.coe_image]
   exact (finrank_span_finset_le_card _).trans Finset.card_image_le
+
+end Span
+
+variable {𝕜 m ι : Type*} [RCLike 𝕜]
 
 /-- A vector lies in the span of the columns indexed by `s` exactly when it is the image `Xβ` of
 a vector `β` vanishing outside `s`. -/
