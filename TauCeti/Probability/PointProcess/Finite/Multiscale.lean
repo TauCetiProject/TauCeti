@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Stability
+public import TauCeti.Probability.PointProcess.Finite.Strauss.Basic
 public import Mathlib.Topology.MetricSpace.Defs
 public import Mathlib.Topology.UniformSpace.Cauchy
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Topology.MetricSpace.CoveringNumbers
-import TauCeti.Probability.PointProcess.Finite.Strauss.Basic
 
 /-!
 # Multiscale processes
@@ -40,6 +40,12 @@ gives such a bound `n₀`.
 
 ## Main results
 
+* `TauCeti.Probability.closePairs_min_add_pairsIn`: in a pseudometric space, the pairs at a
+  distance in `(a, b]` together with those at distance at most `min a b` are the pairs at distance
+  at most `b`; in a metric space with `a ≤ 0`, `TauCeti.Probability.pairsIn_of_nonpos` identifies
+  `pairsIn a b` with `TauCeti.Probability.closePairs b`.
+* `TauCeti.Probability.multiscaleDensity_eq_straussDensity`: in a metric space with `R₀ ≤ 0`, the
+  multiscale function with one interaction parameter is the Strauss function with range `R₁`.
 * `TauCeti.Probability.pairsIn_insert`: in a pseudometric space, adding a point `ξ ∉ x` adds one
   pair for every point of `x` at a distance in `(a, b]` from `ξ`;
   `TauCeti.Probability.multiscaleDensity_insert` is the resulting multiplicative update of the
@@ -223,8 +229,9 @@ section PseudoMetric
 variable {S : Type*} [PseudoMetricSpace S] {a b : ℝ} {x : Finset S} {ξ : S}
 variable {k : ℕ} {γ : Fin (k + 1) → ℝ≥0} {R : Fin (k + 2) → ℝ}
 
--- Split the pairs within b at radius a, clipping the lower radius when b < a.
-private theorem closePairs_min_add_pairsIn (a b : ℝ) (x : Finset S) :
+/-- The pairs at distance at most `b` are those at distance at most `min a b` and those at a
+distance in `(a, b]`: `pairsIn a b` is the difference of two close pair counts. -/
+theorem closePairs_min_add_pairsIn (a b : ℝ) (x : Finset S) :
     closePairs (min a b) x + pairsIn a b x = closePairs b x := by
   classical
   let P (r : ℝ) (y : Finset S) := IsClique (fun u v ↦ dist u v ≤ r) y
@@ -284,12 +291,28 @@ theorem multiscaleDensity_insert [DecidableEq S] (β : ℝ≥0) (γ : Fin (k + 1
 
 end PseudoMetric
 
-/-! ### A hard core in a metric space -/
+/-! ### The Strauss function and a hard core in a metric space -/
 
 section Metric
 
 variable {S : Type*} [MetricSpace S] {k : ℕ} {β : ℝ≥0} {γ : Fin (k + 1) → ℝ≥0}
   {R : Fin (k + 2) → ℝ}
+
+/-- In a metric space, for `a ≤ 0`, the pairs at a distance in `(a, b]` are the pairs at distance
+at most `b`, since distinct points are at a positive distance. -/
+theorem pairsIn_of_nonpos {a : ℝ} (ha : a ≤ 0) (b : ℝ) (x : Finset S) :
+    pairsIn a b x = closePairs b x := by
+  have h : closePairs (min a b) x = 0 := closePairs_eq_zero_iff.2 fun u _ v _ huv ↦
+    (min_le_left a b).trans_lt (ha.trans_lt (dist_pos.2 huv))
+  rw [← closePairs_min_add_pairsIn a b x, h, zero_add]
+
+/-- In a metric space, the multiscale function with one interaction parameter `γ₀` and change
+points `R₀ ≤ 0` and `R₁` is the Strauss function with interaction parameter `γ₀` and range
+`R₁`. -/
+theorem multiscaleDensity_eq_straussDensity (β : ℝ≥0) (γ : Fin 1 → ℝ≥0) {R : Fin 2 → ℝ}
+    (hR0 : R 0 ≤ 0) (x : Finset S) :
+    multiscaleDensity β γ R x = straussDensity β (γ 0) (R 1) x := by
+  simp [multiscaleDensity_def, straussDensity_def, pairsIn_of_nonpos hR0]
 
 /-- The number of points is bounded where the multiscale function is nonzero: in a metric space,
 if `γ₀ = 0` and `R₀ ≤ 0 < R₁`, the distinct points of a configuration with nonzero multiscale
