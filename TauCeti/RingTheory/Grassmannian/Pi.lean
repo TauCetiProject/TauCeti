@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.Grassmannian.Basic
 
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Finite direct sums of Grassmannian points
@@ -183,8 +184,7 @@ theorem map_piBaseChange (f : A →ₐ[R] B) (P : ∀ i, G(k i, A ⊗[R] M i; A)
   rintro _ ⟨x, hx, rfl⟩
   rw [SetLike.mem_coe, mem_piBaseChange_iff] at hx ⊢
   intro i
-  rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
-    ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
+  rw [LinearMap.lTensor_rTensor_comm]
   exact rTensor_mem_map f (hx i)
 
 /-- Recover the factors of a test-algebra point after distributing the tensor product. -/
@@ -192,6 +192,16 @@ noncomputable def piBaseChangeComponent (T : G(∑ i, k i, A ⊗[R] (∀ i, M i)
     (h : T ∈ Set.range (piBaseChange (k := k))) : ∀ i, G(k i, A ⊗[R] M i; A) :=
   let hc := (mem_range_pi_iff _).mp ((mem_range_piBaseChange_iff T).mp h)
   piComponent ((piRight R A A M).grassmannianCongr T) hc.1 hc.2
+
+/-- The underlying submodule of the `i`-th recovered test-algebra factor is the restriction of
+the transported kernel to axis `i`. -/
+@[simp]
+theorem toSubmodule_piBaseChangeComponent (T : G(∑ i, k i, A ⊗[R] (∀ i, M i); A))
+    (h : T ∈ Set.range (piBaseChange (k := k))) (i : ι) :
+    (piBaseChangeComponent T h i).toSubmodule =
+      ((piRight R A A M).grassmannianCongr T).toSubmodule.comap
+        (LinearMap.single A (fun j ↦ A ⊗[R] M j) i) := by
+  simp only [piBaseChangeComponent, toSubmodule_piComponent]
 
 /-- Taking the direct sum of the factors recovered from a test-algebra point `T` via a proof
 `h` of membership in the direct-sum locus reconstructs `T`. -/

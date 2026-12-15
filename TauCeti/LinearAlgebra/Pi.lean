@@ -144,7 +144,7 @@ namespace Submodule
 
 /-- When every coordinate projection is a scalar action, every submodule splits into its
 coordinate submodules. -/
-public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Finite ι]
     [DecidableEq ι]
     (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0) :
@@ -168,7 +168,7 @@ public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Fintype 
 
 /-- The forward scalar-action splitting takes the preimage under each coordinate inclusion. -/
 @[simp]
-public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*} [Finite ι]
     [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
     (N : Submodule R (∀ k, X k)) (k : ι) :
@@ -177,7 +177,7 @@ public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*}
 
 /-- The inverse of the scalar-action splitting forms the product submodule. -/
 @[simp]
-public theorem piEquivOfScalarAction_symm_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+public theorem piEquivOfScalarAction_symm_apply {R : Type*} [Semiring R] {ι : Type*} [Finite ι]
     [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
     (N : ∀ k, Submodule R (X k)) :
