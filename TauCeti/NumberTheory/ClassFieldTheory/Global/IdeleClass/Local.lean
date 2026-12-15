@@ -9,20 +9,18 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Compatibility
 
 /-!
-# Local components of the absolute global Artin map
+# Archimedean components of the absolute global Artin map
 
-Let `K` be a number field and let `F` be a completion of `K`. Choose an embedding of algebraic
-closures over `K`, giving the homomorphism `Field.absoluteGaloisGroup.mapOfAlgebra K F`.
+Let `K` be a number field and let `F` be a completion at an infinite place. An embedding of
+algebraic closures over `K` gives the homomorphism `Field.absoluteGaloisGroup.mapOfAlgebra K F`.
 The absolute global Artin symbol of a class supported at this place is the image in `G_K^ab`
-of any representative of its local Artin symbol:
+of any representative of its archimedean Artin symbol
+(`absoluteGlobalArtinMap_ofCompletion_eq_of_mk_eq_infiniteArtinAt`).
 
-* `absoluteGlobalArtinMap_ofAdicCompletion_eq_of_mk_eq_artinMap` treats every finite place.
-* `absoluteGlobalArtinMap_ofCompletion_eq_of_mk_eq_infiniteArtinAt` treats every infinite place.
-
-The comparison is independent of the chosen embedding and representative. Both sides agree
-on each finite abelian extension by `globalArtinMap_local` and `globalArtinMap_infiniteLocal`
-respectively. We use the arithmetic normalization throughout, so a uniformizer corresponds
-to arithmetic Frobenius modulo inertia.
+The general criterion `absoluteGlobalArtinMap_eq_mk_of_forall_decompositionRestrict` reduces
+this identity to its restrictions to finite abelian extensions, where it follows from
+`globalArtinMap_infiniteLocal`. The finite-place comparison is in
+`TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal`.
 
 ## References
 
@@ -53,23 +51,6 @@ theorem absoluteGlobalArtinMap_eq_mk_of_forall_decompositionRestrict
   have := NumberField.of_module_finite K L
   rw [decompositionRestrict_mk_mapOfAlgebra,
     decompositionRestrict_absoluteGlobalArtinMap_apply, hσ]
-
-/-- On an idele concentrated at a finite place the absolute global Artin symbol is
-represented by the image of any representative of the arithmetic local symbol. -/
-theorem absoluteGlobalArtinMap_ofAdicCompletion_eq_of_mk_eq_artinMap
-    (v : HeightOneSpectrum (𝓞 K))
-    [Algebra (AlgebraicClosure K) (AlgebraicClosure (v.adicCompletion K))]
-    [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure (v.adicCompletion K))]
-    (x : (v.adicCompletion K)ˣ) {σ : Field.absoluteGaloisGroup (v.adicCompletion K)}
-    (hσ : (σ : Field.absoluteGaloisGroupAbelianization (v.adicCompletion K)) =
-      artinMap (v.adicCompletion K) x) :
-    absoluteGlobalArtinMap K (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x) =
-      (Field.absoluteGaloisGroup.mapOfAlgebra K (v.adicCompletion K) σ :
-        Field.absoluteGaloisGroupAbelianization K) := by
-  apply absoluteGlobalArtinMap_eq_mk_of_forall_decompositionRestrict
-  intro L _ _ _ _
-  rw [IdeleClassGroup.ofAdicCompletion_apply, globalArtinMap_local, toMul_ofMul,
-    localArtinAt_apply, hσ]
 
 /-- On an idele concentrated at an infinite place the absolute global Artin symbol is
 represented by the image of any representative of the archimedean local symbol. -/

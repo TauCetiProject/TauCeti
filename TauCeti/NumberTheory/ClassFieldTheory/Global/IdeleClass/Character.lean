@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArti
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Local
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
+import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal
+import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 
 /-!
 # Idele class characters attached to continuous Galois characters
@@ -28,7 +30,10 @@ group with a T₁ topology, in particular the multiplicative group of a p-adic f
 
 The arithmetic convention is that of `absoluteGlobalArtinMap`. The finite-idele map
 `finiteIdeleArtinMap` uses the geometric convention, hence the inverse in
-`ideleClassCharacter_ofFiniteIdele`.
+`ideleClassCharacter_ofFiniteIdele`. To compute the component at a finite place, apply
+`finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_mk_eq_geometricArtinMap` to the inverse
+representative. The two inversions cancel. Restriction to finite abelian extensions identifies
+the images obtained from the separable and algebraic closures.
 
 ## References
 
@@ -153,9 +158,21 @@ local notation "ρ" => ContinuousMonoidHom.comp χ (Field.absoluteGaloisGroup.ma
 on the arithmetic local Artin symbol, including at a ramified place. -/
 theorem ideleClassCharacter_ofAdicCompletion (x : Fˣ) :
     χ.ideleClassCharacter (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x) =
-      TopologicalAbelianization.lift ρ (artinMap F x) :=
-  ideleClassCharacter_eq_lift_comp_mapOfAlgebra χ _ _
-    (fun _ hσ ↦ absoluteGlobalArtinMap_ofAdicCompletion_eq_of_mk_eq_artinMap v x hσ)
+      TopologicalAbelianization.lift ρ (artinMap F x) := by
+  apply ideleClassCharacter_eq_lift_comp_mapOfAlgebra
+  intro σ hσ
+  let τ : SeparableClosure K →ₐ[K] SeparableClosure F := IsSepClosed.lift
+  have h := finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_mk_eq_geometricArtinMap
+    v (x := x) τ (σ := σ⁻¹) (by rw [geometricArtinMap_apply, ← hσ]; rfl)
+  rw [finiteIdeleArtinMap_apply, ← v.ofAdicCompletion_eq_ofFiniteIdele] at h
+  simp only [map_inv, QuotientGroup.mk_inv, inv_inj] at h
+  rw [IdeleClassGroup.ofAdicCompletion_apply, h]
+  -- The two choices of closure embedding give the same class in the abelianization.
+  refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
+  rw [decompositionRestrict_mk_mapOfAlgebra,
+    decompositionRestrict_mk_eq_restrictNormalHom_separableClosure IsSepClosed.lift,
+    ContinuousMulEquiv.apply_symm_apply,
+    decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap IsSepClosed.lift τ]
 
 /-- The image of the local units under the idele class character is exactly
 the image of inertia under the restricted Galois character. -/
