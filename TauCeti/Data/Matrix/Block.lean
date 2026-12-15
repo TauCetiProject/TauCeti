@@ -78,6 +78,8 @@ them.
 * `Matrix.fromBlocksOne_def`: defining equation of `Matrix.fromBlocksOne` via `Matrix.reindex`.
 * `Matrix.reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one`: a `2 × 2` matrix, read on
   `Fin 1 ⊕ Fin 1`, is the block matrix of its four entries.
+* `Matrix.submatrix_blockDiagonal'_sigmaMap`: restricting a block-diagonal matrix along a common
+  injective map of block labels restricts each block separately.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
 * `Matrix.blockDiagonal'_pi_single_single`: a matrix unit in one block is a matrix unit of the
   block-diagonal matrix.
@@ -300,6 +302,20 @@ public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matri
   simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
 
 end ToBlocksMulVec
+
+/-- Taking a submatrix of `blockDiagonal' M` along `Sigma.map` in both coordinates, with the same
+injective map on block labels, gives the block-diagonal matrix of the corresponding submatrices. -/
+public theorem submatrix_blockDiagonal'_sigmaMap {o p α : Type*} {m n : o → Type*}
+    {m' n' : p → Type*} [DecidableEq o] [DecidableEq p] [Zero α]
+    (M : ∀ k, Matrix (m k) (n k) α) {f : p → o} (hf : Function.Injective f)
+    (g : ∀ k, m' k → m (f k)) (h : ∀ k, n' k → n (f k)) :
+    (blockDiagonal' M).submatrix (Sigma.map f g) (Sigma.map f h) =
+      blockDiagonal' fun k ↦ (M (f k)).submatrix (g k) (h k) := by
+  ext ⟨k, i⟩ ⟨l, j⟩
+  simp only [submatrix_apply, Sigma.map_mk]
+  obtain rfl | hkl := eq_or_ne k l
+  · simp
+  · rw [blockDiagonal'_apply_ne _ _ _ (hf.ne hkl), blockDiagonal'_apply_ne _ _ _ hkl]
 
 section BlockDiagonal'MulVec
 

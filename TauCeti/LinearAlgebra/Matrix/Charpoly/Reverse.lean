@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -391,16 +392,11 @@ theorem charpolyRev_submatrix_blockDiagonal' {o : Type*} {m : o → Type*}
     invFun x := ⟨x.val.1, ⟨x.val.2, Finset.mem_preimage.mpr x.property⟩⟩
     left_inv _ := rfl
     right_inv _ := rfl }
-  have hmatrix :
-      (blockDiagonal' A).submatrix (Subtype.val : S → Σ i, m i) Subtype.val =
-        reindex e e (blockDiagonal' fun i ↦
-          (A i).submatrix (Subtype.val : fiber i → m i) Subtype.val) := by
-    ext ⟨⟨i, x⟩, hx⟩ ⟨⟨j, y⟩, hy⟩
-    by_cases h : i = j
-    · subst j
-      simp [e, fiber, blockDiagonal'_apply]
-    · simp [e, fiber, blockDiagonal'_apply, h]
-  rw [hmatrix, charpolyRev_reindex, charpolyRev_blockDiagonal']
+  rw [← charpolyRev_reindex e.symm, reindex_apply, submatrix_submatrix]
+  let restrict (i : o) : fiber i → m i := Subtype.val
+  exact (congrArg charpolyRev
+    (submatrix_blockDiagonal'_sigmaMap A Function.injective_id restrict restrict)).trans
+      (charpolyRev_blockDiagonal' _)
 
 omit [Fintype ι] [Fintype κ] in
 /-- Compressing an upper block-triangular matrix to a disjoint sum of finite coordinate sets

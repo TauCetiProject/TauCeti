@@ -244,21 +244,13 @@ theorem _root_.Matrix.posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} 
   -- Restrict to the blocks met by a finite set `s` of indices, and to the indices of `s` in each.
   let κ (s : Finset (Σ k, m k)) : Type _ :=
     Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn
-  let f (s : Finset (Σ k, m k)) : κ s → Σ k, m k := fun i ↦ ⟨i.1.val, i.2.val⟩
+  let f (s : Finset (Σ k, m k)) : κ s → Σ k, m k := Sigma.map Subtype.val fun _ ↦ Subtype.val
   have hf_inj (s : Finset (Σ k, m k)) : Function.Injective (f s) :=
     Subtype.val_injective.sigma_map (fun _ ↦ Subtype.val_injective)
   refine (_root_.Matrix.posDef_iff_submatrix_of_forall_finset f hf_inj fun s ↦
     ⟨s, fun x hx ↦ ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, by simpa using hx⟩, rfl⟩⟩).2
     fun s ↦ ?_
-  have hsub : (_root_.Matrix.blockDiagonal' M).submatrix (f s) (f s) =
-      _root_.Matrix.blockDiagonal' fun k : s.image Sigma.fst ↦
-        (M k.val).submatrix (fun i : s.preimage (Sigma.mk k.val) _ ↦ i.val) (·.val) := by
-    ext ⟨k₁, i₁⟩ ⟨k₂, i₂⟩
-    obtain rfl | hk := eq_or_ne k₁ k₂
-    · simp [f]
-    · rw [_root_.Matrix.blockDiagonal'_apply_ne _ _ _ hk]
-      exact _root_.Matrix.blockDiagonal'_apply_ne _ _ _ (Subtype.val_injective.ne hk)
-  rw [hsub]
+  simp only [f, _root_.Matrix.submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective]
   exact posDef_blockDiagonal'_of_finite fun k ↦ (hM k.val).submatrix Subtype.val_injective
 
 /-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
