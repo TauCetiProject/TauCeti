@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
 
 /-!
 # Nondegenerate metrics on open submanifolds
@@ -36,6 +37,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   submanifold, with `restrictOpenTangentSpace_apply`.
 * `restrictOpenTangentSpace_eq_of_apply_eq`: metrics that agree on an open set have equal
   restrictions to it.
+* `signature_restrictOpenTangentSpace`: restriction keeps the signature.
 * `isLocalIsometry_subtype_val`: the inclusion of an open submanifold is a local isometry.
 * `ofRiemannianBundle_restrictOpenTangentSpace`: the positive-definite comparison with the
   restricted Riemannian bundle.
@@ -111,6 +113,22 @@ theorem restrictOpenTangentSpace_eq_of_apply_eq (U : Opens M)
     g₁.restrictOpenTangentSpace U = g₂.restrictOpenTangentSpace U := by
   ext x v w
   simp only [restrictOpenTangentSpace_apply, h x x.property]
+
+/-- Restricting a nondegenerate metric of class `C^k` to an open submanifold keeps its signature:
+at `x ∈ U` the restricted form is the ambient form read through `tangentSpaceOpenEquiv`. -/
+@[simp]
+theorem signature_restrictOpenTangentSpace (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (U : Opens M) (x : U) : (g.restrictOpenTangentSpace U).signature x = g.signature x := by
+  have hequiv : QuadraticMap.Equivalent
+      (g.restrictOpenTangentSpace U x).toBilinForm.toQuadraticMap
+      (g x).toBilinForm.toQuadraticMap :=
+    ⟨{ toLinearEquiv := (tangentSpaceOpenEquiv (I := I) x).toLinearEquiv
+       map_app' := fun v ↦ by
+        simp only [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply,
+          restrictOpenTangentSpace_apply, LinearEquiv.toFun_eq_coe,
+          ContinuousLinearEquiv.coe_toLinearEquiv] }⟩
+  exact Prod.ext (by rw [signature_fst, signature_fst, hequiv.sigPos_eq])
+    (by rw [signature_snd, signature_snd, hequiv.sigNeg_eq])
 
 variable (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (U : Opens M)
 

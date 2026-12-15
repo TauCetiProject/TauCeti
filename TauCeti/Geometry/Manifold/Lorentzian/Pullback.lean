@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
+public import TauCeti.Geometry.Manifold.Lorentzian.Restriction
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Restriction
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
 /-!
@@ -30,16 +30,17 @@ future-directed timelike vectors, and a vector is future-directed causal (resp. 
 exactly when its image under the differential is so for `τ'`. Pulling back commutes with
 reversal of the time orientation and is functorial.
 
-The restriction of a Lorentzian metric to an open submanifold `U` is Lorentzian, and a time
-orientation of `M` restricts to `U` by pulling back along the inclusion. On a preconnected
-manifold, restriction to a nonempty open set loses no information.
+A time orientation of `M` restricts to an open submanifold `U`, with the restricted metric
+`TauCeti.Manifold.LorentzianMetric.restrictOpenTangentSpace`, by pulling back along the inclusion.
+On a preconnected manifold, pulling back along a map from a nonempty manifold, and in particular
+restriction to a nonempty open set, loses no information.
 
 ## Main definitions
 
-* `TauCeti.Manifold.LorentzianMetric.restrictOpenTangentSpace`: the restriction of a Lorentzian
-  metric to an open submanifold.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.pullback`: the pullback of a timelike
   vector field.
+* `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.restrict`: the restriction of a timelike
+  vector field to an open submanifold.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.pullback`: the pullback of a time orientation.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.restrict`: the restriction of a time
   orientation to an open submanifold.
@@ -55,8 +56,10 @@ manifold, restriction to a nonempty open set loses no information.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.pullback_neg`,
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.pullback_id` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.pullback_comp`: reversal and functoriality.
-* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.pullback_injective`: pulling back along a
-  surjective map is injective.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.pullback_injective` and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.pullback_injective_of_preconnectedSpace`:
+  pulling back along a surjective map, or into a preconnected manifold from a nonempty one, is
+  injective.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_restrict_iff`,
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.eq_restrict_iff`,
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.restrict_neg` and
@@ -84,46 +87,6 @@ namespace TauCeti.Manifold.LorentzianMetric
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ∞ω}
-
-/-! ### Restriction of a Lorentzian metric to an open submanifold -/
-
-/-- The restriction of a Lorentzian metric of class `C^k` to an open submanifold `U`: at `x ∈ U`
-it pairs tangent vectors as the ambient metric does, through the canonical identification of
-`T_x U` with `T_x M`. -/
-def restrictOpenTangentSpace (g : LorentzianMetric I M k) (U : Opens M) :
-    LorentzianMetric I U k :=
-  ⟨g.val.restrictOpenTangentSpace U, by
-    rw [ContMDiffNondegenerateMetric.isLorentzian_iff_signature]
-    intro x
-    -- The restricted form is the ambient form read through `tangentSpaceOpenEquiv`, so the two
-    -- quadratic forms are equivalent and have the same negative inertia index.
-    have hequiv : QuadraticMap.Equivalent
-        (g.val.restrictOpenTangentSpace U x).toBilinForm.toQuadraticMap
-        (g x).toBilinForm.toQuadraticMap :=
-      ⟨{ toLinearEquiv := (tangentSpaceOpenEquiv (I := I) x).toLinearEquiv
-         map_app' := fun v ↦ by
-          simp only [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply,
-            ContMDiffNondegenerateMetric.restrictOpenTangentSpace_apply, val_apply,
-            LinearEquiv.toFun_eq_coe, ContinuousLinearEquiv.coe_toLinearEquiv] }⟩
-    rw [ContMDiffNondegenerateMetric.signature_snd, hequiv.sigNeg_eq]
-    exact (g.isLorentzian x).sigNeg_eq_one⟩
-
-/-- The restricted Lorentzian metric has the restricted nondegenerate metric as underlying
-metric. -/
-@[simp]
-theorem val_restrictOpenTangentSpace (g : LorentzianMetric I M k) (U : Opens M) :
-    (g.restrictOpenTangentSpace U).val = g.val.restrictOpenTangentSpace U :=
-  (rfl)
-
-/-- The restricted Lorentzian metric is the ambient metric under the canonical tangent-space
-identification. -/
-@[simp]
-theorem restrictOpenTangentSpace_apply (g : LorentzianMetric I M k) (U : Opens M) (x : U)
-    (v w : TangentSpace I x) :
-    g.restrictOpenTangentSpace U x v w =
-      g x (tangentSpaceOpenEquiv (I := I) x v) (tangentSpaceOpenEquiv (I := I) x w) := by
-  rw [← val_apply, val_restrictOpenTangentSpace,
-    ContMDiffNondegenerateMetric.restrictOpenTangentSpace_apply, val_apply]
 
 variable [CompleteSpace E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -173,6 +136,23 @@ theorem apply_pullback (x : M) (v : TangentSpace I x) :
 @[simp]
 theorem pullback_neg : (-T).pullback hf hdf hfg = -T.pullback hf hdf hfg :=
   ext fun x ↦ by simp [mpullback_apply]
+
+/-- The restriction of a timelike vector field `T` of `g` to an open submanifold `U`: its pullback
+along the inclusion `U → M`. -/
+def restrict (T : g.TimelikeVectorField) (U : Opens M) :
+    (g.restrictOpenTangentSpace U).TimelikeVectorField :=
+  T.pullback contMDiff_subtypeVal
+    (fun x ↦ by rw [mfderiv_subtype_val]; exact ContinuousLinearMap.isInvertible_equiv)
+    (fun x v w ↦ by simp only [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
+      restrictOpenTangentSpace_apply])
+
+/-- The restriction of `T` at `x ∈ U` is `T x` read through the canonical identification of
+`T_x M` with `T_x U`. -/
+@[simp]
+theorem restrict_apply (T : g.TimelikeVectorField) (U : Opens M) (x : U) :
+    T.restrict U x = (tangentSpaceOpenEquiv (I := I) x).symm (T x) := by
+  rw [restrict, pullback_apply, mpullback_apply, mfderiv_subtype_val,
+    ContinuousLinearMap.inverse_equiv, ContinuousLinearEquiv.coe_coe]
 
 end TimelikeVectorField
 
@@ -284,6 +264,16 @@ theorem pullback_injective (hsurj : Function.Surjective f) :
   obtain ⟨x, rfl⟩ := hsurj y
   simpa only [apply_pullback, mfderiv_pullback_apply] using h' x
 
+omit [CompleteSpace F] in
+/-- Pulling back time orientations from a preconnected manifold to a nonempty one is injective. -/
+theorem pullback_injective_of_preconnectedSpace [PreconnectedSpace N] [Nonempty M] :
+    Function.Injective fun τ' : g'.TimeOrientation ↦ τ'.pullback hf hdf hfg := by
+  intro τ₁ τ₂ h
+  rcases eq_or_eq_neg τ₁ τ₂ with h' | h'
+  · exact h'.symm
+  · subst h'
+    exact absurd (by simpa only [pullback_neg] using h.symm) (neg_ne_self (τ₁.pullback hf hdf hfg))
+
 /-! ### Restriction of time orientations to open submanifolds -/
 
 /-- The restriction of a time orientation of `g` to an open submanifold `U`: its pullback along
@@ -294,6 +284,13 @@ def restrict (τ : g.TimeOrientation) (U : Opens M) :
     (fun x ↦ by rw [mfderiv_subtype_val]; exact ContinuousLinearMap.isInvertible_equiv)
     (fun x v w ↦ by simp only [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
       restrictOpenTangentSpace_apply])
+
+/-- The restriction of the time orientation of `T` is the time orientation of the restriction of
+`T`. -/
+@[simp]
+theorem restrict_mk (T : g.TimelikeVectorField) (U : Opens M) :
+    (mk T).restrict U = mk (T.restrict U) :=
+  pullback_mk ..
 
 /-- A tangent vector of `U` is future-directed causal for the restricted orientation iff it is
 future-directed causal for `τ` as a tangent vector of `M`. -/
@@ -334,13 +331,9 @@ instance [Nonempty g.TimeOrientation] (U : Opens M) :
 /-- **On a preconnected manifold, a time orientation is determined by its restriction to any
 nonempty open set.** -/
 theorem restrict_injective [PreconnectedSpace M] {U : Opens M} (hU : (U : Set M).Nonempty) :
-    Function.Injective fun τ : g.TimeOrientation ↦ τ.restrict U := by
-  intro τ₁ τ₂ h
+    Function.Injective fun τ : g.TimeOrientation ↦ τ.restrict U :=
   have : Nonempty U := hU.to_subtype
-  rcases eq_or_eq_neg τ₁ τ₂ with h' | h'
-  · exact h'.symm
-  · subst h'
-    exact absurd (by simpa only [restrict_neg] using h.symm) (neg_ne_self (τ₁.restrict U))
+  pullback_injective_of_preconnectedSpace ..
 
 end TimeOrientation
 
