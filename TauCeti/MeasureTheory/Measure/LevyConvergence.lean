@@ -108,7 +108,7 @@ private theorem exists_finiteMeasure_of_tendsto_charFun_of_pos {μ : ℕ → Fin
     field_simp [(by exact_mod_cast hm.ne' : (m : ℂ) ≠ 0)]
   · refine FiniteMeasure.tendsto_of_tendsto_normalize_testAgainstNN_of_tendsto_mass ?_
       (by rw [hmassm]; exact hmass)
-    convert hlim
+    convert hlim using 2
     apply ProbabilityMeasure.toMeasure_injective
     rw [FiniteMeasure.toMeasure_normalize_eq_of_ne_zero _ hm0, hmassm,
       FiniteMeasure.toMeasure_smul, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,

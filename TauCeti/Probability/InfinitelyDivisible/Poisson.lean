@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 
 /-!
@@ -34,6 +35,8 @@ More generally, the compound Poisson law with finite jump measure `λ` has the t
 * `TauCeti.LevyTriplet.smul_poisson`: `c • (r, 0, r δ₁) = (c r, 0, c r δ₁)`.
 * `TauCeti.LevyTriplet.exponent_compoundPoisson`: the exponent of the compound Poisson triplet
   with jump measure `λ` is `∫ (e^{itx} - 1) dλ(x)`.
+* `TauCeti.hasLevyTriplet_compoundPoissonMeasure`: the compound Poisson law with jump measure `λ`
+  has the triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})`.
 
 ## References
 
@@ -127,6 +130,7 @@ instance : IsFiniteMeasure (compoundPoisson l).levyMeasure := by
 
 /-- The exponent of the compound Poisson triplet with jump measure `λ` is
 `ψ(t) = ∫ (e^{itx} - 1) dλ(x)`. -/
+@[simp]
 theorem exponent_compoundPoisson (t : ℝ) :
     (compoundPoisson l).exponent t = ∫ x, (cexp (t * x * I) - 1) ∂l := by
   -- Both integrands vanish at `0`, so restricting `λ` to `ℝ ∖ {0}` does not change them.
@@ -155,5 +159,14 @@ theorem hasLevyTriplet_poisson_iff {μ : Measure ℝ} {r : ℝ≥0} :
     HasLevyTriplet μ (LevyTriplet.poisson r) ↔ μ = (poissonMeasure r).map (Nat.cast : ℕ → ℝ) :=
   ⟨fun h ↦ h.measure_eq (hasLevyTriplet_map_cast_poissonMeasure r),
     fun h ↦ h ▸ hasLevyTriplet_map_cast_poissonMeasure r⟩
+
+/-- The compound Poisson law with finite jump measure `λ`, that is, with rate `λ ℝ` and jump law
+`λ / λ ℝ`, has the triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})`. -/
+theorem hasLevyTriplet_compoundPoissonMeasure (l : Measure ℝ) [IsFiniteMeasure l] :
+    HasLevyTriplet (Probability.compoundPoissonMeasure (l Set.univ).toNNReal (cond l Set.univ))
+      (LevyTriplet.compoundPoisson l) :=
+  hasLevyTriplet_iff.2 fun t ↦ by
+    rw [Probability.charFun_compoundPoissonMeasure_cond, LevyTriplet.exponent_compoundPoisson]
+    simp only [RCLike.inner_apply, conj_trivial, ofReal_mul]
 
 end TauCeti

@@ -83,6 +83,10 @@ theorem sinc_lt_one {x : ℝ} (hx : x ≠ 0) : sinc x < 1 := by
   rw [sinc_of_ne_zero hx, abs_div, div_lt_one (abs_pos.mpr hx)]
   exact abs_sin_lt_abs hx
 
+/-- Away from the origin, `1 - sinc x` is positive. -/
+theorem one_sub_sinc_pos {x : ℝ} (hx : x ≠ 0) : 0 < 1 - sinc x :=
+  sub_pos.2 (sinc_lt_one hx)
+
 /-- The bound `sinc² x ≤ 2 / (1 + x²)`, from `sinc² ≤ 1` and `x² sinc² x = sin² x ≤ 1`. -/
 theorem sinc_sq_le_two_div_one_add_sq (x : ℝ) : sinc x ^ 2 ≤ 2 / (1 + x ^ 2) := by
   have h1 : sinc x ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one _).2 (abs_sinc_le_one x)

@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.InfinitelyDivisible.Root
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The Lévy–Khintchine representation of infinitely divisible laws
@@ -100,8 +101,7 @@ integrand, corrected by the difference of the continuous truncation and `truncOn
 theorem one_sub_sinc_mul_sincLevyKernel (t : ℝ) {x : ℝ} (hx : x ≠ 0) :
     ((1 - Real.sinc x : ℝ) : ℂ) * sincLevyKernel t x =
       levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncOne x : ℝ) * I := by
-  have h : ((1 - Real.sinc x : ℝ) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (sub_ne_zero.2 (Real.sinc_lt_one hx).ne')
+  have h : ((1 - Real.sinc x : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.one_sub_sinc_pos hx).ne'
   rw [sincLevyKernel_of_ne_zero t hx, mul_div_cancel₀ _ h, levyIntegrand_def]
   push_cast
   ring
@@ -113,7 +113,7 @@ theorem norm_sincLevyKernel_le (t x : ℝ) :
   · rw [sincLevyKernel_zero_right, norm_mul, norm_neg, norm_pow, Complex.norm_ofNat, norm_real,
       Real.norm_eq_abs, sq_abs]
     nlinarith [abs_nonneg t, sq_nonneg t]
-  have hpos : 0 < 1 - Real.sinc x := sub_pos.2 (Real.sinc_lt_one hx)
+  have hpos := Real.one_sub_sinc_pos hx
   have hnum : ‖levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncOne x : ℝ) * I‖ ≤
       (t ^ 2 / 2 + |t| + 2) * min 1 (x ^ 2) := by
     refine (norm_sub_le _ _).trans ?_
@@ -142,25 +142,7 @@ theorem continuous_sincLevyKernel (t : ℝ) : Continuous (sincLevyKernel t) := b
   intro x₀
   rcases eq_or_ne x₀ 0 with rfl | hx₀
   · rw [← continuousWithinAt_compl_self, ContinuousWithinAt, sincLevyKernel_zero_right]
-    -- The numerator divided by `x²` tends to `-t² / 2`.
-    have hN : Tendsto (fun x : ℝ ↦ (cexp (t * x * I) - 1 - t * x * I) / (x ^ 2 : ℝ))
-        (𝓝[≠] 0) (𝓝 (-(t ^ 2 : ℝ) / 2 : ℂ)) := by
-      rw [tendsto_iff_norm_sub_tendsto_zero]
-      refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
-        (((continuous_const.mul continuous_abs).tendsto' 0 0 (by simp)).mono_left
-          nhdsWithin_le_nhds (f := fun x : ℝ ↦ |t| ^ 3 / 6 * |x|))
-      filter_upwards [self_mem_nhdsWithin] with x (hx : x ≠ 0)
-      have hb := norm_exp_ofReal_mul_I_sub_le_cube (t * x)
-      have heq : (cexp (t * x * I) - 1 - t * x * I) / (x ^ 2 : ℝ) - (-(t ^ 2 : ℝ) / 2 : ℂ) =
-          (cexp ((t * x : ℝ) * I) - (1 + (t * x : ℝ) * I - ((t * x : ℝ) : ℂ) ^ 2 / 2)) /
-            (x ^ 2 : ℝ) := by
-        push_cast
-        field_simp
-        ring
-      rw [heq, norm_div, norm_real, Real.norm_of_nonneg (sq_nonneg x),
-        div_le_iff₀ (pow_pos (abs_pos.2 hx) 2 |>.trans_eq (sq_abs x))]
-      calc _ ≤ |t * x| ^ 3 / 6 := hb
-        _ = |t| ^ 3 / 6 * |x| * x ^ 2 := by rw [abs_mul, ← sq_abs x]; ring
+    have hN := tendsto_exp_mul_I_sub_one_sub_div_sq t
     have hD : Tendsto (fun x : ℝ ↦ (((1 - Real.sinc x) / x ^ 2 : ℝ) : ℂ)) (𝓝[≠] 0)
         (𝓝 ((1 / 6 : ℝ) : ℂ)) :=
       (continuous_ofReal.tendsto _).comp Real.tendsto_one_sub_sinc_div_sq
@@ -176,7 +158,7 @@ theorem continuous_sincLevyKernel (t : ℝ) : Continuous (sincLevyKernel t) := b
     push_cast
     rw [div_div_div_cancel_right₀ (by exact_mod_cast pow_ne_zero 2 hx)]
   · have hden : ((1 - Real.sinc x₀ : ℝ) : ℂ) ≠ 0 :=
-      ofReal_ne_zero.2 (sub_ne_zero.2 (Real.sinc_lt_one hx₀).ne')
+      ofReal_ne_zero.2 (Real.one_sub_sinc_pos hx₀).ne'
     refine ContinuousAt.congr ?_ ((eventually_ne_nhds hx₀).mono fun x hx ↦
       (sincLevyKernel_of_ne_zero t hx).symm)
     exact ContinuousAt.div (by fun_prop) (by fun_prop) hden
@@ -248,8 +230,7 @@ private def ofSincMeasure (b : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] : Le
     refine ENNReal.ofReal_le_ofReal ?_
     rcases eq_or_ne x 0 with rfl | hx
     · simp
-    have hpos : 0 < 1 - Real.sinc x := sub_pos.2 (Real.sinc_lt_one hx)
-    rw [inv_mul_le_iff₀ hpos]
+    rw [inv_mul_le_iff₀ (Real.one_sub_sinc_pos hx)]
     exact (Real.min_one_sq_le_mul_one_sub_sinc x).trans_eq (mul_comm _ _)
 
 private theorem ofSincMeasure_gaussVar (b : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] :
@@ -268,7 +249,7 @@ private theorem sincMeasure_ofSincMeasure (b : ℝ) (κ : Measure ℝ) [IsFinite
     funext x
     rcases eq_or_ne x 0 with rfl | hx
     · simp
-    have hpos : 0 < 1 - Real.sinc x := sub_pos.2 (Real.sinc_lt_one hx)
+    have hpos := Real.one_sub_sinc_pos hx
     simp [hx, ← ENNReal.ofReal_mul (inv_nonneg.2 hpos.le), inv_mul_cancel₀ hpos.ne']
   rw [sincMeasure_def, ofSincMeasure_gaussVar, ofSincMeasure_levyMeasure,
     ← withDensity_mul _ (by fun_prop) (by fun_prop), hdens,
@@ -292,8 +273,7 @@ theorem tendsto_charFun_sincMeasure {T : ℕ → LevyTriplet} {ψ : ℝ → ℂ}
       (𝓝 (∫ u in (0 : ℝ)..1, ψ t - (ψ (t + u) + ψ (t - u)) / 2)) := by
   have hψ : Continuous ψ :=
     h.continuous (Eventually.of_forall fun n ↦ (T n).continuous_exponent).frequently
-  have hpt (s : ℝ) : Tendsto (fun n ↦ (T n).exponent s) atTop (𝓝 (ψ s)) :=
-    (tendstoLocallyUniformlyOn_univ.2 h).tendsto_at (mem_univ s)
+  have hpt (s : ℝ) := h.tendsto_at s
   simp_rw [charFun_sincMeasure]
   -- Dominated convergence, with the exponents bounded uniformly on `[t - 1, t + 1]`.
   have hK : IsCompact (Icc (t - 1) (t + 1)) := isCompact_Icc
@@ -330,8 +310,7 @@ theorem exists_exponent_eq_of_tendstoLocallyUniformly {T : ℕ → LevyTriplet} 
     ∃ S : LevyTriplet, S.exponent = ψ := by
   have hψ : Continuous ψ :=
     h.continuous (Eventually.of_forall fun n ↦ (T n).continuous_exponent).frequently
-  have hpt (t : ℝ) : Tendsto (fun n ↦ (T n).exponent t) atTop (𝓝 (ψ t)) :=
-    (tendstoLocallyUniformlyOn_univ.2 h).tendsto_at (mem_univ t)
+  have hpt (t : ℝ) := h.tendsto_at t
   -- The sinc measures converge weakly to a finite measure `κ`.
   have hχ : Continuous fun t ↦ ∫ u in (0 : ℝ)..1, ψ t - (ψ (t + u) + ψ (t - u)) / 2 :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) 0 1
