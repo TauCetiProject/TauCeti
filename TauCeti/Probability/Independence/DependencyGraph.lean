@@ -12,7 +12,7 @@ import TauCeti.Probability.Independence.DisjointBlocks
 /-!
 # Dependency graphs
 
-A dependency graph of a finite family `X : ι → Ω → ℝ` of real random variables is a choice of
+A dependency graph of a family `X : ι → Ω → ℝ` of real random variables is a choice of
 neighbourhoods `N : ι → Finset ι` such that `i ∈ N i`, `j ∈ N i ↔ i ∈ N j`, and any two
 subfamilies `(X a)_{a ∈ A}` and `(X b)_{b ∈ B}` are independent when no `b ∈ B` lies in a
 neighbourhood `N a` with `a ∈ A`.
@@ -47,7 +47,7 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {ι : Type*}
 
-/-- A dependency graph for a finite family of real random variables: neighbourhoods `N i ∋ i`,
+/-- A dependency graph for a family of real random variables: neighbourhoods `N i ∋ i`,
 symmetric (`j ∈ N i ↔ i ∈ N j`), such that any two subfamilies with no index of one in the
 neighbourhood of an index of the other are independent. -/
 def IsDependencyGraph (P : Measure Ω) (X : ι → Ω → ℝ) (N : ι → Finset ι) : Prop :=
@@ -126,8 +126,8 @@ theorem isDependencyGraph_of_measurable [Fintype ι] [DecidableEq ι] {V : Type*
       iSup₂_le fun v hv ↦ (measurable_blockSigma_of_mem
         (Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨c.val, c.property, hv⟩))).comap_le
     exact (hX c).mono hle le_rfl
-  exact indep_of_indep_of_le (indep_blockSigma_of_disjoint hind hY (Finset.disjoint_coe.2 hST))
-    (hmeas A).comap_le (hmeas B).comap_le
+  exact indepFun_of_measurable_blockSigma (hind.precomp Subtype.val_injective) (fun v _ ↦ hY v)
+    (Finset.disjoint_coe.2 hST) (hmeas A) (hmeas B)
 
 /-- The singletons `{i}` form a dependency graph of an independent family. -/
 theorem _root_.ProbabilityTheory.iIndepFun.isDependencyGraph_singleton (h : iIndepFun X P)
