@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Functors
 
 /-!
@@ -49,11 +50,6 @@ public section
 noncomputable section
 
 open CategoryTheory
-
-/-- The heights of the two parenthesizations of `β + ν + μ` agree. -/
-theorem Finsupp.degree_add_add_eq_of_add_eq {σ R : Type*} [AddCommMonoid R] (β : σ →₀ R)
-    {ν μ ρ : σ →₀ R} (h : ν + μ = ρ) : (β + ν).degree + μ.degree = β.degree + ρ.degree := by
-  rw [← h, map_add, map_add, add_assoc]
 
 namespace TauCeti.KLR
 
@@ -288,17 +284,6 @@ private theorem directIncl_gradedRestrictionCompObjIso_hom
   rw [gradedRestrictionCompObjIso, isoMk_hom_hom]
   simp [directIncl]
 
-include hνμ in
-/-- The inverse components of `gradedRestrictionCompObjIso` do not change underlying vectors. -/
-private theorem iterIncl_gradedRestrictionCompObjIso_inv
-    (z : (gradedRestriction P Λ β ρ).obj
-      ((contentCastFunctor P Λ (Finsupp.degree_add_add_eq_of_add_eq β hρ)
-          ((add_assoc β ν μ).trans (congrArg (β + ·) hρ))).obj M)) :
-    iterIncl P Λ β ν μ ((gradedRestrictionCompObjIso P Λ β ν μ hρ hνμ M).inv.hom z) =
-      directIncl P Λ β ν μ hρ z := by
-  rw [gradedRestrictionCompObjIso, isoMk_inv_hom]
-  simp [iterIncl]
-
 /-- **Transitivity of graded cyclotomic restriction.** Restricting a graded
 `R^Λ(β + ν + μ)`-module to `R^Λ(β + ν)` and then to `R^Λ(β)` is restricting it to `R^Λ(β)` along
 `ρ = ν + μ` directly, provided every colour sequence of content `ν + μ` starts with a sequence of
@@ -347,26 +332,15 @@ theorem gradedRestrictionInclusion_gradedRestrictionCompIso_inv_app
         (contentCastObjAddEquiv P Λ _ _ _ (gradedRestrictionInclusion P Λ β ν _
           (((gradedRestrictionCompIso P Λ β ν μ hρ hνμ).inv.app M).hom z))) =
       contentCastObjAddEquiv P Λ _ _ M (gradedRestrictionInclusion P Λ β ρ _ z) := by
-  exact iterIncl_gradedRestrictionCompObjIso_inv P Λ β ν μ hρ hνμ z
+  simp only [gradedRestrictionCompIso, NatIso.ofComponents_inv_app, gradedRestrictionCompObjIso,
+    isoMk_inv_hom]
+  simp [iterIncl]
 
 end Transitivity
 
 section Color
 
 variable (β : I →₀ ℕ) (i : I) (m : ℕ)
-
-omit [Fintype I] [DecidableEq I] in
-/-- The shift of `Eᵢ` at `β + mαᵢ` and the shift of `Eᵢ^m` at `β` add up to the shift of
-`Eᵢ^{m+1}` at `β`. -/
-private theorem symmetrizer_mul_add_symmetrizer_mul :
-    (A.symmetrizer i : ℤ) * (1 - A.corootPairing Λ (β + Finsupp.single i m) i) +
-        (A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2) =
-      (A.symmetrizer i : ℤ) *
-        (((m + 1 : ℕ) : ℤ) * (1 - A.corootPairing Λ β i) + 2 * (m + 1).choose 2) := by
-  rw [SymmetrizableDatum.corootPairing_add_single, SymmetrizableDatum.cartan_apply_self,
-    Nat.choose_succ_succ', Nat.choose_one_right]
-  push_cast
-  ring
 
 /-- **`Eᵢ` followed by the shifted restriction along `mαᵢ`.** Applying `Eᵢ` at `β + mαᵢ` and then
 graded restriction along `mαᵢ`, shifted by `dᵢ(m(1 - ⟨hᵢ, Λ - β⟩) + m(m - 1))` (the shift of
@@ -404,11 +378,41 @@ def gradedColorRestrictionCompIso :
         contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)) rfl ⋙
         gradedRestriction P Λ β (Finsupp.single i m))
       (shiftFunctorAddIso _ _ _ ≪≫
-        eqToIso (congrArg shiftFunctor (symmetrizer_mul_add_symmetrizer_mul Λ β i m))) ≪≫
+        eqToIso (congrArg shiftFunctor (A.symmetrizer_mul_add_symmetrizer_mul Λ β i m))) ≪≫
     Functor.isoWhiskerRight
       (gradedRestrictionCompIso P Λ β (Finsupp.single i m) (Finsupp.single i 1)
         (Finsupp.single_add i m 1).symm (content_castAdd_eq_single i m 1)) _
 
+/-- `gradedColorRestrictionCompIso` is assembled from the shift comparisons
+`contentCastShiftIso` and `gradedRestrictionShiftIso`, the additivity of shifts, and the
+transitivity isomorphism `gradedRestrictionCompIso`; their component formulas compute its
+components. -/
+theorem gradedColorRestrictionCompIso_def :
+    gradedColorRestrictionCompIso.{v} P Λ β i m =
+      Functor.isoWhiskerLeft (gradedRestriction P Λ (β + Finsupp.single i m) (Finsupp.single i 1))
+          (Functor.isoWhiskerRight (contentCastShiftIso P Λ
+            (Finsupp.degree.map_add β (Finsupp.single i m)) rfl
+            ((A.symmetrizer i : ℤ) * (1 - A.corootPairing Λ (β + Finsupp.single i m) i)))
+            (gradedRestriction P Λ β (Finsupp.single i m) ⋙
+              shiftFunctor ((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) +
+                2 * m.choose 2)))) ≪≫
+        Functor.isoWhiskerLeft
+          (gradedRestriction P Λ (β + Finsupp.single i m) (Finsupp.single i 1) ⋙
+            contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)) rfl)
+          (Functor.isoWhiskerRight (gradedRestrictionShiftIso P Λ β (Finsupp.single i m)
+            ((A.symmetrizer i : ℤ) * (1 - A.corootPairing Λ (β + Finsupp.single i m) i)))
+            (shiftFunctor
+              ((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2)))) ≪≫
+        Functor.isoWhiskerLeft
+          (gradedRestriction P Λ (β + Finsupp.single i m) (Finsupp.single i 1) ⋙
+            contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)) rfl ⋙
+            gradedRestriction P Λ β (Finsupp.single i m))
+          (shiftFunctorAddIso _ _ _ ≪≫
+            eqToIso (congrArg shiftFunctor (A.symmetrizer_mul_add_symmetrizer_mul Λ β i m))) ≪≫
+        Functor.isoWhiskerRight
+          (gradedRestrictionCompIso P Λ β (Finsupp.single i m) (Finsupp.single i 1)
+            (Finsupp.single_add i m 1).symm (content_castAdd_eq_single i m 1)) _ :=
+  (rfl)
 
 end Color
 

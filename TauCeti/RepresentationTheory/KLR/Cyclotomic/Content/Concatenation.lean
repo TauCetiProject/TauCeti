@@ -307,30 +307,6 @@ theorem mul_finalBlockMap_mul_concatIdempotent (hM : n₁ + n₂ = M)
   rw [mul_assoc, finalBlockMap_contentIdempotent_mul_concatIdempotent,
     initialBlockMap_concatIdempotent_mul_concatIdempotent β ν μ hνμ hM hL hρ]
 
-omit hνμ in
-private theorem commute_mul_finalBlockMap_concatIdempotent (hM : n₁ + n₂ = M) :
-    Commute (initialBlockMap P Λ (n₁ + n₂) (M + n₃) (by omega)
-        (concatIdempotent P Λ n₁ n₂ β ν) * finalBlockMap P Λ M n₃ (contentIdempotent μ))
-      (concatIdempotent P Λ M n₃ (β + ν) μ) := by
-  subst hM
-  rw [concatIdempotent_def (n := n₁ + n₂)]
-  have hF := ((isMulCentral_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) (β + ν)).comm
-    (concatIdempotent P Λ n₁ n₂ β ν)).symm.map
-      (initialBlockMap P Λ (n₁ + n₂) (n₁ + n₂ + n₃) (Nat.le_add_right _ _))
-  have hG := commute_initialBlockMap_finalBlockMap P Λ (n₁ + n₂) n₃
-  refine Commute.mul_left ?_ ?_
-  · exact hF.mul_right (hG _ _)
-  · exact (hG _ _).symm.mul_right (Commute.refl _)
-
-omit hνμ in
-private theorem isIdempotentElem_initialBlockMap_mul_finalBlockMap (hM : n₁ + n₂ = M) :
-    IsIdempotentElem (initialBlockMap P Λ (n₁ + n₂) (M + n₃) (by omega)
-        (concatIdempotent P Λ n₁ n₂ β ν) * finalBlockMap P Λ M n₃ (contentIdempotent μ)) := by
-  subst hM
-  exact ((isIdempotentElem_concatIdempotent P Λ n₁ n₂ β ν).map _).mul_of_commute
-    (commute_initialBlockMap_finalBlockMap P Λ (n₁ + n₂) n₃ _ _)
-    ((isIdempotentElem_contentIdempotent μ).map _)
-
 /-- The projection `e(β, ν) e(μ)` fixes `e(β, ρ)`, `ρ = ν + μ`, on the left, provided every
 sequence of content `ν + μ` starts with one of content `ν`. -/
 theorem mul_finalBlockMap_mul_initialBlockMap_concatIdempotent (hM : n₁ + n₂ = M)
@@ -341,8 +317,14 @@ theorem mul_finalBlockMap_mul_initialBlockMap_concatIdempotent (hM : n₁ + n₂
           (concatIdempotent P Λ n₁ L β ρ) =
       initialBlockMap P Λ (n₁ + L) (M + n₃) (by omega)
         (concatIdempotent P Λ n₁ L β ρ) := by
-  rw [← mul_finalBlockMap_mul_concatIdempotent β ν μ hνμ hM hL hρ, ← mul_assoc,
-    (isIdempotentElem_initialBlockMap_mul_finalBlockMap β ν μ hM).eq]
+  rw [← mul_finalBlockMap_mul_concatIdempotent β ν μ hνμ hM hL hρ, ← mul_assoc]
+  subst hM
+  -- The projection `e(β, ν) e(μ)` is the image of the idempotent `e(β, ν)` of `R^Λ(β + ν)`.
+  have h := IsIdempotentElem.Corner.isIdempotentElem_val
+    ((isIdempotentElem_contentConcatIdempotent P Λ n₁ n₂ β ν).map
+      (contentInitialBlockMap P Λ (n₁ + n₂) n₃ (β + ν) μ))
+  rw [val_contentInitialBlockMap_apply, val_contentConcatIdempotent] at h
+  rw [h.eq]
 
 /-- The projection `e(β + ν, μ)` fixes `e(β, ρ)`, `ρ = ν + μ`, on the left, provided every
 sequence of content `ν + μ` starts with one of content `ν`. -/
@@ -353,9 +335,15 @@ theorem concatIdempotent_mul_initialBlockMap_concatIdempotent (hM : n₁ + n₂ 
           (concatIdempotent P Λ n₁ L β ρ) =
       initialBlockMap P Λ (n₁ + L) (M + n₃) (by omega)
         (concatIdempotent P Λ n₁ L β ρ) := by
-  rw [← mul_finalBlockMap_mul_concatIdempotent β ν μ hνμ hM hL hρ, ← mul_assoc,
-    ← (commute_mul_finalBlockMap_concatIdempotent β ν μ hM).eq, mul_assoc,
-    (isIdempotentElem_concatIdempotent P Λ M n₃ (β + ν) μ).eq]
+  rw [← mul_finalBlockMap_mul_concatIdempotent β ν μ hνμ hM hL hρ, ← mul_assoc]
+  subst hM
+  -- The projection `e(β, ν) e(μ)` lies in the corner of `e(β + ν, μ)`.
+  have h : initialBlockMap P Λ (n₁ + n₂) (n₁ + n₂ + n₃) (by omega)
+      (concatIdempotent P Λ n₁ n₂ β ν) * finalBlockMap P Λ (n₁ + n₂) n₃ (contentIdempotent μ) =
+      (contentInitialBlockMap P Λ (n₁ + n₂) n₃ (β + ν) μ
+        (contentConcatIdempotent P Λ n₁ n₂ β ν)).val := by
+    rw [val_contentInitialBlockMap_apply, val_contentConcatIdempotent]
+  rw [h, IsIdempotentElem.mul_corner_val]
 
 end Blocks
 

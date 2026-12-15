@@ -633,7 +633,10 @@ private theorem gradedRestrictionInclusion_shiftLinearEquiv_apply
         (((gradedRestrictionObjLinearEquiv P Λ β ν (X.shiftObj s)).trans
           (gradedRestrictionObjLinearEquiv P Λ β ν X).symm) x) =
       gradedRestrictionInclusion P Λ β ν (X.shiftObj s) x :=
-  (rfl)
+  -- `rw` cannot rewrite here: `X` and `X.shiftObj s` agree only after unfolding the shift.
+  (congrArg _ (LinearEquiv.trans_apply x)).trans
+    ((gradedRestrictionInclusion_gradedRestrictionObjLinearEquiv_symm P Λ β ν X _).trans
+      (restrictionInclusion_gradedRestrictionObjLinearEquiv P Λ β ν (X.shiftObj s) x))
 
 /-- Graded restriction commutes with grading shifts. The components are the comparisons with
 ungraded restriction, which does not see the grading. -/
@@ -666,7 +669,11 @@ theorem gradedRestrictionInclusion_gradedRestrictionShiftIso_inv_app
         (((gradedRestrictionShiftIso P Λ β ν s).inv.app X).hom y) =
       gradedRestrictionInclusion P Λ β ν X y := by
   simp only [gradedRestrictionShiftIso, NatIso.ofComponents_inv_app, isoMk_inv_hom]
-  rfl
+  -- `rw` cannot rewrite here: `X` and `X.shiftObj s` agree only after unfolding the shift.
+  exact (congrArg _ ((LinearEquiv.symm_trans_apply y).trans
+      (congrArg _ (DFunLike.congr_fun (LinearEquiv.symm_symm _) y)))).trans
+    ((gradedRestrictionInclusion_gradedRestrictionObjLinearEquiv_symm P Λ β ν
+      (X.shiftObj s) _).trans (restrictionInclusion_gradedRestrictionObjLinearEquiv P Λ β ν X y))
 
 end Shift
 
