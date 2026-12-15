@@ -20,7 +20,6 @@ and proves the common bit-area scale identity `2π a² = 8π ℓ² log 2 ↔ a²
 * `TauCeti.Manifold.einsteinCoupling`: `8π ℓ²`.
 * `TauCeti.Manifold.common_bit_scale_iff`: `2π a² = 8π ℓ² log 2 ↔ a² = 4 ℓ² log 2`.
 * `TauCeti.Manifold.einsteinCoupling_pos`: positivity for `0 < ℓ`.
-* `TauCeti.Manifold.einsteinCoupling_mul_log_two`: `8π ℓ² log 2 = 2π a²`.
 
 ## References
 
@@ -54,10 +53,5 @@ lemma einsteinCoupling_pos {ℓ : ℝ} (hℓ : 0 < ℓ) : 0 < einsteinCoupling �
   unfold einsteinCoupling
   have := Real.pi_pos
   positivity
-
-/-- Exact identity `einsteinCoupling ℓ * log 2 = 2π a²` under `a² = 4 ℓ² log 2`. -/
-lemma einsteinCoupling_mul_log_two {a ℓ : ℝ} (ha : a ^ 2 = 4 * ℓ ^ 2 * log 2) :
-    einsteinCoupling ℓ * log 2 = 2 * Real.pi * a ^ 2 :=
-  ((common_bit_scale_iff a ℓ).mpr ha).symm
 
 end TauCeti.Manifold
