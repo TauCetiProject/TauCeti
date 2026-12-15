@@ -13,6 +13,7 @@ import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Basic.ENNReal.Approximation
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # UMD cube bounds on general filtrations
@@ -25,6 +26,7 @@ initial conditioning level is required to be sigma-finite.
 The Burkholder envelope and conditional Jensen give the estimate for finite-range paths.
 Simple martingale approximation then preserves the constant. In particular the estimate
 applies to locally centered Lᵖ differences, even when they are not globally integrable.
+Shifting time gives the same phase bound on every finite integer-time window.
 
 ## References
 
@@ -147,6 +149,34 @@ theorem CubeBound.eLpNorm_sum_smul_le_of_lpDifferences (hC : CubeBound 𝕜 E p 
     rw [← hsum]
     simpa only [Finset.sum_fn] using eventuallyEq_sum (s := univ) fun i _ ↦ hdf i
   rwa [eLpNorm_congr_ae heq, eLpNorm_congr_ae hplain] at ht
+
+/-- A cube bound controls deterministic phase transforms on every finite integer-time
+window, including its initial value, with the same constant. Only phases within the
+window are constrained. The path may be a martingale on a cover, and only the
+initial conditioning level must be sigma-finite. -/
+theorem CubeBound.eLpNorm_add_sum_Ioc_smul_le {F : Filtration ℤ m} {a b : ℤ}
+    [SigmaFinite (μ.trim (F.le a))] (hC : CubeBound 𝕜 E p C)
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ) (hp : 1 ≤ p) (hptop : p ≠ ∞)
+    (hab : a ≤ b) (c : ℤ → 𝕜) (hc : ∀ j ∈ Finset.Icc a b, ‖c j‖ = 1) :
+    eLpNorm (fun ω ↦ c a • f a ω + ∑ j ∈ Ioc a b, c j • (f j ω - f (j - 1) ω)) p μ ≤
+      C * eLpNorm (f b) p μ := by
+  obtain ⟨N, rfl⟩ : ∃ N : ℕ, b = a + N := ⟨(b - a).toNat, by omega⟩
+  have hg := hf.comp (Nat.mono_cast.const_add a)
+  let : SigmaFiniteFiltration μ (F.comp (Nat.mono_cast.const_add a)) :=
+    Filtration.sigmaFiniteFiltration_comp_of_le _
+      (fun j ↦ le_add_of_nonneg_right (Int.natCast_nonneg j))
+  have ht := hC.eLpNorm_scalarTransform_le_of_martingaleOnCover hg hp hptop
+    (fun j ↦ c (a + j)) (fun j hj ↦ hc _ (by simp; omega)) (n := N)
+  have heq : scalarTransform (fun j _ ↦ c (a + j)) (fun j : ℕ ↦ f (a + j)) N =
+      (fun ω ↦ c a • f a ω + ∑ j ∈ Ioc a (a + N), c j • (f j ω - f (j - 1) ω)) := by
+    ext ω
+    rw [scalarTransform_apply, sum_Ioc_add_eq_sum_range]
+    simp only [Nat.cast_zero, add_zero]
+    congr 1
+    apply sum_congr rfl
+    intro j _
+    simp [Nat.cast_add, ← add_assoc]
+  rwa [heq] at ht
 
 end TauCeti.UMD
 
