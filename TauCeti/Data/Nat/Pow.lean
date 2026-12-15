@@ -49,6 +49,7 @@ again a power of `q`.
 * `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
   `b < 2 ^ n`.
 * `Nat.sq_le_two_pow_add_one`: `n ^ 2 ≤ 2 ^ (n + 1)`.
+* `Nat.pow_dvd_iff_forall_dvd_div_pow`: `p ^ k ∣ n` iff `p ∣ n / p ^ j` for every `j < k`.
 -/
 
 public section
@@ -183,5 +184,15 @@ theorem mem_range_pow_iff {q n : ℕ} :
     · refine ⟨j + 1, ?_⟩
       rw [Nat.mul_div_cancel_left _ hq] at hj
       simp only [pow_succ', hj]
+
+/-- `p ^ k` divides `n` exactly when `p` divides `n / p ^ j` for every `j < k`. For a prime `p`
+these quotients modulo `p` are the last `k` base-`p` digits of `n`. -/
+theorem pow_dvd_iff_forall_dvd_div_pow {p n k : ℕ} : p ^ k ∣ n ↔ ∀ j < k, p ∣ n / p ^ j := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, forall_lt_succ_right, ← ih]
+    exact ⟨fun h ↦ ⟨dvd_of_mul_right_dvd h, Nat.dvd_div_of_mul_dvd h⟩,
+      fun ⟨h, h'⟩ ↦ Nat.mul_dvd_of_dvd_div h h'⟩
 
 end Nat
