@@ -183,9 +183,7 @@ private theorem dickson_one_eq_sum_dicksonTerm (a : R) {n : ℕ} (hn : n ≠ 0) 
   | more n ih₁ ih₂ =>
     rcases eq_or_ne n 0 with rfl | hn₀
     · have h₂₁ : dicksonCoeff 2 1 = 2 := by simpa using dicksonCoeff_eq_choose_add_choose 0 0
-      rw [sum_range_succ, sum_range_succ, sum_range_one, dicksonTerm_zero_right a two_ne_zero,
-        dicksonTerm_eq_zero a (by norm_num : 0 + 2 < 2 * 2), dickson_two, dicksonTerm, h₂₁]
-      simp only [map_mul, map_neg, pow_one, Nat.cast_ofNat, map_ofNat]
+      simp [sum_range_succ, dicksonTerm, h₂₁]
       ring
     rw [dickson_add_two, ih₂ (by omega), ih₁ hn₀, sum_dicksonTerm_add_two a hn₀]
 
