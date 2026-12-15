@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.Pade.LowestTerms
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
-import Mathlib.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # The Padé approximant by its order of contact
@@ -26,8 +26,6 @@ divisors (`PowerSeries.X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul`).
 
 ## Main results
 
-* `PowerSeries.X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul`: if `X^k ∣ c g` for a nonzero polynomial
-  `c`, then `X^{k - deg c} ∣ g`.
 * `PowerSeries.isPadePair_X_pow_mul_iff`: `(X^d p̂, X^d q̂)` is a Padé pair iff
   `X^{m+n+1-d} ∣ p̂ - f q̂`.
 * `PowerSeries.eq_pade_iff`: a rational function of type `(m, n)` is `r_{mn}` iff
@@ -44,29 +42,6 @@ public section
 open Polynomial RatFunc TauCeti
 
 namespace PowerSeries
-
-section NoZeroDivisors
-
-variable {R : Type*} [Semiring R] [NoZeroDivisors R]
-
-/-- A nonzero polynomial factor `c` takes away at most `deg c` powers of `X`: if `X^k` divides
-`c g` in the power series ring, then `X^{k - deg c}` divides `g`. -/
-theorem X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul {c : R[X]} (hc : c ≠ 0) {g : PowerSeries R}
-    {k : ℕ} (h : X ^ k ∣ (c : PowerSeries R) * g) : X ^ (k - c.natDegree) ∣ g := by
-  rw [X_pow_dvd_iff, ← nat_le_order_iff, order_mul] at h
-  rw [X_pow_dvd_iff, ← nat_le_order_iff]
-  -- The order of `c` is at most its degree, the index of its leading coefficient.
-  have hc' : order (c : PowerSeries R) ≤ c.natDegree :=
-    order_le _ (by rwa [Polynomial.coeff_coe, coeff_natDegree, Ne, leadingCoeff_eq_zero])
-  have hk := h.trans (add_le_add hc' le_rfl)
-  generalize order g = o at hk ⊢
-  induction o using ENat.recTopCoe with
-  | top => exact le_top
-  | coe o =>
-    norm_cast at hk ⊢
-    omega
-
-end NoZeroDivisors
 
 variable {K : Type*} [Field K] {f : PowerSeries K} {m n : ℕ}
 
@@ -95,10 +70,7 @@ theorem isPadePair_X_pow_mul_iff {r : RatFunc K} (hnum : r.num.natDegree ≤ m)
     rw [← pow_add]
     congr 1
     omega
-  rw [isPadePair_iff, Polynomial.coe_mul, Polynomial.coe_mul, Polynomial.coe_pow,
-    Polynomial.coe_X, hX, show (PowerSeries.X : PowerSeries K) ^ d * (r.num : PowerSeries K) -
-      f * (PowerSeries.X ^ d * (r.denom : PowerSeries K)) =
-        PowerSeries.X ^ d * ((r.num : PowerSeries K) - f * (r.denom : PowerSeries K)) by ring,
+  rw [isPadePair_iff, coe_mul_sub_mul_coe_mul, Polynomial.coe_pow, Polynomial.coe_X, hX,
     mul_dvd_mul_iff_left (pow_ne_zero _ PowerSeries.X_ne_zero)]
   exact ⟨fun h ↦ h.2.2.2, fun h ↦ ⟨hdeg.1, hdeg.2,
     mul_ne_zero (pow_ne_zero _ Polynomial.X_ne_zero) (denom_ne_zero r), h⟩⟩
@@ -121,9 +93,7 @@ theorem eq_pade_iff (f : PowerSeries K) (m n : ℕ) {r : RatFunc K}
       rintro rfl
       exact h.den_ne_zero (by rw [hq, zero_mul])
     have hdvd := h.X_pow_dvd
-    rw [hp, hq, Polynomial.coe_mul, Polynomial.coe_mul, show (c : PowerSeries K) *
-      (pade f m n).num - f * (c * (pade f m n).denom) =
-        c * ((pade f m n).num - f * (pade f m n).denom) by ring] at hdvd
+    rw [hp, hq, coe_mul_sub_mul_coe_mul] at hdvd
     exact (pow_dvd_pow _ (by omega)).trans (X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul hc0 hdvd)
   · intro h
     rw [((isPadePair_X_pow_mul_iff hnum hden).2 h).pade_eq, map_mul, map_mul,

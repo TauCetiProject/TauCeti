@@ -30,6 +30,10 @@ coefficients `map f` acts on the constant coefficient.
 
 ## Main results
 
+* `PowerSeries.coe_mul_sub_mul_coe_mul`: a common polynomial factor scales the residual
+  `a - f * b` by that factor.
+* `PowerSeries.coeff_mul_coe_eq_sum_coeffZ`: the coefficients of `f q` for a polynomial `q` of
+  degree at most `n` in terms of `coeffZ`.
 * `TauCeti.surjective_sum_mul_map_of_surjective_constantCoeff` lifts solvability of
   a finite sum of coefficient maps from the constant coefficient to the full power series.
 * `TauCeti.eq_of_eq_add_C_mul_X_pow_mul`: for `d > 0`, the equation `D = B + a X ^ d D` has at
@@ -333,3 +337,31 @@ theorem isRegular_coe_of_ne_zero {R : Type*} [Ring R] [NoZeroDivisors R] {p : R[
   IsRegular.of_ne_zero' (by rwa [Ne, coe_eq_zero_iff])
 
 end Polynomial
+
+namespace PowerSeries
+
+variable {R : Type*} [Semiring R]
+
+/-- The coefficient of `X^k` in `f q`, for a polynomial `q` of degree at most `n`, is
+`∑_{l ≤ n} c_{k-l} q_l`, with `c_j = 0` for `j < 0`. -/
+theorem coeff_mul_coe_eq_sum_coeffZ {n : ℕ} {q : Polynomial R} (f : PowerSeries R)
+    (hq : q.natDegree ≤ n) (k : ℕ) :
+    coeff k (f * (q : PowerSeries R)) =
+      ∑ l ∈ Finset.range (n + 1), coeffZ f ((k : ℤ) - l) * q.coeff l := by
+  conv_lhs => rw [q.as_sum_range' (n + 1) (by omega)]
+  rw [Polynomial.coe_sum, Finset.mul_sum, map_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [← Polynomial.C_mul_X_pow_eq_monomial]
+  push_cast
+  rw [← mul_assoc, coeff_mul_X_pow', coeff_mul_C]
+  split_ifs with hl
+  · rw [← coeffZ_natCast, Nat.cast_sub hl]
+  · rw [coeffZ_of_neg f (by omega), zero_mul]
+
+/-- Multiplying both polynomials by `c` multiplies the residual `a - f * b` by `c`. -/
+theorem coe_mul_sub_mul_coe_mul {S : Type*} [CommRing S] (c a b : Polynomial S) (f : S⟦X⟧) :
+    ((c * a : Polynomial S) : S⟦X⟧) - f * ((c * b : Polynomial S) : S⟦X⟧) =
+      c * ((a : S⟦X⟧) - f * b) := by
+  rw [Polynomial.coe_mul, Polynomial.coe_mul, mul_left_comm f, mul_sub]
+
+end PowerSeries

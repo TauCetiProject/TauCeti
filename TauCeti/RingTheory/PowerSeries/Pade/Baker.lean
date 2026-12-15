@@ -29,8 +29,6 @@ has `q(0) ≠ 0`, and normalizing a Padé pair gives a Baker pair.
 
 ## Main results
 
-* `PowerSeries.coeff_mul_coe_eq_sum_coeffZ`: the coefficients of `f q` for a polynomial `q` of
-  degree at most `n` in terms of `coeffZ`.
 * `PowerSeries.IsPadePair.isBakerPade_C_mul`: a Padé pair with `q(0) ≠ 0`, divided by `q(0)`, is
   a Baker pair.
 * `PowerSeries.IsPadePair.eval_zero_ne_zero_of_det_ne_zero`: if `C(m/n) ≠ 0`, every Padé
@@ -52,26 +50,6 @@ public section
 open Matrix Polynomial RatFunc
 
 namespace PowerSeries
-
-section Semiring
-
-variable {R : Type*} [Semiring R] {f : PowerSeries R} {n : ℕ} {q : R[X]}
-
-/-- The coefficient of `X^k` in `f q`, for a polynomial `q` of degree at most `n`, is
-`∑_{l ≤ n} c_{k-l} q_l`, with `c_j = 0` for `j < 0`. -/
-theorem coeff_mul_coe_eq_sum_coeffZ (f : PowerSeries R) (hq : q.natDegree ≤ n) (k : ℕ) :
-    coeff k (f * (q : PowerSeries R)) =
-      ∑ l ∈ Finset.range (n + 1), coeffZ f ((k : ℤ) - l) * q.coeff l := by
-  conv_lhs => rw [q.as_sum_range' (n + 1) (by omega)]
-  rw [Polynomial.coe_sum, Finset.mul_sum, map_sum]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [← C_mul_X_pow_eq_monomial, Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_pow,
-    Polynomial.coe_X, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C]
-  split_ifs with hl
-  · rw [← coeffZ_natCast, Nat.cast_sub hl]
-  · rw [coeffZ_of_neg f (by omega), zero_mul]
-
-end Semiring
 
 section CommRing
 
@@ -117,9 +95,7 @@ theorem IsPadePair.isBakerPade_C_mul (h : IsPadePair f m n p q) (hq : q.eval 0 �
     IsBakerPade f m n (Polynomial.C (q.eval 0)⁻¹ * p) (Polynomial.C (q.eval 0)⁻¹ * q) := by
   refine isBakerPade_iff.2 ⟨natDegree_C_mul_le _ _ |>.trans h.natDegree_num_le,
     natDegree_C_mul_le _ _ |>.trans h.natDegree_den_le, by simp [inv_mul_cancel₀ hq], ?_⟩
-  rw [Polynomial.coe_mul, Polynomial.coe_mul, Polynomial.coe_C,
-    show (PowerSeries.C (q.eval 0)⁻¹ : PowerSeries K) * p - f * (PowerSeries.C (q.eval 0)⁻¹ * q) =
-      PowerSeries.C (q.eval 0)⁻¹ * (p - f * q) by ring]
+  rw [coe_mul_sub_mul_coe_mul]
   exact h.X_pow_dvd.mul_left _
 
 /-- **The Baker approximant exists iff the order is full**: there is a Baker pair of type
@@ -135,13 +111,10 @@ theorem exists_isBakerPade_iff_X_pow_dvd :
     have hc : IsUnit (c : PowerSeries K) := by
       have h1 := h.eval_zero
       rw [hB, eval_mul] at h1
-      rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe,
-        coeff_zero_eq_eval_zero]
-      exact Ne.isUnit (left_ne_zero_of_mul_eq_one h1)
+      simpa [isUnit_iff_constantCoeff, Polynomial.constantCoeff_coe, coeff_zero_eq_eval_zero]
+        using left_ne_zero_of_mul_eq_one h1
     have hdvd := h.X_pow_dvd
-    rw [hA, hB, Polynomial.coe_mul, Polynomial.coe_mul, show (c : PowerSeries K) *
-      (pade f m n).num - f * (c * (pade f m n).denom) =
-        c * ((pade f m n).num - f * (pade f m n).denom) by ring] at hdvd
+    rw [hA, hB, coe_mul_sub_mul_coe_mul] at hdvd
     exact hc.dvd_mul_left.1 hdvd
   · intro h
     exact ⟨_, _, IsPadePair.isBakerPade_C_mul (isPadePair_iff.2 ⟨natDegree_num_pade_le f m n,
