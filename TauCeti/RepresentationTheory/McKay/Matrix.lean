@@ -235,9 +235,9 @@ theorem mcKayMatrix_pow_apply_of_irreducibleCharacter_eq_one (n : ℕ)
 
 /-- **The McKay form is positive semidefinite**: in characteristic zero, if the character of `ρ`
 is invariant under inversion, then `(dim ρ) • 1 - M` is positive semidefinite over every linearly
-ordered field with trivial star, such as `ℝ`. Here `M` is symmetric with nonnegative entries and
-has the positive eigenvector `δ` with eigenvalue `dim ρ`. -/
-theorem posSemidef_finrank_smul_one_sub_mcKayMatrix {K : Type*} [Field K] [LinearOrder K]
+ordered commutative ring with trivial star, such as `ℤ` or `ℝ`. Here `M` is symmetric with
+nonnegative entries and has the positive eigenvector `δ` with eigenvalue `dim ρ`. -/
+theorem posSemidef_finrank_smul_one_sub_mcKayMatrix {K : Type*} [CommRing K] [LinearOrder K]
     [IsStrictOrderedRing K] [StarRing K] [TrivialStar K]
     (h : ∀ g, ρ.character g⁻¹ = ρ.character g) :
     ((finrank k V : K) • (1 : Matrix _ _ K) -

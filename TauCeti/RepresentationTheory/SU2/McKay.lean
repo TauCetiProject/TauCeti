@@ -55,8 +55,9 @@ theorem mcKayMatrix_su2DefiningRepresentation_mulVec_characterDegree :
   rw [Representation.mcKayMatrix_mulVec_characterDegree, finrank_fin_fun]
 
 /-- **The McKay form of a finite subgroup of `SU(2)` is positive semidefinite**: `2 • 1 - M` is
-positive semidefinite over every linearly ordered field with trivial star, such as `ℝ`. -/
-theorem posSemidef_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation {K : Type*} [Field K]
+positive semidefinite over every linearly ordered commutative ring with trivial star, such as `ℤ`
+or `ℝ`. -/
+theorem posSemidef_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation {K : Type*} [CommRing K]
     [LinearOrder K] [IsStrictOrderedRing K] [StarRing K] [TrivialStar K] :
     ((2 : K) • (1 : Matrix _ _ K) -
       H.su2DefiningRepresentation.mcKayMatrix.map (Nat.cast : ℕ → K)).PosSemidef := by
