@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Defs
-public import TauCeti.NumberTheory.BinaryQuartic.DiscriminantLocus
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
@@ -24,10 +23,10 @@ Then there is a constant `C`, depending only on `f`, such that for every prime `
 `v ∈ (ℤ ⧸ p²)ⁿ` with `f(v) ≡ 0 (mod p²)` number at most `C · p ^ (2n - 2)`, a proportion at most
 `C / p²` of all residues; in terms of the Haar probability measure on `ℤ_pⁿ`, the set where
 `p² ∣ f` has measure `O(p⁻²)`, uniformly in `p`. This is the uniformity
-estimate that makes the Euler products `∏_p (1 - μ_p(p² ∣ f))` of squarefree sieves converge; it
-applies to the discriminants of binary quartic and binary cubic forms, whose coprimality to their
-derivative in the last coefficient is `TauCeti.BinaryQuartic.isRelPrime_discPoly_pderiv` and
-`TauCeti.Cubic.isRelPrime_discrPoly_pderiv`.
+estimate that makes the Euler products `∏_p (1 - μ_p(p² ∣ f))` of squarefree sieves converge. It
+is applied to the discriminants of binary quartic and binary cubic forms in
+`TauCeti.NumberTheory.BinaryQuartic.DiscriminantDensity` and
+`TauCeti.NumberTheory.ArithmeticStatistics.CubicDiscriminantDensity`.
 
 Sort the zeros of `f` modulo `p²` by their reductions `a` modulo `p`: those above `a` are the zero
 lifts `MvPolynomial.zeroLifts f p 1 a`, and there are none unless `f(a) ≡ 0 (mod p)`. The zeros
@@ -50,10 +49,6 @@ reason: a prime dividing every coefficient of `f` is one of those finitely many 
 
 * `TauCeti.GeometricSieve.exists_sq_mul_ncard_zmod_sq_points_le`: the bound
   `p² · #{v ∈ (ℤ ⧸ p²)ⁿ : f(v) = 0} ≤ C · p ^ (2n)` for every prime `p`.
-* `TauCeti.BinaryQuartic.exists_sq_mul_ncard_disc_eq_zero_le`: the case of the discriminant of
-  binary quartic forms, `n = 5`.
-* `TauCeti.Cubic.exists_sq_mul_ncard_discr_eq_zero_le`: the case of the discriminant of binary
-  cubic forms, `n = 4`.
 
 ## References
 
@@ -86,33 +81,23 @@ private theorem exists_ncard_zmod_points_mul_le [Finite σ] {f : MvPolynomial σ
   have hdim : ringKrullDim (MvPolynomial σ ℚ) = Nat.card σ := by
     simp [ringKrullDim_eq_zero_of_field]
   -- `V(f, ∂ᵢf)` has codimension at least two over `ℚ`.
-  obtain ⟨K₂, M₂, hK₂⟩ := exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le
-    (Ideal.span {f, pderiv i f}) (k := 2) (n := Nat.card σ) (by
-      rw [Ideal.map_span, Set.image_pair, ← pderiv_map, ← hdim]
+  obtain ⟨K₂, M₂, hK₂⟩ := exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_span_add_le
+    {f, pderiv i f} (k := 2) (n := Nat.card σ) (by
+      rw [Set.image_pair, ← pderiv_map, ← hdim]
       exact Ideal.ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime hf)
   -- `V(f)` has codimension at least one over `ℚ`, as `f ≠ 0`.
   have hf0 : map (Int.castRingHom ℚ) f ≠ 0 := fun h ↦
     not_isRelPrime_zero_zero (by rwa [h, map_zero] at hf)
-  obtain ⟨K₁, M₁, hK₁⟩ := exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le
-    (Ideal.span {f}) (k := 1) (n := Nat.card σ) (by
-      rw [Ideal.map_span, Set.image_singleton, ← hdim]
+  obtain ⟨K₁, M₁, hK₁⟩ := exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_span_add_le
+    {f} (k := 1) (n := Nat.card σ) (by
+      rw [Set.image_singleton, ← hdim]
       exact ringKrullDim_quotient_succ_le_of_nonZeroDivisor (mem_nonZeroDivisors_of_ne_zero hf0))
-  refine ⟨max K₁ K₂, max M₁ M₂, fun p hp hpM ↦ ?_⟩
-  have : NeZero p := ⟨hp.ne_zero⟩
-  refine ⟨?_, ?_⟩
-  · refine le_trans (Nat.mul_le_mul_right _ (Set.ncard_le_ncard
-      (t := {a : σ → ZMod p | ∀ g ∈ Ideal.span {f, pderiv i f}, aeval a g = 0})
-      (fun a ha g hg ↦ ?_) (Set.toFinite _))) ((hK₂ p hp ((le_max_right _ _).trans_lt hpM)).trans
-        (Nat.mul_le_mul_right _ (le_max_right _ _)))
-    obtain ⟨u, v, rfl⟩ := Ideal.mem_span_pair.mp hg
-    simp [ha.1, ha.2]
-  · refine le_trans (Nat.mul_le_mul_right _ (Set.ncard_le_ncard
-      (t := {a : σ → ZMod p | ∀ g ∈ Ideal.span {f}, aeval a g = 0})
-      (fun a ha g hg ↦ ?_) (Set.toFinite _))) ((hK₁ p hp ((le_max_left _ _).trans_lt hpM)).trans
-        (Nat.mul_le_mul_right _ (le_max_left _ _)))
-    obtain ⟨u, rfl⟩ := Ideal.mem_span_singleton'.mp hg
-    rw [Set.mem_ofPred_eq] at ha
-    simp [ha]
+  simp only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq] at hK₁ hK₂
+  exact ⟨max K₁ K₂, max M₁ M₂, fun p hp hpM ↦
+    ⟨(hK₂ p hp ((le_max_right _ _).trans_lt hpM)).trans
+      (Nat.mul_le_mul_right _ (le_max_right _ _)),
+    (hK₁ p hp ((le_max_left _ _).trans_lt hpM)).trans
+      (Nat.mul_le_mul_right _ (le_max_left _ _))⟩⟩
 
 /-- **Local density of values divisible by `p²`.** Let `f ∈ ℤ[σ]`, with `σ` finite of cardinality
 `n`, be coprime over `ℚ` to its partial derivative `∂ᵢf` in some variable `i`. Then there is a
@@ -156,45 +141,3 @@ theorem exists_sq_mul_ncard_zmod_sq_points_le [Finite σ] (f : MvPolynomial σ �
           Nat.mul_le_mul_right _ (Nat.le_add_left _ _)
 
 end TauCeti.GeometricSieve
-
-namespace TauCeti.BinaryQuartic
-
-/-- **Binary quartic forms with discriminant divisible by `p²`.** There is a constant `C` such
-that for every prime `p`, the binary quartic forms over `ℤ ⧸ p²` with vanishing discriminant
-satisfy `p² · #{f} ≤ C · p ^ 10`: they make up a proportion at most `C / p²` of all forms. -/
-theorem exists_sq_mul_ncard_disc_eq_zero_le :
-    ∃ C : ℕ, ∀ p : ℕ, p.Prime →
-      p ^ 2 * {f : BinaryQuartic (ZMod (p ^ 2)) | disc f = 0}.ncard ≤ C * p ^ 10 := by
-  obtain ⟨C, hC⟩ := GeometricSieve.exists_sq_mul_ncard_zmod_sq_points_le (discPoly ℤ)
-    (Fin.last 4) (by
-      rw [map_discPoly]
-      exact isRelPrime_discPoly_pderiv (by norm_num) (by norm_num))
-  refine ⟨C, fun p hp ↦ ?_⟩
-  have h := hC p hp
-  simp only [aeval_def, ← eval_map, map_discPoly, eval_discPoly, Nat.card_eq_fintype_card,
-    Fintype.card_fin] at h
-  exact h
-
-end TauCeti.BinaryQuartic
-
-namespace TauCeti.Cubic
-
-/-- **Binary cubic forms with discriminant divisible by `p²`.** There is a constant `C` such
-that for every prime `p`, the binary cubic forms `a x³ + b x² y + c x y² + d y³` over `ℤ ⧸ p²`
-with vanishing discriminant satisfy `p² · #{(a, b, c, d)} ≤ C · p ^ 8`: they make up a proportion
-at most `C / p²` of all forms. -/
-theorem exists_sq_mul_ncard_discr_eq_zero_le :
-    ∃ C : ℕ, ∀ p : ℕ, p.Prime →
-      p ^ 2 * {v : Fin 4 → ZMod (p ^ 2) | Cubic.discr ⟨v 0, v 1, v 2, v 3⟩ = 0}.ncard ≤
-        C * p ^ 8 := by
-  obtain ⟨C, hC⟩ := GeometricSieve.exists_sq_mul_ncard_zmod_sq_points_le (discrPoly ℤ)
-    (Fin.last 3) (by
-      rw [map_discrPoly]
-      exact isRelPrime_discrPoly_pderiv (by norm_num) (by norm_num))
-  refine ⟨C, fun p hp ↦ ?_⟩
-  have h := hC p hp
-  simp only [aeval_def, ← eval_map, map_discrPoly, eval_discrPoly, Nat.card_eq_fintype_card,
-    Fintype.card_fin] at h
-  exact h
-
-end TauCeti.Cubic

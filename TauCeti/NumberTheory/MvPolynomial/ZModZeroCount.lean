@@ -71,8 +71,12 @@ that controls the points at which `Q` is divisible by `n` with a cofactor coprim
   their reductions modulo `p ^ k`.
 * `MvPolynomial.pow_card_mul_correctedZeroCount_add_singularZeroCount`: the singular correction
   `p ^ |σ| ρ'_Q(p ^ k) + ρsing_Q(p ^ (k + 1)) = p ^ |σ| ρ_Q(p ^ k)`.
-* `MvPolynomial.ncard_zmod_sq_points_le`: the zeros modulo `p ^ 2` number at most `p ^ |σ|` times
-  the common zeros of `Q` and `∂ᵢQ` modulo `p` plus `p ^ (|σ| - 1)` times the zeros modulo `p`.
+* `MvPolynomial.ncard_zmod_pow_succ_points_le`: for `k ≥ 1`, the zeros modulo `p ^ (k + 1)` number
+  at most `p ^ |σ|` times the zeros of `Q` modulo `p ^ k` at which `∂ᵢQ` vanishes modulo `p` plus
+  `p ^ (|σ| - 1)` times the zeros modulo `p ^ k`.
+* `MvPolynomial.ncard_zmod_sq_points_le`: the case `k = 1`: the zeros modulo `p ^ 2` number at most
+  `p ^ |σ|` times the common zeros of `Q` and `∂ᵢQ` modulo `p` plus `p ^ (|σ| - 1)` times the zeros
+  modulo `p`.
 
 ## References
 
@@ -492,54 +496,82 @@ theorem pow_card_mul_correctedZeroCount_add_singularZeroCount [Fintype σ] [Fact
     not_or, not_not]
   exact ⟨fun h ↦ ⟨Q.aeval_eq_zero_of_mem_zeroLifts h.2.some_mem, h⟩, fun h ↦ h.2⟩
 
+/-- The zeros of `Q` modulo `p ^ (k + 1)` in the fibre of the reduction modulo `p ^ k` above `x` are
+the zero lifts of `x`. -/
+theorem setOf_aeval_eq_zero_inter_preimage_singleton (x : σ → ZMod (p ^ k)) :
+    {y : σ → ZMod (p ^ (k + 1)) | aeval y Q = 0} ∩
+      (ZMod.castHom (Dvd.intro_left p (pow_succ' p k).symm) (ZMod (p ^ k)) ∘ ·) ⁻¹' {x} =
+        Q.zeroLifts p k x := by
+  ext y
+  exact and_comm
+
+/-- **Zeros modulo `p ^ (k + 1)` from zeros modulo `p ^ k`.** For every prime `p`, every `k ≥ 1` and
+every variable `i`, the zeros of `Q` modulo `p ^ (k + 1)` number at most `p ^ |σ|` times the zeros
+of `Q` modulo `p ^ k` at which `∂ᵢQ` vanishes modulo `p`, plus `p ^ (|σ| - 1)` times the zeros of
+`Q` modulo `p ^ k`: sorted by their reductions modulo `p ^ k`, they are the zero lifts of the zeros
+modulo `p ^ k`, of which a smooth zero has `p ^ (|σ| - 1)`
+(`MvPolynomial.natCard_zeroLifts_of_not_isSingularMod`) and a singular zero, at which `∂ᵢQ` vanishes
+modulo `p`, at most `p ^ |σ|` (`MvPolynomial.natCard_zeroLifts_of_isSingularMod`). -/
+theorem ncard_zmod_pow_succ_points_le [Finite σ] [Fact p.Prime] (hk : k ≠ 0) (i : σ) :
+    {y : σ → ZMod (p ^ (k + 1)) | aeval y Q = 0}.ncard ≤
+      {x : σ → ZMod (p ^ k) | aeval x Q = 0 ∧
+        aeval (fun j ↦ ((x j).cast : ZMod p)) (pderiv i Q) = 0}.ncard * p ^ Nat.card σ +
+        {x : σ → ZMod (p ^ k) | aeval x Q = 0}.ncard * p ^ (Nat.card σ - 1) := by
+  classical
+  let := Fintype.ofFinite σ
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  set Y := {y : σ → ZMod (p ^ (k + 1)) | aeval y Q = 0}
+  set S := {x : σ → ZMod (p ^ k) | aeval x Q = 0 ∧
+    aeval (fun j ↦ ((x j).cast : ZMod p)) (pderiv i Q) = 0}
+  set Z := {x : σ → ZMod (p ^ k) | aeval x Q = 0}
+  have hfib (x : σ → ZMod (p ^ k)) :
+      #{y ∈ Y.toFinset | reduceHom p k ∘ y = x} = Nat.card (Q.zeroLifts p k x) := by
+    rw [← Q.setOf_aeval_eq_zero_inter_preimage_singleton, Nat.card_coe_set_eq,
+      ← Set.ncard_coe_finset]
+    congr 1
+    ext y
+    simp [Y]
+  have hlift (x : σ → ZMod (p ^ k)) : Nat.card (Q.zeroLifts p k x) ≤
+      (if x ∈ S then p ^ Nat.card σ else 0) + if x ∈ Z then p ^ (Nat.card σ - 1) else 0 := by
+    rcases (Q.zeroLifts p k x).eq_empty_or_nonempty with h | h
+    · simp [h]
+    have hx : x ∈ Z := Q.aeval_eq_zero_of_mem_zeroLifts h.some_mem
+    rw [Nat.card_eq_fintype_card (α := σ)]
+    by_cases hs : Q.IsSingularMod p x
+    · have hxS : x ∈ S := ⟨hx, Q.isSingularMod_iff.mp hs i⟩
+      rw [Q.natCard_zeroLifts_of_isSingularMod hk hs h, ite_eq_left hxS]
+      exact Nat.le_add_right _ _
+    · rw [Q.natCard_zeroLifts_of_not_isSingularMod hk hx hs, ite_eq_left hx]
+      exact Nat.le_add_left _ _
+  calc Y.ncard = ∑ x, #{y ∈ Y.toFinset | reduceHom p k ∘ y = x} := by
+        rw [Set.ncard_eq_toFinset_card']
+        exact Finset.card_eq_sum_card_fiberwise fun _ _ ↦ Finset.mem_univ _
+    _ ≤ ∑ x, ((if x ∈ S then p ^ Nat.card σ else 0) +
+          if x ∈ Z then p ^ (Nat.card σ - 1) else 0) :=
+        Finset.sum_le_sum fun x _ ↦ (hfib x).trans_le (hlift x)
+    _ = S.ncard * p ^ Nat.card σ + Z.ncard * p ^ (Nat.card σ - 1) := by
+        simp [Finset.sum_add_distrib, Finset.sum_ite, Set.ncard_eq_toFinset_card']
+
 /-- **Zeros modulo `p ^ 2` from zeros modulo `p`.** For every prime `p` and every variable `i`, the
 zeros of `Q` modulo `p ^ 2` number at most `p ^ |σ|` times the common zeros of `Q` and `∂ᵢQ`
-modulo `p`, plus `p ^ (|σ| - 1)` times the zeros of `Q` modulo `p`: sorted by their reductions
-modulo `p`, they are the zero lifts `Q.zeroLifts p 1` of the zeros modulo `p`, of which a smooth
-zero has `p ^ (|σ| - 1)` (`MvPolynomial.natCard_zeroLifts_of_not_isSingularMod`) and a singular
-zero, a common zero of `Q` and `∂ᵢQ`, at most `p ^ |σ|`
-(`MvPolynomial.natCard_zeroLifts_of_isSingularMod`). -/
+modulo `p`, plus `p ^ (|σ| - 1)` times the zeros of `Q` modulo `p`. This is
+`MvPolynomial.ncard_zmod_pow_succ_points_le` for `k = 1`, with the counts over `ZMod p`. -/
 theorem ncard_zmod_sq_points_le [Finite σ] [Fact p.Prime] (i : σ) :
     {v : σ → ZMod (p ^ 2) | aeval v Q = 0}.ncard ≤
       {a : σ → ZMod p | aeval a Q = 0 ∧ aeval a (pderiv i Q) = 0}.ncard * p ^ Nat.card σ +
         {a : σ → ZMod p | aeval a Q = 0}.ncard * p ^ (Nat.card σ - 1) := by
-  classical
-  let := Fintype.ofFinite σ
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  -- Count modulo `p ^ (1 + 1)` and `p ^ 1`, the moduli of `MvPolynomial.zeroLifts Q p 1`.
-  have key : {v : σ → ZMod (p ^ (1 + 1)) | aeval v Q = 0}.ncard ≤
-      {a : σ → ZMod (p ^ 1) | aeval a Q = 0 ∧
-        aeval (fun j ↦ ((a j).cast : ZMod p)) (pderiv i Q) = 0}.ncard * p ^ Fintype.card σ +
-        {a : σ → ZMod (p ^ 1) | aeval a Q = 0}.ncard * p ^ (Fintype.card σ - 1) := by
-    have : NeZero (p ^ 1) := ⟨pow_ne_zero 1 (NeZero.ne p)⟩
-    have : NeZero (p ^ (1 + 1)) := ⟨pow_ne_zero _ (NeZero.ne p)⟩
-    simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
-      Finset.sum_mul, ite_mul, one_mul, zero_mul, ← Finset.sum_add_distrib]
-    rw [← Finset.card_filter, Finset.card_eq_sum_card_fiberwise (t := Finset.univ)
-      (f := (ZMod.castHom (Dvd.intro_left p (pow_succ' p 1).symm) (ZMod (p ^ 1)) ∘ ·))
-      fun _ _ ↦ Finset.mem_univ _]
-    refine Finset.sum_le_sum fun x _ ↦ ?_
-    have hfib : #{v ∈ {v : σ → ZMod (p ^ (1 + 1)) | aeval v Q = 0} |
-        ZMod.castHom (Dvd.intro_left p (pow_succ' p 1).symm) (ZMod (p ^ 1)) ∘ v = x} =
-        Nat.card (Q.zeroLifts p 1 x) := by
-      rw [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card']
-      congr 1
-      ext y
-      simp [and_comm]
-    rw [hfib]
-    rcases (Q.zeroLifts p 1 x).eq_empty_or_nonempty with h | h
-    · simp [h]
-    have hx := Q.aeval_eq_zero_of_mem_zeroLifts h.some_mem
-    by_cases hs : Q.IsSingularMod p x
-    · rw [Q.natCard_zeroLifts_of_isSingularMod one_ne_zero hs h,
-        ite_eq_left ⟨hx, (Q.isSingularMod_iff.mp hs) i⟩]
-      exact Nat.le_add_right _ _
-    · rw [Q.natCard_zeroLifts_of_not_isSingularMod one_ne_zero hx hs, ite_eq_left hx]
-      exact Nat.le_add_left _ _
-  rw [pow_one] at key
-  simp only [ZMod.cast_id] at key
-  rwa [Nat.card_eq_fintype_card]
-
+  -- The reduction `φ : ℤ / p ^ 1 → ℤ / p` is injective, so it embeds the zeros modulo `p ^ 1`
+  -- into the zeros modulo `p`.
+  let φ := ZMod.castHom (dvd_pow_self p one_ne_zero) (ZMod p)
+  have hφ : Function.Injective (φ ∘ · : (σ → ZMod (p ^ 1)) → σ → ZMod p) :=
+    ((ZMod.castHom_surjective _).bijective_of_nat_card_le (by simp)).injective.comp_left
+  have hQ {x : σ → ZMod (p ^ 1)} (hx : aeval x Q = 0) : aeval (φ ∘ x) Q = 0 := by
+    rw [← comp_aeval_apply_int, hx, map_zero]
+  refine (Q.ncard_zmod_pow_succ_points_le one_ne_zero i).trans ?_
+  gcongr ?_ * _ + ?_ * _
+  · exact Set.ncard_le_ncard_of_injOn _ (fun x hx ↦ ⟨hQ hx.1, hx.2⟩) hφ.injOn
+  · exact Set.ncard_le_ncard_of_injOn _ (fun x hx ↦ hQ hx) hφ.injOn
 
 end Lifts
 

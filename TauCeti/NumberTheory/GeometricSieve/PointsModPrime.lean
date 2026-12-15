@@ -48,6 +48,8 @@ so `#Y(𝔽_p) ≤ (∏ⱼ deg Qⱼ) · p ^ e`.
 * `TauCeti.GeometricSieve.exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le`: the
   bound `#Y(𝔽_p) · p ^ k = O(p ^ n)` when the generic fibre has dimension `D` with `D + k ≤ n`,
   including the empty generic fibre.
+* `TauCeti.GeometricSieve.exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_span_add_le`: the same
+  bound for the common zeros of a set of polynomials, in terms of the ideal they span over `ℚ`.
 * `TauCeti.GeometricSieve.exists_ncard_zmod_points_le`: the bound when `Y` has dimension at most
   `d + 1`, that is, codimension at least `n - d` in `𝔸ⁿ_ℤ`.
 
@@ -210,6 +212,26 @@ theorem exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le [Finite �
     calc _ ≤ K * p ^ D * p ^ k := Nat.mul_le_mul_right _ (hK p hp hpM)
       _ = K * p ^ (D + k) := by rw [pow_add, mul_assoc]
       _ ≤ K * p ^ n := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hp.pos hDk)
+
+/-- **Common zeros modulo large primes of a set of polynomials.** Let `s` be a set of polynomials in
+`ℤ[ι]` whose images span an ideal `J` of `ℚ[ι]` such that `ℚ[ι] ⧸ J` has Krull dimension `D` with
+`D + k ≤ n`. Then there are constants `K` and `M₀` such that the common zeros of `s` in `𝔽_p ^ ι`
+satisfy `#{a} · p ^ k ≤ K · p ^ n` for every prime `p > M₀`. This is
+`TauCeti.GeometricSieve.exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le` for the
+ideal spanned by `s`. -/
+theorem exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_span_add_le [Finite ι]
+    (s : Set (MvPolynomial ι ℤ)) {k n : ℕ}
+    (hd : ringKrullDim (MvPolynomial ι ℚ ⧸ Ideal.span (map (Int.castRingHom ℚ) '' s)) + k ≤ n) :
+    ∃ K M₀ : ℕ, ∀ p : ℕ, p.Prime → M₀ < p →
+      {a : ι → ZMod p | ∀ f ∈ s, aeval a f = 0}.ncard * p ^ k ≤ K * p ^ n := by
+  rw [← Ideal.map_span] at hd
+  -- A point kills the ideal spanned by `s` if and only if it kills `s`.
+  have hspan (p : ℕ) (a : ι → ZMod p) :
+      (∀ f ∈ Ideal.span s, aeval a f = 0) ↔ ∀ f ∈ s, aeval a f = 0 :=
+    ⟨fun h f hf ↦ h f (Ideal.subset_span hf), fun h f hf ↦ RingHom.mem_ker.mp <|
+      Ideal.span_le (I := RingHom.ker (aeval (R := ℤ) a).toRingHom).mpr
+        (fun g hg ↦ RingHom.mem_ker.mpr (h g hg)) hf⟩
+  simpa only [hspan] using exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le _ hd
 
 /-- **Uniform bound for points of a subscheme modulo `p`.** Let `Y = Spec (ℤ[ι] ⧸ I)` have Krull
 dimension at most `d + 1`; for `ι` of cardinality `n` this says that `Y` has codimension at least
