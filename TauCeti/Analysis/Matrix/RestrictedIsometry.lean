@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
+public import TauCeti.Analysis.Matrix.Coherence
 import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.InformationTheory.Hamming
@@ -25,6 +27,12 @@ every `x` with `hammingNorm (WithLp.ofLp x) ≤ s` (Foucart–Rauhut, Def 6.1).
 The restricted isometry constant `δₛ` of `A` is the largest deviation `‖A_Sᵀ A_S - 1‖` of the
 Gram matrix of at most `s` columns from the identity, in the Euclidean operator norm
 (Foucart–Rauhut, (6.2)); for `δ ≥ 0`, the property with constant `δ` holds exactly when `δₛ ≤ δ`.
+
+For unit columns the restricted isometry constants are controlled by the coherence `μ` and the
+`ℓ¹`-coherence function `μ₁` of `TauCeti.Analysis.Matrix.Coherence`: `δ₁ = 0`, `δ₂ = μ` and
+`δₛ ≤ μ₁(s - 1)`, by Gershgorin's bound on the Gram matrix of `s` columns, whose diagonal is `1`
+(Foucart–Rauhut, Thm 5.3 and Prop 6.2). This is how coherence yields the restricted isometry
+property, and through it sparse recovery, for deterministic matrices.
 
 ## Main definitions
 
@@ -76,12 +84,22 @@ Gram matrix of at most `s` columns from the identity, in the Euclidean operator 
 * `Matrix.abs_inner_le_restrictedIsometryConstant`: `|⟪A u, A v⟫| ≤ δₛ₊ₜ ‖u‖ ‖v‖` for an
   `s`-sparse `u` and a `t`-sparse `v` with disjoint supports
   (Foucart–Rauhut, Prop 6.3).
+* `Matrix.coherence_le_restrictedIsometryConstant`: `μ ≤ δₛ` for `s ≥ 2`, for any columns.
+* `Matrix.restrictedGramDeviation_le_coherenceFunction`,
+  `Matrix.restrictedIsometryConstant_le_coherenceFunction`: for unit columns,
+  `‖A_Sᵀ A_S - 1‖ ≤ μ₁(s - 1)` when `|S| ≤ s`, hence `δₛ ≤ μ₁(s - 1)`
+  (Foucart–Rauhut, Thm 5.3 and Prop 6.2).
+* `Matrix.hasRIP_coherenceFunction`: for unit columns, `A` has the restricted isometry property
+  of order `s` with constant `μ₁(s - 1)` (Foucart–Rauhut, Thm 5.3).
+* `Matrix.restrictedIsometryConstant_one_eq_zero`,
+  `Matrix.restrictedIsometryConstant_two_eq_coherence`: for unit columns, `δ₁ = 0` and `δ₂ = μ`
+  (Foucart–Rauhut, Prop 6.2).
 
 ## References
 
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
-  2013, Thm 2.13 (p. 49), Def 6.1 and (6.2) (p. 133), Prop 6.3 (p. 135) and
-  proof of Thm 6.13 (p. 144).
+  2013, Thm 2.13 (p. 49), Thm 5.3 (p. 112), Def 6.1 and (6.2) (p. 133), Prop 6.2 (p. 134),
+  Prop 6.3 (p. 135) and proof of Thm 6.13 (p. 144).
 
 The definition of `Matrix.HasRIP` is adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Nonparametric/Basic.lean`. The proof of
@@ -94,7 +112,8 @@ is adapted from `norm_le_ripNullspaceRho_mul_add_of_hasRestrictedIsometry` in
 `CKSD/Nonparametric/SparseRecovery/Robust.lean`; `Matrix.HasRIP.abs_inner_le_sqrt` follows
 `abs_inner_apply_le_sqrt_of_hasRestrictedIsometry` in
 `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`, with the final step through the discriminant
-of a quadratic. The restricted isometry constant definitions and the other proofs are new.
+of a quadratic. The restricted isometry constant definitions, their bounds by coherence and the
+other proofs are new.
 -/
 
 public section
@@ -607,5 +626,98 @@ theorem abs_inner_le_restrictedIsometryConstant {A : Matrix m ι ℝ} {s t : ℕ
   rw [PiLp.inner_apply]
   exact Finset.sum_eq_zero fun j _ ↦ by
     rcases huv j with h | h <;> simp [h]
+
+/-! ### Restricted isometry constants from coherence -/
+
+/-- The coherence `μ = max_{j ≠ k} |⟪a_j, a_k⟫|` is at most the restricted isometry constant
+`δₛ` of every order `s ≥ 2`. The columns need not be normalized. -/
+theorem coherence_le_restrictedIsometryConstant (A : Matrix m ι ℝ) {s : ℕ} (hs : 2 ≤ s) :
+    A.coherence ≤ A.restrictedIsometryConstant s := by
+  refine (A.coherence_le_iff (A.restrictedIsometryConstant_nonneg s)).mpr fun j k hjk ↦ ?_
+  -- Near-orthogonality of the disjointly supported `1`-sparse vectors `e_j` and `e_k`, whose
+  -- images are the columns `a_j` and `a_k`.
+  have h := abs_inner_le_restrictedIsometryConstant (A := A) (s := 1) (t := 1)
+    (EuclideanSpace.single j 1) (EuclideanSpace.single k 1)
+    (TauCeti.hammingNorm_single_le_one j 1) (TauCeti.hammingNorm_single_le_one k 1)
+    fun l ↦ by
+      by_cases hl : l = j
+      · subst hl
+        exact Or.inr (by simp [hjk])
+      · exact Or.inl (by simp [hl])
+  simp only [toEuclideanLin_apply_single, PiLp.norm_single, norm_one, mul_one] at h
+  rw [Real.norm_eq_abs]
+  exact h.trans (A.restrictedIsometryConstant_mono hs)
+
+/-- If the columns of `A` in `S` are unit vectors and `|S| ≤ s`, then the Gram deviation
+`‖A_Sᵀ A_S - 1‖` is at most the `ℓ¹`-coherence function `μ₁(s - 1)`. -/
+theorem restrictedGramDeviation_le_coherenceFunction {A : Matrix m ι ℝ} {s : ℕ} {S : Finset ι}
+    (hcol : ∀ j ∈ S, ‖A.designCol j‖ = 1) (hS : S.card ≤ s) :
+    (A.restrictedGramDeviation S : ℝ) ≤ A.coherenceFunction (s - 1) := by
+  -- `A_Sᵀ A_S - 1` is symmetric with zero diagonal, and its row for `j ∈ S` consists of the
+  -- inner products of `a_j` with the at most `s - 1` other columns in `S`; a symmetric matrix
+  -- has operator norm at most its largest absolute row sum (Gershgorin).
+  rw [coe_restrictedGramDeviation]
+  set B := A.submatrix id (Subtype.val : S → ι)
+  -- The Gram matrix of the columns in `S` has the inner products of the columns as entries.
+  have hgram (j k : S) : (Bᵀ * B) j k = ⟪A.designCol j, A.designCol k⟫ := by
+    rw [Matrix.mul_apply]
+    simp [B, PiLp.inner_apply, designCol_apply, mul_comm]
+  have hentry (j k : S) :
+      ‖(Bᵀ * B - 1 : Matrix S S ℝ) j k‖ =
+        if (j : ι) = k then 0 else ‖⟪A.designCol j, A.designCol k⟫‖ := by
+    rw [Matrix.sub_apply, hgram, Matrix.one_apply]
+    split_ifs with h₁ h₂ h₂
+    · rw [h₁, real_inner_self_eq_norm_sq, hcol k k.property]
+      simp
+    · exact absurd (congrArg Subtype.val h₁) h₂
+    · exact absurd (Subtype.ext h₂) h₁
+    · rw [sub_zero]
+  have hherm : (Bᵀ * B - 1).IsHermitian := by
+    rw [← conjTranspose_eq_transpose_of_trivial]
+    exact (isHermitian_conjTranspose_mul_self B).sub isHermitian_one
+  refine hherm.l2_opNorm_le_of_row_sum_le (A.coherenceFunction_nonneg _) fun j ↦ ?_
+  have hj : (j : ι) ∈ S := j.property
+  calc
+    ∑ k, ‖(Bᵀ * B - 1 : Matrix S S ℝ) j k‖ =
+        ∑ k ∈ S, if (j : ι) = k then 0 else ‖⟪A.designCol j, A.designCol k⟫‖ := by
+      simp_rw [hentry]
+      exact Finset.sum_coe_sort S
+        fun k ↦ if (j : ι) = k then 0 else ‖⟪A.designCol j, A.designCol k⟫‖
+    _ = ∑ k ∈ S.erase j, ‖⟪A.designCol j, A.designCol k⟫‖ := by
+      rw [← Finset.sum_erase_add S _ hj]
+      simp only [↓reduceIte, add_zero]
+      exact Finset.sum_congr rfl fun k hk ↦ by simp [(Finset.ne_of_mem_erase hk).symm]
+    _ ≤ A.coherenceFunction (s - 1) :=
+      A.sum_norm_inner_designCol_le_coherenceFunction (Finset.notMem_erase _ _)
+        (by rw [Finset.card_erase_of_mem hj]; omega)
+
+/-- For unit columns, the restricted isometry constant is bounded by the `ℓ¹`-coherence
+function: `δₛ ≤ μ₁(s - 1)` (Foucart–Rauhut, Thm 5.3 and Prop 6.2). -/
+theorem restrictedIsometryConstant_le_coherenceFunction {A : Matrix m ι ℝ}
+    (hcol : ∀ j, ‖A.designCol j‖ = 1) (s : ℕ) :
+    A.restrictedIsometryConstant s ≤ A.coherenceFunction (s - 1) :=
+  restrictedIsometryConstant_le_iff.mpr fun _ hS ↦
+    restrictedGramDeviation_le_coherenceFunction (fun j _ ↦ hcol j) hS
+
+/-- For unit columns, `A` has the restricted isometry property of order `s` with constant
+`μ₁(s - 1)`: `(1 - μ₁(s - 1)) ‖x‖² ≤ ‖A x‖² ≤ (1 + μ₁(s - 1)) ‖x‖²` for every `s`-sparse `x`
+(Foucart–Rauhut, Thm 5.3). -/
+theorem hasRIP_coherenceFunction {A : Matrix m ι ℝ} (hcol : ∀ j, ‖A.designCol j‖ = 1) (s : ℕ) :
+    A.HasRIP s (A.coherenceFunction (s - 1)) :=
+  (A.hasRIP_restrictedIsometryConstant s).mono le_rfl
+    (restrictedIsometryConstant_le_coherenceFunction hcol s)
+
+/-- For unit columns, the restricted isometry constant of order `1` vanishes: `δ₁ = 0`. -/
+theorem restrictedIsometryConstant_one_eq_zero {A : Matrix m ι ℝ}
+    (hcol : ∀ j, ‖A.designCol j‖ = 1) : A.restrictedIsometryConstant 1 = 0 :=
+  le_antisymm (by simpa using restrictedIsometryConstant_le_coherenceFunction hcol 1)
+    (A.restrictedIsometryConstant_nonneg 1)
+
+/-- For unit columns, `δ₂ = μ`: the restricted isometry constant of order `2` is the coherence
+(Foucart–Rauhut, Prop 6.2). -/
+theorem restrictedIsometryConstant_two_eq_coherence {A : Matrix m ι ℝ}
+    (hcol : ∀ j, ‖A.designCol j‖ = 1) : A.restrictedIsometryConstant 2 = A.coherence :=
+  le_antisymm (by simpa using restrictedIsometryConstant_le_coherenceFunction hcol 2)
+    (A.coherence_le_restrictedIsometryConstant le_rfl)
 
 end Matrix
