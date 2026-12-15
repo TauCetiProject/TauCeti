@@ -83,7 +83,8 @@ private lemma mappingSpaceLevelSmashIso_naturality {X Y : SymmetricSpectrum}
       (mappingSpaceLevelSmashIso Y L).hom.app E ≫
         (CategoryTheory.ihom L).map ((mappingSpaceBifunctor.map f.op).app E) ≫
         (MonoidalClosed.pre g).app ((mappingSpace X).obj E) := by
-  have hc := curry_square (A := X) (A' := Y)
+  have hc := TauCeti.MonoidalClosed.pre_app_comp_ihomCurryIso_hom_of_comm
+    (A := X) (A' := Y)
     (B := (free 0).obj K) (B' := (free 0).obj L)
     ((Mod.tensorFreeIso X).hom.app ((SymmetricSequence.free 0).obj K))
     ((Mod.tensorFreeIso Y).hom.app ((SymmetricSequence.free 0).obj L))

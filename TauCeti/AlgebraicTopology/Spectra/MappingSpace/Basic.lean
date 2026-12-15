@@ -584,8 +584,8 @@ noncomputable def mappingSpaceFreeIso (n : ℕ) (K : PointedSSet.{0}) :
     (((CategoryTheory.ihom.adjunction K).comp (freeEvaluationAdjunction n)).ofNatIsoLeft
       (levelSmashFreeIso n K).symm)
 
-/-- The free mapping-space comparison takes a parametrized spectrum map to the curry
-of its transpose under the free-evaluation adjunction. -/
+/-- The free mapping-space comparison first precomposes with the inverse free-smash
+comparison, then transposes under free evaluation and curries the result. -/
 @[reassoc]
 lemma homEquiv_comp_mappingSpaceFreeIso_hom_app_eq_curry (n : ℕ) (K L : PointedSSet.{0})
     (E : SymmetricSpectrum) (f : (levelSmash ((free n).obj K)).obj L ⟶ E) :

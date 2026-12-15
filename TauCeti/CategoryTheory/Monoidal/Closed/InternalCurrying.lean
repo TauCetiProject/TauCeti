@@ -133,7 +133,7 @@ universe v u
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-- Transport a square over a tensor product to a square of internal homs. -/
-lemma curry_square
+lemma _root_.TauCeti.MonoidalClosed.pre_app_comp_ihomCurryIso_hom_of_comm
     {A B A' B' M N : C} [Closed A] [Closed B] [Closed A'] [Closed B']
     [Closed (A ⊗ B)] [Closed (A' ⊗ B')] [Closed M] [Closed N]
     (a : A ⊗ B ⟶ M) (b : A' ⊗ B' ⟶ N) (f : A ⟶ A') (g : B ⟶ B') (h : M ⟶ N)
