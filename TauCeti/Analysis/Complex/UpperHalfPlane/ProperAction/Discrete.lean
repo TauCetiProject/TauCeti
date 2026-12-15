@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjGenLinGroup
-import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.SignDet

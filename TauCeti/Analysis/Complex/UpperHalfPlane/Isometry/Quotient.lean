@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Isometry
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction.Discrete
 public import TauCeti.Topology.MetricSpace.IsometricSMul
-public import TauCeti.Topology.MetricSpace.Orbit.Covering
-public import Mathlib.Topology.Covering.Quotient
+public import TauCeti.Topology.MetricSpace.Orbit.Quotient
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic

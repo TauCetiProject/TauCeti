@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Torsion
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!

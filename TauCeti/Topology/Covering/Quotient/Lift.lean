@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Covering.Quotient
+public import Mathlib.Algebra.Group.Subgroup.Actions
+public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.Covering.Basic
 
 /-!
 # Lifts between subgroup orbit coverings
