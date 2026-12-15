@@ -280,17 +280,14 @@ groups, which have more homomorphisms to the centre than elements. -/
 theorem commutatorHom_surjective [Finite G] :
     Function.Surjective (commutatorHom h.commutator_le_center) := by
   have : Finite (G →* center G) := .of_injective _ DFunLike.coe_injective
-  -- The pairing is a homomorphism in its first argument as well, with kernel the centre.
-  let c : G →* G →* center G := MonoidHom.mk' (commutatorHom h.commutator_le_center) fun a b ↦
-    MonoidHom.ext fun x ↦ Subtype.ext <| by
-      simp only [MonoidHom.mul_apply, Subgroup.coe_mul, coe_commutatorHom_apply,
-        commutatorElement_mul_left_of_commutator_le_center h.commutator_le_center]
-  have hker : c.ker = center G := by
-    ext a
-    simp [c, MonoidHom.mem_ker]
-  -- Its image has the order of the quotient by the centre, the number of all homomorphisms.
-  refine MonoidHom.range_eq_top.1 (eq_top_of_card_eq c.range ?_)
-  rw [← index_ker, hker, h.natCard_monoidHom_center]
+  -- The image of the pairing `a ↦ (x ↦ ⁅a, x⁆)` has the order of the quotient by its kernel, the
+  -- centre, which is the number of all homomorphisms.
+  have hrange : (commutatorPairing h.commutator_le_center).range = ⊤ :=
+    eq_top_of_card_eq _ <| by
+      rw [← index_ker, ker_commutatorPairing, h.natCard_monoidHom_center]
+  intro χ
+  obtain ⟨a, rfl⟩ := MonoidHom.range_eq_top.1 hrange χ
+  exact ⟨a, (commutatorPairing_apply _ a).symm⟩
 
 /-- **Central automorphisms of a finite extraspecial group are inner**: an automorphism `φ` that
 moves every element within its coset of the centre is conjugation by some element. The

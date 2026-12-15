@@ -19,10 +19,14 @@ group. Then the commutator is a pairing `G × G → Z(G)` that is multiplicative
 `TauCeti.commutatorElement_mul_right_of_commutator_le_center`). This file records the pairing as
 the homomorphism `x ↦ ⁅a, x⁆` from `G` to its centre attached to an element `a`
 (`TauCeti.commutatorHom`), whose kernel is the centralizer of `a` (`TauCeti.ker_commutatorHom`) and
-which is trivial exactly when `a` is central (`TauCeti.commutatorHom_eq_one_iff`): the kernel of the
-pairing on either side is the centre. For an arbitrary group the commutator is only a map of sets
-on the quotient by the centre, with values in the derived subgroup (`TauCeti.commutatorMap` in
-`TauCeti.GroupTheory.Commutator.Map`); central commutators are what make it multiplicative.
+which is trivial exactly when `a` is central (`TauCeti.commutatorHom_eq_one_iff`). It is
+multiplicative in `a` as well (`TauCeti.commutatorHom_mul`), so the pairing is a homomorphism
+`a ↦ (x ↦ ⁅a, x⁆)` from `G` to the group of homomorphisms from `G` to its centre
+(`TauCeti.commutatorPairing`), whose kernel is the centre (`TauCeti.ker_commutatorPairing`): the
+kernel of the pairing on either side is the centre. For an arbitrary group the commutator is only a
+map of sets on the quotient by the centre, with values in the derived subgroup
+(`TauCeti.commutatorMap` in `TauCeti.GroupTheory.Commutator.Map`); central commutators are what
+make it multiplicative.
 
 The pairing is what controls the structure of such a group: the index of the centralizer of `a` is
 the order of the image of `x ↦ ⁅a, x⁆`, and an automorphism acting trivially on `G / Z(G)` is inner
@@ -33,6 +37,8 @@ groups in `TauCeti.GroupTheory.PGroup.Extraspecial`.
 
 * `TauCeti.commutatorHom`: the homomorphism `x ↦ ⁅a, x⁆` from a group with central commutators to
   its centre.
+* `TauCeti.commutatorPairing`: the commutator pairing as a homomorphism `a ↦ (x ↦ ⁅a, x⁆)` in both
+  arguments.
 
 ## Main results
 
@@ -42,6 +48,8 @@ groups in `TauCeti.GroupTheory.PGroup.Extraspecial`.
 * `TauCeti.ker_commutatorHom`: the kernel of `x ↦ ⁅a, x⁆` is the centralizer of `a`.
 * `TauCeti.commutatorHom_eq_one_iff`: the homomorphism `x ↦ ⁅a, x⁆` is trivial exactly when `a` is
   central.
+* `TauCeti.commutatorHom_mul`: the homomorphism `x ↦ ⁅a, x⁆` is multiplicative in `a`.
+* `TauCeti.ker_commutatorPairing`: the kernel of the commutator pairing is the centre.
 -/
 
 public section
@@ -71,7 +79,8 @@ theorem commutatorElement_mul_right_of_commutator_le_center (hc : commutator G �
 
 /-- **The commutator pairing of a group with central commutators**: the homomorphism `x ↦ ⁅a, x⁆`
 from the group to its centre, for a fixed element `a`. It is multiplicative in `a` as well
-(`TauCeti.commutatorElement_mul_left_of_commutator_le_center`). -/
+(`TauCeti.commutatorHom_mul`); `TauCeti.commutatorPairing` is the pairing as a homomorphism in
+`a`. -/
 def commutatorHom (hc : commutator G ≤ center G) (a : G) : G →* center G :=
   MonoidHom.mk' (fun x ↦ ⟨⁅a, x⁆, hc (commutator_mem_commutator (mem_top a) (mem_top x))⟩)
     fun x y ↦ Subtype.ext (commutatorElement_mul_right_of_commutator_le_center hc a x y)
@@ -98,5 +107,36 @@ theorem commutatorHom_eq_one_iff (hc : commutator G ≤ center G) {a : G} :
     commutatorHom hc a = 1 ↔ a ∈ center G := by
   simp [MonoidHom.ext_iff, Subtype.ext_iff, mem_center_iff, commutatorElement_eq_one_iff_mul_comm,
     eq_comm]
+
+open scoped IsMulCommutative in
+/-- The commutator homomorphism `x ↦ ⁅a, x⁆` of a group with central commutators is multiplicative
+in `a`. -/
+@[simp]
+theorem commutatorHom_mul (hc : commutator G ≤ center G) (a b : G) :
+    commutatorHom hc (a * b) = commutatorHom hc a * commutatorHom hc b :=
+  MonoidHom.ext fun x ↦ Subtype.ext <| by
+    simp only [MonoidHom.mul_apply, Subgroup.coe_mul, coe_commutatorHom_apply,
+      commutatorElement_mul_left_of_commutator_le_center hc]
+
+open scoped IsMulCommutative in
+/-- **The commutator pairing of a group with central commutators**, as a homomorphism in both
+arguments: it sends `a` to the homomorphism `x ↦ ⁅a, x⁆` from the group to its centre
+(`TauCeti.commutatorHom`). -/
+def commutatorPairing (hc : commutator G ≤ center G) : G →* G →* center G :=
+  MonoidHom.mk' (commutatorHom hc) (commutatorHom_mul hc)
+
+/-- The commutator pairing sends `a` to the commutator homomorphism `x ↦ ⁅a, x⁆`. -/
+@[simp]
+theorem commutatorPairing_apply (hc : commutator G ≤ center G) (a : G) :
+    commutatorPairing hc a = commutatorHom hc a :=
+  (rfl)
+
+open scoped IsMulCommutative in
+/-- **The kernel of the commutator pairing of a group with central commutators is the centre.** -/
+@[simp]
+theorem ker_commutatorPairing (hc : commutator G ≤ center G) :
+    (commutatorPairing hc).ker = center G := by
+  ext a
+  simp [MonoidHom.mem_ker]
 
 end TauCeti
