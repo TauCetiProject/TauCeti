@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Slope
-import TauCeti.Analysis.SpecialFunctions.Bessel.J
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer

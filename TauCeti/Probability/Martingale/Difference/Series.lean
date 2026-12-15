@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Convergence
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.Difference.Conditional
 import TauCeti.Probability.Process.Adapted
 
 /-!
@@ -34,6 +35,9 @@ theorem shows that the series `∑ Y s` converges almost everywhere.
 * `TauCeti.MeasureTheory.martingale_condExp_add_sum_condExp_sub`: the synthesis
   `E₀ v₀ + ∑_{s < k} (E_{s + 1} - E_s) v_{s + 1}` of the conditional differences of any sequence
   `v` is a martingale.
+* `MeasureTheory.Martingale.sum_map_sub_ae_eq_sum_condExp_sub`: conversely, the transform
+  `∑_{k < N} φ_{k + 1} (g_{k + 1} - g_k)` of a martingale `g` by continuous linear maps is almost
+  everywhere the synthesis of the conditional differences of `v_{k + 1} = φ_{k + 1} ∘ g_N`.
 * `TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero`: the second moment of a
   partial sum of square-integrable martingale differences is the sum of their second moments.
 * `TauCeti.MeasureTheory.exists_ae_tendsto_sum_range_of_summable_integral_sq`: if the second
@@ -177,5 +181,23 @@ theorem Martingale.sum_indicator_sub [SigmaFiniteFiltration μ ℱ]
     (fun k ↦ hf.stronglyAdapted.stronglyMeasurable_indicator_sub k.le_succ (hA k))
     (fun k ↦ ((hf.integrable _).sub (hf.integrable _)).indicator (ℱ.le k _ (hA k)))
     fun k ↦ (hf.condExp_indicator_sub k.le_succ (hA k) k).trans (.of_eq (by simp))
+
+/-- **Transforms by deterministic operators are syntheses.** For a martingale `g` and continuous
+linear maps `φ k`, the transform `∑_{k < N} φ_{k + 1} (g_{k + 1} - g_k)` is almost everywhere the
+synthesis `∑_{k < N} (E_{k + 1} - E_k) v_{k + 1}` of the conditional differences of the functions
+`v_{k + 1} = φ_{k + 1} ∘ g_N` read from the terminal value. -/
+theorem Martingale.sum_map_sub_ae_eq_sum_condExp_sub {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] {g : ℕ → Ω → E} (hg : Martingale g ℱ μ)
+    (φ : ℕ → E →L[ℝ] F) (N : ℕ) :
+    (fun ω ↦ ∑ k ∈ range N, φ (k + 1) (g (k + 1) ω - g k ω)) =ᵐ[μ]
+      fun ω ↦ ∑ k ∈ range N, (μ[φ (k + 1) ∘ g N | ℱ (k + 1)] ω - μ[φ (k + 1) ∘ g N | ℱ k] ω) := by
+  -- Each `φ i ∘ g` is a martingale, whose conditional differences are its jumps.
+  filter_upwards [ae_all_iff.2 fun i ↦ ((φ i).martingale_comp hg).ae_condDiff_eq_jumpDiff (n := N)]
+    with ω hω
+  refine sum_congr rfl fun k hk ↦ ?_
+  have h := hω (k + 1) (k + 1) (mem_range.1 hk)
+  rw [TauCeti.condDiff_succ, TauCeti.jumpDiff_succ] at h
+  rw [map_sub]
+  exact h.symm
 
 end MeasureTheory

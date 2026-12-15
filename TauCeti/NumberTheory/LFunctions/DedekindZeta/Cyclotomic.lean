@@ -244,9 +244,8 @@ theorem dedekindZetaC_eq_riemannZeta_mul_prod_LFunction_of_prime {p : ℕ} [hp :
   rw [dedekindZetaC_eq_riemannZeta_mul_prod_LFunction_primitiveCharacter (n := p) hs]
   congr 1
   refine Finset.prod_congr rfl fun χ hχ ↦ ?_
-  rw [← (DirichletCharacter.isPrimitive_of_ne_one_of_prime hp.out
-    (Finset.mem_filter.mp hχ).2).LFunction_eq_primitiveCharacter_of_changeLevel_eq (dvd_refl p)
-    (DirichletCharacter.changeLevel_self χ)]
+  rw [(DirichletCharacter.isPrimitive_of_ne_one_of_prime hp.out
+    (Finset.mem_filter.mp hχ).2).LFunction_primitiveCharacter]
 
 open scoped Classical in
 /-- **Factorization of `dedekindZetaC` for a prime cyclotomic field, as punctured germs.** -/

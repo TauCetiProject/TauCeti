@@ -100,7 +100,7 @@ example (hM : IsPoissonRandomMeasure P M ((r : ℝ≥0∞) • nnvolume)) (Δ : 
       (markovChainLaw (dirac 0) (poissonMeasure (r * Δ)).additiveWalk) P := by
   have : IsLocallyFiniteMeasure ((r : ℝ≥0∞) • nnvolume) :=
     nnvolume.isLocallyFiniteMeasure_smul ENNReal.coe_ne_top
-  refine hasLaw_markovChainLaw_poissonSkeleton hM.measurable_nat_count hM.ae_monotone_nat_count
+  refine hasLaw_markovChainLaw_poissonSkeleton hM.ae_monotone_nat_count
     (ae_of_all _ fun ω ↦ by simp) hM.hasIndepIncrements_nat_count r Δ fun t ↦ ?_
   simpa using hM.hasLaw_nat_count_sub_smul_nnvolume le_self_add
 
