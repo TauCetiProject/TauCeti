@@ -46,7 +46,8 @@ these homotheties, and they preserve principality.
 
 * `TauCeti.traceRiemannForm ξ`: the bilinear form `E_ξ(x, y) = Tr_{E/ℚ}(ξ x conj y)`.
 * `TauCeti.CMType.PolarizedLattice Φ O`: polarized CM lattice data `(I, ξ)` of type `Φ` for `O`.
-* `TauCeti.CMType.PolarizedLattice.IsPrincipal`: the datum is principal, `I = I^#`.
+* `TauCeti.CMType.PolarizedLattice.IsPrincipallyPolarized`: the datum is principally polarized,
+  `I = I^#`.
 * The action `MulAction Eˣ (TauCeti.CMType.PolarizedLattice Φ O)` by the homotheties
   `u • (I, ξ) = (u I, ξ / (u conj u))`.
 
@@ -64,7 +65,8 @@ these homotheties, and they preserve principality.
   coordinates of `Φ`.
 * `TauCeti.CMType.forall_pos_baseChange_traceRiemannForm_iff`: `E_ξ(u, J u) > 0` for all `u ≠ 0`
   if and only if `Im φ(ξ) > 0` for all `φ ∈ Φ`.
-* `TauCeti.CMType.PolarizedLattice.isPrincipal_smul_iff`: homothety preserves principality.
+* `TauCeti.CMType.PolarizedLattice.isPrincipallyPolarized_smul_iff`: homothety preserves
+  principality.
 
 ## Conventions
 
@@ -323,25 +325,25 @@ theorem baseChange_traceRiemannForm_pos [Module.Finite ℚ E] [IsReduced E] {u :
     0 < (traceRiemannForm D.ξ).baseChange ℝ u (Φ.complexScalarHom Complex.I * u) :=
   (forall_pos_baseChange_traceRiemannForm_iff Φ D.map_star D.ξ).mpr D.im_pos u hu
 
-/-- Polarized CM lattice data are **principal** when the lattice is its own dual for the Riemann
-form, `I = I^#`; equivalently, the polarization of `ℂ^Φ / Φ(I)` is principal. -/
-def IsPrincipal : Prop :=
+/-- Polarized CM lattice data are **principally polarized** when the lattice is its own dual for
+the Riemann form, `I = I^#`; equivalently, the polarization of `ℂ^Φ / Φ(I)` is principal. -/
+def IsPrincipallyPolarized : Prop :=
   (traceRiemannForm D.ξ).dualSubmodule D.lattice = D.lattice
 
-theorem isPrincipal_def :
-    D.IsPrincipal ↔ (traceRiemannForm D.ξ).dualSubmodule D.lattice = D.lattice :=
+theorem isPrincipallyPolarized_def :
+    D.IsPrincipallyPolarized ↔ (traceRiemannForm D.ξ).dualSubmodule D.lattice = D.lattice :=
   Iff.rfl
 
-theorem isPrincipal_iff_dualSubmodule_le :
-    D.IsPrincipal ↔ (traceRiemannForm D.ξ).dualSubmodule D.lattice ≤ D.lattice :=
+theorem isPrincipallyPolarized_iff_dualSubmodule_le :
+    D.IsPrincipallyPolarized ↔ (traceRiemannForm D.ξ).dualSubmodule D.lattice ≤ D.lattice :=
   ⟨le_of_eq, fun h ↦ le_antisymm h D.le_dualSubmodule⟩
 
 /-- Elementwise form of principality: polarized CM lattice data are principal when every `x`
 with `E_ξ(x, I) ⊆ ℤ` lies in `I`. -/
-theorem isPrincipal_iff :
-    D.IsPrincipal ↔
+theorem isPrincipallyPolarized_iff :
+    D.IsPrincipallyPolarized ↔
       ∀ x, (∀ y ∈ D.lattice, traceRiemannForm D.ξ x y ∈ (1 : Submodule ℤ ℚ)) → x ∈ D.lattice := by
-  rw [isPrincipal_iff_dualSubmodule_le, le_iff_mem_imp_mem]
+  rw [isPrincipallyPolarized_iff_dualSubmodule_le, le_iff_mem_imp_mem]
   simp only [LinearMap.BilinForm.mem_dualSubmodule]
 
 /-- **Homothety of polarized CM lattice data**: a unit `u` carries `(I, ξ)` to
@@ -391,8 +393,10 @@ noncomputable instance : MulAction Eˣ (PolarizedLattice Φ O) where
 /-- **Homothety preserves principality**: `(u I, ξ / (u conj u))` is principal exactly when `(I, ξ)`
 is, since the dual lattice of `u I` is `u I^#`. -/
 @[simp]
-theorem isPrincipal_smul_iff (u : Eˣ) : (u • D).IsPrincipal ↔ D.IsPrincipal := by
-  simp only [IsPrincipal, lattice_smul, ξ_smul, dualSubmodule_traceRiemannForm_units_smul]
+theorem isPrincipallyPolarized_smul_iff (u : Eˣ) :
+    (u • D).IsPrincipallyPolarized ↔ D.IsPrincipallyPolarized := by
+  simp only [IsPrincipallyPolarized, lattice_smul, ξ_smul,
+    dualSubmodule_traceRiemannForm_units_smul]
   exact smul_left_cancel_iff u
 
 end PolarizedLattice
