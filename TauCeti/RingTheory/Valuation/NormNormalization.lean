@@ -75,6 +75,7 @@ theorem eq_div_of_map_pow_eq_coe {R : Type*} [Ring R] (v : AddValuation R (WithT
     {a : R} {n : ℕ} {r : ℝ} (hn : 0 < n) (h : v (a ^ n) = (r : WithTop ℝ)) :
     v a = ((r / (n : ℝ) : ℝ) : WithTop ℝ) := by
   apply nsmul_right_injective (M := WithTop ℝ) hn.ne'
+  dsimp only
   rw [← v.map_pow a n, h, ← WithTop.coe_nsmul, nsmul_eq_mul,
     mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn.ne' : (n : ℝ) ≠ 0)]
 
