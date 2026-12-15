@@ -128,6 +128,12 @@ noncomputable def basicConstructionTrace (A : Subalgebra K B) (τ : B →ₗ[K] 
     A.basicConstruction τ →ₗ[K] K :=
   if h : A.IsMarkovTrace τ c then h.choose else 0
 
+/-- `Subalgebra.basicConstructionTrace A τ c` is `0` when `τ` is not a Markov trace with parameter
+`c`. -/
+theorem basicConstructionTrace_of_not_isMarkovTrace (h : ¬A.IsMarkovTrace τ c) :
+    A.basicConstructionTrace τ c = 0 := by
+  rw [basicConstructionTrace, dite_eq_right h]
+
 namespace IsMarkovTrace
 
 variable (h : A.IsMarkovTrace τ c)
@@ -266,8 +272,9 @@ private theorem smul_quasiBasisTrace_spec
     congr 1
     conv_rhs => rw [← one_mul x, apply_mul_eq_sum_apply_traceExpectation_mul_mul hA hτ huv]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Subalgebra.coe_mul, coe_toBasicConstruction, coe_jonesProjection, mul_apply_eq_comp,
-      Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', one_mul, hτ, mul_assoc, hτ]
+    simp only [Subalgebra.coe_mul, coe_toBasicConstruction, coe_jonesProjection,
+      mul_apply_eq_comp, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', one_mul]
+    rw [hτ, mul_assoc, hτ]
 
 /-- For a tracial `τ` whose trace pairing is nondegenerate on `A`, if `c` times the index
 `∑ᵢ uᵢ vᵢ` of a quasi-basis of `E_A` is `1`, then `τ` is a Markov trace with parameter `c`. Its
