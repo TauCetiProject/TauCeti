@@ -247,16 +247,15 @@ theorem tensorPairAction_surjective [Module.Projective R M] [Module.Finite R M]
     (hM : Function.Surjective (Algebra.lsmul R R M : A →ₐ[R] Module.End R M))
     (hN : Function.Surjective (Algebra.lsmul R R N : B →ₐ[R] Module.End R N)) :
     Function.Surjective (tensorPairAction (A := A) (B := B) R M N) := by
+  have h : (tensorPairAction (A := A) (B := B) R M N).toLinearMap =
+      (homTensorHomEquiv R M N M N).toLinearMap ∘ₗ
+        TensorProduct.map (Algebra.lsmul R R M).toLinearMap (Algebra.lsmul R R N).toLinearMap :=
+    TensorProduct.ext' fun a b ↦ by ext m n; simp
   intro φ
-  obtain ⟨x, rfl⟩ := (homTensorHomEquiv R M N M N).surjective φ
-  obtain ⟨y, rfl⟩ := TensorProduct.map_surjective (g := (Algebra.lsmul R R M).toLinearMap)
-    (g' := (Algebra.lsmul R R N).toLinearMap) hM hN x
-  refine ⟨y, ?_⟩
-  induction y using TensorProduct.inductionOn with
-  | tmul a b =>
-    ext m n
-    simp [homTensorHomEquiv_apply]
-  | add y z hy hz => rw [map_add, map_add, map_add, hy, hz]
+  obtain ⟨y, hy⟩ :=
+    (homTensorHomEquiv R M N M N).surjective.comp (TensorProduct.map_surjective
+      (g := (Algebra.lsmul R R M).toLinearMap) (g' := (Algebra.lsmul R R N).toLinearMap) hM hN) φ
+  exact ⟨y, (LinearMap.congr_fun h y).trans hy⟩
 
 end Surjective
 

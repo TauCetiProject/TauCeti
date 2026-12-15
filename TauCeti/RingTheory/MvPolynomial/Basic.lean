@@ -53,8 +53,6 @@ disjoint sets of variables, the coefficients of `p * q` are products of coeffici
 * `MvPolynomial.coeff_sumElim_rename_inl_mul_rename_inr`: the coefficient of `x^a y^b` in
   `p(x) q(y)`, for polynomials `p` and `q` in the disjoint sets of variables `x` and `y`, is the
   coefficient of `x^a` in `p` times the coefficient of `y^b` in `q`.
-* `MvPolynomial.mem_span_rename_mul_rename`: polynomials in two disjoint sets of variables are
-  linear combinations of products of polynomials in each set.
 
 ## Provenance
 
@@ -148,27 +146,6 @@ theorem coeff_sumElim_rename_inl_mul_rename_inr {σ τ R : Type*} [CommSemiring 
     Finsupp.sumFinsuppEquivProdFinsupp.symm.injective.eq_iff.trans Prod.mk_inj
   simp only [hinj, ite_and]
   split_ifs <;> simp
-
-/-- **Polynomials in a disjoint union of two sets of variables** are linear combinations of
-products `p(x) q(y)` of polynomials in each set. The two sets are the images of `Sum.inl` and
-`Sum.inr` under a bijection `e : σ ⊕ τ ≃ υ`. -/
-theorem mem_span_rename_mul_rename {σ τ υ R : Type*} [CommSemiring R] (e : σ ⊕ τ ≃ υ)
-    (f : MvPolynomial υ R) :
-    f ∈ Submodule.span R (Set.range fun pq : MvPolynomial σ R × MvPolynomial τ R ↦
-      rename (e ∘ Sum.inl) pq.1 * rename (e ∘ Sum.inr) pq.2) := by
-  induction f using MvPolynomial.induction_on with
-  | C c => exact Submodule.subset_span ⟨(C c, 1), by simp⟩
-  | add f g hf hg => exact Submodule.add_mem _ hf hg
-  | mul_X f u hf =>
-    induction hf using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨⟨p, q⟩, rfl⟩ := hx
-      obtain ⟨i | j, rfl⟩ := e.surjective u
-      · exact Submodule.subset_span ⟨(p * X i, q), by simp [mul_right_comm]⟩
-      · exact Submodule.subset_span ⟨(p, q * X j), by simp [mul_assoc]⟩
-    | zero => simp
-    | add x y _ _ hx hy => simpa only [add_mul] using Submodule.add_mem _ hx hy
-    | smul c x _ hx => simpa only [smul_mul_assoc] using Submodule.smul_mem _ c hx
 
 end MvPolynomial
 
