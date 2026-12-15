@@ -29,9 +29,12 @@ bound `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` gives
 
 ## Main statements
 
-* `TauCeti.summable_norm_pow_div_Gamma_mul_add`: for `0 < α` the series converges absolutely.
+* `Complex.exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le`: for real `x ≥ 0`,
+  `‖1 / Γ(x + β)‖ ⌊x⌋₊! ≤ C D ^ ⌊x⌋₊`.
+* `Complex.summable_norm_pow_div_Gamma_mul_add`: for `0 < α` the series converges absolutely.
 * `TauCeti.hasSum_mittagLeffler`, `TauCeti.differentiable_mittagLeffler`: for `0 < α` the series
   has the sum `E_{α,β}(z)` at every `z`, and `E_{α,β}` is entire.
+* `TauCeti.mittagLeffler_one_one`: `E_{1,1} = exp`.
 * `TauCeti.mittagLeffler_eq_inv_gamma_add_mul`: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`.
 * `TauCeti.mittagLeffler_eq_mul_add_mul_deriv`:
   `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`.
@@ -47,28 +50,14 @@ bound `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` gives
   p. 56; (4.2.3) and (4.2.4), p. 57; (4.3.1), p. 58.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
-open Filter Topology Complex
+open Complex
 open scoped Nat
 
-namespace TauCeti
-
-/-- The two-parameter Mittag-Leffler function `E_{α,β}(z) = ∑_{k ≥ 0} z ^ k / Γ(α k + β)`. -/
-def mittagLeffler (α : ℝ) (β z : ℂ) : ℂ :=
-  ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β)
-
-theorem mittagLeffler_def (α : ℝ) (β z : ℂ) :
-    mittagLeffler α β z = ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β) :=
-  rfl
-
-/-- `E_{α,β}(0) = 1 / Γ(β)`. -/
-@[simp]
-theorem mittagLeffler_zero (α : ℝ) (β : ℂ) : mittagLeffler α β 0 = (Complex.Gamma β)⁻¹ := by
-  rw [mittagLeffler_def, tsum_eq_single 0 fun k hk ↦ by simp [hk]]
-  simp
+namespace Complex
 
 /-- The reciprocal Gamma function decays factorially along real shifts: for every complex `β`
 there are `C, D ≥ 0` with `‖1 / Γ(x + β)‖ ⌊x⌋₊! ≤ C D ^ ⌊x⌋₊` for all real `x ≥ 0`. -/
@@ -161,6 +150,29 @@ theorem summable_norm_pow_div_Gamma_mul_add {α : ℝ} (hα : 0 < α) (β z : �
         field_simp
     _ ≤ C * (1 / 2) ^ k := mul_le_mul_of_nonneg_right (hC k) (by positivity)
 
+end Complex
+
+namespace TauCeti
+
+/-- The two-parameter Mittag-Leffler function `E_{α,β}(z) = ∑_{k ≥ 0} z ^ k / Γ(α k + β)`. -/
+def mittagLeffler (α : ℝ) (β z : ℂ) : ℂ :=
+  ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β)
+
+theorem mittagLeffler_def (α : ℝ) (β z : ℂ) :
+    mittagLeffler α β z = ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β) := (rfl)
+
+/-- `E_{α,β}(0) = 1 / Γ(β)`. -/
+@[simp]
+theorem mittagLeffler_zero (α : ℝ) (β : ℂ) : mittagLeffler α β 0 = (Complex.Gamma β)⁻¹ := by
+  rw [mittagLeffler_def, tsum_eq_single 0 fun k hk ↦ by simp [hk]]
+  simp
+
+/-- `E_{1,1}` is the exponential function. -/
+theorem mittagLeffler_one_one (z : ℂ) : mittagLeffler 1 1 z = Complex.exp z := by
+  rw [mittagLeffler_def, Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div]
+  refine tsum_congr fun k ↦ ?_
+  rw [ofReal_one, one_mul, Gamma_nat_eq_factorial]
+
 /-- For `0 < α` the series `∑ z ^ k / Γ(α k + β)` has the sum `E_{α,β}(z)`. -/
 theorem hasSum_mittagLeffler {α : ℝ} (hα : 0 < α) (β z : ℂ) :
     HasSum (fun k : ℕ ↦ z ^ k / Complex.Gamma (α * k + β)) (mittagLeffler α β z) :=
@@ -176,9 +188,6 @@ private lemma norm_pow_div_Gamma_le_of_mem_ball (α : ℝ) (β : ℂ) {z w : ℂ
   gcongr
   exact (mem_ball_zero_iff.1 hw).le
 
-private lemma mem_ball_norm_add_one (z : ℂ) : z ∈ Metric.ball (0 : ℂ) (‖z‖ + 1) := by
-  simp
-
 /-- For `0 < α`, `E_{α,β}` is entire. -/
 theorem differentiable_mittagLeffler {α : ℝ} (hα : 0 < α) (β : ℂ) :
     Differentiable ℂ (mittagLeffler α β) := fun z ↦
@@ -187,7 +196,7 @@ theorem differentiable_mittagLeffler {α : ℝ} (hα : 0 < α) (β : ℂ) :
     (summable_norm_pow_div_Gamma_mul_add hα β ((‖z‖ + 1 : ℝ) : ℂ))
     (fun k ↦ ((differentiable_pow k).div_const _).differentiableOn) Metric.isOpen_ball
     fun k _ hw ↦ norm_pow_div_Gamma_le_of_mem_ball α β hw k).differentiableAt
-    (Metric.isOpen_ball.mem_nhds (mem_ball_norm_add_one z))
+    (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (lt_add_one _)))
 
 /-- For `0 < α` the termwise derivative of the series has the sum `E'_{α,β}(z)`. -/
 theorem hasSum_deriv_mittagLeffler {α : ℝ} (hα : 0 < α) (β z : ℂ) :
@@ -197,7 +206,8 @@ theorem hasSum_deriv_mittagLeffler {α : ℝ} (hα : 0 < α) (β z : ℂ) :
     (summable_norm_pow_div_Gamma_mul_add hα β ((‖z‖ + 1 : ℝ) : ℂ))
     (fun k ↦ ((differentiable_pow k).div_const _).differentiableOn) Metric.isOpen_ball
     (fun k _ hw ↦ norm_pow_div_Gamma_le_of_mem_ball α β hw k)
-    (mem_ball_norm_add_one z)).congr_fun fun k ↦ ((hasDerivAt_pow k z).div_const _).deriv.symm
+    (mem_ball_zero_iff.2 (lt_add_one _))).congr_fun fun k ↦
+      ((hasDerivAt_pow k z).div_const _).deriv.symm
 
 /-- The first recurrence: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`. -/
 theorem mittagLeffler_eq_inv_gamma_add_mul {α : ℝ} (hα : 0 < α) (β z : ℂ) :
