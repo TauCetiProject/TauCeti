@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import TauCeti.Algebra.Bialgebra.NatAntidiagonal
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Sum
+import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # The bialgebra of symmetric functions
@@ -75,6 +76,58 @@ open Finset MvPolynomial TensorProduct
 namespace TauCeti
 
 namespace SymmetricFunction
+
+section CommSemiring
+
+variable (R : Type*) [CommSemiring R]
+
+/-- **The specialization of `Λ_R ⊗ Λ_R` to two disjoint alphabets**: the first tensor factor is
+specialized to the alphabet `Fin d` and the second to `Fin e`, both read in the polynomials on
+`Fin d ⊕ Fin e`. -/
+noncomputable def splitSpecialization (d e : ℕ) :
+    SymmetricFunction R ⊗[R] SymmetricFunction R →ₐ[R] MvPolynomial (Fin d ⊕ Fin e) R :=
+  Algebra.TensorProduct.productMap ((rename Sum.inl).comp (specialization R d))
+    ((rename Sum.inr).comp (specialization R e))
+
+/-- The split specialization of a pure tensor `x ⊗ y` is the product of `x` in the first alphabet
+and `y` in the second. -/
+@[simp]
+theorem splitSpecialization_tmul (d e : ℕ) (x y : SymmetricFunction R) :
+    splitSpecialization R d e (x ⊗ₜ y) =
+      rename Sum.inl (specialization R d x) * rename Sum.inr (specialization R e y) := by
+  simp [splitSpecialization]
+
+/-- **The specialization of `Λ_R ⊗ (Λ_R ⊗ Λ_R)` to three disjoint alphabets**: the three tensor
+factors are specialized to the alphabets `Fin d`, `Fin e` and `Fin f`, all read in the polynomials
+on `Fin d ⊕ (Fin e ⊕ Fin f)`. -/
+noncomputable def splitSpecialization₃ (d e f : ℕ) :
+    SymmetricFunction R ⊗[R] (SymmetricFunction R ⊗[R] SymmetricFunction R) →ₐ[R]
+      MvPolynomial (Fin d ⊕ (Fin e ⊕ Fin f)) R :=
+  Algebra.TensorProduct.productMap ((rename Sum.inl).comp (specialization R d))
+    ((rename Sum.inr).comp (splitSpecialization R e f))
+
+/-- The three-alphabet specialization of a pure tensor `x ⊗ y` is the product of `x` in the first
+alphabet and the split specialization of `y` in the last two. -/
+@[simp]
+theorem splitSpecialization₃_tmul (d e f : ℕ) (x : SymmetricFunction R)
+    (y : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    splitSpecialization₃ R d e f (x ⊗ₜ y) =
+      rename Sum.inl (specialization R d x) * rename Sum.inr (splitSpecialization R e f y) := by
+  simp [splitSpecialization₃]
+
+/-- The three-alphabet specialization of a reassociated pure tensor `w ⊗ y`, with `w` in the first
+two factors, is the product of the split specialization of `w` in the first two alphabets and `y`
+in the last. -/
+theorem splitSpecialization₃_assoc_tmul (d e f : ℕ)
+    (w : SymmetricFunction R ⊗[R] SymmetricFunction R) (y : SymmetricFunction R) :
+    splitSpecialization₃ R d e f (TensorProduct.assoc R _ _ _ (w ⊗ₜ y)) =
+      rename (Equiv.sumAssoc _ _ _ ∘ Sum.inl) (splitSpecialization R d e w) *
+        rename (Sum.inr ∘ Sum.inr) (specialization R f y) := by
+  induction w using TensorProduct.inductionOn with
+  | tmul u v => simp [rename_rename, Function.comp_def, mul_assoc]
+  | add w w' hw hw' => simp only [TensorProduct.add_tmul, map_add, hw, hw', add_mul]
+
+end CommSemiring
 
 variable (R : Type*) [CommRing R]
 
@@ -167,22 +220,6 @@ instance instIsCocomm : Coalgebra.IsCocomm R (SymmetricFunction R) where
           (fun k => (Bialgebra.comulAlgHom_apply R _ _).trans (comul_of_stableEsymm R k)) (n + 1)
     congrm ($h).toLinearMap
 
-/-- **The specialization of `Λ_R ⊗ Λ_R` to two disjoint alphabets**: the first tensor factor is
-specialized to the alphabet `Fin d` and the second to `Fin e`, both read in the polynomials on
-`Fin d ⊕ Fin e`. -/
-noncomputable def splitSpecialization (d e : ℕ) :
-    SymmetricFunction R ⊗[R] SymmetricFunction R →ₐ[R] MvPolynomial (Fin d ⊕ Fin e) R :=
-  Algebra.TensorProduct.productMap ((rename Sum.inl).comp (specialization R d))
-    ((rename Sum.inr).comp (specialization R e))
-
-/-- The split specialization of a pure tensor `x ⊗ y` is the product of `x` in the first alphabet
-and `y` in the second. -/
-@[simp]
-theorem splitSpecialization_tmul (d e : ℕ) (x y : SymmetricFunction R) :
-    splitSpecialization R d e (x ⊗ₜ y) =
-      rename Sum.inl (specialization R d x) * rename Sum.inr (specialization R e y) := by
-  simp [splitSpecialization]
-
 /-- **The comultiplication splits the alphabet**: specializing the two tensor factors of `Δ(x)` to
 the alphabets `Fin d` and `Fin e` gives `x` specialized to the alphabet `Fin d ⊕ Fin e`, identified
 with `Fin (d + e)`. -/
@@ -219,24 +256,6 @@ private theorem splitSpecialization_comp_esymmTensorEquiv (d : ℕ) :
       rw [AlgEquiv.symm_apply_eq, tensorEquivSum_one_tmul_X]
     simp [esymmTensorEquiv, hX]
 
-/-- **The specialization of `Λ_R ⊗ (Λ_R ⊗ Λ_R)` to three disjoint alphabets**: the three tensor
-factors are specialized to the alphabets `Fin d`, `Fin e` and `Fin f`, all read in the polynomials
-on `Fin d ⊕ (Fin e ⊕ Fin f)`. -/
-noncomputable def splitSpecialization₃ (d e f : ℕ) :
-    SymmetricFunction R ⊗[R] (SymmetricFunction R ⊗[R] SymmetricFunction R) →ₐ[R]
-      MvPolynomial (Fin d ⊕ (Fin e ⊕ Fin f)) R :=
-  Algebra.TensorProduct.productMap ((rename Sum.inl).comp (specialization R d))
-    ((rename Sum.inr).comp (splitSpecialization R e f))
-
-/-- The three-alphabet specialization of a pure tensor `x ⊗ y` is the product of `x` in the first
-alphabet and the split specialization of `y` in the last two. -/
-@[simp]
-theorem splitSpecialization₃_tmul (d e f : ℕ) (x : SymmetricFunction R)
-    (y : SymmetricFunction R ⊗[R] SymmetricFunction R) :
-    splitSpecialization₃ R d e f (x ⊗ₜ y) =
-      rename Sum.inl (specialization R d x) * rename Sum.inr (splitSpecialization R e f y) := by
-  simp [splitSpecialization₃]
-
 /-- **The comultiplication of the last factor splits its alphabet**: specializing
 `(id ⊗ Δ)(z)` to the alphabets `Fin d`, `Fin e` and `Fin f` gives `z` specialized to the alphabets
 `Fin d` and `Fin e ⊕ Fin f ≃ Fin (e + f)`. -/
@@ -261,15 +280,8 @@ theorem splitSpecialization₃_assoc_rTensor_comul (d e f : ℕ)
         (splitSpecialization R (d + e) f z) := by
   induction z using TensorProduct.inductionOn with
   | tmul x y =>
-    -- the reassociated specialization of `w ⊗ y`, for `w` in the first two factors
-    have key (w : SymmetricFunction R ⊗[R] SymmetricFunction R) :
-        splitSpecialization₃ R d e f (TensorProduct.assoc R _ _ _ (w ⊗ₜ y)) =
-          rename (Equiv.sumAssoc _ _ _ ∘ Sum.inl) (splitSpecialization R d e w) *
-            rename (Sum.inr ∘ Sum.inr) (specialization R f y) := by
-      induction w using TensorProduct.inductionOn with
-      | tmul u v => simp [rename_rename, Function.comp_def, mul_assoc]
-      | add w w' hw hw' => simp only [TensorProduct.add_tmul, map_add, hw, hw', add_mul]
-    simp [key, splitSpecialization_comul, rename_rename, Function.comp_def]
+    simp [splitSpecialization₃_assoc_tmul, splitSpecialization_comul, rename_rename,
+      Function.comp_def]
   | add z z' hz hz' => simp only [map_add, hz, hz']
 
 /-- The polynomials in the elementary symmetric functions of the three tensor factors, as
@@ -338,20 +350,12 @@ theorem ext_splitSpecialization₃
 the alphabets `Fin d ⊕ Fin d` for every `d` are equal. -/
 theorem ext_splitSpecialization {x y : SymmetricFunction R ⊗[R] SymmetricFunction R}
     (h : ∀ d, splitSpecialization R d d x = splitSpecialization R d d y) : x = y := by
-  -- `x ↦ 1 ⊗ x` is injective, with left inverse `ε ⊗ id`, and moves `x` to the last two of three
-  -- alphabets
-  let ι : SymmetricFunction R ⊗[R] SymmetricFunction R →ₐ[R]
-      SymmetricFunction R ⊗[R] (SymmetricFunction R ⊗[R] SymmetricFunction R) :=
-    Algebra.TensorProduct.includeRight
-  let π : SymmetricFunction R ⊗[R] (SymmetricFunction R ⊗[R] SymmetricFunction R) →ₐ[R]
-      SymmetricFunction R ⊗[R] SymmetricFunction R :=
-    (Algebra.TensorProduct.lid R _).toAlgHom.comp
-      (Algebra.TensorProduct.map (Bialgebra.counitAlgHom R _) (AlgHom.id R _))
-  have hπ (z : SymmetricFunction R ⊗[R] SymmetricFunction R) : π (ι z) = z := by
-    simp [π, ι]
-  have hι := congrArg π
-    (ext_splitSpecialization₃ R (x := ι x) (y := ι y) fun d => by simp [ι, h d])
-  rwa [hπ, hπ] at hι
+  -- `x ↦ 1 ⊗ x` is injective and moves `x` to the last two of three alphabets
+  have : Module.Flat R (SymmetricFunction R) :=
+    .of_linearEquiv (esymmAlgEquiv R).symm.toLinearEquiv
+  exact Algebra.TensorProduct.includeRight_injective
+    (Bialgebra.algebraMap_injective (R := R) (A := SymmetricFunction R))
+    (ext_splitSpecialization₃ R fun d => by simp [h d])
 
 /-- **The coproduct of a complete homogeneous symmetric function**:
 `Δ(h_n) = ∑_{i + j = n} h_i ⊗ h_j`. -/
