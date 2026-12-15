@@ -6,29 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Units
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Translation
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
 import TauCeti.LinearAlgebra.Eigenspace.Finite
 import TauCeti.LinearAlgebra.End.FiniteOrder
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
-import TauCeti.LinearAlgebra.Matrix.Transvection.Pow
+import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # A uniform bound for the level of a low-rank congruence representation
 
-Let `ρ` be a representation of `SL₂(ℤ/n)` on a finite-dimensional vector space over an
-algebraically closed field in which `n` is invertible, and suppose that the translation
-`t = ρ !![1, 1; 0, 1]` has exact order `n`. For a unit `u` modulo `n`, the diagonal matrix
-`diag(u⁻¹, u)` conjugates `t` to `t^(u²)`, so the eigenvalues of `t` are permuted by
-`λ ↦ λ^(u²)`. If `p^j ∣ n`, some eigenvalue has order divisible by `p^j`
-(`Module.End.exists_hasEigenvalue_pow_dvd_orderOf`), and distinct squares of units modulo `p^j`
-give distinct eigenvalues. So the number of square units modulo `p^j` is at most the dimension.
-For dimension at most `12` this bounds the prime powers dividing `n`, and `n` divides
+Let `ρ` be a representation of `SL₂(ℤ/n)` on a finite-dimensional vector space over a field in
+which `n` is invertible, and suppose that the translation `t = ρ !![1, 1; 0, 1]` has exact order
+`n`. For a unit `u` modulo `n`, the translation is conjugate to its `u²`-th power
+(`Matrix.SpecialLinearGroup.isConj_translation_pow_val_sq`), so the eigenvalues of `t` are permuted
+by `λ ↦ λ^(u²)`. After extending scalars to an algebraic closure, if `p^j ∣ n`, some eigenvalue
+has order divisible by `p^j` (`Module.End.exists_hasEigenvalue_pow_dvd_orderOf`), and distinct
+squares of units modulo `p^j` give distinct eigenvalues. So the number of square units modulo `p^j`
+is at most the dimension. For dimension at most `12` this bounds the prime powers dividing `n`, and
+`n` divides
 `2^6 · 3^3 · 5^2 · 7 · 11 · 13 · 17 · 19 · 23` (`TauCeti.ModularData.level_dvd`).
 
 ## Main results
@@ -48,62 +50,30 @@ public section
 
 namespace TauCeti.ModularData
 
-open Matrix Module
+open Matrix Matrix.SpecialLinearGroup Module
 
 variable {n : ℕ}
 
-/-- The standard translation `!![1, 1; 0, 1]` of `SL₂(ℤ/n)`. -/
-def translation (n : ℕ) : SpecialLinearGroup (Fin 2) (ZMod n) :=
-  ⟨!![1, 1; 0, 1], by simp [det_fin_two]⟩
-
-/-- The underlying matrix of the translation is `!![1, 1; 0, 1]`. -/
-@[simp]
-theorem coe_translation (n : ℕ) :
-    (translation n : Matrix (Fin 2) (Fin 2) (ZMod n)) = !![1, 1; 0, 1] := (rfl)
-
-/-- The powers of the translation: `!![1, 1; 0, 1] ^ m = !![1, m; 0, 1]`. -/
-theorem coe_translation_pow (m : ℕ) :
-    ((translation n ^ m : SpecialLinearGroup (Fin 2) (ZMod n)) : Matrix (Fin 2) (Fin 2) (ZMod n)) =
-      !![1, (m : ZMod n); 0, 1] := by
-  -- `!![1, b; 0, 1]` is the transvection `transvection 0 1 b`.
-  have h (b : ZMod n) : !![1, b; 0, 1] = Matrix.transvection 0 1 b :=
-    (SpecialLinearGroup.coe_transvection_zero_one zero_ne_one b).symm
-  rw [SpecialLinearGroup.coe_pow, coe_translation, h, h, transvection_pow zero_ne_one, mul_one]
-
-/-- The diagonal matrix `diag(u⁻¹, u)` intertwines the translation and its `u²`-th power. -/
-private theorem mul_translation_pow [NeZero n] (u : (ZMod n)ˣ)
-    {D : SpecialLinearGroup (Fin 2) (ZMod n)} (hD : (D : Matrix (Fin 2) (Fin 2) (ZMod n)) =
-      !![((u⁻¹ : (ZMod n)ˣ) : ZMod n), 0; 0, u]) :
-    D * translation n ^ ((u ^ 2 : (ZMod n)ˣ) : ZMod n).val = translation n * D := by
-  ext i j
-  simp only [SpecialLinearGroup.coe_mul, coe_translation_pow, coe_translation, hD,
-    ZMod.natCast_zmod_val]
-  fin_cases i <;> fin_cases j <;> simp [sq, ← mul_assoc]
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-/-- The eigenvalues of the translation are permuted by `μ ↦ μ ^ (u²)` for every unit `u`. -/
-theorem hasEigenvalue_pow_val_sq [NeZero n]
+/-- The eigenvalues of the translation are permuted by `μ ↦ μ ^ (u²)` for every unit `u`, because
+the translation is conjugate to its `u²`-th power. -/
+theorem hasEigenvalue_pow_val_sq {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
     (F : SpecialLinearGroup (Fin 2) (ZMod n) →* End K V) {μ : K}
     (hμ : (F (translation n)).HasEigenvalue μ) (u : (ZMod n)ˣ) :
     (F (translation n)).HasEigenvalue (μ ^ ((u ^ 2 : (ZMod n)ˣ) : ZMod n).val) := by
   obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
-  set D : SpecialLinearGroup (Fin 2) (ZMod n) :=
-    ⟨!![((u⁻¹ : (ZMod n)ˣ) : ZMod n), 0; 0, u], by simp [det_fin_two]⟩
-  refine End.hasEigenvalue_of_hasEigenvector (x := F D v) ⟨End.mem_eigenspace_iff.2 ?_, ?_⟩
-  · -- Apply `F` to the intertwining relation and evaluate at `v`.
-    have h := LinearMap.congr_fun (congrArg F (mul_translation_pow u (D := D) rfl)) v
-    simp only [map_mul, map_pow, mul_apply_eq_comp, hv.pow_apply, map_smul] at h
-    exact h.symm
-  · intro h
-    exact hv.2 (by simpa [← mul_apply_eq_comp, ← map_mul] using congrArg (F D⁻¹) h)
+  obtain ⟨D, hD⟩ := isConj_iff.1 (isConj_translation_pow_val_sq u)
+  have h : F (translation n) * F D⁻¹ =
+      F D⁻¹ * F (translation n) ^ ((u ^ 2 : (ZMod n)ˣ) : ZMod n).val := by
+    rw [← map_pow, ← map_mul, ← map_mul, ← hD]
+    group
+  have hinj : Function.Injective (F D⁻¹) := (Representation.apply_bijective F D⁻¹).injective
+  simpa using End.hasEigenvalue_of_hasEigenvector
+    (hv.hasEigenvector_pow_apply_of_mul_eq_mul_pow h hinj 1)
 
-/-- **The square-unit bound.** Let `F` be a representation of `SL₂(ℤ/n)` on a
-finite-dimensional vector space over an algebraically closed field in which `n` is invertible,
-such that the translation has exact order `n`. If `p ^ j ∣ n` for a prime `p` and `j > 0`, then a
-list of natural numbers prime to `p` whose squares are distinct modulo `p ^ j` has length at most
-the dimension. -/
-theorem length_le_finrank [FiniteDimensional K V] [IsAlgClosed K]
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- The square-unit bound `length_le_finrank` over an algebraically closed field. -/
+private theorem length_le_finrank_of_isAlgClosed [FiniteDimensional K V] [IsAlgClosed K]
     (F : SpecialLinearGroup (Fin 2) (ZMod n) →* End K V) (hF : orderOf (F (translation n)) = n)
     (hnK : (n : K) ≠ 0) {p j : ℕ} (hp : p.Prime) (hj : 0 < j) (hpj : p ^ j ∣ n) {xs : List ℕ}
     (hxs : ∀ x ∈ xs, x.Coprime p) (hsq : (xs.map fun x : ℕ ↦ (x : ZMod (p ^ j)) ^ 2).Nodup) :
@@ -144,6 +114,25 @@ theorem length_le_finrank [FiniteDimensional K V] [IsAlgClosed K]
         Set.ncard_le_ncard hS (End.finite_spectrum _)
     _ ≤ finrank K V := End.ncard_spectrum_le_finrank _
 
+open scoped TensorProduct in
+/-- **The square-unit bound.** Let `F` be a representation of `SL₂(ℤ/n)` on a
+finite-dimensional vector space over a field in which `n` is invertible, such that the translation
+has exact order `n`. If `p ^ j ∣ n` for a prime `p` and `j > 0`, then a list of natural numbers
+prime to `p` whose squares are distinct modulo `p ^ j` has length at most the dimension. -/
+theorem length_le_finrank [FiniteDimensional K V]
+    (F : SpecialLinearGroup (Fin 2) (ZMod n) →* End K V) (hF : orderOf (F (translation n)) = n)
+    (hnK : (n : K) ≠ 0) {p j : ℕ} (hp : p.Prime) (hj : 0 < j) (hpj : p ^ j ∣ n) {xs : List ℕ}
+    (hxs : ∀ x ∈ xs, x.Coprime p) (hsq : (xs.map fun x : ℕ ↦ (x : ZMod (p ^ j)) ^ 2).Nodup) :
+    xs.length ≤ finrank K V := by
+  -- Extend scalars to an algebraic closure, which changes neither the order nor the dimension.
+  let φ : End K V →* End (AlgebraicClosure K) (AlgebraicClosure K ⊗[K] V) :=
+    (End.baseChangeHom K (AlgebraicClosure K) V).toRingHom.toMonoidHom
+  have hφ : Function.Injective φ := LinearMap.baseChangeHom_injective ..
+  have h := length_le_finrank_of_isAlgClosed (φ.comp F)
+    (by rw [MonoidHom.comp_apply, orderOf_injective φ hφ, hF])
+    (by simpa using (map_ne_zero (algebraMap K (AlgebraicClosure K))).2 hnK) hp hj hpj hxs hsq
+  rwa [finrank_baseChange] at h
+
 /-- The prime powers excluded by the square-unit bound in dimension at most `12`: if `p ^ k` does
 not divide `2^6 · 3^3 · 5^2 · 7 · 11 · 13 · 17 · 19 · 23`, then for some `0 < j ≤ k` there are
 thirteen numbers prime to `p` with distinct squares modulo `p ^ j`. -/
@@ -182,36 +171,34 @@ private theorem exists_nodup_sq_of_not_dvd {p k : ℕ} (hp : p.Prime)
   rw [pow_one] at hxy
   rcases sq_eq_sq_iff_eq_or_eq_neg.1 hxy with h | h
   · -- Both `x` and `y` are smaller than `p`.
-    simpa [Nat.mod_eq_of_lt (show x < p by omega), Nat.mod_eq_of_lt (show y < p by omega)]
-      using congrArg ZMod.val h
+    have hx' : x < p := by omega
+    have hy' : y < p := by omega
+    simpa [Nat.mod_eq_of_lt hx', Nat.mod_eq_of_lt hy'] using congrArg ZMod.val h
   · -- Otherwise `p ∣ x + y`, but `0 < x + y < p`.
     have hxy' : p ∣ x + y :=
       (ZMod.natCast_eq_zero_iff _ _).1 (by rw [Nat.cast_add, h, neg_add_cancel])
     exact absurd (Nat.le_of_dvd (by omega) hxy') (by omega)
 
 /-- **A uniform bound for the level** (Ng–Rowell–Wen, Section II.4). Let `ρ` be a representation
-of `SL₂(ℤ/n)` of dimension at most `12` over an algebraically closed field in which `n` is
-invertible (for instance any algebraically closed field of characteristic zero, with `n ≠ 0`), in
-which the translation `!![1, 1; 0, 1]` has exact order `n`. Then `n` divides
-`2^6 · 3^3 · 5^2 · 7 · 11 · 13 · 17 · 19 · 23`. -/
-theorem level_dvd {K ι : Type*} [Field K] [IsAlgClosed K] [Fintype ι]
+of `SL₂(ℤ/n)` of dimension at most `12` over a field in which `n` is invertible (for instance any
+field of characteristic zero, with `n ≠ 0`), in which the translation `!![1, 1; 0, 1]` has exact
+order `n`. Then `n` divides `2^6 · 3^3 · 5^2 · 7 · 11 · 13 · 17 · 19 · 23`. -/
+theorem level_dvd {K ι : Type*} [Field K] [Fintype ι]
     [DecidableEq ι] (n : ℕ) (hnK : (n : K) ≠ 0) (hr : Fintype.card ι ≤ 12)
     (ρ : SpecialLinearGroup (Fin 2) (ZMod n) →* GL ι K)
     (hn : orderOf (ρ ⟨!![1, 1; 0, 1], by simp [det_fin_two]⟩) = n) :
     n ∣ 2 ^ 6 * 3 ^ 3 * 5 ^ 2 * 7 * 11 * 13 * 17 * 19 * 23 := by
-  -- Pass to endomorphisms of `ι → K`, along an injective homomorphism.
-  set φ : GL ι K →* End K (ι → K) :=
-    (Matrix.toLinAlgEquiv' : Matrix ι ι K ≃ₐ[K] End K (ι → K)).toMulEquiv.toMonoidHom.comp
-      (Units.coeHom (Matrix ι ι K))
-  have hφ : Function.Injective φ := Matrix.toLinAlgEquiv'.injective.comp Units.val_injective
-  have hF : orderOf ((φ.comp ρ) (translation n)) = n := by
-    rw [MonoidHom.comp_apply, orderOf_injective φ hφ]
-    exact hn
+  -- The associated representation on `ι → K` sends the translation to an element of order `n`.
+  have hF : orderOf (Representation.ofGL ρ (translation n)) = n := by
+    rw [← Representation.coeHom_comp_toLin_eq_ofGL, translation_def]
+    exact (orderOf_units (y := GeneralLinearGroup.toLin (ρ _))).trans
+      ((MulEquiv.orderOf_eq _ _).trans hn)
   rw [Nat.dvd_iff_prime_pow_dvd_dvd]
   intro p k hp hpk
   by_contra hC
   obtain ⟨j, hj, hjk, xs, hlen, hxs, hsq⟩ := exists_nodup_sq_of_not_dvd hp hC
-  have := length_le_finrank (φ.comp ρ) hF hnK hp hj ((pow_dvd_pow p hjk).trans hpk) hxs hsq
+  have := length_le_finrank (Representation.ofGL ρ) hF hnK hp hj ((pow_dvd_pow p hjk).trans hpk)
+    hxs hsq
   rw [Module.finrank_fintype_fun_eq_card] at this
   omega
 
