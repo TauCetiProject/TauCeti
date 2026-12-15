@@ -121,8 +121,8 @@ private theorem sum_invert_barCoeff_mul [DecidableEq W] (u v : W) :
       if v = u then 1 else 0 := by
   have h := basisTw_repr_bar (cs := cs) (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹])
     invert_T_one_sub_T_neg_one (Tw (T 1 - T (-1)) cs v)) u
-  rw [bar_bar _ involutive_invert, ← coe_basisTw, Module.Basis.repr_self, Finsupp.single_apply,
-    coe_basisTw, Finsupp.sum] at h
+  rw [bar_bar _ involutive_invert, ← coe_basisTw, Module.Basis.repr_self_apply, coe_basisTw,
+    Finsupp.sum] at h
   rw [h]
   -- The summands vanish off the interval and off the support respectively.
   refine Finset.sum_congr_of_eq_on_inter (fun a _ ha ↦ ?_) (fun a _ ha ↦ ?_) fun a _ _ ↦ ?_
@@ -160,8 +160,8 @@ theorem sum_rPolynomial_mul_rPolynomial (u v : W) :
   by_cases huv : u = v
   · subst huv
     simpa using h
-  · simp only [Ne.symm huv, ↓reduceIte, mul_eq_zero] at h
-    simpa [huv] using h.resolve_left (LaurentPolynomial.isUnit_T _).ne_zero
+  · simp only [Ne.symm huv, ↓reduceIte] at h
+    simpa [huv] using (LaurentPolynomial.isUnit_T _).mul_right_eq_zero.mp h
 
 /-- **Bruhat intervals are Eulerian**: on a Bruhat interval with distinct endpoints there are as
 many elements of even length as of odd length. -/
@@ -180,7 +180,7 @@ theorem sum_neg_one_pow_length_eq_zero {u v : W} (huv : u ≠ v) :
     rw [TauCeti.neg_one_pow_mul_neg_one_pow, one_mul, ← pow_add, add_comm,
       TauCeti.neg_one_pow_add_eq_sub ha.2.length_le]
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum] at h
-  exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (by norm_num))
+  exact neg_one_pow_mul_eq_zero_iff.mp h
 
 variable [DecidableEq W] in
 /-- The Möbius function of Bruhat order with integer coefficients. -/

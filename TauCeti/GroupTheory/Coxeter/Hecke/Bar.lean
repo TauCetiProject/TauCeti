@@ -119,8 +119,8 @@ theorem bar_algebraMap (r : R) :
 
 /-- The bar map is `σ`-semilinear. -/
 @[simp]
-theorem bar_smul (r : R) (x : M.HeckeAlgebra c) : bar σ hc (r • x) = σ r • bar σ hc x := by
-  rw [Algebra.smul_def, map_mul, bar_algebraMap, ← Algebra.smul_def]
+theorem bar_smul (r : R) (x : M.HeckeAlgebra c) : bar σ hc (r • x) = σ r • bar σ hc x :=
+  @AlgHom.map_smul' _ _ _ _ _ _ _ (barAlgebra σ) (barAlgHom hc) r x
 
 /-- The bar map is an involution when `σ` is. -/
 @[simp]
@@ -143,6 +143,6 @@ theorem bar_Tw {W : Type*} [Group W] (cs : CoxeterSystem M W) (w : W) :
     have hws : ¬cs.IsRightDescent (w * cs.simple i) i :=
       cs.isRightDescent_iff_not_isRightDescent_mul.mp hi
     rw [inverse_Tw_inv_of_isRightDescent hi, ← ih, ← bar_T hc, ← map_mul,
-      Tw_mul_T_of_not_isRightDescent hws, mul_assoc, cs.simple_mul_simple_self, mul_one]
+      Tw_mul_T_of_not_isRightDescent hws, cs.simple_mul_simple_cancel_right]
 
 end CoxeterMatrix.HeckeAlgebra
