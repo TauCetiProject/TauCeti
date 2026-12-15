@@ -9,6 +9,9 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
+import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
+import TauCeti.RingTheory.Polynomial.Resultant.BinaryForm
+
 /-!
 # Vanishing of resultants under specialization
 
@@ -37,10 +40,11 @@ The formal degrees matter in two ways. Without `deg f ≤ m` the criterion fails
 `Res_{m,n}` only reads the coefficients of `f` up to index `m`. And at `m = n = 0` the resultant
 is `1`, while both coefficients at `0` may vanish.
 
-For a field and equal formal degrees this is the criterion for binary forms,
-`MvPolynomial.IsHomogeneous.binaryResultant_eq_zero_iff`, through
-`Polynomial.binaryResultant_homogenize`: the common zero at infinity is the vanishing of both
-coefficients at the formal degrees.
+Over an algebraically closed field the criterion is the one for binary forms,
+`MvPolynomial.IsHomogeneous.binaryResultant_eq_zero_iff`, applied to the homogenizations of `f`
+and `g` in degrees `m` and `n` through `Polynomial.binaryResultant_homogenize`: the common zero
+at infinity `[1 : 0]` is the vanishing of both coefficients at the formal degrees, and a common
+zero `[a : 1]` is a common root `a`.
 
 ## References
 
@@ -61,36 +65,26 @@ theorem resultant_eq_zero_iff_of_isAlgClosed {f g : K[X]} {m n : ℕ} (hf : f.na
     (hg : g.natDegree ≤ n) (hmn : 0 < m ∨ 0 < n) :
     resultant f g m n = 0 ↔
       (f.coeff m = 0 ∧ g.coeff n = 0) ∨ ∃ a : K, f.eval a = 0 ∧ g.eval a = 0 := by
-  wlog hfm : f.coeff m ≠ 0 generalizing f g m n
-  · rw [not_not] at hfm
-    by_cases hgn : g.coeff n = 0
-    · -- Both coefficients vanish: the resultant is `0` because one of the formal degrees is
-      -- positive and exceeds the actual degree, or the polynomial is `0`.
-      refine iff_of_true ?_ (Or.inl ⟨hfm, hgn⟩)
-      obtain rfl | hm := Nat.eq_zero_or_pos m
-      · have hn : n ≠ 0 := by lia
-        rw [resultant_zero_left_deg, hfm, zero_pow hn]
-      obtain rfl | hn := Nat.eq_zero_or_pos n
-      · rw [resultant_zero_right_deg, hgn, zero_pow hm.ne']
-      refine resultant_eq_zero_of_lt_lt _ _ _ _ (lt_of_le_of_ne hf fun h ↦ ?_)
-        (lt_of_le_of_ne hg fun h ↦ ?_)
-      · rw [← h, coeff_natDegree, leadingCoeff_eq_zero] at hfm
-        simp [hfm] at h
-        lia
-      · rw [← h, coeff_natDegree, leadingCoeff_eq_zero] at hgn
-        simp [hgn] at h
-        lia
-    · rw [resultant_comm, mul_eq_zero, this hg hf hmn.symm hgn]
-      simp [hfm, and_comm]
-  -- Now `f` has degree exactly `m`, and `Res_{m,n}` is a nonzero multiple of the resultant at the
-  -- actual degrees, whose vanishing is the existence of a common root.
-  have hdeg : f.natDegree = m := le_antisymm hf (le_natDegree_of_ne_zero hfm)
-  have hf0 : f ≠ 0 := by rintro rfl; simp at hfm
-  have hres : resultant f g m n = f.coeff m ^ (n - g.natDegree) * resultant f g := by
-    conv_lhs => rw [← Nat.add_sub_cancel' hg]
-    rw [resultant_add_right_deg _ _ _ _ _ le_rfl, hdeg]
-  rw [hres, mul_eq_zero, resultant_eq_zero_iff, isCoprime_iff_aeval_ne_zero_of_isAlgClosed K K]
-  simp [hfm, hf0]
+  -- Homogenize and apply the criterion for binary forms: a common zero with second coordinate
+  -- `0` is the vanishing of both coefficients, any other one is a common root.
+  rw [← binaryResultant_homogenize, (isHomogeneous_homogenize f).binaryResultant_eq_zero_iff K
+    (isHomogeneous_homogenize g) (by lia)]
+  constructor
+  · rintro ⟨x, hx, hfx, hgx⟩
+    by_cases h1 : x 1 = 0
+    · have h0 : x 0 ≠ 0 := fun h0 ↦ hx <| by ext i; fin_cases i <;> simp [h0, h1]
+      rw [aeval_homogenize_of_eq_zero _ _ _ h1] at hfx hgx
+      exact Or.inl ⟨by simpa [h0] using hfx, by simpa [h0] using hgx⟩
+    · rw [aeval_homogenize hf _ h1] at hfx
+      rw [aeval_homogenize hg _ h1] at hgx
+      exact Or.inr ⟨x 0 / x 1, by simpa [h1] using hfx, by simpa [h1] using hgx⟩
+  · rintro (⟨hfm, hgn⟩ | ⟨a, hfa, hga⟩)
+    · exact ⟨![1, 0], by simp [funext_iff], by simp [hfm], by simp [hgn]⟩
+    · refine ⟨![a, 1], by simp [funext_iff], ?_, ?_⟩
+      · rw [aeval_homogenize hf _ (by simp)]
+        simp [hfa]
+      · rw [aeval_homogenize hg _ (by simp)]
+        simp [hga]
 
 /-- **Resultants under specialization.** For `f, g` over a commutative ring `A` with
 `deg f ≤ m` and `deg g ≤ n`, `m + n ≥ 1`, and a ring homomorphism `φ : A →+* K` into an
