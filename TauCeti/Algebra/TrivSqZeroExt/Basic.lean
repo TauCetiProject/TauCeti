@@ -114,10 +114,8 @@ theorem kerIdeal_sup_map_inlHom {R : Type*} [CommSemiring R] (I : Ideal R) (M : 
   refine le_antisymm (sup_le (fun x hx ↦ ?_) (map_le_iff_le_comap.2 fun a ha ↦ ?_))
     fun x hx ↦ ?_
   · have h0 : x.fst = 0 := by simpa [kerIdeal] using hx
-    change x.fst ∈ I
-    rw [h0]
-    exact I.zero_mem
-  · rwa [mem_comap, inlHom_apply, mem_comap, RingHom.coe_coe, fstHom_apply, fst_inl]
+    simp [h0]
+  · simpa using ha
   · rw [← inl_fst_add_inr_snd_eq x, add_comm]
     refine Submodule.add_mem_sup ((mem_kerIdeal_iff_inr R M _).mpr (by rw [snd_inr])) ?_
     exact mem_map_of_mem (inlHom R M) hx
