@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Order.Lattice
 public import Mathlib.Topology.UnitInterval
-import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Order.Interval.Set.Inclusion
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -34,6 +34,8 @@ ring `R`, whose algebraic structure Mathlib provides in
 
 * `Set.Icc.convexComb_injective`: convex interpolation between distinct points of a real
   closed interval is injective in its unit-interval parameter.
+* `Set.Icc.dist_convexComb_left`: the convex combination of `x` and `y` with parameter `s` lies
+  at distance `s * dist x y` from `x`.
 
 * `TauCeti.iccTent`: the tent map `t ↦ min (2 t) (2 - 2 t)` on `Set.Icc (0 : R) 1`.
 * `TauCeti.coe_iccTent`, `TauCeti.continuous_iccTent`, `TauCeti.iccTent_zero`,
@@ -71,6 +73,13 @@ theorem Set.Icc.convexComb_injective {a b : ℝ} {x y : Icc a b} (h : x ≠ y) :
   apply AffineMap.lineMap_injective ℝ hxy
   simpa only [AffineMap.lineMap_apply_ring, Icc.coe_convexComb] using
     congrArg (fun z : Icc a b => (z : ℝ)) huv
+
+/-- The convex combination of points `x` and `y` of a real closed interval with parameter `s` lies
+at distance `s * dist x y` from `x`. -/
+theorem Set.Icc.dist_convexComb_left {a b : ℝ} (x y : Icc a b) (s : I) :
+    dist (Icc.convexComb x y s) x = s * dist x y := by
+  rw [Subtype.dist_eq, Subtype.dist_eq, Icc.coe_convexComb, ← AffineMap.lineMap_apply_ring,
+    dist_lineMap_left, Real.norm_eq_abs, abs_of_nonneg s.property.1]
 
 namespace TauCeti
 
