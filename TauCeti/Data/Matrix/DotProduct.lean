@@ -79,8 +79,8 @@ linearly ordered commutative ring yields the entrywise bound
   is the cardinality of the intersection of their finsets.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
-* `Matrix.exists_eq_rankOne_of_subsingleton_left`,
-  `Matrix.exists_eq_rankOne_of_subsingleton_right`: when one factor of `m × n` is a
+* `Matrix.exists_eq_mul_of_subsingleton_left`,
+  `Matrix.exists_eq_mul_of_subsingleton_right`: when one factor of `m × n` is a
   subsingleton, every vector on `m × n` is a product vector.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
@@ -199,7 +199,7 @@ theorem mul_dotProduct_mul {R : Type*} [CommSemiring R] (a c : m → R) (b d : n
 omit [Fintype m] [Fintype n] in
 /-- With a subsingleton first factor, every vector `ξ : m × n → R` is a product vector
 `fun p ↦ a p.1 * b p.2`, that is a flattened rank-one matrix. -/
-theorem exists_eq_rankOne_of_subsingleton_left {R : Type*} [MulZeroOneClass R]
+theorem exists_eq_mul_of_subsingleton_left {R : Type*} [MulZeroOneClass R]
     [Subsingleton m] (ξ : m × n → R) : ∃ (a : m → R) (b : n → R), ξ = fun p ↦ a p.1 * b p.2 := by
   rcases isEmpty_or_nonempty m with hm | hm
   · exact ⟨0, 0, funext fun p ↦ isEmptyElim p.1⟩
@@ -210,7 +210,7 @@ theorem exists_eq_rankOne_of_subsingleton_left {R : Type*} [MulZeroOneClass R]
 omit [Fintype m] [Fintype n] in
 /-- With a subsingleton second factor, every vector `ξ : m × n → R` is a product vector
 `fun p ↦ a p.1 * b p.2`, that is a flattened rank-one matrix. -/
-theorem exists_eq_rankOne_of_subsingleton_right {R : Type*} [MulZeroOneClass R]
+theorem exists_eq_mul_of_subsingleton_right {R : Type*} [MulZeroOneClass R]
     [Subsingleton n] (ξ : m × n → R) : ∃ (a : m → R) (b : n → R), ξ = fun p ↦ a p.1 * b p.2 := by
   rcases isEmpty_or_nonempty n with hn | hn
   · exact ⟨0, 0, funext fun p ↦ isEmptyElim p.2⟩

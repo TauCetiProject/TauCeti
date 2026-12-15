@@ -167,7 +167,7 @@ theorem legendreHadamard_of_legendre {A : Matrix (κ × ι) (κ × ι) R} {lam :
   rw [mul_dotProduct_mul] at h
   simpa only [dotProduct, ← sq, mul_assoc] using h
 
-private theorem legendre_iff_legendreHadamard_of_exists_rankOne {A : Matrix (κ × ι) (κ × ι) R}
+private theorem legendre_iff_legendreHadamard_of_exists_mul {A : Matrix (κ × ι) (κ × ι) R}
     {lam : R} (h : ∀ ξ : κ × ι → R, ∃ (ζ : κ → R) (η : ι → R), ξ = fun q => ζ q.1 * η q.2) :
     (∀ ξ : κ × ι → R, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) ↔
       ∀ (ζ : κ → R) (η : ι → R), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
@@ -184,7 +184,7 @@ theorem legendre_iff_legendreHadamard_of_subsingleton_left [Subsingleton κ]
     (∀ ξ : κ × ι → R, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) ↔
       ∀ (ζ : κ → R) (η : ι → R), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
         (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) :=
-  legendre_iff_legendreHadamard_of_exists_rankOne exists_eq_rankOne_of_subsingleton_left
+  legendre_iff_legendreHadamard_of_exists_mul exists_eq_mul_of_subsingleton_left
 
 /-- In **one variable** (`d = 1`, or none) the Legendre and Legendre–Hadamard conditions
 coincide. -/
@@ -193,7 +193,7 @@ theorem legendre_iff_legendreHadamard_of_subsingleton_right [Subsingleton ι]
     (∀ ξ : κ × ι → R, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) ↔
       ∀ (ζ : κ → R) (η : ι → R), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
         (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) :=
-  legendre_iff_legendreHadamard_of_exists_rankOne exists_eq_rankOne_of_subsingleton_right
+  legendre_iff_legendreHadamard_of_exists_mul exists_eq_mul_of_subsingleton_right
 
 end Legendre
 
