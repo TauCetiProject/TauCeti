@@ -136,13 +136,8 @@ theorem norm_apply_eq_of_henselianLocalRing [Algebra.IsAlgebraic K M] (f g : M �
   let v (φ : M →ₐ[K] L) : AbsoluteValue M ℝ :=
     (NormedField.toAbsoluteValue L).comp (RingHom.injective (φ : M →+* L))
   have hv (φ : M →ₐ[K] L) (y : M) : v φ y = ‖φ y‖ := by simp [v]
-  have hequiv : (v f).IsEquiv (v g) := by
-    refine AbsoluteValue.isEquiv_iff_lt_one_iff.2 fun y ↦ ?_
-    rcases eq_or_ne y 0 with rfl | hy
-    · simp
-    have (φ : M →ₐ[K] L) : v φ y < 1 ↔ ¬‖φ y⁻¹‖ ≤ 1 := by
-      rw [hv, not_le, map_inv₀, norm_inv, one_lt_inv₀ (norm_pos_iff.2 ((map_ne_zero φ).2 hy))]
-    rw [this, this, hle]
+  have hequiv : (v f).IsEquiv (v g) :=
+    AbsoluteValue.isEquiv_iff_le_one_iff.2 fun y ↦ by rw [hv, hv, hle]
   obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm K
   have hc₀ : algebraMap K M c ≠ 0 := by simpa using (zero_lt_one.trans hc).ne'
   have hvc (φ : M →ₐ[K] L) : v φ (algebraMap K M c) = ‖c‖ := by
