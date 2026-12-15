@@ -66,7 +66,12 @@ globally, with an explicit constant: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b
 for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, ‖b‖]`, then
 `‖g (a + b) - g a - M b‖ ≤ ∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_le_integral`). The case
 `M = Dg(a)` bounds the remainder (`TauCeti.norm_add_sub_sub_fderiv_le_integral`), and `M = 0`
-bounds the increment `‖g (a + b) - g a‖`. A `C²` map with
+bounds the increment `‖g (a + b) - g a‖`. If `‖Dg(a + w) - Dg(a)‖ ≤ φ ‖w‖` for `‖w‖ ≤ r`, with `φ`
+monotone on `[0, r]`, then `φ` is nonnegative there
+(`TauCeti.nonneg_of_mem_Icc_of_norm_fderiv_sub_le`), `Dg` stays within `φ(r)` of `Dg(a)` on the
+closed ball of radius `r` about `a` (`TauCeti.norm_fderiv_sub_le_of_mem_closedBall`), and, if `g` is
+differentiable there, the remainder is at most `∫₀^r φ` on that ball
+(`TauCeti.norm_sub_sub_fderiv_le_integral_of_mem_closedBall`). A `C²` map with
 bounded second derivative has a Lipschitz derivative (`ContDiff.exists_lipschitzWith_fderiv`). If
 `g` is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
 `L ‖b‖²`-Lipschitz, because the second derivative is symmetric
@@ -398,6 +403,46 @@ theorem TauCeti.norm_add_sub_sub_fderiv_le_integral {f : E → F} (ω v : E) {φ
     (hφf : ∀ w, ‖w‖ ≤ ‖v‖ → ‖fderiv ℝ f (ω + w) - fderiv ℝ f ω‖ ≤ φ ‖w‖) :
     ‖f (ω + v) - f ω - fderiv ℝ f ω v‖ ≤ ∫ t in (0 : ℝ)..‖v‖, φ t :=
   TauCeti.norm_add_sub_sub_le_integral ω v _ hf hφ hφf
+
+/-- If `‖f'(ω + v) - f'(ω)‖ ≤ φ ‖v‖` for `‖v‖ ≤ r`, with `φ` monotone on `[0, r]`, then the
+derivative stays within `φ(r)` of `f'(ω)` on the closed ball of radius `r` about `ω`. -/
+theorem TauCeti.norm_fderiv_sub_le_of_mem_closedBall {f : E → F} {ω : E} {φ : ℝ → ℝ}
+    {r : ℝ} (hφ : MonotoneOn φ (Icc 0 r))
+    (hφf : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ f (ω + v) - fderiv ℝ f ω‖ ≤ φ ‖v‖) {x : E}
+    (hx : x ∈ closedBall ω r) : ‖fderiv ℝ f x - fderiv ℝ f ω‖ ≤ φ r := by
+  have hxω : ‖x - ω‖ ≤ r := mem_closedBall_iff_norm.1 hx
+  have hr : 0 ≤ r := (norm_nonneg _).trans hxω
+  simpa using (hφf (x - ω) hxω).trans (hφ ⟨norm_nonneg _, hxω⟩ ⟨hr, le_rfl⟩ hxω)
+
+/-- If `‖f'(ω + v) - f'(ω)‖ ≤ φ ‖v‖` for `‖v‖ ≤ r`, with `φ` monotone on `[0, r]`, then `φ` is
+nonnegative on `[0, r]`. -/
+theorem TauCeti.nonneg_of_mem_Icc_of_norm_fderiv_sub_le {f : E → F} {ω : E} {φ : ℝ → ℝ}
+    {r : ℝ} (hφ : MonotoneOn φ (Icc 0 r))
+    (hφf : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ f (ω + v) - fderiv ℝ f ω‖ ≤ φ ‖v‖) {t : ℝ}
+    (ht : t ∈ Icc 0 r) : 0 ≤ φ t :=
+  (norm_nonneg _).trans ((hφf 0 (by simpa using ht.1.trans ht.2)).trans
+    (by simpa using hφ ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1))
+
+/-- Let `f` be differentiable at every point of the closed ball of radius `r` about `ω`, with
+`‖f'(ω + v) - f'(ω)‖ ≤ φ ‖v‖` for `‖v‖ ≤ r` and `φ` monotone on `[0, r]`. Then
+`‖f x - f ω - f'(ω) (x - ω)‖ ≤ ∫₀^r φ` for every `x` in that ball. -/
+theorem TauCeti.norm_sub_sub_fderiv_le_integral_of_mem_closedBall {f : E → F} {ω : E}
+    {φ : ℝ → ℝ} {r : ℝ} (hφ : MonotoneOn φ (Icc 0 r))
+    (hf : ∀ z ∈ closedBall ω r, DifferentiableAt ℝ f z)
+    (hφf : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ f (ω + v) - fderiv ℝ f ω‖ ≤ φ ‖v‖) {x : E}
+    (hx : x ∈ closedBall ω r) :
+    ‖f x - f ω - fderiv ℝ f ω (x - ω)‖ ≤ ∫ t in (0 : ℝ)..r, φ t := by
+  have hxr := mem_closedBall_iff_norm.1 hx
+  have hr : 0 ≤ r := (norm_nonneg _).trans hxr
+  have hrem := TauCeti.norm_add_sub_sub_fderiv_le_integral ω (x - ω)
+    (fun w hw ↦ hf _ (mem_closedBall_iff_norm.2 (by rw [add_sub_cancel_left]; exact hw.trans hxr)))
+    (hφ.mono (Icc_subset_Icc_right hxr)) (fun w hw ↦ hφf w (hw.trans hxr))
+  rw [add_sub_cancel] at hrem
+  -- `φ ≥ 0` on `[0, r]`, so the integral grows from `‖x - ω‖` to `r`.
+  refine hrem.trans (intervalIntegral.integral_mono_interval le_rfl (norm_nonneg _) hxr
+    ((MeasureTheory.ae_restrict_mem measurableSet_Ioc).mono fun t ht ↦
+      TauCeti.nonneg_of_mem_Icc_of_norm_fderiv_sub_le hφ hφf ⟨ht.1.le, ht.2⟩) ?_)
+  exact (hφ.mono (uIcc_of_le hr).le).intervalIntegrable
 
 /-- A `C²` map whose second iterated derivative is bounded has a Lipschitz derivative. -/
 theorem ContDiff.exists_lipschitzWith_fderiv (hg : ContDiff ℝ 2 g)

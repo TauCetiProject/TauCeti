@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
@@ -41,8 +40,8 @@ Newton–Kantorovich theorem with a derivative bound
 `‖I - L⁻¹ F'(x)‖ ≤ K g(‖x - ω‖)`: the simplified Newton map `x ↦ x - L⁻¹ F x` is a contraction
 of the closed ball of radius `α` with constant `K g(α)`. The uniqueness proof uses the
 linearization remainder `‖F(ω + v) - F ω - L v‖ ≤ G(‖v‖)`
-(`TauCeti.norm_add_sub_sub_fderiv_le_integral`). The compact case of Plum's theorem and its form
-with a remainder majorant are in `TauCeti.Analysis.Calculus.PlumCompact`.
+(`TauCeti.norm_sub_sub_fderiv_le_integral_of_mem_closedBall`). The compact case of Plum's theorem
+and its form with a remainder majorant are in `TauCeti.Analysis.Calculus.Plum.Compact`.
 
 The contraction argument behind the existence proof, now
 `TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le`, is adapted from B. Braams, `lean-NASC`
@@ -66,21 +65,6 @@ namespace TauCeti
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] {F : X → Y} {ω : X} {g : ℝ → ℝ}
 
-/-- On the closed ball of radius `r` about `ω`, the derivative stays within `g(r)` of `F'(ω)`. -/
-private theorem norm_fderiv_sub_le_of_mem_closedBall {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
-    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) {x : X}
-    (hx : x ∈ closedBall ω r) : ‖fderiv ℝ F x - fderiv ℝ F ω‖ ≤ g r := by
-  have hxω : ‖x - ω‖ ≤ r := mem_closedBall_iff_norm.1 hx
-  have hr : 0 ≤ r := (norm_nonneg _).trans hxω
-  simpa using (hgF (x - ω) hxω).trans (hg ⟨norm_nonneg _, hxω⟩ ⟨hr, le_rfl⟩ hxω)
-
-/-- The majorant `g` is nonnegative on `[0, r]`: `0 ≤ ‖F'(ω) - F'(ω)‖ ≤ g(0) ≤ g(t)`. -/
-private theorem nonneg_of_mem_Icc {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
-    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) {t : ℝ}
-    (ht : t ∈ Icc 0 r) : 0 ≤ g t :=
-  (norm_nonneg _).trans ((hgF 0 (by simpa using ht.1.trans ht.2)).trans
-    (by simpa using hg ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1))
-
 /-- On the closed ball of radius `r` about `ω`, `‖F x - F y - F'(ω) (x - y)‖ ≤ g(r) ‖x - y‖`. -/
 private theorem norm_sub_sub_fderiv_le_of_mem_closedBall {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
     (hF : ∀ z ∈ closedBall ω r, DifferentiableAt ℝ F z)
@@ -89,24 +73,6 @@ private theorem norm_sub_sub_fderiv_le_of_mem_closedBall {r : ℝ} (hg : Monoton
     ‖F x - F y - fderiv ℝ F ω (x - y)‖ ≤ g r * ‖x - y‖ :=
   (convex_closedBall ω r).norm_image_sub_le_of_norm_fderiv_le' hF
     (fun _ hz ↦ norm_fderiv_sub_le_of_mem_closedBall hg hgF hz) hy hx
-
-/-- On the closed ball of radius `r` about `ω`, `‖F x - F ω - F'(ω) (x - ω)‖ ≤ G(r)`. -/
-private theorem norm_sub_sub_fderiv_le_integral_of_mem_closedBall {r : ℝ}
-    (hg : MonotoneOn g (Icc 0 r)) (hF : ∀ z ∈ closedBall ω r, DifferentiableAt ℝ F z)
-    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) {x : X}
-    (hx : x ∈ closedBall ω r) :
-    ‖F x - F ω - fderiv ℝ F ω (x - ω)‖ ≤ ∫ t in (0 : ℝ)..r, g t := by
-  have hxr := mem_closedBall_iff_norm.1 hx
-  have hr : 0 ≤ r := (norm_nonneg _).trans hxr
-  have hrem := norm_add_sub_sub_fderiv_le_integral ω (x - ω)
-    (fun w hw ↦ hF _ (mem_closedBall_iff_norm.2 (by rw [add_sub_cancel_left]; exact hw.trans hxr)))
-    (hg.mono (Icc_subset_Icc_right hxr)) (fun w hw ↦ hgF w (hw.trans hxr))
-  rw [add_sub_cancel] at hrem
-  -- `g ≥ 0` on `[0, r]`, so the integral grows from `‖x - ω‖` to `r`.
-  refine hrem.trans (intervalIntegral.integral_mono_interval le_rfl (norm_nonneg _) hxr
-    ((ae_restrict_mem measurableSet_Ioc).mono fun t ht ↦
-      nonneg_of_mem_Icc hg hgF ⟨ht.1.le, ht.2⟩) ?_)
-  exact (hg.mono (uIcc_of_le hr).le).intervalIntegrable
 
 /-- A zero `u` of `F` satisfies `‖u - ω‖ ≤ K (G(‖u - ω‖) + δ)`. -/
 private theorem norm_sub_le_of_eq_zero {u : X} (hg : MonotoneOn g (Icc 0 ‖u - ω‖))
@@ -138,7 +104,8 @@ theorem exists_zero_of_plum_denseRange [CompleteSpace X] (F : X → Y) (ω : X) 
   rcases le_or_gt K 0 with hK | hK
   · -- For `K ≤ 0` the bounds force `F ω = 0`, and `ω` is the zero.
     have hG : 0 ≤ ∫ t in (0 : ℝ)..α, g t :=
-      intervalIntegral.integral_nonneg hα fun t ht ↦ nonneg_of_mem_Icc hg hgF ht
+      intervalIntegral.integral_nonneg hα fun t ht ↦
+        nonneg_of_mem_Icc_of_norm_fderiv_sub_le hg hgF ht
     have hFω : F ω = 0 := norm_le_zero_iff.1 <| hδ.trans <| hαδ.trans <| by
       linarith [div_nonpos_of_nonneg_of_nonpos hα hK]
     exact ⟨ω, mem_closedBall_self hα, hFω, L.bijective_of_denseRange_of_norm_le hKL hdense⟩

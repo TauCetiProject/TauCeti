@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
@@ -67,7 +68,9 @@ then shows that a parametrix of `T` has index `-index T`.
 * `ContinuousLinearMap.IsFredholm.add_of_isCompactOperator`: a compact perturbation of a Fredholm
   operator is Fredholm.
 * `ContinuousLinearMap.IsInvertible.isInvertible_add_of_isCompactOperator_of_injective`: an
-  injective compact perturbation of an invertible operator between Banach spaces is invertible.
+  injective compact perturbation of an invertible operator between Banach spaces is invertible;
+  `ContinuousLinearMap.isInvertible_add_of_isCompactOperator_of_forall_norm_le` is the form with a
+  lower bound for the perturbed operator in place of injectivity.
 * `ContinuousLinearMap.index_add_of_isCompactOperator`: a compact perturbation leaves the
   index unchanged.
 * `ContinuousLinearMap.index_one_sub_eq_zero` and
@@ -362,6 +365,14 @@ theorem IsInvertible.isInvertible_add_of_isCompactOperator_of_injective {A T : E
     hinj ?_
   rw [index_add_of_isCompactOperator hA.isFredholm hT]
   exact index_eq_zero_of_bijective A hA.bijective
+
+/-- If `A` is bijective, `T` is compact and `‖x‖ ≤ C ‖A x + T x‖` for all `x`, then `A + T` is
+invertible. -/
+theorem isInvertible_add_of_isCompactOperator_of_forall_norm_le {A T : E →L[𝕜] F} {C : ℝ}
+    (hA : Function.Bijective A) (hT : IsCompactOperator T) (hC : ∀ x, ‖x‖ ≤ C * ‖A x + T x‖) :
+    (A + T).IsInvertible :=
+  (isInvertible_iff_bijective.2 hA).isInvertible_add_of_isCompactOperator_of_injective hT
+    (injective_of_forall_norm_le hC)
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- An index-zero Fredholm operator can be made invertible by a compact perturbation. -/

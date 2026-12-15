@@ -52,7 +52,7 @@ radius may be `0`.
 The contraction argument in `TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le` is adapted from
 B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>), file
 `NASC/VerifiedComputation/Enclosures.lean`, through the existence proof of Plum's theorem in
-`TauCeti.Analysis.Calculus.PlumEnclosure`.
+`TauCeti.Analysis.Calculus.Plum.Enclosure`.
 
 ## References
 
