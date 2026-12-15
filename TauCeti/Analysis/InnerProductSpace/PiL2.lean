@@ -142,6 +142,11 @@ Borel measurable structure on the scalar field.
   `LinearIsometryEquiv.map_starProjection_apply`, and
   `LinearIsometryEquiv.mem_orthogonal_iff_forall_mem_orthogonal`: coordinatewise orthogonal
   projections and orthogonal complements under a linear isometry equivalence into `PiLp 2 F`.
+* `LinearIsometryEquiv.sum_apply_single_mul_apply_single`: row orthogonality of the matrix of a
+  real linear isometric equivalence on `EuclideanSpace`.
+* `LinearMap.apply_eq_sum_smul_apply_single`, `LinearMap.apply_apply_eq_sum_mul_apply_single`, and
+  `LinearMap.sum_mul_apply_mul_apply`: expanding a linear map and a bilinear coordinate sum on
+  `EuclideanSpace` in the standard basis.
 * `LinearIsometry.cons`: a linear isometry `ψ : 𝕜ⁿ → W` with a unit vector `t` orthogonal to its
   range put first, the linear isometry `𝕜ⁿ⁺¹ → W`, `v ↦ v₀ t + ψ (v₁, …, vₙ)`.
 -/
@@ -1302,25 +1307,69 @@ theorem mem_orthogonal_iff_forall_mem_orthogonal {M : Submodule 𝕜 X} {N : ∀
     exact Finset.sum_eq_zero fun i _ ↦ (Submodule.mem_orthogonal _ _).mp (hx i) _ ((hMN y).mp hy i)
 
 /-- Row orthogonality of the matrix of a real linear isometric equivalence on `EuclideanSpace`. -/
-theorem sum_single_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem sum_apply_single_mul_apply_single {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι) (k q : ι) :
     ∑ i, A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single i 1) q =
       if k = q then 1 else 0 := by
   have h := ((EuclideanSpace.basisFun ι ℝ).map A).sum_inner_mul_inner
     (EuclideanSpace.single k 1) (EuclideanSpace.single q 1)
   simpa [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
-    EuclideanSpace.single, eq_comm] using h
-
-/-- Matrix-vector evaluation of a real linear isometric equivalence on `EuclideanSpace`. -/
-theorem sum_single_mul_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι) (x : EuclideanSpace ℝ ι) (l : ι) :
-    ∑ j, A (EuclideanSpace.single j 1) l * x j = (A x) l := by
-  have hx : x = ∑ j, x j • EuclideanSpace.single j (1 : ℝ) := by
-    simpa using ((EuclideanSpace.basisFun ι ℝ).sum_repr x).symm
-  conv_rhs => rw [hx, _root_.map_sum]
-  simp [mul_comm]
+    PiLp.single_apply, eq_comm] using h
 
 end LinearIsometryEquiv
+
+namespace LinearMap
+
+/-- Expanding a linear map on `EuclideanSpace` in the standard basis:
+`L x = ∑ j, x j • L (EuclideanSpace.single j 1)`. -/
+theorem apply_eq_sum_smul_apply_single {𝕜 ι F : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
+    [AddCommGroup F] [Module 𝕜 F] (L : EuclideanSpace 𝕜 ι →ₗ[𝕜] F) (x : EuclideanSpace 𝕜 ι) :
+    L x = ∑ j, x j • L (EuclideanSpace.single j 1) := by
+  have hx : x = ∑ j, x j • EuclideanSpace.single j (1 : 𝕜) := by
+    simpa using ((EuclideanSpace.basisFun ι 𝕜).sum_repr x).symm
+  conv_lhs => rw [hx, map_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ map_smul L (x j) _
+
+/-- Coordinatewise expansion of a linear map between Euclidean spaces in the standard basis:
+`(L x) l = ∑ j, x j * L (EuclideanSpace.single j 1) l`. -/
+theorem apply_apply_eq_sum_mul_apply_single {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
+    (L : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 κ) (x : EuclideanSpace 𝕜 ι) (l : κ) :
+    L x l = ∑ j, x j * L (EuclideanSpace.single j 1) l := by
+  rw [L.apply_eq_sum_smul_apply_single x]
+  simp [smul_eq_mul]
+
+/-- Expanding a bilinear coordinate sum `∑ k, ∑ l, M k l * (L v) k * (L w) l` in the standard
+basis of `EuclideanSpace`. -/
+theorem sum_mul_apply_mul_apply {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq m]
+    (L : EuclideanSpace 𝕜 m →ₗ[𝕜] EuclideanSpace 𝕜 n) (M : n → n → 𝕜)
+    (v w : EuclideanSpace 𝕜 m) :
+    ∑ k, ∑ l, M k l * (L v) k * (L w) l =
+      ∑ p, ∑ q, (∑ k, ∑ l, M k l * L (EuclideanSpace.single p 1) k *
+        L (EuclideanSpace.single q 1) l) * v p * w q := by
+  have h1 (k l : n) : M k l * (L v) k * (L w) l =
+      ∑ p, ∑ q, M k l * L (EuclideanSpace.single p 1) k *
+        L (EuclideanSpace.single q 1) l * v p * w q := by
+    rw [L.apply_apply_eq_sum_mul_apply_single v k, L.apply_apply_eq_sum_mul_apply_single w l]
+    simp only [Finset.mul_sum, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
+  simp_rw [h1, Finset.sum_mul]
+  calc ∑ k, ∑ l, ∑ p, ∑ q, M k l * L (EuclideanSpace.single p 1) k *
+          L (EuclideanSpace.single q 1) l * v p * w q
+      = ∑ kl : n × n, ∑ pq : m × m, M kl.1 kl.2 * L (EuclideanSpace.single pq.1 1) kl.1 *
+          L (EuclideanSpace.single pq.2 1) kl.2 * v pq.1 * w pq.2 := by
+        rw [Fintype.sum_prod_type]
+        exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by
+          rw [Fintype.sum_prod_type]
+    _ = ∑ pq : m × m, ∑ kl : n × n, M kl.1 kl.2 * L (EuclideanSpace.single pq.1 1) kl.1 *
+          L (EuclideanSpace.single pq.2 1) kl.2 * v pq.1 * w pq.2 := Finset.sum_comm
+    _ = ∑ p, ∑ q, ∑ k, ∑ l, M k l * L (EuclideanSpace.single p 1) k *
+          L (EuclideanSpace.single q 1) l * v p * w q := by
+        rw [Fintype.sum_prod_type]
+        exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by
+          rw [Fintype.sum_prod_type]
+
+end LinearMap
 
 namespace LinearIsometry
 

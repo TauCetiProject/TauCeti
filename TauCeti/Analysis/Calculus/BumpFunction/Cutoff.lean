@@ -81,7 +81,10 @@ product `L (f x) (g x)` is globally `C^k` when `g` is supported inside an open s
 derivative rule when `g` is differentiable and `f` is differentiable on that set
 (`ContinuousLinearMap.fderiv_of_tsupport_subset_right`). A compact set disjoint from a closed set
 has a smooth compactly supported Urysohn function, equal to one exactly on the compact set and
-vanishing on the closed one (`IsCompact.exists_contDiff_hasCompactSupport_eq_one_iff`).
+vanishing on the closed one (`IsCompact.exists_contDiff_hasCompactSupport_eq_one_iff`), and a map
+that is `C^k` on a closed spherical shell `closedBall c₂ r₂ \ ball c₁ r₁` extends to a map that is
+`C^k` on `closedBall c₂ r₂` and agrees with it near `{x | r₁ ≤ dist x c₁}`
+(`TauCeti.exists_contDiffAt_closedBall_of_sdiff`).
 
 It also provides radial cutoffs between two concentric closed balls of radii `r < R` whose gradient
 is at most `c / (R - r)` and whose second derivative is at most `c / (R - r)²` for a universal
@@ -1396,3 +1399,38 @@ theorem tendsto_cutoff_fderiv_add (χ : ContDiffBump (0 : E)) {ι : Type*} {l : 
   simpa using (hχ1.mul tendsto_const_nhds).add (tendsto_const_nhds.mul hDχ0)
 
 end ContDiffBump
+
+namespace TauCeti
+
+/-- Extend a map `V` that is `C^k` on a closed spherical shell `closedBall c₂ r₂ \ ball c₁ r₁` in a
+finite-dimensional real normed space to a map `W` that is `C^k` on `closedBall c₂ r₂` and agrees
+with `V` on a neighbourhood of `{x | r₁ ≤ dist x c₁}`. -/
+theorem exists_contDiffAt_closedBall_of_sdiff {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {k : ℕ∞} (hk : k ≠ ⊤) {c₁ c₂ : E} {r₁ r₂ : ℝ} {V : E → F}
+    (hV : ∀ x ∈ Metric.closedBall c₂ r₂ \ Metric.ball c₁ r₁, ContDiffAt ℝ k V x) :
+    ∃ W : E → F, (∀ x ∈ Metric.closedBall c₂ r₂, ContDiffAt ℝ k W x) ∧
+      ∀ x, r₁ ≤ dist x c₁ → W =ᶠ[𝓝 x] V := by
+  have hU : IsOpen {x : E | ContDiffAt ℝ k V x} :=
+    isOpen_iff_mem_nhds.2 fun x hx ↦ hx.eventually (WithTop.coe_inj.ne.2 hk)
+  have hA : IsClosed (Metric.closedBall c₂ r₂ ∩ {x : E | ContDiffAt ℝ k V x}ᶜ) :=
+    Metric.isClosed_closedBall.inter hU.isClosed_compl
+  have hB : IsClosed (Metric.ball c₁ r₁)ᶜ := Metric.isOpen_ball.isClosed_compl
+  have hdisj : Disjoint (Metric.closedBall c₂ r₂ ∩ {x : E | ContDiffAt ℝ k V x}ᶜ)
+      (Metric.ball c₁ r₁)ᶜ :=
+    Set.disjoint_left.2 fun x hx hxB ↦ hx.2 (hV x ⟨hx.1, hxB⟩)
+  obtain ⟨ρ, hρ0, hρ1, -⟩ :=
+    exists_contMDiffMap_zero_one_nhds_of_isClosed (modelWithCornersSelf ℝ E) (n := ⊤) hA hB hdisj
+  have hρ_smooth : ContDiff ℝ (⊤ : ℕ∞) ρ := contMDiff_iff_contDiff.1 ρ.contMDiff
+  refine ⟨fun x ↦ ρ x • V x, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · by_cases hxV : ContDiffAt ℝ k V x
+    · exact (hρ_smooth.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)).smul hxV
+    · refine (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_
+      filter_upwards [nhds_le_nhdsSet (show x ∈ Metric.closedBall c₂ r₂ ∩
+        {y : E | ContDiffAt ℝ k V y}ᶜ from ⟨hx, hxV⟩) hρ0] with y hy
+      simp [hy]
+  · have hxB : x ∈ (Metric.ball c₁ r₁)ᶜ := by rw [Set.mem_compl_iff, Metric.mem_ball]; linarith
+    filter_upwards [nhds_le_nhdsSet hxB hρ1] with y hy
+    simp [hy]
+
+end TauCeti

@@ -33,7 +33,8 @@ This file establishes the perturbation step in the proof of coordinate invarianc
 * `TauCeti.tendsto_normalizedCoordinateFlux_pullback_id_add_sub`: for metric coefficients `g` with
   `g_ij - δ_ij = O₂(|x| ^ (-t))` (`t > 0`) and a perturbation `ψ(x) = x + e(x)` with
   `e = O₂(|x| ^ σ)` (`σ < 1`, `σ - t - 2 < 1 - n`, `2 σ - 3 < 1 - n`), pulling `g` back along `ψ`
-  changes the normalized ADM flux by `o(1)` as `r → ∞`.
+  (`TauCeti.coordinatePullback (fun z ↦ z + e z) g`) changes the normalized ADM flux by `o(1)` as
+  `r → ∞`.
 
 ## References
 
@@ -71,14 +72,6 @@ private lemma antisymmFluxField_apply (ξ : EuclideanSpace ℝ (Fin n) → Eucli
         fderiv ℝ (fun y ↦ ξ y i) x (EuclideanSpace.single j 1)) * x j := by
   simp only [antisymmFluxField, PiLp.toLp_apply]
 
-/-- For a `C²` vector field `ξ`, the coordinate partial derivatives `∂_l ξ_k` are `C¹`. -/
-private lemma contDiffAt_fderiv_proj_apply_single
-    {ξ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
-    (hξ : ContDiffAt ℝ 2 ξ x) (k l : Fin n) :
-    ContDiffAt ℝ 1 (fun y ↦ fderiv ℝ (fun z ↦ ξ z k) y (EuclideanSpace.single l 1)) x :=
-  (((EuclideanSpace.proj (𝕜 := ℝ) k).contDiff.contDiffAt.comp x hξ).fderiv_right (m := 1)
-    (by norm_num)).clm_apply contDiffAt_const
-
 private lemma inner_antisymmFluxField_self
     (ξ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) (x : EuclideanSpace ℝ (Fin n)) :
     ⟪antisymmFluxField ξ x, x⟫_ℝ = 0 := by
@@ -105,7 +98,7 @@ private lemma inner_antisymmFluxField_self
 private lemma contDiffAt_antisymmFluxField
     {ξ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
     (hξ : ContDiffAt ℝ 2 ξ x) : ContDiffAt ℝ 1 (antisymmFluxField ξ) x := by
-  have hD := contDiffAt_fderiv_proj_apply_single hξ
+  have hD (k l : Fin n) := hξ.fderiv_piLp_apply (m := 1) (by norm_num) k (EuclideanSpace.single l 1)
   refine contDiffAt_piLp' 2 fun i ↦ ?_
   simp only [antisymmFluxField_apply]
   exact ContDiffAt.sum fun j _ ↦
@@ -120,7 +113,9 @@ private lemma fderiv_antisymmFluxField_apply
           (EuclideanSpace.single i 1) -
         fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ ξ z i) y (EuclideanSpace.single j 1)) x
           (EuclideanSpace.single i 1)) * x j := by
-  have hD (j k : Fin n) := (contDiffAt_fderiv_proj_apply_single hξ j k).differentiableAt one_ne_zero
+  have hD (j k : Fin n) :=
+    (hξ.fderiv_piLp_apply (m := 1) (by norm_num) j (EuclideanSpace.single k 1)).differentiableAt
+      one_ne_zero
   simp only [antisymmFluxField_apply]
   have hsum_eq : fderiv ℝ (fun y ↦ ∑ j,
       (fderiv ℝ (fun z ↦ ξ z j) y (EuclideanSpace.single i 1) -
@@ -141,18 +136,17 @@ private lemma fderiv_antisymmFluxField_apply
     fderiv_fun_mul ((hD j i).fun_sub (hD i j)) (EuclideanSpace.proj (𝕜 := ℝ) j).differentiableAt
   have hproj : fderiv ℝ (fun y : EuclideanSpace ℝ (Fin n) ↦ y j) x (EuclideanSpace.single i 1) =
       if i = j then 1 else 0 := by
-    have hp : (fun y : EuclideanSpace ℝ (Fin n) ↦ y j) = EuclideanSpace.proj (𝕜 := ℝ) j := rfl
-    rw [hp, ContinuousLinearMap.fderiv]
-    by_cases hij : i = j
-    · subst hij; simp [EuclideanSpace.single]
-    · simp [EuclideanSpace.single, hij]
+    have hp : (fun y : EuclideanSpace ℝ (Fin n) ↦ y j) = EuclideanSpace.proj (𝕜 := ℝ) j :=
+      funext fun y ↦ (PiLp.proj_apply 2 (fun _ ↦ ℝ) j y).symm
+    rw [hp, ContinuousLinearMap.fderiv, PiLp.proj_apply, PiLp.single_apply]
+    simp [eq_comm]
   have hsub : fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ ξ z j) y (EuclideanSpace.single i 1) -
       fderiv ℝ (fun z ↦ ξ z i) y (EuclideanSpace.single j 1)) x (EuclideanSpace.single i 1) =
       fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ ξ z j) y (EuclideanSpace.single i 1)) x
           (EuclideanSpace.single i 1) -
         fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ ξ z i) y (EuclideanSpace.single j 1)) x
           (EuclideanSpace.single i 1) := by
-    rw [fderiv_fun_sub (hD j i) (hD i j)]; rfl
+    rw [fderiv_fun_sub (hD j i) (hD i j), _root_.sub_apply]
   rw [hmul]
   simp only [add_apply, smul_apply, smul_eq_mul, hsub, hproj]
   split_ifs with hij
@@ -169,7 +163,9 @@ private lemma trace_fderiv_antisymmFluxField
           fderiv ℝ (fun z ↦ ξ z i) y (EuclideanSpace.single j 1)) x := by
   have hcoord (j : Fin n) : ContDiffAt ℝ 2 (fun y ↦ ξ y j) x :=
     (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff.contDiffAt.comp x hξ
-  have hD (j k : Fin n) := (contDiffAt_fderiv_proj_apply_single hξ j k).differentiableAt one_ne_zero
+  have hD (j k : Fin n) :=
+    (hξ.fderiv_piLp_apply (m := 1) (by norm_num) j (EuclideanSpace.single k 1)).differentiableAt
+      one_ne_zero
   have hDadd (i j k : Fin n) :
       fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ ξ z j) y (EuclideanSpace.single i 1) +
           fderiv ℝ (fun z ↦ ξ z i) y (EuclideanSpace.single j 1)) x (EuclideanSpace.single k 1) =
@@ -177,7 +173,7 @@ private lemma trace_fderiv_antisymmFluxField
             (EuclideanSpace.single k 1) +
           fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ ξ z i) y (EuclideanSpace.single j 1)) x
             (EuclideanSpace.single k 1) := by
-    rw [fderiv_fun_add (hD j i) (hD i j)]; rfl
+    rw [fderiv_fun_add (hD j i) (hD i j), _root_.add_apply]
   rw [trace_fderiv_eq_sum_fderiv_apply_single
       ((contDiffAt_antisymmFluxField hξ).differentiableAt one_ne_zero),
     Finset.sum_congr rfl fun i _ ↦ fderiv_antisymmFluxField_apply hξ i,
@@ -188,6 +184,62 @@ private lemma trace_fderiv_antisymmFluxField
   rw [hDadd i j i, hDadd i i j, fderiv_fderiv_apply_comm (hcoord i) (by simp)
     (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)]
   ring
+
+/-- Vanishing of the radial integral of `s * ∫_{S_s} coordinateFluxIntegrand (∂ᵢξⱼ + ∂ⱼξᵢ)` over
+any subshell `(r₁, r₂) ⊆ (r - δ, r + δ)` on which `ξ` is `C²`. -/
+private lemma setIntegral_Ioo_mul_setIntegral_sphere_fderiv_add_fderiv_eq_zero
+    [Nontrivial (EuclideanSpace ℝ (Fin n))]
+    {ξ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {r δ r₁ r₂ : ℝ}
+    (hδr : δ ≤ r / 2) (hr₁ : r - δ < r₁) (hr₁₂ : r₁ ≤ r₂) (hr₂ : r₂ < r + δ)
+    (hshell : ∀ x : EuclideanSpace ℝ (Fin n), r - δ ≤ ‖x‖ → ‖x‖ ≤ r + δ → ContDiffAt ℝ 2 ξ x)
+    (hcont_h : ContinuousOn (coordinateFluxIntegrand fun x i j ↦
+        fderiv ℝ (fun y ↦ ξ y j) x (EuclideanSpace.single i 1) +
+          fderiv ℝ (fun y ↦ ξ y i) x (EuclideanSpace.single j 1))
+      (closedBall (0 : EuclideanSpace ℝ (Fin n)) (r + δ) \ ball 0 (r - δ))) :
+    ∫ s in Ioo r₁ r₂, s * ∫ x in sphere (0 : EuclideanSpace ℝ (Fin n)) s,
+      coordinateFluxIntegrand (fun y i j ↦
+        fderiv ℝ (fun z ↦ ξ z j) y (EuclideanSpace.single i 1) +
+          fderiv ℝ (fun z ↦ ξ z i) y (EuclideanSpace.single j 1)) x ∂μHE[n - 1] = 0 := by
+  set h : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ := fun x i j ↦
+    fderiv ℝ (fun y ↦ ξ y j) x (EuclideanSpace.single i 1) +
+      fderiv ℝ (fun y ↦ ξ y i) x (EuclideanSpace.single j 1)
+  have hr₁0 : 0 < r₁ := by linarith
+  have hmem_closed {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ closedBall 0 r₂ \ ball 0 r₁) :
+      r - δ ≤ ‖x‖ ∧ ‖x‖ ≤ r + δ :=
+    ⟨by linarith [show r₁ ≤ ‖x‖ by simpa [mem_ball_zero_iff] using hx.2],
+      by linarith [mem_closedBall_zero_iff.1 hx.1]⟩
+  have hmem_open {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ ball 0 r₂ \ closedBall 0 r₁) :
+      r₁ < ‖x‖ ∧ ‖x‖ < r₂ :=
+    ⟨by simpa [mem_closedBall_zero_iff] using hx.2, mem_ball_zero_iff.1 hx.1⟩
+  have hc : IntegrableOn (fun x ↦ ‖x‖ * coordinateFluxIntegrand h x)
+      (ball (0 : EuclideanSpace ℝ (Fin n)) r₂ \ closedBall 0 r₁) :=
+    ((continuous_norm.continuousOn.mul hcont_h).integrableOn_compact
+      ((isCompact_closedBall 0 (r + δ)).diff isOpen_ball)).mono_set fun x hx ↦
+        ⟨mem_closedBall_zero_iff.2 (by linarith [(hmem_open hx).2]),
+          by simpa [mem_ball_zero_iff] using (by linarith [(hmem_open hx).1] : r - δ ≤ ‖x‖)⟩
+  have hpolar : ∫ s in Ioo r₁ r₂, s * ∫ x in sphere (0 : EuclideanSpace ℝ (Fin n)) s,
+        coordinateFluxIntegrand h x ∂μHE[n - 1] =
+      ∫ x in ball (0 : EuclideanSpace ℝ (Fin n)) r₂ \ closedBall 0 r₁,
+        ‖x‖ * coordinateFluxIntegrand h x := by
+    have hp := setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo_sphere hr₁0 hc
+    simp only [finrank_euclideanSpace_fin] at hp
+    rw [hp]
+    refine setIntegral_congr_fun measurableSet_Ioo fun s _ ↦ ?_
+    rw [← integral_const_mul]
+    exact setIntegral_congr_fun isClosed_sphere.measurableSet fun y hy ↦
+      congrArg (· * _) (mem_sphere_zero_iff_norm.1 hy).symm
+  have hdiv : ∫ x in ball (0 : EuclideanSpace ℝ (Fin n)) r₂ \ closedBall 0 r₁,
+        ‖x‖ * coordinateFluxIntegrand h x =
+      ∫ x in ball (0 : EuclideanSpace ℝ (Fin n)) r₂ \ closedBall 0 r₁,
+        LinearMap.trace ℝ _ (fderiv ℝ (antisymmFluxField ξ) x :
+          EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) :=
+    setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun x hx ↦
+      (trace_fderiv_antisymmFluxField
+        (hshell x (by linarith [(hmem_open hx).1]) (by linarith [(hmem_open hx).2]))
+        (norm_pos_iff.1 (by linarith [(hmem_open hx).1]))).symm
+  rw [hpolar, hdiv, integral_divergence_ball_sdiff_closedBall hr₁0.le hr₁₂ fun x hx ↦
+    contDiffAt_antisymmFluxField (hshell x (hmem_closed hx).1 (hmem_closed hx).2)]
+  simp [inner_antisymmFluxField_self]
 
 /-- **Vanishing ADM flux of a linearized diffeomorphism.** For any vector field `ξ` of class `C²`
 near the sphere of radius `r`, the symmetric derivative `h_ij = ∂ᵢξⱼ + ∂ⱼξᵢ` has zero normalized
@@ -214,8 +266,9 @@ theorem normalizedCoordinateFlux_fderiv_add_fderiv_eq_zero
     refine continuousOn_coordinateFluxIntegrand (fun h0 ↦ by
       have : r - δ ≤ 0 := by simpa using h0.2
       linarith) fun i j x hx ↦ ?_
-    have hD := contDiffAt_fderiv_proj_apply_single
-      (hshell x (not_lt.1 (by simpa using hx.2)) (mem_closedBall_zero_iff.1 hx.1))
+    have hD (k l : Fin n) :=
+      (hshell x (not_lt.1 (by simpa using hx.2)) (mem_closedBall_zero_iff.1 hx.1)).fderiv_piLp_apply
+        (m := 1) (by norm_num) k (EuclideanSpace.single l 1)
     exact (((hD j i).add (hD i j)).fderiv_right (m := 0) (by norm_num)).continuousAt
       |>.continuousWithinAt
   have hcont_F : ContinuousOn (fun s : ℝ ↦ s * ∫ x in sphere (0 : EuclideanSpace ℝ (Fin n)) s,
@@ -224,31 +277,11 @@ theorem normalizedCoordinateFlux_fderiv_add_fderiv_eq_zero
     simp only [finrank_euclideanSpace_fin] at hsp
     exact continuousOn_id.mul hsp
   have hFr0 : (fun s : ℝ ↦ s * ∫ x in sphere (0 : EuclideanSpace ℝ (Fin n)) s,
-      coordinateFluxIntegrand h x ∂μHE[n - 1]) r = 0 := by
-    refine eq_zero_of_continuousOn_of_setIntegral_Ioo_eq_zero (r := r) hδ hcont_F
-      fun r₁ r₂ hr₁ hr₁₂ hr₂ ↦ ?_
-    have hr₁0 : 0 < r₁ := by linarith
-    have hc : IntegrableOn (fun x ↦ ‖x‖ * coordinateFluxIntegrand h x)
-        (ball (0 : EuclideanSpace ℝ (Fin n)) r₂ \ closedBall 0 r₁) :=
-      ((continuous_norm.continuousOn.mul hcont_h).integrableOn_compact
-        ((isCompact_closedBall 0 (r + δ)).diff isOpen_ball)).mono_set fun x hx ↦
-          ⟨mem_closedBall_zero_iff.2 (by linarith [mem_ball_zero_iff.1 hx.1]),
-            by rw [mem_ball_zero_iff, not_lt]; linarith [not_le.1 (by simpa using hx.2)]⟩
-    have hpolar := setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo_sphere hr₁0 hc
-    simp only [finrank_euclideanSpace_fin] at hpolar
-    rw [setIntegral_congr_fun measurableSet_Ioo fun s _ ↦
-        (integral_const_mul s _).symm.trans
-          (setIntegral_congr_fun isClosed_sphere.measurableSet fun y hy ↦
-            congrArg (· * _) (mem_sphere_zero_iff_norm.1 hy).symm),
-      ← hpolar,
-      ← setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun x hx ↦
-        trace_fderiv_antisymmFluxField (hshell x (by linarith [not_le.1 (by simpa using hx.2)])
-          (by linarith [mem_ball_zero_iff.1 hx.1]))
-          (norm_pos_iff.1 (by linarith [not_le.1 (by simpa using hx.2)])),
-      integral_divergence_ball_sdiff_closedBall hr₁0.le hr₁₂ fun x hx ↦
-        contDiffAt_antisymmFluxField (hshell x (by linarith [not_lt.1 (by simpa using hx.2)])
-          (by linarith [mem_closedBall_zero_iff.1 hx.1]))]
-    simp [inner_antisymmFluxField_self]
+      coordinateFluxIntegrand h x ∂μHE[n - 1]) r = 0 :=
+    eq_zero_of_continuousOn_of_setIntegral_Ioo_eq_zero (r := r) hδ hcont_F
+      fun r₁ r₂ hr₁ hr₁₂ hr₂ ↦
+        setIntegral_Ioo_mul_setIntegral_sphere_fderiv_add_fderiv_eq_zero
+          hδr hr₁ hr₁₂ hr₂ hshell hcont_h
   simp [normalizedCoordinateFlux_def, (mul_eq_zero.1 hFr0).resolve_left hr.ne']
 
 /-! ### Asymptotic perturbations of the identity -/
@@ -258,9 +291,7 @@ symmetric derivative `∂ᵢeⱼ + ∂ⱼeᵢ`, and the quadratic remainder. -/
 private lemma pullback_id_add_sub_symDeriv_eq {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
     {e : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {y : EuclideanSpace ℝ (Fin n)}
     (hey : DifferentiableAt ℝ e y) (i j : Fin n) :
-    (∑ k, ∑ l, g (y + e y) k l *
-        fderiv ℝ (fun z ↦ z + e z) y (EuclideanSpace.single i 1) k *
-        fderiv ℝ (fun z ↦ z + e z) y (EuclideanSpace.single j 1) l) -
+    coordinatePullback (fun z ↦ z + e z) g y i j -
       (fderiv ℝ (fun z ↦ e z j) y (EuclideanSpace.single i 1) +
         fderiv ℝ (fun z ↦ e z i) y (EuclideanSpace.single j 1)) =
     g (y + e y) i j +
@@ -279,13 +310,11 @@ private lemma pullback_id_add_sub_symDeriv_eq {g : EuclideanSpace ℝ (Fin n) �
     have h2 : (fderiv ℝ e y (EuclideanSpace.single p 1)) q =
         fderiv ℝ (fun z ↦ e z q) y (EuclideanSpace.single p 1) :=
       (hey.fderiv_piLp_apply q (EuclideanSpace.single p 1)).symm
-    rw [h1, add_apply, ContinuousLinearMap.id_apply, PiLp.add_apply, h2, Matrix.one_apply]
-    congr 1
-    by_cases hqp : q = p
-    · subst hqp; simp [EuclideanSpace.single]
-    · simp [EuclideanSpace.single, hqp]
-  simp only [hD, mul_add, add_mul, Finset.sum_add_distrib, Matrix.one_apply, ite_mul,
-    zero_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    rw [h1, add_apply, ContinuousLinearMap.id_apply, PiLp.add_apply, h2, Matrix.one_apply,
+      PiLp.single_apply]
+  simp only [coordinatePullback_apply, hD, mul_add, add_mul, Finset.sum_add_distrib,
+    Matrix.one_apply, ite_mul, zero_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true]
   rw [Finset.sum_comm (f := fun k l ↦ if k = i then g (y + e y) k l *
     fderiv ℝ (fun z ↦ e z l) y (EuclideanSpace.single j 1) else 0)]
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, sub_mul, Finset.sum_sub_distrib,
@@ -299,8 +328,8 @@ private lemma eventually_differentiableAt_comp_id_add {t σ : ℝ}
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (he : IsSymbolAtInfinity 2 σ e) (hσ1 : σ < 1) (k l : Fin n) :
     ∀ᶠ x in cobounded _, DifferentiableAt ℝ (fun y ↦ g (y + e y) k l) x := by
-  obtain ⟨_, _, hlim⟩ := he.eventually_id_add_bounds hσ1
-  filter_upwards [hlim.eventually ((hg k l).eventually_differentiableAt one_le_two),
+  filter_upwards [(he.tendsto_id_add_cobounded hσ1).eventually
+      ((hg k l).eventually_differentiableAt one_le_two),
     he.eventually_differentiableAt one_le_two] with x hgx hex
   have h1 : DifferentiableAt ℝ (fun y ↦ g y k l) (x + e x) := by
     simpa using hgx.add_const ((1 : Matrix (Fin n) (Fin n) ℝ) k l)
@@ -320,7 +349,8 @@ private lemma isLittleO_fderiv_pullback_id_add_terms {t σ : ℝ}
           fderiv ℝ (fun z ↦ e z k) y (EuclideanSpace.single p 1) *
           fderiv ℝ (fun z ↦ e z l) y (EuclideanSpace.single q 1)) =o[cobounded _]
         fun x ↦ ‖x‖ ^ (1 - (n : ℝ))) := by
-  obtain ⟨_, hΘ, hlim⟩ := he.eventually_id_add_bounds hσ1
+  have hΘ := he.isTheta_norm_id_add hσ1
+  have hlim := he.tendsto_id_add_cobounded hσ1
   have hde (a b : Fin n) : IsSymbolAtInfinity 1 (σ - 1)
       fun x ↦ fderiv ℝ (fun z ↦ e z a) x (EuclideanSpace.single b 1) :=
     IsSymbolAtInfinity.fderiv_apply (he.continuousLinearMap_comp (EuclideanSpace.proj (𝕜 := ℝ) a))
@@ -333,7 +363,7 @@ private lemma isLittleO_fderiv_pullback_id_add_terms {t σ : ℝ}
       (hΘ.rpow (r := -t) (.of_forall fun _ ↦ norm_nonneg _)
         (.of_forall fun _ ↦ norm_nonneg _)).isBigO
   have hgψ_d : fderiv ℝ (fun y ↦ g (y + e y) k l) =O[cobounded _] fun x ↦ ‖x‖ ^ (-t - 1) :=
-    ((((hg k l).isBigO_fderiv_comp_id_add_sub ht he hσ1).trans
+    ((((hg k l).isBigO_fderiv_comp_id_add_sub he hσ1).trans
       (isBigO_norm_rpow_norm_rpow_cobounded (by linarith))).add
       (hg k l).fderiv_of_sub.isBigO).congr_left fun _ ↦ sub_add_cancel _ _
   have hgψ0 : (fun x ↦ g (x + e x) k l) =O[cobounded _] fun x ↦ ‖x‖ ^ (0 : ℝ) :=
@@ -433,14 +463,12 @@ private lemma isLittleO_fderiv_pullback_id_add_sub {t σ : ℝ}
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (he : IsSymbolAtInfinity 2 σ e) (i j : Fin n) :
     (fun x ↦ fderiv ℝ (fun y ↦
-      (∑ k, ∑ l, g (y + e y) k l *
-          fderiv ℝ (fun z ↦ z + e z) y (EuclideanSpace.single i 1) k *
-          fderiv ℝ (fun z ↦ z + e z) y (EuclideanSpace.single j 1) l) -
+      coordinatePullback (fun z ↦ z + e z) g y i j -
         (fderiv ℝ (fun z ↦ e z j) y (EuclideanSpace.single i 1) +
           fderiv ℝ (fun z ↦ e z i) y (EuclideanSpace.single j 1))) x -
       fderiv ℝ (fun y ↦ g y i j) x) =o[cobounded _] fun x ↦ ‖x‖ ^ (1 - (n : ℝ)) := by
-  have hmain := ((hg i j).isBigO_fderiv_comp_id_add_sub ht he hσ1).trans_isLittleO
-    (isLittleO_norm_rpow_norm_rpow_cobounded hσt)
+  have hmain := ((hg i j).isBigO_fderiv_comp_id_add_sub he hσ1).trans_isLittleO
+    (isLittleO_norm_rpow_norm_rpow_cobounded (b := 1 - (n : ℝ)) (by linarith))
   obtain ⟨hdrem, hrem⟩ := isLittleO_fderiv_pullback_id_add_rem ht hσ1 hσt hσ2 hg he i j
   refine (hmain.add hrem).congr' ?_ EventuallyEq.rfl
   filter_upwards [Metric.eventually_cobounded_eventually_nhds.2
@@ -459,9 +487,7 @@ private lemma isLittleO_coordinateFluxIntegrand_pullback_id_add_sub {t σ : ℝ}
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (he : IsSymbolAtInfinity 2 σ e) :
     (fun x ↦ coordinateFluxIntegrand (fun y i j ↦
-      (∑ k, ∑ l, g (y + e y) k l *
-          fderiv ℝ (fun z ↦ z + e z) y (EuclideanSpace.single i 1) k *
-          fderiv ℝ (fun z ↦ z + e z) y (EuclideanSpace.single j 1) l) -
+      coordinatePullback (fun z ↦ z + e z) g y i j -
         (fderiv ℝ (fun z ↦ e z j) y (EuclideanSpace.single i 1) +
           fderiv ℝ (fun z ↦ e z i) y (EuclideanSpace.single j 1))) x -
       coordinateFluxIntegrand g x) =o[cobounded _] fun x ↦ ‖x‖ ^ (1 - (n : ℝ)) := by
@@ -482,17 +508,16 @@ private lemma contDiffAt_pullback_id_add_and_symDeriv
     {e : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
     (he : ContDiffAt ℝ 2 e x) (hg : ∀ k l, ContDiffAt ℝ 2 (fun y ↦ g y k l) (x + e x))
     (i j : Fin n) :
-    ContDiffAt ℝ 1 (fun y ↦ ∑ k, ∑ l, g (y + e y) k l *
-        fderiv ℝ (fun z ↦ z + e z) y (EuclideanSpace.single i 1) k *
-        fderiv ℝ (fun z ↦ z + e z) y (EuclideanSpace.single j 1) l) x ∧
+    ContDiffAt ℝ 1 (fun y ↦ coordinatePullback (fun z ↦ z + e z) g y i j) x ∧
       ContDiffAt ℝ 1 (fun y ↦ fderiv ℝ (fun z ↦ e z j) y (EuclideanSpace.single i 1) +
         fderiv ℝ (fun z ↦ e z i) y (EuclideanSpace.single j 1)) x := by
   have hψ : ContDiffAt ℝ 2 (fun z ↦ z + e z) x := contDiffAt_id.add he
-  have hD := contDiffAt_fderiv_proj_apply_single he
+  have hD (k l : Fin n) := he.fderiv_piLp_apply (m := 1) (by norm_num) k (EuclideanSpace.single l 1)
   have hdψ (p q : Fin n) : ContDiffAt ℝ 1
       (fun y ↦ fderiv ℝ (fun z ↦ z + e z) y (EuclideanSpace.single p 1) q) x :=
     (EuclideanSpace.proj (𝕜 := ℝ) q).contDiff.contDiffAt.comp x
       ((hψ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const)
+  simp_rw [coordinatePullback_apply]
   refine ⟨ContDiffAt.sum fun k _ ↦ ContDiffAt.sum fun l _ ↦ ?_, (hD j i).add (hD i j)⟩
   exact ((((hg k l).comp x hψ).of_le one_le_two).mul (hdψ i k)).mul (hdψ j l)
 
@@ -507,10 +532,7 @@ private lemma normalizedCoordinateFlux_pullback_id_add_sub_eq
       ContDiffAt ℝ 2 (fun y ↦ g y i j) x)
     (hgψ : ∀ x ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) r, ∀ i j,
       ContDiffAt ℝ 2 (fun y ↦ g y i j) (x + e x)) :
-    let g₁ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ := fun x i j ↦
-      ∑ k, ∑ l, g (x + e x) k l *
-        fderiv ℝ (fun z ↦ z + e z) x (EuclideanSpace.single i 1) k *
-        fderiv ℝ (fun z ↦ z + e z) x (EuclideanSpace.single j 1) l
+    let g₁ := coordinatePullback (fun z ↦ z + e z) g
     let h : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ := fun x i j ↦
       fderiv ℝ (fun z ↦ e z j) x (EuclideanSpace.single i 1) +
         fderiv ℝ (fun z ↦ e z i) x (EuclideanSpace.single j 1)
@@ -551,17 +573,11 @@ theorem tendsto_normalizedCoordinateFlux_pullback_id_add_sub {t σ : ℝ}
     (hσt : σ - t - 2 < 1 - (n : ℝ)) (hσ2 : 2 * σ - 3 < 1 - (n : ℝ))
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (he : IsSymbolAtInfinity 2 σ e) :
-    Tendsto (fun r ↦ normalizedCoordinateFlux (fun x i j ↦
-      ∑ k, ∑ l, g (x + e x) k l *
-        fderiv ℝ (fun z ↦ z + e z) x (EuclideanSpace.single i 1) k *
-        fderiv ℝ (fun z ↦ z + e z) x (EuclideanSpace.single j 1) l) r -
+    Tendsto (fun r ↦ normalizedCoordinateFlux (coordinatePullback (fun z ↦ z + e z) g) r -
       normalizedCoordinateFlux g r) atTop (𝓝 0) := by
   by_cases hn : n < 2
   · simp [normalizedCoordinateFlux_eq_zero_of_lt_two _ hn]
-  let g₁ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ := fun x i j ↦
-    ∑ k, ∑ l, g (x + e x) k l *
-      fderiv ℝ (fun z ↦ z + e z) x (EuclideanSpace.single i 1) k *
-      fderiv ℝ (fun z ↦ z + e z) x (EuclideanSpace.single j 1) l
+  let g₁ := coordinatePullback (fun z ↦ z + e z) g
   let h : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ := fun x i j ↦
     fderiv ℝ (fun z ↦ e z j) x (EuclideanSpace.single i 1) +
       fderiv ℝ (fun z ↦ e z i) x (EuclideanSpace.single j 1)
@@ -576,12 +592,12 @@ theorem tendsto_normalizedCoordinateFlux_pullback_id_add_sub {t σ : ℝ}
       coordinateFluxIntegrand (fun y i j ↦ g₁ y i j - h y i j) x - coordinateFluxIntegrand g x)
       (by rwa [Nat.cast_sub (by omega), Nat.cast_one, neg_sub])
     simpa [zero_div] using hlim.div_const (2 * ((n : ℝ) - 1) * roundSphereVolume (n - 1))
-  obtain ⟨_, _, hlimψ⟩ := he.eventually_id_add_bounds hσ1
   have hgC2 : ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x :=
     eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ (hg i j).eventually_contDiffAt_of_sub
   obtain ⟨R₀, -, hR₀⟩ :=
     (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
-      (he.eventually_contDiffAt.and (hgC2.and (hlimψ.eventually hgC2)))
+      (he.eventually_contDiffAt.and
+        (hgC2.and ((he.tendsto_id_add_cobounded hσ1).eventually hgC2)))
   refine hlim'.congr' ((eventually_gt_atTop R₀).mono fun r hr ↦ ?_)
   have hsphere : ∀ x ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) r,
       ContDiffAt ℝ 2 e x ∧ (∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x) ∧

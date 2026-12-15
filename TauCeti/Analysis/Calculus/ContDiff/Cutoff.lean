@@ -8,14 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Topology.Algebra.Support
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Normed.Group.Bounded
-import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
@@ -270,36 +268,5 @@ theorem exists_abs_mul_abs_deriv_le_and_eq_zero_of_le_abs {χ : ℝ → ℝ}
 theorem comp_div_eq_zero_of_mul_le_abs {χ : ℝ → ℝ} {R ε x : ℝ} (hχR : ∀ u, R ≤ |u| → χ u = 0)
     (hε : 0 < ε) (hx : R * ε ≤ |x|) : χ (x / ε) = 0 :=
   hχR _ (by rwa [abs_div, abs_of_pos hε, le_div_iff₀ hε])
-
-/-- Extend a map `V` that is `C^k` on a closed spherical shell `closedBall c₂ r₂ \ ball c₁ r₁` in a
-finite-dimensional real normed space to a map `W` that is `C^k` on `closedBall c₂ r₂` and agrees
-with `V` on a neighbourhood of `{x | r₁ ≤ dist x c₁}`. -/
-theorem exists_contDiffAt_closedBall_of_sdiff {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {k : ℕ∞} (hk : k ≠ ⊤) {c₁ c₂ : E} {r₁ r₂ : ℝ} {V : E → F}
-    (hV : ∀ x ∈ Metric.closedBall c₂ r₂ \ Metric.ball c₁ r₁, ContDiffAt ℝ k V x) :
-    ∃ W : E → F, (∀ x ∈ Metric.closedBall c₂ r₂, ContDiffAt ℝ k W x) ∧
-      ∀ x, r₁ ≤ dist x c₁ → W =ᶠ[𝓝 x] V := by
-  have hU : IsOpen {x : E | ContDiffAt ℝ k V x} :=
-    isOpen_iff_mem_nhds.2 fun x hx ↦ hx.eventually (WithTop.coe_inj.ne.2 hk)
-  have hA : IsClosed (Metric.closedBall c₂ r₂ ∩ {x : E | ContDiffAt ℝ k V x}ᶜ) :=
-    Metric.isClosed_closedBall.inter hU.isClosed_compl
-  have hB : IsClosed (Metric.ball c₁ r₁)ᶜ := Metric.isOpen_ball.isClosed_compl
-  have hdisj : Disjoint (Metric.closedBall c₂ r₂ ∩ {x : E | ContDiffAt ℝ k V x}ᶜ)
-      (Metric.ball c₁ r₁)ᶜ :=
-    Set.disjoint_left.2 fun x hx hxB ↦ hx.2 (hV x ⟨hx.1, hxB⟩)
-  obtain ⟨ρ, hρ0, hρ1, -⟩ :=
-    exists_contMDiffMap_zero_one_nhds_of_isClosed (modelWithCornersSelf ℝ E) (n := ⊤) hA hB hdisj
-  have hρ_smooth : ContDiff ℝ (⊤ : ℕ∞) ρ := contMDiff_iff_contDiff.1 ρ.contMDiff
-  refine ⟨fun x ↦ ρ x • V x, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · by_cases hxV : ContDiffAt ℝ k V x
-    · exact (hρ_smooth.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)).smul hxV
-    · refine (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_
-      filter_upwards [nhds_le_nhdsSet (show x ∈ Metric.closedBall c₂ r₂ ∩
-        {y : E | ContDiffAt ℝ k V y}ᶜ from ⟨hx, hxV⟩) hρ0] with y hy
-      simp [hy]
-  · have hxB : x ∈ (Metric.ball c₁ r₁)ᶜ := by rw [Set.mem_compl_iff, Metric.mem_ball]; linarith
-    filter_upwards [nhds_le_nhdsSet hxB hρ1] with y hy
-    simp [hy]
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Calculus.Gradient
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
@@ -15,8 +16,9 @@ import Mathlib.Analysis.Calculus.FDeriv.WithLp
 # Derivatives of coordinates on finite `L^p` products
 
 The derivative of a coordinate of a function into a finite `L^p` product is the corresponding
-coordinate of its derivative (`DifferentiableAt.fderiv_piLp_apply`); likewise for curves
-(`HasDerivWithinAt.piLp_apply`).
+coordinate of its derivative (`DifferentiableAt.fderiv_piLp_apply`), and directional derivatives of
+a coordinate of a `C^n` map are `C^m` whenever `m + 1 ≤ n` (`ContDiffAt.fderiv_piLp_apply`);
+likewise for curves (`HasDerivWithinAt.piLp_apply`).
 
 Freezing all but one coordinate of a scalar function on `PiLp 2 E` gives a function on
 that factor. At a differentiability point, its derivative norm equals the norm of the
@@ -56,6 +58,15 @@ theorem HasDerivWithinAt.piLp_apply {n : ℕ} {F : Fin n → Type*} [∀ i, Norm
   (PiLp.hasFDerivAt_apply (𝕜 := 𝕜) p (c t) i).comp_hasDerivWithinAt t hc
 
 end Coordinate
+
+/-- Directional derivatives of a coordinate of a `C^n` function into a finite `L^p` product are
+`C^m` whenever `m + 1 ≤ n`. -/
+theorem ContDiffAt.fderiv_piLp_apply {𝕜 ι H : Type*} {E : ι → Type*} [NontriviallyNormedField 𝕜]
+    [Fintype ι] [NormedAddCommGroup H] [NormedSpace 𝕜 H] [∀ i, NormedAddCommGroup (E i)]
+    [∀ i, NormedSpace 𝕜 (E i)] {p : ENNReal} [Fact (1 ≤ p)] {f : H → PiLp p E} {y : H}
+    {m n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f y) (hmn : m + 1 ≤ n) (i : ι) (v : H) :
+    ContDiffAt 𝕜 m (fun x ↦ fderiv 𝕜 (fun z ↦ f z i) x v) y :=
+  (((contDiffAt_piLp p).1 hf i).fderiv_right hmn).clm_apply contDiffAt_const
 
 namespace PiLp
 

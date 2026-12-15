@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Matrix.Hermitian
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -28,8 +29,6 @@ product as `Lᴴ`: `⟪a, L u⟫ = ⟪Lᴴ a, u⟫`. For a real matrix `Lᴴ = L
   Hermitian.
 * `Matrix.inner_toEuclideanCLM_eq_of_pullback`: coordinate pullback of a matrix corresponds to
   pulling back the bilinear form `⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫`.
-* `LinearIsometryEquiv.pullback_matrix_comp`: composition of coordinate matrix pullbacks along a
-  linear isometric equivalence.
 -/
 
 public section
@@ -77,15 +76,6 @@ theorem isSelfAdjoint_toEuclideanCLM_iff (M : Matrix n n 𝕜) :
   rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric, coe_toEuclideanCLM_eq_toEuclideanLin,
     isSymmetric_toEuclideanLin_iff]
 
-/-- Reindexing identity for a 4-fold sum over a finite type. -/
-private lemma sum_four_swap {ι : Type*} [Fintype ι] (F : ι → ι → ι → ι → ℝ) :
-    ∑ a, ∑ b, ∑ c, ∑ d, F a b c d = ∑ c, ∑ d, ∑ a, ∑ b, F a b c d := by
-  have h1 : ∀ a, ∑ b, ∑ c, ∑ d, F a b c d = ∑ c, ∑ d, ∑ b, F a b c d := fun a ↦ by
-    rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-  simp_rw [h1]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-
 /-- If `M₁ i j = ∑ k, ∑ l, M₂ k l * L (eᵢ) k * L (eⱼ) l`, then
 `⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫` for all vectors `u, v : EuclideanSpace ℝ n`. -/
 theorem inner_toEuclideanCLM_eq_of_pullback
@@ -94,52 +84,16 @@ theorem inner_toEuclideanCLM_eq_of_pullback
       ∑ k, ∑ l, M₂ k l * L (EuclideanSpace.single i 1) k * L (EuclideanSpace.single j 1) l)
     (u v : EuclideanSpace ℝ n) :
     ⟪toEuclideanCLM (𝕜 := ℝ) M₁ u, v⟫_ℝ = ⟪toEuclideanCLM (𝕜 := ℝ) M₂ (L u), L v⟫_ℝ := by
-  have hL (w : EuclideanSpace ℝ n) (k : n) :
-      (L w) k = ∑ i, w i * L (EuclideanSpace.single i 1) k := by
-    have hw : w = ∑ i, w i • EuclideanSpace.single i (1 : ℝ) := by
-      simpa using ((EuclideanSpace.basisFun n ℝ).sum_repr w).symm
-    conv_lhs => rw [hw, _root_.map_sum]
-    simp
   simp only [PiLp.inner_apply, ofLp_toEuclideanCLM, RCLike.inner_apply, conj_trivial,
     Matrix.mulVec, dotProduct]
-  have hLHS : ∑ i, v i * ∑ j, M₁ i j * u j =
-      ∑ i, ∑ j, ∑ k, ∑ l, M₂ k l * L (EuclideanSpace.single i 1) k *
-        L (EuclideanSpace.single j 1) l * u j * v i := by
-    simp only [h, Finset.mul_sum, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-      Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
-  have hRHS : ∑ k, (L v) k * ∑ l, M₂ k l * (L u) l =
-      ∑ k, ∑ l, ∑ i, ∑ j, M₂ k l * L (EuclideanSpace.single i 1) k *
-        L (EuclideanSpace.single j 1) l * u j * v i := by
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hL v k]
-    simp_rw [hL u, Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [hLHS, hRHS, sum_four_swap]
-
-/-- Composition of matrix pullbacks along a linear isometric equivalence `A`:
-evaluating `M` on `A v` and `A w` equals evaluating the pullback of `M` by `A` on `v` and `w`. -/
-theorem _root_.LinearIsometryEquiv.pullback_matrix_comp
-    (A : EuclideanSpace ℝ n ≃ₗᵢ[ℝ] EuclideanSpace ℝ n)
-    (M : n → n → ℝ) (v w : EuclideanSpace ℝ n) :
-    ∑ k, ∑ l, M k l * (A v) k * (A w) l =
-      ∑ p, ∑ q, (∑ k, ∑ l, M k l * A (EuclideanSpace.single p 1) k *
-        A (EuclideanSpace.single q 1) l) * v p * w q := by
-  have hA (u : EuclideanSpace ℝ n) (k : n) :
-      (A u) k = ∑ p, u p * A (EuclideanSpace.single p 1) k := by
-    have hu : u = ∑ p, u p • EuclideanSpace.single p (1 : ℝ) := by
-      simpa using ((EuclideanSpace.basisFun n ℝ).sum_repr u).symm
-    conv_lhs => rw [hu, _root_.map_sum]
-    simp
-  have h1 : ∀ k l, M k l * (A v) k * (A w) l =
-      ∑ p, ∑ q, M k l * A (EuclideanSpace.single p 1) k *
-        A (EuclideanSpace.single q 1) l * v p * w q := fun k l ↦ by
-    rw [hA v k, hA w l]; simp only [Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
-  simp_rw [h1, Finset.sum_mul]
-  exact sum_four_swap _
+  have hquad (M : Matrix n n ℝ) (a b : EuclideanSpace ℝ n) :
+      ∑ i, b i * ∑ j, M i j * a j = ∑ i, ∑ j, M i j * b i * a j := by
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have hsum := L.toLinearMap.sum_mul_apply_mul_apply M₂ v u
+  simp only [ContinuousLinearMap.coe_coe] at hsum
+  rw [hquad M₁ u v, hquad M₂ (L u) (L v), hsum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [h i j]
 
 end Matrix

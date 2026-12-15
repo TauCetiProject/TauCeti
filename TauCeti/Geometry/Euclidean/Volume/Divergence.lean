@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Geometry.Euclidean.Volume.Polar
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 
 /-!
@@ -92,6 +92,31 @@ theorem integral_divergence_ball_sdiff_closedBall {V : E → E} (hr₁ : 0 ≤ r
   rw [setIntegral_ball_sdiff_closedBall_trace_fderiv c hr₁ hr hV,
     setIntegral_sphere_inner_div_norm (hr₁.trans hr), setIntegral_sphere_inner_div_norm hr₁]
 
+/-- Non-concentric shell divergence theorem when the field is `C¹` on the outer closed ball. -/
+private lemma integral_divergence_ball_sdiff_closedBall_of_contDiffAt_closedBall [Nontrivial E]
+    {c₁ c₂ : E} {r₁ r₂ : ℝ} {W : E → E} (hr₁ : 0 ≤ r₁) (hsub : r₁ + dist c₁ c₂ ≤ r₂)
+    (hW : ∀ x ∈ closedBall c₂ r₂, ContDiffAt ℝ 1 W x) :
+    ∫ x in ball c₂ r₂ \ closedBall c₁ r₁, LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E) =
+      (∫ x in sphere c₂ r₂, ⟪W x, x - c₂⟫_ℝ / ‖x - c₂‖ ∂μHE[finrank ℝ E - 1]) -
+        ∫ x in sphere c₁ r₁, ⟪W x, x - c₁⟫_ℝ / ‖x - c₁‖ ∂μHE[finrank ℝ E - 1] := by
+  have hr₂ : 0 ≤ r₂ := by linarith [dist_nonneg (x := c₁) (y := c₂)]
+  have hint₂ : IntegrableOn (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E))
+      (ball c₂ r₂) :=
+    (ContinuousOn.integrableOn_compact (isCompact_closedBall c₂ r₂) fun x hx ↦
+      (((LinearMap.trace ℝ E).comp (ContinuousLinearMap.coeLM ℝ)).continuous_of_finiteDimensional
+        |>.continuousAt.comp ((hW x hx).fderiv_right (m := 0) (by norm_num)).continuousAt
+        ).continuousWithinAt).mono_set ball_subset_closedBall
+  have hae : (ball c₂ r₂ \ closedBall c₁ r₁ : Set E) =ᵐ[volume] ball c₂ r₂ \ ball c₁ r₁ :=
+    ae_eq_set_sdiff .rfl <| by
+      rw [← closedBall_sdiff_sphere]
+      exact (sdiff_null_ae_eq_self (Measure.addHaar_sphere volume c₁ r₁)).symm
+  rw [setIntegral_congr_set hae,
+    setIntegral_sdiff measurableSet_ball hint₂ (ball_subset_ball' hsub),
+    setIntegral_ball_trace_fderiv c₂ hr₂ hW,
+    setIntegral_ball_trace_fderiv c₁ hr₁
+      fun x hx ↦ hW x (closedBall_subset_closedBall' hsub hx),
+    ← setIntegral_sphere_inner_div_norm hr₂, ← setIntegral_sphere_inner_div_norm hr₁]
+
 /-- **The divergence theorem on a non-concentric spherical shell.** Let `c₁, c₂ : E` and
 `0 ≤ r₁` satisfy `r₁ + dist c₁ c₂ ≤ r₂`, so that `closedBall c₁ r₁ ⊆ closedBall c₂ r₂`. For a
 vector field `V` of class `C¹` near the closed shell `closedBall c₂ r₂ \ ball c₁ r₁`, the integral
@@ -111,39 +136,23 @@ theorem integral_divergence_ball_sdiff_closedBall_of_add_dist_le {c₁ c₂ : E}
       setIntegral_eq_zero_of_forall_eq_zero fun x _ ↦ by simp [Subsingleton.elim x c]
     rw [h1, setIntegral_empty, hs, hs, sub_zero]
   have : Nontrivial E := not_subsingleton_iff_nontrivial.1 hE
-  have hr₂ : 0 ≤ r₂ := by linarith [dist_nonneg (x := c₁) (y := c₂)]
-  rcases hr₁.eq_or_lt with rfl | hr₁pos
-  · have hzero : ∫ x in sphere c₁ 0, ⟪V x, x - c₁⟫_ℝ / ‖x - c₁‖ ∂μHE[finrank ℝ E - 1] = 0 := by
-      rw [sphere_zero]
-      exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [mem_singleton_iff.1 hx]
-    rw [closedBall_zero, setIntegral_congr_set (sdiff_null_ae_eq_self (measure_singleton c₁)),
-      hzero, sub_zero, setIntegral_ball_trace_fderiv c₂ hr₂ fun x hx ↦ hV x ⟨hx, by simp⟩,
-      setIntegral_sphere_inner_div_norm hr₂]
   obtain ⟨W, hW, hWV⟩ := exists_contDiffAt_closedBall_of_sdiff (k := 1) (by simp) hV
-  have hint₂ : IntegrableOn (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E))
-      (ball c₂ r₂) :=
-    (ContinuousOn.integrableOn_compact (isCompact_closedBall c₂ r₂) fun x hx ↦
-      (((LinearMap.trace ℝ E).comp (ContinuousLinearMap.coeLM ℝ)).continuous_of_finiteDimensional
-        |>.continuousAt.comp ((hW x hx).fderiv_right (m := 0) (by norm_num)).continuousAt
-        ).continuousWithinAt).mono_set ball_subset_closedBall
-  have hae : (ball c₂ r₂ \ closedBall c₁ r₁ : Set E) =ᵐ[volume] ball c₂ r₂ \ ball c₁ r₁ :=
-    ae_eq_set_sdiff .rfl <| by
-      rw [← closedBall_sdiff_sphere]
-      exact (sdiff_null_ae_eq_self (Measure.addHaar_sphere volume c₁ r₁)).symm
-  rw [setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall)
-      (f := fun x ↦ LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E))
-      (g := fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E)) fun x hx ↦ by
-      dsimp only; rw [(hWV x (le_of_lt (not_le.1 (mt mem_closedBall.2 hx.2)))).fderiv_eq],
-    setIntegral_congr_set hae,
-    setIntegral_sdiff measurableSet_ball hint₂ (ball_subset_ball' hsub),
-    setIntegral_ball_trace_fderiv c₂ hr₂ hW,
-    setIntegral_ball_trace_fderiv c₁ hr₁pos.le
-      fun x hx ↦ hW x (closedBall_subset_closedBall' hsub hx),
-    ← setIntegral_sphere_inner_div_norm hr₂, ← setIntegral_sphere_inner_div_norm hr₁pos.le]
-  exact congrArg₂ (· - ·)
-    (setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦ by
-      rw [(hWV x (by linarith [dist_triangle x c₁ c₂, mem_sphere.1 hx])).eq_of_nhds])
-    (setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦ by
-      rw [(hWV x (mem_sphere.1 hx).ge).eq_of_nhds])
+  have hVW : ∫ x in ball c₂ r₂ \ closedBall c₁ r₁,
+        LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) =
+      ∫ x in ball c₂ r₂ \ closedBall c₁ r₁,
+        LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E) :=
+    setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun x hx ↦ by
+      have hdist : r₁ ≤ dist x c₁ := le_of_lt (by simpa [mem_closedBall] using hx.2)
+      rw [(hWV x hdist).fderiv_eq]
+  have hs₂ : ∫ x in sphere c₂ r₂, ⟪W x, x - c₂⟫_ℝ / ‖x - c₂‖ ∂μHE[finrank ℝ E - 1] =
+      ∫ x in sphere c₂ r₂, ⟪V x, x - c₂⟫_ℝ / ‖x - c₂‖ ∂μHE[finrank ℝ E - 1] :=
+    setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦ by
+      rw [(hWV x (by linarith [dist_triangle x c₁ c₂, mem_sphere.1 hx])).eq_of_nhds]
+  have hs₁ : ∫ x in sphere c₁ r₁, ⟪W x, x - c₁⟫_ℝ / ‖x - c₁‖ ∂μHE[finrank ℝ E - 1] =
+      ∫ x in sphere c₁ r₁, ⟪V x, x - c₁⟫_ℝ / ‖x - c₁‖ ∂μHE[finrank ℝ E - 1] :=
+    setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦ by
+      rw [(hWV x (mem_sphere.1 hx).ge).eq_of_nhds]
+  rw [hVW, integral_divergence_ball_sdiff_closedBall_of_contDiffAt_closedBall hr₁ hsub hW,
+    hs₂, hs₁]
 
 end TauCeti

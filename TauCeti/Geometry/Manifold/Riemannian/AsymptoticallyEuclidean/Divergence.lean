@@ -50,7 +50,7 @@ scalar curvature gives integrability of the linearized scalar curvature. That co
 * `TauCeti.normalizedCoordinateFlux_sub_eq_setIntegral_linearizedScalarCurvature`: the flux
   difference between two radii is the integral of the linearized scalar curvature over the shell,
   divided by `2 (n - 1) |Sⁿ⁻¹|`.
-* `EuclideanSpace.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature`:
+* `TauCeti.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature`:
   the flux at radius `r₂` minus the translated flux at radius `r₁` is the integral of the
   linearized scalar curvature over `ball 0 r₂ \ closedBall c r₁`, divided by `2 (n - 1) |Sⁿ⁻¹|`.
 * `TauCeti.tendsto_normalizedCoordinateFlux_of_integrableOn`,
@@ -232,21 +232,13 @@ private lemma trace_fderiv_coordinateFluxField
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [fderiv_fun_sub (hD i j i) (hD i i j), _root_.sub_apply]
 
-end TauCeti
-
-namespace EuclideanSpace
-
-open TauCeti
-
-variable {n : ℕ}
-
 /-- **The translated flux identity.** For a translation vector `c` and radii `0 ≤ r₁` and `r₂`
 with `r₁ + ‖c‖ ≤ r₂`, if the metric coefficients `g` are `C²` near the closed shell
 `closedBall 0 r₂ \ ball c r₁`, then the normalized ADM flux of `g` at radius `r₂` minus that of
 the translated coefficients `x ↦ g (x + c)` at radius `r₁` is the integral of the linearized scalar
 curvature over `ball 0 r₂ \ closedBall c r₁`, divided by `2 (n - 1) |Sⁿ⁻¹|`. -/
 theorem normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature
-    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} (c : EuclideanSpace ℝ (Fin n))
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {c : EuclideanSpace ℝ (Fin n)}
     {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (hsub : r₁ + ‖c‖ ≤ r₂)
     (hg : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r₂ \ ball c r₁, ∀ i j,
       ContDiffAt ℝ 2 (fun y ↦ g y i j) x) :
@@ -282,10 +274,6 @@ theorem normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCur
     hdiv, htrans]
   simp only [coordinateFluxIntegrand_eq_inner_div_norm]
 
-end EuclideanSpace
-
-namespace TauCeti
-
 /-- **The flux identity.** For metric coefficients of class `C²` near the closed shell
 `r₁ ≤ ‖x‖ ≤ r₂`, `0 ≤ r₁ ≤ r₂`, the normalized ADM flux at radius `r₂` minus that at radius `r₁`
 is the integral of the linearized scalar curvature over the open shell between them, divided by
@@ -299,8 +287,8 @@ theorem normalizedCoordinateFlux_sub_eq_setIntegral_linearizedScalarCurvature
           linearizedScalarCurvature g x) /
         (2 * ((n : ℝ) - 1) * roundSphereVolume (n - 1)) := by
   have h :=
-    EuclideanSpace.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature
-      (0 : EuclideanSpace ℝ (Fin n)) hr₁ (by simpa using hr) hg
+    normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature
+      (c := (0 : EuclideanSpace ℝ (Fin n))) hr₁ (by simpa using hr) hg
   simpa using h
 
 /-- **Convergence of the flux.** If the metric coefficients are `C²` on the exterior `‖x‖ > R`

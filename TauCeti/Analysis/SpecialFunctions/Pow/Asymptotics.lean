@@ -33,8 +33,9 @@ On a seminormed group, as `‖s‖ → ∞`:
   every `a < c`;
 * `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
   (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
-  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
-  `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
+  whenever `a ≤ b`; near infinity `‖s‖ ^ a * ‖s‖ ^ b = ‖s‖ ^ (a + b)`
+  (`TauCeti.norm_rpow_mul_eventuallyEq_cobounded`); in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to
+  `0` whenever `a < 0`, and `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
   and `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
   (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`).
@@ -477,6 +478,12 @@ theorem isBigO_norm_rpow_norm_rpow_cobounded {a b : ℝ} (hab : a ≤ b) :
   rcases hab.lt_or_eq with hab | rfl
   · exact (isLittleO_norm_rpow_norm_rpow_cobounded hab).isBigO
   · exact isBigO_refl _ _
+
+/-- Near infinity, `‖s‖ ^ a * ‖s‖ ^ b = ‖s‖ ^ (a + b)`. -/
+theorem norm_rpow_mul_eventuallyEq_cobounded (a b : ℝ) :
+    (fun s : E ↦ ‖s‖ ^ a * ‖s‖ ^ b) =ᶠ[cobounded E] fun s ↦ ‖s‖ ^ (a + b) := by
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop 0] with s hs
+  exact (Real.rpow_add hs a b).symm
 
 /-- For `a < 0`, `‖s‖ ^ a` tends to `0` as `‖s‖ → ∞`. -/
 theorem tendsto_norm_rpow_cobounded {a : ℝ} (ha : a < 0) :
