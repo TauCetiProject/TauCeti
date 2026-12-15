@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
-import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.ExponentialPartition
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -23,10 +22,6 @@ K-functional by a prefix integral in the first endpoint and a tail integral in t
 The weighted Hardy inequalities then control the K-method norm by the two weighted norms
 of a representation with the same exponent. Taking the infimum over representations gives
 the continuous inclusion of the diagonal second mean domain into the K-method domain.
-Together with the reverse bound
-`TauCeti.CompatibleCouple.secondMean_le_one_add_exp_one_mul_kMethodENorm`, the identity of the
-sum space is a continuous linear isomorphism between the diagonal second mean space and the real
-interpolation space (`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`).
 
 For `0 < θ < 1`, the exponents `1 ≤ p₀ ≤ ∞` and `p₁ = ∞`, and `1 / p = (1 - θ) / p₀`, the
 `K`-method norm of `(X₀, X₁)_{θ,p}` is at most `2 max(θ⁻¹, (1 - θ)⁻¹)` times the second mean with
@@ -519,72 +514,5 @@ theorem kMethodENorm_le_secondMean_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p
         rw [ENNReal.ofReal_mul hm.le, ← ENNReal.ofReal_rpow_of_nonneg hβ hθ0.le,
           ENNReal.ofReal_toReal hBtop]
         ring
-
-namespace MeanSpace
-
-variable {θ : ℝ} {p : ℝ≥0∞} [hp : Fact (1 ≤ p)] [hθ : Fact (θ ∈ Ioo 0 1)]
-
-/-- The bound `‖y‖_{θ,p} ≤ (θ⁻¹ + (1 - θ)⁻¹) ‖y‖` on the diagonal second mean space. -/
-private theorem toReal_kMethodENorm_toSumₗ_le (y : C.MeanSpace θ p p) :
-    (C.kMethodENorm θ p (toSumₗ y)).toReal ≤ (θ⁻¹ + (1 - θ)⁻¹) * ‖y‖ := by
-  have hc : 0 ≤ θ⁻¹ + (1 - θ)⁻¹ :=
-    add_nonneg (inv_nonneg.2 hθ.out.1.le) (inv_nonneg.2 (sub_pos.2 hθ.out.2).le)
-  rw [norm_def, ← ENNReal.toReal_ofReal hc, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (mem_secondMeanDomain_iff.1 (toSumₗ_mem y)).ne)
-    (kMethodENorm_le_secondMean hθ.out hp.out _)
-
-/-- The bound `secondMean θ p p z ≤ (1 + e) ‖z‖_{θ,p}` on the real interpolation space. -/
-private theorem toReal_secondMean_toSumₗ_le (z : C.KMethodSpace θ p) :
-    (C.secondMean θ p p (KMethodSpace.toSumₗ z)).toReal ≤ (1 + Real.exp 1) * ‖z‖ := by
-  rw [KMethodSpace.norm_def, ← ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 1 + Real.exp 1),
-    ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono
-    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (mem_kMethod_iff.1 (KMethodSpace.toSumₗ_mem z)).ne)
-    (secondMean_le_one_add_exp_one_mul_kMethodENorm hθ.out hp.out _)
-
-variable (C θ p) in
-/-- The diagonal second mean space `MeanSpace θ p p` and the real interpolation space
-`(X₀, X₁)_{θ,p}` are the same subspace of the sum space, with equivalent norms: the identity of the
-sum space is a continuous linear isomorphism between them. -/
-def equivKMethodSpace : C.MeanSpace θ p p ≃L[𝕜] C.KMethodSpace θ p :=
-  LinearEquiv.toContinuousLinearEquivOfBounds
-    { toFun y := KMethodSpace.mk (toSumₗ y)
-        (mem_kMethod_of_secondMean_lt_top hθ.out hp.out
-          (mem_secondMeanDomain_iff.1 (toSumₗ_mem y)))
-      invFun z := mk (KMethodSpace.toSumₗ z)
-        (mem_secondMeanDomain_iff.2
-          (secondMean_lt_top_of_mem_kMethod hθ.out hp.out (KMethodSpace.toSumₗ_mem z)))
-      map_add' y z := KMethodSpace.ext (by simp [KMethodSpace.toSumₗ_mk])
-      map_smul' c y := KMethodSpace.ext (by simp [KMethodSpace.toSumₗ_mk])
-      left_inv y := ext (by simp [KMethodSpace.toSumₗ_mk])
-      right_inv z := KMethodSpace.ext (by simp [toSumₗ_mk]) }
-    (θ⁻¹ + (1 - θ)⁻¹) (1 + Real.exp 1)
-    (fun y ↦ (KMethodSpace.norm_mk _ _).trans_le (toReal_kMethodENorm_toSumₗ_le y))
-    (fun z ↦ (norm_mk _ _).trans_le (toReal_secondMean_toSumₗ_le z))
-
-@[simp]
-theorem toSumₗ_equivKMethodSpace (y : C.MeanSpace θ p p) :
-    KMethodSpace.toSumₗ (equivKMethodSpace C θ p y) = toSumₗ y :=
-  KMethodSpace.toSumₗ_mk (toSumₗ y) _
-
-@[simp]
-theorem toSumₗ_equivKMethodSpace_symm (z : C.KMethodSpace θ p) :
-    toSumₗ ((equivKMethodSpace C θ p).symm z) = KMethodSpace.toSumₗ z :=
-  toSumₗ_mk (KMethodSpace.toSumₗ z) _
-
-/-- The norm of `(X₀, X₁)_{θ,p}` is at most `θ⁻¹ + (1 - θ)⁻¹` times the diagonal second mean. -/
-theorem norm_equivKMethodSpace_le (y : C.MeanSpace θ p p) :
-    ‖equivKMethodSpace C θ p y‖ ≤ (θ⁻¹ + (1 - θ)⁻¹) * ‖y‖ := by
-  rw [KMethodSpace.norm_def, toSumₗ_equivKMethodSpace]
-  exact toReal_kMethodENorm_toSumₗ_le y
-
-/-- The diagonal second mean is at most `1 + e` times the norm of `(X₀, X₁)_{θ,p}`. -/
-theorem norm_equivKMethodSpace_symm_le (z : C.KMethodSpace θ p) :
-    ‖(equivKMethodSpace C θ p).symm z‖ ≤ (1 + Real.exp 1) * ‖z‖ := by
-  rw [norm_def, toSumₗ_equivKMethodSpace_symm]
-  exact toReal_secondMean_toSumₗ_le z
-
-end MeanSpace
 
 end TauCeti.CompatibleCouple
