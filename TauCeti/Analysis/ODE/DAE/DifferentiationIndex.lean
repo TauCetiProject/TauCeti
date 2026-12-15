@@ -111,6 +111,34 @@ theorem inflatedRhsMatrix_apply [Zero K] [Neg K] (A : Matrix (Fin n) (Fin n) K) 
     inflatedRhsMatrix A ℓ x b = if (x.1 : ℕ) = 0 then -A x.2 b else 0 := by
   rfl
 
+/-- Each diagonal block of the derivative array is `B`. -/
+@[simp] theorem inflatedMatrix_apply_diag [Zero K] (B A : Matrix (Fin n) (Fin n) K)
+    {ℓ : ℕ} (k : Fin (ℓ + 1)) (i j : Fin n) :
+    inflatedMatrix B A ℓ (k, i) (k, j) = B i j := by
+  simp [inflatedMatrix_apply]
+
+/-- Each block immediately below the diagonal is `A`. -/
+@[simp] theorem inflatedMatrix_apply_subdiag [Zero K] (B A : Matrix (Fin n) (Fin n) K)
+    {ℓ : ℕ} (k : Fin ℓ) (i j : Fin n) :
+    inflatedMatrix B A ℓ (k.succ, i) (k.castSucc, j) = A i j := by
+  simp [inflatedMatrix_apply, Fin.ext_iff]
+
+/-- Blocks outside the diagonal and subdiagonal vanish. -/
+@[simp] theorem inflatedMatrix_apply_eq_zero [Zero K] (B A : Matrix (Fin n) (Fin n) K)
+    {ℓ : ℕ} (k m : Fin (ℓ + 1)) (i j : Fin n) (hd : k ≠ m) (hs : (k : ℕ) ≠ (m : ℕ) + 1) :
+    inflatedMatrix B A ℓ (k, i) (m, j) = 0 := by
+  simp [inflatedMatrix_apply, hd, hs]
+
+/-- The first block row of the right-hand side is `-A`. -/
+@[simp] theorem inflatedRhsMatrix_apply_zero [Zero K] [Neg K] (A : Matrix (Fin n) (Fin n) K)
+    (ℓ : ℕ) (i j : Fin n) : inflatedRhsMatrix A ℓ (0, i) j = -A i j := by
+  simp [inflatedRhsMatrix_apply]
+
+/-- Every subsequent block row of the right-hand side vanishes. -/
+@[simp] theorem inflatedRhsMatrix_apply_succ [Zero K] [Neg K] (A : Matrix (Fin n) (Fin n) K)
+    {ℓ : ℕ} (k : Fin ℓ) (i j : Fin n) : inflatedRhsMatrix A ℓ (k.succ, i) j = 0 := by
+  simp [inflatedRhsMatrix_apply]
+
 /-- Row operation criterion for 1-fullness over a commutative ring. -/
 theorem isOneFull_def [CommRing K] {ℓ : ℕ}
     (M : Matrix (Fin (ℓ + 1) × Fin n) (Fin (ℓ + 1) × Fin n) K) :
