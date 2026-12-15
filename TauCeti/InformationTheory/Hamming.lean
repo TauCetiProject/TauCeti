@@ -153,21 +153,6 @@ theorem hammingNorm_single_le_one [DecidableEq ι] (i : ι) (a : A) :
   rw [hammingNorm_eq_ncard_support, ← Set.ncard_singleton i]
   exact Set.ncard_le_ncard Pi.support_single_subset (Set.finite_singleton i)
 
-/-- A word has Hamming weight `1` exactly when it is `Pi.single i a` for a coordinate `i` and a
-nonzero letter `a`. -/
-theorem hammingNorm_eq_one_iff_exists_eq_single [DecidableEq ι] {x : ι → A} :
-    hammingNorm x = 1 ↔ ∃ i a, a ≠ 0 ∧ x = Pi.single i a := by
-  refine ⟨fun h ↦ ?_, fun ⟨i, a, ha, hx⟩ ↦ ?_⟩
-  · rw [hammingNorm_eq_ncard_support, Set.ncard_eq_one] at h
-    obtain ⟨i, hi⟩ := h
-    refine ⟨i, x i, Function.mem_support.1 (hi ▸ Set.mem_singleton i), funext fun j ↦ ?_⟩
-    rcases eq_or_ne j i with rfl | hj
-    · rw [Pi.single_eq_same]
-    · rw [Pi.single_eq_of_ne hj]
-      by_contra h
-      exact hj (Set.mem_singleton_iff.1 (hi ▸ Function.mem_support.2 h))
-  · rw [hx, hammingNorm_eq_ncard_support, Pi.support_single_of_ne ha, Set.ncard_singleton]
-
 /-- A word whose support is contained in the support of another word has at most its weight. -/
 theorem hammingNorm_le_hammingNorm_of_support_subset {B : Type*} [Zero B] [DecidableEq B]
     {x : ι → A} {y : ι → B} (h : support x ⊆ support y) : hammingNorm x ≤ hammingNorm y := by
@@ -586,6 +571,14 @@ theorem hammingDist_eq_one_iff {x y : ∀ i, β i} :
   · simp
   · rw [Function.update_of_ne hj]
     exact (not_not.1 fun hne ↦ hj (huniq j hne)).symm
+
+/-- A word has Hamming weight `1` exactly when it is `Pi.single i a` for a coordinate `i` and a
+nonzero letter `a`. -/
+theorem hammingNorm_eq_one_iff_exists_eq_single {A : Type*} [Zero A] [DecidableEq A]
+    {x : ι → A} : hammingNorm x = 1 ↔ ∃ i a, a ≠ 0 ∧ x = Pi.single i a := by
+  rw [← hammingDist_zero_left, hammingDist_eq_one_iff]
+  exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨i, x i, hi.symm, hx⟩,
+    fun ⟨i, a, ha, hx⟩ ↦ ⟨i, by simp [hx, ha.symm], by rw [hx, Pi.single_eq_same]; rfl⟩⟩
 
 omit [DecidableEq ι] in
 /-- Two words that agree off one coordinate are at Hamming distance at most `1`. -/
