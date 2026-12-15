@@ -589,8 +589,10 @@ def IsOrdinaryAtOrigin {s : ℕ} (E : Equation s) : Prop :=
 /-- An ordinary model on an actual open neighborhood of the origin.  This is
 the domain shape consumed by the native analytic ODE interfaces. -/
 structure OrdinaryNeighborhood {s : ℕ} (E : Equation s) where
+  /-- The open neighborhood on which the ordinary-coordinate model is valid. -/
   domain : TopologicalSpace.Opens ℂ
   zero_mem : (0 : ℂ) ∈ domain
+  /-- The analytic ordinary-coordinate model on `domain`. -/
   model : E.OrdinaryModel domain
 
 /-- Neighborhood-form ordinary data can always be restricted to a genuine
@@ -611,8 +613,10 @@ theorem exists_ordinaryNeighborhood {s : ℕ} (E : Equation s)
 origin.  This is the precise domain required by the native initial-jet
 equivalence for analytic linear equations. -/
 structure OrdinaryBall {s : ℕ} (E : Equation s) where
+  /-- The positive radius of the ordinary disc. -/
   radius : ℝ
   radius_pos : 0 < radius
+  /-- The analytic ordinary-coordinate model on the disc of radius `radius`. -/
   model : E.OrdinaryModel (Metric.ball 0 radius)
 
 /-- Every genuine ordinary neighborhood contains a positive-radius disc on
