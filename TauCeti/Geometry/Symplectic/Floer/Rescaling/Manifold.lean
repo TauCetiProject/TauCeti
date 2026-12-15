@@ -12,7 +12,6 @@ import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Floer.Chart
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Limit
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
@@ -54,10 +53,6 @@ pseudoholomorphic maps
 their energy density by `ε²` (`TauCeti.SmoothTwoForm.floerEnergyDensity_zero_rescale`). In general,
 integrability of any perturbed energy density on the image of a set implies integrability of
 the rescaled density on that set (`TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_rescale`).
-In particular, a rescaled Floer solution on a disc has energy bounded by the energy of the
-original solution on any larger domain containing the image disc (in the namespace
-`TauCeti.SmoothTwoForm`,
-`IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le`).
 
 As the scale tends to zero the rescaled perturbation tends to zero and the rescaled structure
 freezes at the limit `z₀` of the centres. So a limit of rescaled solutions is pseudoholomorphic for
@@ -118,9 +113,6 @@ plane are not carried out here.
   density is invariant under rescaling.
 * `TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_rescale`: integrability of the energy
   density transfers under rescaling, including on arbitrary sets and at scale zero.
-* `IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le` (in the namespace
-  `TauCeti.SmoothTwoForm`): the energy of a rescaled Floer solution over `B_R(0)` is at most the
-  energy of the solution.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_of_tendsto_rescale`: limits of rescaled solutions
   solve the Cauchy–Riemann equation for the frozen structure.
 * `TauCeti.SmoothTwoForm.tendsto_floerEnergyDensity_rescale`: the energy densities of the rescaled
@@ -329,31 +321,6 @@ theorem lintegral_enorm_hamiltonianCurvature_rescale (ω : SmoothTwoForm I M) (h
     ((hasFDerivAt_id w).const_smul ε).const_add c
   rw [h.fderiv, ω.hamiltonianCurvature_rescale]
   simp [ContinuousLinearMap.det, sq]
-
-open Metric in
-/-- **The energy of a rescaled Floer solution.** Let `ω` be nondegenerate, and let `u` solve the
-Floer equation on a set `Ω` for structures `J` tamed by `ω`, with integrable energy
-density of integral at most `A`, and let `B_{ε R}(c) ⊆ Ω` with `ε > 0`. The energy density of the
-rescaled map `w ↦ u(c + ε w)` for the rescaled perturbation `ε K(c + ε w)` on `B_R(0)` is integrable
-with integral at most `A`. -/
-theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le
-    {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {Ω : Set (ℝ × ℝ)}
-    {R A : ℝ} (hε : 0 < ε) (hsub : ball c (ε * R) ⊆ Ω)
-    (hJt : ∀ y ∈ Ω, ∀ x, (hω.symplecticFormAt x).Tames (J y x))
-    (hfl : ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u y))
-      (ω.perturbedMFDeriv Ks Kt u y).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω)
-    (hA : ∫ y in Ω, ω.floerEnergyDensity Ks Kt u y ≤ A) :
-    IntegrableOn (ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w))) (ball 0 R) ∧
-      ∫ w in ball 0 R, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w ≤ A := by
-  refine ⟨ω.integrableOn_floerEnergyDensity_rescale ?_, ?_⟩
-  · rw [image_add_smul_ball hε, smul_zero, add_zero]
-    exact hint.mono_set hsub
-  rw [ω.setIntegral_floerEnergyDensity_rescale_ball hε, smul_zero, add_zero]
-  exact (hω.setIntegral_floerEnergyDensity_mono_set hsub hint (fun y hy ↦ hJt y hy _) hfl).trans hA
 
 end Integral
 

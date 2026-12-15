@@ -336,13 +336,19 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt
   have hAU' : ∀ w ∈ {w : ℂ | R * ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * r},
       equivRealProdCLM w ∈ U n :=
     fun w hw ↦ hAUn w ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩
+  have hi := integrableOn_floerEnergyDensity_annulus
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+    hUn subset_rfl hun hAUn
   have hneck := hC (by positivity) hRrn hUn hun hholn hAU'
-    ((hω.setIntegral_annulus_le_setIntegral_annulus hJ₀ hUn hun hholn hAUn
-      fun _ hw ↦ ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩).trans_lt hEn)
-  have hin0 := integral_nonneg_of_ae (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hholn
+    ((hω.setIntegral_annulus_le_setIntegral_annulus hholn (fun _ _ ↦ hJ₀ _) hAUn hi
+      (setOf_le_norm_sub_le_subset (by linarith) (by linarith [hrρ.2]))).trans_lt hEn)
+  have hin0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hholn (fun _ _ ↦ hJ₀ _)
     (w₀ := s n) (r₁ := R * ε n / 2) (r₂ := 3 * (R * ε n) / 2)
     fun w hw ↦ hAU' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
-  have hout0 := integral_nonneg_of_ae (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hholn
+  have hout0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hholn (fun _ _ ↦ hJ₀ _)
     (w₀ := s n) (r₁ := r / 2) (r₂ := 3 * r / 2)
     fun w hw ↦ hAU' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
   refine hneck.trans_lt (lt_of_le_of_lt ?_ hCη)
@@ -619,17 +625,20 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
   have hAΩ' : ∀ w ∈ {w : ℂ | R * ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * r},
       equivRealProdCLM w ∈ Ω n :=
     fun w hw ↦ hAΩn w ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩
-  have hle {s₁ s₂ r₁ r₂ : ℝ} (hA : ∀ w ∈ {w : ℂ | s₁ ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ s₂},
-      equivRealProdCLM w ∈ Ω n) (h₁ : s₁ ≤ r₁) (h₂ : r₂ ≤ s₂) :=
-    hω.integrableOn_and_setIntegral_le_of_floer
-      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hJt hΩn (hΩDn.trans hDV)
-      (hun.of_le (by norm_num)) hfln hA (setOf_le_norm_sub_le_subset h₁ h₂)
+  have hi := integrableOn_floerEnergyDensity_annulus
+    (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩn (hΩDn.trans hDV)
+    (hun.of_le (by norm_num)) hAΩn
+  have hJ' (y) (hy : y ∈ Ω n) := hJt y (hDV (hΩDn hy)) (u n y)
   have hneck := hC (by positivity) hRrn hΩn hΩDn hun hfln hAΩ'
-    ((hle hAΩn (by linarith) (by linarith [hrρ.2])).2.2.trans_lt hEn)
+    ((hω.setIntegral_annulus_le_setIntegral_annulus hfln hJ' hAΩn hi
+      (setOf_le_norm_sub_le_subset (by linarith) (by linarith [hrρ.2]))).trans_lt hEn)
     (hr2.trans_le (min_le_right _ _))
-  have hin0 := (hle hAΩ' (r₁ := R * ε n / 2) (r₂ := 3 * (R * ε n) / 2) (by linarith)
-    (by linarith)).2.1
-  have hout0 := (hle hAΩ' (r₁ := r / 2) (r₂ := 3 * r / 2) (by linarith) (by linarith)).2.1
+  have hin0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hfln hJ' (w₀ := s n) (r₁ := R * ε n / 2) (r₂ := 3 * (R * ε n) / 2)
+    fun w hw ↦ hAΩ' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
+  have hout0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hfln hJ' (w₀ := s n) (r₁ := r / 2) (r₂ := 3 * r / 2)
+    fun w hw ↦ hAΩ' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
   have hr2' : r ^ 2 < η' := hr2.trans_le (min_le_left _ _)
   refine hneck.trans_lt (lt_of_le_of_lt ?_ hCη)
   nlinarith [le_abs_self C, abs_nonneg C]

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -199,14 +200,13 @@ private theorem rescale_floer_solution (hω : ω.IsNondegenerate) {z₀ : ℝ ×
         ω.hamiltonianVectorFieldInChartAt_rescale α K s ε q.1 q.2
   have hcont := ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt isOpen_ball
     (hC.of_le (by norm_cast)) (hX hXs) (hX hXt)
-  have hsub : ball s (ε * R) ⊆ ball z₀ ρ := by
-    have h := image_add_smul_ball (c := s) hε.1 (0 : ℝ × ℝ) R
-    rw [smul_zero, add_zero] at h
-    rw [← h]
-    exact image_subset_iff.2 fun w hw ↦ hball w hw
+  have hsub : (fun w ↦ s + ε • w) '' ball 0 R ⊆ ball z₀ ρ := image_subset_iff.2 hball
   refine ⟨hC, fun w hw ↦ (isComplexLinearMap_perturbedMFDeriv_rescale_iff ω hε.1.ne').2
-    (hfl _ (hball w hw)), hcont, hω.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le
-    hε.1 hsub (fun y hy x ↦ hJt y (ball_subset_closedBall hy) x) hfl hint hA⟩
+    (hfl _ (hball w hw)), hcont, ω.integrableOn_floerEnergyDensity_rescale
+      (hint.mono_set hsub), ?_⟩
+  rw [ω.setIntegral_floerEnergyDensity_rescale]
+  exact (hω.setIntegral_floerEnergyDensity_mono_set hsub hint
+    (fun y hy ↦ hJt y (ball_subset_closedBall hy) _) hfl).trans hA
 
 end Energy
 
