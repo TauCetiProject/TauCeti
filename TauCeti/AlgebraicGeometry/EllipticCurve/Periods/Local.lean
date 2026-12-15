@@ -30,8 +30,9 @@ with `Λ_v` the period lattice of the complex equation `W.map v.embedding`. The 
   `WeierstrassCurve.covolume_periodLattice_map_conj`).
 
 Over `ℚ` the local period at the unique infinite place is the real period of the equation over
-`ℝ` (`WeierstrassCurve.localPeriod_rat`); for a global minimal equation this is the real period
-`WeierstrassCurve.minimalRealPeriod` of the curve.
+`ℝ` (`WeierstrassCurve.localPeriod_rat`); for a global minimal equation this real period is the
+real period `WeierstrassCurve.minimalRealPeriod` of the curve
+(`WeierstrassCurve.IsGlobalMinimal.minimalRealPeriod_eq`).
 
 A change of variables with scaling factor `u` multiplies the local period at `v` by `|σ_v u|` at a
 real place (`WeierstrassCurve.realPeriod_variableChange`) and by `|σ_v u|²` at a complex place
@@ -195,7 +196,8 @@ theorem localPeriod_smul (C : VariableChange K) (v : InfinitePlace K) :
 /-- **The product of the local periods under a change of variables**: over a number field, a
 change of variables with scaling factor `u` multiplies the product of the local periods over all
 infinite places by the absolute norm `|N_{K/ℚ} u|`. The individual local periods are not
-invariant even when `u` is a unit; only the product transforms by the norm. -/
+invariant even when `u` is a unit of `𝓞 K` (so that `|N_{K/ℚ} u| = 1`); only the product transforms
+by the norm. -/
 theorem prod_localPeriod_smul [NumberField K] (C : VariableChange K) :
     ∏ v : InfinitePlace K, (C • W).localPeriod v =
       |(Algebra.norm ℚ (C.u : K) : ℝ)| * ∏ v : InfinitePlace K, W.localPeriod v := by
