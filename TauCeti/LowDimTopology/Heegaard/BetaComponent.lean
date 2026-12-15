@@ -120,6 +120,12 @@ theorem sameBetaComponent_mapRegion_id_iff {Basepoint' : Type*} (b : Basepoint' 
       H.SameBetaComponent r r' := by
   simp only [sameBetaComponent_iff, Function.id_comp]
 
+/-- Replacing the basepoints does not change the components of `Σ - β`. -/
+@[simp]
+theorem sameBetaComponent_withBasepoints_iff {B : Type*} (b : B → Region) {r r' : Region} :
+    (H.withBasepoints b).SameBetaComponent r r' ↔ H.SameBetaComponent r r' :=
+  Iff.rfl
+
 /-- **Elimination principle for components of `Σ - β`.** A function of the regions taking the same
 value on the two sides of every `α`-arc takes the same value on two regions of a common
 component. -/
@@ -242,6 +248,12 @@ theorem betaComponentDomain_mapRegion_id {Basepoint' : Type*} (b : Basepoint' �
       H.betaComponentDomain r₀ := by
   simp only [betaComponentDomain, sameBetaComponent_mapRegion_id_iff]
 
+/-- Replacing the basepoints does not change the domains of the components of `Σ - β`. -/
+@[simp]
+theorem betaComponentDomain_withBasepoints {B : Type*} (b : B → Region) (r₀ : Region) :
+    (H.withBasepoints b).betaComponentDomain r₀ = H.betaComponentDomain r₀ :=
+  (rfl)
+
 variable (H)
 
 /-- The domain of a component of `Σ - β` has no `α`-boundary. -/
@@ -345,6 +357,13 @@ theorem betaComponentBoundaryCount_def (r₀ : Region) :
         #{j | ∃ p, H.beta p = j ∧ H.SameBetaComponent (H.betaRight p) r₀} :=
   (rfl)
 
+/-- Replacing the basepoints does not change the number of boundary circles of a component of
+`Σ` cut along the `β`-curves. -/
+@[simp]
+theorem betaComponentBoundaryCount_withBasepoints {B : Type*} (b : B → Region) (r₀ : Region) :
+    (H.withBasepoints b).betaComponentBoundaryCount r₀ = H.betaComponentBoundaryCount r₀ :=
+  (rfl)
+
 /-- The point measure of the domain of a component of `Σ - β` at every generator is half the
 number of boundary circles of the component: the generator has one point on each `β`-curve, and
 that point sees two of its four corners in the component for each side of the curve lying in the
@@ -397,6 +416,14 @@ noncomputable def betaComponentEuler (χ : Region → ℤ) (r₀ : Region) : ℤ
 theorem betaComponentEuler_def (χ : Region → ℤ) (r₀ : Region) :
     H.betaComponentEuler χ r₀ =
       ∑ r, χ r * H.betaComponentDomain r₀ r - ∑ p, H.betaComponentDomain r₀ (H.alphaLeft p) :=
+  (rfl)
+
+/-- Replacing the basepoints does not change the Euler characteristic of a component of `Σ` cut
+along the `β`-curves. -/
+@[simp]
+theorem betaComponentEuler_withBasepoints {B : Type*} (b : B → Region) (χ : Region → ℤ)
+    (r₀ : Region) :
+    (H.withBasepoints b).betaComponentEuler χ r₀ = H.betaComponentEuler χ r₀ :=
   (rfl)
 
 variable [DecidableEq Region]
