@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticStatistics.DavenportHeilbronn.Basic
 public import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Algebra.Polynomial.Cubic.Basic
 import TauCeti.Algebra.Polynomial.Cubic.ZMod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 
@@ -22,25 +23,28 @@ For a prime `p` and an integral binary cubic form `f` that is nonzero modulo `p`
 the multisets `{(1, 1), (1, 1), (1, 1)}`, `{(1, 1), (2, 1)}`, `{(3, 1)}`, `{(1, 2), (1, 1)}` and
 `{(1, 3)}` of pairs (degree, multiplicity).
 
-This file defines the local sets of integral forms with which Davenport and Heilbronn, and
-Bhargava, Shankar and Tsimerman, sieve for cubic fields:
+Davenport and Heilbronn, and Bhargava, Shankar and Tsimerman, sieve for cubic fields with local
+sets of integral forms. Their set `U_p` is the existing Davenport–Heilbronn set
+`TauCeti.Cubic.davenportHeilbronnSet p` of `DavenportHeilbronn.Basic`, and its complement `W_p` is
+written `(davenportHeilbronnSet p)ᶜ`. This file defines the other local sets:
 
 * `TauCeti.Cubic.splittingSymbolSet p σ`, the set `T_p(σ)` of forms nonzero modulo `p` with
   splitting symbol `σ` at `p`;
-* `TauCeti.Cubic.davenportHeilbronnSet p`, the set `U_p` of forms whose cubic ring is maximal at
-  `p`, and its complement `W_p`;
-* `TauCeti.Cubic.maximalNotTotallyRamifiedSet p`, the set `V_p = U_p \ T_p(1³)` of forms maximal
-  and not totally ramified at `p`;
-* `TauCeti.Cubic.maximalTotallyRamifiedSet p`, the set `Y_p = U_p ∩ T_p(1³)` of forms maximal and
-  totally ramified at `p`.
+* `TauCeti.Cubic.maximalNotTotallyRamifiedSet p`, the set `V_p = U_p \ T_p(1³)`;
+* `TauCeti.Cubic.maximalTotallyRamifiedSet p`, the set `Y_p = U_p ∩ T_p(1³)`.
+
+By Davenport–Heilbronn (BST, Lemma 13), `U_p` consists of the forms whose cubic ring is maximal
+at `p`, and `T_p(1³)` of those whose cubic ring is totally ramified at `p`, which explains the
+names; cubic rings are not formalised here, so this interpretation is not proved.
 
 The complement `Z_p` of `V_p` is the disjoint union of `W_p` and `Y_p`
 (`TauCeti.Cubic.compl_maximalNotTotallyRamifiedSet`,
 `TauCeti.Cubic.disjoint_compl_davenportHeilbronnSet_maximalTotallyRamifiedSet`). All these sets
 are invariant under the twisted action of `GL₂(ℤ)`. Membership in `T_p(σ)` depends only on the
 reduction modulo `p`, and membership in the others only on the reduction modulo `p²`. The symbol
-alone does not decide maximality: `v³ + p u³` and `v³ + p² u³` both have the symbol `(1³)`, but
-only the first lies in `U_p` (`TauCeti.Cubic.mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube`,
+alone does not decide membership in `U_p`: `v³ + p u³` and `v³ + p² u³` both have the symbol
+`(1³)`, but only the first lies in `U_p`
+(`TauCeti.Cubic.mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube`,
 `TauCeti.Cubic.notMem_davenportHeilbronnSet_v_cube_add_p_sq_mul_u_cube`).
 
 ## References
@@ -54,6 +58,7 @@ only the first lies in `U_p` (`TauCeti.Cubic.mem_maximalTotallyRamifiedSet_v_cub
 public section
 
 open Matrix
+open scoped Pointwise
 
 namespace TauCeti.Cubic
 
@@ -65,13 +70,15 @@ def splittingSymbolSet (σ : Multiset (ℕ × ℕ)) : Set (Cubic ℤ) :=
   {P | P.map (Int.castRingHom (ZMod p)) ≠ 0 ∧
     (P.map (Int.castRingHom (ZMod p))).splittingSymbol = σ}
 
-/-- The set `V_p` of integral binary cubic forms whose cubic ring is maximal at `p` and which are
-not totally ramified at `p`, that is, `U_p \ T_p(1³)`. -/
+/-- The set `V_p = U_p \ T_p(1³)` of integral binary cubic forms in the Davenport–Heilbronn set
+`U_p` whose splitting symbol at `p` is not `(1³)`. (By Davenport–Heilbronn, these are the forms
+whose cubic ring is maximal and not totally ramified at `p`; this is not formalised.) -/
 def maximalNotTotallyRamifiedSet : Set (Cubic ℤ) :=
   davenportHeilbronnSet p \ splittingSymbolSet p {(1, 3)}
 
-/-- The set `Y_p` of integral binary cubic forms whose cubic ring is maximal at `p` and which are
-totally ramified at `p`, that is, `U_p ∩ T_p(1³)`. -/
+/-- The set `Y_p = U_p ∩ T_p(1³)` of integral binary cubic forms in the Davenport–Heilbronn set
+`U_p` with splitting symbol `(1³)` at `p`. (By Davenport–Heilbronn, these are the forms whose
+cubic ring is maximal and totally ramified at `p`; this is not formalised.) -/
 def maximalTotallyRamifiedSet : Set (Cubic ℤ) :=
   davenportHeilbronnSet p ∩ splittingSymbolSet p {(1, 3)}
 
@@ -171,6 +178,27 @@ theorem smul_mem_maximalTotallyRamifiedSet_iff (g : GL (Fin 2) ℤ) {P : Cubic �
     g • P ∈ maximalTotallyRamifiedSet p ↔ P ∈ maximalTotallyRamifiedSet p := by
   simp [mem_maximalTotallyRamifiedSet_iff]
 
+/-- `T_p(σ)` is fixed under the pointwise action of every integral `GL₂` matrix. -/
+@[simp]
+theorem smul_splittingSymbolSet (σ : Multiset (ℕ × ℕ)) (g : GL (Fin 2) ℤ) :
+    g • splittingSymbolSet p σ = splittingSymbolSet p σ := by
+  ext P
+  simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_mem_splittingSymbolSet_iff]
+
+/-- `V_p` is fixed under the pointwise action of every integral `GL₂` matrix. -/
+@[simp]
+theorem smul_maximalNotTotallyRamifiedSet (g : GL (Fin 2) ℤ) :
+    g • maximalNotTotallyRamifiedSet p = maximalNotTotallyRamifiedSet p := by
+  ext P
+  simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_mem_maximalNotTotallyRamifiedSet_iff]
+
+/-- `Y_p` is fixed under the pointwise action of every integral `GL₂` matrix. -/
+@[simp]
+theorem smul_maximalTotallyRamifiedSet (g : GL (Fin 2) ℤ) :
+    g • maximalTotallyRamifiedSet p = maximalTotallyRamifiedSet p := by
+  ext P
+  simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_mem_maximalTotallyRamifiedSet_iff]
+
 /-! ### The decomposition `V_ℤ = W_p ⊔ V_p ⊔ Y_p` -/
 
 /-- `U_p` is the disjoint union of `V_p` and `Y_p`. -/
@@ -203,15 +231,15 @@ theorem disjoint_compl_davenportHeilbronnSet_maximalTotallyRamifiedSet :
 theorem mem_splittingSymbolSet_u_mul_v_mul_sub :
     (⟨0, 1, -1, 0⟩ : Cubic ℤ) ∈ splittingSymbolSet p {(1, 1), (1, 1), (1, 1)} := by
   rw [mem_splittingSymbolSet_iff_of_ne_zero (by simp)]
-  simpa [Cubic.map] using _root_.Cubic.splittingSymbol_u_mul_v_mul_sub (K := ZMod p)
+  simpa using _root_.Cubic.splittingSymbol_u_mul_v_mul_sub (K := ZMod p)
 
 /-- The form `u² v` has the splitting symbol `(1²1)` at every prime. -/
 theorem mem_splittingSymbolSet_u_sq_mul_v :
     (⟨0, 1, 0, 0⟩ : Cubic ℤ) ∈ splittingSymbolSet p {(1, 2), (1, 1)} := by
   rw [mem_splittingSymbolSet_iff_of_ne_zero (by simp)]
-  simpa [Cubic.map] using _root_.Cubic.splittingSymbol_u_sq_mul_v (K := ZMod p)
+  simpa using _root_.Cubic.splittingSymbol_u_sq_mul_v (K := ZMod p)
 
-/-- The form `v³ + p u³` is maximal and totally ramified at `p`. -/
+/-- The form `v³ + p u³` lies in `Y_p`: it is in `U_p` and has the splitting symbol `(1³)`. -/
 theorem mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube :
     (⟨p, 0, 0, 1⟩ : Cubic ℤ) ∈ maximalTotallyRamifiedSet p := by
   have hp : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp Fact.out
@@ -229,17 +257,17 @@ theorem mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube :
       rw [pow_two, mul_dvd_mul_iff_left hp.ne_zero] at h2
       exact hp.dvd_of_dvd_pow h2
     exact hp.not_isUnit ((g.isCoprime_row 0).isUnit_of_dvd' h00 h01)
-  · simpa [Cubic.map] using _root_.Cubic.splittingSymbol_v_cube (K := ZMod p)
+  · simpa using _root_.Cubic.splittingSymbol_v_cube (K := ZMod p)
 
 /-- The form `v³ + p² u³` has the splitting symbol `(1³)` at `p`. -/
 theorem mem_splittingSymbolSet_v_cube_add_p_sq_mul_u_cube :
     (⟨p ^ 2, 0, 0, 1⟩ : Cubic ℤ) ∈ splittingSymbolSet p {(1, 3)} := by
   rw [mem_splittingSymbolSet_iff_of_ne_zero (by simp)]
-  simpa [Cubic.map] using _root_.Cubic.splittingSymbol_v_cube (K := ZMod p)
+  simpa using _root_.Cubic.splittingSymbol_v_cube (K := ZMod p)
 
 omit [Fact p.Prime] in
-/-- The form `v³ + p² u³` is not maximal at `p`: the splitting symbol alone does not decide
-maximality. -/
+/-- The form `v³ + p² u³` does not lie in `U_p`, although it has the splitting symbol `(1³)` at
+`p`, like `v³ + p u³ ∈ U_p`: the splitting symbol alone does not decide membership in `U_p`. -/
 theorem notMem_davenportHeilbronnSet_v_cube_add_p_sq_mul_u_cube :
     (⟨p ^ 2, 0, 0, 1⟩ : Cubic ℤ) ∉ davenportHeilbronnSet p :=
   notMem_davenportHeilbronnSet_of_sq_dvd_a_of_dvd_b (by simp) (by simp)
