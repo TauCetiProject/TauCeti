@@ -108,18 +108,22 @@ instance : NormMulClass DivisionOctonionReal where
     rw [norm_eq_sqrt_normSq, norm_eq_sqrt_normSq, norm_eq_sqrt_normSq, normSq_mul,
       Real.sqrt_mul normSq_nonneg]
 
-/-- **Left multiplication scales the inner product by the square of the norm**,
-`⟪x * y, x * z⟫ = ‖x‖ ^ 2 * ⟪y, z⟫`, derived from the algebraic
-`trace_mul_star_mul_left`. -/
+/-- **Left multiplication scales the inner product by the square of the norm**:
+`⟪x * y, x * z⟫ = ‖x‖ ^ 2 * ⟪y, z⟫`.
+
+Left multiplication by `x` on the real Cayley–Dickson double of the quaternions
+is a conformal map with factor `‖x‖²`. -/
 theorem inner_mul_mul_left :
     ⟪x * y, x * z⟫_ℝ = ‖x‖ ^ 2 * ⟪y, z⟫_ℝ := by
   simp only [real_inner_eq_trace_mul_star,
     trace_mul_star_mul_left, norm_sq_eq_normSq]
   ring
 
-/-- **Right multiplication scales the inner product by the square of the norm**,
-`⟪y * x, z * x⟫ = ‖x‖ ^ 2 * ⟪y, z⟫`, derived from the algebraic
-`trace_mul_star_mul_right`. -/
+/-- **Right multiplication scales the inner product by the square of the norm**:
+`⟪y * x, z * x⟫ = ‖x‖ ^ 2 * ⟪y, z⟫`.
+
+Right multiplication by `x` on the real Cayley–Dickson double of the quaternions
+is a conformal map with factor `‖x‖²`. -/
 theorem inner_mul_mul_right :
     ⟪y * x, z * x⟫_ℝ = ‖x‖ ^ 2 * ⟪y, z⟫_ℝ := by
   simp only [real_inner_eq_trace_mul_star,
