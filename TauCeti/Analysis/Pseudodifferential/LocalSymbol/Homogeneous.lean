@@ -791,14 +791,18 @@ theorem differentiableAt_coefficient_position {x : CoordinateSpace n} (hx : x �
     (isOpen_ne.mem_nhds hξ))).differentiableAt (by simp)).comp x
     (differentiableAt_id.prodMk (differentiableAt_const ξ))
 
-/-- At a position of `U` and a nonzero frequency, the coefficient is differentiable in the
-frequency. -/
-theorem differentiableAt_coefficient_frequency {x : CoordinateSpace n} (hx : x ∈ U)
+/-- At a nonzero frequency, the coefficient is differentiable in the frequency, at every
+position: off `U` it vanishes identically in the frequency. -/
+theorem differentiableAt_coefficient_frequency (x : CoordinateSpace n)
     {ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
-    DifferentiableAt ℝ (fun η => a.coefficient (x, η)) ξ :=
-  ((a.contDiffOn_coefficient.contDiffAt (prod_mem_nhds (U.isOpen.mem_nhds hx)
-    (isOpen_ne.mem_nhds hξ))).differentiableAt (by simp)).comp ξ
-    ((differentiableAt_const x).prodMk differentiableAt_id)
+    DifferentiableAt ℝ (fun η => a.coefficient (x, η)) ξ := by
+  by_cases hx : x ∈ U
+  · exact ((a.contDiffOn_coefficient.contDiffAt (prod_mem_nhds (U.isOpen.mem_nhds hx)
+      (isOpen_ne.mem_nhds hξ))).differentiableAt (by simp)).comp ξ
+      ((differentiableAt_const x).prodMk differentiableAt_id)
+  · rw [show (fun η => a.coefficient (x, η)) = fun _ => 0 from
+      funext fun η => a.coefficient_of_notMem x hx η]
+    exact differentiableAt_const _
 
 /-- The derivative of a homogeneous symbol on `U` in the spatial direction `v`; it is homogeneous
 of the same degree. Near each position of `U` it is the spatial derivative of a cut-off extension
@@ -919,17 +923,17 @@ theorem spatialDeriv_zero : a.spatialDeriv 0 = 0 :=
 @[simp]
 theorem add_frequencyDeriv (b : LocalHomogeneousSymbol U V W m) (w : CoordinateSpace n) :
     (a + b).frequencyDeriv w = a.frequencyDeriv w + b.frequencyDeriv w :=
-  ext_of_mem fun x hx ξ hξ => by
+  ext_of_mem fun x _ ξ hξ => by
     simp [coefficient_frequencyDeriv _ _ hξ,
-      fderiv_fun_add (a.differentiableAt_coefficient_frequency hx hξ)
-        (b.differentiableAt_coefficient_frequency hx hξ)]
+      fderiv_fun_add (a.differentiableAt_coefficient_frequency x hξ)
+        (b.differentiableAt_coefficient_frequency x hξ)]
 
 @[simp]
 theorem smul_frequencyDeriv (c : ℂ) (w : CoordinateSpace n) :
     (c • a).frequencyDeriv w = c • a.frequencyDeriv w :=
-  ext_of_mem fun x hx ξ hξ => by
+  ext_of_mem fun x _ ξ hξ => by
     simp [coefficient_frequencyDeriv _ _ hξ,
-      fderiv_fun_const_smul (a.differentiableAt_coefficient_frequency hx hξ)]
+      fderiv_fun_const_smul (a.differentiableAt_coefficient_frequency x hξ)]
 
 @[simp]
 theorem neg_frequencyDeriv (w : CoordinateSpace n) :
@@ -939,10 +943,10 @@ theorem neg_frequencyDeriv (w : CoordinateSpace n) :
 @[simp]
 theorem sub_frequencyDeriv (b : LocalHomogeneousSymbol U V W m) (w : CoordinateSpace n) :
     (a - b).frequencyDeriv w = a.frequencyDeriv w - b.frequencyDeriv w :=
-  ext_of_mem fun x hx ξ hξ => by
+  ext_of_mem fun x _ ξ hξ => by
     simp [coefficient_frequencyDeriv _ _ hξ,
-      fderiv_fun_sub (a.differentiableAt_coefficient_frequency hx hξ)
-        (b.differentiableAt_coefficient_frequency hx hξ)]
+      fderiv_fun_sub (a.differentiableAt_coefficient_frequency x hξ)
+        (b.differentiableAt_coefficient_frequency x hξ)]
 
 @[simp]
 theorem zero_frequencyDeriv (w : CoordinateSpace n) :
@@ -1004,11 +1008,11 @@ theorem frequencyDeriv_comp (w : CoordinateSpace n) :
     (b.comp a).frequencyDeriv w =
       ((b.frequencyDeriv w).comp a).castDegree (by ring) +
         (b.comp (a.frequencyDeriv w)).castDegree (by ring) :=
-  ext_of_mem fun x hx ξ hξ => by
+  ext_of_mem fun x _ ξ hξ => by
     -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map.
     have h := ((ContinuousLinearMap.compL ℂ V W Y).bilinearRestrictScalars ℝ ℝ).fderiv_of_bilinear
-      (b.differentiableAt_coefficient_frequency hx hξ)
-      (a.differentiableAt_coefficient_frequency hx hξ)
+      (b.differentiableAt_coefficient_frequency x hξ)
+      (a.differentiableAt_coefficient_frequency x hξ)
     rw [coefficient_add, Pi.add_apply, add_comm (_ : V →L[ℂ] Y)]
     simpa [coefficient_frequencyDeriv _ _ hξ] using congrArg (fun L => L w) h
 
