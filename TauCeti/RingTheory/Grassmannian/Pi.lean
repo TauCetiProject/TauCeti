@@ -95,21 +95,18 @@ theorem mem_pi_iff {N : ∀ i, G(q i, M i; R)} {x : ∀ i, M i} :
     x ∈ (pi N).toSubmodule ↔ ∀ i, x i ∈ (N i).toSubmodule := by
   simp [Submodule.mem_pi]
 
+/-- The `i`th summand of the direct sum of the points `N j` is `N i`. -/
+theorem comap_single_toSubmodule_pi [DecidableEq ι] (N : ∀ i, G(q i, M i; R)) (i : ι) :
+    (pi N).toSubmodule.comap (LinearMap.single R M i) = (N i).toSubmodule := by
+  rw [toSubmodule_pi]
+  exact le_antisymm (fun x hx ↦ by simpa using (Submodule.mem_pi.1 hx) i trivial)
+    (Submodule.le_comap_single_pi fun j ↦ (N j).toSubmodule)
+
 /-- A vector supported at `i` lies in the direct sum of the points `N j` exactly when its value
 lies in `N i`. -/
 theorem single_mem_pi_iff [DecidableEq ι] {N : ∀ i, G(q i, M i; R)} {i : ι} {x : M i} :
     Pi.single i x ∈ (pi N).toSubmodule ↔ x ∈ (N i).toSubmodule := by
-  rw [mem_pi_iff]
-  refine ⟨fun hx ↦ by simpa using hx i, fun hx j ↦ ?_⟩
-  rcases eq_or_ne j i with rfl | hj
-  · simpa using hx
-  · simp [Pi.single_eq_of_ne hj]
-
-/-- The `i`th summand of the direct sum of the points `N j` is `N i`. -/
-theorem comap_single_toSubmodule_pi [DecidableEq ι] (N : ∀ i, G(q i, M i; R)) (i : ι) :
-    (pi N).toSubmodule.comap (LinearMap.single R M i) = (N i).toSubmodule := by
-  ext x
-  rw [Submodule.mem_comap, LinearMap.coe_single, single_mem_pi_iff]
+  rw [← comap_single_toSubmodule_pi N i, Submodule.mem_comap, LinearMap.coe_single]
 
 /-- **The direct-sum map is injective.** -/
 @[simp]
