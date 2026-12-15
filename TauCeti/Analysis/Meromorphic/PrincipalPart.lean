@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Reverse
-public import Mathlib.Analysis.Analytic.Polynomial
 public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.Data.Multiset.Fintype
 public import TauCeti.Algebra.Polynomial.BigOperators
 public import TauCeti.Analysis.Analytic.ExtractZeros
 public import TauCeti.Analysis.Calculus.DSlope.Basic
 public import TauCeti.Analysis.Meromorphic.Germ
+import TauCeti.Analysis.Meromorphic.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
@@ -44,10 +43,6 @@ splitting is `TauCeti.holomorphicStructureSheaf.regularPart` in
 
 ## Main declarations
 
-* `MeromorphicAt.polynomial_eval`: a polynomial in a function meromorphic at `x` is meromorphic
-  at `x`.
-* `TauCeti.meromorphicOrderAt_polynomial_eval`: if `g` has negative order `n` at `x`, a nonzero
-  polynomial `P` in `g` has order `n · deg P` at `x`.
 * `Polynomial.meromorphicAt_eval_inv_sub`: a polynomial in `(z - a)⁻¹` is meromorphic at `a`.
 * `TauCeti.meromorphicOrderAt_eval_inv_sub`: the order at `a` of `z ↦ P((z - a)⁻¹)`.
 * `TauCeti.eq_zero_of_eval_inv_sub_eventuallyEq`: a polynomial without constant term in
@@ -87,49 +82,6 @@ namespace TauCeti
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : 𝕜}
 
 /-! ### Polynomials in the inverse coordinate -/
-
-/-- A polynomial in a function meromorphic at `x` is meromorphic at `x`. -/
-theorem _root_.MeromorphicAt.polynomial_eval {g : 𝕜 → 𝕜} {x : 𝕜} (hg : MeromorphicAt g x)
-    (P : 𝕜[X]) : MeromorphicAt (fun z ↦ P.eval (g z)) x := by
-  induction P using Polynomial.induction_on' with
-  | add P Q hP hQ =>
-    simp only [eval_add]
-    exact hP.add hQ
-  | monomial n c =>
-    simp only [eval_monomial]
-    exact (MeromorphicAt.const c x).mul (hg.pow n)
-
-/-- If `g` has a pole at `x`, of negative order `n`, then a nonzero polynomial `P` in `g` has order
-`n · deg P` at `x`: the leading term dominates. -/
-theorem meromorphicOrderAt_polynomial_eval {g : 𝕜 → 𝕜} {x : 𝕜} {n : ℤ}
-    (hg : meromorphicOrderAt g x = n) (hn : n < 0) {P : 𝕜[X]} (hP : P ≠ 0) :
-    meromorphicOrderAt (fun z ↦ P.eval (g z)) x = ((n * P.natDegree : ℤ) : WithTop ℤ) := by
-  classical
-  have hgm : MeromorphicAt g x := by
-    by_contra h
-    rw [meromorphicOrderAt_of_not_meromorphicAt h, ← WithTop.coe_zero, WithTop.coe_inj] at hg
-    omega
-  induction P using Polynomial.recOnHorner with
-  | M0 => exact absurd rfl hP
-  | MC p c hp0 hc ih =>
-    rcases eq_or_ne p 0 with rfl | hp
-    · simp [meromorphicOrderAt_const, hc]
-    have hdeg : p.natDegree ≠ 0 := fun h ↦ hp (by rw [eq_C_of_natDegree_eq_zero h, hp0, C_0])
-    have hlt : meromorphicOrderAt (fun z ↦ p.eval (g z)) x <
-        meromorphicOrderAt (fun _ ↦ c) x := by
-      simp only [ih hp, meromorphicOrderAt_const, hc, ↓reduceIte]
-      exact_mod_cast mul_neg_of_neg_of_pos hn (by omega)
-    have hadd := meromorphicOrderAt_add_eq_left_of_lt (MeromorphicAt.const c x) hlt
-    rw [Pi.add_def] at hadd
-    simp only [eval_add, eval_C]
-    rw [hadd, ih hp, natDegree_add_C]
-  | MX p hp ih =>
-    simp only [eval_mul, eval_X]
-    rw [fun_meromorphicOrderAt_mul (hgm.polynomial_eval p) hgm, ih hp, hg, natDegree_mul_X hp,
-      ← WithTop.coe_add]
-    congr 1
-    push_cast
-    ring
 
 /-- A polynomial in the inverse coordinate `(z - a)⁻¹` is meromorphic at `a`. -/
 theorem _root_.Polynomial.meromorphicAt_eval_inv_sub (P : 𝕜[X]) (a : 𝕜) :

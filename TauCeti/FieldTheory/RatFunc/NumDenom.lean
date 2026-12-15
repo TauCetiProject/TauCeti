@@ -174,9 +174,9 @@ theorem exists_eq_mul_num_and_eq_mul_denom {z : RatFunc K} {p q : K[X]} (hq : q 
 
 /-- Where `q` does not vanish, the rational function `p / q` evaluates to the quotient of the values
 of `p` and `q`. -/
-theorem eval_algebraMap_div_algebraMap {L : Type*} [Field L] (f : K →+* L) {a : L} {p q : K[X]}
-    (hq : q.eval₂ f a ≠ 0) :
-    eval f a (algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q) =
+theorem _root_.RingHom.eval_algebraMap_div_algebraMap {L : Type*} [Field L] (f : K →+* L)
+    {a : L} {p q : K[X]} (hq : q.eval₂ f a ≠ 0) :
+    RatFunc.eval f a (algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q) =
       p.eval₂ f a / q.eval₂ f a := by
   have hq₀ : q ≠ 0 := by
     rintro rfl
