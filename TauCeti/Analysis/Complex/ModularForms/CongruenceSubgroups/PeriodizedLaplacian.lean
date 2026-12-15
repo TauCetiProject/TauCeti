@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.MeasureTheory.Function.L2Space
-public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Periodization
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.TestFunction
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 
 /-!
 # The hyperbolic Laplacian on periodized test functions in `L²(Γ \ ℍ)`
@@ -21,8 +18,10 @@ For a subgroup `Γ ≤ SL(2, ℤ)`, this file realizes the hyperbolic Laplacian
 space `L²(Γ \ ℍ, μ_Γ)`, where `μ_Γ` is the hyperbolic measure `Subgroup.quotientVolume`. Its
 domain consists of the periodizations of the test functions `𝓓(ℍ, ℂ)`, the smooth functions with
 compact support in the upper half-plane; these periodizations serve as the compactly supported
-smooth functions of the orbifold `Γ \ ℍ`. On the periodization of `φ` it acts as the
-periodization of `Δ φ`, which is the Laplacian of the periodization of `φ`
+smooth functions of the orbifold `Γ \ ℍ`. A test function and its hyperbolic Laplacian are read
+on `ℍ` through `TauCeti.UpperHalfPlane.restrictTestFunction` and
+`TauCeti.UpperHalfPlane.hyperbolicLaplacianTestFunction`. On the periodization of `φ` the
+operator acts as the periodization of `Δ φ`, which is the Laplacian of the periodization of `φ`
 (`Subgroup.hyperbolicLaplacian_periodize`).
 
 The operator is well defined on `L²` classes. A periodization is continuous, and `μ_Γ` charges
@@ -36,10 +35,6 @@ domain (`Subgroup.inner_periodizedLaplacian_self`).
 
 ## Main declarations
 
-* `TauCeti.UpperHalfPlane.restrictTestFunction`: a test function on `ℍ` as a compactly supported
-  continuous function on `ℍ`.
-* `TauCeti.UpperHalfPlane.hyperbolicLaplacianTestFunction`: the hyperbolic Laplacian of a test
-  function, as a compactly supported continuous function on `ℍ`.
 * `Subgroup.periodizeLp`: periodization `C_c(ℍ, ℂ) → L²(Γ \ ℍ, μ_Γ)`.
 * `Subgroup.periodizedLaplacian`: the hyperbolic Laplacian on periodized test functions, with
   `Subgroup.mem_domain_periodizedLaplacian_iff` and `Subgroup.periodizedLaplacian_apply`.
@@ -61,79 +56,6 @@ open MeasureTheory MulAction Set TopologicalSpace TauCeti.UpperHalfPlane
 open UpperHalfPlane hiding I
 open Complex (I)
 open scoped MatrixGroups ComplexConjugate InnerProductSpace Distributions CompactlySupported
-
-namespace TauCeti.UpperHalfPlane
-
-variable {n : ℕ∞}
-
-/-- A test function on `ℍ`, read on `ℍ`, has compact support. -/
-private theorem hasCompactSupport_comp_coe (φ : 𝓓^{n}(upperHalfPlaneOpens, ℂ)) :
-    HasCompactSupport (φ ∘ ((↑) : ℍ → ℂ)) := by
-  have hsub : tsupport φ ⊆ range ((↑) : ℍ → ℂ) := fun w hw ↦
-    ⟨⟨w, mem_upperHalfPlaneOpens.mp (φ.tsupport_subset hw)⟩, rfl⟩
-  refine HasCompactSupport.intro (K := ((↑) : ℍ → ℂ) ⁻¹' tsupport φ)
-    (isOpenEmbedding_coe.isInducing.isCompact_preimage' φ.hasCompactSupport.isCompact hsub)
-    fun z hz ↦ image_eq_zero_of_notMem_tsupport (f := φ) (x := (z : ℂ)) hz
-
-/-- **A test function on `ℍ` as a compactly supported continuous function on `ℍ`**: the
-restriction `z ↦ φ z` of a test function `φ ∈ 𝓓^{n}(ℍ, ℂ)`, whose support is a compact subset
-of the upper half-plane. -/
-def restrictTestFunction : 𝓓^{n}(upperHalfPlaneOpens, ℂ) →ₗ[ℂ] C_c(ℍ, ℂ) where
-  toFun φ := ⟨⟨φ ∘ (↑), φ.continuous.comp continuous_coe⟩, hasCompactSupport_comp_coe φ⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem restrictTestFunction_apply (φ : 𝓓^{n}(upperHalfPlaneOpens, ℂ)) (z : ℍ) :
-    restrictTestFunction φ z = φ z :=
-  (rfl)
-
-/-- The restriction of a test function of class `Cⁿ` on `ℍ` is of class `Cⁿ` on `ℍ`: read through
-`ofComplex`, it is the test function itself on the upper half-plane. -/
-theorem contDiffOn_restrictTestFunction_comp_ofComplex (φ : 𝓓^{n}(upperHalfPlaneOpens, ℂ)) :
-    ContDiffOn ℝ n (restrictTestFunction φ ∘ ofComplex) upperHalfPlaneSet :=
-  φ.contDiff.contDiffOn.congr fun w hw ↦ by
-    simp [ofComplex_apply_of_im_pos (show 0 < w.im from hw)]
-
-/-- The restriction of a smooth test function on `ℍ` is of class `C²` on `ℍ`. -/
-private theorem contDiffOn_two_restrictTestFunction_comp_ofComplex
-    (φ : 𝓓(upperHalfPlaneOpens, ℂ)) :
-    ContDiffOn ℝ 2 (restrictTestFunction φ ∘ ofComplex) upperHalfPlaneSet :=
-  (contDiffOn_restrictTestFunction_comp_ofComplex φ).of_le (by simp)
-
-/-- **The hyperbolic Laplacian of a test function on `ℍ`**, as a compactly supported continuous
-function on `ℍ`: `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ` for a smooth `φ` with compact support in `ℍ`. -/
-def hyperbolicLaplacianTestFunction : 𝓓(upperHalfPlaneOpens, ℂ) →ₗ[ℂ] C_c(ℍ, ℂ) where
-  toFun φ :=
-    ⟨⟨hyperbolicLaplacian (restrictTestFunction φ),
-      continuous_hyperbolicLaplacian (contDiffOn_two_restrictTestFunction_comp_ofComplex φ)⟩,
-      (restrictTestFunction φ).hasCompactSupport.hyperbolicLaplacian⟩
-  map_add' φ ψ := by
-    ext z
-    rw [CompactlySupportedContinuousMap.add_apply]
-    simp only [CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, map_add,
-      CompactlySupportedContinuousMap.coe_add]
-    exact hyperbolicLaplacian_add
-      ((contDiffOn_two_restrictTestFunction_comp_ofComplex φ).contDiffAt_coe_upperHalfPlane z)
-      ((contDiffOn_two_restrictTestFunction_comp_ofComplex ψ).contDiffAt_coe_upperHalfPlane z)
-  map_smul' c φ := by
-    ext z
-    rw [CompactlySupportedContinuousMap.smul_apply]
-    simp only [CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, map_smul,
-      CompactlySupportedContinuousMap.coe_smul, RingHom.id_apply, smul_eq_mul]
-    exact hyperbolicLaplacian_const_smul c
-      ((contDiffOn_two_restrictTestFunction_comp_ofComplex φ).contDiffAt_coe_upperHalfPlane z)
-
-@[simp]
-theorem hyperbolicLaplacianTestFunction_apply (φ : 𝓓(upperHalfPlaneOpens, ℂ)) (z : ℍ) :
-    hyperbolicLaplacianTestFunction φ z = hyperbolicLaplacian (restrictTestFunction φ) z :=
-  (rfl)
-
-theorem coe_hyperbolicLaplacianTestFunction (φ : 𝓓(upperHalfPlaneOpens, ℂ)) :
-    ⇑(hyperbolicLaplacianTestFunction φ) = hyperbolicLaplacian (restrictTestFunction φ) :=
-  (rfl)
-
-end TauCeti.UpperHalfPlane
 
 namespace Subgroup
 
@@ -176,6 +98,7 @@ private theorem periodize_hyperbolicLaplacianTestFunction_eq_zero
   simp only [hφ, Pi.zero_apply, hyperbolicLaplacian_const] at hΔ
   funext x
   induction x using Quotient.inductionOn with | _ z =>
+  rw [coe_hyperbolicLaplacianTestFunction]
   exact (congrFun hΔ z).symm
 
 /-- The periodizations of the test functions on `ℍ`, as `L²` classes. -/
@@ -254,7 +177,8 @@ theorem isFormalAdjoint_periodizedLaplacian :
   obtain ⟨ψ, hψ, hv⟩ := Γ.exists_periodizedLaplacian_eq v
   have hCφ := contDiffOn_two_restrictTestFunction_comp_ofComplex φ
   have hCψ := contDiffOn_two_restrictTestFunction_comp_ofComplex ψ
-  rw [hu, hv, ← hφ, ← hψ, inner_periodizeLp, inner_periodizeLp]
+  rw [hu, hv, ← hφ, ← hψ, inner_periodizeLp, inner_periodizeLp,
+    coe_hyperbolicLaplacianTestFunction, coe_hyperbolicLaplacianTestFunction]
   exact (integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_periodize Γ
     (restrictTestFunction ψ).hasCompactSupport hCψ (restrictTestFunction φ).hasCompactSupport
       hCφ).symm
