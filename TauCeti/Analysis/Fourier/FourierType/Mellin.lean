@@ -248,9 +248,9 @@ theorem exists_isBoundedStripFunction_eLpNorm_le (hu : C.IsMeanRepresentation u 
     exact max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _)
   obtain ⟨F, g, hF, hFθ, hg₀, hg₁⟩ := hu.exists_isBoundedStripFunction_mellin ha hsupp hi θ
   refine ⟨F, g, hF, hFθ, ?_, ?_⟩
-  · rw [show (g.1 : ℝ → X₀) = _ from funext hg₀, meanENormFst_def, ← he₀]
+  · rw [funext hg₀, meanENormFst_def, ← he₀]
     exact hA₀.eLpNorm_mellin_le hw₀ hm₀
-  · rw [show (g.2 : ℝ → X₁) = _ from funext hg₁, meanENormSnd_def, ← he₁]
+  · rw [funext hg₁, meanENormSnd_def, ← he₁]
     exact hA₁.eLpNorm_mellin_le hw₁ hm₁
 
 end IsMeanRepresentation
