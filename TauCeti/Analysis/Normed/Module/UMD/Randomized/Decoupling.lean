@@ -60,7 +60,7 @@ theorem CubeRandomBound.eLpNorm_operator_decoupling_le (h : CubeRandomBound E up
     (fun k a ↦ T k a x)
   have ht := cubeRandomBound_iff.mp h n (fun k a ↦ T k a x)
   dsimp only at ht ⊢
-  simpa only [paleyWalshIncrement_map_apply, hR, Units.smul_def, map_zsmul] using ht
+  simpa only [map_paleyWalshIncrement, hR, Units.smul_def, map_zsmul] using ht
 
 end General
 
@@ -96,7 +96,7 @@ theorem cubeRandomBound_of_operator_decoupling (x : X) (hx : ‖x‖ ≠ 0)
   have ht := h n T
   dsimp only at ht ⊢
   rw [hR]
-  simpa only [paleyWalshIncrement_map_apply, Units.smul_def, map_zsmul, hT] using ht
+  simpa only [map_paleyWalshIncrement, Units.smul_def, map_zsmul, hT] using ht
 
 end RCLike
 
