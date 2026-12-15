@@ -20,7 +20,7 @@ Let a group `G` act on a type `X`, and let `K` act on a type `Y` by commuting sc
 
 ## Main results
 
-* `apply_commutatorElement_smul_of_eq_smul`: a commutator of elements transforming a map by
+* `TauCeti.apply_commutatorElement_smul_of_eq_smul`: a commutator of elements transforming a map by
   scalars fixes it.
 
 ## References
@@ -35,6 +35,8 @@ public section
 
 open scoped commutatorElement
 
+namespace TauCeti
+
 variable {G X Y K : Type*} [Group G] [MulAction G X] [SMul K Y] [SMulCommClass K K Y]
 
 /-- Let `K` act on `Y` by commuting scalar actions. If `g` and `h` transform a map `L : X → Y` by
@@ -46,3 +48,5 @@ theorem apply_commutatorElement_smul_of_eq_smul {L : X → Y} {g h : G} {zg zh :
   simp only [commutatorElement_def, mul_smul, hg, hh]
   -- `z_g • z_h • L (g⁻¹ • h⁻¹ • x)`: swap the scalars and undo `g` and `h`
   rw [smul_comm, ← hg, smul_inv_smul, ← hh, smul_inv_smul]
+
+end TauCeti
