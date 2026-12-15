@@ -62,9 +62,10 @@ continuous form is weakly exact exactly when the capped action never depends on 
 from `γ₀` to `γ₁` it changes by the area of `w` and the Hamiltonian terms
 (`TauCeti.IsWeaklyExact.contractibleLoopAction_sub`); this is how the energy of a Floer cylinder
 is identified with the action difference of its ends. A constant loop at `x` has cap area `0` and
-action `-∫₀¹ H(t, x) dt` (`TauCeti.IsWeaklyExact.contractibleLoopAction_const`). For an exact
-form `ω = dλ` it is `A_H(γ) = -∫_γ λ - ∫₀¹ H(t, γ(t)) dt`
-(`TauCeti.contractibleLoopAction_mextDeriv`). These signs
+action `-∫₀¹ H(t, x) dt` (`TauCeti.IsWeaklyExact.contractibleLoopAction_const`), which is
+`-H₀(x)` for an autonomous Hamiltonian `H₀`
+(`TauCeti.IsWeaklyExact.contractibleLoopAction_const_autonomous`). For an exact form `ω = dλ` it is
+`A_H(γ) = -∫_γ λ - ∫₀¹ H(t, γ(t)) dt` (`TauCeti.contractibleLoopAction_mextDeriv`). These signs
 are chosen so that, with the convention `ι_{X_H} ω = dH` for Hamiltonian vector fields, the first
 variation of the action is `dA_H(γ) ξ = ∫₀¹ ω(γ' - X_H(γ), ξ) dt`, whose zeros for a
 nondegenerate `ω` are the `1`-periodic orbits of `X_H`; this variational formula and the
@@ -521,6 +522,14 @@ theorem IsWeaklyExact.contractibleLoopAction_const
     (hw : IsWeaklyExact ω) (H : ℝ → M → ℝ) (x : M) :
     contractibleLoopAction ω H (fun _ ↦ x) = -∫ t in 0..1, H t x := by
   rw [contractibleLoopAction_def, hw.capArea_const, zero_sub]
+
+omit [IsManifold I 1 M] in
+/-- For a weakly exact form, the action of the constant loop at `x` for an autonomous Hamiltonian
+`Ham₀` is `-Ham₀ x`. -/
+theorem IsWeaklyExact.contractibleLoopAction_const_autonomous {Ham₀ : M → ℝ}
+    (hw : IsWeaklyExact ω) (x : M) :
+    contractibleLoopAction ω (fun _ ↦ Ham₀) (fun _ ↦ x) = -Ham₀ x := by
+  rw [hw.contractibleLoopAction_const, intervalIntegral.integral_const, sub_zero, one_smul]
 
 end Continuous
 

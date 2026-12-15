@@ -58,6 +58,10 @@ as `w` tends to infinity.
   `d`, written as `∑_i d i ∑_{j ≠ i} 1 / (x i - x j)`.
 * `Finset.sum_sum_erase_sub_inv_sq` counts each squared inverse gap twice in the sum over
   ordered pairs of distinct indices, even when some values coincide.
+* `Finset.sum_sum_erase_div_sub_eq_zero`: the sum of `c i j / (x i - x j)` over the ordered pairs
+  of distinct indices vanishes when `c` is symmetric.
+* `Finset.sq_sum_div_sub`: the square of a sum of simple fractions `b j / (z - x j)` with distinct
+  poles, written again in simple fractions.
 * `Finset.sum_sq_div_sub_sq_sum_div`: the deficit in Bergström's inequality
   `(∑ a i) ^ 2 / ∑ b i ≤ ∑ a i ^ 2 / b i` is the weighted sum of squared residuals
   `∑ (a i - c * b i) ^ 2 / b i` with `c = (∑ a i) / ∑ b i`, an identity in any field whenever
@@ -221,6 +225,53 @@ theorem sum_sum_erase_sub_inv_sq {ι K : Type*} [LinearOrder ι] [Fintype ι]
     nsmul_eq_mul, Nat.cast_ofNat]
   intro i j
   rw [← neg_sub (x j), inv_neg, neg_sq]
+
+/-- **Antisymmetric double sums vanish.** If `c i j = c j i` on `s`, the sum of
+`c i j / (x i - x j)` over the ordered pairs of distinct indices of `s` is zero, in every
+characteristic: the terms for `(i, j)` and `(j, i)` cancel. No injectivity of `x` is needed, since
+a term with `x i = x j` is `c i j / 0 = 0`. -/
+theorem sum_sum_erase_div_sub_eq_zero {ι K : Type*} [DecidableEq ι] [DivisionRing K] (s : Finset ι)
+    (x : ι → K) {c : ι → ι → K} (hc : ∀ i ∈ s, ∀ j ∈ s, c i j = c j i) :
+    ∑ i ∈ s, ∑ j ∈ s.erase i, c i j / (x i - x j) = 0 := by
+  -- The diagonal terms are `c i i / 0 = 0`, so the inner sums may run over all of `s`.
+  rw [sum_congr rfl fun i _ ↦ sum_erase s (by rw [sub_self, div_zero]), ← sum_product']
+  refine sum_involution (fun p _ ↦ p.swap) (fun p hp ↦ ?_) (fun p _ hne heq ↦ hne ?_)
+    (fun p hp ↦ mem_product.2 ⟨(mem_product.1 hp).2, (mem_product.1 hp).1⟩)
+    (fun p _ ↦ p.swap_swap)
+  · obtain ⟨hi, hj⟩ := mem_product.1 hp
+    rw [Prod.fst_swap, Prod.snd_swap, hc _ hj _ hi, ← neg_sub (x p.1), div_neg, add_neg_cancel]
+  · have h : p.2 = p.1 := congrArg Prod.fst heq
+    rw [h, sub_self, div_zero]
+
+/-- **The square of a sum of simple fractions.** For an injective family `x` on `s` and `z` with
+`z ≠ x j` for `j ∈ s`, `(∑ b j / (z - x j)) ^ 2` is the sum over `j ∈ s` of
+`b j ^ 2 / (z - x j) ^ 2` and of `2 ∑_{k ≠ j} b j b k / (x j - x k)` divided by `z - x j`.
+
+This generalizes the partial-fraction calculation in `fuchsianCoeffR_eq_normalForm` in
+`DLMF/Heun/Fuchsian.lean` of B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>). -/
+theorem sq_sum_div_sub {ι K : Type*} [DecidableEq ι] [Field K] (s : Finset ι) {x : ι → K}
+    (hx : Set.InjOn x s) (b : ι → K) {z : K} (hz : ∀ j ∈ s, z - x j ≠ 0) :
+    (∑ j ∈ s, b j / (z - x j)) ^ 2 = ∑ j ∈ s, (b j ^ 2 / (z - x j) ^ 2 +
+      2 * (∑ k ∈ s.erase j, b j * b k / (x j - x k)) / (z - x j)) := by
+  -- For `j ≠ k`, `1 / ((z - x j) (z - x k))` splits into simple fractions at `x j` and `x k`.
+  have key : ∀ j ∈ s, ∀ k ∈ s.erase j, b j / (z - x j) * (b k / (z - x k)) =
+      b j * b k / (x j - x k) / (z - x j) + b k * b j / (x k - x j) / (z - x k) := by
+    intro j hj k hk
+    have hjk : x j - x k ≠ 0 :=
+      sub_ne_zero.2 (hx.ne hj (mem_of_mem_erase hk) (ne_of_mem_erase hk).symm)
+    have hkj : x k - x j ≠ 0 := fun h ↦ hjk (by rw [← neg_sub, h, neg_zero])
+    field_simp [hz j hj, hz k (mem_of_mem_erase hk)]
+    ring
+  have hswap : ∑ j ∈ s, ∑ k ∈ s.erase j, b k * b j / (x k - x j) / (z - x k) =
+      ∑ j ∈ s, ∑ k ∈ s.erase j, b j * b k / (x j - x k) / (z - x j) :=
+    sum_comm' fun j k ↦ by simp only [mem_erase]; tauto
+  rw [sq, sum_mul_sum, sum_congr rfl fun j hj ↦ (add_sum_erase s _ hj).symm,
+    sum_add_distrib, sum_congr rfl fun j hj ↦ sum_congr rfl (key j hj)]
+  rw [sum_congr rfl fun j _ ↦ sum_add_distrib, sum_add_distrib, hswap, ← two_mul, mul_sum,
+    ← sum_add_distrib]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp only [div_eq_mul_inv, ← sum_mul, ← inv_pow]
+  ring
 
 /-- The deficit in Bergström's inequality as a weighted sum of squared residuals: in a field, if
 `b i = 0 → a i = 0` for `i ∈ s`, then
