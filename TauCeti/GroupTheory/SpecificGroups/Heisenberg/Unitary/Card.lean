@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Commutator
 import TauCeti.FieldTheory.Finite.Frobenius
 
 /-!
-# The order of a unitary root group
+# Unitary root groups of Frobenius maps: order and descent to the fixed subfield
 
 Let `K` be a field of exponential characteristic `p`, let `q = p ^ n` and let `σ` be the `q`-th
 power Frobenius map `TauCeti.iterateFrobenius K p n` of `K`. The unitary root group
@@ -18,13 +18,16 @@ power Frobenius map `TauCeti.iterateFrobenius K p n` of `K`. The unitary root gr
 `x = y ^ q` and `z + z ^ q = x y`. All three coordinates are fixed by the `q²`-th power map, so
 the group only depends on the subfield `TauCeti.frobeniusFixedSubfield K p (n * 2)` of the
 elements `a` with `a ^ q ^ 2 = a`
-(`TauCeti.HeisenbergGroup.unitarySubgroup.map_subtype_frobeniusFixedSubfield`).
+(`TauCeti.HeisenbergGroup.unitarySubgroup.map_subtype_frobeniusFixedSubfield`,
+`TauCeti.HeisenbergGroup.unitarySubgroup.frobeniusFixedSubfieldEquiv`).
 
 When that subfield has `q²` elements, the unitary root group has `q³` elements and its centre has
-`q` elements. As `q > 1`, it is not commutative. The hypothesis holds for every separably closed
-field of prime characteristic `p` when `n ≠ 0`, by `TauCeti.card_frobeniusFixedSubfield`. This is
-the order of the root groups of `SU₃(q)`, the Sylow `p`-subgroups of that group, and of the
-twisted root groups of type `A₂` in the twisted groups of type `²A₂ₙ`.
+`q` elements. As `q > 1`, it is not commutative. Its centre is then also its derived subgroup, and
+both are the central axis of the elements `(0, 0, z)` with `z + z ^ q = 0`, as over the field with
+`q²` elements itself. The hypothesis holds for every separably closed field of prime
+characteristic `p` when `n ≠ 0`, by `TauCeti.card_frobeniusFixedSubfield`. These are the order,
+the centre and the derived subgroup of the root groups of `SU₃(q)`, the Sylow `p`-subgroups of
+that group, and of the twisted root groups of type `A₂` in the twisted groups of type `²A₂ₙ`.
 
 ## Main results
 
@@ -34,9 +37,16 @@ twisted root groups of type `A₂` in the twisted groups of type `²A₂ₙ`.
 * `TauCeti.HeisenbergGroup.unitarySubgroup.map_subtype_frobeniusFixedSubfield`: the unitary root
   group of the `q`-th power map of a field is the image of the unitary root group of its subfield
   of fixed points of the `q²`-th power map.
+* `TauCeti.HeisenbergGroup.unitarySubgroup.frobeniusFixedSubfieldEquiv`: the resulting isomorphism
+  between the two unitary root groups.
 * `TauCeti.HeisenbergGroup.unitarySubgroup.natCard_of_natCard_frobeniusFixedSubfield` and
   `TauCeti.HeisenbergGroup.unitarySubgroup.natCard_center_of_natCard_frobeniusFixedSubfield`: the
   same two orders over every field in which `q²` elements are fixed by the `q²`-th power map.
+* `commutator_eq_zAxis_subgroupOf_of_natCard_frobeniusFixedSubfield`,
+  `center_eq_zAxis_subgroupOf_of_natCard_frobeniusFixedSubfield` and
+  `commutator_eq_center_of_natCard_frobeniusFixedSubfield`, in the namespace
+  `TauCeti.HeisenbergGroup.unitarySubgroup`: over every such field the derived subgroup and the
+  centre of the unitary root group are its central axis.
 
 ## References
 
@@ -107,6 +117,42 @@ theorem map_subtype_frobeniusFixedSubfield :
     rw [mem_frobeniusFixedSubfield, mul_two, pow_add, pow_mul]
     simpa [iterateFrobenius_def] using hs
 
+variable (K p n) in
+/-- **The unitary root group of a Frobenius map descends to the field fixed by its square.** For
+a field `K` of exponential characteristic `p` and `q = p ^ n`, the unitary root group of the
+`q`-th power map of the subfield of the elements `a` with `a ^ q ^ 2 = a` is isomorphic to the
+unitary root group of the `q`-th power map of `K`, by the inclusion of the subfield on each
+coordinate. -/
+noncomputable def frobeniusFixedSubfieldEquiv :
+    unitarySubgroup (iterateFrobenius (frobeniusFixedSubfield K p (n * 2)) p n) ≃*
+      unitarySubgroup (iterateFrobenius K p n) :=
+  (Subgroup.equivMapOfInjective _ (map (frobeniusFixedSubfield K p (n * 2)).subtype)
+      (map_injective Subtype.val_injective)).trans
+    (MulEquiv.subgroupCongr map_subtype_frobeniusFixedSubfield)
+
+/-- The isomorphism from the unitary root group over the field fixed by the squared Frobenius map
+applies the inclusion of that subfield to each coordinate. -/
+@[simp]
+theorem coe_frobeniusFixedSubfieldEquiv
+    (a : unitarySubgroup (iterateFrobenius (frobeniusFixedSubfield K p (n * 2)) p n)) :
+    (frobeniusFixedSubfieldEquiv K p n a : HeisenbergGroup K) =
+      map (frobeniusFixedSubfield K p (n * 2)).subtype (a : HeisenbergGroup _) := by
+  rw [frobeniusFixedSubfieldEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    Subgroup.coe_equivMapOfInjective_apply]
+
+/-- The isomorphism from the unitary root group over the field fixed by the squared Frobenius map
+carries the central axis onto the central axis. -/
+theorem map_frobeniusFixedSubfieldEquiv_zAxis_subgroupOf :
+    (zAxis.subgroupOf
+        (unitarySubgroup (iterateFrobenius (frobeniusFixedSubfield K p (n * 2)) p n))).map
+        (frobeniusFixedSubfieldEquiv K p n :
+          unitarySubgroup (iterateFrobenius (frobeniusFixedSubfield K p (n * 2)) p n) →*
+            unitarySubgroup (iterateFrobenius K p n)) =
+      zAxis.subgroupOf (unitarySubgroup (iterateFrobenius K p n)) := by
+  ext b
+  obtain ⟨a, rfl⟩ := (frobeniusFixedSubfieldEquiv K p n).surjective b
+  simp [Subgroup.mem_subgroupOf, mem_zAxis_iff]
+
 variable (hK : Nat.card (frobeniusFixedSubfield K p (n * 2)) = (p ^ n) ^ 2)
 include hK
 
@@ -116,8 +162,8 @@ contains a field with `q²` elements. Then the unitary root group of the `q`-th 
 has `q³` elements. -/
 theorem natCard_of_natCard_frobeniusFixedSubfield :
     Nat.card (unitarySubgroup (iterateFrobenius K p n)) = (p ^ n) ^ 3 := by
-  rw [← natCard_iterateFrobenius hK, ← map_subtype_frobeniusFixedSubfield]
-  exact Subgroup.card_map_of_injective (map_injective Subtype.val_injective)
+  rw [← natCard_iterateFrobenius hK]
+  exact Nat.card_congr (frobeniusFixedSubfieldEquiv K p n).symm.toEquiv
 
 /-- **The order of the centre of the unitary root group of a Frobenius map.** Let `K` be a field
 of exponential characteristic `p` in which `q²` elements are fixed by the `q²`-th power map,
@@ -125,8 +171,40 @@ of exponential characteristic `p` in which `q²` elements are fixed by the `q²`
 elements. The group itself has `q³` elements and `q > 1`, so it is not commutative. -/
 theorem natCard_center_of_natCard_frobeniusFixedSubfield :
     Nat.card (Subgroup.center (unitarySubgroup (iterateFrobenius K p n))) = p ^ n := by
-  rw [← natCard_center_iterateFrobenius hK, ← map_subtype_frobeniusFixedSubfield]
-  exact (Nat.card_congr (Subgroup.centerCongr (Subgroup.equivMapOfInjective _ _
-    (map_injective Subtype.val_injective))).toEquiv).symm
+  rw [← natCard_center_iterateFrobenius hK]
+  exact Nat.card_congr (Subgroup.centerCongr (frobeniusFixedSubfieldEquiv K p n)).symm.toEquiv
+
+/-- **The derived subgroup of the unitary root group of a Frobenius map.** Let `K` be a field of
+exponential characteristic `p` in which `q²` elements are fixed by the `q²`-th power map,
+`q = p ^ n`. Then the derived subgroup of the unitary root group of the `q`-th power map of `K`
+is its central axis: the elements `(0, 0, z)` with `z + z ^ q = 0`. -/
+theorem commutator_eq_zAxis_subgroupOf_of_natCard_frobeniusFixedSubfield :
+    commutator (unitarySubgroup (iterateFrobenius K p n)) =
+      zAxis.subgroupOf (unitarySubgroup (iterateFrobenius K p n)) := by
+  rw [← map_commutator_of_surjective (f := MonoidHom.ofClass (frobeniusFixedSubfieldEquiv K p n))
+      (frobeniusFixedSubfieldEquiv K p n).surjective,
+    commutator_eq_zAxis_subgroupOf_iterateFrobenius hK,
+    map_frobeniusFixedSubfieldEquiv_zAxis_subgroupOf]
+
+/-- **The centre of the unitary root group of a Frobenius map.** Let `K` be a field of
+exponential characteristic `p` in which `q²` elements are fixed by the `q²`-th power map,
+`q = p ^ n`. Then the centre of the unitary root group of the `q`-th power map of `K` is its
+central axis: the elements `(0, 0, z)` with `z + z ^ q = 0`. -/
+theorem center_eq_zAxis_subgroupOf_of_natCard_frobeniusFixedSubfield :
+    Subgroup.center (unitarySubgroup (iterateFrobenius K p n)) =
+      zAxis.subgroupOf (unitarySubgroup (iterateFrobenius K p n)) := by
+  rw [← Subgroup.map_center_eq (frobeniusFixedSubfieldEquiv K p n),
+    center_eq_zAxis_subgroupOf_iterateFrobenius hK,
+    map_frobeniusFixedSubfieldEquiv_zAxis_subgroupOf]
+
+/-- **The derived subgroup of the unitary root group of a Frobenius map is its centre.** Let `K`
+be a field of exponential characteristic `p` in which `q²` elements are fixed by the `q²`-th
+power map, `q = p ^ n`. Then the derived subgroup of the unitary root group of the `q`-th power
+map of `K` is its centre, in every characteristic. -/
+theorem commutator_eq_center_of_natCard_frobeniusFixedSubfield :
+    commutator (unitarySubgroup (iterateFrobenius K p n)) =
+      Subgroup.center (unitarySubgroup (iterateFrobenius K p n)) := by
+  rw [commutator_eq_zAxis_subgroupOf_of_natCard_frobeniusFixedSubfield hK,
+    center_eq_zAxis_subgroupOf_of_natCard_frobeniusFixedSubfield hK]
 
 end TauCeti.HeisenbergGroup.unitarySubgroup
