@@ -154,13 +154,17 @@ variable (γ γ' : InfinitePlace E → ℤ) (l : InfinitePlace E → n → ℤ)
   (l' : InfinitePlace E → n' → ℤ)
 
 /-- A chosen **joint harmonic** at the infinite place `w` for the signs `t`, `s`, the weights
-`γ w`, `γ' w` and the parameters `l' w`, `-l w`: a polynomial satisfying
+`γ w`, `γ' w` and the parameters `l' w`, `l w`: a polynomial satisfying
 `TauCeti.IsJointHarmonic` for these data if one exists, and an arbitrary polynomial
-otherwise. -/
+otherwise. In the convention of `TauCeti.IsJointHarmonic`, whose column action is the
+contragredient of the Fock-datum action of the source, the column parameter is `l w`: the
+source's column parameter `-l w` for the datum `.std t s (γ w) (-γ' w)` becomes
+`-(-l w) = l w` here, and its effective column shift `-γ' w + card n'` becomes
+`card n' - (-γ' w + card n') = γ' w`. -/
 def jointHarmonicAt (s : n → ℤˣ) (t : n' → ℤˣ) (w : InfinitePlace E) :
     MvPolynomial (n' × n) ℂ :=
   Classical.epsilon fun P ↦ TauCeti.IsJointHarmonic ℂ (fun a ↦ decide (t a = 1))
-    (fun c ↦ decide (s c = 1)) (γ w) (γ' w) (l' w) (-(l w)) P
+    (fun c ↦ decide (s c = 1)) (γ w) (γ' w) (l' w) (l w) P
 
 /-- The **joint harmonic** for the parameters `l`, `l'`: the product over the infinite places
 `w` of the chosen polynomials `jointHarmonicAt γ γ' l l' w`, each in the variables of `w`. -/
@@ -168,6 +172,19 @@ def jointHarmonic (s : n → ℤˣ) (t : n' → ℤˣ) :
     MvPolynomial (InfinitePlace E × n' × n) ℂ :=
   ∏ w : InfinitePlace E, MvPolynomial.rename (fun p : n' × n ↦ (w, p))
     (jointHarmonicAt γ γ' l l' s t w)
+
+omit [NumberField E] [IsCMField E] in
+/-- If a joint harmonic for the signs `t`, `s`, the weights `γ w`, `γ' w` and the parameters
+`l' w`, `l w` exists at the infinite place `w`, then the chosen polynomial
+`jointHarmonicAt γ γ' l l' s t w` is one. The unconditional form, in which the existence
+hypothesis is discharged from the correspondence of the parameters, needs the
+matching ⇒ existence theorem for `TauCeti.IsJointHarmonic`, which is not on main yet. -/
+theorem isJointHarmonic_jointHarmonicAt (w : InfinitePlace E)
+    (h : ∃ P : MvPolynomial (n' × n) ℂ, TauCeti.IsJointHarmonic ℂ (fun a ↦ decide (t a = 1))
+      (fun c ↦ decide (s c = 1)) (γ w) (γ' w) (l' w) (l w) P) :
+    TauCeti.IsJointHarmonic ℂ (fun a ↦ decide (t a = 1)) (fun c ↦ decide (s c = 1))
+      (γ w) (γ' w) (l' w) (l w) (jointHarmonicAt γ γ' l l' s t w) :=
+  Classical.epsilon_spec h
 
 end JointHarmonicDef
 
@@ -231,7 +248,7 @@ structure IsHalfEdge : Prop where
   has a level. -/
   isForm_lift : ∀ (Θ : ThetaKernel S T (W.spaceOfData η)), Θ.HasRealPart W Ω →
     ∀ (f : W.spaceOfData η) (y : S.BoundedAutomorphicFunction), y ∈ S.formsOfType μs e →
-      ∀ K : Subgroup (finiteAdelicUnitaryGroup E n'),
+      ∀ K : OpenSubgroup (finiteAdelicUnitaryGroup E n'),
         (∀ k ∈ K, ∀ g, Θ.lift ν (W.realIntegrated η Φ f) (y : adelicUnitaryGroup E s → ℂ)
             (g * adelicUnitaryGroup.ofFinite E t k) =
           Θ.lift ν (W.realIntegrated η Φ f) (y : adelicUnitaryGroup E s → ℂ) g) →
@@ -267,7 +284,7 @@ theorem IsHalfEdge.lift_isForm_and_eq_realConv
       ∀ (Θ : ThetaKernel S T (W.spaceOfData η)), Θ.HasRealPart W Ω →
         ∀ (f : W.spaceOfData η) (y : S.BoundedAutomorphicFunction),
           y ∈ S.formsOfType μs e →
-          ∀ K : Subgroup (finiteAdelicUnitaryGroup E n'),
+          ∀ K : OpenSubgroup (finiteAdelicUnitaryGroup E n'),
             (∀ k ∈ K, ∀ g, Θ.lift ν (W.realIntegrated η Φ f)
                 (y : adelicUnitaryGroup E s → ℂ)
                 (g * adelicUnitaryGroup.ofFinite E t k) =
