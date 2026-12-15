@@ -58,7 +58,7 @@ effective Cartier (`TauCeti.AlgebraicGeometry.BlowupTower.isEffectiveCartier_com
 * `AlgebraicGeometry.Scheme.IdealSheafData.exists_isRegularPointTower_isEffectiveCartier_comap`:
   finitely many blowups at regular surface points make an ideal cosupported at finitely many such
   points invertible.
-* `exists_isRegularPointTower_isEffectiveCartier_comap_of_dim_le_two`:
+* `exists_isRegularPointTower_isEffectiveCartier_comap_of_topologicalKrullDim_le_two`:
   principalization of nonzero ideal sheaves on regular Noetherian integral schemes of dimension
   at most two.
 * `AlgebraicGeometry.Scheme.IdealSheafData.exists_isRegularPointTower_factor_blowup`:
@@ -338,7 +338,7 @@ theorem exists_isRegularPointTower_isEffectiveCartier_comap [IsLocallyNoetherian
 /-- On a regular Noetherian integral scheme of dimension at most two, the pullback of a nonzero
 ideal sheaf along some finite tower of closed regular point blowups is an effective Cartier
 divisor. -/
-theorem exists_isRegularPointTower_isEffectiveCartier_comap_of_dim_le_two
+theorem exists_isRegularPointTower_isEffectiveCartier_comap_of_topologicalKrullDim_le_two
     [IsIntegral X] [IsNoetherian X] [IsRegular X]
     (hX : topologicalKrullDim X ≤ 2) {I : X.IdealSheafData} (hI : I ≠ ⊥) :
     ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y),
@@ -367,7 +367,7 @@ theorem exists_isRegularPointTower_factor_blowup
     ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y) (h : Y ⟶ I.blowup),
       BlowupTower.IsRegularPointTower X T ∧ h ≫ I.blowupToBase = T.toBase := by
   obtain ⟨n, Y, T, hT, hcart⟩ :=
-    exists_isRegularPointTower_isEffectiveCartier_comap_of_dim_le_two hX hI
+    exists_isRegularPointTower_isEffectiveCartier_comap_of_topologicalKrullDim_le_two hX hI
   exact ⟨n, Y, T, I.blowupLift T.toBase hcart, hT, I.blowupLift_blowupToBase T.toBase hcart⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
