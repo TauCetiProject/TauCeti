@@ -116,12 +116,10 @@ theorem comaj_descentSet_toDual_comp_rev {n : ℕ} (u : Fin n → L) :
     exact ⟨fun ⟨_, h⟩ => ⟨by omega, h⟩, fun ⟨_, h⟩ => ⟨by omega, h⟩⟩
   rw [comaj_def, maj_def]
   refine Finset.sum_nbij' (n - 2 - ·) (n - 2 - ·)
-    (fun i hi => (key ?_).mp hi) (fun j hj => (key ?_).mpr hj) (fun i hi => ?_) (fun j hj => ?_)
+    (fun i hi => (key ?_).mp hi) (fun i hi => (key ?_).mpr hi) (fun i hi => ?_) (fun i hi => ?_)
     fun i hi => ?_
-  · have := lt_of_mem_descentSet hi; omega
-  · have := lt_of_mem_descentSet hj; omega
-  · have := lt_of_mem_descentSet hi; omega
-  · have := lt_of_mem_descentSet hj; omega
-  · have := lt_of_mem_descentSet hi; omega
+  all_goals
+    have := lt_of_mem_descentSet hi
+    omega
 
 end TauCeti

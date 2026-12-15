@@ -88,6 +88,10 @@ section PowerSeries
 
 open PowerSeries
 
+/- The `Fintype` instance is an implicit argument, so that rewriting takes it from the goal.
+Stanley's theorem supplies the one built from a classical `DecidableEq` on an arbitrary poset `P`;
+instance search at the cells of `μ` would instead use their own `DecidableEq`, and the rewrite
+would fail. -/
 /-- A sum over the linear extensions of the poset of cells of `μ` that only involves the descent
 sets of their words of labels is a sum over the standard Young tableaux. -/
 private theorem sum_descentSet_bottomUpLabel_comp {M : Type*} [AddCommMonoid M]

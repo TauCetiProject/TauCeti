@@ -60,6 +60,12 @@ reversed order of the rows. -/
 def bottomUpLabel (c : ↥μ.cells) : ℕᵒᵈ ×ₗ ℕ :=
   toLex (OrderDual.toDual c.val.1, c.val.2)
 
+/-- The bottom-up label of the cell `(i, j)` is `(i, j)`, in the lexicographic order for the
+reversed order of the rows. -/
+theorem bottomUpLabel_def (c : ↥μ.cells) :
+    bottomUpLabel c = toLex (OrderDual.toDual c.val.1, c.val.2) := by
+  rfl
+
 /-- The bottom-up label of `c` is smaller than that of `d` exactly when `c` lies in a lower row, or
 in the same row and further left. -/
 @[simp]
