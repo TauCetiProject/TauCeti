@@ -83,12 +83,16 @@ normed spaces:
 * `TauCeti.norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub`: splitting `x` into the
   midpoint `2⁻¹ • (x + y)` and the half difference `2⁻¹ • (x - y)` bounds `‖x‖` by the sum of
   their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
+* `TauCeti.enorm_le_max_enorm_sub_enorm_neg_sub`: on a real seminormed space, a point `c` is at
+  extended distance at least `‖x‖ₑ` from `x` or from `-x`.
 * `TauCeti.exists_nsmul_eq_and_norm_eq_div`: on a real normed space every `x` is `n • y` with
   `‖y‖ = ‖x‖ / n`, for `n ≠ 0`.
 * `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
   a sphere of nonnegative radius in a nontrivial real normed space is nonnegative.
 * `IsOpen.diam_pos`: a nonempty bounded open set in a nontrivial real normed space has positive
   diameter.
+* `Metric.norm_inv_diam_smul_sub_le_one`: the difference of two points of a set, rescaled by its
+  diameter, has norm at most one.
 * `Units.norm_coe_zpow_smul`, `Units.exists_zpow_smul_mem_annulus`: on the nonzero vectors of a
   normed space, the dilation by `cᵏ` for a unit `c` of the scalar field multiplies norms by
   `‖c‖ ^ k`, so for `1 < ‖c‖` every orbit meets the annulus `1 ≤ ‖v‖ < ‖c‖`.
@@ -421,6 +425,17 @@ theorem norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub {R E : Type*}
     ‖x‖ ≤ ‖(2⁻¹ : R) • (x + y)‖ + ‖(2⁻¹ : R) • (x - y)‖ :=
   (norm_add_le _ _).trans_eq' (by rw [inv_two_smul_add_add_inv_two_smul_sub])
 
+/-- The extended norm of `x` is at most the larger of those of `x - c` and `-x - c`, since the
+two differ by `2 • x`: a point `c` cannot be close to both `x` and `-x`. -/
+theorem enorm_le_max_enorm_sub_enorm_neg_sub {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] (x c : E) : ‖x‖ₑ ≤ max ‖x - c‖ₑ ‖-x - c‖ₑ := by
+  have h := norm_sub_le (x - c) (-x - c)
+  have hsub : x - c - (-x - c) = (2 : ℝ) • x := by module
+  rw [hsub, norm_smul, Real.norm_two] at h
+  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_max]
+  exact ENNReal.ofReal_le_ofReal <| by
+    linarith [le_max_left ‖x - c‖ ‖-x - c‖, le_max_right ‖x - c‖ ‖-x - c‖]
+
 /-- A bound on the absolute values of a real function on the sphere of radius `R ≥ 0` about the
 origin of a nontrivial real normed space is nonnegative, since that sphere is nonempty. -/
 theorem nonneg_of_forall_norm_eq_abs_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -469,6 +484,16 @@ theorem IsOpen.diam_pos {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
   calc 0 < 2 * r := by positivity
     _ = Metric.diam (Metric.ball x r) := (Metric.diam_ball_eq x hr.le).symm
     _ ≤ Metric.diam s := Metric.diam_mono hball hb
+
+/-- The difference of two points of a set, rescaled by its diameter, has norm at most one. For an
+unbounded set the diameter is `0`, so the rescaled difference is `0`. -/
+theorem Metric.norm_inv_diam_smul_sub_le_one {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : Set E} {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖(diam s)⁻¹ • (x - y)‖ ≤ 1 := by
+  by_cases hs : Bornology.IsBounded s
+  · rw [norm_smul_of_nonneg (inv_nonneg.2 diam_nonneg), ← dist_eq_norm]
+    exact inv_mul_le_one_of_le₀ (dist_le_diam_of_mem hs hx hy) diam_nonneg
+  · simp [diam_eq_zero_of_unbounded hs]
 
 namespace Units
 

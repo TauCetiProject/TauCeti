@@ -6,11 +6,13 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.Lie.Killing.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.BaseChange
+public import TauCeti.RingTheory.Derivation.BaseChange
 import Mathlib.RingTheory.Finiteness.Descent
 
 /-!
@@ -25,6 +27,10 @@ of fields, `finrank_lie_baseChange` deduces invariance of Lie dimension, and
 `isKilling_lie_baseChange_iff` shows that the Lie algebra has nondegenerate Killing form exactly
 when its base change does.
 
+The comparison is compatible with invariant vector fields: the left-invariant derivation of the
+`K`-linear extension of a tangent vector `d` of `H` is the scalar extension `Derivation.baseChange`
+of the left-invariant derivation of `d`.
+
 When the augmentation cotangent space of `H` is finite projective, the Lie algebra of
 `Spec H` is the dual of that space. For a commutative `R`-algebra `S`,
 `Derivation.cotangentDualBaseChangeEquiv` composes the comparison above with scalar extension of
@@ -35,6 +41,9 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
 
 * `TauCeti.tangentBaseChangeLieEquiv`: tangent vectors of `K ⊗[R] H` over `K` are the
   `K`-valued tangent vectors of `H`.
+* `TauCeti.Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue`: the
+  left-invariant vector field of the extended tangent vector is the scalar extension
+  `Derivation.baseChange` of that of `d`.
 * `Derivation.cotangentDualBaseChangeEquiv`: the Lie algebra of `Spec (S ⊗[R] H)` is the scalar
   extension of the Lie algebra of `Spec H`.
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap`: its value on the cotangent
@@ -143,15 +152,9 @@ private theorem restrictTangent_extendTangent
 private theorem extendTangent_restrictTangent
     (d : Derivation K (K ⊗[R] H) (Bialgebra.CounitAlgebra K (K ⊗[R] H) K)) :
     extendTangent (restrictTangent d) = d := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a h =>
-    apply (Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K).injective
-    rw [extendTangent_tmul, restrictTangent_apply]
-    have ht : a ⊗ₜ[R] h = a • ((1 : K) ⊗ₜ[R] h) := by
-      simp only [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [ht, d.map_smul, map_smul, smul_eq_mul]
+  ext h
+  apply (Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K).injective
+  rw [extendTangent_tmul, restrictTangent_apply, one_mul]
 
 /-- Restriction and extension identify coefficient-valued tangent vectors with tangent vectors
 of the base-changed coordinate algebra. -/
@@ -163,21 +166,14 @@ private def tangentBaseChangeLinearEquiv :
   left_inv := restrictTangent_extendTangent
   right_inv := extendTangent_restrictTangent
   map_add' d e := by
-    ext x
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a h =>
-      apply (Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K).injective
-      simp only [_root_.add_apply, map_add, extendTangent_tmul, mul_add]
-  map_smul' a d := by
-    ext x
+    ext h
     apply (Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K).injective
-    simp only [RingHom.id_apply, algEquivSelf_derivation_smul_apply]
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, mul_add, hx, hy]
-    | tmul b h =>
-      simp only [extendTangent_tmul, algEquivSelf_derivation_smul_apply]
-      ring
+    simp only [_root_.add_apply, map_add, extendTangent_tmul, mul_add]
+  map_smul' a d := by
+    ext h
+    apply (Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K).injective
+    simp only [RingHom.id_apply, algEquivSelf_derivation_smul_apply, extendTangent_tmul]
+    ring
 
 /-- The linear comparison applies by extending the tangent vector. -/
 private theorem tangentBaseChangeLinearEquiv_apply
@@ -327,6 +323,30 @@ theorem dual_ext_cotangentMap_one_tmul
   induction y using TensorProduct.inductionOn with
   | tmul s h => rw [cotangentMap_tmul, LinearMap.map_smul, LinearMap.map_smul, hfg]
   | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- **The invariant vector field of a base-changed tangent vector is the scalar extension of the
+invariant vector field**: if `D` is the left-invariant derivation of `d`, the left-invariant
+derivation of the `S`-linear extension of `d` to `S ⊗[R] H` is `Derivation.baseChange` of `D`,
+which sends `s ⊗ h` to `s ⊗ D h`. -/
+@[simp]
+theorem leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue
+    (d : Derivation R H (CounitAlgebra R H R)) :
+    leftInvariantDerivation
+        (tangentBaseChangeLieEquiv (Derivation.mapValue (Algebra.ofId R S) d)) =
+      (leftInvariantDerivation d).baseChange S := by
+  refine Derivation.baseChange_ext fun h ↦ ?_
+  rw [Derivation.baseChange_tmul, leftInvariantDerivation_apply, leftInvariantDerivation_apply]
+  simp only [TensorProduct.comul_tmul, CommSemiring.comul_apply]
+  induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul x y =>
+    -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
+    simp only [TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul,
+      LinearMap.tensorComponent_tmul, LinearMap.comp_apply, Derivation.coeFn_coe,
+      AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
+      Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply,
+      TensorProduct.smul_tmul', smul_eq_mul, mul_one, TensorProduct.tmul_smul]
+    rw [Algebra.smul_def, mul_comm]
 
 end TauCeti.Bialgebra
 

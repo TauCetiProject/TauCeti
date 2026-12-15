@@ -176,9 +176,13 @@ theorem skewSchurPoly_eq_sum_sum_prod_X :
   refine Finset.sum_congr rfl fun T _ => ?_
   rw [pPartitionEnumerator_def]
   refine Finset.sum_congr (Finset.ext fun f => ?_) fun _ _ => rfl
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, isPPartition_fin_iff_monotone]
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and,
+    isPPartition_fin_iff_monotone_descentSet]
   refine and_congr_right fun _ => forall₂_congr fun i j => ?_
-  exact ⟨fun h hi hij => h hij ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mpr hi),
-    fun h hij hγ => h ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mp hγ) hij⟩
+  -- At an adjacent pair, a descent of the label word is a descent of `T`.
+  exact ⟨fun h hi hij => h ((mem_descentSet_iff_lt hij).mpr
+      ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mpr hi)) hij,
+    fun h hi hij => h ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mp
+      ((mem_descentSet_iff_lt hij).mp hi)) hij⟩
 
 end TauCeti

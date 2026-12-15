@@ -72,7 +72,9 @@ on the quotient by `I` (`MonoidHom.quotientRingAut`), assembled from Mathlib's
 `Ideal.quotientEquiv`.
 
 If every class modulo a maximal ideal `m` comes from `f`, then `m.comap f` is maximal
-(`Ideal.isMaximal_comap_of_surjective_quotient_mk_comp`).
+(`Ideal.isMaximal_comap_of_surjective_quotient_mk_comp`). If every class modulo an ideal `M` comes
+from `g`, then pulling back `M + J S` along `g` gives `g⁻¹ M + J`
+(`Ideal.comap_sup_map_of_surjective_quotient_mk_comp`).
 
 For ideals `J ≤ I`, the image of `I` in `R ⧸ J` is a minimal nonzero ideal exactly when `I` covers
 `J` (`Ideal.isAtom_map_mk_iff_covBy`). The preimage in `R` of a nonzero ideal of `R ⧸ q` strictly
@@ -84,7 +86,8 @@ map is multiplication by `p`, is exact (`Ideal.exact_mulLeft_mkₐ_span_singleto
 A linear endomorphism commuting with multiplication by each element of a set `s` induces an
 endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap_of_map_mul`).
 Left scalar multiplication on a residue class is multiplication of representatives
-(`Ideal.Quotient.smul_mk`).
+(`Ideal.Quotient.smul_mk`), and an element of the base ring of an algebra whose image lies in `I`
+kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`).
 -/
 
 public section
@@ -293,10 +296,20 @@ theorem spanFinrank_le_spanFinrank_map_add_spanFinrank {I J : Ideal R} (hIJ : I 
 surjective. -/
 theorem isMaximal_comap_of_surjective_quotient_mk_comp {A S F : Type*} [Ring A] [CommRing S]
     [FunLike F A S] [RingHomClass F A S] (f : F) {m : Ideal S} [m.IsMaximal]
-    (hf : Function.Surjective (Quotient.mk m ∘ f)) : (m.comap f).IsMaximal := by
+    (hf : Function.Surjective (Quotient.mk m ∘ f)) : (m.comap (f : A →+* S)).IsMaximal := by
   let := Quotient.field m
   have := RingHom.ker_isMaximal_of_surjective ((Quotient.mk m).comp (f : A →+* S)) hf
-  rwa [← RingHom.comap_ker, mk_ker, comap_coe] at this
+  rwa [← RingHom.comap_ker, mk_ker] at this
+
+/-- If every class modulo an ideal `M` of `S` is the image of an element under `g`, then the
+preimage under `g` of `M + J S` is `g⁻¹ M + J`, for every ideal `J` of the source. -/
+theorem comap_sup_map_of_surjective_quotient_mk_comp {S : Type*} [CommRing S] {g : R →+* S}
+    {M : Ideal S} (hg : Function.Surjective ((Quotient.mk M).comp g)) (J : Ideal R) :
+    (M ⊔ J.map g).comap g = M.comap g ⊔ J := by
+  -- `M + J S` is the preimage in `S` of the image of `J` in `S ⧸ M`.
+  have h : M ⊔ J.map g = (J.map ((Quotient.mk M).comp g)).comap (Quotient.mk M) := by
+    rw [← map_map, comap_map_of_surjective' _ Quotient.mk_surjective, mk_ker, sup_comm]
+  rw [h, comap_comap, comap_map_of_surjective' _ hg, ← RingHom.comap_ker, mk_ker, sup_comm]
 
 /-- For ideals `J ≤ I`, the image of `I` in `R ⧸ J` is a minimal nonzero ideal exactly when `I`
 covers `J`, that is, when no ideal lies strictly between `J` and `I`. -/
@@ -370,6 +383,16 @@ theorem Quotient.smul_mk {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided] (r s 
     r • Quotient.mk I s = Quotient.mk I (r * s) := by
   rw [← Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, Quotient.mk_eq_mk]
 
+/-- **An element of the base ring whose image lies in `I` kills `A ⧸ I`**: for an `R`-algebra `A`
+and a two-sided ideal `I` of `A` with `algebraMap R A r ∈ I`, `r • x = 0` for all `x ∈ A ⧸ I`. For
+instance `ℓ ^ ν` kills `O ⧸ (ℓ ^ ν)` for a `ℤ_ℓ`-algebra `O`. -/
+theorem Quotient.smul_eq_zero_of_algebraMap_mem {R A : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] {I : Ideal A} [I.IsTwoSided] {r : R} (hr : algebraMap R A r ∈ I) (x : A ⧸ I) :
+    r • x = 0 := by
+  obtain ⟨y, rfl⟩ := Quotient.mk_surjective x
+  rw [← algebraMap_smul A, Quotient.smul_mk, Quotient.eq_zero_iff_mem]
+  exact I.mul_mem_right y hr
+
 /-- For an element `p` of a commutative `R`-algebra `B`, the sequence `B → B → B ⧸ (p)`, whose
 first map is multiplication by `p`, is exact. -/
 theorem exact_mulLeft_mkₐ_span_singleton {R B : Type*} [CommSemiring R] [CommRing B] [Algebra R B]
@@ -380,7 +403,7 @@ theorem exact_mulLeft_mkₐ_span_singleton {R B : Type*} [CommSemiring R] [CommR
   rw [LinearMap.range_toSpanSingleton] at hexact
   convert hexact using 1 <;> ext b
   · simp [mul_comm]
-  · simp [Quotient.mkₐ_eq_mk, ← Quotient.mk_eq_mk]
+  · simp
 
 end Ideal
 

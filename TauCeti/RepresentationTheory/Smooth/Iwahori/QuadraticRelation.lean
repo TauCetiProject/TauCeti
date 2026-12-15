@@ -81,7 +81,7 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit {R V W : Type*} [S
         (r : (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring)ˣ),
       IsLocalRing.residue (Valued.v (R := K)).valuationSubring
         ⟨u, (Valuation.mem_valuationSubring_iff _ _).mpr hu.le⟩ = (r : _) →
-      φ (ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) x) = c r)
+      φ (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) x) = c r)
     {w : (Valued.v (R := K)).valuationSubring} :
     φ (ρ (TauCeti.permutationGL (Equiv.swap a b) * TauCeti.transvectionUnit hab.ne (w : K)) x) =
       if h0 : IsLocalRing.residue (Valued.v (R := K)).valuationSubring w = 0 then
@@ -106,7 +106,7 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit {R V W : Type*} [S
     have hu_inv : Valued.v ((u⁻¹ : Kˣ) : K) ≤ 1 := by simp [u, hw_eq]
     have hfac : TauCeti.permutationGL (Equiv.swap a b) * TauCeti.transvectionUnit hab.ne (w : K) =
         TauCeti.transvectionUnit hab.ne ((u⁻¹ : Kˣ) : K) *
-          TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
+          GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
           TauCeti.transvectionUnit hab.ne.symm ((u⁻¹ : Kˣ) : K) := by
       simpa only [hu_val] using TauCeti.permutationGL_swap_mul_transvectionUnit hab.ne u
     rw [hfac, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp]
@@ -140,7 +140,7 @@ theorem card_residueField_nsmul_apply_permutationGL_swap_smoothAverage_sum {R V 
         (r : (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring)ˣ),
       IsLocalRing.residue (Valued.v (R := K)).valuationSubring
         ⟨u, (Valuation.mem_valuationSubring_iff _ _).mpr hu.le⟩ = (r : _) →
-      φ (ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) x) = c r) :
+      φ (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) x) = c r) :
     Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) •
         φ (ρ (TauCeti.permutationGL (Equiv.swap a b))
           (Representation.smoothAverage (σ := ρ.comp
@@ -217,7 +217,7 @@ theorem card_residueField_nsmul_apply_permutationGL_swap_smoothAverage {R V W : 
     (hx : ∀ r : (Valued.v (R := K)).valuationSubring,
       ρ (TauCeti.transvectionUnit hab.ne' (r : K)) x = x)
     (hc : ∀ u : Kˣ, Valued.v (u : K) = 1 →
-      φ (ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) x) = c) :
+      φ (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) x) = c) :
     Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) •
         φ (ρ (TauCeti.permutationGL (Equiv.swap a b))
           (Representation.smoothAverage (σ := ρ.comp
@@ -264,7 +264,7 @@ theorem card_residueField_nsmul_smoothAverage_permutationGL_swap_sq {R V : Type*
                 (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
               (ρ (TauCeti.permutationGL (Equiv.swap a b)) v))) =
       v + ∑ r : (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring)ˣ,
-        ρ (TauCeti.diagGL (Pi.mulSingle (M := fun _ : m ↦ Kˣ) a (-(uLift r)⁻¹) *
+        ρ (GeneralLinearGroup.diagonal (Pi.mulSingle (M := fun _ : m ↦ Kˣ) a (-(uLift r)⁻¹) *
             Pi.mulSingle (M := fun _ : m ↦ Kˣ) b (uLift r)))
           (Representation.smoothAverage (σ := ρ.comp
             ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
@@ -283,8 +283,9 @@ theorem card_residueField_nsmul_smoothAverage_permutationGL_swap_sq {R V : Type*
   have hc (u : Kˣ) (hu : Valued.v (u : K) = 1) (r : (IsLocalRing.ResidueField 𝒪)ˣ)
       (hr : IsLocalRing.residue 𝒪 ⟨u, (Valuation.mem_valuationSubring_iff _ _).mpr hu.le⟩ =
         (r : _)) :
-      σ.smoothAverage hI (ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) (ρ τ v)) =
-        ρ (TauCeti.diagGL (Pi.mulSingle a (-(uLift r)⁻¹) * Pi.mulSingle b (uLift r)))
+      σ.smoothAverage hI (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) *
+          Pi.mulSingle b u)) (ρ τ v)) =
+        ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-(uLift r)⁻¹) * Pi.mulSingle b (uLift r)))
           (σ.smoothAverage hI (ρ τ v)) := by
     have hu' : 𝒪.valuation (u : K) = 1 :=
       (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).eq_one_iff_eq_one.mp hu
@@ -298,7 +299,8 @@ theorem card_residueField_nsmul_smoothAverage_permutationGL_swap_sq {R V : Type*
       (σ.smoothAverage_apply_mem_invariants hI _) hu' hsub
   have h := card_residueField_nsmul_apply_permutationGL_swap_smoothAverage_sum ρ hI hab
     (σ.smoothAverage hI)
-    (fun r ↦ ρ (TauCeti.diagGL (Pi.mulSingle a (-(uLift r)⁻¹) * Pi.mulSingle b (uLift r)))
+    (fun r ↦ ρ (GeneralLinearGroup.diagonal (Pi.mulSingle (M := fun _ : m ↦ Kˣ) a (-(uLift r)⁻¹) *
+        Pi.mulSingle (M := fun _ : m ↦ Kˣ) b (uLift r)))
       (σ.smoothAverage hI (ρ τ v))) hφ hx hc
   have hτ2 : ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ τ v) = v := by
     have h1 : TauCeti.permutationGL (Equiv.swap a b) * τ = (1 : GL m K) := by

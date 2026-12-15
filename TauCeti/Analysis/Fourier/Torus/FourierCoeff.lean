@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
-public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
-import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Fourier coefficients of trigonometric series on the torus
@@ -30,6 +29,9 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
   linear in the function.
 * `ContinuousLinearMap.map_mFourierCoeff`: a continuous linear map commutes with taking Fourier
   coefficients.
+* `ContinuousLinearMap.finsupp_sum_apply_mFourierCoeff`: pairing the Fourier coefficients with
+  finitely many vectors through a continuous bilinear form is integrating against a trigonometric
+  polynomial.
 * `TauCeti.UnitAddTorus.mFourierCoeff_mFourier`: the Fourier coefficients of a monomial.
 * `TauCeti.UnitAddTorus.mFourierCoeff_tsum_mFourier_smul`: the Fourier coefficients of an
   absolutely convergent trigonometric series, with the scalar form
@@ -67,10 +69,6 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
   `TauCeti.UnitAddTorus.eLpNorm_mFourierCoeff_top_le`: `‖f̂‖_{ℓ^∞(ℤᵈ)} ≤ ‖f‖_{L¹}`.
 * `TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_top_le`: a trigonometric polynomial is bounded
   by the `ℓ¹` norm of its coefficients.
-* `TauCeti.UnitAddTorus.finsupp_sum_apply_mFourierCoeff`,
-  `TauCeti.UnitAddTorus.finsupp_sum_mFourierCoeff_apply`: pairing the Fourier coefficients of an
-  integrable function with finitely many functionals, or of an integrable function with values in
-  the dual with finitely many vectors, is integrating it against a trigonometric polynomial.
 -/
 
 public section
@@ -131,6 +129,28 @@ theorem _root_.ContinuousLinearMap.map_mFourierCoeff [CompleteSpace E] {F : Type
   simp only [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, ← L.map_smul]
   exact (L.integral_comp_comm (hf.bdd_smul 1 (mFourier (-n)).continuous.aestronglyMeasurable
     (Filter.Eventually.of_forall fun z ↦ (norm_mFourier_apply _ z).le))).symm
+
+/-- Pairing the Fourier coefficients of an integrable `f` with finitely many vectors `c n` through a
+continuous bilinear form `B` is integrating `B (f t)` against the trigonometric polynomial
+`∑ₙ e₋ₙ • c n`. -/
+theorem _root_.ContinuousLinearMap.finsupp_sum_apply_mFourierCoeff [CompleteSpace E] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] (B : E →L[ℂ] F →L[ℂ] ℂ) {f : UnitAddTorus d → E}
+    (hf : Integrable f) (c : (d → ℤ) →₀ F) :
+    (c.sum fun n y ↦ B (mFourierCoeff f n) y) =
+      ∫ t, B (f t) (c.sum fun n y ↦ mFourier (-n) t • y) := by
+  have hint (n : d → ℤ) : Integrable fun t ↦ mFourier (-n) t • B (f t) (c n) :=
+    ((B.flip (c n)).integrable_comp hf).bdd_smul 1 (mFourier (-n)).continuous.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun t ↦ (norm_mFourier_apply _ t).le)
+  have hpt (t : UnitAddTorus d) : B (f t) (c.sum fun n y ↦ mFourier (-n) t • y) =
+      ∑ n ∈ c.support, mFourier (-n) t • B (f t) (c n) := by
+    simp [Finsupp.sum]
+  simp_rw [hpt]
+  rw [integral_finsetSum _ fun n _ ↦ hint n]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  dsimp only
+  rw [← B.flip_apply, (B.flip (c n)).map_mFourierCoeff hf,
+    TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
+  simp only [ContinuousLinearMap.flip_apply]
 
 end UnitAddTorus
 
@@ -252,16 +272,11 @@ theorem hasSum_mFourierCoeff_mul {g : C(UnitAddTorus d, ℂ)} (hg : Summable (mF
 section Lp
 
 -- Mathlib's monomials `mFourierLp` and Fourier basis `mFourierBasis` live on `Lᵖ` for the
--- product of the Haar probability measures on the circle factors, given by this instance; state
--- the results on that same space.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
--- The volume for this instance is a probability measure, but Mathlib only records this with a
--- file-local instance, and TauCeti's global instance concerns the volume of the global
--- `AddCircle.measureSpace`, a different instance; without this instance the Fourier coefficients
--- are not bounded by the `Lᵖ` norms, `1 ≤ p`, below.
-local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+-- product of the Haar probability measures on the circle factors, the volume this scope gives;
+-- state the results on that same space. The scope also records that the volume on each circle
+-- factor is a probability measure, without which the Fourier coefficients are not bounded by the
+-- `Lᵖ` norms, `1 ≤ p`, below.
+open scoped TauCeti.UnitAddTorus.Haar
 
 /-- The volume of the torus, for the measure given by `instMeasureSpaceUnitAddCircle` on each
 circle factor, is a probability measure. That volume is by definition the product
@@ -398,12 +413,12 @@ theorem mFourierLp_zero (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     (mFourierLp p 0 : Lp ℂ p (volume : Measure (UnitAddTorus d))) =
       indicatorConstLp p MeasurableSet.univ (measure_ne_top _ _) (1 : ℂ) := by
   refine Lp.ext ?_
-  -- Under the local instance `instMeasureSpaceUnitAddCircle` of this file, the volume of the torus
+  -- Under the instance `instMeasureSpaceUnitAddCircle` of the open scope, the volume of the torus
   -- is by definition `Measure.pi fun _ ↦ AddCircle.haarAddCircle`, the measure for which
   -- `coeFn_mFourierLp` holds, so both almost-everywhere statements concern the same measure.
   filter_upwards [coeFn_mFourierLp p 0, indicatorConstLp_coeFn (p := p) (c := (1 : ℂ))]
     with x h₁ h₂
-  rw [h₁, h₂, mFourier_zero, Set.indicator_univ, ContinuousMap.one_apply]
+  rw [h₁, h₂, mFourier_zero, Set.indicator_univ, one_apply]
 
 end Lp
 
@@ -477,39 +492,5 @@ theorem eLpNorm_sum_mFourier_smul_top_le (s : Finset (d → ℤ)) (c : (d → �
   refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun n _ ↦ ?_).trans (sum_le_tsum s))
   rw [eNorm_smul, ← ofReal_norm (mFourier n x), norm_mFourier_apply,
     ENNReal.ofReal_one, one_mul]
-
-/-- **Pairing Fourier coefficients with functionals.** Pairing the Fourier coefficients of an
-integrable `f : 𝕋ᵈ → E` with finitely many functionals `c n` is integrating `f` against the
-trigonometric polynomial `∑ₙ e₋ₙ • c n`. -/
-theorem finsupp_sum_apply_mFourierCoeff {f : UnitAddTorus d → E} (hf : Integrable f)
-    (c : (d → ℤ) →₀ StrongDual ℂ E) :
-    (c.sum fun n φ ↦ φ (mFourierCoeff f n)) =
-      ∫ t, (c.sum fun n φ ↦ mFourier (-n) t • φ) (f t) := by
-  have hint (n : d → ℤ) : Integrable fun t ↦ mFourier (-n) t • c n (f t) :=
-    ((c n).integrable_comp hf).bdd_smul 1 (mFourier (-n)).continuous.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun t ↦ (norm_mFourier_apply _ t).le)
-  have hpt (t : UnitAddTorus d) : (c.sum fun n φ ↦ mFourier (-n) t • φ) (f t) =
-      ∑ n ∈ c.support, mFourier (-n) t • c n (f t) := by
-    simp [Finsupp.sum]
-  simp_rw [hpt]
-  rw [integral_finsetSum _ fun n _ ↦ hint n]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  dsimp only
-  rw [(c n).map_mFourierCoeff hf, mFourierCoeff_eq_integral_volume]
-
-omit [CompleteSpace E] in
-/-- **Pairing Fourier coefficients of a dual-valued function with vectors.** Pairing the Fourier
-coefficients of an integrable `g : 𝕋ᵈ → E⋆` with finitely many vectors `c n` is integrating `g`
-against the trigonometric polynomial `∑ₙ e₋ₙ • c n`. -/
-theorem finsupp_sum_mFourierCoeff_apply {g : UnitAddTorus d → StrongDual ℂ E}
-    (hg : Integrable g) (c : (d → ℤ) →₀ E) :
-    (c.sum fun n x ↦ mFourierCoeff g n x) =
-      ∫ t, g t (c.sum fun n x ↦ mFourier (-n) t • x) := by
-  -- Pair with the images of `c n` in the double dual.
-  set J := NormedSpace.inclusionInDoubleDual ℂ E
-  have h := finsupp_sum_apply_mFourierCoeff hg (c.mapRange J J.map_zero)
-  rw [Finsupp.sum_mapRange_index fun _ ↦ zero_apply _] at h
-  simp_rw [Finsupp.sum_mapRange_index fun _ ↦ smul_zero _] at h
-  simpa [J, Finsupp.sum] using h
 
 end TauCeti.UnitAddTorus

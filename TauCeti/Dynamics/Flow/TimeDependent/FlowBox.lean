@@ -66,6 +66,10 @@ of `v`, with the same transit behaviour, and it is `C^n` when `v` is `C^(n+1)` a
   vanishes.
 * `TauCeti.contDiff_timeDependentFlowBoxPushforward`: `Ψ_* w` is `C^n` for a `C^(n+1)` field `v`
   and a `C^n` field `w`.
+* `TauCeti.norm_timeDependentFlowBoxPushforward_sub_le`,
+  `TauCeti.norm_fderiv_timeDependentFlowBoxPushforward_sub_le`: `Ψ_* w τ - v τ` and its derivative
+  are bounded in terms of `w τ` and its derivative at the flow-box coordinate, the bound
+  `exp (K |τ - τ₀|)` on the derivatives of the time maps, and the second derivative of `φ(τ₀, τ)`.
 
 ## References
 
@@ -122,7 +126,7 @@ theorem contDiff_timeDependentFlowBox (n : ℕ)
       fun p : ℝ × E ↦ (p.1, timeDependentFlow v hv τ₀ p.1 p.2) :=
     funext (timeDependentFlowBox_apply hv τ₀)
   rw [h]
-  exact contDiff_fst.prodMk <| (contDiff_timeDependentFlow hv n hvs).comp
+  exact contDiff_fst.prodMk <| (contDiff_succ_timeDependentFlow hv n hvs).comp
     (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((τ₀, p.1), p.2))
 
 /-- The inverse of the flow box of a jointly `C^(n+1)` time-dependent field is `C^(n+1)`. -/
@@ -133,7 +137,7 @@ theorem contDiff_timeDependentFlowBox_symm (n : ℕ)
       fun p : ℝ × E ↦ (p.1, timeDependentFlow v hv p.1 τ₀ p.2) :=
     funext (timeDependentFlowBox_symm_apply hv τ₀)
   rw [h]
-  exact contDiff_fst.prodMk <| (contDiff_timeDependentFlow hv n hvs).comp
+  exact contDiff_fst.prodMk <| (contDiff_succ_timeDependentFlow hv n hvs).comp
     (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((p.1, τ₀), p.2))
 
 /-- The flow box of a jointly `C^(n+1)` time-dependent field, as a `C^(n+1)` diffeomorphism of
@@ -206,7 +210,7 @@ theorem contDiff_timeDependentFlowBoxPushforward (n : ℕ) {w : ℝ → E → E}
     (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2)
     (hws : ContDiff ℝ n fun p : ℝ × E ↦ w p.1 p.2) :
     ContDiff ℝ n fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 := by
-  have hφ := contDiff_timeDependentFlow hv n hvs
+  have hφ := contDiff_succ_timeDependentFlow hv n hvs
   -- The flow-box coordinate `z = φ(τ, τ₀) y` and the derivative `Dφ(τ₀, τ)` there.
   have hz : ContDiff ℝ n fun p : ℝ × E ↦ timeDependentFlow v hv p.1 τ₀ p.2 :=
     (hφ.comp (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((p.1, τ₀), p.2))).of_le
@@ -234,7 +238,7 @@ theorem fderiv_timeDependentFlowBox_timeDependentSuspension
   -- The second component `F (t, x) = φ(τ₀, t) x` of the flow box is differentiable.
   set F : ℝ × E → E := fun q ↦ timeDependentFlow v hv τ₀ q.1 q.2
   have hF : DifferentiableAt ℝ F (τ, z) :=
-    ((contDiff_timeDependentFlow hv 0 (by simpa using hvs)).comp
+    ((contDiff_succ_timeDependentFlow hv 0 (by simpa using hvs)).comp
       (by fun_prop : ContDiff ℝ 1 fun q : ℝ × E ↦ ((τ₀, q.1), q.2))).differentiable
       one_ne_zero _
   -- Its partial derivative in time is the field, ...
@@ -313,5 +317,49 @@ theorem _root_.IsIntegralCurveOn.timeDependentFlowBox_symm_comp
   rw [← isIntegralCurveOn_timeDependentFlowBox_comp_iff hvs, ← comp_assoc,
     (timeDependentFlowBox hv τ₀).self_comp_symm, id_comp]
   exact hη
+
+/-- **Size of a flow-box pushforward**: the pushforward of `w` differs from `v` at `(τ, y)` by at
+most `exp (K |τ - τ₀|) ‖w τ z‖`, where `z = φ(τ, τ₀) y` is the flow-box coordinate of `y`. -/
+theorem norm_timeDependentFlowBoxPushforward_sub_le (w : ℝ → E → E) (τ : ℝ) (y : E) :
+    ‖timeDependentFlowBoxPushforward hv τ₀ w τ y - v τ y‖ ≤
+      Real.exp (K * |τ - τ₀|) * ‖w τ (timeDependentFlow v hv τ τ₀ y)‖ := by
+  rw [timeDependentFlowBoxPushforward_apply, add_sub_cancel_left]
+  exact (ContinuousLinearMap.le_opNorm _ _).trans
+    (mul_le_mul_of_nonneg_right (norm_fderiv_timeDependentFlow_le v hv τ₀ τ _) (norm_nonneg _))
+
+/-- **Derivative of a flow-box pushforward**: for a jointly `C²` field `v` and a field `w τ` which
+is differentiable in space, the derivative of `Ψ_* w τ - v τ` at `y` has norm at most
+`exp (K |τ - τ₀|) (exp (K |τ - τ₀|) ‖D(w τ)(z)‖ + ‖D²φ(τ₀, τ)(z)‖ ‖w τ z‖)`, where
+`z = φ(τ, τ₀) y` is the flow-box coordinate of `y`. -/
+theorem norm_fderiv_timeDependentFlowBoxPushforward_sub_le
+    (hvs : ContDiff ℝ 2 fun p : ℝ × E ↦ v p.1 p.2) {w : ℝ → E → E} {τ : ℝ}
+    (hw : Differentiable ℝ (w τ)) (y : E) :
+    ‖fderiv ℝ (fun y ↦ timeDependentFlowBoxPushforward hv τ₀ w τ y - v τ y) y‖ ≤
+      Real.exp (K * |τ - τ₀|) * (Real.exp (K * |τ - τ₀|) *
+        ‖fderiv ℝ (w τ) (timeDependentFlow v hv τ τ₀ y)‖ +
+        ‖fderiv ℝ (fderiv ℝ (timeDependentFlow v hv τ₀ τ)) (timeDependentFlow v hv τ τ₀ y)‖ *
+          ‖w τ (timeDependentFlow v hv τ τ₀ y)‖) := by
+  set z := timeDependentFlow v hv τ τ₀ y
+  -- `Ψ_* w τ - v τ = G ∘ φ(τ, τ₀)` for `G x = Dφ(τ₀, τ)(x) (w τ x)`.
+  have hsub : (fun y ↦ timeDependentFlowBoxPushforward hv τ₀ w τ y - v τ y) =
+      (fun x ↦ fderiv ℝ (timeDependentFlow v hv τ₀ τ) x (w τ x)) ∘
+        timeDependentFlow v hv τ τ₀ := by
+    funext y
+    simp [timeDependentFlowBoxPushforward_apply]
+  have hA : Differentiable ℝ (fderiv ℝ (timeDependentFlow v hv τ₀ τ)) :=
+    ((contDiff_timeDependentFlow_apply hv (r := 2) (by simpa using hvs) τ₀ τ).fderiv_right
+      (m := 1) le_rfl).differentiable one_ne_zero
+  have hφ := differentiable_timeDependentFlow hv (hvs.of_le (by norm_num)) τ τ₀ y
+  rw [hsub, fderiv_comp y ((hA z).clm_apply (hw z)) hφ, fderiv_clm_apply (hA z) (hw z), mul_comm]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul ?_
+    (norm_fderiv_timeDependentFlow_le v hv τ τ₀ y |>.trans_eq (by rw [abs_sub_comm]))
+    (norm_nonneg _) (by positivity))
+  refine (norm_add_le _ _).trans (add_le_add ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_mul_of_nonneg_right (norm_fderiv_timeDependentFlow_le v hv τ₀ τ z) (norm_nonneg _)))
+    ?_)
+  calc ‖(fderiv ℝ (fderiv ℝ (timeDependentFlow v hv τ₀ τ)) z).flip (w τ z)‖
+      ≤ ‖(fderiv ℝ (fderiv ℝ (timeDependentFlow v hv τ₀ τ)) z).flip‖ * ‖w τ z‖ :=
+        ContinuousLinearMap.le_opNorm _ _
+    _ = _ := by rw [ContinuousLinearMap.opNorm_flip]
 
 end TauCeti

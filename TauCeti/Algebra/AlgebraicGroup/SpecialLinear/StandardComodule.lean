@@ -38,6 +38,8 @@ theory.
 * `TauCeti.SpecialLinear.isFaithful_standardComodule`: the standard representation is faithful.
 * `TauCeti.SpecialLinear.mulVec_mem`: a standard subcomodule is stable under every determinant-one
   matrix.
+* `TauCeti.SpecialLinear.exists_specialLinearGroup_mulVec`: for `m ≥ 2`, the determinant-one
+  matrices act transitively on the nonzero vectors of `k^m`.
 * `TauCeti.SpecialLinear.instIsSimpleOrderSubcomodule`: over a field, the standard comodule is
   simple in every positive rank.
 
@@ -269,7 +271,7 @@ variable (k : Type u) [Field k] (m : ℕ) [NeZero m]
 omit [NeZero m] in
 /-- For `m ≥ 2`, every nonzero vector of `k^m` is the image of every other one under a
 determinant-one matrix. -/
-private theorem exists_specialLinearGroup_mulVec {v w : Fin m → k} (hm : 2 ≤ m)
+theorem exists_specialLinearGroup_mulVec {v w : Fin m → k} (hm : 2 ≤ m)
     (hv : v ≠ 0) (hw : w ≠ 0) :
     ∃ g : Matrix.SpecialLinearGroup (Fin m) k,
       (g : Matrix (Fin m) (Fin m) k) *ᵥ w = v := by

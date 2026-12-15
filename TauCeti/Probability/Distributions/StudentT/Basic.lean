@@ -6,7 +6,7 @@ Authors: Claude, Codex
 module
 
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Probability.Distributions.Cauchy
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -242,12 +242,12 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a Student t law has a density. -/
 theorem hasPDF_of_hasLaw_studentTMeasure (hX : HasLaw X (studentTMeasure ν) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_studentTPDF ν).aemeasurable hX
+  hX.hasPDF (measurable_studentTPDF ν).aemeasurable
 
 /-- The density of a Student t law is `studentTPDF`. -/
 theorem pdf_eq_studentTPDF_of_hasLaw_studentTMeasure (hX : HasLaw X (studentTMeasure ν) P) :
     pdf X P volume =ᵐ[volume] studentTPDF ν :=
-  pdf_eq_of_hasLaw_withDensity (measurable_studentTPDF ν).aemeasurable hX
+  hX.pdf_eq (measurable_studentTPDF ν).aemeasurable
 
 /-- The Radon–Nikodym derivative of a Student t law against Lebesgue measure is `studentTPDF`. -/
 theorem rnDeriv_studentTMeasure (ν : ℝ) :

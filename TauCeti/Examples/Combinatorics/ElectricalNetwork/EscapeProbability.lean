@@ -116,6 +116,10 @@ noncomputable def loopEdge : ElectricalNetwork (Fin 2) where
   symm i j := by fin_cases i <;> fin_cases j <;> rfl
   nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
 
+/-- The conductances of the unit edge with a loop. -/
+theorem loopEdge_cond (i j : Fin 2) : loopEdge.cond i j = ![![1, 1], ![1, 0]] i j :=
+  (rfl)
+
 /-- The unit edge with a loop is connected. -/
 theorem preconnected_loopEdge : loopEdge.graph.Preconnected := by
   have h01 : loopEdge.graph.Adj 0 1 := loopEdge.graph_adj.2 ⟨by decide, by simp [loopEdge]⟩

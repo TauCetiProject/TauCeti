@@ -19,9 +19,10 @@ this is a group homomorphism from the homeomorphism group to the group of `k`-li
 of `Hₘ(X; R)` (`Homeomorph.singularHomologyAction`), for coefficients `R` in a module category over
 a ring `k`; with `R = ℤ` it is the action of `X ≃ₜ X` on integral homology.
 
-Homotopic maps induce the same map on singular homology, so a homeomorphism homotopic to the
-identity acts trivially (`Homeomorph.singularHomologyAction_eq_one_of_homotopic`): the action of
-`φ` depends only on the homotopy class of `φ`.
+Homotopic maps induce the same map on singular homology, so homotopic homeomorphisms act in the
+same way (`Homeomorph.singularHomologyAction_eq_of_homotopic`): the action of `φ` depends only on
+the homotopy class of `φ`. In particular a homeomorphism homotopic to the identity acts trivially
+(`Homeomorph.singularHomologyAction_eq_one_of_homotopic`).
 
 The factor swap `(x, y) ↦ (y, x)` of `X × X` (`Homeomorph.prodComm`) does not act trivially on
 `Hₘ(X × X; R)` in a positive degree `m` in which `Hₘ(X; R)` is nontrivial
@@ -46,6 +47,8 @@ trivially on integral homology without torsion exactly when it acts trivially on
 ## Main results
 
 * `Homeomorph.singularHomologyAction_apply`: the action of `φ` is the map induced by `φ`.
+* `Homeomorph.singularHomologyAction_eq_of_homotopic`: homotopic homeomorphisms act in the same
+  way.
 * `Homeomorph.singularHomologyAction_eq_one_of_homotopic`: homeomorphisms homotopic to the identity
   act trivially.
 * `Homeomorph.singularHomologyAction_prodComm_ne_one`: the factor swap of `X × X` acts nontrivially
@@ -106,19 +109,28 @@ theorem singularHomologyAction_apply (φ : X ≃ₜ X)
   (rfl)
 
 variable {R m} in
-/-- **Homeomorphisms homotopic to the identity act trivially on singular homology.** -/
-theorem singularHomologyAction_eq_one_of_homotopic {φ : X ≃ₜ X}
-    (h : (ContinuousMap.id X).Homotopic φ.toContinuousMap) : singularHomologyAction R m φ = 1 := by
+/-- **Homotopic homeomorphisms act in the same way on singular homology.** -/
+theorem singularHomologyAction_eq_of_homotopic {φ ψ : X ≃ₜ X}
+    (h : φ.toContinuousMap.Homotopic ψ.toContinuousMap) :
+    singularHomologyAction R m φ = singularHomologyAction R m ψ := by
   ext x
   have hmap := TopCat.Homotopy.congr_homologyMap_singularChainComplexFunctor
-    (f := 𝟙 (TopCat.of X)) (g := TopCat.ofHom φ.toContinuousMap) h.some R m
-  rw [singularHomologyAction_apply, FunLike.coe_one_eq_id, id_eq]
+    (f := TopCat.ofHom φ.toContinuousMap) (g := TopCat.ofHom ψ.toContinuousMap) h.some R m
+  rw [singularHomologyAction_apply, singularHomologyAction_apply]
   -- The map induced on singular homology is the homology map of the induced chain map.
   change (HomologicalComplex.homologyMap
     (((singularChainComplexFunctor (ModuleCat.{u} k)).obj R).map (TopCat.ofHom φ.toContinuousMap))
-      m).hom x = x
-  rw [← hmap, CategoryTheory.Functor.map_id, HomologicalComplex.homologyMap_id, ModuleCat.hom_id]
-  rfl
+      m).hom x = (HomologicalComplex.homologyMap
+    (((singularChainComplexFunctor (ModuleCat.{u} k)).obj R).map (TopCat.ofHom ψ.toContinuousMap))
+      m).hom x
+  rw [hmap]
+
+variable {R m} in
+/-- **Homeomorphisms homotopic to the identity act trivially on singular homology.** -/
+theorem singularHomologyAction_eq_one_of_homotopic {φ : X ≃ₜ X}
+    (h : (ContinuousMap.id X).Homotopic φ.toContinuousMap) : singularHomologyAction R m φ = 1 :=
+  -- The identity homeomorphism has the identity of `X` as its underlying continuous map.
+  ((singularHomologyAction_eq_of_homotopic (φ := 1) h).symm.trans (map_one _))
 
 /-- **The factor swap acts nontrivially on homology.** If `Hₘ(X; R)` is nontrivial in a positive
 degree `m`, the swap `(x, y) ↦ (y, x)` of `X × X` does not act trivially on `Hₘ(X × X; R)`: it

@@ -68,13 +68,10 @@ theorem IsHomogeneous.exists_dvd_isHomogeneous_not_sq_dvd {F : MvPolynomial (Fin
     simpa only [g, φ, algebraMap_int_eq] using separable_map_radical f ℚ L
   have hdeg : (g.map φ).natDegree = g.natDegree :=
     natDegree_map_eq_of_injective (RingHom.injective_int φ) g
-  -- `f` and `g` have the same roots in `L`: for `f ≠ 0`, as `g ∣ f ∣ g ^ n`, and for `f = 0`,
-  -- as `g = 1` and `roots 0 = 0`.
-  have hroots : (g.map φ).roots.toFinset = (f.map φ).roots.toFinset :=
-    roots_toFinset_map_radical f φ
+  -- `f` has exactly `deg g` distinct roots in `L`.
   have hcard : g.natDegree = ((f.map φ).roots.toFinset).card := by
-    rw [← hroots, Multiset.toFinset_card_of_nodup (nodup_roots hsep),
-      IsAlgClosed.card_roots_eq_natDegree, hdeg]
+    simpa only [g, φ, algebraMap_int_eq] using
+      (card_roots_toFinset_map_eq_natDegree_radical f ℚ L (IsAlgClosed.splits _)).symm
   refine ⟨g.homogenize g.natDegree, ?_, hcard ▸ isHomogeneous_homogenize g, fun a b _ ↦ ?_⟩
   · rw [← hFf, homogenize_eq_X_pow_mul_homogenize_natDegree hfd]
     exact (homogenize_dvd hgf).mul_left _

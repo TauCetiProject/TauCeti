@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 
 /-!
 # Partial derivatives of multivariate polynomials: chain rule, degree and coefficients
@@ -62,6 +63,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 ## Main results
 
 * `MvPolynomial.pderiv_X_mul_of_ne`: multiplication by `Xᵢ` commutes with `∂/∂Xⱼ` for `j ≠ i`.
+* `MvPolynomial.pderiv_pderiv_pderiv_eq_zero`: a vanishing second derivative still vanishes after
+  any further partial derivative.
 * `MvPolynomial.pderiv_aeval`: the chain rule, summed over all variables of a finite type.
 * `MvPolynomial.derivative_aeval`: the chain rule for a substitution of univariate polynomials.
 * `MvPolynomial.pderiv_aeval_of_vars_subset`: the chain rule, summed over a finite set containing
@@ -83,6 +86,11 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
 * `MvPolynomial.totalDegree_iterate_pderiv_le`: the `k`-th iterated partial derivative has total
   degree at most `totalDegree p - k`.
+* `MvPolynomial.degreeOf_pderiv_le'`, `MvPolynomial.degreeOf_add_sum_C_mul_pderiv_le`: partial
+  differentiation and linear combinations of partial derivatives do not increase `degreeOf i`.
+* `MvPolynomial.aeval_update_of_degreeOf_le_one`,
+  `MvPolynomial.aeval_add_pderiv_of_degreeOf_le_one`: polynomials of degree at most `1` in
+  distinguished variables satisfy exact affine evaluation formulas via `pderiv`.
 * `MvPolynomial.degreeOf_iterate_pderiv_le`: the `k`-th iterated partial derivative along `Xᵢ` has
   degree at most `degreeOf i p - k` in `Xᵢ`.
 * `MvPolynomial.iterate_pderiv_eq_zero_of_degreeOf_lt`: the `k`-th iterated partial derivative
@@ -137,6 +145,11 @@ variable `Xⱼ`. -/
 theorem pderiv_X_mul_of_ne {i j : σ} (hij : i ≠ j) (p : MvPolynomial σ R) :
     pderiv j (X i * p) = X i * pderiv j p := by
   rw [Derivation.leibniz, pderiv_X_of_ne hij, smul_zero, add_zero, smul_eq_mul]
+
+/-- If `∂_i ∂_j P = 0`, then also `∂_i ∂_j (∂_k P) = 0`: partial derivatives commute. -/
+theorem pderiv_pderiv_pderiv_eq_zero {P : MvPolynomial σ R} {i j : σ}
+    (h : pderiv i (pderiv j P) = 0) (k : σ) : pderiv i (pderiv j (pderiv k P)) = 0 := by
+  rw [pderiv_comm j k, pderiv_comm i k, h, map_zero]
 
 /-- **The chain rule**: `∂/∂Y_j (p(f)) = ∑ᵢ (∂p/∂Xᵢ)(f) · ∂fᵢ/∂Y_j` for a substitution
 `Xᵢ ↦ fᵢ` of polynomials in the variables `Y`. -/
@@ -277,6 +290,85 @@ theorem degreeOf_pderiv_le (i : σ) (p : MvPolynomial σ R) :
   have h := monomial_le_degreeOf i (mem_support_iff.2 (left_ne_zero_of_mul hm))
   simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h
   omega
+
+/-- Partial differentiation along `Xⱼ` does not increase the degree in `Xᵢ`. -/
+theorem degreeOf_pderiv_le' (i j : σ) (p : MvPolynomial σ R) :
+    (pderiv j p).degreeOf i ≤ p.degreeOf i := by
+  classical
+  have h := factorial_smul_hasseDeriv_single j 1 p
+  simp only [Nat.factorial_one, one_smul, Function.iterate_one] at h
+  rw [← h]
+  exact (degreeOf_hasseDeriv_le (Finsupp.single j 1) p i).trans (Nat.sub_le _ _)
+
+/-- Adding a linear combination of partial derivatives does not increase `degreeOf i`. -/
+theorem degreeOf_add_sum_C_mul_pderiv_le {ι : Type*} (i : σ) (s : Finset ι) (c : ι → R)
+    (j : ι → σ) (p : MvPolynomial σ R) :
+    (p + ∑ t ∈ s, C (c t) * pderiv (j t) p).degreeOf i ≤ p.degreeOf i :=
+  (degreeOf_add_le i _ _).trans <| max_le le_rfl <| (degreeOf_sum_le i s _).trans <|
+    Finset.sup_le fun t _ ↦
+      (degreeOf_C_mul_le (pderiv (j t) p) i (c t)).trans (degreeOf_pderiv_le' i (j t) p)
+
+private theorem monomial_aeval_update_of_le_one {S : Type*} [CommSemiring S] [Algebra R S]
+    [DecidableEq σ] (m : σ →₀ ℕ) (r : R) {w : σ} (hmw : m w ≤ 1)
+    {z : σ → S} (hzw : z w = 0) (c : S) :
+    aeval (Function.update z w c) (monomial m r) =
+      aeval z (monomial m r) + c * aeval z (pderiv w (monomial m r)) := by
+  simp only [pderiv_monomial, aeval_monomial]
+  rcases (by omega : m w = 0 ∨ m w = 1) with h0 | h1
+  · have hprod : (m.prod fun s k ↦ (Function.update z w c s) ^ k) = m.prod fun s k ↦ z s ^ k :=
+      Finset.prod_congr rfl fun s hs ↦ by
+        have hsw : s ≠ w := fun h ↦ (Finsupp.mem_support_iff.1 hs) (h ▸ h0)
+        simp [hsw]
+    simp [h0, hprod]
+  · have hw_mem : w ∈ m.support := by simp [Finsupp.mem_support_iff, h1]
+    have hzero : (m.prod fun s k ↦ z s ^ k) = 0 :=
+      Finset.prod_eq_zero (i := w) hw_mem (by simp [h1, hzw])
+    have hsub :
+        c * ((m - Finsupp.single w (1 : ℕ)).prod fun s k ↦ z s ^ k) =
+          m.prod fun s k ↦ (Function.update z w c s) ^ k := by
+      rw [Finsupp.prod_of_support_subset (m - Finsupp.single w (1 : ℕ)) Finsupp.support_tsub
+        (fun s k ↦ z s ^ k) (fun _ _ ↦ pow_zero _), Finsupp.prod,
+        ← Finset.mul_prod_erase m.support (fun s ↦ (Function.update z w c s) ^ m s) hw_mem,
+        ← Finset.mul_prod_erase m.support (fun s ↦ z s ^ (m - Finsupp.single w (1 : ℕ)) s) hw_mem]
+      simp only [Function.update_self, h1, pow_one, Finsupp.tsub_apply, Finsupp.single_eq_same,
+        Nat.sub_self, pow_zero, one_mul]
+      congr 1
+      refine Finset.prod_congr rfl fun s hs ↦ ?_
+      have hsw : s ≠ w := (Finset.mem_erase.1 hs).1
+      simp [hsw]
+    rw [hzero, mul_zero, zero_add, h1, Nat.cast_one, mul_one, ← mul_left_comm, hsub]
+
+/-- A polynomial of degree at most `1` in `X_w` is affine in that coordinate: changing a zero
+coordinate `z w = 0` to `c` adds `c * (∂f/∂X_w)(z)`. -/
+theorem aeval_update_of_degreeOf_le_one {S : Type*} [CommSemiring S] [Algebra R S]
+    [DecidableEq σ] {f : MvPolynomial σ R} {w : σ} (hw : f.degreeOf w ≤ 1)
+    {z : σ → S} (hzw : z w = 0) (c : S) :
+    aeval (Function.update z w c) f = aeval z f + c * aeval z (pderiv w f) := by
+  conv_lhs => rw [f.as_sum]
+  conv_rhs => rw [f.as_sum]
+  simp only [map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun m hm ↦
+    monomial_aeval_update_of_le_one m (f.coeff m) (degreeOf_le_iff.1 hw m hm) hzw c
+
+/-- Evaluating `f + C α * ∂f/∂X_u + C β * ∂f/∂X_v` (with `α + β = 1`) at a point `z` with
+`z u = z v = 0`, for `f` of degree at most `1` in `X_u` and `X_v`, yields the affine combination
+of evaluating `f` with `u` or `v` updated to `1`. -/
+theorem aeval_add_pderiv_of_degreeOf_le_one {S : Type*} [CommSemiring S] [Algebra R S]
+    [DecidableEq σ] {f : MvPolynomial σ R} {u v : σ}
+    (hu : f.degreeOf u ≤ 1) (hv : f.degreeOf v ≤ 1) {α β : R} (hαβ : α + β = 1)
+    {z : σ → S} (hzu : z u = 0) (hzv : z v = 0) :
+    aeval z (f + C α * pderiv u f + C β * pderiv v f) =
+      algebraMap R S α * aeval (Function.update z u 1) f +
+        algebraMap R S β * aeval (Function.update z v 1) f := by
+  rw [aeval_update_of_degreeOf_le_one hu hzu 1, aeval_update_of_degreeOf_le_one hv hzv 1]
+  have h1 : algebraMap R S α + algebraMap R S β = 1 := by rw [← map_add, hαβ, map_one]
+  simp only [map_add, map_mul, aeval_C, one_mul, mul_add]
+  calc aeval z f + algebraMap R S α * aeval z (pderiv u f) +
+        algebraMap R S β * aeval z (pderiv v f)
+      = (algebraMap R S α + algebraMap R S β) * aeval z f +
+        algebraMap R S α * aeval z (pderiv u f) +
+        algebraMap R S β * aeval z (pderiv v f) := by rw [h1, one_mul]
+    _ = _ := by ring
 
 /-- The `k`-th iterated partial derivative along `Xᵢ` lowers the degree in `Xᵢ` by at least
 `k`. -/
