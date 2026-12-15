@@ -163,8 +163,11 @@ private theorem adamsBashforth_orderConditions_self {k : ℕ} (hk : 0 < k) :
     sum_eval_derivative_mul_integral_basis_range hP]
 
 /-- The Adams-Bashforth method does not satisfy the order condition for `k + 1`. -/
-private theorem not_adamsBashforth_orderConditions_succ {k : ℕ} (hk : 0 < k) :
+private theorem not_adamsBashforth_orderConditions_succ {k : ℕ} :
     ¬ (adamsBashforth k).OrderConditions (k + 1) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- for `k = 0` the condition `∑ j, α j = 0` fails
+    exact fun h ↦ by simpa using (LinearMultistepMethod.orderConditions_iff _).1 h 0 (Nat.zero_le _)
   -- the node polynomial is nonnegative on `[k - 1, k]`, so its integral is positive
   have hpos := Polynomial.integral_eval_pos Lagrange.nodal_ne_zero (by linarith : (k : ℝ) - 1 < k)
     fun x hx ↦ eval_nodal_range_nonneg (k := k) hx.1
@@ -175,7 +178,7 @@ private theorem not_adamsBashforth_orderConditions_succ {k : ℕ} (hk : 0 < k) :
 satisfies the order conditions up to `k` and not up to `k + 1`: its order is exactly `k`. -/
 theorem adamsBashforth_orderConditions {k : ℕ} (hk : 0 < k) :
     (adamsBashforth k).OrderConditions k ∧ ¬ (adamsBashforth k).OrderConditions (k + 1) :=
-  ⟨adamsBashforth_orderConditions_self hk, not_adamsBashforth_orderConditions_succ hk⟩
+  ⟨adamsBashforth_orderConditions_self hk, not_adamsBashforth_orderConditions_succ⟩
 
 /-- The one-step Adams-Bashforth method is the explicit Euler method: `α = (-1, 1)` and
 `β = (1, 0)`. -/
@@ -220,8 +223,11 @@ private theorem adamsMoulton_orderConditions_succ {k : ℕ} (hk : 0 < k) :
     sum_eval_derivative_mul_integral_basis_range hP]
 
 /-- The Adams-Moulton method does not satisfy the order condition for `k + 2`. -/
-private theorem not_adamsMoulton_orderConditions_add_two {k : ℕ} (hk : 0 < k) :
+private theorem not_adamsMoulton_orderConditions_add_two {k : ℕ} :
     ¬ (adamsMoulton k).OrderConditions (k + 2) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- for `k = 0` the condition `∑ j, α j = 0` fails
+    exact fun h ↦ by simpa using (LinearMultistepMethod.orderConditions_iff _).1 h 0 (Nat.zero_le _)
   -- on `[k - 1, k]` the node polynomial is `∏ i < k, (x - i)`, which is nonnegative, times
   -- `x - k`, which is nonpositive, so the integral of its negative is positive
   have hneg := Polynomial.integral_eval_pos (neg_ne_zero.2 Lagrange.nodal_ne_zero)
@@ -238,6 +244,6 @@ satisfies the order conditions up to `k + 1` and not up to `k + 2`: its order is
 `k + 1`. -/
 theorem adamsMoulton_orderConditions {k : ℕ} (hk : 0 < k) :
     (adamsMoulton k).OrderConditions (k + 1) ∧ ¬ (adamsMoulton k).OrderConditions (k + 2) :=
-  ⟨adamsMoulton_orderConditions_succ hk, not_adamsMoulton_orderConditions_add_two hk⟩
+  ⟨adamsMoulton_orderConditions_succ hk, not_adamsMoulton_orderConditions_add_two⟩
 
 end TauCeti
