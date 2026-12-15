@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!

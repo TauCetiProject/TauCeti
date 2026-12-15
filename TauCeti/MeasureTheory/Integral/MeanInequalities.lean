@@ -18,7 +18,6 @@ import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.Integral.Bochner.Holder
 
 /-!
 # Variants of Hölder's inequality
@@ -88,8 +87,6 @@ expected products without any independence assumption.
 * `MeasureTheory.sq_lintegral_le`: lower-integral Cauchy–Schwarz inequality; if `f` and `g` are
   a.e. measurable and `h x ^ 2 ≤ f x * g x` almost everywhere with respect to `μ`, then
   `(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, f x ∂μ) * (∫⁻ x, g x ∂μ)`.
-* `MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero`: Cauchy–Schwarz on the support; if
-  `g` vanishes almost everywhere off `S`, then `‖∫ g dμ‖² ≤ μ S · ∫_S ‖g‖² dμ`.
 
 ## References
 
@@ -101,19 +98,13 @@ expected products without any independence assumption.
   `grh/src/Lib/General/Measure/IdempotentKernel.lean`
   (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/IdempotentKernel.lean)
   of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), weakened to an a.e. bound.
-* `MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero` is adapted from grh-lean
-  (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
-  Apache 2.0, Copyright 2026 Anthropic, PBC), folder `grh`, file
-  `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean` (`New.Floors.enorm_integral_sq_le`), for
-  functions with values in any real normed space, with `g` vanishing almost everywhere off `S`.
 -/
 
 public section
 
-open MeasureTheory
-
 namespace TauCeti
 
+open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
 /-- Weighted Cauchy–Schwarz for extended nonnegative functions. The weight must be positive
@@ -566,17 +557,5 @@ theorem sq_lintegral_le {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {f g h 
         lintegral_mono_ae (h_sq.mono fun _ hx ↦ ENNReal.sq_le_mul_iff.mp hx)
     _ ≤ (∫⁻ x, f x ∂μ) ^ (2 : ℝ)⁻¹ * (∫⁻ x, g x ∂μ) ^ (2 : ℝ)⁻¹ :=
         ENNReal.lintegral_mul_norm_pow_le hf hg (by positivity) (by positivity) (by norm_num)
-
-/-- **Cauchy–Schwarz on the support.** If `g` vanishes almost everywhere off `S`, then the square
-of the norm of its integral is at most `μ S` times the integral of `‖g‖²` over `S`. -/
-theorem eNorm_integral_sq_le_of_ae_compl_eq_zero {Z E : Type*} [MeasurableSpace Z]
-    {μ : Measure Z} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : Z → E} {S : Set Z}
-    (hS : ∀ᵐ x ∂μ, x ∉ S → g x = 0) :
-    ‖∫ x, g x ∂μ‖ₑ ^ 2 ≤ μ S * ∫⁻ x in S, ‖g x‖ₑ ^ 2 ∂μ := by
-  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero hS]
-  have h := TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul (μ := μ.restrict S) g
-    (r := 2) one_le_two
-  norm_num [Measure.restrict_apply_univ, ENNReal.rpow_two] at h
-  exact h
 
 end MeasureTheory
