@@ -28,11 +28,11 @@ Let `ρ : SL(2, ℤ) →* G` be a homomorphism into a monoid, for instance a lin
 * `ρ` has finite image;
 * `B` has finite order.
 
-The first is certified by a homomorphism `φ : SL(2, ℤ/L) →* G` out of the finite quotient that
-matches `A` and `B` on the reductions of `S` and `T`: since `S` and `T` generate `SL(2, ℤ)`,
-`φ` composed with reduction modulo `L` is then `ρ`, so `ρ` kills the kernel `Γ(L)` of the
-reduction. Conversely, reduction modulo `L` is surjective, so every `ρ` killing `Γ(L)` factors
-through it (`MonoidHom.Gamma_le_ker_iff_exists_map_S_T`).
+The first is certified by a homomorphism `φ : SL(2, ℤ/L) →* G` out of the reduction quotient
+(finite when `L ≠ 0`, infinite for `L = 0`) that matches `A` and `B` on the reductions of `S` and
+`T`: since `S` and `T` generate `SL(2, ℤ)`, `φ` composed with reduction modulo `L` is then `ρ`,
+so `ρ` kills the kernel `Γ(L)` of the reduction. Conversely, reduction modulo `L` is surjective,
+so every `ρ` killing `Γ(L)` factors through it (`MonoidHom.Gamma_le_ker_iff_exists_map_S_T`).
 
 The forward implications hold. For `L ≠ 0`, a homomorphism killing `Γ(L)` factors through the
 finite group `SL(2, ℤ/L)` (`TauCeti.ModularGroup.exists_comp_map_eq_of_Gamma_le_ker`), so it has
@@ -78,10 +78,11 @@ namespace MonoidHom
 
 variable {G : Type*} [Monoid G]
 
-/-- **Congruence containment from a finite-quotient witness.** A homomorphism `ρ` out of
+/-- **Congruence containment from a reduction-quotient witness.** A homomorphism `ρ` out of
 `SL(2, ℤ)` kills the principal congruence subgroup `Γ(L)` exactly when some homomorphism out of
-`SL(2, ℤ/L)` agrees with `ρ` on the reductions of `S` and `T`; such a homomorphism `φ` then
-satisfies `φ.comp (SpecialLinearGroup.map (Int.castRingHom (ZMod L))) = ρ`. -/
+`SL(2, ℤ/L)` (a finite group when `L ≠ 0`) agrees with `ρ` on the reductions of `S` and `T`;
+such a homomorphism `φ` then satisfies
+`φ.comp (SpecialLinearGroup.map (Int.castRingHom (ZMod L))) = ρ`. -/
 theorem Gamma_le_ker_iff_exists_map_S_T (ρ : SL(2, ℤ) →* G) (L : ℕ) :
     Gamma L ≤ ρ.ker ↔ ∃ φ : SL(2, ZMod L) →* G,
       φ (SpecialLinearGroup.map (Int.castRingHom (ZMod L)) S) = ρ S ∧
