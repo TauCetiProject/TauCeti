@@ -52,8 +52,6 @@ cones, which lets chart transitions of a manifold with corners compare the corne
   positive tangent cones.
 * `ContinuousLinearEquiv.mem_posTangentConeAt_image_iff`: a continuous linear equivalence carries
   positive tangent cones onto positive tangent cones.
-* `HasDerivWithinAt.mem_posTangentConeAt`: the right derivative of a curve which frequently lies
-  in a set, just after the base time, is a positive tangent vector of that set.
 * `Filter.Tendsto.mem_posTangentConeAt_of_tendsto_inv_smul`: limits of positively rescaled points
   of a set lie in its positive tangent cone.
 * `Convex.add_sub_mem_posTangentConeAt`: the positive tangent cone of a convex set `s` at `x` is
@@ -248,18 +246,6 @@ theorem ContinuousLinearEquiv.mem_posTangentConeAt_image_iff {E F : Type*} [Norm
     {x y : E} : e y ∈ posTangentConeAt (e '' s) (e x) ↔ y ∈ posTangentConeAt s x := by
   refine ⟨fun h ↦ ?_, fun h ↦ e.hasFDerivAt.hasFDerivWithinAt.mapsTo_posTangentConeAt h⟩
   simpa [e.symm_image_image] using e.symm.hasFDerivAt.hasFDerivWithinAt.mapsTo_posTangentConeAt h
-
-/-- If a curve `x` has right derivative `w` at `t` and lies in `s` at times arbitrarily close to
-`t` from the right, then `w` is a positive tangent vector of `s` at `x t`. -/
-theorem HasDerivWithinAt.mem_posTangentConeAt {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {x : ℝ → E} {w : E} {t : ℝ} {s : Set E}
-    (hx : HasDerivWithinAt x w (Ici t) t) (hs : ∃ᶠ τ in 𝓝[>] t, x τ ∈ s) :
-    w ∈ posTangentConeAt s (x t) := by
-  have h1 : (1 : ℝ) ∈ posTangentConeAt (Ici t ∩ x ⁻¹' s) t :=
-    one_mem_posTangentConeAt_iff_frequently.2 <| (hs.and_eventually self_mem_nhdsWithin).mono
-      fun τ ⟨h, hτ⟩ ↦ ⟨le_of_lt hτ, h⟩
-  refine posTangentConeAt_mono ((image_mono inter_subset_right).trans (image_preimage_subset x s))
-    (by simpa using (hx.mono inter_subset_left).hasFDerivWithinAt.mapsTo_posTangentConeAt h1)
 
 /-- **Blow-up limits lie in the positive tangent cone.** If `z n ∈ S` eventually, `λ n → 0⁺` and
 `(λ n)⁻¹ • (z n - x) → w`, then `w` belongs to the positive tangent cone of `S` at `x`. -/

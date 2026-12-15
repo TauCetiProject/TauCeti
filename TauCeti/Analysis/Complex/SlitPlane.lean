@@ -31,6 +31,8 @@ The slit plane is invariant under complex conjugation and under inversion `z ↦
 For a point `z ≠ 1` of the unit circle, `-z` lies in the slit plane, and for a point `z ≠ 1` of
 the closed unit disc, `1 - z` has positive real part. When `‖x‖ + ‖y‖ < 1`, the point
 `x / (1 - y)` lies in the open unit disc, hence `1 - x / (1 - y)` lies in the slit plane.
+The maps `z ↦ −4z/(1 − z)²` on the unit disc and `z ↦ −27z/(4(1 − z)³)` on the disc
+`‖z‖ < 1/2` take values in the principal cut plane `{w | 1 - w ∈ slitPlane}`.
 
 Translating a point of the slit plane by a nonnegative real number keeps it in the slit plane,
 and translating a point of `slitPlane ∪ {0}` by a positive one lands in the slit plane. A positive
@@ -77,6 +79,8 @@ star-convex about every negative real, hence connected.
   `IsCompact.exists_le_norm_one_sub_ofReal_mul`
 * `Complex.one_sub_mem_slitPlane_iff`, `Complex.one_sub_mem_slitPlane_of_norm_lt_one`
 * `Complex.norm_div_one_sub_lt_one`
+* `Complex.one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane`,
+  `Complex.one_sub_neg_twenty_seven_mul_div_mem_slitPlane`
 * `Complex.isOpen_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_one_sub_mem_slitPlane`,
@@ -628,6 +632,74 @@ theorem norm_div_one_sub_lt_one {x y : ℂ} (hxy : ‖x‖ + ‖y‖ < 1) :
   have hy : 1 - ‖y‖ ≤ ‖1 - y‖ := by simpa using norm_sub_norm_le (1 : ℂ) y
   rw [norm_div, div_lt_one (by linarith [norm_nonneg x])]
   linarith
+
+/-- For `‖z‖ < 1`, `1 + 4z/(1 − z)² = ((1 + z)/(1 − z))²` lies in the slit plane, since
+`(1 + z)/(1 − z)` lies in the right half-plane: the map `z ↦ −4z/(1 − z)²` sends the unit disk into
+the cut plane `ℂ \ [1, ∞)`. -/
+theorem one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane {z : ℂ} (hz : ‖z‖ < 1) :
+    1 - -4 * z / (1 - z) ^ 2 ∈ slitPlane := by
+  have hsz : 1 - z ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one hz)
+  have hu : 0 < ((1 + z) / (1 - z)).re := by
+    have h2 : z.re * z.re + z.im * z.im < 1 := by
+      rw [← normSq_apply, normSq_eq_norm_sq]
+      nlinarith [norm_nonneg z]
+    rw [div_re, ← add_div]
+    refine div_pos ?_ (normSq_pos.2 hsz)
+    simp only [add_re, one_re, sub_re, add_im, one_im, sub_im]
+    nlinarith
+  have h : 1 - -4 * z / (1 - z) ^ 2 = (1 + z) / (1 - z) * ((1 + z) / (1 - z)) := by
+    field_simp
+    ring
+  rw [h]
+  exact TauCeti.mul_mem_slitPlane_of_re_pos hu hu
+
+/-- For `‖z‖ < 1/2`, `1 + 27z/(4(1 − z)³) = p²(p + 3)/4` with `p = (1 + 2z)/(1 − z)` lies in the
+slit plane, since `‖p − 2‖ < 2`: the map `z ↦ −27z/(4(1 − z)³)` sends the disk `‖z‖ < 1/2` into
+the cut plane `ℂ \ [1, ∞)`. -/
+theorem one_sub_neg_twenty_seven_mul_div_mem_slitPlane {z : ℂ} (hz : ‖z‖ < 1 / 2) :
+    1 - -27 * z / (4 * (1 - z) ^ 3) ∈ slitPlane := by
+  have hsz : 1 - z ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one (by linarith))
+  set p := (1 + 2 * z) / (1 - z)
+  have h : 1 - -27 * z / (4 * (1 - z) ^ 3) = p ^ 2 * (p + 3) / ((4 : ℝ) : ℂ) := by
+    simp only [p, ofReal_ofNat]
+    field_simp
+    ring
+  -- `‖p − 2‖ < 2`, since `‖4z − 1‖² − 4‖1 − z‖² = 12‖z‖² − 3 < 0`
+  have hp : (p.re - 2) * (p.re - 2) + p.im * p.im < 4 := by
+    have hp2 : p - 2 = (4 * z - 1) / (1 - z) := by
+      simp only [p]
+      field_simp
+      ring
+    have hz2 : z.re * z.re + z.im * z.im < 1 / 4 := by
+      rw [← normSq_apply, normSq_eq_norm_sq]
+      nlinarith [norm_nonneg z]
+    have hn : normSq (4 * z - 1) < 4 * normSq (1 - z) := by
+      simp only [normSq_apply, sub_re, sub_im, mul_re, mul_im, one_re, one_im, re_ofNat,
+        im_ofNat]
+      nlinarith
+    have h4 : normSq (p - 2) < 4 := by
+      rw [hp2, normSq_div, div_lt_iff₀ (normSq_pos.2 hsz)]
+      exact hn
+    simpa [normSq_apply] using h4
+  have hx : 0 < p.re := by nlinarith [mul_self_nonneg p.im]
+  have hre : (p ^ 2 * (p + 3)).re =
+      p.re * p.re * p.re + 3 * p.re * p.re - 3 * p.re * p.im * p.im - 3 * p.im * p.im := by
+    simp only [pow_two, mul_re, mul_im, add_re, add_im, re_ofNat, im_ofNat]
+    ring
+  have him : (p ^ 2 * (p + 3)).im = p.im * (3 * p.re * p.re - p.im * p.im + 6 * p.re) := by
+    simp only [pow_two, mul_re, mul_im, add_re, add_im, re_ofNat, im_ofNat]
+    ring
+  rw [h]
+  refine TauCeti.div_ofReal_mem_slitPlane ?_ (by norm_num)
+  rw [mem_slitPlane_iff, hre, him]
+  by_cases hy : p.im = 0
+  · left
+    rw [hy]
+    simp only [mul_zero, sub_zero]
+    positivity
+  · right
+    refine mul_ne_zero hy fun h3 => ?_
+    nlinarith
 
 /-- The principal cut plane `{z : ℂ | 1 - z ∈ slitPlane}` is open. -/
 theorem isOpen_setOf_one_sub_mem_slitPlane : IsOpen {z : ℂ | 1 - z ∈ slitPlane} :=

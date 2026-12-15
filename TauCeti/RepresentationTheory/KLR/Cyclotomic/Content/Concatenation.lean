@@ -187,6 +187,43 @@ theorem val_contentInductionMap_apply
         (contentInitialBlockMap P Λ n m β ν x).val :=
   IsIdempotentElem.val_cornerAlgHom_apply _ _ _ _ _
 
+section SequenceIdempotents
+
+variable {P Λ β ν} {n m : ℕ}
+
+/-- The induction map sends the compressed sequence idempotent `e(j)` of content `β` to the sum
+of the `e(jl)` over the sequences `l` of content `ν`, that is to `e(j) ⊗ 1` in `R^Λ(β + ν)`. -/
+theorem val_contentInductionMap_compress_mkAlgHom_e {j : Fin n → I} (hj : content j = β) :
+    (contentInductionMap P Λ n m β ν
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
+          (mkAlgHom (e (P := P) j)))).val =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (β + ν)).compress
+        (∑ l : Fin m → I with content l = ν, mkAlgHom (e (P := P) (Fin.append j l))) := by
+  rw [val_contentInductionMap_apply, IsIdempotentElem.compressAlgHom_apply,
+    val_contentInitialBlockMap_apply, val_compress_mkAlgHom_e hj, ← concat_tmul]
+  congr 1
+  rw [contentIdempotent_def, TensorProduct.tmul_sum, map_sum]
+  simp only [concat_mkAlgHom_e_tmul_e]
+
+/-- The induction map along `mα_i` sends the compressed sequence idempotent `e(j)` of content
+`β` to the compressed idempotent `e(j iᵐ)` of the extended sequence. -/
+theorem val_contentInductionMap_single_compress_mkAlgHom_e {j : Fin n → I} (hj : content j = β)
+    (i : I) (m : ℕ) :
+    (contentInductionMap P Λ n (Finsupp.single i m).degree β (Finsupp.single i m)
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
+          (mkAlgHom (e (P := P) j)))).val =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (β + Finsupp.single i m)).compress
+        (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))) := by
+  rw [val_contentInductionMap_compress_mkAlgHom_e hj]
+  congr 1
+  generalize hN : (Finsupp.single i m).degree = N
+  rw [Finsupp.degree_single] at hN
+  subst hN
+  simp only [content_eq_single_iff, Finset.filter_eq', Finset.mem_univ, ite_true,
+    Finset.sum_singleton]
+
+end SequenceIdempotents
+
 end CyclotomicQuiverHeckeAlgebra
 
 end TauCeti.KLR

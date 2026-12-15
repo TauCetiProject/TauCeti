@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.GiryMonad
 
 /-!
@@ -22,6 +24,9 @@ A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω,
 
 * `MeasureTheory.Measure.lintegral_intensity`: Campbell's formula
   `∫ f d(intensity) = 𝔼 ∫ f dN`.
+* `MeasureTheory.Measure.integral_intensity`: Campbell's formula for Bochner integrals.
+* `MeasureTheory.Measure.integrable_integral_intensity`: `ω ↦ ∫ f d(N ω)` is integrable for `f`
+  integrable against the intensity.
 * `MeasureTheory.Measure.exists_partition_intensity_ne_top`: for σ-finite intensity, a countable
   measurable partition of `X` into sets of finite intensity on each of which almost every `N ω`
   is finite.
@@ -63,6 +68,25 @@ theorem lintegral_intensity (hN : AEMeasurable N P) {f : X → ℝ≥0∞}
     (hf : AEMeasurable f (intensity P N)) :
     ∫⁻ x, f x ∂intensity P N = ∫⁻ ω, ∫⁻ x, f x ∂N ω ∂P :=
   lintegral_bind hN hf
+
+section Integral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Campbell's formula** for Bochner integrals: `∫ f d(intensity P N) = 𝔼 ∫ f dN` for `f`
+integrable against the intensity. -/
+theorem integral_intensity (hN : AEMeasurable N P) {f : X → E}
+    (hf : Integrable f (intensity P N)) :
+    ∫ x, f x ∂intensity P N = ∫ ω, ∫ x, f x ∂N ω ∂P :=
+  integral_bind hN hf
+
+/-- For `f` integrable against the intensity of a random measure `N`, the integral
+`ω ↦ ∫ f d(N ω)` is integrable. -/
+theorem integrable_integral_intensity (hN : AEMeasurable N P) {f : X → E}
+    (hf : Integrable f (intensity P N)) : Integrable (fun ω ↦ ∫ x, f x ∂N ω) P :=
+  integrable_integral_bind hN hf
+
+end Integral
 
 /-- Almost everywhere equal random measures have the same intensity. -/
 theorem intensity_congr (h : N =ᵐ[P] N') : intensity P N = intensity P N' :=
