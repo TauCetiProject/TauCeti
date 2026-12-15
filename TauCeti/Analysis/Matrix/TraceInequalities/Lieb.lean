@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.OperatorPerspective
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Rpow
 import TauCeti.Analysis.Matrix.WeightedGeometricMean
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
