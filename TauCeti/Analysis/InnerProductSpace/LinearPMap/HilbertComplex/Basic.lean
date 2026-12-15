@@ -45,6 +45,8 @@ and `LinearPMap.topologicalClosure_range_adjoint_eq_orthogonal_ker`, in
 
 ## Main results
 
+* `LinearPMap.range_adjoint_adjoint_le_ker`, `LinearPMap.range_adjoint_le_ker_adjoint`: for a
+  complex, `range d₀†† ≤ ker d₁` and the adjoint maps form a complex, `range d₁† ≤ ker d₀†`.
 * `LinearPMap.harmonicSpace_eq_orthogonal_sup`: the harmonic space is the orthogonal complement of
   `closure (range d₀) ⊔ closure (range d₁†)`.
 * `LinearPMap.topologicalClosure_range_sup_harmonicSpace`: for a complex, the kernel of `d₁` is
@@ -148,6 +150,23 @@ theorem topologicalClosure_range_le_ker (hc₁ : d₁.IsClosed)
     (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
     (LinearMap.range d₀.toFun).topologicalClosure ≤ d₁.ker :=
   Submodule.topologicalClosure_minimal _ hcomplex hc₁.isClosed_ker
+
+/-- In a complex `range d₀ ≤ ker d₁` with `d₀` densely defined and `d₁` closed, the double adjoint
+`d₀††`, the closure of `d₀` when `d₀` is closable, still has its range in the kernel of `d₁`. -/
+theorem range_adjoint_adjoint_le_ker [CompleteSpace F] (hd₀ : Dense (d₀.domain : Set E))
+    (hc₁ : d₁.IsClosed) (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
+    LinearMap.range d₀††.toFun ≤ d₁.ker := by
+  refine (range_adjoint_le_orthogonal_ker d₀†).trans ?_
+  rw [← topologicalClosure_range_eq_orthogonal_ker_adjoint hd₀]
+  exact topologicalClosure_range_le_ker hc₁ hcomplex
+
+/-- **The adjoint of a complex is a complex.** If `range d₀ ≤ ker d₁` with `d₀` densely defined,
+then `range d₁† ≤ ker d₀†`: the range of `d₁†` is orthogonal to `ker d₁`, hence to `range d₀`. -/
+theorem range_adjoint_le_ker_adjoint [CompleteSpace F] (hd₀ : Dense (d₀.domain : Set E))
+    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
+    LinearMap.range d₁†.toFun ≤ d₀†.ker := by
+  rw [← orthogonal_range_eq_ker_adjoint hd₀]
+  exact (range_adjoint_le_orthogonal_ker d₁).trans (Submodule.orthogonal_le hcomplex)
 
 /-- The closure of the range of `d₀` is orthogonal to the harmonic space. -/
 theorem isOrtho_topologicalClosure_range_harmonicSpace (hd₀ : Dense (d₀.domain : Set E)) :

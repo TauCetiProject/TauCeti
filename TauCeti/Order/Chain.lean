@@ -34,6 +34,8 @@ functions on a finite chain are compared by the number of elements where they ar
 * `IsChain.exists_isGreatest`: a nonempty finite chain has a greatest element.
 * `IsChain.exists_isLeast`: a nonempty finite chain has a least element.
 * `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
+* `IsChain.exists_embedding_mem_iff_subset`: for each set `F` in a finite chain strictly above `I`,
+  choose a representative outside `I` that first appears at `F`.
 * `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
 * `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
 * `IsChain.card_filter_eq_false_lt`: if the monotone Boolean function `f` is false and `g` is true
@@ -69,6 +71,32 @@ theorem exists_isLeast (hchain : IsChain (· ≤ ·) s) (hfin : s.Finite) (hne :
   exact ⟨a, hmin.prop, fun b hb => (hchain.total hmin.prop hb).elim id (hmin.le_of_le hb)⟩
 
 end IsChain
+
+open Set Function in
+/-- Choose distinct representatives outside `I` for a finite chain strictly above `I`.
+The representative of `F` first appears at `F` in the chain. -/
+theorem IsChain.exists_embedding_mem_iff_subset {α : Type*} {C : Set (Set α)} {I : Set α}
+    (hC : IsChain (· ⊆ ·) C) (hfin : C.Finite) (hI : ∀ F ∈ C, I ⊂ F) :
+    ∃ p : C ↪ α, (∀ F, p F ∉ I) ∧ ∀ F G : C, p F ∈ G.val ↔ F.val ⊆ G.val := by
+  have hD := hC.insert (a := I) fun F hF _ ↦ Or.inl (hI F hF).1
+  have step (F : C) : ∃ x ∉ I, ∀ G : C, x ∈ G.val ↔ F.val ⊆ G.val := by
+    -- Find the last set before `F`, including `I` as a possible predecessor.
+    let D := {G ∈ insert I C | G ⊂ F.val}
+    have hID : I ∈ D := ⟨mem_insert .., hI _ F.property⟩
+    have hchain : IsChain (· ⊆ ·) D := hD.mono fun _ h ↦ h.1
+    obtain ⟨A, hA, htop⟩ := hchain.exists_isGreatest ((hfin.insert I).sep (· ⊂ F.val)) ⟨I, hID⟩
+    obtain ⟨x, hx, hxA⟩ := exists_of_ssubset hA.2
+    refine ⟨x, fun hi ↦ hxA (htop hID hi), fun G ↦ ⟨fun hg ↦ ?_, fun h ↦ h hx⟩⟩
+    by_contra hn
+    have hGF := (hC.total F.property G.property).resolve_left hn
+    exact hxA (htop ⟨mem_insert_of_mem _ G.property, hGF, hn⟩ hg)
+  choose p hpI hp using step
+  have hinj : Injective p := by
+    intro F G he
+    have hself (A : C) := (hp A A).2 Subset.rfl
+    exact Subtype.ext (Subset.antisymm ((hp F G).1 (he.symm ▸ hself G))
+      ((hp G F).1 (he ▸ hself F)))
+  exact ⟨⟨p, hinj⟩, hpI, hp⟩
 
 /-- A function that is strictly monotone on a chain is injective on it. -/
 theorem IsChain.injOn_of_strictMonoOn {α β : Type*} [PartialOrder α] [Preorder β] {s : Set α}

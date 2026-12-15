@@ -456,14 +456,31 @@ theorem abs_re_digamma_sub_le_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) :
 
 /-! ### Logarithmic growth to the right of the imaginary axis -/
 
-/-- On the closed right half-plane, the digamma norm is bounded by the principal logarithm
-norm plus `5 / ‖s‖`. At zero this uses totalized values, not an estimate at the pole. -/
-theorem norm_digamma_le_norm_log_add_of_re_nonneg {s : ℂ} (hs : 0 ≤ s.re) :
-    ‖digamma s‖ ≤ ‖Complex.log s‖ + 5 / ‖s‖ := by
+/-- On the closed right half-plane the error in approximating digamma by the principal
+logarithm is at most `5 / ‖s‖`. At zero this uses the totalized values. -/
+theorem norm_digamma_sub_log_le_of_re_nonneg {s : ℂ} (hs : 0 ≤ s.re) :
+    ‖digamma s - Complex.log s‖ ≤ 5 / ‖s‖ := by
   have h := norm_digamma_sub_log_le_of_abs_arg_le (s := s) (δ := Real.pi / 2)
     (half_pos Real.pi_pos) (by linarith [Real.pi_pos])
     (by simpa only [sub_half] using abs_arg_le_pi_div_two_iff.mpr hs)
   norm_num [Real.cos_pi_div_two] at h
+  exact h
+
+/-- On each positive vertical line the real part of digamma is bounded below by the
+logarithm of the absolute height minus a constant depending only on the line. -/
+theorem log_abs_im_sub_le_re_digamma {z : ℂ} (hz : 0 < z.re) (hi : z.im ≠ 0) :
+    Real.log |z.im| - 5 / z.re ≤ (digamma z).re := by
+  have h := (abs_re_le_norm _).trans (norm_digamma_sub_log_le_of_re_nonneg hz.le)
+  rw [sub_re, log_re] at h
+  have hlog := Real.log_le_log (abs_pos.mpr hi) (abs_im_le_norm z)
+  have herr := div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 5) hz (re_le_norm z)
+  linarith [neg_le_of_abs_le h]
+
+/-- On the closed right half-plane, the digamma norm is bounded by the principal logarithm
+norm plus `5 / ‖s‖`. At zero this uses totalized values, not an estimate at the pole. -/
+theorem norm_digamma_le_norm_log_add_of_re_nonneg {s : ℂ} (hs : 0 ≤ s.re) :
+    ‖digamma s‖ ≤ ‖Complex.log s‖ + 5 / ‖s‖ := by
+  have h := norm_digamma_sub_log_le_of_re_nonneg hs
   calc
     ‖digamma s‖ ≤ ‖Complex.log s‖ + ‖digamma s - Complex.log s‖ := by
       simpa only [add_sub_cancel] using norm_add_le (Complex.log s) (digamma s - Complex.log s)

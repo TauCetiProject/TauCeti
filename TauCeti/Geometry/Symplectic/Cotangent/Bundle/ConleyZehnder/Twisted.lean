@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ConleyZehnder
-public import TauCeti.Geometry.Symplectic.StandardRotation
+public import TauCeti.Geometry.Symplectic.Standard.Rotation
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ApplyEq
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Lagrangian
