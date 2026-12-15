@@ -36,7 +36,7 @@ variable {R M M' : Type*} [CommSemiring R] {S : Submonoid R} [AddCommMonoid M] [
   [AddCommMonoid M'] [Module R M'] (f : M →ₗ[R] M') [IsLocalizedModule S f]
 
 /-- For a fixed `s ∈ S`, the `R`-linear map `m ↦ f m / s`. -/
-@[expose] noncomputable def mk'LinearMap (s : S) : M →ₗ[R] M' where
+noncomputable def mk'LinearMap (s : S) : M →ₗ[R] M' where
   toFun m := mk' f m s
   map_add' a b := mk'_add f a b s
   map_smul' r m := mk'_smul f r m s
@@ -44,7 +44,7 @@ variable {R M M' : Type*} [CommSemiring R] {S : Submonoid R} [AddCommMonoid M] [
 /-- `IsLocalizedModule.mk'LinearMap f s` sends `m` to `f m / s`. -/
 @[simp]
 theorem mk'LinearMap_apply (s : S) (m : M) : mk'LinearMap f s m = mk' f m s :=
-  rfl
+  (rfl)
 
 /-- The preimage of a submodule `N` under `m ↦ f m / s` is the set of `m` with `f m / s ∈ N`. -/
 theorem coe_comap_mk'LinearMap (N : Submodule R M') (s : S) :

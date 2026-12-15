@@ -190,9 +190,11 @@ theorem continuous_mk'_latticeTopology [IsTopologicalAddGroup M] (s : S) :
     Continuous[_, latticeTopology S f] fun m ↦ IsLocalizedModule.mk' f m s := by
   let _ := latticeTopology S f
   have := isTopologicalAddGroup_latticeTopology S f
-  refine continuous_of_continuousAt_zero (IsLocalizedModule.mk'LinearMap f s).toAddMonoidHom ?_
+  rw [show (fun m ↦ IsLocalizedModule.mk' f m s) = IsLocalizedModule.mk'LinearMap f s from
+    funext fun m ↦ (IsLocalizedModule.mk'LinearMap_apply f s m).symm]
+  refine continuous_of_continuousAt_zero (IsLocalizedModule.mk'LinearMap f s) ?_
   rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_latticeTopology S f).tendsto_right_iff]
-  exact fun Ω hΩ ↦ (hΩ.isOpen_setOf_mk'_mem s).mem_nhds (by simp [IsLocalizedModule.mk'_zero])
+  exact fun Ω hΩ ↦ (hΩ.isOpen_comap_mk'LinearMap s).mem_nhds (by simp)
 
 /-- The localization map `f` is continuous for the lattice topology. -/
 theorem continuous_latticeTopology [IsTopologicalAddGroup M] :

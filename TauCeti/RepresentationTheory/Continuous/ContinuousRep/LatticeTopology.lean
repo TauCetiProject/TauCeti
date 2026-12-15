@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
+public import TauCeti.Topology.Algebra.Module.GroupAction
 public import TauCeti.Topology.Algebra.Module.LatticeTopology
 
 /-!
@@ -25,9 +26,8 @@ Compactness enters twice. Every open lattice `Ω` contains the `G`-stable lattic
 `⋂_g g⁻¹ Ω` (`TauCeti.ContinuousRep.isOpenLattice_iInf_comap`): each orbit `G • m` is compact, so
 it lies in one of the increasing open subgroups `f⁻¹(s⁻¹ Ω)`, and by the tube lemma the elements
 `m` whose whole orbit stays in a given open submodule form an open submodule
-(`TauCeti.ContinuousRep.isOpen_iInf_comap`). Joint
-continuity at `(g₀, v₀)` then follows from the continuity of the orbit map of `v₀`, through that of
-`M`.
+(`Submodule.isOpen_invariantCore`). Joint continuity at `(g₀, v₀)` then follows from the
+continuity of the orbit map of `v₀`, through that of `M`.
 
 ## Main definitions
 
@@ -36,8 +36,6 @@ continuity at `(g₀, v₀)` then follows from the continuity of the orbit map o
 
 ## Main results
 
-* `TauCeti.ContinuousRep.isOpen_iInf_comap`: for a compact monoid, the `G`-stable part of an open
-  submodule is open.
 * `TauCeti.ContinuousRep.isOpenLattice_iInf_comap`: the `G`-stable part of an open lattice is an
   open lattice.
 * `TauCeti.ContinuousRep.continuous_map_action_latticeTopology`: the localized action is jointly
@@ -49,20 +47,6 @@ public section
 open Filter Topology TensorProduct
 
 namespace TauCeti.ContinuousRep
-
-/-- **The `G`-stable part of an open submodule is open.** For a jointly continuous representation
-`ρ` of a compact monoid `G` on `M`, the `m` whose whole orbit lies in an open submodule `N` form an
-open submodule, by the tube lemma. -/
-theorem isOpen_iInf_comap {G A M : Type*} [Monoid G] [TopologicalSpace G] [CompactSpace G]
-    [Ring A] [AddCommGroup M] [Module A M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-    (ρ : ContinuousRep G A M) {N : Submodule A M} (hN : IsOpen (N : Set M)) :
-    IsOpen ((⨅ g, N.comap (ρ g) : Submodule A M) : Set M) := by
-  obtain ⟨u, W, -, hW, hu, hW0, huW⟩ := generalized_tube_lemma isCompact_univ
-    (isCompact_singleton (x := (0 : M))) (hN.preimage ρ.continuous_action)
-    (by rintro ⟨g, m⟩ ⟨-, rfl⟩; simp)
-  exact (⨅ g, N.comap (ρ g)).toAddSubgroup.isOpen_of_mem_nhds (mem_of_superset
-    (hW.mem_nhds (hW0 rfl)) fun m hm ↦ Submodule.mem_iInf _ |>.2 fun g ↦
-      huW (Set.mk_mem_prod (hu (Set.mem_univ g)) hm))
 
 variable {G R M V : Type*} [Monoid G] [TopologicalSpace G] [CompactSpace G] [CommRing R]
   (S : Submonoid R) [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTopologicalAddGroup M]
@@ -96,15 +80,16 @@ theorem isOpenLattice_iInf_comap (ρ : ContinuousRep G R M) {Ω : Submodule R V}
     have hg : s • f (ρ g m) ∈ Ω := hs ⟨g, rfl⟩
     simpa [IsLocalizedModule.map_mk', mul_smul, IsLocalizedModule.mk'_cancel'] using hg
   isOpen_setOf_mk'_mem s := by
-    -- the `m` whose orbit stays in the open submodule `{m | f m / s ∈ Ω}`
-    have hset : {m | IsLocalizedModule.mk' f m s ∈
-        ⨅ g, Ω.comap (IsLocalizedModule.map S f f (ρ g))} =
-          ((⨅ g, (Ω.comap (IsLocalizedModule.mk'LinearMap f s)).comap (ρ g) : Submodule R M) :
-            Set M) := by
-      ext m
-      simp [Submodule.mem_iInf]
-    rw [hset]
-    exact isOpen_iInf_comap ρ (hΩ.isOpen_comap_mk'LinearMap s)
+    -- letting `G` act on `M` through `ρ`, the set is the invariant core of the open submodule
+    -- `{m | f m / s ∈ Ω}`, which is open by the tube lemma
+    let _ : DistribMulAction G M := .compHom M ρ.toRepresentation
+    have hsmul (g : G) (m : M) : g • m = ρ g m := rfl
+    have : SMulCommClass G R M := ⟨fun g r m ↦ (ρ g).map_smul r m⟩
+    have : ContinuousSMul G M := ⟨ρ.continuous_action⟩
+    convert (Ω.comap (IsLocalizedModule.mk'LinearMap f s)).isOpen_invariantCore G
+      (hΩ.isOpen_comap_mk'LinearMap s) using 1
+    ext m
+    simp [Submodule.mem_iInf, Submodule.mem_invariantCore, hsmul]
 
 /-- **The localized action of a compact monoid is jointly continuous.** For a jointly continuous
 representation `ρ` of a compact monoid `G` on `M`, the action map `G × V → V` of the localized
