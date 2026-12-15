@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Group.ConvexSubgroup
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 public import TauCeti.Algebra.Order.Group.Pointwise.LowerSet
 
 import TauCeti.Order.UpperLower
