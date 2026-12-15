@@ -44,6 +44,7 @@ is fppf-locally surjective
 
 * `AlgebraicGeometry.Scheme.fppfSheafLift`: the lift of abelian fpqc sheaves on `Over S` in
   `AddCommGrpCat.{u}` to abelian fppf sheaves in `AddCommGrpCat.{u + 1}`.
+* `AlgebraicGeometry.Scheme.fullyFaithfulFppfSheafLift`: the lift is fully faithful.
 * `AlgebraicGeometry.Scheme.shortExact_map_fppfSheafLift`: it carries a kernel sequence with
   fppf-locally surjective second map to a short exact sequence.
 * `AlgebraicGeometry.Scheme.kummerSequence_map_fppfSheafLift_shortExact`: the lift of the Kummer
@@ -71,9 +72,9 @@ noncomputable abbrev fppfSheafLift :
       (fpqcTopology.over S) ⋙
     sheafCompose (fppfTopology.over S) AddCommGrpCat.uliftFunctor.{u + 1}
 
-/- The lift is fully faithful: regarding an fpqc sheaf as an fppf sheaf is fully faithful, and so
-is lifting the universe of abelian groups. -/
-noncomputable example : (fppfSheafLift S).FullyFaithful :=
+/-- The lift of abelian fpqc sheaves to fppf coefficients is fully faithful: regarding an fpqc
+sheaf as an fppf sheaf is fully faithful, and so is lifting the universe of abelian groups. -/
+noncomputable def fullyFaithfulFppfSheafLift : (fppfSheafLift S).FullyFaithful :=
   (TauCeti.CategoryTheory.fullyFaithfulSheafPushforwardContinuousId _ _ _).comp
     (fullyFaithfulSheafCompose _ AddCommGrpCat.uliftFunctorFullyFaithful)
 
