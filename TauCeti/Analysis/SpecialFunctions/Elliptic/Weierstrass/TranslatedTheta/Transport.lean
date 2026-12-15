@@ -152,14 +152,15 @@ theorem mem_lattice_iff (transport : IsSectionTransport L L' t t' σ z u μ) :
       (by rw [one_smul, (ZLattice.sigmaSignData L.lattice).riemannChar_eq_one_of_mem ht,
             AppellHumbertData.ofAddChar_one, add_zero]
           exact L.reducedSigma_mem_thetaSpace_sigmaSignData)
-    rw [one_smul, L'.thetaSpace_eq_span_translatedTheta ht', Submodule.mem_span_singleton] at hg
-    obtain ⟨c, rfl⟩ := hg
-    have h0 : c = 0 := by
-      simpa only [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, Pi.smul_apply,
-        smul_eq_mul, L'.translatedTheta_zero ht', L.constantCoeff_taylorSeries_reducedSigma,
-        mul_one, map_zero] using congrArg PowerSeries.constantCoeff hg_ser
+    rw [one_smul] at hg
+    have h0 : g 0 = 0 := by
+      simpa only [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries,
+        L.constantCoeff_taylorSeries_reducedSigma, map_zero] using
+        congrArg PowerSeries.constantCoeff hg_ser
+    have hg0 : g = 0 := by
+      rw [L'.eq_apply_zero_smul_translatedTheta_of_mem_thetaSpace ht' hg, h0, zero_smul]
     have h1 := congrArg (PowerSeries.coeff 1) hg_ser
-    simp only [h0, zero_smul, taylorSeries_zero, PowerSeries.coeff_map, map_zero,
+    simp only [hg0, taylorSeries_zero, PowerSeries.coeff_map, map_zero,
       L.coeff_one_taylorSeries_reducedSigma, map_one] at h1
     exact zero_ne_one h1
 
@@ -175,37 +176,35 @@ theorem taylorSeries_translatedTheta_eq_map (transport : IsSectionTransport L L'
   · have ht' : t' ∉ L'.lattice := transport.mem_lattice_iff.not.mpr ht
     obtain ⟨g, hg, hg_ser, -⟩ := isSectionTransport_iff.mp transport (m := 1)
       (by simpa only [one_smul] using L.translatedTheta_mem_thetaSpace t)
-    rw [one_smul, L'.thetaSpace_eq_span_translatedTheta ht', Submodule.mem_span_singleton] at hg
-    obtain ⟨c, rfl⟩ := hg
-    have h0 : c = 1 := by
-      simpa only [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, Pi.smul_apply,
-        smul_eq_mul, L.translatedTheta_zero ht, L'.translatedTheta_zero ht', mul_one,
-        map_one] using congrArg PowerSeries.constantCoeff hg_ser
-    simpa [h0] using hg_ser
+    rw [one_smul] at hg
+    have h0 : g 0 = 1 := by
+      simpa only [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries,
+        L.translatedTheta_zero ht, map_one] using congrArg PowerSeries.constantCoeff hg_ser
+    have hgθ : g = L'.translatedTheta t' := by
+      rw [L'.eq_apply_zero_smul_translatedTheta_of_mem_thetaSpace ht' hg, h0, one_smul]
+    rwa [hgθ] at hg_ser
 
 /-- A section transport preserves half-periods: `2 * t' ∈ L'.lattice ↔ 2 * t ∈ L.lattice`. -/
 theorem two_mul_mem_iff (transport : IsSectionTransport L L' t t' σ z u μ) :
     2 * t' ∈ L'.lattice ↔ 2 * t ∈ L.lattice := by
-  have hneg (P : PeriodPair) (s : ℂ) :
-      taylorSeries (fun x ↦ P.translatedTheta s (-x)) 0 =
+  have heven (P : PeriodPair) (s : ℂ) :
+      (P.translatedTheta s).Even ↔
+        PowerSeries.rescale (-1 : ℂ) (taylorSeries (P.translatedTheta s) 0) =
+          taylorSeries (P.translatedTheta s) 0 := by
+    have hneg : taylorSeries (fun x ↦ P.translatedTheta s (-x)) 0 =
         PowerSeries.rescale (-1 : ℂ) (taylorSeries (P.translatedTheta s) 0) := by
-    rw [show (fun x ↦ P.translatedTheta s (-x)) = fun x ↦ P.translatedTheta s ((-1 : ℂ) * x) from
-      funext fun x ↦ by simp]
-    exact taylorSeries_comp_mul_left_zero ((P.differentiable_translatedTheta s).analyticAt 0)
-  have heq : taylorSeries (fun x ↦ L'.translatedTheta t' (-x)) 0 =
-      taylorSeries (L'.translatedTheta t') 0 ↔
-      taylorSeries (fun x ↦ L.translatedTheta t (-x)) 0 =
-        taylorSeries (L.translatedTheta t) 0 := by
-    rw [hneg, hneg, transport.taylorSeries_translatedTheta_eq_map]
-    conv_lhs => rw [← map_one σ, ← map_neg σ, PowerSeries.rescale_map]
-    exact (PowerSeries.map_injective σ σ.injective).eq_iff
-  rw [L'.two_mul_mem_iff_even_translatedTheta, L.two_mul_mem_iff_even_translatedTheta]
-  exact ⟨fun h ↦ congrFun <| Differentiable.eq_of_taylorSeries_eq (a := 0)
-    ((L.differentiable_translatedTheta t).comp differentiable_neg)
-    (L.differentiable_translatedTheta t) (heq.mp (congrArg (taylorSeries · 0) (funext h))),
-    fun h ↦ congrFun <| Differentiable.eq_of_taylorSeries_eq (a := 0)
-    ((L'.differentiable_translatedTheta t').comp differentiable_neg)
-    (L'.differentiable_translatedTheta t') (heq.mpr (congrArg (taylorSeries · 0) (funext h)))⟩
+      rw [show (fun x ↦ P.translatedTheta s (-x)) = fun x ↦ P.translatedTheta s ((-1 : ℂ) * x) from
+        funext fun x ↦ by simp]
+      exact taylorSeries_comp_mul_left_zero ((P.differentiable_translatedTheta s).analyticAt 0)
+    rw [← hneg]
+    exact ⟨fun h ↦ congrArg (taylorSeries · 0) (funext h),
+      fun h ↦ congrFun <| Differentiable.eq_of_taylorSeries_eq (a := 0)
+        ((P.differentiable_translatedTheta s).comp differentiable_neg)
+        (P.differentiable_translatedTheta s) h⟩
+  rw [L'.two_mul_mem_iff_even_translatedTheta, L.two_mul_mem_iff_even_translatedTheta,
+    heven, heven, transport.taylorSeries_translatedTheta_eq_map]
+  conv_lhs => rw [← map_one σ, ← map_neg σ, PowerSeries.rescale_map]
+  exact (PowerSeries.map_injective σ σ.injective).eq_iff
 
 /-- A section transport from a half-period `2 * t ∈ L.lattice` conjugates the Taylor series at `0`
 of `reducedSigma`. -/
