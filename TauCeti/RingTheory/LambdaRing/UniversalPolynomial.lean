@@ -15,7 +15,8 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
-import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Generic
 
 /-!
 # The universal polynomials of λ-rings
@@ -302,15 +303,8 @@ section Product
 
 /-- The generating series `1 + ∑ₖ aₖ uᵏ` of the coefficients `aₖ = X (k - 1)`, which stand for the
 elementary symmetric functions `eₖ` of the first alphabet. -/
-private noncomputable def coeffSeries : PowerSeries (MvPolynomial ℕ ℤ) :=
-  PowerSeries.mk fun k => if k = 0 then 1 else X (k - 1)
-
-/-- Specializing the coefficients of `coeffSeries` to those of a series with constant coefficient
-`1` gives that series. -/
-private theorem map_coeffSeries {S : Type*} [CommRing S] {f : PowerSeries S}
-    (hf : PowerSeries.constantCoeff f = 1) :
-    coeffSeries.map (aeval (R := ℤ) fun r => PowerSeries.coeff (r + 1) f).toRingHom = f := by
-  ext (_ | k) <;> simp [coeffSeries, hf]
+private noncomputable abbrev coeffSeries : PowerSeries (MvPolynomial ℕ ℤ) :=
+  PowerSeries.genericSeries ℕ ℤ id
 
 /-- The coefficient of `uⁿ` in `∏ᵢ ∑ₖ aₖ (xᵢ u)ᵏ`, as a compatible family of symmetric polynomials
 of degree `n` over the ring of polynomials in the coefficients `aₖ`. -/
@@ -346,9 +340,8 @@ private theorem aeval_snoc_zero_productFamily (n d : ℕ) :
     map_map_C_coeffSeries (φ := C) (aeval _) (aeval_C _), map_aeval_snoc_zero_univ_val_map_X,
     Multiset.map_cons,
     Multiset.prod_cons, PowerSeries.rescale_zero_apply,
-    show PowerSeries.constantCoeff (coeffSeries.map C) = 1 by
-      simp [coeffSeries, ← PowerSeries.coeff_zero_eq_constantCoeff_apply], map_one, one_mul,
-    productFamily]
+    PowerSeries.constantCoeff_map, PowerSeries.constantCoeff_genericSeries, map_one, map_one,
+    one_mul, productFamily]
 
 /-- The symmetric function `coeff n ∏ᵢ ∑ₖ aₖ (xᵢ u)ᵏ` over the ring of polynomials in the
 coefficients `aₖ`, of degree `n`. -/
@@ -360,6 +353,21 @@ private theorem specialization_productFunction (n d : ℕ) :
     SymmetricFunction.specialization (MvPolynomial ℕ ℤ) d (productFunction n) =
       productFamily n d := by
   rw [productFunction, SymmetricFunction.specialization_of, stableSymmetricProj_mk]
+
+/-- Evaluating `productFamily`, with the coefficients `aₖ` specialized to those of a series `f` with
+constant coefficient `1` and the variables to a finite family `g`, gives the coefficient of `uⁿ` in
+`∏ᵢ f(gᵢ u)`. -/
+private theorem eval₂_productFamily {S : Type*} [CommRing S] (n : ℕ) {d : ℕ} {f : PowerSeries S}
+    (hf : PowerSeries.constantCoeff f = 1) (g : Fin d → S) :
+    eval₂ (aeval (R := ℤ) fun r => PowerSeries.coeff (r + 1) f).toRingHom g (productFamily n d) =
+      PowerSeries.coeff n
+        ((Finset.univ.val.map g).map fun y => PowerSeries.rescale y f).prod := by
+  have hseries : coeffSeries.map
+      (aeval (R := ℤ) fun r => PowerSeries.coeff (r + 1) f).toRingHom = f :=
+    PowerSeries.map_genericSeries (aeval (R := ℤ) _) id hf fun r => aeval_X _ r
+  rw [← coe_eval₂Hom, productFamily, PowerSeries.map_coeff_multiset_prod_rescale,
+    map_map_C_coeffSeries (eval₂Hom _ g) (eval₂Hom_C _ g), hseries]
+  simp [Function.comp_def]
 
 /-- Evaluating at `g` after substituting the variables of the first alphabet for the coefficients
 and those of the second alphabet for the variables is evaluating along `g` on each alphabet. -/
@@ -391,10 +399,8 @@ theorem aeval_lambdaProductPoly_coeff_esymm {S : Type*} [CommRing S] (n : ℕ) {
       PowerSeries.coeff n (t.map fun y => PowerSeries.rescale y f).prod := by
   obtain ⟨g, hg⟩ := Multiset.exists_map_univ_eq (X := Fin t.card) t (Fintype.card_fin _).symm
   rw [← hg, lambdaProductPoly, aeval_eval₂_rename_inl, Sum.elim_comp_inl, Sum.elim_comp_inr,
-    SymmetricFunction.eval₂_esymmAlgEquiv_symm, specialization_productFunction, productFamily,
-    ← coe_eval₂Hom, PowerSeries.map_coeff_multiset_prod_rescale,
-    map_map_C_coeffSeries (eval₂Hom _ g) (eval₂Hom_C _ g), map_coeffSeries hf, Multiset.map_map]
-  simp [Function.comp_def]
+    SymmetricFunction.eval₂_esymmAlgEquiv_symm, specialization_productFunction,
+    eval₂_productFamily n hf]
 
 /-- **The defining identity of the universal product polynomial**: for all finite multisets `s`
 and `t` of elements of a commutative ring, `Pₙ(e₁(s), e₂(s), …; e₁(t), e₂(t), …) = eₙ(s t)`. -/
