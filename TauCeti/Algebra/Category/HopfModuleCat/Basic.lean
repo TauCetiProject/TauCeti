@@ -112,6 +112,15 @@ theorem hom_comp {M N P : HopfModuleCat k H} (f : M ⟶ N) (g : N ⟶ P) :
 @[simp]
 theorem hom_add {M N : HopfModuleCat k H} (f g : M ⟶ N) : (f + g).hom = f.hom + g.hom := (rfl)
 
+/-- The native linear map underlying the negation of a morphism is the negated native map. -/
+@[simp]
+theorem hom_neg {M N : HopfModuleCat k H} (f : M ⟶ N) : (-f).hom = -f.hom := (rfl)
+
+/-- The native linear map underlying a difference of morphisms is the difference of the native
+linear maps. -/
+@[simp]
+theorem hom_sub {M N : HopfModuleCat k H} (f g : M ⟶ N) : (f - g).hom = f.hom - g.hom := (rfl)
+
 end Ring
 
 section Small
