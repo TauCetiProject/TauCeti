@@ -73,12 +73,12 @@ variable {S : Type*} [MeasurableSpace S]
 /-- A state is recurrent if the chain started there returns at a positive time almost surely. -/
 def IsRecurrent (κ : Kernel S S) [IsMarkovKernel κ] (x : S) : Prop :=
   markovChainLaw (Measure.dirac x) κ
-    {ω | hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤} = 1
+    {ω | Function.hittingAfter ω {x} 1 ≠ ⊤} = 1
 
 /-- The first return in the definition of recurrence starts at time one. -/
 theorem isRecurrent_iff : κ.IsRecurrent x ↔
     markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤} = 1 := Iff.rfl
+      {ω | Function.hittingAfter ω {x} 1 ≠ ⊤} = 1 := Iff.rfl
 
 /-- Congruence in the kernel argument of `Kernel.IsRecurrent`. -/
 theorem isRecurrent_congr {κ η : Kernel S S} [IsMarkovKernel κ] [IsMarkovKernel η]
@@ -104,7 +104,7 @@ theorem isTransient_congr {κ η : Kernel S S} [IsMarkovKernel κ] [IsMarkovKern
 /-- The return probability of a transient state is strictly less than one. -/
 theorem isTransient_iff_return_probability_lt_one : κ.IsTransient x ↔
     markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤} < 1 := by
+      {ω | Function.hittingAfter ω {x} 1 ≠ ⊤} < 1 := by
   rw [isTransient_iff, isRecurrent_iff]
   exact ⟨fun h => lt_of_le_of_ne prob_le_one h, fun h => h.ne⟩
 
@@ -113,19 +113,19 @@ positive time of the chain started at `x`, as an extended nonnegative integral. 
 counts as infinity, so `m_x = ∞` as soon as the chain fails to return with positive
 probability. -/
 noncomputable def meanReturnTime (κ : Kernel S S) [IsMarkovKernel κ] (x : S) : ℝ≥0∞ :=
-  ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω => ω n) {x} 1 ω)
+  ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {x} 1)
     ∂markovChainLaw (Measure.dirac x) κ
 
 /-- The mean return time is the integral of the first return time, which starts at time one. -/
 theorem meanReturnTime_def : κ.meanReturnTime x =
-    ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω => ω n) {x} 1 ω)
+    ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {x} 1)
       ∂markovChainLaw (Measure.dirac x) κ := (rfl)
 
 /-- A return takes at least one step, so the mean return time is at least one. -/
 theorem one_le_meanReturnTime : 1 ≤ κ.meanReturnTime x := by
   calc (1 : ℝ≥0∞) = ∫⁻ _, 1 ∂markovChainLaw (Measure.dirac x) κ := by simp
     _ ≤ κ.meanReturnTime x := lintegral_mono fun ω => by
-      have h := le_hittingAfter (u := fun n (ω : ℕ → S) => ω n) (s := {x}) (n := 1) ω
+      have h := Function.start_le_hittingAfter ω {x} 1
       exact_mod_cast ENat.natCast_le_toENNReal.2 h
 
 /-- A state that the chain stays at for one step almost surely has mean return time one. -/
@@ -142,8 +142,8 @@ theorem meanReturnTime_eq_one_of_apply_singleton_self [MeasurableSingletonClass 
         rw [meanReturnTime_def]
         refine lintegral_mono_ae ?_
         filter_upwards [hstay] with ω hω
-        have h1 : hittingAfter (fun n (ω : ℕ → S) => ω n) {x} 1 ω ≤ (1 : ℕ) :=
-          hittingAfter_le_of_mem le_rfl hω
+        have h1 : Function.hittingAfter ω {x} 1 ≤ (1 : ℕ) :=
+          Function.hittingAfter_le_of_mem le_rfl hω
         exact (ENat.toENNReal_le.2 h1).trans_eq ENat.toENNReal_one
     _ = 1 := by simp
 
@@ -168,7 +168,7 @@ theorem meanReturnTime_ne_zero (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
 with positive probability, and the first return time is infinite on that event. -/
 theorem IsTransient.meanReturnTime_eq_top (hx : κ.IsTransient x) : κ.meanReturnTime x = ∞ := by
   set μ := markovChainLaw (Measure.dirac x) κ
-  set A := {ω : ℕ → S | hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤}
+  set A := {ω : ℕ → S | Function.hittingAfter ω {x} 1 ≠ ⊤}
   -- The failure set is only null-measurable, so work with a measurable superset of `A`.
   have hlt : μ (toMeasurable μ A) < 1 := by
     rw [measure_toMeasurable]
@@ -199,9 +199,9 @@ theorem IsRecurrent.period_pos (hx : κ.IsRecurrent x) : 0 < κ.period x := by
     nonpos_iff_eq_zero.mp (not_lt.mp fun hpos =>
       Set.eq_empty_iff_forall_notMem.mp hempty (n + 1)
         (mem_returnLengths.mpr ⟨Nat.succ_pos n, hpos⟩))
-  have hsub : {ω : ℕ → S | hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤} ⊆
+  have hsub : {ω : ℕ → S | Function.hittingAfter ω {x} 1 ≠ ⊤} ⊆
       ⋃ n : ℕ, (fun ω : ℕ → S => ω (n + 1)) ⁻¹' {x} := fun ω hω => by
-    simp only [Set.mem_ofPred_eq, ne_eq, hittingAfter_eq_top_iff, Set.mem_singleton_iff,
+    simp only [Set.mem_ofPred_eq, ne_eq, Function.hittingAfter_eq_top_iff, Set.mem_singleton_iff,
       not_forall, not_not] at hω
     obtain ⟨k, hk, hkx⟩ := hω
     exact Set.mem_iUnion.mpr ⟨k - 1, by simpa [Nat.sub_add_cancel hk] using hkx⟩
@@ -224,7 +224,7 @@ theorem IsRecurrent.of_map_eq {γ : Type*} [MeasurableSpace γ] [MeasurableSingl
     {η : Kernel γ γ} [IsMarkovKernel η] (hx : κ.IsRecurrent x) {f : S → γ}
     (hf : Measurable f) (h : ∀ s, (κ s).map f = η (f s)) :
     η.IsRecurrent (f x) := by
-  have hE : MeasurableSet {u : ℕ → γ | hittingAfter (fun n u => u n) {f x} 1 u ≠ ⊤} :=
+  have hE : MeasurableSet {u : ℕ → γ | Function.hittingAfter u {f x} 1 ≠ ⊤} :=
     measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton (f x)) 1
   rw [isRecurrent_iff, ← κ.markovChainLaw_dirac_map_comp η hf h x,
     Measure.map_apply (by fun_prop) hE]
@@ -243,7 +243,7 @@ theorem meanReturnTime_le_of_map_eq {γ : Type*} [MeasurableSpace γ] [Measurabl
     (hf : Measurable f) (h : ∀ s, (κ s).map f = η (f s)) (x : S) :
     η.meanReturnTime (f x) ≤ κ.meanReturnTime x := by
   have hτ : Measurable fun u : ℕ → γ =>
-      ENat.toENNReal (hittingAfter (fun n u => u n) {f x} 1 u) :=
+      ENat.toENNReal (Function.hittingAfter u {f x} 1) :=
     Measurable.of_discrete.comp (measurable_hittingAfter_coord (measurableSet_singleton (f x)) 1)
   rw [meanReturnTime_def, meanReturnTime_def, ← κ.markovChainLaw_dirac_map_comp η hf h x,
     MeasureTheory.lintegral_map hτ (by fun_prop)]
@@ -264,9 +264,9 @@ theorem isRecurrent_of_meanReturnTime_ne_top (h : κ.meanReturnTime x ≠ ∞) :
 theorem meanReturnTime_eq_tsum (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
     κ.meanReturnTime x =
       ∑' n : ℕ, markovChainLaw (Measure.dirac x) κ
-        {ω | (n : WithTop ℕ) < hittingAfter (fun k ω => ω k) {x} 1 ω} := by
+        {ω | (n : WithTop ℕ) < Function.hittingAfter ω {x} 1} := by
   have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => S))
-      (hittingAfter (fun k (ω : ℕ → S) => ω k) {x} 1) :=
+      (fun ω : ℕ → S ↦ Function.hittingAfter ω {x} 1) :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (measurableSet_singleton x)
   exact lintegral_enat_eq_tsum _ fun n => Filtration.le _ n _ (hτ.measurableSet_gt n)
 
@@ -337,7 +337,7 @@ theorem Communicates.isTransient_iff (hxy : κ.Communicates x y) :
 
 /-- Started at a recurrent state `x`, the chain returns to `x` at a positive time almost surely. -/
 theorem IsRecurrent.ae_hittingAfter_one_ne_top (hx : κ.IsRecurrent x) :
-    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤ :=
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, Function.hittingAfter ω {x} 1 ≠ ⊤ :=
   ae_iff.mpr ((prob_compl_eq_zero_iff
     (TauCeti.Probability.measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton x) 1)).mpr
       (isRecurrent_iff.mp hx))
@@ -347,14 +347,14 @@ almost surely. The entrance may occur at time zero. -/
 theorem IsRecurrent.ae_hittingAfter_ne_top_of_reaches (hx : κ.IsRecurrent x)
     (hxy : κ.Reaches x y) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac y) κ,
-      hittingAfter (fun n ω => ω n) {x} 0 ω ≠ ⊤ := by
+      Function.hittingAfter ω {x} 0 ≠ ⊤ := by
   obtain ⟨n, hn⟩ := (reaches_def x y).mp hxy
   have hE := TauCeti.Probability.measurableSet_hittingAfter_coord_ne_top
     (measurableSet_singleton x) 0
   -- Infinitely many visits imply a visit after time `n`. Disintegrating the future law then
   -- gives almost-sure entrance from `y`, since `y` has positive mass at time `n`.
   have hshift : ∀ᵐ ω ∂(markovChainLaw (Measure.dirac x) κ).map (shift S)^[n],
-      hittingAfter (fun n ω => ω n) {x} 0 ω ≠ ⊤ := by
+      Function.hittingAfter ω {x} 0 ≠ ⊤ := by
     rw [ae_map_iff (measurable_shift_iterate n).aemeasurable hE]
     filter_upwards [κ.ae_infinite_setOf_eq_markovChainLaw_dirac (isRecurrent_iff.mp hx)]
       with ω hω
@@ -362,7 +362,7 @@ theorem IsRecurrent.ae_hittingAfter_ne_top_of_reaches (hx : κ.IsRecurrent x)
     have hmem : ((shift S)^[n] ω) (k - n) ∈ ({x} : Set S) := by
       simpa [shift_iterate_apply, Nat.sub_add_cancel hnk.le] using hk
     exact ne_top_of_le_ne_top WithTop.coe_ne_top
-      (hittingAfter_le_of_mem (Nat.zero_le _) hmem)
+      (Function.hittingAfter_le_of_mem (Nat.zero_le _) hmem)
   rw [TauCeti.Probability.markovChainLaw_dirac_map_shift_iterate] at hshift
   have hrows := Measure.ae_ae_of_ae_comp hshift
   simp only [markovChainKernel_apply] at hrows
@@ -382,7 +382,7 @@ theorem IsRecurrent.reaches_of_reaches (hx : κ.IsRecurrent x) (hxy : κ.Reaches
   have hhit := hx.ae_hittingAfter_ne_top_of_reaches hxy
   have : ∀ᵐ _ ∂markovChainLaw (Measure.dirac y) κ, False := by
     filter_upwards [havoid, hhit] with ω hω hH
-    exact hH (hittingAfter_eq_top_iff.mpr fun n _ => hω n)
+    exact hH (Function.hittingAfter_eq_top_iff.mpr fun n _ => hω n)
   exact (Filter.Eventually.exists this).elim fun _ h => h
 
 /-- Every state reachable from a recurrent state is recurrent. -/
@@ -394,7 +394,7 @@ theorem IsRecurrent.of_reaches (hx : κ.IsRecurrent x) (hxy : κ.Reaches x y) :
 /-- A recurrent state hits every state reachable from it almost surely. -/
 theorem IsRecurrent.ae_hittingAfter_ne_top (hx : κ.IsRecurrent x) (hxy : κ.Reaches x y) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ,
-      hittingAfter (fun n ω => ω n) {y} 0 ω ≠ ⊤ :=
+      Function.hittingAfter ω {y} 0 ≠ ⊤ :=
   (hx.of_reaches hxy).ae_hittingAfter_ne_top_of_reaches (hx.reaches_of_reaches hxy)
 
 /-- A communicating class containing a recurrent state is closed under transitions. -/
@@ -410,7 +410,7 @@ theorem IsRecurrent.isClosedSet_communicatingClass [Countable S] (hx : κ.IsRecu
 from any initial measure. In particular this holds for any initial probability law. -/
 theorem IsRecurrent.ae_hittingAfter_ne_top_of_isIrreducible [IsIrreducible Measure.count κ]
     (hx : κ.IsRecurrent x) (ν : Measure S) (y : S) :
-    ∀ᵐ ω ∂markovChainLaw ν κ, hittingAfter (fun n ω => ω n) {y} 0 ω ≠ ⊤ := by
+    ∀ᵐ ω ∂markovChainLaw ν κ, Function.hittingAfter ω {y} 0 ≠ ⊤ := by
   have hreaches := (isIrreducible_count_iff_forall_reaches.mp inferInstance :
     ∀ a b : S, κ.Reaches a b)
   rw [Measure.markovChainLaw_eq_comp]
@@ -489,7 +489,7 @@ to `x` is almost surely `Function.minimalPeriod f x` when `x` is periodic under 
 otherwise. -/
 theorem ae_hittingAfter_one_deterministic {f : S → S} (hf : Measurable f) (x : S) :
     ∀ᵐ w ∂markovChainLaw (Measure.dirac x) (deterministic f hf),
-      hittingAfter (fun n w => w n) {x} 1 w =
+      Function.hittingAfter w {x} 1 =
         if x ∈ Function.periodicPts f then
           (Function.minimalPeriod f x : WithTop ℕ)
         else ⊤ := by

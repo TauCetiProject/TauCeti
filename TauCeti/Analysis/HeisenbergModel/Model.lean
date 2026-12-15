@@ -513,6 +513,14 @@ theorem vacuum_apply_zero : (vacuum : ReproducingModel β μ e) 0 = 1 := by
   rw [vacuum_apply]
   exact he.apply_zero
 
+omit [SecondCountableTopology W] [μ.IsAddLeftInvariant] in
+/-- The vacuum vector is nonzero: it takes the value `1` at `0`. -/
+theorem vacuum_ne_zero : (vacuum : ReproducingModel β μ e) ≠ 0 := by
+  intro h
+  have h0 := vacuum_apply_zero (β := β) (μ := μ) (e := e)
+  rw [h, zero_apply] at h0
+  exact zero_ne_one h0
+
 /-- The reproducing property in the second argument: `⟨v, ϱ x e⟩ = conj (v x)`. -/
 theorem innerSL_heisenbergRep_vacuum_right : innerSL v (heisenbergRep x vacuum) = conj (v x) := by
   rw [← conj_innerSL, innerSL_heisenbergRep_vacuum]

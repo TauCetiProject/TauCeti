@@ -237,7 +237,7 @@ def intervalCoordAddOne : W1p volume ⟨Ioo (-1 : ℝ) 1, isOpen_Ioo⟩ 2 :=
 /-- The continuous representative of `intervalCoordAddOne` on `[-1, 1]` is `x + 1`. -/
 theorem intervalRepresentativeL_intervalCoordAddOne (t : Icc (-1 : ℝ) 1) :
     W1p.intervalRepresentativeL (by norm_num) intervalCoordAddOne t = t.val + 1 := by
-  rw [intervalCoordAddOne, map_add, ContinuousMap.add_apply,
+  rw [intervalCoordAddOne, map_add, add_apply,
     W1p.intervalRepresentativeL_intervalCoord, W1p.intervalRepresentativeL_const,
     ContinuousMap.const_apply]
 

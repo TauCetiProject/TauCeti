@@ -72,7 +72,9 @@ every `c ≤ a`.
 
 Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real variable `t` is
 `O(t ^ Re w)`, so a bound by `t ^ w` is a bound by the real power `t ^ Re w`
-(`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). For natural `n ≠ 0`,
+(`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). Likewise, along any filter on `ℂ`, a bound by
+`z ^ w` is a bound by `‖z‖ ^ (Re w)` (`Asymptotics.IsBigO.trans_cpow_rpow`).
+For natural `n ≠ 0`,
 `‖ρ ^ n * n ^ α‖ = ‖ρ‖ ^ n * n ^ Re α` and
 `‖ρ ^ n * n ^ α * n⁻ᴹ‖ = ‖ρ‖ ^ n * n ^ (Re α - M)`. As `n → ∞`, `ρ ^ n * n ^ α = o(r ^ n)` whenever
 `‖ρ‖ < r`, `r ^ n = o(ρ ^ n * n ^ α)` whenever `‖r‖ < ‖ρ‖`, `ρ ^ n * n ^ α` is eventually nonzero
@@ -227,12 +229,18 @@ theorem tendsto_rpow_div_const_nhds_zero {θ : ℝ} (hθ : 0 < θ) (a : ℝ) :
     Tendsto (fun x : ℝ ↦ x ^ θ / a) (𝓝 0) (𝓝 0) := by
   simpa using (tendsto_id.rpow_const_nhds_zero hθ).div_const a
 
-/-- Along a filter eventually in `(0, ∞)`, the complex power `t ^ w` is `O(t ^ Re w)`. -/
-theorem isBigO_ofReal_cpow_rpow {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t) (w : ℂ) :
-    (fun t : ℝ ↦ (t : ℂ) ^ w) =O[l] fun t ↦ t ^ w.re :=
-  IsBigO.of_bound 1 <| hl.mono fun t ht ↦ by
-    rw [Complex.norm_cpow_eq_rpow_re_of_pos ht, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _),
-      one_mul]
+/-- Along a filter eventually in `(0, ∞)`, the complex power `t ^ w` and the real power
+`t ^ Re w` have the same norm, so each is `O` of the other. -/
+theorem isTheta_ofReal_cpow_rpow {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t) (w : ℂ) :
+    (fun t : ℝ ↦ (t : ℂ) ^ w) =Θ[l] fun t ↦ t ^ w.re :=
+  IsTheta.of_norm_eventuallyEq <| hl.mono fun _ ht ↦ Complex.norm_cpow_eq_rpow_re_of_pos ht _
+
+/-- For `ν ≠ -1` the real power `x ^ (Re ν + 1)` is `O(x ^ (ν + 1) / (ν + 1))` at `+∞`. -/
+theorem isBigO_rpow_ofReal_cpow_div {ν : ℂ} (hn : ν + 1 ≠ 0) :
+    (fun x : ℝ ↦ x ^ (ν.re + 1)) =O[atTop] fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) := by
+  have h := (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) (ν + 1)).symm.isBigO
+  replace h := h.const_mul_right (inv_ne_zero hn)
+  simpa only [Complex.add_re, Complex.one_re, div_eq_inv_mul] using h
 
 /-- The norm of `ρ ^ n * n ^ α` is `‖ρ‖ ^ n * n ^ Re α` for `n ≠ 0`. -/
 theorem norm_pow_mul_cpow (ρ α : ℂ) {n : ℕ} (hn : n ≠ 0) :
@@ -705,7 +713,12 @@ variable is a bound `f = O(t ^ a)` by the real power with exponent `a = Re w`. -
 theorem IsBigO.trans_ofReal_cpow_rpow {R : Type*} [Norm R] {f : ℝ → R} {l : Filter ℝ} {w : ℂ}
     {a : ℝ} (hf : f =O[l] fun t ↦ (t : ℂ) ^ w) (hl : ∀ᶠ t in l, 0 < t) (ha : w.re = a) :
     f =O[l] fun t ↦ t ^ a :=
-  ha ▸ hf.trans (TauCeti.isBigO_ofReal_cpow_rpow hl w)
+  ha ▸ hf.trans (TauCeti.isTheta_ofReal_cpow_rpow hl w).isBigO
+
+/-- A bound by the complex power `z ^ w` gives a bound by `‖z‖ ^ a` for `a = Re w`. -/
+theorem IsBigO.trans_cpow_rpow {F : Type*} [Norm F] {f : ℂ → F} {l : Filter ℂ} {w : ℂ}
+    {a : ℝ} (hf : f =O[l] fun z ↦ z ^ w) (ha : w.re = a) : f =O[l] fun z ↦ ‖z‖ ^ a :=
+  ha ▸ hf.trans (Complex.isBigO_cpow_rpow isBoundedUnder_const)
 
 /-- Power laws in the distance weaken near a point: if `f = O(‖x - w‖ ^ a)` as `x → w` within a
 set `s` that does not contain `w`, then `f = O(‖x - w‖ ^ c)` there for every `c ≤ a`. -/

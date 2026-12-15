@@ -122,11 +122,11 @@ theorem mapBaseChangeHopfIdeal_toIdeal
         = Ideal.map f (baseChangeHopfIdeal (K := K₂) I).toIdeal := by
           rw [mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
               (fun _ ↦ rfl),
-            HopfIdeal.comapOfSurjective_toIdeal, hsymm, Ideal.comap_coe, Ideal.comap_symm]
+            HopfIdeal.comapOfSurjective_toIdeal, hsymm, Ideal.comap_symm]
     _ = I.toIdeal.map (Algebra.TensorProduct.congr e (AlgEquiv.refl (R := k) (A₁ := H)) :
           K₁ ⊗[k] H →ₐ[k] K₂ ⊗[k] H) := by
           rw [baseChangeHopfIdeal_toIdeal]
-          simpa only [RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, Ideal.map_coe,
+          simpa only [RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe,
             hcomp] using
             I.toIdeal.map_map
               (Algebra.TensorProduct.includeRight :
@@ -199,7 +199,7 @@ theorem mapBaseChangeHopfIdeal_refl
     mapBaseChangeHopfIdeal (AlgEquiv.refl (R := k) (A₁ := K)) I = I := by
   refine HopfIdeal.ext fun y ↦ ?_
   rw [← HopfIdeal.mem_toIdeal, mapBaseChangeHopfIdeal_toIdeal,
-    Algebra.TensorProduct.congr_refl, AlgEquiv.refl_toAlgHom, Ideal.map_idₐ,
+    Algebra.TensorProduct.congr_refl, AlgEquiv.refl_toAlgHom, AlgHom.id_toRingHom, Ideal.map_id,
     HopfIdeal.mem_toIdeal]
 
 /-- Transport along a composite algebra equivalence is the composition of transports. -/

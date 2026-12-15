@@ -27,7 +27,7 @@ A quadratic subfield is `ℚ(x)` with `x² = a` a squarefree integer
 squarefree part). An odd prime `p ∣ a` ramifies in `ℚ(x)` and lies below no place above `2`
 (`TauCeti.RestrictedRamification.notMem_maxUnramifiedOutside_of_sq_eq_of_dvd`), which is
 excluded. So `|a|` is a squarefree power of `2`, and `a ≠ 1` as `x ∉ ℚ`; hence
-`a ∈ {-1, 2, -2}` (`Int.eq_neg_one_or_eq_two_or_eq_neg_two_of_squarefree`). Conversely the roots
+`a ∈ {-1, 2, -2}` (`Int.squarefree_and_forall_odd_prime_not_dvd_iff`). Conversely the roots
 of `X² + 1`, `X² - 2` and `X² + 2` lie in `ℚ_S`
 (`Examples/NumberTheory/NumberField/RestrictedRamification/Roots.lean`).
 
@@ -105,8 +105,10 @@ theorem unramifiedOutside_two_iff_of_finrank_eq_two {L : IntermediateField ℚ �
       exact absurd hL (by norm_num)
     have hxS := hle (hxL ▸ mem_adjoin_simple_self ℚ (x ()))
     refine ⟨x (), ?_, hxL⟩
-    rcases Int.eq_neg_one_or_eq_two_or_eq_neg_two_of_squarefree (hsf ()) ha1 fun p hp hpo hpa ↦
-        notMem_maxUnramifiedOutside_two_of_sq_eq_of_dvd (hsf ()) hx' hp hpo hpa hxS with
+    rcases ((Int.squarefree_and_forall_odd_prime_not_dvd_iff (a ())).mp ⟨hsf (),
+        fun p hp hpo hpa ↦
+          notMem_maxUnramifiedOutside_two_of_sq_eq_of_dvd (hsf ()) hx' hp hpo hpa hxS⟩).resolve_left
+        ha1 with
       h | h | h <;> simp [hx', h]
   · rintro ⟨x, hx, rfl⟩
     refine adjoin_simple_le_iff.2 ?_

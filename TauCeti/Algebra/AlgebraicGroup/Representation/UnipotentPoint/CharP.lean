@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.GroupTheory.PGroup
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
@@ -35,6 +36,8 @@ infinite order, see `TauCeti.HopfAlgebra.IsUnipotentPoint.eq_one_of_isOfFinOrder
   power of `p` is unipotent.
 * `TauCeti.HopfAlgebra.isUnipotentPoint_iff_exists_pow_char_pow_eq_one`: for affine groups of
   finite type, the unipotent points in characteristic `p` are those of `p`-power order.
+* `TauCeti.HopfAlgebra.isPGroup_of_forall_isUnipotentPoint`: for affine groups of finite type, a
+  subgroup of unipotent points in characteristic `p` is a `p`-group.
 
 ## References
 
@@ -125,5 +128,20 @@ theorem isUnipotentPoint_iff_exists_pow_char_pow_eq_one {k H : Type u} {K : Type
     IsUnipotentPoint g ↔ ∃ n : ℕ, g ^ p ^ n = 1 :=
   ⟨IsUnipotentPoint.exists_pow_char_pow_eq_one p, fun ⟨_, hn⟩ ↦
     isUnipotentPoint_of_pow_char_pow_eq_one p hn⟩
+
+section PGroup
+
+variable {k H : Type u} {K : Type v} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
+  [Algebra.FiniteType k H] [CommRing K] [Algebra k K] {S : Subgroup (WithConv (H →ₐ[k] K))}
+
+/-- **A group of unipotent points in characteristic `p` is a `p`-group.** Over a commutative value
+ring of characteristic `p`, every element of a subgroup of unipotent points of an affine group of
+finite type has `p`-power order. For `p = 0` this is no restriction on the subgroup. -/
+theorem isPGroup_of_forall_isUnipotentPoint (p : ℕ) [CharP K p]
+    (hS : ∀ g ∈ S, IsUnipotentPoint g) : IsPGroup p S := fun g ↦
+  (IsUnipotentPoint.exists_pow_char_pow_eq_one p (hS g g.property)).imp fun n hn ↦
+    Subtype.ext ((S.coe_pow g (p ^ n)).trans hn)
+
+end PGroup
 
 end TauCeti.HopfAlgebra

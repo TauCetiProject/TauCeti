@@ -167,7 +167,7 @@ theorem toQuadraticMap_toBilinForm_criticalHessian_eq_comp_of_weightMomentMap
       (mem_criticalPoints_chart hf hx hcrit)]
   ext u
   rw [QuadraticMap.comp_apply, QuadraticMap.comp_apply, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply,
+    ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     toQuadraticMap_toBilinForm_criticalHessian_modelSpace, hessianQuadraticForm_const_add]
   -- The two sides differ only in reading the model space as the tangent space at `chart x`.
   rfl
@@ -306,18 +306,19 @@ theorem exists_weights_manifoldMorseIndex
   -- The differential of the chart at `p`, as an isomorphism onto the model space.
   let L : TangentSpace I' p ≃L[ℝ] EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) := L₀
   have hLv (v : TangentSpace I' p) : L v = mvfderiv I' chart p v := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← hL₀]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← hL₀]
     -- `L` is `L₀` with its codomain read as the model space; both apply `L₀`.
     rfl
   refine ⟨n, χ, α, L, hα, fun v w ↦ by simpa only [hLv] using hform p hpchart v w, fun g v ↦ ?_,
     fun ξ ↦ ?_⟩
   · have hg := (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := ∞) g).mdifferentiableAt
       (x := p) (by simp)
-    rw [hLv v, mvfderiv_apply_eq_mfderiv_apply,
-      ← mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq
+    rw [hLv v, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, ← mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq
         (chart.mdifferentiableAt (by simp) hpchart) hg (hp g)
         (eventually_of_mem (chart.open_source.mem_nhds hpchart) fun y hy ↦ (hequiv g y hy).2)]
-    exact (hLv _).trans (mvfderiv_apply_eq_mfderiv_apply _ _ _)
+    exact (hLv _).trans ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _))
   · have hf : ∀ y ∈ chart.source, μ y ξ = μ p ξ + weightMomentMap α (chart y) ξ :=
       fun y hy ↦ hμchart y hy ξ
     have hcrit : p ∈ criticalPoints I' fun y ↦ μ y ξ := by

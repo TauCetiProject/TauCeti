@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.LinearAlgebra.Matrix.Rank.PowMinor
 import Mathlib.Algebra.MonoidAlgebra.MapDomain
+import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Localization.FractionRing
@@ -58,6 +60,8 @@ forces `x⁻¹` to be scalar on each fiber of `c`.
   each fiber of `c`.
 * `Matrix.card_lt_and_inv_scalar_on_blocks_of_powMinor_diagonal_single_eq_zero`: the corresponding
   criterion over `AddMonoidAlgebra R M` under weight injectivity in degree `∑ i : Fin m, (i : ℕ)`.
+* `Matrix.exists_surjective_comp_eq_of_powMinor_diagonal_single_eq_zero`: the analogous vanishing
+  for `diagonal (fun p ↦ single (κ p) 1)` writes `κ = e ∘ c`, `c` onto, if every `e i` occurs.
 
 ## References
 
@@ -77,6 +81,9 @@ Anthropic, PBC). The port follows the earlier Tau Ceti port in
 <https://github.com/TauCetiProject/TauCeti/pull/51981>. Generalized from `Fin n → ℤ` over a normed
 field to an arbitrary index type `ι`, an arbitrary additive commutative monoid `M` of weights, and
 any integral domain `R`.
+`Matrix.exists_surjective_comp_eq_of_powMinor_diagonal_single_eq_zero` is adapted from
+`New.exists_surjective_comp_eq_of_powMinor_diagonal_eq_zero` of that `grh-lean` file (commit
+`72fead102f`), from integer weights over a normed field to unique-sums weights over a domain.
 -/
 
 public section
@@ -362,6 +369,25 @@ theorem card_lt_and_inv_scalar_on_blocks_of_powMinor_diagonal_single_eq_zero [Ad
       ∀ {a b : N}, c a = c b → a ≠ b → x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b :=
   card_lt_and_inv_scalar_on_blocks_of_powMinor_diagonal_X_mul_eq_zero hc hm fun a ↦
     powMinor_diagonal_X_mul_eq_zero_of_powMinor_diagonal_single_eq_zero he (h_vanish a)
+
+/-- Over `AddMonoidAlgebra R M` with `M` having unique sums, if the distinct weights `e i` occur
+among the `κ p` and all minors `powMinor` of order `Fintype.card ι + 1` of
+`diagonal (fun p ↦ single (κ p) 1)` vanish, then `κ = e ∘ c` for a surjective `c : N → ι`. -/
+theorem exists_surjective_comp_eq_of_powMinor_diagonal_single_eq_zero [AddCommMonoid M]
+    [UniqueSums M] {e : ι → M} (he : Function.Injective e) {κ : N → M}
+    (hκ : ∀ i, e i ∈ Set.range κ)
+    (h : ∀ a, (diagonal fun p ↦ AddMonoidAlgebra.single (κ p) (1 : R)).powMinor
+      (Fintype.card ι + 1) a = 0) :
+    ∃ c : N → ι, Function.Surjective c ∧ e ∘ c = κ := by
+  choose l hl using hκ
+  set σ := (Fintype.equivFin ι).symm
+  have h_inj : Function.Injective ((fun p ↦ AddMonoidAlgebra.single (κ p) (1 : R)) ∘ l ∘ σ) :=
+    fun i i' h_eq ↦ σ.injective <| he <| by
+      simpa [hl] using AddMonoidAlgebra.single_left_injective one_ne_zero h_eq
+  choose f hf using exists_eq_of_forall_powMinor_diagonal_eq_zero h h_inj
+  have hf' (p : N) : e (σ (f p)) = κ p := by
+    simpa [hl] using AddMonoidAlgebra.single_left_injective one_ne_zero (hf p)
+  exact ⟨fun p ↦ σ (f p), fun i ↦ ⟨l i, he ((hf' (l i)).trans (hl i))⟩, funext hf'⟩
 
 end Domain
 

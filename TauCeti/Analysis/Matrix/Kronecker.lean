@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Exponential.Log
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -82,9 +83,7 @@ theorem PosDef.cfc_log_kronecker {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (hA
   let : NormedAlgebra ℝ (Matrix (m × n) (m × n) 𝕜) := Matrix.l2OpNormedAlgebraReal
   have hAB : A ⊗ₖ B = (A ⊗ₖ (1 : Matrix n n 𝕜)) * ((1 : Matrix m m 𝕜) ⊗ₖ B) := by
     rw [← mul_kronecker_mul, mul_one, one_mul]
-  have hcomm : Commute (A ⊗ₖ (1 : Matrix n n 𝕜)) ((1 : Matrix m m 𝕜) ⊗ₖ B) := by
-    rw [Commute, SemiconjBy, ← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul,
-      mul_one, one_mul]
+  have hcomm := commute_kronecker_one_one_kronecker A B
   rw [hAB, ← cfc_kronecker_one, ← cfc_one_kronecker]
   exact CFC.log_mul_of_commute hcomm (isStrictlyPositive_iff_posDef.2 (hA.kronecker .one))
     (isStrictlyPositive_iff_posDef.2 (PosDef.one.kronecker hB))
