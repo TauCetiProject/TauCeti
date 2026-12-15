@@ -80,6 +80,7 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
 
 ## Main results
 
+* `TauCeti.infiniteAdelicUnitaryGroup_one`: `G_∞(1)` is the unitary subgroup of `GL_n(E_∞)`.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
   place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
   triviality at `conj w` is equivalent to triviality at `w`;
@@ -709,6 +710,12 @@ conjugation acts within each infinite completion `E_w`, it is the product over t
 `w` of the unitary groups `U(diag s)(E_w) ≅ U(p, n - p)`, `p` being the number of signs `+1`. -/
 abbrev infiniteAdelicUnitaryGroup (s : ι → ℤˣ) : Subgroup (GL ι (InfiniteAdeleRing E)) :=
   unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))
+
+variable {E} in
+/-- `G_∞(1) = U(1_n)(E_∞)` is the unitary subgroup of `GL_n(E_∞)`. -/
+theorem infiniteAdelicUnitaryGroup_one :
+    infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ) = unitarySubgroup (GL ι (InfiniteAdeleRing E)) := by
+  rw [← unitaryGroupOf_one]; exact congrArg unitaryGroupOf (by simp)
 
 end InfiniteAdelicUnitaryGroup
 
