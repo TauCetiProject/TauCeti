@@ -71,7 +71,7 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
   normal form.
 * `mul_self`, `mul_eq_ofLoop_ofSign_mul_swap`: squares and commutators.
 * `mem_center_iff`, `center_eq_zpowers`, `natCard_center`: the centre consists of the two signs.
-* `mulEquiv_ofLoop_neg_one`, `inv_mul_mul_eq_ofLoop_ofSign_mul`: automorphisms fix the central
+* `map_ofLoop_neg_one`, `inv_mul_mul_eq_ofLoop_ofSign_mul`: automorphisms fix the central
   element `x_{-1}`, and conjugation multiplies by a sign.
 * `natCard`: the group has `2 * |C| ^ 2` elements.
 * `isExtraspecial`: the group is extraspecial when the code is not zero.
@@ -370,7 +370,7 @@ theorem mem_center_iff_eq_one_or {x : DiagonalExtension θ} :
 /-- **Every automorphism of the diagonal extension fixes the central element `x_{-1}`**, the only
 element of the centre other than the identity. -/
 @[simp]
-theorem mulEquiv_ofLoop_neg_one (α : DiagonalExtension θ ≃* DiagonalExtension θ) :
+theorem map_ofLoop_neg_one (α : DiagonalExtension θ ≃* DiagonalExtension θ) :
     α (ofLoop (-1)) = ofLoop (-1) :=
   (mem_center_iff_eq_one_or.mp (MulEquivClass.apply_mem_center α ofLoop_neg_one_mem_center))
     |>.resolve_left fun h ↦ ofLoop_neg_one_ne_one ((map_eq_one_iff α α.injective).mp h)

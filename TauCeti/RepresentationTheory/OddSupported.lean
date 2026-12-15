@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.FunLeft
+import TauCeti.Data.Set.Function
 
 /-!
 # Odd functions for an involution, and the monomial representation on them
@@ -19,9 +20,10 @@ When `σ` is an involution without fixed points on `S`, the set `S` is a union o
 `{x, σ x}`, and an odd function is determined by its value at one point of each pair: the module
 has one copy of `M` for each pair, but no preferred point in a pair, so no preferred basis. The
 functions `TauCeti.oddSingle σ x m`, with value `m` at `x`, value `-m` at `σ x` and zero
-elsewhere, satisfy `oddSingle σ (σ x) m = -oddSingle σ x m`, and those at the points of a set
-`T` of representatives of the pairs correspond to the standard basis of the functions on `T`
-under the restriction isomorphism `TauCeti.oddSupported.restrictEquiv`.
+elsewhere when `σ x ≠ x` (the function is zero when `σ x = x`), satisfy
+`oddSingle σ (σ x) m = -oddSingle σ x m`, and those at the points of a set `T` of
+representatives of the pairs correspond to the standard basis of the functions on `T` under the
+restriction isomorphism `TauCeti.oddSupported.restrictEquiv`.
 
 A group acting on `X`, commuting with `σ` and preserving `S`, acts on this module by translation
 of functions, `(γ • f) x = f (γ⁻¹ • x)`: the representation `TauCeti.oddSupportedRep`. It carries
@@ -34,7 +36,7 @@ The pairs `{x, σ x}` are often the fibres of a map `f` from `X` to a type `Y`, 
 quotient of a group by a central subgroup of order two. Then the odd functions supported on the
 preimage of a set `B` in the image of `f` are isomorphic to the functions on `B`
 (`TauCeti.nonempty_oddSupported_preimage_linearEquiv`), while the preimage has twice as many
-elements as `B` (`TauCeti.ncard_preimage_eq_two_mul_ncard`).
+elements as `B` (`Set.ncard_preimage_eq_two_mul_ncard`).
 
 ## Main definitions
 
@@ -48,11 +50,8 @@ elements as `B` (`TauCeti.ncard_preimage_eq_two_mul_ncard`).
 ## Main results
 
 * `TauCeti.oddSupportedRep_apply_oddSingle`: the group permutes the functions `oddSingle σ x m`.
-* `TauCeti.exists_bijOn_disjoint_image_union_image_eq_preimage`: a map whose fibres are the pairs
-  `{x, σ x}` has a set of representatives of the pairs over each set in its image.
-* `TauCeti.ncard_preimage_eq_two_mul_ncard`: such a map doubles cardinalities.
-* `TauCeti.nonempty_oddSupported_preimage_linearEquiv`: the odd functions supported on the
-  preimage of `B` are the functions on `B`.
+* `TauCeti.nonempty_oddSupported_preimage_linearEquiv`: for a map whose fibres are the pairs
+  `{x, σ x}`, the odd functions supported on the preimage of `B` are the functions on `B`.
 -/
 
 public section
@@ -105,8 +104,9 @@ section Single
 
 variable [DecidableEq X]
 
-/-- The function with value `m` at `x`, value `-m` at `σ x` and zero elsewhere. When `σ` is an
-involution it is odd for `σ` (`TauCeti.oddSingle_mem_oddSupported`). -/
+/-- The difference of the functions with the single value `m` at `x` and at `σ x`. When
+`σ x ≠ x` it has value `m` at `x`, value `-m` at `σ x` and zero elsewhere; when `σ x = x` it is
+zero. When `σ` is an involution it is odd for `σ` (`TauCeti.oddSingle_mem_oddSupported`). -/
 def oddSingle (σ : X → X) (x : X) (m : M) : X → M :=
   Pi.single x m - Pi.single (σ x) m
 
@@ -253,47 +253,6 @@ section Fibers
 
 variable {Y : Type*} {f : X → Y} {B : Set Y}
 
-/-- A map `σ` without fixed points such that the fibres of a map `f` are the pairs `{x, σ x}` is
-an involution: `σ (σ x)` lies in the fibre of `x` and is not `σ x`. -/
-theorem involutive_of_forall_apply_eq_iff (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y)
-    (hσ : ∀ x, σ x ≠ x) : Involutive σ := fun x ↦
-  ((hf _ _).mp (((hf (σ (σ x)) (σ x)).mpr (Or.inr rfl)).trans
-    ((hf (σ x) x).mpr (Or.inr rfl)))).resolve_right (hσ (σ x))
-
-/-- **Representatives of the fibres of a two-to-one map.** Let the fibres of `f : X → Y` be the
-pairs `{x, σ x}`, for a map `σ` without fixed points. Then every set `B` in the image of `f` is
-the bijective image of a set `T`, and the preimage of `B` is the disjoint union of `T` and its
-image under `σ`. -/
-theorem exists_bijOn_disjoint_image_union_image_eq_preimage
-    (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y) (hσ : ∀ x, σ x ≠ x) (hB : B ⊆ Set.range f) :
-    ∃ T : Set X, Set.BijOn f T B ∧ Disjoint T (σ '' T) ∧ T ∪ σ '' T = f ⁻¹' B := by
-  obtain ⟨T, -, hT⟩ := Set.SurjOn.exists_bijOn_subset (s := Set.univ) fun b hb ↦ by
-    simpa using hB hb
-  have hfσ (x : X) : f (σ x) = f x := (hf (σ x) x).mpr (Or.inr rfl)
-  refine ⟨T, hT, Set.disjoint_left.mpr ?_, Set.ext fun x ↦ ⟨?_, fun hx ↦ ?_⟩⟩
-  · rintro _ ht' ⟨t, ht, rfl⟩
-    exact hσ t (hT.injOn ht' ht (hfσ t))
-  · rintro (hx | ⟨t, ht, rfl⟩)
-    · exact hT.mapsTo hx
-    · exact Set.mem_preimage.mpr (hfσ t ▸ hT.mapsTo ht)
-  · obtain ⟨t, ht, htx⟩ := hT.surjOn hx
-    obtain rfl | rfl := (hf x t).mp htx.symm
-    · exact Or.inl ht
-    · exact Or.inr ⟨t, ht, rfl⟩
-
-/-- **A two-to-one map doubles cardinalities.** Let the fibres of `f : X → Y` be the pairs
-`{x, σ x}`, for a map `σ` without fixed points. Then the preimage of a set `B` in the image of
-`f` has twice as many elements as `B`. -/
-theorem ncard_preimage_eq_two_mul_ncard (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y)
-    (hσ : ∀ x, σ x ≠ x) (hB : B ⊆ Set.range f) : (f ⁻¹' B).ncard = 2 * B.ncard := by
-  obtain hfin | hinf := B.finite_or_infinite
-  · obtain ⟨T, hbij, hd, hT⟩ := exists_bijOn_disjoint_image_union_image_eq_preimage hf hσ hB
-    have hTfin : T.Finite := hbij.finite_iff_finite.mpr hfin
-    rw [← hT, Set.ncard_union_eq hd hTfin (hTfin.image σ),
-      Set.ncard_image_of_injective _ (involutive_of_forall_apply_eq_iff hf hσ).injective,
-      hbij.ncard_eq, two_mul]
-  · rw [hinf.ncard, (hinf.preimage hB).ncard]
-
 variable (R M) in
 /-- **Odd functions on a double cover are functions on the base.** Let the fibres of
 `f : X → Y` be the pairs `{x, σ x}`, for a map `σ` without fixed points. Then the functions on
@@ -302,7 +261,7 @@ isomorphic to the functions on `B`, by restriction to a set of representatives o
 theorem nonempty_oddSupported_preimage_linearEquiv (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y)
     (hσ : ∀ x, σ x ≠ x) (hB : B ⊆ Set.range f) :
     Nonempty (oddSupported R M σ (f ⁻¹' B) ≃ₗ[R] (B → M)) := by
-  obtain ⟨T, hbij, hd, hT⟩ := exists_bijOn_disjoint_image_union_image_eq_preimage hf hσ hB
+  obtain ⟨T, hbij, hd, hT⟩ := Set.exists_bijOn_disjoint_image_union_image_eq_preimage hf hσ hB
   exact ⟨(oddSupported.restrictEquiv R M (involutive_of_forall_apply_eq_iff hf hσ) hd hT).trans
     (LinearEquiv.funCongrLeft R M (hbij.equiv f).symm)⟩
 

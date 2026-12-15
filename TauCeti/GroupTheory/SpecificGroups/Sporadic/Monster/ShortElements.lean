@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.StandardAut
 public import TauCeti.RepresentationTheory.OddSupported
+import TauCeti.Data.Set.Card
 
 /-!
 # The short elements of Conway's group `Q_x` and the module `98280_x`
@@ -127,7 +128,7 @@ variable (θ) in
 of minimal vectors of the Leech lattice modulo two. -/
 theorem ncard_shortElements : (shortElements θ).ncard = 196560 := by
   rw [shortElements_eq_preimage,
-    ncard_preimage_eq_two_mul_ncard (σ := (DiagonalExtension.ofLoop (-1) * ·))
+    Set.ncard_preimage_eq_two_mul_ncard (σ := (DiagonalExtension.ofLoop (-1) * ·))
       (fun _ _ ↦ leechModTwoHom_eq_iff θ)
       (fun _ ↦ mul_ne_right.mpr DiagonalExtension.ofLoop_neg_one_ne_one)
       fun b _ ↦ leechModTwoHom_surjective θ b,
