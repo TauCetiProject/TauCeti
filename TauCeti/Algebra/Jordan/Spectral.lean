@@ -22,8 +22,9 @@ empty, as it must be in the zero algebra. In an associative semiring a complete 
 complete orthogonal family of nonzero idempotents
 (`TauCeti.Jordan.isCompleteSystem_iff_completeOrthogonalIdempotents`). Combinations of its
 members multiply coordinatewise (`TauCeti.Jordan.IsCompleteSystem.sum_smul_mul_sum_smul`), so
-their span is a copy of the product ring, and over a division ring the members are linearly
-independent (`TauCeti.Jordan.IsCompleteSystem.linearIndependent`).
+their span is an image of the product ring. Over a division ring the members are linearly
+independent (`TauCeti.Jordan.IsCompleteSystem.linearIndependent`), so the span is a copy of the
+product ring.
 
 A linear combination of a complete system admits a polynomial calculus. Recursive powers
 act on the coefficients separately, so Lagrange interpolation recovers the idempotents
@@ -112,8 +113,8 @@ theorem mul_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (j : ι) :
   classical
   simp [Finset.mul_sum, mul_smul_comm, hp.mul_eq]
 
-/-- Combinations of the members of a complete system multiply coordinatewise, so their span is
-a copy of the product ring `ι → R`. -/
+/-- Combinations of the members of a complete system multiply coordinatewise: the map
+`a ↦ ∑ i, a i • p i` is multiplicative, so their span is an image of the product ring `ι → R`. -/
 theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a b : ι → R) :
     (∑ i, a i • p i) * ∑ i, b i • p i = ∑ i, (a i * b i) • p i := by
   simp [Finset.sum_mul, smul_mul_assoc, hp.mul_sum_smul, mul_smul]
