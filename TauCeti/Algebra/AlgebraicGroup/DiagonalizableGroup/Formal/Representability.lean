@@ -74,6 +74,11 @@ every group-like element `single g 1` to `1`. -/
 noncomputable def identityPoint : MonoidAlgebra Λ G →ₐ[Λ] k :=
   point 1
 
+/-- The identity point is the point `point 1` of the special fibre attached to the trivial
+character. -/
+theorem identityPoint_def : identityPoint Λ k G = point 1 :=
+  (rfl)
+
 /-- The identity point sends `single g r` to the residue of `r`. -/
 @[simp]
 theorem identityPoint_single (g : G) (r : Λ) :
@@ -114,7 +119,10 @@ variable (Λ k G)
 /-- **The formal diagonalizable group** `D̂(G)` as a functor from `\hat{C}_Λ` to commutative
 groups: it sends `A` to the characters `G →* 1 + 𝔪_A` with values in the principal units of `A`,
 and a morphism `A ⟶ B` to postcomposition with the induced map `1 + 𝔪_A → 1 + 𝔪_B`. -/
-noncomputable abbrev formalPointsFunctor : CompleteLocalAlg Λ k ⥤ CommGrpCat.{max v w} where
+-- Exposed because the value of `formalPointsFunctor Λ k G` on `A` is the group of characters
+-- `G →* 1 + 𝔪_A` by definitional unfolding, which `formalCoordinateAlgCorepresentableBy` needs.
+@[expose] noncomputable def formalPointsFunctor :
+    CompleteLocalAlg Λ k ⥤ CommGrpCat.{max v w} where
   obj A := CommGrpCat.of (G →* (maximalIdeal A.obj.left).principalUnitGroup)
   map {A B} f := CommGrpCat.ofHom (MonoidHom.compHom (Ideal.principalUnitGroupMap f.hom.left.hom
     (maximalIdeal_comap (f.hom.left.hom : A.obj.left →+* B.obj.left)).ge))
@@ -132,6 +140,16 @@ variable {Λ k G}
 theorem formalPointsFunctor_obj (A : CompleteLocalAlg Λ k) :
     (formalPointsFunctor Λ k G).obj A =
       CommGrpCat.of (G →* (maximalIdeal A.obj.left).principalUnitGroup) :=
+  (rfl)
+
+/-- `D̂(G)` acts on a morphism `f : A ⟶ B` of `\hat{C}_Λ` by applying `f` to the values of a
+character. -/
+@[simp]
+theorem formalPointsFunctor_map_hom_apply {A B : CompleteLocalAlg Λ k} (f : A ⟶ B)
+    (χ : G →* (maximalIdeal A.obj.left).principalUnitGroup) :
+    ((formalPointsFunctor Λ k G).map f).hom χ =
+      (Ideal.principalUnitGroupMap f.hom.left.hom
+        (maximalIdeal_comap (f.hom.left.hom : A.obj.left →+* B.obj.left)).ge).comp χ :=
   (rfl)
 
 end FormalPointsFunctor
@@ -162,6 +180,9 @@ noncomputable def augmentedGroupAlgebraHomEquiv (A : CompleteLocalAlg Λ k) :
       invFun f := Over.homMk (CommAlgCat.ofHom f.val.ofConv) <| CommAlgCat.hom_ext <|
         (congrArg (·.comp f.val.ofConv) (CompleteLocalAlg.augmentation_def A)).symm.trans
           (mem_formalPoints_maximalIdeal_iff.mp f.property)
+      -- Both hold by `rfl`: `Over.homMk` is eta for morphisms of `Over` (whose `right` component
+      -- lies in the punctual category), `CommAlgCat.ofHom` is inverse to `CommAlgCat.Hom.hom`,
+      -- `toConv` is inverse to `ofConv`, and the membership proof is irrelevant.
       left_inv _ := rfl
       right_inv _ := rfl }
     (formalPointsMulEquiv Λ G _).toEquiv
@@ -174,6 +195,15 @@ theorem coe_augmentedGroupAlgebraHomEquiv_apply (A : CompleteLocalAlg Λ k)
     ((augmentedGroupAlgebraHomEquiv A x g : A.obj.leftˣ) : A.obj.left) =
       x.left.hom (MonoidAlgebra.single g 1) :=
   coe_formalPointsMulEquiv_apply _ _ g
+
+/-- The map of augmented algebras attached to a character `χ : G →* 1 + 𝔪_A` sends the group-like
+element `single g 1` to `χ g`. -/
+@[simp]
+theorem augmentedGroupAlgebraHomEquiv_symm_apply_left_hom_single (A : CompleteLocalAlg Λ k)
+    (χ : G →* (maximalIdeal A.obj.left).principalUnitGroup) (g : G) :
+    ((augmentedGroupAlgebraHomEquiv A).symm χ).left.hom (MonoidAlgebra.single g 1) =
+      ((χ g : A.obj.leftˣ) : A.obj.left) := by
+  rw [← coe_augmentedGroupAlgebraHomEquiv_apply, Equiv.apply_symm_apply]
 
 /-- `augmentedGroupAlgebraHomEquiv` is natural: postcomposing a map of augmented algebras with a
 morphism `g : A ⟶ B` of `\hat{C}_Λ` applies `D̂(G)` to `g`. -/
@@ -226,6 +256,15 @@ theorem formalCoordinateAlgCorepresentableBy_homEquiv
     (formalCoordinateAlgCorepresentableBy hk).homEquiv φ =
       augmentedGroupAlgebraHomEquiv A (CompleteLocalAlg.toCompletion _ _ ≫ φ.hom) :=
   congrArg (augmentedGroupAlgebraHomEquiv A) (CompleteLocalAlg.completionHomEquiv_apply _ φ)
+
+/-- The morphism `formalCoordinateAlg ⟶ A` attached to a character `χ : G →* 1 + 𝔪_A` is the
+extension to the completion of the map of augmented algebras `Λ[G] → A` attached to `χ`. -/
+theorem formalCoordinateAlgCorepresentableBy_homEquiv_symm
+    (hk : Function.Surjective (algebraMap Λ k)) {A : CompleteLocalAlg Λ k}
+    (χ : G →* (maximalIdeal A.obj.left).principalUnitGroup) :
+    ((formalCoordinateAlgCorepresentableBy (G := G) hk).homEquiv (Y := A)).symm χ =
+      CompleteLocalAlg.completionLift _ ((augmentedGroupAlgebraHomEquiv A).symm χ) :=
+  (Equiv.symm_trans_apply _ _ χ).trans (CompleteLocalAlg.completionHomEquiv_symm_apply _ _)
 
 end Representability
 

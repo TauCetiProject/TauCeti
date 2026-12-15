@@ -86,6 +86,23 @@ theorem completionAugmentation_surjective (hR : Function.Surjective R.hom.hom) :
   obtain ⟨x, rfl⟩ := hR c
   exact ⟨_, completionAugmentation_of R x⟩
 
+/-- The completion of a Noetherian augmented algebra at the kernel of its surjective augmentation
+is a local ring, as that kernel is a finitely generated maximal ideal. -/
+theorem isLocalRing_adicCompletion [IsNoetherianRing R.left] (hR : Function.Surjective R.hom.hom) :
+    IsLocalRing (AdicCompletion (RingHom.ker R.hom.hom) R.left) :=
+  have := RingHom.ker_isMaximal_of_surjective R.hom.hom hR
+  AdicCompletion.isLocalRing_of_isMaximal _ (IsNoetherian.noetherian _)
+
+/-- The completion of a Noetherian augmented algebra at the kernel of its surjective augmentation
+is complete for its maximal ideal. -/
+theorem isAdicComplete_adicCompletion [IsNoetherianRing R.left]
+    (hR : Function.Surjective R.hom.hom) :
+    haveI := isLocalRing_adicCompletion hR
+    IsAdicComplete (maximalIdeal (AdicCompletion (RingHom.ker R.hom.hom) R.left))
+      (AdicCompletion (RingHom.ker R.hom.hom) R.left) :=
+  have := RingHom.ker_isMaximal_of_surjective R.hom.hom hR
+  AdicCompletion.isAdicComplete_maximalIdeal_of_isMaximal _ (IsNoetherian.noetherian _)
+
 variable (R) in
 /-- **The completion of an augmented algebra.** For a Noetherian `Λ`-algebra `R` with a surjective
 augmentation `R → k` and kernel `J`, the `J`-adic completion `R̂` is an object of `\hat{C}_Λ`, with
@@ -94,10 +111,8 @@ the augmentation induced by that of `R`. -/
 -- unfolding.
 @[expose] noncomputable def completion [IsNoetherianRing R.left]
     (hR : Function.Surjective R.hom.hom) : CompleteLocalAlg Λ k :=
-  have := RingHom.ker_isMaximal_of_surjective R.hom.hom hR
-  have hJ := IsNoetherian.noetherian (RingHom.ker R.hom.hom)
-  have := AdicCompletion.isLocalRing_of_isMaximal _ hJ
-  have := AdicCompletion.isAdicComplete_maximalIdeal_of_isMaximal _ hJ
+  have := isLocalRing_adicCompletion hR
+  have := isAdicComplete_adicCompletion hR
   mk' (AdicCompletion (RingHom.ker R.hom.hom) R.left) (completionAugmentation R)
     (completionAugmentation_surjective hR)
 
@@ -107,17 +122,17 @@ variable [IsNoetherianRing R.left] (hR : Function.Surjective R.hom.hom)
 @[simp]
 theorem augmentation_completion :
     (completion R hR).augmentation = completionAugmentation R :=
-  have := RingHom.ker_isMaximal_of_surjective R.hom.hom hR
-  have hJ := IsNoetherian.noetherian (RingHom.ker R.hom.hom)
-  have := AdicCompletion.isLocalRing_of_isMaximal _ hJ
-  have := AdicCompletion.isAdicComplete_maximalIdeal_of_isMaximal _ hJ
+  have := isLocalRing_adicCompletion hR
+  have := isAdicComplete_adicCompletion hR
   augmentation_mk' _ _ (completionAugmentation_surjective hR)
 
 variable (R) in
 /-- The canonical map `R → R̂`, a morphism of augmented algebras. -/
 noncomputable def toCompletion : R ⟶ (completion R hR).obj :=
   Over.homMk (CommAlgCat.ofHom (IsScalarTower.toAlgHom Λ R.left
-    (AdicCompletion (RingHom.ker R.hom.hom) R.left))) (rfl)
+    (AdicCompletion (RingHom.ker R.hom.hom) R.left))) <| CommAlgCat.hom_ext <| AlgHom.ext fun x ↦
+      (DFunLike.congr_fun (augmentation_def (completion R hR)).symm _).trans <|
+        (DFunLike.congr_fun (augmentation_completion hR) _).trans (completionAugmentation_of R x)
 
 /-- The canonical map `R → R̂` is `AdicCompletion.of`. -/
 @[simp]
@@ -255,7 +270,20 @@ noncomputable def prorepCompletionIso : prorep (completion R hR).obj ≅ prorep 
   ObjectProperty.isoMk _ <| NatIso.ofComponents
     (fun A ↦ Equiv.toIso ((ObjectProperty.fullyFaithfulι _).homEquiv.symm.trans
       (completionHomEquiv hR ((ArtinLocalAlg.toCompleteLocalAlg Λ k).obj A))))
+    -- Naturality is associativity of composition in `Over (CommAlgCat.of Λ k)`, and holds by
+    -- `rfl`: both functors act on a morphism of `C_Λ` by postcomposition (`prorep_obj_map_apply`),
+    -- `fullyFaithfulι.homEquiv` and `ArtinLocalAlg.toCompleteLocalAlg` leave the underlying
+    -- morphism of `Over (CommAlgCat.of Λ k)` unchanged, and `completionHomEquiv` is precomposition
+    -- with `toCompletion` (`completionHomEquiv_apply`).
     fun _ ↦ (rfl)
+
+/-- The component of `prorepCompletionIso` at `A` is precomposition with the canonical map
+`R → R̂`. -/
+@[simp]
+theorem prorepCompletionIso_hom_hom_app (A : ArtinLocalAlg Λ k)
+    (φ : (prorep (completion R hR).obj).obj.obj A) :
+    (prorepCompletionIso R hR).hom.hom.app A φ = toCompletion R hR ≫ φ :=
+  (rfl)
 
 include hR in
 /-- A Noetherian augmented algebra with surjective augmentation prorepresents its functor `h_R`,
