@@ -93,6 +93,17 @@ theorem measurable_drawFiltration {X : ℕ → Ω → ι} (hX : ∀ i, Measurabl
     (hin : i < n) : Measurable[drawFiltration X hX n] (X i) :=
   Measurable.of_comap_le (le_iSup₂_of_le i hin le_rfl)
 
+/-- The filtration of past draws is the least filtration in which each draw at time `i`
+is measurable at time `i + 1`. -/
+theorem drawFiltration_le_iff {X : ℕ → Ω → ι} (hX : ∀ i, Measurable (X i))
+    {𝓖 : Filtration ℕ mΩ} :
+    drawFiltration X hX ≤ 𝓖 ↔ ∀ i, Measurable[𝓖 (i + 1)] (X i) := by
+  constructor
+  · exact fun h i => (measurable_drawFiltration hX (Nat.lt_succ_self i)).mono (h _) le_rfl
+  · intro h n
+    rw [drawFiltration_apply]
+    exact iSup₂_le fun i hi => (h i).comap_le.trans (𝓖.mono (Nat.succ_le_of_lt hi))
+
 end Filtration
 
 /-! ### The proportions -/
@@ -163,7 +174,7 @@ end Proportion
 
 /-- The draws `X n = c` within the prefix event of a word `w` of length `n` form the prefix event
 of the word `Fin.snoc w c`. -/
-private theorem setOf_eq_inter_prefix {ι Ω : Type*} (X : ℕ → Ω → ι) {n : ℕ} (w : Fin n → ι)
+theorem setOf_eq_inter_prefix {ι Ω : Type*} (X : ℕ → Ω → ι) {n : ℕ} (w : Fin n → ι)
     (c : ι) :
     {ω | X n ω = c} ∩ {ω | ∀ i : Fin n, X i ω = w i} =
       {ω | ∀ i : Fin (n + 1), X i ω = (Fin.snoc w c : Fin (n + 1) → ι) i} := by
@@ -173,12 +184,20 @@ private theorem setOf_eq_inter_prefix {ι Ω : Type*} (X : ℕ → Ω → ι) {n
   exact and_comm
 
 /-- The prefix events of the draws are measurable. -/
-private theorem measurableSet_prefix {ι Ω : Type*} [MeasurableSpace ι]
+theorem measurableSet_setOf_forall_fin_eq {ι Ω : Type*} [MeasurableSpace ι]
     [MeasurableSingletonClass ι] {X : ℕ → Ω → ι} {m : MeasurableSpace Ω} {n : ℕ}
     (hX : ∀ i : Fin n, Measurable[m] (X i)) (w : Fin n → ι) :
     MeasurableSet[m] {ω | ∀ i : Fin n, X i ω = w i} := by
   simp only [Set.ofPred_forall]
   exact MeasurableSet.iInter fun i => hX i (measurableSet_singleton (w i))
+
+/-- The event that the first `n` draws form the word `w` is measurable at time `n`
+in the filtration of past draws. -/
+theorem measurableSet_drawFiltration_prefix {ι Ω : Type*} [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [MeasurableSpace Ω] {X : ℕ → Ω → ι}
+    (hX : ∀ i, Measurable (X i)) {n : ℕ} (w : Fin n → ι) :
+    MeasurableSet[drawFiltration X hX n] {ω | ∀ i : Fin n, X i ω = w i} :=
+  measurableSet_setOf_forall_fin_eq (fun i => measurable_drawFiltration hX i.isLt) w
 
 section Measurable
 
@@ -243,7 +262,7 @@ theorem IsPolyaUrn.condExp_indicator_eq (h : IsPolyaUrn μ X a) (c : ι) (n : �
     μ[{ω | X n ω = c}.indicator (fun _ => (1 : ℝ)) | drawFiltration X h.measurable n]
       =ᵐ[μ] urnProportion a X c n := by
   have := h.isProbabilityMeasure
-  have hE := measurableSet_prefix (m := mΩ) fun i : Fin n => h.measurable i
+  have hE := measurableSet_setOf_forall_fin_eq (m := mΩ) fun i : Fin n => h.measurable i
   have hint : Integrable ({ω | X n ω = c}.indicator fun _ => (1 : ℝ)) μ :=
     (integrable_const 1).indicator (h.measurable n (measurableSet_singleton c))
   refine (ae_eq_condExp_of_forall_setIntegral_eq ((drawFiltration X h.measurable).le n) hint
@@ -284,7 +303,7 @@ theorem isPolyaUrn_of_condExp_indicator [IsProbabilityMeasure μ] (ha : ∀ c, 0
     | succ n ih =>
       obtain ⟨w, c, rfl⟩ : ∃ (v : Fin n → ι) (c : ι), Fin.snoc v c = w :=
         ⟨Fin.init w, w (Fin.last n), Fin.snoc_init_self w⟩
-      have hE := measurableSet_prefix (m := 𝓖 n)
+      have hE := measurableSet_setOf_forall_fin_eq (m := 𝓖 n)
         (fun i : Fin n => (hX i).mono (𝓖.mono (Nat.succ_le_of_lt i.isLt)) le_rfl) w
       have hint : Integrable ({ω | X n ω = c}.indicator fun _ => (1 : ℝ)) μ :=
         (integrable_const 1).indicator ((hX n).mono (𝓖.le _) le_rfl (measurableSet_singleton c))
