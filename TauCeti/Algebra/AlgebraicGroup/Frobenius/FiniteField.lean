@@ -348,7 +348,7 @@ theorem quotientPointsSubgroup_inf_fixedSubgroup_frobeniusPoints (A : Type*) [Co
       (CommHopfAlgCat.quotientPointsSubgroup H I
         (CommAlgCat.of K (frobeniusFixedSubalgebra K A n))).map
         (AlgHom.mapValue (R := K) (H := H) (frobeniusFixedSubalgebra K A n).val) := by
-  rw [CommHopfAlgCat.map_mapValue_quotientPointsSubgroup H I Subtype.val_injective,
+  rw [H.map_mapValue_quotientPointsSubgroup I Subtype.val_injective,
     range_mapValue_val_frobeniusFixedSubalgebra]
 
 /-- **Over a domain, the points of a closed subgroup fixed by the `q`-Frobenius are its
@@ -361,7 +361,7 @@ theorem quotientPointsSubgroup_inf_fixedSubgroup_frobeniusPoints_one (L : Type*)
         fixedSubgroup (frobeniusPoints K 1) =
       (CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of K K)).map
         (AlgHom.mapValue (R := K) (H := H) (Algebra.ofId K L)) := by
-  rw [CommHopfAlgCat.map_mapValue_quotientPointsSubgroup H I (χ := Algebra.ofId K L)
+  rw [H.map_mapValue_quotientPointsSubgroup I (χ := Algebra.ofId K L)
     (algebraMap K L).injective, range_mapValue_ofId]
 
 end HopfIdeal
