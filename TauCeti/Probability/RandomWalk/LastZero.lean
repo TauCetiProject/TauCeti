@@ -97,6 +97,16 @@ theorem lastZero_eq_iff :
   · by_contra hlt
     exact hne _ (mem_Ioc.2 ⟨not_le.1 hlt, lastZero_le ..⟩) (partialSum_lastZero ..)
 
+/-- The last zero up to time `n` depends only on the steps before time `n`. -/
+theorem lastZero_congr {ξ' : ℕ → Ω → β} (h : ∀ i < n, ξ i ω = ξ' i ω) :
+    lastZero ξ n ω = lastZero ξ' n ω := by
+  have hS {m : ℕ} (hm : m ≤ n) : partialSum ξ m ω = partialSum ξ' m ω := by
+    simp only [partialSum_apply]
+    exact sum_congr rfl fun i hi ↦ h i (by simp only [mem_range] at hi; omega)
+  exact le_antisymm
+    (le_lastZero (lastZero_le ..) ((hS (lastZero_le ..)).symm.trans (partialSum_lastZero ..)))
+    (le_lastZero (lastZero_le ..) ((hS (lastZero_le ..)).trans (partialSum_lastZero ..)))
+
 /-- The last zero up to time `a + m` is `a` if and only if the walk is at `0` at time `a` and the
 walk with the steps from time `a` on avoids `0` at times `1, ..., m`. -/
 theorem lastZero_add_eq_iff {a : ℕ} :
@@ -122,20 +132,28 @@ section Measurability
 variable {Ω β : Type*} [MeasurableSpace Ω] [AddCommMonoid β] [DecidableEq β] [MeasurableSpace β]
   [MeasurableSingletonClass β] [MeasurableAdd₂ β] {ξ : ℕ → Ω → β}
 
-/-- The last zero of a walk with measurable steps is measurable. -/
-theorem measurable_lastZero (hξ : ∀ i, Measurable (ξ i)) (n : ℕ) :
-    Measurable (lastZero ξ n) :=
-  measurable_findGreatest fun _ _ ↦
-    measurable_partialSum (fun i _ ↦ hξ i) (measurableSet_singleton 0)
-
-/-- The last zero of a walk with almost everywhere measurable steps is almost everywhere
+/-- The last zero up to time `n` of a walk whose steps before time `n` are measurable is
 measurable. -/
-theorem aemeasurable_lastZero {P : Measure Ω} (hξ : ∀ i, AEMeasurable (ξ i) P) (n : ℕ) :
+theorem measurable_lastZero {n : ℕ} (hξ : ∀ i < n, Measurable (ξ i)) :
+    Measurable (lastZero ξ n) :=
+  measurable_findGreatest fun _ hk ↦
+    measurable_partialSum (fun i hi ↦ hξ i (by omega)) (measurableSet_singleton 0)
+
+/-- The last zero up to time `n` of a walk whose steps before time `n` are almost everywhere
+measurable is almost everywhere measurable. -/
+theorem aemeasurable_lastZero {P : Measure Ω} {n : ℕ} (hξ : ∀ i < n, AEMeasurable (ξ i) P) :
     AEMeasurable (lastZero ξ n) P := by
-  refine ⟨lastZero (fun i ↦ (hξ i).mk) n, measurable_lastZero (fun i ↦ (hξ i).measurable_mk) n,
-    ?_⟩
-  filter_upwards [ae_all_iff.2 fun i ↦ (hξ i).ae_eq_mk] with ω hω
-  simp only [lastZero, partialSum_apply, hω]
+  -- Replace the steps before time `n` by measurable versions and the later ones by `0`.
+  let ξ' : ℕ → Ω → β := fun i ↦ if hi : i < n then (hξ i hi).mk else 0
+  refine ⟨lastZero ξ' n, measurable_lastZero fun i hi ↦ ?_, ?_⟩
+  · simpa only [ξ', hi, ↓reduceDIte] using (hξ i hi).measurable_mk
+  have hae (i : ℕ) : ∀ᵐ ω ∂P, i < n → ξ i ω = ξ' i ω := by
+    by_cases hi : i < n
+    · filter_upwards [(hξ i hi).ae_eq_mk] with ω hω
+      simpa only [ξ', hi, ↓reduceDIte] using fun _ ↦ hω
+    · exact .of_forall fun _ hi' ↦ absurd hi' hi
+  filter_upwards [ae_all_iff.2 hae] with ω hω
+  exact lastZero_congr hω
 
 end Measurability
 
@@ -147,15 +165,27 @@ variable {Ω β : Type*} [MeasurableSpace Ω] [AddCommMonoid β] [DecidableEq β
 /-- For a walk with independent steps, the last zero up to time `a + m` is `a` with the probability
 that the walk is at `0` at time `a` times the probability that the walk with the steps from time
 `a` on avoids `0` at times `1, ..., m`. -/
-theorem measure_lastZero_add_eq_mul (hind : iIndepFun ξ P) (hξ : ∀ i, AEMeasurable (ξ i) P)
-    (a m : ℕ) :
+theorem measure_lastZero_add_eq_mul {a m : ℕ} (hind : iIndepFun ξ P)
+    (hξ : ∀ i < a + m, AEMeasurable (ξ i) P) :
     P {ω | lastZero ξ (a + m) ω = a} =
       P {ω | partialSum ξ a ω = 0} *
         P {ω | ∀ j ∈ Icc 1 m, partialSum (fun i ↦ ξ (a + i)) j ω ≠ 0} := by
-  -- The steps before time `a` are independent of the steps at times `a, ..., a + m - 1`.
+  -- The steps before time `a` are independent of the steps at times `a, ..., a + m - 1`. To see
+  -- this, replace the steps from time `a + m` on, which need not be measurable, by `0`.
   have hFG : Disjoint (range a) (Ico a (a + m)) :=
     disjoint_left.2 fun i hi hi' ↦ by simp only [mem_range, mem_Ico] at hi hi'; omega
-  have hI := hind.indepFun_finset₀ _ _ hFG hξ
+  let g : ℕ → β → β := fun i ↦ if i < a + m then id else fun _ ↦ 0
+  have hg (i : ℕ) : Measurable (g i) := by
+    simp only [g]; split_ifs; exacts [measurable_id, measurable_const]
+  have hgξ (i : ℕ) : AEMeasurable (g i ∘ ξ i) P := by
+    simp only [g]; split_ifs with hi; exacts [hξ i hi, aemeasurable_const]
+  have hg_eq {s : Finset ℕ} (hs : ∀ i ∈ s, i < a + m) :
+      (fun ω (i : s) ↦ (g i ∘ ξ i) ω) = fun ω (i : s) ↦ ξ i ω := by
+    funext ω i
+    simp only [g, hs i i.property, ↓reduceIte, Function.comp_apply, id_eq]
+  have hI := (hind.comp g hg).indepFun_finset₀ _ _ hFG hgξ
+  rw [hg_eq fun i hi ↦ by simp only [mem_range] at hi; omega,
+    hg_eq fun i hi ↦ (mem_Ico.1 hi).2] at hI
   -- A vector of the steps at times `a, ..., a + m - 1`, padded by `0` to a sequence.
   let pad : (Ico a (a + m) → β) → ℕ → β := fun w i ↦
     if hi : i ∈ Ico a (a + m) then w ⟨i, hi⟩ else 0
@@ -212,7 +242,7 @@ theorem measure_lastZero_eq (h : IsSimpleRandomWalk P ξ) {n k : ℕ} (hk : k �
   -- The walk with the steps from time `2 * k` on is again a simple random walk.
   have hshift := h.precomp (add_right_injective (2 * k))
   rw [show 2 * n = 2 * k + 2 * (n - k) by omega,
-    measure_lastZero_add_eq_mul h.indep (fun i ↦ (h.hasLaw i).aemeasurable),
+    measure_lastZero_add_eq_mul h.indep (fun i _ ↦ (h.hasLaw i).aemeasurable),
     hshift.measure_forall_ne_zero_eq, hshift.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div,
     h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div (n - k)]
 
