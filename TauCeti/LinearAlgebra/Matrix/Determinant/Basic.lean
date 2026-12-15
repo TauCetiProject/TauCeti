@@ -58,6 +58,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
+* `Matrix.det_eq_mul_det_submatrix_succAbove_of_col`: expansion along a column with at most one
+  nonzero entry.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
   sum, over the choices of one summand in each row, of the determinants of the resulting matrices.
 * `Matrix.det_submatrix_ne_zero_of_map`: a minor whose image under a ring homomorphism is nonzero
@@ -164,6 +166,14 @@ theorem det_eq_det_of_col_zero_eq_one (N : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
     (B := of (Fin.cons (N 0) fun i => N i.succ - N i.castSucc)) (fun _ => 1) (fun _ => rfl)
     (fun _ _ => by simp), det_succ_column_zero, Fin.sum_univ_succ]
   simp [hN, submatrix]
+
+/-- **Expanding along a column with one nonzero entry.** If the column `c` of a square matrix `N`
+vanishes outside the row `r`, then `det N` is the signed product of the entry `N r c` and its
+complementary minor. -/
+theorem det_eq_mul_det_submatrix_succAbove_of_col (N : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
+    {r c : Fin (n + 1)} (hN : ∀ i, i ≠ r → N i c = 0) :
+    N.det = (-1) ^ ((r : ℕ) + c) * N r c * (N.submatrix r.succAbove c.succAbove).det := by
+  rw [det_succ_column N c, Fintype.sum_eq_single r fun i hi ↦ by simp [hN i hi]]
 
 end Matrix
 

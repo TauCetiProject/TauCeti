@@ -11,6 +11,7 @@ import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Finset.Sort
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Jacobi
 
 /-!
@@ -33,6 +34,11 @@ vanishing leading `(n + 1) × (n + 1)` principal minor to neighboring minors of 
 ## Main results
 
 * `Matrix.det_mul_det_submatrix_eq_sub`: the Desnanot–Jacobi identity over any commutative ring.
+* `Matrix.det_submatrix_succAbove_mul_det_eq_add`: a three-term identity for an
+  `(m + 2) × (m + 1)` matrix `N` and rows `a < b < c`, namely
+  `N_b N'_{ac} = N_a N'_{bc} + N_c N'_{ab}`, where `N_x` deletes the row `x` and `N'_{xy}` deletes
+  the rows `x, y` and the last column. It is the Desnanot–Jacobi identity for `N` with the unit
+  column at row `b` appended.
 
 ## References
 
@@ -131,5 +137,85 @@ theorem det_mul_det_submatrix_eq_sub {R : Type*} [CommRing R] {n : ℕ}
     rwa [RingHom.map_det, RingHom.mapMatrix_apply, hf] at hmap
   exact mul_left_cancel₀ (det_mvPolynomialX_ne_zero (Fin (n + 2)) ℤ)
     (det_mul_desnanot_jacobi A' hi hj)
+
+variable {R : Type*} [CommRing R]
+
+/-- The square matrix obtained from an `(m + 2) × (m + 1)` matrix `N` by appending the unit column
+at row `b`. -/
+private def appendUnitColumn {m : ℕ} (N : Matrix (Fin (m + 2)) (Fin (m + 1)) R) (b : Fin (m + 2)) :
+    Matrix (Fin (m + 2)) (Fin (m + 2)) R :=
+  of fun i j ↦ Fin.lastCases (if i = b then 1 else 0) (fun j ↦ N i j) j
+
+private theorem appendUnitColumn_submatrix_castSucc {m : ℕ}
+    (N : Matrix (Fin (m + 2)) (Fin (m + 1)) R) (b x : Fin (m + 2)) :
+    (appendUnitColumn N b).submatrix x.succAbove Fin.castSucc = N.submatrix x.succAbove id := by
+  ext i j
+  simp [appendUnitColumn]
+
+/-- Deleting the row `x ≠ b` and the column `m` from `N` with the unit column at `b` appended,
+and expanding along the unit column. -/
+private theorem det_appendUnitColumn_submatrix {m : ℕ} (N : Matrix (Fin (m + 2)) (Fin (m + 1)) R)
+    {b x : Fin (m + 2)} {r : Fin (m + 1)} (hr : x.succAbove r = b) :
+    ((appendUnitColumn N b).submatrix x.succAbove (Fin.last m).castSucc.succAbove).det =
+      (-1) ^ ((r : ℕ) + m) * (N.submatrix (x.succAbove ∘ r.succAbove) Fin.castSucc).det := by
+  rw [det_eq_mul_det_submatrix_succAbove_of_col (r := r) (c := Fin.last m) _ fun i hi ↦ ?_]
+  · have hrb : ((appendUnitColumn N b).submatrix x.succAbove (Fin.last m).castSucc.succAbove) r
+        (Fin.last m) = 1 := by simp [appendUnitColumn, hr]
+    rw [hrb, mul_one, Fin.val_last]
+    congr 2
+    ext i j
+    simp [appendUnitColumn]
+  · have : x.succAbove i ≠ b := fun h ↦ hi (Fin.succAbove_right_injective (h.trans hr.symm))
+    simp [appendUnitColumn, this]
+
+/-- **A three-term identity** for an `(m + 2) × (m + 1)` matrix `N` and rows `a < b < c`: with
+`N_x` the minor without the row `x` and `N'_{xy}` the minor without the rows `x, y` and the last
+column, `N_b N'_{ac} = N_a N'_{bc} + N_c N'_{ab}`. -/
+theorem det_submatrix_succAbove_mul_det_eq_add {m : ℕ}
+    (N : Matrix (Fin (m + 2)) (Fin (m + 1)) R) {a b c : Fin (m + 2)} (hab : a < b) (hbc : b < c) :
+    (N.submatrix b.succAbove id).det *
+        (N.submatrix (c.succAbove ∘ (a.castPred (Fin.ne_last_of_lt (hab.trans hbc))).succAbove)
+          Fin.castSucc).det =
+      (N.submatrix a.succAbove id).det *
+          (N.submatrix (c.succAbove ∘ (b.castPred (Fin.ne_last_of_lt hbc)).succAbove)
+            Fin.castSucc).det +
+        (N.submatrix c.succAbove id).det *
+          (N.submatrix (a.succAbove ∘ (b.pred (Fin.ne_zero_of_lt hab)).succAbove)
+            Fin.castSucc).det := by
+  -- append to `N` the unit column at row `b`
+  set B := appendUnitColumn N b
+  have hdj := det_mul_det_submatrix_eq_sub B (hab.trans hbc)
+    (Fin.castSucc_lt_last (Fin.last m))
+  have hb0 : (b : ℕ) ≠ 0 := by have : (a : ℕ) < b := hab; omega
+  -- the minors of `B` in terms of those of `N`
+  have h1 : B.det = (-1) ^ ((b : ℕ) + (m + 1)) * (N.submatrix b.succAbove id).det := by
+    rw [det_eq_mul_det_submatrix_succAbove_of_col B (r := b) (c := Fin.last (m + 1))
+      fun i hi ↦ by simp [B, appendUnitColumn, hi], Fin.succAbove_last,
+      appendUnitColumn_submatrix_castSucc, Fin.val_last]
+    simp [B, appendUnitColumn]
+  have h2 : B.submatrix (c.succAbove ∘ (a.castPred (Fin.ne_last_of_lt (hab.trans hbc))).succAbove)
+      ((Fin.last (m + 1)).succAbove ∘ ((Fin.last m).castSucc.castPred
+        (Fin.ne_last_of_lt (Fin.castSucc_lt_last (Fin.last m)))).succAbove) =
+      N.submatrix (c.succAbove ∘ (a.castPred (Fin.ne_last_of_lt (hab.trans hbc))).succAbove)
+        Fin.castSucc := by
+    ext i j
+    simp [B, appendUnitColumn]
+  have h3 (x : Fin (m + 2)) : B.submatrix x.succAbove (Fin.last (m + 1)).succAbove =
+      N.submatrix x.succAbove id := by
+    rw [Fin.succAbove_last, appendUnitColumn_submatrix_castSucc]
+  have h4 := det_appendUnitColumn_submatrix N (Fin.succAbove_pred_of_lt a b hab)
+  have h5 := det_appendUnitColumn_submatrix N (Fin.succAbove_castPred_of_lt c b hbc)
+  rw [h1, h2, h3, h3, h4, h5] at hdj
+  have hp : ((b.pred (Fin.ne_zero_of_lt hab) : Fin (m + 1)) : ℕ) + m + 2 = (b : ℕ) + (m + 1) := by
+    simp only [Fin.val_pred]
+    omega
+  have hc : ((b.castPred (Fin.ne_last_of_lt hbc) : Fin (m + 1)) : ℕ) + m =
+      ((b.pred (Fin.ne_zero_of_lt hab) : Fin (m + 1)) : ℕ) + m + 1 := by
+    simp only [Fin.val_pred, Fin.coe_castPred]
+    omega
+  rw [← hp, pow_add, hc] at hdj
+  rcases neg_one_pow_eq_or R ((b.pred (Fin.ne_zero_of_lt hab) : ℕ) + m) with he | he <;>
+    simp only [pow_succ, pow_zero, he] at hdj <;>
+    first | linear_combination hdj | linear_combination (-1 : R) * hdj
 
 end Matrix
