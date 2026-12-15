@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Detectable errors, correctable error families and the Knill–Laflamme theorem
@@ -75,11 +76,6 @@ open scoped ComplexOrder
 namespace Submodule
 
 variable {ι κ : Type*} [Fintype ι] (Q : Submodule ℂ (ι → ℂ))
-
-/-- Moving a matrix across the inner product `⟨x, y⟩ = star x ⬝ᵥ y` replaces it by its adjoint. -/
-private theorem star_mulVec_dotProduct (M : Matrix ι ι ℂ) (x y : ι → ℂ) :
-    star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
-  rw [star_mulVec, ← dotProduct_mulVec]
 
 /-- The code `Q` **detects** the error `E` when there is a scalar `c` with
 `⟨ψ, E φ⟩ = c ⟨ψ, φ⟩` for all `ψ, φ ∈ Q`; for the orthogonal projection `P` onto `Q` this says
