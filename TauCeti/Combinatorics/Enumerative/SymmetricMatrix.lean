@@ -47,8 +47,7 @@ public section
 namespace TauCeti
 
 open Finset MvPowerSeries
-open Matrix (isSymmDiagUpperIndex isSymmDiagUpperIndex_comm isSymmDiagUpperIndex_self
-  isSymmDiagUpperIndex_of_lt)
+open Matrix (isSymmDiagUpperIndex isSymmDiagUpperIndex_eq_inl_iff isSymmDiagUpperIndex_eq_inr_iff)
 
 variable {σ R : Type*} [LinearOrder σ] [CommRing R]
 
@@ -65,31 +64,17 @@ variable [Fintype σ]
 private theorem symmWeight_apply (k : σ ⊕ {p : σ × σ // p.1 < p.2}) (j : σ) :
     symmWeight k j = #{i | isSymmDiagUpperIndex i j = k} := by
   rcases k with a | ⟨⟨a, b⟩, hab⟩
-  · have : ∀ i, isSymmDiagUpperIndex i j = .inl a ↔ i = j ∧ j = a := fun i => by
-      rcases lt_trichotomy i j with h | rfl | h
-      · simp [isSymmDiagUpperIndex_of_lt h, h.ne]
-      · simp [isSymmDiagUpperIndex_self, eq_comm]
-      · simp [isSymmDiagUpperIndex_comm i, isSymmDiagUpperIndex_of_lt h, h.ne']
-    by_cases h : a = j
+  · by_cases h : a = j
     · subst h
-      simp [symmWeight, this, filter_eq']
-    · simp [symmWeight, this, Ne.symm h]
-  · have : ∀ i, isSymmDiagUpperIndex i j = .inr ⟨(a, b), hab⟩ ↔
-        (i = a ∧ j = b) ∨ (i = b ∧ j = a) := fun i => by
-      rcases lt_trichotomy i j with h | rfl | h
-      · rw [isSymmDiagUpperIndex_of_lt h]
-        grind
-      · simp only [isSymmDiagUpperIndex_self, reduceCtorEq, false_iff]
-        grind
-      · rw [isSymmDiagUpperIndex_comm i, isSymmDiagUpperIndex_of_lt h]
-        grind
-    by_cases ha : a = j
+      simp [symmWeight, isSymmDiagUpperIndex_eq_inl_iff, filter_eq']
+    · simp [symmWeight, isSymmDiagUpperIndex_eq_inl_iff, Ne.symm h]
+  · by_cases ha : a = j
     · subst ha
-      simp [symmWeight, this, hab.ne, filter_eq']
+      simp [symmWeight, isSymmDiagUpperIndex_eq_inr_iff, hab.ne, filter_eq']
     · by_cases hb : b = j
       · subst hb
-        simp [symmWeight, this, hab.ne', filter_eq']
-      · simp [symmWeight, this, Ne.symm ha, Ne.symm hb]
+        simp [symmWeight, isSymmDiagUpperIndex_eq_inr_iff, hab.ne', filter_eq']
+      · simp [symmWeight, isSymmDiagUpperIndex_eq_inr_iff, Ne.symm ha, Ne.symm hb]
 
 /-- Column sums of the symmetric matrix with free parameters `m`. -/
 private theorem sum_smul_symmWeight_apply (m : σ ⊕ {p : σ × σ // p.1 < p.2} → ℕ) (j : σ) :

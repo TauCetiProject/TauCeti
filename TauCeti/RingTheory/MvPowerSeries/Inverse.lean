@@ -184,9 +184,8 @@ theorem mul_one_sub_monomial_eq_one_iff [Ring A] {e : σ →₀ ℕ} (he : e ≠
   -- `1 - Xᵉ` has constant coefficient `1`, so it is a unit and its inverse is unique.
   have hunit : IsUnit (1 - monomial e (1 : A)) :=
     isUnit_iff_constantCoeff.mpr <| by
-      rw [map_sub, map_one, ← coeff_zero_eq_constantCoeff_apply, coeff_monomial_ne he.symm,
-        sub_zero]
-      exact isUnit_one
+      simp [← coeff_zero_eq_constantCoeff_apply, -coeff_zero_eq_constantCoeff, coeff_monomial,
+        coeff_one, he.symm]
   rw [← Eq.congr_right hgeom, hunit.mul_left_inj, MvPowerSeries.ext_iff]
   simp only [hc]
 

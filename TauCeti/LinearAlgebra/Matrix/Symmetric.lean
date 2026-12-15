@@ -455,6 +455,19 @@ theorem isSymmDiagUpperIndex_of_lt {i j : n} (h : i < j) :
     isSymmDiagUpperIndex i j = .inr ⟨(i, j), h⟩ := by
   simp [isSymmDiagUpperIndex, h.ne, min_eq_left h.le, max_eq_right h.le]
 
+/-- The entry at `(i, j)` of a symmetric matrix is the diagonal parameter at `a` exactly when
+`i = j = a`. -/
+theorem isSymmDiagUpperIndex_eq_inl_iff {i j a : n} :
+    isSymmDiagUpperIndex i j = .inl a ↔ i = j ∧ j = a := by
+  grind [isSymmDiagUpperIndex]
+
+/-- The entry at `(i, j)` of a symmetric matrix is the parameter at a pair `p` strictly above the
+diagonal exactly when `(i, j)` is `p` or its swap. -/
+theorem isSymmDiagUpperIndex_eq_inr_iff {i j : n} {p : {p : n × n // p.1 < p.2}} :
+    isSymmDiagUpperIndex i j = .inr p ↔
+      (i = p.val.1 ∧ j = p.val.2) ∨ (i = p.val.2 ∧ j = p.val.1) := by
+  grind [isSymmDiagUpperIndex]
+
 end Index
 
 /-- A symmetric matrix is determined by its diagonal entries and its entries strictly above the
@@ -498,11 +511,6 @@ theorem isSymmDiagUpperEquiv_apply_inr (A : {A : Matrix n n α // A.IsSymm})
 theorem coe_isSymmDiagUpperEquiv_symm_apply (m : n ⊕ {p : n × n // p.1 < p.2} → α) (i j : n) :
     ((isSymmDiagUpperEquiv α n).symm m).val i j = m (isSymmDiagUpperIndex i j) :=
   (rfl)
-
-/-- The symmetric matrix with parameters `m` has the diagonal parameter `m (.inl i)` at `(i, i)`. -/
-theorem coe_isSymmDiagUpperEquiv_symm_apply_self (m : n ⊕ {p : n × n // p.1 < p.2} → α) (i : n) :
-    ((isSymmDiagUpperEquiv α n).symm m).val i i = m (.inl i) := by
-  simp
 
 /-- Above the diagonal, the symmetric matrix with parameters `m` has the entry `m (.inr (i, j))`
 at `(i, j)`. -/
