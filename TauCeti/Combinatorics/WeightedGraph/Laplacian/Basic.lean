@@ -268,6 +268,12 @@ theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
   simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
 
 omit [DecidableEq V] in
+/-- At a vertex of positive degree, multiplying by `(√dᵢ)⁻¹` and then by `√dᵢ` is the identity. -/
+theorem sqrt_degree_mul_inv_sqrt_degree_mul {W : Matrix V V ℝ} {i : V} (hi : 0 < degree W i)
+    (y : ℝ) : √(degree W i) * ((√(degree W i))⁻¹ * y) = y :=
+  mul_inv_cancel_left₀ (Real.sqrt_pos.2 hi).ne' y
+
+omit [DecidableEq V] in
 /-- With nonnegative degrees, the substitution `u = D^{1/2} Y` carries the degree-weighted inner
 product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot product: `(D^{1/2} Y) ⬝ᵥ (D^{1/2} Z) = ∑ᵢ dᵢ Yᵢ Zᵢ`. -/
 theorem sqrt_mul_dotProduct_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)

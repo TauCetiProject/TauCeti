@@ -69,7 +69,8 @@ private theorem setOf_sum_re_star_dotProduct_mulVec_eq (A : Matrix ι ι 𝕜) (
     exact ⟨fun a ↦ WithLp.toLp 2 (u a),
       EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.2 hu, rfl⟩
   · rintro ⟨w, hw, rfl⟩
-    exact ⟨fun a ↦ (w a).ofLp, EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.1 hw, rfl⟩
+    exact ⟨fun a ↦ (w a).ofLp, EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.1
+      (by simpa only [WithLp.toLp_ofLp] using hw), rfl⟩
 
 /-- **Ky Fan's maximum principle for Hermitian matrices.** For `k ≤ card ι`, the sum
 `λ₀ + ⋯ + λₖ₋₁` of the `k` largest eigenvalues of `A` is the largest value of

@@ -68,8 +68,6 @@ theorem isLeast_laplacianEigenmap (hW : W.IsSymm) (hdeg : ∀ i, 0 < degree W i)
         (Fin.rev (Fin.castLE hk j))) := by
   convert (isHermitian_normalizedLaplacian hW).isLeast_sum_re_star_dotProduct_mulVec hk using 1
   -- The substitution `u = D^{1/2} Y` is a bijection, with inverse `Y = D^{-1/2} u`.
-  have hu (i : V) (y : ℝ) : √(degree W i) * ((√(degree W i))⁻¹ * y) = y :=
-    mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg i)).ne' y
   have hd (i : V) : 0 ≤ degree W i := (hdeg i).le
   ext t
   simp only [Set.mem_ofPred_eq, star_trivial, RCLike.re_to_real]
@@ -79,11 +77,12 @@ theorem isLeast_laplacianEigenmap (hW : W.IsSymm) (hdeg : ∀ i, 0 < degree W i)
     · rw [sqrt_mul_dotProduct_sqrt_mul hd]
       exact hY a b
     · simp only [dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg]
-  · rintro ⟨u, hu', rfl⟩
+  · rintro ⟨u, hu, rfl⟩
     refine ⟨fun a i ↦ (√(degree W i))⁻¹ * u a i, fun a b ↦ ?_, ?_⟩
     · rw [← sqrt_mul_dotProduct_sqrt_mul hd]
-      simpa only [hu] using hu' a b
-    · simp only [← dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg, hu]
+      simpa only [sqrt_degree_mul_inv_sqrt_degree_mul (hdeg _)] using hu a b
+    · simp only [← dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg,
+        sqrt_degree_mul_inv_sqrt_degree_mul (hdeg _)]
 
 /-- **The energy of an eigenvector coordinate.** With positive degrees, if `u` is an
 eigenvector of the normalized Laplacian with eigenvalue `μ`, then `Y = D^{-1/2} u` has energy
@@ -95,10 +94,8 @@ theorem dotProduct_laplacian_mulVec_inv_sqrt_mul_eq (hdeg : ∀ i, 0 < degree W 
     {u : V → ℝ} {μ : ℝ} (hμ : normalizedLaplacian W *ᵥ u = μ • u) :
     (fun i ↦ (√(degree W i))⁻¹ * u i) ⬝ᵥ
       (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = μ * (u ⬝ᵥ u) := by
-  have hu' (i : V) (y : ℝ) : √(degree W i) * ((√(degree W i))⁻¹ * y) = y :=
-    mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg i)).ne' y
   rw [← dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg]
-  simp only [hu']
+  simp only [sqrt_degree_mul_inv_sqrt_degree_mul (hdeg _)]
   rw [hμ, dotProduct_smul, smul_eq_mul]
 
 end TauCeti.WeightedGraph
