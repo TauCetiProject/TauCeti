@@ -159,10 +159,8 @@ theorem posSemidef_laplacian : N.laplacian.PosSemidef := by
 /-- The grounded Laplacian at any vertex is positive semidefinite, as a principal submatrix of the
 positive semidefinite Laplacian. -/
 theorem posSemidef_groundedLaplacian (z : V) : (N.groundedLaplacian z).PosSemidef := by
-  have h : N.groundedLaplacian z = N.laplacian.submatrix Subtype.val Subtype.val := by
-    ext x y
-    simp
-  rw [h]
+  rw [show N.groundedLaplacian z = N.laplacian.submatrix Subtype.val Subtype.val from
+    Matrix.ext (N.groundedLaplacian_apply z)]
   exact N.posSemidef_laplacian.submatrix _
 
 /-- The grounded Laplacian at a vertex is positive definite exactly when the network is
