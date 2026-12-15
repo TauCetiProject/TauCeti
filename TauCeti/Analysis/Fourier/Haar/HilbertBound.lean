@@ -261,23 +261,16 @@ theorem fourierMultiplierBound_hilbert_of_petermichl_dyadic_sum_le
   have hb := eLpNorm_hilbert_fourierInv_le_of_petermichl_dyadic_sum_le hp hC ha hap
   rw [← Pi.smul_def, eLpNorm_const_smul, eNorm_neg,
     Real.eNorm_eq_ofReal (by positivity : 0 ≤ Real.pi / 8)] at hb
-  have heq : Real.toNNReal (Real.pi / 8) *
-      (Real.toNNReal (8 * Real.log 2 / Real.pi) * C) = Real.toNNReal (Real.log 2 * C) := by
-    apply NNReal.eq
-    have hπ : 0 ≤ Real.pi / 8 := by positivity
-    have hlog : 0 ≤ 8 * Real.log 2 / Real.pi := by positivity
-    have hC : 0 ≤ Real.log 2 * C := by positivity
-    simp only [NNReal.coe_mul, Real.coe_toNNReal _ hπ, Real.coe_toNNReal _ hlog,
-      Real.coe_toNNReal _ hC]
-    field_simp
-  have heq' : ENNReal.ofReal (Real.pi / 8) *
+  have heq : ENNReal.ofReal (Real.pi / 8) *
       (Real.toNNReal (8 * Real.log 2 / Real.pi) * C : ℝ≥0) =
         ENNReal.ofReal (Real.log 2 * C) := by
-    simpa only [ENNReal.ofReal, ENNReal.coe_mul] using
-      congrArg (fun c : ℝ≥0 ↦ (c : ℝ≥0∞)) heq
+    rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    field_simp
   simpa only [smul_apply, id_apply] using
     (ENNReal.mul_le_mul_iff_right (by positivity : ENNReal.ofReal (Real.pi / 8) ≠ 0)
-      ENNReal.ofReal_ne_top).1 (hb.trans_eq (by rw [← heq', mul_assoc]))
+      ENNReal.ofReal_ne_top).1 (hb.trans_eq (by rw [← heq, mul_assoc]))
 
 /-- The Petermichl dyadic convolution criterion gives the convenient factor two for the
 Hilbert multiplier. In particular a dyadic bound by a product of one-sided martingale
