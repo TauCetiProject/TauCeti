@@ -36,11 +36,9 @@ example {q : A} (hq : Λ.IsLine q) (n : ℕ) [NeZero n] :
     plethysm A (symmetricFunction Λ) (q • DirectSum.of _ 1 (stablePsum A one_ne_zero))
         (DirectSum.of _ n (stablePsum A (NeZero.ne n))) =
       q ^ n • DirectSum.of _ n (stablePsum A (NeZero.ne n)) := by
-  have h := symmetricFunction_adams_smul_map (Λ := Λ) n q
-    (DirectSum.of _ 1 (stablePsum ℤ one_ne_zero))
-  rw [hq.adams_eq_pow (NeZero.ne n), map_of, stableSymmetricMap_stablePsum,
-    adams_of_stablePsum_one] at h
-  rw [plethysm_of_stablePsum, h]
+  rw [plethysm_of_stablePsum, symmetricFunction_adams_smul_of_stablePsum,
+    hq.adams_eq_pow (NeZero.ne n), ← adams_of_stablePsum (n := n) one_ne_zero,
+    adams_of_stablePsum_one]
 
 /-- `pₙ[c p₁] = c pₙ` for an integer `c` and `n ≠ 0`. -/
 example (h : Λ.IsLine 1) (c : ℤ) (n : ℕ) [NeZero n] :

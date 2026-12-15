@@ -38,6 +38,8 @@ and such products span `Λ_A`. Over the binomial structure on `ℤ` they are the
 * `TauCeti.PreLambdaStructure.symmetricFunction Λ`: the pre-λ structure on `Λ_A`.
 * `TauCeti.PreLambdaStructure.symmetricFunctionSpecialization Λ d`: the specialization to `d`
   variables, as a morphism of pre-λ structures.
+* `TauCeti.PreLambdaStructure.symmetricFunctionHomOfSpecialization`: a ring homomorphism into `Λ_A`
+  whose composites with the specializations are morphisms, as a morphism of pre-λ structures.
 * `TauCeti.PreLambdaStructure.symmetricFunctionAlgebraMap Λ`: the inclusion of the scalars, as a
   morphism of pre-λ structures.
 * `TauCeti.PreLambdaStructure.symmetricFunctionMap f`: the change of coefficients, as a morphism
@@ -51,7 +53,9 @@ and such products span `Λ_A`. Over the binomial structure on `ℤ` they are the
   computed in every finite alphabet.
 * `TauCeti.PreLambdaStructure.eq_symmetricFunction`: uniqueness.
 * `TauCeti.PreLambdaStructure.symmetricFunction_lambda_of_stableEsymm_one`: `λⁿ e₁ = eₙ`.
-* `TauCeti.PreLambdaStructure.symmetricFunction_adams_smul_map`: `ψⁿ (a f) = ψⁿ(a) ψ_n(f)`, and
+* `TauCeti.PreLambdaStructure.symmetricFunction_adams_smul_map`: `ψⁿ (a f) = ψⁿ(a) ψ_n(f)`,
+  `TauCeti.PreLambdaStructure.symmetricFunction_adams_smul_of_stablePsum`:
+  `ψⁿ (a pₘ) = ψⁿ(a) p_(nm)`, and
   `TauCeti.PreLambdaStructure.symmetricFunction_binomial_int_adams_apply`: over `ℤ` the Adams
   operations are the `ψ_n`.
 
@@ -136,28 +140,39 @@ theorem eq_symmetricFunction {L : PreLambdaStructure (SymmetricFunction A)}
   refine PreLambdaStructure.ext (funext₂ fun n f => ext_specialization fun d => ?_)
   rw [h, specialization_symmetricFunction_lambda]
 
-/-- A ring homomorphism into the symmetric functions over `B` whose composite with every
-specialization commutes with the λ-operations commutes with them. -/
-private theorem map_lambda_of_specialization {R : Type*} [CommRing R] {L : PreLambdaStructure R}
+/-- **The morphisms into the symmetric functions are detected in finite alphabets**: a ring
+homomorphism into `Λ_B` whose composite with every specialization is a morphism of pre-λ structures,
+as a morphism of pre-λ structures. -/
+def symmetricFunctionHomOfSpecialization {R : Type*} [CommRing R] {L : PreLambdaStructure R}
     (φ : R →+* SymmetricFunction B) (ψ : ∀ d, PreLambdaHom L (mvPolynomial Λ' (Fin d)))
-    (h : ∀ d x, specialization B d (φ x) = ψ d x) (n : ℕ) (x : R) :
-    φ (L.lambda n x) = (symmetricFunction Λ').lambda n (φ x) :=
-  ext_specialization fun d => by
-    rw [specialization_symmetricFunction_lambda, h, h, PreLambdaHom.map_lambda]
+    (h : ∀ d x, specialization B d (φ x) = ψ d x) : PreLambdaHom L (symmetricFunction Λ') where
+  __ := φ
+  map_lambda' n x := ext_specialization fun d =>
+    calc specialization B d (φ (L.lambda n x))
+      _ = (mvPolynomial Λ' (Fin d)).lambda n (specialization B d (φ x)) := by
+        rw [h, h, PreLambdaHom.map_lambda]
+      _ = _ := (specialization_symmetricFunction_lambda Λ' d n (φ x)).symm
+
+@[simp]
+theorem coe_symmetricFunctionHomOfSpecialization {R : Type*} [CommRing R]
+    {L : PreLambdaStructure R} (φ : R →+* SymmetricFunction B)
+    (ψ : ∀ d, PreLambdaHom L (mvPolynomial Λ' (Fin d)))
+    (h : ∀ d x, specialization B d (φ x) = ψ d x) :
+    ⇑(symmetricFunctionHomOfSpecialization φ ψ h) = φ :=
+  (rfl)
 
 /-! ### Scalars and change of coefficients -/
 
 /-- The inclusion `a ↦ a · 1` of the scalars into the symmetric functions, as a morphism of pre-λ
 structures. -/
-def symmetricFunctionAlgebraMap : PreLambdaHom Λ (symmetricFunction Λ) where
-  __ := algebraMap A (SymmetricFunction A)
-  map_lambda' := map_lambda_of_specialization _ (fun d => mvPolynomialC Λ (Fin d)) fun d a => by
-    simp [MvPolynomial.algebraMap_eq]
+def symmetricFunctionAlgebraMap : PreLambdaHom Λ (symmetricFunction Λ) :=
+  symmetricFunctionHomOfSpecialization (algebraMap A (SymmetricFunction A))
+    (fun d => mvPolynomialC Λ (Fin d)) fun d a => by simp [MvPolynomial.algebraMap_eq]
 
 @[simp]
 theorem coe_symmetricFunctionAlgebraMap :
     ⇑(symmetricFunctionAlgebraMap Λ) = algebraMap A (SymmetricFunction A) :=
-  (rfl)
+  coe_symmetricFunctionHomOfSpecialization _ _ _
 
 /-- The operations on a scalar: `λⁿ (a · 1) = λⁿ(a) · 1`. -/
 @[simp]
@@ -177,16 +192,15 @@ theorem isLine_symmetricFunction_one (h : Λ.IsLine 1) : (symmetricFunction Λ).
 morphism of pre-λ structures. For `TauCeti.PreLambdaStructure.intCastHom` it is the base change
 `Λ_ℤ → Λ_A`. -/
 def symmetricFunctionMap (f : PreLambdaHom Λ Λ') :
-    PreLambdaHom (symmetricFunction Λ) (symmetricFunction Λ') where
-  __ := SymmetricFunction.map (f : A →+* B)
-  map_lambda' := map_lambda_of_specialization _
+    PreLambdaHom (symmetricFunction Λ) (symmetricFunction Λ') :=
+  symmetricFunctionHomOfSpecialization (SymmetricFunction.map (f : A →+* B))
     (fun d => (mvPolynomialMap (Fin d) f).comp (symmetricFunctionSpecialization Λ d)) fun d x => by
       simp
 
 @[simp]
 theorem coe_symmetricFunctionMap (f : PreLambdaHom Λ Λ') :
     ⇑(symmetricFunctionMap f) = SymmetricFunction.map (f : A →+* B) :=
-  (rfl)
+  coe_symmetricFunctionHomOfSpecialization _ _ _
 
 /-- The change of coefficients along the identity is the identity. -/
 @[simp]
@@ -224,6 +238,15 @@ theorem symmetricFunction_adams_smul_map (n : ℕ) [NeZero n] (a : A) (f : Symme
     simp only [map_smul (specialization A d), specialization_adams, specialization_map,
       mvPolynomial_adams_smul_map]
 
+/-- The Adams operations on the multiples of the power sums: `ψⁿ (a pₘ) = ψⁿ(a) p_(nm)` for
+`n, m ≥ 1`. -/
+theorem symmetricFunction_adams_smul_of_stablePsum (n : ℕ) [NeZero n] (a : A) {m : ℕ}
+    (hm : m ≠ 0) :
+    (symmetricFunction Λ).adams n (a • DirectSum.of _ m (stablePsum A hm)) =
+      Λ.adams n a • DirectSum.of _ (n * m) (stablePsum A (mul_ne_zero (NeZero.ne n) hm)) := by
+  simpa only [map_of, stableSymmetricMap_stablePsum, adams_of_stablePsum] using
+    symmetricFunction_adams_smul_map (Λ := Λ) n a (DirectSum.of _ m (stablePsum ℤ hm))
+
 /-- **The Adams operations on the symmetric functions over `ℤ`** are the operations `ψ_n` of
 substituting `xᵢⁿ` for `xᵢ`, for `n ≥ 1`. -/
 @[simp]
@@ -237,9 +260,8 @@ variable (Λ) in
 `n ≥ 1`: in every finite alphabet it is the substitution `xᵢ ↦ xᵢⁿ`, which sends monomials to
 monomials. -/
 def symmetricFunctionAdams (n : ℕ) [NeZero n] :
-    PreLambdaHom (symmetricFunction Λ) (symmetricFunction Λ) where
-  __ := (SymmetricFunction.adams A n).toRingHom
-  map_lambda' := map_lambda_of_specialization _
+    PreLambdaHom (symmetricFunction Λ) (symmetricFunction Λ) :=
+  symmetricFunctionHomOfSpecialization (SymmetricFunction.adams A n).toRingHom
     (fun d => (mvPolynomialExpand n).comp (symmetricFunctionSpecialization Λ d)) fun d x => by
       simp
 
@@ -247,7 +269,7 @@ variable (Λ) in
 @[simp]
 theorem coe_symmetricFunctionAdams (n : ℕ) [NeZero n] :
     ⇑(symmetricFunctionAdams Λ n) = SymmetricFunction.adams A n :=
-  (rfl)
+  coe_symmetricFunctionHomOfSpecialization _ _ _
 
 end PreLambdaStructure
 

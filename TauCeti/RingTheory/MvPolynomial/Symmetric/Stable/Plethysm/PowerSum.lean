@@ -108,11 +108,8 @@ theorem plethysm_stablePsum_of_stablePsum (h : Λ.IsLine 1) (n : ℕ) [NeZero n]
     plethysm A (symmetricFunction Λ) (of _ m (stablePsum A hm))
         (of _ n (stablePsum A (NeZero.ne n))) =
       of _ (n * m) (stablePsum A (mul_ne_zero (NeZero.ne n) hm)) := by
-  -- `pₘ` has integer coefficients, so `ψⁿ` of it is `ψ_n(pₘ)`
-  have hψ := symmetricFunction_adams_smul_map (Λ := Λ) n 1 (of _ m (stablePsum ℤ hm))
-  rw [h.adams_eq_pow (NeZero.ne n), one_pow, one_smul, one_smul, map_of,
-    stableSymmetricMap_stablePsum] at hψ
-  rw [plethysm_of_stablePsum, hψ, adams_of_stablePsum]
+  simpa [h.adams_eq_pow (NeZero.ne n)] using
+    symmetricFunction_adams_smul_of_stablePsum (Λ := Λ) n 1 hm
 
 /-- **Uniqueness of plethysm**: let `P g f` be an operation on the symmetric functions over `ℤ`,
 read as `P(f, g)`, such that `f ↦ P(f, g)` is a ring homomorphism for every `g`, `g ↦ P(pₙ, g)`
