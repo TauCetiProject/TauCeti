@@ -19,8 +19,9 @@ For a finite simple graph `G` on `n` vertices with maximum degree `Δ`, algebrai
 `(k - θ₂) / 2 ≤ h(G) ≤ √(2 k (k - θ₂))`. Hence a family of connected `k`-regular graphs whose
 orders tend to infinity is an expander family exactly when its spectral gaps `k - θ₂` are bounded
 away from `0`. No connectedness and no lower bound on the number of vertices is needed for the
-first two statements: a disconnected graph, and a graph on at most one vertex, has
-`a(G) = 0 = h(G)`.
+general bound `a(G) / 2 ≤ h(G) ≤ √(2 Δ a(G))`: a disconnected graph, and a graph on at most one
+vertex, has `a(G) = 0 = h(G)`. The `k`-regular form needs a nonempty vertex type, since
+`a(G) = k - θ₂` fails for the empty graph.
 
 The inequality is deduced from the Cheeger inequality for weighted graphs,
 `TauCeti.WeightedGraph.cheeger_inequality`. The adjacency matrix `A` of `G` counts the edges
@@ -127,21 +128,34 @@ theorem cheegerConstant_eq_isoperimetricConstant_div {W : Matrix V V ℝ} {k : �
 /-! ### The Cheeger inequality -/
 
 /-- The weight `A + diag(Δ - deg)`, the adjacency matrix with a loop of weight `Δ - deg v` at each
-vertex `v`, is a weighted graph whose spectral gap is `a(G) / Δ` and whose Cheeger constant is
-`h(G) / Δ`: every vertex has degree `Δ`, the Laplacian is that of `G`, and the cut weights are the
-boundary sizes. -/
-private theorem isWeightedGraph_and_fiedlerValue_and_cheegerConstant_maxDegree :
-    let W := G.adjMatrix ℝ + diagonal fun v ↦ (G.maxDegree - G.degree v : ℝ)
-    TauCeti.IsWeightedGraph W ∧ fiedlerValue W = G.algebraicConnectivity / G.maxDegree ∧
-      cheegerConstant W = G.isoperimetricConstant / G.maxDegree := by
-  intro W
-  have hD : TauCeti.WeightedGraph.degree W = fun _ ↦ (G.maxDegree : ℝ) := by
-    ext v
-    simp [W]
-  exact ⟨G.isWeightedGraph_adjMatrix.add_diagonal fun v ↦
-      sub_nonneg.2 (Nat.cast_le.2 (G.degree_le_maxDegree v)),
-    G.fiedlerValue_eq_algebraicConnectivity_div (Nat.cast_nonneg _) hD (by simp [W]),
-    G.cheegerConstant_eq_isoperimetricConstant_div (Nat.cast_nonneg _) hD fun S ↦ by simp [W]⟩
+vertex `v`, has every degree equal to the maximum degree `Δ` of `G`. -/
+private theorem degree_adjMatrix_add_diagonal_maxDegree :
+    TauCeti.WeightedGraph.degree
+        (G.adjMatrix ℝ + diagonal fun v ↦ (G.maxDegree - G.degree v : ℝ)) =
+      fun _ ↦ (G.maxDegree : ℝ) := by
+  ext v
+  simp
+
+/-- The weight `A + diag(Δ - deg)` is a weighted graph: its loop weights are nonnegative. -/
+private theorem isWeightedGraph_adjMatrix_add_diagonal_maxDegree :
+    TauCeti.IsWeightedGraph
+      (G.adjMatrix ℝ + diagonal fun v ↦ (G.maxDegree - G.degree v : ℝ)) :=
+  G.isWeightedGraph_adjMatrix.add_diagonal fun v ↦
+    sub_nonneg.2 (Nat.cast_le.2 (G.degree_le_maxDegree v))
+
+/-- The spectral gap of the weight `A + diag(Δ - deg)` is `a(G) / Δ`. -/
+private theorem fiedlerValue_adjMatrix_add_diagonal_maxDegree :
+    fiedlerValue (G.adjMatrix ℝ + diagonal fun v ↦ (G.maxDegree - G.degree v : ℝ)) =
+      G.algebraicConnectivity / G.maxDegree :=
+  G.fiedlerValue_eq_algebraicConnectivity_div (Nat.cast_nonneg _)
+    G.degree_adjMatrix_add_diagonal_maxDegree (by simp)
+
+/-- The Cheeger constant of the weight `A + diag(Δ - deg)` is `h(G) / Δ`. -/
+private theorem cheegerConstant_adjMatrix_add_diagonal_maxDegree :
+    cheegerConstant (G.adjMatrix ℝ + diagonal fun v ↦ (G.maxDegree - G.degree v : ℝ)) =
+      G.isoperimetricConstant / G.maxDegree :=
+  G.cheegerConstant_eq_isoperimetricConstant_div (Nat.cast_nonneg _)
+    G.degree_adjMatrix_add_diagonal_maxDegree fun S ↦ by simp
 
 /-- A graph of maximum degree `0` has algebraic connectivity `0` and isoperimetric constant `0`:
 it has no edges, so on two or more vertices it is disconnected. -/
@@ -166,9 +180,11 @@ theorem algebraicConnectivity_le_two_mul_isoperimetricConstant :
   rcases (Nat.zero_le G.maxDegree).eq_or_lt with h | h
   · obtain ⟨ha, hh⟩ := G.algebraicConnectivity_eq_zero_and_isoperimetricConstant_eq_zero h.symm
     rw [ha, hh, mul_zero]
-  obtain ⟨hW, hf, hc⟩ := G.isWeightedGraph_and_fiedlerValue_and_cheegerConstant_maxDegree
-  have := fiedlerValue_le_two_mul_cheegerConstant hW
-  rwa [hf, hc, ← mul_div_assoc, div_le_div_iff_of_pos_right (Nat.cast_pos.2 h)] at this
+  have := fiedlerValue_le_two_mul_cheegerConstant
+    G.isWeightedGraph_adjMatrix_add_diagonal_maxDegree
+  rwa [G.fiedlerValue_adjMatrix_add_diagonal_maxDegree,
+    G.cheegerConstant_adjMatrix_add_diagonal_maxDegree, ← mul_div_assoc,
+    div_le_div_iff_of_pos_right (Nat.cast_pos.2 h)] at this
 
 /-- **The Cheeger inequality, upper bound.** The square of the isoperimetric constant of a finite
 simple graph is at most twice its maximum degree times its algebraic connectivity. -/
@@ -177,12 +193,13 @@ theorem isoperimetricConstant_sq_le_two_mul_maxDegree_mul_algebraicConnectivity 
   rcases (Nat.zero_le G.maxDegree).eq_or_lt with h | h
   · obtain ⟨ha, hh⟩ := G.algebraicConnectivity_eq_zero_and_isoperimetricConstant_eq_zero h.symm
     simp [ha, hh]
-  obtain ⟨hW, hf, hc⟩ := G.isWeightedGraph_and_fiedlerValue_and_cheegerConstant_maxDegree
   have hΔ : (0 : ℝ) < G.maxDegree := Nat.cast_pos.2 h
-  have := cheegerConstant_sq_div_two_le_fiedlerValue hW
-  rw [hf, hc, div_pow, div_div, div_le_div_iff₀ (by positivity) hΔ] at this
-  refine le_of_mul_le_mul_right ?_ hΔ
-  linarith
+  have := cheegerConstant_sq_div_two_le_fiedlerValue
+    G.isWeightedGraph_adjMatrix_add_diagonal_maxDegree
+  rw [G.fiedlerValue_adjMatrix_add_diagonal_maxDegree,
+    G.cheegerConstant_adjMatrix_add_diagonal_maxDegree] at this
+  field_simp at this
+  nlinarith
 
 /-- **The Cheeger inequality.** A finite simple graph with maximum degree `Δ`, algebraic
 connectivity `a(G) = ν_{n-1}` and isoperimetric constant `h(G)` has
