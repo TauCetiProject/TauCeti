@@ -254,8 +254,9 @@ private theorem eq_zero_of_intCast_add_intCast_mul_eq_zero {x y : ℤ} {ω : ℂ
 /-- Given a non-real multiplier `ω ∈ L.lattice.leftOrder` and a nonzero period `Ω ∈ L.lattice`,
 there is a nonzero integer `m` such that every `l ∈ L.lattice` satisfies
 `((x : ℂ) + (y : ℂ) * ω) * Ω = (m : ℂ) * l` for some integers `x, y : ℤ`. -/
-theorem exists_int_mul_eq_add_mul_of_mem_leftOrder_lattice {ω : ℂ} (hω : ω ∈ L.lattice.leftOrder)
-    (hω_im : ω.im ≠ 0) {Ω : ℂ} (hΩ : Ω ∈ L.lattice) (hΩ_ne : Ω ≠ 0) :
+theorem exists_add_intCast_mul_mul_eq_intCast_mul_of_mem_leftOrder_lattice {ω : ℂ}
+    (hω : ω ∈ L.lattice.leftOrder) (hω_im : ω.im ≠ 0) {Ω : ℂ} (hΩ : Ω ∈ L.lattice)
+    (hΩ_ne : Ω ≠ 0) :
     ∃ m : ℤ, m ≠ 0 ∧ ∀ l ∈ L.lattice,
       ∃ x y : ℤ, ((x : ℂ) + (y : ℂ) * ω) * Ω = (m : ℂ) * l := by
   obtain ⟨a, b, hab⟩ := L.mem_lattice.mp hΩ
@@ -286,8 +287,9 @@ every multiplier in `L.lattice.leftOrder`. -/
 theorem map_eq_self_of_mem_leftOrder_lattice {ω : ℂ} (hω : ω ∈ L.lattice.leftOrder)
     (hω_im : ω.im ≠ 0) {σ : ℂ →+* ℂ} (hσ : σ ω = ω) {a : ℂ} (ha : a ∈ L.lattice.leftOrder) :
     σ a = a := by
-  obtain ⟨m, hm_ne, hm⟩ := L.exists_int_mul_eq_add_mul_of_mem_leftOrder_lattice hω hω_im
-    L.ω₁_mem_lattice L.ω₁_ne_zero
+  obtain ⟨m, hm_ne, hm⟩ :=
+    L.exists_add_intCast_mul_mul_eq_intCast_mul_of_mem_leftOrder_lattice hω hω_im
+      L.ω₁_mem_lattice L.ω₁_ne_zero
   obtain ⟨x, y, hxy⟩ := hm _ (Submodule.mem_leftOrder_iff.mp ha _ L.ω₁_mem_lattice)
   have hrel : (m : ℂ) * a = (x : ℂ) + (y : ℂ) * ω := by
     refine mul_right_cancel₀ L.ω₁_ne_zero ?_

@@ -332,8 +332,9 @@ theorem exists_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a₁
     simp only [mul_zero, AppellHumbertData.twistedTranslate_zero]
     exact hC.taylorSeries_translatedTheta_eq_map hd σ hσ setup.hC'
   · have hω := hC.isCMPoint.cmOmega_mem_leftOrder
-    obtain ⟨m, hm_ne, hm⟩ := L.exists_int_mul_eq_add_mul_of_mem_leftOrder_lattice hω
-      (im_cmOmega_ne_zero (by omega)) hΩ hΩ_ne
+    obtain ⟨m, hm_ne, hm⟩ :=
+      L.exists_add_intCast_mul_mul_eq_intCast_mul_of_mem_leftOrder_lattice hω
+        (im_cmOmega_ne_zero (by omega)) hΩ hΩ_ne
     obtain ⟨k, hk_ne, hSk⟩ := Submodule.exists_smul_mem_of_forall_exists_smul_mem
       L.lattice.leftOrder.toSubmodule S (v := id)
       (fun s hs ↦ by
