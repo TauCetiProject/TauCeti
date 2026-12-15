@@ -18,7 +18,8 @@ For Hölder conjugate exponents `p` and `q` with `q < ∞`, the continuous dual 
 The pairing is the bilinear series `∑' i, φ i (x i)`, also over complex scalars.
 Neither completeness of the fibres nor countability of the index type is needed.
 
-The equivalence is `lp.strongDualEquiv`, whose forward map is Mathlib's `lp.dualPairing`.
+The isometric embedding `lp.strongDualPairing` is built from Mathlib's `lp.dualPairing`
+and also works at `q = ∞`. For `q < ∞`, it is the equivalence `lp.strongDualEquiv`.
 Evaluate it with `lp.strongDualEquiv_apply`, or with `lp.strongDualEquiv_apply_single` on
 coordinate vectors; recover the representing family of a functional with
 `lp.strongDualEquiv_symm_apply`, which restricts it to each summand. A family supported in one
@@ -114,14 +115,11 @@ private theorem tsum_apply_single [DecidableEq ι] (a : ∀ i, StrongDual 𝕜 (
   exact tsum_pi_single _ _
 
 variable (𝕜 E p q) in
-/-- The duality between the ℓᵖ sum of continuous duals and the continuous dual of
-the dependent ℓ^q sum, for conjugate exponents with `q < ∞`.
-At `q = 1`, its domain consists of all uniformly bounded families of functionals. -/
-def strongDualEquiv (hq : q ≠ ∞) :
-    lp (fun i ↦ StrongDual 𝕜 (E i)) p ≃ₗᵢ[𝕜] StrongDual 𝕜 (lp E q) := by
+/-- The coordinate evaluation pairing embeds the ℓᵖ sum of continuous duals isometrically
+into the continuous dual of the dependent ℓ^q sum, including both conjugate endpoints. -/
+def strongDualPairing :
+    lp (fun i ↦ StrongDual 𝕜 (E i)) p →ₗᵢ[𝕜] StrongDual 𝕜 (lp E q) := by
   classical
-  -- `hid` and the surjectivity proof below carry their stated types, so that
-  -- `strongDualEquiv_apply` can unfold this definition with `simp`.
   have hid i : ‖ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 (E i))‖ ≤ ((1 : NNReal) : ℝ) := by
     simpa only [NNReal.coe_one] using ContinuousLinearMap.norm_id_le
   let P := dualPairing p q (fun i ↦ ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 (E i))) hid
@@ -136,18 +134,42 @@ def strongDualEquiv (hq : q ≠ ∞) :
       ((P a).norm_le_opNorm_of_forall_eq_comp_lp_single a fun i ↦ (hP a i).symm)
     exact (P.le_opNorm a).trans (mul_le_of_le_one_left (norm_nonneg a)
       (norm_dualPairing _ hid))
-  refine LinearIsometryEquiv.ofSurjective { P.toLinearMap with norm_map' := hnorm }
+  exact { P.toLinearMap with norm_map' := hnorm }
+
+/-- The isometric sequence dual pairing is the series of coordinate evaluations. -/
+theorem strongDualPairing_apply (a : lp (fun i ↦ StrongDual 𝕜 (E i)) p) (x : lp E q) :
+    strongDualPairing 𝕜 E p q a x = ∑' i, a i (x i) := by
+  simp only [strongDualPairing, LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe,
+    dualPairing_apply, ContinuousLinearMap.id_apply]
+
+/-- Pairing with a coordinate vector evaluates its coordinate functional. -/
+@[simp]
+theorem strongDualPairing_apply_single [DecidableEq ι]
+    (a : lp (fun i ↦ StrongDual 𝕜 (E i)) p) (i : ι) (x : E i) :
+    strongDualPairing 𝕜 E p q a (lp.single q i x) = a i x := by
+  rw [strongDualPairing_apply]
+  exact tsum_apply_single (fun j ↦ a j) i x
+
+variable (𝕜 E p q) in
+/-- The duality between the ℓᵖ sum of continuous duals and the continuous dual of
+the dependent ℓ^q sum, for conjugate exponents with `q < ∞`.
+At `q = 1`, its domain consists of all uniformly bounded families of functionals. -/
+def strongDualEquiv (hq : q ≠ ∞) :
+    lp (fun i ↦ StrongDual 𝕜 (E i)) p ≃ₗᵢ[𝕜] StrongDual 𝕜 (lp E q) := by
+  classical
+  refine LinearIsometryEquiv.ofSurjective (strongDualPairing 𝕜 E p q)
     (Function.RightInverse.surjective
       (g := fun f ↦ ⟨fun i ↦ f.comp (singleContinuousLinearMap 𝕜 E q i),
         f.memℓp_comp_lp_single⟩) fun f ↦ ?_)
-  exact ext_continuousLinearMap hq fun i ↦ hP _ i
+  exact ext_continuousLinearMap hq fun i ↦ ContinuousLinearMap.ext fun x ↦ by
+    simp only [ContinuousLinearMap.comp_apply, singleContinuousLinearMap_apply,
+      strongDualPairing_apply_single]
 
 /-- The duality equivalence acts by the bilinear series of coordinate evaluations. -/
 theorem strongDualEquiv_apply (hq : q ≠ ∞)
     (a : lp (fun i ↦ StrongDual 𝕜 (E i)) p) (x : lp E q) :
     strongDualEquiv 𝕜 E p q hq a x = ∑' i, a i (x i) := by
-  simp only [strongDualEquiv, LinearIsometryEquiv.coe_ofSurjective, LinearIsometry.coe_mk,
-    ContinuousLinearMap.coe_coe, dualPairing_apply, ContinuousLinearMap.id_apply]
+  simp only [strongDualEquiv, LinearIsometryEquiv.coe_ofSurjective, strongDualPairing_apply]
 
 /-- For scalar fibres, the dependent duality agrees with scalar sequence duality
 under the coordinatewise multiplication maps. -/

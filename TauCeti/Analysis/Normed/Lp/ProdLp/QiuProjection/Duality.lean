@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Basic
 import TauCeti.Analysis.Normed.Lp.ProdLp.Dual
-import Mathlib.Analysis.Normed.Operator.Mul
 
 /-!
 # Conjugate duality for Qiu's projection
@@ -42,8 +41,9 @@ variable {p q p' q' : ℝ≥0∞} (𝕜 : Type*) [RCLike 𝕜]
 private theorem norm_qiuProjection_conjugate_le :
     ‖qiuProjection p' q' 𝕜‖ ≤ ‖qiuProjection p q 𝕜‖ := by
   let M := (ContinuousLinearMap.toSpanSingletonLIE 𝕜 𝕜).toLinearIsometry
-  let R := (prodDualPairing 𝕜 𝕜 q' q).comp (M.withLpProdMap q' M)
-  let J := (prodDualPairing 𝕜 (WithLp q (𝕜 × 𝕜)) p' p).comp (R.withLpProdMap p' R)
+  let R := (prodDualPairing 𝕜 𝕜 𝕜 q' q).comp (M.withLpProdMap q' M)
+  let J := (prodDualPairing 𝕜 (WithLp q (𝕜 × 𝕜)) (WithLp q (𝕜 × 𝕜)) p' p).comp
+    (R.withLpProdMap p' R)
   have hJ (a : WithLp p' (WithLp q' (𝕜 × 𝕜) × WithLp q' (𝕜 × 𝕜)))
       (x : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) :
       J a x = a.fst.fst * x.fst.fst + a.fst.snd * x.fst.snd +
@@ -56,15 +56,10 @@ private theorem norm_qiuProjection_conjugate_le :
   apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
   intro a
   rw [← J.norm_map (qiuProjection p' q' 𝕜 a)]
-  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-  intro x
-  rw [htranspose]
-  calc
-    ‖J a (qiuProjection p q 𝕜 x)‖ ≤ ‖J a‖ * ‖qiuProjection p q 𝕜 x‖ := (J a).le_opNorm _
-    _ ≤ ‖a‖ * (‖qiuProjection p q 𝕜‖ * ‖x‖) := by
-      rw [J.norm_map]
-      exact mul_le_mul_of_nonneg_left ((qiuProjection p q 𝕜).le_opNorm x) (norm_nonneg _)
-    _ = _ := by ring
+  have hcomp : J (qiuProjection p' q' 𝕜 a) = (J a).comp (qiuProjection p q 𝕜) :=
+    ContinuousLinearMap.ext (htranspose a)
+  rw [hcomp]
+  simpa [J.norm_map, mul_comm] using (J a).opNorm_comp_le (qiuProjection p q 𝕜)
 
 /-- Conjugating both mixed exponents preserves the norm of Qiu's coordinate projection.
 The real and complex scalar fields and the endpoints `1` and `∞` are included. -/
