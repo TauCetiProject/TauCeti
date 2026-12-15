@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Algebra.Group.Fin.Tuple
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Data.Finset.Card
 
 /-!
 # Sperner's lemma on the staircase subdivision
@@ -79,12 +80,6 @@ def fullyLabelledCells (n N : ℕ) (lab : (Fin (n + 1) → ℤ) → Fin (n + 1))
       c ∈ kuhnCells n N ∧ Function.Injective fun t => lab (kuhnVertex c.1 c.2 t) :=
   mem_filter
 
-/-- A pair is a cell exactly when all its staircase vertices lie in the grid. -/
-private lemma mem_kuhnCells_iff_forall_mem {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
-    c ∈ kuhnCells n N ↔ ∀ t, kuhnVertex c.1 c.2 t ∈ simplexGrid n N := by
-  simp only [mem_kuhnCells_iff_kuhnCellVertices_subset, subset_iff, mem_kuhnCellVertices,
-    forall_exists_index, forall_apply_eq_imp_iff]
-
 /-- The step `e_j - e_(j+1)` of a staircase. -/
 private def step (j : Fin n) : Fin (n + 1) → ℤ := Pi.single j.castSucc 1 - Pi.single j.succ 1
 
@@ -93,8 +88,8 @@ private lemma step_apply (j : Fin n) (i : Fin (n + 1)) :
   simp [step, Pi.single_apply]
 
 private lemma kuhnVertex_succ' (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) (t : Fin n) :
-    kuhnVertex v σ t.succ = kuhnVertex v σ t.castSucc + step (σ t) :=
-  kuhnVertex_succ v σ t
+    kuhnVertex v σ t.succ = kuhnVertex v σ t.castSucc + step (σ t) := by
+  rw [kuhnVertex_succ, step]
 
 /-- The staircase vertices are the only sequence starting at `v` and taking the steps `σ`. -/
 private lemma eq_kuhnVertex {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
@@ -449,14 +444,7 @@ private lemma even_card_filter_image_erase_eq {m : ℕ} {f : Fin (m + 1) → Fin
     exact hab (card_image_iff.1 hcard (by simp [Ne.symm htab.1]) (by simp [Ne.symm htab.2]) hfab)
   have habD : a ∈ D ↔ b ∈ D := by
     simp only [D, mem_filter, mem_univ, true_and, himg a b hab hfab, himg b a hab.symm hfab.symm]
-  by_cases ha : a ∈ D
-  · rw [Subset.antisymm hD (insert_subset ha (singleton_subset_iff.2 (habD.1 ha))), card_pair hab]
-    exact even_two
-  · rw [eq_empty_of_forall_notMem (s := D) fun x hx => by
-      rcases mem_insert.1 (hD hx) with rfl | hx'
-      · exact ha hx
-      · exact ha (habD.2 (mem_singleton.1 hx' ▸ hx))]
-    simp
+  exact even_card_of_subset_pair hab hD habD
 
 /-- A map from `Fin (m + 1)` to itself has an odd number of points whose removal leaves exactly
 the values `1, …, m` exactly when it is injective; it then has one, the point mapped to `0`. -/
@@ -522,11 +510,6 @@ private lemma eq_last_of_forall_ne_eq_zero {v : Fin (n + 2) → ℤ} {σ : Equiv
   rw [← Fin.succ_last, Fin.succ_inj] at hpl
   rw [← hpl, hp]
 
-/-- The grid points on the facet `x₀ = 0` are the grid points of dimension one less. -/
-private lemma cons_zero_mem_simplexGrid {y : Fin (n + 1) → ℤ} :
-    (Fin.cons 0 y : Fin (n + 2) → ℤ) ∈ simplexGrid (n + 1) N ↔ y ∈ simplexGrid n N := by
-  simp [mem_simplexGrid, Fin.sum_cons, Fin.forall_fin_succ]
-
 /-- The labelling induced on the facet `x₀ = 0`, with labels shifted down by one. -/
 private def lowerLabel (lab : (Fin (n + 2) → ℤ) → Fin (n + 2)) (y : Fin (n + 1) → ℤ) :
     Fin (n + 1) :=
@@ -536,14 +519,15 @@ private def lowerLabel (lab : (Fin (n + 2) → ℤ) → Fin (n + 2)) (y : Fin (n
 private lemma succ_lowerLabel {lab : (Fin (n + 2) → ℤ) → Fin (n + 2)}
     (hlab : IsSpernerLabelling (n + 1) N lab) {y : Fin (n + 1) → ℤ} (hy : y ∈ simplexGrid n N) :
     (lowerLabel lab y).succ = lab (Fin.cons 0 y) := by
-  have h : lab (Fin.cons 0 y) ≠ 0 := fun h => hlab _ (cons_zero_mem_simplexGrid.2 hy) (by simp [h])
+  have h : lab (Fin.cons 0 y) ≠ 0 := fun h =>
+    hlab _ (cons_zero_mem_simplexGrid_iff.2 hy) (by simp [h])
   simp [lowerLabel, h]
 
 /-- The labelling induced on the facet `x₀ = 0` is a Sperner labelling. -/
 private lemma isSpernerLabelling_lowerLabel {lab : (Fin (n + 2) → ℤ) → Fin (n + 2)}
     (hlab : IsSpernerLabelling (n + 1) N lab) : IsSpernerLabelling n N (lowerLabel lab) :=
   fun y hy => by
-    have := hlab _ (cons_zero_mem_simplexGrid.2 hy)
+    have := hlab _ (cons_zero_mem_simplexGrid_iff.2 hy)
     rwa [← succ_lowerLabel hlab hy, Fin.cons_succ] at this
 
 /-- The permutation of `Fin (n + 1)` that takes the steps `τ` on the coordinates `1, …, n` and then
@@ -644,7 +628,7 @@ private lemma one_le_kuhnVertex_last_zero
     mem_kuhnCells_iff_forall_mem.1 hc s
   obtain ⟨s, hs⟩ := Finite.injective_iff_surjective.1 hinj 0
   dsimp only at hs
-  have h1 := hlab _ (cons_zero_mem_simplexGrid.2 (hy s))
+  have h1 := hlab _ (cons_zero_mem_simplexGrid_iff.2 (hy s))
   rw [← succ_lowerLabel hlab (hy s), hs, Fin.cons_succ] at h1
   have h2 := (mem_simplexGrid.1 (hy s)).1 0
   have h3 := kuhnVertex_apply_le (v := u) (σ := τ) (i := 0) (Fin.le_last s)
@@ -714,7 +698,7 @@ private lemma tail_restrictPerm_mem_fullyLabelledCells {v : Fin (n + 2) → ℤ}
     conv_lhs => rw [← Fin.cons_self_tail v, hv, ← extendPerm_restrictPerm hσ]
     exact kuhnVertex_cons_extendPerm_castSucc _ _ _
   have hy (s) : kuhnVertex (Fin.tail v) (restrictPerm σ) s ∈ simplexGrid n N :=
-    cons_zero_mem_simplexGrid.1 (hx s ▸ mem_kuhnCells_iff_forall_mem.1 hc s.castSucc)
+    cons_zero_mem_simplexGrid_iff.1 (hx s ▸ mem_kuhnCells_iff_forall_mem.1 hc s.castSucc)
   refine mem_fullyLabelledCells.2 ⟨mem_kuhnCells_iff_forall_mem.2 hy, fun a b hab => ?_⟩
   -- a door carries `n + 1` labels on its `n + 1` vertices
   have hinj : Set.InjOn (fun s => lab (kuhnVertex v σ s))

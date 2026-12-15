@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -55,6 +56,8 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
   (translation) by an element under which a finset is invariant preserves the number of its
   elements satisfying a predicate.
+* `Finset.even_card_of_subset_pair`: a subset of a pair `{a, b}` containing `a` exactly when it
+  contains `b` has even size.
 * `Finset.card_filter_ne_and_not_disjoint_le`: if every element of `f a` lies in `f b` for at most
   `t` elements `b ∈ s`, then at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b`
   meeting `f a`.
@@ -239,6 +242,19 @@ theorem card_filter_mul_right_eq {G : Type*} [Group G] {B : Finset G} {g : G}
   · rw [mem_coe, mem_filter] at hy ⊢
     rw [inv_mul_cancel_right]
     exact ⟨(hB _).mp (by rw [inv_mul_cancel_right]; exact hy.1), hy.2⟩
+
+/-- A subset of a pair `{a, b}` of distinct elements that contains `a` exactly when it contains `b`
+has even size: it is empty or the whole pair. -/
+theorem even_card_of_subset_pair {α : Type*} [DecidableEq α] {a b : α} {D : Finset α}
+    (hab : a ≠ b) (hD : D ⊆ {a, b}) (h : a ∈ D ↔ b ∈ D) : Even #D := by
+  by_cases ha : a ∈ D
+  · rw [Subset.antisymm hD (insert_subset ha (singleton_subset_iff.2 (h.1 ha))), card_pair hab]
+    exact ⟨1, rfl⟩
+  · rw [eq_empty_of_forall_notMem (s := D) fun x hx => by
+      rcases mem_insert.1 (hD hx) with rfl | hx'
+      · exact ha hx
+      · exact ha (h.2 (mem_singleton.1 hx' ▸ hx))]
+    exact ⟨0, rfl⟩
 
 /-- If every element of `f a` lies in `f b` for at most `t` elements `b` of `s`, and `a ∈ s`, then
 at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b` meeting `f a`. -/
