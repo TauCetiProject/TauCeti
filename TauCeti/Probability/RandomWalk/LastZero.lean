@@ -206,7 +206,8 @@ theorem measure_lastZero_add_eq_mul {a m : ℕ} (hind : iIndepFun ξ P)
     refine forall₂_congr fun j hj ↦ not_congr (Eq.congr_left (sum_congr rfl fun i hi ↦ ?_))
     simp only [mem_range] at hi
     simp only [mem_Icc] at hj
-    simp [pad, show a + i < a + m by omega]
+    have hi' : a + i < a + m := by omega
+    simp [pad, hi']
   have hE : {ω | lastZero ξ (a + m) ω = a} =
       {ω | partialSum ξ a ω = 0} ∩
         {ω | ∀ j ∈ Icc 1 m, partialSum (fun i ↦ ξ (a + i)) j ω ≠ 0} := by
@@ -241,7 +242,8 @@ theorem measure_lastZero_eq (h : IsSimpleRandomWalk P ξ) {n k : ℕ} (hk : k �
       P {ω | partialSum ξ (2 * k) ω = 0} * P {ω | partialSum ξ (2 * (n - k)) ω = 0} := by
   -- The walk with the steps from time `2 * k` on is again a simple random walk.
   have hshift := h.precomp (add_right_injective (2 * k))
-  rw [show 2 * n = 2 * k + 2 * (n - k) by omega,
+  have hn : 2 * n = 2 * k + 2 * (n - k) := by omega
+  rw [hn,
     measure_lastZero_add_eq_mul h.indep (fun i _ ↦ (h.hasLaw i).aemeasurable),
     hshift.measure_forall_ne_zero_eq, hshift.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div,
     h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div (n - k)]
