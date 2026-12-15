@@ -92,10 +92,40 @@ theorem branchVector_def (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
         (ssytFilling (BoundedSSYT.highestWeight κ (hκ.trans (Nat.le_succ N)))) :=
   (rfl)
 
+/-- If every leading `μ.colLen j × μ.colLen j` submatrix of `M` is upper- or lower-triangular with
+`1`s on the diagonal, then the highest-weight bideterminant of `μ` evaluates to `1` at `M`. -/
+private theorem eval_bideterminant_highestWeight_eq_one {M : Matrix (Fin (N + 1)) (Fin n) R}
+    {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ N + 1) (hμn : μ.colLen 0 ≤ n)
+    (hdiag : ∀ {j : ℕ} (a : Fin (μ.colLen j)),
+      M (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) a)
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμn) a) = 1)
+    (htri : (∀ {j : ℕ} (a b : Fin (μ.colLen j)), b < a →
+        M (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) a)
+          (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμn) b) = 0) ∨
+      (∀ {j : ℕ} (a b : Fin (μ.colLen j)), a < b →
+        M (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) a)
+          (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμn) b) = 0)) :
+    eval (fun p ↦ M p.1 p.2)
+      (bideterminant R μ hμn (ssytFilling (BoundedSSYT.highestWeight μ hμ))) = 1 := by
+  rw [bideterminant_eq_prod_range R μ hμn _ (hK := le_rfl), map_prod]
+  refine Finset.prod_eq_one fun j _ ↦ ?_
+  rw [eval_columnMinor_highestWeight]
+  rcases htri with hup | hlo
+  · rw [Matrix.det_of_isUpperTriangular fun a b hab ↦ by
+      rw [Matrix.submatrix_apply]; exact hup a b hab]
+    exact Finset.prod_eq_one fun a _ ↦ by rw [Matrix.submatrix_apply]; exact hdiag a
+  · rw [Matrix.det_of_isLowerTriangular _ fun a b hab ↦ by
+      rw [Matrix.submatrix_apply]; exact hlo a b hab]
+    exact Finset.prod_eq_one fun a _ ↦ by rw [Matrix.submatrix_apply]; exact hdiag a
+
 /-- The branching vector `branchVector R` is nonzero over every nontrivial commutative ring `R`. -/
 theorem branchVector_ne_zero [Nontrivial R] (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
     (hγn : γ.colLen 0 ≤ n) (hκn : κ.colLen 0 ≤ n) :
     branchVector R hγ hκ hγn hκn ≠ 0 := by
+  -- Evaluate at the band matrix `y` with `1`s on the main diagonal and first superdiagonal in the
+  -- first `N` rows, and `1` only in column `0` of the last row. Its leading minors for `κ` are
+  -- upper unitriangular, while rotating the last row to the top makes the leading minors for `γ`
+  -- lower unitriangular; hence both factors evaluate to `1`.
   let y : Matrix (Fin (N + 1)) (Fin n) R := fun i j ↦
     if i = Fin.last N then (if (j : ℕ) = 0 then 1 else 0)
     else (if (i : ℕ) = j ∨ (i : ℕ) + 1 = j then 1 else 0)
@@ -106,14 +136,11 @@ theorem branchVector_ne_zero [Nontrivial R] (hγ : γ.colLen 0 ≤ N + 1) (hκ :
     have haN : (a : ℕ) < N := a.isLt.trans_le ((κ.colLen_anti 0 j (Nat.zero_le j)).trans hκ)
     simp [y, Fin.ext_iff, haN.ne]
   have hκ_eval : eval (fun p ↦ y p.1 p.2) (bideterminant R κ hκn
-      (ssytFilling (BoundedSSYT.highestWeight κ (hκ.trans (Nat.le_succ N))))) = 1 := by
-    rw [bideterminant_eq_prod_range R κ hκn _ (hK := le_rfl), map_prod]
-    refine Finset.prod_eq_one fun j _ ↦ ?_
-    rw [eval_columnMinor_highestWeight, Matrix.det_of_isUpperTriangular fun a b hab ↦ by
-      rw [Matrix.submatrix_apply, hκ_entry]
-      exact ite_eq_right (by have : (b : ℕ) < a := hab; omega)]
-    exact Finset.prod_eq_one fun a _ ↦ by
-      rw [Matrix.submatrix_apply, hκ_entry]; exact ite_eq_left (Or.inl rfl)
+      (ssytFilling (BoundedSSYT.highestWeight κ (hκ.trans (Nat.le_succ N))))) = 1 :=
+    eval_bideterminant_highestWeight_eq_one (hκ.trans (Nat.le_succ N)) hκn
+      (fun a ↦ by rw [hκ_entry]; exact ite_eq_left (Or.inl rfl))
+      (Or.inl fun a b hab ↦ by
+        rw [hκ_entry]; exact ite_eq_right (by have : (b : ℕ) < a := hab; omega))
   have hγ_entry : ∀ {j : ℕ} (a b : Fin (γ.colLen j)),
       ((1 : Matrix (Fin (N + 1)) (Fin (N + 1)) R).submatrix (finRotate (N + 1)).symm id * y)
         (Fin.castLE ((γ.colLen_anti 0 j (Nat.zero_le j)).trans hγ) a)
@@ -137,13 +164,11 @@ theorem branchVector_ne_zero [Nontrivial R] (hγ : γ.colLen 0 ≤ N + 1) (hκ :
       (mvPolynomialMulLeft ((1 : Matrix (Fin (N + 1)) (Fin (N + 1)) R).submatrix
           (finRotate (N + 1)).symm id)
         (bideterminant R γ hγn (ssytFilling (BoundedSSYT.highestWeight γ hγ)))) = 1 := by
-    rw [eval_mvPolynomialMulLeft, bideterminant_eq_prod_range R γ hγn _ (hK := le_rfl), map_prod]
-    refine Finset.prod_eq_one fun j _ ↦ ?_
-    rw [eval_columnMinor_highestWeight, Matrix.det_of_isLowerTriangular _ fun a b hab ↦ by
-      rw [Matrix.submatrix_apply, hγ_entry]
-      exact ite_eq_right (by have : (a : ℕ) < b := hab; omega)]
-    exact Finset.prod_eq_one fun a _ ↦ by
-      rw [Matrix.submatrix_apply, hγ_entry]; exact ite_eq_left (Or.inl rfl)
+    rw [eval_mvPolynomialMulLeft]
+    exact eval_bideterminant_highestWeight_eq_one hγ hγn
+      (fun a ↦ by rw [hγ_entry]; exact ite_eq_left (Or.inl rfl))
+      (Or.inr fun a b hab ↦ by
+        rw [hγ_entry]; exact ite_eq_right (by have : (a : ℕ) < b := hab; omega))
   intro h0
   have hev := congrArg (eval (fun p ↦ y p.1 p.2)) h0
   rw [branchVector_def, map_mul, hγ_eval, hκ_eval, mul_one, map_zero] at hev; exact one_ne_zero hev
