@@ -35,11 +35,7 @@ the orthogonal projection onto `S.toEuclidean`, is a homeomorphism onto
 continuous bijection (`TauCeti.finiteGrassmannian.continuous_starProjection_toEuclidean`) from a
 compact space to a Hausdorff space. In particular `Euclidean.grassmannian 𝕜 E k` is compact for
 finite-dimensional `E`. Every element has operator norm at most `1`
-(`Euclidean.grassmannian.norm_le_one`), equal to `1` when `k ≠ 0`. So a point `P` and its
-complementary projection `1 - P` shorten vectors (`Euclidean.grassmannian.norm_apply_le`,
-`Euclidean.grassmannian.norm_sub_apply_le`), and `‖v‖² = ‖P v‖² + ‖v - P v‖²`
-with `‖P v‖² = re ⟪v, P v⟫` (`Euclidean.grassmannian.norm_sub_apply_sq`,
-`Euclidean.grassmannian.norm_apply_sq`).
+(`Euclidean.grassmannian.norm_le_one`), equal to `1` when `k ≠ 0`.
 
 This is the Grassmannian `G(E, k)` that carries the varifolds of a Euclidean space
 (L. Simon, *Lectures on Geometric Measure Theory*, §38).
@@ -156,29 +152,6 @@ theorem norm_eq_one {P : E →L[𝕜] E} (hP : P ∈ grassmannian 𝕜 E k) (hk 
     have := hP.2
     rwa [h, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero, rank_bot, eq_comm,
       Nat.cast_eq_zero] at this
-
-/-- A point of the Grassmannian does not increase norms: `‖P v‖ ≤ ‖v‖`. -/
-theorem norm_apply_le {P : E →L[𝕜] E} (hP : P ∈ grassmannian 𝕜 E k) (v : E) : ‖P v‖ ≤ ‖v‖ :=
-  (P.le_opNorm v).trans (mul_le_of_le_one_left (norm_nonneg _) (norm_le_one hP))
-
-/-- The complementary projection of a point of the Grassmannian does not increase norms:
-`‖v - P v‖ ≤ ‖v‖`. -/
-theorem norm_sub_apply_le {P : E →L[𝕜] E} (hP : P ∈ grassmannian 𝕜 E k) (v : E) :
-    ‖v - P v‖ ≤ ‖v‖ := by
-  simpa using ((1 - P).le_opNorm v).trans
-    (mul_le_of_le_one_left (norm_nonneg _) hP.1.one_sub.norm_le)
-
-/-- For a point `P` of the Grassmannian, `‖P v‖² = re ⟪v, P v⟫`. -/
-theorem norm_apply_sq {P : E →L[𝕜] E} (hP : P ∈ grassmannian 𝕜 E k) (v : E) :
-    ‖P v‖ ^ 2 = RCLike.re (inner 𝕜 v (P v)) := by
-  rw [@norm_sq_eq_re_inner 𝕜, ← ContinuousLinearMap.adjoint_inner_right,
-    hP.1.isSelfAdjoint.adjoint_eq, ← mul_apply_eq_comp, hP.1.isIdempotentElem.eq]
-
-/-- **Pythagoras for a point of the Grassmannian**: `‖v - P v‖² = ‖v‖² - ‖P v‖²`. -/
-theorem norm_sub_apply_sq {P : E →L[𝕜] E} (hP : P ∈ grassmannian 𝕜 E k) (v : E) :
-    ‖v - P v‖ ^ 2 = ‖v‖ ^ 2 - ‖P v‖ ^ 2 := by
-  rw [@norm_sub_sq 𝕜, norm_apply_sq hP]
-  ring
 
 /-- The orthogonal projection onto a `k`-dimensional subspace is a point of `G(E, k)`. -/
 theorem starProjection_mem {S : Submodule 𝕜 E} [FiniteDimensional 𝕜 S]

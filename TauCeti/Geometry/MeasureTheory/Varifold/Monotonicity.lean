@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Deriv.Const
 import TauCeti.Analysis.Calculus.Deriv.RescaledProfile
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
@@ -106,8 +107,14 @@ theorem tangentialDivergence_comp_norm_sub_div_mul_smul_sub {P : E →L[ℝ] E}
   · simp only [sub_self, norm_zero, zero_div, map_zero, mul_zero]
     ring
   have hr : ‖y - x‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hyx)
-  simp only [add_apply, smul_apply, innerSL_apply_apply, smul_eq_mul,
-    grassmannian.norm_sub_apply_sq hP, grassmannian.norm_apply_sq hP, RCLike.re_to_real]
+  have hPs := ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.1
+    (grassmannian.isStarProjection hP)
+  have hsq := hPs.norm_sq_eq_add_norm_sq (y - x)
+  have hin := hPs.inner_self_apply_eq_norm_sq (y - x)
+  simp only [LinearMap.sub_apply, one_apply_eq_self, ContinuousLinearMap.coe_coe,
+    RCLike.ofReal_real_eq_id, id_eq] at hsq hin
+  simp only [add_apply, smul_apply, innerSL_apply_apply, smul_eq_mul, hin,
+    eq_sub_of_add_eq' hsq.symm]
   field_simp
   ring
 
@@ -331,16 +338,18 @@ private theorem abs_norm_sub_apply_sq_div_le_one {P : E →L[ℝ] E} (hP : P ∈
     (v : E) : |‖v - P v‖ ^ 2 / ‖v‖ ^ 2| ≤ 1 := by
   rw [abs_of_nonneg (by positivity)]
   refine div_le_one_of_le₀ ?_ (by positivity)
-  have h := grassmannian.norm_sub_apply_le hP v
+  have h : ‖v - P v‖ ≤ ‖v‖ := (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.1
+    (grassmannian.isStarProjection hP)).norm_sub_apply_le v
   gcongr
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- For `P ∈ G(E, k)` and a linear form `L`, `|L (P v)| ≤ ‖L‖ ‖v‖`. -/
 private theorem abs_apply_apply_le (L : E →L[ℝ] ℝ) {P : E →L[ℝ] E} (hP : P ∈ grassmannian ℝ E k)
     (v : E) : |L (P v)| ≤ ‖L‖ * ‖v‖ := by
+  have h : ‖P v‖ ≤ ‖v‖ := (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.1
+    (grassmannian.isStarProjection hP)).norm_apply_le v
   rw [← Real.norm_eq_abs]
-  exact (L.le_opNorm _).trans
-    (mul_le_mul_of_nonneg_left (grassmannian.norm_apply_le hP v) (norm_nonneg _))
+  exact (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left h (norm_nonneg _))
 
 /-- A radial cut-off integral against the weight `‖V‖` is the corresponding integral against `V`. -/
 private theorem integral_weight_comp_norm_sub_div_mul (hφ : Continuous φ) (hh : ContinuousOn h W)
