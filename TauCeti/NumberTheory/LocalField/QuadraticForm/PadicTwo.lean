@@ -215,8 +215,8 @@ theorem hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast {a b : ℚ_[2]ˣ} {α 
     serreEps_eq_intCast_of_coe_eq_intCast hum.unit_spec,
     serreEps_eq_intCast_of_coe_eq_intCast hun.unit_spec,
     serreOmega_eq_intCast_of_coe_eq_intCast hum.unit_spec,
-    serreOmega_eq_intCast_of_coe_eq_intCast hun.unit_spec, Int.cast_add, Int.cast_add,
-    Int.cast_mul, Int.cast_mul, Int.cast_mul]
+    serreOmega_eq_intCast_of_coe_eq_intCast hun.unit_spec]
+  simp only [Int.cast_add, Int.cast_mul]
 
 /-- **The Hilbert symbol of two odd natural numbers over `ℚ_2`**: `(m, n) = (-1) ^ ((m - 1)/2 ·
 (n - 1)/2)`, which is `-1` exactly when `m ≡ n ≡ 3 (mod 4)`. This is the dyadic factor of the

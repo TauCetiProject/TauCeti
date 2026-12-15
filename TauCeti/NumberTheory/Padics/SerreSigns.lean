@@ -144,24 +144,31 @@ theorem serreEps_eq_zero_of_coe_eq_five {u : ℤ_[2]ˣ} (hu : (u : ℤ_[2]) = 5)
   have h : ¬((5 : ZMod (2 ^ 3)) = 3 ∨ (5 : ZMod (2 ^ 3)) = 7) := by decide
   simp [serreEps, hu, map_ofNat, h]
 
-/-- The residue modulo `8` of a unit of `ℤ_2` that is an integer `m` is `m % 8`. -/
-theorem toZModPow_three_eq_intCast_emod {u : ℤ_[2]ˣ} {m : ℤ} (hu : (u : ℤ_[2]) = m) :
-    PadicInt.toZModPow 3 (u : ℤ_[2]) = ((m % 8 : ℤ) : ZMod (2 ^ 3)) := by
-  rw [hu, map_intCast]
+/-- The residue modulo `8` of an integer `m`, viewed in `ℤ_2`, is `m % 8`. -/
+theorem toZModPow_three_intCast (m : ℤ) :
+    PadicInt.toZModPow 3 (m : ℤ_[2]) = ((m % 8 : ℤ) : ZMod (2 ^ 3)) := by
+  rw [map_intCast]
   exact (ZMod.intCast_eq_intCast_iff' _ _ _).2 (by norm_num)
+
+/-- A property `P` of the residue modulo `8` of a unit `u = m` of `ℤ_2` and of `m % 8` holds once
+it holds for every residue `r < 8` that is a unit modulo `8`. -/
+private theorem toZModPow_three_emod_cases {u : ℤ_[2]ˣ} {m : ℤ} (hu : (u : ℤ_[2]) = m)
+    (P : ZMod (2 ^ 3) → ℤ → Prop) (h : ∀ r : ℕ, r < 8 → (r : ZMod (2 ^ 3)) * r = 1 → P r r) :
+    P (PadicInt.toZModPow 3 (u : ℤ_[2])) (m % 8) := by
+  have hunit := isUnit_iff_toZModPow_three_mul_self.mp u.isUnit
+  obtain ⟨r, hr⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg m (by norm_num : (8 : ℤ) ≠ 0))
+  rw [hu, toZModPow_three_intCast, hr, Int.cast_natCast] at hunit ⊢
+  exact h r (by omega) hunit
 
 /-- `ε(m) = (m − 1)/2 mod 2` for a unit of `ℤ_2` that is an integer `m`. -/
 theorem serreEps_eq_intCast_of_coe_eq_intCast {u : ℤ_[2]ˣ} {m : ℤ} (hu : (u : ℤ_[2]) = m) :
     serreEps u = (((m - 1) / 2 : ℤ) : ZMod 2) := by
   have h2 : (((m - 1) / 2 : ℤ) : ZMod 2) = (((m % 8 - 1) / 2 : ℤ) : ZMod 2) :=
     (ZMod.intCast_eq_intCast_iff' _ _ 2).2 (by omega)
-  have hunit := isUnit_iff_toZModPow_three_mul_self.mp u.isUnit
-  rw [serreEps, toZModPow_three_eq_intCast_emod hu, h2]
-  rw [toZModPow_three_eq_intCast_emod hu] at hunit
-  have hr0 : 0 ≤ m % 8 := Int.emod_nonneg _ (by norm_num)
-  have hr : m % 8 < 8 := Int.emod_lt_of_pos _ (by norm_num)
-  generalize m % 8 = r at hr0 hr hunit
-  interval_cases r <;> revert hunit <;> decide
+  rw [serreEps, h2]
+  exact toZModPow_three_emod_cases hu
+    (fun x r ↦ (if x = 3 ∨ x = 7 then (1 : ZMod 2) else 0) = (((r - 1) / 2 : ℤ) : ZMod 2))
+    (by decide)
 
 /-- `ε(m) = ⌊m/2⌋ mod 2` for a unit of `ℤ_2` that is a natural number `m`; as `m` is odd, this
 is Serre's `(m − 1)/2 mod 2`. -/
@@ -188,13 +195,10 @@ theorem serreOmega_eq_intCast_of_coe_eq_intCast {u : ℤ_[2]ˣ} {m : ℤ} (hu : 
     rw [hm, Int.add_mul_ediv_right _ _ (by norm_num)]
     exact (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ 2).2 ⟨-(4 * (m / 8) ^ 2 + m / 8 * (m % 8)),
       by ring⟩
-  have hunit := isUnit_iff_toZModPow_three_mul_self.mp u.isUnit
-  rw [serreOmega, toZModPow_three_eq_intCast_emod hu, h2]
-  rw [toZModPow_three_eq_intCast_emod hu] at hunit
-  have hr0 : 0 ≤ m % 8 := Int.emod_nonneg _ (by norm_num)
-  have hr : m % 8 < 8 := Int.emod_lt_of_pos _ (by norm_num)
-  generalize m % 8 = r at hr0 hr hunit
-  interval_cases r <;> revert hunit <;> decide
+  rw [serreOmega, h2]
+  exact toZModPow_three_emod_cases hu
+    (fun x r ↦ (if x = 3 ∨ x = 5 then (1 : ZMod 2) else 0) = (((r ^ 2 - 1) / 8 : ℤ) : ZMod 2))
+    (by decide)
 
 /-- `ε(1) = 0`. -/
 @[simp]
