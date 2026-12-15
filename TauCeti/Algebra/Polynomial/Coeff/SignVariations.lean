@@ -16,8 +16,8 @@ Mathlib's `Polynomial.signVariations p` counts the sign changes in `Polynomial.c
 coefficients from the leading one down. The number of sign variations depends only on the signs
 of the coefficients (`Polynomial.signVariations_congr`), so a strictly monotone ring homomorphism
 keeps it (`Polynomial.signVariations_map`), and a polynomial with nonnegative coefficients has
-none (`Polynomial.signVariations_eq_zero_of_forall_coeff_nonneg`); if every coefficient after a
-positive one is nonnegative, there is at most one
+none (`Polynomial.signVariations_eq_zero_of_forall_coeff_nonneg`). There is at most one sign
+variation if every coefficient of higher degree than a positive coefficient is nonnegative
 (`Polynomial.signVariations_le_one_of_coeff_pos_imp_nonneg`). The sign variations can also be
 read off any list of coefficients of degree at most `N ≥ natDegree p` in increasing degree
 (`Polynomial.signVariations_eq_signVariations_map_coeff_range`), which is how they are computed
@@ -101,8 +101,8 @@ theorem signVariations_eq_signVariations_map_coeff_range {p : R[X]} {N : ℕ}
     List.map_reverse, List.signVariations_reverse]
   simp
 
-/-- If every coefficient of `P` after a positive one is nonnegative, then `P` has at most one
-sign variation. -/
+/-- If each positive coefficient of `P` has only nonnegative coefficients at higher degrees,
+then `P` has at most one sign variation. -/
 theorem signVariations_le_one_of_coeff_pos_imp_nonneg {P : R[X]}
     (h : ∀ k m, k ≤ m → 0 < P.coeff k → 0 ≤ P.coeff m) : P.signVariations ≤ 1 := by
   classical
