@@ -71,7 +71,8 @@ that every compact set has a compact neighbourhood.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_mem_nhds`: vanishing of cohomology below a
   degree on compact sets is local.
 * `TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_homology`: the colimit axiom passes to
-  cohomology.
+  cohomology, and conversely
+  (`TopCat.KPresheaf.exists_isColimit_quasiIso_desc_of_nonempty_isColimit_homology`).
 * `TopCat.KPresheaf.IsHomotopyKSheaf.isKSheaf_homology`: the cohomology of a homotopy K-sheaf in
   the degree above a degree where it vanishes is a K-sheaf.
 
@@ -390,6 +391,31 @@ theorem nonempty_isColimit_coconeOfCompacts_homology (K : Compacts X)
       (Cocone.ext (c' := (homologyFunctor C (ComplexShape.up ℤ) n).mapCocone
         (F.coconeOfCompacts K)) e (fun L ↦
           (homologyMap_comp _ _ n).symm.trans (congrArg (homologyMap · n) (hc.fac _ _))))⟩
+
+/-- If in every degree `n` the cohomology `H^n(F(K))` is the colimit of the cohomology of the
+`F(K')` over the compact neighbourhoods `K'` of `K`, then the map to `F(K)` from a colimit of the
+`F(K')` is a quasi-isomorphism, since cohomology commutes with filtered colimits. This is the
+converse of `TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_homology`. -/
+theorem exists_isColimit_quasiIso_desc_of_nonempty_isColimit_homology (K : Compacts X)
+    (h : ∀ n : ℤ, Nonempty (IsColimit
+      (coconeOfCompacts (F ⋙ homologyFunctor C (ComplexShape.up ℤ) n) K))) :
+    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
+      QuasiIso (hc.desc (F.coconeOfCompacts K)) := by
+  -- the compact neighbourhoods of `K` form a nonempty cofiltered family
+  have : Nonempty K.compactNhds :=
+    let ⟨L, hL, hKL⟩ := exists_compact_superset K.isCompact
+    ⟨⟨⟨L, hL⟩, fun x ↦ mem_interior_iff_mem_nhds.1 (hKL x.property)⟩⟩
+  let hc := colimit.isColimit ((Set.mono_coe K.compactNhds).functor.op ⋙ F)
+  refine ⟨_, hc, ⟨fun n ↦ ?_⟩⟩
+  -- on cohomology, the map is the comparison map of the colimit axiom for `H^n ∘ F`
+  let hcn := isColimitOfPreserves (homologyFunctor C (ComplexShape.up ℤ) n) hc
+  have hdesc : homologyMap (hc.desc (F.coconeOfCompacts K)) n =
+      hcn.desc ((homologyFunctor C (ComplexShape.up ℤ) n).mapCocone (F.coconeOfCompacts K)) :=
+    hcn.hom_ext fun L ↦ by
+      rw [hcn.fac]
+      exact (homologyMap_comp _ _ n).symm.trans (congrArg (homologyMap · n) (hc.fac _ L))
+  rw [quasiIsoAt_iff_isIso_homologyMap, hdesc]
+  exact hcn.nonempty_isColimit_iff_isIso_desc.1 (h n)
 
 /-- **Pardon, Lemma A.2.12.** If `F` is a homotopy K-sheaf whose cohomology vanishes in degree
 `i` on every compact set, then its cohomology in degree `i + 1`, `K ↦ H^(i + 1)(F(K))`, is a
