@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.CoefficientSystem.Normalized
 public import TauCeti.Algebra.Cluster.ExchangeData.Numerator
 
+import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import TauCeti.Algebra.Cluster.ExchangePolynomial.Polynomial
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
@@ -17,7 +19,8 @@ import TauCeti.Algebra.Polynomial.Laurent.Regular
 
 For a nonzero exchange column, the polynomial in the divided-column monomial is regular
 over any commutative ring, including rings with zero divisors. For a zero column the only
-condition is regularity of the polynomial's scalar value at one.
+condition is regularity of the polynomial's scalar value at one. Over the group ring `ℤ[P]`
+of a coefficient semifield, every exchange numerator is regular.
 -/
 
 public section
@@ -25,6 +28,8 @@ public section
 namespace TauCeti.ExchangeData
 
 open _root_.AddMonoidAlgebra
+
+section General
 
 variable {𝕂 R I K : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Finite I]
   {row : K ↪ I} (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
@@ -83,5 +88,45 @@ theorem isRegular_exchangeNumerator_iff_of_column_eq_zero {k : K}
     IsRegular (d.exchangeNumerator c k) ↔ IsRegular (d.valueAtOne c k) := by
   rw [exchangeNumerator_of_column_eq_zero c d h0]
   exact TauCeti.AddMonoidAlgebra.isRegular_single_zero_iff
+
+end General
+
+section CoefficientSemifield
+
+variable {P I K : Type*} [CoefficientSemifield P] [Finite I] {row : K ↪ I}
+
+/-- Over the group ring `ℤ[P]` of a coefficient semifield `P`, every exchange numerator is
+regular. -/
+theorem isRegular_exchangeNumerator_ofCoefficientSemifield
+    (d : ExchangeData (WithZero P) row) (k : K) :
+    IsRegular (d.exchangeNumerator
+      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) k) := by
+  let c := CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits
+  by_cases h0 : ∀ i, d.exchange.matrix i k = 0
+  · rw [d.isRegular_exchangeNumerator_iff_of_column_eq_zero c h0, isRegular_iff_ne_zero]
+    intro hval
+    let ε : MonoidAlgebra ℤ P →ₐ[ℤ] ℤ := MonoidAlgebra.lift ℤ ℤ P (1 : P →* ℤ)
+    have hnonneg : ∀ x : WithZero P, 0 ≤ ε (c.toScalar x) := by
+      intro x
+      induction x using WithZero.recZeroCoe with
+      | zero => simp
+      | coe p => simp [c, CoefficientSystem.ofCoefficientSemifield, ε]
+    obtain ⟨p₀, hp₀⟩ := WithZero.ne_zero_iff_exists.mp (d.polynomial k).isUnit_coeff_zero.ne_zero
+    have hpos : (1 : ℤ) ≤ ε (d.valueAtOne c k) := by
+      rw [d.valueAtOne_def, map_sum]
+      have h0_mem : 0 ∈ Finset.range ((d.polynomial k).degree + 1) :=
+        Finset.mem_range.mpr (Nat.succ_pos _)
+      calc
+        (1 : ℤ) = ε (c.toScalar ((d.polynomial k).coeff 0)) := by
+          simp [← hp₀, c, CoefficientSystem.ofCoefficientSemifield, ε]
+        _ ≤ ∑ l ∈ Finset.range ((d.polynomial k).degree + 1),
+            ε (c.toScalar ((d.polynomial k).coeff l)) :=
+          Finset.single_le_sum (fun l _ ↦ hnonneg _) h0_mem
+    rw [hval, map_zero] at hpos
+    omega
+  · obtain ⟨i, hi⟩ := not_forall.mp h0
+    exact d.isRegular_exchangeNumerator_of_matrix_ne_zero c hi
+
+end CoefficientSemifield
 
 end TauCeti.ExchangeData
