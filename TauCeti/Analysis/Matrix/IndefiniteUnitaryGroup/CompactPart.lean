@@ -58,11 +58,7 @@ theorem isStrictlyAccretive_inv_compactPart_mul (ε : n → ℤˣ) {g : Matrix n
   set J : Matrix n n ℂ := diagonal fun i ↦ (ε i : ℂ) with hJ
   -- Each sign squares to one and is real.
   have hJJ : J * J = 1 := TauCeti.diagonal_intCast_units_mul_self ε
-  have hJ_star : Jᴴ = J := by
-    rw [hJ, diagonal_conjTranspose]
-    congr 1
-    funext i
-    simp
+  have hJ_star : Jᴴ = J := by simp [hJ, diagonal_conjTranspose]
   -- The compact part keeps the entries on which `g` and `J * g * J` agree.
   have hc : compactPart ε g = (2 : ℂ)⁻¹ • (g + J * g * J) := by
     have h := compactPart_add_noncompactPart ε (J * g * J)
@@ -73,12 +69,12 @@ theorem isStrictlyAccretive_inv_compactPart_mul (ε : n → ℤˣ) {g : Matrix n
       _ = _ := by rw [compactPart_add_noncompactPart]
   have hleft : J * gᴴ * J * g = 1 := by
     rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc gᴴ, hg, hJJ]
+  have hleft' : J * (gᴴ * (J * g)) = 1 := by simpa only [Matrix.mul_assoc] using hleft
+  have hJJ' (M : Matrix n n ℂ) : J * (J * M) = M := by rw [← Matrix.mul_assoc, hJJ, Matrix.one_mul]
   have key : g⁻¹ * compactPart ε g = (2 : ℂ)⁻¹ • (1 + (g * J)ᴴ * (g * J)) := by
-    rw [inv_eq_left_inv hleft, hc, Matrix.mul_smul, Matrix.mul_add, hleft, conjTranspose_mul,
-      hJ_star]
-    congr 2
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc J J, hJJ, Matrix.one_mul]
+    rw [inv_eq_left_inv hleft, hc]
+    simp only [Matrix.mul_smul, Matrix.mul_add, conjTranspose_mul, hJ_star, Matrix.mul_assoc,
+      hleft', hJJ']
   have hpos : (g⁻¹ * compactPart ε g).PosDef := by
     rw [key]
     exact (PosDef.one.add_posSemidef (posSemidef_conjTranspose_mul_self _)).smul (by norm_num)
