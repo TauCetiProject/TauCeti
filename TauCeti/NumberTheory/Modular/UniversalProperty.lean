@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.NumberTheory.Modular.SpecialLinearPresentation
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -178,27 +179,16 @@ section ScalarLift
 variable {k M : Type*} [CommMonoid k] [Monoid M] [MulAction k M] [IsScalarTower k M M]
   [SMulCommClass k M M] {A B : M} {a b : k} (lam mu : k)
 
-/-- If `A⁴ = a • 1` and `λ⁴ a = 1`, then `(λ • A)⁴ = 1`. -/
-private theorem smul_pow_four_eq_one (h4 : A ^ 4 = a • 1) (hc4 : lam ^ 4 * a = 1) :
-    (lam • A) ^ 4 = 1 := by
-  rw [smul_pow, h4, smul_smul, hc4, one_smul]
-
-/-- If `(A B)³ = b • A²` and `λ μ³ b = 1`, then `(λ • A) (μ • B)` cubes to `(λ • A)²`. -/
-private theorem smul_mul_smul_pow_three_eq_sq (h3 : (A * B) ^ 3 = b • A ^ 2)
-    (hc3 : lam * mu ^ 3 * b = 1) :
-    (lam • A * mu • B) ^ 3 = (lam • A) ^ 2 := by
-  have : (lam * mu) ^ 3 * b = lam ^ 2 * (lam * mu ^ 3 * b) := by
-    simp only [pow_succ, pow_zero, one_mul, mul_assoc, mul_left_comm]
-  rw [smul_mul_smul_comm, smul_pow, h3, smul_smul, this, hc3, mul_one, smul_pow]
-
 /-- **Scalar lift of a projective generator pair.** If `A⁴ = a • 1` and `(A B)³ = b • A²`, and
 the scalars `λ`, `μ` satisfy `λ⁴ a = 1` and `λ μ³ b = 1`, then `(λ • A, μ • B)` is a generator
 certificate; this is the homomorphism `SL(2, ℤ) →* M` sending `S` to `λ • A` and `T` to `μ • B`.
 The choice of `λ`, `μ` is part of the data: it can change the image `λ² • A²` of `-1`. -/
 noncomputable def slLiftSMul (h4 : A ^ 4 = a • 1) (h3 : (A * B) ^ 3 = b • A ^ 2)
     (hc4 : lam ^ 4 * a = 1) (hc3 : lam * mu ^ 3 * b = 1) : SL(2, ℤ) →* M :=
-  slLiftST (lam • A) (mu • B) (smul_pow_four_eq_one lam h4 hc4)
-    (smul_mul_smul_pow_three_eq_sq lam mu h3 hc3)
+  slLiftST (lam • A) (mu • B) (smul_pow_eq_one h4 hc4) <|
+    smul_mul_smul_pow_eq_smul_pow h3 <| by
+      rw [← mul_one (lam ^ 2), ← hc3]
+      simp only [pow_succ, pow_zero, one_mul, mul_assoc, mul_left_comm]
 
 variable (h4 : A ^ 4 = a • 1) (h3 : (A * B) ^ 3 = b • A ^ 2) (hc4 : lam ^ 4 * a = 1)
   (hc3 : lam * mu ^ 3 * b = 1)
