@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.TensorProduct
 
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -166,28 +167,19 @@ theorem projectLeft_R_inv (r : RMatrix k H) :
   have h := congrArg Bialgebra.TensorProduct.projectLeft r.R.inv_mul
   rwa [map_mul, r.projectLeft_R, mul_one, map_one] at h
 
-/-- If a monoid morphism `F` sends a unit `u` to `A u * B u`, then it sends `u⁻¹` to
-`B u⁻¹ * A u⁻¹`. -/
-private theorem map_inv_eq_mul_of_map_eq_mul {G M N : Type*} [Monoid M] [Monoid N]
-    [FunLike G M N] [MonoidHomClass G M N] (F A B : G) (u : Mˣ) (h : F u = A u * B u) :
-    F ↑u⁻¹ = B ↑u⁻¹ * A ↑u⁻¹ := by
-  have hu : Units.map (F : M →* N) u = Units.map (A : M →* N) u * Units.map (B : M →* N) u :=
-    Units.ext h
-  simpa using congrArg (fun v : Nˣ => ((v⁻¹ : Nˣ) : N)) hu
-
 /-- `(Δ ⊗ id) R⁻¹ = R₂₃⁻¹ R₁₃⁻¹` in `(H ⊗[k] H) ⊗[k] H`. -/
 theorem comul_left_inv (r : RMatrix k H) :
     map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) (↑r.R⁻¹ : H ⊗[k] H) =
       map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (↑r.R⁻¹ : H ⊗[k] H) *
         map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (↑r.R⁻¹ : H ⊗[k] H) :=
-  map_inv_eq_mul_of_map_eq_mul _ _ _ r.R r.comul_left
+  Units.map_inv_eq_mul_of_map_eq_mul _ _ _ r.R r.comul_left
 
 /-- `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹` in `H ⊗[k] (H ⊗[k] H)`. -/
 theorem comul_right_inv (r : RMatrix k H) :
     map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) (↑r.R⁻¹ : H ⊗[k] H) =
       map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) (↑r.R⁻¹ : H ⊗[k] H) *
         map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) (↑r.R⁻¹ : H ⊗[k] H) :=
-  map_inv_eq_mul_of_map_eq_mul _ _ _ r.R r.comul_right
+  Units.map_inv_eq_mul_of_map_eq_mul _ _ _ r.R r.comul_right
 
 /-- Conjugation by `R₁₂` turns `Δ ⊗ id` into `Δᵒᵖ ⊗ id` on `H ⊗[k] H`. -/
 theorem includeLeft_mul_map_comul (r : RMatrix k H) (y : H ⊗[k] H) :
