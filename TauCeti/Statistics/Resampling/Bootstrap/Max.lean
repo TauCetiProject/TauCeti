@@ -62,9 +62,14 @@ private theorem uniformOn_iSup_comp_eq_one_sub_pow {n m : ℕ} [NeZero n] [NeZer
   set A : Finset (Fin m → Fin n) := Fintype.piFinset fun _ ↦ s
   have hpre : (fun k : Fin m → Fin n ↦ x ∘ k) ⁻¹' {y | ⨆ j, y j = ⨆ j, x j} = (↑A)ᶜ := by
     ext k
-    simp [iSup_comp_eq_iSup_iff (Finite.bddAbove_range x), A, s]
+    simp [ciSup_comp_eq_ciSup_iff (Finite.bddAbove_range x), A, s]
   rw [hpre, measureReal_compl A.measurableSet, probReal_univ, Finset.uniformOn_univ_real_finset A]
   simp [A, div_pow]
+
+private theorem card_erase_div_eq {n : ℕ} (i : Fin n) :
+    ((Finset.univ.erase i).card : ℝ) / n = 1 - 1 / (n : ℝ) := by
+  rw [Finset.cast_card_erase_of_mem (R := ℝ) (Finset.mem_univ i), Finset.card_univ,
+    Fintype.card_fin, one_sub_div (Nat.cast_ne_zero.2 i.pos.ne')]
 
 variable [MeasurableSpace E]
 
@@ -86,14 +91,11 @@ resample maximum equals it with probability one minus the probability of missing
 theorem bootstrapKernel_iSup_eq [MeasurableSingletonClass E] {n m : ℕ} [NeZero m] (x : Fin n → E)
     (huniq : ∃! i, x i = ⨆ j, x j) :
     (bootstrapKernel n m x).real {y | ⨆ j, y j = ⨆ j, x j} = 1 - (1 - 1 / (n : ℝ)) ^ m := by
-  have hn : n ≠ 0 := huniq.choose.pos.ne'
-  have : NeZero n := ⟨hn⟩
+  have : NeZero n := ⟨huniq.choose.pos.ne'⟩
   have hs : (Finset.univ.filter fun j ↦ x j ≠ ⨆ l, x l) = Finset.univ.erase huniq.choose := by
     rw [← Finset.filter_ne]
     exact Finset.filter_congr fun _ _ ↦ not_congr huniq.choose_eq_iff.symm
-  rw [bootstrapKernel_iSup_eq_one_sub_pow, hs,
-    Finset.cast_card_erase_of_mem (R := ℝ) (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin,
-    one_sub_div (Nat.cast_ne_zero.2 hn)]
+  rw [bootstrapKernel_iSup_eq_one_sub_pow, hs, card_erase_div_eq]
 
 /-- Drawing any fixed maximizing index suffices to attain the sample maximum, even with ties. If
 `E` does not have measurable singletons, the left side bounds the outer measure of the event. For
@@ -110,8 +112,7 @@ theorem le_bootstrapKernel_iSup {n m : ℕ} (x : Fin n → E) :
   have hs : (Finset.univ.filter fun j ↦ x j ≠ ⨆ l, x l) ⊆ Finset.univ.erase i :=
     Finset.subset_erase.mpr ⟨Finset.subset_univ _, by simp [hi]⟩
   calc 1 - (1 - 1 / (n : ℝ)) ^ m = 1 - (((Finset.univ.erase i).card : ℝ) / n) ^ m := by
-        rw [Finset.cast_card_erase_of_mem (R := ℝ) (Finset.mem_univ i), Finset.card_univ,
-          Fintype.card_fin, one_sub_div (Nat.cast_ne_zero.2 hn)]
+        rw [card_erase_div_eq]
     _ ≤ 1 - (((Finset.univ.filter fun j ↦ x j ≠ ⨆ l, x l).card : ℝ) / n) ^ m := by gcongr
     _ ≤ (bootstrapKernel n m x).real {y | ⨆ j, y j = ⨆ j, x j} := by
         rw [← uniformOn_iSup_comp_eq_one_sub_pow, measureReal_def, measureReal_def]

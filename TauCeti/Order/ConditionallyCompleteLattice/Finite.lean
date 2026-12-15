@@ -21,7 +21,7 @@ namespace TauCeti
 
 /-- For a family `x` bounded above and a nonempty finite index type `κ`, the maximum of `x ∘ k`
 equals the supremum of `x` exactly when some `k j` maximizes `x`. -/
-theorem iSup_comp_eq_iSup_iff {α ι κ : Type*} [ConditionallyCompleteLinearOrder α]
+theorem ciSup_comp_eq_ciSup_iff {α ι κ : Type*} [ConditionallyCompleteLinearOrder α]
     [Nonempty κ] [Finite κ] {x : ι → α} (hx : BddAbove (Set.range x)) (k : κ → ι) :
     ⨆ j, x (k j) = ⨆ l, x l ↔ ∃ j, x (k j) = ⨆ l, x l := by
   constructor

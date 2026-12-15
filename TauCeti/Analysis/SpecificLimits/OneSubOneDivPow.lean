@@ -36,9 +36,10 @@ theorem one_sub_one_div_pow_le_succ {n : ℕ} (hn : 1 ≤ n) :
     field_simp
     ring
   have hB := pow_add_mul_le_add_pow (b := y - x) hx (by linarith) (n + 1)
-  rw [add_sub_cancel, Nat.add_sub_cancel, pow_succ, mul_right_comm (↑(n + 1) : ℝ),
-    mul_comm _ (x ^ n), ← mul_add, h, mul_one] at hB
-  exact hB
+  calc
+    x ^ n = x ^ n * (x + ↑(n + 1) * (y - x)) := by rw [h, mul_one]
+    _ = x ^ (n + 1) + ↑(n + 1) * x ^ n * (y - x) := by ring
+    _ ≤ y ^ (n + 1) := by simpa only [Nat.add_sub_cancel, add_sub_cancel] using hB
 
 /-- The sequence `(1 - 1/n)ⁿ` increases in `n ≥ 1`. -/
 theorem monotoneOn_one_sub_one_div_pow :
