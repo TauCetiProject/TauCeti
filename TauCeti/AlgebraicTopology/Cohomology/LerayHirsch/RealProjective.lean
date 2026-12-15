@@ -99,15 +99,11 @@ theorem lerayHirsch_singularCohomologyPow_bijective_of_trivializations {κ : Typ
   refine lerayHirsch_bijective_of_trivializations _ s t hcover n
     (fun d _ ↦ finite_singularHomology_of_finiteCWType (RealProjectiveSpace N) _ d)
     (fun i _ x hx d _ ↦ ?_) n le_rfl
-  -- On the fibre over `x`, the class `a` restricts to a generator `b` of `H¹(RPᴺ; 𝔽₂)`, since the
-  -- fibre inclusion of `t i` is the inclusion of `p⁻¹(x)` after a homeomorphism.
+  -- On the fibre over `x`, the class `a` restricts to a generator `b` of `H¹(RPᴺ; 𝔽₂)`.
   set b : RealProjectiveSpace.ModTwoCohomology N 1 :=
     TopCat.singularCohomologyMap ((t i).fiberInclusion hx) 1 a with hb_def
-  have hb : Submodule.span (ZMod 2) {b} = ⊤ := by
-    rw [hb_def, Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
-      ConcreteCategory.comp_apply, ← Set.image_singleton, Submodule.span_image, ha x,
-      Submodule.map_top, LinearMap.range_eq_top]
-    exact (ConcreteCategory.bijective_of_isIso _).2
+  have hb : Submodule.span (ZMod 2) {b} = ⊤ :=
+    span_singularCohomologyMap_fiberInclusion_eq_top (t i) hx (ha x)
   simp only [singularCohomologyMap_singularCohomologyPow, ← hb_def]
   by_cases hd : d ≤ N
   · have : Nonempty {_u : Unit // d ≤ N} := ⟨⟨(), hd⟩⟩

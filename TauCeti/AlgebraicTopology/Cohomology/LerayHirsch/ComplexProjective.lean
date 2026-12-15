@@ -28,14 +28,15 @@ computation of the cohomology ring of `CPᴺ` with coefficients in `K`,
 `H*(CPᴺ; K) = K[c] / (c^(N + 1))`
 (`TauCeti.ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv`). On the fibre over a point `x`
 the powers of the restriction of `c` are the restrictions of the powers `cⁱ`, since pullback is a
-ring homomorphism of cohomology rings (`TopCat.singularCohomologyMap_singularCohomologyPow`), and
-they are the powers in the even cohomology ring
-(`TopCat.singularCohomologyPow_eq_of_one_pow_apply`). For `i ≤ N` the power `cⁱ` of a generator
-spans `H²ⁱ(CPᴺ; K) ≅ K` (`TauCeti.ComplexProjectiveSpace.span_of_one_pow_apply_eq_top`) and
-`r ↦ r • cⁱ` is injective (`TauCeti.ComplexProjectiveSpace.smul_left_injective_of_one_pow_apply`),
-so `cⁱ` is a basis; every other cohomology group of `CPᴺ` vanishes, in odd degrees and above `2 N`,
-and is indexed by no class. The homology of `CPᴺ` is `K` in the degrees `0, 2, …, 2 N` and zero
-otherwise, so it is finitely generated and projective
+ring homomorphism of cohomology rings (`TopCat.singularCohomologyMap_singularCohomologyPow`). For
+`i ≤ N` the cup power `cⁱ` of a generator spans `H²ⁱ(CPᴺ; K) ≅ K`
+(`TauCeti.ComplexProjectiveSpace.span_singularCohomologyPow_eq_top`) and `r ↦ r • cⁱ` is injective
+(`TauCeti.ComplexProjectiveSpace.smul_left_injective_singularCohomologyPow`), since these cup
+powers are the powers in the even cohomology ring
+(`TopCat.singularCohomologyPow_eq_of_one_pow_apply`); so `cⁱ` is a basis. Every other cohomology
+group of `CPᴺ` vanishes, in odd degrees and above `2 N`, and is indexed by no class. The homology
+of `CPᴺ` is `K` in the degrees `0, 2, …, 2 N` and zero otherwise, so it is finitely generated and
+projective
 (`TauCeti.ComplexProjectiveSpace.finite_singularHomology`,
 `TauCeti.ComplexProjectiveSpace.projective_singularHomology`), which are the finiteness hypotheses
 of the general theorem; no Noetherian or field hypothesis on `K` is needed.
@@ -87,41 +88,6 @@ open TauCeti
 
 variable {K : Type} [CommRing K] {N : ℕ}
 
-/-- **The powers of a generator of `H²(CPᴺ; K)` are a basis of each cohomology group.** If `b`
-spans `H²(CPᴺ; K)`, then in every degree `d` the powers `bⁱ` with `i ≤ N` and `2 i = d` (one class
-if `d` is even and at most `2 N`, none otherwise) are linearly independent and span `Hᵈ(CPᴺ; K)`. -/
-private theorem linearIndependent_singularCohomologyPow_and_top_le_span
-    {b : (TopCat.of (ComplexProjectiveSpace N)).singularCohomology (𝟙_ (ModuleCat.{0} K)) K
-      (𝟙_ (ModuleCat.{0} K)) 2}
-    (hb : Submodule.span K {b} = ⊤) (d : ℕ) :
-    LinearIndependent K (fun i : {i : ℕ // i ≤ N ∧ 2 * i = d} ↦
-        singularCohomologyPow b i.val ((mul_comm _ _).trans i.property.2)) ∧
-      ⊤ ≤ Submodule.span K (Set.range fun i : {i : ℕ // i ≤ N ∧ 2 * i = d} ↦
-        singularCohomologyPow b i.val ((mul_comm _ _).trans i.property.2)) := by
-  by_cases hd : ∃ i, i ≤ N ∧ 2 * i = d
-  · obtain ⟨i, hiN, rfl⟩ := hd
-    have : Subsingleton {j : ℕ // j ≤ N ∧ 2 * j = 2 * i} :=
-      ⟨fun x y ↦ Subtype.ext (by have := x.property.2; have := y.property.2; omega)⟩
-    have hpow := singularCohomologyPow_eq_of_one_pow_apply b i
-    refine ⟨LinearIndependent.of_subsingleton' ⟨i, hiN, rfl⟩ fun r hr ↦ ?_, ?_⟩
-    · refine ComplexProjectiveSpace.smul_left_injective_of_one_pow_apply hb hiN ?_
-      simp only at hr ⊢
-      rw [← hpow, hr, zero_smul]
-    · rw [← ComplexProjectiveSpace.span_of_one_pow_apply_eq_top hb i, ← hpow]
-      exact Submodule.span_mono (Set.singleton_subset_iff.2 ⟨⟨i, hiN, rfl⟩, rfl⟩)
-  · -- No power lies in degree `d`, and `Hᵈ(CPᴺ; K)` vanishes: `d` is odd or above `2 N`.
-    have : IsEmpty {i : ℕ // i ≤ N ∧ 2 * i = d} := ⟨fun i ↦ hd ⟨i.val, i.property⟩⟩
-    have hZ : IsZero ((TopCat.of (ComplexProjectiveSpace N)).singularCohomology
-        (𝟙_ (ModuleCat.{0} K)) K (𝟙_ (ModuleCat.{0} K)) d) := by
-      rcases Nat.even_or_odd d with ⟨i, rfl⟩ | hodd
-      · exact ComplexProjectiveSpace.isZero_singularCohomology_of_lt _ _
-          (by have : N < i := Nat.lt_of_not_le fun h ↦ hd ⟨i, h, by omega⟩; omega)
-      · exact ComplexProjectiveSpace.isZero_singularCohomology_of_odd _ _ hodd
-    have := ModuleCat.subsingleton_of_isZero hZ
-    exact ⟨linearIndependent_empty_type, fun y _ ↦ by
-      rw [Subsingleton.elim y 0]
-      exact Submodule.zero_mem _⟩
-
 variable {E B : TopCat.{0}} {p : E ⟶ B}
 
 /-- **The Leray–Hirsch theorem for a bundle with fibre `CPᴺ`.** Let `p : E ⟶ B` have finitely many
@@ -140,21 +106,36 @@ theorem lerayHirsch_singularCohomologyPow_bijective_of_trivializations_complexPr
     Function.Bijective (lerayHirsch p n fun d (i : {i : ℕ // i ≤ N ∧ 2 * i = d}) ↦
       singularCohomologyPow c i.val ((mul_comm _ _).trans i.property.2)) := by
   refine lerayHirsch_bijective_of_trivializations _ s t hcover n
-    (fun d _ ↦ ?_) (fun i _ x hx d _ ↦ ?_) n le_rfl
-  · have : Module.Finite K (𝟙_ (ModuleCat.{0} K)) := inferInstanceAs (Module.Finite K K)
-    infer_instance
-  -- On the fibre over `x`, the class `c` restricts to a generator `b` of `H²(CPᴺ; K)`, since the
-  -- fibre inclusion of `t i` is the inclusion of `p⁻¹(x)` after a homeomorphism.
+    (fun d _ ↦ inferInstance) (fun i _ x hx d _ ↦ ?_) n le_rfl
+  -- On the fibre over `x`, the class `c` restricts to a generator `b` of `H²(CPᴺ; K)`.
   set b : (TopCat.of (ComplexProjectiveSpace N)).singularCohomology (𝟙_ (ModuleCat.{0} K)) K
       (𝟙_ (ModuleCat.{0} K)) 2 :=
     TopCat.singularCohomologyMap ((t i).fiberInclusion hx) 2 c with hb_def
-  have hb : Submodule.span K {b} = ⊤ := by
-    rw [hb_def, Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
-      ConcreteCategory.comp_apply, ← Set.image_singleton, Submodule.span_image, hc x,
-      Submodule.map_top, LinearMap.range_eq_top]
-    exact (ConcreteCategory.bijective_of_isIso _).2
+  have hb : Submodule.span K {b} = ⊤ :=
+    span_singularCohomologyMap_fiberInclusion_eq_top (t i) hx (hc x)
   simp only [singularCohomologyMap_singularCohomologyPow, ← hb_def]
-  exact linearIndependent_singularCohomologyPow_and_top_le_span hb d
+  by_cases hd : ∃ i, i ≤ N ∧ 2 * i = d
+  · -- The only power in degree `d = 2 i` is `bⁱ`, a basis of `H²ⁱ(CPᴺ; K) ≅ K`.
+    obtain ⟨i, hiN, rfl⟩ := hd
+    have : Subsingleton {j : ℕ // j ≤ N ∧ 2 * j = 2 * i} :=
+      ⟨fun x y ↦ Subtype.ext (by have := x.property.2; have := y.property.2; omega)⟩
+    refine ⟨LinearIndependent.of_subsingleton' ⟨i, hiN, rfl⟩ fun r hr ↦
+      ComplexProjectiveSpace.smul_left_injective_singularCohomologyPow hb hiN
+        (by simpa using hr), ?_⟩
+    rw [← ComplexProjectiveSpace.span_singularCohomologyPow_eq_top hb i]
+    exact Submodule.span_mono (Set.singleton_subset_iff.2 ⟨⟨i, hiN, rfl⟩, rfl⟩)
+  · -- No power lies in degree `d`, and `Hᵈ(CPᴺ; K)` vanishes: `d` is odd or above `2 N`.
+    have : IsEmpty {i : ℕ // i ≤ N ∧ 2 * i = d} := ⟨fun i ↦ hd ⟨i.val, i.property⟩⟩
+    have hZ : IsZero ((TopCat.of (ComplexProjectiveSpace N)).singularCohomology
+        (𝟙_ (ModuleCat.{0} K)) K (𝟙_ (ModuleCat.{0} K)) d) := by
+      rcases Nat.even_or_odd d with ⟨i, rfl⟩ | hodd
+      · exact ComplexProjectiveSpace.isZero_singularCohomology_of_lt _ _
+          (by have : N < i := Nat.lt_of_not_le fun h ↦ hd ⟨i, h, by omega⟩; omega)
+      · exact ComplexProjectiveSpace.isZero_singularCohomology_of_odd _ _ hodd
+    have := ModuleCat.subsingleton_of_isZero hZ
+    exact ⟨linearIndependent_empty_type, fun y _ ↦ by
+      rw [Subsingleton.elim y 0]
+      exact Submodule.zero_mem _⟩
 
 /-- **Pullback along a bundle with fibre `CPᴺ` is injective.** Under the hypotheses of
 `TopCat.lerayHirsch_singularCohomologyPow_bijective_of_trivializations_complexProjectiveSpace`, the
