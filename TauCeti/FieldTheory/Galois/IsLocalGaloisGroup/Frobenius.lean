@@ -144,9 +144,17 @@ private theorem exists_unramifiedChar {φ : Γ} (hφ : A.IsFrob Γ (residueCard 
       (A.mem_nonunits_iff.1 (natCast_residueCard_mem_nonunits (Γ := Γ))) x.den_ne_zero
   have hn : Nat.card (rootsOfUnity N Ω) = N := HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω N
   let ψ : Γ →* (ZMod N)ˣ :=
-    (modularCyclotomicCharacter Ω hn).comp (MulSemiringAction.toRingAut Γ Ω)
-  have hψ : Continuous ψ := (modularCyclotomicCharacter.continuous (K := K) hn).comp
-    (IsProfiniteGaloisGroup.continuous_toAlgAut Γ K Ω)
+    (modularCyclotomicCharacter Ω hn).comp (MulSemiringAction.toRingEquiv Γ Ω)
+  -- The continuity lemmas are stated through `Γ → Gal(Ω/K)` (`toAlgAut`) followed by
+  -- `toRingAut`; this composite is `toRingEquiv`, since both send `g` to `x ↦ g • x`.
+  have hcomp : (MulSemiringAction.toRingAut Gal(Ω/K) Ω).comp
+      (MulSemiringAction.toAlgAut Γ K Ω) = MulSemiringAction.toRingEquiv Γ Ω := by
+    ext g x
+    rfl
+  have hψ : Continuous ψ := by
+    have h := (modularCyclotomicCharacter.continuous (K := K) hn).comp
+      (IsProfiniteGaloisGroup.continuous_toAlgAut Γ K Ω)
+    rwa [← MonoidHom.coe_comp, MonoidHom.comp_assoc, hcomp] at h
   obtain ⟨e, he⟩ := CharacterModule.exists_apply_unitOfCoprime_pow_sub_one _ m hq x.den_ne_zero
   let e' : Additive (ZMod N)ˣ →+ AddCircle (1 : ℚ) := x.num • e
   refine ⟨e'.comp ψ.toAdditive, ?_, fun g hg ↦ ?_, ?_⟩
@@ -155,13 +163,11 @@ private theorem exists_unramifiedChar {φ : Γ} (hφ : A.IsFrob Γ (residueCard 
     refine AddSubgroup.isOpen_of_mem_nhds _ (g := 0)
       (Filter.mem_of_superset (ho.mem_nhds (by simp)) fun g hg ↦ ?_)
     simp_all [AddMonoidHom.mem_ker]
-  · have h := ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_inertiaGroup hg hn hNv
-    -- `ψ g` is `modularCyclotomicCharacter Ω hn (toRingAut Γ Ω g)` by `MonoidHom.comp_apply`, and
-    -- `toRingAut Γ Ω g` is `toRingEquiv Γ Ω g` by definition
-    have hg : ψ g = 1 := h
+  · have h : ψ g = 1 :=
+      ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_inertiaGroup hg hn hNv
     -- `(e'.comp ψ.toAdditive) (ofMul g)` is `e' (ofMul (ψ g))` by definition
     change e' (.ofMul (ψ g)) = 0
-    rw [hg, ofMul_one, map_zero]
+    rw [h, ofMul_one, map_zero]
   · have hφ' : ψ φ = ZMod.unitOfCoprime _
         (Nat.coprime_pow_sub_one (Nat.ne_zero_of_lt hq) x.den_ne_zero) :=
       Units.ext (hφ.coe_modularCyclotomicCharacter_eq hn hNv)
