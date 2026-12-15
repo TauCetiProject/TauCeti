@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.Probability.Martingale.Difference.Lp.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
@@ -32,9 +33,9 @@ A multiplier `v` that is predictable and essentially bounded up to time `n` (`v 
 measurable for `ℱ 0` and `v (j + 1)` for `ℱ j`), with values in a normed ring acting boundedly on
 the target, can be approximated together with the martingale. On a σ-finite initial level there
 are such `s`, `G`, `g` and a multiplier `w` that vanishes off `s` and, up to time `n`, is
-predictable for `G` and satisfies `‖w j‖_∞ ≤ ‖v j‖_∞`, such that both the levels and the
-multiplied increments `v 0 • f 0` and `v (j + 1) • (f (j + 1) - f j)` are approximated in `Lᵖ(μ)`
-by those of `g` and `w` up to time `n`
+predictable for `G` and satisfies `‖w j ω‖ ≤ ‖v j‖_∞` at every point, such that both the levels
+and the multiplied increments `v 0 • f 0` and `v (j + 1) • (f (j + 1) - f j)` are approximated in
+`Lᵖ(μ)` by those of `g` and `w` up to time `n`
 (`MartingaleOnCover.exists_simple_martingale_eLpNorm_sub_lt_and_eLpNorm_smul_increment_sub_lt`).
 Summing the increments, the martingale transform of `f` by `v` is approximated by the transform
 of `g` by `w`, as used to test inequalities for martingale transforms on finite filtrations. The
@@ -272,32 +273,6 @@ private theorem exists_add_add_lt {V ε : ℝ≥0∞} (hV : V ≠ ∞) (hε : ε
   exact ⟨δ, ENNReal.coe_ne_zero.2 hδ0.ne', (le_self_add.trans (hle (zero_le : 0 ≤ V))).trans hδ.le,
     fun hW hA hB hC ↦ ((add_le_add (add_le_add hA.le hB.le) hC).trans (hle hW)).trans_lt hδ⟩
 
-/-- The initial value `f 0` at time `0` and the increment `f j - f (j - 1)` at time `j ≥ 1`. -/
-private def incr (f : ℕ → Ω → E) : ℕ → Ω → E
-  | 0 => f 0
-  | j + 1 => f (j + 1) - f j
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private theorem memLp_incr {n : ℕ} {p : ℝ≥0∞} (hL : ∀ j ≤ n, MemLp (f j) p μ) {j : ℕ}
-    (hj : j ≤ n) : MemLp (incr f j) p μ := by
-  cases j with
-  | zero => simpa only [incr] using hL 0 hj
-  | succ j => simpa only [incr] using (hL _ hj).sub (hL j (by omega))
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-/-- The error of an increment is at most the errors of the levels at times `j` and `j - 1`. -/
-private theorem eLpNorm_incr_sub_incr_le {g : ℕ → Ω → E} {p : ℝ≥0∞} (hp : 1 ≤ p) (j : ℕ) :
-    eLpNorm (incr f j - incr g j) p μ ≤
-      eLpNorm (f j - g j) p μ + eLpNorm (f (j - 1) - g (j - 1)) p μ := by
-  cases j with
-  | zero =>
-    simp only [incr]
-    exact le_self_add
-  | succ j =>
-    simp only [incr, Nat.add_sub_cancel]
-    rw [sub_sub_sub_comm]
-    exact eLpNorm_sub_le hp
-
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- Predictable simple multipliers: an essentially bounded multiplier `v j`, strongly measurable
 for `ℱ (j - 1)` up to time `n`, is approximated against the increments of `f` by simple functions
@@ -307,16 +282,17 @@ private theorem exists_simpleFunc_smul_incr {n : ℕ} {p : ℝ≥0∞} (hp' : p 
     (hv : ∀ j ≤ n, StronglyMeasurable[ℱ (j - 1)] (v j)) (hB : ∀ j ≤ n, eLpNorm (v j) ∞ μ ≠ ∞)
     {δ : ℝ≥0∞} (hδ : δ ≠ 0) :
     ∃ ψ : (j : ℕ) → @SimpleFunc Ω (ℱ (j - 1)) 𝕜, (∀ j ω, ‖ψ j ω‖ ≤ (eLpNorm (v j) ∞ μ).toReal) ∧
-      ∀ j ≤ n, eLpNorm (⇑(ψ j) • incr f j - v j • incr f j) p μ < δ := by
+      ∀ j ≤ n, eLpNorm (⇑(ψ j) • jumpDiff f j - v j • jumpDiff f j) p μ < δ := by
   have hψ (j : ℕ) : ∃ ψ : @SimpleFunc Ω (ℱ (j - 1)) 𝕜, (∀ ω, ‖ψ ω‖ ≤ (eLpNorm (v j) ∞ μ).toReal) ∧
-      (j ≤ n → eLpNorm (⇑ψ • incr f j - v j • incr f j) p μ < δ) := by
+      (j ≤ n → eLpNorm (⇑ψ • jumpDiff f j - v j • jumpDiff f j) p μ < δ) := by
     by_cases hj : j ≤ n
     · -- `v j` is bounded by its essential supremum almost everywhere.
       have hvR : ∀ᵐ ω ∂μ, ‖v j ω‖ ≤ (eLpNorm (v j) ∞ μ).toReal := by
         rw [toReal_eLpNorm]
-        exact ae_le_lpNorm_exponent_top (memLp_iff.2 (lt_top_iff_ne_top.2 (hB j hj)))
+        exact ae_le_lpNorm_exponent_top
+          ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 (lt_top_iff_ne_top.2 (hB j hj)))
       obtain ⟨ψ, hψR, hψ⟩ := (hv j hj).exists_simpleFunc_norm_le_eLpNorm_smul_sub_lt
-        (ℱ.le _) ENNReal.toReal_nonneg hvR (memLp_incr hL hj) hp' hδ
+        (ℱ.le _) ENNReal.toReal_nonneg hvR (memLp_jumpDiff hL hj) hp' hδ
       exact ⟨ψ, hψR, fun _ ↦ hψ⟩
     · exact ⟨0, fun ω ↦ by simp, fun h ↦ absurd h hj⟩
   choose ψ hψR hψ using hψ
@@ -325,7 +301,7 @@ private theorem exists_simpleFunc_smul_incr {n : ℕ} {p : ℝ≥0∞} (hp' : p 
 /-- The construction on a fixed `ℱ 0`-measurable set `s` of finite measure: a simple martingale
 `g` for a finite filtration `G`, approximating `f` within `δ` in `Lᵖ(s)` up to time `n`, and simple
 multipliers `ψ j` that, up to time `n`, are predictable for `G`, satisfy
-`‖1_s ψ j‖_∞ ≤ ‖v j‖_∞` and approximate `v j` against the increments of `f` within `δ` in
+`‖1_s ψ j‖ ≤ ‖v j‖_∞` everywhere and approximate `v j` against the increments of `f` within `δ` in
 `Lᵖ(μ)`. The levels of `G` contain the fibres of the multipliers. -/
 private theorem exists_simple_martingale_restrict_smul_incr (hf : MartingaleOnCover f ℱ μ)
     {s : Set Ω} (hs : MeasurableSet[ℱ 0] s) (hμs : μ s ≠ ∞) {n : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p)
@@ -337,8 +313,8 @@ private theorem exists_simple_martingale_restrict_smul_incr (hf : MartingaleOnCo
       (∀ j, (range (g j)).Finite ∧ ∀ ω ∉ s, g j ω = 0) ∧
       (∀ j ≤ n, eLpNorm (f j - g j) p (μ.restrict s) < δ) ∧
       (f 0 =ᵐ[μ.restrict s] 0 → g 0 = 0) ∧ (∀ j ≤ n, StronglyMeasurable[G (j - 1)] (ψ j)) ∧
-      (∀ j ≤ n, eLpNorm (s.indicator (ψ j)) ∞ μ ≤ eLpNorm (v j) ∞ μ) ∧
-      ∀ j ≤ n, eLpNorm (ψ j • incr f j - v j • incr f j) p μ < δ := by
+      (∀ j ≤ n, ∀ ω, ‖s.indicator (ψ j) ω‖ₑ ≤ eLpNorm (v j) ∞ μ) ∧
+      ∀ j ≤ n, eLpNorm (ψ j • jumpDiff f j - v j • jumpDiff f j) p μ < δ := by
   obtain ⟨ψ, hψR, hψ⟩ := exists_simpleFunc_smul_incr hp' hL hv hB hδ
   -- The fibres of the multipliers at the times `j` and `j + 1` are `ℱ j`-measurable.
   let T : ℕ → Set (Set Ω) := fun j ↦ (ψ j).fibers ∪ (ψ (j + 1)).fibers
@@ -366,13 +342,10 @@ private theorem exists_simple_martingale_restrict_smul_incr (hf : MartingaleOnCo
       change StronglyMeasurable[G j] (ψ (j + 1))
       exact SimpleFunc.stronglyMeasurable_of_measurableSet_fiber _ fun B hB ↦
         hAG j (by omega) _ (MeasurableSpace.measurableSet_generateFrom (Or.inr hB))
-  refine ⟨G, g, fun j ↦ ψ j, hgM, hGle, hsG, hGfin, hg, hfg, hg0, hψG, fun j hj ↦ ?_, hψ⟩
-  have hsm : MeasurableSet s := ℱ.le 0 _ hs
-  rw [eLpNorm_exponent_top
-      ((((hψG j hj).mono ((hGle _).trans (ℱ.le _))).indicator hsm).aestronglyMeasurable),
-    ← ENNReal.ofReal_toReal (hB j hj)]
-  exact eLpNormEssSup_le_of_ae_bound (Eventually.of_forall fun ω ↦
-    (norm_indicator_le_norm_self _ _).trans (hψR j ω))
+  refine ⟨G, g, fun j ↦ ψ j, hgM, hGle, hsG, hGfin, hg, hfg, hg0, hψG, fun j hj ω ↦ ?_, hψ⟩
+  refine le_trans (eNorm_indicator_le_eNorm_self _ _) ?_
+  rw [← ENNReal.ofReal_toReal (hB j hj), ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hψR j ω)
 
 /-- **Simple approximation of a martingale and a multiplier.** Let `f` be a martingale on a cover
 for a filtration whose initial level is σ-finite, with levels in `Lᵖ` up to time `n`,
@@ -381,8 +354,8 @@ for `ℱ 0`, `v (j + 1)` for `ℱ j` when `j < n`, and `v j` is essentially boun
 for every `ε > 0` there are an `ℱ 0`-measurable set `s` of finite measure, a filtration `G` with
 `G j ≤ ℱ j` and finitely many sets at each level, a martingale `g` for `G` and `μ` restricted to
 `s` whose levels take finitely many values, and a multiplier `w`, predictable for `G` up to time
-`n` and with `‖w j‖_∞ ≤ ‖v j‖_∞` for `j ≤ n`, such that `g` and `w` vanish off `s` and, up to time
-`n`, both the levels and the multiplied increments are close in `Lᵖ(μ)`:
+`n` and with `‖w j ω‖ ≤ ‖v j‖_∞` at every point `ω` for `j ≤ n`, such that `g` and `w` vanish off
+`s` and, up to time `n`, both the levels and the multiplied increments are close in `Lᵖ(μ)`:
 `‖f j - g j‖_p < ε`, `‖v 0 • f 0 - w 0 • g 0‖_p < ε` and
 `‖v (j + 1) • (f (j + 1) - f j) - w (j + 1) • (g (j + 1) - g j)‖_p < ε`.
 
@@ -401,7 +374,7 @@ theorem exists_simple_martingale_eLpNorm_sub_lt_and_eLpNorm_smul_increment_sub_l
       MeasurableSet[G 0] s ∧ (∀ j, {B | MeasurableSet[G j] B}.Finite) ∧
       (∀ j, (range (g j)).Finite ∧ ∀ ω ∉ s, g j ω = 0) ∧
       StronglyMeasurable[G 0] (w 0) ∧ (∀ j < n, StronglyMeasurable[G j] (w (j + 1))) ∧
-      (∀ j, ∀ ω ∉ s, w j ω = 0) ∧ (∀ j ≤ n, eLpNorm (w j) ∞ μ ≤ eLpNorm (v j) ∞ μ) ∧
+      (∀ j, ∀ ω ∉ s, w j ω = 0) ∧ (∀ j ≤ n, ∀ ω, ‖w j ω‖ₑ ≤ eLpNorm (v j) ∞ μ) ∧
       (∀ j ≤ n, eLpNorm (f j - g j) p μ < ε) ∧ eLpNorm (v 0 • f 0 - w 0 • g 0) p μ < ε ∧
       (∀ j < n, eLpNorm (v (j + 1) • (f (j + 1) - f j) - w (j + 1) • (g (j + 1) - g j)) p μ < ε) ∧
       (f 0 =ᵐ[μ] 0 → g 0 = 0) := by
@@ -411,50 +384,55 @@ theorem exists_simple_martingale_eLpNorm_sub_lt_and_eLpNorm_smul_increment_sub_l
     | succ j => simpa only [Nat.add_sub_cancel] using hv j (by omega)
   -- The error budget `δ`.
   obtain ⟨δ, hδ0, hδδ, hbudget⟩ := exists_add_add_lt (V := ∑ j ∈ Finset.range (n + 1),
-    eLpNorm (v j) ∞ μ) (ENNReal.sum_ne_top.2 fun j hj ↦ hB j (by simpa [Nat.lt_succ_iff] using hj))
-    hε
+    eLpNorm (v j) ∞ μ) (ENNReal.sum_ne_top.2 fun j hj ↦ hB j (by simpa using hj)) hε
   have hVj (j : ℕ) (hj : j ≤ n) :
       eLpNorm (v j) ∞ μ ≤ ∑ j ∈ Finset.range (n + 1), eLpNorm (v j) ∞ μ :=
-    Finset.single_le_sum (f := fun j ↦ eLpNorm (v j) ∞ μ) (fun _ _ ↦ zero_le)
-      (Finset.mem_range.2 (Nat.lt_succ_of_le hj))
+    Finset.single_le_sum (f := fun j ↦ eLpNorm (v j) ∞ μ) (by simp) (by simpa using hj)
   -- A set `s` off which the levels and the multiplied increments up to time `n` are small.
   obtain ⟨s, hs, hμs, hsu⟩ := exists_forall_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim
     (ℱ.le 0) hp' (Finset.univ ×ˢ Finset.range (n + 1))
-    (f := fun i : Bool × ℕ ↦ if i.1 then v i.2 • incr f i.2 else f i.2) (fun i hi ↦ by
+    (f := fun i : Bool × ℕ ↦ if i.1 then v i.2 • jumpDiff f i.2 else f i.2) (fun i hi ↦ by
       have hj : i.2 ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 (Finset.mem_product.1 hi).2)
       split_ifs
-      · exact (memLp_iff.2 (lt_top_iff_ne_top.2 (hB _ hj))).smul (memLp_incr hL hj)
+      · exact ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+          (lt_top_iff_ne_top.2 (hB _ hj))).smul (memLp_jumpDiff hL hj)
       · exact hL _ hj) hδ0
-  have hsm : MeasurableSet s := ℱ.le 0 _ hs
-  have hmem (b : Bool) {j : ℕ} (hj : j ≤ n) : (b, j) ∈ Finset.univ ×ˢ Finset.range (n + 1) :=
-    Finset.mem_product.2 ⟨Finset.mem_univ _, Finset.mem_range.2 (Nat.lt_succ_of_le hj)⟩
   -- The simple martingale and the predictable simple multipliers on `s`; `w j = 1_s ψ j`.
   obtain ⟨G, g, ψ, hgM, hGle, hsG, hGfin, hg, hfg, hg0, hψG, hwR, hψ⟩ :=
     hf.exists_simple_martingale_restrict_smul_incr hs hμs.ne hp hp' hL hvp hB hδ0
   have hwG (j : ℕ) (hj : j ≤ n) : StronglyMeasurable[G (j - 1)] (s.indicator (ψ j)) :=
     (hψG j hj).indicator (G.mono (Nat.zero_le _) _ hsG)
+  have hwR' (j : ℕ) (hj : j ≤ n) : eLpNorm (s.indicator (ψ j)) ∞ μ ≤ eLpNorm (v j) ∞ μ := by
+    rw [eLpNorm_exponent_top
+      ((hwG j hj).mono ((hGle _).trans (ℱ.le _))).aestronglyMeasurable]
+    exact eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ (hwR j hj))
   -- Every multiplied increment is approximated within `ε`.
   have hterm (j : ℕ) (hj : j ≤ n) :
-      eLpNorm (v j • incr f j - s.indicator (ψ j) • incr g j) p μ < ε :=
-    lt_of_le_of_lt (eLpNorm_smul_sub_indicator_smul_le hsm.nullMeasurableSet hp
+      eLpNorm (v j • jumpDiff f j - s.indicator (ψ j) • jumpDiff g j) p μ < ε :=
+    lt_of_le_of_lt (eLpNorm_smul_sub_indicator_smul_le (ℱ.le 0 _ hs).nullMeasurableSet hp
       ((hψG j hj).mono ((hGle _).trans (ℱ.le _))).aestronglyMeasurable)
-      (hbudget (hVj j hj) (by simpa using hsu (true, j) (hmem true hj)) (hψ j hj)
-        (mul_le_mul' (hwR j hj) ((eLpNorm_incr_sub_incr_le hp j).trans
+      (hbudget (hVj j hj) (by simpa using hsu (true, j) (by simp [Nat.lt_succ_of_le hj]))
+        (hψ j hj)
+        (mul_le_mul' (hwR' j hj) ((eLpNorm_jumpDiff_sub_jumpDiff_le hp j).trans
           (add_le_add (hfg j hj).le (hfg _ (by omega)).le))))
   refine ⟨s, G, g, fun j ↦ s.indicator (ψ j), hs, hμs, hgM, hGle, hsG, hGfin, hg,
     by simpa only [Nat.zero_sub] using hwG 0 (Nat.zero_le n),
     fun j hj ↦ by simpa only [Nat.add_sub_cancel] using hwG (j + 1) hj,
     fun j ω hω ↦ indicator_of_notMem hω _, hwR, fun j hj ↦ ?_,
-    by simpa only [incr] using hterm 0 (Nat.zero_le n),
-    fun j hj ↦ by simpa only [incr] using hterm (j + 1) hj,
+    by simpa only [funext (jumpDiff_zero f), funext (jumpDiff_zero g)]
+      using hterm 0 (Nat.zero_le n),
+    fun j hj ↦ by
+      convert hterm (j + 1) hj using 1; congr 2 <;> ext ω <;>
+        simp only [Pi.sub_apply, Pi.smul_apply', jumpDiff_succ],
     fun h0 ↦ hg0 (ae_restrict_of_ae h0)⟩
   -- The error of a level splits into its parts on `sᶜ` and on `s`, where `g j` vanishes on `sᶜ`.
   have hoff : sᶜ.indicator (f j - g j) = sᶜ.indicator (f j) :=
     indicator_congr fun ω hω ↦ by simp [(hg j).2 ω hω]
   rw [← s.indicator_compl_add_self (f j - g j)]
   refine (eLpNorm_add_le hp).trans_lt (lt_of_lt_of_le (ENNReal.add_lt_add ?_ ?_) hδδ)
-  · simpa [hoff] using hsu (false, j) (hmem false hj)
-  · exact (eLpNorm_indicator_eq_eLpNorm_restrict hsm.nullMeasurableSet).trans_lt (hfg j hj)
+  · simpa [hoff] using hsu (false, j) (by simp [Nat.lt_succ_of_le hj])
+  · exact (eLpNorm_indicator_eq_eLpNorm_restrict
+      (ℱ.le 0 _ hs).nullMeasurableSet).trans_lt (hfg j hj)
 
 end Transform
 

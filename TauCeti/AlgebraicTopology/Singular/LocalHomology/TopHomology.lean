@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Section
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import TauCeti.Algebra.Module.Equiv.SpanSingleton

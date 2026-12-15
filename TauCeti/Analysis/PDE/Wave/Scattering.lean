@@ -72,7 +72,7 @@ theorem coeFn_waveProfile_schwartz (s t : ℝ) (f g : 𝓢(E, ℂ)) :
       phaseSymbol sqrtNegLaplacianSymbol (s * t) ξ *
         ((sqrtNegLaplacianSymbol ξ : ℂ) * 𝓕 f ξ + (s : ℂ) * Complex.I * 𝓕 g ξ) := by
   filter_upwards [coeFn_waveProfile s t (SchwartzMap.sqrtNegLaplacianFourierToLp f) ((𝓕 g).toLp 2),
-    f.coeFn_sqrtNegLaplacianFourierToLp, (𝓕 g).coeFn_toLp 2] with ξ hp hf hg
+    f.coeFn_sqrtNegLaplacianFourierToLp, (𝓕 g).coeFn_toLp two_ne_zero volume] with ξ hp hf hg
   rw [hp, hf, hg, Complex.real_smul]
 
 /-- The half-wave phase preserves the norm of the signed combination of the Fourier data. -/

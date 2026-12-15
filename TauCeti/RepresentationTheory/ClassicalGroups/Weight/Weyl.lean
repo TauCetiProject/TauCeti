@@ -29,8 +29,10 @@ indexes the irreducibles of `GL n` by dominant weights is not proved here.
 ## Implementation notes
 
 The `σ⁻¹` in `TauCeti.weightSpace_map_permutationGL` is the relabelling convention of
-`TauCeti.permutationGL_mul_diagGL_mul_inv`, by which conjugating `diagGL t` by `permutationGL σ`
-gives `diagGL (t ∘ σ⁻¹)`.  The orbit statements below are stated with a bare `σ` where no image is
+`TauCeti.permutationGL_mul_diagGL_mul_inv`, by which conjugating `GeneralLinearGroup.diagonal t` by
+`permutationGL σ`
+gives `GeneralLinearGroup.diagonal (t ∘ σ⁻¹)`.  The orbit statements below are stated with a bare
+`σ` where no image is
 involved, since `σ ↦ σ⁻¹` is a bijection of `Sₙ`.
 
 ## Main definitions
