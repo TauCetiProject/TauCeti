@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Burkholder.Support
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
 # Measurability and growth of the Burkholder supporting vectors
@@ -34,6 +32,8 @@ open MeasureTheory
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+universe u v
 
 variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
@@ -98,19 +98,24 @@ private theorem norm_slope_unit_right_le (y : K) :
   simpa only [Prod.norm_def, max_comm, neg_div, neg_smul, norm_neg] using
     norm_slope_unit_left_le (K := H) y
 
+-- Normalize the two radial terms together; the power identity also holds at radius zero.
+private theorem slope_radial_terms_eq {p s : ℝ} (hp : 1 < p) (hs : 0 ≤ s) (a b : ℝ) :
+    s ^ (p - 1) / a * 2 + s ^ (p - 2) / b * (2 * s) =
+      (2 / a + 2 / b) * s ^ (p - 1) := by
+  have hpow : s ^ (p - 2) * s = s ^ (p - 1) := by
+    rw [← Real.rpow_add_one' hs (by linarith : p - 2 + 1 ≠ 0)]
+    congr 1
+    ring
+  calc
+    _ = 2 / a * s ^ (p - 1) + 2 / b * (s ^ (p - 2) * s) := by ring
+    _ = _ := by rw [hpow]; ring
+
 private theorem norm_burkholderSlope_le_low {p : ℝ} (hp : 1 < p) (h₂ : p < 2)
     (x : H) (y : K) :
     ‖burkholderSlope p x y‖ ≤
       |p ^ (3 - p) * (2 - p) / 2| * (2 / (p - 1) + 2 / (2 - p)) *
         (‖x‖ + ‖y‖) ^ (p - 1) := by
-  by_cases hs : ‖x‖ + ‖y‖ = 0
-  · have hx : x = 0 := norm_eq_zero.mp (by nlinarith [norm_nonneg x, norm_nonneg y])
-    have hy : y = 0 := norm_eq_zero.mp (by nlinarith [norm_nonneg x, norm_nonneg y])
-    simp [hx, hy, Real.zero_rpow (by linarith : p - 1 ≠ 0)]
-  have hs : 0 < ‖x‖ + ‖y‖ := lt_of_le_of_ne (by positivity) (Ne.symm hs)
-  have hpow : (‖x‖ + ‖y‖) ^ (p - 2) * (‖x‖ + ‖y‖) =
-      (‖x‖ + ‖y‖) ^ (p - 1) := by
-    rw [← Real.rpow_add_one hs.ne']; congr 1; ring
+  have hs : 0 ≤ ‖x‖ + ‖y‖ := by positivity
   rw [burkholderSlope_of_lt_two hp h₂, norm_smul]
   calc
     _ ≤ |p ^ (3 - p) * (2 - p) / 2| *
@@ -126,24 +131,17 @@ private theorem norm_burkholderSlope_le_low {p : ℝ} (hp : 1 < p) (h₂ : p < 2
       · exact norm_slope_unit_left_le x
       · exact norm_slope_pair_le x y
     _ = _ := by
-      simp only [abs_div, abs_neg, abs_of_nonneg (Real.rpow_nonneg hs.le _),
+      simp only [abs_div, abs_neg, abs_of_nonneg (Real.rpow_nonneg hs _),
         abs_of_pos (by linarith : 0 < p - 1),
         abs_of_neg (by linarith : p - 2 < 0)]
-      rw [show -(p - 2) = 2 - p by ring]
-      conv_rhs => rw [mul_assoc]
-      congr 1
-      field_simp [show p - 1 ≠ 0 by linarith, show p - 2 ≠ 0 by linarith,
-        show 2 - p ≠ 0 by linarith]
-      nlinarith [hpow]
+      rw [neg_sub, slope_radial_terms_eq hp hs]
+      ring
 
 private theorem norm_burkholderSlope_le_high {p : ℝ} (hp : 2 < p) (x : H) (y : K) :
     ‖burkholderSlope p x y‖ ≤
       |p ^ (3 - p) * (p - 1) ^ p * (p - 2) / 2| * (2 / (p - 2) + 2 / (p - 1)) *
         (‖x‖ + ‖y‖) ^ (p - 1) := by
   have hs : 0 ≤ ‖x‖ + ‖y‖ := by positivity
-  have hpow : (‖x‖ + ‖y‖) ^ (p - 2) * (‖x‖ + ‖y‖) =
-      (‖x‖ + ‖y‖) ^ (p - 1) := by
-    rw [← Real.rpow_add_one' hs (by linarith : p - 2 + 1 ≠ 0)]; congr 1; ring
   rw [burkholderSlope_of_two_lt hp, norm_smul]
   calc
     _ ≤ |p ^ (3 - p) * (p - 1) ^ p * (p - 2) / 2| *
@@ -161,23 +159,25 @@ private theorem norm_burkholderSlope_le_high {p : ℝ} (hp : 2 < p) (x : H) (y :
       simp only [abs_div, abs_of_nonneg (Real.rpow_nonneg hs _),
         abs_of_pos (by linarith : 0 < p - 2),
         abs_of_pos (by linarith : 0 < p - 1)]
-      conv_rhs => rw [mul_assoc]
-      congr 1
-      field_simp [show p - 1 ≠ 0 by linarith, show p - 2 ≠ 0 by linarith,
-        show 2 - p ≠ 0 by linarith]
-      nlinarith [hpow]
+      rw [add_comm, slope_radial_terms_eq (by linarith) hs]
+      ring
 
 /-- The affine supporting vectors have growth of degree `p - 1`, uniformly in the two
 Hilbert spaces and including zero radii. -/
 theorem exists_norm_burkholderSlope_le {p : ℝ} (hp : 1 < p) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : H) (y : K),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (H : Type u) (K : Type v)
+      [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+      [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K] (x : H) (y : K),
       ‖burkholderSlope p x y‖ ≤ C * (‖x‖ + ‖y‖) ^ (p - 1) := by
   rcases lt_trichotomy p 2 with h₂ | rfl | h₂
-  · exact ⟨_, by positivity, norm_burkholderSlope_le_low hp h₂⟩
-  · refine ⟨2, by norm_num, fun x y ↦ ?_⟩
+  · exact ⟨_, by positivity, fun H K _ _ _ _ _ _ ↦
+      norm_burkholderSlope_le_low (H := H) (K := K) hp h₂⟩
+  · refine ⟨2, by norm_num, ?_⟩
+    intro H K _ _ _ _ _ _ x y
     simpa only [burkholderSlope_two, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one] using
       norm_slope_pair_le x y
-  · exact ⟨_, by positivity, norm_burkholderSlope_le_high h₂⟩
+  · exact ⟨_, by positivity, fun H K _ _ _ _ _ _ ↦
+      norm_burkholderSlope_le_high (H := H) (K := K) h₂⟩
 
 /-- Evaluating the affine supporting vectors on two Lᵖ functions gives an element of
 Lᵖ′. The measure is arbitrary, and the two Hilbert spaces may differ. -/
@@ -186,7 +186,7 @@ theorem _root_.MeasureTheory.MemLp.burkholderSlope
     {p : ℝ} (hf : MemLp f (.ofReal p) μ) (hg : MemLp g (.ofReal p) μ) (hp : 1 < p) :
     MemLp (fun ω ↦ TauCeti.burkholderSlope p (f ω) (g ω))
       (.ofReal (Real.conjExponent p)) μ := by
-  obtain ⟨C, _, hbound⟩ := TauCeti.exists_norm_burkholderSlope_le (H := H) (K := K) hp
+  obtain ⟨C, _, hbound⟩ := TauCeti.exists_norm_burkholderSlope_le hp
   have hS := hf.norm.add hg.norm
   have hpow := hS.norm_rpow_div (q := ENNReal.ofReal (p - 1))
     (Or.inl (ENNReal.ofReal_pos.mpr (by linarith : 0 < p)).ne') ENNReal.ofReal_ne_top
@@ -199,6 +199,6 @@ theorem _root_.MeasureTheory.MemLp.burkholderSlope
   exact Filter.Eventually.of_forall fun ω ↦ by
     simpa only [Real.norm_eq_abs,
       abs_of_nonneg (Real.rpow_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _)) _)] using
-      hbound (f ω) (g ω)
+      hbound H K (f ω) (g ω)
 
 end TauCeti
