@@ -57,8 +57,8 @@ theorem _root_.LinearMap.map_contract [AddCommGroup N] [Module R N] [IsReflexive
       contract R N n η (map (n + 1) g σ) := by
   apply (Module.evalEquiv R N).injective
   ext ξ
-  change (g.dualMap ξ) (contract R M n (map n g.dualMap η) σ) =
-    ξ (contract R N n η (map (n + 1) g σ))
+  simp only [Module.evalEquiv_apply, Module.Dual.eval_apply]
+  rw [← LinearMap.dualMap_apply]
   rw [apply_contract, apply_contract]
   have ho : map 1 g.dualMap ((oneEquiv R (Dual R N)).symm ξ) =
       (oneEquiv R (Dual R M)).symm (g.dualMap ξ) := by
@@ -141,12 +141,13 @@ private theorem contraction_pairing_identity (hkl : 1 + 1 = finrank R M)
   ext v
   rw [wpEquiv_apply]
   convert contraction_pairing_coordinate hkl.symm (volTwo hkl vol) f v using 1
-  have cast_apply {k l : ℕ} (h : k = l) (φ : ⋀[R]^l M →ₗ[R] R) (z : ⋀[R]^k M) :
-      (h ▸ φ) z = φ ((LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) h)) z) := by
-    cases h
-    rfl
-  simp only [wedgePairing, LinearMap.compr₂_apply, volTwo, LinearEquiv.trans_apply]
-  exact cast_apply hkl vol.toLinearMap _
+  simpa only [volTwo, LinearEquiv.trans_apply] using
+    wedgePairing_apply_eq_of_coe_mul_eq vol hkl _ _
+      ((LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl))
+        (wedge R M 1 1 ((oneEquiv R M).symm v)
+          ((oneEquiv R M).symm (contract R M 1 ((oneEquiv R (Dual R M)).symm f)
+            ((volTwo hkl vol).symm 1))))) (by simp [volTwo])
+
 /-- Contraction with the volume element identifies the dual of a free rank-two module with
 the module, using the perfect exterior-power wedge pairing. -/
 noncomputable def contractTwoEquiv (hkl : 1 + 1 = finrank R M)
