@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Rotation
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.InnerProductSpace.Projection.Trace
+import TauCeti.Topology.Grassmannian.StarProjection.Action
 
 /-!
 # The invariant probability on the Grassmannian
@@ -34,8 +35,10 @@ rotation-invariant probability carried by the `k`-dimensional subspaces.
 * `TauCeti.Subspaces d`: the linear subspaces of `ℝ^d`, with the measurable structure of their
   orthogonal projections.
 * `TauCeti.rotateSubspace ϑ L`: the image of `L` under the rotation `ϑ`.
-* `TauCeti.coordSubspace d k`: the span `L_k` of the first `k` coordinate vectors.
-* `TauCeti.grassmannianMeasure d k`: the invariant probability `ν_k` on the Grassmannian.
+* `TauCeti.coordSubspace d k`: the span `L_k` of the first `k` coordinate vectors, the vectors whose
+  coordinates of index at least `k` vanish (`TauCeti.mem_coordSubspace_iff`).
+* `TauCeti.grassmannianMeasure d k`: the probability `ν_k`, for `k ≤ d` the invariant probability on
+  the Grassmannian `G(d, k)`.
 
 ## Main results
 
@@ -142,28 +145,41 @@ theorem rotateSubspace_def (g : Matrix.orthogonalGroup (Fin d) ℝ) (L : Subspac
       ((toLinearIsometryEquiv g).toLinearEquiv : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] _)) :=
   (rfl)
 
+/-- The submodule of `ϑ L` is the image of that of `L` under the linear isometry of `ϑ`. -/
+@[simp]
+theorem toSubmodule_rotateSubspace (g : Matrix.orthogonalGroup (Fin d) ℝ) (L : Subspaces d) :
+    (rotateSubspace g L).toSubmodule = L.toSubmodule.map
+      ((toLinearIsometryEquiv g).toLinearEquiv : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] _) := by
+  rw [rotateSubspace_def, Subspaces.toSubmodule_ofSubmodule]
+
+/-- A vector lies in `ϑ L` exactly when `ϑ⁻¹ x` lies in `L`. It is a `simp↓` lemma so that it fires
+before `toSubmodule_rotateSubspace` expands `ϑ L` into an image. -/
+@[simp↓]
+theorem mem_rotateSubspace_iff {g : Matrix.orthogonalGroup (Fin d) ℝ} {L : Subspaces d}
+    {x : EuclideanSpace ℝ (Fin d)} :
+    x ∈ (rotateSubspace g L).toSubmodule ↔ (toLinearIsometryEquiv g).symm x ∈ L.toSubmodule := by
+  rw [toSubmodule_rotateSubspace, Submodule.mem_map_equiv,
+    LinearIsometryEquiv.coe_symm_toLinearEquiv]
+
 /-- The identity rotation fixes every subspace. -/
 @[simp]
 theorem rotateSubspace_one (L : Subspaces d) : rotateSubspace 1 L = L := by
   ext x
-  simp only [rotateSubspace_def, map_one, Subspaces.toSubmodule_ofSubmodule,
-    Submodule.mem_map_equiv, LinearIsometryEquiv.coe_symm_toLinearEquiv]
-  exact Iff.rfl
+  rw [mem_rotateSubspace_iff, ← Matrix.UnitaryGroup.toLinearIsometryEquiv_inv_apply, inv_one,
+    map_one, LinearIsometryEquiv.coe_one, id_eq]
 
 /-- Rotating by a product is rotating by the factors in turn: `(ϑ η) L = ϑ (η L)`. -/
 theorem rotateSubspace_mul (g h : Matrix.orthogonalGroup (Fin d) ℝ) (L : Subspaces d) :
     rotateSubspace (g * h) L = rotateSubspace g (rotateSubspace h L) := by
-  ext1
-  simp only [rotateSubspace_def, Subspaces.toSubmodule_ofSubmodule, ← Submodule.map_comp]
-  congr 1
-  ext x : 1
-  exact Matrix.UnitaryGroup.toLinearIsometryEquiv_mul_apply g h x
+  ext x
+  simp only [mem_rotateSubspace_iff, map_mul, LinearIsometryEquiv.mul_def,
+    LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.coe_trans, Function.comp_apply]
 
 /-- A rotation preserves the dimension of a subspace. -/
 @[simp]
 theorem finrank_rotateSubspace (g : Matrix.orthogonalGroup (Fin d) ℝ) (L : Subspaces d) :
-    finrank ℝ (rotateSubspace g L).toSubmodule = finrank ℝ L.toSubmodule :=
-  LinearEquiv.finrank_map_eq _ _
+    finrank ℝ (rotateSubspace g L).toSubmodule = finrank ℝ L.toSubmodule := by
+  rw [toSubmodule_rotateSubspace, LinearEquiv.finrank_map_eq]
 
 /-- The orthogonal projection onto `ϑ L` is `ϑ P_L ϑ⁻¹`. -/
 theorem proj_rotateSubspace (g : Matrix.orthogonalGroup (Fin d) ℝ) (L : Subspaces d) :
@@ -171,31 +187,33 @@ theorem proj_rotateSubspace (g : Matrix.orthogonalGroup (Fin d) ℝ) (L : Subspa
       ((toLinearIsometryEquiv g).toContinuousLinearEquiv : _ →L[ℝ] _) ∘L L.proj ∘L
         ((toLinearIsometryEquiv g).symm.toContinuousLinearEquiv : _ →L[ℝ] _) := by
   ext1 x
-  simp [Subspaces.proj_def, rotateSubspace_def, Submodule.starProjection_map_apply]
+  simp [Subspaces.proj_def, Submodule.starProjection_map_apply]
 
 /-- The orthogonal complement of `ϑ L` is `ϑ Lᗮ`. -/
 theorem rotateSubspace_orthogonal (g : Matrix.orthogonalGroup (Fin d) ℝ) (L : Subspaces d) :
     rotateSubspace g (.ofSubmodule L.toSubmoduleᗮ) =
-      .ofSubmodule (rotateSubspace g L).toSubmoduleᗮ :=
-  Submodule.map_orthogonal_equiv _ _
+      .ofSubmodule (rotateSubspace g L).toSubmoduleᗮ := by
+  ext1
+  simp only [toSubmodule_rotateSubspace, Subspaces.toSubmodule_ofSubmodule,
+    Submodule.map_orthogonal_equiv]
 
 /-- **Transitivity**: two subspaces of the same dimension are rotations of each other. -/
 theorem exists_rotateSubspace_eq {L L' : Subspaces d}
     (h : finrank ℝ L.toSubmodule = finrank ℝ L'.toSubmodule) :
     ∃ g, rotateSubspace g L = L' := by
-  -- An isometry `L ≃ L'` from orthonormal bases, extended to an isometry of `ℝ^d`.
-  let e := (stdOrthonormalBasis ℝ L.toSubmodule).equiv (stdOrthonormalBasis ℝ L'.toSubmodule)
-    (finCongr h)
-  let f : L.toSubmodule →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d) :=
-    L'.toSubmodule.subtypeₗᵢ.comp e.toLinearIsometry
-  obtain ⟨g, hg⟩ := toLinearIsometryEquiv.surjective (f.extend.toLinearIsometryEquiv rfl)
+  -- Transport the transitivity of the unitary group on the Grassmannian of orthogonal projections.
+  obtain ⟨u, hu⟩ := Euclidean.grassmannian.exists_unitary_smul_eq
+    (Euclidean.grassmannian.submoduleEquiv ℝ _ _ ⟨L.toSubmodule, h⟩)
+    (Euclidean.grassmannian.submoduleEquiv ℝ _ _ ⟨L'.toSubmodule, rfl⟩)
+  obtain ⟨g, hg⟩ := toLinearIsometryEquiv.surjective (Unitary.linearIsometryEquiv u)
   refine ⟨g, Subspaces.ext ?_⟩
-  rw [rotateSubspace_def, Subspaces.toSubmodule_ofSubmodule, hg]
-  refine Submodule.eq_of_le_of_finrank_eq ?_ (by rw [LinearEquiv.finrank_map_eq, h])
-  rintro _ ⟨x, hx, rfl⟩
-  change f.extend x ∈ L'.toSubmodule
-  rw [f.extend_apply ⟨x, hx⟩]
-  exact (e ⟨x, hx⟩).property
+  have hr := congrArg (fun P : Euclidean.grassmannian ℝ (EuclideanSpace ℝ (Fin d)) _ ↦
+    (P : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)).range) hu
+  simp only [Euclidean.grassmannian.range_coe_smul,
+    Euclidean.grassmannian.coe_submoduleEquiv_apply, Submodule.range_starProjection] at hr
+  rw [toSubmodule_rotateSubspace, hg, ← hr]
+  -- Both linear maps are `x ↦ u x` by definition, as in `Unitary.coe_linearIsometryEquiv_apply`.
+  congr 1
 
 /-! ### Coordinate subspaces -/
 
@@ -209,6 +227,13 @@ theorem coordSubspace_def (d k : ℕ) : coordSubspace d k = .ofSubmodule
     (⨅ i : {i : Fin d // k ≤ i.val}, LinearMap.ker (EuclideanSpace.projₗ (𝕜 := ℝ) (i : Fin d))) :=
   (rfl)
 
+/-- A vector lies in `L_k` exactly when its coordinates of index at least `k` vanish. -/
+@[simp]
+theorem mem_coordSubspace_iff {k : ℕ} {x : EuclideanSpace ℝ (Fin d)} :
+    x ∈ (coordSubspace d k).toSubmodule ↔ ∀ i : Fin d, k ≤ i.val → x i = 0 := by
+  simp only [coordSubspace_def, Subspaces.toSubmodule_ofSubmodule, Submodule.mem_iInf,
+    LinearMap.mem_ker, PiLp.projₗ_apply, Subtype.forall]
+
 /-- The coordinate subspace `L_k` has dimension `min k d`: it is `k`-dimensional for `k ≤ d` and
 the whole space for `k ≥ d`. -/
 theorem finrank_coordSubspace (d k : ℕ) :
@@ -217,8 +242,7 @@ theorem finrank_coordSubspace (d k : ℕ) :
   let π : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] ({i : Fin d // k ≤ i.val} → ℝ) :=
     LinearMap.pi fun i ↦ EuclideanSpace.projₗ (i : Fin d)
   have hker : LinearMap.ker π = (coordSubspace d k).toSubmodule := by
-    rw [LinearMap.ker_pi]
-    rfl
+    rw [LinearMap.ker_pi, coordSubspace_def, Subspaces.toSubmodule_ofSubmodule]
   have hsurj : LinearMap.range π = ⊤ := by
     refine LinearMap.range_eq_top.2 fun y ↦ ⟨WithLp.toLp 2 fun i ↦
       if h : k ≤ i.val then y ⟨i, h⟩ else 0, ?_⟩
@@ -249,15 +273,7 @@ theorem measurable_uncurry_rotateSubspace :
           EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)) := by
     refine Continuous.clm_comp ?_ (Continuous.clm_comp continuous_snd ?_)
     · exact Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv.comp continuous_fst
-    -- `ϑ⁻¹` is the inverse matrix, a continuous function of `ϑ`.
-    have hinv : Continuous fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦
-        ((toLinearIsometryEquiv g).symm.toContinuousLinearEquiv :
-          EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)) := by
-      refine (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv.comp continuous_inv).congr
-        fun g ↦ ?_
-      ext1 x
-      exact Matrix.UnitaryGroup.toLinearIsometryEquiv_inv_apply g x
-    exact hinv.comp continuous_fst
+    · exact Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_symm.comp continuous_fst
   exact hc.measurable.comp (measurable_fst.prodMk (Subspaces.measurable_proj.comp measurable_snd))
 
 /-- Rotating by a fixed rotation is measurable. -/
@@ -266,7 +282,7 @@ theorem measurable_rotateSubspace (g : Matrix.orthogonalGroup (Fin d) ℝ) :
   measurable_uncurry_rotateSubspace.comp (measurable_const.prodMk measurable_id)
 
 /-- Rotating a fixed subspace is measurable in the rotation. -/
-theorem measurable_rotateSubspace_left (L : Subspaces d) :
+theorem measurable_rotateSubspace_const (L : Subspaces d) :
     Measurable fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦ rotateSubspace g L :=
   measurable_uncurry_rotateSubspace.comp (measurable_id.prodMk measurable_const)
 
@@ -299,8 +315,9 @@ theorem measurable_rotateSubspace_orthogonal_finrank :
 
 /-! ### The Grassmannian measure -/
 
-/-- The **invariant probability on the Grassmannian** `G(d, k)`: the image `ν_k` of the
-rotation probability under `ϑ ↦ ϑ L_k`. -/
+/-- The **Grassmannian measure** `ν_k`: the image of the rotation probability under `ϑ ↦ ϑ L_k`.
+For `k ≤ d` it is the rotation-invariant probability on the Grassmannian `G(d, k)`
+(`TauCeti.grassmannianMeasure_spec`); for `k ≥ d` it is the Dirac mass at `ℝ^d`. -/
 def grassmannianMeasure (d k : ℕ) : Measure (Subspaces d) :=
   (rotationMeasure d).map fun g ↦ rotateSubspace g (coordSubspace d k)
 
@@ -318,18 +335,18 @@ theorem ae_finrank_grassmannianMeasure {k : ℕ} (hk : k ≤ d) :
     ∀ᵐ L ∂grassmannianMeasure d k, finrank ℝ L.toSubmodule = k := by
   have hs : MeasurableSet {L : Subspaces d | finrank ℝ L.toSubmodule = k} :=
     Subspaces.measurable_finrank (measurableSet_singleton k)
-  refine (ae_map_iff (measurable_rotateSubspace_left _).aemeasurable hs).2 ?_
+  refine (ae_map_iff (measurable_rotateSubspace_const _).aemeasurable hs).2 ?_
   exact .of_forall fun g ↦ by rw [finrank_rotateSubspace, finrank_coordSubspace, min_eq_left hk]
 
 /-- The Grassmannian measure is rotation invariant. -/
 theorem map_rotateSubspace_grassmannianMeasure (d k : ℕ) (g : Matrix.orthogonalGroup (Fin d) ℝ) :
     (grassmannianMeasure d k).map (rotateSubspace g) = grassmannianMeasure d k := by
   rw [grassmannianMeasure_def, Measure.map_map (measurable_rotateSubspace g)
-    (measurable_rotateSubspace_left _)]
+    (measurable_rotateSubspace_const _)]
   simp_rw [Function.comp_def, ← rotateSubspace_mul]
   conv_rhs => rw [← map_mul_left_eq_self (rotationMeasure d) g]
-  rw [Measure.map_map (measurable_rotateSubspace_left _) (measurable_const_mul g)]
-  rfl
+  rw [Measure.map_map (measurable_rotateSubspace_const _) (measurable_const_mul g),
+    Function.comp_def]
 
 /-- **The Grassmannian measure from any subspace**: for every `k`-dimensional subspace `L`, the
 image of the rotation probability under `ϑ ↦ ϑ L` is `ν_k`. -/
@@ -343,16 +360,16 @@ theorem map_rotationMeasure_rotateSubspace {k : ℕ} {L : Subspaces d}
   simp_rw [← rotateSubspace_mul]
   rw [grassmannianMeasure_def]
   conv_rhs => rw [← map_mul_right_eq_self (rotationMeasure d) h]
-  rw [Measure.map_map (measurable_rotateSubspace_left _) (measurable_mul_const h)]
-  rfl
+  rw [Measure.map_map (measurable_rotateSubspace_const _) (measurable_mul_const h),
+    Function.comp_def]
 
-/-- Orthogonal complementation carries the Grassmannian measure `ν_k` to `ν_{d - k}`. For `k ≥ d`
-both are the Dirac mass at the zero subspace. -/
+/-- Orthogonal complementation carries the Grassmannian measure `ν_k` to `ν_{d - k}`. For `k ≥ d`,
+`ν_k` is the Dirac mass at `ℝ^d` and `ν_{d - k} = ν_0` is the Dirac mass at the zero subspace. -/
 theorem map_orthogonal_grassmannianMeasure (d k : ℕ) :
     (grassmannianMeasure d k).map (fun L : Subspaces d ↦ Subspaces.ofSubmodule L.toSubmoduleᗮ) =
       grassmannianMeasure d (d - k) := by
   rw [grassmannianMeasure_def, Measure.map_map Subspaces.measurable_orthogonal
-    (measurable_rotateSubspace_left _)]
+    (measurable_rotateSubspace_const _)]
   simp_rw [Function.comp_def, ← rotateSubspace_orthogonal]
   refine map_rotationMeasure_rotateSubspace ?_
   have h := Submodule.finrank_add_finrank_orthogonal (coordSubspace d k).toSubmodule
@@ -391,15 +408,17 @@ theorem grassmannianMeasure_unique {k : ℕ} (μ : Measure (Subspaces d)) [IsPro
     _ = ∫⁻ g, ∫⁻ L, A.indicator 1 (rotateSubspace g L) ∂μ ∂rotationMeasure d := by
         refine lintegral_congr fun g ↦ ?_
         rw [← lintegral_indicator_one (measurable_rotateSubspace g hA)]
-        rfl
+        exact lintegral_congr fun L ↦ by
+          rw [← Set.indicator_comp_right (rotateSubspace g), Pi.one_comp]
     _ = ∫⁻ L, ∫⁻ g, A.indicator 1 (rotateSubspace g L) ∂rotationMeasure d ∂μ :=
         lintegral_lintegral_swap hm.aemeasurable
     _ = ∫⁻ _, grassmannianMeasure d k A ∂μ := by
         refine lintegral_congr_ae (hμk.mono fun L hL ↦ ?_)
         rw [← map_rotationMeasure_rotateSubspace hL,
-          Measure.map_apply (measurable_rotateSubspace_left L) hA,
-          ← lintegral_indicator_one (measurable_rotateSubspace_left L hA)]
-        rfl
+          Measure.map_apply (measurable_rotateSubspace_const L) hA,
+          ← lintegral_indicator_one (measurable_rotateSubspace_const L hA)]
+        exact lintegral_congr fun g ↦ by
+          rw [← Set.indicator_comp_right (fun g ↦ rotateSubspace g L), Pi.one_comp]
     _ = grassmannianMeasure d k A := by rw [lintegral_const, measure_univ, mul_one]
 
 end TauCeti
