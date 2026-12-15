@@ -62,11 +62,18 @@ noncomputable def integralSubgroupAverageComplement (H K : Subgroup G) [Fintype 
   Nat.card K • (1 : ℤ[G]) - H.relIndex K • subgroupCharSum (1 : G →* ℤ) H +
     subgroupCharSum (1 : G →* ℤ) K
 
+/-- Expand the integral complement without assuming containment or invertibility. -/
+theorem integralSubgroupAverageComplement_def (H K : Subgroup G) [Fintype H] [Fintype K] :
+    integralSubgroupAverageComplement H K =
+      Nat.card K • (1 : ℤ[G]) - H.relIndex K • subgroupCharSum (1 : G →* ℤ) H +
+        subgroupCharSum (1 : G →* ℤ) K :=
+  (rfl)
+
 /-- The integral operator is fixed by the group algebra involution. -/
 @[simp] theorem star_integralSubgroupAverageComplement (H K : Subgroup G)
     [Fintype H] [Fintype K] :
     star (integralSubgroupAverageComplement H K) = integralSubgroupAverageComplement H K := by
-  simp only [integralSubgroupAverageComplement, star_add, star_sub, star_nsmul, star_one,
+  simp only [integralSubgroupAverageComplement_def, star_add, star_sub, star_nsmul, star_one,
     star_subgroupCharSum_one]
 
 /-- Extension of coefficients sends the integral operator to the complementary idempotent
@@ -80,7 +87,7 @@ theorem mapRingHom_integralSubgroupAverageComplement {R : Type*} [CommRing R] (h
   have hmul : Nat.card K • groupAlgebraSubgroupAverage R H =
       H.relIndex K • subgroupCharSum (1 : G →* R) H := by
     rw [← hcard, mul_smul, card_smul_groupAlgebraSubgroupAverage (isUnit_natCard_of_le h hK)]
-  simp only [integralSubgroupAverageComplement, map_add, map_sub, map_nsmul, map_one,
+  simp only [integralSubgroupAverageComplement_def, map_add, map_sub, map_nsmul, map_one,
     mapRingHom_subgroupCharSum, MonoidHom.comp_one, smul_sub, hmul,
     card_smul_groupAlgebraSubgroupAverage hK]
   abel

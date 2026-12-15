@@ -31,6 +31,15 @@ namespace Representation
 variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
   (ρ : Representation R G V) {H K : Subgroup G} [Fintype H] [Fintype K]
 
+/-- The subgroup average acts by the averaging map of the restricted representation. -/
+theorem asAlgebraHom_groupAlgebraSubgroupAverage (H : Subgroup G) [Fintype H]
+    [Invertible (Fintype.card H : R)] :
+    ρ.asAlgebraHom (groupAlgebraSubgroupAverage R H) = averageMap (ρ.comp H.subtype) := by
+  simp only [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
+    Nat.card_eq_fintype_card, Ring.inverse_invertible, subgroupCharSum_def,
+    averageMap, GroupAlgebra.average, map_smul, map_sum, MonoidHom.one_apply, one_smul,
+    asAlgebraHom_of, MonoidHom.comp_apply, Subgroup.subtype_apply]
+
 /-- Acting by the average of a finite subgroup projects onto the invariants of the
 restricted representation. -/
 theorem isProj_groupAlgebraSubgroupAverage (hH : IsUnit (Nat.card H : R)) :
@@ -38,13 +47,7 @@ theorem isProj_groupAlgebraSubgroupAverage (hH : IsUnit (Nat.card H : R)) :
       (ρ.asAlgebraHom (groupAlgebraSubgroupAverage R H)) := by
   rw [Nat.card_eq_fintype_card] at hH
   let : Invertible (Fintype.card H : R) := hH.invertible
-  have he : ρ.asAlgebraHom (groupAlgebraSubgroupAverage R H) =
-      averageMap (ρ.comp H.subtype) := by
-    simp only [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
-      Nat.card_eq_fintype_card, Ring.inverse_invertible, subgroupCharSum_def,
-      averageMap, GroupAlgebra.average, map_smul, map_sum, MonoidHom.one_apply, one_smul,
-      asAlgebraHom_of, MonoidHom.comp_apply, Subgroup.subtype_apply]
-  rw [he]
+  rw [ρ.asAlgebraHom_groupAlgebraSubgroupAverage H]
   exact isProj_averageMap _
 
 /-- Subtracting the larger average from the smaller projects onto the `H`-invariants
@@ -54,21 +57,19 @@ theorem isProj_groupAlgebraSubgroupAverage_sub (h : H ≤ K) (hH : IsUnit (Nat.c
       LinearMap.ker (ρ.asAlgebraHom (groupAlgebraSubgroupAverage R K)))
       (ρ.asAlgebraHom (groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K)) := by
   have p := ρ.isProj_groupAlgebraSubgroupAverage hH
-  let e := groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K
+  set e := groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K with he
   have hfix : groupAlgebraSubgroupAverage R H * e = e := by
-    simp only [e, mul_sub, (isIdempotentElem_groupAlgebraSubgroupAverage R H).eq,
+    simp only [he, mul_sub, (isIdempotentElem_groupAlgebraSubgroupAverage R H).eq,
       mul_groupAlgebraSubgroupAverage_of_le R h]
   have hkill : groupAlgebraSubgroupAverage R K * e = 0 := by
-    simp only [e, mul_sub, groupAlgebraSubgroupAverage_mul_of_le R h,
+    simp only [he, mul_sub, groupAlgebraSubgroupAverage_mul_of_le R h,
       (isIdempotentElem_groupAlgebraSubgroupAverage R K).eq, sub_self]
-  change LinearMap.IsProj _ (ρ.asAlgebraHom e)
   constructor
   · intro v
     simp only [Submodule.mem_inf, p.mem_iff_map_id, LinearMap.mem_ker, ← mul_apply_eq_comp,
       ← map_mul, hfix, hkill, map_zero, LinearMap.zero_apply, and_self]
   · intro v hv
-    dsimp only [e]
-    rw [map_sub, LinearMap.sub_apply, p.map_id _ hv.1, LinearMap.mem_ker.mp hv.2, sub_zero]
+    rw [he, map_sub, LinearMap.sub_apply, p.map_id _ hv.1, LinearMap.mem_ker.mp hv.2, sub_zero]
 
 /-- The range of the difference meets the `K`-invariants trivially when the order of `K`
 is a unit. -/
