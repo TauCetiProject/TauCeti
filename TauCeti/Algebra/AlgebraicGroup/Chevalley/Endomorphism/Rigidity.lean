@@ -240,6 +240,17 @@ theorem IsStandard.exists_torusPoints_conj_of_characterMap_eq (hF : D.IsStandard
   have hfield := hF.fieldEnd_eq_of_characterMap_eq hF' hφ
   obtain ⟨s, hs⟩ := hF.exists_torusCharacter_coordinateRoot_rootPerm_simpleIndex
     fun i => hF.rootUnit (t.simpleIndex ht i) * (hF'.rootUnit (t.simpleIndex ht i))⁻¹
+  -- On the root subgroup of `α`, `F` and `Int(T s) ∘ F'` agree as soon as `T s` acts on the
+  -- image root `σ α` by the ratio `c_α c'_α⁻¹` of the root units.
+  have hroot (α : Fin t.numRoots) (hα : torusCharacter s (D.coordinateRoot (hF.rootPerm α)) =
+      hF.rootUnit α * (hF'.rootUnit α)⁻¹) (u : Multiplicative K) :
+      F (D.rootSubgroupPoints α K u) =
+        D.torusPoints K s * F' (D.rootSubgroupPoints α K u) * (D.torusPoints K s)⁻¹ := by
+    have hc : (torusCharacter s (D.coordinateRoot (hF.rootPerm α)) : K) *
+        (hF'.rootUnit α * hF'.fieldEnd α u.toAdd) = hF.rootUnit α * hF.fieldEnd α u.toAdd := by
+      rw [hα, hfield, Units.val_mul, mul_assoc, Units.inv_mul_cancel_left]
+    rw [← ofAdd_toAdd u, hF.map_rootSubgroupPoints, hF'.map_rootSubgroupPoints,
+      D.torusPoints_conj_rootSubgroupPoints, ← hσ, hc]
   refine ⟨s, fun g hg => ?_⟩
   -- Compare `F` and `Int(T s) ∘ F'` on the signed simple root subgroups and on the torus.
   have key := D.rootTorusSubgroup_hom_ext (F.comp (D.rootTorusSubgroup K).subtype)
@@ -248,17 +259,12 @@ theorem IsStandard.exists_torusPoints_conj_of_characterMap_eq (hF : D.IsStandard
   · exact DFunLike.congr_fun key ⟨g, hg⟩
   all_goals simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom,
     MulAut.conj_apply]
-  · rw [← ofAdd_toAdd u, hF.map_rootSubgroupPoints, hF'.map_rootSubgroupPoints,
-      D.torusPoints_conj_rootSubgroupPoints, ← hσ, hs, hfield, ← mul_assoc, ← Units.val_mul]
-    congr 4
-    simp
-  · rw [← ofAdd_toAdd u, hF.map_rootSubgroupPoints, hF'.map_rootSubgroupPoints,
-      D.torusPoints_conj_rootSubgroupPoints, ← hσ, hF.rootPerm_reflectionPerm_self,
-      D.coordinateRoot_reflectionPerm_self, torusCharacter_neg, hs, hfield,
-      hF.rootUnit_reflectionPerm_self, hF'.rootUnit_reflectionPerm_self, ← mul_assoc,
-      ← Units.val_mul]
-    congr 4
-    simp
+  · exact hroot _ (hs i) u
+  · -- At `-α` the torus acts by the inverse character, and both root units are inverted.
+    refine hroot _ ?_ u
+    rw [hF.rootPerm_reflectionPerm_self, D.coordinateRoot_reflectionPerm_self, torusCharacter_neg,
+      hs, hF.rootUnit_reflectionPerm_self, hF'.rootUnit_reflectionPerm_self, mul_inv_rev, inv_inv,
+      mul_comm]
   · rw [hF.isCharacterMap.map_apply, hF'.isCharacterMap.map_apply, hφ, ← map_inv, ← map_mul,
       ← map_mul, mul_comm s, mul_inv_cancel_right]
 
