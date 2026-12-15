@@ -37,8 +37,12 @@ and more generally instantiates the `n` bound positions of a formula at a tuple 
   realized at `xs` exactly when the original is realized at the values of the substituted terms.
 * `FirstOrder.Language.BoundedFormulaInf.substBounds_var` and
   `FirstOrder.Language.BoundedFormulaInf.substBounds_substBounds`: identity and composition.
+* `TauCeti.BoundedFormulaInf.subst_substBounds`: substitution for free variables commutes with
+  bound substitution.
 * `FirstOrder.Language.BoundedFormulaInf.mapBound_eq_substBounds`: relabelling is substitution of
   bound positions for bound positions.
+* `FirstOrder.Language.BoundedFormulaInf.mapBound_substBounds`: relabelling the bound positions of
+  a substituted formula relabels the substituted terms.
 * `FirstOrder.Language.BoundedFormulaInf.inst_substBounds_liftSubst`: instantiating the body of a
   quantified formula after substituting closed terms extends the tuple of substituted terms.
 * `FirstOrder.Language.BoundedFormulaInf.IsAtomic.substBounds`: bound substitution keeps atomic
@@ -271,6 +275,51 @@ theorem substBounds_substBounds : ∀ {m k l : ℕ} (σ : Fin m → L.Term (α �
   | iSup φs ih => simp [ih]
   | iInf φs ih => simp [ih]
 
+/-- Free substitution commutes with bound substitution: substituting `f` for the free variables
+after substituting `σ` for the bound positions substitutes `f` inside the terms of `σ`. -/
+theorem _root_.TauCeti.BoundedFormulaInf.subst_substBounds {β : Type*} :
+    ∀ {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (φ : L.BoundedFormulaInf ι α m)
+      (f : α → L.Term β),
+    TauCeti.BoundedFormulaInf.subst (substBounds σ φ) f =
+      substBounds
+        (fun i => (σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr)))
+        (TauCeti.BoundedFormulaInf.subst φ f) := by
+  have hterm {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (f : α → L.Term β) :
+      (fun x => (Sum.elim (Term.var ∘ Sum.inl) σ x).subst
+        (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) =
+      fun x => (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr) x).subst
+        (Sum.elim (Term.var ∘ Sum.inl)
+          fun i =>
+            (σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) := by
+    funext x
+    rcases x with a | i
+    · simp [Term.relabel_eq_subst, Function.comp_def]
+    · simp
+  have hlift {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (f : α → L.Term β) :
+      (fun i =>
+          (liftSubst σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) =
+        liftSubst fun i =>
+          (σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr)) := by
+    funext i
+    induction i using Fin.lastCases with
+    | last => simp
+    | cast i =>
+      simp only [liftSubst_castSucc, Term.subst_relabel, Term.relabel_subst]
+      congr 1
+      funext x
+      rcases x with a | j <;> simp [Term.relabel_relabel, Function.comp_def]
+  intro m k σ φ f
+  induction φ generalizing k with
+  | falsum => simp
+  | equal t₁ t₂ =>
+    simp only [substBounds_equal, TauCeti.BoundedFormulaInf.subst_equal, Term.subst_subst, hterm]
+  | rel R ts =>
+    simp only [substBounds_rel, TauCeti.BoundedFormulaInf.subst_rel, Term.subst_subst, hterm]
+  | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
+  | all φ ih => simp only [substBounds_all, TauCeti.BoundedFormulaInf.subst_all, ih, hlift]
+  | iSup φs ih => simp [ih]
+  | iInf φs ih => simp [ih]
+
 /-- **Relabelling is bound substitution** of bound positions for bound positions. -/
 theorem mapBound_eq_substBounds : ∀ {m n : ℕ} (f : Fin m → Fin n) (φ : L.BoundedFormulaInf ι α m),
     mapBound f φ = substBounds (fun i => var (Sum.inr (f i))) φ := by
@@ -296,6 +345,19 @@ theorem mapBound_eq_substBounds : ∀ {m n : ℕ} (f : Fin m → Fin n) (φ : L.
   | all φ ih => simp only [mapBound_all, substBounds_all, ih, hlift]
   | iSup φs ih => simp [ih]
   | iInf φs ih => simp [ih]
+
+/-- Relabelling the bound positions of a substituted formula along `f` relabels the bound positions
+of the substituted terms along `f`. -/
+theorem mapBound_substBounds {m k n : ℕ} (f : Fin k → Fin n) (σ : Fin m → L.Term (α ⊕ Fin k))
+    (φ : L.BoundedFormulaInf ι α m) :
+    mapBound f (substBounds σ φ) = substBounds (fun i => (σ i).relabel (Sum.map id f)) φ := by
+  rw [mapBound_eq_substBounds, substBounds_substBounds]
+  congr 1
+  funext i
+  rw [relabel_eq_subst]
+  congr 1
+  funext a
+  cases a <;> rfl
 
 /-! ### Instantiation -/
 

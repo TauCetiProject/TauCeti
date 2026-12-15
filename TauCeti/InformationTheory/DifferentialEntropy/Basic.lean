@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -15,7 +17,9 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 `TauCeti.differentialEntropy` is the negative of `TauCeti.boltzmannEntropy` relative to `volume`,
 which is Lebesgue measure on finite-dimensional real Euclidean spaces. The codomain `EReal`
-retains both infinite values. `TauCeti.differentialEntropy_map_of_measurePreserving` gives
+retains both infinite values; a measure without a density has entropy `⊥`
+(`TauCeti.differentialEntropy_of_not_absolutelyContinuous`).
+`TauCeti.differentialEntropy_map_of_measurePreserving` gives
 invariance under volume-preserving measurable equivalences via internal energy.
 `TauCeti.differentialEntropy_map_add_right` specializes this to right translation.
 
@@ -26,6 +30,14 @@ invertible affine map `x ↦ c + A x` shifts the differential entropy of a finit
 `log |det A|`. Scaling by `a ≠ 0` shifts it by `μ(E) d log |a|` with `d` the dimension
 (`TauCeti.differentialEntropy_map_smul`). The proof transports the entropy to the pushed-forward
 reference `|det A|⁻¹ • volume` and rescales it with `TauCeti.boltzmannEntropy_smul_left`.
+
+More generally, a differentiable measurable equivalence `e` of `E` whose Jacobian determinant
+`J = det De` is nonzero almost everywhere shifts the differential entropy of a σ-finite measure
+`μ` by `∫ log |J| dμ`, provided this integral converges
+(`TauCeti.differentialEntropy_map_of_differentiable`). The change of variables formula says that
+`e` pushes `|J| volume` forward to `volume`, so the entropy of `e₊μ` against `volume` is the entropy
+of `μ` against the reference `|J| volume`, which is
+`TauCeti.boltzmannEntropy_withDensity_ofReal_left`.
 
 ## References
 
@@ -48,6 +60,14 @@ noncomputable def differentialEntropy {X : Type*} [MeasureSpace X] (μ : Measure
 /-- Differential entropy is the negative of Boltzmann entropy relative to `volume`. -/
 theorem differentialEntropy_eq_neg_boltzmannEntropy {X : Type*} [MeasureSpace X]
     {μ : Measure X} : differentialEntropy μ = -boltzmannEntropy volume μ := (rfl)
+
+/-- A measure that is not absolutely continuous with respect to `volume`, for instance a point
+mass on Euclidean space of positive dimension, has differential entropy `⊥`. -/
+theorem differentialEntropy_of_not_absolutelyContinuous {X : Type*} [MeasureSpace X]
+    {μ : Measure X} [μ.HaveLebesgueDecomposition volume] (h : ¬ μ ≪ volume) :
+    differentialEntropy μ = ⊥ := by
+  rw [differentialEntropy_eq_neg_boltzmannEntropy,
+    boltzmannEntropy_of_not_absolutelyContinuous h, EReal.neg_top]
 
 /-- A measurable equivalence preserving σ-finite `volume` preserves differential entropy,
 including infinite values. -/
@@ -120,6 +140,27 @@ theorem differentialEntropy_map_smul (μ : Measure E) [IsFiniteMeasure μ] {a : 
     simp [A]
   have h := differentialEntropy_map_affine μ A 0
   rwa [hf, hA, LinearMap.det_smul, LinearMap.det_id, mul_one, abs_pow, Real.log_pow] at h
+
+/-- **Change of variables for the differential entropy.** Let `e` be a differentiable measurable
+equivalence of `E` whose Jacobian determinant is nonzero almost everywhere. If `log |det De|` is
+integrable against a σ-finite measure `μ`, the image of `μ` under `e` has differential entropy
+`h(μ) + ∫ log |det De x| dμ(x)`, including the infinite values `±∞`. -/
+theorem differentialEntropy_map_of_differentiable (μ : Measure E) [SigmaFinite μ] (e : E ≃ᵐ E)
+    (he : Differentiable ℝ e) (hdet : ∀ᵐ x, (fderiv ℝ e x).det ≠ 0)
+    (hμ : Integrable (fun x ↦ Real.log |(fderiv ℝ e x).det|) μ) :
+    differentialEntropy (μ.map e) =
+      differentialEntropy μ + ((∫ x, Real.log |(fderiv ℝ e x).det| ∂μ : ℝ) : EReal) := by
+  -- `e` pushes `|det De| volume` forward to `volume`.
+  have hmap : (volume.withDensity fun x ↦ ENNReal.ofReal |(fderiv ℝ e x).det|).map e = volume := by
+    simpa using he.map_withDensity_eq_withDensity volume e.bijective (q := 1) fun x ↦ by simp
+  have h := e.internalEnergy_map (U := fun r ↦ r * Real.log r)
+    (m := volume.withDensity fun x ↦ ENNReal.ofReal |(fderiv ℝ e x).det|) (μ := μ)
+  rw [← boltzmannEntropy_def, ← boltzmannEntropy_def, hmap,
+    boltzmannEntropy_withDensity_ofReal_left
+      (by fun_prop : Measurable fun x ↦ |(fderiv ℝ e x).det|).aemeasurable
+      (hdet.mono fun x hx ↦ abs_pos.2 hx) hμ] at h
+  rw [differentialEntropy_eq_neg_boltzmannEntropy, differentialEntropy_eq_neg_boltzmannEntropy, h,
+    EReal.neg_sub (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))]
 
 end Affine
 

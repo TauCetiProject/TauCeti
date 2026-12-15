@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Center
 
 import Mathlib.Algebra.Algebra.Prod

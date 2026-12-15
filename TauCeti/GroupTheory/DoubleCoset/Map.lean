@@ -15,10 +15,11 @@ import Mathlib.Tactic.Group
 Enlarging either subgroup coarsens the double-coset relation.  This file packages the resulting
 surjections, records their values on representatives, and proves their identity and composition
 laws.  It also transports a double-coset space along a group isomorphism, identifies the
-quotients by conjugate right subgroups by right translation, and carries a single double coset
-along a multiplicative map: `DoubleCoset.image_doubleCoset` computes the image,
-`DoubleCoset.map_mem_doubleCoset` transports membership when the left and right factors map into
-target sets,
+quotients by conjugate right subgroups by right translation, identifies `H \ G / K` with `G ⧸ K`
+when `H` lies in the normal core of `K` (`DoubleCoset.quotientEquivOfLENormalCore`), and carries
+a single double coset along a multiplicative map: `DoubleCoset.image_doubleCoset` computes the
+image, `DoubleCoset.map_mem_doubleCoset` transports membership when the left and right factors
+map into target sets,
 `DoubleCoset.mem_doubleCoset_image_iff` transports membership along an injective multiplicative
 map, and `DoubleCoset.image_doubleCoset_subgroupOf` and `DoubleCoset.mem_doubleCoset_subgroupOf_iff`
 specialize these to double cosets of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`.
@@ -134,6 +135,29 @@ Not a `simp` lemma, for the same dependent-type reason as `quotientConjRight_app
 theorem quotientConjRight_symm_apply_mk (H K : Subgroup G) (g y : G) :
     (quotientConjRight H K g).symm
         (mk H (K.map (MulAut.conj g).symm) y) = mk H K (y * g⁻¹) :=
+  (rfl)
+
+/-- If `H` lies in the normal core of `K`, the double cosets `H g K` are the left cosets `g K`,
+so `H \ G / K` is `G ⧸ K`. -/
+def quotientEquivOfLENormalCore {H K : Subgroup G} (hH : H ≤ K.normalCore) :
+    Quotient (H : Set G) K ≃ G ⧸ K :=
+  Quotient.congrRight fun a b ↦ by
+    rw [rel_iff, QuotientGroup.leftRel_apply]
+    constructor
+    · rintro ⟨c, hc, d, hd, rfl⟩
+      simpa [mul_assoc] using K.mul_mem (hH hc a⁻¹) hd
+    · exact fun hab ↦ ⟨1, H.one_mem, a⁻¹ * b, hab, by group⟩
+
+/-- The double coset of `g` corresponds to the left coset `g K`. -/
+@[simp]
+theorem quotientEquivOfLENormalCore_apply_mk {H K : Subgroup G} (hH : H ≤ K.normalCore)
+    (g : G) : quotientEquivOfLENormalCore hH (mk H K g) = (g : G ⧸ K) :=
+  (rfl)
+
+/-- The left coset `g K` corresponds to the double coset of `g`. -/
+@[simp]
+theorem quotientEquivOfLENormalCore_symm_apply_mk {H K : Subgroup G} (hH : H ≤ K.normalCore)
+    (g : G) : (quotientEquivOfLENormalCore hH).symm (g : G ⧸ K) = mk H K g :=
   (rfl)
 
 variable {G' : Type*} [Group G']

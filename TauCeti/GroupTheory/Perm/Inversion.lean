@@ -44,7 +44,7 @@ rotating index blocks.
 * `TauCeti.prod_univ_inversions_shuffle`: the only inversions of a shuffle of two ordered blocks
   are the pairs of a value of the first block and a smaller value of the second.
 * `TauCeti.sign_shuffle`: the sign of a shuffle permutation is a power of `-1`.
-* `TauCeti.sign_finSumFinEquivInterleave`: the perfect shuffle of `Fin (n + n)`, which interleaves
+* `TauCeti.sign_finSumFinInterleaveEquiv`: the perfect shuffle of `Fin (n + n)`, which interleaves
   its two halves, has sign `(-1) ^ n.choose 2`.
 * `TauCeti.sign_finAddFlip_trans_finCongr`: the block swap of `Fin (m + n)`, which exchanges the
   first `m` indices with the last `n`, has sign `(-1) ^ (m * n)`.
@@ -332,21 +332,26 @@ end
 /-- The perfect shuffle of `Fin (n + n)`, sending the `i`-th index of the first half to position
 `2 i` and the `i`-th index of the second half to position `2 i + 1`, has sign
 `(-1) ^ n.choose 2`. -/
-theorem sign_finSumFinEquivInterleave (n : ℕ) :
-    Equiv.Perm.sign (finSumFinEquiv.symm.trans (finSumFinEquivInterleave n)) =
+theorem sign_finSumFinInterleaveEquiv (n : ℕ) :
+    Equiv.Perm.sign (finSumFinEquiv.symm.trans
+        ((finSumFinInterleaveEquiv n).trans (finCongr (Nat.two_mul n)))) =
       (-1) ^ n.choose 2 := by
-  have h := sign_shuffle (k := n) (m := n) (n := n + n) rfl (finSumFinEquivInterleave n)
+  have h := sign_shuffle (k := n) (m := n) (n := n + n) rfl
+    ((finSumFinInterleaveEquiv n).trans (finCongr (Nat.two_mul n)))
     (fun i j hij ↦ by
       have : (i : ℕ) < j := hij
-      simp only [Function.comp_apply, Fin.lt_def, val_finSumFinEquivInterleave_inl]
+      simp only [Function.comp_apply, Fin.lt_def, Equiv.trans_apply, finCongr_apply_coe,
+        val_finSumFinInterleaveEquiv_inl]
       omega)
     (fun i j hij ↦ by
       have : (i : ℕ) < j := hij
-      simp only [Function.comp_apply, Fin.lt_def, val_finSumFinEquivInterleave_inr]
+      simp only [Function.comp_apply, Fin.lt_def, Equiv.trans_apply, finCongr_apply_coe,
+        val_finSumFinInterleaveEquiv_inr]
       omega)
   simp only [finCongr_refl, Equiv.trans_refl] at h
   rw [h]
-  simp only [val_finSumFinEquivInterleave_inl, ← Finset.mul_sum, Fin.sum_val_eq_choose_two]
+  simp only [Equiv.trans_apply, finCongr_apply_coe, val_finSumFinInterleaveEquiv_inl,
+    ← Finset.mul_sum, Fin.sum_val_eq_choose_two]
   -- `(-1) ^ (2 s + s) = ((-1) ^ 3) ^ s = (-1) ^ s`.
   rw [← add_one_mul, pow_mul, Odd.neg_one_pow (by decide)]
 

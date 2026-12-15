@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
@@ -29,6 +30,10 @@ bounded strongly measurable `W : G → E` with
 * `W(n y) = ψ(σ(n)) • W(y)` for `n ∈ U`;
 * `W(ι(h) y) = π(h) (W(y))` for `h ∈ U(κ)`.
 
+The phase `ψ(σ(n))` has norm one; as a point of the unit circle it is `TauCeti.besselPhase n`,
+and the first condition reads `W(n • y) = besselPhase n • W(y)` for the action of `U` on `G` by
+left multiplication (`TauCeti.IsBesselFunction.apply_smul`).
+
 No representation of `G` enters the definition. A Bessel functional `ℓ` of a unitary
 representation of `G` gives the Bessel functions `y ↦ ℓ(π(y) x)` when these are bounded, but
 a Bessel function in the sense here need not arise in this way.
@@ -45,6 +50,7 @@ Bessel functions needs to pass from `G` to `S\G`.
 ## Main definitions
 
 * `TauCeti.besselAddChar`: the additive character `c ↦ exp(c - star c)` of `ℂ`.
+* `TauCeti.besselPhase n`: the phase `ψ(σ(n))` of `n ∈ U`, as a point of the unit circle.
 * `TauCeti.IsBesselFunction π W`: `W` is a Bessel function of type `π`.
 
 ## Main results
@@ -109,7 +115,18 @@ theorem besselAddChar_besselSimpleRootSum {ϱ : ℕ} {κ : Type*} [Fintype κ] [
 /-! ### Bessel functions -/
 
 variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ}
-  [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
+
+/-- The phase `ψ(σ(n))` of an element `n` of the unipotent Bessel group, as a point of the unit
+circle. A Bessel function transforms by it under `n`. -/
+noncomputable def besselPhase (n : besselU ϱ (middleGram (κ := κ) N)) : Circle :=
+  ⟨besselAddChar (besselSimpleRootSum n.val), mem_sphere_zero_iff_norm.2 (norm_besselAddChar _)⟩
+
+@[simp]
+theorem coe_besselPhase (n : besselU ϱ (middleGram (κ := κ) N)) :
+    (besselPhase n : ℂ) = besselAddChar (besselSimpleRootSum n.val) :=
+  (rfl)
+
+variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 variable (ϱ N) in
@@ -133,6 +150,23 @@ namespace IsBesselFunction
 
 variable {π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)}
   {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E}
+
+/-- The zero function is a Bessel function of every type. -/
+@[simp]
+theorem zero : IsBesselFunction ϱ N π (0 : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E)
+    where
+  stronglyMeasurable := stronglyMeasurable_zero
+  exists_norm_le := ⟨0, fun _ ↦ by simp⟩
+  apply_mul_of_mem_besselU _ _ _ := by simp
+  apply_splitInclusion_mul _ _ := by simp
+
+/-- A Bessel function transforms by the phase `TauCeti.besselPhase n` under left multiplication by
+an element `n` of the unipotent Bessel group. -/
+theorem apply_smul (hW : IsBesselFunction ϱ N π W) (n : besselU ϱ (middleGram (κ := κ) N))
+    (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
+    W (n • y) = (besselPhase n : ℂ) • W y := by
+  rw [Subgroup.smul_def, coe_besselPhase]
+  exact hW.apply_mul_of_mem_besselU n n.property y
 
 /-- **The Bessel subgroup acts on a Bessel function through unitary factors.** When `N` is a nonzero
 real number, every `s ∈ S` has a scalar `c` of norm one and a linear isometry `A` with

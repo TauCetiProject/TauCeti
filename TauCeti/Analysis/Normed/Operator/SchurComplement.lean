@@ -61,6 +61,22 @@ variable {𝕜 E₁ E₂ F₁ F₂ : Type*} [NontriviallyNormedField 𝕜]
 
 variable (A : E₁ ≃L[𝕜] F₁) (B : E₂ →L[𝕜] F₁) (C : E₁ →L[𝕜] F₂) (D : E₂ →L[𝕜] F₂)
 
+/-- The remaining right-hand side `y₂ - C A⁻¹ y₁` of the Schur complement equation `M x = y` is
+bounded by `(1 + ‖A⁻¹‖ ‖C‖) ‖y‖`. -/
+theorem norm_snd_sub_apply_symm_fst_le (y : F₁ × F₂) :
+    ‖y.2 - C (A.symm y.1)‖ ≤ (1 + ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖C‖) * ‖y‖ := by
+  calc ‖y.2 - C (A.symm y.1)‖ ≤ ‖y‖ + ‖C‖ * (‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖y‖) :=
+        norm_sub_le_of_le (norm_snd_le y)
+          (C.le_opNorm_of_le ((A.symm : F₁ →L[𝕜] E₁).le_opNorm_of_le (norm_fst_le y)))
+    _ = (1 + ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖C‖) * ‖y‖ := by ring
+
+omit [NormedSpace 𝕜 F₂] in
+/-- The fast component `A⁻¹ (y₁ - B v)` of a solution of `M x = y` with slow component `v` is
+bounded by `‖A⁻¹‖ (‖y‖ + ‖B‖ ‖v‖)`. -/
+theorem norm_symm_fst_sub_apply_le (y : F₁ × F₂) (v : E₂) :
+    ‖A.symm (y.1 - B v)‖ ≤ ‖(A.symm : F₁ →L[𝕜] E₁)‖ * (‖y‖ + ‖B‖ * ‖v‖) :=
+  (A.symm : F₁ →L[𝕜] E₁).le_opNorm_of_le (norm_sub_le_of_le (norm_fst_le y) (B.le_opNorm v))
+
 /-- The common estimate behind the a priori bound and the right inverse: if `x₁ = A⁻¹ (y₁ - B x₂)`
 and `‖x₂‖ ≤ s ‖y₂ - C A⁻¹ y₁‖`, then `‖x‖ ≤ (a + s) (1 + a b) (1 + a c) ‖y‖`. -/
 private theorem norm_le_of_eq_of_norm_snd_le {s : ℝ} (hs : 0 ≤ s) {x : E₁ × E₂} {y : F₁ × F₂}
@@ -68,23 +84,11 @@ private theorem norm_le_of_eq_of_norm_snd_le {s : ℝ} (hs : 0 ≤ s) {x : E₁ 
     ‖x‖ ≤ (‖(A.symm : F₁ →L[𝕜] E₁)‖ + s) * (1 + ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖B‖) *
       (1 + ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖C‖) * ‖y‖ := by
   set a := ‖(A.symm : F₁ →L[𝕜] E₁)‖
-  have ha : 0 ≤ a := norm_nonneg _
-  have hb : 0 ≤ ‖B‖ := norm_nonneg _
-  have hc : 0 ≤ ‖C‖ := norm_nonneg _
-  have hA (v : F₁) : ‖A.symm v‖ ≤ a * ‖v‖ := (A.symm : F₁ →L[𝕜] E₁).le_opNorm v
-  have hz : ‖y.2 - C (A.symm y.1)‖ ≤ (1 + a * ‖C‖) * ‖y‖ := by
-    calc ‖y.2 - C (A.symm y.1)‖ ≤ ‖y‖ + ‖C‖ * (a * ‖y‖) :=
-          norm_sub_le_of_le (norm_snd_le y) ((C.le_opNorm _).trans
-            (mul_le_mul_of_nonneg_left ((hA _).trans
-              (mul_le_mul_of_nonneg_left (norm_fst_le y) ha)) hc))
-      _ = (1 + a * ‖C‖) * ‖y‖ := by ring
   have hx₂ : ‖x.2‖ ≤ s * ((1 + a * ‖C‖) * ‖y‖) :=
-    h₂.trans (mul_le_mul_of_nonneg_left hz hs)
+    h₂.trans (mul_le_mul_of_nonneg_left (norm_snd_sub_apply_symm_fst_le A C y) hs)
   have hx₁ : ‖x.1‖ ≤ a * (‖y‖ + ‖B‖ * (s * ((1 + a * ‖C‖) * ‖y‖))) := by
     rw [h₁]
-    refine (hA _).trans (mul_le_mul_of_nonneg_left ?_ ha)
-    exact norm_sub_le_of_le (norm_fst_le y)
-      ((B.le_opNorm _).trans (mul_le_mul_of_nonneg_left hx₂ hb))
+    exact (norm_symm_fst_sub_apply_le A B y x.2).trans (by gcongr)
   refine norm_prod_le_iff.2 ⟨hx₁.trans ?_, hx₂.trans ?_⟩
   · have : 0 ≤ a * (a * ‖B‖ + a * ‖C‖ + a * ‖B‖ * (a * ‖C‖)) * ‖y‖ +
         s * (1 + a * ‖C‖) * ‖y‖ := by positivity

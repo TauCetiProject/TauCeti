@@ -191,6 +191,15 @@ theorem whiskerLeft_app_tmulRight {L' : X.Modules} (g : L ⟶ L') {U : X.Opens} 
   -- sections functor applies `Hom.app`, so `h` is the claim with `tmulRight` unfolded.
   exact h.symm
 
+/-- A morphism `g : F ⟶ F'` acts on `t ⊗ e` through `t`: `(g ▷ L) (t ⊗ e) = g t ⊗ e`. -/
+theorem whiskerRight_app_tmulRight {F' : X.Modules} (g : F ⟶ F') {U : X.Opens} (e : Γ(L, U))
+    (t : Γ(F, U)) : (g ▷ L).app U (tmulRight F e t) = tmulRight F' e (g.app U t) := by
+  have h := congrArg (fun φ ↦ φ.hom (t ⊗ₜ e))
+    (Functor.LaxMonoidal.μ_natural_left (sectionsFunctor U) g L)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  -- As in `whiskerLeft_app_tmulRight`, `h` is the claim with `tmulRight` unfolded.
+  exact h.symm
+
 /-- The right unitor `F ⊗ 𝒪_X ≅ F` sends `t ⊗ r` to `r • t`. -/
 theorem rightUnitor_hom_app_tmulRight {U : X.Opens} (r : Γ(X, U)) (t : Γ(F, U)) :
     (ρ_ F).hom.app U (tmulRight F (L := 𝟙_ X.Modules) r t) = r • t := by

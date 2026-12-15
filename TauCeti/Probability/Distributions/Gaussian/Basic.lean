@@ -39,6 +39,8 @@ needs nothing beyond the definition of `gaussianReal`.
   form `e^{x²/2} √(2π) = (gaussianPDFReal 0 1 x)⁻¹`.
 * `TauCeti.Probability.gaussianPDFReal_eq_gaussianPDFReal_zero_one` — standardization:
   `gaussianPDFReal m v x = φ ((x - m) / √v) / √v` with `φ = gaussianPDFReal 0 1`.
+* `TauCeti.Probability.gaussianPDFReal_mk_sq_mul` — scaling: the density of `N(m, c² v)` at `x`
+  is `gaussianPDFReal 0 v ((x - m) / c) / |c|`.
 * `TauCeti.Probability.gaussianPDFReal_neg` and `TauCeti.Probability.gaussianPDFReal_zero_neg` —
   reflection `gaussianPDFReal m v (-x) = gaussianPDFReal (-m) v x` and evenness at zero mean.
 * `TauCeti.Probability.antitoneOn_gaussianPDFReal` — the density decreases to the right of the
@@ -123,6 +125,14 @@ theorem gaussianPDFReal_eq_gaussianPDFReal_zero_one (m : ℝ) (v : ℝ≥0) (x :
   simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, div_pow, Real.sq_sqrt hv'.le,
     Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 2 * π)]
   field_simp
+
+/-- Scaling the variance by `c²`: for `c ≠ 0`, the density of `N(m, c² v)` at `x` is
+`gaussianPDFReal 0 v ((x - m) / c) / |c|`. -/
+theorem gaussianPDFReal_mk_sq_mul {c : ℝ} (hc : c ≠ 0) (m : ℝ) (v : ℝ≥0) (x : ℝ) :
+    gaussianPDFReal m (.mk (c ^ 2) (sq_nonneg c) * v) x =
+      gaussianPDFReal 0 v ((x - m) / c) / |c| := by
+  rw [div_eq_inv_mul (x - m), gaussianPDFReal_inv_mul hc, gaussianPDFReal_sub]
+  simp [abs_ne_zero.2 hc]
 
 /-- Negating the argument of `gaussianPDFReal` negates the mean parameter. -/
 theorem gaussianPDFReal_neg (m : ℝ) (v : ℝ≥0) (x : ℝ) :

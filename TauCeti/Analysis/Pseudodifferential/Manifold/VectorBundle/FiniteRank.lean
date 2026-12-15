@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SmoothKernel
+public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
+public import TauCeti.MeasureTheory.Function.LpSection.Dense
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
@@ -42,6 +44,12 @@ smooth for every trivialization `t` of `E`, which makes the kernel smooth in `y`
 
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul`:
   the operator `s ↦ ∑ₖ (∫ ⟪uₖ, s⟫ dμ) • wₖ` has order `-∞`.
+* `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul`: on a
+  compact manifold, the operator `f ↦ ∑ₖ ⟪uₖ, f⟫_{L²} wₖ` is given on smooth sections by an
+  operator of order `-∞`.
+* `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProjection`: the
+  orthogonal projection onto a finite-dimensional space of classes of smooth sections is given on
+  smooth sections by an operator of order `-∞`.
 
 ## References
 
@@ -113,7 +121,11 @@ private theorem contMDiffOn_sum_smulRight_innerSL
   refine (contMDiffOn_finsetSum (t := S) fun k _ ↦ hterm k).congr fun p _ ↦ ?_
   simp [map_sum, map_smul]
 
-variable [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+variable [MeasurableSpace M] {μ : Measure M}
+
+section Criterion
+
+variable [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ]
 
 /-- **Finite-rank operators between bundles have order `-∞`.** Let `μ` be a measure on `M`, finite
 on compact sets, with a smooth density `ρ` in every chart `e` of the maximal atlas, and let the
@@ -164,5 +176,69 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_i
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [integral_mul_const]
     simp
+
+end Criterion
+
+/-! ### Finite-rank operators on `L²` -/
+
+section L2
+
+variable [CompactSpace M] [SecondCountableTopology M] [BorelSpace M] [IsFiniteMeasure μ]
+  [ContinuousFiberNorm V E] [ContinuousFiberNorm W F]
+
+variable (S u w) in
+/-- **Finite-rank operators on `L²` have smooth kernels.** On a compact manifold, let `μ` be a
+finite measure with a smooth density `ρ` in every chart `e` of the maximal atlas, and let the
+Hermitian metric of `E` be smooth. For finitely many smooth sections `uₖ` of `E` and `wₖ` of `F`,
+the operator `f ↦ ∑ₖ ⟪uₖ, f⟫_{L²} wₖ` is given on smooth sections by an operator `Q` of order `-∞`:
+`[Q s] = ∑ₖ ⟪[uₖ], [s]⟫ [wₖ]`. -/
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul
+    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
+      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
+        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧
+          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
+            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
+      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ s,
+        ContMDiffSection.toLp 2 μ (Q s) = ∑ k ∈ S,
+          ⟪ContMDiffSection.toLp 2 μ (u k), ContMDiffSection.toLp 2 μ s⟫_ℂ •
+            ContMDiffSection.toLp 2 μ (w k) := by
+  -- The finite-rank operator `s ↦ ∑_{k ∈ S} ⟪uₖ, s⟫_{L²} wₖ` on smooth sections.
+  let Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
+    ∑ k ∈ S, ((innerₛₗ ℂ (ContMDiffSection.toLp 2 μ (u k))).comp
+      (ContMDiffSection.toLp 2 μ)).smulRight (w k)
+  have hQ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+      Q s = ∑ k ∈ S, (∫ y, ⟪u k y, s y⟫_ℂ ∂μ) • w k := by
+    simp [Q, ContMDiffSection.inner_toLp]
+  refine ⟨Q, mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul
+    hμ hE (fun k _ ↦ (u k).isClosed_tsupport.isCompact)
+    (fun k _ ↦ (w k).isClosed_tsupport.isCompact) hQ, fun s ↦ ?_⟩
+  simp [Q]
+
+/-- **Projections onto smooth sections have smooth kernels.** On a compact manifold, let `μ` be a
+finite measure with a smooth positive density and let the Hermitian metric of `E` be smooth. If a
+finite-dimensional subspace `K` of `L²(E, μ)` consists of classes of smooth sections, the
+orthogonal projection onto `K` is given on smooth sections by an operator `Q` of order `-∞`:
+`[Q s] = Π_K [s]`. -/
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProjection
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (K : Submodule ℂ (LpSection ℂ V E 2 μ)) [FiniteDimensional ℂ K]
+    (hK : ∀ f ∈ K, ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ s,
+        ContMDiffSection.toLp 2 μ (Q s) = K.starProjection (ContMDiffSection.toLp 2 μ s) := by
+  -- An orthonormal basis of `K` consisting of the classes of smooth sections `u k`.
+  let B := stdOrthonormalBasis ℂ K
+  choose u hu using fun k ↦ hK _ (B k).property
+  obtain ⟨Q, hQ, hQs⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul Finset.univ u u
+      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE
+  exact ⟨Q, hQ, fun s ↦ by simp [hQs, B.starProjection_eq_sum_rankOne, hu]⟩
+
+end L2
 
 end TauCeti

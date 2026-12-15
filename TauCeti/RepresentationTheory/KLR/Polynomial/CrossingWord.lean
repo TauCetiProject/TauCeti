@@ -1,0 +1,308 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.KLR.Polynomial.Braid
+public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
+public import TauCeti.GroupTheory.Perm.Coxeter
+public import TauCeti.RingTheory.MvPolynomial.IndependentRenaming
+
+import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Algebra.MvPolynomial.Rename
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# Independence of coloured polynomial crossing words
+
+A crossing word acts on a polynomial summand by following its source colours through each
+suffix permutation. For any choice of a reduced expression for each permutation, these
+operators are linearly independent over the polynomial ring acting on their outputs.
+Polynomial coefficients multiplying the inputs are unique as well. Both statements hold
+over arbitrary commutative coefficient rings. The factors are the ordered factors of the
+parameter polynomials.
+
+This is the independence step in the quiver Hecke basis theorem. Equal-colour crossings
+contribute minus the polynomial divided difference; distinct-colour crossings contribute a
+regular factor times a variable exchange. Clearing regular variable differences gives a
+triangular expansion in the independent variable renamings. No fraction field is used.
+The local operators and factors are `polynomialCrossing` and `Parameters.crossingFactor`;
+coefficient comparison uses `TauCeti.linearIndependent_renameEquiv`.
+
+## References
+
+* R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.3, Propositions 3.7–3.8.
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
+  §2.3.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.KLR
+
+open _root_.MvPolynomial BraidGroup
+
+variable {I k : Type*} [CommRing k] {n : ℕ}
+
+/-- The polynomial operator of a crossing word on the summand with source colours `c`.
+The rightmost crossing acts first, so the colours of the first crossing are transported
+by the inverse permutation of the suffix. -/
+def polynomialCrossingWord [DecidableEq I] (F : I → I → MvPolynomial (Fin 2) k) :
+    List (Fin (n - 1)) → (Fin n → I) → Module.End k (MvPolynomial (Fin n) k)
+  | [], _ => 1
+  | r :: ω, c =>
+    polynomialCrossing F
+      (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+      (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r)))
+      (strand_ne_strandSucc r) * polynomialCrossingWord F ω c
+
+@[simp]
+theorem polynomialCrossingWord_nil [DecidableEq I]
+    (F : I → I → MvPolynomial (Fin 2) k) (c : Fin n → I) :
+    polynomialCrossingWord F [] c = 1 := (rfl)
+
+/-- The first crossing uses the colours emerging from the suffix. -/
+@[simp]
+theorem polynomialCrossingWord_cons [DecidableEq I]
+    (F : I → I → MvPolynomial (Fin 2) k)
+    (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (c : Fin n → I) :
+    polynomialCrossingWord F (r :: ω) c =
+      polynomialCrossing F
+        (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+        (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r)))
+        (strand_ne_strandSucc r) * polynomialCrossingWord F ω c := (rfl)
+
+/-- Concatenating crossing words composes their operators, transporting the source colours
+of the first word through the inverse permutation of the second. -/
+@[simp]
+theorem polynomialCrossingWord_append [DecidableEq I]
+    (F : I → I → MvPolynomial (Fin 2) k)
+    (ω₁ ω₂ : List (Fin (n - 1))) (c : Fin n → I) :
+    polynomialCrossingWord F (ω₁ ++ ω₂) c =
+      polynomialCrossingWord F ω₁ (c ∘ ⇑((permCoxeterSystem n).wordProd ω₂)⁻¹) *
+        polynomialCrossingWord F ω₂ c := by
+  induction ω₁ with
+  | nil => simp
+  | cons r ω₁ ih =>
+    simp only [List.cons_append, polynomialCrossingWord_cons, ih,
+      CoxeterSystem.wordProd_append, mul_inv_rev, Equiv.Perm.coe_mul,
+      Function.comp_apply, mul_assoc]
+
+private theorem crossing_expansion [LinearOrder I] {A : SymmetrizableDatum I}
+    (P : Parameters A k) (i j : I) (r : Fin (n - 1)) :
+    ∃ d a b : MvPolynomial (Fin n) k, IsRegular d ∧ IsRegular a ∧
+      ∀ f, d * polynomialCrossing P.crossingFactor i j (strand_ne_strandSucc r) f =
+        a * rename (transposition r) f + b * f := by
+  by_cases hij : i = j
+  · subst j
+    refine ⟨X (strand r) - X (strandSucc r), 1, -1,
+      isRegular_X_sub_X (strand_ne_strandSucc r), isRegular_one, ?_⟩
+    intro f
+    simp only [polynomialCrossing_self, LinearMap.neg_apply, mul_neg, one_mul,
+      neg_one_mul, transposition_eq_swap]
+    rw [X_sub_X_mul_demazure]
+    ring
+  · refine ⟨1, rename ![strandSucc r, strand r] (P.crossingFactor i j), 0,
+      isRegular_one, P.isRegular_rename_crossingFactor hij (strand_ne_strandSucc r).symm, ?_⟩
+    intro f
+    simp [polynomialCrossing_apply_of_ne _ hij, transposition_eq_swap]
+
+private theorem crossingWord_cons_expansion_apply [DecidableEq I]
+    (F : I → I → MvPolynomial (Fin 2) k)
+    (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (c : Fin n → I)
+    (d e u v : MvPolynomial (Fin n) k) (a : Equiv.Perm (Fin n) → MvPolynomial (Fin n) k)
+    (hexp : ∀ f, d * polynomialCrossingWord F ω c f = ∑ w, a w * rename w f)
+    (hcross : ∀ f, e * polynomialCrossing F
+      (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+      (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r)))
+      (strand_ne_strandSucc r) f = u * rename (transposition r) f + v * f)
+    (f : MvPolynomial (Fin n) k) :
+    e * d * rename (transposition r) d * polynomialCrossingWord F (r :: ω) c f =
+      ∑ w, (u * d * rename (transposition r) (a (transposition r * w)) +
+        v * rename (transposition r) d * a w) * rename w f := by
+  classical
+  let s := transposition r
+  have h1 := congrArg (fun p => rename s p) (hexp f)
+  simp only [map_mul, map_sum, rename_rename, ← Equiv.Perm.coe_mul] at h1
+  have h2 := hcross (polynomialCrossingWord F ω c f)
+  have hreindex : (∑ w, rename s (a w) * rename (s * w) f) =
+      ∑ w, rename s (a (s * w)) * rename w f := by
+    exact Fintype.sum_equiv (Equiv.mulLeft s) _ _ (by
+      intro w
+      simp only [Equiv.coe_mulLeft, s, ← mul_assoc, transposition_mul_self, one_mul])
+  rw [hreindex] at h1
+  rw [polynomialCrossingWord_cons, mul_apply_eq_comp]
+  calc
+    _ = u * d * (rename s d * rename s (polynomialCrossingWord F ω c f)) +
+        v * rename s d * (d * polynomialCrossingWord F ω c f) := by
+      linear_combination d * rename s d * h2
+    _ = _ := by
+      rw [h1, hexp f]
+      simp only [Finset.mul_sum, Finset.sum_add_distrib, add_mul, mul_assoc, s]
+
+private theorem crossingWord_expansion [LinearOrder I] {A : SymmetrizableDatum I}
+    (P : Parameters A k) (ω : List (Fin (n - 1))) (c : Fin n → I)
+    (hω : (permCoxeterSystem n).IsReduced ω) :
+    ∃ d : MvPolynomial (Fin n) k, ∃ a : Equiv.Perm (Fin n) → MvPolynomial (Fin n) k,
+      IsRegular d ∧ IsRegular (a ((permCoxeterSystem n).wordProd ω)) ∧
+      (∀ w, (permCoxeterSystem n).length w ≥ ω.length →
+        w ≠ (permCoxeterSystem n).wordProd ω → a w = 0) ∧
+      ∀ f, d * polynomialCrossingWord P.crossingFactor ω c f =
+        ∑ w, a w * rename w f := by
+  classical
+  induction ω with
+  | nil =>
+    refine ⟨1, fun w => if w = 1 then 1 else 0, isRegular_one, ?_, ?_, ?_⟩
+    · simp only [CoxeterSystem.wordProd_nil, ite_true]; exact isRegular_one
+    · intro w _ hw
+      simpa only [CoxeterSystem.wordProd_nil] using
+        (ite_eq_right hw : (if w = 1 then (1 : MvPolynomial (Fin n) k) else 0) = 0)
+    · intro f; simp
+  | cons r ω ih =>
+    have htail : (permCoxeterSystem n).IsReduced ω := by simpa using hω.drop 1
+    obtain ⟨d, a, hd, ha, hsupport, hexp⟩ := ih htail
+    obtain ⟨e, u, v, he, hu, hcross⟩ := crossing_expansion P
+      (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+      (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) r
+    -- Clear the suffix denominator and its transposed copy before adding the next crossing.
+    let s := transposition r
+    let b := fun w => u * d * rename s (a (s * w)) + v * rename s d * a w
+    have hr (p : MvPolynomial (Fin n) k) (hp : IsRegular p) : IsRegular (rename s p) := by
+      apply isRegular_iff_mem_nonZeroDivisors.mpr
+      rw [← MulEquivClass.map_nonZeroDivisors (renameEquiv k s).toRingEquiv]
+      exact ⟨p, hp.mem_nonZeroDivisors, by simp⟩
+    refine ⟨e * d * rename s d, b, (he.mul hd).mul (hr d hd), ?_, ?_, ?_⟩
+    · have hlen := hω.eq
+      have hlen' := htail.eq
+      simp only [List.length_cons] at hlen
+      have hz : a ((permCoxeterSystem n).wordProd (r :: ω)) = 0 :=
+        hsupport _ (by omega)
+          (by intro h; rw [h] at hlen; omega)
+      simp only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple] at hz ⊢
+      simp only [b, s, ← mul_assoc, transposition_mul_self, one_mul, hz, mul_zero, add_zero]
+      exact (hu.mul hd).mul (hr _ ha)
+    · intro w hw hne
+      have hlen := (permCoxeterSystem n).length_simple_mul w r
+      simp only [permCoxeterSystem_simple, List.length_cons] at hlen hw
+      have hw' : (permCoxeterSystem n).length (s * w) ≥ ω.length := by
+        dsimp only [s]
+        omega
+      have hne' : s * w ≠ (permCoxeterSystem n).wordProd ω := by
+        intro h
+        apply hne
+        simpa only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple,
+          s, ← mul_assoc, transposition_mul_self, one_mul] using congrArg (s * ·) h
+      have hn : w ≠ (permCoxeterSystem n).wordProd ω := by
+        intro h
+        have := htail.eq
+        subst w
+        omega
+      simp only [b, hsupport _ hw' hne', hsupport _ (by omega) hn,
+        map_zero, mul_zero, add_zero]
+    · exact crossingWord_cons_expansion_apply P.crossingFactor r ω c d e u v a hexp hcross
+
+private theorem crossingWord_common_expansion [LinearOrder I] {A : SymmetrizableDatum I}
+    (P : Parameters A k) (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) (c : Fin n → I) :
+    ∃ D : MvPolynomial (Fin n) k,
+      ∃ a : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) → MvPolynomial (Fin n) k,
+      (∀ w, IsRegular (a w w)) ∧
+      (∀ w v, (permCoxeterSystem n).length w ≤ (permCoxeterSystem n).length v →
+        v ≠ w → a w v = 0) ∧
+      ∀ w f, D * polynomialCrossingWord P.crossingFactor (ω w) c f =
+        ∑ v, a w v * rename v f := by
+  classical
+  have hx := fun w => crossingWord_expansion P (ω w) c (hω w)
+  choose d a hd ha hs he using hx
+  let b := fun w => ∏ v ∈ Finset.univ.erase w, d v
+  refine ⟨∏ w, d w, fun w v => b w * a w v, ?_, ?_, ?_⟩
+  · intro w
+    apply (IsRegular.prod (fun v _ => hd v)).mul
+    simpa only [hprod] using ha w
+  · intro w v hv hne
+    simp only [hs w v (by simpa only [← (hω w).eq, hprod] using hv)
+      (by simpa only [hprod] using hne), mul_zero]
+  · intro w f
+    have hD : ∏ v, d v = b w * d w := (Finset.prod_erase_mul _ _ (Finset.mem_univ w)).symm
+    rw [hD, mul_assoc, he w f, Finset.mul_sum]
+    simp only [mul_assoc]
+
+private theorem crossingWord_coefficients_eq_zero [LinearOrder I] {A : SymmetrizableDatum I}
+    (P : Parameters A k) (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) (c : Fin n → I)
+    (g : Equiv.Perm (Fin n) → MvPolynomial (Fin n) k)
+    (hg : ∀ f, ∑ w, g w * polynomialCrossingWord P.crossingFactor (ω w) c f = 0) :
+    ∀ w, g w = 0 := by
+  classical
+  obtain ⟨D, a, ha, hs, he⟩ := crossingWord_common_expansion P ω hω hprod c
+  have hc : ∀ v, ∑ w, g w * a w v = 0 := by
+    apply (sum_mul_renameEquiv_eq_zero_iff k (Fin n) _).mp
+    intro f
+    have h := congrArg (D * ·) (hg f)
+    simp only [Finset.mul_sum, mul_zero] at h
+    simp_rw [mul_left_comm D, he, Finset.mul_sum] at h
+    rw [Finset.sum_comm] at h
+    simpa only [Finset.sum_mul, ← mul_assoc] using h
+  exact Matrix.forall_eq_zero_of_sum_mul_eq_zero a (permCoxeterSystem n).length
+    (fun w => (ha w).right) hs g hc
+
+/-- For any choice of reduced expressions and any fixed source colour sequence, the
+corresponding polynomial crossing operators are linearly independent over the polynomial
+ring, acting by multiplication on operator outputs. This holds over every commutative
+coefficient ring, including rings with zero divisors. -/
+theorem Parameters.linearIndependent_polynomialCrossingWord [LinearOrder I]
+    {A : SymmetrizableDatum I} (P : Parameters A k)
+    (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) (c : Fin n → I) :
+    LinearIndependent (MvPolynomial (Fin n) k)
+      (fun w => polynomialCrossingWord P.crossingFactor (ω w) c) := by
+  classical
+  apply Fintype.linearIndependent_iff.mpr
+  intro g hg
+  apply crossingWord_coefficients_eq_zero P ω hω hprod c g
+  intro f
+  simpa only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply]
+    using LinearMap.congr_fun hg f
+
+/-- Right polynomial coefficients of reduced crossing operators are unique. The input
+polynomial is multiplied before the crossings act, as in the ordered elements
+`ψ_w y^a e(c)` of the quiver Hecke basis. -/
+theorem Parameters.sum_polynomialCrossingWord_mul_eq_zero_iff [LinearOrder I]
+    {A : SymmetrizableDatum I} (P : Parameters A k)
+    (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) (c : Fin n → I)
+    (g : Equiv.Perm (Fin n) → MvPolynomial (Fin n) k) :
+    (∀ f, ∑ w, polynomialCrossingWord P.crossingFactor (ω w) c (g w * f) = 0) ↔
+      ∀ w, g w = 0 := by
+  classical
+  refine ⟨fun hg => ?_, fun hg f => by simp [hg]⟩
+  obtain ⟨D, a, ha, hs, he⟩ := crossingWord_common_expansion P ω hω hprod c
+  have hc : ∀ v, ∑ w, a w v * rename v (g w) = 0 := by
+    apply (sum_mul_renameEquiv_eq_zero_iff k (Fin n) _).mp
+    intro f
+    have h := congrArg (D * ·) (hg f)
+    simp only [Finset.mul_sum, he, map_mul, mul_zero] at h
+    rw [Finset.sum_comm] at h
+    simpa only [Finset.sum_mul, mul_assoc] using h
+  -- Undo each column's variable permutation. The diagonal remains regular, and the
+  -- resulting triangular equations now have the unpermuted unknown coefficients.
+  apply Matrix.forall_eq_zero_of_sum_mul_eq_zero
+    (fun w v => rename (v⁻¹ : Equiv.Perm (Fin n)) (a w v)) (permCoxeterSystem n).length
+  · intro w
+    exact ((ha w).rename_equiv w⁻¹).right
+  · intro w v hv hne
+    simp [hs w v hv hne]
+  · intro v
+    have h := congrArg (rename (v⁻¹ : Equiv.Perm (Fin n))) (hc v)
+    simpa only [map_sum, map_mul, rename_rename, Equiv.Perm.inv_def,
+      Equiv.symm_comp_self, rename_id_apply, map_zero, mul_comm] using h
+
+end TauCeti.KLR

@@ -108,6 +108,16 @@ theorem atom_eq_atom_iff {n m : ℕ} {R : L.Relations n} {S : L.Relations m} {x 
     cases hxy
     rfl
 
+/-- Distinct argument tuples give distinct atoms `R(x)`. -/
+theorem atom_injective {n : ℕ} (R : L.Relations n) :
+    Function.Injective (atom R : (Fin n → V) → Atom L V) := fun _ _ h =>
+  eq_of_heq (atom_eq_atom_iff.1 h).2
+
+/-- Distinct elements give distinct unary atoms `R(v)`. -/
+theorem atom_unary_injective (R : L.Relations 1) :
+    Function.Injective fun v : V => atom R ![v] := fun v w h => by
+  simpa using congrFun (atom_injective R h) 0
+
 /-- The relation symbol of an atom, together with its arity. -/
 def Atom.symbol (a : Atom L V) : Σ n, L.Relations n := ⟨a.1, a.2.1⟩
 
@@ -135,6 +145,18 @@ theorem Atom.exists_eq_atom_of_isEmpty [IsEmpty V] (a : Atom L V) :
   cases n with
   | zero => exact ⟨R, by rw [Subsingleton.elim x Fin.elim0]; exact (Atom.eta _).symm⟩
   | succ n => exact isEmptyElim (x 0)
+
+/-- In a language whose relation symbols are all unary, every atom is `R(v)` for a unary symbol
+`R` and an element `v`. -/
+theorem Atom.exists_eq_atom_of_unary [IsEmpty (L.Relations 0)]
+    [∀ n, IsEmpty (L.Relations (n + 2))] (a : Atom L V) :
+    ∃ (R : L.Relations 1) (v : V), a = atom R ![v] := by
+  induction a using Atom.induction_atom with
+  | @h n R x =>
+    rcases n with _ | _ | n
+    · exact isEmptyElim R
+    · exact ⟨R, x 0, congrArg (atom R) (funext fun i => by fin_cases i; rfl)⟩
+    · exact isEmptyElim R
 
 /-- Relabel the arguments of an atom along a vertex map. -/
 def Atom.map (f : V → W) (a : Atom L V) : Atom L W := ⟨a.1, a.2.1, f ∘ a.2.2⟩

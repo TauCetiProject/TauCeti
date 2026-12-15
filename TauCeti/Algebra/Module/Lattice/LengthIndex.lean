@@ -41,6 +41,7 @@ measured by length, so it also serves over a discrete valuation ring with infini
 * `Submodule.lengthIndex_of_le`, `Submodule.neg_lengthIndex`: `idx(A, B) = length (A / B)` for
   `B ≤ A`, and `idx(B, A) = -idx(A, B)`.
 * `Submodule.lengthIndex_add_lengthIndex`: `idx(A, B) + idx(B, C) = idx(A, C)`.
+* `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
   first argument and decreases in its second.
 * `Submodule.lengthIndex_map`: an injective linear map preserves the index.
@@ -184,6 +185,16 @@ theorem lengthIndex_add_lengthIndex (A B C : Submodule O V) [A.IsFullLattice K]
   rw [lengthIndex_eq_sub K hA hB, lengthIndex_eq_sub K hB inf_le_right,
     lengthIndex_eq_sub K hA inf_le_right]
   ring
+
+/-- The index of a proper full sublattice `B < A` is positive. -/
+theorem lengthIndex_pos_of_lt {A B : Submodule O V} (hA : A.FG) [B.IsFullLattice K] (h : B < A) :
+    0 < lengthIndex A B := by
+  rw [lengthIndex_of_le h.le]
+  -- The quotient `A ⧸ B` is nontrivial since `B < A`, and of finite length since `A` is f.g.
+  have h0 : length O (A ⧸ B.comap A.subtype) ≠ 0 := by
+    rw [ne_eq, length_eq_zero_iff, Submodule.Quotient.subsingleton_iff, comap_subtype_eq_top]
+    exact h.not_ge
+  exact_mod_cast ENat.toNat_pos h0 (length_quotient_comap_subtype_ne_top K hA B)
 
 /-- Enlarging the first lattice from `A` to `A' ≥ A` adds `length (A' ⧸ A)` to the index. -/
 theorem lengthIndex_eq_lengthIndex_add {A A' : Submodule O V} (B : Submodule O V)

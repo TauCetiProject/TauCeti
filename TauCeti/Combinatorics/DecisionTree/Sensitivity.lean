@@ -49,6 +49,9 @@ a certificate at `x` with at most as many elements as the depth of the tree.
 * `TauCeti.certComplexity_eq_max`: `C(f)` is the larger of the certificate complexities on the
   inputs with value `false` and on the inputs with value `true`.
 * `TauCeti.certComplexity_eq_zero_iff`: `C(f) = 0` exactly when `f` is constant.
+* `TauCeti.certComplexityOn_piecewise_le`: fixing a set of variables does not raise `C^(b)(f)`.
+* `TauCeti.blockSensitivityAt_eq_zero_iff`: the block sensitivity at `x` is `0` exactly when `f`
+  is constant.
 * `TauCeti.sensitivity_le_blockSensitivity`: `s(f) ≤ bs(f)`.
 * `TauCeti.blockSensitivity_le_certComplexity`: `bs(f) ≤ C(f)`.
 * `TauCeti.DecisionTree.isCertificate_queriedVars`: the variables that a decision tree queries on
@@ -122,6 +125,11 @@ theorem flipBlock_flipBlock_symmDiff (x : Fin n → Bool) (B C : Finset (Fin n))
 theorem flipBlock_flipBlock (x : Fin n → Bool) (B : Finset (Fin n)) :
     flipBlock (flipBlock x B) B = x := by
   simp
+
+/-- Every input `y` is obtained from `x` by flipping the block of variables where they differ. -/
+theorem flipBlock_filter_ne (x y : Fin n → Bool) : flipBlock x {i | x i ≠ y i} = y := by
+  ext i
+  cases hx : x i <;> cases hy : y i <;> simp [hx, hy]
 
 /-! ### Certificates and certificate complexity -/
 
@@ -292,6 +300,26 @@ theorem certComplexity_eq_max :
     · exact (certComplexityAt_le_certComplexityOn hx).trans (le_max_right _ _)
   all_goals exact certComplexityOn_le_certComplexity f _
 
+/-- Fixing the variables of `S` to the values of `a` does not raise the certificate complexity:
+at `y`, the function `fun z => f (S.piecewise a z)` has certificate complexity at most that of `f`
+at `S.piecewise a y`, the input that agrees with `a` on `S` and with `y` elsewhere. -/
+theorem certComplexityAt_piecewise_le {a y : Fin n → Bool} :
+    certComplexityAt (fun z => f (S.piecewise a z)) y ≤ certComplexityAt f (S.piecewise a y) := by
+  -- A certificate for `f` at `S.piecewise a y`, with the variables of `S` removed.
+  obtain ⟨T, hT, hcard⟩ := exists_isCertificate_card_eq f (S.piecewise a y)
+  refine certComplexityAt_le_iff.2 ⟨T \ S, isCertificate_iff.2 fun z hz => ?_,
+    hcard ▸ card_le_card sdiff_subset⟩
+  refine hT.apply_eq fun i hi => ?_
+  by_cases hiS : i ∈ S
+  · simp [hiS]
+  · simp [hiS, hz i (mem_sdiff.2 ⟨hi, hiS⟩)]
+
+/-- Fixing the variables of `S` to the values of `a` does not raise `C^(b)`. -/
+theorem certComplexityOn_piecewise_le {a : Fin n → Bool} {b : Bool} :
+    certComplexityOn (fun z => f (S.piecewise a z)) b ≤ certComplexityOn f b :=
+  certComplexityOn_le_iff.2 fun _ hy =>
+    certComplexityAt_piecewise_le.trans (certComplexityAt_le_certComplexityOn hy)
+
 /-! ### Sensitivity and block sensitivity -/
 
 variable (f x) in
@@ -349,6 +377,27 @@ theorem card_le_blockSensitivityAt {𝓑 : Finset (Finset (Fin n))}
   simp only [mem_filter, mem_univ, true_and]
   exact ⟨h𝓑, hf⟩
 
+/-- A block whose flip changes the value of `f` at `x` is nonempty. -/
+theorem nonempty_of_flipBlock_ne {B : Finset (Fin n)} (hB : f (flipBlock x B) ≠ f x) :
+    B.Nonempty :=
+  ne_empty_iff_nonempty.1 fun h => hB (by rw [h, flipBlock_empty])
+
+/-- A family of pairwise disjoint blocks whose flips change the value of `f` at `x` has fewer
+than `blockSensitivityAt f x` members when one more such block is disjoint from all of them. -/
+theorem card_lt_blockSensitivityAt {𝓑 : Finset (Finset (Fin n))}
+    (h𝓑 : (𝓑 : Set (Finset (Fin n))).PairwiseDisjoint id)
+    (hf : ∀ B ∈ 𝓑, f (flipBlock x B) ≠ f x) {D : Finset (Fin n)} (hD : f (flipBlock x D) ≠ f x)
+    (hD𝓑 : ∀ B ∈ 𝓑, Disjoint D B) : #𝓑 < blockSensitivityAt f x := by
+  classical
+  have hD𝓑' : D ∉ 𝓑 := fun h => (nonempty_of_flipBlock_ne hD).ne_empty
+    (disjoint_self.1 (hD𝓑 D h))
+  rw [Nat.lt_iff_add_one_le, ← card_insert_of_notMem hD𝓑']
+  refine card_le_blockSensitivityAt ?_ ?_
+  · rw [coe_insert]
+    exact h𝓑.insert fun B hB _ => hD𝓑 B hB
+  · simp only [mem_insert, forall_eq_or_imp]
+    exact ⟨hD, hf⟩
+
 /-- The block sensitivity at `x` is at most `k` exactly when every family of pairwise disjoint
 blocks whose flips change the value of `f` at `x` has at most `k` members. -/
 theorem blockSensitivityAt_le_iff {k : ℕ} :
@@ -395,13 +444,23 @@ theorem exists_blockSensitivityAt_eq_blockSensitivity :
   obtain ⟨x, -, hx⟩ := exists_mem_eq_sup univ univ_nonempty (blockSensitivityAt f)
   exact ⟨x, hx.symm⟩
 
+/-- The block sensitivity at `x` is `0` exactly when every input has the value `f x`. -/
+theorem blockSensitivityAt_eq_zero_iff : blockSensitivityAt f x = 0 ↔ ∀ y, f y = f x := by
+  refine ⟨fun h y => ?_, fun h => Nat.le_zero.1 <| blockSensitivityAt_le_iff.2 fun 𝓑 _ hf => ?_⟩
+  · -- Otherwise the variables where `y` differs from `x` form a sensitive block.
+    by_contra hy
+    have := card_lt_blockSensitivityAt (𝓑 := ∅) (by simp) (by simp) (D := {i | x i ≠ y i})
+      (by rwa [flipBlock_filter_ne]) (by simp)
+    rw [h, card_empty] at this
+    exact this.false
+  · rw [Nat.le_zero, card_eq_zero, eq_empty_iff_forall_notMem]
+    exact fun B hB => hf B hB (h _)
+
 /-- A constant Boolean function has block sensitivity `0` at every input. -/
 @[simp]
 theorem blockSensitivityAt_const (b : Bool) :
     blockSensitivityAt (fun _ : Fin n → Bool => b) x = 0 :=
-  Nat.le_zero.1 <| blockSensitivityAt_le_iff.2 fun 𝓑 _ hf => by
-    rw [Nat.le_zero, card_eq_zero, eq_empty_iff_forall_notMem]
-    exact fun B hB => hf B hB rfl
+  blockSensitivityAt_eq_zero_iff.2 fun _ => rfl
 
 /-! ### The chain `s(f) ≤ bs(f) ≤ C(f) ≤ D(f)` -/
 

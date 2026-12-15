@@ -41,9 +41,9 @@ theorem existsUnique_comp_eq_and_comp_eq_iff {f : N →ₗ[R] U} {g : N →ₗ[R
     let ℓ := (α.prod β).codLift (f.prod g) hfg h
     have hℓ : (f.prod g).comp ℓ = α.prod β := comp_codLift ..
     have hf : f.comp ℓ = α := by
-      simpa only [← comp_assoc, fst_prod] using congrArg ((fst R U V).comp ·) hℓ
+      simpa only [← comp_assoc, LinearMap.fst_comp_prod] using congrArg ((fst R U V).comp ·) hℓ
     have hg : g.comp ℓ = β := by
-      simpa only [← comp_assoc, snd_prod] using congrArg ((snd R U V).comp ·) hℓ
+      simpa only [← comp_assoc, LinearMap.snd_comp_prod] using congrArg ((snd R U V).comp ·) hℓ
     refine ⟨ℓ, ⟨hf, hg⟩, fun k hk => ?_⟩
     ext e
     apply hfg

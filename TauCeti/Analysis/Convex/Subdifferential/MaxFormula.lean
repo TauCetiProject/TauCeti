@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Convex.DirectionalDerivative
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 
 import TauCeti.Analysis.Convex.Cone.Extension
 import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.LocalUpperBound
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Instances.EReal
@@ -26,6 +28,12 @@ direction `d` it is the largest value `u d` over the continuous linear subgradie
 `x`: the *max formula*. The supremum is attained by a Hahn–Banach extension of
 `t • d ↦ t * dirDeriv f x d` dominated by `dirDeriv f x`.
 
+In finite dimension a convex function is bounded above by a real number near every interior point
+of its effective domain, so the max formula holds at every such point where `f` is not `⊥`. On a
+finite-dimensional inner product space it is restated for the inner product, through the
+correspondence of `TauCeti.Analysis.Convex.Subdifferential.InnerProduct` between the subgradients
+for the evaluation pairing and those for `innerₗ E`.
+
 ## Main results
 
 * `TauCeti.dirDeriv_ne_top_of_eventually_le`: if `f` is bounded above near `x` and `f x ≠ ⊥`,
@@ -38,6 +46,10 @@ direction `d` it is the largest value `u d` over the continuous linear subgradie
   directional derivative at `x` is subadditive in the direction.
 * `TauCeti.isGreatest_dirDeriv_of_eventually_le`: the max formula under a local upper bound.
 * `TauCeti.isGreatest_dirDeriv`: the max formula at a point of continuity where `f` is finite.
+* `TauCeti.isGreatest_dirDeriv_of_mem_interior`: the max formula at an interior point of the
+  domain in finite dimension, for the evaluation pairing.
+* `TauCeti.isGreatest_dirDeriv_innerₗ_of_mem_interior`: the max formula at an interior point of
+  the domain in finite dimension, for the inner product.
 
 ## References
 
@@ -71,6 +83,8 @@ theorem dirDeriv_ne_top_of_eventually_le [AddZeroClass E] [SMulWithZero ℝ E] [
       (EReal.coe_nonneg.2 (inv_nonneg.2 (le_of_lt ht)))))
   rw [hr, ← EReal.coe_sub, ← EReal.coe_mul]
   exact EReal.coe_ne_top _
+
+section TopologicalVectorSpace
 
 variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
 
@@ -195,5 +209,46 @@ theorem isGreatest_dirDeriv (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hx
       subdifferential (topDualPairing ℝ E).flip f x) (dirDeriv f x d) := by
   obtain ⟨M, hM⟩ := hc.exists_eventually_le_real_of_ne_top hx
   exact isGreatest_dirDeriv_of_eventually_le hf hxb hM d
+
+end TopologicalVectorSpace
+
+section Normed
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **The max formula at an interior point of the domain.** Let `f : E → EReal` have convex real
+epigraph on a finite-dimensional real normed space, and let `x` be an interior point of its
+effective domain with `f x ≠ ⊥`. Then for every direction `d`, the directional derivative
+`dirDeriv f x d` is the greatest value of `u d` over the continuous linear subgradients `u` of `f`
+at `x`; in particular the subdifferential is nonempty. -/
+theorem isGreatest_dirDeriv_of_mem_interior (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hxb : f x ≠ ⊥) (hx : x ∈ interior {x | f x ≠ ⊤}) (d : E) :
+    IsGreatest ((fun u : StrongDual ℝ E => (u d : EReal)) ''
+      subdifferential (topDualPairing ℝ E).flip f x) (dirDeriv f x d) :=
+  let ⟨_, hM⟩ := hf.exists_eventually_le_real_of_mem_interior hx
+  isGreatest_dirDeriv_of_eventually_le hf hxb hM d
+
+end Normed
+
+section InnerProduct
+
+open InnerProductSpace RealInnerProductSpace
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **The max formula at an interior point of the domain, for the inner product.** Let
+`f : E → EReal` have convex real epigraph on a finite-dimensional real inner product space, and let
+`x` be an interior point of its effective domain with `f x ≠ ⊥`. Then for every direction `d`, the
+directional derivative `dirDeriv f x d` is the greatest value of `⟪d, y⟫` over the subgradients `y`
+of `f` at `x` for the inner product. -/
+theorem isGreatest_dirDeriv_innerₗ_of_mem_interior (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hxb : f x ≠ ⊥) (hx : x ∈ interior {x | f x ≠ ⊤}) (d : E) :
+    IsGreatest ((fun y : E => (⟪d, y⟫ : EReal)) '' subdifferential (innerₗ E) f x)
+      (dirDeriv f x d) := by
+  have h := isGreatest_dirDeriv_of_mem_interior hf hxb hx d
+  rw [subdifferential_topDualPairing_flip_eq_image_toDual, image_image] at h
+  simpa only [toDual_apply_apply, real_inner_comm] using h
+
+end InnerProduct
 
 end TauCeti

@@ -827,22 +827,21 @@ theorem morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeff
     (hf₁ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph 1))
     (hf₂ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph (-1)))
     (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
-    (hsq : hX.signedMorseBoundary 𝔬 hf₀ ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf₀ ℤ = 0)
     {x : (h₁.morseCochainComplex hf₁).homology 1} {y : (h₂.morseCochainComplex hf₂).homology 1}
-    (hx : x ≠ 0) (hy : y ≠ 0) {τ : (hX.signedMorseCochainComplex 𝔬 hf₀ ℤ hsq).homology 2}
+    (hx : x ≠ 0) (hy : y ≠ 0) {τ : (h₀.signedMorseCochainComplex 𝔬 hf₀ ℤ).homology 2}
     (hτ : τ ≠ 0) :
     h.morseCohomologyCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ 1 1 2 rfl x y =
       HomologicalComplex.homologyMap
-        (IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex hsq h₀).hom 2
-        (hX.signedMorseCohomologyCoeffMap 𝔬 hf₀ hsq (Int.castRingHom (ZMod 2)) 2 τ) := by
+        (h₀.signedMorseCochainComplexIsoMorseCochainComplex 𝔬 hf₀).hom 2
+        (h₀.signedMorseCohomologyCoeffMap 𝔬 hf₀ (Int.castRingHom (ZMod 2)) 2 τ) := by
   -- The composite of the reduction and of the identification with the mod-two cochains is a
   -- bijection from `H²(f, X; ℤ)`.
   let e := (HomologicalComplex.homologyMapIso
-    (IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex hsq h₀) 2).toLinearEquiv
+    (h₀.signedMorseCochainComplexIsoMorseCochainComplex 𝔬 hf₀) 2).toLinearEquiv
   have hρ :=
-    bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real hX hXε hf₀ 𝔬 hsq
+    bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real hX hXε hf₀ 𝔬
   have hbij : Function.Bijective fun τ ↦
-      e (hX.signedMorseCohomologyCoeffMap 𝔬 hf₀ hsq (Int.castRingHom (ZMod 2)) 2 τ) :=
+      e (h₀.signedMorseCohomologyCoeffMap 𝔬 hf₀ (Int.castRingHom (ZMod 2)) 2 τ) :=
     e.bijective.comp hρ
   -- The cup product is the image of some integral class `τ'`, nonzero since the cup product is.
   obtain ⟨τ', hτ'⟩ := hbij.2 (h.morseCohomologyCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ 1 1 2 rfl x y)
@@ -854,7 +853,7 @@ theorem morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeff
   -- `H²(f, X; ℤ) = ℤ/2` has a single nonzero class.
   obtain ⟨g⟩ :=
     nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε
-      hf₀ 𝔬 hsq
+      hf₀ 𝔬
   have hone (t : ZMod 2) (ht : t ≠ 0) : t = 1 := by
     revert t
     decide
@@ -883,18 +882,17 @@ theorem morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseBockstein
     (hf₁ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph 1))
     (hf₂ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph (-1)))
     (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
-    (hsq : hX.signedMorseBoundary 𝔬 hf₀ ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf₀ ℤ = 0)
     {x : (h₁.morseCochainComplex hf₁).homology 1} {y : (h₂.morseCochainComplex hf₂).homology 1}
     (hx : x ≠ 0) (hy : y ≠ 0)
-    {x₀ : (hX.signedMorseCochainComplex 𝔬 hf₀ (ZMod 2) hsq).homology 1} (hx₀ : x₀ ≠ 0) :
+    {x₀ : (h₀.signedMorseCochainComplex 𝔬 hf₀ (ZMod 2)).homology 1} (hx₀ : x₀ ≠ 0) :
     h.morseCohomologyCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ 1 1 2 rfl x y =
       HomologicalComplex.homologyMap
-        (IsMorseSmale.signedMorseCochainComplexIsoMorseCochainComplex hsq h₀).hom 2
-        (hX.signedMorseCohomologyCoeffMap 𝔬 hf₀ hsq (Int.castRingHom (ZMod 2)) 2
-          (hX.signedMorseBockstein 𝔬 hf₀ hsq 2 1 2 rfl x₀)) :=
+        (h₀.signedMorseCochainComplexIsoMorseCochainComplex 𝔬 hf₀).hom 2
+        (h₀.signedMorseCohomologyCoeffMap 𝔬 hf₀ (Int.castRingHom (ZMod 2)) 2
+          (h₀.signedMorseBockstein 𝔬 hf₀ 2 1 2 rfl x₀)) :=
   morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeffMap hw hXε h h₀ h₁ h₂ hf₀
-    hf₁ hf₂ 𝔬 hsq hx hy fun h0 ↦ hx₀
-      ((bijective_signedMorseBockstein_one_projectiveMomentFunction_real hX hXε hf₀ 𝔬 hsq).1
+    hf₁ hf₂ 𝔬 hx hy fun h0 ↦ hx₀
+      ((bijective_signedMorseBockstein_one_projectiveMomentFunction_real hX hXε hf₀ 𝔬).1
         (h0.trans (map_zero _).symm))
 
 end IsMorseSmaleTriple

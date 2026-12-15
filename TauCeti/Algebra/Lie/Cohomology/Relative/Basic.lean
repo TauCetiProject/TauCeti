@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Quotient
 public import TauCeti.Algebra.Lie.Cohomology.Map
 public import TauCeti.Algebra.Lie.Quotient
-public import TauCeti.LinearAlgebra.Alternating.Conormal
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 
 /-!
 # Relative Lie algebra cohomology

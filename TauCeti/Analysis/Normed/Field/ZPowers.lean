@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
+import Mathlib.Analysis.Normed.Ring.Lemmas
+import Mathlib.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 
@@ -36,6 +39,9 @@ root of `q` is a power of `q`; nor is a unit in the open annulus `‖q‖ < ‖u
 Over an ultrametric field the quotient `Kˣ ⧸ q^ℤ` has infinitely many squares
 (`infinite_range_sq_quotient_zpowers`), as the classes of the norm-one units `1 - qᵏ` show. This
 is the room needed to move a triple of points of the Tate curve into general position.
+
+The powers of a unit of norm different from one form a discrete subgroup of the units:
+the open annulus between the norms of the unit and its inverse singles out the identity.
 
 In a proper normed division ring, such as `ℝ`, `ℂ` or `ℚ_[p]`, the powers of a unit `u` form a
 relatively compact subgroup of the units exactly when `‖u‖ = 1`
@@ -229,5 +235,40 @@ theorem infinite_range_sq_quotient_zpowers {K : Type*} [NormedField K] [IsUltram
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp (congrArg Units.val h) with h' | h'
   · exact Or.inl (Units.ext h')
   · exact Or.inr (Units.ext h')
+
+/-- The integer powers of a unit of norm different from one form a discrete subgroup. -/
+theorem discreteTopology_zpowers_of_norm_ne_one {K : Type*} [NormedDivisionRing K]
+    {q : Kˣ} (hq : ‖(q : K)‖ ≠ 1) : DiscreteTopology (Subgroup.zpowers q) := by
+  obtain ⟨d, hd, heq⟩ := exists_one_lt_norm_zpowers_eq hq
+  rw [← heq]
+  let r := ‖(d : K)‖
+  have hmono : StrictMono fun n : ℤ ↦ r ^ n := zpow_right_strictMono₀ hd
+  refine discreteTopology_of_isOpen_singleton_one ?_
+  have hc : Continuous fun x : Subgroup.zpowers d ↦ ‖((x : Kˣ) : K)‖ :=
+    (Units.continuous_val.comp continuous_subtypeVal).norm
+  convert (isOpen_Ioo (a := r⁻¹) (b := r)).preimage hc using 1
+  ext x
+  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp x.property
+  have he : ‖((x : Kˣ) : K)‖ = r ^ n := by
+    rw [← hn, Units.val_zpow_eq_zpow_val, norm_zpow]
+  have hI : r ^ n ∈ Set.Ioo r⁻¹ r ↔ n = 0 := by
+    have h : r ^ (-1 : ℤ) < r ^ n ∧ r ^ n < r ^ (1 : ℤ) ↔ n = 0 := by
+      rw [hmono.lt_iff_lt, hmono.lt_iff_lt]
+      omega
+    simpa only [Set.mem_Ioo, zpow_one, zpow_neg_one] using h
+  rw [Set.mem_preimage, he, hI, Set.mem_singleton_iff]
+  constructor
+  · rintro rfl
+    by_contra hn0
+    exact norm_zpow_ne_one hd.ne' hn0 (by
+      rw [← Units.val_zpow_eq_zpow_val, hn]
+      exact norm_one)
+  · rintro rfl
+    exact Subtype.ext (by simpa using hn.symm)
+
+/-- The integer powers of a contracting unit form a discrete subgroup of the units. -/
+instance instDiscreteTopologyZPowersOfNormLtOne {K : Type*} [NormedDivisionRing K]
+    (q : Kˣ) [hq : Fact (‖(q : K)‖ < 1)] : DiscreteTopology (Subgroup.zpowers q) :=
+  discreteTopology_zpowers_of_norm_ne_one hq.out.ne
 
 end TauCeti

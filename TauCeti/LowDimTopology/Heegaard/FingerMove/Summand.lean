@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.FingerMove.Left
+public import TauCeti.LowDimTopology.Heegaard.FingerMove
 public import TauCeti.LowDimTopology.Heegaard.Summand
 
 /-!
@@ -40,17 +40,16 @@ subdivides to a chain connecting them in the new diagram.
 **`ε`-classes.** Hence two old generators lie in the same `ε`-class of the new diagram exactly when
 they do in the old one (`TauCeti.HeegaardRegionSystem.epsilonClass_fingerMoveGenerator_eq_iff`),
 and the `ε`-classes of the old diagram embed into those of the new one
-(`TauCeti.HeegaardRegionSystem.fingerMoveEpsilonClassEmbedding`). Geometrically the embedding
-need not be onto, since a generator using a new point may represent a spin^c structure that no old
-generator represents: disjoint parallel curves on a torus have no generators at all, and a finger of
-the `α`-curve across the `β`-curve creates two.
+(`TauCeti.HeegaardRegionSystem.fingerMoveEpsilonClassEmbedding`), compatibly with the differences
+`ε(c, d)` of classes
+(`TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_fingerMoveEpsilonClassEmbedding`).
+Geometrically the embedding need not be onto, since a generator using a new point may represent a
+spin^c structure that no old generator represents: disjoint parallel curves on a torus have no
+generators at all, and a finger of the `α`-curve across the `β`-curve creates two.
 
-**Fingers across a `β`-arc having them on their left.** The move
-`TauCeti.HeegaardRegionSystem.leftFingerMove` has the same description of the domains between old
-generators (`TauCeti.HeegaardRegionSystem.isDomainBetween_leftFingerMove_iff`) and of their Maslov
-indices, so it also preserves and reflects the `ε`-classes of old generators
-(`TauCeti.HeegaardRegionSystem.epsilonClass_leftFingerMoveGenerator_eq_iff`). Its subdivision of
-chains is not treated here.
+The finger move across a `β`-arc having the finger on its left,
+`TauCeti.HeegaardRegionSystem.leftFingerMove`, transports the classes `ε` through this one, in
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Left`.
 
 ## Main definitions
 
@@ -58,8 +57,7 @@ chains is not treated here.
   `α ∪ β`.
 * `TauCeti.HeegaardRegionSystem.fingerMoveCurveHomology`: the induced homomorphism of curve
   homology groups.
-* `TauCeti.HeegaardRegionSystem.fingerMoveEpsilonClassEmbedding` and
-  `TauCeti.HeegaardRegionSystem.leftFingerMoveEpsilonClassEmbedding`: the embeddings of
+* `TauCeti.HeegaardRegionSystem.fingerMoveEpsilonClassEmbedding`: the embedding of
   `ε`-classes.
 
 ## Main results
@@ -67,9 +65,8 @@ chains is not treated here.
 * `TauCeti.HeegaardRegionSystem.fingerMoveCurveHomology_injective`: the homomorphism of curve
   homology groups is injective.
 * `TauCeti.HeegaardRegionSystem.epsilon_fingerMoveGenerator`: it carries `ε(x, y)` to `ε(x, y)`.
-* `TauCeti.HeegaardRegionSystem.epsilonClass_fingerMoveGenerator_eq_iff` and
-  `TauCeti.HeegaardRegionSystem.epsilonClass_leftFingerMoveGenerator_eq_iff`: finger moves
-  preserve and reflect lying in the same `ε`-class.
+* `TauCeti.HeegaardRegionSystem.epsilonClass_fingerMoveGenerator_eq_iff`: finger moves preserve
+  and reflect lying in the same `ε`-class.
 
 ## Implementation notes
 
@@ -259,9 +256,9 @@ same class of the new diagram exactly when they lie in the same class of the old
 theorem epsilonClass_fingerMoveGenerator_eq_iff {x y : H.Generator} :
     (H.fingerMove hP).epsilonClass (H.fingerMoveGenerator hP x) =
         (H.fingerMove hP).epsilonClass (H.fingerMoveGenerator hP y) ↔
-      H.epsilonClass x = H.epsilonClass y := by
-  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff,
-    epsilon_fingerMoveGenerator, map_eq_zero_iff _ (H.fingerMoveCurveHomology_injective hP)]
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H.fingerMoveCurveHomology_injective hP)
+    (H.epsilon_fingerMoveGenerator hP)
 
 /-- The embedding of the `ε`-classes of a diagram into those of the diagram after a finger move,
 sending the class of `x` to the class of `x` in the new diagram. -/
@@ -276,33 +273,14 @@ theorem fingerMoveEpsilonClassEmbedding_epsilonClass (x : H.Generator) :
       (H.fingerMove hP).epsilonClass (H.fingerMoveGenerator hP x) :=
   EpsilonClass.embedding_epsilonClass _ _ x
 
-variable (hP' : H.reverseBeta.IsFingerPath P)
-
-/-- The finger move across a `β`-arc having the finger on its left does not change the
-`ε`-classes of the old generators either: a domain of the new diagram between old generators
-restricts to a domain of the old one, and a domain of the old diagram is transported. -/
+/-- **A finger move transports the differences of `ε`-classes**: the difference of the images of
+two `ε`-classes is the image of their difference in curve homology. -/
 @[simp]
-theorem epsilonClass_leftFingerMoveGenerator_eq_iff {x y : H.Generator} :
-    (H.leftFingerMove hP').epsilonClass (H.leftFingerMoveGenerator hP' x) =
-        (H.leftFingerMove hP').epsilonClass (H.leftFingerMoveGenerator hP' y) ↔
-      H.epsilonClass x = H.epsilonClass y := by
-  rw [epsilonClass_eq_epsilonClass_iff_exists_isDomainBetween,
-    epsilonClass_eq_epsilonClass_iff_exists_isDomainBetween]
-  exact ⟨fun ⟨_, hD⟩ => ⟨_, (H.isDomainBetween_leftFingerMove_iff.mp hD).2⟩,
-    fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_leftFingerMove_fingerMoveDomain_iff.mpr hD⟩⟩
-
-/-- The embedding of the `ε`-classes of a diagram into those of the diagram after a finger move
-across a `β`-arc having the finger on its left. -/
-def leftFingerMoveEpsilonClassEmbedding : H.EpsilonClass ↪ (H.leftFingerMove hP').EpsilonClass :=
-  EpsilonClass.embedding (H.leftFingerMoveGenerator hP') fun _ _ =>
-    H.epsilonClass_leftFingerMoveGenerator_eq_iff hP'
-
-/-- The embedding sends the class of `x` to the class of `x` in the new diagram. -/
-@[simp]
-theorem leftFingerMoveEpsilonClassEmbedding_epsilonClass (x : H.Generator) :
-    H.leftFingerMoveEpsilonClassEmbedding hP' (H.epsilonClass x) =
-      (H.leftFingerMove hP').epsilonClass (H.leftFingerMoveGenerator hP' x) :=
-  EpsilonClass.embedding_epsilonClass _ _ x
+theorem EpsilonClass.epsilon_fingerMoveEpsilonClassEmbedding (d e : H.EpsilonClass) :
+    EpsilonClass.epsilon (H.fingerMove hP) (H.fingerMoveEpsilonClassEmbedding hP d)
+        (H.fingerMoveEpsilonClassEmbedding hP e) =
+      H.fingerMoveCurveHomology hP (EpsilonClass.epsilon H d e) :=
+  EpsilonClass.epsilon_embedding _ (H.epsilon_fingerMoveGenerator hP) d e
 
 end EpsilonClass
 

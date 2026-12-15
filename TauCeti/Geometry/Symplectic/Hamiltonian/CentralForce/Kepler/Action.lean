@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Period
+public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Period.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Torus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Frequency
 import Mathlib.Analysis.Calculus.Deriv.Abs
@@ -99,6 +99,14 @@ theorem keplerRadialAction_apply (m κ : ℝ) (x : V × V) :
       κ * √(m / (-2 * centralForceHamiltonian m (fun r ↦ -κ / r) x)) -
         |angularMomentum (b 0) (b 1) x| :=
   (rfl)
+
+/-- The radial action of the Kepler problem is the function
+`(E, ℓ) ↦ κ √(m / (-2E)) - |ℓ|` of the energy and the angular momentum. -/
+theorem keplerRadialAction_eq_comp (m κ : ℝ) :
+    keplerRadialAction b m κ = (fun c : Fin 2 → ℝ ↦ κ * √(m / (-2 * c 0)) - |c 1|) ∘
+      centralForceEnergyMomentum b m (fun r ↦ -κ / r) := by
+  ext x
+  simp [keplerRadialAction_apply]
 
 /-- On the bound phase space, the radial action is the radial quadrature
 `TauCeti.radialAction` of the level between its two turning radii. -/
@@ -274,7 +282,7 @@ private theorem hasDerivAt_rotation_comp_kepler [Fact (finrank ℝ V = 2)]
 
 /-- The inverse radial frequency `κ √(m / (-2E)) / (-2E)` at a negative energy `E` is
 `√(m / κ) a^(3/2)` for `a = κ / (-2E)`, so that `2π` times it is the Kepler period. -/
-private theorem mul_sqrt_div_div_eq_sqrt_mul_rpow (hm : 0 < m) (hκ : 0 < κ) {E : ℝ}
+theorem mul_sqrt_div_div_eq_sqrt_mul_rpow_kepler (hm : 0 < m) (hκ : 0 < κ) {E : ℝ}
     (hE : E < 0) :
     κ * √(m / (-2 * E)) / (-2 * E) = √(m / κ) * (κ / (-2 * E)) ^ (3 / 2 : ℝ) := by
   have hu : 0 < -2 * E := by linarith
@@ -334,7 +342,7 @@ theorem periodic_of_forall_hasDerivAt_keplerRadialAction (hm : 0 < m) {γ : ℝ 
     have hEa : -κ / (2 * (κ / (-2 * E))) = E := by field_simp [hκ.ne', hE.ne]
     rw [hδ0, hEa]
   have hper := periodic_of_forall_hasDerivAt_kepler hm hκ (div_pos hκ (by linarith)) hδ hδq hδE
-  rw [mul_assoc (2 * π), ← mul_sqrt_div_div_eq_sqrt_mul_rpow hm hκ hE] at hper
+  rw [mul_assoc (2 * π), ← mul_sqrt_div_div_eq_sqrt_mul_rpow_kepler hm hκ hE] at hper
   -- So `γ`, which is `δ (c t)` rotated back by the angle `σ t`, is `2π`-periodic, as `σ = ±1`.
   have hγδ (t : ℝ) : γ t = (o.rotation (-(σ * t) : ℝ) (δ (c * t)).1,
       o.rotation (-(σ * t) : ℝ) (δ (c * t)).2) := by

@@ -68,9 +68,6 @@ private theorem HasWeakFDerivOn.exists_contDiffOn_one_ae_eq_ball
   have hr4 : 0 < r / 4 := by positivity
   let phi : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking hr4
   have hphi : Tendsto (fun n => (phi n).rOut) atTop (𝓝 0) := ContDiffBump.tendsto_rOut_shrinking hr4
-  have hsmall (n : ℕ) : (phi n).rOut ≤ r / 4 := ContDiffBump.rOut_shrinking_le hr4 n
-  have hK (n : ℕ) : (phi n).rOut ≤ 2 * (phi n).rIn :=
-    (ContDiffBump.rOut_shrinking_eq_two_mul_rIn hr4 n).le
   let f := fun n => (ball x r).indicator u ⋆[
     (ContinuousLinearMap.lsmul ℝ ℝ).flip, mu] (phi n).normed mu
   let f' := fun n => (ball x r).indicator U ⋆[
@@ -80,16 +77,18 @@ private theorem HasWeakFDerivOn.exists_contDiffOn_one_ae_eq_ball
     apply h.hasFDerivAt_indicator_convolution_normed
       (memLp_one_iff_integrable.2 hu) (memLp_one_iff_integrable.2 hU) le_rfl le_rfl
     apply closedBall_subset_ball'
-    have := mem_ball.1 hy
-    linarith [hsmall n]
+    linarith [mem_ball.1 hy, ContDiffBump.rOut_shrinking_le (c := (0 : E)) hr4 n]
   have hsub : closedBall x (r / 2) ⊆ ball x r := closedBall_subset_ball (half_lt_self hr)
-  have hunif : TendstoUniformlyOn f' ((ball x r).indicator U) atTop (ball x (r / 2)) :=
-    ContDiffBump.tendstoUniformlyOn_convolution_indicator_ball hr hUc hphi
+  have hunif : TendstoUniformlyOn f' ((ball x r).indicator U) atTop (ball x (r / 2)) := by
+    simp only [f', convolution_flip]
+    exact (ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn hphi
+      (isCompact_closedBall x (r / 2)) (isOpen_ball.mem_nhdsSet.2 hsub)
+      (hUc.congr fun z hz => indicator_of_mem hz U)).mono ball_subset_closedBall
   -- Almost everywhere convergence of the values supplies a single anchor point.
   have hae : ∀ᵐ y ∂mu, Tendsto (fun n => f n y) atTop (𝓝 ((ball x r).indicator u y)) := by
     simp only [f, convolution_flip]
     apply ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable hphi
-      (K := 2) (Eventually.of_forall hK)
+      (K := 2) (.of_forall fun n => (ContDiffBump.rOut_shrinking_eq_two_mul_rIn hr4 n).le)
     exact (hu.integrable_indicator measurableSet_ball).locallyIntegrable
   obtain ⟨y₀, hy₀, hy₀lim⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
     (measure_ball_pos mu x (half_pos hr)).ne' (ae_restrict_of_ae hae)

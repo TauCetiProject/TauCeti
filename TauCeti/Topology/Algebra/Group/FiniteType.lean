@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Finite class sets of compact quotients
@@ -93,11 +94,8 @@ theorem compactSpace_quotient_of_finite_doubleCoset
     (Γ K : Subgroup G) (hK : IsCompact (K : Set G))
     [Finite (DoubleCoset.Quotient (Γ : Set G) K)] : CompactSpace (G ⧸ Γ) := by
   obtain ⟨C, hC, hΓC⟩ := exists_isCompact_mul_eq_univ_of_finite_doubleCoset Γ K hK
-  have hCΓ : C⁻¹ * (Γ : Set G) = univ := by
-    have hinv := congrArg (fun S : Set G ↦ S⁻¹) hΓC
-    simpa only [mul_inv_rev, inv_coe_set, inv_univ] using hinv
-  have himage := QuotientGroup.image_mk_eq_univ_iff.mpr hCΓ
-  exact isCompact_univ_iff.mp (himage ▸ hC.inv.image QuotientGroup.continuous_mk)
+  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hC.inv ?_
+  simpa only [mul_inv_rev, inv_coe_set, inv_univ] using congrArg (·⁻¹) hΓC
 
 /-- A discrete subgroup has finite stabilizers at every compact level. -/
 theorem finite_mackeySubgroup_of_isCompact (Γ K : Subgroup G) [DiscreteTopology Γ]

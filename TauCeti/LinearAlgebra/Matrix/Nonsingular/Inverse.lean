@@ -32,6 +32,8 @@ set vanish to coordinate vectors, by the inverse of its pivot submatrix.
 
 Two matrices `L` and `M` with the same Gram matrix `L * Lᵀ = M * Mᵀ`, where `det L` is a unit,
 differ by the orthogonal matrix `L⁻¹ * M` (`Matrix.inv_mul_mul_transpose_inv_mul_eq_one`).
+For `G = a • (Xᵀ * X)`, the scaled Gram matrix of `X * G⁻¹` is `G⁻¹`
+(`Matrix.smul_transpose_mul_mul_inv_eq_inv`).
 
 Scaling a square matrix by a semifield scalar scales its nonsingular inverse by the inverse scalar
 (`Matrix.nonsing_inv_smul`), including at zero and for singular matrices. Given a ring homomorphism
@@ -43,6 +45,11 @@ When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either o
 (`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`). If `G` is invertible,
 `S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then `G⁻¹ * A` commutes with `S`
 (`Matrix.commute_inv_mul_of_mul_mul_eq`).
+
+For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
+(`Matrix.inv_mul_eq_one_sub_inv_mul`). If `Q = P + d • N` with `P` and `Q` invertible and
+`(P⁻¹ * N) *ᵥ v = c • v`, then `(1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v`
+(`Matrix.smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul`).
 
 `LinearMap.toMatrix_ringInverse` identifies the matrix of an endomorphism's ring inverse.
 
@@ -194,6 +201,20 @@ theorem inv_mul_mul_transpose_inv_mul_eq_one {L M : Matrix n n R} (hLdet : IsUni
     _ = (L⁻¹ * L) * (Lᵀ * L⁻¹ᵀ) := by simp only [Matrix.mul_assoc]
     _ = 1 := by rw [nonsing_inv_mul L hLdet, hLinvt_right, Matrix.one_mul]
 
+/-- The scaled Gram matrix of the dual design is the inverse of the original scaled Gram
+matrix. This also holds for singular Gram matrices, where the inverse is zero. -/
+theorem smul_transpose_mul_mul_inv_eq_inv {m : Type*} [Fintype m] (X : Matrix m n R) (a : R) :
+    let G := a • (Xᵀ * X)
+    a • ((X * G⁻¹)ᵀ * (X * G⁻¹)) = G⁻¹ := by
+  intro G
+  have hG : G.IsSymm := (isSymm_transpose_mul_self X).smul a
+  calc
+    _ = G⁻¹ * G * G⁻¹ := by
+      rw [transpose_mul, hG.inv.eq]
+      simp only [G, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+    _ = _ := by
+      rcases G.nonsing_inv_cancel_or_zero with h | h <;> simp [h]
+
 /-- Multiplying a vector by `A⁻¹` and then by `A` returns it, when `det A` is a unit. -/
 theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
     A *ᵥ (A⁻¹ *ᵥ v) = v := by
@@ -203,6 +224,26 @@ theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n �
 theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
     A⁻¹ *ᵥ (A *ᵥ v) = v := by
   rw [mulVec_mulVec, nonsing_inv_mul A h, one_mulVec]
+
+/-- For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`. -/
+theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix n n R} (hAMN : A = M - N) (hM : IsUnit M) :
+    M⁻¹ * A = 1 - M⁻¹ * N := by
+  rw [hAMN, Matrix.mul_sub, nonsing_inv_mul _ ((isUnit_iff_isUnit_det M).1 hM)]
+
+/-- Let `Q = P + d • N` with `P` and `Q` invertible. If `v` is an eigenvector of `P⁻¹ * N` for
+`c`, then `(1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v`. When `1 + d * c` is a unit `u`, `v` is
+therefore an eigenvector of `Q⁻¹ * N` for `u⁻¹ * c`. -/
+theorem smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul {P Q N : Matrix n n R} {d c : R}
+    {v : n → R} (hP : IsUnit P) (hQ : IsUnit Q) (hQP : Q = P + d • N)
+    (hv : (P⁻¹ * N) *ᵥ v = c • v) :
+    (1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v := by
+  have hNv : N *ᵥ v = c • (P *ᵥ v) := by
+    rw [← mulVec_smul, ← hv, ← mulVec_mulVec,
+      mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det P).1 hP)]
+  have hQv : Q *ᵥ v = (1 + d * c) • (P *ᵥ v) := by
+    rw [hQP, add_mulVec, smul_mulVec, hNv, smul_smul, add_smul, one_smul]
+  rw [← mulVec_mulVec, hNv, mulVec_smul, smul_comm, ← mulVec_smul, ← hQv,
+    nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det Q).1 hQ)]
 
 end Matrix
 

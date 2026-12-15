@@ -10,18 +10,24 @@ public import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
-# Rank–nullity on a submodule in terms of `finrank`
+# Rank–nullity in terms of `finrank`
 
 Mathlib's `LinearMap.rank_map_add_rank_inf_ker` says that a linear map `f` restricted to a submodule
 `p` has image `f(p)` and kernel `p ⊓ ker f` of ranks adding to the rank of `p`. This file records
 its `finrank` form for a finitely generated submodule `p` over a ring with the rank-nullity
-property, such as a division ring or a commutative domain.
+property, such as a division ring or a commutative domain. It also records the `finrank` form of
+rank–nullity for a linear map whose kernel and codomain, rather than its source, are finitely
+generated.
 
 ## Main results
 
 * `LinearMap.finrank_map_add_finrank_inf_ker`: `dim f(p) + dim (p ⊓ ker f) = dim p`.
 * `LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero`: a linear form that does not vanish on `p`
   cuts it by one dimension, `dim (p ⊓ ker φ) + 1 = dim p`.
+* `LinearMap.ker_eq_span_singleton_of_finrank_eq_add_one`: a surjective linear map whose domain
+  has one more dimension than its target has as kernel the line through any nonzero kernel vector.
+* `LinearMap.finrank_range_add_finrank_ker_of_finite_ker`: `dim (range f) + dim (ker f) = dim M`
+  when `ker f` and the codomain of `f` are finitely generated.
 -/
 
 public section
@@ -40,6 +46,26 @@ theorem finrank_map_add_finrank_inf_ker {K : Type*} {M : Type v} {N : Type*} [Ri
   rw [← (f.domRestrict p).finrank_range_add_finrank_ker, range_domRestrict, ker_domRestrict,
     ← Submodule.finrank_map_subtype_eq p, Submodule.map_comap_subtype]
 
+/-- **Rank–nullity with finite kernel and codomain.** Over a ring with `StrongRankCondition` and
+`HasRankNullity`, if the kernel of `f : M →ₗ[K] N` and the codomain `N` are finitely generated,
+then `finrank (range f) + finrank (ker f) = finrank M`. The source `M` need not be finitely
+generated. -/
+theorem finrank_range_add_finrank_ker_of_finite_ker {K : Type*} {M : Type v} {N : Type*} [Ring K]
+    [HasRankNullity.{v} K] [StrongRankCondition K] [AddCommGroup M] [Module K M] [AddCommGroup N]
+    [Module K N] (f : M →ₗ[K] N) [Module.Finite K N] [Module.Finite K (ker f)] :
+    Module.finrank K (range f) + Module.finrank K (ker f) = Module.finrank K M := by
+  -- The range, a submodule of the finitely generated codomain, has finite rank, and so has the
+  -- source, whose rank is the sum.
+  have h := f.lift_rank_range_add_rank_ker
+  have hr : Module.rank K (range f) < Cardinal.aleph0 :=
+    (Submodule.rank_le _).trans_lt (Module.rank_lt_aleph0 K N)
+  have hk : Module.rank K (ker f) < Cardinal.aleph0 := Module.rank_lt_aleph0 K _
+  apply_fun Cardinal.toNat at h
+  rw [Cardinal.toNat_add (Cardinal.lift_lt_aleph0.2 hr) (Cardinal.lift_lt_aleph0.2 hk),
+    Cardinal.toNat_lift, Cardinal.toNat_lift, Cardinal.toNat_lift] at h
+  simp only [Module.finrank]
+  exact h
+
 /-- **Cutting a submodule by a hyperplane.** A linear form `φ` that does not vanish at some vector
 of a finite submodule `p` maps `p` onto the scalars, so the hyperplane `ker φ` cuts `p` down by one
 dimension. This is the submodule form of `Module.Dual.finrank_ker_add_one_of_ne_zero`. -/
@@ -50,5 +76,18 @@ theorem finrank_inf_ker_add_one_of_apply_ne_zero {K : Type*} {M : Type v} [Divis
   have hmap : p.map φ = ⊤ := Submodule.eq_top_iff'.2 fun x ↦
     ⟨(x * (φ v)⁻¹) • v, p.smul_mem _ hv, by simp [inv_mul_cancel_right₀ hφ]⟩
   rw [← φ.finrank_map_add_finrank_inf_ker p, hmap, finrank_top, Module.finrank_self, add_comm]
+
+/-- **A kernel of dimension one.** By rank–nullity, a surjective linear map `f : M → N` with
+`dim M = dim N + 1` has a one-dimensional kernel, so its kernel is the line through any nonzero
+vector `x` of the kernel. -/
+theorem ker_eq_span_singleton_of_finrank_eq_add_one {K M N : Type*} [DivisionRing K]
+    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] {f : M →ₗ[K] N}
+    (hf : Function.Surjective f) (h : Module.finrank K M = Module.finrank K N + 1) {x : M}
+    (hx : x ∈ ker f) (hx0 : x ≠ 0) :
+    ker f = K ∙ x := by
+  have : Module.Finite K M := Module.finite_of_finrank_pos (by omega)
+  have hrank := f.finrank_range_add_finrank_ker
+  rw [range_eq_top.2 hf, finrank_top, h] at hrank
+  exact eq_span_singleton_of_mem_of_finrank_eq_one (by omega) hx hx0
 
 end LinearMap

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Spectrum.Box
+public import TauCeti.Analysis.PDE.Spectrum.Mixed.MinMax
 public import TauCeti.Analysis.PDE.Spectrum.Operator.PoincareFriedrichs
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
@@ -60,6 +61,8 @@ its mixed Laplacian with one Dirichlet side has first eigenvalue `π² / 4`.
 * `TauCeti.PDE.inv_norm_resolvent_mixedOperator_laplacian_zero_boxDomain`: `‖(-Δ_Γ)⁻¹‖⁻¹ = k²`.
 * `TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_boxDomain`: under the Rellich property, `k²`
   is the least point of the spectrum of `-Δ_Γ`.
+* `TauCeti.PDE.mixedEigenvalue_laplacian_boxDomain_zero`: under the Rellich property, `k²` is also
+  the least min–max mixed eigenvalue `λ₀(Γ)`.
 * `TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_boxDomain_zero_one`: the first mixed
   eigenvalue of the unit square with one Dirichlet side is `π² / 4`.
 
@@ -303,6 +306,23 @@ theorem isLeast_spectrum_mixedOperator_laplacian_boxDomain (hab : ∀ j, a j < b
   exact isLeast_spectrum_mixedOperator_laplacian_of_poincare
     (disjoint_boxDomain_of_forall_apply_eq_left hΓ) (nonempty_boxDomain hab)
     (isLeast_norm_value_le_mul_norm_gradient_boxDomain (mu := mu) hab hΓ hface).1.2 hK
+
+variable [DecidableEq ι] in
+/-- **The least mixed eigenvalue of `-Δ` on a box with a Dirichlet face.** Under the hypotheses of
+`TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_boxDomain`, the least min–max mixed
+eigenvalue `λ₀(Γ)` of `-Δ` is `(π / (2 (bᵢ - aᵢ)))²`. -/
+theorem mixedEigenvalue_laplacian_boxDomain_zero (hab : ∀ j, a j < b j)
+    (hΓ : ∀ x ∈ Γ, x i = a i)
+    (hface : ∀ x : EuclideanSpace ℝ ι, x i = a i → (∀ j ≠ i, x j ∈ Ioo (a j) (b j)) →
+      x ∈ closure Γ)
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := boxDomain a b) (p := 2))) :
+    mixedEigenvalue mu (boxDomain a b) Γ (fun _ ↦ 1) 0 0 0 = (π / (2 * (b i - a i))) ^ 2 := by
+  have : Nonempty ι := ⟨i⟩
+  have hΓΩ := disjoint_boxDomain_of_forall_apply_eq_left (b := b) hΓ
+  have h := isLeast_spectrum_mixedOperator_laplacian_boxDomain hab hΓ hface hK
+  rw [spectrum_mixedOperator_laplacian_eq_range hΓΩ hK (nonempty_boxDomain hab)] at h
+  exact (isLeast_range_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓΩ
+    (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) hK (nonempty_boxDomain hab)).unique h
 
 /-! ### The unit square -/
 

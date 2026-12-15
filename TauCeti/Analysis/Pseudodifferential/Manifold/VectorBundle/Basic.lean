@@ -86,6 +86,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 
 * `TauCeti.IsSectionProperlySupported.exists_isCompact_forall_eqOn`: near a compact set, a properly
   supported operator only sees its input on a compact set.
+* `TauCeti.isSectionProperlySupported_smul_comp_comp_smul`: compressions `s ↦ f · P (g s)` by
+  compactly supported functions are properly supported.
 * `IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero`:
   the nonzero pieces `gᵢ Q gⱼ` of a properly supported operator along a locally finite family are
   locally finite.
@@ -218,6 +220,28 @@ theorem IsSectionProperlySupported.smul (hP : IsSectionProperlySupported P) (c :
     LinearMap.ext fun s ↦ (ContMDiffSection.const_smul_of_normedAlgebra c (P s)).symm
   rw [hc]
   exact hP.smul_left _
+
+/-- **Compressions by compactly supported functions are properly supported.** For complex-valued
+smooth functions `f` and `g` with compact supports, the operator `s ↦ f · P (g s)` is properly
+supported, whatever `P` is, with `K' = supp f ∪ supp g`. This is
+`TauCeti.isProperlySupported_mulLeft_comp_comp_mulLeft` for operators between bundles. -/
+theorem isSectionProperlySupported_smul_comp_comp_smul
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g)
+    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    IsSectionProperlySupported (f • (P ∘ₗ (g • LinearMap.id))) :=
+  isSectionProperlySupported_iff.2 fun _ _ ↦ ⟨tsupport f ∪ tsupport g,
+    hf.isCompact.union hg.isCompact, fun s _ ↦
+    (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f _).trans
+      (inter_subset_left.trans subset_union_left), fun s hs x _ ↦ by
+    -- `g s = 0`, since `s` vanishes near the support of `g`.
+    have hgs : g • s = 0 := by
+      ext y
+      rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+      by_cases hy : y ∈ tsupport g
+      · simp [hs.self_of_nhdsSet y (subset_union_right hy)]
+      · simp [image_eq_zero_of_notMem_tsupport hy]
+    simp [hgs]⟩
 
 /-- **A properly supported operator between bundles only sees its input on a compact set.** For a
 properly supported operator `P` and a compact set `K`, there is a compact set `K'` such that `P u`

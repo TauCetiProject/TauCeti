@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
@@ -112,12 +111,10 @@ private theorem ConjugateModuloUnipotentRadical.of_quotient
     isUnipotentRadicalCandidate_reducedConnectedCenter_unipotentRadicalDefiningIdeal G
   -- `U` is the inverse image of `R_u(Q)`, also on points.
   have hU (A : CommAlgCat.{u} k) :=
-    map_unipotentRadicalDefiningIdeal_of_faithfullyFlat π hπ hcand ▸
+    (unipotentRadicalDefiningIdeal_eq_map_of_isUnipotentRadicalCandidate π hπ hcand).symm ▸
       CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap π (unipotentRadicalDefiningIdeal Q) A
   have hsurj {I : HopfIdeal k G}
       (hI : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G I)) :=
-    have : Algebra.Smooth k (CommHopfAlgCat.quotient G.obj I) :=
-      (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
     comp_mkQuotient_surjective_of_groupLikeSpanned π hcand.smoothUnipotent hI
   -- The images of the two subgroups in `Q` are conjugate by a rational point of `R_u(Q)`.
   obtain ⟨y₁, hy₁, hJ₁⟩ := hQ (J.comap π.hom) (J'.comap π.hom)

@@ -7,6 +7,13 @@ module
 
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
+public import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
+public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
 # The end charts of a sphere with moving input ends
@@ -32,6 +39,20 @@ In the namespace `TauCeti.Floer`:
 * `movingEndCoord` and `movingEndChart` give the longitudinal coordinate and chart for each
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
+* `movingEndCoord_some_eq_fst_positiveEndCoord` reads the coordinate of an input end through the
+  positive end coordinate of the end `0` of the pair of pants.
+* `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
+  `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
+  `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
+  `exists_mem_Ico_movingEndChart_eq` recovers a point of positive height in such a band.
+* `movingEndCutoff c a e s₀ s₁` is the cutoff `ψ((s_e - s₀) / (s₁ - s₀))` of the end `e` along the
+  neck `[s₀, s₁]`, for the smooth transition function `ψ`: smooth on the sphere for `s₀ > 0`, `0`
+  below the neck, `1` beyond it, and locally constant off the image of the neck. Near `0`, where
+  the coordinate of the output end is not continuous, it vanishes
+  (`movingEndCutoff_eventuallyEq_zero_or_ne_zero`).
+* `integrableOn_sobolevDensity_covectorPullback_movingEndChart`: read in an end chart, the energy
+  density of a covector field with compact support in the plane minus the centers is integrable
+  on every half-cylinder.
 * `movingEndCoord_some_le_iff` characterizes an input height bound by distance from the center.
   `movingEndCoord_some_eq_zero` gives the height at the center or at zero scale.
 * `movingEndCoord_le_one_of_ne` separates the ends beyond height one.
@@ -54,10 +75,11 @@ In the namespace `TauCeti.Floer`:
 
 public section
 
-open Set Function Real TauCeti.ThricePuncturedSphere
+open Set Function Filter Real MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
+open scoped Topology
 open TauCeti.Complex (realChart realChart_apply realChart_sub_div_realChart_add_mul
-  equivRealProdCLM_symm_realChart)
+  equivRealProdCLM_symm_realChart contDiff_realChart)
 
 namespace TauCeti.Floer
 
@@ -85,6 +107,14 @@ theorem movingEndCoord_some (c a : ι → ℂ) (i : ι) (z : ℝ × ℝ) :
     movingEndCoord c a (some i) z =
       (zero.endCoord ((Complex.equivRealProdCLM.symm z - c i) / a i)).re :=
   (rfl)
+
+/-- The longitudinal coordinate of the input end `i` is the positive end coordinate of the end `0`
+of the pair of pants read through `w ↦ (w - c i) / a i`. -/
+theorem movingEndCoord_some_eq_fst_positiveEndCoord (c a : ι → ℂ) (i : ι) (z : ℝ × ℝ) :
+    movingEndCoord c a (some i) z =
+      (positiveEndCoord zero (realChart (fun w ↦ (w - c i) / a i) z)).1 := by
+  rw [fst_positiveEndCoord, endSign_zero, one_mul, equivRealProdCLM_symm_realChart,
+    movingEndCoord_some]
 
 /-- The chart of the end `e` of a sphere with moving input ends. -/
 noncomputable def movingEndChart (c a : ι → ℂ) : Option ι → ℝ × ℝ → ℝ × ℝ
@@ -119,6 +149,15 @@ theorem movingEndCoord_none_le {r : ℝ} (hr : 0 ≤ r) {z : ℝ × ℝ}
     movingEndCoord c a none z ≤ r := by
   simp only [movingEndCoord_none, fst_positiveEndCoord, endSign_inf, neg_one_mul]
   exact neg_re_endCoord_inf_le hr hz
+
+/-- Near `0`, the longitudinal coordinate of the output end is at most `0`. -/
+theorem eventually_movingEndCoord_none_nonpos {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z = 0) :
+    ∀ᶠ y in 𝓝 z, movingEndCoord c a none y ≤ 0 := by
+  have hnhds : {y : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm y‖ < 2} ∈ 𝓝 z :=
+    (isOpen_lt (by fun_prop) continuous_const).mem_nhds (by simp [hz])
+  filter_upwards [hnhds] with y hy
+  exact movingEndCoord_none_le le_rfl (by rw [mul_zero, Real.exp_zero, mul_one]; exact hy.le)
 
 /-- A point beyond the height `0` of the output end is not `0`. -/
 theorem equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none {z : ℝ × ℝ}
@@ -264,6 +303,208 @@ theorem exists_movingEndChart_eq {e : Option ι} {z : ℝ × ℝ}
   | some i =>
     obtain ⟨hai, hzi⟩ := ne_zero_and_ne_of_pos_movingEndCoord_some h
     exact ⟨_, by simp [movingEndCoord_some], realChart_add_mul_cylindricalEndLift_endCoord hai hzi⟩
+
+/-- The end charts of a sphere with moving input ends are smooth. -/
+theorem contDiff_movingEndChart (c a : ι → ℂ) (e : Option ι) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (movingEndChart c a e) := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact contDiff_positiveEndChart inf n
+  | some i =>
+    rw [movingEndChart_some]
+    exact contDiff_realChart (by fun_prop)
+
+/-- The end charts of a sphere with moving input ends are holomorphic. -/
+theorem isComplexLinearMap_fderiv_movingEndChart (c a : ι → ℂ) (e : Option ι)
+    (ζ : ℝ × ℝ) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
+      (fderiv ℝ (movingEndChart c a e) ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact isComplexLinearMap_fderiv_positiveEndChart inf ζ
+  | some i =>
+    rw [movingEndChart_some]
+    exact isComplexLinearMap_fderiv_realChart (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
+
+/-- An end chart of a sphere with moving input ends, of nonzero scale for an input end, is injective
+on every band `P × [0, 1)`. -/
+theorem injOn_movingEndChart {e : Option ι} (ha : ∀ i, e = some i → a i ≠ 0) (P : Set ℝ) :
+    InjOn (movingEndChart c a e) (P ×ˢ Ico 0 1) := by
+  cases e with
+  | none =>
+    rw [movingEndChart_none]
+    exact (injOn_positiveEndChart inf 0).mono (prod_mono (subset_univ _) (by norm_num))
+  | some i =>
+    rw [movingEndChart_some]
+    have h := injOn_realChart_add_mul_cylindricalEndLift (c := c i) (ha i rfl) (S := P) (t₀ := 0)
+    rwa [zero_add] at h
+
+/-- The end charts of a sphere with moving input ends have period one in the angular
+coordinate. -/
+theorem movingEndChart_add_one (c a : ι → ℂ) (e : Option ι) (s t : ℝ) :
+    movingEndChart c a e (s, t + 1) = movingEndChart c a e (s, t) := by
+  cases e with
+  | none => exact positiveEndChart_add_one inf s t
+  | some i => exact realChart_add_mul_cylindricalEndLift_add_one (c i) (a i) s t
+
+/-- A point at height `σ > 0` on the end `e` is the image under the chart of the end of a point
+`(σ, t)` with `t ∈ [0, 1)`. -/
+theorem exists_mem_Ico_movingEndChart_eq {e : Option ι} {z : ℝ × ℝ}
+    (h : 0 < movingEndCoord c a e z) :
+    ∃ ζ : ℝ × ℝ, ζ.1 = movingEndCoord c a e z ∧ ζ.2 ∈ Ico (0 : ℝ) 1 ∧
+      movingEndChart c a e ζ = z := by
+  obtain ⟨ζ, hζ₁, hζ⟩ := exists_movingEndChart_eq h
+  -- Move the angular coordinate into `[0, 1)` by an integer shift.
+  have hper : Periodic (fun t ↦ movingEndChart c a e (ζ.1, t)) 1 :=
+    movingEndChart_add_one c a e ζ.1
+  have h' := hper.sub_int_mul_eq (x := ζ.2) ⌊ζ.2⌋
+  rw [mul_one, ← Int.fract] at h'
+  exact ⟨(ζ.1, Int.fract ζ.2), hζ₁, ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩, h'.trans hζ⟩
+
+/-! ### Cutoffs along a neck of an end -/
+
+/-- The cutoff `ψ((s_e - s₀) / (s₁ - s₀))` of the end `e` of a sphere with moving input ends along
+the neck `[s₀, s₁]`, for the smooth transition function `ψ` and the longitudinal coordinate `s_e`
+of the end: it is `0` where `s_e ≤ s₀` and `1` where `s_e ≥ s₁`. -/
+noncomputable def movingEndCutoff (c a : ι → ℂ) (e : Option ι) (s₀ s₁ : ℝ) (z : ℝ × ℝ) : ℝ :=
+  Real.smoothTransition ((movingEndCoord c a e z - s₀) / (s₁ - s₀))
+
+/-- The cutoff of an end is `ψ((s_e - s₀) / (s₁ - s₀))` everywhere. -/
+theorem movingEndCutoff_apply (c a : ι → ℂ) (e : Option ι) (s₀ s₁ : ℝ) (z : ℝ × ℝ) :
+    movingEndCutoff c a e s₀ s₁ z =
+      Real.smoothTransition ((movingEndCoord c a e z - s₀) / (s₁ - s₀)) :=
+  (rfl)
+
+/-- The cutoff of an end takes values in `[0, 1]`. -/
+theorem movingEndCutoff_mem_Icc (c a : ι → ℂ) (e : Option ι) (s₀ s₁ : ℝ) (z : ℝ × ℝ) :
+    movingEndCutoff c a e s₀ s₁ z ∈ Icc 0 1 :=
+  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+
+/-- Below the neck the cutoff of an end vanishes. -/
+theorem movingEndCutoff_eq_zero {e : Option ι} {s₀ s₁ : ℝ} (hs : s₀ < s₁) {z : ℝ × ℝ}
+    (h : movingEndCoord c a e z ≤ s₀) : movingEndCutoff c a e s₀ s₁ z = 0 :=
+  Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
+
+/-- Beyond the neck the cutoff of an end is `1`. -/
+theorem movingEndCutoff_eq_one {e : Option ι} {s₀ s₁ : ℝ} (hs : s₀ < s₁) {z : ℝ × ℝ}
+    (h : s₁ ≤ movingEndCoord c a e z) : movingEndCutoff c a e s₀ s₁ z = 1 :=
+  Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith))
+
+/-- For `s₀ > 0`, the cutoff of an end vanishes near a point, or the point is not `0` if the end is
+the output end: near `0`, where the coordinate of the output end is not continuous, the cutoff of
+the output end vanishes. -/
+theorem movingEndCutoff_eventuallyEq_zero_or_ne_zero {s₀ s₁ : ℝ} (hs₀ : 0 < s₀) (hs : s₀ < s₁)
+    (e : Option ι) (z : ℝ × ℝ) :
+    movingEndCutoff c a e s₀ s₁ =ᶠ[𝓝 z] 0 ∨ (e = none → Complex.equivRealProdCLM.symm z ≠ 0) := by
+  by_cases h₀ : e = none ∧ Complex.equivRealProdCLM.symm z = 0
+  · obtain ⟨rfl, h₀⟩ := h₀
+    refine .inl ?_
+    filter_upwards [eventually_movingEndCoord_none_nonpos (c := c) (a := a) h₀] with y hy
+    exact movingEndCutoff_eq_zero hs (hy.trans hs₀.le)
+  · exact .inr fun he h0 ↦ h₀ ⟨he, h0⟩
+
+/-- Near a point of the plane minus the centers below the height `s₀ > 0` of the end, the cutoff
+vanishes. -/
+theorem movingEndCutoff_eventuallyEq_zero {e : Option ι} {s₀ s₁ : ℝ} (hs₀ : 0 < s₀)
+    (hs : s₀ < s₁) {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
+    (h : movingEndCoord c a e z < s₀) : movingEndCutoff c a e s₀ s₁ =ᶠ[𝓝 z] 0 := by
+  obtain h₀ | h₀ := movingEndCutoff_eventuallyEq_zero_or_ne_zero (c := c) (a := a) hs₀ hs e z
+  · exact h₀
+  have hc := (contDiffAt_movingEndCoord (a := a) (fun i _ _ ↦ hz i) h₀ (n := 0)).continuousAt
+  filter_upwards [hc.eventually_lt continuousAt_const h] with y hy
+  exact movingEndCutoff_eq_zero hs hy.le
+
+/-- Near a point of the plane minus the centers beyond the height `s₁ ≥ 0` of the end, the cutoff
+is `1`. -/
+theorem movingEndCutoff_eventuallyEq_one {e : Option ι} {s₀ s₁ : ℝ} (hs₁ : 0 ≤ s₁)
+    (hs : s₀ < s₁) {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
+    (h : s₁ < movingEndCoord c a e z) : movingEndCutoff c a e s₀ s₁ =ᶠ[𝓝 z] 1 := by
+  have h₀ : e = none → Complex.equivRealProdCLM.symm z ≠ 0 := by
+    rintro rfl
+    exact equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none (hs₁.trans_lt h)
+  have hc := (contDiffAt_movingEndCoord (a := a) (fun i _ _ ↦ hz i) h₀ (n := 0)).continuousAt
+  filter_upwards [continuousAt_const.eventually_lt hc h] with y hy
+  exact movingEndCutoff_eq_one hs hy.le
+
+/-- The cutoff of an end is smooth on the plane minus the centers, for `s₀ > 0`: near `0` on the
+output end it vanishes. -/
+theorem contDiffAt_movingEndCutoff {e : Option ι} {s₀ s₁ : ℝ} (hs₀ : 0 < s₀) (hs : s₀ < s₁)
+    {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i) {n : ℕ∞} :
+    ContDiffAt ℝ n (movingEndCutoff c a e s₀ s₁) z := by
+  rcases movingEndCutoff_eventuallyEq_zero_or_ne_zero hs₀ hs e z with h₀ | h₀
+  · exact contDiffAt_const.congr_of_eventuallyEq h₀
+  · exact Real.smoothTransition.contDiff.contDiffAt.comp z
+      (((contDiffAt_movingEndCoord (fun i _ _ ↦ hz i) h₀).sub contDiffAt_const).div_const _)
+
+/-- Read in the chart of its end, of nonzero scale for an input end, the cutoff is a function of
+`s` alone. -/
+theorem movingEndCutoff_comp_movingEndChart {e : Option ι} (ha : ∀ i, e = some i → a i ≠ 0)
+    (s₀ s₁ : ℝ) :
+    movingEndCutoff c a e s₀ s₁ ∘ movingEndChart c a e =
+      fun ζ ↦ Real.smoothTransition ((ζ.1 - s₀) / (s₁ - s₀)) := by
+  funext ζ
+  simp only [comp_apply, movingEndCutoff_apply, movingEndCoord_movingEndChart ha]
+
+/-- Where the longitudinal coordinate of a point of the plane minus the centers is not strictly
+inside the neck `[s₀, s₁]`, `s₀ > 0`, the cutoff of the end has derivative zero. -/
+theorem fderiv_movingEndCutoff_eq_zero_of_notMem_Ioo {e : Option ι} {s₀ s₁ : ℝ} (hs₀ : 0 < s₀)
+    (hs : s₀ < s₁) {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
+    (hneck : movingEndCoord c a e z ∉ Ioo s₀ s₁) :
+    fderiv ℝ (movingEndCutoff c a e s₀ s₁) z = 0 := by
+  rcases movingEndCutoff_eventuallyEq_zero_or_ne_zero hs₀ hs e z with h₀ | h₀
+  · rw [h₀.fderiv_eq]
+    simp
+  · have hsd : HasFDerivAt (movingEndCoord c a e) (fderiv ℝ (movingEndCoord c a e) z) z :=
+      ((contDiffAt_movingEndCoord (fun i _ _ ↦ hz i) h₀ (n := 1)).differentiableAt
+        one_ne_zero).hasFDerivAt
+    have hf : HasFDerivAt (movingEndCutoff c a e s₀ s₁)
+        (deriv Real.smoothTransition ((movingEndCoord c a e z - s₀) / (s₁ - s₀)) •
+          (s₁ - s₀)⁻¹ • fderiv ℝ (movingEndCoord c a e) z) z := by
+      convert ((hsd.sub_const s₀).mul_const (s₁ - s₀)⁻¹).smoothTransition using 1
+      · funext y
+        simp only [movingEndCutoff_apply, div_eq_mul_inv]
+      · simp only [div_eq_mul_inv]
+    rw [hf.fderiv]
+    rw [mem_Ioo, not_and_or, not_lt, not_lt] at hneck
+    rcases hneck with h | h
+    · rw [Real.smoothTransition.deriv_of_nonpos
+        (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)), zero_smul]
+    · rw [Real.smoothTransition.deriv_of_one_le
+        ((one_le_div (sub_pos.2 hs)).2 (sub_le_sub_right h s₀)), zero_smul]
+
+/-- Off the image of the neck `[s₀, s₁] × [0, 1)` under the chart of its end, the cutoff has
+derivative zero on the plane minus the centers, for `s₀ > 0`. -/
+theorem fderiv_movingEndCutoff_eq_zero_of_notMem_image {e : Option ι} {s₀ s₁ : ℝ}
+    (hs₀ : 0 < s₀) (hs : s₀ < s₁) {z : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
+    (hz' : z ∉ movingEndChart c a e '' (Icc s₀ s₁ ×ˢ Ico 0 1)) :
+    fderiv ℝ (movingEndCutoff c a e s₀ s₁) z = 0 := by
+  refine fderiv_movingEndCutoff_eq_zero_of_notMem_Ioo hs₀ hs hz fun h ↦ ?_
+  obtain ⟨ζ, hζ₁, hζ₂, hζ⟩ := exists_mem_Ico_movingEndChart_eq (hs₀.trans h.1)
+  exact hz' ⟨ζ, ⟨⟨by rw [hζ₁]; exact h.1.le, by rw [hζ₁]; exact h.2.le⟩, hζ₂⟩, hζ⟩
+
+/-! ### Energy densities in the end charts -/
+
+/-- Read in an end chart, the energy density of a `C¹` covector field with compact support in the
+plane minus the centers is integrable on every half-cylinder. -/
+theorem integrableOn_sobolevDensity_covectorPullback_movingEndChart
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {w : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
+      ContDiffAt ℝ 1 (uncurry J) (z, w z))
+    (hw : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ContDiffAt ℝ 1 w z)
+    (e : Option ι) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 1 θ) (hθc : HasCompactSupport θ)
+    (hθS : tsupport θ ⊆ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (b : ℝ) :
+    IntegrableOn (sobolevDensity (covectorPullback (movingEndChart c a e) J w θ))
+      (Ioi b ×ˢ Icc (0 : ℝ) 1) := by
+  cases e with
+  | none =>
+    rw [movingEndChart_none]
+    exact integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf
+      (fun z hz ↦ hJ z (hθS hz)) (fun z hz ↦ hw z (hθS hz)) hθ hθc b
+  | some i =>
+    rw [movingEndChart_some]
+    exact integrableOn_sobolevDensity_covectorPullback_realChart_add_mul_cylindricalEndLift
+      (fun z hz ↦ hJ z (hθS hz)) (fun z hz ↦ hw z (hθS hz)) hθ (a i)
+      (equivRealProdCLM_notMem_of_subset hθS i) b
 
 /-! ### Coverage by the core and the end charts -/
 

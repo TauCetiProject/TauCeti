@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
 import TauCeti.Data.Nat.Choose.Sum
@@ -1047,19 +1048,14 @@ theorem exists_wronskian_eq_of_regularSingular {z₀ : ℂ} {r : ℝ} {f g w₁ 
   rcases le_or_gt r 0 with hr | hr
   · exact ⟨0, fun z _ hz ↦ absurd ((norm_nonneg _).trans_lt hz) hr.not_gt⟩
   have hz₁ : z₀ + ((r / 2 : ℝ) : ℂ) ∈ D := add_ofReal_mem_slitDisc (by positivity) (by linarith)
-  -- `D` is star-shaped about `z₀ + r / 2`, hence preconnected
+  -- `D` is the translate by `z₀` of the slit disk, hence preconnected
   have hDc : IsPreconnected D := by
-    have hc : StarConvex ℝ ((r / 2 : ℝ) : ℂ) (slitPlane ∩ Metric.ball 0 r) :=
-      (starConvex_ofReal_slitPlane (by positivity)).inter ((convex_ball 0 r).starConvex
-        (by rw [mem_ball_zero_iff, norm_real, Real.norm_of_nonneg (by positivity)]; linarith))
     have hD : D = (fun x ↦ x + -z₀) ⁻¹' (slitPlane ∩ Metric.ball 0 r) := by
       ext z
       simp [D, sub_eq_add_neg, dist_eq_norm]
-    rw [hD] at hz₁ ⊢
-    have hc' : StarConvex ℝ (z₀ + ((r / 2 : ℝ) : ℂ) + -z₀) (slitPlane ∩ Metric.ball 0 r) := by
-      convert hc using 1
-      ring
-    exact (hc'.preimage_add_left.isPathConnected hz₁).isConnected.isPreconnected
+    rw [hD, ← Set.image_add_right]
+    exact (isPreconnected_slitPlane_inter_ball r).image _
+      (by fun_prop : Continuous (· + z₀)).continuousOn
   -- `K = (z - z₀)^{f₀} exp(Φ(z - z₀)) W` has derivative zero on `D`, by Abel's identity
   set K : ℂ → ℂ := fun z ↦ (z - z₀) ^ fs 0 *
     cexp (∑' s : ℕ, fs (s + 1) / (s + 1) * (z - z₀) ^ (s + 1)) *

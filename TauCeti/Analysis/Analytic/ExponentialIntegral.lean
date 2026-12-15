@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
+import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -21,6 +24,17 @@ An exponential envelope permits termwise integration of the exponential series. 
 a real weight in the integral so that the same series applies to the partition function and
 its directional derivatives. The proof uses Mathlib's `NormedSpace.expSeries` for each
 integrand and `hasSum_integral_of_dominated_convergence` to integrate its coefficients.
+For a complex scalar parameter and complex weight, the coefficients are the complex
+moments of the exponent divided by factorials.
+
+For an a.e. bounded statistic and an integrable weight with values in a real normed space, the
+weighted exponential integrand is integrable at every parameter
+(`TauCeti.integrable_exp_inner_smul`; for a finite measure and the weight `1`,
+`TauCeti.integrable_exp_inner`), and the integral may be differentiated under the integral sign
+(`TauCeti.hasFDerivAt_integral_exp_inner_smul`). For a measure that is not finite the
+exponential is bounded below by a positive constant, so its integral is the junk value `0`
+(`TauCeti.integral_exp_inner_eq_zero_of_not_isFiniteMeasure`); in particular this holds for the
+integral over a set of infinite measure (`TauCeti.setIntegral_exp_inner_eq_zero_of_measure_eq_top`).
 
 ## References
 
@@ -179,5 +193,130 @@ theorem fderiv_exponentialIntegral_apply
       ∫ x, exp ⟪η, T x⟫ * w x * ⟪v, T x⟫ ∂ν := by
   rw [(hasFPowerSeriesOnBall_exponentialIntegral hT hw hr h).hasFPowerSeriesAt.hasFDerivAt.fderiv]
   simp [exponentialIntegralSeries_apply hT hw hr h, real_inner_comm v]
+
+/-- An exponential moment of order `r > 0` gives the Taylor expansion of the exponential
+integral on the complex ball of radius `r`. -/
+theorem hasFPowerSeriesOnBall_integral_cexp_mul {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {L f : α → ℂ} (hL : AEStronglyMeasurable L μ) {r : ℝ≥0} (hr : 0 < r)
+    (hf : Integrable (fun x ↦ (Real.exp ((r : ℝ) * ‖L x‖) : ℂ) * f x) μ) :
+    HasFPowerSeriesOnBall (fun z : ℂ ↦ ∫ x, Complex.exp (z * L x) * f x ∂μ)
+      (.ofScalars ℂ fun n ↦ ∫ x, L x ^ n / n.factorial * f x ∂μ) 0 r := by
+  let B (n : ℕ) (x : α) : ℝ := ((r : ℝ) * ‖L x‖) ^ n / n.factorial * ‖f x‖
+  have hB (x : α) : HasSum (B · x) (Real.exp ((r : ℝ) * ‖L x‖) * ‖f x‖) := by
+    simpa only [B, ← Real.exp_eq_exp_ℝ] using
+      (NormedSpace.expSeries_div_hasSum_exp ((r : ℝ) * ‖L x‖)).mul_right ‖f x‖
+  have hBint : Integrable (fun x ↦ ∑' n, B n x) μ := hf.norm.congr <| .of_forall fun x ↦ by
+    simpa only [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+      using (hB x).tsum_eq.symm
+  have hfmeas : AEStronglyMeasurable f μ := by
+    have hc : Continuous fun t : ℝ ↦ (Real.exp (-((r : ℝ) * t)) : ℂ) := by fun_prop
+    have he := hc.comp_aestronglyMeasurable hL.norm
+    exact (he.mul hf.aestronglyMeasurable).congr <| .of_forall fun x ↦ by
+      simp [Pi.mul_apply, ← mul_assoc, ← Complex.exp_add]
+  have hs (z : ℂ) (hz : ‖z‖ ≤ r) :
+      HasSum (fun n : ℕ ↦ (∫ x, L x ^ n / n.factorial * f x ∂μ) * z ^ n)
+        (∫ x, Complex.exp (z * L x) * f x ∂μ) := by
+    have heq (n : ℕ) (x : α) : (z * L x) ^ n / n.factorial * f x =
+        (L x ^ n / n.factorial * f x) * z ^ n := by rw [mul_pow]; ring
+    simp_rw [← integral_mul_const, ← heq]
+    refine hasSum_integral_of_dominated_convergence B
+      (fun n ↦ by
+        simp only [div_eq_mul_inv]
+        exact (((aestronglyMeasurable_const.mul hL).pow n).mul
+          aestronglyMeasurable_const).mul hfmeas)
+      (fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ (hB x).summable) hBint
+      (.of_forall fun x ↦ ?_)
+    · simp only [B, norm_mul, norm_div, norm_pow, Complex.norm_natCast]
+      gcongr
+    · simpa only [← Complex.exp_eq_exp_ℂ] using
+        (NormedSpace.expSeries_div_hasSum_exp (z * L x)).mul_right (f x)
+  refine ⟨?_, by exact_mod_cast hr, ?_⟩
+  · apply FormalMultilinearSeries.le_radius_of_tendsto
+    simpa only [FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow, Complex.norm_real,
+      Real.norm_of_nonneg r.coe_nonneg] using
+        (hs (r : ℝ) (by simp)).summable.norm.tendsto_atTop_zero
+  · intro z hz
+    simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add]
+    exact hs z (le_of_lt (by simpa [edist_zero_right] using hz))
+
+section Bounded
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {v : X → F} {K : ℝ}
+
+/-- For an a.e. bounded statistic `T` and an integrable weight `v`, the weighted exponential
+`x ↦ e^{⟪η, T x⟫} v x` is integrable for every parameter `η`. -/
+theorem integrable_exp_inner_smul (hT : AEStronglyMeasurable T ν) (hK : ∀ᵐ x ∂ν, ‖T x‖ ≤ K)
+    (hv : Integrable v ν) (η : E) : Integrable (fun x ↦ exp ⟪η, T x⟫ • v x) ν := by
+  refine (hv.norm.const_mul (exp (‖η‖ * K))).mono'
+    (hT.const_inner.aemeasurable.exp.aestronglyMeasurable.smul hv.aestronglyMeasurable) ?_
+  filter_upwards [hK] with x hx
+  rw [norm_smul, Real.norm_of_nonneg (exp_pos _).le]
+  refine mul_le_mul_of_nonneg_right (exp_le_exp.2 ?_) (norm_nonneg _)
+  exact (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left hx (norm_nonneg η))
+
+/-- For a finite measure and an a.e. bounded statistic `T`, the exponential `x ↦ e^{⟪η, T x⟫}`
+is integrable for every parameter `η`. -/
+theorem integrable_exp_inner [IsFiniteMeasure ν] (hT : AEStronglyMeasurable T ν)
+    (hK : ∀ᵐ x ∂ν, ‖T x‖ ≤ K) (η : E) : Integrable (fun x ↦ exp ⟪η, T x⟫) ν := by
+  simpa using integrable_exp_inner_smul hT hK (integrable_const (1 : ℝ)) η
+
+/-- **Differentiation under the integral sign for bounded statistics.** For an a.e. bounded
+statistic `T` and an integrable weight `v` with values in a real normed space, the weighted
+exponential integral `η ↦ ∫ e^{⟪η, T x⟫} v x dν` has derivative
+`∫ e^{⟪η, T x⟫} ⟪T x, ·⟫ v x dν` at every `η`. -/
+theorem hasFDerivAt_integral_exp_inner_smul (hT : AEStronglyMeasurable T ν)
+    (hK : ∀ᵐ x ∂ν, ‖T x‖ ≤ K) (hv : Integrable v ν) (η : E) :
+    HasFDerivAt (fun ζ ↦ ∫ x, exp ⟪ζ, T x⟫ • v x ∂ν)
+      (∫ x, exp ⟪η, T x⟫ • (innerSL ℝ (T x)).smulRight (v x) ∂ν) η := by
+  have hT' : AEStronglyMeasurable (fun x ↦ (innerSL ℝ (T x)).smulRight (v x)) ν :=
+    (StrongDual.smulRightL ℝ E F).aestronglyMeasurable_comp₂
+      ((innerSL ℝ).continuous.comp_aestronglyMeasurable hT) hv.aestronglyMeasurable
+  refine hasFDerivAt_integral_of_dominated_of_fderiv_le
+    (F' := fun ζ x ↦ exp ⟪ζ, T x⟫ • (innerSL ℝ (T x)).smulRight (v x))
+    (bound := fun x ↦ exp ((‖η‖ + 1) * K) * (K * ‖v x‖)) (Metric.ball_mem_nhds η one_pos)
+    (.of_forall fun ζ ↦ (integrable_exp_inner_smul hT hK hv ζ).aestronglyMeasurable)
+    (integrable_exp_inner_smul hT hK hv η)
+    (hT.const_inner.aemeasurable.exp.aestronglyMeasurable.smul hT') ?_
+    ((hv.norm.const_mul K).const_mul _) (ae_of_all _ fun x ζ _ ↦ ?_)
+  · filter_upwards [hK] with x hx ζ hζ
+    have hζ' : ‖ζ‖ ≤ ‖η‖ + 1 := by
+      rw [Metric.mem_ball, dist_eq_norm] at hζ
+      linarith [norm_le_insert' ζ η]
+    have : 0 ≤ K := (norm_nonneg _).trans hx
+    rw [norm_smul, Real.norm_of_nonneg (exp_pos _).le, ContinuousLinearMap.norm_smulRight_apply,
+      innerSL_apply_norm]
+    refine mul_le_mul (exp_le_exp.2 ?_) (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+      (by positivity) (exp_pos _).le
+    exact (real_inner_le_norm _ _).trans (mul_le_mul hζ' hx (norm_nonneg _) (by positivity))
+  · -- `ζ ↦ ⟪ζ, T x⟫` is the continuous linear functional `⟪T x, ·⟫`.
+    have hlin : (fun ζ ↦ ⟪ζ, T x⟫) = innerSL ℝ (T x) :=
+      funext fun ζ ↦ (real_inner_comm ζ (T x)).symm
+    have h := (hlin ▸ (innerSL ℝ (T x)).hasFDerivAt (x := ζ)).exp.smul_const (v x)
+    convert h using 1
+    ext w
+    simp [smul_smul]
+
+/-- For an a.e. bounded statistic `T` and a measure `ν` that is not finite, the exponential
+`x ↦ e^{⟪η, T x⟫}` is bounded below by a positive constant, so it is not integrable and its Bochner
+integral is `0`. -/
+theorem integral_exp_inner_eq_zero_of_not_isFiniteMeasure (hK : ∀ᵐ x ∂ν, ‖T x‖ ≤ K)
+    (hν : ¬IsFiniteMeasure ν) (η : E) : ∫ x, exp ⟪η, T x⟫ ∂ν = 0 := by
+  refine integral_undef fun hi ↦ hν ?_
+  refine (integrable_const_iff_isFiniteMeasure (exp_pos (-(‖η‖ * K))).ne').1 <|
+    hi.mono aestronglyMeasurable_const ?_
+  filter_upwards [hK] with x hx
+  rw [norm_of_nonneg (exp_pos _).le, norm_of_nonneg (exp_pos _).le, exp_le_exp, neg_le]
+  exact (neg_le_abs _).trans ((abs_real_inner_le_norm η (T x)).trans
+    (mul_le_mul_of_nonneg_left hx (norm_nonneg η)))
+
+/-- For a statistic `T` that is a.e. bounded on a set `s` of infinite measure, the exponential
+`x ↦ e^{⟪η, T x⟫}` is not integrable on `s`, so its Bochner integral over `s` is `0`. -/
+theorem setIntegral_exp_inner_eq_zero_of_measure_eq_top {s : Set X}
+    (hK : ∀ᵐ x ∂ν.restrict s, ‖T x‖ ≤ K) (hs : ν s = ∞) (η : E) :
+    ∫ x in s, exp ⟪η, T x⟫ ∂ν = 0 :=
+  integral_exp_inner_eq_zero_of_not_isFiniteMeasure hK
+    (fun _ ↦ measure_ne_top (ν.restrict s) Set.univ (by rwa [Measure.restrict_apply_univ])) η
+
+end Bounded
 
 end TauCeti

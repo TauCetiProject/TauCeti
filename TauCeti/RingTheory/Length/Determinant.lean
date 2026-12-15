@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.KrullDimension.PID
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 public import TauCeti.RingTheory.Length.Endomorphism
@@ -54,6 +55,11 @@ from `f` to its action on the image `L` of `M` in `K ⊗ M`, a lattice to which
 `LinearMap.ordFrac_det_eq_coe_of_length_eq` applies; the kernel of `M → L` is the torsion of `M`,
 of finite length, and `TauCeti.length_quotient_range_eq_length_ker_add_of_comp_eq` gives
 `length (M ⧸ f(M)) = length (ker f) + length (L ⧸ (f ⊗ K)(L))`.
+
+Over a discrete valuation ring with fraction field `K`, a `K`-linear automorphism `g` of `V` whose
+determinant has valuation divisible by `dim V` can be rescaled by a nonzero scalar to an
+automorphism whose determinant is a unit of the ring
+(`LinearEquiv.exists_det_smulOfUnit_mul_eq_algebraMap`).
 
 ## References
 
@@ -370,3 +376,38 @@ theorem exists_algebraMap_eq_det_baseChange_and_length_quotient_range_eq
 end DiscreteValuationRing
 
 end LinearMap
+
+namespace LinearEquiv
+
+variable {O K V : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Field K]
+  [Algebra O K] [IsFractionRing O K] [AddCommGroup V] [Module K V]
+
+/-- **Rescaling an automorphism to a unit determinant.** Let `O` be a discrete valuation ring with
+fraction field `K`. If the valuation of the determinant of `g : V ≃ₗ[K] V` is divisible by
+`dim V`, some scalar multiple `a g` of `g`, with `a ∈ Kˣ`, has a unit of `O` as determinant. -/
+theorem exists_det_smulOfUnit_mul_eq_algebraMap {g : V ≃ₗ[K] V}
+    (hg : ((WithZero.log (Ring.ordFrac O (LinearMap.det (g : V →ₗ[K] V))) : ℤ) :
+      ZMod (Module.finrank K V)) = 0) :
+    ∃ (a : Kˣ) (u : Oˣ), LinearMap.det ((smulOfUnit a * g : V ≃ₗ[K] V) : V →ₗ[K] V) =
+      algebraMap O K u := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  have hϖ0 : algebraMap O K ϖ ≠ 0 :=
+    (_root_.map_ne_zero_iff _ (IsFractionRing.injective O K)).2 hϖ.ne_zero
+  -- Write `det g = u ϖ ^ m`; then `v(det g) = m`, a multiple `n k` of `n = dim V`.
+  obtain ⟨m, u, hu⟩ :=
+    IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ g.isUnit_det'.ne_zero
+  have hv : WithZero.log (Ring.ordFrac O (LinearMap.det (g : V →ₗ[K] V))) = m := by
+    simp [hu, Units.smul_def, Algebra.smul_def, Ring.ordFrac_irreducible hϖ,
+      (Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing).1 u.isUnit]
+  obtain ⟨k, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd m _).1 (hv ▸ hg)
+  refine ⟨Units.mk0 _ hϖ0 ^ (-k), u, ?_⟩
+  have hs : ((smulOfUnit (Units.mk0 _ hϖ0 ^ (-k)) : V ≃ₗ[K] V) : V →ₗ[K] V) =
+      ((Units.mk0 _ hϖ0 ^ (-k) : Kˣ) : K) • LinearMap.id :=
+    LinearMap.ext fun _ => Units.smul_def _ _
+  rw [coe_toLinearMap_mul, map_mul, hs, LinearMap.det_smul, LinearMap.det_id, mul_one, hu]
+  -- The goal is `(ϖ ^ (-k)) ^ n * (u • ϖ ^ (n k)) = u`: the powers of `ϖ` cancel.
+  rw [Units.val_zpow_eq_zpow_val, Units.val_mk0, Units.smul_def, Algebra.smul_def, ← zpow_natCast,
+    ← zpow_mul, mul_left_comm, ← zpow_add₀ hϖ0, neg_mul, mul_comm k, neg_add_cancel, zpow_zero,
+    mul_one]
+
+end LinearEquiv

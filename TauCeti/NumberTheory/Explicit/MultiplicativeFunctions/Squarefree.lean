@@ -151,7 +151,7 @@ theorem squarefreeCount_eq_sum_moebiusSum (x : ℝ) :
   refine sum_congr rfl fun k hk ↦ ?_
   rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply_ne
     (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hk).1), Nat.cast_one, Int.cast_one, one_mul,
-    moebiusSum_def, Nat.floor_sqrt_div_natCast]
+    moebiusSum_def, Real.nat_floor_real_sqrt_eq_nat_sqrt_floor, Nat.floor_div_natCast]
 
 /-- The squarefree remainder `R(x)` is the count `Q(x)` minus `6 * x / Real.pi ^ 2`. -/
 noncomputable def squarefreeRemainder (x : ℝ) : ℝ :=

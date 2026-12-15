@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
 
 /-!
 # Slices and coslices of quasicategories
@@ -42,6 +43,9 @@ fibrations (HTT Proposition 2.1.2.1). Those are proved through the pushout-join 
   restriction of cones `C_{/τ} ⟶ C_{/(Λ[m, j] ⟶ Δ[m] ⟶ C)}` is a trivial fibration; in particular
   (`SSet.slice.hasLiftingProperty_map_δ_one`) so is the restriction `C_{/g} ⟶ C_{/g(0)}` of cones
   over an edge `g` to cones over its source.
+* `SSet.rightFibration_sliceModelπ`, `SSet.leftFibration_cosliceModelπ`: for a quasicategory `X`,
+  the projections of the slice and coslice cone models of
+  `TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model` are right and left fibrations.
 
 ## References
 
@@ -146,6 +150,47 @@ theorem rlp_map_of_leftAnodyneExtensions [Quasicategory C] (p : K ⟶ C) {j : L 
   rw [← restrictionMap_fst j (terminal.from C) p]
   exact MorphismProperty.comp_mem _ _ _ (rlp_restrictionMap j hj _ p) (rlp_of_isIso _ _)
 
+/-- For an inner fibration over a quasicategory and a left anodyne map `k : L ⟶ K`,
+if relative cone restriction along `i ≫ k` is a trivial fibration for a diagram `σ`, then
+restriction along `i` is a trivial fibration for the induced diagram `k ≫ σ`. -/
+theorem rlp_restrictionMap_of_comp {M X S : SSet.{u}} {p : X ⟶ S} {σ : K ⟶ X}
+    [Quasicategory S] [InnerFibration p] {i : M ⟶ L}
+    {k : L ⟶ K} (hk : leftAnodyneExtensions k)
+    (h : (monomorphisms SSet.{u}).rlp (restrictionMap (i ≫ k) p σ)) :
+    (monomorphisms SSet.{u}).rlp (restrictionMap i p (k ≫ σ)) := by
+  refine rlp_restrictionMap_iff.mpr fun {A B} j _ a b c ha hab hac hbc ↦ ?_
+  have hc : join.inr B L ≫ c = k ≫ σ ≫ p := by
+    rw [join.inr_comp_eq_of_map_id_comp_eq hac.symm, ← Category.assoc, ha, Category.assoc]
+  let r : slice (σ ≫ p) ⟶ slice (k ≫ σ ≫ p) := map k (𝟙 _) (by simp)
+  have : IsSplitEpi r := isSplitEpi_of_rlp_monomorphisms
+    (rlp_map_of_leftAnodyneExtensions (σ ≫ p) hk)
+  let d := homEquiv.symm ⟨c, hc⟩ ≫ section_ r
+  have hdr : d ≫ r = homEquiv.symm ⟨c, hc⟩ := by simp [d]
+  have hd : join.map (𝟙 B) k ≫ (homEquiv d).val = c := by
+    simpa only [r, homEquiv_comp_map_coe, Category.comp_id, Equiv.apply_symm_apply] using
+      congrArg (fun F ↦ (homEquiv F).val) hdr
+  have compatible : homEquiv.symm ⟨a, ha⟩ ≫ map (𝟙 L) p (q := k ≫ σ ≫ p) (by simp) =
+      (j ≫ d) ≫ r := by
+    rw [Category.assoc j d r, hdr]
+    exact hom_ext (by simp [hac])
+  let t := pullback.lift (homEquiv.symm ⟨a, ha⟩) (j ≫ d) compatible
+  have := isSplitEpi_of_rlp_monomorphisms (rlp_restrictionMap k hk p σ)
+  let e := t ≫ section_ (restrictionMap k p σ)
+  have he : e ≫ restrictionMap k p σ = t := by simp [e]
+  have he₁ : join.map (𝟙 A) k ≫ (homEquiv e).val = a := by
+    rw [← homEquiv_comp_restrictionMap_fst_coe, ← Category.assoc, he, pullback.lift_fst,
+      Equiv.apply_symm_apply]
+  have he₂ : (homEquiv e).val ≫ p = join.map j (𝟙 K) ≫ (homEquiv d).val := by
+    rw [← homEquiv_comp_restrictionMap_snd_coe, ← Category.assoc, he, pullback.lift_snd,
+      homEquiv_comp_coe]
+  obtain ⟨l, hl₁, hl₂, hl₃⟩ := rlp_restrictionMap_iff.mp h j (homEquiv e).val b
+    (homEquiv d).val (homEquiv e).property
+    (by rw [← Category.id_comp (𝟙 A), join.map_comp_assoc, he₁, hab]) he₂
+    (by rw [← Category.id_comp (𝟙 B), join.map_comp_assoc, hd, hbc])
+  refine ⟨join.map (𝟙 B) k ≫ l, ?_, ?_, by rw [Category.assoc, hl₃, hd]⟩
+  · rw [← he₁, ← hl₁, join.map_id_comp_id_map_assoc]
+  · rw [← join.map_comp_assoc, Category.id_comp, hl₂]
+
 variable {m : ℕ} {j : Fin (m + 1)}
 
 /-- For a quasicategory `C`, a simplex `τ : Δ[m] ⟶ C` and `j < m`, **the restriction of cones
@@ -238,5 +283,26 @@ instance quasicategory [Quasicategory A] [Quasicategory B] : Quasicategory (comm
   quasicategory_of_innerFibration (π i b)
 
 end comma
+
+/-! ### Cone models of slices and coslices -/
+
+section coneModel
+
+variable {X : SSet.{u}} (x y : X _⦋0⦌)
+
+/-- The cone projection inherits the right fibration structure of the slice. -/
+instance rightFibration_sliceModelπ [X.Quasicategory] : RightFibration (sliceModelπ X y) := by
+  rw [← Iso.inv_hom_id_assoc (sliceModelIso y) (sliceModelπ X y), sliceModelIso_hom_sliceModelπ]
+  infer_instance
+
+
+/-- The cone projection inherits the left fibration structure of the coslice. -/
+instance leftFibration_cosliceModelπ [X.Quasicategory] : LeftFibration (cosliceModelπ X x) := by
+  rw [← Iso.inv_hom_id_assoc (cosliceModelIso x) (cosliceModelπ X x),
+    cosliceModelIso_hom_cosliceModelπ]
+  infer_instance
+
+
+end coneModel
 
 end SSet

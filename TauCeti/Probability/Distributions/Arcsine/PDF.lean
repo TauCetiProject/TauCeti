@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Arcsine.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Probability.Distributions.Beta.Symmetric
 
 /-!
 # The elementary arcsine density
@@ -15,6 +17,8 @@ The arcsine law has density `1 / (π * √(x * (1 - x)))` on the open unit inter
 and zero elsewhere. Identifying it with the beta density supplies the density,
 `HasPDF`, and Radon–Nikodym interfaces without another normalization argument.
 The assigned endpoint values are zero; the density is unbounded near both endpoints.
+Transported to `[-1, 1]` by `t ↦ 2 * t - 1`, the law has density `π⁻¹ * √(1 - x²)⁻¹` on
+`(-1, 1)` (`TauCeti.Probability.arcsineMeasure_map_two_mul_sub_one_eq_withDensity`).
 
 ## References
 
@@ -59,11 +63,9 @@ theorem arcsinePDF_eq_ofReal (x : ℝ) : arcsinePDF x = ENNReal.ofReal (arcsineP
 /-- The elementary arcsine density agrees pointwise with the symmetric half-shape beta density. -/
 theorem arcsinePDFReal_eq_betaPDFReal (x : ℝ) :
     arcsinePDFReal x = betaPDFReal (1 / 2) (1 / 2) x := by
-  have hbeta : beta (1 / 2) (1 / 2) = π := by
-    norm_num [beta, Gamma_one_half_eq, mul_self_sqrt pi_pos.le]
   have hhalf : (1 : ℝ) / 2 - 1 = -(1 / 2) := by norm_num
   by_cases hx : x ∈ Ioo (0 : ℝ) 1
-  · rw [arcsinePDFReal_of_mem hx, betaPDFReal, ite_eq_left ⟨hx.1, hx.2⟩, hbeta,
+  · rw [arcsinePDFReal_of_mem hx, betaPDFReal, ite_eq_left ⟨hx.1, hx.2⟩, beta_one_half_one_half,
       hhalf, rpow_neg hx.1.le, rpow_neg (sub_nonneg.mpr hx.2.le),
       ← sqrt_eq_rpow, ← sqrt_eq_rpow, sqrt_mul hx.1.le]
     ring
@@ -106,18 +108,34 @@ theorem arcsineMeasure_eq_withDensity : arcsineMeasure = volume.withDensity arcs
   funext x
   rw [arcsinePDF_eq_ofReal, arcsinePDFReal_eq_betaPDFReal, betaPDF]
 
+/-- Transported to `[-1, 1]` by `t ↦ 2 * t - 1`, the arcsine law has density
+`π⁻¹ * √(1 - x²)⁻¹` on `(-1, 1)`: it is the centred beta law of shape `1 / 2`. -/
+theorem arcsineMeasure_map_two_mul_sub_one_eq_withDensity :
+    arcsineMeasure.map (fun t ↦ 2 * t - 1) =
+      (volume.restrict (Ioo (-1) 1)).withDensity
+        fun x ↦ ENNReal.ofReal (π⁻¹ * √(1 - x ^ 2)⁻¹) := by
+  rw [arcsineMeasure_eq_betaMeasure, show (fun t : ℝ ↦ 2 * t - 1) = fun t ↦ -1 + 2 * t by
+      funext t; ring, betaMeasure_map_centered_eq_withDensity,
+    withDensity_indicator measurableSet_Ioo]
+  refine withDensity_congr_ae
+    ((ae_restrict_iff' measurableSet_Ioo).2 (ae_of_all _ fun x hx ↦ ?_))
+  have hx : 0 ≤ 1 - x ^ 2 := by nlinarith [hx.1, hx.2]
+  dsimp only
+  rw [beta_one_half_one_half, show (1 : ℝ) / 2 - 1 = -(1 / 2) by norm_num, rpow_neg hx,
+    ← sqrt_eq_rpow, ← sqrt_inv, div_eq_inv_mul]
+
 /-- An arcsine random variable has a probability density. -/
 theorem hasPDF_of_hasLaw_arcsineMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X arcsineMeasure P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity measurable_arcsinePDF.aemeasurable
-    (arcsineMeasure_eq_withDensity ▸ hX)
+  HasLaw.hasPDF (arcsineMeasure_eq_withDensity ▸ hX)
+    measurable_arcsinePDF.aemeasurable
 
 /-- The density of an arcsine random variable is the named elementary density. -/
 theorem pdf_eq_arcsinePDF_of_hasLaw_arcsineMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X arcsineMeasure P) :
     pdf X P =ᵐ[volume] arcsinePDF :=
-  pdf_eq_of_hasLaw_withDensity measurable_arcsinePDF.aemeasurable
-    (arcsineMeasure_eq_withDensity ▸ hX)
+  HasLaw.pdf_eq (arcsineMeasure_eq_withDensity ▸ hX)
+    measurable_arcsinePDF.aemeasurable
 
 /-- The Radon–Nikodym derivative of the arcsine law is its named elementary density. -/
 theorem rnDeriv_arcsineMeasure : arcsineMeasure.rnDeriv volume =ᵐ[volume] arcsinePDF := by

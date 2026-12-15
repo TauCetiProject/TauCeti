@@ -81,11 +81,8 @@ theorem isBorelCandidate_definingHopfIdeal :
 /-- Conjugation from the general-linear upper-triangular group onto its projective
 closed image is faithfully flat. -/
 theorem faithfullyFlat_conjugationMap :
-    (conjugationMap k n).hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  let _ : Algebra.Smooth k (GeneralLinear.UpperTriangular.coordinateHopfAlgebra k n) :=
-    (smoothCommHopfAlgProperty_iff _).mp
-      (GeneralLinear.UpperTriangular.smoothCommHopfAlgProperty_coordinateHopfAlgebra n k)
-  exact CommHopfAlgCat.faithfullyFlat_imageι (restriction k n)
+    (conjugationMap k n).hom.toAlgHom.toRingHom.FaithfullyFlat :=
+  CommHopfAlgCat.faithfullyFlat_imageι (restriction k n)
 
 /-- Over an algebraically closed value field, the points cut out by the projective
 upper-triangular ideal are exactly inner automorphisms by upper-triangular matrices. -/

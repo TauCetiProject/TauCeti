@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Additive.AP.Three.Fourier
 public import TauCeti.Combinatorics.Additive.Fourier.Fiber
 public import Mathlib.LinearAlgebra.Dual.Defs
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.NumberTheory.AddCharacter.Classification
 
 /-!
@@ -54,10 +55,7 @@ theorem exists_hyperplane_density_increment {p : ℕ} [Fact p.Prime] {V : Type*}
     norm_num at hsize
     nlinarith [show (0 : ℝ) ≤ #A by positivity]
   obtain ⟨χ, hχ, hlarge⟩ := A.exists_ne_zero_norm_charSum_ge_of_threeAPFree hA
-  have hstd : IsUnit ((ZMod.stdAddChar (N := p)) 1 - 1) := by
-    apply isUnit_iff_ne_zero.mpr
-    rw [sub_ne_zero, ← AddChar.map_zero_eq_one (ZMod.stdAddChar (N := p))]
-    exact fun h ↦ one_ne_zero (ZMod.injective_stdAddChar h)
+  have hstd : IsUnit ((ZMod.stdAddChar (N := p)) 1 - 1) := ZMod.isUnit_stdAddChar_one_sub_one
   obtain ⟨l, hl, _⟩ := (ZMod.stdAddChar (N := p)).existsUnique_compAddMonoidHom hstd χ
     (ZModModule.char_nsmul_eq_zero p)
   let φ := l.toZModLinearMap p

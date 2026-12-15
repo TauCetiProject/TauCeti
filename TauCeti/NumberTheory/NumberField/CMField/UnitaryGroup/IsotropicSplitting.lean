@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
 
 /-!
 # Adelic frames of a rational isotropic splitting
@@ -41,6 +42,8 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent`: the group law
   `n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')` of the adelic unipotent elements, `ε` the
   standard form `ε = (diag(s₀), 1_{n₀})`.
+* `TauCeti.IsotropicSplitting.commutatorElement_adelicLevi_scalar_adelicUnipotent`: for
+  `r ∈ E^×`, `⁅m(r, 1), n(c, b)⁆ = n(r* c, r r* b) n(-c, -b)`.
 
 ## Attribution
 
@@ -199,17 +202,6 @@ theorem adelicLevi_mem_rationalPoints (a : GL p E) {g₀ : adelicUnitaryGroup E 
 
 /-! ### Adelic unipotent elements -/
 
-/-- The canonical inverse of two in the rational coefficient field. -/
-local instance : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
-
-/-- The inverse of two transported from the coefficient field to the infinite adeles. -/
-local instance : Invertible (2 : InfiniteAdeleRing E) :=
-  (Invertible.map (algebraMap E (InfiniteAdeleRing E)) (2 : E)).copy _ (map_ofNat _ 2).symm
-
-/-- The inverse of two transported from the coefficient field to the finite adeles. -/
-local instance : Invertible (2 : 𝔸ᶠ[E]) :=
-  (Invertible.map (algebraMap E 𝔸ᶠ[E]) (2 : E)).copy _ (map_ofNat _ 2).symm
-
 variable {j : Eˣ}
   (hj : star (j : E) = -j)
 
@@ -217,7 +209,8 @@ variable {j : Eˣ}
 `c ∈ M_{n₀ × p}(𝔸)` and `b ∈ M_p(𝔸)` given by their archimedean and finite components: in each
 component the unipotent element of the adelic frames, which fixes the adelic frame `k`. Here `j`
 is a unit of `E` with `star j = -j`, read in the infinite and in the finite adeles, and `⅟2` is
-taken in both. Only `b + bᴴ` matters, componentwise; see
+the inverse of two transported from `E` to both (`NumberField.InfiniteAdeleRing.instInvertibleTwo`,
+`IsDedekindDomain.FiniteAdeleRing.instInvertibleTwo`). Only `b + bᴴ` matters, componentwise; see
 `TauCeti.IsotropicSplitting.unipotent_eq_unipotent_iff`. -/
 def adelicUnipotent (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) : adelicUnitaryGroup E s :=
@@ -316,6 +309,30 @@ theorem adelicLevi_mul_adelicUnipotent_mul_inv_adelicLevi
     simp only [← Subgroup.coe_mul, ← Subgroup.coe_inv, levi_mul_unipotent_mul_inv_levi] <;>
     simp only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_infinitePart,
       adelicUnitaryGroup.coe_finitePart]
+
+open scoped commutatorElement in
+/-- **The commutator of a scalar Levi element with a unipotent element**: for `r ∈ E^×`, the
+commutator of the adelic Levi element `m(r, 1)` with `n(c, b)` is `n(r* c, r r* b) n(-c, -b)`. -/
+theorem commutatorElement_adelicLevi_scalar_adelicUnipotent (r : Eˣ)
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    ⁅D.adelicLevi ((GeneralLinearGroup.scalar p
+        (Units.map (algebraMap E (InfiniteAdeleRing E)).toMonoidHom r),
+        GeneralLinearGroup.scalar p (Units.map (algebraMap E 𝔸ᶠ[E]).toMonoidHom r)), 1),
+      D.adelicUnipotent hj c b⁆ =
+      D.adelicUnipotent hj (algebraMap E (InfiniteAdeleRing E) (star (r : E)) • c.1,
+          algebraMap E 𝔸ᶠ[E] (star (r : E)) • c.2)
+        (algebraMap E (InfiniteAdeleRing E) ((r : E) * star (r : E)) • b.1,
+          algebraMap E 𝔸ᶠ[E] ((r : E) * star (r : E)) • b.2) * D.adelicUnipotent hj (-c) (-b) := by
+  rw [commutatorElement_def, D.adelicLevi_mul_adelicUnipotent_mul_inv_adelicLevi,
+    D.adelicUnipotent_inv]
+  congr 2 <;> simp only [GeneralLinearGroup.coe_scalar, Units.coe_map,
+      RingHom.coe_toMonoidHom, scalar_apply, diagonal_conjTranspose,
+      OneMemClass.coe_one, Prod.fst_one, Prod.snd_one, Units.val_one, Matrix.one_mul,
+      Prod.ext_iff] <;>
+    refine ⟨Matrix.ext fun i j ↦ ?_, Matrix.ext fun i j ↦ ?_⟩ <;>
+    simp only [mul_diagonal, diagonal_mul, Matrix.smul_apply, smul_eq_mul, Pi.star_apply,
+      ← algebraMap_star_comm, map_mul] <;> ring
 
 /-- **Rational unipotent elements are rational points.** For matrices `c` and `b` over `E`, the
 adelic unipotent element of `(x₀⁻¹ c, b)` is the image `x⁻¹ n(c, b) x` of the unipotent element of

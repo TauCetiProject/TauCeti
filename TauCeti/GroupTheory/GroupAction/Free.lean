@@ -43,6 +43,8 @@ If a group `G` acts freely on `X`, every orbit is a copy of `G`, so `Nat.card G`
 
 Mathlib's `MulAction.selfEquivOrbitsQuotientProd` identifies `X` with the product of its orbit space
 and `G`; its inverse sends `(q, g)` to the translate `g • q.out` of the chosen representative.
+Given an indexed family of orbit representatives `s : ι → X`, `MulAction.sigmaSMulEquiv` identifies
+`Σ _ : ι, G` with `X` by sending `⟨a, g⟩` to `g • s a`.
 
 ## Tubes
 
@@ -69,6 +71,8 @@ at it and `G ⧸ H` acts freely at its `H`-orbit.
   the number of points.
 * `MulAction.selfEquivOrbitsQuotientProd_symm_apply`: the inverse of the orbit decomposition of a
   free action evaluated at `(q, g)` is `g • q.out`.
+* `MulAction.sigmaSMulEquiv`: parametrization of a free `G`-set from a family of orbit
+  representatives.
 * `MulAction.injOn_smul_univ_prod_iff`: injectivity of `(g, s) ↦ g • σ s` on a tube `G × U`.
 * `MulAction.orbitRel.Quotient.stabilizer_mk_eq_bot_of_stabilizer_eq_bot`,
   `MulAction.orbitRel.Quotient.stabilizer_eq_bot_of_stabilizer_mk_eq_bot`: freeness in stages.
@@ -212,6 +216,39 @@ theorem selfEquivOrbitsQuotientProd_symm_apply (h : ∀ b : X, stabilizer G b = 
     (q : orbitRel.Quotient G X) (g : G) :
     (selfEquivOrbitsQuotientProd h).symm (q, g) = g • q.out :=
   selfEquivOrbitsQuotientProd'_symm_apply _ h q g
+
+/-- Given one representative `s a` in each `G`-orbit of a free action of `G` on `X`, every element
+of `X` is uniquely of the form `g • s a`. -/
+@[to_additive
+/-- Given one representative `s a` in each `G`-orbit of a free additive action of `G` on `X`,
+every element of `X` is uniquely of the form `g +ᵥ s a`. -/]
+noncomputable def sigmaSMulEquiv [IsCancelSMul G X] {ι : Type*} (s : ι → X)
+    (hs : Function.Bijective (fun a ↦ (Quotient.mk'' (s a) : orbitRel.Quotient G X))) :
+    (Σ _ : ι, G) ≃ X :=
+  let e : ι ≃ orbitRel.Quotient G X := Equiv.ofBijective _ hs
+  (Equiv.sigmaEquivProd ι G).trans <|
+    (Equiv.prodCongr e (Equiv.refl G)).trans
+      (selfEquivOrbitsQuotientProd' (Equiv.ofBijective_apply_symm_apply _ hs)
+        IsCancelSMul.stabilizer_eq_bot).symm
+
+/-- The element indexed by `⟨a, g⟩` under `MulAction.sigmaSMulEquiv` is the translate `g • s a`. -/
+@[to_additive (attr := simp)
+/-- The element indexed by `⟨a, g⟩` under `AddAction.sigmaVAddEquiv` is the translate
+`g +ᵥ s a`. -/]
+theorem sigmaSMulEquiv_apply [IsCancelSMul G X] {ι : Type*} (s : ι → X)
+    (hs : Function.Bijective (fun a ↦ (Quotient.mk'' (s a) : orbitRel.Quotient G X)))
+    (x : Σ _ : ι, G) :
+    sigmaSMulEquiv s hs x = x.2 • s x.1 := by
+  simp [sigmaSMulEquiv]
+
+/-- The inverse of `MulAction.sigmaSMulEquiv` sends the translate `g • s a` to `⟨a, g⟩`. -/
+@[to_additive (attr := simp)
+/-- The inverse of `AddAction.sigmaVAddEquiv` sends the translate `g +ᵥ s a` to `⟨a, g⟩`. -/]
+theorem sigmaSMulEquiv_symm_smul [IsCancelSMul G X] {ι : Type*} (s : ι → X)
+    (hs : Function.Bijective (fun a ↦ (Quotient.mk'' (s a) : orbitRel.Quotient G X)))
+    (a : ι) (g : G) :
+    (sigmaSMulEquiv s hs).symm (g • s a) = ⟨a, g⟩ :=
+  (sigmaSMulEquiv s hs).symm_apply_eq.2 (sigmaSMulEquiv_apply s hs ⟨a, g⟩).symm
 
 open Set in
 /-- **Injectivity of a slice map on a tube.** The map `(g, s) ↦ g • σ s` is injective on

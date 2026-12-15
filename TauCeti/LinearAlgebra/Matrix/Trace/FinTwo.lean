@@ -49,6 +49,15 @@ trace of a commutator differs from `2` by minus the determinant of the additive 
 `tr ⁅A, B⁆ - 2 = -det (A B - B A)`, since `⁅A, B⁆ - 1 = (A B - B A) A⁻¹ B⁻¹` and
 `det (M - 1) = 2 - tr M` for `M ∈ SL(2, R)`.
 
+In `SL(2, R)` the inverse `A⁻¹` is the adjugate `tr A • 1 - A`, so `A + A⁻¹ = tr A • 1`, and
+`tr A⁻¹ = tr A`, `tr (A⁻¹ B) = tr A tr B - tr (A B)` and `tr (A⁻¹ B⁻¹) = tr (A B)`; in `GL(2, R)`,
+`A + det A • A⁻¹ = tr A • 1` and `tr A⁻¹ = (det A)⁻¹ tr A`. These reduce the trace of a word in two
+matrices of `SL(2, R)` to the three traces `tr A`, `tr B`, `tr (A B)`. For three `2 × 2` matrices,
+the traces of `A B C` and `A C B` have a sum and a product given by polynomials in the traces and
+determinants of `A`, `B`, `C` and the traces of their pairwise products; in `SL(2, R)` these are
+the **Fricke relations**, which make `tr (A B C)` and `tr (A C B)` the two roots of a monic
+quadratic over the six traces `tr A, tr B, tr C, tr (A B), tr (B C), tr (A C)`.
+
 For an invertible `2 × 2` matrix `g` over a commutative ring, `det g • g⁻¹` is the adjugate
 `tr g • 1 - g`, so multiplying by `h` and taking traces gives the rank-two trace identity
 `det g * tr (g⁻¹ h) - tr g * tr h + tr (g h) = 0` in `GL₂(A)`. Together with `tr 1 = 2`,
@@ -59,6 +68,11 @@ These are the matrix inputs for reading off the order of an element of `SL(2, R)
 from its trace, and for recognizing a commutator as hyperbolic. The real elliptic case, where the
 trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic`.
 
+For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, the traces of
+`ρ(e u)` and `ρ((1 - e) u)` are the diagonal entries of `ρ(u)`, and the trace of
+`ρ(e y (1 - e) z)` is the product of the upper right entry of `ρ(y)` and the lower left entry of
+`ρ(z)`. These read the entries of a matrix realization of a pseudocharacter off its trace.
+
 ## Main results
 
 * `Matrix.sq_eq_trace_smul_sub_det_smul_one_fin_two`: the Cayley–Hamilton identity in size two.
@@ -68,6 +82,9 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   anticommutator `A * B + B * A` through traces; hence
   `Matrix.mul_eq_neg_mul_of_trace_eq_zero_fin_two`: traceless matrices with traceless product
   anticommute.
+* `Matrix.trace_mul_mul_add_trace_mul_mul_fin_two`,
+  `Matrix.trace_mul_mul_mul_trace_mul_mul_fin_two`: the sum and the product of `tr (A B C)` and
+  `tr (A C B)` for three `2 × 2` matrices.
 * `Matrix.two_lt_trace_pow`, `Matrix.two_lt_abs_trace_pow`: the nonzero powers of a
   determinant-one matrix of trace (respectively absolute trace) greater than `2` again have that
   property.
@@ -119,18 +136,47 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   trace has absolute value less than `2`.
 * `Matrix.IsElliptic.map_intCast`: an elliptic integer matrix is elliptic in every linearly
   ordered commutative ring.
+* `Matrix.SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero`,
+  `Matrix.SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one`: an element of `SL(2, R)` of
+  trace `0` squares to `-1`, and one of trace `1` has cube `-1`, as for `S = !![0, -1; 1, 0]` and
+  `S * T = !![0, -1; 1, 1]` in `SL(2, ℤ)`.
 * `Matrix.SpecialLinearGroup.trace_commutatorElement_fin_two`: the Fricke trace identity.
 * `Matrix.SpecialLinearGroup.trace_commutatorElement_sub_two_fin_two`: the trace of a commutator
   through the determinant of the additive commutator.
 * `Matrix.GeneralLinearGroup.det_mul_trace_inv_mul_sub_trace_mul_trace_add_trace_mul_fin_two`:
   `det g * tr (g⁻¹ h) - tr g * tr h + tr (g h) = 0` in `GL₂(A)`.
+* `Matrix.GeneralLinearGroup.coe_add_det_smul_coe_inv_fin_two`,
+  `Matrix.GeneralLinearGroup.trace_inv_fin_two`: `A + det A • A⁻¹ = tr A • 1` and
+  `tr A⁻¹ = (det A)⁻¹ tr A` in `GL₂(R)`.
+* `Matrix.SpecialLinearGroup.coe_add_coe_inv_fin_two`,
+  `Matrix.SpecialLinearGroup.trace_inv_fin_two`, `Matrix.SpecialLinearGroup.trace_inv_mul_fin_two`,
+  `Matrix.SpecialLinearGroup.trace_mul_inv_fin_two`,
+  `Matrix.SpecialLinearGroup.trace_inv_mul_inv_fin_two`,
+  `Matrix.SpecialLinearGroup.trace_sq_mul_fin_two`: the basic trace identities of `SL(2, R)`.
+* `Matrix.SpecialLinearGroup.trace_inv_mul_inv_mul_mul_fin_two`: the Fricke identity for the
+  commutator `A⁻¹ B⁻¹ A B`.
+* `Matrix.SpecialLinearGroup.trace_commutatorElement_eq_two_iff_fin_two`: a commutator has trace
+  `2` exactly when the additive commutator has determinant zero.
+* `Matrix.SpecialLinearGroup.trace_mul_mul_add_trace_mul_mul_fin_two`,
+  `Matrix.SpecialLinearGroup.trace_mul_mul_mul_trace_mul_mul_fin_two`: the three-generator Fricke
+  relations for the sum `tr (A B C) + tr (A C B)` and the product `tr (A B C) * tr (A C B)` in
+  `SL(2, R)`.
+* `Matrix.trace_apply_mul_of_apply_eq`, `Matrix.trace_apply_one_sub_mul_of_apply_eq`,
+  `Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq`: for a ring map `ρ : S → M₂(A)` with
+  `ρ(e) = diag(1, 0)`, the traces of `ρ(e u)`, `ρ((1 - e) u)` and `ρ(e y (1 - e) z)` are the
+  entries `ρ(u)₀₀`, `ρ(u)₁₁` and the product `ρ(y)₀₁ ρ(z)₁₀`.
 
 ## References
 
 * Svetlana Katok, *Fuchsian Groups*, Chicago Lectures in Mathematics, University of Chicago
   Press, 1992, §2.1 (the classification of elements of `PSL(2, ℝ)` by their trace).
 * William M. Goldman, *Trace coordinates on Fricke spaces of some simple hyperbolic surfaces*,
-  in *Handbook of Teichmüller theory, Vol. II*, EMS, 2009, §2 (the trace of a commutator).
+  in *Handbook of Teichmüller theory, Vol. II*, EMS, 2009, §2 (the basic trace identities and the
+  trace of a commutator) and §5.1 (the sum and product relations for three generators).
+* H. Vogt, *Sur les invariants fondamentaux des équations différentielles linéaires du second
+  ordre*, Ann. Sci. École Norm. Sup. (3) 6 (1889), supplement, S3–S71, n° 1, formula (2) and
+  n° 3, equation (11) (the trace identities of `SL(2)` and the product relation for three
+  generators).
 * G. Chenevier, arXiv:0809.0415v2, Lemma 1.9, p. 11 (the rank-two trace identity).
 -/
 
@@ -186,6 +232,33 @@ theorem mul_eq_neg_mul_of_trace_eq_zero_fin_two {A B : Matrix (Fin 2) (Fin 2) R}
   rw [hA, hB, hAB] at h
   simp only [zero_smul, add_zero, mul_zero, sub_zero] at h
   exact eq_neg_of_add_eq_zero_left h
+
+/-- **The three-matrix sum relation in size two**: for `2 × 2` matrices `A`, `B`, `C`, the traces of
+the two products `A B C` and `A C B` sum to
+`tr A tr (B C) + tr B tr (A C) + tr C tr (A B) - tr A tr B tr C`. -/
+theorem trace_mul_mul_add_trace_mul_mul_fin_two (A B C : Matrix (Fin 2) (Fin 2) R) :
+    (A * B * C).trace + (A * C * B).trace =
+      A.trace * (B * C).trace + B.trace * (A * C).trace + C.trace * (A * B).trace -
+        A.trace * B.trace * C.trace := by
+  -- Multiply the polarized Cayley–Hamilton identity for `B` and `C` by `A` and take traces.
+  have h := congrArg (fun M => (A * M).trace) (mul_add_mul_eq_fin_two B C)
+  simp only [mul_add, Matrix.mul_smul, mul_one, trace_add, trace_smul, smul_eq_mul,
+    ← mul_assoc] at h
+  linear_combination h
+
+/-- **The three-matrix product relation in size two**: for `2 × 2` matrices `A`, `B`, `C`, the
+product of the traces of `A B C` and `A C B` is a polynomial in the traces of `A`, `B`, `C`, of
+their pairwise products, and in their determinants. For matrices of determinant one this is the
+product relation of `Matrix.SpecialLinearGroup.trace_mul_mul_mul_trace_mul_mul_fin_two`. -/
+theorem trace_mul_mul_mul_trace_mul_mul_fin_two (A B C : Matrix (Fin 2) (Fin 2) R) :
+    (A * B * C).trace * (A * C * B).trace =
+      A.det * (B * C).trace ^ 2 + B.det * (A * C).trace ^ 2 + C.det * (A * B).trace ^ 2 +
+        A.trace ^ 2 * B.det * C.det + B.trace ^ 2 * A.det * C.det +
+        C.trace ^ 2 * A.det * B.det - A.trace * B.trace * (A * B).trace * C.det -
+        A.trace * C.trace * (A * C).trace * B.det - B.trace * C.trace * (B * C).trace * A.det +
+        (A * B).trace * (A * C).trace * (B * C).trace - 4 * A.det * B.det * C.det := by
+  simp only [trace_fin_two, det_fin_two, Matrix.mul_apply, Fin.sum_univ_two]
+  ring
 
 /-- Every power of a `2 × 2` matrix `A` is a linear combination `a • A - b • 1` of `A` and `1`, by
 the Cayley–Hamilton identity in size two. -/
@@ -289,6 +362,25 @@ theorem eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two [NoZeroDivisor
     linear_combination htr - h00
   ext i j
   fin_cases i <;> fin_cases j <;> simp [h00, h01, h10, h11]
+
+open scoped MatrixGroups in
+/-- An element of `SL(2, R)` of trace `0` squares to `-1`. -/
+theorem SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero {A : SL(2, R)}
+    (h : (A : Matrix (Fin 2) (Fin 2) R).trace = 0) : A ^ 2 = -1 := by
+  refine Subtype.ext ?_
+  rw [SpecialLinearGroup.coe_pow, sq_eq_trace_smul_sub_det_smul_one_fin_two, h, A.det_coe,
+    SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_one]
+  simp
+
+open scoped MatrixGroups in
+/-- An element of `SL(2, R)` of trace `1` has cube `-1`. -/
+theorem SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one {A : SL(2, R)}
+    (h : (A : Matrix (Fin 2) (Fin 2) R).trace = 1) : A ^ 3 = -1 := by
+  refine Subtype.ext ?_
+  have hsq := sq_eq_trace_smul_sub_det_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R)
+  rw [h, A.det_coe, one_smul, one_smul] at hsq
+  rw [SpecialLinearGroup.coe_pow, pow_succ, hsq]
+  simp [sub_mul, ← sq, hsq]
 
 end CommRing
 
@@ -639,5 +731,181 @@ theorem GeneralLinearGroup.det_mul_trace_inv_mul_sub_trace_mul_trace_add_trace_m
   rw [adjugate_eq_det_smul_of_mul_eq_one (Units.mul_inv g), smul_mul_assoc, trace_smul,
     smul_eq_mul] at key
   linear_combination key
+
+/-- For `A ∈ GL₂(R)`, `A + det A • A⁻¹ = tr A • 1`: the adjugate of `A` is both `det A • A⁻¹` and
+`tr A • 1 - A`. -/
+theorem GeneralLinearGroup.coe_add_det_smul_coe_inv_fin_two {R : Type*} [CommRing R]
+    (A : GL (Fin 2) R) :
+    (A : Matrix (Fin 2) (Fin 2) R) +
+        (A : Matrix (Fin 2) (Fin 2) R).det • ((A⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
+      (A : Matrix (Fin 2) (Fin 2) R).trace • 1 := by
+  rw [← adjugate_eq_det_smul_of_mul_eq_one (Units.mul_inv A),
+    adjugate_fin_two_eq_trace_smul_one_sub, add_sub_cancel]
+
+/-- For `A ∈ GL₂(R)`, `tr A⁻¹ = (det A)⁻¹ tr A`. -/
+theorem GeneralLinearGroup.trace_inv_fin_two {R : Type*} [CommRing R] (A : GL (Fin 2) R) :
+    ((A⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R).trace =
+      ((GeneralLinearGroup.det A)⁻¹ : Rˣ) * (A : Matrix (Fin 2) (Fin 2) R).trace := by
+  -- The rank-two trace identity at `h = 1` reads `det A * tr A⁻¹ = tr A`.
+  have h := det_mul_trace_inv_mul_sub_trace_mul_trace_add_trace_mul_fin_two A 1
+  simp only [Units.val_one, mul_one, trace_one, Fintype.card_fin, Nat.cast_ofNat] at h
+  have hd : (((GeneralLinearGroup.det A)⁻¹ : Rˣ) : R) * (A : Matrix (Fin 2) (Fin 2) R).det = 1 := by
+    rw [← GeneralLinearGroup.val_det_apply, Units.inv_mul]
+  linear_combination (((GeneralLinearGroup.det A)⁻¹ : Rˣ) : R) * h -
+    ((A⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R).trace * hd
+
+/-! ### Traces of words in `SL(2, R)` -/
+
+namespace SpecialLinearGroup
+
+open scoped commutatorElement MatrixGroups
+
+variable {R : Type*} [CommRing R]
+
+/-- **Cayley–Hamilton for `SL(2, R)`**: `A + A⁻¹ = tr A • 1`, since `A⁻¹` is the adjugate
+`tr A • 1 - A`. -/
+theorem coe_add_coe_inv_fin_two (A : SL(2, R)) :
+    (A : Matrix (Fin 2) (Fin 2) R) + ((A⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) =
+      (A : Matrix (Fin 2) (Fin 2) R).trace • 1 := by
+  rw [coe_inv, adjugate_fin_two_eq_trace_smul_one_sub, add_sub_cancel]
+
+/-- An element of `SL(2, R)` and its inverse have the same trace. -/
+theorem trace_inv_fin_two (A : SL(2, R)) :
+    ((A⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
+      (A : Matrix (Fin 2) (Fin 2) R).trace := by
+  rw [coe_inv, adjugate_fin_two_eq_trace_smul_one_sub, trace_sub, trace_smul, trace_one]
+  simp only [Fintype.card_fin, smul_eq_mul]
+  ring
+
+/-- The basic trace identity of `SL(2, R)`: `tr (A⁻¹ B) = tr A tr B - tr (A B)`. -/
+theorem trace_inv_mul_fin_two (A B : SL(2, R)) :
+    ((A⁻¹ * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
+      (A : Matrix (Fin 2) (Fin 2) R).trace * (B : Matrix (Fin 2) (Fin 2) R).trace -
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace := by
+  rw [coe_mul, coe_mul, coe_inv, trace_adjugate_mul_fin_two]
+
+/-- The basic trace identity of `SL(2, R)`, inverting the right factor:
+`tr (A B⁻¹) = tr A tr B - tr (A B)`. -/
+theorem trace_mul_inv_fin_two (A B : SL(2, R)) :
+    ((A * B⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
+      (A : Matrix (Fin 2) (Fin 2) R).trace * (B : Matrix (Fin 2) (Fin 2) R).trace -
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace := by
+  -- By cyclicity of the trace, this is `trace_inv_mul_fin_two B A`.
+  have h := trace_inv_mul_fin_two B A
+  simp only [coe_mul] at h ⊢
+  rw [trace_mul_comm (B : Matrix (Fin 2) (Fin 2) R) (A : Matrix (Fin 2) (Fin 2) R)] at h
+  rw [trace_mul_comm (A : Matrix (Fin 2) (Fin 2) R) ((B⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R)]
+  linear_combination h
+
+/-- In `SL(2, R)`, `tr (A⁻¹ B⁻¹) = tr (A B)`. -/
+theorem trace_inv_mul_inv_fin_two (A B : SL(2, R)) :
+    ((A⁻¹ * B⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
+      ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace := by
+  rw [trace_inv_mul_fin_two, trace_inv_fin_two, trace_mul_inv_fin_two]
+  ring
+
+/-- In `SL(2, R)`, `tr (A ^ 2 B) = tr A tr (A B) - tr B`. -/
+theorem trace_sq_mul_fin_two (A B : SL(2, R)) :
+    ((A ^ 2 * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
+      (A : Matrix (Fin 2) (Fin 2) R).trace *
+          ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace -
+        (B : Matrix (Fin 2) (Fin 2) R).trace := by
+  have h := trace_inv_mul_fin_two A (A * B)
+  rw [inv_mul_cancel_left, ← mul_assoc, ← sq] at h
+  rw [h]
+  ring
+
+/-- The **Fricke trace identity** for the commutator `A⁻¹ B⁻¹ A B` of the relator of a surface
+group: its trace is `tr A ^ 2 + tr B ^ 2 + tr (A B) ^ 2 - tr A tr B tr (A B) - 2`, as for the
+commutator `A B A⁻¹ B⁻¹` in `Matrix.SpecialLinearGroup.trace_commutatorElement_fin_two`. -/
+theorem trace_inv_mul_inv_mul_mul_fin_two (A B : SL(2, R)) :
+    ((A⁻¹ * B⁻¹ * A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
+      (A : Matrix (Fin 2) (Fin 2) R).trace ^ 2 + (B : Matrix (Fin 2) (Fin 2) R).trace ^ 2 +
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace ^ 2 -
+        (A : Matrix (Fin 2) (Fin 2) R).trace * (B : Matrix (Fin 2) (Fin 2) R).trace *
+          ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace - 2 := by
+  -- `A⁻¹ B⁻¹ A B = ⁅A⁻¹, B⁻¹⁆`, whose three traces are those of `A`, `B` and `A B`.
+  have h := trace_commutatorElement_fin_two A⁻¹ B⁻¹
+  rwa [commutatorElement_def, inv_inv, inv_inv, trace_inv_fin_two, trace_inv_fin_two,
+    trace_inv_mul_inv_fin_two] at h
+
+/-- The commutator of `A, B ∈ SL(2, R)` has trace `2` exactly when the additive commutator
+`A B - B A` has determinant zero. -/
+theorem trace_commutatorElement_eq_two_iff_fin_two (A B : SL(2, R)) :
+    ((⁅A, B⁆ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace = 2 ↔
+      ((A : Matrix (Fin 2) (Fin 2) R) * B - B * A).det = 0 := by
+  rw [← sub_eq_zero, trace_commutatorElement_sub_two_fin_two, neg_eq_zero]
+
+/-- **The three-generator Fricke relation, sum**: for `A, B, C ∈ SL(2, R)`,
+`tr (A B C) + tr (A C B) = tr A tr (B C) + tr B tr (A C) + tr C tr (A B) - tr A tr B tr C`. -/
+theorem trace_mul_mul_add_trace_mul_mul_fin_two (A B C : SL(2, R)) :
+    ((A * B * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace +
+        ((A * C * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
+      (A : Matrix (Fin 2) (Fin 2) R).trace *
+          ((B * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace +
+        (B : Matrix (Fin 2) (Fin 2) R).trace *
+          ((A * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace +
+        (C : Matrix (Fin 2) (Fin 2) R).trace *
+          ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace -
+        (A : Matrix (Fin 2) (Fin 2) R).trace * (B : Matrix (Fin 2) (Fin 2) R).trace *
+          (C : Matrix (Fin 2) (Fin 2) R).trace := by
+  simp only [coe_mul]
+  exact Matrix.trace_mul_mul_add_trace_mul_mul_fin_two _ _ _
+
+/-- **The three-generator Fricke relation, product**: for `A, B, C ∈ SL(2, R)`, with `x, y, z` the
+traces of `A, B, C` and `u, v, w` those of `A B, B C, A C`,
+`tr (A B C) * tr (A C B) = x² + y² + z² + u² + v² + w² - x y u - y z v - x z w + u v w - 4`.
+Together with `Matrix.SpecialLinearGroup.trace_mul_mul_add_trace_mul_mul_fin_two`, it says that
+`tr (A B C)` and `tr (A C B)` are the two roots of a monic quadratic over the six traces. -/
+theorem trace_mul_mul_mul_trace_mul_mul_fin_two (A B C : SL(2, R)) :
+    ((A * B * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace *
+        ((A * C * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
+      (A : Matrix (Fin 2) (Fin 2) R).trace ^ 2 + (B : Matrix (Fin 2) (Fin 2) R).trace ^ 2 +
+        (C : Matrix (Fin 2) (Fin 2) R).trace ^ 2 +
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace ^ 2 +
+        ((B * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace ^ 2 +
+        ((A * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace ^ 2 -
+        (A : Matrix (Fin 2) (Fin 2) R).trace * (B : Matrix (Fin 2) (Fin 2) R).trace *
+          ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace -
+        (B : Matrix (Fin 2) (Fin 2) R).trace * (C : Matrix (Fin 2) (Fin 2) R).trace *
+          ((B * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace -
+        (A : Matrix (Fin 2) (Fin 2) R).trace * (C : Matrix (Fin 2) (Fin 2) R).trace *
+          ((A * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace +
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace *
+          ((B * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace *
+          ((A * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace - 4 := by
+  simp only [coe_mul]
+  rw [Matrix.trace_mul_mul_mul_trace_mul_mul_fin_two, A.det_coe, B.det_coe, C.det_coe]
+  ring
+
+end SpecialLinearGroup
+
+end Matrix
+
+/-! ### Ring maps adapted to an idempotent -/
+
+namespace Matrix
+
+variable {A S F : Type*} [Ring A] [Ring S] [FunLike F S (Matrix (Fin 2) (Fin 2) A)]
+  [RingHomClass F S (Matrix (Fin 2) (Fin 2) A)] {e : S} (ρ : F) (hρe : ρ e = !![1, 0; 0, 0])
+include hρe
+
+/-- If `ρ(e) = diag(1, 0)`, the trace coordinate `tr ρ(e u)` is the upper left entry of `ρ(u)`. -/
+theorem trace_apply_mul_of_apply_eq (u : S) : (ρ (e * u)).trace = ρ u 0 0 := by
+  rw [map_mul, hρe, eta_fin_two (ρ u)]
+  simp [trace_fin_two]
+
+/-- If `ρ(e) = diag(1, 0)`, the trace coordinate `tr ρ((1 - e) u)` is the lower right entry of
+`ρ(u)`. -/
+theorem trace_apply_one_sub_mul_of_apply_eq (u : S) : (ρ ((1 - e) * u)).trace = ρ u 1 1 := by
+  rw [map_mul, map_sub, map_one, hρe, eta_fin_two (ρ u)]
+  simp [trace_fin_two, one_fin_two]
+
+/-- If `ρ(e) = diag(1, 0)`, the off-diagonal pairing `tr ρ(e y (1 - e) z)` is the product of the
+upper right entry of `ρ(y)` and the lower left entry of `ρ(z)`. -/
+theorem trace_apply_mul_mul_one_sub_mul_of_apply_eq (y z : S) :
+    (ρ (e * y * (1 - e) * z)).trace = ρ y 0 1 * ρ z 1 0 := by
+  rw [map_mul, map_mul, map_mul, map_sub, map_one, hρe, eta_fin_two (ρ y), eta_fin_two (ρ z)]
+  simp [trace_fin_two, one_fin_two]
 
 end Matrix

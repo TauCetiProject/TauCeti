@@ -50,7 +50,11 @@ vector space target, without caps, are in `TauCeti.Geometry.Symplectic.Floer.Con
 those for the contractible action of a weakly exact form are in
 `TauCeti.Geometry.Symplectic.Floer.CylinderAction`.
 
-The existence, compactness and counting of continuation cylinders are not treated here.
+On `s ≥ 1` and on `s ≤ 0` a continuation cylinder solves the Floer equations of `H₁` and of `H₀`
+(`TauCeti.SmoothTwoForm.isComplexLinearMap_continuationHomotopy_of_one_le` and
+`TauCeti.SmoothTwoForm.isComplexLinearMap_continuationHomotopy_of_nonpos`), which is how its
+ends are compared with Floer cylinders. The existence, compactness and counting of continuation
+cylinders are not treated here.
 
 ## Main results
 
@@ -85,6 +89,28 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologica
   {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {H₀ H₁ : ℝ → M → ℝ} {u v : ℝ × ℝ → M}
   {a b : ℝ}
+
+/-- On `s ≥ 1` a continuation cylinder solves the Floer equation of `H₁(t) dt` and `J(1, t)`. -/
+theorem isComplexLinearMap_continuationHomotopy_of_one_le (ω : SmoothTwoForm I M)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ₁ : ∀ s t, 1 ≤ s → J (s, t) = J (1, t)) {z : ℝ × ℝ} (hz : 1 ≤ z.1)
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z).toLinearMap) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, z.2) (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u z).toLinearMap := by
+  rwa [ω.perturbedMFDeriv_congr_perturbation (Kt' := fun w ↦ H₁ w.2) u rfl
+    (funext (continuationHomotopy_of_one_le hz)), show J z = J (1, z.2) from hJ₁ z.1 z.2 hz] at hfl
+
+/-- On `s ≤ 0` a continuation cylinder solves the Floer equation of `H₀(t) dt` and `J(0, t)`. -/
+theorem isComplexLinearMap_continuationHomotopy_of_nonpos (ω : SmoothTwoForm I M)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ₀ : ∀ s t, s ≤ 0 → J (s, t) = J (0, t)) {z : ℝ × ℝ} (hz : z.1 ≤ 0)
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z).toLinearMap) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, z.2) (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₀ w.2) u z).toLinearMap := by
+  rwa [ω.perturbedMFDeriv_congr_perturbation (Kt' := fun w ↦ H₀ w.2) u rfl
+    (funext (continuationHomotopy_of_nonpos hz)), show J z = J (0, z.2) from hJ₀ z.1 z.2 hz] at hfl
 
 variable [FiniteDimensional ℝ E]
 

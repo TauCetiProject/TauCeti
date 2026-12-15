@@ -39,8 +39,9 @@ point (`TauCeti.Complex.contDiffAt_realChart`); a map `C^n` over `ℝ` at a poin
 real coordinates there (`TauCeti.Complex.contDiffAt_realChart_of_real`). The inversion `w ↦ w⁻¹`
 in real coordinates is an involution (`TauCeti.Complex.realChart_inv_involutive`) that inverts the
 Euclidean norm (`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), so it carries the
-neighbourhoods of infinity to the punctured neighbourhoods of `0`
-(`TauCeti.Complex.tendsto_realChart_inv_cocompact`); away from `0` it is smooth
+neighbourhoods of infinity to the punctured neighbourhoods of `0` and back
+(`TauCeti.Complex.tendsto_realChart_inv_cocompact`,
+`TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero`); away from `0` it is smooth
 (`TauCeti.Complex.contDiffAt_realChart_inv`) with Jacobian determinant `|w⁻¹|⁴`
 (`TauCeti.Complex.det_fderiv_realChart_inv`). Read through the inversion, a function vanishing on
 the disc `|w| < r` vanishes on `|ζ| > r⁻¹` (`TauCeti.Complex.apply_realChart_inv_eq_zero`), and
@@ -245,6 +246,20 @@ theorem tendsto_realChart_inv_cocompact :
     refine (Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq 0).le.trans_eq ?_
     rw [ContinuousLinearEquiv.coe_toHomeomorph, map_zero]
   exact h₂.comp (Filter.tendsto_inv₀_cobounded'.comp h₁)
+
+/-- The inversion, read in real coordinates, sends `0` to the point at infinity: along the
+punctured neighbourhoods of `0` it tends to infinity, in the cocompact filter. -/
+theorem tendsto_realChart_inv_nhdsNE_zero :
+    Filter.Tendsto (realChart (·⁻¹)) (nhdsWithin 0 {0}ᶜ) (Filter.cocompact (ℝ × ℝ)) := by
+  have h₁ : Filter.Tendsto Complex.equivRealProdCLM.symm (nhdsWithin 0 {0}ᶜ)
+      (nhdsWithin 0 {0}ᶜ) := by
+    refine (Complex.equivRealProdCLM.symm.toHomeomorph.map_punctured_nhds_eq 0).le.trans_eq ?_
+    rw [ContinuousLinearEquiv.coe_toHomeomorph, map_zero]
+  have h₂ : Filter.Tendsto Complex.equivRealProdCLM (Bornology.cobounded ℂ)
+      (Filter.cocompact (ℝ × ℝ)) := by
+    rw [Metric.cobounded_eq_cocompact]
+    exact Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact
+  exact h₂.comp (Filter.tendsto_inv₀_nhdsNE_zero.comp h₁)
 
 /-- The inversion inverts the Euclidean norm. -/
 theorem norm_equivRealProdCLM_symm_realChart_inv (w : ℝ × ℝ) :

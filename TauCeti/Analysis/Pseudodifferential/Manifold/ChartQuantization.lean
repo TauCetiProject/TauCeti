@@ -61,7 +61,12 @@ of order `m - k`
   equal to `1` on the support of `φ` does not change the chart quantization.
 * `OpenPartialHomeomorph.chartQuantization_eq_mulLeft_comp_comp_mulLeft`: localization, the chart
   quantization of the symbol of a chart compression of `P` by `φ` and `ψ` is `φ P ψ`, with the
-  cutoffs read on `M`.
+  cutoffs read on `M`. Localized by arbitrary cutoffs `φ₁` and `ψ₁` it is `φ₁ φ P ψ₁ ψ`
+  (`OpenPartialHomeomorph.chartQuantization_eq_mulLeft_mul_comp_comp_mulLeft_mul`), hence `φ₁ P ψ₁`
+  when `φ` and `ψ` equal `1` on the supports of `φ₁` and `ψ₁`
+  (`OpenPartialHomeomorph.chartQuantization_eq_mulLeft_comp_comp_mulLeft_of_eq_one`).
+* `OpenPartialHomeomorph.chartQuantization_eq_of_eqOn_symm`: the chart quantization only depends on
+  the inverse of the chart over the supports of the cutoffs.
 * `OpenPartialHomeomorph.exists_complexChartCompression_chartQuantization_eq`: the compression of a
   chart quantization in any chart is the quantization of a classical symbol of the same order, with
   principal symbol transformed by the cotangent map of the transition map.
@@ -96,22 +101,30 @@ include he
 
 /-! ### The chart quantization -/
 
+/-- The pullback by `ψ` of the Schwartz function `ψ₁ · (u ∘ e⁻¹)`, read on `M`, is `ψ₁ ψ u`, with
+the cutoffs read on `M` through the chart and extended by `0`. -/
+theorem complexCutoffPullback_cutoffPushforwardSchwartz_eq_mul
+    (ψ ψ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff (e.cutoffPushforwardSchwartz he ψ₁ u)
+      ((e.cutoffPushforwardSchwartz he ψ₁ u).smooth ⊤)) =
+      e.complexCutoffPullback he ψ₁ 1 * e.complexCutoffPullback he ψ 1 * u := by
+  ext q
+  by_cases hq : q ∈ e.source
+  · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hq,
+      ContMDiffMap.coe_ofContDiff, cutoffPushforwardSchwartz_apply, e.left_inv hq,
+      ContMDiffMap.coe_one, Pi.one_apply, Complex.real_smul]
+    ring
+  · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
+
 /-- For a cutoff `ψ₁` equal to `1` on the support of `ψ`, the pullback by `ψ` of the Schwartz
 function `ψ₁ · (u ∘ e⁻¹)`, read on `M`, is `ψ u`, with `ψ` read on `M` through the chart. -/
 theorem complexCutoffPullback_cutoffPushforwardSchwartz {ψ ψ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     (hψ₁ : EqOn ψ₁ 1 (tsupport ψ)) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff (e.cutoffPushforwardSchwartz he ψ₁ u)
       ((e.cutoffPushforwardSchwartz he ψ₁ u).smooth ⊤)) = e.complexCutoffPullback he ψ 1 * u := by
-  ext q
-  by_cases hq : q ∈ e.source
-  · have h := mul_complexCutoffPullback_apply_of_eq_smul he ψ (g := 1)
-      (hψ₁.mono inter_subset_left)
-      (f := ContMDiffMap.ofContDiff _ ((e.cutoffPushforwardSchwartz he ψ₁ u).smooth ⊤))
-      (fun y ↦ by rw [ContMDiffMap.coe_ofContDiff, cutoffPushforwardSchwartz_apply]) hq
-    rw [Pi.one_apply, one_mul, one_mul, e.left_inv hq] at h
-    rw [h, ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hq,
-      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul]
-  · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
+  rw [complexCutoffPullback_cutoffPushforwardSchwartz_eq_mul,
+    mul_comm (e.complexCutoffPullback he ψ₁ 1),
+    complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he fun y hy ↦ hψ₁ hy]
 
 /-- The **quantization of a classical symbol `a` in the chart `e`**, localized by cutoffs `φ` and
 `ψ` with compact supports in the chart target: the operator
@@ -218,6 +231,28 @@ theorem chartQuantization_eq_smul (φ ψ : 𝓓(⟨e.target, e.open_target⟩, �
   · rw [chartQuantization_apply_of_notMem he φ ψ a u hp,
       chartQuantization_apply_of_notMem he φ ψ b u hp, mul_zero]
 
+/-- The chart quantization is additive in the symbol: `Op_e(a + b) = Op_e(a) + Op_e(b)`. -/
+@[simp]
+theorem chartQuantization_add (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (a b : ClassicalSymbol n ℂ ℂ m) :
+    e.chartQuantization he φ ψ (a + b) =
+      e.chartQuantization he φ ψ a + e.chartQuantization he φ ψ b :=
+  chartQuantization_eq_add he φ ψ (by rw [ClassicalSymbol.toSymbol_add, Symbol.coefficient_add])
+
+/-- The chart quantization is homogeneous in the symbol: `Op_e(c • a) = c • Op_e(a)`. -/
+@[simp]
+theorem chartQuantization_smul (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (c : ℂ)
+    (a : ClassicalSymbol n ℂ ℂ m) :
+    e.chartQuantization he φ ψ (c • a) = c • e.chartQuantization he φ ψ a :=
+  chartQuantization_eq_smul he φ ψ c
+    (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul])
+
+/-- The chart quantization of the zero symbol is zero. -/
+@[simp]
+theorem chartQuantization_zero (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    e.chartQuantization he φ ψ (0 : ClassicalSymbol n ℂ ℂ m) = 0 := by
+  rw [← zero_smul ℂ (0 : ClassicalSymbol n ℂ ℂ m), chartQuantization_smul, zero_smul]
+
 /-- **Localizing the symbol of a chart quantization.** If `θ` is equal to `1` on the support of
 `φ`, the chart quantization of `θ a` by `φ` and `ψ` is that of `a`, since `Op(θ a) = θ Op(a)` and
 `φ θ = φ`. -/
@@ -235,6 +270,20 @@ theorem chartQuantization_smulLeft (φ ψ : 𝓓(⟨e.target, e.open_target⟩, 
     · rw [hθφ _ (subset_tsupport _ hφp), one_smul]
   · rw [chartQuantization_apply_of_notMem he φ ψ _ u hp,
       chartQuantization_apply_of_notMem he φ ψ a u hp]
+
+/-- **Changing the chart of a chart quantization.** If two charts have the same inverse on the
+supports of the cutoffs `φ` and `ψ`, read as test functions on both chart targets, then the
+quantizations of `a` in either chart are the same operator. -/
+theorem chartQuantization_eq_of_eqOn_symm {e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {φ' ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
+    (hφφ' : (φ : CoordinateSpace n → ℝ) = φ') (hψψ' : (ψ : CoordinateSpace n → ℝ) = ψ')
+    (h : EqOn e.symm e'.symm (tsupport φ ∪ tsupport ψ)) (a : ClassicalSymbol n ℂ ℂ m) :
+    e.chartQuantization he φ ψ a = e'.chartQuantization he' φ' ψ' a := by
+  ext u : 1
+  rw [chartQuantization_eq_complexCutoffPullback, chartQuantization_eq_complexCutoffPullback,
+    e.complexCutoffPullback_congr he he' hφφ' (h.mono subset_union_left),
+    e.cutoffPushforwardSchwartz_congr he he' hψψ' (h.mono subset_union_right)]
 
 /-- The chart quantization is supported in the image of the support of `φ` under the inverse of
 the chart. -/
@@ -291,9 +340,34 @@ variable {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ �
   C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
 /-- **Localization.** Let `a` be the symbol of the chart compression of an operator `P` by cutoffs
-`φ` and `ψ` in a chart `e`. For cutoffs `φ₁` and `ψ₁` equal to `1` on the supports of `φ` and
-`ψ`, the chart quantization of `a` localized by `φ₁` and `ψ₁` is `u ↦ φ · P (ψ u)`, where `φ` and
-`ψ` are read on `M` through the chart and extended by `0`. -/
+`φ` and `ψ` in a chart `e`. For all cutoffs `φ₁` and `ψ₁`, the chart quantization of `a` localized
+by `φ₁` and `ψ₁` is `u ↦ φ₁ φ · P (ψ₁ ψ u)`, where the cutoffs are read on `M` through the chart
+and extended by `0`. -/
+theorem chartQuantization_eq_mulLeft_mul_comp_comp_mulLeft_mul
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {a : ClassicalSymbol n ℂ ℂ m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u x =
+        e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x)
+    (φ₁ ψ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    e.chartQuantization he φ₁ ψ₁ a =
+      LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ₁ 1 * e.complexCutoffPullback he φ 1) ∘ₗ P ∘ₗ
+        LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ₁ 1 * e.complexCutoffPullback he ψ 1) := by
+  ext u p
+  by_cases hp : p ∈ e.source
+  · rw [chartQuantization_apply_of_mem he φ₁ ψ₁ a u (cutoffPushforwardSchwartz_apply he ψ₁ u) hp,
+      ha, complexChartCompression_apply, e.left_inv hp,
+      complexCutoffPullback_cutoffPushforwardSchwartz_eq_mul]
+    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
+      complexCutoffPullback_apply_of_mem he _ _ hp, ContMDiffMap.coe_one, Pi.one_apply,
+      Complex.real_smul]
+    ring
+  · simp [chartQuantization_apply_of_notMem he _ _ a u hp,
+      complexCutoffPullback_apply_of_notMem he _ _ hp]
+
+/-- **Localization by larger cutoffs.** Let `a` be the symbol of the chart compression of an
+operator `P` by cutoffs `φ` and `ψ` in a chart `e`. For cutoffs `φ₁` and `ψ₁` equal to `1` on the
+supports of `φ` and `ψ`, the chart quantization of `a` localized by `φ₁` and `ψ₁` is
+`u ↦ φ · P (ψ u)`, where `φ` and `ψ` are read on `M` through the chart and extended by `0`. -/
 theorem chartQuantization_eq_mulLeft_comp_comp_mulLeft {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     {a : ClassicalSymbol n ℂ ℂ m}
     (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
@@ -304,22 +378,31 @@ theorem chartQuantization_eq_mulLeft_comp_comp_mulLeft {φ ψ : 𝓓(⟨e.target
     e.chartQuantization he φ₁ ψ₁ a =
       LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ P ∘ₗ
         LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1) := by
-  ext u p
-  -- The input `ψ₁ · (u ∘ e⁻¹)` of `Op(a)`, as a Schwartz function.
-  set v := cutoffPushforwardSchwartz he ψ₁ u
-  have hv (y : CoordinateSpace n) : v y = ψ₁ y • u (e.symm y) :=
-    cutoffPushforwardSchwartz_apply he ψ₁ u y
-  by_cases hp : p ∈ e.source
-  · -- Read on `M`, the pullback of `v` by `ψ` is `ψ u`, since `ψ₁ = 1` on the support of `ψ`.
-    rw [chartQuantization_apply_of_mem he φ₁ ψ₁ a u hv hp, ha, complexChartCompression_apply,
-      e.left_inv hp, complexCutoffPullback_cutoffPushforwardSchwartz he hψ₁ u]
-    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
-      complexCutoffPullback_apply_of_mem he _ _ hp, ContMDiffMap.coe_one, Pi.one_apply,
-      smul_one_mul]
-    exact smul_eq_right_of_ne_zero_imp_eq_one fun h ↦
-      hφ₁ (subset_tsupport _ (left_ne_zero_of_smul h))
-  · simp [chartQuantization_apply_of_notMem he _ _ a u hp,
-      complexCutoffPullback_apply_of_notMem he _ _ hp]
+  rw [chartQuantization_eq_mulLeft_mul_comp_comp_mulLeft_mul he ha, mul_comm,
+    complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he
+      fun y hy ↦ hφ₁ hy, mul_comm,
+    complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he
+      fun y hy ↦ hψ₁ hy]
+
+/-- **Localization by smaller cutoffs.** Let `a` be the symbol of the chart compression of an
+operator `P` by cutoffs `φ` and `ψ` in a chart `e`. For cutoffs `φ₁` and `ψ₁` on whose supports `φ`
+and `ψ` equal `1`, the chart quantization of `a` localized by `φ₁` and `ψ₁` is `u ↦ φ₁ · P (ψ₁ u)`:
+the symbol `a` is a full symbol of `P` over the region where `φ` and `ψ` equal `1`. -/
+theorem chartQuantization_eq_mulLeft_comp_comp_mulLeft_of_eq_one
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {a : ClassicalSymbol n ℂ ℂ m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u x =
+        e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x)
+    {φ₁ ψ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ₁ : EqOn φ 1 (tsupport φ₁))
+    (hψ₁ : EqOn ψ 1 (tsupport ψ₁)) :
+    e.chartQuantization he φ₁ ψ₁ a =
+      LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ₁ 1) ∘ₗ P ∘ₗ
+        LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ₁ 1) := by
+  rw [chartQuantization_eq_mulLeft_mul_comp_comp_mulLeft_mul he ha,
+    complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he
+      fun y hy ↦ hφ₁ hy,
+    complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he
+      fun y hy ↦ hψ₁ hy]
 
 /-- **A chart quantization as a multiplication of a pullback.** For a cutoff `θ` equal to `1` on
 the support of `φ`, the chart quantization `Op_e(a)` localized by `φ` and `ψ` is

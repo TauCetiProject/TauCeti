@@ -22,7 +22,9 @@ The constructions preserve joins and arbitrary suprema and commute with tensor-p
 maps. Over a commutative ring, tensoring a quotient map has the corresponding tensor ideal
 as its kernel; tensoring two surjective algebra maps, for instance two quotient maps, has the
 sum of the two tensor ideals as its kernel. Quotients of a noncommutative algebra require a
-two-sided ideal.
+two-sided ideal. For commutative `A` and `B`, the kernel of `A ⊗[R] B → (A ⧸ I) ⊗[R] B` is
+also the submodule `I • ⊤` of the `A`-module `A ⊗[R] B`
+(`Ideal.mem_smul_top_iff_tensorProduct_map_quotient_id_eq_zero`).
 
 The kernel formulas use Mathlib's tensor-product right-exactness theorems.
 -/
@@ -69,8 +71,8 @@ right. -/
 theorem mem_leftTensorIdeal_iff {I : Ideal A} {x : A ⊗[R] B} :
     x ∈ leftTensorIdeal R B I ↔
       x ∈ LinearMap.range ((I.restrictScalars R).subtype.rTensor B) := by
-  rw [leftTensorIdeal_def, AlgHom.toRingHom_eq_coe, map_coe,
-    ← Submodule.restrictScalars_mem R, map_includeLeft_eq]
+  rw [leftTensorIdeal_def, ← Submodule.restrictScalars_mem R, ← map_includeLeft_eq]
+  exact Iff.rfl
 
 /-- The order universal property for `I ⊗ B`. -/
 theorem leftTensorIdeal_le_iff {I : Ideal A} {J : Ideal (A ⊗[R] B)} :
@@ -95,8 +97,8 @@ theorem leftTensorIdeal_iSup {ι : Sort*} (I : ι → Ideal A) :
 @[simp]
 theorem leftTensorIdeal_sup (I J : Ideal A) :
     leftTensorIdeal R B (I ⊔ J) = leftTensorIdeal R B I ⊔ leftTensorIdeal R B J :=
-  map_sup
-    (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := B)).toRingHom I J
+  map_sup I J
+    (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := B)).toRingHom
 
 end Left
 
@@ -133,8 +135,8 @@ left. -/
 theorem mem_rightTensorIdeal_iff {I : Ideal B} {x : A ⊗[R] B} :
     x ∈ rightTensorIdeal R A I ↔
       x ∈ LinearMap.range ((I.restrictScalars R).subtype.lTensor A) := by
-  rw [rightTensorIdeal_def, AlgHom.toRingHom_eq_coe, map_coe,
-    ← Submodule.restrictScalars_mem R, map_includeRight_eq]
+  rw [rightTensorIdeal_def, ← Submodule.restrictScalars_mem R, ← map_includeRight_eq]
+  exact Iff.rfl
 
 /-- As an `R`-submodule, `A ⊗ I` is the base change of `I` to `A`. -/
 theorem restrictScalars_rightTensorIdeal_eq_baseChange (I : Ideal B) :
@@ -169,8 +171,8 @@ theorem rightTensorIdeal_iSup {ι : Sort*} (I : ι → Ideal B) :
 @[simp]
 theorem rightTensorIdeal_sup (I J : Ideal B) :
     rightTensorIdeal R A (I ⊔ J) = rightTensorIdeal R A I ⊔ rightTensorIdeal R A J :=
-  map_sup
-    (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom I J
+  map_sup I J
+    (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom
 
 end Right
 
@@ -180,23 +182,54 @@ variable {R A B : Type*} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R
 
 /-- The kernel of tensoring the quotient map on the right is the right tensor ideal. -/
 theorem ker_tensorProduct_map_id_quotient (I : Ideal B) [I.IsTwoSided] :
-    RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R A) (Quotient.mkₐ R I)) =
-      rightTensorIdeal R A I := by
-  simpa only [rightTensorIdeal_def, AlgHom.coe_ideal_map, AlgHom.toRingHom_eq_coe,
-    AlgHom.ker_coe, Quotient.mkₐ_ker] using
-    Algebra.TensorProduct.lTensor_ker (A := A) (Quotient.mkₐ R I)
-      (Quotient.mkₐ_surjective R I)
+    RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R A) (Quotient.mkₐ R I) :
+      A ⊗[R] B →+* A ⊗[R] (B ⧸ I)) = rightTensorIdeal R A I := by
+  rw [Algebra.TensorProduct.lTensor_ker _ (Quotient.mkₐ_surjective R I), Quotient.mkₐ_ker]
+  rfl
 
 /-- The kernel of tensoring the quotient map on the left is the left tensor ideal. -/
 theorem ker_tensorProduct_map_quotient_id (I : Ideal A) [I.IsTwoSided] :
-    RingHom.ker (Algebra.TensorProduct.map (Quotient.mkₐ R I) (AlgHom.id R B)) =
-      leftTensorIdeal R B I := by
-  simpa only [leftTensorIdeal_def, AlgHom.coe_ideal_map, AlgHom.toRingHom_eq_coe,
-    AlgHom.ker_coe, Quotient.mkₐ_ker] using
-    Algebra.TensorProduct.rTensor_ker (C := B) (Quotient.mkₐ R I)
-      (Quotient.mkₐ_surjective R I)
+    RingHom.ker (Algebra.TensorProduct.map (Quotient.mkₐ R I) (AlgHom.id R B) :
+      A ⊗[R] B →+* (A ⧸ I) ⊗[R] B) = leftTensorIdeal R B I := by
+  rw [Algebra.TensorProduct.rTensor_ker _ (Quotient.mkₐ_surjective R I), Quotient.mkₐ_ker]
+  rfl
 
 end Quotient
+
+section SMulTop
+
+variable {R A B : Type*} [CommRing R] [CommRing A] [Ring B] [Algebra R A] [Algebra R B]
+
+/-- For an ideal `I` of a commutative `R`-algebra `A` and an `R`-algebra `B`, which need not be
+commutative, an element of `A ⊗[R] B` lies in the submodule `I • ⊤` of the `A`-module `A ⊗[R] B`
+exactly when its image in `(A ⧸ I) ⊗[R] B` vanishes. -/
+theorem mem_smul_top_iff_tensorProduct_map_quotient_id_eq_zero (I : Ideal A) {m : A ⊗[R] B} :
+    m ∈ I • (⊤ : Submodule A (A ⊗[R] B)) ↔
+      Algebra.TensorProduct.map (Quotient.mkₐ R I) (AlgHom.id R B) m = 0 := by
+  -- Both conditions say that `m` lies in the image of `I ⊗[R] B`.
+  rw [← RingHom.coe_coe, ← RingHom.mem_ker, ker_tensorProduct_map_quotient_id,
+    mem_leftTensorIdeal_iff]
+  refine ⟨fun hm ↦ ?_, ?_⟩
+  · have key (a : A) (ha : a ∈ I) (t : A ⊗[R] B) :
+        a • t ∈ LinearMap.range ((I.restrictScalars R).subtype.rTensor B) := by
+      induction t using TensorProduct.inductionOn with
+      | tmul x y =>
+        exact ⟨⟨a * x, I.mul_mem_right x ha⟩ ⊗ₜ[R] y, by
+          rw [LinearMap.rTensor_tmul, Submodule.subtype_apply, TensorProduct.smul_tmul',
+            smul_eq_mul]⟩
+      | add s t hs ht => rw [smul_add]; exact add_mem hs ht
+    exact Submodule.smul_induction_on hm (fun a ha t _ ↦ key a ha t) fun s t hs ht ↦
+      add_mem hs ht
+  · rintro ⟨z, rfl⟩
+    induction z using TensorProduct.inductionOn with
+    | tmul a y =>
+      have h : (a : A) ⊗ₜ[R] y = (a : A) • ((1 : A) ⊗ₜ[R] y) := by
+        rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+      rw [LinearMap.rTensor_tmul, Submodule.subtype_apply, h]
+      exact Submodule.smul_mem_smul a.property Submodule.mem_top
+    | add s t hs ht => rw [map_add]; exact add_mem hs ht
+
+end SMulTop
 
 end Ideal
 
@@ -248,11 +281,10 @@ ideals generated by their kernels. The left factor `f` may be an algebra map ove
 theorem ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal
     (f : A →ₐ[S] C) (g : B →ₐ[R] D)
     (hf : Function.Surjective f) (hg : Function.Surjective g) :
-    RingHom.ker (Algebra.TensorProduct.map f g) =
-      Ideal.leftTensorIdeal R B (RingHom.ker f) ⊔
-        Ideal.rightTensorIdeal R A (RingHom.ker g) := by
-  simpa only [Ideal.leftTensorIdeal_def, Ideal.rightTensorIdeal_def, coe_ideal_map,
-    toRingHom_eq_coe] using Algebra.TensorProduct.map_ker f g hf hg
+    RingHom.ker (Algebra.TensorProduct.map f g : A ⊗[R] B →+* C ⊗[R] D) =
+      Ideal.leftTensorIdeal R B (RingHom.ker (f : A →+* C)) ⊔
+        Ideal.rightTensorIdeal R A (RingHom.ker (g : B →+* D)) :=
+  Algebra.TensorProduct.map_ker f g hf hg
 
 end Ring
 
@@ -266,9 +298,9 @@ variable {R A B : Type*} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R
 ideals. -/
 theorem ker_tensorProduct_map_quotient_quotient (I : Ideal A) (J : Ideal B) [I.IsTwoSided]
     [J.IsTwoSided] :
-    RingHom.ker (Algebra.TensorProduct.map (Quotient.mkₐ R I) (Quotient.mkₐ R J)) =
-      leftTensorIdeal R B I ⊔ rightTensorIdeal R A J := by
-  simpa only [AlgHom.ker_coe, Quotient.mkₐ_ker] using
+    RingHom.ker (Algebra.TensorProduct.map (Quotient.mkₐ R I) (Quotient.mkₐ R J) :
+      A ⊗[R] B →+* (A ⧸ I) ⊗[R] (B ⧸ J)) = leftTensorIdeal R B I ⊔ rightTensorIdeal R A J := by
+  simpa only [Quotient.mkₐ_ker] using
     AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal (Quotient.mkₐ R I)
       (Quotient.mkₐ R J) (Quotient.mkₐ_surjective R I) (Quotient.mkₐ_surjective R J)
 

@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.PDE.Incompressible.MildSolution.LerayHopf
 public import TauCeti.Analysis.PDE.Incompressible.StrongSolution
-public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.FujitaKato
 import TauCeti.Analysis.PDE.Incompressible.ProdiSerrinRegularity
+import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 
 /-!
 # Fujita–Kato solutions with initial values in `H¹` are strong
@@ -32,6 +33,11 @@ class `L⁴(0, T; L⁶)`, so it is strong by the regularity theorem
 `TauCeti.IsNavierStokesWeakSolution.isNavierStokesStrongSolution_of_memLp`, which compares the
 solution with its translates.
 
+For `u₀ ∈ H¹_σ(E)` the seminorm `|u₀|_{\dot H^1}` is `‖∇u₀‖₂`, the square root of
+`TauCeti.SolenoidalW1p.gradientForm` on the diagonal
+(`TauCeti.SolenoidalW1p.eHomogeneousSobolevNorm_one_eq`), so both existence theorems can be stated
+with `‖∇u₀‖₂` and the exponents `p = 3`, `r = 6` fixed.
+
 ## Main declarations
 
 * `TauCeti.IsNavierStokesMildSolutionAE.exists_isNavierStokesStrongSolution`: a Fujita–Kato
@@ -40,6 +46,9 @@ solution with its translates.
   whenever `T ‖∇u₀‖₂⁴ ≤ c ν³`.
 * `TauCeti.exists_isNavierStokesStrongSolution_of_enorm_mul_le`: strong solutions on `(0, T)` for
   every `T` when `‖u₀‖₂ ‖∇u₀‖₂ ≤ c ν²`.
+* `TauCeti.exists_isNavierStokesStrongSolution_of_mul_gradientForm_sq_le` and
+  `TauCeti.exists_isNavierStokesStrongSolution_of_norm_mul_sqrt_le`: the same two statements for
+  `u₀ ∈ H¹_σ(E)`, with `‖∇u₀‖₂` the square root of `TauCeti.SolenoidalW1p.gradientForm`.
 
 ## References
 
@@ -147,5 +156,83 @@ theorem exists_isNavierStokesStrongSolution_of_enorm_mul_le (hE : finrank ℝ E 
   refine ⟨c, hc, fun ν hν u₀ hsmall T hT ↦ ?_⟩
   obtain ⟨u, hu', hu, -⟩ := h hν _ hsmall T
   exact ⟨u, hu', hu, hu.exists_isNavierStokesStrongSolution hE hν hT hu'⟩
+
+/-! ### The conditions in terms of `‖∇u₀‖₂` -/
+
+/-- **The homogeneous seminorm of order one on `H¹_σ`.** For `u ∈ H¹_σ(E)`, the seminorm
+`|u|_{\dot H^1}`, computed for the complexification of `u`, is `‖∇u‖₂`, the square root of
+`TauCeti.SolenoidalW1p.gradientForm` on the diagonal
+(`TauCeti.HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm`). -/
+theorem SolenoidalW1p.eHomogeneousSobolevNorm_one_eq (u : SolenoidalW1p E 2 (volume : Measure E)) :
+    Lp.eHomogeneousSobolevNorm ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
+      (toLpL E 2 volume u : Lp E 2 (volume : Measure E))) 1 =
+      ENNReal.ofReal √(gradientForm volume u u) := by
+  have hD := Lp.memLp (weakFDerivL E 2 volume u)
+  rw [(hasWeakFDerivOn u).eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm hD,
+    hD.hilbertSchmidtNorm.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
+    gradientForm_apply_self, Real.sqrt_eq_rpow, ENNReal.toReal_ofNat]
+  congr 2
+  · refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    simp only [Real.norm_eq_abs, abs_of_nonneg (ContinuousLinearMap.hilbertSchmidtNorm_nonneg _),
+      Real.rpow_two]
+  · norm_num
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The exponents `p = 3`, `r = 6` of the Fujita–Kato theory in dimension three. -/
+private theorem inv_six_add_finrank_inv (hE : finrank ℝ E = 3) :
+    (6 : ℝ≥0∞)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹ := by
+  rw [hE, ← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp),
+    ENNReal.toReal_add (by simp) (by simp)]
+  norm_num
+
+variable (E) in
+/-- **Strong solutions for initial values in `H¹_σ`, in terms of `‖∇u₀‖₂`.** Let `E` have
+dimension three. There is a constant `c > 0`, independent of `ν`, `u₀` and `T`, such that for
+`ν > 0`, `T > 0` and `u₀ ∈ H¹_σ(E)` with `T ‖∇u₀‖₂⁴ ≤ c ν³` there is a strong solution on `(0, T)`
+with no force and initial value `u₀`. Here `‖∇u₀‖₂²` is `TauCeti.SolenoidalW1p.gradientForm` on the
+diagonal. This is `TauCeti.exists_isNavierStokesStrongSolution_of_mul_pow_four_le` with
+`TauCeti.SolenoidalW1p.eHomogeneousSobolevNorm_one_eq`. -/
+theorem exists_isNavierStokesStrongSolution_of_mul_gradientForm_sq_le (hE : finrank ℝ E = 3) :
+    ∃ c, 0 < c ∧ ∀ ⦃ν : ℝ⦄, 0 < ν → ∀ (u₀ : SolenoidalW1p E 2 (volume : Measure E)) (T : ℝ),
+      0 < T → T * gradientForm volume u₀ u₀ ^ 2 ≤ c * ν ^ 3 →
+      ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E),
+        IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume u₀) 0 T v := by
+  have : Fact ((1 : ℝ≥0∞) ≤ 3) := ⟨by norm_num⟩
+  have : Fact ((1 : ℝ≥0∞) ≤ 6) := ⟨by norm_num⟩
+  obtain ⟨c, hc, h⟩ := exists_isNavierStokesStrongSolution_of_mul_pow_four_le E 3 6 hE
+    (by norm_num) (inv_six_add_finrank_inv hE)
+  refine ⟨c, hc, fun ν hν u₀ T hT hsmall ↦ ?_⟩
+  have hy := gradientForm_self_nonneg (μ := (volume : Measure E)) u₀
+  obtain ⟨-, -, -, v, -, hv⟩ := h hν u₀ T hT (by
+    rw [SolenoidalW1p.eHomogeneousSobolevNorm_one_eq, ← ENNReal.ofReal_pow (by positivity),
+      ← ENNReal.ofReal_mul hT.le]
+    refine ENNReal.ofReal_le_ofReal (le_of_eq_of_le ?_ hsmall)
+    rw [show √(gradientForm volume u₀ u₀) ^ 4 = (√(gradientForm volume u₀ u₀) ^ 2) ^ 2 by ring,
+      Real.sq_sqrt hy])
+  exact ⟨v, hv⟩
+
+variable (E) in
+/-- **Global strong solutions for initial values in `H¹_σ`, in terms of `‖∇u₀‖₂`.** Let `E` have
+dimension three. There is a constant `c > 0`, independent of `ν`, `u₀` and `T`, such that for
+`ν > 0` and `u₀ ∈ H¹_σ(E)` with `‖u₀‖₂ ‖∇u₀‖₂ ≤ c ν²` there is a strong solution on every `(0, T)`
+with no force and initial value `u₀`. Here `‖∇u₀‖₂²` is `TauCeti.SolenoidalW1p.gradientForm` on the
+diagonal. This is `TauCeti.exists_isNavierStokesStrongSolution_of_enorm_mul_le` with
+`TauCeti.SolenoidalW1p.eHomogeneousSobolevNorm_one_eq`. -/
+theorem exists_isNavierStokesStrongSolution_of_norm_mul_sqrt_le (hE : finrank ℝ E = 3) :
+    ∃ c, 0 < c ∧ ∀ ⦃ν : ℝ⦄, 0 < ν → ∀ u₀ : SolenoidalW1p E 2 (volume : Measure E),
+      ‖(toLpL E 2 volume u₀ : Lp E 2 (volume : Measure E))‖ * √(gradientForm volume u₀ u₀) ≤
+        c * ν ^ 2 →
+      ∀ T : ℝ, 0 < T → ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E),
+        IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume u₀) 0 T v := by
+  have : Fact ((1 : ℝ≥0∞) ≤ 3) := ⟨by norm_num⟩
+  have : Fact ((1 : ℝ≥0∞) ≤ 6) := ⟨by norm_num⟩
+  obtain ⟨c, hc, h⟩ := exists_isNavierStokesStrongSolution_of_enorm_mul_le E 3 6 hE
+    (by norm_num) (inv_six_add_finrank_inv hE)
+  refine ⟨c, hc, fun ν hν u₀ hsmall T hT ↦ ?_⟩
+  obtain ⟨-, -, -, v, -, hv⟩ := h hν u₀ (by
+    rw [SolenoidalW1p.eHomogeneousSobolevNorm_one_eq, ← ofReal_norm,
+      ← ENNReal.ofReal_mul (norm_nonneg _)]
+    exact ENNReal.ofReal_le_ofReal hsmall) T hT
+  exact ⟨v, hv⟩
 
 end TauCeti

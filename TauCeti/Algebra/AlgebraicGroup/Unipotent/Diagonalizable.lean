@@ -57,8 +57,8 @@ In the `TauCeti.FiniteTypeCommHopfAlgCat` namespace:
 * `sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent`: a diagonalizable closed subgroup
   meets a smooth unipotent closed subgroup trivially, in the Hopf-ideal form
   `I ⊔ U = augmentation`.
-* `comp_mkQuotient_surjective_of_groupLikeSpanned`: a geometrically reduced diagonalizable closed
-  subgroup maps by a closed immersion to the quotient by a smooth unipotent subgroup.
+* `comp_mkQuotient_surjective_of_groupLikeSpanned`: a diagonalizable closed subgroup maps by a
+  closed immersion to the quotient by a smooth unipotent subgroup.
 
 ## References
 
@@ -197,16 +197,15 @@ theorem sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent {I U : HopfId
 variable {G} in
 /-- **A diagonalizable closed subgroup maps by a closed immersion to the quotient by a smooth
 unipotent subgroup**, over an algebraically closed field. Let `π : O(Q) ⟶ O(G)` represent a
-homomorphism `G → Q` whose kernel is smooth and unipotent, and let `J` cut out a geometrically
-reduced closed subgroup `D` of `G` whose coordinate algebra is spanned by its group-like elements.
+homomorphism `G → Q` whose kernel is smooth and unipotent, and let `J` cut out a closed subgroup
+`D` of `G` whose coordinate algebra is spanned by its group-like elements.
 Then the coordinate map of the composite `D → G → Q` is surjective. -/
 theorem comp_mkQuotient_surjective_of_groupLikeSpanned
     {Q : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶ G.obj)
     (hπ : smoothUnipotentCommHopfAlgProperty k (quotient G (CommHopfAlgCat.kernelHopfIdeal π)))
-    {J : HopfIdeal k G} (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J))
-    [Algebra.IsGeometricallyReduced k (CommHopfAlgCat.quotient G.obj J)] :
+    {J : HopfIdeal k G} (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J)) :
     Function.Surjective (π ≫ CommHopfAlgCat.mkQuotient G.obj J).hom :=
-  CommHopfAlgCat.surjective_of_kernelHopfIdeal_eq_augmentation _
+  (π ≫ CommHopfAlgCat.mkQuotient G.obj J).surjective_of_kernelHopfIdeal_eq_augmentation
     ((CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff π J).mpr
       (sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent G hJ hπ))
 

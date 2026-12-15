@@ -23,8 +23,9 @@ A difference `q ^ n - q ^ i` of two powers of one base `q` with `i ≤ n` factor
 `a ^ n - b ^ n` of powers of two bases below by `(a + b) * a ^ (n - 2)`. Finally, a bound
 `p ^ (a * k) ≤ C * p ^ (b * k)` holding for every `k` forces `a ≤ b` when `1 < p`. Sums of numbers
 below powers of two stay below the next power of two: `a < 2 ^ m` and `b < 2 ^ n` give
-`a + b + 1 < 2 ^ (max m n + 1)`. The powers of `q` are `1` and the multiples of `q` whose
-quotient by `q` is again a power of `q`.
+`a + b + 1 < 2 ^ (max m n + 1)`, and a square is at most twice the matching power of two:
+`n ^ 2 ≤ 2 ^ (n + 1)`. The powers of `q` are `1` and the multiples of `q` whose quotient by `q` is
+again a power of `q`.
 
 ## Main results
 
@@ -38,6 +39,8 @@ quotient by `q` is again a power of `q`.
   prime divisor distinct from `p` if and only if it is a power of `p`.
 * `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one`: `q ^ n - q ^ i = q ^ i * (q ^ (n - i) - 1)` for
   `i ≤ n`.
+* `Nat.pow_add_lt_pow_add`: for `a < b` and `b > 1`, raising both bases to the same power
+  `k > 1` strictly increases their difference.
 * `Nat.add_mul_pow_sub_two_lt_pow_sub_pow`: the strict lower bound above.
 * `Nat.le_of_forall_pow_mul_le_mul_pow`: if `p ^ (a * k) ≤ C * p ^ (b * k)` for every `k`, where
   `1 < p`, then `a ≤ b`; exponential growth rates are compared by their exponents.
@@ -45,6 +48,7 @@ quotient by `q` is again a power of `q`.
   of `q`.
 * `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
   `b < 2 ^ n`.
+* `Nat.sq_le_two_pow_add_one`: `n ^ 2 ≤ 2 ^ (n + 1)`.
 -/
 
 public section
@@ -84,6 +88,20 @@ decremented power `q ^ (n - i) - 1`. -/
 theorem pow_sub_pow_eq_pow_mul_pow_sub_one {q i n : ℕ} (hi : i ≤ n) :
     q ^ n - q ^ i = q ^ i * (q ^ (n - i) - 1) := by
   rw [← pow_sub_mul_pow q hi, Nat.mul_sub, Nat.mul_one, mul_comm (q ^ (n - i))]
+
+/-- For natural numbers `a < b` with `1 < b`, the difference between their `k`-th powers
+strictly exceeds `b - a` for `1 < k`. The additive form avoids truncated subtraction. -/
+theorem pow_add_lt_pow_add {a b k : ℕ} (hab : a < b) (hb : 1 < b) (hk : 1 < k) :
+    a ^ k + b < b ^ k + a := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+  have hm : m ≠ 0 := by omega
+  -- The difference of the bases grows strictly when scaled by b ^ m.
+  have h := Nat.mul_lt_mul_of_pos_right (hb.trans_le (Nat.le_self_pow hm b))
+    (Nat.sub_pos_of_lt hab)
+  rw [one_mul, Nat.mul_sub] at h
+  have := Nat.mul_le_mul_right a (Nat.pow_le_pow_left hab.le m)
+  rw [pow_succ, pow_succ]
+  omega
 
 /-- For positive bases `b < a` and `n ≥ 3`, `a ^ n - b ^ n` strictly exceeds
 `(a + b) * a ^ (n - 2) = a ^ (n - 1) + b * a ^ (n - 2)`. -/
@@ -133,6 +151,16 @@ theorem add_add_one_lt_two_pow_max_add_one {a b m n : ℕ} (ha : a < 2 ^ m) (hb 
   have := Nat.pow_le_pow_right Nat.two_pos (le_max_right m n)
   rw [pow_succ]
   omega
+
+/-- A square is at most twice the corresponding power of two: `n ^ 2 ≤ 2 ^ (n + 1)`. -/
+theorem sq_le_two_pow_add_one (n : ℕ) : n ^ 2 ≤ 2 ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ m ih =>
+    have := Nat.lt_two_pow_self (n := m)
+    rw [add_sq, one_pow, mul_one, pow_succ 2 (m + 1)]
+    rw [pow_succ 2 m] at ih
+    omega
 
 /-- A natural number is a power of `q` exactly when it is `1` or a multiple of `q` whose quotient
 by `q` is a power of `q`. -/

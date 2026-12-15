@@ -20,7 +20,8 @@ specifies a cycle uniquely, and every chord assignment has a unique cycle comple
 The construction transports the Finsupp forest basis through `cycleSpaceFinsuppEquiv`; it does
 not choose another family of forest return paths. No connectedness or orientation is needed
 for the forest results. For a spanning tree and an orientation, the basis is indexed by the
-positive non-tree darts and the dimension is `#O + 1 - #V`.
+positive non-tree darts and the dimension is `#O + 1 - #V`. A finite tree has no chord, so it has
+one geometric edge fewer than vertices (`SerreGraph.IsTree.card_geomEdge_add_one`).
 
 ## References
 
@@ -128,5 +129,18 @@ theorem IsOrientation.finrank_cycleSpace (hO : Γ.IsOrientation O) (h : Γ.Conne
     Module.finrank (ZMod 2) (Γ.cycleSpace O) = Nat.card O + 1 - Nat.card Γ.V := by
   have := hO.finrank_cycleSpace_add_card h
   omega
+
+/-- **A finite tree has one geometric edge fewer than vertices.** Its spanning tree uses every dart,
+so its binary cycle space vanishes, and the Euler formula
+`SerreGraph.IsOrientation.finrank_cycleSpace_add_card` leaves `#E + 1 = #V` for the geometric
+edges. -/
+theorem IsTree.card_geomEdge_add_one (h : Γ.IsTree) :
+    Nat.card Γ.GeomEdge + 1 = Nat.card Γ.V := by
+  have := h.isAcyclic.finite_E
+  obtain ⟨O, hO⟩ := Γ.exists_isOrientation
+  have hT := (h.spanningTree.isSpanningForest hO).finrank_cycleSpace
+  rw [h.spanningTree_darts, Set.univ_inter, Set.sdiff_self, Nat.card_of_isEmpty] at hT
+  rw [← Nat.card_congr (Equiv.ofBijective _ hO.bijective_toGeomEdge),
+    ← hO.finrank_cycleSpace_add_card h.connected, hT, zero_add]
 
 end TauCeti.SerreGraph

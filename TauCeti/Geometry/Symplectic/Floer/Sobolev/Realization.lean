@@ -138,8 +138,11 @@ along a Floer trajectory, with a version for data cylindrical near the ends (suf
 (`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical` in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix`), and for every compatible almost complex
 structure it follows by deformation
-(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`); the value
-of the index for distinct ends remains open.
+(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`). For
+compatible data its index is the difference `CZ(H₊, x₊) - CZ(H₋, x₋)` of the Conley–Zehnder
+indices of the asymptotic orbits
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub` in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex`).
 
 ## References
 
@@ -272,6 +275,15 @@ theorem floerJetCoeff_congr_data (ω : SymplecticForm V) {J J' : ℝ × ℝ → 
     ω.floerJetCoeff J Ks Kt u z = ω.floerJetCoeff J' Ks' Kt' u z :=
   ContinuousLinearMap.ext fun v ↦ by
     simp only [floerJetCoeff_apply, floerLinearizationCoeff_apply, hJ, hKs, hKt]
+
+/-- The coefficient field of the linearized Floer operator at `z` only depends on the germ of the
+map at `z`. -/
+theorem floerJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V} {z : ℝ × ℝ}
+    (h : u =ᶠ[nhds z] u') :
+    ω.floerJetCoeff J Ks Kt u z = ω.floerJetCoeff J Ks Kt u' z := by
+  rw [floerJetCoeff_def, floerJetCoeff_def,
+    ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h, h.eq_of_nhds]
 
 /-- **The coefficient field of a translate.** The coefficient field on jets of the data
 `w ↦ (J, K_s, K_t, u) (w + v)` at `z` is that of the data `(J, K_s, K_t, u)` at `z + v`. -/

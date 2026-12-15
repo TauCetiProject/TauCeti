@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
+import TauCeti.Geometry.Symplectic.Floer.StripAction.Isotropic
 
 /-!
 # Floer strips of small energy for small Hamiltonians are time-independent
@@ -45,12 +46,18 @@ The bound `M` does not depend on `ε`, so the smallness condition `|ε| c M < 2 
 `TauCeti.SymplecticForm.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic` holds
 for small `ε`.
 
+**Strips between constant chords.** A strip of `ε H` whose paths `u(s, ·)` converge in `C¹` to
+constant paths at points `p₀` and `p₁` as `s → -∞` and `s → ∞` has energy `ε (H(p₁) - H(p₀))`
+(`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic`).
+Both points lie in `K`, so this is at most `2 |ε| sup_K |H|`, below `δ` for small `ε`. Hence for
+small `ε` every such strip is a time-independent gradient line, with no energy bound assumed
+(`exists_pos_forall_eqOn_comp_fst_of_tendstoUniformlyOn_of_isIsotropic`).
+
 This is the strip counterpart of
 `TauCeti.Geometry.Symplectic.Floer.TimeIndependent.SmallEnergy.Basic`, and the step of Floer's
 comparison of the Floer complex of `L` and its image under the time-one flow of a `C²`-small
-Hamiltonian with the Morse complex that bounds the derivative of the strips.
-A strip of `ε H` between two constant chords has energy `ε` times the difference of the values of
-`H` at them, so for small `ε` its energy is below `δ`; that energy identity is not used here.
+Hamiltonian with the Morse complex that identifies the strips between constant chords with
+gradient lines.
 
 ## References
 
@@ -428,5 +435,67 @@ theorem exists_pos_forall_eqOn_comp_fst_of_setLIntegral_floerEnergyDensity_le_of
       hπ hsmall hu hu0 hu1 hfl hM',
     hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic hg hL hH' hHL' ha'
       hc' hπ hsmall hu hu0 hu1 hfl hM'⟩
+
+/-- **Floer strips between constant chords for a small Hamiltonian are time-independent gradient
+lines.** Let the inner product of `V` be the metric `ω(·, J ·)` of a constant compatible almost
+complex structure `J`, let `L` be an isotropic subspace, let `H` be a `C³` autonomous Hamiltonian
+whose gradient is tangent to `L` along `L`, with `‖dX_H‖ ≤ a` and `‖d²X_H‖ ≤ c` everywhere, and let
+`K ⊆ V` be compact. There is `ε₀ > 0` with the following property, for every `ε` with
+`|ε| ≤ ε₀`. Let `u` be a `C³` map which on the strip `ℝ × [0, 1]` solves the Floer equation
+`∂s u + J (∂t u - ε X_H(u)) = 0` of `ε H dt`, with boundary values `u(s, 0), u(s, 1) ∈ L` and image
+of the strip in `K`, and whose paths `t ↦ u(s, t)` converge in `C¹` on `[0, 1]` to the constant
+paths at points `p₀` and `p₁` as `s → -∞` and `s → ∞`. Then `u(s, t) = u(s, 0)` on the strip, and
+`γ(s) = u(s, 0)` solves `γ' = ∇(ε H)(γ)`. -/
+theorem exists_pos_forall_eqOn_comp_fst_of_tendstoUniformlyOn_of_isIsotropic
+    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL : ω.IsIsotropic L) (hH : ContDiff ℝ 3 H)
+    (hHL : ∀ x ∈ L, ∇ H x ∈ L) {a c : ℝ}
+    (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a)
+    (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField H)) x‖ ≤ c)
+    {K : Set V} (hK : IsCompact K) :
+    ∃ ε₀ > 0, ∀ ⦃ε : ℝ⦄ ⦃u : ℝ × ℝ → V⦄ ⦃p₀ p₁ : V⦄, |ε| ≤ ε₀ → ContDiff ℝ 3 u →
+      (∀ s, u (s, 0) ∈ L) → (∀ s, u (s, 1) ∈ L) →
+      (∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+          (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun _ x ↦ ε * H x) u z : ℝ × ℝ →ₗ[ℝ] V)) →
+      (∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → u z ∈ K) →
+      TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ p₀) atBot (Icc 0 1) →
+      TendstoUniformlyOn (fun s t ↦ deriv (fun t ↦ u (s, t)) t) (fun _ ↦ 0) atBot (Icc 0 1) →
+      TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ p₁) atTop (Icc 0 1) →
+      TendstoUniformlyOn (fun s t ↦ deriv (fun t ↦ u (s, t)) t) (fun _ ↦ 0) atTop (Icc 0 1) →
+      EqOn u (fun z ↦ u (z.1, 0)) {z | z.2 ∈ Icc (0 : ℝ) 1} ∧
+        ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (∇ (fun x ↦ ε * H x) (u (s, 0))) s := by
+  obtain ⟨ε₀, hε₀, δ, hδ, h⟩ :=
+    exists_pos_forall_eqOn_comp_fst_of_setLIntegral_floerEnergyDensity_le_of_isIsotropic hg hL hH
+      hHL ha hc hK
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hH.continuous.continuousOn
+  have hJ : ω.Tames J := fun v hv ↦ by
+    rw [hg]
+    exact real_inner_self_pos.2 hv
+  refine ⟨min ε₀ (δ / (2 * |B| + 1)), by positivity,
+    fun ε u p₀ p₁ hε hu hu0 hu1 hfl huK h₀ h₀' h₁ h₁' ↦
+      h (hε.trans (min_le_left _ _)) hu hu0 hu1 hfl huK ?_⟩
+  -- The ends `p₀` and `p₁` are limits of points `u(s, 0)` of `K`.
+  have hmem {l : Filter ℝ} [l.NeBot] {p : V}
+      (hp : TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ p) l (Icc 0 1)) : |H p| ≤ B := by
+    rw [← Real.norm_eq_abs]
+    exact hB p <| hK.isClosed.mem_of_tendsto (hp.tendsto_at ⟨le_rfl, zero_le_one⟩)
+      (Eventually.of_forall fun s ↦ huK (s, 0) ⟨le_rfl, zero_le_one⟩)
+  -- The energy of the strip is `ε (H(p₁) - H(p₀))`.
+  rw [lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic
+    (H := fun _ x ↦ ε * H x) (J := fun _ ↦ J) (fun _ _ ↦ hJ) hL hL
+    ((contDiff_const.mul (hH.comp contDiff_snd)).of_le (by norm_num)) isOpen_univ
+    (hu.of_le (by norm_num)).contDiffOn (subset_univ _) hu0 hu1 (fun z hz ↦ hfl z hz.2)
+    h₀ h₀' h₁ h₁']
+  simp only [intervalIntegral.integral_const, sub_zero, one_smul]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hε' : |ε| * (2 * |B| + 1) ≤ δ :=
+    (le_div_iff₀ (by positivity)).1 (hε.trans (min_le_right _ _))
+  calc ε * H p₁ - ε * H p₀ ≤ |ε * (H p₁ - H p₀)| := by rw [mul_sub]; exact le_abs_self _
+    _ = |ε| * |H p₁ - H p₀| := abs_mul _ _
+    _ ≤ |ε| * (2 * |B| + 1) := by
+      gcongr
+      have := abs_sub (H p₁) (H p₀)
+      linarith [hmem h₀, hmem h₁, le_abs_self B]
+    _ ≤ δ := hε'
 
 end TauCeti.SymplecticForm

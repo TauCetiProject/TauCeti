@@ -229,6 +229,18 @@ theorem mem_morseTargetBrokenDegreeOneSet {p q : M} {x : criticalPoints 𝓘(ℝ
           x.2.1 ∈ S p x.1 ∧ x.2.2 ∈ hX₁.morseTrajectorySlice x.1 q :=
   Iff.rfl
 
+/-- Between points of different Morse index there are no trajectories broken at the source. -/
+theorem morseSourceBrokenDegreeOneSet_eq_empty_of_morseIndex_ne {p q : M}
+    (h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≠ manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    morseSourceBrokenDegreeOneSet f₁ S hX₀ p q = ∅ :=
+  eq_empty_of_forall_notMem fun x hx ↦ h (by rw [mem_morseSourceBrokenDegreeOneSet] at hx; omega)
+
+/-- Between points of different Morse index there are no trajectories broken at the target. -/
+theorem morseTargetBrokenDegreeOneSet_eq_empty_of_morseIndex_ne {p q : M}
+    (h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≠ manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    morseTargetBrokenDegreeOneSet f₀ S hX₁ p q = ∅ :=
+  eq_empty_of_forall_notMem fun x hx ↦ h (by rw [mem_morseTargetBrokenDegreeOneSet] at hx; omega)
+
 variable {β : Type*} {S' : M → M → Set β} {g : α → β}
 
 /-- **Bijective slice families have equally many trajectories broken at the source.** If a map
@@ -394,13 +406,8 @@ private theorem morseDegreeOne_single_apply_eq_iff
     convert Iff.rfl using 2
     ring
   · -- Between critical points of different index both counts vanish.
-    have hsrc : morseSourceBrokenDegreeOneSet f₁ S hX₀ p q = ∅ :=
-      eq_empty_of_forall_notMem fun x hx ↦ hind (by
-        rw [mem_morseSourceBrokenDegreeOneSet] at hx; omega)
-    have htgt : morseTargetBrokenDegreeOneSet f₀ S hX₁ p q = ∅ :=
-      eq_empty_of_forall_notMem fun x hx ↦ hind (by
-        rw [mem_morseTargetBrokenDegreeOneSet] at hx; omega)
-    simp [hsrc, htgt, hind]
+    simp [morseSourceBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₀ hind,
+      morseTargetBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₁ hind, hind]
 
 include h₀ hf₀ h₁ in
 /-- **The degree-one identity holds exactly when the ends come in pairs.** Let `G` be a map whose

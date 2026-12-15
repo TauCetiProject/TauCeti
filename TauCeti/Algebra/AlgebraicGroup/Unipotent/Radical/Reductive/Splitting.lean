@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Induction
+import TauCeti.Algebra.AlgebraicGroup.VectorExtension.KernelAction
 import TauCeti.Algebra.AlgebraicGroup.VectorExtension.Splitting
 
 /-!
@@ -80,7 +81,7 @@ theorem exists_comp_eq_id_of_linearlyReductive (G : FiniteTypeCommHopfAlgCat.{u,
     Function.Injective p.hom → CommHopfAlgCat.kernelHopfIdeal p = unipotentRadicalDefiningIdeal G →
       ∃ q : G.obj ⟶ D, p ≫ q = 𝟙 D) ?_ ?_ G p hp hker
   · intro G _ hU p hp hker
-    have hp' := CommHopfAlgCat.faithfullyFlat_of_injective_of_charZero p hp
+    have hp' := p.faithfullyFlat_of_injective hp
     have hle := (HopfIdeal.le_augmentation k _ (CommHopfAlgCat.kernelHopfIdeal (𝟙 G.obj))).trans
       (hker.trans hU).ge
     obtain ⟨q, hq, -⟩ :=
@@ -97,7 +98,7 @@ theorem exists_comp_eq_id_of_linearlyReductive (G : FiniteTypeCommHopfAlgCat.{u,
       refine HopfIdeal.map_injective_of_faithfullyFlat π.hom hπ ?_
       beta_reduce
       rw [← CommHopfAlgCat.kernelHopfIdeal_comp, hker,
-        map_unipotentRadicalDefiningIdeal_of_faithfullyFlat π hπ hcand]
+        unipotentRadicalDefiningIdeal_eq_map_of_isUnipotentRadicalCandidate π hπ hcand]
     have hp₁ : Function.Injective p₁.hom := by
       rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp] at hp
       exact hp.of_comp
@@ -111,7 +112,17 @@ theorem exists_comp_eq_id_of_linearlyReductive (G : FiniteTypeCommHopfAlgCat.{u,
     have hE := (CommHopfAlgCat.isShortExact_quotientMap π hπ J).of_iso e (Iso.refl _)
       (eqToIso (congrArg (CommHopfAlgCat.quotient G.obj) hN) ≪≫
         _root_.CommHopfAlgCat.isoMk (unipotentRadicalCenterVectorGroupEquiv G).symm)
-    obtain ⟨q, hq⟩ := hE.exists_comp_eq_id_of_linearlyReductive hD
+    let := hE.kernelComodule
+    obtain ⟨q, hq⟩ := hE.exists_comp_eq_id_of_linearlyReductive hD (fun A e x ↦ by
+      have hact := hE.conjAct_eq_endOfPoint_kernelComodule
+        hE.regularVectorSection hE.regularVectorSection_comp A e x
+      have hpoint := congrArg
+        (hE.vectorPointsExtension hE.regularVectorSection hE.regularVectorSection_comp A).inl hact
+      rw [GroupExtension.inl_conjAct_comm,
+        CommHopfAlgCat.IsShortExact.vectorPointsExtension_inl,
+        CommHopfAlgCat.IsShortExact.vectorPointsExtension_inl,
+        CommHopfAlgCat.IsShortExact.vectorPointsExtension_rightHom] at hpoint
+      exact hpoint)
     refine ⟨CommHopfAlgCat.mkQuotient G.obj (J.map π.hom) ≫ q, ?_⟩
     simpa [he] using hq
 

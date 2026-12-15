@@ -88,6 +88,12 @@ theorem serreGraph_src (p : Flag × Bool) : (serreGraph d).src p = (flagPoint d 
 theorem serreGraph_rev (p : Flag × Bool) : (serreGraph d).rev p = (p.1, !p.2) :=
   (rfl)
 
+/-- The degree of a component in the Serre graph is its number of branches: the branches whose flag
+point lies on it. -/
+theorem serreGraph_degree (i : ι) :
+    (serreGraph d).degree i = {p : Flag × Bool | (flagPoint d p).1 = i}.encard :=
+  (SerreGraph.degree_def (serreGraph d) i).trans (rfl)
+
 /-- **Curves without nodes.** The Serre graph of a curve without flag pairs has no darts, so it is
 a tree exactly when the curve has exactly one component. -/
 theorem isTree_serreGraph_iff_of_isEmpty [IsEmpty Flag] :

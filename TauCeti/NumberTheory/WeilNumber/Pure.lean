@@ -39,7 +39,8 @@ subspace and the endomorphism induced on the quotient both are; more generally p
 preserved and reflected along short exact sequences, which need not split, and the pure
 endomorphisms of weight `n` are closed under subobjects, quotients, extensions and direct sums.
 Since the characteristic roots of `F ⊗ G` are the products of those of `F` and `G`, weights add
-under tensor products.
+under tensor products. The determinant of a pure endomorphism of weight `n` of a space of
+dimension `d` is a Weil number of weight `d * n`.
 
 ## Main definitions
 
@@ -65,6 +66,8 @@ under tensor products.
 * `TauCeti.isPure_prodMap_iff`: a direct sum is pure exactly when both summands are.
 * `TauCeti.IsPure.tensorProduct`: a tensor product of pure endomorphisms of weights `n` and `m` is
   pure of weight `n + m`.
+* `TauCeti.IsPure.isWeilNumber_det`: the determinant of a pure endomorphism of weight `n` of a
+  space of dimension `d` is a Weil number of weight `d * n`.
 
 The file closes with examples: a Jordan block `[[q, 1], [0, q]]` is pure of weight `2` without
 being semisimple, the matrix `[[0, -q], [1, 0]]` is pure of weight `1` although it has no
@@ -227,6 +230,18 @@ theorem IsPure.tensorProduct {W : Type*} [AddCommGroup W] [Module K W] [FiniteDi
   obtain ⟨⟨α, β⟩, hαβ, rfl⟩ := hγ
   rw [Multiset.mem_product] at hαβ
   exact (hF α hαβ.1).mul (hG β hαβ.2)
+
+/-! ### Determinants -/
+
+/-- If `F` is pure of weight `n` relative to `q > 1`, then its determinant is a Weil `q`-number of
+weight `dim V * n`, being the product of the `dim V` characteristic roots of `F`. The hypothesis
+`1 < q` is only needed for the zero space, where the determinant is `1`. -/
+theorem IsPure.isWeilNumber_det (hF : IsPure q n F) (hq : 1 < q) :
+    IsWeilNumber q (finrank K V * n) (LinearMap.det F) := by
+  rw [← isWeilNumber_map_iff (algebraMap K (AlgebraicClosure K)),
+    LinearMap.algebraMap_det_eq_prod_aroots_charpoly _ (IsAlgClosed.splits _),
+    ← F.card_aroots_charpoly (AlgebraicClosure K)]
+  exact IsWeilNumber.multiset_prod hq hF
 
 /-! ### Examples -/
 

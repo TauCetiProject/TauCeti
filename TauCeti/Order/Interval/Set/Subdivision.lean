@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Interval.Set.UnorderedInterval
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Intervals inside the cells of a finite subdivision
@@ -28,6 +29,9 @@ even when the sequence `τ` is not monotone.
   finite sequence lies in a successive half-open cell.
 * `TauCeti.exists_Icc_subset_Icc_castSucc_succ`: an interval meeting no point of the family in
   its interior lies in a single cell;
+* `TauCeti.ne_zero_of_map_zero_of_map_last`: a family from `a` to `b ≠ a` has at least one cell;
+* `TauCeti.exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last`: every point of `[a, b]` lies in
+  a cell of a family from `a` to `b ≠ a`;
 * `Monotone.mem_Icc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
   `b` lies in `Icc a b`;
 * `Monotone.mem_uIcc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
@@ -90,6 +94,20 @@ theorem exists_Icc_subset_Icc_castSucc_succ {α : Type*} [LinearOrder α] {N : �
   refine ⟨j.castPred hjlast, fun t ht ↦ ⟨?_, ht.2.trans hhi⟩⟩
   rw [Fin.castSucc_castPred]
   exact hj.trans ht.1
+
+/-- A family `s : Fin (N + 1) → α` from `a` to `b ≠ a` has at least one cell, that is `N ≠ 0`. -/
+theorem ne_zero_of_map_zero_of_map_last {α : Type*} {a b : α} {N : ℕ} {s : Fin (N + 1) → α}
+    (hab : a ≠ b) (ha : s 0 = a) (hb : s (Fin.last N) = b) : N ≠ 0 := by
+  rintro rfl
+  exact hab (ha.symm.trans hb)
+
+/-- Every point of `[a, b]` lies in a cell `[s i.castSucc, s i.succ]` of a family `s` from `a` to
+`b ≠ a`. No monotonicity of `s` is needed. -/
+theorem exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last {α : Type*} [LinearOrder α]
+    {a b x : α} {N : ℕ} {s : Fin (N + 1) → α} (hab : a ≠ b) (ha : s 0 = a)
+    (hb : s (Fin.last N) = b) (hx : x ∈ Icc a b) :
+    ∃ i : Fin N, x ∈ Icc (s i.castSucc) (s i.succ) :=
+  exists_mem_Icc_castSucc_succ s (ne_zero_of_map_zero_of_map_last hab ha hb) (ha ▸ hb ▸ hx)
 
 /-- Every point of a monotone subdivision `s` from `a` to `b` lies in `[a, b]`. -/
 theorem _root_.Monotone.mem_Icc_of_map_zero_of_map_last {α : Type*} [Preorder α]

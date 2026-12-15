@@ -5,23 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Reverse
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 
 import TauCeti.Algebra.Polynomial.Reverse
 
 /-!
-# Polynomial reflection and degree bounds for `q`-Pochhammer products
+# Polynomial reflection, degree bounds and derivatives of `q`-Pochhammer products
 
 For scalars `x, q` in a commutative ring `A`, the polynomial `q`-Pochhammer product
 `TauCeti.qPochhammer (C x * X) (C q) s = ∏ l ∈ range s, (1 - C (x * q ^ l) * X)` has degree
-at most `s` and degree-`s` reflection `∏ l ∈ range s, (X - C (x * q ^ l))`.
+at most `s` and degree-`s` reflection `∏ l ∈ range s, (X - C (x * q ^ l))`. At the root `X = 1`
+of its first factor, the derivative of `(X; q)_{n + 1}` is `-(q; q)_n`.
 
 ## Main results
 
 * `Polynomial.reflect_qPochhammer`: the degree-`s` reflection of `qPochhammer (C x * X) (C q) s`
   is `∏ l ∈ range s, (X - C (x * q ^ l))`.
 * `Polynomial.natDegree_qPochhammer_le`: `natDegree (qPochhammer (C x * X) (C q) s) ≤ s`.
+* `Polynomial.derivative_qPochhammer_X_succ_eval_one`: the derivative of
+  `qPochhammer X (C q) (n + 1)` at `1` is `-qPochhammer q q n`.
 -/
 
 public section
@@ -51,5 +55,13 @@ theorem natDegree_qPochhammer_le {A : Type*} [CommRing A] (x q : A) (s : ℕ) :
   exact natDegree_reflect_le_of_natDegree_le <|
     (natDegree_prod_le _ _).trans <|
       (sum_le_card_nsmul _ _ 1 fun _ _ ↦ natDegree_X_sub_C_le _).trans (by simp)
+
+/-- The derivative of the polynomial `(X; q)_{n + 1} = (1 - X) (X q; q)_n` at the root `X = 1` of
+its first factor is `-(q; q)_n`. -/
+@[simp]
+theorem derivative_qPochhammer_X_succ_eval_one {A : Type*} [CommRing A] (q : A) (n : ℕ) :
+    (derivative (qPochhammer X (C q) (n + 1))).eval 1 = -qPochhammer q q n := by
+  rw [qPochhammer_succ', derivative_mul]
+  simp
 
 end Polynomial

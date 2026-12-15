@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Minimal
 A right approximation of `M` by `P` is a morphism `X ⟶ M` from an object satisfying `P`
 through which every morphism to `M` from such an object factors. Left approximations are dual.
 An object property is contravariantly finite if every object has a right approximation, and
-covariantly finite if every object has a left approximation.
+covariantly finite if every object has a left approximation. Functorial finiteness means both.
 When a right approximation factors through another morphism whose source also satisfies `P`, the
 latter is a right approximation too. Two minimal approximations of the same object are isomorphic
 over or under that object, respectively.
@@ -46,6 +46,15 @@ def IsRightApproximation (P : ObjectProperty C) {X M : C} (f : X ⟶ M) : Prop :
   /-- Every object admits a left approximation by the property. -/]
 def IsContravariantlyFinite (P : ObjectProperty C) : Prop :=
   ∀ M : C, ∃ (X : C) (f : X ⟶ M), P.IsRightApproximation f
+
+/-- Every object admits both a right and a left approximation by the property. -/
+def IsFunctoriallyFinite (P : ObjectProperty C) : Prop :=
+  P.IsContravariantlyFinite ∧ P.IsCovariantlyFinite
+
+/-- Functorial finiteness is the conjunction of contravariant and covariant finiteness. -/
+theorem isFunctoriallyFinite_iff :
+    P.IsFunctoriallyFinite ↔ P.IsContravariantlyFinite ∧ P.IsCovariantlyFinite :=
+  Iff.rfl
 
 /-- Contravariant finiteness is the existence of right approximations for all objects. -/
 @[to_dual isCovariantlyFinite_iff

@@ -21,7 +21,9 @@ isometry of `Q`, and `t ↦` (this map) is an injective homomorphism from `Rˣ` 
 group: the diagonal torus `diag(t, t⁻¹)` of the hyperbolic plane spanned by `u` and `v`, extended
 by the identity on its orthogonal complement, but written without choosing that complement. It is
 the product of the reflections in `u + v` and in `u + t • v`, so it has determinant one (on a
-module without a finite basis the determinant is `1` by convention).
+module without a finite basis the determinant is `1` by convention). The torus depends on the
+pair only through the ordered pair of lines it spans: rescaling `u, v` to `a u, a⁻¹ v` does not
+change it, and swapping `u` and `v` inverts it.
 
 Over a normed field the vectors `t • u` are unbounded, so this torus is the standard witness that
 the orthogonal group of an isotropic nondegenerate form is not compact.
@@ -30,6 +32,8 @@ the orthogonal group of an isotropic nondegenerate form is not compact.
 
 * `TauCeti.QuadraticMap.hyperbolicPairTorus Q hu hv huv`: the homomorphism `Rˣ →* O(Q)`
   attached to a hyperbolic pair `u`, `v`.
+* `TauCeti.QuadraticMap.hyperbolicPairSpecialTorus Q hu hv huv`: the same torus as a homomorphism
+  `Rˣ →* SO(Q)`.
 * `QuadraticMap.IsHyperbolicFamily Q e f`: `(e i, f i)` is a family of mutually orthogonal
   hyperbolic pairs.
 
@@ -44,6 +48,9 @@ the orthogonal group of an isotropic nondegenerate form is not compact.
   is the product of the reflections in `u + v` and in `u + t • v`.
 * `TauCeti.QuadraticMap.hyperbolicPairTorus_mem_specialOrthogonalGroup`: the torus lies in the
   special orthogonal group.
+* `TauCeti.QuadraticMap.hyperbolicPairTorus_swap`, `TauCeti.QuadraticMap.hyperbolicPairTorus_smul`:
+  the torus of `v, u` at `t` is that of `u, v` at `t⁻¹`, and the torus of `a u, a⁻¹ v` is that of
+  `u, v`.
 -/
 
 public section
@@ -214,6 +221,58 @@ theorem hyperbolicPairTorus_mem_specialOrthogonalGroup
   · refine Units.ext ?_
     rw [LinearEquiv.coe_det, LinearMap.det_def, dite_eq_right hb]
     rfl
+
+/-- **Swapping a hyperbolic pair inverts its torus**: the torus of `v, u` at `t` is the torus of
+`u, v` at `t⁻¹`. -/
+theorem hyperbolicPairTorus_swap (hu : Q u = 0) (hv : Q v = 0) (huv : polar Q u v = 1)
+    (hvu : polar Q v u = 1) (t : Rˣ) :
+    hyperbolicPairTorus Q hv hu hvu t = hyperbolicPairTorus Q hu hv huv t⁻¹ := by
+  refine Subtype.ext (LinearEquiv.ext fun x => ?_)
+  rw [hyperbolicPairTorus_apply, hyperbolicPairTorus_apply, inv_inv]
+  abel
+
+/-- **Rescaling a hyperbolic pair leaves its torus unchanged**: the torus of `a u, a⁻¹ v` is the
+torus of `u, v`. -/
+theorem hyperbolicPairTorus_smul (hu : Q u = 0) (hv : Q v = 0) (huv : polar Q u v = 1) (a : Rˣ)
+    (hu' : Q ((a : R) • u) = 0) (hv' : Q (((a⁻¹ : Rˣ) : R) • v) = 0)
+    (huv' : polar Q ((a : R) • u) (((a⁻¹ : Rˣ) : R) • v) = 1) :
+    hyperbolicPairTorus Q hu' hv' huv' = hyperbolicPairTorus Q hu hv huv := by
+  have ha : ((a⁻¹ : Rˣ) : R) * a = 1 := a.inv_mul
+  refine MonoidHom.ext fun t => Subtype.ext (LinearEquiv.ext fun x => ?_)
+  rw [hyperbolicPairTorus_apply, hyperbolicPairTorus_apply]
+  simp only [polar_smul_right]
+  match_scalars
+  · ring
+  · linear_combination ((t : R) - 1) * polar Q x v * ha
+  · linear_combination (((t⁻¹ : Rˣ) : R) - 1) * polar Q x u * ha
+
+variable (Q) in
+/-- The torus of a hyperbolic pair as a homomorphism `Rˣ →* SO(Q)` into the special orthogonal
+group: `t` scales `u` by `t` and `v` by `t⁻¹`. -/
+noncomputable def hyperbolicPairSpecialTorus (hu : Q u = 0) (hv : Q v = 0)
+    (huv : polar Q u v = 1) : Rˣ →* specialOrthogonalGroup Q :=
+  ((orthogonalGroup Q).subtype.comp (hyperbolicPairTorus Q hu hv huv)).codRestrict _
+    (hyperbolicPairTorus_mem_specialOrthogonalGroup hu hv huv)
+
+/-- The torus of a hyperbolic pair in `SO(Q)` is its torus in `O(Q)`. -/
+@[simp]
+theorem coe_hyperbolicPairSpecialTorus (hu : Q u = 0) (hv : Q v = 0) (huv : polar Q u v = 1)
+    (t : Rˣ) :
+    (hyperbolicPairSpecialTorus Q hu hv huv t : M ≃ₗ[R] M) = hyperbolicPairTorus Q hu hv huv t :=
+  (rfl)
+
+/-- Swapping a hyperbolic pair inverts its torus in `SO(Q)`. -/
+theorem hyperbolicPairSpecialTorus_swap (hu : Q u = 0) (hv : Q v = 0) (huv : polar Q u v = 1)
+    (hvu : polar Q v u = 1) (t : Rˣ) :
+    hyperbolicPairSpecialTorus Q hv hu hvu t = hyperbolicPairSpecialTorus Q hu hv huv t⁻¹ :=
+  Subtype.ext (by simp [hyperbolicPairTorus_swap hu hv huv hvu])
+
+/-- Rescaling a hyperbolic pair leaves its torus in `SO(Q)` unchanged. -/
+theorem hyperbolicPairSpecialTorus_smul (hu : Q u = 0) (hv : Q v = 0) (huv : polar Q u v = 1)
+    (a : Rˣ) (hu' : Q ((a : R) • u) = 0) (hv' : Q (((a⁻¹ : Rˣ) : R) • v) = 0)
+    (huv' : polar Q ((a : R) • u) (((a⁻¹ : Rˣ) : R) • v) = 1) :
+    hyperbolicPairSpecialTorus Q hu' hv' huv' = hyperbolicPairSpecialTorus Q hu hv huv :=
+  MonoidHom.ext fun t => Subtype.ext (by simp [hyperbolicPairTorus_smul hu hv huv a hu' hv' huv'])
 
 end QuadraticMap
 

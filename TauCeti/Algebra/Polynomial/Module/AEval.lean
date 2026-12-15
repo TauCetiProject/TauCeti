@@ -30,6 +30,9 @@ classes of the modules `AEval' f` and their automorphism groups are the orbits a
 this action. For a finite-dimensional vector space `M` and a nilpotent
 `f`, `AEval' f` is a module of finite length over `R[X]` killed by a power of `X`; this is how
 torsion modules over a power series ring `κ⟦t⟧` are described by nilpotent endomorphisms.
+
+An `R`-linear map from an `R[X]`-module into `M` turning multiplication by `X` into `f` is
+`R[X]`-linear as a map into `AEval' f` (`LinearMap.toAEval'`).
 -/
 
 public section
@@ -53,6 +56,34 @@ theorem conj_aeval_eq_lsmul {R A M : Type*} [CommSemiring R] [Semiring A] [Algeb
 end Module.AEval
 
 namespace Module.AEval'
+
+section ToAEval'
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [Module R[X] N] [IsScalarTower R R[X] N]
+
+/-- **Maps into a polynomial evaluation module.** An `R`-linear map `g` from an `R[X]`-module `N`
+to `M` which turns multiplication by `X` into `f` is `R[X]`-linear as a map into `AEval' f`. This
+is the counterpart of Mathlib's `LinearMap.ofAEval` for maps into `AEval' f`. -/
+def _root_.LinearMap.toAEval' (g : N →ₗ[R] M) {f : Module.End R M}
+    (hg : ∀ n, g ((X : R[X]) • n) = f (g n)) : N →ₗ[R[X]] AEval' f where
+  toFun n := AEval'.of f (g n)
+  map_add' n n' := by rw [map_add, map_add]
+  map_smul' p n := by
+    rw [RingHom.id_apply]
+    induction p using Polynomial.induction_on generalizing n with
+    | C a => rw [AEval.C_smul, ← map_smul, ← map_smul, C_eq_algebraMap, algebraMap_smul]
+    | add p q hp hq => rw [add_smul, map_add, map_add, hp, hq, add_smul]
+    | monomial i a h =>
+      rw [pow_succ, ← mul_assoc, mul_smul _ X, mul_smul _ X, h, AEval'.X_smul_of, hg]
+
+/-- `LinearMap.toAEval'` applies `g` and reads the result in `AEval' f`. -/
+@[simp]
+theorem _root_.LinearMap.toAEval'_apply (g : N →ₗ[R] M) {f : Module.End R M}
+    (hg : ∀ n, g ((X : R[X]) • n) = f (g n)) (n : N) : g.toAEval' hg n = AEval'.of f (g n) :=
+  (rfl)
+
+end ToAEval'
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N] (f : Module.End R M) (g : Module.End R N)

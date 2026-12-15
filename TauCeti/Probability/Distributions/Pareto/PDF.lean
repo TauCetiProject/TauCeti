@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Distributions.Pareto
 /-!
 # Density API for the Pareto distribution
@@ -25,13 +25,13 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A variable with a Pareto law has a density. -/
 theorem hasPDF_of_hasLaw_paretoMeasure {t r : ℝ} (hX : HasLaw X (paretoMeasure t r) P) :
     HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_paretoPDF t r).aemeasurable
-    (by simpa only [paretoMeasure] using hX)
+  HasLaw.hasPDF (by simpa only [paretoMeasure] using hX)
+    (measurable_paretoPDF t r).aemeasurable
 /-- The density of a Pareto law is `paretoPDF`. -/
 theorem pdf_eq_paretoPDF_of_hasLaw_paretoMeasure {t r : ℝ}
     (hX : HasLaw X (paretoMeasure t r) P) : pdf X P =ᵐ[volume] paretoPDF t r :=
-  pdf_eq_of_hasLaw_withDensity (measurable_paretoPDF t r).aemeasurable
-    (by simpa only [paretoMeasure] using hX)
+  HasLaw.pdf_eq (by simpa only [paretoMeasure] using hX)
+    (measurable_paretoPDF t r).aemeasurable
 /-- The Radon--Nikodym derivative of a Pareto law is `paretoPDF`. -/
 theorem rnDeriv_paretoMeasure (t r : ℝ) :
     (paretoMeasure t r).rnDeriv volume =ᵐ[volume] paretoPDF t r := by

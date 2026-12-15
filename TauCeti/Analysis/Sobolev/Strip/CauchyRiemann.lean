@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.RealCoordina
 public import TauCeti.Analysis.Sobolev.Strip.WeakDeriv
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.Strip
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.EquivRealProd
 
 /-!

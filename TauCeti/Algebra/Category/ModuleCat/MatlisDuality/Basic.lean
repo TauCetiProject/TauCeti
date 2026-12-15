@@ -250,6 +250,24 @@ theorem matlisDualOpMap_smul {N N' : ModuleCat.{w} Aᵐᵒᵖ} (c : R) (f : N �
 instance : (matlisDualOp R E (A := A)).Linear R where
   map_smul := fun f c ↦ matlisDualOpMap_smul R E c f.unop
 
+/-- The dual of an endomorphism acting as multiplication by `r : R` is multiplication by `r`. -/
+theorem matlisDualOpMap_eq_smul_id {N : ModuleCat.{w} Aᵐᵒᵖ} (r : R) (g : N ⟶ N)
+    (hg : ∀ x, g x = r • x) : matlisDualOpMap R E g = r • 𝟙 _ := by
+  have h : g = r • 𝟙 N := by
+    ext x
+    simp [hg]
+  rw [h, matlisDualOpMap_smul, matlisDualOpMap_id]
+
+/-- The dual of a finitely generated right module over an `R`-algebra `A` that is finitely
+generated as an `R`-module, with values in a Noetherian `R`-module, is finitely generated over
+`A`. -/
+theorem finite_matlisDualOpObj [IsNoetherian R E] [Module.Finite R A] (N : ModuleCat.{w} Aᵐᵒᵖ)
+    [Module.Finite Aᵐᵒᵖ N] : Module.Finite A (matlisDualOpObj R E N) := by
+  have : Module.Finite R Aᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv R)
+  have : Module.Finite R N := Module.Finite.trans Aᵐᵒᵖ N
+  have : Module.Finite A (MatlisDual R E N) := Module.Finite.of_restrictScalars_finite R _ _
+  exact Module.Finite.equiv (matlisDualOpObjEquiv R E N).symm
+
 
 end Right
 

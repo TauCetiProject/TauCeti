@@ -37,8 +37,9 @@ elementary subgroup of the source (`ChevalleyDatum.map_mk_simpleCorootPoints` an
 `ChevalleyDatum.map_mk_torusPoints_fullWeightTorusRestriction`). In particular such a map agrees
 with restriction of characters at every elementary torus point whose parameter extends to the full
 weight lattice (`ChevalleyDatum.map_mk_torusPoints_of_mem_range`); over a field every elementary
-torus point has this form, as a consequence of the uniqueness in the Bruhat decomposition, which
-is not proved here.
+torus point has this form, as a consequence of the uniqueness in the Bruhat decomposition
+(`TauCeti.DynkinType.ChevalleyDatum.torusPoints_mem_elementarySubgroup_iff`, in the module on
+Steinberg's presentation of the elementary subgroup).
 
 ## References
 

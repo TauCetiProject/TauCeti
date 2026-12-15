@@ -49,22 +49,23 @@ variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [A
 `A` is unramified over `R` at the corresponding prime `q.comap ψ` if and only if `B` is unramified
 over `R` at `q`, stated for any prime `p` of `A` equal to `q.comap ψ`. -/
 theorem isUnramifiedAt_iff_of_eq_comap (ψ : A ≃ₐ[R] B) {q : Ideal B} [q.IsPrime]
-    {p : Ideal A} [p.IsPrime] (hp : p = q.comap ψ) :
+    {p : Ideal A} [p.IsPrime] (hp : p = q.comap (ψ : A →+* B)) :
     Algebra.IsUnramifiedAt R p ↔ Algebra.IsUnramifiedAt R q := by
   -- The transported prime is the parameter `p` with the equation `hp`, not the term `q.comap ψ`
   -- itself: `Algebra.IsUnramifiedAt` takes the primality of its ideal as an instance argument, so
   -- `rw` cannot turn a statement about `q.comap ψ` into one about `p`, while `subst` can.
   subst hp
   exact Algebra.FormallyUnramified.iff_of_equiv (IsLocalization.algEquivOfAlgEquiv
-    (Localization.AtPrime (q.comap ψ)) (Localization.AtPrime q) ψ
-      (Ideal.map_primeCompl_comap_of_surjective ψ ψ.surjective q))
+    (Localization.AtPrime (q.comap (ψ : A →+* B))) (Localization.AtPrime q) ψ
+      (Ideal.map_primeCompl_comap_of_surjective (ψ : A →+* B) ψ.surjective q))
 
 /-- One direction of `AlgEquiv.isUnramifiedIn_iff`: the primes of `B` above `p` are the images
 of the primes of `A` above `p`. -/
 private theorem isUnramifiedIn_of_isUnramifiedIn (ψ : A ≃ₐ[R] B) {p : Ideal R}
-    (h : Algebra.IsUnramifiedIn A p) : Algebra.IsUnramifiedIn B p := fun Q _ _ ↦
-  (ψ.isUnramifiedAt_iff_of_eq_comap (Ideal.map_symm ψ.toRingEquiv)).1
-    (h (Q.map ψ.symm) inferInstance inferInstance)
+    (h : Algebra.IsUnramifiedIn A p) : Algebra.IsUnramifiedIn B p := fun Q _ _ ↦ by
+  have : (Q.map (ψ.symm : B →+* A)).IsPrime := Ideal.map_isPrime_of_equiv ψ.symm.toRingEquiv
+  exact (ψ.isUnramifiedAt_iff_of_eq_comap (Ideal.map_symm ψ.toRingEquiv)).1
+    (h (Q.map (ψ.symm : B →+* A)) inferInstance inferInstance)
 
 /-- **Unramifiedness in an algebra transports along an isomorphism of `R`-algebras.** An ideal
 `p` of `R` is unramified in `A` if and only if it is unramified in `B`. -/
@@ -111,15 +112,15 @@ variable {R₁ A₁ R₂ A₂ : Type*} [CommRing R₁] [CommRing A₁] [Algebra 
 /-- **Unramifiedness at a prime transports across compatible ring equivalences.** -/
 theorem isUnramifiedAt_iff_of_eq_comap (e₁ : R₁ ≃+* R₂) (e₂ : A₁ ≃+* A₂)
     (he : (algebraMap R₂ A₂).comp (e₁ : R₁ →+* R₂) = (e₂ : A₁ →+* A₂).comp (algebraMap R₁ A₁))
-    {q : Ideal A₂} [q.IsPrime] {p : Ideal A₁} [p.IsPrime] (hp : p = q.comap e₂) :
+    {q : Ideal A₂} [q.IsPrime] {p : Ideal A₁} [p.IsPrime] (hp : p = q.comap (e₂ : A₁ →+* A₂)) :
     Algebra.IsUnramifiedAt R₁ p ↔ Algebra.IsUnramifiedAt R₂ q := by
   subst hp
-  let eLoc : Localization.AtPrime (q.comap e₂) ≃+* Localization.AtPrime q :=
-    IsLocalization.ringEquivOfRingEquiv (Localization.AtPrime (q.comap e₂))
-      (Localization.AtPrime q) e₂ (Ideal.map_primeCompl_comap_of_surjective e₂ e₂.surjective q)
+  let eLoc : Localization.AtPrime (q.comap (e₂ : A₁ →+* A₂)) ≃+* Localization.AtPrime q :=
+    IsLocalization.ringEquivOfRingEquiv (Localization.AtPrime (q.comap (e₂ : A₁ →+* A₂)))
+      (Localization.AtPrime q) e₂ (e₂.map_primeCompl_comap_eq q)
   refine Algebra.FormallyUnramified.iff_of_equiv_equiv e₁ eLoc (RingHom.ext fun r ↦ ?_)
   rw [RingHom.comp_apply, RingHom.comp_apply,
-    IsScalarTower.algebraMap_apply R₁ A₁ (Localization.AtPrime (q.comap e₂)),
+    IsScalarTower.algebraMap_apply R₁ A₁ (Localization.AtPrime (q.comap (e₂ : A₁ →+* A₂))),
     IsScalarTower.algebraMap_apply R₂ A₂ (Localization.AtPrime q)]
   exact (congrArg (algebraMap A₂ (Localization.AtPrime q)) (RingHom.congr_fun he r)).trans
     (IsLocalization.ringEquivOfRingEquiv_eq _ (algebraMap R₁ A₁ r)).symm

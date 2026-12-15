@@ -36,6 +36,8 @@ those fibres.
 * `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner`,
   `TauCeti.IsSmoothForm.continuous_alternatingFormInner`: the Gram pairing of `C^n` forms is `C^n`,
   and that of continuous forms is continuous for a continuous metric.
+* `TauCeti.continuous_alternatingFormInner_of_continuous`: for a continuous metric, the Gram
+  pairing of continuous families of forms over a parameter space is continuous.
 * `TauCeti.formMetric_eq_toContinuousRiemannianMetric`: for a `C^n` metric, `TauCeti.formMetric`
   is the `C^n` Riemannian metric `TauCeti.alternatingFormRiemannianMetric` on the bundle of forms.
 * `TauCeti.IsSmoothForm.exists_bound_norm_of_isCompact`: for a continuous metric, the comass of a
@@ -94,6 +96,25 @@ theorem formMetric_inner (x : M) (v w : TangentSpace I x [⋀^Fin k]→L[ℝ] �
   have : IsContMDiffRiemannianBundle I 0 E (TangentSpace I : M → Type _) :=
     IsContinuousRiemannianBundle.toIsContMDiffZero
   exact alternatingFormRiemannianMetric_inner (I := I) (V := (TangentSpace I : M → Type _)) x v w
+
+/-- The Gram pairing of two families of forms over the same base points, continuous as maps to the
+total space of the bundle of `k`-forms, is continuous when the Riemannian metric is continuous. The
+parameter space `X` is any topological space, so the families may depend jointly on a point of `M`
+and on further parameters. -/
+theorem continuous_alternatingFormInner_of_continuous {X : Type*} [TopologicalSpace X]
+    {b : X → M} {α β : ∀ p, TangentSpace I (b p) [⋀^Fin k]→L[ℝ] ℝ}
+    (hα : Continuous fun p ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (b p) (α p))
+    (hβ : Continuous fun p ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (b p) (β p)) :
+    Continuous fun p ↦ alternatingFormInner (TangentSpace I (b p)) k (α p) (β p) := by
+  have hb : Continuous b := (FiberBundle.continuous_proj _ _).comp hα
+  have h : Continuous fun p ↦ TotalSpace.mk' ℝ (E := Bundle.Trivial M ℝ) (b p)
+      ((formMetric I M k).inner (b p) (α p) (β p)) :=
+    ((formMetric I M k).continuous.comp hb).clm_bundle_apply₂ (F₁ := E [⋀^Fin k]→L[ℝ] ℝ)
+      (F₂ := E [⋀^Fin k]→L[ℝ] ℝ) hα hβ
+  exact (continuous_snd.comp ((Trivial.homeomorphProd M ℝ).continuous.comp h)).congr
+    fun p ↦ formMetric_inner (b p) (α p) (β p)
 
 end Continuous
 

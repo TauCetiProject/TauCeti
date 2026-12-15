@@ -32,6 +32,10 @@ When `n` is nonempty, `Matrix.specialUnitaryGroup.centerEquivRootsOfUnity` ident
   over `ℝ` or `ℂ`, construct a central element of `SU(n)` from a `card n`-th root of unity.
 * `Matrix.specialUnitaryGroup.mem_center_iff`: over `ℂ`, a special unitary matrix is central in
   `SU(n)` if and only if it is a scalar matrix whose scalar is a `card n`-th root of unity.
+* `Matrix.specialUnitaryGroup.commute_coe_of_mem_center`,
+  `Matrix.specialUnitaryGroup.mul_mul_star_of_mem_center`, and
+  `Matrix.specialUnitaryGroup.star_mul_mul_of_mem_center`: over `ℂ`, a central element commutes
+  with every matrix, so it drops out of conjugations by `z * a`.
 * `Matrix.specialUnitaryGroup.centerEquivRootsOfUnity`,
   `Matrix.specialUnitaryGroup.scalar_centerEquivRootsOfUnity`,
   `Matrix.specialUnitaryGroup.diagonal_centerEquivRootsOfUnity`,
@@ -40,6 +44,7 @@ When `n` is nonempty, `Matrix.specialUnitaryGroup.centerEquivRootsOfUnity` ident
   `Matrix.specialUnitaryGroup.centerEquivRootsOfUnity_eq_iff`: over `ℂ` with nonempty index
   type `n`, multiplicative identification of `Z(SU(n))` with `rootsOfUnity (card n) ℂ` and its
   scalar-matrix evaluation lemmas.
+* `Matrix.specialUnitaryGroup.finite_center`: over `ℂ`, the center of `SU(n)` is finite.
 -/
 
 public section
@@ -147,6 +152,42 @@ theorem mem_center_iff {A : specialUnitaryGroup n ℂ} :
   · have h : A = (scalarCenter hc : specialUnitaryGroup n ℂ) := Subtype.ext hscalar.symm
     exact h ▸ (scalarCenter hc).property
 
+/-- A central element of `SU(n, ℂ)`, being a scalar matrix, commutes with every matrix. -/
+theorem commute_coe_of_mem_center {z : specialUnitaryGroup n ℂ}
+    (hz : z ∈ Subgroup.center (specialUnitaryGroup n ℂ)) (M : Matrix n n ℂ) :
+    Commute (z : Matrix n n ℂ) M := by
+  obtain ⟨c, -, hc⟩ := mem_center_iff.mp hz
+  exact hc ▸ scalar_commute c (Commute.all c) M
+
+/-- Conjugating a matrix by `z * a`, with `z` central in `SU(n, ℂ)`, is conjugating it by `a`. -/
+theorem mul_mul_star_of_mem_center {z : specialUnitaryGroup n ℂ}
+    (hz : z ∈ Subgroup.center (specialUnitaryGroup n ℂ)) (a : specialUnitaryGroup n ℂ)
+    (M : Matrix n n ℂ) :
+    ((z * a : specialUnitaryGroup n ℂ) : Matrix n n ℂ) * M *
+        star ((z * a : specialUnitaryGroup n ℂ) : Matrix n n ℂ) =
+      (a : Matrix n n ℂ) * M * star (a : Matrix n n ℂ) := by
+  calc _ = (z : Matrix n n ℂ) * ((a : Matrix n n ℂ) * M * star (a : Matrix n n ℂ)) *
+        star (z : Matrix n n ℂ) := by simp only [Submonoid.coe_mul, star_mul, Matrix.mul_assoc]
+    _ = _ := by
+      rw [(commute_coe_of_mem_center hz _).eq, Matrix.mul_assoc,
+        Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup z.property),
+        Matrix.mul_one]
+
+/-- Conjugating a matrix by `(z * a)⁻¹`, with `z` central in `SU(n, ℂ)`, is conjugating it by
+`a⁻¹`. -/
+theorem star_mul_mul_of_mem_center {z : specialUnitaryGroup n ℂ}
+    (hz : z ∈ Subgroup.center (specialUnitaryGroup n ℂ)) (a : specialUnitaryGroup n ℂ)
+    (M : Matrix n n ℂ) :
+    star ((z * a : specialUnitaryGroup n ℂ) : Matrix n n ℂ) * M *
+        ((z * a : specialUnitaryGroup n ℂ) : Matrix n n ℂ) =
+      star (a : Matrix n n ℂ) * M * (a : Matrix n n ℂ) := by
+  calc _ = star (a : Matrix n n ℂ) * (star (z : Matrix n n ℂ) * (M * (z : Matrix n n ℂ))) *
+        (a : Matrix n n ℂ) := by simp only [Submonoid.coe_mul, star_mul, Matrix.mul_assoc]
+    _ = _ := by
+      rw [← (commute_coe_of_mem_center hz _).eq, ← Matrix.mul_assoc (star (z : Matrix n n ℂ)),
+        Unitary.star_mul_self_of_mem (specialUnitaryGroup_le_unitaryGroup z.property),
+        Matrix.one_mul]
+
 /-- Over `ℂ` with a nonempty index type `n`, the center of `SU(n, ℂ)` is multiplicatively
 equivalent to the group `rootsOfUnity (Fintype.card n) ℂ` of `card n`-th roots of unity. -/
 noncomputable def centerEquivRootsOfUnity [Nonempty n] :
@@ -217,6 +258,13 @@ theorem centerEquivRootsOfUnity_eq_iff [Nonempty n]
     exact (scalar_centerEquivRootsOfUnity A).symm
   · rw [← MulEquiv.eq_symm_apply]
     exact Subtype.ext <| Subtype.ext <| by rw [h, coe_centerEquivRootsOfUnity_symm]
+
+/-- Over `ℂ`, the center of `SU(n)` is finite: it is trivial when `n` is empty, and the group of
+`card n`-th roots of unity otherwise. -/
+instance finite_center : Finite (Subgroup.center (specialUnitaryGroup n ℂ)) := by
+  cases isEmpty_or_nonempty n
+  · infer_instance
+  · exact Finite.of_equiv _ centerEquivRootsOfUnity.toEquiv.symm
 
 end Complex
 

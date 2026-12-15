@@ -17,6 +17,12 @@ The map is computed on cycle representatives and respects identities, compositio
 Consequently cohomology defines an additive functor from DG right modules to right modules over
 `H(A)`. This is the cohomology invariant used when inverting quasi-isomorphisms of DG modules.
 
+The map on cohomology preserves the degrees of cohomology classes
+(`TauCeti.DGRightModuleHom.cohomologyMap_mem_cohomologyGrading`), so it restricts to maps
+`TauCeti.DGRightModuleHom.cohomologyGradingMap` in each degree, which respect identities and
+composition. A morphism that is surjective in each degree of cohomology is surjective on
+cohomology (`TauCeti.DGRightModuleHom.surjective_cohomologyMap_of_forall_mem_cohomologyGrading`).
+
 Homotopic DG module maps induce the same map on cohomology. Here a homotopy is an ordinary
 right-module linear map of degree minus one with `f - g = d s + s d`, in agreement with the
 existing right-module Hom complex. The equality criterion on cycles also applies without choosing
@@ -146,6 +152,57 @@ theorem cohomologyMap_comp (g : DGRightModuleHom hN hP) (f : DGRightModuleHom hM
   intro x
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   simp only [LinearMap.comp_apply, cohomologyMap_mk, cyclesMap_comp]
+
+/-- **A morphism of DG right modules preserves the degrees of cohomology classes.** -/
+theorem cohomologyMap_mem_cohomologyGrading (f : DGRightModuleHom hM hN) {p : ℤ}
+    {x : hM.Cohomology} (hx : x ∈ hM.cohomologyGrading p) :
+    f.cohomologyMap x ∈ hN.cohomologyGrading p := by
+  obtain ⟨z, hz, rfl⟩ := hM.mem_cohomologyGrading.1 hx
+  rw [cohomologyMap_mk]
+  exact hN.quotientMk_mem_cohomologyGrading (by
+    rw [cyclesMap_apply_coe]
+    exact GradedFunLike.map_mem f hz)
+
+/-- **A morphism is surjective on cohomology when it is surjective in each degree**: the classes
+of degree `p` span the cohomology. -/
+theorem surjective_cohomologyMap_of_forall_mem_cohomologyGrading (f : DGRightModuleHom hM hN)
+    (hf : ∀ p, ∀ y ∈ hN.cohomologyGrading p, ∃ x, f.cohomologyMap x = y) :
+    Function.Surjective f.cohomologyMap := fun y ↦ by
+  classical
+  have hy : y ∈ LinearMap.range f.cohomologyMap := by
+    rw [← DirectSum.sum_support_decompose hN.cohomologyGrading y]
+    exact Submodule.sum_mem _ fun p _ ↦ hf p _ (SetLike.coe_mem _)
+  exact LinearMap.mem_range.1 hy
+
+/-- The map induced on the cohomology of degree `p` by a morphism of DG right modules. -/
+noncomputable def cohomologyGradingMap (f : DGRightModuleHom hM hN) (p : ℤ) :
+    hM.cohomologyGrading p →ₗ[R] hN.cohomologyGrading p where
+  toFun v := ⟨f.cohomologyMap v, f.cohomologyMap_mem_cohomologyGrading v.property⟩
+  map_add' v w := Subtype.ext (map_add _ (v : hM.Cohomology) w)
+  map_smul' r v := Subtype.ext (f.cohomologyMap_smul r v)
+
+/-- The map induced on the cohomology of degree `p` is the map on cohomology. -/
+@[simp]
+theorem coe_cohomologyGradingMap_apply (f : DGRightModuleHom hM hN) (p : ℤ)
+    (v : hM.cohomologyGrading p) :
+    (f.cohomologyGradingMap p v : hN.Cohomology) = f.cohomologyMap v :=
+  (rfl)
+
+/-- The map induced on the cohomology of degree `p` by the identity is the identity. -/
+@[simp]
+theorem cohomologyGradingMap_id (p : ℤ) :
+    (DGRightModuleHom.id hM).cohomologyGradingMap p = LinearMap.id :=
+  LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [coe_cohomologyGradingMap_apply, cohomologyMap_id, LinearMap.id_apply, LinearMap.id_apply]
+
+/-- The map induced on the cohomology of degree `p` by a composite is the composite of the maps. -/
+@[simp]
+theorem cohomologyGradingMap_comp (g : DGRightModuleHom hN hP) (f : DGRightModuleHom hM hN)
+    (p : ℤ) :
+    (g.comp f).cohomologyGradingMap p = g.cohomologyGradingMap p ∘ₗ f.cohomologyGradingMap p :=
+  LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [coe_cohomologyGradingMap_apply, cohomologyMap_comp, LinearMap.comp_apply,
+      LinearMap.comp_apply, coe_cohomologyGradingMap_apply, coe_cohomologyGradingMap_apply]
 
 /-- Taking cohomology preserves addition of module maps. -/
 @[simp]

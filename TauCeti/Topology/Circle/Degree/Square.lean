@@ -38,6 +38,9 @@ laws of a winding number:
 * **transposition:** the transposition `(s, t) ↦ (t, s)` of the square
   (`TauCeti.SingularCube.squareSwap`) runs the boundary clockwise, so
   `deg (Γ ∘ swap) = -deg Γ` (`TauCeti.squareBoundaryDegree_comp_squareSwap`);
+* **reflection:** the reflection `(s, t) ↦ (1 - s, t)` of the square
+  (`TauCeti.SingularCube.squareReflect`) also runs the boundary clockwise, so
+  `deg (Γ ∘ reflect) = -deg Γ` (`TauCeti.squareBoundaryDegree_comp_squareReflect`);
 * **subdivision:** if `Γ` is also continuous on the vertical segment `s = 1/2`, the degree of `Γ`
   is the sum of the degrees of its two halves, read through the affine maps
   `TauCeti.cubeLeftHalf 0` and `TauCeti.cubeRightHalf 0` of `I²` onto `s ≤ 1/2` and `s ≥ 1/2`
@@ -66,14 +69,18 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 * `TauCeti.continuousOn_boundary_of_edges`: a map on `P × I²` continuous on each closed edge of
   the square is continuous on `P × ∂I²`.
 * `TauCeti.squareBoundaryDegree_eq_degree`: the degree is that of the loop `Γ ∘ ∂I²`.
+* `TauCeti.squareBoundaryDegree_mul_two_pi_eq_sweptAngle`: `2π` times the degree from the angles
+  swept along the four edges.
 * `TauCeti.squareBoundaryDegree_congr`, `TauCeti.squareBoundaryDegree_mul`,
   `TauCeti.squareBoundaryDegree_pow`, `TauCeti.squareBoundaryDegree_inv`,
   `TauCeti.squareBoundaryDegree_eq_zero_of_continuous`,
   `TauCeti.squareBoundaryDegree_mul_of_continuous`,
   `TauCeti.squareBoundaryDegree_eq_of_homotopy`, `TauCeti.squareBoundaryDegree_comp_squareSwap`,
+  `TauCeti.squareBoundaryDegree_comp_squareReflect`,
   `TauCeti.squareBoundaryDegree_eq_add`: the laws above.
 * `TauCeti.SingularCube.squareSwap_mem_boundary`: the transposition `(s, t) ↦ (t, s)` of the
   square preserves its boundary.
+* `TauCeti.SingularCube.squareReflect_mem_boundary`: so does the reflection `(s, t) ↦ (1 - s, t)`.
 * `TauCeti.mapsTo_cubeLeftHalf`, `TauCeti.mapsTo_cubeRightHalf`: the affine maps onto the two
   halves send the boundary of the square into the boundary and the segment `s = 1/2`.
 * `TauCeti.squareBoundaryDegree_mul_two_pi_eq`: the degree read from continuous lifts of `Γ`
@@ -439,6 +446,24 @@ theorem squareBoundaryDegree_eq_zero_of_periodic (h : ContinuousOn Γ (Cube.boun
   push_cast
   ring
 
+/-- **The degree from the angles swept along the edges.** If `Γ` is continuous on the boundary of
+the square, `2π` times its degree around the boundary is the angle it sweeps along the bottom edge
+`s ↦ (s, 0)` and the right edge `t ↦ (1, t)` minus the angles it sweeps along the top edge
+`s ↦ (s, 1)` and the left edge `t ↦ (0, t)`. -/
+theorem squareBoundaryDegree_mul_two_pi_eq_sweptAngle (h : ContinuousOn Γ (Cube.boundary (Fin 2))) :
+    (squareBoundaryDegree Γ : ℝ) * (2 * Real.pi) =
+      Circle.sweptAngle (fun s ↦ Γ ![s, 0]) + Circle.sweptAngle (fun t ↦ Γ ![1, t]) -
+        Circle.sweptAngle (fun s ↦ Γ ![s, 1]) - Circle.sweptAngle (fun t ↦ Γ ![0, t]) := by
+  obtain ⟨θB, hθB, hθBΓ, hB⟩ := Circle.exists_sweptAngle_eq_sub (w := fun s ↦ Γ ![s, 0])
+    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨1, Or.inl rfl⟩)
+  obtain ⟨θR, hθR, hθRΓ, hR⟩ := Circle.exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![1, t])
+    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inr rfl⟩)
+  obtain ⟨θT, hθT, hθTΓ, hT⟩ := Circle.exists_sweptAngle_eq_sub (w := fun s ↦ Γ ![s, 1])
+    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨1, Or.inr rfl⟩)
+  obtain ⟨θL, hθL, hθLΓ, hL⟩ := Circle.exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![0, t])
+    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inl rfl⟩)
+  rw [squareBoundaryDegree_mul_two_pi_eq h hθB hθR hθT hθL hθBΓ hθRΓ hθTΓ hθLΓ, hB, hR, hT, hL]
+
 /-- **Maps that agree on the top and bottom edges.** If `Γ` is continuous on the boundary of the
 square and `Γ (s, 1) = Γ (s, 0)`, so that it factors through the boundary of the cylinder obtained
 by identifying these edges, then `2π` times its degree around the boundary is the angle swept along
@@ -448,14 +473,9 @@ theorem squareBoundaryDegree_mul_two_pi_eq_sweptAngle_sub
     (h : ContinuousOn Γ (Cube.boundary (Fin 2))) (hT : ∀ s, Γ ![s, 1] = Γ ![s, 0]) :
     (squareBoundaryDegree Γ : ℝ) * (2 * Real.pi) =
       Circle.sweptAngle (fun t ↦ Γ ![1, t]) - Circle.sweptAngle (fun t ↦ Γ ![0, t]) := by
-  -- Lift `Γ` along the bottom edge and reuse this lift on the top edge.
-  obtain ⟨θB, hθB⟩ := Circle.exists_lift (squareBottom.map' (h.mono range_squareBottom))
-  obtain ⟨θR, hθR, hθRΓ, hR⟩ := Circle.exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![1, t])
-    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inr rfl⟩)
-  obtain ⟨θL, hθL, hθLΓ, hL⟩ := Circle.exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![0, t])
-    (h.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inl rfl⟩)
-  rw [squareBoundaryDegree_mul_two_pi_eq h θB.continuous hθR θB.continuous hθL hθB hθRΓ
-    (fun s ↦ (hθB s).trans (hT s).symm) hθLΓ, hR, hL]
+  -- The angles swept along the top and bottom edges cancel.
+  rw [squareBoundaryDegree_mul_two_pi_eq_sweptAngle h]
+  simp only [hT]
   ring
 
 /-- **Subdivision.** If `Γ` is continuous on the boundary of the square and on the vertical
@@ -535,6 +555,57 @@ theorem squareBoundaryDegree_comp_squareSwap (Γ : (Fin 2 → I) → Circle) :
         have hss (y : Fin 2 → I) : SingularCube.squareSwap (SingularCube.squareSwap y) = y :=
           funext fun i ↦ by simp
         simpa [comp_def, hss] using h'.comp SingularCube.squareSwap.continuous.continuousOn hmaps
+    rw [squareBoundaryDegree_of_not_continuousOn h, squareBoundaryDegree_of_not_continuousOn h',
+      neg_zero]
+
+/-! ### The reflection of the square -/
+
+/-- The reflection `(s, t) ↦ (1 - s, t)` of the square preserves its boundary. -/
+theorem SingularCube.squareReflect_mem_boundary {y : Fin 2 → I} :
+    squareReflect y ∈ Cube.boundary (Fin 2) ↔ y ∈ Cube.boundary (Fin 2) := by
+  have h (y : Fin 2 → I) (hy : y ∈ Cube.boundary (Fin 2)) :
+      squareReflect y ∈ Cube.boundary (Fin 2) := by
+    obtain ⟨i, hi⟩ := hy
+    fin_cases i
+    · exact ⟨0, by rcases hi with hi | hi <;> simp_all⟩
+    · exact ⟨1, by simpa using hi⟩
+  exact ⟨fun hy ↦ squareReflect_squareReflect y ▸ h _ hy, h y⟩
+
+open SingularCube in
+/-- **The reflection of the square reverses the degree.** For `Γ` on the square, the degree of
+`(s, t) ↦ Γ (1 - s, t)` around the boundary is minus that of `Γ`: the reflection runs the
+boundary loop clockwise, along the bottom edge backwards, up the left edge, back along the top
+edge and down the right edge. -/
+theorem squareBoundaryDegree_comp_squareReflect (Γ : (Fin 2 → I) → Circle) :
+    squareBoundaryDegree (Γ ∘ squareReflect) = -squareBoundaryDegree Γ := by
+  have hmaps : MapsTo squareReflect (Cube.boundary (Fin 2)) (Cube.boundary (Fin 2)) :=
+    fun _ hy ↦ squareReflect_mem_boundary.2 hy
+  by_cases h : ContinuousOn Γ (Cube.boundary (Fin 2))
+  · have h' : ContinuousOn (Γ ∘ squareReflect) (Cube.boundary (Fin 2)) :=
+      h.comp squareReflect.continuous.continuousOn hmaps
+    obtain ⟨θB, hθB⟩ := Circle.exists_lift (squareBottom.map' (h.mono range_squareBottom))
+    obtain ⟨θR, hθR⟩ := Circle.exists_lift (squareRight.map' (h.mono range_squareRight))
+    obtain ⟨θT, hθT⟩ := Circle.exists_lift (squareTop.map' (h.mono range_squareTop))
+    obtain ⟨θL, hθL⟩ := Circle.exists_lift (squareLeft.map' (h.mono range_squareLeft))
+    have hdeg := squareBoundaryDegree_mul_two_pi_eq h θB.continuous θR.continuous θT.continuous
+      θL.continuous hθB hθR hθT hθL
+    -- The horizontal edges of the reflected map are those of `Γ` run backwards, and its right and
+    -- left edges are the left and right edges of `Γ`.
+    have hdeg' := squareBoundaryDegree_mul_two_pi_eq h'
+      (θB.continuous.comp unitInterval.continuous_symm) θL.continuous
+      (θT.continuous.comp unitInterval.continuous_symm) θR.continuous
+      (fun s ↦ (hθB (σ s)).trans (congrArg Γ (by simp : ![σ s, 0] = squareReflect ![s, 0])))
+      (fun t ↦ (hθL t).trans (congrArg Γ (by simp : ![0, t] = squareReflect ![1, t])))
+      (fun s ↦ (hθT (σ s)).trans (congrArg Γ (by simp : ![σ s, 1] = squareReflect ![s, 1])))
+      (fun t ↦ (hθR t).trans (congrArg Γ (by simp : ![1, t] = squareReflect ![0, t])))
+    refine squareBoundaryDegree_eq_of_mul_two_pi ?_
+    rw [hdeg', Int.cast_neg, neg_mul, hdeg]
+    simp only [comp_apply, unitInterval.symm_zero, unitInterval.symm_one]
+    ring
+  · have h' : ¬ContinuousOn (Γ ∘ squareReflect) (Cube.boundary (Fin 2)) := fun h' ↦
+      h <| by
+        simpa only [comp_def, squareReflect_squareReflect] using
+          h'.comp squareReflect.continuous.continuousOn hmaps
     rw [squareBoundaryDegree_of_not_continuousOn h, squareBoundaryDegree_of_not_continuousOn h',
       neg_zero]
 

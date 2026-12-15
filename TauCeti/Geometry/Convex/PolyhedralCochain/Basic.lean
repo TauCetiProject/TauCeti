@@ -6,7 +6,7 @@ Authors: Claude Code
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Basic
-public import TauCeti.LinearAlgebra.Alternating.Conormal
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
@@ -93,6 +93,12 @@ theorem finrank_quotient_direction (σ : OrientedCell h k) :
   have := (affineSpan ℝ σ.carrier).direction.finrank_quotient_add_finrank
   have := σ.finrank_direction_add
   omega
+
+/-- The dimension of a cell's vector span plus its codimension is the ambient dimension. -/
+theorem finrank_vectorSpan_add (σ : OrientedCell h k) :
+    finrank ℝ (vectorSpan ℝ σ.carrier) + k = finrank ℝ V := by
+  rw [← direction_affineSpan]
+  exact σ.finrank_direction_add
 
 /-- The same polyhedron with the opposite orientation. -/
 def reverse (σ : OrientedCell h k) : OrientedCell h k where
@@ -202,6 +208,16 @@ theorem affineSpan_eq (hQ : IsOrientedSubdivision σ Q) (hτ : τ ∈ Q) :
   obtain ⟨x, hx⟩ := τ.nonempty
   exact AffineSubspace.ext_of_direction_eq (hQ.direction_eq hτ)
     ⟨x, subset_affineSpan ℝ _ hx, subset_affineSpan ℝ _ (hQ.carrier_subset hτ hx)⟩
+
+/-- Two pieces of an oriented subdivision have the same affine span. -/
+theorem affineSpan_eq_of_mem (hQ : IsOrientedSubdivision σ Q) {υ : OrientedCell h k}
+    (hτ : τ ∈ Q) (hυ : υ ∈ Q) : affineSpan ℝ τ.carrier = affineSpan ℝ υ.carrier :=
+  (hQ.affineSpan_eq hτ).trans (hQ.affineSpan_eq hυ).symm
+
+/-- Two pieces of an oriented subdivision carry the same orientation. -/
+theorem orientation_eq_of_mem (hQ : IsOrientedSubdivision σ Q) {υ : OrientedCell h k}
+    (hτ : τ ∈ Q) (hυ : υ ∈ Q) : τ.orientation = υ.orientation :=
+  (hQ.orientation_eq τ hτ).trans (hQ.orientation_eq υ hυ).symm
 
 /-- A subdivision has at least one piece. -/
 theorem nonempty (hQ : IsOrientedSubdivision σ Q) : Q.Nonempty := by

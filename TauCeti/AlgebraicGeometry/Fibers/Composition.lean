@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Fibres of a composite morphism
@@ -26,6 +27,10 @@ closed immersion when `s` is a closed point. Finally, it compares fibre ideals: 
 the pulled-back ideal of the point cuts out the set-theoretic fibre, and a reduced fibre of
 `f ≫ g` over the closed point `g y` has the same ideal as the fibre of `f` over the closed point
 `y` when the two fibres have the same underlying set.
+
+For a morphism `f : X ⟶ Y` over `S`, the fibre of `f` over a point `y` of `Y` is a base change of
+the map `Xₛ ⟶ Yₛ` of fibres over the image `s` of `y` in `S`. Hence base-change-stable properties
+pass from the fibres over `S` to the fibres over `Y`.
 
 ## Main declarations
 
@@ -46,6 +51,8 @@ the pulled-back ideal of the point cuts out the set-theoretic fibre, and a reduc
 * `AlgebraicGeometry.Scheme.Hom.comap_ker_fromSpecResidueField_eq_of_comp`: a reduced fibre of
   `f ≫ g` over the closed point `g y` has the same ideal as the fibre of `f` over the closed point
   `y` when the two fibres have the same underlying set.
+* `CategoryTheory.Over.Hom.fiberToSpecResidueField_mem`: the fibre of a morphism over `S` at a
+  point `y` inherits base-change-stable properties from its map of fibres over the image of `y`.
 
 ## References
 
@@ -70,6 +77,18 @@ variable {X Y S : Scheme.{u}}
 instance isProper_fiberToSpecResidueField (f : X ⟶ S) [IsProper f] (s : S) :
     IsProper (f.fiberToSpecResidueField s) :=
   inferInstanceAs (IsProper (pullback.snd _ _))
+
+/-- The fibres of a universally closed morphism are universally closed over the residue fields:
+`f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
+instance universallyClosed_fiberToSpecResidueField (f : X ⟶ S) [UniversallyClosed f] (s : S) :
+    UniversallyClosed (f.fiberToSpecResidueField s) :=
+  inferInstanceAs (UniversallyClosed (pullback.snd _ _))
+
+/-- The fibres of a quasi-separated morphism are quasi-separated over the residue fields:
+`f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
+instance quasiSeparated_fiberToSpecResidueField (f : X ⟶ S) [QuasiSeparated f] (s : S) :
+    QuasiSeparated (f.fiberToSpecResidueField s) :=
+  inferInstanceAs (QuasiSeparated (pullback.snd _ _))
 
 /-- The embedding `f⁻¹(s) ⟶ X` of the fibre of `f : X ⟶ S` over `s` is an isomorphism when
 `Spec κ(s) ⟶ S` is one: it is the base change of `Spec κ(s) ⟶ S` along `f`. -/
@@ -153,3 +172,32 @@ theorem comap_ker_fromSpecResidueField_eq_of_comp (f : X ⟶ Y) (g : Y ⟶ S) {y
     exact comap_mono f hle
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.Over.Hom
+
+open AlgebraicGeometry
+
+universe u
+
+variable {S : Scheme.{u}} {X Y : Over S}
+
+/-- The fibre of `f.left` over `y` inherits base-change-stable properties from the map on
+fibres over the image of `y` in the base scheme. -/
+theorem fiberToSpecResidueField_mem {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] (f : X ⟶ Y) (y : Y.left)
+    (h : P ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left) :
+    P (f.left.fiberToSpecResidueField y) := by
+  -- The residue-field point of `y` factors through the base fibre of `Y`.
+  have houter : IsPullback (f.left.fiberι y) (f.left.fiberToSpecResidueField y) f.left
+      (Y.hom.asFiberHom y ≫ Y.hom.fiberι (Y.hom y)) := by
+    rw [Scheme.Hom.asFiberHom_fiberι]
+    unfold Scheme.Hom.fiberι Scheme.Hom.fiberToSpecResidueField
+    exact IsPullback.of_hasPullback _ _
+  have hbase : IsPullback (X.hom.fiberι (Y.hom y))
+      ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left f.left
+      (Y.hom.fiberι (Y.hom y)) := by
+    unfold Scheme.Hom.fiberι
+    exact (Over.isPullback_pullback_map_left (S.fromSpecResidueField (Y.hom y)) f).flip
+  exact P.of_isPullback (houter.of_right' hbase) h
+
+end CategoryTheory.Over.Hom

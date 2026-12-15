@@ -18,6 +18,11 @@ variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translat
 variable `x` (`MeasureTheory.lintegral_mul_lintegral_translate`). The proof combines Tonelli's
 theorem with left and right invariance of `μ`.
 
+When the right translates of a set `K` by a countable family cover `G`, the integral
+over `G` is at most the integral over `K` of the sum over the translates
+(`MeasureTheory.lintegral_le_setLIntegral_tsum_mul`, additive form
+`MeasureTheory.lintegral_le_setLIntegral_tsum_add`).
+
 ## References
 
 The statement and proof are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
@@ -54,5 +59,30 @@ theorem lintegral_mul_lintegral_translate {G P : Type*} [Group G] [MeasurableSpa
       lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ x, (∫⁻ h, g ((b h.1)⁻¹ * (x * h.2)) ∂π) * f x ∂μ :=
       lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
+
+/-- **Integrals over a group covered by translates of a set.** If the right translates `K γᵢ` of
+a set `K` by a countable family `γ` cover `G`, then for a right invariant measure `μ`
+and a measurable `g`, `∫ g dμ ≤ ∫_K ∑ᵢ g(x γᵢ) dμ(x)`. -/
+@[to_additive /-- **Integrals over a group covered by translates of a set.** If the translates
+`K + γᵢ` of a set `K` by a countable family `γ` cover `G`, then for a right invariant
+measure `μ` and a measurable `g`, `∫ g dμ ≤ ∫_K ∑ᵢ g(x + γᵢ) dμ(x)`. -/]
+theorem lintegral_le_setLIntegral_tsum_mul {G ι : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] [Countable ι] (μ : Measure G) [μ.IsMulRightInvariant] {K : Set G}
+    {γ : ι → G} (hγ : ∀ x, ∃ i, x / γ i ∈ K) {g : G → ℝ≥0∞}
+    (hg : Measurable g) : ∫⁻ x, g x ∂μ ≤ ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ := by
+  have hcover : ⋃ i, (· / γ i) ⁻¹' K = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 (hγ x)
+  calc ∫⁻ x, g x ∂μ
+    _ ≤ ∑' i, ∫⁻ x in (· / γ i) ⁻¹' K, g x ∂μ := by
+      rw [← setLIntegral_univ, ← hcover]
+      exact lintegral_iUnion_le _ _
+    _ = ∑' i, ∫⁻ x in K, g (x * γ i) ∂μ := by
+      -- `x ↦ x γᵢ` preserves `μ` and maps `K` onto `{x | x / γᵢ ∈ K}`
+      refine tsum_congr fun i ↦ ?_
+      rw [← (measurePreserving_mul_right μ (γ i)).setLIntegral_comp_preimage_emb
+        (measurableEmbedding_mulRight (γ i))]
+      simp only [Set.preimage_preimage, mul_div_cancel_right, Set.preimage_id']
+    _ = ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ :=
+      (lintegral_tsum fun i ↦ (hg.comp (measurable_mul_const (γ i))).aemeasurable).symm
 
 end MeasureTheory

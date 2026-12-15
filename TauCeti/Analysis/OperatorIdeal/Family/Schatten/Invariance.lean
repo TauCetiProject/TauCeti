@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
 
@@ -150,12 +151,8 @@ theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F'
       schattenGauge p X := by
   have hU := (norm_map_iff_adjoint_comp_self U.toContinuousLinearMap).1 U.norm_map
   have hW := (norm_map_iff_adjoint_comp_self W.toContinuousLinearMap).1 W.norm_map
-  have hU' : ‖U.toContinuousLinearMap†‖ ≤ 1 :=
-    (LinearIsometryEquiv.norm_map adjoint _).trans_le U.norm_toContinuousLinearMap_le
-  have hW' : ‖W.toContinuousLinearMap†‖ ≤ 1 :=
-    (LinearIsometryEquiv.norm_map adjoint _).trans_le W.norm_toContinuousLinearMap_le
-  refine le_antisymm
-    (schattenGauge_comp_comp_le_of_norm_le_one p U.norm_toContinuousLinearMap_le hW' X) ?_
+  refine le_antisymm (schattenGauge_comp_comp_le_of_norm_le_one p
+    U.norm_toContinuousLinearMap_le W.norm_adjoint_toContinuousLinearMap_le X) ?_
   have hX : X = U.toContinuousLinearMap† ∘L
       (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
         W.toContinuousLinearMap := by
@@ -165,7 +162,8 @@ theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F'
       = schattenGauge p (U.toContinuousLinearMap† ∘L
           (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
             W.toContinuousLinearMap) := congrArg _ hX
-    _ ≤ _ := schattenGauge_comp_comp_le_of_norm_le_one p hU' W.norm_toContinuousLinearMap_le _
+    _ ≤ _ := schattenGauge_comp_comp_le_of_norm_le_one p U.norm_adjoint_toContinuousLinearMap_le
+        W.norm_toContinuousLinearMap_le _
 
 /-- **Finite-rank operators lie in every Schatten class.** -/
 theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
@@ -188,6 +186,46 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F
     (hX : X.rank ≤ k) : X ∈ (schattenOperatorGauge p E F).finiteSubmodule :=
   OperatorGauge.mem_finiteSubmodule.2 <| by
     simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hX
+
+/-- The canonical embedding of finite-rank operators from `E` to `F` in `S_p(E, F)`,
+for `1 ≤ p ≤ ∞`. -/
+def finiteRankToSchatten : ContinuousLinearMap.finiteRange 𝕜 E F →ₗ[𝕜] SchattenClass 𝕜 p E F :=
+  (ContinuousLinearMap.finiteRange 𝕜 E F).subtype.liftOperatorGaugeCarrier fun A ↦ by
+    obtain ⟨k, hk⟩ := (mem_finiteRange_iff_exists_rank_le ..).mp A.property
+    exact mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p hk
+
+@[simp]
+theorem toContinuousLinearMap_finiteRankToSchatten (A : ContinuousLinearMap.finiteRange 𝕜 E F) :
+    (finiteRankToSchatten p A).toContinuousLinearMap = A.val := by
+  simp [finiteRankToSchatten]
+
+/-- A finite-rank operator is determined by its image in the Schatten class. -/
+theorem finiteRankToSchatten_injective :
+    Function.Injective (finiteRankToSchatten (𝕜 := 𝕜) (E := E) (F := F) p) := by
+  intro A B h
+  apply Subtype.ext
+  simpa only [toContinuousLinearMap_finiteRankToSchatten] using
+    congrArg OperatorGauge.Carrier.toContinuousLinearMap h
+
+/-- A Schatten element comes from the finite-rank submodule exactly when its underlying
+operator has finite range. -/
+@[simp high]
+theorem mem_range_finiteRankToSchatten {A : SchattenClass 𝕜 p E F} :
+    A ∈ LinearMap.range (finiteRankToSchatten p) ↔
+      A.toContinuousLinearMap.toLinearMap.HasFiniteRange := by
+  constructor
+  · rintro ⟨B, rfl⟩
+    simpa only [toContinuousLinearMap_finiteRankToSchatten] using
+      (mem_finiteRange_iff_hasFiniteRange ..).mp B.property
+  · intro hA
+    refine ⟨⟨A.toContinuousLinearMap, (mem_finiteRange_iff_hasFiniteRange ..).mpr hA⟩, ?_⟩
+    exact OperatorGauge.Carrier.ext (toContinuousLinearMap_finiteRankToSchatten p _)
+
+@[simp]
+theorem inclusion_finiteRankToSchatten {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (A : ContinuousLinearMap.finiteRange 𝕜 E F) :
+    SchattenClass.inclusion hpq (finiteRankToSchatten p A) = finiteRankToSchatten q A :=
+  OperatorGauge.Carrier.ext (by simp)
 
 /-- The Schatten classes form a two-sided ideal: `X ∈ S_p` implies `V X W ∈ S_p`. -/
 theorem comp_comp_mem_finiteSubmodule_schattenOperatorGauge (V : F →L[𝕜] F') {X : E →L[𝕜] F}

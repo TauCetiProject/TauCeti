@@ -18,6 +18,7 @@ The position of the walk driven by `ξ` is `partialSum ξ n`, the sum of its fir
 Finite path events have probability equal to their number of sign vectors divided by `2 ^ n`.
 In particular, the endpoint `n - 2 * k` has probability `n.choose k / 2 ^ n`, and the return
 probability at time `2 * n` is `n.centralBinom / 4 ^ n`.
+Almost surely the position at time `n` is `n - 2 * j` for some `j ≤ n`.
 
 The counting input is `TauCeti.card_filter_sum_units_eq_card_sub_two_mul_eq_choose`.
 The probabilistic formulas are those of R. Durrett, *Probability: Theory and Examples*,
@@ -32,6 +33,27 @@ open scoped ENNReal BigOperators
 namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
+
+/-- Each position of a simple random walk is almost everywhere measurable. -/
+theorem IsSimpleRandomWalk.aemeasurable_partialSum (h : IsSimpleRandomWalk P ξ) (n : ℕ) :
+    AEMeasurable (partialSum ξ n) P :=
+  (aestronglyMeasurable_partialSum fun i _ ↦
+    (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable
+
+/-- Almost surely, the position at time `n` is `n - 2 * j` for some number `j ≤ n` of
+down-steps. -/
+theorem IsSimpleRandomWalk.ae_exists_partialSum_eq_sub_two_mul (h : IsSimpleRandomWalk P ξ)
+    (n : ℕ) : ∀ᵐ ω ∂P, ∃ j ≤ n, partialSum ξ n ω = n - 2 * j := by
+  filter_upwards [ae_all_iff.2 fun i ↦ (h.hasLaw i).ae_eq_one_or_eq_neg_one_of_signLaw]
+    with ω hω
+  induction n with
+  | zero => exact ⟨0, le_rfl, by simp⟩
+  | succ n ih =>
+    obtain ⟨j, hj, hS⟩ := ih
+    rw [partialSum_succ, hS]
+    rcases hω n with h1 | h1
+    · exact ⟨j, by omega, by rw [h1]; push_cast; ring⟩
+    · exact ⟨j + 1, by omega, by rw [h1]; push_cast; ring⟩
 
 /-- Every finite path event has the uniform sign-counting probability. The predicate may depend
 on the whole vector of the first `n` steps, rather than just their sum. -/
@@ -96,7 +118,7 @@ theorem IsSimpleRandomWalk.measure_partialSum_eq
       apply Finset.filter_eq_empty_iff.mpr
       intro ε _ hε
       apply hx
-      rw [Int.sum_units_eq_card_sub_two_mul_card_filter, Fintype.card_fin] at hε
+      rw [Int.sum_units_eq_card_sub_two_mul_card_filter, Finset.card_univ, Fintype.card_fin] at hε
       have hc : (Finset.univ.filter fun i : Fin n ↦ ε i = -1).card ≤ n := by
         simpa using Finset.card_filter_le (Finset.univ : Finset (Fin n)) (fun i ↦ ε i = -1)
       exact ⟨abs_le.mpr (by constructor <;> omega), Int.even_iff.mpr (by omega)⟩

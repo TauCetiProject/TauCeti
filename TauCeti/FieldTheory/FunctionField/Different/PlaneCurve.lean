@@ -17,6 +17,7 @@ import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
 import TauCeti.FieldTheory.RatFunc.Transcendental
+import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 import TauCeti.RingTheory.RegularLocalRing.Hypersurface
 
@@ -313,7 +314,7 @@ theorem Place.differentExponent_eq_ord_aeval_pderiv_one_sub_mul_ord
         (IntermediateField.algebraMap_mem _ _)
     simpa [hx] using this
   have h := differentExponent_eq_ord_aeval_pderiv_one (t := RatFunc.X⁻¹)
-    (fun h ↦ RatFunc.transcendental_X (IsAlgebraic.inv_iff.mp h))
+    RatFunc.transcendental_X.inv
     (by rw [IntermediateField.adjoin_simple_inv, RatFunc.adjoin_X]) hsm
     (Bivariate.monic_equivMvPolynomial_symm hdeg hlead')
     (by rw [Bivariate.natDegree_equivMvPolynomial_symm hdeg hlead', hfin]) hgen'

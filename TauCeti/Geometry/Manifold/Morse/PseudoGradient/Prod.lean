@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Prod
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Existence
-import TauCeti.Geometry.Manifold.TangentCone.Prod
 
 /-!
 # Pseudo-gradients on a product manifold
@@ -19,11 +18,12 @@ import TauCeti.Geometry.Manifold.TangentCone.Prod
 Let `X` be a pseudo-gradient field adapted to a Morse function `f` on `M`, and `Y` one adapted to
 a Morse function `g` on `N`. Then the product field `(X, Y)` is a pseudo-gradient field adapted to
 the separated sum `f ∘ Prod.fst + g ∘ Prod.snd` on `M × N`. When `M` and `N` are compact Hausdorff,
-so that these fields have global flows, the flow of `(X, Y)` is the product of the two flows, its
-stable and unstable manifolds are the products of those of `X` and `Y`, and it satisfies the
-Morse–Smale condition when `X` and `Y` do. These are the product Morse data with which the Morse
-complex of `M × N` is compared to the tensor product of the Morse complexes of `M` and `N`
-(Hutchings, §3, Exercise 2).
+so that these fields have global flows, the flow of `(X, Y)` is the product of the two flows, and
+its stable and unstable manifolds are the products of those of `X` and `Y`. These are the product
+Morse data with which the Morse complex of `M × N` is compared to the tensor product of the Morse
+complexes of `M` and `N` (Hutchings, §3, Exercise 2). That the product field is Morse–Smale when
+`X` and `Y` are is `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.prod`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod`.
 
 Near a critical point `(x, y)` the product field is linear in the product of Morse charts at `x`
 and at `y`, whose coordinates and weights are those of the two factors placed side by side
@@ -51,8 +51,6 @@ along `modelWithCornersSelf_prod`.
 * `TauCeti.IsAdaptedPseudoGradient.stableSet_prod` and
   `TauCeti.IsAdaptedPseudoGradient.unstableSet_prod`: its stable and unstable manifolds are the
   products of the stable and unstable manifolds of the factors.
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.prod`: on compact Hausdorff manifolds, the product
-  of Morse–Smale pseudo-gradients is Morse–Smale.
 
 ## References
 
@@ -176,23 +174,6 @@ manifolds.** -/
 theorem unstableSet_prod (a : M × N) :
     (hX.prod hY).flow.unstableSet a = hX.flow.unstableSet a.1 ×ˢ hY.flow.unstableSet a.2 := by
   rw [hX.flow_prod hY, Flow.unstableSet_prod]
-
-omit hX hY in
-/-- **The product of Morse–Smale pseudo-gradients is Morse–Smale.** On compact Hausdorff
-manifolds, if the unstable and stable manifolds of `X` meet transversally, and so do those of `Y`,
-then so do those of the product field `(X, Y)`, since its unstable and stable manifolds are the
-products of those of `X` and `Y`. -/
-theorem IsMorseSmale.prod {hX : IsAdaptedPseudoGradient f X} {hY : IsAdaptedPseudoGradient g Y}
-    (hXs : hX.IsMorseSmale) (hYs : hY.IsMorseSmale) : (hX.prod hY).IsMorseSmale := by
-  refine IsMorseSmale.of_forall ?_
-  rintro a b ⟨p₁, p₂⟩ - - hp
-  rw [hX.unstableSet_prod hY, hX.stableSet_prod hY] at hp ⊢
-  obtain ⟨⟨hu₁, hu₂⟩, hs₁, hs₂⟩ := hp
-  rw [eq_top_iff, ← Submodule.prod_top, ← hXs.span_mtangentConeAt_sup_eq_top ⟨hu₁, hs₁⟩,
-    ← hYs.span_mtangentConeAt_sup_eq_top ⟨hu₂, hs₂⟩, ← Submodule.prod_sup_prod,
-    modelWithCornersSelf_prod]
-  exact sup_le_sup (prod_span_mtangentConeAt_le (subset_closure hu₁) (subset_closure hu₂))
-    (prod_span_mtangentConeAt_le (subset_closure hs₁) (subset_closure hs₂))
 
 end Flow
 

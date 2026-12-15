@@ -63,6 +63,10 @@ nontrivial monodromy.
 * `TauCeti.Lie.finite_center_of_center_eq_bot` and `TauCeti.Lie.finite_center_iff`: a compact Lie
   group with `𝔷(𝔤) = 0` has finite centre, and for compact connected `G` this characterizes
   `𝔷(𝔤) = 0`.
+* `TauCeti.Lie.eq_zero_of_forall_adjointContinuousLinearMap_apply_eq_self`: when the centre is
+  discrete, the adjoint action fixes no nonzero vector.
+* `TauCeti.Lie.adjointContinuousLinearMap_eq_neg_id_of_index_eq_two`: when moreover the kernel
+  `C_G(G⁰)` of the adjoint action has index two, the elements outside it act by `-1`.
 * `TauCeti.Lie.mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self`,
   `TauCeti.Lie.ker_continuousAdjointRepresentation` and
   `TauCeti.Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one`: the
@@ -262,6 +266,75 @@ theorem discreteTopology_center_iff [PreconnectedSpace G] :
     rwa [LieIdeal.mem_toLieSubalgebra]
   rw [hbot, LieSubalgebra.mem_bot] at hX'
   rw [hX', LieSubmodule.mem_bot]
+
+/-- **A Lie group with discrete centre has no nonzero vector fixed by the adjoint action.** If
+`Ad_g μ = μ` for every `g`, the one-parameter subgroup `t ↦ exp (t μ)` is central
+(`TauCeti.Lie.stabilizer_adjointRepresentation_eq_centralizer`), so `μ` lies in the Lie algebra of
+the centre, which is zero for a discrete centre. The orthogonal group `O(2)`, with centre `{±1}`
+and abelian Lie algebra, shows that the adjoint action of a disconnected group can fix no nonzero
+vector although the centre of its Lie algebra is everything. -/
+theorem eq_zero_of_forall_adjointContinuousLinearMap_apply_eq_self
+    [DiscreteTopology (Subgroup.center G)] {μ : GroupLieAlgebra I G}
+    (hμ : ∀ g : G, adjointContinuousLinearMap (I := I) g μ = μ) : μ = 0 := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  -- Every `g` fixes `μ`, so it commutes with the one-parameter subgroup of `μ`.
+  have htop :
+      Subgroup.centralizer (Set.range fun t : ℝ ↦ mulInvariantExp (I := I) (t • μ)) = ⊤ := by
+    rw [← stabilizer_adjointRepresentation_eq_centralizer, eq_top_iff]
+    intro g _
+    rw [Representation.mem_stabilizer, adjointRepresentation_apply, hμ g]
+  have hmem : e.symm μ ∈ lieSubalgebraOfSubgroup (I := I) (Subgroup.center G) :=
+    mem_lieSubalgebraOfSubgroup_of_forall fun t ↦ by
+      rw [lieExp_eq_mulInvariantExp, map_smul,
+        ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply, e.apply_symm_apply]
+      refine Subgroup.mem_center_iff.2 fun g ↦ ?_
+      have hg : g ∈ Subgroup.centralizer
+          (Set.range fun t : ℝ ↦ mulInvariantExp (I := I) (t • μ)) := htop ▸ Subgroup.mem_top g
+      exact (Subgroup.mem_centralizer_iff.1 hg _ (Set.mem_range_self t)).symm
+  rw [(discreteTopology_iff_lieSubalgebraOfSubgroup_eq_bot (I := I) Subgroup.isClosed_center).1
+    inferInstance, LieSubalgebra.mem_bot] at hmem
+  simpa using congrArg e hmem
+
+/-- **When the kernel of the adjoint action has index two, the elements outside it act by `-1`**,
+for a Lie group with discrete centre. The kernel of the adjoint action is the centralizer
+`C_G(G⁰)` of the identity component
+(`TauCeti.Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one`); if
+it has index two, `Ad_g = -1` for every `g ∉ C_G(G⁰)`. For the orthogonal group `O(2)`, where
+`C_G(G⁰) = SO(2)`, this says that the reflections act on `𝔬(2)` by `-1`. -/
+theorem adjointContinuousLinearMap_eq_neg_id_of_index_eq_two
+    [DiscreteTopology (Subgroup.center G)]
+    (hC : (Subgroup.centralizer (connectedComponent (1 : G))).index = 2) {g : G}
+    (hg : g ∉ Subgroup.centralizer (connectedComponent (1 : G))) :
+    adjointContinuousLinearMap (I := I) g = -ContinuousLinearMap.id ℝ (GroupLieAlgebra I G) := by
+  have hid {k : G} (hk : k ∈ Subgroup.centralizer (connectedComponent (1 : G))) :
+      adjointContinuousLinearMap (I := I) k = ContinuousLinearMap.id ℝ (GroupLieAlgebra I G) :=
+    (adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one k).2 hk
+  -- Every element acts as `1` or as `g`, and `g` acts by an involution, since `g² ∈ C_G(G⁰)`.
+  have hk (k : G) :
+      adjointContinuousLinearMap (I := I) k = ContinuousLinearMap.id ℝ (GroupLieAlgebra I G) ∨
+        adjointContinuousLinearMap (I := I) k = adjointContinuousLinearMap (I := I) g := by
+    by_cases h : k ∈ Subgroup.centralizer (connectedComponent (1 : G))
+    · exact .inl (hid h)
+    · refine .inr ?_
+      have hkg := (Subgroup.mul_mem_iff_of_index_two hC (a := k) (b := g⁻¹)).2
+        (iff_of_false h (by rwa [inv_mem_iff]))
+      rw [← inv_mul_cancel_right k g, adjointContinuousLinearMap_mul, hid hkg,
+        ContinuousLinearMap.id_comp]
+  have hgg : (adjointContinuousLinearMap (I := I) g).comp (adjointContinuousLinearMap (I := I) g) =
+      ContinuousLinearMap.id ℝ (GroupLieAlgebra I G) := by
+    rw [← adjointContinuousLinearMap_mul, hid (Subgroup.mul_self_mem_of_index_two hC g)]
+  -- So `Ad_g X + X` is fixed by every element, and vanishes.
+  ext X
+  have h0 : adjointContinuousLinearMap (I := I) g X + X = 0 := by
+    refine eq_zero_of_forall_adjointContinuousLinearMap_apply_eq_self (I := I) fun k ↦ ?_
+    rcases hk k with h | h
+    · rw [h, ContinuousLinearMap.id_apply]
+    · rw [h, map_add, ← ContinuousLinearMap.comp_apply, hgg, ContinuousLinearMap.id_apply,
+        add_comm]
+  rw [IsNegApply.neg_apply, ContinuousLinearMap.id_apply]
+  exact eq_neg_of_add_eq_zero_left h0
 
 /-- **A compact Lie group whose Lie algebra has trivial centre has finite centre**, for instance a
 compact Lie group with semisimple Lie algebra (`LieAlgebra.center_eq_bot`). -/

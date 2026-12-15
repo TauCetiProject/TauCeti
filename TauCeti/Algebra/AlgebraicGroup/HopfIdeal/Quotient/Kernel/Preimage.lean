@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Composite
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
-import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
 # Inverse images of closed subgroups under quotient homomorphisms
@@ -29,6 +29,8 @@ In the `TauCeti.CommHopfAlgCat` namespace:
 
 * `eq_augmentation_of_kernelHopfIdeal_le_map`: a closed subgroup whose inverse image lies in the
   kernel of a faithfully flat homomorphism is trivial.
+* `augmentation_eq_bot_of_kernelHopfIdeal_eq_bot`: a faithfully flat quotient whose kernel is
+  the whole source has trivial target.
 * `isShortExact_quotientMap`: the inverse image of `M` is an extension of `M` by `ker p`.
 * `prop_quotient_map_of_kernel`: a property closed under faithfully flat extensions passes to
   inverse images of closed subgroups.
@@ -60,6 +62,13 @@ theorem eq_augmentation_of_kernelHopfIdeal_le_map (p : H ⟶ K)
   rw [kernelHopfIdeal_def, HopfIdeal.map_le_map_iff_of_faithfullyFlat p.hom hp] at hJ
   exact le_antisymm (HopfIdeal.le_augmentation R H J) hJ
 
+/-- A faithfully flat homomorphism whose scheme-theoretic kernel is the whole source group
+has trivial target. -/
+theorem augmentation_eq_bot_of_kernelHopfIdeal_eq_bot (p : H ⟶ K)
+    (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat) (h : kernelHopfIdeal p = ⊥) :
+    HopfIdeal.augmentation R H = ⊥ :=
+  (eq_augmentation_of_kernelHopfIdeal_le_map p hp (J := ⊥) (h ▸ bot_le)).symm
+
 /-- **The inverse image of a closed subgroup is an extension by the kernel.** Let `Spec G → Spec Q`
 be a faithfully flat homomorphism of affine groups with kernel `N`, in coordinates `π : Q ⟶ G`, and
 let the Hopf ideal `J` of `Q` cut out a closed subgroup `M` of `Spec Q`. Its inverse image `E`, cut
@@ -71,13 +80,8 @@ theorem isShortExact_quotientMap {Q G : _root_.CommHopfAlgCat.{v} R} (π : Q ⟶
         rw [mkQuotient_ker, kernelHopfIdeal_def]
         exact HopfIdeal.map_mono _ (HopfIdeal.le_augmentation _ _ _))) := by
   refine ⟨?_, liftQuotient_surjective_of_surjective _ _ _ (mkQuotient_surjective _ _), ?_⟩
-  · have hJ : J.toIdeal.map π.hom.toAlgHom.toRingHom = (J.map π.hom).toIdeal :=
-      (HopfIdeal.map_toIdeal _ _).symm
-    have h := RingHom.FaithfullyFlat.respectsIso.1 _ (Ideal.quotEquivOfEq hJ)
-      (RingHom.FaithfullyFlat.isStableUnderBaseChange.quotientMap _ J.toIdeal hπ)
-    convert h using 1
-    refine Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ ?_)
-    exact quotientMap_mk J (J.map π.hom) π le_rfl x
+  · exact quotientMap_property_of_eq_map RingHom.FaithfullyFlat.isStableUnderBaseChange
+      J (J.map π.hom) π rfl hπ
   · rw [← kernelHopfIdeal_comp_of_surjective _ (mkQuotient_surjective Q J),
       mkQuotient_comp_quotientMap, kernelHopfIdeal_comp]
     refine le_antisymm (fun x hx ↦ ?_) ?_

@@ -48,7 +48,8 @@ restriction. Inflation, the other named instance, is in
 * `TauCeti.NonabelianH1.Cocycle.setoid`: the cohomology relation on cocycles.
 * `TauCeti.NonabelianH1.Cocycle.twist`: the twist `g ↦ a⁻¹ * f g * g • a` of a cocycle by
   `a : A`; two cocycles are cohomologous exactly when one is a twist of the other
-  (`TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_twist_eq`).
+  (`TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_twist_eq`). The left gauge action is
+  `a • f = f.twist a⁻¹`, with orbit relation `TauCeti.NonabelianH1.Cocycle.setoid_eq_orbitRel`.
 * `TauCeti.NonabelianH1.Cocycle.coboundary`: the cocycle `g ↦ u * (g • u)⁻¹`, obtained by
   twisting the trivial cocycle by `u⁻¹`. Its class is the base point
   (`TauCeti.NonabelianH1.mk_coboundary`).
@@ -59,6 +60,8 @@ restriction. Inflation, the other named instance, is in
   classes induced by a compatible pair.
 * `TauCeti.NonabelianH1.congr`: the bijection of classes induced by a bijection of cocycles that
   preserves and reflects the cohomology relation.
+* `TauCeti.NonabelianH1.Cocycle.mapEquiv` and `TauCeti.NonabelianH1.mapEquiv`: the bijections of
+  cocycles and of classes induced by an equivariant isomorphism of topological coefficient groups.
 * `TauCeti.NonabelianH1.Cocycle.liftOfMemRange`: a cocycle with values in the range of an
   equivariant topological embedding, as a cocycle of its source.
 * `TauCeti.NonabelianH1.res`: restriction to a subgroup.
@@ -76,6 +79,8 @@ restriction. Inflation, the other named instance, is in
 ## References
 
 * J.-P. Serre, *Galois Cohomology*, Springer, 1997, I.5 and III.1.
+* M. Kim, *The motivic fundamental group of `P¹ ∖ {0, 1, ∞}` and the theorem of Siegel*,
+  Invent. Math. 161 (2005), §1, gauge action.
 -/
 
 public section
@@ -423,6 +428,126 @@ theorem congr_symm_mk (e : Cocycle G A ≃ Cocycle G' A')
   (rfl)
 
 end Map
+
+section Gauge
+
+open _root_.MulAction
+
+variable [ContinuousMul A] [ContinuousSMul G A]
+
+/-- The left gauge action, with inverse parameter relative to `Cocycle.twist`. -/
+instance : MulAction A (Cocycle G A) where
+  smul a c := c.twist a⁻¹
+  one_smul c := (congrArg c.twist inv_one).trans c.twist_one
+  mul_smul a b c := (congrArg c.twist (mul_inv_rev a b)).trans (c.twist_twist b⁻¹ a⁻¹).symm
+
+/-- The gauge by `a` is the twist by `a⁻¹`. -/
+theorem Cocycle.smul_def (a : A) (c : Cocycle G A) : a • c = c.twist a⁻¹ :=
+  (rfl)
+
+@[simp]
+theorem Cocycle.smul_apply (a : A) (c : Cocycle G A) (g : G) :
+    (a • c) g = a * c g * (g • a)⁻¹ := by
+  simp [smul_def, smul_inv']
+
+/-- Two cocycles have the same class exactly when a gauge carries the first to the second. -/
+theorem mk_eq_mk_iff_exists_smul_eq {c d : Cocycle G A} :
+    mk c = mk d ↔ ∃ a : A, a • c = d := by
+  rw [mk_eq_mk_iff, ← Cocycle.equiv_iff, Cocycle.equiv_iff_exists_twist_eq]
+  simp only [Cocycle.smul_def]
+  exact (Equiv.inv A).exists_congr_left
+
+/-- The cohomology relation is the orbit relation of the gauge action. -/
+theorem Cocycle.setoid_eq_orbitRel :
+    (Cocycle.setoid (G := G) (A := A)) = orbitRel A (Cocycle G A) := by
+  refine Setoid.ext fun c d ↦ ?_
+  rw [orbitRel_apply, mem_orbit_iff, ← mk_eq_mk_iff_exists_smul_eq, eq_comm, mk_eq_mk_iff]
+  exact Cocycle.equiv_iff
+
+@[simp]
+theorem mk_smul (a : A) (c : Cocycle G A) : mk (a • c) = mk c := by
+  rw [Cocycle.smul_def, mk_twist]
+
+/-- Compatible pairs carry gauges to gauges under the coefficient homomorphism. -/
+@[simp]
+theorem Cocycle.map_smul {G' B : Type*} [Group G'] [TopologicalSpace G'] [Group B]
+    [TopologicalSpace B] [MulDistribMulAction G' B] [ContinuousMul B] [ContinuousSMul G' B]
+    (ψ : G' →ₜ* G) (φ : A →ₜ* B) (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
+    (a : A) (c : Cocycle G A) : (a • c).map ψ φ h = φ a • c.map ψ φ h := by
+  ext
+  simp [h]
+
+end Gauge
+
+/-- An ambient twist between kernel-valued cocycles projects to an invariant. The pointwise
+hypothesis uses the parameter convention of `mk_eq_mk_iff` and needs no continuity of the
+operations on `U`. -/
+theorem apply_mem_fixedPoints_of_twist {U V : Type*} [Group U] [TopologicalSpace U]
+    [MulDistribMulAction G U] [Group V] [MulDistribMulAction G V]
+    {i : A →ₜ* U} {p : U →* V} {c d : Cocycle G A} {x : U}
+    (hp : ∀ (g : G) (u : U), p (g • u) = g • p u)
+    (hpi : ∀ a, p (i a) = 1) (hx : ∀ g, i (d g) = x⁻¹ * i (c g) * g • x) :
+    p x ∈ FixedPoints.subgroup G V := by
+  refine (FixedPoints.mem_subgroup _ _ _).mpr fun g ↦ ?_
+  symm
+  simpa [hp, hpi, inv_mul_eq_one] using (congrArg p (hx g)).symm
+
+section MapEquiv
+
+variable {A' : Type*} [Group A'] [TopologicalSpace A'] [MulDistribMulAction G A']
+  (e : A ≃ₜ* A') (he : ∀ (g : G) (a : A), e (g • a) = g • e a)
+
+/-- An equivariant isomorphism of topological coefficient groups `e : A ≃ₜ* A'` identifies the
+cocycles with values in `A` with those with values in `A'`, by composition with `e`. -/
+def Cocycle.mapEquiv : Cocycle G A ≃ Cocycle G A' where
+  toFun := Cocycle.map (ContinuousMonoidHom.id G) e.toContinuousMonoidHom he
+  invFun := Cocycle.map (ContinuousMonoidHom.id G) e.symm.toContinuousMonoidHom fun g a ↦
+    e.injective (by simp [he])
+  left_inv f := Cocycle.ext fun g ↦ e.symm_apply_apply (f g)
+  right_inv f := Cocycle.ext fun g ↦ e.apply_symm_apply (f g)
+
+@[simp]
+theorem Cocycle.mapEquiv_apply (f : Cocycle G A) (g : G) :
+    Cocycle.mapEquiv e he f g = e (f g) :=
+  (rfl)
+
+@[simp]
+theorem Cocycle.mapEquiv_symm_apply (f : Cocycle G A') (g : G) :
+    (Cocycle.mapEquiv e he).symm f g = e.symm (f g) :=
+  (rfl)
+
+/-- The bijection `H¹(G, A) ≃ H¹(G, A')` induced by an equivariant isomorphism of topological
+coefficient groups `e : A ≃ₜ* A'`. -/
+def mapEquiv : NonabelianH1 G A ≃ NonabelianH1 G A' :=
+  congr (Cocycle.mapEquiv e he) fun _ _ ↦
+    ⟨fun ⟨a, ha⟩ ↦ ⟨e a, fun g ↦ by simp [ha, he]⟩,
+      fun ⟨a, ha⟩ ↦ ⟨e.symm a, fun g ↦ e.injective (by simpa [he] using ha g)⟩⟩
+
+@[simp]
+theorem mapEquiv_mk (f : Cocycle G A) : mapEquiv e he (mk f) = mk (Cocycle.mapEquiv e he f) :=
+  (rfl)
+
+@[simp]
+theorem mapEquiv_symm_mk (f : Cocycle G A') :
+    (mapEquiv e he).symm (mk f) = mk ((Cocycle.mapEquiv e he).symm f) :=
+  (rfl)
+
+/-- The bijection induced by a coefficient isomorphism preserves the base point. -/
+@[simp]
+theorem mapEquiv_one : mapEquiv e he 1 = 1 := by
+  rw [one_def, mapEquiv_mk]
+  exact congrArg mk (Cocycle.ext fun _ ↦ by simp)
+
+@[simp]
+theorem mapEquiv_symm_one : (mapEquiv e he).symm 1 = 1 :=
+  (mapEquiv e he).symm_apply_eq.mpr (mapEquiv_one e he).symm
+
+/-- A class is the base point exactly when its image under a coefficient isomorphism is. -/
+@[simp]
+theorem mapEquiv_eq_one_iff {c : NonabelianH1 G A} : mapEquiv e he c = 1 ↔ c = 1 := by
+  rw [← mapEquiv_one e he, (mapEquiv e he).apply_eq_iff_eq]
+
+end MapEquiv
 
 section Lift
 
