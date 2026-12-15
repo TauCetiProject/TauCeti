@@ -147,6 +147,18 @@ attribute [simp] Hom.toFun_restrict
 
 namespace Hom
 
+/-- Regard a natural transformation between branch complexes in the same universe as a
+branch complex morphism. -/
+def ofNatTrans {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) : Hom B₁ B₂ where
+  toFun {n} := φ.app (op ⟨n⟩)
+  toFun_restrict {m n} f c :=
+    φ.naturality_apply (Quiver.Hom.op (X := (⟨m⟩ : FinInj)) (Y := (⟨n⟩ : FinInj)) f) c
+
+/-- On cells, `ofNatTrans` evaluates the corresponding component of the natural transformation. -/
+@[simp]
+theorem ofNatTrans_toFun {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) {n : ℕ} (c : B₁.cell n) :
+    (ofNatTrans φ).toFun c = φ.app (op ⟨n⟩) c := by rfl
+
 /-- The identity morphism of a branch complex. -/
 def id (B : BranchComplex.{u}) : Hom B B where toFun c := c; toFun_restrict _ _ := rfl
 
@@ -222,7 +234,9 @@ theorem dualDim_eq_bot_iff_coneDim_nonpos : B.dualDim = ⊥ ↔ B.coneDim ≤ 0 
     | zero => rfl
     | succ k => exact absurd hn (not_nonempty_iff.mpr (h k))
   · have hle := h (n + 1) hn
-    exact absurd (WithBot.coe_le_coe.mp hle) (by simp)
+    rw [← WithBot.coe_natCast, ← WithBot.coe_zero, WithBot.coe_le_coe,
+      ← ENat.natCast_zero, ENat.natCast_le_natCast] at hle
+    exact Nat.not_succ_le_zero n hle
 
 /-- `coneDim` equals `0` iff there is a `0`-cell and no cell of positive rank (the empty-divisor
 regime). -/
@@ -255,8 +269,11 @@ theorem dualDim_add_one_eq_coneDim (h : ∃ n, Nonempty (B.cell (n + 1))) :
   · cases m with
     | zero =>
       obtain ⟨n₀, hn₀⟩ := h
-      exact le_trans (WithBot.coe_le_coe.mpr (by simp : (0 : ℕ∞) ≤ 1 + n₀))
-        (le_iSup_of_le n₀ (by simp [hn₀]))
+      have hle : (0 : WithBot ℕ∞) ≤ ((n₀ + 1 : ℕ) : WithBot ℕ∞) := by
+        rw [← WithBot.coe_natCast, ← WithBot.coe_zero, WithBot.coe_le_coe,
+          ← ENat.natCast_zero, ENat.natCast_le_natCast]
+        exact Nat.zero_le _
+      exact hle.trans (le_iSup_of_le n₀ (by simp [hn₀, add_comm]))
     | succ k =>
       exact le_iSup_of_le k (by simp [hm, add_comm])
 

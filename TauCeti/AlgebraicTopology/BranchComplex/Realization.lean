@@ -11,7 +11,7 @@ public import Mathlib.Geometry.Convex.ConvexSpace.Topology
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import TauCeti.AlgebraicTopology.BranchComplex.Coend
 public import TauCeti.Geometry.Convex.ConvexSpace.NonnegativeWeights
-public import TauCeti.Topology.ClosedCone
+public import TauCeti.Topology.Constructions.ClosedCone
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import TauCeti.Logic.Function.Extend
 
@@ -345,36 +345,16 @@ private theorem posConeToDual_ι {n : ℕ} (c : B.cell n) (w : Fin n → NNReal)
   simp only [posConeToDual, toOptionDual_ι, dite_eq_right hs, Option.get_some]
 
 private theorem continuous_posConeToDual : Continuous (posConeToDual B) := by
-  let U : Set (ConeComplex B) := {p | totalWeight B p ≠ 0}
-  have hU : IsOpen U := isOpen_ne.preimage (totalWeight B).continuous
-  let π : (Σ (n : ℕ) (_ : B.cell n), (Fin n → NNReal)) → ConeComplex B :=
-    fun x ↦ WeightedQuot.ι B NNReal x.1 x.2.1 x.2.2
-  rw [((Coend.isQuotientMap_sigma B
-    (weightFunctor NNReal)).restrictPreimage_isOpen hU).continuous_iff, continuous_def]
-  intro W hW
-  have hV : IsOpen (π ⁻¹' U) :=
-    hU.preimage (Coend.isQuotientMap_sigma B (weightFunctor NNReal)).continuous
-  rw [hV.isOpenEmbedding_subtypeVal.isOpen_iff_image_isOpen, isOpen_sigma_iff]
-  intro n; rw [isOpen_sigma_iff]; intro c
-  let S : Set (Fin n → NNReal) := {w | ∑ i, w i ≠ 0}
-  have hS : IsOpen S := isOpen_ne.preimage (by fun_prop)
-  convert hS.isOpenMap_subtypeVal _ (((Coend.continuous_ι B simplexFunctor n c).comp
-    StdSimplex.continuous_normalizeNNReal).isOpen_preimage W hW)
-  ext w; simp only [Set.mem_preimage, Set.mem_image]
-  constructor
-  · rintro ⟨⟨x, hmem⟩, hw, rfl⟩
-    have hs : ∑ i, w i ≠ 0 := by simpa [U, π] using hmem
-    refine ⟨⟨w, hs⟩, ?_, rfl⟩
-    -- The chart of the restricted quotient evaluates at the same underlying weight vector.
-    dsimp only [Function.comp_apply]
-    change DualComplex.ι B n c (StdSimplex.normalizeNNReal w hs) ∈ W
-    rwa [← posConeToDual_ι B c w hs]
-  · rintro ⟨⟨w', hs⟩, hw, rfl⟩
-    have hs' : ∑ i, w' i ≠ 0 := hs
-    refine ⟨⟨⟨n, c, w'⟩, by simpa [U, π] using hs'⟩, ?_, rfl⟩
-    -- Unpack the sigma point in the restricted quotient chart to apply its evaluation lemma.
-    dsimp only [Function.comp_apply, Set.restrictPreimage_mk]
-    rwa [posConeToDual_ι B c w' hs']
+  have hs : IsOpen {p : ConeComplex B | totalWeight B p ≠ 0} :=
+    isOpen_ne.preimage (totalWeight B).continuous
+  refine (Coend.continuous_restrictPreimage_iff B (weightFunctor NNReal) hs).mpr fun n c ↦ ?_
+  have hw (w : Coend.ι B (weightFunctor NNReal) n c ⁻¹'
+      {p : ConeComplex B | totalWeight B p ≠ 0}) : ∑ i, w.val i ≠ 0 := by
+    simpa only [Set.mem_preimage, Set.mem_ofPred_eq, totalWeight_ι] using w.property
+  refine ((Coend.continuous_ι B simplexFunctor n c).comp
+    (StdSimplex.continuous_normalizeNNReal.comp (continuous_subtypeVal.subtype_mk hw))).congr ?_
+  rintro ⟨w, hw'⟩
+  exact (posConeToDual_ι B c w (hw ⟨w, hw'⟩)).symm
 
 private theorem totalWeight_smul_toConeComplex_ne_zero (q : DualComplex B) {r : NNReal}
     (hr : 0 < r) : totalWeight B (r • DualComplex.toConeComplex B q) ≠ 0 := by simp [hr.ne']

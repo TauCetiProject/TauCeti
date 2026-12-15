@@ -224,6 +224,21 @@ theorem continuous_ι [∀ m : FinInj, TopologicalSpace (W.obj m)] (n : ℕ) (c 
     Continuous (ι B W n c) :=
   (continuous_iff B W).mp continuous_id n c
 
+/-- A map out of an open subset of a coend is continuous iff it is continuous on the
+preimage of that subset in every cell chart. -/
+theorem continuous_restrictPreimage_iff [∀ m : FinInj, TopologicalSpace (W.obj m)]
+    {Z : Type*} [TopologicalSpace Z] {s : Set (Coend B W)} (hs : IsOpen s) {g : s → Z} :
+    Continuous g ↔ ∀ n (c : B.cell n), Continuous (g ∘ s.restrictPreimage (ι B W n c)) := by
+  refine ⟨fun h n c ↦ h.comp (continuous_ι B W n c).restrictPreimage, ?_⟩
+  intro h
+  rw [continuous_def]
+  intro t ht
+  rw [hs.isOpenEmbedding_subtypeVal.isOpen_iff_image_isOpen, isOpen_iff B W]
+  intro n c
+  rw [← Set.image_val_preimage_restrictPreimage, ← Set.preimage_comp]
+  exact (hs.preimage (continuous_ι B W n c)).isOpenMap_subtypeVal _
+    ((h n c).isOpen_preimage t ht)
+
 /-- Universal property of `Coend B W` for continuous maps. -/
 def desc [∀ m : FinInj, TopologicalSpace (W.obj m)] {Z : Type*} [TopologicalSpace Z]
     (g : ∀ n (_ : B.cell n), C(W.obj ⟨n⟩, Z))
@@ -387,6 +402,10 @@ private noncomputable def toSupportQuot : WeightedQuot B M → Quot (supportSeto
   Coend.lift B (weightFunctor M) (fun n c w ↦ supportReduce B M ⟨n, c, w⟩)
     fun _ _ f c w ↦ supportReduce_rel B M f c w
 
+private theorem toSupportQuot_ι (n : ℕ) (c : B.cell n) (w : Fin n → M) :
+    toSupportQuot B M (ι B M n c w) = supportReduce B M ⟨n, c, w⟩ := by
+  simp only [toSupportQuot, Coend.lift_ι]
+
 /-- Every point of `WeightedQuot B M` has a representative whose weights are all nonzero. -/
 theorem exists_ne_zero_rep (p : WeightedQuot B M) :
     ∃ n c w, (∀ i, w i ≠ 0) ∧ ι B M n c w = p := by
@@ -403,6 +422,7 @@ theorem exists_ne_zero_rep (p : WeightedQuot B M) :
 
 private theorem toSupportQuot_ι_of_ne_zero {n : ℕ} (c : B.cell n) {w : Fin n → M}
     (hw : ∀ i, w i ≠ 0) : toSupportQuot B M (ι B M n c w) = Quot.mk _ ⟨n, c, ⟨w, hw⟩⟩ := by
+  rw [toSupportQuot_ι]
   have hS : supportFinset M w = Finset.univ := by ext i; simp [mem_supportFinset, hw i]
   let φ : Fin (supportFinset M w).card ≃ Fin n := Equiv.ofBijective (supportEmb M w)
     ((Fintype.bijective_iff_injective_and_card (supportEmb M w)).mpr
