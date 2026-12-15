@@ -511,7 +511,7 @@ theorem monicCoefficientExtension_center_equation {s : ℕ} (B : AdaptedBasis s)
       (regularizedCramerNumerator B j B.center / R.det)) = b i
   rw [← hdiv, Finset.sum_div]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _
   rw [mul_div_assoc]
   rfl
 
@@ -540,7 +540,7 @@ theorem monicCoefficientExtension_center_root_equation {s : ℕ} (B : AdaptedBas
               apply congrArg₂ (· + ·)
               · ring
               · apply Finset.sum_congr rfl
-                intro j hj
+                intro j _
                 change _ = (((B.order i).descFactorial (j : ℕ) : ℂ) * _) * _
                 ring
       _ = 0 := by rw [hsystem]; ring
@@ -573,7 +573,7 @@ theorem coefficientIndicialPolynomial_monic {s : ℕ} (B : AdaptedBasis s) :
     fallingFactorial_natDegree]
   refine (Polynomial.degree_sum_le _ _).trans_lt ?_
   refine (Finset.sup_lt_iff (WithBot.bot_lt_coe s)).2 ?_
-  intro j hj
+  intro j _
   calc
     (Polynomial.C (monicCoefficientExtension B j B.center) *
         fallingFactorial (j : ℕ)).degree ≤
@@ -612,7 +612,7 @@ theorem coefficientIndicialPolynomial_eq_indicialPolynomial {s : ℕ} (B : Adapt
   refine le_trans (Polynomial.natDegree_add_le _ _) (max_le ?_ ?_)
   · rw [fallingFactorial_natDegree]
   · apply Polynomial.natDegree_sum_le_of_forall_le
-    intro j hj
+    intro j _
     refine Polynomial.natDegree_mul_le.trans ?_
     rw [fallingFactorial_natDegree]
     simp only [Polynomial.natDegree_C, zero_add]
