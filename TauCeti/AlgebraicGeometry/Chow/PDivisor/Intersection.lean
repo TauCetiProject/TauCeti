@@ -238,17 +238,13 @@ point is the part off `U'` of the principal cycle of the defining function. -/
 theorem intersectionPoint_genericPoint :
     D.intersectionPoint (genericPoint M) =
       (AlgebraicCycle.div D.definingFunction).indicator (D.U' : Set M)ᶜ := by
-  -- The reduced closure of the generic point is a closed subscheme with image all of the reduced
-  -- scheme `M`, hence `M` itself.
-  have : Surjective (vanishingIdeal ⟨closure {genericPoint M}, isClosed_closure⟩).subschemeι :=
-    ⟨fun m ↦ by
-      have hm : m ∈ Set.range
-          (vanishingIdeal ⟨closure {genericPoint M}, isClosed_closure⟩).subschemeι := by
-        rw [range_subschemeι, coe_support_vanishingIdeal]
-        exact specializes_iff_mem_closure.mp (genericPoint_specializes m)
-      exact hm⟩
-  have := isIso_of_isClosedImmersion_of_surjective
-    (vanishingIdeal ⟨closure {genericPoint M}, isClosed_closure⟩).subschemeι
+  -- The closure of the generic point is `⊤`, whose vanishing ideal is the nilradical, which is
+  -- `⊥` on the reduced scheme `M`.
+  have hclosure : (⟨closure {genericPoint M}, isClosed_closure⟩ : Closeds M) = ⊤ :=
+    Closeds.ext (genericPoint_closure M)
+  have : IsIso (vanishingIdeal ⟨closure {genericPoint M}, isClosed_closure⟩).subschemeι := by
+    rw [hclosure, Scheme.isIso_subschemeι_iff_eq_bot, vanishingIdeal_top,
+      Scheme.nilradical_eq_bot]
   exact D.intersectionSubscheme_of_isIso _
 
 /-- Over a field, `D · [closure {v}]` is a `j`-cycle when `v` is a point of dimension `j + 1`. -/
