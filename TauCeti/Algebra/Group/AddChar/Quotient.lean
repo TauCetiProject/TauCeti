@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.GroupTheory.QuotientGroup.Defs
-import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Additive characters trivial on a subgroup
@@ -130,6 +130,7 @@ is trivial, and to `0` otherwise. -/
 theorem sum_quotient_out_eq_ite {R : Type*} [Semiring R] [IsRightCancelMulZero R] (ψ : AddChar A R)
     (H : AddSubgroup A) [Fintype (A ⧸ H)] (hψ : ∀ h ∈ H, ψ h = 1) [Decidable (ψ = 0)] :
     ∑ q : A ⧸ H, ψ q.out = if ψ = 0 then (Fintype.card (A ⧸ H) : R) else 0 :=
-  sum_eq_ite_of_bijective_quotient ψ H hψ QuotientAddGroup.mk_comp_out_bijective
+  sum_eq_ite_of_bijective_quotient ψ H hψ
+    (AddSubgroup.mk_addEquiv_out_bijective (H := H) (H' := H) (AddEquiv.refl A) (fun _ ↦ Iff.rfl))
 
 end AddChar

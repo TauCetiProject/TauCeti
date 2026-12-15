@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaDictionary
 import Mathlib.GroupTheory.IndexNSmul
 import TauCeti.Algebra.Group.AddChar.Quotient
+import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
+import TauCeti.Algebra.Module.Lattice
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.NumberTheory.NumberField.CMField.ThetaLatticeIndex
 
@@ -143,44 +145,11 @@ theorem relIndex_map_nsmul_idealLattice (N : ℕ) :
     exact Module.Finite.equiv (W.realLatticeEquiv n).symm
   rw [AddSubgroup.relIndex_map_nsmul]
   congr 1
+  rw [← (W.idealLattice n).toAddSubgroup.toIntSubmoduleEquiv.finrank_eq,
+    Submodule.toIntSubmodule_toAddSubgroup]
   exact (W.realLatticeEquiv n).finrank_eq.trans <| by
     rw [ZLattice.rank ℝ (W.realLattice n), finrank_real_of_complex,
       Module.finrank_fintype_fun_eq_card]
-
-/-- For `δ ∈ E` integral at every finite place with `δ * star δ = N`, the product of the
-indices `[𝔞₀ⁿ : star δ • 𝔞₀ⁿ]` and `[δ⁻¹ • 𝔞₀ⁿ : 𝔞₀ⁿ]` is `N ^ (2 * #(InfinitePlace E × n))`. -/
-theorem relIndex_star_smul_mul_relIndex_idealLattice_inv_smul {δ : E} {N : ℕ}
-    (hδ : algebraMap E 𝔸ᶠ[E] δ ∈ integralAdeles (𝓞 E) E) (hN : δ * star δ = N) :
-    (star δ • W.idealLattice n).toAddSubgroup.relIndex (W.idealLattice n).toAddSubgroup *
-      (W.idealLattice n).toAddSubgroup.relIndex (δ⁻¹ • W.idealLattice n).toAddSubgroup =
-        N ^ (2 * Fintype.card (InfinitePlace E × n)) := by
-  rcases eq_or_ne N 0 with rfl | hN_ne
-  · have hδ0 : δ = 0 := by simpa using hN
-    subst hδ0
-    have hbot : (W.idealLattice n).toAddSubgroup.map (nsmulAddMonoidHom 0) = ⊥ := by
-      have h0 : (nsmulAddMonoidHom 0 : (n → E) →+ (n → E)) = 0 := by ext; simp
-      rw [h0, AddSubgroup.map_zero_eq_bot]
-    rw [star_zero, _root_.inv_zero, zero_smul, Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup,
-      AddSubgroup.relIndex_bot_right, mul_one, ← hbot, W.relIndex_map_nsmul_idealLattice 0]
-  · have hδ_ne : δ ≠ 0 := fun h ↦ hN_ne (by simpa [h] using hN.symm)
-    have h_small : (star δ • W.idealLattice n).toAddSubgroup.map
-        (DistribMulAction.toAddMonoidEnd E (n → E) δ) =
-        (W.idealLattice n).toAddSubgroup.map (nsmulAddMonoidHom N) := by
-      rw [← AddSubgroup.pointwise_smul_def, Submodule.pointwise_smul_toAddSubgroup, smul_smul, hN,
-        AddSubgroup.pointwise_smul_def]
-      congr 1
-      ext v i
-      simp
-    have h_big : (δ⁻¹ • W.idealLattice n).toAddSubgroup.map
-        (DistribMulAction.toAddMonoidEnd E (n → E) δ) = (W.idealLattice n).toAddSubgroup := by
-      rw [← AddSubgroup.pointwise_smul_def, Submodule.pointwise_smul_toAddSubgroup,
-        smul_inv_smul₀ hδ_ne]
-    rw [AddSubgroup.relIndex_mul_relIndex _ _ _
-        ((Submodule.toAddSubgroup_le _ _).2 (W.star_smul_idealLattice_le hδ))
-        ((Submodule.toAddSubgroup_le _ _).2 (W.idealLattice_le_inv_smul_idealLattice hδ hδ_ne)),
-      ← AddSubgroup.relIndex_map_map_of_injective
-        (f := DistribMulAction.toAddMonoidEnd E (n → E) δ) _ _ (smul_right_injective _ hδ_ne),
-      h_small, h_big, W.relIndex_map_nsmul_idealLattice N]
 
 /-! ### Character orthogonality on the dual quotients -/
 
@@ -327,8 +296,10 @@ private theorem idealLattice_eq_pi :
   ext γ
   simp only [W.mem_idealLattice, mem_piIntegralAdeles, W.finImage_def, Submodule.mem_pi,
     Set.mem_univ, forall_const, FractionalIdeal.mem_coeToSubmodule, mem_toFractionalIdeal_iff,
-    Units.smul_def, Pi.smul_apply, smul_eq_mul, FiniteAdeleRing.mem_integralAdeles]
-  rfl
+    Units.smul_def, Pi.smul_apply, smul_eq_mul, FiniteAdeleRing.mem_integralAdeles,
+    FiniteAdeleRing.mul_apply, FiniteAdeleRing.algebraMap_apply,
+    HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self,
+    RingHom.id_apply]
 
 private theorem smul_idealLattice_eq_pi (c : E) :
     c • W.idealLattice n =
@@ -349,7 +320,7 @@ theorem relIndex_idealLattice_inv_smul {δ : E} {N : ℕ}
     (W.idealLattice n).toAddSubgroup.relIndex (δ⁻¹ • W.idealLattice n).toAddSubgroup =
       N ^ Fintype.card (InfinitePlace E × n) := by
   obtain ⟨a, rfl⟩ := (algebraMap_mem_integralAdeles_iff δ).1 hδ
-  rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card, W.smul_idealLattice_eq_pi,
+  rw [← Submodule.natCard_quotient_submoduleOf, W.smul_idealLattice_eq_pi,
     W.idealLattice_eq_pi, Fintype.card_prod]
   exact natCard_quotient_pi_spanSingleton_inv_mul n (toFractionalIdeal W.α) hN_ne hN
 
@@ -361,17 +332,35 @@ theorem relIndex_star_smul_idealLattice {δ : E} {N : ℕ}
     (star δ • W.idealLattice n).toAddSubgroup.relIndex (W.idealLattice n).toAddSubgroup =
       N ^ Fintype.card (InfinitePlace E × n) := by
   rcases eq_or_ne N 0 with rfl | hN_ne
-  · have h_prod := W.relIndex_star_smul_mul_relIndex_idealLattice_inv_smul (n := n) hδ hN
-    have hδ0 : δ = 0 := by simpa using hN
+  · have hδ0 : δ = 0 := by simpa using hN
     subst hδ0
-    rw [_root_.inv_zero, zero_smul, Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup,
-      AddSubgroup.relIndex_bot_right, mul_one] at h_prod
-    rw [h_prod, zero_pow_eq, zero_pow_eq]
+    have hbot : (W.idealLattice n).toAddSubgroup.map (nsmulAddMonoidHom 0) = ⊥ := by
+      have h0 : (nsmulAddMonoidHom 0 : (n → E) →+ (n → E)) = 0 := by ext; simp
+      rw [h0, AddSubgroup.map_zero_eq_bot]
+    rw [star_zero, zero_smul, Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup, ← hbot,
+      W.relIndex_map_nsmul_idealLattice 0, zero_pow_eq, zero_pow_eq]
     simp [mul_eq_zero]
   · obtain ⟨a, rfl⟩ := (algebraMap_mem_integralAdeles_iff δ).1 hδ
-    rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card, W.smul_idealLattice_eq_pi,
+    rw [← Submodule.natCard_quotient_submoduleOf, W.smul_idealLattice_eq_pi,
       W.idealLattice_eq_pi, Fintype.card_prod]
     exact natCard_quotient_pi_spanSingleton_complexConj_mul n (toFractionalIdeal W.α) hN_ne hN
+
+/-- For `δ ∈ E` integral at every finite place with `δ * star δ = N`, the product of the
+indices `[𝔞₀ⁿ : star δ • 𝔞₀ⁿ]` and `[δ⁻¹ • 𝔞₀ⁿ : 𝔞₀ⁿ]` is `N ^ (2 * #(InfinitePlace E × n))`. -/
+theorem relIndex_star_smul_mul_relIndex_idealLattice_inv_smul {δ : E} {N : ℕ}
+    (hδ : algebraMap E 𝔸ᶠ[E] δ ∈ integralAdeles (𝓞 E) E) (hN : δ * star δ = N) :
+    (star δ • W.idealLattice n).toAddSubgroup.relIndex (W.idealLattice n).toAddSubgroup *
+      (W.idealLattice n).toAddSubgroup.relIndex (δ⁻¹ • W.idealLattice n).toAddSubgroup =
+        N ^ (2 * Fintype.card (InfinitePlace E × n)) := by
+  rcases eq_or_ne N 0 with rfl | hN_ne
+  · have hδ0 : δ = 0 := by simpa using hN
+    subst hδ0
+    rw [W.relIndex_star_smul_idealLattice hδ hN, _root_.inv_zero, zero_smul,
+      Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup, AddSubgroup.relIndex_bot_right,
+      mul_one, zero_pow_eq, zero_pow_eq]
+    simp [mul_eq_zero]
+  · rw [W.relIndex_star_smul_idealLattice hδ hN, W.relIndex_idealLattice_inv_smul hδ hN_ne hN,
+      ← pow_two, ← pow_mul']
 
 end Index
 
