@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
--- Private: the intertwiner/endomorphism comparison is used only inside a proof.
-import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Absolute simplicity of Schurian simple modules under scalar extension
@@ -28,9 +26,10 @@ of `ρ.asModule` is irreducibility of `ρ`
 (`Representation.irreducible_iff_isSimpleModule_asModule`), and the
 one-dimensionality hypothesis transports along
 `Representation.IntertwiningMap.equivAlgEnd` to the intertwining space
-`IntertwiningMap ρ ρ`: a one-dimensional space is spanned by `1`, so every
-intertwiner is a scalar, that is, `algebraMap k (IntertwiningMap ρ ρ)` is
-surjective. Jacobson density in spanning form
+`IntertwiningMap ρ ρ`, and Mathlib's
+`Algebra.finrank_eq_one_iff_bijective_algebraMap` then says that
+`algebraMap k (IntertwiningMap ρ ρ)` is bijective, so every intertwiner is a
+scalar. Jacobson density in spanning form
 (`Representation.span_range_eq_top_of_algebraMap_intertwiningMap_surjective`,
 over any field) then says the operators `ρ g` span `Module.End k V`, which is
 `ρ.IsAbsolutelyIrreducible`; absolute irreducibility is invariant under
@@ -73,17 +72,11 @@ theorem isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
     IsSimpleModule L[G] (baseChange L ρ).asModule := by
   have hirr : ρ.IsIrreducible :=
     (irreducible_iff_isSimpleModule_asModule ρ).mpr inferInstance
-  have : Nontrivial V := hirr.nontrivial
-  have hid : (1 : IntertwiningMap ρ ρ) ≠ 0 := by
-    obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    exact fun h0 ↦ hv (by simpa using congrArg (fun f : IntertwiningMap ρ ρ ↦ f v) h0)
-  have hfin : Module.finrank k (IntertwiningMap ρ ρ) = 1 := by
-    rw [(IntertwiningMap.equivAlgEnd ρ).toLinearEquiv.finrank_eq]
-    exact h
-  have hsurj : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)) := by
-    intro f
-    obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hid).mp hfin f
-    exact ⟨c, by rw [IntertwiningMap.algebraMap_apply]; exact hc⟩
+  have hbij : Function.Bijective (algebraMap k (Module.End k[G] ρ.asModule)) :=
+    Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h
+  have hsurj : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)) :=
+    ((Function.Bijective.of_comp_iff' (IntertwiningMap.equivAlgEnd ρ).bijective _).1
+      hbij).surjective
   have habs : ρ.IsAbsolutelyIrreducible :=
     ⟨hirr.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hirr hsurj⟩
   exact (irreducible_iff_isSimpleModule_asModule _).mp
