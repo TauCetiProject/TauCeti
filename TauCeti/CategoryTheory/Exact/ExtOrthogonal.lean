@@ -43,6 +43,8 @@ complete resolutions by projectives.
 
 * `CategoryTheory.ObjectProperty.isExtensionClosed_extLeftOrthogonal`: the orthogonal is closed
   under extensions.
+* `CategoryTheory.ObjectProperty.gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal`
+  relates the two positive orthogonals by a Galois connection with the opposite order.
 * `CategoryTheory.ObjectProperty.positiveExtLeftOrthogonal_kernel` and
   `CategoryTheory.ObjectProperty.positiveExtRightOrthogonal_cokernel` give the kernel and
   cokernel closure of the positive orthogonals.
@@ -196,6 +198,31 @@ theorem le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal :
 theorem le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
     P ≤ P.positiveExtLeftOrthogonal.positiveExtRightOrthogonal :=
   le_iInf P.le_extRightOrthogonal_positiveExtLeftOrthogonal
+
+/-- The positive right and left Ext orthogonals form a Galois connection between object properties
+and their opposite order. -/
+theorem gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
+    GaloisConnection (OrderDual.toDual (α := ObjectProperty C) ∘ positiveExtRightOrthogonal.{w})
+      (positiveExtLeftOrthogonal.{w} ∘ OrderDual.ofDual) := by
+  intro P Q
+  simp only [Function.comp_apply, ← OrderDual.ofDual_le_ofDual, OrderDual.ofDual_toDual]
+  constructor
+  · intro h X hX
+    exact positiveExtLeftOrthogonal_iff.2 fun n ↦ extLeftOrthogonal_iff.2 fun Y hY e ↦
+      extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 (h Y hY) n) hX e
+  · intro h Y hY
+    exact positiveExtRightOrthogonal_iff.2 fun n ↦ extRightOrthogonal_iff.2 fun X hX e ↦
+      extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 (h X hX) n) hY e
+
+/-- Enlarging an object property shrinks its positive right Ext orthogonal. -/
+theorem positiveExtRightOrthogonal_antitone :
+    Antitone (positiveExtRightOrthogonal.{w} (C := C)) :=
+  gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.monotone_l
+
+/-- Enlarging an object property shrinks its positive left Ext orthogonal. -/
+theorem positiveExtLeftOrthogonal_antitone :
+    Antitone (positiveExtLeftOrthogonal.{w} (C := C)) :=
+  gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.dual.monotone_l
 
 /-- Degree-one right orthogonality implies vanishing in all positive degrees if every
 higher extension of an object satisfying `P` pulls back to zero along an epimorphism
