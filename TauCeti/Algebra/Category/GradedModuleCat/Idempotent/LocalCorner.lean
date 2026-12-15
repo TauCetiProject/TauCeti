@@ -31,6 +31,8 @@ finite-dimensional.
 
 ## Main results
 
+* `TauCeti.GradedModuleCat.exists_mem_piece_smul_eq_self_ne_zero`: a degree-zero idempotent
+  that does not kill a graded module fixes a nonzero homogeneous vector.
 * `TauCeti.GradedModuleCat.nonempty_iso_shiftObj_of_smul_ne_zero`: two simple graded modules not
   killed by a degree-zero idempotent with local corner are isomorphic up to shift.
 * `TauCeti.GradedModuleCat.exists_isPrimitiveIdempotent_smul_ne_zero_and_pairwise_smul_eq_zero`:

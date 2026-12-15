@@ -45,8 +45,12 @@ exhaustive family of graded simples, pairwise non-isomorphic up to shift, gives 
 
 * `TauCeti.span_range_laurentK0_baseFinite_eq_top`: the classes of an exhaustive family of graded
   simples span `G₀^gr(fdmod A)`.
+* `TauCeti.gradedBaseFiniteIdempotentCoordinate_of`: the idempotent coordinate of `[M]` is
+  the graded dimension of `e • M`.
 * `TauCeti.linearIndependent_laurentK0_baseFinite_of_smulGradedDimension`: classes with diagonal
   idempotent coordinates are linearly independent.
+* `TauCeti.linearIndependent_laurentK0_baseFinite_of_pairwise`: over an Artinian degree-zero
+  part, classes of graded simples pairwise non-isomorphic up to shift are linearly independent.
 * `TauCeti.gradedBaseFiniteIdempotentCoordinate_eq_mul_gradedBaseFiniteSimpleClassBasis_repr`:
   the coordinates of the simple-class basis are read off by idempotent coordinates.
 * `TauCeti.exists_finset_pairwise_isEmpty_iso_shiftObj`: a finite exhaustive family of graded

@@ -30,6 +30,9 @@ dividing a homogeneous polynomial by a linear form that divides it produces a ho
 polynomial of one degree less. Pairing against a functional that vanishes off a single degree `d`
 sees, against an element of degree `l`, only the component of degree `i` with `i + l = d`.
 
+The degree-zero part is an Artinian ring whenever it is finite as a module over an Artinian
+base ring.
+
 ## Main results
 
 * `TauCeti.GradedAlgebra.mul_le_grade_add`: the product of two homogeneous components is
@@ -61,6 +64,8 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
   degree-zero part.
 * `SetLike.GradeZero.isIdempotentElem_coe`: an element of the degree-zero part is idempotent there
   exactly when it is idempotent in the ambient ring.
+* `SetLike.GradeZero.isArtinianRing_of_finite`: the degree-zero part is an Artinian ring when
+  it is finite over an Artinian base ring.
 -/
 
 public section

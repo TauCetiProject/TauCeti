@@ -24,6 +24,8 @@ since units lift modulo the radical (`TauCeti.Ring.isLocalHom_mk_jacobson`).
 
 ## Main results
 
+* `IsIdempotentElem.exists_mul_mul_mul_eq_or`: for an idempotent `e` with local corner and
+  every `w`, one of `e * w * e` and `e * (1 - w) * e` has a left inverse against `e`.
 * `IsIdempotentElem.isLocalRing_corner_of_isLocalRing_end` and
   `IsIdempotentElem.isLocalRing_end_of_isLocalRing_corner`: the corner `eAe` is local exactly when
   the endomorphism ring of `Ae` is.

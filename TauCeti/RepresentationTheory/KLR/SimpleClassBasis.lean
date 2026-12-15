@@ -18,11 +18,12 @@ with its grading. Its finite-dimensional graded modules form the category `fdmod
 `ℤ[q,q⁻¹]` with `[M{d}] = qᵈ [M]`. This file shows that `G₀(R(ν))` is free over `ℤ[q,q⁻¹]` with
 basis the classes of finitely many graded simple modules, one in each shift class.
 
-The graded simple modules are finite-dimensional and finitely many up to shift
-(`TauCeti.KLR.QuiverHeckeAlgebra.exists_isExhaustiveGradedSimpleFamily_content`), and the
+The graded simple modules are finite-dimensional
+(`TauCeti.KLR.QuiverHeckeAlgebra.finite_of_simple_content`) and finitely many up to shift
+(`TauCeti.KLR.QuiverHeckeAlgebra.exists_isExhaustiveGradedSimpleFamily_content`). The
 degree-zero part of `R(ν)` is finite-dimensional, so its primitive idempotents separate the
-graded simples (`TauCeti.exists_basis_laurentK0_baseFinite`). Neither the polynomial
-representation nor the basis theorem is used.
+graded simples
+(`TauCeti.GradedModuleCat.exists_isPrimitiveIdempotent_smul_ne_zero_and_pairwise_smul_eq_zero`).
 
 ## Main results
 
