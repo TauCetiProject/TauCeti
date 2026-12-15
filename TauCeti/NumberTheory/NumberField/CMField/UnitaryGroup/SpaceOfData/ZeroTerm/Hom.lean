@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 
 /-!
 # The mixed model of a space of maps with a split source
@@ -26,6 +28,8 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.hasSum_apply_homSlice`: the theta expansion
+  `θ(f) = ∑_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_swap`: the zero term of `Hom(V, T)` for the
   splitting of `V` with `k` and `l` exchanged is the zero term of the induced splitting with `k`
   and `l` exchanged.
@@ -36,7 +40,8 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 ## References
 
 Ported from `New.Space.Splitting.homSlice`, `New.Space.Splitting.homSlice_eq_slice`,
-`New.Space.Splitting.homSlice_rho` and the first step of
+`New.Space.Splitting.hasSum_theta_homSlice`, `New.Space.Splitting.homSlice_rho` and the first
+step of
 `New.Space.Splitting.symm_homSource_zeroTerm_eq_integral` in
 `src/Lib/Weil/DualPair/MixedModel.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
@@ -107,7 +112,7 @@ theorem homSlice_inv_frame_mul_map (ξ : Matrix n' p E) :
 
 variable {θ θ₀}
 
-section Swap
+section Expansion
 
 variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
   (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
@@ -115,6 +120,26 @@ variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
     (V₀.hom T).rationalVectors.range)}
   [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The theta value is the sum of the theta values of the rational matrix slices**:
+`θ(f) = ∑_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`. Here `E` contains primitive fourth and seventh roots
+of unity, `θ` is invariant under the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional
+of `Hom(V₀, T)` for a right-invariant probability measure on its core quotient, and the slices are
+taken against a right-invariant probability measure `μ` on `𝔸^{n′ × p} / E^{n′ × p}`. -/
+theorem hasSum_apply_homSlice (f : W.spaceOfData (pairSigns s' s)) :
+    HasSum (fun ξ : Matrix n' p E ↦ θ₀ (D.homSlice T W μ θ θ₀
+      (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
+        ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f)) (θ f) := by
+  -- Wiener's bound for the slices of the induced splitting makes the theta values summable.
+  have h_sum : Summable fun η : n' × p → E ↦ θ₀ ((D.homSource T).slice W μ θ θ₀
+      ((FramedHermitianSpace.standard E (n' × p)).rationalVectors η) f) :=
+    ((((D.homSource T).isMixedLaw_slice W μ hθ hθ₀).summable_norm_rationalVectors W h₄ h₇
+      f).mul_left ‖θ₀‖).of_norm_bounded fun _ ↦ θ₀.le_opNorm _
+  -- Reindex the expansion over `n′ × p → E` by the bijection `ξ ↦ vec ξᵀ`.
+  simp only [homSlice_inv_frame_mul_map]
+  exact (Equiv.ofBijective _ (vec_bijective.comp (transposeAddEquiv n' p E).bijective)).hasSum_iff
+    |>.2 ((D.homSource T).hasSum_apply_slice W μ hθ h₄ h₇ hθ₀ h_sum)
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Exchanging the frames commutes with inducing the splitting**: the zero term of `Hom(V, T)`
@@ -131,7 +156,7 @@ theorem zeroTerm_homSource_swap :
     rw [swap_k, ← kCoord_def, homSource_kCoord, homSource_k, swap_lCoord, ← mul_kronecker_mul,
       ← transpose_mul, kCoord_mul_l, transpose_zero, kronecker_zero]
 
-end Swap
+end Expansion
 
 end Slice
 
