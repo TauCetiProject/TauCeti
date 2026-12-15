@@ -294,11 +294,15 @@ lemma map_subinterval_last (m : ℕ) :
   rw [Fin.eq_zero k, yonedaEquiv_map, yonedaEquiv_const]
   exact Fin.ext (Nat.zero_add m)
 
-/-- The full-length subinterval of a standard simplex is the identity. -/
-@[simp↓]
-lemma map_subinterval_zero_eq_id (m : ℕ) :
-    stdSimplex.{u}.map (SimplexCategory.subinterval (n := m) 0 m (by omega)) = 𝟙 Δ[m] := by
-  rw [TauCeti.SimplexCategory.subinterval_zero_eq_id, CategoryTheory.Functor.map_id]
+/-- A simplex preserves maxima of vertices. -/
+lemma apply_max {d m : ℕ} (t : (Δ[m] : SSet.{u}) _⦋d⦌) (a b : Fin (d + 1)) :
+    t (max a b) = max (t a) (t b) :=
+  (show Monotone (fun u ↦ t u) from monotone_apply t).map_max
+
+/-- A simplex preserves minima of vertices. -/
+lemma apply_min {d m : ℕ} (t : (Δ[m] : SSet.{u}) _⦋d⦌) (a b : Fin (d + 1)) :
+    t (min a b) = min (t a) (t b) :=
+  (show Monotone (fun u ↦ t u) from monotone_apply t).map_min
 
 /-- The faces of a face: `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`. -/
 @[reassoc]

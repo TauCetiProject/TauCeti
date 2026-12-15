@@ -49,6 +49,7 @@ private lemma inl_clock (i j : ℕ) :
     stdSimplex.yonedaEquiv_map_apply]
   refine (SimplexCategory.σ_apply ⟨i, by omega⟩ _).trans ?_
   rw [Fin.predAbove_of_le_castSucc _ _ (by simpa [Fin.le_def] using k.is_le)]
+  -- The initial subinterval starts at zero, so its vertex map is the initial Fin cast.
   rfl
 
 private lemma inr_clock (i j : ℕ) :
@@ -153,6 +154,18 @@ lemma mem_stage_iff (A : X.Subcomplex) (x : (join X Y ⊗ Δ[m]) _⦋d⦌) :
       x ∈ (unionProd (range (map A.ι (𝟙 Y))) ∂Δ[m]).obj _ ∨ x ∈ (before X Y m i).obj _ :=
   Iff.rfl
 
+/-- Increasing the time bound enlarges the subcomplex of early simplices. -/
+lemma before_mono (X Y : SSet.{u}) (m : ℕ) : Monotone (before X Y m) := by
+  intro i j hij
+  rintro ⟨⟨d⟩⟩ x hx
+  rw [mem_before_iff] at hx ⊢
+  exact fun k hk ↦ (hx k hk).trans_le hij
+
+/-- The stages form an increasing filtration of the prism. -/
+lemma stage_mono (A : X.Subcomplex) (Y : SSet.{u}) (m : ℕ) : Monotone (stage A Y m) :=
+  fun _ _ hij ↦ sup_le_sup_left (before_mono X Y m hij) _
+
+@[simp]
 lemma stage_last (A : X.Subcomplex) (Y : SSet.{u}) (m : ℕ) : stage A Y m (m + 1) = ⊤ := by
   refine top_unique ?_
   rintro ⟨⟨d⟩⟩ x -
@@ -351,26 +364,6 @@ private lemma no_right
   rw [coord_right x a ha, ht]
   exact Nat.add_sub_of_le hk.le
 
-private lemma maxRetraction_mem_joinFiber_one (p : Δ[d] ⟶ (Δ[1] : SSet.{u}))
-    (k : Fin (d + 1)) (h : yonedaEquiv p k = 1) :
-    stdSimplex.objEquiv.symm (SimplexCategory.maxRetraction k) ∈ (joinFiber p 1).obj _ := by
-  rw [mem_joinFiber_iff]
-  intro r
-  rw [stdSimplex.hom_app_apply, stdSimplex.objEquiv_symm_apply,
-    SimplexCategory.maxRetraction_apply]
-  exact le_antisymm (Fin.le_last _)
-    (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (le_max_right r k))
-
-private lemma minRetraction_mem_joinFiber_zero (p : Δ[d] ⟶ (Δ[1] : SSet.{u}))
-    (k : Fin (d + 1)) (h : yonedaEquiv p k = 0) :
-    stdSimplex.objEquiv.symm (SimplexCategory.minRetraction k) ∈ (joinFiber p 0).obj _ := by
-  rw [mem_joinFiber_iff]
-  intro r
-  rw [stdSimplex.hom_app_apply, stdSimplex.objEquiv_symm_apply,
-    SimplexCategory.minRetraction_apply]
-  exact le_antisymm (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (min_le_right r k))
-    (Fin.zero_le _)
-
 private lemma mem_right_early (hj : 0 < j)
     (hx : x ∈ (range (map (𝟙 (X ⊗ Δ[i])) ((⊤ : Y.Subcomplex).prod Λ[j, 0]).ι)).obj _) :
     ((piece X Y i j).app _ x).2 ∈ ∂Δ[i + j].obj _ := by
@@ -387,7 +380,7 @@ private lemma mem_right_early (hj : 0 < j)
     rw [hk] at h
     exact Nat.not_succ_le_self i h
   let a : (Δ[d] : SSet.{u}) _⦋d⦌ := stdSimplex.objEquiv.symm (SimplexCategory.maxRetraction k)
-  have ha := maxRetraction_mem_joinFiber_one (objEquiv x).p k hk'
+  have ha := maxRetraction_mem_joinFiber_last (objEquiv x).p k hk'
   have hy := (mem_range_map_id_ι_iff _ _).1 hx _ a ha
   rw [Subcomplex.prod_obj, Set.mem_prod, mem_horn_iff_notMem_range] at hy
   obtain ⟨v, hv, h⟩ := hy.2
@@ -400,8 +393,7 @@ private lemma mem_right_early (hj : 0 < j)
     rw [stdSimplex.objEquiv_symm_apply, SimplexCategory.maxRetraction_apply, max_comm]
   rw [har] at he
   have e : t (max k r) = t r := by
-    rw [show t (max k r) = max (t k) (t r) from
-      (show Monotone (fun u ↦ t u) from stdSimplex.monotone_apply t).map_max, hk, hr]
+    rw [stdSimplex.apply_max, hk, hr]
     exact max_eq_right (by
       have := Fin.pos_of_ne_zero hv
       exact Nat.add_le_add_left this i)
@@ -452,8 +444,7 @@ private lemma mem_left_early (A : X.Subcomplex)
     obtain ⟨u, hu⟩ := hs ⟨v.val, by omega⟩
     refine ⟨u, Fin.ext ?_⟩
     have e := coord_left x b hb u
-    rw [hbval, show t (min u l) = min (t u) (t l) from
-      (show Monotone (fun u ↦ t u) from stdSimplex.monotone_apply t).map_min, hu,
+    rw [hbval, stdSimplex.apply_min, hu,
       min_eq_left (by
         have h : i ≤ (t l).val := hkt.trans (stdSimplex.monotone_apply t (le_max_left _ _))
         exact Nat.le_trans v.is_le h)] at e
@@ -525,8 +516,8 @@ lemma map_last_piece_last (X Y : SSet.{u}) (m : ℕ) :
     simp [← map_comp]
   · apply hom_ext_stdSimplex
     · simp only [Category.assoc, inl_map_assoc]
-      rw [inl_piece_snd X Y m 0, stdSimplex.map_subinterval_zero_eq_id m]
-      simp
+      rw [inl_piece_snd X Y m 0]
+      simp [TauCeti.SimplexCategory.subinterval_zero_eq_id]
     · simp
 
 end SSet.join.prism

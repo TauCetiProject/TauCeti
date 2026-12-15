@@ -130,6 +130,28 @@ lemma obj₀Equiv_symm_mem_joinFiber_iff {m r : ℕ} (q : Δ[m] ⟶ Δ[r]) (e : 
     stdSimplex.obj₀Equiv.symm j ∈ (joinFiber q e).obj (op ⦋0⦌) ↔ yonedaEquiv q j = e := by
   simp [stdSimplex.hom_app_apply]
 
+/-- Clamping below at a vertex over the last vertex stays in its fibre. -/
+lemma maxRetraction_mem_joinFiber_last {d r : ℕ} (p : Δ[d] ⟶ (Δ[r] : SSet.{u}))
+    (k : Fin (d + 1)) (h : yonedaEquiv p k = Fin.last r) :
+    stdSimplex.objEquiv.symm (SimplexCategory.maxRetraction k) ∈ (joinFiber p (Fin.last r)).obj _ := by
+  rw [mem_joinFiber_iff]
+  intro j
+  rw [stdSimplex.hom_app_apply, stdSimplex.objEquiv_symm_apply,
+    SimplexCategory.maxRetraction_apply]
+  exact le_antisymm (Fin.le_last _)
+    (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (le_max_right j k))
+
+/-- Clamping above at a vertex over zero stays in the fibre over zero. -/
+lemma minRetraction_mem_joinFiber_zero {d r : ℕ} (p : Δ[d] ⟶ (Δ[r] : SSet.{u}))
+    (k : Fin (d + 1)) (h : yonedaEquiv p k = 0) :
+    stdSimplex.objEquiv.symm (SimplexCategory.minRetraction k) ∈ (joinFiber p 0).obj _ := by
+  rw [mem_joinFiber_iff]
+  intro j
+  rw [stdSimplex.hom_app_apply, stdSimplex.objEquiv_symm_apply,
+    SimplexCategory.minRetraction_apply]
+  exact le_antisymm (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (min_le_right j k))
+    (Fin.zero_le _)
+
 /-- Every vertex of a simplex of `Δ[d]` over the vertex `c` of `Δ[r]` along `q` is sent to `c` by
 `q`. -/
 lemma yonedaEquiv_apply_of_mem_joinFiber {d r : ℕ} {q : Δ[d] ⟶ Δ[r]} {c : Fin (r + 1)} {a : ℕ}
