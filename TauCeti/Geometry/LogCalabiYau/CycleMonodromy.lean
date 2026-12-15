@@ -55,6 +55,10 @@ namespace TauCeti.LogCalabiYau
 
 open TauCeti.ModularGroup (tPrime symplecticTransvection mul_symplecticTransvection_mul_inv)
 
+private lemma natCast_sub_one_add_one_eq_zero {n : ℕ} (hn : 1 ≤ n) :
+    ((n - 1 : ℕ) : ZMod n) + 1 = 0 := by
+  rw [← Nat.cast_add_one, Nat.sub_add_cancel hn, ZMod.natCast_self]
+
 section Matrices
 
 /-- The developing step `[[0, -1], [1, -k]] ∈ SL(2, ℤ)` across a ray of self-intersection `k`:
@@ -149,10 +153,9 @@ theorem monodromy_rotate {n : ℕ} (d : ZMod n → ℤ) :
         devMatrix (fun i => d (i + 1)) (n - 1) * stepMatrix (affineWeight d 0) := by
       rw [monodromy, congrArg (devMatrix (fun i => d (i + 1))) (Nat.sub_add_cancel hn).symm,
         devMatrix_succ]; congr 2
-      have hlast : ((n - 1 : ℕ) : ZMod n) + 1 = 0 := by simp [Nat.cast_sub hn]
       by_cases hn1 : n = 1
       · subst hn1; simp [Subsingleton.elim (1 : ZMod 1) 0]
-      · simp [affineWeight_of_ne_one hn1, hlast]
+      · simp [affineWeight_of_ne_one hn1, natCast_sub_one_add_one_eq_zero hn]
     rw [h1, h2]; simp only [inv_mul_cancel_left]
 
 /-- Rotating a cycle preserves `monodromy` up to conjugacy in `SL(2, ℤ)`. -/
@@ -172,7 +175,7 @@ theorem monodromy_interiorBlowup {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) :
     by_cases hn1 : n = 1
     · omega
     · have hne : (m : ZMod n) ≠ k := by
-        simpa using ZMod.natCast_ne_natCast_of_lt hm k.isLt hmk
+        simpa using (CharP.natCast_injOn_Iio (ZMod n) n).ne hm k.isLt hmk
       simp only [affineWeight_of_ne_one hn1, d', Function.update_of_ne hne]
   have hleft : devMatrix d' k.val = devMatrix d k.val :=
     devMatrix_congr k.val fun m hm => hwt (by omega) (by omega)
@@ -323,55 +326,64 @@ theorem cornerBlowup_apply_add_one {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ)
     rw [ZMod.val_add_one_of_lt (by rw [ZMod.val_natCast_of_lt (by omega)]; omega),
       ZMod.val_natCast_of_lt (by omega)])
 
+private lemma cornerBlowup_last_add_two_eq_zero {n : ℕ} {k : Fin n} (hk : k.val = n - 1) :
+    (k.val : ZMod (n + 1)) + 2 = 0 := by
+  have h : k.val + 2 = n + 1 := by omega
+  have hz := (congrArg (fun m : ℕ => (m : ZMod (n + 1))) h).trans (ZMod.natCast_self (n + 1))
+  push_cast at hz
+  exact hz
+
 /-- The strict transform of `D_{k+1}` has self-intersection `d_{k+1} - 1`. -/
 @[simp]
 theorem cornerBlowup_apply_add_two {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) (k : Fin n) :
     cornerBlowup d k ((k.val : ZMod (n + 1)) + 2) = d ((k.val : ZMod n) + 1) - 1 := by
   rcases lt_or_eq_of_le (Nat.le_sub_one_of_lt k.isLt) with hk | hk
   · have h2 : ((k.val : ZMod (n + 1)) + 2).val = k.val + 2 := by
-      rw [← Nat.cast_two (R := ZMod (n + 1)), ← Nat.cast_add, ZMod.val_natCast_of_lt (by omega)]
+      simpa only [Nat.cast_add, Nat.cast_ofNat] using
+        (ZMod.val_natCast_of_lt (n := n + 1) (a := k.val + 2) (by omega))
     rw [cornerBlowup_of_mem hn d k (by omega) (Or.inr rfl), cornerShiftDown_of_lt k (by omega), h2,
       show k.val + 2 - 1 = k.val + 1 by omega, Nat.cast_succ]
-  · have heq : (k.val : ZMod (n + 1)) + 2 = 0 := by
-      rw [← Nat.cast_two (R := ZMod (n + 1)), ← Nat.cast_add,
-        hk, show n - 1 + 2 = n + 1 by omega, ZMod.natCast_self]
+  · have heq := cornerBlowup_last_add_two_eq_zero hk
     have hk0 : (k.val : ZMod n) + 1 = 0 := by
-      rw [← Nat.cast_succ, hk, Nat.succ_eq_add_one, Nat.sub_add_cancel (by omega),
-        ZMod.natCast_self]
+      rw [hk, natCast_sub_one_add_one_eq_zero k.pos]
     rw [cornerBlowup_of_mem hn d k (by rw [heq, ZMod.val_zero]; omega) (Or.inr rfl), heq, hk0,
       cornerShiftDown_of_le k (by rw [ZMod.val_zero]; omega), ZMod.val_zero, Nat.cast_zero]
 
 /-- Before the blown-up corner, `cornerBlowup d k` agrees with `d`. -/
-theorem cornerBlowup_eq_lt {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) {k : Fin n} (hk : k.val + 1 < n)
+theorem cornerBlowup_natCast_of_lt {n : ℕ} (d : ZMod n → ℤ) {k : Fin n} (hk : k.val + 1 < n)
     {m : ℕ} (hm : m < k.val) : cornerBlowup d k m = d m := by
   have hval : (m : ZMod (n + 1)).val = m := ZMod.val_natCast_of_lt (by omega)
   have h1 : (m : ZMod (n + 1)) ≠ k.val :=
-    ZMod.natCast_ne_natCast_of_lt (by omega) (by omega) (by omega)
-  have h2 : (m : ZMod (n + 1)) ≠ (k.val : ZMod (n + 1)) + 2 := by
-    rw [← Nat.cast_two (R := ZMod (n + 1)), ← Nat.cast_add]
-    exact ZMod.natCast_ne_natCast_of_lt (by omega) (by omega) (by omega)
-  rw [cornerBlowup_of_ne hn d k (by omega) h1 h2, cornerShiftDown_of_le k (by omega), hval]
+    (CharP.natCast_injOn_Iio (ZMod (n + 1)) (n + 1)).ne
+      (show m < n + 1 by omega) (show k.val < n + 1 by omega) (by omega)
+  have h2 := (CharP.natCast_injOn_Iio (ZMod (n + 1)) (n + 1)).ne
+    (show m < n + 1 by omega) (show k.val + 2 < n + 1 by omega) (by omega)
+  push_cast at h2
+  rw [cornerBlowup_of_ne (by omega) d k (by omega) h1 h2, cornerShiftDown_of_le k (by omega), hval]
 
 /-- After the blown-up corner, `cornerBlowup d k` is `d` shifted by one index. -/
-theorem cornerBlowup_eq_gt {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) {k : Fin n} (hk : k.val + 1 < n)
+theorem cornerBlowup_natCast_of_gt {n : ℕ} (d : ZMod n → ℤ) {k : Fin n}
     {m : ℕ} (hm₁ : k.val + 2 < m) (hm₂ : m < n + 1) :
     cornerBlowup d k m = d ((m - 1 : ℕ) : ZMod n) := by
   have hval : (m : ZMod (n + 1)).val = m := ZMod.val_natCast_of_lt hm₂
-  have h1 : (m : ZMod (n + 1)) ≠ k.val := ZMod.natCast_ne_natCast_of_lt hm₂ (by omega) (by omega)
-  have h2 : (m : ZMod (n + 1)) ≠ (k.val : ZMod (n + 1)) + 2 := by
-    rw [← Nat.cast_two (R := ZMod (n + 1)), ← Nat.cast_add]
-    exact ZMod.natCast_ne_natCast_of_lt hm₂ (by omega) (by omega)
-  rw [cornerBlowup_of_ne hn d k (by omega) h1 h2, cornerShiftDown_of_lt k (by omega), hval]
+  have h1 : (m : ZMod (n + 1)) ≠ k.val :=
+    (CharP.natCast_injOn_Iio (ZMod (n + 1)) (n + 1)).ne
+      hm₂ (show k.val < n + 1 by omega) (by omega)
+  have h2 := (CharP.natCast_injOn_Iio (ZMod (n + 1)) (n + 1)).ne
+    hm₂ (show k.val + 2 < n + 1 by omega) (by omega)
+  push_cast at h2
+  rw [cornerBlowup_of_ne (by omega) d k (by omega) h1 h2, cornerShiftDown_of_lt k (by omega), hval]
 
 /-- Corner blow-up at a non-final index `k` preserves `monodromy` literally. -/
-theorem monodromy_cornerBlowup_of_lt {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) {k : Fin n}
+theorem monodromy_cornerBlowup_of_lt {n : ℕ} (d : ZMod n → ℤ) {k : Fin n}
     (hk : k.val + 1 < n) : monodromy (cornerBlowup d k) = monodromy d := by
+  have hn : 2 ≤ n := by omega
   have hwt (f : ZMod n → ℤ) (i : ZMod n) : affineWeight f i = f i :=
     affineWeight_of_ne_one (by omega) f i
   have hwt' (j : ZMod (n + 1)) : affineWeight (cornerBlowup d k) j = cornerBlowup d k j :=
     affineWeight_of_ne_one (by omega) _ j
   have hleft : devMatrix (cornerBlowup d k) k.val = devMatrix d k.val :=
-    devMatrix_congr k.val fun m hm => by rw [hwt', hwt]; exact cornerBlowup_eq_lt hn d hk hm
+    devMatrix_congr k.val fun m hm => by rw [hwt', hwt]; exact cornerBlowup_natCast_of_lt d hk hm
   have htail :
       devMatrix (fun j => cornerBlowup d k (j + ((k.val + 3 : ℕ) : ZMod (n + 1))))
           (n - (k.val + 2)) =
@@ -380,7 +392,7 @@ theorem monodromy_cornerBlowup_of_lt {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → �
     rw [affineWeight_shift, affineWeight_shift, hwt', hwt]
     have hsub : k.val + 3 + m - 1 = k.val + 2 + m := by omega
     simpa [Nat.cast_add, hsub] using
-      cornerBlowup_eq_gt hn d hk (m := k.val + 3 + m) (by omega) (by omega)
+      cornerBlowup_natCast_of_gt d (m := k.val + 3 + m) (by omega) (by omega)
   have hk1 : ((k.val + 1 : ℕ) : ZMod n) = (k.val : ZMod n) + 1 := by norm_cast
   have hk2 : ((k.val + 2 : ℕ) : ZMod (n + 1)) = (k.val : ZMod (n + 1)) + 2 := by norm_cast
   calc monodromy (cornerBlowup d k)
@@ -411,38 +423,45 @@ private lemma cornerBlowup_add_one_last_lt {n : ℕ} (hn : 2 ≤ n) (d : ZMod n 
   have hj1c : j + 1 = ((j.val + 1 : ℕ) : ZMod (n + 1)) := by
     rw [Nat.cast_succ, ZMod.natCast_zmod_val]
   have hn1 : j + 1 ≠ (k.val : ZMod (n + 1)) := by
-    rw [hj1c, hk]; exact ZMod.natCast_ne_natCast_of_lt (by omega) (by omega) (by omega)
+    rw [hj1c, hk]
+    exact (CharP.natCast_injOn_Iio (ZMod (n + 1)) (n + 1)).ne
+      (show j.val + 1 < n + 1 by omega) (show n - 1 < n + 1 by omega) (by omega)
   have hn2 : j + 1 ≠ (k.val : ZMod (n + 1)) + 2 := by
     rw [hk_eq, ← Nat.cast_zero, hj1c]
-    exact ZMod.natCast_ne_natCast_of_lt (by omega) (by omega) (by omega)
+    exact (CharP.natCast_injOn_Iio (ZMod (n + 1)) (n + 1)).ne
+      (show j.val + 1 < n + 1 by omega) (show 0 < n + 1 by omega) (by omega)
   have hn3 : j ≠ ((n - 2 : ℕ) : ZMod (n + 1)) := by
-    rw [hjc]; exact ZMod.natCast_ne_natCast_of_lt (by omega) (by omega) (by omega)
+    rw [hjc]
+    exact (CharP.natCast_injOn_Iio (ZMod (n + 1)) (n + 1)).ne
+      (show j.val < n + 1 by omega) (show n - 2 < n + 1 by omega) (by omega)
   have hn4 : j ≠ ((n - 2 : ℕ) : ZMod (n + 1)) + 2 := by
-    rw [← Nat.cast_two (R := ZMod (n + 1)), ← Nat.cast_add, Nat.sub_add_cancel hn, hjc]
-    exact ZMod.natCast_ne_natCast_of_lt (by omega) (by omega) (by omega)
+    have h := (CharP.natCast_injOn_Iio (ZMod (n + 1)) (n + 1)).ne
+      (show j.val < n + 1 by omega) (show n - 2 + 2 < n + 1 by omega) (by omega)
+    push_cast at h
+    rwa [ZMod.natCast_zmod_val] at h
   rw [cornerBlowup_of_ne hn d k (by omega) hn1 hn2,
     cornerBlowup_of_ne hn _ ⟨n - 2, by omega⟩ (by dsimp; omega) hn3 hn4,
     cornerShiftDown_of_le k (by omega), cornerShiftDown_of_le _ (by dsimp; omega), hj1,
     Nat.cast_succ]
 
-private lemma cornerBlowup_add_one_last {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) (k : Fin n)
+/-- Rotating a cycle with a blow-up at the final corner moves the blow-up to the
+penultimate corner of the rotated cycle, with the same one-step rotation on the blown-up cycle. -/
+theorem cornerBlowup_rotate_of_last {n : ℕ} (hn : 2 ≤ n) (d : ZMod n → ℤ) (k : Fin n)
     (hk : k.val = n - 1) (j : ZMod (n + 1)) :
     cornerBlowup d k (j + 1) = cornerBlowup (fun i => d (i + 1)) ⟨n - 2, by omega⟩ j := by
   have : NeZero n := ⟨by omega⟩
   have hj : j.val < n + 1 := ZMod.val_lt j
-  have hk_eq : (k.val : ZMod (n + 1)) + 2 = 0 := by
-    rw [← Nat.cast_two (R := ZMod (n + 1)), ← Nat.cast_add,
-      hk, show n - 1 + 2 = n + 1 by omega, ZMod.natCast_self]
-  have hn10 : ((n - 1 : ℕ) : ZMod n) + 1 = 0 := by
-    rw [← Nat.cast_succ, Nat.succ_eq_add_one, Nat.sub_add_cancel (by omega), ZMod.natCast_self]
+  have hk_eq := cornerBlowup_last_add_two_eq_zero hk
+  have hn10 := natCast_sub_one_add_one_eq_zero k.pos
   by_cases hjn : j.val = n
   · -- `j` is the last index of the subdivided cycle: both sides are `d 0 - 1`.
     have hj0 : j + 1 = 0 := by
       rw [← ZMod.natCast_zmod_val j, hjn, ← Nat.cast_succ, ZMod.natCast_self]
     have hj_eq : j = ((n - 2 : ℕ) : ZMod (n + 1)) + 2 := by
-      have hjv : ((j.val : ℕ) : ZMod (n + 1)) = n := by rw [hjn]
-      rw [← Nat.cast_two (R := ZMod (n + 1)), ← Nat.cast_add,
-        Nat.sub_add_cancel hn, ← hjv, ZMod.natCast_zmod_val]
+      have h : j.val = n - 2 + 2 := hjn.trans (Nat.sub_add_cancel hn).symm
+      have hc := congrArg (fun m : ℕ => (m : ZMod (n + 1))) h
+      push_cast at hc
+      rwa [ZMod.natCast_zmod_val] at hc
     rw [hj0, cornerBlowup_of_mem hn d k (by rw [ZMod.val_zero]; omega) (Or.inr hk_eq.symm),
       cornerShiftDown_of_le k (by rw [ZMod.val_zero]; omega),
       cornerBlowup_of_mem hn _ ⟨n - 2, by omega⟩ (by dsimp; omega) (Or.inr hj_eq),
@@ -470,7 +489,7 @@ private lemma cornerBlowup_add_one_last {n : ℕ} (hn : 2 ≤ n) (d : ZMod n →
 
 /-- Corner blow-up of a self-nodal curve (`n = 1`) conjugates the monodromy by
 `TauCeti.ModularGroup.tPrime`, the shear `[[1, 0], [1, 1]]`. -/
-theorem monodromy_cornerBlowup_one (d : ZMod 1 → ℤ) (k : Fin 1) :
+theorem tPrime_mul_monodromy_cornerBlowup_mul_inv_of_zmodOne (d : ZMod 1 → ℤ) (k : Fin 1) :
     tPrime * monodromy (cornerBlowup d k) * tPrime⁻¹ = monodromy d := by
   simp only [monodromy_def, devMatrix_succ, devMatrix_zero, one_mul, affineWeight_of_ne_one
     (by decide : (2 : ℕ) ≠ 1), affineWeight_one, cornerBlowup_one_zero, cornerBlowup_one_one,
@@ -482,15 +501,15 @@ theorem isConj_monodromy_cornerBlowup {n : ℕ} (d : ZMod n → ℤ) (k : Fin n)
     IsConj (monodromy (cornerBlowup d k)) (monodromy d) := by
   rcases Nat.lt_trichotomy n 1 with hn0 | rfl | hn2
   · exact absurd k.pos (by omega)
-  · exact isConj_iff.mpr ⟨tPrime, monodromy_cornerBlowup_one d k⟩
+  · exact isConj_iff.mpr ⟨tPrime, tPrime_mul_monodromy_cornerBlowup_mul_inv_of_zmodOne d k⟩
   · rcases lt_or_eq_of_le (Nat.le_sub_one_of_lt k.isLt) with hk | hk
-    · rw [monodromy_cornerBlowup_of_lt hn2 d (by omega)]
+    · rw [monodromy_cornerBlowup_of_lt d (by omega)]
     · let dRot : ZMod n → ℤ := fun i => d (i + 1)
       let k' : Fin n := ⟨n - 2, by omega⟩
       have hrot : (fun j => cornerBlowup d k (j + 1)) = cornerBlowup dRot k' :=
-        funext (cornerBlowup_add_one_last hn2 d k hk)
+        funext (cornerBlowup_rotate_of_last hn2 d k hk)
       have hc1 := isConj_monodromy_rotate (cornerBlowup d k)
-      rw [hrot, monodromy_cornerBlowup_of_lt hn2 dRot (by dsimp [k']; omega)] at hc1
+      rw [hrot, monodromy_cornerBlowup_of_lt dRot (by dsimp [k']; omega)] at hc1
       exact hc1.trans (isConj_monodromy_rotate d).symm
 
 /-- A finite sequence of corner blow-ups starting from the cycle `(n, d)` and ending at the cycle
@@ -576,23 +595,21 @@ def hirzebruchRays (N : ℤ) : ZMod 4 → Fin 2 → ℤ :=
 theorem hirzebruchRays_det (N : ℤ) (i : ZMod 4) :
     hirzebruchRays N i 0 * hirzebruchRays N (i + 1) 1 -
       hirzebruchRays N i 1 * hirzebruchRays N (i + 1) 0 = 1 := by
-  have h4a : (0 : ZMod 4) + 1 = 1 ∧ (1 : ZMod 4) + 1 = 2 ∧
-      (2 : ZMod 4) + 1 = 3 ∧ (3 : ZMod 4) + 1 = 0 := by decide
-  have h4 : ∀ j : ZMod 4, j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by decide
-  rcases h4 i with rfl | rfl | rfl | rfl <;> simp [hirzebruchRays, h4a]
+  fin_cases i
+  all_goals
+    conv => lhs; congr <;> congr <;> (arg 2; cbv)
+    simp [hirzebruchRays]
 
 /-- The rays of the fan of `F_N` satisfy `u_{i-1} + u_{i+1} = -d_i u_i` for the self-intersection
 numbers `d = (-N, 0, N, 0)` of the boundary of `F_N`. -/
 theorem hirzebruchRays_wall (N : ℤ) (i : ZMod 4) :
     hirzebruchRays N (i - 1) + hirzebruchRays N (i + 1) =
       -(![-N, 0, N, 0] : Fin 4 → ℤ) i • hirzebruchRays N i := by
-  have h4a : (0 : ZMod 4) + 1 = 1 ∧ (1 : ZMod 4) + 1 = 2 ∧
-      (2 : ZMod 4) + 1 = 3 ∧ (3 : ZMod 4) + 1 = 0 := by decide
-  have h4s : (0 : ZMod 4) - 1 = 3 ∧ (1 : ZMod 4) - 1 = 0 ∧
-      (2 : ZMod 4) - 1 = 1 ∧ (3 : ZMod 4) - 1 = 2 := by decide
-  have h4 : ∀ j : ZMod 4, j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by decide
-  rcases h4 i with rfl | rfl | rfl | rfl <;>
-    (ext t; fin_cases t <;> simp [hirzebruchRays, h4a, h4s])
+  fin_cases i
+  all_goals
+    conv => pattern (occs := *) hirzebruchRays _ _; arg 2; cbv
+    ext t
+    fin_cases t <;> simp [hirzebruchRays] <;> rfl
 
 /-- The Hirzebruch surface `F_N` has trivial monodromy for every `N`, by
 `monodromy_eq_one_of_toric` applied to its fan. -/
@@ -604,9 +621,13 @@ theorem monodromy_hirzebruch (N : ℤ) :
 `(0, 1, 1)`, whose monodromy is the shear `[[1, 0], [-1, 1]]`. -/
 theorem monodromy_projectivePlane_interiorBlowup :
     monodromy (fun i : ZMod 3 => (![0, 1, 1] : Fin 3 → ℤ) i) = symplecticTransvection ![0, 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [monodromy_def, devMatrix_succ, devMatrix_zero, Matrix.mul_apply, Fin.sum_univ_two]
+  let k : Fin 3 := 0
+  have h : (fun i : ZMod 3 => (![0, 1, 1] : Fin 3 → ℤ) i) =
+      Function.update (fun _ : ZMod 3 => (1 : ℤ)) (k.val : ZMod 3) (1 - 1) := by
+    funext i
+    fin_cases i <;> decide
+  rw [h, monodromy_interiorBlowup (fun _ => 1) k, monodromy_projectivePlane]
+  simp [k]
 
 /-- Blowing up `ℙ²` at an interior point of a boundary line gives nontrivial monodromy. -/
 theorem monodromy_projectivePlane_interiorBlowup_ne_one :
@@ -618,7 +639,7 @@ theorem monodromy_projectivePlane_interiorBlowup_ne_one :
 /-- A corner blow-up of the triangle of lines in `ℙ²` still has trivial monodromy. -/
 theorem monodromy_cornerBlowup_projectivePlane :
     monodromy (cornerBlowup (fun _ : ZMod 3 => (1 : ℤ)) 0) = 1 := by
-  rw [monodromy_cornerBlowup_of_lt (by decide) _ (by decide), monodromy_projectivePlane]
+  rw [monodromy_cornerBlowup_of_lt _ (by decide), monodromy_projectivePlane]
 
 /-- For `(ℙ², nodal cubic)` (`n = 1`, `d = (9)`), the monodromy is `stepMatrix 7`, and three
 corner blow-ups give the cycles `(5, -1)`, `(4, -1, -2)` and `(3, -1, -3, -1)`, whose monodromy is
@@ -634,13 +655,14 @@ theorem monodromy_nodalCubic :
       (∀ j : ZMod 4, d₃ j = (![3, -1, -3, -1] : Fin 4 → ℤ) j) ∧
       IsConj (monodromy d₃) (monodromy d₀) := by
   dsimp only
-  refine ⟨?_, fun j => by rcases (by revert j; decide : j = 0 ∨ j = 1) with rfl | rfl <;> decide,
-    fun j => by rcases (by revert j; decide : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl <;>
-      decide,
-    fun j => by
-      rcases (by revert j; decide : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3) with rfl | rfl | rfl | rfl <;>
-        decide, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [monodromy_def, devMatrix_succ, devMatrix_zero, one_mul, affineWeight_one]; rfl
+  · intro j
+    fin_cases j <;> decide
+  · intro j
+    fin_cases j <;> decide
+  · intro j
+    fin_cases j <;> decide
   · exact (((CornerBlowupChain.refl _).step 0).step 0 |>.step 2).isConj_monodromy
 
 end Checks

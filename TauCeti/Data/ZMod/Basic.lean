@@ -32,8 +32,7 @@ public import Mathlib.GroupTheory.Perm.Fin
   `n - a.val` when `a.val ≠ 0`, and that of `-1` is `n - 1`. They restate
   `ZMod.val_neg_of_ne_zero` and `ZMod.val_neg_one` with a hypothesis on the representative instead
   of a `NeZero a` instance, and for any modulus `n ≠ 0` instead of one written `m.succ`.
-* `ZMod.val_add_one_of_lt`, `ZMod.natCast_ne_natCast_of_lt`: the representative of `a + 1` is
-  `a.val + 1` below the modulus, and distinct natural numbers below the modulus stay distinct.
+* `ZMod.val_add_one_of_lt`: the representative of `a + 1` is `a.val + 1` below the modulus.
 -/
 
 public section
@@ -103,10 +102,5 @@ theorem val_neg_one_eq_sub_one {n : ℕ} [NeZero n] : (-1 : ZMod n).val = n - 1 
 theorem val_add_one_of_lt {n : ℕ} {a : ZMod n} (h : a.val + 1 < n) : (a + 1).val = a.val + 1 := by
   have : Fact (1 < n) := ⟨by omega⟩
   rw [val_add_of_lt (by rwa [val_one]), val_one]
-
-/-- Distinct natural numbers below `m` have distinct residues modulo `m`. -/
-theorem natCast_ne_natCast_of_lt {m a b : ℕ} (ha : a < m) (hb : b < m) (hab : a ≠ b) :
-    (a : ZMod m) ≠ b := fun h ↦ hab (by
-  simpa [val_natCast_of_lt ha, val_natCast_of_lt hb] using congrArg val h)
 
 end ZMod
