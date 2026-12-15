@@ -49,7 +49,7 @@ a smooth section `u` it is the class of `P^k u`, and the extension of `P^k` is a
 `H^s(M; E) → H^{s - k m}(M; E)` for every real `s`
 (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective`). Every smooth
 section lies in the domain of every power `A^s`. This is the bundle form of the results of
-`TauCeti.Analysis.Pseudodifferential.Manifold.Power`, for operators on functions.
+`TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic`, for operators on functions.
 
 **Continuity in the coefficients.** When `ker A = 0`, the Green operator `G` is the inverse of
 the extension `H^m(M; E) → H⁰(M; E)` of `P`, read in `L²(E, μ)`

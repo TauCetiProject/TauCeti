@@ -75,6 +75,8 @@ taking invariants under it.
 * `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
   an intertwining map or equivalence commutes with the action of the monoid algebra, not only
   with that of the group elements.
+* `Representation.IntertwiningMap.comp_centralAlgebraMul`: an intertwining map commutes with the
+  action of a central monoid-algebra element, as intertwining maps.
 * `Representation.IsIntertwiningMap.dualMap`: the transpose of an intertwining map intertwines
   the dual representations.
 * `Representation.Equiv.ker_eq`: equivalent representations have the same kernel.
@@ -82,6 +84,7 @@ taking invariants under it.
   representation acts trivially in each of its quotients.
 * `Representation.IntertwiningMap.ker_le_ker_of_injective`: an element acting trivially in a
   representation acts trivially in each of its subrepresentations.
+* `Representation.prod_apply`: the direct sum `ρ.prod σ` acts by `(ρ g).prodMap (σ g)`.
 * `Representation.mul_mul_inv_eq_smul_of_mul_eq_smul_mul`: a relation `ρ g * f = c • (f * ρ g)`
   says that conjugation by `ρ g` scales `f` by `c`.
 * `Representation.isIntertwiningMap_iff_of_closure_eq_top`: equivariance may be tested on a
@@ -229,6 +232,12 @@ the group elements. -/
 theorem apply_asAlgebraHom (f : IntertwiningMap ρ σ) (r : MonoidAlgebra A G) (v : V) :
     f (ρ.asAlgebraHom r v) = σ.asAlgebraHom r (f v) :=
   (equivLinearMapAsModule ρ σ f).map_smul r (ρ.asModuleEquiv.symm v)
+
+/-- An intertwining map commutes with the action of a central monoid-algebra element. -/
+theorem comp_centralAlgebraMul (f : IntertwiningMap ρ σ) {z : MonoidAlgebra A G}
+    (hz : z ∈ Submonoid.center (MonoidAlgebra A G)) :
+    f.comp (centralAlgebraMul ρ hz) = (centralAlgebraMul σ hz).comp f :=
+  DFunLike.ext _ _ fun v ↦ f.apply_asAlgebraHom z v
 
 section lcomp
 
@@ -409,6 +418,20 @@ theorem mul_mul_inv_eq_smul_of_mul_eq_smul_mul {ρ : Representation K G V} {f : 
   simp [h, mul_assoc, ← map_mul]
 
 end Conjugation
+
+section Prod
+
+variable {k G V W : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+  [AddCommMonoid W] [Module k W]
+
+/-- The direct sum `ρ.prod σ` acts by the componentwise product of the two actions. Mathlib
+states only the applied form `Representation.prod_apply_apply`. This is not a simp lemma: it would
+unfold `ρ.prod σ g` before lemmas about the direct sum, such as its character, can apply. -/
+theorem prod_apply (ρ : Representation k G V) (σ : Representation k G W) (g : G) :
+    ρ.prod σ g = (ρ g).prodMap (σ g) :=
+  (rfl)
+
+end Prod
 
 end Representation
 

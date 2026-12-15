@@ -27,10 +27,14 @@ smooth fibre metrics. The external tensor product `V ⊠ W` over `M × N` carrie
 * **Pure tensors are dense.** The finite sums of the sections `(x, y) ↦ s x ⊗ t y`, for smooth
   sections `s` of `V` and `t` of `W`, are dense in `H¹(V ⊠ W)`
   (`CovariantDerivative.SobolevH1.dense_span_ofSmooth_externalTensor`).
-* **Products of eigensections.** The external tensor product `u ⊗ v` of weak eigensections of
-  `∇*∇` with eigenvalues `μ` and `ν` is a weak eigensection of `∇*∇` on `V ⊠ W` with eigenvalue
-  `μ + ν`: `Q(u ⊗ v, z) = (μ + ν) ⟪[u ⊗ v], [z]⟫` for every `z ∈ H¹(V ⊠ W)`, where `Q` is the
-  energy form
+* **The Leibniz rule for weak solutions.** If `∇*∇ [u] = f` and `∇*∇ [v] = g` weakly, for
+  `u ∈ H¹(V)` and `v ∈ H¹(W)`, then `∇*∇ [u ⊗ v] = f ⊗ [v] + [u] ⊗ g` weakly:
+  `Q(u ⊗ v, z) = ⟪f ⊗ [v] + [u] ⊗ g, [z]⟫` for every `z ∈ H¹(V ⊠ W)`, where `Q` is the energy
+  form and `f ⊗ [v]` the section `(x, y) ↦ f x ⊗ [v] y`
+  (`CovariantDerivative.SobolevH1.energyForm_externalTensor_eq_inner`). In particular the external
+  tensor product `u ⊗ v` of weak eigensections of `∇*∇` with eigenvalues `μ` and `ν` is a weak
+  eigensection of `∇*∇` on `V ⊠ W` with eigenvalue `μ + ν`:
+  `Q(u ⊗ v, z) = (μ + ν) ⟪[u ⊗ v], [z]⟫`
   (`CovariantDerivative.SobolevH1.energyForm_externalTensor_eq_add_mul_inner`).
 * **`H¹(V ⊠ W)` lies in the intersection of two tensor products.** Identify `L²(V ⊠ W)` with the
   completed Hilbert tensor product `L²(V) ⊗̂ L²(W)` through the unitary `U` sending `s ⊗ t` to
@@ -62,9 +66,9 @@ so every smooth section is `ζ = ∑ₖₗ fₖₗ (sₖ ⊗ tₗ)` for some smo
 dense in `H¹(M × N)` (`TauCeti.Manifold.SobolevH1.dense_span_ofSmooth_comp_fst_mul_comp_snd`),
 multiplication by `sₖ ⊗ tₗ` is continuous from `H¹(M × N)` to `H¹(V ⊠ W)`
 (`CovariantDerivative.SobolevH1.smulRight`), and `f(x) g(y) (sₖ ⊗ tₗ) = (f sₖ) ⊗ (g tₗ)`
-(`ContMDiffSection.smul_externalTensor_smul`). The eigensection statement follows: the identity
-holds against pure tensors by `CovariantDerivative.SobolevH1.energyForm_externalTensor`, hence
-against everything.
+(`ContMDiffSection.smul_externalTensor_smul`). The Leibniz rule follows: the identity holds
+against pure tensors by `CovariantDerivative.SobolevH1.energyForm_externalTensor`, hence against
+everything.
 
 ## The inclusion
 
@@ -83,6 +87,8 @@ the other two (`TauCeti.summable_add_add_one_mul_sq_iff`).
 
 * `CovariantDerivative.SobolevH1.dense_span_ofSmooth_externalTensor`: pure tensors of smooth
   sections are dense in `H¹(V ⊠ W)`.
+* `CovariantDerivative.SobolevH1.energyForm_externalTensor_eq_inner`: the Leibniz rule for the
+  weak rough Laplacian of external tensor products.
 * `CovariantDerivative.SobolevH1.energyForm_externalTensor_eq_add_mul_inner`: external tensor
   products of weak eigensections are weak eigensections.
 * `CovariantDerivative.SobolevH1.mem_range_rTensorCompletion_of_mem_range_toLp`,
@@ -184,7 +190,37 @@ theorem dense_span_ofSmooth_externalTensor :
   rw [← smulRight_ofSmooth]
   exact hmul _ _ _
 
-/-! ### External tensor products of weak eigensections -/
+/-! ### The weak rough Laplacian of external tensor products -/
+
+/-- **The Leibniz rule for the weak rough Laplacian of external tensor products.** If `u ∈ H¹(V)`
+and `v ∈ H¹(W)` satisfy `Q(u, u') = ⟪f, [u']⟫` and `Q(v, v') = ⟪g, [v']⟫` for all `u' ∈ H¹(V)`
+and `v' ∈ H¹(W)`, where `Q` are the energy forms and `[·]` the values in `L²`, that is
+`∇*∇ [u] = f` and `∇*∇ [v] = g` weakly, then
+
+`Q(u ⊗ v, z) = ⟪f ⊗ [v] + [u] ⊗ g, [z]⟫`
+
+for every `z ∈ H¹(V ⊠ W)`, where `f ⊗ [v]` is the section `(x, y) ↦ f x ⊗ [v] y` of `V ⊠ W`
+(`TauCeti.LpSection.prodTmul`, transported to the Riemannian volume of `M × N`). -/
+theorem energyForm_externalTensor_eq_inner {u : cov₁.SobolevH1} {v : cov₂.SobolevH1}
+    {f : LpSection ℝ F V 2 (riemannianVolume I M)} {g : LpSection ℝ G W 2 (riemannianVolume J N)}
+    (hu : ∀ u', energyForm u u' = ⟪f, toLp cov₁ u'⟫_ℝ)
+    (hv : ∀ v', energyForm v v' = ⟪g, toLp cov₂ v'⟫_ℝ)
+    (z : (cov₁.externalTensor cov₂).SobolevH1) :
+    energyForm (externalTensor cov₁ cov₂ u v) z =
+      ⟪LpSection.castₗᵢ riemannianVolume_prod.symm
+        (LpSection.prodTmul f (toLp cov₂ v) + LpSection.prodTmul (toLp cov₁ u) g), toLp _ z⟫_ℝ := by
+  -- Both sides are continuous linear in `z`; they agree on the dense span of pure tensors.
+  have h := ContinuousLinearMap.ext_on (dense_span_ofSmooth_externalTensor cov₁ cov₂)
+    (f := energyForm (externalTensor cov₁ cov₂ u v))
+    (g := (innerSL ℝ (LpSection.castₗᵢ riemannianVolume_prod.symm
+      (LpSection.prodTmul f (toLp cov₂ v) + LpSection.prodTmul (toLp cov₁ u) g))).comp
+        (toLp _)) <| by
+    rintro _ ⟨⟨s, t⟩, rfl⟩
+    simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply]
+    rw [← externalTensor_ofSmooth_ofSmooth, energyForm_externalTensor, hu, hv, toLp_externalTensor,
+      LinearIsometryEquiv.inner_map_map, inner_add_left, LpSection.inner_prodTmul,
+      LpSection.inner_prodTmul]
+  simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using congrArg (· z) h
 
 /-- **External tensor products of weak eigensections are weak eigensections.** If `u ∈ H¹(V)`
 and `v ∈ H¹(W)` satisfy `Q(u, u') = μ ⟪[u], [u']⟫` and `Q(v, v') = ν ⟪[v], [v']⟫` for all
@@ -196,16 +232,10 @@ theorem energyForm_externalTensor_eq_add_mul_inner {u : cov₁.SobolevH1} {v : c
     (z : (cov₁.externalTensor cov₂).SobolevH1) :
     energyForm (externalTensor cov₁ cov₂ u v) z =
       (μ + ν) * ⟪toLp _ (externalTensor cov₁ cov₂ u v), toLp _ z⟫_ℝ := by
-  -- Both sides are continuous linear in `z`; they agree on the dense span of pure tensors.
-  have h := ContinuousLinearMap.ext_on (dense_span_ofSmooth_externalTensor cov₁ cov₂)
-    (f := energyForm (externalTensor cov₁ cov₂ u v))
-    (g := (μ + ν) • (innerSL ℝ (toLp _ (externalTensor cov₁ cov₂ u v))).comp (toLp _)) <| by
-    rintro _ ⟨⟨s, t⟩, rfl⟩
-    simp only [smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, smul_eq_mul]
-    rw [← externalTensor_ofSmooth_ofSmooth, energyForm_externalTensor, inner_toLp_externalTensor,
-      hu, hv]
-    ring
-  simpa using congrArg (· z) h
+  rw [energyForm_externalTensor_eq_inner cov₁ cov₂ (f := μ • toLp cov₁ u) (g := ν • toLp cov₂ v)
+      (fun u' ↦ by rw [hu, real_inner_smul_left]) (fun v' ↦ by rw [hv, real_inner_smul_left]) z,
+    LpSection.prodTmul_smul_left, LpSection.prodTmul_smul_right, ← add_smul, map_smul,
+    real_inner_smul_left, toLp_externalTensor]
 
 /-! ### `H¹(V ⊠ W)` lies in the intersection of two tensor products -/
 

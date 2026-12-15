@@ -30,6 +30,9 @@ bound variables of a context, as happens when a formula is substituted into a sc
 generalizes Mathlib's `Formula.realize_relabel_sumInr`, which sends all free variables to bound
 ones.
 
+`FirstOrder.Language.Sentence.realize_relabel` says that a sentence read as a formula with free
+variables holds under every assignment exactly when the sentence holds.
+
 `FirstOrder.Language.Sentence.realize_alls` characterizes satisfaction of the universal closure
 of a bounded formula with no free variables as realization at every tuple of bound variables, and
 `FirstOrder.Language.Sentence.realize_exs` characterizes satisfaction of its existential closure
@@ -102,6 +105,12 @@ theorem Formula.boundedFormula_realize_relabel {L : Language} {α β M : Type*} 
     (BoundedFormula.relabel (k := 0) g φ).Realize v xs ↔ φ.Realize (Sum.elim v xs ∘ g) := by
   rw [BoundedFormula.realize_relabel, Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
   exact Formula.boundedFormula_realize_eq_realize _ _ _
+
+/-- A sentence, read as a formula with free variables in `α`, holds under an assignment exactly
+when the sentence holds. -/
+theorem Sentence.realize_relabel {L : Language} {α M : Type*} [L.Structure M] (φ : L.Sentence)
+    (v : α → M) : (φ.relabel Empty.elim : L.Formula α).Realize v ↔ M ⊨ φ := by
+  rw [Formula.realize_relabel, Sentence.Realize, Subsingleton.elim (v ∘ Empty.elim) default]
 
 /-- A universally closed sentence holds iff its body holds at every tuple. -/
 @[simp]

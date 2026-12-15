@@ -356,9 +356,9 @@ theorem comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal
       (j.appLE U.val ⊤ ej).hom := by
     rw [← CommRingCat.hom_comp, ← j.appIso_hom']
     ext x
-    rw [RingHom.coe_coe, AlgEquiv.ofCommutes_apply _ hcomm, ← RingEquiv.coe_toRingHom,
+    rw [RingHom.coe_coe, AlgEquiv.ofCommutes_apply _ hcomm, ← RingHom.coe_coe,
       Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.trans_hom]
-  rw [← Ideal.map_coe a, hmap, ← Ideal.map_map] at ha
+  rw [hmap, ← Ideal.map_map] at ha
   have hcancel := congrArg CommRingCat.Hom.hom (Scheme.ΓSpecIso (.of B)).hom_inv_id
   simp only [CommRingCat.hom_comp, CommRingCat.hom_id] at hcancel
   simp only [ofIdealTop_ideal, homOfLE_refl, op_id, (Spec (.of B)).presheaf.map_id,

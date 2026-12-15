@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import Mathlib.Algebra.Module.LocalizedModule.Int
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.Localization.Finiteness
+import Mathlib.RingTheory.Finiteness.Subalgebra
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
@@ -67,6 +68,8 @@ of `L`.
 * `Submodule.isFullLattice_comap_of_isLocalization`: pullback of a full lattice along an injective
   linear map over a localization of a Noetherian commutative ring.
 * `Submodule.isFullLattice_comap`: the specialization to the total ring of fractions.
+* `Submodule.isFullLattice_comap_single`, `Submodule.isFullLattice_map_proj`: a full lattice in
+  `ι → A` meets each coordinate line, and projects onto each coordinate, in a full lattice.
 * `Module.Finite.of_isFullLattice`: a module containing a full lattice is finite.
 * `Submodule.finrank_eq_finrank`: a full lattice and its ambient space have the
   same finrank.
@@ -74,9 +77,18 @@ of `L`.
   maps linear over both scalar rings moves (full) lattices to (full) lattices.
 * `Submodule.IsFullLattice.pi`: the product of a finite family of full lattices is a full lattice.
 * `Submodule.IsFullLattice.prod`: the product of two full lattices is a full lattice.
+* `Submodule.IsFullLattice.mul`: in an algebra over the fraction field, the product `M N` of two
+  full lattices is a full lattice; `Submodule.IsFullLattice.span_singleton_mul` and
+  `Submodule.IsFullLattice.mul_span_singleton` multiply a full lattice by a unit on either side.
 * `Submodule.IsFullLattice.map`: a linear equivalence sends a full lattice to a full lattice.
 * `LinearEquiv.extendOfIsFullLattice`: extension of an `R`-linear equivalence between
   full submodules to their ambient `K`-modules.
+* `LinearEquiv.extendOfIsFullLattice_apply_mem`, `LinearEquiv.extendOfIsFullLattice_symm_apply_mem`,
+  `LinearEquiv.extendOfIsFullLattice_trans`, `LinearEquiv.extendOfIsFullLattice_refl`: the
+  extension maps the source lattice into the target and its inverse maps the target into the
+  source; the extension is compatible with composition and identities.
+* `Submodule.nonempty_linearEquiv_of_isFullLattice`: two free full lattices in the same module
+  are isomorphic.
 * `Submodule.isBaseChange_subtype`: the inclusion of a free full lattice
   submodule into its ambient module is a base change.
 * `LinearMap.toMatrix_extendOfIsFullLattice`: the matrix of an endomorphism in an extended
@@ -85,6 +97,9 @@ of `L`.
   endomorphism preserving a free full lattice is the coefficient map of that of its restriction.
 * `LinearMap.det_eq_algebraMap_det_of_isFullLattice`: an endomorphism of the ambient space which
   restricts to an endomorphism of a free full lattice has the determinant of that restriction.
+* `LinearEquiv.exists_det_eq_det_extendOfIsFullLattice_mul`: an endomorphism of the ambient space
+  mapping a free full lattice `N` into a full lattice `M` has determinant `det ê · r`, with `ê` the
+  extension of an equivalence `N ≃ M` and `r ∈ R`.
 * `Submodule.rationalizationEquiv`: the canonical equivalence from the scalar extension
   of a free full lattice submodule to its ambient module.
 * `Submodule.IsLattice.exists_ne_zero_smul_mem`: some nonzero multiple of every ambient vector
@@ -398,6 +413,54 @@ theorem _root_.LinearEquiv.extendOfIsFullLattice_map {S : Submodule R V} {T : Su
     simpa only [LinearEquiv.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.extendOfIsFullLattice_apply] using congr_arg Subtype.val (e.apply_symm_apply yT)
 
+/-- The extension of an equivalence `e : S ≃ T` of full lattices maps `S` into `T`. -/
+theorem _root_.LinearEquiv.extendOfIsFullLattice_apply_mem {S : Submodule R V}
+    {T : Submodule R W} [S.IsFullLattice K] [T.IsFullLattice K] [Module.Free R S]
+    (e : S ≃ₗ[R] T) {x : V} (hx : x ∈ S) : e.extendOfIsFullLattice (K := K) x ∈ T := by
+  have h := Submodule.mem_map_of_mem
+    (f := ((e.extendOfIsFullLattice (K := K)).restrictScalars R).toLinearMap) hx
+  rwa [e.extendOfIsFullLattice_map] at h
+
+/-- The inverse of the extension of an equivalence `e : S ≃ T` of full lattices maps `T` into
+`S`. -/
+theorem _root_.LinearEquiv.extendOfIsFullLattice_symm_apply_mem {S : Submodule R V}
+    {T : Submodule R W} [S.IsFullLattice K] [T.IsFullLattice K] [Module.Free R S]
+    (e : S ≃ₗ[R] T) {y : W} (hy : y ∈ T) : (e.extendOfIsFullLattice (K := K)).symm y ∈ S := by
+  rw [← e.extendOfIsFullLattice_map (K := K)] at hy
+  obtain ⟨x, hx, rfl⟩ := hy
+  simpa using hx
+
+/-- The extension of a composite of full-lattice equivalences is the composite of the
+extensions. -/
+theorem _root_.LinearEquiv.extendOfIsFullLattice_trans {U : Type*} [AddCommGroup U] [Module R U]
+    [Module K U] [IsScalarTower R K U] {S : Submodule R V} {T : Submodule R W}
+    {Q : Submodule R U} [S.IsFullLattice K] [T.IsFullLattice K] [Q.IsFullLattice K]
+    [Module.Free R S] [Module.Free R T] (e₁ : S ≃ₗ[R] T) (e₂ : T ≃ₗ[R] Q) :
+    (e₁.trans e₂).extendOfIsFullLattice (K := K) =
+      (e₁.extendOfIsFullLattice (K := K)).trans (e₂.extendOfIsFullLattice (K := K)) :=
+  (LinearEquiv.eq_extendOfIsFullLattice _ _ fun x ↦ by simp).symm
+
+/-- The extension of the identity of a free full lattice is the identity. -/
+@[simp]
+theorem _root_.LinearEquiv.extendOfIsFullLattice_refl {S : Submodule R V} [S.IsFullLattice K]
+    [Module.Free R S] : (LinearEquiv.refl R S).extendOfIsFullLattice (K := K) =
+      LinearEquiv.refl K V :=
+  (LinearEquiv.eq_extendOfIsFullLattice _ _ fun _ ↦ rfl).symm
+
+variable (K) in
+/-- Two free full lattices `S`, `T` in the same module are isomorphic as `R`-modules. -/
+theorem _root_.Submodule.nonempty_linearEquiv_of_isFullLattice (S T : Submodule R V)
+    [S.IsFullLattice K] [T.IsFullLattice K] [Module.Free R S] [Module.Free R T] :
+    Nonempty (S ≃ₗ[R] T) := by
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · -- Over the zero ring, `V` and its submodules are zero.
+    have := Module.subsingleton K V
+    exact ⟨LinearEquiv.ofSubsingleton S T⟩
+  -- Bases of `S` and `T` extend to `K`-bases of `V`, so their index types are equivalent.
+  let bS := Module.Free.chooseBasis R S
+  let bT := Module.Free.chooseBasis R T
+  exact ⟨bS.equiv bT ((bS.extendOfIsFullLattice K).indexEquiv (bT.extendOfIsFullLattice K))⟩
+
 end
 
 end TauCeti
@@ -434,6 +497,12 @@ noncomputable def rationalizationEquiv (S : Submodule R V') [Module.Free R S] [S
     K ⊗[R] S ≃ₗ[K] V' :=
   (isBaseChange_subtype S).equiv
 
+/-- The rationalization equivalence is the equivalence associated to the inclusion's base-change
+property. -/
+theorem rationalizationEquiv_eq (S : Submodule R V') [Module.Free R S] [S.IsFullLattice K] :
+    rationalizationEquiv (K := K) S = (isBaseChange_subtype (K := K) S).equiv :=
+  (rfl)
+
 /-- The rationalization equivalence sends a pure tensor to scalar multiplication of the embedded
 lattice vector. This equation characterizes the equivalence. -/
 @[simp]
@@ -461,6 +530,27 @@ theorem _root_.LinearMap.det_eq_algebraMap_det_of_isFullLattice {S : Submodule R
     ext x
     simp [h]
   rw [hconj, LinearMap.det_conj, LinearMap.det_baseChange]
+
+/-- **Clearing denominators.** Let `e : N ≃ M` be an equivalence of full lattices, `N` free, with
+extension `ê` to the ambient module. If a `K`-linear endomorphism `Λ` maps `N` into `M`, then
+`det Λ = det ê · r` for some `r ∈ R`. -/
+theorem _root_.LinearEquiv.exists_det_eq_det_extendOfIsFullLattice_mul {N M : Submodule R V'}
+    [N.IsFullLattice K] [M.IsFullLattice K] [Module.Free R N] (e : N ≃ₗ[R] M)
+    {Λ : V' →ₗ[K] V'} (hΛ : ∀ x ∈ N, Λ x ∈ M) :
+    ∃ r : R, LinearMap.det Λ =
+      LinearMap.det (e.extendOfIsFullLattice (K := K) : V' →ₗ[K] V') * algebraMap R K r := by
+  set ê := e.extendOfIsFullLattice (K := K)
+  -- `ê⁻¹ ∘ Λ` maps `N` into `N`, since `ê⁻¹` maps `M` into `N`.
+  have hN : ∀ x ∈ N, ((ê.symm : V' →ₗ[K] V') ∘ₗ Λ).restrictScalars R x ∈ N := fun x hx ↦ by
+    simpa using e.extendOfIsFullLattice_symm_apply_mem (K := K) (hΛ x hx)
+  set g := (((ê.symm : V' →ₗ[K] V') ∘ₗ Λ).restrictScalars R).restrict hN
+  refine ⟨LinearMap.det g, ?_⟩
+  rw [← LinearMap.det_eq_algebraMap_det_of_isFullLattice ((ê.symm : V' →ₗ[K] V') ∘ₗ Λ) g
+    fun _ ↦ rfl, ← LinearMap.det_comp]
+  -- `ê ∘ ê⁻¹ ∘ Λ = Λ`.
+  congr 1
+  ext
+  simp
 
 end Rationalization
 
@@ -525,6 +615,11 @@ theorem isFullLattice_map_iff (S : Submodule R V) (f : V ≃ₗ[A] W) :
   · intro h
     let := h
     exact isFullLattice_map S f.toLinearMap f.surjective
+
+/-- A full lattice in `ι → A` projects onto a full lattice in each coordinate. -/
+instance isFullLattice_map_proj {ι : Type*} (L : Submodule R (ι → A)) [L.IsFullLattice A]
+    (i : ι) : (L.map ((LinearMap.proj i : (ι → A) →ₗ[A] A).restrictScalars R)).IsFullLattice A :=
+  isFullLattice_map L _ (LinearMap.proj_surjective i)
 
 end Map
 
@@ -622,6 +717,12 @@ theorem isFullLattice_comap [IsFractionRing R A] [IsNoetherianRing R]
     (S.comap (f.restrictScalars R)).IsFullLattice A :=
   isFullLattice_comap_of_isLocalization (nonZeroDivisors R) S f hf
 
+/-- A full lattice in `ι → A` meets each coordinate line in a full lattice. -/
+instance isFullLattice_comap_single [IsFractionRing R A] [IsNoetherianRing R] {ι : Type*}
+    [DecidableEq ι] (L : Submodule R (ι → A)) [L.IsFullLattice A] (i : ι) :
+    (L.comap ((LinearMap.single A (fun _ : ι ↦ A) i).restrictScalars R)).IsFullLattice A :=
+  isFullLattice_comap L _ (Pi.single_injective (M := fun _ : ι ↦ A) i)
+
 end Comap
 
 section Pi
@@ -654,6 +755,53 @@ instance IsFullLattice.prod (M : Submodule R V) (N : Submodule R W) [M.IsFullLat
       Submodule.prod_top]
 
 end Prod
+
+section Mul
+
+open scoped Pointwise
+
+section Units
+
+variable {R F E : Type*} [CommRing R] [CommRing F] [Ring E] [Algebra R F] [Algebra F E]
+  [Algebra R E] [IsScalarTower R F E]
+
+/-- Multiplying a full lattice on the left by a unit of `E` gives a full lattice. -/
+instance IsFullLattice.span_singleton_mul (M : Submodule R E) [M.IsFullLattice F] (u : Eˣ) :
+    (span R {(u : E)} * M).IsFullLattice F := by
+  rw [Submodule.span_singleton_mul]
+  exact IsFullLattice.pointwise_smul M u
+
+/-- Multiplying a full lattice on the right by a unit of `E` gives a full lattice. -/
+instance IsFullLattice.mul_span_singleton (M : Submodule R E) [M.IsFullLattice F] (u : Eˣ) :
+    (M * span R {(u : E)}).IsFullLattice F := by
+  have : M * span R {(u : E)} =
+      M.map ((u.mulRightLinearEquiv F : E →ₗ[F] E).restrictScalars R) := by
+    ext x
+    simp [mem_mul_span_singleton]
+  rw [this]
+  infer_instance
+
+end Units
+
+section FractionRing
+
+variable {R F E : Type*} [CommRing R] [Field F] [Ring E] [Algebra R F] [IsFractionRing R F]
+  [Algebra F E] [Algebra R E] [IsScalarTower R F E]
+
+/-- **Products of lattices are lattices.** Over a fraction field `F` of `R`, the product of two
+full `R`-lattices in an `F`-algebra is a full `R`-lattice. -/
+instance IsFullLattice.mul (M N : Submodule R E) [M.IsFullLattice F] [N.IsFullLattice F] :
+    (M * N).IsFullLattice F where
+  __ := IsLattice.of_fg F ((IsLattice.fg F M).mul (IsLattice.fg F N))
+  span_eq_top := by
+    -- `x = x * 1` lies in `span F M * span F N = span F (M * N)`
+    refine eq_top_iff.2 fun x _ => span_mono (mul_subset_mul (M := M) (N := N)) ?_
+    rw [← span_mul_span, IsFullLattice.span_eq_top, IsFullLattice.span_eq_top, ← mul_one x]
+    exact mul_mem_mul mem_top mem_top
+
+end FractionRing
+
+end Mul
 
 section Span
 

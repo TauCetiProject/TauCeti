@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # Composing bundled smooth embeddings with local diffeomorphisms
@@ -35,7 +36,7 @@ space.
 * `TauCeti.SmoothEmbedding.codRestrict`: a smooth embedding whose image lies in an open subset,
   as a smooth embedding into that open submanifold.
 * `TauCeti.SmoothEmbedding.restrictOpens`: a smooth embedding restricted to an open subset of its
-  source.
+  source, with the same differential (`TauCeti.SmoothEmbedding.mfderiv_restrictOpens_apply`).
 
 ## Main results
 
@@ -49,7 +50,7 @@ noncomputable section
 
 namespace TauCeti.SmoothEmbedding
 
-open Manifold Set Topology TopologicalSpace
+open _root_.Manifold Set Topology TopologicalSpace
 open scoped ContDiff
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -160,6 +161,24 @@ theorem coe_restrictOpens [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U 
 theorem restrictOpens_apply [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M)
     (x : U) : f.restrictOpens U x = f x := by
   rw [coe_restrictOpens, Function.comp_apply]
+
+/-- Restricting `f` to an open subset of its source does not change its differential. -/
+theorem mfderiv_restrictOpens_apply [IsManifold I n M] (f : SmoothEmbedding I J n M N)
+    (U : Opens M) (x : U) (v : TangentSpace I x) :
+    mfderiv I J (f.restrictOpens U) x v = mfderiv I J f x v := by
+  rw [coe_restrictOpens]
+  exact Manifold.mfderiv_comp_subtype_val_apply v
+
+/-- A function `Φ` of a point `y` of `N` and a linear map into `T_y N` takes the same value at the
+point `f.restrictOpens U x` and differential of `f.restrictOpens U` as at `f x` and the
+differential of `f`. These points are equal only propositionally, so this transports between them
+in one step. -/
+theorem apply_restrictOpens_mfderiv [IsManifold I n M] (f : SmoothEmbedding I J n M N)
+    (U : Opens M) (x : U) {β : Sort*}
+    (Φ : ∀ y : N, (TangentSpace I x →L[𝕜] TangentSpace J y) → β) :
+    Φ (f.restrictOpens U x) (mfderiv I J (f.restrictOpens U) x) = Φ (f x) (mfderiv I J f x) := by
+  rw [coe_restrictOpens]
+  exact congrArg (Φ (f x)) (ContinuousLinearMap.ext Manifold.mfderiv_comp_subtype_val_apply)
 
 section InverseFunctionTheorem
 

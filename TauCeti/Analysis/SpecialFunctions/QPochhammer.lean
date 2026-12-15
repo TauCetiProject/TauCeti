@@ -112,6 +112,13 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
   (`TauCeti.qPochhammer_ne_zero_of_norm_lt_one`).
 * `TauCeti.tprod_one_sub_mul_pow_eq_qPochhammer_mul`: for `‖q‖ < 1` the infinite product splits
   as `(z; q)_∞ = (z; q)_N (z q^N; q)_∞`.
+* `TauCeti.multipliable_one_add_mul_pow`, `TauCeti.tprod_one_add_inv_pow_mul_pow`: for `‖q‖ < 1`
+  the product `∏_{n ≥ 0} (1 + z qⁿ)` converges, and for `q ≠ 0` splitting off its first `m`
+  factors at `z = q^{-m}` gives
+  `∏_{n ≥ 0} (1 + q^{n - m}) = ∏_{i = 1}^{m} (q^{-i} + 1) ∏_{n ≥ 0} (1 + qⁿ)`.
+* `TauCeti.tprod_one_add_pow_zero_eq_two_mul`, `TauCeti.tprod_one_add_pow_zero_pos`: for `‖q‖ < 1`
+  the product `∏_{n ≥ 0} (1 + qⁿ)`, starting at `n = 0`, equals `2 ∏_{n ≥ 1} (1 + qⁿ)`, which is
+  positive for real `q`.
 * `TauCeti.hasSum_tprod_one_sub_mul_pow`, `TauCeti.hasSum_inv_tprod_one_sub_mul_pow`: **Euler's
   expansions** `(z; q)_∞ = ∑_{k ≥ 0} (-1)ᵏ q^{k(k-1)/2} zᵏ / (q; q)_k` for every `z`, and
   `1 / (z; q)_∞ = ∑_{k ≥ 0} zᵏ / (q; q)_k` for `‖z‖ < 1`, the latter absolutely convergent
@@ -133,6 +140,18 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
 -/
 
 public section
+
+/-- Finite q-Pochhammer products of differentiable parameters are differentiable. -/
+@[fun_prop]
+theorem Differentiable.qPochhammer {𝕜 E A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedCommRing A] [NormedAlgebra 𝕜 A]
+    {f g : E → A} (hf : Differentiable 𝕜 f) (hg : Differentiable 𝕜 g) (n : ℕ) :
+    Differentiable 𝕜 (fun z ↦ TauCeti.qPochhammer (f z) (g z) n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [TauCeti.qPochhammer_succ]
+    exact ih.mul ((differentiable_const (1 : A)).sub (hf.mul (hg.pow n)))
 
 namespace TauCeti
 
@@ -659,6 +678,46 @@ theorem tprod_one_sub_mul_pow_eq_qPochhammer_mul {q : 𝕜} (hq : ‖q‖ < 1) (
   rw [← Multipliable.prod_mul_tprod_nat_mul' (f := fun n : ℕ ↦ 1 - z * q ^ n) hm,
     qPochhammer_def]
   exact congrArg _ (tprod_congr fun n ↦ by ring)
+
+/-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + z qⁿ) = (-z; q)_∞` converges. -/
+theorem multipliable_one_add_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
+    Multipliable fun n : ℕ ↦ 1 + z * q ^ n :=
+  (multipliable_one_sub_mul_pow hq (-z)).congr fun n ↦ by ring
+
+/-- Splitting off the first `m` factors of `∏_{n ≥ 0} (1 + q^{n - m})`: for `‖q‖ < 1` and
+`q ≠ 0`, `∏_{n ≥ 0} (1 + q^{-m} qⁿ) = ∏_{i = 1}^{m} (q^{-i} + 1) ∏_{n ≥ 0} (1 + qⁿ)`. -/
+theorem tprod_one_add_inv_pow_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) (m : ℕ) :
+    ∏' n : ℕ, (1 + q⁻¹ ^ m * q ^ n) =
+      (∏ i ∈ Finset.range m, (q⁻¹ ^ (i + 1) + 1)) * ∏' n : ℕ, (1 + q ^ n) := by
+  have h := tprod_one_sub_mul_pow_eq_qPochhammer_mul hq (-q⁻¹ ^ m) m
+  simp only [neg_mul, sub_neg_eq_add] at h
+  rw [h, qPochhammer_def]
+  simp only [neg_mul, sub_neg_eq_add]
+  congr 1
+  · rw [← Finset.prod_range_reflect (fun i ↦ 1 + q⁻¹ ^ m * q ^ i)]
+    refine Finset.prod_congr rfl fun i hi ↦ ?_
+    obtain ⟨k, rfl⟩ : ∃ k, m = k + (i + 1) := ⟨m - (i + 1), by grind⟩
+    rw [show k + (i + 1) - 1 - i = k by omega]
+    simp only [inv_pow]
+    field_simp
+    ring
+  · exact tprod_congr fun n ↦ by simp [hq₀]
+
+/-- Splitting off the factor `2` at `n = 0`: `∏_{n ≥ 0} (1 + qⁿ) = 2 ∏_{n ≥ 1} (1 + qⁿ)` for
+`‖q‖ < 1`. -/
+theorem tprod_one_add_pow_zero_eq_two_mul {q : 𝕜} (hq : ‖q‖ < 1) :
+    ∏' n : ℕ, (1 + q ^ n) = 2 * ∏' n : ℕ, (1 + q ^ (n + 1)) := by
+  rw [tprod_eq_zero_mul' (f := fun n : ℕ ↦ 1 + q ^ n) (multipliable_one_add_pow hq)]
+  norm_num
+
+/-- For real `q` with `|q| < 1` the product `∏_{n ≥ 0} (1 + qⁿ)`, starting at `n = 0`, is
+positive. -/
+theorem tprod_one_add_pow_zero_pos {q : ℝ} (hq : ‖q‖ < 1) : 0 < ∏' n : ℕ, (1 + q ^ n) := by
+  rw [tprod_one_add_pow_zero_eq_two_mul hq]
+  refine mul_pos two_pos <| (tprod_nonneg fun n ↦ ?_).lt_of_ne' (tprod_one_add_pow_ne_zero hq)
+  have h : ‖q ^ (n + 1)‖ < 1 := norm_pow_lt_one hq n.succ_ne_zero
+  rw [Real.norm_eq_abs, abs_lt] at h
+  linarith [h.1]
 
 omit [CompleteSpace 𝕜] in
 /-- The ratio of consecutive terms of Euler's expansion of `(z; q)_∞`. -/

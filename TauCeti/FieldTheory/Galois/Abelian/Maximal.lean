@@ -59,6 +59,8 @@ separable closure of `K` in `Ω`.
   `K^{ab}` is the closed commutator subgroup of `Gal(Ω/K)`.
 * `TauCeti.maximalAbelianExtension_eq_fixedField_inf_separableClosure`: for `Ω/K` normal,
   `K^{ab}` is the separable part of the fixed field of that subgroup.
+* `IntermediateField.isAbelianGalois_fixedField_ker`: for `Ω/K` Galois, the fixed field of the
+  closed kernel of a homomorphism from `Gal(Ω/K)` to a commutative group is abelian Galois.
 
 ## References
 
@@ -225,6 +227,18 @@ theorem maximalAbelianExtension_eq_fixedField_inf_separableClosure :
   refine le_antisymm (le_inf ?_ (maximalAbelianExtension_le_separableClosure K Ω))
     (le_maximalAbelianExtension _)
   rw [le_fixedField_iff_le_fixingSubgroup, fixingSubgroup_maximalAbelianExtension]
+
+/-- **The field cut out by an abelian character is abelian.** For a Galois extension `Ω/K`, not
+necessarily finite, and a homomorphism `ψ` from `Gal(Ω/K)` to a commutative group whose kernel is
+closed in the Krull topology, the fixed field of the kernel is an abelian Galois extension of `K`.
+It lies in `K^{ab}`, since the kernel contains the closed commutator subgroup. -/
+theorem _root_.IntermediateField.isAbelianGalois_fixedField_ker [Algebra.IsSeparable K Ω]
+    {A : Type*} [CommGroup A] (ψ : Gal(Ω/K) →* A) (hψ : IsClosed (ψ.ker : Set Gal(Ω/K))) :
+    IsAbelianGalois K (fixedField ψ.ker) := by
+  rw [← le_maximalAbelianExtension_iff, maximalAbelianExtension_eq_fixedField_inf_separableClosure,
+    (separableClosure.eq_top_iff K Ω).mpr inferInstance, inf_top_eq]
+  exact fixedField_antitone
+    (TopologicalAbelianization.topologicalClosure_commutator_le_ker_of_isClosed ψ hψ)
 
 variable (K Ω) in
 /-- **The Galois group of the maximal abelian extension is the topological abelianization**: for

@@ -60,7 +60,10 @@ of `Y` (`coborderRange_eq_top`).
 * `AlgebraicGeometry.Scheme.Hom.normalConeAlgebraPullbackHom h`: for a pullback square `h` of an
   immersion `i` along `f`, the comparison `g^* (⨁ₙ Iⁿ/Iⁿ⁺¹) ⟶ ⨁ₙ I'ⁿ/I'ⁿ⁺¹` of normal cone
   algebras, an epimorphism in every degree
-  (`epi_normalConeAlgebraPullbackHom_hom_hom_hom`).
+  (`epi_normalConeAlgebraPullbackHom_hom_hom_hom`) and an isomorphism when `f` is flat
+  (`isIso_normalConeAlgebraPullbackHom`).
+* `AlgebraicGeometry.Scheme.Hom.conormalPullbackHom i h`: the comparison of conormal sheaves in
+  degree one. It is an epimorphism and is an isomorphism for flat base change.
 * `AlgebraicGeometry.Scheme.Hom.normalConeToPullback h`: the morphism of normal cones
   `C_{X'} Y' ⟶ X' ×_X C_X Y`, over `X'` (`normalConeToPullback_snd`), with
   `isClosedImmersion_normalConeToPullback`: it is a closed immersion.
@@ -72,6 +75,7 @@ of `Y` (`coborderRange_eq_top`).
 ## References
 
 * W. Fulton, *Intersection Theory*, 2nd ed., §6.1.
+* [The Stacks Project, Lemma 29.32.4](https://stacks.math.columbia.edu/tag/0473).
 -/
 
 public section
@@ -188,6 +192,60 @@ instance epi_normalConeAlgebraPullbackHom_hom_hom_hom (h : IsPullback i' g f i) 
     GradedObject.categoryOfGradedObjects_comp]
   infer_instance
 
+variable (i g) in
+private def conormalPullbackSourceIso :
+    (Scheme.Modules.pullback g).obj i.conormal.obj ≅
+      ((GradedQuasicoherentAlgebra.pullback g ⋙ GradedQuasicoherentAlgebra.degree 1).obj
+        i.normalConeAlgebra).obj :=
+  eqToIso (QuasicoherentSheaf.pullback_obj_obj g i.conormal).symm ≪≫
+    (SheafOfModules.isQuasicoherent X'.ringCatSheaf).ι.mapIso
+      ((QuasicoherentSheaf.pullback g).mapIso (eqToIso i.conormal_eq_degreeOne) ≪≫
+        ((GradedQuasicoherentAlgebra.pullbackDegreeIso g 1).app i.normalConeAlgebra).symm)
+
+variable (i) in
+/-- The canonical comparison of conormal sheaves for a cartesian square of immersions.
+This is the degree-one component of the normal cone algebra comparison. -/
+def conormalPullbackHom (h : IsPullback i' g f i) :
+    (Scheme.Modules.pullback g).obj i.conormal.obj ⟶ i'.conormal.obj :=
+  (conormalPullbackSourceIso i g).hom ≫
+    ((GradedQuasicoherentAlgebra.degree 1).map (normalConeAlgebraPullbackHom h)).hom ≫
+    eqToHom (congrArg (fun M : QuasicoherentSheaf X' ↦ M.obj) i'.conormal_eq_degreeOne.symm)
+
+variable (i) in
+/-- The comparison of conormal sheaves is the degree-one component of the comparison of normal
+cone algebras `normalConeAlgebraPullbackHom h`, between the identifications of the conormal
+sheaves with the degree-one parts of the normal cone algebras (`conormal_eq_degreeOne`) and the
+identification `g^* (A₁) ≅ (g^* A)₁` (`GradedQuasicoherentAlgebra.pullbackDegreeIso`). -/
+theorem conormalPullbackHom_def (h : IsPullback i' g f i) :
+    i.conormalPullbackHom h =
+      eqToHom (QuasicoherentSheaf.pullback_obj_obj g i.conormal).symm ≫
+        ((QuasicoherentSheaf.pullback g).map (eqToHom i.conormal_eq_degreeOne)).hom ≫
+          ((GradedQuasicoherentAlgebra.pullbackDegreeIso g 1).inv.app i.normalConeAlgebra).hom ≫
+            ((GradedQuasicoherentAlgebra.degree 1).map (normalConeAlgebraPullbackHom h)).hom ≫
+              eqToHom (congrArg (fun M : QuasicoherentSheaf X' ↦ M.obj)
+                i'.conormal_eq_degreeOne.symm) :=
+  (rfl)
+
+variable (i) in
+/-- The comparison of conormal sheaves is an epimorphism for every base change. -/
+instance epi_conormalPullbackHom (h : IsPullback i' g f i) : Epi (i.conormalPullbackHom h) := by
+  -- Instance search fails on the `eqToHom` and `eqToIso` factors of the unfolded composites, so
+  -- the isomorphisms are named.
+  have hdegree : Epi (((GradedQuasicoherentAlgebra.degree 1).map
+      (normalConeAlgebraPullbackHom h)).hom) := by
+    rw [GradedQuasicoherentAlgebra.degree_map_hom]
+    let e₁ := eqToIso (GradedQuasicoherentAlgebra.degree_obj_obj
+      ((GradedQuasicoherentAlgebra.pullback g).obj i.normalConeAlgebra) 1)
+    let e₂ := eqToIso (GradedQuasicoherentAlgebra.degree_obj_obj i'.normalConeAlgebra 1).symm
+    exact epi_comp' (@IsIso.epi_of_iso _ _ _ _ e₁.hom e₁.isIso_hom)
+      (epi_comp' (epi_normalConeAlgebraPullbackHom_hom_hom_hom h 1)
+        (@IsIso.epi_of_iso _ _ _ _ e₂.hom e₂.isIso_hom))
+  unfold conormalPullbackHom
+  let e₁ := conormalPullbackSourceIso i g
+  let e₂ := eqToIso (congrArg (fun M : QuasicoherentSheaf X' ↦ M.obj) i'.conormal_eq_degreeOne.symm)
+  exact epi_comp' (@IsIso.epi_of_iso _ _ _ _ e₁.hom e₁.isIso_hom)
+    (epi_comp' hdegree (@IsIso.epi_of_iso _ _ _ _ e₂.hom e₂.isIso_hom))
+
 /-- The comparison of normal cone algebras on the underlying quasi-coherent algebras
 `g^* (⨁ₙ Iⁿ/Iⁿ⁺¹) ⟶ ⨁ₙ I'ⁿ/I'ⁿ⁺¹`, where the pullback of the direct sum is identified with the
 direct sum of the pullbacks. -/
@@ -285,6 +343,20 @@ instance isIso_normalConeQuasicoherentAlgebraPullbackHom (h : IsPullback i' g f 
     IsIso (normalConeQuasicoherentAlgebraPullbackHom h) := by
   rw [normalConeQuasicoherentAlgebraPullbackHom_def]
   infer_instance
+
+variable (i) in
+/-- The comparison of conormal sheaves is an isomorphism along a flat morphism. -/
+instance isIso_conormalPullbackHom (h : IsPullback i' g f i) :
+    IsIso (i.conormalPullbackHom h) := by
+  have hdegree : IsIso (((GradedQuasicoherentAlgebra.degree 1).map
+      (normalConeAlgebraPullbackHom h)).hom) := by
+    rw [← ObjectProperty.ι_map]
+    infer_instance
+  -- Instance search fails on the `eqToIso` factors of the unfolded composite, so they are named.
+  unfold conormalPullbackHom
+  let e := eqToIso (congrArg (fun M : QuasicoherentSheaf X' ↦ M.obj) i'.conormal_eq_degreeOne.symm)
+  exact IsIso.comp_isIso' (conormalPullbackSourceIso i g).isIso_hom
+    (IsIso.comp_isIso' hdegree e.isIso_hom)
 
 /-- **Normal cones commute with flat base change.** For a pullback square of immersions
 along a flat morphism `f : Y' ⟶ Y`, the closed immersion `C_{X'} Y' ⟶ X' ×_X C_X Y` is an

@@ -170,7 +170,8 @@ def gradedFiniteModulesForgetShiftIso :
     (gradedFiniteModules_gradedAbelian_shift (𝒜 := 𝒜))
     (fun M => (ModuleCat.isFG_iff _).2 (inferInstanceAs (Module.Finite A M.obj)))
     (by simpa only [gradedModuleCanonicalExactStructure, GradedExactStructure.abelian_shift,
-      GradedModuleCat.shift] using GradedModuleCat.shiftFunctorCompToModuleCatIso (𝒜 := 𝒜) 1)
+      GradedModuleCat.shift, GradedModuleCat.shiftFunctorEquivalence_functor] using
+        GradedModuleCat.shiftFunctorCompToModuleCatIso (𝒜 := 𝒜) 1)
 
 /-- Forgetting the shift of a finite graded projective gives the same underlying projective. -/
 def gradedFiniteProjectiveModulesForgetShiftIso :
@@ -187,7 +188,8 @@ def gradedFiniteProjectiveModulesForgetShiftIso :
     (fun M => finiteProjectiveModules_iff.2
       ⟨inferInstanceAs (Module.Finite A M.obj), inferInstanceAs (Module.Projective A M.obj)⟩)
     (by simpa only [gradedModuleCanonicalExactStructure, GradedExactStructure.abelian_shift,
-      GradedModuleCat.shift] using GradedModuleCat.shiftFunctorCompToModuleCatIso (𝒜 := 𝒜) 1)
+      GradedModuleCat.shift, GradedModuleCat.shiftFunctorEquivalence_functor] using
+        GradedModuleCat.shiftFunctorCompToModuleCatIso (𝒜 := 𝒜) 1)
 
 /-- The map from specialized graded `G₀` to ungraded `G₀`, induced by forgetting grading. -/
 def gradedFiniteModulesForgetK0 :

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.CubicDiscriminant
 public import Mathlib.RingTheory.Discriminant
+public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.Basic
 import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Algebra.Polynomial.Cubic.Basic
+import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 
 /-!
 # The cubic algebra of a binary cubic form
@@ -52,6 +54,9 @@ algebra with the invariant of its binary cubic form.
 * `Cubic.CubicAlgebra.trace_apply`: `Tr(x₀ + x₁ω + x₂θ) = 3x₀ + bx₁ - cx₂`.
 * `Cubic.CubicAlgebra.discr_basis`, `Cubic.CubicAlgebra.discr_negBasis`: the discriminant of
   `1, ω, θ`, and of `1, -ω, -θ`, is `Cubic.discr P`.
+* `Cubic.CubicAlgebra.projectiveZeros_splitForm`,
+  `Cubic.CubicAlgebra.card_projectiveZeros_splitForm`: over a field, the form `uv(u - v)` has the
+  three projective zeros `(1 : 0)`, `(0 : 1)` and `(1 : 1)`.
 
 ## Implementation notes
 
@@ -589,6 +594,35 @@ theorem splitAlgEquiv_apply (x : (splitForm R).CubicAlgebra) :
 @[simp]
 theorem splitAlgEquiv_symm_apply (v : R × R × R) :
     (splitAlgEquiv (R := R)).symm v = ⟨v.1, v.2.1 - v.1, v.2.2 - v.1⟩ := rfl
+
+/-- The split form `uv(u - v)` vanishes exactly at `(1 : 0)`, `(0 : 1)` and `(1 : 1)`. -/
+theorem projectiveZeros_splitForm {K : Type*} [Field K] :
+    (splitForm K).projectiveZeros =
+      {.mk K ![1, 0] (by simp), .mk K ![0, 1] (by simp), .mk K ![1, 1] (by simp)} := by
+  ext x
+  induction x using Projectivization.ind with | h v _ => ?_
+  obtain ⟨s, t, rfl⟩ : ∃ s t : K, v = ![s, t] := ⟨v 0, v 1, by ext i; fin_cases i <;> rfl⟩
+  simp only [mk_mem_projectiveZeros_iff, homogenize_toPoly, Set.mem_insert_iff,
+    Set.mem_singleton_iff, Projectivization.mk_eq_mk_iff']
+  simp only [map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, map_pow,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.smul_cons, smul_eq_mul, mul_one, mul_zero,
+    Matrix.smul_empty, Matrix.vecCons_inj, and_true]
+  constructor
+  · intro h
+    have h' : s * t * (s - t) = 0 := by linear_combination h
+    rcases mul_eq_zero.1 h' with h' | h'
+    · rcases mul_eq_zero.1 h' with rfl | rfl
+      · exact .inr (.inl ⟨t, rfl, rfl⟩)
+      · exact .inl ⟨s, rfl, rfl⟩
+    · exact .inr (.inr ⟨s, rfl, sub_eq_zero.1 h'⟩)
+  · rintro (⟨a, rfl, rfl⟩ | ⟨a, rfl, rfl⟩ | ⟨a, rfl, rfl⟩) <;> ring
+
+/-- Over every field, the split form `uv(u - v)` has three projective zeros. -/
+theorem card_projectiveZeros_splitForm {K : Type*} [Field K] :
+    Nat.card (splitForm K).projectiveZeros = 3 := by
+  rw [projectiveZeros_splitForm, Nat.card_coe_set_eq, Set.ncard_eq_three]
+  refine ⟨_, _, _, ?_, ?_, ?_, rfl⟩ <;>
+    simp [Projectivization.mk_eq_mk_iff', Matrix.smul_cons]
 
 end CubicAlgebra
 

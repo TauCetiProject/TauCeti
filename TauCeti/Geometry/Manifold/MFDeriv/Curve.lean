@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -53,6 +54,8 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   `TauCeti.Manifold.hasMFDerivAt_curve_iff` its unrestricted case.
 * `TauCeti.Manifold.exists_contMDiffAt_curveVelocity_eq`: every tangent vector on a
   manifold interior point is realized by a curve of the given regularity at the given parameter.
+* `TauCeti.Manifold.exists_contMDiff_curveVelocity_eq`: every tangent vector at an interior
+  point is the velocity of a curve which is `C^n` on all of `ℝ`, on a `C^n` manifold.
 * `TauCeti.Manifold.fromTangentSpace_curveVelocityWithin`: the velocity of a curve in an open
   subset of a real normed space is the within derivative of its coordinate curve.
 * `TauCeti.Manifold.curveVelocityWithin` and `TauCeti.Manifold.curveVelocity`: the velocity of a
@@ -303,6 +306,12 @@ theorem hasMFDerivWithinAt_curveVelocityWithin (hγ : MDifferentiableWithinAt �
 theorem hasMFDerivAt_curveVelocity (hγ : MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t) :
     HasMFDerivAt 𝓘(𝕜, 𝕜) I γ t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (curveVelocity I γ t)) :=
   hasMFDerivWithinAt_univ.mp (hasMFDerivWithinAt_curveVelocityWithin hγ.mdifferentiableWithinAt)
+
+/-- The derivative along a differentiable curve is the differential on its velocity. -/
+theorem deriv_comp_curve {g : M → F} (hg : MDifferentiableAt I 𝓘(𝕜, F) g (γ t))
+    (hγ : MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t) :
+    deriv (g ∘ γ) t = mvfderiv I g (γ t) (curveVelocity I γ t) :=
+  (hasDerivAt_comp_curve hg (hasMFDerivAt_curveVelocity hγ)).deriv
 
 /-- A velocity witnessed by a `HasMFDerivWithinAt` statement is *the* velocity, as soon as the
 derivative within the parameter set is unique. -/
@@ -1018,6 +1027,55 @@ namespace TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- Every tangent vector at an interior point is the velocity of a curve which is `C^n` on all of
+`ℝ`, for every `n` such that the manifold is `C^n`: the curve is a line through the chart point of
+`p`, run with a bounded sine so that it stays in the chart at `p`, read through the inverse chart.
+Compare `TauCeti.Manifold.exists_contMDiffAt_curveVelocity_eq`, where the curve is only `C^n`
+near the prescribed parameter. -/
+theorem exists_contMDiff_curveVelocity_eq {n : ℕ∞ω} [IsManifold I n M] (p : M)
+    (hp : I.IsInteriorPoint p) (v : TangentSpace I p) (t : ℝ) :
+    ∃ γ : ℝ → M, γ t = p ∧ ContMDiff 𝓘(ℝ, ℝ) I n γ ∧ curveVelocity I γ t = v := by
+  let c := extChartAt I p
+  have htarget : c.target ∈ 𝓝 (c p) :=
+    mem_interior_iff_mem_nhds.mp (I.isInteriorPoint_iff.mp hp)
+  obtain ⟨r, hr, hrT⟩ := Metric.mem_nhds_iff.1 htarget
+  -- Use the model-space instances for the chart line, rather than the fibre instances.
+  let v' : E := v
+  set δ : ℝ := r / (2 * (‖v'‖ + 1)) with hδdef
+  have hδ : 0 < δ := by positivity
+  let l : ℝ → E := fun s ↦ c p + (δ * Real.sin ((s - t) / δ)) • v'
+  have hl (m : ℕ∞ω) : ContDiff ℝ m l := by
+    fun_prop
+  have hlT (s : ℝ) : l s ∈ c.target := by
+    refine hrT ?_
+    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_mul,
+      abs_of_pos hδ]
+    calc δ * |Real.sin ((s - t) / δ)| * ‖v'‖ ≤ δ * 1 * (‖v'‖ + 1) := by
+          gcongr
+          · exact Real.abs_sin_le_one _
+          · linarith
+      _ = r / 2 := by rw [hδdef]; field_simp
+      _ < r := by linarith
+  have hlt : l t = c p := by simp [l]
+  have hγt : (c.symm ∘ l) t = p := by simp [Function.comp_apply, hlt, c]
+  refine ⟨c.symm ∘ l, hγt,
+    (contMDiffOn_extChartAt_symm p).comp_contMDiff (hl n).contMDiff hlT, ?_⟩
+  -- Near `t` the curve is `C¹` through the chart at `p`, and its chart reading is `l`.
+  have hγ1 : ContMDiffAt 𝓘(ℝ, ℝ) I 1 (c.symm ∘ l) t :=
+    (hlt ▸ (contMDiffWithinAt_extChartAt_symm_target_self p).contMDiffAt htarget).comp t
+      (hl 1).contMDiff.contMDiffAt
+  have heq : c ∘ (c.symm ∘ l) =ᶠ[𝓝 t] l :=
+    Filter.Eventually.of_forall fun s ↦ c.right_inv (hlT s)
+  have hderiv : HasDerivAt l v' t := by
+    have h := ((((Real.hasDerivAt_sin ((t - t) / δ)).comp t
+      (((hasDerivAt_id t).sub_const t).div_const δ)).const_mul δ).smul_const v').const_add (c p)
+    rw [sub_self, zero_div, Real.cos_zero, one_mul, mul_one_div_cancel hδ.ne', one_smul] at h
+    exact h
+  have hchart := hasDerivAt_extChartAt_comp_curve
+    (hasMFDerivAt_curveVelocity (hγ1.mdifferentiableAt one_ne_zero))
+  rw [hγt] at hchart
+  exact hchart.unique (hderiv.congr_of_eventuallyEq heq)
 
 /-- **Integral curves through their velocity.** A curve is an integral curve of `v` exactly when
 it is differentiable at every time `t` with velocity `v (γ t)`. -/

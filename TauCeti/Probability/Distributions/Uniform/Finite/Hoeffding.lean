@@ -16,6 +16,10 @@ a probability measure when every factor is nonempty. Applying
 `ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc` to each coordinate and
 `ProbabilityTheory.HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun` to their sum bounds the
 cardinality of its upper tail by an exponential fraction of the product cardinality.
+
+For sign vectors `x : ι → ℤˣ` this specialises to the sum `∑ j, a j * x j`:
+`TauCeti.Probability.card_filter_le_sum_mul_units_le` bounds its upper tail, and
+`TauCeti.Probability.card_filter_lt_abs_sum_mul_units_lt` bounds both tails strictly.
 -/
 
 public section
@@ -85,5 +89,82 @@ theorem ncard_setOf_sum_sub_mean_ge_le_card_mul_exp [∀ i, Fintype (Ω i)]
   have hexp : -t ^ 2 * 2 / (∑ i, (b i - a i) ^ 2) =
       -2 * t ^ 2 / (∑ i, (b i - a i) ^ 2) := by ring
   rwa [hexp, mul_comm (Real.exp _)] at htail
+
+section Signs
+
+variable [DecidableEq ι]
+
+/-- Hoeffding's inequality for the sign sum `∑ j, a j * x j` over the sign vectors `x : ι → ℤˣ`,
+as a count: at most `2 ^ |ι| * exp (-(t ^ 2 / (2 * ∑ j, a j ^ 2)))` sign vectors make it at least
+`t ≥ 0`. -/
+theorem card_filter_le_sum_mul_units_le (a : ι → ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    (#{x : ι → ℤˣ | t ≤ ∑ j, a j * ((x j : ℤ) : ℝ)} : ℝ) ≤
+      2 ^ Fintype.card ι * Real.exp (-(t ^ 2 / (2 * ∑ j, a j ^ 2))) := by
+  have h := ncard_setOf_sum_sub_mean_ge_le_card_mul_exp
+    (Ω := fun _ : ι ↦ ℤˣ) (fun j u ↦ a j * ((u : ℤ) : ℝ)) (a := fun j ↦ -|a j|)
+    (b := fun j ↦ |a j|) (fun j u ↦ abs_le.1 (by rw [abs_mul, abs_unit_intCast, mul_one])) ht
+  have hmean (j : ι) : (∑ u : ℤˣ, a j * ((u : ℤ) : ℝ)) / Fintype.card ℤˣ = 0 := by
+    simp [UnitsInt.univ]
+  have hwidth : ∑ j, (|a j| - -|a j|) ^ 2 = 4 * ∑ j, a j ^ 2 := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [sub_neg_eq_add, ← two_mul, mul_pow, sq_abs]; ring
+  simp only [hmean, sub_zero, hwidth] at h
+  rw [← Set.ncard_coe_finset, Finset.coe_filter]
+  simp only [Finset.mem_univ, true_and]
+  refine h.trans_eq (congr_arg₂ (· * ·) ?_ (congr_arg Real.exp ?_))
+  · simp [Fintype.card_units_int]
+  · ring
+
+/-- Hoeffding's inequality for both tails of a sign sum, with strict inequality: if
+`∑ j, a j ^ 2 ≤ s` and `0 ≤ τ`, then fewer than
+`2 ^ (|ι| + 1) * exp (-(τ ^ 2 / (2 * s)))` sign vectors `x : ι → ℤˣ` have
+`τ < |∑ j, a j * x j|`. -/
+theorem card_filter_lt_abs_sum_mul_units_lt (a : ι → ℝ) {s τ : ℝ} (hτ : 0 ≤ τ)
+    (hs : ∑ j, a j ^ 2 ≤ s) :
+    (#{x : ι → ℤˣ | τ < |∑ j, a j * ((x j : ℤ) : ℝ)|} : ℝ) <
+      2 ^ (Fintype.card ι + 1) * Real.exp (-(τ ^ 2 / (2 * s))) := by
+  rcases (univ.filter fun x : ι → ℤˣ ↦ τ < |∑ j, a j * ((x j : ℤ) : ℝ)|).eq_empty_or_nonempty
+    with hB | hB
+  · rw [hB, Finset.card_empty, Nat.cast_zero]
+    positivity
+  -- The least value `τ'` of the absolute sign sum above `τ` is attained at some `x₀`.
+  obtain ⟨x₀, hx₀B, hx₀⟩ :=
+    Finset.exists_min_image _ (fun x : ι → ℤˣ ↦ |∑ j, a j * ((x j : ℤ) : ℝ)|) hB
+  obtain ⟨τ', hτ'⟩ : ∃ τ', τ' = |∑ j, a j * ((x₀ j : ℤ) : ℝ)| := ⟨_, rfl⟩
+  have hττ' : τ < τ' := hτ' ▸ (Finset.mem_filter.1 hx₀B).2
+  -- The row is nonzero, since its sign sum at `x₀` is.
+  have hS : 0 < ∑ j, a j ^ 2 := by
+    refine (Finset.sum_nonneg fun j _ ↦ sq_nonneg (a j)).lt_of_ne' fun h0 ↦ ?_
+    have ha (j : ι) : a j = 0 := (Finset.sum_sq_eq_zero_iff _ _).1 h0 j (Finset.mem_univ _)
+    simp only [ha, zero_mul, Finset.sum_const_zero, abs_zero] at hτ'
+    linarith
+  have hs0 : 0 < s := hS.trans_le hs
+  -- Every counted sign vector lies in one of the two one-sided tails at level `τ'`.
+  have hsub : (univ.filter fun x : ι → ℤˣ ↦ τ < |∑ j, a j * ((x j : ℤ) : ℝ)|) ⊆
+      (univ.filter fun x : ι → ℤˣ ↦ τ' ≤ ∑ j, a j * ((x j : ℤ) : ℝ)) ∪
+        univ.filter fun x : ι → ℤˣ ↦ τ' ≤ ∑ j, -a j * ((x j : ℤ) : ℝ) := by
+    intro x hx
+    have h := hτ' ▸ hx₀ x hx
+    rcases abs_choice (∑ j, a j * ((x j : ℤ) : ℝ)) with h' | h' <;> rw [h'] at h
+    · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
+    · refine Finset.mem_union_right _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩)
+      simpa [neg_mul, Finset.sum_neg_distrib] using h
+  have h1 := card_filter_le_sum_mul_units_le a (hτ.trans hττ'.le)
+  have h2 := card_filter_le_sum_mul_units_le (fun j ↦ -a j) (hτ.trans hττ'.le)
+  simp only [neg_sq] at h2
+  have hexp : Real.exp (-(τ' ^ 2 / (2 * ∑ j, a j ^ 2))) < Real.exp (-(τ ^ 2 / (2 * s))) := by
+    rw [Real.exp_lt_exp, neg_lt_neg_iff]
+    calc τ ^ 2 / (2 * s) < τ' ^ 2 / (2 * s) := by gcongr
+      _ ≤ τ' ^ 2 / (2 * ∑ j, a j ^ 2) := by gcongr
+  have hmul := mul_lt_mul_of_pos_left hexp (by positivity : (0 : ℝ) < 2 ^ (Fintype.card ι + 1))
+  have hcard := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+  have hcard' : (#(univ.filter fun x : ι → ℤˣ ↦ τ < |∑ j, a j * ((x j : ℤ) : ℝ)|) : ℝ) ≤
+      #(univ.filter fun x : ι → ℤˣ ↦ τ' ≤ ∑ j, a j * ((x j : ℤ) : ℝ)) +
+        #(univ.filter fun x : ι → ℤˣ ↦ τ' ≤ ∑ j, -a j * ((x j : ℤ) : ℝ)) := by
+    exact_mod_cast hcard
+  rw [pow_succ] at hmul ⊢
+  linarith
+
+end Signs
 
 end TauCeti.Probability

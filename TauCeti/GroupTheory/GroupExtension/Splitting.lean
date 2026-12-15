@@ -17,8 +17,11 @@ determines the splitting uniquely. Conversely, a subgroup on which the projectio
 restricts to a bijection is the range of a splitting, `GroupExtension.Splitting.ofBijective`.
 Equivalences of extensions and compatible multiplicative equivalences on the middle and quotient
 groups transport splittings in both directions. These results allow splitting criteria to be
-interpreted as existence criteria for actual subgroup complements. This file also supplies the
-evaluation and inverse formulas for Mathlib's `GroupExtension.Splitting.semidirectProductMulEquiv`,
+interpreted as existence criteria for actual subgroup complements. An endomorphism of the middle
+group that is compatible with the inclusion of the kernel and with a splitting is compatible with
+the projection, `GroupExtension.Splitting.rightHom_comp_eq_comp_rightHom`. This file also supplies
+the evaluation and inverse formulas for Mathlib's
+`GroupExtension.Splitting.semidirectProductMulEquiv`,
 expressing the semidirect-product components of an extension element `e` in terms of
 `S.rightHom e` and `e * (s (S.rightHom e))⁻¹`.
 -/
@@ -146,6 +149,24 @@ theorem Splitting.eq_of_range_eq (s t : S.Splitting)
   have : g' = g := by
     simpa using congrArg S.rightHom hg'
   simpa [this] using hg'.symm
+
+/-- An endomorphism of an extension that is compatible with the inclusion of the kernel and with
+a splitting is compatible with the projection to the quotient. -/
+theorem Splitting.rightHom_comp_eq_comp_rightHom (s : S.Splitting) {FN : N →* N} {FE : E →* E}
+    {FG : G →* G} (hinl : S.inl.comp FN = FE.comp S.inl)
+    (hs : s.toMonoidHom.comp FG = FE.comp s.toMonoidHom) :
+    S.rightHom.comp FE = FG.comp S.rightHom := by
+  ext e
+  obtain ⟨n, hn⟩ : e * (s (S.rightHom e))⁻¹ ∈ S.inl.range := by
+    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, s.rightHom_splitting,
+      mul_inv_cancel]
+  have he : FE e = S.inl (FN n) * s (FG (S.rightHom e)) := by
+    have h₁ : FE (S.inl n) = S.inl (FN n) := (DFunLike.congr_fun hinl n).symm
+    have h₂ : FE (s (S.rightHom e)) = s (FG (S.rightHom e)) :=
+      (DFunLike.congr_fun hs (S.rightHom e)).symm
+    rw [← h₁, ← h₂, ← map_mul, hn, inv_mul_cancel_right]
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, he, map_mul, S.rightHom_inl, one_mul,
+    s.rightHom_splitting]
 
 /-- The splitting of `S` with range a subgroup `K` of `E` on which `S.rightHom` restricts to a
 bijection onto `G`: it sends `g` to the unique element of `K` over `g`. -/
