@@ -106,12 +106,16 @@ has degree `k`. -/
 abbrev degree : ι × (ℕ ⊕ ℕ) → ℤ :=
   weight 1 1
 
+-- `degree` is reducible, so `weight_inl` and `weight_inr` also match it; the higher priority
+-- makes `simp` use the specialized forms below.
 /-- The conformal degree of a beta creation variable. -/
+@[simp high]
 theorem degree_inl (a : ι) (k : ℕ) : degree (a, Sum.inl k) = k + 1 := by
   simp only [weight_inl, Pi.one_apply, nsmul_eq_mul, mul_one]
   ring
 
 /-- The conformal degree of a gamma creation variable. -/
+@[simp high]
 theorem degree_inr (a : ι) (k : ℕ) : degree (a, Sum.inr k) = k := by
   simp only [weight_inr, Pi.one_apply, nsmul_eq_mul, mul_one]
   push_cast
@@ -339,7 +343,9 @@ theorem not_finite_weightedHomogeneousSubmodule_degree_zero {R : Type*} [CommSem
 abbrev degreeCharge : ι × (ℕ ⊕ ℕ) → ℤ × (ι →₀ ℤ) :=
   weight (1, 0) fun a ↦ (1, Finsupp.single a 1)
 
+-- As for `degree`, the higher priority makes `simp` prefer these to `weight_inl`/`weight_inr`.
 /-- The bidegree of a beta creation variable. -/
+@[simp high]
 theorem degreeCharge_inl (a : ι) (k : ℕ) :
     degreeCharge (a, Sum.inl k) = ((k + 1 : ℤ), Finsupp.single a 1) := by
   simp only [weight_inl, Prod.smul_mk, nsmul_eq_mul, mul_one, smul_zero, Prod.mk_add_mk,
@@ -347,6 +353,7 @@ theorem degreeCharge_inl (a : ι) (k : ℕ) :
   ring_nf
 
 /-- The bidegree of a gamma creation variable. -/
+@[simp high]
 theorem degreeCharge_inr (a : ι) (k : ℕ) :
     degreeCharge (a, Sum.inr k) = ((k : ℤ), -Finsupp.single a 1) := by
   simp only [weight_inr, Prod.smul_mk, nsmul_eq_mul, mul_one, smul_zero, Prod.mk_sub_mk,
