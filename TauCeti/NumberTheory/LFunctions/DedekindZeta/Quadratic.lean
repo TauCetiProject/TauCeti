@@ -27,8 +27,10 @@ is entire because `χ_D` is not the trivial character. So the product is a merom
 continuation of `ζ_K`, and the factorization holds for the continued Dedekind zeta function
 `TauCeti.LFunctions.dedekindZetaC K`.
 
-At `s = -1` the factorization evaluates the continued Dedekind zeta function in closed form:
-`ζ(-1) = -1/12` and `L(-1, χ_D) = -B₂,χ_D / 2`, so `ζ_K(-1) = B₂,χ_D / 24`, a rational number.
+At the nonpositive integers `s = 1 - k` the factorization evaluates the continued Dedekind zeta
+function in closed form: `ζ(1 - k) = -B'ₖ / k` and `L(1 - k, χ_D) = -Bₖ,χ_D / k`, so
+`ζ_K(1 - k) = B'ₖ Bₖ,χ_D / k²`, a rational number. At `s = -1` this reads
+`ζ_K(-1) = B₂,χ_D / 24`.
 For a real quadratic field this is the value entering the volume of the Hilbert modular group
 and Siegel's formula for `ζ_K(-1)`; for an imaginary quadratic field `χ_D` is odd, so
 `B₂,χ_D = 0` and the value is a trivial zero.
@@ -44,8 +46,9 @@ point of the plane and as an equality of values away from `s = 1`.
   point.
 * `TauCeti.LFunctions.dedekindZetaC_eq_riemannZeta_mul_LFunction`:
   `dedekindZetaC K s = ζ(s) L(s, χ_D)` for every `s ≠ 1`.
-* `TauCeti.LFunctions.dedekindZetaC_neg_one`: `ζ_K(-1) = B₂,χ_D / 24`, with `B₂,χ_D` the
-  rational generalized Bernoulli number of `χ_D`.
+* `TauCeti.LFunctions.dedekindZetaC_one_sub_natCast`: `ζ_K(1 - k) = B'ₖ Bₖ,χ_D / k²` for
+  `k ≥ 1`, with `Bₖ,χ_D` the rational generalized Bernoulli number of `χ_D`.
+* `TauCeti.LFunctions.dedekindZetaC_neg_one`: `ζ_K(-1) = B₂,χ_D / 24`.
 
 ## References
 
@@ -122,36 +125,43 @@ theorem dedekindZetaC_eq_riemannZeta_mul_LFunction {s : ℂ} (hs : s ≠ 1) :
     (analyticOnNhd_riemannZeta_mul_LFunction hK) (eqOn_riemannZeta_mul_LFunction hK)
     (analyticAt_riemannZeta_mul_LFunction hK hs)
 
+/-- **The values of a quadratic Dedekind zeta function at the nonpositive integers.** If `K` is
+a quadratic field of discriminant `D` and `k ≥ 1`, then the continued Dedekind zeta function
+satisfies `ζ_K(1 - k) = B'ₖ Bₖ,χ_D / k²`, where `B'ₖ` is the Bernoulli number with the
+positive-first convention (`bernoulli'`, equal to `bernoulli k` for `k ≠ 1`) and `Bₖ,χ_D` is the
+generalized Bernoulli number of the rational-valued quadratic character `χ_D`. In particular every
+such value is rational. It is the product of `ζ(1 - k) = -B'ₖ / k` and
+`L(1 - k, χ_D) = -Bₖ,χ_D / k`. -/
+theorem dedekindZetaC_one_sub_natCast {k : ℕ} (hk : k ≠ 0) :
+    dedekindZetaC K (1 - k) =
+      ((bernoulli' k * (fundamentalDiscriminantCharCast ℚ (discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).generalizedBernoulli k / k ^ 2 : ℚ) : ℂ) := by
+  have hD := @isFundamentalDiscr_discr K _ _ ⟨hK⟩
+  have := hD.neZero_natAbs
+  have hζ : riemannZeta (1 - k) = -(bernoulli' k : ℂ) / k := by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk
+    rw [show (1 : ℂ) - (n + 1 : ℕ) = -(n : ℂ) by push_cast; ring,
+      riemannZeta_neg_nat_eq_bernoulli', Nat.cast_succ]
+  rw [dedekindZetaC_eq_riemannZeta_mul_LFunction hK (by simpa [sub_eq_self] using hk),
+    ← fundamentalDiscriminantCharCast_int hD, fundamentalDiscriminantCharCast_ringHomComp,
+    ← fundamentalDiscriminantCharCast_ringHomComp hD (Algebra.ofId ℚ ℂ : ℚ →+* ℂ),
+    DirichletCharacter.algebraicDirichletValue_complex _ _ hk,
+    DirichletCharacter.algebraicDirichletValue_eq_neg_div, hζ, Algebra.ofId_apply, eq_ratCast]
+  push_cast
+  ring
+
 /-- **The value of a quadratic Dedekind zeta function at `-1`.** If `K` is a quadratic field of
 discriminant `D`, then the continued Dedekind zeta function satisfies `ζ_K(-1) = B₂,χ_D / 24`,
 where `B₂,χ_D` is the second generalized Bernoulli number of the rational-valued quadratic
 character `χ_D`. In particular `ζ_K(-1)` is rational. For imaginary `K` the character `χ_D` is
-odd, so the right side vanishes. -/
+odd, so the right side vanishes. This is the case `k = 2` of `dedekindZetaC_one_sub_natCast`. -/
 theorem dedekindZetaC_neg_one :
     dedekindZetaC K (-1) =
       (((fundamentalDiscriminantCharCast ℚ (discr K)
         (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).generalizedBernoulli 2 / 24 : ℚ) : ℂ) := by
-  have hD := @isFundamentalDiscr_discr K _ _ ⟨hK⟩
-  have := hD.neZero_natAbs
-  have hχ : (fundamentalDiscriminantChar (discr K) hD).ringHomComp (Int.castRingHom ℂ) =
-      fundamentalDiscriminantCharCast ℂ (discr K) hD :=
-    MulChar.ext' fun a ↦ by simp
-  -- the complex Bernoulli number is the image of the rational one
-  have hB : (fundamentalDiscriminantCharCast ℂ (discr K) hD).generalizedBernoulli 2 =
-      (((fundamentalDiscriminantCharCast ℚ (discr K) hD).generalizedBernoulli 2 : ℚ) : ℂ) := by
-    rw [← fundamentalDiscriminantCharCast_ringHomComp hD (Algebra.ofId ℚ ℂ : ℚ →+* ℂ),
-      ← DirichletCharacter.map_generalizedBernoulli, Algebra.ofId_apply, eq_ratCast]
-  have hζ : riemannZeta (-1) = -1 / 12 := by
-    have h := riemannZeta_neg_nat_eq_bernoulli 1
-    rw [bernoulli_two] at h
-    norm_num at h
-    rw [h]
-    ring
-  have hL := DirichletCharacter.LFunction_one_sub_natCast
-    (fundamentalDiscriminantCharCast ℂ (discr K) hD) (k := 2) two_ne_zero
-  norm_num at hL
-  rw [dedekindZetaC_eq_riemannZeta_mul_LFunction hK (by norm_num), hχ, hL, hB, hζ]
-  push_cast
+  rw [show (-1 : ℂ) = 1 - (2 : ℕ) by norm_num, dedekindZetaC_one_sub_natCast hK two_ne_zero,
+    bernoulli'_two]
+  congr 1
   ring
 
 end TauCeti.LFunctions
