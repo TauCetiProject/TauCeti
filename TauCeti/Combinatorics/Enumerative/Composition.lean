@@ -500,14 +500,14 @@ def restrictRight (ε : Composition (m + n)) : Composition n :=
         (Finset.mem_filter.2 ⟨Finset.mem_univ _, ε.toCompositionAsSet.getLast_mem⟩) }
 
 /-- The boundaries of `restrictLeft ε` are `m` and the boundaries of `ε` that are at most `m`. -/
-theorem mem_restrictLeft_iff {ε : Composition (m + n)} {i : Fin (m + 1)} :
+theorem mem_boundaries_restrictLeft_iff {ε : Composition (m + n)} {i : Fin (m + 1)} :
     i ∈ (restrictLeft ε).boundaries ↔
       (i : ℕ) = m ∨ (⟨i, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries := by
   simp [restrictLeft, Fin.ext_iff]
 
 /-- The boundaries of `restrictRight ε` are `0` and the boundaries of `ε` that are at least `m`,
 shifted down by `m`. -/
-theorem mem_restrictRight_iff {ε : Composition (m + n)} {i : Fin (n + 1)} :
+theorem mem_boundaries_restrictRight_iff {ε : Composition (m + n)} {i : Fin (n + 1)} :
     i ∈ (restrictRight ε).boundaries ↔
       (i : ℕ) = 0 ∨ (⟨m + i, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries := by
   simp only [restrictRight, CompositionAsSet.toComposition_boundaries, Finset.mem_insert,
@@ -518,7 +518,7 @@ theorem mem_restrictRight_iff {ε : Composition (m + n)} {i : Fin (n + 1)} :
 theorem restrictLeft_append (γ : Composition m) (δ : Composition n) :
     restrictLeft (γ.append δ) = γ := by
   refine boundaries_injective <| Finset.ext fun i => ?_
-  rw [mem_restrictLeft_iff, mem_boundaries_append_iff]
+  rw [mem_boundaries_restrictLeft_iff, mem_boundaries_append_iff]
   have hlast : i = Fin.last m ↔ (i : ℕ) = m := Fin.ext_iff
   constructor
   · rintro (h | ⟨a, ha, hai⟩ | ⟨a, -, hai⟩)
@@ -532,7 +532,7 @@ theorem restrictLeft_append (γ : Composition m) (δ : Composition n) :
 theorem restrictRight_append (γ : Composition m) (δ : Composition n) :
     restrictRight (γ.append δ) = δ := by
   refine boundaries_injective <| Finset.ext fun i => ?_
-  rw [mem_restrictRight_iff, mem_boundaries_append_iff]
+  rw [mem_boundaries_restrictRight_iff, mem_boundaries_append_iff]
   have hzero : i = 0 ↔ (i : ℕ) = 0 := Fin.ext_iff
   constructor
   · rintro (h | ⟨a, -, hai⟩ | ⟨a, ha, hai⟩)
@@ -548,7 +548,7 @@ theorem mem_boundaries_restrictLeft_append_restrictRight_iff (ε : Composition (
     j ∈ ((restrictLeft ε).append (restrictRight ε)).boundaries ↔
       j ∈ ε.boundaries ∨ (j : ℕ) = m := by
   rw [mem_boundaries_append_iff]
-  simp only [mem_restrictLeft_iff, mem_restrictRight_iff]
+  simp only [mem_boundaries_restrictLeft_iff, mem_boundaries_restrictRight_iff]
   constructor
   · rintro (⟨a, ha | ha, haj⟩ | ⟨a, ha | ha, haj⟩)
     · exact Or.inr (by omega)
@@ -588,7 +588,8 @@ the left. -/
 theorem restrictLeft_nearAppend (γ : Composition m) (δ : Composition n) (hm : m ≠ 0)
     (hn : n ≠ 0) : restrictLeft (γ.nearAppend δ) = γ := by
   refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictLeft_append γ δ)
-  rw [mem_restrictLeft_iff, mem_restrictLeft_iff, mem_boundaries_nearAppend_iff _ _ hm hn]
+  rw [mem_boundaries_restrictLeft_iff, mem_boundaries_restrictLeft_iff,
+    mem_boundaries_nearAppend_iff _ _ hm hn]
   simp only
   tauto
 
@@ -597,7 +598,8 @@ the right. -/
 theorem restrictRight_nearAppend (γ : Composition m) (δ : Composition n) (hm : m ≠ 0)
     (hn : n ≠ 0) : restrictRight (γ.nearAppend δ) = δ := by
   refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictRight_append γ δ)
-  rw [mem_restrictRight_iff, mem_restrictRight_iff, mem_boundaries_nearAppend_iff _ _ hm hn]
+  rw [mem_boundaries_restrictRight_iff, mem_boundaries_restrictRight_iff,
+    mem_boundaries_nearAppend_iff _ _ hm hn]
   simp only
   constructor
   · tauto
@@ -612,7 +614,7 @@ theorem boundaries_restrictLeft_subset {α : Composition m} {β : Composition n}
     {ε : Composition (m + n)} (h : ε.boundaries ⊆ (α.append β).boundaries) :
     (restrictLeft ε).boundaries ⊆ α.boundaries := by
   intro i hi
-  rcases mem_restrictLeft_iff.1 hi with hi | hi
+  rcases mem_boundaries_restrictLeft_iff.1 hi with hi | hi
   · exact (Fin.ext hi : i = Fin.last m) ▸ α.toCompositionAsSet.getLast_mem
   · rcases (mem_boundaries_append_iff α β).1 (h hi) with ⟨a, ha, hai⟩ | ⟨a, -, hai⟩
     · exact Fin.ext hai ▸ ha
@@ -624,7 +626,7 @@ theorem boundaries_restrictRight_subset {α : Composition m} {β : Composition n
     {ε : Composition (m + n)} (h : ε.boundaries ⊆ (α.append β).boundaries) :
     (restrictRight ε).boundaries ⊆ β.boundaries := by
   intro i hi
-  rcases mem_restrictRight_iff.1 hi with hi | hi
+  rcases mem_boundaries_restrictRight_iff.1 hi with hi | hi
   · exact (Fin.ext hi : i = 0) ▸ β.toCompositionAsSet.zero_mem
   · rcases (mem_boundaries_append_iff α β).1 (h hi) with ⟨a, -, hai⟩ | ⟨a, ha, hai⟩
     · exact (Fin.ext (by have := a.isLt; simp only [Fin.val_zero] at hai ⊢; omega) : i = 0) ▸
