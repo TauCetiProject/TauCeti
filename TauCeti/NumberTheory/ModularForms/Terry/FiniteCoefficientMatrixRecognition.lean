@@ -33,12 +33,9 @@ open Function
 namespace TauCeti.FiniteCoefficientMatrixRecognition
 
 public noncomputable section
-
 section FiniteRelations
-
 variable {ι V W : Type*}
 variable [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-
 /-- The canonical map from the source coefficient span to the target, obtained by quotienting
 the finitely supported coefficient space by all source relations. -/
 def canonicalMap (aF : ι → V) (aG : ι → W)
@@ -48,7 +45,6 @@ def canonicalMap (aF : ι → V) (aG : ι → W)
   ((LinearMap.ker (Finsupp.linearCombination ℂ aF)).liftQ
       (Finsupp.linearCombination ℂ aG) hker).comp
     (Finsupp.linearCombination ℂ aF).quotKerEquivRange.symm.toLinearMap
-
 theorem canonicalMap_apply_image (aF : ι → V) (aG : ι → W)
     (hker : LinearMap.ker (Finsupp.linearCombination ℂ aF) ≤
       LinearMap.ker (Finsupp.linearCombination ℂ aG))
@@ -64,22 +60,18 @@ theorem canonicalMap_apply_image (aF : ι → V) (aG : ι → W)
         ⟨Finsupp.linearCombination ℂ aF c, hc⟩) = Finsupp.linearCombination ℂ aG c
   rw [LinearMap.quotKerEquivRange_symm_apply_image]
   rfl
-
 theorem canonicalMap_apply_coefficient (aF : ι → V) (aG : ι → W)
     (hker : LinearMap.ker (Finsupp.linearCombination ℂ aF) ≤
       LinearMap.ker (Finsupp.linearCombination ℂ aG)) (i : ι) :
     canonicalMap aF aG hker ⟨aF i, ⟨Finsupp.single i 1, by simp⟩⟩ = aG i := by
   simpa using canonicalMap_apply_image aF aG hker (Finsupp.single i 1)
-
 /-- A linear map realizes a pair of finite coefficient families when it sends every source
 coefficient vector to the corresponding target coefficient vector. -/
 def Realizes (aF : ι → V) (aG : ι → W) (P : V →ₗ[ℂ] W) : Prop :=
   ∀ i, P (aF i) = aG i
-
 /-- Constructor for the realization predicate, exposed for importing clients. -/
 theorem realizes_of_apply_eq (aF : ι → V) (aG : ι → W) (P : V →ₗ[ℂ] W)
     (h : ∀ i, P (aF i) = aG i) : Realizes aF aG P := h
-
 theorem realizes_iff_comp_linearCombination (aF : ι → V) (aG : ι → W) (P : V →ₗ[ℂ] W) :
     Realizes aF aG P ↔
       P.comp (Finsupp.linearCombination ℂ aF) = Finsupp.linearCombination ℂ aG := by
@@ -90,7 +82,6 @@ theorem realizes_iff_comp_linearCombination (aF : ι → V) (aG : ι → W) (P :
   · intro h i
     have hi := LinearMap.congr_fun h (Finsupp.single i 1)
     simpa using hi
-
 theorem realizes_ker_le (aF : ι → V) (aG : ι → W) (P : V →ₗ[ℂ] W)
     (hP : Realizes aF aG P) :
     LinearMap.ker (Finsupp.linearCombination ℂ aF) ≤
@@ -98,7 +89,6 @@ theorem realizes_ker_le (aF : ι → V) (aG : ι → W) (P : V →ₗ[ℂ] W)
   rw [realizes_iff_comp_linearCombination] at hP
   intro c hc
   rw [LinearMap.mem_ker, ← hP, LinearMap.comp_apply, LinearMap.mem_ker.mp hc, map_zero]
-
 theorem canonicalMap_unique (aF : ι → V) (aG : ι → W)
     (hker : LinearMap.ker (Finsupp.linearCombination ℂ aF) ≤
       LinearMap.ker (Finsupp.linearCombination ℂ aG))
@@ -130,7 +120,6 @@ theorem canonicalMap_unique (aF : ι → V) (aG : ι → W)
     _ = canonicalMap aF aG hker
         ⟨Finsupp.linearCombination ℂ aF c, ⟨c, rfl⟩⟩ :=
       (canonicalMap_apply_image aF aG hker c).symm
-
 theorem exists_realizes_iff_ker_le (aF : ι → V) (aG : ι → W) :
     (∃ P : V →ₗ[ℂ] W, Realizes aF aG P) ↔
       LinearMap.ker (Finsupp.linearCombination ℂ aF) ≤
@@ -144,14 +133,12 @@ theorem exists_realizes_iff_ker_le (aF : ι → V) (aG : ι → W) :
     have hi := LinearMap.congr_fun hP
       ⟨aF i, ⟨Finsupp.single i 1, by simp⟩⟩
     simpa [canonicalMap_apply_coefficient] using hi
-
 theorem realizes_sub_mem_ker (aF : ι → V) (aG : ι → W) (P Q : V →ₗ[ℂ] W)
     (hP : Realizes aF aG P) (hQ : Realizes aF aG Q) :
     LinearMap.range (Finsupp.linearCombination ℂ aF) ≤ LinearMap.ker (P - Q) := by
   rw [Finsupp.range_linearCombination, Submodule.span_le]
   rintro x ⟨i, rfl⟩
   simp [LinearMap.mem_ker, hP i, hQ i]
-
 theorem realizes_of_sub_mem_ker (aF : ι → V) (aG : ι → W) (P Q : V →ₗ[ℂ] W)
     (hP : Realizes aF aG P)
     (hPQ : LinearMap.range (Finsupp.linearCombination ℂ aF) ≤ LinearMap.ker (Q - P)) :
@@ -162,7 +149,6 @@ theorem realizes_of_sub_mem_ker (aF : ι → V) (aG : ι → W) (P Q : V →ₗ[
     simp
   have hi := hPQ hai
   exact sub_eq_zero.mp (by simpa [LinearMap.mem_ker, hP i] using hi)
-
 /-- Linear maps vanishing on a subspace.  This is the translation space for ambient extensions
 of a fixed map on that subspace. -/
 def vanishingMaps (U : Submodule ℂ V) : Submodule ℂ (V →ₗ[ℂ] W) where
@@ -174,7 +160,6 @@ def vanishingMaps (U : Submodule ℂ V) : Submodule ℂ (V →ₗ[ℂ] W) where
   smul_mem' := by
     intro c D hD x hx
     simp [LinearMap.mem_ker, LinearMap.mem_ker.mp (hD hx)]
-
 /-- Maps out of the observable quotient are exactly ambient maps vanishing on the observed
 subspace.  This identifies the affine direction of extensions with `Hom(V/U, W)`. -/
 def quotientDirectionEquiv (U : Submodule ℂ V) :
@@ -184,7 +169,7 @@ def quotientDirectionEquiv (U : Submodule ℂ V) :
     rw [LinearMap.mem_ker]
     change L (U.mkQ x) = 0
     rw [show U.mkQ x = 0 from (QuotientAddGroup.eq_zero_iff x).mpr hx, map_zero]⟩
-  invFun D := U.liftQ D.1 D.2
+  invFun D := U.liftQ D.val D.property
   left_inv L := by
     apply LinearMap.ext
     intro q
@@ -201,7 +186,6 @@ def quotientDirectionEquiv (U : Submodule ℂ V) :
   map_smul' c L := by
     apply Subtype.ext
     rfl
-
 /-- Once one realization is fixed, every other realization is exactly its translate by a map
 vanishing on the finite coefficient span. -/
 theorem realizes_iff_sub_mem_vanishingMaps (aF : ι → V) (aG : ι → W)
@@ -213,14 +197,12 @@ theorem realizes_iff_sub_mem_vanishingMaps (aF : ι → V) (aG : ι → W)
     exact realizes_sub_mem_ker aF aG Q P hQ hP
   · intro hQP
     exact realizes_of_sub_mem_ker aF aG P Q hP hQP
-
 theorem realizes_unique_of_coefficientSpace_eq_top (aF : ι → V) (aG : ι → W)
     (hspan : LinearMap.range (Finsupp.linearCombination ℂ aF) = ⊤) (P Q : V →ₗ[ℂ] W)
     (hP : Realizes aF aG P) (hQ : Realizes aF aG Q) : P = Q := by
   apply sub_eq_zero.mp
   rw [← LinearMap.ker_eq_top]
   simpa [hspan] using realizes_sub_mem_ker aF aG P Q hP hQ
-
 /-- Over a nonzero target, an existing ambient realization is unique exactly when the source
 coefficient vectors span the whole ambient source. -/
 theorem realizes_unique_iff_coefficientSpace_eq_top [Nontrivial W]
@@ -253,7 +235,6 @@ theorem realizes_unique_iff_coefficientSpace_eq_top [Nontrivial W]
     exact hw (hPv.symm.trans (this.trans hQv) |>.symm)
   · intro hspan P Q hP hQ
     exact realizes_unique_of_coefficientSpace_eq_top aF aG hspan P Q hP hQ
-
 /-- When both coefficient families span their ambient spaces, equality of their finite relation
 kernels is exactly the existence of an invertible realizing map. -/
 theorem exists_linearEquiv_realizes_iff
@@ -310,21 +291,15 @@ theorem exists_linearEquiv_realizes_iff
       obtain ⟨c, rfl⟩ := hGsurj y
       exact ⟨Finsupp.linearCombination ℂ aF c, LinearMap.congr_fun hcomp c⟩
     exact ⟨LinearEquiv.ofBijective P ⟨hPinj, hPsurj⟩, hP⟩
-
 end FiniteRelations
-
 section ValueSpan
-
 variable {ι X V : Type*}
 variable [AddCommGroup V] [Module ℂ V]
-
 /-- The actual value span of a vector-valued function. -/
 def valueSpace (F : X → V) : Submodule ℂ V :=
   Submodule.span ℂ (Set.range F)
-
 theorem value_mem_valueSpace (F : X → V) (x : X) : F x ∈ valueSpace F :=
   Submodule.subset_span ⟨x, rfl⟩
-
 /-- Scalar linear-functional separation identifies the finite coefficient span with the actual
 value span.  The two hypotheses are exactly the two analytic directions: coefficients of the zero
 scalar function vanish, and vanishing finite coefficients force the scalar function to vanish. -/
@@ -358,17 +333,12 @@ theorem coefficientSpace_eq_valueSpace_of_dual_separation
     exact (Submodule.span_le.mpr (by
       rintro _ ⟨x, rfl⟩
       exact LinearMap.mem_ker.mpr (hφF x))) hv
-
 end ValueSpan
-
 section NativeComponents
-
 open _root_.UpperHalfPlane Filter Matrix.SpecialLinearGroup
 open scoped Manifold MatrixGroups _root_.ModularForm
-
 variable {V W : Type*}
 variable [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-
 /-- Componentwise form of the vector-valued weight-`k` transformation law.  It retains the
 actual representation action; scalar invariance is obtained only after restricting to a
 subgroup on which that action is trivial. -/
@@ -376,17 +346,14 @@ def SlashAutomorphic (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (k : ℤ)
     (F : _root_.UpperHalfPlane → V) : Prop :=
   ∀ (γ : SL(2, ℤ)) (φ : Module.Dual ℂ V),
     SlashAction.map k γ (fun τ ↦ φ (F τ)) = fun τ ↦ φ (ρ γ (F τ))
-
 /-- Holomorphy of every scalar component of a vector-valued function. -/
 def ComponentwiseMDiff (F : _root_.UpperHalfPlane → V) : Prop :=
   ∀ φ : Module.Dual ℂ V, MDiff (fun τ ↦ φ (F τ))
-
 /-- The all-cusp exponential-growth condition, stated for every scalar component. -/
 def ComponentwiseExpGrowth (k : ℤ) (F : _root_.UpperHalfPlane → V) : Prop :=
   ∀ (φ : Module.Dual ℂ V) (g : SL(2, ℤ)), ∃ C : ℝ,
     SlashAction.map k g (fun τ ↦ φ (F τ)) =O[atImInfty]
       fun τ ↦ Real.exp (C * τ.im)
-
 theorem SlashAutomorphic.map (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V)
     (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W) (k : ℤ)
     (F : _root_.UpperHalfPlane → V) (P : V →ₗ[ℂ] W)
@@ -400,11 +367,9 @@ theorem SlashAutomorphic.map (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V)
     _ = fun τ ↦ φ (σ γ (P (F τ))) := by
       funext τ
       exact congrArg φ (LinearMap.congr_fun (hP γ) (F τ))
-
 theorem ComponentwiseMDiff.map (F : _root_.UpperHalfPlane → V) (P : V →ₗ[ℂ] W)
     (hF : ComponentwiseMDiff F) : ComponentwiseMDiff (fun τ ↦ P (F τ)) :=
   fun φ ↦ hF (φ.comp P)
-
 theorem ComponentwiseExpGrowth.map (k : ℤ) (F : _root_.UpperHalfPlane → V)
     (P : V →ₗ[ℂ] W) (hF : ComponentwiseExpGrowth k F) :
     ComponentwiseExpGrowth k (fun τ ↦ P (F τ)) :=
@@ -760,7 +725,7 @@ def RecognitionWindow (N m : ℕ) (k : ℤ) :=
       ((m * N : ℕ) : ℤ)}
 
 /-- The integer exponent represented by an element of the finite recognition window. -/
-def recognitionExponent {N m : ℕ} {k : ℤ} (r : RecognitionWindow N m k) : ℤ := r.1
+def recognitionExponent {N m : ℕ} {k : ℤ} (r : RecognitionWindow N m k) : ℤ := r.val
 
 /-- Transport shifted diagonal-cusp coefficients to the common kernel-width exponent `ℓ`.
 Only the residue `ℓ ≡ uⱼ (mod t)` is supported in coordinate `j`; its integer lift is
@@ -856,7 +821,7 @@ def IsLaurentCoefficientFamily {V : Type*} [AddCommGroup V] [Module ℂ V]
     (a : RecognitionWindow N m k → V) : Prop :=
   ∀ (φ : Module.Dual ℂ V) (r : RecognitionWindow N m k),
     φ (a r) = (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-      fun τ ↦ φ (F τ)).coeff r.1
+      fun τ ↦ φ (F τ)).coeff r.val
 
 /-- Under the same pole and clearing bounds used for recognition, the finite native coefficient
 vectors span exactly the values of the vector-valued modular function. -/
@@ -970,14 +935,14 @@ theorem matrix_eq_iff_realizes_laurent_coefficients {V W : Type*}
       funext τ
       exact congrArg φ (congrFun heq τ)
     have hseries := congrArg
-      (fun s : LaurentSeries ℂ ↦ s.coeff i.1)
+      (fun s : LaurentSeries ℂ ↦ s.coeff i.val)
       (congrArg (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N) hscalar)
     calc
       φ (P (aF i) - aG i) = (φ.comp P) (aF i) - φ (aG i) := by simp
       _ = (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-            fun τ ↦ (φ.comp P) (F τ)).coeff i.1 -
+            fun τ ↦ (φ.comp P) (F τ)).coeff i.val -
           (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
-            fun τ ↦ φ (G τ)).coeff i.1 := by rw [hcoeffF, hcoeffG]
+            fun τ ↦ φ (G τ)).coeff i.val := by rw [hcoeffF, hcoeffG]
       _ = 0 := sub_eq_zero.mpr hseries
   · intro hreal
     apply (matrix_eq_iff_finite_laurent_agreement ρ σ F G P hF hG hFhol hGhol
