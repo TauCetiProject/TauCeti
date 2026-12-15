@@ -77,7 +77,7 @@ theorem poisson_levyMeasure : (poisson r).levyMeasure = r • Measure.dirac 1 :=
 @[simp]
 theorem exponent_poisson (u : ℝ) : (poisson r).exponent u = r * (cexp (u * I) - 1) := by
   simp only [exponent_def, poisson_drift, poisson_gaussVar, poisson_levyMeasure,
-    integral_smul_nnreal_measure, integral_dirac, levyIntegrand_def, Real.truncOne_eq_ite, abs_one,
+    integral_smul_nnreal_measure, integral_dirac, levyIntegrand_def, Real.truncate_apply, abs_one,
     le_refl, ↓reduceIte, NNReal.smul_def, Complex.real_smul]
   push_cast [mul_one]
   ring

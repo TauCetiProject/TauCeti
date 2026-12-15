@@ -153,6 +153,30 @@ lemma isPullback_map_of_isPushout (sq : IsPushout t l r b) {p : K ⟶ C} {pA : A
   rw [Equiv.apply_symm_apply]
   exact (join.isPushout_map_id_left s.pt sq).hom_ext (by simp [h₁]) (by simp [h₂])
 
+open MorphismProperty in
+/-- In a pushout square of indexing simplicial sets, if relative cone restriction along
+`i` is a trivial fibration for the induced diagram `r ≫ σ`, then relative cone restriction
+along the pushout map `s` is a trivial fibration for `σ`. -/
+theorem rlp_restrictionMap_of_isPushout {M L X S : SSet.{u}} {p : X ⟶ S} {σ : K ⟶ X}
+    {i : M ⟶ L} {k : M ⟶ D} {r : L ⟶ K} {s : D ⟶ K} (sq : IsPushout i k r s)
+    (hi : (monomorphisms SSet.{u}).rlp (restrictionMap i p (r ≫ σ))) :
+    (monomorphisms SSet.{u}).rlp (restrictionMap s p σ) := by
+  refine rlp_restrictionMap_iff.mpr fun {A B} j _ a b c ha hab hac hbc ↦ ?_
+  have w (Y : SSet.{u}) := (join.isPushout_map_id_left Y sq).w
+  obtain ⟨d, hd₁, hd₂, hd₃⟩ := rlp_restrictionMap_iff.mp hi j
+    (join.map (𝟙 A) r ≫ a) (join.map (𝟙 B) k ≫ b) (join.map (𝟙 B) r ≫ c)
+    (by rw [join.inr_map_assoc, ha])
+    (by rw [reassoc_of% (w A), hab, join.map_id_comp_id_map_assoc j k])
+    (by rw [Category.assoc, hac, join.map_id_comp_id_map_assoc j r])
+    (by rw [Category.assoc, hbc, reassoc_of% (w B)])
+  let push := join.isPushout_map_id_left B sq
+  refine ⟨push.desc d b hd₂, (join.isPushout_map_id_left A sq).hom_ext ?_ ?_,
+    push.inr_desc _ _ _, push.hom_ext ?_ ?_⟩
+  · rw [← join.map_id_comp_id_map_assoc j r, push.inl_desc, hd₁]
+  · rw [← join.map_id_comp_id_map_assoc j s, push.inr_desc, hab]
+  · rw [push.inl_desc_assoc, hd₃]
+  · rw [push.inr_desc_assoc, hbc]
+
 /-- The slice over a cospan `p : Λ[2, 2] ⟶ C` is the fibre product of the slices over its edges
 from `0` and from `1` to `2`, over the slice over the vertex `2`. Thus a cone over `p` is a pair of
 cones over the two edges which agree on their common target. -/
