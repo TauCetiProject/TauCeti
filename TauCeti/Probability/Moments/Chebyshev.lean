@@ -7,12 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Markov
 
 /-!
-# Chebyshev's inequality and bounds from even moments
+# Chebyshev's inequality for the second moment
 
 For any measure `μ` and any real function `Y` whose square is integrable, the set where `Y` is at
 least `c > 0` has measure at most `(∫ Y²) / c²`. This is the case `k = 2` of Markov's inequality
@@ -36,12 +35,9 @@ conditional truncated second moments, as in conditional Lindeberg conditions.
   `P(|Y| > ε | m) ≤ ε⁻² E[Y² 1{|Y| > ε} | m]` almost everywhere.
 * `TauCeti.sum_condExp_indicator_lt_abs_le`: its sum over a finite family of σ-algebras,
   `∑ⱼ P(|Y j| > ε | m j) ≤ ε⁻² ∑ⱼ E[(Y j)² 1{|Y j| > ε} | m j]` almost everywhere.
-* `TauCeti.integral_pow_le_of_ae_abs_le` and `TauCeti.measure_lt_abs_eq_zero_of_integral_pow_le`:
-  an almost everywhere bound gives bounds on even moments, and conversely.
 
 ## References
 
-* K. Schmüdgen, *The Moment Problem* (2017), Proposition 12.15, p. 291.
 * R. Vershynin, *High-Dimensional Probability* (2018), §1.2: Chebyshev's inequality.
 -/
 
@@ -114,51 +110,5 @@ theorem sum_condExp_indicator_lt_abs_le {ι : Type*} {m : ι → MeasurableSpace
     condExp_indicator_lt_abs_le (m := m j) (hY j hj) hε] with ω hω
   rw [Finset.smul_sum, Finset.sum_apply, Finset.sum_apply]
   exact Finset.sum_le_sum hω
-
-open Set Filter Topology
-
-/-- An almost everywhere bound on the absolute value bounds every even moment. -/
-theorem integral_pow_le_of_ae_abs_le [IsFiniteMeasure μ] {f : Ω → ℝ} {c : ℝ}
-    (h : ∀ᵐ x ∂μ, |f x| ≤ c) (n : ℕ) :
-    ∫ x, f x ^ (2 * n) ∂μ ≤ μ.real univ * c ^ (2 * n) := by
-  calc ∫ x, f x ^ (2 * n) ∂μ ≤ ∫ _, c ^ (2 * n) ∂μ := by
-        refine integral_mono_of_nonneg (Eventually.of_forall fun x ↦
-          (even_two_mul n).pow_nonneg (f x)) (integrable_const _) ?_
-        filter_upwards [h] with x hx
-        rw [← (even_two_mul n).pow_abs (f x)]
-        exact pow_le_pow_left₀ (abs_nonneg _) hx _
-    _ = μ.real univ * c ^ (2 * n) := by simp
-
-/-- **Markov's inequality for even moments.** If `∫ f^{2n} dμ ≤ M c^{2n}` for all `n`, with
-`f^{2n}` integrable, then `|f| ≤ c` almost everywhere. -/
-theorem measure_lt_abs_eq_zero_of_integral_pow_le {f : Ω → ℝ} {c M : ℝ}
-    (hc : 0 ≤ c) (hf : ∀ n : ℕ, Integrable (fun x ↦ f x ^ (2 * n)) μ)
-    (hM : ∀ n : ℕ, ∫ x, f x ^ (2 * n) ∂μ ≤ M * c ^ (2 * n)) :
-    μ {x | c < |f x|} = 0 := by
-  -- the sets `{γ ≤ |f|}` with `γ > c` are null
-  have hγ (γ : ℝ) (hcγ : c < γ) : μ {x | γ ≤ |f x|} = 0 := by
-    have hγ0 : 0 < γ := hc.trans_lt hcγ
-    have hle (n : ℕ) : μ {x | γ ≤ |f x|} ≤ ENNReal.ofReal (M * (c / γ) ^ (2 * n)) := by
-      have h := meas_ge_le_integral_pow_div_pow (μ := μ) (Y := fun x ↦ |f x|) (2 * n)
-        (by simpa only [(even_two_mul n).pow_abs] using hf n)
-        (Eventually.of_forall fun x ↦ (even_two_mul n).pow_nonneg _) hγ0
-      simp only [(even_two_mul n).pow_abs] at h
-      rw [div_pow, mul_div_assoc']
-      exact h.trans (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right (hM n) (by positivity)))
-    have hlim : Tendsto (fun n : ℕ ↦ M * (c / γ) ^ (2 * n)) atTop (𝓝 0) := by
-      have : Tendsto (fun n : ℕ ↦ ((c / γ) ^ 2) ^ n) atTop (𝓝 0) :=
-        tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)
-          (pow_lt_one₀ (by positivity) ((div_lt_one hγ0).2 hcγ) two_ne_zero)
-      simpa [← pow_mul] using this.const_mul M
-    simpa using ge_of_tendsto' (ENNReal.tendsto_ofReal hlim) hle
-  -- `{c < |f|}` is the union of `{c + 1/(k+1) ≤ |f|}`
-  have : {x | c < |f x|} = ⋃ k : ℕ, {x | c + 1 / (k + 1) ≤ |f x|} := by
-    ext x
-    simp only [mem_ofPred_eq, mem_iUnion]
-    refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ lt_of_lt_of_le (lt_add_of_pos_right c (by positivity)) hk⟩
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt (sub_pos.2 h)
-    exact ⟨k, by linarith⟩
-  rw [this, measure_iUnion_null_iff]
-  exact fun k ↦ hγ _ (lt_add_of_pos_right c (by positivity))
 
 end TauCeti
