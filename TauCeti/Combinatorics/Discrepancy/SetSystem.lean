@@ -5,11 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GroupWithZero.Units.Fintype
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
-public import Mathlib.Data.Fintype.Order
-public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 public import TauCeti.Combinatorics.Design.Basic
 public import TauCeti.Combinatorics.Discrepancy.Basic
 
