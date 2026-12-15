@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import TauCeti.Analysis.Calculus.Clarke.Basic
 public import TauCeti.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Clarke's generalized gradient of smooth and of convex functions
