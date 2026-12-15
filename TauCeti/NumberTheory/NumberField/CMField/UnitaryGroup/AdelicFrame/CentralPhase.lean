@@ -42,8 +42,9 @@ namespace TauCeti
 
 variable {E ι p q : Type*} [Field E] [NumberField E] [Fintype ι] [DecidableEq ι]
 
-/-- The trace character of the central radical parameter `−2j M` on a frame in model
-coordinates. The archimedean Gram matrix uses the signs `s`, the finite one the identity. -/
+/-- The standard adelic additive character evaluated at half the trace of the matrix product
+`(−2 j M) Gram(U)` for a frame `U` in model coordinates. The archimedean Gram matrix uses the
+signs `s` and the finite Gram matrix uses the identity. -/
 def centralFramePhase [IsCMField E] [Fintype p] (s : ι → ℤˣ) (j : E)
     (U : Matrix ι p (InfiniteAdeleRing E) × Matrix ι p 𝔸ᶠ[E]) (M : Matrix p p 𝔸[E]) : Circle :=
   let G : Matrix p p 𝔸[E] := (Matrix.prodEquiv p p (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm
