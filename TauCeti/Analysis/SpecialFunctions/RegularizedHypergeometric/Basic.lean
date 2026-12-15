@@ -84,6 +84,8 @@ with no condition on the lower parameters.
   equals `(b.map Gamma).prod⁻¹`.
 * `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
   parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
+* `Complex.regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add` — for `k ≤ n`, the `k`-th coefficient
+  with the lower `Γ`-factors taken at `x + n`, `(𝐀)ₖ (𝐁 + k)ₙ₋ₖ/(k! Γ(𝐁 + n))`, for all parameters.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
   convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
@@ -270,6 +272,23 @@ theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (
     regularizedHGFunCoeff (a₀ ::ₘ a) (b₀ ::ₘ b) n =
       regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
   simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  ring
+
+/-- For `k ≤ n`, the `k`-th coefficient of the regularized hypergeometric series with the lower
+`Γ`-factors taken at `x + n`: `(𝐀)ₖ (𝐁 + k)ₙ₋ₖ/(k! Γ(𝐁 + n))`, by
+`1/Γ(x + k) = (x + k)ₙ₋ₖ/Γ(x + n)`, which holds for all `x` with Mathlib's junk value `Γ = 0` at
+the poles. -/
+theorem regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add (A B : Multiset ℂ) {k n : ℕ}
+    (hkn : k ≤ n) :
+    regularizedHGFunCoeff A B k = (A.map (ascPochhammer ℂ k).eval).prod *
+      (B.map fun x : ℂ => (ascPochhammer ℂ (n - k)).eval (x + k)).prod * (k ! : ℂ)⁻¹ *
+        ((B.map fun x : ℂ => Gamma (x + n)).prod)⁻¹ := by
+  have h (x : ℂ) : (Gamma (x + k))⁻¹ =
+      (ascPochhammer ℂ (n - k)).eval (x + k) * (Gamma (x + n))⁻¹ := by
+    rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (x + k) (n - k), Nat.cast_sub hkn,
+      add_add_sub_cancel]
+  rw [regularizedHGFunCoeff, div_eq_mul_inv, mul_inv, ← Multiset.prod_map_inv]
+  simp only [h, Multiset.prod_map_mul, Multiset.prod_map_inv]
   ring
 
 /-- The coefficient relation for an upper parameter `a₀` of the regularized hypergeometric series:

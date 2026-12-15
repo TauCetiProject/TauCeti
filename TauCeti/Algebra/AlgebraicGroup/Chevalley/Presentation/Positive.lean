@@ -146,6 +146,18 @@ theorem injOn_steinbergLift_steinbergPositiveSubgroup :
   D.injOn_steinbergLift_steinbergSubsystemSubgroup A (t.weightDegree ht)
     fun _ => t.weightDegree_root_pos_iff ht
 
+variable {A} in
+/-- If the image of `f` is the equalizer of `i` and `j`, a positive unipotent point over `S`
+comes from one over `R` exactly when its images under `i` and `j` agree. -/
+theorem mem_map_positivePoints_iff_of_eqLocus {R S : Type*} [CommRing R] [CommRing S]
+    {f : R →+* S} {i j : S →+* A} (hf : Set.range f = i.eqLocus j) {u : D.positivePoints S} :
+    (u : D.points S) ∈ (D.positivePoints R).map ((D.pointsPresentation R).map
+        (D.pointsPresentation S) f) ↔ D.mapPositivePoints i u = D.mapPositivePoints j u := by
+  rw [Subtype.ext_iff, D.positivePoints_def R]
+  simp only [coe_mapPositivePoints_apply]
+  exact D.mem_map_subsystemPoints_iff_of_degree (t.weightDegree ht)
+    (fun _ => t.weightDegree_root_pos_iff ht) hf ((D.positivePoints_def S).le u.property)
+
 end ChevalleyDatum
 
 variable (t ht A) in

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Continuous
-public import TauCeti.Analysis.Convex.EffectiveDomain
+public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Intrinsic
 import Mathlib.Tactic.Linarith
 

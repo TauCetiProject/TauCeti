@@ -46,14 +46,14 @@ variable {E ι : Type*} [Fintype ι]
 
 /-- The absolute bound: an equiangular family of unit vectors with angle `α < 1` in a real inner
 product space of dimension `d` has at most `d (d + 1) / 2` members. -/
-theorem two_mul_card_le_of_isEquiangular [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+theorem two_mul_card_le_of_isEquiangular [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] {x : ι → E} {α : ℝ} (hx : IsEquiangular ℝ x α) (hα : α < 1) :
     2 * Fintype.card ι ≤ finrank ℝ E * (finrank ℝ E + 1) :=
   two_mul_card_le_of_linearIndependent_norm_inner_sq (hx.linearIndependent_norm_inner_sq hα)
 
 /-- The absolute bound over `ℂ`: an equiangular family of unit vectors with angle `α < 1` in a
 complex inner product space of dimension `d` has at most `d ^ 2` members. -/
-theorem card_le_sq_of_isEquiangular [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+theorem card_le_sq_of_isEquiangular [SeminormedAddCommGroup E] [InnerProductSpace ℂ E]
     [FiniteDimensional ℂ E] {x : ι → E} {α : ℝ} (hx : IsEquiangular ℂ x α) (hα : α < 1) :
     Fintype.card ι ≤ finrank ℂ E ^ 2 :=
   card_le_sq_of_linearIndependent_norm_inner_sq (hx.linearIndependent_norm_inner_sq hα)

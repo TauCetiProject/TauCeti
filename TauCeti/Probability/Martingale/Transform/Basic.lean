@@ -108,6 +108,16 @@ theorem scalarTransform_congr_coeff {v w : ℕ → Ω → 𝕜} (f : ℕ → Ω 
   exact Finset.sum_congr rfl fun i hi ↦ by
     rw [h (i + 1) (Nat.succ_le_iff.mpr (Finset.mem_range.mp hi))]
 
+/-- Changing coefficients almost everywhere through the horizon preserves a scalar transform
+almost everywhere. Neither predictability nor measurability of the path is needed. -/
+theorem scalarTransform_congr_coeff_ae {m : MeasurableSpace Ω} {μ : Measure Ω}
+    (f : ℕ → Ω → E) {v w : ℕ → Ω → 𝕜} {n : ℕ}
+    (h : ∀ j ≤ n, v j =ᵐ[μ] w j) : scalarTransform v f n =ᵐ[μ] scalarTransform w f n := by
+  filter_upwards [ae_all_iff.2 fun j : Fin (n + 1) ↦ h j (by omega)] with ω hω
+  simp only [scalarTransform_eq_sum_jumpDiff]
+  exact Finset.sum_congr rfl fun j hj ↦ by
+    rw [hω ⟨j, Finset.mem_range.mp hj⟩]
+
 end ScalarTransform
 
 /-- The scalar transform with all coefficients equal to one recovers the original process. -/

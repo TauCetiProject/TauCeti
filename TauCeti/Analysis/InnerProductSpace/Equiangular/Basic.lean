@@ -52,6 +52,8 @@ switching, and its spectrum is determined (`SimpleGraph.charpoly_seidelMatrix_sw
 
 ## Main results
 
+* `TauCeti.IsEquiangular.ne_zero`: a family with more members than the dimension of the space
+  has nonzero angle.
 * `TauCeti.IsEquiangular.gram_eq`: the Gram matrix of a real equiangular family is `I + α S`.
 * `TauCeti.IsEquiangular.posSemidef_seidelMatrix_add_inv_smul_one`: `S + α⁻¹ I` is positive
   semidefinite when `α > 0`.
@@ -188,6 +190,15 @@ end IsEquiangular
 /-- An orthonormal family is equiangular with angle `0`. -/
 theorem _root_.Orthonormal.isEquiangular (hx : Orthonormal 𝕜 x) : IsEquiangular 𝕜 x 0 :=
   ⟨hx.1, fun _ _ hij => by rw [hx.2 hij, norm_zero]⟩
+
+/-- An equiangular family with more members than the dimension of the space has nonzero
+angle. -/
+theorem IsEquiangular.ne_zero [Fintype ι] [FiniteDimensional 𝕜 E] (hx : IsEquiangular 𝕜 x α)
+    (hn : finrank 𝕜 E < Fintype.card ι) : α ≠ 0 := by
+  rintro rfl
+  have ho : Orthonormal 𝕜 x := ⟨hx.norm_eq_one, fun i j hij => by simpa using hx.norm_inner_eq hij⟩
+  have := ho.linearIndependent.fintype_card_le_finrank
+  omega
 
 end Equiangular
 

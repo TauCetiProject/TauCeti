@@ -280,10 +280,7 @@ instance IsWeaklyContractible.op (K : SSet.{u}) [IsWeaklyContractible K] :
       simp [ε, opFunctor_map]
     have h₁ : opFunctor.map (const z : K ⟶ Z.op) ≫ ε.hom.app Z =
         const (opObjEquiv z) := by
-      ext m y
-      have hrev : SimplexCategory.rev.map (m.unop.const ⦋0⦌ 0) = m.unop.const ⦋0⦌ 0 :=
-        Subsingleton.elim (α := m.unop ⟶ ⦋0⦌) _ _
-      simp [ε, opFunctor_map, op_map, hrev]
+      simp [ε]
     rw [h₀, h₁] at H'
     obtain ⟨H'⟩ := Homotopy.nonempty_symm (Z := Z) H'
     exact ⟨const (opObjEquiv z), by simpa only [comp_const] using Nonempty.intro H'⟩
