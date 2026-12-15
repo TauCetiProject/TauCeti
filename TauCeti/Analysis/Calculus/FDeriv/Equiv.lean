@@ -97,6 +97,9 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
 * `TauCeti.exists_openPartialHomeomorph_comp_affine`: an open partial homeomorphism that is `C^n`
   with invertible derivative on an open set, read through an affine map `z ↦ ε⁻¹ L (z - c)`, is
   again one, with the chain-rule derivative.
+* `TauCeti.fderiv_homeomorph_symm_eq_ringInverse`: the differential of the inverse of a
+  homeomorphism `e` of a space to itself is `Ring.inverse ∘ De ∘ e⁻¹` when the differential of `e`
+  is invertible everywhere.
 * `Homeomorph.hasFDerivAt_symm_of_det_fderiv_ne_zero`: in finite dimension, the inverse of a
   homeomorphism `e` of a space to itself has derivative `De(e⁻¹ q)⁻¹` at every point `q` where
   `De(e⁻¹ q)` has nonzero determinant.
@@ -530,6 +533,19 @@ theorem exists_openPartialHomeomorph_comp_affine {φ : E → F} {e : OpenPartial
       fun z hz ↦ ((he's z).mp hz).2
   · rw [hde' z hz]
     exact (hinv _ ((he's z).mp hz).2).comp hTinv
+
+/-- **The differential of an inverse as a ring inverse**: if `e` has the invertible differential
+`L x` at every `x`, the differential of `e⁻¹` at `y` is the ring inverse of that of `e` at
+`e⁻¹ y`. -/
+theorem fderiv_homeomorph_symm_eq_ringInverse {e : E ≃ₜ E} {L : E → E ≃L[𝕜] E}
+    (hL : ∀ x, HasFDerivAt e (L x : E →L[𝕜] E) x) :
+    fderiv 𝕜 e.symm = Ring.inverse ∘ fderiv 𝕜 e ∘ e.symm := by
+  funext y
+  have hy : HasFDerivAt e.symm ((L (e.symm y)).symm : E →L[𝕜] E) y :=
+    .of_local_left_inverse e.symm.continuous.continuousAt (hL (e.symm y))
+      (Filter.Eventually.of_forall e.apply_symm_apply)
+  rw [hy.fderiv, Function.comp_apply, Function.comp_apply, (hL _).fderiv,
+    ContinuousLinearMap.ringInverse_equiv, ContinuousLinearMap.inverse_equiv]
 
 end TauCeti
 
