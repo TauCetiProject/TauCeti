@@ -79,6 +79,27 @@ theorem eq_of_floor_two_pow_mul_eq {x y : K} {n k n' k' : ℕ}
   subst hn
   exact ⟨rfl, by omega⟩
 
+/-- Each point of `[0, 1]` lies in a dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with
+`k < 2 ^ m`: that of index `⌊2 ^ m * x⌋₊` for `x < 1`, and that of index `2 ^ m - 1` for `x = 1`. -/
+theorem exists_lt_two_pow_mem_Icc_dyadic (m : ℕ) {x : K} (hx : x ∈ Set.Icc (0 : K) 1) :
+    ∃ k : ℕ, k < 2 ^ m ∧ x ∈ Set.Icc ((k : K) / 2 ^ m) ((k + 1) / 2 ^ m) := by
+  have h2 : (0 : K) < 2 ^ m := by positivity
+  rcases hx.2.lt_or_eq with hx1 | rfl
+  · have hx0 : 0 ≤ 2 ^ m * x := mul_nonneg h2.le hx.1
+    refine ⟨⌊2 ^ m * x⌋₊, (Nat.floor_lt hx0).2 ?_, ?_, ?_⟩
+    · rw [Nat.cast_pow, Nat.cast_ofNat]
+      exact mul_lt_of_lt_one_right h2 hx1
+    · rw [div_le_iff₀ h2, mul_comm x]
+      exact Nat.floor_le hx0
+    · rw [le_div_iff₀ h2, mul_comm x]
+      exact (Nat.lt_floor_add_one _).le
+  · have hcast : ((2 ^ m - 1 : ℕ) : K) + 1 = 2 ^ m := by
+      rw [← Nat.cast_add_one, Nat.sub_add_cancel Nat.one_le_two_pow, Nat.cast_pow, Nat.cast_ofNat]
+    refine ⟨2 ^ m - 1, Nat.sub_lt (Nat.two_pow_pos m) one_pos, ?_, ?_⟩
+    · rw [div_le_iff₀ h2, one_mul, ← hcast]
+      exact le_add_of_nonneg_right zero_le_one
+    · rw [hcast, div_self h2.ne']
+
 end Semifield
 
 section Field
@@ -124,31 +145,6 @@ theorem disjoint_or_subset_Icc_dyadic {m : ℕ} {a b : K}
     push_cast at this
     exact this ⟨by linarith, not_le.1 h⟩
   exact .inr ⟨k, hk, fun x hx => ⟨hak.trans hx.1.le, hx.2.le.trans hkb⟩⟩
-
-/-- Each point of `[0, 1]` lies in a dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with
-`k < 2 ^ m`: that of index `⌊2 ^ m * x⌋₊` for `x < 1`, and that of index `2 ^ m - 1` for `x = 1`. -/
-theorem exists_lt_two_pow_mem_Icc_dyadic (m : ℕ) {x : K} (hx : x ∈ Set.Icc (0 : K) 1) :
-    ∃ k : ℕ, k < 2 ^ m ∧ x ∈ Set.Icc ((k : K) / 2 ^ m) ((k + 1) / 2 ^ m) := by
-  have h2 : (0 : K) < 2 ^ m := by positivity
-  rcases hx.2.lt_or_eq with hx1 | rfl
-  · refine ⟨⌊2 ^ m * x⌋₊, ?_, ?_, ?_⟩
-    · have : 2 ^ m * x < ((2 ^ m : ℕ) : K) := by
-        push_cast
-        nlinarith
-      exact (Nat.floor_lt (by nlinarith [hx.1])).2 this
-    · rw [div_le_iff₀ h2, mul_comm]
-      exact Nat.floor_le (by nlinarith [hx.1])
-    · rw [le_div_iff₀ h2, mul_comm]
-      exact (Nat.lt_floor_add_one _).le
-  · have hone : 1 ≤ 2 ^ m := Nat.one_le_two_pow
-    have hcast : ((2 ^ m - 1 : ℕ) : K) + 1 = 2 ^ m := by
-      rw [Nat.cast_sub hone]
-      push_cast
-      ring
-    refine ⟨2 ^ m - 1, by omega, ?_, ?_⟩
-    · rw [div_le_iff₀ h2]
-      linarith
-    · rw [hcast, div_self h2.ne']
 
 end Field
 
