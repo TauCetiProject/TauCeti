@@ -1,0 +1,131 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.ExponentialPolynomial.Shift
+public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Algebra.Group.Hom.Basic
+
+/-!
+# Extension of exponential polynomials
+
+A pair consisting of a multiplicative character of the nonzero complex
+numbers and an additive parameter evaluates exponential polynomials.
+The natural powers of one distinguished point determine all values.
+-/
+
+@[expose] public section
+
+open Polynomial
+
+namespace ExponentialPolynomial
+
+/-- A character evaluates the exponential factors. The second coordinate
+evaluates the polynomial factors. -/
+abbrev Point := (ℂˣ →* ℂˣ) × Multiplicative ℂ
+
+noncomputable section
+
+/-- Its powers give the ordinary natural samples. -/
+def generator : Point := (MonoidHom.id _, Multiplicative.ofAdd 1)
+
+theorem generator_pow_fst (n : ℕ) (a : ℂˣ) :
+    ((generator ^ n).1 a : ℂ) = (a : ℂ) ^ n := by
+  simp [generator]
+
+theorem generator_pow_snd (n : ℕ) :
+    (generator ^ n).2.toAdd = (n : ℂ) := by
+  simp [generator]
+
+/-- Finite sums of products of a character value and a polynomial. -/
+inductive Regular : (Point → ℂ) → Prop
+  /-- One exponential factor times one polynomial. -/
+  | atom (a : ℂˣ) (p : ℂ[X]) : Regular (fun z ↦ (z.1 a : ℂ) * p.eval z.2.toAdd)
+  /-- Addition of two expressions. -/
+  | add {f g : Point → ℂ} : Regular f → Regular g → Regular (fun z ↦ f z + g z)
+
+namespace Regular
+
+variable {f g : Point → ℂ}
+
+theorem const (c : ℂ) : Regular (fun _ ↦ c) := by
+  simpa using atom 1 (C c)
+
+theorem mul (hf : Regular f) (hg : Regular g) : Regular (fun z ↦ f z * g z) := by
+  induction hf with
+  | add _ _ ih jh => simpa only [add_mul] using add ih jh
+  | atom a p =>
+    induction hg with
+    | add _ _ ih jh => simpa only [mul_add] using add ih jh
+    | atom b q =>
+      convert atom (a * b) (p * q) using 1
+      funext z
+      rw [map_mul, Units.val_mul, eval_mul]
+      ring
+
+theorem neg (hf : Regular f) : Regular (fun z ↦ -f z) := by
+  simpa using (const (-1)).mul hf
+
+theorem sub (hf : Regular f) (hg : Regular g) : Regular (fun z ↦ f z - g z) := by
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
+
+theorem sum {ι : Type*} (s : Finset ι) {f : ι → Point → ℂ}
+    (h : ∀ i ∈ s, Regular (f i)) : Regular (fun z ↦ ∑ i ∈ s, f i z) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using const 0
+  | @insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (h i (Finset.mem_insert_self _ _)).add (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+
+theorem translate (hf : Regular f) (w : Point) : Regular (fun z ↦ f (z * w)) := by
+  induction hf with
+  | add _ _ ih jh => exact ih.add jh
+  | atom a p =>
+    convert (atom a (taylor w.2.toAdd p)).mul (const (w.1 a : ℂ)) using 1
+    funext z
+    simp only [Prod.fst_mul, Prod.snd_mul, MonoidHom.mul_apply, Units.val_mul, taylor_eval,
+      toAdd_mul]
+    ring
+
+private theorem grouped (hf : Regular f) :
+    ∃ (s : Finset ℂˣ) (p : ℂˣ → ℂ[X]), ∀ t : Finset ℂˣ, s ⊆ t → ∀ z : Point,
+      f z = ∑ a ∈ t, (z.1 a : ℂ) * (p a).eval z.2.toAdd := by
+  classical
+  induction hf with
+  | atom a p =>
+    refine ⟨{a}, fun b ↦ if b = a then p else 0, fun t ht z ↦ ?_⟩
+    have ha := Finset.singleton_subset_iff.mp ht
+    rw [Finset.sum_eq_single_of_mem a ha]
+    · simp
+    · intro b _ hb
+      simp [hb]
+  | add _ _ ih jh =>
+    obtain ⟨s, p, hp⟩ := ih
+    obtain ⟨t, q, hq⟩ := jh
+    refine ⟨s ∪ t, fun a ↦ p a + q a, fun u hu z ↦ ?_⟩
+    simp only [hp u (Finset.union_subset_iff.mp hu).1, hq u (Finset.union_subset_iff.mp hu).2,
+      eval_add, mul_add, Finset.sum_add_distrib]
+
+/-- The natural samples determine a regular function. -/
+theorem eq_zero (hf : Regular f) (h : ∀ n : ℕ, f (generator ^ n) = 0) (z : Point) :
+    f z = 0 := by
+  obtain ⟨s, p, hp⟩ := hf.grouped
+  have he (n : ℕ) : ∑ a ∈ s, (a : ℂ) ^ n * (p a).eval (n : ℂ) = 0 := by
+    simpa only [hp s (Finset.Subset.refl _), generator_pow_fst, generator_pow_snd] using h n
+  have hz := eq_zero_of_sum_pow_mul_eval s Units.val_injective.injOn (fun i _ ↦ i.ne_zero) p he
+  rw [hp s (Finset.Subset.refl _)]
+  exact Finset.sum_eq_zero fun a ha ↦ by simp [hz a ha]
+
+theorem ext (hf : Regular f) (hg : Regular g)
+    (h : ∀ n : ℕ, f (generator ^ n) = g (generator ^ n)) (z : Point) : f z = g z :=
+  sub_eq_zero.mp ((hf.sub hg).eq_zero (fun n ↦ sub_eq_zero.mpr (h n)) z)
+
+end Regular
+
+end
+
+end ExponentialPolynomial
