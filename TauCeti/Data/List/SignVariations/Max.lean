@@ -135,11 +135,7 @@ end MaxSignVariations
 /-- `S⁺(x) ≤ n` for a vector of length `n + 1`. -/
 theorem maxSignVariations_le {n : ℕ} (x : Fin (n + 1) → R) : maxSignVariations x ≤ n :=
   maxSignVariations_le_iff.2 fun e ↦ by
-    have h := ((List.destutter_sublist (· ≠ ·) _).trans (List.filter_sublist (p := (· ≠ 0))
-      (l := (List.ofFn (fillSigns x e)).map SignType.sign))).length_le
-    simp only [List.length_map, List.length_ofFn] at h
-    unfold List.signVariations
-    omega
+    simpa using (List.ofFn (fillSigns x e)).signVariations_le_length_sub_one
 
 end Definitions
 
