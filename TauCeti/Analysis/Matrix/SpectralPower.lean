@@ -11,10 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
-import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
@@ -41,10 +39,6 @@ radius is `0`, yet its square is `-4 • 1` and its powers do not tend to zero.
   `G` if and only if `spectralRadius ℂ G < 1`.
 * `Matrix.isTopologicallyNilpotent_iff_spectralRadius_map_lt_one`: `G ^ k → 0` for a real matrix
   `G` if and only if the spectral radius of `G.map (↑) : Matrix ι ι ℂ` is less than one.
-
-* `Matrix.isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one` gives the
-  eigenvalue criterion, and `Matrix.isTopologicallyNilpotent_map_ofReal_iff` transfers
-  convergence between a real matrix and its complexification.
 
 ## References
 
@@ -128,20 +122,5 @@ theorem isTopologicallyNilpotent_iff_spectralRadius_map_lt_one (G : Matrix ι ι
     IsTopologicallyNilpotent,
     (Complex.isometry_ofReal.isEmbedding.matrix_map (m := ι) (n := ι)).isInducing.tendsto_nhds_iff]
   simp [Function.comp_def, hpow]
-
-/-- A complex square matrix has powers tending to zero exactly when the open unit
-disk contains its spectrum. This also holds for the empty matrix. -/
-theorem isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one (G : Matrix ι ι ℂ) :
-    IsTopologicallyNilpotent G ↔ ∀ μ ∈ spectrum ℂ G, ‖μ‖ < 1 := by
-  rw [isTopologicallyNilpotent_iff_spectralRadius_lt_one,
-    TauCeti.spectralRadius_lt_iff_of_isCompact one_pos (finite_spectrum _).isCompact]
-  simp [← ofReal_norm]
-
-/-- Complexification preserves and reflects convergence of matrix powers to zero. -/
-@[simp]
-theorem isTopologicallyNilpotent_map_ofReal_iff (G : Matrix ι ι ℝ) :
-    IsTopologicallyNilpotent (G.map Complex.ofReal) ↔ IsTopologicallyNilpotent G := by
-  rw [isTopologicallyNilpotent_iff_spectralRadius_lt_one,
-    isTopologicallyNilpotent_iff_spectralRadius_map_lt_one]
 
 end Matrix

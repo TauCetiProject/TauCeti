@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.Analysis.Matrix.SpectralPower
+import TauCeti.Analysis.Normed.Algebra.Spectrum
 
 /-!
 # Schur stability of real matrices
@@ -43,8 +45,9 @@ theorem isSchurStable_iff :
 theorem isSchurStable_iff_isTopologicallyNilpotent :
     A.IsSchurStable ↔ IsTopologicallyNilpotent A := by
   rw [isSchurStable_iff, Complex.coe_algebraMap,
-    ← isTopologicallyNilpotent_map_ofReal_iff,
-    isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one]
+    isTopologicallyNilpotent_iff_spectralRadius_map_lt_one,
+    TauCeti.spectralRadius_lt_iff_of_isCompact one_pos (finite_spectrum _).isCompact]
+  simp [← ofReal_norm]
 
 /-- The powers of a Schur stable matrix tend to zero. -/
 theorem IsSchurStable.isTopologicallyNilpotent (hA : A.IsSchurStable) :
