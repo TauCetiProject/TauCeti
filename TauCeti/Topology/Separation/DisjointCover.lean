@@ -63,7 +63,8 @@ theorem exists_continuous_nat_subordinate {ι X : Type*} [TopologicalSpace X] [L
       simp [Nat.find_eq_iff]
     rw [this]
     exact (hV _).isOpen.sdiff ((finite_Iio k).isClosed_biUnion fun j _ => (hV _).isClosed)
-  · rw [← show Nat.find (hmem y) = Nat.find (hmem x) from hy]
+  · simp only [mem_preimage, mem_singleton_iff] at hy
+    rw [← hy]
     exact Nat.find_spec (hmem y)
 
 end TopologicalSpace.IsOpenCover
