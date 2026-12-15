@@ -172,7 +172,8 @@ Scholze, *Prisms and prismatic cohomology*, Lemma 2.9). -/
 @[instance_reducible]
 def quotient (hI : ∀ x ∈ I, delta p x ∈ I) : DeltaRing p (A ⧸ I) where
   delta := Quotient.lift (fun a ↦ Ideal.Quotient.mk I (delta p a)) fun _ _ h ↦
-    Ideal.Quotient.eq.mpr <| delta_sub_delta_mem hI <| Ideal.Quotient.eq.mp <| Quotient.sound h
+    Ideal.Quotient.eq.mpr <| (toAddPDerivation p A).map_sub_map_mem hI <|
+      Ideal.Quotient.eq.mp <| Quotient.sound h
   delta_zero := by
     rw [← map_zero (Ideal.Quotient.mk I)]
     exact congrArg (Ideal.Quotient.mk I) delta_zero

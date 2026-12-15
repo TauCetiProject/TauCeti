@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DeltaRing.Basic
+import TauCeti.RingTheory.AddPDerivation.PLocal
 
 /-!
 # `p`-torsion in `δ`-rings
@@ -16,7 +17,8 @@ Let `A` be a `δ`-ring for a prime `p`. If `p x = 0` then `φ(x) = 0` for the Fr
 vanish since `p ^ (p - 1) x = 0`; as `δ(p) = 1 - p ^ (p - 1)`, this gives `φ(x) = 0`. No
 hypothesis that `p` is invertible modulo anything is needed. Consequently `A` is `p`-torsion-free
 (`p` is a nonzerodivisor) if `φ` is injective, in particular if `A` is a perfect `δ`-ring, and also
-if `A` is reduced, since then `x ^ (p + 1) = x (φ(x) - p δ(x)) = 0` (Bhatt and Scholze, Lemma 2.28).
+if `A` is reduced, since then `x ^ (p + 1) = x (φ(x) - p δ(x)) = 0` (Bhatt and Scholze, Lemma 2.28;
+this uses only the sum rule, `TauCeti.AddPDerivation.natCast_pow_mul_pow_succ_eq_zero`).
 Neither hypothesis implies the other (Bhatt and Scholze, Remark 2.29).
 
 ## Main results
@@ -55,13 +57,6 @@ theorem frobenius_eq_zero_of_natCast_mul_eq_zero {x : A} (hx : (p : A) * x = 0) 
   rw [Nat.add_sub_cancel] at h0
   linear_combination h0 + (P ^ k * x ^ (k + 1)) * hx
 
-/-- In a `δ`-ring, `p x = 0` implies `x ^ (p + 1) = 0`: `x ^ p = φ(x) - p δ(x)`. -/
-private theorem pow_succ_eq_zero_of_natCast_mul_eq_zero {x : A} (hx : (p : A) * x = 0) :
-    x ^ (p + 1) = 0 := by
-  have h := frobenius_eq_zero_of_natCast_mul_eq_zero hx
-  rw [frobenius_apply] at h
-  linear_combination x * h - delta p x * hx
-
 /-- **A `δ`-ring with injective Frobenius lift is `p`-torsion-free** (Bhatt and Scholze,
 Lemma 2.28). -/
 theorem isRegular_natCast_of_injective_frobenius (h : Function.Injective (frobenius p A)) :
@@ -76,6 +71,8 @@ theorem IsPerfect.isRegular_natCast (h : IsPerfect p A) : IsRegular (p : A) :=
 /-- **A reduced `δ`-ring is `p`-torsion-free** (Bhatt and Scholze, Lemma 2.28). -/
 theorem isRegular_natCast_of_isReduced [IsReduced A] : IsRegular (p : A) :=
   isLeftRegular_iff_isRegular.mp <| isLeftRegular_iff_right_eq_zero_of_mul.mpr fun x hx ↦
-    IsReduced.eq_zero x ⟨_, pow_succ_eq_zero_of_natCast_mul_eq_zero hx⟩
+    IsReduced.eq_zero x ⟨p + 1, by
+      simpa using (toAddPDerivation p A).natCast_pow_mul_pow_succ_eq_zero (x := x) (d := 0)
+        (by simpa using hx)⟩
 
 end TauCeti.DeltaRing

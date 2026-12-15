@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Data.Rat.Lemmas
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Data.Nat.Cast.Prime
 public import TauCeti.RingTheory.Ideal.ScalarTorsion
@@ -44,6 +45,9 @@ torsion-free quotient `R ⧸ TauCeti.scalarTorsionIdeal ℤ R` (Carmeli, Schlank
   most one ring homomorphism from `ℤ[S⁻¹]` to any ring.
 * `AddMonoidHom.map_eq_unitDenSubringHom_mul`: an additive map `ℤ[S⁻¹] →+ R` is multiplication
   by its value at `1`.
+* `TauCeti.isUnit_unitDenSubringHom_iff`: if every prime other than `p` is invertible in a nonzero
+  ring `R` but `p` is not, the image of `t ∈ ℤ[S⁻¹]` is a unit exactly when `t ≠ 0` and
+  `v_p(t) = 0`; `TauCeti.isUnit_unitDenSubringHom_of_isUnit_natCast` treats invertible `p`.
 * `TauCeti.rationalSubring R`: the rational elements of `R`, characterized by
   `TauCeti.mem_rationalSubring_iff`.
 * `TauCeti.rationalSubring_le_iff` says that a subring contains all rational elements exactly
@@ -109,6 +113,14 @@ theorem intCast_div_natCast_mem_unitDenSubring {n : ℕ} (hn : IsUnit (n : R)) (
 theorem unitDenSubring_le_of_ringHom {A : Type*} [Semiring A] (f : R →+* A) :
     unitDenSubring R ≤ unitDenSubring A := fun _ hq ↦ by
   simpa using (mem_unitDenSubring_iff.mp hq).map f
+
+/-- If `p` is not invertible in `R`, then `p` does not divide the denominator of any `t ∈ ℤ[S⁻¹]`,
+so the `p`-adic valuation of `t` is that of its numerator. -/
+theorem padicValRat_eq_padicValInt_num_of_not_isUnit {p : ℕ} (hpR : ¬ IsUnit (p : R))
+    (t : unitDenSubring R) : padicValRat p t = padicValInt p (t : ℚ).num := by
+  have hpden : ¬ p ∣ (t : ℚ).den := fun h ↦
+    hpR ((mem_unitDenSubring_iff.mp t.property).natCast_of_dvd h)
+  rw [padicValRat_def, multiplicity_eq_zero_of_not_dvd hpden, Nat.cast_zero, sub_zero]
 
 /-- The denominator of `q ∈ ℤ[S⁻¹]` is a unit of `ℤ[S⁻¹]`, with inverse `1 / q.den`. -/
 private theorem isUnit_den_unitDenSubring (q : unitDenSubring R) :
@@ -219,6 +231,56 @@ theorem _root_.AddMonoidHom.map_eq_unitDenSubringHom_mul (f : unitDenSubring R �
   have hf := congrArg f hnum
   rw [map_nsmul, map_zsmul, nsmul_eq_mul, zsmul_eq_mul] at hf
   rw [hf, ← mul_assoc, den_mul_unitDenSubringHom]
+
+section PLocal
+
+variable {p : ℕ} (hR : ∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R))
+include hR
+
+/-- In a nonzero `p`-local ring in which `p` is not invertible, the image of a rational `t` is a
+unit exactly when `t ≠ 0` and `v_p(t) = 0` (Carmeli, Schlank and Yanovski, *Ambidexterity in
+chromatic homotopy theory*, Remark 4.1.12). -/
+theorem isUnit_unitDenSubringHom_iff [Nontrivial R] (hpR : ¬ IsUnit (p : R))
+    (t : unitDenSubring R) :
+    IsUnit (unitDenSubringHom R t) ↔ (t : ℚ) ≠ 0 ∧ padicValRat p t = 0 := by
+  have hden := mem_unitDenSubring_iff.mp t.property
+  have hval := padicValRat_eq_padicValInt_num_of_not_isUnit hpR t
+  have hmul := den_mul_unitDenSubringHom t
+  constructor
+  · intro hu
+    refine ⟨fun h0 ↦ ?_, ?_⟩
+    · have : t = 0 := Subtype.ext h0
+      rw [this, _root_.map_zero] at hu
+      exact not_isUnit_zero hu
+    · -- If `p` divided the numerator, `p` would divide the unit `den * t` in `R`.
+      rw [hval, Nat.cast_eq_zero, padicValInt.eq_zero_iff]
+      refine Or.inr <| Or.inr fun hpnum ↦ hpR ?_
+      obtain ⟨c, hc⟩ := hpnum
+      have : IsUnit (((t : ℚ).num : ℤ) : R) := hmul ▸ hden.mul hu
+      rw [hc, Int.cast_mul, Int.cast_natCast] at this
+      exact isUnit_of_mul_isUnit_left this
+  · rintro ⟨ht0, hv⟩
+    have hnum0 : (t : ℚ).num ≠ 0 := Rat.num_ne_zero.mpr ht0
+    have hnum : IsUnit (((t : ℚ).num : ℤ) : R) := by
+      refine isUnit_intCast_of_dvd_imp hR hnum0 fun h ↦ ?_
+      rw [hval, Nat.cast_eq_zero, padicValInt.eq_zero_iff] at hv
+      -- `p ≠ 1`, since `1` is a unit.
+      have hp1 : p ≠ 1 := by
+        rintro rfl
+        exact hpR (by simp)
+      exact ((hv.resolve_left hp1).resolve_left hnum0 h).elim
+    rw [← hmul] at hnum
+    exact isUnit_of_mul_isUnit_right hnum
+
+/-- In a `p`-local ring in which `p` is invertible, every nonzero rational element is a unit. -/
+theorem isUnit_unitDenSubringHom_of_isUnit_natCast (hpR : IsUnit (p : R))
+    {t : unitDenSubring R} (ht : (t : ℚ) ≠ 0) : IsUnit (unitDenSubringHom R t) := by
+  have hnum : IsUnit (((t : ℚ).num : ℤ) : R) :=
+    isUnit_intCast_of_dvd_imp hR (Rat.num_ne_zero.mpr ht) fun _ ↦ hpR
+  rw [← den_mul_unitDenSubringHom] at hnum
+  exact isUnit_of_mul_isUnit_right hnum
+
+end PLocal
 
 variable (R) in
 /-- The *rational elements* of a commutative ring `R`: the image of the subring `ℤ[S⁻¹]` of `ℚ`,

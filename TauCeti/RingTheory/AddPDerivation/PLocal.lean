@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AddPDerivation.Basic
-import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.RingTheory.Jacobson.Ideal
 
 /-!
 # Additive `p`-derivations on `p`-local rings
@@ -19,17 +19,17 @@ state this as the hypothesis `∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R
   `n ^ 2 * δ x = 0`; so `δ` descends to the torsion-free quotient `R ⧸ scalarTorsionIdeal ℤ R`;
 * `p`-power torsion is nilpotent: `p ^ d * x = 0` implies `x ^ (p + 1) ^ d = 0`.
 
-If `R` is `p`-local, every element of finite additive order is killed by a power of `p`, hence is
-nilpotent. So a nonzero `p`-local ring with an additive `p`-derivation has characteristic zero,
-and its rational elements form a copy of `ℤ[S⁻¹]`; and the map to the torsion-free quotient
-detects units.
+If `R` is `p`-local, every element of finite additive order is killed by a power of `p` (by
+`TauCeti.exists_natCast_pow_mul_eq_zero_of_mem_scalarTorsionIdeal`), hence is nilpotent. So a
+nonzero `p`-local ring with an additive `p`-derivation has characteristic zero, and its rational
+elements form a copy of `ℤ[S⁻¹]`; and the map to the torsion-free quotient detects units.
 
 When moreover `p` is not invertible, a rational element `t` of `R` is a unit exactly when
-`t ≠ 0` and `v_p(t) = 0`. Since `δ` acts on rational elements by the Fermat quotient, which lowers
-positive valuations by one, iterating `δ` on a nonzero rational element eventually produces a
-rational unit. This descent is the algebraic input to the criterion of Carmeli, Schlank and
-Yanovski that bootstraps `1`-semiadditivity of a stable `p`-local symmetric monoidal
-`∞`-category to higher semiadditivity.
+`t ≠ 0` and `v_p(t) = 0` (`TauCeti.isUnit_unitDenSubringHom_iff`). Since `δ` acts on rational
+elements by the Fermat quotient, which lowers positive valuations by one, iterating `δ` on a
+nonzero rational element eventually produces a rational unit. This descent is the algebraic
+input to the criterion of Carmeli, Schlank and Yanovski that bootstraps `1`-semiadditivity of a
+stable `p`-local symmetric monoidal `∞`-category to higher semiadditivity.
 
 ## Main results
 
@@ -42,16 +42,14 @@ Yanovski that bootstraps `1`-semiadditivity of a stable `p`-local symmetric mono
   has characteristic zero.
 * `TauCeti.AddPDerivation.isUnit_mk_scalarTorsionIdeal_iff`: the map to the torsion-free quotient
   detects units.
-* `TauCeti.isUnit_unitDenSubringHom_iff`: rational units of a nonzero `p`-local ring in which `p`
-  is not invertible are the rationals of valuation zero.
 * `TauCeti.AddPDerivation.exists_isUnit_iterate`: some iterate of `δ` sends a nonzero rational
   element to a rational unit.
 
 ## References
 
 * S. Carmeli, T. M. Schlank and L. Yanovski, *Ambidexterity in chromatic homotopy theory*,
-  Invent. Math. 228 (2022), §4.1: Propositions 4.1.10, 4.1.11, 4.1.13 and 4.1.16 and
-  Remark 4.1.12; the proof of Proposition 4.3.7.
+  Invent. Math. 228 (2022), §4.1: Propositions 4.1.10, 4.1.11, 4.1.13 and 4.1.16; the proof of
+  Proposition 4.3.7.
 -/
 
 public section
@@ -59,90 +57,6 @@ public section
 namespace TauCeti
 
 variable {p : ℕ} {R : Type*} [CommRing R]
-
-section PLocal
-
-variable (hR : ∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R))
-include hR
-
-/-- In a `p`-local ring, a nonzero integer is invertible if `p` is invertible whenever it divides
-that integer. -/
-private theorem isUnit_intCast_of_dvd_imp {m : ℤ} (hm : m ≠ 0)
-    (hpm : (p : ℤ) ∣ m → IsUnit (p : R)) : IsUnit (m : R) := by
-  have habs : IsUnit (m.natAbs : R) := by
-    refine (isUnit_natCast_iff_forall_prime_dvd (Int.natAbs_ne_zero.mpr hm)).mpr fun q hq hqm ↦ ?_
-    by_cases hqp : q = p
-    · subst hqp
-      exact hpm (Int.natCast_dvd.mpr hqm)
-    · exact hR q hq hqp
-  rcases Int.natAbs_eq m with h | h
-  · rw [h, Int.cast_natCast]
-    exact habs
-  · rw [h, Int.cast_neg, Int.cast_natCast]
-    exact habs.neg
-
-/-- In a `p`-local ring, every element of finite additive order is killed by a power of `p`. -/
-theorem exists_natCast_pow_mul_eq_zero_of_mem_scalarTorsionIdeal [hp : Fact p.Prime] {x : R}
-    (hx : x ∈ scalarTorsionIdeal ℤ R) : ∃ d : ℕ, (p : R) ^ d * x = 0 := by
-  obtain ⟨n, hn, hnx⟩ := (isOfFinAddOrder_iff_nsmul_eq_zero.mp
-    (mem_scalarTorsionIdeal_int_iff.mp hx))
-  -- Write `n = p ^ d * m` with `p ∤ m`; then `m` is invertible.
-  obtain ⟨d, m, hpm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn.ne' p hp.out.ne_one
-  refine ⟨d, ?_⟩
-  have hm : IsUnit (m : R) := by
-    have := isUnit_intCast_of_dvd_imp hR (m := m) (by exact_mod_cast (Nat.pos_of_mul_pos_left
-      (Nat.pos_of_ne_zero hn.ne')).ne') fun h ↦ (hpm (Int.natCast_dvd_natCast.mp h)).elim
-    exact_mod_cast this
-  refine hm.mul_left_cancel ?_
-  rw [nsmul_eq_mul, Nat.cast_mul, Nat.cast_pow] at hnx
-  linear_combination hnx
-
-/-- In a nonzero `p`-local ring in which `p` is not invertible, the image of a rational `t` is a
-unit exactly when `t ≠ 0` and `v_p(t) = 0` (Carmeli, Schlank and Yanovski, Remark 4.1.12). -/
-theorem isUnit_unitDenSubringHom_iff [Nontrivial R] (hpR : ¬ IsUnit (p : R))
-    (t : unitDenSubring R) :
-    IsUnit (unitDenSubringHom R t) ↔ (t : ℚ) ≠ 0 ∧ padicValRat p t = 0 := by
-  have hden := mem_unitDenSubring_iff.mp t.property
-  -- `p` does not divide the denominator, which is a unit.
-  have hpden : ¬ p ∣ (t : ℚ).den := fun h ↦ hpR (hden.natCast_of_dvd h)
-  have hval : padicValRat p t = padicValInt p (t : ℚ).num := by
-    rw [padicValRat_def, multiplicity_eq_zero_of_not_dvd hpden, Nat.cast_zero, sub_zero]
-  have hmul := den_mul_unitDenSubringHom t
-  constructor
-  · intro hu
-    refine ⟨fun h0 ↦ ?_, ?_⟩
-    · have : t = 0 := Subtype.ext h0
-      rw [this, _root_.map_zero] at hu
-      exact not_isUnit_zero hu
-    · -- If `p` divided the numerator, `p` would divide the unit `den * t` in `R`.
-      rw [hval, Nat.cast_eq_zero, padicValInt.eq_zero_iff]
-      refine Or.inr <| Or.inr fun hpnum ↦ hpR ?_
-      obtain ⟨c, hc⟩ := hpnum
-      have : IsUnit (((t : ℚ).num : ℤ) : R) := hmul ▸ hden.mul hu
-      rw [hc, Int.cast_mul, Int.cast_natCast] at this
-      exact isUnit_of_mul_isUnit_left this
-  · rintro ⟨ht0, hv⟩
-    have hnum0 : (t : ℚ).num ≠ 0 := Rat.num_ne_zero.mpr ht0
-    have hnum : IsUnit (((t : ℚ).num : ℤ) : R) := by
-      refine isUnit_intCast_of_dvd_imp hR hnum0 fun h ↦ ?_
-      rw [hval, Nat.cast_eq_zero, padicValInt.eq_zero_iff] at hv
-      -- `p ≠ 1`, since `1` is a unit.
-      have hp1 : p ≠ 1 := by
-        rintro rfl
-        exact hpR (by simp)
-      exact ((hv.resolve_left hp1).resolve_left hnum0 h).elim
-    rw [← hmul] at hnum
-    exact isUnit_of_mul_isUnit_right hnum
-
-/-- In a `p`-local ring in which `p` is invertible, every nonzero rational element is a unit. -/
-theorem isUnit_unitDenSubringHom_of_isUnit_natCast (hpR : IsUnit (p : R))
-    {t : unitDenSubring R} (ht : (t : ℚ) ≠ 0) : IsUnit (unitDenSubringHom R t) := by
-  have hnum : IsUnit (((t : ℚ).num : ℤ) : R) :=
-    isUnit_intCast_of_dvd_imp hR (Rat.num_ne_zero.mpr ht) fun _ ↦ hpR
-  rw [← den_mul_unitDenSubringHom] at hnum
-  exact isUnit_of_mul_isUnit_right hnum
-
-end PLocal
 
 namespace AddPDerivation
 
@@ -247,14 +161,12 @@ theorem charZero [Nontrivial R] : CharZero R := by
 (Carmeli, Schlank and Yanovski, Proposition 4.1.16). -/
 theorem isUnit_mk_scalarTorsionIdeal_iff {x : R} :
     IsUnit (Ideal.Quotient.mk (scalarTorsionIdeal ℤ R) x) ↔ IsUnit x := by
-  refine ⟨fun hx ↦ ?_, fun hx ↦ hx.map _⟩
-  obtain ⟨y, hy⟩ := isUnit_iff_exists_inv.mp hx
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-  -- `x * y - 1` is torsion, hence nilpotent, so `x * y` is a unit.
-  rw [← _root_.map_mul, ← _root_.map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq] at hy
-  have hu : IsUnit (x * y) := by
-    simpa using (δ.isNilpotent_of_mem_scalarTorsionIdeal hR hy).isUnit_add_one
-  exact isUnit_of_mul_isUnit_left hu
+  -- The torsion ideal consists of nilpotent elements, so it lies in the Jacobson radical.
+  have : IsLocalHom (Ideal.Quotient.mk (scalarTorsionIdeal ℤ R)) :=
+    isLocalHom_of_le_jacobson fun y hy ↦ Ring.mem_jacobson_iff.mpr fun z ↦
+      ((Commute.all y z).isNilpotent_mul_right
+        (δ.isNilpotent_of_mem_scalarTorsionIdeal hR hy)).isUnit_add_one
+  exact isUnit_map_iff _ x
 
 /-- **Descent to a rational unit** (Carmeli, Schlank and Yanovski, proof of Proposition 4.3.7): in
 a `p`-local ring with an additive `p`-derivation `δ`, some iterate of `δ` sends a nonzero rational
@@ -269,10 +181,7 @@ theorem exists_isUnit_iterate {x : R} (hx : x ∈ rationalSubring R) (hx0 : x �
   by_cases hpR : IsUnit (p : R)
   · exact ⟨0, hx, isUnit_unitDenSubringHom_of_isUnit_natCast hR hpR ht0⟩
   -- The valuation of `t` is a natural number, since `p` does not divide its denominator.
-  have hden : ¬ p ∣ (t : ℚ).den := fun h ↦
-    hpR ((mem_unitDenSubring_iff.mp t.property).natCast_of_dvd h)
-  have hv : padicValRat p t = (padicValInt p (t : ℚ).num : ℕ) := by
-    rw [padicValRat_def, multiplicity_eq_zero_of_not_dvd hden, Nat.cast_zero, sub_zero]
+  have hv := padicValRat_eq_padicValInt_num_of_not_isUnit hpR t
   -- Induct on the valuation: `δ` replaces `t` by its Fermat quotient, of valuation one less.
   suffices H : ∀ (v : ℕ) (t : unitDenSubring R), (t : ℚ) ≠ 0 → padicValRat p t = v →
       ∃ k : ℕ, δ^[k] (unitDenSubringHom R t) ∈ rationalSubring R ∧

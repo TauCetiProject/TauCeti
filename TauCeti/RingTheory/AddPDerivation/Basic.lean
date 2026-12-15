@@ -8,11 +8,13 @@ module
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.RationalSubring
+import TauCeti.Data.Int.Fermat
 
 /-!
 # Additive `p`-derivations
 
-Fix a prime `p`. An *additive `p`-derivation* on a commutative ring `R` is a function
+Fix a prime `p`. An *additive `p`-derivation* on a commutative ring `R` (`TauCeti.AddPDerivation`,
+defined with its sum-rule API in `TauCeti.RingTheory.DeltaRing.Basic`) is a function
 `δ : R → R` with `δ 1 = 0` and `δ (x + y) = δ x + δ y + (x ^ p + y ^ p - (x + y) ^ p) / p`, where
 the quotient is the integral polynomial `TauCeti.DeltaRing.addCorrection p x y`. Unlike the
 `δ`-operation of a `δ`-ring, no product rule is required. Additive `p`-derivations arise as the
@@ -27,9 +29,6 @@ lowers the `p`-adic valuation of rationals of positive valuation by exactly one.
 
 ## Main definitions
 
-* `TauCeti.AddPDerivation p R`: additive `p`-derivations on `R`.
-* `TauCeti.DeltaRing.toAddPDerivation`: the `δ`-operation of a `δ`-ring, as an additive
-  `p`-derivation.
 * `TauCeti.AddPDerivation.fermatQuotient p`: the Fermat quotient `t ↦ (t - t ^ p) / p` on `ℚ`.
 * `TauCeti.AddPDerivation.quotient`: the additive `p`-derivation induced on `R ⧸ I` when `δ`
   maps the ideal `I` into itself.
@@ -60,75 +59,6 @@ namespace TauCeti
 
 open DeltaRing
 
-/-- An *additive `p`-derivation* on a commutative ring `R` (Carmeli, Schlank and Yanovski,
-Definition 4.1.1): a function `δ : R → R` with `δ 1 = 0` satisfying the sum rule
-`δ (x + y) = δ x + δ y + (x ^ p + y ^ p - (x + y) ^ p) / p` of a `δ`-ring, where the quotient
-is the integral polynomial `TauCeti.DeltaRing.addCorrection p x y`. No product rule is
-imposed. -/
-structure AddPDerivation (p : ℕ) (R : Type*) [CommRing R] where
-  /-- The underlying function. -/
-  toFun : R → R
-  map_add' (x y : R) : toFun (x + y) = toFun x + toFun y + addCorrection p x y
-  map_one' : toFun 1 = 0
-
-namespace AddPDerivation
-
-variable {p : ℕ} {R : Type*} [CommRing R]
-
-instance : FunLike (AddPDerivation p R) R R where
-  coe := toFun
-  coe_injective := by
-    rintro ⟨f, _, _⟩ ⟨g, _, _⟩ h
-    congr
-
-@[ext]
-theorem ext {δ₁ δ₂ : AddPDerivation p R} (h : ∀ x, δ₁ x = δ₂ x) : δ₁ = δ₂ :=
-  DFunLike.ext _ _ h
-
-@[simp]
-theorem coe_mk (f : R → R) (h₁ h₂) : ⇑(⟨f, h₁, h₂⟩ : AddPDerivation p R) = f :=
-  (rfl)
-
-@[simp]
-theorem toFun_eq_coe (δ : AddPDerivation p R) : δ.toFun = ⇑δ :=
-  (rfl)
-
-variable (δ : AddPDerivation p R)
-
-/-- The sum rule of an additive `p`-derivation. -/
-theorem map_add (x y : R) : δ (x + y) = δ x + δ y + addCorrection p x y :=
-  δ.map_add' x y
-
-@[simp]
-theorem map_one : δ 1 = 0 :=
-  δ.map_one'
-
-@[simp]
-theorem map_zero : δ 0 = 0 := by
-  have h := δ.map_add 0 0
-  rw [add_zero, addCorrection_zero_left, add_zero, left_eq_add] at h
-  exact h
-
-/-- The value of an additive `p`-derivation at `-x`. -/
-theorem map_neg (x : R) : δ (-x) = -δ x - addCorrection p x (-x) := by
-  have h := δ.map_add x (-x)
-  rw [add_neg_cancel, map_zero] at h
-  linear_combination -h
-
-end AddPDerivation
-
-/-- The `δ`-operation of a `δ`-ring is an additive `p`-derivation. -/
-def DeltaRing.toAddPDerivation (p : ℕ) (A : Type*) [CommRing A] [DeltaRing p A] :
-    AddPDerivation p A where
-  toFun := delta p
-  map_add' := delta_add
-  map_one' := delta_one
-
-@[simp]
-theorem DeltaRing.coe_toAddPDerivation (p : ℕ) (A : Type*) [CommRing A] [DeltaRing p A] :
-    ⇑(toAddPDerivation p A) = delta p :=
-  (rfl)
-
 namespace AddPDerivation
 
 section FermatQuotient
@@ -147,7 +77,7 @@ noncomputable def fermatQuotient : AddPDerivation p ℚ where
     have h := natCast_mul_addCorrection (p := p) x y
     field_simp
     linear_combination -h
-  map_one' := by simp
+  map_one_eq_zero' := by simp
 
 variable {p}
 
@@ -164,15 +94,6 @@ theorem fermatQuotient_intCast (n : ℤ) :
   rw [fermatQuotient_apply, Int.cast_div (Int.ModEq.pow_prime_eq_self hp.out n).dvd
     (by exact_mod_cast hp.out.ne_zero)]
   simp only [Int.cast_sub, Int.cast_pow, Int.cast_natCast]
-
-/-- If `p` does not divide the integer `b`, then `p` divides `a * b ^ (p - 1) - a ^ p`, by
-Fermat's little theorem. -/
-private theorem natCast_dvd_mul_pow_sub_pow {a b : ℤ} (hb : ¬ (p : ℤ) ∣ b) :
-    (p : ℤ) ∣ a * b ^ (p - 1) - a ^ p := by
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  have hb' : (b : ZMod p) ≠ 0 := fun h ↦ hb ((ZMod.intCast_zmod_eq_zero_iff_dvd b p).mp h)
-  push_cast
-  rw [ZMod.pow_card_sub_one_eq_one hb', ZMod.pow_card, mul_one, sub_self]
 
 /-- The Fermat quotient preserves the subring `ℤ[S⁻¹]` of rationals whose denominator is
 invertible in `R`. If `p` is invertible in `R` this is clear; otherwise `p` does not divide the
@@ -192,7 +113,7 @@ theorem fermatQuotient_mem_unitDenSubring {S : Type*} [Semiring S] {t : ℚ}
     have hden := mem_unitDenSubring_iff.mp ht
     have hb : ¬ (p : ℤ) ∣ (t.den : ℤ) := fun h ↦
       hpu (hden.natCast_of_dvd (Int.natCast_dvd_natCast.mp h))
-    obtain ⟨c, hc⟩ := natCast_dvd_mul_pow_sub_pow (a := t.num) hb
+    obtain ⟨c, hc⟩ := Int.natCast_dvd_mul_pow_sub_pow (a := t.num) hb
     have hmem := intCast_div_natCast_mem_unitDenSubring (R := S) (n := t.den ^ p)
       (by simpa using hden.pow p) c
     convert hmem using 1
@@ -216,39 +137,36 @@ section Quotient
 
 variable (δ : AddPDerivation p R) {I : Ideal R}
 
-/-- If `δ` maps the ideal `I` into itself, then `δ x - δ y ∈ I` whenever `x - y ∈ I`. -/
-theorem map_sub_map_mem (hI : ∀ x ∈ I, δ x ∈ I) {x y : R} (h : x - y ∈ I) : δ x - δ y ∈ I := by
-  have hx : δ x - δ y = δ (x - y) + addCorrection p (x - y) y := by
-    have h' := δ.map_add (x - y) y
-    rw [sub_add_cancel] at h'
-    rw [h']
-    ring
-  rw [hx]
-  exact I.add_mem (hI _ h) (addCorrection_mem_of_mem_left y h)
+/-- `Quotient.lift` computes on `Ideal.Quotient.mk I a`: the latter is by definition the class of
+`a` for the setoid `Submodule.quotientRel I`, on which `Quotient.lift` reduces. -/
+private theorem lift_mk {β : Sort*} (f : R → β)
+    (hf : ∀ a b, (Submodule.quotientRel I).r a b → f a = f b) (a : R) :
+    Quotient.lift (s := Submodule.quotientRel I) f hf (Ideal.Quotient.mk I a) = f a :=
+  (rfl)
 
 variable (I) in
 /-- The additive `p`-derivation induced on `R ⧸ I` by an additive `p`-derivation `δ` with
 `δ I ⊆ I`. It is the only one making the quotient map compatible with `δ`, since that map is
 surjective. -/
 def quotient (hI : ∀ x ∈ I, δ x ∈ I) : AddPDerivation p (R ⧸ I) where
-  toFun := Quotient.lift (fun a ↦ Ideal.Quotient.mk I (δ a)) fun _ _ h ↦
-    Ideal.Quotient.eq.mpr <| δ.map_sub_map_mem hI <| Ideal.Quotient.eq.mp <| Quotient.sound h
+  toFun := Quotient.lift (s := Submodule.quotientRel I) (fun a ↦ Ideal.Quotient.mk I (δ a))
+    fun a b h ↦ Ideal.Quotient.eq.mpr <|
+      δ.map_sub_map_mem hI <| (Submodule.quotientRel_def I).mp h
   map_add' x y := by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [← _root_.map_add]
-    exact (congrArg (Ideal.Quotient.mk I) (δ.map_add a b)).trans
-      (by simp only [_root_.map_add, map_addCorrection]; rfl)
-  map_one' := by
-    rw [← _root_.map_one (Ideal.Quotient.mk I)]
-    exact (congrArg (Ideal.Quotient.mk I) δ.map_one).trans (_root_.map_zero _)
+    rw [← _root_.map_add, lift_mk, lift_mk, lift_mk, δ.map_add, _root_.map_add, _root_.map_add,
+      map_addCorrection]
+  map_one_eq_zero' := by
+    rw [← _root_.map_one (Ideal.Quotient.mk I), lift_mk, δ.map_one_eq_zero, _root_.map_zero]
 
 /-- The induced additive `p`-derivation on `R ⧸ I` sends the class of `x` to the class of
 `δ x`. -/
 @[simp]
 theorem quotient_mk (hI : ∀ x ∈ I, δ x ∈ I) (x : R) :
     δ.quotient I hI (Ideal.Quotient.mk I x) = Ideal.Quotient.mk I (δ x) :=
-  (rfl)
+  lift_mk _ (fun _ _ h ↦ Ideal.Quotient.eq.mpr <|
+    δ.map_sub_map_mem hI <| (Submodule.quotientRel_def I).mp h) x
 
 end Quotient
 
