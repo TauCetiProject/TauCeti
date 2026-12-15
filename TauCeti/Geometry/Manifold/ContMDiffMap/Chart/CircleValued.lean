@@ -173,9 +173,10 @@ private theorem continuous_angleLift [PreconnectedSpace M]
     L g₀ + σn.comp (sub.comp (f.prodMk f₀)) - const (σ 0)
   have hFapply (f : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) (x : M) :
       F f x = L g₀ x + σ (f x - f₀ x) - σ 0 := by
-    simp only [F, coe_sub, coe_add, Pi.add_apply, Pi.sub_apply, const_apply]
-    rw [ContMDiffMap.comp_apply, ContMDiffMap.comp_apply, prodMk_apply]
-    simp only [σn, sub, coeFn_mk]
+    -- `comp_apply` no longer matches once `σn` and `sub` are unfolded, so unfold them last.
+    simp only [F, coe_sub, coe_add, Pi.add_apply, Pi.sub_apply, const_apply, comp_apply,
+      prodMk_apply]
+    simp [σn, sub]
   have hF : Continuous F :=
     (continuous_const.add ((continuous_postcomp_manifoldWeakWhitney σn).comp
       ((continuous_postcomp_manifoldWeakWhitney sub).comp
@@ -188,10 +189,8 @@ private theorem continuous_angleLift [PreconnectedSpace M]
   refine (DFunLike.coe_injective
     (eq_angleLift hL hL₀ g (F g).contMDiff.continuous (fun x ↦ ?_) ?_))
   · have hx := hσδ _ (by simpa [dist_eq_norm] using hg x (mem_univ x))
-    rw [Function.comp_apply, hFapply, AddCircle.coe_sub, AddCircle.coe_add, hL, hx, hσ0,
-      sub_zero, add_sub_cancel]
-  · rw [Function.comp_apply, hFapply, hL₀, apply_eq_zero_of_mem_nhdsZeroAddSubgroup g.property hx₀,
-      hf₀, sub_zero, zero_add, sub_self]
+    simp [hFapply, hL, hx, hσ0, f₀]
+  · simp [hFapply, hL₀, hf₀, apply_eq_zero_of_mem_nhdsZeroAddSubgroup g.property hx₀]
 
 /-- **Circle-valued maps vanishing near a connected set form a contractible space.** Let `M` be a
 compact, simply connected manifold, possibly with boundary or corners, and `s` a nonempty
@@ -214,8 +213,8 @@ theorem contractibleSpace_nhdsZeroAddSubgroup_addCircle [SimplyConnectedSpace M]
       C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯ := fun p ↦
     q.comp ((const (p.1 : ℝ)).prodMk (L p.2))
   have hKapply (p) (x : M) : K p x = (((1 - p.1) * L p.2 x : ℝ) : AddCircle T) := by
-    rw [ContMDiffMap.comp_apply, prodMk_apply, const_apply]
-    simp only [q, coeFn_mk]
+    simp only [K, comp_apply, prodMk_apply, const_apply]
+    simp [q]
   have hKs (p) : K p ∈ nhdsZeroAddSubgroup (I := I) (I' := 𝓘(ℝ)) (G := AddCircle T) (n := n) s :=
     mem_nhdsZeroAddSubgroup_iff.2 <|
       (angleLift_eventually_eq_zero hL hL₀ hs.isPreconnected hx₀ p.2).mono fun x hx ↦ by
