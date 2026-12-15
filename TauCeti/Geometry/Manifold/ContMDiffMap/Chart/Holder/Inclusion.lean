@@ -39,8 +39,9 @@ a common constant and tend to zero uniformly, so their `β`-Hölder seminorms te
 (`TendstoUniformlyOn.eventually_holderOnWith`). A limit in the finite-atlas `C^k` norm of a
 bounded family lies in `C^{k,α}(M, F)`, since Hölder bounds pass to pointwise limits
 (`TauCeti.CompactChartAtlas.CkHolderSpace.exists_toContMDiffMap_eq_and_tendsto_inclusionL`).
-For finite-dimensional `F`, together with the Arzelà–Ascoli theorem on the pieces, this shows
-that bounded sets of `C^{k,α}(M, F)` are relatively compact in `C^{k,β}(M, F)`.
+So a subsequence of a bounded family that converges in the finite-atlas `C^k` norm (for
+instance one obtained from the Arzelà–Ascoli theorem on the pieces, for finite-dimensional `F`)
+also converges in `C^{k,β}(M, F)`; the Arzelà–Ascoli step itself is not proved here.
 
 ## Main definitions
 
