@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.Projective
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 import TauCeti.Topology.Algebra.Group.CharacterExtension
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Splitting commutative topological groups along open divisible subgroups and free quotients
@@ -34,8 +33,8 @@ Two situations supply the retraction or the section without any further topologi
   open, since `F` is discrete.
 
 In the structure theory of locally compact abelian groups the first splitting detaches an open
-vector subgroup `ℝᵃ × 𝕋ᵇ` from a group locally isomorphic to a vector group, and the second
-splits off the discrete free part of an open surjection onto `ℝⁿ × ℤᵏ`.
+divisible subgroup `ℝᵃ × 𝕋ᵇ` (the identity component) from a group locally isomorphic to a vector
+group, and the second splits off the discrete free part of an open surjection onto `ℝⁿ × ℤᵏ`.
 
 ## Main definitions
 
@@ -114,7 +113,7 @@ theorem exists_continuous_retraction_of_isOpen_of_divisible (D : Subgroup G)
   obtain ⟨r, hrc, hr, -⟩ :=
     (MonoidHom.exists_continuous_domRestrict_eq_iff_of_isOpen (N := ⊥) (MonoidHom.id D) hD).mpr
       ⟨continuous_id, by simp⟩
-  exact ⟨⟨r, hrc⟩, fun x ↦ congrArg (· x) hr⟩
+  exact ⟨⟨r, hrc⟩, fun x ↦ by simpa [MonoidHom.domRestrict_apply] using DFunLike.congr_fun hr x⟩
 
 /-- **Open divisible subgroups split.** If `D` is an open subgroup of a commutative topological
 group `G` and every element of `D` has an `n`-th root in `D` for every `n ≠ 0`, then `G` is
@@ -144,7 +143,7 @@ theorem exists_rightInverse_of_surjective (q : G →ₜ* F) (hq : Function.Surje
     (MonoidHom.toAdditive (q : G →* F)).toIntLinearMap LinearMap.id hq
   refine ⟨⟨MonoidHom.toAdditive.symm h.toAddMonoidHom, continuous_of_discreteTopology⟩,
     fun t ↦ ?_⟩
-  exact congrArg Additive.toMul (LinearMap.congr_fun hh (Additive.ofMul t))
+  simpa using congrArg Additive.toMul (LinearMap.congr_fun hh (Additive.ofMul t))
 
 /-- **Free discrete quotients split.** A surjective continuous homomorphism `q` from a commutative
 topological group `G` onto a discrete group `F` that is projective as a `ℤ`-module, for instance
