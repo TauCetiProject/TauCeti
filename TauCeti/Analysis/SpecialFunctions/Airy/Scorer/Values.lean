@@ -168,7 +168,7 @@ theorem hasSum_scorerGi (z : ℂ) :
     (1 / 2 * cexp (π * I / 3))).add ((hasSum_scorerHi (z * cexp (2 * π * I / 3))).mul_left
     (1 / 2 * cexp (-(π * I / 3)))) using 1
   funext k
-  rw [← half_exp_mul_pow_add_half_exp_mul_pow k, ← mul_assoc _ z, ← mul_assoc _ z, mul_pow,
+  rw [← Nat.half_exp_mul_pow_add_half_exp_mul_pow k, ← mul_assoc _ z, ← mul_assoc _ z, mul_pow,
     mul_pow]
   ring
 
@@ -187,7 +187,7 @@ theorem hasSum_deriv_scorerGi (z : ℂ) :
   have hcos : (Real.cos ((2 * k + 1) * π / 3) : ℂ) = Real.cos ((2 * (k + 1 : ℕ) - 1) * π / 3) := by
     push_cast
     ring_nf
-  rw [hcos, ← half_exp_mul_pow_add_half_exp_mul_pow (k + 1), ← mul_assoc _ z, ← mul_assoc _ z,
+  rw [hcos, ← Nat.half_exp_mul_pow_add_half_exp_mul_pow (k + 1), ← mul_assoc _ z, ← mul_assoc _ z,
     mul_pow, mul_pow]
   ring
 

@@ -42,7 +42,7 @@ Weber's equation and its oscillatory form.
   `exp (2 π i / 3) exp (-2 π i / 3) = 1`;
 * `Complex.exp_two_pi_mul_I_div_three_sq`, `Complex.exp_neg_two_pi_mul_I_div_three_sq`:
   `exp (±2 π i / 3) ^ 2 = exp (∓2 π i / 3)`;
-* `Complex.half_exp_mul_pow_add_half_exp_mul_pow`:
+* `Nat.half_exp_mul_pow_add_half_exp_mul_pow`:
   `½ exp (π i / 3) exp (-2 π i / 3) ^ k + ½ exp (-π i / 3) exp (2 π i / 3) ^ k
   = cos ((2k − 1) π / 3)`;
 * `Complex.half_exp_mul_exp_add_add_half_exp_mul_exp_add`: the same weights combine
@@ -195,13 +195,12 @@ theorem exp_neg_two_pi_mul_I_div_three_sq :
       exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three +
     cexp (2 * π * I / 3) * exp_neg_two_pi_mul_I_div_three_pow_three
 
-
 /-- The weights `½ e^{±πi/3}` against the `k`-th powers of `e^{∓2πi/3}` give a cosine:
 `½ e^{πi/3} (e^{−2πi/3})^k + ½ e^{−πi/3} (e^{2πi/3})^k = cos((2k − 1)π/3)`. These are the
 weights of the connection formula
 `Gi(z) = ½ e^{πi/3} Hi(z e^{−2πi/3}) + ½ e^{−πi/3} Hi(z e^{2πi/3})` (DLMF 9.12.12) applied to
 the `k`-th Maclaurin coefficients. -/
-theorem half_exp_mul_pow_add_half_exp_mul_pow (k : ℕ) :
+theorem _root_.Nat.half_exp_mul_pow_add_half_exp_mul_pow (k : ℕ) :
     1 / 2 * cexp (π * I / 3) * cexp (-(2 * π * I / 3)) ^ k +
         1 / 2 * cexp (-(π * I / 3)) * cexp (2 * π * I / 3) ^ k =
       (Real.cos ((2 * k - 1) * π / 3) : ℂ) := by
@@ -218,20 +217,19 @@ theorem half_exp_mul_exp_add_add_half_exp_mul_exp_add (a w : ℂ) :
     1 / 2 * cexp (π * I / 3) * cexp (a + w * cexp (-(2 * π * I / 3))) +
         1 / 2 * cexp (-(π * I / 3)) * cexp (a + w * cexp (2 * π * I / 3)) =
       -(cexp (a - w / 2) * cos (√3 * w / 2 + 2 * π / 3)) := by
-  set x : ℂ := √3 * w / 2 + 2 * π / 3
-  -- Each weighted exponential is `e^{±πi} = −1` times one of the two exponentials of `cos x`.
-  have h₁ : cexp (π * I / 3) * cexp (a + w * cexp (-(2 * π * I / 3))) =
-      cexp (π * I) * (cexp (a - w / 2) * cexp (-x * I)) := by
-    simp only [exp_neg_two_pi_mul_I_div_three, ← exp_add]
-    congr 1
-    ring
-  have h₂ : cexp (-(π * I / 3)) * cexp (a + w * cexp (2 * π * I / 3)) =
-      cexp (-(π * I)) * (cexp (a - w / 2) * cexp (x * I)) := by
-    simp only [exp_two_pi_mul_I_div_three, ← exp_add]
-    congr 1
-    ring
-  rw [cos, mul_assoc (1 / 2 : ℂ) (cexp (π * I / 3)), h₁,
-    mul_assoc (1 / 2 : ℂ) (cexp (-(π * I / 3))), h₂, exp_neg, exp_pi_mul_I]
-  ring
+  -- The weighted exponentials carry the phases `∓y` with `y = √3 w/2 − π/3`, and `y` differs by
+  -- `π` from the phase of the cosine on the right.
+  have hcos : cos (√3 * w / 2 - π / 3) = -cos (√3 * w / 2 + 2 * π / 3) := by
+    rw [← cos_sub_pi]
+    ring_nf
+  calc _ = 1 / 2 * cexp (a - w / 2 + -(√3 * w / 2 - π / 3) * I) +
+        1 / 2 * cexp (a - w / 2 + (√3 * w / 2 - π / 3) * I) := by
+        rw [exp_neg_two_pi_mul_I_div_three, exp_two_pi_mul_I_div_three]
+        simp only [mul_assoc, ← exp_add]
+        ring_nf
+    _ = cexp (a - w / 2) * cos (√3 * w / 2 - π / 3) := by
+        rw [cos, exp_add, exp_add]
+        ring
+    _ = _ := by rw [hcos, mul_neg]
 
 end Complex
