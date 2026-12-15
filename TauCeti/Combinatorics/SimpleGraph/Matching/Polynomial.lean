@@ -62,15 +62,15 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
   `(-1)^|M| x^(|s| - 2|M|)` over the matchings `M` of `G` whose vertices lie in `s`.
 * `SimpleGraph.matchingPolynomial_sum`: `μ` is multiplicative on disjoint unions,
   `μ(G ⊕g H) = μ(G) μ(H)` (Godsil, Theorem 2.1 (a)).
+* `SimpleGraph.derivative_matchingPolynomial`: the derivative of `μ(G)` is `Σ_v μ(G - v)`, where
+  `G - v` is `G.induce {v}ᶜ` (Godsil, Theorem 2.1 (d)). Both follow by regrouping the sum over
+  matchings: a matching of `G ⊕g H` is a pair of matchings, and a matching of `G` with `k` edges
+  misses exactly `n - 2k` vertices.
 * `SimpleGraph.matchingCount_congr`, `SimpleGraph.matchingPolynomial_congr`: isomorphic graphs
   have the same matching numbers and the same matching polynomial.
 * `SimpleGraph.matchingPolynomial_induce_eq_mul_induce_sdiff`: if no edge joins `t ⊆ s` to
   `s \ t`, then `μ(G[s]) = μ(G[t]) μ(G[s \ t])` for the induced graphs, and
   `SimpleGraph.matchingPolynomial_induce_induce`: inducing twice is inducing once.
-* `SimpleGraph.derivative_matchingPolynomial`: the derivative of `μ(G)` is `Σ_v μ(G - v)`, where
-  `G - v` is `G.induce {v}ᶜ` (Godsil, Theorem 2.1 (d)). Both follow by regrouping the sum over
-  matchings: a matching of `G ⊕g H` is a pair of matchings, and a matching of `G` with `k` edges
-  misses exactly `n - 2k` vertices.
 
 * `SimpleGraph.matchingPolynomial_eq_X_mul_sub_sum`: the vertex-deletion recurrence
   `μ(G) = x μ(G - u) - Σ_(w ~ u) μ(G - u - w)` (Godsil, Theorem 2.1 (c)).

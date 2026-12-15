@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Polynomial
 public import TauCeti.Combinatorics.SimpleGraph.PathTree.RootDeletion
 
+import Mathlib.Data.Set.Subset
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.Maps
 
@@ -102,11 +103,7 @@ private theorem exists_matchingPolynomial_induce_pathTree_eq_mul [Finite V]
   have hC : ({r, p}ᶜ : Set (Σ v, G.Path u v)) \ (S \ {p}) = C := by
     ext q
     simp only [C, Set.mem_sdiff, Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨hq, hqS⟩
-      exact ⟨fun h ↦ hq (.inl h), fun h ↦ hqS ⟨h, fun h' ↦ hq (.inr h')⟩⟩
-    · rintro ⟨hq, hqS⟩
-      exact ⟨fun h ↦ h.elim hq fun h ↦ hqS (h ▸ hpS), fun h ↦ hqS h.1⟩
+    grind
   have hsub : S \ {p} ⊆ {r, p}ᶜ := by
     rintro q ⟨hqS, hq⟩ (h | h)
     · exact hrS (h ▸ hqS)
@@ -123,14 +120,7 @@ than `u` and `w`: deleting `w` from `G - u` is deleting both `u` and `w` from `G
 private theorem image_val_compl_singleton (w : G.neighborSet u) :
     Subtype.val '' ({⟨w, G.neighborSet_subset_compl u w.property⟩}ᶜ : Set ({u}ᶜ : Set V)) =
       ({u, w.val}ᶜ : Set V) := by
-  ext x
-  simp only [Set.mem_image, Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_insert_iff,
-    not_or]
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    exact ⟨y.property, fun h ↦ hy (Subtype.ext h)⟩
-  · rintro ⟨hxu, hxw⟩
-    exact ⟨⟨x, hxu⟩, fun h ↦ hxw (congrArg Subtype.val h), rfl⟩
+  rw [Set.image_val_compl, Set.image_singleton, Set.insert_eq, Set.compl_union, Set.sdiff_eq]
 
 /-- **Godsil's identity.** For a graph `G` on a finite vertex type, a vertex `u` and the path
 tree `T` of `G` at `u`, `μ(G - u) μ(T) = μ(G) μ(T - u)`, where `T - u` deletes the root of `T`.
