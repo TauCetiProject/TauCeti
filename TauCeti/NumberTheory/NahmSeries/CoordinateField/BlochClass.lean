@@ -9,7 +9,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.NumberTheory.NahmSeries.BlochClass
 public import TauCeti.NumberTheory.NahmSeries.CoordinateField.Basic
 public import TauCeti.RingTheory.BlochGroup.Exterior
-import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.LinearAlgebra.Matrix.Integer
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The Bloch classes of the positive Nahm solution
@@ -35,11 +36,11 @@ roots `y i` of the `x i`. There the coherent equations `1 - y i ^ d = ∏ j, y j
 `x i = y i ^ d` and `1 - x i` with integral exponents, so the unmultiplied class
 `β = ∑ i, [y i ^ d]` (`TauCeti.coherentNahmClass A d`) is already an exterior-square cycle
 (`TauCeti.coherentNahmClass_mem_exteriorBlochGroup`). Restriction from `ℚ(x)` to `ℚ(y)` sends
-`∑ i, [x i]` to `β` (`TauCeti.map_inclusion_nahmClass`), hence `c_d` to `d • β`
+`∑ i, [x i]` to `β` (`TauCeti.preBloch.map_inclusion_nahmClass`), hence `c_d` to `d • β`
 (`TauCeti.exteriorBlochGroup.map_inclusion_integralNahmClass`), and the rationalised class `ξ_A` to
-`1 ⊗ β` (`TauCeti.lTensor_map_inclusion_rationalNahmClass`). These are statements over two
-different fields: over `ℚ(x)` only the multiple `c_d` of `∑ i, [x i]` is shown to be a cycle,
-whereas over `ℚ(y)` the class `β` is one.
+`1 ⊗ β` (`TauCeti.exteriorBlochGroup.lTensor_map_inclusion_rationalNahmClass`). These are
+statements over two different fields: over `ℚ(x)` only the multiple `c_d` of `∑ i, [x i]` is shown
+to be a cycle, whereas over `ℚ(y)` the class `β` is one.
 
 When the unsigned Nahm equations of `A` do not have exactly one solution, `x` is the junk value `0`
 and all these classes vanish.
@@ -62,10 +63,10 @@ and all these classes vanish.
 * `TauCeti.rationalNahmClass_eq`: the rationalised class is `d⁻¹ ⊗ c_d` for every positive `d`
   with `d A` integral.
 * `TauCeti.lTensor_subtype_rationalNahmClass`: its image in `ℚ ⊗ P(ℚ(x))` is `1 ⊗ ∑ i, [x i]`.
-* `TauCeti.map_inclusion_nahmClass`,
+* `TauCeti.preBloch.map_inclusion_nahmClass`,
   `TauCeti.exteriorBlochGroup.map_inclusion_integralNahmClass`,
-  `TauCeti.lTensor_map_inclusion_rationalNahmClass`: restriction to the coherent Nahm field sends
-  `∑ i, [x i]` to `β`, `c_d` to `d • β`, and `ξ_A` to `1 ⊗ β`.
+  `TauCeti.exteriorBlochGroup.lTensor_map_inclusion_rationalNahmClass`: restriction to the
+  coherent Nahm field sends `∑ i, [x i]` to `β`, `c_d` to `d • β`, and `ξ_A` to `1 ⊗ β`.
 
 ## References
 
@@ -99,7 +100,7 @@ variable (A d) in
 /-- The class `β = ∑ i, [y i ^ d]` of a rational matrix `A` in the pre-Bloch group of the coherent
 Nahm field `ℚ(y)`, where `y` is the positive root lift of the positive solution `x` of the
 unsigned Nahm equations of `A`. For `d ≠ 0` its terms are the symbols `[x i]`, as `y i ^ d = x i`,
-and it is the image of the Nahm class (`TauCeti.map_inclusion_nahmClass`). -/
+and it is the image of the Nahm class (`TauCeti.preBloch.map_inclusion_nahmClass`). -/
 noncomputable def coherentNahmClass : preBloch (coherentNahmField A d) :=
   ∑ i, preBlochSymbol (coherentNahmField.gen A d i ^ d)
 
@@ -143,7 +144,7 @@ theorem boundary_nsmul_nahmClass (hA : A.IsSymm) (hM : M.map ((↑) : ℤ → �
         (Additive.ofMul (Units.mk0 _ (nahmField.gen_ne_zero h i)))
         (Additive.ofMul (Units.mk0 _ (nahmField.gen_ne_zero h i))) := by
   have := boundary_nsmul_sum_preBlochSymbol (ε := 1)
-    ((Matrix.isSymm_map_iff Int.cast_injective).1 (hM ▸ hA.smul _))
+    (Matrix.isSymm_of_map_intCast_eq_smul hA hM)
     (x := fun i ↦ Units.mk0 _ (nahmField.gen_ne_zero h i)) fun i ↦ by
       simpa [Units.coe_prod, Units.val_zpow_eq_zpow_val] using nahmField.one_sub_gen_pow_eq h hM i
   simpa [nahmClass_def] using this
@@ -193,34 +194,16 @@ theorem nsmul_integralNahmClass_comm (hA : A.IsSymm) {e : ℕ} {N : Matrix ι ι
 
 /-! ### The rationalised Nahm class -/
 
-/-- In `ℚ ⊗ G`, `(n q)⁻¹ ⊗ n • g = q⁻¹ ⊗ g` for `n ≠ 0`. -/
-private theorem inv_mul_tmul_nsmul {G : Type*} [AddCommGroup G] {n : ℕ} (hn : n ≠ 0) (q : ℚ)
-    (g : G) : ((n : ℚ) * q)⁻¹ ⊗ₜ[ℤ] (n • g) = q⁻¹ ⊗ₜ[ℤ] g := by
-  rw [← smul_tmul, nsmul_eq_mul, mul_inv, ← mul_assoc, mul_inv_cancel₀ (by exact_mod_cast hn),
-    one_mul]
-
-/-- The product of the denominators of the entries of a rational matrix `A` clears them. -/
-private theorem exists_map_intCast_eq_prod_den_smul (A : Matrix ι ι ℚ) :
-    ∃ M : Matrix ι ι ℤ, M.map ((↑) : ℤ → ℚ) = ((∏ i, ∏ j, (A i j).den : ℕ) : ℚ) • A := by
-  have hdvd (i j : ι) : ((A i j).den : ℤ) ∣ ((∏ i, ∏ j, (A i j).den : ℕ) : ℤ) :=
-    Int.natCast_dvd_natCast.2 <|
-      (Finset.dvd_prod_of_mem (fun j ↦ (A i j).den) (Finset.mem_univ j)).trans
-        (Finset.dvd_prod_of_mem (fun i ↦ ∏ j, (A i j).den) (Finset.mem_univ i))
-  choose M hM using fun i j ↦ (Rat.den_dvd_iff_exists_mul_intCast_eq (A i j) _).1 (hdvd i j)
-  refine ⟨Matrix.of M, ?_⟩
-  ext i j
-  simp [← hM i j, mul_comm]
-
 variable (A) in
 /-- The *rationalised Nahm class* `ξ_A = c_d / d` of a symmetric rational matrix `A`: the element
 `d⁻¹ ⊗ c_d` of $\mathbb{Q} \otimes \tilde{B}(\mathbb{Q}(x))$, where `c_d = d • ∑ i, [x i]` is the
 integral Nahm class for a positive integer `d` with `d A` integral. It does not depend on `d`
-(`TauCeti.rationalNahmClass_eq`); the definition uses the product of the denominators of the
-entries of `A`. It is the junk value `0` when `A` is not symmetric. -/
+(`TauCeti.rationalNahmClass_eq`); the definition uses the denominator `A.den` of `A`, with
+`A.num = A.den • A`. It is the junk value `0` when `A` is not symmetric. -/
 noncomputable def rationalNahmClass : ℚ ⊗[ℤ] exteriorBlochGroup (nahmField A) :=
   if hA : A.IsSymm then
-    ((∏ i, ∏ j, (A i j).den : ℕ) : ℚ)⁻¹ ⊗ₜ
-      integralNahmClass hA (exists_map_intCast_eq_prod_den_smul A).choose_spec
+    (A.den : ℚ)⁻¹ ⊗ₜ integralNahmClass hA (M := A.num)
+      (by simpa using Matrix.map_num_eq_den_smul_map (R := ℚ) A)
   else 0
 
 /-- **The rationalised Nahm class does not depend on the denominator.** For a symmetric rational
@@ -228,11 +211,9 @@ matrix `A` and every `d ≠ 0` with `M = d A` integral, `ξ_A = d⁻¹ ⊗ c_d`.
 theorem rationalNahmClass_eq (hA : A.IsSymm) (hd : d ≠ 0)
     (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) :
     rationalNahmClass A = (d : ℚ)⁻¹ ⊗ₜ integralNahmClass hA hM := by
-  have hd₀ : (∏ i, ∏ j, (A i j).den) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun i _ ↦ Finset.prod_ne_zero_iff.2 fun j _ ↦ (A i j).den_ne_zero
   simp only [rationalNahmClass, hA, ↓reduceDIte]
-  rw [← inv_mul_tmul_nsmul hd, nsmul_integralNahmClass_comm,
-    ← Nat.cast_comm, inv_mul_tmul_nsmul hd₀]
+  rw [← inv_natCast_mul_tmul_nsmul (Nat.cast_ne_zero.2 hd), nsmul_integralNahmClass_comm,
+    ← Nat.cast_comm, inv_natCast_mul_tmul_nsmul (Nat.cast_ne_zero.2 A.den_ne_zero)]
 
 /-- The rationalised Nahm class of a matrix that is not symmetric is the junk value `0`. -/
 theorem rationalNahmClass_of_not_isSymm (hA : ¬A.IsSymm) : rationalNahmClass A = 0 := by
@@ -243,19 +224,16 @@ matrix `A`, the rationalised Nahm class `ξ_A` maps to `1 ⊗ ∑ i, [x i]`. -/
 theorem lTensor_subtype_rationalNahmClass (hA : A.IsSymm) :
     (exteriorBlochGroup (nahmField A)).subtype.toIntLinearMap.lTensor ℚ (rationalNahmClass A) =
       1 ⊗ₜ nahmClass A := by
-  obtain ⟨M, hM⟩ := exists_map_intCast_eq_prod_den_smul A
-  have hd₀ : (∏ i, ∏ j, (A i j).den) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun i _ ↦ Finset.prod_ne_zero_iff.2 fun j _ ↦ (A i j).den_ne_zero
-  rw [rationalNahmClass_eq hA hd₀ hM, LinearMap.lTensor_tmul, AddMonoidHom.coe_toIntLinearMap,
-    AddSubgroup.subtype_apply, coe_integralNahmClass, ← mul_one ((_ : ℕ) : ℚ),
-    inv_mul_tmul_nsmul hd₀, inv_one]
+  simp only [rationalNahmClass, hA, ↓reduceDIte]
+  rw [LinearMap.lTensor_tmul, AddMonoidHom.coe_toIntLinearMap, AddSubgroup.subtype_apply,
+    coe_integralNahmClass, inv_natCast_tmul_nsmul (Nat.cast_ne_zero.2 A.den_ne_zero)]
 
 /-! ### Restriction to the coherent Nahm field -/
 
 /-- **Restriction of the Nahm class.** For `d ≠ 0`, the inclusion of the Nahm field `ℚ(x)` into the
 coherent Nahm field `ℚ(y)` sends `∑ i, [x i]` to `β = ∑ i, [y i ^ d]`. -/
 @[simp]
-theorem map_inclusion_nahmClass (hd : d ≠ 0) :
+theorem preBloch.map_inclusion_nahmClass (hd : d ≠ 0) :
     preBloch.map (IntermediateField.inclusion (nahmField_le_coherentNahmField A hd) :
       nahmField A →+* coherentNahmField A d) (nahmClass A) = coherentNahmClass A d := by
   simp [nahmClass_def, coherentNahmClass_def, preBloch.map_preBlochSymbol_of_isLocalHom,
@@ -272,7 +250,7 @@ theorem coherentNahmClass_mem_exteriorBlochGroup (hA : A.IsSymm)
   by_cases h : NahmEq (A.map ((↑) : ℚ → ℝ)) (nahmSolution (A.map ((↑) : ℚ → ℝ)))
   · have := toExterior_boundary_sum_preBlochSymbol_pow_eq_zero
       (y := fun i ↦ Units.mk0 _ (coherentNahmField.gen_ne_zero h d i))
-      ((Matrix.isSymm_map_iff Int.cast_injective).1 (hM ▸ hA.smul _)) fun i ↦ by
+      (Matrix.isSymm_of_map_intCast_eq_smul hA hM) fun i ↦ by
         simpa [Units.coe_prod, Units.val_zpow_eq_zpow_val] using
           coherentNahmField.one_sub_gen_pow_eq h hd hM i
     simpa [coherentNahmClass_def] using this
@@ -287,20 +265,20 @@ theorem exteriorBlochGroup.map_inclusion_integralNahmClass (hA : A.IsSymm) (hd :
         nahmField A →+* coherentNahmField A d) (integralNahmClass hA hM) =
       d • ⟨coherentNahmClass A d, coherentNahmClass_mem_exteriorBlochGroup hA hM⟩ :=
   Subtype.ext <| by
-    rw [exteriorBlochGroup.coe_map, coe_integralNahmClass, map_nsmul, map_inclusion_nahmClass hd,
-      AddSubmonoidClass.coe_nsmul]
+    rw [exteriorBlochGroup.coe_map, coe_integralNahmClass, map_nsmul,
+      preBloch.map_inclusion_nahmClass hd, AddSubmonoidClass.coe_nsmul]
 
 /-- **Restriction of the rationalised Nahm class.** For a symmetric rational matrix `A` and
 `d ≠ 0` with `M = d A` integral, the inclusion of the Nahm field into the coherent Nahm field
 sends the rationalised Nahm class `ξ_A` to `1 ⊗ β`: over the coherent Nahm field, `ξ_A` is the
 image of the integral class `β = ∑ i, [y i ^ d]`. -/
-theorem lTensor_map_inclusion_rationalNahmClass (hA : A.IsSymm) (hd : d ≠ 0)
+theorem exteriorBlochGroup.lTensor_map_inclusion_rationalNahmClass (hA : A.IsSymm) (hd : d ≠ 0)
     (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) :
     (exteriorBlochGroup.map (IntermediateField.inclusion (nahmField_le_coherentNahmField A hd) :
         nahmField A →+* coherentNahmField A d)).toIntLinearMap.lTensor ℚ (rationalNahmClass A) =
       1 ⊗ₜ ⟨coherentNahmClass A d, coherentNahmClass_mem_exteriorBlochGroup hA hM⟩ := by
   rw [rationalNahmClass_eq hA hd hM, LinearMap.lTensor_tmul, AddMonoidHom.coe_toIntLinearMap,
-    exteriorBlochGroup.map_inclusion_integralNahmClass hA hd hM, ← mul_one ((_ : ℕ) : ℚ),
-    inv_mul_tmul_nsmul hd, inv_one]
+    exteriorBlochGroup.map_inclusion_integralNahmClass hA hd hM,
+    inv_natCast_tmul_nsmul (Nat.cast_ne_zero.2 hd)]
 
 end TauCeti

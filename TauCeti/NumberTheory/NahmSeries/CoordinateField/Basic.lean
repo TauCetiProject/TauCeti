@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.NumberTheory.NahmSeries.Algebraicity.PositiveSolution
+import TauCeti.LinearAlgebra.Matrix.Integer
 
 /-!
 # The coordinate fields of the positive Nahm solution
@@ -224,16 +225,6 @@ theorem coherentNahmField.inclusion_gen (A : Matrix ι ι ℚ) {e : ℕ} (h : e 
   simpa using congrArg ((↑) : ℝ → ℂ)
     (positiveRootLift_mul_pow (d := d) (left_ne_zero_of_mul h) (nahmSolution_nonneg _ i)).symm
 
-omit [Fintype ι] in
-/-- If `M = d A` over `ℚ`, then also `M = d A` over `ℝ`. -/
-private theorem map_intCast_real_eq_smul {M : Matrix ι ι ℤ}
-    (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) :
-    M.map ((↑) : ℤ → ℝ) = (d : ℝ) • A.map ((↑) : ℚ → ℝ) := by
-  have h := congrArg (Matrix.map · ((↑) : ℚ → ℝ)) hM
-  simp only [Matrix.map_map, Matrix.map_smul' _ _ _ (Rat.cast_mul (α := ℝ)),
-    Rat.cast_natCast] at h
-  simpa [Function.comp_def] using h
-
 /-- **The coherent equations in the coherent Nahm field.** If the positive solution of the unsigned
 Nahm equations of `A` is an actual solution and `M = d A` is integral with `d ≠ 0`, then the
 generators `y i` of the coherent Nahm field satisfy `1 - y i ^ d = ∏ j, y j ^ M i j`. -/
@@ -241,8 +232,8 @@ theorem coherentNahmField.one_sub_gen_pow_eq
     (h : NahmEq (A.map ((↑) : ℚ → ℝ)) (nahmSolution (A.map ((↑) : ℚ → ℝ)))) (hd : d ≠ 0)
     {M : Matrix ι ι ℤ} (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) (i : ι) :
     1 - coherentNahmField.gen A d i ^ d = ∏ j, coherentNahmField.gen A d j ^ M i j := by
-  have h' := congrArg ((↑) : ℝ → ℂ)
-    (h.one_sub_positiveRootLift_pow_eq hd (map_intCast_real_eq_smul hM) i)
+  have h' := congrArg ((↑) : ℝ → ℂ) (h.one_sub_positiveRootLift_pow_eq hd
+    (by simpa using Matrix.map_intCast_eq_smul_map_of_map_intCast_eq_smul (R := ℝ) hM) i)
   push_cast at h'
   ext
   push_cast
@@ -255,7 +246,8 @@ theorem nahmField.one_sub_gen_pow_eq
     (h : NahmEq (A.map ((↑) : ℚ → ℝ)) (nahmSolution (A.map ((↑) : ℚ → ℝ))))
     {M : Matrix ι ι ℤ} (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) (i : ι) :
     (1 - nahmField.gen A i) ^ d = ∏ j, nahmField.gen A j ^ M i j := by
-  have h' := congrArg ((↑) : ℝ → ℂ) (h.one_sub_pow_eq (map_intCast_real_eq_smul hM) i)
+  have h' := congrArg ((↑) : ℝ → ℂ) (h.one_sub_pow_eq
+    (by simpa using Matrix.map_intCast_eq_smul_map_of_map_intCast_eq_smul (R := ℝ) hM) i)
   push_cast at h'
   ext
   push_cast
