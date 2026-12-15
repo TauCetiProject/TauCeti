@@ -191,18 +191,15 @@ theorem isWeakHomotopyEquivalence_fiber_map_iff_overPullbackMap
     IsWeakHomotopyEquivalence (fiber.map f hf s) ↔
       IsWeakHomotopyEquivalence ((Over.pullback (const s : Δ[0] ⟶ S)).map
         (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
-  constructor
-  · intro h
-    have hc := IsWeakHomotopyEquivalence.comp (fiber.map f hf s)
-      (fiber.isPullback q s).isoPullback.hom
-    rw [fiber.map_isoPullback_hom] at hc
-    exact IsWeakHomotopyEquivalence.of_precomp (fiber.isPullback p s).isoPullback.hom _
-  · intro h
-    have : IsWeakHomotopyEquivalence
-        (fiber.map f hf s ≫ (fiber.isPullback q s).isoPullback.hom) := by
-      rw [fiber.map_isoPullback_hom]
-      infer_instance
-    exact IsWeakHomotopyEquivalence.of_postcomp _ (fiber.isPullback q s).isoPullback.hom
+  let P : MorphismProperty SSet.{u} := fun _ _ g ↦ IsWeakHomotopyEquivalence g
+  have : P.RespectsIso := MorphismProperty.RespectsIso.mk _
+    (fun i g hg ↦ by
+      have : IsWeakHomotopyEquivalence g := hg
+      exact IsWeakHomotopyEquivalence.comp i.hom g)
+    (fun i g hg ↦ by
+      have : IsWeakHomotopyEquivalence g := hg
+      exact IsWeakHomotopyEquivalence.comp g i.hom)
+  exact fiber.map_iff_overPullbackMap P hf s
 
 /-- A section of a weak homotopy equivalence can be cancelled when testing whether a
 composite with an arbitrary target map is a weak homotopy equivalence. -/
@@ -303,7 +300,7 @@ instance IsWeaklyContractible.op (K : SSet.{u}) [IsWeaklyContractible K] :
       ext m y
       have hrev : SimplexCategory.rev.map (m.unop.const ⦋0⦌ 0) = m.unop.const ⦋0⦌ 0 :=
         Subsingleton.elim (α := m.unop ⟶ ⦋0⦌) _ _
-      simp [ε, opFunctor_map, op_map, hrev]
+      simp [ε]
     rw [h₀, h₁] at H'
     obtain ⟨H'⟩ := Homotopy.nonempty_symm (Z := Z) H'
     exact ⟨const (opObjEquiv z), by simpa only [comp_const] using Nonempty.intro H'⟩

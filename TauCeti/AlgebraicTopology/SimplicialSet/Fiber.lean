@@ -283,6 +283,15 @@ lemma fiber.map_isoPullback_hom {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : 
         (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
   apply pullback.hom_ext <;> simp
 
+/-- Iso-invariant properties of the map on fibres can be checked by base change. -/
+theorem fiber.map_iff_overPullbackMap (P : MorphismProperty SSet.{u}) [P.RespectsIso]
+    {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y} (hf : f ≫ q = p) (s : S _⦋0⦌) :
+    P (fiber.map f hf s) ↔
+      P ((Over.pullback (const s : Δ[0] ⟶ S)).map
+        (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
+  rw [← P.cancel_right_of_respectsIso (fiber.map f hf s) (fiber.isPullback q s).isoPullback.hom,
+    fiber.map_isoPullback_hom, P.cancel_left_of_respectsIso]
+
 /-- Restricting a map over `Y` to the fibres over a vertex is a base change. -/
 lemma fiber.isPullback_map {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y}
     (g : X ⟶ X') (hg : g ≫ q' = q) (y : Y _⦋0⦌) :

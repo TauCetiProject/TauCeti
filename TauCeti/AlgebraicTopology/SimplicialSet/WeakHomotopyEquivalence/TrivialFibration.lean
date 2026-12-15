@@ -149,9 +149,10 @@ theorem isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms
     IsWeakHomotopyEquivalence ((Over.pullback u).map f).left := by
   let F := Over.pullback u ⋙ Over.forget K
   have preserve {C D : Over S} (h : C ⟶ D) (hh : (monomorphisms SSet.{u}).rlp h.left) :
-      IsWeakHomotopyEquivalence (F.map h) :=
-    isWeakHomotopyEquivalence_of_rlp_monomorphisms
-      ((monomorphisms SSet.{u}).rlp.overPullbackMap u h hh)
+      IsWeakHomotopyEquivalence (F.map h) := by
+    simpa only [F, Functor.comp_map, Over.forget_map] using
+      isWeakHomotopyEquivalence_of_rlp_monomorphisms
+        ((monomorphisms SSet.{u}).rlp.overPullbackMap u h hh)
   have := preserve k hk
   have : IsWeakHomotopyEquivalence (F.map g ≫ F.map k) := by
     rw [← F.map_comp]
@@ -162,6 +163,7 @@ theorem isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms
   have : IsWeakHomotopyEquivalence (F.map a ≫ F.map f) := by
     rw [← F.map_comp, ← hg, F.map_comp]
     infer_instance
-  exact IsWeakHomotopyEquivalence.of_precomp (F.map a) (F.map f)
+  simpa only [F, Functor.comp_map, Over.forget_map] using
+    IsWeakHomotopyEquivalence.of_precomp (F.map a) (F.map f)
 
 end SSet
