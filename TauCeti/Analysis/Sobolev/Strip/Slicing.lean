@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Curry
 public import TauCeti.MeasureTheory.Function.Lp.Submodule
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Sobolev.Strip.ProductSection
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -50,13 +51,14 @@ here.
   in `H1 F₀ F₁` for almost every `s` for every element of `H1 F₀ F₁` of the strip. So the slices of
   the value and of the `t`-derivative are the value and the derivative of a path in `H1 F₀ F₁` of
   the segment.
-* **The `s`-derivative.** The path of slices of `ξ_s` is the weak derivative of the path of slices
-  of `ξ` (`TauCeti.StripSobolev.hasWeakLineDerivOn_sliceLpₗᵢ`). Pair the defect
-  `∫ φ' ξ(s, ·) + ∫ φ ξ_s(s, ·)`, for a test function `φ` of `s`, with a test function `ψ` of `t`
-  supported in `(0, 1)`: by Fubini's theorem it is the pairing of `ξ` and `ξ_s` with the product
+* **The `s`-derivative.** If `g ∈ Lᵖ(ℝ × [0, 1], X)` is the weak `s`-derivative of `f` on the open
+  strip, the path of slices of `g` is the weak derivative of the path of slices of `f`
+  (`TauCeti.StripSobolev.hasWeakLineDerivOn_sliceLpₗᵢ`). Pair the defect
+  `∫ φ' f(s, ·) + ∫ φ g(s, ·)`, for a test function `φ` of `s`, with a test function `ψ` of `t`
+  supported in `(0, 1)`: by Fubini's theorem it is the pairing of `f` and `g` with the product
   test function `φ(s) ψ(t)` of the open strip, which vanishes by the weak derivative identity on
-  the strip (`TauCeti.StripSobolev.hasWeakLineDerivOn_derivSL`). By the fundamental lemma of the
-  calculus of variations the defect vanishes.
+  the strip. By the fundamental lemma of the calculus of variations the defect vanishes. For `x`
+  this applies to `ξ` and `ξ_s` (`TauCeti.StripSobolev.hasWeakLineDerivOn_derivSL`).
 * **The slicing map.** The two facts assemble into the continuous linear map
   `TauCeti.StripSobolev.sliceH1L` from `W^{1,2}_F(ℝ × [0, 1], X)` to
   `L²(ℝ, H1 F₀ F₁) ∩ W^{1,2}(ℝ, L²((0, 1], X))`, the domain of the trajectory operators of the
@@ -86,8 +88,8 @@ periodicity and the slices are read directly in `L²((0, 1], X)`.
 ## Main results
 
 * `TauCeti.StripSobolev.ae_ae_sliceLpₗᵢ_apply`: the slice formula.
-* `TauCeti.StripSobolev.hasWeakLineDerivOn_sliceLpₗᵢ`: the slices of `ξ_s` are the weak
-  derivative of the slices of `ξ`.
+* `TauCeti.StripSobolev.hasWeakLineDerivOn_sliceLpₗᵢ`: the slices of a weak `s`-derivative are
+  the weak derivative of the slices.
 * `TauCeti.StripSobolev.ae_valueL_prev_sliceH1L`,
   `TauCeti.StripSobolev.ae_derivL_prev_sliceH1L`,
   `TauCeti.StripSobolev.ae_weakFDeriv_sliceH1L_apply_one`: the components of `sliceH1L`.
@@ -162,95 +164,81 @@ end Slice
 
 section WeakDeriv
 
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
-  {F₀ F₁ : Submodule ℝ X}
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {p : ℝ≥0∞}
+  [Fact (1 ≤ p)]
 
-/-- Pairing with a continuous function `ψ` with compact support, `h ↦ ∫ ψ(t) h(t)` over `(0, 1]`,
-as a continuous linear map on `L²((0, 1], X)`. -/
-private def segmentPairing {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) :
-    Lp X 2 μ₁ →L[ℝ] X :=
-  haveI : Fact (1 ≤ (2 : ℝ≥0∞).conjExponent) :=
-    ⟨ENNReal.HolderConjugate.one_le (2 : ℝ≥0∞).conjExponent 2⟩
-  (ContinuousLinearMap.lsmul ℝ ℝ).lpPairing μ₁ (2 : ℝ≥0∞).conjExponent 2
-    ((hψ.memLp_of_hasCompactSupport hψc).toLp ψ)
-
-private theorem segmentPairing_apply {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ)
-    (h : Lp X 2 μ₁) : segmentPairing hψ hψc h = ∫ t, ψ t • h t ∂μ₁ := by
-  rw [segmentPairing, ContinuousLinearMap.lpPairing_eq_integral]
-  refine integral_congr_ae ?_
-  filter_upwards [(hψ.memLp_of_hasCompactSupport (p := (2 : ℝ≥0∞).conjExponent)
-    (μ := μ₁) hψc).coeFn_toLp] with t ht
-  simp [ht]
-
-/-- Pairing the path of slices of `f`, weighted by `φ(s)`, with `ψ(t)` is pairing `f` with the
-product `φ(s) ψ(t)` over the strip. -/
-private theorem segmentPairing_integral_smul_sliceLpₗᵢ (f : Lp X 2 stripMeasure) {φ : ℝ → ℝ}
-    (hφ : Continuous φ) (hφc : HasCompactSupport φ) {ψ : ℝ → ℝ} (hψ : Continuous ψ)
-    (hψc : HasCompactSupport ψ) :
-    segmentPairing hψ hψc (∫ s, φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top f s) =
+/-- Pairing the path of slices of `f`, weighted by `φ(s)`, with a test function `ψ` of `t` is
+pairing `f` with the product `φ(s) ψ(t)` over the strip. -/
+private theorem lpPairingCLM_integral_smul_sliceLpₗᵢ (hp : p ≠ ⊤) (f : Lp X p stripMeasure)
+    {φ : ℝ → ℝ} (hφ : Continuous φ) (hφc : HasCompactSupport φ)
+    (ψ : 𝓓(⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩, ℝ)) :
+    TestFunction.lpPairingCLM (ContinuousLinearMap.lsmul ℝ ℝ) p μ₁ ψ
+        (∫ s, φ s • sliceLpₗᵢ hp f s) =
       ∫ z, (φ z.1 * ψ z.2) • f z ∂stripMeasure := by
-  have hint : Integrable (fun s ↦ φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top f s) volume :=
-    ((Lp.memLp _).locallyIntegrable (by norm_num)).integrable_smul_left_of_hasCompactSupport
-      hφ hφc
-  rw [← (segmentPairing hψ hψc).integral_comp_comm hint,
-    integral_mul_smul_eq_integral_smul_slice ((Lp.memLp f).locallyIntegrable (by norm_num)) hφ
-      hφc hψ]
+  have hint : Integrable (fun s ↦ φ s • sliceLpₗᵢ hp f s) volume :=
+    ((Lp.memLp _).locallyIntegrable Fact.out).integrable_smul_left_of_hasCompactSupport hφ hφc
+  rw [← (TestFunction.lpPairingCLM (ContinuousLinearMap.lsmul ℝ ℝ) p μ₁ ψ).integral_comp_comm hint,
+    integral_mul_smul_eq_integral_smul_slice ((Lp.memLp f).locallyIntegrable Fact.out) hφ hφc
+      ψ.continuous]
   refine integral_congr_ae ?_
-  filter_upwards [ae_ae_sliceLpₗᵢ_apply ENNReal.ofNat_ne_top f] with s hs
-  rw [map_smul, segmentPairing_apply, integral_Icc_eq_integral_Ioc]
-  exact congrArg (φ s • ·) (integral_congr_ae (hs.mono fun t ht ↦ by simp only [ht]))
+  filter_upwards [ae_ae_sliceLpₗᵢ_apply hp f] with s hs
+  rw [map_smul, TestFunction.lpPairingCLM_apply, integral_Icc_eq_integral_Ioc]
+  exact congrArg (φ s • ·) (integral_congr_ae (hs.mono fun t ht ↦ by
+    simp only [ht, ContinuousLinearMap.lsmul_apply]))
 
-/-- **The `s`-derivative of the slices.** For `x ∈ W^{1,2}_F(ℝ × [0, 1], X)` with value `ξ` and
-`s`-derivative `ξ_s`, the defect `∫ φ' ξ(s, ·) + ∫ φ ξ_s(s, ·)` of the paths of slices vanishes for
-every test function `φ` of `s`. -/
-private theorem integral_deriv_smul_add_integral_smul_eq_zero (x : H1 F₀ F₁)
+/-- **The `s`-derivative of the slices.** If `g` is the weak `s`-derivative of `f` on the open
+strip, the defect `∫ φ' f(s, ·) + ∫ φ g(s, ·)` of the paths of slices vanishes for every test
+function `φ` of `s`. -/
+private theorem integral_deriv_smul_add_integral_smul_eq_zero (hp : p ≠ ⊤)
+    {f g : Lp X p stripMeasure}
+    (h : HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩ f g (1, 0))
     (φ : 𝓓((⊤ : Opens ℝ), ℝ)) :
-    (∫ s, deriv φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top (valueL F₀ F₁ 2 x) s) +
-      ∫ s, φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x) s = 0 := by
-  set A := (∫ s, deriv φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top (valueL F₀ F₁ 2 x) s) +
-    ∫ s, φ s • sliceLpₗᵢ ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x) s with hA
+    (∫ s, deriv φ s • sliceLpₗᵢ hp f s) + ∫ s, φ s • sliceLpₗᵢ hp g s = 0 := by
+  set A := (∫ s, deriv φ s • sliceLpₗᵢ hp f s) + ∫ s, φ s • sliceLpₗᵢ hp g s with hA
   have hφ : ContDiff ℝ 1 (φ : ℝ → ℝ) := φ.contDiff.of_le (by simp)
-  -- Paired with a test function of `t` supported in `(0, 1)`, `A` is the pairing of `ξ` and
-  -- `ξ_s` with a product test function of the open strip, which vanishes.
+  -- Paired with a test function of `t` supported in `(0, 1)`, `A` is the pairing of `f` and `g`
+  -- with a product test function of the open strip, which vanishes.
   have hpair : ∀ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ Ioo 0 1 →
       ∫ t, ψ t • A t ∂μ₁ = 0 := by
     intro ψ hψ hψc hψs
-    rw [← segmentPairing_apply hψ.continuous hψc, hA, map_add,
-      segmentPairing_integral_smul_sliceLpₗᵢ _ (hφ.continuous_deriv le_rfl)
-        φ.hasCompactSupport.deriv hψ.continuous hψc,
-      segmentPairing_integral_smul_sliceLpₗᵢ _ φ.contDiff.continuous φ.hasCompactSupport
-        hψ.continuous hψc]
     let ψ' : 𝓓(⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩, ℝ) := ⟨ψ, hψ, hψc, hψs⟩
-    have hψ' (t : ℝ) : ψ' t = ψ t := (rfl)
-    have h := (hasWeakLineDerivOn_derivSL x).integral_lineDeriv_smul_eq_neg_integral_smul
+    have hP := TestFunction.lpPairingCLM_apply (ContinuousLinearMap.lsmul ℝ ℝ) (p := p) (ν := μ₁)
+      ψ' A
+    simp only [ψ', TestFunction.coe_mk, ContinuousLinearMap.lsmul_apply] at hP
+    rw [← hP, hA, map_add,
+      lpPairingCLM_integral_smul_sliceLpₗᵢ hp _ (hφ.continuous_deriv le_rfl)
+        φ.hasCompactSupport.deriv ψ',
+      lpPairingCLM_integral_smul_sliceLpₗᵢ hp _ φ.contDiff.continuous φ.hasCompactSupport ψ']
+    have h := h.integral_lineDeriv_smul_eq_neg_integral_smul
       (TestFunction.prodSMulCLM ψ' (by simp) φ)
     have hl (s : ℝ) : ∂_{(1 : ℝ)} φ s = deriv φ s := by
       rw [TestFunction.lineDerivOp_apply_eq_fderiv, fderiv_apply_one_eq_deriv]
     simp only [← TestFunction.lineDerivOp_apply, TestFunction.lineDerivOp_prodSMulCLM,
       LineDeriv.lineDerivOp_left_zero] at h
     simp only [FunLike.coe_add, FunLike.coe_zero, Pi.add_apply, Pi.zero_apply,
-      TestFunction.prodSMulCLM_apply, hl, smul_eq_mul, hψ', zero_mul, add_zero, mul_comm (ψ _)] at h
+      TestFunction.prodSMulCLM_apply, hl, smul_eq_mul, zero_mul, add_zero, mul_comm (ψ' _)] at h
     rw [h, neg_add_cancel]
   have hzero := isOpen_Ioo.ae_eq_zero_of_integral_contDiff_smul_eq_zero
-    (((Lp.memLp A).locallyIntegrable (by norm_num)).locallyIntegrableOn _) hpair
+    (((Lp.memLp A).locallyIntegrable Fact.out).locallyIntegrableOn _) hpair
   have hIoo : ∀ᵐ t ∂μ₁, t ∈ Ioo (0 : ℝ) 1 := by
     rw [Measure.restrict_congr_set (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1)).symm]
     exact ae_restrict_mem measurableSet_Ioo
   exact (Lp.eq_zero_iff_ae_eq_zero).2 (by filter_upwards [hzero, hIoo] with t h₁ h₂ using h₁ h₂)
 
-/-- **The slices of the `s`-derivative are the weak derivative of the slices.** For
-`x ∈ W^{1,2}_F(ℝ × [0, 1], X)` with value `ξ` and `s`-derivative `ξ_s`, the path
-`s ↦ ξ_s(s, ·)` in `L²((0, 1], X)` is the weak derivative of the path `s ↦ ξ(s, ·)`. -/
-theorem hasWeakLineDerivOn_sliceLpₗᵢ (x : H1 F₀ F₁) :
-    HasWeakLineDerivOn volume ⊤ (sliceLpₗᵢ ENNReal.ofNat_ne_top (valueL F₀ F₁ 2 x))
-      (sliceLpₗᵢ ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x)) 1 := by
+/-- **The slices of a weak `s`-derivative are the weak derivative of the slices.** For
+`1 ≤ p < ∞`, if `g ∈ Lᵖ(ℝ × [0, 1], X)` is the weak `s`-derivative of `f` on the open strip, then
+the path `s ↦ g(s, ·)` in `Lᵖ((0, 1], X)` is the weak derivative of the path `s ↦ f(s, ·)`. -/
+theorem hasWeakLineDerivOn_sliceLpₗᵢ (hp : p ≠ ⊤) {f g : Lp X p stripMeasure}
+    (h : HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩ f g
+      (1, 0)) :
+    HasWeakLineDerivOn volume ⊤ (sliceLpₗᵢ hp f) (sliceLpₗᵢ hp g) 1 := by
   refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance,
-    ((Lp.memLp _).locallyIntegrable (by norm_num)).locallyIntegrableOn _,
-    ((Lp.memLp _).locallyIntegrable (by norm_num)).locallyIntegrableOn _, fun φ ↦ ?_⟩
+    ((Lp.memLp _).locallyIntegrable Fact.out).locallyIntegrableOn _,
+    ((Lp.memLp _).locallyIntegrable Fact.out).locallyIntegrableOn _, fun φ ↦ ?_⟩
   have hl (s : ℝ) : lineDeriv ℝ (φ : ℝ → ℝ) s 1 = deriv φ s :=
     ((φ.contDiff.differentiable (by simp)) s).lineDeriv_eq_fderiv
   simp_rw [hl]
-  exact eq_neg_of_add_eq_zero_left (integral_deriv_smul_add_integral_smul_eq_zero x φ)
+  exact eq_neg_of_add_eq_zero_left (integral_deriv_smul_add_integral_smul_eq_zero hp h φ)
 
 end WeakDeriv
 
@@ -393,12 +381,24 @@ private theorem hasWeakLineDerivOn_pathL (x : H1 F₀ F₁) :
     HasWeakLineDerivOn volume ⊤
       ((PathSobolev.valueL F₀ F₁).compLpL 2 μ₀ (pathL F₀ F₁ x))
       (sliceLpEquiv ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x)) 1 := by
-  refine ((hasWeakLineDerivOn_sliceLpₗᵢ x).congr_ae ?_).congr_ae_deriv
+  refine ((hasWeakLineDerivOn_sliceLpₗᵢ ENNReal.ofNat_ne_top
+    (hasWeakLineDerivOn_derivSL x)).congr_ae ?_).congr_ae_deriv
     (Eventually.of_forall fun s ↦ (coeFn_sliceLpEquiv (p := 2) ENNReal.ofNat_ne_top _ s).symm)
   have h := (PathSobolev.valueL F₀ F₁).coeFn_compLpL (p := 2) (μ := μ₀) (pathL F₀ F₁ x)
   rw [Measure.ae_restrict_coe_opens_top volume] at h ⊢
   filter_upwards [h, ae_valueL_pathL x] with s hs hv
   rw [hs, hv]
+
+/-- The path attached to `x`, paired with the path of slices of `ξ_s` as its weak derivative, lies
+in the domain of the trajectory operators. -/
+private theorem toLp_pathL_mem_weakDerivStep (x : H1 F₀ F₁) :
+    WithLp.toLp 2 (pathL F₀ F₁ x,
+      (ContinuousLinearMap.toSpanSingletonLIE ℝ
+        (Lp X 2 μ₁)).toLinearIsometry.toContinuousLinearMap.compLp
+          (sliceLpEquiv ENNReal.ofNat_ne_top (derivSL F₀ F₁ 2 x))) ∈
+      WeakDerivStep volume ⊤ 2 ((PathSobolev.valueL F₀ F₁).compLpL 2 μ₀) :=
+  (mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn _ _).2
+    (hasWeakLineDerivOn_pathL x).hasWeakFDerivOn_toSpanSingletonLIE_compLp
 
 variable (F₀ F₁) in
 /-- **Sections of `W^{1,2}` of the strip as paths of paths.** The continuous linear map
@@ -421,8 +421,7 @@ def sliceH1L : H1 F₀ F₁ →L[ℝ]
           (Lp X 2 μ₁)).toLinearIsometry.toContinuousLinearMap.compLpL 2 μ₀).comp
           ((sliceLpEquiv (E := X) (p := 2)
             ENNReal.ofNat_ne_top).toLinearIsometry.toContinuousLinearMap.comp (derivSL F₀ F₁ 2)))))
-    _ fun x ↦ (mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn _ _).2 (by
-      simpa using (hasWeakLineDerivOn_pathL x).hasWeakFDerivOn_toSpanSingletonLIE_compLp)
+    _ toLp_pathL_mem_weakDerivStep
 
 private theorem prev_sliceH1L (x : H1 F₀ F₁) :
     WeakDerivStep.prev _ (sliceH1L F₀ F₁ x) = pathL F₀ F₁ x := by
