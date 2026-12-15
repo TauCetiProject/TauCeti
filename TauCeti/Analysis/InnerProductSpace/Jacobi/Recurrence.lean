@@ -40,7 +40,7 @@ first kind `pₙ` and of the second kind `qₙ` satisfy
 * `TauCeti.JacobiMatrix.sum_jacobiExpr_mul_sub`: the Green sum
   `∑_{k ≤ n} ((τ γ)ₖ βₖ - γₖ (τ β)ₖ) = W(γ, β)ₙ`.
 * `TauCeti.JacobiMatrix.wronskian_secondKindSeq_firstKindSeq`: the Wronskian of the two kinds,
-  `aₙ (qₙ₊₁(z) pₙ(z) - qₙ(z) pₙ₊₁(z)) = 1` when `a₀, …, aₙ` do not vanish.
+  `aₙ (qₙ₊₁(z) pₙ(z) - qₙ(z) pₙ₊₁(z)) = 1` when `a₀, ..., aₙ` do not vanish.
 
 ## References
 
@@ -294,7 +294,7 @@ theorem sum_jacobiExpr_mul_sub (a b : ℕ → ℝ) (γ β : ℕ → ℂ) (n : �
     ring
 
 /-- The Wronskian of the two kinds: `aₙ (qₙ₊₁(z) pₙ(z) - qₙ(z) pₙ₊₁(z)) = 1` when
-`a₀, …, aₙ` do not vanish (Schmüdgen 2017, Corollary 5.25). -/
+`a₀, ..., aₙ` do not vanish (Schmüdgen 2017, Corollary 5.25). -/
 theorem wronskian_secondKindSeq_firstKindSeq {a : ℕ → ℝ} {n : ℕ} (ha : ∀ k ≤ n, a k ≠ 0)
     (b : ℕ → ℝ) (z : ℂ) :
     wronskian a (secondKindSeq a b z) (firstKindSeq a b z) n = 1 := by
@@ -314,7 +314,7 @@ section Checks
 
 variable (a b : ℕ → ℝ)
 
--- Check: `τe₀ = (b₀, a₀, 0, …)`, at the indices 0 and 1.
+-- Check: `τe₀ = (b₀, a₀, 0, ...)`, at the indices 0 and 1.
 example : jacobiExpr a b (Pi.single 0 1) 0 = b 0 ∧ jacobiExpr a b (Pi.single 0 1) 1 = a 0 := by
   simp
 
