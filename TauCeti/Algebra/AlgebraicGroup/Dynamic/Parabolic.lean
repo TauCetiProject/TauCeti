@@ -403,19 +403,18 @@ theorem constPoint_mem_unipotent {g : WithConv (H →ₐ[R] A)} (hg : g ∈ unip
 section LeviRetraction
 
 variable (R A) in
-/-- The unit `T · T'` of `A[T;T⁻¹][T';T'⁻¹]`, the product of the two Laurent variables. -/
-private noncomputable def prodUnit : (LaurentPolynomial (LaurentPolynomial A))ˣ :=
-  Units.map (IsScalarTower.toAlgHom R (LaurentPolynomial A)
-      (LaurentPolynomial (LaurentPolynomial A))).toMonoidHom
-        (LaurentPolynomial.genericUnit A) *
-    LaurentPolynomial.genericUnit (LaurentPolynomial A)
-
-variable (R A) in
 /-- The substitution `T ↦ T · T'`, as an `R`-algebra homomorphism
-`A[T;T⁻¹] → A[T;T⁻¹][T';T'⁻¹]`. -/
+`A[T;T⁻¹] → A[T;T⁻¹][T';T'⁻¹]`: the Laurent comultiplication `LaurentPolynomial.comulRingHom`. -/
 private noncomputable def prodSubst :
     LaurentPolynomial A →ₐ[R] LaurentPolynomial (LaurentPolynomial A) :=
-  (laurentEval (R := A) (prodUnit R A)).restrictScalars R
+  { LaurentPolynomial.comulRingHom A with
+    commutes' r := by
+      simp [LaurentPolynomial.algebraMap_apply] }
+
+/-- The substitution `T ↦ T · T'` agrees pointwise with `LaurentPolynomial.comulRingHom`. -/
+private theorem prodSubst_apply (p : LaurentPolynomial A) :
+    prodSubst R A p = LaurentPolynomial.comulRingHom A p :=
+  rfl
 
 variable (R A) in
 /-- The substitution `X ↦ T · X`, as an `R`-algebra homomorphism `A[X] → A[X][T;T⁻¹]`. -/
@@ -433,40 +432,27 @@ private theorem scaleSubst_X :
       LaurentPolynomial.C (Polynomial.X : Polynomial A) * LaurentPolynomial.T 1 := by
   simp [scaleSubst]
 
-private theorem prodSubst_C (a : A) :
-    prodSubst R A (LaurentPolynomial.C a) = LaurentPolynomial.C (LaurentPolynomial.C a) :=
-  AlgHom.apply_laurentPolynomial_C (laurentEval _) a
-
-private theorem prodSubst_T :
-    prodSubst R A (LaurentPolynomial.T 1) =
-      (prodUnit R A : LaurentPolynomial (LaurentPolynomial A)) :=
-  (laurentEval_T (R := A) (prodUnit R A) 1).trans (by rw [zpow_one])
-
 private theorem map_prodSubst_genericUnit :
-    Units.map (prodSubst R A).toMonoidHom (LaurentPolynomial.genericUnit A) = prodUnit R A :=
-  Units.ext (by
-    rw [Units.coe_map, LaurentPolynomial.genericUnit_val]
-    exact prodSubst_T)
+    Units.map (prodSubst R A).toMonoidHom (LaurentPolynomial.genericUnit A) =
+      LaurentPolynomial.genericUnit (LaurentPolynomial A) *
+        Units.map (IsScalarTower.toAlgHom R (LaurentPolynomial A)
+          (LaurentPolynomial (LaurentPolynomial A))).toMonoidHom
+            (LaurentPolynomial.genericUnit A) :=
+  Units.ext <| by simp [prodSubst_apply]
 
 private theorem prodSubst_comp_const :
     (prodSubst R A).comp (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) =
       (IsScalarTower.toAlgHom R (LaurentPolynomial A)
         (LaurentPolynomial (LaurentPolynomial A))).comp
           (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) :=
-  AlgHom.ext fun a => prodSubst_C (R := R) a
-
-private theorem prodUnit_val :
-    (prodUnit R A : LaurentPolynomial (LaurentPolynomial A)) =
-      LaurentPolynomial.C (LaurentPolynomial.T 1) * LaurentPolynomial.T 1 := by
-  rw [prodUnit, Units.val_mul, Units.coe_map]
-  simp
+  AlgHom.ext fun a => by simp [prodSubst_apply]
 
 private theorem prodSubst_comp_toLaurent :
     (prodSubst R A).comp (Polynomial.toLaurentAlg.restrictScalars R) =
       (AddMonoidAlgebra.mapAlgHom ℤ
         (Polynomial.toLaurentAlg.restrictScalars R)).comp (scaleSubst R A) := by
   ext a <;>
-    simp [prodSubst_C, prodSubst_T, scaleSubst_C, scaleSubst_X, prodUnit_val]
+    simp [prodSubst_apply, scaleSubst_C, scaleSubst_X]
 
 private theorem mapAlgHom_evalZero_comp_scaleSubst :
     (AddMonoidAlgebra.mapAlgHom ℤ ((Polynomial.aeval (0 : A)).restrictScalars R)).comp
@@ -489,41 +475,14 @@ private theorem conjugate_conjugate (g : WithConv (H →ₐ[R] A)) :
       congrArg (fun f : MulAut _ => f x)
         ((MulAut.conj : _ →* MulAut _).map_mul a b)
   rw [← hconj, ← map_mul, mapValue_conjugate, map_prodSubst_genericUnit,
-    prodSubst_comp_const, prodUnit,
-    mul_comm (Units.map (IsScalarTower.toAlgHom R (LaurentPolynomial A)
-      (LaurentPolynomial (LaurentPolynomial A))).toMonoidHom
-        (LaurentPolynomial.genericUnit A))
-      (LaurentPolynomial.genericUnit (LaurentPolynomial A))]
-
-/-- The substitution `T ↦ T · T'` sends the monomial `a Tⁿ` to `(a Tⁿ) T'ⁿ`. -/
-private theorem prodSubst_C_mul_T (a : A) (n : ℤ) :
-    prodSubst R A (LaurentPolynomial.C a * LaurentPolynomial.T n) =
-      LaurentPolynomial.C (LaurentPolynomial.C a * LaurentPolynomial.T n) *
-        LaurentPolynomial.T n := by
-  have hT : prodSubst R A (LaurentPolynomial.T n) =
-      LaurentPolynomial.C (LaurentPolynomial.T n) * LaurentPolynomial.T n := by
-    have hc : Commute (Units.map (IsScalarTower.toAlgHom R (LaurentPolynomial A)
-        (LaurentPolynomial (LaurentPolynomial A))).toMonoidHom (LaurentPolynomial.genericUnit A))
-        (LaurentPolynomial.genericUnit (LaurentPolynomial A)) :=
-      Units.ext (mul_comm _ _)
-    rw [prodSubst, AlgHom.restrictScalars_apply, laurentEval_T, prodUnit, hc.mul_zpow,
-      Units.val_mul, ← map_zpow, Units.coe_map, LaurentPolynomial.genericUnit_zpow_val,
-      LaurentPolynomial.genericUnit_zpow_val]
-    simp
-  rw [map_mul, prodSubst_C, hT, map_mul, mul_assoc]
+    prodSubst_comp_const]
 
 /-- The coefficients of the substitution `T ↦ T · T'` are concentrated on the diagonal. -/
 private theorem coeff_coeff_prodSubst (p : LaurentPolynomial A) (m n : ℤ) :
     ((prodSubst R A p).coeff n).coeff m = if m = n then p.coeff n else 0 := by
-  induction p using LaurentPolynomial.induction_on' with
-  | add p q hp hq =>
-      simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
-      split_ifs <;> simp
-  | C_mul_T k a =>
-      rw [prodSubst_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T,
-        ← LaurentPolynomial.single_eq_C_mul_T]
-      simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-      split_ifs <;> simp_all [-LaurentPolynomial.single_eq_C_mul_T]
+  rw [prodSubst_apply, LaurentPolynomial.coeff_comulRingHom,
+    ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- **The cocycle identity for generic conjugation, on coefficients.** Conjugating
 `l(T) · g · l(T)⁻¹` once more by `l(T')` only produces monomials in `T · T'`: the coefficient of
