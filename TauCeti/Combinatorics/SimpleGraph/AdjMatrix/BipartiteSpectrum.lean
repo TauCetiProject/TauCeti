@@ -225,7 +225,6 @@ private lemma sign_opposite_of_adj {r : ℝ} {z : V → ℝ}
   have hzvw : z v = 0 ↔ z w = 0 := eq_zero_iff_eq_zero_of_adj hAy hvw
   by_cases hv0 : z v = 0
   · rw [hv0, hzvw.1 hv0]
-    simp
   · have hw0 : z w ≠ 0 := fun hw ↦ hv0 (hzvw.2 hw)
     have hr : 0 ≤ r := by
       have h1 : ∑ u ∈ G.neighborFinset v, |z u| = r * |z v| :=
@@ -278,7 +277,6 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
     · exact ⟨Coloring.mk (fun _ ↦ 0) fun {v w} hvw ↦ absurd (Subsingleton.elim v w) hvw.ne⟩
     · obtain ⟨z, hz0, hz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hspec
       have hA := (isIrreducible_adjMatrix_iff (R := ℝ)).2 hG
-      have hr : 0 ≤ r := (hA.eigenvalue_pos_of_mulVec_eq_smul hx hAx).le
       have hle : r • (fun v ↦ |z v|) ≤ G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) :=
         fun v ↦ by
           rw [Pi.smul_apply, smul_eq_mul]
