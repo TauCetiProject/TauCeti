@@ -80,8 +80,7 @@ theorem LikelihoodRatioLE.map (h : LikelihoodRatioLE μ ν) {φ : ℝ → ℝ} (
 
 /-! ### The hazard rate order -/
 
-/-- An upper set of `ℝ` is empty, all of `ℝ`, an open ray `Ioi a` or a closed ray `Ici a`. This
-is a general order fact; it has no host file here. -/
+/-- An upper set of `ℝ` is empty, all of `ℝ`, an open ray `Ioi a` or a closed ray `Ici a`. -/
 private theorem isUpperSet_real_cases {U : Set ℝ} (hU : IsUpperSet U) :
     U = ∅ ∨ U = univ ∨ ∃ a, U = Ioi a ∨ U = Ici a := by
   rcases U.eq_empty_or_nonempty with h | ⟨u, hu⟩
