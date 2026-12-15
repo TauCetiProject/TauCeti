@@ -44,6 +44,8 @@ remaining points.
   at the points outside it, form an atlas of the whole space;
   `TauCeti.nonempty_chartedSpace_of_isOpen_of_homeomorph` allows the charts at the points outside
   it to take values in a homeomorphic model.
+* `TauCeti.chartedSpaceOfOpenParametrizations`: the inverses of a covering family of open
+  parametrizations form an atlas with a prescribed chart at each point.
 * `ChartedSpace.perfectSpace`: a charted space over a space without isolated points has no
   isolated points.
 * `ChartedSpace.isEmpty_of_discreteTopology`: so a nonempty discrete space has no atlas modelled on
@@ -166,6 +168,49 @@ theorem nonempty_chartedSpace_of_isOpen_of_homeomorph {H' : Type*} [TopologicalS
   nonempty_chartedSpace_of_isOpen hU fun x hx ↦
     let ⟨e, he⟩ := h x hx
     ⟨e.trans φ.toOpenPartialHomeomorph, by simpa using he⟩
+
+section OpenParametrizations
+
+variable {H M : Type*} [TopologicalSpace H] [TopologicalSpace M] {ι : Sort*}
+
+/-- The inverses of all supplied open parametrizations form the atlas. At `x`, the
+preferred chart is the inverse of the parametrization selected by `iAt x`. -/
+@[instance_reducible]
+def chartedSpaceOfOpenParametrizations (F : ι → OpenPartialHomeomorph H M) (iAt : M → ι)
+    (hcover : ∀ x, x ∈ (F (iAt x)).target) : ChartedSpace H M where
+  atlas := Set.range fun i ↦ (F i).symm
+  chartAt x := (F (iAt x)).symm
+  mem_chart_source x := by simpa only [OpenPartialHomeomorph.symm_source] using hcover x
+  chart_mem_atlas x := Set.mem_range_self (iAt x)
+
+variable (F : ι → OpenPartialHomeomorph H M) (iAt : M → ι)
+  (hcover : ∀ x, x ∈ (F (iAt x)).target)
+
+/-- The constructed atlas contains the inverses of the full family of parametrizations. -/
+@[simp]
+theorem chartedSpaceOfOpenParametrizations_atlas :
+    letI := chartedSpaceOfOpenParametrizations F iAt hcover
+    atlas H M = Set.range fun i ↦ (F i).symm := (rfl)
+
+/-- The preferred chart at a point is the inverse of its selected parametrization. -/
+@[simp]
+theorem chartedSpaceOfOpenParametrizations_chartAt (x : M) :
+    letI := chartedSpaceOfOpenParametrizations F iAt hcover
+    chartAt H x = (F (iAt x)).symm := (rfl)
+
+/-- Atlas membership is equivalent to being the inverse of one of the parametrizations. -/
+theorem mem_atlas_chartedSpaceOfOpenParametrizations_iff (e : OpenPartialHomeomorph M H) :
+    letI := chartedSpaceOfOpenParametrizations F iAt hcover
+    e ∈ atlas H M ↔ ∃ i, e = (F i).symm := by
+  simp only [chartedSpaceOfOpenParametrizations_atlas, Set.mem_range, eq_comm]
+
+/-- Each parametrization contributes its inverse to the constructed atlas. -/
+theorem symm_mem_atlas_chartedSpaceOfOpenParametrizations (i : ι) :
+    letI := chartedSpaceOfOpenParametrizations F iAt hcover
+    (F i).symm ∈ atlas H M :=
+  (mem_atlas_chartedSpaceOfOpenParametrizations_iff F iAt hcover _).mpr ⟨i, rfl⟩
+
+end OpenParametrizations
 
 end TauCeti
 

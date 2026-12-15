@@ -81,7 +81,7 @@ routes is what `characteristicSubgroupOfIdeal_eq_top_iff` supplies.
 Two pieces do have antecedents: the convex-subgroup notion this rests on came from the same
 development (`projects/AdicSpaces/Adic spaces/ValuationContinuity.lean`, `ConvexSubgroup` and
 `ConvexSubgroup.minContain`) and reached this file through
-`TauCeti.Algebra.Order.Group.ConvexSubgroup`; and the cofinal-value predicate corresponds to
+`TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic`; and the cofinal-value predicate corresponds to
 its `Valuation.CofinalValue` in `SpvAI.lean`.
 
 ## References
