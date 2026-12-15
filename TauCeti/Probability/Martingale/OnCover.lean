@@ -427,7 +427,7 @@ theorem _root_.MeasureTheory.Martingale.martingaleOnCover_min_toNat {F : Filtrat
   have hF : F.compToNat.comp (Nat.mono_cast.const_add 0) = F :=
     Filtration.ext <| funext fun k ↦ by simp
   have h0 : StronglyMeasurable[⨅ j, F.compToNat j] (f 0) :=
-    (hf.stronglyAdapted 0).mono (Filtration.iInf_compToNat F).ge
+    (hf.stronglyAdapted 0).mono (by simp)
   simpa using martingaleOnCover_extend (a := 0) n (by rw [hF]; exact hf) h0
 
 /-- **Transform by predictable events.** Let `f` be a martingale on a cover indexed by `ℤ` and let

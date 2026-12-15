@@ -263,8 +263,10 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le [Compl
 
 /-- **Extrapolation of the terminal transform.** Let `g` be a martingale on a cover of a σ-finite
 filtration indexed by `ℤ` that is almost everywhere constant up to time `a` and from time `b ≥ a`
-on, and let `z` and the predictable fields `v j`, `a < j ≤ b`, be operator coefficients of norm
-almost everywhere at most `L`. If the transforms by `v` of test martingales satisfy the weak-type
+on, and let `z` and `v j`, `a < j ≤ b`, be random operator coefficients whose orbits are
+controlled: each orbit `ω ↦ z ω x` is almost everywhere strongly measurable, each orbit
+`ω ↦ v j ω x` is strongly `ℱ j`-measurable, and each of these orbits is almost everywhere bounded
+by `L ‖x‖`. If the transforms by `v` of test martingales satisfy the weak-type
 bound from `H^r` to `L^{r, ∞}` with a constant `K`, where `1 ≤ r < ∞` and `L ≤ 2 ^ (1 / r) K`,
 then for `1 < p < ∞` the transform `T_b g = z (g a) + ∑_{a < j ≤ b} v j (g j - g (j - 1))`
 satisfies `‖T_b g‖_p ≤ 113 p (1 + p / r) p' K ‖g_b‖_p`, where `p' = p / (p - 1)`. This combines

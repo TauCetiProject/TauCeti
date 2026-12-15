@@ -26,7 +26,7 @@ Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.
 A filtration `F` indexed by `ℕ` read along `Int.toNat` is the filtration `F.compToNat` indexed
 by `ℤ` (`MeasureTheory.Filtration.compToNat`); reading it back along the inclusion `ℕ → ℤ` recovers
 `F` (`MeasureTheory.Filtration.compToNat_comp_natCast`) and its tail σ-algebra is `F 0`
-(`MeasureTheory.Filtration.iInf_compToNat`).
+(`MeasureTheory.Filtration.iInf_toNat`).
 Sampling along a time map tending to infinity keeps the supremum of the filtration
 (`MeasureTheory.Filtration.iSup_comp_of_tendsto_atTop`). When the trim is sigma-finite at one
 time, sampling at or after that time gives a sigma-finite filtration
@@ -136,8 +136,10 @@ theorem compToNat_comp_natCast (F : Filtration ℕ m) : F.compToNat.comp Nat.mon
   refine Filtration.ext <| funext fun n ↦ ?_
   simp only [comp_apply, compToNat_apply, Int.toNat_natCast]
 
-/-- The tail σ-algebra `⨅ j, F j.toNat` of `F.compToNat` is `F 0`. -/
-theorem iInf_compToNat (F : Filtration ℕ m) : ⨅ j, F.compToNat j = F 0 :=
+/-- The tail σ-algebra `⨅ j, F j.toNat` of `F.compToNat` is `F 0`. It is stated with the left-hand
+side `⨅ j, F.compToNat j` already in simp normal form (`compToNat_apply`). -/
+@[simp]
+theorem iInf_toNat (F : Filtration ℕ m) : ⨅ j : ℤ, F j.toNat = F 0 :=
   le_antisymm (iInf_le_of_le 0 (by simp))
     (le_iInf fun j ↦ by simpa using F.mono (Nat.zero_le j.toNat))
 
