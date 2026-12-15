@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.Probability.Gibbs.Ising.Glauber
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Probability.Distributions.Bernoulli.Uniform
 
 /-!
 # The monotone heat-bath update of the Ising model
@@ -111,29 +112,16 @@ theorem map_volume_isingUpdate (β : ℝ) (x : V → Bool) (v : V) :
       ENNReal.ofReal ((1 + tanh (β * G.neighborSum x v)) / 2) • Measure.dirac (update x v false) +
         ENNReal.ofReal ((1 - tanh (β * G.neighborSum x v)) / 2) •
           Measure.dirac (update x v true) := by
-  set c := (1 + tanh (β * G.neighborSum x v)) / 2
-  have hc : c ∈ unitInterval := by
-    simp only [c]
-    exact ⟨by linarith [neg_one_lt_tanh (β * G.neighborSum x v)],
-      by linarith [tanh_lt_one (β * G.neighborSum x v)]⟩
-  set p : unitInterval := ⟨c, hc⟩
-  have hfalse : (fun u ↦ G.isingUpdate β x (v, u)) =ᵐ[volume.restrict (Set.Iic p)]
-      fun _ ↦ update x v false := by
-    filter_upwards [ae_restrict_mem measurableSet_Iic] with u hu
-    rw [isingUpdate_eq_ite, ite_eq_right (not_lt.mpr (Subtype.coe_le_coe.mpr (Set.mem_Iic.mp hu)))]
-  have htrue : (fun u ↦ G.isingUpdate β x (v, u)) =ᵐ[volume.restrict (Set.Ioi p)]
-      fun _ ↦ update x v true := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
-    rw [isingUpdate_eq_ite, ite_eq_left (Subtype.coe_lt_coe.mpr (Set.mem_Ioi.mp hu))]
-  rw [← Measure.restrict_add_restrict_compl measurableSet_Iic (μ := volume) (s := Set.Iic p),
-    Set.compl_Iic, Measure.map_add _ _ (G.measurable_isingUpdate_prodMk_left β x v),
-    Measure.map_congr hfalse, Measure.map_congr htrue, Measure.map_const, Measure.map_const,
-    Measure.restrict_apply_univ, Measure.restrict_apply_univ,
-    unitInterval.volume_Iic, unitInterval.volume_Ioi]
-  have hcomp : 1 - (p : ℝ) = (1 - tanh (β * G.neighborSum x v)) / 2 := by
-    simp only [p, c]
+  -- The threshold is the value `p` of the sigmoid function, so the update is a threshold variable.
+  set p := unitInterval.sigmoid (2 * (β * G.neighborSum x v))
+  have hp : (p : ℝ) = (1 + tanh (β * G.neighborSum x v)) / 2 := (one_add_tanh_div_two _).symm
+  have hq : (unitInterval.symm p : ℝ) = (1 - tanh (β * G.neighborSum x v)) / 2 := by
+    rw [unitInterval.coe_symm_eq, hp]
     ring
-  rw [hcomp]
+  simp_rw [isingUpdate_eq_ite, ← hp, ← hq, Subtype.coe_lt_coe]
+  rw [map_volume_ite_lt_eq_bernoulliMeasure, bernoulliMeasure_def, ← unitInterval.coe_toNNReal p,
+    ← unitInterval.coe_toNNReal (unitInterval.symm p)]
+  simp only [ENNReal.ofReal_coe_nnreal, ENNReal.smul_def]
 
 variable [MeasurableSingletonClass (V → Bool)]
 
@@ -153,7 +141,6 @@ theorem map_isingUpdate [MeasurableSpace V] [MeasurableSingletonClass V] (β : �
   rw [mul_comm]
   congr 1
   refine sum_congr rfl fun v _ ↦ ?_
-  rw [Measure.map_apply (G.measurable_isingUpdate_prodMk_left β x v) hs]
-  rfl
+  rw [Measure.map_apply (G.measurable_isingUpdate_prodMk_left β x v) hs, Set.preimage_preimage]
 
 end SimpleGraph

@@ -30,6 +30,8 @@ Glauber dynamics redraws the spin at a uniform vertex `v` with the probability
 
 * `SimpleGraph.isingGibbs_singleton_pos`: every configuration has positive mass.
 * `SimpleGraph.isingGibbs_singleton`: the mass of a configuration.
+* `SimpleGraph.cond_isingGibbs_pi_compl_singleton`: the conditional law of the spin at `v` given the
+  other spins, with the probability `(1 + tanh (β * G.neighborSum x v)) / 2` of the spin `1`.
 * `SimpleGraph.glauber_isingGibbs_apply`: **the heat-bath formula**. The Glauber dynamics of the
   Ising law picks a uniform vertex `v` and gives it the spin `1` with probability
   `(1 + tanh (β * G.neighborSum x v)) / 2`, for every real `β`.
@@ -119,13 +121,7 @@ theorem glauber_isingGibbs_apply [DecidableEq V] [MeasurableSpace (V → Bool)]
           Measure.dirac (Function.update x v false) +
         ENNReal.ofReal ((1 - tanh (β * G.neighborSum x v)) / 2) •
           Measure.dirac (Function.update x v true)) := by
-  rw [Measure.glauber_apply]
-  congr 1
-  refine sum_congr rfl fun v _ ↦ ?_
-  have hx : x ∈ ({v}ᶜ : Set V).pi fun w ↦ {x w} :=
-    Set.mem_pi.2 fun w _ ↦ Set.mem_singleton _
-  have hpos : 0 < G.isingGibbs β (({v}ᶜ : Set V).pi fun w ↦ {x w}) :=
-    gibbs_pos_of_mem _ β hx
-  rw [ite_eq_right hpos.ne', cond_isingGibbs_pi_compl_singleton]
+  rw [isingGibbs_def, glauber_gibbs_apply]
+  simp_rw [← cond_gibbs_pi_compl_singleton, ← isingGibbs_def, cond_isingGibbs_pi_compl_singleton]
 
 end SimpleGraph
