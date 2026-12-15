@@ -114,6 +114,8 @@ theorem Subalgebra.exists_baseChange_eq_smul_of_subsingleton_pic
     MonoidHom.mem_ker.mpr (Subsingleton.elim _ _)
   rw [ker_unitsToPic] at hJ
   obtain ⟨u, hu⟩ := hJ
-  have he : span (Λ.baseChange S) {(u : S ⊗[R] A)} = P I.val := congrArg Units.val hu
+  have he : span (Λ.baseChange S) {(u : S ⊗[R] A)} = P I.val := by
+    simpa [J, Units.coe_map, Units.val_mkOfMulEqOne, spanSingleton_apply] using
+      congrArg Units.val hu
   refine ⟨u, ?_⟩
   rw [← hP, ← he, Subalgebra.restrictScalars_span_singleton, Units.smul_def]
