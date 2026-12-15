@@ -29,9 +29,10 @@ where the cutoff vanishes or where the map's domain of smoothness is met
 containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). Every derivative
 within a set vanishes off the closed support of the function
 (`TauCeti.iteratedFDerivWithin_of_notMem_tsupport`). Similarly, if
-no zero of `φ` lies in the closed support of `χ`, the quotient `χ / φ` is as smooth as `χ` and `φ`
-(`ContDiff.mul_inv_of_forall_notMem_tsupport`). A real cutoff vanishing near `0` and equal to
-`1` on `(c, ∞)` has `c ≥ 0` (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`).
+`φ` is nonzero and `C^n` at every point of the closed support of a `C^n` function `χ`, then
+`χ / φ` is `C^n` everywhere (`ContDiff.mul_inv_of_forall_notMem_tsupport`).
+A real cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c ≥ 0`
+(`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`).
 
 The cutoff perturbation `x ↦ x + χ x • (f x - x)` is `C^n` when `f` is `C^n` near
 `tsupport χ`. Its derivative error is controlled by the value and derivative errors of `f`.
@@ -110,17 +111,18 @@ theorem iteratedFDerivWithin_of_notMem_tsupport {f : E → F} {s : Set E} {x : E
   rw [hf.iteratedFDerivWithin_eq (image_eq_zero_of_notMem_tsupport hx) m]
   simp
 
-/-- **Smooth quotients.** If no zero of `φ` lies in the closed support of `χ`, then the quotient
-`χ / φ`, which vanishes near the zeros of `φ`, is as smooth as `χ` and `φ`. -/
+/-- **Smooth quotients.** If `φ` is nonzero and `C^n` at each point of the closed support of
+`χ`, then `χ / φ` is as smooth as `χ`. Outside that support the quotient vanishes locally. -/
 theorem _root_.ContDiff.mul_inv_of_forall_notMem_tsupport {𝕜' : Type*} [NormedField 𝕜']
-    [NormedAlgebra 𝕜 𝕜'] {χ φ : E → 𝕜'} (hχ : ContDiff 𝕜 n χ) (hφ : ContDiff 𝕜 n φ)
+    [NormedAlgebra 𝕜 𝕜'] {χ φ : E → 𝕜'} (hχ : ContDiff 𝕜 n χ)
+    (hφ : ∀ y ∈ tsupport χ, ContDiffAt 𝕜 n φ y)
     (h : ∀ y, φ y = 0 → y ∉ tsupport χ) : ContDiff 𝕜 n fun y ↦ χ y * (φ y)⁻¹ := by
   refine contDiff_iff_contDiffAt.2 fun y ↦ ?_
-  by_cases hy : φ y = 0
+  by_cases hy : y ∈ tsupport χ
+  · exact hχ.contDiffAt.mul ((hφ y hy).inv fun he ↦ h y he hy)
   · refine (contDiffAt_const (c := (0 : 𝕜'))).congr_of_eventuallyEq ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 (h y hy)] with z hz
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hy] with z hz
     simp [hz]
-  · exact hχ.contDiffAt.mul (hφ.contDiffAt.inv hy)
 
 /-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c ≥ 0`. -/
 theorem nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one {χ : ℝ → ℝ} {c : ℝ}

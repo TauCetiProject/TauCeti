@@ -246,6 +246,11 @@ theorem pure_zero_right (a : A) : pure (μ := μ) a 0 = 0 := by
 theorem pure_add_left (a b : A) (h : H) : pure (μ := μ) (a + b) h = pure a h + pure b h := by
   simp only [← linearEquivTensor_symm_tmul, TensorProduct.add_tmul, map_add]
 
+/-- A finite sum of pure elements with a fixed right factor combines in the left factor. -/
+theorem pure_sum_left {ι : Type*} (s : Finset ι) (f : ι → A) (h : H) :
+    ∑ i ∈ s, pure (μ := μ) (f i) h = pure (∑ i ∈ s, f i) h := by
+  simp only [← linearEquivTensor_symm_tmul, ← map_sum, ← TensorProduct.sum_tmul]
+
 @[simp]
 theorem pure_add_right (a : A) (h l : H) : pure (μ := μ) a (h + l) = pure a h + pure a l := by
   simp only [← linearEquivTensor_symm_tmul, TensorProduct.tmul_add, map_add]

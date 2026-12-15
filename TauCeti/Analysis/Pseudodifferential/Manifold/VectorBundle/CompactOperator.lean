@@ -114,8 +114,7 @@ theorem sectionClassicalPrincipalSymbol_eq_zero_of_isCompactOperator
   have hx : x ∈ c.source := mem_chart_source _ x
   -- A cutoff `θ` in `c` with `θ (c x) = 1`, and frame cutoffs `ψ₀`, `χ₀` equal to `1` near `x`.
   obtain ⟨θ, -, hθ⟩ := TestFunction.exists_tsupport_subset_apply_eq
-    (Ω := ⟨c.target, c.open_target⟩) (n := ⊤) (c.open_target.mem_nhds (c.map_source hx))
-    subset_rfl (1 : ℝ)
+    (Ω := ⟨c.target, c.open_target⟩) (n := ⊤) Filter.univ_mem (c.map_source hx) (1 : ℝ)
   set tE := trivializationAt V E x
   set tF := trivializationAt W F x
   obtain ⟨ψ₀, hψ₀, hψ₀x⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one (n := ∞)

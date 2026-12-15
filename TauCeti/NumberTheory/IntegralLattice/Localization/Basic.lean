@@ -207,7 +207,8 @@ theorem isBaseChange_localizationToCompletion :
 /-- **The canonical map `L_p → V_p` is injective.** -/
 theorem localizationToCompletion_injective :
     Function.Injective (L.localizationToCompletion p) :=
-  (L.isBaseChange_localizationToCompletion p).injective_of_tensorProduct_mk_injective
+  (LinearMap.injective_iff_tensorProduct_mk_injective
+    (L.isBaseChange_localizationToCompletion p).liftBaseChange_injective).mpr
     (Module.Flat.tensorProduct_mk_injective ℤ_[p] (L.LocalCarrier p) ℚ_[p])
 
 /-- **The image of `L_p` spans `V_p` over `ℚ_p`**, so `L_p` is full in the completion. -/
