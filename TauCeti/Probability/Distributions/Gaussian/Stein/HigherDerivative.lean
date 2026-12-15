@@ -107,8 +107,12 @@ private theorem integrable_const_mul_sub_pow_div' (c x : ℝ) (n : ℕ) :
 private theorem setIntegral_Ioi_sub_pow_mul_id (x : ℝ) (n : ℕ) :
     ∫ t in Ioi x, (t - x) ^ n * t ∂gaussianReal 0 1 =
       n * upperMoment (n - 1) x + 0 ^ n * gaussianPDFReal 0 1 x := by
-  have hA := integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow x n 1)
-  have hB := integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow x (n - 1) 0)
+  have hA : Integrable fun t => gaussianPDFReal 0 1 t * ((t - x) ^ n * t ^ 1) :=
+    (integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul one_ne_zero).1
+      (integrable_sub_pow_mul_pow x n 1)
+  have hB : Integrable fun t => gaussianPDFReal 0 1 t * ((t - x) ^ (n - 1) * t ^ 0) :=
+    (integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul one_ne_zero).1
+      (integrable_sub_pow_mul_pow x (n - 1) 0)
   -- `t ↦ -(t - x)ⁿ φ(t)` is an antiderivative of `(t - x)ⁿ t φ(t) - n (t - x)ⁿ⁻¹ φ(t)`.
   have hderiv (t : ℝ) : HasDerivAt (fun t => -((t - x) ^ n * gaussianPDFReal 0 1 t))
       (gaussianPDFReal 0 1 t * ((t - x) ^ n * t ^ 1) -
@@ -119,7 +123,8 @@ private theorem setIntegral_Ioi_sub_pow_mul_id (x : ℝ) (n : ℕ) :
     simp only [NNReal.coe_one, div_one, sub_zero, pow_one, pow_zero, mul_one]
     ring
   have hFint : Integrable fun t => -((t - x) ^ n * gaussianPDFReal 0 1 t) := by
-    refine (integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow x n 0)).neg.congr
+    refine ((integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul one_ne_zero).1
+      (integrable_sub_pow_mul_pow x n 0)).neg.congr
       (ae_of_all _ fun t => ?_)
     simp only [Pi.neg_apply, pow_zero, mul_one]
     ring
@@ -139,8 +144,12 @@ private theorem setIntegral_Ioi_sub_pow_mul_id (x : ℝ) (n : ℕ) :
 private theorem setIntegral_Iic_sub_pow_mul_id (x : ℝ) (n : ℕ) :
     ∫ t in Iic x, (x - t) ^ n * t ∂gaussianReal 0 1 =
       -(n * lowerMoment (n - 1) x + 0 ^ n * gaussianPDFReal 0 1 x) := by
-  have hA := integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow' x n 1)
-  have hB := integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow' x (n - 1) 0)
+  have hA : Integrable fun t => gaussianPDFReal 0 1 t * ((x - t) ^ n * t ^ 1) :=
+    (integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul one_ne_zero).1
+      (integrable_sub_pow_mul_pow' x n 1)
+  have hB : Integrable fun t => gaussianPDFReal 0 1 t * ((x - t) ^ (n - 1) * t ^ 0) :=
+    (integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul one_ne_zero).1
+      (integrable_sub_pow_mul_pow' x (n - 1) 0)
   -- `t ↦ (x - t)ⁿ φ(t)` is an antiderivative of `-(x - t)ⁿ t φ(t) - n (x - t)ⁿ⁻¹ φ(t)`.
   have hderiv (t : ℝ) : HasDerivAt (fun t => (x - t) ^ n * gaussianPDFReal 0 1 t)
       (-(gaussianPDFReal 0 1 t * ((x - t) ^ n * t ^ 1)) -
@@ -151,7 +160,8 @@ private theorem setIntegral_Iic_sub_pow_mul_id (x : ℝ) (n : ℕ) :
     simp only [NNReal.coe_one, div_one, sub_zero, pow_one, pow_zero, mul_one]
     ring
   have hGint : Integrable fun t => (x - t) ^ n * gaussianPDFReal 0 1 t := by
-    refine (integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow' x n 0)).congr
+    refine ((integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul one_ne_zero).1
+      (integrable_sub_pow_mul_pow' x n 0)).congr
       (ae_of_all _ fun t => ?_)
     simp only [pow_zero, mul_one]
     ring
