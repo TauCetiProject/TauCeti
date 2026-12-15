@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 
@@ -23,6 +24,11 @@ with `TauCeti.toSmoothDiscrete` gives smooth discrete coefficients for continuou
 is the object on which the restriction of a tensor-induced discrete module to a subgroup splits
 over double cosets.
 
+The continuity argument is the unbundled
+`Representation.isLocallyConstant_piTensorProduct_apply`: if every factor is a discrete module
+with continuous orbit maps, the orbit maps of the tensor product are locally constant. It also
+applies to tensor powers carried by a type synonym rather than a bundled `DiscreteRep`.
+
 ## Main definitions
 
 * `TauCeti.DiscreteRep.piTensorProduct`: the tensor product of a finite family of discrete
@@ -31,6 +37,11 @@ over double cosets.
 * `TauCeti.DiscreteRep.piTensorProductReindex`: reindexing the factors along an equivalence, as an
   intertwining map. The two index types may live in different universes, as when a family indexed
   by double cosets is enumerated by a finite type.
+
+## Main results
+
+* `Representation.isLocallyConstant_piTensorProduct_apply`: the orbit maps of a finite tensor
+  product of discrete modules with continuous orbit maps are locally constant.
 -/
 
 public section
@@ -39,6 +50,34 @@ open CategoryTheory
 open scoped TensorProduct
 
 universe u v w x
+
+namespace Representation
+
+variable {R : Type*} [CommSemiring R] {G : Type*} [Monoid G] [TopologicalSpace G]
+  {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+  [∀ i, TopologicalSpace (M i)] [∀ i, DiscreteTopology (M i)]
+
+/-- **A finite tensor product of discrete modules with continuous orbit maps has locally constant
+orbit maps.** If `G` acts on every factor `M i` of a finite family of discrete modules with
+continuous orbit maps `g ↦ ρ i g m`, then for every `z ∈ ⨂[R] i, M i` the orbit map
+`g ↦ Representation.piTensorProduct ρ g z` is locally constant: on a pure tensor it factors
+through the continuous map `g ↦ (ρ i g (m i))ᵢ` into the discrete space `∀ i, M i`, and sums
+of pure tensors exhaust the tensor product. The conclusion needs no topology on the tensor
+product, so it applies to any topology put on it, in particular the discrete one. -/
+theorem isLocallyConstant_piTensorProduct_apply (ρ : ∀ i, Representation R G (M i))
+    (hρ : ∀ i (m : M i), Continuous fun g : G ↦ ρ i g m) (z : ⨂[R] i, M i) :
+    IsLocallyConstant fun g : G ↦ piTensorProduct ρ g z := by
+  induction z using PiTensorProduct.induction_on with
+  | smul_tprod r m =>
+    have hc : IsLocallyConstant fun g : G ↦ fun i ↦ ρ i g (m i) :=
+      (IsLocallyConstant.iff_continuous _).2 (continuous_pi fun i ↦ hρ i (m i))
+    simp only [map_smul, piTensorProduct_apply_tprod]
+    exact hc.comp fun m ↦ r • PiTensorProduct.tprod R m
+  | add z z' hz hz' =>
+    simp only [map_add]
+    exact hz.add hz'
+
+end Representation
 
 namespace TauCeti.DiscreteRep
 
@@ -62,16 +101,8 @@ formulas on pure tensors. -/
     refine ⟨continuous_prod_of_discrete_right.mpr fun z ↦ ?_⟩
     -- The orbit map of the `compHom` action is the orbit map of `ρ`.
     change Continuous fun g : G ↦ ρ g z
-    induction z using PiTensorProduct.induction_on with
-    | smul_tprod r m =>
-      have hc : Continuous fun g : G ↦ fun i ↦ g • m i :=
-        continuous_pi fun i ↦ continuous_id.smul continuous_const
-      simpa only [map_smul, ρ, Representation.piTensorProduct_apply_tprod,
-        Representation.ofDistribMulAction_apply_apply, Function.comp_def] using
-        (continuous_of_discreteTopology (f := fun t : ⨂[R] i, (A i).V ↦ r • t)).comp
-          ((continuous_of_discreteTopology (f := PiTensorProduct.tprod R)).comp hc)
-    | add z z' hz hz' =>
-      exact (hz.add hz').congr fun g ↦ (map_add (ρ g) z z').symm
+    exact (Representation.isLocallyConstant_piTensorProduct_apply (fun i ↦ (A i).ρ)
+      (fun i m ↦ continuous_id.smul continuous_const) z).continuous
   exact { V := ⨂[R] i, (A i).V }
 
 /-- The underlying module of the tensor product is the tensor product of the underlying

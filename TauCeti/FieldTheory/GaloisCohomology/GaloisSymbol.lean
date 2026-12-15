@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.FieldTheory.GaloisCohomology.Steinberg
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Assoc
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Unit
 public import TauCeti.RingTheory.MilnorK.Homogeneous
 
