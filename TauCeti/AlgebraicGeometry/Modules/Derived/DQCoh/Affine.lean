@@ -29,6 +29,13 @@ on unbounded complexes.
   (`DQCoh.affineEquivFunctorFactors`), its quasi-inverse is `RΓ(Spec A, -)`
   (`DQCoh.affineEquivInverseIso`), and its unit and counit are those of the derived adjunction
   (`DQCoh.affineEquiv_unitIso_hom_app`, `DQCoh.affineEquiv_counitIso_hom_app_hom`).
+* The equivalence is compatible with the standard `t`-structures. Its functor `M ↦ M~` is exact, so
+  it commutes with cohomology and, being faithful, preserves and reflects complexes with cohomology
+  in degrees `≤ n` or `≥ n` (`Functor.isLE_mapDerivedCategory_obj_iff`,
+  `Functor.isGE_mapDerivedCategory_obj_iff`). Dually, on `D_QCoh(𝒪_{Spec A})` derived global
+  sections satisfy `Hⁿ(RΓ(Spec A, K)) ≅ Γ(Spec A, Hⁿ(K))` (`DQCoh.homologyDerivedModuleSpecΓIso`)
+  and are `t`-exact (`DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff`,
+  `DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff`).
 
 The input is the computation of global sections of K-injective complexes with quasi-coherent
 cohomology in `TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections`, which rests on the
@@ -313,6 +320,64 @@ lemma DQCoh.affineEquivFunctorFactors_hom_app (K : CochainComplex (ModuleCat.{u}
       (DQCoh.affineEquivFunctorIso A).hom.app (DerivedCategory.Q.obj K) ≫
         (tilde.functor A).mapDerivedCategoryFactors.hom.app K :=
   (rfl)
+
+/-- **Derived global sections commute with cohomology on `D_QCoh`.** For a complex `K` of
+`𝒪_{Spec A}`-modules with quasi-coherent cohomology, `Hⁿ(RΓ(Spec A, K)) ≅ Γ(Spec A, Hⁿ(K))`,
+naturally in `K`. It comes from the counit isomorphism `RΓ(Spec A, K)~ ≅ K`, the commutation
+`Hⁿ(M~) ≅ Hⁿ(M)~` of the exact functor `M ↦ M~` with cohomology, and `Γ(Spec A, N~) ≅ N`. -/
+noncomputable def DQCoh.homologyDerivedModuleSpecΓIso (n : ℤ) :
+    (DQCoh (Spec A)).ι ⋙ derivedModuleSpecΓFunctor A ⋙ homologyFunctor (ModuleCat.{u} A) n ≅
+      (DQCoh (Spec A)).ι ⋙ homologyFunctor (Spec A).Modules n ⋙ moduleSpecΓFunctor :=
+  (Functor.rightUnitor _).symm ≪≫ Functor.isoWhiskerLeft _ (asIso tilde.adjunction.unit) ≪≫
+    Functor.isoWhiskerLeft ((DQCoh (Spec A)).ι ⋙ derivedModuleSpecΓFunctor A)
+      (Functor.isoWhiskerRight ((tilde.functor A).mapDerivedCategoryCompHomologyFunctorIso n).symm
+        moduleSpecΓFunctor) ≪≫
+    Functor.isoWhiskerRight
+      (NatIso.ofComponents (F := (DQCoh (Spec A)).ι ⋙ derivedModuleSpecΓFunctor A ⋙
+          (tilde.functor A).mapDerivedCategory) (G := (DQCoh (Spec A)).ι)
+        (fun K ↦ have := isIso_tildeDerivedAdjunction_counit_app K.property
+          asIso ((tildeDerivedAdjunction A).counit.app K.obj))
+        fun f ↦ (tildeDerivedAdjunction A).counit.naturality f.hom)
+      (homologyFunctor (Spec A).Modules n ⋙ moduleSpecΓFunctor)
+
+/-- The component of `DQCoh.homologyDerivedModuleSpecΓIso` at `K`: the unit
+`Hⁿ(RΓ K) ⟶ Γ(Hⁿ(RΓ K)~)`, followed by global sections of `Hⁿ(RΓ K)~ ≅ Hⁿ(RΓ(K)~)` and of the
+map induced on `Hⁿ` by the counit `RΓ(K)~ ⟶ K`. -/
+lemma DQCoh.homologyDerivedModuleSpecΓIso_hom_app (n : ℤ) (K : (DQCoh (Spec A)).FullSubcategory) :
+    (DQCoh.homologyDerivedModuleSpecΓIso n).hom.app K =
+      tilde.adjunction.unit.app _ ≫
+        moduleSpecΓFunctor.map
+          (((tilde.functor A).mapDerivedCategoryCompHomologyFunctorIso n).inv.app
+            ((derivedModuleSpecΓFunctor A).obj K.obj)) ≫
+        moduleSpecΓFunctor.map ((homologyFunctor (Spec A).Modules n).map
+          ((tildeDerivedAdjunction A).counit.app K.obj)) := by
+  simp [DQCoh.homologyDerivedModuleSpecΓIso]
+
+/-- **Derived global sections on `D_QCoh` are `t`-exact**: for a complex `K` of
+`𝒪_{Spec A}`-modules with quasi-coherent cohomology, `RΓ(Spec A, K)` has cohomology concentrated
+in degrees `≤ n` if and only if `K` does. -/
+@[simp]
+lemma DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff {K : DerivedCategory (Spec A).Modules}
+    (hK : DQCoh (Spec A) K) (n : ℤ) :
+    ((derivedModuleSpecΓFunctor A).obj K).IsLE n ↔ K.IsLE n := by
+  have := isIso_tildeDerivedAdjunction_counit_app hK
+  let e : (tilde.functor A).mapDerivedCategory.obj ((derivedModuleSpecΓFunctor A).obj K) ≅ K :=
+    asIso ((tildeDerivedAdjunction A).counit.app K)
+  rw [← (tilde.functor A).isLE_mapDerivedCategory_obj_iff]
+  exact ⟨fun _ ↦ TStructure.t.isLE_of_iso e n, fun _ ↦ TStructure.t.isLE_of_iso e.symm n⟩
+
+/-- **Derived global sections on `D_QCoh` are `t`-exact**: for a complex `K` of
+`𝒪_{Spec A}`-modules with quasi-coherent cohomology, `RΓ(Spec A, K)` has cohomology concentrated
+in degrees `≥ n` if and only if `K` does. -/
+@[simp]
+lemma DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff {K : DerivedCategory (Spec A).Modules}
+    (hK : DQCoh (Spec A) K) (n : ℤ) :
+    ((derivedModuleSpecΓFunctor A).obj K).IsGE n ↔ K.IsGE n := by
+  have := isIso_tildeDerivedAdjunction_counit_app hK
+  let e : (tilde.functor A).mapDerivedCategory.obj ((derivedModuleSpecΓFunctor A).obj K) ≅ K :=
+    asIso ((tildeDerivedAdjunction A).counit.app K)
+  rw [← (tilde.functor A).isGE_mapDerivedCategory_obj_iff]
+  exact ⟨fun _ ↦ TStructure.t.isGE_of_iso e n, fun _ ↦ TStructure.t.isGE_of_iso e.symm n⟩
 
 end AffineEquiv
 
