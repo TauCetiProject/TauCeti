@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Field.Basic
 public import TauCeti.LinearAlgebra.Matrix.Communication
 public import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 public import TauCeti.LinearAlgebra.Matrix.Metzler
 
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Ring
 import TauCeti.Logic.Relation
 
@@ -36,11 +36,17 @@ this quotient satisfy detailed balance.
 
 ## Main statements
 
+* `Matrix.prod_range_add_apply_of_reverse`: the product of entries along a walk followed by a
+  reversed walk.
+* `Matrix.prod_mul_prod_eq_of_forall_cycle`: under the cycle condition, two walks with the same
+  ends have proportional forward and backward products.
+* `Matrix.div_mul_apply_eq_of_forall_cycle`: under the cycle condition, the quotients of the
+  forward by the backward products satisfy detailed balance between the ends of two walks.
 * `Matrix.HasDetailedBalance.mul_prod_range_eq`: detailed balance multiplies along a walk.
 * `Matrix.HasDetailedBalance.prod_range_eq_of_cycle`: detailed balance with a cancellable
   weight at the start gives equal products along a closed walk and its reverse.
 * `Matrix.IsMetzler.apply_pos_of_forall_cycle`: under the criterion, for a Metzler matrix, a
-  positive entry `B a b` with `a ≠ b` and `b` leading to `a` gives a positive entry `B b a`.
+  positive entry `B a b` with `b` leading to `a` gives a positive entry `B b a`.
 * `Matrix.exists_detailedBalance_iff_cycle`: Kolmogorov's criterion.
 
 ## References
@@ -138,13 +144,15 @@ theorem HasDetailedBalance.prod_range_eq_of_cycle [CommMonoidWithZero R] [IsLeft
     ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k) :=
   mul_left_cancel₀ hπ (by rw [h.mul_prod_range_eq, hc])
 
-/-- Under the cycle condition, for a Metzler matrix, a positive entry `B a b` with `a ≠ b` gives a
-positive entry `B b a` as soon as `b` leads to `a`. -/
+/-- Under the cycle condition, for a Metzler matrix, a positive entry `B a b` gives a positive
+entry `B b a` as soon as `b` leads to `a`. -/
 theorem IsMetzler.apply_pos_of_forall_cycle [CommSemiring R] [PartialOrder R]
     [IsStrictOrderedRing R] {B : Matrix S S R} (hB : B.IsMetzler)
     (hcyc : ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
       ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k))
-    {a b : S} (hba : B.LeadsTo b a) (hab : a ≠ b) (h : 0 < B a b) : 0 < B b a := by
+    {a b : S} (hba : B.LeadsTo b a) (h : 0 < B a b) : 0 < B b a := by
+  rcases eq_or_ne a b with rfl | hab
+  · exact h
   obtain ⟨m, d, hd0, hdm, hd⟩ := reflTransGen_iff_exists_chain.1 (leadsTo_iff.1 hba)
   obtain ⟨e, he⟩ : ∃ e : ℕ → S, ∀ k, e k = if k ≤ m then d k else b := ⟨_, fun _ ↦ rfl⟩
   have hed (k : ℕ) (hk : k ≤ m) : e k = d k := by simp [he, hk]
@@ -197,12 +205,23 @@ theorem exists_detailedBalance_iff_cycle [Semifield R] [LinearOrder R] [IsStrict
   choose N c hc0 hcN hc using fun j ↦ reflTransGen_iff_exists_chain.1 (leadsTo_iff.1 (hlead o j))
   have hbwd (j : S) : 0 < ∏ k ∈ range (N j), B (c j (k + 1)) (c j k) :=
     prod_pos fun k hk ↦ hB.apply_pos_of_forall_cycle hcyc (hlead _ _)
-      (hc j k (mem_range.1 hk)).1 (hc j k (mem_range.1 hk)).2
+      (hc j k (mem_range.1 hk)).2
   refine ⟨fun j ↦ (∏ k ∈ range (N j), B (c j k) (c j (k + 1))) /
       ∏ k ∈ range (N j), B (c j (k + 1)) (c j k),
     fun j ↦ div_pos (prod_pos fun k hk ↦ (hc j k (mem_range.1 hk)).2) (hbwd j),
     hasDetailedBalance_iff.2 fun i j ↦ ?_⟩
   have h := div_mul_apply_eq_of_forall_cycle hcyc (by rw [hc0, hc0]) (hbwd i).ne' (hbwd j).ne'
   rwa [hcN, hcN] at h
+
+/-- The cyclic generator on three states, with rates `1` along `0 → 1 → 2 → 0` and no reverse
+rates, has no positive weights that satisfy detailed balance: along the closed walk `0, 1, 2, 0`
+the product of the entries is `1` and the product along the reversed walk is `0`. -/
+example [Field R] [LinearOrder R] [IsStrictOrderedRing R] :
+    ¬∃ π : Fin 3 → R, (∀ i, 0 < π i) ∧
+      (!![-1, 1, 0; 0, -1, 1; 1, 0, -1] : Matrix (Fin 3) (Fin 3) R).HasDetailedBalance π := by
+  rintro ⟨π, hπ, h⟩
+  have hcyc := h.prod_range_eq_of_cycle (n := 3)
+    (c := fun k ↦ if k = 1 then 1 else if k = 2 then 2 else 0) (by simp) (hπ _).ne'
+  simp [prod_range_succ] at hcyc
 
 end Matrix
