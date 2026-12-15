@@ -63,7 +63,7 @@ contains, missing only the point `0`.
   `u` in the metric `ρ_c` bounds it in the metric `ρ`. The two weights agree off the disc
   `|w| < 1/2` (`TauCeti.Floer.cappedCylindricalWeight_eq_cylindricalWeight`), and so beyond the
   height `0` of the input end, where `|w - 1| < 1/2`
-  (`TauCeti.Floer.norm_sub_one_lt_of_pos_fst_positiveEndCoord_one`). Below the height `R - 1`,
+  (`TauCeti.Floer.cappedCylindricalWeight_positiveEndChart`). Below the height `R - 1`,
   which contains the disc for `R > 1`, `w_R` is `u` near every point.
 * **The defect.** Off the null set `{0}`, the Floer operator of `w_R` is the scaled end error of the
   pair of pants read back from the neck `[R - 1, R + 1] × [0, 1]` of the input end
@@ -72,7 +72,8 @@ contains, missing only the point `0`.
   scale `r` satisfies `2π ≤ r √ρ_c ≤ 8π`
   (`TauCeti.Floer.two_pi_le_cappedBandChart_scale_mul_sqrt`,
   `TauCeti.Floer.cappedBandChart_scale_mul_sqrt_le`), which converts the bound on the neck into
-  the bound in `Lᵖ(ℂ ∖ {1}, ρ_c ds dt)`.
+  the bound in `Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` (in the namespace `TauCeti.Floer`,
+  `memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator_of_cappedDomain`).
 
 The target is a symplectic vector space. The uniformly bounded right inverses on
 `W^{1,p}_0(ℂ ∖ {1})`, `p > 2`, are a hypothesis: on `W^{1,2}_0(ℂ ∖ {1})` they are, in the namespace
@@ -120,21 +121,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 namespace Floer
 
 open Real
-
-/-- Beyond the height `0` of the input end, a point of the capped surface lies in the pair of
-pants, and there the cylindrical weights of the capped surface and of the pair of pants agree: the
-point lies off the disc `|w| < 1/2`. -/
-private theorem mem_thricePuncturedSphereReal_and_cappedCylindricalWeight_eq {z : ℝ × ℝ}
-    (hz : z ∈ cappedDomain) (h : 0 < (positiveEndCoord one z).1) :
-    z ∈ thricePuncturedSphereReal ∧ cappedCylindricalWeight z = cylindricalWeight z := by
-  have h₁ := norm_sub_one_lt_of_pos_fst_positiveEndCoord_one h
-  have h₂ := norm_sub_norm_le (1 : ℂ) (Complex.equivRealProdCLM.symm z)
-  rw [norm_one, norm_sub_rev] at h₂
-  have h₃ : 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm z‖ := by linarith
-  refine ⟨mem_thricePuncturedSphereReal_iff.2 ⟨fun h0 ↦ ?_, mem_cappedDomain.1 hz⟩,
-    cappedCylindricalWeight_eq_cylindricalWeight h₃⟩
-  rw [h0, norm_zero] at h₃
-  norm_num at h₃
 
 /-- **The `t`-derivative of the capped surface pre-glued at its input end is bounded uniformly in
 the gluing parameter.** Let `u` be differentiable on the capped surface `ℂ ∖ {1}` with derivative
@@ -185,57 +171,12 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_o
     refine (le_opNorm _ _).trans ?_
     simpa using huB z hz
   · -- Beyond it `z` lies in the pair of pants, where the two weights agree.
-    obtain ⟨hzS, hρ⟩ := mem_thricePuncturedSphereReal_and_cappedCylindricalWeight_eq hz
-      (by linarith)
+    have h : 0 < (positiveEndCoord one z).1 := by linarith
+    have hρ : cappedCylindricalWeight z = cylindricalWeight z :=
+      positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord h ▸
+        cappedCylindricalWeight_positiveEndChart (by decide) h
     rw [hρ]
-    exact le_max_of_le_right (hR z hzS)
-
-/-- **Reading a neck function back on the capped surface, in `Lᵖ` of its cylindrical metric.**
-Let `Φ` be continuous on the neck `N = [R - 1, R + 1] × [0, 1]` of the strip and bounded there by
-`c`. If a function `g` on the capped surface is almost everywhere `r⁻¹ 1_N Φ` read in the band
-coordinates of its input end, of conformal scale `r`, then for every exponent `p`,
-`ρ_c^(-1/2) g` lies in `Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` with norm at most `(128π²)^(1/p) c / (2π)`. -/
-private theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator_of_cappedDomain
-    {Φ : ℝ × ℝ → V} {R c : ℝ} (hΦ : ContinuousOn Φ (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1))
-    (hc : ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1, ‖Φ ζ‖ ≤ c) {g : ℝ × ℝ → V}
-    (hg : g =ᵐ[volume.restrict cappedDomain] fun z ↦
-      (positiveEndChartScale one (endBandCoord one z))⁻¹ •
-        (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator Φ (endBandCoord one z)) (p : ℝ≥0∞) :
-    MemLp (fun z ↦ (√(cappedCylindricalWeight z))⁻¹ • g z) p
-        (areaMeasure cappedDomain cappedCylindricalWeight) ∧
-      (eLpNorm (fun z ↦ (√(cappedCylindricalWeight z))⁻¹ • g z) p
-        (areaMeasure cappedDomain cappedCylindricalWeight)).toReal ≤
-        (128 * π ^ 2) ^ p.toReal⁻¹ * (c / (2 * π)) := by
-  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
-  have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Icc
-  have hN2 : StripSobolev.stripMeasure N = ENNReal.ofReal 2 := by
-    rw [StripSobolev.stripMeasure_Icc_prod_Icc]
-    ring_nf
-  have hc0 : 0 ≤ c :=
-    (norm_nonneg _).trans (hc (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
-  -- Along the band chart of the capped surface, `2π ≤ r √ρ_c ≤ 8π`.
-  obtain ⟨h₁, h₂⟩ :=
-    ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
-    cappedBandChart measurable_cappedCylindricalWeight.aemeasurable hN
-    (by rw [hN2]; exact ENNReal.ofReal_ne_top)
-    (a := 2 * π) (b := 64 * π ^ 2) (by positivity)
-    (fun ζ _ ↦ two_pi_le_cappedBandChart_scale_mul_sqrt ζ)
-    (fun ζ _ ↦ by
-      have h := cappedBandChart_scale_mul_sqrt_le ζ
-      have h0 := two_pi_le_cappedBandChart_scale_mul_sqrt ζ
-      set r := cappedBandChart.scale ζ
-      set ρ := cappedCylindricalWeight (cappedBandChart.chart ζ) with hρ
-      calc ρ * r ^ 2 = (r * √ρ) ^ 2 := by
-            rw [mul_pow, Real.sq_sqrt (hρ ▸ cappedCylindricalWeight_nonneg _), mul_comm]
-        _ ≤ (8 * π) ^ 2 := pow_le_pow_left₀ (by linarith [pi_pos]) h 2
-        _ = 64 * π ^ 2 := by ring)
-    (hΦ.aestronglyMeasurable hN) hc
-    (by simpa only [cappedBandChart_scale, cappedBandChart_bandCoord] using hg) p
-  have hK : 0 ≤ (128 * π ^ 2) ^ p.toReal⁻¹ := by positivity
-  refine ⟨h₁, ENNReal.toReal_le_of_le_ofReal (mul_nonneg hK (div_nonneg hc0 (by positivity)))
-    (h₂.trans_eq ?_)⟩
-  rw [hN2, ← ENNReal.ofReal_mul (by positivity), show 64 * π ^ 2 * 2 = 128 * π ^ 2 by ring,
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← ENNReal.ofReal_mul hK]
+    exact le_max_of_le_right (hR z (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord h))
 
 end Floer
 

@@ -539,35 +539,20 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
     hH hHs hc₀ hc₁ hJe hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx
   refine ⟨(320 * π ^ 2) ^ p.toReal⁻¹ * (c' / π), ?_⟩
   filter_upwards [hc', eventually_ge_atTop 2] with R ⟨hcont, hbd, hae⟩ hR
-  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
-  have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Icc
-  have hN2 : StripSobolev.stripMeasure N = ENNReal.ofReal 2 := by
-    rw [StripSobolev.stripMeasure_Icc_prod_Icc]
-    ring_nf
-  have hc0 : 0 ≤ c' * exp (-(κ * R)) :=
-    (norm_nonneg _).trans (hbd (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
   -- On the neck, `π ≤ λ √ρ` and `ρ λ² ≤ 160π²` for the band chart of the recentred end.
   obtain ⟨h₁, h₂⟩ :=
-    ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
-    ((positiveEndBandChart inf).translate (c, 0)) measurable_cylindricalWeight.aemeasurable hN
-    (by rw [hN2]; exact ENNReal.ofReal_ne_top)
+    ConformalBandChart.memLp_and_toReal_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator_neck
+    ((positiveEndBandChart inf).translate (c, 0)) measurable_cylindricalWeight.aemeasurable
     (a := π) (b := 160 * π ^ 2) pi_pos
     (fun ζ hζ ↦ pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
       ((abs_of_nonneg hc₀).trans_le hc₁) (by linarith [hζ.1.1]))
     (fun ζ hζ ↦ cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le hc₀ hc₁
       (by linarith [hζ.1.1]))
-    (hcont.aestronglyMeasurable hN) hbd
+    (hcont.aestronglyMeasurable (measurableSet_Icc.prod measurableSet_Icc)) hbd
     (by simpa only [ConformalBandChart.translate_scale, ConformalBandChart.translate_bandCoord,
       positiveEndBandChart_scale, positiveEndBandChart_bandCoord] using hae) p
-  have he : (320 * π ^ 2) ^ p.toReal⁻¹ * (c' / π) * exp (-(κ * R)) =
-      (320 * π ^ 2) ^ p.toReal⁻¹ * (c' * exp (-(κ * R)) / π) := by
-    ring
-  have hK : 0 ≤ (320 * π ^ 2) ^ p.toReal⁻¹ := by positivity
-  refine ⟨h₁, ENNReal.toReal_le_of_le_ofReal
-    (he ▸ mul_nonneg hK (div_nonneg hc0 pi_pos.le)) (h₂.trans_eq ?_)⟩
-  rw [hN2, ← ENNReal.ofReal_mul (by positivity),
-    show 160 * π ^ 2 * 2 = 320 * π ^ 2 by ring,
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← ENNReal.ofReal_mul hK, he]
+  rw [show 2 * (160 * π ^ 2) = 320 * π ^ 2 by ring] at h₂
+  exact ⟨h₁, h₂.trans_eq (by ring)⟩
 
 /-! ### Gluing -/
 
