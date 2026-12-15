@@ -478,7 +478,7 @@ theorem serreLeftCompose_coeffCovariantOn {r : â„•} (L : SerreOperator r) (k : â
         intro w hwU
         convert (hs hwU).trans (heq hwU) using 1
         rw [hsub]
-        ring
+        ring_nf
       rw [hw]
       exact add_slash_eqOn_of_slash_eqOn hfirst hsecond hz
 
