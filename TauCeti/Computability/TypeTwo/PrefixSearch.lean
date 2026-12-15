@@ -110,21 +110,27 @@ private theorem searchFrom_sound :
 /-- **Eventual success of the bounded search.** If the entry at prefix length `m` is the first
 positive one, the search finds it once the prefix and the addresses up to `m` are visible. -/
 private theorem searchFrom_eq_some {m : ℕ} (hpos : 0 < p (Nat.pair n (prefixCode x m)))
-    (hzero : ∀ i < m, p (Nat.pair n (prefixCode x i)) = 0) (hk : 2 * m ≤ k)
+    (hzero : ∀ i < m, p (Nat.pair n (prefixCode x i)) = 0)
     (hA : ∀ i ≤ m, 2 * Nat.pair n (prefixCode x i) < k) :
     ∀ {fuel m₀}, m₀ ≤ m → m - m₀ < fuel →
       searchFrom n k ((List.range k).map (join p x)) fuel m₀ =
         some (p (Nat.pair n (prefixCode x m)) - 1)
   | 0, _, _, h => by omega
   | fuel + 1, m₀, h₀, hf => by
-    have h2 : 2 * m₀ ≤ k := by omega
+    -- the prefix code of length `m₀` is at least `m₀`, so its address bounds `2 * m₀`
+    have h2 : 2 * m₀ ≤ k := by
+      have := (PiNat.res_length x m₀).symm.trans_le (Encodable.length_le_encode (PiNat.res x m₀))
+      have := Nat.right_le_pair n (prefixCode x m₀)
+      have := hA m₀ h₀
+      rw [prefixCode_def] at *
+      omega
     rw [searchFrom, searchStep,
       ite_eq_left_of_eq_true _ _ (eq_true ⟨h2, by rw [adviceAddress_eq h2]; exact hA m₀ h₀⟩),
       adviceAddress_eq h2, getD_map_range (hA m₀ h₀), join_two_mul]
     rcases eq_or_lt_of_le h₀ with rfl | hlt
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hpos)]
     · rw [hzero m₀ hlt, ite_eq_right_of_eq_false _ _ (eq_false (lt_irrefl 0))]
-      exact searchFrom_eq_some hpos hzero hk hA (by omega) (by omega)
+      exact searchFrom_eq_some hpos hzero hA (by omega) (by omega)
 
 /-- The search stage `k` of the prefix-search program: the bounded search on the first `k` answers.
 -/
@@ -147,15 +153,20 @@ private theorem rfindOpt_prefixSearchStep_eq_some {m : ℕ}
     Nat.rfindOpt (fun k => prefixSearchStep (n, k, (List.range k).map (join p x))) =
       Part.some (p (Nat.pair n (prefixCode x m)) - 1) := by
   -- a stage that sees the prefix and all its addresses
-  obtain ⟨K, hKm, hA⟩ : ∃ K, 2 * m ≤ K ∧ ∀ i ≤ m, 2 * Nat.pair n (prefixCode x i) < K := by
-    refine ⟨2 * m + ∑ i ∈ Finset.range (m + 1), (2 * Nat.pair n (prefixCode x i) + 1),
-      by omega, fun i hi => ?_⟩
+  obtain ⟨K, hA⟩ : ∃ K, ∀ i ≤ m, 2 * Nat.pair n (prefixCode x i) < K := by
+    refine ⟨∑ i ∈ Finset.range (m + 1), (2 * Nat.pair n (prefixCode x i) + 1), fun i hi => ?_⟩
     have := Finset.single_le_sum (f := fun i => 2 * Nat.pair n (prefixCode x i) + 1)
       (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega : i < m + 1))
     omega
   have hK : prefixSearchStep (n, K, (List.range K).map (join p x)) =
       some (p (Nat.pair n (prefixCode x m)) - 1) :=
-    searchFrom_eq_some hpos hzero hKm hA (Nat.zero_le _) (show m - 0 < K + 1 by omega)
+    searchFrom_eq_some hpos hzero hA (Nat.zero_le _) (by
+      change m - 0 < K + 1
+      have := hA m le_rfl
+      have := (PiNat.res_length x m).symm.trans_le (Encodable.length_le_encode (PiNat.res x m))
+      have := Nat.right_le_pair n (prefixCode x m)
+      rw [prefixCode_def] at *
+      omega)
   have ha : (Nat.rfindOpt fun k => prefixSearchStep (n, k, (List.range k).map (join p x))).Dom :=
     Nat.rfindOpt_dom.2 ⟨K, _, Option.mem_def.2 hK⟩
   refine Part.eq_some_iff.2 ?_
