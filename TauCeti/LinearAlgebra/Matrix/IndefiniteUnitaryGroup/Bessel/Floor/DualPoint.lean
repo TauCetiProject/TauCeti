@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.Algebra.GroupWithZero.Pi
 
 /-!
 # Affine parametrization of vectors dual to `e_a` on a floor
@@ -100,8 +101,6 @@ theorem star_dualPoint_dotProduct_splitGram_mulVec [StarRing R] [Fintype μ]
       c + star c +
         star (Function.extend Subtype.val v 0) ⬝ᵥ
           splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 := by
-  have hsingle : c • (Pi.single (.inl a) (1 : R) : SplitIndex ϱ μ → R) = Pi.single (.inl a) c := by
-    ext i; by_cases hi : i = .inl a <;> simp [hi]
   have h1 : star (Pi.single (.inl a) c : SplitIndex ϱ μ → R) ⬝ᵥ
       splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 = 0 := by
     rw [Pi.star_single, single_dotProduct, splitGram_mulVec_apply_inl,
@@ -127,7 +126,7 @@ theorem star_dualPoint_dotProduct_splitGram_mulVec [StarRing R] [Fintype μ]
       splitGram ϱ T *ᵥ Pi.single (.inl a) c = 0 := by
     rw [Pi.star_single, single_dotProduct, splitGram_mulVec_apply_inl,
       Pi.single_eq_of_ne Sum.inr_ne_inl, mul_zero]
-  simp only [dualPoint, hsingle, star_add, add_dotProduct, mulVec_add, dotProduct_add,
+  simp only [dualPoint, Pi.smul_single_one, star_add, add_dotProduct, mulVec_add, dotProduct_add,
     h1, h2, h3, h4, h5, h6, h7, star_single_eStar_dotProduct_splitGram_mulVec,
     Pi.single_eq_of_ne Sum.inl_ne_inr, add_zero, zero_add]
   ac_rfl

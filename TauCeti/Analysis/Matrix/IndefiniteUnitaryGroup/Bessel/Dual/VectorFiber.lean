@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.D
 public import TauCeti.MeasureTheory.Measure.FiberMeasure
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
@@ -105,15 +106,7 @@ private def dualLowerEquiv (a : Fin ϱ) :
       {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} :=
   (oppositeSplitIndex_involutive.toPerm oppositeSplitIndex).subtypeEquiv fun i ↦ by
     simp only [Function.Involutive.coe_toPerm, splitFloor_oppositeSplitIndex]
-    constructor
-    · rintro (h | rfl)
-      · exact .inl h
-      · exact .inr (oppositeSplitIndex_eStar a)
-    · rintro (h | h)
-      · exact .inl h
-      · right
-        have := congrArg oppositeSplitIndex h
-        simpa using this
+    rw [oppositeSplitIndex_involutive.eq_iff, oppositeSplitIndex_inl]
 
 omit [Fintype μ] [DecidableEq μ] in
 private def dualUpperEquiv (a : Fin ϱ) :
@@ -262,48 +255,51 @@ private lemma lintegral_dualPoint_eq_lintegral_shift (a : Fin ϱ)
             K (dualPoint a ((t / 2 : ℂ) + (p.2 : ℂ) * Complex.I - q p.1, p.1)) ∂volume =
       ∫⁻ y, K y ∂volume.map (dualPoint a) := by
   let S := {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i}
-  let ψ (t : ℝ) (p : (S → ℂ) × ℝ) : SplitIndex ϱ μ → ℂ :=
-    dualPoint a ((t / 2 : ℂ) + (p.2 : ℂ) * Complex.I - q p.1, p.1)
-  have hψ : Measurable ψ.uncurry := by unfold ψ; fun_prop
+  let μ_half : Measure ℝ := (2 : ℝ≥0∞)⁻¹ • volume
   have h_half_I : MeasurePreserving (fun p : ℝ × ℝ ↦ (p.1 / 2 : ℂ) + (p.2 : ℂ) * Complex.I)
-      (((2 : ℝ≥0∞)⁻¹ • volume).prod volume) volume := by
-    have h_half : MeasurePreserving (fun t : ℝ ↦ t / 2) ((2 : ℝ≥0∞)⁻¹ • volume) volume := by
+      (μ_half.prod volume) volume := by
+    have h_half : MeasurePreserving (fun t : ℝ ↦ t / 2) μ_half volume := by
       refine ⟨by fun_prop, ?_⟩
-      simp (disch := fun_prop) only [Measure.map_smul, div_eq_mul_inv]
+      simp (disch := fun_prop) only [μ_half, Measure.map_smul, div_eq_mul_inv]
       simpa using Real.smul_map_volume_mul_right (by norm_num : (2⁻¹ : ℝ) ≠ 0)
     have h_eq : (fun p : ℝ × ℝ ↦ (p.1 / 2 : ℂ) + (p.2 : ℂ) * Complex.I) =
         Complex.measurableEquivRealProd.symm ∘ Prod.map (fun t : ℝ ↦ t / 2) id := by
       funext ⟨t, r⟩; apply Complex.ext <;> simp
     rw [h_eq]
     exact Complex.volume_preserving_equiv_real_prod.symm.comp (h_half.prod (.id _))
-  calc ∫⁻ t : ℝ in Set.univ, ∫⁻ p : (S → ℂ) × ℝ, (2 : ℝ≥0∞)⁻¹ * K (ψ t p) ∂volume
-      = (2 : ℝ≥0∞)⁻¹ * ∫⁻ t : ℝ, ∫⁻ v : S → ℂ, ∫⁻ r : ℝ, K (ψ t (v, r)) := by
-        rw [Measure.restrict_univ, Measure.volume_eq_prod]
-        simp_rw [lintegral_const_mul' _ _ (by norm_num : (2 : ℝ≥0∞)⁻¹ ≠ ∞)]
-        congr 1
-        exact lintegral_congr fun t ↦ lintegral_prod _ (hK.comp
-          (hψ.comp (measurable_const.prodMk measurable_id))).aemeasurable
-    _ = (2 : ℝ≥0∞)⁻¹ * ∫⁻ v : S → ℂ, ∫⁻ t : ℝ, ∫⁻ r : ℝ, K (ψ t (v, r)) := by
-        congr 1; exact lintegral_lintegral_swap (by fun_prop)
-    _ = ∫⁻ v : S → ℂ, ∫⁻ p : ℝ × ℝ,
-          K (dualPoint a ((p.1 / 2 : ℂ) + (p.2 : ℂ) * Complex.I - q v, v))
-          ∂((2 : ℝ≥0∞)⁻¹ • volume).prod volume := by
-        rw [← lintegral_const_mul' _ _ (by norm_num : (2 : ℝ≥0∞)⁻¹ ≠ ∞)]
-        refine lintegral_congr fun v ↦ ?_
-        rw [Measure.prod_smul_left, lintegral_smul_measure, smul_eq_mul]
-        congr 1
-        have h_cont_p : Continuous fun p : ℝ × ℝ ↦
-            dualPoint a ((p.1 / 2 : ℂ) + (p.2 : ℂ) * Complex.I - q v, v) := by fun_prop
-        exact (lintegral_prod _ (hK.comp h_cont_p.measurable).aemeasurable).symm
-    _ = ∫⁻ v : S → ℂ, ∫⁻ c : ℂ, K (dualPoint a (c - q v, v)) :=
-        lintegral_congr fun v ↦ h_half_I.lintegral_comp
-          (f := fun c : ℂ ↦ K (dualPoint a (c - q v, v))) (by fun_prop)
-    _ = ∫⁻ v : S → ℂ, ∫⁻ c : ℂ, K (dualPoint a (c, v)) :=
-        lintegral_congr fun v ↦ lintegral_sub_right_eq_self (fun c ↦ K (dualPoint a (c, v))) (q v)
-    _ = ∫⁻ y, K y ∂volume.map (dualPoint a) := by
-        rw [lintegral_map hK (continuous_dualPoint a).measurable, Measure.volume_eq_prod]
-        exact (lintegral_prod_symm (fun p : ℂ × (S → ℂ) ↦ K (dualPoint a p))
-          (hK.comp (continuous_dualPoint a).measurable).aemeasurable).symm
+  have h_param : MeasurePreserving
+      (fun p : ℝ × ((S → ℂ) × ℝ) ↦ (p.2.1, (p.1 / 2 : ℂ) + (p.2.2 : ℂ) * Complex.I))
+      (μ_half.prod (volume.prod volume)) (volume.prod volume) :=
+    (h_half_I.prod_param (volume : Measure (S → ℂ))).comp
+      (measurePreserving_prodAssoc μ_half (volume : Measure (S → ℂ)) volume).symm
+  have h_shift : MeasurePreserving (fun p : (S → ℂ) × ℂ ↦ (p.1, p.2 - q p.1))
+      (volume.prod volume) (volume.prod volume) :=
+    (MeasurePreserving.id (volume : Measure (S → ℂ))).skew_product
+      (g := fun (v : S → ℂ) (c : ℂ) ↦ c - q v) (by fun_prop)
+      (.of_forall fun v ↦ (measurePreserving_sub_right volume (q v)).map_eq)
+  have h_mp : MeasurePreserving
+      (fun p : ℝ × ((S → ℂ) × ℝ) ↦ ((p.1 / 2 : ℂ) + (p.2.2 : ℂ) * Complex.I - q p.2.1, p.2.1))
+      (μ_half.prod (volume.prod volume)) volume := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.measurePreserving_swap.comp (h_shift.comp h_param)
+  have h_lhs : ∫⁻ t : ℝ in Set.univ,
+        ∫⁻ p : (S → ℂ) × ℝ,
+          (2 : ℝ≥0∞)⁻¹ * K (dualPoint a ((t / 2 : ℂ) + (p.2 : ℂ) * Complex.I - q p.1, p.1))
+          ∂volume =
+      ∫⁻ p : ℝ × ((S → ℂ) × ℝ),
+        K (dualPoint a ((p.1 / 2 : ℂ) + (p.2.2 : ℂ) * Complex.I - q p.2.1, p.2.1))
+        ∂(μ_half.prod (volume.prod volume)) := by
+    rw [Measure.restrict_univ,
+      lintegral_prod (fun p : ℝ × ((S → ℂ) × ℝ) ↦
+        K (dualPoint a ((p.1 / 2 : ℂ) + (p.2.2 : ℂ) * Complex.I - q p.2.1, p.2.1)))
+        (hK.comp ((continuous_dualPoint a).measurable.comp h_mp.measurable)).aemeasurable,
+      Measure.volume_eq_prod, lintegral_smul_measure, smul_eq_mul,
+      ← lintegral_const_mul' _ _ (by norm_num : (2 : ℝ≥0∞)⁻¹ ≠ ∞)]
+    refine lintegral_congr fun t ↦ ?_
+    rw [lintegral_const_mul' _ _ (by norm_num : (2 : ℝ≥0∞)⁻¹ ≠ ∞)]
+  rw [h_lhs, h_mp.lintegral_comp (f := fun y ↦ K (dualPoint a y))
+      (hK.comp (continuous_dualPoint a).measurable),
+    lintegral_map hK (continuous_dualPoint a).measurable]
 
 /-- On the image of `dc dv` under `dualPoint a`, half the pushforward of `floorHeisenbergMeasure`
 under `u ↦ u e*_a` is at most the fiber measure of `y ↦ Re h(y, y)` over `0`. -/
