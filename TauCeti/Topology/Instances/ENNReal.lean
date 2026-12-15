@@ -28,6 +28,10 @@ finitely many `ℝ≥0∞`-valued families.
   to `b` when `wᵢ → 0`.
 * `ENNReal.tendsto_of_le_liminf_of_le_div`: a family with lower limit at least `a`, bounded by
   quotients `gᵢ / dᵢ` with `gᵢ → a` and `dᵢ → 1`, converges to `a`.
+* `ENNReal.tendsto_of_eventually_le_mul_and_le_mul`: a convergent family controls a second
+  family under reciprocal multiplicative bounds whose factor tends to one.
+* `ENNReal.continuousOn_of_le_mul`: reciprocal bounds between values imply continuity
+  when the real distortion factors tend to one.
 * `ENNReal.tendsto_of_eventually_mul_bounds`: two-sided bounds at nearby arguments give convergence
   as the distortion factor tends to one.
 * `TauCeti.tendsto_ofReal_div_mul_add_mul_enorm_sub`: the bounds
@@ -111,6 +115,38 @@ theorem _root_.ENNReal.tendsto_of_le_liminf_of_le_div {ι : Type*} {l : Filter �
     simpa using ENNReal.Tendsto.div hg (Or.inr one_ne_zero) hd (Or.inl ENNReal.one_ne_top)
   exact tendsto_of_le_liminf_of_limsup_le hinf
     ((Filter.limsup_le_limsup hle).trans_eq hq.limsup_eq)
+
+/-- If two extended nonnegative families bound each other up to a factor tending to one,
+convergence of one implies convergence of the other to the same value. -/
+theorem _root_.ENNReal.tendsto_of_eventually_le_mul_and_le_mul {ι : Type*} {l : Filter ι}
+    {f g c : ι → ℝ≥0∞} {a : ℝ≥0∞} (hg : Filter.Tendsto g l (𝓝 a))
+    (hc : Filter.Tendsto c l (𝓝 1))
+    (h : ∀ᶠ i in l, f i ≤ c i * g i ∧ g i ≤ c i * f i) :
+    Filter.Tendsto f l (𝓝 a) := by
+  have hlo : Filter.Tendsto (fun i ↦ g i / c i) l (𝓝 a) := by
+    simpa using ENNReal.Tendsto.div hg (Or.inr one_ne_zero) hc (Or.inl ENNReal.one_ne_top)
+  have hhi : Filter.Tendsto (fun i ↦ c i * g i) l (𝓝 a) := by
+    simpa using ENNReal.Tendsto.mul hc (Or.inl one_ne_zero) hg (Or.inr ENNReal.one_ne_top)
+  refine hlo.squeeze' hhi ?_ (h.mono fun _ hi ↦ hi.1)
+  filter_upwards [h, hc.eventually_const_lt zero_lt_one,
+    hc.eventually_lt_const ENNReal.one_lt_top] with i hi hi₀ hi₁
+  exact (ENNReal.div_le_iff' hi₀.ne' hi₁.ne).2 hi.2
+
+/-- An extended nonnegative function is continuous on a set if reciprocal multiplicative
+bounds hold between its values and the real comparison factors tend to one. -/
+theorem _root_.ENNReal.continuousOn_of_le_mul {A : Type*} [TopologicalSpace A]
+    {W : A → ℝ≥0∞} {S : Set A} {c : A → A → ℝ}
+    (hc : ∀ s ∈ S, Filter.Tendsto (c s) (𝓝[S] s) (𝓝 1))
+    (hW : ∀ s ∈ S, ∀ t ∈ S,
+      W t ≤ ENNReal.ofReal (c s t) * W s ∧ W s ≤ ENNReal.ofReal (c s t) * W t) :
+    ContinuousOn W S := by
+  intro s hs
+  have hlim : Filter.Tendsto (fun t ↦ ENNReal.ofReal (c s t)) (𝓝[S] s) (𝓝 1) := by
+    simpa only [Function.comp_def, ENNReal.ofReal_one] using
+      (ENNReal.continuous_ofReal.tendsto 1).comp (hc s hs)
+  refine ENNReal.tendsto_of_eventually_le_mul_and_le_mul tendsto_const_nhds hlim ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  exact hW s hs t ht
 
 /-- Two-sided bounds at nearby arguments `c * r` and `r / c`, with distortion `c ^ n`,
 imply convergence to `V r` when `V` is continuous there and `c` tends to one from above. -/
