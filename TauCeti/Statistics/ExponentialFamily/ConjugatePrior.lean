@@ -10,7 +10,6 @@ public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
 
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Group.LIntegral
-import TauCeti.Analysis.Convex.Separation
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
