@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 public import TauCeti.Geometry.Lie.Exponential.MaurerCartan
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Leibniz
 
 /-!
 # Covariant derivatives of tensorial forms
