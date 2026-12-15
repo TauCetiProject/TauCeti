@@ -84,6 +84,18 @@ private theorem gamma1MapQuotientHomeomorphYOnePoints_mk (hN : 4 ≤ N) (z : ℍ
   rw [gamma1MapQuotientHomeomorphYOnePoints, Homeomorph.trans_apply,
     Subgroup.orbitRelQuotientHomeomorphMap_symm_mk]
 
+variable {N} in
+/-- For `N ≥ 4` the orbits of `Γ₁(N)` on `ℍ` are free, so a map on the coarse quotient of the image
+of `Γ₁(N)` in `PSL(2, ℝ)` is holomorphic once its pullback to `ℍ` is. -/
+private theorem mdifferentiable_of_comp_gamma1MapQuotientMk (hN : 4 ≤ N) {E' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℂ E'] {H' : Type*} [TopologicalSpace H']
+    {I' : ModelWithCorners ℂ E' H'} {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+    {F : orbitRel.Quotient ((Gamma1 N).map sl2zToPSL2R) ℍ → M'}
+    (hF : MDifferentiable 𝓘(ℂ) I' (F ∘ Quotient.mk _)) : MDifferentiable 𝓘(ℂ) I' F := fun q ↦ by
+  induction q using Quotient.inductionOn with
+  | h z =>
+    exact Subgroup.mdifferentiableAt_of_comp_quotientMk (stabilizer_Gamma1_map_eq_bot hN z) (hF z)
+
 variable [NeZero N]
 
 /-- **The uniformisation `ℍ → Y₁(N)(ℂ)` is holomorphic.** For `N ≥ 4`, the map sending `z ∈ ℍ`
@@ -102,13 +114,10 @@ theorem mdifferentiable_gamma1QuotientHomeomorphYOnePoints_mk (hN : 4 ≤ N) :
 /-- The uniformisation of `Y₁(N)` is holomorphic on the Riemann surface `Γ₁(N) \ ℍ`: its pullback
 to `ℍ` is holomorphic, and the orbits of `Γ₁(N)` are free for `N ≥ 4`. -/
 private theorem mdifferentiable_gamma1MapQuotientHomeomorphYOnePoints (hN : 4 ≤ N) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (gamma1MapQuotientHomeomorphYOnePoints N hN) := fun q ↦ by
-  induction q using Quotient.inductionOn with
-  | h z =>
-    refine Subgroup.mdifferentiableAt_of_comp_quotientMk (stabilizer_Gamma1_map_eq_bot hN z) ?_
-    refine (mdifferentiable_gamma1QuotientHomeomorphYOnePoints_mk N hN z).congr_of_eventuallyEq
-      (.of_forall fun z' ↦ ?_)
-    exact gamma1MapQuotientHomeomorphYOnePoints_mk N hN z'
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (gamma1MapQuotientHomeomorphYOnePoints N hN) :=
+  mdifferentiable_of_comp_gamma1MapQuotientMk hN fun z ↦
+    (mdifferentiable_gamma1QuotientHomeomorphYOnePoints_mk N hN z).congr_of_eventuallyEq
+      (.of_forall fun z' ↦ gamma1MapQuotientHomeomorphYOnePoints_mk N hN z')
 
 /-- **The uniformisation of `Y₁(N)` is a biholomorphism.** For `N ≥ 4`, the bijection
 `u₁ : Γ₁(N) \ ℍ ≃ Y₁(N)(ℂ)`, sending the orbit of `z` to the point `(E_z, 1 / N)`, is a
@@ -164,11 +173,8 @@ theorem mdifferentiable_comp_gamma1QuotientHomeomorphYOnePoints_mk_iff (hN : 4 �
     hf.comp (mdifferentiable_gamma1QuotientHomeomorphYOnePoints_mk N hN)⟩
   set e := gamma1QuotientBiholomorphYOnePoints N hN
   -- `f ∘ e` descends from `ℍ`, and `f = (f ∘ e) ∘ e⁻¹`
-  have hfe : MDifferentiable 𝓘(ℂ) I' (f ∘ e) := fun q ↦ by
-    induction q using Quotient.inductionOn with
-    | h z =>
-      exact Subgroup.mdifferentiableAt_of_comp_quotientMk (stabilizer_Gamma1_map_eq_bot hN z)
-        ((hf z).congr_of_eventuallyEq (.of_forall fun z' ↦ by simp [e]))
+  have hfe : MDifferentiable 𝓘(ℂ) I' (f ∘ e) := mdifferentiable_of_comp_gamma1MapQuotientMk hN
+    fun z ↦ (hf z).congr_of_eventuallyEq (.of_forall fun z' ↦ by simp [e])
   simpa [Function.comp_def] using hfe.comp (e.symm.mdifferentiable (by simp))
 
 end TauCeti
