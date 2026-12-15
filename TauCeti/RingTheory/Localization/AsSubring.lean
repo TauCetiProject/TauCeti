@@ -57,8 +57,7 @@ fractions `K` of `A` sends the fraction `a / s` to the fraction `a / s` of `K`. 
 theorem mapToFractionRing_mk' (hS : S ≤ A⁰) (a : A) (s : S) :
     mapToFractionRing K S B hS (IsLocalization.mk' B a s) =
       IsLocalization.mk' K a ⟨s, hS s.property⟩ := by
-  rw [mapToFractionRing_apply, IsLocalization.lift_mk'_spec]
-  exact (IsLocalization.mk'_spec' K a ⟨s, hS s.property⟩).symm
+  apply IsLocalization.lift_mk'
 
 end Localization
 

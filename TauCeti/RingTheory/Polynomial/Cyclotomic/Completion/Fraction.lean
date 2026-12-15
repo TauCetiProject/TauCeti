@@ -79,8 +79,10 @@ fraction field of the Habiro ring.
   `TauCeti.CycloCompletion.range_algebraMap_inter_range_laurentLocalizationToFractionRing`:
   Propositions 7.2 and 7.3 as identities of subsets of `K`.
 * `TauCeti.CycloCompletion.ratFuncToFractionRing_algebraMap`,
+  `TauCeti.CycloCompletion.ratFuncToFractionRing_mk'`,
   `TauCeti.CycloCompletion.ratFuncToFractionRing_injective`: the embedding of the rational
-  functions extends the polynomial map and is injective.
+  functions extends the polynomial map, sends a fraction `p / s` to the fraction of the images of
+  `p` and `s`, and is injective.
 
 ## References
 
@@ -394,6 +396,17 @@ theorem ratFuncToFractionRing_algebraMap (p : R[X]) :
     ratFuncToFractionRing R S Q K (algebraMap R[X] Q p) = algebraMap _ K (fromPoly R S p) := by
   unfold ratFuncToFractionRing IsFractionRing.map
   rw [IsLocalization.map_eq, RingHom.coe_coe]
+
+/-- The embedding of the rational functions sends the fraction `p / s` to the fraction of the images
+of `p` and `s` in `R[q]^S`. -/
+theorem ratFuncToFractionRing_mk' (p : R[X]) (s : nonZeroDivisors R[X]) :
+    ratFuncToFractionRing R S Q K (IsLocalization.mk' Q p s) =
+      IsLocalization.mk' K (fromPoly R S p) (⟨fromPoly R S s,
+        nonZeroDivisors_le_comap_nonZeroDivisors_of_injective (fromPoly R S)
+          fromPoly_injective_of_nontrivial s.property⟩ :
+            nonZeroDivisors (CycloCompletion R S)) := by
+  unfold ratFuncToFractionRing IsFractionRing.map
+  simp only [IsLocalization.map_mk', RingHom.coe_coe]
 
 /-- The embedding of the rational functions is injective. -/
 theorem ratFuncToFractionRing_injective : Function.Injective (ratFuncToFractionRing R S Q K) := by

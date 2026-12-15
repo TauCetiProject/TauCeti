@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Fraction
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Injective
 import TauCeti.RingTheory.Localization.AsSubring
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Series
 
 /-!
 # Checks for the cyclotomic fractions of the Habiro ring
@@ -19,7 +18,8 @@ Mathlib `Localization` carriers of `H[Φ⁻¹]` and of `ℤ[q, q⁻¹][Φ⁻¹]`
 * Both cyclotomic denominator monoids contain `Φ₁ = q - 1` and `Φ₂ Φ₃`, and neither contains `q`
   or the constant `2`.
 * The rational functions `ℚ(q) = Frac(ℤ[q])` embed in `K`: `q` goes to the completed `q`, `q⁻¹` to
-  the Laurent polynomial `q⁻¹`, which lies in `H`, and `1 / (q - 1)` to the inverse of the completed
+  the Laurent polynomial `q⁻¹`, which lies in `H`, `1 / (q - 1)` to the inverse of the completed
+  `q - 1`, and the fraction `q / (q - 1)` to the quotient of the completed `q` by the completed
   `q - 1`.
 * Both maps to `K` are injective. With denominator one they are the maps from `H` and from
   `ℤ[q, q⁻¹]`, and numerator zero gives zero even over the cyclotomic denominator `Φ₂ = q + 1`.
@@ -114,6 +114,13 @@ example : Function.Injective (ratFuncToFractionRing ℤ {n | 0 < n} RatFun Frac)
   refine ⟨ratFuncToFractionRing_injective, ratFuncToFractionRing_algebraMap X, ?_, ?_⟩
   · rw [map_inv₀, ratFuncToFractionRing_algebraMap, algebraMap_fromLaurent_T_neg_one]
   · rw [map_div₀, map_one, ratFuncToFractionRing_algebraMap, one_div]
+
+/-- The embedding sends the fraction `q / (q - 1)` of `ℚ(q)`, written with `IsLocalization.mk'`, to
+the quotient of the completed `q` by the completed `q - 1`. -/
+example : ratFuncToFractionRing ℤ {n | 0 < n} RatFun Frac (IsLocalization.mk' RatFun (X : ℤ[X])
+      ⟨X - 1, mem_nonZeroDivisors_of_ne_zero (by simpa using X_sub_C_ne_zero (1 : ℤ))⟩) =
+    algebraMap Hab Frac (fromPoly ℤ _ X) / algebraMap Hab Frac (fromPoly ℤ _ (X - 1)) := by
+  rw [ratFuncToFractionRing_mk', IsFractionRing.mk'_eq_div]
 
 /-- Both maps to the fraction field are injective. -/
 example : Function.Injective (Localization.mapToFractionRing Frac (cycloDenominators ℤ {n | 0 < n})
