@@ -130,6 +130,7 @@ theorem exists_pauliOp_eq_smul_mul_of_pauliWeight_le_add [DecidableEq ι] {a b :
   obtain ⟨a₁, b₁, a₂, b₂, rfl, rfl, h₁, h₂⟩ :=
     exists_add_eq_and_pauliWeight_le_of_pauliWeight_le_add h
   refine ⟨a₁, b₁, a₂, b₂, h₁, h₂, ?_⟩
-  rw [pauliOp_mul_pauliOp, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
+  rw [pauliOp_mul_pauliOp, smul_smul, ← mul_pow]
+  simp
 
 end TauCeti
