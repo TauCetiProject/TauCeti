@@ -57,31 +57,45 @@ local notation "dJ" => (Subtype.mk d (coordY_sub_mem_sectionIdeal γ δ s t) : J
 /-- Knudsen's second generator of `Hom_R(J,R)`, multiplication by `b/d` on `J`. -/
 def sectionDualGenerator : Module.Dual R J :=
   LinearMap.codRestrictOfInjective (b • (J).subtype) (LinearMap.mulLeft R d)
-    (isRegular_coordY_sub γ δ s t).left fun j ↦ by
+    (by simpa only [Function.Injective, LinearMap.mulLeft_apply, IsLeftRegular] using
+      (isRegular_coordY_sub γ δ s t).left) fun j ↦ by
       obtain ⟨z, hz⟩ := coordY_sub_dvd_mul_sectionIdeal γ δ s t j
-      exact ⟨z, hz.symm⟩
+      refine ⟨z, ?_⟩
+      simpa only [LinearMap.mulLeft_apply, LinearMap.smul_apply, Submodule.subtype_apply,
+        smul_eq_mul] using hz.symm
 
 /-- Denominator-free evaluation of the dual generator. -/
 @[simp]
 theorem coordY_sub_mul_sectionDualGenerator (j : J) :
     d * sectionDualGenerator γ δ s t j = b * (j : R) := by
-  unfold sectionDualGenerator
-  exact LinearMap.codRestrictOfInjective_comp_apply (b • (J).subtype) (LinearMap.mulLeft R d)
-    (isRegular_coordY_sub γ δ s t).left _ j
+  rw [← LinearMap.mulLeft_apply R, sectionDualGenerator,
+    LinearMap.codRestrictOfInjective_comp_apply, LinearMap.smul_apply, Submodule.subtype_apply,
+    smul_eq_mul]
+
+/-- Clearing the denominator of Knudsen's generator gives `b` times the inclusion. -/
+theorem coordY_sub_smul_sectionDualGenerator :
+    d • sectionDualGenerator γ δ s t = b • (J).subtype := by
+  ext j
+  simp
+
+/-- A form on `J` is determined by its value on the regular element `d`. -/
+theorem sectionDual_ext {h k : Module.Dual R J} (he : h dJ = k dJ) : h = k :=
+  (J).linearMap_ext_of_isSMulRegular (coordY_sub_mem_sectionIdeal γ δ s t)
+    (isRegular_coordY_sub γ δ s t).left.isSMulRegular he
 
 /-- The denominator-free formula characterizes the dual generator uniquely. -/
 theorem eq_sectionDualGenerator_iff (h : Module.Dual R J) :
     h = sectionDualGenerator γ δ s t ↔ ∀ j : J, d * h j = b * (j : R) := by
   refine ⟨fun e ↦ e.symm ▸ coordY_sub_mul_sectionDualGenerator γ δ s t, fun he ↦ ?_⟩
-  exact LinearMap.ext fun j ↦ (isRegular_coordY_sub γ δ s t).left
-    ((he j).trans (coordY_sub_mul_sectionDualGenerator γ δ s t j).symm)
+  exact sectionDual_ext γ δ s t <| (isRegular_coordY_sub γ δ s t).left
+    ((he dJ).trans (coordY_sub_mul_sectionDualGenerator γ δ s t dJ).symm)
 
 /-- The dual generator takes `u - s` to `-a`. -/
 @[simp]
 theorem sectionDualGenerator_coordX_sub : sectionDualGenerator γ δ s t cJ = -a := by
   refine (isRegular_coordY_sub γ δ s t).left
     ((coordY_sub_mul_sectionDualGenerator γ δ s t cJ).trans ?_)
-  linear_combination sectionCoord_relation γ δ s t
+  linear_combination coordX_sub_mul_add_coordY_sub_mul_eq_zero γ δ s t
 
 /-- The dual generator takes `v - t` to `b`. -/
 @[simp]
@@ -91,38 +105,34 @@ theorem sectionDualGenerator_coordY_sub : sectionDualGenerator γ δ s t dJ = b 
 
 /-- Clearing `d` expresses every value of a form on `J` in terms of its value on `d`. -/
 theorem coordY_sub_mul_sectionDual_apply (h : Module.Dual R J) (j : J) :
-    d * h j = (j : R) * h dJ :=
-  (J).mul_dual_apply h (coordY_sub_mem_sectionIdeal γ δ s t) j
-
-/-- A form on `J` is determined by its value on the regular element `d`. -/
-theorem sectionDual_ext {h k : Module.Dual R J} (he : h dJ = k dJ) : h = k :=
-  (J).dual_ext_of_isLeftRegular (coordY_sub_mem_sectionIdeal γ δ s t)
-    (isRegular_coordY_sub γ δ s t).left he
+    d * h j = (j : R) * h dJ := by
+  simpa only [smul_eq_mul] using
+    (J).smul_linearMap_apply h (coordY_sub_mem_sectionIdeal γ δ s t) j
 
 /-- The ordered presentation `P_D(z) = z₀ • incl - z₁ • ε` of the section dual. -/
 def sectionDualPresentation : (Fin 2 → R) →ₗ[R] Module.Dual R J :=
-  (LinearMap.proj 0).smulRight (J).subtype -
-    (LinearMap.proj 1).smulRight (sectionDualGenerator γ δ s t)
+  Fintype.linearCombination R ![(J).subtype, -sectionDualGenerator γ δ s t]
 
 theorem sectionDualPresentation_def (z : Fin 2 → R) :
-    sectionDualPresentation γ δ s t z = z 0 • (J).subtype - z 1 • sectionDualGenerator γ δ s t :=
-  (rfl)
+    sectionDualPresentation γ δ s t z = z 0 • (J).subtype - z 1 • sectionDualGenerator γ δ s t := by
+  simp [sectionDualPresentation, Fintype.linearCombination_apply, Fin.sum_univ_two, sub_eq_add_neg]
 
 @[simp]
 theorem sectionDualPresentation_apply (z : Fin 2 → R) (j : J) :
-    sectionDualPresentation γ δ s t z j = z 0 * (j : R) - z 1 * sectionDualGenerator γ δ s t j :=
-  (rfl)
+    sectionDualPresentation γ δ s t z j = z 0 * (j : R) - z 1 * sectionDualGenerator γ δ s t j := by
+  simp [sectionDualPresentation_def]
 
 /-- Evaluating the ordered presentation at `d` and `c`, in that order, gives `Ψ z`. -/
 theorem adjugate_sectionMatrix_mulVecLin (z : Fin 2 → R) :
     (Φ).adjugate.mulVecLin z =
       ![sectionDualPresentation γ δ s t z dJ, sectionDualPresentation γ δ s t z cJ] := by
-  ext i
-  fin_cases i <;>
-    simp [sectionMatrix_def, BinaryQuadraticForm.adjugate_sectionMatrix, Matrix.mulVec,
-      dotProduct, Fin.sum_univ_two] <;> ring
+  rw [Matrix.mulVecLin_apply, sectionMatrix_def, BinaryQuadraticForm.adjugate_sectionMatrix]
+  simp [Matrix.cons_mulVec, Matrix.empty_mulVec, Matrix.cons_dotProduct,
+    Matrix.dotProduct_of_isEmpty, Matrix.vecHead, Matrix.vecTail, Matrix.vecCons_inj]
+  constructor <;> ring
 
 /-- The dual presentation vanishes exactly when `dz₀ = bz₁`. -/
+@[simp]
 theorem sectionDualPresentation_eq_zero_iff (z : Fin 2 → R) :
     sectionDualPresentation γ δ s t z = 0 ↔ d * z 0 = b * z 1 := by
   have h : sectionDualPresentation γ δ s t z dJ = 0 ↔ d * z 0 = b * z 1 := by
@@ -165,23 +175,24 @@ theorem sectionDualCokernelEquiv_symm_apply (z : Fin 2 → R) :
   (exact_sectionMatrix_sectionDualPresentation γ δ s t).linearEquivOfSurjective_symm_apply
     (sectionDualPresentation_surjective γ δ s t) z
 
+/-- The class of `z` maps to `z₀` times the inclusion minus `z₁` times Knudsen's generator. -/
 @[simp]
 theorem sectionDualCokernelEquiv_mk (z : Fin 2 → R) :
     sectionDualCokernelEquiv γ δ s t (Submodule.Quotient.mk z) =
       sectionDualPresentation γ δ s t z := by
   rw [← LinearEquiv.eq_symm_apply, sectionDualCokernelEquiv_symm_apply]
 
-/-- The first basis class acts as the inclusion of the section ideal. -/
+/-- The presentation sends the first standard basis vector of `R²` to the inclusion of `J`. -/
 @[simp]
 theorem sectionDualPresentation_single_zero :
     sectionDualPresentation γ δ s t (Pi.single 0 1) = (J).subtype := by
-  simp [sectionDualPresentation_def]
+  simp [sectionDualPresentation, Fintype.linearCombination_apply_single]
 
-/-- The second basis class acts as the negative of Knudsen's generator. -/
+/-- The presentation sends the second standard basis vector of `R²` to `-ε`. -/
 @[simp]
 theorem sectionDualPresentation_single_one :
     sectionDualPresentation γ δ s t (Pi.single 1 1) = -sectionDualGenerator γ δ s t := by
-  simp [sectionDualPresentation_def]
+  simp [sectionDualPresentation, Fintype.linearCombination_apply_single]
 
 /-- The action of a cokernel class on the ideal, with the denominator `d` cleared. -/
 theorem coordY_sub_mul_sectionDualCokernelEquiv_mk (z : Fin 2 → R) (j : J) :
@@ -197,8 +208,8 @@ theorem eq_sectionDualCokernelEquiv_iff
       d * e (Submodule.Quotient.mk z) j = (d * z 0 - b * z 1) * (j : R) := by
   have h := coordY_sub_mul_sectionDualCokernelEquiv_mk γ δ s t
   refine ⟨fun he ↦ he.symm ▸ h, fun he ↦ ?_⟩
-  ext x j
-  induction x using Submodule.Quotient.induction_on with
-  | _ z => exact (isRegular_coordY_sub γ δ s t).left ((he z j).trans (h z j).symm)
+  apply LinearEquiv.toLinearMap_injective
+  refine Submodule.quot_hom_ext _ _ _ fun z ↦ sectionDual_ext γ δ s t ?_
+  exact (isRegular_coordY_sub γ δ s t).left ((he z dJ).trans (h z dJ).symm)
 
 end TauCeti.PointedNodeRing

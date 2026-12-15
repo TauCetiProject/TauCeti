@@ -337,7 +337,7 @@ theorem det_sectionMatrix : (sectionMatrix γ δ s t).det = 0 := by
     eval_nodeForm_map, sub_self]
 
 /-- The expanded determinant relation `cb + da = 0` of the pointed node. -/
-theorem sectionCoord_relation :
+theorem coordX_sub_mul_add_coordY_sub_mul_eq_zero :
     (coordX γ δ s t - algebraMap A _ s) *
         (coordX γ δ s t + algebraMap A _ s + algebraMap A _ γ * algebraMap A _ t) +
       (coordY γ δ s t - algebraMap A _ t) *
@@ -353,11 +353,13 @@ theorem coordY_sub_dvd_mul_sectionIdeal (j : sectionIdeal γ δ s t) :
     coordY γ δ s t - algebraMap A _ t ∣
       (coordX γ δ s t + algebraMap A _ s + algebraMap A _ γ * algebraMap A _ t) *
         (j : PointedNodeRing γ δ s t) := by
-  obtain ⟨x, y, hj⟩ := Ideal.mem_span_pair.mp j.property
-  rw [← hj, mul_comm, add_mul, mul_assoc,
-    eq_neg_of_add_eq_zero_left (sectionCoord_relation γ δ s t)]
-  exact dvd_add (dvd_mul_of_dvd_right (dvd_neg.mpr (dvd_mul_right ..)) _)
-    (dvd_mul_of_dvd_left (dvd_mul_left ..) _)
+  obtain ⟨j, hj⟩ := j
+  rw [sectionIdeal_def, Ideal.mem_span_pair] at hj
+  obtain ⟨x, y, rfl⟩ := hj
+  refine ⟨y * (coordX γ δ s t + algebraMap A _ s + algebraMap A _ γ * algebraMap A _ t) -
+    x * (algebraMap A _ δ * coordY γ δ s t + algebraMap A _ δ * algebraMap A _ t +
+      algebraMap A _ γ * coordX γ δ s t), ?_⟩
+  linear_combination x * coordX_sub_mul_add_coordY_sub_mul_eq_zero γ δ s t
 
 /-- On the pointed node ring the node-section factorization becomes `Φ * Ψ = 0`. -/
 theorem sectionMatrix_mul_adjugate :

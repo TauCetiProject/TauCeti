@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.RingTheory.Ideal.Defs
 
 /-!
-# Linear forms on an ideal
+# Module-valued linear maps on an ideal
 
-A linear form on an ideal of a commutative semiring is determined by its value at any
-regular element of the ideal, even if that element does not generate the ideal.
+A linear map from an ideal of a commutative semiring to a module `N` is determined by its
+value at any `N`-regular element of the ideal, even if that element does not generate the ideal.
 -/
 
 public section
@@ -21,16 +21,21 @@ namespace Ideal
 
 variable {R : Type*} [CommSemiring R] (I : Ideal R) {x : R}
 
-/-- Evaluating a linear form on the product `x * j` in either order gives the same value. -/
-theorem mul_dual_apply (h : Module.Dual R I) (hx : x ∈ I) (j : I) :
-    x * h j = (j : R) * h ⟨x, hx⟩ := by
-  have hj : x • j = (j : R) • (⟨x, hx⟩ : I) := Subtype.ext (mul_comm _ _)
-  simpa only [map_smul, smul_eq_mul] using congrArg h hj
+variable {N : Type*} [AddCommMonoid N] [Module R N]
 
-/-- Two linear forms on an ideal agree if they agree at one regular element of the ideal. -/
-theorem dual_ext_of_isLeftRegular (hx : x ∈ I) (hr : IsLeftRegular x)
-    {h k : Module.Dual R I} (e : h ⟨x, hx⟩ = k ⟨x, hx⟩) : h = k := by
+/-- For a linear map on an ideal, scaling its value at `j` by `x` gives the same result
+as scaling its value at `x` by `j`. -/
+theorem smul_linearMap_apply (h : I →ₗ[R] N) (hx : x ∈ I) (j : I) :
+    x • h j = (j : R) • h ⟨x, hx⟩ := by
+  rw [← map_smul, ← map_smul]
+  apply congrArg h
+  apply Subtype.ext
+  simpa only [Submodule.coe_smul, smul_eq_mul] using mul_comm x (j : R)
+
+/-- Two linear maps from an ideal to `N` agree if they agree at one `N`-regular element. -/
+theorem linearMap_ext_of_isSMulRegular (hx : x ∈ I) (hr : IsSMulRegular N x)
+    {h k : I →ₗ[R] N} (e : h ⟨x, hx⟩ = k ⟨x, hx⟩) : h = k := by
   refine LinearMap.ext fun j ↦ hr ?_
-  simp only [I.mul_dual_apply _ hx, e]
+  simp only [I.smul_linearMap_apply _ hx, e]
 
 end Ideal
