@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
+public import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # Components of groups with a closed embedding into a real Lie group
@@ -16,31 +17,14 @@ countable. The source needs no choice of smooth structure. This applies to close
 subgroups in a faithful closed matrix representation by restricting the representation.
 
 The proof transports `Subgroup.locallyPathConnectedSpace_of_isClosed` from the image
-to the source. The component group argument only uses local connectedness.
+to the source. Local connectedness gives discreteness of the component group.
+Separability then gives countability.
 -/
 
 public section
 
 open Topology
 open scoped ContDiff
-
-namespace QuotientGroup
-
-variable (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- The quotient by the identity component is discrete in a locally connected group. -/
-instance instDiscreteTopologyConnectedComponentOfOne [LocallyConnectedSpace G] :
-    DiscreteTopology (G ⧸ Subgroup.connectedComponentOfOne G) :=
-  QuotientGroup.discreteTopology isOpen_connectedComponent
-
-/-- A separable locally connected group has countably many components. -/
-theorem countable_quotient_connectedComponentOfOne [LocallyConnectedSpace G]
-    [TopologicalSpace.SeparableSpace G] :
-    Countable (G ⧸ Subgroup.connectedComponentOfOne G) :=
-  TopologicalSpace.separableSpace_iff_countable.mp
-    (isQuotientMap_mk (Subgroup.connectedComponentOfOne G)).separableSpace
-
-end QuotientGroup
 
 namespace Topology.IsClosedEmbedding
 
@@ -66,6 +50,6 @@ theorem countable_quotient_connectedComponentOfOne [IsTopologicalGroup G]
     Countable (G ⧸ Subgroup.connectedComponentOfOne G) := by
   have := hρ.isEmbedding.secondCountableTopology
   have := hρ.locallyPathConnectedSpace_of_lieGroup I
-  exact QuotientGroup.countable_quotient_connectedComponentOfOne G
+  infer_instance
 
 end Topology.IsClosedEmbedding
