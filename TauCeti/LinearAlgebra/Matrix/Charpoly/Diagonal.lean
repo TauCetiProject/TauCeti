@@ -27,6 +27,8 @@ entries of a diagonalisation are the characteristic roots of the matrix.
 
 ## Main results
 
+* `Matrix.mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq` — a factorization of
+  `Uᵀ * L` gives a factorization of `U * Uᵀ * (L * Lᵀ)` over any non-unital semiring.
 * `Matrix.charpoly_mul_transpose_self_mul_mul_transpose_self` — an orthogonal factorization of
   `Uᵀ * L` with diagonal entries `η i` gives the characteristic polynomial of `U * Uᵀ * (L * Lᵀ)`
   as the product of `X - C (η i ^ 2)`, padded with powers of `X` for a thin factorization.
@@ -73,6 +75,17 @@ theorem det_eq_prod_of_mul_eq_mul_diagonal {M : Matrix ι ι R} {P : GL ι R} {d
     (hP : M * P = P * diagonal d) : M.det = ∏ i, d i := by
   rw [(Units.eq_mul_inv_iff_mul_eq (c := P)).2 hP, det_units_conj, det_diagonal]
 
+/-- A factorization of `Uᵀ * L` gives one of the product of the two Gram matrices.
+The middle factor need not be diagonal or even square. -/
+theorem mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq
+    {S n u v r s : Type*} [NonUnitalSemiring S]
+    [Fintype n] [Fintype u] [Fintype v] [Fintype r] [Fintype s]
+    (U : Matrix n u S) {L : Matrix n v S} {Z : Matrix u r S} {D : Matrix r s S}
+    {Y : Matrix v s S} (h : Uᵀ * L = Z * D * Yᵀ) :
+    U * Uᵀ * (L * Lᵀ) = U * Z * (D * (Yᵀ * Lᵀ)) := by
+  rw [← Matrix.mul_assoc (U * Uᵀ), Matrix.mul_assoc U Uᵀ L, h]
+  simp only [Matrix.mul_assoc]
+
 /-- If `Uᵀ * L = Z * diagonal η * Yᵀ` with orthonormal columns in `Z` and `Y`, the
 characteristic polynomial of `U * Uᵀ * (L * Lᵀ)` has one factor `X - C (η i ^ 2)` per diagonal
 entry and one factor `X` per remaining dimension. -/
@@ -91,8 +104,7 @@ theorem charpoly_mul_transpose_self_mul_mul_transpose_self
       Matrix.mul_assoc, hZ, Matrix.mul_one]
   calc
     _ = (U * Z * (diagonal η * (Yᵀ * Lᵀ))).charpoly := by
-      rw [← Matrix.mul_assoc (U * Uᵀ), Matrix.mul_assoc U Uᵀ L, h]
-      simp only [Matrix.mul_assoc]
+      rw [U.mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq h]
     _ = X ^ (Fintype.card ι - Fintype.card r) *
         (diagonal η * (Yᵀ * (Lᵀ * U) * Z)).charpoly := by
       rw [charpoly_mul_comm_of_le _ _ hr]
