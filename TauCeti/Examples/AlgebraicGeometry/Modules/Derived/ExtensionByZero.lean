@@ -52,10 +52,10 @@ example (U : X.Opens) (E : DerivedCategory X.Modules) :
   let a := (derivedRestrictExtendByZeroMap (le_sup_left : U ≤ U ⊔ U)).app E
   let b := (derivedRestrictExtendByZeroMap (le_of_eq (sup_idem U))).app E
   have : IsIso a := ⟨⟨b, by simp [a, b], by simp [a, b]⟩⟩
-  have : Epi (biprod.inl ≫ (derivedRestrictExtendByZeroCommSq U U E).shortComplex.g) := by
+  have : Epi (biprod.inl ≫ (derivedRestrictExtendByZero_commSq U U E).shortComplex.g) := by
     simpa only [CommSq.shortComplex_g, biprod.inl_desc] using (inferInstance : Epi a)
-  have : Epi (derivedRestrictExtendByZeroCommSq U U E).shortComplex.g := epi_of_epi biprod.inl _
-  infer_instance
+  have : Epi (derivedRestrictExtendByZero_commSq U U E).shortComplex.g := epi_of_epi biprod.inl _
+  exact this
 
 example (R K : Type u) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [CommRing K] [Algebra R K] [IsFractionRing R K]

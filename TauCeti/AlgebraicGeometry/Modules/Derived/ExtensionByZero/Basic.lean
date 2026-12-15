@@ -20,6 +20,11 @@ The exact extension-by-zero functor on module sheaves induces a fully faithful f
 unbounded derived categories. Its right adjoint is derived restriction. The adjunction is
 compatible with shifts, and its counit is invertible for the full open subscheme.
 
+Restricting to an open and extending by zero is also computed termwise, as the endofunctor
+`Scheme.Modules.derivedRestrictExtendByZero` of the ambient derived category. For nested opens the
+comparison maps of module sheaves induce comparison maps of these endofunctors, and for the full
+open the endofunctor is isomorphic to the identity.
+
 * [Stacks, Lemma 20.32.8](https://stacks.math.columbia.edu/tag/08BT).
 -/
 
@@ -31,7 +36,11 @@ universe u w w'
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}} (U : X.Opens)
+variable {X : Scheme.{u}}
+
+section Adjunction
+
+variable (U : X.Opens)
   [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} U.toScheme.Modules]
 
 /-- Extension by zero on derived categories applies extension by zero to each term. -/
@@ -104,5 +113,92 @@ instance isIso_derivedExtendByZeroAdjunction_counit_top :
   have : IsIso (⊤ : X.Opens).ι := X.topIso.isIso_hom
   have : (⊤ : X.Opens).ι.derivedRestrict.IsEquivalence := inferInstance
   infer_instance
+
+end Adjunction
+
+section Nested
+
+variable [HasDerivedCategory.{w} X.Modules] {U V W : X.Opens}
+
+variable (U) in
+/-- Derived restriction to an open followed by extension by zero, computed termwise as an
+endofunctor of the ambient derived category. -/
+abbrev derivedRestrictExtendByZero : DerivedCategory X.Modules ⥤
+    DerivedCategory X.Modules :=
+  (restrictExtendByZero U).mapDerivedCategory
+
+variable (U) in
+/-- The termwise endofunctor agrees with derived restriction followed by derived extension by
+zero, independently of the derived-category model on the open. -/
+def derivedRestrictCompDerivedExtendByZeroIso [HasDerivedCategory.{w'} U.toScheme.Modules] :
+    U.ι.derivedRestrict ⋙ derivedExtendByZero U ≅ derivedRestrictExtendByZero U :=
+  Functor.mapDerivedCategoryCompIso _ _
+
+/-- On a complex, the comparison of `derivedRestrictCompDerivedExtendByZeroIso` composes the
+identifications of the three derived functors with their termwise versions. -/
+lemma derivedRestrictCompDerivedExtendByZeroIso_hom_app_Q_obj
+    [HasDerivedCategory.{w'} U.toScheme.Modules] (K : CochainComplex X.Modules ℤ) :
+    (derivedRestrictCompDerivedExtendByZeroIso U).hom.app (Q.obj K) =
+      (derivedExtendByZero U).map ((restrictFunctor U.ι).mapDerivedCategoryFactors.hom.app K) ≫
+        (extendByZero U).mapDerivedCategoryFactors.hom.app
+          (((restrictFunctor U.ι).mapHomologicalComplex (.up ℤ)).obj K) ≫
+          (restrictExtendByZero U).mapDerivedCategoryFactors.inv.app K := by
+  have : (Functor.mapHomologicalComplexCompIso (Iso.refl (restrictExtendByZero U))
+      (.up ℤ)).hom.app K = 𝟙 _ :=
+    NatTrans.congr_app (NatTrans.mapHomologicalComplex_id (.up ℤ) _) K
+  simp [derivedRestrictCompDerivedExtendByZeroIso,
+    Functor.mapDerivedCategoryCompIso_hom_app_Q_obj, this]
+
+/-- Restriction to the full open followed by extension by zero recovers the original object. -/
+def derivedRestrictExtendByZeroTopIso :
+    derivedRestrictExtendByZero (⊤ : X.Opens) ≅ 𝟭 (DerivedCategory X.Modules) :=
+  NatIso.mapDerivedCategory (asIso (extendByZeroAdjunction (⊤ : X.Opens)).counit) ≪≫
+    Functor.mapDerivedCategoryIdIso _
+
+/-- The full-open isomorphism is induced by the counit of extension by zero from the full open. -/
+lemma derivedRestrictExtendByZeroTopIso_hom :
+    (derivedRestrictExtendByZeroTopIso (X := X)).hom =
+      NatTrans.mapDerivedCategory (extendByZeroAdjunction (⊤ : X.Opens)).counit ≫
+        (Functor.mapDerivedCategoryIdIso X.Modules).hom := by
+  simp [derivedRestrictExtendByZeroTopIso]
+
+/-- The inclusion of extended restrictions associated to a pair of nested opens. -/
+abbrev derivedRestrictExtendByZeroMap (h : U ≤ V) :
+    derivedRestrictExtendByZero U ⟶ derivedRestrictExtendByZero V :=
+  (restrictExtendByZeroMap h).mapDerivedCategory
+
+@[simp]
+lemma derivedRestrictExtendByZeroMap_refl :
+    derivedRestrictExtendByZeroMap (le_refl U) = 𝟙 _ := by
+  simp [derivedRestrictExtendByZeroMap, NatTrans.mapDerivedCategory_id]
+
+/-- The comparison for a chain of inclusions is the composite of the two comparisons. -/
+@[reassoc (attr := simp)]
+lemma derivedRestrictExtendByZeroMap_comp (h : U ≤ V) (k : V ≤ W) :
+    derivedRestrictExtendByZeroMap h ≫ derivedRestrictExtendByZeroMap k =
+      derivedRestrictExtendByZeroMap (h.trans k) := by
+  simp only [derivedRestrictExtendByZeroMap, ← NatTrans.mapDerivedCategory_comp,
+    restrictExtendByZeroMap_comp]
+
+@[reassoc (attr := simp)]
+lemma derivedRestrictExtendByZeroMap_app_comp (h : U ≤ V) (k : V ≤ W)
+    (E : DerivedCategory X.Modules) :
+    (derivedRestrictExtendByZeroMap h).app E ≫ (derivedRestrictExtendByZeroMap k).app E =
+      (derivedRestrictExtendByZeroMap (h.trans k)).app E :=
+  NatTrans.congr_app (derivedRestrictExtendByZeroMap_comp h k) E
+
+/-- The comparison into the full open, followed by the full-open isomorphism, is induced by the
+counit of extension by zero. -/
+@[reassoc (attr := simp)]
+lemma derivedRestrictExtendByZeroMap_app_comp_topIso_hom_app (U : X.Opens)
+    (E : DerivedCategory X.Modules) :
+    (derivedRestrictExtendByZeroMap (le_top : U ≤ ⊤)).app E ≫
+        derivedRestrictExtendByZeroTopIso.hom.app E =
+      (NatTrans.mapDerivedCategory (extendByZeroAdjunction U).counit).app E ≫
+        (Functor.mapDerivedCategoryIdIso X.Modules).hom.app E := by
+  rw [derivedRestrictExtendByZeroTopIso_hom, ← NatTrans.comp_app, ← Category.assoc,
+    ← NatTrans.mapDerivedCategory_comp, restrictExtendByZeroMap_counit, NatTrans.comp_app]
+
+end Nested
 
 end AlgebraicGeometry.Scheme.Modules

@@ -11,9 +11,6 @@ import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.ShortExact
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 import Mathlib.Topology.Sheaves.Abelian
-import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
-import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -39,40 +36,6 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} {U V W : X.Opens}
 
-/-- Restrict a module sheaf to an open and extend it back by zero. -/
-abbrev restrictExtendByZero (U : X.Opens) : X.Modules ⥤ X.Modules :=
-  restrictFunctor U.ι ⋙ extendByZero U
-
-private lemma isIso_restrict_map_extendByZero_counit (h : U ≤ V) (M : X.Modules) :
-    IsIso ((restrictFunctor U.ι).map ((extendByZeroAdjunction V).counit.app M)) := by
-  have : (extendByZero V).Full := (extendByZeroAdjunction V).fullyFaithfulLOfIsIsoUnit.full
-  have : (extendByZero V).Faithful :=
-    (extendByZeroAdjunction V).fullyFaithfulLOfIsIsoUnit.faithful
-  exact isIso_restrictFunctor_map_of_le _ h
-
-/-- The comparison for nested opens is the adjoint transpose of the inverse, over the smaller
-open, of the counit of extension by zero from the larger open. -/
-def restrictExtendByZeroMap (h : U ≤ V) : restrictExtendByZero U ⟶ restrictExtendByZero V :=
-  have : IsIso (Functor.whiskerRight (extendByZeroAdjunction V).counit (restrictFunctor U.ι)) :=
-    (NatTrans.isIso_iff_isIso_app _).2 (isIso_restrict_map_extendByZero_counit h)
-  Functor.whiskerRight (inv (Functor.whiskerRight (extendByZeroAdjunction V).counit
-    (restrictFunctor U.ι))) (extendByZero U) ≫
-    Functor.whiskerLeft (restrictExtendByZero V) (extendByZeroAdjunction U).counit
-
-/-- The comparison for nested opens commutes with the two counits. -/
-@[reassoc (attr := simp)]
-lemma restrictExtendByZeroMap_app_counit (h : U ≤ V) (M : X.Modules) :
-    (restrictExtendByZeroMap h).app M ≫ (extendByZeroAdjunction V).counit.app M =
-      (extendByZeroAdjunction U).counit.app M := by
-  have := isIso_restrict_map_extendByZero_counit h M
-  simp only [restrictExtendByZeroMap, NatTrans.comp_app, Functor.whiskerLeft_app,
-    Functor.whiskerRight_app, NatIso.isIso_inv_app]
-  have hn := (extendByZeroAdjunction U).counit.naturality
-    ((extendByZeroAdjunction V).counit.app M)
-  simp only [Functor.comp_map, Functor.id_map] at hn
-  rw [Category.assoc, ← hn, ← Functor.map_comp_assoc]
-  simp
-
 private abbrev moduleStalk (x : X) : X.Modules ⥤ AddCommGrpCat.{u} :=
   TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X ⋙
     TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
@@ -82,52 +45,9 @@ private lemma isZero_moduleStalk_restrictExtendByZero (M : X.Modules) {x : X} (h
     IsZero ((moduleStalk x).obj ((restrictExtendByZero U).obj M)) :=
   @AddCommGrpCat.isZero_of_subsingleton _ (subsingleton_stalk_extendByZero U _ hx)
 
-private lemma isIso_moduleStalk_restrictExtendByZero_counit (M : X.Modules) {x : X}
-    (hx : x ∈ U) : IsIso ((moduleStalk x).map ((extendByZeroAdjunction U).counit.app M)) := by
-  have := isIso_restrict_map_extendByZero_counit (le_refl U) M
-  apply (ConcreteCategory.isIso_iff_bijective _).2
-  have hb := Hom.stalkₗ_bijective_of_isIso_restrictFunctor_map U.ι
-    ((extendByZeroAdjunction U).counit.app M) (by simpa using hx)
-  rw [Hom.coe_stalkₗ, ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom] at hb
-  exact hb
-
-/-- The extension-by-zero counit embeds the extended restriction as a subsheaf. -/
-instance mono_extendByZeroAdjunction_counit_app (U : X.Opens) (M : X.Modules) :
-    Mono ((extendByZeroAdjunction U).counit.app M) := by
-  let F := TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X
-  apply F.mono_of_mono_map
-  refine (TopCat.Presheaf.mono_iff_stalk_mono _).2 fun x ↦ ?_
-  by_cases hx : x ∈ U
-  · have := isIso_moduleStalk_restrictExtendByZero_counit M hx
-    exact inferInstanceAs (Mono ((moduleStalk x).map ((extendByZeroAdjunction U).counit.app M)))
-  · exact (isZero_moduleStalk_restrictExtendByZero M hx).mono
-      ((moduleStalk x).map ((extendByZeroAdjunction U).counit.app M))
-
-@[simp]
-lemma restrictExtendByZeroMap_refl : restrictExtendByZeroMap (le_refl U) = 𝟙 _ := by
-  apply NatTrans.ext'
-  funext M
-  apply (cancel_mono ((extendByZeroAdjunction U).counit.app M)).1
-  simp
-
-@[reassoc (attr := simp)]
-lemma restrictExtendByZeroMap_app_comp (h : U ≤ V) (k : V ≤ W) (M : X.Modules) :
-    (restrictExtendByZeroMap h).app M ≫ (restrictExtendByZeroMap k).app M =
-      (restrictExtendByZeroMap (h.trans k)).app M := by
-  apply (cancel_mono ((extendByZeroAdjunction W).counit.app M)).1
-  simp
-
-/-- The comparison for a chain of inclusions is the composite of the two comparisons. -/
-lemma restrictExtendByZeroMap_comp (h : U ≤ V) (k : V ≤ W) :
-    restrictExtendByZeroMap h ≫ restrictExtendByZeroMap k =
-      restrictExtendByZeroMap (h.trans k) := by
-  apply NatTrans.ext'
-  funext M
-  exact restrictExtendByZeroMap_app_comp h k M
-
 /-- The Mayer–Vietoris square of the extensions of a module sheaf restricted to the intersection,
 the two opens and their union. -/
-lemma restrictExtendByZeroCommSq (U V : X.Opens) (M : X.Modules) :
+lemma restrictExtendByZero_commSq (U V : X.Opens) (M : X.Modules) :
     CommSq ((restrictExtendByZeroMap (inf_le_left : U ⊓ V ≤ U)).app M)
       ((restrictExtendByZeroMap (inf_le_right : U ⊓ V ≤ V)).app M)
       ((restrictExtendByZeroMap (le_sup_left : U ≤ U ⊔ V)).app M)
@@ -138,8 +58,8 @@ private lemma isIso_moduleStalk_restrictExtendByZeroMap (h : U ≤ V) (M : X.Mod
     (x : X) (hx : x ∈ V → x ∈ U) :
     IsIso ((moduleStalk x).map ((restrictExtendByZeroMap h).app M)) := by
   by_cases hV : x ∈ V
-  · have := isIso_moduleStalk_restrictExtendByZero_counit M (hx hV)
-    have := isIso_moduleStalk_restrictExtendByZero_counit M hV
+  · have := isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app M (hx hV)
+    have := isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app M hV
     have hcomp : (moduleStalk x).map ((restrictExtendByZeroMap h).app M) ≫
         (moduleStalk x).map ((extendByZeroAdjunction V).counit.app M) =
           (moduleStalk x).map ((extendByZeroAdjunction U).counit.app M) := by
@@ -155,7 +75,7 @@ private lemma bicartesian_moduleStalk_restrictExtendByZeroCommSq
       ((moduleStalk x).map ((restrictExtendByZeroMap (inf_le_right : U ⊓ V ≤ V)).app M))
       ((moduleStalk x).map ((restrictExtendByZeroMap (le_sup_left : U ≤ U ⊔ V)).app M))
       ((moduleStalk x).map ((restrictExtendByZeroMap (le_sup_right : V ≤ U ⊔ V)).app M)) := by
-  have sq := (moduleStalk x).map_commSq (restrictExtendByZeroCommSq U V M)
+  have sq := (moduleStalk x).map_commSq (restrictExtendByZero_commSq U V M)
   by_cases hx : x ∈ V
   · have := isIso_moduleStalk_restrictExtendByZeroMap (inf_le_left : U ⊓ V ≤ U) M x
       (fun hU ↦ ⟨hU, hx⟩)
@@ -170,11 +90,11 @@ private lemma bicartesian_moduleStalk_restrictExtendByZeroCommSq
 
 /-- The extension-by-zero short complex of two opens is short exact for every module sheaf. -/
 theorem restrictExtendByZero_shortExact (U V : X.Opens) (M : X.Modules) :
-    (restrictExtendByZeroCommSq U V M).shortComplex.ShortExact := by
-  let S := (restrictExtendByZeroCommSq U V M).shortComplex
+    (restrictExtendByZero_commSq U V M).shortComplex.ShortExact := by
+  let S := (restrictExtendByZero_commSq U V M).shortComplex
   have hs (x : X) : (S.map (moduleStalk x)).ShortExact := by
     exact ShortComplex.shortExact_of_iso
-      ((restrictExtendByZeroCommSq U V M).shortComplexMapIso (F := moduleStalk x)).symm
+      ((restrictExtendByZero_commSq U V M).shortComplexMapIso (F := moduleStalk x)).symm
       (bicartesian_moduleStalk_restrictExtendByZeroCommSq U V M x).shortExact_shortComplex
   apply ShortExact.reflects_shortExact_of_faithful
     (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)
