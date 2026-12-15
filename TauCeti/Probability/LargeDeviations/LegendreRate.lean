@@ -300,12 +300,15 @@ theorem convex_epigraph_logMGF :
     _ = ENNReal.ofReal (Real.exp (a * r + b * u)) := by
         rw [hpow _ ha, hpow _ hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
 
-/-- For `c > 0`, the normalized logarithmic moment generating function
-`t ↦ c⁻¹ log ∫ exp (c ⟪t, x⟫) dν(x)` of any measure `ν` has a convex real epigraph. -/
+/-- For `c ≥ 0`, the normalized logarithmic moment generating function
+`t ↦ c⁻¹ log ∫ exp (c ⟪t, x⟫) dν(x)` of any measure `ν` has a convex real epigraph. For `c = 0`
+this is the zero function, since `c⁻¹ = 0`. -/
 theorem _root_.TauCeti.Probability.convex_epigraph_inv_mul_log_lintegral_exp
-    {c : ℝ} (hc : 0 < c) (ν : Measure E) :
+    {c : ℝ} (hc : 0 ≤ c) (ν : Measure E) :
     Convex ℝ {p : E × ℝ | ((c⁻¹ : ℝ) : EReal) *
       ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (c * ⟪p.1, x⟫)) ∂ν) ≤ p.2} := by
+  obtain rfl | hc := hc.eq_or_lt
+  · simpa using (convex_halfSpace_ge (LinearMap.snd ℝ E ℝ).isLinear 0)
   -- The epigraph is the preimage of the epigraph of `ν.logMGF` under the scaling by `c`.
   convert (ν.convex_epigraph_logMGF).linear_preimage (c • LinearMap.id : E × ℝ →ₗ[ℝ] E × ℝ)
     using 1

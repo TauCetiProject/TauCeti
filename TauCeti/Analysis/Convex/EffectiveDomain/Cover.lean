@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Data.EReal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 
 /-!

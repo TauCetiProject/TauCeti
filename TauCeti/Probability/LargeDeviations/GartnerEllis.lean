@@ -153,7 +153,7 @@ theorem gartnerEllis_upperBound {μ : ℕ → Measure E}
   have hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2} :=
     convex_epigraph_of_tendsto
       ((ha.eventually_gt_atTop 0).mono fun n hn ↦
-        convex_epigraph_inv_mul_log_lintegral_exp hn (μ n)) hΛ
+        convex_epigraph_inv_mul_log_lintegral_exp hn.le (μ n)) hΛ
   refine ⟨hconv, bot_lt_of_convex_epigraph hconv h0 (by simp [hΛ0]),
     isGoodRateFunction_legendreRate h0, fun F hF ↦ ?_⟩
   -- Pass to an inverse speed `ε n`, which agrees with `(a n)⁻¹` eventually.
