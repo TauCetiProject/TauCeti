@@ -13,8 +13,10 @@ import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.SymmetricPower.Charpoly
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.NumberTheory.LucasSequence.Specializations
+import TauCeti.RingTheory.Polynomial.Roots
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
 /-!
@@ -31,12 +33,11 @@ In rank two the trace of `Sym^n f` depends only on the trace `t` and the determi
 through the sequence `h₀ = 1`, `h₁ = t`, `h_{n+2} = t h_{n+1} - d h_n`, which is the Lucas sequence
 `TauCeti.lucasU t d` shifted by one (`LinearMap.trace_symmetricPower_map_eq_lucasU`). If `f` has
 eigenvalues `α` and `β` this is `∑_{i ≤ n} αⁱ β^{n-i}`, the complete homogeneous symmetric
-polynomial `h_n(α, β)`, which `Module.Basis.trace_map_symmetricPower_of_apply` gives for a
-diagonal `f`. Neither a trace nor a determinant sees whether `f` is diagonalizable, and the
-identity holds over every commutative ring. It is proved for the generic matrix over
-`ℤ[a, b, c, d]`, which after extension of scalars to an algebraic closure of its fraction field
-has distinct eigenvalues and is therefore diagonalizable, and then specialized along the ring
-homomorphism evaluating the generic entries.
+polynomial `h_n(α, β)`. Over an algebraically closed field this is the sum of the eigenvalues
+`α^{n-j} β^j` of `Sym^n f` (`LinearMap.map_charpoly_symmetricPower_map`), whether or not `f` is
+diagonalizable, and the identity holds over every commutative ring. It is proved for the generic
+matrix over `ℤ[a, b, c, d]`, after extension of scalars to an algebraic closure of its fraction
+field, and then specialized along the ring homomorphism evaluating the generic entries.
 
 These are the traces of the symmetric powers of the rank-two Kloosterman sheaf, whose Frobenius at
 a point has trace `-Kl₂(a)` and determinant `q`; their sum over `a` is the symmetric-power moment
@@ -86,46 +87,26 @@ section RankTwo
 
 variable {R : Type*} [CommRing R]
 
-/-- For an endomorphism diagonal in a basis of a rank-two module, with eigenvalues `a 0` and
-`a 1`, the trace on `Sym^n` is `lucasU (a 0 + a 1) (a 0 * a 1) (n + 1)`. -/
-private theorem trace_map_eq_lucasU_of_apply {M : Type*} [AddCommGroup M] [Module R M]
-    (b : Basis (Fin 2) R M) (f : M →ₗ[R] M) (a : Fin 2 → R) (hf : ∀ i, f (b i) = a i • b i)
-    (n : ℕ) :
-    LinearMap.trace R (Sym[R]^n M) (map (ι := Fin n) f) =
-      lucasU (a 0 + a 1) (a 0 * a 1) (n + 1) := by
-  rw [b.trace_map_symmetricPower_of_apply f a n hf, lucasU_add_mul_succ_eq_eval_hsymm,
-    eval_hsymm]
-
-/-- Over an algebraically closed field, a `2 × 2` matrix whose characteristic polynomial has
-nonzero discriminant has two distinct eigenvalues, hence is diagonalizable, and the trace of its
-symmetric powers is given by the Lucas sequence of its trace and determinant. -/
-private theorem trace_map_toLin'_eq_lucasU_of_discr_ne_zero {K : Type*} [Field K] [IsAlgClosed K]
-    (A : Matrix (Fin 2) (Fin 2) K) (hA : A.trace ^ 2 - 4 * A.det ≠ 0) (n : ℕ) :
+/-- Over an algebraically closed field, the trace of the symmetric powers of a `2 × 2` matrix is
+given by the Lucas sequence of its trace and determinant: it is the sum of the eigenvalues
+`α ^ (n - j) β ^ j` of `Sym^n A` (`LinearMap.map_charpoly_symmetricPower_map`), whether or not `A`
+is diagonalizable. -/
+private theorem trace_map_toLin'_eq_lucasU_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
+    (A : Matrix (Fin 2) (Fin 2) K) (n : ℕ) :
     LinearMap.trace K (Sym[K]^n (Fin 2 → K)) (map (ι := Fin n) (Matrix.toLin' A)) =
       lucasU A.trace A.det (n + 1) := by
   -- the two roots `α` and `β` of the characteristic polynomial `(X - α) (X - β)`
   obtain ⟨α, β, hchar, hαβ, htr⟩ :=
     A.mulVecLin.exists_map_charpoly_eq_mul_of_finrank_eq_two K (by simp)
-  rw [Algebra.algebraMap_self, Polynomial.map_id, Matrix.charpoly_mulVecLin] at hchar
-  rw [Algebra.algebraMap_self, RingHom.id_apply, Matrix.det_mulVecLin, eq_comm] at hαβ
+  have hsym := A.mulVecLin.map_charpoly_symmetricPower_map (by simp) hchar n
+  rw [Algebra.algebraMap_self, Polynomial.map_id] at hsym
+  rw [Algebra.algebraMap_self, RingHom.id_apply, Matrix.det_mulVecLin] at hαβ
   rw [Algebra.algebraMap_self, RingHom.id_apply, Matrix.trace_mulVecLin_eq] at htr
-  have hne : α ≠ β := fun h ↦ hA (by rw [htr, ← hαβ, h]; ring)
-  -- an eigenvector for each root
-  have heig (μ : K) (hμ : A.charpoly.IsRoot μ) :
-      ∃ v, Module.End.HasEigenvector A.mulVecLin μ v :=
-    ((Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).2
-      (by rwa [Matrix.charpoly_mulVecLin])).exists_hasEigenvector
-  obtain ⟨v, hv⟩ := heig α (by simp [hchar])
-  obtain ⟨w, hw⟩ := heig β (by simp [hchar])
-  -- the eigenvectors form a basis, in which `A` is diagonal
-  have hμ : Function.Injective ![α, β] := Matrix.injective_pair_iff_ne.2 hne
-  have hli : LinearIndependent K ![v, w] :=
-    Module.End.eigenvectors_linearIndependent' A.mulVecLin ![α, β] hμ ![v, w]
-      fun i ↦ by fin_cases i <;> assumption
-  let b := basisOfLinearIndependentOfCardEqFinrank hli (by simp)
-  rw [trace_map_eq_lucasU_of_apply b _ ![α, β] fun i ↦ by
-    fin_cases i <;> simp [b, hv.apply_eq_smul, hw.apply_eq_smul]]
-  simp [htr, hαβ]
+  -- the trace of `Sym^n A` is the sum of the roots `α ^ (n - j) β ^ j` of its charpoly
+  rw [Matrix.toLin'_apply', Module.End.trace_eq_sum_roots_charpoly_of_splits
+      (IsAlgClosed.splits _), hsym, Polynomial.roots_prod_X_sub_C_map, Finset.sum_map_val, htr,
+    hαβ, add_comm α, mul_comm α, lucasU_add_mul_succ]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- The defect `trace (Sym^n A) - lucasU (trace A) (det A) (n + 1)` of a `2 × 2` matrix is
 compatible with ring homomorphisms. -/
@@ -141,7 +122,7 @@ private theorem map_trace_map_toLin'_sub_lucasU {S : Type*} [CommRing S] (g : R 
 
 /-- The rank-two trace formula for a `2 × 2` matrix over an arbitrary commutative ring, obtained
 from the generic matrix over `ℤ[a, b, c, d]`: this ring embeds in an algebraically closed field,
-where the generic matrix has nonzero discriminant. -/
+where the formula holds for every matrix. -/
 private theorem trace_map_toLin'_eq_lucasU (A : Matrix (Fin 2) (Fin 2) R) (n : ℕ) :
     LinearMap.trace R (Sym[R]^n (Fin 2 → R)) (map (ι := Fin n) (Matrix.toLin' A)) =
       lucasU A.trace A.det (n + 1) := by
@@ -156,11 +137,7 @@ private theorem trace_map_toLin'_eq_lucasU (A : Matrix (Fin 2) (Fin 2) R) (n : �
       lucasU X.trace X.det (n + 1) = 0 := by
     refine hι ?_
     rw [map_trace_map_toLin'_sub_lucasU, map_zero, sub_eq_zero]
-    refine trace_map_toLin'_eq_lucasU_of_discr_ne_zero _ ?_ n
-    have hdiscr : X.trace ^ 2 - 4 * X.det ≠ 0 := fun h ↦ by
-      simpa [X, Matrix.trace_fin_two, Matrix.det_fin_two] using
-        congrArg (MvPolynomial.eval fun p : Fin 2 × Fin 2 ↦ if p = (0, 0) then (1 : ℤ) else 0) h
-    simpa [AddMonoidHom.map_trace, RingHom.map_det, map_ofNat] using (map_ne_zero_iff ι hι).2 hdiscr
+    exact trace_map_toLin'_eq_lucasU_of_isAlgClosed _ n
   -- specialize the generic entries to those of `A`
   let g := MvPolynomial.eval₂Hom (Int.castRingHom R) fun p : Fin 2 × Fin 2 ↦ A p.1 p.2
   have hg : X.map g = A := Matrix.mvPolynomialX_map_eval₂ _ A

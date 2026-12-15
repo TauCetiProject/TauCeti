@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
-import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The characteristic polynomial of a tensor product
@@ -121,7 +121,7 @@ theorem map_charpoly_tensorProduct_eq_prod {ι : Type*} {s : Finset ι} {F : ι 
     (TensorProduct.map f g).charpoly.map (algebraMap R Ω) =
       ((f.charpoly.aroots Ω).map fun a ↦ ∏ i ∈ s, (X - C (a * F i))).prod := by
   rw [map_charpoly_tensorProduct hf (hg ▸ Splits.prod fun i _ ↦ Splits.X_sub_C (F i)),
-    aroots_eq_of_map_eq_prod hg]
+    aroots_def g.charpoly, hg, roots_prod_X_sub_C_map]
   induction f.charpoly.aroots Ω using Multiset.induction_on with
   | empty => simp
   | cons a t ih =>

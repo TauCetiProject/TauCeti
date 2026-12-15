@@ -52,9 +52,7 @@ nonzero polynomials is the sum of the mapped root sums of the factors
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
 `Polynomial.rootMultiplicity_map_eq_sum`. If every root of `p` satisfies a predicate and no
 root of `q` does, the roots of `p * q` satisfying it, in any domain extension, are those of `p`
-(`Polynomial.filter_aroots_mul_eq_aroots_left`). If `P` maps into a domain to a product
-`∏ i ∈ s, (X - F i)`, its roots there are the `F i` (`Polynomial.aroots_eq_of_map_eq_prod`).
-Conversely to
+(`Polynomial.filter_aroots_mul_eq_aroots_left`). Conversely to
 `TauCeti.rootMultiplicity_eq_of_roots_eq_map`, a bijection of the distinct roots of `f` onto those
 of `g` that preserves multiplicities carries `f.roots` onto `g.roots`
 (`Polynomial.roots_eq_map_of_bijOn`). In characteristic zero the derivative of order
@@ -477,14 +475,5 @@ theorem rootMultiplicity_eq_one_iff {R : Type*} [CommRing R] {p : R[X]} {t : R} 
   have hpos := (rootMultiplicity_pos hp).2 ht
   rw [← not_iff_not, not_not, ← (one_lt_rootMultiplicity_iff_isRoot hp).trans (and_iff_right ht)]
   omega
-
-/-- **Roots of a split image.** If `P` maps into a domain `S` to the product of the `X - F i` over
-a finite set `s`, then its roots in `S` are the `F i` for `i ∈ s`, counted with multiplicity. -/
-theorem aroots_eq_of_map_eq_prod {R S ι : Type*} [CommRing R] [CommRing S] [IsDomain S]
-    [Algebra R S] {P : R[X]} {s : Finset ι} {F : ι → S}
-    (h : P.map (algebraMap R S) = ∏ i ∈ s, (X - C (F i))) : P.aroots S = s.val.map F := by
-  rw [aroots_def, h]
-  simpa only [Finset.prod_map_val, Multiset.map_map, Function.comp_apply] using
-    roots_multiset_prod_X_sub_C (s.val.map F)
 
 end Polynomial
