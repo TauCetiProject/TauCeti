@@ -200,6 +200,20 @@ theorem rowLen_zero_add_colLen_zero_le : μ.rowLen 0 + μ.colLen 0 ≤ μ.card +
       exact Nat.lt_irrefl 0
     omega
 
+variable (μ) in
+/-- The first column has at most as many cells as the diagram. -/
+theorem colLen_zero_le_card : μ.colLen 0 ≤ μ.card := by
+  by_cases h : 0 < μ.colLen 0
+  · have hrow := mem_iff_lt_rowLen.mp (mem_iff_lt_colLen.mpr h)
+    have := rowLen_zero_add_colLen_zero_le μ
+    omega
+  · omega
+
+variable (μ) in
+/-- The first row has at most as many cells as the diagram. -/
+theorem rowLen_zero_le_card : μ.rowLen 0 ≤ μ.card := by
+  simpa using colLen_zero_le_card μ.transpose
+
 /-- Two cells of a Young diagram have contents differing by less than the number of cells: the
 difference is at most the hook length of the cell `(0, 0)` minus one. -/
 theorem abs_cellContent_sub_lt_card (hc : c ∈ μ) {d : ℕ × ℕ} (hd : d ∈ μ) :

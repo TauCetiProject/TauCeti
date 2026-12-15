@@ -76,7 +76,7 @@ open Finsupp
 
 namespace TauCeti.TypeAHeckeAlgebra
 
-open YoungTableau
+open YoungTableau StandardYoungTableau
 
 /-! ### Absorbing elements on words with a repeated letter -/
 
@@ -84,35 +84,6 @@ section SignedChecked
 
 variable {R : Type*} [CommRing R] {ι : Type*} [LinearOrder ι] (pos : ι → Prop) [DecidablePred pos]
   {q : Rˣ} {n : ℕ}
-
-/-- In the signed checked representation, a generator acts on a word with equal letters at its
-two strands by `q` if the letter is positive and by `-q⁻¹` if it is negative. -/
-theorem signedChecked_T_single_of_eq {i : Fin (n - 1)} {w : Fin n → ι}
-    (h : w (BraidGroup.strand i) = w (BraidGroup.strandSucc i)) :
-    signedChecked pos q (T q i) (single w 1) =
-      (if pos (w (BraidGroup.strand i)) then (q : R) else -↑q⁻¹) • single w 1 := by
-  rw [signedChecked_T, LinearMap.smul_apply, signedCheckedR_single_one, ite_eq_left h, smul_smul]
-  congr 1
-  split_ifs
-  · rw [sq, ← mul_assoc, Units.inv_mul, one_mul]
-  · rw [mul_neg_one]
-
-/-- In the signed checked representation, a generator acts on a word with distinct letters at its
-two strands by exchanging them, with a sign, up to a diagonal term `q - q⁻¹` present when the
-letters increase. -/
-theorem signedChecked_T_single_of_ne {i : Fin (n - 1)} {w : Fin n → ι}
-    (h : w (BraidGroup.strand i) ≠ w (BraidGroup.strandSucc i)) :
-    signedChecked pos q (T q i) (single w 1) =
-      (if w (BraidGroup.strand i) < w (BraidGroup.strandSucc i) then (q : R) - ↑q⁻¹ else 0) •
-          single w 1 -
-        single (w ∘ Equiv.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)) 1 := by
-  have hq : ((q⁻¹ : Rˣ) : R) * q = 1 := Units.inv_mul q
-  rw [signedChecked_T, LinearMap.smul_apply, signedCheckedR_single_one, ite_eq_right h]
-  split_ifs
-  · rw [smul_sub, smul_smul, smul_smul, hq, one_smul]
-    congr 2
-    linear_combination (q : R) * hq
-  · rw [smul_neg, smul_smul, hq, one_smul, zero_smul, zero_sub]
 
 /-- An element absorbing a generator into the scalar `a` acts on a word with equal letters `b`
 at the two strands of the generator by a multiple killed by `a - q` or `a + q⁻¹`. -/
@@ -181,7 +152,11 @@ theorem smul_signedChecked_single_eq_zero_of_apply_eq {x : TypeAHeckeAlgebra R q
         (by
           rw [h1, hw]
           simp only [w', Function.comp_apply]
-          rw [Equiv.swap_apply_of_ne_of_ne] <;> rw [Ne, Fin.ext_iff] <;> simp [l] <;> omega)
+          have hjl : j ≠ BraidGroup.strand l := Fin.ne_of_val_ne (by
+            rw [hl]
+            omega)
+          have hjl' : j ≠ BraidGroup.strandSucc l := Fin.ne_of_val_ne (by omega)
+          rw [Equiv.swap_apply_of_ne_of_ne hjl hjl'])
         (by omega)
       rw [h1] at key
       obtain ⟨c, hc⟩ := exists_signedChecked_single_eq_smul pos hxl hne
@@ -223,164 +198,6 @@ theorem signedChecked_eq_zero_of_card_le [Fintype ι] {x : TypeAHeckeAlgebra R q
 
 end SignedChecked
 
-/-! ### Path idempotents absorbing generators -/
-
-section PathIdempotent
-
-variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
-  (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
-
-/-- If the seminormal action of `T_i` has the vector of the tableau `t` as an eigenvector, then
-`T_i` acts on the path idempotent of `t` from the left by the same eigenvalue. -/
-private theorem T_mul_seminormalPathIdempotent_of_seminormalRep
-    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) (i : Fin (n - 1))
-    (σ : K)
-    (h : seminormalRep q (YoungDiagram.ofPartition t.1)
-        (fun d hd hdμ ↦ hn d hd (hdμ.le.trans_eq (YoungDiagram.card_ofPartition t.1)))
-        (T q (Fin.cast (by rw [YoungDiagram.card_ofPartition]) i)) (Pi.single t.2 1) =
-      σ • Pi.single t.2 1) :
-    T q i * seminormalPathIdempotent hn t = σ • seminormalPathIdempotent hn t := by
-  classical
-  obtain ⟨μ, t⟩ := t
-  apply (seminormalPiEquiv hn).injective
-  funext ν
-  ext U V
-  rw [map_mul, map_smul, Pi.mul_apply, Pi.smul_apply, seminormalPiEquiv_seminormalPathIdempotent,
-    seminormalPiEquiv_apply hn (T q i), cast_T, Matrix.mul_diagonal, Matrix.smul_apply,
-    Matrix.diagonal_apply]
-  by_cases hV : (⟨ν, V⟩ : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) =
-      ⟨μ, t⟩
-  · obtain ⟨rfl, hV⟩ := Sigma.mk.inj_iff.mp hV
-    obtain rfl := eq_of_heq hV
-    rw [ite_eq_left rfl, mul_one, LinearMap.toMatrixAlgEquiv'_apply, h]
-    by_cases hU : U = V
-    · subst hU
-      simp
-    · simp [hU]
-  · rw [ite_eq_right hV, mul_zero]
-    by_cases hUV : U = V
-    · subst hUV
-      simp [hV]
-    · simp [hUV]
-
-/-- If the labels `i` and `i + 1` lie in one column of the tableau `t`, then `T_i` acts on the
-path idempotent of `t` from the left by `-q⁻¹`. -/
-theorem T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_colIndex
-    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
-    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
-      levelParabolicSet (colIndex t.2.toTableau)) :
-    T q i * seminormalPathIdempotent hn t = (-(↑q⁻¹ : K)) • seminormalPathIdempotent hn t :=
-  T_mul_seminormalPathIdempotent_of_seminormalRep hn t i _
-    (seminormalRep_T_single_of_mem_levelParabolicSet_colIndex t.2 hi)
-
-/-- If the labels `i` and `i + 1` lie in one row of the tableau `t`, then `T_i` acts on the path
-idempotent of `t` from the left by `q`. -/
-theorem T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_rowIndex
-    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
-    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
-      levelParabolicSet (rowIndex t.2.toTableau)) :
-    T q i * seminormalPathIdempotent hn t = (q : K) • seminormalPathIdempotent hn t :=
-  T_mul_seminormalPathIdempotent_of_seminormalRep hn t i _
-    (seminormalRep_T_single_of_mem_levelParabolicSet_rowIndex t.2 hi)
-
-/-- If the labels `i` and `i + 1` lie in one column of the tableau `t`, then `T_i` acts on the
-path idempotent of `t` from the right by `-q⁻¹`. -/
-theorem seminormalPathIdempotent_mul_T_of_mem_levelParabolicSet_colIndex
-    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
-    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
-      levelParabolicSet (colIndex t.2.toTableau)) :
-    seminormalPathIdempotent hn t * T q i = (-(↑q⁻¹ : K)) • seminormalPathIdempotent hn t := by
-  have h := congrArg (reverse q)
-    (T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_colIndex hn t hi)
-  rwa [reverse_mul, reverse_T, map_smul, reverse_seminormalPathIdempotent] at h
-
-/-- If the labels `i` and `i + 1` lie in one row of the tableau `t`, then `T_i` acts on the path
-idempotent of `t` from the right by `q`. -/
-theorem seminormalPathIdempotent_mul_T_of_mem_levelParabolicSet_rowIndex
-    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
-    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
-      levelParabolicSet (rowIndex t.2.toTableau)) :
-    seminormalPathIdempotent hn t * T q i = (q : K) • seminormalPathIdempotent hn t := by
-  have h := congrArg (reverse q)
-    (T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_rowIndex hn t hi)
-  rwa [reverse_mul, reverse_T, map_smul, reverse_seminormalPathIdempotent] at h
-
-/-- Two path idempotents of the same shape generate the same two-sided ideal: each is a product
-`a * e_t * b` of the other with algebra elements, the preimages of the matrix units of the split
-block exchanging the two tableaux. -/
-theorem exists_mul_seminormalPathIdempotent_mul_eq
-    {t u : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)}
-    (h : t.1 = u.1) :
-    ∃ a b : TypeAHeckeAlgebra K q n,
-      a * seminormalPathIdempotent hn t * b = seminormalPathIdempotent hn u := by
-  classical
-  obtain ⟨μ, t⟩ := t
-  obtain ⟨ν, u⟩ := u
-  obtain rfl : μ = ν := h
-  refine ⟨(seminormalPiEquiv hn).symm (Pi.single μ (Matrix.single u t 1)),
-    (seminormalPiEquiv hn).symm (Pi.single μ (Matrix.single t u 1)), ?_⟩
-  apply (seminormalPiEquiv hn).injective
-  rw [map_mul, map_mul, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply,
-    seminormalPiEquiv_seminormalPathIdempotent_eq_single,
-    seminormalPiEquiv_seminormalPathIdempotent_eq_single, ← Pi.single_mul, ← Pi.single_mul,
-    Matrix.single_mul_single_same, Matrix.single_mul_single_same, mul_one, mul_one]
-
-end PathIdempotent
-
-/-! ### The first column and the first row of the superstandard tableaux -/
-
-section Superstandard
-
-variable {μ : YoungDiagram}
-
-/-- The column-superstandard tableau labels the cells of the first column by their rows. -/
-private theorem colSuperstandard_mk_zero_val {r : ℕ} (hr : (r, 0) ∈ μ) :
-    (StandardYoungTableau.colSuperstandard μ ⟨(r, 0), hr⟩ : ℕ) = r := by
-  rw [StandardYoungTableau.colSuperstandard_apply_val]
-  exact YoungDiagram.readingIndex_zero _ _
-
-/-- The row-superstandard tableau labels the cells of the first row by their columns. -/
-private theorem rowSuperstandard_zero_mk_val {r : ℕ} (hr : (0, r) ∈ μ) :
-    (StandardYoungTableau.rowSuperstandard μ ⟨(0, r), hr⟩ : ℕ) = r := by
-  rw [StandardYoungTableau.rowSuperstandard_apply_val]
-  exact YoungDiagram.readingIndex_zero _ _
-
-/-- The labels smaller than the length of the first column lie in the first column of the
-column-superstandard tableau. -/
-private theorem colIndex_colSuperstandard_eq_zero (k : Fin μ.card) (hk : (k : ℕ) < μ.colLen 0) :
-    colIndex (StandardYoungTableau.colSuperstandard μ).toTableau k = 0 := by
-  have hmem : ((k : ℕ), 0) ∈ μ := _root_.YoungDiagram.mem_iff_lt_colLen.mpr hk
-  have hk' : k = StandardYoungTableau.colSuperstandard μ ⟨((k : ℕ), 0), hmem⟩ :=
-    Fin.ext (colSuperstandard_mk_zero_val hmem).symm
-  rw [hk', ← StandardYoungTableau.toTableau_apply, colIndex_apply]
-
-/-- The labels smaller than the length of the first row lie in the first row of the
-row-superstandard tableau. -/
-private theorem rowIndex_rowSuperstandard_eq_zero (k : Fin μ.card) (hk : (k : ℕ) < μ.rowLen 0) :
-    rowIndex (StandardYoungTableau.rowSuperstandard μ).toTableau k = 0 := by
-  have hmem : (0, (k : ℕ)) ∈ μ := _root_.YoungDiagram.mem_iff_lt_rowLen.mpr hk
-  have hk' : k = StandardYoungTableau.rowSuperstandard μ ⟨(0, (k : ℕ)), hmem⟩ :=
-    Fin.ext (rowSuperstandard_zero_mk_val hmem).symm
-  rw [hk', ← StandardYoungTableau.toTableau_apply, rowIndex_apply]
-
-/-- A label of the first column is a label of the diagram. -/
-private theorem lt_card_of_lt_colLen {r : ℕ} (hr : r < μ.colLen 0) : r < μ.card := by
-  have h0 : (0, 0) ∈ μ :=
-    μ.up_left_mem (Nat.zero_le r) le_rfl (_root_.YoungDiagram.mem_iff_lt_colLen.mpr hr)
-  have := _root_.YoungDiagram.mem_iff_lt_rowLen.mp h0
-  have := YoungDiagram.rowLen_zero_add_colLen_zero_le μ
-  omega
-
-/-- A label of the first row is a label of the diagram. -/
-private theorem lt_card_of_lt_rowLen {r : ℕ} (hr : r < μ.rowLen 0) : r < μ.card := by
-  have h0 : (0, 0) ∈ μ :=
-    μ.up_left_mem le_rfl (Nat.zero_le r) (_root_.YoungDiagram.mem_iff_lt_rowLen.mpr hr)
-  have := _root_.YoungDiagram.mem_iff_lt_colLen.mp h0
-  have := YoungDiagram.rowLen_zero_add_colLen_zero_le μ
-  omega
-
-end Superstandard
-
 /-! ### Young blocks acting by zero on the atomic models -/
 
 section Block
@@ -410,7 +227,7 @@ theorem signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_colLen
     (hpos : ∀ b, pos b) (hq : (q : K) + ↑q⁻¹ ≠ 0) {μ : n.Partition}
     (hμ : Fintype.card ι < (YoungDiagram.ofPartition μ).colLen 0) :
     signedChecked pos q (seminormalCentralIdempotent hn μ) = 0 := by
-  have hcard := lt_card_of_lt_colLen hμ
+  have hcard := hμ.trans_le (YoungDiagram.colLen_zero_le_card _)
   rw [YoungDiagram.card_ofPartition] at hcard
   refine signedChecked_seminormalCentralIdempotent_eq_zero hn pos
     (StandardYoungTableau.colSuperstandard _) (signedChecked_eq_zero_of_card_le pos (a := -↑q⁻¹)
@@ -430,7 +247,7 @@ theorem signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_rowLen
     (hneg : ∀ b, ¬pos b) (hq : (q : K) + ↑q⁻¹ ≠ 0) {μ : n.Partition}
     (hμ : Fintype.card ι < (YoungDiagram.ofPartition μ).rowLen 0) :
     signedChecked pos q (seminormalCentralIdempotent hn μ) = 0 := by
-  have hcard := lt_card_of_lt_rowLen hμ
+  have hcard := hμ.trans_le (YoungDiagram.rowLen_zero_le_card _)
   rw [YoungDiagram.card_ofPartition] at hcard
   refine signedChecked_seminormalCentralIdempotent_eq_zero hn pos
     (StandardYoungTableau.rowSuperstandard _) (signedChecked_eq_zero_of_card_le pos (a := (q : K))
@@ -461,6 +278,19 @@ private theorem val_add_val_inv_ne_zero (h : 2 ≤ n) : (q : K) + ↑q⁻¹ ≠ 
   rw [h0, mul_zero] at hq
   exact h2 (by simp [Finset.sum_range_succ, ← hq])
 
+include hn in
+/-- Normalization and nonzero eigenvalue gap for a discrete trace on fewer than `n` letters. -/
+private theorem discreteTrace_normalization {r : ℕ} (hr : r + 1 < n) :
+    1 + (q : K) ^ 2 ≠ 0 ∧ (q : K) + ↑q⁻¹ ≠ 0 ∧
+      ∃ c : K, c * ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a = 1 := by
+  have hq := val_add_val_inv_ne_zero hn (by omega)
+  have hQ : 1 + (q : K) ^ 2 ≠ 0 := by
+    rw [← q.val_mul_val_add_val_inv]
+    exact mul_ne_zero q.ne_zero hq
+  have hZ : ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a ≠ 0 := by
+    simpa only [additiveContent_natCast] using hn (r + 1) (by omega) hr.le
+  exact ⟨hQ, hq, _, inv_mul_cancel₀ hZ⟩
+
 /-- **The trace `a_k` is supported on at most `k` rows.** Let `k > 0` and let the Ocneanu trace
 have native projection parameter `a_k(Q)`, `Q = q ^ 2`, that is Markov parameter
 `z = q * a_k(Q) - q⁻¹ * (1 - a_k(Q))`. In a split Hecke algebra on `n` strands it vanishes on the
@@ -474,16 +304,9 @@ theorem ocneanuTrace_toInfinite_mul_seminormalCentralIdempotent_eq_zero_of_lt_co
     InfiniteTypeAHeckeAlgebra.ocneanuTrace K q z
       (toInfinite K q n (x * seminormalCentralIdempotent hn μ)) = 0 := by
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  have hcard := lt_card_of_lt_colLen hμ
+  have hcard := hμ.trans_le (YoungDiagram.colLen_zero_le_card _)
   rw [YoungDiagram.card_ofPartition] at hcard
-  have hq := val_add_val_inv_ne_zero hn (by omega)
-  have hQ : 1 + (q : K) ^ 2 ≠ 0 := by
-    rw [← q.val_mul_val_add_val_inv]
-    exact mul_ne_zero q.ne_zero hq
-  have hZ : ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a ≠ 0 := by
-    simpa only [additiveContent_natCast] using hn (r + 1) (by omega) hcard.le
-  set c := (∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a)⁻¹
-  have hc : c * ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a = 1 := inv_mul_cancel₀ hZ
+  obtain ⟨hQ, hq, c, hc⟩ := discreteTrace_normalization hn hcard
   have hz' : z = c * (q : K) ^ (2 * r + 1) := by
     rw [hz, InfiniteTypeAHeckeAlgebra.ocneanuTrace_param_geometric hQ hc]
   rw [hz', ← atomicTrace_geometric_eq q hc, atomicTrace_apply,
@@ -504,16 +327,9 @@ theorem ocneanuTrace_toInfinite_mul_seminormalCentralIdempotent_eq_zero_of_lt_ro
     InfiniteTypeAHeckeAlgebra.ocneanuTrace K q z
       (toInfinite K q n (x * seminormalCentralIdempotent hn μ)) = 0 := by
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  have hcard := lt_card_of_lt_rowLen hμ
+  have hcard := hμ.trans_le (YoungDiagram.rowLen_zero_le_card _)
   rw [YoungDiagram.card_ofPartition] at hcard
-  have hq := val_add_val_inv_ne_zero hn (by omega)
-  have hQ : 1 + (q : K) ^ 2 ≠ 0 := by
-    rw [← q.val_mul_val_add_val_inv]
-    exact mul_ne_zero q.ne_zero hq
-  have hZ : ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a ≠ 0 := by
-    simpa only [additiveContent_natCast] using hn (r + 1) (by omega) hcard.le
-  set c := (∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a)⁻¹
-  have hc : c * ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a = 1 := inv_mul_cancel₀ hZ
+  obtain ⟨hQ, hq, c, hc⟩ := discreteTrace_normalization hn hcard
   have hz' : z = -(c * ↑q⁻¹) := by
     rw [hz, InfiniteTypeAHeckeAlgebra.ocneanuTrace_param_negGeometric hQ hc]
   rw [hz', ← atomicTrace_negGeometric_eq q hc, atomicTrace_apply,

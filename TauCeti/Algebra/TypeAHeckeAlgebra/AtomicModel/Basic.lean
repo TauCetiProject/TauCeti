@@ -125,6 +125,41 @@ theorem signedChecked_T (i : Fin (n - 1)) :
         (BraidGroup.strandSucc i) := by
   rw [signedChecked, lift_T]
 
+section
+
+variable {q : Rˣ}
+
+/-- In the signed checked representation, a generator acts on a word with equal letters at its
+two strands by `q` if the letter is positive and by `-q⁻¹` if it is negative. -/
+theorem signedChecked_T_single_of_eq {i : Fin (n - 1)} {w : Fin n → ι}
+    (h : w (BraidGroup.strand i) = w (BraidGroup.strandSucc i)) :
+    signedChecked pos q (T q i) (single w 1) =
+      (if pos (w (BraidGroup.strand i)) then (q : R) else -↑q⁻¹) • single w 1 := by
+  rw [signedChecked_T, LinearMap.smul_apply, signedCheckedR_single_one, ite_eq_left h, smul_smul]
+  congr 1
+  split_ifs
+  · rw [sq, ← mul_assoc, Units.inv_mul, one_mul]
+  · rw [mul_neg_one]
+
+/-- In the signed checked representation, a generator acts on a word with distinct letters at its
+two strands by exchanging them, with a sign, up to a diagonal term `q - q⁻¹` present when the
+letters increase. -/
+theorem signedChecked_T_single_of_ne {i : Fin (n - 1)} {w : Fin n → ι}
+    (h : w (BraidGroup.strand i) ≠ w (BraidGroup.strandSucc i)) :
+    signedChecked pos q (T q i) (single w 1) =
+      (if w (BraidGroup.strand i) < w (BraidGroup.strandSucc i) then (q : R) - ↑q⁻¹ else 0) •
+          single w 1 -
+        single (w ∘ Equiv.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)) 1 := by
+  have hq : ((q⁻¹ : Rˣ) : R) * q = 1 := Units.inv_mul q
+  rw [signedChecked_T, LinearMap.smul_apply, signedCheckedR_single_one, ite_eq_right h]
+  split_ifs
+  · rw [smul_sub, smul_smul, smul_smul, hq, one_smul]
+    congr 2
+    linear_combination (q : R) * hq
+  · rw [smul_neg, smul_smul, hq, one_smul, zero_smul, zero_sub]
+
+end
+
 /-- The product density commutes with every element in the signed checked representation. -/
 theorem commute_productDensity_signedChecked (p : ι → R) (x : TypeAHeckeAlgebra R q n) :
     Commute (productDensity p) (signedChecked pos q x) := by
