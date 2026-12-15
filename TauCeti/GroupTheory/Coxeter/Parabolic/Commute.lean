@@ -72,13 +72,6 @@ theorem commute_iff_of_forall_length_le (hIJ : Disjoint I J) (hu : u ∈ cs.para
       (cs.isLeftDescent_iff.mpr hiu)
     exact (cs.commute_simple_of_isLeftDescent_of_commute hIJ.symm hv hsi hiv.symm
       (cs.isLeftDescent_iff.mpr hjv)).symm
-  · intro h
-    obtain ⟨α, hα, rfl⟩ := cs.exists_wordProd_eq_of_mem_parabolic hu
-    obtain ⟨β, hβ, rfl⟩ := cs.exists_wordProd_eq_of_mem_parabolic hv
-    simp only [wordProd]
-    refine Commute.list_prod_left _ _ fun x hx ↦ Commute.list_prod_right _ _ fun y hy ↦ ?_
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hy
-    exact h i (hα i hi) j (hβ j hj)
+  · exact fun h ↦ cs.commute_of_mem_parabolic_of_forall_commute h hu hv
 
 end CoxeterSystem
