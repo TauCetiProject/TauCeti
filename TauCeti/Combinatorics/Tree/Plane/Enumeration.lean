@@ -16,9 +16,10 @@ import TauCeti.Data.Set.Card
 /-!
 # Enumeration of plane trees and forests
 
-This module counts finite rooted plane trees with ordered children by their number of vertices.
-Labels do not create additional shapes: the count is stated for `PlaneTree Unit`. Positivity of
-the size is essential, since there are no trees of size zero whereas `catalan 0 = 1`.
+This module counts finite rooted plane trees and forests with ordered children by their numbers of
+vertices and, for forests, their numbers of trees. Labels do not create additional shapes: the
+counts are stated for `PlaneTree Unit` and `PlaneForest Unit`. For trees, positivity of the size is
+essential, since there are no trees of size zero whereas `catalan 0 = 1`.
 
 The proof uses the marked-word bijection `PlaneTree.markedTreeEquivRotatedDegrees` and the
 stars-and-bars count `List.card_length_sum_eq_choose` for the resulting degree words.
@@ -58,6 +59,10 @@ invariant under rotation, such as a prescribed number of vertices with each numb
 * J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006):
   the cycle lemma, Lemma 6.1, p. 123; the coding of forests by walks, Lemma 6.3, p. 128; and the
   number of plane forests of `k` trees with `n` vertices, (6.27), p. 131.
+* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.ForestCycle`, theorem
+  `BGW.natCast_mul_forestWeight`: an earlier Lean formalization, in a different encoding of plane
+  trees, of this double count in weighted form (Kemperman's formula for forests); the proofs here
+  are not adapted from it.
 -/
 
 public section
@@ -146,7 +151,7 @@ private def forestCountCodeEquiv {r n : ℕ} (P : List ℕ → Prop) :
   left_inv c := Subtype.ext c.property.2.1.degrees_toPlaneForest
   right_inv f := Subtype.ext (PlaneForest.toPlaneForest_degrees f.val)
 
-/-- For rotation-invariant `P`, the identity
+/-- Rotation-invariant degree restrictions preserve the forest double count: for such a `P`,
 `n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} =
   r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w}`
 holds without positivity or size hypotheses. At `n = 0` both sides vanish. -/
@@ -183,7 +188,7 @@ theorem mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate (r n :
   rw [← hforest, ← hrot]
   exact hcycle
 
-/-- The identity
+/-- The unrefined forest double count relates forests to their degree words:
 `n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
   r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n}`
 holds without hypotheses. At `n = 0` both sides vanish. -/
@@ -194,22 +199,21 @@ theorem mul_card_planeForest_size_eq_mul_card_length_sum (r n : ℕ) :
     mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate r n
       (fun _ ↦ True) (fun _ _ ↦ Iff.rfl)
 
-/-- For `r ≤ n`, the identity
+/-- The number of plane forests of `r` trees with `n` vertices, in multiplied form: for `r ≤ n`,
 `n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
   r * Nat.choose (2 * n - r - 1) (n - 1)`
-holds. For `n ≥ 1` this counts `(r / n) * C(2 * n - r - 1, n - 1)` forests. Without `r ≤ n` the
-identity can fail, as at `(n, r) = (1, 2)`. -/
+holds. For `n ≥ 1` the number of such forests is
+`r * Nat.choose (2 * n - r - 1) (n - 1) / n`, where the natural division is exact. Without `r ≤ n`
+the identity can fail, as at `(n, r) = (1, 2)`. -/
 theorem mul_card_planeForest_size {r n : ℕ} (hrn : r ≤ n) :
     n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
       r * Nat.choose (2 * n - r - 1) (n - 1) := by
   rw [mul_card_planeForest_size_eq_mul_card_length_sum]
   congr 1
   calc
-    _ = Nat.card {w : List ℕ // w.length = n ∧ w.sum = n - r} := by
-      apply Nat.card_congr
-      exact Equiv.subtypeEquivRight fun w ↦ by
-        constructor <;> rintro ⟨hl, hs⟩ <;> exact ⟨hl, by omega⟩
-    _ = Nat.choose (n + (n - r) - 1) (n - r) := List.card_length_sum_eq_choose n (n - r)
+    _ = Nat.choose (n + (n - r) - 1) (n - r) := by
+      simpa only [eq_tsub_iff_add_eq_of_le hrn] using
+        List.card_length_sum_eq_choose n (n - r)
     _ = Nat.choose (2 * n - r - 1) (n - r) := by congr 2; omega
     _ = Nat.choose (2 * n - r - 1) (n - 1) := by
       apply Nat.choose_symm_of_eq_add
