@@ -23,7 +23,7 @@ The characteristic polynomial of multiplication by `x ∈ L` over `K`, the polyn
 recover Mathlib's `Algebra.norm_eq_prod_embeddings` and `Algebra.trace_eq_sum_embeddings`.
 
 As in Neukirch's proof, both sides are powers of the minimal polynomial of `x`. The characteristic
-polynomial is `minpoly K x ^ [L : K(x)]` (`TauCeti.charpoly_lsmul_eq_minpoly_pow`). The embeddings
+polynomial is `minpoly K x ^ [L : K(x)]` (`TauCeti.charpoly_lmul_eq_minpoly_pow`). The embeddings
 of `K(x)` send `x` to the roots of its minimal polynomial, each once, and each of them extends to
 `[L : K(x)]` embeddings of `L` (`IntermediateField.prod_apply_embeddings_eq_finrank_pow`, in
 `TauCeti/FieldTheory/Minpoly/SumAlgHom.lean`).
@@ -61,14 +61,9 @@ theorem map_charpoly_lmul_eq_prod_embeddings {L : Type*} [Field L] [Algebra K L]
       (Algebra.IsSeparable.isSeparable K x) fun e ↦ X - C e, aroots_def]
     exact prod_multiset_X_sub_C_of_monic_of_roots_card_eq ((minpoly.monic hx).map _)
       IsAlgClosed.card_roots_eq_natDegree
-  -- multiplication by `x` is the action of the generator of `K(x)` on the `K(x)`-space `L`
-  have hpow := charpoly_lsmul_eq_minpoly_pow (k := K) (V := L) (z := AdjoinSimple.gen K x)
-    (by simpa using (adjoin.powerBasis hx).adjoin_gen_eq_top)
-  rw [minpoly_gen] at hpow
   have hprod := IntermediateField.prod_apply_embeddings_eq_finrank_pow (E := E) K⟮x⟯
     (fun e ↦ X - C e) (AdjoinSimple.gen K x)
   rw [AdjoinSimple.coe_gen] at hprod
-  rw [hprod, hmin, ← Polynomial.map_pow]
-  exact congrArg (Polynomial.map (algebraMap K E)) hpow
+  rw [hprod, hmin, ← Polynomial.map_pow, charpoly_lmul_eq_minpoly_pow]
 
 end TauCeti.Algebra
