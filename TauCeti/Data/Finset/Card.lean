@@ -60,9 +60,9 @@ import Mathlib.Data.Rat.Cast.Order
   elements satisfying a predicate.
 * `Finset.even_card_of_subset_pair`: a subset of a pair `{a, b}` containing `a` exactly when it
   contains `b` has even size.
-* `TauCeti.even_card_filter_image_erase_eq` and `TauCeti.odd_card_filter_image_erase_eq_iff`:
-  a self-map of `Fin (m + 1)` has an odd number of points whose removal leaves exactly the values
-  `1, …, m` exactly when it is injective. This is the door count of Sperner's lemma.
+* `Finset.even_card_filter_image_erase_eq` and `Finset.odd_card_filter_image_erase_eq_iff`:
+  a self-map of a finite type has an odd number of points whose removal leaves exactly the values
+  other than `b` exactly when it is injective. This is the door count of Sperner's lemma.
 * `Finset.card_filter_ne_and_not_disjoint_le`: if every element of `f a` lies in `f b` for at most
   `t` elements `b ∈ s`, then at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b`
   meeting `f a`.
@@ -261,6 +261,50 @@ theorem even_card_of_subset_pair {α : Type*} [DecidableEq α] {a b : α} {D : F
       · exact ha (h.2 (mem_singleton.1 hx' ▸ hx))]
     simp
 
+/-- A self-map of a finite type that is not injective has an even number of points whose removal
+leaves exactly the values other than `b`: none, or the two points of its only collision. -/
+theorem even_card_filter_image_erase_eq {α : Type*} [Fintype α] [DecidableEq α] {f : α → α}
+    {b : α} (hinj : ¬Function.Injective f) :
+    Even #{t | (univ.erase t).image f = univ.erase b} := by
+  obtain ⟨x, y, hfxy, hxy⟩ : ∃ x y, f x = f y ∧ x ≠ y := by
+    simpa [Function.Injective] using hinj
+  -- removing a point of a colliding pair does not change the image
+  have himg (x y : α) (hxy : x ≠ y) (hf : f x = f y) :
+      (univ.erase x).image f = univ.image f := by
+    refine (image_subset_image (erase_subset _ _)).antisymm fun z hz => ?_
+    obtain ⟨w, -, rfl⟩ := mem_image.1 hz
+    by_cases hw : w = x
+    · subst hw
+      exact mem_image.2 ⟨y, mem_erase.2 ⟨hxy.symm, mem_univ _⟩, hf.symm⟩
+    · exact mem_image_of_mem f (mem_erase.2 ⟨hw, mem_univ _⟩)
+  set D : Finset α := {t | (univ.erase t).image f = univ.erase b}
+  -- removing any other point leaves a collision, so too few values
+  have hD : D ⊆ {x, y} := fun t ht => by
+    simp only [D, mem_filter, mem_univ, true_and] at ht
+    by_contra htxy
+    simp only [mem_insert, mem_singleton, not_or] at htxy
+    have hcard := congrArg card ht
+    rw [card_erase_of_mem (mem_univ _), ← card_erase_of_mem (mem_univ t)] at hcard
+    exact hxy (card_image_iff.1 hcard (by simp [Ne.symm htxy.1]) (by simp [Ne.symm htxy.2]) hfxy)
+  have hxyD : x ∈ D ↔ y ∈ D := by
+    simp only [D, mem_filter, mem_univ, true_and, himg x y hxy hfxy, himg y x hxy.symm hfxy.symm]
+  exact even_card_of_subset_pair hxy hD hxyD
+
+/-- A self-map of a finite type has an odd number of points whose removal leaves exactly the values
+other than `b` exactly when it is injective; it then has one, the point mapped to `b`. -/
+theorem odd_card_filter_image_erase_eq_iff {α : Type*} [Fintype α] [DecidableEq α] (f : α → α)
+    (b : α) : Odd #{t | (univ.erase t).image f = univ.erase b} ↔ Function.Injective f := by
+  refine ⟨fun hodd => by_contra fun hinj =>
+    Nat.not_odd_iff_even.2 (even_card_filter_image_erase_eq hinj) hodd, fun hinj => ?_⟩
+  have hsurj := Finite.injective_iff_surjective.1 hinj
+  obtain ⟨a, ha⟩ := hsurj b
+  rw [card_eq_one.2 ⟨a, ?_⟩]
+  · exact odd_one
+  ext t
+  simp only [mem_filter, mem_univ, true_and, mem_singleton, image_erase hinj,
+    image_univ_of_surjective hsurj, erase_inj _ (mem_univ _)]
+  exact ⟨fun h => hinj (h.trans ha.symm), fun h => h ▸ ha⟩
+
 /-- If every element of `f a` lies in `f b` for at most `t` elements `b` of `s`, and `a ∈ s`, then
 at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b` meeting `f a`. -/
 theorem card_filter_ne_and_not_disjoint_le {α β : Type*} [DecidableEq α] [DecidableEq β]
@@ -308,53 +352,6 @@ theorem two_mul_card_filter_eq_true (c : V → Bool) (f : V ≃ V) (h : ∀ v, c
   simp
 
 end BoolFibres
-
-section ImageErase
-
-/-- A map from `Fin (m + 1)` to itself that is not injective has an even number of points whose
-removal leaves exactly the values `1, …, m`: none, or the two points of its only collision. -/
-theorem even_card_filter_image_erase_eq {m : ℕ} {f : Fin (m + 1) → Fin (m + 1)}
-    (hinj : ¬Function.Injective f) : Even #{t | (univ.erase t).image f = univ.erase 0} := by
-  obtain ⟨a, b, hfab, hab⟩ : ∃ a b, f a = f b ∧ a ≠ b := by
-    simpa [Function.Injective] using hinj
-  -- removing a point of a colliding pair does not change the image
-  have himg (x y : Fin (m + 1)) (hxy : x ≠ y) (hf : f x = f y) :
-      (univ.erase x).image f = univ.image f := by
-    refine (image_subset_image (erase_subset _ _)).antisymm fun z hz => ?_
-    obtain ⟨w, -, rfl⟩ := mem_image.1 hz
-    by_cases hw : w = x
-    · subst hw
-      exact mem_image.2 ⟨y, mem_erase.2 ⟨hxy.symm, mem_univ _⟩, hf.symm⟩
-    · exact mem_image_of_mem f (mem_erase.2 ⟨hw, mem_univ _⟩)
-  set D : Finset (Fin (m + 1)) := {t | (univ.erase t).image f = univ.erase 0}
-  -- removing any other point leaves a collision, so fewer than `m` values
-  have hD : D ⊆ {a, b} := fun t ht => by
-    simp only [D, mem_filter, mem_univ, true_and] at ht
-    by_contra htab
-    simp only [mem_insert, mem_singleton, not_or] at htab
-    have hcard := congrArg card ht
-    rw [card_erase_of_mem (mem_univ _), ← card_erase_of_mem (mem_univ t)] at hcard
-    exact hab (card_image_iff.1 hcard (by simp [Ne.symm htab.1]) (by simp [Ne.symm htab.2]) hfab)
-  have habD : a ∈ D ↔ b ∈ D := by
-    simp only [D, mem_filter, mem_univ, true_and, himg a b hab hfab, himg b a hab.symm hfab.symm]
-  exact even_card_of_subset_pair hab hD habD
-
-/-- A map from `Fin (m + 1)` to itself has an odd number of points whose removal leaves exactly
-the values `1, …, m` exactly when it is injective; it then has one, the point mapped to `0`. -/
-theorem odd_card_filter_image_erase_eq_iff {m : ℕ} (f : Fin (m + 1) → Fin (m + 1)) :
-    Odd #{t | (univ.erase t).image f = univ.erase 0} ↔ Function.Injective f := by
-  refine ⟨fun hodd => by_contra fun hinj =>
-    Nat.not_odd_iff_even.2 (even_card_filter_image_erase_eq hinj) hodd, fun hinj => ?_⟩
-  have hsurj := Finite.injective_iff_surjective.1 hinj
-  obtain ⟨a, ha⟩ := hsurj 0
-  rw [card_eq_one.2 ⟨a, ?_⟩]
-  · exact odd_one
-  ext t
-  simp only [mem_filter, mem_univ, true_and, mem_singleton, image_erase hinj,
-    image_univ_of_surjective hsurj, erase_inj _ (mem_univ _)]
-  exact ⟨fun h => hinj (h.trans ha.symm), fun h => h ▸ ha⟩
-
-end ImageErase
 
 variable {ι β : Type*} [Fintype ι] [DecidableEq β] {f : ι → β}
 

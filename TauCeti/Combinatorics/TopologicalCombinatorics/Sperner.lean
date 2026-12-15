@@ -442,7 +442,7 @@ private lemma odd_card_doors_iff (lab : (Fin (n + 1) → ℤ) → Fin (n + 1)) :
   rw [card_filter, sum_product, odd_sum_iff_odd_card_odd]
   simp only [← card_filter]
   exact iff_of_eq (congrArg (fun s => Odd #s) (filter_congr fun c _ =>
-    odd_card_filter_image_erase_eq_iff fun s => lab (kuhnVertex c.1 c.2 s)))
+    odd_card_filter_image_erase_eq_iff (fun s => lab (kuhnVertex c.1 c.2 s)) 0))
 
 /-! ### The facet `x₀ = 0` -/
 
