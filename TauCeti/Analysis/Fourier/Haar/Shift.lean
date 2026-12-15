@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.OnCover
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Martingale
+import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
@@ -57,20 +58,20 @@ variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
 
 /-- The first `N` Petermichl terms, with `c n` the coefficient of the parent Haar
 function numbered `n + 1`. The constant Haar function has no shifted term. -/
-def petermichlPartialSum (c : ℕ → E) (N : ℕ) (x : I) : E :=
-  ∑ n ∈ Finset.range N,
+def petermichlPartialSum (c : ℕ → E) : ℕ → I → E :=
+  Probability.partialSum fun n x ↦
     (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n
 
 /-- The finite-sum formula for a Petermichl partial sum. -/
 theorem petermichlPartialSum_def (c : ℕ → E) (N : ℕ) :
     petermichlPartialSum c N = fun x ↦ ∑ n ∈ Finset.range N,
-      (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n := (rfl)
+      (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n :=
+  funext fun x ↦ Probability.partialSum_apply _ N x
 
 /-- The empty Petermichl sum vanishes. -/
 @[simp]
-theorem petermichlPartialSum_zero (c : ℕ → E) : petermichlPartialSum c 0 = 0 := by
-  ext x
-  simp [petermichlPartialSum_def]
+theorem petermichlPartialSum_zero (c : ℕ → E) : petermichlPartialSum c 0 = 0 :=
+  Probability.partialSum_zero _
 
 /-- Zero coefficients give the zero Petermichl sum. -/
 @[simp]
@@ -82,8 +83,8 @@ theorem petermichlPartialSum_zero_left (N : ℕ) :
 /-- Successive Petermichl partial sums differ by one shifted Haar term. -/
 theorem petermichlPartialSum_succ (c : ℕ → E) (N : ℕ) (x : I) :
     petermichlPartialSum c (N + 1) x = petermichlPartialSum c N x +
-      (haarFun (2 * (N + 1)) x - haarFun (2 * (N + 1) + 1) x) • c N := by
-  simp only [petermichlPartialSum_def, Finset.sum_range_succ]
+      (haarFun (2 * (N + 1)) x - haarFun (2 * (N + 1) + 1) x) • c N :=
+  Probability.partialSum_succ _ N x
 
 end
 
@@ -156,10 +157,11 @@ private theorem shift_lpDifferences (c : Fin N → E) (p : ℝ≥0∞) :
 At time `N`, all children of the first `N` parent Haar functions have been revealed. -/
 theorem martingale_petermichlPartialSum (c : ℕ → E) :
     Martingale (petermichlPartialSum c) petermichlFiltration volume := by
+  have hd (n : ℕ) := shift_lpDifferences (fun i : Fin (n + 1) ↦ c i.val) 1
+  -- The last index of each prefix has value `n`, for both the time and coefficient.
   have hi (n : ℕ) : Integrable
       (fun x ↦ (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n) :=
-    (((memLp_haarFun 1 _).integrable le_rfl).sub
-      ((memLp_haarFun 1 _).integrable le_rfl)).smul_const _
+    memLp_one_iff_integrable.mp (lpDifferences_iff.mp (hd n) (Fin.last n)).2.1
   rw [funext (petermichlPartialSum_def c)]
   apply TauCeti.MeasureTheory.martingale_sum_range
   · intro n
@@ -171,9 +173,7 @@ theorem martingale_petermichlPartialSum (c : ℕ → E) :
       (hm (2 * (n + 1) + 1) (by omega))).stronglyMeasurable.smul_const (c n)
   · exact hi
   · intro n
-    have hd := shift_lpDifferences (fun i : Fin (n + 1) ↦ c i.val) 1
-    -- The last index of this prefix has value `n`, for both the time and coefficient.
-    exact ((hd.isRelativeCondExp (Fin.last n)).ae_eq_condExp (hi n)).symm
+    exact (((hd n).isRelativeCondExp (Fin.last n)).ae_eq_condExp (hi n)).symm
 
 /-- The upper randomized martingale bound controls the randomization of every finite
 Petermichl shift by the norm of the original Haar sum, with unchanged constant. -/
