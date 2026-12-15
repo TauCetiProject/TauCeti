@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.KlingenLevel
--- Non-public, used only in the proofs: lifting an invertible matrix along an injective ring map,
--- and the composition, inversion and base change of the similitude identity `γ J γᵀ = c • J`.
+-- Non-public, used only in the proofs: spans of `algebraMap` images, lifting an invertible matrix
+-- along an injective ring map, and the composition, inversion and base change of the similitude
+-- identity `γ J γᵀ = c • J`.
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
@@ -157,6 +159,24 @@ private theorem forall_mulVec_mem_paramodularLattice_iff {t : R} {i : l}
     rw [← hr k, mul_smul_comm, mul_comm]
     exact Submodule.smul_mem _ _ (h a k)
 
+/-- The inverse of a similitude with multiplier `u` has multiplier `u⁻¹`. -/
+private theorem inv_mul_J_mul_transpose_eq {γ : GSp l K} {u : Rˣ}
+    (hu : ((γ : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) * J l K *
+        ((γ : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ = algebraMap R K u • J l K) :
+    (((γ⁻¹ : GSp l K) : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) * J l K *
+        (((γ⁻¹ : GSp l K) : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ =
+      algebraMap R K ↑u⁻¹ • J l K := by
+  simpa using mul_J_mul_transpose_eq_inv_smul_of_mul_eq_one
+    (c := Units.map (algebraMap R K : R →* K) u) (Units.inv_mul (γ : GL (l ⊕ l) K)) hu
+
+/-- If `γ L_t = L_t`, then `γ⁻¹ L_t = L_t`. -/
+private theorem inv_mulVec_mem_paramodularLattice_iff {t : R} {i : l} {γ : GSp l K}
+    (hγ : ∀ v, ((γ : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) *ᵥ v ∈ paramodularLattice K t i ↔
+      v ∈ paramodularLattice K t i) (v : l ⊕ l → K) :
+    ((γ⁻¹ : GSp l K) : GL (l ⊕ l) K).val *ᵥ v ∈ paramodularLattice K t i ↔
+      v ∈ paramodularLattice K t i := by
+  rw [← hγ, Matrix.mulVec_mulVec, Subgroup.coe_inv, Units.mul_inv, Matrix.one_mulVec]
+
 /-! ### The paramodular level subgroup -/
 
 variable (K) in
@@ -177,10 +197,7 @@ def paramodularLevel (t : R) (i : l) : Subgroup (GSp l K) where
   one_mem' := ⟨⟨1, by simp⟩, fun v ↦ by simp⟩
   inv_mem' := by
     rintro γ ⟨⟨u, hu⟩, hγ⟩
-    refine ⟨⟨u⁻¹, ?_⟩, fun v ↦ ?_⟩
-    · simpa using mul_J_mul_transpose_eq_inv_smul_of_mul_eq_one
-        (c := Units.map (algebraMap R K : R →* K) u) (Units.inv_mul (γ : GL (l ⊕ l) K)) hu
-    · rw [← hγ, Matrix.mulVec_mulVec, Subgroup.coe_inv, Units.mul_inv, Matrix.one_mulVec]
+    exact ⟨⟨u⁻¹, inv_mul_J_mul_transpose_eq hu⟩, inv_mulVec_mem_paramodularLattice_iff hγ⟩
 
 /-- **Membership in `K(t)`**: the multiplier is a unit of `R`, and `γ L_t = L_t`, that is,
 `γ v ∈ L_t ↔ v ∈ L_t` for every vector `v`. -/
@@ -211,16 +228,13 @@ private theorem mul_inv_apply_mem {γ : GSp l K} {u : Rˣ}
     (S : Submodule R K) {a b : l ⊕ l} (c : K)
     (h : c * ((γ : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) (Sum.swap b) (Sum.swap a) ∈ S) :
     c * ((γ⁻¹ : GSp l K) : GL (l ⊕ l) K).val a b ∈ S := by
-  have hinv : ((γ⁻¹ : GSp l K) : GL (l ⊕ l) K).val = -algebraMap R K ↑u⁻¹ •
-      (J l K * ((γ : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ * J l K) := by
-    rw [Subgroup.coe_inv, Matrix.coe_units_inv]
-    refine Matrix.inv_eq_right_inv ?_
-    rw [Matrix.mul_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hu, Matrix.smul_mul, J_squared,
-      smul_smul, neg_mul, ← map_mul, Units.inv_mul, map_one]
-    simp
-  rw [hinv, Matrix.smul_apply, smul_eq_mul, mul_left_comm, neg_mul, neg_mem_iff,
-    ← Algebra.smul_def]
-  exact S.smul_mem _ (mul_J_mul_transpose_mul_J_apply_mem S _ c h)
+  rcases isEmpty_or_nonempty l with hl | hl
+  · exact isEmptyElim a
+  have hc : multiplier l K γ = Units.map (algebraMap R K : R →* K) u :=
+    multiplier_eq_iff.2 (by simpa using hu)
+  rw [coe_inv_eq_neg_smul_J_mul_transpose_mul_J, hc]
+  simpa [Algebra.smul_def, mul_left_comm] using
+    S.smul_mem (-↑u⁻¹ : R) (mul_J_mul_transpose_mul_J_apply_mem S _ c h)
 
 /-- `K(t)` through two lattice conditions on `γ`: stability of `L_t` (with weights `d`), and
 stability of its dual lattice (with weights `d ∘ swap`), which is the stability of `L_t` under
@@ -240,17 +254,9 @@ private theorem mem_paramodularLevel_iff_weights {t : R} {i : l} {γ : GSp l K} 
     fun ⟨⟨u, hu⟩, hα, hβ⟩ ↦ ⟨⟨u, hu⟩, fun v ↦ ⟨fun hv ↦ ?_, fun hv ↦
       (forall_mulVec_mem_paramodularLattice_iff _).2 hα v hv⟩⟩⟩
   · -- `γ⁻¹` stabilises `L_t`, and `γ = (γ⁻¹)⁻¹`.
-    have hinv : ∀ v ∈ paramodularLattice K t i,
-        ((γ⁻¹ : GSp l K) : GL (l ⊕ l) K).val *ᵥ v ∈ paramodularLattice K t i := fun v hv ↦
-      (hγ _).1 (by rwa [Matrix.mulVec_mulVec, Subgroup.coe_inv, Units.mul_inv,
-        Matrix.one_mulVec])
-    have hu' : (((γ⁻¹ : GSp l K) : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) * J l K *
-        (((γ⁻¹ : GSp l K) : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ =
-          algebraMap R K ↑u⁻¹ • J l K := by
-      simpa using mul_J_mul_transpose_eq_inv_smul_of_mul_eq_one
-        (c := Units.map (algebraMap R K : R →* K) u) (Units.inv_mul (γ : GL (l ⊕ l) K)) hu
-    simpa using mul_inv_apply_mem hu' _ _
-      ((forall_mulVec_mem_paramodularLattice_iff _).1 hinv (Sum.swap b) (Sum.swap a))
+    simpa using mul_inv_apply_mem (inv_mul_J_mul_transpose_eq hu) _ _
+      ((forall_mulVec_mem_paramodularLattice_iff _).1
+        (fun v hv ↦ (inv_mulVec_mem_paramodularLattice_iff hγ v).2 hv) (Sum.swap b) (Sum.swap a))
   · -- The dual condition on `γ` says that `γ⁻¹` stabilises `L_t`, and `v = γ⁻¹ (γ v)`.
     have hinv : ∀ v ∈ paramodularLattice K t i,
         ((γ⁻¹ : GSp l K) : GL (l ⊕ l) K).val *ᵥ v ∈ paramodularLattice K t i :=
@@ -259,23 +265,11 @@ private theorem mem_paramodularLevel_iff_weights {t : R} {i : l} {γ : GSp l K} 
     simpa [Matrix.mulVec_mulVec, Subgroup.coe_inv] using hinv _ hv
 
 omit [Fintype l] [DecidableEq l] in
-/-- `x ∈ R ∙ 1` exactly when `x` lies in the image of `R`. -/
-private theorem mem_span_one_iff {x : K} : x ∈ R ∙ (1 : K) ↔ x ∈ (algebraMap R K).range := by
-  rw [← Submodule.one_eq_span, Submodule.mem_one, RingHom.mem_range]
-
-omit [Fintype l] [DecidableEq l] in
-/-- A multiple of `t` lies in the image of `R`. -/
-private theorem mem_range_of_mem_span_algebraMap {t : R} {x : K}
-    (hx : x ∈ R ∙ algebraMap R K t) : x ∈ (algebraMap R K).range := by
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hx
-  exact ⟨r * t, by simp [Algebra.smul_def]⟩
-
-omit [Fintype l] [DecidableEq l] in
-/-- `t` times an element of the image of `R` is a multiple of `t`. -/
-private theorem algebraMap_mul_mem_span {t : R} {x : K} (hx : x ∈ (algebraMap R K).range) :
-    algebraMap R K t * x ∈ R ∙ algebraMap R K t := by
-  obtain ⟨r, rfl⟩ := hx
-  exact Submodule.mem_span_singleton.2 ⟨r, by simp [Algebra.smul_def, mul_comm]⟩
+/-- `swap` exchanges `inl i` and `inr i`, so it carries the indices other than `inl i` to indices
+other than `inr i`. -/
+private theorem swap_ne_inr_of_ne_inl {i : l} {a : l ⊕ l} (ha : a ≠ Sum.inl i) :
+    Sum.swap a ≠ Sum.inr i := by
+  rwa [ne_eq, ← Sum.swap_inj, Sum.swap_swap, Sum.swap_inr]
 
 omit [Fintype l] in
 /-- The two weighted lattice conditions give the entrywise shape of `K(t)`. -/
@@ -288,21 +282,21 @@ private theorem apply_mem_of_forall_mul_mem {t : R} {i : l} {A : Matrix (l ⊕ l
       (∀ b, b ≠ Sum.inr i → A (Sum.inr i) b ∈ R ∙ algebraMap R K t) ∧
       (∀ a, a ≠ Sum.inl i → A a (Sum.inl i) ∈ R ∙ algebraMap R K t) ∧
       algebraMap R K t * A (Sum.inl i) (Sum.inr i) ∈ (algebraMap R K).range := by
-  have hswap {a : l ⊕ l} (ha : a ≠ Sum.inl i) : Sum.swap a ≠ Sum.inr i := by
-    rwa [ne_eq, ← Sum.swap_inj, Sum.swap_swap, Sum.swap_inr]
   refine ⟨fun a b hab ↦ ?_, fun b hb ↦ ?_, fun a ha ↦ ?_, ?_⟩
   · by_cases hb : b = Sum.inr i
     · subst hb
       have ha : a ≠ Sum.inl i := hab.resolve_right (not_not.2 rfl)
-      simpa [Pi.mulSingle_eq_of_ne (hswap ha), mem_span_one_iff] using hβ a (Sum.inr i)
+      simpa [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl ha),
+        Submodule.mem_span_singleton_one_iff] using hβ a (Sum.inr i)
     · by_cases ha : a = Sum.inr i
       · subst ha
-        exact mem_range_of_mem_span_algebraMap
+        exact Submodule.mem_range_of_mem_span_singleton_algebraMap
           (by simpa [Pi.mulSingle_eq_of_ne hb] using hα (Sum.inr i) b)
-      · simpa [Pi.mulSingle_eq_of_ne hb, Pi.mulSingle_eq_of_ne ha, mem_span_one_iff] using hα a b
+      · simpa [Pi.mulSingle_eq_of_ne hb, Pi.mulSingle_eq_of_ne ha,
+          Submodule.mem_span_singleton_one_iff] using hα a b
   · simpa [Pi.mulSingle_eq_of_ne hb] using hα (Sum.inr i) b
-  · simpa [Pi.mulSingle_eq_of_ne (hswap ha)] using hβ a (Sum.inl i)
-  · simpa [mem_span_one_iff] using hα (Sum.inl i) (Sum.inr i)
+  · simpa [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl ha)] using hβ a (Sum.inl i)
+  · simpa [Submodule.mem_span_singleton_one_iff] using hα (Sum.inl i) (Sum.inr i)
 
 omit [Fintype l] in
 /-- The entrywise shape of `K(t)` gives the two weighted lattice conditions. -/
@@ -315,18 +309,18 @@ private theorem forall_mul_mem_of_apply_mem {t : R} {i : l} {A : Matrix (l ⊕ l
       R ∙ (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) a) ∧
     ∀ a b, (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) (Sum.swap a) * A a b ∈
       R ∙ (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) (Sum.swap b) := by
-  have hswap {a : l ⊕ l} (ha : a ≠ Sum.inl i) : Sum.swap a ≠ Sum.inr i := by
-    rwa [ne_eq, ← Sum.swap_inj, Sum.swap_swap, Sum.swap_inr]
   have hrT {x : K} (hx : x ∈ (algebraMap R K).range) :
       algebraMap R K t * x ∈ (algebraMap R K).range :=
-    mem_range_of_mem_span_algebraMap (algebraMap_mul_mem_span hx)
+    Submodule.mem_range_of_mem_span_singleton_algebraMap
+      (Submodule.algebraMap_mul_mem_span_singleton_algebraMap hx)
   refine ⟨fun a b ↦ ?_, fun a b ↦ ?_⟩
   · by_cases hb : b = Sum.inr i
     · subst hb
       by_cases ha : a = Sum.inr i
       · subst ha
-        simpa using algebraMap_mul_mem_span (hint _ _ (Or.inl Sum.inr_ne_inl))
-      · rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne ha, mem_span_one_iff]
+        simpa using Submodule.algebraMap_mul_mem_span_singleton_algebraMap
+          (hint _ _ (Or.inl Sum.inr_ne_inl))
+      · rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne ha, Submodule.mem_span_singleton_one_iff]
         by_cases ha' : a = Sum.inl i
         · subst ha'
           exact hcorner
@@ -335,24 +329,25 @@ private theorem forall_mul_mem_of_apply_mem {t : R} {i : l} {A : Matrix (l ⊕ l
       by_cases ha : a = Sum.inr i
       · subst ha
         simpa using hrow b hb
-      · rw [Pi.mulSingle_eq_of_ne ha, mem_span_one_iff]
+      · rw [Pi.mulSingle_eq_of_ne ha, Submodule.mem_span_singleton_one_iff]
         exact hint _ _ (Or.inr hb)
   · by_cases ha : a = Sum.inl i
     · subst ha
       rw [Sum.swap_inl, Pi.mulSingle_eq_same]
       by_cases hb : b = Sum.inl i
       · subst hb
-        simpa using algebraMap_mul_mem_span (hint _ _ (Or.inr Sum.inl_ne_inr))
-      · rw [Pi.mulSingle_eq_of_ne (hswap hb), mem_span_one_iff]
+        simpa using Submodule.algebraMap_mul_mem_span_singleton_algebraMap
+          (hint _ _ (Or.inr Sum.inl_ne_inr))
+      · rw [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl hb), Submodule.mem_span_singleton_one_iff]
         by_cases hb' : b = Sum.inr i
         · subst hb'
           exact hcorner
         · exact hrT (hint _ _ (Or.inr hb'))
-    · rw [Pi.mulSingle_eq_of_ne (hswap ha), one_mul]
+    · rw [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl ha), one_mul]
       by_cases hb : b = Sum.inl i
       · subst hb
         simpa using hcol a ha
-      · rw [Pi.mulSingle_eq_of_ne (hswap hb), mem_span_one_iff]
+      · rw [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl hb), Submodule.mem_span_singleton_one_iff]
         exact hint _ _ (Or.inl ha)
 
 /-- **The entrywise description of `K(t)`**: a similitude `γ` lies in `K(t)` exactly when its
@@ -377,14 +372,6 @@ theorem mem_paramodularLevel_iff_apply_mem {t : R} {i : l} {γ : GSp l K} :
 
 /-! ### Comparison with the integral similitudes -/
 
-/-- Along an injective `algebraMap`, `algebraMap x ∈ R ∙ algebraMap t` is divisibility `t ∣ x`. -/
-private theorem algebraMap_mem_span_singleton_iff (hinj : Function.Injective (algebraMap R K))
-    {t x : R} : algebraMap R K x ∈ R ∙ algebraMap R K t ↔ t ∣ x := by
-  rw [Submodule.mem_span_singleton]
-  refine ⟨fun ⟨r, hr⟩ ↦ ⟨r, hinj ?_⟩, fun ⟨r, hr⟩ ↦ ⟨r, ?_⟩⟩
-  · rw [← hr, Algebra.smul_def, ← map_mul, mul_comm]
-  · rw [hr, Algebra.smul_def, ← map_mul, mul_comm]
-
 /-- **`K(t) ∩ GSp(l ⊕ l, R)`**: along an injective `algebraMap`, an integral similitude lies in
 `K(t)` exactly when its `inr i`-th row and its `inl i`-th column are divisible by `t` off the
 diagonal. -/
@@ -395,8 +382,8 @@ theorem map_mem_paramodularLevel_iff (hinj : Function.Injective (algebraMap R K)
         ∀ a, a ≠ Sum.inl i → t ∣ ((δ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) a (Sum.inl i) := by
   obtain ⟨c, hc⟩ := mem_iff.1 δ.property
   simp only [mem_paramodularLevel_iff_apply_mem, coe_map, Matrix.GeneralLinearGroup.map_apply,
-    algebraMap_mem_span_singleton_iff hinj, RingHom.mem_range, exists_apply_eq_apply,
-    implies_true, true_and, ← map_mul]
+    Submodule.algebraMap_mem_span_singleton_algebraMap_iff hinj, RingHom.mem_range,
+    exists_apply_eq_apply, implies_true, true_and, ← map_mul]
   rw [and_true, and_iff_right_iff_imp]
   exact fun _ ↦ ⟨c, map_mul_J_mul_transpose_map_eq_smul (algebraMap R K) hc⟩
 
@@ -429,8 +416,7 @@ theorem paramodularLevel_eq_range_map_of_isUnit (hinj : Function.Injective (alge
       by_cases hab : a = Sum.inl i ∧ b = Sum.inr i
       · obtain ⟨rfl, rfl⟩ := hab
         obtain ⟨r, hr⟩ := hcorner
-        refine ⟨↑ht.unit⁻¹ * r, ?_⟩
-        rw [map_mul, hr, ← mul_assoc, ← map_mul, IsUnit.val_inv_mul, map_one, one_mul]
+        exact ⟨↑ht.unit⁻¹ * r, by rw [map_mul, hr]; simp [← mul_assoc, ← map_mul]⟩
       · exact hint a b (not_and_or.1 hab)
     obtain ⟨A, hA⟩ := (Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective hinj).2
       ⟨hint hγ, hint (inv_mem hγ)⟩
@@ -472,7 +458,7 @@ theorem paramodularLevel_le_range_map_iff (hinj : Function.Injective (algebraMap
   refine .of_mul_eq_one (((δ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)
     (Sum.inl i) (Sum.inr i)) (hinj ?_)
   rw [coe_map, Matrix.GeneralLinearGroup.map_apply] at hγs
-  rw [map_mul, hγs, IsUnit.mul_val_inv, map_one]
+  simp [hγs]
 
 end GSp
 
