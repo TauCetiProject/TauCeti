@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Analysis.Normed.Module.HahnBanach
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Normed.Module.DoubleDual
-import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.Normed.Module.AddMonoidHom
+import TauCeti.Analysis.RCLike.SemilinearMap
 
 /-!
 # Semilinear maps preserving closed hyperplanes
@@ -36,10 +35,10 @@ functionals,
   triangular system of functionals and vectors (`TauCeti.exists_strongDual_apply_eq_ite_of_le`),
   along which a discontinuous `σ` would produce a vector `x` with `‖σ (fₙ x)‖ > n * (‖gₙ‖ + 1)`
   for all `n`, contradicting `‖gₙ (E x)‖ ≤ ‖gₙ‖ * ‖E x‖`;
-* for complex Banach spaces and continuous `σ`, a surjective `E` is continuous and open
-  (`LinearMap.continuous_of_forall_exists_strongDual_apply_eq`,
-  `LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq`): `E` is real-linear, so the closed
-  graph and open mapping theorems apply.
+* for Banach spaces over `RCLike` fields and continuous `σ`, a surjective `E` is continuous and
+  open (`LinearMap.continuous_of_forall_exists_strongDual_apply_eq`,
+  `LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq`): `E` is real-linear
+  (`LinearMap.toRealLinearMap`), so the closed graph and open mapping theorems apply.
 
 These continuity statements turn a semilinear bijection `B → B*` that induces an
 orthocomplementation of the closed subspaces of a Banach space `B` into a bounded sesquilinear
@@ -58,43 +57,13 @@ public section
 
 open Filter Topology Bornology Metric
 
-namespace TauCeti
-
-variable (𝕜 X : Type*) [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-
-/-- An infinite-dimensional normed space carries a **triangular system**: continuous functionals
-`f n` and vectors `v m` with `f n (v n) = 1` and `f n (v m) = 0` for `n < m`. -/
-theorem exists_strongDual_apply_eq_ite_of_le (hX : ¬FiniteDimensional 𝕜 X) :
-    ∃ (f : ℕ → StrongDual 𝕜 X) (v : ℕ → X),
-      ∀ ⦃n m : ℕ⦄, n ≤ m → f n (v m) = if n = m then 1 else 0 := by
-  -- The dual is infinite-dimensional, so it contains a linearly independent sequence.
-  have hD : ¬FiniteDimensional 𝕜 (StrongDual 𝕜 X) :=
-    fun h ↦ hX (NormedSpace.finiteDimensional_strongDual_iff.1 h)
-  let b := Module.Basis.ofVectorSpace 𝕜 (StrongDual 𝕜 X)
-  have : Infinite (Module.Basis.ofVectorSpaceIndex 𝕜 (StrongDual 𝕜 X)) :=
-    not_finite_iff_infinite.1 fun _ ↦ hD (.of_basis b)
-  obtain ⟨f, hf⟩ : ∃ f : ℕ → StrongDual 𝕜 X, LinearIndependent 𝕜 f :=
-    ⟨_, b.linearIndependent.comp _ (Infinite.natEmbedding _).injective⟩
-  have hf' : LinearIndependent 𝕜 fun n ↦ (f n : Module.Dual 𝕜 X) :=
-    hf.map' (ContinuousLinearMap.coeLM 𝕜)
-      (LinearMap.ker_eq_bot.2 ContinuousLinearMap.coe_injective)
-  -- The first `m + 1` functionals take independent values, so `v m` can be chosen for each `m`.
-  have key (m : ℕ) : ∃ v : X, ∀ i : Fin (m + 1), f i v = if (i : ℕ) = m then 1 else 0 := by
-    obtain ⟨v, hv⟩ := (hf'.comp (Fin.val : Fin (m + 1) → ℕ) Fin.val_injective).pi_surjective
-      fun i ↦ if (i : ℕ) = m then 1 else 0
-    exact ⟨v, fun i ↦ by simpa using congrFun hv i⟩
-  choose v hv using key
-  exact ⟨f, v, fun n m hnm ↦ hv m ⟨n, Nat.lt_succ_of_le hnm⟩⟩
-
-end TauCeti
-
 namespace LinearMap
 
 section Transport
 
-variable {𝕜 𝕜₂ X Y : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
-  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜₂ Y]
-  {σ : 𝕜 →+* 𝕜₂}
+variable {𝕜 𝕜₂ X Y : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [Field 𝕜₂] [TopologicalSpace 𝕜₂]
+  [IsTopologicalRing 𝕜₂] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X] [AddCommGroup Y]
+  [TopologicalSpace Y] [Module 𝕜₂ Y] {σ : 𝕜 →+* 𝕜₂}
 
 /-- For a semilinear map `E` and a continuous functional `f`, some continuous functional `g`
 pulls back along `E` to a functional with the kernel of `f` (`g (E x) = 0 ↔ f x = 0`) exactly
@@ -106,9 +75,7 @@ theorem exists_strongDual_apply_eq_iff_exists_apply_eq_zero_iff (E : X →ₛₗ
   refine ⟨fun ⟨g, hg⟩ ↦ ⟨g, fun x ↦ by rw [hg, map_eq_zero]⟩, fun ⟨g, hg⟩ ↦ ?_⟩
   by_cases hf : f = 0
   · exact ⟨0, fun x ↦ by simp [hf]⟩
-  obtain ⟨x₀, hx₀⟩ : ∃ x₀, f x₀ ≠ 0 := by
-    by_contra! h
-    exact hf (ContinuousLinearMap.ext h)
+  obtain ⟨x₀, hx₀⟩ := DFunLike.ne_iff.mp hf
   have hc : g (E x₀) ≠ 0 := fun h ↦ hx₀ ((hg x₀).1 h)
   refine ⟨(σ (f x₀) / g (E x₀)) • g, fun x ↦ ?_⟩
   -- `f x₀ • x - f x • x₀` lies in `ker f`, so `E` maps it into `ker g`.
@@ -126,16 +93,6 @@ variable {𝕜 𝕜₂ X Y : Type*} [RCLike 𝕜] [RCLike 𝕜₂]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜₂ Y]
   {σ : 𝕜 →+* 𝕜₂}
 
-/-- A discontinuous ring homomorphism between `RCLike` fields takes arbitrarily large values on
-every ball around `0`. -/
-private theorem exists_norm_lt_lt_norm_of_not_continuous (hσ : ¬Continuous σ) {δ : ℝ}
-    (hδ : 0 < δ) (M : ℝ) : ∃ z : 𝕜, ‖z‖ < δ ∧ M < ‖σ z‖ := by
-  by_contra! h
-  refine hσ (σ.toAddMonoidHom.continuous_of_isBounded_nhds_zero (ball_mem_nhds 0 hδ)
-    (isBounded_iff_forall_norm_le.2 ⟨M, ?_⟩))
-  rintro _ ⟨z, hz, rfl⟩
-  exact h z (mem_ball_zero_iff.1 hz)
-
 /-- Along a triangular system `f n (v m) = if n = m then 1 else 0` (`n ≤ m`) in a Banach space,
 a discontinuous `σ` lets one choose a convergent series `x = ∑ μₙ vₙ` whose coordinates have
 `σ (f n x)` beyond any prescribed bounds `M n`. -/
@@ -148,8 +105,9 @@ private theorem exists_forall_lt_norm_map_apply [CompleteSpace X] (hσ : ¬Conti
   -- Given the partial sum `s`, the next coefficient `μ` is small but `σ (f n s + μ)` is large.
   have step (n : ℕ) (s : X) :
       ∃ μ : 𝕜, ‖μ‖ * ‖v n‖ ≤ (1 / 2) ^ n ∧ M n < ‖σ (f n s + μ)‖ := by
-    obtain ⟨z, hz, hσz⟩ := exists_norm_lt_lt_norm_of_not_continuous hσ
+    obtain ⟨z, hz, hσz⟩ := σ.toAddMonoidHom.exists_norm_lt_lt_norm_of_not_continuous hσ
       (div_pos (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) n) (hv n)) (M n + ‖σ (f n s)‖)
+    change _ < ‖σ z‖ at hσz
     refine ⟨z, ((lt_div_iff₀ (hv n)).1 hz).le, ?_⟩
     rw [map_add]
     have := norm_sub_norm_le (σ z) (-σ (f n s))
@@ -170,7 +128,8 @@ private theorem exists_forall_lt_norm_map_apply [CompleteSpace X] (hσ : ¬Conti
     induction m, hm using Nat.le_induction with
     | base => rfl
     | succ m hm ih =>
-      simp [hs, hfv (show n ≤ m by omega), show n ≠ m by omega, ih]
+      have hnm : n < m := by omega
+      simp [hs, hfv hnm.le, hnm.ne, ih]
   have hfx : f n x = f n (s (n + 1)) :=
     tendsto_nhds_unique ((f n).continuous.tendsto x |>.comp hx) <|
       tendsto_const_nhds.congr' <| (eventually_ge_atTop (n + 1)).mono fun m hm ↦
@@ -200,36 +159,26 @@ theorem continuous_ringHom_of_forall_exists_strongDual_apply_eq [CompleteSpace X
 
 end ContinuousRingHom
 
-section Complex
+section Continuous
 
-variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
-  [NormedAddCommGroup Y] [NormedSpace ℂ Y] {σ : ℂ →+* ℂ}
+variable {𝕜 𝕜₂ X Y : Type*} [RCLike 𝕜] [RCLike 𝕜₂]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedSpace ℝ X] [IsScalarTower ℝ 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜₂ Y] [NormedSpace ℝ Y] [IsScalarTower ℝ 𝕜₂ Y]
+  {σ : 𝕜 →+* 𝕜₂} [CompleteSpace X] [CompleteSpace Y]
 
-/-- A semilinear map over a continuous ring endomorphism of `ℂ` is real-linear. -/
-private def toRealLinearMap (E : X →ₛₗ[σ] Y) (hσ : Continuous σ) : X →ₗ[ℝ] Y where
-  toFun := E
-  map_add' := E.map_add
-  map_smul' r x := by
-    rw [← Complex.coe_smul, map_smulₛₗ, RingHom.id_apply, ← Complex.coe_smul]
-    congr 1
-    exact congr($(Complex.ringHom_eq_ofReal_of_continuous
-      (f := σ.comp Complex.ofRealHom) (hσ.comp Complex.continuous_ofReal)) r)
-
-variable [CompleteSpace X] [CompleteSpace Y]
-
-/-- **Automatic continuity.** Let `E : X →ₛₗ[σ] Y` be a surjective semilinear map of complex
-Banach spaces over a continuous `σ`, such that every continuous functional `f` on `X` is
-transported to a continuous functional `g` on `Y` with `g (E x) = σ (f x)`. Then `E` is
+/-- **Automatic continuity.** Let `E : X →ₛₗ[σ] Y` be a surjective semilinear map of Banach
+spaces over `RCLike` fields, with `σ` continuous, such that every continuous functional `f` on
+`X` is transported to a continuous functional `g` on `Y` with `g (E x) = σ (f x)`. Then `E` is
 continuous. -/
 theorem continuous_of_forall_exists_strongDual_apply_eq (E : X →ₛₗ[σ] Y) (hσ : Continuous σ)
     (hsurj : Function.Surjective E)
-    (hE : ∀ f : StrongDual ℂ X, ∃ g : StrongDual ℂ Y, ∀ x, g (E x) = σ (f x)) :
+    (hE : ∀ f : StrongDual 𝕜 X, ∃ g : StrongDual 𝕜₂ Y, ∀ x, g (E x) = σ (f x)) :
     Continuous E := by
-  refine (toRealLinearMap E hσ).continuous_of_seq_closed_graph fun u x y hux huy ↦ ?_
+  refine (E.toRealLinearMap hσ).continuous_of_seq_closed_graph fun u x y hux huy ↦ ?_
   -- Every transported functional takes the same value at `y` and at `E x`.
   obtain ⟨z, hz⟩ := hsurj (y - E x)
   suffices z = 0 by rwa [this, map_zero, eq_comm, sub_eq_zero] at hz
-  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℂ) fun f ↦ ?_
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun f ↦ ?_
   obtain ⟨g, hg⟩ := hE f
   have hlim : Tendsto (fun n ↦ g (E (u n))) atTop (𝓝 (g y)) := (g.continuous.tendsto y).comp huy
   simp_rw [hg] at hlim
@@ -243,12 +192,12 @@ theorem continuous_of_forall_exists_strongDual_apply_eq (E : X →ₛₗ[σ] Y) 
 `LinearMap.continuous_of_forall_exists_strongDual_apply_eq`, `E` is an open map. -/
 theorem isOpenMap_of_forall_exists_strongDual_apply_eq (E : X →ₛₗ[σ] Y) (hσ : Continuous σ)
     (hsurj : Function.Surjective E)
-    (hE : ∀ f : StrongDual ℂ X, ∃ g : StrongDual ℂ Y, ∀ x, g (E x) = σ (f x)) :
+    (hE : ∀ f : StrongDual 𝕜 X, ∃ g : StrongDual 𝕜₂ Y, ∀ x, g (E x) = σ (f x)) :
     IsOpenMap E :=
   ContinuousLinearMap.isOpenMap
-    ⟨toRealLinearMap E hσ, continuous_of_forall_exists_strongDual_apply_eq E hσ hsurj hE⟩ hsurj
+    ⟨E.toRealLinearMap hσ, continuous_of_forall_exists_strongDual_apply_eq E hσ hsurj hE⟩ hsurj
 
-end Complex
+end Continuous
 
 end LinearMap
 
@@ -278,10 +227,9 @@ theorem ringHom_eq_id_or_conj_and_continuous_and_continuous_symm (E : X ≃ₛ�
     rw [LinearEquiv.coe_toLinearMap]
     simpa [E.injective.mem_set_image] using (Set.ext_iff.1 hg (E x)).symm
   have hσ := LinearMap.continuous_ringHom_of_forall_exists_strongDual_apply_eq _ hX hE'
-  refine ⟨Complex.ringHom_eq_id_or_conj_of_continuous hσ,
+  exact ⟨Complex.ringHom_eq_id_or_conj_of_continuous hσ,
     LinearMap.continuous_of_forall_exists_strongDual_apply_eq _ hσ E.surjective hE',
-    continuous_def.2 fun U hU ↦ ?_⟩
-  rw [← E.image_eq_preimage_symm]
-  exact LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq _ hσ E.surjective hE' U hU
+    E.toEquiv.continuous_symm_iff.mpr
+      (LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq _ hσ E.surjective hE')⟩
 
 end LinearEquiv
