@@ -79,7 +79,7 @@ universe u w
 variable {R : Type*} [CommRing R] {A : Type u} [Ring A] [Algebra R A] [TopologicalSpace A]
 
 /-- The center-linear structure on discrete modules, using the canonical center algebra. -/
-noncomputable local instance :
+noncomputable local instance instLinearCenterDiscreteModules :
     Linear (Subalgebra.center R A) (discreteModules.{max u w} A).FullSubcategory :=
   Linear.fullSubcategory _
 

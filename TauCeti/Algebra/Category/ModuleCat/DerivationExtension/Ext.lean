@@ -15,9 +15,11 @@ import TauCeti.Algebra.Homology.Ext.Realization
 The short exact sequence constructed in `DerivationExtension.Basic` gives a class in native
 `CategoryTheory.Abelian.Ext` in the abelian category of discrete modules. Its existence follows
 from continuous coinduction and enough injectives, with module universe `max u w`. Naturality
-identifies pushforward along a module map with pullback, and an actual inner change of
-derivation leaves this class unchanged. Vanishing detects an actual linear section of the
-projection, so these classes record the obstruction to splitting the first-order deformation.
+identifies pushforward along a module map with pullback. Changing a derivation by an inner
+derivation preserves the class (`extClass_eq_of_inner`). Two continuous derivations whose values
+act identically on the module also give the same class (`extClass_eq_of_smul_eq`). Vanishing
+detects a linear section of the projection, so these classes record the obstruction to splitting
+the first-order deformation.
 
 The extension is in the ambient discrete module category. Even when the original module has
 a fixed central character, its self-extension need not have that same strict character.
@@ -28,11 +30,10 @@ a fixed central character, its self-extension need not have that same strict cha
   Mathematics 103, Cambridge University Press, 2007, for infinitesimal deformations of modules
   over the completed enveloping algebra at the critical level.
 * The construction of the underlying self-extension and its inner comparison is
-  `TauCeti.DerivationExtension` in `DerivationExtension.Basic`; extension classes and their
-  naturality use Mathlib's `ShortComplex.ShortExact.extClass`.
-* `extClass_eq_of_smul_eq` follows the identity-endpoint comparison of `extClass_eq_of_inner`.
-  Both use `ShortComplex.ShortExact.exists_hom_iff_extClass_eq`, which packages Mathlib's
-  `ShortComplex.ShortExact.extClass_naturality` for identity endpoints.
+  `TauCeti.DerivationExtension` in `DerivationExtension.Basic`.
+* Mathlib's `ShortComplex.ShortExact.extClass` and `ShortComplex.ShortExact.extClass_naturality`;
+  Tau Ceti's `ShortComplex.ShortExact.exists_hom_iff_extClass_eq` for comparisons fixing both
+  endpoints.
 -/
 
 public section

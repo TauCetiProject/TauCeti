@@ -12,9 +12,9 @@ import TauCeti.Algebra.Module.LinearMap.CompHom
 /-!
 # Continuous linear maps into rings acting on modules
 
-When the annihilator of `M` is closed, the action of `F x` on `M` vanishes on the closed
-span of multiples by any ideal killing `M`. We apply `LinearMap.map_eq_zero_of_mem_ker_smul_top`
-to the scalar representation on `M`, so no topology on `M` is needed.
+Let `F : E →L[R] A` be a family of operators on `M` and `I` an ideal of `R` killing `M`.
+If the annihilator of `M` in `A` is closed, then `F x` acts by zero for every `x` in the
+closure of `I • E`. This permits descent to parameter fibers without a topology on `M`.
 -/
 
 public section
@@ -38,7 +38,9 @@ theorem apply_mem_annihilator_of_mem_closure_smul_top
   let f : E →ₛₗ[Module.toAddMonoidEnd R M] M :=
     { toFun z := F z • m
       map_add' z w := by rw [map_add, add_smul]
-      map_smul' r z := by rw [map_smul, smul_assoc]; rfl }
+      map_smul' r z := by
+        rw [map_smul, smul_assoc, AddMonoid.End.smul_def]
+        exact (Module.toAddMonoidEnd_apply_apply R M r (F z • m)).symm }
   exact f.map_eq_zero_of_mem_ker_smul_top (Submodule.smul_mono_left hI hy)
 
 end ContinuousLinearMap

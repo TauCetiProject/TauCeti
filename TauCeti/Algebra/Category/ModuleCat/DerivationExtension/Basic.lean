@@ -288,8 +288,12 @@ def congr : DerivationExtension δ M ≃ₗ[A] DerivationExtension η M where
   map_smul' a x := by ext <;> simp [h]
 
 @[simp]
-theorem congr_apply (x : DerivationExtension δ M) : congr h x = ⟨x.fst, x.snd⟩ := by
-  simp [congr]
+theorem fst_congr (x : DerivationExtension δ M) : (congr h x).fst = x.fst :=
+  (rfl)
+
+@[simp]
+theorem snd_congr (x : DerivationExtension δ M) : (congr h x).snd = x.snd :=
+  (rfl)
 
 @[simp]
 theorem congr_symm : (congr h).symm = congr (fun a m => (h a m).symm) := by

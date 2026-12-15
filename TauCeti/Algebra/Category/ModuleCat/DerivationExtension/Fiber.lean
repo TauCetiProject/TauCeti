@@ -15,22 +15,20 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Annihilator
 Let `Z` be the center of a topological algebra `A`, and `D` a continuous `Z`-linear family of
 continuous derivations parametrized by a `Z`-module `Ω`. For a discrete module `M` with strict
 central character `χ`, the operator `D ξ a` on `M` depends only on the class of `ξ` modulo the
-closure of `(ker χ) • Ω`. Indeed, evaluation at `a` is continuous for the pointwise topology
-on derivations, and the annihilator of `M` is closed. When `Ω` is a module of continuous
-differentials, two global lifts of a cotangent vector give the same off-diagonal action for
-this fixed family `D` if their difference lies in the closure of `(ker χ) • Ω`.
+closure of `(ker χ) • Ω`. When `Ω` is a module of continuous differentials, two global lifts of
+a cotangent vector give the same off-diagonal action for this fixed family `D` if their difference
+lies in the closure of `(ker χ) • Ω`.
 
-`DerivationExtension.congr` compares the actual extensions by the identity on both coordinates.
 `DerivationExtension.fiberExtClass` descends the center-linear class map `extClassHom` to the
-parameter fiber, naturally in `M`. The classes still live in the category of all discrete modules:
-the extension need not have strict character `χ`. No topology on `Ext` is used.
+parameter fiber. Its naturality in `M` is the fiber analogue of
+`DerivationExtension.outerExtClass_naturality` in `DerivationExtension.Outer`. The classes live
+in the category of all discrete modules: the extension need not have strict character `χ`.
+No topology on `Ext` is used.
 
 ## References
 
 * E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
   algebras*, §7.4, for the map from differentials to self-extensions.
-* `DerivationExtension.fiberExtClass_naturality` follows the quotient argument of
-  `DerivationExtension.outerExtClass_naturality`, now for the closed character-kernel span.
 -/
 
 public section
@@ -65,10 +63,7 @@ theorem derivation_apply_smul_eq_zero_of_mem_closure {ξ : Ω}
   let F : Ω →L[Subalgebra.center R A] A :=
     { toFun x := ((D x : derivationLieAlgebra R A) : Module.End R A) a
       map_add' x y := by simp only [map_add, AddMemClass.coe_add, LinearMap.add_apply]
-      map_smul' z x := by
-        rw [map_smul, continuousDerivationLieAlgebra.coe_center_smul,
-          derivationLieAlgebra.center_smul_apply, RingHom.id_apply, Subalgebra.smul_def,
-          smul_eq_mul]
+      map_smul' z x := by simp [Subalgebra.smul_def]
       cont := continuousDerivationLieAlgebra.continuous_iff.mp D.continuous a }
   have hz := (centralCharacterModules_iff_ker_smul_eq_zero χ M).mp hc
   have hker : RingHom.ker (χ : _ →+* R) ≤ Module.annihilator (Subalgebra.center R A) M :=
@@ -95,8 +90,7 @@ end discreteCentralCharacterModules
 namespace DerivationExtension
 
 -- Use the same center action as `extClassHom` to compare the bundled maps directly.
-attribute [local instance]
-  instLinearSubtypeMemSubalgebraCenterFullSubcategoryModuleCatDiscreteModules
+attribute [local instance] instLinearCenterDiscreteModules
 
 open continuousDerivationLieAlgebra (continuous)
 
