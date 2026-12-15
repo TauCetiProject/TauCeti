@@ -17,8 +17,8 @@ rates are arbitrary elements of the entry type; no sign condition is built in. T
 needs only a negation on the entry type.
 
 Over a non-unital non-associative commutative ring, the square of the matrix is `-(a + b)` times
-itself (`TauCeti.twoStateGenerator_mul_self`). It is the birth-death generator on `Fin (1 + 1)`
-with the constant birth rate `a` and the constant death rate `b`
+itself (`TauCeti.twoStateGenerator_mul_self`). Over an additive group, it is the birth-death
+generator on `Fin (1 + 1)` with the constant birth rate `a` and the constant death rate `b`
 (`TauCeti.twoStateGenerator_eq_birthDeathGenerator` in `TauCeti.LinearAlgebra.Matrix.BirthDeath`),
 so the results on birth-death generators apply to it.
 
@@ -74,6 +74,12 @@ theorem twoStateGenerator_apply_one_one : twoStateGenerator a b 1 1 = -b :=
   (rfl)
 
 end Neg
+
+/-- With both rates zero, the two-state generator is the zero matrix. -/
+@[simp]
+theorem twoStateGenerator_zero [NegZeroClass R] : twoStateGenerator (0 : R) 0 = 0 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- Over a non-unital non-associative commutative ring, the square of the two-state generator is
 `-(a + b)` times the generator. -/
