@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.PiTensorProduct.Flat
-public import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
+import Mathlib.Data.Fintype.Perm
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!

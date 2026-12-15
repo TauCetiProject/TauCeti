@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
-public import TauCeti.LinearAlgebra.TensorPower.IndependentInvariants
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.IndependentInvariants
+-- Export projectivity of symmetric tensors so insertion works on projective modules.
+public import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
 
 /-!
 # Determinant insertion on symmetric tensors
