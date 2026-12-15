@@ -11,17 +11,18 @@ public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.SupportLimit
 import TauCeti.MeasureTheory.Measure.Support
-import TauCeti.Topology.MetricSpace.HausdorffDistance.Diameter
+import TauCeti.Topology.MetricSpace.HausdorffDistance.Diameter.Limit
 
 /-!
 # Measured Gromov–Hausdorff convergence on supports
 
-Measured Gromov–Hausdorff convergence on the support quotient compares spaces only through the
-supports of their measures. The common-ambient form uses one metric space and isometric embeddings
-of all the moving and limit carriers. It requires both Hausdorff edistance convergence of the
-embedded supports and convergence in distribution. For compact carriers with measurable open sets,
-the equivalent formulation uses the familiar real Hausdorff distance and needs no separate
-measurability clauses.
+The common-ambient form uses one metric space and isometric embeddings of all the moving and limit
+carriers. The general predicate compares the embedded supports, by Hausdorff edistance, and the
+pushforward measures, by convergence in distribution, separately. On compact carriers with their
+Borel σ-algebras, where every support carries its measure, it is measured Gromov–Hausdorff
+convergence on the support quotient: spaces are compared only through the supports of their
+measures. In that setting, the equivalent formulation uses the familiar real Hausdorff distance and
+needs no separate measurability clauses.
 
 Weak convergence alone gives a one-sided approximation: every point of the limit support is the
 limit of points chosen from the embedded moving supports. The moving source supports must carry
@@ -31,8 +32,10 @@ including compact metric spaces, satisfy this condition automatically.
 
 ## Main results
 
-* `TauCeti.TendstoMeasuredGHOnSupports`: common-ambient measured Gromov–Hausdorff convergence on
-  the support quotient.
+* `TauCeti.TendstoMeasuredGHOnSupports`: separate common-ambient comparison of embedded supports
+  by Hausdorff edistance and pushforward measures by convergence in distribution; on compact Borel
+  carriers, measured Gromov–Hausdorff convergence on the support quotient, comparing spaces only
+  through the supports of their measures.
 * `TauCeti.tendstoMeasuredGHOnSupports_iff`: the defining common-ambient formula.
 * `TauCeti.tendstoMeasuredGHOnSupports_iff_hausdorffDist`: the real-Hausdorff-distance formula
   for bounded hereditarily Lindelöf carriers with measurable open sets.
@@ -85,8 +88,8 @@ theorem tendstoMeasuredGHOnSupports_iff {X : ℕ → Type u} [∀ n : ℕ, Metri
 
 /-- On bounded hereditarily Lindelöf carriers with measurable open sets, measured
 Gromov–Hausdorff convergence on supports is equivalent to its common-ambient formulation with
-real Hausdorff distance. Compact metric carriers have both properties and are the roadmap's
-setting. -/
+real Hausdorff distance. Compact metric spaces are bounded and hereditarily Lindelöf;
+measurable open sets are still required. -/
 theorem tendstoMeasuredGHOnSupports_iff_hausdorffDist {X : ℕ → Type u} [∀ n, MetricSpace (X n)]
     [∀ n, BoundedSpace (X n)] [∀ n, HereditarilyLindelofSpace (X n)]
     [∀ n, MeasurableSpace (X n)] [∀ n, OpensMeasurableSpace (X n)]
@@ -159,18 +162,6 @@ theorem TendstoMeasuredGHOnSupports.tendsto_diam_support {X : ℕ → Type u}
       (𝓝 (diam (ν : Measure Y).support)) := by
   obtain ⟨W, _, _, _, φ, ψ, hφ, hψ, -, hH⟩ := tendstoMeasuredGHOnSupports_iff.1 h
   simp_rw [← (hφ _).diam_image, ← hψ.diam_image]
-  have hHD : Tendsto (fun n ↦ hausdorffDist (φ n '' (μ n : Measure (X n)).support)
-      (ψ '' (ν : Measure Y).support)) atTop (𝓝 (0 : ℝ)) := by
-    simpa only [Function.comp_def, hausdorffDist, ENNReal.toReal_zero] using
-      (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hH
-  have hfin : ∀ᶠ n in atTop, hausdorffEDist (φ n '' (μ n : Measure (X n)).support)
-      (ψ '' (ν : Measure Y).support) ≠ ∞ := hH.eventually_ne ENNReal.zero_ne_top
-  rw [tendsto_iff_dist_tendsto_zero]
-  refine squeeze_zero' (g := fun n ↦ 2 * hausdorffDist (φ n '' (μ n : Measure (X n)).support)
-    (ψ '' (ν : Measure Y).support)) (Eventually.of_forall fun _ ↦ dist_nonneg) ?_ ?_
-  · filter_upwards [hfin] with n hn
-    rw [Real.dist_eq]
-    exact abs_diam_sub_diam_le_two_mul_hausdorffDist hn
-  · simpa using hHD.const_mul (2 : ℝ)
+  exact Metric.tendsto_diam_of_tendsto_hausdorffEDist hH
 
 end TauCeti
