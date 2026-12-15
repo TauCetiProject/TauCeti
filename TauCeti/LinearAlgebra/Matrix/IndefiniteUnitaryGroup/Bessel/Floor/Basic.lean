@@ -388,14 +388,13 @@ theorem disjoint_floorFixingSubgroup_unipotentBelow (l : ℕ) :
 
 /-- The group `𝒩_{<0}` is trivial. -/
 @[simp] theorem unipotentBelow_zero : unipotentBelow ϱ T 0 = ⊥ :=
-  top_disjoint.1 (floorFixingSubgroup_zero (ϱ := ϱ) (T := T) ▸
-    disjoint_floorFixingSubgroup_unipotentBelow 0)
+  top_disjoint.1 (floorFixingSubgroup_zero (T := T) ▸ disjoint_floorFixingSubgroup_unipotentBelow 0)
 
 /-- For `l ≥ ϱ`, the floor unipotent group `𝒩_l` is trivial. -/
-theorem floorUnipotent_eq_bot {l : ℕ} (hl : ϱ ≤ l) : floorUnipotent ϱ T l = ⊥ :=
-  ((disjoint_floorFixingSubgroup_unipotentBelow ϱ).mono (floorFixingSubgroup_antitone hl)
-    (by rw [unipotentBelow_eq_besselU (hl.trans l.le_succ),
-      unipotentBelow_eq_besselU le_rfl])).eq_bot
+theorem floorUnipotent_eq_bot {l : ℕ} (hl : ϱ ≤ l) : floorUnipotent ϱ T l = ⊥ := by
+  rw [floorUnipotent, unipotentBelow_eq_besselU (hl.trans l.le_succ)]
+  exact ((disjoint_floorFixingSubgroup_unipotentBelow ϱ).mono (floorFixingSubgroup_antitone hl)
+    (unipotentBelow_eq_besselU le_rfl).ge).eq_bot
 
 /-- A product `x₀ ⋯ x_{j-1}` with `x_l ∈ 𝒩_l` lies in `𝒩_{<j}`. -/
 theorem prod_ofFn_mem_unipotentBelow {j : ℕ} {x : Fin j → unitaryGroupOf (splitGram ϱ T)}
