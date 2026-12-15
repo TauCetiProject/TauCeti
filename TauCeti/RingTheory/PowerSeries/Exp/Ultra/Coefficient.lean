@@ -200,9 +200,8 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale
     ‖coeff (α + β) (U * (PowerSeries.exp K).subst (c • H))‖ =
       ‖c‖ ^ β.degree / ‖β.prod fun _ n ↦ (n.factorial : K)‖ := by
   classical
-  have hα :=
-    apply_eq_zero_of_mem_support_of_coeff_mul_prod_pderiv_ne_zero U H α β r hr hrH
-      (norm_pos_iff.mp (by rw [hlead]; exact zero_lt_one))
+  have hα := apply_eq_zero_of_mem_support_of_coeff_mul_prod_pderiv_ne_zero U H α β r
+    hr hrH (norm_pos_iff.mp (by rw [hlead]; exact zero_lt_one))
   let s : Set σ := ((↑α.support : Set σ) ∪ ↑β.support)ᶜ
   have mem_s (i) : i ∈ s ↔ i ∉ α.support ∧ i ∉ β.support := by simp [s]
   let q : σ → K := sᶜ.indicator 1
