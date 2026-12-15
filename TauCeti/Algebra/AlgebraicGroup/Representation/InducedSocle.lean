@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.BigCell
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
@@ -25,7 +26,9 @@ on `G` with `F(b g) = χ(b) F(g)` under right translation, has a simple socle wh
 * every nonzero subrepresentation contains every `U`-fixed vector, so the induced module is
   indecomposable;
 * when it is nonzero, it has a unique simple subrepresentation, contained in every nonzero
-  subrepresentation.
+  subrepresentation;
+* when `G` is linearly reductive, for instance `GLₙ` in characteristic zero, a nonzero
+  induced module is simple: it is completely reducible and indecomposable.
 
 The induced module may be zero, and then it has neither a fixed line nor a simple
 subrepresentation: nonvanishing is a hypothesis of the statements that need it, not a conclusion
@@ -67,6 +70,8 @@ proportional.
 * `GroupLike.le_of_isAtom_of_le_leftWeightSubcomodule` and
   `GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule`: a nonzero induced module has a unique
   simple subrepresentation, and it lies in every nonzero subrepresentation.
+* `GroupLike.isAtom_leftWeightSubcomodule_of_isLinearlyReductive`: when `G` is moreover linearly
+  reductive, a nonzero induced module is simple, so it equals its socle.
 
 ## References
 
@@ -181,6 +186,44 @@ theorem existsUnique_isAtom_le_leftWeightSubcomodule (hχ : χ.leftWeightSubcomo
   obtain ⟨S, hS, hSχ⟩ := (eq_bot_or_exists_atom_le _).resolve_left hχ
   exact ⟨S, ⟨hS, hSχ⟩, fun S' hS' ↦ (hS.le_iff_eq hS'.1.1).mp
     (le_of_isAtom_of_le_leftWeightSubcomodule hE hfg hS'.1 hS'.2 hSχ hS.1)⟩
+
+/-- **A nonzero induced module of a linearly reductive group is simple.** Let `B = Spec D` and
+`U = Spec E` be group schemes over a field mapping to `G = Spec C` through `f` and `g`, with `U`
+unipotent and `B × U → G` dominant: `(f ⊗ g) ∘ Δ` is injective. If `G` is linearly reductive, a
+nonzero module `Ind_B^G χ` induced from a character `χ` of `B` is simple: a subrepresentation has a
+complementary subrepresentation, and the induced module is indecomposable. In particular it equals
+its simple socle. -/
+theorem isAtom_leftWeightSubcomodule_of_isLinearlyReductive
+    (hC : Coalgebra.IsLinearlyReductive.{u, v, u} k C) (hχ : χ.leftWeightSubcomodule f ≠ ⊥) :
+    IsAtom (χ.leftWeightSubcomodule f) := by
+  set W := χ.leftWeightSubcomodule f
+  refine ⟨hχ, fun S hSW ↦ ?_⟩
+  -- A complement of `S` in `W`, read as a subcomodule of the regular comodule.
+  obtain ⟨Q, hQ⟩ := (hC.isCompletelyReducible (V := W)).exists_isCompl
+    (S.comap (Subcomodule.subtype W))
+  have hQW : Q.map (Subcomodule.subtype W) ≤ W :=
+    Subcomodule.map_le_iff.mpr fun w _ ↦ by simpa only [Subcomodule.subtype_apply] using w.property
+  have hdisj : Disjoint S.toSubmodule (Q.map (Subcomodule.subtype W)).toSubmodule := by
+    refine Submodule.disjoint_def.mpr fun x hxS hxQ ↦ ?_
+    obtain ⟨q, hq, rfl⟩ := Subcomodule.mem_map.mp (Subcomodule.mem_toSubmodule.mp hxQ)
+    have hqS : q ∈ (S.comap (Subcomodule.subtype W)).toSubmodule :=
+      Subcomodule.mem_toSubmodule.mpr (Subcomodule.mem_comap.mpr hxS)
+    rw [Submodule.disjoint_def.mp hQ.disjoint q hqS (Subcomodule.mem_toSubmodule.mpr hq),
+      Subcomodule.subtype_apply, ZeroMemClass.coe_zero]
+  refine (eq_bot_or_eq_bot_of_le_leftWeightSubcomodule_of_disjoint hE hfg hSW.le hQW
+    hdisj).resolve_right fun hQ₀ ↦ hSW.not_ge fun w hw ↦ ?_
+  -- The complement is zero, so `S` contains all of `W`.
+  have hQbot : Q.toSubmodule = ⊥ := by
+    refine (Submodule.eq_bot_iff _).mpr fun q hq ↦ Subtype.ext ?_
+    have hmem := Subcomodule.mem_map_of_mem (Subcomodule.subtype W)
+      (Subcomodule.mem_toSubmodule.mp hq)
+    rwa [hQ₀, Subcomodule.mem_bot, Subcomodule.subtype_apply] at hmem
+  have htop := hQ.sup_eq_top
+  rw [hQbot, sup_bot_eq] at htop
+  have hmem : (⟨w, hw⟩ : W) ∈ (S.comap (Subcomodule.subtype W)).toSubmodule :=
+    htop ▸ Submodule.mem_top
+  simpa only [Subcomodule.mem_comap, Subcomodule.subtype_apply] using
+    Subcomodule.mem_toSubmodule.mp hmem
 
 end Socle
 
