@@ -91,6 +91,10 @@ Raising the degree bound of a reflection by `m` multiplies it by `X ^ m`
 an element `x`, applying `φ` to the evaluation at `x` of the reflection of `p` at a bound `N` on its
 degree gives the coefficient of `t ^ N` in the product of `p(t)` with the generating series
 `∑ φ(xⁿ) tⁿ` (`Polynomial.linearMap_aeval_reflect`).
+
+A polynomial of degree strictly below half a reflection bound is determined by the difference
+between its reflection and itself (`Polynomial.eq_of_reflect_sub_eq`). This separates the low
+and high coefficients in reciprocal polynomial characterizations.
 -/
 
 public section
@@ -641,5 +645,22 @@ theorem Splits.reflect {K : Type*} [Field K] {p : K[X]} (hp : p.Splits) {N : ℕ
   rw [mul_one, Nat.add_sub_cancel' hN, reflect_one, ← Polynomial.reverse] at h
   rw [h]
   exact hp.reverse.mul (.X_pow _)
+
+/-- Below half the reflection bound, a polynomial is determined by the difference between
+its bounded reciprocal and itself. This is the uniqueness step in reciprocal polynomial
+characterizations such as that of Kazhdan–Lusztig polynomials. -/
+theorem eq_of_reflect_sub_eq [Ring R] {p q : R[X]} {d : ℕ}
+    (hp : 2 * p.natDegree < d) (hq : 2 * q.natDegree < d)
+    (h : p.reflect d - p = q.reflect d - q) : p = q := by
+  ext k
+  by_cases hk : 2 * k < d
+  · have hkd : k ≤ d := by omega
+    have hp' : p.coeff (d - k) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+    have hq' : q.coeff (d - k) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+    have hc := congrArg (fun f : R[X] => f.coeff k) h
+    simpa only [coeff_sub, coeff_reflect, revAt_le hkd, hp', hq', zero_sub,
+      neg_inj] using hc
+  · rw [coeff_eq_zero_of_natDegree_lt (show p.natDegree < k by omega),
+      coeff_eq_zero_of_natDegree_lt (show q.natDegree < k by omega)]
 
 end Polynomial
