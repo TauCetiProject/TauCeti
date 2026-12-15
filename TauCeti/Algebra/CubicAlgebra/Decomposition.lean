@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.CubicAlgebra.Reduction
 public import TauCeti.RingTheory.AdjoinRoot.Primary
 public import Mathlib.Algebra.Field.ZMod
-public import Mathlib.FieldTheory.Perfect
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.LinearCombination
 
@@ -156,9 +155,12 @@ private theorem chart_injective (hF : F ≠ 0) :
   obtain ⟨h, h', h''⟩ := affine_coeffs_eq_zero h₁ (by rw [F.natDegree_of_a_ne_zero ha]; decide)
   grind
 
+private theorem toPoly_ne_zero {S : Type*} [Semiring S] {F : Cubic S} (hF : F ≠ 0) : F.toPoly ≠ 0 :=
+  mt F.toPoly_eq_zero_iff.mp hF
+
 private theorem chart_bijective (hF : F ≠ 0) :
     Function.Bijective ((affineHom F).prod (infinityHom F)) := by
-  have hf := mt F.toPoly_eq_zero_iff.mp hF
+  have hf := toPoly_ne_zero hF
   have hg := pow_ne_zero (3 - F.toPoly.natDegree) (X_ne_zero (R := K))
   let := (powerBasis hf).finite
   let := (powerBasis hg).finite
@@ -216,8 +218,7 @@ def quotientSpanPrimeEquiv (h : G.map (Int.castRingHom (ZMod p)) ≠ 0) :
       ((q : f.Factors) → AdjoinRoot (X ^ multiplicity (q : (ZMod p)[X]) f :
         (AdjoinRoot (q : (ZMod p)[X]))[X])) × AdjoinRoot (X ^ (3 - f.natDegree) : (ZMod p)[X]) :=
   (quotientSpanNatEquiv G p).trans ((equivAdjoinRootProd h).trans
-    (AlgEquiv.prodCongr (equivPiTruncated (mt (Cubic.toPoly_eq_zero_iff _).mp h)
-      (fun q ↦ PerfectField.separable_of_irreducible q.irreducible))
+    (AlgEquiv.prodCongr (equivPiTruncated (toPoly_ne_zero h) Factors.separable_of_perfectField)
       AlgEquiv.refl)).toRingEquiv
 
 @[simp]
@@ -225,8 +226,8 @@ theorem quotientSpanPrimeEquiv_mk (h : G.map (Int.castRingHom (ZMod p)) ≠ 0)
     (x : G.CubicAlgebra) :
     quotientSpanPrimeEquiv G p h (Ideal.Quotient.mk _ x) =
       let z := equivAdjoinRootProd h (mapRingHom (Int.castRingHom (ZMod p)) G x)
-      (equivPiTruncated (mt (Cubic.toPoly_eq_zero_iff _).mp h)
-        (fun q ↦ PerfectField.separable_of_irreducible q.irreducible) z.1, z.2) := by
+      (equivPiTruncated (by exact toPoly_ne_zero h) Factors.separable_of_perfectField z.1,
+        z.2) := by
   simp [quotientSpanPrimeEquiv, Prod.map]
 
 end Cubic.CubicAlgebra

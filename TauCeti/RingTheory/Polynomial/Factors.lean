@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.Algebra.Squarefree.Basic
-public import Mathlib.FieldTheory.Separable
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Polynomial.UniqueFactorization
 public import Mathlib.RingTheory.Radical.Basic
 public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
@@ -134,6 +134,10 @@ lemma prime (p : f.Factors) : Prime (p : K[X]) := p.irreducible.prime
 
 lemma separable (hf : f.Separable) (p : f.Factors) : (p : K[X]).Separable :=
   hf.of_dvd p.dvd
+
+/-- Over a perfect field each irreducible factor is separable, even if it occurs repeatedly. -/
+lemma separable_of_perfectField [PerfectField K] (p : f.Factors) : (p : K[X]).Separable :=
+  PerfectField.separable_of_irreducible p.irreducible
 
 lemma finite (hf : f ≠ 0) : Finite f.Factors := by
   classical

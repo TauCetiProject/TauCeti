@@ -158,9 +158,8 @@ def equivPiFactorPowers (hf : f ≠ 0) :
 @[simp]
 theorem equivPiFactorPowers_mk (hf : f ≠ 0) (q : K[X]) (p : f.Factors) :
     equivPiFactorPowers hf (mk f q) p = mk ((p : K[X]) ^ multiplicity (p : K[X]) f) q := by
-  let : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
-  exact equivPiOfPairwiseCoprime_mk (fun _ _ h ↦ (Factors.isCoprime h).pow)
-    Factors.associated_prod_pow_multiplicity.symm q p
+  rw [equivPiFactorPowers]
+  refine @equivPiOfPairwiseCoprime_mk ..
 
 /-- For separable irreducible factors the primary algebras are truncated polynomial
 algebras over their respective residue fields. The exponents need not be prime to the
