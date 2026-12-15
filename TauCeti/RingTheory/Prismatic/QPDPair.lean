@@ -15,14 +15,14 @@ public import TauCeti.RingTheory.Prismatic.QDeRham
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ProjectiveDimension
 import TauCeti.RingTheory.Regular.ProjectiveDimension
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
+import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.QInteger
 
 /-!
 # `q`-PD pairs
 
 Fix a prime `p`. A *`q`-PD pair* (Bhatt and Scholze, Definition 16.2) is a `δ`-ring `D` with an
-element `q` satisfying `δ q = 0`, the image of the variable `q` of the `δ`-ring `ℤ_p⟦q - 1⟧` over
-which `D` is an algebra, together with an ideal `I ∋ q - 1`, such that, writing
+element `q` satisfying `δ q = 0`, together with an ideal `I ∋ q - 1`, such that, writing
 `[p]_q = 1 + q + ⋯ + q ^ (p - 1)` and `γ` for the `q`-divided power operation
 `γ x = φ x / [p]_q - δ x` (`TauCeti.QCrys.gamma`):
 
@@ -33,7 +33,9 @@ which `D` is an algebra, together with an ideal `I ∋ q - 1`, such that, writin
 
 These are the `q`-analogues of divided-power thickenings on which `q`-crystalline cohomology is
 built. A `q`-PD pair is data `(q, I)` subject to conditions, so two pairs on the same ring are
-equal when their elements `q` and their ideals agree.
+equal when their elements `q` and their ideals agree. Bhatt and Scholze phrase this for
+`ℤ_p⟦q - 1⟧`-algebras `D`, with `q` the image of the variable; here `q` is just an element of `D`
+with `δ q = 0`, and no algebra structure is part of the data.
 
 The last condition is stated for the module `M = D ⧸ (q - 1)`: for every `D ⧸ p`-module `N`, the
 cohomology of `(M ⊗^L_D D ⧸ p) ⊗^L_{D ⧸ p} N = M ⊗^L_D N` in degree `-n` is `Tor_n^D(M, N)`, so
@@ -68,8 +70,10 @@ the smallest `q`-PD ideal (`TauCeti.QCrys.QPDPair.ofSpanSubOne`,
 * `TauCeti.QCrys.QPDPair.isDistinguished_qInteger`, `TauCeti.QCrys.QPDPair.isBounded_prism`:
   `[p]_q` is distinguished and the prism `(D, ([p]_q))` is bounded.
 * `TauCeti.QCrys.QPDPair.IsDeltaPD.natCast_mul_gamma`: for `q = 1`, `p γ x = x ^ p` on `I`.
-* `TauCeti.QCrys.QPDPair.prism_crystalline`: the prism of `(D, (p))` at `q = 1` is the crystalline
-  prism.
+* `TauCeti.QCrys.QPDPair.Hom.toPrismHom_id`, `TauCeti.QCrys.QPDPair.Hom.toPrismHom_comp`: maps of
+  `q`-PD pairs give maps of their prisms, functorially.
+* `TauCeti.QCrys.QPDPair.prism_crystalline`, `TauCeti.QCrys.QPDPair.prism_qDeRham`: the prisms of
+  `(D, (p))` at `q = 1` and of `(ℤ_p⟦q - 1⟧, (q - 1))` are the crystalline and `q`-de Rham prisms.
 
 ## References
 
@@ -98,7 +102,7 @@ with `δ q = 0` and an ideal `I` containing `q - 1` such that `D` and `I` are de
 `p`-complete Tor-amplitude over `D`. -/
 @[ext]
 structure QPDPair where
-  /-- The element `q`, the image of the variable of `ℤ_p⟦q - 1⟧`. -/
+  /-- The element `q` of `D`, with `δ q = 0`. -/
   q : D
   /-- The ideal `I` of the pair. -/
   ideal : Ideal D
@@ -148,9 +152,9 @@ theorem le_gammaIdeal : P.ideal ≤ gammaIdeal P.isRegular_qInteger P.ideal :=
 theorem frobenius_sub_one : frobenius p D (P.q - 1) = qInteger P.q p * (P.q - 1) :=
   frobenius_sub_one_of_delta_eq_zero P.delta_q_eq_zero
 
-/-- `[p]_q` is distinguished: `δ [p]_q ≡ 1` modulo `[p]_q`, and `[p]_q` lies in the Jacobson
-radical since `D` is derived `[p]_q`-complete. -/
+/-- In a `q`-PD pair, `[p]_q` is distinguished. -/
 theorem isDistinguished_qInteger : IsDistinguished p (qInteger P.q p) :=
+  -- `[p]_q` lies in the Jacobson radical since `D` is derived `[p]_q`-complete.
   isDistinguished_qInteger_of_delta_eq_zero P.delta_q_eq_zero
     (P.isDerivedComplete.le_jacobson (mem_sup_right (mem_span_singleton_self _)))
 
@@ -215,8 +219,14 @@ theorem map_mem (f : Hom P Q) {x : D} (hx : x ∈ P.ideal) : f x ∈ Q.ideal :=
   f.map_ideal_le (mem_map_of_mem _ hx)
 
 /-- A map of `q`-PD pairs commutes with `δ`. -/
+@[simp]
 theorem map_delta (f : Hom P Q) (x : D) : f (delta p x) = delta p (f x) :=
   f.isDeltaMap.map_delta x
+
+/-- A map of `q`-PD pairs commutes with the Frobenius lifts. -/
+@[simp]
+theorem map_frobenius (f : Hom P Q) (x : D) : f (frobenius p D x) = frobenius p E (f x) :=
+  f.isDeltaMap.map_frobenius x
 
 /-- A map of `q`-PD pairs sends `[p]_q` to `[p]_q`. -/
 theorem map_qInteger (f : Hom P Q) : f (qInteger P.q p) = qInteger Q.q p := by
@@ -236,8 +246,24 @@ def comp (g : Hom Q R) (f : Hom P Q) : Hom P R where
     rw [← map_map]
     exact (map_mono f.map_ideal_le).trans g.map_ideal_le
 
+/-- The ring homomorphism underlying the identity map is the identity. -/
+@[simp]
+theorem id_toRingHom : (Hom.id P).toRingHom = RingHom.id D :=
+  (rfl)
+
 @[simp]
 theorem id_apply (x : D) : Hom.id P x = x :=
+  (rfl)
+
+/-- The identity map of a `q`-PD pair is the identity function. -/
+@[simp]
+theorem coe_id : ⇑(Hom.id P) = _root_.id :=
+  (rfl)
+
+/-- The ring homomorphism underlying a composite is the composite. -/
+@[simp]
+theorem comp_toRingHom (g : Hom Q R) (f : Hom P Q) :
+    (g.comp f).toRingHom = g.toRingHom.comp f.toRingHom :=
   (rfl)
 
 @[simp]
@@ -266,6 +292,17 @@ def toPrismHom (f : Hom P Q) : Prism.Hom P.prism Q.prism where
 @[simp]
 theorem toPrismHom_apply (f : Hom P Q) (x : D) : f.toPrismHom x = f x :=
   (rfl)
+
+/-- The identity map of a `q`-PD pair is the identity map of its prism. -/
+@[simp]
+theorem toPrismHom_id : (Hom.id P).toPrismHom = Prism.Hom.id P.prism :=
+  Prism.Hom.ext (Prism.Hom.id_toRingHom _).symm
+
+/-- The map of prisms of a composite is the composite of the maps of prisms. -/
+@[simp]
+theorem toPrismHom_comp (g : Hom Q R) (f : Hom P Q) :
+    (g.comp f).toPrismHom = g.toPrismHom.comp f.toPrismHom :=
+  Prism.Hom.ext (Prism.Hom.comp_toRingHom g.toPrismHom f.toPrismHom).symm
 
 end Hom
 
@@ -309,20 +346,17 @@ variable {q : D} (hq : delta p q = 0)
 
 /-- **The `q`-PD pair `(D, (q - 1))`** (Bhatt and Scholze, Corollary 16.8): when `D` with `q`
 satisfies the conditions of a `q`-PD pair that do not involve the ideal, `(q - 1)` is a `q`-PD
-ideal, the smallest one by `TauCeti.QCrys.QPDPair.span_sub_one_le`. It is derived complete as the
-image of multiplication by `q - 1`. -/
+ideal, the smallest one by `TauCeti.QCrys.QPDPair.span_sub_one_le`. -/
 def ofSpanSubOne : QPDPair p D where
   q := q
   ideal := span {q - 1}
   delta_q_eq_zero := hq
   sub_one_mem := mem_span_singleton_self _
   isDerivedComplete := hc
-  isDerivedComplete_ideal :=
-    (isDerivedComplete_range hc hc (LinearMap.toSpanSingleton D D (q - 1))).of_linearEquiv
-      (LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton _))
-  le_frobeniusPreimageIdeal _ hx :=
-    ((mem_gammaIdeal hreg).1 (span_sub_one_le_gammaIdeal hq hreg hx)).2.1
-  gamma_mem hx := ((mem_gammaIdeal hreg).1 (span_sub_one_le_gammaIdeal hq hreg hx)).2.2
+  isDerivedComplete_ideal := hc.span_singleton hc (q - 1)
+  le_frobeniusPreimageIdeal :=
+    (span_sub_one_le_gammaIdeal hq hreg).trans (gammaIdeal_le_frobeniusPreimageIdeal hreg _)
+  gamma_mem hx := gamma_mem_of_mem_gammaIdeal hreg (span_sub_one_le_gammaIdeal hq hreg hx)
   isRegular_qInteger := hreg
   bounded_torsion := hb
   isLeftRegular_natCast := ht
@@ -343,20 +377,6 @@ section Crystalline
 variable (hB : IsRegular (p : D)) (hc : IsDerivedComplete (span {(p : D)}) D)
 include hB
 
-/-- At `q = 1`, where `[p]_q = p` and `γ x = x ^ p / p`, the ideal `(p)` of a `p`-torsion-free
-`δ`-ring satisfies `φ (p) ⊆ p D` and `γ (p) ⊆ (p)`, since `γ p = p ^ (p - 1)`. -/
-private theorem span_natCast_le_gammaIdeal (hreg : IsRegular (qInteger (1 : D) p)) :
-    span {(p : D)} ≤ gammaIdeal hreg (span {(p : D)}) := by
-  have hN : (p : D) ∈ frobeniusPreimageIdeal p (1 : D) :=
-    mem_frobeniusPreimageIdeal.2 (by simp only [qInteger_one_left, map_natCast, dvd_refl])
-  refine (span_le_gammaIdeal_iff hreg).2 fun _ hs ↦ ?_
-  rw [Set.mem_singleton_iff.1 hs]
-  refine ⟨mem_span_singleton_self _, hN, ?_⟩
-  have h : (p : D) * gamma p 1 (p : D) = p * p ^ (p - 1) := by
-    rw [natCast_mul_gamma_of_eq_one rfl hN, ← pow_succ', Nat.sub_add_cancel hp.out.one_lt.le]
-  rw [hB.left h]
-  exact pow_mem_of_mem _ (mem_span_singleton_self _) _ (Nat.sub_pos_of_lt hp.out.one_lt)
-
 /-- **The `δ`-PD pair `(D, (p))`** with `q = 1`, for a `p`-torsion-free derived `p`-complete
 `δ`-ring `D` (Bhatt and Scholze, Remark 16.3). For `D = ℤ_p` this is the classical
 divided-power pair `(ℤ_p, (p))`. -/
@@ -368,25 +388,23 @@ def crystalline : QPDPair p D where
   isDerivedComplete := by rwa [qInteger_one_left, sup_idem]
   isDerivedComplete_ideal := by
     rw [qInteger_one_left, sup_idem]
-    exact (isDerivedComplete_range hc hc (LinearMap.toSpanSingleton D D p)).of_linearEquiv
-      (LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton _))
-  le_frobeniusPreimageIdeal _ hx :=
-    ((mem_gammaIdeal _).1 (span_natCast_le_gammaIdeal hB (by rwa [qInteger_one_left]) hx)).2.1
-  gamma_mem hx :=
-    ((mem_gammaIdeal _).1 (span_natCast_le_gammaIdeal hB (by rwa [qInteger_one_left]) hx)).2.2
+    exact hc.span_singleton hc (p : D)
+  le_frobeniusPreimageIdeal := (span_natCast_le_gammaIdeal _).trans
+    (gammaIdeal_le_frobeniusPreimageIdeal (by rwa [qInteger_one_left]) _)
+  gamma_mem hx := gamma_mem_of_mem_gammaIdeal _
+    (span_natCast_le_gammaIdeal (by rwa [qInteger_one_left]) hx)
   isRegular_qInteger := by rwa [qInteger_one_left]
   bounded_torsion := by
-    have h : (p : D ⧸ span {qInteger (1 : D) p}) = 0 := by
-      rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem, qInteger_one_left]
-      exact mem_span_singleton_self _
-    exact ⟨1, fun x _ ↦ by rw [h, pow_one, zero_mul]⟩
+    have hb := (Prism.isBounded_iff _).1 (Prism.isBounded_crystalline hB hc)
+    rwa [Prism.crystalline_ideal, ← qInteger_one_left] at hb
   isLeftRegular_natCast := by
-    refine isLeftRegular_iff_right_eq_zero_of_mul.2 fun x hx ↦ ?_
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [← map_natCast (Ideal.Quotient.mk _), ← map_mul, Ideal.Quotient.eq_zero_iff_mem, sub_self,
-      span_singleton_eq_bot.2 rfl, mem_bot] at hx
-    rw [Ideal.Quotient.eq_zero_iff_mem, sub_self, span_singleton_eq_bot.2 rfl, mem_bot]
-    exact hB.left (hx.trans (mul_zero _).symm)
+    -- `D ⧸ (1 - 1)` is `D`.
+    let e : D ⧸ span {(1 : D) - 1} ≃+* D :=
+      (quotEquivOfEq (by rw [sub_self, span_singleton_eq_bot])).trans (RingEquiv.quotientBot D)
+    rw [isLeftRegular_iff, e.toEquiv.isSMulRegular_congr (s := (p : D)) fun x ↦ ?_,
+      ← isLeftRegular_iff]
+    · exact hB.left
+    · simp only [RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe, smul_eq_mul, map_mul, map_natCast]
   exists_isZero_Tor := by
     refine ⟨0, fun N n hn ↦ ?_⟩
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -407,6 +425,7 @@ theorem isDeltaPD_crystalline : (crystalline hB hc).IsDeltaPD :=
   crystalline_q hB hc
 
 /-- The prism of the `δ`-PD pair `(D, (p))` is the crystalline prism `(D, (p))`. -/
+@[simp]
 theorem prism_crystalline : (crystalline hB hc).prism = Prism.crystalline hB hc :=
   Prism.ext (by rw [prism_ideal, Prism.crystalline_ideal, crystalline_q, qInteger_one_left])
 
@@ -414,9 +433,7 @@ end Crystalline
 
 variable (p) in
 /-- **The `q`-PD pair `(ℤ_p⟦q - 1⟧, (q - 1))`** over the `q`-de Rham prism, for the `δ`-structure
-`TauCeti.DeltaRing.qDeRham` with `φ (q) = q ^ p` (Bhatt and Scholze, Example 16.9 (1)). Here
-`ℤ_p⟦q - 1⟧ ⧸ (q - 1) = ℤ_p` is `p`-torsion-free and has projective dimension at most one, since
-`q - 1` is a nonzerodivisor. -/
+`TauCeti.DeltaRing.qDeRham` with `φ (q) = q ^ p` (Bhatt and Scholze, Example 16.9 (1)). -/
 noncomputable def qDeRham : letI := DeltaRing.qDeRham p; QPDPair p ℤ_[p]⟦X⟧ :=
   letI := DeltaRing.qDeRham p
   ofSpanSubOne delta_one_add_X_qDeRham
@@ -428,15 +445,14 @@ noncomputable def qDeRham : letI := DeltaRing.qDeRham p; QPDPair p ℤ_[p]⟦X�
       have hb := (Prism.isBounded_iff _).1 (Prism.isBounded_qDeRham (p := p))
       rwa [Prism.qDeRham_ideal] at hb)
     (by
-      refine isLeftRegular_iff_right_eq_zero_of_mul.2 fun x hx ↦ ?_
-      obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-      rw [← map_natCast (Ideal.Quotient.mk _), ← map_mul, Ideal.Quotient.eq_zero_iff_mem,
-        add_sub_cancel_left, mem_span_singleton, PowerSeries.X_dvd_iff, map_mul,
-        map_natCast] at hx
-      rw [Ideal.Quotient.eq_zero_iff_mem, add_sub_cancel_left, mem_span_singleton,
-        PowerSeries.X_dvd_iff]
-      exact (mul_eq_zero.1 hx).resolve_left (Nat.cast_ne_zero.mpr hp.out.ne_zero))
+      -- `ℤ_p⟦X⟧ ⧸ (X)` is `ℤ_p`, which is `p`-torsion-free.
+      rw [add_sub_cancel_left, isLeftRegular_iff,
+        (PowerSeries.quotientSpanXAlgEquiv ℤ_[p] ℤ_[p]).toEquiv.isSMulRegular_congr
+          (s := (p : ℤ_[p])) fun x ↦ ?_, ← isLeftRegular_iff]
+      · exact (IsRegular.of_ne_zero (Nat.cast_ne_zero.mpr hp.out.ne_zero)).left
+      · simp only [AlgEquiv.toEquiv_eq_coe, EquivLike.coe_coe, smul_eq_mul, map_mul, map_natCast])
     (by
+      -- `ℤ_p⟦X⟧ ⧸ (X)` has projective dimension at most one, since `X` is a nonzerodivisor.
       have hX : 1 + PowerSeries.X - 1 ∈ nonZeroDivisors ℤ_[p]⟦X⟧ := by
         rw [add_sub_cancel_left]
         exact mem_nonZeroDivisors_of_ne_zero PowerSeries.X_ne_zero
@@ -459,6 +475,7 @@ theorem qDeRham_ideal :
   exact ofSpanSubOne_ideal _ _ _ _ _ _
 
 /-- The prism of the `q`-PD pair `(ℤ_p⟦q - 1⟧, (q - 1))` is the `q`-de Rham prism. -/
+@[simp]
 theorem prism_qDeRham : letI := DeltaRing.qDeRham p; (qDeRham p).prism = Prism.qDeRham p := by
   let := DeltaRing.qDeRham p
   exact Prism.ext (by rw [prism_ideal, Prism.qDeRham_ideal, qDeRham_q])
