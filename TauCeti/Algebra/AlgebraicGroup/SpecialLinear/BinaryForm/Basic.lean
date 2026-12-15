@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
+public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
 public import Mathlib.Data.Nat.Digits.Defs
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
@@ -66,6 +67,8 @@ the socle of the quadratic forms misses only `xy`, although `xy` generates all q
   into the left regular comodule of `O(SLₙ)`; `TauCeti.SpecialLinear.counit_columnOrbitHom` is its
   value at the identity.
 * `TauCeti.SpecialLinear.binaryForms`: the binary forms of degree `d`, as a subcomodule.
+* `TauCeti.SpecialLinear.binaryFormsMonomial`: the monomial `xᵈ⁻ⁱ yⁱ` as a binary form of degree
+  `d`.
 * `TauCeti.SpecialLinear.algebraTensorAlgEquiv_endOfPoint_binaryForm`: the explicit action of
   `SL₂` on binary forms.
 * `TauCeti.SpecialLinear.endOfPoint_binaryForm_monomial_of_diagonal`: torus weights of monomials.
@@ -250,6 +253,36 @@ theorem X_zero_pow_mem_binaryForms {d : ℕ} :
 theorem X_one_pow_mem_binaryForms {d : ℕ} :
     (MvPolynomial.X 1 ^ d : MvPolynomial (Fin 2) R) ∈ binaryForms R d :=
   mem_binaryForms.mpr (MvPolynomial.isHomogeneous_X_pow 1 d)
+
+section Monomial
+
+attribute [local instance] polynomialComodule
+
+variable (R) in
+/-- The binary monomial `xᵈ⁻ⁱ yⁱ` as a binary form of degree `d`; it is zero for `i > d`. -/
+noncomputable def binaryFormsMonomial (d i : ℕ) : binaryForms R d :=
+  ⟨polynomialMonomial R d i, mem_binaryForms.mpr (isHomogeneous_polynomialMonomial R d i)⟩
+
+variable (R) in
+@[simp]
+theorem coe_binaryFormsMonomial (d i : ℕ) :
+    (binaryFormsMonomial R d i : MvPolynomial (Fin 2) R) = polynomialMonomial R d i :=
+  (rfl)
+
+/-- For `i + j = d`, the coordinate functional `δ_{xⁱ yʲ}` on the binary forms of degree `d`
+takes the value `1` on the monomial `xⁱ yʲ` and `0` on the other monomials `xᵈ⁻ᵐ yᵐ`. -/
+theorem lcoeff_comp_subtype_binaryFormsMonomial {d i j m : ℕ} (hij : i + j = d) (hm : m ≤ d) :
+    (MvPolynomial.lcoeff R (Finsupp.single 0 i + Finsupp.single 1 j)).comp
+        (SMulMemClass.subtype (binaryForms R d)) (binaryFormsMonomial R d m) =
+      if m = j then 1 else 0 := by
+  classical
+  rw [LinearMap.comp_apply, SMulMemClass.subtype_apply, MvPolynomial.lcoeff_apply,
+    coe_binaryFormsMonomial, polynomialMonomial_eq_monomial hm, MvPolynomial.coeff_monomial]
+  refine if_congr ⟨fun h ↦ by simpa using DFunLike.congr_fun h 1, ?_⟩ rfl rfl
+  rintro rfl
+  rw [← hij, Nat.add_sub_cancel]
+
+end Monomial
 
 /-- The underlying submodule of `binaryForms R d` is the degree-`d` homogeneous submodule. -/
 @[simp]
@@ -690,6 +723,13 @@ theorem X_pow_mul_X_pow_mem_binaryFormsSocle_iff {i j : ℕ} :
     (MvPolynomial.X 0 ^ i * MvPolynomial.X 1 ^ j : MvPolynomial (Fin 2) k) ∈
         binaryFormsSocle k d ↔ i + j = d ∧ (d.choose i : k) ≠ 0 :=
   Comodule.X_pow_mul_X_pow_mem_polynomialBinomialSubcomodule_iff _
+
+/-- For `i ≤ d`, the binary monomial `xᵈ⁻ⁱ yⁱ` lies in the socle of the binary forms of degree `d`
+exactly when `d choose i` is nonzero in `k`. -/
+theorem polynomialMonomial_mem_binaryFormsSocle_iff {i : ℕ} (hi : i ≤ d) :
+    polynomialMonomial k d i ∈ binaryFormsSocle k d ↔ (d.choose i : k) ≠ 0 := by
+  rw [polynomialMonomial_of_le hi, X_pow_mul_X_pow_mem_binaryFormsSocle_iff, Nat.choose_symm hi]
+  exact and_iff_right (Nat.sub_add_cancel hi)
 
 /-- The socle consists of binary forms of degree `d`. -/
 theorem binaryFormsSocle_le_binaryForms : binaryFormsSocle k d ≤ binaryForms k d :=
