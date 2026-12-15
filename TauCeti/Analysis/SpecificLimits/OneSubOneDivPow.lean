@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
-import Mathlib.Analysis.Complex.Exponential
 
 /-!
 # The sequence `(1 - 1/n)ⁿ`
 
 The sequence `(1 - 1/n)ⁿ` increases in `n ≥ 1` (`TauCeti.monotoneOn_one_sub_one_div_pow`) and
-tends to `e⁻¹` (`TauCeti.tendsto_one_sub_one_div_pow`); Mathlib's `Real.one_sub_div_pow_le_exp_neg`
+tends to `e⁻¹` by `Real.tendsto_one_add_div_pow_exp`.
+Mathlib's `Real.one_sub_div_pow_le_exp_neg`
 bounds it by `e⁻¹`. The monotonicity step `(1 - 1/n)ⁿ ≤ (1 - 1/(n+1))ⁿ⁺¹`
 follows from Bernoulli's inequality applied to the ratio `n² / (n² - 1)`.
 -/
@@ -61,9 +61,10 @@ theorem monotoneOn_one_sub_one_div_pow :
     MonotoneOn (fun n : ℕ ↦ (1 - 1 / (n : ℝ)) ^ n) (Set.Ici 1) :=
   monotoneOn_nat_Ici_of_le_succ fun _ hn ↦ one_sub_one_div_pow_le_succ hn
 
-/-- The sequence `(1 - 1/n)ⁿ` tends to `e⁻¹`. -/
-theorem tendsto_one_sub_one_div_pow :
-    Tendsto (fun n : ℕ ↦ (1 - 1 / (n : ℝ)) ^ n) atTop (𝓝 (Real.exp (-1))) :=
-  (Real.tendsto_one_add_div_pow_exp (-1)).congr fun _ ↦ by rw [neg_div, ← sub_eq_add_neg]
+/-- The probability of drawing a fixed index at least once in `n` draws tends to `1 - e⁻¹`. -/
+theorem tendsto_one_sub_one_sub_one_div_pow :
+    Tendsto (fun n : ℕ ↦ 1 - (1 - 1 / (n : ℝ)) ^ n) atTop (𝓝 (1 - Real.exp (-1))) := by
+  refine tendsto_const_nhds.sub ?_
+  exact (Real.tendsto_one_add_div_pow_exp (-1)).congr fun _ ↦ by rw [neg_div, ← sub_eq_add_neg]
 
 end TauCeti
