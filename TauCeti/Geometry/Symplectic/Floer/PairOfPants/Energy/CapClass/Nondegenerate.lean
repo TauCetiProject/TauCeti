@@ -34,11 +34,12 @@ exponentially fast, to the stationary cylinder over a `1`-periodic orbit `ξ_q` 
 orbit is smooth, since `F_q` is
 (`TauCeti.SymplecticForm.contDiff_of_hasDerivAt_hamiltonianVectorField`); it stays in the target
 of `φ_q`, as a limit of points of the compact set `φ_q(B_q)`; and its derivative is the
-Hamiltonian vector field along it, the derivative of the stationary cylinder
-(`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical`). These
-are the end hypotheses of the energy identity at cap classes; on the output end they are read with
-the height reversed, which does not change the distance of the derivative to that of a stationary
-cylinder (`TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`).
+Hamiltonian vector field along it, the derivative of the stationary cylinder. These are the end
+hypotheses of the energy identity at cap classes: on the input ends they are
+`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_ne_inf`, and on the output
+end, read with the height reversed, which does not change the distance of the derivative to that
+of a stationary cylinder (`TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`), they are
+`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_inf`.
 
 **The energy at cap classes.** Let `γ₀`, `γ₁`, `γ` be the loops in `M` to which the end loops of
 `u` converge, and `κ₀`, `κ₁`, `κ` cap classes of them. Then
@@ -199,8 +200,9 @@ Hamiltonians `H_q`. Let `u` be a smooth solution of the Floer equation `(du - X_
 whose energy density, symplectic area density and curvature term are integrable over `S`, and
 whose loops along the input ends `0`, `1` and the output end converge to loops `γ₀`, `γ₁` and `γ`.
 Suppose that its ends are cylindrical and nondegenerate in symplectic charts, as in
-`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical`, with
-smooth Hamiltonians `F_q` in the charts. Then for cap classes `κ₀`, `κ₁`, `κ` of these loops
+`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_ne_inf` and
+`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_inf`, with smooth
+Hamiltonians `F_q` in the charts. Then for cap classes `κ₀`, `κ₁`, `κ` of these loops
 
 `∫_S E = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) - ∫_S R_K(u)`,
 
