@@ -204,20 +204,6 @@ private theorem mvfderiv_ne_zero_of_eval₂_eq {form : SmoothTwoForm I M}
     rw [hchart₁ w, hu]
     exact LinearMap.map_zero₂ ω₁.toBilinForm _)
 
-/-- If a linear isomorphism `e : T_x M ≃ V` carries a bilinear form `B` on `V` to `form` at `x`,
-`B (e v) (e w) = form(v, w)`, then `form` is nondegenerate at `x` exactly when `B` is. -/
-private theorem nondegenerate_bilinFormAt_iff_of_eval₂_eq {V : Type*} [AddCommGroup V]
-    [Module ℝ V] {form : SmoothTwoForm I M} {x : M} {B : LinearMap.BilinForm ℝ V}
-    (e : TangentSpace I x ≃ₗ[ℝ] V) (h : ∀ v w, B (e v) (e w) = form.eval₂ x v w) :
-    (form.bilinFormAt x).Nondegenerate ↔ B.Nondegenerate := by
-  have hB : LinearMap.BilinForm.congr e (form.bilinFormAt x) = B := by
-    ext a b
-    obtain ⟨v, rfl⟩ := e.surjective a
-    obtain ⟨w, rfl⟩ := e.surjective b
-    rw [LinearMap.BilinForm.congr_apply, e.symm_apply_apply, e.symm_apply_apply,
-      SmoothForm.bilinFormAt_apply, h]
-  rw [← LinearMap.BilinForm.nondegenerate_congr_iff e, hB]
-
 end Helpers
 
 section Transport
