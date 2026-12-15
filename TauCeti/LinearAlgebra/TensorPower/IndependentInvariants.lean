@@ -30,10 +30,6 @@ section
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
-/-- The zeroth tensor power is flat since it is the scalar ring. -/
-instance flat_zero : Module.Flat R (⨂[R]^0 M) :=
-  Module.Flat.of_linearEquiv algebraMap₀.symm
-
 /-- The degree-zero symmetric tensors are flat over the scalar ring. -/
 instance flat_symmetricTensors_zero : Module.Flat R (symmetricTensors R M 0) :=
   Module.Flat.of_linearEquiv (symmetricTensorsZeroEquiv R M)
@@ -45,10 +41,10 @@ instance flat_symmetricTensors_one [Module.Flat R M] :
 
 end
 
-/-- Symmetric tensors of a free module are flat, since their inclusion into the tensor
+/-- Symmetric tensors of a projective module are flat, since their inclusion into the tensor
 power splits. -/
 instance flat_symmetricTensors {R M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [Module.Free R M] (n : ℕ) :
+    [Module R M] [Module.Projective R M] (n : ℕ) :
     Module.Flat R (symmetricTensors R M n) := by
   obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype (R := R) (M := M) n
   exact Module.Flat.of_retract _ r hr

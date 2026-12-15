@@ -311,7 +311,7 @@ private theorem symmetricTensorMap_bijective_of_basis :
 
 omit [DecidableEq κ] in
 /-- The inclusion of symmetric tensors of a free module splits over the base ring. -/
-theorem _root_.TensorPower.exists_leftInverse_symmetricTensors_subtype (d : ℕ)
+private theorem exists_leftInverse_symmetricTensors_subtype_of_free (d : ℕ)
     [Module.Free R M] :
     ∃ r : (⨂[R]^d M) →ₗ[R] TensorPower.symmetricTensors R M d,
       r ∘ₗ (TensorPower.symmetricTensors R M d).subtype = LinearMap.id := by
@@ -324,6 +324,23 @@ theorem _root_.TensorPower.exists_leftInverse_symmetricTensors_subtype (d : ℕ)
     fromTensorPower_comp_toTensorPower, LinearMap.id_apply]
 
 end Free
+
+open TensorPower in
+/-- The inclusion of symmetric tensors of a projective module splits over the base ring.
+Transport the free splitting along a retraction onto the module. -/
+theorem _root_.TensorPower.exists_leftInverse_symmetricTensors_subtype (d : ℕ)
+    [Module.Projective R M] :
+    ∃ r : (⨂[R]^d M) →ₗ[R] symmetricTensors R M d,
+      r ∘ₗ (symmetricTensors R M d).subtype = LinearMap.id := by
+  obtain ⟨i, hi⟩ := Module.projective_def'.mp ‹Module.Projective R M›
+  let p := Finsupp.linearCombination R (id : M → M)
+  obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype_of_free (R := R) (M := M →₀ R) d
+  refine ⟨mapSymmetricTensors p d ∘ₗ r ∘ₗ PiTensorProduct.map (fun _ ↦ i), ?_⟩
+  ext1 x
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.id_apply]
+  rw [← coe_mapSymmetricTensors_apply, ← Submodule.subtype_apply, ← LinearMap.comp_apply r,
+    hr, LinearMap.id_apply, ← LinearMap.comp_apply, mapSymmetricTensors_comp, hi,
+    mapSymmetricTensors_id, LinearMap.id_apply]
 
 /-- For a projective module, Roby's comparison with symmetric tensors is bijective. -/
 theorem symmetricTensorMap_bijective [Module.Projective R M] (d : ℕ) :

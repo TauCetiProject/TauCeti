@@ -185,7 +185,7 @@ theorem symmetricDeterminantInsertion_map
 /-- The word coordinate of determinant insertion on a pure power of a wedge is the
 permanent of the corresponding matrix of two-by-two minors. Coordinates are read in the
 two ordinary tensor powers through the inclusion of the symmetric factors. -/
-theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*}
+theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*}
     (b : Basis ι R M) (u v : M) (s t : Fin n → ι) :
     ((Basis.piTensorProduct fun _ : Fin n ↦ b).tensorProduct
         (Basis.piTensorProduct fun _ : Fin n ↦ b)).repr
@@ -206,7 +206,7 @@ theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*}
 
 /-- For distinct basis vectors, the coordinate at the two ordered constant words in the
 insertion of their wedge power is the factorial of the degree. -/
-theorem repr_symmetricDeterminantInsertion_tprod_wedge_const {ι : Type*}
+theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_wedge_const {ι : Type*}
     (b : Basis ι R M) {a c : ι} (hac : a ≠ c) :
     ((Basis.piTensorProduct fun _ : Fin n ↦ b).tensorProduct
         (Basis.piTensorProduct fun _ : Fin n ↦ b)).repr
@@ -216,7 +216,7 @@ theorem repr_symmetricDeterminantInsertion_tprod_wedge_const {ι : Type*}
             tprod_const_mem_symmetricTensors _⟩)) (fun _ ↦ a, fun _ ↦ c) =
       (n.factorial : R) := by
   classical
-  rw [repr_symmetricDeterminantInsertion_tprod_wedge]
+  rw [b.repr_symmetricDeterminantInsertion_tprod_wedge]
   simp [hac, hac.symm, Fintype.card_perm]
 
 end TensorPower

@@ -49,3 +49,8 @@ instance piTensorProduct {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, Add
   exact of_linearEquiv (PiTensorProduct.reindex R M e)
 
 end Module.Flat
+
+/-- The zeroth tensor power is flat since it is the scalar ring. -/
+instance TensorPower.flat_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] :
+    Module.Flat R (⨂[R] _ : Fin 0, M) :=
+  Module.Flat.of_linearEquiv (PiTensorProduct.isEmptyEquiv (Fin 0))
