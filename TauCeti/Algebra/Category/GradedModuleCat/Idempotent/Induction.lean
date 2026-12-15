@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Corner
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Module.GradedModule.ChangeScalars
@@ -32,6 +33,10 @@ gradings gives ungraded induction `IsIdempotentElem.Induction.functor`.
 
 No flatness, finiteness or field hypothesis is used.
 
+The shift comparison and its component lemmas are adapted from
+`TauCeti.GradedModuleCat.extendScalarsShiftIso` and its surrounding shift API in
+`TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars`.
+
 ## Main definitions
 
 * `IsIdempotentElem.inductionGrading`: the total-degree grading of `Be ⊗_A N`.
@@ -41,6 +46,8 @@ No flatness, finiteness or field hypothesis is used.
   `he.gradedCornerFunctor he₀ ⋙ GradedModuleCat.restrictScalars φ hφ`.
 * `IsIdempotentElem.gradedInductionFunctorCompToModuleCatIso`: forgetting the grading gives
   ungraded induction.
+* `IsIdempotentElem.gradedInductionShiftIso`: graded induction commutes with the grading shifts.
+* `IsIdempotentElem.gradedInductionSpanSingletonIso`: `Be ⊗_A Af ≅ B φ(f)` as graded modules.
 
 ## Main results
 
@@ -295,6 +302,45 @@ theorem gradedInductionFunctorCompToModuleCatIso_inv_app (N : GradedModuleCat.{v
     (he.gradedInductionFunctorCompToModuleCatIso he₀ φ hφ).inv.app N = 𝟙 _ :=
   (rfl)
 
+/-- Shifting `N` by `n` shifts the total degree of `Be ⊗_A N` by `n`. -/
+theorem mem_gradedInductionObj_shiftObj_piece_iff (N : GradedModuleCat.{v} 𝒜) (n p : ℤ)
+    (z : he.gradedInductionObj he₀ φ hφ (N.shiftObj n)) :
+    z ∈ (he.gradedInductionObj he₀ φ hφ (N.shiftObj n)).grading.piece p ↔
+      z ∈ (he.gradedInductionObj he₀ φ hφ N).grading.piece (p - n) := by
+  have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ (N.shiftObj n)
+    (he.gradedInductionObj he₀ φ hφ N).grading.piece LinearMap.id (-n)
+    fun {p q b m} hb hm ↦ by
+      rw [mem_shiftObj_piece_iff] at hm
+      have hbm := he.tmul_mem_gradedInductionObj_piece he₀ φ hφ N hb hm
+      rw [LinearMap.id_apply, ← sub_eq_add_neg]
+      rwa [← add_sub_assoc] at hbm
+  exact ⟨fun hz ↦ by simpa [sub_eq_add_neg] using h.map_mem hz,
+    fun hz ↦ h.mem_of_injective Function.injective_id
+      (by simpa [sub_eq_add_neg] using hz)⟩
+
+/-- Graded induction commutes with the grading shift `N ↦ N{n}`: both composites send `N` to
+`Be ⊗_A N` with its grading shifted by `n`, so the components are identities. -/
+def gradedInductionShiftIso (n : ℤ) :
+    shiftFunctor n ⋙ he.gradedInductionFunctor.{v} he₀ φ hφ ≅
+      he.gradedInductionFunctor.{v} he₀ φ hφ ⋙ shiftFunctor n :=
+  NatIso.ofComponents
+    (fun N ↦ isoMk (LinearEquiv.refl B (he.Induction (RingHomClass.toRingHom φ) N)) fun p z ↦
+      (he.mem_gradedInductionObj_shiftObj_piece_iff he₀ φ hφ N n p z).trans
+        (mem_shiftObj_piece_iff (he.gradedInductionObj he₀ φ hφ N) n p z).symm)
+    fun _ ↦ rfl
+
+/-- The components of `IsIdempotentElem.gradedInductionShiftIso` are identities. -/
+@[simp]
+theorem gradedInductionShiftIso_hom_app_hom (n : ℤ) (N : GradedModuleCat.{v} 𝒜) :
+    ((he.gradedInductionShiftIso he₀ φ hφ n).hom.app N).hom = LinearMap.id :=
+  (rfl)
+
+/-- The inverse components of `IsIdempotentElem.gradedInductionShiftIso` are identities. -/
+@[simp]
+theorem gradedInductionShiftIso_inv_app_hom (n : ℤ) (N : GradedModuleCat.{v} 𝒜) :
+    ((he.gradedInductionShiftIso he₀ φ hφ n).inv.app N).hom = LinearMap.id :=
+  (rfl)
+
 end Functor
 
 /-! ### Graded Frobenius reciprocity -/
@@ -422,5 +468,64 @@ theorem gradedInductionAdjunction_homEquiv_symm_apply_tmul
   exact adjunctionHomEquivInvFun_apply_tmul he he₀ φ hφ g b n
 
 end Adjunction
+
+end IsIdempotentElem
+
+namespace IsIdempotentElem
+
+variable {k : Type uk} {A B : Type uA} [CommRing k] [Ring A] [Ring B]
+  [Algebra k A] [Algebra k B] {𝒜 : ℤ → Submodule k A} {ℬ : ℤ → Submodule k B}
+  [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+  {e : B} (he : IsIdempotentElem e) (he₀ : e ∈ ℬ 0)
+  (φ : A →ₐ[k] he.Corner) (hφ : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → φ a ∈ he.grading ℬ i)
+
+attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTower
+
+/-! ### Induction of the graded projectives `Af` -/
+
+section SpanSingleton
+
+variable {f : A} (hf : IsIdempotentElem f) (hf₀ : f ∈ 𝒜 0)
+
+/-- **Graded induction of a principal idempotent ideal.** For an idempotent `f` of degree zero,
+the graded module `Be ⊗_A Af` induced from the left ideal `Af` is the graded left ideal `B φ(f)`,
+by `be ⊗ x ↦ be φ(x)`. -/
+def gradedInductionSpanSingletonIso :
+    he.gradedInductionObj he₀ φ hφ
+        (ofIdeal 𝒜 (Ideal.span {f}) (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩)) ≅
+      ofIdeal ℬ (Ideal.span {(φ f).val})
+        (Ideal.isHomogeneous_span_singleton ℬ ⟨0, (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩) :=
+  isoMk (Induction.spanSingletonEquiv he (RingHomClass.toRingHom φ) hf) fun p z ↦ by
+    have hfwd := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ
+      (ofIdeal 𝒜 (Ideal.span {f}) (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩))
+      (ofIdeal ℬ (Ideal.span {(φ f).val})
+        (Ideal.isHomogeneous_span_singleton ℬ
+          ⟨0, (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩)).grading.piece
+      (Induction.spanSingletonEquiv he (RingHomClass.toRingHom φ) hf).toLinearMap 0
+      fun {p q b x} hb hx ↦ by
+        rw [mem_ofIdeal_piece_iff] at hx
+        rw [mem_ofIdeal_piece_iff, add_zero]
+        exact (congrArg (· ∈ ℬ (p + q)) (Induction.coe_spanSingletonEquiv_tmul
+          (φ := RingHomClass.toRingHom φ) hf b x)).mpr
+          (SetLike.mul_mem_graded hb ((he.mem_grading_iff ℬ _ _).1 (hφ hx)))
+    exact (hfwd.linearEquiv_mem_piece_iff p z).symm
+
+/-- The isomorphism `IsIdempotentElem.gradedInductionSpanSingletonIso` sends `be ⊗ x` to
+`be φ(x)`. -/
+@[simp]
+theorem coe_gradedInductionSpanSingletonIso_hom_tmul (b : B) (x : (Ideal.span {f} : Ideal A)) :
+    ((he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀).hom.hom
+        (Induction.tmul he (RingHomClass.toRingHom φ) b x) : B) = b * (φ x.val).val :=
+  Induction.coe_spanSingletonEquiv_tmul hf b x
+
+/-- The inverse principal-ideal isomorphism sends `y` to `y ⊗ f`. -/
+@[simp]
+theorem gradedInductionSpanSingletonIso_inv_apply
+    (y : (Ideal.span {(φ f).val} : Ideal B)) :
+    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀).inv.hom y =
+      Induction.tmul he (RingHomClass.toRingHom φ) y.val (TauCeti.spanSingletonGenerator f) :=
+  Induction.spanSingletonEquiv_symm_apply hf y
+
+end SpanSingleton
 
 end IsIdempotentElem

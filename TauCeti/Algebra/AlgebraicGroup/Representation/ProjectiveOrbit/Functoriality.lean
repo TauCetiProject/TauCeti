@@ -101,6 +101,27 @@ theorem projectiveOrbitQuotientProjection_def :
     projectiveOrbitQuotientProjection I m hm e =
       (CommHopfAlgCat.representedQuotientProjection H I e).left := (rfl)
 
+/-- A representing isomorphism compatible with the orbit map on sheaves induces the orbit
+map as its quotient projection over the base field. -/
+theorem representedQuotientProjection_eq_of_comp_hom
+    (he : CommHopfAlgCat.fppfHomogeneousQuotientProjection H I ≫ e.hom.hom =
+      toProjectiveOrbitPoints (H := H) m hm) :
+    CommHopfAlgCat.representedQuotientProjection H I e =
+      Over.homMk (toProjectiveOrbit (H := H) m hm)
+        (toProjectiveOrbit_projectiveOrbitToSpec m hm) :=
+  (CommHopfAlgCat.specPointsHomEquiv H _).injective <| by
+    rw [CommHopfAlgCat.specPointsHomEquiv_representedQuotientProjection,
+      specPointsHomEquiv_toProjectiveOrbit, he]
+
+/-- Compatibility with the orbit map on sheaves identifies the scheme quotient projection
+with the orbit map. -/
+theorem projectiveOrbitQuotientProjection_eq_of_comp_hom
+    (he : CommHopfAlgCat.fppfHomogeneousQuotientProjection H I ≫ e.hom.hom =
+      toProjectiveOrbitPoints (H := H) m hm) :
+    projectiveOrbitQuotientProjection I m hm e = toProjectiveOrbit (H := H) m hm :=
+  (projectiveOrbitQuotientProjection_def ..).trans
+    (congrArg Over.Hom.left (representedQuotientProjection_eq_of_comp_hom I m hm e he))
+
 /-- `projectiveOrbitQuotientProjection` is a morphism over `Spec k`. -/
 @[reassoc (attr := simp)] theorem projectiveOrbitQuotientProjection_toSpec :
     projectiveOrbitQuotientProjection I m hm e ≫ projectiveOrbitToSpec (H := H) m hm =
@@ -142,10 +163,9 @@ variable [_root_.IsReduced H] (I : HopfIdeal k H) (m : M) (hm : Module.IsUnimodu
     CommHopfAlgCat.representedQuotientProjection H I
       (fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset) =
       Over.homMk (toProjectiveOrbit (H := H) m hm) (toProjectiveOrbit_projectiveOrbitToSpec m hm) :=
-  (CommHopfAlgCat.specPointsHomEquiv H _).injective <| by
-    rw [CommHopfAlgCat.specPointsHomEquiv_representedQuotientProjection,
-      specPointsHomEquiv_toProjectiveOrbit, fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom,
-      fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints]
+  representedQuotientProjection_eq_of_comp_hom I m hm _ (by
+    rw [fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom,
+      fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints])
 
 /-- For a reduced group `G` and Chevalley's representing isomorphism, the underlying scheme morphism
 of `representedQuotientProjection` is `toProjectiveOrbit`. -/
