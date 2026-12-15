@@ -70,8 +70,12 @@ theorem map_pullbackComm_milnorBoundary (h : Function.Surjective π₁ ∨ Funct
     apply map_of_linearEquiv
     rw [patchedFiniteProjective_obj, patchedFiniteProjective_obj]
     exact BalancedExtension.equivOfSemilinearEquiv (patchedSubgroupCommEquiv π₁ π₂ u)
-  rw [← map_neg, ← ofMul_inv, ← map_inv, milnorBoundary_mk,
-    milnorBoundary_mk, map_sub, map_nsmul, hM, map_of_finiteProjectiveModulesRegular]
+  -- The sign: `-δ' [u] = δ' [u⁻¹]`, because `AlgebraicK1.mk` and `δ'` are homomorphisms.
+  have hinv : -milnorBoundary π₂ π₁ h.symm (.ofMul (AlgebraicK1.mk Q k u)) =
+      milnorBoundary π₂ π₁ h.symm (.ofMul (AlgebraicK1.mk Q k u⁻¹)) := by
+    rw [map_inv, ofMul_inv, map_neg]
+  rw [hinv]
+  simp only [milnorBoundary_mk, map_sub, map_nsmul, hM, map_of_finiteProjectiveModulesRegular]
 
 /-- **The Milnor boundary changes sign when the legs are swapped**, as an identity of
 homomorphisms `K₁(Q) → K₀(π₂.pullback π₁)`. -/
