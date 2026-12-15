@@ -64,14 +64,6 @@ variable {𝕜 E F G : Type*} [RCLike 𝕜]
   [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
   {d₀ : E →ₗ.[𝕜] F} {d₁ : F →ₗ.[𝕜] G} {ε ε' : F →L[𝕜] F}
 
-/-- A vector `q` differing from a vector `p` of the domain of `f` by an element of `ker f` lies in
-the domain, with the same value. -/
-private theorem exists_apply_eq_of_sub_mem_ker {H : Type*} [AddCommGroup H] [Module 𝕜 H]
-    {f : F →ₗ.[𝕜] H} {p q : F} (hp : p ∈ f.domain) (h : p - q ∈ f.ker) :
-    ∃ hq : q ∈ f.domain, f ⟨q, hq⟩ = f ⟨p, hp⟩ := by
-  have hq : q ∈ f.domain := by simpa using f.domain.sub_mem hp (f.ker_le_domain h)
-  exact ⟨hq, ((sub_mem_ker_iff (x := ⟨p, hp⟩) (y := ⟨q, hq⟩)).1 h).symm⟩
-
 variable {K : Submodule 𝕜 F}
 
 /-- **The decomposition for a weight `N`.** For `K ≤ ker d₁`, every `u ∈ dom d₁` splits as

@@ -35,6 +35,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   graph.
 * `LinearPMap.exists_apply_eq_iff_mem_graph`: `x` lies in the domain with value `y` exactly when
   `(x, y)` lies in the graph.
+* `LinearPMap.exists_apply_eq_of_sub_mem_ker`: a vector differing from a vector of the domain by an
+  element of the kernel lies in the domain, with the same value.
 * `LinearPMap.mem_graph_add_iff`: the graph of a sum `f + g`, defined on the intersection of the
   domains.
 * `LinearPMap.apply_mem_domain_of_anticommute`, `LinearPMap.apply_apply_eq_neg_apply_apply` and
@@ -179,6 +181,14 @@ lies in its graph. -/
 theorem exists_apply_eq_iff_mem_graph {M : Type*} [AddCommGroup M] [Module R M] (f : E →ₗ.[R] M)
     {x : E} {y : M} : (∃ hx : x ∈ f.domain, f ⟨x, hx⟩ = y) ↔ (x, y) ∈ f.graph := by
   simp only [mem_graph_iff, Subtype.exists, exists_and_left, exists_eq_left]
+
+/-- A vector `q` differing from a vector `p` of the domain of a partial linear map `f` by an element
+of `ker f` lies in the domain, with the same value. -/
+theorem exists_apply_eq_of_sub_mem_ker {M : Type*} [AddCommGroup M] [Module R M]
+    {f : E →ₗ.[R] M} {p q : E} (hp : p ∈ f.domain) (h : p - q ∈ f.ker) :
+    ∃ hq : q ∈ f.domain, f ⟨q, hq⟩ = f ⟨p, hp⟩ := by
+  have hq : q ∈ f.domain := by simpa using f.domain.sub_mem hp (f.ker_le_domain h)
+  exact ⟨hq, ((sub_mem_ker_iff (x := ⟨p, hp⟩) (y := ⟨q, hq⟩)).1 h).symm⟩
 
 /-- `(x, z)` lies on the graph of a sum `f + g` exactly when `z = a + b` for points `(x, a)` of
 the graph of `f` and `(x, b)` of the graph of `g`. -/
