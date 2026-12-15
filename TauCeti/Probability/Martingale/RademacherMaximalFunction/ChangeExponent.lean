@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.RademacherMaximalFunction.Binary
+import Mathlib.Analysis.Normed.Lp.lpSpace
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Constructions.UnitInterval.BinaryDigit
-import TauCeti.Probability.Martingale.OnCover.Stopping
 import TauCeti.Probability.Martingale.Transform.Maximal.Extrapolation
 import TauCeti.Topology.Instances.RealVectorSpace
 
