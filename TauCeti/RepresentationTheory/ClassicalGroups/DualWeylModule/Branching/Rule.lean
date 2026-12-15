@@ -53,6 +53,10 @@ from `GL (N + 1) ℂ` to `GL N ℂ` (`TauCeti.nonempty_equiv_rationalWeylRep_com
   intertwines `prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` on
   `∏ τ, GL (Fin (N τ)) ℂ` if and only if it intertwines them on
   `∏ τ, unitaryGroup (Fin (N τ)) ℂ`.
+* `TauCeti.DualWeylModule.exists_eq_smul_kroneckerPi_of_prodSchurRep_glBlockSucc_equivariant`:
+  any Kronecker product of nonzero single-place `unitaryGroup (Fin (N τ)) ℂ`-equivariant matrices
+  spans all `∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant complex matrices (the shape bounds and
+  interlacing are derived from the existence of nonzero intertwiners).
 * `TauCeti.DualWeylModule.ne_zero_of_spans_unitary_branching` and
   `TauCeti.DualWeylModule.prodSchurRep_glBlockSucc_equivariant_iff_exists_smul`: under the shape
   bounds `∀ τ, (μ τ).colLen 0 ≤ N τ + 1`, `∀ τ, (μ₀ τ).colLen 0 ≤ N τ` and interlacing at every
@@ -67,6 +71,14 @@ from `GL (N + 1) ℂ` to `GL N ℂ` (`TauCeti.nonempty_equiv_rationalWeylRep_com
   **255**, Springer (2009), Theorem 8.1.1 (multiplicity-free branching from `GL_N` to `GL_{N-1}`).
 * W. Fulton and J. Harris, *Representation Theory: A First Course*, Grad. Texts in Math. **129**,
   Springer (1991), Lecture 15.
+
+## Provenance
+
+`TauCeti.DualWeylModule.exists_eq_smul_kroneckerPi_of_prodSchurRep_glBlockSucc_equivariant`
+supplies the Kronecker-product spanning step for the multi-place branching uniqueness in
+`New.GL.exists_branching_matrix` in `grh/src/Lib/GLn/Branching/IntegralMap.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), in Tau Ceti's semistandard-tableau model `prodSchurRep`.
 -/
 
 public section
@@ -261,6 +273,41 @@ theorem exists_ne_zero_prodSchurRep_glBlockSucc_equivariant
     funext τ
     exact hT_eq τ (g τ)
 
+/-- **Unitary slice equivariance for multi-place branching intertwiners.** If `T` intertwines
+`prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` on
+`∏ τ, unitaryGroup (Fin (N τ)) ℂ`, then every `τ₀`-slice of `T` is
+`unitaryGroup (Fin (N τ₀)) ℂ`-equivariant. -/
+private theorem prodSchurRep_glBlockSucc_slice_equivariant
+    (T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ)
+    (hu : ∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
+      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+          (fun τ ↦ glBlockSucc ℂ (N τ) (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
+        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
+          (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T)
+    (τ₀ : Φ) (i : ∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (j : ∀ τ, BoundedSSYT (N τ + 1) (μ τ))
+    (u₀ : unitaryGroup (Fin (N τ₀)) ℂ) :
+    (Matrix.of fun r c ↦ T (Function.update i τ₀ r) (Function.update j τ₀ c)) *
+        (schurRep (R := ℂ) (N := N τ₀ + 1) (μ τ₀) (e τ₀)
+          (glBlockSucc ℂ (N τ₀) (Unitary.toUnits u₀)) : Matrix _ _ ℂ) =
+      (schurRep (R := ℂ) (N := N τ₀) (μ₀ τ₀) (e₀ τ₀) (Unitary.toUnits u₀) : Matrix _ _ ℂ) *
+        Matrix.of fun r c ↦ T (Function.update i τ₀ r) (Function.update j τ₀ c) := by
+  have hgl : (fun τ ↦ glBlockSucc ℂ (N τ)
+        (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ (Unitary.toUnits u₀) τ)) =
+      Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ + 1)) ℂ) τ₀
+        (glBlockSucc ℂ (N τ₀) (Unitary.toUnits u₀)) :=
+    funext fun τ ↦ Pi.apply_mulSingle (fun τ ↦ glBlockSucc ℂ (N τ)) (fun _ ↦ map_one _) τ₀ _ τ
+  have hu0 := hu (Pi.mulSingle (M := fun τ ↦ unitaryGroup (Fin (N τ)) ℂ) τ₀ u₀)
+  have hms : ∀ τ, Unitary.toUnits
+      (Pi.mulSingle (M := fun τ ↦ unitaryGroup (Fin (N τ)) ℂ) τ₀ u₀ τ) =
+      Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ (Unitary.toUnits u₀) τ := fun τ ↦
+    Pi.apply_mulSingle
+      (fun τ ↦ (Unitary.toUnits : unitaryGroup (Fin (N τ)) ℂ →* GL (Fin (N τ)) ℂ))
+      (fun _ ↦ map_one _) τ₀ u₀ τ
+  simp_rw [hms] at hu0
+  rw [hgl, coe_prodSchurRep_mulSingle (N := fun τ ↦ N τ + 1) μ e,
+    coe_prodSchurRep_mulSingle (N := N) μ₀ e₀, mul_kroneckerPi_update_one_eq_iff_slice] at hu0
+  exact hu0 i j
+
 /-- **Single-coordinate unitary trick for multi-place branching intertwiners.** If a complex matrix
 `T` intertwines `prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` on
 `∏ τ, unitaryGroup (Fin (N τ)) ℂ`, then it intertwines them on every single-coordinate element
@@ -278,28 +325,16 @@ private theorem prodSchurRep_glBlockSucc_mulSingle_equivariant
           (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ h τ)) : Matrix _ _ ℂ) =
       (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
         (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ h) : Matrix _ _ ℂ) * T := by
-  have hgl (k : GL (Fin (N τ₀)) ℂ) :
-      (fun τ ↦ glBlockSucc ℂ (N τ) (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ k τ)) =
-        Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ + 1)) ℂ) τ₀ (glBlockSucc ℂ (N τ₀) k) :=
-    funext fun τ ↦ Pi.apply_mulSingle (fun τ ↦ glBlockSucc ℂ (N τ)) (fun _ ↦ map_one _) τ₀ k τ
+  have hgl : (fun τ ↦ glBlockSucc ℂ (N τ) (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ h τ)) =
+      Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ + 1)) ℂ) τ₀ (glBlockSucc ℂ (N τ₀) h) :=
+    funext fun τ ↦ Pi.apply_mulSingle (fun τ ↦ glBlockSucc ℂ (N τ)) (fun _ ↦ map_one _) τ₀ h τ
   rw [hgl, coe_prodSchurRep_mulSingle (N := fun τ ↦ N τ + 1) μ e,
     coe_prodSchurRep_mulSingle (N := N) μ₀ e₀, mul_kroneckerPi_update_one_eq_iff_slice]
   intro i j
-  refine (schurRep_glBlockSucc_equivariant_iff_unitary (μ := μ τ₀) (μ₀ := μ₀ τ₀)
+  exact (schurRep_glBlockSucc_equivariant_iff_unitary (μ := μ τ₀) (μ₀ := μ₀ τ₀)
     (e := e τ₀) (e₀ := e₀ τ₀)
-    (Matrix.of fun r c ↦ T (Function.update i τ₀ r) (Function.update j τ₀ c))).mpr ?_ h
-  intro u₀
-  have hu0 := hu (Pi.mulSingle (M := fun τ ↦ unitaryGroup (Fin (N τ)) ℂ) τ₀ u₀)
-  have hms : ∀ τ, Unitary.toUnits
-      (Pi.mulSingle (M := fun τ ↦ unitaryGroup (Fin (N τ)) ℂ) τ₀ u₀ τ) =
-      Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ (Unitary.toUnits u₀) τ := fun τ ↦
-    Pi.apply_mulSingle
-      (fun τ ↦ (Unitary.toUnits : unitaryGroup (Fin (N τ)) ℂ →* GL (Fin (N τ)) ℂ))
-      (fun _ ↦ map_one _) τ₀ u₀ τ
-  simp_rw [hms] at hu0
-  rw [hgl, coe_prodSchurRep_mulSingle (N := fun τ ↦ N τ + 1) μ e,
-    coe_prodSchurRep_mulSingle (N := N) μ₀ e₀, mul_kroneckerPi_update_one_eq_iff_slice] at hu0
-  exact hu0 i j
+    (Matrix.of fun r c ↦ T (Function.update i τ₀ r) (Function.update j τ₀ c))).mpr
+    (prodSchurRep_glBlockSucc_slice_equivariant T hu τ₀ i j) h
 
 /-- **Multi-place unitary trick for branching intertwiners.** A complex matrix intertwines
 `prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` for all
@@ -333,6 +368,62 @@ theorem prodSchurRep_glBlockSucc_equivariant_iff_unitary
         rw [hx, Matrix.mul_assoc, hy, Matrix.mul_assoc] }
   exact Submonoid.pi_mem_of_mulSingle_mem (H := H) g fun τ ↦
     prodSchurRep_glBlockSucc_mulSingle_equivariant T hu τ (g τ)
+
+/-- **Any Kronecker product of nonzero single-place branching intertwiners spans the multi-place
+intertwiner line.** If each `B τ` is a nonzero `unitaryGroup (Fin (N τ)) ℂ`-equivariant matrix,
+then every `∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant matrix `T` is a complex multiple of
+`kroneckerPi B`. -/
+theorem exists_eq_smul_kroneckerPi_of_prodSchurRep_glBlockSucc_equivariant
+    (B : ∀ τ, Matrix (BoundedSSYT (N τ) (μ₀ τ)) (BoundedSSYT (N τ + 1) (μ τ)) ℂ)
+    (hB_ne : ∀ τ, B τ ≠ 0)
+    (hB_eq : ∀ τ (u : unitaryGroup (Fin (N τ)) ℂ),
+      B τ * (schurRep (R := ℂ) (N := N τ + 1) (μ τ) (e τ)
+          (glBlockSucc ℂ (N τ) (Unitary.toUnits u)) : Matrix _ _ ℂ) =
+        (schurRep (R := ℂ) (N := N τ) (μ₀ τ) (e₀ τ) (Unitary.toUnits u) : Matrix _ _ ℂ) * B τ)
+    (T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ)
+    (hT : ∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
+      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+          (fun τ ↦ glBlockSucc ℂ (N τ) (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
+        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
+          (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T) :
+    ∃ c : ℂ, T = c • kroneckerPi B := by
+  refine Matrix.exists_eq_smul_kroneckerPi_of_slice B T fun τ₀ i j ↦ ?_
+  have hμ : (μ τ₀).colLen 0 ≤ N τ₀ + 1 := by
+    by_contra hlt
+    have : IsEmpty (BoundedSSYT (N τ₀ + 1) (μ τ₀)) :=
+      BoundedSSYT.isEmpty_of_lt_colLen (Nat.lt_of_not_ge hlt)
+    exact hB_ne τ₀ (Matrix.ext fun _ c ↦ isEmptyElim c)
+  have hμ₀ : (μ₀ τ₀).colLen 0 ≤ N τ₀ := by
+    by_contra hlt
+    have : IsEmpty (BoundedSSYT (N τ₀) (μ₀ τ₀)) :=
+      BoundedSSYT.isEmpty_of_lt_colLen (Nat.lt_of_not_ge hlt)
+    exact hB_ne τ₀ (Matrix.ext fun r _ ↦ isEmptyElim r)
+  have hint : (weightOfShape (N τ₀) (μ₀ τ₀)).shift (e₀ τ₀) ∈
+      interlacingWeights ((weightOfShape (N τ₀ + 1) (μ τ₀)).shift (e τ₀)) := by
+    by_contra hnot
+    have hfin : Module.finrank ℂ (IntertwiningMap
+        ((Representation.ofGL (schurRep (R := ℂ) (N := N τ₀ + 1) (μ τ₀) (e τ₀))).comp
+          (glBlockSucc ℂ (N τ₀)))
+        (Representation.ofGL (schurRep (R := ℂ) (N := N τ₀) (μ₀ τ₀) (e₀ τ₀)))) = 0 := by
+      simp [finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc hμ hμ₀, hnot]
+    have hsub := Module.finrank_zero_iff.mp hfin
+    have hgl := (isIntertwiningMap_schurRep_glBlockSucc_iff (B τ₀)).mpr
+      ((schurRep_glBlockSucc_equivariant_iff_unitary (B τ₀)).mpr (hB_eq τ₀))
+    let fB := (B τ₀).mulVecLin.intertwiningMap_of_isIntertwiningMap
+      ((Representation.ofGL (schurRep (R := ℂ) (N := N τ₀ + 1) (μ τ₀) (e τ₀))).comp
+        (glBlockSucc ℂ (N τ₀)))
+      (Representation.ofGL (schurRep (R := ℂ) (N := N τ₀) (μ₀ τ₀) (e₀ τ₀)))
+      hgl.isIntertwining
+    have hf0 : fB = 0 := Subsingleton.elim _ _
+    exact hB_ne τ₀ <| Matrix.mulVecLin_injective
+      ((congrArg IntertwiningMap.toLinearMap hf0).trans
+        (by rw [IntertwiningMap.zero_toLinearMap, Matrix.mulVecLin_zero]))
+  obtain ⟨T₀, _, _, hspan₀⟩ :=
+    exists_ne_zero_schurRep_glBlockSucc_equivariant hμ hμ₀ hint
+  obtain ⟨cB, hcB⟩ := hspan₀ (B τ₀) (hB_eq τ₀)
+  have hcB_ne : cB ≠ 0 := by rintro rfl; exact hB_ne τ₀ (by simpa using hcB)
+  obtain ⟨cT, hcT⟩ := hspan₀ _ (prodSchurRep_glBlockSucc_slice_equivariant T hT τ₀ i j)
+  exact ⟨cT * cB⁻¹, by rw [hcT, hcB, smul_smul, inv_mul_cancel_right₀ hcB_ne]⟩
 
 /-- **Nonvanishing of a spanning branching matrix.** When `(μ τ).colLen 0 ≤ N τ + 1`,
 `(μ₀ τ).colLen 0 ≤ N τ`, and the shifted highest weights interlace at every place `τ`, if every

@@ -49,10 +49,12 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   inside `kroneckerPi`.
 * `Matrix.mul_kroneckerPi_update_one_apply`, `Matrix.kroneckerPi_update_one_mul_apply`,
   `Matrix.mul_kroneckerPi_update_one_eq_slice_mul_apply`,
-  `Matrix.kroneckerPi_update_one_mul_eq_mul_slice_apply`, and
-  `Matrix.mul_kroneckerPi_update_one_eq_iff_slice`: right/left multiplication and intertwining by
+  `Matrix.kroneckerPi_update_one_mul_eq_mul_slice_apply`,
+  `Matrix.mul_kroneckerPi_update_one_eq_iff_slice`, and
+  `Matrix.exists_eq_smul_kroneckerPi_of_slice`: right/left multiplication and intertwining by
   a single-factor `kroneckerPi` equal to `1` away from `s₀` act entrywise and slicewise along the
-  `s₀`-th coordinate.
+  `s₀`-th coordinate, and a matrix whose coordinate slices are scalar multiples of factors `B s` is
+  a scalar multiple of `kroneckerPi B`.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
 * `Matrix.kroneckerPi_mulVec_comp_funUnique` and
@@ -333,6 +335,68 @@ theorem mul_kroneckerPi_update_one_eq_iff_slice {S R : Type*} [Fintype S] [Decid
     rw [mul_kroneckerPi_update_one_eq_slice_mul_apply,
       kroneckerPi_update_one_mul_eq_mul_slice_apply]
     exact congrFun (congrFun (h i j) (i s₀)) (j s₀)
+
+private theorem slice_prod_step {S R : Type*} [DecidableEq S] [CommMonoid R]
+    {a b : S → Type*} (B : ∀ s : S, Matrix (a s) (b s) R) (T : Matrix (∀ s, a s) (∀ s, b s) R)
+    (hslice : ∀ (s₀ : S) (i : ∀ s, a s) (j : ∀ s, b s), ∃ c : R,
+      (Matrix.of fun r k ↦ T (Function.update i s₀ r) (Function.update j s₀ k)) = c • B s₀)
+    (r₀ : ∀ s, a s) (k₀ : ∀ s, b s) (i : ∀ s, a s) (j : ∀ s, b s) (t : Finset S) :
+    T (t.piecewise i r₀) (t.piecewise j k₀) * ∏ s ∈ t, B s (r₀ s) (k₀ s) =
+      T r₀ k₀ * ∏ s ∈ t, B s (i s) (j s) := by
+  induction t using Finset.induction_on with
+  | empty => simp
+  | @insert s₀ t hs₀ ih =>
+    obtain ⟨d, hd⟩ := hslice s₀ (t.piecewise i r₀) (t.piecewise j k₀)
+    have h1 := congrFun (congrFun hd (i s₀)) (j s₀)
+    simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul] at h1
+    have h2 : T (t.piecewise i r₀) (t.piecewise j k₀) = d * B s₀ (r₀ s₀) (k₀ s₀) := by
+      have h := congrFun (congrFun hd (t.piecewise i r₀ s₀)) (t.piecewise j k₀ s₀)
+      rw [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, Function.update_eq_self,
+        Function.update_eq_self, Finset.piecewise_eq_of_notMem _ _ _ hs₀,
+        Finset.piecewise_eq_of_notMem _ _ _ hs₀] at h
+      exact h
+    rw [Finset.piecewise_insert, Finset.piecewise_insert, Finset.prod_insert hs₀,
+      Finset.prod_insert hs₀, h1]
+    rw [h2] at ih
+    calc
+      d * B s₀ (i s₀) (j s₀) * (B s₀ (r₀ s₀) (k₀ s₀) * ∏ x ∈ t, B x (r₀ x) (k₀ x))
+        = (d * B s₀ (r₀ s₀) (k₀ s₀) * ∏ x ∈ t, B x (r₀ x) (k₀ x)) * B s₀ (i s₀) (j s₀) := by
+          ac_rfl
+      _ = (T r₀ k₀ * ∏ x ∈ t, B x (i x) (j x)) * B s₀ (i s₀) (j s₀) := by rw [ih]
+      _ = T r₀ k₀ * (B s₀ (i s₀) (j s₀) * ∏ x ∈ t, B x (i x) (j x)) := by ac_rfl
+
+/-- **Slice criterion for scalar multiples of a Kronecker product.** If every `s₀`-slice of
+`T : Matrix (∀ s, a s) (∀ s, b s) R` is a scalar multiple of `B s₀`, then `T = c • kroneckerPi B`
+for some `c : R`. -/
+theorem exists_eq_smul_kroneckerPi_of_slice {S R : Type*} [Fintype S] [DecidableEq S]
+    [CommGroupWithZero R] {a b : S → Type*}
+    (B : ∀ s : S, Matrix (a s) (b s) R) (T : Matrix (∀ s, a s) (∀ s, b s) R)
+    (hslice : ∀ (s₀ : S) (i : ∀ s, a s) (j : ∀ s, b s), ∃ c : R,
+      (Matrix.of fun r k ↦ T (Function.update i s₀ r) (Function.update j s₀ k)) = c • B s₀) :
+    ∃ c : R, T = c • kroneckerPi B := by
+  by_cases hB : ∀ s, B s ≠ 0
+  · have hne : ∀ s, ∃ r k, B s r k ≠ 0 := fun s ↦ by
+      by_contra h
+      push Not at h
+      exact hB s (Matrix.ext fun r k ↦ h r k)
+    choose r₀ k₀ hBk using hne
+    have hprod_ne : (∏ s : S, B s (r₀ s) (k₀ s)) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun s _ ↦ hBk s
+    refine ⟨T r₀ k₀ * (∏ s : S, B s (r₀ s) (k₀ s))⁻¹, Matrix.ext fun i j ↦ ?_⟩
+    have huniv := slice_prod_step B T hslice r₀ k₀ i j Finset.univ
+    simp only [Finset.piecewise_univ] at huniv
+    simp only [Matrix.smul_apply, kroneckerPi_apply, smul_eq_mul]
+    calc
+      T i j = (T i j * ∏ s, B s (r₀ s) (k₀ s)) * (∏ s, B s (r₀ s) (k₀ s))⁻¹ :=
+        (mul_inv_cancel_right₀ hprod_ne _).symm
+      _ = (T r₀ k₀ * ∏ s, B s (i s) (j s)) * (∏ s, B s (r₀ s) (k₀ s))⁻¹ := by rw [huniv]
+      _ = T r₀ k₀ * (∏ s, B s (r₀ s) (k₀ s))⁻¹ * ∏ s, B s (i s) (j s) := by ac_rfl
+  · push Not at hB
+    obtain ⟨s₀, hs₀⟩ := hB
+    refine ⟨0, Matrix.ext fun i j ↦ ?_⟩
+    obtain ⟨c, hc⟩ := hslice s₀ i j
+    have h0 := congrFun (congrFun hc (i s₀)) (j s₀)
+    simpa [hs₀] using h0
 
 /-- Reindexing a two-factor `kroneckerPi` (indexed by `Fin 2`) along `piFinTwoEquiv` recovers the
 binary Kronecker product `A 0 ⊗ₖ A 1`. -/
