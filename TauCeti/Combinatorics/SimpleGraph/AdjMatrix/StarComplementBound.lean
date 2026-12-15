@@ -215,27 +215,40 @@ theorem sum_neighborFinset_sq_eq_of_mul_diagonal_mul_eq_zero {V : Type*} [Fintyp
   · linarith
 
 /-- For `θ ≠ 0` on a nonempty vertex type, `θ I - A` has positive rank. -/
-theorem one_le_rank_smul_one_sub_adjMatrix {V : Type*} [Fintype V] [DecidableEq V]
+theorem one_le_rank_smul_one_sub_adjMatrix {V : Type*} [Finite V] [DecidableEq V]
     [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] {θ : ℝ} (hθ : θ ≠ 0) :
     1 ≤ (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank := by
-  sorry
+  obtain ⟨v⟩ := ‹Nonempty V›
+  by_contra h
+  have h0 : θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ = 0 := rank_eq_zero_iff.1 (by omega)
+  have h0 := congrFun (congrFun h0 v) v
+  exact hθ (by simpa using h0)
 
 /-- Isomorphic graphs have the same rank of `θ I - A`. -/
-theorem Iso.rank_smul_one_sub_adjMatrix {V W : Type*} [Fintype V] [DecidableEq V]
-    [Fintype W] [DecidableEq W] {G : SimpleGraph V} {G' : SimpleGraph W} [DecidableRel G.Adj]
+theorem Iso.rank_smul_one_sub_adjMatrix {V W : Type*} [Finite V] [DecidableEq V]
+    [Finite W] [DecidableEq W] {G : SimpleGraph V} {G' : SimpleGraph W} [DecidableRel G.Adj]
     [DecidableRel G'.Adj] (e : G ≃g G') (θ : ℝ) :
     (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank =
       (θ • (1 : Matrix W W ℝ) - G'.adjMatrix ℝ).rank := by
-  sorry
+  have : θ • (1 : Matrix W W ℝ) - G'.adjMatrix ℝ =
+      reindex e.toEquiv e.toEquiv (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) := by
+    ext i j
+    simp only [reindex_apply, submatrix_apply, Matrix.sub_apply, Matrix.smul_apply,
+      Matrix.one_apply, adjMatrix_apply, EmbeddingLike.apply_eq_iff_eq]
+    have he : G.Adj (e.toEquiv.symm i) (e.toEquiv.symm j) ↔ G'.Adj i j := e.symm.map_adj_iff
+    simp only [he]
+  rw [this, rank_reindex]
 
 /-- The rank of `θ I - A` is additive over disjoint unions. -/
-theorem rank_smul_one_sub_adjMatrix_sum {V W : Type*} [Fintype V] [DecidableEq V]
-    [Fintype W] [DecidableEq W] (G : SimpleGraph V) (H : SimpleGraph W) [DecidableRel G.Adj]
+theorem rank_smul_one_sub_adjMatrix_sum {V W : Type*} [Finite V] [DecidableEq V]
+    [Finite W] [DecidableEq W] (G : SimpleGraph V) (H : SimpleGraph W) [DecidableRel G.Adj]
     [DecidableRel H.Adj] [DecidableRel (G ⊕g H).Adj] (θ : ℝ) :
     (θ • (1 : Matrix (V ⊕ W) (V ⊕ W) ℝ) - (G ⊕g H).adjMatrix ℝ).rank =
       (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank +
         (θ • (1 : Matrix W W ℝ) - H.adjMatrix ℝ).rank := by
-  sorry
+  rw [← rank_fromBlocks_zero₁₂_zero₂₁]
+  congr 1
+  ext (i | i) (j | j) <;> simp [Matrix.one_apply, adjMatrix_apply]
 
 /-- A graph with no edge between `s` and `sᶜ` is the disjoint union of the induced graphs. -/
 theorem nonempty_iso_sum_induce_compl {V : Type*} (G : SimpleGraph V) (s : Set V)
