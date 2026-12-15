@@ -28,7 +28,7 @@ arbitrary sets. On the hyperplane the divided difference takes the coordinate-sl
 * `TauCeti.analyticAt_dslope_update`: the combined coordinate divided-difference theorem.
 * `AnalyticOnNhd.dslope_update`: coordinate divided differences preserve neighborhood
   analyticity when the function is analytic near both the source and updated points.
-* `TauCeti.analyticAt_dslope_fst`: the divided difference in the first variable of a function on
+* `AnalyticAt.dslope_fst`: the divided difference in the first variable of a function on
   `𝕜 × 𝕜`.
 -/
 
@@ -149,7 +149,7 @@ theorem AnalyticOnNhd.dslope_update [CompleteSpace F] {s t : Set (ι → 𝕜)}
 /-- With complete target, the divided difference in the first variable of a function on `𝕜 × 𝕜`
 analytic at `p` and at `(c, p.2)` is analytic at `p`: `TauCeti.analyticAt_dslope_update`
 transported to `𝕜 × 𝕜`. -/
-theorem TauCeti.analyticAt_dslope_fst [CompleteSpace F] {g : 𝕜 × 𝕜 → F} {c : 𝕜} {p : 𝕜 × 𝕜}
+theorem AnalyticAt.dslope_fst [CompleteSpace F] {g : 𝕜 × 𝕜 → F} {c : 𝕜} {p : 𝕜 × 𝕜}
     (hp : AnalyticAt 𝕜 g p) (hc : AnalyticAt 𝕜 g (c, p.2)) :
     AnalyticAt 𝕜 (fun q : 𝕜 × 𝕜 ↦ dslope (fun w ↦ g (w, q.2)) c q.1) p := by
   let e := ContinuousLinearEquiv.finTwoArrow 𝕜 𝕜

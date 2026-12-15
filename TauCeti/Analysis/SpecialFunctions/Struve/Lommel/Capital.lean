@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
 public import TauCeti.Analysis.SpecialFunctions.Struve.Lommel.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Calculus.DSlope.Analytic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
@@ -31,35 +32,35 @@ equation (DLMF 11.9.5):
 
 with `a = ½(μ − ν + 1)` and `b = ½(μ + ν + 1)`. This formula is `Complex.lommelCapitalSFormula`.
 At the exceptional parameters `μ ± ν ∈ {−1, −3, −5, …}`, where `a` or `b` is a pole of `Γ`, the
-Lommel function `Complex.lommelCapitalS` is defined as the limit of the formula in `μ`. For `z`
-in the slit plane these singularities are removable; elsewhere (for instance at `z = 0`, where
-the formula may diverge) the value at the exceptional parameters is unspecified.
+Lommel function `Complex.lommelCapitalS` is defined as the limit of the formula in `μ`. For
+`z ≠ 0` these singularities are removable; at `z = 0`, where the formula may diverge, the value at
+the exceptional parameters is unspecified.
 
 ## Main results
 
 * `Complex.analyticAt_uncurry_lommelCapitalS`: `S_{μ,ν}(z)` is jointly analytic in `μ` and in `z`
-  in the slit plane; in particular `μ ↦ S_{μ,ν}(z)` is entire
-  (`Complex.differentiable_lommelCapitalS`), and it is the limit of the formula at every `μ`
-  (`Complex.tendsto_lommelCapitalSFormula`).
+  in the slit plane.
+* `Complex.differentiable_lommelCapitalS`, `Complex.tendsto_lommelCapitalSFormula`: for `z ≠ 0`,
+  `μ ↦ S_{μ,ν}(z)` is entire, and it is the limit of the formula at every `μ`.
 * `Complex.lommelCapitalS_neg`: the symmetry `S_{μ,−ν} = S_{μ,ν}` (DLMF 11.9.6).
 * `Complex.lommelCapitalS_ode`: Lommel's equation (DLMF 11.9.1), at all parameters, on the slit
   plane.
 * `Complex.lommelCapitalS_add_two`: `S_{μ+2,ν}(z) = z^{μ+1} − ((μ + 1)² − ν²) S_{μ,ν}(z)`, at all
-  parameters, on the slit plane (Gradshteyn–Ryzhik 8.575).
+  parameters, for `z ≠ 0` (Gradshteyn–Ryzhik 8.575).
 
 ## Proof outline
 
 With the Lommel kernel `L_{a,b}` (`Complex.lommelKernel` at `σ = −1`), the formula is
 `2^{μ−1} Γ(a) Γ(b) N(a, b, z)` with the numerator
-`N(a, b, z) = L_{a,b}(z) − cos(aπ) J_{b−a}(z) − sin(aπ) Y_{b−a}(z)`. Throughout, `z` is in the
-slit plane. The numerator vanishes at `a = −n`, where the series of `L_{−n,b}` reduces to that of
+`N(a, b, z) = L_{a,b}(z) − cos(aπ) J_{b−a}(z) − sin(aπ) Y_{b−a}(z)`. Throughout, `z ≠ 0`. The
+numerator vanishes at `a = −n`, where the series of `L_{−n,b}` reduces to that of
 `(−1)ⁿ J_{b+n}`, and it is symmetric in `a` and `b`, by the connection formulas
 `Complex.besselJ_neg_left` and `Complex.besselY_neg_left`. So at every `μ₀` the numerator
 vanishes to at least the order of the pole of `Γ(a) Γ(b)`, and the formula is, near `μ₀`, an
-analytic function times an iterated divided difference in `μ` of the numerator, which is jointly
-analytic by `TauCeti.analyticAt_dslope_fst`. Lommel's equation and the recurrence hold at the
-regular parameters by those of `s_{μ,ν}`, `J_ν` and `Y_ν`, and extend to the exceptional ones by
-continuity in `μ`.
+analytic function times an iterated divided difference in `μ` of the numerator, which is entire in
+`μ` and, for `z` in the slit plane, jointly analytic in `(μ, z)` by `AnalyticAt.dslope_fst`.
+Lommel's equation (on the slit plane) and the recurrence hold at the regular parameters by those of
+`s_{μ,ν}`, `J_ν` and `Y_ν`, and extend to the exceptional ones by continuity in `μ`.
 
 The numerator and the extension by continuity are adapted from B. Braams, `lean-DLMF`,
 <https://github.com/bjbraams/lean-DLMF>, file `DLMF/Struve/Lommel.lean` (`lommelNumerator`,
@@ -95,9 +96,9 @@ def lommelCapitalSFormula (μ ν z : ℂ) : ℂ :=
 open scoped Classical in
 /-- The Lommel function `S_{μ,ν}(z)` (DLMF 11.9.5): the formula
 `Complex.lommelCapitalSFormula` at the regular parameters, and `limUnder` of the formula in `μ`
-at the exceptional parameters `μ ± ν ∈ {−1, −3, −5, …}`. For `z` in the slit plane this limit
-exists (`Complex.tendsto_lommelCapitalSFormula`); otherwise, e.g. for `lommelCapitalS (-1) 0 0`,
-the value is unspecified. -/
+at the exceptional parameters `μ ± ν ∈ {−1, −3, −5, …}`. For `z ≠ 0` this limit exists
+(`Complex.tendsto_lommelCapitalSFormula`); for `z = 0` it may not, and then the value, e.g. of
+`lommelCapitalS (-1) 0 0`, is unspecified. -/
 def lommelCapitalS (μ ν z : ℂ) : ℂ :=
   if ∃ n : ℕ, μ - ν = -(2 * n + 1) ∨ μ + ν = -(2 * n + 1) then
     limUnder (𝓝[≠] μ) (fun μ' => lommelCapitalSFormula μ' ν z)
@@ -258,19 +259,19 @@ private theorem analyticAt_lommelNumerator_path (ν : ℂ) {p : ℂ × ℂ} (hp 
   exact hL.sub ((hc.mul ((analyticAt_besselJ ν hp).comp analyticAt_snd)).add
     (hs.mul ((analyticOnNhd_besselY ν p.2 hp).comp analyticAt_snd)))
 
-/-- For fixed `z` in the slit plane, the numerator is differentiable in `(a, b)`. -/
-private theorem differentiableAt_lommelNumerator {z : ℂ} (hz : z ∈ slitPlane) (p : ℂ × ℂ) :
-    DifferentiableAt ℂ (fun q : ℂ × ℂ => lommelNumerator q.1 q.2 z) p := by
-  have hz0 := slitPlane_ne_zero hz
-  have hL := (analyticAt_uncurry_lommelKernel (-1) (p := (p.1, p.2, z)) hz).comp
-    (f := fun q : ℂ × ℂ => (q.1, q.2, z))
-    (analyticAt_fst.prod (analyticAt_snd.prod analyticAt_const))
+/-- For fixed `z ≠ 0`, the numerator is differentiable in `(a, b)`. -/
+private theorem differentiable_lommelNumerator {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun q : ℂ × ℂ => lommelNumerator q.1 q.2 z := by
+  have hL : Differentiable ℂ fun q : ℂ × ℂ => lommelKernel (-1) q.1 q.2 z := by
+    simp only [lommelKernel_def]
+    exact (Differentiable.const_cpow (by fun_prop) (Or.inl (div_ne_zero hz two_ne_zero))).mul
+      fun q => ((analyticAt_fst.add analyticAt_const).regularizedHGFun_one_pair
+        (analyticAt_snd.add analyticAt_const) analyticAt_const).differentiableAt
   have hJ : Differentiable ℂ fun q : ℂ × ℂ => besselJ (q.2 - q.1) z :=
-    (differentiable_besselJ_left hz0).comp (by fun_prop)
+    (differentiable_besselJ_left hz).comp (by fun_prop)
   have hY : Differentiable ℂ fun q : ℂ × ℂ => besselY (q.2 - q.1) z :=
-    (differentiable_besselY_left hz0).comp (by fun_prop)
-  exact hL.differentiableAt.sub ((DifferentiableAt.mul (by fun_prop) (hJ p)).add
-    (DifferentiableAt.mul (by fun_prop) (hY p)))
+    (differentiable_besselY_left hz).comp (by fun_prop)
+  exact hL.sub ((Differentiable.mul (by fun_prop) hJ).add (Differentiable.mul (by fun_prop) hY))
 
 /-- For `z ≠ 0`, the numerator vanishes when `a` or `b` is a pole of `Γ`. -/
 private theorem lommelNumerator_eq_zero {a b z : ℂ} (hz : z ≠ 0)
@@ -280,76 +281,74 @@ private theorem lommelNumerator_eq_zero {a b z : ℂ} (hz : z ≠ 0)
   · rw [lommelNumerator_comm]
     exact lommelNumerator_neg_natCast n a hz
 
+/-- If both `a = ½(μ₀ − ν + 1)` and `b = ½(μ₀ + ν + 1)` are poles of `Γ`, the numerator along the
+path `μ ↦ (½(μ − ν + 1), ½(μ + ν + 1))` has zero derivative at `μ₀`: its gradient vanishes. -/
+private theorem deriv_lommelNumerator_path_eq_zero {ν μ₀ z : ℂ} (hz : z ≠ 0)
+    (ha : ∃ n : ℕ, (μ₀ - ν + 1) / 2 = -n) (hb : ∃ n : ℕ, (μ₀ + ν + 1) / 2 = -n) :
+    deriv (fun μ => lommelNumerator ((μ - ν + 1) / 2) ((μ + ν + 1) / 2) z) μ₀ = 0 := by
+  have h := (differentiable_lommelNumerator hz
+    ((μ₀ - ν + 1) / 2, (μ₀ + ν + 1) / 2)).hasFDerivAt_zero_of_const_slices
+      (.of_forall fun _ => lommelNumerator_eq_zero hz (Or.inr hb))
+      (.of_forall fun _ => lommelNumerator_eq_zero hz (Or.inl ha))
+  exact (h.comp_hasDerivAt μ₀
+    (((((hasDerivAt_id' μ₀).sub_const ν).add_const 1).div_const 2).prodMk
+      ((((hasDerivAt_id' μ₀).add_const ν).add_const 1).div_const 2))).deriv
+
 open scoped Classical in
 /-- Near `μ₀`, the numerator along `a = ½(μ − ν + 1)`, `b = ½(μ + ν + 1)` is `(μ − μ₀)^m D(μ, z)`
-with `D` jointly analytic, where `m` counts the parameters `a`, `b` that are poles of `Γ` at
-`μ₀`: an iterated divided difference in `μ`. -/
+for `z ≠ 0`, with `D` entire in `μ` and jointly analytic for `z` in the slit plane, where `m` counts
+the parameters `a`, `b` that are poles of `Γ` at `μ₀`: an iterated divided difference in `μ`. -/
 private theorem exists_lommelNumerator_eq_pow_mul (ν μ₀ : ℂ) : ∃ D : ℂ × ℂ → ℂ,
-    (∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ D q) ∧ ∀ μ, ∀ z ∈ slitPlane,
+    (∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ D q) ∧
+    (∀ z ≠ 0, Differentiable ℂ fun μ => D (μ, z)) ∧ ∀ μ, ∀ z ≠ 0,
       lommelNumerator ((μ - ν + 1) / 2) ((μ + ν + 1) / 2) z =
         (μ - μ₀) ^ ((if ∃ n : ℕ, (μ₀ + (1 - ν)) / 2 = -n then 1 else 0) +
           (if ∃ n : ℕ, (μ₀ + (1 + ν)) / 2 = -n then 1 else 0)) * D (μ, z) := by
-  set F := fun q : ℂ × ℂ => lommelNumerator ((q.1 - ν + 1) / 2) ((q.1 + ν + 1) / 2) q.2
+  rw [show μ₀ + (1 - ν) = μ₀ - ν + 1 by ring, show μ₀ + (1 + ν) = μ₀ + ν + 1 by ring]
+  let F := fun q : ℂ × ℂ => lommelNumerator ((q.1 - ν + 1) / 2) ((q.1 + ν + 1) / 2) q.2
   have hFz (μ z : ℂ) : F (μ, z) = lommelNumerator ((μ - ν + 1) / 2) ((μ + ν + 1) / 2) z := rfl
-  have hF : ∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ F q :=
-    fun q hq => analyticAt_lommelNumerator_path ν hq
-  set D₁ := fun q : ℂ × ℂ => dslope (fun w => F (w, q.2)) μ₀ q.1
-  have hD₁ : ∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ D₁ q :=
-    fun q hq => TauCeti.analyticAt_dslope_fst (hF q hq) (hF _ hq)
-  have hsl : ∀ (G : ℂ × ℂ → ℂ) (z μ : ℂ), G (μ₀, z) = 0 →
-      G (μ, z) = (μ - μ₀) * dslope (fun w => G (w, z)) μ₀ μ := by
-    intro G z μ h
-    have h' := sub_smul_dslope (fun w => G (w, z)) μ₀ μ
-    rw [smul_eq_mul, h, sub_zero] at h'
-    exact h'.symm
-  have hA : ∀ n : ℕ, (μ₀ + (1 - ν)) / 2 = -n → (μ₀ - ν + 1) / 2 = -n :=
-    fun n h => by rw [← h]; ring
-  have hB : ∀ n : ℕ, (μ₀ + (1 + ν)) / 2 = -n → (μ₀ + ν + 1) / 2 = -n :=
-    fun n h => by rw [← h]; ring
-  have hF₀ : ((∃ n : ℕ, (μ₀ + (1 - ν)) / 2 = -n) ∨ ∃ n : ℕ, (μ₀ + (1 + ν)) / 2 = -n) →
-      ∀ z ∈ slitPlane, F (μ₀, z) = 0 := fun h z hz =>
-    lommelNumerator_eq_zero (slitPlane_ne_zero hz)
-      (h.imp (fun ⟨n, hn⟩ => ⟨n, hA n hn⟩) fun ⟨n, hn⟩ => ⟨n, hB n hn⟩)
+  have hF (q : ℂ × ℂ) (hq : q.2 ∈ slitPlane) : AnalyticAt ℂ F q :=
+    analyticAt_lommelNumerator_path ν hq
+  have hFd (z : ℂ) (hz : z ≠ 0) : Differentiable ℂ fun μ => F (μ, z) :=
+    (differentiable_lommelNumerator hz).comp (f := fun μ => ((μ - ν + 1) / 2, (μ + ν + 1) / 2))
+      (by fun_prop)
+  -- The divided difference in `μ` at `μ₀` preserves both properties, and divides out a zero.
+  let Δ := fun (G : ℂ × ℂ → ℂ) (q : ℂ × ℂ) => dslope (fun w => G (w, q.2)) μ₀ q.1
+  have hΔz (G : ℂ × ℂ → ℂ) (μ z : ℂ) : Δ G (μ, z) = dslope (fun w => G (w, z)) μ₀ μ := rfl
+  have hΔ (G : ℂ × ℂ → ℂ) (hG : ∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ G q)
+      (q : ℂ × ℂ) (hq : q.2 ∈ slitPlane) : AnalyticAt ℂ (Δ G) q := (hG q hq).dslope_fst (hG _ hq)
+  have hΔd (G : ℂ × ℂ → ℂ) (hG : ∀ z ≠ 0, Differentiable ℂ fun μ => G (μ, z)) (z : ℂ)
+      (hz : z ≠ 0) : Differentiable ℂ fun μ => Δ G (μ, z) :=
+    differentiableOn_univ.1 ((differentiableOn_dslope univ_mem).2 (hG z hz).differentiableOn)
+  have hsl (G : ℂ × ℂ → ℂ) (z μ : ℂ) (h : G (μ₀, z) = 0) : G (μ, z) = (μ - μ₀) * Δ G (μ, z) := by
+    simpa only [smul_eq_mul, h, sub_zero] using (sub_smul_dslope (fun w => G (w, z)) μ₀ μ).symm
   split_ifs with ha hb hb
-  · refine ⟨fun q => dslope (fun w => D₁ (w, q.2)) μ₀ q.1,
-      fun q hq => TauCeti.analyticAt_dslope_fst (hD₁ q hq) (hD₁ _ hq), fun μ z hz => ?_⟩
-    obtain ⟨n, hn⟩ := ha
-    obtain ⟨k, hk⟩ := hb
-    -- `D₁ (μ₀, z)` is the `μ`-derivative at `μ₀` of the numerator, whose gradient vanishes there.
-    have h₁ : D₁ (μ₀, z) = 0 := by
-      simp only [D₁, F, dslope_same]
-      have h := (differentiableAt_lommelNumerator hz
-        ((μ₀ - ν + 1) / 2, (μ₀ + ν + 1) / 2)).hasFDerivAt_zero_of_const_slices
-          (.of_forall fun _ => lommelNumerator_eq_zero (slitPlane_ne_zero hz)
-            (Or.inr ⟨k, hB k hk⟩))
-          (.of_forall fun _ => lommelNumerator_eq_zero (slitPlane_ne_zero hz)
-            (Or.inl ⟨n, hA n hn⟩))
-      exact (h.comp_hasDerivAt μ₀
-        (((((hasDerivAt_id' μ₀).sub_const ν).add_const 1).div_const 2).prodMk
-          ((((hasDerivAt_id' μ₀).add_const ν).add_const 1).div_const 2))).deriv
-    have hD₁z : D₁ (μ, z) = dslope (fun w => F (w, z)) μ₀ μ := rfl
-    rw [← hFz μ z, hsl F z μ (hF₀ (Or.inl ⟨n, hn⟩) z hz), ← hD₁z, hsl D₁ z μ h₁]
+  · refine ⟨Δ (Δ F), hΔ _ (hΔ F hF), hΔd _ (hΔd F hFd), fun μ z hz => ?_⟩
+    have h₁ : Δ F (μ₀, z) = 0 := by
+      rw [hΔz, dslope_same]
+      exact deriv_lommelNumerator_path_eq_zero hz ha hb
+    rw [← hFz μ z, hsl F z μ (lommelNumerator_eq_zero hz (Or.inl ha)), hsl _ z μ h₁]
     ring
-  · refine ⟨D₁, hD₁, fun μ z hz => ?_⟩
-    rw [← hFz μ z, hsl F z μ (hF₀ (Or.inl ha) z hz)]
-    ring
-  · refine ⟨D₁, hD₁, fun μ z hz => ?_⟩
-    rw [← hFz μ z, hsl F z μ (hF₀ (Or.inr hb) z hz)]
-    ring
-  · exact ⟨F, hF, fun μ z _ => by simp [F]⟩
+  · refine ⟨Δ F, hΔ F hF, hΔd F hFd, fun μ z hz => ?_⟩
+    rw [← hFz μ z, hsl F z μ (lommelNumerator_eq_zero hz (Or.inl ha)), add_zero, pow_one]
+  · refine ⟨Δ F, hΔ F hF, hΔd F hFd, fun μ z hz => ?_⟩
+    rw [← hFz μ z, hsl F z μ (lommelNumerator_eq_zero hz (Or.inr hb)), zero_add, pow_one]
+  · exact ⟨F, hF, hFd, fun μ z _ => by rw [hFz, add_zero, pow_zero, one_mul]⟩
 
 open scoped Classical in
-/-- Near `μ₀`, the formula is `H(μ) D(μ, z)` with `H` analytic at `μ₀` and `D` jointly analytic,
-at every `μ ≠ μ₀`, and also at `μ₀` itself when `μ₀` is regular. -/
+/-- Near `μ₀`, the formula is `H(μ) D(μ, z)` for `z ≠ 0`, with `H` analytic at `μ₀` and `D` entire
+in `μ` and jointly analytic for `z` in the slit plane, at every `μ ≠ μ₀`, and also at `μ₀` itself
+when `μ₀` is regular. -/
 private theorem exists_lommelCapitalSFormula_eq_mul (ν μ₀ : ℂ) :
     ∃ H : ℂ → ℂ, ∃ D : ℂ × ℂ → ℂ, AnalyticAt ℂ H μ₀ ∧
       (∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ D q) ∧
+      (∀ z ≠ 0, Differentiable ℂ fun μ => D (μ, z)) ∧
       ∀ μ, (μ ≠ μ₀ ∨ (∀ n : ℕ, μ₀ - ν ≠ -(2 * n + 1)) ∧ ∀ n : ℕ, μ₀ + ν ≠ -(2 * n + 1)) →
-        ∀ z ∈ slitPlane, lommelCapitalSFormula μ ν z = H μ * D (μ, z) := by
+        ∀ z ≠ 0, lommelCapitalSFormula μ ν z = H μ * D (μ, z) := by
   obtain ⟨qA, hqA, hqA0, hA⟩ := exists_inv_Gamma_eq_pow_mul (1 - ν) μ₀
   obtain ⟨qB, hqB, hqB0, hB⟩ := exists_inv_Gamma_eq_pow_mul (1 + ν) μ₀
-  obtain ⟨D, hD, hND⟩ := exists_lommelNumerator_eq_pow_mul ν μ₀
-  refine ⟨fun μ => 2 ^ (μ - 1) * (qA μ * qB μ)⁻¹, D, ?_, hD, fun μ hμ z hz => ?_⟩
+  obtain ⟨D, hD, hDd, hND⟩ := exists_lommelNumerator_eq_pow_mul ν μ₀
+  refine ⟨fun μ => 2 ^ (μ - 1) * (qA μ * qB μ)⁻¹, D, ?_, hD, hDd, fun μ hμ z hz => ?_⟩
   · exact (analyticAt_const.cpow (analyticAt_id.sub analyticAt_const) (by simp)).mul
       ((hqA.mul hqB).inv (mul_ne_zero hqA0 hqB0))
   set mA := if ∃ n : ℕ, (μ₀ + (1 - ν)) / 2 = -n then 1 else 0
@@ -374,49 +373,55 @@ private theorem exists_lommelCapitalSFormula_eq_mul (ν μ₀ : ℂ) :
 
 /-! ### Holomorphy -/
 
+/-- At every `μ` near `μ₀`, regular or exceptional, `S_{μ,ν}(z)` is `H(μ) D(μ, z)` for `z ≠ 0`,
+with `H` analytic at `μ₀` and `D` entire in `μ` and jointly analytic for `z` in the slit plane. -/
+private theorem exists_lommelCapitalS_eq_mul (ν μ₀ : ℂ) :
+    ∃ H : ℂ → ℂ, ∃ D : ℂ × ℂ → ℂ, AnalyticAt ℂ H μ₀ ∧
+      (∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ D q) ∧
+      (∀ z ≠ 0, Differentiable ℂ fun μ => D (μ, z)) ∧
+      ∀ᶠ μ in 𝓝 μ₀, ∀ z ≠ 0, lommelCapitalS μ ν z = H μ * D (μ, z) := by
+  obtain ⟨H, D, hH, hD, hDd, hHD⟩ := exists_lommelCapitalSFormula_eq_mul ν μ₀
+  refine ⟨H, D, hH, hD, hDd, ?_⟩
+  filter_upwards [eventually_nhdsWithin_iff.mp (eventually_regular ν μ₀)] with μ hμ z hz
+  by_cases hμ₀ : μ ≠ μ₀
+  · obtain ⟨h₁, h₂⟩ := hμ hμ₀
+    rw [lommelCapitalS_eq_lommelCapitalSFormula h₁ h₂, hHD μ (Or.inl hμ₀) z hz]
+  obtain rfl : μ = μ₀ := not_not.1 hμ₀
+  by_cases hr : (∀ n : ℕ, μ - ν ≠ -(2 * n + 1)) ∧ ∀ n : ℕ, μ + ν ≠ -(2 * n + 1)
+  · rw [lommelCapitalS_eq_lommelCapitalSFormula hr.1 hr.2, hHD _ (Or.inr hr) z hz]
+  have hex : ∃ n : ℕ, μ - ν = -(2 * n + 1) ∨ μ + ν = -(2 * n + 1) := by
+    by_contra h
+    exact hr ⟨fun n hn => h ⟨n, Or.inl hn⟩, fun n hn => h ⟨n, Or.inr hn⟩⟩
+  have hc : ContinuousAt (fun μ => H μ * D (μ, z)) μ :=
+    hH.continuousAt.mul (hDd z hz).continuous.continuousAt
+  rw [lommelCapitalS, ite_eq_left hex]
+  refine Tendsto.limUnder_eq ((hc.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_)
+  exact eventually_nhdsWithin_of_forall fun μ' hμ' => (hHD μ' (Or.inl hμ') z hz).symm
+
 /-- The Lommel function `S_{μ,ν}(z)` is jointly analytic in `μ` and in `z` in the slit plane. -/
 theorem analyticAt_uncurry_lommelCapitalS (ν : ℂ) {p : ℂ × ℂ} (hp : p.2 ∈ slitPlane) :
     AnalyticAt ℂ (fun q : ℂ × ℂ => lommelCapitalS q.1 ν q.2) p := by
-  obtain ⟨H, D, hH, hD, hHD⟩ := exists_lommelCapitalSFormula_eq_mul ν p.1
-  have h₀ : ∀ z ∈ slitPlane, lommelCapitalS p.1 ν z = H p.1 * D (p.1, z) := by
-    intro z hz
-    by_cases hr : (∀ n : ℕ, p.1 - ν ≠ -(2 * n + 1)) ∧ ∀ n : ℕ, p.1 + ν ≠ -(2 * n + 1)
-    · rw [lommelCapitalS_eq_lommelCapitalSFormula hr.1 hr.2, hHD _ (Or.inr hr) z hz]
-    have hex : ∃ n : ℕ, p.1 - ν = -(2 * n + 1) ∨ p.1 + ν = -(2 * n + 1) := by
-      by_contra h
-      exact hr ⟨fun n hn => h ⟨n, Or.inl hn⟩, fun n hn => h ⟨n, Or.inr hn⟩⟩
-    have hc : ContinuousAt (fun μ => H μ * D (μ, z)) p.1 :=
-      (hH.mul (hD (p.1, z) hz).curry_left).continuousAt
-    rw [lommelCapitalS, ite_eq_left hex]
-    refine Tendsto.limUnder_eq ((hc.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_)
-    exact eventually_nhdsWithin_of_forall fun μ hμ => (hHD μ (Or.inl hμ) z hz).symm
-  have hslit : ∀ᶠ q : ℂ × ℂ in 𝓝 p, q.2 ∈ slitPlane :=
-    (continuous_snd.tendsto p).eventually (isOpen_slitPlane.mem_nhds hp)
-  have hreg := (continuous_fst.tendsto p).eventually
-    (eventually_nhdsWithin_iff.mp (eventually_regular ν p.1))
+  obtain ⟨H, D, hH, hD, -, hS⟩ := exists_lommelCapitalS_eq_mul ν p.1
   refine ((hH.comp analyticAt_fst).mul (hD p hp)).congr ?_
-  filter_upwards [hslit, hreg] with q hq hq'
-  obtain ⟨μ, z⟩ := q
-  by_cases hμ : μ = p.1
-  · subst hμ
-    exact (h₀ z hq).symm
-  · obtain ⟨h₁, h₂⟩ := hq' hμ
-    exact (lommelCapitalS_eq_lommelCapitalSFormula h₁ h₂ z ▸ hHD μ (Or.inl hμ) z hq).symm
+  filter_upwards [(continuous_snd.tendsto p).eventually (isOpen_slitPlane.mem_nhds hp),
+    (continuous_fst.tendsto p).eventually hS] with q hq hq'
+  exact (hq' q.2 (slitPlane_ne_zero hq)).symm
 
-/-- `μ ↦ S_{μ,ν}(z)` is entire, for `z` in the slit plane: the singularities of the formula at
-the exceptional parameters are removable. -/
-theorem differentiable_lommelCapitalS (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    Differentiable ℂ fun μ => lommelCapitalS μ ν z := fun μ =>
-  (analyticAt_uncurry_lommelCapitalS ν (p := (μ, z)) hz).curry_left.differentiableAt
+/-- `μ ↦ S_{μ,ν}(z)` is entire, for `z ≠ 0`: the singularities of the formula at the exceptional
+parameters are removable. -/
+theorem differentiable_lommelCapitalS (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun μ => lommelCapitalS μ ν z := fun μ => by
+  obtain ⟨H, D, hH, -, hDd, hS⟩ := exists_lommelCapitalS_eq_mul ν μ
+  exact (hH.differentiableAt.mul (hDd z hz μ)).congr_of_eventuallyEq (hS.mono fun _ h => h z hz)
 
 /-- The Lommel function `S_{μ,ν}` is analytic on the slit plane. -/
 theorem analyticAt_lommelCapitalS (μ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     AnalyticAt ℂ (lommelCapitalS μ ν) z :=
   (analyticAt_uncurry_lommelCapitalS ν (p := (μ, z)) hz).curry_right
 
-/-- For `z` in the slit plane and every `μ`, regular or exceptional, `S_{μ,ν}(z)` is the limit
-of the formula DLMF 11.9.5 at the nearby parameters. -/
-theorem tendsto_lommelCapitalSFormula (μ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+/-- For `z ≠ 0` and every `μ`, regular or exceptional, `S_{μ,ν}(z)` is the limit of the formula
+DLMF 11.9.5 at the nearby parameters. -/
+theorem tendsto_lommelCapitalSFormula (μ ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     Tendsto (fun μ' => lommelCapitalSFormula μ' ν z) (𝓝[≠] μ) (𝓝 (lommelCapitalS μ ν z)) :=
   (((differentiable_lommelCapitalS ν hz).continuous.tendsto μ).mono_left
     nhdsWithin_le_nhds).congr' ((eventually_regular ν μ).mono fun _ h =>
@@ -510,23 +515,22 @@ private theorem lommelCapitalSFormula_add_two {μ ν : ℂ} (h₁ : ∀ n : ℕ,
   ring
 
 /-- Lommel's recurrence in the first order (Gradshteyn–Ryzhik 8.575) for `S_{μ,ν}`, at all
-parameters: `S_{μ+2,ν}(z) = z^{μ+1} − ((μ + 1)² − ν²) S_{μ,ν}(z)` on the slit plane. -/
-theorem lommelCapitalS_add_two (μ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+parameters: `S_{μ+2,ν}(z) = z^{μ+1} − ((μ + 1)² − ν²) S_{μ,ν}(z)` for `z ≠ 0`. -/
+theorem lommelCapitalS_add_two (μ ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     lommelCapitalS (μ + 2) ν z =
       z ^ (μ + 1) - ((μ + 1) ^ 2 - ν ^ 2) * lommelCapitalS μ ν z := by
-  have hz0 := slitPlane_ne_zero hz
   have hS := (differentiable_lommelCapitalS ν hz).continuous
   refine sub_eq_zero.mp (eq_zero_of_regular (ν := ν) (g := fun μ => lommelCapitalS (μ + 2) ν z -
     (z ^ (μ + 1) - ((μ + 1) ^ 2 - ν ^ 2) * lommelCapitalS μ ν z)) ?_ fun μ' h₁ h₂ => ?_)
   · have h1 : Continuous fun μ : ℂ => μ + 1 := by fun_prop
     exact ((hS.comp (by fun_prop : Continuous fun μ : ℂ => μ + 2)).sub
-      ((h1.const_cpow (Or.inl hz0)).sub (((h1.pow 2).sub continuous_const).mul hS))).continuousAt
+      ((h1.const_cpow (Or.inl hz)).sub (((h1.pow 2).sub continuous_const).mul hS))).continuousAt
   · have h₁' : ∀ n : ℕ, μ' + 2 - ν ≠ -(2 * n + 1) :=
       fun n h => h₁ (n + 1) (by push_cast; linear_combination h)
     have h₂' : ∀ n : ℕ, μ' + 2 + ν ≠ -(2 * n + 1) :=
       fun n h => h₂ (n + 1) (by push_cast; linear_combination h)
     rw [lommelCapitalS_eq_lommelCapitalSFormula h₁' h₂',
-      lommelCapitalS_eq_lommelCapitalSFormula h₁ h₂, lommelCapitalSFormula_add_two h₁ h₂ hz0,
+      lommelCapitalS_eq_lommelCapitalSFormula h₁ h₂, lommelCapitalSFormula_add_two h₁ h₂ hz,
       sub_self]
 
 end Complex
