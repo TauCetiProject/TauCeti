@@ -35,14 +35,15 @@ one from `h` form a torsor under `ℤ`, acting by `s ↦ s + n h`.
 
 ## Main results
 
-* `TauCeti.Slope.distance_mk_mk`: `Δ([a], [b]) = |a · b|` for the intersection form of any
+* `Orientation.slope_distance_mk_mk`: `Δ([a], [b]) = |a · b|` for the intersection form of any
   orientation.
+* `TauCeti.Slope.distance_of_isEmpty`: `Δ` is `0` on a module with no basis indexed by `Fin 2`.
 * `TauCeti.Slope.distance_comm`, `TauCeti.Slope.distance_self`: `Δ` is symmetric and
   `Δ(s, s) = 0`.
 * `TauCeti.Slope.distance_eq_zero_iff`: on a free module of rank two, `Δ(s, s') = 0` exactly when
   `s = s'`.
-* `TauCeti.Slope.distance_congr`: `Δ` is invariant under linear equivalences, in particular under
-  the maps induced on `H₁` by homeomorphisms of tori.
+* `LinearEquiv.slope_distance_congr`: `Δ` is invariant under linear equivalences, in particular
+  under the maps induced on `H₁` by homeomorphisms of tori.
 * `TauCeti.FramedBoundaryTorus.distance_meridian_longitude`: the meridian and longitude of a
   framing are at distance one.
 
@@ -66,7 +67,7 @@ namespace Slope
 open Classical in
 /-- The **distance** `Δ(s, s')` of two slopes: the absolute value `|a · b|` of the intersection
 number of primitive representatives `a` of `s` and `b` of `s'`, for the orientation of any basis
-of `M` indexed by `Fin 2` (`TauCeti.Slope.distance_mk_mk` shows that every orientation gives the
+of `M` indexed by `Fin 2` (`Orientation.slope_distance_mk_mk` shows that every orientation gives the
 same value). It is `0` when `M` has no such basis. -/
 noncomputable def distance (s s' : Slope M) : ℕ :=
   if h : Nonempty (Basis (Fin 2) ℤ M) then
@@ -80,53 +81,57 @@ noncomputable def distance (s s' : Slope M) : ℕ :=
   else 0
 
 /-- The distance vanishes on a module with no basis indexed by `Fin 2`. -/
-private theorem distance_of_isEmpty (h : IsEmpty (Basis (Fin 2) ℤ M)) (s s' : Slope M) :
+theorem distance_of_isEmpty [IsEmpty (Basis (Fin 2) ℤ M)] (s s' : Slope M) :
     distance s s' = 0 := by
-  simp [distance, not_nonempty_iff.2 h]
+  simp [distance]
+
+end Slope
+
+end TauCeti
+
+namespace Orientation
+
+open TauCeti
+
+variable {M : Type*} [AddCommGroup M] [Module ℤ M]
 
 /-- **The distance of slopes is the absolute intersection number** of primitive representatives,
 for any orientation `o`: `Δ([a], [b]) = |a · b|`. -/
-theorem distance_mk_mk (o : Orientation ℤ M (Fin 2)) {a b : M} (ha : IsPrimitive a)
-    (hb : IsPrimitive b) : distance (mk a ha) (mk b hb) = (o.intersectionForm a b).natAbs := by
+theorem slope_distance_mk_mk (o : Orientation ℤ M (Fin 2)) {a b : M} (ha : IsPrimitive a)
+    (hb : IsPrimitive b) :
+    (Slope.mk a ha).distance (Slope.mk b hb) = (o.intersectionForm a b).natAbs := by
   rcases isEmpty_or_nonempty (Basis (Fin 2) ℤ M) with h | h
-  · simp [distance_of_isEmpty h, o.intersectionForm_of_isEmpty h]
-  · simp only [distance, h, dite_true, lift_mk]
+  · simp [Slope.distance_of_isEmpty, o.intersectionForm_of_isEmpty h]
+  · simp only [Slope.distance, h, dite_true, Slope.lift_mk]
     rcases h.some.orientation_eq_or_eq_neg o with ho | ho
     · rw [ho]
     · rw [ho, Orientation.intersectionForm_neg_orientation, LinearMap.neg_apply,
         LinearMap.neg_apply, Int.natAbs_neg]
 
+end Orientation
+
+namespace TauCeti
+
+variable {M N : Type*} [AddCommGroup M] [Module ℤ M] [AddCommGroup N] [Module ℤ N]
+
+namespace Slope
+
 /-- The distance of slopes is symmetric. -/
 theorem distance_comm (s s' : Slope M) : distance s s' = distance s' s := by
   rcases isEmpty_or_nonempty (Basis (Fin 2) ℤ M) with h | h
-  · simp [distance_of_isEmpty h]
+  · simp [distance_of_isEmpty]
   induction s using induction_on with | h a ha =>
   induction s' using induction_on with | h b hb =>
-  rw [distance_mk_mk h.some.orientation, distance_mk_mk h.some.orientation,
+  rw [h.some.orientation.slope_distance_mk_mk, h.some.orientation.slope_distance_mk_mk,
     Orientation.intersectionForm_swap, Int.natAbs_neg]
 
 /-- A slope is at distance zero from itself. -/
 @[simp]
 theorem distance_self (s : Slope M) : distance s s = 0 := by
   rcases isEmpty_or_nonempty (Basis (Fin 2) ℤ M) with h | h
-  · simp [distance_of_isEmpty h]
+  · simp [distance_of_isEmpty]
   induction s using induction_on with | h a ha =>
-  simp [distance_mk_mk h.some.orientation]
-
-/-- **Invariance of the distance.** Transporting slopes along a linear equivalence `φ : M ≃ N`,
-for instance the map induced on first homology by a homeomorphism of tori, preserves their
-distance. -/
-@[simp]
-theorem distance_congr (φ : M ≃ₗ[ℤ] N) (s s' : Slope M) :
-    distance (congr φ s) (congr φ s') = distance s s' := by
-  rcases isEmpty_or_nonempty (Basis (Fin 2) ℤ M) with h | h
-  · have hN : IsEmpty (Basis (Fin 2) ℤ N) := ⟨fun e ↦ h.false (e.map φ.symm)⟩
-    simp [distance_of_isEmpty h, distance_of_isEmpty hN]
-  set o := h.some.orientation
-  induction s using induction_on with | h a ha =>
-  induction s' using induction_on with | h b hb =>
-  rw [congr_mk, congr_mk, distance_mk_mk (o.map (Fin 2) φ), distance_mk_mk o,
-    Orientation.intersectionForm_map]
+  simp [h.some.orientation.slope_distance_mk_mk]
 
 /-- **Distance zero.** On a free `ℤ`-module of rank two, two slopes are at distance zero exactly
 when they are equal. -/
@@ -139,11 +144,9 @@ theorem distance_eq_zero_iff [Module.Free ℤ M] (hM : finrank ℤ M = 2) {s s' 
   set o := (Module.finBasisOfFinrankEq ℤ M hM).orientation
   induction s using induction_on with | h a ha =>
   induction s' using induction_on with | h b hb =>
-  rw [distance_mk_mk o, Int.natAbs_eq_zero] at hss'
-  -- A functional taking the value one on `a` is `c · -` for some class `c` with `c · a = 1`.
-  obtain ⟨f, hf⟩ := isPrimitive_def.1 ha
-  obtain ⟨c, hc⟩ := (o.bijective_intersectionForm hM).2 f
-  have hca : o.intersectionForm c a = 1 := by rw [hc, hf]
+  rw [o.slope_distance_mk_mk, Int.natAbs_eq_zero] at hss'
+  -- The primitive class `a` has a section class `c`, with `c · a = 1`.
+  obtain ⟨c, hca⟩ := o.exists_intersectionForm_eq_one hM ha
   -- By the Cramer identity, `b = k a` with `k = c · b`.
   have hba : b = o.intersectionForm c b • a := by
     have := o.intersectionForm_smul_eq_sub c a b
@@ -160,13 +163,37 @@ theorem distance_eq_zero_iff [Module.Free ℤ M] (hM : finrank ℤ M = 2) {s s' 
 end Slope
 
 /-- The meridian and the longitude of a framed boundary torus are at distance one. -/
+@[simp]
 theorem FramedBoundaryTorus.distance_meridian_longitude (T : FramedBoundaryTorus) :
     T.meridian.distance T.longitude = 1 := by
   rw [FramedBoundaryTorus.meridian_def, FramedBoundaryTorus.longitude_def,
-    Slope.distance_mk_mk T.basis.orientation, T.basis.orientation.intersectionForm_basis rfl]
+    T.basis.orientation.slope_distance_mk_mk, T.basis.orientation.intersectionForm_basis rfl]
   rfl
 
 end TauCeti
+
+namespace LinearEquiv
+
+open TauCeti
+
+variable {M N : Type*} [AddCommGroup M] [Module ℤ M] [AddCommGroup N] [Module ℤ N]
+
+/-- **Invariance of the distance.** Transporting slopes along a linear equivalence `φ : M ≃ N`,
+for instance the map induced on first homology by a homeomorphism of tori, preserves their
+distance. -/
+@[simp]
+theorem slope_distance_congr (φ : M ≃ₗ[ℤ] N) (s s' : Slope M) :
+    (Slope.congr φ s).distance (Slope.congr φ s') = s.distance s' := by
+  rcases isEmpty_or_nonempty (Basis (Fin 2) ℤ M) with h | h
+  · have hN : IsEmpty (Basis (Fin 2) ℤ N) := ⟨fun e ↦ h.false (e.map φ.symm)⟩
+    simp [Slope.distance_of_isEmpty]
+  set o := h.some.orientation
+  induction s using Slope.induction_on with | h a ha =>
+  induction s' using Slope.induction_on with | h b hb =>
+  rw [Slope.congr_mk, Slope.congr_mk, (o.map (Fin 2) φ).slope_distance_mk_mk,
+    o.slope_distance_mk_mk, Orientation.intersectionForm_map]
+
+end LinearEquiv
 
 namespace Orientation
 
@@ -182,14 +209,14 @@ noncomputable def sectionSlopeEquiv (hsh : o.intersectionForm s h = 1) :
       (Slope.mk h (o.isPrimitive_of_intersectionForm_eq_one_right hsh)) = 1} :=
   Equiv.ofBijective
     (fun n ↦ ⟨Slope.mk (s + n • h) (o.isPrimitive_of_intersectionForm_eq_one_left (h := h)
-      (by simpa using hsh)), by rw [Slope.distance_mk_mk o]; simp [hsh]⟩) <| by
+      (by simpa using hsh)), by rw [o.slope_distance_mk_mk]; simp [hsh]⟩) <| by
     refine ⟨fun n m hnm ↦ ?_, fun ⟨σ, hσ⟩ ↦ ?_⟩
     · rcases (Slope.mk_eq_mk_iff _ _).1 (congrArg Subtype.val hnm) with h' | h'
       · simpa [hsh] using congrArg (o.intersectionForm s) h'
       · have := congrArg (o.intersectionForm.flip h) h'
         simp [hsh] at this
     induction σ using Slope.induction_on with | h v hv =>
-    rw [Slope.distance_mk_mk o, Int.natAbs_eq_iff] at hσ
+    rw [o.slope_distance_mk_mk, Int.natAbs_eq_iff] at hσ
     rcases hσ with hσ | hσ
     · refine ⟨o.intersectionForm s v, Subtype.ext ((Slope.mk_eq_mk_iff _ _).2 (Or.inl ?_))⟩
       exact (o.eq_add_smul_of_intersectionForm_eq_one hsh hσ).symm
@@ -206,8 +233,11 @@ theorem coe_sectionSlopeEquiv_apply (hsh : o.intersectionForm s h = 1) (n : ℤ)
 /-- The inverse of `Orientation.sectionSlopeEquiv` sends the slope of a section class `v`, with
 `v · h = 1`, to the integer `n = s · v`, for which `v = s + n h`. -/
 theorem sectionSlopeEquiv_symm_apply (hsh : o.intersectionForm s h = 1) {v : M}
-    (hv : IsPrimitive v) (hvh : o.intersectionForm v h = 1) (hσ) :
-    (o.sectionSlopeEquiv hsh).symm ⟨Slope.mk v hv, hσ⟩ = o.intersectionForm s v := by
+    (hvh : o.intersectionForm v h = 1) :
+    (o.sectionSlopeEquiv hsh).symm
+        ⟨Slope.mk v (o.isPrimitive_of_intersectionForm_eq_one_left hvh),
+          by rw [o.slope_distance_mk_mk, hvh]; rfl⟩ =
+      o.intersectionForm s v := by
   rw [Equiv.symm_apply_eq]
   refine Subtype.ext ?_
   rw [coe_sectionSlopeEquiv_apply]
