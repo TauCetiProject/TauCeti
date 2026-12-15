@@ -193,8 +193,7 @@ theorem hasDerivAt_covariantDerivative_covariantDerivative_of_hasDerivAt_differe
       (hs.comp x (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
   have hderiv : ∀ᶠ y in 𝓝 x, deriv (fun s ↦ cov s Z y (Y y)) t = C y (Z y) (Y y) := by
     filter_upwards [hC, hZ] with y hy hZy
-    exact HasDerivAt.deriv (F := E)
-      (hasDerivAt_covariantDerivative_apply_of_hasDerivAt_difference hy hZy (Y y))
+    exact (hasDerivAt_covariantDerivative_apply_of_hasDerivAt_difference hy hZy (Y y)).deriv
   have hreg := (contMDiffAt_deriv_vectorField_of_contMDiffAt
     (W := fun s y ↦ cov s Z y (Y y)) hYZ (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
   -- The outer covariant derivative along `∇ᵗ`, commuted with the parameter derivative ...
@@ -257,7 +256,7 @@ theorem mdifferentiableAt_deriv_difference_of_hasDerivAt_difference
       (contMDiffAt_deriv_vectorField_of_contMDiffAt (W := fun s y ↦ cov s (F j) y (F k y)) (m := 1)
         (hreg (F k) (F j) (hF k) (hF j)) (by norm_num))
   obtain ⟨u, hu, huo, hxu⟩ := eventually_nhds_iff.mp
-    ((e.open_baseSet.eventually_mem hx).and (hC.and ((eventually_all.2 hFe).and
+    ((e.open_baseSet.eventually_mem hx).and (hC.and (hFe.and
       (eventually_all.2 fun j ↦ eventually_all.2 (hV j)))))
   have hin (j k : Fin (Module.finrank ℝ E)) : ContMDiffOn I (I.prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E y (C y (e.localFrame b j y) (e.localFrame b k y))) u := by

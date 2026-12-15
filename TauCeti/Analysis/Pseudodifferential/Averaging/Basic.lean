@@ -384,9 +384,9 @@ theorem continuous_iteratedFDeriv_transport (a : Symbol n V W m) (k : ℕ) :
     fun z ↦ z.1.2.1 ∘L a.coefficient (z.1.1.1 z.2.1, z.1.1.2 z.2.2) ∘L z.1.2.2
   -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map, is smooth.
   have hU : ContDiff ℝ ∞ U :=
-    (((ContinuousLinearMap.compL ℂ V W W).bilinearRestrictScalars ℝ).isBoundedBilinearMap.contDiff
+    (((ContinuousLinearMap.compL ℂ V W W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap.contDiff
       (n := ∞)).comp (contDiff_fst.snd.fst.prodMk
-      ((((ContinuousLinearMap.compL ℂ V V W).bilinearRestrictScalars ℝ).isBoundedBilinearMap
+      ((((ContinuousLinearMap.compL ℂ V V W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap
         |>.contDiff (n := ∞)).comp ((a.contDiff_coefficient.comp
           ((contDiff_fst.fst.fst.clm_apply contDiff_snd.fst).prodMk
             (contDiff_fst.fst.snd.clm_apply contDiff_snd.snd))).prodMk contDiff_fst.snd.snd)))
