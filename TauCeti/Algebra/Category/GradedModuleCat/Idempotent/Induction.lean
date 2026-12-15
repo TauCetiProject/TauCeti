@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Module.GradedModule.ChangeScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Grading.Basic
 public import TauCeti.RingTheory.Morita.Corner.Induction.Decomposition
+import TauCeti.Algebra.DirectSum.DecompositionPi
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
@@ -476,20 +477,18 @@ theorem mem_gradedInductionObj_piece_iff_forall_piEquiv_mem {p : ℤ}
       ∀ a, (Induction.piEquiv (φ := RingHomClass.toRingHom φ) (ψ := RingHomClass.toRingHom ψ)
         htg hgt hcomm x a : hf.gradedInductionObj hf₀ ψ hψ N) ∈
           (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece (p + s a) := by
-  refine ⟨fun hx a ↦ ?_, fun h ↦ ?_⟩
-  · rw [Induction.piEquiv_apply]
-    exact (isHomogeneous_mapCorner he he₀ φ hφ hf hf₀ ψ hψ N (hg a) _).map_mem hx
-  · -- The degree-`p` component of `x` has the same coordinates as `x`, so it is `x`.
-    have hxp : (DirectSum.decompose (he.gradedInductionObj he₀ φ hφ N).grading.piece x p :
-        he.gradedInductionObj he₀ φ hφ N) = x :=
+  -- Grade the product by the shifted pieces; the splitting is then homogeneous of degree zero.
+  have hpi : LinearMap.IsHomogeneous
       (Induction.piEquiv (φ := RingHomClass.toRingHom φ) (ψ := RingHomClass.toRingHom ψ)
-        htg hgt hcomm).injective <| funext fun a ↦ by
-          have ha := h a
-          rw [Induction.piEquiv_apply] at ha ⊢
-          rw [Induction.piEquiv_apply,
-            (isHomogeneous_mapCorner he he₀ φ hφ hf hf₀ ψ hψ N (hg a) _).map_decompose,
-            DirectSum.decompose_of_mem_same _ ha]
-    exact hxp ▸ SetLike.coe_mem _
+        htg hgt hcomm).toLinearMap (he.gradedInductionObj he₀ φ hφ N).grading.piece
+      (fun q ↦ Submodule.pi Set.univ fun a ↦
+        ((hf.gradedInductionObj hf₀ ψ hψ N).grading.shift (s a)).piece q) 0 :=
+    LinearMap.isHomogeneous_def.2 fun q y hy ↦ Submodule.mem_pi.2 fun a _ ↦ by
+      rw [add_zero, InternalGrading.shift_piece, LinearEquiv.coe_toLinearMap,
+        Induction.piEquiv_apply]
+      exact (isHomogeneous_mapCorner he he₀ φ hφ hf hf₀ ψ hψ N (hg a) _).map_mem hy
+  simpa only [Submodule.mem_pi, Set.mem_univ, true_imp_iff, InternalGrading.shift_piece] using
+    (hpi.linearEquiv_mem_piece_iff p x).symm
 
 end Decomposition
 
