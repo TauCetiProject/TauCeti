@@ -46,6 +46,8 @@ The upper closure of a compact set is closed when the order relation is closed.
   is bounded above by its cluster points at `atTop` and below by its cluster points at `atBot`.
 * `ContinuousAt.mem_interior_strict_epigraph`: above a point where `g` is continuous, the strict
   epigraph `{p | g p.1 < p.2}` is a neighbourhood.
+* `ContinuousAt.eventually_le_nhds_prod_atTop`: if `g` is continuous at `x₀`, then `g p.1 ≤ p.2.1`
+  eventually along `𝓝 x₀ ×ˢ (atTop ×ˢ l)`.
 * `TauCeti.eq_of_tendsto_section`, `TauCeti.monotone_of_tendsto_section`: uniqueness and
   monotonicity of an index map matching boundary limits of sections on `C` along a set `B`
   meeting `closure C` to pointwise distinct or strictly monotone boundary sections on `B`.
@@ -157,6 +159,18 @@ theorem ContinuousAt.mem_interior_strict_epigraph {X α : Type*} [TopologicalSpa
     (x₀, t) ∈ interior {p : X × α | g p.1 < p.2} :=
   mem_interior_iff_mem_nhds.2 <|
     (hg.comp continuousAt_fst).eventually_lt continuousAt_snd ht
+
+/-- **A coordinate tending to `atTop` eventually exceeds a function continuous at a point.** If `g`
+is continuous at `x₀`, then `g p.1 ≤ p.2.1` eventually along `𝓝 x₀ ×ˢ (atTop ×ˢ l)`, for any
+filter `l` on the last factor. -/
+theorem ContinuousAt.eventually_le_nhds_prod_atTop {X α β : Type*} [TopologicalSpace X]
+    [TopologicalSpace α] [LinearOrder α] [ClosedIciTopology α] [NoMaxOrder α] {g : X → α}
+    {x₀ : X} (hg : ContinuousAt g x₀) (l : Filter β) :
+    ∀ᶠ p : X × α × β in 𝓝 x₀ ×ˢ (atTop ×ˢ l), g p.1 ≤ p.2.1 := by
+  obtain ⟨t, ht⟩ := exists_gt (g x₀)
+  filter_upwards [(hg.eventually (isOpen_Iio.mem_nhds ht)).prod_inl (atTop ×ˢ l),
+    ((eventually_ge_atTop t).prod_inl l).prod_inr (𝓝 x₀)] with p hp hpt
+  exact hp.le.trans hpt
 
 namespace TauCeti
 

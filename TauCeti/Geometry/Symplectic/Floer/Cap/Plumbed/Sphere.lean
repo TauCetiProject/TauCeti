@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing.Clamp
 public import TauCeti.Geometry.Symplectic.Floer.Cap.SeamedFourHoledSphere
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The seamed four-holed sphere of a map of the plumbed four-punctured sphere
@@ -490,16 +491,6 @@ theorem continuous_plumbedNeckLoop_family {L : Λ → ℝ}
   (continuous_apply_endChart_half_family hU hLc hq hL).comp
     (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
 
-/-- Near a member `μ` the neck lengths stay below `L μ + 1`, so eventually along
-`𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t)` the height `s` of a point exceeds `L μ' / 2 + a` for its member `μ'`:
-the points lie beyond the middle circles of the necks of all nearby members. -/
-theorem eventually_half_add_le {L : Λ → ℝ} {μ : Λ} (hLc : ContinuousAt L μ) (a : ℝ) {t : ℝ} :
-    ∀ᶠ z : Λ × ℝ × ℝ in 𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t), L z.1 / 2 + a ≤ z.2.1 := by
-  filter_upwards [((eventually_ge_atTop ((L μ + 1) / 2 + a)).prod_inl (𝓝 t)).prod_inr (𝓝 μ),
-    (hLc.eventually (gt_mem_nhds (lt_add_one (L μ)))).prod_inl
-      (atTop ×ˢ 𝓝 t)] with z hz hzμ
-  linarith
-
 /-- **The receiving halves of a continuous family along the end `q`** converge to the neck loops,
 locally uniformly in the member, for neck lengths `L μ > 0` depending continuously on the member:
 beyond the middle circles their loops are the neck loops. -/
@@ -515,7 +506,8 @@ theorem tendsto_plumbedReceivingMap_endChart_self_family {L : Λ → ℝ}
       (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (plumbedNeckLoop (hu μ) hq (hL μ) t)) := by
   refine (((continuous_apply_endChart_half_family hU hLc hq hL).tendsto (μ, (t : ℝ))).comp
     (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
-  filter_upwards [eventually_half_add_le hLc.continuousAt 0] with z hz
+  filter_upwards [(hLc.continuousAt.div_const 2).eventually_le_nhds_prod_atTop (𝓝 (t : ℝ))]
+    with z hz
   exact (plumbedReceivingMap_endChart_of_le (u := u z.1) (by linarith) z.2.2).symm
 
 omit [TopologicalSpace Λ] in

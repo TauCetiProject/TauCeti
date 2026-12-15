@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The seamed cylinder of a map of a pair of pants capped by a plane
@@ -264,6 +265,18 @@ parameters, so in this section the neck lengths `L μ` depend continuously on th
 variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {Λ : Type*} [TopologicalSpace Λ]
   {u : Λ → ℝ × ℝ → X} {L : Λ → ℝ}
 
+/-- A continuous family of maps of the cylinder `ℂ ∖ {c_r}` obtained by capping the end `q` is a
+continuous family of maps of the plumbed four-punctured spheres `Σ_{L μ} = ℂ ∖ {0, 1, ψ_{L μ}(1)}`,
+for neck lengths `L μ` depending on the member: the family version of
+`TauCeti.Floer.continuousOn_plumbedSphere`. -/
+theorem continuousOn_plumbedSphere_family (q : Puncture) (L : Λ → ℝ)
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
+      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter})) :
+    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) {z : Λ × ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z.2 ≠ q.plumbingMap (L z.1) 1} :=
+  hU.mono fun _ hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 r⟩
+
 /-- **The inserted halves of a continuous family of maps** of the capped cylinder `ℂ ∖ {c_r}`, for
 neck lengths `L μ > 0` depending continuously on the member, are continuous jointly in the member
 and the point of the plane. -/
@@ -295,7 +308,8 @@ theorem tendsto_endLoopMap_negative_plumbedInsertedMap_family (hq : q ≠ inf) (
   rw [plumbedNeckLoop_apply]
   refine (((continuous_apply_endChart_half_family hU hLc hq hL).tendsto (μ, (t : ℝ))).comp
     (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
-  filter_upwards [eventually_half_add_le hLc.continuousAt (Real.log 2 / (2 * π))] with z hz
+  filter_upwards [((hLc.continuousAt.div_const 2).add_const
+    (Real.log 2 / (2 * π))).eventually_le_nhds_prod_atTop (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, PSSPlane.endLoopMap_negative_eq_comp_endChart_inf]
   exact (plumbedInsertedMap_endChart_of_le (u := u z.1) (by linarith) z.2.2).symm
 
@@ -314,10 +328,7 @@ theorem exists_continuous_plumbedPlaneCap_family (hq : q ≠ inf) (hr : r ≠ in
       ∀ μ, plumbedPlaneCap (hu μ) hq hr hrq (hL μ) =
         FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e μ)) := by
   have hSμ (μ : Λ) := continuousOn_plumbedSphere q (L μ) (hu μ)
-  have hUS : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) {z : Λ × ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z.2 ≠ q.plumbingMap (L z.1) 1} :=
-    hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩
+  have hUS := continuousOn_plumbedSphere_family q L hU
   have hI := continuous_plumbedInsertedMap_family hq hr hrq hLc hL hU
   -- Each cap is the trivial cap at the image of the pole transported along the end loops.
   obtain ⟨e, he, hE⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
@@ -640,10 +651,7 @@ theorem glue_plumbedPlaneHomLeft_eq_of_continuous {u : I → ℝ × ℝ → X} {
   have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   -- The family of receiving halves, cut at the moving middle circles of the necks.
-  have hS : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) {z : I × ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z.2 ≠ zero.plumbingMap (L z.1) 1} :=
-    hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩
+  have hS := continuousOn_plumbedSphere_family zero L hU
   have hR := continuousOn_plumbedReceivingMap_family hS hLc hq hL₂
   have hSμ (μ : I) := continuousOn_plumbedSphere zero (L μ) (hu μ)
   have hRμ (μ : I) := continuousOn_plumbedReceivingMap (hSμ μ) hq (hL₂ μ)
@@ -783,10 +791,7 @@ theorem glue_plumbedPlaneHomRight_eq_of_continuous {u : I → ℝ × ℝ → X} 
   have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   -- The family of receiving halves, cut at the moving middle circles of the necks.
-  have hS : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) {z : I × ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z.2 ≠ one.plumbingMap (L z.1) 1} :=
-    hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩
+  have hS := continuousOn_plumbedSphere_family one L hU
   have hR := continuousOn_plumbedReceivingMap_family hS hLc hq hL₂
   have hSμ (μ : I) := continuousOn_plumbedSphere one (L μ) (hu μ)
   have hRμ (μ : I) := continuousOn_plumbedReceivingMap (hSμ μ) hq (hL₂ μ)
