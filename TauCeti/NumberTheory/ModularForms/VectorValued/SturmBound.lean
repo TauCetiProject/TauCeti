@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.WeakFormSturmBound
+public import TauCeti.NumberTheory.ModularForms.WeakForm.SturmBound
 
 /-!
 # Sturm comparison of vector-valued forms with a congruence kernel

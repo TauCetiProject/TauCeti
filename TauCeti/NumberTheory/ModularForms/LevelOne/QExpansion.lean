@@ -17,6 +17,7 @@ import Mathlib.NumberTheory.ModularForms.QExpansionInjective
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 import TauCeti.NumberTheory.Bernoulli.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
+import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
@@ -414,6 +415,7 @@ theorem qExpansion_natCast_discriminant_coeff_self :
     PowerSeries.coeff_expand_mul N (NeZero.ne N) (qExpansion 1 discriminant) 1
 
 /-- The expansion of `Δ` at period `N` has order `N`. -/
+@[simp]
 theorem qExpansion_natCast_discriminant_order : (qExpansion N discriminant).order = N :=
   PowerSeries.order_eq_nat.mpr
     ⟨by simp, fun _ hi ↦ qExpansion_natCast_discriminant_coeff_of_lt hi⟩
@@ -421,8 +423,9 @@ theorem qExpansion_natCast_discriminant_order : (qExpansion N discriminant).orde
 /-- The Laurent expansion of `Δ ^ m` at period `N` has order `m N`: in the parameter
 `exp (2 π i τ / N)` the discriminant vanishes to order `N` at `i∞`, with leading coefficient `1`
 (`TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_self`). -/
+@[simp]
 theorem orderTop_laurentQExpansion_discriminant_pow (m : ℕ) :
-    (UpperHalfPlane.laurentQExpansion N (discriminant ^ m)).orderTop = ((m * N : ℕ) : ℤ) := by
+    (UpperHalfPlane.laurentQExpansion N (discriminant ^ m)).orderTop = (m * N : WithTop ℤ) := by
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   have hΔ : AnalyticAt ℂ (cuspFunction N discriminant) 0 := by
     simpa only [CuspForm.coe_discriminant] using
@@ -431,12 +434,8 @@ theorem orderTop_laurentQExpansion_discriminant_pow (m : ℕ) :
   have h1 : (UpperHalfPlane.laurentQExpansion N discriminant).orderTop = (N : ℤ) := by
     rw [UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.orderTop_coe,
       qExpansion_natCast_discriminant_order, ENat.map_natCast]
-  have hne : UpperHalfPlane.laurentQExpansion N discriminant ≠ 0 := by
-    rw [← HahnSeries.orderTop_ne_top, h1]
-    exact WithTop.coe_ne_top
-  rw [UpperHalfPlane.laurentQExpansion_pow hΔ.meromorphicAt,
-    ← HahnSeries.order_eq_orderTop_of_ne_zero (pow_ne_zero m hne), HahnSeries.order_pow,
-    WithTop.coe_inj.mp ((HahnSeries.order_eq_orderTop_of_ne_zero hne).trans h1)]
+  rw [UpperHalfPlane.laurentQExpansion_pow hΔ.meromorphicAt, HahnSeries.orderTop_pow, h1,
+    ← WithTop.coe_nsmul, nsmul_eq_mul]
   simp
 
 /-- The coefficients of `Δ` at period `N` lie in every subring of `ℂ`. -/

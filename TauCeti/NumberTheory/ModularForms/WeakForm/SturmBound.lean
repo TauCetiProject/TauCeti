@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.SturmBound
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 
 /-!
 # A Sturm test for weak forms on `Γ(N)`
@@ -72,7 +72,7 @@ theorem IsWeakForm.eq_zero_of_sturm_bound {N : ℕ} [NeZero N] {f : ℍ → ℂ}
       laurentQExpansion N f * laurentQExpansion N (discriminant ^ m) := by
     rw [hP, laurentQExpansion_mul hf.meromorphicAt_cuspFunction_level
       hΔm.meromorphicAt_cuspFunction_level]
-  have hord := TauCeti.ModularForm.orderTop_laurentQExpansion_discriminant_pow (N := N) m
+  have hord : (laurentQExpansion N (discriminant ^ m)).orderTop = ((m * N : ℕ) : ℤ) := by simp
   -- the Laurent expansion of `f` has order greater than `B - m N`
   have hlt : (((B : ℤ) - m * N : ℤ) : WithTop ℤ) < (laurentQExpansion N f).orderTop := by
     by_contra! hle
