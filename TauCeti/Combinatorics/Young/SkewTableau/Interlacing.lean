@@ -116,7 +116,7 @@ theorem interlacedBy_restrictShape (T : BoundedSkewSSYT (n + 1) inner outer) :
       · exact Or.inl hi
       · have hi' : (i + 1, j) ∉ inner := fun h => hi (inner.up_left_mem (Nat.le_succ i) le_rfl h)
         have hlt : T.val i j < T.val (i + 1) j := T.val.col_strict (Nat.lt_succ_self i) hi hc
-        have hbound : T.val (i + 1) j < n + 1 := T.entry_lt (by simp [hc, hi'])
+        have hbound : T.val (i + 1) j < n + 1 := T.entry_lt_of_mem hc hi'
         exact Or.inr (by omega),
     _root_.YoungDiagram.rowLen_le_of_le (restrictShape_le T) i⟩
 
@@ -160,8 +160,7 @@ equation identifying it, so that the result lives in a type that does not depend
 def restrict (T : BoundedSkewSSYT (n + 1) inner outer) (ν : YoungDiagram)
     (hν : restrictShape T = ν) : BoundedSkewSSYT n inner ν :=
   ⟨restrictTableau T ν hν, fun i j hc => by
-    obtain ⟨hcν, hci⟩ := Finset.mem_sdiff.mp hc
-    rw [_root_.YoungDiagram.mem_cells] at hcν hci
+    obtain ⟨hcν, hci⟩ := _root_.YoungDiagram.mem_cells_sdiff.mp hc
     rw [restrictTableau_apply, ite_eq_left hcν]
     exact ((mem_iff_of_restrictShape_eq hν).mp hcν).2.resolve_left hci⟩
 
@@ -188,7 +187,7 @@ private def extendTableau {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy out
     · rw [ite_eq_right hc₂, ite_eq_left hc]
       by_cases hc₁ : (i, j₁) ∈ ν
       · rw [ite_eq_left hc₁]
-        exact (T.entry_lt (by simp [hc₁, hn])).le
+        exact (T.entry_lt_of_mem hc₁ hn).le
       · rw [ite_eq_right hc₁, ite_eq_left (outer.up_left_mem le_rfl hj.le hc)]
   col_strict' := fun {i₁ i₂ j} hi hn hc => by
     have hc₁ : (i₁, j) ∈ ν := h.mem_of_lt hi hc
@@ -197,7 +196,7 @@ private def extendTableau {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy out
     · rw [ite_eq_left hc₂]
       exact T.val.col_strict hi hn hc₂
     · rw [ite_eq_right hc₂, ite_eq_left hc]
-      exact T.entry_lt (by simp [hc₁, hn])
+      exact T.entry_lt_of_mem hc₁ hn
   zeros_inner' := fun {i j} hc => by
     rw [ite_eq_left (T.val.le hc)]
     exact T.val.zeros_of_mem_inner hc
@@ -216,12 +215,11 @@ skew tableau of shape `ν / inner` in `n` letters into a skew tableau of shape `
 def extend {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy outer ν)
     (T : BoundedSkewSSYT n inner ν) : BoundedSkewSSYT (n + 1) inner outer :=
   ⟨extendTableau h T, fun i j hc => by
-    obtain ⟨hco, hci⟩ := Finset.mem_sdiff.mp hc
-    rw [_root_.YoungDiagram.mem_cells] at hco hci
+    obtain ⟨hco, hci⟩ := _root_.YoungDiagram.mem_cells_sdiff.mp hc
     rw [extendTableau_apply]
     by_cases hcν : (i, j) ∈ ν
     · rw [ite_eq_left hcν]
-      exact Nat.lt_succ_of_lt (T.entry_lt (by simp [hcν, hci]))
+      exact Nat.lt_succ_of_lt (T.entry_lt_of_mem hcν hci)
     · rw [ite_eq_right hcν, ite_eq_left hco]
       exact Nat.lt_succ_self n⟩
 
@@ -244,7 +242,7 @@ theorem restrictShape_extend {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy 
     refine iff_of_true ⟨h.le hcν, ?_⟩ hcν
     by_cases hci : (i, j) ∈ inner
     · exact Or.inl hci
-    · exact Or.inr (T.entry_lt (by simp [hcν, hci]))
+    · exact Or.inr (T.entry_lt_of_mem hcν hci)
   · rw [ite_eq_right hcν]
     refine iff_of_false ?_ hcν
     rintro ⟨hco, hci | hlt⟩
@@ -270,11 +268,10 @@ def fiberEquiv {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy outer ν) :
     · rw [ite_eq_right hν]
       by_cases hμ : (i, j) ∈ outer
       · rw [ite_eq_left hμ]
-        obtain ⟨-, hci⟩ := Finset.mem_sdiff.mp hc
-        rw [_root_.YoungDiagram.mem_cells] at hci
+        obtain ⟨-, hci⟩ := _root_.YoungDiagram.mem_cells_sdiff.mp hc
         have hnot : ¬ T.val i j < n := fun hlt =>
           hν ((mem_iff_of_restrictShape_eq hT).mpr ⟨hμ, Or.inr hlt⟩)
-        have hlt := T.entry_lt (i := i) (j := j) (by simp [hμ, hci])
+        have hlt := T.entry_lt_of_mem hμ hci
         exact (show T.val i j = n by omega).symm
       · rw [ite_eq_right hμ]
         exact (T.val.zeros hμ).symm
@@ -282,8 +279,7 @@ def fiberEquiv {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy outer ν) :
     intro T
     refine ext fun i j hc => ?_
     rw [restrict_apply, extend_apply]
-    obtain ⟨hcν, -⟩ := Finset.mem_sdiff.mp hc
-    rw [_root_.YoungDiagram.mem_cells] at hcν
+    obtain ⟨hcν, -⟩ := _root_.YoungDiagram.mem_cells_sdiff.mp hc
     rw [ite_eq_left hcν, ite_eq_left hcν]
 
 /-- The skew branching bijection erases the top letter. -/

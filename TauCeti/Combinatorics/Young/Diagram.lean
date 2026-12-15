@@ -590,6 +590,11 @@ theorem colLen_dropRows_le {μ : YoungDiagram} {q j n : ℕ} (h : μ.colLen j �
     (μ.dropRows q).colLen j ≤ n := by
   rw [colLen_dropRows]; omega
 
+/-- The skew cells of `outer / inner` are the cells of `outer` outside `inner`. -/
+theorem mem_cells_sdiff {inner outer : YoungDiagram} {c : ℕ × ℕ} :
+    c ∈ outer.cells \ inner.cells ↔ c ∈ outer ∧ c ∉ inner :=
+  Finset.mem_sdiff
+
 /-- The skew cells of `outer / inner` are convex for the product order: if a cell `c₁` outside
 `inner` lies weakly above and to the left of a cell `c₂` of `outer`, then both are skew cells. -/
 theorem mem_cells_sdiff_of_le {inner outer : YoungDiagram} {c₁ c₂ : ℕ × ℕ} (hc : c₁ ≤ c₂)

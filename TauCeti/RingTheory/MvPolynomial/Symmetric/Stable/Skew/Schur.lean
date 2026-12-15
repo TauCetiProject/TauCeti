@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Skew
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LittlewoodRichardson
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MurnaghanNakayama
@@ -89,8 +88,6 @@ coefficients of the coproduct of a Schur function in the Schur basis:
   Pieri rule `h_k^⊥ s_λ = ∑ s_ν` over the diagrams `ν` with `λ/ν` a horizontal strip of `k` cells.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_skewSchur`: the adjoint Pieri rule
   `h_k^⊥ s_(λ/μ) = ∑ s_(ν/μ)` over the diagrams `ν` with `λ/ν` a horizontal strip of `k` cells.
-* `TauCeti.SymmetricFunction.coeff_specialization_succ`: reading the last variable of a
-  specialization through `h_k^⊥`.
 * `TauCeti.SymmetricFunction.specialization_skewSchur`: the specialization of `s_(λ/μ)` to `d`
   variables is the skew Schur polynomial.
 * `TauCeti.SymmetricFunction.comul_of_stableSchur_shapePartition`: **the coproduct formula**
@@ -358,20 +355,6 @@ theorem skew_of_stableHsymm_apply_skewSchur (k : ℕ) (inner outer : YoungDiagra
   rw [← mul_apply_eq_comp, ← (commute_skew _ _).eq, mul_apply_eq_comp,
     skew_of_stableHsymm_of_stableSchur_shapePartition, map_sum]
 
-/-- **Reading off the last variable through `h_k^⊥`**: the coefficient of `x^a` in the
-specialization of `x` to `d + 1` variables is the coefficient of `x^a` with the last exponent `k`
-dropped in the specialization of `h_k^⊥ x` to `d` variables. Equivalently,
-`x(y₀, …, y_(d-1), t) = ∑_k (h_k^⊥ x)(y₀, …, y_(d-1)) tᵏ`. -/
-theorem coeff_specialization_succ {d : ℕ} (x : SymmetricFunction R) (a : Fin (d + 1) →₀ ℕ) :
-    (specialization R (d + 1) x).coeff a =
-      (specialization R d
-        (skew R (of _ (a (Fin.last d)) (stableHsymm R (a (Fin.last d)))) x)).coeff
-          (Finsupp.equivFunOnFinite.symm fun i => a i.castSucc) := by
-  rw [← hallInner_prod_of_stableHsymm, ← hallInner_prod_of_stableHsymm, Fin.prod_univ_castSucc,
-    hallInner_comm, hallInner_comm _ (skew R _ x), hallInner_skew, mul_comm]
-  refine congrArg (fun p => hallInner R x (_ * p)) (Finset.prod_congr rfl fun i _ => ?_)
-  rw [Finsupp.coe_equivFunOnFinite_symm]
-
 /-- **The skew Schur function is the generating function of skew tableaux**: its specialization to
 `d` variables is the skew Schur polynomial, the sum of the weight monomials of the semistandard
 tableaux of shape `λ/μ` with entries below `d`. -/
@@ -396,15 +379,6 @@ theorem specialization_skewSchur (d : ℕ) (inner outer : YoungDiagram) :
     exact Finset.sum_congr rfl fun ν _ => by rw [ih]
 
 /-! ### The coproduct of a Schur function -/
-
-/-- **The coproduct in the Schur basis**: writing `Δ x = ∑_α s_α ⊗ y_α` with the Schur functions
-`s_α` in the first factor, the coefficient `y_α` is `s_α^⊥ x`. -/
-theorem equivFinsuppOfBasisLeft_comul (x : SymmetricFunction R) (α : Σ n : ℕ, n.Partition) :
-    equivFinsuppOfBasisLeft (schurBasis R) (Coalgebra.comul x) α = skew R (schurBasis R α) x := by
-  have hcoord : (schurBasis R).coord α = hallInner R (schurBasis R α) :=
-    LinearMap.ext fun y => by
-      rw [Module.Basis.coord_apply, hallInner_def, Module.Basis.toDual_apply_right]
-  rw [equivFinsuppOfBasisLeft_apply, hcoord, skew_apply]
 
 /-- **The coproduct formula for Schur functions**: `Δ s_λ = ∑_(μ ≤ λ) s_μ ⊗ s_(λ/μ)`, the sum
 over the diagrams `μ` contained in `λ`. -/

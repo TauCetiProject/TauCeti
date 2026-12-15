@@ -286,7 +286,7 @@ theorem skewSchurPoly_zero :
   · have : IsEmpty (BoundedSkewSSYT 0 inner outer) := ⟨fun T => h (le_antisymm T.val.le
       fun c hc => by
         by_contra hci
-        have := T.entry_lt (i := c.1) (j := c.2) (by simp [hc, hci])
+        have := T.entry_lt_of_mem (i := c.1) (j := c.2) hc hci
         omega)⟩
     simp [skewSchurPoly_eq_sum]
 
