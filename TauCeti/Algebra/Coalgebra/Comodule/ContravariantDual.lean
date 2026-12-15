@@ -264,6 +264,25 @@ end Hom
 
 section Eval
 
+/-- Evaluation into the bidual with successive twists `θ` and `θ'` is colinear when
+`θ' ∘ S` is a left inverse of `θ ∘ S` on coefficients. -/
+theorem map_coact_contravariantDual_eval (θ θ' : H →ₗc[R] H)
+    (hθ : ∀ a, θ' (HopfAlgebra.antipode R (θ (HopfAlgebra.antipode R a))) = a) :
+    letI := contravariantDual M θ
+    TensorProduct.map (Module.Dual.eval R M) LinearMap.id ∘ₗ coact (C := H) =
+      (contravariantDual (Module.Dual R M) θ').coact ∘ₗ Module.Dual.eval R M := by
+  let _ := contravariantDual M θ
+  ext m
+  apply (dualTensorHom_bijective (R := R) (M := Module.Dual R M) (N := H)).1
+  ext φ
+  rw [LinearMap.comp_apply, LinearMap.comp_apply,
+    dualTensorHom_contravariantDual_coact_apply, matrixCoefficient_contravariantDual_eval,
+    hθ, matrixCoefficient_def]
+  generalize coact (R := R) (C := H) (M := M) m = t
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
+  | tmul n a => simp
+
 /-- **Biduality for the contravariant dual.** If `θ ∘ S` is an involution of `H`, which in the
 group setting says that the anti-automorphism `τ` is an involution, then evaluation is a morphism
 of comodules from `M` to its double contravariant dual.
@@ -279,17 +298,7 @@ def contravariantDualEval (θ : H →ₗc[R] H)
   letI : Comodule R H (Module.Dual R (Module.Dual R M)) :=
     contravariantDual (Module.Dual R M) θ
   { toLinearMap := Module.Dual.eval R M
-    map_coact := by
-      ext m
-      apply (dualTensorHom_bijective (R := R) (M := Module.Dual R M) (N := H)).1
-      ext φ
-      rw [LinearMap.comp_apply, LinearMap.comp_apply,
-        dualTensorHom_contravariantDual_coact_apply, matrixCoefficient_contravariantDual_eval,
-        hθ, matrixCoefficient_def]
-      generalize coact (R := R) (C := H) (M := M) m = t
-      induction t using TensorProduct.inductionOn with
-      | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
-      | tmul n a => simp }
+    map_coact := map_coact_contravariantDual_eval θ θ hθ }
 
 variable (θ : H →ₗc[R] H)
   (hθ : ∀ a, θ (HopfAlgebra.antipode R (θ (HopfAlgebra.antipode R a))) = a)

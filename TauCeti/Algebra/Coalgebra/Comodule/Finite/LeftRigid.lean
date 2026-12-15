@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Rigid
 public import TauCeti.Algebra.Coalgebra.Comodule.LeftDual
+import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
 # Left duals of finite comodules over a Hopf algebra with bijective antipode
@@ -106,7 +107,8 @@ theorem rigidCategory_evaluation_apply (m : M) (φ : Module.Dual k M) :
     ε_ (ᘁM) M (m ⊗ₜ[k] φ) = φ m := by
   have he : (letI := rigidCategory hS
              ε_ (ᘁM) M) = (leftDualEvalIso hS M).hom ▷ leftDual hS M ≫
-               dualEvaluation k H (leftDual hS M) := rfl
+               dualEvaluation k H (leftDual hS M) :=
+    exactPairingCongrRight_evaluation (leftDualEvalIso hS M)
   rw [he, ← tensorHom_id, ← hom_toLinearMap_apply]
   simp only [toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
     leftDualEvalIso_hom_toLinearMap, dualEvaluation_toLinearMap, LinearMap.comp_apply]
@@ -125,11 +127,13 @@ theorem rigidCategory_coevaluation_toLinearMap :
         coevaluation k (Module.Dual k M) := by
   have he : (letI := rigidCategory hS
              η_ (ᘁM) M) = dualCoevaluation k H (leftDual hS M) ≫
-               leftDual hS M ◁ (leftDualEvalIso hS M).inv := rfl
+               leftDual hS M ◁ (leftDualEvalIso hS M).inv :=
+    exactPairingCongrRight_coevaluation (leftDualEvalIso hS M)
   rw [he, ← id_tensorHom]
   simp only [toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
     dualCoevaluation_toLinearMap, leftDualEvalIso_inv_toLinearMap, LinearMap.lTensor_def]
-  -- The carrier of `leftDual hS M` in the coevaluation is the linear dual.
+  -- In `coevaluation` and the identity factor of `lTensor`, `rfl` identifies the carrier
+  -- of `leftDual hS M` with `Module.Dual k M` by definition, as in `leftDual_coe`.
   rfl
 
 end

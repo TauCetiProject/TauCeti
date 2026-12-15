@@ -88,17 +88,8 @@ theorem map_coact_leftDual_eval :
     TensorProduct.map (Module.Dual.eval R M) LinearMap.id ∘ₗ coact (C := H) =
       (dual R H (Module.Dual R M)).coact ∘ₗ Module.Dual.eval R M := by
   let _ := leftDual M hS
-  ext m
-  -- As in `contravariantDualEval`, test bidual tensors against all functionals. Here the
-  -- successive twists cancel because they are inverse, not because either is involutive.
-  apply (dualTensorHom_bijective (R := R) (M := Module.Dual R M) (N := H)).1
-  ext φ
-  simp only [LinearMap.comp_apply, dual_coact, dualTensorHom_dualCoact_apply,
-    matrixCoefficient_leftDual_eval, antipode_inverseAntipode]
-  rw [matrixCoefficient_def]
-  generalize coact (R := R) (C := H) m = t
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
-  | tmul n a => simp
+  rw [← contravariantDual_id R H (Module.Dual R M)]
+  exact map_coact_contravariantDual_eval (inverseAntipodeSqCoalgHom hS) (CoalgHom.id R H)
+    fun a ↦ by simp
 
 end TauCeti.Comodule
