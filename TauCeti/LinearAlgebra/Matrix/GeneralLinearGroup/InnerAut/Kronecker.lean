@@ -6,17 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.StdBasis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut.Charpoly
+import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 
 /-!
 # The matrix of conjugation as a homomorphism
 
 In the standard basis of matrix units, conjugation `X ↦ g X g⁻¹` by `g ∈ GLₙ(R)` has the matrix
-`g ⊗ₖ (g⁻¹)ᵀ` (`Matrix.GeneralLinearGroup.toMatrix_stdBasis_innerAut`). This file packages
+`g ⊗ₖ (g⁻¹)ᵀ` (`Matrix.GeneralLinearGroup.toMatrix_stdBasis_innerAut`), since it is the
+composite of left multiplication by `g` and right multiplication by `g⁻¹`
+(`Matrix.toMatrix_stdBasis_mulLeft_comp_mulRight`). This file then packages
 `g ↦ g ⊗ₖ (g⁻¹)ᵀ` as a group homomorphism `GLₙ(R) →* GL_{n×n}(R)`, the matrix form of the
 conjugation representation of `GLₙ` on `Mₙ(R)`.
 
@@ -26,9 +29,12 @@ conjugation representation of `GLₙ` on `Mₙ(R)`.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.innerAutMatrixHom_eq_one_of_mem_center`: it is trivial on the
-  centre.
-* `Matrix.GeneralLinearGroup.map_innerAutMatrixHom`: it commutes with reducing the entries.
+* `Matrix.GeneralLinearGroup.toMatrix_stdBasis_innerAut`: in the basis of matrix units,
+  conjugation by `g` has matrix `g ⊗ₖ (g⁻¹)ᵀ`.
+* `Matrix.GeneralLinearGroup.innerAutMatrixHom_eq_one_of_mem_center`: `innerAutMatrixHom` is
+  trivial on the centre.
+* `Matrix.GeneralLinearGroup.map_innerAutMatrixHom`: `innerAutMatrixHom` commutes with reducing
+  the entries.
 * `Matrix.GeneralLinearGroup.congrLinearEquiv_innerAut`: transported along the coordinates of
   the basis of matrix units, conjugation by `g` is the automorphism with matrix
   `innerAutMatrixHom g`.
@@ -41,6 +47,17 @@ open scoped Kronecker
 namespace Matrix.GeneralLinearGroup
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
+/-- **The matrix of conjugation.** In the standard basis of matrix units, conjugation
+`X ↦ g X g⁻¹` by an invertible matrix `g` has the Kronecker product `g ⊗ₖ (g⁻¹)ᵀ` as its
+matrix. -/
+theorem toMatrix_stdBasis_innerAut (g : GL n R) :
+    LinearMap.toMatrix (stdBasis R n n) (stdBasis R n n) (innerAut g).toLinearMap =
+      (g : Matrix n n R) ⊗ₖ (↑g⁻¹ : Matrix n n R)ᵀ := by
+  have hconj : (innerAut g).toLinearMap =
+      LinearMap.mulLeft R (g : Matrix n n R) ∘ₗ LinearMap.mulRight R (↑g⁻¹ : Matrix n n R) :=
+    LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc]
+  rw [hconj, toMatrix_stdBasis_mulLeft_comp_mulRight]
 
 /-- The matrix `g ⊗ₖ (g⁻¹)ᵀ` of conjugation by `g` in the basis of matrix units, as a
 homomorphism `GLₙ(R) →* GL_{n×n}(R)`. -/

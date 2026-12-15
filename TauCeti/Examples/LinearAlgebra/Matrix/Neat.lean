@@ -236,14 +236,6 @@ theorem isNeat_ofLinearEquiv_innerAut_map_mk_fiveThirteen {γ : GL (Fin 2) ℤ}
   · rw [hγ]
     decide
 
-/-- An automorphism of a complex vector space whose eigenvalue subgroup contains `-1`, a
-nontrivial element of finite order, is not neat. -/
-private theorem not_isNeat_of_neg_one_mem_eigenvalueSubgroup {V : Type*} [AddCommGroup V]
-    [Module ℂ V] {g : LinearMap.GeneralLinearGroup ℂ V} (h : -1 ∈ eigenvalueSubgroup g) :
-    ¬ IsNeat g := fun hneat ↦
-  absurd (congrArg Units.val (isNeat_iff.mp hneat (-1) h
-    (isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by norm_num, by simp⟩))) (by norm_num)
-
 /-- If `r` is a root of `X² - 3689 X - 1`, then `r` is an eigenvalue of `(57, 455; 455, 3632)`,
 with eigenvector `(455, r - 57)`. -/
 private theorem hasEigenvalue_fiveThirteen {γ : GL (Fin 2) ℤ}

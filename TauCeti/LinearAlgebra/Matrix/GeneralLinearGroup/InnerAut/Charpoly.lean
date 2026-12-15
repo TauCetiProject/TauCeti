@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.StdBasis
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
@@ -14,7 +13,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
-import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut.Kronecker
 
 /-!
 # The spectrum of conjugation on a matrix algebra
@@ -22,7 +21,7 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 Conjugation `Ad g : X ↦ g X g⁻¹` by an invertible matrix `g` is a linear automorphism of the
 matrix algebra `M_n(R)`. Under `M_n(R) ≅ V ⊗ V^∨` it is `g ⊗ (g⁻¹)^∨`: in the standard basis of
 matrix units its matrix is the Kronecker product `g ⊗ₖ (g⁻¹)ᵀ`
-(`Matrix.toMatrix_stdBasis_mulLeft_comp_mulRight`). The characteristic roots of
+(`Matrix.GeneralLinearGroup.toMatrix_stdBasis_innerAut`). The characteristic roots of
 `(g⁻¹)ᵀ` are the inverses of those of `g`, with multiplicity, so after mapping to a field `Ω` over
 which the characteristic polynomial of `g` splits, the characteristic polynomial of `Ad g` is
 
@@ -39,8 +38,6 @@ projective linear groups, such as `PU(1, n)`, are defined.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.toMatrix_stdBasis_innerAut`: in the basis of matrix units,
-  conjugation by `g` has matrix `g ⊗ₖ (g⁻¹)ᵀ`.
 * `Matrix.GeneralLinearGroup.map_charpoly_innerAut`: after mapping to a field over which the
   characteristic polynomial of `g` splits, that of `Ad g` is `∏ (X - λ / μ)` over pairs of roots.
 * `Matrix.GeneralLinearGroup.aroots_charpoly_innerAut`: its roots there are the ratios `λ / μ`.
@@ -58,7 +55,6 @@ projective linear groups, such as `PU(1, n)`, are defined.
 public section
 
 open Module Polynomial
-open scoped Kronecker
 
 namespace Matrix.GeneralLinearGroup
 
@@ -67,17 +63,6 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 section CommRing
 
 variable {R : Type*} [CommRing R]
-
-/-- **The matrix of conjugation.** In the standard basis of matrix units, conjugation
-`X ↦ g X g⁻¹` by an invertible matrix `g` has the Kronecker product `g ⊗ₖ (g⁻¹)ᵀ` as its
-matrix. -/
-theorem toMatrix_stdBasis_innerAut (g : GL n R) :
-    LinearMap.toMatrix (stdBasis R n n) (stdBasis R n n) (innerAut g).toLinearMap =
-      (g : Matrix n n R) ⊗ₖ (↑g⁻¹ : Matrix n n R)ᵀ := by
-  have hconj : (innerAut g).toLinearMap =
-      LinearMap.mulLeft R (g : Matrix n n R) ∘ₗ LinearMap.mulRight R (↑g⁻¹ : Matrix n n R) :=
-    LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc]
-  rw [hconj, toMatrix_stdBasis_mulLeft_comp_mulRight]
 
 variable {Ω : Type*} [Field Ω] [Algebra R Ω]
 
