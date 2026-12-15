@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Mathlib.LinearAlgebra.Determinant
 import TauCeti.LinearAlgebra.Determinant.Basic
 
@@ -77,6 +78,30 @@ theorem eq_refl_or_eq_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   rw [norm_smul, mul_eq_right₀ (norm_ne_zero_iff.mpr hx), Real.norm_eq_abs,
     abs_eq zero_le_one] at h
   exact h.imp (eq_refl_of_det_eq_one hE) (eq_neg_of_det_eq_neg_one hE)
+
+/-- The determinant of a linear isometry of a finite-dimensional real inner product space has
+absolute value `1`. -/
+theorem abs_det_eq_one {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] (H : V ≃ₗᵢ[ℝ] V) : |H.toLinearMap.det| = 1 := by
+  have h := LinearMap.normDet_eq_norm_det H.toLinearMap
+  have h1 : H.toLinearMap.normDet = 1 := H.toLinearIsometry.normDet_eq_one
+  rw [h1] at h
+  simpa [Real.norm_eq_abs] using h.symm
+
+/-- An orientation-preserving linear isometry has determinant `1`. -/
+theorem det_eq_one_of_pos_det {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] (H : V ≃ₗᵢ[ℝ] V) (hpos : 0 < H.toLinearMap.det) :
+    H.toLinearMap.det = 1 := by
+  have h := abs_det_eq_one H
+  rwa [abs_of_pos hpos] at h
+
+/-- An orientation-reversing linear isometry has determinant `-1`. -/
+theorem det_eq_neg_one_of_neg_det {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] (H : V ≃ₗᵢ[ℝ] V) (hneg : H.toLinearMap.det < 0) :
+    H.toLinearMap.det = -1 := by
+  have h := abs_det_eq_one H
+  rw [abs_of_neg hneg] at h
+  linarith
 
 end LinearIsometryEquiv
 

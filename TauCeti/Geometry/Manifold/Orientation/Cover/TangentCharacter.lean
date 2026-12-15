@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.Basic
 public import TauCeti.Geometry.Manifold.Topology
 public import TauCeti.AlgebraicTopology.FundamentalGroup.FreeLoop
-public import TauCeti.Geometry.Manifold.Riemannian.Synge.OrthonormalFrameOrientation
-public import TauCeti.Geometry.Manifold.Riemannian.Synge.Holonomy
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
 /-!
@@ -20,37 +18,39 @@ Let `M` be a `C¹` manifold modelled on a finite-dimensional real normed space `
 `I : ModelWithCorners ℝ E H`. The orientation character of `M` at `x : M` is the orientation
 character of its tangent bundle:
 `w₁ : π₁(M, x) →* ℤˣ`, sending a loop to the sign of the permutation of the two orientations of
-`TₓM` obtained by parallel transporting them around the loop. The main results of this file are:
+`TₓM` obtained by parallel transporting them around the loop. All declarations below are in the
+`TauCeti.Manifold.OrientationCover` namespace; the main results are:
 
-* `TauCeti.Manifold.Synge.orientable_iff_tangentOrientationCharacter_eq_one`:
+* `orientable_iff_tangentOrientationCharacter_eq_one`:
   a connected manifold is orientable (`TauCeti.Orientable I M`) exactly when its tangent
   orientation character is trivial.
-* `TauCeti.Manifold.Synge.exists_tangentOrientationCharacter_eq_neg_one_of_not_orientable`:
+* `exists_tangentOrientationCharacter_eq_neg_one_of_not_orientable`:
   if `M` is connected and not orientable, there is a fundamental group element with orientation
-  character `-1`. This is the loop-existence input to the odd-dimensional Synge argument.
-* `TauCeti.Manifold.Synge.exists_path_tangentOrientationCharacter_eq_neg_one`:
+  character `-1`. This is the loop-existence input to the odd-dimensional orientation argument.
+* `exists_path_tangentOrientationCharacter_eq_neg_one`:
   the same stated with an actual loop `γ : Path x x`.
-* `TauCeti.Manifold.Synge.not_joined_const_of_tangentOrientationCharacter_eq_neg_one`:
+* `not_joined_const_of_tangentOrientationCharacter_eq_neg_one`:
   a loop with orientation character `-1` is not freely homotopic to a constant loop, so its free
   homotopy class is nontrivial. We also record the equivalent statements in terms of
   `ConjClasses`, `ZerothHomotopy` and `pathComponent`.
-* `TauCeti.Manifold.Synge.not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one`,
-  `TauCeti.Manifold.Synge.freeLoopOrientationCharacter_eq_neg_one_of_joined` and
-  `TauCeti.Manifold.Synge.not_mem_pathComponent_const_of_freeLoopOrientationCharacter_eq_neg_one`:
+* `not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one`,
+  `freeLoopOrientationCharacter_eq_neg_one_of_joined` and
+  `not_mem_pathComponent_const_of_freeLoopOrientationCharacter_eq_neg_one`:
   the same statements for an arbitrary free loop `f : C(S¹, M)`; loops freely homotopic to an
   orientation-reversing free loop again have character `-1`.
-* `TauCeti.Manifold.Synge.exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const`:
+* `exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const`:
   there is a free loop with orientation character `-1` and no constant loop in its free homotopy
   class.
-* `TauCeti.Manifold.Synge.holonomy_sign_eq_tangentOrientationCharacter`,
-  `TauCeti.Manifold.Synge.holonomy_det_neg_of_tangentOrientationCharacter_eq_neg_one`:
-  for a `1`-periodic all-time geodesic, the sign of the holonomy determinant is the orientation
-  character of its loop (from `TauCeti.Manifold.Synge/Holonomy.lean`).
 
 The orientation character is `TauCeti.VectorBundleOrientationCover.orientationCharacter` for the
-tangent bundle `TangentSpace I` of the manifold. The bridge between the sign of the holonomy
-determinant and this topological orientation character is obtained in the last section from
-`TauCeti.Manifold.Synge/Holonomy.lean`.
+tangent bundle `TangentSpace I` of the manifold. The relation with the sign of the holonomy
+determinant of a closed geodesic is proved in
+`TauCeti/Geometry/Manifold/Riemannian/Geodesic/Holonomy.lean`.
+
+## References
+
+* A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, §3.H (local coefficients
+  and the orientation character).
 -/
 
 public section
@@ -61,7 +61,7 @@ open scoped ContDiff Manifold Topology
 noncomputable section
 
 
-namespace TauCeti.Manifold.Synge
+namespace TauCeti.Manifold.OrientationCover
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -337,65 +337,4 @@ theorem exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const
     exact hγ
   · exact not_joined_const_of_tangentOrientationCharacter_eq_neg_one γ hγ y
 
-/-! ### The sign of the holonomy determinant is the orientation character -/
-
-section HolonomyBridge
-
-open TauCeti.Manifold
-
-variable [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M => TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M => TangentSpace I x)]
-  {γ : ℝ → M}
-
-/-- **The sign of the holonomy determinant is the tangent orientation character.** For a
-`1`-periodic all-time geodesic `γ`, the sign of the determinant of its holonomy isometry
-`T_{γ 0} → T_{γ 0}` equals the orientation character of the loop `t ↦ γ t`. -/
-theorem holonomy_sign_eq_tangentOrientationCharacter (hγ : IsGeodesicCurve I γ)
-    (hper : γ 1 = γ 0) :
-    (if 0 < LinearMap.det
-        ((holonomy hγ hper).toLinearEquiv :
-          TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0))
-      then (1 : ℤˣ) else -1) =
-      tangentOrientationCharacter I (γ 0)
-        (FundamentalGroup.fromPath (.mk (loopPath hγ hper))) := by
-  simpa only [tangentOrientationCharacter_apply] using
-    holonomy_sign_eq_orientationCharacter (I := I) (γ := γ) hγ hper
-
-/-- The holonomy of a `1`-periodic all-time geodesic preserves orientation exactly when the
-tangent orientation character of its loop is trivial. -/
-theorem holonomy_det_pos_iff_tangentOrientationCharacter_eq_one (hγ : IsGeodesicCurve I γ)
-    (hper : γ 1 = γ 0) :
-    0 < LinearMap.det
-        ((holonomy hγ hper).toLinearEquiv :
-          TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) ↔
-      tangentOrientationCharacter I (γ 0)
-        (FundamentalGroup.fromPath (.mk (loopPath hγ hper))) = 1 := by
-  simpa only [tangentOrientationCharacter_apply] using
-    holonomy_det_pos_iff_orientationCharacter_eq_one (I := I) (γ := γ) hγ hper
-
-/-- **An orientation-reversing geodesic loop has negative holonomy determinant.** -/
-theorem holonomy_det_neg_of_tangentOrientationCharacter_eq_neg_one (hγ : IsGeodesicCurve I γ)
-    (hper : γ 1 = γ 0)
-    (hchar : tangentOrientationCharacter I (γ 0)
-      (FundamentalGroup.fromPath (.mk (loopPath hγ hper))) = -1) :
-    LinearMap.det
-        ((holonomy hγ hper).toLinearEquiv :
-          TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) < 0 :=
-  holonomy_det_neg_of_orientationCharacter_eq_neg_one (I := I) (γ := γ) hγ hper
-    (by simpa only [tangentOrientationCharacter_apply] using hchar)
-
-/-- The holonomy determinant is negative exactly for loops of orientation character `-1`. -/
-theorem holonomy_det_neg_iff_tangentOrientationCharacter_eq_neg_one (hγ : IsGeodesicCurve I γ)
-    (hper : γ 1 = γ 0) :
-    LinearMap.det
-        ((holonomy hγ hper).toLinearEquiv :
-          TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) < 0 ↔
-      tangentOrientationCharacter I (γ 0)
-        (FundamentalGroup.fromPath (.mk (loopPath hγ hper))) = -1 := by
-  simpa only [tangentOrientationCharacter_apply] using
-    holonomy_det_neg_iff_orientationCharacter_eq_neg_one (I := I) (γ := γ) hγ hper
-
-end HolonomyBridge
-
-end TauCeti.Manifold.Synge
+end TauCeti.Manifold.OrientationCover

@@ -14,6 +14,11 @@ public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Basic
 If a smooth field `V` along a curve is parallel, nonzero, orthogonal to the curve velocity at every
 parameter, and the curvature is positive on the span of `V` and the velocity, then the index form
 of `V` is strictly negative.
+
+## References
+
+* J. Milnor, *Morse Theory*, Princeton University Press, 1963, Part II (second variation and the
+  index form).
 -/
 
 public section
@@ -23,7 +28,7 @@ open scoped ContDiff Manifold Topology
 
 noncomputable section
 
-namespace TauCeti.Manifold.Synge
+namespace TauCeti.Manifold
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -72,4 +77,4 @@ theorem indexForm_neg_of_parallel_normal {a b : ℝ} (hab : a < b)
       (hcont.continuousOn.mono (subset_univ _)) continuousOn_const hle hex
   simpa [TauCeti.Manifold.indexForm_def] using hltint
 
-end TauCeti.Manifold.Synge
+end TauCeti.Manifold

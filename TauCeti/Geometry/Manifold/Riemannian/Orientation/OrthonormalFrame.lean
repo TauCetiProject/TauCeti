@@ -23,7 +23,7 @@ open scoped ContDiff Manifold Topology
 
 noncomputable section
 
-namespace TauCeti.Manifold.Synge
+namespace TauCeti.Manifold
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -86,4 +86,4 @@ theorem det_pos_of_orthonormalBasis_orientation_eq
   exact (Module.Basis.orientation_comp_linearEquiv_eq_iff_det_pos b0.toBasis H.toLinearEquiv).mp
     horient
 
-end TauCeti.Manifold.Synge
+end TauCeti.Manifold

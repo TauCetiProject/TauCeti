@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
-public import TauCeti.Geometry.Manifold.Riemannian.Synge.IndexFormNegative
+public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Negative
 public import TauCeti.Geometry.Manifold.Riemannian.SecondVariation.Length
 public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
 public import TauCeti.Topology.MappingSpace.FreeLoop
@@ -16,30 +16,30 @@ public import TauCeti.Topology.Homotopy.Homotopic.With
 # Second-variation contradiction for a minimizing closed geodesic
 
 This file combines the negative index-form direction of
-`TauCeti.Geometry.Manifold.Riemannian.Synge.IndexFormNegative` with the second variation of length
+`TauCeti.Geometry.Manifold.Riemannian.IndexForm.Negative` with the second variation of length
 of a smoothly closed geodesic from TauCeti.  The resulting conditional
-contradiction is the analytic heart of Synge's theorem: a nonconstant closed geodesic which is a
-local length minimizer in its free homotopy class cannot carry a nonzero periodic parallel normal
-field when the sectional curvature is positive.
+contradiction is the closed-geodesic second-variation step: a nonconstant closed geodesic which is
+a local length minimizer in its free homotopy class cannot carry a nonzero periodic parallel
+normal field when the sectional curvature is positive.
 
 ## Main results
 
-* `TauCeti.Manifold.Synge.exponentialVariation_apply_eq_of_endpoint`: a field periodic at the
+* `TauCeti.Manifold.exponentialVariation_apply_eq_of_endpoint`: a field periodic at the
   endpoints (`hVend : hγ1 ▸ V 1 = V 0` along `hγ1 : γ 1 = γ 0`) has an exponential variation
   whose curves are all closed loops.
-* `TauCeti.Manifold.Synge.loopOfClosedCurve`: a closed curve on `[0, 1]` as a free loop
+* `TauCeti.Manifold.loopOfClosedCurve`: a closed curve on `[0, 1]` as a free loop
   `C(Circle, M)`.
-* `TauCeti.Manifold.Synge.eventually_joined_exponentialVariation`: for small `s`, the closed loop
+* `TauCeti.Manifold.eventually_joined_exponentialVariation`: for small `s`, the closed loop
   of the exponential variation `F s` is joined to the loop of `γ` in `C(Circle, M)`, i.e. the
   exponential variation is a free homotopy through closed loops.  This is what turns local length
   minimality in the free homotopy class into the length inequality required by the second variation.
-* `TauCeti.Manifold.Synge.false_of_isLocalMin_of_parallel_periodic_normal`: the contradiction for a
+* `TauCeti.Manifold.false_of_isLocalMin_of_parallel_periodic_normal`: the contradiction for a
   closed geodesic with a periodic parallel normal field, assuming the exponential variation has a
   local minimum of length at `s = 0`.
-* `TauCeti.Manifold.Synge.false_of_length_le_of_parallel_periodic_normal`: the same contradiction
+* `TauCeti.Manifold.false_of_length_le_of_parallel_periodic_normal`: the same contradiction
   with the length-minimality hypothesis phrased as `pathELength γ ≤ pathELength (F s)` for `s`
   near `0`, which is what local length minimality in the free homotopy class provides.
-* `TauCeti.Manifold.Synge.false_of_freeLoop_length_min`: the contradiction from the shortest-loop
+* `TauCeti.Manifold.false_of_freeLoop_length_min`: the contradiction from the shortest-loop
   minimizer hypothesis itself: `γ` is no longer than every free loop in its free homotopy class,
   measured by the total variation of unit-interval representatives.
 
@@ -56,6 +56,13 @@ field when the sectional curvature is positive.
   the tangent bundle: `TotalSpace.mk' E (γ 0) (V 0) = TotalSpace.mk' E (γ 1) (V 1)`.
 * `hK` is positivity of the sectional curvature on every linearly independent pair of tangent
   vectors, in the curvature convention of `TauCeti.Manifold.indexForm`.
+
+## References
+
+* J. Milnor, *Morse Theory*, Princeton University Press, 1963, Part II (second variation of
+  length and the index form).
+* R. L. Bishop, *Riemannian Geometry*, arXiv:1303.5390v2, §7 (closed-geodesic second variation in
+  Synge's theorem).
 -/
 
 public section
@@ -65,7 +72,7 @@ open scoped ContDiff Manifold Topology
 
 noncomputable section
 
-namespace TauCeti.Manifold.Synge
+namespace TauCeti.Manifold
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -100,7 +107,7 @@ theorem exponentialVariation_apply_eq_of_endpoint {γ : ℝ → M} {V : ∀ t, T
 
 /-- The free loop `C(Circle, M)` represented by a closed curve `γ` on `[0, 1]`.  The circle point
 `unitToCircle t` is sent to `γ t`. -/
-@[expose] def loopOfClosedCurve (γ : ℝ → M) (hcont : ContinuousOn γ (Icc (0 : ℝ) 1))
+def loopOfClosedCurve (γ : ℝ → M) (hcont : ContinuousOn γ (Icc (0 : ℝ) 1))
     (hclosed : γ 0 = γ 1) : C(Circle, M) :=
   TauCeti.circleMapHomeomorphClosedUnitPath.symm
     ⟨⟨fun t : unitInterval => γ (t : ℝ),
@@ -439,11 +446,11 @@ The proof applies
 `indexForm_sub_starProjection_nonneg_of_isLocalMin_pathELength_of_curveVelocityLift_eq`
 to the closed exponential variation to obtain `0 ≤ indexForm I γ V V 0 1` (the field is normal,
 so its normal part is itself), and contradicts
-`TauCeti.Manifold.Synge.indexForm_neg_of_parallel_normal`.
+`TauCeti.Manifold.indexForm_neg_of_parallel_normal`.
 
 The smoothness hypothesis `hVsmooth` is global `C³`; the parallel, normal and nonzero hypotheses
 are global as well.  They are what
-`TauCeti.Manifold.Synge.indexForm_neg_of_parallel_normal` consumes, and a global parallel field
+`TauCeti.Manifold.indexForm_neg_of_parallel_normal` consumes, and a global parallel field
 produced from a parallel frame along an all-time geodesic has all of them. -/
 theorem false_of_isLocalMin_of_parallel_periodic_normal
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
@@ -503,9 +510,9 @@ theorem false_of_length_le_of_parallel_periodic_normal
       rw [IsLocalMin, IsMinFilter, TauCeti.Manifold.exponentialVariation_zero]
       exact hmin)
 
-end TauCeti.Manifold.Synge
+end TauCeti.Manifold
 
-namespace TauCeti.Manifold.Synge
+namespace TauCeti.Manifold
 
 /-! ### Length minimality in the free homotopy class
 
@@ -631,4 +638,4 @@ theorem false_of_freeLoop_length_min
     fun t ht => by simpa using hs 1 (by norm_num) t ht
   rwa [eVariationOn_exponentialVariation_eq_pathELength hVsmooth hsmul] at hle
 
-end TauCeti.Manifold.Synge
+end TauCeti.Manifold
