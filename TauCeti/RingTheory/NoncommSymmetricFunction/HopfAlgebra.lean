@@ -61,10 +61,8 @@ declarations. -/
 
 private theorem lift_op_hsymm (n : ℕ) :
     (lift fun r => MulOpposite.op ((-1) ^ (r + 1) * esymm R (r + 1))) (hsymm R n) =
-      MulOpposite.op ((-1) ^ n * esymm R n) := by
-  cases n with
-  | zero => simp
-  | succ r => exact lift_hsymm_succ _ r
+      MulOpposite.op ((-1) ^ n * esymm R n) :=
+  lift_hsymm (fun n => MulOpposite.op ((-1) ^ n * esymm R n)) (by simp) n
 
 private theorem unop_lift_op_hsymm (n : ℕ) :
     ((MulOpposite.opLinearEquiv R).symm.toLinearMap ∘ₗ
@@ -98,21 +96,17 @@ theorem antipode_hsymm (n : ℕ) :
   -- anti-homomorphism prescribed on the generators
   unop_lift_op_hsymm R n
 
-private theorem neg_one_pow_mul_eq_smul (n : ℕ) (x : NoncommSymmetricFunction R) :
-    (-1) ^ n * x = (-1 : R) ^ n • x := by
-  rw [Algebra.smul_def, map_pow, map_neg, map_one]
-
 /-- `E_n = (-1)ⁿ S(H_n)`, with the sign as a scalar. -/
 private theorem esymm_eq_smul_antipode_hsymm (n : ℕ) :
     esymm R n = (-1 : R) ^ n • HopfAlgebra.antipode R (hsymm R n) := by
-  rw [antipode_hsymm, neg_one_pow_mul_eq_smul, neg_one_pow_smul_neg_one_pow_smul]
+  rw [antipode_hsymm, neg_one_pow_mul_eq_neg_one_pow_smul R, neg_one_pow_smul_neg_one_pow_smul]
 
 /-- **The antipode of an elementary function**: `S(E_n) = (-1)ⁿ H_n`. -/
 @[simp]
 theorem antipode_esymm (n : ℕ) :
     HopfAlgebra.antipode R (esymm R n) = (-1) ^ n * hsymm R n := by
   rw [esymm_eq_smul_antipode_hsymm, map_smul,
-    TauCeti.HopfAlgebra.antipode_antipode_of_isCocomm, neg_one_pow_mul_eq_smul]
+    TauCeti.HopfAlgebra.antipode_antipode_of_isCocomm, neg_one_pow_mul_eq_neg_one_pow_smul R]
 
 /-- **The coproduct of an elementary function**: `Δ(E_n) = ∑_{i + j = n} E_i ⊗ E_j`. -/
 @[simp]
@@ -124,7 +118,8 @@ theorem comul_esymm (n : ℕ) :
     smul_sum, ← Nat.sum_antidiagonal_swap]
   refine sum_congr rfl fun p hp => ?_
   rw [Prod.fst_swap, Prod.snd_swap, TensorProduct.comm_tmul, TensorProduct.map_tmul,
-    antipode_hsymm, antipode_hsymm, neg_one_pow_mul_eq_smul, neg_one_pow_mul_eq_smul,
+    antipode_hsymm, antipode_hsymm, neg_one_pow_mul_eq_neg_one_pow_smul R,
+    neg_one_pow_mul_eq_neg_one_pow_smul R,
     TensorProduct.smul_tmul_smul, ← pow_add, mem_antidiagonal.mp hp,
     neg_one_pow_smul_neg_one_pow_smul]
 

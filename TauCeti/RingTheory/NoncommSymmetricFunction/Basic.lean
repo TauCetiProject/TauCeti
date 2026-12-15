@@ -44,6 +44,8 @@ quasisymmetric functions the basis `H_α` is dual to the monomial quasisymmetric
 
 ## Main results
 
+* `TauCeti.NoncommSymmetricFunction.lift_hsymm`: for `g` with `g 0 = 1`, the lift of
+  `r ↦ g (r + 1)` sends every `H_n` to `g n`.
 * `TauCeti.NoncommSymmetricFunction.adjoin_range_hsymm_succ`: `H₁, H₂, …` generate `NSym`.
 * `TauCeti.NoncommSymmetricFunction.basisHsymm_apply`: the basis vector at `α` is `H_α`.
 * `TauCeti.NoncommSymmetricFunction.commute_hsymm_iff`: over a nontrivial semiring, `H_m` and
@@ -116,6 +118,14 @@ def lift : (ℕ → A) ≃ (NoncommSymmetricFunction R →ₐ[R] A) :=
 @[simp]
 theorem lift_hsymm_succ (f : ℕ → A) (r : ℕ) : lift f (hsymm R (r + 1)) = f r :=
   FreeAlgebra.lift_ι_apply f r
+
+/-- For a family `g` with `g 0 = 1`, the lift of `r ↦ g (r + 1)` sends every `H_n` to `g n`,
+including `H₀ = 1 ↦ g 0`. -/
+theorem lift_hsymm (g : ℕ → A) (h0 : g 0 = 1) (n : ℕ) :
+    lift (fun r => g (r + 1)) (hsymm R n) = g n := by
+  cases n with
+  | zero => rw [hsymm_zero, map_one, h0]
+  | succ r => exact lift_hsymm_succ _ r
 
 /-- The inverse of `TauCeti.NoncommSymmetricFunction.lift` recovers the images of the generators:
 its value at `r` is the image of `H_(r + 1)`. -/

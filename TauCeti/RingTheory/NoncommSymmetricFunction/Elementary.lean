@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Grading
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The noncommutative elementary symmetric functions
@@ -35,6 +36,7 @@ functions (`TauCeti.RingTheory.NoncommSymmetricFunction.SymmetricFunction`).
 
 ## Main results
 
+* `TauCeti.NoncommSymmetricFunction.coeff_invOfUnit_mk_hsymm`: `E(-t) = H(t)⁻¹`, coefficientwise.
 * `TauCeti.NoncommSymmetricFunction.sum_antidiagonal_neg_one_pow_mul_esymm_mul_hsymm`:
   `∑_{i + j = n} (-1)^i E_i H_j = δ_{n0}`.
 * `TauCeti.NoncommSymmetricFunction.sum_antidiagonal_hsymm_mul_neg_one_pow_mul_esymm`:
@@ -69,10 +71,11 @@ coefficient of `tⁿ` in the inverse of the power series `H(t) = ∑ₙ H_n tⁿ
 noncomputable def esymm (n : ℕ) : NoncommSymmetricFunction R :=
   (-1) ^ n * coeff n (invOfUnit (mk (hsymm R)) 1)
 
-/-- The coefficient of `tⁿ` in `H(t)⁻¹` is `(-1)ⁿ E_n`. -/
-private theorem coeff_invOfUnit_mk_hsymm (n : ℕ) :
+/-- **`E(-t) = H(t)⁻¹`**: the coefficient of `tⁿ` in the inverse of `H(t) = ∑ₙ H_n tⁿ` is
+`(-1)ⁿ E_n`. -/
+theorem coeff_invOfUnit_mk_hsymm (n : ℕ) :
     coeff n (invOfUnit (mk (hsymm R)) 1) = (-1) ^ n * esymm R n := by
-  rw [esymm, ← smul_eq_mul, ← smul_eq_mul, neg_one_pow_smul_neg_one_pow_smul]
+  rw [esymm, neg_one_pow_mul_neg_one_pow_mul]
 
 private theorem constantCoeff_mk_hsymm :
     constantCoeff (mk (hsymm R)) = ((1 : (NoncommSymmetricFunction R)ˣ) : _) := by
@@ -108,8 +111,8 @@ theorem esymm_eq_neg_sum {n : ℕ} (hn : n ≠ 0) :
   have h := sum_antidiagonal_neg_one_pow_mul_esymm_mul_hsymm R n
   rw [Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => (-1) ^ i * esymm R i * hsymm R j),
     sum_range_succ, Nat.sub_self, hsymm_zero, mul_one, ite_eq_right hn, add_eq_zero_iff_eq_neg] at h
-  rw [← neg_one_pow_smul_neg_one_pow_smul (R := NoncommSymmetricFunction R) n (esymm R n),
-    smul_eq_mul _ (esymm R n), neg_eq_iff_eq_neg.mp h.symm, smul_eq_mul, mul_neg, mul_sum]
+  rw [← neg_one_pow_mul_neg_one_pow_mul n (esymm R n), neg_eq_iff_eq_neg.mp h.symm, mul_neg,
+    mul_sum]
   simp only [← mul_assoc, ← pow_add]
 
 /-- `E₁ = H₁`. -/
@@ -120,7 +123,9 @@ theorem esymm_one : esymm R 1 = hsymm R 1 := by
 /-- `E₂ = H₁ H₁ - H₂`. -/
 theorem esymm_two : esymm R 2 = hsymm R 1 * hsymm R 1 - hsymm R 2 := by
   rw [esymm_eq_neg_sum R two_ne_zero]
-  simp [sum_range_succ, pow_succ]
+  simp only [sum_range_succ, range_one, sum_singleton, pow_succ, pow_zero, mul_neg, mul_one,
+    neg_neg, esymm_zero, tsub_zero, one_mul, Nat.reduceAdd, esymm_one, neg_mul,
+    Nat.add_one_sub_one, neg_add_rev]
   abel
 
 /-- **`E_n` lies in degree `n`.** -/

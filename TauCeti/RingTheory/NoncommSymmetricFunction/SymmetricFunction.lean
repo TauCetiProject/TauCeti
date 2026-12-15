@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
 public import TauCeti.RingTheory.NoncommSymmetricFunction.HopfAlgebra
 import TauCeti.Algebra.HopfAlgebra.Basic
-import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The projection of the noncommutative symmetric functions onto the symmetric functions
@@ -49,10 +49,8 @@ variable (R : Type*) [CommRing R]
 private theorem lift_hsymm_eq_of_stableHsymm (n : ℕ) :
     (lift fun r => DirectSum.of _ (r + 1) (stableHsymm R (r + 1)) :
         NoncommSymmetricFunction R →ₐ[R] SymmetricFunction R) (hsymm R n) =
-      DirectSum.of _ n (stableHsymm R n) := by
-  cases n with
-  | zero => simp
-  | succ r => exact lift_hsymm_succ _ r
+      DirectSum.of _ n (stableHsymm R n) :=
+  lift_hsymm (fun n => DirectSum.of _ n (stableHsymm R n)) (by simp) n
 
 /-- **The projection `π : NSym → Λ_R`**: the morphism of bialgebras sending the noncommutative
 complete homogeneous function `H_n` to the complete homogeneous symmetric function `h_n`
@@ -80,8 +78,8 @@ theorem toSymmetricFunction_esymm (n : ℕ) :
   have h := BialgHomClass.map_antipode (toSymmetricFunction R) (hsymm R n)
   rw [antipode_hsymm, toSymmetricFunction_hsymm, SymmetricFunction.antipode_of_stableHsymm,
     map_mul, map_pow, map_neg, map_one] at h
-  have h' := congrArg ((-1 : SymmetricFunction R) ^ n • ·) h
-  simpa only [← smul_eq_mul, neg_one_pow_smul_neg_one_pow_smul] using h'
+  simpa only [neg_one_pow_mul_neg_one_pow_mul] using
+    congrArg ((-1 : SymmetricFunction R) ^ n * ·) h
 
 /-- **The projection `π : NSym → Λ_R` is surjective**, since the `h_n` generate `Λ_R`. -/
 theorem toSymmetricFunction_surjective : Function.Surjective (toSymmetricFunction R) := by
