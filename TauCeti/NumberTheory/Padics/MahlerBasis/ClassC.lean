@@ -38,6 +38,12 @@ function of class `C^r` converges to it in the `C^r` norm, so the polynomial fun
 `C^r(ℤ_p, E)`. The condition becomes stronger as `r` grows: `C^s ⊆ C^r` for `r ≤ s`, contractively,
 and `C^0` is the space of all continuous functions, isometrically.
 
+Dually, a continuous linear functional `L` on `C^r(ℤ_p, K)`, for a complete ultrametric field `K`,
+is determined by its *moments* `bₙ = L(x ↦ (x choose n))`: it takes the value `∑ₙ aₙ(f) bₙ` on `f`,
+and its norm is `supₙ ‖bₙ‖ / p ^ (r ℓ(n))`. Conversely every sequence with
+`‖bₙ‖ = O(p ^ (r ℓ(n)))` is the sequence of moments of a functional on `C^r(ℤ_p, K)`. This is the
+form in which the distributions of order `r` are identified with the dual of `C^r`.
+
 ## Main definitions
 
 * `TauCeti.ClassC.weight p r n`: the weight `p ^ (r ℓ(n))`.
@@ -48,6 +54,8 @@ and `C^0` is the space of all continuous functions, isometrically.
 * `TauCeti.ClassC.zeroLinearIsometryEquiv S`: `C^0(ℤ_p, E) ≃ C(ℤ_p, E)`.
 * `TauCeti.ClassC.mahlerTerm r a n`: the Mahler term `x ↦ (x choose n) • a` as a function of
   class `C^r`.
+* `TauCeti.ClassC.ofMahlerMoments r b hb`: the continuous linear functional on `C^r(ℤ_p, K)` with
+  moments `bₙ`, when `‖bₙ‖ = O(p ^ (r ℓ(n)))`.
 
 ## Main results
 
@@ -58,6 +66,10 @@ and `C^0` is the space of all continuous functions, isometrically.
 * `TauCeti.ClassC.norm_toContinuousMap_le`: the sup norm is at most the `C^r` norm.
 * `TauCeti.ClassC.norm_mahlerTerm` and `TauCeti.ClassC.hasSum_mahlerTerm`: the Mahler terms have
   norm `p ^ (r ℓ(n)) ‖a‖`, and the Mahler series converges in `C^r`.
+* `TauCeti.ClassC.hasSum_mahlerEquiv_mul_apply_mahlerTerm`: a functional on `C^r(ℤ_p, K)` is the
+  series of the Mahler coefficients against its moments.
+* `TauCeti.ClassC.opNorm_eq_iSup_norm_apply_mahlerTerm_div_weight`: its norm is
+  `supₙ ‖bₙ‖ / p ^ (r ℓ(n))`.
 
 ## References
 
@@ -571,6 +583,129 @@ theorem hasSum_mahlerTerm (f : ClassC p E r) :
     exact (hN n hNn).le
 
 end Mahler
+
+/-! ### Continuous linear functionals on `C^r` -/
+
+section Dual
+
+variable {K : Type*} [NontriviallyNormedField K] [Module ℤ_[p] K] [IsBoundedSMul ℤ_[p] K]
+  [IsUltrametricDist K] [CompleteSpace K]
+
+/-- The terms `aₙ(f) bₙ` of the pairing of `f ∈ C^r(ℤ_p, K)` with moments `‖bₙ‖ ≤ C p ^ (r ℓ(n))`
+are bounded by `C ‖f‖`. -/
+private theorem norm_mahlerEquiv_mul_le {b : ℕ → K} {C : ℝ} (hb : ∀ n, ‖b n‖ ≤ C * weight p r n)
+    (f : ClassC p K r) (n : ℕ) :
+    ‖mahlerEquiv K f.toContinuousMap n * b n‖ ≤ C * (weight p r n *
+      ‖mahlerEquiv K f.toContinuousMap n‖) := by
+  calc ‖mahlerEquiv K f.toContinuousMap n * b n‖
+      ≤ ‖mahlerEquiv K f.toContinuousMap n‖ * (C * weight p r n) := by
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_left (hb n) (norm_nonneg _)
+    _ = C * (weight p r n * ‖mahlerEquiv K f.toContinuousMap n‖) := by ring
+
+/-- The pairing of `f ∈ C^r(ℤ_p, K)` with moments `‖bₙ‖ = O(p ^ (r ℓ(n)))` converges. -/
+private theorem summable_mahlerEquiv_mul {b : ℕ → K} (hb : ∃ C, ∀ n, ‖b n‖ ≤ C * weight p r n)
+    (f : ClassC p K r) : Summable fun n ↦ mahlerEquiv K f.toContinuousMap n * b n := by
+  obtain ⟨C, hC⟩ := hb
+  refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
+  rw [Nat.cofinite_eq_atTop, tendsto_zero_iff_norm_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (norm_mahlerEquiv_mul_le hC f) ?_
+  simpa using f.tendsto_weight_mul_norm_mahlerEquiv.const_mul C
+
+variable (r) in
+/-- **Functionals on `C^r` with prescribed moments.** For a sequence `bₙ` in `K` with
+`‖bₙ‖ = O(p ^ (r ℓ(n)))`, where `ℓ(n)` is the number of base-`p` digits of `n`, the continuous
+linear functional `f ↦ ∑ₙ aₙ(f) bₙ` on `C^r(ℤ_p, K)`, which takes the value `bₙ` on the Mahler
+term `x ↦ (x choose n)` (`TauCeti.ClassC.ofMahlerMoments_mahlerTerm`). -/
+def ofMahlerMoments (b : ℕ → K) (hb : ∃ C, ∀ n, ‖b n‖ ≤ C * weight p r n) :
+    ClassC p K r →L[K] K :=
+  LinearMap.mkContinuousOfExistsBound
+    { toFun f := ∑' n, mahlerEquiv K f.toContinuousMap n * b n
+      map_add' f g := by
+        simp only [toContinuousMap_add, map_add, add_apply, add_mul]
+        exact (summable_mahlerEquiv_mul hb f).tsum_add (summable_mahlerEquiv_mul hb g)
+      map_smul' a f := by
+        simp only [toContinuousMap_smul, mahlerEquiv_smul, smul_apply, smul_eq_mul, mul_assoc,
+          RingHom.id_apply]
+        exact (summable_mahlerEquiv_mul hb f).tsum_mul_left a } <| by
+    obtain ⟨C, hC⟩ := hb
+    refine ⟨max C 0, fun f ↦ IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
+      (by positivity) fun n ↦ (norm_mahlerEquiv_mul_le hC f n).trans ?_⟩
+    exact mul_le_mul (le_max_left C 0) (weight_mul_norm_mahlerEquiv_le_norm f n)
+      (mul_nonneg (weight_pos r n).le (norm_nonneg _)) (le_max_right C 0)
+
+/-- The functional with moments `bₙ` takes the value `∑ₙ aₙ(f) bₙ` on `f`, a convergent series in
+the Mahler coefficients `aₙ(f)` of `f`. -/
+theorem hasSum_ofMahlerMoments {b : ℕ → K} (hb : ∃ C, ∀ n, ‖b n‖ ≤ C * weight p r n)
+    (f : ClassC p K r) :
+    HasSum (fun n ↦ mahlerEquiv K f.toContinuousMap n * b n) (ofMahlerMoments r b hb f) :=
+  (summable_mahlerEquiv_mul hb f).hasSum
+
+/-- The functional with moments `bₙ` takes the value `bₙ` on the Mahler term
+`x ↦ (x choose n)`. -/
+@[simp]
+theorem ofMahlerMoments_mahlerTerm {b : ℕ → K} (hb : ∃ C, ∀ n, ‖b n‖ ≤ C * weight p r n)
+    (n : ℕ) : ofMahlerMoments r b hb (mahlerTerm r 1 n) = b n := by
+  classical
+  refine (hasSum_ofMahlerMoments hb _).unique ?_
+  convert hasSum_single n fun k hk ↦ ?_ using 1
+  · simp
+  · simp [ZeroAtInftyContinuousMap.single_apply, hk]
+
+variable [SMulCommClass ℤ_[p] K K]
+
+/-- With scalar values, the Mahler term with coefficient `a` is `a` times the Mahler term
+`x ↦ (x choose n)`. -/
+theorem mahlerTerm_eq_smul (a : K) (n : ℕ) : mahlerTerm r a n = a • mahlerTerm (p := p) r 1 n :=
+  toContinuousMap_injective <| by
+    rw [toContinuousMap_smul, toContinuousMap_mahlerTerm, toContinuousMap_mahlerTerm,
+      PadicInt.mahlerTerm_eq_smul, PadicInt.mahlerTerm_eq_smul, one_smul]
+
+/-- **Mahler expansion of a functional on `C^r`.** A continuous linear functional `L` on
+`C^r(ℤ_p, K)` takes the value `∑ₙ aₙ(f) L(x ↦ (x choose n))` on `f`, where `aₙ(f)` are the Mahler
+coefficients of `f`, and the series converges. -/
+theorem hasSum_mahlerEquiv_mul_apply_mahlerTerm (L : ClassC p K r →L[K] K) (f : ClassC p K r) :
+    HasSum (fun n ↦ mahlerEquiv K f.toContinuousMap n * L (mahlerTerm r 1 n)) (L f) := by
+  convert (hasSum_mahlerTerm f).mapL L using 2 with n
+  rw [mahlerTerm_eq_smul (mahlerEquiv K f.toContinuousMap n), map_smul, smul_eq_mul]
+
+/-- A continuous linear functional on `C^r(ℤ_p, K)` is determined by its values on the Mahler
+terms `x ↦ (x choose n)`. -/
+theorem continuousLinearMap_ext_mahlerTerm {L L' : ClassC p K r →L[K] K}
+    (h : ∀ n, L (mahlerTerm r 1 n) = L' (mahlerTerm r 1 n)) : L = L' :=
+  ContinuousLinearMap.ext fun f ↦ (hasSum_mahlerEquiv_mul_apply_mahlerTerm L f).unique <| by
+    simpa only [h] using hasSum_mahlerEquiv_mul_apply_mahlerTerm L' f
+
+/-- **Norm of a functional on `C^r`.** A continuous linear functional `L` on `C^r(ℤ_p, K)` has
+norm at most `C` exactly when `‖L(x ↦ (x choose n))‖ ≤ C p ^ (r ℓ(n))` for every `n`, where `ℓ(n)`
+is the number of base-`p` digits of `n`. -/
+theorem opNorm_le_iff_forall_norm_apply_mahlerTerm_le {L : ClassC p K r →L[K] K} {C : ℝ} :
+    ‖L‖ ≤ C ↔ ∀ n, ‖L (mahlerTerm r 1 n)‖ ≤ C * weight p r n := by
+  refine ⟨fun hL n ↦ (L.le_opNorm _).trans ?_, fun h ↦ ?_⟩
+  · rw [norm_mahlerTerm, norm_one, mul_one]
+    exact mul_le_mul_of_nonneg_right hL (weight_pos r n).le
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (h 0)) (weight_pos r 0)
+  refine L.opNorm_le_bound hC fun f ↦ ?_
+  rw [← (hasSum_mahlerEquiv_mul_apply_mahlerTerm L f).tsum_eq]
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun n ↦ ?_
+  rw [norm_mul]
+  calc ‖mahlerEquiv K f.toContinuousMap n‖ * ‖L (mahlerTerm r 1 n)‖
+      ≤ ‖mahlerEquiv K f.toContinuousMap n‖ * (C * weight p r n) :=
+        mul_le_mul_of_nonneg_left (h n) (norm_nonneg _)
+    _ = C * (weight p r n * ‖mahlerEquiv K f.toContinuousMap n‖) := by ring
+    _ ≤ C * ‖f‖ := mul_le_mul_of_nonneg_left (weight_mul_norm_mahlerEquiv_le_norm f n) hC
+
+/-- The norm of a continuous linear functional `L` on `C^r(ℤ_p, K)` is
+`supₙ ‖L(x ↦ (x choose n))‖ / p ^ (r ℓ(n))`, where `ℓ(n)` is the number of base-`p` digits
+of `n`. -/
+theorem opNorm_eq_iSup_norm_apply_mahlerTerm_div_weight (L : ClassC p K r →L[K] K) :
+    ‖L‖ = ⨆ n, ‖L (mahlerTerm r 1 n)‖ / weight p r n := by
+  have hle (n : ℕ) : ‖L (mahlerTerm r 1 n)‖ / weight p r n ≤ ‖L‖ :=
+    (div_le_iff₀ (weight_pos r n)).2 (opNorm_le_iff_forall_norm_apply_mahlerTerm_le.1 le_rfl n)
+  refine le_antisymm (opNorm_le_iff_forall_norm_apply_mahlerTerm_le.2 fun n ↦ ?_) (ciSup_le hle)
+  exact (div_le_iff₀ (weight_pos r n)).1 (le_ciSup ⟨‖L‖, Set.forall_mem_range.2 hle⟩ n)
+
+end Dual
 
 end ClassC
 
