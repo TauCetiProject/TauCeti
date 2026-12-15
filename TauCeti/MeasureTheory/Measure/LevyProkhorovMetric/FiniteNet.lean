@@ -17,11 +17,6 @@ on that space. If the open sets are measurable, one measurable map into the net 
 by at most `ε` and works for all measures. A probability measure also has such an approximation on
 the subtype of net points without any measurability assumption on open sets.
 
-The first construction uses a nearest-point map, obtained from
-`TauCeti.exists_measurable_edist_eq_infEDist`, which is built on Mathlib's
-`MeasureTheory.SimpleFunc.nearestPt`. The probability construction uses measurable hulls of the
-closed `ε`-balls `Metric.closedEBall` about the net points.
-
 ## Main results
 
 * `TauCeti.exists_measurable_edist_le_and_levyProkhorovEDist_map_le`: a finite-net projection
@@ -29,6 +24,17 @@ closed `ε`-balls `Metric.closedEBall` about the net points.
 * `MeasureTheory.Measure.exists_probabilityMeasure_levyProkhorovEDist_map_le`: a probability
   measure on the net whose pushforward has Lévy–Prokhorov edistance at most `ε` from the original
   measure, with no measurability assumption on open sets.
+
+## Implementation notes
+
+The first construction uses a nearest-point map, obtained from
+`TauCeti.exists_measurable_edist_eq_infEDist`, which is built on Mathlib's
+`MeasureTheory.SimpleFunc.nearestPt`. The probability construction uses measurable hulls of the
+closed `ε`-balls `Metric.closedEBall` about the net points.
+
+The second Lévy–Prokhorov inequality of the corollary adapts the complement argument of Mathlib's
+`MeasureTheory.levyProkhorovEDist_le_of_forall_le`, with measurable hulls in place of measurable
+open sets.
 
 ## References
 
@@ -79,8 +85,9 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
-/-- Forward inequality for a measurable selector into a finite net through measurable hulls of
-its closed balls. -/
+/-- The pushforward of `μ` along a measurable selector `q` into `s`, with each `x` in the
+measurable hull of the closed `ε`-ball about `q x`, gives a measurable set `A` at most the mass of
+the open `r`-thickening of `A`, for `ε < r < ∞`. -/
 private theorem map_apply_le_thickening_of_net (μ : Measure X) {s : Finset X} {ε : ℝ≥0∞}
     {q : X → s} (hqm : Measurable q)
     (hq : ∀ x, x ∈ toMeasurable μ (Metric.closedEBall (q x : X) ε))
@@ -136,12 +143,9 @@ theorem exists_probabilityMeasure_levyProkhorovEDist_map_le
     exact (Metric.thickening_subset_of_subset r.toReal
       (Set.compl_subset_compl.2 (subset_toMeasurable ρ _))).trans
       (Metric.thickening_compl_thickening_self_subset_compl _ _)
-  have hadd : μ A + ρ Cᶜ ≤ ρ C + ρ Cᶜ := by
-    calc
-      μ A + ρ Cᶜ ≤ μ A + μ Aᶜ := add_le_add_right hρC _
-      _ = 1 := prob_add_prob_compl hA
-      _ = ρ C + ρ Cᶜ := (prob_add_prob_compl hCm).symm
-  have hμρ : μ A ≤ ρ C := ENNReal.le_of_add_le_add_right (measure_ne_top ρ _) hadd
+  have hμρ : μ A ≤ ρ C := by
+    simpa only [← prob_compl_eq_one_sub (μ := ρ) hCm.compl, compl_compl] using
+      prob_compl_le_one_sub_of_le_prob hρC hA.compl
   exact le_add_right (hμρ.trans_eq (measure_toMeasurable _))
 
 end MeasureTheory.Measure
