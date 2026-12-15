@@ -375,8 +375,9 @@ theorem measure_mul_right_null_of_innerRegular [μ.IsMulLeftInvariant]
 variable [μ.IsHaarMeasure]
 
 /-- Right translation by an element conjugate to its square preserves an inner regular Haar
-measure. For example, unipotent matrices over a ring in which `2` is invertible are of this kind.
--/
+measure. For example, the elements of the unipotent radical `he.radicalHom.range` of an idempotent
+are of this kind when `2` is invertible
+(`IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom`). -/
 theorem measurePreserving_mul_right_of_isConj_mul_self [μ.InnerRegular] {m : G}
     (h : IsConj m (m * m)) : MeasurePreserving (· * m) μ μ := by
   refine ⟨measurable_mul_const m, ?_⟩
