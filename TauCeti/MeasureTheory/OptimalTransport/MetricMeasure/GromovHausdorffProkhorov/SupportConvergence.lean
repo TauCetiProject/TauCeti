@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.SupportLimit
 # Measured Gromov–Hausdorff convergence on supports
 
 The common-ambient form of measured Gromov–Hausdorff convergence on the support quotient uses one
-metric space and one family of isometric embeddings for the whole sequence. It requires both
+metric space and isometric embeddings of all the moving and limit carriers. It requires both
 Hausdorff convergence of the embedded supports and weak convergence of the pushed probability
 measures.
 
@@ -45,8 +45,9 @@ universe u v w
 namespace TauCeti
 
 /-- Measured Gromov–Hausdorff convergence on the support quotient, in common-ambient form:
-the supports of `μ` and `ν` are embedded isometrically in one metric space, their images converge
-in Hausdorff distance, and the pushed probability measures converge weakly. -/
+the carriers `X n` and `Y` are embedded isometrically in one metric space, the images of the
+supports of `μ` and `ν` converge in Hausdorff distance, and the pushed probability measures
+converge weakly. -/
 def TendstoMeasuredGHOnSupports {X : ℕ → Type u} [∀ n : ℕ, MetricSpace (X n)]
     [∀ n : ℕ, CompactSpace (X n)] [∀ n : ℕ, MeasurableSpace (X n)] [∀ n : ℕ, BorelSpace (X n)]
     {Y : Type u} [MetricSpace Y] [CompactSpace Y] [MeasurableSpace Y] [BorelSpace Y]
@@ -73,9 +74,9 @@ theorem tendstoMeasuredGHOnSupports_iff {X : ℕ → Type u} [∀ n : ℕ, Metri
 
 /-- The general lemma
 `MeasureTheory.ProbabilityMeasure.tendsto_infDist_image_support_of_tendsto`, specialized to
-isometric realizations as in the Gromov–Hausdorff–Prokhorov comparisons. For measurable maps,
-use that general lemma directly. Here every point of the limit support is approximated by points
-of the embedded moving supports. -/
+isometric realizations as in the Gromov–Hausdorff–Prokhorov comparisons. For maps satisfying its
+weaker measurability and continuity hypotheses, use that general lemma directly. Here every point
+of the limit support is approximated by points of the embedded moving supports. -/
 theorem tendsto_infDist_support {X : ℕ → Type u} [∀ n, PseudoMetricSpace (X n)]
     [∀ n, HereditarilyLindelofSpace (X n)] [∀ n, MeasurableSpace (X n)]
     [∀ n, OpensMeasurableSpace (X n)] {Y : Type v} {W : Type w} [PseudoMetricSpace Y]
@@ -86,7 +87,7 @@ theorem tendsto_infDist_support {X : ℕ → Type u} [∀ n, PseudoMetricSpace (
     (hy : y ∈ (ν : Measure Y).support) :
     Tendsto (fun n ↦ infDist (ψ y) (φ n '' (μ n : Measure (X n)).support)) atTop (𝓝 0) :=
   ProbabilityMeasure.tendsto_infDist_image_support_of_tendsto
-    (μs := μ) (ν := ν) (f := φ) (g := ψ) (fun n ↦ (hφ n).continuous.measurable.aemeasurable)
-    hψ.continuous.measurable.aemeasurable hlim hψ.continuous.continuousAt hy
+    (fun n ↦ (hφ n).continuous.measurable.aemeasurable) hψ.continuous.measurable.aemeasurable
+    hlim hψ.continuous.continuousAt hy
 
 end TauCeti

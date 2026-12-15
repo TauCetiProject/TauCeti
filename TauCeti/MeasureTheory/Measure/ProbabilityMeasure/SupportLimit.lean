@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Measure.Support
 
 Weakly convergent pushforwards eventually give positive mass to every neighbourhood of a point of
 the limit support. Pulling such a neighbourhood back to a hereditarily Lindelöf source and
-intersecting it with the source support produces a nearby point of the embedded support.
+intersecting it with the source support produces a nearby point of the image of that support.
 Hereditary Lindelöfness ensures both that a set of positive measure meets the support and that
 the support of a nonzero probability measure is nonempty. The resulting `Metric.infDist` bound is
 therefore an actual approximation, rather than the convention `Metric.infDist x ∅ = 0`. Compact
@@ -55,6 +55,7 @@ theorem tendsto_infDist_image_support_of_tendsto {ι : Type*} {Ω : ι → Type*
     simpa only [ProbabilityMeasure.toMeasure_map] using
       Measure.mem_support_map_of_continuousAt hg hgy hy
   rw [Metric.tendsto_nhds]
+  simp only [dist_zero_right, Real.norm_eq_abs, abs_of_nonneg infDist_nonneg]
   intro ε hε
   -- Portmanteau makes the ball have positive mass eventually. Pull it back and meet the support.
   have hpos : ∀ᶠ i in l, 0 < ((μs i).map (f i) : Measure Θ) (ball (g y) ε) :=
@@ -64,7 +65,6 @@ theorem tendsto_infDist_image_support_of_tendsto {ι : Type*} {Ω : ι → Type*
   rw [ProbabilityMeasure.toMeasure_map,
     Measure.map_apply_of_aemeasurable (hf i) isOpen_ball.measurableSet] at hi
   obtain ⟨z, hz, hzs⟩ := Measure.nonempty_inter_support_of_pos hi
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg infDist_nonneg]
   have him : f i z ∈ f i '' (μs i : Measure (Ω i)).support := mem_image_of_mem (f i) hzs
   apply (infDist_lt_iff ⟨f i z, him⟩).2
   exact ⟨f i z, him, by simpa only [mem_preimage, mem_ball, dist_comm] using hz⟩
