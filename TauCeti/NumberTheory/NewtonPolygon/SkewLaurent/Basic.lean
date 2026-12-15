@@ -11,6 +11,7 @@ public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
 public import TauCeti.Analysis.Convex.Sequence.Int.Basic
+import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.Ring
 
@@ -364,14 +365,7 @@ theorem newtonSlopeMultiplicity_invReverse [MulSemiringAction (Multiplicative �
   · simp [s] at hs
     simp [hs]
   · have hf : s.Finite := P.newtonFace_finite v (-σ)
-    have hmin := hs.isLeast_csInf hf
-    have hmax := hs.isGreatest_csSup hf
-    have hmin' : IsLeast (Neg.neg '' s) (-sSup s) :=
-      ⟨⟨_, hmax.1, rfl⟩, by rintro _ ⟨i, hi, rfl⟩; exact neg_le_neg (hmax.2 hi)⟩
-    have hmax' : IsGreatest (Neg.neg '' s) (-sInf s) :=
-      ⟨⟨_, hmin.1, rfl⟩, by rintro _ ⟨i, hi, rfl⟩; exact neg_le_neg (hmin.2 hi)⟩
-    change (sSup (Neg.neg '' s) - sInf (Neg.neg '' s)).toNat = _
-    rw [hmin'.csInf_eq, hmax'.csSup_eq, neg_sub_neg]
+    rw [Set.image_neg_eq_neg, csSup_neg hs hf.bddBelow, csInf_neg hs hf.bddAbove, neg_sub_neg]
 
 /-- A Laurent monomial has multiplicity zero at every geometric slope. -/
 @[simp]
