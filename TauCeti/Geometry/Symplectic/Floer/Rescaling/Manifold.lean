@@ -313,20 +313,6 @@ theorem setIntegral_floerEnergyDensity_rescale_ball (ω : SmoothTwoForm I M) (h�
       ∫ y in ball (c + ε • z) (ε * r), ω.floerEnergyDensity Ks Kt u y := by
   rw [ω.setIntegral_floerEnergyDensity_rescale, image_add_smul_ball hε]
 
-open Metric in
-/-- On a disc centred at zero, positive rescaling preserves integrability and the integral
-of the energy density on the image disc for arbitrary maps and perturbations. -/
-theorem integrableOn_and_setIntegral_floerEnergyDensity_rescale_ball (ω : SmoothTwoForm I M)
-    (hε : 0 < ε) {r : ℝ} (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (ball c (ε * r))) :
-    IntegrableOn (ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w))) (ball 0 r) ∧
-      ∫ w in ball 0 r, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w =
-        ∫ y in ball c (ε * r), ω.floerEnergyDensity Ks Kt u y := by
-  refine ⟨ω.integrableOn_floerEnergyDensity_rescale ?_, ?_⟩
-  · rwa [image_add_smul_ball hε, smul_zero, add_zero]
-  rw [ω.setIntegral_floerEnergyDensity_rescale_ball hε, smul_zero, add_zero]
-
 /-- **The curvature allowance of rescaled data.** For a nonzero scale `ε`, the integral of `|R|`
 for the rescaled perturbation `ε K(c + ε w)` along the rescaled map over a measurable set `s` is the
 integral of `|R_K(u)|` over the image `c + ε • s`. -/
@@ -363,10 +349,11 @@ theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_rescale_
         (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w))) (ball 0 R) ∧
       ∫ w in ball 0 R, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
         (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w ≤ A := by
-  obtain ⟨hi, he⟩ := ω.integrableOn_and_setIntegral_floerEnergyDensity_rescale_ball hε
-    (hint.mono_set hsub)
-  exact ⟨hi, he.le.trans ((hω.setIntegral_floerEnergyDensity_mono_set hsub hint
-    (fun y hy ↦ hJt y hy _) hfl).trans hA)⟩
+  refine ⟨ω.integrableOn_floerEnergyDensity_rescale ?_, ?_⟩
+  · rw [image_add_smul_ball hε, smul_zero, add_zero]
+    exact hint.mono_set hsub
+  rw [ω.setIntegral_floerEnergyDensity_rescale_ball hε, smul_zero, add_zero]
+  exact (hω.setIntegral_floerEnergyDensity_mono_set hsub hint (fun y hy ↦ hJt y hy _) hfl).trans hA
 
 end Integral
 
