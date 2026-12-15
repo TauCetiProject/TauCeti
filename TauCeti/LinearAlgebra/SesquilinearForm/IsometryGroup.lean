@@ -66,6 +66,8 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 
 * `LinearMap.range_isometryToSimilitude`: the isometries are exactly the similitudes of
   multiplier `1`.
+* `LinearMap.similitudeGroup_map_app_eq_algebraMap_mul`: for a form with values in an
+  `S`-algebra, a similitude with multiplier in `S` scales the form by the image of the multiplier.
 * `LinearMap.isometryGroup_neg`, `LinearMap.similitudeGroup_neg`: the forms `B` and `-B` have the
   same isometries and the same similitudes.
 * `LinearMap.isometryGroup_smul`: the forms `B` and `c • B` have the same isometries for a unit `c`.
@@ -309,6 +311,19 @@ theorem coe_isometryGroupCongr_symm_apply (e : M ≃ₗ[R] M') (h : ∀ x y, B' 
 end Congr
 
 end AddCommMonoid
+
+section Algebra
+
+variable {S : Type*} [CommSemiring S] [Algebra S R] {I₁ I₂ : R →+* R} (B : M →ₛₗ[I₁] M →ₛₗ[I₂] R)
+
+/-- For a form with values in an `S`-algebra `R`, a similitude with multiplier in `S` scales the
+form by the image of its multiplier in `R`. -/
+theorem similitudeGroup_map_app_eq_algebraMap_mul (g : B.similitudeGroup S) (x y : M) :
+    B ((g : (M ≃ₗ[R] M) × Sˣ).1 x) ((g : (M ≃ₗ[R] M) × Sˣ).1 y) =
+      algebraMap S R (g : (M ≃ₗ[R] M) × Sˣ).2 * B x y := by
+  rw [B.similitudeGroup_map_app S g x y, Units.smul_def, Algebra.smul_def]
+
+end Algebra
 
 section AddCommGroup
 

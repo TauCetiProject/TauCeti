@@ -53,6 +53,9 @@ orthonormal.
   orthogonal basis of `⋀[R]^n M`, with diagonal entries the products of those of `B`.
 * `LinearMap.eq_sesqExteriorPower_iff`: uniqueness by values on pure wedges.
 * `LinearMap.sesqExteriorPower_map_map`: naturality under `R`-linear maps preserving the form.
+* `LinearMap.sesqExteriorPower_smul`, `LinearMap.sesqExteriorPower_map_map_of_apply_eq_mul`:
+  scaling the form by `ν` scales the degree-`n` Gram form by `ν ^ n`, so a similitude with
+  multiplier `ν` induces one with multiplier `ν ^ n` on `⋀[R]^n M`.
 * `LinearMap.sesqExteriorPower_comp_apply`, `LinearMap.sesqExteriorPower_compl₂_apply`:
   precomposing one argument of the form with an endomorphism `f` precomposes that argument of the
   Gram form with `exteriorPower.map n f`.
@@ -182,6 +185,30 @@ theorem sesqExteriorPower_map_map {B : M →ₛₗ[σ] M →ₗ[R] R} {B' : M' �
     intro v w
     simp [map_apply_ιMulti, Function.comp_def, hf]
   exact LinearMap.congr_fun₂ h x y
+
+/-- Scaling a form by `c` scales its `n`-th exterior Gram form by `c ^ n`. -/
+@[simp]
+theorem sesqExteriorPower_smul (c : R) (B : M →ₛₗ[σ] M →ₗ[R] R) (n : ℕ) :
+    (c • B).sesqExteriorPower n = c ^ n • B.sesqExteriorPower n := by
+  symm
+  rw [eq_sesqExteriorPower_iff]
+  intro v w
+  have h : (Matrix.of fun i j ↦ (c • B) (v i) (w j)) = c • Matrix.of fun i j ↦ B (v i) (w j) := by
+    ext i j
+    simp
+  rw [h, Matrix.det_smul, Fintype.card_fin, LinearMap.smul_apply, LinearMap.smul_apply,
+    sesqExteriorPower_ιMulti_ιMulti, smul_eq_mul]
+
+/-- **Exterior powers of a similitude**: if an `R`-linear map `f` scales the forms by `ν`, in the
+sense that `B' (f u) (f w) = ν * B u w`, then `exteriorPower.map n f` scales the exterior Gram
+forms by `ν ^ n`. For `ν = 1` this is `LinearMap.sesqExteriorPower_map_map`. -/
+theorem sesqExteriorPower_map_map_of_apply_eq_mul {B : M →ₛₗ[σ] M →ₗ[R] R}
+    {B' : M' →ₛₗ[σ] M' →ₗ[R] R} {f : M →ₗ[R] M'} {ν : R}
+    (hf : ∀ u w, B' (f u) (f w) = ν * B u w) (n : ℕ) (x y : ⋀[R]^n M) :
+    B'.sesqExteriorPower n (exteriorPower.map n f x) (exteriorPower.map n f y) =
+      ν ^ n * B.sesqExteriorPower n x y := by
+  rw [sesqExteriorPower_map_map (B := ν • B) (by simpa using hf), sesqExteriorPower_smul,
+    LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
 
 /-- Precomposing the first argument of `B` with an `R`-linear endomorphism `f` precomposes the first
 argument of the exterior Gram form with `exteriorPower.map n f`. -/
