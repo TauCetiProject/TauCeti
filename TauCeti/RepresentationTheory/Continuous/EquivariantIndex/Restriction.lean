@@ -70,8 +70,12 @@ theorem contRepRingRes_equivariantIndex (φ : H →ₜ* G) :
         (fun v ↦ (hπ v).comp φ.continuous) (fun w ↦ (hρ w).comp φ.continuous) := by
   -- The restriction has the same underlying operator as `T`, so it is Fredholm by `hT` itself.
   have hT' : (T.restrict φ.toMonoidHom).toContinuousLinearMap.IsFredholm := hT
-  obtain ⟨-, _, _, _, -⟩ := hT
-  obtain ⟨-, _, _, _, -⟩ := hT'
+  have := hT.finite_ker
+  have := hT'.finite_ker
+  have := hT.isClosed_range
+  have := hT'.isClosed_range
+  have := hT.finite_coker
+  have := hT'.finite_coker
   rw [equivariantIndex_def T, equivariantIndex_def (T.restrict φ.toMonoidHom), map_sub,
     contRepRingRes_of_ofContRepresentation, contRepRingRes_of_ofContRepresentation]
   -- The kernels and cokernels of `T` and of its restriction are the same spaces, with the same
@@ -93,7 +97,9 @@ theorem equivariantIndex_eq_index_of_eq_trivial (hπt : π = trivial 𝕜 G E)
     (hρt : ρ = trivial 𝕜 G F) :
     T.equivariantIndex hT hπ hρ = (T.toContinuousLinearMap.index : contRepRing 𝕜 G) := by
   subst hπt hρt
-  obtain ⟨-, _, _, _, -⟩ := hT
+  have := hT.finite_ker
+  have := hT.isClosed_range
+  have := hT.finite_coker
   rw [equivariantIndex_def, ContinuousLinearMap.index_eq_finrank_sub,
     contRepRing_of_of_forall_apply_eq_self _ _ fun _ _ ↦ by ext; simp,
     contRepRing_of_of_forall_apply_eq_self _ _ fun _ w ↦ by
