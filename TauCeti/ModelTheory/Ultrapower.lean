@@ -7,6 +7,7 @@ module
 
 public import Mathlib.ModelTheory.ElementaryMaps
 public import Mathlib.ModelTheory.Ultraproducts
+public import TauCeti.Order.Filter.Germ.Pure
 
 /-!
 # The diagonal embedding into an ultrapower
@@ -31,15 +32,6 @@ nonstandard extension.
 public section
 
 open Filter
-
-/-- Every germ at the pure filter at `j` is the constant germ at the value of its representative
-at `j`. -/
-theorem Filter.Germ.const_pure_surjective {ι M : Type*} (j : ι) :
-    Function.Surjective (Filter.Germ.const : M → Filter.Germ (pure j) M) := by
-  intro g
-  induction g using Quotient.inductionOn with
-  | _ f =>
-    exact ⟨f j, Filter.Germ.coe_eq.mpr (Filter.eventually_pure.mpr rfl)⟩
 
 namespace FirstOrder.Language.Ultraproduct
 
@@ -91,9 +83,9 @@ noncomputable def diagonalEquivPure (j : ι) :
   ⟨f.toEmbedding.equivOfSurjective (diagonal_pure_surjective (L := L) (M := M) j),
     f.map_fun', f.map_rel'⟩
 
-/-- The isomorphism with the principal ultrapower is the diagonal embedding. This is not a `simp`
-lemma: `simp` rewrites the coercion of `pure j` in its type, so its left-hand side is not in
-`simp` normal form. -/
+/-- The isomorphism with the principal ultrapower is the diagonal embedding.
+The simp rule fires before simplification rewrites the coercion of the principal ultrafilter. -/
+@[simp↓]
 theorem diagonalEquivPure_apply (j : ι) (x : M) :
     diagonalEquivPure L M j x = diagonal L (pure j) M x := (rfl)
 
