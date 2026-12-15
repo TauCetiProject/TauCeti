@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Spectra.StructureMap
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Closed
 
-import all TauCeti.AlgebraicTopology.Spectra.Free.Smash
 import TauCeti.CategoryTheory.Adjunction.Unique
 import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
 
@@ -197,7 +196,7 @@ lemma freeι_comp_freeTensorFreeZeroIso_inv_app (n : ℕ) (K L : PointedSSet.{0}
   -- The right unitor is the identity since the block sum with zero reduces to the left block.
   erw [tensorFreeZeroι_def, hu, CategoryTheory.Functor.map_id, Category.comp_id]
   have h := freeι_comp_freeTensorFreeIso_inv n 0 K L
-  erw [freeTensorι, MonoidalCategory.tensorHom_def, Category.assoc] at h
+  erw [freeTensorι_def, MonoidalCategory.tensorHom_def, Category.assoc] at h
   exact h
 
 /-- The inverse free-tensor comparison `(freeTensorFreeZeroIso n K).inv.app L` is natural in the

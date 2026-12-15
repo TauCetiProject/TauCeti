@@ -100,6 +100,12 @@ noncomputable def freeTensorι (n m : ℕ) (K L : PointedSSet.{0}) :
     K ⊗ L ⟶ (((free n).obj K ⊗ (free m).obj L).functor.obj (FiniteBijection.mk (n + m))) :=
   (freeι n K ⊗ₘ freeι m L) ≫ (DayFunctor.η _ _).app (FiniteBijection.mk n, FiniteBijection.mk m)
 
+/-- The generating tensor is the pair of generators followed by the Day structure map. -/
+lemma freeTensorι_def (n m : ℕ) (K L : PointedSSet.{0}) :
+    freeTensorι n m K L = (freeι n K ⊗ₘ freeι m L) ≫
+      (DayFunctor.η _ _).app (FiniteBijection.mk n, FiniteBijection.mk m) :=
+  (rfl)
+
 /-- The generating tensor commutes with maps in both input variables. -/
 @[reassoc (attr := simp)]
 lemma freeTensorι_naturality (n m : ℕ) {K' L' : PointedSSet.{0}} (f : K ⟶ K') (g : L ⟶ L') :
