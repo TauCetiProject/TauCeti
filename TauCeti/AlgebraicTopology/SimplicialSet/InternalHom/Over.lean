@@ -48,7 +48,7 @@ open SSet SSet.ihomOver
 variable {S : SSet.{u}}
 
 /-- Arrows in the slice correspond to global elements of its relative function complexes. -/
-noncomputable def homEquivIhomOver (X Y : Over S) :
+private noncomputable def homEquivIhomOver (X Y : Over S) :
     (X ⟶ Y) ≃ (𝟙_ SSet ⟶ (ihomOver Y.hom X.hom : SSet)) :=
   let arrows : (X ⟶ Y) ≃ {g : X.left ⟶ Y.left // g ≫ Y.hom = X.hom} :=
     { toFun f := ⟨f.left, f.w⟩
@@ -116,7 +116,7 @@ open SSet.ihomOver
 variable {S : SSet.{u}}
 
 /-- Forgetting the map to `S` includes the relative function complexes into the absolute ones. -/
-@[expose, simps]
+@[simps]
 noncomputable def enrichedForget (S : SSet.{u}) : EnrichedFunctor SSet (Over S) SSet.{u} where
   obj X := X.left
   map X Y := (ihomOver Y.hom X.hom).ι
@@ -130,7 +130,7 @@ lemma eHomEquiv_enrichedForget_map {X Y : Over S} (f : X ⟶ Y) :
   homEquivIhomOver_ι f
 
 /-- Taking fibres at a vertex of the base is a simplicial functor. -/
-@[expose, simps]
+@[simps]
 noncomputable def fiberFunctor (s : S _⦋0⦌) : EnrichedFunctor SSet (Over S) SSet.{u} where
   obj X := fiber X.hom s
   map X Y := evalFiber X.hom Y.hom s
