@@ -214,6 +214,16 @@ private theorem summable_majorant {c : ℝ} (hc : 0 < c) (S : ℝ) (a : ι → �
     Real.exp (-π * (c * ((k : ℝ) + a i) ^ 2 - 2 * S * |(k : ℝ) + a i|)))
     fun i ↦ (summable_exp_neg_mul_sq_sub_mul_abs hc S (a i)).abs).of_norm
 
+/-- For fixed `a`, one summable majorant bounds the theta terms uniformly in `b`, `z` and `Ω`
+when `|Im zᵢ| ≤ S` and the quadratic form of `Im Ω` dominates `c` times the squared Euclidean
+norm for a fixed `c > 0`. -/
+theorem exists_summable_bound_riemannThetaCharTerm (a : ι → ℝ) {c : ℝ} (hc : 0 < c) (S : ℝ) :
+    ∃ M : (ι → ℤ) → ℝ, Summable M ∧ ∀ (b : ι → ℝ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ),
+      (∀ x : ι → ℝ, c * ∑ i, x i ^ 2 ≤ x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) →
+      (∀ i, |(z i).im| ≤ S) → ∀ n, ‖riemannThetaCharTerm a b z Ω n‖ ≤ M n :=
+  ⟨majorant c S a, summable_majorant hc S a,
+    fun _ _ _ hY hS ↦ norm_riemannThetaCharTerm_le_majorant hY hS⟩
+
 /-- Every coordinate of `z` satisfies `|Im zᵢ| ≤ ∑ⱼ |Im zⱼ|`. -/
 private theorem abs_im_le_sum (z : ι → ℂ) (i : ι) : |(z i).im| ≤ ∑ j, |(z j).im| :=
   Finset.single_le_sum (f := fun j ↦ |(z j).im|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)
