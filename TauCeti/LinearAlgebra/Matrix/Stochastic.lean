@@ -16,6 +16,8 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
+import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
 # Row-stochastic matrices: transition couplings and discounted resolvents
@@ -271,19 +273,6 @@ section Determinant
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
-/-- The absolute value of the determinant of an entrywise nonnegative matrix over a linearly
-ordered commutative ring is at most its permanent. -/
-theorem abs_det_le_permanent {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-    {P : Matrix S S R} (hP : ∀ i j, 0 ≤ P i j) : |P.det| ≤ P.permanent := by
-  rw [← Matrix.det_transpose, Matrix.det_apply, ← Matrix.permanent_transpose, Matrix.permanent]
-  calc |∑ σ : Equiv.Perm S, Equiv.Perm.sign σ • ∏ x, P x (σ x)|
-      ≤ ∑ σ : Equiv.Perm S, |Equiv.Perm.sign σ • ∏ x, P x (σ x)| :=
-        Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ σ : Equiv.Perm S, ∏ x, P x (σ x) := by
-        refine Finset.sum_congr rfl fun σ _ ↦ ?_
-        have hnn : 0 ≤ ∏ x, P x (σ x) := Finset.prod_nonneg fun x _ ↦ hP x (σ x)
-        simp [Units.smul_def, zsmul_eq_mul, abs_mul, abs_unit_intCast, abs_of_nonneg hnn]
-
 /-- For a row-stochastic matrix `P`, the sum of `∏ x, P x (f x)` over all functions `f : S → S`
 equals `1`. -/
 theorem sum_fun_prod_eq_one_of_mem_rowStochastic {R : Type*} [CommSemiring R] [PartialOrder R]
@@ -291,18 +280,6 @@ theorem sum_fun_prod_eq_one_of_mem_rowStochastic {R : Type*} [CommSemiring R] [P
     ∑ f : S → S, ∏ x, P x (f x) = 1 := by
   rw [← Fintype.prod_sum (fun x y ↦ P x y)]
   exact Finset.prod_eq_one fun x _ ↦ Matrix.sum_row_of_mem_rowStochastic hP x
-
-/-- Splitting the sum of `∏ x, P x (f x)` over all functions `f : S → S` into bijective
-(permutation) terms—whose sum is `P.permanent`—and non-bijective terms. -/
-theorem sum_fun_prod_eq_permanent_add {R : Type*} [CommSemiring R] (P : Matrix S S R) :
-    ∑ f : S → S, ∏ x, P x (f x) = P.permanent +
-      ∑ f ∈ Finset.univ \ Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S),
-        ∏ x, P x (f x) := by
-  rw [← Finset.sum_sdiff (Finset.subset_univ
-      (Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S))),
-    Finset.sum_image (fun _ _ _ _ h ↦ DFunLike.coe_injective h),
-    add_comm, ← Matrix.permanent_transpose, Matrix.permanent]
-  simp only [Matrix.transpose_apply]
 
 /-- The permanent of a row-stochastic matrix is at most `1`. -/
 theorem permanent_le_one_of_mem_rowStochastic {R : Type*} [CommSemiring R] [PartialOrder R]
@@ -338,7 +315,7 @@ theorem eq_permMatrix_of_mem_rowStochastic {R : Type*} [CommSemiring R] [Partial
     {σ : Equiv.Perm S} (hzero : ∀ x y, y ≠ σ x → P x y = 0) :
     P = σ.permMatrix R := by
   ext x y
-  rw [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_apply]
+  rw [Equiv.Perm.permMatrix_apply]
   by_cases hy : y = σ x
   · subst hy
     have hsum := Matrix.sum_row_of_mem_rowStochastic hP x

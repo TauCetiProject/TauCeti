@@ -5,7 +5,9 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permanent
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.Perm.Subgroup
 
@@ -106,5 +108,32 @@ theorem permanent_submatrix_mul_compl_eq_sum_perm_preserving {V R : Type*}
   cases hn
   rw [← Fintype.prod_subtype_mul_prod_subtype p (fun x => A ((σ.subtypeCongr τ) x) x)]
   simp only [Perm.subtypeCongr.left_apply_subtype, Perm.subtypeCongr.right_apply_subtype]
+
+/-- The absolute value of the determinant of an entrywise nonnegative matrix over a linearly
+ordered commutative ring is at most its permanent. -/
+theorem abs_det_le_permanent {S R : Type*} [Fintype S] [DecidableEq S]
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {P : Matrix S S R} (hP : ∀ i j, 0 ≤ P i j) : |P.det| ≤ P.permanent := by
+  rw [← Matrix.det_transpose, Matrix.det_apply, ← Matrix.permanent_transpose, Matrix.permanent]
+  calc |∑ σ : Equiv.Perm S, Equiv.Perm.sign σ • ∏ x, P x (σ x)|
+      ≤ ∑ σ : Equiv.Perm S, |Equiv.Perm.sign σ • ∏ x, P x (σ x)| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ = ∑ σ : Equiv.Perm S, ∏ x, P x (σ x) := by
+        refine Finset.sum_congr rfl fun σ _ ↦ ?_
+        have hnn : 0 ≤ ∏ x, P x (σ x) := Finset.prod_nonneg fun x _ ↦ hP x (σ x)
+        simp [Units.smul_def, zsmul_eq_mul, abs_mul, abs_unit_intCast, abs_of_nonneg hnn]
+
+/-- Splitting the sum of `∏ x, P x (f x)` over all functions `f : S → S` into bijective
+(permutation) terms—whose sum is `P.permanent`—and non-bijective terms. -/
+theorem sum_fun_prod_eq_permanent_add {S R : Type*} [Fintype S] [DecidableEq S]
+    [CommSemiring R] (P : Matrix S S R) :
+    ∑ f : S → S, ∏ x, P x (f x) = P.permanent +
+      ∑ f ∈ Finset.univ \ Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S),
+        ∏ x, P x (f x) := by
+  rw [← Finset.sum_sdiff (Finset.subset_univ
+      (Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S))),
+    Finset.sum_image (fun _ _ _ _ h ↦ DFunLike.coe_injective h),
+    add_comm, ← Matrix.permanent_transpose, Matrix.permanent]
+  simp only [Matrix.transpose_apply]
 
 end Matrix

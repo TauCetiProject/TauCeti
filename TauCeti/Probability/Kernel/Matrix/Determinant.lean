@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
+import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.Stochastic
 
 /-!
@@ -33,7 +34,7 @@ theorem abs_det_transitionMatrix_eq_one_iff (κ : Kernel S S) [IsMarkovKernel κ
   refine ⟨fun ⟨σ, hσ⟩ ↦ ⟨σ, fun x ↦ ?_⟩,
     fun ⟨σ, hσ⟩ ↦ ⟨σ, transitionMatrix_eq_permMatrix_of_forall_apply_singleton_eq_one κ hσ⟩⟩
   have hP1 : κ.transitionMatrix x (σ x) = 1 := by
-    simpa [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_apply] using
+    simpa [Equiv.Perm.permMatrix_apply] using
       congrFun (congrFun hσ x) (σ x)
   rw [← ENNReal.toReal_eq_one_iff]
   simpa [transitionMatrix_apply, measureReal_def] using hP1

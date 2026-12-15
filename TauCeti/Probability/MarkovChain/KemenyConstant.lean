@@ -12,7 +12,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.Matrix.Stochastic.Spectrum
+import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Probability.Kernel.Matrix.Charpoly
 import TauCeti.Probability.Kernel.Matrix.Determinant
@@ -171,7 +171,9 @@ theorem card_sub_one_div_two_le_trace (κ : Kernel S S) [IsMarkovKernel κ]
     have hcardR : R.card = Fintype.card S := by
       rw [IsAlgClosed.card_roots_eq_natDegree (p := P.charpoly.map (algebraMap ℝ ℂ)),
         (Matrix.charpoly_monic P).natDegree_map, Matrix.charpoly_natDegree_eq_dim]
-    simp [R', Multiset.card_erase_of_mem h1_mem, hcardR, Nat.cast_sub Fintype.card_pos]
+    rw [Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul,
+      Multiset.card_erase_of_mem h1_mem, hcardR, Nat.pred_eq_sub_one,
+      Nat.cast_sub Fintype.card_pos, Nat.cast_one]
     ring
   refine ⟨by rw [hcard_cast, htrace_re]; exact Multiset.sum_map_le_sum_map _ _ (hre · · |>.1), ?_⟩
   rw [hcard_cast, htrace_re, ← abs_det_transitionMatrix_eq_one_iff,

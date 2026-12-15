@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Kernel.Invariance
 
@@ -506,7 +507,7 @@ theorem transitionMatrix_eq_permMatrix_of_forall_apply_singleton_eq_one [Decidab
   ext x y
   rw [transitionMatrix_apply, measureReal_def,
     Measure.eq_dirac_of_measure_singleton_eq_one (hσ x), Measure.dirac_apply,
-    Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_apply]
+    Equiv.Perm.permMatrix_apply]
   by_cases hy : y = σ x <;> simp [hy, eq_comm]
 
 end ProbabilityTheory.Kernel

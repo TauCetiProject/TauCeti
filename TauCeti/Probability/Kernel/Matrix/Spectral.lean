@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
-import TauCeti.Analysis.Matrix.Stochastic.Spectrum
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 
