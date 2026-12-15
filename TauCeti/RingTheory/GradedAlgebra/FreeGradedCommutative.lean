@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.Multiset.Sort
+public import Mathlib.Order.Sum.Order
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -63,6 +64,10 @@ and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| =
 
 * `TauCeti.IsFreeGradedCommutative.liftOfOddSqZero`: the algebra map sending the generators
   to a Koszul-commuting family whose odd-degree elements square to zero.
+* `TauCeti.IsFreeGradedCommutative.algEquivOfEquiv`: the canonical comparison between two free
+  presentations whose generators correspond under a degree-preserving bijection of the index
+  types, not necessarily monotone, when multiplication by two is injective on the coefficient
+  ring.
 * `TauCeti.IsFreeGradedCommutative.algEquiv`: the canonical comparison between two free
   presentations with the same generator degrees, when multiplication by two is injective
   on the coefficient ring.
@@ -87,6 +92,10 @@ and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| =
   standard monomial; `TauCeti.mul_standardMonomial_eq_zero`: it is zero when the generator
   squares to zero and already occurs.
 * `TauCeti.standardMonomial_mem`: standard monomials in homogeneous elements are homogeneous.
+* `TauCeti.standardMonomial_add_of_le` and `TauCeti.standardMonomial_sum_elim_ofLex`: the
+  standard monomial of `f + g`, every index of `f` preceding every index of `g`, is the product
+  of those of `f` and `g`; in particular a standard monomial over an ordered sum `ι ⊕ₗ κ` is that
+  of its restriction to `ι` followed by that of its restriction to `κ`.
 * `TauCeti.IsFreeGradedCommutative.span_standardMonomial_eq`: `Aᵖ` is spanned by the standard
   monomials of degree `p`; hence `Aᵖ = 0` for `p < 0`
   (`TauCeti.IsFreeGradedCommutative.eq_bot_of_neg`) and `A⁰ = K` when every generator has
@@ -179,6 +188,32 @@ theorem standardMonomial_mapDomain {κ : Type*} [LinearOrder κ]
   rw [standardMonomial_def, standardMonomial_def, ← Finsupp.toMultiset_map,
     ← Multiset.map_sort_of_imp (· ≤ ·) (· ≤ ·) v.toMultiset
       (fun _ _ _ _ h ↦ hf h), List.map_map]
+
+/-- If every index of `f` precedes every index of `g`, the standard monomial of `f + g` is the
+standard monomial of `f` followed by that of `g`. -/
+theorem standardMonomial_add_of_le {f g : ι →₀ ℕ}
+    (h : ∀ i ∈ f.support, ∀ j ∈ g.support, i ≤ j) :
+    standardMonomial x (f + g) = standardMonomial x f * standardMonomial x g := by
+  rw [standardMonomial_def, toMultiset_add,
+    Multiset.sort_add (· ≤ ·) fun i hi j hj ↦
+      h i ((mem_toMultiset _ _).1 hi) j ((mem_toMultiset _ _).1 hj),
+    List.map_append, List.prod_append, ← standardMonomial_def, ← standardMonomial_def]
+
+/-- A standard monomial in a family on `ι ⊕ₗ κ` splits as the standard monomial in its left part
+followed by the standard monomial in its right part. -/
+theorem standardMonomial_sum_elim_ofLex {κ : Type*} [LinearOrder κ] (y : κ → R) (g : ι →₀ ℕ)
+    (h : κ →₀ ℕ) :
+    standardMonomial (Sum.elim x y ∘ ofLex) (g.mapDomain (toLex ∘ Sum.inl) +
+      h.mapDomain (toLex ∘ Sum.inr)) = standardMonomial x g * standardMonomial y h := by
+  classical
+  rw [standardMonomial_add_of_le, ← standardMonomial_comp _ Sum.Lex.inl_strictMono,
+    ← standardMonomial_comp _ Sum.Lex.inr_strictMono]
+  -- `Sum.elim x y ∘ ofLex` restricts to `x` and `y` along the two inclusions by `Sum.elim_inl`.
+  · rfl
+  intro a ha b hb
+  obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support ha)
+  obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support hb)
+  exact Sum.Lex.inl_le_inr i j
 
 /-- A standard monomial in homogeneous elements `x i` of degrees `deg i` is homogeneous, of
 degree the weight `∑ᵢ f i • deg i` of its exponent vector. -/
@@ -558,6 +593,63 @@ theorem existsUnique_algHom (hx : IsFreeGradedCommutative 𝒜 x deg) (ℬ : ℤ
   ⟨hx.lift b fun i j => hB (hb i) (hb j), hx.lift_x b _, fun φ hφ =>
     hx.algHom_ext fun i => by rw [hφ, lift_x]⟩
 
+section ComparisonEquiv
+
+variable {κ : Type*} [LinearOrder κ] {ℬ : ℤ → Submodule K B} {y : κ → B} {deg' : κ → ℕ}
+
+omit [Invertible (2 : K)] in
+/-- The canonical comparison of two free presentations whose generators correspond under a
+bijection `e` of the index types preserving degrees, when two acts injectively on coefficients.
+No compatibility of `e` with the orders of the index types is required: the standard monomials
+of the two presentations may list the generators in different orders. -/
+noncomputable def algEquivOfEquiv (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg') (e : ι ≃ κ) (he : ∀ i, deg' (e i) = deg i)
+    (h₂ : IsSMulRegular K (2 : K)) : A ≃ₐ[K] B :=
+  have he' (j : κ) : deg (e.symm j) = deg' j := by rw [← he, e.apply_symm_apply]
+  have hye (i j : ι) :
+      y (e i) * y (e j) = ((deg i : ℤ) * deg j).negOnePow • (y (e j) * y (e i)) := by
+    simpa only [he] using hy.mul_comm (e i) (e j)
+  have hxe (i j : κ) : x (e.symm i) * x (e.symm j) =
+      ((deg' i : ℤ) * deg' j).negOnePow • (x (e.symm j) * x (e.symm i)) := by
+    simpa only [he'] using hx.mul_comm (e.symm i) (e.symm j)
+  AlgEquiv.ofAlgHom
+    (hx.liftOfOddSqZero (y ∘ e) hye (fun _ hi => hx.mul_self_eq_zero_of_isSMulRegular h₂ hi)
+      (fun i hi => hy.mul_self_eq_zero_of_isSMulRegular h₂ ((he i).symm ▸ hi)))
+    (hy.liftOfOddSqZero (x ∘ e.symm) hxe (fun _ hj => hy.mul_self_eq_zero_of_isSMulRegular h₂ hj)
+      (fun j hj => hx.mul_self_eq_zero_of_isSMulRegular h₂ ((he' j).symm ▸ hj)))
+    (hy.algHom_ext fun j => by simp)
+    (hx.algHom_ext fun i => by simp)
+
+omit [Invertible (2 : K)] in
+/-- The comparison along `e` sends the generator `x i` to the generator `y (e i)`. -/
+@[simp]
+theorem algEquivOfEquiv_x (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg') (e : ι ≃ κ) (he : ∀ i, deg' (e i) = deg i)
+    (h₂ : IsSMulRegular K (2 : K)) (i : ι) : hx.algEquivOfEquiv hy e he h₂ (x i) = y (e i) := by
+  simp [algEquivOfEquiv]
+
+omit [Invertible (2 : K)] in
+/-- The inverse of the comparison along `e` sends the generator `y j` to `x (e.symm j)`. -/
+@[simp]
+theorem algEquivOfEquiv_symm_y (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg') (e : ι ≃ κ) (he : ∀ i, deg' (e i) = deg i)
+    (h₂ : IsSMulRegular K (2 : K)) (j : κ) :
+    (hx.algEquivOfEquiv hy e he h₂).symm (y j) = x (e.symm j) := by
+  rw [AlgEquiv.symm_apply_eq, algEquivOfEquiv_x, e.apply_symm_apply]
+
+omit [Invertible (2 : K)] in
+/-- An algebra equivalence is the comparison along `e` exactly when it sends each `x i` to
+`y (e i)`. -/
+theorem eq_algEquivOfEquiv_iff (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg') (e : ι ≃ κ) (he : ∀ i, deg' (e i) = deg i)
+    (h₂ : IsSMulRegular K (2 : K)) (φ : A ≃ₐ[K] B) :
+    φ = hx.algEquivOfEquiv hy e he h₂ ↔ ∀ i, φ (x i) = y (e i) := by
+  refine ⟨fun h i => h ▸ hx.algEquivOfEquiv_x hy e he h₂ i, fun h => ?_⟩
+  apply AlgEquiv.coe_toAlgHom_injective
+  exact hx.algHom_ext fun i => by simp [h]
+
+end ComparisonEquiv
+
 section Comparison
 
 variable {ℬ : ℤ → Submodule K B} {y : ι → B} {C : Type*} [Ring C] [Algebra K C]
@@ -567,15 +659,16 @@ omit [Invertible (2 : K)] in
 /-- The canonical comparison of free presentations when two acts injectively on coefficients. -/
 noncomputable def algEquiv (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) : A ≃ₐ[K] B :=
-  AlgEquiv.ofAlgHom
-    (hx.liftOfOddSqZero y hy.mul_comm
-      (fun _ hi => hx.mul_self_eq_zero_of_isSMulRegular h₂ hi)
-      (fun _ hi => hy.mul_self_eq_zero_of_isSMulRegular h₂ hi))
-    (hy.liftOfOddSqZero x hx.mul_comm
-      (fun _ hi => hy.mul_self_eq_zero_of_isSMulRegular h₂ hi)
-      (fun _ hi => hx.mul_self_eq_zero_of_isSMulRegular h₂ hi))
-    (hy.algHom_ext fun i => by simp)
-    (hx.algHom_ext fun i => by simp)
+  hx.algEquivOfEquiv hy (Equiv.refl ι) (fun _ => rfl) h₂
+
+omit [Invertible (2 : K)] in
+/-- The comparison matches the two generating families. -/
+@[simp]
+theorem algEquiv_x (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) (i : ι) :
+    hx.algEquiv hy h₂ (x i) = y i := by
+  rw [algEquiv]
+  simpa using hx.algEquivOfEquiv_x hy (Equiv.refl ι) (fun _ => rfl) h₂ i
 
 omit [Invertible (2 : K)] in
 /-- The comparison's underlying algebra map is the odd-square-zero universal-property lift. -/
@@ -585,23 +678,16 @@ theorem algEquiv_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hx.algEquiv hy h₂).toAlgHom = hx.liftOfOddSqZero y hy.mul_comm
       (fun _ hi => hx.mul_self_eq_zero_of_isSMulRegular h₂ hi)
       (fun _ hi => hy.mul_self_eq_zero_of_isSMulRegular h₂ hi) :=
-  AlgEquiv.toAlgHom_ofAlgHom ..
-
-omit [Invertible (2 : K)] in
-/-- The comparison matches the two generating families. -/
-@[simp]
-theorem algEquiv_x (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) (i : ι) :
-    hx.algEquiv hy h₂ (x i) = y i := by
-  rw [← AlgEquiv.toAlgHom_apply, algEquiv_toAlgHom, liftOfOddSqZero_x]
+  hx.algHom_ext fun i => by rw [AlgEquiv.toAlgHom_apply, algEquiv_x, liftOfOddSqZero_x]
 
 omit [Invertible (2 : K)] in
 /-- Exchanging the presentations gives the inverse comparison. -/
 @[simp]
 theorem algEquiv_symm (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) :
-    (hx.algEquiv hy h₂).symm = hy.algEquiv hx h₂ :=
-  AlgEquiv.ofAlgHom_symm ..
+    (hx.algEquiv hy h₂).symm = hy.algEquiv hx h₂ := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  exact hy.algHom_ext fun i => by simp [AlgEquiv.symm_apply_eq]
 
 omit [Invertible (2 : K)] in
 /-- Comparing a presentation with itself is the identity. -/
