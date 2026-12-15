@@ -187,8 +187,8 @@ def natIsInitial : IsInitial (of ℕ) :=
 /-- `ULift.{u} ℕ` is the initial object of `CommSemiRingCat.{u}`. -/
 def isInitial : IsInitial (of (ULift.{u} ℕ)) :=
   IsInitial.ofUnique (h := fun R ↦ ⟨⟨ofHom ((Nat.castRingHom R).comp ULift.ringEquiv.toRingHom)⟩,
-    fun f ↦ hom_ext <| RingHom.ext fun ⟨n⟩ ↦ by
-      rw [← Nat.cast_id n, ULift.up_natCast, map_natCast, map_natCast]⟩)
+    fun _ ↦ hom_ext <| (RingHom.cancel_right (f := (ULift.ringEquiv (R := ℕ)).symm.toRingHom)
+      ULift.ringEquiv.symm.surjective).mp (ext_nat _ _)⟩)
 
 end Initial
 
