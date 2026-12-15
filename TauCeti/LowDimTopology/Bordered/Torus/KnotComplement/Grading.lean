@@ -694,6 +694,26 @@ def unknotGrading : (unknot R).Grading where
   horizAlexander_horizUnpaired := by simp
   basisChange_eq_zero c b h := absurd rfl h
 
+/-- The generator of the unknot has Maslov grading `0`. -/
+@[simp]
+theorem unknotGrading_maslov (u : Unit) : (unknotGrading R).maslov u = 0 :=
+  (rfl)
+
+/-- The generator of the unknot has Alexander grading `0`. -/
+@[simp]
+theorem unknotGrading_alexander (u : Unit) : (unknotGrading R).alexander u = 0 :=
+  (rfl)
+
+/-- The generator of the unknot has horizontal Maslov grading `0`. -/
+@[simp]
+theorem unknotGrading_horizMaslov (u : Unit) : (unknotGrading R).horizMaslov u = 0 :=
+  (rfl)
+
+/-- The generator of the unknot has horizontal Alexander grading `0`. -/
+@[simp]
+theorem unknotGrading_horizAlexander (u : Unit) : (unknotGrading R).horizAlexander u = 0 :=
+  (rfl)
+
 section Staircase
 
 variable {m : ℕ} (s : Fin m → ℕ+)
@@ -756,6 +776,31 @@ private theorem sum_range_stepLength :
   rw [← Fin.sum_univ_eq_sum_range]
   exact Finset.sum_congr rfl fun i _ ↦ stepLength_val s i
 
+private theorem stepLength_of_lt {l : ℕ} (h : l < m) : stepLength s l = ((s ⟨l, h⟩ : ℕ) : ℤ) := by
+  simp [stepLength, h]
+
+/-- A sum over the first `i ≤ m` natural numbers, as a sum over the elements of `Fin m` below
+`i`. -/
+private theorem sum_range_eq_sum_filter {i : ℕ} (hi : i ≤ m) (F : ℕ → ℤ) :
+    ∑ l ∈ Finset.range i, F l = ∑ l : Fin m with Fin.val l < i, F l := by
+  rw [Finset.sum_filter, Fin.sum_univ_eq_sum_range (fun l ↦ if l < i then F l else 0),
+    ← Finset.sum_filter]
+  congr 1
+  ext l
+  simp only [Finset.mem_range, Finset.mem_filter]
+  omega
+
+private theorem sum_range_stepLength_eq {i : ℕ} (hi : i ≤ m) :
+    ∑ l ∈ Finset.range i, stepLength s l = ∑ l : Fin m with Fin.val l < i, ((s l : ℕ) : ℤ) := by
+  rw [sum_range_eq_sum_filter hi]
+  exact Finset.sum_congr rfl fun l _ ↦ stepLength_val s l
+
+private theorem sum_range_stepLength_add_eq {i : ℕ} (hi : i ≤ m) :
+    ∑ l ∈ Finset.range i, (stepLength s l + stepLength s (m - 1 - l)) =
+      ∑ l : Fin m with Fin.val l < i, (((s l : ℕ) : ℤ) + ((s l.rev : ℕ) : ℤ)) := by
+  rw [sum_range_eq_sum_filter hi]
+  exact Finset.sum_congr rfl fun l _ ↦ by rw [stepLength_val, stepLength_rev]
+
 variable (R) in
 /-- **The gradings of a staircase**: `x₀` has gradings `(0, g)`, each horizontal step
 `x_{2i+1} → x_{2i}` of length `sᵢ` and each vertical step `x_{2i+1} → x_{2i+2}` of length
@@ -795,6 +840,58 @@ def staircaseGrading : (staircase R s).Grading where
   basisChange_eq_zero c b h := by
     rw [staircase_basisChange, Units.val_one]
     exact Matrix.one_apply_ne fun hcb ↦ h (hcb ▸ rfl)
+
+/-- The Maslov grading of `x_{2i}` in a staircase is `-2 (s₀ + ⋯ + s_{i-1})`. -/
+@[simp]
+theorem staircaseGrading_maslov_two_mul (i : ℕ) (hi : 2 * i < 2 * m + 1) :
+    (staircaseGrading R s).maslov ⟨2 * i, hi⟩ =
+      -2 * ∑ l : Fin m with Fin.val l < i, ((s l : ℕ) : ℤ) := by
+  rw [← sum_range_stepLength_eq s (by omega)]
+  exact staircaseMaslov_two_mul s i
+
+/-- The Maslov grading of `x_{2i+1}` in a staircase is `-2 (s₀ + ⋯ + s_{i-1}) - (2sᵢ - 1)`. -/
+@[simp]
+theorem staircaseGrading_maslov_two_mul_add_one (i : ℕ) (hi : 2 * i + 1 < 2 * m + 1) :
+    (staircaseGrading R s).maslov ⟨2 * i + 1, hi⟩ =
+      -2 * ∑ l : Fin m with Fin.val l < i, ((s l : ℕ) : ℤ) -
+        (2 * ((s ⟨i, by omega⟩ : ℕ) : ℤ) - 1) := by
+  rw [← sum_range_stepLength_eq s (by omega), ← stepLength_of_lt s (by omega)]
+  exact staircaseMaslov_two_mul_add_one s i
+
+/-- The Alexander grading of `x_{2i}` in a staircase is `g` minus the lengths of the `i` horizontal
+steps `s₀, …, s_{i-1}` and of the `i` vertical steps `s_{m-1}, …, s_{m-i}` before it, for
+`g = s₀ + ⋯ + s_{m-1}`. -/
+@[simp]
+theorem staircaseGrading_alexander_two_mul (i : ℕ) (hi : 2 * i < 2 * m + 1) :
+    (staircaseGrading R s).alexander ⟨2 * i, hi⟩ =
+      ∑ k, ((s k : ℕ) : ℤ) -
+        ∑ l : Fin m with Fin.val l < i, (((s l : ℕ) : ℤ) + ((s l.rev : ℕ) : ℤ)) := by
+  rw [← sum_range_stepLength_add_eq s (by omega)]
+  exact staircaseAlexander_two_mul s i
+
+/-- The Alexander grading of `x_{2i+1}` in a staircase is that of `x_{2i}` minus `sᵢ`. -/
+@[simp]
+theorem staircaseGrading_alexander_two_mul_add_one (i : ℕ) (hi : 2 * i + 1 < 2 * m + 1) :
+    (staircaseGrading R s).alexander ⟨2 * i + 1, hi⟩ =
+      ∑ k, ((s k : ℕ) : ℤ) -
+        ∑ l : Fin m with Fin.val l < i, (((s l : ℕ) : ℤ) + ((s l.rev : ℕ) : ℤ)) -
+          ((s ⟨i, by omega⟩ : ℕ) : ℤ) := by
+  rw [← sum_range_stepLength_add_eq s (by omega), ← stepLength_of_lt s (by omega)]
+  exact staircaseAlexander_two_mul_add_one s i
+
+/-- The horizontally simplified basis of a staircase is the vertically simplified one, with the
+same Maslov gradings. -/
+@[simp]
+theorem staircaseGrading_horizMaslov (j : Fin (2 * m + 1)) :
+    (staircaseGrading R s).horizMaslov j = (staircaseGrading R s).maslov j :=
+  (rfl)
+
+/-- The horizontally simplified basis of a staircase is the vertically simplified one, with the
+same Alexander gradings. -/
+@[simp]
+theorem staircaseGrading_horizAlexander (j : Fin (2 * m + 1)) :
+    (staircaseGrading R s).horizAlexander j = (staircaseGrading R s).alexander j :=
+  (rfl)
 
 end Staircase
 
