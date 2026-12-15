@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.Quotient.Pi.Basic
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Coordinatewise linear and semilinear maps
@@ -235,26 +236,9 @@ bijective exactly when every `(f i).prod (g i)` is: up to the regrouping
 theorem bijective_prod_piMap_iff {V : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
     (g : ∀ i, M i →ₗ[R] V i) :
     Function.Bijective ((piMap f).prod (piMap g)) ↔ ∀ i, Function.Bijective ((f i).prod (g i)) := by
-  classical
-  refine ⟨fun h i ↦ ⟨fun x y hxy ↦ ?_, fun z ↦ ?_⟩, fun h ↦ ⟨fun x y hxy ↦ ?_, fun z ↦ ?_⟩⟩
-  · -- The coordinatewise maps send `Pi.single i m` to `Pi.single i (f i m)` and
-    -- `Pi.single i (g i m)` (`LinearMap.piMap_comp_single`).
-    have hs (m : M i) : (piMap f).prod (piMap g) (Pi.single i m) =
-        (Pi.single i (f i m), Pi.single i (g i m)) :=
-      Prod.ext (LinearMap.congr_fun (piMap_comp_single f i) m)
-        (LinearMap.congr_fun (piMap_comp_single g i) m)
-    obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 hxy
-    refine Pi.single_injective i (h.1 ?_)
-    rw [hs, hs]
-    exact Prod.ext (congrArg (Pi.single i) h₁) (congrArg (Pi.single i) h₂)
-  · obtain ⟨x, hx⟩ := h.2 (Pi.single i z.1, Pi.single i z.2)
-    exact ⟨x i, Prod.ext (by simpa using congrFun (congrArg Prod.fst hx) i)
-      (by simpa using congrFun (congrArg Prod.snd hx) i)⟩
-  · exact funext fun i ↦ (h i).1 (Prod.ext (congrFun (congrArg Prod.fst hxy) i)
-      (congrFun (congrArg Prod.snd hxy) i))
-  · choose x hx using fun i ↦ (h i).2 (z.1 i, z.2 i)
-    exact ⟨x, Prod.ext (funext fun i ↦ congrArg Prod.fst (hx i))
-      (funext fun i ↦ congrArg Prod.snd (hx i))⟩
+  have h : ⇑((piMap f).prod (piMap g)) =
+      Equiv.arrowProdEquivProdArrow ι N V ∘ Pi.map fun i ↦ ⇑((f i).prod (g i)) := rfl
+  rw [h, Equiv.comp_bijective, Pi.map_bijective]
 
 end Semiring
 
