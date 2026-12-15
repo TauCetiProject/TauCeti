@@ -20,9 +20,11 @@ the count (`List.exists_forall₂_signVariations_eq`). Finally,
 scaling every entry by a nonzero element of an ordered ring, or a list of signs by a nonzero
 sign, preserves the count, and a list of nonnegative entries has no variation.
 
-These are the append and scaling laws for variations of sign sequences used in
+The append and scaling laws for variations of sign sequences are used in
 the Sturm and Descartes counting arguments; see Basu–Pollack–Roy, *Algorithms
-in Real Algebraic Geometry*, Chapter 2.
+in Real Algebraic Geometry*, Chapter 2. The sublist and zero-filling results underlie the
+upper sign-variation count `S⁺` of vectors (`TauCeti.maxSignVariations`), the largest count
+over all ways of replacing the zero entries by `1` or `-1`.
 -/
 
 public section
