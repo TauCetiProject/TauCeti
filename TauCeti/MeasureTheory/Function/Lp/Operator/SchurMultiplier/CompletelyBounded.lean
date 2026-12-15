@@ -8,19 +8,22 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Norm
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The completely bounded norm of a Schur multiplier
 
-Let `μ` and `ν` be σ-finite measures on `α` and `β`, with scalars `𝕜 = ℝ` or `ℂ`. For finite
-measures `ρ` on `γ` and `σ` on `δ`, the **amplified symbol** of `M ∈ L^∞(μ ⊗ ν)` is
+Let `μ` and `ν` be σ-finite measures on `α` and `β`, with scalars `𝕜 = ℝ` or `ℂ`. For s-finite
+measures `ρ` on `γ` and `σ` on `δ`, such as counting measure on `Fin m` or on `ℕ`, the
+**amplified symbol** of `M ∈ L^∞(μ ⊗ ν)` is
 
 `M_{ρ,σ}((x, i), (y, j)) = M(x, y)`,
 
 a class in `L^∞((μ ⊗ ρ) ⊗ (ν ⊗ σ))` (`TauCeti.amplifySymbol`). Since `(x, i, y, j) ↦ (x, y)`
-pushes `(μ ⊗ ρ) ⊗ (ν ⊗ σ)` forward to `ρ(γ) σ(δ) • (μ ⊗ ν)`, the class of `M_{ρ,σ}` depends only
-on the class of `M`, and `M ↦ M_{ρ,σ}` is a unital algebra homomorphism which preserves the
-essential supremum when `ρ ≠ 0` and `σ ≠ 0` (`TauCeti.norm_amplifySymbol`).
+pushes `(μ ⊗ ρ) ⊗ (ν ⊗ σ)` forward to `ρ(γ) σ(δ) • (μ ⊗ ν)`
+(`MeasureTheory.Measure.map_prodMap_fst_fst`), possibly with `ρ(γ) σ(δ) = ∞`, the class of
+`M_{ρ,σ}` depends only on the class of `M`, and `M ↦ M_{ρ,σ}` is a unital algebra homomorphism
+which preserves the essential supremum when `ρ ≠ 0` and `σ ≠ 0` (`TauCeti.norm_amplifySymbol`).
 
 For `m : ℕ` and counting measure on `Fin m` this is the symbol `M_m(x, i, y, j) = M(x, y)` on
 `Ω × Fin m`. Identifying `L²(μ ⊗ count)` with the Hilbert sum of `m` copies of `L²(μ)`, an
@@ -31,7 +34,7 @@ norm** of the Schur multiplier is
 `‖S_M‖_{cb,p} = sup_m ‖S_{M_m}‖_p ∈ [0, ∞]`
 
 (`TauCeti.schurMultiplierCbNorm`), with `‖S_{M_m}‖_p` the `S_p` norm `TauCeti.schurMultiplierNorm`
-on `L²(μ ⊗ count) → L²(ν ⊗ count)`; the level `m = 0` is the zero space and contributes `0`.
+on `S_p(L²(ν ⊗ count), L²(μ ⊗ count))`; the level `m = 0` is the zero space and contributes `0`.
 As a function of the class of `M`, it is unchanged when `M` is changed on a null set.
 
 * `‖S_{M_m}(A)‖_p ≤ ‖S_M‖_{cb,p} ‖A‖_p` for `A` of finite `p`-gauge at every level
@@ -73,59 +76,34 @@ variable {α β γ δ 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {m�
 
 section Amplify
 
-variable [SFinite ν] (ρ : Measure γ) (σ : Measure δ) [IsFiniteMeasure ρ] [IsFiniteMeasure σ]
+variable [SFinite ν] (ρ : Measure γ) (σ : Measure δ) [SFinite ρ] [SFinite σ]
 
-/-- The map `((x, i), (y, j)) ↦ (x, y)` pushes `(μ ⊗ ρ) ⊗ (ν ⊗ σ)` forward to
-`ρ(γ) σ(δ) • (μ ⊗ ν)`. -/
-private theorem map_prodMap_fst_fst :
-    ((μ.prod ρ).prod (ν.prod σ)).map (Prod.map Prod.fst Prod.fst) =
-      (ρ Set.univ * σ Set.univ) • μ.prod ν := by
-  rw [← Measure.map_prod_map _ _ measurable_fst measurable_fst, Measure.map_fst_prod,
-    Measure.map_fst_prod, Measure.prod_smul_left, Measure.prod_smul_right, smul_smul]
-
-private theorem measure_univ_mul_measure_univ_ne_top : ρ Set.univ * σ Set.univ ≠ ∞ :=
-  ENNReal.mul_ne_top (measure_ne_top ρ _) (measure_ne_top σ _)
-
-omit [SFinite ν] [IsFiniteMeasure ρ] [IsFiniteMeasure σ] in
-private theorem aemeasurable_prodMap_fst_fst :
-    AEMeasurable (Prod.map Prod.fst Prod.fst : (α × γ) × β × δ → α × β)
-      ((μ.prod ρ).prod (ν.prod σ)) :=
-  (measurable_fst.prodMap measurable_fst).aemeasurable
-
-private theorem quasiMeasurePreserving_prodMap_fst_fst :
-    QuasiMeasurePreserving (Prod.map Prod.fst Prod.fst)
-      ((μ.prod ρ).prod (ν.prod σ)) (μ.prod ν) :=
-  .of_map_le_smul (aemeasurable_prodMap_fst_fst ρ σ) (map_prodMap_fst_fst ρ σ).le
-
-/-- The **amplified symbol** `M_{ρ,σ}((x, i), (y, j)) = M(x, y)` of `M ∈ L^∞(μ ⊗ ν)`, for finite
+/-- The **amplified symbol** `M_{ρ,σ}((x, i), (y, j)) = M(x, y)` of `M ∈ L^∞(μ ⊗ ν)`, for s-finite
 measures `ρ` and `σ`, as a unital algebra homomorphism
 `L^∞(μ ⊗ ν) → L^∞((μ ⊗ ρ) ⊗ (ν ⊗ σ))` (`TauCeti.coeFn_amplifySymbol`). -/
 def amplifySymbol :
     Lp 𝕜 ∞ (μ.prod ν) →ₐ[𝕜] Lp 𝕜 ∞ ((μ.prod ρ).prod (ν.prod σ)) :=
   AlgHom.ofLinearMap
-    (Lp.compOfMapLeSmul 𝕜 (aemeasurable_prodMap_fst_fst ρ σ)
-      (measure_univ_mul_measure_univ_ne_top ρ σ) (map_prodMap_fst_fst ρ σ).le).toLinearMap
+    (Lp.compQuasiMeasurePreservingTop 𝕜
+      (Measure.quasiMeasurePreserving_prodMap_fst_fst μ ν ρ σ)).toLinearMap
     (Lp.ext <| by
-      filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := 𝕜) (aemeasurable_prodMap_fst_fst ρ σ)
-          (measure_univ_mul_measure_univ_ne_top ρ σ) (map_prodMap_fst_fst ρ σ).le
-          (1 : Lp 𝕜 ∞ (μ.prod ν)), coeFn_one (E := 𝕜),
-        (quasiMeasurePreserving_prodMap_fst_fst ρ σ).ae_eq_comp
-          (coeFn_one (E := 𝕜) (μ := μ.prod ν))] with q h₁ h₂ h₃
+      have hf := Measure.quasiMeasurePreserving_prodMap_fst_fst μ ν ρ σ
+      filter_upwards [Lp.coeFn_compQuasiMeasurePreservingTop (𝕜 := 𝕜) hf (1 : Lp 𝕜 ∞ (μ.prod ν)),
+        coeFn_one (E := 𝕜),
+        hf.ae_eq_comp (coeFn_one (E := 𝕜) (μ := μ.prod ν))] with q h₁ h₂ h₃
       simp only [ContinuousLinearMap.coe_coe, Function.comp_apply, Pi.one_apply] at h₁ h₂ h₃ ⊢
       rw [h₁, h₂, ← h₃])
     (fun M N ↦ Lp.ext <| by
-      have h := Lp.coeFn_compOfMapLeSmul (𝕜 := 𝕜) (E := 𝕜) (p := ∞)
-        (aemeasurable_prodMap_fst_fst (μ := μ) (ν := ν) ρ σ)
-        (measure_univ_mul_measure_univ_ne_top ρ σ) (map_prodMap_fst_fst ρ σ).le
+      have hf := Measure.quasiMeasurePreserving_prodMap_fst_fst μ ν ρ σ
+      have h := Lp.coeFn_compQuasiMeasurePreservingTop (𝕜 := 𝕜) (E := 𝕜) hf
       filter_upwards [h (M * N), h M, h N, coeFn_mul (R := 𝕜) _ _,
-        (quasiMeasurePreserving_prodMap_fst_fst ρ σ).ae_eq_comp (coeFn_mul M N)]
-        with q h₁ h₂ h₃ h₄ h₅
+        hf.ae_eq_comp (coeFn_mul M N)] with q h₁ h₂ h₃ h₄ h₅
       simp only [ContinuousLinearMap.coe_coe, Function.comp_apply, Pi.mul_apply] at h₁ h₂ h₃ h₄ h₅ ⊢
       rw [h₁, h₄, h₂, h₃, h₅])
 
 private theorem amplifySymbol_apply (M : Lp 𝕜 ∞ (μ.prod ν)) :
-    amplifySymbol ρ σ M = Lp.compOfMapLeSmul 𝕜 (aemeasurable_prodMap_fst_fst ρ σ)
-      (measure_univ_mul_measure_univ_ne_top ρ σ) (map_prodMap_fst_fst ρ σ).le M :=
+    amplifySymbol ρ σ M = Lp.compQuasiMeasurePreservingTop 𝕜
+      (Measure.quasiMeasurePreserving_prodMap_fst_fst μ ν ρ σ) M :=
   (rfl)
 
 /-- **The defining property of the amplified symbol.**
@@ -133,13 +111,12 @@ private theorem amplifySymbol_apply (M : Lp 𝕜 ∞ (μ.prod ν)) :
 theorem coeFn_amplifySymbol (M : Lp 𝕜 ∞ (μ.prod ν)) :
     amplifySymbol ρ σ M =ᵐ[(μ.prod ρ).prod (ν.prod σ)] fun q ↦ M (q.1.1, q.2.1) := by
   rw [amplifySymbol_apply]
-  exact Lp.coeFn_compOfMapLeSmul _ _ _ M
+  exact Lp.coeFn_compQuasiMeasurePreservingTop _ M
 
 /-- Amplifying a symbol does not increase its essential supremum. -/
 theorem norm_amplifySymbol_le (M : Lp 𝕜 ∞ (μ.prod ν)) : ‖amplifySymbol ρ σ M‖ ≤ ‖M‖ := by
   rw [amplifySymbol_apply]
-  simpa using Lp.norm_compOfMapLeSmul_le (𝕜 := 𝕜) (aemeasurable_prodMap_fst_fst ρ σ)
-    (measure_univ_mul_measure_univ_ne_top ρ σ) (map_prodMap_fst_fst ρ σ).le M
+  exact Lp.norm_compQuasiMeasurePreservingTop_le _ M
 
 /-- **The amplified symbol has the same essential supremum**, `‖M_{ρ,σ}‖_∞ = ‖M‖_∞`, when
 `ρ ≠ 0` and `σ ≠ 0`. -/
@@ -147,9 +124,9 @@ theorem norm_amplifySymbol_le (M : Lp 𝕜 ∞ (μ.prod ν)) : ‖amplifySymbol 
 theorem norm_amplifySymbol [NeZero ρ] [NeZero σ] (M : Lp 𝕜 ∞ (μ.prod ν)) :
     ‖amplifySymbol ρ σ M‖ = ‖M‖ := by
   rw [amplifySymbol_apply]
-  simpa using Lp.norm_compOfMapLeSmul (𝕜 := 𝕜) (aemeasurable_prodMap_fst_fst ρ σ)
+  exact Lp.norm_compQuasiMeasurePreservingTop _
     (mul_ne_zero (NeZero.ne (ρ Set.univ)) (NeZero.ne (σ Set.univ)))
-    (measure_univ_mul_measure_univ_ne_top ρ σ) (map_prodMap_fst_fst ρ σ) M
+    (Measure.map_prodMap_fst_fst μ ν ρ σ) M
 
 @[simp]
 theorem enorm_amplifySymbol [NeZero ρ] [NeZero σ] (M : Lp 𝕜 ∞ (μ.prod ν)) :
@@ -256,19 +233,6 @@ theorem schurMultiplierCbNorm_two (M : Lp 𝕜 ∞ (μ.prod ν)) :
     exact ENNReal.ofReal_le_ofReal (norm_amplifySymbol_le _ _ M)
   · simpa using schurMultiplierNorm_amplifySymbol_le_schurMultiplierCbNorm (p := 2) M 1
 
-omit [SigmaFinite μ] in
-/-- If `L²(μ) ≠ 0`, then `L²(μ ⊗ ρ) ≠ 0` for every finite measure `ρ ≠ 0`. -/
-private theorem nontrivial_Lp_two_prod (ρ : Measure γ) [IsFiniteMeasure ρ] [NeZero ρ]
-    [Nontrivial (Lp 𝕜 2 μ)] : Nontrivial (Lp 𝕜 2 (μ.prod ρ)) := by
-  obtain ⟨h𝕜, s, hs, hμs₀, hμs⟩ :=
-    (nontrivial_Lp_iff (E := 𝕜) (p := 2) (μ := μ) ENNReal.ofNat_ne_top).1 inferInstance
-  refine (nontrivial_Lp_iff (p := 2) ENNReal.ofNat_ne_top).2
-    ⟨h𝕜, s ×ˢ Set.univ, hs.prod .univ, ?_, ?_⟩
-  · rw [Measure.prod_prod]
-    exact mul_ne_zero hμs₀ (NeZero.ne _)
-  · rw [Measure.prod_prod]
-    exact ENNReal.mul_ne_top hμs (measure_ne_top ρ _)
-
 /-- **The identity multiplier.** When `L²(μ) ≠ 0` and `L²(ν) ≠ 0`, `‖S_1‖_{cb,p} = 1`. -/
 @[simp]
 theorem schurMultiplierCbNorm_one [Nontrivial (Lp 𝕜 2 μ)] [Nontrivial (Lp 𝕜 2 ν)] :
@@ -277,8 +241,13 @@ theorem schurMultiplierCbNorm_one [Nontrivial (Lp 𝕜 2 μ)] [Nontrivial (Lp �
   · rw [map_one, schurMultiplierNorm_def, schurMultiplierOperator_one, ContinuousLinearMap.one_def,
       ContinuousLinearMap.coe_id]
     exact schattenMapNorm_id_le
-  · have := nontrivial_Lp_two_prod (𝕜 := 𝕜) (μ := μ) (Measure.count : Measure (Fin 1))
-    have := nontrivial_Lp_two_prod (𝕜 := 𝕜) (μ := ν) (Measure.count : Measure (Fin 1))
+  · have : Nontrivial (Lp 𝕜 2 (Measure.count : Measure (Fin 1))) :=
+      (nontrivial_Lp_iff (p := 2) ENNReal.ofNat_ne_top).2
+        ⟨inferInstance, .univ, .univ, by simp, by simp⟩
+    have := nontrivial_Lp_prod (E := 𝕜) (p := 2) (μ := μ) (ν := Measure.count (α := Fin 1))
+      ENNReal.ofNat_ne_top
+    have := nontrivial_Lp_prod (E := 𝕜) (p := 2) (μ := ν) (ν := Measure.count (α := Fin 1))
+      ENNReal.ofNat_ne_top
     simpa using schurMultiplierNorm_amplifySymbol_le_schurMultiplierCbNorm (p := p)
       (1 : Lp 𝕜 ∞ (μ.prod ν)) 1
 

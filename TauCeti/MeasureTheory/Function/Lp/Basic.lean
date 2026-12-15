@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 
@@ -90,6 +91,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   zero space.
 * `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `p < ∞`, `Lp E p μ` is
   nonzero exactly when `E` is nonzero and some measurable set has finite positive measure.
+* `TauCeti.nontrivial_Lp_prod`: for `p < ∞`, if `Lᵖ(μ; E)` and `Lᵖ(ν; E)` are nonzero, then so is
+  `Lᵖ(μ ⊗ ν; E)`.
 * `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `p < ∞`,
   an `Lᵖ` function vanishes almost everywhere on a set whose measurable subsets all have measure
   `0` or `∞`.
@@ -507,6 +510,17 @@ theorem subsingleton_Lp_iff (hp : p ≠ ∞) :
   push Not
   rw [imp_iff_not_or, not_nontrivial_iff_subsingleton]
   exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
+
+/-- For `p < ∞`, if `Lᵖ(μ; E)` and `Lᵖ(ν; E)` are nonzero, then so is `Lᵖ(μ ⊗ ν; E)`: a product of
+measurable sets of finite positive measure has finite positive measure. -/
+theorem nontrivial_Lp_prod {β : Type*} [MeasurableSpace β] {ν : Measure β} [SFinite ν]
+    (hp : p ≠ ∞) [Nontrivial (Lp E p μ)] [Nontrivial (Lp E p ν)] :
+    Nontrivial (Lp E p (μ.prod ν)) := by
+  obtain ⟨hE, s, hs, hμs₀, hμs⟩ := (nontrivial_Lp_iff (E := E) (μ := μ) hp).1 inferInstance
+  obtain ⟨-, t, ht, hνt₀, hνt⟩ := (nontrivial_Lp_iff (E := E) (μ := ν) hp).1 inferInstance
+  refine (nontrivial_Lp_iff hp).2 ⟨hE, s ×ˢ t, hs.prod ht, ?_, ?_⟩ <;> rw [Measure.prod_prod]
+  · exact mul_ne_zero hμs₀ hνt₀
+  · exact ENNReal.mul_ne_top hμs hνt
 
 /-- `Lᵖ(μ.restrict s)` is the zero space when `s` is `μ`-null, for instance when `s = ∅`: the
 restricted measure is `0` (`MeasureTheory.Lp.instUniqueZero`). -/
