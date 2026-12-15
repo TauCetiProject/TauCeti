@@ -161,7 +161,7 @@ theorem val_add_val_inv_ne_zero_of_additiveContent_two_ne_zero {q : Rˣ}
     (h : additiveContent ((q : R) ^ 2) 2 ≠ 0) : (q : R) + ↑q⁻¹ ≠ 0 := by
   intro h0
   apply h
-  rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, additiveContent_natCast, Finset.sum_range_succ,
+  rw [← Nat.cast_ofNat (R := ℤ) (n := 2), additiveContent_natCast, Finset.sum_range_succ,
     Finset.sum_range_one]
   have hq : (q : R) * ↑q⁻¹ = 1 := q.mul_inv
   linear_combination (q : R) * h0 - hq
