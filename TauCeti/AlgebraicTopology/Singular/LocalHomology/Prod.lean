@@ -547,6 +547,42 @@ theorem mapsTo_compl_singleton_of_mapsTo_prodSubspace (f : X₁ ⊗ X₂ ⟶ Top
       exact hfz)
     exact hz.elim (fun h ↦ h hs₁.symm) (fun h ↦ h hs₂.symm)
 
+/-- **A face map sends the boundary of the product off the interior of its face.** Let `j₁` and
+`j₂` have dense ranges, the interiors of `X₁` and `X₂`, with `N₁` and `N₂` locally compact and
+`X₁`, `X₂` Hausdorff, and let the face map `f` be an open embedding on `N₁ × N₂`. Then `f` sends
+the boundary `(X₁ ∖ j₁(N₁)) × X₂ ∪ X₁ × (X₂ ∖ j₂(N₂))` of the product off the image of `N₁ × N₂`.
+A boundary point with the same image as `(j₁ r.1, j₂ r.2)` would be a limit of interior points
+whose images lie in the image of a compact neighbourhood `K` of `r`, so it would lie in the
+compact, hence closed, image of `K`. -/
+theorem mapsTo_prodSubspace_compl_range [T2Space X₁] [T2Space X₂]
+    [LocallyCompactSpace N₁] [LocallyCompactSpace N₂] (hj₁ : Continuous j₁) (hj₂ : Continuous j₂)
+    (hd₁ : Dense (range j₁)) (hd₂ : Dense (range j₂)) (f : X₁ ⊗ X₂ ⟶ TopCat.of Y)
+    (hf : IsOpenEmbedding fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2)) :
+    MapsTo f ((TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ))
+      (range fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2))ᶜ := by
+  rintro b hb ⟨r, hr⟩
+  rw [TopPair.prodSubspace, TopPair.range_ofSubset_map, TopPair.range_ofSubset_map] at hb
+  let j : N₁ × N₂ → X₁ × X₂ := fun r ↦ (j₁ r.1, j₂ r.2)
+  have hj : Continuous j := (hj₁.comp continuous_fst).prodMk (hj₂.comp continuous_snd)
+  obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds r
+  -- The points sent into the image of the interior of `K` form a neighbourhood of `b`, and its
+  -- interior points all come from `K`, since `f` is injective on the interior.
+  have hW : IsOpen (f ⁻¹' ((fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2)) '' interior K)) :=
+    (hf.isOpenMap _ isOpen_interior).preimage f.hom.continuous
+  have hcl : (b : X₁ × X₂) ∈ closure (j '' K) := by
+    have hd : Dense (range j) := by
+      rw [show range j = range j₁ ×ˢ range j₂ from range_prodMap]
+      exact hd₁.prod hd₂
+    refine closure_mono ?_
+      (hd.open_subset_closure_inter hW ⟨r, mem_interior_iff_mem_nhds.2 hK, hr⟩)
+    rintro _ ⟨⟨s, hs, he⟩, t, rfl⟩
+    exact ⟨t, hf.injective he ▸ interior_subset hs, rfl⟩
+  rw [(hKc.image hj).isClosed.closure_eq] at hcl
+  obtain ⟨s, -, hs⟩ := hcl
+  rcases hb with h | h
+  · exact h ⟨s.1, congrArg Prod.fst hs⟩
+  · exact h ⟨s.2, congrArg Prod.snd hs⟩
+
 /-- A face map which is an open embedding on the interior of the product and sends every point
 other than `(j₁ r.1, j₂ r.2)` off its image induces an isomorphism from the local homology of the
 product there, written along `{j₁ r.1}ᶜ × X₂ ∪ X₁ × {j₂ r.2}ᶜ`, to the local homology of `Y`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Instances.Real.IcoScale
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.NormNum
 import Mathlib.Topology.LocalAtTarget
 
@@ -23,7 +24,8 @@ The parameter is the half-open interval `[0,1)`.  Thus a collar is an open embed
 `N × Ico 0 1` whose zero slice is the given embedding.  The small API below is the part consumed by
 gluing: restriction along an open subset of the boundary, shrinking a collar until its part
 above a point lies in a given neighbourhood (`TauCeti.IsCollar.exists_isCollar_forall_mem`), and
-the injectivity and zero-slice consequences.  Separately, `TauCeti.IsCollared.subtypeVal_range`
+the injectivity and zero-slice consequences, and the density of the complement of the boundary
+(`TauCeti.IsCollared.dense_compl_range`).  Separately, `TauCeti.IsCollared.subtypeVal_range`
 collars the inclusion of the image of a collared map, so that the boundary can be collared as a
 subset, as for the boundary fundamental class, and `TauCeti.IsCollared.of_homeomorph` transports
 the collar of a subset along a homeomorphism.
@@ -115,6 +117,32 @@ theorem apply_mem_range_iff {p : N × Ico (0 : ℝ) 1} : c p ∈ range f ↔ (p.
   (Set.ext_iff.1 h.preimage_range p).trans ⟨fun hp ↦ congrArg Subtype.val hp.2,
     fun hp ↦ ⟨trivial, Subtype.ext hp⟩⟩
 
+/-- **The complement of a collared image is dense.** Every point `f z` is the limit of the points
+`c (z, t)` of the collar as `t → 0`, which lie off `f(N)` for `t > 0`. So the interior of a
+manifold with collared boundary is dense in it. -/
+theorem dense_compl_range : Dense (range f)ᶜ := by
+  open Filter in
+  intro x
+  by_cases hx : x ∈ range f
+  swap
+  · exact subset_closure hx
+  obtain ⟨z, rfl⟩ := hx
+  -- The points `c (z, 1 / (k + 2))` of the collar lie off `range f` and tend to `c (z, 0) = f z`.
+  have ht (k : ℕ) : 1 / ((k : ℝ) + 2) ∈ Ico (0 : ℝ) 1 :=
+    ⟨by positivity, by rw [div_lt_one (by positivity)]; linarith [k.cast_nonneg (α := ℝ)]⟩
+  have hlim : Tendsto (fun k : ℕ ↦ (⟨1 / ((k : ℝ) + 2), ht k⟩ : Ico (0 : ℝ) 1)) atTop
+      (𝓝 ⟨0, by norm_num⟩) := by
+    rw [tendsto_subtype_rng]
+    simp only [one_div]
+    exact tendsto_inv_atTop_zero.comp
+      (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop)
+  rw [← h.apply_zero z]
+  refine mem_closure_of_tendsto
+    ((h.isOpenEmbedding.continuous.tendsto _).comp (tendsto_const_nhds.prodMk_nhds hlim))
+    (Eventually.of_forall fun k ↦ ?_)
+  simp only [Function.comp_apply, mem_compl_iff, h.apply_mem_range_iff]
+  positivity
+
 /-- **The collar of depth at most `t < 1` is compact** when the boundary parameter space is. -/
 theorem isCompact_image_le [CompactSpace N] {t : ℝ} (ht : t < 1) :
     IsCompact (c '' {p | (p.2 : ℝ) ≤ t}) := by
@@ -205,6 +233,11 @@ namespace IsCollared
 /-- A map admitting a collar is an embedding. -/
 theorem isEmbedding (h : IsCollared f) : IsEmbedding f :=
   let ⟨_, hc⟩ := h; hc.isEmbedding
+
+/-- The complement of the image of a collared map is dense
+(`TauCeti.IsCollar.dense_compl_range`). -/
+theorem dense_compl_range (h : IsCollared f) : Dense (range f)ᶜ :=
+  let ⟨_, hc⟩ := h; hc.dense_compl_range
 
 /-- Precomposing a collared map with an open embedding preserves the existence of a collar. -/
 theorem comp_isOpenEmbedding (h : IsCollared f) {e : P → N} (he : IsOpenEmbedding e) :
