@@ -175,9 +175,9 @@ theorem comm_internalComul (x : SymmetricFunction R) :
   have h : (Algebra.TensorProduct.comm R (SymmetricFunction R) (SymmetricFunction R)).toAlgHom.comp
       (internalComul R) = internalComul R :=
     algHom_ext_of_stableHsymm fun n => by
-      -- the swap of `Λ_R ⊗ Λ_R` as an algebra equivalence is the linear swap
-      change TensorProduct.comm R _ _ (internalComul R _) = _
-      rw [internalComul_of_stableHsymm, ← TensorProduct.map_comm, comm_stableCauchy]
+      rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← AlgEquiv.toLinearEquiv_apply,
+        Algebra.TensorProduct.comm_toLinearEquiv, internalComul_of_stableHsymm,
+        ← TensorProduct.map_comm, comm_stableCauchy]
   exact DFunLike.congr_fun h x
 
 /-- On the image of `Λⁿ ⊗ Λⁿ` in `Λ_R ⊗ Λ_R`, `id ⊗ ω` acts through `id ⊗ ωₙ`. -/
