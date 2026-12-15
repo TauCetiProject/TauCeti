@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.WeylFractionalIntegral
 public import TauCeti.Geometry.Hyperbolic.AbelTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 
 /-!
@@ -77,11 +78,8 @@ private theorem continuousOn_comp_arcosh {F : ℝ → E} (hF : ContinuousOn F (I
 omit [NormedSpace ℝ E] in
 /-- `G(u) = F(arcosh u)` vanishes beyond `cosh R` when `F` vanishes beyond `R`. -/
 private theorem comp_arcosh_eq_zero {F : ℝ → E} {R : ℝ} (hFR : ∀ t, R < t → F t = 0) (w : ℝ)
-    (hw : cosh R < w) : F (arcosh w) = 0 := by
-  refine hFR _ ((le_abs_self R).trans_lt ?_)
-  rw [← arcosh_cosh (abs_nonneg R), cosh_abs,
-    arcosh_lt_arcosh (cosh_pos R) ((cosh_pos R).trans hw)]
-  exact hw
+    (hw : cosh R < w) : F (arcosh w) = 0 :=
+  hFR _ ((le_abs_self R).trans_lt ((abs_lt_arcosh_iff ((one_le_cosh R).trans hw.le)).2 hw))
 
 /-- On `[1, ∞)`, the Abel transform read in `u = cosh s` is `(2π)^{m/2} W^{m/2} G`. -/
 private theorem eqOn_abelTransform_arcosh {m : ℕ} (hm : m ≠ 0) (F : ℝ → E) :
