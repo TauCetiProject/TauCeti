@@ -20,10 +20,6 @@ since both are the sections over the terminal object
 
 Applying a functor to types sectionwise turns a sheaf into a sheaf of types
 (`CategoryTheory.Sheaf.isSheaf_obj_comp`).
-
-Since limits of sheaves are computed on the underlying presheaves, `sheafCompose J F` preserves
-the limits that `F` preserves (`CategoryTheory.Sheaf.preservesLimitsOfShape_sheafCompose`,
-`CategoryTheory.Sheaf.preservesFiniteLimits_sheafCompose`).
 -/
 
 public section
@@ -44,28 +40,6 @@ functor of abelian groups. -/
 theorem isSheaf_obj_comp (P : Sheaf J A) (s : A ⥤ Type w) [J.HasSheafCompose s] :
     Presieve.IsSheaf J (P.obj ⋙ s) :=
   (isSheaf_iff_isSheaf_of_type J _).1 ((sheafCompose J s).obj P).property
-
-section Limits
-
-variable {J} (F : A ⥤ B) [J.HasSheafCompose F] {I : Type*} [Category* I]
-
-/-- Applying a functor `F` sectionwise to sheaves preserves the limits of the shapes that `F`
-preserves, since limits of sheaves are computed on the underlying presheaves. -/
-instance preservesLimitsOfShape_sheafCompose [HasLimitsOfShape I A]
-    [PreservesLimitsOfShape I F] : PreservesLimitsOfShape I (sheafCompose J F) :=
-  -- On underlying presheaves, `sheafCompose J F` is whiskering with `F`, which preserves the
-  -- limits that `F` preserves, and `sheafToPresheaf J B` reflects them.
-  have : PreservesLimitsOfShape I (sheafCompose J F ⋙ sheafToPresheaf J B) :=
-    inferInstanceAs <| PreservesLimitsOfShape I
-      (sheafToPresheaf J A ⋙ (Functor.whiskeringRight Cᵒᵖ A B).obj F)
-  preservesLimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf J B)
-
-/-- Applying a left exact functor `F` sectionwise to sheaves is left exact. -/
-instance preservesFiniteLimits_sheafCompose [HasFiniteLimits A]
-    [PreservesFiniteLimits F] : PreservesFiniteLimits (sheafCompose J F) :=
-  ⟨fun _ _ _ ↦ inferInstance⟩
-
-end Limits
 
 variable (F : A ⥤ B) [J.HasSheafCompose F] [HasWeakSheafify J A] [HasWeakSheafify J B]
   [HasTerminal C] {T : C} (hT : IsTerminal T)

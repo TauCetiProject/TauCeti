@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import TauCeti.Algebra.Category.ModuleCat.ULift
+public import TauCeti.CategoryTheory.Sites.Limits
+public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.Sites.ShortExact
 
 /-!
@@ -88,12 +90,11 @@ theorem isLocallySurjective_whiskerRight_addCommGrpCat_uliftFunctor_iff
     {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{u}} (f : P ⟶ Q) :
     IsLocallySurjective J (Functor.whiskerRight f AddCommGrpCat.uliftFunctor.{w}) ↔
       IsLocallySurjective J f := by
-  refine ⟨fun _ ↦ ⟨fun s ↦ ?_⟩, fun _ ↦ ⟨fun s ↦ ?_⟩⟩
-  · refine J.superset_covering ?_ (imageSieve_mem J
-      (Functor.whiskerRight f AddCommGrpCat.uliftFunctor.{w}) (ULift.up s))
-    exact fun _ _ ⟨t, ht⟩ ↦ ⟨t.down, congrArg ULift.down ht⟩
-  · refine J.superset_covering ?_ (imageSieve_mem J f s.down)
-    exact fun _ _ ⟨t, ht⟩ ↦ ⟨ULift.up t, congrArg ULift.up ht⟩
+  rw [isLocallySurjective_iff_whisker_forget J f,
+    isLocallySurjective_iff_whisker_forget J
+      (Functor.whiskerRight f AddCommGrpCat.uliftFunctor.{w})]
+  exact isLocallySurjective_whiskerRight_uliftFunctor_iff J
+    (Functor.whiskerRight f (forget AddCommGrpCat))
 
 end CategoryTheory.Presheaf
 
