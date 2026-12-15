@@ -157,7 +157,7 @@ theorem isZero_extendScalars_of_isUnit (f : Fin r → A) (i : Fin r)
       ModuleCat.extendScalars_map_smul_id]
     apply Linear.isIso_of_smul_eq_id (c := (↑v⁻¹ : B))
     rw [smul_smul, ← hv, Units.inv_mul, one_smul]
-    rfl
+    dsimp only [Functor.mapHomologicalComplex_obj_X]
   have : IsIso gB := Hom.isIso_of_components _
   have : IsIso (Q.map gB) := inferInstance
   rw [hz, isIsoZero_iff_source_target_isZero] at this
@@ -194,22 +194,16 @@ theorem exists_distinguished_triangle (f : Fin (r + 1) → A) :
     ∃ (a : koszulDerived (Fin.init f) ⟶ koszulDerived f)
       (b : koszulDerived f ⟶ (koszulDerived (Fin.init f))⟦(1 : ℤ)⟧),
       Triangle.mk (f (Fin.last r) • 𝟙 (koszulDerived (Fin.init f))) a b ∈ distTriang _ := by
+  rw [koszulDerived_def, koszulDerived_def]
   let g := f (Fin.last r) • 𝟙 P(Fin.init f)
   let T := Q.mapTriangle.obj (CochainComplex.mappingCone.triangle g)
   let l := Q.mapIso (snocMappingConeIso f)
   refine ⟨T.mor₂ ≫ l.hom, l.inv ≫ T.mor₃, ?_⟩
   refine isomorphic_distinguished _ (mappingCone_triangle_distinguished g) _
     (Triangle.isoMk _ T (Iso.refl _) (Iso.refl _) l.symm ?_ ?_ ?_)
-  -- Use default transparency to identify the Koszul objects with their representatives under Q.
-  · simp only [T, Functor.mapTriangle_obj, Triangle.mk_mor₁,
-      CochainComplex.mappingCone.triangle_mor₁, Iso.refl_hom]
-    erw [Category.comp_id, Category.id_comp]
-    exact ((Functor.linear_iff A Q).1 inferInstance P(Fin.init f) (f (Fin.last r))).symm
-  · simp only [Triangle.mk_mor₂, Iso.symm_hom, Iso.refl_hom]
-    erw [Category.assoc, l.hom_inv_id, Category.comp_id, Category.id_comp]
-  · simp only [Triangle.mk_mor₃, Iso.symm_hom, Iso.refl_hom]
-    erw [(shiftFunctor _ (1 : ℤ)).map_id T.obj₁, Category.comp_id]
-    rfl
+  · simp [T, g, (Functor.linear_iff A Q).1 inferInstance]
+  · simp [T]
+  · simp [T]
 
 end koszulDerived
 end

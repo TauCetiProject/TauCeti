@@ -80,7 +80,7 @@ private lemma isIso_toExtend_at_image (i : ι) :
     suffices (toExtend φ e).f (e.f i) = z.hom by rw [this]; infer_instance
     apply ext_from_X a j' (e.f i) h'
     · exact hzero.eq_of_src _ _
-    · have hr : inrX φ i = (XIso φ i hi).inv := dite_eq_right hi
+    · have hr : inrX φ i = (XIso φ i hi).inv := by rw [inrX, dite_eq_right hi]
       simpa only [z, s, a, Iso.trans_hom, Iso.symm_hom, Category.assoc, ← hb,
         Iso.hom_inv_id_assoc, hr] using inrX_toExtend_f φ e i
 
