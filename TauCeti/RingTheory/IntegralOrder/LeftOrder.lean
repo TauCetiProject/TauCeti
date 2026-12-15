@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Action.ConjAct
 public import TauCeti.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.Algebra.Ring.Subgroup
 public import TauCeti.RingTheory.IntegralOrder.Basic
@@ -35,6 +36,11 @@ The lattice statement rests on clearing denominators, `Submodule.FG.exists_smul_
   is itself.
 * `Submodule.leftOrder_smul`: rescaling `M` by a central left-regular element, for instance a
   nonzero element of a field, does not change its left order.
+* `Submodule.leftOrder_le_leftOrder_mul`: `O_l(M) ⊆ O_l(M N)`.
+* `Submodule.leftOrder_mul_span_singleton` and `Submodule.leftOrder_span_singleton_mul`:
+  `O_l(M u) = O_l(M)` and `O_l(u M) = u O_l(M) u⁻¹` for a unit `u`, the latter also in membership
+  form `Submodule.mem_leftOrder_span_singleton_mul_iff`.
+* `Submodule.leftOrder_map`: an isomorphism of algebras carries left orders to left orders.
 * `Submodule.toSubring_leftOrder`: over a ring, the left order has the same underlying subring as
   the multiplier ring `AddSubgroup.multiplierRing` of `M`, so results about either apply to both.
 * `Submodule.leftOrder_isOrder`: over a noetherian `R`, the left order of an `R`-lattice is an
@@ -104,6 +110,61 @@ theorem leftOrder_smul (M : Submodule R E) {a : E} (ha : IsLeftRegular a)
   · rintro h _ ⟨m, hm, rfl⟩
     rw [hcomm]
     exact smul_mem_pointwise_smul _ a M (h m hm)
+
+/-- The left order of `M` acts on `M` with image `M`: `O_l(M) M = M`. -/
+@[simp]
+theorem toSubmodule_leftOrder_mul_self (M : Submodule R E) :
+    Subalgebra.toSubmodule M.leftOrder * M = M :=
+  le_antisymm (le_leftOrder_iff.1 le_rfl) fun m hm => by
+    simpa using mul_mem_mul ((Subalgebra.mem_toSubmodule _).2 M.leftOrder.one_mem) hm
+
+/-- **Left orders of products.** `O_l(M) ⊆ O_l(M N)`. -/
+theorem leftOrder_le_leftOrder_mul (M N : Submodule R E) : M.leftOrder ≤ (M * N).leftOrder := by
+  rw [le_leftOrder_iff, ← mul_assoc]
+  exact mul_le_mul' (le_leftOrder_iff.1 le_rfl) le_rfl
+
+/-- Right multiplication by a unit `u` does not change the left order: `O_l(M u) = O_l(M)`. -/
+@[simp]
+theorem leftOrder_mul_span_singleton (M : Submodule R E) (u : Eˣ) :
+    (M * span R {(u : E)}).leftOrder = M.leftOrder := by
+  ext x
+  simp only [mem_leftOrder_iff, mem_mul_span_singleton, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂]
+  refine ⟨fun h m hm => ?_, fun h m hm => ⟨x * m, h m hm, mul_assoc _ _ _⟩⟩
+  obtain ⟨z, hz, hzu⟩ := h m hm
+  rw [← mul_assoc, Units.mul_left_inj] at hzu
+  exact hzu ▸ hz
+
+/-- **Left orders are transported by algebra isomorphisms.** For an isomorphism `e` of
+`R`-algebras, `O_l(e M) = e O_l(M)`. -/
+@[simp]
+theorem leftOrder_map {E' : Type*} [Semiring E'] [Algebra R E'] (M : Submodule R E)
+    (e : E ≃ₐ[R] E') : (M.map e.toLinearMap).leftOrder = M.leftOrder.map (e : E →ₐ[R] E') := by
+  ext x
+  obtain ⟨x, rfl⟩ := e.surjective x
+  simp [Subalgebra.mem_map, e.injective.eq_iff, e.surjective.forall, ← map_mul]
+
+/-- **Left orders under left multiplication by a unit.** `O_l(u M) = u O_l(M) u⁻¹`: an element `x`
+lies in `O_l(u M)` exactly when `u⁻¹ x u` lies in `O_l(M)`. -/
+theorem mem_leftOrder_span_singleton_mul_iff (M : Submodule R E) (u : Eˣ) {x : E} :
+    x ∈ (span R {(u : E)} * M).leftOrder ↔ ↑u⁻¹ * x * u ∈ M.leftOrder := by
+  simp only [mem_leftOrder_iff, mem_span_singleton_mul, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂]
+  refine ⟨fun h m hm => ?_, fun h m hm => ⟨_, h m hm, ?_⟩⟩
+  · obtain ⟨z, hz, hzu⟩ := h m hm
+    rw [← Units.eq_inv_mul_iff_mul_eq, ← mul_assoc, ← mul_assoc] at hzu
+    exact hzu ▸ hz
+  · simp [mul_assoc]
+
+/-- **Left orders under left multiplication by a unit, as an equation.** `O_l(u M) = u O_l(M) u⁻¹`
+is the image of `O_l(M)` under conjugation by `u`. -/
+theorem leftOrder_span_singleton_mul (M : Submodule R E) (u : Eˣ) :
+    (span R {(u : E)} * M).leftOrder =
+      M.leftOrder.map (MulSemiringAction.toAlgHom R E (ConjAct.toConjAct u)) := by
+  ext x
+  simp only [mem_leftOrder_span_singleton_mul_iff, Subalgebra.mem_map,
+    MulSemiringAction.toAlgHom_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
+  exact ⟨fun h => ⟨_, h, by simp [mul_assoc]⟩, fun ⟨y, hy, hyx⟩ => by simpa [← hyx, mul_assoc]⟩
 
 end Basic
 

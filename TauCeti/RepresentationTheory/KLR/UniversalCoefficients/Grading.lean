@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients.PolynomialExtension
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.LinearAlgebra.Graded.ExtendByZero
 
 /-!
 # Missing-degree grading of universal filtered coefficients
@@ -198,6 +199,16 @@ theorem positiveIdeal_eq_span_gradedPiece :
   congr 1
   ext x
   simp
+
+/-- The missing-degree grading with integer indices, zero in negative degrees. This indexing
+allows the coefficient grading to be combined with the signed degrees of KLR crossings. -/
+abbrev integerGradedPiece :
+    ℤ → Submodule (HomogeneousCoefficients A) (FilteredCoefficients A) :=
+  Graded.extendByZero (gradedPiece A)
+
+/-- Universal filtered coefficients are integer graded over homogeneous coefficients. -/
+instance : GradedAlgebra (integerGradedPiece A) :=
+  Graded.gradedAlgebraExtendByZero (gradedPiece A)
 
 end FilteredCoefficients
 
