@@ -160,6 +160,23 @@ theorem vcomp_mapGlobular {a b c d : D} {m : Loose a b} {n p : Loose c d}
       F.mapCell (vcomp α β (Category.comp_id _) (Category.comp_id _)) := by
   simp [mapGlobular_def]
 
+/-- Mapping a globular-framed cell sandwiched between two globular cells commutes with vertical
+composition. -/
+theorem mapGlobular_vcomp_mapCell_vcomp_mapGlobular {a b : D} {m n p q : Loose a b}
+    (α : Globular m n) (β : Cell n p (𝟙 a) (𝟙 b)) (γ : Globular p q)
+    {f₁₂ : F.obj a ⟶ F.obj a} {g₁₂ : F.obj b ⟶ F.obj b}
+    {hf₁₂ : F.map (𝟙 a) ≫ 𝟙 (F.obj a) = f₁₂} {hg₁₂ : F.map (𝟙 b) ≫ 𝟙 (F.obj b) = g₁₂}
+    {hf : 𝟙 (F.obj a) ≫ f₁₂ = 𝟙 (F.obj a)} {hg : 𝟙 (F.obj b) ≫ g₁₂ = 𝟙 (F.obj b)} :
+    vcomp (F.mapGlobular α) (vcomp (F.mapCell β) (F.mapGlobular γ) hf₁₂ hg₁₂) hf hg =
+      F.mapGlobular (vcomp (vcomp α β (Category.id_comp _) (Category.id_comp _)) γ
+        (Category.comp_id _) (Category.comp_id _)) := by
+  obtain rfl : f₁₂ = F.map (𝟙 a) := hf₁₂.symm.trans (Category.comp_id _)
+  obtain rfl : g₁₂ = F.map (𝟙 b) := hg₁₂.symm.trans (Category.comp_id _)
+  rw [PseudoDoubleCategory.vcomp_assoc_globular_left, mapGlobular_vcomp, mapGlobular_def,
+    PseudoDoubleCategory.vcomp_cast_right,
+    ← F.cast_mapCell_vcomp _ _ (Category.comp_id _) (Category.comp_id _) (F.map_id _) (F.map_id _),
+    ← mapGlobular_def]
+
 /-- The induced functor on the categories of loose arrows `LooseArrow D ⥤ LooseArrow E`. -/
 -- Exposed so `obj` reduces in `mapLooseArrow_comp_src`, `mapLooseArrow_comp_tgt`, and the
 -- component types of `PrelaxTightTrans.toLooseArrowNatTrans`.

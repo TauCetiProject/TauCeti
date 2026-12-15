@@ -187,14 +187,10 @@ theorem norm_dotProduct_prodGramMatrix_mulVec_le_one [IsUltrametricDist R] {ι�
           ← Units.val_mul, ← map_mul, mul_inv_cancel, map_one, Units.val_one, Matrix.mul_one]
   have hx : ‖B *ᵥ (ι₁ ∘ u)‖ ≤ 1 := by rwa [weylGauge_apply] at hu
   have hy : ‖A *ᵥ (ι₂ ∘ v)‖ ≤ 1 := by rwa [weylGauge_apply] at hv
-  -- The Gram matrix has integer entries, so the pairing of `x` and `y` is integral.
-  have hG (T U : ∀ τ, BoundedSSYT (N τ) (μ τ)) : ‖prodGramMatrix R N μ T U‖ ≤ 1 := by
-    rw [← prodGramMatrix_map (Int.castRingHom R), map_apply, eq_intCast]
-    exact IsUltrametricDist.norm_intCast_le_one R _
   rw [← h_pairing, ← Subring.mem_unitClosedBall]
   exact Subring.sum_mem _ fun T _ ↦ mul_mem
     (Subring.mem_unitClosedBall.2 ((norm_le_pi_norm _ T).trans hx))
-    (Subring.sum_mem _ fun U _ ↦ mul_mem (Subring.mem_unitClosedBall.2 (hG T U))
+    (Subring.sum_mem _ fun U _ ↦ mul_mem (prodGramMatrix_apply_mem _ μ T U)
       (Subring.mem_unitClosedBall.2 ((norm_le_pi_norm _ U).trans hy)))
 
 end Gram

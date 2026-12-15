@@ -194,7 +194,8 @@ theorem exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent
     (hQ : (polarBilin Q).Nondegenerate) {u v : V} (hu : Q u = 0)
     (hv : Q v = 0) (huv : polar Q u v = 0) (hli : LinearIndependent K ![u, v]) :
     ∃ g ∈ elementaryOrthogonalGroup Q, g u = v := by
-  obtain ⟨w, huw, hvw⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 1 1
+  obtain ⟨w, huw, hvw⟩ := hQ.1.exists_apply_eq_and_apply_eq hli 1 1
+  simp only [polarBilin_apply_apply] at huw hvw
   exact exists_mem_elementaryOrthogonalGroup_apply_eq_of_polar_eq_zero hu hv huv huw hvw
 
 /-- Under the hypotheses of `exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent`,
