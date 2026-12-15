@@ -28,9 +28,6 @@ In rank one, the connection on `A` acts along `D` as `D + ω(D)` with `ω(D) = �
 (`TauCeti.ModuleConnection.evalDerivation_eq_add_mulLeft`), and Jacobson's formula in rank one
 (`Derivation.rankOne_pCurvature_eq`) turns the `p`-curvature into multiplication by
 `ω(D) ^ p + D^[p - 1] (ω(D)) - ω(D^[p])` (`TauCeti.ModuleConnection.pCurvature_eq_mulLeft`).
-Since `ψ(D)` is `A`-linear, it vanishes as soon as it kills a non-zero-divisor, for instance a
-horizontal unit `u` as for `d - du/u`
-(`TauCeti.ModuleConnection.pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`).
 
 ## Main statements
 
@@ -40,8 +37,6 @@ horizontal unit `u` as for `d - du/u`
   and only if `Γ_p(D) = Γ(D^[p])`.
 * `TauCeti.ModuleConnection.pCurvature_eq_mulLeft`: the `p`-curvature of a connection on `A`
   is multiplication by `ω(D) ^ p + D^[p - 1] (ω(D)) - ω(D^[p])`.
-* `TauCeti.ModuleConnection.pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`: a
-  connection on `A` with a horizontal non-zero-divisor has vanishing `p`-curvature.
 
 ## References
 
@@ -146,17 +141,6 @@ theorem pCurvature_eq_mulLeft (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivati
     Derivation.rankOne_pCurvature_eq]
   ext b
   simp
-
-/-- A connection on `A` with a horizontal non-zero-divisor `u`, for instance a horizontal unit as
-for `d - du/u`, has vanishing `p`-curvature. -/
-theorem pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero (p : ℕ) [ExpChar A p] {u : A}
-    (hu : u ∈ nonZeroDivisors A) (hc : c u = 0) (D : Derivation R A A) :
-    c.pCurvature p D = 0 := by
-  ext
-  have h := c.pCurvature_apply_eq_zero_of_apply_eq_zero p D hc
-  rw [← mul_one u, ← smul_eq_mul, map_smul, smul_eq_mul,
-    mul_left_mem_nonZeroDivisors_eq_zero_iff hu] at h
-  simpa using h
 
 end RankOne
 
