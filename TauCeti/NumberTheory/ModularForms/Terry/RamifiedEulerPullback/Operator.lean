@@ -15,6 +15,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import Mathlib.Combinatorics.Enumerative.Stirling
+public import TauCeti.Analysis.ODE.Complex.LinearEquation
 
 /-!
 # Ramified pullback of Euler equations
@@ -132,6 +133,26 @@ theorem theta_ordinaryTerm (j : ℕ) (y : ℂ → ℂ) (z : ℂ)
       Nat.cast_add, Nat.cast_one]
     ring_nf
 
+/-- Pointwise form of `theta_ordinaryTerm`; only smoothness near the evaluation
+point is needed. -/
+theorem theta_ordinaryTerm_of_contDiffAt (j : ℕ) (y : ℂ → ℂ) (z : ℂ)
+    (hy : ContDiffAt ℂ (j + 1) y z) :
+    theta (fun w ↦ w ^ j * iteratedDeriv j y w) z =
+      (j : ℂ) * z ^ j * iteratedDeriv j y z +
+        z ^ (j + 1) * iteratedDeriv (j + 1) y z := by
+  have hiter : DifferentiableAt ℂ (iteratedDeriv j y) z := by
+    rw [iteratedDeriv_eq_equiv_comp]
+    exact (ContinuousMultilinearMap.piFieldEquiv ℂ (Fin j) ℂ).symm.differentiableAt.comp z
+      (hy.differentiableAt_iteratedFDeriv (by exact_mod_cast j.lt_succ_self))
+  rw [theta, fderiv_apply_one_eq_deriv]
+  rw [deriv_fun_mul (by fun_prop) hiter]
+  rw [deriv_pow_field, ← congrFun (iteratedDeriv_succ (n := j) (f := y)) z]
+  cases j with
+  | zero => simp
+  | succ j =>
+    simp only [Nat.add_sub_cancel, pow_succ, Nat.cast_add, Nat.cast_one]
+    ring_nf
+
 private theorem stirlingSecond_step (n : ℕ) (a : ℕ → ℂ) :
     ∑ j ∈ Finset.range (n + 1),
         (n.stirlingSecond j : ℂ) * ((j : ℂ) * a j + a (j + 1)) =
@@ -200,6 +221,98 @@ theorem theta_ordinaryExpansion (n : ℕ) (y : ℂ → ℂ) (z : ℂ)
       simpa [ordinaryExpansion, Nat.add_assoc] using
         (stirlingSecond_step n (fun j ↦ z ^ j * iteratedDeriv j y z))
 
+/-- The Stirling recurrence is local at the evaluation point. -/
+theorem theta_ordinaryExpansion_of_contDiffAt (n : ℕ) (y : ℂ → ℂ) (z : ℂ)
+    (hy : ContDiffAt ℂ (n + 1) y z) :
+    theta (ordinaryExpansion n y) z = ordinaryExpansion (n + 1) y z := by
+  have hyj (j : ℕ) (hj : j ∈ Finset.range (n + 1)) : ContDiffAt ℂ (j + 1) y z := by
+    apply hy.of_le
+    have hj' : j < n + 1 := Finset.mem_range.mp hj
+    exact_mod_cast (show j + 1 ≤ n + 1 by omega)
+  have hdiff (j : ℕ) (hj : j ∈ Finset.range (n + 1)) :
+      DifferentiableAt ℂ (fun w ↦ w ^ j * iteratedDeriv j y w) z :=
+    (differentiableAt_id.pow j).mul
+      (by
+        rw [iteratedDeriv_eq_equiv_comp]
+        exact (ContinuousMultilinearMap.piFieldEquiv ℂ (Fin j) ℂ).symm.differentiableAt.comp z
+          ((hyj j hj).differentiableAt_iteratedFDeriv
+            (by exact_mod_cast j.lt_succ_self)))
+  calc
+    theta (ordinaryExpansion n y) z =
+        ∑ j ∈ Finset.range (n + 1),
+          (n.stirlingSecond j : ℂ) *
+            theta (fun w ↦ w ^ j * iteratedDeriv j y w) z := by
+      change theta (fun w ↦ ∑ j ∈ Finset.range (n + 1),
+        (n.stirlingSecond j : ℂ) * (w ^ j * iteratedDeriv j y w)) z = _
+      rw [theta_finset_sum]
+      · apply Finset.sum_congr rfl
+        intro j hj
+        rw [theta_const_mul]
+        exact hdiff j hj
+      · intro j hj
+        exact (hdiff j hj).const_mul (n.stirlingSecond j : ℂ)
+    _ = ∑ j ∈ Finset.range (n + 1),
+        (n.stirlingSecond j : ℂ) *
+          ((j : ℂ) * (z ^ j * iteratedDeriv j y z) +
+            z ^ (j + 1) * iteratedDeriv (j + 1) y z) := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [theta_ordinaryTerm_of_contDiffAt j y z (hyj j hj)]
+      ring_nf
+    _ = ordinaryExpansion (n + 1) y z := by
+      simpa [ordinaryExpansion, Nat.add_assoc] using
+        (stirlingSecond_step n (fun j ↦ z ^ j * iteratedDeriv j y z))
+
+/-- On an open domain, actual iterated Euler derivatives agree pointwise with
+their ordinary-derivative Stirling expansions under local smoothness. -/
+theorem theta_iterate_eq_ordinaryExpansion_on (n : ℕ) (y : ℂ → ℂ)
+    {U : Set ℂ} (hU : IsOpen U) (hy : ContDiffOn ℂ n y U) :
+    Set.EqOn ((theta^[n]) y) (ordinaryExpansion n y) U := by
+  induction n with
+  | zero =>
+      intro z _
+      simp [ordinaryExpansion]
+  | succ n ih =>
+      intro z hz
+      rw [Function.iterate_succ_apply']
+      have hyn : ContDiffOn ℂ n y U := hy.of_le (by exact_mod_cast Nat.le_succ n)
+      have heq : (theta^[n]) y =ᶠ[nhds z] ordinaryExpansion n y := by
+        filter_upwards [hU.mem_nhds hz] with w hw
+        exact ih hyn hw
+      unfold theta
+      change z * fderiv ℂ ((theta^[n]) y) z 1 =
+        ordinaryExpansion (n + 1) y z
+      rw [heq.fderiv_eq]
+      exact theta_ordinaryExpansion_of_contDiffAt n y z
+        ((hy z hz).contDiffAt (hU.mem_nhds hz))
+
+/-- The finite Stirling expansion is differentiable at a point whenever the
+underlying function has one additional derivative there. -/
+theorem differentiableAt_ordinaryExpansion (n : ℕ) (y : ℂ → ℂ)
+    (z : ℂ) (hy : ContDiffAt ℂ (n + 1) y z) :
+    DifferentiableAt ℂ (ordinaryExpansion n y) z := by
+  unfold ordinaryExpansion
+  have hsum : DifferentiableAt ℂ
+      (∑ j ∈ Finset.range (n + 1), fun w ↦
+        (n.stirlingSecond j : ℂ) * (w ^ j * iteratedDeriv j y w)) z := by
+    apply DifferentiableAt.sum
+    intro j hj
+    apply DifferentiableAt.const_mul
+    apply DifferentiableAt.mul
+    · exact differentiableAt_id.pow j
+    · rw [iteratedDeriv_eq_equiv_comp]
+      apply (ContinuousMultilinearMap.piFieldEquiv ℂ (Fin j) ℂ).symm.differentiableAt.comp z
+      apply hy.differentiableAt_iteratedFDeriv
+      have hj' : j < n + 1 := Finset.mem_range.mp hj
+      exact_mod_cast hj'
+  rw [show (fun w ↦ ∑ j ∈ Finset.range (n + 1),
+      (n.stirlingSecond j : ℂ) * (w ^ j * iteratedDeriv j y w)) =
+      (∑ j ∈ Finset.range (n + 1), fun w ↦
+        (n.stirlingSecond j : ℂ) * (w ^ j * iteratedDeriv j y w)) by
+    funext w
+    simp only [Finset.sum_apply]]
+  exact hsum
+
 /-- The actual `n`-fold Euler derivative is the Stirling-number combination
 of the ordinary derivatives of orders at most `n`. -/
 theorem theta_iterate_eq_ordinaryExpansion (n : ℕ) (y : ℂ → ℂ) (z : ℂ)
@@ -227,6 +340,27 @@ structure EulerJet (U : Set ℂ) (y : ℂ → ℂ) where
   value_succ : ∀ n z, z ∈ U → value (n + 1) z = theta (value n) z
 
 namespace EulerJet
+
+/-- On an open domain, the recursively supplied Euler jet is forced to be the
+actual iterated Euler derivative of its underlying function. -/
+theorem value_eq_iterate {U : Set ℂ} {y : ℂ → ℂ} (J : EulerJet U y)
+    (hU : IsOpen U) :
+    ∀ n, Set.EqOn (J.value n) ((theta^[n]) y) U := by
+  intro n
+  induction n with
+  | zero =>
+      intro z hz
+      simpa using J.value_zero z hz
+  | succ n ih =>
+      intro z hz
+      rw [J.value_succ n z hz, Function.iterate_succ_apply']
+      unfold theta
+      change z * fderiv ℂ (J.value n) z 1 =
+        z * fderiv ℂ ((theta^[n]) y) z 1
+      have heq : J.value n =ᶠ[nhds z] (theta^[n]) y := by
+        filter_upwards [hU.mem_nhds hz] with w hw
+        exact ih hw
+      rw [heq.fderiv_eq]
 
 /-- The ramified jet. Its `n`-th entry has the exact factor `e ^ n`. -/
 def pullback {U : Set ℂ} {y : ℂ → ℂ} (e : ℕ) (J : EulerJet U y) :
@@ -433,11 +567,216 @@ theorem indicial_eq_sum_ordinaryCoefficient_descPochhammer {s : ℕ}
       rw [add_mul, Finset.sum_mul]
       simp only [mul_assoc]
 
-/-- The ordinary point condition at the origin: after conversion to ordinary
-derivatives, every lower coefficient retains a positive power of the local
-coordinate. -/
+/-- Analytic ordinary-coordinate coefficients after the common factor `z^s`
+has been removed.  The factorization is the essential analytic datum: mere
+vanishing of the lower Euler-to-ordinary coefficients at zero would not
+exclude hidden poles or logarithmic local solutions. -/
+structure OrdinaryModel {s : ℕ} (E : Equation s) (U : Set ℂ) where
+  /-- The monic ordinary-equation coefficient of the `k`-th derivative. -/
+  coefficient : Fin s → ℂ → ℂ
+  /-- The divided coefficients are analytic on the ordinary neighborhood. -/
+  coefficient_analyticOnNhd : ∀ k, AnalyticOnNhd ℂ (coefficient k) U
+  /-- Exact analytic divisibility by the power forced by Euler conversion. -/
+  ordinaryCoefficient_eq : ∀ (k : Fin s) z, z ∈ U →
+    E.ordinaryCoefficient k z = z ^ (s - (k : ℕ)) * coefficient k z
+
+/-- The origin is an actual ordinary point after ordinary-coordinate
+conversion when the exact analytic divisibility holds on a neighborhood of
+zero. -/
 def IsOrdinaryAtOrigin {s : ℕ} (E : Equation s) : Prop :=
-  ∀ k < s, E.ordinaryCoefficient k 0 = 0
+  ∃ U : Set ℂ, U ∈ nhds (0 : ℂ) ∧ Nonempty (E.OrdinaryModel U)
+
+/-- An ordinary model on an actual open neighborhood of the origin.  This is
+the domain shape consumed by the native analytic ODE interfaces. -/
+structure OrdinaryNeighborhood {s : ℕ} (E : Equation s) where
+  domain : TopologicalSpace.Opens ℂ
+  zero_mem : (0 : ℂ) ∈ domain
+  model : E.OrdinaryModel domain
+
+/-- Neighborhood-form ordinary data can always be restricted to a genuine
+open neighborhood, retaining both analyticity and the exact factorization. -/
+theorem exists_ordinaryNeighborhood {s : ℕ} (E : Equation s)
+    (hE : E.IsOrdinaryAtOrigin) : Nonempty E.OrdinaryNeighborhood := by
+  rcases hE with ⟨U, hU, ⟨O⟩⟩
+  rcases mem_nhds_iff.mp hU with ⟨V, hVU, hVopen, h0V⟩
+  exact ⟨{
+    domain := ⟨V, hVopen⟩
+    zero_mem := h0V
+    model := {
+      coefficient := O.coefficient
+      coefficient_analyticOnNhd := fun k ↦ (O.coefficient_analyticOnNhd k).mono hVU
+      ordinaryCoefficient_eq := fun k z hz ↦ O.ordinaryCoefficient_eq k z (hVU hz) } }⟩
+
+/-- An ordinary model restricted to an actual positive-radius disc about the
+origin.  This is the precise domain required by the native initial-jet
+equivalence for analytic linear equations. -/
+structure OrdinaryBall {s : ℕ} (E : Equation s) where
+  radius : ℝ
+  radius_pos : 0 < radius
+  model : E.OrdinaryModel (Metric.ball 0 radius)
+
+/-- Every genuine ordinary neighborhood contains a positive-radius disc on
+which the same divided coefficients remain analytic and retain their exact
+Euler-to-ordinary factorization. -/
+theorem exists_ordinaryBall {s : ℕ} (E : Equation s)
+    (hE : E.IsOrdinaryAtOrigin) : Nonempty E.OrdinaryBall := by
+  rcases hE with ⟨U, hU, ⟨O⟩⟩
+  rcases Metric.mem_nhds_iff.mp hU with ⟨r, hr, hrU⟩
+  exact ⟨{
+    radius := r
+    radius_pos := hr
+    model := {
+      coefficient := O.coefficient
+      coefficient_analyticOnNhd := fun k ↦
+        (O.coefficient_analyticOnNhd k).mono hrU
+      ordinaryCoefficient_eq := fun k z hz ↦
+        O.ordinaryCoefficient_eq k z (hrU hz) } }⟩
+
+namespace OrdinaryBall
+
+/-- The native monic analytic equation obtained after dividing the Euler
+equation by its exact common factor on an ordinary disc. -/
+noncomputable def linearEquation {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) :
+    TauCeti.LinearEquation
+      ⟨Metric.ball (0 : ℂ) B.radius, Metric.isOpen_ball⟩ s where
+  order_pos := hs
+  coeff k := HolomorphicFunctions.of _ (B.model.coefficient k)
+    (B.model.coefficient_analyticOnNhd k).differentiableOn
+
+/-- On the ordinary disc, the coefficients of the native monic equation are
+exactly the divided Euler coefficients, rather than unrelated supplied
+functions. -/
+@[simp]
+theorem extend_linearEquation_coeff {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) (k : Fin s) {z : ℂ}
+    (hz : z ∈ Metric.ball (0 : ℂ) B.radius) :
+    HolomorphicFunctions.extend ((B.linearEquation hs).coeff k) z =
+      B.model.coefficient k z := by
+  exact HolomorphicFunctions.extend_of
+    (B.model.coefficient_analyticOnNhd k).differentiableOn hz
+
+/-- Native analytic solutions on an ordinary disc are classified by their
+complete unscaled initial jet at the origin. -/
+noncomputable def initialJetEquiv {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) :
+    (B.linearEquation hs).solutionSpace ≃ₗ[ℂ] (Fin s → ℂ) :=
+  TauCeti.LinearEquation.initialJetEquivBall B.radius_pos (B.linearEquation hs)
+
+/-- On the ordinary disc, evaluation of the full jet at any point is a linear
+isomorphism.  Injectivity is analytic uniqueness on the connected disc;
+surjectivity follows by transporting to the centre-jet coordinates and using
+finite dimensionality. -/
+noncomputable def initialJetEquivAt {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {z₀ : ℂ}
+    (hz₀ : z₀ ∈ Metric.ball (0 : ℂ) B.radius) :
+    (B.linearEquation hs).solutionSpace ≃ₗ[ℂ] (Fin s → ℂ) := by
+  let J := (B.linearEquation hs).initialJet hz₀
+  let e₀ := B.initialJetEquiv hs
+  have hJ : Function.Injective J :=
+    (B.linearEquation hs).initialJet_injective_of_isPreconnected
+      (convex_ball (0 : ℂ) B.radius).isPreconnected hz₀
+  let F : (Fin s → ℂ) →ₗ[ℂ] (Fin s → ℂ) := J.comp e₀.symm.toLinearMap
+  have hF : Function.Injective F := hJ.comp e₀.symm.injective
+  have hFsurj : Function.Surjective F := F.surjective_of_injective hF
+  refine LinearEquiv.ofBijective J ⟨hJ, ?_⟩
+  intro c
+  obtain ⟨x, hx⟩ := hFsurj c
+  exact ⟨e₀.symm x, hx⟩
+
+@[simp]
+theorem initialJetEquivAt_apply {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {z₀ : ℂ}
+    (hz₀ : z₀ ∈ Metric.ball (0 : ℂ) B.radius)
+    (f : (B.linearEquation hs).solutionSpace) :
+    B.initialJetEquivAt hs hz₀ f = (B.linearEquation hs).initialJet hz₀ f := rfl
+
+/-- The canonical native ordinary-point basis, obtained by prescribing the
+standard unscaled initial jets at the origin. -/
+noncomputable def solutionBasis {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) :
+    Module.Basis (Fin s) ℂ (B.linearEquation hs).solutionSpace :=
+  (Pi.basisFun ℂ (Fin s)).map (B.initialJetEquiv hs).symm
+
+/-- The ordinary-point basis is complete: every native analytic solution is
+its finite coordinate expansion.  Consequently there is no further
+holomorphic logarithmic mode outside this family. -/
+theorem solution_eq_sum_basis_repr {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s)
+    (f : (B.linearEquation hs).solutionSpace) :
+    ∑ i, ((B.solutionBasis hs).repr f) i • B.solutionBasis hs i = f := by
+  exact (B.solutionBasis hs).sum_repr f
+
+end OrdinaryBall
+
+namespace OrdinaryModel
+
+/-- After division by the common factor `z^s`, the Euler equation is exactly
+the displayed monic analytic ordinary equation. -/
+theorem ordinaryApply_eq {s : ℕ} {E : Equation s} {U : Set ℂ}
+    (O : E.OrdinaryModel U) (y : ℂ → ℂ) {z : ℂ} (hz : z ∈ U) :
+    E.ordinaryApply y z = z ^ s *
+      (iteratedDeriv s y z +
+        ∑ k : Fin s, O.coefficient k z * iteratedDeriv (k : ℕ) y z) := by
+  rw [E.ordinaryApply_eq_sum_ordinaryCoefficient]
+  rw [Finset.sum_range_succ, E.ordinaryCoefficient_top]
+  rw [← Fin.sum_univ_eq_sum_range, mul_add, Finset.mul_sum]
+  simp only [one_mul]
+  rw [add_comm]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro k _
+  rw [O.ordinaryCoefficient_eq k z hz]
+  have hpow : z ^ (s - (k : ℕ)) * z ^ (k : ℕ) = z ^ s := by
+    rw [← pow_add, Nat.sub_add_cancel (Nat.le_of_lt k.isLt)]
+  calc
+    _ = (z ^ (s - (k : ℕ)) * z ^ (k : ℕ)) *
+        (O.coefficient k z * iteratedDeriv (k : ℕ) y z) := by ring
+    _ = z ^ s * (O.coefficient k z * iteratedDeriv (k : ℕ) y z) := by rw [hpow]
+
+end OrdinaryModel
+
+namespace OrdinaryBall
+
+/-- A solution of the native monic equation satisfies the exact ordinary
+derivative expression attached to the original Euler equation. -/
+theorem euler_ordinaryApply_eq_zero {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {y : ℂ → ℂ}
+    (hy : (B.linearEquation hs).IsSolution y) {z : ℂ}
+    (hz : z ∈ Metric.ball (0 : ℂ) B.radius) : E.ordinaryApply y z = 0 := by
+  rw [B.model.ordinaryApply_eq y hz]
+  have hsum : (∑ k, B.model.coefficient k z * iteratedDeriv (k : ℕ) y z) =
+      ∑ k, HolomorphicFunctions.extend ((B.linearEquation hs).coeff k) z *
+        iteratedDeriv (k : ℕ) y z := by
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [B.extend_linearEquation_coeff hs k hz]
+  rw [hsum, hy.eq_zero z hz]
+  simp only [mul_zero]
+
+/-- The ordinary derivatives of a native analytic solution form its genuine
+Euler jet on the ordinary disc. -/
+noncomputable def IsSolution.eulerJet {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {y : ℂ → ℂ}
+    (hy : (B.linearEquation hs).IsSolution y) :
+    EulerJet (Metric.ball (0 : ℂ) B.radius) y where
+  value n := ordinaryExpansion n y
+  value_zero z _ := by simp [ordinaryExpansion]
+  value_succ n z hz := (theta_ordinaryExpansion_of_contDiffAt n y z
+    ((hy.analyticOnNhd z hz).contDiffAt)).symm
+
+end OrdinaryBall
+
+/-- Analytic divisibility implies the lower ordinary coefficients vanish at
+the origin, with the correct positive order. -/
+theorem ordinaryCoefficient_zero_of_isOrdinaryAtOrigin {s : ℕ}
+    (E : Equation s) (hE : E.IsOrdinaryAtOrigin) (k : ℕ) (hk : k < s) :
+    E.ordinaryCoefficient k 0 = 0 := by
+  rcases hE with ⟨U, hU, ⟨O⟩⟩
+  have h0 : 0 ∈ U := mem_of_mem_nhds hU
+  rw [O.ordinaryCoefficient_eq ⟨k, hk⟩ 0 h0]
+  rw [zero_pow (Nat.ne_of_gt (Nat.sub_pos_of_lt hk))]
+  exact zero_mul _
 
 /-- At an actual ordinary point, the indicial polynomial is the full falling
 factorial, so all roots and their multiplicities are retained. -/
@@ -449,7 +788,8 @@ theorem indicial_eq_descPochhammer_of_isOrdinaryAtOrigin {s : ℕ}
   · simp
   · intro k hk hks
     rw [Finset.mem_range] at hk
-    rw [hE k (Nat.lt_of_le_of_ne (Nat.le_of_lt_succ hk) hks),
+    rw [E.ordinaryCoefficient_zero_of_isOrdinaryAtOrigin hE k
+        (Nat.lt_of_le_of_ne (Nat.le_of_lt_succ hk) hks),
       Polynomial.C_0, zero_mul]
   · simp
 
@@ -657,6 +997,134 @@ def IsSolution {s : ℕ} (E : Equation s) (U : Set ℂ) (y : ℂ → ℂ) : Prop
   ∃ J : EulerJet U y,
     (∀ n z, z ∈ U → DifferentiableAt ℂ (J.value n) z) ∧
       ∀ z ∈ U, E.apply J.value z = 0
+
+/-- An actual Euler solution on an open domain is holomorphic there; this is
+derived from its zeroth genuine Euler jet, not imposed as extra solution data. -/
+theorem IsSolution.analyticOnNhd {s : ℕ} {E : Equation s} {U : Set ℂ}
+    {y : ℂ → ℂ} (hy : E.IsSolution U y) (hU : IsOpen U) :
+    AnalyticOnNhd ℂ y U := by
+  rcases hy with ⟨J, hdiff, -⟩
+  apply (show DifferentiableOn ℂ y U from ?_).analyticOnNhd hU
+  intro z hz
+  have heq : J.value 0 =ᶠ[nhds z] y := by
+    filter_upwards [hU.mem_nhds hz] with w hw
+    exact J.value_zero w hw
+  exact ((hdiff 0 z hz).congr_of_eventuallyEq heq.symm).differentiableWithinAt
+
+/-- The equation carried by an actual Euler jet is the equation evaluated on
+the genuine iterates of `θ`. -/
+theorem IsSolution.apply_thetaIterate_eq_zero {s : ℕ} {E : Equation s}
+    {U : Set ℂ} {y : ℂ → ℂ} (hy : E.IsSolution U y) (hU : IsOpen U)
+    {z : ℂ} (hz : z ∈ U) : E.apply (fun n ↦ (theta^[n]) y) z = 0 := by
+  rcases hy with ⟨J, hdiff, hsol⟩
+  have hjet := J.value_eq_iterate hU
+  unfold apply
+  change (theta^[s]) y z +
+    ∑ j : Fin s, E.coefficient j z * (theta^[(j : ℕ)]) y z = 0
+  rw [← hjet s hz]
+  have hsum : (∑ j : Fin s, E.coefficient j z * (theta^[(j : ℕ)]) y z) =
+      ∑ j : Fin s, E.coefficient j z * J.value (j : ℕ) z := by
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [hjet (j : ℕ) hz]
+  rw [hsum]
+  exact hsol z hz
+
+/-- On an open domain, every actual Euler solution satisfies the genuine
+ordinary-derivative equation obtained from its Euler jet.  The required
+smoothness is derived from the zeroth jet rather than added as a hypothesis. -/
+theorem IsSolution.ordinaryApply_eq_zero {s : ℕ} {E : Equation s}
+    {U : Set ℂ} {y : ℂ → ℂ} (hy : E.IsSolution U y) (hU : IsOpen U)
+    {z : ℂ} (hz : z ∈ U) : E.ordinaryApply y z = 0 := by
+  have hcont : ContDiffOn ℂ s y U :=
+    (hy.analyticOnNhd hU).contDiffOn_of_completeSpace
+  have htheta (n : ℕ) (hn : n ≤ s) :
+      (theta^[n]) y z = ordinaryExpansion n y z :=
+    theta_iterate_eq_ordinaryExpansion_on n y hU
+      (hcont.of_le (by exact_mod_cast hn)) hz
+  have hzero := hy.apply_thetaIterate_eq_zero hU hz
+  unfold ordinaryApply
+  unfold apply at hzero
+  rw [← htheta s le_rfl]
+  have hsum :
+      (∑ j : Fin s, E.coefficient j z * ordinaryExpansion (j : ℕ) y z) =
+        ∑ j : Fin s, E.coefficient j z * (theta^[(j : ℕ)]) y z := by
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [htheta (j : ℕ) (Nat.le_of_lt j.isLt)]
+  rw [hsum]
+  exact hzero
+
+namespace OrdinaryBall
+
+/-- Every native analytic solution of the divided monic equation is an
+actual solution of the original Euler equation on the whole ordinary disc. -/
+theorem nativeIsSolution_eulerIsSolution {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {y : ℂ → ℂ}
+    (hy : (B.linearEquation hs).IsSolution y) :
+    E.IsSolution (Metric.ball (0 : ℂ) B.radius) y := by
+  refine ⟨_root_.TauCeti.RamifiedEulerPullback.Equation.OrdinaryBall.IsSolution.eulerJet
+    B hs hy, ?_, ?_⟩
+  · intro n z hz
+    exact differentiableAt_ordinaryExpansion n y z
+      ((hy.analyticOnNhd z hz).contDiffAt)
+  · intro z hz
+    change E.ordinaryApply y z = 0
+    exact euler_ordinaryApply_eq_zero B hs hy hz
+
+/-- Away from the puncture, an actual Euler solution is a solution of the
+restricted native monic ordinary equation. -/
+theorem eulerIsSolution_restrict_linearEquation {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {V : TopologicalSpace.Opens ℂ}
+    (hVB : V ≤ ⟨Metric.ball (0 : ℂ) B.radius, Metric.isOpen_ball⟩)
+    {y : ℂ → ℂ} (hy : E.IsSolution V y)
+    (hzero : ∀ z ∈ V, z ≠ 0) :
+    ((B.linearEquation hs).restrict hVB).IsSolution y := by
+  rw [TauCeti.LinearEquation.isSolution_iff]
+  refine ⟨hy.analyticOnNhd V.isOpen, ?_⟩
+  intro z hz
+  have hord := hy.ordinaryApply_eq_zero V.isOpen hz
+  rw [B.model.ordinaryApply_eq y (hVB hz)] at hord
+  have hmonic :
+      iteratedDeriv s y z +
+          ∑ k : Fin s, B.model.coefficient k z * iteratedDeriv (k : ℕ) y z = 0 :=
+    (mul_eq_zero.mp hord).resolve_left (pow_ne_zero s (hzero z hz))
+  convert hmonic using 1
+  congr 1
+  apply Finset.sum_congr rfl
+  intro k _
+  rw [(B.linearEquation hs).extend_restrict_coeff_of_mem hVB hz,
+    B.extend_linearEquation_coeff hs k (hVB hz)]
+
+/-- Every actual Euler solution on a connected punctured subdomain of an
+ordinary disc is the restriction of a unique native analytic disc solution
+with the same jet at a chosen point.  This is the full-space comparison that
+rules out additional logarithmic modes on the punctured/slit domain. -/
+theorem exists_nativeSolution_eqOn_of_isPreconnected {s : ℕ}
+    {E : Equation s} (B : E.OrdinaryBall) (hs : 0 < s)
+    {V : TopologicalSpace.Opens ℂ}
+    (hVB : V ≤ ⟨Metric.ball (0 : ℂ) B.radius, Metric.isOpen_ball⟩)
+    (hV : IsPreconnected (V : Set ℂ)) {z₀ : ℂ} (hz₀ : z₀ ∈ V)
+    {y : ℂ → ℂ} (hy : E.IsSolution V y)
+    (hzero : ∀ z ∈ V, z ≠ 0) :
+    ∃ f : (B.linearEquation hs).solutionSpace,
+      Set.EqOn y (HolomorphicFunctions.extend f.val) V := by
+  let c : Fin s → ℂ := fun j ↦ iteratedDeriv (j : ℕ) y z₀
+  let f : (B.linearEquation hs).solutionSpace :=
+    (B.initialJetEquivAt hs (hVB hz₀)).symm c
+  have hfjet : (B.linearEquation hs).initialJet (hVB hz₀) f = c := by
+    rw [← B.initialJetEquivAt_apply hs (hVB hz₀)]
+    exact (B.initialJetEquivAt hs (hVB hz₀)).apply_symm_apply c
+  have hyNative := B.eulerIsSolution_restrict_linearEquation hs hVB hy hzero
+  have hfFull : (B.linearEquation hs).IsSolution
+      (HolomorphicFunctions.extend f.val) :=
+    ((B.linearEquation hs).mem_solutionSpace f.val).mp f.property
+  have hfNative := hfFull.restrict hVB
+  refine ⟨f, hyNative.eqOn_of_isPreconnected_of_iteratedDeriv_eq hV hfNative hz₀ ?_⟩
+  intro j
+  simpa [c, TauCeti.LinearEquation.initialJet_apply] using (congrFun hfjet j).symm
+
+end OrdinaryBall
 
 /-- Pullback sends an actual differentiable solution of `E` to an actual
 solution of the normalized ramified equation. -/

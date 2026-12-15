@@ -169,6 +169,17 @@ theorem Equation.IsSolution.congrOn {s : ℕ} (E : Equation s) {U : Set ℂ}
       value_succ := J.value_succ }
   exact ⟨J', hdiff, hsol⟩
 
+/-- Restrict an actual Euler solution to a smaller domain. -/
+theorem Equation.IsSolution.mono {s : ℕ} {E : Equation s} {U V : Set ℂ}
+    {y : ℂ → ℂ} (hy : E.IsSolution U y) (hVU : V ⊆ U) :
+    E.IsSolution V y := by
+  rcases hy with ⟨J, hdiff, hsol⟩
+  let K : EulerJet V y :=
+    { value := J.value
+      value_zero := fun z hz ↦ J.value_zero z (hVU hz)
+      value_succ := fun n z hz ↦ J.value_succ n z (hVU hz) }
+  exact ⟨K, fun n z hz ↦ hdiff n z (hVU hz), fun z hz ↦ hsol z (hVU hz)⟩
+
 /-- The zero function is an actual solution of every homogeneous Euler
 equation. -/
 theorem Equation.isSolution_zero {s : ℕ} (E : Equation s) (U : Set ℂ) :
@@ -178,10 +189,10 @@ theorem Equation.isSolution_zero {s : ℕ} (E : Equation s) (U : Set ℂ) :
       value_zero := by simp
       value_succ := by simp [theta] }
   refine ⟨J, ?_, ?_⟩
-  · intro n z hz
+  · intro n z _hz
     change DifferentiableAt ℂ (fun _ ↦ (0 : ℂ)) z
     fun_prop
-  · intro z hz
+  · intro z _hz
     simp [Equation.apply, J]
 
 /-- Actual solutions are closed under addition. -/
@@ -283,6 +294,25 @@ def Equation.localSolutionSpace {s : ℕ} (E : Equation s) (U : Set ℂ) :
     intro z
     simp only [Pi.smul_apply, smul_eq_mul]
     rw [hfy z]
+
+/-- An order-zero homogeneous Euler equation has only the zero solution.
+This is the separate degenerate-order endpoint of the solution theory. -/
+theorem Equation.localSolutionSpace_eq_bot_order_zero (E : Equation 0)
+    (U : Set ℂ) : E.localSolutionSpace U = ⊥ := by
+  apply le_antisymm
+  · intro f hf
+    change E.LocalIsSolution U f at hf
+    rcases hf with ⟨y, ⟨J, _hdiff, hsol⟩, hyf⟩
+    have hfzero : f = 0 := by
+      funext z
+      have hEz := hsol z z.property
+      have hJ : J.value 0 z = 0 := by
+        simpa [Equation.apply] using hEz
+      rw [← hyf z, ← J.value_zero z z.property]
+      exact hJ
+    rw [hfzero]
+    exact Submodule.zero_mem _
+  · exact bot_le
 
 /-- Pullback and descent form a linear equivalence of function spaces on a
 chosen branch domain. -/

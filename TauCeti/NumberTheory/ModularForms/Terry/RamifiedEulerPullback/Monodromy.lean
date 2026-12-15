@@ -128,6 +128,14 @@ theorem Iterates.continued_eq_pow_mulVec (F : FundamentalContinuation ι)
   | succ n ih =>
       rw [C.succ_eq, ih, pow_succ', Matrix.mulVec_mulVec]
 
+/-- A genuinely single-valued family has the constant system of iterated
+continuations. -/
+noncomputable def identityIterates (F : FundamentalContinuation ι)
+    (hF : F.monodromy = 1) : F.Iterates where
+  continued _ := F.value
+  zero_eq _ := rfl
+  succ_eq _ z := by simp [hF]
+
 /-- Pull an actual fundamental family back through `q = z ^ e`.  One turn in
 the `z` coordinate is represented by the supplied actual `e`-fold
 continuation in the `q` coordinate, so its monodromy is exactly `M ^ e`. -/
@@ -213,6 +221,179 @@ theorem coefficientMonodromy_ramifiedPullback (F : FundamentalContinuation ι)
 
 end FundamentalContinuation
 
+namespace Equation.OrdinaryBall
+
+/-- The ordinary-derivative jet matrix of the canonical native basis at an
+arbitrary point of the ordinary disc. -/
+noncomputable def nativeJetMatrix {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) (z : ℂ) :
+    Matrix (Fin s) (Fin s) ℂ :=
+  fun n i ↦ iteratedDeriv n
+    (HolomorphicFunctions.extend (B.solutionBasis hs i).val) z
+
+/-- The native jet matrix is the coordinate matrix of the actual
+arbitrary-point initial-jet equivalence. -/
+theorem nativeJetMatrix_eq_toMatrix {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {z : ℂ}
+    (hz : z ∈ Metric.ball (0 : ℂ) B.radius) :
+    B.nativeJetMatrix hs z = LinearMap.toMatrix (B.solutionBasis hs)
+      (Pi.basisFun ℂ (Fin s)) (B.initialJetEquivAt hs hz).toLinearMap := by
+  classical
+  ext n i
+  simp [nativeJetMatrix, LinearMap.toMatrix_apply,
+    initialJetEquivAt_apply, TauCeti.LinearEquation.initialJet_apply]
+
+/-- The canonical native solution basis has nonzero ordinary Wronskian at
+every point of the ordinary disc. -/
+theorem det_nativeJetMatrix_ne_zero {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {z : ℂ}
+    (hz : z ∈ Metric.ball (0 : ℂ) B.radius) :
+    Matrix.det (B.nativeJetMatrix hs z) ≠ 0 := by
+  rw [B.nativeJetMatrix_eq_toMatrix hs hz]
+  exact ((B.initialJetEquivAt hs hz).isUnit_det
+    (B.solutionBasis hs) (Pi.basisFun ℂ (Fin s))).ne_zero
+
+/-- The lower-triangular Stirling change of rows from ordinary derivatives
+to Euler derivatives at `z`. -/
+def eulerStirlingMatrix (s : ℕ) (z : ℂ) : Matrix (Fin s) (Fin s) ℂ :=
+  fun n j ↦ if (j : ℕ) ≤ (n : ℕ) then
+    (n.val.stirlingSecond j.val : ℂ) * z ^ j.val else 0
+
+/-- The Stirling change of rows is lower triangular. -/
+theorem eulerStirlingMatrix_isLowerTriangular (s : ℕ) (z : ℂ) :
+    (eulerStirlingMatrix s z).IsLowerTriangular := by
+  intro i j hij
+  have hij' : (i : ℕ) < (j : ℕ) := hij
+  simp [eulerStirlingMatrix, Nat.not_le_of_lt hij']
+
+/-- Away from the Euler puncture, the Stirling row change is invertible. -/
+theorem det_eulerStirlingMatrix_ne_zero (s : ℕ) {z : ℂ} (hz : z ≠ 0) :
+    Matrix.det (eulerStirlingMatrix s z) ≠ 0 := by
+  rw [Matrix.det_of_isLowerTriangular _
+    (eulerStirlingMatrix_isLowerTriangular s z)]
+  apply Finset.prod_ne_zero_iff.mpr
+  intro n _
+  simp [eulerStirlingMatrix, Nat.stirlingSecond_self, hz]
+
+/-- The Euler-jet matrix of the canonical native basis. -/
+noncomputable def eulerJetMatrix {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) (z : ℂ) :
+    Matrix (Fin s) (Fin s) ℂ :=
+  fun n i ↦ ordinaryExpansion n
+    (HolomorphicFunctions.extend (B.solutionBasis hs i).val) z
+
+/-- Euler jets are obtained from ordinary jets by the exact triangular
+Stirling row transformation. -/
+theorem eulerJetMatrix_eq_mul_nativeJetMatrix {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) (z : ℂ) :
+    B.eulerJetMatrix hs z = eulerStirlingMatrix s z * B.nativeJetMatrix hs z := by
+  classical
+  ext n i
+  rw [Matrix.mul_apply]
+  unfold eulerJetMatrix eulerStirlingMatrix nativeJetMatrix ordinaryExpansion
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦
+    (if j ≤ (n : ℕ) then ((n : ℕ).stirlingSecond j : ℂ) * z ^ j else 0) *
+      iteratedDeriv j (HolomorphicFunctions.extend (B.solutionBasis hs i).val) z)]
+  calc
+    _ = ∑ j ∈ Finset.range ((n : ℕ) + 1),
+        (if j ≤ (n : ℕ) then ((n : ℕ).stirlingSecond j : ℂ) * z ^ j else 0) *
+          iteratedDeriv j (HolomorphicFunctions.extend (B.solutionBasis hs i).val) z := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [ite_eq_left (Nat.le_of_lt_succ (Finset.mem_range.mp hj))]
+      ring
+    _ = _ := by
+      apply Finset.sum_subset (Finset.range_mono (Nat.succ_le_iff.mpr n.isLt))
+      intro j _ hj
+      simp only [Finset.mem_range, not_lt] at hj
+      rw [ite_eq_right (Nat.not_le_of_lt (Nat.lt_of_succ_le hj))]
+      simp
+
+/-- The canonical ordinary-point basis has nonzero Euler Wronskian at every
+nonzero point of the ordinary disc. -/
+theorem det_eulerJetMatrix_ne_zero {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {z : ℂ}
+    (hz : z ∈ Metric.ball (0 : ℂ) B.radius) (hz0 : z ≠ 0) :
+    Matrix.det (B.eulerJetMatrix hs z) ≠ 0 := by
+  rw [B.eulerJetMatrix_eq_mul_nativeJetMatrix hs z, Matrix.det_mul]
+  exact mul_ne_zero (det_eulerStirlingMatrix_ne_zero s hz0)
+    (B.det_nativeJetMatrix_ne_zero hs hz)
+
+/-- The native ordinary-disc basis has its genuine single-valued
+continuation: every basis function is holomorphic on the whole disc and is
+unchanged after a loop.  Thus the actual continuation matrix is the identity,
+not an additional monodromy hypothesis. -/
+noncomputable def fundamentalContinuation {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) : FundamentalContinuation (Fin s) where
+  value z i := HolomorphicFunctions.extend (B.solutionBasis hs i).val z
+  monodromy := 1
+  continued z i := HolomorphicFunctions.extend (B.solutionBasis hs i).val z
+  continuation_eq z := by
+    ext i
+    simp
+
+/-- The ordinary analytic basis has trivial actual monodromy. -/
+@[simp]
+theorem fundamentalContinuation_monodromy {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) :
+    (B.fundamentalContinuation hs).monodromy = 1 := rfl
+
+/-- Restriction of native analytic solutions on the ordinary disc to actual
+Euler solutions on a smaller domain. -/
+noncomputable def nativeRestrictionLinearMap {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {V : TopologicalSpace.Opens ℂ}
+    (hVB : V ≤ ⟨Metric.ball (0 : ℂ) B.radius, Metric.isOpen_ball⟩) :
+    (B.linearEquation hs).solutionSpace →ₗ[ℂ] E.localSolutionSpace V where
+  toFun f := ⟨fun z ↦ HolomorphicFunctions.extend f.val z,
+    ⟨HolomorphicFunctions.extend f.val,
+      (by
+        apply Equation.IsSolution.mono
+        · apply B.nativeIsSolution_eulerIsSolution hs
+          exact ((B.linearEquation hs).mem_solutionSpace f.val).mp f.property
+        · exact hVB),
+      fun _ ↦ rfl⟩⟩
+  map_add' f g := by
+    apply Subtype.ext
+    funext z
+    simp [HolomorphicFunctions.extend_apply _ ⟨z, hVB z.property⟩]
+  map_smul' c f := by
+    apply Subtype.ext
+    funext z
+    simp [HolomorphicFunctions.extend_apply _ ⟨z, hVB z.property⟩]
+
+/-- On a connected punctured or slit subdomain of an ordinary disc, native
+analytic disc solutions are exactly all actual Euler solutions.  Thus no
+additional logarithmic solution is hidden by the native analytic model. -/
+noncomputable def nativeRestrictionLinearEquiv {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {V : TopologicalSpace.Opens ℂ}
+    (hVB : V ≤ ⟨Metric.ball (0 : ℂ) B.radius, Metric.isOpen_ball⟩)
+    (hV : IsPreconnected (V : Set ℂ)) {z₀ : ℂ} (hz₀ : z₀ ∈ V)
+    (hzero : ∀ z ∈ V, z ≠ 0) :
+    (B.linearEquation hs).solutionSpace ≃ₗ[ℂ] E.localSolutionSpace V := by
+  let L := B.nativeRestrictionLinearMap hs hVB
+  refine LinearEquiv.ofBijective L ⟨?_, ?_⟩
+  · intro f g hfg
+    apply (B.initialJetEquivAt hs (hVB hz₀)).injective
+    funext j
+    have heq : Set.EqOn (HolomorphicFunctions.extend f.val)
+        (HolomorphicFunctions.extend g.val) V := by
+      intro z hz
+      have hz' := congrFun (congrArg Subtype.val hfg) ⟨z, hz⟩
+      exact hz'
+    have hj := (heq.iteratedDeriv_of_isOpen V.isOpen (j : ℕ)) hz₀
+    simpa [initialJetEquivAt_apply,
+      TauCeti.LinearEquation.initialJet_apply] using hj
+  · intro f
+    rcases f.property with ⟨y, hy, hyf⟩
+    obtain ⟨g, hgy⟩ :=
+      B.exists_nativeSolution_eqOn_of_isPreconnected hs hVB hV hz₀ hy hzero
+    refine ⟨g, ?_⟩
+    apply Subtype.ext
+    funext z
+    exact (hgy z.property).symm.trans (hyf z)
+
+end Equation.OrdinaryBall
+
 /-- An actual fundamental family together with all Euler jets that form its
 Wronskian frame. -/
 structure EulerFundamentalFrame (s : ℕ) (U : Set ℂ) where
@@ -220,11 +401,49 @@ structure EulerFundamentalFrame (s : ℕ) (U : Set ℂ) where
   solution : Fin s → ℂ → ℂ
   /-- Their actual recursively related Euler jets. -/
   jet : ∀ i, EulerJet U (solution i)
+  /-- Every displayed Euler jet is the actual differentiable jet of the
+  displayed solution on the domain. -/
+  jet_differentiable : ∀ i n z, z ∈ U → DifferentiableAt ℂ ((jet i).value n) z
   /-- The Euler Wronskian is nonzero away from the puncture. -/
   wronskian_ne_zero : ∀ z ∈ U, z ≠ 0 →
     Matrix.det (fun n i : Fin s ↦ (jet i).value n z) ≠ 0
 
+namespace Equation.OrdinaryBall
+
+/-- Each member of the canonical ordinary-disc basis is an actual native
+analytic solution after applying the native extension map. -/
+theorem solutionBasis_isSolution {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) (i : Fin s) :
+    (B.linearEquation hs).IsSolution
+      (HolomorphicFunctions.extend (B.solutionBasis hs i).val) :=
+  (TauCeti.LinearEquation.mem_solutionSpace _).mp (B.solutionBasis hs i).property
+
+/-- The native ordinary-disc basis, equipped with its genuine Euler jets,
+is an actual Euler fundamental frame. -/
+noncomputable def eulerFundamentalFrame {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) :
+    EulerFundamentalFrame s (Metric.ball (0 : ℂ) B.radius) where
+  solution i := HolomorphicFunctions.extend (B.solutionBasis hs i).val
+  jet i := _root_.TauCeti.RamifiedEulerPullback.Equation.OrdinaryBall.IsSolution.eulerJet
+    B hs (B.solutionBasis_isSolution hs i)
+  jet_differentiable i n z hz := differentiableAt_ordinaryExpansion n _ z
+    (((B.solutionBasis_isSolution hs i).analyticOnNhd z hz).contDiffAt)
+  wronskian_ne_zero _z hz hz0 := B.det_eulerJetMatrix_ne_zero hs hz hz0
+
+end Equation.OrdinaryBall
+
 namespace EulerFundamentalFrame
+
+/-- Restrict an actual Euler fundamental frame to a smaller domain. -/
+noncomputable def mono {s : ℕ} {U V : Set ℂ} (F : EulerFundamentalFrame s U)
+    (hVU : V ⊆ U) : EulerFundamentalFrame s V where
+  solution := F.solution
+  jet i :=
+    { value := (F.jet i).value
+      value_zero := fun z hz ↦ (F.jet i).value_zero z (hVU hz)
+      value_succ := fun n z hz ↦ (F.jet i).value_succ n z (hVU hz) }
+  jet_differentiable i n z hz := F.jet_differentiable i n z (hVU hz)
+  wronskian_ne_zero z hz hz0 := F.wronskian_ne_zero z (hVU hz) hz0
 
 /-- The Euler-jet matrix of a fundamental family. -/
 def matrix {s : ℕ} {U : Set ℂ} (F : EulerFundamentalFrame s U) (z : ℂ) :
@@ -263,6 +482,32 @@ theorem det_pulledMatrix_ne_zero {s : ℕ} {U : Set ℂ}
     exact pow_ne_zero _ (Nat.cast_ne_zero.mpr he)
   · exact F.wronskian_ne_zero _ hzU (pow_ne_zero e hz)
 
+/-- Construct the actual ramified fundamental frame.  Its functions are the
+original fundamental functions evaluated at `z ^ e`, and its jets are the
+all-order chain-rule pullbacks, so the Wronskian assertion is inherited
+rather than postulated. -/
+noncomputable def ramifiedPullback {s e : ℕ} (B : AnalyticPowerBranch e)
+    (F : EulerFundamentalFrame s B.target) (he : e ≠ 0) :
+    EulerFundamentalFrame s B.source where
+  solution i := F.solution i ∘ powerMap e
+  jet i := (F.jet i).pullbackJet e (fun z hz ↦ B.map_source ⟨z, hz⟩)
+    (F.jet_differentiable i)
+  jet_differentiable i n z hz := by
+    change DifferentiableAt ℂ
+      (fun w ↦ (e : ℂ) ^ n * (F.jet i).value n (powerMap e w)) z
+    exact ((F.jet_differentiable i n _ (B.map_source ⟨z, hz⟩)).comp z
+      (differentiableAt_powerMap e z)).const_mul _
+  wronskian_ne_zero z hz hz0 := by
+    change Matrix.det (F.pulledMatrix e z) ≠ 0
+    exact F.det_pulledMatrix_ne_zero he (B.map_source ⟨z, hz⟩) hz0
+
+@[simp]
+theorem ramifiedPullback_solution {s e : ℕ}
+    (B : AnalyticPowerBranch e) (F : EulerFundamentalFrame s B.target)
+    (he : e ≠ 0) (i : Fin s) (z : ℂ) :
+    (F.ramifiedPullback B he).solution i z = F.solution i (powerMap e z) := by
+  rfl
+
 end EulerFundamentalFrame
 
 /-- A supplied complete basis of actual solutions, its Euler frame, and its
@@ -284,6 +529,39 @@ structure ActualSolutionBasis (s : ℕ) (E : Equation s) (U : Set ℂ) where
   /-- The continuation family is the very same Euler frame. -/
   continuation_value : ∀ (z : ℂ) (i : Fin s),
     continuation.value z i = frame.solution i z
+
+namespace Equation.OrdinaryBall
+
+/-- The canonical native ordinary-disc basis is a complete basis of every
+connected punctured or slit Euler solution space inside the ordinary disc.
+Its continuation is the genuine whole-disc continuation of the same
+functions, so its monodromy is definitionally the identity. -/
+noncomputable def actualSolutionBasis {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {V : TopologicalSpace.Opens ℂ}
+    (hVB : V ≤ ⟨Metric.ball (0 : ℂ) B.radius, Metric.isOpen_ball⟩)
+    (hV : IsPreconnected (V : Set ℂ)) {z₀ : ℂ} (hz₀ : z₀ ∈ V)
+    (hzero : ∀ z ∈ V, z ≠ 0) : ActualSolutionBasis s E V where
+  frame := (B.eulerFundamentalFrame hs).mono hVB
+  continuation := B.fundamentalContinuation hs
+  coefficientEquiv := (B.solutionBasis hs).equivFun.symm.trans
+    (B.nativeRestrictionLinearEquiv hs hVB hV hz₀ hzero)
+  coefficientEquiv_apply c z := by
+    change HolomorphicFunctions.extend
+      (((B.solutionBasis hs).equivFun.symm c).val) z = _
+    rw [(B.solutionBasis hs).equivFun_symm_apply c]
+    simp [EulerFundamentalFrame.mono, eulerFundamentalFrame,
+      HolomorphicFunctions.extend_apply _ ⟨z, hVB z.property⟩]
+  continuation_value _ _ := rfl
+
+@[simp]
+theorem actualSolutionBasis_monodromy {s : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) {V : TopologicalSpace.Opens ℂ}
+    (hVB : V ≤ ⟨Metric.ball (0 : ℂ) B.radius, Metric.isOpen_ball⟩)
+    (hV : IsPreconnected (V : Set ℂ)) {z₀ : ℂ} (hz₀ : z₀ ∈ V)
+    (hzero : ∀ z ∈ V, z ≠ 0) :
+    (B.actualSolutionBasis hs hVB hV hz₀ hzero).continuation.monodromy = 1 := rfl
+
+end Equation.OrdinaryBall
 
 namespace ActualSolutionBasis
 
@@ -315,6 +593,34 @@ theorem solution_apply (A : ActualSolutionBasis s E U) (c : Fin s → ℂ)
   apply Finset.sum_congr rfl
   intro i _
   rw [A.continuation_value]
+
+/-- Construct the complete pulled fundamental solution from the supplied
+original basis, the analytic inverse branch, and the supplied iterated
+continuations.  In particular, no pulled basis or compatibility equality is
+an additional hypothesis. -/
+noncomputable def ramifiedPullback {e : ℕ}
+    (B : AnalyticPowerBranch e) (A : ActualSolutionBasis s E B.target)
+    (he : e ≠ 0) (C : A.continuation.Iterates) :
+    ActualSolutionBasis s (E.pullback e) B.source where
+  frame := A.frame.ramifiedPullback B he
+  continuation := A.continuation.ramifiedPullback C e
+  coefficientEquiv := A.coefficientEquiv.trans (B.localSolutionLinearEquiv he E)
+  coefficientEquiv_apply c z := by
+    change (A.coefficientEquiv c).1 ⟨powerMap e z, B.map_source z⟩ = _
+    rw [A.coefficientEquiv_apply]
+    rfl
+  continuation_value z i := by
+    rw [FundamentalContinuation.ramifiedPullback_value,
+      A.continuation_value]
+    rfl
+
+@[simp]
+theorem ramifiedPullback_continuation {e : ℕ}
+    (B : AnalyticPowerBranch e) (A : ActualSolutionBasis s E B.target)
+    (he : e ≠ 0) (C : A.continuation.Iterates) :
+    (A.ramifiedPullback B he C).continuation =
+      A.continuation.ramifiedPullback C e := by
+  rfl
 
 /-- An actual represented solution is single-valued when its supplied
 one-loop continuation agrees with it throughout the domain. -/
@@ -364,67 +670,62 @@ theorem solution_mem_singleValuedSolutionSpace_iff
 /-- The actual frame of a supplied pulled basis is pointwise the original
 frame after `q = z ^ e`; this follows from equality with the constructed
 ramified continuation, rather than being a separate formal identity. -/
-theorem ramified_frame_solution {e : ℕ} {V : Set ℂ}
-    (A : ActualSolutionBasis s E U)
-    (P : ActualSolutionBasis s (E.pullback e) V)
+theorem ramified_frame_solution {e : ℕ} (B : AnalyticPowerBranch e)
+    (A : ActualSolutionBasis s E B.target) (he : e ≠ 0)
     (C : A.continuation.Iterates)
-    (hP : P.continuation = A.continuation.ramifiedPullback C e)
     (i : Fin s) (z : ℂ) :
-    P.frame.solution i z = A.frame.solution i (powerMap e z) := by
-  rw [← P.continuation_value, hP,
-    FundamentalContinuation.ramifiedPullback_value,
-    A.continuation_value]
+    (A.ramifiedPullback B he C).frame.solution i z =
+      A.frame.solution i (powerMap e z) := by
+  rfl
 
 /-- Consequently every represented pulled actual solution is pointwise the
 same coefficient combination of the original basis evaluated at `z ^ e`. -/
-theorem ramified_solution_apply {e : ℕ} {V : Set ℂ}
-    (A : ActualSolutionBasis s E U)
-    (P : ActualSolutionBasis s (E.pullback e) V)
+theorem ramified_solution_apply {e : ℕ} (B : AnalyticPowerBranch e)
+    (A : ActualSolutionBasis s E B.target) (he : e ≠ 0)
     (C : A.continuation.Iterates)
-    (hP : P.continuation = A.continuation.ramifiedPullback C e)
-    (c : Fin s → ℂ) (z : V) :
-    (P.solution c).1 z =
+    (c : Fin s → ℂ) (z : B.source) :
+    ((A.ramifiedPullback B he C).solution c).1 z =
       A.continuation.linearCombination c (powerMap e z) := by
-  rw [P.solution_apply, hP]
-  rfl
+  rw [(A.ramifiedPullback B he C).solution_apply]
+  simp [ramifiedPullback, FundamentalContinuation.linearCombination]
 
 /-- If `P` is the actual complete pulled basis obtained from `A` and the
 supplied `e`-fold continuation, then its global single-valued solutions are
 exactly `fixedSpace (M ^ e)`. -/
-theorem ramified_isSingleValued_iff {e : ℕ} {V : Set ℂ}
-    (A : ActualSolutionBasis s E U)
-    (P : ActualSolutionBasis s (E.pullback e) V)
+theorem ramified_isSingleValued_iff {e : ℕ} (B : AnalyticPowerBranch e)
+    (A : ActualSolutionBasis s E B.target) (he : e ≠ 0)
     (C : A.continuation.Iterates)
-    (hP : P.continuation = A.continuation.ramifiedPullback C e)
     (c : Fin s → ℂ) :
-    P.IsSingleValued c ↔
+    (A.ramifiedPullback B he C).IsSingleValued c ↔
       c ∈ matrixFixedSpace (A.continuation.coefficientMonodromy ^ e) := by
-  rw [P.isSingleValued_iff, hP,
+  rw [(A.ramifiedPullback B he C).isSingleValued_iff]
+  change c ∈ matrixFixedSpace
+      (A.continuation.ramifiedPullback C e).coefficientMonodromy ↔ _
+  rw [
     FundamentalContinuation.coefficientMonodromy_ramifiedPullback]
 
 /-- Thus the native actual pulled solution itself belongs to the exact
 `M ^ e` single-valued solution subspace precisely when its coefficient vector
 is fixed by `M ^ e`. -/
 theorem ramified_solution_mem_singleValuedSolutionSpace_iff
-    {e : ℕ} {V : Set ℂ} (A : ActualSolutionBasis s E U)
-    (P : ActualSolutionBasis s (E.pullback e) V)
+    {e : ℕ} (B : AnalyticPowerBranch e)
+    (A : ActualSolutionBasis s E B.target) (he : e ≠ 0)
     (C : A.continuation.Iterates)
-    (hP : P.continuation = A.continuation.ramifiedPullback C e)
     (c : Fin s → ℂ) :
-    P.solution c ∈ P.singleValuedSolutionSpace ↔
+    (A.ramifiedPullback B he C).solution c ∈
+        (A.ramifiedPullback B he C).singleValuedSolutionSpace ↔
       c ∈ matrixFixedSpace (A.continuation.coefficientMonodromy ^ e) := by
-  rw [P.solution_mem_singleValuedSolutionSpace_iff,
-    ramified_isSingleValued_iff A P C hP]
+  rw [(A.ramifiedPullback B he C).solution_mem_singleValuedSolutionSpace_iff,
+    ramified_isSingleValued_iff B A he C]
 
 /-- Every actual descending single-valued solution remains single-valued
 after ramified pullback. -/
-theorem IsSingleValued.ramified {e : ℕ} {V : Set ℂ}
-    (A : ActualSolutionBasis s E U)
-    (P : ActualSolutionBasis s (E.pullback e) V)
+theorem IsSingleValued.ramified {e : ℕ} (B : AnalyticPowerBranch e)
+    (A : ActualSolutionBasis s E B.target) (he : e ≠ 0)
     (C : A.continuation.Iterates)
-    (hP : P.continuation = A.continuation.ramifiedPullback C e)
-    {c : Fin s → ℂ} (hc : A.IsSingleValued c) : P.IsSingleValued c := by
-  rw [ramified_isSingleValued_iff A P C hP]
+    {c : Fin s → ℂ} (hc : A.IsSingleValued c) :
+    (A.ramifiedPullback B he C).IsSingleValued c := by
+  rw [ramified_isSingleValued_iff B A he C]
   exact matrixFixedSpace_le_pow A.continuation.coefficientMonodromy e
     ((A.isSingleValued_iff c).mp hc)
 
@@ -432,20 +733,53 @@ theorem IsSingleValued.ramified {e : ℕ} {V : Set ℂ}
 pulled single-valued solution which does not descend.  Together with the
 root-of-unity fixed-space example, this records that the actual inclusion can
 be strict. -/
-theorem ramified_singleValued_not_descending {e : ℕ} {V : Set ℂ}
-    (A : ActualSolutionBasis s E U)
-    (P : ActualSolutionBasis s (E.pullback e) V)
-    (C : A.continuation.Iterates)
-    (hP : P.continuation = A.continuation.ramifiedPullback C e)
+theorem ramified_singleValued_not_descending {e : ℕ}
+    (B : AnalyticPowerBranch e) (A : ActualSolutionBasis s E B.target)
+    (he : e ≠ 0) (C : A.continuation.Iterates)
     {c : Fin s → ℂ}
     (hcPow : c ∈ matrixFixedSpace (A.continuation.coefficientMonodromy ^ e))
     (hc : c ∉ matrixFixedSpace A.continuation.coefficientMonodromy) :
-    P.IsSingleValued c ∧ ¬ A.IsSingleValued c := by
+    (A.ramifiedPullback B he C).IsSingleValued c ∧ ¬ A.IsSingleValued c := by
   constructor
-  · exact (ramified_isSingleValued_iff A P C hP c).mpr hcPow
+  · exact (ramified_isSingleValued_iff B A he C c).mpr hcPow
   · exact fun h ↦ hc ((A.isSingleValued_iff c).mp h)
 
 end ActualSolutionBasis
+
+namespace Equation.OrdinaryBall
+
+/-- Ramification of an ordinary equation carries the canonically constructed
+complete Euler basis.  No original or pulled basis is supplied as a
+hypothesis: both are constructed from the native ordinary-disc equation. -/
+noncomputable def ramifiedActualSolutionBasis {s e : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) (R : AnalyticPowerBranch e)
+    (hRopen : IsOpen R.target)
+    (hRB : R.target ⊆ Metric.ball (0 : ℂ) B.radius)
+    (hR : IsPreconnected R.target) {z₀ : ℂ} (hz₀ : z₀ ∈ R.target)
+    (hzero : ∀ z ∈ R.target, z ≠ 0) (he : e ≠ 0) :
+    ActualSolutionBasis s (E.pullback e) R.source := by
+  let V : TopologicalSpace.Opens ℂ := ⟨R.target, hRopen⟩
+  let A := B.actualSolutionBasis hs (V := V) hRB hR hz₀ hzero
+  exact A.ramifiedPullback R he
+    (A.continuation.identityIterates (B.actualSolutionBasis_monodromy
+      hs (V := V) hRB hR hz₀ hzero))
+
+/-- The complete ramified ordinary basis has actual identity monodromy; in
+particular every one of its solutions is holomorphic and single-valued, with
+no hidden logarithmic mode. -/
+@[simp]
+theorem ramifiedActualSolutionBasis_monodromy {s e : ℕ} {E : Equation s}
+    (B : E.OrdinaryBall) (hs : 0 < s) (R : AnalyticPowerBranch e)
+    (hRopen : IsOpen R.target)
+    (hRB : R.target ⊆ Metric.ball (0 : ℂ) B.radius)
+    (hR : IsPreconnected R.target) {z₀ : ℂ} (hz₀ : z₀ ∈ R.target)
+    (hzero : ∀ z ∈ R.target, z ≠ 0) (he : e ≠ 0) :
+    (B.ramifiedActualSolutionBasis hs R hRopen hRB hR hz₀ hzero he).continuation.monodromy =
+      1 := by
+  change (1 : Matrix (Fin s) (Fin s) ℂ) ^ e = 1
+  exact one_pow e
+
+end Equation.OrdinaryBall
 
 namespace AnalyticPowerBranch
 
