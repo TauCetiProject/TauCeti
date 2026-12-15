@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.Zariski.Basic
-import TauCeti.RingTheory.RingHom.FaithfullyFlat
+import TauCeti.AlgebraicGeometry.Sites.Flat
 
 /-!
 # Comparison of the affine and scheme fpqc sites
@@ -31,25 +31,9 @@ public section
 
 open CategoryTheory AlgebraicGeometry Opposite
 
-namespace TauCeti
-
 universe u
 
-/-- The product of a finite family of ring maps is faithfully flat exactly when the corresponding
-family of affine scheme morphisms is flat and jointly surjective. -/
-theorem faithfullyFlat_pi_iff_mem_flat_precoverage {ι : Type*} [_root_.Finite ι]
-    {A : CommRingCat.{u}} {B : ι → CommRingCat.{u}} (f : ∀ i, A ⟶ B i) :
-    (RingHom.pi fun i ↦ (f i).hom).FaithfullyFlat ↔
-      Presieve.ofArrows (fun i ↦ Spec (B i)) (fun i ↦ Spec.map (f i)) ∈
-        Scheme.precoverage @Flat (Spec A) := by
-  refine (faithfullyFlat_pi_iff _).trans ?_
-  refine Iff.trans ?_ (Scheme.ofArrows_mem_precoverage_iff (@Flat.{u})
-    (f := fun i ↦ Spec.map (f i))).symm
-  simp only [Set.mem_range, Spec.map_apply]
-  exact and_comm.trans (and_congr Iff.rfl (forall_congr' fun i ↦
-    (HasRingHomProperty.Spec_iff (P := @Flat.{u}) (φ := f i)).symm))
-
-namespace CommAlgCat
+namespace TauCeti.CommAlgCat
 
 variable (R : Type u) [CommRing R]
 
@@ -180,6 +164,4 @@ theorem mem_fpqcTopology_iff_functorPushforward {A : (CommAlgCat.{u} R)ᵒᵖ} {
   rw [fpqcTopology_eq_inducedTopology]
   exact Functor.mem_inducedTopology_iff_of_isCoverDense _ _ _
 
-end CommAlgCat
-
-end TauCeti
+end TauCeti.CommAlgCat
