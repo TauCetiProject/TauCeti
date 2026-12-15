@@ -432,6 +432,15 @@ theorem map_prefixLaw_castLE (μ : Measure Ω) {X : ℕ → Ω → α} {m n : �
   rw [prefixLaw_def, map_blockLaw_reindex μ _ (Fin.castLE hmn) hX, hidx]
   exact (prefixLaw_def μ X m).symm
 
+/-- A cylinder of length `n + 1` splits into its first `n` conditions and its last condition. -/
+theorem preimage_prefixProj_succ_univ_pi {Z : Type*} (n : ℕ) (D : Fin (n + 1) → Set Z) :
+    prefixProj Z (n + 1) ⁻¹' (Set.univ.pi D) =
+      (fun p ↦ (prefixProj Z n p, p n)) ⁻¹' ((Set.univ.pi (Fin.init D)) ×ˢ D (Fin.last n)) := by
+  ext p
+  simp only [Set.mem_preimage, Set.mem_univ_pi, Set.mem_prod, prefixProj_apply]
+  exact ⟨fun h ↦ ⟨fun i ↦ h i.castSucc, h (Fin.last n)⟩,
+    fun h i ↦ Fin.lastCases h.2 (fun j ↦ h.1 j) i⟩
+
 end Probability
 
 end TauCeti

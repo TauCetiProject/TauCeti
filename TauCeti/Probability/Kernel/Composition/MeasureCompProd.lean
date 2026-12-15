@@ -255,6 +255,13 @@ theorem ae_compProd_of_ae_eq_dirac [MeasurableSingletonClass Z]
   filter_upwards [h, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with x hx hκx
   exact hx _ (Set.mem_range_self x.1) (by simp [hκx])
 
+/-- A composition product on a singleton rectangle evaluates the kernel at that singleton. -/
+theorem compProd_apply_singleton_prod {X Z : Type*} [MeasurableSpace X] [MeasurableSpace Z]
+    [MeasurableSingletonClass X] (μ : Measure X) [SFinite μ] (κ : Kernel X Z) [IsSFiniteKernel κ]
+    (x : X) {B : Set Z} (hB : MeasurableSet B) :
+    (μ ⊗ₘ κ) ({x} ×ˢ B) = μ {x} * κ x B := by
+  rw [compProd_apply_prod (measurableSet_singleton _) hB, lintegral_singleton, mul_comm]
+
 end MeasureTheory.Measure
 
 namespace ProbabilityTheory.Kernel
