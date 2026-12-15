@@ -59,9 +59,9 @@ lemma nerveMap_diag_comp_prodIso_hom :
   -- The composites of the diagonal functor with the two projections are the identity functor,
   -- by definition.
   ext : 1
-  · rw [Category.assoc, prodIso_hom_fst, lift_fst, ← TauCeti.nerveMap_comp,
+  · rw [Category.assoc, prodIso_hom_fst, lift_fst, ← Functor.nerveMap_comp,
       show Functor.diag C ⋙ CategoryTheory.Prod.fst C C = 𝟭 C from rfl, TauCeti.nerveMap_id]
-  · rw [Category.assoc, prodIso_hom_snd, lift_snd, ← TauCeti.nerveMap_comp,
+  · rw [Category.assoc, prodIso_hom_snd, lift_snd, ← Functor.nerveMap_comp,
       show Functor.diag C ⋙ CategoryTheory.Prod.snd C C = 𝟭 C from rfl, TauCeti.nerveMap_id]
 
 end CategoryTheory.nerve

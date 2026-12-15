@@ -45,11 +45,11 @@ Here it follows from a zigzag of natural transformations instead: appending the 
 `m` and `n` to a simplex `⦋k⦌ ⟶ ⦋m⦌ × ⦋n⦌` gives a simplex `⦋k + 1⦌ ⟶ ⦋m⦌ × ⦋n⦌`, which
 contains the original simplex as its first face and the vertex `(m, n)` as its last vertex.
 These two inclusions are natural transformations joining the identity functor to a constant
-functor (`TauCeti.CategoryTheory.isWeaklyContractible_nerve_of_zigzag`).
+functor (`CategoryTheory.Zigzag.isWeaklyContractible_nerve`).
 
 The argument only uses an endofunctor `J` of the indexing category with natural transformations
 from `J` to the identity, componentwise split epimorphisms, and from `J` to a constant functor
-(`TauCeti.CategoryTheory.isSifted_nerve_of_natTrans`); for `SimplexCategoryᵒᵖ`, `J` is the join
+(`CategoryTheory.Functor.isSifted_nerve_of_natTrans`); for `SimplexCategoryᵒᵖ`, `J` is the join
 with a final vertex `SimplexCategory.joinVertex`. A category with a terminal object is an instance
 with `J` the identity functor (`CategoryTheory.Limits.IsTerminal.isSifted_nerve`).
 
@@ -147,107 +147,41 @@ theorem isSifted_nerve_iff (D : Type u) [Category.{u} D] :
 
 end SSet
 
-namespace TauCeti.CategoryTheory
-
-open SSet
-
-section
-
-variable {D : Type u} [Category.{v} D] (J : D ⥤ D) (ι : J ⟶ 𝟭 D) {d : D}
-  (τ : J ⟶ (Functor.const D).obj d) (x : D × D) [IsSplitEpi (ι.app x.1)] [IsSplitEpi (ι.app x.2)]
-
-/-- The endofunctor of `StructuredArrow x (Functor.diag D)` applying `J` to an object `Y` with
-maps `x.1 ⟶ Y` and `x.2 ⟶ Y`, precomposed with the sections of `ι` at `x.1` and `x.2`. -/
-private noncomputable def coneFunctor :
-    StructuredArrow x (Functor.diag D) ⥤ StructuredArrow x (Functor.diag D) where
-  obj A := StructuredArrow.mk (Y := J.obj A.right)
-    ((section_ (ι.app x.1) ≫ J.map A.hom.1) ×ₘ (section_ (ι.app x.2) ≫ J.map A.hom.2))
-  map φ := StructuredArrow.homMk (J.map φ.right) (by
-    have h₁ := congrArg _root_.Prod.fst (StructuredArrow.w φ)
-    have h₂ := congrArg _root_.Prod.snd (StructuredArrow.w φ)
-    dsimp at h₁ h₂ ⊢
-    ext <;> simp only [Category.assoc, ← J.map_comp, h₁, h₂])
-  map_id A := by ext; exact J.map_id _
-  map_comp φ ψ := by ext; exact J.map_comp _ _
-
-/-- The object `d` of `StructuredArrow x (Functor.diag D)`, with the maps given by `τ`. -/
-private noncomputable def coneObj : StructuredArrow x (Functor.diag D) :=
-  StructuredArrow.mk (Y := d)
-    ((section_ (ι.app x.1) ≫ τ.app x.1) ×ₘ (section_ (ι.app x.2) ≫ τ.app x.2))
-
-/-- `ι` gives a natural transformation from `coneFunctor` to the identity functor. -/
-private noncomputable def coneFunctorToId : coneFunctor J ι x ⟶ 𝟭 _ where
-  app A := StructuredArrow.homMk (ι.app A.right) (by
-    have h₁ := ι.naturality A.hom.1
-    have h₂ := ι.naturality A.hom.2
-    dsimp at h₁ h₂ ⊢
-    ext <;> simp [coneFunctor, h₁, h₂])
-  naturality _ _ φ := by ext; exact ι.naturality φ.right
-
-/-- `τ` gives a natural transformation from `coneFunctor` to the constant functor at `coneObj`. -/
-private noncomputable def coneFunctorToConst :
-    coneFunctor J ι x ⟶ (Functor.const _).obj (coneObj J ι τ x) where
-  app A := StructuredArrow.homMk (τ.app A.right) (by
-    have h₁ := τ.naturality A.hom.1
-    have h₂ := τ.naturality A.hom.2
-    dsimp at h₁ h₂ ⊢
-    ext <;> simp [coneFunctor, coneObj, h₁, h₂])
-  naturality _ _ φ := by ext; exact τ.naturality φ.right
-
-include ι τ in
-/-- Let `J` be an endofunctor of `D` with natural transformations `ι : J ⟶ 𝟭 D` and `τ` from `J`
-to the constant functor at `d`. If the components of `ι` at the two components of `x : D × D` are
-split epimorphisms, then the category of objects `Y` with maps `x.1 ⟶ Y` and `x.2 ⟶ Y` has a
-weakly contractible nerve: `ι` and `τ` join its identity functor to a constant functor. -/
-theorem isWeaklyContractible_nerve_structuredArrow_diag :
-    IsWeaklyContractible (nerve (StructuredArrow x (Functor.diag D))) :=
-  isWeaklyContractible_nerve_of_zigzag (c := coneObj J ι τ x)
-    ((Zigzag.of_inv (coneFunctorToId J ι x)).trans (Zigzag.of_hom (coneFunctorToConst J ι τ x)))
-
-end
-
-variable {D : Type u} [Category.{u} D]
-
-/-- The nerve of the diagonal functor of `D` is final when `D` has an endofunctor `J` with natural
-transformations to the identity functor, componentwise split epimorphisms, and to a constant
-functor. -/
-theorem isFinal_nerveMap_diag_of_natTrans (J : D ⥤ D) (ι : J ⟶ 𝟭 D) [∀ Y, IsSplitEpi (ι.app Y)]
-    {d : D} (τ : J ⟶ (Functor.const D).obj d) : SSet.IsFinal (nerveMap (Functor.diag D)) :=
-  (Functor.isFinal_nerveMap_iff _).2 fun x ↦ isWeaklyContractible_nerve_structuredArrow_diag J ι τ x
+namespace CategoryTheory.Functor
 
 /-- The nerve of `D` is sifted when `D` has an endofunctor `J` with natural transformations to the
 identity functor, componentwise split epimorphisms, and to a constant functor. -/
-theorem isSifted_nerve_of_natTrans (J : D ⥤ D) (ι : J ⟶ 𝟭 D) [∀ Y, IsSplitEpi (ι.app Y)]
-    {d : D} (τ : J ⟶ (Functor.const D).obj d) : SSet.IsSifted (nerve D) :=
-  (isSifted_nerve_iff D).2 ⟨⟨d⟩, isFinal_nerveMap_diag_of_natTrans J ι τ⟩
+theorem isSifted_nerve_of_natTrans {D : Type u} [Category.{u} D] (J : D ⥤ D) (ι : J ⟶ 𝟭 D)
+    [∀ Y, IsSplitEpi (ι.app Y)] {d : D} (τ : J ⟶ (Functor.const D).obj d) :
+    SSet.IsSifted (nerve D) :=
+  (SSet.isSifted_nerve_iff D).2 ⟨⟨d⟩, J.isFinal_nerveMap_diag_of_natTrans ι τ⟩
 
-end TauCeti.CategoryTheory
+end CategoryTheory.Functor
 
 namespace CategoryTheory.Limits.IsTerminal
-
-open TauCeti.CategoryTheory
 
 /-- The nerve of a category with a terminal object is sifted: the arrows to the terminal object
 form a natural transformation from the identity functor to a constant functor. -/
 theorem isSifted_nerve {D : Type u} [Category.{u} D] {t : D} (ht : IsTerminal t) :
     SSet.IsSifted (nerve D) :=
-  isSifted_nerve_of_natTrans (𝟭 D) (𝟙 _) ((Functor.isTerminalConst D ht).from (𝟭 D))
+  (𝟭 D).isSifted_nerve_of_natTrans (𝟙 _) ((Functor.isTerminalConst D ht).from (𝟭 D))
 
 end CategoryTheory.Limits.IsTerminal
 
 namespace SSet
 
-open SimplexCategory TauCeti.CategoryTheory
+open SimplexCategory
 
 /-- **HTT Lemma 5.5.8.4**, in the form of a final diagonal: the nerve of the diagonal functor of
 `SimplexCategoryᵒᵖ` is final. -/
 theorem isFinal_nerveMap_diag_simplexCategory_op :
     IsFinal (nerveMap (Functor.diag SimplexCategoryᵒᵖ)) := by
-  -- The components are, by definition, the opposites of the split monomorphisms `joinVertexInl`.
-  have (Y : SimplexCategoryᵒᵖ) : IsSplitEpi ((NatTrans.op joinVertexInlNatTrans).app Y) :=
-    inferInstanceAs (IsSplitEpi (joinVertexInl Y.unop).op)
-  exact isFinal_nerveMap_diag_of_natTrans _ (NatTrans.op joinVertexInlNatTrans) (d := op ⦋0⦌)
-    (NatTrans.op joinVertexInrNatTrans)
+  -- The components are the opposites of the split monomorphisms `joinVertexInl`.
+  have (Y : SimplexCategoryᵒᵖ) : IsSplitEpi ((NatTrans.op joinVertexInlNatTrans).app Y) := by
+    rw [NatTrans.op_app, joinVertexInlNatTrans_app]
+    exact inferInstanceAs (IsSplitEpi (joinVertexInl Y.unop).op)
+  exact Functor.isFinal_nerveMap_diag_of_natTrans _ (NatTrans.op joinVertexInlNatTrans)
+    (d := op ⦋0⦌) (NatTrans.op joinVertexInrNatTrans)
 
 /-- **HTT Lemma 5.5.8.4**: the nerve of `SimplexCategoryᵒᵖ` is sifted. -/
 instance isSifted_nerve_simplexCategory_op : IsSifted (nerve SimplexCategoryᵒᵖ) :=
@@ -261,12 +195,12 @@ instance isSifted_uliftFunctor_nerve_simplexCategory_op :
   let ι := Functor.whiskerLeft e.inverse
     (Functor.whiskerRight (NatTrans.op joinVertexInlNatTrans) e.functor) ≫ e.counitIso.hom
   have (Y : AsSmall.{u} SimplexCategoryᵒᵖ) : IsSplitEpi (ι.app Y) := by
-    dsimp only [ι, NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
     -- The component of the opposite transformation is the opposite of `joinVertexInl`.
-    change IsSplitEpi (e.functor.map (joinVertexInl _).op ≫ _)
-    infer_instance
+    rw [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app, NatTrans.op_app,
+      joinVertexInlNatTrans_app]
+    exact inferInstanceAs (IsSplitEpi (e.functor.map (joinVertexInl _).op ≫ _))
   have : IsSifted (nerve (AsSmall.{u} SimplexCategoryᵒᵖ)) :=
-    isSifted_nerve_of_natTrans (e.inverse ⋙ joinVertex.op ⋙ e.functor) ι
+    Functor.isSifted_nerve_of_natTrans (e.inverse ⋙ joinVertex.op ⋙ e.functor) ι
       (d := e.functor.obj (op ⦋0⦌))
       (Functor.whiskerLeft e.inverse
         (Functor.whiskerRight (NatTrans.op joinVertexInrNatTrans) e.functor))

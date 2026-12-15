@@ -171,17 +171,27 @@ theorem joinVertexInr_comp_joinVertex_map {m n : SimplexCategory} (f : m ⟶ n) 
 
 /-- The inclusions `m ⟶ m ⋆ ⦋0⦌`, as a natural transformation from the identity functor to the
 join with a final vertex. -/
-@[expose, simps]
 def joinVertexInlNatTrans : 𝟭 SimplexCategory ⟶ joinVertex where
   app := joinVertexInl
   naturality _ _ f := (joinVertexInl_comp_joinVertex_map f).symm
 
+/-- The component of `joinVertexInlNatTrans` at `m` is the inclusion `joinVertexInl m`. -/
+@[simp]
+theorem joinVertexInlNatTrans_app (m : SimplexCategory) :
+    joinVertexInlNatTrans.app m = joinVertexInl m := by
+  rw [joinVertexInlNatTrans]
+
 /-- The final vertices `⦋0⦌ ⟶ m ⋆ ⦋0⦌`, as a natural transformation from the constant functor at
 `⦋0⦌` to the join with a final vertex. -/
-@[expose, simps]
 def joinVertexInrNatTrans : (Functor.const SimplexCategory).obj ⦋0⦌ ⟶ joinVertex where
   app := joinVertexInr
   naturality _ _ f := by simp
+
+/-- The component of `joinVertexInrNatTrans` at `m` is the final vertex `joinVertexInr m`. -/
+@[simp]
+theorem joinVertexInrNatTrans_app (m : SimplexCategory) :
+    joinVertexInrNatTrans.app m = joinVertexInr m := by
+  rw [joinVertexInrNatTrans]
 
 /-- The inclusion `m ⟶ m ⋆ ⦋0⦌` is split by the codegeneracy collapsing the final vertex. -/
 @[simp, reassoc]
