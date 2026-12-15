@@ -240,8 +240,8 @@ private theorem exists_bernstein_apply_eq_sum (m : ℤ) (x : SymmetricFunction R
     simp [mul_add]
 
 /-- **Bernstein's operator as a finite sum**: if `e_i^⊥ x = 0` for all `i ≥ N`, then
-`B_m x = ∑_(i < N) (-1)ⁱ h_(m+i) e_i^⊥ x`. Such an `N` exists for every `x`: one past its
-largest degree. -/
+`B_m x = ∑_(i < N) (-1)ⁱ h_(m+i) e_i^⊥ x`. Such an `N` exists for every `x`, one past its
+largest degree (`TauCeti.SymmetricFunction.exists_forall_skew_of_eq_zero`). -/
 theorem bernstein_apply_eq_sum (m : ℤ) {x : SymmetricFunction R} {N : ℕ}
     (hN : ∀ i, N ≤ i → skew R (of _ i (stableEsymm R i)) x = 0) :
     bernstein R m x =

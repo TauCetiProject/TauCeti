@@ -42,6 +42,8 @@ a ring automorphism and an isometry, it conjugates `f^⊥` into `(ω f)^⊥`.
   `m`, `f^⊥ g` has no component in degrees other than `m - n`.
 * `TauCeti.SymmetricFunction.skew_of_of_eq_zero_of_lt`: `f^⊥ g = 0` when `g` has smaller degree
   than `f`.
+* `TauCeti.SymmetricFunction.exists_forall_skew_of_eq_zero`: `f^⊥ g = 0` for every `f` of large
+  enough degree.
 * `TauCeti.SymmetricFunction.skew_of_apply_of_eq_sum`: for `f` of degree `r` and `g` of degree
   `n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν` over the partitions `ν` of `n`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
@@ -140,6 +142,19 @@ theorem skew_of_of_apply_eq_zero {n m k : ℕ} (f : stableSymmetricSubmodule R n
 theorem skew_of_of_eq_zero_of_lt {n m : ℕ} (h : m < n) (f : stableSymmetricSubmodule R n)
     (g : stableSymmetricSubmodule R m) : skew R (of _ n f) (of _ m g) = 0 :=
   DFinsupp.ext fun k => skew_of_of_apply_eq_zero f g (by omega)
+
+/-- **Skewing by functions of large degree vanishes**: every symmetric function `g` has an `N`,
+one past its largest degree, such that `f^⊥ g = 0` for every `f` of degree `n ≥ N`. -/
+theorem exists_forall_skew_of_eq_zero (g : SymmetricFunction R) :
+    ∃ N, ∀ n, N ≤ n → ∀ f : stableSymmetricSubmodule R n, skew R (of _ n f) g = 0 := by
+  induction g using DirectSum.induction_on with
+  | zero => exact ⟨0, fun n _ f => map_zero _⟩
+  | of m g => exact ⟨m + 1, fun n hn f => skew_of_of_eq_zero_of_lt (by omega) f g⟩
+  | add g g' hg hg' =>
+    obtain ⟨N, hN⟩ := hg
+    obtain ⟨N', hN'⟩ := hg'
+    exact ⟨max N N', fun n hn f => by
+      rw [map_add, hN n (le_of_max_le_left hn), hN' n (le_of_max_le_right hn), add_zero]⟩
 
 /-- **Skewing a homogeneous symmetric function, in Schur coordinates**: for `f` of degree `r` and
 `g` of degree `m = n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν`, the sum running over the partitions `ν`
