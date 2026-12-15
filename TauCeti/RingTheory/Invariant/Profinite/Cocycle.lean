@@ -21,7 +21,7 @@ cocycle that vanishes on `I_Q` and at `σ` vanishes on `D_Q`.
 
 ## Main results
 
-* `groupCohomology.IsCocycle₁.eq_zero_of_mem_stabilizer_of_isArithFrobAt`: a continuous
+* `groupCohomology.IsCocycle₁.apply_eq_zero_of_mem_stabilizer_of_isArithFrobAt`: a continuous
   `1`-cocycle with values in a `T1` space that vanishes on `I_Q` and at an arithmetic Frobenius
   at `Q` vanishes on `D_Q`.
 
@@ -50,7 +50,7 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 a profinite group `G` act continuously on a discrete ring `S`, and let `σ` be an arithmetic
 Frobenius at a prime `Q` of `S`. A continuous `1`-cocycle with values in a `T1` space that
 vanishes on the inertia group of `Q` and at `σ` vanishes on the stabilizer of `Q`. -/
-theorem IsCocycle₁.eq_zero_of_mem_stabilizer_of_isArithFrobAt {c : G → M} (hc : IsCocycle₁ c)
+theorem IsCocycle₁.apply_eq_zero_of_mem_stabilizer_of_isArithFrobAt {c : G → M} (hc : IsCocycle₁ c)
     (hcont : Continuous c) {Q : Ideal S} [Q.IsPrime] {σ : G} (hσ : IsArithFrobAt R σ Q)
     (hI : ∀ g ∈ Q.inertia G, c g = 0) (hσc : c σ = 0) {g : G} (hg : g ∈ stabilizer G Q) :
     c g = 0 := by

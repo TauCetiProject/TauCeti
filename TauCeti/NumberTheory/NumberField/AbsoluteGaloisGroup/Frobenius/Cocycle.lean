@@ -21,10 +21,11 @@ cocycle vanishing on `I_Q` is tested literally, not up to coboundaries.
 
 ## Main results
 
-* `groupCohomology.IsCocycle₁.eq_zero_of_mem_decompositionGroup`: a continuous `1`-cocycle with
-  values in a `T1` space that vanishes on `I_Q` and at an arithmetic Frobenius at `Q` vanishes on
-  `D_Q`; `groupCohomology.IsCocycle₁.eq_zero_of_mem_decompositionGroup_of_isLocallyConstant` is
-  the same for a locally constant cocycle, with no topology on `M`.
+* `groupCohomology.IsCocycle₁.apply_eq_zero_of_mem_decompositionGroup`: a continuous `1`-cocycle
+  with values in a `T1` space that vanishes on `I_Q` and at an arithmetic Frobenius at `Q` vanishes
+  on `D_Q`.
+* `groupCohomology.IsCocycle₁.apply_eq_zero_of_mem_decompositionGroup_of_isLocallyConstant`: the
+  same for a locally constant cocycle, with no topology on `M`.
 * `groupCohomology.IsCocycle₁.forall_mem_decompositionGroup_eq_zero_iff`: for a continuous cocycle
   with values in a `T1` space vanishing on `I_Q`, vanishing on `D_Q` is equivalent to `c σ = 0`.
 
@@ -54,7 +55,7 @@ variable {F : Type*} [Field F] {M : Type*} [AddCommGroup M]
 /-- **A cocycle vanishing on `I_Q` and at a Frobenius vanishes on `D_Q`.** A continuous
 `1`-cocycle of `G_F` with values in a `T1` space that vanishes on the inertia group `I_Q` and at an
 arithmetic Frobenius `σ` at `Q` vanishes on the decomposition group `D_Q`. -/
-theorem IsCocycle₁.eq_zero_of_mem_decompositionGroup [TopologicalSpace M] [T1Space M]
+theorem IsCocycle₁.apply_eq_zero_of_mem_decompositionGroup [TopologicalSpace M] [T1Space M]
     (hc : IsCocycle₁ c) (hcont : Continuous c) [Q.IsPrime] {σ : Field.absoluteGaloisGroup F}
     (hσ : IsArithFrobAtIntegralPrime σ Q) (hI : ∀ g ∈ inertiaGroup F Q, c g = 0) (hσc : c σ = 0)
     {g : Field.absoluteGaloisGroup F} (hg : g ∈ decompositionGroup F Q) : c g = 0 :=
@@ -62,17 +63,17 @@ theorem IsCocycle₁.eq_zero_of_mem_decompositionGroup [TopologicalSpace M] [T1S
   letI : TopologicalSpace (integralClosure (𝓞 F) (AlgebraicClosure F)) := ⊥
   haveI : DiscreteTopology (integralClosure (𝓞 F) (AlgebraicClosure F)) := ⟨rfl⟩
   haveI := continuousSMul_integralClosure F
-  hc.eq_zero_of_mem_stabilizer_of_isArithFrobAt hcont hσ hI hσc hg
+  hc.apply_eq_zero_of_mem_stabilizer_of_isArithFrobAt hcont hσ hI hσc hg
 
-/-- `groupCohomology.IsCocycle₁.eq_zero_of_mem_decompositionGroup` for a locally constant
+/-- `groupCohomology.IsCocycle₁.apply_eq_zero_of_mem_decompositionGroup` for a locally constant
 cocycle, with no topology on `M`; this is the case of a cocycle with values in a discrete module. -/
-theorem IsCocycle₁.eq_zero_of_mem_decompositionGroup_of_isLocallyConstant (hc : IsCocycle₁ c)
+theorem IsCocycle₁.apply_eq_zero_of_mem_decompositionGroup_of_isLocallyConstant (hc : IsCocycle₁ c)
     (hlc : IsLocallyConstant c) [Q.IsPrime] {σ : Field.absoluteGaloisGroup F}
     (hσ : IsArithFrobAtIntegralPrime σ Q) (hI : ∀ g ∈ inertiaGroup F Q, c g = 0) (hσc : c σ = 0)
     {g : Field.absoluteGaloisGroup F} (hg : g ∈ decompositionGroup F Q) : c g = 0 :=
   letI : TopologicalSpace M := ⊥
   haveI : DiscreteTopology M := ⟨rfl⟩
-  hc.eq_zero_of_mem_decompositionGroup hlc.continuous hσ hI hσc hg
+  hc.apply_eq_zero_of_mem_decompositionGroup hlc.continuous hσ hI hσc hg
 
 /-- **Under vanishing on `I_Q`, vanishing on `D_Q` is decided at a Frobenius.** A continuous
 `1`-cocycle of `G_F` with values in a `T1` space that vanishes on `I_Q` vanishes on `D_Q` if and
@@ -81,6 +82,7 @@ theorem IsCocycle₁.forall_mem_decompositionGroup_eq_zero_iff [TopologicalSpace
     (hc : IsCocycle₁ c) (hcont : Continuous c) [Q.IsPrime] {σ : Field.absoluteGaloisGroup F}
     (hσ : IsArithFrobAtIntegralPrime σ Q) (hI : ∀ g ∈ inertiaGroup F Q, c g = 0) :
     (∀ g ∈ decompositionGroup F Q, c g = 0) ↔ c σ = 0 :=
-  ⟨fun h ↦ h σ hσ.mem_stabilizer, fun h _ ↦ hc.eq_zero_of_mem_decompositionGroup hcont hσ hI h⟩
+  ⟨fun h ↦ h σ hσ.mem_stabilizer,
+    fun h _ ↦ hc.apply_eq_zero_of_mem_decompositionGroup hcont hσ hI h⟩
 
 end groupCohomology

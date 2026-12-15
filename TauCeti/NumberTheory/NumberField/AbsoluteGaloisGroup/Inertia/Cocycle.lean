@@ -19,8 +19,8 @@ conjugate (`TauCeti.GaloisRep.exists_inertiaGroup_eq_map_conj`). When `I_{Q'}` a
 
 ## Main results
 
-* `groupCohomology.IsCocycle₁.eq_zero_of_mem_inertiaGroup_of_under_eq`: vanishing on `I_Q` passes
-  to `I_{Q'}` for `Q'` over the same prime of `𝓞 F`, when `I_{Q'}` acts trivially on `M`.
+* `groupCohomology.IsCocycle₁.apply_eq_zero_of_mem_inertiaGroup_of_under_eq`: vanishing on `I_Q`
+  passes to `I_{Q'}` for `Q'` over the same prime of `𝓞 F`, when `I_{Q'}` acts trivially on `M`.
 
 ## Provenance
 
@@ -43,8 +43,8 @@ variable {F : Type*} [Field F] {M : Type*} [AddCommGroup M]
 /-- **Vanishing on inertia passes to a conjugate prime when inertia acts trivially.** Let `Q` and
 `Q'` be primes of `O` over the same prime of `𝓞 F`, and let `I_{Q'}` act trivially on `M`. A
 `1`-cocycle of `G_F` that vanishes on `I_Q` vanishes on `I_{Q'}`. -/
-theorem IsCocycle₁.eq_zero_of_mem_inertiaGroup_of_under_eq [PerfectField F] (hc : IsCocycle₁ c)
-    [Q.IsPrime] [Q'.IsPrime] (hQQ' : Q.under (𝓞 F) = Q'.under (𝓞 F))
+theorem IsCocycle₁.apply_eq_zero_of_mem_inertiaGroup_of_under_eq [PerfectField F]
+    (hc : IsCocycle₁ c) [Q.IsPrime] [Q'.IsPrime] (hQQ' : Q.under (𝓞 F) = Q'.under (𝓞 F))
     (hI : ∀ g ∈ inertiaGroup F Q, c g = 0) (htriv : ∀ g ∈ inertiaGroup F Q', ∀ m : M, g • m = m)
     {g : Field.absoluteGaloisGroup F} (hg : g ∈ inertiaGroup F Q') : c g = 0 := by
   obtain ⟨s, hs⟩ := exists_inertiaGroup_eq_map_conj Q Q' hQQ'
