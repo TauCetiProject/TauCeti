@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Add
