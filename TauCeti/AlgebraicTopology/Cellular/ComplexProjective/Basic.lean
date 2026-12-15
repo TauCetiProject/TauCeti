@@ -82,7 +82,7 @@ private lemma isEmpty_cell_of_lt {k : ℕ} (hk : 2 * n < k) :
 
 /-- For `i ≤ n`, `CPⁿ` has exactly one cell of dimension `2i`. -/
 @[instance_reducible]
-private def uniqueCell {i : ℕ} (hi : i ≤ n) :
+def uniqueCellCWComplex {i : ℕ} (hi : i ≤ n) :
     Unique (cell (univ : Set (ComplexProjectiveSpace n)) (2 * i)) :=
   have h := Nat.card_eq_one_iff_unique.1 <| by
     rw [nat_card_cell_cwComplex, ite_eq_left_iff]
@@ -128,7 +128,7 @@ the coproduct over the unique `2i`-cell. -/
 def singularHomologyIso {i : ℕ} (hi : i ≤ n) :
     ((AlgebraicTopology.singularHomologyFunctor A (2 * i)).obj R).obj
         (TopCat.of (ComplexProjectiveSpace n)) ≅ R :=
-  letI := uniqueCell hi
+  letI := uniqueCellCWComplex hi
   singularHomologyIsoSigma R (2 * i) ≪≫ coproductUniqueIso _
 
 /-- **The odd-degree homology of complex projective space vanishes.** `Hₖ(CPⁿ; R) = 0` for odd

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.EntireHilbertSpace
+public import TauCeti.Analysis.HeisenbergModel.Fock.HilbertBasis
 public import TauCeti.Analysis.HeisenbergModel.HilbertCompletion
-import Mathlib.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
@@ -21,15 +21,27 @@ functions `F` on `ι → ℂ` with `∫ |F(z)|² exp (-|z|²) dμ(z) < ∞`, for
 extends to a unitary isomorphism, a linear isometric equivalence, of the completion of `𝓕(ε)` for
 `⟨·, ·⟩` (`TauCeti.ReproducingModel.HilbertCompletion`) onto `ℬ`.
 
+For a multi-index `α : ι →₀ ℕ` write `X^α` for the monomial, `α! = ∏ i, (α i)!` and `v_{X^α}`
+for the polynomial vector of `X^α` in `𝓕(ε)` (`TauCeti.Fock.polyVector`). As `𝔟 v_{X^α} = X^α`
+and the normalised monomials `(α!)^{-1/2} X^α` form a Hilbert basis of `ℬ`
+(`TauCeti.Fock.monomialBasis`), the vectors `(α!)^{-1/2} v_{X^α}` form a Hilbert basis, that is a
+complete orthonormal family, of the completion of `𝓕(ε)`.
+
 ## Main definitions
 
 * `TauCeti.Fock.bargmannUnitary`: the unitary isomorphism of the completion of `𝓕(ε)` for
   `⟨·, ·⟩` onto `ℬ` extending `𝔟`.
+* `TauCeti.Fock.completionMonomialBasis`: the Hilbert basis `α ↦ (α!)^{-1/2} v_{X^α}` of the
+  completion of `𝓕(ε)`.
 
 ## Main results
 
 * `TauCeti.Fock.bargmannUnitary_toHilbertCompletion`: on `𝓕(ε)` it is `𝔟`.
 * `TauCeti.Fock.bargmannUnitary_symm_bargmannL2`: its inverse maps `𝔟 v` to `v`.
+* `TauCeti.Fock.completionMonomialBasis_apply`: the basis vector of index `α` is
+  `(α!)^{-1/2} v_{X^α}`.
+* `TauCeti.Fock.bargmannUnitary_completionMonomialBasis`: the extension of `𝔟` maps it to the
+  normalised monomial `(α!)^{-1/2} X^α`.
 -/
 
 public noncomputable section
@@ -75,5 +87,29 @@ theorem bargmannUnitary_toHilbertCompletion (v : FockSpace ε) :
 theorem bargmannUnitary_symm_bargmannL2 (v : FockSpace ε) :
     (bargmannUnitary ε).symm (bargmannL2 ε v) = toHilbertCompletion v := by
   rw [LinearIsometryEquiv.symm_apply_eq, bargmannUnitary_toHilbertCompletion]
+
+/-- **The normalised monomial vectors form a Hilbert basis of the completion of the Fock space**:
+the Hilbert basis of the completion of `𝓕(ε)` for `⟨·, ·⟩` whose vector of index `α : ι →₀ ℕ` is
+`(α!)^{-1/2} v_{X^α}`, for the polynomial vector `v_{X^α}` of the monomial `X^α` and
+`α! = ∏ i, (α i)!` (`TauCeti.Fock.completionMonomialBasis_apply`). It is the Hilbert basis of
+normalised monomials of the Bargmann space, transported by the inverse of `bargmannUnitary ε`. -/
+def completionMonomialBasis :
+    HilbertBasis (ι →₀ ℕ) ℂ (HilbertCompletion (heisenbergDatum ε) (measure ι) (gaussian ι)) :=
+  (monomialBasis ι).mapₗᵢ (bargmannUnitary ε).symm
+
+/-- The extension of the Bargmann map sends the basis vector of index `α` of
+`completionMonomialBasis ε` to the normalised monomial `(α!)^{-1/2} X^α` of the Bargmann space. -/
+theorem bargmannUnitary_completionMonomialBasis (α : ι →₀ ℕ) :
+    bargmannUnitary ε (completionMonomialBasis ε α) = monomialBasis ι α := by
+  simp [completionMonomialBasis]
+
+/-- The basis vector of index `α` of `completionMonomialBasis ε` is `(α!)^{-1/2} v_{X^α}`, the
+normalised polynomial vector of the monomial `X^α`, with `α! = ∏ i, (α i)!`. -/
+@[simp]
+theorem completionMonomialBasis_apply (α : ι →₀ ℕ) :
+    completionMonomialBasis ε α = ((Real.sqrt (α.prod fun _ n ↦ (n.factorial : ℝ)))⁻¹ : ℂ) •
+      toHilbertCompletion (polyVector ε (MvPolynomial.monomial α 1)) := by
+  rw [← (bargmannUnitary ε).injective.eq_iff]
+  simp [bargmannUnitary_completionMonomialBasis]
 
 end TauCeti.Fock
