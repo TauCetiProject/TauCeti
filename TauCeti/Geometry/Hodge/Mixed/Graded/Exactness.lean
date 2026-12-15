@@ -57,7 +57,8 @@ theorem gradedMap_injective (f : Hom source target) (hf : Function.Injective f.t
       rw [← f.range_inf_WQ_eq_map_WQ]
       exact ⟨⟨x, rfl⟩, hx⟩
     obtain ⟨y, hy, he⟩ := hmem
-    exact (show (x : Vℚ) ∈ source.WQ (k - 1) by rwa [← hf he])
+    rw [Submodule.submoduleOf, Submodule.mem_comap, Submodule.subtype_apply]
+    rwa [← hf he]
 
 /-- A surjective morphism induces a surjection on each rational weight-graded piece. -/
 theorem gradedMap_surjective (f : Hom source target) (hf : Function.Surjective f.toRatLinearMap)
