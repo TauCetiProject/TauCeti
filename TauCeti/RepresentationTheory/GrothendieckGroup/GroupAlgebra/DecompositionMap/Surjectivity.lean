@@ -18,8 +18,9 @@ and residue field `k` of characteristic `p`, and let `E` be a finite group with 
 Sylow `p`-subgroup `Q`, in the sense that `Q` is a `p`-group and the quotient `E ⧸ Q` has
 order prime to `p`. Then the decomposition map
 `TauCeti.decompositionMap : G₀(K[E]) →+ G₀(k[E])` is surjective: every class in `G₀(k[E])`
-is the reduction class of a stable lattice in a finite-dimensional representation of `E`
-over `K`. Indeed, every finitely generated `k[E]`-module has finite length, so it suffices
+is an integral combination of reduction classes of stable lattices in finite-dimensional
+representations of `E` over `K`, so every class has a virtual preimage under the
+decomposition map. Indeed, every finitely generated `k[E]`-module has finite length, so it suffices
 to hit the class of a simple module, and a simple module is the reduction of a free
 `O`-lattice with simple generic fibre by
 `IsPGroup.exists_reductionK0_eq_exactK0_of_isSimpleModule`.
@@ -224,9 +225,10 @@ private theorem exists_decompositionMap_eq_of_isSimpleModule
   exact ⟨ExactK0.of (FGModuleCat.of K[E] (Representation.baseChange K ρ).asModule),
     (decompositionMap_of_baseChange ρ).trans hred⟩
 
-/-- **Every class in `G₀(k[E])` is a decomposition row**, for `E` finite: finitely
-generated modules over the Artinian ring `k[E]` have finite length, and induction on a
-simple-quotient filtration expresses every class as a sum of simple classes. -/
+/-- **Every actual module class in `G₀(k[E])` has a preimage under the decomposition
+map**, for `E` finite: finitely generated modules over the Artinian ring `k[E]` have
+finite length, and induction on a simple-quotient filtration expresses the class of a
+module as a sum of simple classes, each of which has a preimage. -/
 private theorem exists_decompositionMap_eq_exactK0_of
     {Q : Subgroup E} (hQ : IsPGroup p Q) [Q.Normal] [Finite Q]
     (hquot : ¬ p ∣ Nat.card (E ⧸ Q))
