@@ -48,6 +48,8 @@ Monster.
 
 ## Main results
 
+* `TauCeti.BinaryCode.associatorForm_smul_smul_apply`: the associator form of a code is invariant
+  under the coordinate permutations preserving the code.
 * `TauCeti.BinaryCode.CodeLoop.exists_mulEquiv_forall_word_eq_apply`: an additive isomorphism of
   codes that preserves weights modulo eight lifts to an isomorphism of their code loops.
 * `TauCeti.BinaryCode.CodeLoop.mem_range_diagonalAut_iff`: the automorphisms of a code loop above
@@ -77,6 +79,20 @@ open Finset Matrix
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] {C : LinearCode (ZMod 2) ι}
   {D : LinearCode (ZMod 2) κ}
+
+/-! ### The associator form and coordinate permutations -/
+
+/-- **The associator form is invariant under the coordinate permutations preserving the code**:
+for such a permutation `e`, the codewords `e • d`, `e • d'` and `f` meet in as many coordinates
+as `d`, `d'` and `e⁻¹ • f`. -/
+theorem associatorForm_smul_smul_apply (e : permutationAut C) (d d' f : C) :
+    associatorForm C (e • d) (e • d') f = associatorForm C d d' (e⁻¹ • f) := by
+  obtain ⟨σ, hσ⟩ := mem_permutationGroup.mp (permutationAut_le_permutationGroup e.property)
+  obtain ⟨g, rfl⟩ : ∃ g : C, f = e • g := ⟨e⁻¹ • f, (smul_inv_smul e f).symm⟩
+  simp only [inv_smul_smul, associatorForm_apply, coe_smul_permutationAut, ← hσ,
+    LinearEquiv.funCongrLeft_apply, dotProduct, Pi.mul_apply, LinearMap.funLeft_apply]
+  exact Equiv.sum_comp σ.symm fun i ↦
+    (d : ι → ZMod 2) i * (d' : ι → ZMod 2) i * (g : ι → ZMod 2) i
 
 /-! ### Pulling back factor sets -/
 

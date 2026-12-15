@@ -94,7 +94,7 @@ theorem LipschitzWith.exists_seq_contDiff_hasCompactSupport_tendstoUniformly_ae_
         ∀ x, g n x ∈ C) ∧ TendstoUniformly g f atTop ∧
       ∀ᵐ x ∂μ, Tendsto (fun n ↦ fderiv ℝ (g n) x) atTop (𝓝 (fderiv ℝ f x)) := by
   obtain ⟨δ, hδ, s, hs, hsU, hfs, hgs⟩ :=
-    hfc.exists_shrinking_normed_convolution_tsupport_subset (μ := μ) hU hfU
+    hfc.exists_shrinking_normed_convolution_tsupport_subset (μ := μ) (hU.mem_nhdsSet.2 hfU)
   let ρ : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking hδ
   let g (n : ℕ) := (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] f
   have hρ := ContDiffBump.tendsto_rOut_shrinking (c := (0 : E)) hδ
@@ -102,7 +102,8 @@ theorem LipschitzWith.exists_seq_contDiff_hasCompactSupport_tendstoUniformly_ae_
   obtain ⟨a, ha, hconv⟩ := hmed.exists_seq_tendsto_ae
   refine ⟨g ∘ a, s, hs, hsU, hfs, fun n ↦ ⟨(ρ (a n)).contDiff_normed_convolution
     hf.continuous.locallyIntegrable, hf.normed_convolution _, hgs (a n),
-    (ρ (a n)).normed_convolution_mem_of_convex hC hCc hf.continuous.locallyIntegrable hfC⟩, ?_, ?_⟩
+    (ρ (a n)).normed_convolution_mem_of_convex hC hCc hf.continuous.locallyIntegrable
+      (.of_forall hfC)⟩, ?_, ?_⟩
   · have hu := ContDiffBump.tendstoUniformly_normed_convolution (μ := μ) hρ hf.uniformContinuous
     rw [Metric.tendstoUniformly_iff] at hu ⊢
     exact fun ε hε ↦ (ha.tendsto_atTop.eventually (hu ε hε))

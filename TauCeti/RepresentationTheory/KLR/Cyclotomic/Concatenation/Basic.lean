@@ -260,3 +260,16 @@ theorem concat_zeroStrand_tmul_right (n : ℕ) (z : CyclotomicQuiverHeckeAlgebra
   simp
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
+
+namespace TauCeti.KLR.QuiverHeckeAlgebra
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n : ℕ}
+
+/-- The cyclotomic factor commutes with the placement of every sequence idempotent. -/
+theorem commute_cyclotomicFactor_blockMap_e {a l : ℕ} (h : a + l ≤ n + 1)
+    (i : Fin l → I) : Commute (cyclotomicFactor P Λ n) (blockMap P a l (n + 1) h (e i)) := by
+  rw [blockMap_e]
+  exact Commute.sum_right _ _ _ fun j _ ↦ commute_cyclotomicFactor_e j
+
+end TauCeti.KLR.QuiverHeckeAlgebra
