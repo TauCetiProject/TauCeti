@@ -28,6 +28,9 @@ For a function `W : G → EuclideanSpace ℂ I` and two heads `p, q : ℕ → �
   under `besselU` by the character `ψ = TauCeti.besselAddChar`;
 * `TauCeti.FloorDatum.IsCut`: `W` is a cut Bessel function, of frequency `levelUnit⁻¹` and
   supported on the translates of the box by `besselU`;
+* `TauCeti.FloorDatum.IsBessel.norm_map_unipotent_mul`: the norm of a Bessel function is
+  invariant under `besselU`, and `TauCeti.FloorDatum.IsCut.eq_zero_of_forall_not_mem_box`:
+  a cut Bessel function vanishes where no `besselU` translate lies in the box;
 * `TauCeti.frameCorrelation`: the correlation `⟨W x, W (d y)⟩`;
 * `TauCeti.FloorDatum.headDensity`: the head density `κ_j(p, q)`;
 * `TauCeti.FloorDatum.pairingNormSq`: the squared pairing norm `‖k‖²` of the correlation;
@@ -90,11 +93,12 @@ def weylRatio (F : FloorDatum G I) (j : ℕ) (p q : ℕ → ℂˣ) : G :=
   (F.weylElem j q)⁻¹ * F.weylElem j p
 
 /-- The density `κ_j` of two heads `p`, `q`: the product over `a < j` of
-`‖p a * q a‖ ^ (d a / 2)` with `d a = k + 1 + 2 * (ϱ - (a + 1))`, the power `d a / 2` written
-as the `d a`-th power of a square root. -/
+`‖p a * q a‖ₑ ^ (d a)` with `d a = k + 1 + 2 * (ϱ - (a + 1))`. The source raises the modulus
+of `p a * q a` to the power `d a / 2`; at the complex place the modulus is the squared norm,
+so that power is the `d a`-th power of the ordinary norm. -/
 noncomputable def headDensity (F : FloorDatum G I) (j : ℕ) (p q : ℕ → ℂˣ) : ℝ≥0∞ :=
   ∏ a ∈ Finset.range j,
-    (‖((p a * q a : ℂˣ) : ℂ)‖ₑ ^ (2⁻¹ : ℝ)) ^ (F.k + 1 + 2 * (F.rho - (a + 1)))
+    ‖((p a * q a : ℂˣ) : ℂ)‖ₑ ^ (F.k + 1 + 2 * (F.rho - (a + 1)))
 
 /-- The head density of floor `0` is `1`: the product is empty. -/
 theorem headDensity_zero (F : FloorDatum G I) (p q : ℕ → ℂˣ) :
@@ -155,6 +159,28 @@ theorem IsCut.isBessel (F : FloorDatum G I) {W : G → EuclideanSpace ℂ I}
     (hW : F.IsCut W) : F.IsBessel W F.levelUnit⁻¹ :=
   hW.toIsBessel
 
+/-- The norm of a Bessel function is invariant under the Bessel unipotent subgroup: left
+translation by `u ∈ 𝐔` multiplies `W x` by the character value `ψ (η σ₀(u))`, of norm `1`. -/
+theorem IsBessel.norm_map_unipotent_mul (F : FloorDatum G I) {W : G → EuclideanSpace ℂ I}
+    {η : ℂˣ} (hW : F.IsBessel W η) {u : G} (hu : u ∈ F.besselU) (x : G) :
+    ‖W (u * x)‖ = ‖W x‖ := by
+  rw [hW.map_unipotent_mul u hu x, norm_smul, norm_besselAddChar, one_mul]
+
+/-- A cut Bessel function vanishes at `x` when no translate of `x` by the Bessel unipotent
+subgroup lies in the box. -/
+theorem IsCut.eq_zero_of_forall_not_mem_box (F : FloorDatum G I)
+    {W : G → EuclideanSpace ℂ I} (hW : F.IsCut W) {x : G}
+    (hx : ∀ u ∈ F.besselU, u * x ∉ F.boxSet) : W x = 0 := by
+  by_contra h
+  obtain ⟨u, hu, hux⟩ := hW.exists_mul_mem_box h
+  exact hx u hu hux
+
+/-- The norm of a cut Bessel function is invariant under the Bessel unipotent subgroup. -/
+theorem IsCut.norm_map_unipotent_mul (F : FloorDatum G I) {W : G → EuclideanSpace ℂ I}
+    (hW : F.IsCut W) {u : G} (hu : u ∈ F.besselU) (x : G) :
+    ‖W (u * x)‖ = ‖W x‖ :=
+  IsBessel.norm_map_unipotent_mul F (IsCut.isBessel F hW) hu x
+
 /-- The squared `L²` norm of the correlation `⟪W x, W y⟫` for the quotient measure from
 floor `0` in both variables, which stands for integration over `𝐔 ∖ G`. -/
 noncomputable def pairingNormSq (F : FloorDatum G I) (W : G → EuclideanSpace ℂ I) : ℝ≥0∞ :=
@@ -170,9 +196,9 @@ noncomputable def partialCorrelationProduct (F : FloorDatum G I) (j : ℕ)
     conj (F.partialCorrelation j (frameCorrelation W d) (w⁻¹ * g) (w⁻¹ * g * x))
 
 /-- At the position `x` and the point `g`, the double integral
-`∫∫ ω (σ τ⁻¹) k (σ g, σ g x) conj (k' (τ w⁻¹ g, τ w⁻¹ g x)) dθ_j (τ) dθ_j (σ)`, where
-`w = F.weylRatio j p q` and `k`, `k'` are the partial correlation products from floor `j + 1`
-on for the twist `w`. -/
+`∫∫ ω (σ τ⁻¹) k (σ g, σ g x) conj (k' (τ w_p⁻¹ g, τ w_p⁻¹ g x)) dθ_j (τ) dθ_j (σ)`, where
+`w_p = F.weylElem j p` and `k`, `k'` are the partial correlation products from floor `j + 1`
+on for the twist `F.weylRatio j p q`. -/
 noncomputable def formIntegrand (F : FloorDatum G I) (j : ℕ) (p q : ℕ → ℂˣ)
     (W : G → EuclideanSpace ℂ I) (x : G) (ω : G → ℂ) (g : G) : ℂ :=
   ∫ σ : G, ∫ τ : G, ω (σ * τ⁻¹) *
