@@ -40,6 +40,8 @@ projection are defined to be zero, even for nonzero constant functions.
 * `TauCeti.norm_chebyshevCoeff_le`: a bound `M` on `[-1, 1]` gives `‖a_k‖ ≤ c_k M`.
 * `TauCeti.chebyshevProj_eval_of_degree_le`: the projection reproduces polynomials of degree
   at most `n`.
+* `TauCeti.chebyshevCoeff_eval_eq_zero_of_degree_le`: the coefficient `a_{n+1}` of a polynomial
+  of degree at most `n` vanishes.
 
 The integration-free interpolation and aliasing API lives in
 `TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation`.
@@ -297,5 +299,15 @@ theorem chebyshevProj_eval_of_degree_le {p : ℝ[X]} (n : ℕ) (hp : p.degree �
       funext x
       simp
     rw [heval, chebyshevProj_smul, hq]
+
+/-- The Chebyshev coefficient `a_{n+1}` of a polynomial of degree at most `n` vanishes. -/
+theorem chebyshevCoeff_eval_eq_zero_of_degree_le {p : ℝ[X]} {n : ℕ} (hp : p.degree ≤ n) :
+    chebyshevCoeff (fun x ↦ p.eval x) (n + 1) = 0 := by
+  -- the projections of degree `n` and `n + 1` both reproduce `p`; compare them at `1`
+  have hle : p.degree ≤ (n + 1 : ℕ) := hp.trans (by exact_mod_cast Nat.le_succ n)
+  have h := congrFun (chebyshevProj_eval_of_degree_le (n + 1) hle) 1
+  rw [chebyshevProj_succ, chebyshevProj_eval_of_degree_le n hp, Chebyshev.T_eval_one,
+    one_smul, add_eq_left] at h
+  exact h
 
 end TauCeti
