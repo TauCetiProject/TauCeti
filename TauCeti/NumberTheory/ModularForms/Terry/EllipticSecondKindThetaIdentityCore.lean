@@ -101,7 +101,7 @@ theorem jacobiThetaThree_sq_smul_of_mem_Gamma_four {γ : SL(2, ℤ)}
   simp only [TauCeti.jacobiThetaThree_zero] at hθ ⊢
   have hθ' : jacobiTheta ((γ • z : UpperHalfPlane) : ℂ) =
       TauCeti.thetaAutomorphy δ w * jacobiTheta (z : ℂ) := by
-    convert hθ using 1 <;> ring
+    convert hθ using 1 <;> ring_nf
   rw [hθ', mul_pow, hj]
 
 /-- The level-four combination of native weight-two Eisenstein series occurring in the
@@ -915,7 +915,7 @@ private theorem hasSum_thetaThreeQCoeff_comp_index (z : UpperHalfPlane) :
       rw [← Complex.exp_natCast_mul]
       congr 1
       norm_cast
-      ring
+      ring_nf
     · ring
   have ha : HasSum a (jacobiThetaThree 0 z) := by
     apply (hasSum_nat_add_iff' 1).mp
@@ -1036,7 +1036,7 @@ theorem qExpansion_jacobiThetaFour_coeff_zero_one_two_three :
   have hs3 : Nat.sqrt 3 = 1 := (Nat.eq_sqrt'.2 ⟨by norm_num, by norm_num⟩).symm
   have he : cexp (2 * π * I / 2) = -1 := by
     convert Complex.exp_pi_mul_I using 1
-    ring
+    ring_nf
   norm_num [qExpansion_jacobiThetaFour_coeff, thetaThreeQCoeff,
     Function.Periodic.qParam, ← Complex.exp_natCast_mul, hs3, he]
 

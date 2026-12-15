@@ -120,7 +120,7 @@ private theorem hasDerivAt_qParam_two (τ : ℂ) :
   · simp only [id_eq]
     unfold Function.Periodic.qParam
     norm_num
-    ring
+    ring_nf
 
 private theorem cuspEuler_eq (f : UpperHalfPlane → ℂ) (g : ℂ → ℂ)
     (hfper : Function.Periodic (f ∘ UpperHalfPlane.ofComplex) 2) {τ : ℂ}

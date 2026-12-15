@@ -444,6 +444,25 @@ theorem seminormalPiEquiv_seminormalPathIdempotent
       diagonal (fun U => if ⟨μ, U⟩ = t then 1 else 0) := by
   simp only [seminormalPathIdempotent, seminormalPiEquiv_seminormalDiagonal, Pi.single_apply]
 
+/-- In split coordinates a path idempotent is the diagonal matrix unit of its tableau in the
+block of its shape. -/
+theorem seminormalPiEquiv_seminormalPathIdempotent_eq_single
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    seminormalPiEquiv hn (seminormalPathIdempotent hn t) = Pi.single t.1 (single t.2 t.2 1) := by
+  classical
+  obtain ⟨μ, t⟩ := t
+  funext ν
+  rw [seminormalPiEquiv_seminormalPathIdempotent]
+  by_cases h : ν = μ
+  · subst h
+    ext a b
+    simp only [Pi.single_eq_same, diagonal_apply, single_apply, Sigma.mk.injEq, heq_eq_eq,
+      true_and]
+    by_cases hab : a = b <;> by_cases hat : a = t <;> grind
+  · ext a b
+    simp [h, diagonal_apply]
+
 /-- The image of a path idempotent acts on a seminormal vector by retaining only its selected
 tableau coordinate. -/
 @[simp↓]
@@ -619,6 +638,16 @@ theorem seminormalCentralIdempotent_mul
     seminormalCentralIdempotent hn μ * seminormalCentralIdempotent hn ν =
       if μ = ν then seminormalCentralIdempotent hn μ else 0 :=
   (completeOrthogonalIdempotents_seminormalCentralIdempotent hn).toOrthogonalIdempotents.mul_eq μ ν
+
+/-- The central shape idempotent is the sum of the path idempotents of its shape. -/
+@[simp]
+theorem sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) :
+    ∑ t, seminormalPathIdempotent hn ⟨μ, t⟩ = seminormalCentralIdempotent hn μ :=
+  (seminormalPiEquiv hn).injective <| by
+    rw [seminormalPiEquiv_sum_seminormalPathIdempotent,
+      seminormalPiEquiv_seminormalCentralIdempotent]
 
 /-- The central shape idempotents resolve the identity. -/
 @[simp]

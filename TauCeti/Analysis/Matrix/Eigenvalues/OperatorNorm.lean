@@ -23,12 +23,13 @@ For an empty source the operator norm is zero by subsingleton elimination, and
 `spectrum.of_subsingleton` gives the empty Gram spectrum. Conversely, a positive operator norm
 forces a nonempty source.
 
-For a Hermitian matrix, each ordered eigenvalue is bounded in absolute value by the operator
-norm, and the `2 * k`-th power of the operator norm is bounded by the real trace of the
-`2 * k`-th matrix power, provided the matrix is nonempty when `k = 0`. This is the trace bound
-behind moment estimates for the operator norm of random matrices. For a positive-semidefinite
-matrix, every power of the operator norm, that is of the largest eigenvalue, is bounded by the
-real trace of the same matrix power, again provided the matrix is nonempty for the zeroth power.
+For a Hermitian matrix, each ordered eigenvalue, and the largest eigenvalue, is bounded in
+absolute value by the operator norm, and the `2 * k`-th power of the operator norm is bounded by
+the real trace of the `2 * k`-th matrix power, provided the matrix is nonempty when `k = 0`. This
+is the trace bound behind moment estimates for the operator norm of random matrices. For a
+positive-semidefinite matrix, every power of the operator norm, that is of the largest eigenvalue,
+is bounded by the real trace of the same matrix power, again provided the matrix is nonempty for
+the zeroth power.
 A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at least `t`, or its
 negative has one.
 
@@ -164,6 +165,17 @@ theorem IsHermitian.norm_eigenvalues₀_le_l2_opNorm {A : Matrix n n 𝕜}
   rw [hA.l2_opNorm_eq_norm_eigenvalues]
   simpa only [hA.eigenvalues_apply_equivOfCardEq] using
     norm_le_pi_norm hA.eigenvalues (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n)) j)
+
+/-- The largest eigenvalue of a Hermitian matrix is bounded in absolute value by the Euclidean
+operator norm. On an empty index type both sides are `0`. -/
+theorem IsHermitian.abs_iSup_eigenvalues_le_l2_opNorm {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) : |⨆ i, hA.eigenvalues i| ≤ ‖A‖ := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · rw [Real.iSup_of_isEmpty, abs_zero]
+    exact norm_nonneg _
+  obtain ⟨i, hi⟩ := Finite.ciSup_mem hA.eigenvalues
+  rw [← hi, ← Real.norm_eq_abs, hA.l2_opNorm_eq_norm_eigenvalues]
+  exact norm_le_pi_norm _ i
 
 /-- For a Hermitian matrix, the `2*k`-th power of the Euclidean operator norm is bounded by the
 real trace of its `2*k`-th power. The dimension must be nonempty only for `k = 0`, where the

@@ -34,7 +34,8 @@ unique, as `ν` has a positive density. The inner product is
   inner products and has dense range, because the polynomials `𝔟 v_P = P` are dense in `ℬ`
   (`TauCeti.Fock.exists_integral_norm_sub_eval_sq_mul_exp_lt`). By the universal property of the
   completion, these two facts give the extension of `𝔟` to a unitary isomorphism of the completion
-  of `𝓕(ε)` for its inner product onto `ℬ`; that completion is not constructed here.
+  of `𝓕(ε)` for its inner product onto `ℬ`, constructed in
+  `TauCeti.Analysis.HeisenbergModel.Fock.Completion` (`TauCeti.Fock.bargmannUnitary`).
 
 ## Main definitions
 
