@@ -221,6 +221,15 @@ theorem chevalleyGraphAut_frobenius_mem_weylSubgroup (hσ : σ ∈ t.diagramSymm
   rw [chevalleyGraphAut_mem_weylSubgroup_iff, ChevalleyDatum.frobenius_def]
   exact (t.scChevalleyDatum ht).weylSubgroup_le_comap A (iterateFrobenius A p k) hg
 
+/-- The graph–Frobenius map preserves the Weyl subgroup, as an inclusion of subgroups. -/
+theorem map_weylSubgroup_chevalleyGraphAut_comp_frobenius_le (hσ : σ ∈ t.diagramSymmetry)
+    (p k : ℕ) (A : Type v) [CommRing A] [ExpChar A p] :
+    ((t.scChevalleyDatum ht).weylSubgroup A).map
+        ((t.chevalleyGraphAut ht hσ A : _ →* _).comp ((t.scChevalleyDatum ht).frobenius p k A)) ≤
+      (t.scChevalleyDatum ht).weylSubgroup A := by
+  rintro _ ⟨n, hn, rfl⟩
+  exact t.chevalleyGraphAut_frobenius_mem_weylSubgroup ht hσ p k A hn
+
 /-- **The graph–Frobenius map on the torus**: it raises the parameters to the power `p ^ k` and
 relabels them by the inverse symmetry. -/
 theorem chevalleyGraphAut_frobenius_torusPoints (hσ : σ ∈ t.diagramSymmetry) (p k : ℕ)

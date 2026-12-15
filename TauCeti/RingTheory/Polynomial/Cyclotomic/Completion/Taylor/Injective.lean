@@ -58,6 +58,8 @@ the expansion at `i` forgets the component at `-i`.
   `TauCeti.CycloCompletion.isDomain_int_of_isCycloAdjConnected`: a connected cyclotomic completion
   containing a positive order at which `R` is separated as above is a domain; over `ℤ`, any
   connected one containing a positive order.
+* `TauCeti.CycloCompletion.isDomain_int_pos`: the Habiro ring `ℤ[q]^{ℕ_{>0}}` is a domain, as an
+  instance.
 
 ## References
 
@@ -220,6 +222,11 @@ theorem isDomain_of_isCycloAdjConnected [IsDomain R] {S : Set ℕ} (hS : IsCyclo
 theorem isDomain_int_of_isCycloAdjConnected {S : Set ℕ} (hS : IsCycloAdjConnected ℤ S) {n : ℕ}
     (hn : n ∈ S) (hpos : 0 < n) : IsDomain (CycloCompletion ℤ S) :=
   isDomain_of_isCycloAdjConnected hS hn hpos fun _ hp _ _ ↦ hp.isHausdorff_int_span_singleton
+
+/-- The Habiro ring `ℤ[q]^{ℕ_{>0}}`, the integral completion at all positive orders, is a domain
+(Habiro, Corollary 5.1). -/
+instance isDomain_int_pos : IsDomain (CycloCompletion ℤ {n | 0 < n}) :=
+  isDomain_int_of_isCycloAdjConnected isCycloAdjConnected_int_pos (n := 1) Nat.one_pos Nat.one_pos
 
 end CycloCompletion
 

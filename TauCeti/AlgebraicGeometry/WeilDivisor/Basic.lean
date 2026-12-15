@@ -266,6 +266,19 @@ lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor 
     coeff (pullback hf D) x = coeff D (f x) :=
   Finsupp.comapDomain_apply f D hf.injOn x
 
+/-- Pullback along an injection preserves the coefficientwise order. -/
+lemma pullback_mono {f : X → Y} (hf : Function.Injective f) : Monotone (pullback hf) := by
+  intro D E h x
+  simpa only [← coeff_eq_apply, coeff_pullback] using h (f x)
+
+/-- The pullback vanishes exactly when all coefficients along the injection vanish. -/
+lemma pullback_eq_zero_iff {f : X → Y} (hf : Function.Injective f) {D : WeilDivisor Y} :
+    pullback hf D = 0 ↔ ∀ x, D (f x) = 0 := by
+  constructor
+  · intro h x
+    rw [← coeff_eq_apply, ← coeff_pullback hf, h, coeff_zero]
+  · exact fun h ↦ ext fun x ↦ by rw [coeff_pullback, coeff_zero, coeff_eq_apply, h]
+
 /-- A point lies in the support of a pulled-back divisor exactly when its image lies in the
 support of the divisor. -/
 @[simp high, grind =]
