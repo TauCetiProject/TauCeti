@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Integrability of functions of polynomial growth against Gaussian measures
@@ -24,6 +27,10 @@ of polynomial growth of a Gaussian random variable has moments of every finite o
 a function of polynomial growth is integrable for a Gaussian measure
 (`ProbabilityTheory.IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow`), for instance the
 polynomial weights `(1 + ‖x‖) ^ n` (`ProbabilityTheory.IsGaussian.integrable_one_add_norm_pow`).
+
+The maximum of the coordinates of a Gaussian vector of `EuclideanSpace ℝ ι` is integrable
+(`ProbabilityTheory.IsGaussian.integrable_sup'_apply`); this is the integrand of the Gaussian
+comparison inequalities for expected maxima.
 -/
 
 public section
@@ -107,5 +114,16 @@ theorem integrable_of_norm_le_mul_one_add_norm_pow {g : E → F} (hg : AEStrongl
 theorem integrable_one_add_norm_pow (n : ℕ) : Integrable (fun x : E ↦ (1 + ‖x‖) ^ n) μ :=
   integrable_of_norm_le_mul_one_add_norm_pow (C := 1) (m := n) (by fun_prop)
     (fun x ↦ by simp [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + ‖x‖)])
+
+end ProbabilityTheory.IsGaussian
+
+namespace ProbabilityTheory.IsGaussian
+
+/-- The maximum of the coordinates of a Gaussian vector is integrable. -/
+theorem integrable_sup'_apply {ι : Type*} [Fintype ι] [Nonempty ι]
+    {μ : Measure (EuclideanSpace ℝ ι)} [IsGaussian μ] :
+    Integrable (fun x : EuclideanSpace ℝ ι ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i)
+      μ :=
+  integrable_finset_sup' _ fun i _ ↦ IsGaussian.integrable_id.eval_piLp i
 
 end ProbabilityTheory.IsGaussian

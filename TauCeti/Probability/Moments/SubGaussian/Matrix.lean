@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Net
 import TauCeti.Analysis.InnerProductSpace.BilinearNet
+import TauCeti.Analysis.Matrix.EuclideanLin.ToMatrix
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
@@ -53,16 +54,6 @@ namespace ProbabilityTheory
 private def matrixBilinear {m n : Type*} [Fintype m] [Fintype n]
     (A : Matrix m n ℝ) (x : EuclideanSpace ℝ n) (y : EuclideanSpace ℝ m) : ℝ :=
   ∑ p : m × n, (y p.1 * x p.2) * A p.1 p.2
-
-private lemma inner_toEuclideanLin_eq_matrixBilinear {m n : Type*}
-    [Fintype m] [Fintype n] [DecidableEq n]
-    (A : Matrix m n ℝ) (x : EuclideanSpace ℝ n) (y : EuclideanSpace ℝ m) :
-    Inner.inner ℝ y ((LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin A)) x) =
-      matrixBilinear A x y := by
-  rw [real_inner_comm]
-  simp only [matrixBilinear, Fintype.sum_prod_type, LinearMap.coe_toContinuousLinearMap',
-    Matrix.toLpLin_apply, PiLp.inner_apply, Matrix.mulVec, dotProduct,
-    RCLike.inner_apply, conj_trivial, Finset.mul_sum, mul_assoc, mul_comm]
 
 section RandomMatrix
 
@@ -161,7 +152,7 @@ private lemma matrix_l2_opNorm_gt_subset_bilinear_net_events [DecidableEq n]
       (η := (1 / 4 : ℝ≥0)) (by norm_num) hu
       (hMs.trans Metric.sphere_subset_closedBall)
       (fun x hx y hy ↦ by
-        rw [inner_toEuclideanLin_eq_matrixBilinear]
+        rw [LinearMap.coe_toContinuousLinearMap', Matrix.inner_toEuclideanLin_eq_sum_prod]
         exact (hcon x hx y hy).le) hNcover hMcover
   have hfactor : (1 - 2 * ((1 / 4 : ℝ≥0) : ℝ))⁻¹ = 2 := by norm_num
   rw [hfactor] at hbound
