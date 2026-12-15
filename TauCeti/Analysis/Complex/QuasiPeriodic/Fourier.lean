@@ -43,11 +43,15 @@ exponent `μ` is the sum of `∑ c_n e^{(μ + 2πin/T)z}`, where `c_n` are the F
 * `TauCeti.hasSum_fourierCoeffOn_mul_cexp` and `TauCeti.superGeometricDecay_fourierCoeffOn`:
   Fourier expansion of entire functions with `s (z + T) = exp (μT) * s z`, and super-geometric
   decay of its coefficients.
+* `TauCeti.tsum_mul_cexp_add_ofReal` and `TauCeti.fourierCoeffOn_tsum_mul_cexp`: conversely,
+  `∑ c_n e^{(μ + 2πin/T)z}` satisfies `s (z + T) = exp (μT) * s z`, and for absolutely summable
+  `c` the `c_n` are its Fourier coefficients on `[0, T]`.
 * `TauCeti.tendsto_twistedFourierCoeff_zero`: Riemann–Lebesgue decay of `twistedFourierCoeff`.
 * `TauCeti.eq_zero_of_twistedFourierCoeff_eq_zero`: an entire function with all twisted Fourier
   coefficients zero vanishes identically.
 * `TauCeti.periodic_cexp_mul_of_add_one`: `1`-periodicity of `z ↦ exp (-2πi(m + α)z) * s z` for
-  quasi-periodic `s`.
+  quasi-periodic `s`, and `TauCeti.periodic_cexp_neg_mul_mul`: `T`-periodicity of
+  `z ↦ exp (-μz) * s z` when `s (z + T) = exp (μT) * s z`.
 
 ## References
 
@@ -138,7 +142,7 @@ theorem periodic_cexp_mul_of_add_one {α : ℝ} {s : ℂ → ℂ}
   rw [hexp, Complex.exp_add _ ((-m : ℤ) * (2 * π * I)), Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
 /-- If `s (z + T) = exp (μT) * s z`, then `z ↦ exp (-μz) * s z` is `T`-periodic. -/
-private lemma periodic_cexp_neg_mul_mul {T : ℝ} {μ : ℂ} {s : ℂ → ℂ}
+theorem periodic_cexp_neg_mul_mul {T : ℝ} {μ : ℂ} {s : ℂ → ℂ}
     (hper : ∀ z, s (z + T) = cexp (μ * T) * s z) :
     Function.Periodic (fun z ↦ cexp (-(μ * z)) * s z) T := by
   intro z
@@ -180,6 +184,50 @@ theorem superGeometricDecay_fourierCoeffOn {T : ℝ} (hT : 0 < T) {μ : ℂ} {s 
   .of_summable_norm_mul_zpow fun _ hρ ↦
     (hasLaurentSeriesOnAnnulus_cuspFunction_cexp_neg_mul_mul hT hs hper).summable_norm_mul_zpow hρ
       ENNReal.ofReal_lt_top
+
+/-- Shifting `z` by `T` multiplies `∑' n, c n * e^{(μ + 2πin/T)z}` by `e^{μT}`, for every
+`c : ℤ → ℂ`: the sum of such a series satisfies `s (z + T) = exp (μT) * s z`. -/
+theorem tsum_mul_cexp_add_ofReal (c : ℤ → ℂ) (T : ℝ) (μ z : ℂ) :
+    ∑' n, c n * cexp ((μ + n * (2 * π * I / T)) * (z + T)) =
+      cexp (μ * T) * ∑' n, c n * cexp ((μ + n * (2 * π * I / T)) * z) := by
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp
+  rw [← tsum_mul_left]
+  refine tsum_congr fun n ↦ ?_
+  have hT' : (T : ℂ) ≠ 0 := ofReal_ne_zero.2 hT
+  calc c n * cexp ((μ + n * (2 * π * I / T)) * (z + T))
+      = c n * cexp (μ * T + (μ + n * (2 * π * I / T)) * z + n * (2 * π * I)) := by
+        congr 2
+        field_simp
+        ring
+    _ = cexp (μ * T) * (c n * cexp ((μ + n * (2 * π * I / T)) * z)) := by
+        rw [Complex.exp_add, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I]
+        ring
+
+/-- **The coefficients of an exponential series.** If `∑ ‖c_n‖ < ∞` and `T > 0`, the `c_n` are the
+Fourier coefficients on `[0, T]` of `t ↦ exp (-μt) * ∑ c_n e^{(μ + 2πin/T)t}`. This is the converse
+of `TauCeti.hasSum_fourierCoeffOn_mul_cexp`. -/
+theorem fourierCoeffOn_tsum_mul_cexp {T : ℝ} (hT : 0 < T) {c : ℤ → ℂ}
+    (hc : Summable fun n ↦ ‖c n‖) (μ : ℂ) (m : ℤ) :
+    AddCircle.fourierCoeffOn hT
+      (fun t : ℝ ↦ cexp (-(μ * t)) * ∑' n, c n * cexp ((μ + n * (2 * π * I / T)) * t)) m =
+      c m := by
+  have : Fact (0 < T - 0) := ⟨by simpa using hT⟩
+  have hT' : (T : ℂ) ≠ 0 := ofReal_ne_zero.2 hT.ne'
+  -- The function is the lift of `∑ c_n e^{2πint/T}` from the circle of length `T`.
+  have hf : (fun t : ℝ ↦ cexp (-(μ * t)) * ∑' n, c n * cexp ((μ + n * (2 * π * I / T)) * t)) =
+      fun t : ℝ ↦ ∑' n, AddCircle.fourier n (t : AddCircle (T - 0)) • c n := by
+    funext t
+    rw [← tsum_mul_left]
+    refine tsum_congr fun n ↦ ?_
+    rw [AddCircle.fourier_coe_apply, smul_eq_mul, mul_left_comm, ← Complex.exp_add, mul_comm]
+    congr 2
+    push_cast
+    field_simp
+    ring
+  rw [hf, ← congrFun (AddCircle.fourierCoeff_tsum_fourier_smul (T := T - 0) hc) m,
+    AddCircle.fourierCoeffOn_eq_integral,
+    AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, add_sub_cancel]
 
 /-- `twistedFourierCoeff α s` are the Fourier coefficients on `[0, 1]` of `t ↦ exp (-μt) * s t`
 for `μ = 2πiα`. -/

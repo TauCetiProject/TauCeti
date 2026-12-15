@@ -35,10 +35,7 @@ Fourier coefficients of the Mathieu functions rest.
 * `TauCeti.IsMathieuRecurrence.superGeometricDecay`: a bounded solution of the recurrence
   decays faster than every geometric sequence, `‖c_n‖ ≤ C r^{|n|}` for every `r > 0`.
 * `TauCeti.IsMathieuRecurrence.isMathieuSolution_tsum`: for a bounded solution `c` of the
-  recurrence, `∑ c_n e^{i(ν+2n)z}` is an entire solution of Mathieu's equation, and
-  `TauCeti.tsum_mul_cexp_add_pi` shows that it is a Floquet solution with exponent `ν`.
-* `TauCeti.fourierCoeffOn_tsum_mul_cexp`: the `c_n` are the Fourier coefficients on `[0, π]` of
-  `e^{-iνx} ∑ c_n e^{i(ν+2n)x}`.
+  recurrence, `∑ c_n e^{i(ν+2n)z}` is an entire solution of Mathieu's equation.
 * `TauCeti.IsMathieuSolution.isMathieuRecurrence_fourierCoeffOn`: the Fourier coefficients on
   `[0, π]` of `e^{-iνx} w(x)`, for a Floquet solution `w`, solve the recurrence;
   `TauCeti.IsMathieuSolution.superGeometricDecay_fourierCoeffOn` and
@@ -61,7 +58,10 @@ locally uniformly on `ℂ` and can be differentiated termwise (`TauCeti.SuperGeo
 Floquet solution is the sum of its Fourier series, and the decay of its coefficients, hold for every
 entire `w` with `w(z + π) = e^{iπν} w(z)` (`TauCeti.hasSum_fourierCoeffOn_mul_cexp`,
 `TauCeti.superGeometricDecay_fourierCoeffOn`), through the Laurent expansion of the `π`-periodic
-function `e^{-iνz} w(z)` in `e^{2iz}`.
+function `e^{-iνz} w(z)` in `e^{2iz}`. Likewise, that `∑ c_n e^{i(ν+2n)z}` picks up the factor
+`e^{iπν}` under `z ↦ z + π`, and that for `∑ ‖c_n‖ < ∞` the `c_n` are the Fourier coefficients on
+`[0, π]` of `e^{-iνx} ∑ c_n e^{i(ν+2n)x}`, hold for every `c` (`TauCeti.tsum_mul_cexp_add_ofReal`,
+`TauCeti.fourierCoeffOn_tsum_mul_cexp` with `T = π` and `μ = iν`).
 
 ## References
 
@@ -175,6 +175,13 @@ section Series
 private lemma I_mul_add_intCast_mul (ν : ℂ) (n : ℤ) : I * ν + n * (2 * I) = I * (ν + 2 * n) := by
   ring
 
+/-- The frequency `i(ν + 2n)` of the Mathieu series in the form `μ + n(2πi/T)` used by the
+quasi-periodic Fourier lemmas, for `μ = iν` and `T = π`. -/
+private lemma I_mul_add_intCast_mul_div_pi (ν : ℂ) (n : ℤ) :
+    I * ν + n * (2 * π * I / π) = I * (ν + 2 * n) := by
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  field_simp
+
 /-- The terms of the series with exponent `ν + 2(n + 1)` are those with exponent `ν + 2n`
 multiplied by `e^{2iz}`. -/
 private lemma cexp_add_one (ν z : ℂ) (n : ℤ) :
@@ -234,22 +241,6 @@ theorem IsMathieuRecurrence.isMathieuSolution_tsum (h : IsMathieuRecurrence a q 
   have hcos := two_cos (2 * z)
   linear_combination h0 - q * (∑' n, c n * cexp (I * (ν + 2 * n) * z)) * hcos
 
-/-- Shifting `z` by `π` multiplies `∑' n, c n * e^{i(ν+2n)z}` by `e^{iπν}`, for every
-`c : ℤ → ℂ`. Together with `TauCeti.IsMathieuRecurrence.isMathieuSolution_tsum`, this makes the
-series a Floquet solution with exponent `ν` when `c` is a bounded solution of the recurrence. -/
-theorem tsum_mul_cexp_add_pi (c : ℤ → ℂ) (ν z : ℂ) :
-    ∑' n, c n * cexp (I * (ν + 2 * n) * (z + π)) =
-      cexp (π * I * ν) * ∑' n, c n * cexp (I * (ν + 2 * n) * z) := by
-  rw [← tsum_mul_left]
-  refine tsum_congr fun n ↦ ?_
-  calc c n * cexp (I * (ν + 2 * n) * (z + π))
-      = c n * cexp (π * I * ν + I * (ν + 2 * n) * z + n * (2 * π * I)) := by
-        congr 2
-        ring
-    _ = cexp (π * I * ν) * (c n * cexp (I * (ν + 2 * n) * z)) := by
-        rw [exp_add, exp_add, exp_int_mul_two_pi_mul_I]
-        ring
-
 end Series
 
 section Coefficients
@@ -270,28 +261,6 @@ private lemma fourierCoeffOn_eq (f : ℝ → ℂ) (ν : ℂ) (n : ℤ) :
   field_simp
   push_cast
   ring
-
-/-- **The coefficients of the series.** If `∑ ‖c_n‖ < ∞`, the `c_n` are the Fourier coefficients
-on `[0, π]` of `x ↦ e^{-iνx} ∑ c_n e^{i(ν+2n)x}`. -/
-theorem fourierCoeffOn_tsum_mul_cexp (hc : Summable fun n ↦ ‖c n‖) (ν : ℂ) (m : ℤ) :
-    AddCircle.fourierCoeffOn Real.pi_pos
-      (fun x : ℝ ↦ cexp (-(I * ν * x)) * ∑' n, c n * cexp (I * (ν + 2 * n) * x)) m = c m := by
-  have : Fact (0 < π - 0) := ⟨by simpa using Real.pi_pos⟩
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  -- The function is the lift of `∑ c_n e^{2inx}` from the circle of length `π`.
-  have hf : (fun x : ℝ ↦ cexp (-(I * ν * x)) * ∑' n, c n * cexp (I * (ν + 2 * n) * x)) =
-      fun x : ℝ ↦ ∑' n, AddCircle.fourier n (x : AddCircle (π - 0)) • c n := by
-    funext x
-    rw [← tsum_mul_left]
-    refine tsum_congr fun n ↦ ?_
-    rw [AddCircle.fourier_coe_apply, smul_eq_mul, mul_left_comm, ← exp_add, mul_comm]
-    congr 2
-    push_cast
-    field_simp
-    ring
-  rw [hf, ← congrFun (AddCircle.fourierCoeff_tsum_fourier_smul (T := π - 0) hc) m,
-    AddCircle.fourierCoeffOn_eq_integral,
-    AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, add_sub_cancel]
 
 end Coefficients
 
@@ -385,9 +354,7 @@ theorem IsMathieuSolution.hasSum_fourierCoeffOn_mul_cexp (hw : IsMathieuSolution
     (hper : ∀ z, w (z + π) = cexp (π * I * ν) * w z) (z : ℂ) :
     HasSum (fun n : ℤ ↦ AddCircle.fourierCoeffOn Real.pi_pos
       (fun x : ℝ ↦ cexp (-(I * ν * x)) * w x) n * cexp (I * (ν + 2 * n) * z)) (w z) := by
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hfreq (n : ℤ) : I * ν + n * (2 * π * I / π) = I * (ν + 2 * n) := by field_simp
-  simpa only [hfreq] using
+  simpa only [I_mul_add_intCast_mul_div_pi] using
     TauCeti.hasSum_fourierCoeffOn_mul_cexp Real.pi_pos hw.differentiable (add_pi_eq hper) z
 
 /-- The Fourier series of a Floquet solution converges absolutely at every `z ∈ ℂ`. -/
@@ -425,11 +392,18 @@ theorem exists_mathieuFloquet_iff_exists_isMathieuRecurrence (a q ν : ℂ) :
     simp
   · rintro ⟨c, hrec, hc0, hsum⟩
     have hS := hrec.isMathieuSolution_tsum fun n ↦ hsum.le_tsum n fun _ _ ↦ norm_nonneg _
-    refine ⟨_, hS, fun h0 ↦ hc0 ?_, fun z ↦ tsum_mul_cexp_add_pi c ν z⟩
-    have h0' (z : ℂ) : ∑' n, c n * cexp (I * (ν + 2 * n) * z) = 0 := congrFun h0 z
-    funext m
-    rw [← fourierCoeffOn_tsum_mul_cexp hsum ν m, fourierCoeffOn_eq]
-    simp [h0']
+    refine ⟨_, hS, fun h0 ↦ hc0 ?_, fun z ↦ ?_⟩
+    · have h0' (z : ℂ) : ∑' n, c n * cexp (I * (ν + 2 * n) * z) = 0 := congrFun h0 z
+      funext m
+      have hm := fourierCoeffOn_tsum_mul_cexp Real.pi_pos hsum (I * ν) m
+      simp only [I_mul_add_intCast_mul_div_pi] at hm
+      rw [← hm, fourierCoeffOn_eq]
+      simp [h0']
+    · have h := tsum_mul_cexp_add_ofReal c π (I * ν) z
+      simp only [I_mul_add_intCast_mul_div_pi] at h
+      rw [h]
+      congr 2
+      ring
 
 end Floquet
 
