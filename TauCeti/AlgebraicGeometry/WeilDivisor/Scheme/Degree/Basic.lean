@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
+public import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Relative degrees of scheme-theoretic Weil divisors
@@ -83,6 +84,39 @@ theorem EffectiveDivisorOfRelativeDegree.equivFinsupp_symm_apply_coe {f : X ⟶ 
     ((equivFinsupp f d).symm m).val = WeilDivisor.ofFinsupp m.val := by
   simp only [equivFinsupp, Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.subtypeEquiv_apply,
     Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe, WeilDivisor.nonnegEquivFinsupp_symm_apply]
+
+/-- An effective divisor of relative degree `d` is a multiset of codimension-one points
+whose total residue degree is `d`. -/
+def EffectiveDivisorOfRelativeDegree.equivMultiset (f : X ⟶ Y) (d : ℕ) :
+    EffectiveDivisorOfRelativeDegree f d ≃
+      {s : Multiset (CodimensionOnePoint X) //
+        (s.map (fun x : CodimensionOnePoint X ↦ f.residueDegree x)).sum = d} := by
+  classical
+  refine (equivFinsupp f d).trans (Multiset.toFinsupp.symm.toEquiv.subtypeEquiv fun m ↦ ?_)
+  rw [AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv, Multiset.toFinsupp_symm_apply]
+  simp only [Finsupp.sum_map_toMultiset, nsmul_eq_mul, Nat.cast_id, mul_comm (f.residueDegree _)]
+
+/-- The multiset of an effective divisor repeats each point according to its multiplicity. -/
+@[simp]
+theorem EffectiveDivisorOfRelativeDegree.equivMultiset_apply (f : X ⟶ Y) (d : ℕ)
+    (D : EffectiveDivisorOfRelativeDegree f d) :
+    (equivMultiset f d D).val = (equivFinsupp f d D).val.toMultiset := by
+  classical
+  unfold equivMultiset
+  simp only [Equiv.trans_apply, Equiv.subtypeEquiv_apply]
+  exact Multiset.toFinsupp_symm_apply _
+
+/-- The inverse multiset equivalence gives a divisor with the multiplicities of the multiset. -/
+theorem EffectiveDivisorOfRelativeDegree.equivMultiset_symm_apply_coeff (f : X ⟶ Y) (d : ℕ)
+    [DecidableEq (CodimensionOnePoint X)]
+    (s : {s : Multiset (CodimensionOnePoint X) //
+      (s.map (fun x : CodimensionOnePoint X ↦ f.residueDegree x)).sum = d})
+    (x : CodimensionOnePoint X) :
+    WeilDivisor.coeff ((equivMultiset f d).symm s).val x = s.val.count x := by
+  have h := equivMultiset_apply f d ((equivMultiset f d).symm s)
+  rw [Equiv.apply_symm_apply] at h
+  rw [h, Finsupp.count_toMultiset, equivFinsupp_apply,
+    Int.toNat_of_nonneg (WeilDivisor.coeff_nonneg ((equivMultiset f d).symm s).property.1 x)]
 
 open _root_.AlgebraicGeometry.AlgebraicCycle in
 /-- The residue-weighted degree of a Weil divisor agrees with the degree of its associated cycle. -/
