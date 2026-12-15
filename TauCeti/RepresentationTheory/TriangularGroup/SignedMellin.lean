@@ -111,15 +111,12 @@ theorem signedMellin_infinitesimal (f : ℝ → ℂ) (ε : ℤˣ) (lam : ℂ) :
   set F : ℝ → ℂ := fun x => f (r * x) with hFdef
   constructor
   · intro hf hfc hf0
-    let e := Homeomorph.mulLeft₀ r hr0
-    have hFe : F = f ∘ e := by
-      funext x
-      simp [F, e]
     have hFc : ContDiff ℝ 1 F := hf.comp (contDiff_const.mul contDiff_id)
-    have hFcs : HasCompactSupport F := hFe ▸ hfc.comp_homeomorph e
-    have hF0 : (0 : ℝ) ∉ tsupport F := by
-      rw [hFe, tsupport_comp_eq_preimage]
-      simpa only [Set.mem_preimage, e, Homeomorph.coe_mulLeft₀, mul_zero] using hf0
+    have hFcs : HasCompactSupport F := by
+      simpa only [hFdef, smul_eq_mul] using hfc.comp_smul hr0
+    have hF0 : (0 : ℝ) ∉ tsupport F := fun h ↦ hf0 <| by
+      simpa only [Set.mem_preimage, mul_zero] using
+        tsupport_comp_subset_preimage (f := fun x : ℝ ↦ r * x) f (by fun_prop) h
     -- the chain rule: `F' x = r f'(r x)`, and `r² = 1`
     have hder (x : ℝ) : deriv f (r * x) = (r : ℂ) • deriv F x := by
       rw [hFdef, deriv_comp_mul_left r f x, Complex.real_smul, smul_eq_mul, ← mul_assoc,

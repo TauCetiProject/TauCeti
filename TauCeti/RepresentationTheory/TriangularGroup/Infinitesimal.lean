@@ -50,21 +50,39 @@ theorem hasDerivAt_triangularAction (σ ω : ℂ) (f : ℝ → ℂ) (x : ℝ) (h
     HasDerivAt (fun t => triangularAction σ ω (dilation t) f x)
       (ω * f x + x * deriv f x) 0 := by
   have hexp (c : ℂ) : HasDerivAt (fun t : ℝ => exp (c * t)) c 0 := by
-    simpa using Complex.hasDerivAt_exp_mul_ofReal c 0
+    simpa only [ofReal_zero, mul_zero, exp_zero, mul_one] using
+      Complex.hasDerivAt_exp_mul_ofReal c 0
   refine ⟨?_, ?_, ?_, ?_⟩
-  · have hbase : HasDerivAt f (deriv f x) (x + 0) := by
-      simpa using hf.hasDerivAt
-    simpa [triangularCocycle_def, translationElement, add_comm] using
-      hbase.comp_const_add x 0
-  · simpa [triangularCocycle_def, modulationElement, mul_comm, mul_left_comm] using
-      (hexp (σ * x)).mul_const (f x)
-  · simpa [triangularCocycle_def, centralElement] using (hexp σ).mul_const (f x)
-  · have hbase : HasDerivAt f (deriv f x) (Real.exp 0 * x) := by
-      simpa using hf.hasDerivAt
-    have hf' := hbase.scomp (0 : ℝ) ((Real.hasDerivAt_exp 0).mul_const x)
-    convert (hexp ω).mul hf' using 1
-    · funext t
-      simp [triangularCocycle_def, dilation]
-    · simp [Complex.real_smul]
+  · have h (t : ℝ) : triangularAction σ ω (translationElement t) f x = f (x + t) := by
+      simp only [triangularAction_apply, triangularCocycle_def, translationElement_a,
+        translationElement_b, translationElement_d, translationElement_τ, ofReal_zero, mul_zero,
+        zero_mul, add_zero, exp_zero, Real.exp_zero, one_mul]
+    have hf' : HasDerivAt f (deriv f x) (x + 0) := by
+      rw [add_zero]
+      exact hf.hasDerivAt
+    simpa only [h] using hf'.comp_const_add x 0
+  · have h (t : ℝ) :
+        triangularAction σ ω (modulationElement t) f x = exp (σ * x * t) * f x := by
+      simp only [triangularAction_apply, triangularCocycle_def, modulationElement_a,
+        modulationElement_b, modulationElement_d, modulationElement_τ, ofReal_zero, mul_zero,
+        zero_add, add_zero, Real.exp_zero, one_mul]
+      congr 2
+      ring
+    simpa only [h] using (hexp (σ * x)).mul_const (f x)
+  · have h (t : ℝ) : triangularAction σ ω (centralElement t) f x = exp (σ * t) * f x := by
+      simp only [triangularAction_apply, triangularCocycle_def, centralElement_a,
+        centralElement_b, centralElement_d, centralElement_τ, ofReal_zero, mul_zero, zero_mul,
+        zero_add, add_zero, Real.exp_zero, one_mul]
+    simpa only [h] using (hexp σ).mul_const (f x)
+  · have h (t : ℝ) :
+        triangularAction σ ω (dilation t) f x = exp (ω * t) * f (Real.exp t * x) := by
+      simp only [triangularAction_apply, triangularCocycle_def, dilation_a, dilation_b,
+        dilation_d, dilation_τ, ofReal_zero, mul_zero, zero_mul, add_zero]
+    have hf' : HasDerivAt f (deriv f x) (Real.exp 0 * x) := by
+      rw [Real.exp_zero, one_mul]
+      exact hf.hasDerivAt
+    simpa only [h, Pi.mul_def, Function.comp_apply, ofReal_zero, mul_zero, exp_zero,
+      Real.exp_zero, one_mul, real_smul] using
+      (hexp ω).mul (hf'.scomp (0 : ℝ) ((Real.hasDerivAt_exp 0).mul_const x))
 
 end TauCeti

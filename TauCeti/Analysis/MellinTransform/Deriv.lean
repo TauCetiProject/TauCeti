@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.MellinTransform.Basic
 
 /-!
@@ -54,14 +55,12 @@ theorem mellin_deriv {f : ℝ → E} (hf : ContDiff ℝ 1 f) (hfc : HasCompactSu
     (ContinuousLinearMap.lsmul ℝ ℂ) (fun _ _ ↦ hexp.contDiffAt) hg hgc 1
   have hd (u : ℝ) : cexp (-(s - 1) * u) • deriv g u =
       -(cexp (-s * u) • deriv f (Real.exp (-u))) := by
-    have hr : HasDerivAt (fun u : ℝ ↦ Real.exp (-u)) (-Real.exp (-u)) u := by
-      simpa only [mul_neg, mul_one] using (hasDerivAt_neg u).exp
-    have hfd := (hf.differentiable one_ne_zero (Real.exp (-u))).hasDerivAt.scomp u hr
-    have he : cexp (-(s - 1) * u) * ((-Real.exp (-u) : ℝ) : ℂ) = -cexp (-s * u) := by
-      rw [ofReal_neg, Complex.ofReal_exp, ofReal_neg, mul_neg, ← Complex.exp_add]
+    have he : cexp (-(s - 1) * u) * (Real.exp (-u) : ℂ) = cexp (-s * u) := by
+      rw [Complex.ofReal_exp, ofReal_neg, ← Complex.exp_add]
       ring_nf
-    change cexp _ • deriv (f ∘ fun u : ℝ ↦ Real.exp (-u)) u = _
-    rw [hfd.deriv, ← Complex.coe_smul, smul_smul, he, neg_smul]
+    simp only [g]
+    rw [deriv_comp_neg (fun y ↦ f (Real.exp y)) u, deriv_comp_exp, smul_neg, ← Complex.coe_smul,
+      smul_smul, he]
   simp only [ContinuousLinearMap.lsmul_apply, fderiv_apply_one_eq_deriv, hd,
     (Complex.hasDerivAt_exp_mul_ofReal (-(s - 1)) _).deriv, mul_smul, integral_neg,
     integral_smul, neg_inj] at h
