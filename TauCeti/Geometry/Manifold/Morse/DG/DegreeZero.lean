@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
+import TauCeti.Geometry.Manifold.Morse.Boundary.UniqueExtremum
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 
 /-!
 # The degree-zero part of the Barraud–Cornea cocycle
@@ -50,6 +52,18 @@ in `TauCeti.Geometry.Manifold.Morse.DG.Circle.Basic`). With `θ` collapsing the 
 For integral fundamental chains of the trajectory spaces the coefficients `r_u` are instead the
 orientation signs of the trajectories; this integral form is a remark, not formalized here.
 
+* **At a unique minimum the augmentation vanishes modulo two.** If `q` is the only critical point
+  of index `0`, every critical point of index `1` has exactly two trajectories to `q`
+  (`IsAdaptedPseudoGradient.IsMorseSmale.ncard_morseTrajectorySlice_eq_two_of_unique_index_zero`).
+  So with every trajectory weighted `1` and `2 = 0` in the coefficients, every entry `m x q` of the
+  cocycle ending at `q` has augmentation zero: in index `1` it counts the two trajectories, and in
+  every other index it has nonzero degree
+  (`IsMorseSmale.loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_zero`). This
+  is the condition on the cocycle at the lowest critical point in the reduction of the path-loop
+  hypothesis of the Morse Brown model to that point (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`,
+  `exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_augmentation`).
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -61,6 +75,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   augmentation the number of trajectories.
 * `IsMorseSmale.augmentation_loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`:
   modulo two, it is the coefficient of the Morse boundary.
+* `IsMorseSmale.loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_zero`: if `q`
+  is the only critical point of index `0`, then modulo two every entry of the cocycle ending at `q`
+  has augmentation zero.
 
 ## References
 
@@ -179,6 +196,37 @@ theorem augmentation_loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_morseBoun
       h.morseBoundaryCoeff hf x y := by
   rw [h.augmentation_loopChainToGroupAlgebra_barraudCorneaCocycle_m hf hdense hθ hc S hind hS,
     h.morseBoundaryCoeff_eq_natCard hf hind]
+
+/-- **At a unique minimum the cocycle has augmentation zero modulo two.** Under the Morse–Smale
+condition, let the index of the twisting chain system `S` be the Morse index, let `2 = 0` in `R`,
+and let `q` be the only critical point of index `0`. If the chain of `S` gives every trajectory
+ending at `q` from a critical point of index `1` the coefficient `1`, as the mod-two fundamental
+chains of the finite trajectory spaces do, then every entry `m x q` of the Barraud–Cornea cocycle
+ending at `q` has augmentation zero: from a critical point of index `1` there are exactly two
+trajectories to `q`, and every other entry has nonzero degree. -/
+theorem loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_zero
+    (h : hX.IsMorseSmale) (hind : ∀ x, ind x = manifoldMorseIndex 𝓘(ℝ, E) f x)
+    (h2 : (2 : R) = 0) (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R)
+    {q : criticalPoints 𝓘(ℝ, E) f}
+    (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → manifoldMorseIndex 𝓘(ℝ, E) f y = 0 → y = q)
+    (hS : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+      manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 →
+      ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain x q 0) w = 1)
+    (x : criticalPoints 𝓘(ℝ, E) f) :
+    loopChainAugmentation Y y₀ R ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x q) = 0 := by
+  by_cases hxq : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
+  · -- `q` has index `0`, so `x` has index `1` and there are two trajectories from `x` to `q`.
+    have hq := manifoldMorseIndex_eq_zero_of_unique_index_zero (hf.contMDiff.of_le (by simp)) huniq
+    rw [← augmentation_loopChainToGroupAlgebra,
+      h.augmentation_loopChainToGroupAlgebra_barraudCorneaCocycle_m hf hdense hθ hc S hxq
+        (hS x hxq),
+      hX.natCard_orbitQuotient_eq_ncard_morseTrajectorySlice,
+      h.ncard_morseTrajectorySlice_eq_two_of_unique_index_zero hf
+        (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) (by omega) huniq]
+    exact_mod_cast h2
+  · -- Otherwise the entry has nonzero degree, which the augmentation kills.
+    exact (loopChainAugmentation Y y₀ R).map_eq_zero_of_mem_ne_zero
+      ((hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded x q) (by rw [hind, hind]; omega)
 
 end IsMorseSmale
 

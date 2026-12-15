@@ -23,8 +23,12 @@ of the `(b - a)`-periodic function agreeing with `f` on `(a, b]`. This file reco
 integrand of such a coefficient stays interval-integrable
 (`IntervalIntegrable.fourier_smul`), the additivity of `fourierCoeffOn`
 on interval-integrable functions (`TauCeti.fourierCoeffOn_add`, `TauCeti.fourierCoeffOn_sub`),
-the interval counterparts of Mathlib's `fourierCoeff.add`, bounds the coefficients by a sup bound
-on `(a, b]` (`TauCeti.norm_fourierCoeffOn_le`), and computes the coefficients of the
+the interval counterparts of Mathlib's `fourierCoeff.add`, writes the coefficients with the
+exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
+(`TauCeti.fourierCoeffOn_eq_integral_exp`), bounds them by the mean of `‖g‖` on `[a, b]`
+(`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
+(`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one
+(`TauCeti.norm_fourierCoeffOn_le`), and computes the coefficients of the
 Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
 Mathlib's `fourierCoeff_fourier`, in particular for a circle `c + w e^{2πimt/(b-a)}`
 (`TauCeti.fourierCoeffOn_const_add_mul_fourier`). Conversely, a function continuous on `[a, b]`
@@ -88,21 +92,50 @@ theorem fourierCoeffOn_sub (hab : a < b) {f g : ℝ → E} (hf : IntervalIntegra
   rw [intervalIntegral.integral_sub (hf.fourier_smul (b - a) (-n))
     (hg.fourier_smul (b - a) (-n)), smul_sub]
 
+/-- The Fourier coefficient on `[a, b]` with the exponential written out:
+`ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`. -/
+theorem fourierCoeffOn_eq_integral_exp (hab : a < b) (g : ℝ → E) (n : ℤ) :
+    AddCircle.fourierCoeffOn hab g n =
+      (b - a)⁻¹ •
+        ∫ x in a..b, Complex.exp (-(2 * Real.pi * Complex.I * n * x / (b - a))) • g x := by
+  rw [AddCircle.fourierCoeffOn_eq_integral, one_div]
+  refine congrArg _ (intervalIntegral.integral_congr fun x _ ↦ ?_)
+  rw [AddCircle.fourier_coe_apply, Int.cast_neg]
+  push_cast
+  ring_nf
+
+/-- **The `L¹` bound for Fourier coefficients on an interval**: the coefficients of `g` on
+`[a, b]` are bounded by the mean `(b - a)⁻¹ ∫_a^b ‖g‖` of its norm. No integrability is needed:
+if `g` is not interval integrable, the coefficient vanishes. -/
+theorem norm_fourierCoeffOn_le_integral_norm (hab : a < b) (g : ℝ → E) (n : ℤ) :
+    ‖AddCircle.fourierCoeffOn hab g n‖ ≤ (b - a)⁻¹ * ∫ x in a..b, ‖g x‖ := by
+  rw [AddCircle.fourierCoeffOn_eq_integral, norm_smul, one_div, norm_inv,
+    Real.norm_of_nonneg (sub_pos.2 hab).le]
+  gcongr
+  refine (intervalIntegral.norm_integral_le_integral_norm hab.le).trans_eq ?_
+  simp only [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
+
+/-- An almost everywhere bound `‖g‖ ≤ B` on `(a, b]` bounds the Fourier coefficients of `g` on
+`[a, b]` by `B`. -/
+theorem norm_fourierCoeffOn_le_of_ae_le (hab : a < b) {g : ℝ → E} {B : ℝ}
+    (hB : ∀ᵐ x ∂volume.restrict (Ioc a b), ‖g x‖ ≤ B) (n : ℤ) :
+    ‖AddCircle.fourierCoeffOn hab g n‖ ≤ B := by
+  have hba := sub_pos.2 hab
+  -- the mean of `‖g‖` is at most `B`
+  have hB' : ∀ᵐ x, x ∈ Ι a b → ‖‖g x‖‖ ≤ B := by
+    rw [uIoc_of_le hab.le]
+    exact (ae_restrict_iff' measurableSet_Ioc).1 (hB.mono fun x hx ↦ by rwa [norm_norm])
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const_ae hB'
+  rw [Real.norm_eq_abs, abs_of_pos hba] at h
+  calc _ ≤ (b - a)⁻¹ * ∫ x in a..b, ‖g x‖ := norm_fourierCoeffOn_le_integral_norm hab g n
+    _ ≤ (b - a)⁻¹ * (B * (b - a)) := by gcongr; exact (le_abs_self _).trans h
+    _ = B := by field_simp [hba.ne']
+
 /-- A pointwise bound on a function over the interval `(a, b]` bounds its Fourier coefficients
 on `[a, b]`. -/
 theorem norm_fourierCoeffOn_le (hab : a < b) {g : ℝ → E} {M : ℝ}
-    (hM : ∀ x ∈ Ioc a b, ‖g x‖ ≤ M) (n : ℤ) : ‖AddCircle.fourierCoeffOn hab g n‖ ≤ M := by
-  rw [AddCircle.fourierCoeffOn_eq_integral, norm_smul]
-  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := b)
-    (f := fun x : ℝ ↦ AddCircle.fourier (-n) (x : AddCircle (b - a)) • g x) (C := M) fun x hx ↦ by
-      simp only [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
-      rw [uIoc_of_le hab.le] at hx
-      exact hM x hx
-  have hba := sub_pos.2 hab
-  rw [abs_of_pos hba] at h
-  rw [norm_div, norm_one, Real.norm_of_nonneg hba.le]
-  calc 1 / (b - a) * _ ≤ 1 / (b - a) * (M * (b - a)) := by gcongr
-    _ = M := by field_simp
+    (hM : ∀ x ∈ Ioc a b, ‖g x‖ ≤ M) (n : ℤ) : ‖AddCircle.fourierCoeffOn hab g n‖ ≤ M :=
+  norm_fourierCoeffOn_le_of_ae_le hab ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ hM)) n
 
 /-- On `[a, b]`, the `m`-th Fourier monomial of period `b - a` has Fourier coefficient one at
 frequency `m` and zero at every other frequency. -/

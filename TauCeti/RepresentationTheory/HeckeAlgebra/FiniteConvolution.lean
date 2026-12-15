@@ -92,6 +92,18 @@ end Subgroup
 
 namespace Subgroup.HeckeFunctionAlgebra
 
+/-- Hecke convolution with a function lifted from the left coset space equals counting
+convolution scaled by `Ring.inverse` of the subgroup order when that order is a unit. -/
+theorem heckeConv_cosetCoeff_eq_ringInverse_card_mul_countingConvolution {A G : Type*} [Group G]
+    {K : Subgroup G} [Fintype G] [CommSemiring A] (hK : IsUnit (Nat.card K : A))
+    (f : K.HeckeFunctionAlgebra A) (v : MonoidAlgebra A (G ⧸ K)) (x : G) :
+    K.heckeConv (fun y : G ↦ v.coeff (y : G ⧸ K)) f x =
+      Ring.inverse (Nat.card K : A) *
+        countingConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f x := by
+  rw [K.countingConvolution_apply_eq_natCast_card_mul_heckeConv
+    (fun y _ hg ↦ congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg))
+    (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h), Ring.inverse_mul_cancel_left _ _ hK]
+
 variable {A G : Type*} [Group G] {K : Subgroup G} [Fintype G] [Semifield A]
 
 /-- Scale a Hecke function by `|G| / |K|`. This gives its coordinates for normalized
@@ -118,16 +130,6 @@ theorem normalizedConvolution_toNormalizedFunction_apply (hG : (Fintype.card G :
   rw [normalizedConvolution_apply, toNormalizedFunction_eq_card_div_smul,
     countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul, div_eq_mul_inv,
     mul_assoc (Fintype.card G : A), inv_mul_cancel_left₀ hG]
-
-/-- Hecke convolution with a function lifted from the left coset space equals counting
-convolution divided by the subgroup order when that order is nonzero. -/
-theorem heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution (hK : (Nat.card K : A) ≠ 0)
-    (f : K.HeckeFunctionAlgebra A) (v : MonoidAlgebra A (G ⧸ K)) (x : G) :
-    K.heckeConv (fun y : G ↦ v.coeff (y : G ⧸ K)) f x =
-      (Nat.card K : A)⁻¹ * countingConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f x := by
-  rw [K.countingConvolution_apply_eq_natCast_card_mul_heckeConv
-    (fun y _ hg ↦ congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg))
-    (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h), inv_mul_cancel_left₀ hK]
 
 /-- The zero Hecke function has zero normalized coordinates. -/
 @[simp] theorem toNormalizedFunction_zero :

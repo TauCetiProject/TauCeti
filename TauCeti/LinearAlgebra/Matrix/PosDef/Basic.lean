@@ -245,11 +245,8 @@ theorem _root_.Matrix.posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} 
   let κ (s : Finset (Σ k, m k)) : Type _ :=
     Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn
   let f (s : Finset (Σ k, m k)) : κ s → Σ k, m k := fun i ↦ ⟨i.1.val, i.2.val⟩
-  have hf_inj (s : Finset (Σ k, m k)) : Function.Injective (f s) := by
-    rintro ⟨⟨k₁, hk₁⟩, i₁, hi₁⟩ ⟨⟨k₂, hk₂⟩, i₂, hi₂⟩ h
-    obtain ⟨rfl, h⟩ := Sigma.mk.inj_iff.mp h
-    obtain rfl := eq_of_heq h
-    rfl
+  have hf_inj (s : Finset (Σ k, m k)) : Function.Injective (f s) :=
+    Subtype.val_injective.sigma_map (fun _ ↦ Subtype.val_injective)
   refine (_root_.Matrix.posDef_iff_submatrix_of_forall_finset f hf_inj fun s ↦
     ⟨s, fun x hx ↦ ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, by simpa using hx⟩, rfl⟩⟩).2
     fun s ↦ ?_

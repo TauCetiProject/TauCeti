@@ -12,6 +12,9 @@ public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
+import TauCeti.CategoryTheory.ObjectProperty.Homology
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
+
 /-!
 # Objects of the derived category with homology in a given class
 
@@ -27,8 +30,10 @@ is stable under shifts, and the long exact homology sequence of a distinguished 
 that it is closed under extensions. If the homology functors preserve colimits of some shape and
 `P` is closed under them, then so is `homologyIn P`; this applies to coproducts in a category with
 exact coproducts, for instance a Grothendieck abelian category. An object placed in one degree
-lies in `homologyIn P` exactly when it satisfies `P`, and the functor induced by an exact functor
-sends `homologyIn P` into `homologyIn P'` as soon as the exact functor sends `P` into `P'`.
+lies in `homologyIn P` exactly when it satisfies `P`, an object represented by a complex whose
+terms satisfy `P` lies in `homologyIn P` when `P` is closed under kernels and cokernels, and the
+functor induced by an exact functor sends `homologyIn P` into `homologyIn P'` as soon as the exact
+functor sends `P` into `P'`.
 
 ## Main results
 
@@ -37,6 +42,8 @@ sends `homologyIn P` into `homologyIn P'` as soon as the exact functor sends `P`
   (an instance of `CategoryTheory.ObjectProperty.IsTriangulated`).
 * `DerivedCategory.homologyIn_singleFunctor_obj_iff`: an object placed in one degree lies in
   `homologyIn P` if and only if it satisfies `P`.
+* `DerivedCategory.homologyIn_Q_obj`: a complex whose terms satisfy `P` has homology in `P`, when
+  `P` is closed under kernels and cokernels.
 * `DerivedCategory.homologyIn_mapDerivedCategory_obj`: exact functors preserve `homologyIn`.
 
 ## References
@@ -98,6 +105,16 @@ instance {J : Type*} [Category* J] [∀ n, PreservesColimitsOfShape J (homologyF
     rintro _ ⟨h⟩ n
     exact P.prop_of_isColimit (isColimitOfPreserves (homologyFunctor C n) h.isColimit)
       (fun j ↦ h.prop_diag_obj j n)
+
+variable {P} in
+/-- An object of `D(C)` represented by a complex whose terms all satisfy `P` has homology in `P`,
+when `P` is closed under kernels and cokernels, for instance when `P` is a weak Serre
+subcategory. -/
+theorem homologyIn_Q_obj [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
+    {K : CochainComplex C ℤ} (hK : ∀ n, P (K.X n)) :
+    homologyIn P (Q.obj K) := fun n ↦
+  P.prop_of_iso ((homologyFunctorFactors C n).app K).symm
+    (P.prop_homology_of_prop_X_prev_X_next K n (hK _) (hK _) (hK _))
 
 variable {P} in
 /-- An object placed in one degree has homology in `P` if and only if it satisfies `P`. -/
