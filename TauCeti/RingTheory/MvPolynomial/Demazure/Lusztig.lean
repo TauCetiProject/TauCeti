@@ -23,6 +23,8 @@ eigenvalues `t` and `-1`, together with the cross relation `T X_i T = t X_j`.
 ## Main definitions
 
 * `TauCeti.demazureLusztig t h`: the Demazure–Lusztig operator for the ordered pair `(i, j)`.
+* `TauCeti.adjDemazureLusztig t n i`: the operator `T_i` for the adjacent variables `i` and
+  `i + 1` of `Fin n`.
 
 ## Main results
 
@@ -40,6 +42,9 @@ eigenvalues `t` and `-1`, together with the cross relation `T X_i T = t X_j`.
 * `TauCeti.demazureLusztig_X_mul_of_ne`, `TauCeti.demazureLusztig_comm`: operators commute
   with the other variables and with each other for disjoint pairs.
 * `TauCeti.demazureLusztig_braid`: the braid relation for three distinct variables.
+* `TauCeti.adjDemazureLusztig_sq`, `TauCeti.adjDemazureLusztig_braid`,
+  `TauCeti.adjDemazureLusztig_comm`: the quadratic, braid and far-commutation relations for the
+  adjacent operators.
 
 ## References
 
@@ -237,5 +242,30 @@ theorem demazureLusztig_braid (t : R) (hij : i ≠ j) (hjk : j ≠ k) (hik : i �
     Equiv.swap_apply_left, Equiv.swap_apply_right,
     Equiv.swap_apply_of_ne_of_ne hik.symm hjk.symm, Equiv.swap_apply_of_ne_of_ne hij hik]
   linear_combination -(C t * X i - X j) * (C t * X i - X k) * (C t * X j - X k) * hb
+
+/-- The quadratic Hecke relation `T_i² = (t - 1) T_i + t` for the adjacent operators. -/
+@[simp]
+theorem adjDemazureLusztig_sq (t : R) (n : ℕ) (i : Fin (n - 1)) :
+    adjDemazureLusztig t n i ^ 2 = (t - 1) • adjDemazureLusztig t n i + t • 1 :=
+  demazureLusztig_sq t _
+
+/-- The braid relation `T_i T_j T_i = T_j T_i T_j` for adjacent operators with `j = i + 1`. -/
+theorem adjDemazureLusztig_braid (t : R) (n : ℕ) {i j : Fin (n - 1)} (hij : (i : ℕ) + 1 = j) :
+    adjDemazureLusztig t n i * adjDemazureLusztig t n j * adjDemazureLusztig t n i =
+      adjDemazureLusztig t n j * adjDemazureLusztig t n i * adjDemazureLusztig t n j := by
+  have hj : adjDemazureLusztig t n j =
+      demazureLusztig t (i := (⟨i + 1, by omega⟩ : Fin n)) (j := ⟨i + 2, by omega⟩)
+        (by simp [Fin.ext_iff]) :=
+    demazureLusztig_congr t (Fin.ext hij.symm) (Fin.ext (by dsimp only; omega)) _ _
+  rw [adjDemazureLusztig_def, hj]
+  exact demazureLusztig_braid t _ _ (by simp [Fin.ext_iff])
+
+/-- Adjacent operators `T_i` and `T_j` with `i + 1 < j` commute. -/
+theorem adjDemazureLusztig_comm (t : R) (n : ℕ) {i j : Fin (n - 1)} (hij : (i : ℕ) + 1 < j) :
+    Commute (adjDemazureLusztig t n i) (adjDemazureLusztig t n j) := by
+  rw [adjDemazureLusztig_def, adjDemazureLusztig_def]
+  exact demazureLusztig_comm t _ _ (Fin.ne_of_val_ne (by dsimp only; omega))
+    (Fin.ne_of_val_ne (by dsimp only; omega)) (Fin.ne_of_val_ne (by dsimp only; omega))
+    (Fin.ne_of_val_ne (by dsimp only; omega))
 
 end TauCeti
