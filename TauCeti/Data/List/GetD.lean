@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.List.GetD
 public import Mathlib.Order.Defs.PartialOrder
+import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.Fintype.Fin
 
 /-!
 # Entries of a list read with a default
@@ -16,8 +18,7 @@ its rows among the entries of its flattening.
 
 In a list sorted in decreasing order and read with a default `d`, the entry at index `k` is at
 least a level `r` with `¬ r ≤ d` exactly when more than `k` entries are at least `r`
-(`List.le_getD_iff_lt_length_filter`): the `k`-th largest entry, padded with `d`, is determined
-by the counts of the entries above each level.
+(`List.le_getD_iff_lt_length_filter`).
 -/
 
 public section
@@ -40,18 +41,13 @@ index `k` is at least `r` exactly when more than `k` entries are at least `r`. -
 theorem le_getD_iff_lt_length_filter [Preorder α] [DecidableLE α] {l : List α}
     (hl : l.Pairwise (· ≥ ·)) {d r : α} (hd : ¬ r ≤ d) (k : ℕ) :
     r ≤ l.getD k d ↔ k < (l.filter (r ≤ ·)).length := by
-  induction l generalizing k with
-  | nil => simp [hd]
-  | cons a l ih =>
-    rw [pairwise_cons] at hl
-    by_cases ha : r ≤ a
-    · cases k with
-      | zero => simp [ha]
-      | succ k => simpa [ha] using ih hl.2 k
-    · have hf : l.filter (r ≤ ·) = [] :=
-        filter_eq_nil_iff.2 fun b hb ↦ by simpa using fun hrb ↦ ha (le_trans hrb (hl.1 b hb))
-      cases k with
-      | zero => simp [ha, hf]
-      | succ k => simpa [ha, hf] using ih hl.2 k
+  by_cases hk : k < l.length
+  · have ha : Antitone l.get := fun _ _ h ↦ hl.rel_get_of_le h
+    have hc := countP_ofFn l.get (fun x ↦ decide (r ≤ x))
+    simp only [ofFn_get, countP_eq_length_filter, decide_eq_true_eq] at hc
+    rw [getD_eq_getElem l d hk, hc]
+    exact (Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨k, hk⟩) ha).symm
+  · rw [getD_eq_default l d (le_of_not_gt hk)]
+    exact iff_of_false hd (not_lt_of_ge ((length_filter_le _ _).trans (le_of_not_gt hk)))
 
 end List

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Persistence.Bottleneck
 public import TauCeti.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
-public import Mathlib.Data.Set.Card.Arithmetic
 
 /-!
 # Persistence landscapes
@@ -35,14 +34,11 @@ most `2 c` (`TauCeti.landscape_lipschitz_bounded`).
 
 * `TauCeti.barTent p t`: the tent function of the bar `p`.
 * `TauCeti.landscape D k t`: the `k`-th landscape function of the multiset of bars `D`.
-* `TauCeti.Diagram.ofMultiset D`: the persistence diagram of the multiset of bars `D`.
 
 ## Main results
 
 * `TauCeti.le_landscape_iff`: for `r > 0`, `r ≤ λ_k(D, t)` exactly when more than `k` bars have
   tent value at least `r` at `t`.
-* `TauCeti.Diagram.encard_ofMultiset_pt`: the points of `Diagram.ofMultiset D` lying over the bars
-  of `D` that satisfy a predicate of proper bars are as many as those bars.
 * `TauCeti.abs_landscape_sub_le`: stability of landscapes for the bottleneck distance.
 * `TauCeti.landscape_lipschitz_bounded`: landscapes are `1`-Lipschitz, nonnegative, and at most
   `c ≥ 0` when every bar has length at most `2 c`.
@@ -77,13 +73,6 @@ theorem barTent_def (p : ℝ × ℝ) (t : ℝ) : barTent p t = max 0 (min (t - p
 theorem barTent_nonneg (p : ℝ × ℝ) (t : ℝ) : 0 ≤ barTent p t :=
   le_max_left _ _
 
-/-- The tent function of a reversed or empty bar, with `p.2 ≤ p.1`, vanishes. -/
-theorem barTent_eq_zero_of_le {p : ℝ × ℝ} (h : p.2 ≤ p.1) (t : ℝ) : barTent p t = 0 := by
-  refine max_eq_left ?_
-  rcases le_total t p.1 with ht | ht
-  · exact min_le_of_left_le (by linarith)
-  · exact min_le_of_right_le (by linarith)
-
 /-- A bar with a positive tent value at `t` is born before `t` and dies after `t`. -/
 theorem lt_and_lt_of_barTent_pos {p : ℝ × ℝ} {t : ℝ} (h : 0 < barTent p t) : p.1 < t ∧ t < p.2 := by
   rw [barTent_def, lt_max_iff, lt_min_iff] at h
@@ -99,7 +88,12 @@ theorem fst_lt_snd_of_barTent_pos {p : ℝ × ℝ} {t : ℝ} (h : 0 < barTent p 
 /-- A nonnegative bound on half the bar length bounds its tent value. -/
 theorem barTent_le {p : ℝ × ℝ} {c : ℝ} (hc : 0 ≤ c) (hp : p.2 - p.1 ≤ 2 * c) (t : ℝ) :
     barTent p t ≤ c :=
-  max_le hc (by linarith [min_le_left (t - p.1) (p.2 - t), min_le_right (t - p.1) (p.2 - t)])
+  max_le hc (min_le_of_add_le_two_nsmul (by simpa only [sub_add_sub_cancel', two_nsmul,
+    two_mul] using hp))
+
+/-- The tent function of a reversed or empty bar, with `p.2 ≤ p.1`, vanishes. -/
+theorem barTent_eq_zero_of_le {p : ℝ × ℝ} (h : p.2 ≤ p.1) (t : ℝ) : barTent p t = 0 :=
+  le_antisymm (barTent_le le_rfl (by simpa using sub_nonpos.2 h) t) (barTent_nonneg p t)
 
 /-- The tent value of a bar with ordered endpoints is at most half its length. -/
 theorem barTent_le_half_sub {p : ℝ × ℝ} (h : p.1 ≤ p.2) (t : ℝ) :
@@ -178,8 +172,8 @@ theorem le_landscape_iff {D : Multiset (ℝ × ℝ)} {k : ℕ} {t r : ℝ} (hr :
   simp only [List.filter_reverse, List.length_reverse, hcard, Multiset.filter_map,
     Multiset.card_map, Function.comp_def]
 
-/-- If, for every level `r > δ`, the bars of `D` with tent value at least `r` at `t` are at most
-as many as the bars of `D'` with tent value at least `r - δ` at `s`, then
+/-- For `δ ≥ 0`, if at every level `r > δ` the bars of `D` with tent value at least `r` at `t`
+are at most as many as the bars of `D'` with tent value at least `r - δ` at `s`, then
 `λ_k(D, t) ≤ λ_k(D', s) + δ`. -/
 theorem landscape_le_landscape_add {D D' : Multiset (ℝ × ℝ)} {k : ℕ} {s t δ : ℝ} (hδ : 0 ≤ δ)
     (h : ∀ r, δ < r → (D.filter fun p => r ≤ barTent p t).card ≤
@@ -218,101 +212,6 @@ theorem landscape_lipschitz_bounded (D : Multiset (ℝ × ℝ)) (k : ℕ) (s t :
   rcases landscape_eq_zero_or_exists D k t with h | ⟨p, hp, h⟩ <;> rw [h]
   exacts [hc, barTent_le hc (hD p hp) t]
 
-/-! ### The diagram of a multiset of bars -/
-
-/-- The persistence diagram of a finite multiset of real bars: the multiplicity of a point
-`(b, d)` of the extended plane with `b < d` is the number of bars equal to `(b, d)`. Bars with
-`d ≤ b` are dropped, since no point of the diagram lies over them. -/
-def Diagram.ofMultiset (D : Multiset (ℝ × ℝ)) : Diagram := fun x =>
-  ((D.filter fun q => ((q.1 : EReal), (q.2 : EReal)) = x.val).card : ℕ∞)
-
-/-- Unfolding `TauCeti.Diagram.ofMultiset`. -/
-theorem Diagram.ofMultiset_apply (D : Multiset (ℝ × ℝ)) (x : OffDiag) :
-    Diagram.ofMultiset D x =
-      ((D.filter fun q => ((q.1 : EReal), (q.2 : EReal)) = x.val).card : ℕ∞) :=
-  (rfl)
-
-/-- The multiplicity of a point `(b, d)` with real coordinates in `Diagram.ofMultiset D` is the
-number of bars of `D` equal to `(b, d)`. -/
-@[simp]
-theorem Diagram.ofMultiset_apply_coe (D : Multiset (ℝ × ℝ)) {b d : ℝ} (h : (b : EReal) < d) :
-    Diagram.ofMultiset D ⟨((b : EReal), (d : EReal)), h⟩ = D.count (b, d) := by
-  rw [ofMultiset_apply, Multiset.count_eq_card_filter_eq]
-  congr 2
-  exact Multiset.filter_congr fun q _ ↦ by simp [Prod.ext_iff, eq_comm]
-
-/-- The diagram of the empty multiset of bars is the empty diagram. -/
-@[simp]
-theorem Diagram.ofMultiset_zero : Diagram.ofMultiset 0 = 0 := by
-  funext x
-  simp [ofMultiset_apply]
-
-/-- The diagram of a sum of multisets of bars is the sum of their diagrams. -/
-@[simp]
-theorem Diagram.ofMultiset_add (D D' : Multiset (ℝ × ℝ)) :
-    Diagram.ofMultiset (D + D') = Diagram.ofMultiset D + Diagram.ofMultiset D' := by
-  funext x
-  simp [ofMultiset_apply, Multiset.filter_add]
-
-/-- Reversed or empty bars, with `q.2 ≤ q.1`, do not change the diagram: no point of the diagram
-lies over them. -/
-@[simp]
-theorem Diagram.ofMultiset_filter_lt (D : Multiset (ℝ × ℝ)) :
-    Diagram.ofMultiset (D.filter fun q => q.1 < q.2) = Diagram.ofMultiset D := by
-  funext x
-  rw [ofMultiset_apply, ofMultiset_apply, Multiset.filter_filter]
-  congr 2
-  refine Multiset.filter_congr fun q _ => and_iff_left_of_imp fun hq => ?_
-  have hx := x.prop
-  rw [← hq] at hx
-  exact EReal.coe_lt_coe_iff.1 hx
-
-/-- Every point of `Diagram.ofMultiset D` lies over a bar of `D`. -/
-theorem Diagram.exists_mem_of_ofMultiset_pt {D : Multiset (ℝ × ℝ)} (x : (ofMultiset D).Pt) :
-    ∃ q ∈ D, x.point.val = ((q.1 : EReal), (q.2 : EReal)) := by
-  have h := x.index_lt
-  rw [ofMultiset_apply] at h
-  obtain ⟨q, hq⟩ := Multiset.card_pos_iff_exists_mem.1 (by exact_mod_cast pos_of_gt h)
-  obtain ⟨hqD, hqx⟩ := Multiset.mem_filter.1 hq
-  exact ⟨q, hqD, hqx.symm⟩
-
-/-- The points of `Diagram.ofMultiset D` lying over the bars of `D` that satisfy a predicate `P`
-of proper bars are as many as these bars, counted with multiplicity. -/
-theorem Diagram.encard_ofMultiset_pt (D : Multiset (ℝ × ℝ)) (P : ℝ × ℝ → Prop) [DecidablePred P]
-    (hP : ∀ q, P q → q.1 < q.2) :
-    {x : (ofMultiset D).Pt |
-        ∃ q ∈ D.filter P, x.point.val = ((q.1 : EReal), (q.2 : EReal))}.encard =
-      (D.filter P).card := by
-  classical
-  set F := (D.filter P).toFinset
-  have hfib : ∀ q ∈ F,
-      {x : (ofMultiset D).Pt | x.point.val = ((q.1 : EReal), (q.2 : EReal))}.encard =
-        (D.filter P).count q := by
-    intro q hq
-    have hq' := Multiset.mem_toFinset.1 hq
-    have hlt : (q.1 : EReal) < q.2 := EReal.coe_lt_coe_iff.2 (hP q (Multiset.mem_filter.1 hq').2)
-    have hset : {x : (ofMultiset D).Pt | x.point.val = ((q.1 : EReal), (q.2 : EReal))} =
-        {x : (ofMultiset D).Pt | x.point = ⟨((q.1 : EReal), (q.2 : EReal)), hlt⟩} := by
-      ext x
-      simp [Subtype.ext_iff]
-    rw [hset, encard_setOf_point_eq, ofMultiset_apply_coe,
-      Multiset.count_filter_of_pos (Multiset.mem_filter.1 hq').2]
-  have hS : {x : (ofMultiset D).Pt | ∃ q ∈ D.filter P,
-      x.point.val = ((q.1 : EReal), (q.2 : EReal))} =
-      ⋃ q ∈ (F : Set (ℝ × ℝ)), {x | x.point.val = ((q.1 : EReal), (q.2 : EReal))} := by
-    ext x
-    simp [F]
-  have hdisj : (F : Set (ℝ × ℝ)).PairwiseDisjoint
-      fun q => {x : (ofMultiset D).Pt | x.point.val = ((q.1 : EReal), (q.2 : EReal))} := by
-    intro q _ q' _ hqq'
-    refine Set.disjoint_left.2 fun x hx hx' ↦ hqq' ?_
-    have h := (Set.mem_ofPred.1 hx).symm.trans (Set.mem_ofPred.1 hx')
-    simp only [Prod.mk.injEq, EReal.coe_eq_coe_iff] at h
-    exact Prod.ext h.1 h.2
-  rw [hS, Set.Finite.encard_biUnion F.finite_toSet hdisj]
-  simp only [finsum_mem_coe_finset, Finset.sum_congr rfl hfib]
-  exact_mod_cast Multiset.toFinset_sum_count_eq (D.filter P)
-
 /-! ### Stability -/
 
 /-- A matching of cost at most `η ≥ 0` between the diagrams of `D` and `D'` does not decrease,
@@ -322,8 +221,9 @@ theorem card_filter_le_barTent_of_cost_le {D D' : Multiset (ℝ × ℝ)}
     (M : Matching (Diagram.ofMultiset D) (Diagram.ofMultiset D')) {η r t : ℝ} (hη : 0 ≤ η)
     (hM : M.cost ≤ ENNReal.ofReal η) (hr : η < r) :
     (D.filter fun p => r ≤ barTent p t).card ≤ (D'.filter fun p => r - η ≤ barTent p t).card := by
-  have hP : ∀ ρ, 0 < ρ → ∀ q : ℝ × ℝ, ρ ≤ barTent q t → q.1 < q.2 := fun ρ hρ q hq ↦
-    fst_lt_snd_of_barTent_pos (hρ.trans_le hq)
+  have hP : ∀ (B : Multiset (ℝ × ℝ)) (ρ : ℝ), 0 < ρ →
+      ∀ q ∈ B.filter (fun p ↦ ρ ≤ barTent p t), q.1 < q.2 := fun _ _ hρ _ hq ↦
+    fst_lt_snd_of_barTent_pos (hρ.trans_le (Multiset.mem_filter.1 hq).2)
   set S := {x : (Diagram.ofMultiset D).Pt | ∃ q ∈ D.filter fun p => r ≤ barTent p t,
     x.point.val = ((q.1 : EReal), (q.2 : EReal))}
   set S' := {y : (Diagram.ofMultiset D').Pt | ∃ q ∈ D'.filter fun p => r - η ≤ barTent p t,
@@ -336,14 +236,14 @@ theorem card_filter_le_barTent_of_cost_le {D D' : Multiset (ℝ × ℝ)}
       have h := (Matching.diagDist_le_cost_left hMx).trans hM
       rw [diagDist_eq_ofReal (congrArg Prod.fst hxq) (congrArg Prod.snd hxq),
         ENNReal.ofReal_le_ofReal_iff hη] at h
-      linarith [barTent_le_half_sub (hP r (hη.trans_lt hr) q hqr).le t]
+      linarith [barTent_le_half_sub (hP D r (hη.trans_lt hr) q hq).le t]
     · obtain ⟨q', hq'D, hyq'⟩ := Diagram.exists_mem_of_ofMultiset_pt y
       have h := (Matching.pointDist_le_cost hMx).trans hM
       rw [pointDist_eq_ofReal hxq hyq', ENNReal.ofReal_le_ofReal_iff hη] at h
       exact ⟨y, ⟨q', Multiset.mem_filter.2 ⟨hq'D, by linarith [barTent_le_barTent_add_max q q' t]⟩,
         hyq'⟩, hMx.symm⟩
-  rw [← ENat.natCast_le_natCast, ← Diagram.encard_ofMultiset_pt D _ (hP r (hη.trans_lt hr)),
-    ← Diagram.encard_ofMultiset_pt D' _ (hP _ (sub_pos.2 hr))]
+  rw [← ENat.natCast_le_natCast, ← Diagram.encard_ofMultiset_pt D _ (hP D r (hη.trans_lt hr)),
+    ← Diagram.encard_ofMultiset_pt D' _ (hP D' _ (sub_pos.2 hr))]
   calc S.encard ≤ (Option.some '' S').encard :=
         Set.encard_le_encard_of_injOn hmaps fun x hx x' _ h ↦ by
           obtain ⟨y, -, hy⟩ := hmaps hx
