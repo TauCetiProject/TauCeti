@@ -35,7 +35,7 @@ variable {R : Type*} [CommSemiring R]
 
 /-- The specialization `P(a, ·)` of a polynomial in two variables, evaluated at `b`, is
 `P(a, b)`. -/
-theorem eval_aeval_C_X (a b : R) (P : MvPolynomial (Fin 2) R) :
+@[simp] theorem eval_aeval_C_X (a b : R) (P : MvPolynomial (Fin 2) R) :
     (aeval ![Polynomial.C a, Polynomial.X] P).eval b = eval ![a, b] P := by
   rw [← Polynomial.coe_aeval_eq_eval, comp_aeval_apply, ← aeval_eq_eval]
   refine congrArg (fun v ↦ aeval v P) (_root_.funext fun i ↦ ?_)
@@ -43,7 +43,7 @@ theorem eval_aeval_C_X (a b : R) (P : MvPolynomial (Fin 2) R) :
 
 /-- The specialization `P(·, b)` of a polynomial in two variables, evaluated at `a`, is
 `P(a, b)`. -/
-theorem eval_aeval_X_C (a b : R) (P : MvPolynomial (Fin 2) R) :
+@[simp] theorem eval_aeval_X_C (a b : R) (P : MvPolynomial (Fin 2) R) :
     (aeval ![Polynomial.X, Polynomial.C b] P).eval a = eval ![a, b] P := by
   rw [← Polynomial.coe_aeval_eq_eval, comp_aeval_apply, ← aeval_eq_eval]
   refine congrArg (fun v ↦ aeval v P) (_root_.funext fun i ↦ ?_)
