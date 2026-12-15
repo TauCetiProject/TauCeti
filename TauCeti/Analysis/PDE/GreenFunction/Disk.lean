@@ -18,6 +18,13 @@ and zero on its boundary. Its singular part is the scaled planar Newtonian kerne
 the difference is harmonic throughout the disk. These properties allow the kernel to be
 used in Green-potential representations on balls with arbitrary center and radius.
 
+The kernel is symmetric in its pole and its point (`TauCeti.planarGreenKernelDisk_comm`), and with
+its pole at the centre it is `(2π)⁻¹ log (R / ‖z - c‖)`
+(`TauCeti.planarGreenKernelDisk_center_left`). For a pole `a` and a point `z ≠ a` of the closed
+disk it is nonnegative (`TauCeti.planarGreenKernelDisk_nonneg`) and at most
+`(2π)⁻¹ log (2R / ‖z - a‖)` (`TauCeti.planarGreenKernelDisk_le`), so it is dominated by the
+Newtonian kernel up to a constant (`TauCeti.abs_planarGreenKernelDisk_le`).
+
 The normalization follows the standard method-of-images formula in Evans,
 *Partial Differential Equations*, Chapter 2, Section 2.2.
 -/
@@ -107,22 +114,151 @@ theorem harmonicAt_planarGreenKernelDisk_sub_newtonianKernel {c a z : ℂ} {R : 
   exact (harmonicAt_comp_const_add_smul_iff (x := -(R⁻¹ • c)) hRne).2
     (by simpa only [neg_add_eq_sub, ← smul_sub] using hh)
 
-/-- The Green kernel of a positive-radius disk is differentiable at a boundary point when
-its pole lies inside the disk. -/
-theorem differentiableAt_planarGreenKernelDisk_boundary {c a z : ℂ} {R : ℝ}
-    (hR : 0 < R) (ha : ‖a - c‖ < R) (hz : ‖z - c‖ = R) :
+/-- The disk kernel is symmetric in the pole and the point. -/
+theorem planarGreenKernelDisk_comm (c : ℂ) (R : ℝ) (a z : ℂ) :
+    planarGreenKernelDisk c R a z = planarGreenKernelDisk c R z a := by
+  rw [planarGreenKernelDisk_def, planarGreenKernelDisk_def, planarGreenKernel_comm]
+
+/-- The disk kernel is jointly measurable in the pole and the point. -/
+@[fun_prop]
+theorem measurable_planarGreenKernelDisk (c : ℂ) (R : ℝ) :
+    Measurable (Function.uncurry (planarGreenKernelDisk c R)) := by
+  have h : Function.uncurry (planarGreenKernelDisk c R) =
+      Function.uncurry planarGreenKernel ∘ fun p : ℂ × ℂ ↦ (R⁻¹ • (p.1 - c), R⁻¹ • (p.2 - c)) :=
+    funext fun p ↦ planarGreenKernelDisk_def c R p.1 p.2
+  rw [h]
+  exact measurable_planarGreenKernel.comp (by fun_prop)
+
+/-- Two distinct points of the closed disk `closedBall c R` force a positive radius. -/
+private theorem pos_of_norm_sub_le_of_ne {c a z : ℂ} {R : ℝ} (ha : ‖a - c‖ ≤ R)
+    (hz : ‖z - c‖ ≤ R) (hza : z ≠ a) : 0 < R := by
+  have h₁ : 0 < ‖z - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hza)
+  have h₂ : ‖z - a‖ ≤ ‖z - c‖ + ‖a - c‖ := by
+    rw [← norm_neg (a - c), neg_sub]
+    exact norm_sub_le_norm_sub_add_norm_sub z c a
+  linarith
+
+/-- The Green kernel of a positive-radius disk with its pole in the closed disk is differentiable
+at every other point of the closed disk. For a pole on the boundary circle the kernel is
+identically zero. -/
+theorem differentiableAt_planarGreenKernelDisk {c a z : ℂ} {R : ℝ}
+    (ha : ‖a - c‖ ≤ R) (hz : ‖z - c‖ ≤ R) (hza : z ≠ a) :
     DifferentiableAt ℝ (planarGreenKernelDisk c R a) z := by
-  have hz' := (norm_inv_smul_eq_one_iff hR).2 hz
+  have hR := pos_of_norm_sub_le_of_ne ha hz hza
+  rcases ha.lt_or_eq with ha | ha
+  swap
+  · have h0 : planarGreenKernelDisk c R a = fun _ ↦ 0 := funext fun w ↦ by
+      rw [planarGreenKernelDisk_comm, planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR ha]
+    rw [h0]
+    exact differentiableAt_const _
   have hcoord : DifferentiableAt ℝ (fun w : ℂ => R⁻¹ • (w - c)) z := by
     fun_prop
+  have hne : R⁻¹ • (z - c) - R⁻¹ • (a - c) ≠ 0 := by
+    rw [← smul_sub, sub_sub_sub_cancel_right]
+    exact smul_ne_zero (inv_ne_zero hR.ne') (sub_ne_zero.2 hza)
+  have hca : 1 - starRingEnd ℂ (R⁻¹ • (a - c)) * R⁻¹ • (z - c) ≠ 0 :=
+    one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
+      ((norm_inv_smul_le_iff hR).2 (by rwa [mul_one])) ((norm_inv_smul_lt_one_iff hR).2 ha)
   -- The disk kernel is opaque here, so use its public equation to rewrite the whole function.
   have hfun : planarGreenKernelDisk c R a =
       fun w : ℂ => planarGreenKernel (R⁻¹ • (a - c)) (R⁻¹ • (w - c)) :=
     funext (planarGreenKernelDisk_def c R a)
   rw [hfun]
   simpa only [Function.comp_def] using
-    (differentiableAt_planarGreenKernel_boundary
-      ((norm_inv_smul_lt_one_iff hR).2 ha) hz').comp z hcoord
+    (differentiableAt_planarGreenKernel hne hca).comp z hcoord
+
+/-- The Green kernel of a positive-radius disk is differentiable at a boundary point when
+its pole lies inside the disk. -/
+theorem differentiableAt_planarGreenKernelDisk_boundary {c a z : ℂ} {R : ℝ}
+    (ha : ‖a - c‖ < R) (hz : ‖z - c‖ = R) :
+    DifferentiableAt ℝ (planarGreenKernelDisk c R a) z :=
+  differentiableAt_planarGreenKernelDisk ha.le hz.le fun h ↦ by
+    rw [h] at hz
+    exact ha.ne hz
+
+/-- With its pole at the centre, the disk kernel is `G(c, z) = (2π)⁻¹ log (R / ‖z - c‖)`. -/
+theorem planarGreenKernelDisk_center_left (c : ℂ) (R : ℝ) (z : ℂ) :
+    planarGreenKernelDisk c R c z = (2 * Real.pi)⁻¹ * Real.log (R / ‖z - c‖) := by
+  rw [planarGreenKernelDisk_def, sub_self, smul_zero, planarGreenKernel_zero_left,
+    planarNewtonianKernel_def, norm_smul, norm_inv, Real.norm_eq_abs, inv_mul_eq_div, ← inv_div,
+    Real.log_inv, ← Real.log_abs (R / ‖z - c‖), abs_div, abs_norm]
+  ring
+
+/-- Evaluated at the centre, the disk kernel with pole `a` is
+`G(a, c) = (2π)⁻¹ log (R / ‖a - c‖)`. -/
+theorem planarGreenKernelDisk_center_right (c : ℂ) (R : ℝ) (a : ℂ) :
+    planarGreenKernelDisk c R a c = (2 * Real.pi)⁻¹ * Real.log (R / ‖a - c‖) := by
+  rw [planarGreenKernelDisk_comm, planarGreenKernelDisk_center_left]
+
+/-- The Green kernel is nonnegative on the closed disk away from its pole, for a pole in the closed
+disk: it is positive in the open disk and zero as soon as the pole or the point lies on the
+boundary circle. -/
+theorem planarGreenKernelDisk_nonneg {c a z : ℂ} {R : ℝ} (ha : ‖a - c‖ ≤ R)
+    (hz : ‖z - c‖ ≤ R) (hza : z ≠ a) : 0 ≤ planarGreenKernelDisk c R a z := by
+  have hR := pos_of_norm_sub_le_of_ne ha hz hza
+  rcases ha.lt_or_eq with ha | ha
+  · rcases hz.lt_or_eq with hz | hz
+    · exact (planarGreenKernelDisk_pos hR ha hz hza).le
+    · exact (planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR hz).ge
+  · rw [planarGreenKernelDisk_comm]
+    exact (planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR ha).ge
+
+/-- **The logarithmic bound on the disk kernel.** For a pole `a` and a point `z` of the closed
+disk, `G(a, z) ≤ (2π)⁻¹ log (2R / ‖z - a‖)`: away from the pole the reflected term contributes at
+most `(2π)⁻¹ log 2`, since `‖1 - conj a' * z'‖ ≤ 2` for the normalized points `a'` and `z'`, and
+at the pole both sides are at most `0` (the right side is `log 0 = 0`). -/
+theorem planarGreenKernelDisk_le {c a z : ℂ} {R : ℝ} (ha : ‖a - c‖ ≤ R) (hz : ‖z - c‖ ≤ R) :
+    planarGreenKernelDisk c R a z ≤ (2 * Real.pi)⁻¹ * Real.log (2 * R / ‖z - a‖) := by
+  have hz' : ‖R⁻¹ • (z - c)‖ ≤ 1 := by
+    rw [norm_inv_smul_of_nonneg ((norm_nonneg _).trans hz)]
+    exact div_le_one_of_le₀ hz ((norm_nonneg _).trans hz)
+  rcases eq_or_ne z a with rfl | hza
+  · -- At the pole, `G(z, z) = -Φ(1 - ‖z'‖²) ≤ 0` for the normalized point `z'`.
+    rw [sub_self, norm_zero, div_zero, Real.log_zero, mul_zero, planarGreenKernelDisk_def,
+      planarGreenKernel_def, sub_self, planarNewtonianKernel_zero, zero_sub, neg_nonpos,
+      Complex.conj_mul', planarNewtonianKernel_nonneg_iff,
+      show (1 : ℂ) - (‖R⁻¹ • (z - c)‖ : ℂ) ^ 2 = ((1 - ‖R⁻¹ • (z - c)‖ ^ 2 : ℝ) : ℂ) by
+        push_cast; ring, Complex.norm_real, Real.norm_eq_abs, abs_le]
+    constructor <;> nlinarith [norm_nonneg (R⁻¹ • (z - c))]
+  have hR := pos_of_norm_sub_le_of_ne ha hz hza
+  have ha' : ‖R⁻¹ • (a - c)‖ ≤ 1 := by rw [norm_inv_smul_le_iff hR, mul_one]; exact ha
+  have hd : ‖z - a‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hza)
+  -- The reflected term has norm at most `2`, so its logarithm is at most `log 2`.
+  have hlog : Real.log ‖1 - starRingEnd ℂ (R⁻¹ • (a - c)) * R⁻¹ • (z - c)‖ ≤ Real.log 2 := by
+    have hle : ‖1 - starRingEnd ℂ (R⁻¹ • (a - c)) * R⁻¹ • (z - c)‖ ≤ 2 := by
+      calc _ ≤ ‖(1 : ℂ)‖ + ‖starRingEnd ℂ (R⁻¹ • (a - c)) * R⁻¹ • (z - c)‖ := norm_sub_le _ _
+        _ = 1 + ‖R⁻¹ • (a - c)‖ * ‖R⁻¹ • (z - c)‖ := by
+          rw [norm_one, norm_mul, Complex.norm_conj]
+        _ ≤ 2 := by nlinarith [norm_nonneg (R⁻¹ • (a - c)), norm_nonneg (R⁻¹ • (z - c))]
+    rcases (norm_nonneg (1 - starRingEnd ℂ (R⁻¹ • (a - c)) * R⁻¹ • (z - c))).eq_or_lt with
+      h0 | hpos
+    · rw [← h0, Real.log_zero]
+      exact Real.log_nonneg one_le_two
+    · exact Real.log_le_log hpos hle
+  have hsub : R⁻¹ • (z - c) - R⁻¹ • (a - c) = R⁻¹ • (z - a) := by
+    rw [← smul_sub, sub_sub_sub_cancel_right]
+  have hc : 0 < (2 * Real.pi)⁻¹ := by positivity
+  rw [planarGreenKernelDisk_def, planarGreenKernel_def, planarNewtonianKernel_def,
+    planarNewtonianKernel_def, hsub, norm_inv_smul_of_nonneg hR.le,
+    Real.log_div hd hR.ne', Real.log_div (by positivity) hd, Real.log_mul two_ne_zero hR.ne']
+  nlinarith [mul_le_mul_of_nonneg_left hlog hc.le]
+
+/-- **The disk kernel is dominated by the Newtonian kernel.** For a pole `a` and a point `z ≠ a`
+of the closed disk, `|G(a, z)| ≤ |Φ(z - a)| + |(2π)⁻¹ log (2R)|`, where
+`Φ = TauCeti.planarNewtonianKernel`. So the disk kernel is as integrable as `Φ`. -/
+theorem abs_planarGreenKernelDisk_le {c a z : ℂ} {R : ℝ} (ha : ‖a - c‖ ≤ R)
+    (hz : ‖z - c‖ ≤ R) (hza : z ≠ a) :
+    |planarGreenKernelDisk c R a z| ≤
+      |planarNewtonianKernel (z - a)| + |(2 * Real.pi)⁻¹ * Real.log (2 * R)| := by
+  have hR := pos_of_norm_sub_le_of_ne ha hz hza
+  have hd : ‖z - a‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hza)
+  have hle := planarGreenKernelDisk_le ha hz
+  rw [Real.log_div (by positivity) hd] at hle
+  rw [abs_of_nonneg (planarGreenKernelDisk_nonneg ha hz hza)]
+  have h₁ := le_abs_self (planarNewtonianKernel (z - a))
+  have h₂ := le_abs_self ((2 * Real.pi)⁻¹ * Real.log (2 * R))
+  rw [planarNewtonianKernel_def] at h₁ ⊢
+  linarith
 
 end TauCeti
 
