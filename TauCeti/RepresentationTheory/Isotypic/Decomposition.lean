@@ -23,7 +23,7 @@ for every `σ`. When `σ` is absolutely irreducible, so that its endomorphisms a
 moreover injective, and identifies `Hom_G(σ, ρ) ⊗ W` with the isotypic component
 (`Representation.evalTensorEquiv`). It is this multiplicity space, not the isotypic component,
 that records the multiplicity: for `ρ = Y ⊗ σ` with `G` acting trivially on `Y`, the isotypic
-component is all of `Y ⊗ W` (`Representation.isotypicComponent_tprod_trivial`), while the
+component is all of `Y ⊗ W` (`Representation.isotypicComponent_tprod_trivial_eq_top`), while the
 multiplicity space is `Y` (`Representation.intertwiningMapTprodTrivialEquiv`).
 
 For a family of pairwise inequivalent absolutely irreducible representations `σ i`, the sum of
@@ -133,7 +133,7 @@ theorem tmulIntertwiningMap_apply_apply {Y : Type*} [AddCommMonoid Y] [Module k 
   (rfl)
 
 /-- The `σ`-isotypic component of `Y ⊗ σ`, with `G` acting trivially on `Y`, is everything. -/
-theorem isotypicComponent_tprod_trivial (Y : Type*) [AddCommMonoid Y] [Module k Y] :
+theorem isotypicComponent_tprod_trivial_eq_top (Y : Type*) [AddCommMonoid Y] [Module k Y] :
     ((trivial k G Y).tprod σ).isotypicComponent σ = ⊤ := by
   refine Submodule.eq_top_iff'.2 fun z ↦ ?_
   induction z using TensorProduct.inductionOn with
@@ -215,7 +215,7 @@ variable (σ) in
 /-- **The multiplicity space of an absolutely irreducible representation in `Y ⊗ σ`**, with `G`
 acting trivially on `Y`, is `Y`: every intertwining map `σ → Y ⊗ σ` is `w ↦ y ⊗ w` for a unique
 `y ∈ Y`. The isotypic component of `σ` in `Y ⊗ σ` is instead all of `Y ⊗ W`
-(`Representation.isotypicComponent_tprod_trivial`). -/
+(`Representation.isotypicComponent_tprod_trivial_eq_top`). -/
 noncomputable def intertwiningMapTprodTrivialEquiv (hσ : σ.IsAbsolutelyIrreducible)
     (Y : Type*) [AddCommGroup Y] [Module k Y] :
     Y ≃ₗ[k] IntertwiningMap σ ((trivial k G Y).tprod σ) := by
