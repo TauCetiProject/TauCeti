@@ -312,7 +312,7 @@ lemma changeBandHomRestrictionIso_inv_changeBandComp (T : (Over V)ᵒᵖ)
 
 omit y z in
 /-- The inverse comparison preserves the identity section. -/
-lemma changeBandHomRestrictionIso_inv_id (T : (Over V)ᵒᵖ) :
+lemma changeBandHomRestrictionIso_inv_changeBandId (T : (Over V)ᵒᵖ) :
     (b.changeBandHomRestrictionIso φ f x x).inv.hom.app T
         ((b.changeBandId φ ((F.map f.op.toLoc).toFunctor.obj x)).hom.app T PUnit.unit) =
       (b.changeBandId φ x).hom.app ((Over.map f).op.obj T) PUnit.unit := by
@@ -351,13 +351,13 @@ lemma changeBandHomRestrictionIso_hom_changeBandComp (T : (Over V)ᵒᵖ)
 
 omit y z in
 /-- The forward comparison preserves the identity section. -/
-lemma changeBandHomRestrictionIso_hom_id (T : (Over V)ᵒᵖ) :
+lemma changeBandHomRestrictionIso_hom_changeBandId (T : (Over V)ᵒᵖ) :
     (b.changeBandHomRestrictionIso φ f x x).hom.hom.app T
         ((b.changeBandId φ x).hom.app ((Over.map f).op.obj T) PUnit.unit) =
       (b.changeBandId φ ((F.map f.op.toLoc).toFunctor.obj x)).hom.app T PUnit.unit := by
   apply (ConcreteCategory.bijective_of_isIso
     ((b.changeBandHomRestrictionIso φ f x x).inv.hom.app T)).1
-  rw [b.changeBandHomRestrictionIso_inv_id]
+  rw [b.changeBandHomRestrictionIso_inv_changeBandId]
   exact Iso.hom_inv_id_app_apply ((sheafToPresheaf (J.over V) (Type v')).mapIso
     (b.changeBandHomRestrictionIso φ f x x)) T _
 
@@ -420,7 +420,7 @@ lemma changeBandId_changeBandHomRestrictionIso_inv :
         (b.changeBandHomRestrictionIso φ f x x).inv =
       (J.overMapPullback (Type v') f).map (b.changeBandId φ x) := by
   ext T ⟨⟩
-  exact b.changeBandHomRestrictionIso_inv_id φ f x T
+  exact b.changeBandHomRestrictionIso_inv_changeBandId φ f x T
 
 omit y z in
 /-- The forward comparison intertwines the identity morphisms of extended Hom sheaves. -/
@@ -430,7 +430,7 @@ lemma changeBandId_changeBandHomRestrictionIso_hom :
         (b.changeBandHomRestrictionIso φ f x x).hom =
       b.changeBandId φ ((F.map f.op.toLoc).toFunctor.obj x) := by
   ext T ⟨⟩
-  exact b.changeBandHomRestrictionIso_hom_id φ f x T
+  exact b.changeBandHomRestrictionIso_hom_changeBandId φ f x T
 
 end restriction
 

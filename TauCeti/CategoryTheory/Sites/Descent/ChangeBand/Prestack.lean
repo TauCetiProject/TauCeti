@@ -121,7 +121,7 @@ lemma pullbackHom_id (f : V ⟶ U) (x : b.ChangeBandFiber φ U) :
     pullbackHom f (𝟙 x) = 𝟙 _ := by
   apply (homEquiv b φ _ _).injective
   rw [homEquiv_pullbackHom, homEquiv_id, homEquiv_id]
-  refine Eq.trans (congrArg _ ?_) (b.changeBandHomRestrictionIso_hom_id φ f x.obj _)
+  refine Eq.trans (congrArg _ ?_) (b.changeBandHomRestrictionIso_hom_changeBandId φ f x.obj _)
   exact (NatTrans.naturality_apply (b.changeBandId φ x.obj).hom _ PUnit.unit).symm
 
 /-- Pullback restricts the coefficient translating an arrow. -/
