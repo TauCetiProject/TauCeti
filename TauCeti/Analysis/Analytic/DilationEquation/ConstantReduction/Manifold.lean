@@ -9,9 +9,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Analysis.Analytic.DilationEquation.ConstantReduction.Parametric
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
-import TauCeti.Geometry.Manifold.ExtChartAt.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -43,26 +41,6 @@ variable {E A : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   {H_M : Type*} [TopologicalSpace H_M] {I : ModelWithCorners ℂ E H_M} [I.Boundaryless]
   {S : Type*} [TopologicalSpace S] [ChartedSpace H_M S] [IsManifold I 1 S]
 
-omit [FiniteDimensional ℂ E] [CompleteSpace A] [I.Boundaryless] in
-private theorem mdifferentiableOn_prod_iff_in_chart {s₀ : S} {r : ℝ} {W : Set S}
-    (hW : W ⊆ (extChartAt I s₀).source) {G : ℂ × S → A} :
-    MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A) G (ball (0 : ℂ) r ×ˢ W) ↔
-      DifferentiableOn ℂ (fun p : ℂ × E ↦ G (p.1, (extChartAt I s₀).symm p.2))
-        (ball (0 : ℂ) r ×ˢ (extChartAt I s₀ '' W)) := by
-  have hsub : ball (0 : ℂ) r ×ˢ W ⊆ (extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀)).source :=
-    fun _ hp ↦ by
-      simpa only [extChartAt_prod, PartialEquiv.prod_source, extChartAt_model_space_eq_id,
-        PartialEquiv.refl_source, mem_prod, mem_univ, true_and] using hW hp.2
-  have himg : extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀) '' (ball (0 : ℂ) r ×ˢ W) =
-      ball (0 : ℂ) r ×ˢ (extChartAt I s₀ '' W) := by
-    rw [extChartAt_prod_image_prod, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Set.image_id]
-  rw [mdifferentiableOn_iff_of_subset_source' (y := (0 : A)) hsub
-    (fun _ _ ↦ by simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_source, mem_univ]),
-    himg]
-  simp only [Function.comp_def, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
-    PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
-
 private theorem exists_differentiableOn_constantReductionFamily_in_chart
     {F : ℂ × S → A} {s₀ : S} {q : ℂ}
     (hF : ∀ᶠ p in 𝓝 ((0 : ℂ), s₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) F p)
@@ -92,7 +70,7 @@ private theorem exists_differentiableOn_constantReductionFamily_in_chart
     (hprop (Metric.mem_ball.mp (mem_ball_self hR)) (hW_sub hs)).2
   have hdiff_chart : DifferentiableOn ℂ (fun p : ℂ × E ↦ F (p.1, e.symm p.2))
       (ball (0 : ℂ) R ×ˢ (e '' W)) :=
-    (mdifferentiableOn_prod_iff_in_chart hW_src).mp
+    (mdifferentiableOn_modelSpace_prod_iff_differentiableOn hW_src).mp
       (fun p hp ↦ (hprop (Metric.mem_ball.mp hp.1) (hW_sub hp.2)).1.mdifferentiableWithinAt)
   have heW_open : IsOpen (e '' W) := hW_open.image_extChartAt s₀ hW_src
   have hF_an : AnalyticAt ℂ (fun p : ℂ × E ↦ F (p.1, e.symm p.2)) (0, e s₀) :=
@@ -140,7 +118,7 @@ theorem _root_.Filter.Eventually.exists_mdifferentiableOn_constantReductionFamil
         (fun p : ℂ × E ↦ F (p.1, e.symm p.2))) (ball 0 r ×ˢ V)) :
       MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
         (g ∘ constantReductionFamily q F) (ball 0 r ×ˢ U) := by
-    rw [mdifferentiableOn_prod_iff_in_chart (W := U) inter_subset_left, himgU]
+    rw [mdifferentiableOn_modelSpace_prod_iff_differentiableOn (v := U) inter_subset_left, himgU]
     refine (hg.mono (Set.prod_mono Subset.rfl inter_subset_right)).congr fun p _ ↦ ?_
     simp only [Function.comp_apply, constantReductionFamily_comp, e]
   have hH_mdiff : MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
