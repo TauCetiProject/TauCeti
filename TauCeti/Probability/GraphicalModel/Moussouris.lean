@@ -102,6 +102,19 @@ theorem sum_moussourisLaw : ∑ x, moussourisLaw x = 8 := by
   simp only [moussourisLaw_eq_ite, sum_boole]
   norm_cast
 
+/-- To prove `A ⊥ B | S` for Moussouris' law, it suffices to treat the case of a vertex of `A` and
+a vertex of `B` outside `S`. -/
+private theorem condIndep_moussourisLaw_of_forall {A B S : Finset (Fin 4)}
+    (h : ∀ a ∈ A, a ∉ S → ∀ b ∈ B, b ∉ S → CondIndep moussourisLaw A B S) :
+    CondIndep moussourisLaw A B S := by
+  by_cases hA : A ⊆ S
+  · exact condIndep_of_subset hA
+  by_cases hB : B ⊆ S
+  · exact (condIndep_of_subset hB).symm
+  obtain ⟨a, ha, haS⟩ := not_subset.1 hA
+  obtain ⟨b, hb, hbS⟩ := not_subset.1 hB
+  exact h a ha haS b hb hbS
+
 /-- Given `x 1` and `x 3`, Moussouris' law is the product of a function of `x 0`, `x 1`, `x 3`
 and a function of `x 1`, `x 2`, `x 3`. -/
 private theorem condIndep_moussourisLaw_zero_two {A B S : Finset (Fin 4)}
@@ -136,61 +149,50 @@ private theorem condIndep_moussourisLaw_one_three {A B S : Finset (Fin 4)}
 `{0} ⊥ {2} | {1, 3}`. -/
 theorem condIndep_moussourisLaw_of_one_mem_of_three_mem {A B S : Finset (Fin 4)}
     (hAB : A ∩ B ⊆ S) (h1 : 1 ∈ S) (h3 : 3 ∈ S) : CondIndep moussourisLaw A B S := by
-  by_cases hA : A ⊆ S
-  · exact condIndep_of_subset hA
-  by_cases hB : B ⊆ S
-  · exact (condIndep_of_subset hB).symm
-  obtain ⟨a, ha, haS⟩ := not_subset.1 hA
-  obtain ⟨b, hb, hbS⟩ := not_subset.1 hB
+  refine condIndep_moussourisLaw_of_forall fun a ha haS b hb hbS => ?_
   have hBA : B ∩ A ⊆ S := by rwa [inter_comm]
-  -- Both `a` and `b` lie in `{0, 2}`, and they are distinct: either `a = 0` and `b = 2`, or
-  -- `a = 2` and `b = 0`; the other 14 pairs contradict `a, b ∉ S` or `A ∩ B ⊆ S`.
-  fin_cases a <;> fin_cases b <;> first
-    | exact (haS h1).elim | exact (haS h3).elim | exact (hbS h1).elim | exact (hbS h3).elim
-    | exact (haS (hAB (mem_inter.2 ⟨ha, hb⟩))).elim
-    | exact condIndep_moussourisLaw_zero_two hAB ha hb h1 h3
-    | exact (condIndep_moussourisLaw_zero_two hBA hb ha h1 h3).symm
+  have hab : a ≠ b := fun hab => haS (hAB (mem_inter.2 ⟨ha, hab ▸ hb⟩))
+  -- Both `a` and `b` lie in `{0, 2}`, and they are distinct.
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := (by decide : ∀ a b : Fin 4, a ≠ 1 → a ≠ 3 → b ≠ 1 →
+    b ≠ 3 → a ≠ b → a = 0 ∧ b = 2 ∨ a = 2 ∧ b = 0) a b ((ne_of_mem_of_not_mem h1 haS).symm)
+    ((ne_of_mem_of_not_mem h3 haS).symm) ((ne_of_mem_of_not_mem h1 hbS).symm)
+    ((ne_of_mem_of_not_mem h3 hbS).symm) hab
+  · exact condIndep_moussourisLaw_zero_two hAB ha hb h1 h3
+  · exact (condIndep_moussourisLaw_zero_two hBA hb ha h1 h3).symm
 
 /-- For Moussouris' law, `A ⊥ B | S` whenever `0, 2 ∈ S` and `A ∩ B ⊆ S`; for example
 `{1} ⊥ {3} | {0, 2}`. -/
 theorem condIndep_moussourisLaw_of_zero_mem_of_two_mem {A B S : Finset (Fin 4)}
     (hAB : A ∩ B ⊆ S) (h0 : 0 ∈ S) (h2 : 2 ∈ S) : CondIndep moussourisLaw A B S := by
-  by_cases hA : A ⊆ S
-  · exact condIndep_of_subset hA
-  by_cases hB : B ⊆ S
-  · exact (condIndep_of_subset hB).symm
-  obtain ⟨a, ha, haS⟩ := not_subset.1 hA
-  obtain ⟨b, hb, hbS⟩ := not_subset.1 hB
+  refine condIndep_moussourisLaw_of_forall fun a ha haS b hb hbS => ?_
   have hBA : B ∩ A ⊆ S := by rwa [inter_comm]
-  -- Both `a` and `b` lie in `{1, 3}`, and they are distinct: either `a = 1` and `b = 3`, or
-  -- `a = 3` and `b = 1`; the other 14 pairs contradict `a, b ∉ S` or `A ∩ B ⊆ S`.
-  fin_cases a <;> fin_cases b <;> first
-    | exact (haS h0).elim | exact (haS h2).elim | exact (hbS h0).elim | exact (hbS h2).elim
-    | exact (haS (hAB (mem_inter.2 ⟨ha, hb⟩))).elim
-    | exact condIndep_moussourisLaw_one_three hAB ha hb h0 h2
-    | exact (condIndep_moussourisLaw_one_three hBA hb ha h0 h2).symm
+  have hab : a ≠ b := fun hab => haS (hAB (mem_inter.2 ⟨ha, hab ▸ hb⟩))
+  -- Both `a` and `b` lie in `{1, 3}`, and they are distinct.
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := (by decide : ∀ a b : Fin 4, a ≠ 0 → a ≠ 2 → b ≠ 0 →
+    b ≠ 2 → a ≠ b → a = 1 ∧ b = 3 ∨ a = 3 ∧ b = 1) a b ((ne_of_mem_of_not_mem h0 haS).symm)
+    ((ne_of_mem_of_not_mem h2 haS).symm) ((ne_of_mem_of_not_mem h0 hbS).symm)
+    ((ne_of_mem_of_not_mem h2 hbS).symm) hab
+  · exact condIndep_moussourisLaw_one_three hAB ha hb h0 h2
+  · exact (condIndep_moussourisLaw_one_three hBA hb ha h0 h2).symm
 
 /-- Moussouris' law is globally Markov for the four-cycle. -/
 theorem isGlobalMarkov_moussourisLaw :
     IsGlobalMarkov (SimpleGraph.cycleGraph 4) moussourisLaw := by
-  refine isGlobalMarkov_def.2 fun A B S hsep => ?_
-  by_cases hA : A ⊆ S
-  · exact condIndep_of_subset hA
-  by_cases hB : B ⊆ S
-  · exact (condIndep_of_subset hB).symm
-  obtain ⟨a, ha, haS⟩ := not_subset.1 hA
-  obtain ⟨b, hb, hbS⟩ := not_subset.1 hB
+  refine isGlobalMarkov_def.2 fun A B S hsep => condIndep_moussourisLaw_of_forall
+    fun a ha haS b hb hbS => ?_
   -- The two neighbours `a + 1` and `a + 3` of `a` lie in `S`.
   obtain ⟨-, h1, h3⟩ := hsep.eq_add_two_and_mem_of_cycleGraph_four (mem_coe.2 ha)
     (mem_coe.2 hb) (fun h => haS (mem_coe.1 h)) fun h => hbS (mem_coe.1 h)
   have hAB : A ∩ B ⊆ S := by simpa only [← coe_inter, coe_subset] using hsep.inter_subset
   rw [mem_coe] at h1 h3
-  -- In each case `a + 1` and `a + 3` evaluate to the numerals that the lemmas take.
-  fin_cases a
+  -- The pair `{a + 1, a + 3}` is `{1, 3}` or `{0, 2}`.
+  rcases (by decide : ∀ a : Fin 4, a + 1 = 1 ∧ a + 3 = 3 ∨ a + 1 = 0 ∧ a + 3 = 2 ∨
+      a + 1 = 3 ∧ a + 3 = 1 ∨ a + 1 = 2 ∧ a + 3 = 0) a with
+    ⟨e1, e3⟩ | ⟨e1, e3⟩ | ⟨e1, e3⟩ | ⟨e1, e3⟩ <;> rw [e1] at h1 <;> rw [e3] at h3
   · exact condIndep_moussourisLaw_of_one_mem_of_three_mem hAB h1 h3
-  · exact condIndep_moussourisLaw_of_zero_mem_of_two_mem hAB h3 h1
-  · exact condIndep_moussourisLaw_of_one_mem_of_three_mem hAB h3 h1
   · exact condIndep_moussourisLaw_of_zero_mem_of_two_mem hAB h1 h3
+  · exact condIndep_moussourisLaw_of_one_mem_of_three_mem hAB h3 h1
+  · exact condIndep_moussourisLaw_of_zero_mem_of_two_mem hAB h3 h1
 
 /-- The values of the configuration `0010` on a complete set of the four-cycle are also those of
 a configuration of mass `1` of Moussouris' law. -/
