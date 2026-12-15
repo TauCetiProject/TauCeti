@@ -7,7 +7,10 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.Algebra.Field.Basic
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.PowSubPow
+import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuesBelowOne
 
 /-!
@@ -36,9 +39,10 @@ conditions characterising a p-valuation of type `(e, f)`.
 ## Main results
 
 * `Valuation.map_kochenOperator`: the value of the Kochen operator.
-* `Valuation.map_inv_self_sub_inv_of_lt_one`, `Valuation.map_inv_self_sub_inv_of_one_lt`,
-  `Valuation.one_le_map_inv_self_sub_inv`: the value of `(y - y⁻¹)⁻¹` when `v y < 1`, `1 < v y`,
-  or `v y = 1` with `y ^ 2 ≠ 1`.
+* `Valuation.map_inv_self_sub_inv_of_lt_one`, `Valuation.map_inv_self_sub_inv_of_one_lt`: the
+  value of `(y - y⁻¹)⁻¹` when `v y < 1` or `1 < v y`.
+* `Valuation.one_le_map_inv_self_sub_inv`: the lower bound `1 ≤ v (y - y⁻¹)⁻¹` when `v y = 1`
+  and `y ^ 2 ≠ 1`.
 * `Valuation.forall_kochenOperator_le_one_iff`: for `a ≠ 0`, `v a < 1` and `q ≠ 1`, the Kochen
   operator has no pole and is integral everywhere iff `v t ^ e ≤ v a` whenever `v t < 1` and
   `v (x ^ q - x) < 1` whenever `v x ≤ 1`.
@@ -50,7 +54,8 @@ conditions characterising a p-valuation of type `(e, f)`.
 * A. Prestel and P. Roquette, *Formally p-adic Fields*, Lecture Notes in Mathematics 1050,
   Springer, 1984, §6 (p.92 for the operator, Lemma 6.1 on p.93, Lemma 6.2 on p.95). The proof
   here follows theirs: `|γ(x)| = |a|⁻¹ * |β(x)| ^ e` with `β(x) = ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹`,
-  and `|β(x)| < 1` exactly when `x` is either not integral or integral with `x ^ q ≡ x`.
+  and, at a point `x` with `(x ^ q - x) ^ 2 ≠ 1`, `|β(x)| < 1` exactly when `x` is either not
+  integral or integral with `x ^ q ≡ x`.
 * S. Kochen, *Integer valued rational functions over the p-adic numbers: a p-adic analogue of the
   theory of real fields*, Proc. Sympos. Pure Math. 12 (1969), 57–73.
 -/
@@ -59,7 +64,7 @@ public section
 
 namespace TauCeti
 
-variable {K : Type*} [Field K]
+variable {K : Type*} [DivisionRing K]
 
 /-- The *Kochen operator* `γ(x) = a⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹ ^ e`. For `a = p` and
 `q = p ^ f` it is the p-adic Kochen operator of type `(e, f)`. At a pole, where
@@ -76,7 +81,7 @@ namespace Valuation
 
 open TauCeti
 
-variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
   {a x y : K} {e q : ℕ}
 
 /-- The value of the Kochen operator is `(v a)⁻¹ * v (((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹) ^ e`. -/
@@ -103,13 +108,7 @@ theorem map_inv_self_sub_inv_of_one_lt (hy : 1 < v y) : v (y - y⁻¹)⁻¹ = (v
 /-- If `v y = 1` and `y ^ 2 ≠ 1`, then `(y - y⁻¹)⁻¹` has value at least `1`. -/
 theorem one_le_map_inv_self_sub_inv (hy : v y = 1) (hy2 : y ^ 2 ≠ 1) : 1 ≤ v (y - y⁻¹)⁻¹ := by
   have hy0 : y ≠ 0 := by rintro rfl; simp at hy
-  have hne : y - y⁻¹ ≠ 0 := by
-    rw [sub_ne_zero]
-    intro h
-    apply hy2
-    rw [sq]
-    nth_rw 2 [h]
-    exact mul_inv_cancel₀ hy0
+  have hne : y - y⁻¹ ≠ 0 := (sub_inv_eq_zero_iff hy0).not.mpr hy2
   rw [map_inv₀, one_le_inv₀ (v.pos_iff.2 hne)]
   exact (v.map_sub _ _).trans (by simp [hy])
 
@@ -148,18 +147,13 @@ theorem forall_kochenOperator_le_one_iff (hq : q ≠ 1) (ha0 : a ≠ 0) (ha : v 
       ⟨hβ.1, (hγ x).2 (hram _ hβ.2)⟩
     rcases le_or_gt (v x) 1 with hx | hx
     · have hy := hres x hx
-      refine ⟨fun h2 ↦ ?_, (map_inv_self_sub_inv_of_lt_one v hy).trans_lt hy⟩
-      have := congrArg v h2
-      rw [map_pow, map_one] at this
-      exact (pow_lt_one₀ zero_le hy two_ne_zero).ne this
+      exact ⟨fun h2 ↦ hy.ne (v.map_eq_one_of_pow_eq_one two_ne_zero h2),
+        (map_inv_self_sub_inv_of_lt_one v hy).trans_lt hy⟩
     · have hy : 1 < v (x ^ q - x) :=
         (map_pow_sub_self_of_one_lt v hq hx).symm ▸ one_lt_pow₀ hx (by omega)
-      refine ⟨fun h2 ↦ ?_, ?_⟩
-      · have := congrArg v h2
-        rw [map_pow, map_one] at this
-        exact (one_lt_pow₀ hy two_ne_zero).ne' this
-      · rw [map_inv_self_sub_inv_of_one_lt v hy]
-        exact inv_lt_one_of_one_lt₀ hy
+      refine ⟨fun h2 ↦ hy.ne' (v.map_eq_one_of_pow_eq_one two_ne_zero h2), ?_⟩
+      rw [map_inv_self_sub_inv_of_one_lt v hy]
+      exact inv_lt_one_of_one_lt₀ hy
 
 end Valuation
 
@@ -168,22 +162,6 @@ namespace ValuationSubring
 open IsLocalRing TauCeti
 
 variable {K : Type*} [Field K] (V : ValuationSubring K) {a : K} {e q : ℕ}
-
-/-- Every element `x` of the residue field of `V` satisfies `x ^ q = x` exactly when
-`|x ^ q - x| < 1` for every `x : K` with `|x| ≤ 1`. -/
-theorem forall_pow_eq_self_residueField_iff :
-    (∀ x : ResidueField V, x ^ q = x) ↔
-      ∀ x : K, V.valuation x ≤ 1 → V.valuation (x ^ q - x) < 1 := by
-  constructor
-  · intro h x hx
-    have hxV : x ∈ V := (V.valuation_le_one_iff x).1 hx
-    have := h (residue V ⟨x, hxV⟩)
-    rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff, V.valuation_lt_one_iff] at this
-    simpa using this
-  · intro h x
-    obtain ⟨x, rfl⟩ := residue_surjective x
-    rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff, V.valuation_lt_one_iff]
-    simpa using h x (V.valuation_le_one x)
 
 /-- **Integrality of the Kochen operator on a valuation subring** (Prestel–Roquette, Lemma 6.1).
 Let `a ≠ 0` with `|a| < 1` in `V`, and `q ≠ 1`. The Kochen operator `γ` has no pole and takes

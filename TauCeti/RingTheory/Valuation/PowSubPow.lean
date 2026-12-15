@@ -96,6 +96,27 @@ from one. -/
     (n : ℕ) (hn : v (n : R) = 1) : v ((1 + x) ^ n - 1) = v x := by
   rw [v.map_one_add_pow_sub_one_of_lt (hx.trans_eq hn.symm), hn, one_mul]
 
+/-- If `1 < q` and `v t < 1`, then `t ^ q - t` has the value of `t`. -/
+theorem map_pow_sub_self_of_lt_one (v : Valuation R Γ₀) {q : ℕ} (hq : 1 < q) {t : R}
+    (ht : v t < 1) : v (t ^ q - t) = v t := by
+  -- `t ^ q - t = (t ^ (q - 1) - 1) * t`, where `t ^ (q - 1) - 1` has value `1`.
+  have h1 : v (t ^ (q - 1) - 1) = 1 := by
+    refine (v.map_sub_eq_of_lt_right ?_).trans v.map_one
+    rw [map_pow, map_one]
+    exact pow_lt_one₀ zero_le ht (by omega)
+  rw [← mul_one (v t), ← h1, mul_comm, ← map_mul, sub_mul, ← pow_succ, Nat.sub_add_cancel hq.le,
+    one_mul]
+
+/-- If `1 < q` and `1 < v x`, then `x ^ q - x` has the value `v x ^ q`. -/
+theorem map_pow_sub_self_of_one_lt (v : Valuation R Γ₀) {x : R} {q : ℕ} (hq : 1 < q)
+    (hx : 1 < v x) : v (x ^ q - x) = v x ^ q := by
+  -- `x ^ q - x = (x ^ (q - 1) - 1) * x`, where `x ^ (q - 1) - 1` has value `v x ^ (q - 1)`.
+  have h1 : v (x ^ (q - 1) - 1) = v x ^ (q - 1) := by
+    refine (v.map_sub_eq_of_lt_left ?_).trans (map_pow v x _)
+    rw [map_pow, map_one]
+    exact one_lt_pow hx (by omega)
+  rw [← Nat.sub_add_cancel hq.le, pow_succ (v x), ← h1, ← map_mul, sub_mul, ← pow_succ, one_mul]
+
 end Ring
 
 section GroupWithZero
@@ -160,24 +181,6 @@ difference of integer powers, when the exponent has valuation one. -/
   rw [heq, v.map_mul, map_zpow₀, v.map_one_add_zpow_sub_one hx n hn, v.map_div,
     zpow_sub₀ hyv, zpow_one]
   simp [div_eq_mul_inv, mul_comm, mul_left_comm]
-
-/-- If `1 < q` and `v t < 1`, then `t ^ q - t` has the value of `t`. -/
-theorem map_pow_sub_self_of_lt_one (v : Valuation F Γ₀) {q : ℕ} (hq : 1 < q) {t : F}
-    (ht : v t < 1) : v (t ^ q - t) = v t := by
-  rcases eq_or_ne t 0 with rfl | ht0
-  · simp [zero_pow (by omega : q ≠ 0)]
-  have hlt : v (t ^ q) < v t := by
-    rw [map_pow]
-    exact pow_lt_self_of_lt_one₀ (v.pos_iff.2 ht0) ht hq
-  exact v.map_sub_eq_of_lt_right hlt
-
-/-- If `1 < q` and `1 < v x`, then `x ^ q - x` has the value `v x ^ q`. -/
-theorem map_pow_sub_self_of_one_lt (v : Valuation F Γ₀) {x : F} {q : ℕ} (hq : 1 < q)
-    (hx : 1 < v x) : v (x ^ q - x) = v x ^ q := by
-  have hlt : v x < v (x ^ q) := by
-    rw [map_pow]
-    exact lt_self_pow₀ hx hq
-  rw [v.map_sub_eq_of_lt_left hlt, map_pow]
 
 end Field
 

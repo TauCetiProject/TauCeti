@@ -11,9 +11,9 @@ public import Mathlib.RingTheory.Valuation.Basic
 /-!
 # Counting the values of a valuation in `[v a, 1)`
 
-For a valuation `v` on a field `K` and `a : K`, the number of values of `v` in `[v a, 1)` is the
-ramification index of `v` relative to `a`: for a p-valuation and `a = p` it is the number `e` of
-Prestel–Roquette (*Formally p-adic fields*, §2). This file characterises the bound `e ≤ n`
+For a valuation `v` on a division ring `K` and `a : K`, the number of values of `v` in `[v a, 1)`
+is the ramification index of `v` relative to `a`: for a p-valuation and `a = p` it is the number `e`
+of Prestel–Roquette (*Formally p-adic fields*, §2). This file characterises the bound `e ≤ n`
 multiplicatively: there are at most `n` values of `v` in `[v a, 1)` exactly when
 `v t ^ n ≤ v a` for every `t` with `v t < 1`. No finiteness or discreteness is assumed: the
 value group may have any rank, and the bound is stated with `Set.encard`, which is `⊤` for an
@@ -29,7 +29,7 @@ public section
 
 namespace Valuation
 
-variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
   {a : K} {n : ℕ}
 
 /-- If `v t ^ n ≤ v a` whenever `v t < 1`, and `γ < 1` is a value of `v` lying below every

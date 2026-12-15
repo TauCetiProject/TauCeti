@@ -45,8 +45,7 @@ private theorem pow_sub_self_sq_ne_one_and_mulValuation_kochenOperator_le_one (x
     simpa using (norm_lt_norm_iff_mulValuation_lt (y := (1 : ℚ_[p]))).symm
   refine ((mulValuation.forall_kochenOperator_le_one_iff hp.out.one_lt.ne'
     (Nat.cast_ne_zero.2 hp.out.ne_zero) ?_).2 ⟨fun t ht ↦ ?_, fun y hy ↦ ?_⟩) x
-  · rw [hlt_one, norm_p]
-    exact inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 hp.out.one_lt)
+  · exact (hlt_one _).2 norm_p_lt_one
   · -- A `p`-adic number of norm less than `1` has norm at most `‖p‖ = p⁻¹`.
     rw [pow_one, ← norm_le_norm_iff_mulValuation_le, norm_p, ← zpow_neg_one,
       norm_le_pow_iff_norm_lt_pow_add_one]
@@ -54,8 +53,7 @@ private theorem pow_sub_self_sq_ne_one_and_mulValuation_kochenOperator_le_one (x
   · -- Fermat's little theorem: a `p`-adic integer `y` has `‖y ^ p - y‖ ≤ p⁻¹ < 1`.
     rw [mulValuation_le_one_iff] at hy
     rw [hlt_one]
-    exact (norm_pow_sub_self_le hy).trans_lt
-      (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 hp.out.one_lt))
+    exact (norm_pow_sub_self_le hy).trans_lt (by simpa only [norm_p] using norm_p_lt_one (p := p))
 
 /-- The p-adic Kochen operator of type `(1, 1)` has no pole on `ℚ_[p]`:
 `(x ^ p - x) ^ 2 ≠ 1` for every `x`. -/

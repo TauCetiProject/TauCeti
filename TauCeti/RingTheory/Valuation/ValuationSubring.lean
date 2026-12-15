@@ -111,6 +111,10 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.relIndex_leAddSubgroup_eq_card_residueField`: for a uniformizer `ϖ` of `A`,
   the relative index of `{x | A.valuation x ≤ A.valuation ϖ}` in `A` equals
   `Nat.card (IsLocalRing.ResidueField A)`.
+* `ValuationSubring.residue_pow_eq_self_iff`: the residue of `x ∈ A` satisfies `x ^ q = x`
+  exactly when `|x ^ q - x| < 1`.
+* `ValuationSubring.forall_pow_eq_self_residueField_iff`: the identity `x ^ q = x` holds on the
+  residue field of `A` exactly when `|x ^ q - x| < 1` for every `x` with `|x| ≤ 1`.
 
 ## References
 
@@ -641,6 +645,21 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
   exact Nat.card_congr
     (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
       IsLocalRing.residue_surjective).toEquiv
+
+/-- The residue of `x ∈ A` satisfies `x ^ q = x` exactly when `|x ^ q - x| < 1`. -/
+theorem residue_pow_eq_self_iff {K : Type*} [Field K] (A : ValuationSubring K) (x : A) (q : ℕ) :
+    residue A x ^ q = residue A x ↔ A.valuation ((x : K) ^ q - x) < 1 := by
+  rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff, A.valuation_lt_one_iff]
+  simp
+
+/-- Every element `x` of the residue field of `A` satisfies `x ^ q = x` exactly when
+`|x ^ q - x| < 1` for every `x : K` with `|x| ≤ 1`. -/
+theorem forall_pow_eq_self_residueField_iff {K : Type*} [Field K] (A : ValuationSubring K)
+    (q : ℕ) : (∀ x : ResidueField A, x ^ q = x) ↔
+      ∀ x : K, A.valuation x ≤ 1 → A.valuation (x ^ q - x) < 1 := by
+  rw [residue_surjective.forall]
+  simp only [residue_pow_eq_self_iff]
+  exact ⟨fun h x hx ↦ h ⟨x, (A.valuation_le_one_iff x).1 hx⟩, fun h x ↦ h x (A.valuation_le_one x)⟩
 
 /-- The inclusion between two valuation subrings `R ≤ S` commutes with coercion to the ambient
 field `K`. -/
