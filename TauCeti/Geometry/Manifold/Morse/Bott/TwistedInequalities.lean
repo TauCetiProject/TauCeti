@@ -418,11 +418,12 @@ theorem twistedBettiNumber_eq_zero_of_finrank_lt (j : ι) {k : ℕ}
     (hk : finrank ℝ (E' j) < k) : h.twistedBettiNumber hn hdim g hV K j k = 0 := by
   have : T2Space (S j) := (i j).isEmbedding.t2Space
   rw [twistedBettiNumber_def]
-  -- The piece is boundaryless even when its model has boundary. The copy preserves its topology.
+  -- Pull back the local system to the boundaryless model to use its interior charts.
   have := h.boundarylessManifold j
   let _ := BoundarylessModel.interiorChartedSpace (J j) (M := S j)
-  exact ModuleCat.finrank_eq_zero_of_isZero
-    (isZero_twistedHomology_of_lt (M := BoundarylessModel (J j) (S j)) _ rfl hk)
+  let e := (BoundarylessModel.homeomorph (J j) (S j)).symm.toHomotopyEquiv
+  refine ModuleCat.finrank_eq_zero_of_isZero (IsZero.of_iso ?_ (e.twistedHomologyIso _ k).symm)
+  exact isZero_twistedHomology_of_lt (M := BoundarylessModel (J j) (S j)) _ rfl hk
 
 /-- The index and dimension of a piece add up to at most `dim M`, so its shifted twisted
 Betti numbers vanish above that bound. -/
@@ -496,8 +497,8 @@ theorem finite_twistedHomology_of_range_subset (K : Type v) [Ring K] [IsNoetheri
   have : T2Space (S j) := (i j).isEmbedding.t2Space
   have := h.boundarylessManifold j
   let _ := BoundarylessModel.interiorChartedSpace (J j) (M := S j)
-  have : FiniteCWType (S j) :=
-    FiniteCWType.of_isManifold (BoundarylessModel (J j) (S j)) 𝓘(ℝ, E' j)
+  have := FiniteCWType.of_isManifold (BoundarylessModel (J j) (S j)) 𝓘(ℝ, E' j)
+  have := (BoundarylessModel.homeomorph (J j) (S j)).finiteCWType
   exact finite_twistedHomology_of_finiteCWType (S j) L k
 
 variable [CommRing K] [IsNoetherianRing K] [HasRankNullity.{u} K]
@@ -1046,15 +1047,11 @@ theorem finite_singularHomology_sublevelPair (K : Type u) [CommRing K] [IsNoethe
     ((h.isNondegenerateCriticalSubmanifold j).hasLocalSubbundleFrames_negativeNormalSpace hn
       h.contMDiff (hdim j) (g j) (h.manifoldMorseIndex_eq_index hn j)).of_equiv
         (Equiv.ulift.{u}.symm : Fin (h.index j) ≃ ULift (Fin (h.index j)))
-  suffices IsNoetherian K
-      ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n : ModuleCat K) by infer_instance
-  apply (ModuleCat.isNoetherianObject_iff _).1
-  apply (isNoetherianObject.is_iff _).2
-  refine h.prop_singularHomology_sublevelPair_of_forall_prop_twistedHomology hn hdim g hV K
-    isNoetherianObject hab hcompact ha hb n fun j hj _ ↦ ?_
-  apply (isNoetherianObject.is_iff _).1
-  apply (ModuleCat.isNoetherianObject_iff _).2
-  refine @isNoetherian_of_isNoetherianRing_of_finite K _ _ _ _ _ ?_
+  have hfinite (X : ModuleCat.{u} K) : isNoetherianObject X ↔ Module.Finite K X :=
+    (isNoetherianObject.is_iff X).symm.trans <| (ModuleCat.isNoetherianObject_iff X).trans
+      ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
+  refine (hfinite _).1 (h.prop_singularHomology_sublevelPair_of_forall_prop_twistedHomology
+    hn hdim g hV K isNoetherianObject hab hcompact ha hb n fun j hj _ ↦ (hfinite _).2 ?_)
   exact h.finite_twistedHomology_of_range_subset K hcompact
     (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (hj x)) _ _
 
