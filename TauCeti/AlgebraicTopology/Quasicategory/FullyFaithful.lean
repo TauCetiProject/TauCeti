@@ -197,7 +197,7 @@ lemma isPullback_map (p : X ⟶ Y) (x y : X _⦋0⦌) :
     slice.isIso_π _ (by rintro ⟨⟨_, ⟨⟩⟩⟩)
   set fE := fiberToSlice x y with hfE
   set φ := mappedFiberToSlice p x y with hφ
-  set g := slicePullbackMap p x y with hg
+  set g := slicePullbackMap p x y
   have hg₁ : g ≫ pullback.fst _ _ ≫ slice.π _ = const x := slicePullbackMap_fst_π p x y
   have hg₂ : g ≫ pullback.snd _ _ = φ := slicePullbackMap_snd p x y
   have hE : fE ≫ slice.π (yonedaEquiv.symm y) = const x := fiberToSlice_comp_π x y
