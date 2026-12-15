@@ -37,14 +37,11 @@ satisfies two local equations at every vertex, and these force `θ = 1` and an i
   Soc. 35 (2003).
 -/
 
-set_option warningAsError false  -- bp: skeleton only
-
 public section
 
 open Finset Matrix
 
 /-- If `α ↦ A diag(α) Aᵀ` is injective, then `2 |n| ≤ rk A (rk A + 1)`. -/
--- bp: deps
 theorem Matrix.two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose {m n K : Type*}
     [Finite m] [Fintype n] [DecidableEq n] [Field K] (A : Matrix m n K) (h2 : (2 : K) ≠ 0)
     (h : ∀ α : n → K, A * diagonal α * Aᵀ = 0 → α = 0) :
@@ -110,7 +107,6 @@ theorem sum_sum_neighborFinset {V R : Type*} [Fintype V] [AddCommMonoid R] (G : 
   simp_rw [G.adj_comm v]
 
 /-- The two local equations force `θ = 1`, and degree `1` at every vertex where `α ≠ 0`. -/
--- bp: deps sum_sum_neighborFinset
 theorem eq_one_and_degree_eq_one_of_sum_neighborFinset {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {θ : ℝ} {α : V → ℝ} (hα : α ≠ 0) (hθ : θ ≠ 0)
     (h1 : ∀ u, ∑ v ∈ G.neighborFinset u, α v = -θ ^ 2 * α u)
@@ -171,7 +167,6 @@ theorem eq_one_and_degree_eq_one_of_sum_neighborFinset {V : Type*} [Fintype V]
   exact ⟨hθ1, fun u hu => by exact_mod_cast (hd u hu).trans hθ1⟩
 
 /-- Two local equations for a nonzero vertex weighting force `θ = 1` and an isolated edge. -/
--- bp: deps eq_one_and_degree_eq_one_of_sum_neighborFinset
 theorem eq_one_and_exists_isolated_edge {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {θ : ℝ} {α : V → ℝ} (hα : α ≠ 0) (hθ : θ ≠ 0)
     (h1 : ∀ u, ∑ v ∈ G.neighborFinset u, α v = -θ ^ 2 * α u)
@@ -231,7 +226,6 @@ theorem sum_neighborFinset_eq_of_mul_diagonal_mul_eq_zero {V : Type*} [Fintype V
   linarith
 
 /-- A kernel vector of `α ↦ M diag(α) M` satisfies the second local equation. -/
--- bp: deps sum_neighborFinset_eq_of_mul_diagonal_mul_eq_zero
 theorem sum_neighborFinset_sq_eq_of_mul_diagonal_mul_eq_zero {V : Type*} [Fintype V]
     [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] {θ : ℝ} {α : V → ℝ}
     (hθ0 : θ ≠ 0) (hθ : θ ≠ -1)
@@ -307,7 +301,6 @@ theorem nonempty_iso_sum_induce_compl {V : Type*} (G : SimpleGraph V) (s : Set V
   · simp
 
 /-- An isolated edge `ab` splits off as a copy of `K₂`. -/
--- bp: deps nonempty_iso_sum_induce_compl
 theorem nonempty_iso_top_sum_induce_of_isolated_edge {V : Type*} (G : SimpleGraph V) {a b : V}
     (hab : G.Adj a b) (ha : ∀ x, G.Adj a x → x = b) (hb : ∀ x, G.Adj b x → x = a) :
     Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2)) ⊕g G.induce ({a, b}ᶜ : Set V)) := by
@@ -336,16 +329,66 @@ theorem nonempty_sum_iso_of_isEmpty {V W : Type*} [IsEmpty W] (G : SimpleGraph V
     · simp
     all_goals exact isEmptyElim ‹W›⟩⟩
 
+/-- The dichotomy behind the star complement bound: either Lemma D applies, or `θ = 1` and `G`
+has an isolated edge. -/
+theorem two_mul_card_le_rank_mul_or_exists_isolated_edge {V : Type*} [Fintype V]
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] {θ : ℝ} (hθ0 : θ ≠ 0)
+    (hθ : θ ≠ -1) :
+    2 * Fintype.card V ≤ (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank *
+        ((θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank + 1) ∨
+      (θ = 1 ∧ ∃ a b, G.Adj a b ∧ (∀ x, G.Adj a x → x = b) ∧ (∀ x, G.Adj b x → x = a)) := by
+  by_cases hk : ∀ α : V → ℝ, (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) * diagonal α *
+      (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ)ᵀ = 0 → α = 0
+  · exact .inl (Matrix.two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose _ two_ne_zero hk)
+  · right
+    push Not at hk
+    obtain ⟨α, hN, hα⟩ := hk
+    rw [transpose_sub, transpose_smul, transpose_one, transpose_adjMatrix] at hN
+    exact G.eq_one_and_exists_isolated_edge hα hθ0
+      (G.sum_neighborFinset_eq_of_mul_diagonal_mul_eq_zero hN)
+      (G.sum_neighborFinset_sq_eq_of_mul_diagonal_mul_eq_zero hθ0 hθ hN)
+
 /-- **The star complement bound** (rank form). For `θ ∉ {0, -1}` and `t = rk (θ I - A)`,
 `2 n ≤ t (t + 1)`, unless `θ = 1` and `G` is `K₂` or `K₂ ⊕ K₂`. -/
--- bp: main
--- bp: deps Matrix.two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose eq_one_and_exists_isolated_edge sum_neighborFinset_eq_of_mul_diagonal_mul_eq_zero sum_neighborFinset_sq_eq_of_mul_diagonal_mul_eq_zero one_le_rank_smul_one_sub_adjMatrix Iso.rank_smul_one_sub_adjMatrix rank_smul_one_sub_adjMatrix_sum nonempty_iso_top_sum_induce_of_isolated_edge nonempty_sum_iso_of_isEmpty
 theorem two_mul_card_le_rank_mul_or {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {θ : ℝ} (hθ0 : θ ≠ 0) (hθ : θ ≠ -1) :
     2 * Fintype.card V ≤ (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank *
         ((θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank + 1) ∨
       (θ = 1 ∧ (Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2))) ∨
         Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2)) ⊕g (⊤ : SimpleGraph (Fin 2))))) := by
-  sorry
+  induction hn : Fintype.card V using Nat.strong_induction_on generalizing V with
+  | _ n ih =>
+  rcases G.two_mul_card_le_rank_mul_or_exists_isolated_edge hθ0 hθ with
+    h | ⟨rfl, a, b, hab, ha, hb⟩
+  · exact .inl (hn ▸ h)
+  classical
+  obtain ⟨e⟩ := G.nonempty_iso_top_sum_induce_of_isolated_edge hab ha hb
+  set H := G.induce ({a, b}ᶜ : Set V)
+  have hcard : n = Fintype.card ↥({a, b}ᶜ : Set V) + 2 := by
+    rw [← hn, Fintype.card_congr e.toEquiv, Fintype.card_sum, Fintype.card_fin, add_comm]
+  have ht := e.rank_smul_one_sub_adjMatrix 1
+  rw [rank_smul_one_sub_adjMatrix_sum] at ht
+  have hr := one_le_rank_smul_one_sub_adjMatrix (⊤ : SimpleGraph (Fin 2)) one_ne_zero
+  rcases ih _ (by omega) H rfl with h | ⟨-, f | f⟩
+  · rcases (Fintype.card ↥({a, b}ᶜ : Set V)).eq_zero_or_pos with h0 | h0
+    · have : IsEmpty ↥({a, b}ᶜ : Set V) := Fintype.card_eq_zero_iff.1 h0
+      obtain ⟨g⟩ := nonempty_sum_iso_of_isEmpty (⊤ : SimpleGraph (Fin 2)) H
+      exact .inr ⟨rfl, .inl ⟨e.trans g⟩⟩
+    · have : Nonempty ↥({a, b}ᶜ : Set V) := Fintype.card_pos_iff.1 h0
+      have hs := one_le_rank_smul_one_sub_adjMatrix H one_ne_zero
+      left
+      rw [ht, hcard]
+      nlinarith
+  · obtain ⟨f⟩ := f
+    exact .inr ⟨rfl, .inr ⟨e.trans (Iso.refl.sumCongr f)⟩⟩
+  · obtain ⟨f⟩ := f
+    left
+    have hs := f.rank_smul_one_sub_adjMatrix 1
+    rw [rank_smul_one_sub_adjMatrix_sum] at hs
+    have hc : Fintype.card ↥({a, b}ᶜ : Set V) = 4 := by
+      rw [Fintype.card_congr f.toEquiv]
+      simp
+    rw [ht, hcard, hs, hc]
+    nlinarith
 
 end SimpleGraph
