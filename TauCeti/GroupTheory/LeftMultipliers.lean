@@ -41,7 +41,10 @@ exchange the two corners.
 * `OneHom.leftMultipliers_eq_top_iff`: the left multipliers are everything exactly when the map is
   multiplicative.
 * `OneHom.conjStabilizer_le_normalizer_leftMultipliers`: the conjugation stabilizer normalizes the
-  left multipliers.
+  left multipliers. More generally, by
+  `OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype`, conjugation by an element of the
+  conjugation stabilizer of `f` that normalizes a subgroup carries each left multiplier of the
+  restriction of `f` to that subgroup to another one.
 * `MonoidHom.conjStabilizer_eq_comap_centralizer`: for a homomorphism, the conjugation stabilizer
   is the preimage of the centralizer of its range.
 
@@ -169,18 +172,41 @@ namespace OneHom
 
 open Function
 
+/-- **Conjugation by the conjugation stabilizer of `f` keeps left multipliers of a restriction
+of `f`**: if `g` normalizes a subgroup `K`, conjugation by `g` preserves every value of `f`, and
+`h` is a left multiplier of the restriction of `f` to `K`, then so is `g * h * g⁻¹`. -/
+theorem mul_mul_inv_mem_leftMultipliers_comp_subtype (f : OneHom G C) {K : Subgroup G} {g : G}
+    (hK : g ∈ Subgroup.normalizer (K : Set G)) (hg : g ∈ conjStabilizer f) {h : K}
+    (hh : h ∈ (f.comp K.subtype.toOneHom).leftMultipliers) :
+    (⟨g * h * g⁻¹, (Subgroup.mem_normalizer_iff.1 hK h).1 h.property⟩ : K) ∈
+      (f.comp K.subtype.toOneHom).leftMultipliers := fun x ↦ by
+  -- `f (g * h * g⁻¹ * x) = f (h * (g⁻¹ * x * g)) = f h * f x = f (g * h * g⁻¹) * f x`, where
+  -- `g⁻¹ * x * g` lies in `K` because `g⁻¹` normalizes `K`.
+  have hginv := (conjStabilizer f).inv_mem hg
+  have key : f (h * (g⁻¹ * x * g⁻¹⁻¹)) = f h * f (g⁻¹ * x * g⁻¹⁻¹) :=
+    hh ⟨_, (Subgroup.mem_normalizer_iff.1 (inv_mem hK) x).1 x.property⟩
+  calc f (g * h * g⁻¹ * x) = f (g * (h * (g⁻¹ * x * g⁻¹⁻¹)) * g⁻¹) := by congr 1; group
+    _ = f h * f x := by rw [hg, key, hginv]
+    _ = f (g * h * g⁻¹) * f x := by rw [hg]
+
+/-- An element of the top subgroup is a left multiplier of the restriction of `f` to `⊤` exactly
+when it is a left multiplier of `f`. -/
+theorem mem_leftMultipliers_comp_subtype_top_iff (f : OneHom G C) {h : (⊤ : Subgroup G)} :
+    h ∈ (f.comp (⊤ : Subgroup G).subtype.toOneHom).leftMultipliers ↔ (h : G) ∈ f.leftMultipliers :=
+  ⟨fun hh x ↦ hh ⟨x, Subgroup.mem_top x⟩, fun hh x ↦ hh x⟩
+
 /-- The conjugation stabilizer of a map preserving `1` normalizes its left multipliers. -/
 theorem conjStabilizer_le_normalizer_leftMultipliers (f : OneHom G C) :
     conjStabilizer f ≤ Subgroup.normalizer (f.leftMultipliers : Set G) := by
-  -- If `g` stabilizes `f` under conjugation and `h` is a left multiplier, then
-  -- `f (g * h * g⁻¹ * x) = f (h * (g⁻¹ * x * g)) = f h * f x = f (g * h * g⁻¹) * f x`;
-  -- the converse direction is the same argument for `g⁻¹`.
+  -- The forward direction is the case `K = ⊤` of
+  -- `OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype`; the converse direction is the same
+  -- statement for `g⁻¹`.
   have key {g h : G} (hg : g ∈ conjStabilizer f) (hh : h ∈ f.leftMultipliers) :
-      g * h * g⁻¹ ∈ f.leftMultipliers := fun x ↦ by
-    have hginv := (conjStabilizer f).inv_mem hg
-    calc f (g * h * g⁻¹ * x) = f (g * (h * (g⁻¹ * x * g⁻¹⁻¹)) * g⁻¹) := by congr 1; group
-      _ = f h * f x := by rw [hg, hh, hginv]
-      _ = f (g * h * g⁻¹) * f x := by rw [hg]
+      g * h * g⁻¹ ∈ f.leftMultipliers :=
+    (mem_leftMultipliers_comp_subtype_top_iff f (h := ⟨g * h * g⁻¹, Subgroup.mem_top _⟩)).1
+      (mul_mul_inv_mem_leftMultipliers_comp_subtype f (K := ⊤)
+        (Subgroup.le_normalizer_of_normal (Subgroup.mem_top g)) hg (h := ⟨h, Subgroup.mem_top h⟩)
+        ((mem_leftMultipliers_comp_subtype_top_iff f).2 hh))
   intro g hg h
   simp only [SetLike.mem_coe]
   refine ⟨key hg, fun hh ↦ ?_⟩
