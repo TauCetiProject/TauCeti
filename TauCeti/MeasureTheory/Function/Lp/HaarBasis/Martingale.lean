@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Basic
 public import TauCeti.Probability.Martingale.Difference.Finite
 public import TauCeti.Probability.Process.Filtration.Comp
+public import TauCeti.Probability.Martingale.Transform.Basic
 
 /-!
 # Haar martingale differences
@@ -17,6 +18,9 @@ Lᵖ martingale differences at every extended exponent. More generally, sums ove
 blocks are differences for the filtration sampled at the block boundaries. For singleton
 blocks, the dyadic filtration is sampled at `n + 1`, so term `i` is measurable at time
 `i + 1` and has zero integral on events measurable at time `i`.
+
+Scalar transforms of the ordered Haar partial-sum path multiply the individual vector
+coefficients, including the mean coefficient at index zero.
 -/
 
 public noncomputable section
@@ -28,6 +32,22 @@ namespace TauCeti.unitInterval
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {N : ℕ}
+
+omit [CompleteSpace E] in
+/-- Transforming the ordered Haar partial-sum path multiplies its individual
+coefficients, including the mean coefficient at index zero. -/
+theorem scalarTransform_sum_range_haarFun_smul {𝕜 : Type*} [SMul 𝕜 E]
+    [SMulCommClass 𝕜 ℝ E] (v : ℕ → E) (c : ℕ → 𝕜) (n : ℕ) :
+    scalarTransform (fun j _ ↦ c j)
+      (fun j (x : I) ↦ ∑ k ∈ Finset.range (j + 1), haarFun k x • v k) n =
+      fun x ↦ ∑ k ∈ Finset.range (n + 1), haarFun k x • c k • v k := by
+  ext x
+  induction n with
+  | zero => simp [scalarTransform_zero]
+  | succ n ih =>
+    rw [scalarTransform_succ, ih]
+    simp only [Finset.sum_range_succ, add_sub_cancel_left,
+      smul_comm (c (n + 1)) (_ : ℝ)]
 
 /-- Blocks of cancellative Haar functions form Lᵖ martingale differences when the
 filtration is sampled at the nondecreasing block boundaries. -/

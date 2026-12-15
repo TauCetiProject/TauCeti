@@ -42,6 +42,9 @@ For a smooth proper geometrically connected family of curves `f`:
   (`relativePicardDegreeFppfSubfunctor_obj_op_mk_nonempty`). Consequently `Picᵈ_{X/S} ⟶ S` is
   surjective, and the class of the torsor in `Sheaf.NonabelianH1` is trivial exactly when
   `Picᵈ_{X/S}` has a section over `S` (`TauCeti.GroupScheme.mk_toTorsor_eq_one_iff`).
+* `Picᵈ_{X/S}` is proper over `S` when `Pic⁰_{X/S}` is (`isProper_picardComponent`), and
+  smooth when `Pic⁰_{X/S}` is (`smooth_picardComponent`), by fppf descent along the torsor.
+  Neither conclusion needs a section of `f` or of `Picᵈ_{X/S}`.
 * The addition `picardComponentAdd` is `Pic⁰_{X/S}`-equivariant in each variable. Hence **the
   classes of the torsors add**: under the contracted product of torsors under the commutative
   group `Pic⁰_{X/S}`, the class of `Picᵈ⁺ᵉ_{X/S}` is the product of the classes of `Picᵈ_{X/S}`
@@ -60,6 +63,9 @@ For a smooth proper geometrically connected family of curves `f`:
   `T` form the group of sections over `T` of the degree-zero Picard sheaf;
 * the instance `ModObj (picardComponent f 0) (picardComponent f d)`: the action on `Picᵈ_{X/S}`;
 * `TauCeti.AlgebraicGeometry.isTorsor_picardComponent`: `Picᵈ_{X/S}` is a `Pic⁰_{X/S}`-torsor;
+* `TauCeti.AlgebraicGeometry.isProper_picardComponent`,
+  `TauCeti.AlgebraicGeometry.smooth_picardComponent`: properness and smoothness inherited from
+  `Pic⁰_{X/S}`;
 * the instance `TauCeti.AlgebraicGeometry.isIso_leftSMul_picardComponent`: the action is simply
   transitive, so the difference morphism of pseudo-torsors
   `TauCeti.ModObj.diff : Picᵈ_{X/S} ×_S Picᵈ_{X/S} ⟶ Pic⁰_{X/S}` applies; it sends `(L, M)` to
@@ -435,6 +441,20 @@ theorem isTorsor_picardComponent :
 /-- The structure morphism of `Picᵈ_{X/S}` is surjective, as for every torsor. -/
 instance : Surjective (picardComponent f d).hom :=
   GroupScheme.surjective_of_isTorsor (isTorsor_picardComponent f d)
+
+/-! ### Properties inherited from `Pic⁰` -/
+
+/-- **`Picᵈ_{X/S}` is proper when `Pic⁰_{X/S}` is**, as every torsor under a proper group scheme
+is. No section of `f` and no section of `Picᵈ_{X/S}` is needed. -/
+theorem isProper_picardComponent [IsProper (picardComponent f 0).hom] :
+    IsProper (picardComponent f d).hom :=
+  GroupScheme.isProper_of_isTorsor (isTorsor_picardComponent f d)
+
+/-- **`Picᵈ_{X/S}` is smooth when `Pic⁰_{X/S}` is**, as every torsor under a smooth group scheme
+is. No section of `f` and no section of `Picᵈ_{X/S}` is needed. -/
+theorem smooth_picardComponent [Smooth (picardComponent f 0).hom] :
+    Smooth (picardComponent f d).hom :=
+  GroupScheme.smooth_of_isTorsor (isTorsor_picardComponent f d)
 
 /-! ### The difference morphism -/
 
