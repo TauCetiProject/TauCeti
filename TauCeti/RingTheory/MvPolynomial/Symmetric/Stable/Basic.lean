@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Stability
-import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
 
 /-!
 # The symmetric functions of a fixed degree
@@ -23,8 +23,8 @@ The point of the construction is that it loses nothing and adds nothing once the
 enough. The Schur polynomials are stable under setting a variable to zero
 (`TauCeti.aeval_snoc_zero_diagramSchurPoly`), so each partition `μ` of `n` gives a compatible family
 `TauCeti.stableSchur R μ`, the **Schur function** `s_μ`. Setting the last of `d + 1` variables to
-zero is injective on symmetric polynomials of degree `n` as long as `d ≥ n`, because they are
-quasisymmetric (`MvPolynomial.IsQuasisymmetric.eq_of_aeval_snoc_zero_eq`), and in `d ≥ n`
+zero is injective on symmetric polynomials of degree `n` as long as `d ≥ n`
+(`TauCeti.injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule`), and in `d ≥ n`
 variables the Schur polynomials of *all* partitions of `n` are a basis of them. Consequently a
 compatible family is determined by its member in any alphabet with at least `n` letters, and every
 symmetric polynomial of degree `n` in any alphabet is such a member:
@@ -139,8 +139,8 @@ theorem coe_stableSymmetricProj_stableSchur (d : ℕ) (μ : n.Partition) :
   (rfl)
 
 /-- **A symmetric function of degree `n` is determined by its projection to any alphabet with at
-least `n` letters.** Symmetric polynomials are quasisymmetric, so this is the step
-`MvPolynomial.IsQuasisymmetric.eq_of_aeval_snoc_zero_eq`, propagated to larger alphabets. -/
+least `n` letters.** This is the step
+`TauCeti.injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule`, propagated to larger alphabets. -/
 theorem stableSymmetricProj_injective {d : ℕ} (hn : n ≤ d) :
     Function.Injective (stableSymmetricProj R n d) := by
   intro f g hfg
@@ -150,13 +150,9 @@ theorem stableSymmetricProj_injective {d : ℕ} (hn : n ≤ d) :
     (fun e => aeval_snoc_zero_stableSymmetricProj e f)
     (fun e => aeval_snoc_zero_stableSymmetricProj e g) (fun e hde ih => ?_)
     (congrArg Subtype.val hfg)) e
-  obtain ⟨hf, hf'⟩ :=
-    mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n (e + 1) f).property
-  obtain ⟨hg, hg'⟩ :=
-    mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n (e + 1) g).property
-  refine hf.isQuasisymmetric.eq_of_aeval_snoc_zero_eq hg.isQuasisymmetric
-    (hf'.totalDegree_le.trans (hn.trans hde)) (hg'.totalDegree_le.trans (hn.trans hde)) ?_
-  simp only [aeval_snoc_zero_stableSymmetricProj, ih]
+  exact injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule (hn.trans hde)
+    (stableSymmetricProj R n (e + 1) f).property (stableSymmetricProj R n (e + 1) g).property
+    (by simp only [aeval_snoc_zero_stableSymmetricProj, ih])
 
 end CommSemiring
 
