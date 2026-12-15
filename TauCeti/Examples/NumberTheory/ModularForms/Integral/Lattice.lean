@@ -122,9 +122,11 @@ level `23`, witnessed by the nonzero eta product. -/
 example : 0 < Module.finrank ℤ (CuspForm.diamondIntegral (Int.castRingHom ℂ).range 23 1) := by
   let f : CuspForm.diamondIntegral (Int.castRingHom ℂ).range 23 1 :=
     ⟨etaTwentyThree, etaTwentyThree_mem_diamondIntegral⟩
-  have hf : f ≠ 0 := fun h ↦
-    etaQuotientCuspForm_ne_zero 23 (fun _ ↦ 1) 1 sum_exponents dvd_sum_divisor_mul_exponents
-      dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos ((Submodule.coe_eq_zero (x := f)).mpr h)
+  have hf : f ≠ 0 := by
+    apply (Submodule.coe_eq_zero (x := f)).not.mp
+    simpa only [f, Submodule.coe_mk, etaTwentyThree] using
+      etaQuotientCuspForm_ne_zero 23 (fun _ ↦ 1) 1 sum_exponents dvd_sum_divisor_mul_exponents
+        dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
   have := nontrivial_of_ne f 0 hf
   exact Module.finrank_pos
 
