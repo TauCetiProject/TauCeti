@@ -13,6 +13,14 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 
+/-!
+# Unitary data for vector-valued Petersson pairings
+
+This module defines invariant positive-definite Hermitian data and the scalar integrand of a
+vector-valued Petersson pairing. It proves covariance under intertwining maps and records the
+finite-dimensional Gram-form constructions used by the all-cusp inner product.
+-/
+
 public section
 
 noncomputable section
