@@ -60,8 +60,8 @@ theorem tendstoInMeasure_stratonovich_symmetric_sum (hB : IsBrownianReal B P)
     (fun k i j hij ↦ hgrid k (by simpa using i.isLt) (by simpa using j.isLt) hij)
     (by simp [ha]) (by simp [hb]) (fun k i ↦ by simpa using hmesh k i i.isLt) hδ
   refine TauCeti.Probability.tendstoInMeasure_stratonovich_symmetric_sum
-    (fun t ↦ (hB.aemeasurable t).aestronglyMeasurable)
-    (hB.cont.mono fun _ hω ↦ hω.continuousOn) hh hH hmem ha hb (fun k i hi ↦ ?_) hδ
+    (hB.cont.mono fun _ hω ↦ hω.continuousOn) hh hH
+    (fun _ _ _ ↦ (hB.aemeasurable _).aestronglyMeasurable) hmem ha hb (fun k i hi ↦ ?_) hδ
     (A := fun _ ↦ (b : ℝ) - a) ?_
   · rw [NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2
       (hgrid k hi.le hi (Nat.le_succ i))))]

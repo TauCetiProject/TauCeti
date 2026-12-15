@@ -59,10 +59,15 @@ theorem norm_trapezoidal_sub_le_of_norm_sub_le {E : Type*} [NormedAddCommGroup E
     (hf' : ∀ z ∈ uIcc x y, HasDerivWithinAt f' (f'' z) (uIcc x y) z)
     (hosc : ∀ z ∈ uIcc x y, ‖f'' z - f'' x‖ ≤ ε) :
     ‖((y - x) / 2) • (f' x + f' y) - (f y - f x)‖ ≤ ε / 2 * (y - x) ^ 2 := by
-  have hx : x ∈ uIcc x y := left_mem_uIcc
+  -- Work throughout with `Icc (x ⊓ y) (x ⊔ y)`, the defining form of `uIcc x y`, which is the
+  -- form the mean value inequality below expects.
+  rw [uIcc] at hf hf' hosc
+  have hx : x ∈ Icc (x ⊓ y) (x ⊔ y) := ⟨inf_le_left, le_sup_left⟩
+  have hy : y ∈ Icc (x ⊓ y) (x ⊔ y) := ⟨inf_le_right, le_sup_right⟩
   -- The first-order Taylor residual of `f'` is at most `ε |z - x|`.
-  have hfirst (z : ℝ) (hz : z ∈ uIcc x y) : ‖f' z - f' x - (z - x) • f'' x‖ ≤ ε * |z - x| := by
-    have key := (convex_uIcc x y).norm_image_sub_le_of_norm_hasDerivWithin_le
+  have hfirst (z : ℝ) (hz : z ∈ Icc (x ⊓ y) (x ⊔ y)) :
+      ‖f' z - f' x - (z - x) • f'' x‖ ≤ ε * |z - x| := by
+    have key := (convex_Icc (x ⊓ y) (x ⊔ y)).norm_image_sub_le_of_norm_hasDerivWithin_le
       (f := fun ρ ↦ f' ρ - ρ • f'' x) (f' := fun ρ ↦ f'' ρ - f'' x)
       (fun w hw ↦ by
         simpa using (hf' w hw).fun_sub ((hasDerivAt_id' w).smul_const (f'' x)).hasDerivWithinAt)
@@ -78,9 +83,7 @@ theorem norm_trapezoidal_sub_le_of_norm_sub_le {E : Type*} [NormedAddCommGroup E
         (Icc (x ⊓ y) (x ⊔ y)) z := by
     convert ((((hasDerivAt_id' z).sub_const x).div_const 2).hasDerivWithinAt.smul
       ((hf' z hz).const_add (f' x))).sub ((hf z hz).sub_const (f x)) using 1
-    · module
-    -- Unfold `uIcc` by its equation lemma, `uIcc x y = Icc (x ⊓ y) (x ⊔ y)`.
-    · rw [uIcc]
+    module
   have key := norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow (n := 1) (C := ε) hd
     (fun z hz ↦ by
       rw [pow_one]
@@ -91,8 +94,11 @@ theorem norm_trapezoidal_sub_le_of_norm_sub_le {E : Type*} [NormedAddCommGroup E
           simp only [norm_smul, Real.norm_eq_abs, abs_div, abs_two, abs_one]
           gcongr
           exacts [hosc z hz, hfirst z hz]
-        _ = ε * |z - x| := by ring) hx right_mem_uIcc
-  simpa [sq_abs, mul_div_right_comm, one_add_one_eq_two] using key
+        _ = ε * |z - x| := by ring) hx hy
+  -- At `ρ = x` the residual vanishes, and `ε * |y - x| ^ (1 + 1) / (1 + 1) = ε / 2 * (y - x) ^ 2`.
+  rw [sub_self, zero_div, zero_smul, sub_self, sub_zero, sub_zero, Nat.cast_one,
+    one_add_one_eq_two, one_add_one_eq_two, sq_abs, mul_div_right_comm] at key
+  exact key
 
 /-- **The uniform trapezoidal residual.** For `f` of class C² near a compact set `s`, the
 trapezoidal residual of a step from a point of `s` is at most `ε (y - x) ^ 2` once the step is

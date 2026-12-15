@@ -45,17 +45,17 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- **The Stratonovich chain rule along partitions.** Let `X` have measurable values and paths
-almost surely continuous on `[a, b]`, and let `h` be `C¹` with primitive `H`. If the quadratic
-sums of `X` along grids of `[a, b]` from `a` to `b` with vanishing mesh converge in probability
-to a real limit, then the symmetric-endpoint sums
+/-- **The Stratonovich chain rule along partitions.** Let `X` have measurable values at the grid
+points and paths almost surely continuous on `[a, b]`, and let `h` be `C¹` with primitive `H`. If
+the quadratic sums of `X` along grids of `[a, b]` from `a` to `b` with vanishing mesh converge in
+probability to a real limit, then the symmetric-endpoint sums
 `Σ (h(X_{tᵢ}) + h(X_{tᵢ₊₁})) / 2 * (X_{tᵢ₊₁} - X_{tᵢ})` converge in probability to
 `H(X_b) - H(X_a)`. -/
 theorem tendstoInMeasure_stratonovich_symmetric_sum [IsFiniteMeasure P]
-    {X : ℝ≥0 → Ω → ℝ} {a b : ℝ≥0} (hX : ∀ t, AEStronglyMeasurable (X t) P)
-    (hcont : ∀ᵐ ω ∂P, ContinuousOn (X · ω) (Icc a b))
+    {X : ℝ≥0 → Ω → ℝ} {a b : ℝ≥0} (hcont : ∀ᵐ ω ∂P, ContinuousOn (X · ω) (Icc a b))
     {h H : ℝ → ℝ} (hh : ContDiff ℝ 1 h) (hH : ∀ y, HasDerivAt H (h y) y)
     {N : ℕ → ℕ} {grid : ℕ → ℕ → ℝ≥0} {δ : ℕ → ℝ}
+    (hX : ∀ k, ∀ i ≤ N k, AEStronglyMeasurable (X (grid k i)) P)
     (hgrid : ∀ k, ∀ i ≤ N k, grid k i ∈ Icc a b) (ha : ∀ k, grid k 0 = a)
     (hb : ∀ k, grid k (N k) = b)
     (hmesh : ∀ k, ∀ i < N k, dist (grid k (i + 1)) (grid k i) ≤ δ k)
@@ -73,9 +73,10 @@ theorem tendstoInMeasure_stratonovich_symmetric_sum [IsFiniteMeasure P]
   have hm (k : ℕ) : AEStronglyMeasurable (fun ω ↦ ∑ i ∈ Finset.range (N k),
       (h (X (grid k i) ω) + h (X (grid k (i + 1)) ω)) / 2 *
         (X (grid k (i + 1)) ω - X (grid k i) ω)) P :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+    Finset.aestronglyMeasurable_fun_sum _ fun i hi ↦
       (show Continuous fun p : ℝ × ℝ ↦ (h p.1 + h p.2) / 2 * (p.2 - p.1) by
-        have := hh.continuous; fun_prop).comp_aestronglyMeasurable ((hX _).prodMk (hX _))
+        have := hh.continuous; fun_prop).comp_aestronglyMeasurable
+        ((hX k i (Finset.mem_range.1 hi).le).prodMk (hX k (i + 1) (Finset.mem_range.1 hi)))
   -- On a further subsequence the quadratic sums converge almost surely, hence are eventually
   -- bounded pathwise, and the deterministic trapezoidal estimate applies to each such path.
   apply (exists_seq_tendstoInMeasure_atTop_iff hm).2
