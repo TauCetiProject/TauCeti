@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.ProductMeasure
 import Mathlib.Probability.Independence.ZeroOne
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -30,6 +32,8 @@ and the joint law of finitely many of them is the product `Measure.pi (fun _ ↦
 
 * `TauCeti.IsIndependentIdenticallyDistributed.comp`: measurable statistics of an i.i.d. family
   are i.i.d.
+* `TauCeti.IsIndependentIdenticallyDistributed.hasLaw`: every member has the common law, as a
+  `ProbabilityTheory.HasLaw` statement.
 * `TauCeti.IsIndependentIdenticallyDistributed.indepFun`,
   `TauCeti.IsIndependentIdenticallyDistributed.identDistrib`: pairwise independence and identical
   distribution.
@@ -86,11 +90,15 @@ theorem iIndepFun (h : IsIndependentIdenticallyDistributed μ X P) : iIndepFun X
 theorem map_eq (h : IsIndependentIdenticallyDistributed μ X P) (i : ι) : μ.map (X i) = P :=
   h.2.2 i
 
-/-- The common law of an i.i.d. family on a probability space is a probability measure, as soon
-as the family is nonempty. -/
-theorem isProbabilityMeasure [IsProbabilityMeasure μ]
-    (h : IsIndependentIdenticallyDistributed μ X P) (i : ι) : IsProbabilityMeasure P :=
-  h.map_eq i ▸ inferInstance
+/-- Every member of an i.i.d. family has the common law, in the form of
+`ProbabilityTheory.HasLaw`. -/
+theorem hasLaw (h : IsIndependentIdenticallyDistributed μ X P) (i : ι) : HasLaw (X i) P μ :=
+  ⟨(h.measurable i).aemeasurable, h.map_eq i⟩
+
+/-- The common law of a nonempty i.i.d. family is a probability measure. -/
+theorem isProbabilityMeasure (h : IsIndependentIdenticallyDistributed μ X P) (i : ι) :
+    IsProbabilityMeasure P :=
+  (h.hasLaw i).isProbabilityMeasure_iff.1 h.iIndepFun.isProbabilityMeasure
 
 /-- Distinct members of an i.i.d. family are independent. -/
 theorem indepFun (h : IsIndependentIdenticallyDistributed μ X P) {i j : ι} (hij : i ≠ j) :
@@ -100,13 +108,13 @@ theorem indepFun (h : IsIndependentIdenticallyDistributed μ X P) {i j : ι} (hi
 /-- The members of an i.i.d. family are identically distributed. -/
 theorem identDistrib (h : IsIndependentIdenticallyDistributed μ X P) (i j : ι) :
     IdentDistrib (X i) (X j) μ μ :=
-  ⟨(h.measurable i).aemeasurable, (h.measurable j).aemeasurable, by rw [h.map_eq, h.map_eq]⟩
+  (h.hasLaw i).identDistrib (h.hasLaw j)
 
 /-- Measurable statistics `f ∘ X i` of an i.i.d. family are i.i.d., with law `P.map f`. -/
 theorem comp (h : IsIndependentIdenticallyDistributed μ X P) {f : E → F} (hf : Measurable f) :
     IsIndependentIdenticallyDistributed μ (fun i ↦ f ∘ X i) (P.map f) :=
   ⟨fun i ↦ hf.comp (h.measurable i), h.iIndepFun.comp (fun _ ↦ f) fun _ ↦ hf,
-    fun i ↦ by rw [← Measure.map_map hf (h.measurable i), h.map_eq]⟩
+    fun i ↦ ((hasLaw_map hf.aemeasurable).comp (h.hasLaw i)).map_eq⟩
 
 /-- A subfamily, reindexed injectively, of an i.i.d. family is i.i.d. -/
 theorem precomp (h : IsIndependentIdenticallyDistributed μ X P) {g : κ → ι}
@@ -115,56 +123,47 @@ theorem precomp (h : IsIndependentIdenticallyDistributed μ X P) {g : κ → ι}
   ⟨fun k ↦ h.measurable (g k), h.iIndepFun.precomp hg, fun k ↦ h.map_eq (g k)⟩
 
 /-- The joint law of a finite i.i.d. family is the product of the common law. -/
-theorem map_pi [Fintype ι] [IsProbabilityMeasure μ]
-    (h : IsIndependentIdenticallyDistributed μ X P) :
-    μ.map (fun ω i ↦ X i ω) = Measure.pi fun _ : ι ↦ P := by
-  rw [(iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (h.measurable i).aemeasurable).1 h.iIndepFun]
-  simp_rw [h.map_eq]
+theorem map_pi [Fintype ι] (h : IsIndependentIdenticallyDistributed μ X P) :
+    μ.map (fun ω i ↦ X i ω) = Measure.pi fun _ : ι ↦ P :=
+  (h.iIndepFun.hasLaw_pi h.hasLaw).map_eq
 
 /-- The joint law of the first `n` members `(X 0, …, X (n - 1))` of an i.i.d. sequence is the
 product of the common law. -/
-theorem map_fin [IsProbabilityMeasure μ] {X : ℕ → Ω → E}
-    (h : IsIndependentIdenticallyDistributed μ X P) (n : ℕ) :
+theorem map_fin {X : ℕ → Ω → E} (h : IsIndependentIdenticallyDistributed μ X P) (n : ℕ) :
     μ.map (fun ω (i : Fin n) ↦ X i ω) = Measure.pi fun _ : Fin n ↦ P :=
   (h.precomp Fin.val_injective).map_pi
 
 /-- If two distinct members of an i.i.d. family coincide, then, being independent of itself, each
 of them takes values in any measurable set with probability `0` or `1`: the common law takes
-only the values `0` and `1`. -/
-theorem measure_eq_zero_or_one_of_eq [IsFiniteMeasure μ]
-    (h : IsIndependentIdenticallyDistributed μ X P) {i j : ι} (hij : i ≠ j) (hX : X i = X j)
-    {s : Set E} (hs : MeasurableSet s) : P s = 0 ∨ P s = 1 := by
-  rw [← h.map_eq i, Measure.map_apply (h.measurable i) hs]
+only the values `0` and `1`, also on sets that are not measurable. -/
+theorem measure_eq_zero_or_one_of_eq (h : IsIndependentIdenticallyDistributed μ X P) {i j : ι}
+    (hij : i ≠ j) (hX : X i = X j) (s : Set E) : P s = 0 ∨ P s = 1 := by
+  have := h.iIndepFun.isProbabilityMeasure
+  -- `s` has the measure of its measurable hull.
+  have hs := measurableSet_toMeasurable P s
+  have hmap := Measure.map_apply (μ := μ) (h.measurable i) hs
+  rw [h.map_eq, measure_toMeasurable] at hmap
+  rw [hmap]
   have hind := h.indepFun hij
-  rw [← hX] at hind
-  exact measure_eq_zero_or_one_of_indep_self (m := MeasurableSpace.comap (X i) inferInstance)
-    hind ⟨s, hs, rfl⟩
+  rw [← hX, IndepFun_iff_Indep] at hind
+  exact measure_eq_zero_or_one_of_indep_self hind (comap_measurable (X i) hs)
 
 end IsIndependentIdenticallyDistributed
 
-/-- A family with measurable members is i.i.d. with a σ-finite law `P` if and only if its joint law
-is the product `Measure.pi (fun _ ↦ P)`. -/
+/-- On a probability space, a finite family of measurable random variables is i.i.d. with law `P`,
+a σ-finite measure, if and only if its joint law is the product `Measure.pi (fun _ ↦ P)`. -/
 theorem isIndependentIdenticallyDistributed_iff_map_eq_pi [Fintype ι] [IsProbabilityMeasure μ]
     [SigmaFinite P] (hX : ∀ i, Measurable (X i)) :
     IsIndependentIdenticallyDistributed μ X P ↔
       μ.map (fun ω i ↦ X i ω) = Measure.pi fun _ : ι ↦ P := by
-  classical
   refine ⟨IsIndependentIdenticallyDistributed.map_pi, fun hpi ↦ ?_⟩
-  have hmeas : Measurable fun ω i ↦ X i ω := Measurable.of_eval hX
-  have hmap (i : ι) : μ.map (X i) = P := by
-    -- The total mass `1 = P univ ^ card ι` makes `P` a probability measure.
-    have : IsProbabilityMeasure P := by
-      have h1 : μ.map (fun ω i ↦ X i ω) Set.univ = Measure.pi (fun _ : ι ↦ P) Set.univ := by
-        rw [hpi]
-      rw [Measure.map_apply hmeas MeasurableSet.univ, Set.preimage_univ, measure_univ,
-        Measure.pi_univ, prod_const] at h1
-      have hn : #(univ : Finset ι) ≠ 0 := (card_pos.2 ⟨i, mem_univ i⟩).ne'
-      exact ⟨le_antisymm ((pow_le_one_iff hn).1 h1.ge) ((one_le_pow_iff hn).1 h1.le)⟩
-    have heval := congrArg (Measure.map fun x : ι → E ↦ x i) hpi
-    rw [Measure.map_map (measurable_pi_apply i) hmeas, Measure.pi_map_eval] at heval
-    simpa [Function.comp_def] using heval
-  refine ⟨hX, (iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (hX i).aemeasurable).2 ?_, hmap⟩
-  simp_rw [hmap, hpi]
+  have hlaw : HasLaw (fun ω i ↦ X i ω) (Measure.pi fun _ : ι ↦ P) μ :=
+    ⟨(Measurable.of_eval hX).aemeasurable, hpi⟩
+  have hmarg (i : ι) : HasLaw (X i) P μ := by
+    have : Nonempty ι := ⟨i⟩
+    have := hlaw.isProbabilityMeasure_of_pi
+    exact (measurePreserving_eval (fun _ : ι ↦ P) i).hasLaw.comp hlaw
+  exact ⟨hX, (iIndepFun_iff_hasLaw_pi_pi hmarg).2 hlaw, fun i ↦ (hmarg i).map_eq⟩
 
 /-- The coordinates of a finite product `Measure.pi (fun _ ↦ P)` of a probability measure are
 i.i.d. with law `P`. -/

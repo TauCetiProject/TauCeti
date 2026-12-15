@@ -15,7 +15,6 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Data.Nat.Pairing.Square
 
@@ -74,19 +73,17 @@ law then controls the averages over these corners.
 
 ## Implementation
 
-Independence and identical distribution of the coordinates are
-`TauCeti.Probability.iIndepFun_eval_infinitePi` and
-`MeasureTheory.Measure.identDistrib_eval_infinitePi`. Nothing is reproved about product measures.
+The strong law for an i.i.d. sequence is Mathlib's, applied to `ω ↦ s (X i ω)`: integrability and
+the value `∫ s dP` of the limit are transported along the common law `P`. The coordinates of the
+countable power are i.i.d. by `TauCeti.isIndependentIdenticallyDistributed_eval_infinitePi`, so
+the strong law on the canonical model is a special case, and nothing is reproved about product
+measures.
 
-The strong law itself is then Mathlib's, applied to `x ↦ f (x i)`: the three hypotheses come from
-those coordinate facts and from `measurePreserving_eval_infinitePi`, which transports
-integrability and identifies the limit `𝔼[f ∘ eval 0]` with `∫ f dQ`.
-
-`f` need only be almost-everywhere strongly measurable, as `Integrable f Q` gives: since every
-coordinate has law `Q`, `f` is almost-everywhere measurable for each coordinate's law, which is
-what `IdentDistrib.comp_of_aemeasurable` and `iIndepFun.comp₀` need to transfer identical
-distribution and independence to the summands. The measurable tagged form below still assumes `f`
-measurable, as measurability of its convergence event requires.
+The statistic `s` need only be almost-everywhere strongly measurable, as `Integrable s P` gives:
+since every `X i` has law `P`, `s` is almost-everywhere measurable for the law of each `X i`,
+which is what `IdentDistrib.comp_of_aemeasurable` and `iIndepFun.comp₀` need to transfer identical
+distribution and independence to the summands. The measurable tagged form below still assumes its
+integrand measurable, as measurability of its convergence event requires.
 
 The measurable tagged form packages the same theorem for integration over a random law. This is
 general probability theory with no exchangeability in its statements. It is used by the conditional
@@ -137,35 +134,32 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
 /-- **The strong law for an i.i.d. sequence**. The sample mean of a `P`-integrable Banach-valued
 statistic `s` converges almost surely to `∫ s dP`. -/
 theorem ae_tendsto_sampleMean_of_iid {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [CompleteSpace G] [MeasurableSpace G] [BorelSpace G] {μ : Measure Ω} {P : Measure E}
-    {X : ℕ → Ω → E} (hiid : IsIndependentIdenticallyDistributed μ X P)
-    {s : E → G} (hint : Integrable s P) :
+    [CompleteSpace G] {μ : Measure Ω} {P : Measure E} {X : ℕ → Ω → E}
+    (hiid : IsIndependentIdenticallyDistributed μ X P) {s : E → G} (hint : Integrable s P) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
       (𝓝 (∫ x, s x ∂P)) := by
-  have hX : MeasurePreserving (X 0) μ P := ⟨hiid.measurable 0, hiid.map_eq 0⟩
+  borelize G
   have hs (i : ℕ) : AEMeasurable s (μ.map (X i)) := by
     rw [hiid.map_eq]
     exact hint.1.aemeasurable
   have hind := hiid.iIndepFun.comp₀ (fun _ ↦ s) (fun i ↦ (hiid.measurable i).aemeasurable) hs
-  have hmean : ∫ ω, s (X 0 ω) ∂μ = ∫ x, s x ∂P := by
-    rw [← hiid.map_eq 0, integral_map (hiid.measurable 0).aemeasurable
-      (by rw [hiid.map_eq]; exact hint.1)]
-  simpa only [Function.comp_apply, hmean] using
-    strong_law_ae (fun i ↦ s ∘ X i) ((hX.integrable_comp hint.1).2 hint)
+  rw [← (hiid.hasLaw 0).integral_comp hint.1]
+  simpa only [Function.comp_apply] using
+    strong_law_ae (fun i ↦ s ∘ X i) ((hiid.hasLaw 0).integrable_comp hint)
       (fun _ _ hij ↦ hind.indepFun hij)
       (fun i ↦ (hiid.identDistrib i 0).comp_of_aemeasurable (hs i))
 
 /-- **The weak law of large numbers**: the sample mean `n⁻¹ ∑_{i<n} s (X i)` of an integrable
-measurable statistic `s` of an i.i.d. sequence converges in probability to `∫ s dP`. -/
-theorem tendstoInMeasure_sampleMean_of_iid (μ : Measure Ω)
-    [IsProbabilityMeasure μ] (P : Measure E) (X : ℕ → Ω → E)
-    (hiid : IsIndependentIdenticallyDistributed μ X P) (s : E → ℝ) (hs : Measurable s)
-    (hint : Integrable s P) :
+statistic `s` of an i.i.d. sequence converges in probability to `∫ s dP`. -/
+theorem tendstoInMeasure_sampleMean_of_iid (μ : Measure Ω) (P : Measure E) (X : ℕ → Ω → E)
+    (hiid : IsIndependentIdenticallyDistributed μ X P) (s : E → ℝ) (hint : Integrable s P) :
     TendstoInMeasure μ (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, s (X i ω)) atTop
-      (fun _ ↦ ∫ x, s x ∂P) :=
-  tendstoInMeasure_of_tendsto_ae (fun _ ↦ (Measurable.const_mul (Finset.measurable_sum _
-    fun i _ ↦ hs.comp (hiid.measurable i)) _).aestronglyMeasurable)
+      (fun _ ↦ ∫ x, s x ∂P) := by
+  have := hiid.iIndepFun.isProbabilityMeasure
+  refine tendstoInMeasure_of_tendsto_ae (fun n ↦ ?_)
     (by simpa only [smul_eq_mul] using ae_tendsto_sampleMean_of_iid hiid hint)
+  exact ((integrable_finsetSum _ fun i _ ↦
+    (hiid.hasLaw i).integrable_fun_comp hint).const_mul _).aestronglyMeasurable
 
 end IID
 
@@ -174,40 +168,20 @@ namespace Probability
 variable {α : Type*} [MeasurableSpace α] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
 
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The strong law of large numbers on the canonical i.i.d. model.** For an `f` integrable
 against `Q`, the averages of `f` along the coordinates of `Q^{⊗ℕ}` converge almost
 everywhere to `∫ f dQ`.
 
-This is Mathlib's `ProbabilityTheory.strong_law_ae` for the coordinate process of a countable
-power; it is the form in which a statement about *some* i.i.d. sequence becomes a statement about
-the product measure itself, and so can be integrated over a mixing law. -/
+This is `TauCeti.ae_tendsto_sampleMean_of_iid` for the coordinate process of a countable power; it
+is the form in which a statement about *some* i.i.d. sequence becomes a statement about the product
+measure itself, and so can be integrated over a mixing law. -/
 theorem strong_law_ae_infinitePi (Q : Measure α) [IsProbabilityMeasure Q] {f : α → E}
     (hint : Integrable f Q) :
     ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => Q),
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, f (x i)) atTop
-        (𝓝 (∫ y, f y ∂Q)) := by
-  set P : Measure (ℕ → α) := Measure.infinitePi fun _ : ℕ => Q
-  -- Every coordinate is measure preserving onto `Q`; integrability, identical distribution and the
-  -- value of the limit all come from that one fact.
-  have heval : ∀ i : ℕ, MeasurePreserving (fun x : ℕ → α => x i) P Q := fun i =>
-    measurePreserving_eval_infinitePi (fun _ : ℕ => Q) i
-  have hf : ∀ i : ℕ, AEMeasurable f (P.map fun x : ℕ → α => x i) := fun i => by
-    rw [(heval i).map_eq]
-    exact hint.1.aemeasurable
-  have hident : ∀ i : ℕ,
-      IdentDistrib (fun x : ℕ → α => f (x i)) (fun x : ℕ → α => f (x 0)) P P := fun i =>
-    (Q.identDistrib_eval_infinitePi i 0).comp_of_aemeasurable (hf i)
-  have hindep : ∀ i j : ℕ, i ≠ j →
-      IndepFun (fun x : ℕ → α => f (x i)) (fun x : ℕ → α => f (x j)) P :=
-    fun _ _ hij =>
-      ((iIndepFun_eval_infinitePi _).comp₀ (fun _ => f)
-        (fun i => (measurable_pi_apply i).aemeasurable) hf).indepFun hij
-  have hlimit : ∫ x, f (x 0) ∂P = ∫ y, f y ∂Q := by
-    rw [← (heval 0).map_eq, integral_map (measurable_pi_apply 0).aemeasurable
-      (by rw [(heval 0).map_eq]; exact hint.1)]
-  simpa only [hlimit] using
-    strong_law_ae (fun i (x : ℕ → α) => f (x i)) (((heval 0).integrable_comp hint.1).2 hint)
-      hindep hident
+        (𝓝 (∫ y, f y ∂Q)) :=
+  ae_tendsto_sampleMean_of_iid (isIndependentIdenticallyDistributed_eval_infinitePi Q) hint
 
 /-- **The strong law for empirical frequencies.** For a measurable set `s`, the fraction of the
 first `n` coordinates lying in `s` tends `Q^{⊗ℕ}`-almost everywhere to `Q.real s`. -/
