@@ -100,21 +100,23 @@ theorem lipschitzWith_averagedField_of_hasFDerivAt {P : ℝ} {L : ℝ≥0} {f : 
   exact convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
     (fun x _ => (hderiv t x).hasFDerivWithinAt) fun x _ => mod_cast hbound t x
 
-/-- Differentiation under the period mean. Suppose that each `t ↦ f t y` is integrable over the
-period interval, that `t ↦ Df t x` is too, and that on a neighbourhood `s` of `x`, for times `t`
-in the period interval, `f t` has state derivative `Df t y` at `y` with `‖Df t y‖ ≤ C`. Then the
-averaged field has derivative `averagedField P Df x` at `x`: the state derivative of the averaged
-field is the averaged state derivative. -/
+/-- Differentiation under the period mean. Suppose that `t ↦ f t y` is a.e. strongly measurable
+on the period interval for `y` near `x` and integrable over it for `y = x`, that `t ↦ Df t x` is
+a.e. strongly measurable there, and that on a neighbourhood `s` of `x`, for times `t` in the period
+interval, `f t` has state derivative `Df t y` at `y` with `‖Df t y‖ ≤ C`. Then the averaged field
+has derivative `averagedField P Df x` at `x`: the state derivative of the averaged field is the
+averaged state derivative. -/
 theorem hasFDerivAt_averagedField {P C : ℝ} {f : ℝ → E → F} {Df : ℝ → E → E →L[ℝ] F} {x : E}
-    {s : Set E} (hs : s ∈ 𝓝 x) (hint : ∀ y, IntervalIntegrable (fun t => f t y) volume 0 P)
-    (hDf : IntervalIntegrable (fun t => Df t x) volume 0 P)
+    {s : Set E} (hs : s ∈ 𝓝 x)
+    (hmeas : ∀ᶠ y in 𝓝 x, AEStronglyMeasurable (fun t => f t y) (volume.restrict (Ι 0 P)))
+    (hint : IntervalIntegrable (fun t => f t x) volume 0 P)
+    (hDf : AEStronglyMeasurable (fun t => Df t x) (volume.restrict (Ι 0 P)))
     (hderiv : ∀ t ∈ Ι 0 P, ∀ y ∈ s, HasFDerivAt (f t) (Df t y) y)
     (hbound : ∀ t ∈ Ι 0 P, ∀ y ∈ s, ‖Df t y‖ ≤ C) :
     HasFDerivAt (averagedField P f) (averagedField P Df x) x := by
   have h := intervalIntegral.hasFDerivAt_integral_of_dominated_of_fderiv_le
-    (F := fun y t => f t y) (F' := fun y t => Df t y) (bound := fun _ => C) hs
-    (Eventually.of_forall fun y => (hint y).aestronglyMeasurable_restrict_uIoc) (hint x)
-    hDf.aestronglyMeasurable_restrict_uIoc (Eventually.of_forall hbound)
+    (F := fun y t => f t y) (F' := fun y t => Df t y) (bound := fun _ => C) hs hmeas hint hDf
+    (Eventually.of_forall hbound)
     intervalIntegrable_const (Eventually.of_forall hderiv)
   rw [averagedField_eq_smul_integral]
   convert h.const_smul P⁻¹ using 1
@@ -146,7 +148,9 @@ theorem contDiff_averagedField {P : ℝ} {f : ℝ → E → F} {Df : ℝ → E �
   obtain ⟨C, hs⟩ := isCompact_uIcc.exists_eventually_norm_le (W := univ)
     (F := fun z : E × ℝ => Df z.2 z.1) isOpen_univ
     (fun t _ => (hDf.comp continuous_swap).continuousAt) (fun _ _ => mem_univ _)
-  exact hasFDerivAt_averagedField hs hint ((hDf.uncurry_right x).intervalIntegrable 0 P)
+  exact hasFDerivAt_averagedField hs
+    (Eventually.of_forall fun y => (hint y).aestronglyMeasurable_restrict_uIoc) (hint x)
+    (hDf.uncurry_right x).aestronglyMeasurable
     (fun t _ y _ => hderiv t y) fun t ht y hy => (hy t (uIoc_subset_uIcc ht)).2
 
 end TauCeti.PeriodicAveraging
