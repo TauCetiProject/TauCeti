@@ -21,7 +21,7 @@ vertices and, for forests, their numbers of trees. Labels do not create addition
 counts are stated for `PlaneTree Unit` and `PlaneForest Unit`. For trees, positivity of the size is
 essential, since there are no trees of size zero whereas `catalan 0 = 1`.
 
-The proof uses the marked-word bijection `PlaneTree.markedTreeEquivRotatedDegrees` and the
+The tree count uses the marked-word bijection `PlaneTree.markedTreeEquivRotatedDegrees` and the
 stars-and-bars count `List.card_length_sum_eq_choose` for the resulting degree words.
 Multiplication by the positive size is cancelled after applying the originating Mathlib result
 `succ_mul_catalan_eq_centralBinom`.
@@ -57,9 +57,11 @@ invariant under rotation, such as a prescribed number of vertices with each numb
   condensation*, arXiv:1112.0510v1 (2011), Remark 2.2, p. 5, and the marked-word argument in the
   proof of Theorem 14.5, pp. 63–64.
 * J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006):
-  the cycle lemma, Lemma 6.1, p. 123; the coding of forests by walks, Lemma 6.3, p. 128; and the
+  the cycle lemma, Lemma 6.1, and Kemperman's formula, (6.3), p. 123, which Takács derives from it
+  by this double count; the coding of forests by walks, Lemma 6.3, p. 128; and the
   number of plane forests of `k` trees with `n` vertices, (6.27), p. 131.
-* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.ForestCycle`, theorem
+* I. Kortchemski, *random-trees-lean*, github.com/igor-kortchemski/random-trees-lean, v1.0.1,
+  module `BGW.Tree.ForestCycle`, theorem
   `BGW.natCast_mul_forestWeight`: an earlier Lean formalization, in a different encoding of plane
   trees, of this double count in weighted form (Kemperman's formula for forests); the proofs here
   are not adapted from it.
@@ -151,7 +153,9 @@ private def forestCountCodeEquiv {r n : ℕ} (P : List ℕ → Prop) :
   left_inv c := Subtype.ext c.property.2.1.degrees_toPlaneForest
   right_inv f := Subtype.ext (PlaneForest.toPlaneForest_degrees f.val)
 
-/-- Rotation-invariant degree restrictions preserve the forest double count: for such a `P`,
+/-- For a predicate `P` on words invariant under rotation, `n` times the number of plane forests
+of `r` trees with `n` vertices whose degree word satisfies `P` equals `r` times the number of words
+`w` of length `n` with `w.sum + r = n` and `P w`:
 `n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} =
   r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w}`
 holds without positivity or size hypotheses. At `n = 0` both sides vanish. -/
@@ -188,7 +192,8 @@ theorem mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate (r n :
   rw [← hforest, ← hrot]
   exact hcycle
 
-/-- The unrefined forest double count relates forests to their degree words:
+/-- `n` times the number of plane forests of `r` trees with `n` vertices equals `r` times the
+number of words `w` of length `n` with `w.sum + r = n`:
 `n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
   r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n}`
 holds without hypotheses. At `n = 0` both sides vanish. -/
@@ -202,9 +207,9 @@ theorem mul_card_planeForest_size_eq_mul_card_length_sum (r n : ℕ) :
 /-- The number of plane forests of `r` trees with `n` vertices, in multiplied form: for `r ≤ n`,
 `n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
   r * Nat.choose (2 * n - r - 1) (n - 1)`
-holds. For `n ≥ 1` the number of such forests is
-`r * Nat.choose (2 * n - r - 1) (n - 1) / n`, where the natural division is exact. Without `r ≤ n`
-the identity can fail, as at `(n, r) = (1, 2)`. -/
+holds. So for `n ≥ 1` the number of such forests is
+`r * Nat.choose (2 * n - r - 1) (n - 1) / n`, the division being exact. Without `r ≤ n` the
+identity can fail, as at `(n, r) = (1, 2)`. -/
 theorem mul_card_planeForest_size {r n : ℕ} (hrn : r ≤ n) :
     n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n} =
       r * Nat.choose (2 * n - r - 1) (n - 1) := by
