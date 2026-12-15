@@ -68,7 +68,7 @@ the necks between the levels is not treated here.
 continuation cylinders, pairs of pants and PSS planes read in end coordinates: maps `u_k`, smooth
 on a half-cylinder `s > a`, solving the Floer equation for `s ≥ b > a` with energy at most `E₀`
 there and converging at `t = 0` to an orbit `x₁` as `s → ∞`
-(`exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`). The heights are now those of
+(`exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi`). The heights are now those of
 `exists_pos_forall_exists_strictMono_heights_of_floer_Ioi`, all above `b` and escaping along the
 end, and the translates at each height converge to a level by the breaking of Floer half-cylinders
 (`exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici`); this is
@@ -617,7 +617,7 @@ for the complement of the translates `Z i + (0, n)`:
 
 With no heights, `γ 0 = x₁`. A level may be stationary, the energy concentrating at its height
 having gone into bubbles at the points of `Z i`. -/
-theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNondegenerate)
+theorem exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ∀ α, ContDiffOn ℝ 3 (Floer.almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target))

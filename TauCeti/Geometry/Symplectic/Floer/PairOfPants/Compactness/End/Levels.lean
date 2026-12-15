@@ -19,7 +19,7 @@ that end to the same orbit `x₁`. Read in the positive end chart `φ'_q`
 half-cylinders of the end Hamiltonian `H'_q` (`TauCeti.Floer.positiveEndHamiltonian`). When the
 `uₖ` lose energy along the end, a chain of Floer cylinders breaks off there. This file proves that,
 along a subsequence, the ends converge to such a chain, with sphere bubbles allowed
-(`exists_pos_forall_exists_strictMono_levels_positiveEndChart`, in the namespace
+(`exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`):
 
 * there are finitely many heights `σ i n`, all beyond the height where the ends are Floer
@@ -41,15 +41,15 @@ chains along several ends can be extracted one after the other.
 The same holds along ends which move with the solutions, read through affine maps
 `Aₖ(w) = cₖ + aₖ w` as the input ends of the associativity family and the recentred output end of
 the input-exchange family are
-(`exists_pos_forall_exists_strictMono_levels_realChart_add_mul_positiveEndChart`): the readings
-`uₖ ∘ Aₖ ∘ φ'_q` are then Floer half-cylinders of the same end data. In that case the chain starts
-at the end orbit of any limit `g` of the readings themselves far out along the end.
+(`exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_positiveEndChart`): the
+readings `uₖ ∘ Aₖ ∘ φ'_q` are then Floer half-cylinders of the same end data. In that case the
+chain starts at the end orbit of any limit `g` of the readings themselves far out along the end.
 
 Both are the multi-level breaking limit of Floer half-cylinders
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`)
-applied to the readings of the ends, which solve the Floer equation of the end data beyond a fixed
-height with energy at most that of the solutions (in the same namespace,
-`contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart` and
+(`exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`) applied to the readings of the ends, which solve the
+Floer equation of the end data beyond a fixed height with energy at most that of the solutions
+(in the same namespace, `contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart` and
 `contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`).
 The constants `δ`, `ℓ` and `κ` depend only on the end data, not on the solutions, their
 perturbations or the height `T₀`. The sphere bubbles at the bubbling points of the levels and the
@@ -119,7 +119,7 @@ and there are one-periodic orbits `γ 0, γ 1, …, γ m = x₁` of `H'_q`, fini
 
 With no heights, `γ 0 = x₁`. A level may be stationary, the energy concentrating at its height
 having gone into bubbles at the points of `Z i`. -/
-theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.IsNondegenerate)
+theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart (hω : ω.IsNondegenerate)
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
     (hJq : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
     (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) (hJqp : Periodic Jq 1)
@@ -189,7 +189,7 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
             Tendsto (fun s ↦ e (v (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x 0))) →
             γ 0 = x := by
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlevels⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
+    hω.exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
@@ -228,8 +228,8 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {q : Puncture}
 
 /-- **Floer solutions converge to a chain of levels along an end read through affine maps.**
-Under the hypotheses of `exists_pos_forall_exists_strictMono_levels_positiveEndChart` on the end
-data, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the following property. Let
+Under the hypotheses of `exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart` on the
+end data, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the following property. Let
 `Aₖ(w) = cₖ + aₖ w`, `aₖ ≠ 0`, be affine maps of `ℂ`, and `Kₖ` data such that
 `w ↦ Kₖ(Aₖ w) ∘ (aₖ ·)` is `H_q(t) dt` beyond the height `T` of the end `q`. Let `Uₖ` be open sets,
 `Uₖ` containing the image under `Aₖ` of the part `s > T` of the positive end chart `φ'_q`, and let
@@ -250,7 +250,7 @@ uniformly after applying `e`. The chain starts at the end orbit of the limit of 
 every further subsequence `χ`, if the readings converge at `t = 0`, far out along the end, to a map
 `g` whose loops at `t = 0` converge to a one-periodic orbit `x` of `H'_q` as `s → ∞`, measured
 through `e`, then `γ 0 = x`. -/
-theorem exists_pos_forall_exists_strictMono_levels_realChart_add_mul_positiveEndChart
+theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_positiveEndChart
     (hω : ω.IsNondegenerate) (hH : Periodic (H q) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
     (hJq : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
@@ -333,7 +333,7 @@ theorem exists_pos_forall_exists_strictMono_levels_realChart_add_mul_positiveEnd
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ 0 = x := by
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlevels⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
+    hω.exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T c a K U u J E₀ ha hKH hJe hU hUq hu hfl hE0 hE x₁ hx₁ hux₁ ↦
