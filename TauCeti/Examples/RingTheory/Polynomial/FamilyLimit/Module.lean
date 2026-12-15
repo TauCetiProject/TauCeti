@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Module.Basic
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 
+import TauCeti.Algebra.Polynomial.Module.Regular
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -23,11 +24,21 @@ Over `ℤ`, for the polynomial module `ℤ[q]` of `M = ℤ` and the powers `(q -
   jet `q - 1` at `(q - 1) ^ 2`, although all its root values agree;
 * in the action of the limit of the rings `ℤ[q]/(q - 1) ^ n` on the limit of the modules, the
   image of the polynomial constant `2` under `PolyFamilyLimit.fromPoly` sends the image of the
-  constant vector `3` to the image of `6`.
+  constant vector `3` to the image of `6`;
+* an element of the limit whose coordinate modulo `(q - 1) ^ n` vanishes is `(q - 1) ^ n` times an
+  element of the limit, as the product of two powers is a power and the monic `(q - 1) ^ n` acts
+  injectively on `ℤ[q]`.
+* the map of limits induced by multiplication by `q` on `ℤ[q]` sends the image of the constant
+  vector `3` to the image of the degree-one vector `3q`.
 
 For any family, `simp`, given the divisibility `g i ∣ g j`, computes the reduction of the
 coordinate at `j` of a scalar multiple `a • x` as the product of the coordinates of `a` and `x` at
 `i`, and the elements with a vanishing coordinate form a submodule over the limit ring.
+
+For the identity of `ℤ[q]`, the identification of `ℤ[q]/(q - 1)` with the quotient of the module
+`ℤ[q]` by `q - 1` sends the residue of `q` to the class of `q`, and for any family, the
+identification of the limit ring with the limit of the module `ℤ[q]` sends the image of a polynomial
+to the image of the same polynomial.
 -/
 
 public section
@@ -144,6 +155,24 @@ example : PolyFamilyLimit.fromPoly (fun n : ℕ ↦ ((X - 1) ^ n : ℤ[X])) 2 �
   rw [_root_.map_smul]
   norm_num
 
+/-- Along the powers of `q - 1`, an element of the limit whose coordinate modulo `(q - 1) ^ n`
+vanishes is `(q - 1) ^ n` times an element of the limit. -/
+example (n : ℕ)
+    (x : PolyFamilyLimitModule (fun n : ℕ ↦ ((X - 1) ^ n : ℤ[X])) (PolynomialModule ℤ ℤ))
+    (hx : PolyFamilyLimitModule.proj n x = 0) : ∃ y, ((X - 1) ^ n : ℤ[X]) • y = x :=
+  (PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular (fun m ↦ ⟨n + m, pow_add _ _ _⟩)
+    (PolynomialModule.isSMulRegular_of_monic <| by simpa using (monic_X_sub_C (1 : ℤ)).pow n)
+    x).1 hx
+
+/-- Along the powers of `q - 1`, the map of limits induced by multiplication by `q` on `ℤ[q]` sends
+the image of the constant vector `3` to the image of the degree-one vector `3q`. -/
+example : PolyFamilyLimitModule.map (fun n : ℕ ↦ ((X - 1) ^ n : ℤ[X]))
+      (LinearMap.lsmul ℤ[X] (PolynomialModule ℤ ℤ) X)
+      (PolyFamilyLimitModule.of _ _ (single ℤ 0 3)) =
+    PolyFamilyLimitModule.of _ _ (single ℤ 1 3) := by
+  rw [PolyFamilyLimitModule.map_of, LinearMap.lsmul_apply, ← monomial_one_one_eq_X,
+    monomial_smul_single, one_smul]
+
 /-- Reducing the coordinate of `a • x` at `j` modulo `g i ∣ g j` gives the product of the
 coordinates of `a` and `x` at `i`. The simplifier needs the divisibility, which the reduction map
 carries only inside a proof. -/
@@ -161,5 +190,19 @@ example {R ι : Type*} [CommRing R] {g : ι → R[X]} {N : Type*} [AddCommGroup 
     (hx : PolyFamilyLimitModule.proj i x = 0) :
     a • x ∈ LinearMap.ker (PolyFamilyLimitModule.projSemilinearMap (N := N) i) :=
   Submodule.smul_mem _ a (by simpa using hx)
+
+/-- For the identity of `ℤ[q]`, the identification of `ℤ[q]/(q - 1)` with the quotient of the
+module `ℤ[q]` by `q - 1` sends the residue of `q` to the class of `q`. -/
+example :
+    (LinearEquiv.refl ℤ[X] ℤ[X]).quotientSMulTopEquiv (X - 1) (AdjoinRoot.mk (X - 1) X) =
+      Submodule.Quotient.mk X := by
+  rw [LinearEquiv.quotientSMulTopEquiv_mk, LinearEquiv.refl_apply]
+
+/-- For the identity of `ℤ[q]`, the identification of the limit ring with the limit of the module
+`ℤ[q]` sends the image of a polynomial to the image of the same polynomial. -/
+example {ι : Type*} (g : ι → ℤ[X]) (p : ℤ[X]) :
+    (LinearEquiv.refl ℤ[X] ℤ[X]).polyFamilyLimitModuleEquiv (PolyFamilyLimit.fromPoly g p) =
+      PolyFamilyLimitModule.of g ℤ[X] p := by
+  simp
 
 end TauCeti.Examples
