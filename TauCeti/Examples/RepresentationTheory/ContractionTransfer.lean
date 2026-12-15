@@ -59,7 +59,7 @@ example [Fintype (Multiplicative ℤ_[p] ⧸ (mulP p).range)]
   refine (coe_contractionTransfer_apply_of_forall_apply_eq _ _ fun _ ↦ trivial_apply _ _ _).trans ?_
   simp [index_range_mulP]
 
-/-! ### The raw operators must be intertwined -/
+/-! ### The intertwining hypothesis cannot be dropped -/
 
 /-- For the trivial group acting trivially on `ℚ`, the identity is an intertwining map, but the
 transfers of `2 • id` and `3 • id` at `1` differ: the hypothesis that the map intertwines the raw

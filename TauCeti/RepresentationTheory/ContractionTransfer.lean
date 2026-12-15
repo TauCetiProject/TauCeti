@@ -30,12 +30,12 @@ transfer is defined integrally.
 This is the action of the positive monoid on the invariants of a compact unipotent group in the
 theory of ordinary parts: for a smooth representation `π` of a monoid containing a group `U₀`,
 and an element `g` of the monoid with `g U₀ g⁻¹ ⊆ U₀` of finite index, take `c(u) = g u g⁻¹` and
-`A = π(g)`; then `T_c(A) v = ∑_{n ∈ U₀ ⧸ g U₀ g⁻¹} π(n g) v`. The raw operator `π(g)` does
-not preserve the `U₀`-invariants, since `π(g) v` is only fixed by `g U₀ g⁻¹`; the sum over
-`U₀ ⧸ g U₀ g⁻¹` returns to them. Conjugation by `g` is injective, so `g ↦ T_g` is multiplicative
-by `Representation.contractionTransfer_comp_contractionTransfer`. The transfer can differ from the
-raw operator even when the latter preserves the invariants: for `U₀ = ℤ_p`, `c(z) = p z` and
-trivial coefficients `𝔽_p`, the transfer of the identity is `p • id = 0`.
+`A = π(g)`; then `T_c(A) v = ∑_{n ∈ U₀ ⧸ g U₀ g⁻¹} π(n g) v`. The raw operator `π(g)` need
+not preserve the `U₀`-invariants, since `π(g) v` is only guaranteed to be fixed by `g U₀ g⁻¹`;
+the sum over `U₀ ⧸ g U₀ g⁻¹` returns to them. Conjugation by `g` is injective, so `g ↦ T_g` is
+multiplicative by `Representation.contractionTransfer_comp_contractionTransfer`. The transfer can
+differ from the raw operator even when the latter preserves the invariants: for `U₀ = ℤ_p`,
+`c(z) = p z` and trivial coefficients `𝔽_p`, the transfer of the identity is `p • id = 0`.
 
 ## Main definitions
 
