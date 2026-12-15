@@ -188,14 +188,14 @@ theorem isPhaseLift_one_iff {f : CircleDeg1Lift} :
     have hint (φ : ℝ) : (f φ - φ) / 2 ∈ Set.range ((↑) : ℤ → ℝ) := by
       obtain ⟨m, hm, hφ⟩ := h.exists_pos_mul_exp φ
       obtain ⟨n, hn⟩ := exists_int_eq_add_of_ofReal_mul_exp_eq one_pos hm (by simpa using hφ)
-      exact ⟨-n, by push_cast; linarith⟩
+      exact Set.mem_range.2 ⟨-n, by push_cast; linarith⟩
     -- A continuous function with values in the discrete set `ℤ` is constant.
     have hconst (φ : ℝ) : (f φ - φ) / 2 = (f 0 - 0) / 2 :=
       isPreconnected_univ.constant_of_mapsTo
         Int.isClosedEmbedding_coe_real.isInducing.isDiscrete_range
         ((h.continuous.sub continuous_id).div_const 2).continuousOn (fun φ _ ↦ hint φ)
         (Set.mem_univ φ) (Set.mem_univ 0)
-    obtain ⟨n, hn⟩ := hint 0
+    obtain ⟨n, hn⟩ := Set.mem_range.1 (hint 0)
     refine ⟨n, CircleDeg1Lift.ext fun φ ↦ ?_⟩
     have := hconst φ
     rw [← hn] at this

@@ -416,9 +416,7 @@ theorem one_add_mul_exp_ofReal_mul_I_mem_slitPlane {c : ℂ} (hc : ‖c‖ < 1) 
 /-- Every nonzero complex number is `exp (-iπλ)` for some `λ ∈ ℂ`. -/
 theorem exists_exp_neg_pi_mul_mul_I_eq {a : ℂ} (ha : a ≠ 0) :
     ∃ l : ℂ, exp (-(π : ℂ) * l * I) = a := by
-  obtain ⟨w, rfl⟩ : a ∈ Set.range exp := by
-    rw [range_exp]
-    exact Set.mem_compl_singleton_iff.2 ha
+  obtain ⟨w, rfl⟩ := Set.mem_range.1 (by rw [range_exp]; exact Set.mem_compl_singleton_iff.2 ha)
   refine ⟨I * w / π, congrArg exp ?_⟩
   field_simp
   rw [I_sq]

@@ -378,13 +378,11 @@ theorem ofComplex_mul_beltrami_coords (g : GL2PlusCover) :
       refine Matrix.GLPos.toComplexEnd_injective ?_
       rw [toComplexEnd_proj_ofComplex_mul_beltrami, hl]
       exact LinearMap.mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff hL
-    obtain ⟨n, hn⟩ : g * h⁻¹ ∈ Subgroup.zpowers translateTwo := by
-      rw [← ker_projHom]
-      simp [hproj]
+    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1
+      (by rw [← ker_projHom]; simp [hproj] : g * h⁻¹ ∈ Subgroup.zpowers translateTwo)
     refine ⟨(-(2 * n) + l, LinearMap.beltramiCoeff _ hL), ?_⟩
-    have hn' : translateTwo ^ n = g * h⁻¹ := hn
     simp only [ofComplex_add, mul_assoc, ← translateTwo_zpow]
-    rw [hn']
+    rw [hn]
     exact inv_mul_cancel_right g h
   rw [coords_ofComplex_mul_beltrami]
 
