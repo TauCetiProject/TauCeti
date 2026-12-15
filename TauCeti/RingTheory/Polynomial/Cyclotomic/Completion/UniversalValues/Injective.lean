@@ -10,9 +10,9 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Algebraic.IntegerDivisors
 import TauCeti.RingTheory.Localization.Away.Units
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.ValuationClass
 
 /-!
 # Evaluation uniqueness for cyclotomic completions
@@ -49,22 +49,28 @@ So `Φ_n ^ (k + 1)` divides `x`.
 The three facts about cyclotomic polynomials cited above are in
 `TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal`.
 
-The positive orders are connected over `R` only if `R` is separated at every prime. Suppose instead
-that `Δ` is a unit of `R` and `R` is `p`-adically separated for every prime `p` not dividing `Δ`,
-as for `ℤ[1/Δ]`. Then `R[q]^{n > 0}` is the product of the completions at the valuation classes
-`S_a` (`TauCeti.CycloCompletion.valuationOrdersEquiv`). Each class is connected
-(`TauCeti.isCycloAdjConnected_valuationOrders_iff`), and its order `∏ p, p ^ a p` is adjacent to
-its products with the infinitely many primes not dividing `Δ`, which lie in `S_a`. So an element is
-determined by its universal values at all positive orders
-(`TauCeti.CycloCompletion.universalValues_pos_injective`).
+In characteristic zero, connectivity of `S` can be replaced by adjacency of every order. Suppose
+every nonzero order `n ∈ S` is adjacent to infinitely many orders of `T`. The argument above shows
+that every power of every such `Φ_n` divides an element `x` whose universal values at `T` vanish.
+Distinct cyclotomic polynomials are coprime over the fraction field, so `x` vanishes modulo every
+product of their powers, and `x = 0`
+(`TauCeti.CycloCompletion.universalValues_injective_of_charZero`). If `R` is separated at a single
+prime `p`, every positive order `n` is adjacent to the orders `n p ^ a`, `a > 0`. So the universal
+values at all positive orders determine the elements of `R[q]^{n > 0}`
+(`TauCeti.CycloCompletion.universalValues_pos_injective`). This holds over `ℤ[1/Δ]`, although its
+positive orders are not connected when `Δ > 1`
+(`TauCeti.CycloCompletion.universalValues_pos_injective_of_isLocalizationAway`).
 
 ## Main results
 
 * `TauCeti.CycloCompletion.universalValues_injective`: **Habiro's evaluation uniqueness
   theorem**.
-* `TauCeti.CycloCompletion.universalValues_pos_injective`: if `Δ` is a unit of `R` and `R` is
-  separated at every prime not dividing `Δ`, the universal values at all positive orders determine
-  the elements of `R[q]^{n > 0}`.
+* `TauCeti.CycloCompletion.universalValues_injective_of_charZero`: in characteristic zero, the
+  universal values at `T` determine the elements of `R[q]^S` when every nonzero order of `S` is
+  adjacent to infinitely many orders of `T`, whether or not `S` is connected.
+* `TauCeti.CycloCompletion.universalValues_pos_injective`: over a domain of characteristic zero
+  algebraic over `ℤ` and separated at some prime, the universal values at all positive orders
+  determine the elements of `R[q]^{n > 0}`.
 * `TauCeti.CycloCompletion.universalValues_pos_injective_of_isLocalizationAway`: the same over
   every localization of `ℤ` away from `Δ`, such as `ℤ[1/Δ]`.
 
@@ -162,38 +168,50 @@ theorem universalValues_injective [IsDomain R] [Algebra.IsAlgebraic ℤ R]
         Finset.prod_dvd_prod_of_subset _ _ _ fun m hm ↦ by simpa using (Finset.mem_filter.1 hm).2
     _ = cyclotomic n R ^ N := Finset.prod_singleton _ _
 
-/-! ### All positive orders -/
+/-! ### Characteristic zero -/
 
-/-- **All universal values.** Let `R` be a domain algebraic over `ℤ` in which `Δ` is a unit, and
-which is `p`-adically separated for every prime `p` not dividing `Δ`, for instance `ℤ[1/Δ]`. An
+/-- **Evaluation uniqueness in characteristic zero.** Over a domain `R` of characteristic zero
+algebraic over `ℤ`, let `T ⊆ S` be sets of orders such that every nonzero order of `S` is adjacent
+to infinitely many orders of `T`. Then an element of `R[q]^S` is determined by its universal values
+at `T`, even if `S` is not connected. -/
+theorem universalValues_injective_of_charZero [IsDomain R] [CharZero R]
+    [Algebra.IsAlgebraic ℤ R] (hTS : T ⊆ S)
+    (hadj : ∀ n ∈ S, n ≠ 0 → {m | m ∈ T ∧ CycloAdjacent R n m}.Infinite) :
+    Function.Injective (universalValues R hTS) := by
+  classical
+  refine (injective_iff_map_eq_zero (universalValues R hTS)).2 fun x hx ↦
+    ext_of_cycloChain fun N ↦ ?_
+  -- A representative `g` of `x` modulo `cycloChain R S N`, the product of the `Φ_n ^ N` over the
+  -- orders `n ∈ S` with `1 ≤ n ≤ N`.
+  obtain ⟨g, hg⟩ := AdjoinRoot.mk_surjective (proj (cycloChainIndex R S N) x)
+  rw [map_zero, ← hg, AdjoinRoot.mk_eq_zero, coe_cycloChainIndex, cycloChain_def]
+  -- These powers are pairwise coprime over the fraction field, so it suffices that each one
+  -- divides `g`.
+  let φ := algebraMap R (FractionRing R)
+  rw [← map_dvd_map φ (IsFractionRing.injective R _)
+    (monic_prod_of_monic _ _ fun n _ ↦ (cyclotomic.monic n R).pow N), Polynomial.map_prod]
+  refine Finset.prod_dvd_of_coprime (fun a _ b _ hab ↦ ?_) fun n hn ↦ Polynomial.map_dvd φ ?_
+  · simpa using (isCoprime_cyclotomic (R := FractionRing R) hab).pow (m := N) (n := N)
+  -- Every power of `Φ_n` divides `x`, as `n` is adjacent to infinitely many orders of `T`.
+  obtain ⟨hnN, hnS⟩ := Finset.mem_filter.1 hn
+  rw [← AdjoinRoot.mk_eq_zero, ← proj_eq_mk_of_dvd (f := ⟨_, cyclotomic_pow_mem_cycloIndex hnS N⟩)
+    (by rw [coe_cycloChainIndex, cycloChain_def]; exact Finset.dvd_prod_of_mem _ hn) hg.symm]
+  exact (proj_eq_zero_iff_dvd _ x).2 (cyclotomic_pow_dvd_of_universalValues_eq_zero hTS hnS
+    (hadj n hnS (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hnN).1)) hx N)
+
+/-- **All universal values.** Over a domain `R` of characteristic zero algebraic over `ℤ` and
+separated at some prime `p`, for instance `ℤ`, `ℤ[1/Δ]` for `p ∤ Δ`, or `ℤ` localized at `(p)`, an
 element of `R[q]^{n > 0}` is determined by its universal values at all positive orders. -/
-theorem universalValues_pos_injective [IsDomain R] [Algebra.IsAlgebraic ℤ R] {Δ : ℕ}
-    (hΔ : IsUnit (Δ : R))
-    (hR : ∀ p : ℕ, p.Prime → ¬p ∣ Δ → IsHausdorff (Ideal.span {(p : R)}) R) :
-    Function.Injective (universalValues R (S := {n | 0 < n}) subset_rfl) := by
-  have hΔ0 : Δ ≠ 0 := by rintro rfl; simp at hΔ
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦
-    EquivLike.injective (valuationOrdersEquiv hΔ) ?_
-  rw [map_zero]
-  funext a
-  rw [valuationOrdersEquiv_apply, Pi.zero_apply]
-  -- The order `∏ p, p ^ a p` of the class is adjacent to its products with the primes `p ∤ Δ`.
-  have hn₀ := prod_pow_mem_valuationOrders a
-  have hpos := (mem_valuationOrders.1 hn₀).1
-  have hadj : {m | m ∈ valuationOrders Δ a ∧
-      CycloAdjacent R (∏ p : Δ.primeFactors, (p : ℕ) ^ a p) m}.Infinite := by
-    refine ((Nat.infinite_setOfPred_prime.sdiff Δ.primeFactors.finite_toSet).image
-      (mul_right_injective₀ hpos.ne').injOn).mono ?_
-    rintro _ ⟨p, ⟨hp, hpΔ⟩, rfl⟩
-    have hpΔ' : ¬p ∣ Δ := fun h ↦ hpΔ (Nat.mem_primeFactors.2 ⟨hp, h, hΔ0⟩)
-    refine ⟨(mul_mem_valuationOrders_iff hp.pos ((Nat.Prime.coprime_iff_not_dvd hp).2 hpΔ')).2 hn₀,
-      ?_⟩
-    simpa using (cycloAdjacent_self_mul_prime_pow_iff hpos.ne' hp one_ne_zero).2 (hR p hp hpΔ')
-  refine (injective_iff_map_eq_zero _).1 (universalValues_injective
-    ((isCycloAdjConnected_valuationOrders_iff hΔ0 a).2 hR) subset_rfl hn₀ hadj) _ ?_
-  funext m
-  rw [universalValues_restrict, Pi.zero_apply]
-  simpa using congrFun hx ⟨m, valuationOrders_subset a m.property⟩
+theorem universalValues_pos_injective [IsDomain R] [CharZero R] [Algebra.IsAlgebraic ℤ R]
+    {p : ℕ} (hp : p.Prime) (hR : IsHausdorff (Ideal.span {(p : R)}) R) :
+    Function.Injective (universalValues R (S := {n | 0 < n}) subset_rfl) :=
+  -- Each positive order `n` is adjacent to the orders `n p ^ (a + 1)`.
+  universalValues_injective_of_charZero _ fun n hn _ ↦ Set.infinite_of_injective_forall_mem
+    (f := fun a : ℕ ↦ n * p ^ (a + 1))
+    (fun _ _ h ↦ Nat.succ_injective (Nat.pow_right_injective hp.two_le
+      (Nat.eq_of_mul_eq_mul_left hn h)))
+    fun a ↦ ⟨Nat.mul_pos hn (pow_pos hp.pos _),
+      (cycloAdjacent_self_mul_prime_pow_iff hn.ne' hp a.succ_ne_zero).2 hR⟩
 
 /-- **All universal values over `ℤ[1/Δ]`.** Over a localization `R` of `ℤ` away from `Δ`, such as
 `Localization.Away (Δ : ℤ)`, an element of `R[q]^{n > 0}` is determined by its universal values at
@@ -209,15 +227,19 @@ theorem universalValues_pos_injective_of_isLocalizationAway [Algebra ℤ R] (Δ 
       IsLocalization.subsingleton (M := Submonoid.powers ((0 : ℕ) : ℤ)) ⟨1, by simp⟩
     have := Module.subsingleton R (CycloCompletion R {n : ℕ | 0 < n})
     exact Function.injective_of_subsingleton _
-  have := IsLocalization.Away.isDomain R (show (Δ : ℤ) ≠ 0 by exact_mod_cast hΔ)
+  have hΔ' : (Δ : ℤ) ≠ 0 := by exact_mod_cast hΔ
+  have := IsLocalization.Away.isDomain R hΔ'
   have := IsLocalization.isNoetherianRing (Submonoid.powers (Δ : ℤ)) R inferInstance
   have := IsLocalization.isAlgebraic R (Submonoid.powers (Δ : ℤ))
-  refine universalValues_pos_injective (Δ := Δ) ?_ fun p hp hpΔ ↦ ?_
-  · simpa using IsLocalization.Away.algebraMap_isUnit (S := R) (Δ : ℤ)
+  have : CharZero R := charZero_of_injective_algebraMap
+    (IsLocalization.injective R (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ'))
+  -- A prime `p > Δ` does not divide `Δ`, so it is not a unit of `R`, and `R` is separated at `p`.
+  obtain ⟨p, hΔp, hp⟩ := Nat.exists_infinite_primes (Δ + 1)
+  refine universalValues_pos_injective hp ?_
   rw [isHausdorff_span_singleton_iff_not_isUnit, ← map_natCast (algebraMap ℤ R),
     IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime (Δ : ℤ) (Nat.prime_iff_prime_int.1 hp),
     Int.natCast_dvd_natCast]
-  exact hpΔ
+  exact fun h ↦ (Nat.le_of_dvd (Nat.pos_of_ne_zero hΔ) h).not_gt hΔp
 
 end CycloCompletion
 
