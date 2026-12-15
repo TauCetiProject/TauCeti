@@ -17,10 +17,17 @@ import TauCeti.Topology.Algebra.Group.Quotient.Basic
 /-!
 # The cyclotomic ℤₚ-extension
 
-Inside `cyclotomicTower p K L` we cut out the cyclotomic ℤₚ-extension by the torsion of
-its Galois group. Its Galois group identifies canonically with the image of the principal
-part of `cyclotomicTowerCharacter`. Over number fields this image is a full principal unit
-subgroup at some depth, so choosing a generator gives coordinates in `ℤ_[p]`.
+Suppose `L` contains primitive roots of unity of every `p`-power order. We define
+`cyclotomicZpExtension p K L` as the fixed field of the torsion subgroup of
+`Gal(cyclotomicTower p K L/K)`. Its Galois group over `K` identifies canonically with
+the image of `cyclotomicPrincipalCharacter`.
+
+* `nonempty_zpExtension_cyclotomicZpExtension_iff`: the fixed field is a ℤₚ-extension of `K`
+  exactly when this image is nontrivial. Over number fields the image is a full principal
+  unit subgroup at some depth, so choosing a generator gives coordinates in `ℤ_[p]`.
+* `cyclotomicZpExtension_unique`: every ℤₚ-extension of `K` in the tower equals this fixed field.
+* `restrictScalars_lift_cyclotomicZpExtension_eq_sup`: if `L` is Galois over an intermediate
+  field `M`, the fixed field over `M` is the compositum of `M` and the fixed field over `K`.
 
 The torsion projection `cyclotomicTeichmullerCharacter` takes values in the ambient units.
 At two, a negative sign can occur even if the full character image does not contain `-1`.
@@ -44,8 +51,10 @@ character values are torsion in `ℤ_[p]ˣ`. -/
 def cyclotomicTorsionSubgroup : Subgroup Gal(cyclotomicTower p K L/K) :=
   (CommGroup.torsion ℤ_[p]ˣ).comap (cyclotomicTowerCharacter p K L)
 
-/-- The cyclotomic ℤₚ-extension inside the full tower. The fixed field makes sense over
-arbitrary bases; the ℤₚ-extension assertion below is for number fields. -/
+/-- The fixed field of `cyclotomicTorsionSubgroup` in the full tower over any base `K`.
+If `L` contains primitive roots of unity of every `p`-power order, this is a ℤₚ-extension
+exactly when the principal character is nontrivial
+(`nonempty_zpExtension_cyclotomicZpExtension_iff`). This holds whenever `K` is a number field. -/
 def cyclotomicZpExtension : IntermediateField K (cyclotomicTower p K L) :=
   fixedField (cyclotomicTorsionSubgroup p K L)
 
