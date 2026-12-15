@@ -154,7 +154,7 @@ theorem isNilpotent_nilradical : IsNilpotent X.nilradical := by
     IdealSheafData.ext_of_iSup_eq_top (fun U : s ↦ U.val) (top_unique hs) fun U ↦ ?_⟩
   rw [← bot_eq_zero, IdealSheafData.ideal_bot, IdealSheafData.ideal_pow, Pi.pow_apply]
   have hone : X.nilradical.ideal U.val ≤ 1 := by rw [Ideal.one_eq_top]; exact le_top
-  exact le_bot_iff.mp ((pow_le_pow_right_of_le_one' hone
+  exact le_bot_iff.mp ((pow_le_pow_right_of_le_one hone
     (Finset.le_sup (f := n) (Finset.mem_univ U))).trans_eq (hn U))
 
 /-- **Ideal sheaves vanishing everywhere are nilpotent.** On a Noetherian scheme, an ideal sheaf
@@ -165,6 +165,6 @@ theorem IdealSheafData.isNilpotent_of_support_eq_top (I : X.IdealSheafData) (hI 
     rw [← vanishingIdeal_top, ← hI]
     exact I.le_radical.trans_eq vanishingIdeal_support.symm
   obtain ⟨n, hn⟩ := isNilpotent_nilradical (X := X)
-  exact ⟨n, le_bot_iff.mp ((pow_le_pow_left' hle n).trans_eq hn)⟩
+  exact ⟨n, le_bot_iff.mp ((pow_le_pow_left hle n).trans_eq hn)⟩
 
 end AlgebraicGeometry.Scheme

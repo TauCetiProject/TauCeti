@@ -52,8 +52,12 @@ lift `c` of `χ` it is the determinant sign of the operator in the phase frame `
 trivialization (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted`). Nor does
 it depend on the finite bundle atlas of the trivial line on which the Sobolev spaces are built
 (`TauCeti.torusTwistSign_eq_of_atlas`,
-`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas`). So the signs, and with them
-the label `(σ, i)`, are invariants of the twisted normal operators, at a fixed exponent `p`.
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas`), nor on the trivialization of
+the line: a change of trivialization by a smooth nowhere vanishing `e` changes the coefficients to
+`ν + ∂bar e / e` and `μ conj e / e`, and the same change of trivialization relates the twisted
+operators, so the twisted signs are unchanged (`TauCeti.torusTwistSign_eq_of_frame`). So the
+signs, and with them the label `(σ, i)`, are invariants of the twisted normal operators, at a
+fixed exponent `p`.
 
 **Deformations.** If the coefficients move along a segment `ν + t (ν' - ν)`, `μ + t (μ' - μ)`,
 `0 ≤ t ≤ 1`, along which the operator twisted by `χ` stays nondegenerate, the twisted sign of `χ`
@@ -82,8 +86,9 @@ label is `(+, 0)` (`TauCeti.torusTwistSign_zero_eq_one_iff`), with local series 
 
 * `TauCeti.torusTwistSign_eq_zero_iff`: the twisted sign vanishes exactly when the twisted
   operator has a nonzero twisted solution.
-* `TauCeti.torusTwistSign_eq_detLineSign`, `TauCeti.torusTwistSign_eq_of_atlas`: the twisted signs
-  do not depend on the lift of the sign character nor on the atlas.
+* `TauCeti.torusTwistSign_eq_detLineSign`, `TauCeti.torusTwistSign_eq_of_atlas`,
+  `TauCeti.torusTwistSign_eq_of_frame`: the twisted signs do not depend on the lift of the sign
+  character, on the atlas, nor on the trivialization.
 * `TauCeti.torusTwistSign_eq_of_forall_eq_bot`: a twisted sign is constant along a segment of
   coefficients whose twisted operators are nondegenerate.
 * `TauCeti.twistIndex_torusTwistSign_eq_zero`, `TauCeti.twistLabel_torusTwistSign_eq_zero`: a
@@ -241,6 +246,25 @@ theorem torusTwistSign_eq_of_atlas (A' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ 
   funext χ
   rw [torusTwistSign_def, torusTwistSign_def]
   exact detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas A A' hp hp_top
+
+/-- **The twisted signs do not depend on the trivialization.** Let `e` be smooth and nowhere
+vanishing, and let `ν' = ν + ∂bar e / e` and `μ' = μ conj e / e` be the coefficients of the normal
+operator `∂bar + ν + μ conj` in the trivialization changed by `e`
+(`TauCeti.torusCauchyRiemannOperator_mul`). Then the two operators have the same twisted
+determinant signs: in the phase frame of a sign character the two twisted operators differ by the
+same change of trivialization by `e`
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_frame`). -/
+theorem torusTwistSign_eq_of_frame {ν' μ' e : ℂ ⧸ Λ → ℂ}
+    (hν's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+    (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e) (he₀ : ∀ x, e x ≠ 0)
+    (hν' : ∀ x, ν' x = ν x +
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction e x (1 : ℂ) / e x)
+    (hμ' : ∀ x, μ' x = μ x * (starRingEnd ℂ) (e x) / e x) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    torusTwistSign A hν's hμ's hp hp_top = torusTwistSign A hν hμ hp hp_top := by
+  funext χ
+  rw [torusTwistSign_def, torusTwistSign_def]
+  exact detLineSign_torusCanonicalDetLineOrientation_eq_of_frame _ _ he he₀
+    (fun x ↦ by rw [hν']; ring) (fun x ↦ by rw [hμ']; ring) hp hp_top
 
 /-- **The twisted signs are constant along nondegenerate segments.** Let `χ` be a sign character
 of `Λ`, and suppose that for every `0 ≤ t ≤ 1` the normal operator with coefficients

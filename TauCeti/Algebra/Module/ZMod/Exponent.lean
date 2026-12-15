@@ -19,9 +19,10 @@ that divisibility, and it is what recovers the group-theoretic hypothesis from a
 that some other construction supplied. The additive form is the same statement, through
 `AddMonoid.exponent_additive`.
 
-In the other direction, `Additive.zmodModule` is `AddCommGroup.zmodModule` for the additive copy
-of a commutative group written multiplicatively: it builds the module structure from the
-hypothesis `x ^ n = 1`.
+In the other direction, the multiplicative copy of a `ZMod n`-module has exponent dividing `n`:
+the `n`-th power of each of its elements is trivial. Conversely, `Additive.zmodModule` is
+`AddCommGroup.zmodModule` for the additive copy of a commutative group written multiplicatively:
+it builds the module structure from the hypothesis `x ^ n = 1`.
 
 ## Main definitions
 
@@ -32,6 +33,8 @@ hypothesis `x ^ n = 1`.
 
 * `TauCeti.exponent_dvd_of_module_zmod`: a commutative monoid whose additive copy is a
   `ZMod n`-module has exponent dividing `n`.
+* `Multiplicative.pow_eq_one_of_module_zmod`: the `n`-th power of an element of the multiplicative
+  copy of a `ZMod n`-module is trivial.
 -/
 
 public section
@@ -54,3 +57,10 @@ theorem exponent_dvd_of_module_zmod {n : ℕ} {W : Type*} [CommMonoid W]
     rw [ofMul_pow, ofMul_one, ← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_self, zero_smul]
 
 end TauCeti
+
+/-- The `n`-th power of an element of the multiplicative copy of a `ZMod n`-module is trivial,
+since `n` kills every `ZMod n`-module. -/
+theorem Multiplicative.pow_eq_one_of_module_zmod {n : ℕ} {G : Type*} [AddCommMonoid G]
+    [Module (ZMod n) G] (x : Multiplicative G) : x ^ n = 1 :=
+  Multiplicative.toAdd.injective <| by
+    rw [toAdd_pow, toAdd_one, ← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_self, zero_smul]

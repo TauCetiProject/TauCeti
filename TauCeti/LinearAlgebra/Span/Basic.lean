@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Tower
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Data.Set.Countable
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Ideal.Span
@@ -47,13 +49,14 @@ injective, then `r ↦ r • x` identifies `R` with the line `R ∙ x`
 ring identifies the ring with the principal ideal it generates. Dividing by such an `x` and then
 applying a ring homomorphism `σ` gives a `σ`-semilinear map `x R → R'`, `x a ↦ σ a`, whose values
 generate the unit ideal (`RingHom.divSpanSingleton`). Evaluation at `x` then identifies
-`Hom_R(R ∙ x, M)` with `M` (`Submodule.spanSingletonHomEquiv`). Over a Dedekind-finite semiring,
-scaling a vector with trivial scalar stabilizer preserves its singleton span iff the scalar is a
-unit (`Submodule.span_singleton_smul_eq_iff_isUnit`). In a faithful `B`-algebra `K`, scalar
-multiplication by `B` on a unit `w : Kˣ` is injective (`FaithfulSMul.smul_unit_injective`), and
-`algebraMap B K y ∈ B ∙ π` implies `y • w ∈ B ∙ (π * w)`
-(`Submodule.smul_mem_span_singleton_of_algebraMap_mem`). Over a field `F`, a vector `u ∈ F²` lies
-on the line through a nonzero `v` exactly when `u₀ v₁ = u₁ v₀`
+`Hom_R(R ∙ x, M)` with `M` (`Submodule.spanSingletonHomEquiv`). Over a domain, the span of a
+vector of a torsion-free module is free (`Submodule.free_span_singleton`). Over a Dedekind-finite
+semiring, scaling a vector with trivial scalar stabilizer preserves its singleton span iff the
+scalar is a unit (`Submodule.span_singleton_smul_eq_iff_isUnit`). In a faithful `B`-algebra
+`K`, scalar multiplication by `B` on a unit `w : Kˣ` is injective
+(`FaithfulSMul.smul_unit_injective`), and `algebraMap B K y ∈ B ∙ π` implies
+`y • w ∈ B ∙ (π * w)` (`Submodule.smul_mem_span_singleton_of_algebraMap_mem`). Over a field `F`,
+a vector `u ∈ F²` lies on the line through a nonzero `v` exactly when `u₀ v₁ = u₁ v₀`
 (`TauCeti.mem_span_singleton_iff_fin_two`).
 -/
 
@@ -436,6 +439,18 @@ theorem spanSingletonHomEquiv_symm_apply (hx : Function.Injective fun r : R ↦ 
   have hc : LinearEquiv.toSpanSingletonOfInjective x hx c = c • ⟨x, mem_span_singleton_self x⟩ :=
     Subtype.ext (by simp)
   rw [LinearEquiv.symm_apply_apply, hc, spanSingletonHomEquiv_symm_apply_smul]
+
+end Submodule
+
+namespace Submodule
+
+/-- Over a domain, the span of a single vector of a torsion-free module is free. -/
+instance free_span_singleton {R V : Type*} [Ring R] [IsDomain R] [AddCommGroup V] [Module R V]
+    [Module.IsTorsionFree R V] (v : V) : Module.Free R (span R {v}) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · rw [span_zero_singleton]
+    infer_instance
+  · exact .of_equiv (LinearEquiv.toSpanNonzeroSingleton R V v hv)
 
 end Submodule
 

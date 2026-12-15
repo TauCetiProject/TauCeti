@@ -55,14 +55,21 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   action are of this kind.
 * `Subgroup.orbitRelQuotientContinuousMap`: for a subgroup `K` of `G`, the projection
   `M ⧸ K → M ⧸ G` of orbit spaces as a continuous map.
+* `Subgroup.orbitRelQuotientHomeomorphMap`: for `f : G →* K` compatible with actions on `M`, the
+  homeomorphism `M ⧸ Γ ≃ₜ M ⧸ Γ.map f` of orbit spaces of a subgroup `Γ` and its image.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact`: if a compact set meets every
   orbit, the orbit space is compact.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact`: for an action by
   homeomorphisms of a weakly locally compact space, the orbit space is compact exactly when some
   compact set meets every orbit.
-* `QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ`: its specialization to the right
-  action of a subgroup `Γ`: in a weakly locally compact group with separately continuous
-  multiplication, `G ⧸ Γ` is compact exactly when `K * Γ = G` for a compact set `K`.
+* `QuotientGroup.compactSpace_of_isCompact_mul_eq_univ`: the specialization of
+  `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact` to the right action of a subgroup
+  `Γ`: if `K * Γ = G` for a compact set `K`, then `G ⧸ Γ` is compact, for any topology on the
+  group `G`.
+* `QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ`: the specialization of
+  `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact` to the right action of a
+  subgroup `Γ`: in a weakly locally compact group with separately continuous multiplication,
+  `G ⧸ Γ` is compact exactly when `K * Γ = G` for a compact set `K`.
 * `MulAction.orbitRel.Quotient.continuousSMul_quotientGroup`: if `G` acts continuously on `X` and
   `N` is a normal subgroup, the residual action of `G ⧸ N` on `X ⧸ N`, `[g] • [x] = [g • x]`, is
   continuous: both projections are open quotient maps, so their product is a quotient map, and on
@@ -255,6 +262,21 @@ open Set
 open scoped Pointwise
 
 variable {G : Type*} [Group G] {Γ : Subgroup G}
+
+/-- If the right `Γ`-translates of a compact set `K` cover `G`, then `G ⧸ Γ` is compact. This is
+`TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact` for the right action of `Γ` on `G`,
+whose orbit space is `G ⧸ Γ`; no continuity of the group operations is needed. -/
+@[to_additive /-- If the `Γ`-translates of a compact set `K` cover `G`, then `G ⧸ Γ` is compact.
+This is `TauCeti.AddAction.compactSpace_orbitRelQuotient_of_isCompact` for the action of `Γ` on
+`G` by right addition, whose orbit space is `G ⧸ Γ`; no continuity of the group operations is
+needed. -/]
+theorem compactSpace_of_isCompact_mul_eq_univ [TopologicalSpace G] {K : Set G} (hK : IsCompact K)
+    (hKΓ : K * (Γ : Set G) = univ) : CompactSpace (G ⧸ Γ) := by
+  -- `G ⧸ Γ` is by definition the orbit space of the right action of `Γ`, that is of `Γ.op`.
+  refine TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact (G := Γ.op) hK fun x ↦ ?_
+  obtain ⟨k, hk, γ, hγ, rfl⟩ := hKΓ.ge (mem_univ x)
+  refine ⟨⟨MulOpposite.op γ⁻¹, Subgroup.mem_op.2 (Γ.inv_mem hγ)⟩, ?_⟩
+  rwa [Subgroup.mk_smul, op_smul_eq_mul, mul_inv_cancel_right]
 
 /-- In a weakly locally compact group with separately continuous multiplication, `G ⧸ Γ` is
 compact exactly when `K * Γ = G` for some compact set `K`. This is
@@ -467,5 +489,40 @@ theorem coe_orbitRelQuotientContinuousMap (K : Subgroup G) :
     ⇑(K.orbitRelQuotientContinuousMap M) =
       MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M) ⟨id, fun _ _ ↦ rfl⟩ :=
   (rfl)
+
+variable {K : Type*} [Group K] [MulAction K M]
+
+/-- **A subgroup and its image have the same orbit space.** If `f : G →* K` is compatible with
+actions of `G` and `K` on `M`, in that `f g • x = g • x`, then a subgroup `Γ` of `G` and its image
+`Γ.map f` have the same orbits, so the identity of `M` descends to a homeomorphism
+`M ⧸ Γ ≃ₜ M ⧸ Γ.map f` of orbit spaces. For `Γ ≤ SL(2, ℤ)` acting on the upper half-plane through
+`PSL(2, ℝ)`, this identifies the orbit space of `Γ` with that of its image in `PSL(2, ℝ)`. -/
+def orbitRelQuotientHomeomorphMap (Γ : Subgroup G) {f : G →* K}
+    (hf : ∀ (g : G) (x : M), f g • x = g • x) :
+    MulAction.orbitRel.Quotient Γ M ≃ₜ MulAction.orbitRel.Quotient (Γ.map f) M :=
+  Homeomorph.Quotient.congrRight fun x y ↦ by
+    rw [MulAction.orbitRel_apply, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
+      MulAction.mem_orbit_iff]
+    constructor
+    · rintro ⟨g, hg⟩
+      exact ⟨⟨f g, mem_map_of_mem f g.property⟩, by simpa only [smul_def, hf] using hg⟩
+    · rintro ⟨⟨_, g, hg, rfl⟩, hk⟩
+      exact ⟨⟨g, hg⟩, by simpa only [smul_def, hf] using hk⟩
+
+/-- `Subgroup.orbitRelQuotientHomeomorphMap` sends the `Γ`-orbit of `x` to its `Γ.map f`-orbit. -/
+@[simp]
+theorem orbitRelQuotientHomeomorphMap_mk (Γ : Subgroup G) {f : G →* K}
+    (hf : ∀ (g : G) (x : M), f g • x = g • x) (x : M) :
+    Γ.orbitRelQuotientHomeomorphMap hf (Quotient.mk _ x) = Quotient.mk _ x :=
+  Homeomorph.Quotient.congrRight_mk _ x
+
+/-- The inverse of `Subgroup.orbitRelQuotientHomeomorphMap` sends the `Γ.map f`-orbit of `x` to
+its `Γ`-orbit. -/
+@[simp]
+theorem orbitRelQuotientHomeomorphMap_symm_mk (Γ : Subgroup G) {f : G →* K}
+    (hf : ∀ (g : G) (x : M), f g • x = g • x) (x : M) :
+    (Γ.orbitRelQuotientHomeomorphMap hf).symm (Quotient.mk _ x) = Quotient.mk _ x :=
+  (Γ.orbitRelQuotientHomeomorphMap hf).symm_apply_eq.2
+    (Γ.orbitRelQuotientHomeomorphMap_mk hf x).symm
 
 end Subgroup

@@ -8,11 +8,13 @@ module
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
-# Hermitian adjointness and unitary invariance of the Weyl Gram matrix
+# Adjointness and unitary invariance of the Weyl Gram matrix
 
 Over any commutative star ring `R`, combining `TauCeti.DualWeylModule.conjTranspose_schurMatrix`
 with contravariance (`TauCeti.DualWeylModule.gramMatrix_mul_schurMatrix`) gives the Hermitian
@@ -23,10 +25,19 @@ Taking `Matrix.kroneckerPi` extends this to a finite family of places.
 Specializing to unitary matrices shows that `schurMatrix μ u` and `schurRep μ e u` preserve the
 Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`.
 
+Over any commutative ring, transpose contravariance
+(`TauCeti.DualWeylModule.prodGramMatrix_mul_kroneckerPi_schurMatrix`) passes to the
+determinant-twisted product representation `ρ = prodSchurRep μ e`, because the determinant twists
+of a family `a` of invertible matrices and of its transpose agree.
+
 ## Main results
 
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix`: single-place matrix
   contravariance `S_μ(g)ᴴ * G = G * S_μ(gᴴ)`.
+* `TauCeti.DualWeylModule.schurMatrix_mul_of_gramMatrix_mul_eq_conjTranspose_mul`: over any
+  commutative star ring where `(gramMatrix R N ν).mulVec` is injective, a Gram-adjoint `C`
+  (`G_ν * C = Tᴴ * G_μ`) of an intertwiner `T` intertwines the corresponding Schur matrices with
+  conjugate scalar `star a`.
 * `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_schurMatrix_conjTranspose` and
   `TauCeti.DualWeylModule.star_dotProduct_prodGramMatrix_mulVec_schurMatrix_conjTranspose`:
   single- and multi-place Hermitian adjointness `⟨S(g)ξ, η⟩_G = ⟨ξ, S(gᴴ)η⟩_G`.
@@ -42,6 +53,9 @@ Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`.
   `TauCeti.DualWeylModule.star_dotProduct_prodGramMatrix_mulVec_schurRep`: multi-place
   invariance of the Hermitian Gram pairing under `schurMatrix` and `schurRep` of unitary
   matrices.
+* `TauCeti.DualWeylModule.prodGramMatrix_mul_prodSchurRep`: transpose adjointness
+  `G * ρ(a) = ρ(b)ᵀ * G` for the determinant-twisted product representation
+  `ρ = prodSchurRep μ e` when `b τ = (a τ)ᵀ`.
 
 ## References
 
@@ -58,6 +72,10 @@ The Hermitian adjoint identity and unitary invariance follow
 `src/Lib/GLn/SchurModule/SchurNorm.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
 (Apache 2.0, Copyright 2026 Anthropic PBC) at revision `72fead1`, generalized here to arbitrary
 commutative star rings and formulated in the semistandard-tableau basis.
+`TauCeti.DualWeylModule.prodGramMatrix_mul_prodSchurRep` is ported from
+`New.weylGramOver_mul_weylRep` in `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
+leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0; it descends from
+https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -77,6 +95,34 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix (g : Matrix (Fin N) (Fin N) R) 
   have h := conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix (R := R) (μ := μ) g
     (1 : Matrix (Fin N) (Fin N) R)
   simpa only [schurMatrix_one, Matrix.mul_one] using h
+
+/-- **Intertwining of a Gram-adjoint matrix.** Over any commutative star ring `R`, if
+`(gramMatrix R N ν).mulVec` is injective, `G_ν * C = Tᴴ * G_μ`, and
+`T * S_ν(Aᴴ) = a • (S_μ(Bᴴ) * T)`, then the Gram-adjoint `C` intertwines `S_ν(A)` and `S_μ(B)`
+with conjugate scalar `star a`. -/
+theorem schurMatrix_mul_of_gramMatrix_mul_eq_conjTranspose_mul
+    {ν : YoungDiagram} {T : Matrix (BoundedSSYT N' μ) (BoundedSSYT N ν) R}
+    {C : Matrix (BoundedSSYT N ν) (BoundedSSYT N' μ) R}
+    {A : Matrix (Fin N) (Fin N) R} {B : Matrix (Fin N') (Fin N') R} {a : R}
+    (hG : Function.Injective (gramMatrix R N ν).mulVec)
+    (hGC : gramMatrix R N ν * C = Tᴴ * gramMatrix R N' μ)
+    (hT : T * schurMatrix ν Aᴴ = a • (schurMatrix μ Bᴴ * T)) :
+    schurMatrix ν A * C = star a • (C * schurMatrix μ B) := by
+  have hGC_adj : gramMatrix R N ν * (schurMatrix ν A * C) =
+      gramMatrix R N ν * (star a • (C * schurMatrix μ B)) := calc
+    gramMatrix R N ν * (schurMatrix ν A * C)
+      = (T * schurMatrix ν Aᴴ)ᴴ * gramMatrix R N' μ := by
+        rw [← Matrix.mul_assoc, ← conjTranspose_conjTranspose A,
+          ← conjTranspose_schurMatrix_mul_gramMatrix (R := R) (μ := ν) Aᴴ, Matrix.mul_assoc, hGC]
+        simp [conjTranspose_mul, Matrix.mul_assoc]
+    _ = star a • (Tᴴ * (gramMatrix R N' μ * schurMatrix μ B)) := by
+        rw [hT]
+        simp only [conjTranspose_smul, conjTranspose_mul, Matrix.smul_mul, Matrix.mul_assoc,
+          conjTranspose_schurMatrix_mul_gramMatrix (R := R) (μ := μ) Bᴴ,
+          conjTranspose_conjTranspose]
+    _ = gramMatrix R N ν * (star a • (C * schurMatrix μ B)) := by
+        rw [← Matrix.mul_assoc, ← hGC, Matrix.mul_smul, Matrix.mul_assoc]
+  exact Matrix.mul_left_cancel_of_mulVec_injective hG hGC_adj
 
 /-- **Single-place contravariance of the Hermitian Weyl Gram form:** for every square matrix `g`
 over a commutative star ring `R`, `⟨S_μ(g) ξ, η⟩_G = ⟨ξ, S_μ(gᴴ) η⟩_G`. -/
@@ -211,5 +257,24 @@ theorem star_dotProduct_prodGramMatrix_mulVec_schurMatrix_conjTranspose
   exact Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq h ξ η
 
 end MultiPlace
+
+section TwistedRep
+
+variable {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ}
+
+/-- **Transpose adjointness for the twisted product representation.** If `b τ` is the transpose
+of `a τ` for every `τ`, then `G * ρ(a) = ρ(b)ᵀ * G` for the product Gram matrix `G` and
+`ρ = prodSchurRep μ e`. -/
+theorem prodGramMatrix_mul_prodSchurRep {μ : Φ → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] {e : Φ → ℤ} {a b : ∀ τ, GL (Fin (N τ)) R}
+    (hab : ∀ τ, (b τ).val = (a τ).valᵀ) :
+    prodGramMatrix R N μ * (prodSchurRep μ e a).val =
+      (prodSchurRep μ e b).valᵀ * prodGramMatrix R N μ := by
+  have hdet (τ : Φ) : GeneralLinearGroup.det (b τ) = GeneralLinearGroup.det (a τ) :=
+    Units.ext (by simp [hab τ])
+  simp only [coe_prodSchurRep_apply, hdet, Matrix.mul_smul, Matrix.transpose_smul,
+    Matrix.smul_mul, prodSchurMatrix_def, hab, prodGramMatrix_mul_kroneckerPi_schurMatrix]
+
+end TwistedRep
 
 end TauCeti.DualWeylModule

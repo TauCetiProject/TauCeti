@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!
@@ -26,6 +26,8 @@ The class map of a central extension evaluates the homological commutator of `x`
 ## Main definitions
 
 * `GroupExtension.liftCommutator S h`: the lift commutator `κ_E(x, y) ∈ A` of commuting `x, y`.
+* `GroupExtension.liftCommutatorHom S hS x`: for a central extension of a commutative group, the
+  homomorphism `y ↦ κ_E(x, y)` from the quotient to the kernel.
 
 ## Main results
 
@@ -142,6 +144,30 @@ theorem liftCommutator_mul_right (hS : S.inl.range ≤ Subgroup.center E) (hxy :
     commutatorElement_mul_right_eq_mul_conj, ← S.inl_liftCommutator_surjInvRightHom hxy,
     ← S.inl_liftCommutator_surjInvRightHom hxz, mul_assoc _ (S.surjInvRightHom y),
     mul_assoc (S.inl _), conj_inl_of_le_center hS, map_mul]
+
+section CommGroup
+
+variable {Q : Type*} [CommGroup Q] (S : GroupExtension A E Q)
+
+/-- **The lift commutator with a fixed element, as a homomorphism.** In a central extension of a
+commutative group `Q`, the lift commutator `y ↦ κ_E(x, y)` with a fixed `x` is a homomorphism from
+`Q` to the kernel. -/
+def liftCommutatorHom (hS : S.inl.range ≤ Subgroup.center E) (x : Q) : Q →* A :=
+  MonoidHom.mk' (fun y ↦ S.liftCommutator (Commute.all x y)) fun _ _ ↦
+    S.liftCommutator_mul_right hS _ _
+
+@[simp]
+theorem liftCommutatorHom_apply (hS : S.inl.range ≤ Subgroup.center E) (x y : Q) :
+    S.liftCommutatorHom hS x y = S.liftCommutator (Commute.all x y) :=
+  (rfl)
+
+/-- In a central extension of a commutative group, the commutator of two elements of `E` is the
+image of the lift commutator homomorphism at their images in the quotient. -/
+theorem inl_liftCommutatorHom (hS : S.inl.range ≤ Subgroup.center E) (X Y : E) :
+    S.inl (S.liftCommutatorHom hS (S.rightHom X) (S.rightHom Y)) = ⁅X, Y⁆ :=
+  S.inl_liftCommutator hS (Commute.all _ _) rfl rfl
+
+end CommGroup
 
 /-- In a split central extension every lift commutator is trivial: the values of a splitting at
 commuting elements are commuting lifts. -/

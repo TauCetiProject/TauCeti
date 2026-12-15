@@ -146,6 +146,18 @@ theorem Atom.exists_eq_atom_of_isEmpty [IsEmpty V] (a : Atom L V) :
   | zero => exact ⟨R, by rw [Subsingleton.elim x Fin.elim0]; exact (Atom.eta _).symm⟩
   | succ n => exact isEmptyElim (x 0)
 
+/-- In a language whose relation symbols are all unary, every atom is `R(v)` for a unary symbol
+`R` and an element `v`. -/
+theorem Atom.exists_eq_atom_of_unary [IsEmpty (L.Relations 0)]
+    [∀ n, IsEmpty (L.Relations (n + 2))] (a : Atom L V) :
+    ∃ (R : L.Relations 1) (v : V), a = atom R ![v] := by
+  induction a using Atom.induction_atom with
+  | @h n R x =>
+    rcases n with _ | _ | n
+    · exact isEmptyElim R
+    · exact ⟨R, x 0, congrArg (atom R) (funext fun i => by fin_cases i; rfl)⟩
+    · exact isEmptyElim R
+
 /-- Relabel the arguments of an atom along a vertex map. -/
 def Atom.map (f : V → W) (a : Atom L V) : Atom L W := ⟨a.1, a.2.1, f ∘ a.2.2⟩
 

@@ -56,6 +56,9 @@ multiple of `x`.
   the parallel `{h = a}` are a closed round ball and its boundary sphere about the origin.
 * `TauCeti.interior_setOf_sphereHeight_le`: for `-1 < a < 1`, the interior of the closed polar
   cap `{h ≤ a}` is the open polar cap `{h < a}`.
+* `TauCeti.closure_setOf_lt_sphereHeight` and `TauCeti.frontier_setOf_lt_sphereHeight`: for
+  `-1 < a < 1`, the closure of the open polar cap `{a < h}` is the closed polar cap `{a ≤ h}`, and
+  its frontier is the parallel `{h = a}`.
 * `TauCeti.mvfderiv_sphereHeight_eq_zero_iff` and `TauCeti.mfderiv_sphereHeight_eq_zero_iff`: its
   critical points are the two poles.
 * `TauCeti.sphereHeight_lt_self` and `TauCeti.sphereHeight_neg_lt`: the north pole is its strict
@@ -313,6 +316,12 @@ theorem contMDiff_sphereHeight {m : WithTop ℕ∞} (v : sphere (0 : E) 1) :
   rw [sphereHeight_eq_innerSL_comp]
   exact (innerSL ℝ (v : E)).contMDiff.comp contMDiff_coe_sphere
 
+/-- The height function is continuous. -/
+@[fun_prop]
+theorem continuous_sphereHeight (v : sphere (0 : E) 1) : Continuous (sphereHeight v) := by
+  rw [sphereHeight_eq_innerSL_comp]
+  exact (innerSL ℝ (v : E)).continuous.comp continuous_subtypeVal
+
 /-- The critical points of the height function are exactly the north and south poles. -/
 @[simp]
 theorem mvfderiv_sphereHeight_eq_zero_iff (v x : sphere (0 : E) 1) :
@@ -555,6 +564,24 @@ theorem compl_interior_setOf_sphereHeight_le (v : sphere (0 : E) 1) {a : ℝ} (h
   rw [interior_setOf_sphereHeight_le v ha ha']
   ext x
   simp
+
+/-- For `-1 < a < 1`, the closure of the open polar cap `{a < h}` is the closed polar cap
+`{a ≤ h}`: its complement is the closed cap `{h ≤ a}`, whose interior is `{h < a}`. -/
+theorem closure_setOf_lt_sphereHeight (v : sphere (0 : E) 1) {a : ℝ} (ha : -1 < a)
+    (ha' : a < 1) : closure {x | a < sphereHeight v x} = {x | a ≤ sphereHeight v x} := by
+  rw [show {x | a < sphereHeight v x} = {x | sphereHeight v x ≤ a}ᶜ by ext; simp,
+    closure_compl, interior_setOf_sphereHeight_le v ha ha']
+  ext x
+  simp
+
+/-- For `-1 < a < 1`, the frontier of the open polar cap `{a < h}` is the parallel `{h = a}`. -/
+theorem frontier_setOf_lt_sphereHeight (v : sphere (0 : E) 1) {a : ℝ} (ha : -1 < a)
+    (ha' : a < 1) : frontier {x | a < sphereHeight v x} = {x | sphereHeight v x = a} := by
+  rw [(isOpen_lt continuous_const (continuous_sphereHeight v)).frontier_eq,
+    closure_setOf_lt_sphereHeight v ha ha']
+  ext x
+  simp only [mem_sdiff, mem_ofPred_eq, not_lt]
+  exact ⟨fun h ↦ le_antisymm h.2 h.1, fun h ↦ ⟨h.ge, h.le⟩⟩
 
 /-- The north pole is a nondegenerate critical point of the height function. -/
 theorem isManifoldNondegenerateCriticalPoint_sphereHeight_self (v : sphere (0 : E) 1) :

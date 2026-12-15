@@ -192,12 +192,14 @@ theorem tateQuotient_algHom_ext_of_isAffinoidAlgebra {S : Type*} [CommRing S] [A
 noncomputable def liftToTateQuotient {S : Type*} [CommRing S] [Algebra K S]
     (hS : IsAffinoidAlgebra K S) (I : Ideal (washnitzerAlgebra σ K))
     (ψ : washnitzerAlgebra σ K →ₐ[K] S) (hI : ∀ f ∈ I, ψ f = 0) :
-    (T σ ⧸ I.map (toTate σ K)) →ₐ[K] S :=
-  have hker : I.map (toTate σ K) ≤ RingHom.ker (liftToTate hS ψ) :=
+    (T σ ⧸ I.map (toTate σ K : _ →+* T σ)) →ₐ[K] S :=
+  have hker : I.map (toTate σ K : _ →+* T σ) ≤ RingHom.ker (liftToTate hS ψ : T σ →+* S) :=
     Ideal.map_le_iff_le_comap.mpr fun f hf ↦ by
-      rw [Ideal.mem_comap, RingHom.mem_ker, liftToTate_toTate, hI f hf]
-  Ideal.Quotient.liftₐ (I.map (toTate σ K)) (liftToTate hS ψ)
-    fun _ hx ↦ RingHom.mem_ker.mp (hker hx)
+      rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe, liftToTate_toTate,
+        hI f hf]
+  have h : ∀ g ∈ I.map (toTate σ K : _ →+* T σ), liftToTate hS ψ g = 0 := fun _ hg ↦ by
+    simpa only [RingHom.mem_ker, RingHom.coe_coe] using hker hg
+  (Ideal.Quotient.liftₐ _ (liftToTate hS ψ) h :)
 
 /-- `liftToTateQuotient` evaluates as `liftToTate` on every quotient class of `T_σ`. -/
 @[simp]
@@ -205,14 +207,14 @@ theorem liftToTateQuotient_mk {S : Type*} [CommRing S] [Algebra K S]
     (hS : IsAffinoidAlgebra K S) (I : Ideal (washnitzerAlgebra σ K))
     (ψ : washnitzerAlgebra σ K →ₐ[K] S) (hI : ∀ f ∈ I, ψ f = 0) (g : T σ) :
     liftToTateQuotient hS I ψ hI (Ideal.Quotient.mk _ g) = liftToTate hS ψ g :=
-  Ideal.Quotient.lift_mk _ _ _
+  (Ideal.Quotient.liftₐ_apply _ _ _ _).trans (Ideal.Quotient.lift_mk _ _ _)
 
 /-- Precomposing `liftToTateQuotient` with `Ideal.Quotient.mkₐ` recovers `liftToTate`. -/
 @[simp]
 theorem liftToTateQuotient_comp_mkₐ {S : Type*} [CommRing S] [Algebra K S]
     (hS : IsAffinoidAlgebra K S) (I : Ideal (washnitzerAlgebra σ K))
     (ψ : washnitzerAlgebra σ K →ₐ[K] S) (hI : ∀ f ∈ I, ψ f = 0) :
-    (liftToTateQuotient hS I ψ hI).comp (Ideal.Quotient.mkₐ K (I.map (toTate σ K))) =
+    (liftToTateQuotient hS I ψ hI).comp (Ideal.Quotient.mkₐ K _) =
       liftToTate hS ψ :=
   AlgHom.ext (liftToTateQuotient_mk hS I ψ hI)
 
@@ -231,7 +233,7 @@ theorem liftToTateQuotient_comp_quotientMap {S : Type*} [CommRing S] [Algebra K 
     (hS : IsAffinoidAlgebra K S) (I : Ideal (washnitzerAlgebra σ K))
     (ψ : washnitzerAlgebra σ K →ₐ[K] S) (hI : ∀ f ∈ I, ψ f = 0) :
     (liftToTateQuotient hS I ψ hI).comp
-      (Ideal.quotientMapₐ (I.map (toTate σ K)) (toTate σ K) Ideal.le_comap_map) =
+      (Ideal.quotientMapₐ _ (toTate σ K) Ideal.le_comap_map) =
       Ideal.Quotient.liftₐ I ψ hI :=
   Ideal.Quotient.algHom_ext K (AlgHom.ext (liftToTateQuotient_mk_toTate hS I ψ hI))
 
@@ -241,8 +243,8 @@ the canonical map `W_σ ⧸ I →ₐ[K] T_σ ⧸ I T_σ`. -/
 theorem existsUnique_algHom_tateQuotient {S : Type*} [CommRing S] [Algebra K S]
     (hS : IsAffinoidAlgebra K S) (I : Ideal (washnitzerAlgebra σ K))
     (φ : (washnitzerAlgebra σ K ⧸ I) →ₐ[K] S) :
-    ∃! Φ : (T σ ⧸ I.map (toTate σ K)) →ₐ[K] S,
-      Φ.comp (Ideal.quotientMapₐ (I.map (toTate σ K)) (toTate σ K) Ideal.le_comap_map) = φ := by
+    ∃! Φ : (T σ ⧸ I.map (toTate σ K : washnitzerAlgebra σ K →+* T σ)) →ₐ[K] S,
+      Φ.comp (Ideal.quotientMapₐ _ (toTate σ K) Ideal.le_comap_map) = φ := by
   have hI : ∀ f ∈ I, (φ.comp (Ideal.Quotient.mkₐ K I)) f = 0 := fun f hf ↦ by
     simp [Ideal.Quotient.eq_zero_iff_mem.mpr hf]
   refine ⟨liftToTateQuotient hS I (φ.comp (Ideal.Quotient.mkₐ K I)) hI,
