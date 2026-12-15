@@ -71,48 +71,14 @@ structure IsSeminormal (c : KashiwaraCrystal D B) : Prop where
   isSome_iterate_f_iff (i : ι) (n : ℕ) (x : B) :
     (Option.iterate (c.f i) n x).isSome ↔ (n : WithBot ℤ) ≤ c.φ i x
 
-/-- For a partial self-map `g` lowering a function `s` by one along each step, `s` measures the
-length of the `g`-strings exactly when it is nonnegative and vanishes exactly where `g` does. -/
-private lemma isSome_iterate_iff_aux {g : B → Option B} {s : B → WithBot ℤ}
-    (hs : ∀ {x y}, g x = some y → s y + 1 = s x) :
-    (∀ n x, (Option.iterate g n x).isSome ↔ (n : WithBot ℤ) ≤ s x) ↔
-      ∀ x, 0 ≤ s x ∧ (g x = none ↔ s x = 0) := by
-  constructor
-  · intro h x
-    have h0 : 0 ≤ s x := by simpa using h 0 x
-    have h1 := h 1 x
-    rw [Option.iterate_one, Nat.cast_one] at h1
-    refine ⟨h0, ?_⟩
-    rw [← Option.not_isSome_iff_eq_none, h1]
-    generalize s x = a at h0 ⊢
-    induction a using WithBot.recBotCoe <;> simp_all
-    omega
-  · intro h n
-    induction n with
-    | zero => simpa using fun x => (h x).1
-    | succ n ih =>
-      intro x
-      rw [Option.iterate_succ]
-      cases hg : g x with
-      | none =>
-        have h0 := (h x).2.1 hg
-        simp only [Option.bind_none, Option.isSome_none, Bool.false_eq_true, false_iff, not_le, h0]
-        exact_mod_cast n.succ_pos
-      | some y =>
-        rw [Option.bind_some, ih, ← hs hg]
-        obtain ⟨a, ha⟩ :=
-          WithBot.ne_bot_iff_exists.1 (ne_bot_of_le_ne_bot WithBot.zero_ne_bot (h y).1)
-        rw [← ha]
-        norm_cast
-        omega
-
 /-- **Local characterization of seminormality**: a crystal is seminormal exactly when its string
 functions are nonnegative, `eᵢ b = 0 ↔ εᵢ b = 0` and `fᵢ b = 0 ↔ φᵢ b = 0`. -/
 theorem isSeminormal_iff {c : KashiwaraCrystal D B} :
     c.IsSeminormal ↔ ∀ i x, 0 ≤ c.ε i x ∧ (c.e i x = none ↔ c.ε i x = 0) ∧ 0 ≤ c.φ i x ∧
       (c.f i x = none ↔ c.φ i x = 0) := by
-  have he (i : ι) := isSome_iterate_iff_aux (g := c.e i) (s := c.ε i) c.ε_of_e_eq_some
-  have hf (i : ι) := isSome_iterate_iff_aux (g := c.f i) (s := c.φ i) fun h => c.φ_of_f_eq_some h
+  have he (i : ι) := Option.isSome_iterate_iff_forall (g := c.e i) (s := c.ε i) c.ε_of_e_eq_some
+  have hf (i : ι) :=
+    Option.isSome_iterate_iff_forall (g := c.f i) (s := c.φ i) fun h => c.φ_of_f_eq_some h
   refine ⟨fun h i x => ?_, fun h => ⟨fun i => (he i).2 fun x => ?_, fun i => (hf i).2 fun x => ?_⟩⟩
   · obtain ⟨he₁, he₂⟩ := (he i).1 (h.isSome_iterate_e_iff i) x
     obtain ⟨hf₁, hf₂⟩ := (hf i).1 (h.isSome_iterate_f_iff i) x

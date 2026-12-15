@@ -308,16 +308,12 @@ theorem refl_apply : StrictIso.refl c₁ x = x := (rfl)
 /-- The inverse of a strict isomorphism. -/
 def symm : StrictIso c₂ c₁ where
   toEquiv := ψ.toEquiv.symm
-  wt_toFun y := by
-    obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
-    rw [Equiv.toFun_as_coe, Equiv.symm_apply_apply, coe_toEquiv, wt_apply]
-  ε_toFun i y := by
-    obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
-    rw [Equiv.toFun_as_coe, Equiv.symm_apply_apply, coe_toEquiv, ε_apply]
+  wt_toFun y := by simpa [← coe_toEquiv] using (ψ.wt_apply (ψ.toEquiv.symm y)).symm
+  ε_toFun i y := by simpa [← coe_toEquiv] using (ψ.ε_apply i (ψ.toEquiv.symm y)).symm
   e_toFun i y := by
-    obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
-    rw [Equiv.toFun_as_coe, Equiv.symm_apply_apply, coe_toEquiv, e_apply, Option.map_map]
-    simp [← coe_toEquiv, Function.comp_def]
+    have h := ψ.e_apply i (ψ.toEquiv.symm y)
+    simp only [← coe_toEquiv, Equiv.apply_symm_apply] at h
+    simp [-coe_toEquiv, h, Option.map_map, Function.comp_def]
 
 @[simp]
 theorem coe_toEquiv_symm : ⇑ψ.toEquiv.symm = ψ.symm := (rfl)
@@ -358,6 +354,21 @@ def trans (χ : StrictIso c₂ c₃) : StrictIso c₁ c₃ where
 @[simp]
 theorem trans_apply (χ : StrictIso c₂ c₃) : ψ.trans χ x = χ (ψ x) := (rfl)
 
+@[simp]
+theorem symm_symm : ψ.symm.symm = ψ := (rfl)
+
+@[simp]
+theorem refl_symm : (StrictIso.refl c₁).symm = StrictIso.refl c₁ := (rfl)
+
+@[simp]
+theorem trans_symm (χ : StrictIso c₂ c₃) : (ψ.trans χ).symm = χ.symm.trans ψ.symm := (rfl)
+
+@[simp]
+theorem self_trans_symm : ψ.trans ψ.symm = StrictIso.refl c₁ := ext fun x => by simp
+
+@[simp]
+theorem symm_trans_self : ψ.symm.trans ψ = StrictIso.refl c₂ := ext fun y => by simp
+
 /-- The identity of the underlying type, as a strict isomorphism between equal crystals. -/
 def ofEq {c c' : KashiwaraCrystal D B₁} (h : c = c') : StrictIso c c' where
   toEquiv := Equiv.refl B₁
@@ -393,26 +404,34 @@ theorem isStrict_toHom : ψ.toHom.IsStrict where
 theorem isEmbedding_toHom : ψ.toHom.IsEmbedding :=
   Hom.isEmbedding_iff.2 ⟨fun x => by simp, fun x y h => ψ.injective (by simpa using h)⟩
 
+/-- If a morphism induces a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}`, the bijection `B₁ ≃ B₂` obtained by
+removing `0` agrees with it. -/
+theorem some_removeNone_ofBijective_apply (ψ : Hom c₁ c₂)
+    (h : Function.Bijective fun o : Option B₁ => o.bind ψ) (x : B₁) :
+    some ((Equiv.ofBijective _ h).removeNone x) = ψ x :=
+  Equiv.removeNone_some _ (Option.ne_none_iff_exists'.1 ((Hom.isEmbedding_iff.1 h.1).1 x))
+
 /-- **A strict morphism inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a strict isomorphism.** -/
 noncomputable def ofBijective (ψ : Hom c₁ c₂) (hψ : ψ.IsStrict)
-    (h : Function.Bijective fun o : Option B₁ => o.bind ψ) : StrictIso c₁ c₂ :=
-  have hsome (x : B₁) : some ((Equiv.ofBijective _ h).removeNone x) = ψ x := by
-    refine Equiv.removeNone_some _ (Option.ne_none_iff_exists'.1 ?_)
-    exact (Hom.isEmbedding_iff.1 h.1).1 x
-  { toEquiv := (Equiv.ofBijective _ h).removeNone
-    wt_toFun x := ψ.wt_of_apply_eq_some (hsome x).symm
-    ε_toFun i x := ψ.ε_of_apply_eq_some (hsome x).symm
-    e_toFun i x := by
-      have he := hψ.map_e i x
-      rw [← hsome x, Option.bind_some] at he
-      rw [Equiv.toFun_as_coe, ← he]
-      cases c₁.e i x <;> simp [hsome] }
+    (h : Function.Bijective fun o : Option B₁ => o.bind ψ) : StrictIso c₁ c₂ where
+  toEquiv := (Equiv.ofBijective _ h).removeNone
+  wt_toFun x := ψ.wt_of_apply_eq_some (some_removeNone_ofBijective_apply ψ h x).symm
+  ε_toFun i x := ψ.ε_of_apply_eq_some (some_removeNone_ofBijective_apply ψ h x).symm
+  e_toFun i x := by
+    have he := hψ.map_e i x
+    rw [← some_removeNone_ofBijective_apply ψ h x, Option.bind_some] at he
+    rw [Equiv.toFun_as_coe, ← he]
+    cases c₁.e i x <;> simp [some_removeNone_ofBijective_apply]
+
+@[simp]
+theorem some_ofBijective_apply (ψ : Hom c₁ c₂) (hψ : ψ.IsStrict)
+    (h : Function.Bijective fun o : Option B₁ => o.bind ψ) : some (ofBijective ψ hψ h x) = ψ x :=
+  some_removeNone_ofBijective_apply ψ h x
 
 @[simp]
 theorem toHom_ofBijective (ψ : Hom c₁ c₂) (hψ : ψ.IsStrict)
     (h : Function.Bijective fun o : Option B₁ => o.bind ψ) : (ofBijective ψ hψ h).toHom = ψ :=
-  Hom.ext fun x => Equiv.removeNone_some _
-    (Option.ne_none_iff_exists'.1 ((Hom.isEmbedding_iff.1 h.1).1 x))
+  Hom.ext fun x => some_ofBijective_apply x ψ hψ h
 
 end StrictIso
 
@@ -424,6 +443,24 @@ variable {B₅ B₆ : Type*} {c₁ : KashiwaraCrystal D B₁} {c₂ : KashiwaraC
   {d₁ : KashiwaraCrystal D B₃} {d₂ : KashiwaraCrystal D B₄} {e₁ : KashiwaraCrystal D B₅}
   {e₂ : KashiwaraCrystal D B₆}
 
+section Condition
+
+variable (ψ₁ : Hom c₁ d₁) (ψ₂ : Hom c₂ d₂) {i : ι} {x₁ : B₁} {x₂ : B₂} {y₁ : B₃} {y₂ : B₄}
+
+/-- Morphisms preserve the condition `εᵢ b₂ ≤ φᵢ b₁` selecting the factor on which `eᵢ` acts in a
+tensor product, wherever neither factor is sent to `0`. -/
+theorem ε_le_φ_iff_of_apply_eq_some (hy₁ : ψ₁ x₁ = some y₁) (hy₂ : ψ₂ x₂ = some y₂) :
+    d₂.ε i y₂ ≤ d₁.φ i y₁ ↔ c₂.ε i x₂ ≤ c₁.φ i x₁ := by
+  rw [ψ₁.φ_of_apply_eq_some hy₁, ψ₂.ε_of_apply_eq_some hy₂]
+
+/-- Morphisms preserve the condition `εᵢ b₂ < φᵢ b₁` selecting the factor on which `fᵢ` acts in a
+tensor product, wherever neither factor is sent to `0`. -/
+theorem ε_lt_φ_iff_of_apply_eq_some (hy₁ : ψ₁ x₁ = some y₁) (hy₂ : ψ₂ x₂ = some y₂) :
+    d₂.ε i y₂ < d₁.φ i y₁ ↔ c₂.ε i x₂ < c₁.φ i x₁ := by
+  rw [ψ₁.φ_of_apply_eq_some hy₁, ψ₂.ε_of_apply_eq_some hy₂]
+
+end Condition
+
 /-- The tensor product of two morphisms commutes with `fᵢ` where neither side is sent to `0`. -/
 private lemma tensor_f_of_map₂_eq_some (ψ₁ : Hom c₁ d₁) (ψ₂ : Hom c₂ d₂) {i : ι}
     {x x' : B₁ × B₂} {y y' : B₃ × B₄} (hf : (c₁.tensor c₂).f i x = some x')
@@ -434,8 +471,7 @@ private lemma tensor_f_of_map₂_eq_some (ψ₁ : Hom c₁ d₁) (ψ₂ : Hom c�
   obtain ⟨y₁, y₂, h₁, h₂, rfl⟩ := Option.map₂_eq_some_iff.1 h
   obtain ⟨y₁', y₂', h₁', h₂', rfl⟩ := Option.map₂_eq_some_iff.1 h'
   rw [Option.mem_def] at h₁ h₂ h₁' h₂'
-  have hcond : d₂.ε i y₂ < d₁.φ i y₁ ↔ c₂.ε i x₂ < c₁.φ i x₁ := by
-    rw [ψ₁.φ_of_apply_eq_some h₁, ψ₂.ε_of_apply_eq_some h₂]
+  have hcond := ε_lt_φ_iff_of_apply_eq_some ψ₁ ψ₂ (i := i) h₁ h₂
   by_cases hx : c₂.ε i x₂ < c₁.φ i x₁
   · rw [tensor_f_of_lt hx] at hf
     obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 hf
@@ -496,46 +532,52 @@ private lemma tensor_bind_map_right (x₁ : B₁) (o : Option B₂) :
     (o.map (x₁, ·)).bind (ψ₁.tensor ψ₂) = Option.map₂ Prod.mk (ψ₁ x₁) (o.bind ψ₂) := by
   cases o <;> simp [tensor_apply]
 
+/-- An operator on `B₃ × B₄` acting on the left factor at every `(ψ₁ x₁, ψ₂ x₂)` with both
+entries nonzero commutes with the tensor product of morphisms at `(x₁, x₂)`. -/
+private lemma map₂_bind_left {g : B₃ → Option B₃} {G : B₃ × B₄ → Option (B₃ × B₄)} {x₁ : B₁}
+    {x₂ : B₂}
+    (hG : ∀ {y₁ y₂}, ψ₁ x₁ = some y₁ → ψ₂ x₂ = some y₂ → G (y₁, y₂) = (g y₁).map (·, y₂)) :
+    Option.map₂ Prod.mk ((ψ₁ x₁).bind g) (ψ₂ x₂) = (ψ₁.tensor ψ₂ (x₁, x₂)).bind G := by
+  rw [tensor_apply]
+  rcases h₁ : ψ₁ x₁ with _ | y₁
+  · simp
+  rcases h₂ : ψ₂ x₂ with _ | y₂
+  · simp
+  simp [hG h₁ h₂]
+
+/-- An operator on `B₃ × B₄` acting on the right factor at every `(ψ₁ x₁, ψ₂ x₂)` with both
+entries nonzero commutes with the tensor product of morphisms at `(x₁, x₂)`. -/
+private lemma map₂_bind_right {g : B₄ → Option B₄} {G : B₃ × B₄ → Option (B₃ × B₄)} {x₁ : B₁}
+    {x₂ : B₂}
+    (hG : ∀ {y₁ y₂}, ψ₁ x₁ = some y₁ → ψ₂ x₂ = some y₂ → G (y₁, y₂) = (g y₂).map (y₁, ·)) :
+    Option.map₂ Prod.mk (ψ₁ x₁) ((ψ₂ x₂).bind g) = (ψ₁.tensor ψ₂ (x₁, x₂)).bind G := by
+  rw [tensor_apply]
+  rcases h₁ : ψ₁ x₁ with _ | y₁
+  · simp
+  rcases h₂ : ψ₂ x₂ with _ | y₂
+  · simp
+  simp [hG h₁ h₂]
+
 /-- **The tensor product of strict morphisms is strict.** -/
 theorem IsStrict.tensor (h₁ : ψ₁.IsStrict) (h₂ : ψ₂.IsStrict) : (ψ₁.tensor ψ₂).IsStrict where
   map_e i x := by
     obtain ⟨x₁, x₂⟩ := x
-    rw [tensor_apply]
     by_cases hx : c₂.ε i x₂ ≤ c₁.φ i x₁
     · rw [tensor_e_of_le hx, tensor_bind_map_left, h₁.map_e]
-      rcases hy₁ : ψ₁ x₁ with _ | y₁
-      · simp
-      rcases hy₂ : ψ₂ x₂ with _ | y₂
-      · simp
-      simp only [Option.bind_some, Option.map₂_coe_right, Option.map_some]
-      rw [tensor_e_of_le (by rwa [ψ₁.φ_of_apply_eq_some hy₁, ψ₂.ε_of_apply_eq_some hy₂])]
+      exact map₂_bind_left fun hy₁ hy₂ =>
+        tensor_e_of_le ((ε_le_φ_iff_of_apply_eq_some ψ₁ ψ₂ hy₁ hy₂).2 hx)
     · rw [tensor_e_of_lt (not_le.1 hx), tensor_bind_map_right, h₂.map_e]
-      rcases hy₁ : ψ₁ x₁ with _ | y₁
-      · simp
-      rcases hy₂ : ψ₂ x₂ with _ | y₂
-      · simp
-      simp only [Option.bind_some, Option.map₂_coe_left, Option.map₂_coe_right, Option.map_some]
-      rw [tensor_e_of_lt (by rwa [ψ₁.φ_of_apply_eq_some hy₁, ψ₂.ε_of_apply_eq_some hy₂,
-        ← not_le])]
+      exact map₂_bind_right fun hy₁ hy₂ =>
+        tensor_e_of_lt (not_le.1 (mt (ε_le_φ_iff_of_apply_eq_some ψ₁ ψ₂ hy₁ hy₂).1 hx))
   map_f i x := by
     obtain ⟨x₁, x₂⟩ := x
-    rw [tensor_apply]
     by_cases hx : c₂.ε i x₂ < c₁.φ i x₁
     · rw [tensor_f_of_lt hx, tensor_bind_map_left, h₁.map_f]
-      rcases hy₁ : ψ₁ x₁ with _ | y₁
-      · simp
-      rcases hy₂ : ψ₂ x₂ with _ | y₂
-      · simp
-      simp only [Option.bind_some, Option.map₂_coe_right, Option.map_some]
-      rw [tensor_f_of_lt (by rwa [ψ₁.φ_of_apply_eq_some hy₁, ψ₂.ε_of_apply_eq_some hy₂])]
+      exact map₂_bind_left fun hy₁ hy₂ =>
+        tensor_f_of_lt ((ε_lt_φ_iff_of_apply_eq_some ψ₁ ψ₂ hy₁ hy₂).2 hx)
     · rw [tensor_f_of_le (not_lt.1 hx), tensor_bind_map_right, h₂.map_f]
-      rcases hy₁ : ψ₁ x₁ with _ | y₁
-      · simp
-      rcases hy₂ : ψ₂ x₂ with _ | y₂
-      · simp
-      simp only [Option.bind_some, Option.map₂_coe_left, Option.map₂_coe_right, Option.map_some]
-      rw [tensor_f_of_le (by rwa [ψ₁.φ_of_apply_eq_some hy₁, ψ₂.ε_of_apply_eq_some hy₂,
-        ← not_lt])]
+      exact map₂_bind_right fun hy₁ hy₂ =>
+        tensor_f_of_le (not_lt.1 (mt (ε_lt_φ_iff_of_apply_eq_some ψ₁ ψ₂ hy₁ hy₂).1 hx))
 
 /-- **The tensor product of embeddings is an embedding.** -/
 theorem IsEmbedding.tensor (h₁ : ψ₁.IsEmbedding) (h₂ : ψ₂.IsEmbedding) :
@@ -572,6 +614,10 @@ def tensorCongr (ψ₁ : StrictIso c₁ d₁) (ψ₂ : StrictIso c₂ d₂) :
 @[simp]
 theorem tensorCongr_apply (ψ₁ : StrictIso c₁ d₁) (ψ₂ : StrictIso c₂ d₂) (x : B₁ × B₂) :
     ψ₁.tensorCongr ψ₂ x = (ψ₁ x.1, ψ₂ x.2) := (rfl)
+
+@[simp]
+theorem toHom_tensorCongr (ψ₁ : StrictIso c₁ d₁) (ψ₂ : StrictIso c₂ d₂) :
+    (ψ₁.tensorCongr ψ₂).toHom = ψ₁.toHom.tensor ψ₂.toHom := (rfl)
 
 variable (c₁ c₂) (c₃ : KashiwaraCrystal D B₃)
 
