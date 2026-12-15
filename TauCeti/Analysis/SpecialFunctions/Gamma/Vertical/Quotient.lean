@@ -38,12 +38,12 @@ exponent linearly to `1/2 - σ`.
 
 ## Main results
 
-* `Complex.norm_Gamma_one_sub_div_Gamma_le`: Rademacher's inequality above.
+* `Complex.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_le`: Rademacher's inequality above.
 * `Complex.norm_Gammaℝ_one_sub_div_Gammaℝ_le`, `Complex.norm_Gammaℂ_one_sub_div_Gammaℂ_le`: its
   forms for the archimedean factors `Γℝ` and `Γℂ`.
-* `Complex.norm_Gamma_one_sub_div_Gamma_of_re_eq_half`,
-  `Complex.norm_Gamma_one_sub_div_Gamma_of_re_eq_neg_half`: the values on the two edges, which
-  show that the bound is attained for `a ∈ {0, 1}`.
+* `Complex.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_one_half`,
+  `Complex.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_neg_one_half`: the values
+  on the two edges, which show that the bound is attained for `a ∈ {0, 1}`.
 
 ## References
 
@@ -60,22 +60,31 @@ open scoped Real ComplexConjugate
 
 namespace Complex
 
+/-- Reflecting `s` to `1 - s` conjugates `(s + a)/2` up to the real shift `1/2 - Re s`. -/
+private theorem one_sub_add_div_two_eq (s : ℂ) (a : ℝ) :
+    (1 - s + a) / 2 = conj ((s + a) / 2) + ((1 / 2 - s.re : ℝ) : ℂ) := by
+  apply Complex.ext
+  · simp only [add_re, conj_re, div_ofNat_re, sub_re, one_re, ofReal_re]
+    ring
+  · simp [map_div₀, map_ofNat]
+
 /-- On the line `Re s = 1/2` the gamma quotient of the functional equation has modulus `1`:
 there `(1 - s + a)/2` is the complex conjugate of `(s + a)/2`. -/
-theorem norm_Gamma_one_sub_div_Gamma_of_re_eq_half {s : ℂ} {a : ℝ} (hs : s.re = 1 / 2)
-    (ha : -1 / 2 < a) : ‖Gamma ((1 - s + a) / 2) / Gamma ((s + a) / 2)‖ = 1 := by
-  have hconj : (1 - s + a) / 2 = conj ((s + a) / 2) := by
-    apply Complex.ext <;> simp [map_div₀, map_ofNat, hs]; ring
+theorem norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_one_half {s : ℂ} {a : ℝ}
+    (hs : s.re = 1 / 2) (ha : -1 / 2 < a) :
+    ‖Gamma ((1 - s + a) / 2) / Gamma ((s + a) / 2)‖ = 1 := by
   have hne : Gamma ((s + a) / 2) ≠ 0 := Gamma_ne_zero_of_re_pos (by simp; linarith)
-  rw [hconj, Gamma_conj, norm_div, RCLike.norm_conj, div_self (norm_ne_zero_iff.2 hne)]
+  rw [one_sub_add_div_two_eq, hs, sub_self, ofReal_zero, add_zero, Gamma_conj, norm_div,
+    RCLike.norm_conj, div_self (norm_ne_zero_iff.2 hne)]
 
 /-- On the line `Re s = -1/2` the gamma quotient of the functional equation has modulus
 `|(s + a)/2|`: there `(1 - s + a)/2 = conj ((s + a)/2) + 1`. -/
-theorem norm_Gamma_one_sub_div_Gamma_of_re_eq_neg_half {s : ℂ} {a : ℝ} (hs : s.re = -1 / 2)
-    (ha : -3 / 2 < a) : ‖Gamma ((1 - s + a) / 2) / Gamma ((s + a) / 2)‖ = ‖(s + a) / 2‖ := by
+theorem norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_neg_one_half {s : ℂ}
+    {a : ℝ} (hs : s.re = -1 / 2) (ha : -3 / 2 < a) :
+    ‖Gamma ((1 - s + a) / 2) / Gamma ((s + a) / 2)‖ = ‖(s + a) / 2‖ := by
   set w := (s + a) / 2 with hw
   have hconj : (1 - s + a) / 2 = conj w + 1 := by
-    apply Complex.ext <;> simp [hw, map_div₀, map_ofNat, hs]; ring
+    rw [one_sub_add_div_two_eq, hs, show (1 / 2 - -1 / 2 : ℝ) = 1 by norm_num, ofReal_one]
   rcases eq_or_ne w 0 with h0 | h0
   · simp [h0]
   have hne : Gamma w ≠ 0 := by
@@ -166,6 +175,27 @@ private theorem isBigO_Gamma_one_sub_div_Gamma {a : ℝ} (ha₀ : 0 ≤ a) (ha�
       exact mul_le_mul (le_abs_self C) (h1.trans (Real.exp_le_exp.2 h2)) (by positivity)
         (abs_nonneg C)
 
+/-- On the half-plane `-1/2 ≤ Re z` the factor `(1 + z)/2` has real part at least `1/4`. -/
+private theorem one_fourth_le_re_one_add_div_two {z : ℂ} (hz : -1 / 2 ≤ z.re) :
+    1 / 4 ≤ ((1 + z) / 2).re := by
+  simp only [div_ofNat_re, add_re, one_re]
+  linarith
+
+/-- The factor `(1 + z)/2` does not vanish on the half-plane `-1/2 ≤ Re z`. -/
+private theorem one_add_div_two_ne_zero {z : ℂ} (hz : -1 / 2 ≤ z.re) : (1 + z) / 2 ≠ 0 :=
+  fun h ↦ by
+    have := one_fourth_le_re_one_add_div_two hz
+    rw [h, zero_re] at this
+    norm_num at this
+
+/-- A complex number has norm at most that of one with the same imaginary part and a real part
+of at least the same absolute value. -/
+private theorem norm_le_norm_of_im_eq {z w : ℂ} (him : z.im = w.im) (hre : |z.re| ≤ |w.re|) :
+    ‖z‖ ≤ ‖w‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply,
+    normSq_apply, him]
+  nlinarith [sq_le_sq.2 hre]
+
 /-- The factor `(1 + s)/2` has modulus at least `1/4` on the strip `-1/2 < Re s < 1/2`, so its
 reciprocal is bounded there. -/
 private theorem isBigO_inv_one_add_div_two :
@@ -173,10 +203,8 @@ private theorem isBigO_inv_one_add_div_two :
       𝓟 (re ⁻¹' Ioo (-1 / 2) (1 / 2))] fun z ↦ Real.exp (0 * Real.exp (0 * |z.im|)) := by
   refine Asymptotics.IsBigO.of_bound 4 (eventually_inf_principal.2
     (Eventually.of_forall fun z hz ↦ ?_))
-  have hre : 1 / 4 ≤ ‖(1 + z) / 2‖ := by
-    refine le_trans ?_ (re_le_norm _)
-    simp only [div_ofNat_re, add_re, one_re]
-    linarith [hz.1]
+  have hre : 1 / 4 ≤ ‖(1 + z) / 2‖ :=
+    (one_fourth_le_re_one_add_div_two hz.1.le).trans (re_le_norm _)
   simp only [zero_mul, Real.exp_zero, norm_one, mul_one, norm_inv]
   rw [inv_le_comm₀ (by linarith) (by norm_num)]
   linarith
@@ -184,22 +212,16 @@ private theorem isBigO_inv_one_add_div_two :
 /-- The norm `‖(1 + s)/2‖` increases with `Re s` for `-1/2 ≤ Re s ≤ 1/2`. -/
 private theorem monotoneOn_norm_one_add_div_two (t : ℝ) :
     MonotoneOn (fun σ : ℝ ↦ ‖(1 + (σ + t * I)) / 2‖) (Icc (-1 / 2) (1 / 2)) := by
-  intro σ₁ hσ₁ σ₂ hσ₂ h
-  simp only
-  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm]
-  simp only [normSq_apply, div_re, div_im, add_re, add_im, one_re, one_im, ofReal_re, ofReal_im,
-    mul_re, mul_im, I_re, I_im, re_ofNat, im_ofNat]
-  nlinarith [hσ₁.1, hσ₂.1]
+  intro σ₁ hσ₁ σ₂ _ h
+  refine norm_le_norm_of_im_eq (by simp) ?_
+  simp only [div_ofNat_re, add_re, one_re, ofReal_re, mul_re, I_re, I_im, ofReal_im]
+  exact abs_le_abs (by linarith) (by linarith [hσ₁.1])
 
 /-- **Rademacher's gamma quotient bound.** For real `0 ≤ a ≤ 1` and `-1/2 ≤ Re s ≤ 1/2`,
 `|Γ((1 - s + a)/2) / Γ((s + a)/2)| ≤ |(1 + s)/2| ^ (1/2 - Re s)`. -/
-theorem norm_Gamma_one_sub_div_Gamma_le {s : ℂ} {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
-    (hσ₁ : -1 / 2 ≤ s.re) (hσ₂ : s.re ≤ 1 / 2) :
+theorem norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_le {s : ℂ} {a : ℝ} (ha₀ : 0 ≤ a)
+    (ha₁ : a ≤ 1) (hσ₁ : -1 / 2 ≤ s.re) (hσ₂ : s.re ≤ 1 / 2) :
     ‖Gamma ((1 - s + a) / 2) / Gamma ((s + a) / 2)‖ ≤ ‖(1 + s) / 2‖ ^ (1 / 2 - s.re) := by
-  have hG₀ : ∀ z ∈ re ⁻¹' Icc (-1 / 2 : ℝ) (1 / 2), (1 + z) / 2 ≠ 0 := fun z hz h ↦ by
-    have hre := congrArg re h
-    simp only [div_ofNat_re, add_re, one_re, zero_re] at hre
-    linarith [hz.1]
   -- The Phragmén–Lindelöf principle with the single factor `(1 + z)/2`, exponent `1` on the
   -- left edge and `0` on the right edge.
   have key := TauCeti.PhragmenLindelof.norm_le_prod_rpow_interp (s := ({()} : Finset Unit))
@@ -207,24 +229,26 @@ theorem norm_Gamma_one_sub_div_Gamma_le {s : ℂ} {a : ℝ} (ha₀ : 0 ≤ a) (h
     (diffContOnCl_Gamma_one_sub_div_Gamma ha₀)
     ⟨1, by norm_num; linarith [Real.two_le_pi], 1, isBigO_Gamma_one_sub_div_Gamma ha₀ ha₁⟩
     (fun _ _ ↦ (by fun_prop : Differentiable ℂ fun z : ℂ ↦ (1 + z) / 2).diffContOnCl)
-    (fun _ _ ↦ hG₀) (fun _ _ _ ↦ ⟨0, by positivity, 0, isBigO_inv_one_add_div_two⟩)
+    (fun _ _ z hz ↦ one_add_div_two_ne_zero hz.1)
+    (fun _ _ _ ↦ ⟨0, by positivity, 0, isBigO_inv_one_add_div_two⟩)
     (fun _ _ h ↦ by norm_num at h) (fun _ _ _ t ↦ monotoneOn_norm_one_add_div_two t)
     (fun _ _ h ↦ by norm_num at h) (fun t ↦ ?_) (fun t ↦ ?_) (z := s) hσ₁ hσ₂
   · -- The interpolated exponent is `1/2 - Re s`.
-    norm_num at key ⊢
-    exact key
+    rw [Finset.prod_singleton] at key
+    convert key using 2
+    ring
   · -- The left edge: the quotient has modulus `|(s + a)/2| ≤ |(1 + s)/2|`.
     have hre : (((-1 / 2 : ℝ) : ℂ) + t * I).re = -1 / 2 := by simp
     simp only [Finset.prod_singleton, Real.rpow_one]
-    rw [norm_Gamma_one_sub_div_Gamma_of_re_eq_neg_half hre (by linarith),
-      ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm]
-    simp only [normSq_apply, div_re, div_im, add_re, add_im, one_re, one_im, ofReal_re, ofReal_im,
-      mul_re, mul_im, I_re, I_im, re_ofNat, im_ofNat]
-    nlinarith
+    rw [norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_neg_one_half hre
+      (by linarith)]
+    refine norm_le_norm_of_im_eq (by simp) ?_
+    simp only [div_ofNat_re, add_re, one_re, ofReal_re, mul_re, I_re, I_im, ofReal_im]
+    exact abs_le_abs (by linarith) (by linarith)
   · -- The right edge: the quotient has modulus `1`.
     have hre : (((1 / 2 : ℝ) : ℂ) + t * I).re = 1 / 2 := by simp
     simp only [Finset.prod_singleton, Real.rpow_zero]
-    rw [norm_Gamma_one_sub_div_Gamma_of_re_eq_half hre (by linarith)]
+    rw [norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_one_half hre (by linarith)]
 
 /-- Rademacher's gamma quotient bound for Deligne's real archimedean factor: for real
 `0 ≤ a ≤ 1` and `-1/2 ≤ Re s ≤ 1/2`,
@@ -238,7 +262,7 @@ theorem norm_Gammaℝ_one_sub_div_Gammaℝ_le {s : ℂ} {a : ℝ} (ha₀ : 0 ≤
     rw [norm_cpow_eq_rpow_re_of_pos Real.pi_pos, norm_cpow_eq_rpow_re_of_pos Real.pi_pos,
       ← Real.rpow_sub Real.pi_pos, Real.inv_rpow Real.pi_pos.le, ← Real.rpow_neg Real.pi_pos.le]
     congr 1
-    simp
+    simp only [div_ofNat_re, neg_re, add_re, sub_re, one_re, ofReal_re]
     ring
   have hrhs : (‖1 + s‖ / (2 * π)) ^ (1 / 2 - s.re) =
       π⁻¹ ^ (1 / 2 - s.re) * ‖(1 + s) / 2‖ ^ (1 / 2 - s.re) := by
@@ -247,8 +271,8 @@ theorem norm_Gammaℝ_one_sub_div_Gammaℝ_le {s : ℂ} {a : ℝ} (ha₀ : 0 ≤
     field_simp
   rw [Gammaℝ_def, Gammaℝ_def, norm_div, norm_mul, norm_mul, mul_div_mul_comm, hpi, ← norm_div,
     hrhs]
-  exact mul_le_mul_of_nonneg_left (norm_Gamma_one_sub_div_Gamma_le ha₀ ha₁ hσ₁ hσ₂)
-    (by positivity)
+  exact mul_le_mul_of_nonneg_left
+    (norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_le ha₀ ha₁ hσ₁ hσ₂) (by positivity)
 
 /-- Rademacher's gamma quotient bound for Deligne's complex archimedean factor: for
 `-1/2 ≤ Re s ≤ 1/2`, `|Γℂ(1 - s) / Γℂ(s)| ≤ (|1 + s| / (2π)) ^ (1 - 2 Re s)`. -/
@@ -258,11 +282,8 @@ theorem norm_Gammaℂ_one_sub_div_Gammaℂ_le {s : ℂ} (hσ₁ : -1 / 2 ≤ s.r
   have h₁ := norm_Gammaℝ_one_sub_div_Gammaℝ_le zero_le_one le_rfl hσ₁ hσ₂
   push_cast at h₀ h₁
   simp only [add_zero] at h₀
-  have hpos : 0 < ‖1 + s‖ / (2 * π) := by
-    refine div_pos (norm_pos_iff.2 fun h ↦ ?_) (by positivity)
-    have := congrArg re h
-    simp at this
-    linarith
+  have hpos : 0 < ‖1 + s‖ / (2 * π) :=
+    div_pos (norm_pos_iff.2 (div_ne_zero_iff.1 (one_add_div_two_ne_zero hσ₁)).1) (by positivity)
   rw [← Gammaℝ_mul_Gammaℝ_add_one, ← Gammaℝ_mul_Gammaℝ_add_one, mul_div_mul_comm, norm_mul,
     show 1 - 2 * s.re = (1 / 2 - s.re) + (1 / 2 - s.re) by ring, Real.rpow_add hpos]
   exact mul_le_mul h₀ h₁ (norm_nonneg _) (by positivity)
