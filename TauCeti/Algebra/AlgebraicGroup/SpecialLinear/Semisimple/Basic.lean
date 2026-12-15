@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The special linear group is semisimple
@@ -67,7 +66,6 @@ theorem eq_augmentation_of_isNormal_of_isSolvable
   | succ m =>
     let H := coordinateHopfAlgebra k (m + 1)
     let _ : NeZero (m + 1) := ⟨Nat.succ_ne_zero m⟩
-    let _ : IsReduced H := isReduced_of_smooth k H
     let _ : ConnectedSpace (PrimeSpectrum H) :=
       geometricallyConnectedCommHopfAlgProperty.connectedSpace
         (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k (m + 1))
