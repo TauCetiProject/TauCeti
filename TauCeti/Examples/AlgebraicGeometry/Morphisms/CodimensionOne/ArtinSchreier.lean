@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.AdjoinRoot
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Eisenstein
 import TauCeti.RingTheory.Etale.AdjoinRoot
-import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Test: the Artin–Schreier cover of the punctured line is wildly ramified
@@ -137,7 +136,7 @@ private theorem mul_eq_one_and_eval₂_eq_zero (hp : 2 ≤ p) :
   have hq : q + 2 - 2 = q := by omega
   set T := i (algebraMap A _ t)
   set c := i (IsLocalization.Away.invSelf t)
-  have hc : T * c = 1 := TauCeti.Localization.map_algebraMap_mul_map_invSelf t i
+  have hc : T * c = 1 := map_mul_eq_one i (IsLocalization.Away.mul_invSelf t)
   have hg : u ^ (q + 2) + T * u ^ (q + 1) - T = 0 := by
     have hS := AdjoinRoot.eval₂_root (X ^ (q + 2) + C t * X ^ (q + 2 - 1) - C t)
     simp only [eval₂_sub, eval₂_add, eval₂_mul, eval₂_X_pow, eval₂_C] at hS
@@ -176,7 +175,7 @@ private theorem mul_eq_one_and_eval₂_eq_zero_awayPoly (hp : 2 ≤ p) :
   have hc : T * c = 1 := by
     rw [show T = AdjoinRoot.of _ (algebraMap A (Localization.Away t) t) from
       IsScalarTower.algebraMap_apply A (Localization.Away t) _ t]
-    exact TauCeti.Localization.map_algebraMap_mul_map_invSelf t _
+    exact map_mul_eq_one _ (IsLocalization.Away.mul_invSelf t)
   have hh : y ^ (q + 2) - y - c = 0 := by
     simpa [awayPoly, eval₂_sub, eval₂_X_pow, eval₂_X, eval₂_C] using
       AdjoinRoot.eval₂_root (awayPoly t (q + 2))
