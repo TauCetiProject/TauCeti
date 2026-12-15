@@ -210,37 +210,42 @@ variable {𝔸 : Type*} [NormedRing 𝔸]
 
 /-! ### The exponential along an idempotent -/
 
+/-- For an idempotent `P` commuting with `a`, a sum `s` of the exponential series of `a` gives the
+sum `P * s + 1 - P` of the exponential series of `P * a`. -/
+private theorem hasSum_exp_series_mul_of_isIdempotentElem {𝕂 : Type*} [Field 𝕂] [Algebra 𝕂 𝔸]
+    {P a s : 𝔸} (hP : IsIdempotentElem P) (hPa : Commute P a)
+    (hs : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • a ^ n) s) :
+    HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (P * a) ^ n) (P * s + 1 - P) := by
+  have h := (hs.mul_left P).update 0 1
+  have hf : Function.update (fun n : ℕ ↦ P * ((n !⁻¹ : 𝕂) • a ^ n)) 0 1 =
+      fun n ↦ (n !⁻¹ : 𝕂) • (P * a) ^ n := by
+    funext n
+    rcases n with _ | n
+    · simp
+    · rw [hPa.mul_pow, hP.pow_succ_eq]
+      simp
+  rw [hf] at h
+  simp only [Nat.factorial_zero, Nat.cast_one, inv_one, pow_zero, one_smul, mul_one] at h
+  rwa [show (1 : 𝔸) - P + P * s = P * s + 1 - P by abel] at h
+
 /-- For an idempotent `P` commuting with `a`, the exponential of `P * a` is `exp a` on the range
 of `P` and the identity on the range of `1 - P`. -/
 theorem _root_.IsIdempotentElem.exp_mul [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] {P a : 𝔸}
-    (hP : IsIdempotentElem P) (hPa : Commute P a) : exp (P * a) = P * exp a + 1 - P := by
-  have hpow (k : ℕ) : (P * a) ^ (k + 1) = P * a ^ (k + 1) := by
-    rw [hPa.mul_pow, hP.pow_succ_eq k]
-  have h := ((exp_series_hasSum_exp' (𝕂 := ℚ) a).mul_left P).update 0 1
-  have hf : Function.update (fun k ↦ P * ((k.factorial⁻¹ : ℚ) • a ^ k)) 0 1 =
-      fun k ↦ (k.factorial⁻¹ : ℚ) • (P * a) ^ k := by
-    funext k
-    rcases k with _ | k
-    · simp
-    · simp [hpow]
-  rw [hf] at h
-  rw [(exp_series_hasSum_exp' (𝕂 := ℚ) (P * a)).unique h]
-  simp only [Nat.factorial_zero, Nat.cast_one, inv_one, pow_zero, one_smul, mul_one]
-  abel
+    (hP : IsIdempotentElem P) (hPa : Commute P a) : exp (P * a) = P * exp a + 1 - P :=
+  (exp_series_hasSum_exp' (𝕂 := ℚ) (P * a)).unique
+    (hasSum_exp_series_mul_of_isIdempotentElem hP hPa (exp_series_hasSum_exp' (𝕂 := ℚ) a))
 
 /-- The exponential of a scalar multiple of an idempotent `e` is the scalar exponential on the
 range of `e` and the identity on the range of `1 - e`: `exp (z • e) = exp z • e + (1 - e)`. -/
 theorem _root_.IsIdempotentElem.exp_smul {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂]
     [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝕂] [NormedAlgebra 𝕂 𝔸] {e : 𝔸}
     (he : IsIdempotentElem e) (z : 𝕂) : exp (z • e) = exp z • e + (1 - e) := by
-  have hf : (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (z • e) ^ n) = fun n ↦
-      ((n !⁻¹ : 𝕂) • z ^ n) • e + if n = 0 then 1 - e else 0 := by
-    funext n
-    rcases n with _ | n
-    · simp
-    · rw [smul_pow, he.pow_succ_eq, ite_eq_right n.succ_ne_zero, add_zero, smul_assoc]
-  rw [congrFun (exp_eq_tsum 𝕂) (z • e), hf,
-    (((exp_series_hasSum_exp' (𝕂 := 𝕂) z).smul_const e).add (hasSum_ite_eq 0 (1 - e))).tsum_eq]
+  have hz := (exp_series_hasSum_exp' (𝕂 := 𝕂) z).map (algebraMap 𝕂 𝔸) (continuous_algebraMap 𝕂 𝔸)
+  simp only [Function.comp_def, smul_eq_mul, map_mul, map_pow, ← Algebra.smul_def] at hz
+  have h := hasSum_exp_series_mul_of_isIdempotentElem he (Algebra.commutes z e).symm hz
+  rw [← Algebra.commutes z e, ← Algebra.smul_def z e] at h
+  rw [congrFun (exp_eq_tsum 𝕂) (z • e), h.tsum_eq, Algebra.smul_def (exp z), Algebra.commutes,
+    add_sub_assoc]
 
 /-- If `x * x = c • x` for a nonzero scalar `c`, then
 `exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x` for every scalar `z`. The element `c⁻¹ • x` is
@@ -251,11 +256,12 @@ theorem _root_.NormedSpace.exp_smul_of_mul_self_eq_smul {𝕂 : Type*} [Nontrivi
     (hc : c ≠ 0) (hx : x * x = c • x) (z : 𝕂) :
     exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x := by
   have he : IsIdempotentElem (c⁻¹ • x) := by
-    rw [IsIdempotentElem, smul_mul_smul_comm, hx, smul_smul, inv_mul_cancel_right₀ hc]
+    rw [IsIdempotentElem, smul_mul_smul_comm, hx]
+    simp [smul_smul, hc]
   have hzx : z • x = (c * z) • (c⁻¹ • x) := by
-    rw [smul_smul, mul_comm c z, mul_inv_cancel_right₀ hc]
+    simp [smul_smul, mul_right_comm c z, hc]
   have hcoef : ((exp (c * z) - 1) / c) • x = exp (c * z) • (c⁻¹ • x) - c⁻¹ • x := by
-    rw [div_eq_mul_inv, sub_mul, one_mul, sub_smul, smul_smul]
+    simp [div_eq_mul_inv, sub_mul, sub_smul, smul_smul]
   rw [hzx, he.exp_smul, hcoef]
   abel
 
