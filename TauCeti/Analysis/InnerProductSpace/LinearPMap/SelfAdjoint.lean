@@ -85,7 +85,9 @@ linear maps used by the semigroup development.
   map is orthogonal to its kernel, and `range T† ≤ (ker T)ᗮ`), and for a self-adjoint map
   `(range A)ᗮ = ker A`; `LinearPMap.range_adjoint_le_orthogonal_ker` and
   `LinearPMap.disjoint_range_adjoint_ker`: for every partial map `T`, dense or not,
-  `range T† ≤ (ker T)ᗮ`, so `range T†` meets `ker T` only in `0`;
+  `range T† ≤ (ker T)ᗮ`, so `range T†` meets `ker T` only in `0`, and
+  `LinearPMap.exists_mem_graph_of_mem_ker_of_mem_map_sup_range_adjoint` uses this to drop the
+  `range S†` part of a vector of `ker S` when `range T ≤ ker S`;
   `LinearPMap.exists_coe_eq_sub_starProjection` removes the kernel
   component of a vector of the domain without changing its image.
 * `LinearPMap.IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul`: an eigenvector of a
@@ -314,6 +316,22 @@ map `T`, since it is orthogonal to that kernel (`LinearPMap.range_adjoint_le_ort
 theorem disjoint_range_adjoint_ker [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace 𝕜 F] (T : E →ₗ.[𝕜] F) : Disjoint (LinearMap.range T†.toFun) T.ker :=
   T.ker.orthogonal_disjoint.symm.mono_left (range_adjoint_le_orthogonal_ker T)
+
+/-- Let `range T ≤ ker S` and let `P` be a subspace of the source of `T`. A vector `u ∈ ker S` that
+is `T v + g` with `v ∈ P` and `g ∈ range S†` is already `T v`: the correction `g = u - T v` lies
+in `range S† ⊓ ker S = 0` (`LinearPMap.disjoint_range_adjoint_ker`). -/
+theorem exists_mem_graph_of_mem_ker_of_mem_map_sup_range_adjoint [CompleteSpace E]
+    {X F : Type*} [AddCommGroup X] [Module 𝕜 X] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {T : X →ₗ.[𝕜] E} {S : E →ₗ.[𝕜] F} (hTS : LinearMap.range T.toFun ≤ S.ker)
+    {P : Submodule 𝕜 X} {u : E}
+    (hu : u ∈ (T.graph ⊓ P.comap (LinearMap.fst 𝕜 X E)).map (LinearMap.snd 𝕜 X E) ⊔
+      LinearMap.range S†.toFun)
+    (huS : u ∈ S.ker) : ∃ v ∈ P, (v, u) ∈ T.graph := by
+  obtain ⟨y, ⟨⟨v, y'⟩, ⟨hvy, hv⟩, rfl⟩, g, hg, rfl⟩ := Submodule.mem_sup.1 hu
+  have hgker : g ∈ S.ker := by
+    simpa using S.ker.sub_mem huS (hTS (mem_range_iff.2 ⟨v, hvy⟩))
+  have hg0 : g = 0 := Submodule.disjoint_def.1 (disjoint_range_adjoint_ker S) g hg hgker
+  exact ⟨v, hv, by simpa [hg0] using hvy⟩
 
 /-- Removing the kernel component of `u ∈ D(A)` gives a vector of `D(A)` with the same image. -/
 theorem exists_coe_eq_sub_starProjection {F : Type*} [AddCommGroup F] [Module 𝕜 F]

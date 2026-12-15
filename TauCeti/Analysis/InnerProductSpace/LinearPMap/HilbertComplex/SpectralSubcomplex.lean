@@ -51,7 +51,7 @@ under `d₁` of that of `Δ_F` plus `range d₂†`
 (`LinearPMap.pointSpectralSubspace_hodgeLaplacian_le_map_sup_range_adjoint`, dually
 `LinearPMap.pointSpectralSubspace_hodgeLaplacian_le_map_adjoint_sup_range_adjoint_adjoint`). For
 `u` in it with `d₂ u = 0`, the correction lies in `range d₂† ⊓ ker d₂ = 0`
-(`LinearPMap.disjoint_range_adjoint_ker`).
+(`LinearPMap.exists_mem_graph_of_mem_ker_of_mem_map_sup_range_adjoint`).
 On the other hand the harmonic space, which represents the reduced cohomology
 (`LinearPMap.harmonicSpaceEquivReducedCohomology`), is the kernel of the Laplacian, so it lies in
 the spectral subcomplex whenever `0 ∈ Ω`
@@ -258,14 +258,9 @@ theorem exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_of_mem_ker
     (h₀₁ : LinearMap.range d₀.toFun ≤ d₁.ker) (h₁₂ : LinearMap.range d₁.toFun ≤ d₂.ker)
     {Ω : Set ℝ} (hΩ : 0 ∉ Ω) {u : G} (hu : u ∈ (hodgeLaplacian d₁ d₂).pointSpectralSubspace Ω)
     (hu₂ : u ∈ d₂.ker) :
-    ∃ v ∈ (hodgeLaplacian d₀ d₁).pointSpectralSubspace Ω, (v, u) ∈ d₁.graph := by
-  obtain ⟨y, ⟨⟨v, y'⟩, ⟨hvy, hv⟩, rfl⟩, g, hg, rfl⟩ := Submodule.mem_sup.1
-    (pointSpectralSubspace_hodgeLaplacian_le_map_sup_range_adjoint hd₀ hc₁ hd₁ h₀₁ h₁₂ hΩ hu)
-  -- The correction `g` lies in `range d₂† ⊓ ker d₂`, which is zero.
-  have hgker : g ∈ d₂.ker := by
-    simpa using d₂.ker.sub_mem hu₂ (h₁₂ (mem_range_iff.2 ⟨v, hvy⟩))
-  have hg0 : g = 0 := Submodule.disjoint_def.1 (disjoint_range_adjoint_ker d₂) g hg hgker
-  exact ⟨v, hv, by simpa [hg0] using hvy⟩
+    ∃ v ∈ (hodgeLaplacian d₀ d₁).pointSpectralSubspace Ω, (v, u) ∈ d₁.graph :=
+  exists_mem_graph_of_mem_ker_of_mem_map_sup_range_adjoint h₁₂
+    (pointSpectralSubspace_hodgeLaplacian_le_map_sup_range_adjoint hd₀ hc₁ hd₁ h₀₁ h₁₂ hΩ hu) hu₂
 
 /-- **The adjoint spectral subcomplex is acyclic away from `0`.** Under the hypotheses of
 `LinearPMap.mem_graph_hodgeLaplacian_of_mem_graph`, let `0 ∉ Ω`. Every vector `u` of the
@@ -276,15 +271,9 @@ theorem exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_adjoint_of_mem
     (h₀₁ : LinearMap.range d₀.toFun ≤ d₁.ker) (h₁₂ : LinearMap.range d₁.toFun ≤ d₂.ker)
     {Ω : Set ℝ} (hΩ : 0 ∉ Ω) {u : F} (hu : u ∈ (hodgeLaplacian d₀ d₁).pointSpectralSubspace Ω)
     (hu₀ : u ∈ d₀†.ker) :
-    ∃ v ∈ (hodgeLaplacian d₁ d₂).pointSpectralSubspace Ω, (v, u) ∈ d₁†.graph := by
-  obtain ⟨y, ⟨⟨v, y'⟩, ⟨hvy, hv⟩, rfl⟩, g, hg, rfl⟩ := Submodule.mem_sup.1
+    ∃ v ∈ (hodgeLaplacian d₁ d₂).pointSpectralSubspace Ω, (v, u) ∈ d₁†.graph :=
+  exists_mem_graph_of_mem_ker_of_mem_map_sup_range_adjoint (range_adjoint_le_ker_adjoint hd₀ h₀₁)
     (pointSpectralSubspace_hodgeLaplacian_le_map_adjoint_sup_range_adjoint_adjoint hd₀ hc₁ hd₁
-      h₀₁ h₁₂ hΩ hu)
-  -- The correction `g` lies in `range d₀†† ⊓ ker d₀†`, which is zero.
-  have hgker : g ∈ d₀†.ker := by
-    simpa using d₀†.ker.sub_mem hu₀
-      (range_adjoint_le_ker_adjoint hd₀ h₀₁ (mem_range_iff.2 ⟨v, hvy⟩))
-  have hg0 : g = 0 := Submodule.disjoint_def.1 (disjoint_range_adjoint_ker d₀†) g hg hgker
-  exact ⟨v, hv, by simpa [hg0] using hvy⟩
+      h₀₁ h₁₂ hΩ hu) hu₀
 
 end LinearPMap
