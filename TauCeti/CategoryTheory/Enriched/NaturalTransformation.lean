@@ -181,8 +181,7 @@ theorem comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv
     _ = fMap ≫ eHomWhiskerLeft V FX aY ≫
         eHomWhiskerLeft V FX (inv aY) ≫
           eHomWhiskerRight V (inv aX) FY := by
-      rw [eHomWhiskerLeft_comp]
-      simp only [Category.assoc]
+      rw [eHomWhiskerLeft_comp_assoc]
     _ = gMap ≫ eHomWhiskerRight V aX GY ≫
         eHomWhiskerLeft V FX (inv aY) ≫
           eHomWhiskerRight V (inv aX) FY := by
@@ -190,34 +189,10 @@ theorem comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv
     _ = gMap ≫ eHomWhiskerLeft V GX (inv aY) ≫
         eHomWhiskerRight V aX FY ≫
           eHomWhiskerRight V (inv aX) FY := by
-      simpa only [Category.assoc] using congrArg
-        (fun k : (GX ⟶[V] GY) ⟶ (FX ⟶[V] FY) =>
-          gMap ≫ k ≫ eHomWhiskerRight V (inv aX) FY)
-        (eHom_whisker_exchange V aX (inv aY)).symm
-    _ = gMap ≫ eHomWhiskerLeft V GX (inv aY) ≫
-        eHomWhiskerRight V (inv aX ≫ aX) FY := by
-      rw [eHomWhiskerRight_comp]
+      rw [← eHom_whisker_exchange_assoc]
     _ = gMap ≫ eHomWhiskerLeft V GX (inv aY) := by
+      slice_lhs 3 4 => rw [← eHomWhiskerRight_comp]
       rw [IsIso.inv_hom_id, eHomWhiskerRight_id, Category.comp_id]
-
-omit [BraidedCategory V] in
-/-- The inverse whole-hom square for the ordinary category obtained by forgetting enrichment.
-This names the definitional identification of its hom objects with the original enriched hom
-objects, so callers do not have to rely on elaborator-only unification through
-`ForgetEnrichment`. -/
-theorem comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv_forgetEnrichment
-    {E : Type u₂} [EnrichedCategory V E]
-    {FX GX FY GY : E} {M : V}
-    (fMap : M ⟶ FX ⟶[V] FY) (gMap : M ⟶ GX ⟶[V] GY)
-    (aX : ForgetEnrichment.of V FX ⟶ ForgetEnrichment.of V GX)
-    (aY : ForgetEnrichment.of V FY ⟶ ForgetEnrichment.of V GY)
-    [IsIso aX] [IsIso aY]
-    (h : fMap ≫ eHomWhiskerLeft V (ForgetEnrichment.of V FX) aY =
-      gMap ≫ eHomWhiskerRight V aX (ForgetEnrichment.of V GY)) :
-    gMap ≫ eHomWhiskerLeft V (ForgetEnrichment.of V GX) (inv aY) =
-      fMap ≫ eHomWhiskerRight V (inv aX) (ForgetEnrichment.of V FY) := by
-  exact comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv (V := V)
-    fMap gMap aX aY h
 
 namespace UnitGradedNatTrans
 

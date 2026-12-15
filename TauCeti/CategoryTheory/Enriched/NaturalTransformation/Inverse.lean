@@ -34,12 +34,11 @@ noncomputable def inverse (α : UnitGradedNatTrans F G)
     (CategoryTheory.inv (ForgetEnrichment.homOf V (α.app X)))
   naturality X Y := by
     apply (unitGradedNaturality_iff G F X Y _ _).mpr
-    change G.map X Y ≫ eHomWhiskerLeft V (ForgetEnrichment.of V (G.obj X))
-        (CategoryTheory.inv (ForgetEnrichment.homOf V (α.app Y))) =
-      F.map X Y ≫ eHomWhiskerRight V
-        (CategoryTheory.inv (ForgetEnrichment.homOf V (α.app X)))
-        (ForgetEnrichment.of V (F.obj Y))
-    exact comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv_forgetEnrichment (V := V)
+    rw [ForgetEnrichment.homOf_homTo V
+      (CategoryTheory.inv (ForgetEnrichment.homOf V (α.app X))),
+      ForgetEnrichment.homOf_homTo V
+        (CategoryTheory.inv (ForgetEnrichment.homOf V (α.app Y)))]
+    exact comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv (V := V)
       (F.map X Y) (G.map X Y)
       (ForgetEnrichment.homOf V (α.app X))
       (ForgetEnrichment.homOf V (α.app Y))
