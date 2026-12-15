@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Data.Finsupp.Multiset
-public import TauCeti.Data.List.Sort
+public import TauCeti.Algebra.BigOperators.GroupWithZero.List
 public import TauCeti.Data.Multiset.Sort
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
