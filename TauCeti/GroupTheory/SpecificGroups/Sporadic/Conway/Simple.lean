@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.NormalClosure
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.SignChangeCentralizer
+import TauCeti.GroupTheory.QuotientGroup.Simple
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Order
 
 /-!
@@ -30,8 +31,8 @@ and change the signs on a codeword. Let `K` be a normal subgroup of `Co₀`.
   of the standard sextet inside `K`, and `N` and `ξ` generate `Co₀`.
 
 A normal subgroup of `Co₁` pulls back to a normal subgroup of `Co₀`, so it is trivial or
-everything. The group `Co₁` is nontrivial because it has `4157776806543360000` elements
-(`TauCeti.Sporadic.card_Co1`).
+everything (`QuotientGroup.isSimpleGroup_of_forall_normal`). The group `Co₁` is nontrivial because
+it has `4157776806543360000` elements (`TauCeti.Sporadic.card_Co1`).
 
 The group `Co₁` also acts irreducibly on `Λ / 2Λ`
 (`TauCeti.Sporadic.Co1.instIsIrreducibleModTwo`). Simplicity and this irreducibility are the two
@@ -74,14 +75,9 @@ theorem Co0.le_zpowers_neg_or_eq_top_of_normal (K : Subgroup Co0) [K.Normal] :
 
 /-- **The first Conway group `Co₁` is simple.** Here `Co₁` is the quotient of the isometry group
 `Co₀` of the Leech lattice by `{±1}`. -/
-instance isSimpleGroup_Co1 : IsSimpleGroup Co1 where
-  exists_pair_ne :=
-    (Finite.one_lt_card_iff_nontrivial.mp (by rw [card_Co1]; norm_num)).exists_pair_ne
-  eq_bot_or_eq_top_of_normal K hK := by
-    have hsurj := QuotientGroup.mk'_surjective (Subgroup.zpowers (Isometry.neg leechLattice))
-    refine (Co0.le_zpowers_neg_or_eq_top_of_normal (K.comap (QuotientGroup.mk' _))).imp
-      (fun h ↦ ?_) fun h ↦ Subgroup.comap_injective hsurj (h.trans (Subgroup.comap_top _).symm)
-    rwa [← Subgroup.map_comap_eq_self_of_surjective hsurj K, Subgroup.map_eq_bot_iff,
-      QuotientGroup.ker_mk']
+instance isSimpleGroup_Co1 : IsSimpleGroup Co1 :=
+  have : Nontrivial Co1 := Finite.one_lt_card_iff_nontrivial.mp (by rw [card_Co1]; norm_num)
+  QuotientGroup.isSimpleGroup_of_forall_normal (QuotientGroup.nontrivial_iff.mp this)
+    fun K _ ↦ Co0.le_zpowers_neg_or_eq_top_of_normal K
 
 end TauCeti.Sporadic
