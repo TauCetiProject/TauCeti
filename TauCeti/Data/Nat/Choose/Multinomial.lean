@@ -118,11 +118,16 @@ theorem multinomial_univ_comp_fst {ι κ : Type*} [Fintype ι] [Fintype κ] (f :
   have hfac : ∏ c : ι × κ, (f c.1)! = (∏ i, (f i)!) ^ Fintype.card κ := by
     rw [Fintype.prod_prod_type, ← prod_pow]
     simp [prod_const]
+  have hsum : ∑ c : ι × κ, f c.1 = Fintype.card κ * ∑ i, f i := by
+    simp [Fintype.sum_prod_type, sum_mul, mul_comm]
+  -- The factorial of the repeated total, split into `card κ` blocks of size `∑ i, f i`.
+  have hconst : (∑ i, f i)! ^ Fintype.card κ * multinomial univ (fun _ : κ ↦ ∑ i, f i) =
+      (Fintype.card κ * ∑ i, f i)! := by
+    simpa [prod_const] using multinomial_spec univ (fun _ : κ ↦ ∑ i, f i)
   refine Nat.eq_of_mul_eq_mul_left
     (Finset.prod_pos (s := univ) fun (c : ι × κ) _ ↦ (f c.1).factorial_pos) ?_
-  rw [multinomial_spec, hfac, mul_left_comm, ← mul_pow, multinomial_spec, ← Finset.card_univ,
-    ← prod_const, mul_comm, multinomial_spec, Fintype.sum_prod_type]
-  simp [mul_sum]
+  rw [multinomial_spec, hsum, ← hconst, hfac, ← multinomial_spec univ f]
+  ring
 
 end Nat
 

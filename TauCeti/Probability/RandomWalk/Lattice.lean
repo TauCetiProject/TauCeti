@@ -73,18 +73,16 @@ an empty sum. -/
 theorem uniformOn_univ_map_eq_latticeStepLaw (d : ℕ) :
     (uniformOn (Set.univ : Set (Fin d × ℤˣ))).map (fun c ↦ Pi.single c.1 (c.2 : ℤ)) =
       latticeStepLaw d := by
-  rw [uniformOn, ProbabilityTheory.cond, Measure.restrict_univ, Measure.map_smul, Measure.count,
-    Measure.map_sum Measurable.of_discrete.aemeasurable, ← Measure.count, Measure.count_univ]
-  swap
-  · exact Measurable.of_discrete.aemeasurable
-  simp only [Measure.sum_fintype, Fintype.sum_prod_type]
-  rw [latticeStepLaw]
+  -- Write the uniform law on the finite type `Fin d × ℤˣ` as a sum of Dirac masses.
+  conv_lhs => rw [← Measure.sum_smul_dirac (uniformOn _),
+    Measure.map_sum Measurable.of_discrete.aemeasurable]
+  simp only [Measure.sum_fintype, uniformOn_univ, Measure.count_singleton,
+    Measure.map_smul _ Measurable.of_discrete.aemeasurable,
+    Measure.map_dirac' Measurable.of_discrete]
+  rw [← Finset.smul_sum, Fintype.sum_prod_type, latticeStepLaw]
   congr 1
-  · simp [ENat.card_eq_coe_fintype_card, Fintype.card_units_int, mul_comm]
-  · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Fintype.sum_eq_add 1 (-1) (by decide)
-      fun ε hε ↦ ((Int.units_eq_one_or ε).elim hε.1 hε.2).elim]
-    simp [Pi.single_neg]
+  · simp [Fintype.card_units_int, mul_comm]
+  · simp [UnitsInt.univ, Pi.single_neg]
 
 /-- A point has mass `(2 d)⁻¹` under the lattice step law if it is one of the unit vectors
 `± eⱼ`, and mass zero otherwise. -/
@@ -173,8 +171,7 @@ private theorem eq_two_mul_sum_card (w : Fin N → Fin d × ℤˣ)
   refine hN.trans ?_
   rw [mul_sum]
   refine sum_congr rfl fun j _ ↦ ?_
-  rw [Fintype.sum_eq_add 1 (-1) (by decide)
-    fun ε hε ↦ ((Int.units_eq_one_or ε).elim hε.1 hε.2).elim, ← hw j, two_mul]
+  rw [UnitsInt.univ, sum_pair (by decide), ← hw j, two_mul]
 
 /-- **Closed lattice paths.** The number of closed paths of length `2 n` in `ℤ^d`, encoded as
 sequences of direction–sign pairs, is `centralBinom n * ∑ₘ multinomial(m)²` over the
