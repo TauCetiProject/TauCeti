@@ -79,7 +79,9 @@ multiplies a leading minor by the diagonal entries of `A` and `B` on that segmen
   radicals fix `Δ_λ`) and `TauCeti.mvPolynomialMatrixRep_diagGL_leadingMinorProd` (the torus acts
   through the weight `(-c, c)`) are the two halves of this statement.
 * `TauCeti.aeval_leadingMinorProd_mul_mul`: the same weight property for the values of `Δ_λ`
-  at matrices with entries in a commutative `R`-algebra.
+  at matrices with entries in a commutative `R`-algebra, with its one-sided forms
+  `TauCeti.aeval_leadingMinorProd_mul_of_isLowerTriangular` and
+  `TauCeti.aeval_leadingMinorProd_mul_of_isUpperTriangular`.
 * `TauCeti.DominantWeight.natCast_leadingMinorWeight_detShiftShape_add_detShift`: every dominant
   weight of `GLₙ` is such a weight, shifted by a constant.
 * `TauCeti.isHomogeneous_leadingMinorProd`: `Δ_λ` is homogeneous of degree `∑ⱼ cⱼ`.
@@ -351,9 +353,28 @@ theorem aeval_leadingMinorProd_mul_mul {S : Type*} [CommRing S] [Algebra R S]
   -- Evaluate the substitution identity over `S` at `Z`; `Δ_λ` has integer coefficients.
   have h := congr(aeval (fun ij : ι × ι ↦ Z ij.1 ij.2)
     $(mvPolynomialSubst_leadingMinorProd hL hU m))
-  rwa [aeval_mvPolynomialSubst, map_smul, smul_eq_mul, ← map_leadingMinorProd (algebraMap R S),
-    aeval_map_algebraMap, aeval_map_algebraMap, Algebra.algebraMap_self, RingHom.coe_id,
-    Matrix.map_id, Matrix.map_id] at h
+  rw [← map_leadingMinorProd (algebraMap R S)] at h
+  simpa [-map_leadingMinorProd, aeval_mvPolynomialSubst, aeval_map_algebraMap] using h
+
+/-- **Products of leading principal minors at a product with a lower triangular left factor.**
+For a lower triangular `L` with entries in a commutative `R`-algebra, the value of `Δ_λ` at
+`L * Z` is `∏ⱼ L j j ^ cⱼ` times its value at `Z`. -/
+theorem aeval_leadingMinorProd_mul_of_isLowerTriangular {S : Type*} [CommRing S] [Algebra R S]
+    {L : Matrix ι ι S} (hL : L.IsLowerTriangular) (Z : Matrix ι ι S) (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (L * Z) ij.1 ij.2) (leadingMinorProd R m) =
+      (∏ j, L j j ^ leadingMinorWeight m j) *
+        aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  simpa using aeval_leadingMinorProd_mul_mul (R := R) hL blockTriangular_one Z m
+
+/-- **Products of leading principal minors at a product with an upper triangular right factor.**
+For an upper triangular `U` with entries in a commutative `R`-algebra, the value of `Δ_λ` at
+`Z * U` is `∏ⱼ U j j ^ cⱼ` times its value at `Z`. -/
+theorem aeval_leadingMinorProd_mul_of_isUpperTriangular {S : Type*} [CommRing S] [Algebra R S]
+    {U : Matrix ι ι S} (hU : U.IsUpperTriangular) (Z : Matrix ι ι S) (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (Z * U) ij.1 ij.2) (leadingMinorProd R m) =
+      (∏ j, U j j ^ leadingMinorWeight m j) *
+        aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  simpa using aeval_leadingMinorProd_mul_mul (R := R) blockTriangular_one hU Z m
 
 /-- **The highest weight vectors `Δ_λ`.** For `g₁` lower triangular and `g₂` upper triangular,
 `(g₁, g₂) • Δ_λ = ∏ⱼ ((g₁⁻¹) j j * g₂ j j) ^ cⱼ • Δ_λ`. -/

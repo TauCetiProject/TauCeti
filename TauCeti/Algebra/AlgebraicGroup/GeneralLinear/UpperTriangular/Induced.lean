@@ -118,25 +118,26 @@ theorem coordinateRingMap_mem_rightWeightSubcomodule {e : Fin n → ℕ}
       (weightGroupLike R n fun i ↦ (e i : ℤ)).rightWeightSubcomodule (coordinateMap R n).hom := by
   -- `(id ⊗ q) ∘ Δ` is the evaluation at the product of the generic matrix `x ⊗ 1` of `GLₙ` and
   -- the upper triangular generic matrix `1 ⊗ q x` of the subgroup.
-  let Y : Matrix (Fin n) (Fin n)
+  have hcomp := map_comul_coordinateRingMap R n (AlgHom.id R _)
+    ((coordinateMap R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
+      coordinateHopfAlgebra R n) p
+  rw [AlgHom.coe_id, Matrix.map_id, BialgHom.coe_toAlgHom] at hcomp
+  -- Name the two factors: `set` replaces them in `hcomp`, which becomes the value of `p` at
+  -- `Y * B`.
+  set Y : Matrix (Fin n) (Fin n)
       (GeneralLinear.coordinateHopfAlgebra R n ⊗[R] coordinateHopfAlgebra R n) :=
     (genericMatrix R n).map (Algebra.TensorProduct.includeLeft (R := R) (S := R))
-  let B : Matrix (Fin n) (Fin n)
+  set B : Matrix (Fin n) (Fin n)
       (GeneralLinear.coordinateHopfAlgebra R n ⊗[R] coordinateHopfAlgebra R n) :=
     ((genericMatrix R n).map (coordinateMap R n).hom).map
       (Algebra.TensorProduct.includeRight (R := R))
   have hB : B.IsUpperTriangular :=
     (isUpperTriangular_map_coordinateMap_genericMatrix R n).map _
-  have hcomp := map_comul_coordinateRingMap R n (AlgHom.id R _)
-    ((coordinateMap R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
-      coordinateHopfAlgebra R n) p
-  rw [AlgHom.coe_id, Matrix.map_id] at hcomp
   have hY : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ Y ij.1 ij.2) p =
       Algebra.TensorProduct.includeLeft (R := R) (S := R)
         (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p)) :=
     aeval_map_genericMatrix R n _ p
-  rw [GroupLike.mem_rightWeightSubcomodule_iff_map_comul]
-  refine hcomp.trans (?_ : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ (Y * B) ij.1 ij.2) p = _)
+  rw [GroupLike.mem_rightWeightSubcomodule_iff_map_comul, hcomp]
   have hdiag : ∏ i, B i i ^ e i = Algebra.TensorProduct.includeRight (R := R)
       (weightGroupLike R n (fun i ↦ (e i : ℤ)) : coordinateHopfAlgebra R n) := by
     rw [val_weightGroupLike_natCast, map_prod]

@@ -29,8 +29,9 @@ The formulas `Δ_c(x y) = χ_c(x) Δ_c(y)` for a lower triangular `x` and
 for the comultiplication of `O(GLₙ)`: they are identities between functions on `GLₙ × GLₙ`, that
 is, they hold for points `x` and `y` with coefficients in every commutative `R`-algebra, not only
 in `R`. They follow from the multiplicativity of leading principal minors
-(`TauCeti.aeval_leadingMinorProd_mul_mul`) and from the evaluation of the comultiplication of a
-polynomial function at a product of two generic matrices
+(`TauCeti.aeval_leadingMinorProd_mul_of_isLowerTriangular` and
+`TauCeti.aeval_leadingMinorProd_mul_of_isUpperTriangular`) and from the evaluation of the
+comultiplication of a polynomial function at a product of two generic matrices
 (`TauCeti.GeneralLinear.map_comul_coordinateRingMap`).
 
 ## Main declarations
@@ -77,26 +78,13 @@ theorem map_comul_coordinateRingMap_leadingMinorProd_of_isLowerTriangular
         (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (leadingMinorProd R m)))) =
       (∏ j, f (genericMatrix R n j j) ^ leadingMinorWeight m j) ⊗ₜ[R]
         g (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (leadingMinorProd R m))) := by
-  have h := aeval_leadingMinorProd_mul_mul (R := R)
-    (hf.map (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := B)))
-    (Matrix.blockTriangular_one : (1 : Matrix (Fin n) (Fin n) (A ⊗[R] B)).IsUpperTriangular)
-    (((genericMatrix R n).map g).map (Algebra.TensorProduct.includeRight (R := R))) m
-  have hdiag : ∏ j, (((genericMatrix R n).map f).map
-      (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := B)) j j *
-        (1 : Matrix (Fin n) (Fin n) (A ⊗[R] B)) j j) ^ leadingMinorWeight m j =
-      Algebra.TensorProduct.includeLeft (R := R) (S := R)
-        (∏ j, f (genericMatrix R n j j) ^ leadingMinorWeight m j) := by
-    rw [map_prod]
-    exact Finset.prod_congr rfl fun j _ ↦ by simp
-  have hZ : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ ((genericMatrix R n).map g).map
-      (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)) ij.1 ij.2)
-        (leadingMinorProd R m) = Algebra.TensorProduct.includeRight (R := R) (g
-          (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (leadingMinorProd R m)))) := by
-    rw [Matrix.map_map, ← AlgHom.coe_comp, aeval_map_genericMatrix, AlgHom.comp_apply]
-  rw [Matrix.mul_one] at h
-  rw [map_comul_coordinateRingMap, h, hdiag, hZ, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-    one_mul]
+  rw [map_comul_coordinateRingMap, aeval_leadingMinorProd_mul_of_isLowerTriangular
+    (hf.map (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := B)))]
+  -- Pull both tensor inclusions out of the evaluation and out of the product of diagonal entries,
+  -- then multiply the two pure tensors, keeping the product collected.
+  simp only [Matrix.map_apply, ← MvPolynomial.comp_aeval_apply, aeval_genericMatrix, ← map_pow,
+    ← map_prod]
+  simp [-map_prod, -map_pow]
 
 /-- **Leading minors at a product with an upper triangular right factor.** Let `f` and `g` be
 algebra maps out of the coordinate algebra of `GLₙ`, with the image of the generic matrix under
@@ -110,27 +98,13 @@ theorem map_comul_coordinateRingMap_leadingMinorProd_of_isUpperTriangular
         (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (leadingMinorProd R m)))) =
       f (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (leadingMinorProd R m))) ⊗ₜ[R]
         ∏ j, g (genericMatrix R n j j) ^ leadingMinorWeight m j := by
-  have h := aeval_leadingMinorProd_mul_mul (R := R)
-    (Matrix.blockTriangular_one : (1 : Matrix (Fin n) (Fin n) (A ⊗[R] B)).IsLowerTriangular)
-    (hg.map (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)))
-    (((genericMatrix R n).map f).map (Algebra.TensorProduct.includeLeft (R := R) (S := R))) m
-  have hdiag : ∏ j, ((1 : Matrix (Fin n) (Fin n) (A ⊗[R] B)) j j *
-      ((genericMatrix R n).map g).map
-        (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)) j j) ^
-          leadingMinorWeight m j =
-      Algebra.TensorProduct.includeRight (R := R)
-        (∏ j, g (genericMatrix R n j j) ^ leadingMinorWeight m j) := by
-    rw [map_prod]
-    exact Finset.prod_congr rfl fun j _ ↦ by simp
-  have hZ : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ ((genericMatrix R n).map f).map
-      (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := B)) ij.1 ij.2)
-        (leadingMinorProd R m) = Algebra.TensorProduct.includeLeft (R := R) (S := R) (f
-          (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (leadingMinorProd R m)))) := by
-    rw [Matrix.map_map, ← AlgHom.coe_comp, aeval_map_genericMatrix, AlgHom.comp_apply]
-  rw [Matrix.one_mul] at h
-  rw [map_comul_coordinateRingMap, h, hdiag, hZ, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-    mul_one]
+  rw [map_comul_coordinateRingMap, aeval_leadingMinorProd_mul_of_isUpperTriangular
+    (hg.map (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)))]
+  -- Pull both tensor inclusions out of the evaluation and out of the product of diagonal entries,
+  -- then multiply the two pure tensors, keeping the product collected.
+  simp only [Matrix.map_apply, ← MvPolynomial.comp_aeval_apply, aeval_genericMatrix, ← map_pow,
+    ← map_prod]
+  simp [-map_prod, -map_pow]
 
 end Comul
 

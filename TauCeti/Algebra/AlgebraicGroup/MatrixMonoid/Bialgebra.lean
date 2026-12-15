@@ -141,9 +141,8 @@ theorem map_comul_apply {A B : Type*} [CommSemiring A] [Algebra R A] [CommSemiri
   have hM : ((Matrix.mvPolynomialX ι ι R).map (comul R ι)).map (Algebra.TensorProduct.map f g) =
       ((Matrix.mvPolynomialX ι ι R).map f).map (includeLeft (R := R) (S := R)) *
         ((Matrix.mvPolynomialX ι ι R).map g).map (includeRight (R := R)) := by
-    rw [map_comul_genericMatrix, Matrix.map_mul, Matrix.map_map, Matrix.map_map, Matrix.map_map,
-      Matrix.map_map, ← AlgHom.coe_comp, ← AlgHom.coe_comp, map_comp_includeLeft,
-      map_comp_includeRight, AlgHom.coe_comp, AlgHom.coe_comp]
+    ext i j
+    simp [Matrix.mul_apply]
   rw [← hM, ← AlgHom.comp_apply,
     MvPolynomial.aeval_unique ((Algebra.TensorProduct.map f g).comp (comul R ι))]
   exact congrArg (fun v ↦ MvPolynomial.aeval v p) (funext fun ij ↦ by
