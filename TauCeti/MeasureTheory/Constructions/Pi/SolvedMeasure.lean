@@ -106,14 +106,14 @@ theorem isSolvedIn_volume [Fintype κ] [Fintype B] [SigmaFinite (volume : Measur
   obtain ⟨η, _, e, he⟩ := hblk.exists_equiv_comp_inr_eq
   refine ⟨η, inferInstance, e, .const _ volume, he, inferInstance, ?_, fun _ ↦ ?_⟩
   · rw [Measure.compProd_const]
-    convert (volume_measurePreserving_piCongrLeft (fun _ ↦ A) e.symm).symm.comp
+    convert (volume_measurePreserving_piCongrLeft (fun _ ↦ A) e).comp
       (volume_measurePreserving_sumPiEquivProdPi_symm fun _ ↦ A) using 1
     funext p i
-    -- both sides read coordinate `i` of `p` at `e.symm i`; the right side via `Sum.rec`
-    simp only [Function.comp_apply, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft,
-      Equiv.symm_symm, Equiv.piCongrLeft'_symm, MeasurableEquiv.symm_mk, MeasurableEquiv.coe_mk,
-      MeasurableEquiv.sumPiEquivProdPi, Equiv.piCongrLeft'_apply, Equiv.sumPiEquivProdPi_symm_apply]
-    cases e.symm i <;> rfl
+    -- at `i = e j`, both sides read coordinate `j` of `p`
+    obtain ⟨j | j, rfl⟩ := e.surjective i <;>
+      simp only [Function.comp_apply, Equiv.symm_apply_apply, MeasurableEquiv.coe_piCongrLeft,
+        Equiv.piCongrLeft_apply_apply, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
+        Equiv.sumPiEquivProdPi_symm_apply, Sum.elim_inl, Sum.elim_inr]
   · rwa [Kernel.const_apply, volume_pi_pi, Finset.prod_const, Finset.card_univ]
 
 end TauCeti
