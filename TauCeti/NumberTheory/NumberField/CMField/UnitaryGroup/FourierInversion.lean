@@ -366,7 +366,7 @@ theorem relIndex_idealLattice_inv_smul {δ : E} {N : ℕ}
       AddSubgroup.index_eq_card, Nat.card_eq_fintype_card (α := Q₁),
       Nat.card_eq_fintype_card (α := Q₂)]
     exact W.card_eq_card_of_bijective_quotient_idealLattice
-      (QuotientAddGroup.bijective_mk_comp_out _) (QuotientAddGroup.bijective_mk_comp_out _)
+      (QuotientAddGroup.mk_comp_out_bijective _) (QuotientAddGroup.mk_comp_out_bijective _)
   exact Nat.mul_self_inj.1 (by rw [← pow_add, ← two_mul, ← h_prod, h_eq])
 
 /-- For `δ ∈ E` integral at every finite place with `δ * star δ = N`, the quotient
