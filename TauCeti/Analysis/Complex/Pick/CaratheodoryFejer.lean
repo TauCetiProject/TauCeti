@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Pick.InverseStep
 public import TauCeti.LinearAlgebra.Matrix.PosDef.MoebiusCongruence
 public import TauCeti.RingTheory.PowerSeries.Matrix.Toeplitz
+import TauCeti.Analysis.RCLike.UnitBall
 
 /-!
 # The Carathéodory–Fejér problem for Schur functions
@@ -43,6 +44,9 @@ constant `c₀`, and a Schur function of modulus one at the origin is constant.
   approximate solutions to approximate solutions.
 * `TauCeti.sum_norm_sq_le_one_of_posSemidef_one_sub_coeffToeplitz`: if `1 - Tᴴ * T` is positive
   semidefinite, then `‖c₀‖² + ⋯ + ‖cₙ‖² ≤ 1`.
+* `TauCeti.norm_constantCoeff_lt_one_or_of_posSemidef`: the case split of the Schur algorithm. If
+  `1 - Tᴴ * T` is positive semidefinite for the Toeplitz matrix `T` of `F`, then either
+  `‖F₀‖ < 1`, or `‖F₀‖ = 1` and `F` agrees with the constant `F₀` up to order `n`.
 * `TauCeti.exists_isSchurFunction_coeff_taylorSeries_iff`: the criterion for the coefficients of
   a power series.
 * `TauCeti.exists_isSchurFunction_taylorCoeff_iff`: the criterion for prescribed Taylor
@@ -127,6 +131,25 @@ theorem sum_norm_sq_le_one_of_posSemidef_one_sub_coeffToeplitz {c : ℕ → ℂ}
   rw [hentry, Complex.zero_le_real] at hd
   linarith
 
+/-- If `1 - Tᴴ * T` is positive semidefinite for the Toeplitz matrix `T` of `F`, then either
+`‖F₀‖ < 1`, or `‖F₀‖ = 1` and `F` agrees with the constant `F₀` up to order `n`. -/
+theorem norm_constantCoeff_lt_one_or_of_posSemidef {F : ℂ⟦X⟧} {n : ℕ}
+    (h : (1 - (coeffToeplitzRingHom ℂ n F)ᴴ * coeffToeplitzRingHom ℂ n F).PosSemidef) :
+    ‖constantCoeff F‖ < 1 ∨
+      ‖constantCoeff F‖ = 1 ∧ ∀ k ≤ n, coeff k F = coeff k (C (constantCoeff F)) := by
+  have hsum := sum_norm_sq_le_one_of_posSemidef_one_sub_coeffToeplitz
+    (by rwa [← coeffToeplitzRingHom_apply])
+  rw [Finset.sum_range_succ', coeff_zero_eq_constantCoeff_apply] at hsum
+  have hnonneg : 0 ≤ ∑ k ∈ Finset.range n, ‖coeff (k + 1) F‖ ^ 2 :=
+    Finset.sum_nonneg fun _ _ ↦ by positivity
+  have hγ : ‖constantCoeff F‖ ≤ 1 := by nlinarith [norm_nonneg (constantCoeff F)]
+  refine hγ.lt_or_eq.imp_right fun hγ ↦ ⟨hγ, fun k hk ↦ ?_⟩
+  have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity).mp
+    (by nlinarith : ∑ k ∈ Finset.range n, ‖coeff (k + 1) F‖ ^ 2 = 0)
+  rcases k with _ | k
+  · simp
+  · simpa [coeff_C] using hzero k (Finset.mem_range.mpr (by omega))
+
 /-- Positive semidefiniteness of `1 - Tᴴ * T` survives the Schur step: if
 `F * (1 + conj γ X G) = γ + X G` with `‖γ‖ < 1`, the criterion for `F` at order `n` is the
 criterion for `X * G` at order `n`. -/
@@ -156,7 +179,7 @@ theorem exists_mul_eq_of_norm_constantCoeff_lt_one {F : ℂ⟦X⟧}
   set γ := constantCoeff F
   have hD : constantCoeff (1 - C (starRingEnd ℂ γ) * F) ≠ 0 := by
     rw [map_sub, map_one, map_mul, constantCoeff_C]
-    exact one_sub_conj_mul_self_ne_zero_of_norm_lt_one hF
+    exact RCLike.one_sub_conj_mul_self_ne_zero_of_norm_lt_one hF
   set H := (F - C γ) * (1 - C (starRingEnd ℂ γ) * F)⁻¹
   have hH : constantCoeff H = 0 := by simp [H, γ]
   refine ⟨mk fun k ↦ coeff (k + 1) H, ?_⟩
@@ -192,25 +215,6 @@ private theorem IsSchurFunction.posSemidef_one_sub_coeffToeplitz {f : ℂ → �
   · simpa using PosSemidef.one
   · rw [posSemidef_one_sub_coeffToeplitzRingHom_X_mul_iff]
     exact ih hf.schurStep
-
-/-- If `1 - Tᴴ * T` is positive semidefinite for the Toeplitz matrix `T` of `F`, then either
-`‖F₀‖ < 1`, or `‖F₀‖ = 1` and `F` agrees with the constant `F₀` up to order `n`. -/
-private theorem norm_constantCoeff_lt_one_or_of_posSemidef {F : ℂ⟦X⟧} {n : ℕ}
-    (h : (1 - (coeffToeplitzRingHom ℂ n F)ᴴ * coeffToeplitzRingHom ℂ n F).PosSemidef) :
-    ‖constantCoeff F‖ < 1 ∨
-      ‖constantCoeff F‖ = 1 ∧ ∀ k ≤ n, coeff k F = coeff k (C (constantCoeff F)) := by
-  have hsum := sum_norm_sq_le_one_of_posSemidef_one_sub_coeffToeplitz
-    (by rwa [← coeffToeplitzRingHom_apply])
-  rw [Finset.sum_range_succ', coeff_zero_eq_constantCoeff_apply] at hsum
-  have hnonneg : 0 ≤ ∑ k ∈ Finset.range n, ‖coeff (k + 1) F‖ ^ 2 :=
-    Finset.sum_nonneg fun _ _ ↦ by positivity
-  have hγ : ‖constantCoeff F‖ ≤ 1 := by nlinarith [norm_nonneg (constantCoeff F)]
-  refine hγ.lt_or_eq.imp_right fun hγ ↦ ⟨hγ, fun k hk ↦ ?_⟩
-  have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity).mp
-    (by nlinarith : ∑ k ∈ Finset.range n, ‖coeff (k + 1) F‖ ^ 2 = 0)
-  rcases k with _ | k
-  · simp
-  · simpa [coeff_C] using hzero k (Finset.mem_range.mpr (by omega))
 
 /-- The inverse Schur step carries approximate solutions to approximate solutions: if
 `F * (1 + conj γ X G) = γ + X G` and the Taylor series of `g` agrees with `G` up to order `m`,

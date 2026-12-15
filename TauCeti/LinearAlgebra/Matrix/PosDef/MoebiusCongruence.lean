@@ -9,6 +9,8 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.RCLike.UnitBall
+import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
 
 /-!
 # The Möbius congruence for matrix contractions
@@ -24,8 +26,6 @@ preserves contractions and strict contractions. This is the matrix step of the S
 
 ## Main results
 
-* `TauCeti.posSemidef_smul_iff_of_pos`, `TauCeti.posDef_smul_iff_of_pos`: a positive scalar
-  multiple of a matrix is positive semidefinite, or positive definite, exactly when the matrix is.
 * `TauCeti.isUnit_one_add_smul_of_mul_eq`: the factor `1 + conj γ X` is invertible.
 * `TauCeti.star_mul_one_sub_conjTranspose_mul_self_mul_of_mul_eq`: the congruence identity.
 * `TauCeti.posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq`,
@@ -42,26 +42,6 @@ namespace TauCeti
 
 variable {𝕜 ι : Type*} [RCLike 𝕜] {γ : 𝕜}
 
-/-- For `‖γ‖ < 1`, the factor `1 - conj γ * γ = 1 - ‖γ‖²` of the Möbius congruence is nonzero. -/
-theorem one_sub_conj_mul_self_ne_zero_of_norm_lt_one (hγ : ‖γ‖ < 1) :
-    1 - starRingEnd 𝕜 γ * γ ≠ 0 := by
-  rw [RCLike.conj_mul]
-  exact_mod_cast (sub_pos.mpr (pow_lt_one₀ (norm_nonneg γ) hγ two_ne_zero)).ne'
-
-/-- Multiplying a matrix by a positive scalar `r` does not change whether it is positive
-semidefinite. -/
-theorem posSemidef_smul_iff_of_pos {A : Matrix ι ι 𝕜} {r : 𝕜} (hr : 0 < r) :
-    (r • A).PosSemidef ↔ A.PosSemidef := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.smul hr.le⟩
-  simpa [smul_smul, inv_mul_cancel₀ hr.ne'] using h.smul (RCLike.inv_pos.mpr hr).le
-
-/-- Multiplying a matrix by a positive scalar `r` does not change whether it is positive
-definite. -/
-theorem posDef_smul_iff_of_pos {A : Matrix ι ι 𝕜} {r : 𝕜} (hr : 0 < r) :
-    (r • A).PosDef ↔ A.PosDef := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.smul hr⟩
-  simpa [smul_smul, inv_mul_cancel₀ hr.ne'] using h.smul (RCLike.inv_pos.mpr hr)
-
 variable [Fintype ι] [DecidableEq ι] {T X : Matrix ι ι 𝕜}
 
 /-- If `T (1 + conj γ X) = γ + X` with `‖γ‖ < 1`, then the factor `1 + conj γ X` is invertible. -/
@@ -75,7 +55,7 @@ theorem isUnit_one_add_smul_of_mul_eq (hγ : ‖γ‖ < 1)
   have : (1 - starRingEnd 𝕜 γ * γ) • (v - w) = 0 := by
     linear_combination (norm := module) hu - starRingEnd 𝕜 γ • hγu
   exact (smul_eq_zero.mp this).resolve_left
-    (one_sub_conj_mul_self_ne_zero_of_norm_lt_one hγ)
+    (RCLike.one_sub_conj_mul_self_ne_zero_of_norm_lt_one hγ)
 
 /-- **Möbius congruence for matrix contractions.** If `T (1 + conj γ X) = γ + X`, then the factor
 `U = 1 + conj γ X` satisfies `Uᴴ (1 - Tᴴ T) U = (1 - ‖γ‖²) (1 - Xᴴ X)`. -/
