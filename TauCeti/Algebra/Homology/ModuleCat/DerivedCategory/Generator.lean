@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 public import TauCeti.Algebra.Category.ModuleCat.Generator
 public import Mathlib.Algebra.Category.ModuleCat.AB
+public import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Homology.DerivedCategory.Linear
 
 /-!
 # The regular module generates the unbounded derived category
@@ -115,6 +117,28 @@ instance preservesColimitsOfShape_preadditiveCoyoneda_ring (n : ℤ) (J : Type u
   exact preservesColimitsOfShape_of_reflects_of_preserves _ AddCommGrpCat.uliftFunctor.{u, w}
 
 end Lifted
+
+section Torsion
+
+variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
+  {E : DerivedCategory (ModuleCat.{u} A)}
+
+/-- If the cohomology of `E` in degree `d` is power torsion for `x`, every map from the
+regular module placed in degree `d` to `E` is killed by a power of `x`. -/
+theorem exists_pow_smul_eq_zero_single (x : A) (d : ℤ)
+    (hE : Module.IsTorsion' ((homologyFunctor (ModuleCat A) d).obj E) (Submonoid.powers x))
+    (a : (singleFunctor (ModuleCat A) d).obj (ModuleCat.of A A) ⟶ E) :
+    ∃ k : ℕ, x ^ k • a = 0 := by
+  let F := homologyFunctor (ModuleCat A) d
+  let b := (singleFunctorCompHomologyFunctorIso (ModuleCat A) d).inv.app (ModuleCat.of A A)
+  obtain ⟨k, hk⟩ := (Submodule.isTorsion'_powers_iff x).1 hE ((b ≫ F.map a).hom (1 : A))
+  refine ⟨k, (homologyFunctor_map_bijective_of_projective (ModuleCat.of A A) E d).1 ?_⟩
+  rw [F.map_smul, F.map_zero, ← cancel_epi b, comp_zero, Linear.comp_smul]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext_ring
+  exact hk
+
+end Torsion
 
 variable [HasDerivedCategory.{u} (ModuleCat.{u} R)]
 

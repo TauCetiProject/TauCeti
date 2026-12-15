@@ -105,4 +105,12 @@ lemma inr_extendIso_hom :
     inr (extendMap φ e) ≫ (extendIso φ e).hom = extendMap (inr φ) e :=
   inr_desc _ _ _
 
+/-- At degrees related in the source shape, the cofiber comparison carries the left
+summand inclusion to the original left summand inclusion under the extension isomorphisms. -/
+@[reassoc (attr := simp)]
+lemma inlX_extendIso_hom_f {i j : ι} (h : c.Rel i j) :
+    inlX (extendMap φ e) (e.f j) (e.f i) (e.rel h) ≫ (extendIso φ e).hom.f (e.f i) =
+      (F.extendXIso e rfl).hom ≫ inlX φ j i h ≫ ((homotopyCofiber φ).extendXIso e rfl).inv :=
+  inlX_toExtend_f φ e h
+
 end HomologicalComplex.homotopyCofiber

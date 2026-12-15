@@ -7,9 +7,8 @@ module
 
 public import TauCeti.RingTheory.KoszulComplex.Derived
 public import Mathlib.Algebra.Module.Torsion.Basic
-import TauCeti.Algebra.Homology.DerivedCategory.Linear
-import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Basic
-import Mathlib.Algebra.Category.ModuleCat.AB
+import Mathlib.Algebra.GroupWithZero.Action.Regular
+import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Generator
 import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 
 /-!
@@ -41,25 +40,11 @@ namespace TauCeti.koszulDerived
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
   {r : ℕ} {E : DerivedCategory (ModuleCat.{u} A)}
 
-private theorem exists_pow_smul_eq_zero_single (x : A)
-    (hE : ∀ d : ℤ, Module.IsTorsion' ((homologyFunctor (ModuleCat A) d).obj E)
-      (Submonoid.powers x))
-    (d : ℤ) (a : (singleFunctor (ModuleCat A) d).obj (ModuleCat.of A A) ⟶ E) :
-    ∃ k : ℕ, x ^ k • a = 0 := by
-  let F := homologyFunctor (ModuleCat A) d
-  let b := (singleFunctorCompHomologyFunctorIso (ModuleCat A) d).inv.app (ModuleCat.of A A)
-  obtain ⟨k, hk⟩ := (Submodule.isTorsion'_powers_iff x).1 (hE d) ((b ≫ F.map a).hom (1 : A))
-  refine ⟨k, (homologyFunctor_map_bijective_of_projective (ModuleCat.of A A) E d).1 ?_⟩
-  rw [F.map_smul, F.map_zero, ← cancel_epi b, comp_zero, Linear.comp_smul]
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext_ring
-  exact hk
-
-/-- If every cohomology module of `E` is power torsion for `x`, so is the module of maps
-from any shifted Koszul object to `E`. -/
-theorem isTorsion'_shift_hom (f : Fin r → A) (x : A)
-    (hE : ∀ d : ℤ, Module.IsTorsion' ((homologyFunctor (ModuleCat A) d).obj E)
-      (Submonoid.powers x)) (n : ℤ) :
+/-- If the cohomology of `E` in degrees `-n-r` through `-n` is power torsion for `x`,
+so is the module of maps from the Koszul object shifted by `n` to `E`. -/
+theorem isTorsion'_shift_hom (f : Fin r → A) (x : A) (n : ℤ)
+    (hE : ∀ d : ℤ, -n - (r : ℤ) ≤ d → d ≤ -n →
+      Module.IsTorsion' ((homologyFunctor (ModuleCat A) d).obj E) (Submonoid.powers x)) :
     Module.IsTorsion' ((koszulDerived f)⟦n⟧ ⟶ E) (Submonoid.powers x) := by
   rw [Submodule.isTorsion'_powers_iff]
   induction r generalizing n with
@@ -67,7 +52,7 @@ theorem isTorsion'_shift_hom (f : Fin r → A) (x : A)
     intro a
     let b := (shiftFunctor _ n).mapIso (isoSingle f) ≪≫
       ((singleFunctors (ModuleCat A)).shiftIso n (-n) 0 (by omega)).app (ModuleCat.of A A)
-    obtain ⟨k, hk⟩ := exists_pow_smul_eq_zero_single x hE (-n) (b.inv ≫ a)
+    obtain ⟨k, hk⟩ := exists_pow_smul_eq_zero_single x (-n) (hE (-n) (by simp) le_rfl) (b.inv ≫ a)
     exact ⟨k, (cancel_epi b.inv).1 (by simpa [Linear.comp_smul] using hk)⟩
   | succ r ih =>
     intro a
@@ -75,11 +60,12 @@ theorem isTorsion'_shift_hom (f : Fin r → A) (x : A)
     let T := Triangle.mk (f (Fin.last r) • 𝟙 (koszulDerived (Fin.init f))) j δ
     let S := (Triangle.shiftFunctor _ n).obj T
     have hS : S ∈ distTriang _ := Triangle.shift_distinguished T h n
-    obtain ⟨k, hk⟩ := ih (Fin.init f) n (S.mor₂ ≫ a)
+    obtain ⟨k, hk⟩ := ih (Fin.init f) n (fun d hlo hhi ↦ hE d (by omega) hhi) (S.mor₂ ≫ a)
     obtain ⟨b, hb⟩ := S.yoneda_exact₃ hS (x ^ k • a)
       (by simpa only [Linear.comp_smul] using hk)
     let c := (shiftFunctorAdd _ n (1 : ℤ)).app (koszulDerived (Fin.init f))
-    obtain ⟨l, hl⟩ := ih (Fin.init f) (n + 1) (c.hom ≫ b)
+    obtain ⟨l, hl⟩ := ih (Fin.init f) (n + 1) (fun d hlo hhi ↦ hE d (by omega) (by omega))
+      (c.hom ≫ b)
     have hl' : x ^ l • b = 0 := (cancel_epi c.hom).1 (by simpa [Linear.comp_smul] using hl)
     exact ⟨l + k, by rw [pow_add, mul_smul, hb, ← Linear.comp_smul, hl', comp_zero]⟩
 
@@ -110,8 +96,7 @@ theorem isZero_of_forall_shift_hom_eq_zero (f : Fin r → A)
         let K := koszulDerived (Fin.init f)
         let F := shiftFunctor (DerivedCategory (ModuleCat.{u} A)) n
         have hm := (Functor.linear_iff A F).1 inferInstance K x
-        -- Write the first map of the shifted triangle with its sign.
-        change (n.negOnePow • F.map (x • 𝟙 K)) ≫ b = 0
+        dsimp only [S, Triangle.shiftFunctor_obj, T, Triangle.mk_mor₁]
         calc
           _ = (n.negOnePow • (x • 𝟙 (F.obj K))) ≫ b :=
             congrArg (fun g ↦ (n.negOnePow • g) ≫ b) hm
@@ -122,12 +107,7 @@ theorem isZero_of_forall_shift_hom_eq_zero (f : Fin r → A)
       obtain ⟨c, rfl⟩ := S.yoneda_exact₂ hS b hSb
       rw [h n c, comp_zero]
     obtain ⟨k, hk⟩ := (Submodule.isTorsion'_powers_iff x).1
-      (isTorsion'_shift_hom (Fin.init f) x (hE (Fin.last r)) n) a
-    induction k with
-    | zero => simpa using hk
-    | succ k ih =>
-      apply ih
-      apply hz
-      simpa only [pow_succ', mul_smul] using hk
+      (isTorsion'_shift_hom (Fin.init f) x n (fun d _ _ ↦ hE (Fin.last r) d)) a
+    exact ((IsSMulRegular.of_right_eq_zero_of_smul hz).pow k).right_eq_zero_of_smul hk
 
 end TauCeti.koszulDerived

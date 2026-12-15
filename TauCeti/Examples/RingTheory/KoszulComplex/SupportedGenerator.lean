@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Category.ModuleCat.RatAddCircle
-import TauCeti.Algebra.Homology.DerivedCategory.Linear
+import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.RingTheory.KoszulComplex.Derived
 
 /-!
@@ -36,9 +36,7 @@ example [HasDerivedCategory (ModuleCat.{0} ℤ)] :
   · let K := TauCeti.koszulDerived (fun _ : Fin 1 ↦ (2 : ℤ))
     let S := shiftFunctor (DerivedCategory (ModuleCat.{0} ℤ)) n
     have := ModuleCat.isIso_zsmul_id_rat (m := 2) (by decide)
-    have hF := (Functor.linear_iff ℤ F).1 inferInstance M 2
-    have hunit : IsIso ((2 : ℤ) • 𝟙 E) :=
-      hF ▸ (inferInstance : IsIso (F.map ((2 : ℤ) • 𝟙 M)))
+    have hunit : IsIso ((2 : ℤ) • 𝟙 E) := F.isIso_smul_id_obj (2 : ℤ) M
     -- Convert the ring action to integer multiplication before specializing to `ℤ`.
     have hcast {R : Type} [CommRing R] [HasDerivedCategory (ModuleCat.{0} R)]
         (f : Fin 1 → R) (m : ℤ) (hm : f 0 = (m : R)) :

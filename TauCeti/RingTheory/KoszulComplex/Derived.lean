@@ -63,7 +63,7 @@ namespace koszulDerived
 
 omit [HasDerivedCategory (ModuleCat A)] in
 /-- The Koszul complex of a family of length `r` has no terms below degree `-r`. -/
-private theorem isStrictlyGE (f : Fin r → A) :
+theorem isStrictlyGE (f : Fin r → A) :
     CochainComplex.IsStrictlyGE P(f) (-(r : ℤ)) := by
   rw [CochainComplex.isStrictlyGE_iff]
   intro i hi
@@ -72,15 +72,12 @@ private theorem isStrictlyGE (f : Fin r → A) :
   · obtain ⟨n, hn⟩ := h
     have hz : IsZero (K.X n) := by
       rw [koszulComplex_X]
-      rcases subsingleton_or_nontrivial A with _ | _
-      · have := Module.subsingleton A (⋀[A]^n (Fin r → A))
-        exact ModuleCat.isZero_of_subsingleton _
-      have hdim : Module.finrank A (Fin r → A) < n := by
-        rw [Module.finrank_fin_fun]
-        simp only [embeddingDownNat_f] at hn
+      let b := Pi.basisFun A (Fin r)
+      have hdim : Nat.card (Fin r) < n := by
+        simp only [Nat.card_fin, embeddingDownNat_f] at hn ⊢
         omega
       have : Subsingleton (⋀[A]^n (Fin r → A)) :=
-        subsingleton_of_forall_eq 0 (exteriorPower.eq_zero_of_finrank_lt n hdim)
+        exteriorPower.subsingleton_of_span_eq_top_of_card_lt b b.span_eq n hdim
       exact ModuleCat.isZero_of_subsingleton _
     exact hz.of_iso (K.extendXIso e hn)
   · exact K.isZero_extend_X e i (by simpa using h)
@@ -134,13 +131,12 @@ theorem isZero_of_isUnit (f : Fin r → A) (i : Fin r) (hi : IsUnit (f i)) :
     IsZero (koszulDerived f) :=
   (IsZero.iff_id_eq_zero _).2 (hi.smul_eq_zero.1 (smul_id f i))
 
-/-- Localizing at any entry of the family sends the Koszul object to zero. -/
-theorem isZero_localization (f : Fin r → A) (i : Fin r)
-    [HasDerivedCategory.{w'} (ModuleCat.{u} (Localization.Away (f i)))] :
+/-- Flat base change sends the Koszul object to zero if an entry becomes a unit. -/
+theorem isZero_extendScalars_of_isUnit (f : Fin r → A) (i : Fin r)
+    {B : Type u} [CommRing B] [Algebra A B] [Module.Flat A B]
+    [HasDerivedCategory.{w'} (ModuleCat.{u} B)] (hi : IsUnit (algebraMap A B (f i))) :
     IsZero
-      ((ModuleCat.extendScalars (algebraMap A (Localization.Away (f i)))).mapDerivedCategory.obj
-        (koszulDerived f)) := by
-  let B := Localization.Away (f i)
+      ((ModuleCat.extendScalars (algebraMap A B)).mapDerivedCategory.obj (koszulDerived f)) := by
   let F := ModuleCat.extendScalars (algebraMap A B)
   let g : P(f) ⟶ P(f) := f i • 𝟙 _
   let gB := (F.mapHomologicalComplex (.up ℤ)).map g
@@ -155,7 +151,7 @@ theorem isZero_localization (f : Fin r → A) (i : Fin r)
     have hn := F.mapDerivedCategoryFactors_hom_naturality g
     rw [hQ, Functor.map_zero, zero_comp] at hn
     exact hn.symm
-  obtain ⟨v, hv⟩ := IsLocalization.Away.algebraMap_isUnit (S := B) (f i)
+  obtain ⟨v, hv⟩ := hi
   have (n : ℤ) : IsIso (gB.f n) := by
     simp only [gB, Functor.mapHomologicalComplex_map_f, g, smul_f_apply, id_f, F,
       ModuleCat.extendScalars_map_smul_id]
@@ -166,6 +162,14 @@ theorem isZero_localization (f : Fin r → A) (i : Fin r)
   have : IsIso (Q.map gB) := inferInstance
   rw [hz, isIsoZero_iff_source_target_isZero] at this
   exact this.1.of_iso b
+
+/-- Localizing at any entry of the family sends the Koszul object to zero. -/
+theorem isZero_localization (f : Fin r → A) (i : Fin r)
+    [HasDerivedCategory.{w'} (ModuleCat.{u} (Localization.Away (f i)))] :
+    IsZero
+      ((ModuleCat.extendScalars (algebraMap A (Localization.Away (f i)))).mapDerivedCategory.obj
+        (koszulDerived f)) :=
+  isZero_extendScalars_of_isUnit f i (IsLocalization.Away.algebraMap_isUnit (f i))
 
 private def snocMappingConeIso (f : Fin (r + 1) → A) :
     CochainComplex.mappingCone (f (Fin.last r) • 𝟙 P(Fin.init f)) ≅ P(f) := by
@@ -196,16 +200,16 @@ theorem exists_distinguished_triangle (f : Fin (r + 1) → A) :
   refine ⟨T.mor₂ ≫ l.hom, l.inv ≫ T.mor₃, ?_⟩
   refine isomorphic_distinguished _ (mappingCone_triangle_distinguished g) _
     (Triangle.isoMk _ T (Iso.refl _) (Iso.refl _) l.symm ?_ ?_ ?_)
-  -- Expose the three commutativity equations on their underlying derived morphisms.
-  · change (f (Fin.last r) • 𝟙 (Q.obj P(Fin.init f))) ≫ 𝟙 _ = 𝟙 _ ≫ Q.map g
-    rw [Category.comp_id, Category.id_comp]
-    exact ((Functor.linear_iff A Q).1 inferInstance P(Fin.init f) _).symm
-  · change (T.mor₂ ≫ l.hom) ≫ l.inv = 𝟙 T.obj₂ ≫ T.mor₂
-    rw [Category.assoc, l.hom_inv_id]
-    exact (Category.comp_id T.mor₂).trans (Category.id_comp T.mor₂).symm
-  · change (l.inv ≫ T.mor₃) ≫ (shiftFunctor _ (1 : ℤ)).map (𝟙 T.obj₁) = l.inv ≫ T.mor₃
-    have hid := (shiftFunctor _ (1 : ℤ)).map_id T.obj₁
-    exact (congrArg ((l.inv ≫ T.mor₃) ≫ ·) hid).trans (Category.comp_id _)
+  -- Use default transparency to identify the Koszul objects with their representatives under Q.
+  · simp only [T, Functor.mapTriangle_obj, Triangle.mk_mor₁,
+      CochainComplex.mappingCone.triangle_mor₁, Iso.refl_hom]
+    erw [Category.comp_id, Category.id_comp]
+    exact ((Functor.linear_iff A Q).1 inferInstance P(Fin.init f) (f (Fin.last r))).symm
+  · simp only [Triangle.mk_mor₂, Iso.symm_hom, Iso.refl_hom]
+    erw [Category.assoc, l.hom_inv_id, Category.comp_id, Category.id_comp]
+  · simp only [Triangle.mk_mor₃, Iso.symm_hom, Iso.refl_hom]
+    erw [(shiftFunctor _ (1 : ℤ)).map_id T.obj₁, Category.comp_id]
+    rfl
 
 end koszulDerived
 end
