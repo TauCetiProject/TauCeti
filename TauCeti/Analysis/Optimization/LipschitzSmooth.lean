@@ -115,8 +115,7 @@ theorem LipschitzSmoothWith.const_smul {K : ℝ≥0} {f : F → G} (hf : Lipschi
         = ‖c‖ * ‖f y - f x - fderiv 𝕜 f x (y - x)‖ := by
           rw [← norm_smul]
           congr 1
-          simp only [Pi.smul_apply, smul_sub]
-          rfl
+          simp only [Pi.smul_apply, smul_sub, smul_apply]
       _ ≤ ‖c‖ * (K / 2 * dist x y ^ 2) := by gcongr; exact hf.fderiv_norm_le x y
       _ = (‖c‖₊ * K : ℝ≥0) / 2 * dist x y ^ 2 := by push_cast; ring
 
@@ -182,8 +181,8 @@ step satisfies `f (x - η • ∇ f x) ≤ f x - η * (1 - K * η / 2) * ‖∇ 
 theorem LipschitzSmoothWith.apply_sub_smul_gradient_le (hf : LipschitzSmoothWith ℝ K f) (x : E)
     (η : ℝ) : f (x - η • ∇ f x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2 := by
   have h := hf.le_add_inner_gradient_add x (x - η • ∇ f x)
-  rw [sub_sub_cancel_left, inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
-    norm_neg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at h
+  simp only [sub_sub_cancel_left, inner_neg_right, real_inner_smul_right,
+    real_inner_self_eq_norm_sq, norm_neg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at h
   linear_combination h
 
 /-- **The gradient bound at a lower bound.** If a `K`-smooth function is bounded below by `m`,
@@ -210,5 +209,4 @@ theorem ContinuousAffineMap.lipschitzSmoothWith {𝕜 : Type*} [NontriviallyNorm
     [NormedSpace 𝕜 G] (f : F →ᴬ[𝕜] G) : TauCeti.LipschitzSmoothWith 𝕜 0 f where
   differentiable := f.differentiable
   fderiv_norm_le x y := by
-    rw [f.fderiv, ← vsub_eq_sub y x, f.contLinear_apply_vsub, vsub_eq_sub, sub_self]
-    simp
+    simp [f.fderiv, ← vsub_eq_sub, f.contLinear_apply_vsub]
