@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Order.Partition.Finpartition
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Surjections and labelled finite partitions
@@ -51,11 +52,10 @@ theorem sum_surjective_prod_fiber {α ι M : Type*} [Fintype α] [DecidableEq α
     [DecidableEq ι] [CommSemiring M] (w : Finset α → M) (hw : w ∅ = 0) :
     ∑ f : {f : α → ι // Function.Surjective f}, ∏ i, w {a | f.val a = i} =
       ∑ f : α → ι, ∏ i, w {a | f a = i} := by
-  rw [← sum_subtype (univ.filter Function.Surjective) (by simp)
-    fun f : α → ι => ∏ i, w {a | f a = i}]
-  refine sum_filter_of_ne fun f _ hf i => ?_
-  by_contra hi
-  refine hf (prod_eq_zero (mem_univ i) ?_)
+  refine sum_subtype_eq_sum_of_mem univ (fun _ _ => mem_univ _)
+    (f := fun f : α → ι => ∏ i, w {a | f a = i}) fun f _ hf => ?_
+  obtain ⟨i, hi⟩ := not_forall.1 hf
+  refine prod_eq_zero (mem_univ i) ?_
   rw [filter_eq_empty_iff.2 fun a _ ha => hi ⟨a, ha⟩, hw]
 
 end Finset

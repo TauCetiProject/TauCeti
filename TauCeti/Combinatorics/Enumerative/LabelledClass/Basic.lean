@@ -236,9 +236,7 @@ private theorem coeff_egf_seq (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n : ℕ
     rw [count, ← Nat.card_congr (seqBoundedEquiv A n), Nat.card_sigma,
       ← Fin.sum_univ_eq_sum_range (fun k ↦ coeff n (A.egf ℚ ^ k)), Nat.cast_sum, mul_sum]
     refine sum_congr rfl fun k _ ↦ ?_
-    have hp : A.egf ℚ ^ (k : ℕ) = ∏ _i : Fin k, TauCeti.egf fun n ↦ (A.count n : ℚ) := by
-      rw [prod_const, card_univ, Fintype.card_fin, egf]
-    rw [card_seq_component hA h0, hp, factorial_mul_coeff_prod_egf]
+    rw [card_seq_component hA h0, egf, ← Fin.prod_const (k : ℕ), factorial_mul_coeff_prod_egf]
     push_cast
     rfl
   rw [coeff_egf, hc, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
