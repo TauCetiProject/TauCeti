@@ -86,9 +86,11 @@ private theorem LinearIsometry.contDiff_lift_of_pow_smul_nat
       rw [he] at h
       have h' := h.unique ((dp x).hasFDerivAt.smul (dg x).hasFDerivAt)
       ext y
-      have hy := DFunLike.congr_fun h' y
-      simp at hy
-      have hx : J (f x) = p x • g x := congrFun he x
+      have hy : J (fderiv 𝕜 f x y) = p x • fderiv 𝕜 g x y + fderiv 𝕜 p x y • g x := by
+        simpa using DFunLike.congr_fun h' y
+      have hx : J (f x) = p x • g x := by
+        simpa only [Function.comp_apply, LinearIsometry.coe_toContinuousLinearMap, p] using
+          congrFun he x
       simp [J', r, LinearIsometry.postcomp_apply, hy, hx, smul_add, smul_smul, mul_comm, p]
     choose D hD using J'.toContinuousLinearMap.exists_lift_of_pow_smul hv
       (contDiff_infty.mp hr _) (contDiff_infty.mp hdg _) he'

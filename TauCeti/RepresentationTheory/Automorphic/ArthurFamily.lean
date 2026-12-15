@@ -268,7 +268,7 @@ theorem isCompatible_rankOne_iff {c : Bool → ℝ → F} (b : ℂ) :
   · rintro ⟨⟩ ⟨p, hp⟩ x _
     cases p <;> simp [theta]
   · rintro ⟨⟩ ⟨p, hp⟩ x hx
-    have : x = 0 := hx
+    have : x = 0 := by simpa only [ContinuousLinearMap.id_apply] using hx
     cases p <;> simp [this, h0]
 
 /-- The rank-one limit on the punctured complex line with denominators `z / v` and
@@ -295,10 +295,15 @@ theorem regularizedSum_rankOne_zero {c : Bool → ℂ → F} {d : Bool → F}
       simpa using ht
   have h := (isCompatible_rankOne_iff (c := fun p (t : ℝ) ↦ c p (I * t)) (I / v)).mpr
     ⟨hc, by simpa using h0⟩
-  refine tendsto_nhds_unique ?_ ((tendsto_rankOne hd h0 v).comp hI)
-  have he : {t : ℝ | ¬t = 0} = {0}ᶜ := by ext; simp
-  simpa [Function.comp_def, theta, Fintype.sum_bool, div_mul_eq_mul_div, neg_div, he] using
-    h.tendsto_sum 0
+  have hreg : {t : ℝ | ∀ _ : Unit, ContinuousLinearMap.id ℝ ℝ t ≠ 0} = {0}ᶜ := by
+    ext t
+    simp
+  have ht := h.tendsto_sum 0
+  rw [hreg] at ht
+  refine tendsto_nhds_unique (ht.congr ?_) ((tendsto_rankOne hd h0 v).comp hI)
+  intro t
+  rw [Function.comp_apply, Fintype.sum_bool]
+  simp [theta_def, div_mul_eq_mul_div, neg_div]
 
 end RankOne
 

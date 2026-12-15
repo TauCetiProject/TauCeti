@@ -41,7 +41,7 @@ theorem ContDiff.exists_contDiff_eq_smul_of_eq_zero_on_ker (hf : ContDiff ℝ �
   · exact ⟨0, contDiff_const, fun x ↦ by simp [hzero x (by simp [hℓ]), hℓ]⟩
   obtain ⟨v, hw⟩ := LinearMap.surjective (f := ℓ.toLinearMap)
     (fun h ↦ hℓ (ContinuousLinearMap.coe_injective h)) 1
-  have hv : ℓ v = 1 := hw
+  have hv : ℓ v = 1 := by simpa only [ContinuousLinearMap.coe_coe] using hw
   let J : F →ₗᵢ[ℝ] Completion F := Completion.toComplₗᵢ
   let f' := J ∘ f
   have hf' : ContDiff ℝ ∞ f' := J.contDiff.comp hf
@@ -62,7 +62,7 @@ theorem ContDiff.exists_contDiff_eq_smul_of_eq_zero_on_ker (hf : ContDiff ℝ �
     (contDiff_infty.mp hf _) (contDiff_infty.mp hg _) he
   refine ⟨q, J.contDiff_lift_of_pow_smul hv hf hg he (funext hq), fun x ↦ ?_⟩
   apply J.injective
-  have hqx : J (q x) = g x := hq x
+  have hqx : J (q x) = g x := by simpa only [LinearIsometry.coe_toContinuousLinearMap] using hq x
   simpa [hqx] using congrFun he x
 
 /-- A smooth function vanishing on each of finitely many distinct hyperplanes, away from
