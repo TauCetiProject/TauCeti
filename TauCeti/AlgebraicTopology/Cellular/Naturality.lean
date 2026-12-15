@@ -190,8 +190,7 @@ theorem cellularChainGroupMap_cellularChainBasis_of_comp_eq {n : ℕ} {j : cell 
     cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap, cellularChainGroupMap_def,
     ← ModuleCat.comp_apply, ← TopPair.singularHomologyMap_comp, hj,
     TopPair.singularHomologyMap_comp, ModuleCat.comp_apply, hψ, ← map_zsmul]
-  -- The morphism `c • 𝟙 _` of modules acts on elements as `c • ·` by definition.
-  rfl
+  exact congrArg _ (LinearMap.congr_fun (ModuleCat.hom_zsmul c (𝟙 _)) _)
 
 end Basis
 

@@ -47,6 +47,15 @@ variable {X Y : Type w} [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T
 variable {f : TopCat.of C ⟶ TopCat.of C'} (hf : IsCellular C C' f)
   {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 
+/-- The characteristic map of a cell `i` followed by the map of skeletal pairs of a cellular map `f`
+is, on the disk, `f` evaluated on the characteristic map of `i`. -/
+lemma coe_characteristicCellPairMap_comp_skeletonPairMap_fst_apply {n : ℕ} (i : cell C n)
+    (p : (diskBoundaryPair.{w} n).fst) :
+    (TopPair.Hom.fst (characteristicCellPairMap C i ≫ skeletonPairMap C C' hf n) p).val =
+      (f (characteristicCellMapIn C i p)).val := by
+  rw [TopPair.Hom.fst_comp, skeletonPairMap_fst, characteristicCellMapIn_def]
+  exact congrArg Subtype.val (skeletonMap_apply C C' hf (n + 1) _)
+
 /-- **A map carrying the characteristic map of `i` onto that of `i'` sends the summand of `i` in
 the cellular chain group onto the summand of `i'`.** -/
 @[reassoc]
@@ -66,22 +75,19 @@ lemma ι_cellularChainGroupIso_inv_comp_cellularChainGroupMap {n : ℕ}
   refine TopPair.hom_ext_of_fst _ (TopCat.hom_ext (ContinuousMap.ext fun p ↦ Subtype.ext ?_))
   -- Both sides send a point of the Euclidean disk to the characteristic map of the respective
   -- cell, evaluated at the radial rescaling of that point.
-  simp only [MorphismProperty.Comma.comp_right, skeletonPairMap_fst]
-  have hs (q : skeletonObj C (n + 1)) : ((skeletonMap C C' hf (n + 1)) q).val =
-      (f ⟨q.val, (skeletonLT C _).subset_complex q.property⟩).val :=
-    congrArg Subtype.val (skeletonMap_apply C C' hf (n + 1) q)
   have hy : (EuclideanSpace.equiv (Fin n) ℝ).unitBallHomeomorph
       ((p : ULift.{w} (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down :
         EuclideanSpace ℝ (Fin n)) ∈ closedBall 0 1 := by
     rw [mem_closedBall_zero_iff, ContinuousLinearEquiv.norm_unitBallHomeomorph_le_one_iff,
       ← mem_closedBall_zero_iff]
     exact (p : ULift.{w} (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down.property
-  have hC : map n i _ ∈ C := closedCell_subset_complex n i ⟨_, hy, rfl⟩
-  have key : ∀ (a b : X) (ha : a ∈ C) (hb : b ∈ C), a = b → (f ⟨a, ha⟩).val = (f ⟨b, hb⟩).val := by
-    rintro a _ _ _ rfl
-    rfl
-  exact (hs _).trans ((key _ _ _ hC (coe_characteristicCellPairMap_fst_apply C i p)).trans
-    ((hi _ hy hC).trans (coe_characteristicCellPairMap_fst_apply C' i' p).symm))
+  have hp : characteristicCellMapIn C i p =
+      ⟨map n i _, closedCell_subset_complex n i ⟨_, hy, rfl⟩⟩ :=
+    Subtype.ext <| (coe_characteristicCellMapIn_apply C i p).trans <|
+      characteristicCellMap_apply C i p
+  refine (coe_characteristicCellPairMap_comp_skeletonPairMap_fst_apply C C' hf i p).trans ?_
+  rw [hp]
+  exact (hi _ hy _).trans (coe_characteristicCellPairMap_fst_apply C' i' p).symm
 
 /-- **A map carrying the characteristic map of `i` onto that of `i'` sends the cellular basis
 vector of `i` to the cellular basis vector of `i'`**, with coefficients in a ring. -/
