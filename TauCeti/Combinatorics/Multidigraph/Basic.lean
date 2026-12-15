@@ -13,10 +13,13 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 # Finite multidigraphs
 
 A `MultiDiGraph V E` is a finite set of vertices `vertices : Finset V`, a finite set of edges
-`edges : Finset E` and an edge map `edgeMap : E → V × V` sending every edge to its ordered pair of
-endpoints, which lie in `vertices`. Distinct edges with the same endpoints remain distinct, so
-parallel edges are counted with their multiplicities. Edges are directed from the first to the
-second endpoint; a loop at `v` is an edge with both endpoints `v`.
+`edges : Finset E` and an edge map `edgeMap : edges → V × V` sending every edge to its ordered pair
+of endpoints, which lie in `vertices`. Elements of `E` that are not edges have no endpoints, so two
+multidigraphs are equal as soon as their vertices, edges and endpoints agree
+(`TauCeti.MultiDiGraph.ext`). Sets of edges are finsets of the subtype `G.edges`. Distinct edges
+with the same endpoints remain distinct, so parallel edges are counted with their multiplicities.
+Edges are directed from the first to the second endpoint; a loop at `v` is an edge with both
+endpoints `v`.
 
 We define in- and out-degrees, regularity (every vertex has in- and out-degree `r`), the set and
 the multiset of out-neighbours of a vertex or a vertex set, the edges leaving a vertex set and the
@@ -34,12 +37,13 @@ per dart. Finally we define vertex expansion and bipartite vertex expansion.
   `MultiDiGraph.neighbourhoodAsMultiset`, `MultiDiGraph.neighbourhoodOfSetAsMultiset`,
   `MultiDiGraph.cut`, `MultiDiGraph.eST`.
 * `MultiDiGraph.adjacencyMatrix`, `MultiDiGraph.randomWalkMatrix`.
-* `TauCeti.SimpleGraphtoMultiDiGraph`: a simple graph as a multidigraph, one edge per dart.
+* `SimpleGraph.toMultiDiGraph`: a simple graph as a multidigraph, one edge per dart.
 * `TauCeti.vertexExpander`, `TauCeti.isBipartiteWithLeft`, `TauCeti.isBalancedLeftRegularBipartite`,
   `TauCeti.isBipartiteVertexExpander`.
 
 ## Main results
 
+* `MultiDiGraph.ext`: extensionality in the vertices, the edges and their endpoints.
 * `MultiDiGraph.sum_outDegree`, `MultiDiGraph.sum_inDegree`: both degree sums count the edges.
 * `MultiDiGraph.sum_adjacencyMatrix_row`, `MultiDiGraph.sum_adjacencyMatrix_col`: the row sums
   of the adjacency matrix are the out-degrees and its column sums the in-degrees, and
@@ -51,8 +55,8 @@ per dart. Finally we define vertex expansion and bipartite vertex expansion.
 * `MultiDiGraph.card_neighbourhoodOfSetAsMultiset`: the multiset neighbourhood of a set has the
   sum of the out-degrees as its size, and `MultiDiGraph.card_neighbourhoodOfSet_le` bounds the
   neighbourhood by it.
-* `SimpleGraphtoMultiDiGraph_adjacencyMatrix`, `SimpleGraphtoMultiDiGraph_outDegree`,
-  `SimpleGraphtoMultiDiGraph_inDegree`, `SimpleGraphtoMultiDiGraph_isRegularOfDegree`: the
+* `SimpleGraph.toMultiDiGraph_adjacencyMatrix`, `SimpleGraph.toMultiDiGraph_outDegree`,
+  `SimpleGraph.toMultiDiGraph_inDegree`, `SimpleGraph.toMultiDiGraph_isRegularOfDegree`: the
   multidigraph of a simple graph has the same adjacency matrix and degrees.
 
 ## References
@@ -71,20 +75,35 @@ namespace TauCeti
 open Finset
 
 /-- A finite directed multigraph: a finite set of vertices, a finite set of edges, and a map
-sending each edge to its ordered pair of endpoints, which are vertices. -/
+sending each edge to its ordered pair of endpoints, which are vertices. The map is defined only on
+the edges, so elements of `E` outside `edges` carry no endpoints. -/
 structure MultiDiGraph (V E : Type*) where
   /-- graph vertices -/
   vertices : Finset V
   /-- graph edges -/
   edges : Finset E
   /-- map from each edge to the vertices it connects -/
-  edgeMap : E → V × V
+  edgeMap : edges → V × V
   /-- both endpoints of every edge are vertices -/
-  edgesValid : ∀ e ∈ edges, edgeMap e ∈ vertices ×ˢ vertices
+  edgesValid : ∀ e, edgeMap e ∈ vertices ×ˢ vertices
 
 namespace MultiDiGraph
 
 variable {V E : Type*} (G : MultiDiGraph V E)
+
+/-- Two multidigraphs are equal if they have the same vertices, the same edges and the same
+endpoints of every edge. -/
+@[ext]
+theorem ext {G H : MultiDiGraph V E} (hvertices : G.vertices = H.vertices)
+    (hedges : G.edges = H.edges)
+    (hedgeMap : ∀ e (hG : e ∈ G.edges) (hH : e ∈ H.edges),
+      G.edgeMap ⟨e, hG⟩ = H.edgeMap ⟨e, hH⟩) : G = H := by
+  obtain ⟨vG, eG, mG, hG⟩ := G
+  obtain ⟨vH, eH, mH, hH⟩ := H
+  obtain rfl : vG = vH := hvertices
+  obtain rfl : eG = eH := hedges
+  obtain rfl : mG = mH := funext fun e ↦ hedgeMap e e.property e.property
+  rfl
 
 /-! ### Degrees and regularity -/
 
@@ -93,15 +112,15 @@ section Degree
 variable [DecidableEq V]
 
 /-- The outgoing edges of a vertex: the edges whose first endpoint is that vertex. -/
-def incidentOutEdges (v : V) : Finset E :=
-  {e ∈ G.edges | (G.edgeMap e).fst = v}
+def incidentOutEdges (v : V) : Finset G.edges :=
+  {e | (G.edgeMap e).fst = v}
 
 /-- The out-degree of a vertex: the number of its outgoing edges, with multiplicity. -/
 def OutDegree (v : V) : ℕ := #(G.incidentOutEdges v)
 
 /-- The incoming edges of a vertex: the edges whose second endpoint is that vertex. -/
-def incidentInEdges (v : V) : Finset E :=
-  {e ∈ G.edges | (G.edgeMap e).snd = v}
+def incidentInEdges (v : V) : Finset G.edges :=
+  {e | (G.edgeMap e).snd = v}
 
 /-- The in-degree of a vertex: the number of its incoming edges, with multiplicity. -/
 def InDegree (v : V) : ℕ := #(G.incidentInEdges v)
@@ -116,14 +135,14 @@ variable {G}
 
 /-- The outgoing edges of `v` are the edges with first endpoint `v`. -/
 @[simp]
-theorem mem_incidentOutEdges {v : V} {e : E} :
-    e ∈ G.incidentOutEdges v ↔ e ∈ G.edges ∧ (G.edgeMap e).fst = v := by
+theorem mem_incidentOutEdges {v : V} {e : G.edges} :
+    e ∈ G.incidentOutEdges v ↔ (G.edgeMap e).fst = v := by
   simp [incidentOutEdges]
 
 /-- The incoming edges of `v` are the edges with second endpoint `v`. -/
 @[simp]
-theorem mem_incidentInEdges {v : V} {e : E} :
-    e ∈ G.incidentInEdges v ↔ e ∈ G.edges ∧ (G.edgeMap e).snd = v := by
+theorem mem_incidentInEdges {v : V} {e : G.edges} :
+    e ∈ G.incidentInEdges v ↔ (G.edgeMap e).snd = v := by
   simp [incidentInEdges]
 
 variable (G) in
@@ -144,26 +163,28 @@ theorem regular_iff : G.regular ↔ ∃ r : ℕ, G.isRegularOfDegree r := Iff.rf
 /-- The out-degrees of the vertices sum to the number of edges. -/
 theorem sum_outDegree : ∑ v ∈ G.vertices, G.OutDegree v = #G.edges := by
   simp only [outDegree_def, incidentOutEdges]
-  exact (card_eq_sum_card_fiberwise fun e he => (mem_product.1 (G.edgesValid e he)).1).symm
+  rw [← Fintype.card_coe G.edges, ← card_univ]
+  exact (card_eq_sum_card_fiberwise fun e _ => (mem_product.1 (G.edgesValid e)).1).symm
 
 /-- The in-degrees of the vertices sum to the number of edges. -/
 theorem sum_inDegree : ∑ v ∈ G.vertices, G.InDegree v = #G.edges := by
   simp only [inDegree_def, incidentInEdges]
-  exact (card_eq_sum_card_fiberwise fun e he => (mem_product.1 (G.edgesValid e he)).2).symm
+  rw [← Fintype.card_coe G.edges, ← card_univ]
+  exact (card_eq_sum_card_fiberwise fun e _ => (mem_product.1 (G.edgesValid e)).2).symm
 
 /-- A vertex outside the vertex set has no outgoing edges. -/
 theorem outDegree_eq_zero_of_notMem {v : V} (hv : v ∉ G.vertices) : G.OutDegree v = 0 := by
   rw [outDegree_def, card_eq_zero, eq_empty_iff_forall_notMem]
   intro e he
-  obtain ⟨he', rfl⟩ := mem_incidentOutEdges.1 he
-  exact hv (mem_product.1 (G.edgesValid e he')).1
+  obtain rfl := mem_incidentOutEdges.1 he
+  exact hv (mem_product.1 (G.edgesValid e)).1
 
 /-- A vertex outside the vertex set has no incoming edges. -/
 theorem inDegree_eq_zero_of_notMem {v : V} (hv : v ∉ G.vertices) : G.InDegree v = 0 := by
   rw [inDegree_def, card_eq_zero, eq_empty_iff_forall_notMem]
   intro e he
-  obtain ⟨he', rfl⟩ := mem_incidentInEdges.1 he
-  exact hv (mem_product.1 (G.edgesValid e he')).2
+  obtain rfl := mem_incidentInEdges.1 he
+  exact hv (mem_product.1 (G.edgesValid e)).2
 
 end Degree
 
@@ -182,16 +203,12 @@ def neighbourhood (v : V) : Finset V :=
 def neighbourhoodOfSet (vs : Finset V) : Finset V := vs.biUnion G.neighbourhood
 
 /-- The cut of a vertex set `S`: the edges from `S` to the other vertices. -/
-def cut (S : Finset V) : Finset E :=
-  G.edges.filter (fun e =>
-    let (u, v) := G.edgeMap e
-    u ∈ S ∧ v ∈ G.vertices \ S)
+def cut (S : Finset V) : Finset G.edges :=
+  {e | (G.edgeMap e).fst ∈ S ∧ (G.edgeMap e).snd ∈ G.vertices \ S}
 
 /-- The number of edges from a vertex set `S` to a vertex set `T`. -/
 def eST (S : Finset V) (T : Finset V) : ℕ :=
-  #(G.edges.filter (fun e =>
-    let (u, v) := G.edgeMap e
-    u ∈ S ∧ v ∈ T))
+  #{e | (G.edgeMap e).fst ∈ S ∧ (G.edgeMap e).snd ∈ T}
 
 /-- The neighbourhood of a vertex as a multiset: the second endpoints of its outgoing edges,
 each with its multiplicity. -/
@@ -208,8 +225,8 @@ variable {G}
 /-- The neighbours of `v` are the second endpoints of the edges starting at `v`. -/
 @[simp]
 theorem mem_neighbourhood {v w : V} :
-    w ∈ G.neighbourhood v ↔ ∃ e ∈ G.edges, G.edgeMap e = (v, w) := by
-  simp only [neighbourhood, mem_image, mem_incidentOutEdges, and_assoc, Prod.ext_iff]
+    w ∈ G.neighbourhood v ↔ ∃ e, G.edgeMap e = (v, w) := by
+  simp only [neighbourhood, mem_image, mem_incidentOutEdges, Prod.ext_iff]
 
 /-- The neighbours of a vertex set are the neighbours of its vertices. -/
 @[simp]
@@ -220,8 +237,8 @@ theorem mem_neighbourhoodOfSet {vs : Finset V} {w : V} :
 /-- Neighbours are vertices. -/
 theorem neighbourhood_subset_vertices (v : V) : G.neighbourhood v ⊆ G.vertices := by
   intro w hw
-  obtain ⟨e, he, hev⟩ := mem_neighbourhood.1 hw
-  have := (mem_product.1 (G.edgesValid e he)).2
+  obtain ⟨e, hev⟩ := mem_neighbourhood.1 hw
+  have := (mem_product.1 (G.edgesValid e)).2
   rwa [hev] at this
 
 /-- Neighbours of a vertex set are vertices. -/
@@ -270,14 +287,14 @@ theorem card_neighbourhoodOfSet_le (vs : Finset V) :
     #(G.neighbourhoodOfSet vs) ≤ ∑ v ∈ vs, G.OutDegree v :=
   card_biUnion_le.trans (sum_le_sum fun v _ => card_neighbourhood_le_outDegree v)
 
--- The pattern-matching `let` in `cut` and `eST` unfolds to the projections by structure eta.
 /-- The cut of `S` as a filter of the edges. -/
 theorem cut_eq_filter (S : Finset V) :
-    G.cut S = {e ∈ G.edges | (G.edgeMap e).fst ∈ S ∧ (G.edgeMap e).snd ∈ G.vertices \ S} := (rfl)
+    G.cut S = ({e | (G.edgeMap e).fst ∈ S ∧ (G.edgeMap e).snd ∈ G.vertices \ S} : Finset _) :=
+  (rfl)
 
 /-- `eST S T` counts the edges with first endpoint in `S` and second endpoint in `T`. -/
 theorem eST_eq_card_filter (S T : Finset V) :
-    G.eST S T = #{e ∈ G.edges | (G.edgeMap e).fst ∈ S ∧ (G.edgeMap e).snd ∈ T} := (rfl)
+    G.eST S T = #{e | (G.edgeMap e).fst ∈ S ∧ (G.edgeMap e).snd ∈ T} := (rfl)
 
 /-- The cut of `S` consists of the edges from `S` to the vertices outside `S`. -/
 theorem card_cut (S : Finset V) : #(G.cut S) = G.eST S (G.vertices \ S) := by
@@ -294,14 +311,14 @@ variable [DecidableEq V]
 /-- The adjacency matrix of a multidigraph: the entry at `(u, v)` is the number of edges from
 `u` to `v`. -/
 def adjacencyMatrix : Matrix V V ℕ :=
-  Matrix.of (fun u v => #{e ∈ G.edges | (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v})
+  Matrix.of (fun u v => #{e | (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v})
 
 variable {G}
 
 /-- The entry of the adjacency matrix at `(u, v)` counts the edges from `u` to `v`. -/
 @[simp]
 theorem adjacencyMatrix_apply (u v : V) :
-    G.adjacencyMatrix u v = #{e ∈ G.edges | (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v} :=
+    G.adjacencyMatrix u v = #{e | (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v} :=
   (rfl)
 
 /-- The number of edges between two vertex sets is the sum of the adjacency counts. -/
@@ -316,15 +333,15 @@ theorem eST_eq_sum_adjacencyMatrix (S T : Finset V) :
 theorem adjacencyMatrix_eq_zero_of_notMem_left {u : V} (hu : u ∉ G.vertices) (v : V) :
     G.adjacencyMatrix u v = 0 := by
   rw [adjacencyMatrix_apply, card_eq_zero, filter_eq_empty_iff]
-  rintro e he ⟨rfl, -⟩
-  exact hu (mem_product.1 (G.edgesValid e he)).1
+  rintro e - ⟨rfl, -⟩
+  exact hu (mem_product.1 (G.edgesValid e)).1
 
 /-- The adjacency matrix vanishes on the columns of the non-vertices. -/
 theorem adjacencyMatrix_eq_zero_of_notMem_right (u : V) {v : V} (hv : v ∉ G.vertices) :
     G.adjacencyMatrix u v = 0 := by
   rw [adjacencyMatrix_apply, card_eq_zero, filter_eq_empty_iff]
-  rintro e he ⟨-, rfl⟩
-  exact hv (mem_product.1 (G.edgesValid e he)).2
+  rintro e - ⟨-, rfl⟩
+  exact hv (mem_product.1 (G.edgesValid e)).2
 
 variable [Fintype V]
 
@@ -424,74 +441,82 @@ end Matrix
 
 end MultiDiGraph
 
+end TauCeti
+
 /-! ### Simple graphs as multidigraphs -/
 
-section SimpleGraph
+namespace SimpleGraph
+
+open Finset TauCeti
 
 variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- A simple graph as a symmetric multidigraph: one arc per dart. -/
-def SimpleGraphtoMultiDiGraph : MultiDiGraph V G.Dart where
-  vertices := Finset.univ
-  edges := Finset.univ
-  edgeMap := fun d => (d.fst, d.snd)
-  edgesValid := by
-    intro e _
-    simp
+def toMultiDiGraph : MultiDiGraph V G.Dart where
+  vertices := univ
+  edges := univ
+  edgeMap d := (d.val.fst, d.val.snd)
+  edgesValid _ := by simp
 
 /-- Every vertex of a simple graph is a vertex of its multidigraph. -/
 @[simp]
-theorem SimpleGraphtoMultiDiGraph_vertices : (SimpleGraphtoMultiDiGraph G).vertices = univ :=
-  (rfl)
+theorem toMultiDiGraph_vertices : G.toMultiDiGraph.vertices = univ := (rfl)
 
 /-- The edges of the multidigraph of a simple graph are all its darts. -/
 @[simp]
-theorem SimpleGraphtoMultiDiGraph_edges : (SimpleGraphtoMultiDiGraph G).edges = univ := (rfl)
+theorem toMultiDiGraph_edges : G.toMultiDiGraph.edges = univ := (rfl)
 
 /-- A dart is an edge from its first to its second vertex. -/
 @[simp]
-theorem SimpleGraphtoMultiDiGraph_edgeMap (d : G.Dart) :
-    (SimpleGraphtoMultiDiGraph G).edgeMap d = (d.fst, d.snd) := (rfl)
+theorem toMultiDiGraph_edgeMap (d : G.toMultiDiGraph.edges) :
+    G.toMultiDiGraph.edgeMap d = (d.val.fst, d.val.snd) := (rfl)
+
+/-- Counting edges of the multidigraph of a simple graph is counting darts. -/
+private theorem card_filter_toMultiDiGraph_edges (p : G.Dart → Prop) [DecidablePred p] :
+    #{d : G.toMultiDiGraph.edges | p d} = #{d : G.Dart | p d} :=
+  card_nbij' Subtype.val (fun d ↦ ⟨d, by simp⟩) (fun _ h ↦ by simpa using h)
+    (fun _ h ↦ by simpa using h) (fun _ _ ↦ rfl) fun _ _ ↦ rfl
 
 variable [DecidableEq V]
 
 /-- The adjacency matrix of the multidigraph of a simple graph is its adjacency matrix. -/
-theorem SimpleGraphtoMultiDiGraph_adjacencyMatrix :
-    (SimpleGraphtoMultiDiGraph G).adjacencyMatrix = G.adjMatrix ℕ := by
+theorem toMultiDiGraph_adjacencyMatrix :
+    G.toMultiDiGraph.adjacencyMatrix = G.adjMatrix ℕ := by
   ext u v
-  rw [MultiDiGraph.adjacencyMatrix_apply, SimpleGraph.adjMatrix_apply]
+  simp only [MultiDiGraph.adjacencyMatrix_apply, toMultiDiGraph_edgeMap, adjMatrix_apply]
+  rw [G.card_filter_toMultiDiGraph_edges fun d ↦ d.fst = u ∧ d.snd = v]
   split_ifs with h
   · rw [card_eq_one]
-    refine ⟨⟨(u, v), h⟩, eq_singleton_iff_unique_mem.2 ⟨by simp [SimpleGraphtoMultiDiGraph], ?_⟩⟩
-    intro d hd
+    refine ⟨⟨(u, v), h⟩, eq_singleton_iff_unique_mem.2 ⟨by simp, fun d hd ↦ ?_⟩⟩
     obtain ⟨-, h1, h2⟩ := mem_filter.1 hd
-    exact (SimpleGraph.Dart.ext_iff _ _).2 (Prod.ext h1 h2)
+    exact (Dart.ext_iff _ _).2 (Prod.ext h1 h2)
   · rw [card_eq_zero, filter_eq_empty_iff]
-    intro d _ hd
-    simp only [SimpleGraphtoMultiDiGraph] at hd
-    exact h (hd.1 ▸ hd.2 ▸ d.adj)
+    exact fun d _ hd ↦ h (hd.1 ▸ hd.2 ▸ d.adj)
 
 /-- The out-degrees of the multidigraph of a simple graph are its degrees. -/
-theorem SimpleGraphtoMultiDiGraph_outDegree (v : V) :
-    (SimpleGraphtoMultiDiGraph G).OutDegree v = G.degree v := by
-  simp only [MultiDiGraph.outDegree_def, MultiDiGraph.incidentOutEdges,
-    SimpleGraphtoMultiDiGraph_edges, SimpleGraphtoMultiDiGraph_edgeMap]
+theorem toMultiDiGraph_outDegree (v : V) : G.toMultiDiGraph.OutDegree v = G.degree v := by
+  simp only [MultiDiGraph.outDegree_def, MultiDiGraph.incidentOutEdges, toMultiDiGraph_edgeMap]
+  rw [G.card_filter_toMultiDiGraph_edges fun d ↦ d.fst = v]
   exact G.dart_fst_fiber_card_eq_degree v
 
 /-- The in-degrees of the multidigraph of a simple graph are its degrees. -/
-theorem SimpleGraphtoMultiDiGraph_inDegree (v : V) :
-    (SimpleGraphtoMultiDiGraph G).InDegree v = G.degree v := by
-  rw [MultiDiGraph.inDegree_def, ← G.dart_fst_fiber_card_eq_degree v]
-  refine card_nbij' SimpleGraph.Dart.symm SimpleGraph.Dart.symm ?_ ?_ ?_ ?_ <;> intro d hd <;>
-    simp_all [SimpleGraphtoMultiDiGraph, MultiDiGraph.incidentInEdges]
+theorem toMultiDiGraph_inDegree (v : V) : G.toMultiDiGraph.InDegree v = G.degree v := by
+  simp only [MultiDiGraph.inDegree_def, MultiDiGraph.incidentInEdges, toMultiDiGraph_edgeMap]
+  rw [G.card_filter_toMultiDiGraph_edges fun d ↦ d.snd = v, ← G.dart_fst_fiber_card_eq_degree v]
+  exact card_nbij' Dart.symm Dart.symm (fun _ h ↦ by simpa using h) (fun _ h ↦ by simpa using h)
+    (fun d _ ↦ d.symm_symm) fun d _ ↦ d.symm_symm
 
 /-- The multidigraph of a `d`-regular simple graph is regular of degree `d`. -/
-theorem SimpleGraphtoMultiDiGraph_isRegularOfDegree (d : ℕ) (h : G.IsRegularOfDegree d) :
-    (SimpleGraphtoMultiDiGraph G).isRegularOfDegree d := fun v _ =>
-  ⟨(SimpleGraphtoMultiDiGraph_outDegree G v).trans (h.degree_eq v),
-    (SimpleGraphtoMultiDiGraph_inDegree G v).trans (h.degree_eq v)⟩
+theorem toMultiDiGraph_isRegularOfDegree (d : ℕ) (h : G.IsRegularOfDegree d) :
+    G.toMultiDiGraph.isRegularOfDegree d := fun v _ =>
+  ⟨(G.toMultiDiGraph_outDegree v).trans (h.degree_eq v),
+    (G.toMultiDiGraph_inDegree v).trans (h.degree_eq v)⟩
 
 end SimpleGraph
+
+namespace TauCeti
+
+open Finset
 
 /-! ### Vertex expansion -/
 
@@ -510,9 +535,9 @@ edge joins two vertices both in `vleft` or both outside it. -/
 def isBipartiteWithLeft (G : MultiDiGraph V E) (vleft : Finset V) : Prop :=
   vleft ⊆ G.vertices
   ∧ (∀ u ∈ vleft, ∀ v ∈ vleft,
-  ¬ (∃ e ∈ G.edges, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v ))
+  ¬ (∃ e, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v ))
   ∧ (∀ u ∉ vleft, ∀ v ∉ vleft,
-  ¬ (∃ e ∈ G.edges, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v ))
+  ¬ (∃ e, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v ))
 
 /-- A multidigraph is in the class `Bip(n, r)` with left part `vleft`: it is bipartite with left
 part `vleft` of `n` vertices out of `2 n`, and every left vertex has out-degree `r`. -/
@@ -548,8 +573,8 @@ omit [DecidableEq V] in
 /-- Unfolding `isBipartiteWithLeft`. -/
 theorem isBipartiteWithLeft_iff {vleft : Finset V} :
     isBipartiteWithLeft G vleft ↔ vleft ⊆ G.vertices ∧
-      (∀ u ∈ vleft, ∀ v ∈ vleft, ¬ ∃ e ∈ G.edges, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v) ∧
-      ∀ u ∉ vleft, ∀ v ∉ vleft, ¬ ∃ e ∈ G.edges, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v :=
+      (∀ u ∈ vleft, ∀ v ∈ vleft, ¬ ∃ e, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v) ∧
+      ∀ u ∉ vleft, ∀ v ∉ vleft, ¬ ∃ e, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v :=
   Iff.rfl
 
 /-- Unfolding `isBalancedLeftRegularBipartite`. -/
