@@ -37,7 +37,8 @@ compares the mapping cone of the first map with the third term.
   `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v`: the projections of
   the mapping cocone are natural in commutative squares.
 * `CochainComplex.mappingCocone.lift_comp_shiftFunctor_map_mappingCone_map`: the lift
-  `x ↦ (α x, 0)` to the mapping cocone is natural in commutative squares.
+  `x ↦ (α x, β x)` to the mapping cocone is natural in commutative squares compatible with `α`
+  and `β`.
 * `CochainComplex.mappingCocone.inl_v_d`, `CochainComplex.mappingCocone.inr_v_d`: the
   differential of the mapping cocone on the two inclusions; in particular `inr φ` sends cocycles
   to cocycles (`CochainComplex.mappingCocone.comp_inr_v_d_eq_zero`).
