@@ -15,6 +15,7 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.Data.ZMod.IntCast
 import TauCeti.RingTheory.Jacobson.DimensionLEOne
 import TauCeti.RingTheory.KrullDimension.GenericFiber
@@ -33,7 +34,7 @@ residue sets that the small-prime half of the geometric sieve takes as its input
 Only large primes are covered: the vertical fibre `Y = V(p₀)` has codimension one and
 `#Y(𝔽_{p₀}) = p₀ ⁿ`. The codimension is that of `Y` in `𝔸ⁿ_ℤ`, of dimension `n + 1`, and
 bounds the dimension `d` of the generic fibre `Y_ℚ` by `n - k`
-(`TauCeti.ringKrullDim_quotient_map_map_algebraMap_add_one_le`).
+(`TauCeti.ringKrullDim_quotient_map_map_intCastRingHom_le`).
 
 The proof needs no spreading out of the generic fibre. A linear Noether normalization
 `ℚ[y₁, …, y_e] → ℚ[x₁, …, xₙ] ⧸ I ℚ[x₁, …, xₙ]`, with `e ≤ d` and the `yᵢ` linear forms in the
@@ -50,8 +51,6 @@ so `#Y(𝔽_p) ≤ (∏ⱼ deg Qⱼ) · p ^ e`.
   and forms `L` above, which the large-prime half of the geometric sieve also uses.
 * `TauCeti.GeometricSieve.exists_ncard_zmod_points_le_of_ringKrullDim_map_le`: the bound when the
   generic fibre has dimension at most `d`.
-* `TauCeti.GeometricSieve.ringKrullDim_quotient_map_map_intCastRingHom_le`: if `Y` has dimension
-  at most `d + 1`, its generic fibre has dimension at most `d`.
 * `TauCeti.GeometricSieve.exists_ncard_zmod_points_le`: the bound when `Y` has dimension at most
   `d + 1`, that is, codimension at least `n - d` in `𝔸ⁿ_ℤ`.
 
@@ -83,20 +82,14 @@ private theorem ncard_setOf_forall_aeval_eval₂_eq_zero_le [Fintype ι] {e : �
   -- The polynomial in `xⱼ` left over once the values `b` of `L` are fixed.
   let R (b : Fin e → ZMod p) (j : ι) : Polynomial (ZMod p) :=
     (Q j).map (aeval (R := ℤ) b).toRingHom
-  have hR (b) (j) : R b j ≠ 0 := by
-    intro h0
-    have h := congrArg (fun q ↦ q.coeff (Q j).natDegree) h0
-    rw [Polynomial.coeff_map, Polynomial.coeff_natDegree, hQ, Polynomial.coeff_zero] at h
-    exact hc j (by simpa using h)
+  have hR (b) (j) : R b j ≠ 0 := Polynomial.map_aeval_ne_zero (hQ j) b (by simpa using hc j)
   have hsub : {a : ι → ZMod p | ∀ j, aeval a ((Q j).eval₂ (aeval L).toRingHom (X j)) = 0} ⊆
       ↑(Finset.univ.biUnion fun b ↦ Fintype.piFinset fun j ↦ (R b j).roots.toFinset) := by
     intro a ha
     simp only [Finset.coe_biUnion, Finset.coe_univ, Set.mem_univ, Set.iUnion_true,
       Set.mem_iUnion, Finset.mem_coe, Fintype.mem_piFinset, Multiset.mem_toFinset]
     refine ⟨fun i ↦ aeval a (L i), fun j ↦ (Polynomial.mem_roots (hR _ j)).mpr ?_⟩
-    have h := ha j
-    rw [← AlgHom.coe_toRingHom, Polynomial.hom_eval₂] at h
-    simpa [R, Polynomial.eval_map, ← AlgHom.comp_toRingHom, comp_aeval] using h
+    simpa only [R, Polynomial.IsRoot.def, aeval_polynomial_eval₂_X] using ha j
   refine (Set.ncard_le_ncard hsub (Finset.finite_toSet _)).trans ?_
   rw [Set.ncard_coe_finset]
   refine Finset.card_biUnion_le.trans ?_
@@ -179,21 +172,6 @@ theorem exists_ncard_zmod_points_le_of_ringKrullDim_map_le [Finite ι]
   have h := ha _ (hnG j)
   rw [map_mul, aeval_C, algebraMap_int_eq, eq_intCast] at h
   exact (mul_eq_zero.mp h).resolve_left (hM₀ p hpM (.inr j))
-
-/-- If `Y = Spec (ℤ[ι] ⧸ I)` has Krull dimension at most `d + 1`, its generic fibre
-`ℚ[ι] ⧸ I ℚ[ι]` has Krull dimension at most `d`. -/
-theorem ringKrullDim_quotient_map_map_intCastRingHom_le [Finite ι] (I : Ideal (MvPolynomial ι ℤ))
-    {d : ℕ} (hd : ringKrullDim (MvPolynomial ι ℤ ⧸ I) ≤ d + 1) :
-    ringKrullDim (MvPolynomial ι ℚ ⧸ I.map (map (Int.castRingHom ℚ))) ≤ d := by
-  have h := (ringKrullDim_quotient_map_map_algebraMap_add_one_le (K := ℚ) Int.not_isField I).trans
-    hd
-  rw [algebraMap_int_eq] at h
-  generalize ringKrullDim (MvPolynomial ι ℚ ⧸ I.map (map (Int.castRingHom ℚ))) = D at h ⊢
-  induction D using WithBot.recBotCoe with
-  | bot => exact bot_le
-  | coe D =>
-    norm_cast at h ⊢
-    exact (ENat.add_le_add_iff_right ENat.one_ne_top).mp h
 
 /-- **Uniform bound for points of a subscheme modulo `p`.** Let `Y = Spec (ℤ[ι] ⧸ I)` have Krull
 dimension at most `d + 1`; for `ι` of cardinality `n` this says that `Y` has codimension at least

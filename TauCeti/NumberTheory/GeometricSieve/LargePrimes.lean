@@ -14,10 +14,12 @@ import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.Analysis.MvPolynomial.L1Norm
-import TauCeti.Data.Int.CardIntervalMod
+import TauCeti.Data.Set.Card
 import TauCeti.Data.ZMod.IntCast
 import TauCeti.NumberTheory.PrimeFactors.Bounds
+import TauCeti.RingTheory.KrullDimension.GenericFiber
 
 /-!
 # The large-prime half of the geometric sieve
@@ -50,6 +52,8 @@ For the others, `a mod p ∈ Y(𝔽_p)` gives `Gⱼ(a) ≡ 0 mod p` for every `j
 
 ## Main results
 
+* `TauCeti.GeometricSieve.exists_card_primeFactors_eval_le`: the values of a fixed integral
+  polynomial at the integer points of `r • B` have `O(1)` prime divisors `p > r`.
 * `TauCeti.GeometricSieve.exists_finite_and_ncard_pairs_large_prime_le_of_ringKrullDim_map_le`: the
   bound for pairs when the generic fibre has dimension at most `d`.
 * `TauCeti.GeometricSieve.exists_finite_and_ncard_pairs_large_prime_le`: the bound for pairs when
@@ -72,67 +76,20 @@ namespace TauCeti.GeometricSieve
 
 variable {ι : Type*}
 
-/-- Evaluating `Q(L; xⱼ)` at a point `a` evaluates the polynomial `Q(y; T)` at `y = L(a)` and
-`T = aⱼ`. -/
-private theorem aeval_eval₂_X {σ τ S : Type*} [CommRing S] (L : σ → MvPolynomial τ ℤ)
-    (Q : Polynomial (MvPolynomial σ ℤ)) (j : τ) (a : τ → S) :
-    aeval a (Q.eval₂ (aeval L).toRingHom (X j)) =
-      (Q.map (aeval fun i ↦ aeval a (L i)).toRingHom).eval (a j) := by
-  rw [Polynomial.eval_map, ← comp_aeval, ← AlgHom.coe_toRingHom, Polynomial.hom_eval₂,
-    AlgHom.coe_toRingHom, aeval_X, AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe,
-    AlgHom.comp_toRingHom]
-
-/-- The linear form `∑ₖ Mᵢₖ xₖ` takes the value `(M a)ᵢ` at a point `a`. -/
-private theorem aeval_sum_C_mul_X {κ S : Type*} [Fintype ι] [CommRing S] (M : Matrix κ ι ℤ)
-    (a : ι → ℤ) (i : κ) :
-    aeval (fun k ↦ (a k : S)) (∑ k, C (M i k) * X k) = ((M *ᵥ a) i : S) := by
-  simp [Matrix.mulVec, dotProduct]
-
-/-- A polynomial whose leading coefficient is an integer `c` stays nonzero after evaluating its
-coefficients at a point of a ring in which `c` is nonzero. -/
-private theorem map_aeval_ne_zero {σ S : Type*} [CommRing S] {Q : Polynomial (MvPolynomial σ ℤ)}
-    {c : ℤ} (hQ : Q.leadingCoeff = C c) (b : σ → S) (hc : (c : S) ≠ 0) :
-    Q.map (aeval b).toRingHom ≠ 0 := by
-  intro h0
-  have h := congrArg (fun q ↦ q.coeff Q.natDegree) h0
-  rw [Polynomial.coeff_map, Polynomial.coeff_natDegree, hQ, Polynomial.coeff_zero] at h
-  exact hc (by simpa using h)
-
-/-- The coordinates of an integer point of `r • B` are at most `r R` in absolute value, if the
-points of `B` have norm at most `R`. -/
-private theorem abs_le_of_mem_smul [Fintype ι] {B : Set (ι → ℝ)} {R r : ℝ}
-    (hR : ∀ x ∈ B, ‖x‖ ≤ R) (hr : 0 ≤ r) {a : ι → ℤ} (ha : (fun i ↦ (a i : ℝ)) ∈ r • B) (i : ι) :
-    |(a i : ℝ)| ≤ r * R := by
-  obtain ⟨x, hx, hxa⟩ := Set.mem_smul_set.mp ha
-  rw [← congrFun hxa i, Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_nonneg hr]
-  exact mul_le_mul_of_nonneg_left ((Real.norm_eq_abs _ ▸ norm_le_pi_norm x i).trans (hR x hx)) hr
-
-/-- The integer points of `r • B` lie in the box `[-⌊r R⌋, ⌊r R⌋] ^ ι`, if the points of `B` have
-norm at most `R`. -/
-private theorem mem_Icc_floor_of_mem_smul [Fintype ι] {B : Set (ι → ℝ)} {R r : ℝ}
-    (hR : ∀ x ∈ B, ‖x‖ ≤ R) (hr : 0 ≤ r) {a : ι → ℤ} (ha : (fun i ↦ (a i : ℝ)) ∈ r • B) (i : ι) :
-    a i ∈ Icc (-⌊r * R⌋) ⌊r * R⌋ := by
-  have h := abs_le.mp (abs_le_of_mem_smul hR hr ha i)
-  rw [mem_Icc, neg_le, Int.le_floor, Int.le_floor]
-  push_cast
-  exact ⟨by linarith, h.2⟩
-
-/-- The values of a fixed integral polynomial at the integer points of `r • B` have boundedly many
-prime divisors `p > r`, uniformly in `r ≥ 1`: the values are nonzero integers of size `O(r ^ D)`
-or zero. -/
-private theorem exists_card_primeFactors_eval_le {σ : Type*} [Finite σ] (P : MvPolynomial σ ℤ)
-    {B : Set (σ → ℝ)} (hB : Bornology.IsBounded B) :
+/-- `TauCeti.GeometricSieve.exists_card_primeFactors_eval_le` for finitely many variables. -/
+private theorem exists_card_primeFactors_eval_le_of_finite {σ : Type*} [Finite σ]
+    (P : MvPolynomial σ ℤ) {B : Set (σ → ℝ)} (hB : Bornology.IsBounded B) :
     ∃ c : ℕ, ∀ r : ℝ, 1 ≤ r → ∀ w : σ → ℤ, (fun i ↦ (w i : ℝ)) ∈ r • B →
       #((eval w P).natAbs.primeFactors.filter fun p : ℕ ↦ r < p) ≤ c := by
   let := Fintype.ofFinite σ
-  obtain ⟨R, -, hR⟩ := hB.exists_pos_norm_le
+  obtain ⟨R, -, hR⟩ := hB.exists_abs_le
   set R' := max 1 R
   obtain ⟨c, hc⟩ := pow_unbounded_of_one_lt (P.l1Norm * R' ^ P.totalDegree) one_lt_two
   refine ⟨c + P.totalDegree, fun r hr w hw ↦
     Nat.card_primeFactors_filter_gt_le_of_le_two_pow_mul_pow _ (zero_le_one.trans hr) ?_⟩
   have hw : ‖w‖ ≤ r * R' := (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i ↦ by
     rw [Int.norm_eq_abs]
-    exact (abs_le_of_mem_smul hR (zero_le_one.trans hr) hw i).trans
+    exact (abs_intCast_le_of_mem_smul hR (zero_le_one.trans hr) hw i).trans
       (mul_le_mul_of_nonneg_left (le_max_right _ _) (zero_le_one.trans hr))
   have hmax : max 1 ‖w‖ ≤ r * R' :=
     max_le (one_le_mul_of_one_le_of_one_le hr (le_max_left _ _)) hw
@@ -145,80 +102,54 @@ private theorem exists_card_primeFactors_eval_le {σ : Type*} [Finite σ] (P : M
     _ = P.l1Norm * R' ^ P.totalDegree * r ^ P.totalDegree := by ring
     _ ≤ 2 ^ c * r ^ P.totalDegree := by gcongr
 
-/-- An integer point `a ∈ r • B` is carried by an integral matrix `A` to an integer point of
-`r • A(B)`. -/
-private theorem mulVec_mem_smul_image [Fintype ι] {κ : Type*} (A : Matrix κ ι ℤ)
-    {B : Set (ι → ℝ)} {r : ℝ} {a : ι → ℤ} (ha : (fun i ↦ (a i : ℝ)) ∈ r • B) :
-    (fun k ↦ ((A *ᵥ a) k : ℝ)) ∈ r • ((A.map (Int.castRingHom ℝ)).mulVecLin '' B) := by
-  obtain ⟨x, hx, hxa⟩ := Set.mem_smul_set.mp ha
-  have hL : (fun k ↦ ((A *ᵥ a) k : ℝ)) = (A.map (Int.castRingHom ℝ)).mulVecLin
-      (fun i ↦ (a i : ℝ)) := by
-    funext k
-    exact (Int.castRingHom ℝ).map_mulVec A a k
-  rw [hL, ← hxa, map_smul]
-  exact Set.smul_mem_smul_set (Set.mem_image_of_mem _ hx)
+/-- **Large prime divisors of polynomial values.** The values of a fixed integral polynomial `P` at
+the integer points of `r • B`, for bounded `B`, have boundedly many prime divisors `p > r`,
+uniformly in `r ≥ 1`: the values are nonzero integers of size `O(r ^ D)`, or zero. -/
+theorem exists_card_primeFactors_eval_le {σ : Type*} (P : MvPolynomial σ ℤ)
+    {B : Set (σ → ℝ)} (hB : Bornology.IsBounded B) :
+    ∃ c : ℕ, ∀ r : ℝ, 1 ≤ r → ∀ w : σ → ℤ, (fun i ↦ (w i : ℝ)) ∈ r • B →
+      #((eval w P).natAbs.primeFactors.filter fun p : ℕ ↦ r < p) ≤ c := by
+  -- `P` involves only the finitely many variables in some `s`; restrict `B` to them.
+  obtain ⟨s, Q, rfl⟩ := P.exists_finset_rename
+  set π : (σ → ℝ) → (s → ℝ) := fun x i ↦ x i
+  have hB' : Bornology.IsBounded (π '' B) :=
+    Bornology.forall_isBounded_image_eval_iff.mp fun i ↦ by
+      simpa [Set.image_image, π] using Bornology.forall_isBounded_image_eval_iff.mpr hB i
+  obtain ⟨c, hc⟩ := exists_card_primeFactors_eval_le_of_finite Q hB'
+  refine ⟨c, fun r hr w hw ↦ ?_⟩
+  obtain ⟨x, hx, hxw⟩ := Set.mem_smul_set.mp hw
+  rw [eval_rename]
+  exact hc r hr _ (Set.mem_smul_set.mpr ⟨π x, Set.mem_image_of_mem π hx, by
+    funext i
+    simpa [π] using congrFun hxw i⟩)
 
-/-- For `p > r ≥ 1`, each residue class modulo `p` meets `[-⌊r R⌋, ⌊r R⌋]` in at most
-`⌊2 R⌋ + 2` integers. -/
-private theorem card_Icc_filter_intCast_eq_le {R r : ℝ} (hR : 0 ≤ R) (hr : 1 ≤ r) {p : ℕ}
-    (hp : r < p) (u : ZMod p) :
-    #{s ∈ Icc (-⌊r * R⌋) ⌊r * R⌋ | ((s : ℤ) : ZMod p) = u} ≤ ⌊2 * R⌋₊ + 2 := by
-  have hp' : (0 : ℝ) < p := by linarith
-  have hp0 : 0 < p := by exact_mod_cast hp'
-  have : NeZero p := ⟨hp0.ne'⟩
-  set L := ⌊r * R⌋
-  have hL0 : 0 ≤ L := Int.floor_nonneg.mpr (by positivity)
-  have hLr : (L : ℝ) ≤ r * R := Int.floor_le _
-  have hfilter : {s ∈ Icc (-L) L | ((s : ℤ) : ZMod p) = u} =
-      {s ∈ Ico (-L) (L + 1) | s ≡ (u.val : ℤ) [ZMOD p]} := by
-    rw [Finset.Ico_add_one_right_eq_Icc]
-    refine filter_congr fun s _ ↦ ?_
-    rw [← ZMod.intCast_eq_intCast_iff, Int.cast_natCast, ZMod.natCast_zmod_val]
-  have h₁ : ((#{s ∈ Ico (-L) (L + 1) | s ≡ (u.val : ℤ) [ZMOD p]} : ℚ) : ℝ) ≤
-      ((((L + 1 - -L : ℤ) : ℚ) / ((p : ℤ) : ℚ) + 1 : ℚ) : ℝ) := by
-    exact_mod_cast Int.card_Ico_filter_modEq_le (by exact_mod_cast hp0) (by omega) _
-  push_cast at h₁
-  -- `(2 L + 1) / p + 1 ≤ (2 r R + 1) / r + 1 ≤ 2 R + 2 < ⌊2 R⌋ + 3`.
-  have h₂ : ((L : ℝ) + 1 - -L) / p ≤ 2 * R + 1 := by
-    calc ((L : ℝ) + 1 - -L) / p ≤ (2 * L + 1) / r :=
-          by rw [show (L : ℝ) + 1 - -L = 2 * L + 1 by ring]
-             exact div_le_div_of_nonneg_left (by positivity) (by linarith) hp.le
-      _ ≤ (2 * (r * R) + 1) / r := by gcongr
-      _ = 2 * R + 1 / r := by field_simp
-      _ ≤ 2 * R + 1 := by gcongr; exact div_le_one_of_le₀ hr (by linarith)
-  have h₃ := Nat.lt_floor_add_one (2 * R)
-  have h₄ : (#{s ∈ Icc (-L) L | ((s : ℤ) : ZMod p) = u} : ℝ) < ⌊2 * R⌋₊ + 2 + 1 := by
-    rw [hfilter]
-    linarith
-  exact Nat.lt_add_one_iff.mp (by exact_mod_cast h₄)
-
-/-- For `p > r ≥ 1` not dividing the leading coefficients `cᵢ`, the points of the box
+/-- For `p > r` not dividing the leading coefficients `cᵢ`, the points of the box
 `[-⌊r R⌋, ⌊r R⌋] ^ ι` whose coordinates `aᵢ` are roots modulo `p` of `Qᵢ(b; T)` number at most
 `∏ᵢ deg Qᵢ · (⌊2 R⌋ + 2)`. -/
 private theorem card_piFinset_filter_eval_eq_zero_le [Fintype ι] [DecidableEq ι] {e : ℕ}
     (Q : ι → Polynomial (MvPolynomial (Fin e) ℤ)) (c : ι → ℤ)
     (hQ : ∀ j, (Q j).leadingCoeff = C (c j)) {p : ℕ} [Fact p.Prime]
-    (hc : ∀ j, (c j : ZMod p) ≠ 0) (b : Fin e → ZMod p) {R r : ℝ} (hR : 0 ≤ R) (hr : 1 ≤ r)
-    (hp : r < p) :
-    #(Fintype.piFinset fun i ↦ {s ∈ Icc (-⌊r * R⌋) ⌊r * R⌋ |
+    (hc : ∀ j, (c j : ZMod p) ≠ 0) (b : Fin e → ZMod p) {R r : ℝ} (hR : 0 ≤ R) (hp : r < p) :
+    #(Fintype.piFinset fun i ↦ {s ∈ Ico (-⌊r * R⌋) (⌊r * R⌋ + 1) |
         ((Q i).map (aeval b).toRingHom).eval ((s : ℤ) : ZMod p) = 0}) ≤
       ∏ i, (Q i).natDegree * (⌊2 * R⌋₊ + 2) := by
   classical
   rw [Fintype.card_piFinset]
   refine prod_le_prod fun i _ ↦ ?_
   set P := (Q i).map (aeval b).toRingHom
-  have hP : P ≠ 0 := map_aeval_ne_zero (hQ i) b (hc i)
-  calc #{s ∈ Icc (-⌊r * R⌋) ⌊r * R⌋ | P.eval ((s : ℤ) : ZMod p) = 0}
+  have hP : P ≠ 0 := Polynomial.map_aeval_ne_zero (hQ i) b (by simpa using hc i)
+  calc #{s ∈ Ico (-⌊r * R⌋) (⌊r * R⌋ + 1) | P.eval ((s : ℤ) : ZMod p) = 0}
       ≤ #(P.roots.toFinset.biUnion fun u ↦
-          {s ∈ Icc (-⌊r * R⌋) ⌊r * R⌋ | ((s : ℤ) : ZMod p) = u}) := by
+          {s ∈ Ico (-⌊r * R⌋) (⌊r * R⌋ + 1) | s ≡ (u.val : ℤ) [ZMOD p]}) := by
         refine card_le_card fun s hs ↦ ?_
         obtain ⟨hs, hPs⟩ := mem_filter.mp hs
-        exact mem_biUnion.mpr ⟨s, Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hP).mpr hPs),
-          mem_filter.mpr ⟨hs, rfl⟩⟩
-    _ ≤ ∑ u ∈ P.roots.toFinset, #{s ∈ Icc (-⌊r * R⌋) ⌊r * R⌋ | ((s : ℤ) : ZMod p) = u} :=
+        refine mem_biUnion.mpr ⟨s, Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hP).mpr hPs),
+          mem_filter.mpr ⟨hs, ?_⟩⟩
+        rw [← ZMod.intCast_eq_intCast_iff, Int.cast_natCast, ZMod.natCast_zmod_val]
+    _ ≤ ∑ u ∈ P.roots.toFinset, #{s ∈ Ico (-⌊r * R⌋) (⌊r * R⌋ + 1) | s ≡ (u.val : ℤ) [ZMOD p]} :=
         card_biUnion_le
     _ ≤ ∑ _u ∈ P.roots.toFinset, (⌊2 * R⌋₊ + 2) :=
-        sum_le_sum fun u _ ↦ card_Icc_filter_intCast_eq_le hR hr hp u
+        sum_le_sum fun u _ ↦ card_Ico_floor_filter_modEq_le_of_lt hR hp _
     _ = #P.roots.toFinset * (⌊2 * R⌋₊ + 2) := by rw [sum_const, smul_eq_mul]
     _ ≤ (Q i).natDegree * (⌊2 * R⌋₊ + 2) :=
         Nat.mul_le_mul_right _ ((Multiset.toFinset_card_le _).trans
@@ -259,22 +190,6 @@ private theorem exists_finite_ncard_pairs_le_of_le [Finite ι] {B : Set (ι → 
       _ ≤ K * r ^ Fintype.card ι * (M₀ + 1) := by gcongr; exact hcount r hr
       _ ≤ K * M₀ ^ Fintype.card ι * (M₀ + 1) := by gcongr
 
-/-- A prime `p` at which an integral polynomial `g` vanishes at the reduction of an integer point
-`a` with `g(a) ≠ 0` is a prime factor of `g(a)`. -/
-private theorem mem_primeFactors_natAbs_eval {p : ℕ} (hp : p.Prime) {a : ι → ℤ}
-    {g : MvPolynomial ι ℤ} (hg : eval a g ≠ 0) (h : aeval (fun i ↦ (a i : ZMod p)) g = 0) :
-    p ∈ (eval a g).natAbs.primeFactors := by
-  refine Nat.mem_primeFactors.mpr ⟨hp, ?_, Int.natAbs_ne_zero.mpr hg⟩
-  rw [← Int.natCast_dvd, ← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast (Int.castRingHom _),
-    ← aeval_eq_eval, ← aeval_ringHom_comp, Function.comp_def]
-  exact h
-
-/-- A set contained in a finset `F` is finite, with at most `#F` elements. -/
-private theorem finite_and_ncard_le_of_subset {α : Type*} {S : Set α} {F : Finset α}
-    (hS : S ⊆ F) {X : ℝ} (hF : (#F : ℝ) ≤ X) : S.Finite ∧ (S.ncard : ℝ) ≤ X :=
-  ⟨F.finite_toSet.subset hS, le_trans (by
-    exact_mod_cast (Set.ncard_le_ncard hS F.finite_toSet).trans (Set.ncard_coe_finset F).le) hF⟩
-
 /-- The pairs `(a, p)` with `a ∈ r • B` off `Y(ℤ)`, `p > r` prime and `a mod p ∈ Y(𝔽_p)` at which
 every `Gⱼ = Qⱼ(L; xⱼ)` vanishes number `O(r ^ e)`. -/
 private theorem exists_finite_ncard_pairs_forall_eq_zero_le [Fintype ι]
@@ -307,20 +222,24 @@ private theorem exists_finite_ncard_pairs_forall_eq_zero_le [Fintype ι]
   set P : (ι → ℤ) → Finset ℕ := fun a ↦
     s.biUnion fun g ↦ (eval a g).natAbs.primeFactors.filter fun p : ℕ ↦ r < p
   set F := hW.toFinset.biUnion fun b ↦ (E b).biUnion fun a ↦ (P a).image fun p ↦ (a, p)
-  refine finite_and_ncard_le_of_subset (F := F) ?_ ?_
+  refine (Set.finite_and_ncard_le_of_subset_finset (F := F) ?_).imp_right
+    fun h ↦ (Nat.cast_le.mpr h).trans ?_
   · rintro ⟨a, p⟩ ⟨ha, hp, hrp, ⟨f, hfI, hf⟩, hY, hG0⟩
     -- Some generator `g` of `I` does not vanish at `a`, and `p` divides `g(a)`.
     obtain ⟨g, hgs, hg⟩ : ∃ g ∈ s, eval a g ≠ 0 := by
       by_contra! h
       rw [← hs] at hfI
       exact hf ((Ideal.span_le.mpr fun g hg ↦ RingHom.mem_ker.mpr (h g hg)) hfI)
+    have hpg : p ∈ (eval a g).natAbs.primeFactors :=
+      ZMod.mem_primeFactors_natAbs_of_intCast_eq_zero hp hg (by
+        simpa [Function.comp_def, coe_aeval_eq_eval, hY g (hs ▸ Ideal.subset_span hgs)] using
+          (aeval_ringHom_comp (Int.castRingHom (ZMod p)) a g).symm)
     simp only [F, coe_biUnion, coe_image, Set.mem_iUnion]
-    refine ⟨M *ᵥ a, hW.mem_toFinset.mpr (mulVec_mem_smul_image M ha), a,
+    refine ⟨M *ᵥ a, hW.mem_toFinset.mpr (M.mulVec_mem_smul_image ha), a,
       mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun j ↦ Multiset.mem_toFinset.mpr
-        ((Polynomial.mem_roots (map_aeval_ne_zero (hQ j) _ (by simpa using hc j))).mpr
+        ((Polynomial.mem_roots (Polynomial.map_aeval_ne_zero (hQ j) _ (by simpa using hc j))).mpr
           (Polynomial.IsRoot.def.mpr ((hG a j).symm.trans (hG0 j)))), ha⟩,
-      Set.mem_image_of_mem _ (mem_biUnion.mpr ⟨g, hgs, mem_filter.mpr
-        ⟨mem_primeFactors_natAbs_eval hp hg (hY g (hs ▸ Ideal.subset_span hgs)), hrp⟩⟩)⟩
+      Set.mem_image_of_mem _ (mem_biUnion.mpr ⟨g, hgs, mem_filter.mpr ⟨hpg, hrp⟩⟩)⟩
   · -- Each `b` has at most `∏ⱼ deg Qⱼ` points `a` over it, each with at most `∑_g c_g` primes.
     have hF : #F ≤ hW.toFinset.card * N := by
       refine card_biUnion_le.trans ((sum_le_sum fun b _ ↦ ?_).trans_eq (sum_const _))
@@ -351,7 +270,7 @@ private theorem exists_eval_mulVec_eq [Fintype ι] {e : ℕ}
   set y : Fin e → MvPolynomial (Option (Fin e)) ℤ := fun i ↦ X (some i)
   refine ⟨M', Q.eval₂ (aeval y).toRingHom (X none), fun a ↦ ?_,
     fun a i ↦ by simp [M', Matrix.mulVec, dotProduct]⟩
-  have h := aeval_eval₂_X y Q none (M' *ᵥ a)
+  have h := aeval_polynomial_eval₂_X y Q none (M' *ᵥ a)
   simp only [y, aeval_eq_eval, aeval_X] at h
   rw [h]
   simp [M', Matrix.mulVec, dotProduct]
@@ -373,7 +292,7 @@ private theorem exists_finite_ncard_pairs_ne_zero_le [Fintype ι] {e : ℕ} (M :
           (∀ i, aeval (fun k ↦ (x.1 k : ZMod x.2)) (G i) = 0) ∧ eval x.1 (G j) ≠ 0}.ncard : ℝ) ≤
         C * r ^ (e + 1) := by
   classical
-  obtain ⟨R, hR0, hR⟩ := hB.exists_pos_norm_le
+  obtain ⟨R, hR0, hR⟩ := hB.exists_abs_le
   obtain ⟨M', H, hH, hM'⟩ := exists_eval_mulVec_eq M (Q j) j
   set B' := (M'.map (Int.castRingHom ℝ)).mulVecLin '' B
   have hB' : Bornology.IsBounded B' :=
@@ -388,19 +307,24 @@ private theorem exists_finite_ncard_pairs_ne_zero_le [Fintype ι] {e : ℕ} (M :
   set P : (Option (Fin e) → ℤ) → Finset ℕ := fun w ↦
     (eval w H).natAbs.primeFactors.filter fun p : ℕ ↦ r < p ∧ M₀ < p
   set Fib : (Option (Fin e) → ℤ) → ℕ → Finset (ι → ℤ) := fun w p ↦
-    Fintype.piFinset fun i ↦ {s ∈ Icc (-⌊r * R⌋) ⌊r * R⌋ |
+    Fintype.piFinset fun i ↦ {s ∈ Ico (-⌊r * R⌋) (⌊r * R⌋ + 1) |
       ((Q i).map (aeval fun l ↦ (w (some l) : ZMod p)).toRingHom).eval ((s : ℤ) : ZMod p) = 0}
   set F := hW.toFinset.biUnion fun w ↦ (P w).biUnion fun p ↦ (Fib w p).image fun a ↦ (a, p)
-  refine finite_and_ncard_le_of_subset (F := F) ?_ ?_
+  refine (Set.finite_and_ncard_le_of_subset_finset (F := F) ?_).imp_right
+    fun h ↦ (Nat.cast_le.mpr h).trans ?_
   · rintro ⟨a, p⟩ ⟨ha, hp, hrp, hMp, hY, hGj⟩
     have hHG : eval (M' *ᵥ a) H = eval a (G j) := by
       rw [hH]
       simpa using (hG ℤ a j).symm
+    have hpG : p ∈ (eval a (G j)).natAbs.primeFactors :=
+      ZMod.mem_primeFactors_natAbs_of_intCast_eq_zero hp hGj (by
+        simpa [Function.comp_def, coe_aeval_eq_eval, hY j] using
+          (aeval_ringHom_comp (Int.castRingHom (ZMod p)) a (G j)).symm)
     simp only [F, coe_biUnion, coe_image, Set.mem_iUnion]
-    refine ⟨M' *ᵥ a, hW.mem_toFinset.mpr (mulVec_mem_smul_image M' ha), p,
-      mem_filter.mpr ⟨hHG ▸ mem_primeFactors_natAbs_eval hp hGj (hY j), hrp, hMp⟩,
+    refine ⟨M' *ᵥ a, hW.mem_toFinset.mpr (M'.mulVec_mem_smul_image ha), p,
+      mem_filter.mpr ⟨hHG ▸ hpG, hrp, hMp⟩,
       Set.mem_image_of_mem _ (Fintype.mem_piFinset.mpr fun i ↦
-        mem_filter.mpr ⟨mem_Icc_floor_of_mem_smul hR (zero_le_one.trans hr) ha i, ?_⟩)⟩
+        mem_filter.mpr ⟨mem_Ico_floor_of_intCast_mem_smul hR (zero_le_one.trans hr) ha i, ?_⟩)⟩
     simpa only [hM', ← hG] using hY i
   · -- Each `w` has at most `cH` primes `p`, and each `(w, p)` at most `∏ᵢ deg Qᵢ (⌊2 R⌋ + 2)`
     -- points `a`.
@@ -410,7 +334,7 @@ private theorem exists_finite_ncard_pairs_ne_zero_le [Fintype ι] {e : ℕ} (M :
         (⌊2 * R⌋₊ + 2)) fun p hp ↦ card_image_le.trans ?_).trans ?_)
       · obtain ⟨hp, hrp, hMp⟩ := mem_filter.mp hp
         have := Fact.mk (Nat.prime_of_mem_primeFactors hp)
-        exact card_piFinset_filter_eval_eq_zero_le Q c hQ (hM₀ p hMp) _ hR0.le hr hrp
+        exact card_piFinset_filter_eval_eq_zero_le Q c hQ (hM₀ p hMp) _ hR0 hrp
       · rw [sum_const, smul_eq_mul]
         exact Nat.mul_le_mul_right _ ((card_le_card (monotone_filter_right _ fun _ _ h ↦ h.1)).trans
           (hcH r hr w (hW.mem_toFinset.mp hw)))
@@ -474,7 +398,8 @@ theorem exists_finite_and_ncard_pairs_large_prime_le_of_ringKrullDim_map_le [Fin
     (Q j).eval₂ (aeval fun i ↦ ∑ k, C (M i k) * X k).toRingHom (X j)
   have hG (S : Type) [CommRing S] (a : ι → ℤ) (j : ι) : aeval (fun k ↦ (a k : S)) (G j) =
       ((Q j).map (aeval fun i ↦ ((M *ᵥ a) i : S)).toRingHom).eval (a j : S) := by
-    simp only [G, aeval_eval₂_X, aeval_sum_C_mul_X]
+    simp only [G, aeval_polynomial_eval₂_X]
+    simp [Matrix.mulVec, dotProduct]
   obtain ⟨M₀, hM₀⟩ := ZMod.exists_forall_intCast_ne_zero (c := Sum.elim c n)
     (by rintro (j | j) <;> simp [hc, hn])
   obtain ⟨C₁, hC₁, h₁⟩ := exists_finite_ncard_pairs_le_of_le hB M₀

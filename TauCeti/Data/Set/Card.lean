@@ -72,9 +72,11 @@ a strictly increasing tail `z : ℕ → ι` above `a`, the rank of `z n` is `a.n
 (`Set.ncard_sep_lt_eq_ncard_add`). This lists `s` in increasing order of `f`, as a sequence
 indexed by `ℕ`, such as the zeros of an analytic function ordered by modulus.
 
-A set covered by finitely many finite sets `C i` is finite, with at most `∑ i, |C i|` elements
-(`Set.finite_and_ncard_le_sum_of_subset_biUnion`). Over a finite index type, the triples
-`(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted fibrewise by `∑ i, |A i| * |B i|`
+A set contained in a finset `F` is finite, with at most `#F` elements
+(`Set.finite_and_ncard_le_of_subset_finset`). A set covered by finitely many finite sets `C i` is
+finite, with at most `∑ i, |C i|` elements (`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
+Over a finite index type, the triples `(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted
+fibrewise by `∑ i, |A i| * |B i|`
 (`Set.ncard_setOf_and_and_mem_and_mem`); this is the count behind the coefficients of a composite
 of two counting matrices. Cast into a semiring, the count is `∑ i, a i * b i` for coefficients
 `a i` equal to `|A i|` when `P i` holds and `0` otherwise, and `b i` likewise for `B i` and `Q i`
@@ -199,6 +201,11 @@ theorem ncard_preimage_sigmaMk_range {κ α : Type*} {Y : κ → Type*}
       exact ⟨⟨a, rfl⟩, hi⟩
   rw [← preimage_inter_range, ncard_preimage_of_injective_subset_range sigma_mk_injective
     inter_subset_right, himage, hφ.ncard_image]
+
+/-- A set contained in a finset `F` is finite, with at most `#F` elements. -/
+theorem finite_and_ncard_le_of_subset_finset {α : Type*} {S : Set α} {F : Finset α}
+    (hS : S ⊆ F) : S.Finite ∧ S.ncard ≤ F.card :=
+  ⟨F.finite_toSet.subset hS, (ncard_le_ncard hS F.finite_toSet).trans (ncard_coe_finset F).le⟩
 
 /-- A set covered by the sets `C i`, `i ∈ t`, each finite with at most `b i` elements, is finite
 with at most `∑ i ∈ t, b i` elements. The sets `C i` may overlap. -/
