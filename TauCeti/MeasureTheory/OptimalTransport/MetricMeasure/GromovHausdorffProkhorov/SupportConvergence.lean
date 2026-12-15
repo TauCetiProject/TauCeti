@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.SupportLimit
 import TauCeti.MeasureTheory.Measure.Support
-import TauCeti.Topology.MetricSpace.HausdorffDistance.Diameter.Limit
+import TauCeti.Topology.MetricSpace.HausdorffDistance.Diameter
 
 /-!
 # Measured Gromov–Hausdorff convergence on supports
