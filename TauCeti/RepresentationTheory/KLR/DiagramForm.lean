@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.FreeAlgebra.Grading
 public import TauCeti.LinearAlgebra.Matrix.FinsuppBilinForm
 public import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
+public import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Coproduct
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 public import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
@@ -124,35 +125,32 @@ theorem formBicharacter_restrict {J : Type*} (f : J ↪ I) (a b : J) :
 form `(·, ·)`. On simple degrees it is `TauCeti.SymmetrizableDatum.formBicharacter`. It twists the
 multiplication of the tensor square of `′f`:
 `(x₁ ⊗ x₂)(x₁′ ⊗ x₂′) = q^(-(|x₂|, |x₁′|)) x₁x₁′ ⊗ x₂x₂′`. -/
-def formDegreeBicharacter : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) ℤ[T;T⁻¹]) where
-  toFun μ :=
-    { toFun ν := T (-A.symmetrizedMatrix.finsuppBilinForm (μ.mapRange (↑) Nat.cast_zero)
-        (ν.mapRange (↑) Nat.cast_zero))
-      map_zero_eq_one' := by simp
-      map_add_eq_mul' ν ν' := by
-        rw [Finsupp.mapRange_add Nat.cast_add, map_add, neg_add, T_add] }
-  map_zero_eq_one' := DFunLike.ext _ _ fun ν ↦ by simp
-  map_add_eq_mul' μ μ' := DFunLike.ext _ _ fun ν ↦ by
-    simp only [AddChar.coe_mk, mul_apply]
-    rw [Finsupp.mapRange_add Nat.cast_add, map_add, LinearMap.add_apply, neg_add, T_add]
+def formDegreeBicharacter : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) ℤ[T;T⁻¹]) :=
+  cartanBicharacter A (unitOfInvertible (T (-1)))
 
 /-- The exponent of the multidegree bicharacter is minus the symmetrized Cartan form. -/
 theorem formDegreeBicharacter_apply (μ ν : I →₀ ℕ) :
     A.formDegreeBicharacter μ ν = T (-A.symmetrizedMatrix.finsuppBilinForm
-      (μ.mapRange (↑) Nat.cast_zero) (ν.mapRange (↑) Nat.cast_zero)) := (rfl)
+      (μ.mapRange (↑) Nat.cast_zero) (ν.mapRange (↑) Nat.cast_zero)) := by
+  rw [formDegreeBicharacter, cartanBicharacter_apply]
+  have h (n : ℤ) : ((unitOfInvertible (T (-1) : ℤ[T;T⁻¹]) ^ n : ℤ[T;T⁻¹]ˣ) :
+      ℤ[T;T⁻¹]) = T (-n) := by
+    cases n <;> simp [zpow_negSucc, unitOfInvertible, Units.val_pow_eq_pow_val]
+  exact h _
 
 /-- On simple degrees the bicharacter is `q^(-(αᵢ, αⱼ))`. -/
 @[simp]
 theorem formDegreeBicharacter_single_single (i j : I) :
     A.formDegreeBicharacter (Finsupp.single i 1) (Finsupp.single j 1) = A.formBicharacter i j := by
-  rw [formDegreeBicharacter_apply, formBicharacter_def, crossingDegree_def]
-  simp
-
-/-- The multidegree bicharacter is symmetric. -/
-theorem formDegreeBicharacter_comm (μ ν : I →₀ ℕ) :
-    A.formDegreeBicharacter μ ν = A.formDegreeBicharacter ν μ := by
-  rw [formDegreeBicharacter_apply, formDegreeBicharacter_apply,
-    A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq]
+  rw [formDegreeBicharacter, cartanBicharacter_single_single, formBicharacter_def,
+    crossingDegree_def]
+  cases h : A.cartan i j with
+  | ofNat n => simp [unitOfInvertible, h, mul_comm]
+  | negSucc n =>
+    rw [zpow_negSucc]
+    simp [unitOfInvertible, h, Int.negSucc_eq, mul_comm]
+    congr 1
+    ring
 
 /-! ### The generator norms -/
 
@@ -411,7 +409,7 @@ theorem diagramForm_mul_left_eq_tmul_freeBraidedComul (x y z : FreeAlgebra ℤ[T
     funext₂ A.formDegreeBicharacter_single_single
   refine mul_left_eq_tmul_freeBraidedComul_of_freeRemove _ _ _ (fun i j ↦ ?_) A.strandNorm
     A.diagramForm_one_left (fun i x w ↦ ?_) x y z
-  · exact A.formDegreeBicharacter_comm _ _
+  · exact cartanBicharacter_comm A _ _ _
   · -- `freeRemove χ i` has a type depending on `χ`, so `simp` cannot rewrite `χ` inside it.
     have hw : freeRemove (fun i j ↦ A.formDegreeBicharacter (Finsupp.single i 1)
         (Finsupp.single j 1)) i w = freeRemove A.formBicharacter i w :=
