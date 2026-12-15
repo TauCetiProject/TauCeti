@@ -21,7 +21,7 @@ In a partial order, the number of elements of a multiset at most `a` splits into
 of `a` and the number of elements below `a` (`Multiset.countP_le_eq_count_add_countP_lt`), and
 dually above `a` (`Multiset.countP_ge_eq_count_add_countP_gt`). A multiset is determined by the
 numbers of its elements at least `a`, for `a` ranging over its elements
-(`Multiset.eq_of_forall_mem_countP_le_eq`).
+(`Multiset.eq_of_forall_mem_countP_ge_eq`).
 
 In particular, a multiset `s` of natural numbers is determined by its *initial counts*
 `countP (· ≤ n) s`, the numbers of its elements of size at most `n`
@@ -71,7 +71,7 @@ theorem countP_ge_eq_count_add_countP_gt {α : Type*} [PartialOrder α] [Decidab
 /-- **A multiset in a linear order is determined by its upper counts.** If, for every element `a`
 of `s` or `t`, the multisets `s` and `t` have the same number of elements at least `a`, then
 `s = t`. -/
-theorem eq_of_forall_mem_countP_le_eq {α : Type*} [LinearOrder α] {s t : Multiset α}
+theorem eq_of_forall_mem_countP_ge_eq {α : Type*} [LinearOrder α] {s t : Multiset α}
     (h : ∀ a ∈ s + t, s.countP (a ≤ ·) = t.countP (a ≤ ·)) : s = t := by
   ext a
   by_cases ha : a ∈ s + t
@@ -99,7 +99,7 @@ theorem eq_of_forall_mem_countP_le_eq {α : Type*} [LinearOrder α] {s t : Multi
 multisets `s` and `t` have the same number of elements of size at most `n`, then `s = t`. -/
 theorem ext_countP_le {s t : Multiset ℕ}
     (h : ∀ n, s.countP (· ≤ n) = t.countP (· ≤ n)) : s = t :=
-  eq_of_forall_mem_countP_le_eq (α := ℕᵒᵈ) fun n _ ↦ h n
+  eq_of_forall_mem_countP_ge_eq (α := ℕᵒᵈ) fun n _ ↦ h n
 
 /-- **The sum of a multiset of natural numbers from its counts.** If every element of `s` is at
 most `B`, then `s.sum` is the sum over `k < B` of the number of elements of `s` larger than `k`. -/

@@ -138,10 +138,7 @@ private theorem countP_map_rams_eq_countP_flatMap_herbrand [Module.Finite K M] [
   -- Read `x = φ_{M/L}(t)` in the lower numbering `t` of `M/K`, with `t ∈ (n - 1, n]`.
   set t := inverseHerbrand L M ⟨x, by simp only [Set.mem_Ici]; linarith⟩
   have hxt : (herbrand L M t : ℝ) = x := by simp [t]
-  have ht0 : (0 : ℝ) < t := by
-    by_contra! h
-    rw [herbrand_of_coe_le_zero L M h] at hxt
-    linarith
+  have ht0 : (0 : ℝ) < t := (coe_inverseHerbrand_pos_iff L M).2 hx0
   set n := ⌈(t : ℝ)⌉₊
   have hn : 1 ≤ n := Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 ht0).ne'
   have hpow := pow_countP_rams_eq_relIndex (M := M) hφ hroot hgen ht0
@@ -205,7 +202,7 @@ theorem map_rams_eq_flatMap_herbrand {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt 
   · rw [(List.mem_replicate.1 hx).2, (List.mem_replicate.1 hy).2]
     exact (hb_mono hij).le
   rw [← Multiset.coe_eq_coe]
-  refine Multiset.eq_of_forall_mem_countP_le_eq fun x hx ↦ ?_
+  refine Multiset.eq_of_forall_mem_countP_ge_eq fun x hx ↦ ?_
   rw [Multiset.coe_countP, Multiset.coe_countP]
   refine countP_map_rams_eq_countP_flatMap_herbrand hφ hroot hgen ?_
   rcases Multiset.mem_add.1 hx with hx | hx
