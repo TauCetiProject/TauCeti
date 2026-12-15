@@ -61,7 +61,7 @@ def homogeneousLinearSystemSolutions (A : ℂ → E →L[ℂ] E) : Submodule ℂ
 @[expose]
 def homogeneousLinearSystemEvaluation (A : ℂ → E →L[ℂ] E) (z₀ : ℂ) :
     homogeneousLinearSystemSolutions A →ₗ[ℂ] E where
-  toFun v := v.1 z₀
+  toFun v := v.val z₀
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -73,12 +73,12 @@ theorem homogeneousLinearSystemEvaluation_bijective {A : ℂ → E →L[ℂ] E}
   have hzero : Differentiable ℂ (fun _ : ℂ ↦ (0 : E)) := differentiable_const 0
   constructor
   · intro v w hvw
-    have huniq := existsUnique_hasDerivAt_clm_apply_add hA hzero z₀ (v.1 z₀)
-    change v.1 z₀ = w.1 z₀ at hvw
-    have hvode : ∀ z, HasDerivAt v.1 (A z (v.1 z) + (fun _ : ℂ ↦ (0 : E)) z) z :=
-      fun z ↦ by simpa using v.2 z
-    have hwode : ∀ z, HasDerivAt w.1 (A z (w.1 z) + (fun _ : ℂ ↦ (0 : E)) z) z :=
-      fun z ↦ by simpa using w.2 z
+    have huniq := existsUnique_hasDerivAt_clm_apply_add hA hzero z₀ (v.val z₀)
+    change v.val z₀ = w.val z₀ at hvw
+    have hvode : ∀ z, HasDerivAt v.val (A z (v.val z) + (fun _ : ℂ ↦ (0 : E)) z) z :=
+      fun z ↦ by simpa using v.property z
+    have hwode : ∀ z, HasDerivAt w.val (A z (w.val z) + (fun _ : ℂ ↦ (0 : E)) z) z :=
+      fun z ↦ by simpa using w.property z
     apply Subtype.ext
     exact huniq.unique ⟨hvode, rfl⟩ ⟨hwode, hvw.symm⟩
   · intro v₀
@@ -208,7 +208,7 @@ def homogeneousLinearSystemTaylorSolutions (As : ℕ → E →L[ℂ] E) :
 @[expose]
 def homogeneousLinearSystemTaylorEvaluation (As : ℕ → E →L[ℂ] E) :
     homogeneousLinearSystemTaylorSolutions As →ₗ[ℂ] E where
-  toFun c := c.1 0
+  toFun c := c.val 0
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -253,9 +253,9 @@ theorem homogeneousLinearSystemTaylorSolution_realized
     {A : ℂ → E →L[ℂ] E} {As : ℕ → E →L[ℂ] E} {z₀ : ℂ} {r : ENNReal}
     [CompleteSpace E] (hA : HasFPowerSeriesOnBall A (mkPiRingSeries ℂ As) z₀ r)
     (c : homogeneousLinearSystemTaylorSolutions As) :
-    ∃ v : ℂ → E, HasFPowerSeriesOnBall v (mkPiRingSeries ℂ c.1) z₀ r ∧
+    ∃ v : ℂ → E, HasFPowerSeriesOnBall v (mkPiRingSeries ℂ c.val) z₀ r ∧
       (∀ z ∈ Metric.eball z₀ r, HasDerivAt v (A z (v z)) z) := by
-  rcases c.2 with ⟨v₀, hv₀⟩
+  rcases c.property with ⟨v₀, hv₀⟩
   have hzero : HasFPowerSeriesOnBall (fun _ : ℂ ↦ (0 : E))
       (mkPiRingSeries ℂ (0 : ℕ → E)) z₀ r := by
     simpa [mkPiRingSeries_zero] using
@@ -265,7 +265,7 @@ theorem homogeneousLinearSystemTaylorSolution_realized
     exists_hasFPowerSeriesOnBall_hasDerivAt_clm_apply_add_of_hasFPowerSeriesOnBall
       hA hzero v₀
   refine ⟨v, ?_, fun z hz ↦ by simpa using hode z hz⟩
-  change linearSystemCoeff As 0 v₀ = c.1 at hv₀
+  change linearSystemCoeff As 0 v₀ = c.val at hv₀
   rw [← hv₀]
   exact hv
 
@@ -658,13 +658,13 @@ theorem ChangingSerreOperator.localScalarSolution_reconstructed {s : ℕ} {k : �
     {L : Fin (s + 1) → ℍ → ℂ} (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
     (hs : 0 < s) (x : ℍ) (q : ChangingSerreOperator.localScalarSolutions L k x) :
     ∃ v : ℂ → Fin s → ℂ,
-      (v : Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) = q.1 ∧
+      (v : Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) = q.val ∧
       ∀ᶠ z in 𝓝 (x : ℂ),
         (∑ l : Fin (s + 1), L l * 𝒟 k l
           (changingSerreCompanionReconstruction hs v)) (ofComplex z) = 0 ∧
         ∀ r : Fin s, 𝒟 k (r : ℕ) (changingSerreCompanionReconstruction hs v)
           (ofComplex z) = v z r := by
-  obtain ⟨v, hvq, hv⟩ := q.2
+  obtain ⟨v, hvq, hv⟩ := q.property
   have hdomain : {z : ℂ | HasDerivAt v
       (changingSerreCompanionLinearMap s k L z (v z)) z} ∩ upperHalfPlaneSet ∈ 𝓝 (x : ℂ) :=
     hv.and (isOpen_upperHalfPlaneSet.mem_nhds x.im_pos)

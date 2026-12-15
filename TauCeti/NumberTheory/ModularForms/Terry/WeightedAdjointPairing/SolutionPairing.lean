@@ -242,10 +242,12 @@ theorem alternatingAntidiagonalPairing_left_nondegenerate (s : ℕ) (u : Fin s �
     (hu : ∀ v, alternatingAntidiagonalPairing s u v = 0) : u = 0 := by
   funext i
   have hi := hu (Pi.single i.rev 1)
-  simp [alternatingAntidiagonalPairing, Pi.single_apply, eq_comm] at hi
+  have hi' : (-1 : ℂ) ^ (i : ℕ) * u i = 0 := by
+    simpa [alternatingAntidiagonalPairing, Pi.single_apply, eq_comm] using hi
   change u i = 0
-  rcases hi with hi | hi
-  · exact False.elim ((pow_ne_zero _ (by norm_num)) hi.symm)
+  rcases mul_eq_zero.mp hi' with hi | hi
+  · have hpow : (-1 : ℂ) ^ (i : ℕ) ≠ 0 := pow_ne_zero _ (by norm_num)
+    exact (hpow hi).elim
   · exact hi
 
 /-- The signed antidiagonal jet form is nondegenerate in its right argument. -/
@@ -253,10 +255,12 @@ theorem alternatingAntidiagonalPairing_right_nondegenerate (s : ℕ) (v : Fin s 
     (hv : ∀ u, alternatingAntidiagonalPairing s u v = 0) : v = 0 := by
   funext i
   have hi := hv (Pi.single i.rev 1)
-  simp [alternatingAntidiagonalPairing, Pi.single_apply, eq_comm] at hi
+  have hi' : (-1 : ℂ) ^ (i.rev : ℕ) * v i = 0 := by
+    simpa [alternatingAntidiagonalPairing, Pi.single_apply, eq_comm] using hi
   change v i = 0
-  rcases hi with hi | hi
-  · exact False.elim ((pow_ne_zero _ (by norm_num)) hi.symm)
+  rcases mul_eq_zero.mp hi' with hi | hi
+  · have hpow : (-1 : ℂ) ^ (i.rev : ℕ) ≠ 0 := pow_ne_zero _ (by norm_num)
+    exact (hpow hi).elim
   · exact hi
 
 /-- The signed antidiagonal pairing on two formal homogeneous-system coefficient spaces. -/
@@ -454,6 +458,69 @@ theorem weightedAdjointActualContinuation_contragredient {s : ℕ}
   rw [hPactual]
   exact ModularForm.ChangingSerreOperator.concomitantJetMatrix_det_ne_zero
     L hLmonic k x
+
+/-- Actual `Γ` continuation is contragredient for arbitrary initial-jet bases.  The pairing
+matrix is nonsingular because the native concomitant jet form is nondegenerate; neither pairing
+invariance nor nonsingularity is an extra hypothesis. -/
+theorem weightedAdjointActualBasisContinuation_contragredient {s : ℕ}
+    (L : (Fin (s + 1) → ℍ → ℂ)) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
+    (hL : ∀ l, MDiff (L l)) (k : ℤ) (x : ℍ) (γ : SL(2, ℤ))
+    (y z : Fin s → ℍ → ℂ)
+    (hy : ∀ i, MDiff (y i)) (hz : ∀ j, MDiff (z j))
+    (hySol : ∀ i, (∑ l : Fin (s + 1), L l * 𝒟 k l (y i)) = 0)
+    (hzSol : ∀ j, ModularForm.ChangingSerreOperator.weightedAdjoint L k (z j) = 0)
+    (hLInv : ∀ l : Fin (s + 1),
+      L l ∣[((2 * (s - (l : ℕ)) : ℕ) : ℤ)] γ = L l)
+    (u v : Basis (Fin s) ℂ (Fin s → ℂ))
+    (A B : Matrix (Fin s) (Fin s) ℂ) (hA : A.det ≠ 0)
+    (hyInit : ∀ i, (fun r : Fin s ↦ 𝒟 k r (y i) x) = u i)
+    (hzInit : ∀ j, (fun r : Fin s ↦ 𝒟
+      (ModularForm.weightedAdjointWeight s k) r (z j) x) = v j)
+    (hyγ : ∀ i, (fun r : Fin s ↦ 𝒟 k r
+      (y i ∣[k] γ) x) = ∑ a, A a i • u a)
+    (hzγ : ∀ j, (fun r : Fin s ↦ 𝒟
+      (ModularForm.weightedAdjointWeight s k) r
+      (z j ∣[2 - k - 2 * s] γ) x) = ∑ b, B b j • v b) :
+    B = (weightedAdjointActualSolutionBasisMatrix L k x y z)⁻¹ *
+      Matrix.transpose (A⁻¹) * weightedAdjointActualSolutionBasisMatrix L k x y z := by
+  let β := ModularForm.ChangingSerreOperator.concomitantJetForm L (k : ℂ) x
+  have hInv : ∀ i j,
+      β (∑ a, A a i • u a) (∑ b, B b j • v b) = β (u i) (v j) := by
+    intro i j
+    have hpair := ModularForm.ChangingSerreOperator.concomitant_slash_eq_of_solutions
+      L k hL (hy i) (hz j) (hySol i) (hzSol j) hLInv x
+    have hzslash : MDiff (z j ∣[2 - k - 2 * s] γ) := (hz j).slash _ _
+    rw [ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing L
+        (y := y i ∣[k] γ) (z := z j ∣[2 - k - 2 * s] γ) (k : ℂ) hL hzslash x,
+      ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing L
+        (y := y i) (z := z j) (k : ℂ) hL (hz j) x] at hpair
+    rw [← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L,
+      ← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L] at hpair
+    simpa only [hyγ i, hzγ j, hyInit i, hzInit j] using hpair
+  have hMatrix :=
+    ModularForm.LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq
+      β u v A B hInv
+  have hPactual : weightedAdjointActualSolutionBasisMatrix L k x y z =
+      LinearMap.toMatrix₂ u v β := by
+    ext i j
+    rw [weightedAdjointActualSolutionBasisMatrix,
+      ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing L
+        (k : ℂ) hL (hz j) x,
+      ← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L,
+      hyInit i, hzInit j]
+    exact (LinearMap.toMatrix₂_apply u v β i j).symm
+  have hP : LinearMap.toMatrix₂Aux ℂ u v β =
+      weightedAdjointActualSolutionBasisMatrix L k x y z := by
+    rw [hPactual]
+    ext i j
+    simp
+  rw [hP] at hMatrix
+  apply ModularForm.contragredientMatrix_eq_of_pairing_invariant A B _ hA _ hMatrix
+  rw [hPactual]
+  apply Matrix.nondegenerate_iff_det_ne_zero.mp
+  exact (LinearMap.nondegenerate_toMatrix₂_iff u v).mpr
+    (ModularForm.ChangingSerreOperator.concomitantJetForm_nondegenerate
+      L hLmonic k x)
 
 /-- At every ordinary point, the actual operator and its normalized weighted adjoint admit
 convergent coefficient systems whose formal `s`-dimensional coefficient spaces are in perfect

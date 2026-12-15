@@ -408,7 +408,7 @@ private theorem serreJet_mul (a b : ℂ) (r : ℕ) {f g : ℍ → ℂ}
             simpa only [Nat.add_sub_cancel] using
               (Finset.sum_choose_succ_nsmul
                 (fun j q ↦ 𝒟 a q f * 𝒟 b j g) r)
-      · intro j hj
+      · intro j _
         exact mdifferentiable_nsmul _
           ((hjetF (r - j)).mul (hjetG j))
 
@@ -443,7 +443,7 @@ theorem sum_fin_triangle {M : Type*} [AddCommMonoid M] (s : ℕ)
       intro l _
       rw [Fin.sum_univ_eq_sum_range]
       apply Finset.sum_subset (Finset.range_mono (Nat.succ_le_of_lt l.isLt))
-      intro j hjs hjl
+      intro j _ hjl
       apply hf
       exact Nat.lt_of_not_ge (fun hjle ↦ hjl (Finset.mem_range.mpr (Nat.lt_succ_of_le hjle)))
     _ = _ := Finset.sum_comm
@@ -784,12 +784,16 @@ theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing {s : ℕ}
           (q * 𝒟 k (((l : ℕ) + 1) - 1 - (j : ℕ)) y x))
         (congrFun (serreJet_mul _ _ (j : ℕ) (hL (Fin.succ l)) hz) x)
     _ = _ := by
-      simp [Finset.sum_apply, Pi.mul_apply, nsmul_eq_mul]
+      simp only [Finset.sum_apply, Pi.mul_apply, nsmul_eq_mul]
       rw [← Fin.sum_univ_eq_sum_range]
-      left
-      apply Finset.sum_congr rfl
-      intro m _
-      ring
+      congr 2
+      · apply Finset.sum_congr rfl
+        intro m _
+        rw [show (Fin.castLE
+          ((Nat.succ_le_succ (Nat.le_of_lt_succ j.isLt)).trans
+            (Nat.succ_le_of_lt l.isLt)) m : ℕ) = (m : ℕ) from rfl]
+        simp only [Pi.natCast_apply]
+        ring_nf
 
 /-- The initial-jet matrix, with the adjoint jet coordinates put in reverse order. -/
 @[expose]
@@ -819,12 +823,116 @@ theorem ChangingSerreOperator.concomitantJetMatrix_eq_zero_of_lt {s : ℕ}
         (Nat.succ_le_of_lt l.isLt)) m
     by_cases hv : hm = j.rev
     · have hmy : (m : ℕ) = (j.rev : ℕ) := by simpa [hm] using congrArg Fin.val hv
-      have hqy : (q : ℕ) ≤ (l : ℕ) := Nat.le_of_lt_succ q.isLt
-      have hmq : (m : ℕ) ≤ (q : ℕ) := Nat.le_of_lt_succ m.isLt
       have hiy : (i : ℕ) = (l : ℕ) - (q : ℕ) := by
         simpa using congrArg Fin.val hy.symm
       have hjrev : (j.rev : ℕ) = s - ((j : ℕ) + 1) := by simp
       exfalso
+      omega
+    · simp [hm, hv]
+  · simp [Pi.single_apply, hy]
+
+private def diagonalConcomitantTerm {s : ℕ} (L : Fin (s + 1) → ℍ → ℂ) (x : ℍ)
+    (i l : Fin s) (q : Fin ((l : ℕ) + 1)) : ℂ :=
+  (-1 : ℂ) ^ (q : ℕ) *
+    ((∑ m : Fin ((q : ℕ) + 1), ((q : ℕ).choose (m : ℕ) : ℂ) *
+      𝒟 (2 * ((s - ((l : ℕ) + 1) : ℕ) : ℂ)) ((q : ℕ) - (m : ℕ))
+        (L (Fin.succ l)) x *
+          (Pi.single i.rev (1 : ℂ) : Fin s → ℂ) (Fin.castLE
+            ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
+              (Nat.succ_le_of_lt l.isLt)) m)) *
+      (Pi.single i (1 : ℂ) : Fin s → ℂ) ⟨(l : ℕ) - (q : ℕ), by omega⟩)
+
+private theorem diagonalConcomitantTerm_selected {s : ℕ}
+    (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
+    (x : ℍ) (i l₀ : Fin s) (hl₀ : (l₀ : ℕ) = s - 1) :
+    let q₀ : Fin ((l₀ : ℕ) + 1) := ⟨i.rev, by simp [hl₀]; omega⟩
+    diagonalConcomitantTerm L x i l₀ q₀ = (-1 : ℂ) ^ (i.rev : ℕ) := by
+  classical
+  dsimp only
+  let q₀ : Fin ((l₀ : ℕ) + 1) := ⟨i.rev, by simp [hl₀]; omega⟩
+  have hq₀ : (q₀ : ℕ) = (i.rev : ℕ) := rfl
+  let m₀ : Fin ((q₀ : ℕ) + 1) := ⟨i.rev, by simp [hq₀]⟩
+  rw [diagonalConcomitantTerm, Finset.sum_eq_single m₀]
+  · have hsucc : Fin.succ l₀ = ⟨s, Nat.lt_add_one s⟩ := by
+      apply Fin.ext
+      simp [hl₀]
+      omega
+    have hy₀ : (⟨(l₀ : ℕ) - (q₀ : ℕ), by omega⟩ : Fin s) = i := by
+      apply Fin.ext
+      simp [hl₀, hq₀]
+      omega
+    have hv₀ : Fin.castLE
+        ((Nat.succ_le_succ (Nat.le_of_lt_succ q₀.isLt)).trans
+          (Nat.succ_le_of_lt l₀.isLt)) m₀ = i.rev := Fin.ext rfl
+    rw [show (Pi.single i (1 : ℂ) : Fin s → ℂ)
+        ⟨(l₀ : ℕ) - (q₀ : ℕ), by omega⟩ = 1 by simp [hy₀],
+      show (Pi.single i.rev (1 : ℂ) : Fin s → ℂ) (Fin.castLE
+        ((Nat.succ_le_succ (Nat.le_of_lt_succ q₀.isLt)).trans
+          (Nat.succ_le_of_lt l₀.isLt)) m₀) = 1 by simp [hv₀]]
+    simp [show (m₀ : ℕ) = (i.rev : ℕ) from rfl, hsucc, hLmonic]
+  · intro m _ hm
+    have hmval : (m : ℕ) ≠ (i.rev : ℕ) := fun h ↦ hm (Fin.ext h)
+    have hcast : Fin.castLE
+        ((Nat.succ_le_succ (Nat.le_of_lt_succ q₀.isLt)).trans
+          (Nat.succ_le_of_lt l₀.isLt)) m ≠ i.rev := by
+      intro h
+      exact hmval (by simpa using congrArg Fin.val h)
+    simp [hcast]
+  · simp
+
+private theorem diagonalConcomitantTerm_other_q {s : ℕ}
+    (L : Fin (s + 1) → ℍ → ℂ) (x : ℍ) (i : Fin s)
+    (l₀ : Fin s) (hl₀ : (l₀ : ℕ) = s - 1) (q : Fin ((l₀ : ℕ) + 1))
+    (hq : q ≠ ⟨i.rev, by simp [hl₀]; omega⟩) :
+    diagonalConcomitantTerm L x i l₀ q = 0 := by
+  classical
+  rw [diagonalConcomitantTerm]
+  by_cases hy : (⟨(l₀ : ℕ) - (q : ℕ), by omega⟩ : Fin s) = i
+  · apply mul_eq_zero_of_right
+    apply mul_eq_zero_of_left
+    apply Finset.sum_eq_zero
+    intro m _
+    let hm : Fin s := Fin.castLE
+      ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
+        (Nat.succ_le_of_lt l₀.isLt)) m
+    by_cases hv : hm = i.rev
+    · have hmy : (m : ℕ) = (i.rev : ℕ) := by simpa [hm] using congrArg Fin.val hv
+      have hiy : (i : ℕ) = (l₀ : ℕ) - (q : ℕ) := by
+        simpa using congrArg Fin.val hy.symm
+      have hirev : (i.rev : ℕ) = s - ((i : ℕ) + 1) := by simp
+      exfalso
+      apply hq
+      apply Fin.ext
+      simp only
+      omega
+    · simp [hm, hv]
+  · simp [Pi.single_apply, hy]
+
+private theorem diagonalConcomitantTerm_other_l {s : ℕ}
+    (L : Fin (s + 1) → ℍ → ℂ) (x : ℍ) (i l₀ : Fin s)
+    (hl₀ : (l₀ : ℕ) = s - 1) (l : Fin s) (hl : l ≠ l₀) :
+    ∑ q, diagonalConcomitantTerm L x i l q = 0 := by
+  classical
+  apply Finset.sum_eq_zero
+  intro q _
+  rw [diagonalConcomitantTerm]
+  by_cases hy : (⟨(l : ℕ) - (q : ℕ), by omega⟩ : Fin s) = i
+  · apply mul_eq_zero_of_right
+    apply mul_eq_zero_of_left
+    apply Finset.sum_eq_zero
+    intro m _
+    let hm : Fin s := Fin.castLE
+      ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
+        (Nat.succ_le_of_lt l.isLt)) m
+    by_cases hv : hm = i.rev
+    · have hmy : (m : ℕ) = (i.rev : ℕ) := by simpa [hm] using congrArg Fin.val hv
+      have hiy : (i : ℕ) = (l : ℕ) - (q : ℕ) := by
+        simpa using congrArg Fin.val hy.symm
+      have hirev : (i.rev : ℕ) = s - ((i : ℕ) + 1) := by simp
+      exfalso
+      apply hl
+      apply Fin.ext
+      rw [hl₀]
       omega
     · simp [hm, hv]
   · simp [Pi.single_apply, hy]
@@ -838,87 +946,18 @@ theorem ChangingSerreOperator.concomitantJetMatrix_apply_self {s : ℕ}
   classical
   rw [ChangingSerreOperator.concomitantJetMatrix,
     ChangingSerreOperator.concomitantJetPairing]
+  change (∑ l : Fin s, ∑ q, diagonalConcomitantTerm L x i l q) = _
   have hs : 0 < s := Nat.zero_lt_of_lt i.isLt
   let l₀ : Fin s := ⟨s - 1, by omega⟩
   have hl₀ : (l₀ : ℕ) = s - 1 := rfl
-  rw [Finset.sum_eq_single l₀]
-  · let q₀ : Fin ((l₀ : ℕ) + 1) := ⟨i.rev, by simp [hl₀]; omega⟩
-    have hq₀ : (q₀ : ℕ) = (i.rev : ℕ) := rfl
-    rw [Finset.sum_eq_single q₀]
-    · let m₀ : Fin ((q₀ : ℕ) + 1) := ⟨i.rev, by simp [hq₀]⟩
-      rw [Finset.sum_eq_single m₀]
-      · have hsucc : Fin.succ l₀ = ⟨s, Nat.lt_add_one s⟩ := by
-          apply Fin.ext
-          simp [hl₀]
-          omega
-        have htop : L (Fin.succ l₀) = 1 := by
-          rw [hsucc]
-          exact hLmonic
-        have hy₀ : (⟨(l₀ : ℕ) - (q₀ : ℕ), by omega⟩ : Fin s) = i := by
-          apply Fin.ext
-          simp [hl₀, hq₀]
-          omega
-        have hv₀ : Fin.castLE
-            ((Nat.succ_le_succ (Nat.le_of_lt_succ q₀.isLt)).trans
-              (Nat.succ_le_of_lt l₀.isLt)) m₀ = i.rev := by
-          apply Fin.ext
-          rfl
-        simp only [Pi.single_apply, hy₀, hv₀, ↓reduceIte, mul_one]
-        have hm₀ : (m₀ : ℕ) = (i.rev : ℕ) := rfl
-        rw [hq₀, hm₀, Nat.choose_self]
-        simp [htop]
-      · intro m _ hm
-        have hmval : (m : ℕ) ≠ (i.rev : ℕ) := fun h ↦ hm (Fin.ext h)
-        have hcast : Fin.castLE
-            ((Nat.succ_le_succ (Nat.le_of_lt_succ q₀.isLt)).trans
-              (Nat.succ_le_of_lt l₀.isLt)) m ≠ i.rev := by
-          intro h
-          exact hmval (by simpa using congrArg Fin.val h)
-        simp [hcast]
-      · simp
-    · intro q _ hq
-      by_cases hy : (⟨(l₀ : ℕ) - (q : ℕ), by omega⟩ : Fin s) = i
-      · apply mul_eq_zero_of_right
-        apply mul_eq_zero_of_left
-        apply Finset.sum_eq_zero
-        intro m _
-        let hm : Fin s := Fin.castLE
-          ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
-            (Nat.succ_le_of_lt l₀.isLt)) m
-        by_cases hv : hm = i.rev
-        · have hmy : (m : ℕ) = (i.rev : ℕ) := by simpa [hm] using congrArg Fin.val hv
-          have hiy : (i : ℕ) = (l₀ : ℕ) - (q : ℕ) := by
-            simpa using congrArg Fin.val hy.symm
-          have hirev : (i.rev : ℕ) = s - ((i : ℕ) + 1) := by simp
-          have hqval : (q : ℕ) = (i.rev : ℕ) := by omega
-          exfalso
-          apply hq
-          exact Fin.ext hqval
-        · simp [hm, hv]
-      · simp [Pi.single_apply, hy]
-    · simp
+  let q₀ : Fin ((l₀ : ℕ) + 1) := ⟨i.rev, by simp [hl₀]; omega⟩
+  rw [Finset.sum_eq_single l₀, Finset.sum_eq_single q₀]
+  · exact diagonalConcomitantTerm_selected L hLmonic x i l₀ hl₀
+  · intro q _ hq
+    exact diagonalConcomitantTerm_other_q L x i l₀ hl₀ q hq
+  · simp
   · intro l _ hl
-    apply Finset.sum_eq_zero
-    intro q _
-    by_cases hy : (⟨(l : ℕ) - (q : ℕ), by omega⟩ : Fin s) = i
-    · apply mul_eq_zero_of_right
-      apply mul_eq_zero_of_left
-      apply Finset.sum_eq_zero
-      intro m _
-      let hm : Fin s := Fin.castLE
-        ((Nat.succ_le_succ (Nat.le_of_lt_succ q.isLt)).trans
-          (Nat.succ_le_of_lt l.isLt)) m
-      by_cases hv : hm = i.rev
-      · have hmy : (m : ℕ) = (i.rev : ℕ) := by simpa [hm] using congrArg Fin.val hv
-        have hiy : (i : ℕ) = (l : ℕ) - (q : ℕ) := by
-          simpa using congrArg Fin.val hy.symm
-        have hirev : (i.rev : ℕ) = s - ((i : ℕ) + 1) := by simp
-        have hlval : (l : ℕ) = s - 1 := by omega
-        exfalso
-        apply hl
-        exact Fin.ext (by simpa [hl₀] using hlval)
-      · simp [hm, hv]
-    · simp [Pi.single_apply, hy]
+    exact diagonalConcomitantTerm_other_l L x i l₀ hl₀ l hl
   · simp
 
 /-- The reversed initial-jet matrix is nonsingular; equivalently, the antidiagonal leading
