@@ -34,6 +34,8 @@ vectors indexed by `ι`.
   that coordinate times the corresponding basis vector.
 * `Module.Basis.mem_span_image_iff_repr_eq_zero`: a vector lies in the span of the basis vectors
   indexed by `s` exactly when its coordinates outside `s` vanish.
+* `Module.Basis.apply_eq_repr_smul_of_apply_eq_zero`: a linear map vanishing on every basis vector
+  but `b i` sends `x` to `b.repr x i • f (b i)`.
 * `Module.Basis.repr_map_eq_of_map_basis`: a linear map carrying one basis to another preserves
   coordinates.
 * `Module.Basis.repr_apply_eq_sum`: expanding a vector in a finite basis `c` and reading a
@@ -134,6 +136,16 @@ outside `s` vanish. -/
 theorem mem_span_image_iff_repr_eq_zero (b : Basis ι R M) {s : Set ι} {w : M} :
     w ∈ Submodule.span R (b '' s) ↔ ∀ i ∉ s, b.repr w i = 0 :=
   b.mem_span_image.trans Finsupp.support_subset_iff
+
+/-- **A linear map vanishing on all basis vectors but one** is evaluated by the corresponding
+coordinate: if `f (b j) = 0` for `j ≠ i`, then `f x = b.repr x i • f (b i)`. -/
+theorem apply_eq_repr_smul_of_apply_eq_zero {N : Type*} [AddCommMonoid N] [Module R N]
+    (b : Basis ι R M) (f : M →ₗ[R] N) {i : ι} (hf : ∀ j, j ≠ i → f (b j) = 0) (x : M) :
+    f x = b.repr x i • f (b i) := by
+  classical
+  refine LinearMap.congr_fun (b.ext (f₁ := f) (f₂ := (b.coord i).smulRight (f (b i)))
+    fun j => ?_) x
+  obtain rfl | hji := eq_or_ne j i <;> simp [*]
 
 /-- A linear map carrying one basis to another preserves the corresponding coordinates. -/
 theorem repr_map_eq_of_map_basis {N F : Type*} [AddCommMonoid N] [Module R N]

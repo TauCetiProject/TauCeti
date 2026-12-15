@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.FiniteLength
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.LocalCorner
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The simple-class basis of the graded Grothendieck group of finite-dimensional modules
@@ -326,17 +327,9 @@ theorem gradedBaseFiniteIdempotentCoordinate_eq_mul_gradedBaseFiniteSimpleClassB
     gradedBaseFiniteIdempotentCoordinate he he₀ x =
       (S i).obj.smulGradedDimension e *
         (gradedBaseFiniteSimpleClassBasis S hsimple hpair hS).repr x i := by
-  classical
-  refine LinearMap.congr_fun ((gradedBaseFiniteSimpleClassBasis S hsimple hpair hS).ext
-    (f₁ := gradedBaseFiniteIdempotentCoordinate he he₀) (f₂ := (S i).obj.smulGradedDimension e •
-      (gradedBaseFiniteSimpleClassBasis S hsimple hpair hS).coord i) fun j => ?_) x
-  rw [LinearMap.smul_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
-    gradedBaseFiniteSimpleClassBasis_apply, gradedBaseFiniteIdempotentCoordinate_of,
-    Finsupp.single_apply, smul_eq_mul]
-  split_ifs with hji
-  · subst hji
-    exact (mul_one _).symm
-  · exact (hne j hji).trans (mul_zero _).symm
+  rw [(gradedBaseFiniteSimpleClassBasis S hsimple hpair hS).apply_eq_repr_smul_of_apply_eq_zero _
+    (fun j hji => by simpa using hne j hji) x]
+  simp [mul_comm]
 
 end Basis
 

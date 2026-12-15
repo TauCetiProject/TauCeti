@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Coordinate
 public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
 public import TauCeti.Algebra.Category.GradedModuleCat.FiniteLength
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Simple classes in the graded Grothendieck group of finite graded modules
@@ -139,17 +140,9 @@ theorem gradedIdempotentCoordinate_eq_mul_gradedSimpleClassBasisOfNeZero_repr
     gradedIdempotentCoordinate (he i) (he₀ i) x =
       (S i).obj.smulGradedDimension (e i) *
         (gradedSimpleClassBasisOfNeZero S he he₀ hne hself hS).repr x i := by
-  classical
-  refine LinearMap.congr_fun ((gradedSimpleClassBasisOfNeZero S he he₀ hne hself hS).ext
-    (f₁ := gradedIdempotentCoordinate (he i) (he₀ i)) (f₂ := (S i).obj.smulGradedDimension (e i) •
-      (gradedSimpleClassBasisOfNeZero S he he₀ hne hself hS).coord i) fun j => ?_) x
-  rw [LinearMap.smul_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
-    gradedSimpleClassBasisOfNeZero_apply, gradedIdempotentCoordinate_of, Finsupp.single_apply,
-    smul_eq_mul]
-  split_ifs with hji
-  · subst hji
-    exact (mul_one _).symm
-  · exact (hne (Ne.symm hji)).trans (mul_zero _).symm
+  rw [(gradedSimpleClassBasisOfNeZero S he he₀ hne hself hS).apply_eq_repr_smul_of_apply_eq_zero _
+    (fun j hji => by simpa using hne hji.symm) x]
+  simp [mul_comm]
 
 include he he₀ hne hself hS in
 /-- Over a finite-dimensional graded algebra, an exhaustive simple family cut out by degree-zero
