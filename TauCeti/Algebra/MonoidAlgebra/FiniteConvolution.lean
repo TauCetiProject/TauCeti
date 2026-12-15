@@ -41,6 +41,13 @@ theorem countingConvolution_apply_left [AddCommMonoid A] [Mul A] (f g : G → A)
   exact Fintype.sum_equiv ((Equiv.inv G).trans (Equiv.mulLeft x)) _ _ fun y ↦ by
     simp [mul_inv_rev, mul_assoc]
 
+/-- Counting convolution on a commutative finite group is commutative. -/
+theorem countingConvolution_comm [IsMulCommutative G] [AddCommMonoid A] [CommMagma A]
+    (f g : G → A) : countingConvolution f g = countingConvolution g f := by
+  funext x
+  rw [countingConvolution_apply_left, countingConvolution_apply]
+  exact Fintype.sum_congr _ _ fun y ↦ by rw [mul_comm' y⁻¹ x, mul_comm]
+
 /-- The coefficient of a group-algebra product is the counting convolution of its factors. -/
 theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b : A[G]) (x : G) :
     (a * b).coeff x = countingConvolution a.coeff b.coeff x := by
@@ -57,6 +64,13 @@ theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b 
     countingConvolution f 0 = 0 := by
   funext x
   simp only [countingConvolution_apply, Pi.zero_apply, mul_zero, Finset.sum_const_zero]
+
+/-- Counting convolution with a point mass on the right is a right translate of the first
+function. -/
+@[simp] theorem countingConvolution_single_right [DecidableEq G] [NonUnitalNonAssocSemiring A]
+    (f : G → A) (b : G) (c : A) (x : G) :
+    countingConvolution f (Pi.single b c) x = f (x * b⁻¹) * c := by
+  simp [countingConvolution_apply, Pi.single_apply]
 
 /-- Counting convolution is additive in its first argument. -/
 theorem countingConvolution_add_left [AddCommMonoid A] [Mul A] [RightDistribClass A]

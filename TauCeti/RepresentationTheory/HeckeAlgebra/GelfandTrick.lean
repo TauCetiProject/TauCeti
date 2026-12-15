@@ -78,6 +78,12 @@ theorem Subgroup.IsHeckeFunction.finite_support {K : Subgroup G} {f : G → A}
     (hf : K.IsHeckeFunction f) : {q : G ⧸ K | f q.out ≠ 0}.Finite :=
   hf.1
 
+/-- When `K` has finite index, the finiteness condition is automatic: a function is a Hecke
+function exactly when it is left and right `K`-invariant. -/
+theorem Subgroup.isHeckeFunction_iff_of_finite {K : Subgroup G} [Finite (G ⧸ K)] {f : G → A} :
+    K.IsHeckeFunction f ↔ ∀ g : G, ∀ k ∈ K, f (k * g) = f g ∧ f (g * k) = f g :=
+  ⟨fun hf ↦ hf.2, fun h ↦ ⟨Set.toFinite _, h⟩⟩
+
 /-- A Hecke function is left `K`-invariant. -/
 theorem Subgroup.IsHeckeFunction.mul_left {K : Subgroup G} {f : G → A}
     (hf : K.IsHeckeFunction f) (g : G) {k : G} (hk : k ∈ K) : f (k * g) = f g :=
