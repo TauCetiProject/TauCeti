@@ -146,4 +146,23 @@ theorem latticeIndex_eq_one_of_card_le_three {s : Finset E} (hcard : s.card ≤ 
   rw [latticeIndex_def, L.edgeLattice_eq_directionLattice_of_card_le_three hcard hempty,
     AddSubgroup.relIndex_self]
 
+/-- The segment from `0` to `1` in `ℝ` meets the lattice `ℤ` only in its endpoints, so it has
+index `1`. -/
+example : (AddSubgroup.toIntSubmodule (Int.castAddHom ℝ).range).latticeIndex {0, 1} = 1 := by
+  refine latticeIndex_eq_one_of_card_le_three _ (Finset.card_le_two.trans (by omega)) ?_
+  ext z
+  simp only [Finset.coe_insert, Finset.coe_singleton, convexHull_pair, segment_eq_Icc zero_le_one,
+    Set.mem_inter_iff, Set.mem_Icc, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe,
+    AddMonoidHom.mem_range, Int.coe_castAddHom, Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨⟨h0, h1⟩, n, rfl⟩
+    have h0' : 0 ≤ n := by exact_mod_cast h0
+    have h1' : n ≤ 1 := by exact_mod_cast h1
+    obtain rfl | rfl : n = 0 ∨ n = 1 := by omega
+    · exact Or.inl Int.cast_zero
+    · exact Or.inr Int.cast_one
+  · rintro (rfl | rfl)
+    · exact ⟨⟨le_rfl, zero_le_one⟩, 0, Int.cast_zero⟩
+    · exact ⟨⟨zero_le_one, le_rfl⟩, 1, Int.cast_one⟩
+
 end Submodule
