@@ -12,7 +12,6 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.LinearAlgebra.Matrix.DotProduct
-import Mathlib.LinearAlgebra.Matrix.RowCol
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Matrix.DotProduct
@@ -25,12 +24,30 @@ product `p ⬝ᵥ v` is the expected value of `v` under `p`. It lies between any
 bounds of the values, so when any two values differ by at most `Δ`, each value is within `Δ` of
 the expected value.
 
+Read as payoffs, a bound holds for every mixed strategy exactly when it holds for every pure
+strategy, and if no pure strategy beats `p` by more than `δ`, then for `η > 0` the actions beaten
+by at least `η` carry mass at most `δ / η`. Deleting a set of actions from `p` and renormalising
+moves an expected value in an interval `[l, u]` with `l ≤ 0 ≤ u` by at most `u - l` times the
+deleted mass.
+
 ## Main results
 
 * `TauCeti.le_dotProduct_of_mem_simplex`, `TauCeti.dotProduct_le_of_mem_simplex`: an expected
   value lies between any lower and upper bounds of the values.
 * `TauCeti.abs_sub_dotProduct_le`: if any two values differ by at most `Δ`, each value differs
   from the expected value by at most `Δ`.
+* `TauCeti.forall_mem_simplex_dotProduct_le_iff`: an upper bound holds for all mixed strategies
+  exactly when it holds for all pure ones.
+* `TauCeti.dotProduct_le_dotProduct_add_of_forall_pos`: if every action played by `p` is within
+  `ε` of every action, no mixed strategy beats `p` by more than `ε`.
+* `TauCeti.mul_sum_le_of_forall_le_dotProduct_add`: if no pure strategy beats `p` by more than
+  `δ`, then `η` times the mass of the actions beaten by at least `η` is at most `δ`;
+  `TauCeti.le_of_forall_le_dotProduct` is the case `δ = 0` for single actions.
+* `TauCeti.abs_dotProduct_normalizeWeights_indicator_compl_sub_le`: deleting the actions of `S`
+  and renormalising moves an expectation of values in `[l, u]`, with `l ≤ 0 ≤ u`, by at most
+  `(u - l)` times the deleted mass.
+* `TauCeti.mulVec_apply_mem_Icc_of_mem_simplex`: averaging a row of a matrix against a mixed
+  strategy keeps the interval bounds of its entries.
 -/
 
 public section
@@ -70,7 +87,7 @@ theorem abs_sub_dotProduct_le [Fintype ι] {q v : ι → ℝ} (hq : q ∈ simple
 variable {κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- Every mixed strategy earns at most `c` against `v` exactly when every pure strategy does. -/
-theorem forall_dotProduct_le_iff {v : ι → ℝ} {c : ℝ} :
+theorem forall_mem_simplex_dotProduct_le_iff {v : ι → ℝ} {c : ℝ} :
     (∀ p ∈ simplex ι, p ⬝ᵥ v ≤ c) ↔ ∀ i, v i ≤ c := by
   classical
   refine ⟨fun h i ↦ ?_, fun h p hp ↦ dotProduct_le_of_mem_simplex hp h⟩
@@ -160,15 +177,6 @@ theorem abs_dotProduct_normalizeWeights_indicator_compl_sub_le [DecidableEq ι] 
   constructor <;> linarith [hnorm.2, mul_le_mul_of_nonneg_right hnorm.1.1 hm,
     mul_le_mul_of_nonneg_right hnorm.1.2 hm, hE.1, hE.2]
 
-/-- Affine changes of a matrix commute with averaging against weights of sum one. -/
-theorem dotProduct_smul_add_const_mulVec {p : ι → ℝ} {q : κ → ℝ} (hp : ∑ i, p i = 1)
-    (hq : ∑ j, q j = 1) (A : Matrix ι κ ℝ) (c d : ℝ) :
-    p ⬝ᵥ ((c • A + of fun _ _ ↦ d) *ᵥ q) = c * (p ⬝ᵥ (A *ᵥ q)) + d := by
-  change p ⬝ᵥ ((c • A + replicateRow ι (fun _ ↦ d)) *ᵥ q) = _
-  rw [add_mulVec, smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul,
-    replicateRow_mulVec_eq_const, const_dotProduct, hq, mul_one]
-  rw [← Function.const_def, dotProduct_const, hp, one_mul]
-
 omit [Fintype ι] in
 /-- Averaging a row against a simplex point preserves its interval bounds. -/
 theorem mulVec_apply_mem_Icc_of_mem_simplex {M : Matrix ι κ ℝ} {a : ι} {l u : ℝ}
@@ -177,20 +185,5 @@ theorem mulVec_apply_mem_Icc_of_mem_simplex {M : Matrix ι κ ℝ} {a : ι} {l u
   rw [mulVec, dotProduct_comm]
   exact ⟨le_dotProduct_of_mem_simplex hq fun b ↦ (hM b).1,
     dotProduct_le_of_mem_simplex hq fun b ↦ (hM b).2⟩
-
-omit [Fintype ι] in
-/-- For entries in `[0, 1]`, if every row beats `a` by strictly less than `η` against `v`,
-then after deleting mass at most `μ` and renormalising, each gap is at most `η + 2 μ`. -/
-theorem mulVec_normalizeWeights_indicator_compl_le [DecidableEq κ] {M : Matrix ι κ ℝ}
-    (hM : ∀ a b, M a b ∈ Set.Icc (0 : ℝ) 1) {v : κ → ℝ} (hv : v ∈ simplex κ) {T : Finset κ}
-    {μ η : ℝ} (hT : ∑ b ∈ T, v b ≤ μ) {a : ι}
-    (ha : ∀ a', (M *ᵥ v) a' < (M *ᵥ v) a + η) (a' : ι) :
-    (M *ᵥ normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)) a' ≤
-      (M *ᵥ normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)) a + (η + 2 * μ) := by
-  have h (a : ι) := abs_dotProduct_normalizeWeights_indicator_compl_sub_le hv
-    le_rfl zero_le_one (hM a) T
-  simp only [sub_zero, one_mul, abs_le] at h
-  simp only [mulVec] at ha ⊢
-  linarith [h a, h a', ha a']
 
 end TauCeti

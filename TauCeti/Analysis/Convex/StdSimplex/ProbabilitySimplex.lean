@@ -35,6 +35,9 @@ probability distributions, or mixed strategies, over `ι`.
 * `TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero` handles zero totals,
   `TauCeti.normalizeWeights_const_mul` gives scaling invariance, and
   `TauCeti.continuousAt_normalizeWeights` gives continuity at nonzero totals.
+* `TauCeti.normalizeWeights_indicator_compl_mem_simplex`: deleting the actions of `S` from a
+  mixed strategy and renormalising gives a mixed strategy when less than all mass is deleted;
+  `TauCeti.ne_zero_of_normalizeWeights_ne_zero` shows that normalization creates no new support.
 -/
 
 public section
@@ -140,12 +143,16 @@ theorem normalizeWeights_indicator_compl_mem_simplex [Fintype ι] [DecidableEq �
   rw [sum_indicator_compl_of_mem_simplex hp]
   exact (sub_pos.mpr hS).ne'
 
+/-- A weight that is nonzero after normalization was nonzero before. -/
+theorem ne_zero_of_normalizeWeights_ne_zero [Fintype ι] {x : ι → ℝ} {i : ι}
+    (h : normalizeWeights x i ≠ 0) : x i ≠ 0 :=
+  (div_ne_zero_iff.mp h).1
+
 /-- A nonzero weight after deletion and renormalisation was nonzero and outside `S`. -/
 theorem notMem_and_ne_zero_of_normalizeWeights_indicator_compl_ne_zero
     [Fintype ι] [DecidableEq ι] {p : ι → ℝ} {S : Finset ι} {i : ι}
     (h : normalizeWeights ((↑(Sᶜ) : Set ι).indicator p) i ≠ 0) : i ∉ S ∧ p i ≠ 0 := by
-  rw [normalizeWeights_apply] at h
-  obtain ⟨hi, hpi⟩ := Set.indicator_apply_ne_zero.mp (div_ne_zero_iff.mp h).1
+  obtain ⟨hi, hpi⟩ := Set.indicator_apply_ne_zero.mp (ne_zero_of_normalizeWeights_ne_zero h)
   exact ⟨mem_compl.mp hi, hpi⟩
 
 variable (ι) in

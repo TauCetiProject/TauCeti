@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Approximate and well-supported Nash equilibria of bimatrix games
@@ -32,8 +33,6 @@ positive probability is within `ε` of a best response.
   the payoffs multiplies the tolerance by `c`.
 * `TauCeti.exists_isWellSupportedNash_of_isApproxNash`: with payoffs in `[0, 1]` and `ε ≥ 0`,
   every `ε² / 8`-approximate equilibrium yields an `ε`-well-supported one inside its supports.
-  For `0 < ε < 1` we delete actions beaten by at least `ε / 2` and renormalise. At `ε = 0`
-  and `ε ≥ 1` we keep the original pair.
 * `TauCeti.isApproxNash_half`: the construction of Daskalakis, Mehta and Papadimitriou, a
   `1 / 2`-approximate equilibrium with supports of size at most two and one, for payoffs in
   `[0, 1]`.
@@ -124,7 +123,7 @@ and no single row or column gains its player more than `ε`. -/
 theorem isApproxNash_iff_forall_le : IsApproxNash A B ε x y ↔ x ∈ simplex ι ∧ y ∈ simplex κ ∧
     (∀ a, (A *ᵥ y) a ≤ x ⬝ᵥ (A *ᵥ y) + ε) ∧ ∀ b, (x ᵥ* B) b ≤ x ⬝ᵥ (B *ᵥ y) + ε := by
   simp only [isApproxNash_iff, dotProduct_mulVec x B, dotProduct_comm (x ᵥ* B),
-    forall_dotProduct_le_iff]
+    forall_mem_simplex_dotProduct_le_iff]
 
 /-- At tolerance `0`, approximate and well-supported equilibria are the same. -/
 theorem isApproxNash_zero_iff_isWellSupportedNash :
@@ -170,6 +169,21 @@ theorem isWellSupportedNash_of_mem_Icc {l u l' u' : ℝ} (hA : ∀ a b, A a b �
     linarith [(mulVec_apply_mem_Icc_of_mem_simplex (hBt b') hx).2,
       (mulVec_apply_mem_Icc_of_mem_simplex (hBt b) hx).1]
 
+omit [Fintype ι] in
+/-- For entries in `[0, 1]`, if every row beats `a` by strictly less than `η` against `v`,
+then after deleting mass at most `μ` from `v` and renormalising, each gap is at most `η + 2 μ`. -/
+private theorem mulVec_normalizeWeights_indicator_compl_le [DecidableEq κ] {M : Matrix ι κ ℝ}
+    (hM : ∀ a b, M a b ∈ Set.Icc (0 : ℝ) 1) {v : κ → ℝ} (hv : v ∈ simplex κ) {T : Finset κ}
+    {μ η : ℝ} (hT : ∑ b ∈ T, v b ≤ μ) {a : ι}
+    (ha : ∀ a', (M *ᵥ v) a' < (M *ᵥ v) a + η) (a' : ι) :
+    (M *ᵥ normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)) a' ≤
+      (M *ᵥ normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)) a + (η + 2 * μ) := by
+  have h (a : ι) := abs_dotProduct_normalizeWeights_indicator_compl_sub_le hv
+    le_rfl zero_le_one (hM a) T
+  simp only [sub_zero, one_mul, abs_le] at h
+  simp only [mulVec] at ha ⊢
+  linarith [h a, h a', ha a']
+
 /-- From approximate to well-supported equilibria: with payoffs in `[0, 1]` and `ε ≥ 0`, every
 `ε² / 8`-approximate equilibrium `(u, v)` yields an `ε`-well-supported equilibrium supported
 inside the supports of `u` and `v`. -/
@@ -193,10 +207,12 @@ theorem exists_isWellSupportedNash_of_isApproxNash (hA : ∀ a b, A a b ∈ Set.
   set T := univ.filter fun b ↦ ∃ b', (u ᵥ* B) b + ε / 2 ≤ (u ᵥ* B) b'
   have hS : ∑ a ∈ S, u a ≤ ε / 4 := by
     have := mul_sum_le_of_forall_le_dotProduct_add hu hr (S := S) fun a ha ↦ (mem_filter.1 ha).2
-    nlinarith
+    refine le_of_mul_le_mul_left ?_ (half_pos hε0)
+    linarith
   have hT : ∑ b ∈ T, v b ≤ ε / 4 := by
     have := mul_sum_le_of_forall_le_dotProduct_add hv hc (S := T) fun b hb ↦ (mem_filter.1 hb).2
-    nlinarith
+    refine le_of_mul_le_mul_left ?_ (half_pos hε0)
+    linarith
   set x := normalizeWeights ((↑(Sᶜ) : Set ι).indicator u)
   set y := normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)
   have hBt : ∀ b a, Bᵀ b a ∈ Set.Icc (0 : ℝ) 1 := fun b a ↦ hB a b
