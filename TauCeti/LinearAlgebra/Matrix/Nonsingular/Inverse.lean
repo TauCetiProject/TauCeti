@@ -95,18 +95,20 @@ theorem isUnit_map_iff (f : F) [IsLocalHom f] (A : Matrix n n R) :
     IsUnit (A.map f) ↔ IsUnit A := by
   rw [isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, isUnit_det_map_iff]
 
-/-- In a twisted intertwining equation for an invertible matrix `H`, replacing `H` by
-its inverse interchanges the two coefficient matrices. -/
-theorem inv_map_mul_eq_of_map_mul_eq {G : Type*} [FunLike G R R] [RingHomClass G R R]
-    (f : G) {A B H : Matrix n n R} (hH : IsUnit H.det)
-    (h : H.map f * A = B * H) :
+/-- In a twisted intertwining equation `H.map f * A = B * H`, replacing `H` by its nonsingular
+inverse interchanges the two coefficient matrices (handling singular `H` via `H⁻¹ = 0`). -/
+theorem map_nonsing_inv_mul_eq_of_map_mul_eq {G : Type*} [FunLike G R R] [RingHomClass G R R]
+    (f : G) {A B H : Matrix n n R} (h : H.map f * A = B * H) :
     H⁻¹.map f * B = A * H⁻¹ := by
-  have hleft : H⁻¹.map f * H.map f = 1 := by
-    rw [← Matrix.map_mul, nonsing_inv_mul H hH, Matrix.map_one _ (map_zero f) (map_one f)]
-  calc
-    H⁻¹.map f * B = H⁻¹.map f * (B * H) * H⁻¹ := by
-      rw [Matrix.mul_assoc, Matrix.mul_nonsing_inv_cancel_right _ _ hH]
-    _ = A * H⁻¹ := by rw [← h, ← Matrix.mul_assoc, hleft, Matrix.one_mul]
+  by_cases hH : IsUnit H.det
+  · have hleft : H⁻¹.map f * H.map f = 1 := by
+      rw [← Matrix.map_mul, nonsing_inv_mul H hH, Matrix.map_one _ (map_zero f) (map_one f)]
+    calc
+      H⁻¹.map f * B = H⁻¹.map f * (B * H) * H⁻¹ := by
+        rw [Matrix.mul_assoc, Matrix.mul_nonsing_inv_cancel_right _ _ hH]
+      _ = A * H⁻¹ := by rw [← h, ← Matrix.mul_assoc, hleft, Matrix.one_mul]
+  · rw [nonsing_inv_apply_not_isUnit H hH, Matrix.map_zero _ (map_zero f),
+      Matrix.zero_mul, Matrix.mul_zero]
 
 omit [FunLike F R S] [RingHomClass F R S] in
 /-- A local ring homomorphism stays local when applied entrywise to square matrices
