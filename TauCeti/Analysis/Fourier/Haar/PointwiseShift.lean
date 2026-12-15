@@ -52,12 +52,11 @@ theorem exists_ae_tendsto_petermichlPartialSum_haarCoeff {p : ℝ≥0∞} {A B :
       ∀ᵐ x, Tendsto (fun N ↦ petermichlPartialSum (fun n ↦ haarCoeff f (n + 1)) N x)
         atTop (𝓝 (g x)) := by
   have : Fact (1 ≤ p) := ⟨hp⟩
-  let F := dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 * (n + 1))
-    ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2))
-  have hR : @HasRNPWith I (⨆ n, F n) E _ _ (volume.trim (iSup_le F.le)) :=
+  have hR : @HasRNPWith I (⨆ n, petermichlFiltration n) E _ _
+      (volume.trim (iSup_le petermichlFiltration.le)) :=
     (hasRNPWith_of_surjective_inclusionInDoubleDual
       (hB.surjective_inclusionInDoubleDual (𝕜 := ℝ) hp_top) (volume : Measure I)).trim
-        (iSup_le F.le)
+        (iSup_le petermichlFiltration.le)
   have hbound (N : ℕ) :
       eLpNorm (petermichlPartialSum (fun n ↦ haarCoeff f (n + 1)) N) p volume ≤
         (A * B : ℝ≥0) * eLpNorm f p volume := by

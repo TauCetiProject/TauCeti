@@ -39,6 +39,18 @@ open scoped ENNReal NNReal unitInterval
 
 namespace TauCeti.unitInterval
 
+/-- The dyadic filtration sampled at `2 * (N + 1)`, revealing the children needed
+for the first `N` Petermichl terms. -/
+def petermichlFiltration : Filtration ℕ (inferInstance : MeasurableSpace I) :=
+  dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 * (n + 1))
+    ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2))
+
+/-- The Petermichl filtration at time `N` is the dyadic filtration at `2 * (N + 1)`. -/
+@[simp]
+theorem petermichlFiltration_apply (N : ℕ) :
+    petermichlFiltration N = dyadicFiltration (2 * (N + 1)) := by
+  simp only [petermichlFiltration, Filtration.comp_apply]
+
 section
 
 variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
@@ -125,8 +137,7 @@ theorem rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul
 variable [CompleteSpace E]
 
 private theorem shift_lpDifferences (c : Fin N → E) (p : ℝ≥0∞) :
-    LpDifferences volume (dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 * (n + 1))
-      ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2))) p
+    LpDifferences volume petermichlFiltration p
       (fun i x ↦ (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i) := by
   have h := lpDifferences_sum_Ico_haarFun_smul
     ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2)) (by decide)
@@ -139,21 +150,20 @@ private theorem shift_lpDifferences (c : Fin N → E) (p : ℝ≥0∞) :
     rw [htop,
       Finset.sum_Ico_succ_top (by omega), Nat.Ico_succ_singleton, Finset.sum_singleton]
     simp [sub_eq_add_neg, add_smul]
-  simpa only [id_eq, he] using h
+  simpa only [petermichlFiltration, id_eq, he] using h
 
 /-- Ordered Petermichl sums with arbitrary Banach-valued coefficients form a martingale.
 At time `N`, all children of the first `N` parent Haar functions have been revealed. -/
 theorem martingale_petermichlPartialSum (c : ℕ → E) :
-    Martingale (petermichlPartialSum c)
-      (dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 * (n + 1))
-        ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2))) volume := by
+    Martingale (petermichlPartialSum c) petermichlFiltration volume := by
   have hi (n : ℕ) : Integrable
       (fun x ↦ (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n) :=
     (((memLp_haarFun 1 _).integrable le_rfl).sub
       ((memLp_haarFun 1 _).integrable le_rfl)).smul_const _
+  rw [funext (petermichlPartialSum_def c)]
   apply TauCeti.MeasureTheory.martingale_sum_range
   · intro n
-    rw [Filtration.stronglyMeasurable_comp_iff]
+    rw [petermichlFiltration_apply]
     have hm (k : ℕ) (hk : k + 1 ≤ 2 * (n + 1 + 1)) :
         Measurable[dyadicFiltration (2 * (n + 1 + 1))] (haarFun k) :=
       (measurable_haarFun_dyadicFiltration k).mono (dyadicFiltration.mono hk) le_rfl
@@ -162,6 +172,7 @@ theorem martingale_petermichlPartialSum (c : ℕ → E) :
   · exact hi
   · intro n
     have hd := shift_lpDifferences (fun i : Fin (n + 1) ↦ c i.val) 1
+    -- The last index of this prefix has value `n`, for both the time and coefficient.
     exact ((hd.isRelativeCondExp (Fin.last n)).ae_eq_condExp (hi n)).symm
 
 /-- The upper randomized martingale bound controls the randomization of every finite
