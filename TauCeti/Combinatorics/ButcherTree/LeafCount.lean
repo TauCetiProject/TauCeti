@@ -103,7 +103,7 @@ noncomputable def leafCount (t : ButcherTree) : ℕ := orderedLeaves t.out
   apply_out_mk_of_swap _ (fun _ _ ↦ Swap.orderedLeaves_eq) t
 
 /-- The leaf count of `[t₁, ..., t_m]` is one for `m = 0` and `L(t₁) + ⋯ + L(t_m)` otherwise. -/
-theorem leafCount_node (s : Multiset ButcherTree) :
+@[simp] theorem leafCount_node (s : Multiset ButcherTree) :
     (node s).leafCount = if s = 0 then 1 else (s.map leafCount).sum := by
   obtain ⟨⟨m, ch⟩, h⟩ := mk_surjective (node s)
   obtain rfl : s = (List.ofFn fun i ↦ mk (ch i) : Multiset ButcherTree) := by
@@ -112,7 +112,7 @@ theorem leafCount_node (s : Multiset ButcherTree) :
   simp [Finset.sum_eq_multiset_sum, comp_def]
 
 /-- The single vertex has one leaf. -/
-@[simp] theorem leafCount_node_zero : (node 0).leafCount = 1 := by
+theorem leafCount_node_zero : (node 0).leafCount = 1 := by
   simp [leafCount_node]
 
 /-- For `s ≠ 0`, the leaf count of `[t₁, ..., t_m]` is `L(t₁) + ⋯ + L(t_m)`. -/
@@ -150,7 +150,8 @@ theorem trunc_succ (r : ℕ) (t : ButcherTree) :
   cases r <;> simp
 
 /-- The truncation at `r` of the truncation at `s` is the truncation at `min r s`. -/
-theorem trunc_trunc (r s : ℕ) (t : ButcherTree) : trunc r (trunc s t) = trunc (min r s) t := by
+@[simp] theorem trunc_trunc (r s : ℕ) (t : ButcherTree) :
+    trunc r (trunc s t) = trunc (min r s) t := by
   induction r generalizing s t with
   | zero => simp
   | succ r ih =>
