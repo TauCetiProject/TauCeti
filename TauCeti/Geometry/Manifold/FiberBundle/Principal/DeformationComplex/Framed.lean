@@ -250,8 +250,7 @@ theorem toCohomologyOne_coboundary (v : EG) :
   exact adCohomologyOne.mk_adCovariantDeriv hβ hA hF ξ
 
 /-- **Exactness of `𝔤 → T_fr → H¹_A`.** An element of the framed deformation space projects to
-zero in `H¹_A(B; ad P)` exactly when it is the coboundary of an element of `𝔤`: a closed one-form
-`b = d_A ξ` has the class of the coboundary of `ξ(x₀)`. -/
+zero in `H¹_A(B; ad P)` exactly when it is the coboundary of an element of `𝔤`. -/
 theorem exact_coboundary_toCohomologyOne :
     Exact (coboundary hβ hA x₀ hF) (toCohomologyOne hβ hA x₀) := by
   refine LinearMap.exact_of_comp_of_mem_range
@@ -270,8 +269,7 @@ theorem range_coboundary :
 
 /-- **The kernel of the coboundary consists of the values of the parallel sections.** An element
 `v ∈ 𝔤` has zero coboundary exactly when `v = ξ(x₀)` for a section `ξ` of the adjoint bundle with
-`d_A ξ = 0`, that is, for an element of `H⁰_A(B; ad P)`: if `[d_A η] = 0` with `η(x₀) = v`, then
-`d_A η = d_A ζ` with `ζ(x₀) = 0`, and `ξ = η - ζ` is parallel with `ξ(x₀) = v`. -/
+`d_A ξ = 0`, that is, for an element of `H⁰_A(B; ad P)`. -/
 theorem ker_coboundary :
     LinearMap.ker (coboundary hβ hA x₀ hF) =
       (LinearMap.ker (adCovariantDeriv hβ hA)).map (evalAdTensorialForms IB IG x₀) := by
