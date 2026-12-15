@@ -43,9 +43,9 @@ More generally, the covector field `η z` and the tangent field `w z` may be rep
 pairings `P z` on the endomorphisms of `T_{u z} M` such that `P z (Y (u z))` is continuous near
 `z₀` for every smooth variation `Y`: if `P z₀` is positive at some endomorphism anticommuting with
 `J (u z₀)`, a variation `Y` supported in `W` has `0 < ∫ P z (Y (u z)) ∂μ`
-(`SmoothAlmostComplexStructure.exists_contMDiffSection_mem_tangentSpace_pairing_pos`). This is the
-form needed for the `L²` pairing of a cokernel element of a linearized Cauchy–Riemann operator, a
-one-form along `u`, with the variation terms `½ Y(u) ∘ du ∘ j`.
+(`SmoothAlmostComplexStructure.exists_contMDiffSection_mem_tangentSpace_integral_pairing_pos`).
+This is the form needed for the `L²` pairing of a cokernel element of a linearized Cauchy–Riemann
+operator, a one-form along `u`, with the variation terms `½ Y(u) ∘ du ∘ j`.
 
 There are two versions, one for each tangent condition:
 
@@ -210,7 +210,7 @@ close to `z₀`, and let `P z` be linear pairings on the endomorphisms of `T_{u 
 with `J`. If `P z₀` is positive at an endomorphism `A₀` anticommuting with `J (u z₀)`, then for any
 neighbourhood `W` of `u z₀`, some smooth section `Y` of `End(TM)` with compact support in `W`,
 anticommuting with `J` at every point, has `0 < ∫ P z (Y (u z)) ∂μ`. -/
-theorem exists_contMDiffSection_mem_tangentSpace_pairing_pos
+theorem exists_contMDiffSection_mem_tangentSpace_integral_pairing_pos
     (P : (z : S) → (TangentSpace I (u z) →L[ℝ] TangentSpace I (u z)) →ₗ[ℝ] ℝ)
     (hu : ∀ᶠ z in 𝓝 z₀, ContinuousAt u z)
     (hP : ∀ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
@@ -252,7 +252,7 @@ theorem exists_contMDiffSection_mem_tangentSpace_integral_pos
   obtain ⟨e, he⟩ : ∃ e, η z₀ e ≠ 0 := by simpa using DFunLike.ne_iff.1 hη₀
   obtain ⟨A₀, hA₀, hA₀w⟩ :=
     (J.almostComplexStructureAt (u z₀)).exists_mem_tangentSpace_apply_eq hw₀ ((η z₀ e)⁻¹ • e)
-  exact exists_contMDiffSection_mem_tangentSpace_pairing_pos (μ := μ) (applyPairing w η)
+  exact exists_contMDiffSection_mem_tangentSpace_integral_pairing_pos (μ := μ) (applyPairing w η)
     (hw.mono fun z hz ↦ (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp hz)
     (fun Y _ ↦ (hw.and hη).mono fun z hz ↦ ContMDiffSection.continuousAt_apply_apply Y hz.1 hz.2)
     hinj (A₀ := LinearMap.toContinuousLinearMap A₀) hA₀ (by simp [applyPairing, hA₀w, he]) hW

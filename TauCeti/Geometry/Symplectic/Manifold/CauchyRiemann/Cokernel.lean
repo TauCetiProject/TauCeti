@@ -14,7 +14,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 public import TauCeti.Topology.FiberBundle.Separation
 import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
-import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # Variations of the almost complex structure and the cokernel of `D_f`
@@ -56,7 +55,7 @@ structure up to sign, so they vanish at no nonzero vector. Some endomorphism ant
 `J (f z₀)` sends `df (j v)` to `η z₀ v`
 (`TauCeti.AlmostComplexStructure.exists_mem_tangentSpace_apply_eq`). Localizing such a variation
 near the injective point gives a positive pairing
-(`TauCeti.SmoothAlmostComplexStructure.exists_contMDiffSection_mem_tangentSpace_pairing_pos`).
+(`SmoothAlmostComplexStructure.exists_contMDiffSection_mem_tangentSpace_integral_pairing_pos`).
 
 ## Main definitions
 
@@ -357,10 +356,11 @@ theorem eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq
       LinearMap.coe_toContinuousLinearMap', hA₀e, ContinuousLinearEquiv.symm_apply_apply]
     exact div_pos (real_inner_self_pos.2 hηe₀) (real_inner_self_pos.2 he₀)
   have := ChartedSpace.locallyCompactSpace ℂ S
-  obtain ⟨Y, hYc, hYW, hYJ, hYpos⟩ := J.exists_contMDiffSection_mem_tangentSpace_pairing_pos
-    (μ := μ) (variationPairing η) (Eventually.of_forall fun z ↦ f.contMDiff.continuous.continuousAt)
-    (fun Y hY ↦ eventually_continuousAt_variationPairing hj hf hη hη01 Y hY he) hinj
-    (by simpa using hA₀) hpos hW
+  obtain ⟨Y, hYc, hYW, hYJ, hYpos⟩ :=
+    J.exists_contMDiffSection_mem_tangentSpace_integral_pairing_pos (μ := μ)
+      (variationPairing η) (Eventually.of_forall fun z ↦ f.contMDiff.continuous.continuousAt)
+      (fun Y hY ↦ eventually_continuousAt_variationPairing hj hf hη hη01 Y hY he) hinj
+      (by simpa using hA₀) hpos hW
   simp only [variationPairing_apply] at hYpos
   exact hYpos.ne' (h Y hYc hYW hYJ)
 
