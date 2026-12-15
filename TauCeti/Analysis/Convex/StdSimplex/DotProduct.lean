@@ -27,8 +27,9 @@ the expected value.
 Read as payoffs, a bound holds for every mixed strategy exactly when it holds for every pure
 strategy, and if no pure strategy beats `p` by more than `δ`, then for `η > 0` the actions beaten
 by at least `η` carry mass at most `δ / η`. Deleting a set of actions from `p` and renormalising
-moves an expected value in an interval `[l, u]` with `l ≤ 0 ≤ u` by at most `u - l` times the
-deleted mass.
+moves the expectation of values in `[l, u]`, with `l ≤ 0 ≤ u`, by at most `u - l` times the
+deleted mass. Hence it widens the gap between two rows of a matrix with entries in `[l, u]` by at
+most `2 (u - l)` times the deleted mass.
 
 ## Main results
 
@@ -38,14 +39,16 @@ deleted mass.
   from the expected value by at most `Δ`.
 * `TauCeti.forall_mem_simplex_dotProduct_le_iff`: an upper bound holds for all mixed strategies
   exactly when it holds for all pure ones.
-* `TauCeti.dotProduct_le_dotProduct_add_of_forall_pos`: if every action played by `p` is within
-  `ε` of every action, no mixed strategy beats `p` by more than `ε`.
+* `TauCeti.dotProduct_le_dotProduct_add_of_forall_pos`: if no action beats any action played
+  by `p` by more than `ε`, no mixed strategy beats `p` by more than `ε`.
 * `TauCeti.mul_sum_le_of_forall_le_dotProduct_add`: if no pure strategy beats `p` by more than
   `δ`, then `η` times the mass of the actions beaten by at least `η` is at most `δ`;
   `TauCeti.le_of_forall_le_dotProduct` is the case `δ = 0` for single actions.
 * `TauCeti.abs_dotProduct_normalizeWeights_indicator_compl_sub_le`: deleting the actions of `S`
   and renormalising moves an expectation of values in `[l, u]`, with `l ≤ 0 ≤ u`, by at most
   `(u - l)` times the deleted mass.
+* `TauCeti.mulVec_normalizeWeights_indicator_compl_le`: the same deletion widens the gap between
+  two rows of a matrix with entries in `[l, u]` by at most `2 (u - l)` times the deleted mass.
 * `TauCeti.mulVec_apply_mem_Icc_of_mem_simplex`: averaging a row of a matrix against a mixed
   strategy keeps the interval bounds of its entries.
 -/
@@ -93,8 +96,8 @@ theorem forall_mem_simplex_dotProduct_le_iff {v : ι → ℝ} {c : ℝ} :
   refine ⟨fun h i ↦ ?_, fun h p hp ↦ dotProduct_le_of_mem_simplex hp h⟩
   simpa [single_one_dotProduct] using h _ (single_mem_simplex i)
 
-/-- If every action played by the mixed strategy `p` is within `ε` of every other action against
-`v`, then no mixed strategy earns more than `p ⬝ᵥ v + ε` against `v`. -/
+/-- If no action beats any action played by the mixed strategy `p` by more than `ε` against `v`,
+then no mixed strategy earns more than `p ⬝ᵥ v + ε` against `v`. -/
 theorem dotProduct_le_dotProduct_add_of_forall_pos {p q v : ι → ℝ} {ε : ℝ}
     (hp : p ∈ simplex ι) (hq : q ∈ simplex ι) (h : ∀ i, 0 < p i → ∀ j, v j ≤ v i + ε) :
     q ⬝ᵥ v ≤ p ⬝ᵥ v + ε := by
@@ -176,6 +179,25 @@ theorem abs_dotProduct_normalizeWeights_indicator_compl_sub_le [DecidableEq ι] 
   rw [hwp, abs_sub_le_iff]
   constructor <;> linarith [hnorm.2, mul_le_mul_of_nonneg_right hnorm.1.1 hm,
     mul_le_mul_of_nonneg_right hnorm.1.2 hm, hE.1, hE.2]
+
+omit [Fintype ι] in
+/-- Deleting `T` from a mixed strategy `v` and renormalising widens the gap between two rows `a`
+and `a'` of a matrix, with entries in `[l, u]`, by at most `2 (u - l)` times the deleted mass. -/
+theorem mulVec_normalizeWeights_indicator_compl_le [DecidableEq κ] {M : Matrix ι κ ℝ} {l u : ℝ}
+    {a a' : ι} (ha : ∀ b, M a b ∈ Set.Icc l u) (ha' : ∀ b, M a' b ∈ Set.Icc l u) {v : κ → ℝ}
+    (hv : v ∈ simplex κ) {η : ℝ} (h : (M *ᵥ v) a' ≤ (M *ᵥ v) a + η) (T : Finset κ) :
+    (M *ᵥ normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)) a' ≤
+      (M *ᵥ normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)) a +
+        (η + 2 * ((u - l) * ∑ b ∈ T, v b)) := by
+  obtain ⟨b⟩ := nonempty_of_mem_simplex hv
+  have hlu : l ≤ u := (ha b).1.trans (ha b).2
+  -- The difference of the two rows has entries in `[l - u, u - l]`.
+  have key := abs_dotProduct_normalizeWeights_indicator_compl_sub_le hv (w := M a' - M a)
+    (sub_nonpos.2 hlu) (sub_nonneg.2 hlu)
+    (fun b ↦ ⟨sub_le_sub (ha' b).1 (ha b).2, sub_le_sub (ha' b).2 (ha b).1⟩) T
+  simp only [sub_dotProduct, abs_le] at key
+  simp only [mulVec] at h ⊢
+  linarith [key.2]
 
 omit [Fintype ι] in
 /-- Averaging a row against a simplex point preserves its interval bounds. -/

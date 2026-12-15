@@ -145,8 +145,9 @@ theorem normalizeWeights_indicator_compl_mem_simplex [Fintype ι] [DecidableEq �
 
 /-- A weight that is nonzero after normalization was nonzero before. -/
 theorem ne_zero_of_normalizeWeights_ne_zero [Fintype ι] {x : ι → ℝ} {i : ι}
-    (h : normalizeWeights x i ≠ 0) : x i ≠ 0 :=
-  (div_ne_zero_iff.mp h).1
+    (h : normalizeWeights x i ≠ 0) : x i ≠ 0 := by
+  rw [normalizeWeights_apply] at h
+  exact (div_ne_zero_iff.mp h).1
 
 /-- A nonzero weight after deletion and renormalisation was nonzero and outside `S`. -/
 theorem notMem_and_ne_zero_of_normalizeWeights_indicator_compl_ne_zero

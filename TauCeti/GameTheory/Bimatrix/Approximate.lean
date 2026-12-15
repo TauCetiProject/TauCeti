@@ -20,23 +20,24 @@ positive probability is within `ε` of a best response.
 
 ## Main definitions
 
-* `TauCeti.IsApproxNash A B ε x y`: `(x, y)` is an `ε`-approximate Nash equilibrium.
-* `TauCeti.IsWellSupportedNash A B ε x y`: `(x, y)` is an `ε`-well-supported Nash equilibrium.
+* `Matrix.IsApproxNash A B ε x y`: `(x, y)` is an `ε`-approximate Nash equilibrium.
+* `Matrix.IsWellSupportedNash A B ε x y`: `(x, y)` is an `ε`-well-supported Nash equilibrium.
 
 ## Main results
 
-* `TauCeti.IsWellSupportedNash.isApproxNash`: well-supported equilibria are approximate ones,
+* `Matrix.IsWellSupportedNash.isApproxNash`: well-supported equilibria are approximate ones,
   for all payoffs and all `ε`.
-* `TauCeti.isApproxNash_iff_forall_le`: pure deviations suffice.
-* `TauCeti.isApproxNash_zero_iff_isWellSupportedNash`: at `ε = 0` the two notions agree.
-* `TauCeti.isApproxNash_smul_add_const_iff`: a positive affine change `c A + d`, `c B + d'` of
-  the payoffs multiplies the tolerance by `c`.
-* `TauCeti.exists_isWellSupportedNash_of_isApproxNash`: with payoffs in `[0, 1]` and `ε ≥ 0`,
+* `Matrix.isApproxNash_iff_forall_le`: pure deviations suffice.
+* `Matrix.isApproxNash_zero_iff_isWellSupportedNash`: at `ε = 0` the two notions agree.
+* `Matrix.isApproxNash_smul_add_const_iff`, `Matrix.isWellSupportedNash_smul_add_const_iff`: a
+  positive affine change `c A + d`, `c B + d'` of the payoffs multiplies the tolerance by `c`,
+  for both notions.
+* `Matrix.exists_isWellSupportedNash_of_isApproxNash`: with payoffs in `[0, 1]` and `ε ≥ 0`,
   every `ε² / 8`-approximate equilibrium yields an `ε`-well-supported one inside its supports.
-* `TauCeti.isApproxNash_half`: the construction of Daskalakis, Mehta and Papadimitriou, a
+* `Matrix.isApproxNash_half`: the construction of Daskalakis, Mehta and Papadimitriou, a
   `1 / 2`-approximate equilibrium with supports of size at most two and one, for payoffs in
   `[0, 1]`.
-* `TauCeti.isWellSupportedNash_of_mem_Icc`: if each player's payoffs lie in an interval of
+* `Matrix.isWellSupportedNash_of_mem_Icc`: if each player's payoffs lie in an interval of
   width at most `ε`, every pair of mixed strategies is `ε`-well-supported.
 
 ## References
@@ -51,9 +52,9 @@ positive probability is within `ε` of a best response.
 
 public section
 
-open Finset Matrix
+open Finset TauCeti
 
-namespace TauCeti
+namespace Matrix
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
@@ -135,13 +136,16 @@ theorem isApproxNash_zero_iff_isWellSupportedNash :
     fun a ha a' ↦ by simpa using le_of_forall_le_dotProduct hx hr ha a',
     fun b hb b' ↦ by simpa using le_of_forall_le_dotProduct hy hc hb b'⟩
 
+/-- A positive affine change `c X + e` of two payoffs multiplies the gap between them by `c`. -/
+private theorem mul_add_le_mul_add_add_mul_iff {c : ℝ} (hc : 0 < c) (X X' e : ℝ) :
+    c * X' + e ≤ c * X + e + c * ε ↔ X' ≤ X + ε := by
+  rw [add_right_comm, add_le_add_iff_right, ← mul_add, mul_le_mul_iff_of_pos_left hc]
+
 /-- Scaling the payoffs by `c > 0` and shifting every entry of `A` by `d` and of `B` by `d'`
 multiplies the tolerance of an approximate equilibrium by `c`. -/
 @[simp] theorem isApproxNash_smul_add_const_iff {c : ℝ} (hc : 0 < c) (d d' : ℝ) :
     IsApproxNash (c • A + of fun _ _ ↦ d) (c • B + of fun _ _ ↦ d') (c * ε) x y ↔
       IsApproxNash A B ε x y := by
-  have key (X X' e : ℝ) : c * X' + e ≤ c * X + e + c * ε ↔ X' ≤ X + ε := by
-    rw [add_right_comm, add_le_add_iff_right, ← mul_add, mul_le_mul_iff_of_pos_left hc]
   rw [isApproxNash_iff, isApproxNash_iff]
   refine and_congr_right fun hx ↦ and_congr_right fun hy ↦ ?_
   have hp := (mem_simplex_iff.1 hx).2
@@ -149,10 +153,21 @@ multiplies the tolerance of an approximate equilibrium by `c`. -/
   refine and_congr ?_ ?_
   · refine forall₂_congr fun x' hx' ↦ ?_
     rw [dotProduct_smul_add_const_mulVec (mem_simplex_iff.1 hx').2 hq,
-      dotProduct_smul_add_const_mulVec hp hq, key]
+      dotProduct_smul_add_const_mulVec hp hq, mul_add_le_mul_add_add_mul_iff hc]
   · refine forall₂_congr fun y' hy' ↦ ?_
     rw [dotProduct_smul_add_const_mulVec hp (mem_simplex_iff.1 hy').2,
-      dotProduct_smul_add_const_mulVec hp hq, key]
+      dotProduct_smul_add_const_mulVec hp hq, mul_add_le_mul_add_add_mul_iff hc]
+
+/-- Scaling the payoffs by `c > 0` and shifting every entry of `A` by `d` and of `B` by `d'`
+multiplies the tolerance of a well-supported equilibrium by `c`. -/
+@[simp] theorem isWellSupportedNash_smul_add_const_iff {c : ℝ} (hc : 0 < c) (d d' : ℝ) :
+    IsWellSupportedNash (c • A + of fun _ _ ↦ d) (c • B + of fun _ _ ↦ d') (c * ε) x y ↔
+      IsWellSupportedNash A B ε x y := by
+  rw [isWellSupportedNash_iff, isWellSupportedNash_iff]
+  refine and_congr_right fun hx ↦ and_congr_right fun hy ↦ ?_
+  rw [smul_add_const_mulVec (mem_simplex_iff.1 hy).2,
+    vecMul_smul_add_const (mem_simplex_iff.1 hx).2]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add_le_mul_add_add_mul_iff hc]
 
 /-! ### Two constructions for payoffs in `[0, 1]` -/
 
@@ -164,25 +179,11 @@ theorem isWellSupportedNash_of_mem_Icc {l u l' u' : ℝ} (hA : ∀ a b, A a b �
   refine isWellSupportedNash_iff.2 ⟨hx, hy, fun a _ a' ↦ ?_, fun b _ b' ↦ ?_⟩
   · linarith [(mulVec_apply_mem_Icc_of_mem_simplex (hA a') hy).2,
       (mulVec_apply_mem_Icc_of_mem_simplex (hA a) hy).1]
-  · have hBt : ∀ b a, Bᵀ b a ∈ Set.Icc l' u' := fun b a ↦ hB a b
+  · have hBt : ∀ b a, Bᵀ b a ∈ Set.Icc l' u' := fun b a ↦ by
+      simpa only [transpose_apply] using hB a b
     rw [← mulVec_transpose]
     linarith [(mulVec_apply_mem_Icc_of_mem_simplex (hBt b') hx).2,
       (mulVec_apply_mem_Icc_of_mem_simplex (hBt b) hx).1]
-
-omit [Fintype ι] in
-/-- For entries in `[0, 1]`, if every row beats `a` by strictly less than `η` against `v`,
-then after deleting mass at most `μ` from `v` and renormalising, each gap is at most `η + 2 μ`. -/
-private theorem mulVec_normalizeWeights_indicator_compl_le [DecidableEq κ] {M : Matrix ι κ ℝ}
-    (hM : ∀ a b, M a b ∈ Set.Icc (0 : ℝ) 1) {v : κ → ℝ} (hv : v ∈ simplex κ) {T : Finset κ}
-    {μ η : ℝ} (hT : ∑ b ∈ T, v b ≤ μ) {a : ι}
-    (ha : ∀ a', (M *ᵥ v) a' < (M *ᵥ v) a + η) (a' : ι) :
-    (M *ᵥ normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)) a' ≤
-      (M *ᵥ normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)) a + (η + 2 * μ) := by
-  have h (a : ι) := abs_dotProduct_normalizeWeights_indicator_compl_sub_le hv
-    le_rfl zero_le_one (hM a) T
-  simp only [sub_zero, one_mul, abs_le] at h
-  simp only [mulVec] at ha ⊢
-  linarith [h a, h a', ha a']
 
 /-- From approximate to well-supported equilibria: with payoffs in `[0, 1]` and `ε ≥ 0`, every
 `ε² / 8`-approximate equilibrium `(u, v)` yields an `ε`-well-supported equilibrium supported
@@ -215,7 +216,8 @@ theorem exists_isWellSupportedNash_of_isApproxNash (hA : ∀ a b, A a b ∈ Set.
     linarith
   set x := normalizeWeights ((↑(Sᶜ) : Set ι).indicator u)
   set y := normalizeWeights ((↑(Tᶜ) : Set κ).indicator v)
-  have hBt : ∀ b a, Bᵀ b a ∈ Set.Icc (0 : ℝ) 1 := fun b a ↦ hB a b
+  have hBt : ∀ b a, Bᵀ b a ∈ Set.Icc (0 : ℝ) 1 := fun b a ↦ by
+    simpa only [transpose_apply] using hB a b
   refine ⟨x, y, isWellSupportedNash_iff.2
     ⟨normalizeWeights_indicator_compl_mem_simplex hu (by linarith),
       normalizeWeights_indicator_compl_mem_simplex hv (by linarith),
@@ -224,12 +226,12 @@ theorem exists_isWellSupportedNash_of_isApproxNash (hA : ∀ a b, A a b ∈ Set.
     fun b hb ↦ (notMem_and_ne_zero_of_normalizeWeights_indicator_compl_ne_zero hb).2⟩
   · have haS := (notMem_and_ne_zero_of_normalizeWeights_indicator_compl_ne_zero ha.ne').1
     simp only [S, mem_filter, mem_univ, true_and, not_exists, not_le] at haS
-    linarith [mulVec_normalizeWeights_indicator_compl_le hA hv hT haS a']
+    linarith [mulVec_normalizeWeights_indicator_compl_le (hA a) (hA a') hv (haS a').le T]
   · have hbT := (notMem_and_ne_zero_of_normalizeWeights_indicator_compl_ne_zero hb.ne').1
     simp only [T, mem_filter, mem_univ, true_and, not_exists, not_le,
       ← mulVec_transpose] at hbT
     rw [← mulVec_transpose]
-    linarith [mulVec_normalizeWeights_indicator_compl_le hBt hu hS hbT b']
+    linarith [mulVec_normalizeWeights_indicator_compl_le (hBt b) (hBt b') hu (hbT b').le S]
 
 /-- The even mixture against `b` needs only a unit bound on the row player's loss at `a₁`
 and on the column player's possible gains at `a₂`, in addition to the two best responses. -/
@@ -266,4 +268,4 @@ theorem isApproxNash_half [DecidableEq ι] [DecidableEq κ]
   · intro b'
     linarith [(hB a₂ b').2, (hB a₂ b).1]
 
-end TauCeti
+end Matrix
