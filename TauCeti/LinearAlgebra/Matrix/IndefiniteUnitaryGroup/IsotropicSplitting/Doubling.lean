@@ -59,10 +59,9 @@ noncomputable def doubling (hJ : J.IsHermitian) (hJu : IsUnit J) (A₀ : Matrix 
       fromCols_mul_fromRows, hJ.inv.eq]
   gram_lk := by
     have hJ' : J⁻¹ * J = 1 := nonsing_inv_mul J ((isUnit_iff_isUnit_det J).1 hJu)
-    simp only [conjTranspose_fromRows_eq_fromCols_conjTranspose, conjTranspose_smul, hJ.inv.eq,
-      conjTranspose_neg, fromCols_mul_fromBlocks, Algebra.smul_mul_assoc, hJ', mul_zero, add_zero,
-      mul_neg, neg_mul, neg_neg, zero_add, fromCols_mul_fromRows, mul_one]
-    rw [← add_smul, ← star_add, invOf_two_add_invOf_two, star_one, one_smul]
+    -- `star (⅟2) = ⅟2` is `star_add` with `⅟2 + ⅟2 = 1` and `star 1 = 1`.
+    simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks,
+      fromCols_mul_fromRows, hJ.inv.eq, hJ', ← add_smul, ← star_add, invOf_two_add_invOf_two]
   gram_ιι := Subsingleton.elim _ _
   gram_ιk := by simp
   gram_ιl := by simp
