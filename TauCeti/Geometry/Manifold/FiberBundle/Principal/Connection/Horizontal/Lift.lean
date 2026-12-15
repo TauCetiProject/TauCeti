@@ -61,7 +61,11 @@ path rests (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_foral
 `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`). Transport along a
 concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their junction is transport along
 `γ₁` followed by transport along `γ₂`
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`).
+(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`). A map on the
+total space whose differential kills the horizontal vectors is invariant under parallel transport
+(`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_apply_eq_zero`), and
+over a preconnected base every point is a right translate of a parallel transport of any given
+point (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`).
 
 ## Main definitions
 
@@ -91,6 +95,10 @@ concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their juncti
   where the path rests.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`: transport along a
   concatenation of paths.
+* `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_apply_eq_zero`:
+  horizontally constant maps are invariant under parallel transport.
+* `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: over a preconnected
+  base, every point is a right translate of a parallel transport of a given point.
 
 ## References
 
@@ -634,6 +642,34 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   rw [hL₂ (by norm_num : (1 : ℝ) ∈ Ioi (1 / 3)), hM₂, comp_apply,
     show (3 : ℝ) * (1 / 2) - 2 = -1 / 2 by norm_num, show (3 : ℝ) * 1 - 2 = 1 by norm_num,
     ← hA.horizontalLift_horizontalLift hγ₂ hpz' 0, hz₀]
+
+/-- **Horizontally constant maps are invariant under parallel transport.** A differentiable map
+`f` on the total space whose differential vanishes on every horizontal vector takes the same value
+at the horizontal lift through `p₀` of a `C²` path as at `p₀`. -/
+theorem apply_horizontalLift_of_mfderiv_apply_eq_zero (hA : IsConnectionForm A)
+    {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+    {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 1 M]
+    {f : ManifoldTotalSpace G P → M} (hf : MDifferentiable (IB.prod IG) IM f)
+    (hfA : ∀ x, ∀ v ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IM f x v = 0)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
+    f (horizontalLift A γ s p₀ t) = f p₀ := by
+  have h := (hA.isHorizontalMap_horizontalLift hγ hp₀).apply_eq_of_mfderiv_apply_eq_zero
+    (hA.mdifferentiable_horizontalLift hγ hp₀) hf hfA t s
+  rwa [hA.horizontalLift_self hγ hp₀] at h
+
+/-- **Every point is a right translate of a parallel transport.** Over a preconnected base, for
+points `x₀` and `y` of the total space there are a `C²` path `γ` with `γ 0` the base point of `x₀`
+and an element `g` of `G` such that `y = z · g` for the parallel transport `z` of `x₀` along `γ`
+from time `0` to time `1`. -/
+theorem exists_op_smul_horizontalLift_eq [PreconnectedSpace B] (hA : IsConnectionForm A)
+    (x₀ y : ManifoldTotalSpace G P) :
+    ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ proj G P x₀ = γ 0 ∧
+      ∃ g : G, op g • horizontalLift A γ 0 x₀ 1 = y := by
+  obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := exists_contMDiff_curve (I := IB) (n := 2) (proj G P x₀) (proj G P y)
+  have hp₀ : proj G P x₀ = γ 0 := (hγ₀ 0 le_rfl).symm
+  exact ⟨γ, hγ, hp₀, exists_op_smul_eq_of_proj_eq
+    (by rw [hA.proj_horizontalLift hγ hp₀, hγ₁ 1 le_rfl])⟩
 
 end IsConnectionForm
 

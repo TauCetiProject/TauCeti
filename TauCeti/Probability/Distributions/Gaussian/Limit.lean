@@ -8,190 +8,167 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
+import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
-import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
-import Mathlib.Probability.Moments.Variance
-import Mathlib.Topology.MetricSpace.Sequences
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.CharacterLimit
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.Probability.Distributions.Gaussian.CharFun
 
 /-!
-# Almost sure limits of Gaussian random variables and processes
+# Limits of Gaussian laws
 
-An almost sure limit of Gaussian random variables is Gaussian, and an almost sure limit (at every
-index) of Gaussian processes is a Gaussian process. Neither the approximating variables nor the
-limit need be centred, and the limit law may be degenerate (a Dirac mass). Gaussian processes
-built as almost surely convergent random series, such as random power series with independent
-Gaussian coefficients, are Gaussian by these results.
+Gaussian laws are closed under limits. If the characteristic functions of real Gaussian laws
+`N(mₙ, vₙ)` converge pointwise to the characteristic function of a measure `μ`, then the means
+`mₙ` and the variances `vₙ` converge, and `μ` is the Gaussian law with the limit parameters
+(`ProbabilityTheory.exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun`). Degenerate laws are
+allowed throughout: a limit of variances may be `0`, and then `μ` is a Dirac mass.
 
-## Main statements
-
-* `ProbabilityTheory.hasGaussianLaw_of_ae_tendsto`: if `X i` has a Gaussian law for every `i`
-  and `X i → Y` almost surely along a countably generated filter, then `Y` has a Gaussian law.
-* `ProbabilityTheory.isGaussianProcess_of_ae_tendsto`: if the processes `X i` are Gaussian and
-  `X i t → Y t` almost surely for every index `t`, then `Y` is a Gaussian process.
+Consequently an almost sure limit of random vectors with Gaussian laws has a Gaussian law
+(`ProbabilityTheory.hasGaussianLaw_of_ae_tendsto`), and an almost sure limit, index by index, of
+Gaussian processes is a Gaussian process (`ProbabilityTheory.isGaussianProcess_of_ae_tendsto`). No
+moment assumption is made on the limit. This is how sums of Gaussian series, such as random power
+series with independent Gaussian coefficients, are shown to be Gaussian processes.
 
 ## Implementation notes
 
-For real variables, almost sure convergence implies convergence in distribution, so the
-characteristic functions `exp (i t mₙ - vₙ t² / 2)` of the laws `N(mₙ, vₙ)` converge pointwise to
-the characteristic function `φ` of the law of the limit. Taking absolute values at a point
-`t ≠ 0` where `φ t ≠ 0` shows that the variances `vₙ` converge to some `v`. The means are bounded:
-the variables are almost surely uniformly bounded along the sequence, so for some `K` each `Xₙ`
-lies in `[-K, K]` with probability more than `1/2`, which by Chebyshev's inequality bounds
-`|mₙ|`. Along a subsequence on which `mₙ → m`, the characteristic functions converge to that of
-`N(m, v)`, which is therefore the law of the limit. The general case reduces to the real case
-through continuous linear forms, and the case of processes to finite families of indices.
+The variances are recovered from the modulus `exp (-vₙ u² / 2)` of the characteristic functions
+at a point `u ≠ 0` where the limit does not vanish. Dividing out this factor, `exp (i u mₙ)`
+converges for every `u`; averaging over `u ∈ [0, a]` for small `a` bounds the means, and the limit
+of the characteristic functions identifies every cluster point of `(mₙ)` as the mean of `μ`. The
+bound on the means is `TauCeti.exists_eventually_abs_le_of_tendsto_cexp`.
 
 ## References
 
-* S. Janson, *Gaussian Hilbert Spaces*, Cambridge University Press, 1997, Chapter 1, for limits of
-  Gaussian variables.
+* P. Billingsley, *Probability and Measure*, 3rd ed., Wiley, 1995, §26 (characteristic functions).
 -/
 
 public section
 
 open MeasureTheory Filter Topology Complex
+open scoped NNReal
 
 namespace ProbabilityTheory
 
+variable {ι : Type*} {l : Filter ι}
+
+/-- If the characteristic functions of `N(mₙ, vₙ)` converge at a point `u₀ ≠ 0` to a nonzero
+limit `z`, then the variances `vₙ` converge, to `-2 log ‖z‖ / u₀²`. -/
+private lemma tendsto_variance_of_tendsto_charFun_gaussianReal {m : ι → ℝ} {v : ι → ℝ≥0}
+    {u₀ : ℝ} {z : ℂ} (hu₀ : u₀ ≠ 0) (hz : z ≠ 0)
+    (h : Tendsto (fun n ↦ charFun (gaussianReal (m n) (v n)) u₀) l (𝓝 z)) :
+    Tendsto (fun n ↦ (v n : ℝ)) l (𝓝 (-2 * Real.log ‖z‖ / u₀ ^ 2)) := by
+  have hv_eq : ∀ n, (v n : ℝ) =
+      -2 * Real.log ‖charFun (gaussianReal (m n) (v n)) u₀‖ / u₀ ^ 2 := fun n ↦ by
+    rw [TauCeti.Probability.norm_charFun_gaussianReal, Real.log_exp]
+    field_simp
+  simp_rw [hv_eq]
+  exact ((h.norm.log (norm_ne_zero_iff.2 hz)).const_mul (-2)).div_const _
+
+/-- **Limits of real Gaussian laws are Gaussian.** If the characteristic functions of the real
+Gaussian laws `N(mₙ, vₙ)` converge pointwise to the characteristic function of a measure `μ` on
+`ℝ`, then the means and the variances converge, and `μ` is the Gaussian law with the limit mean and
+the limit variance. The limit variance may be `0`, in which case `μ` is a Dirac mass. -/
+theorem exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun [l.NeBot] [l.IsCountablyGenerated]
+    {μ : Measure ℝ} {m : ι → ℝ} {v : ι → ℝ≥0}
+    (h : ∀ u : ℝ, Tendsto (fun n ↦ charFun (gaussianReal (m n) (v n)) u) l (𝓝 (charFun μ u))) :
+    ∃ m₀ : ℝ, ∃ v₀ : ℝ≥0, Tendsto m l (𝓝 m₀) ∧ Tendsto v l (𝓝 v₀) ∧
+      μ = gaussianReal m₀ v₀ := by
+  -- `μ` is a probability measure: its characteristic function is `1` at `0`.
+  have hμ0 : charFun μ 0 = 1 := tendsto_nhds_unique (h 0) (by simp)
+  have : IsProbabilityMeasure μ := by
+    rw [charFun_zero, ofReal_eq_one, measureReal_def,
+      ENNReal.toReal_eq_one_iff] at hμ0
+    exact ⟨hμ0⟩
+  -- A point `u₀ ≠ 0` where the limit characteristic function does not vanish.
+  obtain ⟨u₀, hu₀, hφu₀⟩ : ∃ u₀ : ℝ, u₀ ≠ 0 ∧ charFun μ u₀ ≠ 0 := by
+    have hne : ∀ᶠ u in 𝓝[≠] (0 : ℝ), charFun μ u ≠ 0 :=
+      nhdsWithin_le_nhds (continuous_charFun.continuousAt.eventually_ne (by simp [hμ0]))
+    obtain ⟨u, hu, hu'⟩ := (hne.and self_mem_nhdsWithin).exists
+    exact ⟨u, hu', hu⟩
+  -- The variances converge, read off from the modulus at `u₀`.
+  set V := -2 * Real.log ‖charFun μ u₀‖ / u₀ ^ 2
+  have hvV : Tendsto (fun n ↦ (v n : ℝ)) l (𝓝 V) :=
+    tendsto_variance_of_tendsto_charFun_gaussianReal hu₀ hφu₀ (h u₀)
+  have hV : 0 ≤ V := ge_of_tendsto' hvV fun n ↦ (v n).coe_nonneg
+  have hv : Tendsto v l (𝓝 V.toNNReal) :=
+    NNReal.tendsto_coe.1 (by rwa [Real.coe_toNNReal _ hV])
+  -- Dividing out the modulus, `exp (i u mₙ)` converges to `ψ u` for every `u`.
+  set ψ : ℝ → ℂ := fun u ↦ charFun μ u * cexp (V * u ^ 2 / 2)
+  have hψ : ∀ u : ℝ, Tendsto (fun n ↦ cexp (u * m n * I)) l (𝓝 (ψ u)) := by
+    intro u
+    have hconv : Tendsto (fun n ↦ cexp ((v n : ℝ) * u ^ 2 / 2)) l (𝓝 (cexp (V * u ^ 2 / 2))) :=
+      (continuous_exp.tendsto _).comp
+        (((continuous_ofReal.tendsto _).comp hvV).mul_const _ |>.div_const _)
+    refine ((h u).mul hconv).congr fun n ↦ ?_
+    rw [charFun_gaussianReal, ← exp_add]
+    ring_nf
+  have hψc : Continuous ψ := by fun_prop
+  -- Every cluster point `m'` of the means satisfies `μ = N(m', v₀)`.
+  have hcluster : ∀ m', MapClusterPt m' l m → μ = gaussianReal m' V.toNNReal := by
+    intro m' hm'
+    refine Measure.ext_of_charFun (funext fun u ↦ ?_)
+    -- `exp (i u m')` is a cluster point of `exp (i u mₙ)`, whose limit is `ψ u`.
+    have hψu : ψ u = cexp (u * m' * I) :=
+      (eq_of_nhds_neBot <| (hm'.continuousAt_comp (f := fun x : ℝ ↦ cexp (u * x * I))
+        (by fun_prop)).neBot.mono (inf_le_inf_left _ (hψ u))).symm
+    have hφ : charFun μ u = ψ u * cexp (-(V * u ^ 2 / 2)) := by
+      simp only [ψ, mul_assoc, ← exp_add, add_neg_cancel, exp_zero, mul_one]
+    rw [hφ, hψu, charFun_gaussianReal, ← exp_add, Real.coe_toNNReal _ hV]
+    ring_nf
+  -- The means are eventually bounded, and all their cluster points equal the mean of `μ`.
+  obtain ⟨R, hR⟩ := TauCeti.exists_eventually_abs_le_of_tendsto_cexp hψc
+    (by simp [ψ, hμ0]) hψ
+  have hm : Tendsto m l (𝓝 (∫ x, x ∂μ)) := by
+    refine (isCompact_Icc (a := -R) (b := R)).tendsto_nhds_of_unique_mapClusterPt
+      (hR.mono fun n hn ↦ abs_le.1 hn) fun m' _ hm' ↦ ?_
+    rw [hcluster m' hm', integral_id_gaussianReal]
+  exact ⟨_, _, hm, hv, hcluster _ (ClusterPt.of_le_nhds hm)⟩
+
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- A real Gaussian variable of variance at most `V` lying in `[-K, K]` with probability more than
-`1/2` has mean at most `K + √(2V) + 1` in absolute value (Chebyshev's inequality). -/
-private lemma abs_integral_le_of_hasGaussianLaw {X : Ω → ℝ} (hX : HasGaussianLaw X P) {K V : ℝ}
-    (hV : Var[X; P] ≤ V) (hK : 2⁻¹ < P {ω | |X ω| ≤ K}) :
-    |P[X]| ≤ K + (√(2 * V) + 1) := by
-  have := hX.isProbabilityMeasure
-  set C := √(2 * V) + 1
-  have hC0 : 0 < C := by positivity
-  have hVC : Var[X; P] / C ^ 2 < 2⁻¹ := by
-    have hV0 : 0 ≤ V := (variance_nonneg X P).trans hV
-    have h2V := Real.sq_sqrt (by positivity : 0 ≤ 2 * V)
-    rw [div_lt_iff₀ (by positivity)]
-    nlinarith [Real.sqrt_nonneg (2 * V)]
-  by_contra! h
-  have hsub : {ω | |X ω| ≤ K} ⊆ {ω | C ≤ |X ω - P[X]|} := by
-    intro ω hω
-    simp only [Set.mem_ofPred_eq] at hω ⊢
-    have := abs_sub_abs_le_abs_sub (P[X]) (X ω)
-    rw [abs_sub_comm] at this
-    linarith
-  have hlt : ENNReal.ofReal (Var[X; P] / C ^ 2) < 2⁻¹ := by
-    rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos]
-    exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).2 hVC
-  exact (hK.trans_le ((measure_mono hsub).trans
-    (meas_ge_le_variance_div_sq hX.memLp_two hC0))).trans hlt |>.false
-
-/-- Almost surely convergent real Gaussian variables with bounded variances have bounded means. -/
-private lemma exists_forall_abs_integral_le {X : ℕ → Ω → ℝ} {Y : Ω → ℝ}
-    (hX : ∀ n, HasGaussianLaw (X n) P)
-    (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) atTop (𝓝 (Y ω))) {V : ℝ}
-    (hV : ∀ n, Var[X n; P] ≤ V) :
-    ∃ C, ∀ n, |P[X n]| ≤ C := by
-  have := (hX 0).isProbabilityMeasure
-  -- `A K` is the event that the whole sequence stays in `[-K, K]`.
-  let A : ℕ → Set Ω := fun K ↦ {ω | ∀ n, |X n ω| ≤ K}
-  have hA : Monotone A := fun K L hKL ω hω n ↦ (hω n).trans (by exact_mod_cast hKL)
-  -- A convergent sequence is bounded, so almost surely the sequence lies in some `A K`.
-  have hae : ∀ᵐ ω ∂P, ω ∈ ⋃ K, A K := by
-    filter_upwards [hlim] with ω h
-    obtain ⟨C, hC⟩ := (Metric.isBounded_range_of_tendsto _ h).exists_norm_le
-    obtain ⟨K, hK⟩ := exists_nat_ge C
-    exact Set.mem_iUnion.2 ⟨K, fun n ↦ (hC _ ⟨n, rfl⟩).trans hK⟩
-  have hU : P (⋃ K, A K) = 1 := by
-    rw [measure_congr (ae_eq_univ.2 (ae_iff.1 hae)), measure_univ]
-  obtain ⟨K, hK⟩ : ∃ K, 2⁻¹ < P (A K) :=
-    ((tendsto_order.1 (tendsto_measure_iUnion_atTop hA)).1 _
-      (hU ▸ ENNReal.inv_lt_one.2 ENNReal.one_lt_two)).exists
-  exact ⟨K + (√(2 * V) + 1), fun n ↦ abs_integral_le_of_hasGaussianLaw (hX n) (hV n)
-    (hK.trans_le (measure_mono fun ω hω ↦ hω n))⟩
-
-/-- If the characteristic functions of the laws `N(mₙ, vₙ)` converge pointwise to a continuous
-function `φ` with `φ 0 = 1`, then the variances `vₙ` converge. -/
-private lemma exists_tendsto_of_tendsto_cexp {m v : ℕ → ℝ} {φ : ℝ → ℂ} (hφ : Continuous φ)
-    (hφ0 : φ 0 = 1)
-    (h : ∀ t : ℝ, Tendsto (fun n ↦ cexp (t * m n * I - v n * t ^ 2 / 2)) atTop (𝓝 (φ t))) :
-    ∃ V, Tendsto v atTop (𝓝 V) := by
-  obtain ⟨t, ht0, htφ⟩ : ∃ t : ℝ, t ≠ 0 ∧ φ t ≠ 0 := by
-    have h1 : ∀ᶠ t in 𝓝[≠] (0 : ℝ), φ t ≠ 0 :=
-      nhdsWithin_le_nhds (hφ.continuousAt.eventually_ne (by simp [hφ0]))
-    exact (h1.and self_mem_nhdsWithin).exists.imp fun t ht ↦ ⟨ht.2, ht.1⟩
-  have hlog : Tendsto (fun n ↦ -(v n * t ^ 2 / 2)) atTop (𝓝 (Real.log ‖φ t‖)) := by
-    refine ((Real.continuousAt_log (norm_ne_zero_iff.2 htφ)).tendsto.comp
-      ((continuous_norm.tendsto _).comp (h t))).congr fun n ↦ ?_
-    simp [Complex.norm_exp, sq]
-  refine ⟨-2 / t ^ 2 * Real.log ‖φ t‖, (hlog.const_mul _).congr fun n ↦ ?_⟩
-  field_simp
-
-/-- An almost sure limit of real Gaussian variables is Gaussian. -/
-private lemma hasGaussianLaw_of_ae_tendsto_real {X : ℕ → Ω → ℝ} {Y : Ω → ℝ}
-    (hX : ∀ n, HasGaussianLaw (X n) P)
-    (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) atTop (𝓝 (Y ω))) :
+/-- **Almost sure limits of Gaussian random vectors are Gaussian.** If random vectors `X n` with
+Gaussian laws converge almost surely to an almost everywhere measurable `Y`, then `Y` has a Gaussian
+law. -/
+theorem hasGaussianLaw_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Type*}
+    [TopologicalSpace F] [AddCommMonoid F] [Module ℝ F] [MeasurableSpace F]
+    [OpensMeasurableSpace F] {X : ι → Ω → F} {Y : Ω → F} (hX : ∀ n, HasGaussianLaw (X n) P)
+    (hY : AEMeasurable Y P) (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
     HasGaussianLaw Y P := by
-  have := (hX 0).isProbabilityMeasure
-  have hY : AEMeasurable Y P :=
-    aemeasurable_of_tendsto_metrizable_ae' (fun n ↦ (hX n).aemeasurable) hlim
-  have hcf : ∀ t, Tendsto (fun n ↦ charFun (P.map (X n)) t) atTop (𝓝 (charFun (P.map Y) t)) :=
-    ((tendstoInMeasure_of_tendsto_ae (fun n ↦ (hX n).aemeasurable.aestronglyMeasurable)
-      hlim).tendstoInDistribution fun n ↦ (hX n).aemeasurable).tendsto_charFun
-  set m : ℕ → ℝ := fun n ↦ P[X n]
-  set v : ℕ → ℝ := fun n ↦ Var[X n; P]
-  have hv0 : ∀ n, 0 ≤ v n := fun n ↦ variance_nonneg _ _
-  have hlaw : ∀ n t, charFun (P.map (X n)) t = cexp (t * m n * I - v n * t ^ 2 / 2) := by
-    intro n t
-    rw [(hX n).map_eq_gaussianReal, charFun_gaussianReal, Real.coe_toNNReal _ (hv0 n)]
-  obtain ⟨V, hV⟩ := exists_tendsto_of_tendsto_cexp (continuous_charFun (μ := P.map Y)) (by simp)
-    fun t ↦ by simpa only [hlaw] using hcf t
-  obtain ⟨W, hW⟩ := hV.bddAbove_range
-  obtain ⟨C, hC⟩ := exists_forall_abs_integral_le hX hlim fun n ↦ hW ⟨n, rfl⟩
-  obtain ⟨M, -, φ, hφ, hM⟩ := tendsto_subseq_of_bounded (Metric.isBounded_Icc (-C) C)
-    fun n ↦ Set.mem_Icc.2 (abs_le.1 (hC n))
-  have hV0 : 0 ≤ V := ge_of_tendsto' hV hv0
-  have hμ : P.map Y = gaussianReal M V.toNNReal := by
-    refine Measure.ext_of_charFun (funext fun t ↦
-      tendsto_nhds_unique ((hcf t).comp hφ.tendsto_atTop) ?_)
-    rw [charFun_gaussianReal, Real.coe_toNNReal _ hV0]
-    simp_rw [Function.comp_def, hlaw]
-    have hm : Tendsto (fun k ↦ (m (φ k) : ℂ)) atTop (𝓝 (M : ℂ)) :=
-      (continuous_ofReal.tendsto M).comp hM
-    have hv : Tendsto (fun k ↦ (v (φ k) : ℂ)) atTop (𝓝 (V : ℂ)) :=
-      (continuous_ofReal.tendsto V).comp (hV.comp hφ.tendsto_atTop)
-    exact (((hm.const_mul (t : ℂ)).mul_const I).sub ((hv.mul_const _).div_const 2)).cexp
-  exact ⟨hY, by rw [hμ]; infer_instance⟩
+  obtain ⟨n₀⟩ := l.nonempty_of_neBot
+  have := (hX n₀).isProbabilityMeasure
+  refine ⟨hY, isGaussian_of_map_eq_gaussianReal fun L ↦ ?_⟩
+  have hL : Measurable L := L.continuous.measurable
+  -- The laws of `L ∘ X n` converge weakly to the law of `L ∘ Y`.
+  have hconv := (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable) hY
+    hlim).continuous_comp L.continuous
+  obtain ⟨m₀, v₀, -, -, h⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
+    (l := l) (μ := (P.map Y).map L)
+    (m := fun n ↦ (P.map (X n))[L]) (v := fun n ↦ Var[L; P.map (X n)].toNNReal) fun u ↦ by
+      simp_rw [← (hX _).isGaussian_map.map_eq_gaussianReal L,
+        AEMeasurable.map_map_of_aemeasurable hL.aemeasurable (hX _).aemeasurable,
+        AEMeasurable.map_map_of_aemeasurable hL.aemeasurable hY]
+      simpa only [Measure.coe_toProbabilityMeasure] using
+        TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := u))
+  exact ⟨m₀, v₀, h⟩
 
-/-- **Almost sure limits of Gaussian random variables are Gaussian.** If `X i` has a Gaussian law
-for every `i` and `X i → Y` almost surely along a nontrivial countably generated filter, then `Y`
-has a Gaussian law. The variables need not be centred, and the law of `Y` may be degenerate. -/
-theorem hasGaussianLaw_of_ae_tendsto {ι E : Type*} {l : Filter ι} [l.NeBot]
-    [l.IsCountablyGenerated] [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E]
-    [MeasurableSpace E] [BorelSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
-    {X : ι → Ω → E} {Y : Ω → E} (hX : ∀ i, HasGaussianLaw (X i) P)
-    (hlim : ∀ᵐ ω ∂P, Tendsto (fun i ↦ X i ω) l (𝓝 (Y ω))) :
-    HasGaussianLaw Y P := by
-  obtain ⟨u, hu⟩ := l.exists_seq_tendsto
-  have hY : AEMeasurable Y P :=
-    aemeasurable_of_tendsto_metrizable_ae l (fun i ↦ (hX i).aemeasurable) hlim
-  refine ⟨hY, isGaussian_of_isGaussian_map fun L ↦ ?_⟩
-  rw [AEMeasurable.map_map_of_aemeasurable L.continuous.aemeasurable hY]
-  refine (hasGaussianLaw_of_ae_tendsto_real
-    (fun n ↦ (hX (u n)).map_of_measurable L L.continuous.measurable) ?_).isGaussian_map
-  filter_upwards [hlim] with ω hω
-  exact (L.continuous.tendsto _).comp (hω.comp hu)
-
-/-- **Almost sure limits of Gaussian processes are Gaussian.** If the processes `X i` are Gaussian
-and `X i t → Y t` almost surely for every index `t`, along a nontrivial countably generated filter,
-then `Y` is a Gaussian process. The processes need not be centred, and the finite-dimensional laws
-of `Y` may be degenerate. -/
-theorem isGaussianProcess_of_ae_tendsto {ι T E : Type*} {l : Filter ι} [l.NeBot]
-    [l.IsCountablyGenerated] [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E]
-    [MeasurableSpace E] [BorelSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
-    [SecondCountableTopology E] {X : ι → T → Ω → E} {Y : T → Ω → E}
-    (hX : ∀ i, IsGaussianProcess (X i) P)
-    (hlim : ∀ t, ∀ᵐ ω ∂P, Tendsto (fun i ↦ X i t ω) l (𝓝 (Y t ω))) :
+/-- **Almost sure limits of Gaussian processes are Gaussian.** If Gaussian processes `X n` converge
+almost surely to `Y t` at every index `t`, then `Y` is a Gaussian process. The processes need not be
+centred, and their laws may be degenerate. -/
+theorem isGaussianProcess_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {T E : Type*}
+    [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [SecondCountableTopology E]
+    {X : ι → T → Ω → E} {Y : T → Ω → E}
+    (hX : ∀ n, IsGaussianProcess (X n) P)
+    (hlim : ∀ t, ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n t ω) l (𝓝 (Y t ω))) :
     IsGaussianProcess Y P where
   hasGaussianLaw I := by
-    refine hasGaussianLaw_of_ae_tendsto (l := l) (fun i ↦ (hX i).hasGaussianLaw I) ?_
-    filter_upwards [ae_all_iff.2 fun t : I ↦ hlim t] with ω hω
-    exact tendsto_pi_nhds.2 hω
+    refine hasGaussianLaw_of_ae_tendsto (l := l) (X := fun n ω ↦ I.restrict (X n · ω))
+      (fun n ↦ (hX n).hasGaussianLaw I) ?_ ?_
+    · exact AEMeasurable.of_eval fun t ↦
+        aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable t) (hlim t)
+    · filter_upwards [ae_all_iff.2 fun t : I ↦ hlim t] with ω hω
+      exact tendsto_pi_nhds.2 hω
 
 end ProbabilityTheory

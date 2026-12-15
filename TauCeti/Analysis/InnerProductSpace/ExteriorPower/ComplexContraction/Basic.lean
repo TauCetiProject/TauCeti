@@ -32,14 +32,23 @@ is `h (η, θ)`). This is the complexification of the real identity `ε_u ι_w +
 For an orthogonal almost complex structure `J`, a real vector `v` splits as
 `1 ⊗ v = v^(1,0) + v^(0,1)` (`TauCeti.AlmostComplexStructure.holomorphicPart`,
 `TauCeti.AlmostComplexStructure.antiholomorphicPart`). The two parts are `h`-orthogonal and each
-has `h (v^(0,1), v^(0,1)) = h (v^(1,0), v^(1,0)) = ‖v‖² / 2`. So the anticommutators of wedge
-and contraction by parts of the same type are Gram products, the mixed ones vanish, and
+has `h (v^(0,1), v^(0,1)) = h (v^(1,0), v^(1,0)) = ‖v‖² / 2`
+(`sesqComplexification_innerₗ_antiholomorphicPart_self` and
+`sesqComplexification_innerₗ_holomorphicPart_self`, in the namespace
+`TauCeti.AlmostComplexStructure`). So the anticommutators of wedge and contraction by parts of the
+same type are Gram products, the mixed ones vanish, and
 
 `e_θ i_θ + i_θ e_θ = (‖v‖² / 2) Id` for `θ = v^(0,1)` and for `θ = v^(1,0)`
 
 (`complexWedgeLeft_comp_complexContraction_add_antiholomorphicPart_self` and
 `complexWedgeLeft_comp_complexContraction_add_holomorphicPart_self`, in the namespace
-`TauCeti.AlmostComplexStructure`).
+`TauCeti.AlmostComplexStructure`, with the degree-`0` forms
+`complexContraction_comp_complexWedgeLeft_zero_antiholomorphicPart_self` and
+`complexContraction_comp_complexWedgeLeft_zero_holomorphicPart_self`).
+More generally, eigenvectors of the complexification of a skew-adjoint endomorphism `f` for
+eigenvalues `z`, `w` with `conj z + w ≠ 0` are Gram orthogonal, so the corresponding
+wedge-contraction anticommutator vanishes
+(`TauCeti.complexWedgeLeft_comp_complexContraction_add_eq_zero`).
 On forms, read through the metric, the principal symbols of `∂bar` and of its formal adjoint at a
 real covector `ξ` are, up to the factors `i` and `-i`, wedge and contraction by a part of type
 `(0,1)` or `(1,0)` of `ξ`, so this is the pointwise identity behind the principal symbol
@@ -53,6 +62,8 @@ real covector `ξ` are, up to the factors `i` and `-i`, wedge and contraction by
 ## Main results
 
 * `TauCeti.sesqComplexification_complexWedgeLeft`: `h (e_θ x, y) = h (x, i_θ y)`.
+* `TauCeti.tmulConj_complexWedgeLeft`, `TauCeti.tmulConj_complexContraction`: conjugating the
+  coefficients conjugates `θ` in both operations.
 * `TauCeti.complexWedgeLeft_comp_complexContraction_add`: `e_θ i_η + i_η e_θ = h (η, θ) Id`.
 * `complexWedgeLeft_comp_complexContraction_add_antiholomorphicPart`,
   `complexWedgeLeft_comp_complexContraction_add_holomorphicPart`, in the namespace
@@ -62,6 +73,9 @@ real covector `ξ` are, up to the factors `i` and `-i`, wedge and contraction by
   `complexWedgeLeft_comp_complexContraction_add_antiholomorphicPart_holomorphicPart`, in the
   namespace `TauCeti.AlmostComplexStructure`: the anticommutators for parts of different types
   vanish.
+* `TauCeti.complexWedgeLeft_comp_complexContraction_add_eq_zero`: the anticommutator of wedge and
+  contraction by eigenvectors of a skew-adjoint endomorphism with eigenvalues `w`, `z` such that
+  `conj z + w ≠ 0` vanishes.
 
 ## References
 
@@ -129,6 +143,25 @@ theorem complexContraction_tmul (n : ℕ) (c : ℂ) (u : V) :
     complexContraction n (c ⊗ₜ u) =
       starRingEnd ℂ c • (koszulDifferential (innerₗ V u) n).baseChange ℂ := by
   simp [complexContraction, complexKoszulDifferential, tmulConj_tmul]
+
+/-- Conjugating the coefficients commutes with exterior multiplication:
+`conj (θ ∧ x) = conj θ ∧ conj x`. -/
+@[simp]
+theorem tmulConj_complexWedgeLeft (n : ℕ) (θ : ℂ ⊗[ℝ] V) (x : ℂ ⊗[ℝ] ⋀[ℝ]^n V) :
+    tmulConj _ (complexWedgeLeft n θ x) = complexWedgeLeft n (tmulConj V θ) (tmulConj _ x) := by
+  induction θ using TensorProduct.inductionOn with
+  | add θ θ' h h' => simp [h, h']
+  | tmul c u => simp
+
+/-- Conjugating the coefficients commutes with contraction:
+`conj (i_θ y) = i_{conj θ} (conj y)`. -/
+@[simp]
+theorem tmulConj_complexContraction (n : ℕ) (θ : ℂ ⊗[ℝ] V) (y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V) :
+    tmulConj _ (complexContraction n θ y) =
+      complexContraction n (tmulConj V θ) (tmulConj _ y) := by
+  induction θ using TensorProduct.inductionOn with
+  | add θ θ' h h' => simp [h, h']
+  | tmul c u => simp
 
 /-- **Contraction is adjoint to wedge** for the Hermitian Gram metrics:
 `h (θ ∧ x, y) = h (x, i_θ y)` for `x ∈ ℂ ⊗[ℝ] ⋀ⁿ V` and `y ∈ ℂ ⊗[ℝ] ⋀ⁿ⁺¹ V`. -/
@@ -209,6 +242,28 @@ namespace AlmostComplexStructure
 
 variable (J : AlmostComplexStructure V)
 
+/-- For an orthogonal almost complex structure `J`, the Hermitian Gram square of the
+`(0,1)`-part `v^(0,1)` of a real vector `v` is `‖v‖² / 2`. -/
+theorem sesqComplexification_innerₗ_antiholomorphicPart_self
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (v : V) :
+    LinearMap.BilinForm.sesqComplexification (innerₗ V) (J.antiholomorphicPart v)
+        (J.antiholomorphicPart v) = ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) := by
+  rw [J.sesqComplexification_antiholomorphicPart_self ⟨fun v w ↦ real_inner_comm w v⟩
+      (g := innerₗ V) hJ, innerₗ_apply_apply, real_inner_self_eq_norm_sq]
+  push_cast
+  ring
+
+/-- For an orthogonal almost complex structure `J`, the Hermitian Gram square of the
+`(1,0)`-part `v^(1,0)` of a real vector `v` is `‖v‖² / 2`. -/
+theorem sesqComplexification_innerₗ_holomorphicPart_self
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (v : V) :
+    LinearMap.BilinForm.sesqComplexification (innerₗ V) (J.holomorphicPart v)
+        (J.holomorphicPart v) = ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) := by
+  rw [J.sesqComplexification_holomorphicPart_self ⟨fun v w ↦ real_inner_comm w v⟩
+      (g := innerₗ V) hJ, innerₗ_apply_apply, real_inner_self_eq_norm_sq]
+  push_cast
+  ring
+
 /-- **The anticommutator for `(0,1)`-parts**: for an orthogonal almost complex structure `J` and
 real vectors `v`, `w`, wedge with `v^(0,1)` and contraction by `w^(0,1)` anticommute to
 `h (w^(0,1), v^(0,1)) = (⟪w, v⟫ + i ⟪w, J v⟫) / 2`. -/
@@ -247,8 +302,7 @@ theorem complexWedgeLeft_comp_complexContraction_add_antiholomorphicPart_self
           complexWedgeLeft (n + 1) (J.antiholomorphicPart v) =
       (‖v‖ ^ 2 / 2 : ℝ) • LinearMap.id := by
   rw [complexWedgeLeft_comp_complexContraction_add,
-    J.sesqComplexification_antiholomorphicPart_self ⟨fun v w ↦ real_inner_comm w v⟩
-      (g := innerₗ V) hJ, innerₗ_apply_apply, real_inner_self_eq_norm_sq]
+    J.sesqComplexification_innerₗ_antiholomorphicPart_self hJ]
   module
 
 /-- For an orthogonal almost complex structure `J` and a real vector `v`, wedge and contraction by
@@ -260,8 +314,28 @@ theorem complexWedgeLeft_comp_complexContraction_add_holomorphicPart_self
           complexWedgeLeft (n + 1) (J.holomorphicPart v) =
       (‖v‖ ^ 2 / 2 : ℝ) • LinearMap.id := by
   rw [complexWedgeLeft_comp_complexContraction_add,
-    J.sesqComplexification_holomorphicPart_self ⟨fun v w ↦ real_inner_comm w v⟩
-      (g := innerₗ V) hJ, innerₗ_apply_apply, real_inner_self_eq_norm_sq]
+    J.sesqComplexification_innerₗ_holomorphicPart_self hJ]
+  module
+
+/-- In degree `0`, contraction after wedge by the `(0,1)`-part `v^(0,1)` of a real vector `v` is
+multiplication by `‖v‖² / 2`, for an orthogonal almost complex structure `J`. -/
+theorem complexContraction_comp_complexWedgeLeft_zero_antiholomorphicPart_self
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (v : V) :
+    complexContraction 0 (J.antiholomorphicPart v) ∘ₗ
+        complexWedgeLeft 0 (J.antiholomorphicPart v) =
+      (‖v‖ ^ 2 / 2 : ℝ) • LinearMap.id := by
+  rw [complexContraction_comp_complexWedgeLeft_zero,
+    J.sesqComplexification_innerₗ_antiholomorphicPart_self hJ]
+  module
+
+/-- In degree `0`, contraction after wedge by the `(1,0)`-part `v^(1,0)` of a real vector `v` is
+multiplication by `‖v‖² / 2`, for an orthogonal almost complex structure `J`. -/
+theorem complexContraction_comp_complexWedgeLeft_zero_holomorphicPart_self
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (v : V) :
+    complexContraction 0 (J.holomorphicPart v) ∘ₗ complexWedgeLeft 0 (J.holomorphicPart v) =
+      (‖v‖ ^ 2 / 2 : ℝ) • LinearMap.id := by
+  rw [complexContraction_comp_complexWedgeLeft_zero,
+    J.sesqComplexification_innerₗ_holomorphicPart_self hJ]
   module
 
 /-- **Mixed anticommutators vanish**: for an orthogonal almost complex structure `J`, wedge with a
@@ -285,5 +359,20 @@ theorem complexWedgeLeft_comp_complexContraction_add_antiholomorphicPart_holomor
     J.sesqComplexification_holomorphicPart_antiholomorphicPart (g := innerₗ V) hJ, zero_smul]
 
 end AlmostComplexStructure
+
+/-- **Mixed-type anticommutators vanish.** Let `f` be a skew-adjoint endomorphism of `V`, such as
+an orthogonal complex structure `J`. If `η` and `θ` are eigenvectors of the complexification of
+`f` for eigenvalues `z` and `w` with `conj z + w ≠ 0`, they are Gram orthogonal, so
+`e_θ i_η + i_η e_θ = 0`. For `J` this applies to `θ` of type `(1,0)` and `η` of type `(0,1)`
+(`z = -I`, `w = I`), and to the reverse types. -/
+theorem complexWedgeLeft_comp_complexContraction_add_eq_zero {f : V →ₗ[ℝ] V}
+    (hf : ∀ v w, ⟪f v, w⟫ = -⟪v, f w⟫) (n : ℕ) {θ η : ℂ ⊗[ℝ] V} {z w : ℂ}
+    (hzw : starRingEnd ℂ z + w ≠ 0) (hη : η ∈ Module.End.eigenspace (f.baseChange ℂ) z)
+    (hθ : θ ∈ Module.End.eigenspace (f.baseChange ℂ) w) :
+    complexWedgeLeft n θ ∘ₗ complexContraction n η +
+        complexContraction (n + 1) η ∘ₗ complexWedgeLeft (n + 1) θ = 0 := by
+  rw [complexWedgeLeft_comp_complexContraction_add,
+    LinearMap.BilinForm.sesqComplexification_eq_zero_of_mem_eigenspace_of_skewAdjoint
+      (B := innerₗ V) hf hzw hη hθ, zero_smul]
 
 end TauCeti
