@@ -47,11 +47,11 @@ theorem dualTensorHom_tmul_eq_smulRight (φ : Dual R M) (n : N) :
 
 /-- Converting a pairing to dual vectors and applying `dualTensorHom` is contraction after
 reassociation, for any tensor and pairing. -/
-theorem LinearMap.dualTensorHom_comm_lTensor_apply (e : N ⊗[R] M →ₗ[R] R)
-    (t : M ⊗[R] N) (x : M) :
-    dualTensorHom R M M (TensorProduct.comm R M (Module.Dual R M)
-      (((TensorProduct.mk R N M).compr₂ e).lTensor M t)) x =
-        TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) := by
+theorem LinearMap.dualTensorHom_comm_lTensor_apply {P : Type*} [AddCommMonoid P] [Module R P]
+    (e : N ⊗[R] M →ₗ[R] R) (t : P ⊗[R] N) (x : M) :
+    dualTensorHom R M P (TensorProduct.comm R P (Module.Dual R M)
+      (((TensorProduct.mk R N M).compr₂ e).lTensor P t)) x =
+        TensorProduct.rid R P (e.lTensor P (TensorProduct.assoc R P N M (t ⊗ₜ x))) := by
   induction t using TensorProduct.inductionOn with
   | tmul m y => simp
   | add c c' hc hc' => simp_all [TensorProduct.add_tmul]

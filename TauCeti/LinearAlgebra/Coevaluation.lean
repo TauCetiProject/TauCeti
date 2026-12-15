@@ -23,22 +23,47 @@ After `TensorProduct.comm` swaps the factors to `M* ⊗ N`, `dualTensorHomEquiv`
 tensors to `f`. This dinaturality proves invariance under the contragredient action of a
 Hopf algebra.
 
-`Module.Finite.of_zigzag` shows that any module with a solution of the zigzag equation is
-finitely generated, using Mathlib's dual-basis criterion.
+A solution of the zigzag equation is a finite dual basis
+(`LinearMap.dualTensorHom_comm_lTensor_eq_id_of_zigzag`), so by Mathlib's dual-basis criterion
+its module is finitely generated (`Module.Finite.of_zigzag`) and projective
+(`Module.Projective.of_zigzag`).
 -/
 
 public section
 
 open TensorProduct
 
+section Zigzag
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] {t : M ⊗[R] N} {e : N ⊗[R] M →ₗ[R] R}
+
+/-- A solution `(t, e)` of the zigzag equation `(M ◁ e) ∘ α ∘ (t ⊗ -) = ρ⁻¹` is a finite dual
+basis: after each `yᵢ` in `t = ∑ xᵢ ⊗ yᵢ` is sent to the functional `e (yᵢ ⊗ -)`, the tensor
+is the identity under `dualTensorHom`. -/
+theorem LinearMap.dualTensorHom_comm_lTensor_eq_id_of_zigzag
+    (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
+    dualTensorHom R M M (TensorProduct.comm R M (Module.Dual R M)
+      (((TensorProduct.mk R N M).compr₂ e).lTensor M t)) = LinearMap.id :=
+  LinearMap.ext fun x ↦ (LinearMap.dualTensorHom_comm_lTensor_apply e t x).trans (h x)
+
 /-- A module with a solution of the zigzag equation is finitely generated: the tensor and
 pairing express the identity as a finite sum of rank-one endomorphisms. -/
-theorem Module.Finite.of_zigzag {R M N : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [AddCommMonoid N] [Module R N] {t : M ⊗[R] N} {e : N ⊗[R] M →ₗ[R] R}
+theorem Module.Finite.of_zigzag
     (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
     Module.Finite R M :=
   Module.Finite.of_one_mem_range_dualTensorHom
-    ⟨_, LinearMap.ext fun x ↦ (LinearMap.dualTensorHom_comm_lTensor_apply e t x).trans (h x)⟩
+    ⟨_, LinearMap.dualTensorHom_comm_lTensor_eq_id_of_zigzag h⟩
+
+/-- A module with a solution of the zigzag equation is projective: the tensor and pairing are a
+finite dual basis. -/
+theorem Module.Projective.of_zigzag
+    (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
+    Module.Projective R M :=
+  Module.Projective.of_one_mem_range_dualTensorHom
+    ⟨_, LinearMap.dualTensorHom_comm_lTensor_eq_id_of_zigzag h⟩
+
+end Zigzag
 
 section FiniteProjective
 
