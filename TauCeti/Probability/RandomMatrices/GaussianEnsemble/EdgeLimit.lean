@@ -192,11 +192,7 @@ private theorem integral_norm_upperEntry_sq (β : ℕ) :
   unfold upperEntry
   split_ifs with hβ
   · simpa [Complex.norm_real, sq_abs] using h₁
-  · have hnorm (p : ℝ × ℝ) :
-        ‖((p.1 : ℂ) + Complex.I * p.2) / (Real.sqrt 2 : ℝ)‖ ^ 2 = (p.1 ^ 2 + p.2 ^ 2) / 2 := by
-      rw [norm_div, div_pow, Complex.sq_norm, mul_comm Complex.I, Complex.normSq_add_mul_I,
-        Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt zero_le_two]
-    simp_rw [hnorm]
+  · simp_rw [Complex.norm_sq_add_I_mul_div_sqrt_two]
     rw [integral_div, integral_add, h₁, h₂]
     · norm_num
     · exact ((memLp_id_gaussianReal 2).comp_fst _).integrable_sq
@@ -257,9 +253,7 @@ private theorem tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi
       ω (p.1.val, p.2.val)) (Measure.pi fun _ ↦ gaussianReal 0 1)
       (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1) := by
     have hinj : Function.Injective fun p : Fin (n + 1) × Fin (n + 1) ↦ (p.1.val, p.2.val) :=
-      fun p q hpq ↦ by
-        simp only [Prod.mk.injEq] at hpq
-        exact Prod.ext (Fin.ext hpq.1) (Fin.ext hpq.2)
+      Fin.val_injective.prodMap Fin.val_injective
     have h := measurePreserving_infinitePi_comp_of_injective
       (fun _ : ℕ × ℕ ↦ gaussianReal 0 1) hinj
     exact ⟨h.measurable.aemeasurable, by rw [h.map_eq, Measure.infinitePi_eq_pi]⟩
