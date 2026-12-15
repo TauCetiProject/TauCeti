@@ -9,7 +9,13 @@ public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import Mathlib.Combinatorics.SimpleGraph.Paths
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Decomp
 public import Mathlib.Data.Fin.VecNotation
+import TauCeti.Combinatorics.SimpleGraph.EvenDegree
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Pi
+import Mathlib.Data.Int.Interval
+import Mathlib.Data.Pi.Interval
+import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
 
@@ -40,8 +46,16 @@ The boundary of the unit square centred at a point `x` is the closed dual walk
 `TauCeti.dualSquare x`. It is a cycle, it surrounds the origin exactly when `x = 0`, and it lies
 in the closed dual graph of `G` exactly when no edge of `G` joins `x` to a lattice neighbour. In
 particular, if no open lattice edge leaves the origin, a cycle of the closed dual graph surrounds
-the origin. These are the objects of the planar duality behind Peierls's argument, which bounds
-the critical probability of bond percolation on `ℤ²`.
+the origin.
+
+More generally, whenever the connected component of the origin in `G` is finite, a cycle of the
+closed dual graph surrounds the origin. The dual edges crossing a lattice edge with exactly one
+endpoint in the component form the boundary of the union of the closed unit squares centred at
+its points. They are closed, every dual point meets an even number of them, and an odd number of
+them are ray edges, since along the positive horizontal axis membership in the component starts
+true and ends false. Splitting them into cycles, one of these cycles uses an odd number of ray
+edges. This is the planar duality behind Peierls's argument, which bounds the critical
+probability of bond percolation on `ℤ²`.
 
 ## Main definitions
 
@@ -62,7 +76,9 @@ the critical probability of bond percolation on `ℤ²`.
 * `TauCeti.forall_mem_edges_dualSquare_mem_edgeSet_closedDualGraph_iff` — the square around `x`
   lies in the closed dual graph of `G` iff no edge of `G` joins `x` to a lattice neighbour;
 * `TauCeti.exists_isCycle_surrounds_of_forall_not_adj` — if no edge of `G` joins the origin to a
-  lattice neighbour, some cycle of the closed dual graph of `G` surrounds the origin.
+  lattice neighbour, some cycle of the closed dual graph of `G` surrounds the origin;
+* `TauCeti.exists_isCycle_surrounds_of_finite` — if the connected component of the origin in `G`
+  is finite, some cycle of the closed dual graph of `G` surrounds the origin.
 
 ## References
 
@@ -385,5 +401,167 @@ theorem exists_isCycle_surrounds_of_forall_not_adj
   have hc := forall_mem_edges_dualSquare_mem_edgeSet_closedDualGraph_iff.2 h
   exact ⟨_, (dualSquare 0).transfer _ hc, (isCycle_dualSquare 0).transfer hc,
     (Walk.surrounds_transfer hc).2 (surrounds_dualSquare_iff.2 rfl)⟩
+
+/-! ### Finite clusters are enclosed by closed dual cycles -/
+
+/-- The dual boundary of a set `s` of points of `ℤ²`: the closed dual graph of the configuration
+whose open edges are those that do not leave `s`. Its edges are the dual edges crossing a lattice
+edge with exactly one endpoint in `s`; in the plane they form the boundary of the union of the
+closed unit squares centred at the points of `s`. -/
+private def dualBoundary (s : Set (Fin 2 → ℤ)) : SimpleGraph (Fin 2 → ℤ) :=
+  closedDualGraph (fromRel fun a b => a ∈ s ↔ b ∈ s)
+
+private theorem dualBoundary_le_latticeGraph (s : Set (Fin 2 → ℤ)) :
+    dualBoundary s ≤ latticeGraph 2 :=
+  closedDualGraph_le_latticeGraph _
+
+private theorem single_ne_one (i : Fin 2) : (Pi.single i 1 : Fin 2 → ℤ) ≠ 1 := fun h => by
+  have := congrFun h (i + 1)
+  fin_cases i <;> simp at this
+
+private theorem dualBoundary_adj_add_single (s : Set (Fin 2 → ℤ)) (u : Fin 2 → ℤ) (i : Fin 2) :
+    (dualBoundary s).Adj u (u + Pi.single i 1) ↔ ¬(u + Pi.single i 1 ∈ s ↔ u + 1 ∈ s) := by
+  rw [dualBoundary, closedDualGraph_adj_add_single, fromRel_adj]
+  simp [single_ne_one, iff_comm]
+
+private theorem dualBoundary_adj_sub_single (s : Set (Fin 2 → ℤ)) (u : Fin 2 → ℤ) (i : Fin 2) :
+    (dualBoundary s).Adj u (u - Pi.single i 1) ↔ ¬(u ∈ s ↔ u - Pi.single i 1 + 1 ∈ s) := by
+  have h := dualBoundary_adj_add_single s (u - Pi.single i 1) i
+  rwa [sub_add_cancel, adj_comm] at h
+
+/-- The dual boundary of a finite set has finitely many edges: every endpoint `v` of one of its
+edges satisfies `y - (1, 1) ≤ v ≤ y` for some `y ∈ s`. -/
+private theorem finite_edgeSet_dualBoundary {s : Set (Fin 2 → ℤ)} (hs : s.Finite) :
+    (dualBoundary s).edgeSet.Finite := by
+  refine finite_edgeSet_iff_finite_support.2
+    ((hs.biUnion fun y _ => Set.finite_Icc (y - 1) y).subset ?_)
+  intro v hv
+  obtain ⟨w, hvw⟩ := (dualBoundary s).mem_support.1 hv
+  obtain ⟨i, rfl | rfl⟩ := latticeGraph_adj_iff_exists.1 (dualBoundary_le_latticeGraph s hvw)
+  · rw [dualBoundary_adj_add_single] at hvw
+    by_cases h : v + 1 ∈ s
+    · exact Set.mem_biUnion h ⟨by simp, by simp⟩
+    · refine Set.mem_biUnion (x := v + Pi.single i 1) (by tauto) ⟨?_, by simp⟩
+      simpa [add_sub_assoc, sub_nonpos] using single_le_one i
+  · rw [dualBoundary_adj_sub_single] at hvw
+    by_cases h : v ∈ s
+    · exact Set.mem_biUnion h ⟨by simp, le_rfl⟩
+    · refine Set.mem_biUnion (x := v - Pi.single i 1 + 1) (by tauto) ⟨by simp, ?_⟩
+      simpa [sub_add_eq_add_sub, le_sub_iff_add_le] using single_le_one i
+
+/-- Every degree of the dual boundary is even: the four dual edges at `u` cross the four sides of
+the unit square of `ℤ²` with corners `u` and `u + (1, 1)`, and going around the square one leaves
+and enters `s` equally often. -/
+private theorem even_degree_dualBoundary (s : Set (Fin 2 → ℤ)) (u : Fin 2 → ℤ)
+    [Fintype ((dualBoundary s).neighborSet u)] : Even ((dualBoundary s).degree u) := by
+  classical
+  -- The neighbours of `u` are among the four points `u ± eᵢ`.
+  let f : Fin 2 × Bool → Fin 2 → ℤ := fun j => if j.2 then u + Pi.single j.1 1 else
+    u - Pi.single j.1 1
+  have hf : Function.Injective f := by
+    rintro ⟨i, a⟩ ⟨j, b⟩ h
+    have h0 := congrFun h 0
+    have h1 := congrFun h 1
+    fin_cases i <;> fin_cases j <;> cases a <;> cases b <;> simp [f] at h0 h1 ⊢ <;> omega
+  have hN : (dualBoundary s).neighborFinset u =
+      (Finset.univ.filter fun j => (dualBoundary s).Adj u (f j)).image f := by
+    ext y
+    simp only [mem_neighborFinset, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
+      true_and]
+    refine ⟨fun h => ?_, fun ⟨_, hj, hy⟩ => hy ▸ hj⟩
+    obtain ⟨i, rfl | rfl⟩ := latticeGraph_adj_iff_exists.1 (dualBoundary_le_latticeGraph s h)
+    exacts [⟨(i, true), h, rfl⟩, ⟨(i, false), h, rfl⟩]
+  have h0 : u - Pi.single 0 1 + 1 = u + Pi.single 1 1 := by
+    rw [one_eq_single_add_single]
+    abel
+  have h1 : u - Pi.single 1 1 + 1 = u + Pi.single 0 1 := by
+    rw [one_eq_single_add_single]
+    abel
+  rw [← card_neighborFinset_eq_degree, hN, Finset.card_image_of_injective _ hf, Finset.card_filter,
+    Fintype.sum_prod_type, Fin.sum_univ_two, Fintype.sum_bool, Fintype.sum_bool]
+  simp only [f, Bool.false_eq_true, ↓reduceIte, dualBoundary_adj_add_single,
+    dualBoundary_adj_sub_single, h0, h1]
+  by_cases ha : u ∈ s <;> by_cases hb : u + Pi.single 0 1 ∈ s <;>
+    by_cases hc : u + 1 ∈ s <;> by_cases hd : u + Pi.single 1 1 ∈ s <;>
+    simp [ha, hb, hc, hd, Nat.even_iff]
+
+/-- The ray edge with index `k` lies in the dual boundary of `s` exactly when one of the points
+`(k, 0)` and `(k + 1, 0)` lies in `s` and the other does not. -/
+private theorem mk_mem_edgeSet_dualBoundary_iff (s : Set (Fin 2 → ℤ)) (k : ℤ) :
+    s(![k, -1], ![k, 0]) ∈ (dualBoundary s).edgeSet ↔ ¬(![k, 0] ∈ s ↔ ![k + 1, 0] ∈ s) := by
+  have h1 : ![k, 0] = ![k, -1] + Pi.single 1 1 := by
+    ext i
+    fin_cases i <;> simp
+  have h2 : ![k + 1, 0] = ![k, -1] + 1 := by
+    ext i
+    fin_cases i <;> simp
+  rw [h1, h2, mem_edgeSet, dualBoundary_adj_add_single]
+
+/-- The dual boundary of a finite set containing the origin has an odd number of ray edges: along
+the points `(k, 0)`, `k ≥ 0`, membership in `s` starts true and ends false, so it changes an odd
+number of times. -/
+private theorem odd_ncard_edgeSet_dualBoundary_inter_rayEdges {s : Set (Fin 2 → ℤ)}
+    (hs : s.Finite) (h0 : 0 ∈ s) : Odd ((dualBoundary s).edgeSet ∩ rayEdges).ncard := by
+  classical
+  let p : ℕ → Prop := fun k => ![(k : ℤ), 0] ∈ s
+  let ray : ℕ → Sym2 (Fin 2 → ℤ) := fun k => s(![(k : ℤ), -1], ![(k : ℤ), 0])
+  have hray : ray.Injective := fun k l h => by
+    rcases Sym2.eq_iff.1 h with ⟨h, -⟩ | ⟨h, -⟩
+    · simpa using congrFun h 0
+    · simpa using congrFun h 1
+  -- Past some `N`, no point `(k, 0)` lies in `s`.
+  obtain ⟨M, hM⟩ := (hs.preimage (f := fun k : ℕ => ![(k : ℤ), 0])
+    (fun k _ l _ h => by simpa using congrFun h 0)).bddAbove
+  have hN (k : ℕ) (hk : M < k) : ¬p k := fun h => (hM h).not_gt hk
+  have hset : (dualBoundary s).edgeSet ∩ rayEdges =
+      ray '' ↑((Finset.range (M + 1)).filter fun k => ¬(p k ↔ p (k + 1))) := by
+    ext e
+    simp only [Set.mem_inter_iff, Set.mem_image, Finset.coe_filter, Finset.mem_range,
+      Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨he, k, rfl⟩
+      have hk := (mk_mem_edgeSet_dualBoundary_iff s k).1 he
+      refine ⟨k, ⟨?_, by simpa [p] using hk⟩, rfl⟩
+      by_contra hlt
+      exact hk (iff_of_false (hN k (by omega)) (by simpa [p] using hN (k + 1) (by omega)))
+    · rintro ⟨k, ⟨-, hk⟩, rfl⟩
+      exact ⟨(mk_mem_edgeSet_dualBoundary_iff s k).2 (by simpa [p] using hk), k, rfl⟩
+  -- Modulo `2`, the number of changes telescopes to `[p 0] - [p (M + 1)] = 1`.
+  let χ : ℕ → ZMod 2 := fun k => if p k then 1 else 0
+  have hχ (k : ℕ) : (if ¬(p k ↔ p (k + 1)) then 1 else 0 : ZMod 2) = χ (k + 1) - χ k := by
+    by_cases hk : p k <;> by_cases hk' : p (k + 1) <;> simp [χ, hk, hk']
+  have hp0 : p 0 := by
+    have : ![((0 : ℕ) : ℤ), 0] = 0 := by
+      ext i
+      fin_cases i <;> simp
+    simpa only [p, this] using h0
+  rw [hset, Set.ncard_image_of_injective _ hray, Set.ncard_coe_finset,
+    ← ZMod.natCast_eq_one_iff_odd, Finset.natCast_card_filter, Finset.sum_congr rfl fun k _ => hχ k,
+    Finset.sum_range_sub]
+  simp only [χ, hp0, hN (M + 1) (by omega), ↓reduceIte]
+  decide
+
+/-- **Finite clusters are enclosed by closed dual cycles.** If the connected component of the
+origin in a graph `G` on `ℤ²` is finite, some cycle of the closed dual graph of `G` surrounds the
+origin. The cycle can be taken from the boundary of the union of the closed unit squares centred
+at the points of the component: these dual edges cross lattice edges leaving the component, which
+are closed. -/
+theorem exists_isCycle_surrounds_of_finite (G : SimpleGraph (Fin 2 → ℤ))
+    (h : (G.connectedComponentMk 0).supp.Finite) :
+    ∃ (u : Fin 2 → ℤ) (c : (closedDualGraph G).Walk u u), c.IsCycle ∧ c.Surrounds := by
+  set s := (G.connectedComponentMk 0).supp
+  -- The edges of `G` do not leave `s`, so the dual boundary of `s` consists of closed dual edges.
+  have hle : dualBoundary s ≤ closedDualGraph G := closedDualGraph_anti fun a b hab =>
+    (fromRel_adj _ a b).2 ⟨hab.ne, .inl (by
+      simp only [s, ConnectedComponent.mem_supp_iff,
+        ConnectedComponent.connectedComponentMk_eq_of_adj hab])⟩
+  have : Finite (dualBoundary s).edgeSet := (finite_edgeSet_dualBoundary h).to_subtype
+  have : (dualBoundary s).LocallyFinite := fun v =>
+    have := Finite.Set.subset _ (neighborSet_mono (dualBoundary_le_latticeGraph s) v)
+    Fintype.ofFinite _
+  obtain ⟨u, c, hc, hodd⟩ := exists_isCycle_odd_countP_edges_of_forall_even_degree
+    (fun v => even_degree_dualBoundary s v)
+    (odd_ncard_edgeSet_dualBoundary_inter_rayEdges h (ConnectedComponent.mem_supp_iff _ _ |>.2 rfl))
+  exact ⟨u, c.mapLe hle, hc.mapLe hle, (Walk.surrounds_mapLe hle).2 hodd⟩
 
 end TauCeti

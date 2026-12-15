@@ -16,7 +16,9 @@ Every degree of a finite simple graph is even exactly when its edge set is the d
 the edge sets of cycles (Veblen's theorem). The two directions rest on one step: deleting the
 edges of a closed trail keeps the parity of every degree, because the edges of a closed trail form
 a graph with even degrees. A finite graph with an edge and even degrees is not a forest, as a
-finite forest with an edge has a vertex of degree one, so it contains a cycle.
+finite forest with an edge has a vertex of degree one, so it contains a cycle. The same step
+shows that if an odd number of the edges lie in a set `R`, then some cycle uses an odd number of
+edges in `R`, since the count of edges in `R` is additive over the splitting.
 
 ## Main statements
 
@@ -27,6 +29,9 @@ finite forest with an edge has a vertex of degree one, so it contains a cycle.
 * `SimpleGraph.forall_even_degree_iff_exists_cycle_partition`: **Veblen's theorem**. Every degree
   of a finite simple graph is even if and only if there is a set of pairwise disjoint sets of
   edges, each the edge set of a cycle, whose union is the edge set.
+* `SimpleGraph.exists_isCycle_odd_countP_edges_of_forall_even_degree`: a graph with finitely many
+  edges, even degrees and an odd number of edges in a set `R` has a cycle using an odd number of
+  edges in `R`.
 
 ## References
 
@@ -142,5 +147,51 @@ theorem forall_even_degree_iff_exists_cycle_partition [Fintype V] (G : SimpleGra
     obtain ⟨D, hD, heD⟩ := Set.mem_sUnion.mp (by rw [hU]; exact he)
     obtain ⟨u, c, hc, rfl⟩ := hC D hD
     exact (hstep hc).mpr (exists_cycle_partition_deleteEdges hC hdisj hU hD)
+
+/-- **A graph with even degrees and an odd number of edges in `R` has a cycle with an odd number
+of edges in `R`.** Here the graph has finitely many edges, and edges of a walk are counted with
+multiplicity (a cycle uses each edge once). -/
+theorem exists_isCycle_odd_countP_edges_of_forall_even_degree {R : Set (Sym2 V)}
+    [DecidablePred (· ∈ R)] [Finite G.edgeSet] [G.LocallyFinite] (h : ∀ v, Even (G.degree v))
+    (hR : Odd (G.edgeSet ∩ R).ncard) :
+    ∃ (v : V) (c : G.Walk v v), c.IsCycle ∧ Odd (c.edges.countP (· ∈ R)) := by
+  induction hn : G.edgeSet.ncard using Nat.strong_induction_on generalizing G with
+  | _ n ih =>
+  have hG : G ≠ ⊥ := by
+    rintro rfl
+    simp at hR
+  obtain ⟨u, c, hc⟩ := exists_isCycle_of_forall_degree_ne_one
+    (fun v hv ↦ Nat.not_even_one (hv ▸ h v)) hG
+  by_cases hodd : Odd (c.edges.countP (· ∈ R))
+  · exact ⟨u, c, hc, hodd⟩
+  -- Otherwise the edges of `c` in `R` are even in number. Deleting the edges of `c` leaves fewer
+  -- edges, even degrees, and an odd number of edges in `R`, so a cycle of the rest serves.
+  have hsub : G.deleteEdges c.edgeSet ≤ G := G.deleteEdges_le _
+  have : Finite (G.deleteEdges c.edgeSet).edgeSet := Finite.Set.subset _ (edgeSet_mono hsub)
+  have : (G.deleteEdges c.edgeSet).LocallyFinite := fun v ↦
+    have := Finite.Set.subset _ (neighborSet_mono hsub v)
+    Fintype.ofFinite _
+  have hcR : (c.edgeSet ∩ R).ncard = c.edges.countP (· ∈ R) := by
+    classical
+    have : c.edgeSet ∩ R = ↑(c.edges.filter (· ∈ R)).toFinset := by
+      ext e
+      simp [Walk.mem_edgeSet]
+    rw [this, Set.ncard_coe_finset, List.toFinset_card_of_nodup (hc.edges_nodup.filter _),
+      List.countP_eq_length_filter]
+  have hsplit : (G.edgeSet ∩ R).ncard =
+      ((G.deleteEdges c.edgeSet).edgeSet ∩ R).ncard + (c.edgeSet ∩ R).ncard := by
+    rw [edgeSet_deleteEdges, ← Set.ncard_union_eq
+      (Set.disjoint_sdiff_left.mono Set.inter_subset_left Set.inter_subset_left)
+      ((G.edgeSet.toFinite.sdiff).inter_of_left R) ((G.edgeSet.toFinite.subset
+        c.edgeSet_subset_edgeSet).inter_of_left R), ← Set.union_inter_distrib_right,
+      Set.sdiff_union_of_subset c.edgeSet_subset_edgeSet]
+  have hlt : (G.deleteEdges c.edgeSet).edgeSet.ncard < n := by
+    rw [← hn, edgeSet_deleteEdges]
+    exact Set.ncard_lt_ncard (c.edgeSet_subset_edgeSet.sdiff_ssubset_of_nonempty
+      (Set.ne_empty_iff_nonempty.mp (Walk.edgeSet_eq_empty.not.mpr hc.not_nil)))
+  rw [hsplit, hcR] at hR
+  obtain ⟨v, d, hd, hdR⟩ := ih _ hlt (fun v ↦ (hc.isTrail.even_degree_deleteEdges_iff v).2 (h v))
+    ((Nat.odd_add.1 hR).2 (Nat.not_odd_iff_even.1 hodd)) rfl
+  exact ⟨v, d.mapLe hsub, hd.mapLe hsub, by rwa [Walk.edges_mapLe_eq_edges]⟩
 
 end SimpleGraph
