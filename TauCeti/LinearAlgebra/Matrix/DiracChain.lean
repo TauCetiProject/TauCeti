@@ -45,7 +45,7 @@ def staggeredHamiltonian [Semiring R] (H S : Matrix n n R) (m : R) : Matrix n n 
 
 /-- Squaring `H_m = H + m • S` eliminates the cross term when `S * S = 1` and `H * S + S * H = 0`:
 `H_m² = H² + m² • 1`. -/
-lemma staggeredHamiltonian_sq [CommRing R] (H S : Matrix n n R) (m : R)
+lemma staggeredHamiltonian_sq [CommSemiring R] (H S : Matrix n n R) (m : R)
     (hS : S * S = 1) (hanti : H * S + S * H = 0) :
     staggeredHamiltonian H S m * staggeredHamiltonian H S m =
       H * H + (m ^ 2) • (1 : Matrix n n R) := by
