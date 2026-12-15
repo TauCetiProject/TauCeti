@@ -39,7 +39,7 @@ private theorem unitAtOrigin_one_apply (j : Fin 1 → ℤ) :
 /-- **Hat function.** In one dimension, the interpolant of `δ₀` is `max (0, 1 − |x|/|h|)`. -/
 theorem interp_unitAtOrigin_one (h : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
     interp h (unitAtOrigin 1) x = fun _ ↦ max 0 (1 - |x 0| / |h|) := by
-  rw [interp_one, unitAtOrigin_one_apply, unitAtOrigin_one_apply]
+  rw [interp_fin_one, unitAtOrigin_one_apply, unitAtOrigin_one_apply]
   set t := x 0 / h with ht
   have hj : interpIndex h x 0 = ⌊t⌋ := by rw [interpIndex_apply, ht]
   have hθ : interpFrac h x 0 = t - ⌊t⌋ := by

@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 /-!
 # Affine formulas and derivatives along lattice coordinate lines
 
-The multilinear interpolator is affine along each coordinate within a closed cell,
+The multilinear interpolator is affine along each coordinate within a cell,
 for any dimension and mesh. On the interior its derivative is the difference of the
 face values divided by the mesh. In one dimension these faces are lattice points.
 The formulas use the existing interpolator, so its continuity, hat-function
@@ -31,7 +31,7 @@ section Module
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
-theorem interp_one (h : ℝ)
+theorem interp_fin_one (h : ℝ)
     (v : (Fin 1 → ℤ) → E) (x : EuclideanSpace ℝ (Fin 1)) :
     interp h v x = (1 - interpFrac h x 0) • v (interpIndex h x) +
       interpFrac h x 0 • v (interpIndex h x + 1) := by
@@ -41,27 +41,6 @@ theorem interp_one (h : ℝ)
     funext i
     simp [Subsingleton.elim i 0]
   simp [interp_def, huniv, interpWeight_def, hc, hone]
-
-/-- On a closed coordinate cell the interpolant is the line map between its face values.
-The normalized coordinate describes either sign of the mesh. -/
-theorem interp_update_eq_of_mem_Icc {n : ℕ} (h : ℝ) (v : (Fin n → ℤ) → E)
-    (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) (k : ℤ) {t : ℝ}
-    (ht : t / h ∈ Icc (k : ℝ) (k + 1)) :
-    interp h v (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i t)) =
-      AffineMap.lineMap
-        (interp h v (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i (h * k))))
-        (interp h v (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i (h * k + h))))
-        (t / h - k) := by
-  by_cases hh : h = 0
-  · simp [hh]
-  by_cases he : t / h = (k : ℝ) + 1
-  · have ht' : t = h * k + h := by
-      have := (div_eq_iff hh).mp he
-      linarith
-    rw [he]
-    simp [ht']
-  · have hf : ⌊t / h⌋ = k := Int.floor_eq_iff.mpr ⟨ht.1, lt_of_le_of_ne ht.2 he⟩
-    rw [interp_update_eq, AffineMap.lineMap_apply_module, Int.fract, hf]
 
 end Module
 
@@ -85,7 +64,9 @@ theorem hasDerivAt_interp_update {n : ℕ} (h : ℝ) (v : (Fin n → ℤ) → E)
   have hn := (continuous_id.div_const h).continuousAt.preimage_mem_nhds
     (isOpen_Ioo.mem_nhds ht)
   filter_upwards [hn] with s hs
-  exact interp_update_eq_of_mem_Icc h v x i k ⟨hs.1.le, hs.2.le⟩
+  have hf : ⌊s / h⌋ = k := Int.floor_eq_iff.mpr ⟨hs.1.le, hs.2⟩
+  simp only [Function.comp_apply, id_eq]
+  rw [interp_update_eq, AffineMap.lineMap_apply_module, Int.fract, hf]
 
 /-- Inside a unit cell, the derivative of the interpolant is the forward difference
 of its lattice values. No completeness of the value space is needed. -/
