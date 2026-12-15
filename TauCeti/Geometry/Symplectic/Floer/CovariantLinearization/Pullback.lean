@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
 # The intrinsic Floer operator under holomorphic changes of domain coordinates
@@ -47,7 +48,7 @@ family (`TauCeti.SmoothTwoForm.alongCurve_floerOperator`), and both families pas
 points `u_r (ψ w)`. So the law for the linearization is the covariant derivative of the law for the
 operator, `a F(u_r) - b J F(u_r)`. The derivative of the endomorphism `J` along the parameter curve
 multiplies `F(u_q)`, which vanishes at a solution
-(`CovariantDerivative.alongCurveWithin_clm_apply_of_eq_zero`), so neither the derivative of `J`
+(`CovariantDerivative.alongCurve_clm_apply_of_eq_zero`), so neither the derivative of `J`
 nor any compatibility of the connection with `J` enters.
 
 ## Main results
@@ -158,20 +159,9 @@ private theorem alongCurve_smul_sub_smul_apply_of_eq_zero
     convert (differentiableAt_sectionCoord γ V hV hbase).const_smul c using 1
     ext r
     simp only [sectionCoord_apply, map_smul, Pi.smul_apply]
-  have hzero := alongCurveWithin_clm_apply_of_eq_zero cov γ F (s := Set.univ) A
-    hA.mdifferentiableWithinAt hF.mdifferentiableWithinAt h0
-  rw [alongCurveWithin_univ, alongCurveWithin_univ] at hzero
   rw [alongCurve_sub cov γ _ _ (hsmul a F hF) (hsmul b _ (hA.clm_bundle_apply hF)),
-    alongCurve_const_smul, alongCurve_const_smul, hzero]
-
-omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] in
-/-- A family of maps that is jointly `C²` at `(q, z)` is `C²` in the parameter at `q`, at the
-point `z`. -/
-private theorem contMDiffAt_apply_of_uncurry {u : ℝ → ℝ × ℝ → M} {q : ℝ} {z : ℝ × ℝ}
-    (hu : ContMDiffAt 𝓘(ℝ, ℝ × (ℝ × ℝ)) I 2 (uncurry u) (q, z)) :
-    ContMDiffAt 𝓘(ℝ, ℝ) I 2 (fun r ↦ u r z) q :=
-  hu.comp (f := fun r : ℝ ↦ (r, z)) q
-    (contMDiffAt_iff_contDiffAt.2 (contDiffAt_id.prodMk contDiffAt_const))
+    alongCurve_const_smul, alongCurve_const_smul,
+    alongCurve_clm_apply_of_eq_zero cov γ F A hA hF h0]
 
 /-- Near a parameter `q`, the Floer operator of the reparametrized family `u_r ∘ ψ` at `w` is
 `a F(u_r) - b J F(u_r)` at `ψ w`, under the hypotheses of
@@ -192,7 +182,8 @@ private theorem eventually_floerOperator_perturbationPullback (ω : SmoothTwoFor
         (fderiv ℝ ψ w stdComplexLineReal).2 • J (ψ w) (u r (ψ w))
           (ω.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt (u r)
             (ψ w)) := by
-  have hγc : ContinuousAt (fun r ↦ u r (ψ w)) q := (contMDiffAt_apply_of_uncurry hu).continuousAt
+  have hγc : ContinuousAt (fun r ↦ u r (ψ w)) q :=
+    (hu.mdifferentiableAt_slice_left (by simp)).continuousAt
   have hun : ∀ᶠ r in 𝓝 q, ContMDiffAt 𝓘(ℝ, ℝ × (ℝ × ℝ)) I 2 (uncurry u) (r, ψ w) :=
     (continuous_id.prodMk continuous_const).continuousAt.eventually
       ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hu)
@@ -266,7 +257,7 @@ theorem floerLinearization_perturbationPullback (ω : SmoothTwoForm I M)
     ω.eventually_floerOperator_perturbationPullback (hψ.differentiableAt (by norm_num)) hψJ hu
       hKs hKt
   have hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ q :=
-    (contMDiffAt_apply_of_uncurry hu).mdifferentiableAt (by simp)
+    hu.mdifferentiableAt_slice_left (by simp)
   rw [hpull, alongCurve_congr cov γ _ hnear,
     alongCurve_smul_sub_smul_apply_of_eq_zero cov (γ := γ) (F := F)
       (A := fun r ↦ J₀ (ψ w) (γ r)) (hJ.comp q hγ)

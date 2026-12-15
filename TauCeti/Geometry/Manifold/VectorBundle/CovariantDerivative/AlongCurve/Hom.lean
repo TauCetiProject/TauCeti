@@ -23,7 +23,8 @@ almost complex structures appearing in linearized Cauchy–Riemann equations.
 At a zero of a tangent field `V` along a curve, the covariant derivative of `A V` is
 `A (D V)` for every differentiable family of endomorphisms `A`. The derivative of `A`
 and both connection correction terms vanish there. This zero-field rule,
-`alongCurveWithin_clm_apply_of_eq_zero`, does not require a connection on the endomorphism
+`alongCurveWithin_clm_apply_of_eq_zero` (and `alongCurve_clm_apply_of_eq_zero` on the full
+parameter line), does not require a connection on the endomorphism
 bundle, nor any compatibility of `A` with the tangent connection. It applies within parameter
 sets, including at endpoints, and allows the Jacobi equation to be differentiated at a zero
 of the Jacobi field.
@@ -92,6 +93,20 @@ theorem alongCurveWithin_clm_apply_of_eq_zero
     ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     continuousLinearMapAt_trivializationAt_self, symmL_trivializationAt_self]
   exact zero_add _
+
+/-- If `V` vanishes at a parameter, differentiating `A V` covariantly along the full parameter
+line there gives `A (D V)`. -/
+theorem alongCurve_clm_apply_of_eq_zero
+    (A : ∀ r, TangentSpace I (γ r) →L[𝕜] TangentSpace I (γ r)) {t : 𝕜}
+    (hA : MDifferentiableAt 𝓘(𝕜, 𝕜) (I.prod 𝓘(𝕜, E →L[𝕜] E))
+      (fun r ↦ TotalSpace.mk' (E →L[𝕜] E)
+        (E := fun x ↦ TangentSpace I x →L[𝕜] TangentSpace I x) (γ r) (A r)) t)
+    (hV : MDifferentiableAt 𝓘(𝕜, 𝕜) I.tangent
+      (fun r ↦ TotalSpace.mk' E (γ r) (V r)) t) (hzero : V t = 0) :
+    alongCurve cov γ (fun r ↦ A r (V r)) t = A t (alongCurve cov γ V t) := by
+  simpa only [alongCurveWithin_univ] using
+    alongCurveWithin_clm_apply_of_eq_zero cov γ V A (s := Set.univ) hA.mdifferentiableWithinAt
+      hV.mdifferentiableWithinAt hzero
 
 /-- **Covariant product rule within a parameter set.** An ambient endomorphism acts on an
 arbitrary field along the curve; its derivative uses the induced endomorphism connection.
