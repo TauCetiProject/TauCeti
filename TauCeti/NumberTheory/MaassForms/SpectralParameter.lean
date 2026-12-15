@@ -29,9 +29,11 @@ the sign of `r` or `t` plays no role in a Fourier–Whittaker expansion.
 
 The LMFDB's column `spectral_parameter` of a Maass form is the real `R = r` of the
 non-exceptional case, so that the eigenvalue is `1/4 + R²`; `spectralParameter_one_quarter_add_sq`
-and `spectralParameter_eq_iff` express this dictionary, and
-`spectralParameter_mem_Ioo_of_mem_Icc` checks it against the first Maass cusp form for
-`SL(2, ℤ)`, of eigenvalue `91.1413453…` and spectral parameter `R = 9.53369526…`.
+and `spectralParameter_eq_iff` express this dictionary. Below the threshold the imaginary parameter
+`i t` takes its place (`one_quarter_add_I_mul_exceptionalParameter_sq`), and
+`spectralParameter_mem_Ioo_of_level_one_first_cusp_form` checks the dictionary against the first
+Maass cusp form for `SL(2, ℤ)`, of eigenvalue `91.1413453…` and spectral parameter
+`R = 9.53369526…`.
 
 ## Main definitions
 
@@ -44,6 +46,9 @@ and `spectralParameter_eq_iff` express this dictionary, and
 
 * `TauCeti.MaassForms.sq_spectralParameter`, `TauCeti.MaassForms.sq_exceptionalParameter`:
   `λ = 1/4 + r²` for `λ ≥ 1/4` and `λ = 1/4 - t²` for `λ ≤ 1/4`.
+* `TauCeti.MaassForms.spectralParameter_eq_iff`,
+  `TauCeti.MaassForms.one_quarter_add_I_mul_exceptionalParameter_sq`: the LMFDB dictionary,
+  `R = r` exactly when `λ = 1/4 + R²`, and `λ = 1/4 + (i t)²` below the threshold.
 * `TauCeti.MaassForms.injOn_one_quarter_add_sq`: `r ↦ 1/4 + r²` is injective on `r ≥ 0`.
 * `TauCeti.MaassForms.exceptionalParameter_lt_one_half_iff`: `t < 1/2` exactly when `λ > 0`.
 * `TauCeti.MaassForms.re_besselOrder`, `TauCeti.MaassForms.im_besselOrder`,
@@ -128,6 +133,21 @@ theorem spectralParameter_eq_iff (hlam : 1 / 4 ≤ lam) (hr : 0 ≤ r) :
   rw [spectralParameter_def, Real.sqrt_eq_iff_eq_sq (sub_nonneg.2 hlam) hr]
   constructor <;> intro h <;> linarith
 
+/-- For `λ ≤ 1/4` and `t ≥ 0`, `t` is the exceptional parameter of `λ` exactly when
+`λ = 1/4 - t²`. -/
+theorem exceptionalParameter_eq_iff (hlam : lam ≤ 1 / 4) (ht : 0 ≤ t) :
+    exceptionalParameter lam = t ↔ lam = 1 / 4 - t ^ 2 := by
+  rw [exceptionalParameter_def, Real.sqrt_eq_iff_eq_sq (sub_nonneg.2 hlam) ht]
+  constructor <;> intro h <;> linarith
+
+/-- **The LMFDB dictionary below the threshold**: for `λ ≤ 1/4` the imaginary parameter
+`r = i t`, with `t = √(1/4 - λ)`, still satisfies `λ = 1/4 + r²`. -/
+theorem one_quarter_add_I_mul_exceptionalParameter_sq (h : lam ≤ 1 / 4) :
+    (1 / 4 : ℂ) + (I * exceptionalParameter lam) ^ 2 = lam := by
+  rw [mul_pow, I_sq, ← ofReal_pow, sq_exceptionalParameter h]
+  push_cast
+  ring
+
 /-- The map `r ↦ 1/4 + r²` from spectral parameters to eigenvalues is injective on `r ≥ 0`. -/
 theorem injOn_one_quarter_add_sq : Set.InjOn (fun r : ℝ ↦ 1 / 4 + r ^ 2) (Set.Ici 0) := by
   intro r hr s hs h
@@ -182,7 +202,8 @@ theorem exceptionalParameter_zero : exceptionalParameter 0 = 1 / 2 := by
 /-- **The LMFDB title line of the first Maass cusp form for `SL(2, ℤ)`.** Every eigenvalue
 `λ ∈ [91.1413453, 91.1413454]` has spectral parameter in `(9.533695255, 9.533695265)`, which
 rounds to the displayed `R = 9.53369526`. -/
-theorem spectralParameter_mem_Ioo_of_mem_Icc (h : lam ∈ Set.Icc 91.1413453 91.1413454) :
+theorem spectralParameter_mem_Ioo_of_level_one_first_cusp_form
+    (h : lam ∈ Set.Icc 91.1413453 91.1413454) :
     spectralParameter lam ∈ Set.Ioo 9.533695255 9.533695265 := by
   obtain ⟨h₁, h₂⟩ := h
   rw [spectralParameter_def]
@@ -271,9 +292,7 @@ theorem besselOrder_zero : besselOrder 0 = 1 / 2 := by
 `ν² = 1/4 - λ`, in particular of `-besselOrder λ` or of `-i r`, is the kernel of
 `besselOrder λ`. -/
 theorem positiveAxisBesselK_besselOrder_of_sq_eq {ν : ℂ} (h : ν ^ 2 = 1 / 4 - lam) (c : ℝ) :
-    positiveAxisBesselK (besselOrder lam) c = positiveAxisBesselK ν c := by
-  obtain h' | h' := sq_eq_sq_iff_eq_or_eq_neg.1 ((besselOrder_sq lam).trans h.symm)
-  · rw [h']
-  · rw [h', positiveAxisBesselK_neg]
+    positiveAxisBesselK (besselOrder lam) c = positiveAxisBesselK ν c :=
+  positiveAxisBesselK_eq_of_sq_eq ((besselOrder_sq lam).trans h.symm) c
 
 end TauCeti.MaassForms
