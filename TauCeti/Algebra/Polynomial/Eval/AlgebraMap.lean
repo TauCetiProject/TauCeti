@@ -18,9 +18,9 @@ noncommutative ring evaluation at an arbitrary point is not multiplicative, so M
 `Polynomial.evalRingHom` is only available over commutative rings.
 
 The value at `algebraMap R S t` expands as a sum of the coefficients of `p` weighted by the powers
-of `t`. The algebra homomorphism `Polynomial.atTime` gives the same evaluation. The algebra
-endomorphism `Polynomial.scale` replaces the indeterminate by a scalar multiple. Evaluating after
-this substitution amounts to multiplying the evaluation point by the scalar.
+of `t`. The algebra homomorphism `Polynomial.evalAlgebraMapAlgHom` gives the same evaluation.
+The algebra endomorphism `Polynomial.scale` replaces the indeterminate by a scalar multiple.
+Evaluating after this substitution amounts to multiplying the evaluation point by the scalar.
 -/
 
 public section
@@ -47,9 +47,7 @@ theorem evalAlgebraMapRingHom_monomial (t : R) (n : ℕ) (a : S) :
   rw [evalAlgebraMapRingHom_apply, eval_monomial, ← map_pow, ← Algebra.commutes, ← Algebra.smul_def]
 
 /-- Evaluating a polynomial at the image of a scalar `t` combines its coefficients with the powers
-of `t`. The algebra homomorphism `Polynomial.atTime` gives the same evaluation. The algebra
-endomorphism `Polynomial.scale` replaces the indeterminate by a scalar multiple. Evaluating after
-this substitution amounts to multiplying the evaluation point by the scalar. -/
+of `t`. -/
 theorem eval_algebraMap_eq_sum_range (p : S[X]) (t : R) :
     p.eval (algebraMap R S t) = ∑ i ∈ Finset.range (p.natDegree + 1), t ^ i • p.coeff i := by
   rw [eval_eq_sum_range]
@@ -67,14 +65,14 @@ section
 variable {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 R]
 
 /-- Evaluation at a central scalar as an algebra homomorphism. -/
-def atTime (t : 𝕜) : R[X] →ₐ[𝕜] R where
+def evalAlgebraMapAlgHom (t : 𝕜) : R[X] →ₐ[𝕜] R where
   toRingHom := evalAlgebraMapRingHom R t
   commutes' s := by
     rw [algebraMap_apply]
-    exact (evalAlgebraMapRingHom_apply R t (C (algebraMap 𝕜 R s))).trans (by rw [eval_C])
+    simp [evalAlgebraMapRingHom_apply]
 
-theorem atTime_apply (t : 𝕜) (p : R[X]) :
-    atTime t p = p.eval (algebraMap 𝕜 R t) :=
+theorem evalAlgebraMapAlgHom_apply (t : 𝕜) (p : R[X]) :
+    evalAlgebraMapAlgHom t p = p.eval (algebraMap 𝕜 R t) :=
   evalAlgebraMapRingHom_apply R t p
 
 /-- Substitute a scalar multiple of the indeterminate in a polynomial. -/
@@ -82,24 +80,27 @@ def scale (t : 𝕜) : R[X] →ₐ[𝕜] R[X] :=
   eval₂AlgHom CAlgHom (t • X) (fun _ ↦ (commute_X _).symm.smul_right t)
 
 theorem scale_apply (t : 𝕜) (p : R[X]) : scale t p = p.comp (t • X) :=
+  -- The application of `eval₂AlgHom` at `t • X` is polynomial composition by definition.
   (rfl)
 
-@[simp] theorem atTime_C (t : 𝕜) (x : R) : atTime t (C x) = x := by
-  rw [atTime_apply, eval_C]
+@[simp] theorem evalAlgebraMapAlgHom_C (t : 𝕜) (x : R) : evalAlgebraMapAlgHom t (C x) = x := by
+  rw [evalAlgebraMapAlgHom_apply, eval_C]
 
-@[simp] theorem atTime_X (t : 𝕜) : atTime t (X : R[X]) = algebraMap 𝕜 R t := by
-  rw [atTime_apply, eval_X]
+@[simp] theorem evalAlgebraMapAlgHom_X (t : 𝕜) :
+    evalAlgebraMapAlgHom t (X : R[X]) = algebraMap 𝕜 R t := by
+  rw [evalAlgebraMapAlgHom_apply, eval_X]
 
 @[simp] theorem scale_C (t : 𝕜) (x : R) : scale t (C x) = C x := by
-  simp [scale]
+  simp [scale_apply]
 
 @[simp] theorem scale_X (t : 𝕜) : scale t (X : R[X]) = t • X := by
-  simp [scale]
+  simp [scale_apply]
 
 /-- Evaluation at `t` after rescaling by `s` is evaluation at `s * t`. -/
-@[simp] theorem atTime_scale (s t : 𝕜) (p : R[X]) :
-    atTime t (scale s p) = atTime (s * t) p := by
-  have he : (atTime t).comp (scale s) = (atTime (s * t) : R[X] →ₐ[𝕜] R) := by
+@[simp] theorem evalAlgebraMapAlgHom_scale (s t : 𝕜) (p : R[X]) :
+    evalAlgebraMapAlgHom t (scale s p) = evalAlgebraMapAlgHom (s * t) p := by
+  have he : (evalAlgebraMapAlgHom t).comp (scale s) =
+      (evalAlgebraMapAlgHom (s * t) : R[X] →ₐ[𝕜] R) := by
     apply Polynomial.algHom_ext'
     · ext x
       simp
@@ -109,15 +110,31 @@ theorem scale_apply (t : 𝕜) (p : R[X]) : scale t p = p.comp (t • X) :=
 /-- Rescaling by `s` multiplies the coefficient of order `i` by `s ^ i`. -/
 @[simp] theorem coeff_scale (s : 𝕜) (p : R[X]) (i : ℕ) :
     (scale s p).coeff i = s ^ i • p.coeff i := by
-  rw [scale_apply, Algebra.smul_def, algebraMap_apply, comp_C_mul_X_coeff, ← map_pow,
-    Algebra.smul_def, Algebra.commutes]
+  simp only [scale_apply, Algebra.smul_def, algebraMap_apply, comp_C_mul_X_coeff, map_pow]
+  rw [← map_pow, Algebra.commutes]
+
+/-- Two rescalings compose by multiplication of the parameters. -/
+@[simp]
+theorem scale_scale (s t : 𝕜) (p : R[X]) : scale s (scale t p) = scale (t * s) p := by
+  ext i
+  simp only [coeff_scale, mul_pow, mul_smul, smul_comm (s ^ i) (t ^ i)]
+
+/-- Rescaling by one fixes every polynomial. -/
+@[simp]
+theorem scale_one (p : R[X]) : scale (1 : 𝕜) p = p := by
+  ext i
+  simp
 
 end
 
 /-- Rescaling by a nonzero scalar in a semifield is undone by its inverse. -/
 theorem scale_inv_scale {𝕜 : Type*} [Semifield 𝕜] [Algebra 𝕜 R] (s : 𝕜) (hs : s ≠ 0)
     (p : R[X]) : scale s⁻¹ (scale s p) = p := by
-  ext i
-  rw [coeff_scale, coeff_scale, inv_pow, inv_smul_smul₀ (pow_ne_zero i hs)]
+  rw [scale_scale, mul_inv_cancel₀ hs, scale_one]
+
+/-- Rescaling by a nonzero scalar cancels rescaling by its inverse. -/
+theorem scale_scale_inv {𝕜 : Type*} [Semifield 𝕜] [Algebra 𝕜 R] (s : 𝕜) (hs : s ≠ 0)
+    (p : R[X]) : scale s (scale s⁻¹ p) = p := by
+  rw [scale_scale, inv_mul_cancel₀ hs, scale_one]
 
 end Polynomial

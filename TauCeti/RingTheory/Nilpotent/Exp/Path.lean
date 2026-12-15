@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
-import Mathlib.RingTheory.Polynomial.Nilpotent
+public import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
 # Polynomial exponential paths of nilpotent elements
@@ -22,11 +22,6 @@ evaluation at a central scalar `t` recovers the exponential of `t • x`.
 public section
 
 open Polynomial
-
-/-- Multiplication by the indeterminate preserves nilpotence of a constant. -/
-theorem IsNilpotent.C_mul_X {R : Type*} [Semiring R] {x : R} (hx : IsNilpotent x) :
-    IsNilpotent (C x * X) := by
-  simpa only [pow_one] using isNilpotent_C_mul_pow_X_of_isNilpotent 1 hx
 
 variable {R : Type*} [Ring R] [Module ℚ R]
 
@@ -50,6 +45,10 @@ variable {x : R}
 theorem expPath_mul_expPath_neg_self (hx : IsNilpotent x) : expPath x * expPath (-x) = 1 := by
   simpa only [expPath_def, map_neg, neg_mul] using hx.C_mul_X.exp_mul_exp_neg_self
 
+/-- The path of the negative of a nilpotent generator is also a left inverse. -/
+theorem expPath_neg_mul_expPath_self (hx : IsNilpotent x) : expPath (-x) * expPath x = 1 := by
+  simpa only [expPath_def, map_neg, neg_mul] using hx.C_mul_X.exp_neg_mul_exp_self
+
 /-- The coefficient of order `i` of a nilpotent exponential path is a divided power. -/
 @[simp] theorem coeff_expPath (hx : IsNilpotent x) (i : ℕ) :
     (expPath x).coeff i = (i.factorial : ℚ)⁻¹ • x ^ i := by
@@ -70,9 +69,10 @@ variable {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 R]
   simp only [map_mul, scale_C, scale_X, mul_smul_comm, ← smul_mul_assoc, smul_C]
 
 /-- At a central scalar `s`, the path of a nilpotent generator `x` evaluates to `exp (s • x)`. -/
-@[simp] theorem atTime_expPath (hx : IsNilpotent x) (s : 𝕜) :
-    atTime s (expPath x) = exp (s • x) := by
+@[simp] theorem evalAlgebraMapAlgHom_expPath (hx : IsNilpotent x) (s : 𝕜) :
+    evalAlgebraMapAlgHom s (expPath x) = exp (s • x) := by
   rw [expPath_def, hx.C_mul_X.map_exp]
-  simp only [map_mul, atTime_C, atTime_X, Algebra.smul_def, Algebra.commutes]
+  simp only [map_mul, evalAlgebraMapAlgHom_C, evalAlgebraMapAlgHom_X, Algebra.smul_def,
+    Algebra.commutes]
 
 end IsNilpotent
