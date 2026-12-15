@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Defs
-public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import TauCeti.Data.Finsupp.Prod
 
 /-!
@@ -20,9 +20,9 @@ monoid `M` without nonzero additive units (for instance `ℕ`). Its row margin i
 
 Call the rows of `a` symmetric about the diagonal when `a (i, i + j) = a (i, i - j)` for all
 `i` and `j`. For such an array the two margins agree only in the trivial case: either `a` is
-supported on the diagonal, and then the margins are equal, or, when `M` is canonically ordered, at
-the greatest index where the margins differ the column margin is strictly larger. This is
-Property A of Ciubotaru and Harris.
+supported on the diagonal, and then the margins are equal, or, when `M` is partially ordered with
+least element `0` and strictly monotone addition, at the greatest index where the margins differ
+the column margin is strictly larger. This is Property A of Ciubotaru and Harris.
 
 The source of such arrays is the weight–monodromy theory of a lisse sheaf `L` with integer
 weights on an open subcurve at a missing place `u`: if `a (i, k)` is the multiplicity of the
@@ -151,7 +151,7 @@ theorem mapDomain_fst_eq_mapDomain_snd_iff [Subsingleton (AddUnits M)] [IsCancel
   · rw [← heq] at hm
     exact absurd (left_eq_add.mp hm) hc
 
-variable [PartialOrder M] [CanonicallyOrderedAdd M] [IsOrderedCancelAddMonoid M]
+variable [PartialOrder M] [IsBotZeroClass M] [AddLeftStrictMono M]
 
 /-- **Property A.** If the rows of a finitely supported array `a` are symmetric about the
 diagonal, then either `a` is supported on the diagonal, or there is an index `i₀` such that the
@@ -163,6 +163,11 @@ theorem support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd
     (a.support : Set (ι × ι)) ⊆ Set.diagonal ι ∨
       ∃ i₀, a.mapDomain Prod.fst i₀ < a.mapDomain Prod.snd i₀ ∧
         ∀ i, i₀ < i → a.mapDomain Prod.fst i = a.mapDomain Prod.snd i := by
+  -- A nonzero additive unit `u` would give `0 < -u + u = 0`.
+  have : Subsingleton (AddUnits M) := subsingleton_of_forall_eq 0 fun u ↦ by
+    by_contra hu
+    have hpos : 0 < (u : M) := pos_iff_ne_zero.mpr fun h0 ↦ hu (AddUnits.ext h0)
+    exact (Left.pos_add_of_right hpos _).ne' u.neg_add
   refine (support_subset_diagonal_or_exists_mapDomain_snd_eq_add h).imp_right ?_
   rintro ⟨m, c, hc, hm, hgt⟩
   exact ⟨m, hm ▸ lt_add_of_pos_right _ (pos_iff_ne_zero.mpr hc), hgt⟩
