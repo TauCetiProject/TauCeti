@@ -325,7 +325,7 @@ def ofSubmonoid (S : Submonoid Γ) (hS : (S : Set Γ).OrdConnected) : ConvexSubg
 @[simp]
 theorem mem_ofSubmonoid {S : Submonoid Γ} {hS : (S : Set Γ).OrdConnected} {x : Γ} :
     x ∈ ofSubmonoid S hS ↔ x ∈ S ∧ x⁻¹ ∈ S :=
-  Iff.rfl
+  Submonoid.mem_mulSupport
 
 end OrderedGroup
 

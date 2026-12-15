@@ -37,7 +37,7 @@ variable {M : Type*} [Monoid M] [LinearOrder M] [MulLeftMono M] {a : M} {n : ℕ
 if and only if `a ^ n = a`, for each `n` with `1 < n`. -/
 theorem isIdempotentElem_iff_pow_eq (hn : 1 < n) : IsIdempotentElem a ↔ a ^ n = a := by
   refine ⟨fun h ↦ h.pow_eq (by omega), fun h ↦ ?_⟩
-  have h2 : 2 ≤ n := hn
+  have h2 : 2 ≤ n := by omega
   rw [isIdempotentElem_iff, ← pow_two]
   rcases le_total 1 a with ha | ha
   · exact le_antisymm ((pow_le_pow_right ha h2).trans_eq h) (le_self_pow ha (by omega))

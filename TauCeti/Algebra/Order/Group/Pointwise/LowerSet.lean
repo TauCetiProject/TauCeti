@@ -37,8 +37,8 @@ linearly ordered `α` it also preserves and reflects the order.
 ## Main statements
 
 * `LowerSet.instIsOrderedMonoid`: the pointwise product of lower sets is monotone.
-* `LowerSet.isIdempotentElem_lowerClosure`: the lower closure of a submonoid is idempotent.
-* `LowerSet.isIdempotentElem_compl_upperClosure`: if `α` is linearly ordered and each element
+* `TauCeti.isIdempotentElem_lowerClosure`: the lower closure of a submonoid is idempotent.
+* `TauCeti.isIdempotentElem_compl_upperClosure`: if `α` is linearly ordered and each element
   of `α` is a square, the largest lower set disjoint from a submonoid is idempotent.
 * `LowerSet.mul_notMem_of_isIdempotentElem`: in a linearly ordered group, the complement of an
   idempotent lower set is closed under products.
@@ -78,7 +78,7 @@ an element of each. -/
 sum of an element of each. -/]
 theorem mem_mul : a ∈ s * t ↔ ∃ x ∈ s, ∃ y ∈ t, x * y = a := by
   rw [← SetLike.mem_coe, coe_mul, Set.mem_mul]
-  rfl
+  simp only [SetLike.mem_coe]
 
 /-- A product of elements of two lower sets lies in their pointwise product. -/
 @[to_additive /-- A sum of elements of two lower sets lies in their pointwise sum. -/]
@@ -86,44 +86,11 @@ theorem mul_mem_mul (ha : a ∈ s) (hb : b ∈ t) : a * b ∈ s * t := by
   rw [← SetLike.mem_coe, coe_mul]
   exact Set.mul_mem_mul ha hb
 
-/-- The lower closure of a submonoid is an idempotent lower set. -/
-theorem isIdempotentElem_lowerClosure {S : Type*} [SetLike S α] [SubmonoidClass S α] (H : S) :
-    IsIdempotentElem (lowerClosure (H : Set α)) := by
-  rw [IsIdempotentElem, ← lowerClosure_mul_distrib, coe_mul_coe]
-
 end OrderedCommGroup
 
 section LinearOrderedCommGroup
 
 variable {α : Type*} [CommGroup α] [LinearOrder α] [IsOrderedMonoid α] {s : LowerSet α} {a b : α}
-
-/-- If every element of a linearly ordered commutative group is a square, then the largest lower
-set disjoint from a submonoid `H`, which consists of the elements below every element of `H`, is
-idempotent. -/
-theorem isIdempotentElem_compl_upperClosure (hα : ∀ x : α, IsSquare x) {S : Type*} [SetLike S α]
-    [SubmonoidClass S α] (H : S) : IsIdempotentElem (upperClosure (H : Set α)).compl := by
-  refine le_antisymm (coe_subset_coe.1 fun x hx ↦ ?_) (coe_subset_coe.1 fun x hx ↦ ?_)
-  · obtain ⟨y, hy, z, hz, rfl⟩ := mem_mul.1 hx
-    rw [TauCeti.mem_compl_upperClosure_iff_forall_lt] at hy hz
-    rw [SetLike.mem_coe, TauCeti.mem_compl_upperClosure_iff_forall_lt]
-    exact fun h hh ↦ mul_lt_of_lt_of_lt_one' (hy h hh) (hz 1 (one_mem H))
-  · obtain ⟨r, rfl⟩ := hα x
-    have hr : r ∈ (upperClosure (H : Set α)).compl := by
-      rw [SetLike.mem_coe, TauCeti.mem_compl_upperClosure_iff_forall_lt] at hx
-      rw [TauCeti.mem_compl_upperClosure_iff_forall_lt]
-      exact fun h hh ↦ lt_of_not_ge fun hhr ↦
-        (hx (h * h) (mul_mem hh hh)).not_ge (mul_le_mul' hhr hhr)
-    exact mul_mem_mul hr hr
-
-/-- An idempotent lower set of a linearly ordered commutative group contains each element whose
-square it contains. -/
-theorem mem_of_mul_self_mem_of_isIdempotentElem (hs : IsIdempotentElem s) (ha : a * a ∈ s) :
-    a ∈ s := by
-  rw [← hs.eq, mem_mul] at ha
-  obtain ⟨b, hb, c, hc, hbc⟩ := ha
-  rcases le_or_le_of_mul_le_mul hbc.ge with h | h
-  · exact s.lower h hb
-  · exact s.lower h hc
 
 /-- In a linearly ordered commutative group, the complement of an idempotent lower set is closed
 under products. -/
@@ -135,9 +102,55 @@ theorem mul_notMem_of_isIdempotentElem (hs : IsIdempotentElem s) (ha : a ∉ s) 
   · exact ha (s.lower h hx)
   · exact hb (s.lower h hy)
 
+/-- An idempotent lower set of a linearly ordered commutative group contains each element whose
+square it contains. -/
+theorem mem_of_isIdempotentElem_of_mul_self_mem (hs : IsIdempotentElem s) (ha : a * a ∈ s) :
+    a ∈ s :=
+  not_not.1 fun h ↦ mul_notMem_of_isIdempotentElem hs h h ha
+
 end LinearOrderedCommGroup
 
 end LowerSet
+
+namespace TauCeti
+
+section OrderedCommGroup
+
+variable {α : Type*} [CommGroup α] [Preorder α] [IsOrderedMonoid α]
+
+/-- The lower closure of a submonoid is an idempotent lower set. -/
+theorem isIdempotentElem_lowerClosure {S : Type*} [SetLike S α] [SubmonoidClass S α] (H : S) :
+    IsIdempotentElem (lowerClosure (H : Set α)) := by
+  rw [IsIdempotentElem, ← lowerClosure_mul_distrib, coe_mul_coe]
+
+end OrderedCommGroup
+
+section LinearOrderedCommGroup
+
+variable {α : Type*} [CommGroup α] [LinearOrder α] [IsOrderedMonoid α]
+
+/-- If every element of a linearly ordered commutative group is a square, then the largest lower
+set disjoint from a submonoid `H`, which consists of the elements below every element of `H`, is
+idempotent. -/
+theorem isIdempotentElem_compl_upperClosure (hα : ∀ x : α, IsSquare x) {S : Type*} [SetLike S α]
+    [SubmonoidClass S α] (H : S) : IsIdempotentElem (upperClosure (H : Set α)).compl := by
+  refine le_antisymm (LowerSet.coe_subset_coe.1 fun x hx ↦ ?_)
+    (LowerSet.coe_subset_coe.1 fun x hx ↦ ?_)
+  · obtain ⟨y, hy, z, hz, rfl⟩ := LowerSet.mem_mul.1 hx
+    rw [mem_compl_upperClosure_iff_forall_lt] at hy hz
+    rw [SetLike.mem_coe, mem_compl_upperClosure_iff_forall_lt]
+    exact fun h hh ↦ mul_lt_of_lt_of_lt_one' (hy h hh) (hz 1 (one_mem H))
+  · obtain ⟨r, rfl⟩ := hα x
+    have hr : r ∈ (upperClosure (H : Set α)).compl := by
+      rw [SetLike.mem_coe, mem_compl_upperClosure_iff_forall_lt] at hx
+      rw [mem_compl_upperClosure_iff_forall_lt]
+      exact fun h hh ↦ lt_of_not_ge fun hhr ↦
+        (hx (h * h) (mul_mem hh hh)).not_ge (mul_le_mul' hhr hhr)
+    exact LowerSet.mul_mem_mul hr hr
+
+end LinearOrderedCommGroup
+
+end TauCeti
 
 namespace OrderMonoidHom
 
