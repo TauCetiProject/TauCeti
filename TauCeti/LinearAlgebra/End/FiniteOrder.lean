@@ -15,7 +15,9 @@ public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+public import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.RCLike.Sum
+import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
 import TauCeti.LinearAlgebra.Trace.Basic
@@ -69,6 +71,9 @@ on endomorphisms.
 * `Module.End.map_trace_eq_trace_pow`: over an algebraically closed field, a ring endomorphism
   raising every `n`-th root of unity to the `j`-th power sends the trace of an endomorphism of
   finite order `n` to the trace of its `j`-th power, with no condition on the characteristic.
+* `Module.End.exists_basis_apply_eq_cexp_smul_of_pow_eq_one`: over `ℂ`, an endomorphism of finite
+  order `n` is diagonal in some basis, with eigenvalues `exp (2πi a / n)` for integers
+  `0 ≤ a < n`: its exponents can be chosen rational with denominator `n`.
 * `Module.End.conj_trace_eq_trace_pow_sub_one`: over `ℂ`, the conjugate of the trace of an
   endomorphism of finite order `n` is the trace of its inverse `f ^ (n - 1)`.
 * `Module.End.exists_eq_smul_of_norm_trace_eq_finrank`: over `ℂ`, an endomorphism of finite order
@@ -234,6 +239,22 @@ end Eigenspace
 section Complex
 
 variable {V : Type w} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+
+/-- **Rational exponents of a complex endomorphism of finite order.** If `f ^ n = 1` with `n ≠ 0`,
+then `f` is diagonal in some basis `b`, with `f (b i) = exp (2πi a_i / n) • b i` for some
+`a_i ∈ {0, …, n - 1}`. So every eigenvalue of `f` is `exp (2πi r)` for a rational `r = a / n`, and
+`a` is determined by the eigenvalue. -/
+theorem exists_basis_apply_eq_cexp_smul_of_pow_eq_one {f : End ℂ V} {n : ℕ} [NeZero n]
+    (hf : f ^ n = 1) :
+    ∃ (b : Basis (Fin (finrank ℂ V)) ℂ V) (a : Fin (finrank ℂ V) → Fin n),
+      ∀ i, f (b i) = Complex.exp (2 * Real.pi * Complex.I * ((a i : ℕ) / n)) • b i := by
+  have hζ := Complex.isPrimitiveRoot_exp n (NeZero.ne n)
+  obtain ⟨b, d, hb, hd⟩ := exists_basis_apply_eq_smul_of_pow_eq_one hζ hf
+  choose a ha hda using fun i ↦ hζ.eq_pow_of_pow_eq_one (hd i)
+  refine ⟨b, fun i ↦ ⟨a i, ha i⟩, fun i ↦ ?_⟩
+  rw [hb i, ← hda i, ← Complex.exp_natCast_mul]
+  congr 2
+  ring
 
 omit [FiniteDimensional ℂ V] in
 /-- **Complex conjugation of the trace inverts the endomorphism.** If `f ^ n = 1` with `n ≠ 0`, then
