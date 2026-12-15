@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Quaternion
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Algebra.CayleyDickson.Basic
 
+import Mathlib.Tactic.LinearCombination
+
 /-!
 # The octonions as the Cayley–Dickson double of the quaternions
 
@@ -325,12 +327,10 @@ the polarized form of `normSq_mul`. -/
 theorem trace_mul_star_mul_left (a : CayleyDickson ℍ[R]) :
     trace (a * x * star (a * y)) =
       normSq a * trace (x * star y) := by
-  have pol_ax := normSq_add_eq_add_trace_mul_star (a * x) (a * y)
-  rw [← mul_add a x y, normSq_mul, normSq_mul a x,
-    normSq_mul a y] at pol_ax
-  rw [normSq_add_eq_add_trace_mul_star x y] at pol_ax
-  rw [mul_add, mul_add] at pol_ax
-  exact (add_left_cancel pol_ax).symm
+  have pol := normSq_add_eq_add_trace_mul_star (a * x) (a * y)
+  rw [← mul_add a x y, normSq_mul, normSq_mul a x, normSq_mul a y,
+    normSq_add_eq_add_trace_mul_star x y] at pol
+  linear_combination -pol
 
 /-- `trace (x * a * star (y * a)) = normSq a * trace (x * star y)`:
 right multiplication by `a` scales the trace pairing by `normSq a`,
@@ -339,13 +339,9 @@ theorem trace_mul_star_mul_right (a : CayleyDickson ℍ[R]) :
     trace (x * a * star (y * a)) =
       normSq a * trace (x * star y) := by
   have pol := normSq_add_eq_add_trace_mul_star (x * a) (y * a)
-  rw [← add_mul x y a, normSq_mul, normSq_mul x a,
-    normSq_mul y a, normSq_add_eq_add_trace_mul_star x y,
-    add_mul, add_mul, add_assoc, add_assoc] at pol
-  rw [mul_comm (normSq x) (normSq a),
-    mul_comm (normSq y) (normSq a)] at pol
-  exact (add_left_cancel (add_left_cancel pol)).symm.trans
-    (mul_comm _ _)
+  rw [← add_mul x y a, normSq_mul, normSq_mul x a, normSq_mul y a,
+    normSq_add_eq_add_trace_mul_star x y] at pol
+  linear_combination -pol
 
 end CommRing
 
