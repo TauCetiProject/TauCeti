@@ -105,14 +105,19 @@ theorem existsUnique_residual_eq_zero (hm : m.IsExplicit) (hα : m.α (Fin.last 
     ⟨fun _ hi ↦ m.generatedSeq_of_lt f t₀ h Y₀ hi, m.residual_generatedSeq hm hα f t₀ h Y₀⟩,
     fun _ hY ↦ m.eq_generatedSeq hm hα hY.1 hY.2⟩
 
--- The explicit Euler method generates `Y (n + 1) = Y n + h • f (t₀ + n * h) (Y n)`.
-example (f : ℝ → E → E) (t₀ h : ℝ) (Y₀ : ℕ → E) (n : ℕ) :
+-- The explicit Euler method generates `Y (n + 1) = Y n + h • f (t₀ + n * h) (Y n)`, the
+-- one-step sequence of the increment `fun t y _ ↦ f t y` on the uniform mesh.
+example {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : ℝ → F → F) (t₀ h : ℝ)
+    (y₀ : F) :
     let m : LinearMultistepMethod 1 := ⟨![-1, 1], ![1, 0]⟩
-    m.generatedSeq f t₀ h Y₀ (n + 1) =
-      m.generatedSeq f t₀ h Y₀ n + h • f (t₀ + (n : ℝ) * h) (m.generatedSeq f t₀ h Y₀ n) := by
+    m.generatedSeq f t₀ h (fun _ ↦ y₀) = oneStepSeq (fun t y _ ↦ f t y) t₀ (fun _ ↦ h) y₀ := by
   intro m
-  rw [generatedSeq_add]
-  simp [m, add_comm]
+  funext n
+  induction n with
+  | zero => rw [m.generatedSeq_of_lt f t₀ h _ zero_lt_one, oneStepSeq_zero]
+  | succ n ih =>
+    rw [generatedSeq_add, oneStepSeq_succ, ← ih]
+    simp [m, meshNode_const, add_comm]
 
 end LinearMultistepMethod
 
