@@ -855,7 +855,8 @@ theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue_comp_sub
 
 /-- **The kernel along a Floer cylinder glued to domain-dependent data.** Under the hypotheses of
 `eventually_exists_rightInverse_floerSobolevOperator_preglue_comp_sub` on `u` and `v`, for a
-finite exponent `1 ≤ q`, suppose that the realizations `D_u` and `D_v` also have finite-dimensional
+finite exponent `1 ≤ q`, suppose that the coefficients of the linearized operators along `u` and `v`
+are essentially bounded and that the realizations `D_u` and `D_v` also have finite-dimensional
 kernels. Then for every large `R` the kernel of the realization along the pre-glued map `w_R` for
 the translated data `(J_v, K_s^v, K_t^v)(s - R, t)` is finite-dimensional, and
 `dim ker D_{w_R} = dim ker D_u + dim ker D_v`. -/
@@ -898,7 +899,8 @@ theorem eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglu
 /-- **The kernel along a Floer cylinder glued to domain-dependent data, from the kernels of the
 pieces.** Under the hypotheses of
 `eventually_exists_rightInverse_floerSobolevOperator_preglue_comp_sub` on `u` and `v`, for a finite
-exponent `1 ≤ q`, stabilize `D_u` and `D_v` by maps `ιᵢ : Sᵢ → L^q` whose sections vanish for
+exponent `1 ≤ q`, if the coefficients of the linearized operators along `u` and `v` are essentially
+bounded, stabilize `D_u` and `D_v` by maps `ιᵢ : Sᵢ → L^q` whose sections vanish for
 `s > T` and for `s < -T` respectively, so that the stabilized operators `(ξ, σ) ↦ D_u ξ + ι₁ σ` and
 `(ξ, σ) ↦ D_v ξ + ι₂ σ` have bounded linear right inverses and finite-dimensional kernels `E₁` and
 `E₂`. Then for every bound `C` and every large gluing parameter `R`, the kernel of the stabilized
