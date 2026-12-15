@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.PruferDomain.Basic
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.RingTheory.LocalProperties.IntegrallyClosed
 import TauCeti.RingTheory.FractionalIdeal.Inverse
 import TauCeti.RingTheory.Localization.Ideal

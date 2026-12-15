@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.PruferDomain.Basic
-import Mathlib.RingTheory.Algebraic.Integral
-import Mathlib.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.Localization.AtPrime.FractionRing
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.PruferDomain.Localization
-import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
 import TauCeti.RingTheory.Valuation.ValuationRing.Overring
 
 /-!
