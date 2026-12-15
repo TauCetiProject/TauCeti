@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Family
 public import TauCeti.Topology.Compactness.Compact
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Data.Set.Card
+import TauCeti.Data.Set.Pairwise
 
 /-!
 # Persistence and count of nondegenerate zeros
@@ -102,9 +104,13 @@ on a single compact set.
   constant near such a member.
 * `IsCompact.ncard_sep_eq_zero_eq_of_isPreconnected`: it is constant over a preconnected set of
   parameters at which all zeros in `K` are nondegenerate.
-* `IsCompact.eventually_encard_inter_preimage_singleton_eq`: the number of solutions of
-  `f x = v` in a part `S` of `K` is locally constant in `v` near a level `y` whose solutions in
-  `S` are nondegenerate, provided `S` contains or misses a neighbourhood of each solution in `K`.
+* `IsCompact.eventually_encard_inter_preimage_singleton_eq`: for `f` continuous on `K`, the number
+  of solutions of `f x = v` in a part `S` of `K` is locally constant in `v` near a level `y`,
+  provided `f` is strictly differentiable with invertible derivative at each solution of `f x = y`
+  in `S`, and `S` contains or misses a neighbourhood of each solution in `K`.
+* `IsCompact.eventually_encard_sep_eq_and_mem_eq`: the same for the solutions `x` in `K` whose mark
+  `g x` lies in a set `B`, for a mark `g` continuous on `K` that takes no solution of `f x = y` in
+  `K` to the frontier of `B`.
 * `TauCeti.exists_tendsto_inter_preimage_singleton_eq_singleton_of_tendstoContDiffAt`: a
   nondegenerate solution persists, uniquely near the original solution, and converges to it
   along `l`.
@@ -177,18 +183,15 @@ private theorem nondegenerate_and_exists_equiv_of_closedBall {g : E → F} {r : 
   · obtain ⟨z, hz, hyz⟩ := hcover y hy hy0
     rw [huniq z hz y hyz hy0]
     exact ⟨hball z hz (ha z hz), hainv z hz⟩
-  -- The balls are disjoint, so `z ↦ a z` is injective; it is onto by `hcover`.
-  have hmem (z : {x ∈ K | f x = 0}) : a z ∈ {x ∈ K | g x = 0} :=
-    ⟨interior_subset (hball z z.property (ha z z.property)), ha0 z z.property⟩
-  refine ⟨Equiv.ofBijective (fun z ↦ ⟨a z, hmem z⟩) ⟨fun z z' hzz' ↦ ?_, fun y ↦ ?_⟩,
-    fun z ↦ mem_closedBall.1 (ha z z.property)⟩
-  · by_contra hne
-    exact (closedBall_disjoint_closedBall
-      (hsep z z.property z' z'.property (Subtype.coe_ne_coe.2 hne))).ne_of_mem
-      (ha z z.property) (ha z' z'.property) (congrArg Subtype.val hzz')
-  · obtain ⟨hyK, hy0⟩ := y.property
-    obtain ⟨z, hz, hyz⟩ := hcover y hyK hy0
-    exact ⟨⟨z, hz⟩, Subtype.ext (huniq z hz y hyz hy0).symm⟩
+  -- The balls are disjoint and cover the zeros of `g`, so `z ↦ a z` is a bijection.
+  have hbij : BijOn a {x ∈ K | f x = 0} {x ∈ K | g x = 0} :=
+    PairwiseDisjoint.bijOn (U := fun z ↦ closedBall z r)
+      (fun z hz z' hz' hne ↦ closedBall_disjoint_closedBall (hsep z hz z' hz' hne))
+      (fun z hz ↦ ⟨interior_subset (hball z hz (ha z hz)), ha0 z hz⟩) ha
+      (fun z hz y hy hyz ↦ huniq z hz y hyz hy.2) fun y hy ↦ hcover y hy.1 hy.2
+  refine ⟨hbij.equiv a, fun z ↦ ?_⟩
+  rw [BijOn.equiv, Equiv.ofBijective_apply, MapsTo.val_restrict_apply]
+  exact mem_closedBall.1 (ha z z.property)
 
 /-- **Nondegenerate zeros persist, in bijection, under `C¹`-small perturbations.**
 
@@ -439,23 +442,20 @@ theorem exists_tendsto_bijOn_inter_preimage_singleton_of_tendstoContDiffAt (hs :
   have hmem (x : E) (hx : x ∈ Z) : w x i ∈ U x ∩ Φ i ⁻¹' {y} := by
     rw [(hall x hx).1]
     exact mem_singleton _
-  -- Every solution of `Φ i x = y` in `K` lies in some `U x`, hence is some `w x i`.
-  have hsurj : ∀ y' ∈ K ∩ Φ i ⁻¹' {y}, ∃ x ∈ Z, w x i = y' := fun y' ⟨hyK, hyy⟩ ↦ by
-    by_contra hne
-    simp only [not_exists, not_and] at hne
-    refine hi y' ⟨hyK, fun hyU ↦ ?_⟩ hyy
-    obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 hyU
-    have h : y' ∈ U x ∩ Φ i ⁻¹' {y} := ⟨hyx, hyy⟩
-    rw [(hall x hx).1] at h
-    exact hne x hx h.symm
-  refine ⟨⟨fun x hx ↦ ⟨interior_subset (hUs x hx (hmem x hx).1).1.2, (hmem x hx).2⟩,
-    fun x hx x' hx' hxx' ↦ ?_, hsurj⟩, fun y' hy' ↦ ?_⟩
-  · -- Distinct solutions for `Φ₀` have disjoint neighbourhoods `V x`.
-    by_contra hne
-    exact (hVdisj hx hx' hne).ne_of_mem ((hUs x hx (hmem x hx).1).2)
-      ((hUs x' hx' (hmem x' hx').1).2) hxx'
-  · obtain ⟨x, hx, rfl⟩ := hsurj y' hy'
-    exact (hall x hx).2
+  have huniq (x : E) (hx : x ∈ Z) (a : E) (ha : a ∈ K ∩ Φ i ⁻¹' {y}) (hax : a ∈ U x) :
+      a = w x i := by
+    have h : a ∈ U x ∩ Φ i ⁻¹' {y} := ⟨hax, ha.2⟩
+    rwa [(hall x hx).1] at h
+  -- The sets `U x` are disjoint, since `U x ⊆ V x`, and cover the solutions of `Φ i x = y` in `K`.
+  have hbij : BijOn (fun x ↦ w x i) Z (K ∩ Φ i ⁻¹' {y}) :=
+    PairwiseDisjoint.bijOn (hVdisj.mono_on fun x hx ↦ (hUs x hx).trans inter_subset_right)
+      (fun x hx ↦ ⟨interior_subset (hUs x hx (hmem x hx).1).1.2, (hmem x hx).2⟩)
+      (fun x hx ↦ (hmem x hx).1) huniq fun a ha ↦ by
+        by_contra h
+        exact hi a ⟨ha.1, fun haU ↦ h (by simpa only [mem_iUnion, exists_prop] using haU)⟩ ha.2
+  refine ⟨hbij, fun y' hy' ↦ ?_⟩
+  obtain ⟨x, hx, rfl⟩ := hbij.surjOn hy'
+  exact (hall x hx).2
 
 /-- **The number of solutions in a compact set is eventually constant.** Under the hypotheses of
 `TauCeti.exists_tendsto_bijOn_inter_preimage_singleton_of_tendstoContDiffAt`, eventually along `l`
@@ -480,33 +480,14 @@ section MarkedPreimages
 open Filter Set
 open scoped Topology
 
-/-- Counting by a cover: if the solutions of `f t = v` in `S` are covered by pairwise disjoint sets
-`U x`, `x ∈ Z`, contained in `S`, on each of which `f` is injective and takes the value `v`, then
-there are as many solutions as points of `Z`. -/
-private theorem encard_inter_preimage_singleton_eq_of_cover {α β : Type*} {f : α → β}
-    {S Z : Set α} {U : α → Set α} {v : β}
-    (hUS : ∀ x ∈ Z, U x ⊆ S) (hinj : ∀ x ∈ Z, InjOn f (U x)) (hU : Z.PairwiseDisjoint U)
-    (hv : ∀ x ∈ Z, v ∈ f '' U x) (hcov : ∀ t ∈ S, f t = v → ∃ x ∈ Z, t ∈ U x) :
-    (S ∩ f ⁻¹' {v}).encard = Z.encard := by
-  choose! φ hφU hφv using hv
-  have himage : φ '' Z = S ∩ f ⁻¹' {v} := by
-    ext t
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨hUS x hx (hφU x hx), hφv x hx⟩
-    · rintro ⟨htS, htv⟩
-      obtain ⟨x, hxZ, htx⟩ := hcov t htS htv
-      exact ⟨x, hxZ, hinj x hxZ (hφU x hxZ) htx ((hφv x hxZ).trans htv.symm)⟩
-  rw [← himage, InjOn.encard_image fun x hx x' hx' h ↦ by_contra fun hne ↦
-    (hU hx hx' hne).ne_of_mem (hφU x hx) (hφU x' hx') h]
-
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {K S : Set E} {y : F}
 
 namespace IsCompact
 
-/-- **The number of regular preimages in a marked part of a compact set is locally constant.**
+/-- **The number of preimages in a marked part of a compact set is locally constant near a regular
+level.**
 Let `f` be continuous on the compact set `K` and let `S ⊆ K`. Suppose that every solution `x` of
 `f x = y` in `K` is either an interior point of `S` or an interior point of its complement, and
 that at the solutions in `S` the map `f` is strictly differentiable with invertible derivative.
@@ -560,11 +541,41 @@ theorem eventually_encard_inter_preimage_singleton_eq (hK : IsCompact K) (hf : C
             (mem_of_mem_nhds (hUn t ⟨mem_of_mem_nhds h, hft⟩))))
             fun h ↦ .inl (mem_interior_iff_mem_nhds.2 h)
   filter_upwards [hK', hZ.eventually_all.2 fun x hx ↦ hWim x hx _ (hUn x hx)] with v hvK hvU
-  refine _root_.encard_inter_preimage_singleton_eq_of_cover (fun x hx ↦ (hWU x).trans (hWS x hx))
+  refine Set.encard_inter_preimage_singleton_eq_of_cover (fun x hx ↦ (hWU x).trans (hWS x hx))
     (fun x hx ↦ (hWi x hx).mono (hWU x)) (hVd.mono fun x ↦ inter_subset_right) hvU
     fun t htS htv ↦ by_contra fun h ↦ hvK ⟨t, ⟨hSK htS, fun h' ↦ h'.elim
       (fun hi ↦ interior_subset hi htS) fun hU ↦ h ?_⟩, htv⟩
   simpa only [mem_iUnion, exists_prop] using hU
+
+/-- **The number of marked solutions is locally constant near a regular level.** Let `f` and the
+mark `g` be continuous on the compact set `K`, and let `B` be a set of marks. Suppose that no
+solution `x` of `f x = y` in `K` has its mark `g x` on the frontier of `B`, and that every solution
+with mark in `B` is an interior point of `K` at which `f` is strictly differentiable with
+invertible derivative. Then for `v` near `y` the equation `f x = v` has as many solutions in `K`
+with mark in `B` as `f x = y`, counted in `ℕ∞`. -/
+theorem eventually_encard_sep_eq_and_mem_eq {Y : Type*} [TopologicalSpace Y] {g : E → Y}
+    {B : Set Y} (hK : IsCompact K) (hf : ContinuousOn f K) (hg : ContinuousOn g K)
+    (hfr : ∀ x ∈ K, f x = y → g x ∉ frontier B)
+    (hd : ∀ x ∈ K, f x = y → g x ∈ B →
+      x ∈ interior K ∧ HasStrictFDerivAt f (fderiv 𝕜 f x) x ∧ (fderiv 𝕜 f x).IsInvertible) :
+    ∀ᶠ v in 𝓝 y, {x ∈ K | f x = v ∧ g x ∈ B}.encard = {x ∈ K | f x = y ∧ g x ∈ B}.encard := by
+  have hset (v : F) : {x ∈ K | f x = v ∧ g x ∈ B} = K ∩ g ⁻¹' B ∩ f ⁻¹' {v} := by
+    ext x
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_singleton_iff]
+    tauto
+  simp only [hset]
+  refine hK.eventually_encard_inter_preimage_singleton_eq hf inter_subset_left
+    (fun x ⟨hxK, hxy⟩ ↦ ?_) fun x hx ↦ (hd x hx.1.1 hx.2 hx.1.2).2
+  have hx : g x ∈ interior B ∪ interior Bᶜ := by
+    rw [← compl_frontier_eq_union_interior]
+    exact hfr x hxK hxy
+  rcases hx with hx | hx
+  · have hK' := mem_interior_iff_mem_nhds.1 (hd x hxK hxy (interior_subset hx)).1
+    exact .inl (inter_mem hK' ((hg.continuousAt hK').preimage_mem_nhds
+      (mem_interior_iff_mem_nhds.1 hx)))
+  · have h := (hg x hxK).preimage_mem_nhdsWithin (mem_interior_iff_mem_nhds.1 hx)
+    refine .inr ?_
+    filter_upwards [mem_nhdsWithin_iff_eventually.1 h] with z hz hzS using hz hzS.1 hzS.2
 
 end IsCompact
 
