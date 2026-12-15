@@ -222,6 +222,15 @@ private theorem smul_smulRight (φ : Module.Dual R P) (s : R) (m : M) :
     s • ofLinearMap J P (φ.smulRight m) = ofLinearMap J P (φ.smulRight (J.secondAction s m)) := by
   ext; simp
 
+/-- A form `f` expands along a dual basis `x = ∑ i, φ i x • b i` of `P` as
+`f = ∑ i, (x ↦ φ i x • f (b i))`. -/
+theorem DualModule.eq_sum_smulRight {ι : Type*} [Fintype ι] {b : ι → P}
+    {φ : ι → Module.Dual R P} (hsum : ∀ x, ∑ i, φ i x • b i = x) (f : J.DualModule P) :
+    f = ∑ i, ofLinearMap J P ((φ i).smulRight (f (b i))) := by
+  ext x
+  conv_lhs => rw [← hsum x]
+  simp [map_sum, map_smul]
+
 /-- **Evaluation is injective on projective modules** when the second action `R → End_R(M)` is
 injective, for instance when `M` is invertible. -/
 theorem dualDualEval_injective (h : Function.Injective J.secondAction) [Module.Projective R P] :
@@ -261,11 +270,7 @@ theorem dualDualEval_surjective (h : Function.Surjective J.secondAction) [Module
   choose a ha using hend
   refine ⟨∑ i, a i • b i, ?_⟩
   ext f
-  have hf : f = ∑ i, ofLinearMap J P ((φ i).smulRight (f (b i))) := by
-    ext x
-    conv_lhs => rw [← hsum x]
-    simp [map_sum, map_smul]
-  conv_rhs => rw [hf]
+  conv_rhs => rw [DualModule.eq_sum_smulRight J hsum f]
   simp [map_sum, ha]
 
 /-- Evaluation is bijective on finitely generated projective modules when the second action
@@ -330,9 +335,9 @@ private theorem exists_dualModule_retract [Module.Finite R P] [Module.Projective
     { toFun m := ofLinearMap J P (∑ j, (φ j).smulRight (J (m j)))
       map_add' m m' := by ext; simp [smul_add, Finset.sum_add_distrib]
       map_smul' r m := by ext; simp [map_sum] }, ?_⟩
-  ext f x
-  conv_rhs => rw [← hsum x]
-  simp [map_sum]
+  ext f : 1
+  conv_rhs => rw [DualModule.eq_sum_smulRight J hsum f]
+  ext; simp
 
 namespace DualModule
 
