@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.Analysis.SpecialFunctions.JacobiTripleProduct
