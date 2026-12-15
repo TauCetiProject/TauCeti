@@ -14,7 +14,7 @@ On the flat two-torus `T² = ℝ² / ℤ²` (`TauCeti.FlatTorus 2`), with its fl
 orientation, consider the Fourier mode `η = cos(2πx₀) dx₀ ∧ dx₁`
 (`TauCeti.FlatTorus.cosVolumeForm`) and the one-form `(2π)⁻¹ sin(2πx₀) dx₁`
 (`TauCeti.FlatTorus.sinDxOne`). By the computations of
-`TauCeti.Geometry.Manifold.DeRham.Harmonic.FlatTorus`, `Δη = 4π² η`
+`TauCeti.Geometry.Manifold.Riemannian.FlatTorus.CoordinateForm`, `Δη = 4π² η`
 (`TauCeti.FlatTorus.hodgeLaplacian_cosVolumeForm`), and `η = d((2π)⁻¹ sin(2πx₀) dx₁)` is exact
 (`TauCeti.FlatTorus.mextDerivₗ_sinDxOne`), so its harmonic part vanishes
 (`TauCeti.FlatTorus.harmonicProjectionTop_cosVolumeForm`). Hence the Green operator of
