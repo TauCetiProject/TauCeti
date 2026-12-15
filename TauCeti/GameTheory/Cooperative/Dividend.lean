@@ -214,6 +214,13 @@ theorem dividend_unanimity [DecidableEq ι] (S T : Finset ι) :
     eq_dividend_iff_sum_powerset_eq.mpr fun U ↦ by simp [sum_ite_eq', unanimity_apply]
   exact (congrFun h T).symm
 
+/-- The dividends of the constant set function `1`: `1` at the empty coalition and `0` at every
+other coalition. -/
+@[simp]
+theorem dividend_one [DecidableEq ι] (T : Finset ι) :
+    dividend (1 : Finset ι → ℝ) T = if T = ∅ then 1 else 0 := by
+  rw [← unanimity_empty, dividend_unanimity]
+
 /-- The dividends of an additive set function `S ↦ ∑ i ∈ S, a i`: the sum over `T` when `T` has
 one player, and `0` otherwise. -/
 theorem dividend_finsetSum (a : ι → ℝ) (T : Finset ι) :
