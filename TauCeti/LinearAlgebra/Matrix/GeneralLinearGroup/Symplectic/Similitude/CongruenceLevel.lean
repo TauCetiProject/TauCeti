@@ -384,7 +384,7 @@ theorem reduction_surjective {f : R →+* S} [IsLocalHom f] (hf : Function.Surje
   have hT'f : T'.map f = T := by
     ext i j
     simp [hT', Function.surjInv_eq hf]
-  have hsymm : T'ᵀ = T' := by rw [hT', ← Matrix.transpose_map, hT]
+  have hsymm : T'.IsSymm := by rw [hT']; exact hT.map _
   have hlift : map l f (blockUpperTriangularOf l R A' T' hsymm) = (N : GSp l S) := by
     rw [map_blockUpperTriangularOf]
     simp only [hT'f, hA']
