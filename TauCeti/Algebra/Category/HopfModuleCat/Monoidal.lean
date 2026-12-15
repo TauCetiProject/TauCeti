@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.Algebra.Category.HopfModuleCat.Basic
 
@@ -25,14 +26,18 @@ This is a tensor product over `k`, not over `H`: even when `H` is commutative, t
 
 The coherence laws are pulled back along the faithful forgetful functor to `ModuleCat k` using
 `Monoidal.induced`. The forgetful functor is therefore monoidal, and the structure is
-preadditive and `k`-linear. The finite-dimensional modules `FiniteHopfModuleCat k H` form a full
-monoidal subcategory, whose structure is installed in
+preadditive and `k`-linear. Since every module is flat over the field `k`, tensoring with a module
+on either side preserves monomorphisms. The finite-dimensional modules `FiniteHopfModuleCat k H`
+form a full monoidal subcategory, whose structure is installed in
 `TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal`.
 
 ## Main declarations
 
 * `MonoidalCategory (TauCeti.HopfModuleCat k H)`: the monoidal structure.
 * `(TauCeti.HopfModuleCat.forgetToModule k H).Monoidal`: the forgetful functor is monoidal.
+* `TauCeti.HopfModuleCat.preservesMonomorphisms_tensorLeft`,
+  `TauCeti.HopfModuleCat.preservesMonomorphisms_tensorRight`: tensoring with a module preserves
+  monomorphisms.
 * `TauCeti.HopfModuleCat.tensor_ext`, `tensorHom_tmul`, `associator_hom_tmul`,
   `leftUnitor_hom_tmul`, `rightUnitor_hom_tmul`: the monoidal structure on pure tensors.
 
@@ -231,6 +236,36 @@ theorem forgetToModule_μ (M N : HopfModuleCat k H) :
 theorem forgetToModule_ε :
     Functor.LaxMonoidal.ε (forgetToModule k H) =
       ModuleCat.ofHom (trivialEquiv k H).symm.toLinearMap := (rfl)
+
+/-- Tensoring on the left with a module preserves monomorphisms, since every module is flat over
+the field `k`. -/
+instance preservesMonomorphisms_tensorLeft (M : HopfModuleCat k H) :
+    (tensorLeft M).PreservesMonomorphisms where
+  preserves {X Y} f hf := by
+    rw [ModuleCat.mono_iff_injective] at hf ⊢
+    -- Under `tensorEquiv`, the map `M ◁ f` is `M ⊗ f` over `k`.
+    have key (z : Tensor k H M X) : tensorEquiv k H M Y ((M ◁ f).hom z) =
+        (f.hom.restrictScalars k).lTensor M (tensorEquiv k H M X z) :=
+      tensorEquiv_tensorMap k H LinearMap.id f.hom z
+    intro x y hxy
+    refine (tensorEquiv k H M X).injective ?_
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
+      ((key x).symm.trans ((congrArg _ hxy).trans (key y)))
+
+/-- Tensoring on the right with a module preserves monomorphisms, since every module is flat over
+the field `k`. -/
+instance preservesMonomorphisms_tensorRight (M : HopfModuleCat k H) :
+    (tensorRight M).PreservesMonomorphisms where
+  preserves {X Y} f hf := by
+    rw [ModuleCat.mono_iff_injective] at hf ⊢
+    -- Under `tensorEquiv`, the map `f ▷ M` is `f ⊗ M` over `k`.
+    have key (z : Tensor k H X M) : tensorEquiv k H Y M ((f ▷ M).hom z) =
+        (f.hom.restrictScalars k).rTensor M (tensorEquiv k H X M z) :=
+      tensorEquiv_tensorMap k H f.hom LinearMap.id z
+    intro x y hxy
+    refine (tensorEquiv k H X M).injective ?_
+    exact Module.Flat.rTensor_preserves_injective_linearMap _ hf
+      ((key x).symm.trans ((congrArg _ hxy).trans (key y)))
 
 end HopfModuleCat
 
