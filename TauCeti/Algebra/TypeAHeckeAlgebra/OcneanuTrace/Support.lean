@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Geometric
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
-public import TauCeti.Combinatorics.Young.StandardTableau.Reading
 import TauCeti.Algebra.Ring.Units
-import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Reverse
-import TauCeti.Combinatorics.Young.HookLength.Basic
+import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Support
 
 /-!
 # Row and column support of the discrete Markov traces
@@ -45,16 +42,14 @@ its first column, so its path idempotent absorbs the first `k` generators into `
 zero on the words in `k` positive letters. The other path idempotents of that shape lie in the
 two-sided ideal it generates, so the whole block acts by zero, and the weighted trace of the
 model vanishes on it. The column statement uses the row-superstandard tableau and negative
-letters.
+letters. These representation-level statements
+(`TauCeti.TypeAHeckeAlgebra.signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_colLen`
+and its column analogue) live in `TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Support`.
 
 ## Main results
 
 All in the namespace `TauCeti.TypeAHeckeAlgebra`:
 
-* `signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_colLen`:
-  on positive letters, the central Young idempotent of a shape with more rows than letters acts
-  by zero; `signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_rowLen` is the
-  statement for negative letters and columns.
 * `ocneanuTrace_toInfinite_mul_seminormalCentralIdempotent_eq_zero_of_lt_colLen`:
   the Ocneanu trace with native projection parameter `a_k(Q)` vanishes on the blocks of the
   partitions with more than `k` rows.
@@ -78,69 +73,6 @@ namespace TauCeti.TypeAHeckeAlgebra
 
 open YoungTableau StandardYoungTableau
 
-/-! ### Young blocks acting by zero on the atomic models -/
-
-section Block
-
-variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
-  (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
-  {ι : Type*} [LinearOrder ι] [Fintype ι] (pos : ι → Prop) [DecidablePred pos]
-
-omit [Fintype ι] in
-include hn in
-/-- If some path idempotent of the shape `μ` acts by zero in the signed checked representation,
-then so does the central Young idempotent of `μ`. -/
-private theorem signedChecked_seminormalCentralIdempotent_eq_zero {μ : n.Partition}
-    (t : StandardYoungTableau (YoungDiagram.ofPartition μ))
-    (ht : signedChecked pos q (seminormalPathIdempotent hn ⟨μ, t⟩) = 0) :
-    signedChecked pos q (seminormalCentralIdempotent hn μ) = 0 := by
-  rw [← sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent, map_sum]
-  refine Finset.sum_eq_zero fun u _ ↦ ?_
-  obtain ⟨a, b, hab⟩ := exists_mul_seminormalPathIdempotent_mul_eq hn
-    (t := ⟨μ, t⟩) (u := ⟨μ, u⟩) rfl
-  rw [← hab, map_mul, map_mul, ht, mul_zero, zero_mul]
-
-/-- **Positive letters see at most as many rows as letters.** If every letter is positive and
-`q + q⁻¹ ≠ 0`, the central Young idempotent of a partition with more rows than letters acts by
-zero in the signed checked representation. -/
-theorem signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_colLen
-    (hpos : ∀ b, pos b) (hq : (q : K) + ↑q⁻¹ ≠ 0) {μ : n.Partition}
-    (hμ : Fintype.card ι < (YoungDiagram.ofPartition μ).colLen 0) :
-    signedChecked pos q (seminormalCentralIdempotent hn μ) = 0 := by
-  have hcard := hμ.trans_le (YoungDiagram.colLen_zero_le_card _)
-  rw [YoungDiagram.card_ofPartition] at hcard
-  refine signedChecked_seminormalCentralIdempotent_eq_zero hn pos
-    (StandardYoungTableau.colSuperstandard _) (signedChecked_eq_zero_of_card_le pos (a := -↑q⁻¹)
-      hcard le_rfl (fun l hl ↦ ?_) fun b ↦ mem_nonZeroDivisors_of_ne_zero ?_)
-  · refine seminormalPathIdempotent_mul_T_of_mem_levelParabolicSet_colIndex hn _ ?_
-    rw [mem_levelParabolicSet_iff_mk,
-      colIndex_colSuperstandard_eq_zero _ (by simp only [Fin.val_cast]; omega),
-      colIndex_colSuperstandard_eq_zero _ (by simp only [Fin.val_cast]; omega)]
-  · rw [ite_eq_left (hpos b)]
-    intro h
-    exact hq (by linear_combination -h)
-
-/-- **Negative letters see at most as many columns as letters.** If every letter is negative and
-`q + q⁻¹ ≠ 0`, the central Young idempotent of a partition with more columns than letters acts by
-zero in the signed checked representation. -/
-theorem signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_rowLen
-    (hneg : ∀ b, ¬pos b) (hq : (q : K) + ↑q⁻¹ ≠ 0) {μ : n.Partition}
-    (hμ : Fintype.card ι < (YoungDiagram.ofPartition μ).rowLen 0) :
-    signedChecked pos q (seminormalCentralIdempotent hn μ) = 0 := by
-  have hcard := hμ.trans_le (YoungDiagram.rowLen_zero_le_card _)
-  rw [YoungDiagram.card_ofPartition] at hcard
-  refine signedChecked_seminormalCentralIdempotent_eq_zero hn pos
-    (StandardYoungTableau.rowSuperstandard _) (signedChecked_eq_zero_of_card_le pos (a := (q : K))
-      hcard le_rfl (fun l hl ↦ ?_) fun b ↦ mem_nonZeroDivisors_of_ne_zero ?_)
-  · refine seminormalPathIdempotent_mul_T_of_mem_levelParabolicSet_rowIndex hn _ ?_
-    rw [mem_levelParabolicSet_iff_mk,
-      rowIndex_rowSuperstandard_eq_zero _ (by simp only [Fin.val_cast]; omega),
-      rowIndex_rowSuperstandard_eq_zero _ (by simp only [Fin.val_cast]; omega)]
-  · rw [ite_eq_right (hneg b), sub_neg_eq_add]
-    exact hq
-
-end Block
-
 /-! ### Support of the discrete Ocneanu traces -/
 
 section Trace
@@ -149,21 +81,12 @@ variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
   (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
 
 include hn in
-/-- The split criterion on more than one strand makes `1 + Q` and `q + q⁻¹` nonzero. -/
-private theorem val_add_val_inv_ne_zero (h : 2 ≤ n) : (q : K) + ↑q⁻¹ ≠ 0 := by
-  have h2 := hn 2 (by norm_num) h
-  rw [additiveContent_natCast] at h2
-  intro h0
-  have hq := q.val_mul_val_add_val_inv
-  rw [h0, mul_zero] at hq
-  exact h2 (by simp [Finset.sum_range_succ, ← hq])
-
-include hn in
 /-- Normalization and nonzero eigenvalue gap for a discrete trace on fewer than `n` letters. -/
 private theorem discreteTrace_normalization {r : ℕ} (hr : r + 1 < n) :
     1 + (q : K) ^ 2 ≠ 0 ∧ (q : K) + ↑q⁻¹ ≠ 0 ∧
       ∃ c : K, c * ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a = 1 := by
-  have hq := val_add_val_inv_ne_zero hn (by omega)
+  have hq :=
+    val_add_val_inv_ne_zero_of_additiveContent_two_ne_zero (hn 2 (by norm_num) (by omega))
   have hQ : 1 + (q : K) ^ 2 ≠ 0 := by
     rw [← q.val_mul_val_add_val_inv]
     exact mul_ne_zero q.ne_zero hq
@@ -184,7 +107,7 @@ theorem ocneanuTrace_toInfinite_mul_seminormalCentralIdempotent_eq_zero_of_lt_co
     InfiniteTypeAHeckeAlgebra.ocneanuTrace K q z
       (toInfinite K q n (x * seminormalCentralIdempotent hn μ)) = 0 := by
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  have hcard := hμ.trans_le (YoungDiagram.colLen_zero_le_card _)
+  have hcard := hμ.trans_le (YoungDiagram.colLen_le_card _ 0)
   rw [YoungDiagram.card_ofPartition] at hcard
   obtain ⟨hQ, hq, c, hc⟩ := discreteTrace_normalization hn hcard
   have hz' : z = c * (q : K) ^ (2 * r + 1) := by
@@ -207,7 +130,7 @@ theorem ocneanuTrace_toInfinite_mul_seminormalCentralIdempotent_eq_zero_of_lt_ro
     InfiniteTypeAHeckeAlgebra.ocneanuTrace K q z
       (toInfinite K q n (x * seminormalCentralIdempotent hn μ)) = 0 := by
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  have hcard := hμ.trans_le (YoungDiagram.rowLen_zero_le_card _)
+  have hcard := hμ.trans_le (YoungDiagram.rowLen_le_card _ 0)
   rw [YoungDiagram.card_ofPartition] at hcard
   obtain ⟨hQ, hq, c, hc⟩ := discreteTrace_normalization hn hcard
   have hz' : z = -(c * ↑q⁻¹) := by

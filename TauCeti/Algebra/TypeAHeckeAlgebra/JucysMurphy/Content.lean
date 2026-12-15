@@ -155,6 +155,17 @@ theorem ne_zero_of_additiveContent_ne_zero {Q : R} {c : ℤ} (h : additiveConten
 theorem additiveContent_one_right (Q : R) : additiveContent Q 1 = 1 := by
   simpa using additiveContent_natCast Q 1
 
+/-- If the quantum integer `[2]_Q` at `Q = q ^ 2` is nonzero, then so is `q + q⁻¹`, since
+`[2]_Q = 1 + q ^ 2 = q * (q + q⁻¹)`. -/
+theorem val_add_val_inv_ne_zero_of_additiveContent_two_ne_zero {q : Rˣ}
+    (h : additiveContent ((q : R) ^ 2) 2 ≠ 0) : (q : R) + ↑q⁻¹ ≠ 0 := by
+  intro h0
+  apply h
+  rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, additiveContent_natCast, Finset.sum_range_succ,
+    Finset.sum_range_one]
+  have hq : (q : R) * ↑q⁻¹ = 1 := q.mul_inv
+  linear_combination (q : R) * h0 - hq
+
 /-- At `Q = 1` the additive content is the ordinary integer content. -/
 @[simp]
 theorem additiveContent_one (c : ℤ) : additiveContent (1 : R) c = c := by
