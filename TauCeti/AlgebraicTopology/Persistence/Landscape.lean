@@ -96,10 +96,15 @@ theorem fst_lt_snd_of_barTent_pos {p : ℝ × ℝ} {t : ℝ} (h : 0 < barTent p 
   obtain ⟨hb, hd⟩ := lt_and_lt_of_barTent_pos h
   exact hb.trans hd
 
-/-- The tent value of a bar is at most half its length, if that is nonnegative. -/
+/-- A nonnegative bound on half the bar length bounds its tent value. -/
 theorem barTent_le {p : ℝ × ℝ} {c : ℝ} (hc : 0 ≤ c) (hp : p.2 - p.1 ≤ 2 * c) (t : ℝ) :
     barTent p t ≤ c :=
   max_le hc (by linarith [min_le_left (t - p.1) (p.2 - t), min_le_right (t - p.1) (p.2 - t)])
+
+/-- The tent value of a bar with ordered endpoints is at most half its length. -/
+theorem barTent_le_half_sub {p : ℝ × ℝ} (h : p.1 ≤ p.2) (t : ℝ) :
+    barTent p t ≤ (p.2 - p.1) / 2 :=
+  barTent_le (div_nonneg (sub_nonneg.2 h) zero_le_two) (mul_div_cancel₀ _ two_ne_zero).ge t
 
 /-- Comparison of tent values: if `t - p.1 ≤ s - q.1 + δ` and `p.2 - t ≤ q.2 - s + δ` with
 `0 ≤ δ`, then `barTent p t ≤ barTent q s + δ`. -/
@@ -167,7 +172,11 @@ theorem le_landscape_iff {D : Multiset (ℝ × ℝ)} {k : ℕ} {t r : ℝ} (hr :
     r ≤ landscape D k t ↔ k < (D.filter fun p => r ≤ barTent p t).card := by
   rw [landscape_def, List.le_getD_iff_lt_length_filter
     (List.pairwise_reverse.2 (Multiset.pairwise_sort _ _)) hr.not_ge]
-  simp [List.filter_reverse, ← Multiset.coe_card, ← Multiset.filter_coe, Multiset.filter_map]
+  have hcard (s : Multiset ℝ) :
+      ((Multiset.sort s).filter (r ≤ ·)).length = (s.filter (r ≤ ·)).card := by
+    rw [← Multiset.coe_card, ← Multiset.filter_coe, Multiset.sort_eq]
+  simp only [List.filter_reverse, List.length_reverse, hcard, Multiset.filter_map,
+    Multiset.card_map, Function.comp_def]
 
 /-- If, for every level `r > δ`, the bars of `D` with tent value at least `r` at `t` are at most
 as many as the bars of `D'` with tent value at least `r - δ` at `s`, then
@@ -327,8 +336,7 @@ theorem card_filter_le_barTent_of_cost_le {D D' : Multiset (ℝ × ℝ)}
       have h := (Matching.diagDist_le_cost_left hMx).trans hM
       rw [diagDist_eq_ofReal (congrArg Prod.fst hxq) (congrArg Prod.snd hxq),
         ENNReal.ofReal_le_ofReal_iff hη] at h
-      linarith [barTent_le (half_pos (sub_pos.2 (hP r (hη.trans_lt hr) q hqr))).le
-        (by linarith : q.2 - q.1 ≤ 2 * ((q.2 - q.1) / 2)) t]
+      linarith [barTent_le_half_sub (hP r (hη.trans_lt hr) q hqr).le t]
     · obtain ⟨q', hq'D, hyq'⟩ := Diagram.exists_mem_of_ofMultiset_pt y
       have h := (Matching.pointDist_le_cost hMx).trans hM
       rw [pointDist_eq_ofReal hxq hyq', ENNReal.ofReal_le_ofReal_iff hη] at h
