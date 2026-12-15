@@ -247,6 +247,10 @@ theorem map_mem_leftOrder_lattice {σ : ℂ →+* ℂ} {a : ℂ} (ha : a ∈ L.l
   · rw [sub_eq_zero.mp h]; exact ha
   · rw [sub_eq_zero.mp h]; exact sub_mem (Subalgebra.intCast_mem _ T) ha
 
+private theorem eq_zero_of_intCast_add_intCast_mul_eq_zero {x y : ℤ} {ω : ℂ}
+    (hω : ω.im ≠ 0) (h : (x : ℂ) + (y : ℂ) * ω = 0) : y = 0 := by
+  simpa [hω] using congrArg Complex.im h
+
 /-- Given a non-real multiplier `ω ∈ L.lattice.leftOrder` and a nonzero period `Ω ∈ L.lattice`,
 there is a nonzero integer `m` such that every `l ∈ L.lattice` satisfies
 `((x : ℂ) + (y : ℂ) * ω) * Ω = (m : ℂ) * l` for some integers `x, y : ℤ`. -/
@@ -258,25 +262,18 @@ theorem exists_int_mul_eq_add_mul_of_mem_leftOrder_lattice {ω : ℂ} (hω : ω 
   obtain ⟨c, e, hce⟩ := L.mem_lattice.mp (Submodule.mem_leftOrder_iff.mp hω _ hΩ)
   have hm_ne : a * e - b * c ≠ 0 := by
     intro h0
-    have h1 : ((e : ℂ) - (b : ℂ) * ω) * Ω = 0 := by
+    have h1 : ((e : ℂ) + ((-b : ℤ) : ℂ) * ω) * Ω = 0 := by
       have : ((a * e - b * c : ℤ) : ℂ) * L.ω₁ = 0 := by simp [h0]
-      push_cast at this
+      push_cast at this ⊢
       linear_combination this - (e : ℂ) * hab + (b : ℂ) * hce
-    have h2 : (-(c : ℂ) + (a : ℂ) * ω) * Ω = 0 := by
+    have h2 : (((-c : ℤ) : ℂ) + (a : ℂ) * ω) * Ω = 0 := by
       have : ((a * e - b * c : ℤ) : ℂ) * L.ω₂ = 0 := by simp [h0]
-      push_cast at this
+      push_cast at this ⊢
       linear_combination this + (c : ℂ) * hab - (a : ℂ) * hce
-    have hb0 : b = 0 := by
-      have := congrArg Complex.im ((mul_eq_zero.mp h1).resolve_right hΩ_ne)
-      simp only [Complex.sub_im, Complex.intCast_im, Complex.mul_im, Complex.intCast_re, zero_mul,
-        add_zero, zero_sub, neg_eq_zero, Complex.zero_im, mul_eq_zero, Int.cast_eq_zero] at this
-      exact this.resolve_right hω_im
-    have ha0 : a = 0 := by
-      have := congrArg Complex.im ((mul_eq_zero.mp h2).resolve_right hΩ_ne)
-      simp only [Complex.add_im, Complex.neg_im, Complex.intCast_im, neg_zero, Complex.mul_im,
-        Complex.intCast_re, zero_mul, add_zero, zero_add, Complex.zero_im, mul_eq_zero,
-        Int.cast_eq_zero] at this
-      exact this.resolve_right hω_im
+    have hb0 : b = 0 := neg_eq_zero.mp <|
+      eq_zero_of_intCast_add_intCast_mul_eq_zero hω_im ((mul_eq_zero.mp h1).resolve_right hΩ_ne)
+    have ha0 : a = 0 :=
+      eq_zero_of_intCast_add_intCast_mul_eq_zero hω_im ((mul_eq_zero.mp h2).resolve_right hΩ_ne)
     exact hΩ_ne (by simpa [ha0, hb0] using hab.symm)
   refine ⟨a * e - b * c, hm_ne, fun l hl ↦ ?_⟩
   obtain ⟨x, y, rfl⟩ := L.mem_lattice.mp hl

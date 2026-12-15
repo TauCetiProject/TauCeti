@@ -245,9 +245,10 @@ theorem apply_mul_eq_zero_iff (transport : IsSectionTransport L L' t t' σ z u �
   set D := ZLattice.sigmaSignData L.lattice
   set Dθ := D + AppellHumbertData.ofAddChar (D.riemannChar t)
   have h2Dθ : (2 • Dθ).pullback _ hN.mapsTo_lsmul = (2 * N) • Dθ := by
-    rw [L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t,
-      hN.pullback_two_nsmul_sigmaSignData, mul_comm 2 N, mul_nsmul',
-      ← L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t, ← mul_nsmul', mul_comm N 2]
+    have h2 : 2 • Dθ = 2 • D := L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t
+    have h2N : (2 * N) • D = (2 * N) • Dθ := by
+      rw [mul_comm 2 N, mul_nsmul', mul_nsmul', h2]
+    rw [h2, hN.pullback_two_nsmul_sigmaSignData, h2N]
   have hf2 : f ^ 2 ∈ (m • (2 • Dθ)).thetaSpace := by
     have h := AppellHumbertData.pow_mem_thetaSpace_nsmul hf 2
     rwa [← mul_nsmul', mul_comm 2 m, mul_nsmul'] at h
