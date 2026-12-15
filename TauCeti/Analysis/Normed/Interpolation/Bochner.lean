@@ -11,7 +11,11 @@ public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.L1AddLinfty
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Measurable
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # The Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`
@@ -50,6 +54,25 @@ represents `u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.bochnerSetIntegral_eq
 simple function `∑ i, 𝟙_{A i} x i` over pairwise disjoint cells it gives `μ(A i) x i`
 (`TauCeti.CompatibleCouple.bochnerSetIntegral_eq_measureReal_smul`).
 
+Similarly, averaging over a set `s` of finite measure, `f ↦ ⨍_s f`, is a map of couples from the
+Bochner couple to `(X₀, X₁)`, since the two components of an element of the intersection have the
+same average in `X₀ + X₁` (`TauCeti.CompatibleCouple.fstToSum_setAverageLp_interFst`). It induces
+`TauCeti.CompatibleCouple.bochnerSetAverage : L^{p₀}(μ; X₀) + L^{p₁}(μ; X₁) → X₀ + X₁`, which sends
+`𝟙_t x` to `(μ (t ∩ s) / μ s) x` (`TauCeti.CompatibleCouple.bochnerSetAverage_bochnerIndicator`).
+Hence on a cell of positive measure it recovers the value of a simple function of pairwise disjoint
+cells (`TauCeti.CompatibleCouple.bochnerSetAverage_sum_bochnerIndicator`), which is how norms of
+simple functions in an interpolation space of the Bochner couple are bounded below by the norms of
+their values.
+
+Finally, an element of the intersection of the Bochner couple has a strongly measurable
+representative with values in `X₀ ∩ X₁`. Composing it with a continuous linear map on `X₀ ∩ X₁` that
+satisfies an interpolation inequality `‖J x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` gives a function
+in `Lᵖ` for the interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁`
+(`TauCeti.CompatibleCouple.exists_interFst_ae_eq_and_memLp_comp`), by Hölder's inequality.
+A Bochner function with values in a space `S` mapped injectively into `X₀ + X₁` is such an element
+of the intersection exactly when it agrees almost everywhere with the representative, mapped into
+`S` (`TauCeti.CompatibleCouple.ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
@@ -61,7 +84,7 @@ simple function `∑ i, 𝟙_{A i} x i` over pairwise disjoint cells it gives `�
 public noncomputable section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -95,6 +118,15 @@ theorem bochnerUpperEndpoint_eq_top (hp : p ≠ ∞) : bochnerUpperEndpoint 𝕜
 theorem bochnerUpperEndpoint_top : bochnerUpperEndpoint 𝕜 X ∞ μ = linftySigma 𝕜 X μ := by
   ext f
   simp
+
+/-- On a σ-finite measure space the upper endpoint of the Bochner couple is all of `Lᵖ`, also for
+`p = ∞`. -/
+@[simp]
+theorem bochnerUpperEndpoint_eq_top_of_sigmaFinite [SigmaFinite μ] :
+    bochnerUpperEndpoint 𝕜 X p μ = ⊤ := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · rw [bochnerUpperEndpoint_top, linftySigma_eq_top]
+  · exact bochnerUpperEndpoint_eq_top hp
 
 theorem isClosed_bochnerUpperEndpoint [Fact (1 ≤ p)] :
     IsClosed (bochnerUpperEndpoint 𝕜 X p μ : Set (Lp X p μ)) := by
@@ -300,6 +332,169 @@ theorem bochnerIndicator_eq_zero_of_measure_eq_zero {A : Set α} (hA : Measurabl
   refine ContinuousLinearMap.ext fun u ↦ sumSpace_ext _ ?_
   rw [C.sumSpaceEmbed_bochnerIndicator 1, indicatorConstLp_eq_zero_iff.2 (.inl h), zero_apply,
     map_zero, map_zero]
+
+section InterValued
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {p : ℝ≥0∞} {θ : ℝ}
+
+/-- Let `T : S → X₀ + X₁` be a continuous linear injection and `J : X₀ ∩ X₁ → S` a continuous linear
+map lying over the inclusion of the intersection, as for an interpolation space `S` of the couple.
+A Bochner function `f ∈ Lᵖ(μ; S)`, with values taken in `X₀ + X₁` through `T`, is the element `u`
+of the intersection of the Bochner couple exactly when `f = J ∘ v` almost everywhere, for a
+pointwise representative `v` of the first component of `u`. -/
+theorem ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff {S : Type*} [NormedAddCommGroup S]
+    [NormedSpace 𝕜 S] (T : S →L[𝕜] C.SumSpace) (hT : Function.Injective T) (J : C.inter →L[𝕜] S)
+    (hTJ : ∀ x, T (J x) = C.fstToSum (C.interFst x)) [Fact (1 ≤ p)] (f : Lp S p μ)
+    (u : (C.bochnerCouple p₀ p₁ μ).inter) {v : α → C.inter}
+    (hv : ((C.bochnerCouple p₀ p₁ μ).interFst u : α → X₀) =ᵐ[μ] fun s ↦ C.interFst (v s)) :
+    L1AddLinfty.ofLp (T.compLp f) = (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed
+        ((C.bochnerCouple p₀ p₁ μ).fstToSum ((C.bochnerCouple p₀ p₁ μ).interFst u)) ↔
+      (f : α → S) =ᵐ[μ] fun s ↦ J (v s) := by
+  rw [sumSpaceEmbed_fstToSum, bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
+  refine Filter.eventually_congr ?_
+  filter_upwards [T.coeFn_compLp f,
+    C.fstToSum.coeFn_compLp ((C.bochnerCouple p₀ p₁ μ).interFst u), hv] with s h₁ h₂ h₃
+  rw [h₁, h₂, h₃, ← hTJ, hT.eq_iff]
+
+/-- Every element `u` of the intersection of the Bochner couple has a strongly measurable
+representative `v` with values in `X₀ ∩ X₁`. If a continuous linear map `J` on `X₀ ∩ X₁` satisfies
+`‖J x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for some `0 ≤ θ ≤ 1`, then `s ↦ J (v s)` lies in `Lᵖ`
+for `1 / p = (1 - θ) / p₀ + θ / p₁`, with `Lᵖ` seminorm at most
+`c ‖u‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖u‖_{L^{p₁}(X₁)} ^ θ`, by Hölder's inequality. -/
+theorem exists_interFst_ae_eq_and_memLp_comp [T2Space V] (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (J : C.inter →L[𝕜] Y)
+    {c : ℝ}
+    (hJ : ∀ x, ‖J x‖ₑ ≤ ENNReal.ofReal c * (‖C.interFst x‖ₑ ^ (1 - θ) * ‖C.interSnd x‖ₑ ^ θ))
+    (u : (C.bochnerCouple p₀ p₁ μ).inter) :
+    ∃ v : α → C.inter,
+      ((C.bochnerCouple p₀ p₁ μ).interFst u : α → X₀) =ᵐ[μ] (fun s ↦ C.interFst (v s)) ∧
+      MemLp (fun s ↦ J (v s)) p μ ∧
+      eLpNorm (fun s ↦ J (v s)) p μ ≤
+        ENNReal.ofReal c * (eLpNorm ((C.bochnerCouple p₀ p₁ μ).interFst u) p₀ μ ^ (1 - θ) *
+          eLpNorm ((C.bochnerCouple p₀ p₁ μ).interSnd u).val p₁ μ ^ θ) := by
+  obtain ⟨v, hv, hvu⟩ := C.exists_stronglyMeasurable_inter
+    (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interFst u))
+    (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interSnd u).val)
+    (by simpa only [interFst_apply, interSnd_apply] using
+      C.mem_bochnerCouple_inter_iff.1 u.property)
+  have h₀ : (fun s ↦ C.interFst (v s)) =ᵐ[μ] (C.bochnerCouple p₀ p₁ μ).interFst u :=
+    hvu.mono fun _ hs ↦ hs.1
+  have h₁ : (fun s ↦ C.interSnd (v s)) =ᵐ[μ] ((C.bochnerCouple p₀ p₁ μ).interSnd u).val :=
+    hvu.mono fun _ hs ↦ hs.2
+  -- Hölder's inequality for the pointwise interpolation inequality
+  have hvm : AEStronglyMeasurable v μ := hv.aestronglyMeasurable
+  -- `ENNReal.ofReal c` is by definition the coercion of `c.toNNReal`, the form Hölder takes
+  have hle := eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (C := c.toNNReal) hθ hp
+    (J.continuous.comp_aestronglyMeasurable hvm)
+    (C.interFst.continuous.comp_aestronglyMeasurable hvm)
+    (C.interSnd.continuous.comp_aestronglyMeasurable hvm)
+    (ae_of_all μ fun s ↦ (hJ (v s)).trans_eq (mul_assoc _ _ _).symm)
+  rw [ENNReal.ofNNReal_toNNReal, mul_assoc, eLpNorm_congr_ae h₀, eLpNorm_congr_ae h₁] at hle
+  refine ⟨v, h₀.symm, (memLp_iff_eLpNorm_of_ne_zero
+    (zero_lt_one.trans_le (one_le_of_inv_eq Fact.out Fact.out hθ hp)).ne').2 (hle.trans_lt ?_),
+    hle⟩
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.mul_lt_top
+    (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) (Lp.eLpNorm_ne_top _))
+    (ENNReal.rpow_lt_top_of_nonneg hθ.1 (Lp.eLpNorm_ne_top _)))
+
+end InterValued
+
+section SetAverage
+
+variable [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀] [CompleteSpace X₀]
+  [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁] [CompleteSpace X₁]
+
+/-- The two components of an element of the intersection of the Bochner couple have the same
+average over a set of finite measure, as elements of the sum `X₀ + X₁`: the endpoint averages are
+compatible. -/
+theorem fstToSum_setAverageLp_interFst {s : Set α} (hμs : μ s ≠ ∞)
+    (x : (C.bochnerCouple p₀ p₁ μ).inter) :
+    C.fstToSum (Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top ((C.bochnerCouple p₀ p₁ μ).interFst x)) =
+      C.sndToSum (((Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top).comp
+        (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL) ((C.bochnerCouple p₀ p₁ μ).interSnd x)) := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
+  have h₀ := (C.fstToSum.restrictScalars ℝ).average_comp_comm
+    (((Lp.memLp ((C.bochnerCouple p₀ p₁ μ).interFst x)).restrict s).integrable Fact.out)
+  have h₁ := (C.sndToSum.restrictScalars ℝ).average_comp_comm
+    (((Lp.memLp ((C.bochnerCouple p₀ p₁ μ).interSnd x : Lp X₁ p₁ μ)).restrict s).integrable
+      Fact.out)
+  simp only [ContinuousLinearMap.coe_restrictScalars'] at h₀ h₁
+  rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Set.setAverageLp_apply,
+    Set.setAverageLp_apply, ← h₀, ← h₁]
+  refine average_congr ?_
+  filter_upwards [ae_restrict_of_ae ((C.mem_bochnerCouple_inter_iff).1 x.property)] with a ha
+  refine C.sumSpaceEmbed_injective ?_
+  simpa only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, interFst_apply, interSnd_apply]
+    using ha
+
+variable (p₀ p₁) in
+/-- Averaging over a set `s` of finite measure, `f ↦ ⨍_s f`, as a map from the sum of the Bochner
+couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` to the sum `X₀ + X₁`. It is induced by the endpoint
+averages (`bochnerSetAverage_fstToSum`, `bochnerSetAverage_sndToSum`), and on a set of positive
+measure it is a left inverse of `bochnerIndicator` (`bochnerSetAverage_bochnerIndicator`). -/
+def bochnerSetAverage {s : Set α} (hμs : μ s ≠ ∞) :
+    (C.bochnerCouple p₀ p₁ μ).SumSpace →L[𝕜] C.SumSpace :=
+  (C.bochnerCouple p₀ p₁ μ).sumLift (C.fstToSum.comp (Set.setAverageLp s hμs.lt_top))
+    (C.sndToSum.comp
+      ((Set.setAverageLp s hμs.lt_top).comp (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL))
+    fun x ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
+      exact C.fstToSum_setAverageLp_interFst hμs x
+
+/-- `bochnerSetAverage` is the map of sums induced by the endpoint averages. -/
+theorem bochnerSetAverage_eq_sumLift {s : Set α} (hμs : μ s ≠ ∞) :
+    C.bochnerSetAverage p₀ p₁ hμs =
+      (C.bochnerCouple p₀ p₁ μ).sumLift (C.fstToSum.comp (Set.setAverageLp s hμs.lt_top))
+        (C.sndToSum.comp
+          ((Set.setAverageLp s hμs.lt_top).comp (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL))
+        (C.fstToSum_setAverageLp_interFst hμs) :=
+  (rfl)
+
+@[simp]
+theorem bochnerSetAverage_fstToSum {s : Set α} (hμs : μ s ≠ ∞) (f : Lp X₀ p₀ μ) :
+    C.bochnerSetAverage p₀ p₁ hμs ((C.bochnerCouple p₀ p₁ μ).fstToSum f) =
+      C.fstToSum (⨍ a in s, f a ∂μ) := by
+  rw [bochnerSetAverage, sumLift_fstToSum]
+  simp
+
+@[simp]
+theorem bochnerSetAverage_sndToSum {s : Set α} (hμs : μ s ≠ ∞)
+    (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ) :
+    C.bochnerSetAverage p₀ p₁ hμs ((C.bochnerCouple p₀ p₁ μ).sndToSum g) =
+      C.sndToSum (⨍ a in s, (g : Lp X₁ p₁ μ) a ∂μ) := by
+  rw [bochnerSetAverage, sumLift_sndToSum]
+  simp
+
+/-- Averaging `𝟙_t y` over `s` multiplies `y` by the proportion `μ (t ∩ s) / μ s` of `s` lying
+in `t`. -/
+@[simp]
+theorem bochnerSetAverage_bochnerIndicator {s t : Set α} (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+    (hμt : μ t ≠ ∞) (y : C.SumSpace) :
+    C.bochnerSetAverage p₀ p₁ hμs (C.bochnerIndicator p₀ p₁ ht hμt y) =
+      ((μ.real s)⁻¹ * μ.real (t ∩ s)) • y := by
+  obtain ⟨y₀, y₁, rfl⟩ := C.exists_fstToSum_add_sndToSum_eq y
+  have h₀ := Set.setAverageLp_indicatorConstLp (𝕜 := 𝕜) (p := p₀) s hμs.lt_top ht hμt y₀
+  have h₁ := Set.setAverageLp_indicatorConstLp (𝕜 := 𝕜) (p := p₁) s hμs.lt_top ht hμt y₁
+  rw [Set.setAverageLp_apply] at h₀ h₁
+  simp only [map_add, bochnerIndicator_fstToSum, bochnerIndicator_sndToSum,
+    bochnerSetAverage_fstToSum, bochnerSetAverage_sndToSum, coe_bochnerUpperIndicatorL_apply, h₀,
+    h₁, ContinuousLinearMap.map_smul_of_tower, smul_add]
+
+/-- On a cell `A i` of positive measure, averaging the simple function `∑ j, 𝟙_{A j} x j` of
+pairwise disjoint cells recovers its value `x i`. -/
+theorem bochnerSetAverage_sum_bochnerIndicator {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint A)) {i : ι} (hi : μ (A i) ≠ 0) (x : ι → C.SumSpace) :
+    C.bochnerSetAverage p₀ p₁ (hμA i) (∑ j, C.bochnerIndicator p₀ p₁ (hA j) (hμA j) (x j)) =
+      x i := by
+  classical
+  rw [map_sum, Finset.sum_eq_single i (fun j _ hj ↦ by
+      rw [bochnerSetAverage_bochnerIndicator, (hd hj).inter_eq, measureReal_empty,
+        mul_zero, zero_smul]) (by simp),
+    bochnerSetAverage_bochnerIndicator, Set.inter_self,
+    inv_mul_cancel₀ ((measureReal_ne_zero_iff (hμA i)).2 hi), one_smul]
+
+end SetAverage
 
 end CompatibleCouple
 

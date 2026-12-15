@@ -35,8 +35,10 @@ The reversal of `Fin (p + q)` exchanges its two blocks, each reversed:
 reversal signs `(-1) ^ n.choose 2` and `(-1) ^ (n + 1).choose 2`, as needed to commute a
 reversal of vertices with a simplicial differential.
 
-`Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`, and
-`Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even.
+`Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`,
+`Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even, and
+`Fin.rev_mid` and `Fin.rev_eq_self_iff_eq_mid` characterize the unique fixed point in
+`Fin (2 * ϱ + 1)`.
 -/
 
 public section
@@ -63,6 +65,12 @@ theorem natCast_val_rev {R : Type*} [AddCommGroupWithOne R] {n : ℕ} (i : Fin n
   rw [Fin.val_rev, Nat.cast_sub i.isLt]
   push_cast
   abel
+
+/-- An index is at most its reversal exactly when it lies in the first `(n + 1) / 2` indices,
+including the middle index when `n` is odd. -/
+theorem le_rev_iff_val_lt {n : ℕ} (i : Fin n) : i ≤ i.rev ↔ (i : ℕ) < (n + 1) / 2 := by
+  simp only [le_iff_val_le_val, val_rev]
+  omega
 
 /-- The transposition of `a` and `rev a` commutes with `rev`. -/
 theorem rev_swap_rev_apply {n : ℕ} (a i : Fin n) :
@@ -122,5 +130,15 @@ theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
   have hval : p.val = n - (p.val + 1) := (congrArg Fin.val heq).trans (Fin.val_rev p)
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   omega
+
+/-- The middle index `ϱ` of `Fin (2 * ϱ + 1)` is fixed by reversal. -/
+@[simp] theorem rev_mid {ϱ : ℕ} : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
+  Fin.ext (by simp [Fin.val_rev]; omega)
+
+/-- On an odd-sized index set `Fin (2 * ϱ + 1)`, reversal fixes an index if and only if it is
+the middle index `ϱ`. -/
+theorem rev_eq_self_iff_eq_mid {ϱ : ℕ} (b : Fin (2 * ϱ + 1)) :
+    b.rev = b ↔ b = ⟨ϱ, by omega⟩ :=
+  ⟨fun h ↦ eq_of_eq_rev_of_eq_rev h.symm rev_mid.symm, fun h ↦ by rw [h, rev_mid]⟩
 
 end Fin

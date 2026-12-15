@@ -289,6 +289,15 @@ def rightReductionIso {a b c d : O} (f : @Quiver.Hom O H a b)
   (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).mapIso (R.mulIso g h) ≪≫
     R.mulIso f (R.mul g h)
 
+/-- The right-associated reduction of three generators whiskers the binary comparison of the
+last two generators on the left and then applies the outer binary comparison. -/
+theorem rightReductionIso_def {a b c d : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    R.rightReductionIso f g h =
+      (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).mapIso (R.mulIso g h) ≪≫
+        R.mulIso f (R.mul g h) :=
+  (rfl)
+
 @[simp]
 theorem rightReductionIso_hom {a b c d : O} (f : @Quiver.Hom O H a b)
     (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :

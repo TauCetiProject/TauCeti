@@ -224,7 +224,8 @@ no relations and `Sp_J(M)` is `M` with the trivial action, by evaluation at the 
 def generalizedSteinbergUnivEquiv :
     (T.generalizedSteinberg R M Set.univ).Equiv (Representation.trivial R G M) :=
   let ev : LocallyConstant (G ⧸ T.standardParabolic Set.univ) M ≃ₗ[R] M :=
-    { LocallyConstant.evalₗ R ((1 : G) : G ⧸ T.standardParabolic Set.univ) with
+    { FunLike.evalLinearMap R (LocallyConstant (G ⧸ T.standardParabolic Set.univ) M)
+        ((1 : G) : G ⧸ T.standardParabolic Set.univ) with
       invFun := LocallyConstant.const _
       left_inv := fun f ↦ LocallyConstant.ext fun x ↦ by
         induction x using QuotientGroup.induction_on with

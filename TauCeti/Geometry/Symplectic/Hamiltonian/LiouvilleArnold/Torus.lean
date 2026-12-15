@@ -28,7 +28,7 @@ identifies `(ι → ℝ) ⧸ Λ` with `L` as topological spaces
 (`TauCeti.SmoothTwoForm.IsSymplectic.quotientHamiltonianFlowStabilizerHomeomorph`).
 
 This file upgrades that identification to a smooth one. The quotient of `ι → ℝ` by translation
-by the discrete subgroup `Λ` is a smooth manifold (`TauCeti.instIsManifoldAddQuotient`), and the
+by the discrete subgroup `Λ` is a smooth manifold (`AddAction.instIsManifoldQuotient`), and the
 orbit map descends to a map
 
 `TauCeti.SmoothTwoForm.IsSymplectic.ofQuotientHamiltonianFlowStabilizer : (ι → ℝ) / Λ → M`,

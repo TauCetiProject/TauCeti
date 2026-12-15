@@ -42,6 +42,10 @@ the state rest on.
   zero, is uncorrelated with the observations up to time `k`, and has covariance `P(k|k)`.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.predError_orthogonal`: the same for the prediction
   error `x (k + 1) - x̂(k+1|k)`, with covariance `P(k+1|k)`.
+* `TauCeti.StateSpaceModel.IsSecondOrderModel.integral_predError`,
+  `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_predError_self` and
+  `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_predError_obs`: the same for the
+  prediction error `x k - x̂(k|k-1)` at every time `k`, including `k = 0`.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.memLp_state`,
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_state_w`,
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_obs_v` and their companions: the state
@@ -421,6 +425,36 @@ theorem predError_orthogonal (h : M.IsSecondOrderModel P x y w v) (k : ℕ)
   have he := h.isErrorSpec_predError (k + 1) fun j hj ↦ hR j (by omega)
   exact ⟨he.integral_eq_zero, fun i hi ↦ hasCrossCov_zero_iff.mp (he.cov_obs i (by omega)),
     hasCrossCov_iff.mp he.cov_self⟩
+
+/-! ### The prediction error at every time
+
+The orthogonality principle for the predicted mean is stated at the times `k + 1`, after an
+observation. The following statements include the time `0`, where the prediction error is
+`x 0 - m₀`. -/
+
+/-- In a second-order model on a probability space whose observation-noise covariances before
+time `k` are positive definite, the prediction error `x k - x̂(k|k-1)` has mean zero. -/
+theorem integral_predError (h : M.IsSecondOrderModel P x y w v) (k : ℕ)
+    (hR : ∀ i < k, (M.R i).PosDef) :
+    ∫ ω, (x k ω - M.predMean (fun i ↦ y i ω) k) ∂P = 0 :=
+  (h.isErrorSpec_predError k hR).integral_eq_zero
+
+/-- In a second-order model on a probability space whose observation-noise covariances before
+time `k` are positive definite, the prediction error `x k - x̂(k|k-1)` has covariance
+`P(k|k-1)`. -/
+theorem hasCrossCov_predError_self (h : M.IsSecondOrderModel P x y w v) (k : ℕ)
+    (hR : ∀ i < k, (M.R i).PosDef) :
+    HasCrossCov P (fun ω ↦ x k ω - M.predMean (fun i ↦ y i ω) k)
+      (fun ω ↦ x k ω - M.predMean (fun i ↦ y i ω) k) (M.predCov k) :=
+  (h.isErrorSpec_predError k hR).cov_self
+
+/-- In a second-order model on a probability space whose observation-noise covariances before
+time `k` are positive definite, the prediction error `x k - x̂(k|k-1)` is uncorrelated with the
+observations before time `k`. -/
+theorem hasCrossCov_predError_obs (h : M.IsSecondOrderModel P x y w v) {i k : ℕ} (hik : i < k)
+    (hR : ∀ j < k, (M.R j).PosDef) :
+    HasCrossCov P (fun ω ↦ x k ω - M.predMean (fun j ↦ y j ω) k) (y i) 0 :=
+  (h.isErrorSpec_predError k hR).cov_obs i hik
 
 /-! ### The errors against the later noises -/
 

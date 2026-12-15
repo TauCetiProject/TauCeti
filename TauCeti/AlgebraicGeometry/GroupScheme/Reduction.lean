@@ -56,7 +56,7 @@ theorem restrictIntegralPointsHom_apply_left (P : 𝟙_ (Over (Spec (.of R))) �
       Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫ P.left := by
   simp only [restrictIntegralPointsHom, yonedaMonObj_map, Quiver.Hom.unop_op]
   simpa only [Over.toUnit_left, Over.mk_hom] using!
-    Over.comp_left _ _ _ (toUnit (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))))) P
+    Over.comp_left (toUnit (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))))) P
 
 /-- Restriction of integral points commutes with postcomposition. -/
 theorem restrictIntegralPointsHom_comp {H : Over (Spec (.of R))} [MonObj H] (f : G ⟶ H)

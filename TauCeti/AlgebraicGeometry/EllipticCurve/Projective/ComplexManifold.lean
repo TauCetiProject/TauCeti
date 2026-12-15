@@ -374,11 +374,12 @@ private theorem isInvertible_mfderiv_localParameter_zero :
     exact (Point.hasMFDerivAt_affineChart_apply_one_zero (W := W)).mfderiv
   have hX (u : TangentSpace 𝓘(ℂ) (0 : W.Point)) :
       mfderiv 𝓘(ℂ) 𝓘(ℂ) (Point.localParameter : W.Point → ℂ) 0 u = -(mvfderiv 𝓘(ℂ) f 0 u 0) := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, ht, mvfderiv_fun_neg]
+    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply, ht, mvfderiv_fun_neg]
     exact congrArg Neg.neg (TauCeti.mvfderiv_apply_apply hf u 0).symm
   have hY (u : TangentSpace 𝓘(ℂ) (0 : W.Point)) : mvfderiv 𝓘(ℂ) f 0 u 1 = 0 := by
-    rw [TauCeti.mvfderiv_apply_apply hf, mvfderiv_apply_eq_mfderiv_apply, hZ]
-    exact zero_apply u
+    rw [TauCeti.mvfderiv_apply_apply hf, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hZ,
+      zero_apply, map_zero]
   apply (TauCeti.isInvertible_mfderiv_iff_injective rfl).mpr
   intro v w hvw
   apply hinj

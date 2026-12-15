@@ -66,7 +66,8 @@ namespace IsIsonormal
 theorem memLp_exp (hW : IsIsonormal W P) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (fun ω ↦ exp (W h ω)) p P := by
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 (hW.measurable h).exp.aestronglyMeasurable
+  · have := hW.isProbabilityMeasure
+    exact memLp_zero_iff.2 ⟨(hW.measurable h).exp.aestronglyMeasurable, measure_lt_top _ _⟩
   rw [← ENNReal.ofReal_toReal hp, memLp_exp_iff_integrable_exp_mul (ENNReal.toReal_pos hp0 hp)]
   exact (hW.hasLaw h).integrable_comp (integrable_exp_mul_gaussianReal p.toReal)
 
@@ -189,19 +190,13 @@ theorem closure_span_exp (hW : IsIsonormal W P) :
   set K := (Submodule.span ℝ (Set.range fun h : H ↦
     (hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top).toLp fun ω ↦ exp (W h ω))).topologicalClosure
   have : CompleteSpace K := (Submodule.isClosed_topologicalClosure _).completeSpace_coe
-  have hclosed : IsClosed (gaussianL2 W P : Set (Lp ℝ 2 P)) := by
-    have hset : (gaussianL2 W P : Set (Lp ℝ 2 P)) =
-        {f : Lp ℝ 2 P | AEStronglyMeasurable[isonormalSigma W] f P} :=
-      Set.ext fun _ ↦ mem_gaussianL2_iff
-    exact hset ▸ isClosed_aestronglyMeasurable hW.isonormalSigma_le
   have hK : K ≤ gaussianL2 W P := by
-    refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hclosed
+    refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
+      (isClosed_gaussianL2 hW.isonormalSigma_le)
     rintro _ ⟨h, rfl⟩
     rw [SetLike.mem_coe, mem_gaussianL2_iff]
-    have hWh : Measurable[isonormalSigma W] (W h) := by
-      rw [isonormalSigma_def]
-      exact Probability.measurable_blockSigma_of_mem (Set.mem_univ h)
-    exact hWh.exp.aestronglyMeasurable.congr (MemLp.coeFn_toLp _).symm
+    exact (measurable_isonormalSigma W h).exp.aestronglyMeasurable.congr
+      (MemLp.coeFn_toLp _).symm
   refine le_antisymm hK fun F hF ↦ ?_
   -- Split `F` along `K` and its orthogonal complement inside `gaussianL2 W P`.
   rw [← Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hK] at hF

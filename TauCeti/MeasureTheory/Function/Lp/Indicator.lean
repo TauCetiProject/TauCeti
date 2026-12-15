@@ -196,6 +196,33 @@ theorem eNorm_indicatorConstLp (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs
   rw [Lp.eNorm_def, eLpNorm_congr_ae indicatorConstLp_coeFn,
     eLpNorm_indicator_const hs.nullMeasurableSet hp0 hp]
 
+/-- Postcomposition with a constant-indicator map scales every seminorm on a countable
+measurable discrete domain by the norm factor of the indicator. -/
+theorem eLpNorm_indicatorConstLp_comp [Fact (1 ≤ p)] {Ω : Type*} [Countable Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] {μ₀ : Measure Ω} {q : ℝ≥0∞} (hp : p ≠ ∞)
+    {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (f : Ω → E) :
+    eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (f ω)) q μ₀ =
+      μ s ^ (1 / p.toReal) * eLpNorm f q μ₀ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rw [← eLpNorm_eNorm _ AEStronglyMeasurable.of_discrete]
+  simp only [eNorm_indicatorConstLp hp0 hp hs hμs, mul_comm _ (μ s ^ (1 / p.toReal))]
+  rw [eLpNorm_const_mul_ennreal AEStronglyMeasurable.of_discrete,
+    eLpNorm_eNorm _ AEStronglyMeasurable.of_discrete]
+
+/-- A positive finite-mass constant indicator preserves seminorm bounds on countable measurable
+discrete domains: its common norm factor cancels. -/
+theorem eLpNorm_indicatorConstLp_comp_le_mul_iff [Fact (1 ≤ p)] {Ω : Type*} [Countable Ω]
+    [MeasurableSpace Ω] [MeasurableSingletonClass Ω] {μ₀ : Measure Ω} {q : ℝ≥0∞} (hp : p ≠ ∞)
+    {s : Set α} (hs : MeasurableSet s) (hμs0 : μ s ≠ 0) (hμs : μ s ≠ ∞)
+    (f g : Ω → E) (C : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (f ω)) q μ₀ ≤
+        C * eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (g ω)) q μ₀ ↔
+      eLpNorm f q μ₀ ≤ C * eLpNorm g q μ₀ := by
+  rw [eLpNorm_indicatorConstLp_comp hp hs hμs,
+    eLpNorm_indicatorConstLp_comp hp hs hμs, mul_left_comm C]
+  exact ENNReal.mul_le_mul_iff_right (ENNReal.rpow_pos (pos_iff_ne_zero.2 hμs0) hμs).ne'
+    (ENNReal.rpow_ne_top_of_ne_zero hμs0 hμs)
+
 /-- The extended norm of the indicator class `c 𝟙_s` in `L¹` is `‖c‖ μ(s)`. -/
 theorem eNorm_indicatorConstLp_one {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : E) :
     ‖indicatorConstLp 1 hs hμs c‖ₑ = ‖c‖ₑ * μ s := by
@@ -532,6 +559,22 @@ theorem eq_sum_indicatorConstLp_fiber {F : Type*} {G : SimpleFunc α F} {φ : F 
   · refine (hS a h).trans (Finset.sum_eq_zero fun w _ ↦ ?_).symm
     have hw : a ∉ G ⁻¹' {w.val} := fun ha ↦ h ((Set.mem_singleton_iff.1 ha) ▸ w.property)
     simp [hw]
+
+/-- **The fibre decomposition of a simple `Lᵖ` class.** For `p < ∞`, if an `Lᵖ` class `g` is
+almost everywhere a simple function `f`, then the fibres `f ⁻¹' {y}` over the nonzero values `y`
+of `f` have finite measure and are pairwise disjoint, and `g` is the sum of their indicator
+classes with constants `y`. -/
+theorem exists_eq_sum_indicatorConstLp_fiber [DecidableEq E] (hp : p ≠ ∞)
+    {f : SimpleFunc α E} {g : Lp E p μ} (hfg : g =ᵐ[μ] f) :
+    ∃ hμ : ∀ y : (f.range.erase 0 : Finset E), μ (f ⁻¹' {y.val}) ≠ ∞,
+      Pairwise (Function.onFun Disjoint fun y : (f.range.erase 0 : Finset E) ↦ f ⁻¹' {y.val}) ∧
+        g = ∑ y, indicatorConstLp p (f.measurableSet_fiber y.val) (hμ y) y.val := by
+  have hμ (y : (f.range.erase 0 : Finset E)) : μ (f ⁻¹' {y.val}) ≠ ∞ :=
+    (SimpleFunc.measure_preimage_lt_top_of_memLp hp f ((Lp.memLp g).ae_eq hfg) y.val
+      (Finset.ne_of_mem_erase y.property)).ne
+  exact ⟨hμ, (pairwise_disjoint_fiber (⇑f)).comp_of_injective Subtype.val_injective,
+    eq_sum_indicatorConstLp_fiber (φ := id)
+      (fun a ↦ Finset.eq_of_mem_of_notMem_erase (f.mem_range_self a)) hμ hfg⟩
 
 /-- If the simple function `∑ i, 𝟙_{s i} x i` vanishes in `Lᵖ`, for pairwise disjoint measurable
 sets `s i` of finite measure, then so does its value `x i` on every set of positive measure. -/

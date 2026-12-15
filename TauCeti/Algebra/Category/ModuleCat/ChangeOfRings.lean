@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Descent
+public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.LinearAlgebra.Matrix.BaseChange
 public import Mathlib.RingTheory.IsTensorProduct
@@ -22,7 +23,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 /-!
 # Change of rings
 
-The counit of restriction of scalars along a ring equivalence, and its inverse, act as the
+Restriction of scalars along an isomorphism in `RingCat` is an equivalence of module categories.
+The counit of restriction of scalars along a ring equivalence and its inverse act as the
 identity on the underlying elements.
 
 It also records three facts about Mathlib's extension of scalars `ModuleCat.extendScalars`.
@@ -107,6 +109,11 @@ open scoped ChangeOfRings
 
 section RestrictScalars
 
+/-- Restriction of scalars along an isomorphism in `RingCat` is an equivalence. -/
+instance restrictScalars_isEquivalence_of_isIso {R S : RingCat.{u}} (f : R ⟶ S) [IsIso f] :
+    (restrictScalars.{v} f.hom).IsEquivalence :=
+  restrictScalars_isEquivalence_of_ringEquiv (asIso f).ringCatIsoToRingEquiv
+
 -- Mathlib's `ModuleCat` and its scalar-restriction equivalence require rings.
 variable {R S : Type*} [Ring R] [Ring S]
 
@@ -172,7 +179,6 @@ noncomputable def extendScalarsLocalizationIso :
   let φ := algebraMap R (Localization T)
   let A := Localization T
   let E := (restrictScalars φ).obj (of A A)
-  have : IsScalarTower R A E := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   let c : E ≃ₗ[A] A := LinearEquiv.refl A A
   let b := TensorProduct.AlgebraTensorModule.congr c (LinearEquiv.refl R M)
   let e := b.trans (LocalizedModule.equivTensorProduct T M).symm
@@ -259,7 +265,6 @@ the two tensor products are identified by the identity of `S`. -/
 noncomputable def extendScalarsAlgebraMapIso (M : ModuleCat.{w} R) :
     (extendScalars (algebraMap R S)).obj M ≅ of S (S ⊗[R] M) :=
   let E := (restrictScalars (algebraMap R S)).obj (of S S)
-  have : IsScalarTower R S E := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   let c : E ≃ₗ[S] S := LinearEquiv.refl S S
   let e := TensorProduct.AlgebraTensorModule.congr c (LinearEquiv.refl R M)
   { hom := ofHom e.toLinearMap
