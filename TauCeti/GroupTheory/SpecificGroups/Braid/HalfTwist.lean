@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Hurwitz
 import Mathlib.Data.List.FinRange
+import Mathlib.GroupTheory.FreeGroup.Reduce
 import Mathlib.Tactic.Group
 
 /-!
@@ -292,6 +293,22 @@ example (i : Fin (2 - 1)) :
   simp only [halfTwistRep_sigma, halfTwistEquiv_apply, map_mul, halfTwistHom_of_strand,
     halfTwistHom_of_strandSucc]
   constructor <;> group
+
+/-- The half twist is not the Artin automorphism `x_i ↦ x_i x_(i+1) x_i⁻¹`, `x_(i+1) ↦ x_i`,
+other generators fixed: at `x_(i+1)` the half twist gives `x_(i+1) x_i x_(i+1)⁻¹`, not `x_i`. -/
+example (i : Fin (n - 1)) :
+    (halfTwistRep n (sigma i) : FreeGroup (Fin n) →* FreeGroup (Fin n)) ≠
+      FreeGroup.lift fun j ↦
+        if j = strand i then
+          FreeGroup.of (strand i) * FreeGroup.of (strandSucc i) * (FreeGroup.of (strand i))⁻¹
+        else if j = strandSucc i then FreeGroup.of (strand i) else FreeGroup.of j := by
+  rw [halfTwistRep_sigma, coe_halfTwistEquiv]
+  intro h
+  have h₁ := DFunLike.congr_fun h (FreeGroup.of (strandSucc i))
+  simp only [halfTwistHom_of_strandSucc, FreeGroup.lift_apply_of,
+    (strand_ne_strandSucc i).symm, ↓reduceIte] at h₁
+  exact strand_ne_strandSucc i
+    (FreeGroup.eq_of_commute_of_of (mul_inv_eq_iff_eq_mul.mp h₁)).symm
 
 end BraidGroup
 
