@@ -295,6 +295,14 @@ theorem stoppedProcess_succ_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder �
     · simp [stoppedProcess, hτ, hik, hik.le, Order.succ_le_of_lt hik]
     · simp [stoppedProcess, hτ, hki.not_gt, hki, hki.trans (Order.le_succ i)]
 
+/-- The decrease of a stopped process from `i` to `Order.succ i` is the decrease of the process
+on the event `{i < τ}` and zero elsewhere. -/
+theorem stoppedProcess_sub_stoppedProcess_succ {ι Ω β : Type*} [LinearOrder ι] [SuccOrder ι]
+    [Nonempty ι] [AddGroup β] (u : ι → Ω → β) (τ : Ω → WithTop ι) (i : ι) :
+    stoppedProcess u τ i - stoppedProcess u τ (Order.succ i) =
+      {ω | (i : WithTop ι) < τ ω}.indicator (u i - u (Order.succ i)) := by
+  rw [← neg_sub, stoppedProcess_succ_sub_stoppedProcess u τ i, ← Set.indicator_neg', neg_sub]
+
 /-- The increment of a started process `u - u^τ` from `i` to `Order.succ i` is the increment of the
 process on the event `{τ ≤ i}` that the process has stopped by time `i`, and zero elsewhere. -/
 theorem sub_stoppedProcess_succ_sub_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder ι]
