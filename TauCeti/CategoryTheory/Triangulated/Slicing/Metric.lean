@@ -29,8 +29,8 @@ metric space, the one from which Bridgeland builds the topology on stability con
 * `TauCeti.Slicing.instEMetricSpace`: the extended metric space of slicings.
 * `TauCeti.Slicing.interval_le_interval_of_edist_le`: within distance `ε`, an interval subcategory
   of `t` lies in the interval subcategory of `s` widened by `ε`.
-* `TauCeti.Slicing.lipschitzWith_shift`, `TauCeti.Slicing.edist_shift_cancel_left`: `c ↦ s.shift c`
-  is `1`-Lipschitz, and shifting two slicings by the same `c` keeps their distance.
+* `TauCeti.Slicing.lipschitzWith_shift`, `TauCeti.Slicing.edist_shift_cancel_right`:
+  `c ↦ s.shift c` is `1`-Lipschitz, and shifting two slicings by the same `c` keeps their distance.
 * `TauCeti.Slicing.isometry_shift`: when `C` has a nonzero object, `c ↦ s.shift c` is an isometry
   from `ℝ`, so `edist (s.shift c) s = |c|` (`TauCeti.Slicing.edist_shift_left`).
 
@@ -134,9 +134,8 @@ theorem edist_eq_iSup_P : edist s t = ⨆ (φ : ℝ) (E : C) (_ : s.P φ E),
   -- The condition on the slices of `t` follows from the one on the slices of `s`.
   simp only [edist_def, and_iff_right_of_imp (forall_P_le_interval_Icc_symm s t)]
   simp only [← iSup_P_le_iff]
-  refine le_antisymm (le_of_forall_gt fun c hc ↦ ?_) (le_iInf₂ fun _ h ↦ h)
-  obtain ⟨ε, hε, hεc⟩ := ENNReal.lt_iff_exists_coe.1 hc
-  exact (iInf₂_le ε hε.le).trans_lt hεc
+  exact le_antisymm ((WithTop.forall_le_coe_iff_le (α := ℝ≥0)).mp fun ε hε ↦ iInf₂_le ε hε)
+    (le_iInf₂ fun _ h ↦ h)
 
 /-- **Bridgeland, Lemma 6.1**, as an infimum. The distance is at most `ε` exactly when every slice
 `t.P φ` lies in `s.interval (Icc (φ - ε) (φ + ε))`: the condition on the slices of `s` follows. -/
@@ -146,9 +145,11 @@ theorem edist_le_coe_iff {ε : ℝ≥0} :
   exact ⟨forall_P_le_interval_Icc_symm s t, forall_P_le_interval_Icc_symm t s⟩
 
 /-- Within distance `ε`, the interval subcategory `t.interval I` lies in `s.interval J` for every
-interval `J` that contains `[φ - ε, φ + ε]` for each `φ ∈ I`. -/
+`J` such that `s.interval J` is closed under extensions and `J` contains `[φ - ε, φ + ε]` for
+each `φ ∈ I`. -/
 theorem interval_le_interval_of_edist_le {ε : ℝ≥0} (h : edist s t ≤ ε) {I J : Set ℝ}
-    [OrdConnected J] (hIJ : ∀ φ ∈ I, Icc (φ - ε) (φ + ε) ⊆ J) : t.interval I ≤ s.interval J := by
+    [(s.interval J).IsTriangulatedClosed₂] (hIJ : ∀ φ ∈ I, Icc (φ - ε) (φ + ε) ⊆ J) :
+    t.interval I ≤ s.interval J := by
   rcases I.eq_empty_or_nonempty with rfl | hI
   · rw [interval_empty]
     exact fun X hX ↦ (s.interval _).prop_of_isZero hX
@@ -167,19 +168,17 @@ all objects `E`, of the larger of `|φ⁺_s(E) - φ⁺_t(E)|` and `|φ⁻_s(E) -
 contributes `0`, so this is the supremum over the nonzero objects. -/
 theorem edist_eq_iSup : edist s t = ⨆ E : C,
     max (edist (s.phiPlus E) (t.phiPlus E)) (edist (s.phiMinus E) (t.phiMinus E)) := by
-  refine le_antisymm ?_ (iSup_le fun E ↦ le_of_forall_ge fun c hc ↦ ?_)
+  refine le_antisymm ?_ (iSup_le fun E ↦
+    (WithTop.forall_le_coe_iff_le (α := ℝ≥0)).mp fun ε (hc : edist s t ≤ ε) ↦ ?_)
   · -- Bayer's supremum runs over fewer objects.
     rw [edist_eq_iSup_P]
     exact iSup₂_le fun _ E ↦ iSup_le fun _ ↦ le_iSup_of_le E le_rfl
-  induction c using ENNReal.recTopCoe with
-  | top => exact le_top
-  | coe ε =>
-    have hts : edist t s ≤ ε := by simpa only [edist_def, and_comm] using hc
-    -- `E` lies between its extreme phases for either slicing, and widening by `ε` bounds those
-    -- for the other.
-    exact (s.max_edist_le_coe_iff t).2
-      ⟨s.interval_Icc_le_interval_Icc_of_edist_le t hc _ _ E (t.interval_Icc_phiMinus_phiPlus E),
-        t.interval_Icc_le_interval_Icc_of_edist_le s hts _ _ E (s.interval_Icc_phiMinus_phiPlus E)⟩
+  have hts : edist t s ≤ ε := by simpa only [edist_def, and_comm] using hc
+  -- `E` lies between its extreme phases for either slicing, and widening by `ε` bounds those for
+  -- the other.
+  exact (s.max_edist_le_coe_iff t).2
+    ⟨s.interval_Icc_le_interval_Icc_of_edist_le t hc _ _ E (t.interval_Icc_phiMinus_phiPlus E),
+      t.interval_Icc_le_interval_Icc_of_edist_le s hts _ _ E (s.interval_Icc_phiMinus_phiPlus E)⟩
 
 /-- The values of `φ⁺` at one object for two slicings are at most their distance apart. -/
 theorem edist_phiPlus_le_edist : edist (s.phiPlus E) (t.phiPlus E) ≤ edist s t :=
@@ -235,7 +234,7 @@ theorem isometry_shift (hE : ¬ IsZero E) : Isometry s.shift := by
 
 /-- Shifting two slicings by the same real number does not change their distance. -/
 @[simp]
-theorem edist_shift_cancel_left (c : ℝ) : edist (s.shift c) (t.shift c) = edist s t := by
+theorem edist_shift_cancel_right (c : ℝ) : edist (s.shift c) (t.shift c) = edist s t := by
   rw [edist_eq_iSup, edist_eq_iSup]
   refine iSup_congr fun X ↦ ?_
   by_cases hX : IsZero X
