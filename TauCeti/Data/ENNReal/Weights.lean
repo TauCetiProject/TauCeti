@@ -10,7 +10,6 @@ module
 
 public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Basic.ENNReal.Real
-import TauCeti.Data.Finset.Update
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Ring
 
@@ -35,10 +34,6 @@ summing to one.  `TauCeti.exists_nat_weights_of_sum_eq_one` rounds every weight 
 `x₀` down to a multiple of `1 / M` and lets `x₀` absorb the slack; the rounded weights are then
 dominated away from `x₀` and lose less than `1 / M` each.
 
-On a finite configuration space `ι → S`, the single-site equations determine a weight vector
-uniquely when the shared single-site factors are nonzero. This gives uniqueness of a Gibbs
-specification with prescribed positive single-site kernels.
-
 ## Main results
 
 * `ENNReal.toReal_sub_add_toReal_sub` -- the excesses in both directions add up to the distance;
@@ -48,8 +43,6 @@ specification with prescribed positive single-site kernels.
 * `TauCeti.le_of_sum_eq_of_forall_ne_le` -- an atom dominating everywhere else can only gain;
 * `TauCeti.add_sum_tsub_eq_of_forall_ne_le` -- it gains exactly the total excess;
 * `TauCeti.exists_nat_weights_of_sum_eq_one` -- rounding a weight vector to a common denominator.
-* `TauCeti.eq_of_forall_eq_mul_of_update_eq` -- uniqueness of normalized weights satisfying
-  the single-site equations.
 -/
 
 public section
@@ -207,47 +200,6 @@ theorem exists_nat_weights_of_sum_eq_one (hx₀ : x₀ ∈ s) (hf : ∑ x ∈ s,
     omega
   · exact fun x hxs hx => by simpa only [ite_eq_right hx] using hfloor_le x hxs
   · exact fun x hxs hx => by simpa only [ite_eq_right hx] using hlt_floor x hxs
-
-/-- **Uniqueness of the solution of the single-site equations.** Let `w` and `w'` be weights on
-the configurations `ι → S`, each of total mass `1`, such that for every site `i`,
-`w ζ = q i ζ * T i ζ` and `w' ζ = q i ζ * T' i ζ` with the same factor `q i ζ ≠ 0` and with
-`T i ζ`, `T' i ζ` independent of the coordinate `ζ i`. Then `w = w'`. -/
-theorem eq_of_forall_eq_mul_of_update_eq {ι S : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype S]
-    {w w' : (ι → S) → ℝ≥0∞} {q T T' : ι → (ι → S) → ℝ≥0∞} (hq₀ : ∀ i ζ, q i ζ ≠ 0)
-    (hT : ∀ i ζ s, T i (Function.update ζ i s) = T i ζ)
-    (hT' : ∀ i ζ s, T' i (Function.update ζ i s) = T' i ζ) (hw : ∀ i ζ, w ζ = q i ζ * T i ζ)
-    (hw' : ∀ i ζ, w' ζ = q i ζ * T' i ζ) (hs : ∑ ζ, w ζ = 1) (hs' : ∑ ζ, w' ζ = 1) :
-    w = w' := by
-  -- The zero set of a solution is invariant under changes of one coordinate, so it is empty.
-  have hne {v : (ι → S) → ℝ≥0∞} {U : ι → (ι → S) → ℝ≥0∞}
-      (hU : ∀ i ζ s, U i (Function.update ζ i s) = U i ζ) (hv : ∀ i ζ, v ζ = q i ζ * U i ζ)
-      (hsv : ∑ ζ, v ζ = 1) (ζ : ι → S) : v ζ ≠ 0 := by
-    obtain ⟨ζ₀, -, h₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsv ▸ one_ne_zero)
-    have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ζ ↦ v ζ = 0)
-      (fun ζ i s ↦ by simp only [hv i, mul_eq_zero, hq₀, false_or, hU]) ζ ζ₀
-    -- `F` is Prop-valued, so `hc` is an equality of propositions; transport along it.
-    exact fun h ↦ h₀ ((iff_of_eq hc).1 h)
-  have hwt {v : (ι → S) → ℝ≥0∞} (hsv : ∑ ζ, v ζ = 1) (ζ : ι → S) : v ζ ≠ ∞ :=
-    ne_top_of_le_ne_top ENNReal.one_ne_top
-      (hsv ▸ Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ ζ))
-  have hq (i : ι) (ζ : ι → S) : q i ζ ≠ ∞ := fun h ↦ hwt hs ζ <| by
-    rw [hw i ζ, h, ENNReal.top_mul (right_ne_zero_of_mul (hw i ζ ▸ hne hT hw hs ζ))]
-  have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ζ ↦ w ζ / w' ζ) (fun ζ i s ↦ by
-    simp only [hw i, hw' i, ENNReal.mul_div_mul_left _ _ (hq₀ i _) (hq i _), hT, hT'])
-  obtain ⟨ζ₀⟩ : Nonempty (ι → S) := by
-    by_contra h
-    simp [not_nonempty_iff.1 h] at hs
-  have hmul (ζ : ι → S) : w ζ = w ζ₀ / w' ζ₀ * w' ζ := by
-    rw [← hc ζ ζ₀, ENNReal.div_mul_cancel (hne hT' hw' hs' ζ) (hwt hs' ζ)]
-  have h1 : w ζ₀ / w' ζ₀ = 1 := calc
-    w ζ₀ / w' ζ₀ = w ζ₀ / w' ζ₀ * ∑ ζ, w' ζ := by rw [hs', mul_one]
-    _ = ∑ ζ, w ζ := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun ζ _ ↦ (hmul ζ).symm
-    _ = 1 := hs
-  funext ζ
-  rw [hmul ζ, h1, one_mul]
 
 end TauCeti
 

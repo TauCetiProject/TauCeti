@@ -12,11 +12,11 @@ public import TauCeti.Probability.Kernel.Invariance
 public import TauCeti.Probability.Gibbs.Quasilocal
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
-import TauCeti.Data.ENNReal.Weights
 import TauCeti.Data.Finset.Update
 import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.MarkovRandomField.Brook
 import Mathlib.MeasureTheory.Function.FactorsThrough
 
 /-!
@@ -331,8 +331,7 @@ theorem eq_of_kernel_singleton_eq [Finite S] {γ γ' : Specification (⊤ : Subs
     (hpos : ∀ i ω s, γ.kernel {i} ω {σ | σ.val i = s} ≠ 0) : γ = γ' := by
   classical
   have := Fintype.ofFinite S
-  ext1 Λ
-  ext1 ω
+  ext Λ ω : 2
   set x : (Λ → S) → (⊤ : Subshift Γ I S) :=
     fun ζ ↦ ⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ with hx
   set B : Λ → (Λ → S) → Set (⊤ : Subshift Γ I S) :=
@@ -348,15 +347,37 @@ theorem eq_of_kernel_singleton_eq [Finite S] {γ γ' : Specification (⊤ : Subs
   have hsum (ν : Specification (⊤ : Subshift Γ I S)) : ∑ ζ, ν.kernel Λ ω {x ζ} = 1 := by
     have := congrArg (· univ) (ν.kernel_eq_sum_updateFinset Λ ω)
     simpa [sum_apply, smul_apply] using this.symm
-  have hw : (fun ζ ↦ γ.kernel Λ ω {x ζ}) = fun ζ ↦ γ'.kernel Λ ω {x ζ} := by
-    refine eq_of_forall_eq_mul_of_update_eq
-      (q := fun i ζ ↦ γ.kernel {i.val} (x ζ) {σ | σ.val i = (x ζ).val i})
-      (T := fun i ζ ↦ γ.kernel Λ ω (B i ζ)) (T' := fun i ζ ↦ γ'.kernel Λ ω (B i ζ))
-      (fun i ζ ↦ hpos _ _ _) (fun i ζ s ↦ by simp only [hB])
-      (fun i ζ s ↦ by simp only [hB]) (fun i ζ ↦ γ.kernel_apply_singleton_eq_mul i.property ω (x ζ))
-      (fun i ζ ↦ h i.val ▸ γ'.kernel_apply_singleton_eq_mul i.property ω (x ζ)) (hsum γ) (hsum γ')
+  let π (ν : Specification (⊤ : Subshift Γ I S)) (ζ : Λ → S) := (ν.kernel Λ ω {x ζ}).toNNReal
+  have hπ (ν : Specification (⊤ : Subshift Γ I S)) (ζ : Λ → S) :
+      (π ν ζ : ℝ≥0∞) = ν.kernel Λ ω {x ζ} := ENNReal.coe_toNNReal (measure_ne_top _ _)
+  have hmass (ν : Specification (⊤ : Subshift Γ I S)) : ∑' ζ, (π ν ζ : ℝ≥0∞) = 1 := by
+    simp only [tsum_fintype, hπ, hsum]
+  let q (i : Λ) (ζ : Λ → S) := γ.kernel {i.val} (x ζ) {σ | σ.val i = (x ζ).val i}
+  have hcond (ν : Specification (⊤ : Subshift Γ I S)) (he : ∀ i, γ.kernel {i} = ν.kernel {i}) :
+      (∀ ζ, π ν ζ ≠ 0) ∧ ∀ (i : Λ) ζ s,
+        fullConditional (fun _ ↦ Measure.count) (π ν) i ζ s =
+          q i (Function.update ζ i s) / ∑ t, q i (Function.update ζ i t) := by
+    have hw (i : Λ) (ζ : Λ → S) : ν.kernel Λ ω {x ζ} = q i ζ * ν.kernel Λ ω (B i ζ) := by
+      simpa only [q, he] using ν.kernel_apply_singleton_eq_mul i.property ω (x ζ)
+    -- The zero set is invariant under single-site updates, so total mass one makes it empty.
+    have hn (ζ : Λ → S) : ν.kernel Λ ω {x ζ} ≠ 0 := by
+      obtain ⟨η, -, hη⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum ν ▸ one_ne_zero)
+      have hq (i : Λ) (ξ : Λ → S) : q i ξ ≠ 0 := hpos _ _ _
+      have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ξ ↦ ν.kernel Λ ω {x ξ} = 0)
+        (fun ξ i s ↦ by simp only [hw i, mul_eq_zero, hq, false_or, hB]) ζ η
+      -- Transport a zero at ζ to the positive atom η using the equality of propositions.
+      exact fun hz ↦ hη ((iff_of_eq hc).mp hz)
+    refine ⟨fun ζ ↦ ENNReal.coe_ne_zero.mp (by rw [hπ]; exact hn ζ), ?_⟩
+    intro i ζ s
+    have hb := right_ne_zero_of_mul (hw i ζ ▸ hn ζ)
+    simp only [fullConditional_def, siteNormalizer_count, tsum_fintype, hπ, hw i, hB,
+      ← Finset.sum_mul, ENNReal.mul_div_mul_right _ _ hb (measure_ne_top _ _)]
+  obtain ⟨hp, hc⟩ := hcond γ (fun _ ↦ rfl)
+  have hw := eq_of_fullConditional_eq_of_satisfiesPositivity (satisfiesPositivity_of_ne_zero hp)
+    ((hmass γ).trans (hmass γ').symm) (by rw [hmass]; exact ENNReal.one_ne_top)
+    (fun i ζ ↦ funext fun s ↦ (hc i ζ s).trans ((hcond γ' h).2 i ζ s).symm)
   rw [γ.kernel_eq_sum_updateFinset, γ'.kernel_eq_sum_updateFinset]
-  exact Finset.sum_congr rfl fun ζ _ ↦ by rw [congrFun hw ζ]
+  exact Finset.sum_congr rfl fun ζ _ ↦ by rw [← hπ, ← hπ γ', hw]
 
 /-- **The single-site kernel of a specification on the full shift.** The kernel `γ_{{i}} (· | ω)`
 is the law of the configuration obtained from `ω` by replacing its spin at `i` with a random spin
