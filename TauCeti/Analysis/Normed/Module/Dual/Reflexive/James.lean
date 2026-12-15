@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Helly
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
@@ -59,8 +60,9 @@ theorem exists_pos_forall_finset_exists_dual_of_notMem_range_inclusionInDoubleDu
       ‖f‖ ≤ 1 ∧ φ f = (d : 𝕜) ∧ ∀ x ∈ s, f x = 0 := by
   let J := inclusionInDoubleDual 𝕜 E
   let R := LinearMap.range J.toLinearMap
-  have hR : IsClosed (R : Set (StrongDual 𝕜 (StrongDual 𝕜 E))) :=
-    (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isUniformInducing.isComplete_range.isClosed
+  have hR : IsClosed (R : Set (StrongDual 𝕜 (StrongDual 𝕜 E))) := by
+    rw [LinearMap.coe_range]
+    exact isClosed_range_inclusionInDoubleDual 𝕜 E
   have hd := (hR.notMem_iff_infDist_pos R.nonempty).mp hφ
   obtain ⟨Φ, hΦR, hΦ, hΦφ⟩ := Submodule.exists_dual_eq_infDist (𝕜 := 𝕜) R φ
   refine ⟨infDist φ (R : Set _) / 2, half_pos hd, fun s ↦ ?_⟩
