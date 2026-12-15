@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
 /-!
-# Common neighbours in complete multipartite graphs
+# Common neighbours and adjacency matrices of complete multipartite graphs
 
 For a map `f : V → ι`, the graph `SimpleGraph.comap f ⊤` is the complete multipartite graph whose
 parts are the fibres of `f`: two vertices are adjacent when `f` takes different values on them.
@@ -18,6 +20,8 @@ Its complement is the disjoint union of the complete graphs on the fibres. This 
 the common neighbours in both graphs and the degrees of the complement. Mathlib's complete
 equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is the case
 `f = Prod.fst` on `Fin m × Fin a`, and its complement `m K_a` is regular of degree `a - 1`.
+The adjacency matrix of `K_{m × a}` is the Kronecker product of the adjacency matrix of `K_m` with
+the all-ones matrix of size `a`.
 
 ## Main results
 
@@ -28,6 +32,8 @@ equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is t
 * `TauCeti.degree_compl_comap_top`: the degree of `v` in the complement is the size of the part
   of `v` minus one.
 * `TauCeti.degree_compl_completeEquipartiteGraph`: every vertex of `m K_a` has degree `a - 1`.
+* `TauCeti.adjMatrix_completeEquipartiteGraph`: the adjacency matrix of `K_{m × a}` is
+  `A(K_m) ⊗ₖ J_a`, with `J_a` the all-ones matrix.
 -/
 
 public section
@@ -66,5 +72,14 @@ theorem degree_compl_completeEquipartiteGraph {m a : ℕ} (v : Fin m × Fin a) :
     (completeEquipartiteGraph m a)ᶜ.degree v = a - 1 := by
   rw [degree_compl_comap_top, Set.ncard_preimage_fst]
   simp
+
+open scoped Kronecker in
+/-- The adjacency matrix of `K_{m × a}` is the Kronecker product of the adjacency matrix of the
+complete graph `K_m` and the all-ones matrix of size `a`. -/
+theorem adjMatrix_completeEquipartiteGraph (R : Type*) [MulZeroOneClass R] (m a : ℕ) :
+    (completeEquipartiteGraph m a).adjMatrix R =
+      (⊤ : SimpleGraph (Fin m)).adjMatrix R ⊗ₖ Matrix.of fun _ _ ↦ (1 : R) := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  simp [adjMatrix_apply]
 
 end TauCeti

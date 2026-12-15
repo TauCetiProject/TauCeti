@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Averaging
+import TauCeti.Combinatorics.SimpleGraph.CompleteMultipartite
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Idempotents
 
 /-!
@@ -82,14 +83,6 @@ theorem adjSpectrum_top [Nonempty V] :
   · simp [rank_averaging, rank_one_sub_averaging, Multiset.singleton_add]
   · simpa [Fin.sum_univ_two] using adjMatrix_top_eq_averaging (K := ℝ) (ι := V)
 
-/-- The adjacency matrix of `K_{r × t}` is the Kronecker product of the adjacency matrix of `K_r`
-and the all-ones matrix of size `t`. -/
-private theorem adjMatrix_completeEquipartiteGraph (r t : ℕ) :
-    (completeEquipartiteGraph r t).adjMatrix ℝ =
-      (⊤ : SimpleGraph (Fin r)).adjMatrix ℝ ⊗ₖ of fun _ _ ↦ (1 : ℝ) := by
-  ext ⟨a, b⟩ ⟨c, d⟩
-  simp [adjMatrix_apply]
-
 /-- **The spectrum of the complete equipartite graph.** For `r, t ≥ 1`, the complete equipartite
 graph `K_{r × t}` with `r` parts of size `t` has adjacency spectrum `t(r - 1)`, together with `0`
 of multiplicity `r(t - 1)` and `-t` of multiplicity `r - 1`. -/
@@ -107,7 +100,7 @@ theorem adjSpectrum_completeEquipartiteGraph {r t : ℕ} (hr : 1 ≤ r) (ht : 1 
       ∑ p : Fin 2 × Fin 2, (![(r : ℝ) - 1, -1] p.1 * ![(t : ℝ), 0] p.2) •
         (![averaging ℝ (Fin r), 1 - averaging ℝ (Fin r)] p.1 ⊗ₖ
           ![averaging ℝ (Fin t), 1 - averaging ℝ (Fin t)] p.2) := by
-    rw [adjMatrix_completeEquipartiteGraph, adjMatrix_top_eq_averaging, of_one_eq_smul_averaging,
+    rw [adjMatrix_completeEquipartiteGraph ℝ, adjMatrix_top_eq_averaging, of_one_eq_smul_averaging,
       Fintype.sum_prod_type]
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Fintype.card_fin,
       add_kronecker, smul_kronecker, kronecker_smul, mul_zero, zero_smul, add_zero]
