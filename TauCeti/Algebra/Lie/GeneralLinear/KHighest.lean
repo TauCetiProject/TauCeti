@@ -53,6 +53,11 @@ is a highest weight vector of `TauCeti/Algebra/Lie/GeneralLinear/HighestWeight.l
 * The predicate corresponds to `New.HCParam.IsKHighest` in
   `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `TauCeti.IsKHighest.map_apply_of_blockTriangular` is adapted from the corresponding triangular
+  action lemma in `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC), generalized to any commutative ring `R`, Boolean blocks `ε : ι → Bool`, entrywise
+  block-diagonal vanishing, and any injective ranking `o : ι → α` into a linear order `α`.
 -/
 
 public section
