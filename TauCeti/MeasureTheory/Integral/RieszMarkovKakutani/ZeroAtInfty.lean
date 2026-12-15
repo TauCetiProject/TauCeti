@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Dual
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.OnePoint
+public import TauCeti.MeasureTheory.VectorMeasure.ZeroAtInfty
 import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.MeasureTheory.Measure.Regular
 import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
@@ -149,3 +150,16 @@ theorem exists_unique_vectorMeasure_zeroAtInfty (φ : StrongDual 𝕜 C₀(X, �
     exact (hκtest g).trans (htest g).symm
 
 end StrongDual
+
+namespace MeasureTheory.VectorMeasure
+
+/-- On a locally compact Hausdorff space, the norm of integration on `C₀` is the total
+variation whenever that variation is regular. -/
+theorem norm_integralZeroAtInfty (μ : VectorMeasure X 𝕜) [μ.variation.Regular] :
+    ‖μ.integralZeroAtInfty‖ = μ.variation.real univ := by
+  obtain ⟨ν, ⟨_, hnorm, _⟩, huniq⟩ :=
+    μ.integralZeroAtInfty.exists_unique_vectorMeasure_zeroAtInfty
+  have heq : μ = ν := huniq μ inferInstance fun f ↦ (μ.integralZeroAtInfty_apply f).symm
+  simpa only [← heq] using hnorm.symm
+
+end MeasureTheory.VectorMeasure
