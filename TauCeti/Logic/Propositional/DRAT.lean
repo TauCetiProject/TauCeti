@@ -33,8 +33,8 @@ unsatisfiable exactly when it has a DRAT proof that reaches the empty clause.
 * `TauCeti.Propositional.satisfiable_applySteps`: a DRAT proof preserves satisfiability.
 * `TauCeti.Propositional.not_satisfiable_of_isDRATProof`: a DRAT proof that reaches the empty
   clause refutes the formula.
-* `TauCeti.Propositional.exists_forall_isRUP_of_not_satisfiable`: an unsatisfiable formula has a
-  refutation that adds clauses with the reverse unit propagation property only.
+* `TauCeti.Propositional.exists_forall_isRUP_of_not_satisfiable`: an unsatisfiable set of clauses
+  has a refutation that adds clauses with the reverse unit propagation property only.
 * `TauCeti.Propositional.exists_isDRATProof_of_not_satisfiable`: an unsatisfiable formula has a
   DRAT proof of `add` steps only that reaches the empty clause.
 * `TauCeti.Propositional.not_satisfiable_iff_exists_isDRATProof`: a formula is unsatisfiable
@@ -195,12 +195,11 @@ theorem IsDerivation.isRUP {S : Set (Clause V)} {L₁ L₂ : List (Clause V)}
     rw [List.cons_append] at h
     exact ih h.of_cons
 
-/-- **Completeness of RUP refutations.** An unsatisfiable formula `F` has a list `L` of clauses
-that contains the empty clause, in which each clause has the reverse unit propagation property
-with respect to `F` together with the clauses before it. -/
-theorem exists_forall_isRUP_of_not_satisfiable (h : ¬ Satisfiable (F : Set (Clause V))) :
-    ∃ L : List (Clause V), ∅ ∈ L ∧
-      ∀ L₁ C L₂, L = L₁ ++ C :: L₂ → IsRUP ((F : Set (Clause V)) ∪ {D | D ∈ L₁}) C := by
+/-- **Completeness of RUP refutations.** An unsatisfiable set `S` of clauses has a list `L` of
+clauses that contains the empty clause, in which each clause has the reverse unit propagation
+property with respect to `S` together with the clauses before it. -/
+theorem exists_forall_isRUP_of_not_satisfiable {S : Set (Clause V)} (h : ¬ Satisfiable S) :
+    ∃ L : List (Clause V), ∅ ∈ L ∧ ∀ L₁ C L₂, L = L₁ ++ C :: L₂ → IsRUP (S ∪ {D | D ∈ L₁}) C := by
   obtain ⟨L, hL, he, -⟩ := exists_isDerivation_of_not_satisfiable h
   refine ⟨L.reverse, List.mem_reverse.2 he, fun L₁ C L₂ hs ↦ ?_⟩
   rw [← List.reverse_reverse L, hs, List.reverse_append, List.reverse_cons, List.append_assoc,
@@ -228,12 +227,15 @@ theorem not_satisfiable_iff_exists_isDRATProof :
 /-- The step `add {¬a, ¬b}` from `{{a, b}}` is a RAT step on `¬a`, although the new formula has
 fewer models: the assignment with `a` and `b` true is a model of `{{a, b}}` only. -/
 example : IsDRATProof ({{(0, true), (1, true)}} : CNF (Fin 2)) [.add {(0, false), (1, false)}] ∧
+    Models (fun _ ↦ true) (({{(0, true), (1, true)}} : CNF (Fin 2)) : Set (Clause (Fin 2))) ∧
     ¬ Models (fun _ ↦ true) (applySteps ({{(0, true), (1, true)}} : CNF (Fin 2))
       [.add {(0, false), (1, false)}] : Set (Clause (Fin 2))) := by
-  refine ⟨isDRATProof_cons_add.2 ⟨.inr ⟨(0, false), ?_⟩, isDRATProof_nil _⟩, fun h ↦ ?_⟩
+  refine ⟨isDRATProof_cons_add.2 ⟨.inr ⟨(0, false), ?_⟩, isDRATProof_nil _⟩, ?_, fun h ↦ ?_⟩
   · rw [Finset.coe_singleton, isRAT_singleton]
     exact ⟨by decide, fun _ ↦
       (Clause.isTautology_iff.2 ⟨(1, true), by decide, by decide⟩).isRUP⟩
+  · rw [Finset.coe_singleton, models_singleton]
+    exact satisfies_of_mem (l := (0, true)) (by simp) rfl
   · obtain ⟨l, hl, hτ⟩ := satisfies_iff.1 (h.satisfies (C := {(0, false), (1, false)}) (by simp))
     simp only [Finset.mem_insert, Finset.mem_singleton] at hl
     rcases hl with rfl | rfl <;> simp at hτ
