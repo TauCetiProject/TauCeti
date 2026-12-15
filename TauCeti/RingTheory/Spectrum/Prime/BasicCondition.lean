@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Spectrum.Prime.ConstructibleSet
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import Mathlib.RingTheory.LocalProperties.Reduced
+import Mathlib.Topology.LocallyClosed
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -40,6 +42,7 @@ A basic condition on a commutative ring `A` is a pair `(a, s)` of an ideal `a` a
 * `TauCeti.BasicCondition.range_comap_coefficientMap`: the image of the prime spectrum of the
   coordinate ring in `Spec A` is the carrier, and `isEmbedding_comap_coefficientMap` says that
   the map is an embedding.
+* `TauCeti.BasicCondition.isLocallyClosed_carrier`: the carrier is locally closed.
 * `TauCeti.BasicCondition.carrier_eq_empty_iff`: the carrier is empty if and only if the image of
   `s` in `A ⧸ a` is nilpotent.
 * `TauCeti.BasicCondition.carrier_radical`: the carrier does not change when `a` is replaced by
@@ -81,11 +84,16 @@ def carrier (c : BasicCondition A) : Set (PrimeSpectrum A) :=
   PrimeSpectrum.zeroLocus (c.equations : Set A) ∩
     (PrimeSpectrum.basicOpen c.inequation : Set (PrimeSpectrum A))
 
+/-- A prime lies in the carrier when it contains the equations and misses the inequation. -/
 @[simp]
 theorem mem_carrier {c : BasicCondition A} {p : PrimeSpectrum A} :
     p ∈ c.carrier ↔ c.equations ≤ p.asIdeal ∧ c.inequation ∉ p.asIdeal := by
   rw [carrier, Set.mem_inter_iff, mem_zeroLocus, SetLike.coe_subset_coe, SetLike.mem_coe,
     mem_basicOpen]
+
+/-- The carrier of a basic condition is locally closed. -/
+theorem isLocallyClosed_carrier : IsLocallyClosed c.carrier :=
+  (isClosed_zeroLocus _).isLocallyClosed.inter (basicOpen c.inequation).isOpen.isLocallyClosed
 
 /-- The quotient by the equations with the image of the inequation inverted. -/
 abbrev coordinateRing (c : BasicCondition A) :=
@@ -96,20 +104,24 @@ noncomputable def coefficientMap (c : BasicCondition A) :
     A →+* c.coordinateRing :=
   (algebraMap (A ⧸ c.equations) c.coordinateRing).comp (Ideal.Quotient.mk c.equations)
 
+/-- The coefficient map is the quotient map followed by the localization map. -/
 theorem coefficientMap_def :
     c.coefficientMap =
       (algebraMap (A ⧸ c.equations) c.coordinateRing).comp (Ideal.Quotient.mk c.equations) := by
   rw [coefficientMap]
 
+/-- The value of the coefficient map at an element. -/
 theorem coefficientMap_apply (x : A) :
     c.coefficientMap x =
       algebraMap (A ⧸ c.equations) c.coordinateRing (Ideal.Quotient.mk c.equations x) := by
   rw [coefficientMap_def, RingHom.comp_apply]
 
+/-- The coefficient map kills the equations. -/
 theorem coefficientMap_eq_zero_of_mem {x : A} (hx : x ∈ c.equations) :
     c.coefficientMap x = 0 := by
   rw [coefficientMap_apply, Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero]
 
+/-- The coefficient map sends the inequation to a unit. -/
 theorem isUnit_coefficientMap_inequation : IsUnit (c.coefficientMap c.inequation) := by
   rw [coefficientMap_apply]
   exact IsLocalization.Away.algebraMap_isUnit _
@@ -127,23 +139,25 @@ noncomputable def lift (hf : ∀ x ∈ c.equations, f x = 0) (hs : IsUnit (f c.i
   IsLocalization.Away.lift (Ideal.Quotient.mk c.equations c.inequation)
     (g := Ideal.Quotient.lift c.equations f hf) (by rwa [Ideal.Quotient.lift_mk])
 
+/-- The lift agrees with `f` after the coefficient map. -/
 @[simp]
 theorem lift_coefficientMap (hf : ∀ x ∈ c.equations, f x = 0) (hs : IsUnit (f c.inequation))
     (x : A) : c.lift f hf hs (c.coefficientMap x) = f x := by
   rw [lift, coefficientMap_apply, IsLocalization.Away.lift_eq, Ideal.Quotient.lift_mk]
 
+/-- The lift composed with the coefficient map is `f`. -/
 @[simp]
 theorem lift_comp_coefficientMap (hf : ∀ x ∈ c.equations, f x = 0)
     (hs : IsUnit (f c.inequation)) : (c.lift f hf hs).comp c.coefficientMap = f :=
   RingHom.ext (c.lift_coefficientMap f hf hs)
 
+end lift
+
 /-- Two ring maps out of the coordinate ring agree when they agree after the coefficient map. -/
-theorem ringHom_ext {g h : c.coordinateRing →+* B}
+theorem ringHom_ext {B : Type*} [Semiring B] {g h : c.coordinateRing →+* B}
     (hgh : g.comp c.coefficientMap = h.comp c.coefficientMap) : g = h :=
   IsLocalization.ringHom_ext (Submonoid.powers (Ideal.Quotient.mk c.equations c.inequation))
     (Ideal.Quotient.ringHom_ext (by simpa only [coefficientMap_def, RingHom.comp_assoc] using hgh))
-
-end lift
 
 /-- The map from the coordinate ring to the residue field of a prime of the condition. -/
 noncomputable def toResidueField (p : PrimeSpectrum A) (hp : p ∈ c.carrier) :
@@ -153,6 +167,7 @@ noncomputable def toResidueField (p : PrimeSpectrum A) (hp : p ∈ c.carrier) :
     (isUnit_iff_ne_zero.mpr fun h ↦
       (mem_carrier.mp hp).2 (Ideal.algebraMap_residueField_eq_zero.mp h))
 
+/-- The map to a residue field agrees with the algebra map after the coefficient map. -/
 @[simp]
 theorem toResidueField_coefficientMap (p : PrimeSpectrum A) (hp : p ∈ c.carrier) (x : A) :
     c.toResidueField p hp (c.coefficientMap x) = algebraMap A p.asIdeal.ResidueField x := by
@@ -165,8 +180,7 @@ theorem image_comap_basicOpen_eq_carrier :
     comap (Ideal.Quotient.mk c.equations) ''
         (basicOpen (Ideal.Quotient.mk c.equations c.inequation) : Set _) = c.carrier := by
   rw [← comap_basicOpen, TopologicalSpace.Opens.coe_comap, ContinuousMap.coe_mk,
-    Set.image_preimage_eq_inter_range,
-    range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective, Ideal.mk_ker, carrier,
+    Set.image_preimage_eq_inter_range, range_comap_quotientMk_eq_zeroLocus, carrier,
     Set.inter_comm]
 
 /-- The image of the prime spectrum of the coordinate ring is the carrier. -/
@@ -175,6 +189,7 @@ theorem range_comap_coefficientMap : Set.range (comap c.coefficientMap) = c.carr
     localization_away_comap_range c.coordinateRing (Ideal.Quotient.mk c.equations c.inequation),
     image_comap_basicOpen_eq_carrier]
 
+/-- The map of prime spectra along the coefficient map is an embedding. -/
 theorem isEmbedding_comap_coefficientMap : IsEmbedding (comap c.coefficientMap) := by
   rw [coefficientMap_def, comap_comp]
   exact (isEmbedding_comap_of_surjective _ _ Ideal.Quotient.mk_surjective).comp
@@ -186,6 +201,8 @@ noncomputable def primeSpectrumHomeomorph : PrimeSpectrum c.coordinateRing ≃�
   c.isEmbedding_comap_coefficientMap.toHomeomorph.trans
     (Homeomorph.setCongr c.range_comap_coefficientMap)
 
+/-- After coercion to `PrimeSpectrum A`, the homeomorphism is the map of prime spectra along the
+coefficient map. -/
 @[simp]
 theorem primeSpectrumHomeomorph_apply_coe (y : PrimeSpectrum c.coordinateRing) :
     (c.primeSpectrumHomeomorph y : PrimeSpectrum A) = comap c.coefficientMap y := by
@@ -213,7 +230,9 @@ theorem carrier_radical :
     (⟨c.equations.radical, c.inequation⟩ : BasicCondition A).carrier = c.carrier := by
   simp only [carrier, zeroLocus_radical]
 
-/-- The coordinate ring of a condition with radical equations is reduced. -/
+/-- The coordinate ring of a condition with radical equations is reduced. With
+`carrier_radical`, the condition `(√a, s)` has the same carrier as `(a, s)` and a reduced
+coordinate ring. -/
 theorem isReduced_coordinateRing (h : c.equations.IsRadical) : IsReduced c.coordinateRing :=
   have := (Ideal.isRadical_iff_quotient_reduced _).mp h
   inferInstance
