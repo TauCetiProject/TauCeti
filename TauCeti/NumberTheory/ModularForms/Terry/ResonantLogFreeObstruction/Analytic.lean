@@ -699,6 +699,82 @@ theorem gaugeFunction_analyticOnNhd {c : ℕ → ℂ} {R : NNReal}
     AnalyticOnNhd ℂ (gaugeFunction c) (Metric.eball 0 R) :=
   (gaugeFunction_hasFPowerSeriesOnBall hR hR0).analyticOnNhd
 
+/-- The first shifted Euler value of any convergent gauge is its actual shifted Euler
+derivative.  No formal-solution or differential-equation hypothesis is used. -/
+theorem shiftedEulerValue_one_eq_shiftedEulerOperator {c : ℕ → ℂ} {r : NNReal}
+    (hrad : (r : ENNReal) ≤ (gaugeSeries c).radius) (hr0 : 0 < r)
+    (ρ : ℂ) {q : ℂ} (hq : ‖q‖ₑ < (r : ENNReal)) :
+    shiftedEulerValue ρ 1 c q = shiftedEulerOperator ρ (gaugeFunction c) q := by
+  have hseries := shiftedEulerOperator_hasFPowerSeriesOnBall (ρ := ρ)
+    (gaugeFunction_hasFPowerSeriesOnBall hrad hr0)
+  have hsum : HasSum (fun n : ℕ ↦ (ρ + n) * c n * q ^ n)
+      (shiftedEulerOperator ρ (gaugeFunction c) q) := by
+    simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
+      hseries.hasSum (mem_eball_zero_iff.mpr hq)
+  simpa only [shiftedEulerValue, pow_one] using hsum.tsum_eq
+
+/-- The logarithmic realization of any convergent gauge has the displayed first
+derivative.  This supplies a nonvacuous transport datum independently of formal solutions. -/
+theorem logarithmicSolution_hasDerivAt_of_radius {c : ℕ → ℂ} {r : NNReal}
+    (hrad : (r : ENNReal) ≤ (gaugeSeries c).radius) (hr0 : 0 < r)
+    (ρ : ℂ) {z : ℂ} (hz : ‖Complex.exp z‖ₑ < (r : ENNReal)) :
+    HasDerivAt (logarithmicSolution ρ c) (logarithmicDerivativeValue ρ 1 c z) z := by
+  have hbase := gaugeFunction_hasFPowerSeriesOnBall hrad hr0
+  have hdiff := (hbase.analyticOnNhd (Complex.exp z)
+    (mem_eball_zero_iff.mpr hz)).differentiableAt
+  have hinner := hdiff.hasDerivAt.comp z (Complex.hasDerivAt_exp z)
+  have hpref : HasDerivAt (fun w : ℂ ↦ Complex.exp (ρ * w))
+      (Complex.exp (ρ * z) * ρ) z := by
+    simpa only [id_eq, mul_one] using ((hasDerivAt_id z).const_mul ρ).cexp
+  convert hpref.mul hinner using 1
+  · rfl
+  · rw [logarithmicDerivativeValue,
+      shiftedEulerValue_one_eq_shiftedEulerOperator hrad hr0 ρ hz]
+    dsimp [shiftedEulerOperator]
+    ring
+
+/-- The canonical extension of an intrinsic solution germ is analytic on the entire
+coefficient disc.  The convergence bound is derived from its actual differential equation. -/
+theorem IntrinsicGaugeGerm.fullDiscExtension_analyticOnNhd {s : ℕ} (hs : 1 ≤ s)
+    {R : ℝ} {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
+    (hU : HasExactTaylorCoefficients R U u) (g : IntrinsicGaugeGerm (R := R) U ρ) :
+    AnalyticOnNhd ℂ g.fullDiscExtension (Metric.ball (0 : ℂ) R) := by
+  intro q hq
+  have hqR : ‖q‖ < R := by simpa [Metric.mem_ball] using hq
+  let r : NNReal := ⟨(‖q‖ + R) / 2, by linarith [norm_nonneg q, hU.1]⟩
+  have hr0 : 0 < r := by
+    change 0 < (‖q‖ + R) / 2
+    linarith [norm_nonneg q, hU.1]
+  have hrR : (r : ℝ) < R := by
+    change (‖q‖ + R) / 2 < R
+    linarith
+  have hqr : ‖q‖ₑ < (r : ENNReal) := by
+    have hqr' : ‖q‖ < (r : ℝ) := by
+      change ‖q‖ < (‖q‖ + R) / 2
+      linarith
+    exact_mod_cast hqr'
+  change AnalyticAt ℂ (gaugeFunction g.coefficients) q
+  exact (gaugeFunction_analyticOnNhd
+    (formalSolution_le_radius hs hU (g.formalSolution hU) hrR) hr0)
+    q (mem_eball_zero_iff.mpr hqr)
+
+/-- Any analytic function on the full coefficient disc that extends the intrinsic germ
+equals its canonical extension everywhere on that disc, not merely near zero. -/
+theorem IntrinsicGaugeGerm.fullDiscExtension_eqOn_of_analyticOnNhd {s : ℕ}
+    (hs : 1 ≤ s) {R : ℝ} {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
+    (hU : HasExactTaylorCoefficients R U u) (g : IntrinsicGaugeGerm (R := R) U ρ)
+    {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (Metric.ball (0 : ℂ) R))
+    (hfg : f =ᶠ[nhds (0 : ℂ)] g.value) :
+    Set.EqOn f g.fullDiscExtension (Metric.ball (0 : ℂ) R) := by
+  have h0 : (0 : ℂ) ∈ Metric.ball (0 : ℂ) R := by simp [hU.1]
+  have hcanonical : f =ᶠ[nhds (0 : ℂ)] g.fullDiscExtension := by
+    filter_upwards [hfg, Metric.ball_mem_nhds (0 : ℂ) g.radius_pos] with q hfq hq
+    have hqr : ‖q‖ < g.radius := by simpa [Metric.mem_ball] using hq
+    exact hfq.trans (g.fullDiscExtension_eq hqr).symm
+  exact hf.eqOn_of_preconnected_of_eventuallyEq
+    (g.fullDiscExtension_analyticOnNhd hs hU)
+    (convex_ball (0 : ℂ) R).isPreconnected h0 hcanonical
+
 /-- On every strict subdisc, intrinsic Euler iteration of the analytic realization agrees with
 the weighted coefficient series. -/
 theorem shiftedEulerIterate_gaugeFunction {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -840,6 +916,22 @@ def ActualGaugeSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
     (hU : HasExactTaylorCoefficients R U u) : Submodule ℂ (GaugeDisc R → ℂ) :=
   LinearMap.range (gaugeRealizationLinearMap (ρ := ρ) hs hU)
+
+/-- The realization space contains every full-disc analytic extension of an intrinsic
+actual solution germ.  Membership follows from full-disc uniqueness, not an assumed range
+condition on the extension. -/
+theorem IntrinsicGaugeGerm.analyticExtension_mem_actualGaugeSolution {s : ℕ}
+    (hs : 1 ≤ s) {R : ℝ} {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
+    (hU : HasExactTaylorCoefficients R U u) (g : IntrinsicGaugeGerm (R := R) U ρ)
+    {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (Metric.ball (0 : ℂ) R))
+    (hfg : f =ᶠ[nhds (0 : ℂ)] g.value) :
+    (fun q : GaugeDisc R ↦ f q.val) ∈ ActualGaugeSolution (ρ := ρ) hs hU := by
+  change (fun q : GaugeDisc R ↦ f q.val) ∈
+    LinearMap.range (gaugeRealizationLinearMap (ρ := ρ) hs hU)
+  refine ⟨g.formalSolution hU, ?_⟩
+  funext q
+  change gaugeFunction g.coefficients q.val = f q.val
+  exact (g.fullDiscExtension_eqOn_of_analyticOnNhd hs hU hf hfg q.val q.property).symm
 /-- Formal solutions and their actual full-disc gauge realizations are complex-linearly
 equivalent. -/
 def formalSolutionEquivActualGaugeSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
