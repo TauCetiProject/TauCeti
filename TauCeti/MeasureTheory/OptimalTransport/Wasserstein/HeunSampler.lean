@@ -78,24 +78,42 @@ theorem norm_flow_sub_heun_le {w ψ : ℝ → E → E} {K M₂ M₃ : ℝ≥0} {
   rwa [hN, hψ.initial, sub_self, norm_zero, sub_zero] at h
 
 /-- **Lipschitz dependence of Heun's method on the initial value.** If `w` is `K`-Lipschitz in
-space, the steps lie in `[0, hmax]` and `K (1 + hmax K / 2) ≤ L`, then the value of Heun's method
-after `N` steps is `exp (L (t_N - t₀))`-Lipschitz in the initial value. -/
-theorem lipschitzWith_oneStepSeq_heun {w : ℝ → E → E} {K L : ℝ≥0} {t₀ hmax : ℝ}
-    (hK : ∀ t, LipschitzWith K (w t)) {h : ℕ → ℝ} {N : ℕ}
-    (hh : ∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) (hL : K * (1 + hmax * K / 2) ≤ L) :
-    LipschitzWith (Real.exp (L * (meshNode t₀ h N - t₀))).toNNReal
+space and the steps are nonnegative, then the value of Heun's method after `N` steps is
+`exp (K (t_N - t₀))`-Lipschitz in the initial value. -/
+theorem lipschitzWith_oneStepSeq_heun {w : ℝ → E → E} {K : ℝ≥0} {t₀ : ℝ}
+    (hK : ∀ t, LipschitzWith K (w t)) {h : ℕ → ℝ} {N : ℕ} (hh : ∀ n < N, 0 ≤ h n) :
+    LipschitzWith (Real.exp (K * (meshNode t₀ h N - t₀))).toNNReal
       fun x ↦ oneStepSeq (heun.increment w) t₀ h x N := by
-  have hΦ (n : ℕ) (hn : n < N) :
-      LipschitzWith L fun u ↦ heun.increment w (meshNode t₀ h n) u (h n) :=
-    LipschitzWith.of_dist_le_mul fun u u' ↦ by
-      rw [dist_eq_norm, dist_eq_norm]
-      refine (norm_increment_sub_le_of_isExplicit heun_isExplicit hK _ u u' _).trans ?_
-      rw [explicitLipschitzConst_heun, abs_of_nonneg (hh n hn).1]
-      gcongr
-      exact le_trans (mul_le_mul_of_nonneg_left (by gcongr; exact (hh n hn).2) K.coe_nonneg) hL
   refine LipschitzWith.of_dist_le_mul fun x x' ↦ ?_
   rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (Real.exp_pos _).le]
-  exact norm_oneStepSeq_sub_oneStepSeq_le (fun n hn ↦ (hh n hn).1) hΦ x x' le_rfl
+  induction N with
+  | zero => simp [meshNode_zero]
+  | succ n ih =>
+    have hn := hh n n.lt_succ_self
+    rw [oneStepSeq_succ, oneStepSeq_succ]
+    set Y := oneStepSeq (heun.increment w) t₀ h x n
+    set Y' := oneStepSeq (heun.increment w) t₀ h x' n
+    have hΦ := norm_increment_sub_le_of_isExplicit heun_isExplicit hK (meshNode t₀ h n) Y Y' (h n)
+    rw [explicitLipschitzConst_heun, abs_of_nonneg hn] at hΦ
+    calc ‖Y + h n • heun.increment w (meshNode t₀ h n) Y (h n) -
+          (Y' + h n • heun.increment w (meshNode t₀ h n) Y' (h n))‖
+        = ‖(Y - Y') + h n • (heun.increment w (meshNode t₀ h n) Y (h n) -
+            heun.increment w (meshNode t₀ h n) Y' (h n))‖ := by
+          rw [smul_sub]
+          congr 1
+          abel
+      _ ≤ ‖Y - Y'‖ + h n * (K * (1 + h n * K / 2) * ‖Y - Y'‖) := by
+          refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+          rw [norm_smul, Real.norm_of_nonneg hn]
+          exact mul_le_mul_of_nonneg_left hΦ hn
+      _ = (1 + h n * K + (h n * K) ^ 2 / 2) * ‖Y - Y'‖ := by ring
+      _ ≤ Real.exp (h n * K) * (Real.exp (K * (meshNode t₀ h n - t₀)) * ‖x - x'‖) := by
+          gcongr
+          · exact Real.quadratic_le_exp_of_nonneg (by positivity)
+          · exact ih fun k hk ↦ hh k (hk.trans n.lt_succ_self)
+      _ = Real.exp (K * (meshNode t₀ h (n + 1) - t₀)) * ‖x - x'‖ := by
+          rw [← mul_assoc, ← Real.exp_add, meshNode_succ]
+          ring_nf
 
 /-- If `∫⁻ M² dμ ≤ m²`, the `L²(μ)` seminorm of `M`, read as a real function, is at most `m`. -/
 private theorem eLpNorm_coe_le_of_lintegral_sq_le {α : Type*} [MeasurableSpace α]
@@ -149,7 +167,7 @@ theorem wassersteinEDist_map_flow_heun_le {μ : Measure E} {w ψ : ℝ → E →
   have hψm : Measurable (ψ b) :=
     (hψ.lipschitzWith (fun s _ ↦ hK s) ⟨hb, le_rfl⟩).continuous.measurable
   have hYm : Measurable Y :=
-    (lipschitzWith_oneStepSeq_heun hK hh (Real.le_coe_toNNReal L)).continuous.measurable
+    (lipschitzWith_oneStepSeq_heun hK fun n hn ↦ (hh n hn).1).continuous.measurable
   calc wassersteinEDist 2 (μ.map (ψ b)) (μ.map Y)
       ≤ eLpNorm (fun z : E × E ↦ edist z.1 z.2) 2 (μ.map fun x ↦ (ψ b x, Y x)) :=
         wassersteinEDist_le (isCoupling_map_prodMk_of_measurePreserving
