@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.SiegelParabolic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.AdelicChar
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Determinant
 
 /-!
 # Invariance of theta values under rational points of a split space
@@ -87,7 +87,8 @@ theorem slice_rationalVectors_dataWeilRep_rationalEmbedding_levi (a : GL p E)
       W.dataWeilRep s₀ h₄ h₇ (V₀.rationalEmbedding γ₀) (D.slice W μ θ θ₀
         ((FramedHermitianSpace.standard E p).rationalVectors ((a : Matrix p p E)ᴴ *ᵥ ξ)) f) := by
   rw [← D.adelicLevi_eq_rationalEmbedding, D.slice_dataWeilRep_adelicLevi W μ hθ h₄ h₇ hθ₀,
-    W.adelicChar_det_map, Units.val_one, inv_one, one_smul,
+    NumberField.IdeleClassGroup.coe_ofInfiniteIdele_det_map_mul_coe_ofFiniteIdele_det_map (𝓞 E),
+    map_one, Units.val_one, inv_one, one_smul,
     ← FramedHermitianSpace.adelicMulVec_map_rationalVectors_standard]
   simp only [GeneralLinearGroup.val_map_apply,
     conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
@@ -107,17 +108,19 @@ theorem slice_rationalVectors_dataWeilRep_rationalEmbedding_unipotent_zero {j : 
   set Z : Matrix p p E := ((2 : E) * j)⁻¹ • (b + bᴴ) with hZ_def
   have hZ : Zᴴ = -Z := by
     -- `Zᴴ = (conj (2 j))⁻¹ (bᴴ + b) = (−2 j)⁻¹ (b + bᴴ)`, as `conj j = −j`.
-    rw [hZ_def, conjTranspose_smul, star_inv₀, star_mul', hj, conjTranspose_add,
-      conjTranspose_conjTranspose, add_comm bᴴ, star_ofNat, mul_neg, inv_neg, neg_smul]
+    rw [hZ_def, conjTranspose_smul, conjTranspose_add, conjTranspose_conjTranspose, star_inv₀,
+      star_mul', hj, star_ofNat]
+    module
   have hb : D.unipotent hj 0 b = D.unipotent hj 0 ((j : E) • Z) := by
     refine (D.unipotent_eq_unipotent_iff hj).2 ⟨rfl, ?_⟩
     -- `j Z + (j Z)ᴴ = 2 j Z = b + bᴴ`.
-    rw [conjTranspose_smul, hZ, hj, smul_neg, neg_smul, neg_neg, ← two_smul E, smul_smul, hZ_def,
-      smul_smul, mul_inv_cancel₀ (mul_ne_zero two_ne_zero j.ne_zero), one_smul]
-  have hZ₁ : (Z.map (algebraMap E (InfiniteAdeleRing E)))ᴴ = -Z.map (algebraMap E _) := by
-    rw [← conjTranspose_map _ fun x ↦ algebraMap_star_comm x, hZ, Matrix.map_neg _ (map_neg _)]
-  have hZ₂ : (Z.map (algebraMap E 𝔸ᶠ[E]))ᴴ = -Z.map (algebraMap E _) := by
-    rw [← conjTranspose_map _ fun x ↦ algebraMap_star_comm x, hZ, Matrix.map_neg _ (map_neg _)]
+    rw [conjTranspose_smul, hZ, hj, neg_smul_neg, hZ_def]
+    match_scalars <;> field_simp [j.ne_zero] <;> norm_num
+  -- The images of `Z` in `M_p(E_∞)` and `M_p(𝔸_f)` are skew-hermitian.
+  obtain ⟨hZ₁, hZ₂⟩ : (Z.map (algebraMap E (InfiniteAdeleRing E)))ᴴ = -Z.map (algebraMap E _) ∧
+      (Z.map (algebraMap E 𝔸ᶠ[E]))ᴴ = -Z.map (algebraMap E _) := by
+    constructor <;>
+      rw [← conjTranspose_map _ fun x ↦ algebraMap_star_comm x, hZ, Matrix.map_neg _ (map_neg _)]
   -- In adelic terms `n(0, b) = n(0, j Z)`, which multiplies `f[ξ]` by `β_1(ξ, Z ξ) = ψ(r) = 1`
   -- for a rational `r`.
   have hn : V.rationalEmbedding (D.unipotent hj 0 ((j : E) • Z)) = D.adelicUnipotent hj 0
@@ -146,16 +149,12 @@ subgroup of `D` fixes every bounded form `θ` on `𝒮(V)` invariant under the r
 private theorem apply_dataWeilRep_rationalEmbedding_of_mem_parabolic {γ : unitaryGroupOf V.gram}
     (hγ : γ ∈ D.parabolic) (f : W.spaceOfData s) :
     θ (W.dataWeilRep s h₄ h₇ (V.rationalEmbedding γ) f) = θ f := by
-  -- The slices along `D`, for the Haar probabilities and a theta functional `θ₀` of the core.
+  -- The slices along `D`, for the Haar probability and a theta functional `θ₀` of the core.
   let μ : Measure (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
       (FramedHermitianSpace.standard E p).rationalVectors.range) := Measure.addHaarMeasure ⊤
   have : IsProbabilityMeasure μ := ⟨Measure.addHaarMeasure_self⟩
-  let ν₀ : Measure (((Empty → InfiniteAdeleRing E) × (Empty → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E Empty).rationalVectors.range) := Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν₀ := ⟨Measure.addHaarMeasure_self⟩
-  obtain ⟨θ₀, hθ₀⟩ : ∃ θ₀ : W.spaceOfData (1 : Empty → ℤˣ) →L[ℂ] ℂ,
-      IsThetaFunctional (FramedHermitianSpace.standard E Empty).rationalVectors ν₀ θ₀ :=
-    exists_isThetaFunctional (W.isSelfDualLattice_rationalVectors _)
+  obtain ⟨ν₀, θ₀, _, _, hθ₀⟩ :=
+    W.exists_isProbabilityMeasure_isThetaFunctional (FramedHermitianSpace.standard E Empty)
   -- `γ = n(0, b) m(a, γ₀)`, the core having no coordinates.
   have hj : star ((Units.mk0 W.j W.j_ne_zero : Eˣ) : E) = -(Units.mk0 W.j W.j_ne_zero : Eˣ) :=
     W.star_j

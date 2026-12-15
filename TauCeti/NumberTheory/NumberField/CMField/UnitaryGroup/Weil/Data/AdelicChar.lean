@@ -6,20 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Determinant
 
 /-!
 # A scalar determined by its modulus and phase
 
 For Weil data with splitting character `υ` and adelic character `χ_𝔸 = υ |·|^{−1/2}`, a complex
 number `c` with `|c|² = |d|` at an idele class `d`, and `c conj m > 0` for some `m` with
-`m υ(d) ≥ 0`, is `χ_𝔸(d)⁻¹`. The adelic character is trivial at the determinant
-`(det a, det a)` of a rational matrix `a`, a principal idele.
+`m υ(d) ≥ 0`, is `χ_𝔸(d)⁻¹`.
 
 ## Main results
 
 * `TauCeti.WeilData.eq_inv_adelicChar_of_norm_sq_of_phase`.
-* `TauCeti.WeilData.adelicChar_det_map`: `χ_𝔸(det a) = 1` for `a ∈ GL_p(E)`.
 
 ## References
 
@@ -85,16 +82,6 @@ theorem eq_inv_adelicChar_of_norm_sq_of_phase {c m : ℂ} (d : IdeleClassGroup (
       show (2⁻¹ : ℝ) = ((2 : ℕ) : ℝ)⁻¹ by norm_num, Real.pow_rpow_inv_natCast hs.le two_ne_zero]
   rw [W.adelicChar_apply, ← hu_def, ← hN_def, hN, eq_comm, inv_eq_of_mul_eq_one_left]
   rw [← mul_assoc, hcu, ← Complex.ofReal_mul, mul_inv_cancel₀ hs.ne', Complex.ofReal_one]
-
-/-- The adelic character `χ_𝔸` is trivial at the idele `(det a, det a)` of a rational matrix
-`a ∈ GL_p(E)`, which is principal. -/
-theorem adelicChar_det_map {p : Type*} [Fintype p] [DecidableEq p] (a : GL p E) :
-    W.adelicChar (IdeleGroup.ofInfiniteIdele (𝓞 E) E (Matrix.GeneralLinearGroup.det
-        (Matrix.GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) a)) *
-      IdeleGroup.ofFiniteIdele (𝓞 E) E (Matrix.GeneralLinearGroup.det
-        (Matrix.GeneralLinearGroup.map (algebraMap E (FiniteAdeleRing (𝓞 E) E)) a))) = 1 := by
-  rw [← QuotientGroup.mk_mul, IdeleGroup.ofInfiniteIdele_det_map_mul_ofFiniteIdele_det_map (𝓞 E),
-    (QuotientGroup.eq_one_iff _).2 (MonoidHom.mem_range.2 ⟨_, rfl⟩), map_one]
 
 end TauCeti.WeilData
 

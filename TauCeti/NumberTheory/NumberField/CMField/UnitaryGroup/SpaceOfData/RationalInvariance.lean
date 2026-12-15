@@ -70,24 +70,9 @@ theorem apply_dataWeilRep_rationalEmbedding (γ : unitaryGroupOf V.gram) (f : W.
   -- probabilities of the quotients.
   obtain ⟨c, hc⟩ := IsCMField.exists_star_mul_self_eq_neg_one h₄ h₇
   set V' := V.neg (IsCMField.coe_star_mul_self_eq_neg_one hc)
-  let ν : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ V.rationalVectors.range) :=
-    Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν := ⟨Measure.addHaarMeasure_self⟩
-  let ν' : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ V'.rationalVectors.range) :=
-    Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν' := ⟨Measure.addHaarMeasure_self⟩
-  let ν'' : Measure (((n ⊕ n → InfiniteAdeleRing E) × (n ⊕ n → 𝔸ᶠ[E])) ⧸
-      (V.sum V').rationalVectors.range) := Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν'' := ⟨Measure.addHaarMeasure_self⟩
-  obtain ⟨θV, hθV⟩ : ∃ θV : W.spaceOfData s →L[ℂ] ℂ,
-      IsThetaFunctional V.rationalVectors ν θV :=
-    exists_isThetaFunctional (W.isSelfDualLattice_rationalVectors V)
-  obtain ⟨θ', hθ'⟩ : ∃ θ' : W.spaceOfData (-s) →L[ℂ] ℂ,
-      IsThetaFunctional V'.rationalVectors ν' θ' :=
-    exists_isThetaFunctional (W.isSelfDualLattice_rationalVectors V')
-  obtain ⟨Θ, hΘ⟩ : ∃ Θ : W.spaceOfData (Sum.elim s (-s)) →L[ℂ] ℂ,
-      IsThetaFunctional (V.sum V').rationalVectors ν'' Θ :=
-    exists_isThetaFunctional (W.isSelfDualLattice_rationalVectors (V.sum V'))
+  obtain ⟨ν, θV, _, _, hθV⟩ := W.exists_isProbabilityMeasure_isThetaFunctional V
+  obtain ⟨ν', θ', _, _, hθ'⟩ := W.exists_isProbabilityMeasure_isThetaFunctional V'
+  obtain ⟨ν'', Θ, _, _, hΘ⟩ := W.exists_isProbabilityMeasure_isThetaFunctional (V.sum V')
   obtain ⟨k, hk, hΘk⟩ := hΘ.exists_norm_eq_one_apply_boxProd_sum hθV hθ'
   obtain ⟨y, hy⟩ := DFunLike.ne_iff.1 hθ'.ne_zero
   -- `diag(γ, 1)` is a rational point of the split space `V ⊕ V⁻`, so it fixes `Θ`.

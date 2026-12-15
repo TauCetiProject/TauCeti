@@ -17,6 +17,8 @@ determinant of its image in `GL_n(𝔸_{K,f})` is the principal idele of `det a`
 ## Main results
 
 * `NumberField.IdeleGroup.ofInfiniteIdele_det_map_mul_ofFiniteIdele_det_map`.
+* `NumberField.IdeleClassGroup.coe_ofInfiniteIdele_det_map_mul_coe_ofFiniteIdele_det_map`: its
+  idele class is trivial.
 
 ## References
 
@@ -46,3 +48,23 @@ theorem ofInfiniteIdele_det_map_mul_ofFiniteIdele_det_map (a : GL n K) :
   refine Units.ext (Prod.ext ?_ ?_) <;> simp [GeneralLinearGroup.map_det]
 
 end NumberField.IdeleGroup
+
+namespace NumberField.IdeleClassGroup
+
+variable (R : Type*) [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- For `a ∈ GL_n(K)`, the idele class of the idele with infinite component `det a` and finite
+component `det a` is trivial, so every character of the idele class group is `1` there. -/
+theorem coe_ofInfiniteIdele_det_map_mul_coe_ofFiniteIdele_det_map (a : GL n K) :
+    (IdeleGroup.ofInfiniteIdele R K
+        (GeneralLinearGroup.det (GeneralLinearGroup.map (algebraMap K (InfiniteAdeleRing K)) a)) :
+        IdeleClassGroup R K) *
+      (IdeleGroup.ofFiniteIdele R K
+        (GeneralLinearGroup.det (GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) a)) :
+        IdeleClassGroup R K) = 1 := by
+  rw [← QuotientGroup.mk_mul, IdeleGroup.ofInfiniteIdele_det_map_mul_ofFiniteIdele_det_map,
+    QuotientGroup.eq_one_iff]
+  exact MonoidHom.mem_range.2 ⟨_, rfl⟩
+
+end NumberField.IdeleClassGroup
