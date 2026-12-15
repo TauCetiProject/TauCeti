@@ -111,9 +111,7 @@ theorem finrank_iSup_levelRaise_eleven :
 /-- **There is exactly one newform of weight two and trivial nebentypus at level `11`**: these
 newforms are a basis of the new part of `S₂(11, 1)`, which has dimension `1`. -/
 theorem card_newform_eleven : Nat.card {f : Newform 11 2 // f.χ = 1} = 1 := by
-  rw [← Newform.finrank_cuspFormsNew_comap_cuspFormCharSpace,
-    ((cuspFormCharSpace 2 _).equivSubtypeMap _).finrank_eq,
-    Submodule.map_comap_subtype, inf_comm, ← newDimension_def, newDimension_eleven]
+  rw [card_newform_eq_newDimension, newDimension_eleven]
 
 /-! ### Level `22` -/
 
@@ -240,9 +238,7 @@ theorem card_newform_twentySeven : Nat.card {f : Newform 27 2 // f.χ = 1} = 1 :
   have hdiv : Nat.divisors 27 = {1, 3, 9, 27} := by decide
   have hβ : (μ * μ) 27 = 0 :=
     ArithmeticFunction.moebius_mul_moebius_apply_prime_pow Nat.prime_three 3
-  rw [← Newform.finrank_cuspFormsNew_comap_cuspFormCharSpace,
-    ((cuspFormCharSpace 2 _).equivSubtypeMap _).finrank_eq,
-    Submodule.map_comap_subtype, inf_comm]
+  rw [card_newform_eq_newDimension, newDimension_def]
   apply Nat.cast_injective (R := ℤ)
   rw [natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors,
     hdiv, Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_pair (by simp)]

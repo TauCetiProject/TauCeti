@@ -43,8 +43,8 @@ public theorem existsUnique_newform_twentySeven_depletion : ∃! f : Newform 27 
     norm_num
   have ha := (f.forall_dvd_qExpansion_coeff_eq_zero_iff Nat.prime_three).mpr hv 3 dvd_rfl
   refine ⟨ha, fun x ↦ ?_, ?_, (f.L_depletion_eq_iff (p := 3) (by decide) _ _).mpr hv⟩
-  · rw [f.prod_map_one_sub_mul_satakeParameters, f.dirichletLift_apply_eq_zero 3 (by decide), ha]
-    simp
+  · rw [f.prod_map_one_sub_mul_satakeParameters_of_not_coprime (p := 3) (by decide) x, ha,
+      zero_mul, sub_zero]
   · funext s
     rw [f.toEigenform.incompleteL_prime _ Nat.prime_three,
       f.toEigenform.eulerFactorDenom_of_not_coprime (by decide), f.toEigenform_toCuspForm, ha]
