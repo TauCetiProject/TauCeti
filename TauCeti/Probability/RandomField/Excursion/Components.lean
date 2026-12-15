@@ -27,8 +27,8 @@ vanish at the points of `[0, L]` on the level `u`, then the excursion set has
 upcrossing: at a left end `a > 0` with `u < g a`, or with `g a = u` and a negative derivative, the
 excursion set would extend to the left of `a`. Conversely, `0` (when `u ≤ g 0`) and every
 upcrossing are left ends of their components, since `g < u` just before an upcrossing. So the map
-sending a point to its component is a bijection from these points onto the components. No
-finiteness is needed: both sides may be infinite. An upcrossing at `L` gives the one-point
+sending a point to its component is a bijection from these points onto the components, and the
+proof does not require a separate finiteness argument. An upcrossing at `L` gives the one-point
 component `{L}`.
 
 The hypothesis `g 0 ≠ u` cannot be dropped: for `g t = t`, `u = 0` and `L = 1` the excursion set
@@ -136,10 +136,10 @@ private theorem sInf_mem_connectedComponentIn (hg : ContinuousOn g (Icc 0 L))
     exact this.mono fun s hs => by rw [heq]; exact (neg_lt_neg_iff.1 hs).le
   · exact mem_upcrossings_of_hasDerivAt haS.1 heq.symm hda hpos
 
-/-- **Components and upcrossings**: if `g` is continuous on `[0, L]`,
-`0 ≤ L`, `g 0 ≠ u`, and the derivative of `g` does not vanish at the points of `[0, L]` on the
-level `u`, then the excursion set `{t ∈ [0, L] | u ≤ g t}` has `1_{u ≤ g 0}` plus the number of
-upcrossings of `u` in `[0, L]` connected components (both sides may be `⊤`). -/
+/-- **Components and upcrossings**: if `0 ≤ L`, `g` is continuous on `[0, L]`, `g 0 ≠ u`, and the
+derivative of `g` does not vanish at the points of `[0, L]` on the level `u`, then the excursion
+set `{t ∈ [0, L] | u ≤ g t}` has `1_{u ≤ g 0}` plus the number of upcrossings of `u` in `[0, L]`
+connected components. -/
 theorem encard_excursionComponents_eq_of_continuousOn
     (hg : ContinuousOn g (Icc 0 L)) (hL : 0 ≤ L) (h0 : g 0 ≠ u)
     (hreg : ∀ t ∈ Icc 0 L, g t = u → deriv g t ≠ 0) :
