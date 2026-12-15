@@ -66,6 +66,9 @@ charts whose source does not contain `x`
   test topology of any covering family of smooth frames, continuously identified with bundle tests.
 * `TauCeti.BundleTest.ofCompactSpace`: on a compact manifold, all smooth sections, linearly
   identified with bundle tests.
+* `TauCeti.BundleTest.ofCompactSpaceCLE`: on a compact manifold, the smooth sections with the
+  `C^∞` topology of a covering family of smooth frames, continuously identified with the bundle
+  tests.
 * `Bundle.Trivialization.chartTestCLM`: extension of native test functions on a chart target to
   bundle tests, as a continuous linear map.
 * `Bundle.Trivialization.chartTestCLE`: for a chart defined on all of `M`, the same extension as an
@@ -329,6 +332,52 @@ theorem ofCompactlySupportedCLE_symm_apply (s : BundleTest I F V) (x : M) :
   let _ := compactlySupportedTopology (I := I) (n := ∞) e U hU
   -- Native test evaluation is evaluation after the inverse original algebraic wrapper.
   rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv, ofCompactlySupportedCLE_toLinearEquiv]
+
+section CompactSpace
+
+variable [CompactSpace M]
+
+/-- **Smooth sections of a compact manifold are bundle tests.** On a compact manifold, the smooth
+sections with the `C^∞` topology `ContMDiffSection.frameTopology` of any covering family of smooth
+frames are continuously linearly equivalent to the bundle tests, through
+`TauCeti.BundleTest.ofCompactSpace`. This follows from
+`ContMDiffSection.compactlySupportedTopology_eq_induced`, by which on a compact base the test
+topology is the one induced from the `C^∞` topology of all sections. -/
+def ofCompactSpaceCLE :
+    let _ := frameTopology (I := I) (n := ∞) e U hU
+    Cₛ^∞⟮I; F, V⟯ ≃L[ℝ] BundleTest I F V := by
+  let _ := frameTopology (I := I) (n := ∞) e U hU
+  let _ := compactlySupportedTopology (I := I) (n := ∞) e U hU
+  have hind := compactlySupportedTopology_eq_induced (I := I) (n := ∞) e U hU
+  refine ContinuousLinearEquiv.mk (ofCompactSpace I F V) ?_ ?_
+  · -- `ofCompactSpace` is the inclusion into compactly supported sections, which carry the
+    -- topology induced from all sections, followed by `ofCompactlySupportedCLE`.
+    refine ((ofCompactlySupportedCLE e U hU hcover).continuous.comp (f := fun s ↦
+      (⟨s, compactlySupported_eq_top (I := I) (F := F) (n := ∞) (V := V) ▸ Submodule.mem_top⟩ :
+        compactlySupported I F ∞ V)) ?_).congr fun s ↦ ext fun x ↦ by simp
+    rw [hind]
+    exact continuous_induced_rng.2 continuous_id
+  · -- The inverse is `ofCompactlySupportedCLE⁻¹` followed by forgetting the compact support.
+    refine (continuous_val_compactlySupportedTopology (I := I) (n := ∞) e U hU).comp
+      (ofCompactlySupportedCLE e U hU hcover).symm.continuous |>.congr fun φ ↦ ?_
+    exact ContMDiffSection.ext fun x ↦ by simp
+
+/-- As a map, `TauCeti.BundleTest.ofCompactSpaceCLE` is `TauCeti.BundleTest.ofCompactSpace`. -/
+@[simp]
+theorem coe_ofCompactSpaceCLE :
+    let _ := frameTopology (I := I) (n := ∞) e U hU
+    ⇑(ofCompactSpaceCLE e U hU hcover) = ofCompactSpace I F V :=
+  (rfl)
+
+/-- As a map, the inverse of `TauCeti.BundleTest.ofCompactSpaceCLE` is the inverse of
+`TauCeti.BundleTest.ofCompactSpace`. -/
+@[simp]
+theorem coe_ofCompactSpaceCLE_symm :
+    let _ := frameTopology (I := I) (n := ∞) e U hU
+    ⇑(ofCompactSpaceCLE e U hU hcover).symm = (ofCompactSpace I F V).symm :=
+  (rfl)
+
+end CompactSpace
 
 end CompactlySupportedCLE
 

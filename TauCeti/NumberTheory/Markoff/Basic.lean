@@ -107,6 +107,10 @@ theorem mem_markoffSet {x : Fin 3 → R} :
     x ∈ markoffSet R ↔ x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = 3 * x 0 * x 1 * x 2 := by
   rw [mem_markoffSet_iff_markoffForm_eq_zero, markoffForm_eq, sub_eq_zero]
 
+/-- Membership in the Markoff surface is decidable by its coordinate equation. -/
+instance [DecidableEq R] : DecidablePred (· ∈ markoffSet R) :=
+  fun _ => decidable_of_iff' _ mem_markoffSet
+
 /-- The origin lies on the Markoff surface. -/
 @[simp]
 theorem zero_mem_markoffSet : (0 : Fin 3 → R) ∈ markoffSet R := by
@@ -140,6 +144,10 @@ def markoffSetNonzero (R : Type*) [CommRing R] : Set (Fin 3 → R) :=
 theorem mem_markoffSetNonzero {x : Fin 3 → R} :
     x ∈ markoffSetNonzero R ↔ x ∈ markoffSet R ∧ x ≠ 0 :=
   Set.mem_sdiff_singleton
+
+/-- Membership in the nonzero locus is decidable over a ring with decidable equality. -/
+instance [DecidableEq R] : DecidablePred (· ∈ markoffSetNonzero R) :=
+  fun _ => decidable_of_iff' _ mem_markoffSetNonzero
 
 /-- The nonzero locus is contained in the Markoff surface. -/
 theorem markoffSetNonzero_subset_markoffSet : markoffSetNonzero R ⊆ markoffSet R :=
@@ -188,7 +196,7 @@ theorem apply_add_one_mul_apply_add_two_comp_perm (σ : Equiv.Perm (Fin 3)) (i :
 /-- The Vieta move `R_i`: replace the `i`-th coordinate `x_i` of a triple by
 `3 x_{i+1} x_{i+2} - x_i`, the other root of the Markoff equation viewed as a quadratic in that
 coordinate, and keep the other two coordinates. It is defined on all of `R³`. -/
-def markoffVieta (i : Fin 3) (x : Fin 3 → R) : Fin 3 → R :=
+@[expose] def markoffVieta (i : Fin 3) (x : Fin 3 → R) : Fin 3 → R :=
   Function.update x i (3 * x (i + 1) * x (i + 2) - x i)
 
 /-- The Vieta move `R_i` replaces `x_i` by `3 x_{i+1} x_{i+2} - x_i`. -/
@@ -201,6 +209,11 @@ theorem markoffVieta_apply_self (i : Fin 3) (x : Fin 3 → R) :
 @[simp]
 theorem markoffVieta_apply_of_ne {i j : Fin 3} (h : j ≠ i) (x : Fin 3 → R) :
     markoffVieta i x j = x j := by
+  simp [markoffVieta, h]
+
+/-- When three vanishes, a Vieta move simply negates the selected coordinate. -/
+theorem markoffVieta_eq_update_neg (h : (3 : R) = 0) (i : Fin 3) (x : Fin 3 → R) :
+    markoffVieta i x = Function.update x i (-x i) := by
   simp [markoffVieta, h]
 
 /-- The old and the new `i`-th coordinate are the two roots of a quadratic, so they sum to

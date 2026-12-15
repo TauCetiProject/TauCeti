@@ -96,7 +96,8 @@ private theorem hasFDerivWithinAt_comp_extChartAt_symm {f : M → F} (x₀ : M) 
   have key (w : E) : (chartCoeff A x₀ z).flip ((f ∘ (extChartAt I x₀).symm) z) w =
       mfderiv I 𝓘(ℝ, F) f ((extChartAt I x₀).symm z)
         (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x₀).symm (range I) z w) := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, hfA]
+    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply, hfA]
     simp [chartCoeff_apply, RoughForm.inChartAt_apply, Matrix.vec_single_eq_const]
   exact h.congr_fderiv (ContinuousLinearMap.ext key).symm
 

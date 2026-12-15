@@ -57,7 +57,7 @@ theorem FourierBound.strongDual (hp : p ≠ ∞) (h : FourierBound X V p q A) :
   refine hG.continuous_fourier.aestronglyMeasurable
     |>.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le (p := p) fun g hg => ?_
   have hgp : MemLp g p volume :=
-    (SimpleFunc.memLp_iff_integrable (zero_lt_one.trans_le Fact.out).ne' hp).2 hg
+    (SimpleFunc.memLp_iff_integrable hp).2 hg
   -- Move the Fourier integral from `G` to `g`.
   have hself := hG.integral_bilin_fourier_eq hg (ContinuousLinearMap.id ℂ (StrongDual ℂ X))
   simp only [ContinuousLinearMap.id_apply] at hself

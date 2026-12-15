@@ -116,7 +116,8 @@ theorem prod_map_standardTameCover_eq_map_relNorm [NeZero e] [IsDedekindDomain A
     [IsDedekindDomain (standardTameCover A f e)] (hζ : IsPrimitiveRoot ζ e) (hf : f ≠ 0)
     (hσ : σ (AdjoinRoot.root _) = algebraMap A _ ζ * AdjoinRoot.root _)
     (I : Ideal (standardTameCover A f e)) :
-    ∏ i ∈ Finset.range e, I.map (σ ^ i) = (Ideal.relNorm A I).map (algebraMap A _) := by
+    ∏ i ∈ Finset.range e, I.map (↑(σ ^ i) : _ →+* standardTameCover A f e) =
+      (Ideal.relNorm A I).map (algebraMap A _) := by
   have := (monic_X_pow_sub_C f (NeZero.ne e)).free_adjoinRoot
   refine Ideal.prod_map_algEquiv_eq_map_relNorm ?_ (fun x ↦ ?_) I
   · rw [Finset.card_range, (standardTameCover_free A f e NeZero.one_le).2]
@@ -136,10 +137,10 @@ theorem prod_classGroupMulEquiv_standardTameCover_eq_one [NeZero e] [IsDomain A]
   simp only [ClassGroup.mulEquiv_mk0]
   rw [← map_prod, ClassGroup.mk0_eq_one_iff, Submonoid.coe_finsetProd]
   -- the class of `∏ σ ^ i (I)` is that of the extension of the principal ideal `relNorm A I`
-  have key : ∀ i, Ideal.map (σ ^ i).toRingEquiv (I : Ideal (standardTameCover A f e)) =
-      Ideal.map (σ ^ i) (I : Ideal (standardTameCover A f e)) := fun i ↦ by
-    ext y
-    simp [Ideal.mem_map_of_equiv]
+  have key : ∀ i, Ideal.map (↑(σ ^ i).toRingEquiv : _ →+* standardTameCover A f e)
+      (I : Ideal (standardTameCover A f e)) =
+      Ideal.map (↑(σ ^ i) : _ →+* standardTameCover A f e)
+        (I : Ideal (standardTameCover A f e)) := fun _ ↦ rfl
   simp only [key]
   rw [prod_map_standardTameCover_eq_map_relNorm hζ hf hσ]
   have : (Ideal.relNorm A (I : Ideal (standardTameCover A f e))).IsPrincipal :=

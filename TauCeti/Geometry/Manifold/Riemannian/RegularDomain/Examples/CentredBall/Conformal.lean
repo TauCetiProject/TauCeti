@@ -119,7 +119,8 @@ theorem boundarySecondFundamentalForm_closedBallSublevel_rescale
       -(fderiv ℝ Φ q ((q : {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)}) - c) / R) := by
     rw [mvfderiv_comp_apply_of_differentiableAt (hΦ.differentiable (by simp) _)
       ((contMDiff_subtypeVal_closedBallSublevel c hR hn _).mdifferentiableAt (by simp)),
-      mvfderiv_apply_eq_mfderiv_apply, mfderiv_inwardUnitNormal_closedBallSublevel c hR hn q]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mfderiv_inwardUnitNormal_closedBallSublevel c hR hn q]
     simp only [map_neg, map_smul, smul_eq_mul]
     ring
   -- The `letI` around the unscaled metric is definitionally `closedBallSublevelRiemannianBundle`

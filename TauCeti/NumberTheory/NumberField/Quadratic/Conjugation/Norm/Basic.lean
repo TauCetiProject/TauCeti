@@ -125,15 +125,15 @@ private noncomputable def ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ 
 ring homomorphism. -/
 private theorem map_ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (J : Ideal (𝓞 K)) :
-    Ideal.map (ringOfIntegersQuadraticConjₐ hmin hgen) J =
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) J :=
+    Ideal.map (ringOfIntegersQuadraticConjₐ hmin hgen : 𝓞 K →+* 𝓞 K) J =
+      Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) J :=
   rfl
 
 /-- **The norm-ideal identity.** For quadratic conjugation `σ = ringOfIntegersQuadraticConj`, the
 product `I · σI` is the extension to `𝓞 K` of the relative norm ideal `relNorm ℤ I`. -/
 @[simp] theorem mul_map_ringOfIntegersQuadraticConj_eq_map_relNorm
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (I : Ideal (𝓞 K)) :
-    I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I
+    I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) I
       = Ideal.map (algebraMap ℤ (𝓞 K)) (Ideal.relNorm ℤ I) := by
   -- the case `τ = (id, σ)` of the conjugate-product identity, since `N(x) = x · σx`
   have h := Ideal.prod_map_algEquiv_eq_map_relNorm (s := Finset.univ)
@@ -152,7 +152,7 @@ the product `I · σI` is a principal ideal, for every ideal `I` of `𝓞 K`. Th
 genus-theoretic hypothesis fed to `mulEquiv_ringOfIntegersQuadraticConj_apply_eq_inv`. -/
 theorem isPrincipal_mul_map_ringOfIntegersQuadraticConj
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (I : Ideal (𝓞 K)) :
-    (I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I).IsPrincipal := by
+    (I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) I).IsPrincipal := by
   -- `I · σI` is the extension of the principal `ℤ`-ideal `relNorm ℤ I`, hence principal.
   rw [mul_map_ringOfIntegersQuadraticConj_eq_map_relNorm hmin hgen I]
   have : (Ideal.relNorm ℤ I).IsPrincipal := IsPrincipalIdealRing.principal _

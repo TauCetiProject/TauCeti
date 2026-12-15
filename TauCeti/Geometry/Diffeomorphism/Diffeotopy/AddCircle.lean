@@ -10,16 +10,16 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import Mathlib.Geometry.Manifold.Algebra.Structures
-import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.Deriv.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.SinSqWeight
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Parametric
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Lift
 import TauCeti.Topology.Instances.AddCircle.Lift
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Interpolating circle diffeomorphisms to the identity
@@ -39,9 +39,10 @@ family of lifts, `L (s, x + T) = L (s, x) + T`, with positive derivative in `x`,
 `(a, [x]) ↦ (a, [L (κ a, x)])` is a `C^n` diffeomorphism of `N × AddCircle T`. The forward map is
 smooth because the quotient map `ℝ → AddCircle T` is a local diffeomorphism. For the inverse, each
 slice `L (s, ·)` is a bijection of `ℝ` with positive derivative, so the inverses of the slices are
-jointly `C^n` by the inverse function theorem for smooth families of diffeomorphisms
-(`ContDiffOn.parametric_invFun_of_injective_fderiv`); they again form a family of lifts, which
-descends to the circle.
+jointly `C^n` for `n ≠ 0` by the parametric inverse function theorem
+(`ContDiffOn.parametric_invFun_of_injective_fderiv`). For `n = 0`, strict monotonicity gives
+joint continuity by `TauCeti.continuous_parametric_invFun_of_strictMono`.
+In either case the inverse family descends to the circle.
 
 Every `C^n` diffeomorphism `φ` of the circle, `n ≠ 0`, has such a presentation, or the mirror
 one: by `Diffeomorph.exists_addCircle_lift` it has a `C^n` lift with either
@@ -64,7 +65,7 @@ reflection `θ ↦ -θ`.
 ## Main results
 
 * `AddCircle.diffeotopyOfLift_final_apply_coe`: every orientation-preserving `C^n` diffeomorphism
-  of the circle, `n ≠ 0`, presented by a lift, is the final map of a diffeotopy.
+  of the circle presented by a lift with positive derivative is the final map of a diffeotopy.
 * `AddCircle.exists_diffeotopyOfLift_apply_coe_eq`: every interpolation `x ↦ x + s * (F x - x)`,
   `s ∈ [0, 1]`, is a time slice of this diffeotopy.
 * `Diffeomorph.exists_diffeotopy_final_eq_or_final_eq_comp_neg`: every `C^n` diffeomorphism `φ` of
@@ -100,45 +101,54 @@ variable {T : ℝ} [Fact (0 < T)] {n : ℕ∞ω} {L : ℝ × ℝ → ℝ}
 
 section Plane
 
-variable (hL : ContDiff ℝ n L) (hn : n ≠ 0) (hper : ∀ s x, L (s, x + T) = L (s, x) + T)
+variable (hL : ContDiff ℝ n L) (hper : ∀ s x, L (s, x + T) = L (s, x) + T)
   (hpos : ∀ s x, 0 < deriv (fun y ↦ L (s, y)) x)
 
-include hL hn in
-private theorem hasDerivAt_slice (s x : ℝ) :
-    HasDerivAt (fun y ↦ L (s, y)) (deriv (fun y ↦ L (s, y)) x) x :=
-  (TauCeti.hasDerivAt_slice_right ((hL.differentiable hn) (s, x))).differentiableAt.hasDerivAt
-
-include hL hn hper hpos in
-/-- Each slice `L (s, ·)` is a lift with positive derivative, hence a bijection of `ℝ`. -/
-private theorem bijective_slice (s : ℝ) : Bijective fun x ↦ L (s, x) := by
-  obtain ⟨G, hl, hr, -⟩ := exists_lift_inverse (hasDerivAt_slice hL hn s) (hper s) (hpos s)
-  exact ⟨hl.injective, hr.surjective⟩
+omit [Fact (0 < T)]
 
 variable (L) in
-/-- The inverse family of lifts: `L (s, invLift s y) = y`. -/
+/-- The choice of inverse for each slice. For surjective slices, `L (s, invLift L (s, y)) = y`. -/
 private def invLift (q : ℝ × ℝ) : ℝ := invFun (fun x ↦ L (q.1, x)) q.2
 
-include hL hn hper hpos in
-private theorem apply_invLift (s y : ℝ) : L (s, invLift L (s, y)) = y :=
-  rightInverse_invFun (bijective_slice hL hn hper hpos s).2 y
+include hper in
+private theorem apply_invLift (hT : T ≠ 0) (s : ℝ) (hc : Continuous fun x ↦ L (s, x)) (y : ℝ) :
+    L (s, invLift L (s, y)) = y :=
+  rightInverse_invFun (hc.surjective_of_forall_add_eq_add hT (hper s)) y
 
-include hL hn hper hpos in
+include hpos in
 private theorem invLift_apply (s x : ℝ) : invLift L (s, L (s, x)) = x :=
-  leftInverse_invFun (bijective_slice hL hn hper hpos s).1 x
+  leftInverse_invFun (strictMono_of_deriv_pos (hpos s)).injective x
 
-include hL hn hper hpos in
+include hper hpos in
 private theorem invLift_add_period (s y : ℝ) : invLift L (s, y + T) = invLift L (s, y) + T := by
-  conv_lhs => rw [← apply_invLift hL hn hper hpos s y, ← hper]
-  exact invLift_apply hL hn hper hpos s _
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp
+  have hc : Continuous fun x ↦ L (s, x) := continuous_iff_continuousAt.2 fun x ↦
+    (differentiableAt_of_deriv_ne_zero (hpos s x).ne').continuousAt
+  have hshift : Semiconj (fun x ↦ L (s, x)) (· + T) (· + T) := hper s
+  exact hshift.inverse_left (f' := fun z ↦ invLift L (s, z))
+    (invLift_apply hpos s) (apply_invLift hper hT s hc) y
 
-include hL hn hper hpos in
-/-- The inverse family of lifts is `C^n`, by the inverse function theorem for smooth families of
-diffeomorphisms. -/
-private theorem contDiff_invLift : ContDiff ℝ n (invLift L) := by
+include hL hper hpos in
+/-- Invert the slices jointly by comparing with constant levels at order zero and by the
+parametric inverse function theorem at positive orders. -/
+private theorem contDiff_invLift (hT : T ≠ 0) : ContDiff ℝ n (invLift L) := by
+  have hm (s : ℝ) := strictMono_of_deriv_pos (hpos s)
+  have hc (s : ℝ) : Continuous fun x ↦ L (s, x) :=
+    hL.continuous.comp (continuous_const.prodMk continuous_id)
+  have hbij (s : ℝ) : Bijective fun x ↦ L (s, x) :=
+    ⟨(hm s).injective, (hc s).surjective_of_forall_add_eq_add hT (hper s)⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact contDiff_zero.2 (TauCeti.continuous_parametric_invFun_of_strictMono
+      (f := fun s x ↦ L (s, x))
+      (fun _ ↦ hL.continuous.comp (continuous_id.prodMk continuous_const)) hm
+      (fun s ↦ (hbij s).surjective))
   have h := (hL.contDiffOn (s := univ ×ˢ univ)).parametric_invFun_of_injective_fderiv
-    isOpen_univ (ENat.one_le_iff_ne_zero_withTop.2 hn) (fun s _ ↦ bijective_slice hL hn hper hpos s)
+    isOpen_univ (ENat.one_le_iff_ne_zero_withTop.2 hn)
+    (fun s _ ↦ hbij s)
     (fun s _ x u v huv ↦ by
-      rw [(hasDerivAt_slice hL hn s x).hasFDerivAt.fderiv] at huv
+      have hd := (differentiableAt_of_deriv_ne_zero (hpos s x).ne').hasDerivAt
+      rw [hd.hasFDerivAt.fderiv] at huv
       simpa [(hpos s x).ne'] using huv) rfl
   rwa [univ_prod_univ, contDiffOn_univ] at h
 
@@ -170,7 +180,7 @@ private theorem contMDiff_descend {M : N × ℝ → ℝ} (hM : ∀ a x, M (a, x 
     le_rfl]
   exact contMDiff_fst.prodMk ((contMDiff_coe T n).comp hM')
 
-variable (hL : ContDiff ℝ n L) (hn : n ≠ 0) (hper : ∀ s x, L (s, x + T) = L (s, x) + T)
+variable (hL : ContDiff ℝ n L) (hper : ∀ s x, L (s, x + T) = L (s, x) + T)
   (hpos : ∀ s x, 0 < deriv (fun y ↦ L (s, y)) x) (κ : N → ℝ) (hκ : ContMDiff I' 𝓘(ℝ) n κ)
 
 /-- **A smooth family of circle diffeomorphisms.** For a `C^n` family `L` of lifts,
@@ -182,39 +192,41 @@ def prodDiffeomorphOfLift :
     (N × AddCircle T) ≃ₘ^n⟮I'.prod 𝓘(ℝ), I'.prod 𝓘(ℝ)⟯ N × AddCircle T where
   toFun := descend (fun p ↦ L (κ p.1, p.2)) fun _ _ ↦ hper _ _
   invFun := descend (fun p ↦ invLift L (κ p.1, p.2))
-    fun _ _ ↦ invLift_add_period hL hn hper hpos _ _
+    fun _ _ ↦ invLift_add_period hper hpos _ _
   left_inv := fun ⟨a, θ⟩ ↦ by
     induction θ using QuotientAddGroup.induction_on with
-    | H x => rw [descend_coe, descend_coe, invLift_apply hL hn hper hpos]
+    | H x => rw [descend_coe, descend_coe, invLift_apply hpos]
   right_inv := fun ⟨a, θ⟩ ↦ by
     induction θ using QuotientAddGroup.induction_on with
-    | H y => rw [descend_coe, descend_coe, apply_invLift hL hn hper hpos]
+    | H y =>
+      rw [descend_coe, descend_coe, apply_invLift hper (Fact.out : 0 < T).ne' (κ a)
+        (hL.continuous.comp (continuous_const.prodMk continuous_id))]
   contMDiff_toFun := contMDiff_descend (M := fun p ↦ L (κ p.1, p.2)) (fun _ _ ↦ hper _ _)
     (hL.contMDiff.comp ((hκ.comp contMDiff_fst).prodMk_space contMDiff_snd))
   contMDiff_invFun := contMDiff_descend (M := fun p ↦ invLift L (κ p.1, p.2))
-    (fun _ _ ↦ invLift_add_period hL hn hper hpos _ _)
-    ((contDiff_invLift hL hn hper hpos).contMDiff.comp
+    (fun _ _ ↦ invLift_add_period hper hpos _ _)
+    ((contDiff_invLift hL hper hpos (Fact.out : 0 < T).ne').contMDiff.comp
       ((hκ.comp contMDiff_fst).prodMk_space contMDiff_snd))
 
 @[simp]
 theorem prodDiffeomorphOfLift_apply_coe (a : N) (x : ℝ) :
-    prodDiffeomorphOfLift hL hn hper hpos κ hκ (a, (x : AddCircle T)) =
+    prodDiffeomorphOfLift hL hper hpos κ hκ (a, (x : AddCircle T)) =
       (a, (L (κ a, x) : AddCircle T)) := (rfl)
 
 @[simp]
 theorem fst_prodDiffeomorphOfLift (p : N × AddCircle T) :
-    (prodDiffeomorphOfLift hL hn hper hpos κ hκ p).1 = p.1 := (rfl)
+    (prodDiffeomorphOfLift hL hper hpos κ hκ p).1 = p.1 := (rfl)
 
 @[simp]
 theorem fst_prodDiffeomorphOfLift_symm (p : N × AddCircle T) :
-    ((prodDiffeomorphOfLift hL hn hper hpos κ hκ).symm p).1 = p.1 := (rfl)
+    ((prodDiffeomorphOfLift hL hper hpos κ hκ).symm p).1 = p.1 := (rfl)
 
 /-- The inverse of `prodDiffeomorphOfLift` undoes the lift `L (κ a, ·)` on the slice at `a`. -/
 @[simp]
 theorem prodDiffeomorphOfLift_symm_apply_coe (a : N) (x : ℝ) :
-    (prodDiffeomorphOfLift hL hn hper hpos κ hκ).symm (a, (L (κ a, x) : AddCircle T)) =
+    (prodDiffeomorphOfLift hL hper hpos κ hκ).symm (a, (L (κ a, x) : AddCircle T)) =
       (a, (x : AddCircle T)) := by
-  rw [← prodDiffeomorphOfLift_apply_coe hL hn hper hpos κ hκ a x, Diffeomorph.symm_apply_apply]
+  rw [← prodDiffeomorphOfLift_apply_coe hL hper hpos κ hκ a x, Diffeomorph.symm_apply_apply]
 
 end Family
 
@@ -272,27 +284,27 @@ private theorem interpolate_add_period (hper : ∀ x, F (x + T) = F x + T) (s x 
 
 /-- For a weight in `[0, 1]`, the interpolating lifts have positive derivative
 `1 - w s + w s * F'` (`AddCircle.one_sub_add_mul_pos`). -/
-private theorem deriv_interpolate_pos (hw : ∀ s, w s ∈ Icc 0 1) (hF : ContDiff ℝ n F)
-    (hn : n ≠ 0) (hpos : ∀ x, 0 < deriv F x) (s x : ℝ) :
+private theorem deriv_interpolate_pos (hw : ∀ s, w s ∈ Icc 0 1)
+    (hpos : ∀ x, 0 < deriv F x) (s x : ℝ) :
     0 < deriv (fun y ↦ interpolate w F (s, y)) x := by
   have hd : HasDerivAt (fun y ↦ interpolate w F (s, y)) (1 - w s + w s * deriv F x) x :=
-    hasDerivAt_add_mul_sub ((hF.differentiable hn) x).hasDerivAt (w s)
+    hasDerivAt_add_mul_sub (differentiableAt_of_deriv_ne_zero (hpos x).ne').hasDerivAt (w s)
   rw [hd.deriv]
   exact one_sub_add_mul_pos (hw s).1 (hw s).2 (hpos x)
 
-variable (hF : ContDiff ℝ n F) (hn : n ≠ 0) (hper : ∀ x, F (x + T) = F x + T)
+variable (hF : ContDiff ℝ n F) (hper : ∀ x, F (x + T) = F x + T)
   (hpos : ∀ x, 0 < deriv F x)
 
 /-- **Orientation-preserving circle diffeomorphisms are diffeotopic to the identity.** For a `C^n`
-lift `F`, `n ≠ 0`, with `F (x + T) = F x + T` and `F' > 0`, the diffeotopy of `AddCircle T` which at
+lift `F` with `F (x + T) = F x + T` and `F' > 0`, the diffeotopy of `AddCircle T` which at
 time `t` is the circle diffeomorphism with lift `x ↦ x + sin (π t / 2) ^ 2 (F x - x)`. It starts at
 the identity and ends at the diffeomorphism with lift `F`. -/
 def diffeotopyOfLift : TauCeti.Diffeotopy 𝓘(ℝ) n (AddCircle T) where
   toDiffeomorph := prodDiffeomorphOfLift (L := interpolate sinSqWeight F)
-    (contDiff_interpolate contDiff_sinSqWeight hF) hn (fun _ ↦ interpolate_add_period hper _)
-    (deriv_interpolate_pos sinSqWeight_mem hF hn hpos) (fun t : I ↦ (t : ℝ))
+    (contDiff_interpolate contDiff_sinSqWeight hF) (fun _ ↦ interpolate_add_period hper _)
+    (deriv_interpolate_pos sinSqWeight_mem hpos) (fun t : I ↦ (t : ℝ))
     contMDiff_subtypeVal_Icc
-  fst_apply := fst_prodDiffeomorphOfLift _ _ _ _ _ _
+  fst_apply := fst_prodDiffeomorphOfLift _ _ _ _ _
   snd_apply_zero' θ := by
     induction θ using QuotientAddGroup.induction_on with
     | H x => simp [interpolate]
@@ -301,21 +313,21 @@ def diffeotopyOfLift : TauCeti.Diffeotopy 𝓘(ℝ) n (AddCircle T) where
 `x ↦ x + sin (π t / 2) ^ 2 (F x - x)`. -/
 @[simp]
 theorem diffeotopyOfLift_apply_coe (t : I) (x : ℝ) :
-    diffeotopyOfLift hF hn hper hpos (t, (x : AddCircle T)) =
+    diffeotopyOfLift hF hper hpos (t, (x : AddCircle T)) =
       ((x + Real.sin (Real.pi * t / 2) ^ 2 * (F x - x) : ℝ) : AddCircle T) := by
   rw [← sinSqWeight_def]
   rfl
 
 /-- The diffeotopy `diffeotopyOfLift` ends at the circle diffeomorphism with lift `F`. -/
 theorem diffeotopyOfLift_final_apply_coe (x : ℝ) :
-    (diffeotopyOfLift hF hn hper hpos).final x = (F x : AddCircle T) := by
+    (diffeotopyOfLift hF hper hpos).final x = (F x : AddCircle T) := by
   rw [TauCeti.Diffeotopy.final_apply, diffeotopyOfLift_apply_coe, Set.Icc.coe_one, mul_one,
     Real.sin_pi_div_two, one_pow, one_mul, add_sub_cancel]
 
 /-- Every interpolation weight `s ∈ [0, 1]` occurs along the diffeotopy `diffeotopyOfLift`: at some
 time `t` it is the circle map with lift `x ↦ x + s * (F x - x)`. -/
 theorem exists_diffeotopyOfLift_apply_coe_eq {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
-    ∃ t : I, ∀ x : ℝ, diffeotopyOfLift hF hn hper hpos (t, (x : AddCircle T)) =
+    ∃ t : I, ∀ x : ℝ, diffeotopyOfLift hF hper hpos (t, (x : AddCircle T)) =
       ((x + s * (F x - x) : ℝ) : AddCircle T) := by
   -- The weight rises continuously from `0` to `1`, so it takes the value `s`.
   have hends : Icc (sinSqWeight 0) (sinSqWeight 1) = Icc 0 1 := by
@@ -333,64 +345,64 @@ section Collar
 
 variable {N E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {J : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
-  {F : ℝ → ℝ} {n : ℕ∞} (hF : ContDiff ℝ n F) (hn : n ≠ 0)
+  {F : ℝ → ℝ} {n : ℕ∞} (hF : ContDiff ℝ n F)
   (hper : ∀ x, F (x + T) = F x + T) (hpos : ∀ x, 0 < deriv F x)
   (depth : N → ℝ) (hdepth : ContMDiff J 𝓘(ℝ) n depth)
 
-/-- **Extension of a circle diffeomorphism across a product collar.** For a `C^n` lift `F`,
-`n ≠ 0`, with `F (x + T) = F x + T` and `F' > 0`, and a smooth depth function on `N`, this is
+/-- **Extension of a circle diffeomorphism across a product collar.** For a `C^n` lift `F`
+with `F (x + T) = F x + T` and `F' > 0`, and a smooth depth function on `N`, this is
 `(r, [x]) ↦ (r, [x + smoothTransition (1 - depth r) (F x - x)])`.
 It is the circle diffeomorphism with lift `F` at depths at most zero and the identity at depths
 at least one. The parameter manifold may have boundary, allowing inward half-collars. -/
 def collarDiffeomorphOfLift :
     (N × AddCircle T) ≃ₘ^n⟮J.prod 𝓘(ℝ), J.prod 𝓘(ℝ)⟯ N × AddCircle T :=
   prodDiffeomorphOfLift (L := interpolate Real.smoothTransition F)
-    (contDiff_interpolate Real.smoothTransition.contDiff hF) (by exact_mod_cast hn)
+    (contDiff_interpolate Real.smoothTransition.contDiff hF)
     (fun _ ↦ interpolate_add_period hper _)
     (deriv_interpolate_pos (fun s ↦ ⟨Real.smoothTransition.nonneg s,
-      Real.smoothTransition.le_one s⟩) hF (by exact_mod_cast hn) hpos)
+      Real.smoothTransition.le_one s⟩) hpos)
     (fun r ↦ 1 - depth r) (contMDiff_const.sub hdepth)
 
 @[simp]
 theorem collarDiffeomorphOfLift_apply_coe (r : N) (x : ℝ) :
-    collarDiffeomorphOfLift hF hn hper hpos depth hdepth (r, (x : AddCircle T)) =
+    collarDiffeomorphOfLift hF hper hpos depth hdepth (r, (x : AddCircle T)) =
       (r, ((x + Real.smoothTransition (1 - depth r) * (F x - x) : ℝ) : AddCircle T)) :=
   (rfl)
 
 @[simp]
 theorem fst_collarDiffeomorphOfLift (p : N × AddCircle T) :
-    (collarDiffeomorphOfLift hF hn hper hpos depth hdepth p).1 = p.1 := (rfl)
+    (collarDiffeomorphOfLift hF hper hpos depth hdepth p).1 = p.1 := (rfl)
 
 @[simp]
 theorem fst_collarDiffeomorphOfLift_symm (p : N × AddCircle T) :
-    ((collarDiffeomorphOfLift hF hn hper hpos depth hdepth).symm p).1 = p.1 := (rfl)
+    ((collarDiffeomorphOfLift hF hper hpos depth hdepth).symm p).1 = p.1 := (rfl)
 
 /-- At nonpositive depth, the collar map is the circle diffeomorphism with lift `F`. -/
 theorem collarDiffeomorphOfLift_apply_coe_of_nonpos {r : N} (hr : depth r ≤ 0) (x : ℝ) :
-    collarDiffeomorphOfLift hF hn hper hpos depth hdepth (r, (x : AddCircle T)) =
+    collarDiffeomorphOfLift hF hper hpos depth hdepth (r, (x : AddCircle T)) =
       (r, (F x : AddCircle T)) := by
   rw [collarDiffeomorphOfLift_apply_coe, Real.smoothTransition.one_of_one_le (by linarith),
     one_mul, add_sub_cancel]
 
 /-- At depth at least one, the collar map is the identity. -/
 theorem collarDiffeomorphOfLift_apply_of_one_le {r : N} (hr : 1 ≤ depth r) (θ : AddCircle T) :
-    collarDiffeomorphOfLift hF hn hper hpos depth hdepth (r, θ) = (r, θ) := by
+    collarDiffeomorphOfLift hF hper hpos depth hdepth (r, θ) = (r, θ) := by
   induction θ using QuotientAddGroup.induction_on with
   | H x => rw [collarDiffeomorphOfLift_apply_coe,
       Real.smoothTransition.zero_of_nonpos (by linarith), zero_mul, add_zero]
 
 /-- At nonpositive depth, the inverse collar map undoes the lift `F`. -/
 theorem collarDiffeomorphOfLift_symm_apply_coe_of_nonpos {r : N} (hr : depth r ≤ 0) (x : ℝ) :
-    (collarDiffeomorphOfLift hF hn hper hpos depth hdepth).symm (r, (F x : AddCircle T)) =
+    (collarDiffeomorphOfLift hF hper hpos depth hdepth).symm (r, (F x : AddCircle T)) =
       (r, (x : AddCircle T)) := by
-  rw [← collarDiffeomorphOfLift_apply_coe_of_nonpos hF hn hper hpos depth hdepth hr x,
+  rw [← collarDiffeomorphOfLift_apply_coe_of_nonpos hF hper hpos depth hdepth hr x,
     Diffeomorph.symm_apply_apply]
 
 /-- At depth at least one, the inverse collar map is the identity. -/
 theorem collarDiffeomorphOfLift_symm_apply_of_one_le {r : N} (hr : 1 ≤ depth r)
     (θ : AddCircle T) :
-    (collarDiffeomorphOfLift hF hn hper hpos depth hdepth).symm (r, θ) = (r, θ) := by
-  conv_lhs => rw [← collarDiffeomorphOfLift_apply_of_one_le hF hn hper hpos depth hdepth hr θ]
+    (collarDiffeomorphOfLift hF hper hpos depth hdepth).symm (r, θ) = (r, θ) := by
+  conv_lhs => rw [← collarDiffeomorphOfLift_apply_of_one_le hF hper hpos depth hdepth hr θ]
   exact Diffeomorph.symm_apply_apply _ _
 
 end Collar
@@ -403,7 +415,7 @@ variable {T : ℝ} [Fact (0 < T)] {n : ℕ∞} {F : ℝ → ℝ}
 
 /-- A circle lift interpolated on an inward half-cylinder, stationary beyond depth two.
 At time one it agrees with the prescribed circle map through depth one. -/
-def halfCylinderDiffeotopyOfLift (hF : ContDiff ℝ n F) (hn : n ≠ 0)
+def halfCylinderDiffeotopyOfLift (hF : ContDiff ℝ n F)
     (hper : ∀ x, F (x + T) = F x + T) (hpos : ∀ x, 0 < deriv F x) :
     TauCeti.Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) n (EuclideanHalfSpace 1 × AddCircle T) := by
   let depth (p : unitInterval × EuclideanHalfSpace 1) : ℝ :=
@@ -418,15 +430,15 @@ def halfCylinderDiffeotopyOfLift (hF : ContDiff ℝ n F) (hn : n ≠ 0)
         ((𝓡∂ 1).contMDiff.comp contMDiff_snd)
     exact contMDiff_const.sub (ht.mul
       (Real.smoothTransition.contDiff.contMDiff.comp (contMDiff_const.sub hr)))
-  let Λ := collarDiffeomorphOfLift hF hn hper hpos depth hd
+  let Λ := collarDiffeomorphOfLift hF hper hpos depth hd
   let e := Diffeomorph.prodAssocOfModels (𝓡∂ 1) (𝓡∂ 1) 𝓘(ℝ)
     unitInterval (EuclideanHalfSpace 1) (AddCircle T) n
   refine ⟨e.symm.trans (Λ.trans e), fun p ↦ ?_, fun p ↦ ?_⟩
   · simpa only [e, Λ, Diffeomorph.coe_trans, Function.comp_apply,
       Diffeomorph.prodAssocOfModels_apply, Diffeomorph.prodAssocOfModels_symm_apply] using
       congrArg (fun q : unitInterval × EuclideanHalfSpace 1 ↦ q.1)
-        (fst_collarDiffeomorphOfLift hF hn hper hpos depth hd ((p.1, p.2.1), p.2.2))
-  · have hz := collarDiffeomorphOfLift_apply_of_one_le hF hn hper hpos depth hd
+        (fst_collarDiffeomorphOfLift hF hper hpos depth hd ((p.1, p.2.1), p.2.2))
+  · have hz := collarDiffeomorphOfLift_apply_of_one_le hF hper hpos depth hd
       (r := (0, p.1)) (by simp [depth]) p.2
     simpa only [e, Λ, Diffeomorph.coe_trans, Function.comp_apply,
       Diffeomorph.prodAssocOfModels_apply, Diffeomorph.prodAssocOfModels_symm_apply] using
@@ -435,28 +447,28 @@ def halfCylinderDiffeotopyOfLift (hF : ContDiff ℝ n F) (hn : n ≠ 0)
 
 /-- The half-cylinder motion in lifted circle coordinates. -/
 @[simp]
-theorem halfCylinderDiffeotopyOfLift_apply_coe (hF : ContDiff ℝ n F) (hn : n ≠ 0)
+theorem halfCylinderDiffeotopyOfLift_apply_coe (hF : ContDiff ℝ n F)
     (hper : ∀ x, F (x + T) = F x + T) (hpos : ∀ x, 0 < deriv F x)
     (t : unitInterval) (r : EuclideanHalfSpace 1) (x : ℝ) :
-    halfCylinderDiffeotopyOfLift hF hn hper hpos (t, r, (x : AddCircle T)) =
+    halfCylinderDiffeotopyOfLift hF hper hpos (t, r, (x : AddCircle T)) =
       (r, ((x + Real.smoothTransition
         ((t : ℝ) * Real.smoothTransition (2 - r.val 0)) *
           (F x - x) : ℝ) : AddCircle T)) := by
   simp [halfCylinderDiffeotopyOfLift, collarDiffeomorphOfLift_apply_coe]
 
 /-- The half-cylinder motion fixes every point at depth at least two, at every time. -/
-theorem halfCylinderDiffeotopyOfLift_apply_of_two_le (hF : ContDiff ℝ n F) (hn : n ≠ 0)
+theorem halfCylinderDiffeotopyOfLift_apply_of_two_le (hF : ContDiff ℝ n F)
     (hper : ∀ x, F (x + T) = F x + T) (hpos : ∀ x, 0 < deriv F x)
     (t : unitInterval) {r : EuclideanHalfSpace 1} (hr : 2 ≤ r.val 0) (θ : AddCircle T) :
-    halfCylinderDiffeotopyOfLift hF hn hper hpos (t, r, θ) = (r, θ) := by
+    halfCylinderDiffeotopyOfLift hF hper hpos (t, r, θ) = (r, θ) := by
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
   simp [Real.smoothTransition.zero_of_nonpos (by linarith : 2 - r.val 0 ≤ 0)]
 
 /-- Through depth one, the final half-cylinder map is the product map of the prescribed lift. -/
 theorem halfCylinderDiffeotopyOfLift_final_apply_coe_of_le_one
-    (hF : ContDiff ℝ n F) (hn : n ≠ 0) (hper : ∀ x, F (x + T) = F x + T)
+    (hF : ContDiff ℝ n F) (hper : ∀ x, F (x + T) = F x + T)
     (hpos : ∀ x, 0 < deriv F x) {r : EuclideanHalfSpace 1} (hr : r.val 0 ≤ 1) (x : ℝ) :
-    (halfCylinderDiffeotopyOfLift hF hn hper hpos).final (r, (x : AddCircle T)) =
+    (halfCylinderDiffeotopyOfLift hF hper hpos).final (r, (x : AddCircle T)) =
       (r, (F x : AddCircle T)) := by
   simp [TauCeti.Diffeotopy.final_apply, Real.smoothTransition.one_of_one_le
     (by linarith : 1 ≤ 2 - r.val 0)]
@@ -476,7 +488,7 @@ theorem exists_diffeotopy_final_eq_or_final_eq_comp_neg
     (φ : AddCircle T ≃ₘ^n⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle T) (hn : n ≠ 0) :
     ∃ Ψ : TauCeti.Diffeotopy 𝓘(ℝ) n (AddCircle T), ⇑Ψ.final = φ ∨ ⇑Ψ.final = φ ∘ Neg.neg := by
   obtain ⟨F, hF, hφ, ⟨hper, hpos⟩ | ⟨hper, hneg⟩⟩ := φ.exists_addCircle_lift hn
-  · refine ⟨AddCircle.diffeotopyOfLift hF hn hper hpos, .inl (funext fun θ ↦ ?_)⟩
+  · refine ⟨AddCircle.diffeotopyOfLift hF hper hpos, .inl (funext fun θ ↦ ?_)⟩
     induction θ using QuotientAddGroup.induction_on with
     | H x => rw [AddCircle.diffeotopyOfLift_final_apply_coe, hφ]
   · -- `x ↦ F (-x)` lifts `θ ↦ φ (-θ)`, has degree one and positive derivative
@@ -487,7 +499,7 @@ theorem exists_diffeotopy_final_eq_or_final_eq_comp_neg
     have hpos' (x : ℝ) : 0 < deriv (fun y ↦ F (-y)) x := by
       rw [deriv_comp_neg]
       linarith [hneg (-x)]
-    refine ⟨AddCircle.diffeotopyOfLift (hF.comp contDiff_neg) hn hper' hpos',
+    refine ⟨AddCircle.diffeotopyOfLift (hF.comp contDiff_neg) hper' hpos',
       .inr (funext fun θ ↦ ?_)⟩
     induction θ using QuotientAddGroup.induction_on with
     | H x => simp only [AddCircle.diffeotopyOfLift_final_apply_coe, Function.comp_apply,

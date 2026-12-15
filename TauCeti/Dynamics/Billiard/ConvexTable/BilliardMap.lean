@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine
+public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine.Basic
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv

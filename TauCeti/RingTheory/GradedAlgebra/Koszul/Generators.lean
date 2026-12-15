@@ -46,7 +46,7 @@ private theorem isGeneratedInDegree_one_of_isRightKoszul (G : InternalGrading k 
     (kernelObj (oppositeHeadMap G)).grading.IsGeneratedInDegree Aᵐᵒᵖ 1 := by
   obtain ⟨r, hr⟩ := h.exists_isLinear
   exact hr.isGeneratedInDegree_one_kernelObj
-    (fun p hp => (G.opposite_piece_eq_bot_iff p).2 (h.piece_eq_bot_of_neg p hp))
+    (G.opposite_piece_eq_bot_of_neg h.piece_eq_bot_of_neg)
 
 /-- For a right Koszul algebra, the opposite algebra's augmentation ideal is the left ideal
 spanned by the opposite degree-one piece. Equivalently the positive right ideal is generated
@@ -99,17 +99,9 @@ theorem InternalGrading.IsRightKoszul.adjoin_eq_top {G : InternalGrading k A ℤ
         exact B.mul_mem (Algebra.subset_adjoin (Or.inr ((G.mem_opposite_piece_iff _ _).1
           ((mem_oppositeHeadKernel_piece_iff y 1).1 hy)))) (ih a ha)
       · exact B.add_mem ha hb
-  refine top_unique fun x hx => ?_
-  clear hx
-  change x ∈ B
-  induction x using DirectSum.Decomposition.inductionOn G.piece with
-  | zero => exact B.zero_mem
-  | add x y hx hy => exact B.add_mem hx hy
-  | @homogeneous p x =>
-    rcases lt_or_ge p 0 with hp | hp
-    · have hx := (Submodule.eq_bot_iff _).1 (h.piece_eq_bot_of_neg p hp) _ x.prop
-      simpa only [hx] using B.zero_mem
-    · lift p to ℕ using hp
-      exact hnat p (MulOpposite.op x.val) ((G.op_mem_opposite_piece_iff _ _).2 x.prop)
+  refine top_unique fun x _ => G.induction_on_nonneg h.piece_eq_bot_of_neg ?_ ?_ x
+  · intro n a
+    exact hnat n (MulOpposite.op a.val) ((G.op_mem_opposite_piece_iff _ _).2 a.prop)
+  · exact fun _ _ hx hy => B.add_mem hx hy
 
 end TauCeti

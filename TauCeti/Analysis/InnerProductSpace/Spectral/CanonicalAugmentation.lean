@@ -35,11 +35,9 @@ different construction and is not compared here.
 
 ## References
 
-* F. Diamond, *The Taylor–Wiles construction and multiplicity one*, Invent. Math. 128 (1997),
-  379–391, for congruence modules of modules over Hecke algebras.
-* The further references for the congruence module of a joint eigenspace are in
-  `TauCeti.Analysis.InnerProductSpace.Spectral.CongruenceModule` and
-  `TauCeti.LinearAlgebra.Quotient.Idempotent`.
+The references for the congruence module of a joint eigenspace are in
+`TauCeti.Analysis.InnerProductSpace.Spectral.CongruenceModule` and
+`TauCeti.LinearAlgebra.Quotient.Idempotent`.
 -/
 
 public section
@@ -59,10 +57,12 @@ eigenspace of `aug_Z` with `Z`. -/
 noncomputable def starProjectionAugmentationQuotientEquiv (hZ : Z ≠ ⊥) (hfg : L.FG)
     (hL : span ℂ (L : Set V) = ⊤) :
     (L ⧸ (((torsionBySet (Z.starProjectionAlgebra L) V
-      (RingHom.ker (Z.starProjectionAugmentation L hZ))).restrictScalars 𝔬).comap L.subtype ⊔
+      (RingHom.ker (Z.starProjectionAugmentation L hZ :
+        Z.starProjectionAlgebra L →+* 𝔬))).restrictScalars 𝔬).comap L.subtype ⊔
       ((torsionBySet (Z.starProjectionAlgebra L) V
-        ((RingHom.ker (Z.starProjectionAugmentation L hZ)).annihilator : Set _)).restrictScalars
-          𝔬).comap L.subtype)) ≃ₗ[𝔬]
+        ((RingHom.ker (Z.starProjectionAugmentation L hZ :
+          Z.starProjectionAlgebra L →+* 𝔬)).annihilator : Set _)).restrictScalars 𝔬).comap
+            L.subtype)) ≃ₗ[𝔬]
       L.map ((Z.starProjection : Module.End ℂ V).restrictScalars 𝔬) ⧸
         L.comap (L.map ((Z.starProjection : Module.End ℂ V).restrictScalars 𝔬)).subtype :=
   -- a finitely generated `L` spanning `V` makes `V` finite-dimensional
