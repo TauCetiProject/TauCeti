@@ -34,6 +34,10 @@ The range of a composite `g ≫ x` lies in the range of `x`
 For an open immersion `f : Y ⟶ X` of schemes over `S`, the morphisms `T ⟶ Y` over `S` are the
 morphisms `T ⟶ X` over `S` landing in the range of `f`
 (`TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion`).
+
+An open `W` of `X` maps to `Y` by an open immersion whenever it is covered by the preimages of
+opens of `Y` over which `g : X ⟶ Y` restricts to an open immersion
+(`AlgebraicGeometry.Scheme.Hom.isOpenImmersion_ι_comp_of_le_iSup`).
 -/
 
 public section
@@ -68,6 +72,17 @@ theorem Hom.app_eq_zero_iff {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
   -- both sides restrict along the inclusion `j ''ᵁ (j ⁻¹ᵁ W) ≤ W`, with different proofs
   rfl
 
+/-- The section isomorphisms of an open immersion commute with restriction of sections.
+Adapted from [jizhi-de-jichi's formalization](https://github.com/TauCetiProject/TauCeti/pull/46534).
+-/
+@[simp]
+theorem Hom.appIso_hom_naturality_apply {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
+    {U V : X.Opens} (i : V ⟶ U) (s : Γ(Y, f ''ᵁ U)) :
+    (f.appIso V).hom (Y.presheaf.map (f.opensFunctor.map i).op s) =
+      X.presheaf.map i.op ((f.appIso U).hom s) := by
+  simpa only [CommRingCat.comp_apply, Quiver.Hom.unop_op] using
+    congrArg (fun g : Γ(Y, f ''ᵁ U) ⟶ Γ(X, V) ↦ g s) (f.appIso_hom_naturality i.op)
+
 /-- An open immersion out of an empty scheme has empty range. -/
 @[simp]
 lemma Hom.opensRange_eq_bot_of_isEmpty {U X : Scheme.{u}} [IsEmpty U] (j : U ⟶ X)
@@ -86,6 +101,21 @@ theorem Hom.range_comp_subset_range {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y �
     Set.range (g ≫ x) ⊆ Set.range x := by
   rw [Scheme.Hom.comp_base, TopCat.coe_comp]
   exact Set.range_comp_subset_range _ _
+
+/-- If an open `W` of `X` is covered by the preimages of opens `U k` of `Y` over which
+`g : X ⟶ Y` restricts to an open immersion, then `W → X → Y` is an open immersion. -/
+theorem Hom.isOpenImmersion_ι_comp_of_le_iSup {X Y : Scheme.{u}} (g : X ⟶ Y) {ι : Type*}
+    (U : ι → Y.Opens) (W : X.Opens) (hW : W ≤ ⨆ k, g ⁻¹ᵁ U k)
+    (h : ∀ k, IsOpenImmersion (g ∣_ U k)) :
+    IsOpenImmersion (W.ι ≫ g) := by
+  apply IsZariskiLocalAtTarget.of_range_subset_iSup (P := @IsOpenImmersion) U
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.mp (hW x.property)
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨k, hk⟩
+  · intro k
+    have := h k
+    have : IsOpenImmersion ((W.ι ∣_ (g ⁻¹ᵁ U k)) ≫ (g ∣_ U k)) := inferInstance
+    exact morphismRestrict_comp W.ι g (U k) ▸ this
 
 end AlgebraicGeometry.Scheme
 

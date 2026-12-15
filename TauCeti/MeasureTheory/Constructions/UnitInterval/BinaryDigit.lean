@@ -129,7 +129,7 @@ theorem memLp_comp_bitPrefix_binaryDigit {E : Type*} [NormedAddCommGroup E] (j :
     (F : (Fin j → Bool) → E) (q : ℝ≥0∞) :
     MemLp (fun x ↦ F (bitPrefix binaryDigit j x)) q volume := by
   refine (memLp_map_measure_iff StronglyMeasurable.of_discrete.aestronglyMeasurable
-    (measurable_bitPrefix measurable_binaryDigit j).aemeasurable).1 ?_
+    (measurable_bitPrefix (n := j) fun i ↦ measurable_binaryDigit i).aemeasurable).1 ?_
   rw [map_bitPrefix_binaryDigit]
   exact .of_discrete
 
@@ -143,6 +143,19 @@ theorem bitPrefix_binaryDigit_preimage_singleton_bitPrefix (j : ℕ) (x : I) :
   have hx : cellIdx (2 ^ j) x = c := by
     simpa using (Set.ext_iff.1 hce x).1 rfl
   rw [hce, hx]
+
+/-- The first binary digits are constant on each dyadic cell at their level. -/
+theorem bitPrefix_binaryDigit_eq_of_mem_dyadicCell {n : ℕ} {x y : I}
+    (hx : x ∈ dyadicCell n) (hy : y ∈ dyadicCell n) :
+    bitPrefix binaryDigit (Nat.log 2 n) x = bitPrefix binaryDigit (Nat.log 2 n) y := by
+  have hcell : cellIdx (2 ^ Nat.log 2 n) x = cellIdx (2 ^ Nat.log 2 n) y := by
+    rw [mem_dyadicCell, dyadicNum_def] at hx hy
+    omega
+  have h := bitPrefix_binaryDigit_preimage_singleton_bitPrefix (Nat.log 2 n) x
+  have hy' : y ∈ cellIdx (2 ^ Nat.log 2 n) ⁻¹' {cellIdx (2 ^ Nat.log 2 n) x} := by
+    simpa using hcell.symm
+  rw [← h] at hy'
+  exact hy'.symm
 
 /-- The atom of `dyadicFiltration (2 ^ j)` containing `x` is the set of points with the same first
 `j` binary digits as `x`. -/

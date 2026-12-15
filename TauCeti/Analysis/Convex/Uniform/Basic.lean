@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.InnerProductSpace.Convex
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 
@@ -153,9 +154,7 @@ theorem denseRange_inclusionInDoubleDual_of_uniformConvexSpace :
 into the continuous bidual is surjective. -/
 theorem surjective_inclusionInDoubleDual_of_uniformConvexSpace [CompleteSpace E] :
     Surjective (inclusionInDoubleDual 𝕜 E) := by
-  have hclosed : IsClosed (range (inclusionInDoubleDual 𝕜 E)) :=
-    (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isUniformInducing.isComplete_range.isClosed
-  rw [← range_eq_univ, ← hclosed.closure_eq]
+  rw [← range_eq_univ, ← (isClosed_range_inclusionInDoubleDual 𝕜 E).closure_eq]
   exact denseRange_inclusionInDoubleDual_of_uniformConvexSpace.closure_range
 
 omit [UniformConvexSpace E] in
