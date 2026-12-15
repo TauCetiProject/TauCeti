@@ -51,15 +51,15 @@ diagonal value `gdim(eᵢ • N) = dim_k(eᵢ • N₀)` is a constant Laurent p
   minimal resolution with bounded-below terms, vanishing of `M` below degree `c` forces vanishing
   strictly below `j = c + n`, giving `Bigraded.HasEulerPowerSeries` when `c = 0`.
 
-For the matrix and exhaustive linearity criteria, take an indexed family `S` of finite-dimensional
+For the matrix and linearity criteria, take an indexed family `S` of finite-dimensional
 degree-zero targets satisfying `gdim(eᵢ • Sⱼ) = 0` for `i ≠ j`:
 
 * when `gdim(eᵢ • Sᵢ) = 1` for all `i`, the transposed Betti Poincaré matrix of minimal
   resolutions of `S` equals `bigradedExtPoincarePowerSeriesMatrix`;
 * over a nonnegatively graded algebra whose degree-zero piece `𝒜 0` is finite-dimensional over `k`,
-  if `S` is an exhaustive degree-zero simple family with `gdim(eᵢ • Sᵢ) ≠ 0`, a minimal resolution
+  if `gdim(eᵢ • Sᵢ) ≠ 0` for every `i`, a resolution with finitely generated terms
   is linear if and only if its Betti Poincaré series are supported on the diagonal `j = n`
-  (`IsMinimal.isLinear_iff_diagonal_bettiPoincarePowerSeries`).
+  (`isLinear_iff_diagonal_bettiPoincarePowerSeries`).
 
 The resolution may be infinite. Each coefficient depends on a single term. Only statements
 that mention Ext require an explicit `HasExt` instance, in any universe.
@@ -95,9 +95,8 @@ In the namespace `TauCeti.GradedProjectiveResolution`:
   `IsMinimal.hasEulerPowerSeries_bettiPoincarePowerSeries_of_bddBelow`: nonnegativity,
   lower-triangular vanishing, and `Bigraded.HasEulerPowerSeries` at `Pᵢ` detected by a target `N`
   with `gdim(eᵢ • N) ≠ 0`.
-* `IsMinimal.isLinear_iff_diagonal_bettiPoincarePowerSeries`: diagonal-support characterization of
-  linear resolutions against an exhaustive simple family `S` when `𝒜 0` is finite-dimensional over
-  `k`.
+* `isLinear_iff_diagonal_bettiPoincarePowerSeries`: diagonal-support characterization of
+  linear resolutions without assuming minimality or simplicity of the targets.
 
 In the namespace `TauCeti`:
 
@@ -122,10 +121,8 @@ The scalar Betti–Ext comparison and Ext-free linear off-diagonal vanishing go 
 Hom-coordinate API in `TauCeti.Algebra.Category.GradedModuleCat.CartanMap.HomCoordinate`
 (`TauCeti.coeff_invert_smulGradedDimension_mul_repr` and
 `TauCeti.smulGradedDimension_mul_repr_of_isGeneratedInDegree`), where a single isolated target `N`
-suffices; an indexed family `S` is needed only for the matrix comparison and the exhaustive
-diagonal linearity criteria, which adapt
-`TauCeti.forall_isLinear_iff_diagonal_bigradedExtPoincarePowerSeriesMatrix` and its siblings in
-`TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.PowerSeries`.
+suffices. The converse uses the Hom coordinate of the universal degree quotient of each term
+and graded Nakayama, independently of the differentials and the family of detecting targets.
 -/
 
 public section
@@ -307,18 +304,6 @@ theorem bettiPoincarePowerSeriesMatrix_shiftObj (d : J → ℤ) (i : I) (j : J) 
   (r j).bettiPoincarePowerSeries_shiftObj bP (d j) i
 
 end Definition
-
-namespace GradedProjectiveResolution
-
-private theorem bddBelow_of_finite {k : Type uk} [CommRing k] {A : Type uA} [Ring A]
-    [Algebra k A] {𝒜 : ℤ → Submodule k A} {M : GradedModuleCat.{uA} 𝒜}
-    (r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading) (n : ℕ)
-    [Module.Finite k (r.X n)] :
-    ∃ b : ℤ, ∀ p < b, (r.grading n).piece p = ⊥ := by
-  obtain ⟨b, hb⟩ := (r.grading n).finite_piece_ne_bot.bddBelow
-  exact ⟨b, fun _ hp ↦ of_not_not fun h ↦ hp.not_ge (hb h)⟩
-
-end GradedProjectiveResolution
 
 /-! ### Minimal-resolution independence and shift laws -/
 
@@ -516,7 +501,8 @@ theorem IsMinimal.bettiPoincarePowerSeries_eq_of_finite
     r₁.bettiPoincarePowerSeries bP i = r₂.bettiPoincarePowerSeries bP i := by
   intro h₁ h₂
   exact hr₁.bettiPoincarePowerSeries_eq bP hr₂
-    (fun n ↦ r₁.bddBelow_of_finite n) (fun n ↦ r₂.bddBelow_of_finite n) i
+    (fun n ↦ (r₁.grading n).exists_piece_eq_bot_of_lt_of_finite)
+    (fun n ↦ (r₂.grading n).exists_piece_eq_bot_of_lt_of_finite) i
 
 /-- For minimal resolutions of `M{d}` and `M` with `k`-finite terms, the Betti Poincaré series of
 `M{d}` is `qᵈ` times that of `M`, without assuming the algebra grading is nonnegative. -/
@@ -532,7 +518,8 @@ theorem IsMinimal.bettiPoincarePowerSeries_shiftObj_eq_of_finite {d : ℤ}
       PowerSeries.C (T d) * r₁.bettiPoincarePowerSeries bP i := by
   intro h₁ h₂
   exact hr'.bettiPoincarePowerSeries_shiftObj_eq bP hr₁
-    (fun n ↦ r'.bddBelow_of_finite n) (fun n ↦ r₁.bddBelow_of_finite n) i
+    (fun n ↦ (r'.grading n).exists_piece_eq_bot_of_lt_of_finite)
+    (fun n ↦ (r₁.grading n).exists_piece_eq_bot_of_lt_of_finite) i
 
 end GradedProjectiveResolution
 
@@ -710,11 +697,9 @@ theorem IsMinimal.coeff_coeff_bettiPoincarePowerSeries_eq_zero_iff (hr : r.IsMin
     (PowerSeries.coeff n (r.bettiPoincarePowerSeries bP i)).coeff j = 0 ↔
       Subsingleton (Ext.{w} M (N.shiftObj j) n) := by
   let hfin := hr.isGradedExtInternallyFinite hconc
-  have : FiniteDimensional k (GradedExt.{w} (GradedModuleCat.shift 𝒜) M N n j) :=
-    (hfin.finiteLaurentSupport n).finiteDimensional j
   have : FiniteDimensional k (Ext.{w} M (N.shiftObj j) n) :=
-    Module.Finite.equiv (extLinearEquivOfIso k (Iso.refl M)
-      ((GradedModuleCat.shiftPowIso 𝒜 j).app N) n)
+    ((hfin.isExtFinite j).of_iso (Iso.refl M)
+      ((GradedModuleCat.shiftPowIso 𝒜 j).app N)).finiteDimensional n
   have hcoeff := hr.coeff_smulGradedDimension_mul_coeff_bettiPoincarePowerSeries he he₀ bP hbP N
     hconc i hne n j
   rw [GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hconc, coeff_C_mul] at hcoeff
@@ -725,7 +710,7 @@ theorem IsMinimal.coeff_coeff_bettiPoincarePowerSeries_eq_zero_iff (hr : r.IsMin
 
 /-- At `t = -1`, `dim_k(eᵢ • N₀)` times the Alexander-graded Euler power series of
 `r.bettiPoincarePowerSeries bP i` equals the Alexander-graded Euler power series of
-`bigradedExtPoincarePowerSeries`, for any `HasEulerPowerSeries` witnesses. -/
+`bigradedExtPoincarePowerSeries`, with the Ext Euler witness supplied by default. -/
 theorem IsMinimal.C_finrank_mul_eulerPowerSeries (hr : r.IsMinimal)
     (N : GradedModuleCat.{uA} 𝒜) [Module.Finite k N]
     (hconc : ∀ p, p ≠ 0 → N.grading.piece p = ⊥) (i : I)
@@ -734,7 +719,10 @@ theorem IsMinimal.C_finrank_mul_eulerPowerSeries (hr : r.IsMinimal)
     (h : IsGradedExtInternallyFinite.{w} k (GradedModuleCat.shift 𝒜) M N :=
       hr.isGradedExtInternallyFinite hconc)
     (hE : Bigraded.HasEulerPowerSeries
-      (bigradedExtPoincarePowerSeries k (GradedModuleCat.shift 𝒜) h)) :
+      (bigradedExtPoincarePowerSeries k (GradedModuleCat.shift 𝒜) h) := (by
+        rw [← hr.C_smulGradedDimension_mul_bettiPoincarePowerSeries he he₀ bP hbP N hconc i hne h,
+          GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hconc]
+        exact hB.C_mul _)) :
     PowerSeries.C (Module.finrank k ↥(e i • N.grading.piece 0) : ℤ) *
         Bigraded.eulerPowerSeries hB =
       Bigraded.eulerPowerSeries hE := by
@@ -859,7 +847,7 @@ theorem IsMinimal.coeff_coeff_bettiPoincarePowerSeries_eq_zero_of_lt
     (PowerSeries.coeff n (r.bettiPoincarePowerSeries bP i)).coeff j = 0 := by
   intro hfin
   exact hr.coeff_coeff_bettiPoincarePowerSeries_eq_zero_of_lt_of_bddBelow he he₀ bP hbP hM
-    (fun n ↦ r.bddBelow_of_finite n) N hconc i hne hself hjn
+    (fun n ↦ (r.grading n).exists_piece_eq_bot_of_lt_of_finite) N hconc i hne hself hjn
 
 /-- The Betti Poincaré series of a minimal resolution with `k`-finite terms of a module vanishing in
 negative internal degrees, at every `Pᵢ` detected by a degree-zero target `N` with
@@ -876,7 +864,7 @@ theorem IsMinimal.hasEulerPowerSeries_bettiPoincarePowerSeries
     Bigraded.HasEulerPowerSeries (r.bettiPoincarePowerSeries bP i) := by
   intro hfin
   exact hr.hasEulerPowerSeries_bettiPoincarePowerSeries_of_bddBelow he he₀ bP hbP hM
-    (fun n ↦ r.bddBelow_of_finite n) N hconc i hne hself
+    (fun n ↦ (r.grading n).exists_piece_eq_bot_of_lt_of_finite) N hconc i hne hself
 
 end GradedProjectiveResolution
 
@@ -889,74 +877,107 @@ section Linearity
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜] [Module.Finite k (𝒜 0)]
   {I : Type uI}
-  (S : I → (gradedFiniteModules 𝒜).FullSubcategory) [∀ i, Module.Finite k (S i).obj] {e : I → A}
-  (he : ∀ i, IsIdempotentElem (e i)) (he₀ : ∀ i, e i ∈ 𝒜 0)
-  (hne : Pairwise fun i j => (S j).obj.smulGradedDimension (e i) = 0)
+  {e : I → A} (he : ∀ i, IsIdempotentElem (e i)) (he₀ : ∀ i, e i ∈ 𝒜 0)
   (bP : Module.Basis I (LaurentPolynomial ℤ)
     (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)))
   (hbP : ∀ i, bP i = LaurentK0.of.{uA} _
     (gradedIdempotentProjective (he i) (he₀ i)))
-  (hconc : ∀ i p, p ≠ 0 → (S i).obj.grading.piece p = ⊥)
 
-include hne hbP hconc
+include hbP
 
 namespace GradedProjectiveResolution
 
 variable {M : GradedModuleCat.{uA} 𝒜}
-  {r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading}
+  (r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading)
   [∀ n, Module.Finite A (r.X n)]
 
-/-- **A minimal resolution is linear exactly when its Betti Poincaré series are supported on the
-diagonal.** Over a nonnegatively graded algebra with finite-dimensional degree-zero part `𝒜 0`, let
-the `Sᵢ` represent every finite simple graded module concentrated in degree zero, with every
-`dᵢ = gdim(eᵢ • Sᵢ)` nonzero. Then a minimal resolution with finitely generated `A`-module terms is
-linear if and only if the coefficient of `qʲ tⁿ` in each Betti Poincaré series vanishes for
-`n ≠ j`. Neither finite-dimensionality of `A` nor a cohomological bound is assumed. -/
-theorem IsMinimal.isLinear_iff_diagonal_bettiPoincarePowerSeries (hr : r.IsMinimal)
-    (hneg : ∀ p < 0, 𝒜 p = ⊥) (hS : IsExhaustiveGradedSimpleFamily S)
-    (hself : ∀ i, (S i).obj.smulGradedDimension (e i) ≠ 0) :
-    r.IsLinear ↔ ∀ i (n : ℕ) (j : ℤ), (n : ℤ) ≠ j →
-      (PowerSeries.coeff n (r.bettiPoincarePowerSeries bP i)).coeff j = 0 := by
-  let := HasExt.standard (GradedModuleCat.{uA} 𝒜)
-  simp_rw [hr.coeff_coeff_bettiPoincarePowerSeries_eq_zero_iff he he₀ bP hbP (S _).obj (hconc _) _
-    (fun _ hji => hne hji) (hself _)]
-  exact hr.isLinear_iff_subsingleton_ext_shiftObj_family_of_moduleFinite hneg hS hconc
+/-- Diagonal Betti support forces linearity. Testing the universal degree quotient of each
+term suffices, without any choice of simple modules or minimality of the differentials. -/
+theorem isLinear_of_diagonal_bettiPoincarePowerSeries
+    (hneg : ∀ p < 0, 𝒜 p = ⊥)
+    (hdiag : ∀ i (n : ℕ) (j : ℤ), (n : ℤ) ≠ j →
+      (PowerSeries.coeff n (r.bettiPoincarePowerSeries bP i)).coeff j = 0) : r.IsLinear := by
+  apply (isLinear_iff_piece_le_positive_smul_top_of_moduleFinite hneg).mpr
+  intro n p hpn
+  let P := r.finiteProjectiveTerm n
+  apply (r.termObj n).piece_le_positive_smul_top_of_subsingleton_hom hneg p
+  rw [← finiteProjectiveTerm_obj]
+  let Q := P.obj.degreeQuotient p
+  have : Module.Finite A Q := Module.Finite.of_surjective (P.obj.degreeQuotientπ p).hom
+    (P.obj.degreeQuotientπ_surjective p)
+  let N := Q.shiftObj (-p)
+  have hN (q : ℤ) (hq : q ≠ 0) : N.grading.piece q = ⊥ := by
+    simpa [N, Q, sub_eq_add_neg] using
+      P.obj.degreeQuotient_piece_eq_bot (p := p) (q := q + p) (by omega)
+  have : Module.Finite k N := GradedModuleCat.finite_of_concentrated hN
+  -- At degree p the Hom coordinate is a sum of multiples of the vanishing Betti coefficients.
+  have hsub : Subsingleton (P.obj ⟶ N.shiftObj p) := by
+    let hfin := GradedModuleCat.hasFiniteLaurentSupport_hom_shiftObj P.obj N
+    have := hfin.finiteDimensional p
+    rw [← Module.finrank_zero_iff (R := k), ← Int.natCast_eq_zero,
+      ← coeff_gradedDimension hfin, ← gradedHomShiftCoordinate_of,
+      ← bP.linearCombination_repr (LaurentK0.of.{uA} _ P), Finsupp.linearCombination_apply,
+      Finsupp.sum, map_sum, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    rw [map_smul, smul_eq_mul, hbP i, gradedHomShiftCoordinate_gradedIdempotentProjective,
+      GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hN, invert_C,
+      mul_comm, coeff_C_mul, ← coeff_bettiPoincarePowerSeries, hdiag i n p hpn.symm, mul_zero]
+  let e₁ : N.shiftObj p ≅ Q.shiftObj 0 := by
+    simpa using (GradedModuleCat.shiftFunctorAddIso 𝒜 (-p) p).app Q
+  exact (Iso.homCongr (Iso.refl P.obj)
+    (e₁ ≪≫ (GradedModuleCat.shiftFunctorZeroIso 𝒜).app Q)).symm.subsingleton
 
 end GradedProjectiveResolution
 
-/-- **Linearity of a family of minimal resolutions is diagonal support of the Betti Poincaré
-matrix.** Over a nonnegatively graded algebra with finite-dimensional degree-zero part `𝒜 0`, let
-the `Sᵢ` represent every finite simple graded module concentrated in degree zero, with every
-`dᵢ = gdim(eᵢ • Sᵢ)` nonzero. Minimal resolutions with finitely generated terms of a family of
-graded modules are all linear if and only if every entry of their Betti Poincaré matrix has its
-coefficient of `qᵖ tⁿ` vanish for `n ≠ p`. -/
-theorem forall_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix {J : Type uJ}
-    {M : J → GradedModuleCat.{uA} 𝒜}
-    (r : ∀ j, GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 (M j).grading)
-    [∀ j n, Module.Finite A ((r j).X n)] (hr : ∀ j, (r j).IsMinimal)
-    (hneg : ∀ p < 0, 𝒜 p = ⊥) (hS : IsExhaustiveGradedSimpleFamily S)
-    (hself : ∀ i, (S i).obj.smulGradedDimension (e i) ≠ 0) :
+variable (S : I → (gradedFiniteModules 𝒜).FullSubcategory)
+  (hconc : ∀ i p, p ≠ 0 → (S i).obj.grading.piece p = ⊥)
+  (hne : Pairwise fun i j =>
+    letI := GradedModuleCat.finite_of_concentrated (hconc j)
+    (S j).obj.smulGradedDimension (e i) = 0)
+  (hself : ∀ i,
+    letI := GradedModuleCat.finite_of_concentrated (hconc i)
+    (S i).obj.smulGradedDimension (e i) ≠ 0)
+
+include hne hself
+
+/-- **Linearity is diagonal Betti support.** Each basis index needs a degree-zero target
+detected by its idempotent alone. The targets need not be simple or exhaustive. -/
+theorem GradedProjectiveResolution.isLinear_iff_diagonal_bettiPoincarePowerSeries
+    {M : GradedModuleCat.{uA} 𝒜}
+    (r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading)
+    [∀ n, Module.Finite A (r.X n)] (hneg : ∀ p < 0, 𝒜 p = ⊥) :
+    r.IsLinear ↔ ∀ i (n : ℕ) (j : ℤ), (n : ℤ) ≠ j →
+      (PowerSeries.coeff n (r.bettiPoincarePowerSeries bP i)).coeff j = 0 := by
+  refine ⟨fun hr i ↦ ?_, r.isLinear_of_diagonal_bettiPoincarePowerSeries he he₀ bP hbP hneg⟩
+  have := GradedModuleCat.finite_of_concentrated (hconc i)
+  exact hr.coeff_coeff_bettiPoincarePowerSeries_eq_zero_of_ne he he₀ bP hbP (S i).obj
+    (hconc i) i (fun _ hji ↦ hne hji) (hself i)
+
+variable {J : Type uJ} {M : J → GradedModuleCat.{uA} 𝒜}
+  (r : ∀ j, GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 (M j).grading)
+  [∀ j n, Module.Finite A ((r j).X n)]
+
+/-- A family of resolutions with finitely generated terms is linear exactly when every entry
+of its Betti Poincaré matrix has diagonal support. -/
+theorem forall_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix
+    (hneg : ∀ p < 0, 𝒜 p = ⊥) :
     (∀ j, (r j).IsLinear) ↔ ∀ i j (n : ℕ) (p : ℤ), (n : ℤ) ≠ p →
       (PowerSeries.coeff n (bettiPoincarePowerSeriesMatrix r bP i j)).coeff p = 0 := by
   simp only [bettiPoincarePowerSeriesMatrix_apply]
   rw [forall_comm]
   exact forall_congr' fun j ↦
-    (hr j).isLinear_iff_diagonal_bettiPoincarePowerSeries S he he₀ hne bP hbP hconc hneg hS hself
+    (r j).isLinear_iff_diagonal_bettiPoincarePowerSeries he he₀ bP hbP S hconc hne hself hneg
 
-/-- Given any minimal resolutions `r j` of an exhaustive degree-zero simple family `S` with finitely
-generated terms over a nonnegatively graded algebra with `Module.Finite k (𝒜 0)` and
-`gdim(eᵢ • Sᵢ) ≠ 0`, every `S j` admits **some** linear resolution if and only if
-`bettiPoincarePowerSeriesMatrix r bP` is diagonally supported. -/
+/-- For a family of modules with chosen minimal resolutions by finitely generated terms,
+existence of linear resolutions is equivalent to diagonal support of the chosen Betti matrix.
+The family of modules can be independent of the family of detecting targets. -/
 theorem forall_exists_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix
-    (r : ∀ j, GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 (S j).obj.grading)
-    [∀ j n, Module.Finite A ((r j).X n)] (hr : ∀ j, (r j).IsMinimal)
-    (hneg : ∀ p < 0, 𝒜 p = ⊥) (hS : IsExhaustiveGradedSimpleFamily S)
-    (hself : ∀ i, (S i).obj.smulGradedDimension (e i) ≠ 0) :
-    (∀ j, ∃ r' : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 (S j).obj.grading, r'.IsLinear) ↔
+    (hr : ∀ j, (r j).IsMinimal) (hneg : ∀ p < 0, 𝒜 p = ⊥) :
+    (∀ j, ∃ r' : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 (M j).grading, r'.IsLinear) ↔
       ∀ i j (n : ℕ) (p : ℤ), (n : ℤ) ≠ p →
         (PowerSeries.coeff n (bettiPoincarePowerSeriesMatrix r bP i j)).coeff p = 0 := by
   rw [← forall_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix
-    S he he₀ hne bP hbP hconc r hr hneg hS hself]
+    he he₀ bP hbP S hconc hne hself r hneg]
   refine ⟨fun hlin j ↦ ?_, fun hlin j ↦ ⟨r j, hlin j⟩⟩
   let := HasExt.standard (GradedModuleCat.{uA} 𝒜)
   apply ((hr j).isLinear_iff_subsingleton_ext_shiftObj_simple_of_moduleFinite hneg).mpr
