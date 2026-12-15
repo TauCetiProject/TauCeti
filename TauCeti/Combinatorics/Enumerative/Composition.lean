@@ -46,7 +46,9 @@ of `α.append β` other than `m` (`Composition.boundaries_nearAppend`). Hence th
 coarser than `α.append β` are the `γ.append δ` and the `γ.nearAppend δ`, for `γ` coarser than `α`
 and `δ` coarser than `β` (`Composition.sum_boundaries_subset_append`), and those coarser than
 `α.nearAppend β` are the `γ.nearAppend δ` (`Composition.sum_boundaries_subset_nearAppend`). These
-are the combinatorics of the product of ribbon functions.
+are the combinatorics of the product of ribbon functions. Both decompositions cut a composition of
+`m + n` at `m` into `Composition.restrictLeft` and `Composition.restrictRight`, which recover `γ`
+and `δ` from `γ.append δ` and from `γ.nearAppend δ`.
 
 ## Reversal and block sizes
 
@@ -205,6 +207,16 @@ are the sets between their boundaries. -/
 theorem boundaries_injective : Function.Injective (boundaries : Composition n → _) :=
   fun _ _ h => (compositionEquiv n).injective (CompositionAsSet.ext h)
 
+/-- The only boundaries of the composition `(n)` with a single block are `0` and `n`. -/
+@[simp]
+theorem boundaries_single (h : 0 < n) : (single n h).boundaries = {0, Fin.last n} := by
+  have hne : (0 : Fin (n + 1)) ≠ Fin.last n := fun e => h.ne' (congrArg Fin.val e).symm
+  refine (Finset.eq_of_subset_of_card_le (Finset.insert_subset_iff.2
+    ⟨(single n h).toCompositionAsSet.zero_mem, Finset.singleton_subset_iff.2
+      (single n h).toCompositionAsSet.getLast_mem⟩) ?_).symm
+  refine (single n h).card_boundaries_eq_succ_length.trans_le ?_
+  rw [single_length, Finset.card_pair hne]
+
 /-- The compositions `β` whose boundaries lie between those of `γ` and those of `α` correspond,
 through their boundaries, to the sets of points between `γ.boundaries` and `α.boundaries`. -/
 theorem sum_boundaries_mem_Icc {M : Type*} [AddCommMonoid M] (γ α : Composition n)
@@ -361,6 +373,7 @@ theorem length_nearAppend (α : Composition m) (β : Composition n) (hm : m ≠ 
   omega
 
 /-- Near-concatenation merges two single blocks into one: `(a) ⊙ (b) = (a + b)`. -/
+@[simp]
 theorem single_nearAppend_single {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     (single a ha).nearAppend (single b hb) = single (a + b) (by omega) := by
   rw [eq_single_iff_length, length_nearAppend _ _ ha.ne' hb.ne', single_length, single_length]
@@ -402,14 +415,7 @@ private theorem exists_mem_boundaries_nearAppend_iff (α : Composition m) (β : 
 /-- The boundaries of the composition `(a)` are `0` and `a`. -/
 private theorem exists_mem_boundaries_single_iff {a : ℕ} (ha : 0 < a) (x : ℕ) :
     (∃ i ∈ (single a ha).boundaries, (i : ℕ) = x) ↔ x = 0 ∨ x = a := by
-  have hne : (0 : Fin (a + 1)) ≠ Fin.last a := fun h => ha.ne' (congrArg Fin.val h).symm
-  have h : (single a ha).boundaries = {0, Fin.last a} := by
-    refine (Finset.eq_of_subset_of_card_le (Finset.insert_subset_iff.2
-      ⟨(single a ha).toCompositionAsSet.zero_mem, Finset.singleton_subset_iff.2
-        (single a ha).toCompositionAsSet.getLast_mem⟩) ?_).symm
-    refine (single a ha).card_boundaries_eq_succ_length.trans_le ?_
-    rw [single_length, Finset.card_pair hne]
-  simp only [h, Finset.mem_insert, Finset.mem_singleton]
+  simp only [boundaries_single, Finset.mem_insert, Finset.mem_singleton]
   constructor
   · rintro ⟨i, rfl | rfl, rfl⟩
     · exact Or.inl rfl
@@ -474,7 +480,7 @@ back into its two pieces by `Composition.restrictLeft` and `Composition.restrict
 
 /-- The composition of `m` whose boundaries are `m` and the boundaries of `ε` that are at most
 `m`. -/
-private def restrictLeft (ε : Composition (m + n)) : Composition m :=
+def restrictLeft (ε : Composition (m + n)) : Composition m :=
   CompositionAsSet.toComposition
     { boundaries := insert (Fin.last m)
         (Finset.univ.filter fun i : Fin (m + 1) => (⟨i, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries)
@@ -484,7 +490,7 @@ private def restrictLeft (ε : Composition (m + n)) : Composition m :=
 
 /-- The composition of `n` whose boundaries are `0` and the boundaries of `ε` that are at least
 `m`, shifted down by `m`. -/
-private def restrictRight (ε : Composition (m + n)) : Composition n :=
+def restrictRight (ε : Composition (m + n)) : Composition n :=
   CompositionAsSet.toComposition
     { boundaries := insert 0
         (Finset.univ.filter fun i : Fin (n + 1) =>
@@ -493,18 +499,23 @@ private def restrictRight (ε : Composition (m + n)) : Composition n :=
       getLast_mem := Finset.mem_insert_of_mem
         (Finset.mem_filter.2 ⟨Finset.mem_univ _, ε.toCompositionAsSet.getLast_mem⟩) }
 
-private theorem mem_restrictLeft_iff {ε : Composition (m + n)} {i : Fin (m + 1)} :
+/-- The boundaries of `restrictLeft ε` are `m` and the boundaries of `ε` that are at most `m`. -/
+theorem mem_restrictLeft_iff {ε : Composition (m + n)} {i : Fin (m + 1)} :
     i ∈ (restrictLeft ε).boundaries ↔
       (i : ℕ) = m ∨ (⟨i, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries := by
   simp [restrictLeft, Fin.ext_iff]
 
-private theorem mem_restrictRight_iff {ε : Composition (m + n)} {i : Fin (n + 1)} :
+/-- The boundaries of `restrictRight ε` are `0` and the boundaries of `ε` that are at least `m`,
+shifted down by `m`. -/
+theorem mem_restrictRight_iff {ε : Composition (m + n)} {i : Fin (n + 1)} :
     i ∈ (restrictRight ε).boundaries ↔
       (i : ℕ) = 0 ∨ (⟨m + i, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries := by
   simp only [restrictRight, CompositionAsSet.toComposition_boundaries, Finset.mem_insert,
     Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff, Fin.val_zero]
 
-private theorem restrictLeft_append (γ : Composition m) (δ : Composition n) :
+/-- Cutting a concatenation `γ.append δ` at `m` recovers `γ` on the left. -/
+@[simp]
+theorem restrictLeft_append (γ : Composition m) (δ : Composition n) :
     restrictLeft (γ.append δ) = γ := by
   refine boundaries_injective <| Finset.ext fun i => ?_
   rw [mem_restrictLeft_iff, mem_boundaries_append_iff]
@@ -516,7 +527,9 @@ private theorem restrictLeft_append (γ : Composition m) (δ : Composition n) :
     · exact hlast.2 (by have := i.isLt; simp only at hai; omega) ▸ γ.toCompositionAsSet.getLast_mem
   · exact fun hi => Or.inr (Or.inl ⟨i, hi, rfl⟩)
 
-private theorem restrictRight_append (γ : Composition m) (δ : Composition n) :
+/-- Cutting a concatenation `γ.append δ` at `m` recovers `δ` on the right. -/
+@[simp]
+theorem restrictRight_append (γ : Composition m) (δ : Composition n) :
     restrictRight (γ.append δ) = δ := by
   refine boundaries_injective <| Finset.ext fun i => ?_
   rw [mem_restrictRight_iff, mem_boundaries_append_iff]
@@ -530,7 +543,7 @@ private theorem restrictRight_append (γ : Composition m) (δ : Composition n) :
   · exact fun hi => Or.inr (Or.inr ⟨i, hi, rfl⟩)
 
 /-- The boundaries of the two pieces of `ε`, put back together, are those of `ε` and `m`. -/
-private theorem mem_boundaries_restrictLeft_append_restrictRight_iff (ε : Composition (m + n))
+theorem mem_boundaries_restrictLeft_append_restrictRight_iff (ε : Composition (m + n))
     {j : Fin (m + n + 1)} :
     j ∈ ((restrictLeft ε).append (restrictRight ε)).boundaries ↔
       j ∈ ε.boundaries ∨ (j : ℕ) = m := by
@@ -551,14 +564,17 @@ private theorem mem_boundaries_restrictLeft_append_restrictRight_iff (ε : Compo
           simp only; omega⟩
     · exact Or.inl ⟨Fin.last m, Or.inl rfl, hj.symm⟩
 
-private theorem restrictLeft_append_restrictRight (ε : Composition (m + n))
+/-- A composition of `m + n` with the boundary `m` is the concatenation of its two pieces. -/
+theorem restrictLeft_append_restrictRight (ε : Composition (m + n))
     (h : (⟨m, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries) :
     (restrictLeft ε).append (restrictRight ε) = ε := by
   refine boundaries_injective <| Finset.ext fun j => ?_
   rw [mem_boundaries_restrictLeft_append_restrictRight_iff, or_iff_left_iff_imp]
   exact fun hj => (Fin.ext hj : j = ⟨m, by omega⟩) ▸ h
 
-private theorem restrictLeft_nearAppend_restrictRight (ε : Composition (m + n)) (hm : m ≠ 0)
+/-- A composition of `m + n` without the boundary `m`, for nonempty pieces, is the
+near-concatenation of its two pieces. -/
+theorem restrictLeft_nearAppend_restrictRight (ε : Composition (m + n)) (hm : m ≠ 0)
     (hn : n ≠ 0) (h : (⟨m, by omega⟩ : Fin (m + n + 1)) ∉ ε.boundaries) :
     (restrictLeft ε).nearAppend (restrictRight ε) = ε := by
   refine boundaries_injective <| Finset.ext fun j => ?_
@@ -567,14 +583,18 @@ private theorem restrictLeft_nearAppend_restrictRight (ε : Composition (m + n))
   refine ⟨fun ⟨hj, hjm⟩ => hj.resolve_right hjm, fun hj => ⟨Or.inl hj, fun hjm => h ?_⟩⟩
   exact (Fin.ext hjm : j = ⟨m, by omega⟩) ▸ hj
 
-private theorem restrictLeft_nearAppend (γ : Composition m) (δ : Composition n) (hm : m ≠ 0)
+/-- Cutting a near-concatenation `γ.nearAppend δ` of nonempty compositions at `m` recovers `γ` on
+the left. -/
+theorem restrictLeft_nearAppend (γ : Composition m) (δ : Composition n) (hm : m ≠ 0)
     (hn : n ≠ 0) : restrictLeft (γ.nearAppend δ) = γ := by
   refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictLeft_append γ δ)
   rw [mem_restrictLeft_iff, mem_restrictLeft_iff, mem_boundaries_nearAppend_iff _ _ hm hn]
   simp only
   tauto
 
-private theorem restrictRight_nearAppend (γ : Composition m) (δ : Composition n) (hm : m ≠ 0)
+/-- Cutting a near-concatenation `γ.nearAppend δ` of nonempty compositions at `m` recovers `δ` on
+the right. -/
+theorem restrictRight_nearAppend (γ : Composition m) (δ : Composition n) (hm : m ≠ 0)
     (hn : n ≠ 0) : restrictRight (γ.nearAppend δ) = δ := by
   refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictRight_append γ δ)
   rw [mem_restrictRight_iff, mem_restrictRight_iff, mem_boundaries_nearAppend_iff _ _ hm hn]
@@ -587,7 +607,8 @@ private theorem restrictRight_nearAppend (γ : Composition m) (δ : Composition 
       · exact Or.inl hi
       · exact Or.inr ⟨h, by omega⟩
 
-private theorem boundaries_restrictLeft_subset {α : Composition m} {β : Composition n}
+/-- The left piece of a coarsening of `α.append β` is coarser than `α`. -/
+theorem boundaries_restrictLeft_subset {α : Composition m} {β : Composition n}
     {ε : Composition (m + n)} (h : ε.boundaries ⊆ (α.append β).boundaries) :
     (restrictLeft ε).boundaries ⊆ α.boundaries := by
   intro i hi
@@ -598,7 +619,8 @@ private theorem boundaries_restrictLeft_subset {α : Composition m} {β : Compos
     · exact (Fin.ext (by have := i.isLt; simp only [Fin.val_last] at hai ⊢; omega) :
         i = Fin.last m) ▸ α.toCompositionAsSet.getLast_mem
 
-private theorem boundaries_restrictRight_subset {α : Composition m} {β : Composition n}
+/-- The right piece of a coarsening of `α.append β` is coarser than `β`. -/
+theorem boundaries_restrictRight_subset {α : Composition m} {β : Composition n}
     {ε : Composition (m + n)} (h : ε.boundaries ⊆ (α.append β).boundaries) :
     (restrictRight ε).boundaries ⊆ β.boundaries := by
   intro i hi
