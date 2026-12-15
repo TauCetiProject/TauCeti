@@ -10,6 +10,7 @@ import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.MeasureTheory.Covering.LevelSetDecay.MaximalFunction
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # The global `W^{1,p}` estimate on Reifenberg-flat domains, `p > 2`
@@ -47,9 +48,11 @@ The mean oscillation hypothesis at level `δ` implies it at every larger level
 
 Dividing `a` and `G` by `λ` does not change the weak solutions. It turns the ellipticity constants
 into `1, Λ / λ` and the mean oscillation bound `δ λ` into `δ`
-(`TauCeti.PDE.forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul`). So both
-estimates hold with `C` and `δ` depending on `λ` and `Λ` only through a bound `ratio` for `Λ / λ`,
-once the datum enters as `‖G‖_{Lᵖ(Ω)} / λ`:
+(`TauCeti.PDE.forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul`; all the
+coefficient hypotheses together are normalized by the `TauCeti.PDE` lemma
+`uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul`). So
+both estimates hold with `C` and `δ` depending on `λ` and `Λ` only through a bound `ratio` for
+`Λ / λ`, once the datum enters as `‖G‖_{Lᵖ(Ω)} / λ`:
 
 `‖∇u‖_{Lᵖ(Ω)} ≤ C (‖G‖_{Lᵖ(Ω)} / λ + |Ω|^(1/p) |B(0, R₀)|^(-1/2) ‖∇u‖_{L²(Ω)})`
 
@@ -163,51 +166,46 @@ theorem forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul {
   rw [inv_mul_le_iff₀ hlam, mul_comm]
   exact havg
 
-/-- The hypotheses of the global estimates for `(a, G)` with ellipticity constants
-`λ ≤ Λ ≤ ratio · λ` and mean oscillation at most `δ λ` give those for `(λ⁻¹ a, λ⁻¹ G)` with
-constants `1`, `ratio` and mean oscillation at most `δ`, and the datum `λ⁻¹ G` has `Lᵖ` norm
-`‖G‖_{Lᵖ(Ω)} / λ`. -/
-private theorem normalized_hypotheses {p : ℝ≥0∞} {ratio lam Lam R₀ δ : ℝ}
+/-- **The coefficient hypotheses, normalized by `λ`.** If `a` is uniformly elliptic on `Ω` with
+constants `λ ≤ Λ ≤ ratio · λ`, `μ`-a.e. strongly measurable, and on every ball of radius at most
+`R₀` has mean oscillation at most `δ λ` relative to some constant matrix uniformly elliptic on `Ω`
+with the same constants, then `λ⁻¹ a` satisfies the same hypotheses with constants `1, ratio` and
+mean oscillation at most `δ · 1`. These are the hypotheses of the global estimates at `λ = 1`. -/
+theorem uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {Omega : Set (EuclideanSpace ℝ ι)}
+    {μ : Measure (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {lam Lam ratio R₀ δ : ℝ} (ha : UniformlyEllipticOn Omega a lam Lam)
+    (hratio : Lam ≤ ratio * lam) (ham : AEStronglyMeasurable a μ)
+    (hosc : ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix ι ι ℝ,
+      UniformlyEllipticOn Omega (fun _ => A) lam Lam ∧
+        ⨍ w in ball z ρ, Omega.indicator
+          (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) :
+    UniformlyEllipticOn Omega (lam⁻¹ • a) 1 ratio ∧ AEStronglyMeasurable (lam⁻¹ • a) μ ∧
+      ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix ι ι ℝ,
+        UniformlyEllipticOn Omega (fun _ => A) 1 ratio ∧
+          ⨍ w in ball z ρ, Omega.indicator
+            (fun w => ‖matrixBilinearForm ((lam⁻¹ • a) w) - matrixBilinearForm A‖) w ≤ δ * 1 :=
+  ⟨ha.inv_smul_of_le_mul hratio, ham.const_smul lam⁻¹, by
+    simpa only [mul_one] using
+      forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul hratio hosc⟩
+
+/-- Dividing the coefficient matrix and the datum by `λ ≠ 0` does not change the weak solutions
+of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in `H¹₀(Ω)`. -/
+private theorem energyFormH1_inv_smul_eq {lam : ℝ}
     {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
     {u : W1p0 volume Omega 2}
-    (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
-    (hratio : Lam ≤ ratio * lam)
-    (ham : AEStronglyMeasurable a (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
     (hu : ∀ v : W1p0 volume Omega 2,
       energyFormH1 a 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
         ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ)
-    (hosc : ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) lam Lam ∧
-        ⨍ w in ball z ρ, (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
-          (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam)
-    (hGp : MemLp G p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (lam⁻¹ • a) 1 ratio ∧
-      AEStronglyMeasurable (lam⁻¹ • a)
-        (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) ∧
-      (∀ v : W1p0 volume Omega 2,
-        energyFormH1 (lam⁻¹ • a) 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
-          ∫ x in Omega, ⟪(lam⁻¹ • G) x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) ∧
-      (∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) 1 ratio ∧
-          ⨍ w in ball z ρ, (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
-            (fun w => ‖matrixBilinearForm ((lam⁻¹ • a) w) - matrixBilinearForm A‖) w ≤ δ * 1) ∧
-      MemLp (lam⁻¹ • G) p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) ∧
-      eLpNorm (lam⁻¹ • G) p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) =
-        eLpNorm G p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) /
-          ENNReal.ofReal lam := by
-  have hlam := ha.pos
-  refine ⟨ha.inv_smul_of_le_mul hratio, ham.const_smul lam⁻¹, fun v => ?_, by
-    simpa only [mul_one] using
-      forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul hratio hosc,
-    hGp.const_smul lam⁻¹, ?_⟩
-  · have h := energyFormH1_smul_coefficients a 0 0 lam⁻¹ (u : W1p volume Omega 2)
-      (v : W1p volume Omega 2)
-    rw [smul_zero, smul_zero] at h
-    simp only [h, hu v, Pi.smul_apply, real_inner_smul_left, integral_const_mul]
-  · rw [eLpNorm_const_smul, Real.eNorm_eq_ofReal (inv_nonneg.2 hlam.le),
-      ENNReal.ofReal_inv_of_pos hlam, div_eq_mul_inv, mul_comm]
+    (v : W1p0 volume Omega 2) :
+    energyFormH1 (lam⁻¹ • a) 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
+      ∫ x in Omega, ⟪(lam⁻¹ • G) x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ := by
+  have h := energyFormH1_smul_coefficients a 0 0 lam⁻¹ (u : W1p volume Omega 2)
+    (v : W1p volume Omega 2)
+  rw [smul_zero, smul_zero] at h
+  simp only [h, hu v, Pi.smul_apply, real_inner_smul_left, integral_const_mul]
 
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, `2 < p < ∞`.** Let `2 < p < ∞` and
 `0 < λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the
@@ -422,10 +420,12 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat_of_le_mul {p : 
   obtain ⟨C, δ, hδ, h⟩ :=
     exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat (n := n) hp hp_top (Lam := ratio)
       one_pos
-  refine ⟨C, δ, hδ, fun ha hratio ham hfin hu hR₀ hflat hosc hGp => ?_⟩
-  obtain ⟨ha', ham', hu', hosc', hGp', hG⟩ := normalized_hypotheses ha hratio ham hu hosc hGp
-  rw [← hG]
-  exact h ha' ham' hfin hu' hR₀ hflat hosc' hGp'
+  refine ⟨C, δ, hδ, fun {Omega a G u R₀ lam Lam} ha hratio ham hfin hu hR₀ hflat hosc hGp => ?_⟩
+  obtain ⟨ha', ham', hosc'⟩ :=
+    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
+      hratio ham hosc
+  rw [← eLpNorm_inv_smul_of_pos ha.pos]
+  exact h ha' ham' hfin (energyFormH1_inv_smul_eq hu) hR₀ hflat hosc' (hGp.const_smul lam⁻¹)
 
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains by the datum alone, normalized by
 the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`. There are constants `C` and `δ > 0`,
@@ -469,10 +469,12 @@ theorem exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat_of_le_mul {
   obtain ⟨C, δ, hδ, h⟩ :=
     exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat (n := n) hp hp_top
       (Lam := ratio) one_pos
-  refine ⟨C, δ, hδ, fun ha hratio ham hfin hu hR₀ hflat hosc hGp => ?_⟩
-  obtain ⟨ha', ham', hu', hosc', hGp', hG⟩ := normalized_hypotheses ha hratio ham hu hosc hGp
-  rw [mul_div_assoc, ← hG]
-  exact h ha' ham' hfin hu' hR₀ hflat hosc' hGp'
+  refine ⟨C, δ, hδ, fun {Omega a G u R₀ lam Lam} ha hratio ham hfin hu hR₀ hflat hosc hGp => ?_⟩
+  obtain ⟨ha', ham', hosc'⟩ :=
+    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
+      hratio ham hosc
+  rw [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
+  exact h ha' ham' hfin (energyFormH1_inv_smul_eq hu) hR₀ hflat hosc' (hGp.const_smul lam⁻¹)
 
 end PDE
 

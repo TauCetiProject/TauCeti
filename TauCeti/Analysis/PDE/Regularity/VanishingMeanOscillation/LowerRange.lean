@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Boundary.LowerRange
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.GlobalEstimate
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # The global `W^{1,p}` estimate on Reifenberg-flat domains, `1 < p ≤ 2`
@@ -396,32 +397,6 @@ private theorem energyFormIntegral_inv_smul_eq_neg_iff {μ : Measure E} {lam : �
   rw [energyFormIntegral_zero_zero_eq_integral, energyFormIntegral_zero_zero_eq_integral]
   exact integral_matrixBilinearForm_inv_smul_eq_neg_iff hlam a F _ _ g
 
-/-- The hypotheses of the estimates for `a` with ellipticity constants `λ ≤ Λ ≤ ratio · λ` and mean
-oscillation at most `δ λ` give those for `λ⁻¹ a` with constants `1`, `ratio` and mean oscillation at
-most `δ`, and the datum `λ⁻¹ F` has `Lᵖ` norm `‖F‖_{Lᵖ(Ω)} / λ`. -/
-private theorem normalized_hypotheses {p : ℝ≥0∞} {ratio lam Lam R₀ δ : ℝ} {Omega : Opens E}
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam) (hratio : Lam ≤ ratio * lam)
-    (ham : AEStronglyMeasurable a (volume.restrict (Omega : Set E)))
-    (hosc : ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-      UniformlyEllipticOn (Omega : Set E) (fun _ => A) lam Lam ∧
-        ⨍ w in ball z ρ, (Omega : Set E).indicator
-          (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) (F : E → E) :
-    UniformlyEllipticOn (Omega : Set E) (lam⁻¹ • a) 1 ratio ∧
-      AEStronglyMeasurable (lam⁻¹ • a) (volume.restrict (Omega : Set E)) ∧
-      (∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (Omega : Set E) (fun _ => A) 1 ratio ∧
-          ⨍ w in ball z ρ, (Omega : Set E).indicator
-            (fun w => ‖matrixBilinearForm ((lam⁻¹ • a) w) - matrixBilinearForm A‖) w ≤ δ * 1) ∧
-      eLpNorm (lam⁻¹ • F) p (volume.restrict (Omega : Set E)) =
-        eLpNorm F p (volume.restrict (Omega : Set E)) / ENNReal.ofReal lam := by
-  have hlam := ha.pos
-  refine ⟨ha.inv_smul_of_le_mul hratio, ham.const_smul lam⁻¹, by
-    simpa only [mul_one] using
-      forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul hratio hosc, ?_⟩
-  rw [eLpNorm_const_smul, Real.eNorm_eq_ofReal (inv_nonneg.2 hlam.le),
-    ENNReal.ofReal_inv_of_pos hlam, div_eq_mul_inv, mul_comm]
-
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, `1 < p ≤ 2`, normalized by the
 ellipticity constant.** Let `1 < p ≤ 2` with conjugate exponent `q`, and fix `ratio`. There are
 constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property. Let
@@ -460,8 +435,10 @@ theorem exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two_of_le_mul {p q 
     exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two (n := n) (q := q) hp hp2
       (Lam := ratio) one_pos
   refine ⟨C, δ, hδ, fun {Omega a F u R₀ lam Lam} ha hratio ham hfin hR₀ hflat hosc hu => ?_⟩
-  obtain ⟨ha', ham', hosc', hF⟩ := normalized_hypotheses (p := p) ha hratio ham hosc F
-  rw [mul_div_assoc, ← hF]
+  obtain ⟨ha', ham', hosc'⟩ :=
+    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
+      hratio ham hosc
+  rw [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
   exact h ha' ham' hfin hR₀ hflat hosc' fun v hv =>
     (integral_matrixBilinearForm_inv_smul_eq_neg_iff ha.pos.ne' a F _ _ _).2 (hu v hv)
 
@@ -499,10 +476,12 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_isReife
     exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_isReifenbergFlat (n := n)
       (q := q) hp hp2 (Lam := ratio) one_pos
   refine ⟨C, δ, hδ, fun {Omega a R₀ lam Lam} ha hratio ham hfin hR₀ hflat hosc F hF => ?_⟩
-  obtain ⟨ha', ham', hosc', hF'⟩ := normalized_hypotheses (p := p) ha hratio ham hosc F
+  obtain ⟨ha', ham', hosc'⟩ :=
+    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
+      hratio ham hosc
   obtain ⟨u, hu, hle⟩ := h ha' ham' hfin hR₀ hflat hosc' _ (hF.const_smul lam⁻¹)
   refine ⟨u, fun v => (energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).1 (hu v), ?_⟩
-  rwa [mul_div_assoc, ← hF']
+  rwa [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
 
 /-- **The global `W^{1,p}` estimate on bounded Reifenberg-flat domains, `1 < p ≤ 2`, against
 `W^{1,q}_0` test functions, normalized by the ellipticity constant.** Let `1 < p ≤ 2` with
@@ -537,8 +516,10 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbe
     exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbergFlat (n := n)
       (q := q) hp hp2 (Lam := ratio) one_pos
   refine ⟨C, δ, hδ, fun {Omega a F u R₀ lam Lam} hb ha hratio ham hR₀ hflat hosc hu => ?_⟩
-  obtain ⟨ha', ham', hosc', hF⟩ := normalized_hypotheses (p := p) ha hratio ham hosc F
-  rw [mul_div_assoc, ← hF]
+  obtain ⟨ha', ham', hosc'⟩ :=
+    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
+      hratio ham hosc
+  rw [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
   exact h hb ha' ham' hR₀ hflat hosc' fun v =>
     (energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).2 (hu v)
 
@@ -574,7 +555,9 @@ theorem eq_of_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat_of_le_
     eq_of_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat (n := n) (q := q) hp hp2
       (Lam := ratio) one_pos
   refine ⟨δ, hδ, fun {Omega a F u₁ u₂ R₀ lam Lam} hb ha hratio ham hR₀ hflat hosc hu₁ hu₂ => ?_⟩
-  obtain ⟨ha', ham', hosc', -⟩ := normalized_hypotheses (p := p) ha hratio ham hosc F
+  obtain ⟨ha', ham', hosc'⟩ :=
+    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
+      hratio ham hosc
   exact h hb ha' ham' hR₀ hflat hosc'
     (fun v => (energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).2 (hu₁ v))
     (fun v => (energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).2 (hu₂ v))
@@ -611,7 +594,9 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat
     existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat (n := n) (q := q) hp
       hp2 (Lam := ratio) one_pos
   refine ⟨δ, hδ, fun {Omega a F R₀ lam Lam} hb ha hratio ham hR₀ hflat hosc hF => ?_⟩
-  obtain ⟨ha', ham', hosc', -⟩ := normalized_hypotheses (p := p) ha hratio ham hosc F
+  obtain ⟨ha', ham', hosc'⟩ :=
+    uniformlyEllipticOn_inv_smul_and_aestronglyMeasurable_and_forall_setAverage_le_of_le_mul ha
+      hratio ham hosc
   exact (existsUnique_congr fun u => forall_congr' fun v =>
     energyFormIntegral_inv_smul_eq_neg_iff ha.pos.ne' a _ _ F _).1
       (h hb ha' ham' hR₀ hflat hosc' (hF.const_smul lam⁻¹))
