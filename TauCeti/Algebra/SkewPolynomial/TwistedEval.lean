@@ -73,8 +73,9 @@ def twistedEval (f : SkewPolynomial R) (x : A) : A :=
   SkewMonoidAlgebra.liftNC (algebraMap R A : R →+ A) (fun n ↦ x ^ p ^ toAdd n) f
 
 theorem twistedEval_eq_sum :
-    twistedEval p f x = f.sum fun n a ↦ algebraMap R A a * x ^ p ^ n :=
-  Finsupp.liftAddHom_apply ..
+    twistedEval p f x = f.sum fun n a ↦ algebraMap R A a * x ^ p ^ n := by
+  simp [twistedEval, SkewMonoidAlgebra.liftNC, sum_def', Finsupp.liftAddHom_apply,
+    Function.comp_def]
 
 theorem twistedEval_def :
     twistedEval p f x = ∑ n ∈ f.support, algebraMap R A (f.coeff n) * x ^ p ^ n := by
@@ -204,10 +205,9 @@ theorem twistedEval_X_pow (n : ℕ) : twistedEval p (X ^ n : SkewPolynomial R) x
 twist `φ` is `a ↦ a ^ p ^ n`. -/
 theorem φ_iterate_apply_eq_pow (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ p)
     (n : ℕ) (b : R) : φ^[n] b = b ^ p ^ n := by
-  rw [φ_iterate_apply]
-  induction n with
-  | zero => simp
-  | succ n ih => rw [ofAdd_add, mul_comm, mul_smul, ih, hF, ← pow_mul, ← pow_succ]
+  have hφ : ⇑(φ : R →+* R) = (· ^ p) := funext hF
+  rw [hφ]
+  exact congrFun (pow_iterate p n) b
 
 end Action
 
