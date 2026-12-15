@@ -25,14 +25,25 @@ Divisors over a domain of a mapped split polynomial descend up to a unit constan
 mapped leading coefficient is a unit. This classifies units after polynomial localization
 and scalar extension.
 
+The derivative of a split polynomial `f` is the sum of the quotients `f / (X - a)` over its roots,
+and the remainder of `f' g` modulo `f` is `∑ g(a) · f / (X - a)`: the polynomial form of the
+partial fraction decomposition of the logarithmic derivative `f' / f = ∑ 1 / (X - a)` multiplied
+by `g`.
+
 ## Main results
 
 * `Polynomial.Splits.of_forall_irreducible_dvd_natDegree_le_one`: a polynomial whose irreducible
   factors all have degree at most one splits.
+* `Polynomial.Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow`: if every irreducible
+  polynomial has degree a power of `p`, every polynomial of degree less than `p` splits.
 * `Polynomial.Splits.eval₂_eq_prod_roots`: evaluated along any ring homomorphism, a split
   polynomial is its leading coefficient times the product of the linear factors over its roots.
 * `Polynomial.Splits.eval_root_derivative_eq_leadingCoeff_mul`: at a root `x`, the derivative of a
   split polynomial is its leading coefficient times the product of `x - a` over the other roots.
+* `Polynomial.Splits.derivative_eq_sum_roots_divByMonic`: the derivative of a split polynomial is
+  the sum of the quotients `f / (X - a)` over its roots `a`.
+* `Polynomial.Splits.derivative_mul_mod_eq_sum_roots`: the remainder of `f' g` modulo a split `f`
+  is `∑ g(a) · f / (X - a)` over the roots `a` of `f`.
 * `Polynomial.Splits.eq_C_mul_prod_roots_of_coeff_zero_ne_zero`: a split polynomial with nonzero
   constant coefficient is that coefficient times the product of the factors `1 - α⁻¹ X` over its
   roots `α`.
@@ -75,6 +86,22 @@ theorem Splits.of_forall_irreducible_dvd_natDegree_le_one {f : K[X]}
     exact (Splits.of_natDegree_le_one (h i hi (dvd_mul_right i a))).mul
       (ih fun g hg hga ↦ h g hg (hga.mul_left i))
 
+/-- **Small polynomials split when irreducible degrees are powers of `p`.** If every irreducible
+polynomial over `K` has degree a power of `p`, every polynomial of degree less than `p` splits:
+each irreducible factor has degree a power of `p` below `p`, which is `1`. -/
+theorem Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow {p : ℕ}
+    (hK : ∀ g : K[X], Irreducible g → ∃ k, g.natDegree = p ^ k) {f : K[X]}
+    (hf : f.natDegree < p) : f.Splits := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · exact .zero
+  refine Splits.of_forall_irreducible_dvd_natDegree_le_one fun g hg hgf ↦ ?_
+  obtain ⟨k, hk⟩ := hK g hg
+  have hle : g.natDegree ≤ f.natDegree := natDegree_le_of_dvd hgf hf0
+  rcases k with _ | k
+  · rw [hk, pow_zero]
+  · have : p ≤ p ^ (k + 1) := Nat.le_self_pow k.succ_ne_zero p
+    omega
+
 /-- **Evaluating a split polynomial along a ring homomorphism**: the value at `x` is the image of
 the leading coefficient times the product of `x - φ a` over the roots `a`. This is
 `Polynomial.Splits.eval_eq_prod_roots` with the evaluation taking place in another ring. -/
@@ -92,6 +119,52 @@ theorem Splits.eval_root_derivative_eq_leadingCoeff_mul {R : Type*} [CommRing R]
     f.derivative.eval x = f.leadingCoeff * ((f.roots.erase x).map (x - ·)).prod := by
   conv_lhs => rw [hf.eq_prod_roots]
   rw [derivative_C_mul, eval_mul, eval_C, eval_multiset_prod_X_sub_C_derivative hx]
+
+/-- **The derivative of a split polynomial** is the sum of the quotients `f / (X - a)` over its
+roots `a`, counted with multiplicity: the polynomial form of `f' / f = ∑ 1 / (X - a)`. -/
+theorem Splits.derivative_eq_sum_roots_divByMonic {R : Type*} [CommRing R] [IsDomain R]
+    {f : R[X]} (hf : f.Splits) :
+    derivative f = (f.roots.map fun a ↦ f /ₘ (X - C a)).sum := by
+  classical
+  conv_lhs => rw [hf.eq_prod_roots]
+  rw [derivative_C_mul, derivative_prod, ← Multiset.sum_map_mul_left]
+  refine congrArg Multiset.sum (Multiset.map_congr rfl fun a ha ↦ ?_)
+  rw [derivative_sub, derivative_X, derivative_C, sub_zero, mul_one]
+  have hf' : f = (X - C a) * (C f.leadingCoeff * ((f.roots.erase a).map (X - C ·)).prod) := by
+    conv_lhs => rw [hf.eq_prod_roots, ← Multiset.cons_erase ha]
+    rw [Multiset.map_cons, Multiset.prod_cons, mul_left_comm]
+  conv_rhs => rw [hf']
+  rw [mul_divByMonic_cancel_left _ (monic_X_sub_C a)]
+
+/-- **The remainder of `f' g` modulo a split polynomial `f`** is `∑ g(a) · f / (X - a)`, the sum
+over the roots `a` of `f`, counted with multiplicity. Divided by `f`, this is the partial fraction
+decomposition `f' g / f = q + ∑ g(a) / (X - a)`, where the polynomial `q` is the quotient of `f' g`
+by `f`. The proof follows the inline remainder identity in Mathlib's
+`exists_derivative_mul_eq_and_isIntegral_coeff`
+(`Mathlib/RingTheory/Smooth/IntegralClosure.lean`). -/
+theorem Splits.derivative_mul_mod_eq_sum_roots {f : K[X]} (hf : f.Splits) (g : K[X]) :
+    derivative f * g % f = (f.roots.map fun a ↦ C (g.eval a) * (f /ₘ (X - C a))).sum := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
+  rw [mod_eq_of_dvd_sub (p₂ := (f.roots.map fun a ↦ C (g.eval a) * (f /ₘ (X - C a))).sum),
+    (mod_eq_self_iff hf0).2]
+  · -- Each quotient `f / (X - a)` has degree less than `deg f`.
+    rw [degree_eq_natDegree hf0, ← mem_degreeLT]
+    refine multiset_sum_mem _ fun p hp ↦ ?_
+    obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hp
+    rw [← smul_eq_C_mul]
+    refine Submodule.smul_mem _ _ ?_
+    rw [mem_degreeLT, ← degree_eq_natDegree hf0]
+    exact degree_divByMonic_lt _ _ hf0 (by rw [degree_X_sub_C]; exact zero_lt_one)
+  · -- `f' g - ∑ g(a) f / (X - a) = ∑ (f / (X - a)) (g - g(a))`, and `f ∣ (f / (X - a)) (X - a)`.
+    rw [hf.derivative_eq_sum_roots_divByMonic, ← Multiset.sum_map_mul_right,
+      ← Multiset.sum_map_sub]
+    refine Multiset.dvd_sum fun p hp ↦ ?_
+    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hp
+    have h := mul_dvd_mul_left (f /ₘ (X - C a)) (X_sub_C_dvd_sub_C_eval (p := g) (a := a))
+    rw [mul_comm, mul_divByMonic_eq_iff_isRoot.2 (isRoot_of_mem_roots ha)] at h
+    convert h using 1
+    ring
 
 /-- **A split polynomial with nonzero constant coefficient** is that coefficient times the product
 of the factors `1 - α⁻¹ X` over its roots `α`, counted with multiplicity. This is the

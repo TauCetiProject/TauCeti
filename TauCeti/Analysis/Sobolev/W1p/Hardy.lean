@@ -11,7 +11,7 @@ import TauCeti.Analysis.Sobolev.Poincare.Pointwise
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.Sobolev.W1p.Extension
-import TauCeti.Analysis.Sobolev.W1p.Lipschitz
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -211,9 +211,10 @@ private theorem W1p0.exists_memLp_maximalFunction_and_ae_enorm_value_le [Nontriv
     hr₀ hdens
   have hgq : MemLp ((Omega : Set E).indicator (W1p.gradient (u : W1p mu Omega p))) q mu :=
     (memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2 huq
-  exact ⟨C, (eLpNorm_restrict_le _ _ _ _).trans_lt ((eLpNorm_maximalFunction_le mu
-    hgq.aestronglyMeasurable.eNorm hq1 hq).trans_lt
-      (ENNReal.mul_lt_top (by finiteness) hgq.eLpNorm_lt_top)), hC u⟩
+  exact ⟨C, (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hq1).ne').2
+    ((eLpNorm_restrict_le _ _ _ _).trans_lt ((eLpNorm_maximalFunction_le mu
+      hgq.aestronglyMeasurable.eNorm hq1 hq).trans_lt
+        (ENNReal.mul_lt_top (by finiteness) hgq.eLpNorm_lt_top))), hC u⟩
 
 /-! ### Zero boundary values at a larger exponent -/
 

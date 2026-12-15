@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Compactness.Compact
+public import TauCeti.GroupTheory.Coset.Conjugacy.Orbit
 public import TauCeti.GroupTheory.Subgroup.NormalizerOrbit
 
 /-!
@@ -17,7 +18,8 @@ public import TauCeti.GroupTheory.Subgroup.NormalizerOrbit
 For a compact Hausdorff topological group, conjugacy is a closed relation on the product.
 The binary form allows both elements to vary, as needed when imposing conjugacy conditions
 on a family of group elements. It makes the conjugation orbit space Hausdorff, which is the target
-of the continuous map from the normalizer orbits on a subgroup.
+of the continuous map from the normalizer orbits on a subgroup. For a subgroup `H` centralizing
+`γ`, the orbit map `H x ↦ x⁻¹ γ x` from right cosets into the group is continuous.
 
 Conjugation by an element of the normalizer of a subgroup `H` is a continuous automorphism of `H`
 (`Subgroup.normalizerConj`), for any group whose multiplication is separately continuous.
@@ -61,7 +63,17 @@ theorem Subgroup.continuous_normalizerOrbitMap {G : Type*} [Group G] [Topologica
 
 namespace Subgroup
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- The orbit map on right cosets is continuous for the quotient topology. -/
+@[fun_prop]
+theorem continuous_conjugacyOrbitMap [ContinuousMul G] [ContinuousInv G]
+    {H : Subgroup G} {γ : G} (hH : H ≤ centralizer {γ}) : Continuous (H.conjugacyOrbitMap hH) := by
+  apply isQuotientMap_quotient_mk'.continuous_iff.mpr
+  simp only [Function.comp_def, Quotient.mk', conjugacyOrbitMap_mk]
+  fun_prop
+
+variable [SeparatelyContinuousMul G]
 
 /-- Conjugation by an element of the normalizer of `H` is continuous on `H`. -/
 theorem continuous_normalizerMonoidHom (H : Subgroup G) (g : normalizer (H : Set G)) :

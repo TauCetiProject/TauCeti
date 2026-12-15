@@ -54,6 +54,13 @@ centre (`TauCeti.ValuationSpectrum.forall_isTopologicallyNilpotent_mem_iff_exist
 Together these give the specialization theorem for Tate Huber pairs: the map is surjective,
 spectral and closed (Gleason, Proposition 4.2).
 
+Over a field `K` whose plus ring `K⁺` contains each element or its inverse, the specialization
+map is injective: the valuation ring of a point `x` is the localization of `K⁺` at `sp(x)`, so `x`
+is determined by `sp(x)`. For a Tate field it is then a continuous closed bijection, hence a
+homeomorphism `Spa(K, K⁺) ≃ₜ Spec(K⁺/K°°)`. This is the case of one connected component
+`Spa(C, C⁺)` in the specialization theorem for strictly totally disconnected perfectoid spaces
+(Gleason, §4.1).
+
 For `A⁺ = A°` the reduction spectrum is identified with the spectrum of the canonical reduction
 `A° / A°°` by contracting primes along the quotient map. Reading the specialization map through
 this homeomorphism gives `sp : Spa(A, A°) → Spec(A° / A°°)`, `x ↦ {ā : |a(x)| < 1}`, the
@@ -72,6 +79,8 @@ ring maps preserving power-bounded elements.
   `Spec(A° / A°°) ≃ reductionSpectrum A°`.
 * `TauCeti.ValuationSpectrum.canonicalSpecialization`: the specialization map
   `Spa(A, A°) → Spec(A° / A°°)`.
+* `TauCeti.ValuationSpectrum.specializationHomeomorph`: for a Tate field whose plus ring is a
+  valuation ring, the specialization map as a homeomorphism `Spa(K, K⁺) ≃ₜ Spec(K⁺/K°°)`.
 
 ## Main results
 
@@ -87,6 +96,8 @@ ring maps preserving power-bounded elements.
 * `TauCeti.ValuationSpectrum.exists_tate_specialization`: the specialization theorem for Tate
   Huber pairs, that the map characterized by `a ∈ sp(x) ↔ |a(x)| < 1` is surjective, spectral
   and closed.
+* `TauCeti.ValuationSpectrum.specialization_injective_of_forall_mem_or_inv_mem`: over a field
+  whose plus ring contains each element or its inverse, it is injective.
 * `TauCeti.ValuationSpectrum.specialization_spaComap`: naturality in the pair `(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.mk_mem_canonicalSpecialization_asIdeal_iff`: `ā ∈ sp(x)` exactly
   when `|a(x)| < 1`.
@@ -278,6 +289,74 @@ theorem exists_tate_specialization [IsTopologicalRing A] [Huber.IsTateRing A]
         Function.Surjective sp ∧ IsSpectralMap sp ∧ IsClosedMap sp :=
   ⟨specialization, mem_specialization_asIdeal_iff, specialization_surjective P,
     isSpectralMap_specialization P.plus, isClosedMap_specialization P.plus⟩
+
+/-! ### Fields whose plus ring is a valuation ring -/
+
+section Field
+
+variable {K : Type*} [Field K] [TopologicalSpace K]
+
+/-- **Over a field whose plus ring is a valuation ring, specialization is injective.** If every
+element of `K` or its inverse lies in `K⁺`, a point of `Spa(K, K⁺)` is determined by its
+specialization `{a ∈ K⁺ : |a(x)| < 1}`: its valuation ring is the localization of `K⁺` at that
+prime. No topological hypothesis on `K` is needed. -/
+theorem specialization_injective_of_forall_mem_or_inv_mem {Kplus : Subring K}
+    (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) :
+    Function.Injective (specialization (Aplus := Kplus)) := by
+  intro x y hxy
+  let V := ValuationSubring.ofSubring Kplus hK
+  have hle (z : spa Kplus) : V ≤ (z : Spv K).valuation.valuationSubring := fun _ ht ↦
+    valuation_le_one_of_mem_spa z.property ((ValuationSubring.mem_ofSubring _ _ _).mp ht)
+  -- the centre on `V` of the valuation ring of `z` is `sp(z)`
+  have hc (z : spa Kplus) (t : V) :
+      t ∈ V.idealOfLE _ (hle z) ↔ (z : Spv K).valuation t < 1 :=
+    (ValuationSubring.valuation_lt_one_iff _ _).trans
+      (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.symm
+  have heq : V.idealOfLE _ (hle x) = V.idealOfLE _ (hle y) := Ideal.ext fun t ↦ by
+    rw [hc, hc, ← mem_specialization_asIdeal_iff x
+      ⟨t, (ValuationSubring.mem_ofSubring _ _ _).mp t.property⟩, hxy,
+      mem_specialization_asIdeal_iff]
+  -- an overring of `V` is determined by its centre on `V`
+  have hS := congrArg Subtype.val <| (ValuationSubring.primeSpectrumEquiv V).symm.injective
+    (a₁ := ⟨_, hle x⟩) (a₂ := ⟨_, hle y⟩) (PrimeSpectrum.ext heq)
+  refine Subtype.ext ?_
+  rw [← ofValuation_valuationSubring_valuation x.val,
+    ← ofValuation_valuationSubring_valuation y.val]
+  exact congrArg (fun S : ValuationSubring K ↦ ofValuation S.valuation) hS
+
+variable [IsTopologicalRing K] [Huber.IsTateRing K]
+
+/-- **Specialization for a nonarchimedean field with a valuation ring of integral elements is a
+homeomorphism.** For a Tate field `K` and a ring of integral elements `K⁺` containing each element
+of `K` or its inverse, `sp : Spa(K, K⁺) → Spec(K⁺/K°°)` is a homeomorphism: the points of
+`Spa(K, K⁺)` correspond to the primes of `K⁺` above `K°°`. This is the case of a single connected
+component `Spa(C, C⁺)` of the specialization theorem for strictly totally disconnected perfectoid
+spaces (Gleason, §4.1). -/
+noncomputable def specializationHomeomorph (P : Huber.Pair K)
+    (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) : spa P.plus ≃ₜ reductionSpectrum P.plus :=
+  (Equiv.ofBijective _ ⟨specialization_injective_of_forall_mem_or_inv_mem hK,
+    specialization_surjective P⟩).toHomeomorphOfContinuousClosed
+    (continuous_specialization P.plus) (isClosedMap_specialization P.plus)
+
+@[simp]
+theorem coe_specializationHomeomorph (P : Huber.Pair K)
+    (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) :
+    ⇑(specializationHomeomorph P hK) = specialization :=
+  (rfl)
+
+@[simp]
+theorem specialization_specializationHomeomorph_symm (P : Huber.Pair K)
+    (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) (𝔭 : reductionSpectrum P.plus) :
+    specialization ((specializationHomeomorph P hK).symm 𝔭) = 𝔭 :=
+  (specializationHomeomorph P hK).apply_symm_apply 𝔭
+
+@[simp]
+theorem specializationHomeomorph_symm_specialization (P : Huber.Pair K)
+    (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) (x : spa P.plus) :
+    (specializationHomeomorph P hK).symm (specialization x) = x :=
+  (specializationHomeomorph P hK).symm_apply_apply x
+
+end Field
 
 /-! ### Naturality -/
 

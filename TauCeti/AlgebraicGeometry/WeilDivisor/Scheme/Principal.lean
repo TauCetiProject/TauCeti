@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
@@ -24,6 +25,9 @@ The main results are:
   finite support;
 * `WeilDivisor.OrderSystem.ofScheme`: the resulting order system, whose generic
   `OrderSystem.principalDivisor` is the scheme-theoretic principal divisor;
+* `SchemeWeilDivisor.coeff_principalDivisor`: the coefficient of `div g` at `x` is `X.ord g x`;
+* `SchemeWeilDivisor.principalDivisor_unitsMap_baseRingToFunctionField`: base-ring units have
+  zero principal divisor;
 * `SchemeWeilDivisor.add_principalDivisor_nonneg_iff`: the coefficientwise criterion for a
   divisor plus a principal divisor to be effective;
 * `AlgebraicGeometry.Scheme.Hom.pullback_principalDivisor_of_isOpenImmersion`: pulling back a
@@ -94,6 +98,27 @@ namespace SchemeWeilDivisor
 
 variable {X : Scheme.{u}} [IsIntegral X] [IsNoetherian X]
 
+/-- The coefficient of `div g` at a codimension-one point `x` is the order of vanishing of `g`
+at `x`. -/
+lemma coeff_principalDivisor (g : Additive X.functionFieldˣ) (x : CodimensionOnePoint X) :
+    WeilDivisor.coeff ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) x =
+      X.ord ((Additive.toMul g : X.functionFieldˣ) : X.functionField) x := by
+  rw [WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
+    orderAt_apply]
+
+/-- On a Noetherian integral scheme over `Spec R`, a unit of `R` has zero principal divisor. -/
+@[simp]
+theorem principalDivisor_unitsMap_baseRingToFunctionField (R : Type u) [CommRing R]
+    (X : Scheme.{u}) [X.Over (Spec (.of R))] [IsIntegral X] [IsNoetherian X] (c : Rˣ) :
+    (WeilDivisor.OrderSystem.ofScheme X).principalDivisor
+      (Additive.ofMul (Units.map (_root_.AlgebraicGeometry.Scheme.baseRingToFunctionField R X :
+        R →* X.functionField) c)) = 0 := by
+  refine WeilDivisor.ext fun x ↦ ?_
+  have hunit : IsUnit (Scheme.Modules.baseRingToGlobalSections R X (c : R)) := c.isUnit.map _
+  rw [coeff_principalDivisor, toMul_ofMul, Units.coe_map, MonoidHom.coe_ofClass,
+    _root_.AlgebraicGeometry.Scheme.baseRingToFunctionField_apply,
+    _root_.AlgebraicGeometry.Scheme.ord_of_isUnit hunit trivial, WeilDivisor.coeff_zero]
+
 /-- A divisor plus a principal divisor is effective exactly when the corresponding rational
 function has order at least the negative of the divisor coefficient at every codimension-one
 point. -/
@@ -106,8 +131,7 @@ lemma add_principalDivisor_nonneg_iff
   rw [WeilDivisor.nonneg_iff]
   apply forall_congr'
   intro x
-  rw [WeilDivisor.coeff_add, WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.ofScheme_ord, orderAt_apply]
+  rw [WeilDivisor.coeff_add, coeff_principalDivisor]
   omega
 
 /-- The coefficient of `D - div g` at a codimension-one point `x` is the coefficient of `D` minus
@@ -117,8 +141,7 @@ lemma coeff_sub_principalDivisor (D : SchemeWeilDivisor X) (g : Additive X.funct
     WeilDivisor.coeff (D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) x =
       WeilDivisor.coeff D x -
         X.ord ((Additive.toMul g : X.functionFieldˣ) : X.functionField) x := by
-  rw [WeilDivisor.coeff_sub, WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.ofScheme_ord, orderAt_apply]
+  rw [WeilDivisor.coeff_sub, coeff_principalDivisor]
 
 /-- Restricting a principal Weil divisor on `X` along a nonempty open immersion `j : U ⟶ X` gives
 the principal Weil divisor of the pulled-back rational function. -/
@@ -133,9 +156,7 @@ theorem pullback_principalDivisor_of_isOpenImmersion {U : Scheme.{u}} (j : U ⟶
   have : IsIntegral U := isIntegral_of_isOpenImmersion j
   have : IsNoetherian U := isNoetherian_of_isOpenImmersion j
   ext u
-  rw [WeilDivisor.coeff_pullback, WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
-    WeilDivisor.OrderSystem.ofScheme_ord, orderAt_apply, orderAt_apply,
+  rw [WeilDivisor.coeff_pullback, coeff_principalDivisor, coeff_principalDivisor,
     CodimensionOnePoint.coe_mapOfIsOpenImmersion]
   exact (Scheme.ord_functionFieldMap j _ u.val).symm
 
@@ -159,10 +180,8 @@ theorem pullback_principalDivisor_of_isOpenImmersion {U X : Scheme.{u}}
       (WeilDivisor.OrderSystem.ofScheme U).principalDivisor
         (Additive.ofMul (Units.map j.functionFieldMap.hom.toMonoidHom g.toMul)) := by
   refine WeilDivisor.ext fun y ↦ ?_
-  rw [WeilDivisor.coeff_pullback, WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
-    WeilDivisor.OrderSystem.ofScheme_ord, SchemeWeilDivisor.orderAt_apply,
-    SchemeWeilDivisor.orderAt_apply, toMul_ofMul, Units.coe_map,
+  rw [WeilDivisor.coeff_pullback, SchemeWeilDivisor.coeff_principalDivisor,
+    SchemeWeilDivisor.coeff_principalDivisor, toMul_ofMul, Units.coe_map,
     RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     CodimensionOnePoint.coe_mapOfIsOpenImmersion]
   exact (TauCeti.AlgebraicGeometry.Scheme.ord_functionFieldMap j _ ↑y).symm

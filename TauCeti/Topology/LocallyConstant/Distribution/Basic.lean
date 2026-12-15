@@ -221,7 +221,7 @@ theorem IsSupportedOn.congr {μ : LocallyConstantDistribution R X M} {K : Set X}
     (hμ : μ.IsSupportedOn K) {f g : compactlySupported R X R}
     (hfg : ∀ x ∈ K, (f : LocallyConstant X R) x = (g : LocallyConstant X R) x) : μ f = μ g := by
   have h := (isSupportedOn_iff _ _).1 hμ (f - g) fun x hx => by
-    simp [LocallyConstant.sub_apply, hfg x hx]
+    simp [hfg x hx]
   simpa only [map_sub, sub_eq_zero] using h
 
 end Ring

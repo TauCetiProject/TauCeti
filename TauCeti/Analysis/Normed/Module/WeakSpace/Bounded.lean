@@ -76,6 +76,20 @@ end TauCeti.NormedSpace
 variable {𝕜 E : Type*} [RCLike 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
+open RCLike in
+/-- If every continuous linear functional attains its real-part supremum on a set, then
+that set is bounded. The ambient space need not be complete. -/
+theorem TauCeti.isBounded_of_forall_exists_isMaxOn_re {A : Set E}
+    (hmax : ∀ g : StrongDual 𝕜 E, ∃ a ∈ A, IsMaxOn (fun y ↦ re (g y)) A a) : IsBounded A := by
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  let : IsScalarTower ℝ 𝕜 E := .of_algebraMap_smul fun _ _ ↦ rfl
+  refine (TauCeti.NormedSpace.isBounded_iff_forall_dual_isBounded ℝ).2 fun f ↦ ?_
+  obtain ⟨x, -, hx⟩ := hmax f.extendRCLike
+  obtain ⟨y, -, hy⟩ := hmax (-f).extendRCLike
+  refine (Metric.isBounded_Icc (f y) (f x)).subset ?_
+  rintro _ ⟨a, ha, rfl⟩
+  exact ⟨by simpa using hy ha, by simpa using hx ha⟩
+
 /-- A weakly compact set is norm bounded, even in an incomplete space. -/
 theorem IsCompact.isBounded_toWeakSpace_preimage {s : Set (WeakSpace 𝕜 E)}
     (hs : IsCompact s) : IsBounded (toWeakSpace 𝕜 E ⁻¹' s) := by

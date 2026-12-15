@@ -92,7 +92,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- For `s < -1` the pre-glued map is the translate of `u`, so the jet of `w - w_R` is bounded by
 the `C¹` distances of `w` and of that translate from a value `y` and a derivative `L`. -/
-private theorem norm_jet_sub_preglue_le_of_lt_neg_one {x : ℝ → V} {u v w : ℝ × ℝ → V} {R : ℝ}
+theorem norm_jet_sub_preglue_le_of_lt_neg_one {x : ℝ → V} {u v w : ℝ × ℝ → V} {R : ℝ}
     {z : ℝ × ℝ} (hu : DifferentiableAt ℝ u (z + (R, 0))) (hw : DifferentiableAt ℝ w z)
     (hz : z.1 < -1) (y : V) (L : ℝ × ℝ →L[ℝ] V) :
     ‖jet (w - preglue x u v R) z‖ ≤ ‖w z - y‖ + ‖fderiv ℝ w z - L‖ +
@@ -105,7 +105,7 @@ private theorem norm_jet_sub_preglue_le_of_lt_neg_one {x : ℝ → V} {u v w : �
 
 /-- For `s > 1` the pre-glued map is the translate of `v`, so the jet of `w - w_R` is bounded by
 the `C¹` distances of `w` and of that translate from a value `y` and a derivative `L`. -/
-private theorem norm_jet_sub_preglue_le_of_one_lt {x : ℝ → V} {u v w : ℝ × ℝ → V} {R : ℝ}
+theorem norm_jet_sub_preglue_le_of_one_lt {x : ℝ → V} {u v w : ℝ × ℝ → V} {R : ℝ}
     {z : ℝ × ℝ} (hv : DifferentiableAt ℝ v (z - (R, 0))) (hw : DifferentiableAt ℝ w z)
     (hz : 1 < z.1) (y : V) (L : ℝ × ℝ →L[ℝ] V) :
     ‖jet (w - preglue x u v R) z‖ ≤ ‖w z - y‖ + ‖fderiv ℝ w z - L‖ +
@@ -120,7 +120,7 @@ private theorem norm_jet_sub_preglue_le_of_one_lt {x : ℝ → V} {u v w : ℝ �
 bounded by the `C¹` distance of `w` from the stationary cylinder over `x` plus `1 + B` times the
 `C¹` distances of `u` at `(s + R, t)` and of `v` at `(s - R, t)` from it, where `B` bounds the
 derivative of the pre-gluing cutoff. -/
-private theorem norm_jet_sub_preglue_le_of_neck {x : ℝ → V} {u v w : ℝ × ℝ → V} {R B : ℝ}
+theorem norm_jet_sub_preglue_le_of_neck {x : ℝ → V} {u v w : ℝ × ℝ → V} {R B : ℝ}
     {z : ℝ × ℝ} (hx : DifferentiableAt ℝ x z.2) (hu : DifferentiableAt ℝ u (z + (R, 0)))
     (hv : DifferentiableAt ℝ v (z - (R, 0))) (hw : DifferentiableAt ℝ w z)
     (hB : ∀ s, |deriv pregluingCutoff s| ≤ B) :
@@ -143,27 +143,6 @@ private theorem norm_jet_sub_preglue_le_of_neck {x : ℝ → V} {u v w : ℝ × 
   nlinarith [norm_nonneg (fderiv ℝ u (z + (R, 0)) - (snd ℝ ℝ ℝ).smulRight (deriv x z.2)),
     norm_nonneg (fderiv ℝ v (z - (R, 0)) - (snd ℝ ℝ ℝ).smulRight (deriv x z.2)),
     norm_nonneg (u (z + (R, 0)) - x z.2), norm_nonneg (v (z - (R, 0)) - x z.2)]
-
-/-- Beyond distance `T`, the weight `e^{-κ a}` is at most `e^{-κ T / 2}` times `e^{-κ a / 2}`. -/
-private theorem exp_neg_mul_le_of_le {κ T a : ℝ} (hκ : 0 ≤ κ) (ha : T ≤ a) :
-    exp (-(κ * a)) ≤ exp (-(κ / 2 * T)) * exp (-(κ / 2 * a)) := by
-  rw [← exp_add, exp_le_exp]
-  nlinarith
-
-/-- Within distance `T`, the weight `e^{-κ a / 2}` is at least `e^{-κ T / 2}`. -/
-private theorem one_le_exp_mul_exp_neg_of_lt {κ T a : ℝ} (hκ : 0 ≤ κ) (ha : a < T) :
-    1 ≤ exp (κ / 2 * T) * exp (-(κ / 2 * a)) := by
-  rw [← exp_add]
-  exact one_le_exp (by nlinarith)
-
-/-- On the neck, `e^{-κ (R - |s|)}` is the larger of `e^{-κ (s + R)}` and `e^{-κ (R - s)}`. -/
-private theorem mul_exp_neg_mul_sub_abs_le {C : ℝ} (hC : 0 ≤ C) (κ R s : ℝ) :
-    C * exp (-(κ * (R - |s|))) ≤ C * exp (-(κ * (s + R))) + C * exp (-(κ * (R - s))) := by
-  rcases abs_cases s with ⟨hs, -⟩ | ⟨hs, -⟩
-  · rw [hs]
-    linarith [mul_nonneg hC (exp_pos (-(κ * (s + R)))).le]
-  · rw [hs, sub_neg_eq_add, add_comm R]
-    linarith [mul_nonneg hC (exp_pos (-(κ * (R - s)))).le]
 
 /-- The arithmetic combining the window bound and the exponential bounds: a bound by
 `(2 + B) C e (a + b)` is a bound by `(k + (2 + B) C e) (a + b)` for `k ≥ 0`. -/
@@ -282,8 +261,6 @@ private theorem norm_jet_sub_preglue_le {x xm xp : ℝ → V} {u v w : ℝ × �
   have heb : 0 ≤ exp (-(κ / 2 * |s - R|)) := (exp_pos _).le
   have hK₁ : 0 ≤ ε * exp (κ / 2 * T) := mul_nonneg hε (exp_pos _).le
   have hB2 : 0 ≤ 2 + B := by linarith [(abs_nonneg _).trans (hB 0)]
-  have hK₂ : 0 ≤ (2 + B) * C * exp (-(κ / 2 * T)) :=
-    mul_nonneg (mul_nonneg hB2 hC) (exp_pos _).le
   by_cases ha : |s + R| < T
   · -- On the window of `u`, `w_R` is the translate of `u`, and `w` is `ε`-close to it.
     have h := norm_jet_sub_preglue_le_of_lt_neg_one (x := x) (v := v) (R := R) (z := (s, t))
@@ -292,8 +269,7 @@ private theorem norm_jet_sub_preglue_le {x xm xp : ℝ → V} {u v w : ℝ × �
     have hε' := hwu (s + R, t) ⟨abs_le.1 ha.le, hz⟩
     simp only [Prod.mk_add_mk, Prod.mk_sub_mk, add_sub_cancel_right, add_zero, sub_zero,
       sub_self, norm_zero] at h hε'
-    have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_lt hκ ha) hε
-    nlinarith [mul_nonneg hK₂ (add_nonneg hea heb), mul_nonneg hK₁ heb]
+    exact le_mul_add_of_le_of_abs_le hκ hε (mul_nonneg hB2 hC) (by linarith) (.inl ha.le)
   by_cases hb : |s - R| < T
   · -- On the window of `v`, `w_R` is the translate of `v`, and `w` is `ε`-close to it.
     have h := norm_jet_sub_preglue_le_of_one_lt (x := x) (u := u) (R := R) (z := (s, t))
@@ -302,8 +278,7 @@ private theorem norm_jet_sub_preglue_le {x xm xp : ℝ → V} {u v w : ℝ × �
     have hε' := hwv (s - R, t) ⟨abs_le.1 hb.le, hz⟩
     simp only [Prod.mk_add_mk, Prod.mk_sub_mk, sub_add_cancel, add_zero, sub_zero,
       sub_self, norm_zero] at h hε'
-    have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_lt hκ hb) hε
-    nlinarith [mul_nonneg hK₂ (add_nonneg hea heb), mul_nonneg hK₁ hea]
+    exact le_mul_add_of_le_of_abs_le hκ hε (mul_nonneg hB2 hC) (by linarith) (.inr hb.le)
   -- Away from the windows, the exponential bounds gain the factor `e^{-κ T / 2}`.
   rw [not_lt] at ha hb
   refine (norm_jet_sub_preglue_le_of_le_abs hx hu hv hw hB hC hT hRT hux hum hvx hvp hwx hwm hwp
@@ -329,7 +304,7 @@ eventually lie in `Lᵖ(ℝ × [0, 1])` and their `Lᵖ` norms tend to zero. All
 for `t ∈ [0, 1]`. -/
 theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue {ι : Type*} {l : Filter ι}
     {x xm xp : ℝ → V} {u v : ℝ × ℝ → V} {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ : ℝ}
-    (p : ℝ≥0∞) (hκ : 0 < κ) (hR : Tendsto R l atTop) (hx : ContDiff ℝ 1 x)
+    (p : ℝ≥0∞) (hp : p ≠ 0) (hκ : 0 < κ) (hR : Tendsto R l atTop) (hx : ContDiff ℝ 1 x)
     (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hw : ∀ k, ContDiff ℝ 1 (w k))
     (hwu : TendstoLocallyUniformly (fun k z ↦ w k (z - (R k, 0))) u l)
     (hdwu : TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z - (R k, 0))) (fderiv ℝ u) l)
@@ -353,8 +328,9 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue {ι : Type*} {l : F
         C * exp (-(κ * (s - R k)))) :
     (∀ᶠ k in l, MemLp (jet (w k - preglue x u v (R k))) p stripMeasure) ∧
       Tendsto (fun k ↦ eLpNorm (jet (w k - preglue x u v (R k))) p stripMeasure) l (𝓝 0) := by
-  refine eventually_memLp_and_tendsto_eLpNorm_of_le (R := R) (half_pos hκ) p
-    (fun k ↦ (continuous_jet ((hw k).sub (contDiff_preglue hx hu hv))).aestronglyMeasurable)
+  refine eventually_memLp_and_tendsto_eLpNorm_of_le (R := R) (half_pos hκ) p hp
+    (.of_forall fun k ↦
+      (continuous_jet ((hw k).sub (contDiff_preglue hx hu hv))).aestronglyMeasurable)
     fun δ hδ ↦ ?_
   obtain ⟨B, hB⟩ := exists_abs_deriv_pregluingCutoff_le
   -- The bounds with `C` hold with `C' = max C 0`, which is nonnegative.
@@ -365,17 +341,11 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue {ι : Type*} {l : F
   obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 hum
   obtain ⟨s₃, hs₃⟩ := eventually_atBot.1 hvx
   obtain ⟨s₄, hs₄⟩ := eventually_atTop.1 hvp
-  -- Choose the window size `T` so large that the exponential tails contribute at most `δ / 2`.
-  have htail : Tendsto (fun T ↦ (2 + B) * C' * exp (-(κ / 2 * T))) atTop (𝓝 0) := by
-    simpa using ((tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-      (tendsto_id.const_mul_atTop (half_pos hκ)))).const_mul ((2 + B) * C'))
-  obtain ⟨T, hTδ, hT⟩ := ((htail.eventually (ge_mem_nhds (half_pos hδ))).and
-    (eventually_ge_atTop (max (max ρ 1) (max (max s₁ s₄) (max (-s₂) (-s₃)))))).exists
+  -- Choose the window size `T` so large that the exponential tails contribute at most `δ / 2`,
+  -- and then `k` so large that on the windows `w_k` is `ε`-close to the levels.
+  obtain ⟨T, hT, hTδ, ε, hε, hεT⟩ := exists_le_and_mul_exp_neg_le (half_pos hκ) (half_pos hδ)
+    ((2 + B) * C') (max (max ρ 1) (max (max s₁ s₄) (max (-s₂) (-s₃))))
   simp only [sup_le_iff] at hT
-  -- Then choose `k` so large that on the windows `w_k` is `ε`-close to the levels.
-  set ε := δ / 2 / exp (κ / 2 * T)
-  have hε : 0 < ε := by positivity
-  have hεT : ε * exp (κ / 2 * T) = δ / 2 := div_mul_cancel₀ _ (exp_pos _).ne'
   have hK := (isCompact_Icc (a := -T) (b := T)).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1))
   filter_upwards [hwu.eventually_forall_norm_sub_add_norm_sub_le hdwu hK hε,
     hwv.eventually_forall_norm_sub_add_norm_sub_le hdwv hK hε,

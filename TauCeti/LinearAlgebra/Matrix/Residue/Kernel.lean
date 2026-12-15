@@ -265,7 +265,8 @@ so it is divisible by `ϖ`. -/
 private theorem exists_mul_eq_smul (hϖ : Irreducible ϖ) {A B A' : Matrix ι ι R}
     (h : A * B = ϖ • 1) (hker : A.residueKer ≤ A'.residueKer) :
     ∃ C : Matrix ι ι R, A' * B = ϖ • C := by
-  refine (map_eq_zero_iff_exists_eq_smul (ker_residue.trans hϖ.maximalIdeal_eq)).mp
+  refine (map_eq_zero_iff_exists_eq_smul (f := residue R)
+    (ker_residue.trans hϖ.maximalIdeal_eq)).mp
     (ext fun i j ↦ ?_)
   have h0 := mem_residueKer.mp (hker (mulVec_mem_residueKer hϖ h (Pi.single j 1)))
   rw [mulVec_mulVec, ← Matrix.map_mul] at h0

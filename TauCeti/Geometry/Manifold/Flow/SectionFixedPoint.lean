@@ -497,8 +497,9 @@ private theorem fderiv_sectionEquation_inl_apply (hℓ : ℓ (V 0 p) ≠ 0)
     apply mdifferentiableAt_extChartAt
     rw [hPx, ← extChartAt_source (I := I)]
     exact hxsrc
-  have hf := hasMFDerivAt_iff_hasFDerivAt.1
-    (hφd.hasMFDerivAt.comp y (hPd.hasMFDerivAt.comp y (hsymm.hasMFDerivAt.comp y hadd)))
+  have hf : HasFDerivAt (𝕜 := ℝ) (E := LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) (F := E) _ _ y :=
+    hasMFDerivAt_iff_hasFDerivAt.1
+      (hφd.hasMFDerivAt.comp y (hPd.hasMFDerivAt.comp y (hsymm.hasMFDerivAt.comp y hadd)))
   have hLeq := (HasFDerivAt.comp (f := fun e ↦ (e, w)) y hSdiff.hasFDerivAt
     (hasFDerivAt_prodMk_left y w)).unique ((π.hasFDerivAt.comp y ((hf.sub_const (φ p)).sub
       Ksub.hasFDerivAt)).congr_of_eventuallyEq (sectionEquation_eventuallyEq π htgt hgerm))

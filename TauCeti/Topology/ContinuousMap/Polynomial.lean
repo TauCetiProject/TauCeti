@@ -55,8 +55,8 @@ theorem toContinuousMap_smul_one_eq_aeval {A R : Type*} [CommSemiring A] [Topolo
     P.toContinuousMap • (1 : C(A, R)) = aeval (ContinuousMap.id A • 1 : C(A, R)) P := by
   ext x
   have h := aeval_algHom_apply ((Pi.evalAlgHom A (fun _ : A => R) x).comp
-    (ContinuousMap.coeFnAlgHom A)) (ContinuousMap.id A • 1) P
-  simp only [AlgHom.comp_apply, ContinuousMap.coeFnAlgHom_apply, Pi.evalAlgHom_apply] at h
+    (FunLike.coeAlgHom A C(A, R))) (ContinuousMap.id A • 1) P
+  simp only [AlgHom.comp_apply, FunLike.coeAlgHom_apply, Pi.evalAlgHom_apply] at h
   rw [← h]
   simp [← Algebra.algebraMap_eq_smul_one, aeval_algebraMap_apply_eq_algebraMap_eval]
 
@@ -136,7 +136,7 @@ theorem toContinuousMap_smul_const_mem_polynomialFunctions (P : R[X]) (a : E) :
     P.toContinuousMap • ContinuousMap.const R a ∈ polynomialFunctions R E := by
   have hP : P.toContinuousMap = ∑ k ∈ P.support, P.coeff k • (ContinuousMap.id R) ^ k := by
     refine ContinuousMap.ext fun x ↦ ?_
-    simpa [Polynomial.sum, ContinuousMap.smul_apply] using P.eval_eq_sum (x := x)
+    simpa [Polynomial.sum, smul_apply] using P.eval_eq_sum (x := x)
   rw [hP, Finset.sum_smul]
   refine Submodule.sum_mem _ fun k _ ↦ ?_
   have hk : (P.coeff k • (ContinuousMap.id R) ^ k) • ContinuousMap.const R a =
@@ -181,7 +181,7 @@ theorem toContinuousMap_comp_algebraMap_mem_polynomialFunctions (P : A[X]) :
       ∑ k ∈ P.support, (ContinuousMap.id R) ^ k • ContinuousMap.const R (P.coeff k) := by
     refine ContinuousMap.ext fun x ↦ ?_
     simp only [ContinuousMap.comp_apply, Polynomial.toContinuousMap_apply, ContinuousMap.coe_mk,
-      ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply', ContinuousMap.pow_apply,
+      FunLike.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply', pow_apply,
       ContinuousMap.id_apply, ContinuousMap.const_apply, P.eval_eq_sum, Polynomial.sum]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [Algebra.smul_def, Algebra.commutes, map_pow]
   rw [hP]

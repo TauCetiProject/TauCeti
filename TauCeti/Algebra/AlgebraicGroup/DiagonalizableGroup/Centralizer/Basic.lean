@@ -151,11 +151,12 @@ private noncomputable def centralizerIdeal : Ideal H :=
 /-- A point kills the coefficient ideal exactly when it kills every conjugation defect. -/
 private theorem centralizerIdeal_le_ker_iff {A : Type x} [CommRing A] [Algebra R A]
     (g : H →ₐ[R] A) :
-    centralizerIdeal π ≤ RingHom.ker g ↔
+    centralizerIdeal π ≤ RingHom.ker (g : H →+* A) ↔
       ∀ x, Algebra.TensorProduct.map g (AlgHom.id R (MonoidAlgebra R X))
         (centralizerDefect π x) = 0 := by
   rw [centralizerIdeal, Ideal.span_le]
-  simp only [Set.range_subset_iff, Prod.forall, SetLike.mem_coe, RingHom.mem_ker]
+  simp only [Set.range_subset_iff, Prod.forall, SetLike.mem_coe, RingHom.mem_ker,
+    RingHom.coe_coe]
   refine forall_congr' fun x ↦ ?_
   rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
     map_centralizerDefect_eq_zero_iff]
@@ -192,7 +193,7 @@ theorem apply_map_centralizerDefect {A : Type x} {B : Type y} [CommRing A] [Alge
 private theorem centralizerIdeal_le_ker_iff_commute_of_injective {A : Type x} {B : Type y}
     [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (g : WithConv (H →ₐ[R] A))
     (ψ : A ⊗[R] MonoidAlgebra R X →ₐ[R] B) (hψ : Function.Injective ψ) :
-    centralizerIdeal π ≤ RingHom.ker g.ofConv ↔
+    centralizerIdeal π ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       Commute (AlgHom.mapValue (ψ.comp Algebra.TensorProduct.includeLeft) g)
         (BialgHom.mapDomain π (toConv (ψ.comp Algebra.TensorProduct.includeRight))) := by
   rw [centralizerIdeal_le_ker_iff, commute_iff_eq, ← mul_inv_eq_iff_eq_mul]
@@ -267,7 +268,7 @@ points. -/
 theorem centralizerHopfIdeal_le_ker_iff_commute_of_injective {A : Type x} {B : Type y}
     [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (g : WithConv (H →ₐ[R] A))
     (ψ : A ⊗[R] MonoidAlgebra R X →ₐ[R] B) (hψ : Function.Injective ψ) :
-    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker g.ofConv ↔
+    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       Commute (AlgHom.mapValue (ψ.comp Algebra.TensorProduct.includeLeft) g)
         (BialgHom.mapDomain π (toConv (ψ.comp Algebra.TensorProduct.includeRight))) := by
   rw [centralizerHopfIdeal_toIdeal]
@@ -277,7 +278,7 @@ theorem centralizerHopfIdeal_le_ker_iff_commute_of_injective {A : Type x} {B : T
 extension of its value algebra. -/
 theorem commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker {A : Type x} {B : Type y}
     [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] {g : WithConv (H →ₐ[R] A)}
-    (hg : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker g.ofConv) (φ : A →ₐ[R] B)
+    (hg : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A)) (φ : A →ₐ[R] B)
     (t : WithConv (MonoidAlgebra R X →ₐ[R] B)) :
     Commute (AlgHom.mapValue φ g) (BialgHom.mapDomain π t) := by
   have h := ((centralizerHopfIdeal_le_ker_iff_commute_of_injective π g (AlgHom.id _ _)
@@ -303,7 +304,7 @@ the condition functorial: the universal extension `A ⊗[R] R[X]` carries the un
 `D(X)`. -/
 theorem centralizerHopfIdeal_le_ker_iff {A : Type x} [CommRing A] [Algebra R A]
     (g : WithConv (H →ₐ[R] A)) :
-    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker g.ofConv ↔
+    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       ∀ ⦃B : Type (max u w x)⦄ [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
         (t : WithConv (MonoidAlgebra R X →ₐ[R] B)),
         Commute (AlgHom.mapValue φ g) (BialgHom.mapDomain π t) := by
@@ -340,7 +341,7 @@ theorem mem_centralizerPointsSubgroup_iff (A : CommAlgCat.{x} R) (g : WithConv (
 coordinate map of the diagonalizable subgroup.** -/
 theorem centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq
     (g : WithConv (H →ₐ[R] R)) :
-    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker g.ofConv ↔
+    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : H →+* R) ↔
       π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g) = π.toAlgHom := by
   rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective π g
     (Algebra.TensorProduct.lid R (MonoidAlgebra R X)).toAlgHom
@@ -381,7 +382,7 @@ private theorem comp_pointConjugationAlgHom_inv_eq_of_comp_eq {g : WithConv (H �
 /-- A rational point of the centralizer normalizes the diagonalizable subgroup. -/
 theorem mem_normalizerPoints_of_centralizerHopfIdeal_le_ker (hπ : Function.Surjective π)
     {g : WithConv (H →ₐ[R] R)}
-    (hg : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker g.ofConv) :
+    (hg : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : H →+* R)) :
     g ∈ normalizerPoints π hπ := by
   rw [mem_normalizerPoints]
   apply HopfIdeal.ext
@@ -398,7 +399,8 @@ theorem normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker
     [ConnectedSpace (PrimeSpectrum R)] (hπ : Function.Surjective π)
     (g : normalizerPoints π hπ) :
     normalizerCharacterHom π hπ g = 1 ↔
-      (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g : WithConv (H →ₐ[R] R)).ofConv := by
+      (centralizerHopfIdeal π).toIdeal ≤
+        RingHom.ker ((g : WithConv (H →ₐ[R] R)).ofConv : H →+* R) := by
   rw [normalizerCharacterHom_eq_one_iff,
     centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq]
   refine ⟨fun h ↦ ?_, comp_pointConjugationAlgHom_inv_eq_of_comp_eq π⟩
@@ -430,7 +432,8 @@ instance normal_centralizerPointsSubgroup_subgroupOf_normalizerPoints
 theorem centralizerHopfIdeal_le_kerOfSurjective (hπ : Function.Surjective π) :
     centralizerHopfIdeal π ≤ HopfIdeal.kerOfSurjective π hπ := by
   intro x hx
-  have hle : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (toConv π.toAlgHom).ofConv := by
+  have hle : (centralizerHopfIdeal π).toIdeal ≤
+      RingHom.ker ((toConv π.toAlgHom).ofConv : H →+* MonoidAlgebra R X) := by
     rw [centralizerHopfIdeal_le_ker_iff]
     intro B _ _ φ t
     have hφ : AlgHom.mapValue φ (toConv π.toAlgHom) = BialgHom.mapDomain π (toConv φ) := by
@@ -475,7 +478,7 @@ theorem centralizerHopfIdeal_eq_bot_iff_isCentral (hπ : Function.Surjective π)
       ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hg)
     rw [HopfAlgebra.isCentralPoint_def]
     intro B _ _ φ u
-    have hu : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker u.ofConv := by
+    have hu : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (u.ofConv : H →+* B) := by
       rw [h, HopfIdeal.bot_toIdeal]
       exact bot_le
     have hcomm := commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π hu (AlgHom.id R B)
@@ -493,7 +496,8 @@ theorem centralizerHopfIdeal_eq_bot_iff_isCentral (hπ : Function.Surjective π)
       intro x hx
       rw [HopfIdeal.mem_kerOfSurjective] at hx
       simp [BialgHom.mapDomain_apply, hx]
-    have hid : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (toConv (AlgHom.id R H)).ofConv :=
+    have hid : (centralizerHopfIdeal π).toIdeal ≤
+        RingHom.ker ((toConv (AlgHom.id R H)).ofConv : H →+* H) :=
       (centralizerHopfIdeal_le_ker_iff_commute_of_injective π (toConv (AlgHom.id R H))
         (AlgHom.id R _) Function.injective_id).mpr
         ((CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup (CommHopfAlgCat.of R H) _
@@ -517,10 +521,13 @@ theorem centralizerHopfIdeal_comp_le (ψ : MonoidAlgebra R X →ₐc[R] MonoidAl
   -- Test on the quotient point of `H` by the centralizer ideal of `D(X)`.
   let g : WithConv (H →ₐ[R] H ⧸ (centralizerHopfIdeal π).toIdeal) :=
     toConv (Ideal.Quotient.mkₐ R (centralizerHopfIdeal π).toIdeal)
-  have hker : RingHom.ker g.ofConv = (centralizerHopfIdeal π).toIdeal :=
+  have hker : RingHom.ker (g.ofConv : H →+* H ⧸ (centralizerHopfIdeal π).toIdeal) =
+      (centralizerHopfIdeal π).toIdeal :=
     Ideal.Quotient.mkₐ_ker R _
-  have hg : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker g.ofConv := hker.ge
-  have hg' : (centralizerHopfIdeal (ψ.comp π)).toIdeal ≤ RingHom.ker g.ofConv := by
+  have hg : (centralizerHopfIdeal π).toIdeal ≤
+      RingHom.ker (g.ofConv : H →+* H ⧸ (centralizerHopfIdeal π).toIdeal) := hker.ge
+  have hg' : (centralizerHopfIdeal (ψ.comp π)).toIdeal ≤
+      RingHom.ker (g.ofConv : H →+* H ⧸ (centralizerHopfIdeal π).toIdeal) := by
     rw [centralizerHopfIdeal_le_ker_iff]
     intro B _ _ φ t
     rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
