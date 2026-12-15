@@ -250,7 +250,7 @@ theorem sq_dotProduct_mulVec_le_of_orthogonal (hT : T.IsHermitian) (i0 : n)
     (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0) :
     (x ⬝ᵥ (T *ᵥ y)) ^ 2 ≤ β ^ 2 * ‖WithLp.toLp 2 x‖ ^ 2 * ‖WithLp.toLp 2 y‖ ^ 2 := by
   rw [hT.dotProduct_mulVec_eq_sum x y]
-  have habs := hT.abs_sum_eigenvalues_mul_repr_le i0 hβ hx
+  have habs := hT.abs_sum_eigenvalues_mul_repr_le (y := y) i0 hβ hx
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ.erase i0)
     (fun j ↦ |hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j|)
     (fun j ↦ |hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j|)
@@ -287,7 +287,7 @@ theorem abs_dotProduct_mulVec_le_of_orthogonal (hT : T.IsHermitian) (i0 : n)
     {x y : n → ℝ}
     (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0) :
     |x ⬝ᵥ (T *ᵥ y)| ≤ β * ‖WithLp.toLp 2 x‖ * ‖WithLp.toLp 2 y‖ := by
-  have h := hT.sq_dotProduct_mulVec_le_of_orthogonal i0 hβ hx
+  have h := hT.sq_dotProduct_mulVec_le_of_orthogonal (y := y) i0 hβ hx
   by_cases hβ0 : 0 ≤ β
   · exact abs_le_of_sq_le_sq (by simpa only [mul_pow] using h) (by positivity)
   · -- With `β < 0`, `hβ` leaves no index other than `i₀`, so `x` vanishes.
