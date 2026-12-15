@@ -33,10 +33,12 @@ the derivative that `v` gains, `‖P_m b‖_{H^{s+1}} ≤ (1 + m²)^{1/2} ‖b�
 (`TauCeti.exists_norm_sub_le_rpow_of_isTruncatedNavierStokesSolution_of_le`).
 
 In `L²` no derivative is lost, and neither `T` nor the data need be small: if the solutions at the
-levels `n` with data `S_n u₀`, the band-limited real solenoidal parts of `u₀ ∈ Hˢ`, exist on
-`[0, T]` and are bounded in `Hˢ` uniformly in `n`, they converge in `C([0, T]; L²)`
-(`TauCeti.exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution`), since two of
-them, at levels `n ≤ n'`, differ in `L²` by `O((1 + n²)^{(1-s)/2})`.
+levels `n` exist on `[0, T]`, are bounded in `Hˢ` uniformly in `n` and have data converging in
+`L²`, they converge in `C([0, T]; L²)`
+(`TauCeti.exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution_of_tendsto`),
+since two of them, at levels `n ≤ n'`, differ in `L²` by their distance at time `0` plus
+`O((1 + n²)^{(1-s)/2})`. This applies to the data `S_n u₀`, the band-limited real solenoidal parts
+of `u₀ ∈ Hˢ` (`TauCeti.exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution`).
 
 ## Main declarations
 
@@ -49,8 +51,11 @@ them, at levels `n ≤ n'`, differ in `L²` by `O((1 + n²)^{(1-s)/2})`.
 * `TauCeti.exists_uniformCauchySeqOn_of_isTruncatedNavierStokesSolution`: the Cauchy property.
 * `TauCeti.exists_norm_inclusion_sub_le_of_isTruncatedNavierStokesSolution_of_le`: the `L²`
   distance at two levels, from `Hˢ` bounds alone.
-* `TauCeti.exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution`: solutions
-  bounded in `Hˢ` on `[0, T]` converge in `L²`, uniformly on `[0, T]`.
+* `TauCeti.exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution_of_tendsto`:
+  solutions bounded in `Hˢ` on `[0, T]` with data converging in `L²` converge in `L²`, uniformly
+  on `[0, T]`.
+* `TauCeti.exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution`: the case of
+  the data `S_n u₀`.
 * `TauCeti.exists_norm_sub_lt_of_isTruncatedNavierStokesSolution`: continuity of the truncated
   solution maps, uniformly in the level.
 
@@ -462,14 +467,82 @@ theorem exists_norm_inclusion_sub_le_of_isTruncatedNavierStokesSolution_of_le
   refine h.trans ?_
   gcongr <;> linarith
 
-/-- **Convergence of the truncated solutions in `C([0, T]; L²)`.** Let `s > d / 2 + 1`, `ν ≥ 0` and
-`u₀ ∈ Hˢ`. If, for every `n : ℕ`, `u n` solves the truncated equations at level `n` on `[0, T]` with
-data `S_n u₀`, and all of them are bounded by `R` in `Hˢ`, then they converge in `L²`, uniformly on
-`[0, T]`, to a continuous path `w` with `w 0 = ℙ (Re u₀)`, the real solenoidal part of `u₀`.
+/-- **Convergence of the truncated solutions in `C([0, T]; L²)`.** Let `s > d / 2 + 1` and
+`ν ≥ 0`. If, for every `n : ℕ`, `u n` solves the truncated equations at level `n` on `[0, T]`, all
+of them are bounded by `R` in `Hˢ`, and their data `u n 0` converge in `L²` to `w₀`, then they
+converge in `L²`, uniformly on `[0, T]`, to a continuous path `w` with `w 0 = w₀`.
 
-Neither `T` nor `u₀` is required to be small, in contrast to
+Neither `T` nor the data are required to be small, in contrast to
 `TauCeti.exists_uniformCauchySeqOn_of_isTruncatedNavierStokesSolution`, which gives convergence in
 `Hˢ`. -/
+theorem exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution_of_tendsto
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) {ν T R : ℝ} (hν : 0 ≤ ν)
+    {u : ℕ → ℝ → H^{s}(E, E_ℂ)}
+    (hu : ∀ n : ℕ, IsTruncatedNavierStokesSolution (by linarith) ν n T (u n))
+    {w₀ : Lp E_ℂ 2 (volume : Measure E)}
+    (hu₀ : Tendsto (fun n ↦ inclusionLp (nonneg_of_finrank_lt_two_mul (E := E) (by linarith))
+      (u n 0)) atTop (𝓝 w₀))
+    (hR : ∀ n : ℕ, ∀ t ∈ Icc 0 T, ‖u n t‖ ≤ R) :
+    ∃ w : ℝ → Lp E_ℂ 2 (volume : Measure E), ContinuousOn w (Icc 0 T) ∧ w 0 = w₀ ∧
+      TendstoUniformlyOn
+        (fun n t ↦ inclusionLp (nonneg_of_finrank_lt_two_mul (E := E) (by linarith)) (u n t)) w
+        atTop (Icc 0 T) := by
+  have h0 : 0 ≤ s := nonneg_of_finrank_lt_two_mul (E := E) (by linarith)
+  have hs1 : 1 < s := by linarith [(Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ _)]
+  obtain ⟨C, hC, hD⟩ := exists_norm_inclusion_sub_le_of_isTruncatedNavierStokesSolution_of_le hs
+  set L := inclusionLp (E := E) (G := E_ℂ) (p := 2) h0
+  -- The `L²` distance of `u n` and `u m` is at most `δ (n, m)`, and `δ → 0`.
+  set c : ℕ → ℝ := fun n ↦ C * R ^ 2 * (1 + (n : ℝ) ^ 2) ^ (-((s - 1) / 2)) * T
+  set δ : ℕ × ℕ → ℝ := fun p ↦
+    (dist (L (u p.1 0)) (L (u p.2 0)) + c p.1 + c p.2) * Real.exp (C * R * T)
+  have hc : Tendsto c atTop (𝓝 0) := by
+    simpa using (((Real.tendsto_one_add_sq_rpow_neg_atTop (by linarith : 0 < (s - 1) / 2)).comp
+      tendsto_natCast_atTop_atTop).const_mul (C * R ^ 2)).mul_const T
+  have hδ : Tendsto δ (atTop ×ˢ atTop) (𝓝 0) := by
+    have h := cauchySeq_iff_tendsto_dist_atTop_0.1 hu₀.cauchySeq
+    rw [← prod_atTop_atTop_eq] at h
+    simpa using (((h.add (hc.comp tendsto_fst)).add (hc.comp tendsto_snd)).mul_const
+      (Real.exp (C * R * T)))
+  have hdist {n m : ℕ} (hnm : n ≤ m) {t : ℝ} (ht : t ∈ Icc 0 T) :
+      dist (L (u n t)) (L (u m t)) ≤
+        (dist (L (u n 0)) (L (u m 0)) + c n) * Real.exp (C * R * T) := by
+    have hR0 : 0 ≤ R := (norm_nonneg _).trans (hR n t ht)
+    rw [dist_eq_norm, dist_eq_norm, ← map_sub L, ← map_sub L]
+    simp only [L, ← toLp_inclusion, norm_toLp_eq]
+    refine (hD hν (Nat.cast_nonneg n) (Nat.cast_le.2 hnm) (hu n) (hu m)
+      (fun τ hτ ↦ ⟨hR n τ hτ, hR m τ hτ⟩) t ht).trans ?_
+    obtain ⟨ht0, htT⟩ := ht
+    have hT0 := ht0.trans htT
+    simp only [c, show (1 - s) / 2 = -((s - 1) / 2) by ring]
+    gcongr
+  have hdist' {n m : ℕ} {t : ℝ} (ht : t ∈ Icc 0 T) : dist (L (u n t)) (L (u m t)) ≤ δ (n, m) := by
+    have hc0 (k : ℕ) : 0 ≤ c k := by
+      have hT0 : 0 ≤ T := ht.1.trans ht.2
+      positivity
+    rcases le_total n m with hnm | hmn
+    · exact (hdist hnm ht).trans
+        (mul_le_mul_of_nonneg_right (by linarith [hc0 m]) (Real.exp_pos _).le)
+    · rw [dist_comm]
+      refine (hdist hmn ht).trans
+        (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
+      rw [dist_comm]
+      linarith [hc0 n]
+  have hcauchy : UniformCauchySeqOn (fun n t ↦ L (u n t)) atTop (Icc 0 T) := by
+    intro V hV
+    obtain ⟨ε, hε, hεV⟩ := Metric.mem_uniformity_dist.1 hV
+    filter_upwards [hδ.eventually (gt_mem_nhds hε)] with p hp t ht
+    exact hεV ((hdist' ht).trans_lt hp)
+  set w : ℝ → Lp E_ℂ 2 (volume : Measure E) := fun t ↦ limUnder atTop fun n ↦ L (u n t)
+  have hunif := hcauchy.tendstoUniformlyOn_of_tendsto (f := w) fun t ht ↦
+    tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete (hcauchy.cauchySeq ht))
+  refine ⟨w, hunif.continuousOn (Frequently.of_forall fun n ↦ ?_), hu₀.limUnder_eq, hunif⟩
+  exact L.continuous.comp_continuousOn fun t ht ↦ ((hu n).hasDerivWithinAt t ht).continuousWithinAt
+
+/-- **Convergence of the truncated solutions in `C([0, T]; L²)`** for the data `S_n u₀`. Let
+`s > d / 2 + 1`, `ν ≥ 0` and `u₀ ∈ Hˢ`. If, for every `n : ℕ`, `u n` solves the truncated equations
+at level `n` on `[0, T]` with data `S_n u₀`, and all of them are bounded by `R` in `Hˢ`, then they
+converge in `L²`, uniformly on `[0, T]`, to a continuous path `w` with `w 0 = ℙ (Re u₀)`, the real
+solenoidal part of `u₀`. -/
 theorem exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution
     (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) {ν T R : ℝ} (hν : 0 ≤ ν) (u₀ : H^{s}(E, E_ℂ))
     {u : ℕ → ℝ → H^{s}(E, E_ℂ)}
@@ -482,53 +555,11 @@ theorem exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution
       TendstoUniformlyOn
         (fun n t ↦ inclusionLp (nonneg_of_finrank_lt_two_mul (E := E) (by linarith)) (u n t)) w
         atTop (Icc 0 T) := by
-  have h0 : 0 ≤ s := nonneg_of_finrank_lt_two_mul (E := E) (by linarith)
-  have hs1 : 1 < s := by linarith [(Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ _)]
-  obtain ⟨C, hC, hD⟩ := exists_norm_inclusion_sub_le_of_isTruncatedNavierStokesSolution_of_le hs
-  set L := inclusionLp (E := E) (G := E_ℂ) (p := 2) h0
-  -- The `L²` distance of `u n` and `u m`, `n ≤ m`, is at most `δ n`, and `δ n → 0`.
-  set δ : ℕ → ℝ := fun n ↦ ((1 + (n : ℝ) ^ 2) ^ (-(s / 2)) * ‖u₀‖ +
-    C * R ^ 2 * (1 + (n : ℝ) ^ 2) ^ (-((s - 1) / 2)) * T) * Real.exp (C * R * T)
-  have hδ : Tendsto δ atTop (𝓝 0) := by
-    have hlim {a : ℝ} (ha : 0 < a) : Tendsto (fun n : ℕ ↦ (1 + (n : ℝ) ^ 2) ^ (-a)) atTop (𝓝 0) :=
-      (Real.tendsto_one_add_sq_rpow_neg_atTop ha).comp tendsto_natCast_atTop_atTop
-    simpa using (((hlim (by linarith : 0 < s / 2)).mul_const ‖u₀‖).add
-      (((hlim (by linarith : 0 < (s - 1) / 2)).const_mul (C * R ^ 2)).mul_const T)).mul_const
-        (Real.exp (C * R * T))
-  have hdist {m n : ℕ} (hnm : n ≤ m) {t : ℝ} (ht : t ∈ Icc 0 T) :
-      dist (L (u n t)) (L (u m t)) ≤ δ n := by
-    have hnm' : (n : ℝ) ≤ m := by exact_mod_cast hnm
-    have hR0 : 0 ≤ R := (norm_nonneg _).trans (hR n t ht)
-    have h₁ := norm_inclusion_sub_truncatedSolenoidalRealProjectionCLM_le h0
-      (Nat.cast_nonneg n) hnm' u₀
-    rw [← hu₀, ← hu₀, ← norm_neg, ← map_neg, neg_sub, zero_sub, neg_div] at h₁
-    rw [dist_eq_norm, ← map_sub, ← toLp_inclusion, norm_toLp_eq]
-    refine (hD hν (Nat.cast_nonneg n) hnm' (hu n) (hu m)
-      (fun τ hτ ↦ ⟨hR n τ hτ, hR m τ hτ⟩) t ht).trans ?_
-    rw [show (1 - s) / 2 = -((s - 1) / 2) by ring]
-    have ht0 := ht.1
-    have htT := ht.2
-    have hT0 := ht0.trans htT
-    simp only [δ]
-    gcongr
-  have hcauchy : UniformCauchySeqOn (fun n t ↦ L (u n t)) atTop (Icc 0 T) := by
-    refine Metric.uniformCauchySeqOn_iff.2 fun ε hε ↦ ?_
-    obtain ⟨k, hk⟩ := eventually_atTop.1 (hδ.eventually (gt_mem_nhds hε))
-    refine ⟨k, fun m hm n hn t ht ↦ ?_⟩
-    rcases le_total n m with hnm | hmn
-    · rw [dist_comm]
-      exact (hdist hnm ht).trans_lt (hk n hn)
-    · exact (hdist hmn ht).trans_lt (hk m hm)
-  -- At time `0` the data `S_n u₀ = P_n ℙ (Re u₀)` converge to `ℙ (Re u₀)`.
-  have h0lim : Tendsto (fun n : ℕ ↦ L (u n 0)) atTop
-      (𝓝 (L (lerayProjectionCLM s (complexRealPartCLM E s u₀)))) := by
-    simp only [hu₀, truncatedSolenoidalRealProjectionCLM_apply]
-    exact (L.continuous.tendsto _).comp (tendsto_truncationCLM_self _)
-  set w : ℝ → Lp E_ℂ 2 (volume : Measure E) := fun t ↦ limUnder atTop fun n ↦ L (u n t)
-  have hunif := hcauchy.tendstoUniformlyOn_of_tendsto (f := w) fun t ht ↦
-    tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete (hcauchy.cauchySeq ht))
-  refine ⟨w, hunif.continuousOn (Frequently.of_forall fun n ↦ ?_), h0lim.limUnder_eq, hunif⟩
-  exact L.continuous.comp_continuousOn fun t ht ↦ ((hu n).hasDerivWithinAt t ht).continuousWithinAt
+  refine exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution_of_tendsto hs hν
+    hu ?_ hR
+  -- The data `S_n u₀ = P_n ℙ (Re u₀)` converge to `ℙ (Re u₀)`.
+  simp only [hu₀, truncatedSolenoidalRealProjectionCLM_apply]
+  exact ((inclusionLp _).continuous.tendsto _).comp (tendsto_truncationCLM_self _)
 
 /-! ### Continuous dependence on the data -/
 
