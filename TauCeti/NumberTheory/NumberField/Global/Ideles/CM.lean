@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CMField
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.GaloisAction
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
@@ -25,6 +25,13 @@ transported coordinate (`IsDedekindDomain.HeightOneSpectrum.complexConj_smul_ofA
 If `conj w = w`, then `w` is the only place above the place `v` of `E⁺` below it, so an idele of
 `E⁺` concentrated at `v` extends to an idele concentrated at `w`
 (`TauCeti.GlobalNumberFields.ideleExtension_ofAdicCompletion_under`).
+
+Complex conjugation acts on finite ideles and on infinite adeles by `star`
+(`TauCeti.GlobalNumberFields.units_map_finiteAdeleGaloisAction_complexConj`,
+`TauCeti.GlobalNumberFields.infiniteAdeleGaloisAction_complexConj_apply`), so the ideles with one
+component `conj a` and the other `1` are the conjugates of those with component `a`
+(`TauCeti.GlobalNumberFields.ofFiniteIdele_star`,
+`TauCeti.GlobalNumberFields.ofInfiniteIdele_star`).
 -/
 
 public section
@@ -54,7 +61,7 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.valued_ideleFiniteCoord_comple
       Valued.v (w.conjPlace.ideleFiniteCoord x : w.conjPlace.adicCompletion E) := by
   have h : (IdeleGroup.toFiniteIdele (𝓞 E) E (complexConj E • x) : FiniteAdeleRing (𝓞 E) E) =
       star (IdeleGroup.toFiniteIdele (𝓞 E) E x : FiniteAdeleRing (𝓞 E) E) := by
-    simp [toFiniteIdele_smul, finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
+    simp [toFiniteIdele_smul]
   rw [HeightOneSpectrum.coe_ideleFiniteCoord, HeightOneSpectrum.coe_ideleFiniteCoord,
     ← IdeleGroup.coe_toFiniteIdele, ← IdeleGroup.coe_toFiniteIdele, h,
     FiniteAdeleRing.valued_star_apply]
@@ -111,5 +118,24 @@ theorem ideleExtension_ofAdicCompletion_under {w : HeightOneSpectrum (𝓞 E)}
   rw [ideleExtension_ofAdicCompletion, finprod_unique]
   -- the unique place above `v` is `w` by construction
   rfl
+
+/-! ### Conjugation of finite and infinite ideles -/
+
+/-- The idele with finite part `conj a` and infinite part `1` is the complex conjugate of the idele
+with finite part `a` and infinite part `1`. -/
+@[simp]
+theorem ofFiniteIdele_star (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    IdeleGroup.ofFiniteIdele (𝓞 E) E (star a) =
+      complexConj E • IdeleGroup.ofFiniteIdele (𝓞 E) E a := by
+  rw [← units_map_finiteAdeleGaloisAction_complexConj, ofFiniteIdele_map_finiteAdeleGaloisAction]
+
+/-- The idele with infinite part `conj a` and finite part `1` is the complex conjugate of the
+idele with infinite part `a` and finite part `1`. -/
+@[simp]
+theorem ofInfiniteIdele_star (a : (InfiniteAdeleRing E)ˣ) :
+    IdeleGroup.ofInfiniteIdele (𝓞 E) E (star a) =
+      complexConj E • IdeleGroup.ofInfiniteIdele (𝓞 E) E a := by
+  rw [← units_map_infiniteAdeleGaloisAction_complexConj,
+    ofInfiniteIdele_map_infiniteAdeleGaloisAction]
 
 end TauCeti.GlobalNumberFields
