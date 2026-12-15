@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.WittExtension
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Projection
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Extending a prescribed tangent and symplectic normal map
