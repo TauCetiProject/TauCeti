@@ -43,7 +43,8 @@ representations.
 * `Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`: over a finite field,
   there are finitely many intertwining maps from an irreducible to an admissible representation.
 * `Representation.IsIrreducible.isField_intertwiningMap_self_of_isAdmissible`: over a finite field,
-  the endomorphism ring of an irreducible admissible representation is a finite field.
+  the endomorphism ring of an irreducible admissible representation is a field (finite by
+  `Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`).
 
 ## References
 
@@ -131,14 +132,14 @@ theorem IsIrreducible.finite_intertwiningMap_of_isAdmissible [Finite k] [ρ.IsIr
   Module.finite_of_finite k
 
 /-- **The endomorphism ring of an irreducible admissible representation over a finite field is a
-finite field.** Let `G` have a compact open subgroup and `k` be finite. For an irreducible
-admissible representation `ρ` of `G` over `k`, the intertwining endomorphisms form a division ring
-by Schur's lemma, finite by
-`Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`, hence commutative by
-Wedderburn's little theorem. -/
+field.** Let `G` have a compact open subgroup and `k` be finite. For an irreducible admissible
+representation `ρ` of `G` over `k`, the ring `End_G(ρ)` of intertwining endomorphisms is a field;
+it is finite by `Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`. -/
 theorem IsIrreducible.isField_intertwiningMap_self_of_isAdmissible [Finite k] [ρ.IsIrreducible]
     [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
     IsField (IntertwiningMap ρ ρ) := by
+  -- `End_G(ρ)` is a division ring by Schur's lemma and finite, hence a field by Wedderburn's
+  -- little theorem.
   have := IsIrreducible.finite_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
   -- Transport the field structure of the finite division ring `End_{k[G]}(ρ)` along `≃ₐ`.
   let e := IntertwiningMap.equivAlgEnd ρ
