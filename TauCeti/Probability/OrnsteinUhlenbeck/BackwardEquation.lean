@@ -67,7 +67,7 @@ private theorem hasDerivAt_mehlerPath {E : Type*} [NormedAddCommGroup E] [Normed
     (x z : E) {s : ℝ} (hs : 0 < s) :
     HasDerivAt (fun s ↦ Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z)
       ((-Real.exp (-s)) • x + (Real.exp (-2 * s) / √(1 - Real.exp (-2 * s))) • z) s := by
-  have hne : 1 - Real.exp (-2 * s) ≠ 0 := (sub_pos.2 (Real.exp_lt_one_iff.2 (by linarith))).ne'
+  have hne : 1 - Real.exp (-2 * s) ≠ 0 := (one_sub_exp_neg_two_mul_pos hs).ne'
   have hρ : HasDerivAt (fun s ↦ Real.exp (-s)) (-Real.exp (-s)) s := by
     simpa using (hasDerivAt_neg s).exp
   have hσ : HasDerivAt (fun s ↦ √(1 - Real.exp (-2 * s)))
@@ -81,13 +81,13 @@ private theorem hasDerivAt_mehlerPath {E : Type*} [NormedAddCommGroup E] [Normed
 private theorem norm_mehlerVelocity_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (x z : E) {t s : ℝ} (ht : 0 < t) (hs : t / 2 < s) :
     ‖(-Real.exp (-s)) • x + (Real.exp (-2 * s) / √(1 - Real.exp (-2 * s))) • z‖ ≤
-      (‖x‖ + (√(1 - Real.exp (-t)))⁻¹) * (1 + ‖z‖) := by
-  set κ := √(1 - Real.exp (-t))
-  have hκ : 0 < κ := Real.sqrt_pos.2 (sub_pos.2 (Real.exp_lt_one_iff.2 (by linarith)))
+      (‖x‖ + (√(1 - Real.exp (-2 * (t / 2))))⁻¹) * (1 + ‖z‖) := by
+  set κ := √(1 - Real.exp (-2 * (t / 2)))
+  have hκ : 0 < κ := Real.sqrt_pos.2 (one_sub_exp_neg_two_mul_pos (half_pos ht))
   refine (norm_add_le _ _).trans ?_
   rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg]
   have h₁ : |Real.exp (-2 * s) / √(1 - Real.exp (-2 * s))| ≤ κ⁻¹ := by
-    have hst : -2 * s ≤ -t := by linarith
+    have hst : -2 * s ≤ -2 * (t / 2) := by linarith
     rw [abs_of_nonneg (by positivity), ← one_div]
     gcongr
     · exact Real.exp_le_one_iff.2 (by linarith)
@@ -111,15 +111,12 @@ private theorem hasDerivAt_integral_mehler {f : EuclideanSpace ℝ ι → ℝ} (
         ((-Real.exp (-t)) • x + (Real.exp (-2 * t) / √(1 - Real.exp (-2 * t))) • z)
         ∂stdGaussian (EuclideanSpace ℝ ι)) t := by
   have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hf₁ 0)
-  set κ := √(1 - Real.exp (-t))
+  set κ := √(1 - Real.exp (-2 * (t / 2)))
   -- Along the Mehler path, a polynomial weight in the point is a polynomial weight in `z`.
   have hpath {s : ℝ} (hs : s ∈ Ioi (t / 2)) (z : EuclideanSpace ℝ ι) :
       1 + ‖Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z‖ ≤ (2 + ‖x‖) * (1 + ‖z‖) := by
-    refine (one_add_norm_smul_add_smul_le (A := 1) (B := 1) ?_ ?_ le_rfl z).trans_eq (by ring)
-    · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_one_iff.2 (by linarith [mem_Ioi.1 hs])
-    · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-      exact Real.sqrt_le_one.2 (by linarith [Real.exp_pos (-2 * s)])
+    refine (one_add_norm_exp_neg_smul_add_sqrt_smul_le
+      (Real.exp_le_one_iff.2 (by linarith [mem_Ioi.1 hs])) x z).trans_eq (by rw [one_mul])
   have hint {g : EuclideanSpace ℝ ι → ℝ} (hg : Continuous g) {D : ℝ} {k : ℕ}
       (h : ∀ z, ‖g z‖ ≤ D * (1 + ‖z‖) ^ k) : Integrable g (stdGaussian (EuclideanSpace ℝ ι)) :=
     IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow hg.aestronglyMeasurable h
@@ -165,7 +162,7 @@ private theorem integral_ouKernel_fderiv_eq_ouSemigroup_ouGenerator {f : Euclide
   set ρ := Real.exp (-t)
   set e := Real.exp (-2 * t)
   set v := 1 - e
-  have hv : 0 < v := sub_pos.2 (Real.exp_lt_one_iff.2 (by linarith))
+  have hv : 0 < v := one_sub_exp_neg_two_mul_pos ht
   set N := multivariateGaussian (ρ • x) (v • (1 : Matrix ι ι ℝ))
   have hN : ouKernel t x = N := ouKernel_apply t x
   have hDf : Continuous (fderiv ℝ f) := hf.continuous_fderiv two_ne_zero
@@ -223,7 +220,7 @@ private theorem integral_fderiv_mehler_eq_ouSemigroup_ouGenerator {f : Euclidean
   set e := Real.exp (-2 * t)
   set v := 1 - e
   set σ := √v
-  have hv : 0 < v := sub_pos.2 (Real.exp_lt_one_iff.2 (by linarith))
+  have hv : 0 < v := one_sub_exp_neg_two_mul_pos ht
   have hσ : σ ^ 2 = v := Real.sq_sqrt hv.le
   have hσ0 : σ ≠ 0 := (Real.sqrt_pos.2 hv).ne'
   -- The integrand is `H (ρ • x + σ • z)` for `H y = -ρ Df(y) x + (e / v) Df(y) (y - ρ • x)`,

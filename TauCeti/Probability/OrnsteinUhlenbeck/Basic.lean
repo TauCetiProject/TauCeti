@@ -96,6 +96,20 @@ instance (t : ℝ) : IsMarkovKernel (ouKernel (ι := ι) t) := by
   rw [ouKernel_eq_noiseKernel]
   infer_instance
 
+/-- For `t > 0` the noise variance `1 - e^(-2t)` of `ouKernel t x` is positive. -/
+theorem one_sub_exp_neg_two_mul_pos {t : ℝ} (ht : 0 < t) : 0 < 1 - Real.exp (-2 * t) :=
+  sub_pos.2 (Real.exp_lt_one_iff.2 (by linarith))
+
+/-- Along the Mehler path `e^(-s) • x + √(1 - e^(-2s)) • z`, a polynomial weight in the point is a
+polynomial weight in `z`, once the signal level `e^(-s)` is at most `R`. -/
+theorem one_add_norm_exp_neg_smul_add_sqrt_smul_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {s R : ℝ} (hs : Real.exp (-s) ≤ R) (x z : E) :
+    1 + ‖Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z‖ ≤ (2 + R * ‖x‖) * (1 + ‖z‖) := by
+  refine (one_add_norm_smul_add_smul_le (A := R) (B := 1) ?_ ?_ le_rfl z).trans_eq (by ring)
+  · rwa [Real.norm_of_nonneg (Real.exp_pos _).le]
+  · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    exact Real.sqrt_le_one.2 (by linarith [Real.exp_pos (-2 * s)])
+
 /-- The Ornstein–Uhlenbeck kernel at `x` is the standard Gaussian law pushed forward by
 `z ↦ e^(-t) • x + √(1 - e^(-2t)) • z`. -/
 theorem ouKernel_apply_eq_map (t : ℝ) (x : EuclideanSpace ℝ ι) :
@@ -177,11 +191,8 @@ theorem continuous_ouSemigroup_apply {g : EuclideanSpace ℝ ι → ℝ} (hg : C
   refine .of_forall fun z ↦ (hgD _).trans ?_
   rw [mul_assoc, ← mul_pow]
   gcongr
-  refine (one_add_norm_smul_add_smul_le (A := R) (B := 1) ?_ ?_ le_rfl z).trans_eq (by ring)
-  · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact Real.exp_le_exp.2 (by linarith [Set.mem_Ioi.1 ht])
-  · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-    exact Real.sqrt_le_one.2 (by linarith [Real.exp_pos (-2 * t)])
+  exact one_add_norm_exp_neg_smul_add_sqrt_smul_le
+    (Real.exp_le_exp.2 (by linarith [Set.mem_Ioi.1 ht])) x z
 
 /-- For `t ≤ 0` the Ornstein–Uhlenbeck semigroup is the rescaling `f ↦ f (e^(-t) • ·)`. -/
 theorem ouSemigroup_of_nonpos {t : ℝ} (ht : t ≤ 0) (f : EuclideanSpace ℝ ι → ℝ)
