@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Ideal.Dual
 public import TauCeti.RingTheory.Node.IdealPresentation
 
 /-!
@@ -90,14 +91,13 @@ theorem sectionDualGenerator_coordY_sub : sectionDualGenerator γ δ s t dJ = b 
 
 /-- Clearing `d` expresses every value of a form on `J` in terms of its value on `d`. -/
 theorem coordY_sub_mul_sectionDual_apply (h : Module.Dual R J) (j : J) :
-    d * h j = (j : R) * h dJ := by
-  have hj : d • j = (j : R) • dJ := Subtype.ext (mul_comm _ _)
-  simpa only [map_smul, smul_eq_mul] using congrArg h hj
+    d * h j = (j : R) * h dJ :=
+  (J).mul_dual_apply h (coordY_sub_mem_sectionIdeal γ δ s t) j
 
 /-- A form on `J` is determined by its value on the regular element `d`. -/
-theorem sectionDual_ext {h k : Module.Dual R J} (he : h dJ = k dJ) : h = k := by
-  refine LinearMap.ext fun j ↦ (isRegular_coordY_sub γ δ s t).left ?_
-  simp only [coordY_sub_mul_sectionDual_apply, he]
+theorem sectionDual_ext {h k : Module.Dual R J} (he : h dJ = k dJ) : h = k :=
+  (J).dual_ext_of_isLeftRegular (coordY_sub_mem_sectionIdeal γ δ s t)
+    (isRegular_coordY_sub γ δ s t).left he
 
 /-- The ordered presentation `P_D(z) = z₀ • incl - z₁ • ε` of the section dual. -/
 def sectionDualPresentation : (Fin 2 → R) →ₗ[R] Module.Dual R J :=
