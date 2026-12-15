@@ -29,6 +29,8 @@ the node `j`, and its field coefficients are `β k = 1` and `β j = 0` for `j < 
   and not up to `k + 1`.
 * `TauCeti.bdf_one`: `bdf 1` is the implicit Euler method, `α = (-1, 1)` and
   `β = (0, 1)`.
+* `TauCeti.bdf_two`: `bdf 2` has `α = (1/2, -2, 3/2)` and `β = (0, 0, 1)`.
+* `TauCeti.sigma_bdf`: the field polynomial of `bdf k` is `X ^ k`.
 
 ## References
 
@@ -92,6 +94,10 @@ theorem sum_bdf_β_mul (g : Fin (k + 1) → ℝ) : ∑ j, (bdf k).β j * g j = g
     rw [bdf_β, ite_eq_right fun h ↦ hj (Fin.ext (h.trans (Fin.val_last k).symm)), zero_mul]
   · simp
 
+/-- The field polynomial of `bdf k` is `X ^ k`. -/
+@[simp] theorem sigma_bdf : (bdf k).sigma = X ^ k :=
+  Polynomial.funext fun x ↦ by rw [sigma_eval, sum_bdf_β_mul, Fin.val_last, eval_pow, eval_X]
+
 /-- **Order of the backward differentiation formulas.** The `k`-step backward differentiation
 formula has order exactly `k`: it satisfies the order conditions up to `k` and not up to
 `k + 1`. -/
@@ -127,5 +133,24 @@ theorem bdf_one : bdf 1 = ⟨![-1, 1], ![0, 1]⟩ := by
   · simpa using hX
   · simp
   · simp
+
+/-- The two-step backward differentiation formula has `α = (1/2, -2, 3/2)` and
+`β = (0, 0, 1)`. -/
+theorem bdf_two : bdf 2 = ⟨![1 / 2, -2, 3 / 2], ![0, 0, 1]⟩ := by
+  have h1 := sum_bdf_α_mul_eval (k := 2) (P := 1) (natDegree_one.trans_le (Nat.zero_le 2))
+  have hX := sum_bdf_α_mul_eval (k := 2) (P := X) (natDegree_X_le.trans one_le_two)
+  have hX2 := sum_bdf_α_mul_eval (k := 2) (P := X ^ 2) (natDegree_X_pow_le 2)
+  rw [Fin.sum_univ_three] at h1 hX hX2
+  simp only [eval_one, mul_one, derivative_one, eval_zero, eval_X, derivative_X, eval_pow,
+    derivative_X_pow, eval_mul, eval_C, Fin.val_zero, Fin.val_one, Fin.val_two, Nat.cast_zero,
+    Nat.cast_one, Nat.cast_ofNat, mul_zero, zero_add, Nat.reduceSub, pow_one] at h1 hX hX2
+  refine LinearMultistepMethod.ext (funext fun j ↦ ?_) (funext fun j ↦ ?_) <;> fin_cases j
+  · change (bdf 2).α 0 = 1 / 2
+    linear_combination h1 - 3 / 2 * hX + 1 / 2 * hX2
+  · change (bdf 2).α 1 = -2
+    linear_combination 2 * hX - hX2
+  · change (bdf 2).α 2 = 3 / 2
+    linear_combination (hX2 - hX) / 2
+  all_goals rfl
 
 end TauCeti
