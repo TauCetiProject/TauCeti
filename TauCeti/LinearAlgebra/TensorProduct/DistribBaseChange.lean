@@ -31,6 +31,11 @@ For a ring map `f : R →+* S`, Mathlib's `Functor.Monoidal` instance on `Module
 comparison map, so its coherence contains these identities in bundled form. They are stated here
 elementwise, for an arbitrary `R`-algebra `A` and unbundled modules.
 
+## Main definitions
+
+* `TensorProduct.AlgebraTensorModule.tmulBaseChange`: the product
+  `A ⊗[R] M × A ⊗[R] N → A ⊗[R] (M ⊗[R] N)`, as an `A`-bilinear map.
+
 ## Main results
 
 * `TensorProduct.AlgebraTensorModule.baseChange_assoc_distribBaseChange_symm_tmul`: the product is
@@ -50,6 +55,17 @@ namespace TensorProduct.AlgebraTensorModule
 
 variable {R A M N P : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+
+variable (R A M N) in
+/-- The `A`-bilinear product `A ⊗[R] M × A ⊗[R] N → A ⊗[R] (M ⊗[R] N)`, sending `x` and `y` to the
+inverse of `distribBaseChange` at `x ⊗ y`; on pure tensors `a ⊗ m` and `b ⊗ n` it is
+`a b ⊗ (m ⊗ n)`. It is `TensorProduct.curry` of that inverse. -/
+@[expose] noncomputable def tmulBaseChange : A ⊗[R] M →ₗ[A] A ⊗[R] N →ₗ[A] A ⊗[R] (M ⊗[R] N) :=
+  TensorProduct.curry (distribBaseChange R A M N).symm.toLinearMap
+
+@[simp]
+theorem tmulBaseChange_apply (x : A ⊗[R] M) (y : A ⊗[R] N) :
+    tmulBaseChange R A M N x y = (distribBaseChange R A M N).symm (x ⊗ₜ[A] y) := (rfl)
 
 /-- The product `A ⊗[R] M × A ⊗[R] N → A ⊗[R] (M ⊗[R] N)` given by the inverse of
 `distribBaseChange` is associative along the scalar extension of the associator. -/
