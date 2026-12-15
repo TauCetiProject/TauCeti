@@ -33,6 +33,7 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 
 * `TauCeti.coe_fockUnitaryAt`: the transport does not change the matrix.
 * `TauCeti.continuous_fockUnitaryAt`: the component is continuous.
+* `TauCeti.fockUnitaryAt_ofPlaces`: the Fock unitary component of `Φ.ofPlaces s p` at `w`.
 * `TauCeti.fockUnitaryEquiv_apply`, `TauCeti.fockUnitaryEquiv_symm_apply`,
   `TauCeti.fockUnitaryAt_fockUnitaryEquiv_symm`: evaluating `fockUnitaryEquiv Φ s` and its
   inverse on components.
@@ -79,6 +80,13 @@ theorem continuous_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι �
     Continuous (fockUnitaryAt Φ w s) :=
   (Fock.signMatrixEquiv s).continuous.comp (Φ.continuous_unitaryAt w s)
 
+/-- The Fock unitary component of `Φ.ofPlaces s p` at `w` is `Fock.signMatrixEquiv s (p w)`. -/
+@[simp]
+theorem fockUnitaryAt_ofPlaces (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ)
+    (p : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :
+    fockUnitaryAt Φ w s (Φ.ofPlaces s p) = Fock.signMatrixEquiv s (p w) := by
+  simp [fockUnitaryAt]
+
 /-- The **product identification of `G_∞(s)` through a CM type `Φ`**: the topological group
 isomorphism `G_∞(s) ≃ₜ* ∏_w U(s)` whose `w`-th component is `TauCeti.fockUnitaryAt Φ w s`. -/
 def fockUnitaryEquiv (Φ : CMType E) (s : ι → ℤˣ) :
@@ -105,14 +113,14 @@ theorem fockUnitaryEquiv_symm_apply (Φ : CMType E) (s : ι → ℤˣ)
     (fockUnitaryEquiv Φ s).symm h = Φ.ofPlaces s fun w ↦ (Fock.signMatrixEquiv s).symm (h w) := by
   apply (fockUnitaryEquiv Φ s).injective
   funext w
-  rw [ContinuousMulEquiv.apply_symm_apply, fockUnitaryEquiv_apply]
-  simp [fockUnitaryAt]
+  rw [ContinuousMulEquiv.apply_symm_apply]
+  simp
 
 /-- Reading `(fockUnitaryEquiv Φ s).symm h` at an infinite place `w` recovers `h w`. -/
 theorem fockUnitaryAt_fockUnitaryEquiv_symm (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ)
     (h : InfinitePlace E → Fock.unitaryGroup s) :
     fockUnitaryAt Φ w s ((fockUnitaryEquiv Φ s).symm h) = h w := by
-  rw [← fockUnitaryEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
+  simp
 
 end Component
 
