@@ -8,8 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.GaussianElimination
 
 /-!
 # Cauchy's determinant
@@ -49,6 +49,14 @@ open Finset
 
 namespace Matrix
 
+/-- If the column `0` of `M` is zero below the row `0`, then the determinant of `M` is `M 0 0`
+times the determinant of the minor `M.submatrix Fin.succ Fin.succ`. -/
+theorem det_succ_eq_mul_det_submatrix_of_column_zero {R : Type*} [CommRing R] {n : ℕ}
+    (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (hcol : ∀ i : Fin n, M i.succ 0 = 0) :
+    M.det = M 0 0 * (M.submatrix Fin.succ Fin.succ).det := by
+  rw [det_succ_column_zero, Fin.sum_univ_succ]
+  simp [hcol, Fin.succAbove_zero]
+
 /-- The determinant of the Cauchy matrix of `a b : Fin (n + 1) → K` is
 `(a 0 + b 0)⁻¹ * (∏ i, (a i.succ - a 0) / (a i.succ + b 0)) *
 (∏ j, (b j.succ - b 0) / (a 0 + b j.succ))` times the determinant of the Cauchy matrix of
@@ -59,33 +67,29 @@ theorem det_cauchy_succ {K : Type*} [Field K] {n : ℕ} (a b : Fin (n + 1) → K
       (a 0 + b 0)⁻¹ * (∏ i : Fin n, (a i.succ - a 0) / (a i.succ + b 0)) *
         (∏ j : Fin n, (b j.succ - b 0) / (a 0 + b j.succ)) *
           (of fun i j : Fin n ↦ (a i.succ + b j.succ)⁻¹).det := by
-  let c : Fin (n + 1) → K := Fin.cons 0 fun i ↦ (a 0 + b 0) / (a i.succ + b 0)
-  let B : Matrix (Fin (n + 1)) (Fin (n + 1)) K := of fun i j ↦ (a i + b j)⁻¹ - c i * (a 0 + b j)⁻¹
-  have hB0 : ∀ j, B 0 j = (a 0 + b j)⁻¹ := fun j ↦ by
-    simp only [B, c, of_apply, Fin.cons_zero, zero_mul, sub_zero]
+  rw [← det_gaussStep (of fun i j ↦ (a i + b j)⁻¹) (k := 0) fun j hj ↦ by simp at hj]
+  set B := gaussStep (of fun i j ↦ (a i + b j)⁻¹ : Matrix (Fin (n + 1)) (Fin (n + 1)) K) 0
+    with hB
+  have hB0 : B 0 0 = (a 0 + b 0)⁻¹ := by
+    rw [hB, gaussStep_apply_of_le _ le_rfl, of_apply]
   have hcol : ∀ i : Fin n, B i.succ 0 = 0 := fun i ↦ by
-    simp only [B, c, of_apply, Fin.cons_succ]
-    rw [div_mul_eq_mul_div, mul_inv_cancel₀ (h 0 0), one_div, sub_self]
-  have hdet : (of fun i j ↦ (a i + b j)⁻¹).det = B.det :=
-    det_eq_of_forall_row_eq_smul_add_const c 0 (Fin.cons_zero _ _) fun i j ↦ by
-      rw [hB0]
-      simp only [B, of_apply]
-      ring
+    rw [hB, gaussStep_apply_of_lt_of_le _ i.succ_pos le_rfl]
+    simp only [of_apply]
+    rw [div_mul_cancel₀ _ (inv_ne_zero (h 0 0)), sub_self]
   have hsub : B.submatrix Fin.succ Fin.succ = of fun i j ↦
       (a i.succ - a 0) / (a i.succ + b 0) *
         ((b j.succ - b 0) / (a 0 + b j.succ) * (a i.succ + b j.succ)⁻¹) := by
     ext i j
-    simp only [submatrix_apply, of_apply, B, c, Fin.cons_succ]
-    field_simp [h i.succ j.succ, h i.succ 0, h 0 j.succ]
+    rw [submatrix_apply, hB, gaussStep_apply_of_lt_of_le _ i.succ_pos (Fin.zero_le _)]
+    simp only [of_apply]
+    field_simp [h i.succ j.succ, h i.succ 0, h 0 j.succ, h 0 0]
     ring
   have h1 := det_mul_column (fun i : Fin n ↦ (a i.succ - a 0) / (a i.succ + b 0))
     (of fun i j : Fin n ↦ (b j.succ - b 0) / (a 0 + b j.succ) * (a i.succ + b j.succ)⁻¹)
   have h2 := det_mul_row (fun j : Fin n ↦ (b j.succ - b 0) / (a 0 + b j.succ))
     (of fun i j : Fin n ↦ (a i.succ + b j.succ)⁻¹)
   simp only [of_apply] at h1 h2
-  rw [hdet, det_succ_column_zero, Fin.sum_univ_succ, Fin.succAbove_zero, hsub, h1, h2]
-  simp only [hcol, mul_zero, zero_mul, sum_const_zero, add_zero, hB0, Fin.val_zero, pow_zero,
-    one_mul]
+  rw [det_succ_eq_mul_det_submatrix_of_column_zero B hcol, hB0, hsub, h1, h2]
   ring
 
 /-- **Cauchy's determinant**: over a field, if `a i + b j ≠ 0` for all `i` and `j`, then the
@@ -108,15 +112,17 @@ theorem det_cauchy {K : Type*} [Field K] {n : ℕ} (a b : Fin n → K)
 theorem det_cauchy_ne_zero_iff {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {a b : ι → K}
     (h : ∀ i j, a i + b j ≠ 0) :
     (of fun i j ↦ (a i + b j)⁻¹).det ≠ 0 ↔ Function.Injective a ∧ Function.Injective b := by
-  refine ⟨fun hdet ↦ ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩, fun ⟨ha, hb⟩ ↦ ?_⟩
-  · by_contra hne
-    exact hdet (det_zero_of_row_eq hne (funext fun k ↦ by simp only [of_apply, hij]))
-  · by_contra hne
-    exact hdet (det_zero_of_column_eq hne fun k ↦ by simp only [of_apply, hij])
+  refine ⟨fun hdet ↦ ⟨?_, ?_⟩, fun ⟨ha, hb⟩ ↦ ?_⟩
+  · by_contra ha
+    exact hdet (det_of_comp_eq_zero_of_not_injective (fun x j ↦ (x + b j)⁻¹) ha)
+  · by_contra hb
+    rw [← det_transpose] at hdet
+    exact hdet (det_of_comp_eq_zero_of_not_injective (fun y i ↦ (a i + y)⁻¹) hb)
   let e := (Fintype.equivFin ι).symm
-  have hdet : ((of fun i j ↦ (a i + b j)⁻¹).submatrix e e).det = _ :=
-    det_cauchy (fun i ↦ a (e i)) (fun j ↦ b (e j)) fun i j ↦ h _ _
-  rw [← det_submatrix_equiv_self e, hdet]
+  have hsub : (of fun i j ↦ (a i + b j)⁻¹).submatrix e e = of fun i j ↦ (a (e i) + b (e j))⁻¹ := by
+    ext i j
+    simp only [submatrix_apply, of_apply]
+  rw [← det_submatrix_equiv_self e, hsub, det_cauchy _ _ fun i j ↦ h _ _]
   refine div_ne_zero (prod_ne_zero_iff.2 fun i _ ↦ prod_ne_zero_iff.2 fun j hj ↦ ?_)
     (prod_ne_zero_iff.2 fun i _ ↦ prod_ne_zero_iff.2 fun j _ ↦ h _ _)
   have hji : e j ≠ e i := e.injective.ne (mem_Ioi.1 hj).ne'
@@ -128,15 +134,9 @@ theorem det_cauchy_ne_zero_iff {K ι : Type*} [Field K] [Fintype ι] [DecidableE
 theorem det_cauchy_eq_zero_iff {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {a b : ι → K}
     (h : ∀ i j, a i + b j ≠ 0) :
     (of fun i j ↦ (a i + b j)⁻¹).det = 0 ↔ ∃ i j, (a i = a j ∨ b i = b j) ∧ i ≠ j := by
-  rw [← not_iff_not, ← Ne, det_cauchy_ne_zero_iff h]
-  simp only [Function.Injective, not_exists, not_and, not_not, or_imp, forall_and]
-
-/-- For injective `a` and `b` with `a i + b j ≠ 0` for all `i` and `j`, the determinant of the
-Cauchy matrix `of fun i j ↦ (a i + b j)⁻¹` is not zero. -/
-theorem det_cauchy_ne_zero {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {a b : ι → K}
-    (ha : Function.Injective a) (hb : Function.Injective b) (h : ∀ i j, a i + b j ≠ 0) :
-    (of fun i j ↦ (a i + b j)⁻¹).det ≠ 0 :=
-  (det_cauchy_ne_zero_iff h).2 ⟨ha, hb⟩
+  rw [← not_ne_iff, det_cauchy_ne_zero_iff h, not_and_or, Function.not_injective_iff,
+    Function.not_injective_iff]
+  simp only [or_and_right, exists_or]
 
 /-- The Cauchy matrix of `a = (0, 1)` and `b = (1, 2)` has the determinant `1 / 12`. -/
 example : (of fun i j : Fin 2 ↦ ((![0, 1] : Fin 2 → ℚ) i + ![1, 2] j)⁻¹).det = 1 / 12 := by
