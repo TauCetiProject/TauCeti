@@ -81,6 +81,10 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   `TauCeti.differentiableAt_integral_Ioc_cpow_smul_of_isBigO`,
   `TauCeti.differentiableAt_integral_Ioi_cpow_smul_of_isBigO`: absolute convergence and
   holomorphy of the Mellin integrals over `(0, 1]` and `(1, ∞)` from power bounds.
+* `TauCeti.mellinConvergent_indicator_Ioc_of_isBigO`,
+  `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`: the half-planes of convergence of the
+  Mellin transforms of the truncations `(Ioc 0 1).indicator f` and `(Ioi 1).indicator f` (DLMF
+  Table 2.5.1).
 * `TauCeti.integrableOn_Ioc_cpow_smul_of_le`, `TauCeti.continuousOn_integral_Ioc_cpow_smul`:
   absolute convergence and continuity of the Mellin integral over `(0, 1]` on a closed half-plane
   `σ ≤ Re z` where `t ^ (σ - 1) g(t)` is integrable.
@@ -535,6 +539,24 @@ theorem integrableOn_Ioi_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0)
   obtain ⟨h₁, h₂, h₃⟩ := indicator_Ioi_mellin_hyp hg hg1 (z.re - 1)
   exact (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioi
     (Ioi_subset_Ioi zero_le_one)).mp (mellinConvergent_of_isBigO_rpow h₁ h₂ hz h₃ (sub_one_lt _))
+
+/-- **DLMF Table 2.5.1, first row.** If `f` is locally integrable on `(0, ∞)` and
+`f(t) = O(t^α)` as `t → 0+`, the Mellin transform of the truncation `f₁ = (Ioc 0 1).indicator f`
+converges absolutely on `Re z > -α`. -/
+theorem mellinConvergent_indicator_Ioc_of_isBigO {f : ℝ → E} (hf : LocallyIntegrableOn f (Ioi 0))
+    {α : ℝ} (hf0 : f =O[𝓝[>] 0] (· ^ α)) {z : ℂ} (hz : -α < z.re) :
+    MellinConvergent ((Ioc 0 1).indicator f) z :=
+  (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioc Ioc_subset_Ioi_self).mpr
+    (integrableOn_Ioc_cpow_smul_of_isBigO hf (by rwa [neg_neg]) hz)
+
+/-- **DLMF Table 2.5.1, second row.** If `f` is locally integrable on `(0, ∞)` and
+`f(t) = O(t^{-b})` as `t → +∞`, the Mellin transform of the truncation
+`f₂ = (Ioi 1).indicator f` converges absolutely on `Re z < b`. -/
+theorem mellinConvergent_indicator_Ioi_of_isBigO {f : ℝ → E} (hf : LocallyIntegrableOn f (Ioi 0))
+    {b : ℝ} (hf1 : f =O[atTop] (· ^ (-b))) {z : ℂ} (hz : z.re < b) :
+    MellinConvergent ((Ioi 1).indicator f) z :=
+  (mellinConvergent_indicator_Ioi_iff zero_le_one).mpr
+    (integrableOn_Ioi_cpow_smul_of_isBigO hf hf1 hz)
 
 /-- The Mellin integral over `(0, 1]` is holomorphic on `b < Re z` when the function is locally
 integrable on `(0, ∞)` and `O(t^{-b})` as `t → 0+`. -/
