@@ -57,6 +57,16 @@ theorem isExtensionClosed_finiteModules :
 instance : (ModuleCat.isFG.{v} R).IsClosedUnderExtensions :=
   (ExactStructure.isExtensionClosed_abelian_iff _).1 (isExtensionClosed_finiteModules R)
 
+/-- If the composite of two morphisms of finitely generated modules is zero, then
+the second morphism sends every value of the first to zero. -/
+private lemma apply_eq_zero_of_comp_eq_zero {X Y Z : FGModuleCat.{v} R}
+    {f : X ⟶ Y} {g : Y ⟶ Z} (h : f ≫ g = 0) (a : X) : g (f a) = 0 := by
+  have h2 : (f ≫ g) a = 0 := by
+    rw [h]
+    -- The zero morphism applies definitionally as the zero function.
+    rfl
+  rwa [CategoryTheory.comp_apply] at h2
+
 /-- The left homology data of a complex of finitely generated modules whose image in
 all modules is short exact: the cycles are the range of `f` (a finitely generated
 module, as a quotient of the source), the homology is zero, and the kernel universal
@@ -75,16 +85,13 @@ private def leftHomologyData_of_map_shortExact
     ext ⟨y, hy⟩
     -- Definitional crossing: a morphism applies as its underlying linear map.
     change C.g y = 0
-    have : y ∈ LinearMap.ker C.g.hom.hom := hrk ▸ hy
-    exact this
+    exact LinearMap.mem_ker.mp (hrk ▸ hy)
   have hi : IsLimit (KernelFork.ofι iK wiK) :=
     KernelFork.IsLimit.ofι' iK wiK (fun {A} k hk => by
       have hfac : ∀ a : ↥A, k a ∈ LinearMap.range C.f.hom.hom := by
         intro a
         rw [hrk]
-        -- After `hk`: the zero morphism applied to `a`, zero definitionally.
-        have h2 : (k ≫ C.g) a = 0 := by rw [hk]; rfl
-        exact h2
+        exact LinearMap.mem_ker.mpr (apply_eq_zero_of_comp_eq_zero (R := R) hk a)
       exact ⟨FGModuleCat.ofHom (k.hom.hom.codRestrict _ hfac), by
         ext a
         rfl⟩)
@@ -121,11 +128,27 @@ private lemma mono_desc_of_map_shortExact
     {C : ShortComplex (FGModuleCat.{v} R)}
     (hrk : LinearMap.range C.f.hom.hom = LinearMap.ker C.g.hom.hom)
     {Q : FGModuleCat.{v} R} {pQ : C.X₂ ⟶ Q} {wpQ : C.f ≫ pQ = 0}
-    (hp : IsColimit (CokernelCofork.ofπ pQ wpQ)) (hpQepi : Epi pQ) :
+    (hp : IsColimit (CokernelCofork.ofπ pQ wpQ)) :
     Mono (hp.desc (CokernelCofork.ofπ C.g C.zero)) := by
   apply ConcreteCategory.mono_of_injective
   intro z₁ z₂ hz
-  have : Epi pQ := hpQepi
+  have : Epi pQ := by
+    constructor
+    intro Z u v huv
+    let s : CokernelCofork C.f :=
+      CokernelCofork.ofπ (pQ ≫ u) (by
+        rw [← CategoryTheory.Category.assoc, wpQ, Limits.zero_comp])
+    have key : ∀ m : Q ⟶ Z, pQ ≫ m = pQ ≫ u → m = hp.desc s := fun m hm =>
+      hp.uniq s m (by
+        intro j
+        cases j
+        · -- Definitional crossing: the `zero` component of an `ofπ` cofork
+          -- is the composite of `f` with its projection.
+          change (C.f ≫ pQ) ≫ m = C.f ≫ (pQ ≫ u)
+          rw [wpQ, Limits.zero_comp, ← CategoryTheory.Category.assoc, wpQ,
+            Limits.zero_comp]
+        · simp [s, hm])
+    exact (key u rfl).trans (key v huv.symm).symm
   have hsurj : Function.Surjective pQ := (ModuleCat.epi_iff_surjective _).1
     ((forget₂ (FGModuleCat R) (ModuleCat R)).map_epi pQ)
   obtain ⟨x₁, rfl⟩ := hsurj z₁
@@ -143,10 +166,7 @@ private lemma mono_desc_of_map_shortExact
     exact hz
   have hzero : pQ (x₁ - x₂) = 0 := by
     obtain ⟨a, ha⟩ := hdiff
-    -- After `wpQ`, the goal is the zero morphism applied to `a`, which is
-    -- zero definitionally.
-    have h3 : (C.f ≫ pQ) a = 0 := by rw [wpQ]; rfl
-    have h4 : pQ (C.f a) = 0 := by rwa [CategoryTheory.comp_apply] at h3
+    have h4 : pQ (C.f a) = 0 := apply_eq_zero_of_comp_eq_zero (R := R) wpQ a
     rw [← ha]
     exact h4
   have h4 : pQ x₁ - pQ x₂ = 0 := by
@@ -183,10 +203,7 @@ private def rightHomologyData_of_map_shortExact
         -- Definitional crossing: membership in `LinearMap.ker e.hom.hom` unfolds
         -- definitionally to the underlying map applied to `C.f a` vanishing.
         change e (C.f a) = 0
-        -- After `he`, the goal is the zero morphism applied to `a`, which is
-        -- zero definitionally.
-        have h2 : (C.f ≫ e) a = 0 := by rw [he]; rfl
-        simpa using h2
+        exact apply_eq_zero_of_comp_eq_zero (R := R) he a
       exact ⟨FGModuleCat.ofHom ((LinearMap.range C.f.hom.hom).liftQ e.hom.hom hle), by
         ext x
         rfl⟩)
@@ -199,7 +216,7 @@ private def rightHomologyData_of_map_shortExact
     hp := hp
     wι := zero_comp
     hι := KernelFork.IsLimit.ofMonoOfIsZero _
-      (mono_desc_of_map_shortExact (R := R) hrk hp hpQepi)
+      (mono_desc_of_map_shortExact (R := R) hrk hp)
       (FGModuleCat.isZero_iff_subsingleton
         (M := FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂))).mpr inferInstance) }
 
@@ -241,6 +258,8 @@ theorem shortExact_map_isFG_ι_iff {C : ShortComplex (FGModuleCat.{v} R)} :
       intro x
       constructor
       · intro hx
+        -- Definitional crossing (the one remaining one in this file): `hx`
+        -- is about the mapped complex, whose `g` applies as `C.g` itself.
         have hx0 : C.g x = 0 := hx
         have := hC.exact.hasHomology
         let A : FGModuleCat.{v} R := FGModuleCat.of R (↥(Submodule.span R {x}))
@@ -270,8 +289,7 @@ theorem shortExact_map_isFG_ι_iff {C : ShortComplex (FGModuleCat.{v} R)} :
       · rintro ⟨y, rfl⟩
         -- Definitional crossing: the mapped complex's `g` applies as `C.g`.
         change C.g (C.f y) = 0
-        have h9 : (C.f ≫ C.g) y = (0 : C.X₁ ⟶ C.X₃) y := by rw [C.zero]
-        exact h9
+        exact apply_eq_zero_of_comp_eq_zero (R := R) C.zero y
     have : Mono C.f := hC.mono_f
     have : Epi C.g := hC.epi_g
     have hsurj : Function.Surjective C.g := (ModuleCat.epi_iff_surjective _).1
