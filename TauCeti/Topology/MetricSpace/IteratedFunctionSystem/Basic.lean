@@ -249,6 +249,16 @@ theorem diam_wordMap_image_le (w : List ι) {s : Set X} (hs : Bornology.IsBounde
     diam (F.wordMap w '' s) ≤ F.wordRatio w * diam s :=
   (F.lipschitzWith_wordMap w).diam_image_le s hs
 
+variable {F} in
+/-- A set that every map sends into itself is sent into itself by the composite of every word. -/
+theorem mapsTo_wordMap {s : Set X} (hs : ∀ i, MapsTo (F i) s s) (w : List ι) :
+    MapsTo (F.wordMap w) s s := by
+  induction w with
+  | nil => simpa using mapsTo_id s
+  | cons i w ih =>
+    rw [wordMap_cons]
+    exact (hs i).comp ih
+
 /-! ### Restriction to an invariant set -/
 
 /-- The restriction of an iterated function system to a set `s` that every map sends into itself:
