@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Conjugation by sparse lifts in the upper-unitriangular group
@@ -33,15 +34,17 @@ commutative ring,
 M_{ij}     = Q_{ij} + ∑_{m=i+2}^{j-1} (-1)^{j-m} (Q_{im} a_m - aᵢ Q_{i+1,m+1}) ∏_{l=m+1}^{j-1} a_l,
 ```
 
-with empty sums zero and empty products one. In particular `M_{ij} = Q_{ij}` for `j - i ≤ 2`, and
+with empty sums zero and empty products one. In particular `M_{ij} = Q_{ij}` for `j - i ≤ 2`, as
+for conjugation by any element of `U`
+(`TauCeti.UpperUnitriangularGroup.conj_apply_of_le_add`), and
 
 ```text
-M_{i,i+3} = Q_{i,i+3} - Q_{i,i+2} a_{i+2} + aᵢ Q_{i+1,i+3},
+M_{i,i+3} = Q_{i,i+3} - Q_{i,i+2} a_{i+2} + aᵢ Q_{i+1,i+3}.
 ```
 
-where the term `Q_{i,i+2} a_{i+2}` keeps its minus sign. These two special cases hold over every
-ring. The entries at distance four and more are invisible in `U^2 ⧸ U^4`; the closed formula
-controls them, which is what deciding whether two elements of `U^2` are conjugate under `U` needs.
+These two special cases hold over every ring. The entries at distance four and more are invisible
+in `U^2 ⧸ U^4`; the closed formula controls them. It is an input to the fixed-class arguments on
+conjugacy classes in `U^2`.
 
 ## Main declarations
 
@@ -51,9 +54,8 @@ controls them, which is what deciding whether two elements of `U^2` are conjugat
 * `TauCeti.UpperUnitriangularGroup.sparseLift_inv_apply_of_le`: the entries of `S⁻¹`.
 * `TauCeti.UpperUnitriangularGroup.conj_sparseLift_apply_castSucc_succ`: the recursion along the
   rows of `S Q S⁻¹`.
-* `TauCeti.UpperUnitriangularGroup.conj_sparseLift_apply_of_le_add_two` and
-  `TauCeti.UpperUnitriangularGroup.conj_sparseLift_apply_of_eq_add_three`: the entries of
-  `S Q S⁻¹` at distance at most three, for `Q ∈ U^2`.
+* `TauCeti.UpperUnitriangularGroup.conj_sparseLift_apply_of_eq_add_three`: the entries of
+  `S Q S⁻¹` at distance three, for `Q ∈ U^2`.
 * `TauCeti.UpperUnitriangularGroup.conj_sparseLift_apply`: every entry of `S Q S⁻¹`, for
   `Q ∈ U^2`.
 
@@ -119,33 +121,6 @@ theorem conj_sparseLift_apply_castSucc_succ (a : Fin n → R)
   rw [mul_coe_sparseLift_apply_succ, coe_sparseLift_mul_apply_castSucc] at hij
   rw [← hij, add_sub_cancel_right]
 
-/-- **Sparse conjugation at distance at most two.** For the sparse lift `S` of `a` and `Q ∈ U^2`,
-the matrix `S Q S⁻¹` agrees with `Q` at every position `(i, j)` with `j ≤ i + 2`. -/
-theorem conj_sparseLift_apply_of_le_add_two (a : Fin n → R)
-    {Q : upperUnitriangularGroup (Fin (n + 1)) R} (hQ : Q ∈ superdiagonalSubgroup 2)
-    {i j : Fin (n + 1)} (hij : (j : ℕ) ≤ i + 2) :
-    ((sparseLift R a * Q * (sparseLift R a)⁻¹ : upperUnitriangularGroup (Fin (n + 1)) R) :
-        GL (Fin (n + 1)) R) i j =
-      (Q : GL (Fin (n + 1)) R) i j := by
-  have hM : sparseLift R a * Q * (sparseLift R a)⁻¹ ∈ superdiagonalSubgroup (R := R) 2 :=
-    (superdiagonalSubgroup_normal 2).conj_mem Q hQ _
-  have hQ' := (mem_superdiagonalSubgroup_iff 2 Q).1 hQ
-  have hM' := (mem_superdiagonalSubgroup_iff 2 _).1 hM
-  rcases Nat.lt_or_ge (j : ℕ) (i + 2) with hlt | hge
-  · rw [hM' i j hlt, hQ' i j hlt]
-  -- At distance exactly two, use the recursion from the entries at distance one, where both
-  -- `S Q S⁻¹` and `Q` vanish.
-  obtain ⟨t, rfl⟩ : ∃ t : Fin n, i = t.castSucc := ⟨⟨i, by omega⟩, rfl⟩
-  obtain ⟨u, rfl⟩ : ∃ u : Fin n, j = u.succ := ⟨⟨(j : ℕ) - 1, by omega⟩, Fin.ext (by simp; omega)⟩
-  simp only [Fin.val_castSucc, Fin.val_succ] at hij hge
-  have hut : (u : ℕ) ≠ t := by omega
-  rw [conj_sparseLift_apply_castSucc_succ,
-    hM' t.castSucc u.castSucc (by simp only [Fin.val_castSucc]; omega),
-    hQ' t.succ u.succ (by simp only [Fin.val_succ]; omega),
-    Matrix.one_apply_ne (Fin.castSucc_injective n |>.ne (Fin.ne_of_val_ne hut.symm)),
-    Matrix.one_apply_ne (Fin.succ_injective n |>.ne (Fin.ne_of_val_ne hut.symm)),
-    zero_mul, mul_zero, add_zero, sub_zero]
-
 /-- **Sparse conjugation at distance three.** For the sparse lift `S` of `a` and `Q ∈ U^2`, the
 matrix `M = S Q S⁻¹` satisfies `M_{i,i+3} = Q_{i,i+3} - Q_{i,i+2} a_{i+2} + aᵢ Q_{i+1,i+3}`. -/
 theorem conj_sparseLift_apply_of_eq_add_three (a : Fin n → R)
@@ -162,7 +137,7 @@ theorem conj_sparseLift_apply_of_eq_add_three (a : Fin n → R)
   have ht : (t : ℕ) + 2 < n := by simp only [Fin.val_castSucc] at hij; omega
   obtain rfl : j = (⟨t + 2, ht⟩ : Fin n).succ :=
     Fin.ext (by simp only [Fin.val_castSucc] at hij; simp only [Fin.val_succ]; omega)
-  rw [conj_sparseLift_apply_castSucc_succ, conj_sparseLift_apply_of_le_add_two a hQ (by simp),
+  rw [conj_sparseLift_apply_castSucc_succ, conj_apply_of_le_add (sparseLift R a) hQ (by simp),
     show (⟨(t.castSucc : ℕ) + 1, by omega⟩ : Fin (n + 1)) = t.succ from Fin.ext (by simp),
     show (⟨(t.castSucc : ℕ), by omega⟩ : Fin n) = t from Fin.ext (by simp)]
   abel
@@ -172,26 +147,6 @@ end Ring
 section CommRing
 
 variable [CommRing R]
-
-omit [CommRing R] in
-/-- Extending the range `l < j` of a filtered product over `Fin n` by its top index `j`. -/
-@[to_additive /-- Extending the range `l < j` of a filtered sum over `Fin n` by its top index
-`j`. -/]
-private theorem prod_filter_lt_succ {M : Type*} [CommMonoid M] {p : Fin n → Prop}
-    [DecidablePred p] (f : Fin n → M) {j : Fin n} (hj : p j) :
-    ∏ l ∈ Finset.univ.filter (fun l : Fin n ↦ p l ∧ (l : ℕ) < j + 1), f l =
-      (∏ l ∈ Finset.univ.filter (fun l : Fin n ↦ p l ∧ (l : ℕ) < j), f l) * f j := by
-  have : Finset.univ.filter (fun l : Fin n ↦ p l ∧ (l : ℕ) < j + 1) =
-      insert j (Finset.univ.filter fun l : Fin n ↦ p l ∧ (l : ℕ) < j) := by
-    ext l
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
-    by_cases hl : l = j
-    · subst hl
-      simp [hj]
-    · have : (l : ℕ) ≠ j := Fin.val_ne_of_ne hl
-      simp only [hl, false_or]
-      constructor <;> rintro ⟨h, h'⟩ <;> exact ⟨h, by omega⟩
-  rw [this, Finset.prod_insert (by simp), mul_comm]
 
 /-- One step of the recursion `M_{i,j+1} = … - M_{i,j} aⱼ` for the sums in the entries of a
 sparse conjugate: extending the range `m < j` by `j` multiplies the old sum by `-aⱼ` and adds the
@@ -205,13 +160,14 @@ private theorem sum_filter_lt_succ_mul_prod (a c : Fin n → R) (k : ℕ) {j : F
         (-1) ^ ((j : ℕ) - m) * c m *
           ∏ l ∈ Finset.univ.filter (fun l : Fin n ↦ (m : ℕ) < l ∧ (l : ℕ) < j), a l) * a j) -
         c j := by
-  rw [sum_filter_lt_succ (M := R) (p := fun m : Fin n ↦ k ≤ m) _ hk, Nat.add_sub_cancel_left,
-    pow_one, Finset.prod_eq_one (fun l hl ↦ by simp only [Finset.mem_filter] at hl; omega), mul_one,
+  rw [Fin.sum_filter_and_val_lt_add_one (M := R) (p := fun m : Fin n ↦ k ≤ m) _ hk,
+    Nat.add_sub_cancel_left, pow_one,
+    Finset.prod_eq_one (fun l hl ↦ by simp only [Finset.mem_filter] at hl; omega), mul_one,
     neg_one_mul, ← sub_eq_add_neg, Finset.sum_mul, ← Finset.sum_neg_distrib]
   congr 1
   refine Finset.sum_congr rfl fun m hm ↦ ?_
   simp only [Finset.mem_filter] at hm
-  rw [prod_filter_lt_succ (M := R) (p := fun l : Fin n ↦ (m : ℕ) < l) _ hm.2.2,
+  rw [Fin.prod_filter_and_val_lt_add_one (M := R) (p := fun l : Fin n ↦ (m : ℕ) < l) _ hm.2.2,
     show (j : ℕ) + 1 - m = (j - m) + 1 by omega, pow_succ]
   ring
 
@@ -239,15 +195,14 @@ theorem sparseLift_inv_apply_of_le (a : Fin n → R) {i j : Fin (n + 1)} (hij : 
     have h := congrFun (congrFun (coe_inv_mul_coe (sparseLift R a)) i) j.succ
     rw [mul_coe_sparseLift_apply_succ, ih hle, Matrix.one_apply_ne hlt.ne] at h
     have hi : (i : ℕ) ≤ j := hle
-    rw [eq_neg_of_add_eq_zero_left h, Fin.val_succ, prod_filter_lt_succ _ hi,
+    rw [eq_neg_of_add_eq_zero_left h, Fin.val_succ, Fin.prod_filter_and_val_lt_add_one _ hi,
       Fin.val_castSucc, show (j : ℕ) + 1 - i = (j - i) + 1 by omega, pow_succ]
     ring
 
 /-- **Sparse conjugation** (Harpaz–Wittenberg, (4.8)). For the sparse lift `S` of `a` and
 `Q ∈ U^2`, every entry of `M = S Q S⁻¹` off the last row is
 `M_{ij} = Q_{ij} + ∑_{m=i+2}^{j-1} (-1)^{j-m} (Q_{im} a_m - aᵢ Q_{i+1,m+1}) ∏_{l=m+1}^{j-1} a_l`.
-The last row of `M` is that of `Q`, by
-`TauCeti.UpperUnitriangularGroup.conj_sparseLift_apply_of_le_add_two`. -/
+The last row of `M` is that of `Q`, by `TauCeti.UpperUnitriangularGroup.conj_apply_of_le_add`. -/
 theorem conj_sparseLift_apply (a : Fin n → R) {Q : upperUnitriangularGroup (Fin (n + 1)) R}
     (hQ : Q ∈ superdiagonalSubgroup 2) (i : Fin n) (j : Fin (n + 1)) :
     ((sparseLift R a * Q * (sparseLift R a)⁻¹ : upperUnitriangularGroup (Fin (n + 1)) R) :
@@ -262,7 +217,7 @@ theorem conj_sparseLift_apply (a : Fin n → R) {Q : upperUnitriangularGroup (Fi
             ∏ l ∈ Finset.univ.filter (fun l : Fin n ↦ (m : ℕ) < l ∧ (l : ℕ) < j), a l := by
   induction j using Fin.induction with
   | zero =>
-    rw [conj_sparseLift_apply_of_le_add_two a hQ (by simp), Finset.sum_eq_zero, add_zero]
+    rw [conj_apply_of_le_add (sparseLift R a) hQ (by simp), Finset.sum_eq_zero, add_zero]
     intro m hm
     have := (Finset.mem_filter.1 hm).2.2
     simp at this
@@ -271,7 +226,7 @@ theorem conj_sparseLift_apply (a : Fin n → R) {Q : upperUnitriangularGroup (Fi
     · -- Below distance three the sum is empty and the entry is that of `Q`.
       have hle : ((j.succ : Fin (n + 1)) : ℕ) ≤ (i.castSucc : ℕ) + 2 := by
         simp only [Fin.val_castSucc, Fin.val_succ]; omega
-      rw [conj_sparseLift_apply_of_le_add_two a hQ hle, Finset.sum_eq_zero, add_zero]
+      rw [conj_apply_of_le_add (sparseLift R a) hQ hle, Finset.sum_eq_zero, add_zero]
       intro m hm
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_succ] at hm
       omega
