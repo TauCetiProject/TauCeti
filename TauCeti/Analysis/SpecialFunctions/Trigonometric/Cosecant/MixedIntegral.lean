@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
@@ -181,12 +181,7 @@ theorem integral_inv_sin_pi_mul_sq_mul_inv_sin_pi_mul_sub_sq_add_integral_le {a 
       by simpa only [mul_sub, mul_one] using mul_lt_mul_of_pos_left hr.2 pi_pos⟩
   have hcot {r : ℝ} (hr : 0 < r) (hr' : r < min a (1 - a)) : cot (π * r) ≤ (π * r)⁻¹ := by
     obtain ⟨h₁, h₂⟩ := lt_min_iff.mp hr'
-    have hpos : 0 < π * r := mul_pos pi_pos hr
-    have hhalf : π * r < π / 2 := calc
-      π * r < π * (1 / 2) := mul_lt_mul_of_pos_left (by linarith) pi_pos
-      _ = π / 2 := by ring
-    rw [← tan_inv_eq_cot]
-    exact inv_anti₀ hpos (le_tan hpos.le hhalf)
+    exact cot_le_inv (by positivity) (by nlinarith [pi_pos])
   let f (x : ℝ) := (sin x ^ 2)⁻¹ * (sin (x - π * a) ^ 2)⁻¹
   have hsubst (l u : ℝ) :
       (∫ x in l..u, (sin (π * x) ^ 2)⁻¹ * (sin (π * (x - a)) ^ 2)⁻¹) =
