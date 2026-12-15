@@ -133,7 +133,8 @@ lemma obj₀Equiv_symm_mem_joinFiber_iff {m r : ℕ} (q : Δ[m] ⟶ Δ[r]) (e : 
 /-- Clamping below at a vertex over the last vertex stays in its fibre. -/
 lemma maxRetraction_mem_joinFiber_last {d r : ℕ} (p : Δ[d] ⟶ (Δ[r] : SSet.{u}))
     (k : Fin (d + 1)) (h : yonedaEquiv p k = Fin.last r) :
-    stdSimplex.objEquiv.symm (SimplexCategory.maxRetraction k) ∈ (joinFiber p (Fin.last r)).obj _ := by
+    stdSimplex.objEquiv.symm (SimplexCategory.maxRetraction k) ∈
+      (joinFiber p (Fin.last r)).obj _ := by
   rw [mem_joinFiber_iff]
   intro j
   rw [stdSimplex.hom_app_apply, stdSimplex.objEquiv_symm_apply,
