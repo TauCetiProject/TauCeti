@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import Mathlib.RingTheory.Henselian
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import TauCeti.RingTheory.Jacobson.Basic
 
@@ -368,12 +367,6 @@ theorem maximalIdeal_unitClosedBall :
   ext x
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_unitClosedBall_iff_norm_eq_one,
     mem_unitBallIdeal, (Subring.mem_unitClosedBall.mp x.property).lt_iff_ne]
-
-/-- An element of the closed unit ball of an ultrametric normed field has zero residue exactly
-when its norm is less than one. -/
-theorem residue_eq_zero_iff_norm_lt_one {x : Subring.unitClosedBall K} :
-    IsLocalRing.residue _ x = 0 ↔ ‖(x : K)‖ < 1 := by
-  rw [IsLocalRing.residue_eq_zero_iff, maximalIdeal_unitClosedBall, mem_unitBallIdeal]
 
 /-- Over an ultrametric normed field the open-ball ideal is maximal, so the reduction
 `K⁰ ⧸ K⁰⁰` is a field (`Ideal.Quotient.field`). -/

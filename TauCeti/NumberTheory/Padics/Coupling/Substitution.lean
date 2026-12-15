@@ -42,6 +42,8 @@ the variable raised to a power of `p` from the one that occurs linearly.
   differentiates the factor `c₀` alone.
 * `TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul`: if `∂_x F_(c₀) = L F_(c₀)`, the
   derivative is `L(δ_(c₀) z' + z'')` times the product.
+* `MvPowerSeries.prod_copySubst_couplingSubst_factor` factors the product for a series
+  `F = W exp(c Z)` into three prefactors and the exponential of a translated difference.
 
 ## References
 
@@ -155,6 +157,12 @@ theorem pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul (δ : ι → R) {c�
   rw [pderiv_prod_copySubst_couplingSubst δ hc₀ F x, hF, map_mul, mul_assoc,
     mul_prod_erase s (fun c ↦ copySubst (couplingSubst δ c₀ c) (F c)) hc₀]
 
+end TauCeti
+
+namespace MvPowerSeries
+
+open Finset TauCeti
+
 /-- The product over `I` of the coupling substitutions of `F = W exp(c Z)`, with `W` a unit with
 inverse `W⁻¹` and `Z` without constant term, is the exponential of `c` times the difference of the
 two translated copies of `Z`, times three explicit factors: the copy `![1, 0]` of the product `U` of
@@ -209,4 +217,4 @@ theorem prod_copySubst_couplingSubst_factor {X K I : Type*} [CommRing K] [Algebr
   linear_combination -B * (PowerSeries.exp K).subst (c • Z₀) *
     copySubst ![d, 1] W * (PowerSeries.exp K).subst (c • (Z₁ - Z₀)) * hunit
 
-end TauCeti
+end MvPowerSeries

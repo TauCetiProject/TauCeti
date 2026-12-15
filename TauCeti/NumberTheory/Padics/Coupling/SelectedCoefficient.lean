@@ -51,8 +51,9 @@ theorem isLowestTerm_rescale_map_pderiv_couplingSum
   classical
   have hl (a j : ℕ) : ‖l a j‖ ≤ 1 :=
     (Subring.mem_unitClosedBall (x := (l a j : K))).mp (l a j).property
-  have hred {z : Subring.unitClosedBall K} (hz : ‖z‖ ≤ ‖(p : K)‖) : residue _ z = 0 :=
-    residue_eq_zero_iff_norm_lt_one.mpr (hz.trans_lt hpK)
+  have hred {z : Subring.unitClosedBall K} (hz : ‖z‖ ≤ ‖(p : K)‖) : residue _ z = 0 := by
+    rw [IsLocalRing.residue_eq_zero_iff, maximalIdeal_unitClosedBall, mem_unitBallIdeal]
+    exact hz.trans_lt hpK
   rw [isLowestTerm_iff]
   intro d hd
   rw [coeff_rescale, coeff_map]

@@ -85,7 +85,7 @@ theorem norm_factorial_mul_norm_coeff_prod_copySubst_couplingSubst
   have hG : ∏ i : I, copySubst (couplingSubst δ i₀ i) F =
       V.map f * (PowerSeries.exp K).subst (κ • H.map f) := by
     simpa only [V, H, map_mul, map_sub, map_copySubst, hvec, hfa, map_one, map_zero] using
-      prod_copySubst_couplingSubst_factor F (U.map f) (W.map f) (Wi.map f) (Ξ.map f) κ δ i₀
+      F.prod_copySubst_couplingSubst_factor (U.map f) (W.map f) (Wi.map f) (Ξ.map f) κ δ i₀
         (by simp [hΞ]) (by rw [← map_mul, hWI, map_one]) hF hU
   -- Setting the entire partner block to zero kills the translated difference.
   let σ₀ : Fin 2 → K := ![1, 0]

@@ -219,11 +219,11 @@ theorem rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries σ R) :
     rescale (fun _ : σ × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : σ ↦ r) F) := by
   have ha := hasSubst_sum_smul_X (σ := σ) a
   rw [rescale_copySubst_copies a (fun _ ↦ r) F, copySubst_apply, copySubst_apply,
-    rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X _) ha]
+    subst_rescale _ _ ha]
   congr 1
   funext x
   -- Both sides are the linear form `∑ r a_k z_k`.
-  rw [Pi.smul_apply', ← coe_substAlgHom ha, map_smul, substAlgHom_X, smul_sum]
+  rw [Pi.smul_apply', smul_sum]
   exact sum_congr rfl fun k _ ↦ by rw [smul_smul, mul_comm]
 
 /-- Renaming the variables along a map with finite fibers commutes with the substitution of
