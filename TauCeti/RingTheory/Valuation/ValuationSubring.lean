@@ -396,7 +396,6 @@ variable {K L : Type*} [Field K] [Field L]
 
 /-- The valuation subring of `A.valuation` is `A` (Mathlib's
 `ValuationSubring.valuationSubring_valuation`), as a ring isomorphism. -/
-@[expose]
 noncomputable def valuationSubringValuationEquiv (A : ValuationSubring K) :
     A.valuation.valuationSubring ≃+* A :=
   RingEquiv.subringCongr (congrArg ValuationSubring.toSubring A.valuationSubring_valuation)
@@ -404,12 +403,12 @@ noncomputable def valuationSubringValuationEquiv (A : ValuationSubring K) :
 @[simp]
 theorem coe_valuationSubringValuationEquiv_apply (A : ValuationSubring K)
     (x : A.valuation.valuationSubring) : (A.valuationSubringValuationEquiv x : K) = x :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem coe_valuationSubringValuationEquiv_symm_apply (A : ValuationSubring K) (x : A) :
     (A.valuationSubringValuationEquiv.symm x : K) = x :=
-  rfl
+  (rfl)
 
 /-- A valuation subring of `K` extends along any embedding into a field `L`. -/
 theorem exists_comap_eq (A : ValuationSubring K) (f : K →+* L) :
