@@ -154,14 +154,6 @@ instance (T : MorphismProperty SSet.{0}) [IsSmall.{0} T] : IsSmall.{0} (freeCell
   dsimp only [freeCells]
   infer_instance
 
-/-- The free cells on the boundary inclusions admit the small object argument. -/
-instance hasSmallObjectArgument_freeCells_I : HasSmallObjectArgument.{0} (freeCells I.{0}) :=
-  hasSmallObjectArgument_of_isSmall _
-
-/-- The free cells on the horn inclusions admit the small object argument. -/
-instance hasSmallObjectArgument_freeCells_J : HasSmallObjectArgument.{0} (freeCells J.{0}) :=
-  hasSmallObjectArgument_of_isSmall _
-
 /-- Level fibrations: the maps whose underlying map in every level is a Kan fibration. -/
 def levelFibrations : MorphismProperty SymmetricSpectrum :=
   levelwise (fibrations SSet.{0})

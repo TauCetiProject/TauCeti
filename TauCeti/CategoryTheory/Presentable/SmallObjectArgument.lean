@@ -23,12 +23,12 @@ namespace CategoryTheory.MorphismProperty
 
 /-- Every small family of arrows in a locally presentable category admits the small object
 argument. The domains need not be finitely presentable. -/
-theorem hasSmallObjectArgument_of_isSmall {C : Type u} [Category.{v} C]
+instance hasSmallObjectArgument_of_isSmall {C : Type u} [Category.{v} C]
     [IsLocallyPresentable.{w} C] (T : MorphismProperty C) [IsSmall.{w} T] :
     HasSmallObjectArgument.{w} T := by
   let P := ObjectProperty.ofObj fun i : T.toSet ↦ i.val.left
   obtain ⟨κ, hκ, h⟩ := ObjectProperty.le_isCardinalPresentable.{w} P
-  have : Nonempty κ.ord.ToType := by simpa using hκ.out.ne_zero
+  have : Nonempty κ.ord.ToType := Cardinal.nonempty_ord_toType hκ.out.ne_zero
   have := WellFoundedLT.toOrderBot κ.ord.ToType
   exact ⟨κ, inferInstance, inferInstance,
     { preservesColimit {A B X Y} i hi f hf := by

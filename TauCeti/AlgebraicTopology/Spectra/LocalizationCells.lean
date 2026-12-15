@@ -61,9 +61,6 @@ instance : IsSmall.{0} localizationCells := by
     cases b <;> simp only [Bool.cond_true, Bool.cond_false, stabilizationCells] <;> infer_instance
   infer_instance
 
-instance : HasSmallObjectArgument.{0} localizationCells :=
-  hasSmallObjectArgument_of_isSmall _
-
 /-- Every localization cell, free horn or stabilization cell, is a projective cofibration. -/
 theorem localizationCells_le_projectiveCofibrations :
     localizationCells ≤ projectiveCofibrations := by
