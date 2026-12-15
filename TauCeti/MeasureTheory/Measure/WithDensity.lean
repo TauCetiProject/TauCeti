@@ -97,11 +97,16 @@ requiring the reference measure itself to be sigma-finite.
   (a.e. measurable and vanishing almost everywhere off a measurable set on which the reference
   measure is σ-finite) gives a weighted measure below another exactly when it is below the other
   density almost everywhere.
+* `MeasureTheory.withDensity_eq_iff_of_continuous`: continuous densities presenting the same
+  weighted measure against a sigma-finite measure positive on nonempty open sets are equal.
 * `MeasureTheory.continuous_eq_of_withDensity_ofReal_eq`: continuous nonnegative real densities
   presenting the same weighted measure against a sigma-finite measure positive on nonempty open
   sets are equal pointwise.
 * `MeasureTheory.isFiniteMeasure_withDensity_ofReal_exp`: a finite measure weighted by `exp ∘ g`,
   with `g` bounded above almost everywhere, is finite.
+* `MeasureTheory.withDensity_eq_iff_eq_withDensity_inv`: an equation `μ.withDensity f = ν`
+  is equivalent to `μ = ν.withDensity f⁻¹` when `f` is a.e. nonzero for `μ` and a.e. finite for
+  `ν`.
 * `MeasureTheory.eq_withDensity_div_of_eq_withDensity_mul`: if `P ≪ L` where `L` is σ-finite, and
   `P`, `L` have `ℝ≥0∞`-densities `g * h` and `G * h` against `μ`, then `P = L.withDensity (g / G)`.
 * `MeasureTheory.Measure.restrict_withDensity_restrict`: restricting a weighted restriction
@@ -441,6 +446,20 @@ theorem MeasurePreserving.withDensity_comp {α β : Type*} [MeasurableSpace α] 
   ⟨hf.measurable, by
     rw [Measure.map_withDensity_comp hf.aemeasurable (hf.map_eq ▸ hg), hf.map_eq]⟩
 
+/-- An almost everywhere measurable map remains so after weighting the source measure. -/
+theorem _root_.AEMeasurable.withDensity {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) (w : α → ℝ≥0∞) :
+    AEMeasurable f (μ.withDensity w) :=
+  hf.mono_ac (withDensity_absolutelyContinuous _ _)
+
+/-- Weighting by a fixed density preserves domination of measures. -/
+@[gcongr]
+theorem withDensity_mono_measure {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+    {f : α → ℝ≥0∞} (h : μ ≤ ν) : μ.withDensity f ≤ ν.withDensity f := by
+  refine Measure.le_iff.2 fun t ht ↦ ?_
+  rw [withDensity_apply _ ht, withDensity_apply _ ht]
+  exact lintegral_mono' (Measure.restrict_mono_measure h t) le_rfl
+
 /-- A weight equal to one on a measurable set `s` does not change the mass of `s`. -/
 theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :
@@ -513,6 +532,16 @@ theorem withDensity_le_withDensity_iff {α : Type*} [MeasurableSpace α] {μ : M
     ← withDensity_apply _ (hs.inter ht)]
   exact Measure.le_iff'.1 h _
 
+/-- **Continuous densities are unique.** For a σ-finite measure that charges every nonempty open
+set, two continuous densities that define the same measure are equal. -/
+theorem withDensity_eq_iff_of_continuous {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] {μ : Measure α} [SigmaFinite μ]
+    [μ.IsOpenPosMeasure]
+    {f g : α → ℝ≥0∞} (hf : Continuous f) (hg : Continuous g) :
+    μ.withDensity f = μ.withDensity g ↔ f = g := by
+  rw [withDensity_eq_iff_of_sigmaFinite hf.measurable.aemeasurable hg.measurable.aemeasurable,
+    hf.ae_eq_iff_eq μ hg]
+
 /-- Continuous nonnegative real densities that present the same measure are equal pointwise, with
 respect to a σ-finite reference measure that is positive on nonempty open sets. -/
 theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
@@ -521,14 +550,10 @@ theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
     (hp0 : 0 ≤ p) (hq0 : 0 ≤ q)
     (h : ν.withDensity (fun x ↦ ENNReal.ofReal (p x)) =
       ν.withDensity (fun x ↦ ENNReal.ofReal (q x))) :
-    p = q := by
-  have haeENN : (fun x ↦ ENNReal.ofReal (p x)) =ᵐ[ν] fun x ↦ ENNReal.ofReal (q x) :=
-    (withDensity_eq_iff_of_sigmaFinite hp.measurable.ennreal_ofReal.aemeasurable
-      hq.measurable.ennreal_ofReal.aemeasurable).1 h
-  have hae : p =ᵐ[ν] q := by
-    filter_upwards [haeENN] with x hx
-    exact (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).mp hx
-  exact (hp.ae_eq_iff_eq ν hq).1 hae
+    p = q :=
+  funext fun x ↦ (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).1 <| congrFun
+    ((withDensity_eq_iff_of_continuous (ENNReal.continuous_ofReal.comp hp)
+      (ENNReal.continuous_ofReal.comp hq)).1 h) x
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/
@@ -541,6 +566,27 @@ theorem isFiniteMeasure_withDensity_ofReal_exp {α : Type*} [MeasurableSpace α]
     (hgM.mono fun x hx ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 hx))) ?_
   rw [lintegral_const]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
+
+/-- **Dividing a measure equation by a density**: if `f` is almost everywhere nonzero with
+respect to `μ` and almost everywhere finite with respect to `ν`, then `μ.withDensity f = ν` if and
+only if `μ = ν.withDensity f⁻¹`. -/
+theorem withDensity_eq_iff_eq_withDensity_inv {α : Type*} [MeasurableSpace α]
+    {μ ν : Measure α} {f : α → ℝ≥0∞} (hμ : AEMeasurable f μ) (hν : AEMeasurable f ν)
+    (h0 : ∀ᵐ x ∂μ, f x ≠ 0) (ht : ∀ᵐ x ∂ν, f x ≠ ∞) :
+    μ.withDensity f = ν ↔ μ = ν.withDensity fun x ↦ (f x)⁻¹ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- `f` is finite `μ`-a.e. where it is nonzero, since `ν = μ.withDensity f`.
+    have hμt : ∀ᵐ x ∂μ, f x ≠ ∞ := by
+      rw [← h, ae_withDensity_iff' hμ] at ht
+      filter_upwards [ht, h0] with x hx hx0 using hx hx0
+    rw [← h, withDensity_inv_same₀ hμ h0 hμt]
+  · -- `f` is nonzero `ν`-a.e. where it is finite, since `μ = ν.withDensity f⁻¹`.
+    have hν0 : ∀ᵐ x ∂ν, f x ≠ 0 := by
+      rw [h, ae_withDensity_iff' hν.fun_inv] at h0
+      filter_upwards [h0, ht] with x hx hxt using hx (ENNReal.inv_ne_zero.2 hxt)
+    have hinv := withDensity_inv_same₀ hν.fun_inv
+      (ht.mono fun x hx ↦ ENNReal.inv_ne_zero.2 hx) (hν0.mono fun x hx ↦ ENNReal.inv_ne_top.2 hx)
+    simpa only [inv_inv, ← h] using hinv
 
 /-- If `P ≪ L` where `L` is σ-finite, and `P`, `L` have `ℝ≥0∞`-valued densities `g * h` and
 `G * h` with respect to `μ`, then `P` has `L`-density `g / G`. -/

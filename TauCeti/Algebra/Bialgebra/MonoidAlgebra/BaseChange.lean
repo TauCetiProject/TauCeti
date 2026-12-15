@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
+public import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Base change of monoid bialgebras
@@ -118,3 +120,22 @@ theorem scalarTensorBialgEquiv_tmul_scalarTensorBialgEquiv_one_tmul {R : Type*}
   simp [IsScalarTower.algebraMap_apply R k K]
 
 end MonoidAlgebra
+
+namespace AddMonoidAlgebra
+
+variable {k K G : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K] [AddCommMonoid G]
+
+/-- Under the base-change equivalence, acting on the scalar tensor factor applies the
+automorphism to the coefficients of the additive monoid algebra. -/
+theorem scalarTensorBialgEquiv_smul_symm (σ : K ≃ₐ[k] K) (x : AddMonoidAlgebra K G) :
+    scalarTensorBialgEquiv k K (σ • (scalarTensorBialgEquiv k K).symm x) =
+      mapRingEquiv G σ.toRingEquiv x := by
+  induction x using AddMonoidAlgebra.induction_linear with
+  | zero => simp only [map_zero, TensorProduct.smul_zero]
+  | add x y hx hy => simp only [map_add, TauCeti.ScalarAut.smul_add_tensor, hx, hy]
+  | single g c =>
+    rw [scalarTensorBialgEquiv_symm_single, TauCeti.ScalarAut.smul_tmul, mapRingEquiv_single]
+    simp only [scalarTensorBialgEquiv_tmul, mapAlgHom_single, map_one, smul_single, smul_eq_mul,
+      mul_one, AlgEquiv.coe_toRingEquiv]
+
+end AddMonoidAlgebra

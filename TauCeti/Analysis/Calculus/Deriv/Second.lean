@@ -60,6 +60,8 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   `TauCeti.deriv_deriv_comp_mul_left` its second derivative.
 * `TauCeti.deriv_deriv_fun_add`, `TauCeti.deriv_deriv_fun_sub`: the second derivative of a sum and
   of a difference of functions that are `C²` at the point.
+* `TauCeti.deriv_deriv_linearCombination_eq_zero`: linear combinations of `C²` solutions of a
+  linear second-order equation at a point are solutions.
 * `TauCeti.hasDerivAt_deriv_sum_of_eventuallyEq`: the second derivative of a function locally
   equal to a finite sum.
 * `TauCeti.deriv_deriv_quadratic`: the second derivative of `s ↦ a + b s + c s ^ 2`.
@@ -134,6 +136,26 @@ theorem deriv_deriv_fun_add (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2
 theorem deriv_deriv_fun_sub (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) :
     deriv (deriv fun y ↦ f y - g y) x = deriv (deriv f) x - deriv (deriv g) x := by
   simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using iteratedDeriv_fun_sub hf hg
+
+/-- Linear combinations of solutions of a linear second-order equation: if `u` and `v` are `C²`
+at `x` and both satisfy `A w'' + B w' + C w = 0` at `x`, then so does `a u + b v`. -/
+theorem deriv_deriv_linearCombination_eq_zero {u v : 𝕜 → 𝕜} (hu : ContDiffAt 𝕜 2 u x)
+    (hv : ContDiffAt 𝕜 2 v x) {A B C : 𝕜}
+    (hu' : A * deriv^[2] u x + B * deriv u x + C * u x = 0)
+    (hv' : A * deriv^[2] v x + B * deriv v x + C * v x = 0) (a b : 𝕜) :
+    A * deriv^[2] (fun y ↦ a * u y + b * v y) x + B * deriv (fun y ↦ a * u y + b * v y) x +
+      C * (a * u x + b * v x) = 0 := by
+  have key (k : ℕ) (hk : k ≤ 2) :
+      iteratedDeriv k (fun y ↦ a * u y + b * v y) x =
+        a * iteratedDeriv k u x + b * iteratedDeriv k v x := by
+    rw [iteratedDeriv_fun_add ((contDiffAt_const.mul hu).of_le (by exact_mod_cast hk))
+      ((contDiffAt_const.mul hv).of_le (by exact_mod_cast hk))]
+    simp only [iteratedDeriv_const_mul_field]
+  have h1 := key 1 (by norm_num)
+  have h2 := key 2 le_rfl
+  simp only [iteratedDeriv_eq_iterate, Function.iterate_one] at h1 h2
+  rw [h1, h2]
+  linear_combination a * hu' + b * hv'
 
 /-- If `f` agrees near `u` with a finite sum `∑ i ∈ t, g i`, each `g i` is differentiable near
 `u`, and each `deriv (g i)` has derivative `d i` at `u`, then `deriv f` has derivative

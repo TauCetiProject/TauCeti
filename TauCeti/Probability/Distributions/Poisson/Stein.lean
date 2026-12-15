@@ -54,6 +54,8 @@ decomposition of `A` into singletons.
 * `TauCeti.Probability.abs_poissonSteinSolution_succ_sub_le`: the increment bound
   `|f_A(k + 1) - f_A(k)| ≤ (1 - e^(-r)) / r`.
 * `TauCeti.Probability.poissonSteinSolution_singleton_zero_one`: the bound is attained.
+* `TauCeti.Probability.abs_poissonSteinSolution_sub_le`: the Lipschitz bound
+  `|f_A(m) - f_A(n)| ≤ (1 - e^(-r)) / r * |m - n|`.
 
 ## References
 
@@ -278,5 +280,21 @@ theorem abs_poissonSteinSolution_succ_sub_le (r : ℝ≥0) (A : Set ℕ) (k : �
     (hI ▸ measureReal_mono fun n hn ↦ by simp only [mem_Ioc, mem_Iio] at hn ⊢; omega)
     (coe_mul_poissonMeasure_real_Iio_le r k) hku
     h₁ h₀ fun hk ↦ by simp [Nat.cast_eq_zero.1 hk]
+
+/-- The Poisson Stein solution is Lipschitz with the Stein factor as constant:
+`|f_A(m) - f_A(n)| ≤ (1 - e^(-r)) / r * |m - n|` for every rate `r`, every `A ⊆ ℕ` and all
+`m, n`. -/
+theorem abs_poissonSteinSolution_sub_le (r : ℝ≥0) (A : Set ℕ) (m n : ℕ) :
+    |poissonSteinSolution r A m - poissonSteinSolution r A n| ≤
+      (1 - Real.exp (-(r : ℝ))) / r * |(m : ℝ) - n| := by
+  wlog h : n ≤ m generalizing m n
+  · rw [abs_sub_comm, abs_sub_comm (m : ℝ)]
+    exact this n m (le_of_not_ge h)
+  have key := dist_le_Ico_sum_of_dist_le (f := poissonSteinSolution r A) h
+    (d := fun _ ↦ (1 - Real.exp (-(r : ℝ))) / r) fun _ _ ↦ by
+      rw [dist_comm, Real.dist_eq]
+      exact abs_poissonSteinSolution_succ_sub_le r A _
+  rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, dist_comm, Real.dist_eq] at key
+  rwa [abs_of_nonneg (sub_nonneg.2 (Nat.cast_le.2 h)), mul_comm, ← Nat.cast_sub h]
 
 end TauCeti.Probability

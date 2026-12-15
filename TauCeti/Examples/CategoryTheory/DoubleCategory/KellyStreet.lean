@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Closed.Types
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Cat
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Comparison
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Expansion
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Extraction.Basic
 
 /-!
 # The Kelly–Street isomorphism on currying adjunctions
@@ -20,8 +22,8 @@ associative and unital on full adjunction data, including units and counits.
 On squares between `tensorLeft` functors induced by functions `h : B × M → N × A`,
 we compute the Kelly–Street double isomorphism `ordinaryMatesDoubleIso`, both identity
 squares, both pastings (horizontal and vertical, with reversed right-adjoint order),
-a `2 × 2` middle-four interchange grid, and agreement with extraction of the
-general represented mates isomorphism `representedMatesDoubleIso`. Concrete natural-number
+a `2 × 2` middle-four interchange grid, and agreement with both extraction and expansion
+of the general represented mates isomorphism `representedMatesDoubleIso`. Concrete natural-number
 evaluations confirm non-degeneracy. A final section transports the same currying data
 along Adam Topaz's `ULiftHomULiftCategory.equiv` to verify that Mathlib's
 `CategoryTheory.mateEquiv` (in `Mathlib.CategoryTheory.Adjunction.Mates`, by Bhavik Mehta,
@@ -222,9 +224,8 @@ theorem ordinaryMates_curryingSquare_app {A B M N Y : Type u} (h : B × M → N 
 example {A B M N : Type u} (h : B × M → N × A) :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map
       ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h)) =
-      curryingSquare h := by
-  dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-  erw [StrictDoubleIso.ofCellEquiv_inv_map_hom_map] <;> exact fun _ ↦ rfl
+      curryingSquare h :=
+  ordinaryRightAdjointDoubleCategory.mates_inv_map_map (curryingSquare h)
 
 /- Applying the forward Kelly–Street functor after the inverse functor fixes any
 right-adjoint square on the same boundary. -/
@@ -232,9 +233,8 @@ example {A B M N : Type u}
     (β : (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).Cell
       (tensorLeftHom M) (tensorLeftHom N) (curryingAdj A) (curryingAdj B)) :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
-      ((ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map β) = β := by
-  dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-  erw [StrictDoubleIso.ofCellEquiv_hom_map_inv_map] <;> exact fun _ ↦ rfl
+      ((ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map β) = β :=
+  ordinaryRightAdjointDoubleCategory.mates_map_inv_map β
 
 /- Extracted `representedMatesDoubleIso` satisfies the same component formula on
 `curryingSquare h`. -/
@@ -247,6 +247,99 @@ example {A B M N Y : Type u} (h : B × M → N × A) :
         TypeCat.ofHom fun b : B ↦ ((h (b, p.1)).1, p.2 (h (b, p.1)).2) := by
   rw [extract_representedMates_map, ordinaryMates_curryingSquare_app]
 
+/- Inverse extracted `representedMatesDoubleIso` agrees with inverse `ordinaryMatesDoubleIso`
+on any right-adjoint square on the currying boundary. -/
+example {A B M N : Type u}
+    (β : (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).Cell
+      (tensorLeftHom M) (tensorLeftHom N) (curryingAdj A) (curryingAdj B)) :
+    (leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).hom.map
+      ((representedMatesDoubleIso Cat.{u, u + 1}).extract.inv.map
+        ((rightAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map β)) =
+      (ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map β :=
+  extract_representedMates_inv_map β
+
+/- Extracted `representedMatesDoubleIso` preserves horizontal and vertical identities on
+currying adjunctions and `tensorLeftHom`. -/
+example {A : Type u} :
+    (representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
+        ((leftAdjointDoubleCategory.representation Cat.{u, u + 1}).extract.hId
+          (curryingAdj A)) =
+      (rightAdjointDoubleCategory.representation Cat.{u, u + 1}).extract.hId
+        (curryingAdj A) :=
+  representedMatesDoubleIso.extract.hom_map_hId (curryingAdj A)
+
+example {M : Type u} :
+    (representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
+        ((leftAdjointDoubleCategory.representation Cat.{u, u + 1}).extract.vId
+          (tensorLeftHom M)) =
+      (rightAdjointDoubleCategory.representation Cat.{u, u + 1}).extract.vId
+        (tensorLeftHom M) :=
+  representedMatesDoubleIso.extract.hom_map_vId (tensorLeftHom M)
+
+/- Extracted `representedMatesDoubleIso` preserves horizontal and vertical pasting on
+currying squares. -/
+example {A B C M₁ M₂ N₁ N₂ : Type u} (h₁ : B × M₁ → N₁ × A) (h₂ : C × M₂ → N₂ × B) :
+    (representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
+        ((leftAdjointDoubleCategory.representation Cat.{u, u + 1}).extract.hComp
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h₁))
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h₂))) =
+      (rightAdjointDoubleCategory.representation Cat.{u, u + 1}).extract.hComp
+        ((representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h₁)))
+        ((representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h₂))) :=
+  representedMatesDoubleIso.extract.hom_map_hComp _ _
+
+example {A₁ A₂ B₁ B₂ M N P : Type u} (h₁ : B₁ × M → N × A₁) (h₃ : B₂ × N → P × A₂) :
+    (representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
+        ((leftAdjointDoubleCategory.representation Cat.{u, u + 1}).extract.vComp
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h₁))
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h₃))) =
+      (rightAdjointDoubleCategory.representation Cat.{u, u + 1}).extract.vComp
+        ((representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h₁)))
+        ((representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h₃))) :=
+  representedMatesDoubleIso.extract.hom_map_vComp _ _
+
+/- Compatibility of `representedMatesDoubleIso` with `expandOrdinaryIso` on a singleton
+currying square and on a length-two horizontal pasting of currying squares. -/
+example {A B M N : Type u} (h : B × M → N × A) :
+    (rightAdjointDoubleCategory.expandOrdinaryIso Cat.{u, u + 1}).hom.map
+        ((representedMatesDoubleIso Cat.{u, u + 1}).hom.map
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h))) =
+      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
+        ((leftAdjointDoubleCategory.expandOrdinaryIso Cat.{u, u + 1}).hom.map
+          ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+            (curryingSquare h))) :=
+  expandOrdinaryIso_hom_map_representedMates_map _
+
+example {A B C M₁ M₂ N₁ N₂ : Type u} (h₁ : B × M₁ → N₁ × A) (h₂ : C × M₂ → N₂ × B) :
+    (rightAdjointDoubleCategory.expandOrdinaryIso Cat.{u, u + 1}).hom.map
+        ((representedMatesDoubleIso Cat.{u, u + 1}).hom.map
+          ((leftAdjointDoubleCategory Cat.{u, u + 1}).hComp
+            ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+              (curryingSquare h₁))
+            ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+              (curryingSquare h₂)))) =
+      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
+        ((leftAdjointDoubleCategory.expandOrdinaryIso Cat.{u, u + 1}).hom.map
+          ((leftAdjointDoubleCategory Cat.{u, u + 1}).hComp
+            ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+              (curryingSquare h₁))
+            ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
+              (curryingSquare h₂)))) :=
+  expandOrdinaryIso_hom_map_representedMates_map _
+
 /-- Horizontal identity squares under `ordinaryMatesDoubleIso` evaluate to the identity
 on `A ⟶ Y`. -/
 theorem ordinaryMates_hId_curryingAdj_app {A Y : Type u} :
@@ -254,16 +347,11 @@ theorem ordinaryMates_hId_curryingAdj_app {A Y : Type u} :
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hId
         (curryingAdj A))).toNatTrans.app Y =
       TypeCat.ofHom fun g : A ⟶ Y ↦ g := by
-  have hmap :
-      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
-        ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hId (curryingAdj A)) =
-        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).hId (curryingAdj A) := by
-    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-    erw [StrictDoubleIso.ofCellEquiv_hom_map_hId] <;> exact fun _ ↦ rfl
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hId
         (curryingAdj A))).toNatTrans = TwoSquare.vId (curryingAdj A).r.toFunctor := by
-    rw [hmap, ordinaryRightAdjointDoubleCategory.toNatTrans_hId]
+    rw [ordinaryRightAdjointDoubleCategory.mates_map_hId,
+      ordinaryRightAdjointDoubleCategory.toNatTrans_hId]
   refine (congrArg (fun η ↦ η.app Y) h).trans ((TwoSquare.vId_app _ Y).trans ?_)
   -- Unfold `curryingAdj`, the right adjoint of `Types.tensorProductAdjunction`, and
   -- the `Cat` functor projections to identify its object with `A ⟶ Y`. Otherwise
@@ -279,16 +367,11 @@ theorem ordinaryMates_vId_tensorLeft_app {M X : Type u} :
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vId
         (tensorLeftHom M))).toNatTrans.app X =
       TypeCat.ofHom fun p : M × X ↦ p := by
-  have hmap :
-      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
-        ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vId (tensorLeftHom M)) =
-        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).vId (tensorLeftHom M) := by
-    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-    erw [StrictDoubleIso.ofCellEquiv_hom_map_vId] <;> exact fun _ ↦ rfl
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vId
         (tensorLeftHom M))).toNatTrans = TwoSquare.hId (tensorLeftHom M).toFunctor := by
-    rw [hmap, ordinaryRightAdjointDoubleCategory.toNatTrans_vId]
+    rw [ordinaryRightAdjointDoubleCategory.mates_map_vId,
+      ordinaryRightAdjointDoubleCategory.toNatTrans_vId]
   refine (congrArg (fun η ↦ η.app X) h).trans ((TwoSquare.hId_app _ X).trans ?_)
   -- Unfold `tensorLeftHom`, the `Cat` functor projections, and `tensorLeft.obj`
   -- to identify its object with `M × X`. Otherwise `hom_ext` retains the bundled
@@ -308,22 +391,14 @@ theorem ordinaryMates_hComp_curryingSquare_app {A B C M₁ M₂ N₁ N₂ Y : Ty
         TypeCat.ofHom fun c : C ↦
           ((h₂ (c, p.1)).1, (h₁ ((h₂ (c, p.1)).2, p.2.1)).1,
             p.2.2 (h₁ ((h₂ (c, p.1)).2, p.2.1)).2) := by
-  have hmap :
-      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
-        ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hComp
-          (curryingSquare h₁) (curryingSquare h₂)) =
-        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).hComp
-          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁))
-          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₂)) := by
-    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-    erw [StrictDoubleIso.ofCellEquiv_hom_map_hComp] <;> (first | exact fun _ ↦ rfl | rfl)
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hComp
         (curryingSquare h₁) (curryingSquare h₂))).toNatTrans =
       TwoSquare.vComp
         ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁)).toNatTrans
         ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₂)).toNatTrans := by
-    rw [hmap, ordinaryRightAdjointDoubleCategory.toNatTrans_hComp]
+    rw [ordinaryRightAdjointDoubleCategory.mates_map_hComp,
+      ordinaryRightAdjointDoubleCategory.toNatTrans_hComp]
   refine (congrArg (fun η ↦ η.app Y) h).trans ((TwoSquare.vComp_app _ _ Y).trans ?_)
   -- Unfold the mates functor's `hMap`/`vMap`, `tensorLeftHom`, `curryingAdj`, and
   -- the `Cat` functor projections to expose `tensorLeft M₂` and the object `N₁ × Y`.
@@ -360,22 +435,14 @@ theorem ordinaryMates_vComp_curryingSquare_app {A₁ A₂ B₁ B₂ M N P Y : Ty
           TypeCat.ofHom fun b₂ : B₂ ↦
             ((h₃ (b₂, (h₁ (b₁, p.1)).1)).1,
               (p.2 (h₁ (b₁, p.1)).2) (h₃ (b₂, (h₁ (b₁, p.1)).1)).2) := by
-  have hmap :
-      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
-        ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vComp
-          (curryingSquare h₁) (curryingSquare h₃)) =
-        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).vComp
-          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁))
-          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₃)) := by
-    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-    erw [StrictDoubleIso.ofCellEquiv_hom_map_vComp] <;> (first | exact fun _ ↦ rfl | rfl)
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vComp
         (curryingSquare h₁) (curryingSquare h₃))).toNatTrans =
       TwoSquare.hComp
         ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₃)).toNatTrans
         ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁)).toNatTrans := by
-    rw [hmap, ordinaryRightAdjointDoubleCategory.toNatTrans_vComp]
+    rw [ordinaryRightAdjointDoubleCategory.mates_map_vComp,
+      ordinaryRightAdjointDoubleCategory.toNatTrans_vComp]
   refine (congrArg (fun η ↦ η.app Y) h).trans ((TwoSquare.hComp_app _ _ Y).trans ?_)
   -- Unfold the mates functor's `hMap`/`vMap`, `curryingAdj`, and the `Cat` functor
   -- projections: the right adjoints are coyoneda functors, with object `A₂ ⟶ Y`.

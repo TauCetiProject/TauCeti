@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.Variance
-public import TauCeti.Probability.IdentDistrib
+public import TauCeti.Probability.IdentDistrib.Basic
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
