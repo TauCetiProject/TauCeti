@@ -174,31 +174,6 @@ theorem mfderiv_apply_mpullback (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (V :
     (x : M) : mfderiv I J h x (VectorField.mpullback I J h V x) = V (h x) :=
   (h.isInvertible_mfderiv hn).self_apply_inverse _
 
-/-- Pulling a vector field back along a diffeomorphism and then along its inverse returns the
-vector field. -/
-@[simp]
-theorem mpullback_symm_mpullback (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
-    (V : Π y : N, TangentSpace J y) :
-    VectorField.mpullback J I h.symm (VectorField.mpullback I J h V) = V := by
-  ext y
-  -- `(h⁻¹)^* h^* V = (h ∘ h⁻¹)^* V = V`.
-  have hcomp := VectorField.mpullbackWithin_comp_of_left (I := J) (I' := I) (I'' := J) (V := V)
-    (g := h) (f := h.symm) (s := Set.univ) (t := Set.univ) (x₀ := y)
-    (h.symm.mdifferentiable hn y).mdifferentiableWithinAt (Set.mapsTo_univ _ _)
-    (uniqueMDiffWithinAt_univ J)
-    (by rw [mfderivWithin_univ]; exact h.isInvertible_mfderiv hn)
-  simp only [VectorField.mpullbackWithin_univ] at hcomp
-  rw [← hcomp, show (h : M → N) ∘ h.symm = id from funext h.apply_symm_apply,
-    VectorField.mpullback_id]
-
-/-- Pulling a vector field back along the inverse of a diffeomorphism and then along the
-diffeomorphism returns the vector field. -/
-@[simp]
-theorem mpullback_mpullback_symm (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
-    (V : Π x : M, TangentSpace I x) :
-    VectorField.mpullback I J h (VectorField.mpullback J I h.symm V) = V := by
-  simpa only [symm_symm] using h.symm.mpullback_symm_mpullback hn V
-
 /-- Pulling a vector field back along a composite of diffeomorphisms is pulling it back along the
 second and then along the first. -/
 theorem mpullback_trans {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
@@ -215,6 +190,22 @@ theorem mpullback_trans {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E
     (by rw [mfderivWithin_univ]; exact h'.isInvertible_mfderiv hn)
   rw [coe_trans]
   simpa only [VectorField.mpullbackWithin_univ] using hcomp
+
+/-- Pulling a vector field back along a diffeomorphism and then along its inverse returns the
+vector field. -/
+@[simp]
+theorem mpullback_symm_mpullback (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
+    (V : Π y : N, TangentSpace J y) :
+    VectorField.mpullback J I h.symm (VectorField.mpullback I J h V) = V := by
+  rw [← mpullback_trans _ _ hn, symm_trans_self, coe_refl, VectorField.mpullback_id]
+
+/-- Pulling a vector field back along the inverse of a diffeomorphism and then along the
+diffeomorphism returns the vector field. -/
+@[simp]
+theorem mpullback_mpullback_symm (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
+    (V : Π x : M, TangentSpace I x) :
+    VectorField.mpullback I J h (VectorField.mpullback J I h.symm V) = V := by
+  simpa only [symm_symm] using h.symm.mpullback_symm_mpullback hn V
 
 /-- Applying the tangent map of a diffeomorphism and then that of its inverse returns the
 original tangent vector. -/

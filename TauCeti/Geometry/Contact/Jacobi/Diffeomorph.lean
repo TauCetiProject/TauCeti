@@ -125,10 +125,7 @@ theorem mfderivQuotientEquiv_jacobiLieAlgebraPullbackLieEquiv_apply (s : hD'.Jac
         (Submodule.ext fun v ↦ (hDD' x v).trans Submodule.mem_comap.symm)
         (h.jacobiLieAlgebraPullbackLieEquiv hD hD' hDD' s x) = s (h x) := by
   obtain ⟨V, rfl⟩ := hD'.mkQ_surjective s
-  rw [jacobiLieAlgebraPullbackLieEquiv_mkQ, IsContactDistribution.mkQ_apply,
-    IsContactDistribution.mkQ_apply, Submodule.mkQ_apply, Submodule.mkQ_apply,
-    IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk, coe_sectionsEquiv_vectorFieldPullbackLieEquiv,
-    h.mfderiv_apply_mpullback (by simp)]
+  simp
 
 /-- Pulling sections of the contact line back along the identity is the identity. -/
 @[simp]
@@ -183,9 +180,6 @@ theorem mul_jacobiLieAlgebraEquiv_jacobiLieAlgebraLieEquiv_jacobiLieAlgebraPullb
         (hD.jacobiLieAlgebraLieEquiv hα hαD (h.jacobiLieAlgebraPullbackLieEquiv hD hD' hDD' s)) x =
       α'.jacobiLieAlgebraEquiv hα' (hD'.jacobiLieAlgebraLieEquiv hα' hα'D' s) (h x) := by
   obtain ⟨V, rfl⟩ := hD'.mkQ_surjective s
-  rw [jacobiLieAlgebraPullbackLieEquiv_mkQ,
-    IsContactDistribution.jacobiLieAlgebraEquiv_jacobiLieAlgebraLieEquiv_mkQ_apply,
-    IsContactDistribution.jacobiLieAlgebraEquiv_jacobiLieAlgebraLieEquiv_mkQ_apply, ← hg,
-    coe_sectionsEquiv_vectorFieldPullbackLieEquiv, h.mfderiv_apply_mpullback (by simp)]
+  simp [← hg]
 
 end Diffeomorph
