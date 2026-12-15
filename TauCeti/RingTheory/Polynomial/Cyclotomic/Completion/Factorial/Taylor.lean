@@ -136,13 +136,12 @@ any `R`-algebra: `P_0 + P_1 + P_2 = 5 - q + (q - 2) Φ_3`. -/
 theorem evalRoot_kontsevich_of_cyclotomic_three [Ring B] [Algebra R B] (ζ : B)
     (hζ : aeval ζ (cyclotomic 3 R) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 3) (by simp) ζ hζ (kontsevich R) = 5 - ζ := by
-  have hd : cyclotomic 3 R ∣ factorialPoly R 3 := by
-    simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (d := 3) (k := 1) (N := 3) le_rfl
   have h : ∑ m ∈ range 3, 1 * factorialPoly R m = 5 - X + (X - 2) * cyclotomic 3 R := by
     simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
       cyclotomic_three]
     ring
-  rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
+  rw [kontsevich_def,
+    evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ (cyclotomic_dvd_factorialPoly le_rfl) h]
   simp [map_ofNat]
 
 /-- **Kontsevich's element at the roots of `Φ_4`.** `F(ζ) = 8 - 3ζ` at every root `ζ` of `Φ_4` in
@@ -150,14 +149,13 @@ any `R`-algebra: `P_0 + P_1 + P_2 + P_3 = 8 - 3q + (-q⁴ + q³ + 2q² - 4) Φ_4
 theorem evalRoot_kontsevich_of_cyclotomic_four [Ring B] [Algebra R B] (ζ : B)
     (hζ : aeval ζ (cyclotomic 4 R) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 4) (by simp) ζ hζ (kontsevich R) = 8 - 3 * ζ := by
-  have hd : cyclotomic 4 R ∣ factorialPoly R 4 := by
-    simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (d := 4) (k := 1) (N := 4) le_rfl
   have h : ∑ m ∈ range 4, 1 * factorialPoly R m = 8 - 3 * X +
       (-X ^ 4 + X ^ 3 + 2 * X ^ 2 - 4) * cyclotomic 4 R := by
     simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
       cyclotomic_four]
     ring
-  rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
+  rw [kontsevich_def,
+    evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ (cyclotomic_dvd_factorialPoly le_rfl) h]
   simp [map_ofNat]
 
 /-- **Kontsevich's element at the roots of `Φ_5`.** `F(ζ) = 9 - 5ζ - 3ζ²` at every root `ζ` of
@@ -166,14 +164,13 @@ theorem evalRoot_kontsevich_of_cyclotomic_five [Ring B] [Algebra R B] (ζ : B)
     (hζ : aeval ζ (cyclotomic 5 R) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 5) (by simp) ζ hζ (kontsevich R) =
       9 - 5 * ζ - 3 * ζ ^ 2 := by
-  have hd : cyclotomic 5 R ∣ factorialPoly R 5 := by
-    simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (d := 5) (k := 1) (N := 5) le_rfl
   have h : ∑ m ∈ range 5, 1 * factorialPoly R m = 9 - 5 * X - 3 * X ^ 2 +
       (X ^ 6 - 2 * X ^ 5 + X ^ 3 - X ^ 2 + 5 * X - 4) * cyclotomic 5 R := by
     simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
       cyclotomic_five]
     ring
-  rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
+  rw [kontsevich_def,
+    evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ (cyclotomic_dvd_factorialPoly le_rfl) h]
   simp [map_ofNat]
 
 /-- **Kontsevich's element at the roots of `Φ_6`.** `F(ζ) = 17 - 13ζ` at every root `ζ` of `Φ_6` in
@@ -181,15 +178,14 @@ any `R`-algebra: `P_0 + ⋯ + P_5` is `17 - 13q` modulo `Φ_6 = q² - q + 1`. -/
 theorem evalRoot_kontsevich_of_cyclotomic_six [Ring B] [Algebra R B] (ζ : B)
     (hζ : aeval ζ (cyclotomic 6 R) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 6) (by simp) ζ hζ (kontsevich R) = 17 - 13 * ζ := by
-  have hd : cyclotomic 6 R ∣ factorialPoly R 6 := by
-    simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (d := 6) (k := 1) (N := 6) le_rfl
   have h : ∑ m ∈ range 6, 1 * factorialPoly R m = 17 - 13 * X +
       (-X ^ 13 + 2 * X ^ 11 + 2 * X ^ 10 - 2 * X ^ 8 - 4 * X ^ 7 - 4 * X ^ 6 + X ^ 5 +
         5 * X ^ 4 + 8 * X ^ 3 + 4 * X ^ 2 - 3 * X - 11) * cyclotomic 6 R := by
     simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
       cyclotomic_six]
     ring
-  rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
+  rw [kontsevich_def,
+    evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ (cyclotomic_dvd_factorialPoly le_rfl) h]
   simp [map_ofNat]
 
 section Taylor

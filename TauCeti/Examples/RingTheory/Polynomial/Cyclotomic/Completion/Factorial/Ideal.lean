@@ -40,8 +40,7 @@ example (R : Type*) [CommRing R] (x : CycloCompletion R {n | 0 < n}) :
     x ∈ factorialIdeal R 2 ↔
       PowerSeries.constantCoeff (taylorAt (n := 1) Nat.one_pos (1 : R) (by simp) x) = 0 := by
   have hdvd : cyclotomic 1 R ∣ (factorialIndex R 1 : R[X]) :=
-    (associated_factorialIndex 1).dvd_iff_dvd_right.2
-      (by simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (d := 1) (k := 1) (N := 1) le_rfl)
+    (associated_factorialIndex 1).dvd_iff_dvd_right.2 (cyclotomic_dvd_factorialPoly le_rfl)
   rw [mem_factorialIdeal_iff_factorialDigit_eq_zero, constantCoeff_taylorAt,
     evalRoot_eq_aeval_of_proj_eq_mk _ _ _ hdvd (proj_factorialIndex x 1)]
   obtain ⟨c, hc⟩ : ∃ c, x.factorialDigit 0 = C c :=
