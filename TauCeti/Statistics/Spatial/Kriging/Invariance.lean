@@ -192,22 +192,6 @@ example {P : Measure Ω} [IsFiniteMeasure P] {ε : ℝ → Ω → ℝ} (hε : Is
 
 /-! ### Scaling -/
 
-/-- For weights with `𝐅ᵀw = f(x₀)`, the field `cε` multiplies the mean squared error by
-`c²`. -/
-theorem ukMSE_const_mul (ε : T → Ω → ℝ) {f : T → Fin p → ℝ} {y : ι → T} {y₀ : T} (c : ℝ)
-    {w : ι → ℝ} (hw : (designMatrix f y)ᵀ *ᵥ w = f y₀) (β : Fin p → ℝ) :
-    ukMSE P (fun t ω ↦ c * ε t ω) f y y₀ β 0 w = c ^ 2 * ukMSE P ε f y y₀ β 0 w := by
-  rw [ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq P _ hw,
-    ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq P _ hw, affineMSE_def, affineMSE_def,
-    ← integral_const_mul]
-  congr 1
-  funext ω
-  have hs : ∑ i, w i * (c * ε (y i) ω) = c * ∑ i, w i * ε (y i) ω := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun _ _ ↦ mul_left_comm _ _ _
-  simp only [hs]
-  ring
-
 omit [MeasurableSpace Ω] in
 /-- The error of `c'' + ∑ wⱼ Z_β(xⱼ)` for the residual field `cε`, at the trend parameter `cβ`
 and the intercept `cc'`, is `c` times the error for `ε` at `β` and `c'`. -/
@@ -235,6 +219,17 @@ theorem ukMSE_const_mul_smul (P : Measure Ω) (ε : T → Ω → ℝ) (f : T →
   funext ω
   rw [ukError_const_mul]
   ring
+
+/-- For weights with `𝐅ᵀw = f(x₀)`, the field `cε` multiplies the mean squared error by
+`c²`. -/
+theorem ukMSE_const_mul (ε : T → Ω → ℝ) {f : T → Fin p → ℝ} {y : ι → T} {y₀ : T} (c : ℝ)
+    {w : ι → ℝ} (hw : (designMatrix f y)ᵀ *ᵥ w = f y₀) (β : Fin p → ℝ) :
+    ukMSE P (fun t ω ↦ c * ε t ω) f y y₀ β 0 w = c ^ 2 * ukMSE P ε f y y₀ β 0 w := by
+  have h1 := ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq P (fun t ω ↦ c * ε t ω) hw
+  have h2 := ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq P ε hw
+  have h := ukMSE_const_mul_smul P ε f y y₀ c 0 0 w
+  rw [smul_zero, mul_zero] at h
+  rw [h1 β, h2 β, ← h1 0, ← h2 0, h]
 
 /-- For `c ≠ 0`, `cc' + ∑ wⱼ Z_β(xⱼ)` is an unbiased predictor for the residual field `cε` if
 and only if `c' + ∑ wⱼ Z_β(xⱼ)` is one for `ε`. -/
