@@ -98,20 +98,22 @@ variable [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
 
 /-- The values of the block functions at complementary frames differ by `χ (det g)`. -/
 private theorem blockRowDatum_toRows₂_inv (g : GL (b ⊕ a) O) :
-    χ⁻¹ (g⁻¹.val.toRows₂.toCols₂).det *
-        f ((g⁻¹.val.toRows₂.toCols₂)⁻¹ * g⁻¹.val.toRows₂.toCols₁) =
-      χ g.val.det * (χ⁻¹ (g.val.toCols₁.toRows₁).det *
-        f (-(g.val.toCols₁.toRows₂ * (g.val.toCols₁.toRows₁)⁻¹))) := by
+    χ⁻¹ g⁻¹.val.toBlocks₂₂.det * f (g⁻¹.val.toBlocks₂₂⁻¹ * g⁻¹.val.toBlocks₂₁) =
+      χ g.val.det * (χ⁻¹ g.val.toBlocks₁₁.det *
+        f (-(g.val.toBlocks₂₁ * g.val.toBlocks₁₁⁻¹))) := by
   -- Jacobi's identity for complementary minors gives `det y₁ = det x₂ * det g`.
-  have h_det := GeneralLinearGroup.det_toCols₁_toRows₁ g
-  have h_ker : g⁻¹.val.toRows₂.toCols₁ * g.val.toCols₁.toRows₁ +
-      g⁻¹.val.toRows₂.toCols₂ * g.val.toCols₁.toRows₂ = 0 := by
+  have h_det := GeneralLinearGroup.det_toBlocks₁₁ g
+  -- The last rows of `g⁻¹` kill the first columns of `g`, read blockwise.
+  have h_ker : g⁻¹.val.toBlocks₂₁ * g.val.toBlocks₁₁ +
+      g⁻¹.val.toBlocks₂₂ * g.val.toBlocks₂₁ = 0 := by
+    change g⁻¹.val.toRows₂.toCols₁ * g.val.toCols₁.toRows₁ +
+      g⁻¹.val.toRows₂.toCols₂ * g.val.toCols₁.toRows₂ = 0
     rw [← fromCols_mul_fromRows, fromCols_toCols, fromRows_toRows]
     exact GeneralLinearGroup.toRows₂_inv_mul_toCols₁ g
-  generalize g⁻¹.val.toRows₂.toCols₁ = x₁ at *
-  generalize g⁻¹.val.toRows₂.toCols₂ = x₂ at *
-  generalize g.val.toCols₁.toRows₁ = y₁ at *
-  generalize g.val.toCols₁.toRows₂ = y₂ at *
+  generalize g⁻¹.val.toBlocks₂₁ = x₁ at *
+  generalize g⁻¹.val.toBlocks₂₂ = x₂ at *
+  generalize g.val.toBlocks₁₁ = y₁ at *
+  generalize g.val.toBlocks₂₁ = y₂ at *
   by_cases hx₂ : IsUnit x₂.det
   · have hy₁ : IsUnit y₁.det := h_det ▸ hx₂.mul g.det.isUnit
     have hy₂ : y₂ = -(x₂⁻¹ * x₁ * y₁) := by

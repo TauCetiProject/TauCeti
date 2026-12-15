@@ -32,8 +32,7 @@ and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along 
 * `Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm`: the regrouped blocks.
 
 Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
-variants), and a block of rows of a block of columns is a submatrix along `Sum.inl` or `Sum.inr`
-(`Matrix.toCols₁_toRows₁_eq_submatrix`, `Matrix.toRows₂_toCols₂_eq_submatrix`).
+variants).
 -/
 
 public section
@@ -107,16 +106,6 @@ theorem toRows₁_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
 /-- The last rows of `A.map f` are the last rows of `A`, mapped by `f`. -/
 theorem toRows₂_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
     (A.map f).toRows₂ = A.toRows₂.map f := by
-  ext; rfl
-
-/-- The first rows of the first columns of `A` form its upper left block. -/
-theorem toCols₁_toRows₁_eq_submatrix (A : Matrix (m₁ ⊕ m₂) (n₁ ⊕ n₂) R) :
-    A.toCols₁.toRows₁ = A.submatrix Sum.inl Sum.inl := by
-  ext; rfl
-
-/-- The last columns of the last rows of `A` form its lower right block. -/
-theorem toRows₂_toCols₂_eq_submatrix (A : Matrix (m₁ ⊕ m₂) (n₁ ⊕ n₂) R) :
-    A.toRows₂.toCols₂ = A.submatrix Sum.inr Sum.inr := by
   ext; rfl
 
 end Blocks
