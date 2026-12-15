@@ -29,6 +29,8 @@ conditions are equivalent and the products of the branches agree under the condi
   then `η ^ l = η ^ m`.
 * `TauCeti.zpow_eq_pow_toNat_div`: in a group with zero, for `t ≠ 0` and `s : ℕ`,
   `t ^ n = t ^ (s + n⁺) / t ^ (s + n⁻)`.
+* `TauCeti.zpow_mul_pow_toNat_sub`: in a group with zero, for `t ≠ 0` and integers `a ≤ b`,
+  `t ^ a * t ^ (b - a).toNat = t ^ b`.
 * `TauCeti.pow_sub_one_eq_one_of_pow_eq_self`: in a right-cancellative monoid with zero, if
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
@@ -86,6 +88,12 @@ theorem zpow_eq_pow_toNat_div {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht
   congr 1
   push_cast
   omega
+
+/-- In a group with zero, for `t ≠ 0` and integers `a ≤ b`,
+`t ^ a * t ^ (b - a).toNat = t ^ b`. -/
+theorem zpow_mul_pow_toNat_sub {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0)
+    {a b : ℤ} (hab : a ≤ b) : t ^ a * t ^ (b - a).toNat = t ^ b := by
+  rw [← zpow_natCast, ← zpow_add₀ ht, Int.toNat_of_nonneg (sub_nonneg.mpr hab), add_sub_cancel]
 
 /-- In a right-cancellative monoid with zero, if `z ≠ 0` and `z ^ m = z`, then
 `z ^ (m - 1) = 1`. -/

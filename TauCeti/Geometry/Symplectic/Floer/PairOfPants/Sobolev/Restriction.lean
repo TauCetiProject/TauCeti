@@ -285,21 +285,6 @@ theorem positiveEndBandChart_translate_chart (q : Puncture) (v : ℝ × ℝ) :
   ext1 ζ
   rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart]
 
-/-- The chart `ζ ↦ φ'_q(ζ) + v` of the translate by `v` of the band chart of the end `q` is
-smooth. -/
-theorem contDiff_positiveEndBandChart_translate_chart (q : Puncture) (v : ℝ × ℝ)
-    {n : WithTop ℕ∞} : ContDiff ℝ n ((positiveEndBandChart q).translate v).chart := by
-  rw [positiveEndBandChart_translate_chart]
-  exact (contDiff_positiveEndChart q n).add contDiff_const
-
-/-- **The translate by `v` of the output end band chart leaves every compact set** of the plane as
-`s → +∞`, since its chart is `ζ ↦ φ'_∞(ζ) + v`. -/
-theorem exists_forall_le_fst_positiveEndBandChart_inf_translate_chart_notMem (v : ℝ × ℝ)
-    {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → ((positiveEndBandChart inf).translate v).chart ζ ∉ K := by
-  simpa only [positiveEndBandChart_translate_chart] using
-    exists_forall_le_fst_positiveEndChart_inf_add_notMem v hK
-
 /-- **The weighted scale of the recentred output end is bounded below.** For `|c| ≤ 1`, on the
 part `s ≥ 0` of the output end recentred at `c`, the product `r √ρ` of the conformal scale of the
 translated band chart and the square root of the cylindrical weight is at least `π`: `r = 2π |w|`

@@ -11,9 +11,8 @@ public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.InnerProductSpace.Trace.Free
 public import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Matrix.Frobenius
-
-import TauCeti.Analysis.InnerProductSpace.Complex
 
 /-!
 # The Frobenius seminorm

@@ -17,41 +17,44 @@ Graded commutativity of the pair-of-pants product counts the members of the inpu
 coordinates `ℝ × ℝ ≃ ℂ`. Far out on the output end, `K_c` is `H_∞(t) dt` in the end chart
 `φ_c(ζ) = φ'_∞(ζ) + (c, 0)` recentred at `c`. Let `u` solve the Floer equation there and converge
 along the recentred output end to an orbit `x`, and let `v` be a Floer cylinder breaking off there.
-Gluing the broken configuration starts from the map `w_R = preglueAffineEnd c 1 ∞ x u v R`
-pre-glued at the recentred output end (`TauCeti.Floer.preglueAffineEnd`), and the expected tangent
-space of the glued solutions near `w_R` is the kernel of the realization
-`D_{w_R} : W^{1,2}_0(S, V) → L²(S, V)` of the linearized Floer operator along `w_R`, for the
-cylindrical weight. When `D_u` and `D_v` have bounded right inverses, so do the operators `D_{w_R}`
-for long necks, with norms bounded independently of `R`
+Gluing the broken configuration `(u, v)` starts from the map
+`w_R = preglueAffineEnd c 1 ∞ x u v R` pre-glued at the recentred output end
+(`TauCeti.Floer.preglueAffineEnd`), and the expected tangent space of the glued solutions near
+`w_R` is the kernel of the realization `D_{w_R} : W^{1,2}_0(S, V) → L²(S, V)` of the linearized
+Floer operator along `w_R`, for the cylindrical weight. When `D_u` and `D_v` have bounded right
+inverses, so do the operators `D_{w_R}` for long necks, with norms bounded independently of `R`
 (`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueAffineEnd`), and
 `dim ker D_{w_R} = dim ker D_u + dim ker D_v`
 (`eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueAffineEnd`),
 both in the namespace `TauCeti.SymplecticForm`. This file identifies the kernel itself, in the same
-namespace. These are the counterparts for a recentred output end of the results at a fixed end of
-the pair of pants, `eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd` and
-`exists_forall_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq_span_singleton`.
+namespace. It is the counterpart for the recentred output end of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel`, which treats an end of the pair
+of pants with fixed data.
 
-* **The kernel is glued from the kernels of the pieces.** Let `Tr` be a transfer
-  `W^{1,2}(ℝ × S¹) → W^{1,2}_0(S)` along the recentred output end chart
-  (`TauCeti.ConformalBandChart.translate` of the output end band chart by `(c, 0)`) with a cutoff
-  `β` whose jet coefficient is bounded and is that of the cutoff `1` far out, such as the one of
-  `exists_transferH1_translate_positiveEndBandChart_inf`. Pregluing `ξ₁ ∈ ker D_u` and
-  `ξ₂ ∈ ker D_v` gives `ξ₁ + Tr (χ_R ξ₂(· - 2R, ·))` (`TauCeti.ConformalBandChart.endPreglue`, with
-  the zero stabilizers), where `χ_R = TauCeti.slowCutoff R` is the neck cutoff, unrelated to the
-  transfer cutoff `β`. Its projection `p ↦ p - Q (D_{w_R} p)` to the kernel along the range of a
-  right inverse `Q` of `D_{w_R}` is a linear bijection from `ker D_u × ker D_v` onto
-  `ker D_{w_R}`, for every bound `C₁`, every large `R` and every right inverse of norm at most
-  `C₁` (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd`). This is
-  the gluing isomorphism of the kernels along a band chart
+* **The kernel is glued from the kernels of the pieces.** Pregluing `ξ₁ ∈ ker D_u` and
+  `ξ₂ ∈ ker D_v` gives `ξ₁ + transfer (β_R ξ₂(· - 2R, ·))`
+  (`TauCeti.ConformalBandChart.endPreglue` along the far-end transfer of the recentred output end
+  `TauCeti.Floer.recenteredFarEndTransfer`, with the zero stabilizers), the cylinder section
+  translated along the neck, cut off and transferred to the recentred end. Its projection
+  `p ↦ p - Q (D_{w_R} p)` to the kernel along the range of a right inverse `Q` of `D_{w_R}` is a
+  linear bijection from `ker D_u × ker D_v` onto `ker D_{w_R}`, for every bound `C₁`, every large
+  `R` and every right inverse of norm at most `C₁`
+  (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd`). This is the
+  gluing isomorphism of the kernels at an end of a domain with a band chart
   (`TauCeti.ConformalBandChart.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`)
-  applied to the coefficient fields of `D_u`, of `D_v` read in the end chart and of `D_{w_R}`,
-  which satisfy its hypotheses along the recentred chart by
-  `exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued`.
-* **A rigid member of the family and an index-one cylinder.** If `D_u` is onto with zero kernel
-  and `D_v` is onto with a one-dimensional kernel, that kernel is spanned by the infinitesimal
-  translation `∂s v`, and the kernel of `D_{w_R}` is the line spanned by the glued translation of
-  `v`, its pregluing projected to the kernel, for every large `R`
+  for the output end chart moved by `(c, 0)`, applied to the coefficient fields of `D_u`, of `D_v`
+  read in the end chart and of `D_{w_R}`, which satisfy its hypotheses by
+  `exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued`. Read in the end
+  chart, `D_v` is followed by the invertible multiplication by a rotation, which does not change
+  its kernel (`ker_jetOperator_endModelRotation_comp_floerJetCoeff`).
+* **A rigid member and an index-one cylinder.** If `D_u` is onto with zero kernel and `D_v` is onto
+  with a one-dimensional kernel, that kernel is spanned by the infinitesimal translation `∂s v`
+  (`exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one`), and the kernel of
+  `D_{w_R}` is the line spanned by the glued translation of `v`, its pregluing projected to the
+  kernel, for every large `R`
   (`exists_forall_eventually_ker_floerConformalSobolevOperator_preglueAffineEnd_eq_span_singleton`).
+  So the expected tangent space of the glued solutions near such a broken configuration, with `c`
+  fixed, is the line spanned by the glued translation of the broken-off cylinder.
 
 ## References
 
@@ -76,17 +79,17 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- **The kernel along the pair of pants pre-glued at a recentred output end is glued from the
 kernels of the pieces.** Under the hypotheses of
-`eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueAffineEnd`, let
-`Tr` be a transfer `W^{1,2}(ℝ × S¹) → W^{1,2}_0(S)` along the output end chart recentred at `c`
-with a cutoff `β` whose jet coefficient is bounded and is that of the cutoff `1` beyond some
-height. Then for every bound `C₁`, every large gluing parameter `R` and every right inverse `Q` of
-the linearized operator `D_{w_R}` along `w_R = preglueAffineEnd c 1 ∞ x u v R` with `‖Q‖ ≤ C₁`, the
-map sending `(ξ₁, ξ₂) ∈ ker D_u × ker D_v` to `p - Q (D_{w_R} p)`, where
-`p = ξ₁ + Tr (χ_R ξ₂(· - 2R, ·))` is their pregluing (`TauCeti.ConformalBandChart.endPreglue`)
-with the neck cutoff `χ_R = TauCeti.slowCutoff R`, is a bijection onto `ker D_{w_R}`. Such
-transfers exist (`exists_transferH1_translate_positiveEndBandChart_inf`), and so do right inverses
-of norm bounded independently of `R`
-(`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueAffineEnd`). -/
+`eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueAffineEnd`, for
+every bound `C₁`, every large gluing parameter `R` and every right inverse `Q` of the linearized
+operator `D_{w_R}` along the map `w_R = preglueAffineEnd c 1 ∞ x u v R` pre-glued at the output end
+recentred at `c` with `‖Q‖ ≤ C₁`, the map sending `(ξ₁, ξ₂) ∈ ker D_u × ker D_v` to
+`p - Q (D_{w_R} p)`, where `p = ξ₁ + transfer (β_R ξ₂(· - 2R, ·))` is their pregluing at the
+recentred output end (`TauCeti.ConformalBandChart.endPreglue` along
+`TauCeti.Floer.recenteredFarEndTransfer`), is a bijection onto `ker D_{w_R}`. Right inverses of norm
+bounded independently of `R` exist
+(`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueAffineEnd`). This is
+the counterpart for a recentred output end of
+`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd`. -/
 theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
@@ -143,21 +146,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
       cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
     [FiniteDimensional ℝ (ω.floerSobolevOperator 2
       (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H inf p.2) v).ker]
-    {β : ℝ × ℝ → ℝ} {τ a : ℝ}
-    {Tr : CylinderSobolev.H1 V →L[ℝ]
-      ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight}
-    (hTr : ∀ ξ, (Tr ξ : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) =
-      ((positiveEndBandChart inf).translate (c, 0)).transfer cylindricalWeight β
-        (ξ : Lp (V × V × V) 2 StripSobolev.stripMeasure))
-    (hβN : MemLp (((positiveEndBandChart inf).translate (c, 0)).transferCoeff (V := V)
-      cylindricalWeight β) ∞ StripSobolev.stripMeasure)
-    (hτ : ∀ ζ, ‖((positiveEndBandChart inf).translate (c, 0)).transferCoeff (V := V)
-      cylindricalWeight β ζ‖ ≤ τ)
-    (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
-      ((positiveEndBandChart inf).translate (c, 0)).transferCoeff (V := V) cylindricalWeight β ζ =
-        ((positiveEndBandChart inf).translate (c, 0)).transferCoeff cylindricalWeight
-          (fun _ ↦ 1) ζ)
+        (fun p ↦ positiveEndHamiltonian H inf p.2) v).ker] 
     (C₁ : ℝ) :
     ∀ᶠ R in atTop,
       ∀ (Q : Lp V 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
@@ -173,45 +162,49 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
           (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
             (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
               (preglueAffineEnd c 1 inf x u v R)).projKerOfRightInverse Q hQ
-            (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) Tr R
-              (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
+            (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit)
+              (recenteredFarEndTransfer hc₀ hc₁) R (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued ω hH hHs hc₀ hc₁
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
+  -- The bound on the transfer along the recentred output end.
+  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff ω J Ks Kt u
-  have :=
-    finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
+  have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
   rw [floerConformalSobolevOperator_def] at hQu
   rw [floerSobolevOperator_def] at hQv
-  -- The gluing isomorphism of the kernels along the recentred chart, whose chart is `C²`, for the
-  -- coefficient fields of `D_u`, of the cylinder piece and of `D_{w_R}`.
-  set Φc := (positiveEndBandChart inf).translate (c, 0)
-  obtain ⟨δ, hδ, R₀, hbij⟩ := Φc.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
-    (a := max a 0) measurable_cylindricalWeight
-    (contDiff_positiveEndBandChart_translate_chart inf (c, 0))
-    (fun _ _ ↦ exists_forall_le_fst_positiveEndBandChart_inf_translate_chart_notMem (c, 0)) hTr hβN
-    hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ))
+  -- The gluing isomorphism of the kernels at the end of the band chart of the recentred output
+  -- end, for the coefficient fields of `D_u`, of the cylinder piece and of `D_{w_R}`.
+  obtain ⟨δ, hδ, R₀, hbij⟩ := ((positiveEndBandChart inf).translate
+    (c, 0)).exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
+    (Tr := recenteredFarEndTransfer hc₀ hc₁) (a := 3) measurable_cylindricalWeight
+    ((positiveEndBandChart inf).contDiff_translate_chart
+      (contDiff_positiveEndBandChart_chart inf) _)
+    (fun _ _ hK ↦ exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem c hK)
+    (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
+    (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le hζ)
     (fun ζ hζ ↦ (by linarith [Real.two_le_pi] : (1 : ℝ) ≤ Real.pi).trans
       (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
-        ((abs_of_nonneg hc₀).trans_le hc₁) (le_of_max_le_right hζ))) hM hN
-    hMG hNG hQu (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
+        ((abs_of_nonneg hc₀).trans_le hc₁) (by linarith))) hM hN hMG hNG hQu
+    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
       (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg inf _ ζ) hQv) B C₁
-  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
+  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR
   rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
-  exact hbij R hR _ hM' hM'B hcore hend
+  exact hbij R hR _ hM' hMB hcore hend
 
-/-- **The kernel along a rigid member of the family glued to an index-one cylinder.** Under the
-hypotheses of `eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd`, with
-`v` of class `C³`, suppose that `D_u` has zero kernel, so that `u` is rigid and regular, and that
-`D_v` has a one-dimensional kernel, as for a regular Floer cylinder of index one, that `v` is not
-stationary, `∂s v ≠ 0` somewhere, and that the jet of `∂s v` is square integrable on the cylinder.
-Then the class `ξ` of the jet of `∂s v` is a nonzero element of `W^{1,2}`, and for every bound
-`C₁`, every large gluing parameter `R` and every right inverse `Q` of the linearized operator
-`D_{w_R}` along `w_R = preglueAffineEnd c 1 ∞ x u v R` with `‖Q‖ ≤ C₁`, the kernel of `D_{w_R}` is
-the line spanned by the glued translation `p - Q (D_{w_R} p)`, `p = Tr (χ_R ξ(· - 2R, ·))` the
-pregluing of `(0, ξ)`, with the neck cutoff `χ_R = TauCeti.slowCutoff R`. -/
+/-- **The kernel along a rigid member glued to an index-one cylinder at the recentred output
+end.** Under the hypotheses of
+`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd`, with `v` of class
+`C³`, suppose that `D_u` has zero kernel, so that `u` is rigid and regular, and that `D_v` has a
+one-dimensional kernel, as for a regular Floer cylinder of index one, that `v` is not stationary,
+`∂s v ≠ 0` somewhere, and that the jet of `∂s v` is square integrable on the cylinder. Then the
+class `ξ` of the jet of `∂s v` is a nonzero element of `W^{1,2}`, and for every bound `C₁`, every
+large gluing parameter `R` and every right inverse `Q` of `D_{w_R}` with `‖Q‖ ≤ C₁`, the kernel of
+`D_{w_R}` along `w_R = preglueAffineEnd c 1 ∞ x u v R` is the line spanned by the glued translation
+`p - Q (D_{w_R} p)`, `p = transfer (β_R ξ(· - 2R, ·))` the pregluing of `(0, ξ)` along
+`TauCeti.Floer.recenteredFarEndTransfer`. -/
 theorem
     exists_forall_eventually_ker_floerConformalSobolevOperator_preglueAffineEnd_eq_span_singleton
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
@@ -271,21 +264,7 @@ theorem
     (hne : ∃ z, fderiv ℝ v z (1, 0) ≠ 0)
     (hdim : Module.finrank ℝ (ω.floerSobolevOperator 2
       (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H inf p.2) v).ker = 1)
-    {β : ℝ × ℝ → ℝ} {τ a : ℝ}
-    {Tr : CylinderSobolev.H1 V →L[ℝ]
-      ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight}
-    (hTr : ∀ ξ, (Tr ξ : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) =
-      ((positiveEndBandChart inf).translate (c, 0)).transfer cylindricalWeight β
-        (ξ : Lp (V × V × V) 2 StripSobolev.stripMeasure))
-    (hβN : MemLp (((positiveEndBandChart inf).translate (c, 0)).transferCoeff (V := V)
-      cylindricalWeight β) ∞ StripSobolev.stripMeasure)
-    (hτ : ∀ ζ, ‖((positiveEndBandChart inf).translate (c, 0)).transferCoeff (V := V)
-      cylindricalWeight β ζ‖ ≤ τ)
-    (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
-      ((positiveEndBandChart inf).translate (c, 0)).transferCoeff (V := V) cylindricalWeight β ζ =
-        ((positiveEndBandChart inf).translate (c, 0)).transferCoeff cylindricalWeight
-          (fun _ ↦ 1) ζ) :
+        (fun p ↦ positiveEndHamiltonian H inf p.2) v).ker = 1) :
     ∃ ξ : CylinderSobolev.W1p V 2, ξ ≠ 0 ∧
       (ξ : Lp (V × V × V) 2 StripSobolev.stripMeasure) =
         hj.toLp (StripSobolev.jet fun z ↦ fderiv ℝ v z (1, 0)) ∧
@@ -302,8 +281,8 @@ theorem
             ℝ ∙ ((ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
               (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
                 (preglueAffineEnd c 1 inf x u v R)).projKerOfRightInverse Q hQ
-              (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) Tr R
-                ((0, ()), (ξ, ()))).1 :
+              (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit)
+                (recenteredFarEndTransfer hc₀ hc₁) R ((0, ()), (ξ, ()))).1 :
                 ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight) := by
   have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
   obtain ⟨-, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv1 hvB
@@ -323,7 +302,8 @@ theorem
     FiniteDimensional.of_finrank_pos (by rw [hdim]; exact Nat.one_pos)
   filter_upwards [eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd ω
     hH hHs hc₀ hc₁ hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv1 hvp hvF hvB hκ hux' hdux' hvx'
-    hdvx' hM hQu hQv hTr hβN hτ hβ1 C₁] with R hR Q hQ hQn
+    hdvx' hM hQu hQv C₁] with R hR Q hQ hQn
+  -- Every element of the kernel is glued from `(0, a ξ)`, since `D_u` has zero kernel.
   exact ConformalBandChart.ker_eq_span_singleton_of_surjective_projKerOfRightInverse_endPreglue
     (hR Q hQ hQn).2 hDu hspan
 

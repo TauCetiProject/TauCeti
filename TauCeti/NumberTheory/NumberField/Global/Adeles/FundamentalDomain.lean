@@ -56,6 +56,8 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
   translation-invariant measure, every fundamental domain of `K` has the measure of `F × Ô`.
 * `TauCeti.GlobalNumberFields.isCompact_closure_adeleFundamentalDomain`: `F × Ô` is relatively
   compact.
+* `TauCeti.GlobalNumberFields.exists_forall_exists_norm_fst_sub_algebraMap_le`: every adele has
+  a translate by `K` with infinite components of norm at most some `R` and integral finite part.
 * `TauCeti.GlobalNumberFields.measure_adeleFundamentalDomain`,
   `TauCeti.GlobalNumberFields.measure_adeleFundamentalDomain_eq_one`: the measure of `F × Ô`, and
   its value one for the self-dual normalization of `Ô`.
@@ -70,6 +72,16 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, Theorem 4.1.4.
 * J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory*, Chapter II, §14.
+
+## Provenance
+
+`TauCeti.GlobalNumberFields.exists_forall_exists_norm_fst_sub_algebraMap_le` is adapted from
+`New.exists_toAdele_add_eq_nsmul` in the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), file
+`src/Lib/Weil/DualPair/ShortIsotropicVectors.lean`, lines 275-288. There every adele is reduced
+modulo `E` to `M` times a bounded adele with integral finite part, for a nonzero natural number
+`M`; here the bounded representative itself is stated, and the scaling is left to the caller.
 -/
 
 public section
@@ -243,6 +255,21 @@ theorem isCompact_closure_adeleFundamentalDomain :
     refine Set.mem_prod.mpr ⟨⟨e a.1, ?_, e.symm_apply_apply _⟩, ha.2⟩
     exact ZSpan.fundamentalDomain_subset_parallelepiped _ ha.1
   exact hC.of_isClosed_subset isClosed_closure (closure_minimal hDC hC.isClosed)
+
+/-- **Bounded representatives of `𝔸_K / K`**: there is `R ≥ 0` such that every adele has a
+translate by an element of `K` whose components at the infinite places have norm at most `R` and
+whose finite part is integral. -/
+theorem exists_forall_exists_norm_fst_sub_algebraMap_le :
+    ∃ R : ℝ, 0 ≤ R ∧ ∀ a : 𝔸[K], ∃ x : K, (∀ w, ‖(a - algebraMap K 𝔸[K] x).1 w‖ ≤ R) ∧
+      (a - algebraMap K 𝔸[K] x).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K := by
+  -- The sup norm of the components is bounded on the compact closure of `F × Ô`.
+  obtain ⟨R, hR⟩ := ((isCompact_closure_adeleFundamentalDomain K).image
+    (f := fun a : 𝔸[K] ↦ (fun w ↦ a.1 w : (w : InfinitePlace K) → w.Completion))
+    (continuous_pi fun w ↦ (continuous_apply w).comp continuous_fst)).isBounded.exists_norm_le
+  refine ⟨max R 0, le_max_right _ _, fun a ↦ ?_⟩
+  obtain ⟨x, hx, -⟩ := existsUnique_sub_algebraMap_mem_adeleFundamentalDomain K a
+  exact ⟨x, fun w ↦ le_max_of_le_left ((norm_le_pi_norm _ w).trans
+    (hR _ ⟨_, subset_closure hx, rfl⟩)), (mem_adeleFundamentalDomain_iff.1 hx).2⟩
 
 /-! ### The measure of the fundamental domain -/
 

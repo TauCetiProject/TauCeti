@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 public import TauCeti.Geometry.Lie.Exponential.MaurerCartan
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Leibniz
 
 /-!
 # Covariant derivatives of tensorial forms
@@ -176,7 +177,7 @@ theorem mextDeriv_apply_rightFundamentalVectorField
     mextDeriv ξ.val x ![rightFundamentalVectorField (IB.prod IG) ζ x] = -β ζ (ξ.val x 0) := by
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   rw [← mextDerivₗ_apply (I := IB.prod IG) 0 ξ, mextDerivₗ_zero_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   set f : ManifoldTotalSpace G P → EG := fun y ↦ ξ.val y 0 with hf
   -- The orbit `γ : u ↦ x · exp(u ζ)` is an integral curve of `ζ♯` through `x`.
   set γ : ℝ → ManifoldTotalSpace G P := fun u ↦ op (mulInvariantExp (u • ζ)) • x with hγdef
@@ -385,7 +386,7 @@ theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul
   refine ((had.add hmc).congr_deriv ?_).congr_of_eventuallyEq
     (.of_forall fun t ↦ sub_eq_iff_eq_add.1 (hsplit t))
   rw [gaugeCovariantDeriv_val, ← mextDerivₗ_apply (I := IB.prod IG) 0 ξ, mextDerivₗ_zero_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact add_comm _ _
 
 omit [IB.Boundaryless] in

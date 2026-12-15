@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.TemperleyLieb.Basic
 
 /-!
@@ -176,6 +177,33 @@ theorem span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top (n : ℕ) :
       Set.range fun p : TemperleyLieb R δ (n + 1) × TemperleyLieb R δ (n + 1) ↦
         strandIncl p.1 * e δ (Fin.last n) * strandIncl p.2) = ⊤ :=
   span_towerSpanningSet_eq_top n
+
+/-- Linear maps on the tower agree if they agree on included elements and capped products. -/
+theorem linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
+    {f g : TemperleyLieb R δ (n + 2) →ₗ[R] M}
+    (h₁ : ∀ a, f (strandIncl a) = g (strandIncl a))
+    (h₂ : ∀ a b, f (strandIncl a * e δ (Fin.last n) * strandIncl b) =
+      g (strandIncl a * e δ (Fin.last n) * strandIncl b)) : f = g := by
+  refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
+  rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩)
+  · exact h₁ a
+  · exact h₂ a b
+
+/-- The classes of included elements and capped products determine a linear map on any
+two-sided quotient of the tower algebra. -/
+theorem quotient_linearMap_ext {R : Type*} [CommRing R] {δ : R} {M : Type*}
+    [AddCommMonoid M] [Module R M] {I : Ideal (TemperleyLieb R δ (n + 2))} [I.IsTwoSided]
+    {f g : (TemperleyLieb R δ (n + 2) ⧸ I) →ₗ[R] M}
+    (h₁ : ∀ a, f (Ideal.Quotient.mk I (strandIncl a)) = g (Ideal.Quotient.mk I (strandIncl a)))
+    (h₂ : ∀ a b, f (Ideal.Quotient.mk I (strandIncl a * e δ (Fin.last n) * strandIncl b)) =
+      g (Ideal.Quotient.mk I (strandIncl a * e δ (Fin.last n) * strandIncl b))) :
+    f = g := by
+  apply (LinearMap.cancel_right (g := (Ideal.Quotient.mkₐ R I).toLinearMap)
+    (Ideal.Quotient.mkₐ_surjective R I)).mp
+  refine linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
+  · simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk] using h₁ a
+  · simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
+      using h₂ a b
 
 /-- **The sandwich identity.** Sandwiching an element of the algebra on `n + 2` strands, included
 on `n + 3` strands, between two copies of the last generator gives an element coming from
