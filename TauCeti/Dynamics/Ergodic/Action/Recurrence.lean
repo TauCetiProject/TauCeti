@@ -25,8 +25,8 @@ namespace MeasureTheory.Conservative
 variable {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
   [SecondCountableTopology Y] {ν : Measure Y} {T : Y → Y}
 
-/-- Express returns in any neighborhood of the identity of the acting monoid.
-The conservative map need not come from the action. -/
+/-- For almost every `y ∈ Q` with an open orbit map, each neighborhood `V` of the identity
+gives infinitely many returns to `Q` of the form `g • y` with `g ∈ V`. -/
 theorem ae_frequently_smul_return (G : Type*) [Monoid G] [TopologicalSpace G]
     [MulAction G Y]
     (hT : Conservative T ν) {Q : Set Y} (hQ : NullMeasurableSet Q ν) :

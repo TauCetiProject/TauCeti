@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Support
-public import TauCeti.Dynamics.Ergodic.InducedMap.Kac
+public import TauCeti.Dynamics.Ergodic.Conservative
 import TauCeti.Dynamics.ForwardOrbit
 
 /-!
@@ -53,9 +53,9 @@ theorem Conservative.ae_returnsOn [SecondCountableTopology X] [OpensMeasurableSp
       ∃ᶠ n in atTop, T^[n] x ∈ U ∩ B := by
     rw [ae_ball_iff (countable_countableBasis X)]
     intro U hu
-    exact eventually_imp_distrib_left.2 fun h ↦ hc.ae_frequently_visit he
+    exact eventually_imp_distrib_left.2 fun h ↦ hc.ae_frequently_image_mem he
       ((isOpen_of_mem_countableBasis hu).measurableSet.nullMeasurableSet.inter hB) h
-  filter_upwards [hc.ae_frequently_visit he hB hp, hm, hv] with x hx hmem hvisit
+  filter_upwards [hc.ae_frequently_image_mem he hB hp, hm, hv] with x hx hmem hvisit
   refine ⟨hx, hmem, ?_⟩
   intro z hz U hu
   obtain ⟨W, hw, hzw, hwu⟩ := (isBasis_countableBasis X).mem_nhds_iff.mp hu

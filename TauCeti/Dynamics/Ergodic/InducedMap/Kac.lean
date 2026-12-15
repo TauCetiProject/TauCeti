@@ -9,7 +9,6 @@ public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Dynamics.Ergodic.InducedMap
 import TauCeti.Data.ENat.ENNReal
-import TauCeti.Dynamics.ForwardOrbit
 
 /-!
 # Kac's formula for noninvertible maps
@@ -45,9 +44,6 @@ the level decomposition
 
 ## Main results
 
-* `MeasureTheory.Conservative.ae_frequently_visit` gives infinitely many visits to a set of
-  positive measure for a conservative, pre-ergodic map. This includes infinite measures.
-* `Ergodic.ae_frequently_visit` gives this conclusion for finite ergodic measures.
 * `Ergodic.measure_iUnion_preimage_iterate_eq_measure_univ`: for ergodic `T` and `μ A ≠ 0`, the
   forward saturation `⋃ n, T^[n] ⁻¹' A` is conull.
 * `TauCeti.measure_univ_eq_sum_add_firstEntrySet`: the telescoped identity above, the case
@@ -73,35 +69,6 @@ open scoped ENNReal
 namespace Ergodic
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {T : X → X} {A : Set X}
-
-/-- For a conservative, pre-ergodic map, almost every orbit visits each fixed
-null-measurable set of positive measure infinitely often. The measure can be infinite. -/
-theorem _root_.MeasureTheory.Conservative.ae_frequently_visit
-    (hc : Conservative T μ) (he : PreErgodic T μ)
-    (hA : NullMeasurableSet A μ) (hp : μ A ≠ 0) :
-    ∀ᵐ x ∂μ, ∃ᶠ n in atTop, T^[n] x ∈ A := by
-  let R := {x | ∃ᶠ n in atTop, T^[n] x ∈ A}
-  have hm : NullMeasurableSet R μ := by
-    have hR : R = ⋂ k : ℕ, ⋃ n ≥ k, T^[n] ⁻¹' A := by
-      ext x
-      simp [R, frequently_atTop]
-    rw [hR]
-    exact NullMeasurableSet.iInter fun _ ↦ NullMeasurableSet.iUnion fun n ↦
-      NullMeasurableSet.iUnion fun _ ↦ hA.preimage (hc.toQuasiMeasurePreserving.iterate n)
-  have hi : T ⁻¹' R = R := by
-    ext x
-    simpa only [mem_preimage, R, mem_ofPred_eq, Function.iterate_one] using
-      Function.frequently_iterate_mem_iff (f := T) (x := x) (s := A) 1
-  have hfreq : ∃ᵐ x ∂μ, x ∈ R :=
-    (hc.frequently_ae_mem_and_frequently_image_mem hA hp).mono fun _ hx ↦ hx.2
-  exact (he.ae_mem_or_ae_notMem hm (by rw [hi])).resolve_right hfreq
-
-/-- For a finite ergodic measure, almost every orbit visits a given null-measurable set of
-positive measure infinitely often. -/
-theorem ae_frequently_visit [IsFiniteMeasure μ] (hT : Ergodic T μ)
-    (hA : NullMeasurableSet A μ) (hp : μ A ≠ 0) :
-    ∀ᵐ x ∂μ, ∃ᶠ n in atTop, T^[n] x ∈ A :=
-  hT.toMeasurePreserving.conservative.ae_frequently_visit hT.toPreErgodic hA hp
 
 /-- For ergodic `T` of a finite measure space and measurable `A` with `μ A ≠ 0`, the forward
 saturation `⋃ n, T^[n] ⁻¹' A` of `A` has full measure. -/
