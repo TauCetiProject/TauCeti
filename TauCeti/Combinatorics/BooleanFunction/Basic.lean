@@ -40,6 +40,11 @@ def orFn (x : Fin n → Bool) : Bool :=
 theorem orFn_eq_true_iff : orFn n x = true ↔ ∃ i, x i = true :=
   decide_eq_true_iff
 
+/-- The value of `orFn n` at `x` is `false` if and only if each variable is `false`. -/
+@[simp]
+theorem orFn_eq_false_iff : orFn n x = false ↔ ∀ i, x i = false := by
+  simp only [← Bool.not_eq_true, orFn_eq_true_iff, not_exists]
+
 variable (n) in
 /-- The AND function on `n` variables: its value is `true` if and only if each variable is
 `true`. -/
@@ -50,5 +55,10 @@ def andFn (x : Fin n → Bool) : Bool :=
 @[simp]
 theorem andFn_eq_true_iff : andFn n x = true ↔ ∀ i, x i = true :=
   decide_eq_true_iff
+
+/-- The value of `andFn n` at `x` is `false` if and only if some variable is `false`. -/
+@[simp]
+theorem andFn_eq_false_iff : andFn n x = false ↔ ∃ i, x i = false := by
+  simp only [← Bool.not_eq_true, andFn_eq_true_iff, not_forall]
 
 end TauCeti
