@@ -15,21 +15,17 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 # Limits of the characters `exp (i u x)`
 
 Let `(mₙ)` be a family of reals, indexed along a filter, such that `exp (i u mₙ)` converges to a
-limit `ψ u` for every real `u`. This file records two facts about such families.
+limit `ψ u` for every real `u`. If `ψ` is continuous with `ψ 0 = 1`, then `(mₙ)` is eventually
+bounded: averaging over `u ∈ [0, a]` for small `a`, the averages of `exp (i u mₙ)` stay away from
+`0`, while they are at most `2 / (a |mₙ|)` by `TauCeti.norm_integral_cexp_le_of_ne_zero`.
 
-* If `ψ` is continuous with `ψ 0 = 1`, then `(mₙ)` is eventually bounded: averaging over
-  `u ∈ [0, a]` for small `a`, the averages of `exp (i u mₙ)` stay away from `0`, while they are
-  at most `2 / (a |mₙ|)` by `TauCeti.norm_integral_cexp_le_of_ne_zero`.
-* Every cluster point `m'` of `(mₙ)` satisfies `ψ u = exp (i u m')`.
-
-Together they show that the `mₙ` converge, the form in which they identify the means of a
-convergent family of Gaussian laws.
+Since every cluster point `m'` of `(mₙ)` then satisfies `ψ u = exp (i u m')`, this shows that the
+`mₙ` converge, the form in which it identifies the means of a convergent family of Gaussian laws.
 
 ## Main declarations
 
 * `TauCeti.exists_eventually_abs_le_of_tendsto_cexp`: `(mₙ)` is eventually bounded when the
   limit `ψ` is continuous with `ψ 0 = 1`.
-* `TauCeti.eq_cexp_of_mapClusterPt`: `ψ u = exp (i u m')` for every cluster point `m'` of `(mₙ)`.
 -/
 
 public section
@@ -89,15 +85,6 @@ theorem exists_eventually_abs_le_of_tendsto_cexp [l.IsCountablyGenerated] {m : �
     rw [lt_div_iff₀ hpos] at hle
     rw [le_div_iff₀ ha0]
     linarith
-
-/-- If `exp (i u mₙ)` converges to `ψ u`, then `ψ u = exp (i u m')` for every cluster point `m'`
-of `(mₙ)`. -/
-theorem eq_cexp_of_mapClusterPt {m : ι → ℝ} {ψ : ℝ → ℂ} {m' : ℝ}
-    (h : ∀ u : ℝ, Tendsto (fun n ↦ cexp (u * m n * I)) l (𝓝 (ψ u))) (hm' : MapClusterPt m' l m)
-    (u : ℝ) : ψ u = cexp (u * m' * I) :=
-  (eq_of_nhds_neBot <| (hm'.tendsto_comp
-    ((by fun_prop : Continuous fun x : ℝ ↦ cexp (u * x * I)).tendsto m')).neBot.mono
-      (inf_le_inf_left _ (h u))).symm
 
 end TauCeti
 

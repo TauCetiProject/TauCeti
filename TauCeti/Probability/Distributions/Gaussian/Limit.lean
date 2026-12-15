@@ -36,9 +36,8 @@ series with independent Gaussian coefficients, are shown to be Gaussian processe
 The variances are recovered from the modulus `exp (-vₙ u² / 2)` of the characteristic functions
 at a point `u ≠ 0` where the limit does not vanish. Dividing out this factor, `exp (i u mₙ)`
 converges for every `u`; averaging over `u ∈ [0, a]` for small `a` bounds the means, and the limit
-of the characteristic functions identifies every cluster point of `(mₙ)` as the mean of `μ`. These
-two steps are `TauCeti.exists_eventually_abs_le_of_tendsto_cexp` and
-`TauCeti.eq_cexp_of_mapClusterPt`.
+of the characteristic functions identifies every cluster point of `(mₙ)` as the mean of `μ`. The
+bound on the means is `TauCeti.exists_eventually_abs_le_of_tendsto_cexp`.
 
 ## References
 
@@ -110,7 +109,10 @@ theorem exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun [l.NeBot] [l.IsCou
   have hcluster : ∀ m', MapClusterPt m' l m → μ = gaussianReal m' V.toNNReal := by
     intro m' hm'
     refine Measure.ext_of_charFun (funext fun u ↦ ?_)
-    have hψu := TauCeti.eq_cexp_of_mapClusterPt hψ hm' u
+    -- `exp (i u m')` is a cluster point of `exp (i u mₙ)`, whose limit is `ψ u`.
+    have hψu : ψ u = cexp (u * m' * I) :=
+      (eq_of_nhds_neBot <| (hm'.continuousAt_comp (f := fun x : ℝ ↦ cexp (u * x * I))
+        (by fun_prop)).neBot.mono (inf_le_inf_left _ (hψ u))).symm
     have hφ : charFun μ u = ψ u * cexp (-(V * u ^ 2 / 2)) := by
       simp only [ψ, mul_assoc, ← exp_add, add_neg_cancel, exp_zero, mul_one]
     rw [hφ, hψu, charFun_gaussianReal, ← exp_add, Real.coe_toNNReal _ hV]
