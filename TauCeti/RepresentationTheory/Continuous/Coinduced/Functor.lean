@@ -18,9 +18,9 @@ This file supplies the structure maps of this continuous coinduction.
 
 * **Evaluation at `1`.** The map `f ↦ f 1` is a continuous `G`-equivariant linear map from the
   restriction along `φ` of `π.coind φ` to `π`: equivariance is the defining condition
-  `f (φ g * h) = π g (f h)` at `h = 1`. This is the counit of coinduction, and composed with
-  restriction along `φ` it is the map that Shapiro's lemma for continuous coinduction asserts to
-  be an isomorphism on continuous cohomology.
+  `f (φ g * h) = π g (f h)` at `h = 1`. Composed with restriction along `φ`, it is the map that
+  Shapiro's lemma for continuous coinduction asserts to be an isomorphism on continuous
+  cohomology.
 * **Functoriality in the coefficients.** A continuous intertwining map `f : π →ⁱL π'` induces
   postcomposition `F ↦ f ∘ F` from `π.coind φ` to `π'.coind φ`, compatibly with identities,
   composition and evaluation at `1`. At the level of `TopRep` this is the coinduction functor,
@@ -40,12 +40,13 @@ which a `ContRepresentation` does not require.
   `π.coind φ` to `π`.
 * `ContRepresentation.coindMap`: the map `π.coind φ →ⁱL π'.coind φ` induced by `π →ⁱL π'`.
 * `ContRepresentation.coindIdEquiv`: coinduction along the identity is the representation itself.
-* `TopRep.coindFunctor` and `TopRep.coindEvalOne`: the coinduction functor and its counit.
+* `TopRep.coindFunctor` and `TopRep.coindEvalOne`: the coinduction functor and evaluation at `1`,
+  natural in the coefficients.
 
 ## Main results
 
 * `ContRepresentation.coindEvalOne_comp_coindMap`: evaluation at `1` is natural in `π`.
-* `ContRepresentation.bijective_coindEvalOne_id`: along the identity, evaluation at `1` is
+* `ContRepresentation.coindEvalOne_id_bijective`: along the identity, evaluation at `1` is
   bijective.
 
 ## References
@@ -74,8 +75,7 @@ variable (φ : G →ₜ* H) (π : ContRepresentation R G V)
 
 /-- **Evaluation at `1`** on the continuous coinduction along `φ : G →ₜ* H`: the continuous
 `G`-equivariant linear map `f ↦ f 1` from the restriction along `φ` of `π.coind φ` to `π`.
-Equivariance is the membership condition `f (φ g * h) = π g (f h)` of `π.coindV φ` at `h = 1`.
-It is the counit of coinduction. -/
+Equivariance is the membership condition `f (φ g * h) = π g (f h)` of `π.coindV φ` at `h = 1`. -/
 def coindEvalOne : (π.coind φ).restrict (φ : G →* H) →ⁱL π where
   toFun f := (f : C(H, V)) 1
   map_add' _ _ := rfl
@@ -176,7 +176,7 @@ theorem coindIdEquiv_symm_apply_coe_apply (v : V) (h : H) :
 variable (π) in
 /-- If the action map of `π` is jointly continuous, evaluation at `1` on the coinduction of `π`
 along the identity is bijective. -/
-theorem bijective_coindEvalOne_id (hπ : Continuous fun p : H × V => π p.1 p.2) :
+theorem coindEvalOne_id_bijective (hπ : Continuous fun p : H × V => π p.1 p.2) :
     Function.Bijective (coindEvalOne (ContinuousMonoidHom.id H) π) :=
   (coindIdEquiv π hπ).toContinuousLinearEquiv.bijective
 
@@ -207,14 +207,14 @@ instance : (coindFunctor.{u, v₁, v₂, w} (R := R) φ).Additive where
   map_add := (rfl)
 
 /-- **Evaluation at `1`** as a natural transformation from coinduction along `φ` followed by
-restriction along `φ` to the identity: the counit of coinduction. Its component at `X` is
+restriction along `φ` to the identity. Its component at `X` is
 `ContRepresentation.coindEvalOne φ X.ρ`. -/
 def coindEvalOne :
     coindFunctor φ ⋙ resFunctor (φ : G →* H) ⟶ 𝟭 (TopRep.{max v₂ w} R G) where
   app X := ofHom (X.ρ.coindEvalOne φ)
   naturality _ _ f := hom_ext (ContRepresentation.coindEvalOne_comp_coindMap φ f.hom).symm
 
-/-- The component of the counit at `X` is evaluation at `1`. -/
+/-- The component at `X` of the evaluation-at-`1` transformation is evaluation at `1`. -/
 @[simp]
 theorem hom_coindEvalOne_app (X : TopRep.{max v₂ w} R G) :
     ((coindEvalOne φ).app X).hom = X.ρ.coindEvalOne φ :=
