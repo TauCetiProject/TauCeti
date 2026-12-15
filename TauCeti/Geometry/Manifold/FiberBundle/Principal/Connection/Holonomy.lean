@@ -53,6 +53,8 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
 
 * `TauCeti.PrincipalBundle.holonomy A γ s t p`: the holonomy of `A` along `γ` from time `s` to
   time `t`, based at `p`.
+* `TauCeti.PrincipalBundle.holonomySet A x₀`: the set of holonomies of `A` along `C²` loops,
+  based at `x₀`.
 
 ## Main results
 
@@ -122,6 +124,26 @@ theorem holonomy_eq_of_horizontalLift_eq {A : SmoothForm (IB.prod IG) (ManifoldT
     (h : horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = g := by
   have he : ∃ g : G, horizontalLift A γ s p t = op g • p := ⟨g, h⟩
   rw [holonomy, dite_eq_left he, ← op_smul_eq_op_smul_iff (x := p), ← he.choose_spec, h]
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
+/-- The set of **based holonomies** of `A` at a point `x₀` of the total space: the holonomies
+`hol_(x₀)(γ)` (`TauCeti.PrincipalBundle.holonomy`) of `A` along the `C²` loops `γ` of the base at
+the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. Only the set is defined
+here; no group structure on it is claimed. -/
+def holonomySet (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (x₀ : ManifoldTotalSpace G P) : Set G :=
+  {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
+      γ t = γ s ∧ holonomy A γ s t x₀ = h}
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
+/-- An element of `G` is a based holonomy of `A` at `x₀` when it is the holonomy based at `x₀` of
+a `C²` loop at the base point of `x₀`. -/
+@[simp]
+theorem mem_holonomySet {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {x₀ : ManifoldTotalSpace G P} {h : G} :
+    h ∈ holonomySet A x₀ ↔ ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧
+      γ s = proj G P x₀ ∧ γ t = γ s ∧ holonomy A γ s t x₀ = h :=
+  Iff.rfl
 
 namespace IsConnectionForm
 

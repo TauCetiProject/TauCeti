@@ -65,9 +65,7 @@ theorem forall_index_eq_imp_le_iff {L : Type*} [LinearOrder L] {u : Fin n → L}
     have hab : (⟨i, by omega⟩ : Fin n) < ⟨i + 1, hi'⟩ := Fin.lt_def.2 (Nat.lt_succ_self i)
     -- The positions `i` and `i + 1` lie in different blocks, so a block starts at `i + 1`.
     have hidx := (α.index_mono hab.le).lt_of_ne fun heq => (h hab heq).not_gt hlt
-    have h₁ := (α.index_lt_iff _ _).1 (Fin.lt_def.1 hidx)
-    have h₂ := α.sizeUpTo_index_le ⟨i + 1, hi'⟩
-    exact ⟨_, le_antisymm h₂ h₁⟩
+    exact α.mem_boundaries_iff.1 ((α.index_lt_index_iff_castSucc_mem_boundaries rfl).1 hidx)
   · intro h a b hab
     -- Induct on `b`: its predecessor `c` is `a` or lies after `a` in the same block.
     induction hm : (b : ℕ) using Nat.strong_induction_on generalizing b with
@@ -81,11 +79,10 @@ theorem forall_index_eq_imp_le_iff {L : Type*} [LinearOrder L] {u : Fin n → L}
       have huc : u a ≤ u c := hac.eq_or_lt.elim (fun e => (congrArg u e).le) fun hac =>
         ih c (by omega) hac rfl (heq.trans hidx.symm)
       refine huc.trans (not_lt.1 fun hdesc => ?_)
-      obtain ⟨k, hk⟩ := h c ((mem_descentSet_iff_lt hc).2 hdesc)
-      have h₁ := α.index_lt_iff c k
-      have h₂ := α.index_lt_iff b k
-      rw [hidx] at h₁
-      omega
+      -- A descent at `c` would put a block boundary between `c` and `b`.
+      refine ((α.index_lt_index_iff_castSucc_mem_boundaries hc).2
+        (α.mem_boundaries_iff.2 ?_)).ne hidx
+      simpa only [Fin.val_castSucc, hc] using h c ((mem_descentSet_iff_lt hc).2 hdesc)
 
 /-- **A permutation is increasing on the blocks of a composition exactly when its descents are at
 the ends of blocks.** -/
