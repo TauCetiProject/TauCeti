@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.Convolution.Interval
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
-# Quadratic mean differentiability of location families
+# Quadratic mean differentiability of location families from the right
 
 A translate of a density `η` has location score `-η' / η` in the centred coordinate.
 Absolute continuity of `η` and finite Fisher information suffice, so the result applies
@@ -46,8 +46,9 @@ namespace TauCeti
 variable {η η' : ℝ → ℝ}
 
 /-- **Location score.** Translating a nonnegative absolutely continuous function of finite
-Fisher integral gives a path with score `-η' / η` in the centred coordinate. At zeros the
-quotient is zero. No continuity of the derivative or normalization of the density is needed. -/
+Fisher integral gives a path that is differentiable in quadratic mean from the right
+as `t ↓ 0`, with score `-η' / η` in the centred coordinate. At zeros the quotient is zero.
+No continuity of the derivative or normalization of the density is needed. -/
 theorem hasPathScore_location (hη : ∀ x, 0 ≤ η x)
     (hη' : ∀ a b, IntervalIntegrable η' volume a b)
     (hac : ∀ x, η x = η 0 + ∫ y in (0 : ℝ)..x, η' y)
