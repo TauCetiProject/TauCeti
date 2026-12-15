@@ -131,12 +131,11 @@ theorem isProper_overHom_iff_isParabolicOverAlgClosed
   let _ : IsReduced (GeneralLinear.coordinateHopfAlgebra k 2) := isReduced_of_smooth k _
   obtain ⟨M, _, _, _, _, m, hm, ⟨e'⟩⟩ :=
     I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints
-  have := isProper_projectiveOrbitToSpec (k := k) (Pi.single 0 1 : Fin 2 → k)
-    (IsUnit.isUnimodular_pi (i := 0) isUnit_one)
-  exact (CommHopfAlgCat.isProper_overHom_iff_of_fppfHomogeneousQuotient_iso _ I e e').trans
-    ((isBorelOverAlgClosed_definingHopfIdeal k 2
-      ).isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
-      (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k) I hI e')
+  have h :=
+    HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
+      (G := FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2))
+      I hI (m := m) (hm := hm) e'
+  exact (CommHopfAlgCat.isProper_overHom_iff_of_fppfHomogeneousQuotient_iso _ I e e').trans h
 
 /-- **Proper is parabolic for `GL₂` in characteristic zero.** Over an algebraically closed field
 of characteristic zero, let `H` be any closed subgroup of `GL₂`, cut out by `I`. Every scheme

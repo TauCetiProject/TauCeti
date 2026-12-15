@@ -199,10 +199,9 @@ theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
       HopfIdeal.IsParabolicOverAlgClosed k
         (FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2)) I := by
   let _ : IsReduced (SpecialLinear.coordinateHopfAlgebra k 2) := isReduced_of_smooth k _
-  have := isProper_projectiveOrbitToSpec_single k
-  exact (SpecialLinear.UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k 2
-    ).isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
-    (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k) I hI e
+  exact HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
+    (G := FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2))
+    I hI (m := m) (hm := hm) e
 
 /-- **Proper is parabolic for `SL₂` in characteristic zero.** Over an algebraically closed field
 of characteristic zero, a closed subgroup `H` of `SL₂` has a proper homogeneous quotient `SL₂/H`
