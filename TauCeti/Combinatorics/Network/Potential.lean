@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Order.Group.Defs
 public import TauCeti.Combinatorics.Network.WeightedDistance.Basic
 
 import Mathlib.Algebra.Order.Group.Unbundled.Basic
-import Mathlib.Algebra.Order.Monoid.Submonoid
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Order.Bounds.Basic
 import Mathlib.Tactic.Abel
@@ -51,8 +50,8 @@ shortest walks with nonnegative weights.
   walk `p` from `s` to `t`.
 * `TauCeti.exists_isPotential_iff`: on finitely many arrows, a potential exists if and only if
   the weight is conservative.
-* `TauCeti.IsConservative.exists_isPotential_mem`: a conservative weight with values in an
-  additive submonoid has a potential with values in that submonoid.
+* `TauCeti.IsConservative.exists_isPotential_mem`: on finitely many arrows, a conservative weight
+  with values in an additive submonoid has a potential with values in that submonoid.
 * `TauCeti.isGreatest_isPotential_sub`: for a conservative weight in a linearly ordered
   commutative group on finitely many arrows, the weight of a shortest walk from `s` to `t` is the
   greatest rise `y t - y s` of a potential.
@@ -149,20 +148,20 @@ theorem exists_isPotential_iff [Finite (Σ x y, Q x y)] [LinearOrder R] [AddLeft
     let : AddLeftMono R := addLeftMono_of_addLeftStrictMono R
     hw.exists_isPotential⟩
 
-end Potential
-
-section AddCommMonoid
-
-variable [AddCommMonoid R] {w : Assignment Q R}
-
-/-- On finitely many arrows, a conservative weight in a linearly ordered commutative monoid whose
-values lie in an additive submonoid `H` (for instance an additive subgroup) has a potential with
-values in `H`. -/
+/-- On finitely many arrows, a conservative weight in a linearly ordered monoid whose values lie in
+an additive submonoid `H` (for instance an additive subgroup) has a potential with values in
+`H`. -/
 theorem IsConservative.exists_isPotential_mem {S : Type*} [SetLike S R] [AddSubmonoidClass S R]
-    [Finite (Σ x y, Q x y)] [LinearOrder R] [IsOrderedAddMonoid R] (H : S)
+    [Finite (Σ x y, Q x y)] [LinearOrder R] [AddLeftMono R] [AddRightMono R] (H : S)
     (hw : IsConservative w) (hH : ∀ ⦃u v : V⦄ (e : Q u v), w e ∈ H) :
     ∃ y : V → R, IsPotential w y ∧ ∀ v, y v ∈ H := by
   -- Apply the existence of potentials to the weight with values in the ordered monoid `H`.
+  have : AddLeftMono H := ⟨fun a _ _ h ↦ by
+    rw [← Subtype.coe_le_coe] at h ⊢
+    simpa only [AddMemClass.coe_add] using add_le_add_right h (a : R)⟩
+  have : AddRightMono H := ⟨fun a _ _ h ↦ by
+    rw [← Subtype.coe_le_coe] at h ⊢
+    simpa only [AddMemClass.coe_add] using add_le_add_left h (a : R)⟩
   let wH : Assignment Q H := fun _ _ e ↦ ⟨w e, hH e⟩
   have hwH : IsConservative wH := isConservative_def.2 fun v c ↦ by
     rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero, ← AddSubmonoidClass.coe_subtype,
@@ -172,7 +171,7 @@ theorem IsConservative.exists_isPotential_mem {S : Type*} [SetLike S R] [AddSubm
   exact ⟨fun v ↦ y v, fun u v e ↦ Subtype.coe_le_coe.2 (isPotential_def.1 hy e),
     fun v ↦ (y v).property⟩
 
-end AddCommMonoid
+end Potential
 
 section AddCommGroup
 

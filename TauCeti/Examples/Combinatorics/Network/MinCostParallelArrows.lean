@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Network.MinCost.ReducedCost
 
 import Mathlib.Algebra.Order.Ring.Int
-import TauCeti.Combinatorics.Network.MinCost.Duality
 
 /-!
 # Minimum-cost flows on two parallel arrows
@@ -145,6 +144,12 @@ theorem not_isMinCost_expensive : ¬IsMinCost cost expensive := by
 def oneAtTrue : Bool → ℤ
   | false => 0
   | true => 1
+
+@[simp]
+theorem oneAtTrue_false : oneAtTrue false = 0 := (rfl)
+
+@[simp]
+theorem oneAtTrue_true : oneAtTrue true = 1 := (rfl)
 
 /-- The assignment on the cheap arrow has minimum cost: its cost `1` is the dual value of
 `oneAtTrue`. -/
