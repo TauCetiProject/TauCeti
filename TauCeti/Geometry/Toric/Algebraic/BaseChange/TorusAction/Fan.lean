@@ -130,6 +130,7 @@ private theorem tensorChartMap_hom_ext {Y : Scheme.{u}}
   have h := (tensorChartIso R Φ T σ).hom ≫= H σ
   rw [tensorChartIso_hom_comp_tensorChartMap_assoc,
     tensorChartIso_hom_comp_tensorChartMap_assoc] at h
+  rw [tensorChartCover_f]
   exact h
 
 end Cover
@@ -182,6 +183,7 @@ private theorem trans_comp_actionOnCover {τ σ : Φ.cones} (h : τ ⟶ σ) :
   have key := map_comp_tensorChartIso_hom_assoc R Φ (torus R Φ) hτσ
     (chartAction R Φ σ ≫ Φ.affineChartι R σ)
   simp only [map_comp_chartAction_assoc, faceAffineChartMap_comp_affineChartι] at key
+  rw [tensorChartCover_trans]
   exact key
 
 /-- The glued torus action on the toric scheme of a fan, as a morphism of schemes. -/

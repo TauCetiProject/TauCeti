@@ -174,6 +174,12 @@ universe u
 variable (R : Type u) [CommRing R] {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V]
   [Module ℝ V] {i : N →+ V} (hi : IsIntegralLattice i)
 
+/-- Mathlib's braided spectrum functor over the bundled base `R`, as a lax monoidal functor, so
+that it carries internal actions in the opposite category of commutative `R`-algebras to
+internal actions in schemes over `Spec R`. -/
+noncomputable local instance algSpecLaxMonoidal : (algSpec (.of R)).LaxMonoidal :=
+  (braidedAlgSpec (R := .of R)).toLaxBraided.toLaxMonoidal
+
 /-- The coaction as an internal action of the torus bialgebra on the coordinate ring of the
 chart, in the opposite category of commutative `R`-algebras. -/
 @[instance_reducible]
@@ -224,8 +230,6 @@ associativity laws are those of the coaction. -/
 noncomputable instance affineChartModObj (σ : PointedCone ℝ V) :
     ModObj ((affineChart R hi (⊥ : PointedCone ℝ V)).asOver (Spec (.of R)))
       ((affineChart R hi σ).asOver (Spec (.of R))) := by
-  letI : (algSpec (.of R)).LaxMonoidal :=
-    (braidedAlgSpec (R := .of R)).toLaxBraided.toLaxMonoidal
   letI := affineChartRingCoactionModObj R hi σ
   exact (algSpec (.of R)).modObjObj
     (op (CommAlgCat.of R (affineChartRing R hi (⊥ : PointedCone ℝ V))))
@@ -240,8 +244,6 @@ theorem affineChartModObj_smul_left (σ : PointedCone ℝ V) :
       (pullbackSpecIso R (affineChartRing R hi (⊥ : PointedCone ℝ V))
         (affineChartRing R hi σ)).hom ≫
       Spec.map (CommRingCat.ofHom (affineChartRingCoaction R hi σ).toRingHom) := by
-  let : (algSpec (.of R)).LaxMonoidal :=
-    (braidedAlgSpec (R := .of R)).toLaxBraided.toLaxMonoidal
   let := affineChartRingCoactionModObj R hi σ
   have h := (algSpec (.of R)).modObjObj_smul
     (op (CommAlgCat.of R (affineChartRing R hi (⊥ : PointedCone ℝ V))))
@@ -273,8 +275,6 @@ instance isModHom_faceAffineChartMap {σ τ : PointedCone ℝ V} (hτσ : τ.IsF
     IsModHom ((affineChart R hi (⊥ : PointedCone ℝ V)).asOver (Spec (.of R)))
       ((faceAffineChartMap R hi hτσ).asOver (Spec (.of R))) := by
   simp only [faceAffineChartMap_def]
-  let : (algSpec (.of R)).LaxMonoidal :=
-    (braidedAlgSpec (R := .of R)).toLaxBraided.toLaxMonoidal
   let := affineChartRingCoactionModObj R hi τ
   let := affineChartRingCoactionModObj R hi σ
   let := isModHom_faceAffineChartRingMap R hi hτσ
