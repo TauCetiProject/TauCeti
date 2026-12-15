@@ -295,11 +295,8 @@ private theorem idealLattice_eq_pi :
       Submodule.pi Set.univ fun _ : n ↦ (toFractionalIdeal W.α : Submodule (𝓞 E) E) := by
   ext γ
   simp only [W.mem_idealLattice, mem_piIntegralAdeles, W.finImage_def, Submodule.mem_pi,
-    Set.mem_univ, forall_const, FractionalIdeal.mem_coeToSubmodule, mem_toFractionalIdeal_iff,
-    Units.smul_def, Pi.smul_apply, smul_eq_mul, FiniteAdeleRing.mem_integralAdeles,
-    FiniteAdeleRing.mul_apply, FiniteAdeleRing.algebraMap_apply,
-    HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self,
-    RingHom.id_apply]
+    Set.mem_univ, forall_const, FractionalIdeal.mem_coeToSubmodule, Pi.smul_apply, Units.smul_def,
+    smul_eq_mul, ← algebraMap_mem_finiteAdelicIdeal_iff, mem_finiteAdelicIdeal_iff W.α rfl]
 
 private theorem smul_idealLattice_eq_pi (c : E) :
     c • W.idealLattice n =
@@ -308,10 +305,8 @@ private theorem smul_idealLattice_eq_pi (c : E) :
           FractionalIdeal (𝓞 E)⁰ E) : Submodule (𝓞 E) E) := by
   rw [W.idealLattice_eq_pi, ← SetLike.coe_set_eq, Submodule.coe_pointwise_smul,
     Submodule.coe_pi, Submodule.coe_pi, Set.smul_set_univ_pi]
-  ext γ
-  simp only [Set.mem_pi, Set.mem_univ, forall_const, Pi.smul_apply, Set.mem_smul_set,
-    SetLike.mem_coe, FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.mem_singleton_mul,
-    smul_eq_mul, eq_comm]
+  simp only [FractionalIdeal.coeToSubmodule_mul, FractionalIdeal.coeToSubmodule_spanSingleton,
+    Submodule.span_singleton_mul, Submodule.coe_pointwise_smul, Pi.smul_def]
 
 /-- For `δ ∈ E` integral at every finite place with `δ * star δ = N ≠ 0`, the quotient
 `δ⁻¹ 𝔞₀ⁿ / 𝔞₀ⁿ` has order `N ^ #(InfinitePlace E × n)`. -/
