@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
@@ -40,6 +41,8 @@ These identities are what turn a factorization of `F` into a factorization of it
 * `TauCeti.inv_sqrt_smul_dftMatrix_mem_unitaryGroup`: the normalized Fourier matrix is unitary.
 * `TauCeti.dftMatrix_unitary`: the Fourier matrix is symmetric, its adjoint is its
   inverse up to a scalar, and normalization gives an element of `Matrix.unitaryGroup`.
+* `TauCeti.norm_toEuclideanCLM_circulant`: the `ℓ²` operator norm of a circulant matrix is the
+  sup norm of the discrete Fourier transform of its first column.
 * `TauCeti.dftMatrix_mul_circulant`: the Fourier matrix intertwines a circulant matrix with
   the diagonal matrix of the discrete Fourier transform of its first column.
 * `TauCeti.circulant_eq_inv_dftMatrix_mul_diagonal_mul`: the resulting similarity formula.
@@ -286,6 +289,23 @@ theorem dftMatrix_unitary :
       ((Real.sqrt N : ℂ)⁻¹ • dftMatrix N) ∈ Matrix.unitaryGroup (ZMod N) ℂ :=
   ⟨transpose_dftMatrix, conjTranspose_dftMatrix_mul_dftMatrix,
     dftMatrix_mul_conjTranspose_dftMatrix, inv_dftMatrix, inv_sqrt_smul_dftMatrix_mem_unitaryGroup⟩
+
+open scoped Matrix.Norms.L2Operator in
+/-- The `ℓ²` operator norm of the circulant with first column `v` is the sup norm of the
+discrete Fourier transform of `v`. -/
+theorem norm_toEuclideanCLM_circulant (v : ZMod N → ℂ) :
+    ‖toEuclideanCLM (𝕜 := ℂ) (circulant v)‖ = ‖ZMod.dft v‖ := by
+  have hU := inv_sqrt_smul_dftMatrix_mem_unitaryGroup (N := N)
+  have hc : ((√N : ℝ) : ℂ)⁻¹ * star ((√N : ℝ) : ℂ)⁻¹ = (N : ℂ)⁻¹ := by
+    rw [Complex.star_def, map_inv₀, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
+      Real.mul_self_sqrt N.cast_nonneg, Complex.ofReal_natCast]
+  have hconj : circulant v = star (((√N : ℝ) : ℂ)⁻¹ • dftMatrix N) *
+      diagonal (ZMod.dft v) * (((√N : ℝ) : ℂ)⁻¹ • dftMatrix N) := by
+    rw [circulant_eq_inv_dftMatrix_mul_diagonal_mul, inv_dftMatrix, star_smul,
+      star_eq_conjTranspose]
+    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc]
+  rw [l2_opNorm_toEuclideanCLM, hconj, CStarRing.norm_mul_mem_unitary _ hU,
+    CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem hU), l2_opNorm_diagonal]
 
 end TauCeti
 
