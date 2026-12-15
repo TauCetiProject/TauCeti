@@ -34,6 +34,9 @@ upper bound `L* log D < H(X) + log D`.
 
 ## Main statements
 
+* `TauCeti.exists_isPrefixCode`: over an alphabet with at least two letters, each finite type has
+  a prefix code. It is a general fact about `IsPrefixCode`; here it makes the set of expected
+  lengths of the prefix codes nonempty.
 * `TauCeti.exists_isPrefixCode_expectedLength_eq_minExpectedLength`: over an alphabet with at
   least two letters, some prefix code has expected length `L*`.
 * `TauCeti.IsPrefixCode.labelEntropy_le_log_mul_expectedLength`: each prefix code `c` satisfies
@@ -64,6 +67,25 @@ public section
 open MeasureTheory Real Finset
 
 namespace TauCeti
+
+section Existence
+
+/-- Over an alphabet with at least two letters, each finite type has a prefix code. -/
+theorem exists_isPrefixCode (ι α : Type*) [Finite ι] [Fintype α] (hα : 2 ≤ Fintype.card α) :
+    ∃ c : ι → List α, IsPrefixCode c := by
+  have : Nonempty α := Fintype.card_pos_iff.1 (by omega)
+  have := Fintype.ofFinite ι
+  have hD : (2 : ℝ) ≤ Fintype.card α := by exact_mod_cast hα
+  have hK : ∑ _ : ι, (1 / (Fintype.card α : ℝ)) ^ Fintype.card ι ≤ 1 := by
+    rw [sum_const, card_univ, nsmul_eq_mul, one_div, inv_pow, ← div_eq_mul_inv,
+      div_le_one (pow_pos (Nat.cast_pos.2 (by omega)) _)]
+    calc (Fintype.card ι : ℝ) ≤ 2 ^ Fintype.card ι := by
+          exact_mod_cast (Fintype.card ι).lt_two_pow_self.le
+      _ ≤ (Fintype.card α : ℝ) ^ Fintype.card ι := pow_le_pow_left₀ zero_le_two hD _
+  obtain ⟨c, hc, -⟩ := exists_isPrefixCode_length_eq (α := α) (fun _ : ι ↦ Fintype.card ι) hK
+  exact ⟨c, hc⟩
+
+end Existence
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
