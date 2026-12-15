@@ -407,25 +407,6 @@ theorem stalkIdeal_comap {Y : Scheme.{u}} (I : Y.IdealSheafData) (g : X ⟶ Y) (
   simpa only [Ideal.map_map, ← CommRingCat.hom_comp] using
     congrArg (fun f ↦ (I.ideal ⟨U, hU⟩).map f.hom) (g.appLE_germ U V hVU hxV)
 
-/-- If the stalk map is an isomorphism, the inverse-image stalk ideal is the image under
-the induced ring equivalence. -/
-theorem stalkIdeal_comap_of_isIso {Y : Scheme.{u}} (I : Y.IdealSheafData) (f : X ⟶ Y)
-    (y : X) [IsIso (f.stalkMap y)] :
-    (I.comap f).stalkIdeal y =
-      (I.stalkIdeal (f y)).map (asIso (f.stalkMap y)).commRingCatIsoToRingEquiv.toRingHom := by
-  rw [stalkIdeal_comap, RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom,
-    asIso_hom]
-
-/-- Pullback along a morphism that induces a stalk isomorphism preserves the colength
-of the stalk ideal. -/
-theorem length_quotient_stalkIdeal_comap {Y : Scheme.{u}} (I : Y.IdealSheafData) (f : X ⟶ Y)
-    (x : X) [IsIso (f.stalkMap x)] :
-    Module.length (X.presheaf.stalk x) (X.presheaf.stalk x ⧸ (I.comap f).stalkIdeal x) =
-      Module.length (Y.presheaf.stalk (f x)) (Y.presheaf.stalk (f x) ⧸ I.stalkIdeal (f x)) := by
-  rw [I.stalkIdeal_comap_of_isIso, RingEquiv.toRingHom_eq_coe,
-    Ideal.length_quotient_map_of_bijective _
-      (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv.bijective]
-
 /-- The local ring of the inverse image of `I` under a closed immersion `f` has the
 length of the ambient local ring modulo the sum of the stalk ideals of `I` and `f.ker`. -/
 theorem length_stalk_subscheme_comap {Y : Scheme.{u}} (I : X.IdealSheafData)
