@@ -193,6 +193,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   isometry equivalence `e`.
 * `Submodule.orthogonalProjectionOnto_orthogonal_span_singleton_eq_iff`: the projection onto
   `(𝕜 ∙ e)ᗮ` sends `x` to `y` iff `x` lies on the line through `y` parallel to `e`.
+* `Submodule.norm_starProjection_singleton`: the projection of `w` onto the line `𝕜 ∙ v` has
+  norm `‖⟪v, w⟫‖ / ‖v‖`.
 * `Submodule.injOn_starProjection_iff_disjoint`: `P_V` is injective on `U` if and only if
   `U ⊓ Vᗮ = ⊥`.
 * `Submodule.rank_le_of_disjoint_orthogonal`: if `U ⊓ Vᗮ = ⊥`, then `rank U ≤ rank V`.
@@ -735,6 +737,17 @@ theorem orthogonalProjectionOnto_orthogonal_span_singleton_eq_iff {e : E} (y : (
   · rintro ⟨t, rfl⟩
     rw [map_add, map_smul, orthogonalProjectionOnto_orthogonalComplement_singleton_eq_zero,
       smul_zero, add_zero, orthogonalProjectionOnto_mem_subspace_eq_self]
+
+/-- The norm of the projection of `w` onto the line spanned by `v` is `‖⟪v, w⟫‖ / ‖v‖`. This also
+holds for `v = 0`, by the convention `x / 0 = 0`. -/
+theorem norm_starProjection_singleton (v w : E) :
+    ‖(𝕜 ∙ v).starProjection w‖ = ‖⟪v, w⟫_𝕜‖ / ‖v‖ := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+  rw [starProjection_singleton, norm_smul, norm_div, RCLike.norm_ofReal,
+    abs_of_nonneg (by positivity)]
+  field_simp
 
 section Real
 
