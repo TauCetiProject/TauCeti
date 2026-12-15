@@ -94,11 +94,8 @@ theorem gaussianWidth_le_sqrt_two_log_card (K : Finset E) (hK₁ : ∀ u ∈ K, 
     gaussianWidth (K : Set E) ≤ √(2 * Real.log K.card) := by
   rcases K.eq_empty_or_nonempty with rfl | hK
   · simp
-  have hsup : ∀ g, ⨆ u : (K : Set E), ⟪g, (u : E)⟫ = K.sup' hK fun u ↦ ⟪g, u⟫ := fun g ↦ by
-    obtain ⟨u₀, hu₀, h₀⟩ := Finset.exists_mem_eq_sup' hK fun u ↦ ⟪g, u⟫
-    have : Nonempty (K : Set E) := ⟨⟨u₀, hu₀⟩⟩
-    exact ciSup_eq_of_forall_le_of_forall_lt_exists_gt
-      (fun u ↦ Finset.le_sup' (fun u ↦ ⟪g, u⟫) u.property) fun w hw ↦ ⟨⟨u₀, hu₀⟩, h₀ ▸ hw⟩
+  have hsup (g : E) : ⨆ u : (K : Set E), ⟪g, (u : E)⟫ = K.sup' hK fun u ↦ ⟪g, u⟫ := by
+    rw [Finset.sup'_eq_csSup_image, Set.image_eq_range, iSup]
   rw [gaussianWidth_def]
   simp only [hsup]
   have hg := (HasLaw.id (μ := stdGaussian E)).isSubgaussianVector_stdGaussian

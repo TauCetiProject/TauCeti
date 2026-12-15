@@ -135,20 +135,14 @@ has a density, so it is not a point mass at its mean. -/
 theorem variance_id_chiMeasure_pos (hk : 0 < k) (hs : 0 < s) :
     0 < variance id (chiMeasure k s) := by
   let _ := isProbabilityMeasure_chiMeasure hk.le hs
-  set m := ∫ x, x ∂chiMeasure k s
-  have hnull : chiMeasure k s {m} = 0 := by
+  refine (variance_nonneg _ _).lt_of_ne' fun hvar ↦ ?_
+  have hone := (ae_iff_prob_eq_one (measurable_id.eq_const _)).1
+    (ae_eq_integral_of_variance_eq_zero (memLp_two_id_chiMeasure k s) hvar)
+  simp only [id_eq, Set.ofPred_eq_eq_singleton] at hone
+  have hnull : chiMeasure k s {∫ x, x ∂chiMeasure k s} = 0 := by
     rw [chiMeasure_eq_withDensity hk]
     exact withDensity_absolutelyContinuous _ _ Real.volume_singleton
-  rw [variance_eq_integral aemeasurable_id]
-  refine (integral_pos_iff_support_of_nonneg (fun x ↦ sq_nonneg _) ?_).2 ?_
-  · exact ((memLp_two_id_chiMeasure k s).sub (memLp_const _)).integrable_sq
-  · have hsupp : Function.support (fun x : ℝ ↦ (id x - ∫ y, id y ∂chiMeasure k s) ^ 2) =
-        {m}ᶜ := by
-      ext x
-      simp [sub_eq_zero, m]
-    rw [hsupp, measure_compl (measurableSet_singleton m) (measure_ne_top _ _), hnull,
-      measure_univ]
-    simp
+  exact zero_ne_one (hnull.symm.trans hone)
 
 /-- At positive degrees and positive scale, the chi mean is strictly positive. -/
 theorem integral_id_chiMeasure_pos (hk : 0 < k) (hs : 0 < s) :
