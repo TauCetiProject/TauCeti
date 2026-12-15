@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Idempotents
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 
 /-!
@@ -135,13 +136,8 @@ theorem completeOrthogonalIdempotents_idempotent (h : IsSplitSeparable N P roots
 
 /-- Multiplication by `x` acts on the idempotent at `roots i` as the scalar `roots i`. -/
 theorem root_mul_idempotent (h : IsSplitSeparable N P roots) (i : Fin N) :
-    AdjoinRoot.root P * h.idempotent i = roots i • h.idempotent i :=
-  h.equivPi.injective <| by
-    funext j
-    by_cases hj : j = i
-    · subst hj
-      simp
-    · simp [hj]
+    AdjoinRoot.root P * h.idempotent i = roots i • h.idempotent i := by
+  rw [idempotent, AlgEquiv.mul_symm_single_one, equivPi_root, Algebra.smul_def]
 
 end IsSplitSeparable
 
