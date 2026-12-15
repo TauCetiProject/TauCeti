@@ -409,7 +409,7 @@ theorem continuousAt_heatCauchyPotential_of_integrable_exp_mul
     ContinuousAt (Function.uncurry (heatCauchyPotential g)) (t, x) := by
   rcases lt_or_ge 0 t with ht | ht
   · exact (contDiffOn_heatCauchyPotential_of_integrable_exp_mul hg).continuousOn.continuousAt
-      (isOpen_setOf_pos_and_lt.mem_nhds ⟨ht, hct⟩)
+      (isOpen_setOf_fst_pos_and_mul_fst_lt_one.mem_nhds ⟨ht, hct⟩)
   -- For `t ≤ 0` the potential is `g(x)`.
   have hle : ContinuousWithinAt (Function.uncurry (heatCauchyPotential g)) {p | p.1 ≤ 0} (t, x) :=
     (ContinuousAt.comp (x := (t, x)) hgx continuousAt_snd).continuousWithinAt.congr
