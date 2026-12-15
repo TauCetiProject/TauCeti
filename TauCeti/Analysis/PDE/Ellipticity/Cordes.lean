@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.Hadamard
+import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # Cordes' condition on a real square matrix
@@ -73,6 +77,11 @@ theorem frobSq_eq_trace_mul_transpose (a : Matrix (Fin d) (Fin d) ℝ) :
   rw [← sum_hadamard_eq]
   simp only [frobSq_def, hadamard_apply, sq]
 
+open scoped Matrix.Norms.Frobenius in
+/-- `frobSq a` is the square of the Frobenius norm `‖a‖` of `Matrix.Norms.Frobenius`. -/
+theorem frobSq_eq_norm_sq (a : Matrix (Fin d) (Fin d) ℝ) : frobSq a = ‖a‖ ^ 2 := by
+  simp only [frobenius_norm_sq_eq_sum_norm_sq, frobSq_def, Real.norm_eq_abs, sq_abs]
+
 /-- The squared Frobenius norm is nonnegative. -/
 theorem frobSq_nonneg (a : Matrix (Fin d) (Fin d) ℝ) : 0 ≤ frobSq a := by
   rw [frobSq_def]
@@ -81,11 +90,13 @@ theorem frobSq_nonneg (a : Matrix (Fin d) (Fin d) ℝ) : 0 ≤ frobSq a := by
 /-- The squared Frobenius norm vanishes only at the zero matrix. -/
 @[simp]
 theorem frobSq_eq_zero_iff {a : Matrix (Fin d) (Fin d) ℝ} : frobSq a = 0 ↔ a = 0 := by
-  simp only [frobSq_def, Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
-      Finset.sum_nonneg fun j _ ↦ sq_nonneg (a i j),
-    Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg (_ : ℝ), Finset.mem_univ,
-    forall_const, sq_eq_zero_iff]
-  exact ⟨fun h ↦ ext h, by rintro rfl i j; rfl⟩
+  rw [frobSq_eq_trace_mul_transpose, ← conjTranspose_eq_transpose_of_trivial,
+    trace_mul_conjTranspose_self_eq_zero_iff]
+
+/-- The squared Frobenius norm of the zero matrix is `0`. -/
+@[simp]
+theorem frobSq_zero : frobSq (0 : Matrix (Fin d) (Fin d) ℝ) = 0 :=
+  frobSq_eq_zero_iff.2 rfl
 
 /-- The squared Frobenius norm is positive exactly at a nonzero matrix. -/
 theorem frobSq_pos {a : Matrix (Fin d) (Fin d) ℝ} : 0 < frobSq a ↔ a ≠ 0 :=
