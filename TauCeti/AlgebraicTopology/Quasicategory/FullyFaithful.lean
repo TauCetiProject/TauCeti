@@ -107,7 +107,7 @@ instance (x y : X _⦋0⦌) : Mono (fiberToSlice x y) := by
   infer_instance
 
 /-- The fibre inclusion lies over its source vertex. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma fiberToSlice_comp_π (x y : X _⦋0⦌) :
     fiberToSlice x y ≫ slice.π (yonedaEquiv.symm y) = const x := by
   rw [fiberToSlice, Category.assoc, fiber.ι_comp, comp_const]
@@ -143,7 +143,7 @@ noncomputable def slicePullbackMap (p : X ⟶ Y) (x y : X _⦋0⦌) :
     Category.comp_id, fiber.ι_comp, comp_const]
 
 /-- The first projection recovers the source vertex. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma slicePullbackMap_fst_π (p : X ⟶ Y) (x y : X _⦋0⦌) :
     slicePullbackMap p x y ≫ pullback.fst _ _ ≫ slice.π _ = const x := by
   have : IsIso (slice.π ((⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι ≫ yonedaEquiv.symm y)) :=
