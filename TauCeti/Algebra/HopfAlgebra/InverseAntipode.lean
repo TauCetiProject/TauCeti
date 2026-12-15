@@ -62,6 +62,29 @@ theorem inverseAntipode_antipode (hS : Function.Bijective (antipode R : H →ₗ
     inverseAntipode hS (antipode R a) = a :=
   (LinearEquiv.ofBijective (antipode R) hS).symm_apply_apply a
 
+/-- The square of the inverse antipode as a coalgebra map. Corestricting the ordinary
+comodule dual along this map replaces its antipode twist by the inverse twist. -/
+def inverseAntipodeSqCoalgHom (hS : Function.Bijective (antipode R : H →ₗ[R] H)) : H →ₗc[R] H where
+  toLinearMap := inverseAntipode hS ∘ₗ inverseAntipode hS
+  counit_comp := by
+    ext a
+    obtain ⟨b, rfl⟩ := hS.surjective a
+    obtain ⟨c, rfl⟩ := hS.surjective b
+    simp
+  map_comp_comul := by
+    ext a
+    obtain ⟨b, rfl⟩ := hS.surjective a
+    obtain ⟨c, rfl⟩ := hS.surjective b
+    have hinv : (inverseAntipode hS ∘ₗ inverseAntipode hS) ∘ₗ (antipode R ∘ₗ antipode R) =
+        LinearMap.id := by ext; simp
+    simp [antipode_comul_antidistrib_apply, ← TensorProduct.map_comm, TensorProduct.map_map,
+      hinv]
+
+@[simp]
+theorem inverseAntipodeSqCoalgHom_apply (hS : Function.Bijective (antipode R : H →ₗ[R] H))
+    (a : H) : inverseAntipodeSqCoalgHom hS a = inverseAntipode hS (inverseAntipode hS a) :=
+  (rfl)
+
 /-- When the antipode is involutive, its inverse linear map is the antipode itself. -/
 theorem inverseAntipode_eq_antipode_of_involutive (h : Function.Involutive (antipode R : H →ₗ[R] H))
     (hS : Function.Bijective (antipode R : H →ₗ[R] H)) :
