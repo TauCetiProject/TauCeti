@@ -41,38 +41,6 @@ namespace CuspForm
 
 variable {k : ℤ} (f : CuspForm 𝒮ℒ k)
 
-/-- The coefficient of `Tₚ f` at any index, including the constant term. -/
-theorem qExpansion_coeff_heckeTCuspLevelOne_prime (p : Nat.Primes) (m : ℕ) :
-    (qExpansion 1 (heckeTCuspLevelOne k p.val f)).coeff m =
-      (qExpansion 1 f).coeff (m * p.val) +
-        if p.val ∣ m then (p.val : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff (m / p.val)
-        else 0 := by
-  rw [qExpansion_coeff_heckeTCuspLevelOne,
-    ← Nat.divisors_filter_dvd_of_dvd p.property.ne_zero (Nat.gcd_dvd_right m p.val),
-    Finset.sum_filter, p.property.sum_divisors, add_comm]
-  simp [Nat.dvd_gcd_iff, sq, Nat.mul_div_mul_right _ _ p.property.pos]
-
-/-- The eigenvector equation for one prime is equivalent to the prime equations
-on the Fourier coefficients, with the same scalar. -/
-theorem heckeTCuspLevelOne_prime_eq_smul_iff (p : Nat.Primes) (a : ℂ) :
-    heckeTCuspLevelOne k p.val f = a • f ↔
-      ∀ m : ℕ, a * (qExpansion 1 f).coeff m = (qExpansion 1 f).coeff (m * p.val) +
-        if p.val ∣ m then (p.val : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff (m / p.val)
-        else 0 := by
-  rw [eq_comm, ← (qExpansion_injective one_pos one_mem_strictPeriods_SL).eq_iff,
-    PowerSeries.ext_iff]
-  simp only [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL,
-    PowerSeries.coeff_smul, smul_eq_mul, qExpansion_coeff_heckeTCuspLevelOne_prime]
-
-/-- For an eigenvector of `Tₙ` with nonzero first coefficient, the eigenvalue is
-the ratio of its `n`-th and first Fourier coefficients. -/
-theorem eq_div_of_heckeTCuspLevelOne_eq_smul {n : ℕ} [NeZero n] {a : ℂ}
-    (h1 : (qExpansion 1 f).coeff 1 ≠ 0) (ha : heckeTCuspLevelOne k n f = a • f) :
-    a = (qExpansion 1 f).coeff n / (qExpansion 1 f).coeff 1 := by
-  rw [eq_div_iff h1, ← qExpansion_coeff_one_heckeTCuspLevelOne k n f, ha]
-  simp only [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL,
-    PowerSeries.coeff_smul, smul_eq_mul]
-
 variable (h : ∀ p : Nat.Primes, ∃ a : ℂ, heckeTCuspLevelOne k p.val f = a • f)
 
 include h in
@@ -119,7 +87,7 @@ theorem heckeTCuspLevelOne_eq_div_smul (n : ℕ) [NeZero n] :
   have hT : heckeTCuspLevelOne k n f = (qExpansion 1 g.toCuspForm).coeff n • f := by
     rw [← smul_right_inj (inv_ne_zero h1), ← map_smul, smul_comm, hg,
       heckeTCuspLevelOne_levelOneNewformBasis]
-  rw [← f.eq_div_of_heckeTCuspLevelOne_eq_smul h1 hT]
+  rw [← eq_div_of_heckeTCuspLevelOne_eq_smul k n f h1 hT]
   exact hT
 
 /-- The unitary Hecke coefficient of a level-one cusp form. We use the positive
@@ -162,7 +130,6 @@ theorem unitaryHeckeCoeff_smul {c : ℂ} (hc : c ≠ 0) (n : ℕ) :
 include h in
 /-- The unitary coefficients are real even when the original form has been scaled by
 a nonreal scalar. -/
-@[simp]
 theorem conj_unitaryHeckeCoeff (n : ℕ) : conj (f.unitaryHeckeCoeff n) = f.unitaryHeckeCoeff n := by
   by_cases hf : f = 0
   · rw [f.unitaryHeckeCoeff_eq_zero_of_coeff_one_eq_zero (by simp [hf, qExpansion_zero]), map_zero]
@@ -187,8 +154,12 @@ theorem unitaryHeckeCoeff_mul_eq_sum_divisors_gcd (m n : ℕ) :
     ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL, PowerSeries.coeff_smul,
     smul_eq_mul] at hmn
   -- Divide the classical coefficient identity by a(1) and the weight factor at mn.
-  rw [unitaryHeckeCoeff_def, unitaryHeckeCoeff_def, div_mul_div_comm,
-    mul_comm (_ / _) (_ / _), ← mul_div_assoc, hmn, Finset.sum_div, Finset.sum_div]
+  let w (j : ℕ) : ℂ := ((j : ℝ) ^ (((k - 1 : ℤ) : ℝ) / 2) : ℝ)
+  have hscaled := congrArg (fun z : ℂ ↦ z / (qExpansion 1 f).coeff 1 / (w m * w n)) hmn
+  refine Eq.trans ?_ (hscaled.trans ?_)
+  · simp only [unitaryHeckeCoeff_def, w, div_eq_mul_inv, mul_inv_rev]
+    ring
+  simp only [Finset.sum_div, w]
   refine Finset.sum_congr rfl fun d hd ↦ ?_
   obtain ⟨hdm, hdn⟩ := Nat.dvd_gcd_iff.mp (Nat.dvd_of_mem_divisors hd)
   have hd₂ : d ^ 2 ∣ m * n := by simpa only [sq] using Nat.mul_dvd_mul hdm hdn
@@ -197,7 +168,8 @@ theorem unitaryHeckeCoeff_mul_eq_sum_divisors_gcd (m n : ℕ) :
     Real.div_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity) (by positivity),
     Real.sq_rpow_div_two (Nat.cast_nonneg d), Real.rpow_intCast]
   push_cast
-  rw [div_div_eq_mul_div, div_mul_eq_mul_div, mul_comm ((d : ℂ) ^ (k - 1))]
+  simp only [div_eq_mul_inv, mul_inv_rev, inv_inv]
+  ring
 
 include h in
 /-- The unitary coefficients form a normalized Hecke eigensequence with second
@@ -208,9 +180,8 @@ theorem isHeckeEigensequence_unitaryHeckeCoeff (hf : f ≠ 0) :
     (f.qExpansion_coeff_one_ne_zero_of_forall_prime_heckeTCuspLevelOne h hf), ?_⟩
   intro p hp m
   rw [mul_comm (f.unitaryHeckeCoeff p), f.unitaryHeckeCoeff_mul_eq_sum_divisors_gcd h,
-    mul_comm p m, ← Nat.divisors_filter_dvd_of_dvd hp.ne_zero (Nat.gcd_dvd_right m p),
-    Finset.sum_filter, hp.sum_divisors]
-  simp [Nat.dvd_gcd_iff, sq, Nat.mul_div_mul_right _ _ hp.pos, add_comm]
+    mul_comm p m, hp.sum_divisors_gcd m fun _ j ↦ f.unitaryHeckeCoeff j]
+  simp
 
 include h in
 /-- At a prime square the unitary coefficient is the square of the prime coefficient

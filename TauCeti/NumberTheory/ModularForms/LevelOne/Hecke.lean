@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.NumberTheory.Divisors
 public import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Slash
@@ -354,6 +355,39 @@ theorem qExpansion_coeff_one_heckeTCuspLevelOne (f : CuspForm 𝒮ℒ k) :
     (qExpansion 1 (heckeTCuspLevelOne k n f)).coeff 1 = (qExpansion 1 f).coeff n := by
   rw [qExpansion_coeff_heckeTCuspLevelOne]
   simp
+
+/-- The coefficient of `Tₚ f` at any index, including the constant term. -/
+theorem qExpansion_coeff_heckeTCuspLevelOne_prime (p : Nat.Primes) (f : CuspForm 𝒮ℒ k)
+    (m : ℕ) :
+    (qExpansion 1 (heckeTCuspLevelOne k p.val f)).coeff m =
+      (qExpansion 1 f).coeff (m * p.val) +
+        if p.val ∣ m then (p.val : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff (m / p.val)
+        else 0 := by
+  rw [qExpansion_coeff_heckeTCuspLevelOne,
+    p.property.sum_divisors_gcd m fun d j ↦ (d : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff j]
+  simp
+
+/-- The eigenvector equation for one prime is equivalent to the prime equations
+on the Fourier coefficients, with the same scalar. -/
+theorem heckeTCuspLevelOne_prime_eq_smul_iff (p : Nat.Primes) (f : CuspForm 𝒮ℒ k)
+    (a : ℂ) :
+    heckeTCuspLevelOne k p.val f = a • f ↔
+      ∀ m : ℕ, a * (qExpansion 1 f).coeff m = (qExpansion 1 f).coeff (m * p.val) +
+        if p.val ∣ m then (p.val : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff (m / p.val)
+        else 0 := by
+  rw [eq_comm, ← (CuspForm.qExpansion_injective one_pos one_mem_strictPeriods_SL).eq_iff,
+    PowerSeries.ext_iff]
+  simp only [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL,
+    PowerSeries.coeff_smul, smul_eq_mul, qExpansion_coeff_heckeTCuspLevelOne_prime]
+
+/-- For an eigenvector of `Tₙ` with nonzero first coefficient, the eigenvalue is
+the ratio of its `n`-th and first Fourier coefficients. -/
+theorem eq_div_of_heckeTCuspLevelOne_eq_smul (f : CuspForm 𝒮ℒ k) {a : ℂ}
+    (h1 : (qExpansion 1 f).coeff 1 ≠ 0) (ha : heckeTCuspLevelOne k n f = a • f) :
+    a = (qExpansion 1 f).coeff n / (qExpansion 1 f).coeff 1 := by
+  rw [eq_div_iff h1, ← qExpansion_coeff_one_heckeTCuspLevelOne k n f, ha]
+  simp only [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL,
+    PowerSeries.coeff_smul, smul_eq_mul]
 
 /-- The constant coefficient of `Tₙ f` is `a₀(Tₙ f) = (∑_{d ∣ n} d^(k-1)) a₀(f)`. -/
 theorem qExpansion_coeff_zero_heckeTLevelOne (f : ModularForm 𝒮ℒ k) :
