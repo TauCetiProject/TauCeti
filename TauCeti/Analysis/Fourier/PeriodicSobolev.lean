@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Sobolev.Circle.Basic
 import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Periodic Sobolev norms through Fourier coefficients
@@ -79,8 +80,7 @@ theorem fourierSobolevNorm_sq (l : ℕ) (u : ℝ → ℂ) :
 private theorem coe_mul_nnnorm_sq (a : ℝ≥0) (z : ℂ) :
     (a : ℝ≥0∞) * (‖z‖₊ : ℝ≥0∞) ^ 2 = ENNReal.ofReal ((a : ℝ) * ‖z‖ ^ 2) := by
   rw [← ENNReal.coe_pow, ← ENNReal.coe_mul, ← ENNReal.ofReal_coe_nnreal]
-  push_cast
-  rfl
+  simp only [NNReal.coe_mul, NNReal.coe_pow, coe_nnNorm]
 
 /-- The periodic Sobolev seminorm with real summands embedded in `ℝ≥0∞`. -/
 theorem fourierSobolevSeminorm_eq_rpow_tsum (m : ℕ) (u : ℝ → ℂ) :
@@ -124,12 +124,7 @@ theorem fourierSobolevSeminorm_sq_eq_integral (m : ℕ) (u : ℝ → ℂ) (hu : 
       ENNReal.ofReal ((2 * π)⁻¹ * ∫ x in (0 : ℝ)..2 * π, ‖iteratedDeriv m u x‖ ^ 2) := by
   set g := iteratedDeriv m u
   have hg : Continuous g := hu.continuous_iteratedDeriv m le_rfl
-  have hL2 : MemLp g 2 (volume.restrict (Ioc 0 (2 * π))) := by
-    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
-      (hg.continuousOn (s := Icc 0 (2 * π)))
-    refine MemLp.of_bound hg.aestronglyMeasurable C ?_
-    exact (ae_restrict_iff' measurableSet_Ioc).2
-      (Filter.Eventually.of_forall fun x hx ↦ hC x (Ioc_subset_Icc_self hx))
+  have hL2 : MemLp g 2 (volume.restrict (Ioc 0 (2 * π))) := hg.memLp_restrict_Ioc 2
   have hP := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos hL2
   rw [sub_zero, smul_eq_mul] at hP
   rw [fourierSobolevSeminorm_sq, ← hP.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
@@ -139,6 +134,32 @@ theorem fourierSobolevSeminorm_sq_eq_integral (m : ℕ) (u : ℝ → ℂ) (hu : 
   push_cast
   congr 1
   simp [norm_pow, mul_pow, ← pow_mul, mul_comm m]
+
+private theorem fourierTerm_le_circleTerm (l : ℕ) (k : ℤ) (z : ℂ) :
+    (1 + |(k : ℝ)| ^ (2 * l)) * ‖z‖ ^ 2 ≤ 2 * (CircleSobolev.weight l k * ‖z‖) ^ 2 := by
+  rw [CircleSobolev.weight_natCast, mul_pow, ← pow_mul, mul_comm l, ← mul_assoc]
+  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+  simpa only [one_pow] using pow_add_pow_le' (n := 2 * l) zero_le_one (abs_nonneg (k : ℝ))
+
+private theorem circleTerm_le_fourierTerm (l : ℕ) (k : ℤ) (z : ℂ) :
+    (CircleSobolev.weight l k * ‖z‖) ^ 2 ≤ 4 ^ l * ((1 + |(k : ℝ)| ^ (2 * l)) * ‖z‖ ^ 2) := by
+  rw [CircleSobolev.weight_natCast, mul_pow, ← pow_mul, mul_comm l, ← mul_assoc]
+  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+  refine (add_pow_le zero_le_one (abs_nonneg (k : ℝ)) (2 * l)).trans ?_
+  rw [one_pow, show (4 : ℝ) ^ l = 2 ^ (2 * l) by rw [pow_mul]; norm_num]
+  gcongr
+  · norm_num
+  · omega
+
+private theorem fourierSobolevNorm_eq_ofReal_sqrt (l : ℕ) (u : ℝ → ℂ)
+    (hs : Summable fun k : ℤ ↦ (1 + |(k : ℝ)| ^ (2 * l)) *
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2) :
+    fourierSobolevNorm l u = ENNReal.ofReal √(∑' k : ℤ, (1 + |(k : ℝ)| ^ (2 * l)) *
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2) := by
+  -- Summability lets us take the square root in ℝ before embedding the result.
+  rw [fourierSobolevNorm_eq_rpow_tsum, ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hs,
+    ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity) (by norm_num),
+    ← Real.sqrt_eq_rpow]
 
 /-- **Comparison with the Sobolev space on the circle.** The norm `‖u‖_l` is finite exactly when
 the Fourier coefficients of `u` form an element `a` of `CircleSobolev l ℂ`, and then
@@ -153,20 +174,9 @@ theorem fourierSobolevNorm_comparable_circleSobolev (l : ℕ) (u : ℝ → ℂ) 
   set w : ℤ → ℝ := fun k ↦ (1 + |(k : ℝ)| ^ (2 * l)) * ‖c k‖ ^ 2
   set W : ℤ → ℝ := fun k ↦ (CircleSobolev.weight l k * ‖c k‖) ^ 2
   have hw0 : ∀ k, 0 ≤ w k := fun k ↦ by positivity
-  have hW : ∀ k, W k = (1 + |(k : ℝ)|) ^ (2 * l) * ‖c k‖ ^ 2 := fun k ↦ by
-    simp only [W, CircleSobolev.weight_natCast, mul_pow, ← pow_mul, mul_comm l]
-  have hwW : ∀ k, w k ≤ 2 * W k := fun k ↦ by
-    rw [hW, ← mul_assoc]
-    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-    simpa only [one_pow] using pow_add_pow_le' (n := 2 * l) zero_le_one (abs_nonneg (k : ℝ))
-  have hWw : ∀ k, W k ≤ 4 ^ l * w k := fun k ↦ by
-    rw [hW, ← mul_assoc]
-    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-    refine (add_pow_le zero_le_one (abs_nonneg (k : ℝ)) (2 * l)).trans ?_
-    rw [one_pow, show (4 : ℝ) ^ l = 2 ^ (2 * l) by rw [pow_mul]; norm_num]
-    gcongr
-    · norm_num
-    · omega
+  -- Compare the squared contributions of each frequency before summing.
+  have hwW : ∀ k, w k ≤ 2 * W k := fun k ↦ fourierTerm_le_circleTerm l k (c k)
+  have hWw : ∀ k, W k ≤ 4 ^ l * w k := fun k ↦ circleTerm_le_fourierTerm l k (c k)
   have hsum : Summable w ↔ Summable W :=
     ⟨fun h ↦ (h.mul_left (4 ^ l)).of_nonneg_of_le (fun k ↦ by positivity) hWw,
       fun h ↦ (h.mul_left 2).of_nonneg_of_le hw0 hwW⟩
@@ -182,14 +192,13 @@ theorem fourierSobolevNorm_comparable_circleSobolev (l : ℕ) (u : ℝ → ℂ) 
   have hws : Summable w := hsum.2 hWs.summable
   have hT := hasSum_le hwW hws.hasSum (hWs.mul_left 2)
   have hT' := hasSum_le hWw hWs (hws.hasSum.mul_left (4 ^ l))
-  have hn : fourierSobolevNorm l u = ENNReal.ofReal √(∑' k, w k) := by
-    rw [hnorm, ← ENNReal.ofReal_tsum_of_nonneg hw0 hws,
-      ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg hw0) (by norm_num), ← Real.sqrt_eq_rpow]
-  rw [hn]
+  -- Take square roots of the two bounds on the real sums.
+  rw [fourierSobolevNorm_eq_ofReal_sqrt l u hws]
   constructor
   · refine ENNReal.ofReal_le_ofReal ((Real.sqrt_le_sqrt hT).trans_eq ?_)
     rw [Real.sqrt_mul zero_le_two, Real.sqrt_sq (norm_nonneg _)]
-  · rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_pow zero_le_two,
+  · -- Bring the factor 2^l inside ofReal to compare real quantities.
+    rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_pow zero_le_two,
       ← ENNReal.ofReal_mul (by positivity)]
     refine ENNReal.ofReal_le_ofReal ?_
     calc ‖a‖ = √(‖a‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
