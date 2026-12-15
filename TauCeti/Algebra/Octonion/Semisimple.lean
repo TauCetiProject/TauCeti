@@ -419,6 +419,11 @@ private theorem coe_torusSL (a b : Kˣ) :
     (torusSL a b : Matrix (Fin 3) (Fin 3) K) = diagonal ![(a : K), b, ↑(a * b)⁻¹] :=
   (rfl)
 
+/-- The element `torusSL a b` of `SL₃(K)` is a diagonal matrix. -/
+private theorem isDiag_torusSL (a b : Kˣ) : (torusSL a b : Matrix (Fin 3) (Fin 3) K).IsDiag := by
+  rw [coe_torusSL]
+  exact isDiag_diagonal _
+
 /-- The diagonal element `diag(a, b, (a b)⁻¹)` of the long-root `SL₃` in `Aut(𝕆)`. -/
 private abbrev torusAut (a b : Kˣ) : automorphismGroup K (Octonion K) :=
   specialLinearAut (torusSL a b)
@@ -432,8 +437,7 @@ variable [NeZero (2 : K)]
 private theorem charpoly_torusAut (a b : Kˣ) :
     (restrictImaginary (torusAut a b) : imaginary K ≃ₗ[K] imaginary K).toLinearMap.charpoly =
       ((1 ::ₘ (torusRoots a b).map Units.val).map fun x => X - C x).prod := by
-  rw [charpoly_restrictImaginary_specialLinearAut_of_isDiag (by
-    rw [coe_torusSL]; exact isDiag_diagonal _)]
+  rw [charpoly_restrictImaginary_specialLinearAut_of_isDiag (isDiag_torusSL a b)]
   simp only [coe_torusSL, diagonal_apply_eq, Fin.prod_univ_three, torusRoots, Multiset.map_cons,
     Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton, Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons,
@@ -489,11 +493,9 @@ private theorem isConj_torusAut_graph (a b : Kˣ) :
   refine isConj_iff.2 ⟨graphAut, ?_⟩
   rw [torusAut, torusAut, graphAut_inv, graphAut_mul_specialLinearAut_mul_graphAut]
   refine congrArg specialLinearAut (Subtype.ext ?_)
-  have hA : (torusSL a b : Matrix (Fin 3) (Fin 3) K).IsDiag := by
-    rw [coe_torusSL]; exact isDiag_diagonal _
   have e : (a * b * b⁻¹)⁻¹ = a⁻¹ := by group
   rw [SpecialLinearGroup.coe_typeAGraphAutomorphism,
-    SpecialLinearGroup.adjugate_eq_diagonal_inv_of_isDiag hA, diagonal_transpose,
+    SpecialLinearGroup.adjugate_eq_diagonal_inv_of_isDiag (isDiag_torusSL a b), diagonal_transpose,
     coe_typeAGraphConjugator_two, coe_torusSL, coe_torusSL, e]
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -577,8 +579,7 @@ omit [NeZero (2 : K)] in
 private theorem exists_eq_torusSL {A : SpecialLinearGroup (Fin 3) K}
     (hA : (A : Matrix (Fin 3) (Fin 3) K).IsDiag) : ∃ a b : Kˣ, A = torusSL a b := by
   have hprod : A 0 0 * A 1 1 * A 2 2 = 1 := by
-    simpa only [det_diagonal, Fin.prod_univ_three, diag_apply] using
-      (congrArg det hA.diagonal_diag).trans A.prop
+    simpa only [Fin.prod_univ_three] using SpecialLinearGroup.prod_diag_eq_one_of_isDiag hA
   have h0 : A 0 0 ≠ 0 := left_ne_zero_of_mul (left_ne_zero_of_mul_eq_one hprod)
   have h1 : A 1 1 ≠ 0 := right_ne_zero_of_mul (left_ne_zero_of_mul_eq_one hprod)
   refine ⟨Units.mk0 _ h0, Units.mk0 _ h1, Subtype.ext ?_⟩
