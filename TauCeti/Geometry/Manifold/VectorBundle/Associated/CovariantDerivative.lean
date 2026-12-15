@@ -641,7 +641,7 @@ theorem covariantDerivative_continuousLinearMap
   set e₁ := trivializationAt F₁ (AssociatedBundle G P F₁) x
   have hx := mem_baseSet_trivializationAt G P x
   have hu : MDifferentiableAt IB 𝓘(ℝ, F₁) (fun y ↦ (e₁ ⟨y, σ y⟩).2) x :=
-    (mdifferentiableAt_section IB σ).1 hσ
+    (mdifferentiableAt_section_iff IB σ).1 hσ
   -- In the preferred charts the section `L σ` has coordinate `L (u y)`.
   have hcoord : ∀ᶠ y in 𝓝 x,
       (trivializationAt F₂ (AssociatedBundle G P F₂) x
