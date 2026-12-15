@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
@@ -73,8 +74,10 @@ theorem IsHermitian.abs_iSup_eigenvalues_sub_le_norm {A B : Matrix n n 𝕜} (hA
   -- `1`-Lipschitz on Hermitian matrices too.
   have h := TauCeti.lipschitzWith_finset_sup'_apply Finset.univ_nonempty (K := fun _ ↦ 1)
     (f := fun i (A : {A : Matrix n n 𝕜 // A.IsHermitian}) ↦ A.property.eigenvalues i) fun i _ ↦ by
-      simpa only [IsHermitian.eigenvalues, Function.comp_def, one_mul] using
-        (LipschitzWith.eval _).comp (lipschitzWith_eigenvalues₀ (n := n) (𝕜 := 𝕜))
+      simpa only [Function.comp_def, Function.eval_apply,
+        IsHermitian.eigenvalues₀_equivOfCardEq_symm, one_mul] using
+        (LipschitzWith.eval ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm i)).comp
+          (lipschitzWith_eigenvalues₀ (n := n) (𝕜 := 𝕜))
   simpa only [Finset.sup_const Finset.univ_nonempty, Finset.sup'_univ_eq_ciSup, Subtype.dist_eq,
     dist_eq_norm, Real.norm_eq_abs, NNReal.coe_one, one_mul] using h.dist_le_mul ⟨A, hA⟩ ⟨B, hB⟩
 
