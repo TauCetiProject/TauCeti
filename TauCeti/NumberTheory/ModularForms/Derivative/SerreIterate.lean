@@ -116,6 +116,7 @@ theorem serreIter_add (hf : MDiff f) (hg : MDiff g) (k : ℤ) (j : ℕ) :
 /-- The normalized derivative `D` commutes with scalar multiplication. Unlike
 `Derivative.normalizedDerivOfComplex_smul`, no holomorphy is needed, since the derivative of
 `c • F` is `c` times the derivative of `F` even where `F` is not differentiable. -/
+@[simp]
 theorem normalizedDerivOfComplex_smul' (c : ℂ) (F : ℍ → ℂ) :
     Derivative.normalizedDerivOfComplex (c • F) = c • Derivative.normalizedDerivOfComplex F := by
   ext τ
@@ -135,6 +136,7 @@ theorem serreDerivative_smul' (k c : ℂ) (F : ℍ → ℂ) :
 
 /-- Iterated Serre derivatives commute with scalar multiplication. No holomorphy is needed, by
 `TauCeti.serreDerivative_smul'`. -/
+@[simp]
 theorem serreIter_smul (c : ℂ) (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
     serreIter k j (c • f) = c • serreIter k j f := by
   induction j with
