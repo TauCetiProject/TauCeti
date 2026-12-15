@@ -236,10 +236,9 @@ theorem one_add_norm_sq_rpow_le_of_norm_sub_le_one [SeminormedAddCommGroup E] {x
         rw [← Real.rpow_add two_pos]
         ring_nf
 
-omit [SeminormedAddGroup E] in
 /-- Within distance `⟨y⟩ / 2` of `y`, the squares of the Japanese brackets of `x` and `y` are
 comparable: each is at most four times the other. -/
-theorem one_add_norm_sq_le_four_mul_of_norm_sub_le [SeminormedAddCommGroup E] {x y : E}
+theorem one_add_norm_sq_le_four_mul_of_norm_sub_le {x y : E}
     (h : ‖x - y‖ ≤ √(1 + ‖y‖ ^ 2) / 2) :
     1 + ‖x‖ ^ 2 ≤ 4 * (1 + ‖y‖ ^ 2) ∧ 1 + ‖y‖ ^ 2 ≤ 4 * (1 + ‖x‖ ^ 2) := by
   have hr : ‖x - y‖ ^ 2 ≤ (1 + ‖y‖ ^ 2) / 4 := by
