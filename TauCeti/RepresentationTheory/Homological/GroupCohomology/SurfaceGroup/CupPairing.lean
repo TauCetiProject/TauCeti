@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
 # The cup product pairing on the first cohomology of a closed surface group
@@ -159,11 +160,6 @@ private theorem cup_handle_coboundary (hB : TauCeti.Representation.IsInvariantFo
     cup_step_coboundary hB hc']
   simp only [inv_mul_cancel_right, map_sub]
   ring
-
-/-- `B u (σ p y) = B (σ p⁻¹ u) y` for an invariant form. -/
-private theorem apply_rep_eq (hB : TauCeti.Representation.IsInvariantForm σ B) (p : F) (u y : V) :
-    B u (σ p y) = B (σ p⁻¹ u) y := by
-  rw [← hB.apply p (σ p⁻¹ u) y, self_inv_apply]
 
 /-- **One handle of a tuple pairing to zero with everything.** Let `c` be a cocycle vanishing at
 `q`, and suppose the coefficients of the values at `a` and `b` in the cup product with `c`
@@ -511,7 +507,7 @@ theorem nondegenerate_orientableCupPairing [FiniteDimensional k V]
       (h : ∀ y, B (foxMap σ p₂ v) (σ p₂ y) - B (foxMap σ p₁ v) (σ p₁ y) = 0) :
       σ p₂⁻¹ (foxMap σ p₂ v) = σ p₁⁻¹ (foxMap σ p₁ v) := by
     refine sub_eq_zero.mp (hB'.1 _ fun y ↦ ?_)
-    rw [map_sub, LinearMap.sub_apply, ← apply_rep_eq hσ, ← apply_rep_eq hσ, h]
+    rw [map_sub, LinearMap.sub_apply, hσ.apply_left, hσ.apply_left, inv_inv, inv_inv, h]
   have key (n : ℕ) (hn : n ≤ g) : foxMap σ (handlePrefix g n) v = 0 ∧
       ∀ j : Fin g, (j : ℕ) < n → v (.a j) = 0 ∧ v (.b j) = 0 := by
     induction n with
@@ -606,10 +602,9 @@ theorem forall_orientableCocyclesPairing_eq_zero_iff [FiniteDimensional k V]
 it makes `H¹(S⁺(g, 0), V)` a symplectic vector space when `B` is nondegenerate. -/
 theorem isAlt_orientableH1Pairing [NeZero (2 : k)]
     (hB : TauCeti.Representation.IsInvariantForm ρ B) (hBs : B.IsSymm) :
-    (orientableH1Pairing ρ B hB hBs).IsAlt := fun x ↦ by
-  have h := orientableH1Pairing_swap hB hBs x x
-  have h2 : 2 * orientableH1Pairing ρ B hB hBs x x = 0 := by linear_combination h
-  exact (mul_eq_zero.mp h2).resolve_left two_ne_zero
+    (orientableH1Pairing ρ B hB hBs).IsAlt :=
+  .of_neg_eq_flip (fun a b h ↦ by simpa [two_ne_zero] using h) fun x y ↦
+    (orientableH1Pairing_swap hB hBs x y).symm
 
 /-- **Poincaré duality in degree one for closed surface groups.** For a symmetric nondegenerate
 invariant form on a finite-dimensional `V`, the cup product pairing on `H¹(S⁺(g, 0), V)` is
