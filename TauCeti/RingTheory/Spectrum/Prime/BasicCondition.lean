@@ -18,14 +18,14 @@ import TauCeti.Topology.Homeomorph.SetCongr
 
 A basic condition on a commutative ring `A` is a pair `(a, s)` of an ideal `a` and an element
 `s`. It denotes the locally closed subset `V(a) ∩ D(s)` of `Spec A`. Its coordinate ring is
-`(A ⧸ a)[1/s̄]`, the localization of the quotient away from the image of `s`.
+`(A ⧸ a)[1/s]`, the localization of the quotient away from the image of `s`.
 
 ## Main definitions
 
 * `TauCeti.BasicCondition`: a pair of an ideal (the equations) and an element (the inequation).
 * `TauCeti.BasicCondition.carrier`: the primes `p` with `a ≤ p` and `s ∉ p`.
-* `TauCeti.BasicCondition.coordinateRing`: the ring `(A ⧸ a)[1/s̄]`.
-* `TauCeti.BasicCondition.coefficientMap`: the ring map `A →+* (A ⧸ a)[1/s̄]`.
+* `TauCeti.BasicCondition.coordinateRing`: the ring `(A ⧸ a)[1/s]`.
+* `TauCeti.BasicCondition.coefficientMap`: the ring map `A →+* (A ⧸ a)[1/s]`.
 * `TauCeti.BasicCondition.lift`: the ring map out of the coordinate ring that a ring map
   `f : A →+* B` with `f a = 0` and `f s` a unit induces.
 * `TauCeti.BasicCondition.toResidueField`: the map from the coordinate ring to the residue field
@@ -187,7 +187,7 @@ noncomputable def primeSpectrumHomeomorph : PrimeSpectrum c.coordinateRing ≃�
     (Homeomorph.setCongr c.range_comap_coefficientMap)
 
 @[simp]
-theorem coe_primeSpectrumHomeomorph_apply (y : PrimeSpectrum c.coordinateRing) :
+theorem primeSpectrumHomeomorph_apply_coe (y : PrimeSpectrum c.coordinateRing) :
     (c.primeSpectrumHomeomorph y : PrimeSpectrum A) = comap c.coefficientMap y := by
   -- `Homeomorph.setCongr` keeps the underlying point and changes only the membership proof.
   simp only [primeSpectrumHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply]
