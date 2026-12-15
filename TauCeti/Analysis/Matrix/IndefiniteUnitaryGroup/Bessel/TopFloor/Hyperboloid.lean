@@ -21,21 +21,20 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 # The hyperboloid measure and top-floor chart law over `ℂ`
 
 For the split unitary group `G₁` of `ϱ` hyperbolic planes plus `V_ϱ = X₀ ⊕ ℂ z` (`X₀ = ℂ^κ`,
-`h(z, z) = -1`), this file defines pushforward measures carried by the hyperboloids `h(v, v) = Γ`
-in `V_ϱ` and relates the top-floor chart law of `TauCeti.floorChart` to the hyperboloid
-`h(v, v) = -1`.
+`h(z, z) = -1`), this file defines pushforward measures along `TauCeti.hyperboloidPoint` in `V_ϱ`
+(carried by `h(v, v) = Γ` under `OpensMeasurableSpace (unitaryGroup κ ℂ)`) and relates the
+top-floor chart law of `TauCeti.floorChart` to `TauCeti.hyperboloidMeasure` at `Γ = -1`.
 
 Given `k₀ ∈ κ`, a measure `μ` on `U(κ)`, and `Γ : ℝ`, `TauCeti.hyperboloidPoint ϱ k₀ Γ` sends
 `(c, u)` to `√(Γ + |c|²) (u x_{k₀}) + c z` (zero off `V_ϱ`), and pushing forward
 `1_{0 < Γ + |c|²} (2 π^k (Γ + |c|²)^{k-1} / (k - 1)!) dc × dμ(u)` defines
-`TauCeti.hyperboloidMeasure ϱ k₀ μ Γ`. When `μ` is the normalized Haar measure on `U(κ)` (and
-`κ` is nonempty), this is the polar-coordinate (geometric) measure on the hyperboloid
-`h(v, v) = Γ`; for any `SFinite μ` with `OpensMeasurableSpace (unitaryGroup κ ℂ)`, it satisfies
-the iterated-integral formula `TauCeti.lintegral_hyperboloidMeasure`. For each floor `l`,
-`TauCeti.floorChartLaw ϱ k₀ l` is the image of `TauCeti.floorChartDensity ϱ κ l c dc` under
-`c ↦ (floorChart ϱ k₀ l c)⁻¹`. On the top floor `l = ϱ`, for any s-finite inversion-invariant
-measure `μ` on `U(κ)`, the orbit map `σ ↦ σ⁻¹ z` carries
-`floorChartLaw ϱ k₀ ϱ ∗ₘ (splitInclusion ϱ 1)_* μ` to `hyperboloidMeasure ϱ k₀ μ (-1)`
+`TauCeti.hyperboloidMeasure ϱ k₀ μ Γ`. Under `OpensMeasurableSpace (unitaryGroup κ ℂ)`, this
+measure is carried by the hyperboloid `h(v, v) = Γ` (`TauCeti.ae_hyperboloidMeasure`), and under
+`SFinite μ` it satisfies the iterated-integral formula `TauCeti.lintegral_hyperboloidMeasure`.
+For each floor `l`, `TauCeti.floorChartLaw ϱ k₀ l` is the image of
+`TauCeti.floorChartDensity ϱ κ l c dc` under `c ↦ (floorChart ϱ k₀ l c)⁻¹`. On the top floor
+`l = ϱ`, for any s-finite inversion-invariant measure `μ` on `U(κ)`, the orbit map `σ ↦ σ⁻¹ z`
+carries `floorChartLaw ϱ k₀ ϱ ∗ₘ (splitInclusion ϱ 1)_* μ` to `hyperboloidMeasure ϱ k₀ μ (-1)`
 (`TauCeti.map_inv_mulVec_single_z_floorChartLaw_top_mconv`).
 
 ## Main definitions and results
@@ -43,8 +42,8 @@ measure `μ` on `U(κ)`, the orbit map `σ ↦ σ⁻¹ z` carries
 * `TauCeti.hyperboloidPoint`, `TauCeti.hyperboloidDensity`, `TauCeti.hyperboloidMeasure`,
   `TauCeti.star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint`,
   `TauCeti.ae_hyperboloidMeasure`, `TauCeti.lintegral_hyperboloidMeasure`: hyperboloid
-  parametrization, radial density, and pushforward measure carried by `h(v, v) = Γ` (the geometric
-  polar-coordinate measure when `μ` is normalized Haar measure on `U(κ)` and `κ` is nonempty).
+  parametrization, radial density, and pushforward measure (carried by `h(v, v) = Γ` under
+  `OpensMeasurableSpace (unitaryGroup κ ℂ)`).
 * `TauCeti.floorChartDensity`, `TauCeti.floorChartLaw`, `TauCeti.measurable_floorChart`,
   `TauCeti.lintegral_floorChartLaw`: floor chart densities, measurability, and laws `L_l` on `G₁`.
 * `TauCeti.map_inv_mulVec_single_z_floorChartLaw_top_mconv`: orbit law of
@@ -149,9 +148,8 @@ theorem star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint {ϱ :
   rw [hblock, hunit, Complex.star_def, Complex.conj_mul', Complex.ofReal_add, Complex.ofReal_pow,
     add_sub_cancel_right]
 
-/-- The radial density `1_{0 < Γ + ‖c‖²} (2 π^k (Γ + ‖c‖²)^{k-1} / (k - 1)!)` of the hyperboloid
-`h(v, v) = Γ` on `ℂ`, where `k = Fintype.card κ` (with the geometric hyperboloid-density
-interpretation for nonempty `κ`). -/
+/-- The radial density `1_{0 < Γ + ‖c‖²} (2 π^k (Γ + ‖c‖²)^{k-1} / (k - 1)!)` on `ℂ`, where
+`k = Fintype.card κ`. -/
 noncomputable def hyperboloidDensity (κ : Type*) [Fintype κ] (Γ : ℝ) (c : ℂ) : ℝ≥0∞ :=
   if 0 < Γ + ‖c‖ ^ 2 then
     ENNReal.ofReal (2 * π ^ Fintype.card κ * (Γ + ‖c‖ ^ 2) ^ (Fintype.card κ - 1) /
@@ -217,11 +215,9 @@ theorem one_le_norm_of_hyperboloidDensity_neg_one_ne_zero {κ : Type*} [Fintype 
   nlinarith [norm_nonneg c]
 
 /-- The pushforward of `hyperboloidDensity κ Γ c dc × dμ(u)` under `hyperboloidPoint ϱ k₀ Γ` on
-`ℂ^{BesselIndex ϱ κ}`, carried by the hyperboloid `h(v, v) = Γ` of `V_ϱ = X₀ ⊕ ℂ z` (extended by
-zero off `V_ϱ`). When `μ` is the normalized Haar measure on `U(κ)` (and `κ` is nonempty), this is
-the polar-coordinate (geometric) measure on `h(v, v) = Γ`; under `SFinite μ` and
-`OpensMeasurableSpace (unitaryGroup κ ℂ)`, it satisfies the iterated-integral formula
-`TauCeti.lintegral_hyperboloidMeasure`. -/
+`ℂ^{BesselIndex ϱ κ}`. Under `OpensMeasurableSpace (unitaryGroup κ ℂ)`, it is carried by the
+hyperboloid `h(v, v) = Γ` (`TauCeti.ae_hyperboloidMeasure`); under `SFinite μ` as well, it
+satisfies the iterated-integral formula `TauCeti.lintegral_hyperboloidMeasure`. -/
 noncomputable def hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ)]
     (μ : Measure (unitaryGroup κ ℂ)) (Γ : ℝ) : Measure (BesselIndex ϱ κ → ℂ) :=
   ((volume.prod μ).withDensity fun p : ℂ × unitaryGroup κ ℂ ↦
@@ -275,16 +271,14 @@ theorem lintegral_hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (un
   simp only [Pi.mul_apply]
 
 /-- The **chart density `d_l(c)`** of floor `l`: `|c|^{2(k-1)+4(ϱ-l)}` for `l < ϱ`, and
-`hyperboloidDensity κ (-1) c` for `l ≥ ϱ`, where `k = Fintype.card κ` (giving the geometric
-floor-chart density when `κ` is nonempty). -/
+`hyperboloidDensity κ (-1) c` for `l ≥ ϱ`, where `k = Fintype.card κ`. -/
 noncomputable def floorChartDensity (ϱ : ℕ) (κ : Type*) [Fintype κ] (l : ℕ) (c : ℂ) : ℝ≥0∞ :=
   if l < ϱ then
     ‖c‖ₑ ^ (2 * (Fintype.card κ - 1) + 4 * (ϱ - l))
   else
     hyperboloidDensity κ (-1) c
 
-/-- Below the top floor (`l < ϱ`), `floorChartDensity` is `|c|^{2(k-1)+4(ϱ-l)}` (with the
-geometric floor-chart density interpretation when `κ` is nonempty). -/
+/-- Below the top floor (`l < ϱ`), `floorChartDensity` is `|c|^{2(k-1)+4(ϱ-l)}`. -/
 theorem floorChartDensity_of_lt (ϱ : ℕ) (κ : Type*) [Fintype κ] {l : ℕ} (hl : l < ϱ) (c : ℂ) :
     floorChartDensity ϱ κ l c = ‖c‖ₑ ^ (2 * (Fintype.card κ - 1) + 4 * (ϱ - l)) := by
   simp [floorChartDensity, hl]

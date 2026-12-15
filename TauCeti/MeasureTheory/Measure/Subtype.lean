@@ -334,8 +334,9 @@ theorem lintegral_map_of_measurableEmbedding_domRestrict
     {f : α → β} (hf : MeasurableEmbedding (s.domRestrict f)) (g : β → ℝ≥0∞) :
     ∫⁻ y, g y ∂ν.map f = ∫⁻ x, g (f x) ∂ν := by
   obtain ⟨t, ht, ht_meas, hts⟩ :=
-    Filter.IsMeasurablyGenerated.exists_measurable_subset (show s ∈ ae ν from hν)
-  have hres : ν.restrict t = ν := Measure.restrict_eq_self_of_ae_mem ht
+    Filter.IsMeasurablyGenerated.exists_measurable_subset (Filter.eventually_mem_set.mp hν)
+  have hres : ν.restrict t = ν :=
+    Measure.restrict_eq_self_of_ae_mem (Filter.eventually_mem_set.mpr ht)
   have ht_emb : MeasurableEmbedding (t.domRestrict f) :=
     hf.comp (ht_meas.measurableEmbedding_inclusion hts)
   have hf_ae : AEMeasurable f (ν.restrict t) :=
