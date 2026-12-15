@@ -69,7 +69,8 @@ theorem pointsMulEquiv_mapPointsFunctor_geckGeneratedWeightTorusCoordinateMap
         ((CommHopfAlgCat.Hom.mapPointsFunctor (t.geckGeneratedCoordinateMap ht R)).app A
           ((CommHopfAlgCat.Hom.mapPointsFunctor
             (t.geckGeneratedWeightTorusCoordinateMap ht R)).app A q)) =
-      diagGL (fun i ↦ torusCharacter (SplitTorus.pointsMulEquiv q) (t.geckWeightFin ht i)) := by
+      Matrix.GeneralLinearGroup.diagonal (fun i ↦ torusCharacter (SplitTorus.pointsMulEquiv q)
+          (t.geckWeightFin ht i)) := by
   rw [← CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
     CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, _root_.CommHopfAlgCat.hom_comp,
     hom_geckGeneratedWeightTorusCoordinateMap_comp_hom_geckGeneratedCoordinateMap]
@@ -151,7 +152,8 @@ theorem mem_map_quotientPointsSubgroup_geckGeneratedWeightTorusDefiningIdeal_iff
         (t.geckGeneratedWeightTorusDefiningIdeal ht R hwt) A).map
         ((GeneralLinear.pointsMulEquiv (R := R) (t.geckDim ht)).toMonoidHom.comp
           ((CommHopfAlgCat.Hom.mapPointsFunctor (t.geckGeneratedCoordinateMap ht R)).app A).hom) ↔
-      ∃ s : Fin t.rank → Aˣ, diagGL (fun i ↦ torusCharacter s (t.geckWeightFin ht i)) = g := by
+      ∃ s : Fin t.rank → Aˣ, Matrix.GeneralLinearGroup.diagonal (fun i ↦
+          torusCharacter s (t.geckWeightFin ht i)) = g := by
   rw [geckGeneratedWeightTorusDefiningIdeal,
     HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range_mapPointsFunctor]
   simp only [Subgroup.mem_map, MonoidHom.mem_range]

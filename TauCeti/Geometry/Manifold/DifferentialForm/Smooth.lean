@@ -719,7 +719,7 @@ theorem mdifferentiableAt_apply_vectorField (φ : SmoothForm I M F k)
     (hV : ∀ i, MDifferentiableAt I I.tangent (fun y ↦ (V i y : TangentBundle I M)) x) :
     MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ φ.val y (V · y)) x := by
   have h := (φ.mdifferentiableAt x).continuousAlternatingMap_bundle_apply (b := id) hV
-  simpa using ((mdifferentiableAt_totalSpace _ _).1 h).2
+  simpa using ((mdifferentiableAt_totalSpace_iff _ _).1 h).2
 
 /-- The smooth section underlying a fixed-coefficient smooth form. -/
 def toContMDiffSection {k : ℕ} (φ : SmoothForm I M F k) :
@@ -829,6 +829,13 @@ pointwise product. -/
 theorem coe_funSMulₗ {k : ℕ} (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
     (funSMulₗ g φ : RoughForm I M F k) = fun x ↦ g x • φ.val x :=
   (rfl)
+
+/-- The product `g φ` of a smooth form with a smooth function is supported in the support of
+`g`. -/
+theorem tsupport_funSMulₗ_subset_left {k : ℕ} (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (funSMulₗ g φ).val ⊆ _root_.tsupport g := by
+  rw [coe_funSMulₗ]
+  exact tsupport_smul_subset_left _ _
 
 /-- Multiplying twice by the members of a partition by squares, `∑ₐ Jₐ² = 1`, and summing gives
 back the form: `∑ₐ Jₐ (Jₐ φ) = φ`. -/

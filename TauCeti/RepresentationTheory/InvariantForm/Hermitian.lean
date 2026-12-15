@@ -58,6 +58,8 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
 * `Representation.isInvariantSesqForm_sumOfConjugatesSesqForm`: that sum is invariant.
 * `Representation.isPosSemidef_sumOfConjugatesSesqForm`: that sum is positive semidefinite if the
   form is.
+* `Representation.isInvariantSesqForm_iff_of_closure_eq_top`: invariance may be tested on a
+  generating set of the group.
 * `Representation.exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero`: **a
   complex representation of a finite group carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
@@ -137,6 +139,12 @@ theorem IsInvariantSesqForm.smul (c : R) (hH : IsInvariantSesqForm ρ H) :
     IsInvariantSesqForm ρ (c • H) :=
   (invariantSesqForms ρ).smul_mem c hH
 
+/-- Restricting a representation along a monoid homomorphism keeps its invariant sesquilinear
+forms invariant. -/
+theorem IsInvariantSesqForm.comp {G' : Type*} [Monoid G'] (hH : IsInvariantSesqForm ρ H)
+    (f : G' →* G) : IsInvariantSesqForm (ρ.comp f) H :=
+  isInvariantSesqForm_iff.mpr fun g x y ↦ by simpa using hH.apply (f g) x y
+
 variable [Fintype G]
 
 /-- The **sum of a sesquilinear form over the conjugates** of a representation of a finite monoid,
@@ -159,6 +167,21 @@ theorem isSymm_sumOfConjugatesSesqForm (hH : H.IsSymm) : (sumOfConjugatesSesqFor
       Finset.sum_congr rfl fun g (_ : g ∈ Finset.univ) => hH.eq (ρ g x) (ρ g y)
 
 end Monoid
+
+section GeneratingSet
+
+variable {R G V : Type*} [CommSemiring R] [StarRing R] [Group G] [AddCommMonoid V] [Module R V]
+  {ρ : Representation R G V} {H : V →ₗ⋆[R] V →ₗ[R] R}
+
+/-- **Invariance of a sesquilinear form may be tested on a generating set**: if `s` generates `G`,
+the form `H` is invariant exactly when every `ρ g` with `g ∈ s` preserves it. Positivity of `H`
+plays no role. -/
+theorem isInvariantSesqForm_iff_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s = ⊤) :
+    IsInvariantSesqForm ρ H ↔ ∀ g ∈ s, ∀ x y, H (ρ g x) (ρ g y) = H x y :=
+  isInvariantSesqForm_iff.trans
+    (forall_apply_apply_eq_iff_of_closure_eq_top ρ hs fun x y ↦ H x y)
+
+end GeneratingSet
 
 /-! ### Surjectivity of the action -/
 

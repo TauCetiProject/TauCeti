@@ -241,7 +241,7 @@ private theorem inner_prodBasis (a b : (Fin p × Fin p) ⊕ (Fin p × Fin p)) :
 
 /-- The image of `prodBasis p` under `(S, T) ↦ i S + T` spans a parallelepiped of volume one. -/
 private theorem volume_parallelepiped_iSMulAdd :
-    volume (parallelepiped fun a ↦ iSMulAdd p (prodBasis p a)) = 1 := by
+    volume (parallelepiped ℝ fun a ↦ iSMulAdd p (prodBasis p a)) = 1 := by
   obtain ⟨ε⟩ : Nonempty ((Σ _ : Fin p, Σ _ : Fin p, Fin 2) ≃
       (Fin p × Fin p) ⊕ (Fin p × Fin p)) := by
     refine Fintype.card_eq.1 ?_

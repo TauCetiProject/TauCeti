@@ -62,7 +62,7 @@ noncomputable def toWeighted :
       (V.plus.toAddSubgroup.isClosed_of_isOpen V.isRingOfIntegralElements.isOpen)
       (CompletedTensor.continuous_weightedRestrictedEquiv B hT) ?_ ?_
     · intro f hf
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
       rw [CompletedTensor.weightedRestrictedEquiv_inl]
       let φ : Hom S U :=
         { toRingHom := algebraMap A B
@@ -71,7 +71,7 @@ noncomputable def toWeighted :
       exact weighted_completion_plus_le_comap_weightedMapCompletion hT φ
         (hAB.isWeightFamily_image hT) (fun _ ↦ subset_rfl) hf
     · intro b hb
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
       rw [CompletedTensor.weightedRestrictedEquiv_inr,
         algebraMap_completion_weightedRestrictedSubring_apply]
       exact U.weightedC_mem_weighted_completion_plus _ hb
@@ -89,11 +89,11 @@ noncomputable def ofWeighted :
     refine U.weighted_completion_plus_le_comap _ W
       (CompletedTensor.continuous_weightedRestrictedEquiv_symm B hT) ?_ ?_
     · intro b hb
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
       rw [CompletedTensor.weightedRestrictedEquiv_symm_weightedC]
       exact ((S.weighted hT).completion).inr_mem_completedTensor_plus U hb
     · rintro i _ ⟨t, ht, rfl⟩
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
       -- A base scalar has the same image through either tensor inclusion, so the
       -- inverse of the weighted variable λ(t)Xᵢ is the left image of tXᵢ.
       have he : (CompletedTensor.weightedRestrictedEquiv B hT).symm

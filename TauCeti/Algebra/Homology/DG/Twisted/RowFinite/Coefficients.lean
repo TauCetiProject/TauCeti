@@ -36,6 +36,9 @@ total degree. For finite `P`, the finite-support/function equivalence recovers t
 finite twisted differential with the same right action and Koszul sign. With the algebra itself
 as coefficients, acting by right multiplication, the twisted complex is the free module `K_m`
 (`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule`).
+When the rows at the generators of a set `s` are carried by `s`, the coefficient vectors carried
+by `s` form a subcomplex
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mem_supported`).
 
 These are ordinary tensor products; no semi-free filtration, resolution or derived
 comparison is asserted.
@@ -217,6 +220,27 @@ theorem coefficientDifferential_apply_of_forall_m_eq_zero {f : P →₀ M} {x : 
   · rfl
   · rw [not_not.mp h, map_zero]
 
+/-- If the rows at the generators of `s` are carried by `s`, the coefficient differential sends
+coefficient vectors carried by `s` to coefficient vectors carried by `s`. So the coefficient
+vectors carried by `s` form a subcomplex. -/
+theorem coefficientDifferential_mem_supported {s : Set P}
+    (hs : ∀ x ∈ s, m.m x ∈ Finsupp.supported A A s) {f : P →₀ M}
+    (hf : f ∈ Finsupp.supported M R s) :
+    m.coefficientDifferential hM f ∈ Finsupp.supported M R s := by
+  classical
+  rw [← Finsupp.sum_single f, map_finsuppSum]
+  refine Submodule.sum_mem _ fun x hx ↦ ?_
+  have hxs := (Finsupp.mem_supported R f).1 hf hx
+  dsimp only
+  induction f x using DirectSum.Decomposition.inductionOn ℳ with
+  | zero => simp
+  | @homogeneous q α =>
+    rw [m.coefficientDifferential_single hM x α.property, Units.smul_def]
+    exact Submodule.add_mem _ (Finsupp.single_mem_supported R _ hxs) <| zsmul_mem
+      (Submodule.sum_mem _ fun y hy ↦ Finsupp.single_mem_supported R _
+        ((Finsupp.mem_supported A _).1 (hs x hxs) hy)) _
+  | add α β hα hβ => rw [Finsupp.single_add, map_add]; exact Submodule.add_mem _ hα hβ
+
 /-- The coefficient differential squares to zero by the balanced tensor differential law. -/
 @[simp]
 theorem coefficientDifferential_sq_zero (f : P →₀ M) :
@@ -359,6 +383,18 @@ theorem coefficientCochainComplexMap_comp {Q : Type uM} [AddCommGroup Q] [Module
   congr 1
   ext
   simp
+
+/-- Coefficient maps preserve composition of morphisms of DG right modules, in homology. -/
+@[reassoc]
+theorem homologyMap_coefficientCochainComplexMap_comp {Q : Type uM} [AddCommGroup Q] [Module R Q]
+    [Module Aᵐᵒᵖ Q] [IsScalarTower R Aᵐᵒᵖ Q] {𝒬 : ℤ → Submodule R Q} [DirectSum.Decomposition 𝒬]
+    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece 𝒬]
+    {dQ : Q →ₗ[R] Q} (hQ : IsDGRightModule hA 𝒬 dQ)
+    (f : DGRightModuleHom hM hN) (g : DGRightModuleHom hN hQ) (i : ℤ) :
+    HomologicalComplex.homologyMap (m.coefficientCochainComplexMap hM hQ (g.comp f)) i =
+      HomologicalComplex.homologyMap (m.coefficientCochainComplexMap hM hN f) i ≫
+        HomologicalComplex.homologyMap (m.coefficientCochainComplexMap hN hQ g) i := by
+  rw [coefficientCochainComplexMap_comp, HomologicalComplex.homologyMap_comp]
 
 /-- **Quasi-isomorphisms of coefficient maps, on elements.** The coefficient map of `f` is a
 quasi-isomorphism exactly when every relative cycle `(g, k)` of coefficient vectors, with

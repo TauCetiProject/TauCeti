@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.NilHecke.Basic
+public import TauCeti.Algebra.NilHecke.Basis
 public import TauCeti.RingTheory.GradedAlgebra.Generators
+public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 
 import TauCeti.Algebra.DirectSum.Supported
+import TauCeti.GroupTheory.Perm.LongestElement
 
 /-!
 # The integer grading of the nilHecke algebra
@@ -19,7 +21,8 @@ relations hold in the external direct sum of these pieces, so the presentation s
 inverse to the map summing the pieces. Thus every element has a unique finite homogeneous
 decomposition, without any assumption on the coefficient ring beyond commutativity.
 
-This grading is used for the graded polynomial action and the shifts of divided-power
+The basis vectors `x^a ∂_w` have degree `2|a| - 2ℓ(w)`, so homogeneous pieces vanish below
+`-n(n-1)`. This grading is used for the graded polynomial action and the shifts of divided-power
 projectives. `liftGraded` constructs graded representations from homogeneous dots and crossings.
 
 ## References
@@ -41,6 +44,8 @@ noncomputable section
 open scoped DirectSum
 
 namespace TauCeti.NilHeckeAlgebra
+
+open MvPolynomial BraidGroup
 
 variable (R : Type*) [CommRing R] (n : ℕ)
 
@@ -238,5 +243,66 @@ theorem liftGraded_d (r : Fin (n - 1)) : liftGraded X D h hX hD (d r) = D r := b
   simpa only [coe_liftGraded] using lift_d h r
 
 end Lift
+
+/-! ### Degrees of basis vectors -/
+
+/-- A dot monomial has degree twice its total exponent. -/
+theorem polynomialMap_monomial_mem_gradedPiece (a : Fin n →₀ ℕ) (c : R) :
+    polynomialMap R n (monomial a c) ∈
+      gradedPiece R n (Finsupp.weight (fun _ : Fin n ↦ (2 : ℤ)) a) := by
+  rw [← mul_one c, ← smul_eq_mul, ← smul_monomial, map_smul]
+  refine Submodule.smul_mem _ c ?_
+  induction a using Finsupp.induction with
+  | zero => simpa using SetLike.GradedOne.one_mem (A := gradedPiece R n)
+  | single_add i k a _ _ ih =>
+    rw [monomial_single_add, map_mul, map_pow, polynomialMap_X, map_add,
+      Finsupp.weight_single]
+    exact SetLike.mul_mem_graded (SetLike.pow_mem_graded k (x_mem_gradedPiece i)) ih
+
+/-- Evaluating at the dots a polynomial that is homogeneous of weight `e`, for variables of
+weight two, gives a nilHecke element of degree `e`. -/
+theorem polynomialMap_mem_gradedPiece {p : MvPolynomial (Fin n) R} {e : ℤ}
+    (hp : p.IsWeightedHomogeneous (fun _ ↦ (2 : ℤ)) e) :
+    polynomialMap R n p ∈ gradedPiece R n e := by
+  induction hp using IsWeightedHomogeneous.induction_on with
+  | zero => simp
+  | add p q _ _ hp hq => simpa using add_mem hp hq
+  | monomial a c ha => simpa [ha] using polynomialMap_monomial_mem_gradedPiece a c
+
+/-- A reduced crossing product has degree `-2ℓ(w)`. -/
+theorem dPerm_mem_gradedPiece (w : Equiv.Perm (Fin n)) :
+    dPerm (R := R) w ∈ gradedPiece R n (-2 * (permCoxeterSystem n).length w) := by
+  obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
+  have h := SetLike.list_prod_map_mem_graded ω (fun _ ↦ (-2 : ℤ)) (d (R := R))
+    fun r _ ↦ d_mem_gradedPiece r
+  rw [dPerm_wordProd ω hω, hω]
+  simpa [mul_comm] using h
+
+/-- The nilHecke basis vector `x^a ∂_w` is homogeneous of degree `2|a| - 2ℓ(w)`. -/
+theorem basis_mem_gradedPiece (a : Fin n →₀ ℕ) (w : Equiv.Perm (Fin n)) :
+    basis (R := R) (a, w) ∈ gradedPiece R n
+      (Finsupp.weight (fun _ : Fin n ↦ (2 : ℤ)) a + -2 * (permCoxeterSystem n).length w) := by
+  rw [basis_apply]
+  exact SetLike.mul_mem_graded (polynomialMap_monomial_mem_gradedPiece a 1)
+    (dPerm_mem_gradedPiece w)
+
+/-- **The nilHecke algebra is bounded below**: it has no nonzero homogeneous elements of degree
+less than `-n(n-1)`, the degree of the longest crossing product. -/
+theorem gradedPiece_eq_bot_of_lt {j : ℤ} (hj : j < -2 * n.choose 2) :
+    gradedPiece R n j = ⊥ := by
+  have hb : ∀ b, GradedAlgebra.proj (gradedPiece R n) j (basis (R := R) b) = 0 := by
+    rintro ⟨a, w⟩
+    rw [GradedAlgebra.proj_apply,
+      DirectSum.decompose_of_mem_ne _ (basis_mem_gradedPiece a w)]
+    have hℓ := (isLongest_permCoxeterSystem_revPerm n).length_le w
+    rw [permCoxeterSystem_length_revPerm] at hℓ
+    have ha : 0 ≤ Finsupp.weight (fun _ : Fin n ↦ (2 : ℤ)) a := by
+      rw [Finsupp.weight_apply]
+      exact Finsupp.sum_nonneg fun i _ ↦ nsmul_nonneg (by norm_num) _
+    omega
+  refine (Submodule.eq_bot_iff _).2 fun a ha ↦ ?_
+  rw [← DirectSum.decompose_of_mem_same _ ha, ← GradedAlgebra.proj_apply,
+    ← basis.linearCombination_repr a, Finsupp.apply_linearCombination]
+  simp [Function.comp_def, hb, Finsupp.linearCombination_apply]
 
 end TauCeti.NilHeckeAlgebra

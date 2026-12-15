@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Linear
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The Ritz and pivot projections onto a trial space
@@ -34,6 +39,10 @@ the sources, both projections are predicates rather than chosen maps.
   `χ ∈ S` forces `r = 0` for `r ∈ S`), every `w` has a unique Ritz projection;
   `TauCeti.existsUnique_isRitzProjection_of_pos` for a form positive on `S \ {0}`. Symmetry of `a`
   is not needed.
+* `TauCeti.exists_continuousLinearMap_isRitzProjection`: the Ritz projection is then a continuous
+  linear map, so it preserves continuity and differentiability in time;
+  `TauCeti.hasDerivWithinAt_of_isRitzProjection`: for a normed `V`, the Ritz projections of a
+  differentiable curve are differentiable, with derivative the Ritz projection of the derivative.
 * `TauCeti.IsPivotProjection ι S g p`: `p` is a pivot projection of `g` onto `S`.
 * `TauCeti.isPivotProjection_iff_mem_and_starProjection_eq`: `p` is a pivot projection of `g`
   iff `p ∈ S` and `ι p` is the orthogonal projection of `g` onto `ι(S)`.
@@ -106,22 +115,39 @@ theorem IsRitzProjection.unique (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) �
     simpa using (h.sub h').apply_sub_eq_zero hχ
 
 variable (a S) in
-/-- **Existence and uniqueness of the Ritz projection.** If `a` is nondegenerate on the
-finite-dimensional trial space `S`, every `w` has a unique Ritz projection onto `S`. -/
-theorem existsUnique_isRitzProjection [FiniteDimensional ℝ S]
-    (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) → r = 0) (w : V) :
-    ∃! r, IsRitzProjection a S w r := by
-  -- `a` restricted to `S` is an injective map `S → Dual S`; by dimension count it is onto.
+/-- If `a` is nondegenerate on the finite-dimensional trial space `S`, the Ritz projection onto
+`S` is a continuous linear map `R : V →L[ℝ] V`. So a curve `w` that is continuous or
+differentiable in time has Ritz projections `R ∘ w` that are continuous or differentiable too. -/
+theorem exists_continuousLinearMap_isRitzProjection [FiniteDimensional ℝ S]
+    (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) → r = 0) :
+    ∃ R : V →L[ℝ] V, ∀ w, IsRitzProjection a S w (R w) := by
+  -- `a` restricted to `S` is an injective map `S → Dual S`; by dimension count it is bijective.
   let B : S →ₗ[ℝ] Module.Dual ℝ S := (ContinuousLinearMap.toLinearMap₁₂ a).domRestrict₁₂ S S
   have hB : Function.Injective B := by
     refine (injective_iff_map_eq_zero B).2 fun r hr =>
       Subtype.ext <| hnd r r.property fun χ hχ => ?_
     simpa [B, LinearMap.domRestrict₁₂_apply] using congr($hr ⟨χ, hχ⟩)
-  obtain ⟨r, hr⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq.symm).1 hB ((a w : V →ₗ[ℝ] ℝ).domRestrict S)
-  have hr' : IsRitzProjection a S w r := ⟨r.property, fun χ hχ => by
-    simpa [B, LinearMap.domRestrict₁₂_apply] using congr($hr ⟨χ, hχ⟩)⟩
-  exact ⟨r, hr', fun r' h' => h'.unique hnd hr'⟩
+  let e : S ≃ₗ[ℝ] Module.Dual ℝ S :=
+    B.linearEquivOfInjective hB (Subspace.dual_finrank_eq (K := ℝ) (V := S)).symm
+  -- Inverting `B` on the continuous functionals, a finite-dimensional normed space, is
+  -- continuous.
+  have : FiniteDimensional ℝ (S →L[ℝ] ℝ) :=
+    .of_injective (ContinuousLinearMap.coeLM ℝ) ContinuousLinearMap.coe_injective
+  let L : (S →L[ℝ] ℝ) →ₗ[ℝ] S := e.symm.toLinearMap ∘ₗ ContinuousLinearMap.coeLM ℝ
+  let φ := a.bilinearComp (ContinuousLinearMap.id ℝ V) S.subtypeL
+  refine ⟨S.subtypeL ∘L LinearMap.toContinuousLinearMap L ∘L φ,
+    fun w => ⟨by simp, fun χ hχ => ?_⟩⟩
+  have h : B (L (φ w)) = φ w := e.apply_symm_apply _
+  simpa [B, φ, LinearMap.domRestrict₁₂_apply] using congr($h ⟨χ, hχ⟩)
+
+variable (a S) in
+/-- **Existence and uniqueness of the Ritz projection.** If `a` is nondegenerate on the
+finite-dimensional trial space `S`, every `w` has a unique Ritz projection onto `S`. -/
+theorem existsUnique_isRitzProjection [FiniteDimensional ℝ S]
+    (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) → r = 0) (w : V) :
+    ∃! r, IsRitzProjection a S w r := by
+  obtain ⟨R, hR⟩ := exists_continuousLinearMap_isRitzProjection a S hnd
+  exact ⟨R w, hR w, fun r' h' => h'.unique hnd (hR w)⟩
 
 variable (a S) in
 /-- **Existence and uniqueness of the Ritz projection** for a form positive on `S \ {0}`. -/
@@ -215,5 +241,26 @@ theorem existsUnique_isPivotProjection [FiniteDimensional ℝ S]
   exact ⟨p, h, fun p' h' => h'.unique hι h⟩
 
 end Pivot
+
+/-! ### Ritz projections of a differentiable curve -/
+
+section RitzMap
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- If `a` is nondegenerate on the finite-dimensional trial space `S` and `u` is differentiable
+at `t` within `s`, the Ritz projections `Ru` of `u` on `s` are differentiable at `t` within `s`,
+with derivative the Ritz projection of `u'(t)`. -/
+theorem hasDerivWithinAt_of_isRitzProjection {a : V →L[ℝ] V →L[ℝ] ℝ} {S : Submodule ℝ V}
+    [FiniteDimensional ℝ S] (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) → r = 0) {u Ru : ℝ → V}
+    {u' r : V} {s : Set ℝ} {t : ℝ} (hR : ∀ τ ∈ s, IsRitzProjection a S (u τ) (Ru τ))
+    (hu : HasDerivWithinAt u u' s t) (hr : IsRitzProjection a S u' r) (ht : t ∈ s) :
+    HasDerivWithinAt Ru r s t := by
+  obtain ⟨R, hRw⟩ := exists_continuousLinearMap_isRitzProjection a S hnd
+  rw [hr.unique hnd (hRw u')]
+  exact (R.hasFDerivAt.comp_hasDerivWithinAt t hu).congr_of_mem
+    (fun τ hτ ↦ (hR τ hτ).unique hnd (hRw (u τ))) ht
+
+end RitzMap
 
 end TauCeti

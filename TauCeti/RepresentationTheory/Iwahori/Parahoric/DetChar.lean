@@ -29,7 +29,8 @@ lemmas of `TauCeti.RepresentationTheory.Iwahori.Parahoric.Character` to extract:
 * a nonzero vector `y` in the `GL n R`-span of `x` that is fixed by `TauCeti.iwahoriOne n R` (the
   subgroup of matrices upper unitriangular modulo the maximal ideal, which is the pro-`p` Iwahori
   subgroup when `R` is the valuation ring of a nonarchimedean local field), is an eigenvector for
-  every integral diagonal matrix `diagGL t` with eigenvalue `∏ i, χ (b i) (residue R (t i))`, and
+  every integral diagonal matrix `GeneralLinearGroup.diagonal t` with eigenvalue
+  `∏ i, χ (b i) (residue R (t i))`, and
   is scaled by every permutation matrix `permutationGL σ` whose permutation preserves the
   residue-unit diagonal character.
 
@@ -84,7 +85,7 @@ theorem exists_iwahoriOne_fixed_of_sum_detChar_ne_zero (ρ : Representation ℂ 
       y ≠ 0 ∧
       (∀ g ∈ iwahoriOne n R, ρ g y = y) ∧
       (∀ t : n → Rˣ,
-        ρ (diagGL t) y = (∏ i : n, (χ (b i) (residue R (t i)) : ℂ)) • y) ∧
+        ρ (GeneralLinearGroup.diagonal t) y = (∏ i : n, (χ (b i) (residue R (t i)) : ℂ)) • y) ∧
       (∀ σ : Equiv.Perm n,
         (∀ (i : n) (u : Rˣ), χ (b (σ i)) (residue R u) = χ (b i) (residue R u)) →
         ∃ c : ℂ, ρ (permutationGL σ) y = c • y) := by

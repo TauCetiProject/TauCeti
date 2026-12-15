@@ -40,7 +40,8 @@ theorem adicCompletion_algHom_ext (hI : I.FG) [IsHausdorff (I.map (algebraMap R 
     h₁ = h₂ := by
   -- `R`-algebra maps out of the completion carry its ideal `I Â` into `I S`.
   have hle (h : AdicCompletion (I.map (algebraMap R A)) A →ₐ[R] S) :
-      (I.map (algebraMap R A)).map (algebraMap A _) ≤ (I.map (algebraMap R S)).comap h := by
+      (I.map (algebraMap R A)).map (algebraMap A _) ≤
+        (I.map (algebraMap R S)).comap (h : AdicCompletion (I.map (algebraMap R A)) A →+* S) := by
     rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq, Ideal.map_le_iff_le_comap]
     intro r hr
     simpa only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes] using Ideal.mem_map_of_mem _ hr

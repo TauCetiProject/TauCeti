@@ -190,7 +190,7 @@ noncomputable def blockUpperTriangularOf (A : GL l R) (S : Matrix l l R) (hS : S
     GSp l R :=
   ⟨GLSymplectic.leviHom A *
       GLSymplectic.ofSymplecticGroup l R
-        ⟨fromBlocks 1 S 0 1, SymplecticGroup.fromBlocks_upper_mem hS⟩,
+        ⟨fromBlocks 1 S 0 1, SymplecticGroup.fromBlocks_upper_mem_iff.mpr hS⟩,
     GLSymplectic_le_GSp l R (Subgroup.mul_mem _ (GLSymplectic.leviHom A).property
       (GLSymplectic.ofSymplecticGroup_mem l R _))⟩
 
@@ -258,8 +258,9 @@ theorem exists_eq_blockUpperTriangularOf {M : GSp l R}
   have hA : ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₁₁ *
       ((A⁻¹ : GL l R) : Matrix l l R) = 1 := by
     rw [← h₁₁, ← Units.val_mul, mul_inv_cancel, Units.val_one]
-  obtain ⟨-, hS, hD⟩ := SymplecticGroup.symm_and_toBlocks₂₂_of_mem_symplecticGroup
-    (GLSymplectic.mem_iff_mem_symplecticGroup.1 ((mem_GLSymplectic_iff M).2 hc)) hA
+  have hN' := GLSymplectic.mem_iff_mem_symplecticGroup.1 ((mem_GLSymplectic_iff M).2 hc)
+  have hS := SymplecticGroup.isSymm_mul_toBlocks₁₂ hN' hA
+  have hD := SymplecticGroup.toBlocks₂₂_eq_add_transpose hN' hA
   simp only [hC, Matrix.zero_mul, zero_add] at hD
   refine ⟨A, ((A⁻¹ : GL l R) : Matrix l l R) *
     ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₁₂, hS.eq,

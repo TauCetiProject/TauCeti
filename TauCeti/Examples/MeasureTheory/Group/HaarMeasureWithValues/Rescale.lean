@@ -41,7 +41,7 @@ example (μ : HaarMeasureWithValues ℤ (Multiplicative (ZMod 2)))
       fin_cases x
       exacts [(hx.1 rfl).elim, (hx.2 rfl).elim]
   have hs : (Multiplicative.ofAdd (1 : ZMod 2))⁻¹ = Multiplicative.ofAdd 1 := by decide
-  simp only [convolution_smul_measure, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply,
+  simp only [convolution_smul_measure, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, convolution_apply_of_discrete, h1, one_mul, hsum, inv_one, mul_one, hs]
 
 /-- Rescaling by the unit `-1` identifies `H(G, -μ)` with `H(G, μ)` through `f ↦ -f`. -/
