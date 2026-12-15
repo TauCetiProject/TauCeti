@@ -34,9 +34,9 @@ file sets up real trees, their segments and the ancestral order of a rooted real
   injective path, and every injective path between them has range `treeSegment a b`.
 * `TauCeti.IsRealTree.treeSegment_union_eq_of_inter_eq_singleton`: two segments `[[a, c]]` and
   `[[c, b]]` meeting only at `c` have union `[[a, b]]`.
-* `TauCeti.IsRealTree.pathConnectedSpace` and `TauCeti.IsRealTree.isGeodesicSpace`. Local path
-  connectedness follows from `TauCeti.IsLengthSpace.locallyPathConnectedSpace`; path connectedness
-  of balls follows from `TauCeti.IsLengthSpace.isPathConnected_ball`.
+* `TauCeti.IsRealTree.pathConnectedSpace`, `TauCeti.IsRealTree.locallyPathConnectedSpace` and
+  `TauCeti.IsRealTree.isGeodesicSpace`. Path connectedness of balls of positive radius follows
+  from `TauCeti.IsLengthSpace.isPathConnected_ball`.
 * `TauCeti.IsRealTree.treeSegment_subset_of_isPreconnected`: a preconnected set containing `a` and
   `b` contains `[[a, b]]`; hence `TauCeti.IsRealTree.subtype`, a nonempty preconnected subset is a
   real tree, and `TauCeti.IsRealTree.subtype_of_isClosed` for compact real trees.
@@ -229,6 +229,9 @@ private theorem geod_eq_iso {a b : T} {s : ℝ} (hs : s ∈ Icc 0 (dist a b)) :
     hT.geod a b s = hT.iso a b ⟨s, hs⟩ :=
   IccExtend_of_mem _ _ hs
 
+private theorem continuous_geod (a b : T) : Continuous (hT.geod a b) :=
+  continuous_IccExtend_iff.2 (hT.iso_spec a b).1.continuous
+
 private theorem geod_zero (a b : T) : hT.geod a b 0 = a :=
   (IccExtend_left _ _).trans (hT.iso_spec a b).2.1
 
@@ -360,8 +363,7 @@ theorem mem_treeSegment_of_dist_le {a x c w : T} (hc : c ∈ treeSegment a x)
 `t ↦ γ(t d(a, b))`. -/
 private noncomputable def segPath (a b : T) : Path a b where
   toFun t := hT.geod a b ((t : ℝ) * dist a b)
-  continuous_toFun :=
-    (continuous_IccExtend_iff.2 (hT.iso_spec a b).1.continuous).comp (by fun_prop)
+  continuous_toFun := (hT.continuous_geod a b).comp (by fun_prop)
   source' := by simp [hT.geod_zero]
   target' := by simp [hT.geod_dist]
 
@@ -435,6 +437,12 @@ theorem pathConnectedSpace : PathConnectedSpace T := by
   have := hT.nonempty
   exact IsLengthSpace.pathConnectedSpace
 
+/-- A real tree is locally path connected because its open balls of positive radius
+are path connected. -/
+theorem locallyPathConnectedSpace : LocallyPathConnectedSpace T := by
+  have := hT.isGeodesicSpace
+  exact IsLengthSpace.locallyPathConnectedSpace
+
 /-! ### Most recent common ancestors -/
 
 /-- **Most recent common ancestors.** In a real tree, for all `ρ, a, b` there is a unique `c`
@@ -444,8 +452,7 @@ theorem existsUnique_treeSegment_inter (ρ a b : T) :
   set M := min (dist ρ a) (dist ρ b)
   set A := {s ∈ Icc 0 M | hT.geod ρ a s = hT.geod ρ b s}
   have hAc : IsClosed A :=
-    isClosed_Icc.inter (isClosed_eq (continuous_IccExtend_iff.2 (hT.iso_spec ρ a).1.continuous)
-      (continuous_IccExtend_iff.2 (hT.iso_spec ρ b).1.continuous))
+    isClosed_Icc.inter (isClosed_eq (hT.continuous_geod ρ a) (hT.continuous_geod ρ b))
   have hA0 : (0 : ℝ) ∈ A :=
     ⟨left_mem_Icc.2 (le_min dist_nonneg dist_nonneg), by rw [hT.geod_zero, hT.geod_zero]⟩
   have hAb : BddAbove A := ⟨M, fun s hs => hs.1.2⟩
