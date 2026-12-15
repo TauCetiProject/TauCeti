@@ -75,6 +75,16 @@ theorem isIdempotentElem_blockContentProjection (a n m : ℕ) (h : a + n ≤ m) 
   intro x
   simp only [mul_apply_eq_comp, blockContentProjection_mk, mul_assoc, he.eq]
 
+/-- Applying the content projection twice has the same effect as applying it once. -/
+@[simp]
+theorem blockContentProjection_blockContentProjection (a n m : ℕ) (h : a + n ≤ m)
+    (β : I →₀ ℕ) {b l : ℕ} (h' : b + l ≤ m) (hab : a + n ≤ b ∨ b + l ≤ a)
+    (ν : I →₀ ℕ) (x : BlockCyclotomicModule P Λ a n m h) :
+    blockContentProjection P Λ a n m h β h' hab ν
+        (blockContentProjection P Λ a n m h β h' hab ν x) =
+      blockContentProjection P Λ a n m h β h' hab ν x :=
+  DFunLike.congr_fun (isIdempotentElem_blockContentProjection P Λ a n m h β h' hab ν).eq x
+
 /-- The selected summand is stable under the right cyclotomic block action: its
 projection commutes with every such scalar. -/
 theorem commute_blockContentProjection_rightAction (a n m : ℕ) (h : a + n ≤ m)
@@ -103,26 +113,26 @@ theorem resolutionDifferential_blockContentProjection (n : ℕ) (β ν : I →�
         (resolutionDifferential P Λ n x) := by
   simp only [blockContentProjection, mul_apply_eq_comp]
   rw [← resolutionDifferential_disjointBlockRight]
-  -- The right module action is induced by rightAction.
+  rw [rightAction_apply, rightAction_apply]
   exact resolutionDifferential_op_smul P Λ n _ _
 
 /-- The target content projection maps to right multiplication by `e(β,ν)` in the full
-cyclotomic quotient. Here the final block has one strand. -/
+cyclotomic quotient. -/
 @[simp]
-theorem toCyclotomic_blockContentProjection (n : ℕ) (β ν : I →₀ ℕ)
-    (x : BlockCyclotomicModule P Λ 0 n (n + 1) (by omega)) :
+theorem toCyclotomic_blockContentProjection (n l : ℕ) (β ν : I →₀ ℕ)
+    (x : BlockCyclotomicModule P Λ 0 n (n + l) (by omega)) :
     toCyclotomic P Λ (by omega)
-        (blockContentProjection P Λ 0 n (n + 1) (by omega) β
-          (b := n) (l := 1) (by omega) (.inl (by omega)) ν x) =
+        (blockContentProjection P Λ 0 n (n + l) (by omega) β
+          (b := n) (l := l) (by omega) (.inl (by omega)) ν x) =
       toCyclotomic P Λ (by omega) x *
-        CyclotomicQuiverHeckeAlgebra.concatIdempotent P Λ n 1 β ν := by
-  obtain ⟨x, rfl⟩ := mk_surjective P Λ 0 n (n + 1) _ x
+        CyclotomicQuiverHeckeAlgebra.concatIdempotent P Λ n l β ν := by
+  obtain ⟨x, rfl⟩ := mk_surjective P Λ 0 n (n + l) _ x
   rw [blockContentProjection_mk, toCyclotomic_mk, toCyclotomic_mk,
     CyclotomicQuiverHeckeAlgebra.concatIdempotent_def,
     CyclotomicQuiverHeckeAlgebra.initialBlockMap_mkAlgHom,
     CyclotomicQuiverHeckeAlgebra.finalBlockMap_apply, map_mul, map_mul]
-  have hc := commute_blockMap (P := P) (a := 0) (n := n) (m := n + 1)
-    (b := n) (n' := 1) (by omega) (by omega) (by omega)
+  have hc := commute_blockMap (P := P) (a := 0) (n := n) (m := n + l)
+    (b := n) (n' := l) (by omega) (by omega) (by omega)
     (contentIdempotent β) (contentIdempotent ν)
   rw [← map_mul, hc.symm.eq, map_mul]
 
@@ -148,31 +158,27 @@ theorem exists_resolutionDifferential_eq_iff (n : ℕ) (β ν : I →₀ ℕ)
     obtain ⟨y, rfl⟩ := hr
     refine ⟨blockContentProjection P Λ 1 n (n + 1) (by omega) β
       (b := 0) (l := 1) (by omega) (.inr (by omega)) ν y, ?_, ?_⟩
-    · have he := isIdempotentElem_blockContentProjection P Λ 1 n (n + 1) (by omega) β
-        (b := 0) (l := 1) (by omega) (.inr (by omega)) ν
-      exact DFunLike.congr_fun he.eq y
+    · exact blockContentProjection_blockContentProjection P Λ _ _ _ _ _ _ _ _ _
     · rw [resolutionDifferential_blockContentProjection, hx]
 
-/-- The selected target summand maps onto the induction module `R^Λₙ₊₁ e(β,ν)`.
-Together with `exists_resolutionDifferential_eq_iff` this gives its right exact
+/-- The selected target summand maps onto the induction module `R^Λₙ₊ₗ e(β,ν)`.
+For `l = 1`, together with `exists_resolutionDifferential_eq_iff` this gives its right exact
 presentation by the two partial cyclotomic summands. -/
-theorem exists_toCyclotomic_eq_iff (n : ℕ) (β ν : I →₀ ℕ)
-    (z : CyclotomicQuiverHeckeAlgebra P (n + 1) Λ) :
-    (∃ x : BlockCyclotomicModule P Λ 0 n (n + 1) (by omega),
-      blockContentProjection P Λ 0 n (n + 1) (by omega) β
-        (b := n) (l := 1) (by omega) (.inl (by omega)) ν x = x ∧
+theorem exists_toCyclotomic_eq_iff (n l : ℕ) (β ν : I →₀ ℕ)
+    (z : CyclotomicQuiverHeckeAlgebra P (n + l) Λ) :
+    (∃ x : BlockCyclotomicModule P Λ 0 n (n + l) (by omega),
+      blockContentProjection P Λ 0 n (n + l) (by omega) β
+        (b := n) (l := l) (by omega) (.inl (by omega)) ν x = x ∧
       toCyclotomic P Λ (by omega) x = z) ↔
-      z * CyclotomicQuiverHeckeAlgebra.concatIdempotent P Λ n 1 β ν = z := by
+      z * CyclotomicQuiverHeckeAlgebra.concatIdempotent P Λ n l β ν = z := by
   constructor
   · rintro ⟨x, hx, rfl⟩
     rw [← toCyclotomic_blockContentProjection, hx]
   · intro hz
-    obtain ⟨x, rfl⟩ := toCyclotomic_surjective P Λ (n := n) (m := n + 1) (by omega) z
-    refine ⟨blockContentProjection P Λ 0 n (n + 1) (by omega) β
-      (b := n) (l := 1) (by omega) (.inl (by omega)) ν x, ?_, ?_⟩
-    · have he := isIdempotentElem_blockContentProjection P Λ 0 n (n + 1) (by omega) β
-        (b := n) (l := 1) (by omega) (.inl (by omega)) ν
-      exact DFunLike.congr_fun he.eq x
+    obtain ⟨x, rfl⟩ := toCyclotomic_surjective P Λ (n := n) (m := n + l) (by omega) z
+    refine ⟨blockContentProjection P Λ 0 n (n + l) (by omega) β
+      (b := n) (l := l) (by omega) (.inl (by omega)) ν x, ?_, ?_⟩
+    · exact blockContentProjection_blockContentProjection P Λ _ _ _ _ _ _ _ _ _
     · rw [toCyclotomic_blockContentProjection, hz]
 
 end TauCeti.KLR.BlockCyclotomicModule
