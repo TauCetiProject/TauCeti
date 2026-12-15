@@ -132,23 +132,7 @@ private lemma mono_desc_of_map_shortExact
     Mono (hp.desc (CokernelCofork.ofπ C.g C.zero)) := by
   apply ConcreteCategory.mono_of_injective
   intro z₁ z₂ hz
-  have : Epi pQ := by
-    constructor
-    intro Z u v huv
-    let s : CokernelCofork C.f :=
-      CokernelCofork.ofπ (pQ ≫ u) (by
-        rw [← CategoryTheory.Category.assoc, wpQ, Limits.zero_comp])
-    have key : ∀ m : Q ⟶ Z, pQ ≫ m = pQ ≫ u → m = hp.desc s := fun m hm =>
-      hp.uniq s m (by
-        intro j
-        cases j
-        · -- Definitional crossing: the `zero` component of an `ofπ` cofork
-          -- is the composite of `f` with its projection.
-          change (C.f ≫ pQ) ≫ m = C.f ≫ (pQ ≫ u)
-          rw [wpQ, Limits.zero_comp, ← CategoryTheory.Category.assoc, wpQ,
-            Limits.zero_comp]
-        · simp [s, hm])
-    exact (key u rfl).trans (key v huv.symm).symm
+  have : Epi pQ := epi_of_isColimit_cofork hp
   have hsurj : Function.Surjective pQ := (ModuleCat.epi_iff_surjective _).1
     ((forget₂ (FGModuleCat R) (ModuleCat R)).map_epi pQ)
   obtain ⟨x₁, rfl⟩ := hsurj z₁
@@ -258,7 +242,7 @@ theorem shortExact_map_isFG_ι_iff {C : ShortComplex (FGModuleCat.{v} R)} :
       intro x
       constructor
       · intro hx
-        -- Definitional crossing (the one remaining one in this file): `hx`
+        -- Definitional crossing: `hx`
         -- is about the mapped complex, whose `g` applies as `C.g` itself.
         have hx0 : C.g x = 0 := hx
         have := hC.exact.hasHomology
