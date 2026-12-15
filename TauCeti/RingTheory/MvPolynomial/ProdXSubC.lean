@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Nullstellensatz
+public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 
 /-!
 # Products of linear polynomials `X i - C t`
