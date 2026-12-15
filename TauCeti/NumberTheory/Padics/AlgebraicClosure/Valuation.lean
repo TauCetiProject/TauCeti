@@ -18,6 +18,7 @@ The existing `AddValuation.ofNorm` at base `p` is normalized by `v(p) = 1`. A pr
 ## Main results
 
 * `PadicAlgCl.ofNorm_p`: the normalization at `p`.
+* `PadicAlgCl.ofNorm_eq_half_of_sq_eq_prime`: a square root of `p` has valuation one half.
 * `PadicAlgCl.ofNorm_sub_one`: the valuation of a shifted primitive prime-power root.
 
 ## Provenance
@@ -55,16 +56,11 @@ variable {p} in
 theorem ofNorm_eq_half_of_sq_eq_prime {a : PadicAlgCl p} (ha : a ^ 2 = p) :
     AddValuation.ofNorm (p : ℝ) (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt) a =
       ((1 / 2 : ℝ) : WithTop ℝ) := by
-  set v := AddValuation.ofNorm (R := PadicAlgCl p) (p : ℝ)
+  let v := AddValuation.ofNorm (R := PadicAlgCl p) (p : ℝ)
     (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
-  have h : v a + v a = 1 := by
-    rw [← two_nsmul, ← AddValuation.map_pow, ha, ofNorm_p]
-  generalize v a = t at h ⊢
-  induction t using WithTop.recTopCoe with
-  | top => simp at h
-  | coe t =>
-    rw [← WithTop.coe_add, ← WithTop.coe_one, WithTop.coe_eq_coe] at h
-    exact congrArg (fun x : ℝ ↦ (x : WithTop ℝ)) (by linarith)
+  have hv : v (a ^ 2) = ((1 : ℝ) : WithTop ℝ) := by
+    simpa only [ha, WithTop.coe_one] using (ofNorm_p p)
+  simpa [v] using v.eq_div_of_map_pow_eq_coe (n := 2) (by decide) hv
 
 /-- The base-`p` additive valuation of a primitive `p ^ h`-th root minus one is `1 / φ(p ^ h)`
 for `h ≥ 1`. -/

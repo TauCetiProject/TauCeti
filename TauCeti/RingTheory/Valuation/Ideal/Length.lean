@@ -15,7 +15,7 @@ import TauCeti.RingTheory.Length.Finiteness
 
 If `I` lies strictly below an ideal `J` that is not finitely generated, some principal ideal
 between them already has infinite colength. Passing to the smaller ideal `I` gives infinite
-colength for `I` and for every product submodule with `I` as its first factor.
+colength for `I`.
 -/
 
 public section
@@ -35,13 +35,5 @@ theorem length_quotient_eq_top_of_lt_of_not_fg (hle : I < J) (hJ : ¬ J.FG) :
   have hxlen := Submodule.FG.length_quotient_eq_top_of_le_of_not_fg (Submodule.fg_span_singleton x)
     ((span_singleton_le_iff_mem J).mpr hxJ) hJ
   exact top_unique (hxlen ▸ TauCeti.length_quotient_anti hIx)
-
-/-- If `I` lies strictly below a non-finitely generated ideal, `I × Q` has infinite colength
-for every submodule `Q` over the same ring. -/
-theorem length_quotient_prod_eq_top_of_lt_of_not_fg {M : Type*} [AddCommGroup M] [Module R M]
-    (Q : Submodule R M) (hle : I < J) (hJ : ¬ J.FG) :
-    Module.length R ((R × M) ⧸ Submodule.prod I Q) = ⊤ :=
-  (Submodule.length_quotient_prod_eq_top_iff I Q).2
-    (.inl (I.length_quotient_eq_top_of_lt_of_not_fg hle hJ))
 
 end Ideal

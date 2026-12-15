@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
-public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.Topology.Algebra.Valued.Integer
 

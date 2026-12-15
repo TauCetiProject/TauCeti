@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.Submodule.ColengthDvd
 public import TauCeti.RingTheory.FittingIdeal.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.FittingIdeal.Prod
 import TauCeti.RingTheory.Valuation.ColengthDvd
@@ -198,10 +198,10 @@ namespace Ideal
 @[simp 900] theorem colengthDvd_top_prod_iff_mem_mul {R : Type*} [CommRing R] [PreValuationRing R]
     (I J : Ideal R) (z : R) :
     (⊤ : Submodule R (R × R)).ColengthDvd (Submodule.prod I J) z ↔ z ∈ I * J := by
-  let N := Submodule.prod I J
-  have e := LinearMap.quotientComapEquivOfSupEqTop (⊤ : Submodule R (R × R)).subtype N
+  have e := LinearMap.quotientComapEquivOfSupEqTop (⊤ : Submodule R (R × R)).subtype
+    (Submodule.prod I J)
     (by simp only [range_subtype, top_sup_eq])
-  rw [colengthDvd_iff_mem_fittingIdeal, fittingIdeal_congr e, fittingIdeal_quotient_prod_zero]
+  simp [colengthDvd_iff_mem_fittingIdeal, fittingIdeal_congr e]
 
 end Ideal
 
@@ -213,7 +213,7 @@ theorem Integers.colengthDvd_top_prod_span_maximalIdeal_iff {K Γ₀ O : Type*} 
     [LinearOrderedCommGroupWithZero Γ₀] [CommRing O] [Algebra O K]
     {v : Valuation K Γ₀} (hv : v.Integers O)
     {a z : O} (ha : a ≠ 0) :
-    let _ := hv.hom_inj.isDomain
+    let _ := hv.isDomain
     let _ := ValuationRing.of_integers v hv
     (⊤ : Submodule O (O × O)).ColengthDvd
       (Submodule.prod (Ideal.span {a}) (maximalIdeal O)) z ↔

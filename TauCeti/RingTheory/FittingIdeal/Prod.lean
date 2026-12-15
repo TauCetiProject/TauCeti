@@ -34,6 +34,7 @@ annihilator, which contains it by `TauCeti.fittingIdeal_zero_le_annihilator`: ov
 * `Submodule.minorsIdeal_prod_finrank`: the maximal minors of `K × L` in `F × G` are the products
   of the maximal minors of `K` in `F` and of `L` in `G`.
 * `TauCeti.fittingIdeal_prod_zero`: `Fitt₀(M × N) = Fitt₀(M) * Fitt₀(N)`.
+* `Ideal.fittingIdeal_quotient_prod_zero`: the quotient by `I × J` has zeroth Fitting ideal `I * J`.
 * `TauCeti.fittingIdeal_pi_zero`: `Fitt₀(∏ i, M i) = ∏ i, Fitt₀(M i)` for a finite family.
 
 ## References
@@ -142,10 +143,9 @@ theorem fittingIdeal_prod_zero (N : Type*) [AddCommGroup N] [Module R N] [Module
     finrank_prod, Nat.sub_zero, Nat.sub_zero, Nat.sub_zero, Submodule.minorsIdeal_prod_finrank]
 
 /-- The zeroth Fitting ideal of the quotient of `R × R` by `I × J` is `I * J`. -/
-@[simp] theorem fittingIdeal_quotient_prod_zero (I J : Ideal R) :
+@[simp] theorem _root_.Ideal.fittingIdeal_quotient_prod_zero (I J : Ideal R) :
     fittingIdeal R ((R × R) ⧸ Submodule.prod I J) 0 = I * J := by
-  rw [fittingIdeal_congr (Submodule.quotientProdEquiv I J), fittingIdeal_prod_zero,
-    fittingIdeal_quotient_zero, fittingIdeal_quotient_zero]
+  simp [fittingIdeal_congr (Submodule.quotientProdEquiv I J)]
 
 /-- The zeroth Fitting ideal of a finite product of finite modules is the product of their
 zeroth Fitting ideals: `Fitt₀(∏ i, M i) = ∏ i, Fitt₀(M i)`. -/
