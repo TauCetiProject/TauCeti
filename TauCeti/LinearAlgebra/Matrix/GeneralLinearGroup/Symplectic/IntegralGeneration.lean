@@ -8,6 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Generation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.SumRootGeneration
+import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
+import Mathlib.Order.Minimal
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
@@ -38,26 +41,20 @@ section
 
 private abbrev ind (m : ℕ) := Fin (m + m)
 
-private def mate (i : ind m) : ind m :=
-  finSumFinEquiv ((finSumFinEquiv.symm i).swap)
-
-private theorem mate_left (i : Fin m) :
-    mate (finSumFinEquiv (.inl i : Fin m ⊕ Fin m)) = finSumFinEquiv (.inr i) := by
-  rw [mate, Equiv.symm_apply_apply]
-  rfl
-
-private theorem mate_right (i : Fin m) :
-    mate (finSumFinEquiv (.inr i : Fin m ⊕ Fin m)) = finSumFinEquiv (.inl i) := by
-  rw [mate, Equiv.symm_apply_apply]
-  rfl
-
-private theorem mate_mate (i : ind m) : mate (mate i) = i := by
-  simp [mate]
-
-private theorem mate_ne (i : ind m) : mate i ≠ i := by
+private theorem flip_flip (i : ind m) : finAddFlip (finAddFlip i) = i := by
   obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
-  cases i <;> simp only [mate_left, mate_right, EmbeddingLike.apply_eq_iff_eq,
-    ne_eq, not_false_eq_true, reduceCtorEq]
+  cases i <;> simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
+    finAddFlip_apply_castAdd, finAddFlip_apply_natAdd]
+
+private theorem flip_ne (i : ind m) : finAddFlip i ≠ i := by
+  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
+  cases i with
+  | inl j =>
+    rw [finSumFinEquiv_apply_left, finAddFlip_apply_castAdd]
+    exact Fin.finSumFinEquiv_inr_ne_inl j j
+  | inr j =>
+    rw [finSumFinEquiv_apply_right, finAddFlip_apply_natAdd]
+    exact Fin.finSumFinEquiv_inl_ne_inr j j
 
 private abbrev mat (g : GLSymplecticFin m ℤ) := g.val.val
 
@@ -70,17 +67,24 @@ private theorem sign_ne (i : ind m) : sign i ≠ 0 := by
   cases i <;> simp
 
 private theorem J_entry (i j : ind m) :
-    JFin m ℤ i j = if mate i = j then sign i else 0 := by
+    JFin m ℤ i j = if finAddFlip i = j then sign i else 0 := by
   obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
-  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
-  rw [JFin_eq_submatrix, submatrix_apply, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
-  rw [sign, mate, Equiv.symm_apply_apply]
-  simp only [EmbeddingLike.apply_eq_iff_eq]
-  cases i <;> cases j <;> simp [J, Matrix.one_apply, neg_ite]
+  rw [sign, Equiv.symm_apply_apply]
+  cases i with
+  | inl k =>
+    have h := congrFun (single_inl_vecMul_JFin (R := ℤ) k) j
+    simpa only [Matrix.single_one_vecMul, Matrix.row_apply, Pi.neg_apply, Pi.single_apply,
+      finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finAddFlip_apply_castAdd,
+      Sum.elim_inl, neg_ite, neg_zero, eq_comm] using h
+  | inr k =>
+    have h := congrFun (single_inr_vecMul_JFin (R := ℤ) k) j
+    simpa only [Matrix.single_one_vecMul, Matrix.row_apply, Pi.single_apply,
+      finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finAddFlip_apply_natAdd,
+      Sum.elim_inr, eq_comm] using h
 
 private theorem row_of_column {g : GLSymplecticFin m ℤ} {i : ind m}
     (hi : ∀ j, mat g j i = (1 : Matrix (ind m) (ind m) ℤ) j i) (j : ind m) :
-    mat g (mate i) j = (1 : Matrix (ind m) (ind m) ℤ) (mate i) j := by
+    mat g (finAddFlip i) j = (1 : Matrix (ind m) (ind m) ℤ) (finAddFlip i) j := by
   have he : (mat g)ᵀ * JFin m ℤ * mat g = JFin m ℤ := mem_iff'.mp g.property
   have h := congrFun (congrFun he i) j
   rw [Matrix.mul_assoc, Matrix.mul_apply] at h
@@ -92,15 +96,9 @@ private theorem row_of_column {g : GLSymplecticFin m ℤ} {i : ind m}
 
 /-- Row additions allowed to preserve the columns indexed by `s`. -/
 private def CanAdd (H : Subgroup (GLSymplecticFin m ℤ)) (s : Set (ind m)) :=
-  ∀ ⦃i j : ind m⦄, i ≠ j → j ∉ s → mate i ∉ s → ∀ c : ℤ, ∃ g ∈ H, ∃ d : ℤ,
-    (i = mate j → d = 0) ∧ mat g = 1 + Matrix.single i j c + Matrix.single (mate j) (mate i) d
-
-private theorem two_units (i j k l : ind m) (hj : j ≠ k) (c d : ℤ) :
-    (1 + Matrix.single i j c) * (1 + Matrix.single k l d) =
-      1 + Matrix.single i j c + Matrix.single k l d := by
-  have hz : Matrix.single i j c * Matrix.single k l d = 0 :=
-    Matrix.single_mul_single_of_ne c i j k hj d
-  rw [mul_add, mul_one, add_mul, one_mul, hz, add_zero]
+  ∀ ⦃i j : ind m⦄, i ≠ j → j ∉ s → finAddFlip i ∉ s → ∀ c : ℤ, ∃ g ∈ H, ∃ d : ℤ,
+    (i = finAddFlip j → d = 0) ∧
+      mat g = 1 + Matrix.single i j c + Matrix.single (finAddFlip j) (finAddFlip i) d
 
 private theorem canAdd_of_roots (H : Subgroup (GLSymplecticFin m ℤ))
     (hd : ∀ {i j : Fin m} (h : i ≠ j) (c : ℤ), differenceShortRootUnit h c ∈ H)
@@ -113,10 +111,11 @@ private theorem canAdd_of_roots (H : Subgroup (GLSymplecticFin m ℤ))
   rcases i with i | i <;> rcases j with j | j
   · have hij : i ≠ j := fun e ↦ h (by rw [e])
     refine ⟨_, hd hij c, -c, ?_, ?_⟩
-    · rw [mate_left]
+    · rw [finSumFinEquiv_apply_left j, finAddFlip_apply_castAdd]
       exact fun he ↦ (Fin.finSumFinEquiv_inl_ne_inr i j he).elim
-    rw [mat, coe_differenceShortRootUnit_eq_one_add_single_sub_single, mate_left, mate_left,
+    rw [mat, coe_differenceShortRootUnit_eq_one_add_single_sub_single,
       sub_eq_add_neg, Matrix.single_neg]
+    simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finAddFlip_apply_castAdd]
   · by_cases hij : i = j
     · subst j
       refine ⟨_, hu i c, 0, fun _ ↦ rfl, ?_⟩
@@ -124,11 +123,13 @@ private theorem canAdd_of_roots (H : Subgroup (GLSymplecticFin m ℤ))
         Matrix.single_zero, add_zero]
     refine ⟨_, positiveSumShortRootUnit_mem_of_difference_long H hij c
       (hd hij 1) (hu j c) (hu i c), c, ?_, ?_⟩
-    · rw [mate_right]
+    · rw [finSumFinEquiv_apply_right j, finAddFlip_apply_natAdd]
       exact fun he ↦ (differenceShortRoot_first_indices_ne hij he).elim
     rw [mat, coe_positiveSumShortRootUnit, Units.val_mul, coe_transvectionUnit,
       coe_transvectionUnit, Matrix.transvection, Matrix.transvection,
-      two_units _ _ _ _ (Fin.finSumFinEquiv_inr_ne_inl j j), mate_right, mate_left]
+      Matrix.one_add_single_mul_one_add_single_of_ne (Fin.finSumFinEquiv_inr_ne_inl j j)]
+    simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finAddFlip_apply_castAdd,
+      finAddFlip_apply_natAdd]
   · by_cases hij : i = j
     · subst j
       refine ⟨_, hl i c, 0, fun _ ↦ rfl, ?_⟩
@@ -136,17 +137,20 @@ private theorem canAdd_of_roots (H : Subgroup (GLSymplecticFin m ℤ))
         Matrix.single_zero, add_zero]
     refine ⟨_, negativeSumShortRootUnit_mem_of_difference_long H hij c
       (hd hij 1) (hl i (-c)) (hl j (-c)), c, ?_, ?_⟩
-    · rw [mate_left]
+    · rw [finSumFinEquiv_apply_left j, finAddFlip_apply_castAdd]
       exact fun he ↦ (differenceShortRoot_second_indices_ne (Ne.symm hij) he).elim
     rw [mat, coe_negativeSumShortRootUnit, Units.val_mul, coe_transvectionUnit,
       coe_transvectionUnit, Matrix.transvection, Matrix.transvection,
-      two_units _ _ _ _ (Fin.finSumFinEquiv_inl_ne_inr j j), mate_left, mate_right]
+      Matrix.one_add_single_mul_one_add_single_of_ne (Fin.finSumFinEquiv_inl_ne_inr j j)]
+    simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finAddFlip_apply_castAdd,
+      finAddFlip_apply_natAdd]
   · have hji : j ≠ i := fun e ↦ h (by rw [e])
     refine ⟨_, hd hji (-c), -c, ?_, ?_⟩
-    · rw [mate_right]
+    · rw [finSumFinEquiv_apply_right j, finAddFlip_apply_natAdd]
       exact fun he ↦ (Fin.finSumFinEquiv_inr_ne_inl i j he).elim
-    rw [mat, coe_differenceShortRootUnit_eq_one_add_single_sub_single, mate_right, mate_right,
+    rw [mat, coe_differenceShortRootUnit_eq_one_add_single_sub_single,
       sub_eq_add_neg, Matrix.single_neg, neg_neg, add_right_comm]
+    simp only [finSumFinEquiv_apply_right, finSumFinEquiv_apply_left, finAddFlip_apply_natAdd]
 
 variable {H : Subgroup (GLSymplecticFin m ℤ)} {s : Set (Fin (m + m))}
   {g A : GLSymplecticFin m ℤ}
@@ -157,15 +161,15 @@ private def Reduced (H : Subgroup (GLSymplecticFin m ℤ)) (s : Set (ind m))
     (g A : GLSymplecticFin m ℤ) : Prop :=
   A * g⁻¹ ∈ H ∧ ∀ i ∈ s, ∀ j, mat A j i = (1 : Matrix (ind m) (ind m) ℤ) j i
 
-private theorem fixed_row (hA : Reduced H s g A) {i : ind m} (hi : mate i ∈ s)
+private theorem fixed_row (hA : Reduced H s g A) {i : ind m} (hi : finAddFlip i ∈ s)
     (j : ind m) :
     mat A i j = (1 : Matrix (ind m) (ind m) ℤ) i j := by
-  have h := row_of_column (hA.2 (mate i) hi) j
-  rw [mate_mate] at h
+  have h := row_of_column (hA.2 (finAddFlip i) hi) j
+  rw [flip_flip] at h
   exact h
 
 private theorem available (hA : Reduced H s g A) {p i : ind m}
-    (hi : i ≠ p) (h : mat A i p ≠ 0) : mate i ∉ s := by
+    (hi : i ≠ p) (h : mat A i p ≠ 0) : finAddFlip i ∉ s := by
   intro hm
   exact h ((fixed_row hA hm p).trans (by rw [Matrix.one_apply_ne hi]))
 
@@ -175,23 +179,18 @@ private theorem row_add_formula (A : GLSymplecticFin m ℤ) (i j k l : ind m) (c
       mat A r p + (if r = i then c * mat A j p else 0) +
         (if r = k then d * mat A l p else 0) := by
   rw [Matrix.add_mul, Matrix.add_mul, Matrix.one_mul]
-  have hs (a b : ind m) (x : ℤ) :
-      (Matrix.single a b x * mat A) r p = if r = a then x * mat A b p else 0 := by
-    by_cases h : r = a
-    · rw [h, Matrix.single_mul_apply_same, ite_eq_left rfl]
-    rw [Matrix.single_mul_apply_of_ne x a b r p h, ite_eq_right h]
-  rw [Matrix.add_apply, Matrix.add_apply, hs, hs]
+  rw [Matrix.add_apply, Matrix.add_apply, Matrix.single_mul_apply, Matrix.single_mul_apply]
 
 /-- Add a multiple of row `j` to row `i` and compensate in the paired row.
 The two excluded coordinates ensure that previously cleared columns stay fixed. -/
 private theorem add_row (hH : CanAdd H s) (hA : Reduced H s g A)
-    {i j : ind m} (hij : i ≠ j) (hj : j ∉ s) (hi : mate i ∉ s) (c : ℤ) (p : ind m) :
+    {i j : ind m} (hij : i ≠ j) (hj : j ∉ s) (hi : finAddFlip i ∉ s) (c : ℤ) (p : ind m) :
     ∃ B, Reduced H s g B ∧ mat B i p = mat A i p + c * mat A j p ∧
-      ∀ r, r ≠ i → r ≠ mate j → mat B r p = mat A r p := by
+      ∀ r, r ≠ i → r ≠ finAddFlip j → mat B r p = mat A r p := by
   obtain ⟨u, hu, d, hd, hm⟩ := hH hij hj hi c
   have he (r q : ind m) : mat (u * A) r q = mat A r q +
       (if r = i then c * mat A j q else 0) +
-      (if r = mate j then d * mat A (mate i) q else 0) := by
+      (if r = finAddFlip j then d * mat A (finAddFlip i) q else 0) := by
     change (mat u * mat A) r q = _
     rw [hm, row_add_formula]
   refine ⟨u * A, ⟨?_, ?_⟩, ?_, ?_⟩
@@ -199,10 +198,10 @@ private theorem add_row (hH : CanAdd H s) (hA : Reduced H s g A)
     exact H.mul_mem hu hA.1
   · intro q hq r
     have hjq : j ≠ q := by rintro rfl; exact hj hq
-    have hiq : mate i ≠ q := by rintro rfl; exact hi hq
+    have hiq : finAddFlip i ≠ q := by rintro rfl; exact hi hq
     simp [he, hA.2 q hq, Matrix.one_apply, hjq, hiq]
   · rw [he, ite_eq_left rfl]
-    by_cases h : i = mate j
+    by_cases h : i = finAddFlip j
     · rw [hd h, zero_mul, ite_self, add_zero]
     simp [h]
   · intro r hr hr'
@@ -210,7 +209,7 @@ private theorem add_row (hH : CanAdd H s) (hA : Reduced H s g A)
 
 
 private theorem free_pivot (hA : Reduced H s g A) {p : ind m} (ha : mat A p p ≠ 1) :
-    p ∉ s ∧ mate p ∉ s := by
+    p ∉ s ∧ finAddFlip p ∉ s := by
   constructor
   · intro h
     exact ha ((hA.2 p h p).trans (Matrix.one_apply_eq _))
@@ -258,14 +257,10 @@ private theorem pivot_exists (hH : CanAdd H s) (hA : Reduced H s g A) (p : ind m
 private theorem least_pivot (hH : CanAdd H s) (hA : Reduced H s g A) (p : ind m) :
     ∃ B, Reduced H s g B ∧ mat B p p ≠ 0 ∧
       ∀ C, Reduced H s g C → mat C p p ≠ 0 → (mat B p p).natAbs ≤ (mat C p p).natAbs := by
-  classical
-  have hex : ∃ n : ℕ, ∃ B, Reduced H s g B ∧ mat B p p ≠ 0 ∧ (mat B p p).natAbs = n := by
-    obtain ⟨B, hB, h⟩ := pivot_exists hH hA p
-    exact ⟨_, B, hB, h, rfl⟩
-  obtain ⟨B, hB, h, he⟩ := Nat.find_spec hex
-  refine ⟨B, hB, h, fun C hC hc ↦ ?_⟩
-  rw [he]
-  exact Nat.find_min' hex ⟨C, hC, hc, rfl⟩
+  obtain ⟨B, hB⟩ := exists_minimalFor_of_wellFoundedLT
+    (fun C ↦ Reduced H s g C ∧ mat C p p ≠ 0) (fun C ↦ (mat C p p).natAbs)
+    (pivot_exists hH hA p)
+  exact ⟨B, hB.1.1, hB.1.2, fun _ hC hc ↦ hB.le ⟨hC, hc⟩⟩
 
 private theorem remainder_step {a b : ℤ} (ha : a ≠ 0) (hd : ¬ a ∣ b) :
     ∃ c : ℤ, a + c * (b % a) ≠ 0 ∧ (a + c * (b % a)).natAbs < a.natAbs := by
@@ -300,7 +295,7 @@ private theorem least_dvd (hH : CanAdd H s) (hA : Reduced H s g A)
   obtain ⟨c, hc, ht⟩ := remainder_step ha hd
   obtain ⟨C, hC, hcp, _⟩ :=
     add_row hH hB hip.symm hsi hm c p
-  rw [he p hip.symm (mate_ne p).symm, hbi] at hcp
+  rw [he p hip.symm (flip_ne p).symm, hbi] at hcp
   rw [← hcp] at hc ht
   exact (hmin C hC hc).not_gt ht
 
@@ -312,10 +307,10 @@ private theorem unit_pivot (hH : CanAdd H s) (hA : Reduced H s g A) (p : ind m) 
   · exact ⟨B, hB, h⟩
   obtain ⟨hp, hm⟩ := free_pivot hB (p := p) (by rw [h]; omega)
   obtain ⟨C, hC, hc, he⟩ :=
-    add_row hH hB (mate_ne p) hp (by rwa [mate_mate]) (mat B (mate p) p + 1) p
-  obtain ⟨D, hD, hd, _⟩ := add_row hH hC (mate_ne p).symm hm hm (-2) p
+    add_row hH hB (flip_ne p) hp (by rwa [flip_flip]) (mat B (finAddFlip p) p + 1) p
+  obtain ⟨D, hD, hd, _⟩ := add_row hH hC (flip_ne p).symm hm hm (-2) p
   refine ⟨D, hD, ?_⟩
-  rw [hd, he p (mate_ne p).symm (mate_ne p).symm, hc, h]
+  rw [hd, he p (flip_ne p).symm (flip_ne p).symm, hc, h]
   ring
 
 /-- Clear all specified entries except the pivot and its partner. Compensating
@@ -323,19 +318,19 @@ for a row addition can change the partner, so clear that one last. -/
 private theorem clear_rows (hH : CanAdd H s) (hA : Reduced H s g A)
     (p : ind m) (F : Finset (ind m)) :
     ∃ B, Reduced H s g B ∧ mat B p p = 1 ∧
-      ∀ i ∈ F, i ≠ p → i ≠ mate p → mat B i p = 0 := by
+      ∀ i ∈ F, i ≠ p → i ≠ finAddFlip p → mat B i p = 0 := by
   induction F using Finset.induction_on with
   | empty =>
     obtain ⟨B, hB, hb⟩ := unit_pivot hH hA p
     exact ⟨B, hB, hb, by simp⟩
   | @insert i F hi ih =>
     obtain ⟨B, hB, hb, hz⟩ := ih
-    by_cases h : i ≠ p ∧ i ≠ mate p ∧ mat B i p ≠ 0
+    by_cases h : i ≠ p ∧ i ≠ finAddFlip p ∧ mat B i p ≠ 0
     · obtain ⟨hip, _, hn⟩ := h
       have hp : p ∉ s := fun h ↦ hn ((hB.2 _ h i).trans (Matrix.one_apply_ne hip))
       have hmi := available hB hip hn
       obtain ⟨C, hC, hc, he⟩ := add_row hH hB hip hp hmi (-(mat B i p)) p
-      refine ⟨C, hC, (he p hip.symm (mate_ne p).symm).trans hb, ?_⟩
+      refine ⟨C, hC, (he p hip.symm (flip_ne p).symm).trans hb, ?_⟩
       intro j hj hjp hjm
       rcases Finset.mem_insert.mp hj with rfl | hj
       · rw [hc, hb, mul_one, add_neg_cancel]
@@ -354,15 +349,15 @@ private theorem clear_column (hH : CanAdd H s) (hA : Reduced H s g A) (p : ind m
   · rw [Set.insert_eq_of_mem hp]
     exact ⟨A, hA⟩
   obtain ⟨B, hB, hb, hz⟩ := clear_rows hH hA p Finset.univ
-  have hm : mate (mate p) ∉ s := by rwa [mate_mate]
-  obtain ⟨C, hC, hc, he⟩ := add_row hH hB (mate_ne p) hp hm (-(mat B (mate p) p)) p
+  have hm : finAddFlip (finAddFlip p) ∉ s := by rwa [flip_flip]
+  obtain ⟨C, hC, hc, he⟩ := add_row hH hB (flip_ne p) hp hm (-(mat B (finAddFlip p) p)) p
   refine ⟨C, hC.1, ?_⟩
   intro i hi j
   rcases Set.mem_insert_iff.mp hi with rfl | hi
   · by_cases hj : j = i
-    · rw [hj, he _ (mate_ne _).symm (mate_ne _).symm, hb, Matrix.one_apply_eq]
+    · rw [hj, he _ (flip_ne _).symm (flip_ne _).symm, hb, Matrix.one_apply_eq]
     rw [Matrix.one_apply_ne hj]
-    by_cases hm : j = mate i
+    by_cases hm : j = finAddFlip i
     · rw [hm, hc, hb, mul_one, add_neg_cancel]
     rw [he _ hm hm, hz _ (Finset.mem_univ _) hj hm]
   exact hC.2 i hi j
@@ -407,13 +402,12 @@ private theorem upper_sum_to_mixed {i j : Fin m} (h : i ≠ j) :
       (Pi.single (finSumFinEquiv (Sum.inl i)) 1 + Pi.single (finSumFinEquiv (Sum.inl j)) 1) =
       Pi.single (finSumFinEquiv (Sum.inl i)) 1 + Pi.single (finSumFinEquiv (Sum.inr j)) 1 := by
   rw [Subgroup.coe_mul, Units.val_mul, coe_positiveLongRootTransvectionUnit,
-    coe_negativeLongRootTransvectionUnit, coe_transvectionUnit_eq_one_add_single,
-    coe_transvectionUnit_eq_one_add_single, ← Matrix.mulVec_mulVec]
-  simp only [Matrix.add_mulVec, Matrix.one_mulVec, Matrix.single_mulVec_eq, Pi.add_apply,
-    Pi.single_eq_of_ne (differenceShortRoot_first_indices_ne h).symm,
+    coe_negativeLongRootTransvectionUnit, coe_transvectionUnit, coe_transvectionUnit,
+    ← Matrix.mulVec_mulVec, Matrix.transvection_mulVec, Matrix.transvection_mulVec]
+  simp only [Pi.add_apply, Pi.single_eq_of_ne (differenceShortRoot_first_indices_ne h).symm,
     Pi.single_eq_of_ne (Fin.finSumFinEquiv_inr_ne_inl j i),
     Pi.single_eq_of_ne (Fin.finSumFinEquiv_inr_ne_inl j j), Pi.single_eq_same,
-    zero_add, one_smul, mul_one, neg_smul]
+    zero_add, mul_one, Pi.single_neg]
   abel
 
 /-- Transvections of parameter one along the coordinate vectors and the sums of

@@ -227,7 +227,7 @@ theorem mul_symplecticTransvection_mul_inv (g : GLSymplecticFin m R) (v : Fin (m
 /-! ### Root elements as products of transvections -/
 
 /-- The row of `J` at an upper coordinate. -/
-private theorem single_inl_vecMul_JFin (i : Fin m) :
+theorem single_inl_vecMul_JFin (i : Fin m) :
     Pi.single (finSumFinEquiv (Sum.inl i)) (1 : R) ᵥ* JFin m R =
       -Pi.single (finSumFinEquiv (Sum.inr i)) 1 := by
   ext b
@@ -238,7 +238,7 @@ private theorem single_inl_vecMul_JFin (i : Fin m) :
   cases b <;> simp [J, Matrix.one_apply, eq_comm]
 
 /-- The row of `J` at a lower coordinate. -/
-private theorem single_inr_vecMul_JFin (i : Fin m) :
+theorem single_inr_vecMul_JFin (i : Fin m) :
     Pi.single (finSumFinEquiv (Sum.inr i)) (1 : R) ᵥ* JFin m R =
       Pi.single (finSumFinEquiv (Sum.inl i)) 1 := by
   ext b
