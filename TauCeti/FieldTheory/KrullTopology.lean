@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 import Mathlib.Topology.Algebra.OpenSubgroup
@@ -21,7 +22,10 @@ import TauCeti.FieldTheory.Galois.Basic
 underlying element is integral over `K` has an open stabilizer. Both results apply to arbitrary
 field extensions `L/K`, including transcendental extensions. An isomorphism of extensions
 `L ≃ₐ[K] L'` conjugates `Gal(L/K)` onto `Gal(L'/K)` continuously, so Galois groups of isomorphic
-extensions are isomorphic as topological groups.
+extensions are isomorphic as topological groups. More generally, conjugation along ring isomorphisms
+`K ≃+* K'` and `L ≃+* L'` compatible with the algebra maps is continuous; for `K = K'` and `L = L'`
+this covers conjugation by a ring automorphism of `L` that moves `K`, such as a complex conjugation
+over a CM field.
 
 Through Mathlib's `continuousSMul_iff_stabilizer_isOpen` this is what makes the units of an
 algebraic extension a *discrete module* over the Galois group, in the sense continuous cohomology
@@ -47,6 +51,9 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   continuous isomorphism `Gal(L/K) ≃* Gal(L'/K)` by conjugation.
 * `AlgEquiv.autCongrContinuousMulEquiv`: that conjugation, as an isomorphism of topological
   groups `Gal(L/K) ≃ₜ* Gal(L'/K)`.
+* `RingEquiv.continuous_algAutCongr`: conjugation `Gal(L/K) ≃* Gal(L'/K')` along ring isomorphisms
+  `K ≃+* K'` and `L ≃+* L'` compatible with the algebra maps is continuous; the isomorphism of `L`
+  need not be `K`-linear.
 * `AlgEquiv.eq_of_eq_on_basis`: a `K`-algebra automorphism of `E` fixing `algebraMap F E (b i)`
   for every vector of a `K`-basis `b` of `F` fixes `algebraMap F E` pointwise.
 * `AlgEquiv.eventually_fix_algebraMap_of_finite`: for a finite-dimensional extension `F/K` inside
@@ -172,21 +179,49 @@ theorem AlgEquiv.autCongr_mem_fixingSubgroup_iff {L' : Type*} [Field L'] [Algebr
   · rw [AlgEquiv.autCongr_apply, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
       h (e.symm x) ⟨x, hx, rfl⟩, AlgEquiv.apply_symm_apply]
 
+/-- **Conjugation along compatible ring isomorphisms is continuous for the Krull topologies.**
+For ring isomorphisms `e : K ≃+* K'` and `eL : L ≃+* L'` commuting with the algebra maps, the
+isomorphism `RingEquiv.algAutCongr e eL heL : σ ↦ eL ∘ σ ∘ eL⁻¹` of `Gal(L/K)` onto `Gal(L'/K')` is
+continuous: its conjugate of an automorphism fixing the images under `eL⁻¹` of a finite spanning set
+of a finite extension `F` of `K'` in `L'` fixes `F`, and these images generate a finite extension
+of `K` in `L`. Here `eL` need not be `K`-linear, as for a complex conjugation of `L` over a CM
+field `K = K'`. The extensions may be transcendental. -/
+theorem RingEquiv.continuous_algAutCongr {K' L' : Type*} [Field K'] [Field L'] [Algebra K' L']
+    (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
+    Continuous (algAutCongr e eL heL) := by
+  have heL' (c : K') : eL.symm (algebraMap K' L' c) = algebraMap K L (e.symm c) :=
+    eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
+  refine continuous_of_continuousAt_one (algAutCongr e eL heL) fun U hU ↦ ?_
+  rw [map_one, krullTopology_mem_nhds_one_iff] at hU
+  obtain ⟨F, _, hFU⟩ := hU
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := K') (M := F)
+  let F' := IntermediateField.adjoin K ((fun x : F ↦ eL.symm x) '' s)
+  have : FiniteDimensional K F' := by
+    have : _root_.Finite ((fun x : F ↦ eL.symm x) '' s) := (s.finite_toSet.image _).to_subtype
+    refine IntermediateField.finiteDimensional_adjoin ?_
+    rintro _ ⟨x, -, rfl⟩
+    exact ((IsIntegral.of_finite K' x).map F.val).map_of_comp_eq (e.symm : K' →+* K)
+      (eL.symm : L' →+* L) (RingHom.ext fun c ↦ (heL' c).symm)
+  refine Filter.mem_map.2 <| (krullTopology_mem_nhds_one_iff K L _).2
+    ⟨F', inferInstance, fun σ hσ ↦ hFU ?_⟩
+  -- the conjugate of `σ` fixes the spanning set `s`, hence all of `F`
+  have hσF : ((algAutCongr e eL heL σ).toAlgHom.comp F.val).toLinearMap = F.val.toLinearMap :=
+    LinearMap.ext_on hs fun x hx ↦ by
+      have hfix := (IntermediateField.mem_fixingSubgroup_iff F' σ).1 hσ (eL.symm x)
+        (IntermediateField.subset_adjoin _ _ ⟨x, hx, rfl⟩)
+      simp [hfix]
+  exact (IntermediateField.mem_fixingSubgroup_iff F _).2 fun x hx ↦ by
+    simpa using LinearMap.congr_fun hσF ⟨x, hx⟩
+
 /-- **Conjugation by an isomorphism of extensions is continuous for the Krull topologies.** For an
 isomorphism `e : L ≃ₐ[K] L'` of field extensions of `K`, the isomorphism of Galois groups
-`e.autCongr : σ ↦ e ∘ σ ∘ e⁻¹` maps the subgroup fixing `e⁻¹(E)` into the subgroup fixing `E`,
-for every finite-dimensional intermediate field `E` of `L'`. The extensions may be
-transcendental. -/
+`e.autCongr : σ ↦ e ∘ σ ∘ e⁻¹` is continuous. This is the case `K = K'` of
+`RingEquiv.continuous_algAutCongr`; the extensions may be transcendental. -/
 theorem AlgEquiv.continuous_autCongr {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃ₐ[K] L') :
     Continuous e.autCongr := by
-  refine continuous_of_continuousAt_one e.autCongr fun s hs ↦ ?_
-  rw [map_one, krullTopology_mem_nhds_one_iff] at hs
-  obtain ⟨E, _, hEs⟩ := hs
-  have : FiniteDimensional K (E.map e.symm.toAlgHom) :=
-    (IntermediateField.intermediateFieldMap e.symm E).toLinearEquiv.finiteDimensional
-  refine Filter.mem_map.2 <| (krullTopology_mem_nhds_one_iff K L _).2
-    ⟨E.map e.symm.toAlgHom, inferInstance,
-      fun σ hσ ↦ hEs ((e.autCongr_mem_fixingSubgroup_iff E).2 hσ)⟩
+  rw [← RingEquiv.algAutCongr_refl_toRingEquiv e fun c ↦ by simp]
+  exact RingEquiv.continuous_algAutCongr _ _ _
 
 /-- A `K`-algebra automorphism `g : E ≃ₐ[K] E` that fixes `algebraMap F E (b i)` for every vector
 of a `K`-basis `b` of `F` fixes `algebraMap F E y` for all `y : F`. -/

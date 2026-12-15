@@ -558,8 +558,8 @@ theorem mpullback_prodMap_mpullback_snd {f : M → M''} {g : M' → M'''}
 
 /-- Restricting a smooth form on `M` to an open subset does not change its value at any point. -/
 theorem coe_mpullback_subtype_val_apply {U : TopologicalSpace.Opens M} (σ : SmoothForm I M F k)
-    (x : U) : (mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ).val x = σ.val x :=
-  TauCeti.mpullback_subtype_val_apply σ.val x
+    (x : U) : (mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ).val x = σ.val x := by
+  rw [coe_mpullback, TauCeti.mpullback_subtype_val_apply]
 
 /-- **Restricted smooth pullback laws.** Let `f : U → V` be the restriction of a smooth map
 `A : M → M'` to open subsets, that is `Subtype.val ∘ f = A ∘ Subtype.val`. If `A` pulls the smooth

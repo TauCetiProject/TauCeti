@@ -377,6 +377,15 @@ theorem optionEquivRight_optionEquivLeft_symm_C {σ : Type*} (g : MvPolynomial �
     simp only [map_mul, optionEquivLeft_symm_C_X,
       optionEquivRight_X_some, hp, map_X]
 
+/-- Read a polynomial over `R[σ]` as a polynomial in the variables `τ ≃ Option σ`, the polynomial
+variable becoming the variable `e.symm none`, then rename back and move that variable into the
+coefficients: the result is the coefficient swap of the two `Option` equivalences. -/
+theorem optionEquivRight_rename_rename_symm {σ τ : Type*} (e : τ ≃ Option σ)
+    (f : Polynomial (MvPolynomial σ R)) :
+    optionEquivRight R σ (rename e (rename e.symm ((optionEquivLeft R σ).symm f))) =
+      ((optionEquivLeft R σ).symm.trans (optionEquivRight R σ)) f := by
+  rw [rename_rename, Equiv.self_comp_symm, rename_id_apply, AlgEquiv.trans_apply]
+
 /-- Moving the univariate variable into the coefficient ring commutes with specializing the
 multivariate variables, while retaining the univariate variable as a polynomial variable. -/
 theorem eval₂Hom_optionEquivRight_optionEquivLeft_symm {σ S : Type*} [CommSemiring S]
