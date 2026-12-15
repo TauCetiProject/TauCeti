@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
 import TauCeti.Analysis.Sobolev.Wkp.Algebra.Interior
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Transfer
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Interior
 
@@ -34,7 +35,14 @@ of the bundle `x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ 
 represents a `W^{k,p}` section of `V₂`
 (`TauCeti.SobolevSection.exists_represents_multilinear_apply_of_finrank_lt_mul`); `Cᵏ`
 coefficients are such sections when `V₁` is `Cᵏ`
-(`TauCeti.SobolevSection.exists_represents_contMDiffSection_apply_of_finrank_lt_mul`). For a smooth
+(`TauCeti.SobolevSection.exists_represents_contMDiffSection_apply_of_finrank_lt_mul`). When `V₁` is
+smooth, the condition on the charts of `A` can be dropped and the product read in any finite bundle
+atlas of `V₂`
+(`exists_represents_contMDiffSection_apply_of_finrank_lt_mul_of_contMDiffVectorBundle`, in the
+namespace `TauCeti.SobolevSection`): the product is built in an atlas of `V₁` satisfying the
+condition (`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`), and Sobolev sections of
+smooth bundles transfer between atlases
+(`TauCeti.SobolevSection.transfersTo_of_contMDiffVectorBundle`). For a smooth
 fibrewise bilinear map `Q` and a `W^{k,p}` section `f` this places `x ↦ Q x (f x, f x)` in
 `W^{k,p}`, the step by which quadratic elliptic equations are bootstrapped through the orders of
 `W^{k,p}` once `k p > n`. Below that threshold the factors must be bounded, as in the Moser
@@ -79,6 +87,9 @@ Finite products of elements of `W^{k,p}(Ω)` lie in `W^{k,p}(Q)`
   multilinear coefficients applied to `W^{k,p}` sections give `W^{k,p}` sections.
 * `TauCeti.SobolevSection.exists_represents_contMDiffSection_apply_of_finrank_lt_mul`: the same
   for `Cᵏ` multilinear coefficients.
+* `exists_represents_contMDiffSection_apply_of_finrank_lt_mul_of_contMDiffVectorBundle`, in the
+  namespace `TauCeti.SobolevSection`: the same for a smooth bundle `V₁`, in any atlases of `V₁` and
+  `V₂`.
 
 ## References
 
@@ -305,6 +316,32 @@ theorem exists_represents_contMDiffSection_apply_of_finrank_lt_mul [T2Space M]
       w.Represents fun x ↦ Q x fun l ↦ s l x :=
   exists_represents_multilinear_apply_of_finrank_lt_mul A h hk
     (chartValueL_ofContMDiffSection_ae (A.continuousMultilinearMap ℝ ι h) volume p k Q) hs
+
+/-- **`Cᵏ` multilinear coefficients for `k p > n`, in any atlases.** On a compact manifold of
+dimension `n` without boundary, given by a finite bundle atlas `A` of a smooth vector bundle `V₁`
+over a Hausdorff manifold, let `1 ≤ p` and `k p > n`. For a `Cᵏ` section `Q` of the bundle
+`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` and sections `s l` representing
+`W^{k,p}` sections of `V₁` for the atlas `A`, the section `x ↦ Q x (fun l ↦ s l x)` represents a
+`W^{k,p}` section of `V₂` for every finite bundle atlas `B` of `V₂`. Unlike
+`TauCeti.SobolevSection.exists_represents_contMDiffSection_apply_of_finrank_lt_mul`, no condition
+relates the charts of `A` to the trivializations of `V₂`. -/
+theorem exists_represents_contMDiffSection_apply_of_finrank_lt_mul_of_contMDiffVectorBundle
+    [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)] (B : FiniteBundleAtlas E M F₂ V₂)
+    (hk : (finrank ℝ E : ℝ) < k * p.toReal)
+    (Q : Cₛ^k⟮𝓘(ℝ, E); ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂,
+      fun x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)⟯)
+    {ξ : ι → SobolevSection A volume p k} {s : ι → ∀ x, V₁ x} (hs : ∀ l, (ξ l).Represents (s l)) :
+    ∃ w : SobolevSection B volume p k, w.Represents fun x ↦ Q x fun l ↦ s l x := by
+  have := A.compactSpace
+  -- The product is built in an atlas of `V₁` whose chart domains have closures inside the base
+  -- sets of the preferred trivializations of `V₂`, and then read in the charts of `B`.
+  obtain ⟨A', hA'⟩ := exists_closure_dom_subset_baseSet (E := E) (M := M) (F := F₁) (V := V₁)
+    (F' := F₂) (V' := V₂)
+  choose ξ' hξ' using fun l ↦ transfersTo_iff.1
+    (transfersTo_of_contMDiffVectorBundle (A := A) (B := A')) (ξ l) (s l) (hs l)
+  obtain ⟨w, hw⟩ := exists_represents_contMDiffSection_apply_of_finrank_lt_mul A' hA' hk Q hξ'
+  exact transfersTo_iff.1 (transfersTo_of_contMDiffVectorBundle (A := A'.ofBaseSet hA') (B := B))
+    w _ hw
 
 end Multilinear
 

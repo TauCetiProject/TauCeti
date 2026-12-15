@@ -27,6 +27,8 @@ spaces.
   `B^s_{p,q}(E, F)` exactly when its coordinates in a basis do.
 * `TauCeti.BesovSpace.postcomp`: the induced operator `B^s_{p,q}(E, F) →L[ℂ] B^s_{p,q}(E, G)`, of
   norm at most `‖L‖` (`TauCeti.BesovSpace.norm_postcomp_le`).
+* `TauCeti.BesovSpace.sum_postcomp_toSpanSingleton_coord`: for finite-dimensional `F`, every
+  `u ∈ B^s_{p,q}(E, F)` is the sum of its scalar coordinates in a basis times the basis vectors.
 * `TauCeti.BesovSpace.postcompEquiv`: the isomorphism `B^s_{p,q}(E, F) ≃L[ℂ] B^s_{p,q}(E, G)`
   induced by `F ≃L[ℂ] G`.
 
@@ -163,6 +165,18 @@ theorem postcomp_comp (L₁ : G →L[ℂ] H) (L₂ : F →L[ℂ] G) :
 theorem postcomp_postcomp (L₁ : G →L[ℂ] H) (L₂ : F →L[ℂ] G) (u : BesovSpace F φ s p q) :
     postcomp φ s p q L₁ (postcomp φ s p q L₂ u) = postcomp φ s p q (L₁.comp L₂) u := by
   rw [postcomp_comp, ContinuousLinearMap.comp_apply]
+
+/-- **Expansion in a basis of the values.** For a basis `(e_j)` of a finite-dimensional `F` with
+coordinate functionals `(c_j)`, every `u ∈ B^s_{p,q}(E, F)` is the sum `∑ⱼ e_j (c_j u)` of its
+scalar coordinates `c_j u ∈ B^s_{p,q}(E, ℂ)` times the basis vectors. -/
+theorem sum_postcomp_toSpanSingleton_coord [FiniteDimensional ℂ F] {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℂ F) (u : BesovSpace F φ s p q) :
+    ∑ j, postcomp φ s p q (ContinuousLinearMap.toSpanSingleton ℂ (b j))
+      (postcomp φ s p q (b.coord j).toContinuousLinearMap u) = u := by
+  refine ext ?_
+  rw [← toDistrCLM_apply, map_sum]
+  simp only [toDistrCLM_apply, toDistr_postcomp]
+  exact PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b u.toDistr
 
 variable (φ s p q) in
 /-- A continuous linear equivalence `e : F ≃L[ℂ] G` on the fiber induces an isomorphism of Besov

@@ -8,10 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing
-import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Gluing broken Floer cylinders
@@ -48,12 +45,9 @@ uniform in `R`:
   `∂t w_R` is bounded independently of `R` when `∂t u` and `∂t v` are bounded
   (`TauCeti.SymplecticForm.exists_forall_norm_fderiv_preglue_apply_le`).
 
-All but the transversality statement below are the case of the cylindrical datum, the same at every
-point of the domain, of the gluing theorems for domain-dependent Floer data in
-`TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing`, and are derived from them:
-the target derivatives of the cylindrical datum, read as domain-dependent data, inherit the bounds
-of `J'_t` and `G'_t` (`TauCeti.SymplecticForm.fderiv_cylindrical_le`), and its weak Floer equation
-is that of the domain-dependent data (`TauCeti.SymplecticForm.ae_floer_cylindrical_iff`).
+The results below are the case of the cylindrical datum, the same at every point of the domain,
+of the gluing theorems for domain-dependent Floer data in
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing`, and are derived from them.
 The main results are:
 
 * `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add`: for every large
@@ -127,94 +121,7 @@ open StripSobolev (stripMeasure jet)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The hypotheses on the coefficients and on the reference map shared by the Newton iteration
-`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add` and by the persistence of right
-inverses `TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`, for the
-cylindrical datum `K = H_t dt` along the pre-glued maps `w_R`: the coefficients are jointly
-continuous, `-J_t X_{H_t}` has derivative `G'_t`, the Hamiltonian vector fields are
-differentiable, and `w_R` is measurable with `∂t w_R` bounded by some `B'` independent of `R`. -/
-private theorem exists_floer_hypotheses_preglue (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
-    {H : ℝ → V → ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V} (hJ : ContDiff ℝ 1 (uncurry J))
-    (hH : ContDiff ℝ 2 (uncurry H))
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
-    (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) {B : ℝ} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V}
-    {G' : ℝ → V → V →L[ℝ] V} (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B)
-    (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B) (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
-    (hG' : ∀ t y, HasFDerivAt (fun y ↦ -J t y (ω.hamiltonianVectorField (H t) y)) (G' t y) y) :
-    ∃ B', 0 ≤ B' ∧ Continuous (uncurry fun z : ℝ × ℝ ↦ J z.2) ∧
-      Continuous (uncurry (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2))) ∧
-      Continuous (uncurry fun z : ℝ × ℝ ↦ J' z.2) ∧ Continuous (uncurry fun z : ℝ × ℝ ↦ G' z.2) ∧
-      (∀ z y, HasFDerivAt (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z)
-        (G' z.2 y) y) ∧
-      (∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField fun _ ↦ 0) y) ∧
-      (∀ t y, DifferentiableAt ℝ (ω.hamiltonianVectorField (H t)) y) ∧
-      ∀ R, AEStronglyMeasurable (preglue x u v R) stripMeasure ∧
-        ∀ z, ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B' := by
-  obtain ⟨B', hwB⟩ := ω.exists_forall_norm_fderiv_preglue_apply_le (hH.of_le one_le_two) hx hxp
-    (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) huB hvB
-  have hpt₂ : ContDiff ℝ ⊤ fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    contDiff_fst.snd.prodMk contDiff_snd
-  have hG (z : ℝ × ℝ) (y : V) : HasFDerivAt
-      (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z) (G' z.2 y) y := by
-    rw [funext (floerZerothOrder_cylindrical ω J H z)]
-    exact hG' z.2 y
-  -- The continuity and differentiability hypotheses are those of `C¹` data.
-  obtain ⟨⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ :=
-    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
-      (ℓ := 1) le_rfl (J' := fun z ↦ J' z.2) (hJ.comp (hpt₂.of_le le_top)) contDiff_const
-      ((hH.of_le (by norm_num)).comp (contDiff_snd.prodMap contDiff_id)) (fun z y ↦ hJ' z.2 y) hG
-  refine ⟨B', (norm_nonneg _).trans (hwB 0 0), hJc, hGc, hJ'c, hG'c, hG, fun y ↦ (hX 0 y).1,
-    fun t y ↦ (hX (0, t) y).2, fun R ↦ ⟨?_, hwB R⟩⟩
-  exact (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
-    (hv.differentiable one_ne_zero)).continuous.aestronglyMeasurable
-
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- The weak Floer equation along `w + ξ` of the data `(J_t, 0, H_t)`, read as domain-dependent
-data, is that of the cylindrical datum `K = H_t dt`. -/
-theorem ae_floer_cylindrical_iff (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
-    (H : ℝ → V → ℝ) (w : ℝ × ℝ → V) (ξ : CylinderSobolev.W1p V p) :
-    (∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 -
-          ω.hamiltonianVectorField (fun _ ↦ 0) (w z + continuousValue p ξ z) +
-        J z.2 (w z + continuousValue p ξ z)
-          (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
-            ω.hamiltonianVectorField (H z.2) (w z + continuousValue p ξ z)) = 0) ↔
-      ∀ᵐ z ∂stripMeasure,
-        fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
-          J z.2 (w z + continuousValue p ξ z)
-            (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
-              ω.hamiltonianVectorField (H z.2) (w z + continuousValue p ξ z)) = 0 := by
-  simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero]
-
-/-- The uniformly bounded right inverses along the pre-glued map, for ends converging at an
-exponential rate. -/
-private theorem eventually_exists_rightInverse_preglue_of_exp (ω : SymplecticForm V)
-    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
-    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
-    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t,
-      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-        C * Real.exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
-    (hdvx : ∀ᶠ s in atBot, ∀ t,
-      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-        C * Real.exp (κ * s))
-    {Qu Qv : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
-    (hQu : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).comp Qu =
-      ContinuousLinearMap.id ℝ _)
-    (hQv : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
-      ContinuousLinearMap.id ℝ _) :
-    ∀ᶠ R in atTop, ∃ Q : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
-      (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-          (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
-        ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) := by
-  -- Uniform `C¹` convergence at the ends follows from the exponential rate.
-  obtain ⟨hux', hdux', hvx', hdvx'⟩ := tendstoUniformly_ends_of_exp hκ hux hdux hvx hdvx
-  exact ω.eventually_exists_rightInverse_floerSobolevOperator_preglue hJ hH hJp hHp hx hxp hu hv
-    hux' hdux' hvx' hdvx' hQu hQv
 
 /-- The derivatives in the target point of the cylindrical datum `K = H_t dt`, read as
 domain-dependent data, are `J'_t` for `J_t` and `G'_t` for `-J_t X_{H_t}`, so they inherit the
@@ -389,7 +296,9 @@ glued solution `w_R + ξ` is a transversal zero of this map, and so is every zer
 the radius `r` and the bound on the right inverses do not depend on `R`. Where the classical
 `t`-derivative of `w_R + y` is essentially bounded, the derivative of `S_R` at `y` is the
 linearized operator `D_{w_R + y}`
-(`TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`). -/
+(`TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`). This is the case of
+data `(J_t, 0, H_t)` at every point of `TauCeti.SymplecticForm.`
+`exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_of_eventually_eq`. -/
 theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_preglue
     (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ}
     {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
@@ -435,34 +344,21 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection
                   ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
                 ω.hamiltonianVectorField (H z.2) (preglue x u v R z + continuousValue p ξ z)) =
             0 := by
-  -- Uniformly in `R`: the glued zeros of norm `O(e^{-κ R})`, right inverses of `D_{w_R}` of norm
-  -- at most `8 (‖Q_u‖ + ‖Q_v‖)`, and a bound `B'` on `∂t w_R`.
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add hp hpt hJ hH hJp hHp
-    hx hxp hu hv hκ hux hdux hvx hdvx huF hvF hQu hQv huB hvB hJC hJ' hJ'K hJ'L hG' hG'K hG'L
-  have hQ := eventually_exists_rightInverse_preglue_of_exp ω hJ hH hJp hHp hx hxp hu hv hκ hux
-    hdux hvx hdvx hQu hQv
-  obtain ⟨B', hB', hJc, hGc, hJ'c, hG'c, hG, hKs, hKt, hw⟩ :=
-    exists_floer_hypotheses_preglue ω hJ hH hx hxp hu hv huB hvB hJ' hG'
-  set S := ‖Qu‖ + ‖Qv‖
-  set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
-  set r := 1 / (16 * S * Λ + 1) with hr
-  have hr0 : 0 < r := by positivity
-  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C' hκ
-  refine ⟨C', r, hr0, ?_⟩
-  filter_upwards [hC', hQ, hexp.eventually (gt_mem_nhds hr0)] with R ⟨ξ, hξn, hξ⟩ ⟨Q, hQR, hQn⟩ hRr
-  refine ⟨fun y hy ↦ ?_, ξ, hξn, hξn.trans hRr.le, hξ⟩
-  -- `‖y‖ ≤ r` is small against `‖Q‖ ≤ 8 (‖Q_u‖ + ‖Q_v‖)` and the coefficient bounds.
-  have hsmall : 2 * ‖Q‖ * Λ * ‖y‖ ≤ 1 := by
-    calc 2 * ‖Q‖ * Λ * ‖y‖ ≤ 2 * (8 * S) * Λ * r := by gcongr
-      _ = 16 * S * Λ / (16 * S * Λ + 1) := by rw [hr]; ring
-      _ ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
-  -- The right inverse `Q` of `D_{w_R}` gives one of the derivative of the Floer section at `y`.
-  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_fderiv_floerSection_of_mul_norm_le (ω := ω)
-    (J := fun z ↦ J z.2) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J' := fun z ↦ J' z.2)
-    (G' := fun z ↦ G' z.2) hp hpt hJc hGc hJ'c hG'c (hw R).1 (hw R).2 (fun z y ↦ hJC z.2 y)
-    (fun z y ↦ hJ' z.2 y) (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hG (fun z y ↦ hG'K z.2 y)
-    (fun z ↦ hG'L z.2) (fun _ ↦ hKs _) (fun z ↦ hKt z.2 _) hQR hsmall
-  exact ⟨Q', hQ', by linarith⟩
+  -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
+  have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
+  have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨C', r, hr, hev⟩ :=
+    ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_of_eventually_eq
+      (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
+      (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ z ↦ H z.2) hp hpt hJp hHp hx hxp hu hv hκ hux hdux
+      hvx hdvx hJz contDiff_const hHz hJz contDiff_const hHz (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
+      (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ _ ↦ by simp)
+      (.of_forall fun _ _ _ ↦ by simp) huF hvF hQu hQv huB hvB (fun z y ↦ hJC z.2 y)
+      (fun z y ↦ hJC z.2 y) hJ'K' hJ'K' hJ'L' hJ'L' hG'K' hG'K' hG'L' hG'L'
+  -- With `K_s = 0`, the weak equations of the two forms agree.
+  exact ⟨C', r, hr, hev.mono fun R ⟨hQ, ξ, hξn, hξr, hξ⟩ ↦
+    ⟨hQ, ξ, hξn, hξr, hξ.mono fun z hz ↦ by simpa [hamiltonianVectorField_const] using hz⟩⟩
 
 /-- **Near the pre-glued map, Floer cylinders form a graph over the kernel.** Under the hypotheses
 of `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add`, there is
@@ -481,7 +377,9 @@ the solution with kernel component `0` is the glued solution of the Newton itera
 inverse `Q`, as in `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add`.
 Every Floer cylinder within `r` of `w_R` in `W^{1,p}` whose kernel component has norm at most
 `r / 2` is thus reached from the glued one by moving its kernel component in `ker D_{w_R}`: this is
-the local form of the surjectivity of the gluing map. -/
+the local form of the surjectivity of the gluing map. This is the case of data
+`(J_t, 0, H_t)` at every point of `TauCeti.SymplecticForm.`
+`exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq_of_eventually_eq`. -/
 theorem exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq
     (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ}
     {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
@@ -549,25 +447,24 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply
           ξ - Q (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
             (preglue x u v R) ξ) = k := by
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
-  have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) :=
-    hJ.uncurry_comp_snd
-  have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) :=
-    hH.uncurry_comp_snd
+  have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
+  have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
   obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨r, hr, hev⟩ :=
     ω.exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
-      (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ z ↦ H z.2) hp hpt hJp hHp hx hxp hu hv
-      hκ hux hdux hvx hdvx hJz contDiff_const hHz hJz contDiff_const hHz
-      (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-      (.of_forall fun _ _ _ ↦ by simp) (.of_forall fun _ _ _ ↦ by simp) huF hvF hQu hQv huB hvB
-      (fun z y ↦ hJC z.2 y) (fun z y ↦ hJC z.2 y) hJ'K' hJ'K' hJ'L' hJ'L' hG'K' hG'K' hG'L' hG'L'
-  -- The weak Floer equation of the data `(J_t, 0, H_t)` is that of the datum `K = H_t dt`.
+      (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ z ↦ H z.2) hp hpt hJp hHp hx hxp hu hv hκ hux hdux
+      hvx hdvx hJz contDiff_const hHz hJz contDiff_const hHz (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
+      (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ _ ↦ by simp)
+      (.of_forall fun _ _ _ ↦ by simp) huF hvF hQu hQv huB hvB (fun z y ↦ hJC z.2 y)
+      (fun z y ↦ hJC z.2 y) hJ'K' hJ'K' hJ'L' hJ'L' hG'K' hG'K' hG'L' hG'L'
+  -- With `K_s = 0`, the weak equations of the two forms agree.
   refine ⟨r, hr, hev.mono fun R ⟨Q, hQR, hQn, hinj, hsurj⟩ ↦ ⟨Q, hQR, hQn,
-    fun ξ η hξ hη hξF hηF ↦ hinj ξ η hξ hη ((ae_floer_cylindrical_iff ω J H _ ξ).2 hξF)
-      ((ae_floer_cylindrical_iff ω J H _ η).2 hηF), fun k hk hkr ↦ ?_⟩⟩
-  obtain ⟨ξ, hξr, hξF, hξk⟩ := hsurj k hk hkr
-  exact ⟨ξ, hξr, (ae_floer_cylindrical_iff ω J H _ ξ).1 hξF, hξk⟩
+    fun ξ η hξ hη hξF hηF ↦ hinj ξ η hξ hη
+      (hξF.mono fun z hz ↦ by simpa [hamiltonianVectorField_const] using hz)
+      (hηF.mono fun z hz ↦ by simpa [hamiltonianVectorField_const] using hz), fun k hk hkr ↦ ?_⟩⟩
+  obtain ⟨ξ, hξr, hξF, hξ⟩ := hsurj k hk hkr
+  exact ⟨ξ, hξr, hξF.mono fun z hz ↦ by simpa [hamiltonianVectorField_const] using hz, hξ⟩
 
 /-- **Classical Floer cylinders near the pre-glued map are determined by their kernel components.**
 Under the hypotheses of `TauCeti.SymplecticForm.`
@@ -581,7 +478,9 @@ period one in `t` solving the Floer equation of the datum `K = H_t dt` on the st
 `u₁ = u₂`. The radius `r` does not depend on `R`. When `u_i - w_R` is `C²`, for instance when `x`,
 `u`, `v` and `u_i` are `C²` (`TauCeti.Floer.contDiff_preglue`), the elements `ξ_i`
 exist, with norms controlled by pointwise bounds on the jets of `u_i - w_R`, by
-`TauCeti.SymplecticForm.exists_norm_le_ae_floer_add_of_floerOperator_eq_zero`. -/
+`TauCeti.SymplecticForm.exists_norm_le_ae_floer_add_of_floerOperator_eq_zero`. This is the case of
+data `(J_t, 0, H_t)` at every point of `TauCeti.SymplecticForm.`
+`exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue_of_eventually_eq`. -/
 theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue
     (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ}
     {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
@@ -635,19 +534,17 @@ theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_pr
             (preglue x u v R) ξ₂) →
         u₁ = u₂ := by
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
-  have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) :=
-    hJ.uncurry_comp_snd
-  have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) :=
-    hH.uncurry_comp_snd
+  have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
+  have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
   obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
   exact
     ω.exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
       (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ z ↦ H z.2) hp hpt hJp hHp hx hxp hu hv
       (fun s t ↦ hup s t) (fun s t ↦ hvp s t) hκ hux hdux hvx hdvx hJz contDiff_const hHz hJz
-      contDiff_const hHz
-      (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-      (.of_forall fun _ _ _ ↦ by simp) (.of_forall fun _ _ _ ↦ by simp) huF hvF hQu hQv huB hvB
-      (fun z y ↦ hJC z.2 y) (fun z y ↦ hJC z.2 y) hJ'K' hJ'K' hJ'L' hJ'L' hG'K' hG'K' hG'L' hG'L'
+      contDiff_const hHz (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
+      (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ _ ↦ by simp)
+      (.of_forall fun _ _ _ ↦ by simp) huF hvF hQu hQv huB hvB (fun z y ↦ hJC z.2 y)
+      (fun z y ↦ hJC z.2 y) hJ'K' hJ'K' hJ'L' hJ'L' hG'K' hG'K' hG'L' hG'L'
 
 end TauCeti.SymplecticForm

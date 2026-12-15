@@ -133,7 +133,8 @@ theorem exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue {ι : Type*} {l
     ∃ ξ : ι → CylinderSobolev.W1p V p, Tendsto (fun k ↦ ‖ξ k‖) l (𝓝 0) ∧
       ∀ᶠ k in l, (ξ k : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
         jet (w k - preglue x u v (R k)) := by
-  obtain ⟨hmem, hlim⟩ := eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue p hκ hR
+  obtain ⟨hmem, hlim⟩ := eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue p
+    (zero_lt_one.trans_le Fact.out).ne' hκ hR
     (hx.of_le one_le_two) (hu.of_le one_le_two) (hv.of_le one_le_two)
     (fun k ↦ (hw k).of_le one_le_two) hwu hdwu hwv hdwv hux hum hvx hvp hwx hwm hwp
   -- The differences `w_k - w_{R_k}` are `C²` and of period one in `t`.
@@ -543,9 +544,11 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue
       (.of_forall fun _ _ _ ↦ by simp) huF hvF hQu hQv huB hvB (fun z y ↦ hJC z.2 y)
       (fun z y ↦ hJC z.2 y) hJ'K' hJ'K' hJ'L' hJ'L' hG'K' hG'K' hG'L' hG'L' hR hw hwper hwF hwu
       hdwu hwv hdwv hwx hwm hwp
-  -- The weak Floer equation of the data `(J_t, 0, H_t)` is that of the datum `K = H_t dt`.
+  -- With `K_s = 0`, the weak equations of the two forms agree.
   refine ⟨r, hr, fun ε hε ↦ (hev ε hε).mono fun k ⟨Q, hQR, hQn, ξ, hξ, hξn, hξk, hξF, huniq⟩ ↦
-    ⟨Q, hQR, hQn, ξ, hξ, hξn, hξk, (ae_floer_cylindrical_iff ω J H _ ξ).1 hξF,
-      fun η hη hηF hηk ↦ huniq η hη ((ae_floer_cylindrical_iff ω J H _ η).2 hηF) hηk⟩⟩
+    ⟨Q, hQR, hQn, ξ, hξ, hξn, hξk,
+      hξF.mono fun z hz ↦ by simpa [hamiltonianVectorField_const] using hz,
+      fun η hη hηF hηk ↦ huniq η hη
+        (hηF.mono fun z hz ↦ by simpa [hamiltonianVectorField_const] using hz) hηk⟩⟩
 
 end TauCeti.SymplecticForm

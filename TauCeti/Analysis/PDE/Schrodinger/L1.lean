@@ -170,7 +170,7 @@ theorem schrodingerPropagator_toTemperedDistribution_eq_schrodingerPropagatorL1 
     fun φ ↦ ?_) f
   -- On a Schwartz function `φ`, both sides are the `L²` propagator of `φ`.
   have h₁₂ : (φ.toLp 1 : E → F) =ᵐ[volume] φ.toLp 2 :=
-    (φ.coeFn_toLp 1 volume).trans (φ.coeFn_toLp 2 volume).symm
+    (φ.coeFn_toLp one_ne_zero volume).trans (φ.coeFn_toLp two_ne_zero volume).symm
   simp only [ContinuousLinearMap.comp_apply, Lp.toTemperedDistributionCLM_apply]
   rw [Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 h₁₂,
     schrodingerPropagator_toTemperedDistribution,

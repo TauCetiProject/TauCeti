@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Basic.Sign.Defs
 import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.Basic.Sign.Basic
 import Mathlib.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Polynomial.Eval.Sign
@@ -87,8 +89,14 @@ Over an additively cancellative semiring in which multiplication by each nonzero
 injective, such as `ℕ` or a `ℚ`-algebra, a polynomial is determined by its derivative together
 with its value at one point (`Polynomial.eq_of_derivative_eq_of_eval_eq`).
 
-The constant coefficient of `derivative^[k] (X ^ m)` is `m !` when `k = m` and `0` otherwise
-(`Polynomial.coeff_zero_iterate_derivative_X_pow`).
+The constant coefficient of `derivative^[k] p`, its value at `0`, is `k !` times the `k`-th
+coefficient of `p` (`Polynomial.coeff_zero_iterate_derivative`); for `p = X ^ m` it is `m !` when
+`k = m` and `0` otherwise (`Polynomial.coeff_zero_iterate_derivative_X_pow`).
+
+Differentiation lowers the degree of a nonconstant polynomial, so properties of polynomials can be
+proved by induction along derivatives (`Polynomial.derivative_induction`). Over a strictly ordered
+ring the leading coefficient of the derivative of a nonconstant polynomial has the sign of the
+leading coefficient of the polynomial (`Polynomial.sign_leadingCoeff_derivative`).
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
 (`Polynomial.coeff_X_mul_derivative`).
@@ -521,14 +529,53 @@ section
 
 open scoped Nat
 
+/-- The constant coefficient of the `k`-th derivative of `p`, its value at `0`, is `k !` times the
+`k`-th coefficient of `p`. -/
+theorem coeff_zero_iterate_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (derivative^[k] p).coeff 0 = k ! • p.coeff k := by
+  rw [coeff_iterate_derivative, zero_add, Nat.descFactorial_self]
+
 /-- The constant coefficient of the `k`-th derivative of `X ^ m` is `m !` when `k = m` and `0`
 otherwise. -/
 theorem coeff_zero_iterate_derivative_X_pow {R : Type*} [Semiring R] (m k : ℕ) :
     (derivative^[k] (X ^ m : R[X])).coeff 0 = if k = m then (m ! : R) else 0 := by
-  rw [coeff_iterate_derivative, zero_add, Nat.descFactorial_self, coeff_X_pow]
+  rw [coeff_zero_iterate_derivative, coeff_X_pow]
   split_ifs with h <;> simp [h]
 
 end
+
+/-- Induction along derivatives: a property of polynomials holds for all of them if it holds for
+the constant polynomials and passes from the derivative of a nonconstant polynomial to the
+polynomial itself. -/
+@[elab_as_elim]
+theorem derivative_induction {R : Type*} [Semiring R] {P : R[X] → Prop}
+    (const : ∀ f : R[X], f.natDegree = 0 → P f)
+    (cons : ∀ f : R[X], f.natDegree ≠ 0 → P (derivative f) → P f) (f : R[X]) : P f := by
+  induction h : f.natDegree using Nat.strong_induction_on generalizing f with
+  | _ n ih =>
+    rcases eq_or_ne f.natDegree 0 with h0 | h0
+    · exact const f h0
+    · exact cons f h0 (ih _ (h ▸ natDegree_derivative_lt h0) _ rfl)
+
+/-- The leading coefficient of the derivative of a nonconstant polynomial over a strictly ordered
+ring has the sign of the leading coefficient of the polynomial. -/
+theorem sign_leadingCoeff_derivative {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {f : R[X]} (hf : f.natDegree ≠ 0) :
+    SignType.sign (derivative f).leadingCoeff = SignType.sign f.leadingCoeff := by
+  rw [leadingCoeff_derivative, sign_mul, sign_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hf)),
+    mul_one]
+
+/-- At negative infinity the derivative of a nonconstant polynomial has the opposite sign to the
+polynomial: its leading coefficient keeps its sign while its degree drops by one. -/
+theorem sign_leadingCoeff_mul_neg_one_pow_natDegree_derivative {R : Type*} [Ring R]
+    [LinearOrder R] [IsStrictOrderedRing R] {f : R[X]} (hf : f.natDegree ≠ 0) :
+    SignType.sign ((derivative f).leadingCoeff * (-1) ^ (derivative f).natDegree) =
+      -SignType.sign (f.leadingCoeff * (-1) ^ f.natDegree) := by
+  have hn : f.natDegree = (derivative f).natDegree + 1 := by
+    rw [natDegree_derivative]
+    omega
+  rw [sign_mul, sign_mul, sign_leadingCoeff_derivative hf, hn, sign_pow, sign_pow]
+  simp [pow_succ]
 
 /-- Multiplying the derivative of a polynomial `p` by `X` multiplies its `k`-th coefficient by
 `k`. -/

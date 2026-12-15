@@ -58,7 +58,8 @@ the derived ideal `⁅𝔤, 𝔤⁆` and `ad x` is nilpotent. In particular a no
 does not lie on the cone. -/
 theorem nilpotentConeIdeal_le_ker_lift_eval_iff_mem_derivedSeries_and_isNilpotent_ad
     (hH : reductiveCommHopfAlgProperty k H) {x : 𝔤} :
-    nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x)) ↔
+    nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) : _ →+* k) ↔
       x ∈ LieAlgebra.derivedSeries k 𝔤 1 ∧ IsNilpotent (LieAlgebra.ad k 𝔤 x) :=
   have := hH.geometricallyConnected.connectedSpace
   have := hH.hasCentralRadical_dual_cotangentSpace
@@ -70,7 +71,8 @@ the Lie algebra `𝔤` and `y ∈ ⁅𝔤, 𝔤⁆`. Then `z + y` lies on the ni
 central coordinate `z` is zero and `ad y` is nilpotent. -/
 theorem nilpotentConeIdeal_le_ker_lift_eval_add_iff (hH : reductiveCommHopfAlgProperty k H)
     {z y : 𝔤} (hz : z ∈ LieAlgebra.center k 𝔤) (hy : y ∈ LieAlgebra.derivedSeries k 𝔤 1) :
-    nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 (z + y))) ↔
+    nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 (z + y)) : _ →+* k) ↔
       z = 0 ∧ IsNilpotent (LieAlgebra.ad k 𝔤 y) :=
   have := hH.geometricallyConnected.connectedSpace
   have := hH.hasCentralRadical_dual_cotangentSpace
@@ -83,7 +85,8 @@ theorem isNilpotent_ad_iff_exists_mem_center_add_nilpotentConeIdeal_le_ker_lift_
     (hH : reductiveCommHopfAlgProperty k H) {x : 𝔤} :
     IsNilpotent (LieAlgebra.ad k 𝔤 x) ↔
       ∃ z ∈ LieAlgebra.center k 𝔤, ∃ y : 𝔤,
-        nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 y)) ∧
+        nilpotentConeIdeal k H ≤
+          RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 y) : _ →+* k) ∧
           z + y = x :=
   have := hH.geometricallyConnected.connectedSpace
   have := hH.hasCentralRadical_dual_cotangentSpace

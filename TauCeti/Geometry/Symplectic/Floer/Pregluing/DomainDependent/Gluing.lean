@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
@@ -67,23 +67,23 @@ nonlinear gluing theorem. The main results are:
   Floer cylinder to the output end of a continuation cylinder, or of the capped pair of pants read
   on the cylinder.
 * `TauCeti.SymplecticForm.`
+  `exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_of_eventually_eq`:
+  the glued solutions are transversal. There is `r > 0`, independent of `R`, such that for every
+  large `R` the derivative of the Floer section of the data `(J_R, K_s^R, K_t^R)` around `w_R`
+  (`TauCeti.SymplecticForm.floerSection`) at every `y ∈ W^{1,p}` with `‖y‖ ≤ r` has a right
+  inverse of norm at most `16 (‖Q_u‖ + ‖Q_v‖)`, and the correction `ξ` lies in that ball.
+* `TauCeti.SymplecticForm.`
   `exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq_of_eventually_eq`:
-  near `w_R` the solutions of the Floer equation of the data `(J_R, K_s^R, K_t^R)` form a graph over
-  the kernel of `D_{w_R}`, uniformly in `R`. There is `r > 0`, independent of `R`, such that for
-  every large `R` and some right inverse `Q` of `D_{w_R}` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, the
-  weak solutions `w_R + ξ` with `‖ξ‖ ≤ r` are determined by their kernel components
-  `ξ - Q (D_{w_R} ξ)`, with Lipschitz constant `2`, and every element of `ker D_{w_R}` of norm at
-  most `r / 2` is the kernel component of one of them. This is
-  `TauCeti.SymplecticForm.one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add` and
-  `TauCeti.SymplecticForm.exists_norm_sub_le_ae_floer_add_and_sub_apply_eq` applied to `w_R`, with
-  the same uniform inputs as the Newton iteration.
+  near `w_R` the weak solutions of the Floer equation of the data `(J_R, K_s^R, K_t^R)` form a
+  graph over the kernel of `D_{w_R}`, uniformly in `R`: for some right inverse `Q` of `D_{w_R}` of
+  norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, the solutions `w_R + ξ` with `‖ξ‖ ≤ r` are determined by their
+  kernel components `ξ - Q (D_{w_R} ξ)`, with Lipschitz constant `2`, and every element of
+  `ker D_{w_R}` of norm at most `r / 2` is the kernel component of one of them.
 * `TauCeti.SymplecticForm.`
   `exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue_of_eventually_eq`:
-  the same for classical solutions. With `u` and `v` of period one in `t`, two differentiable
-  cylinders of period one in `t` solving the Floer equation of the data `(J_R, K_s^R, K_t^R)`,
-  whose differences with `w_R` have jets `ξ_i ∈ W^{1,p}` of norm at most `r` with equal kernel
-  components, are equal: classical solutions are weak solutions `w_R + ξ_i`
-  (`TauCeti.SymplecticForm.ae_floer_add_of_floerOperator_eq_zero`).
+  the same for classical solutions. Two differentiable cylinders of period one in `t` solving the
+  Floer equation of the data `(J_R, K_s^R, K_t^R)`, whose differences with `w_R` have jets in the
+  ball of radius `r` of `W^{1,p}` with equal kernel components, are equal.
 
 The data `(J_t, 0, H_t)` at every point satisfy these hypotheses, so the gluing theorems for the
 cylindrical datum in `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing` are derived from these.
@@ -91,9 +91,12 @@ The Newton iteration evaluates the coefficients at every value of `w_R + ξ`, so
 and on the derivatives in the target point of `J` and of the zeroth-order term
 `-X_{K_s} - J X_{K_t}` (`TauCeti.SymplecticForm.floerZerothOrder`) are global in the target point.
 They are assumed for the data of `u` and of `v`, and pass to the data along `w_R`, which at every
-point are data of `u` or of `v`. That a sequence of solutions converging to the broken trajectory
-enters the graph over the kernel is
-`TauCeti.Geometry.Symplectic.Floer.Pregluing.Surjectivity`. The transfer to a closed symplectic
+point are data of `u` or of `v`. The graph over the kernel is the local part of the surjectivity
+of the gluing map. With the a priori estimate placing every solution near the broken configuration
+within reach of some `w_R`, it gives the surjectivity of the gluing map for these data
+(`TauCeti.SymplecticForm.`
+`exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue_of_eventually_eq`, in
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.Surjectivity`). The transfer to a closed symplectic
 manifold is not treated here.
 
 ## References
@@ -513,33 +516,13 @@ private theorem glued_pointwise (ω : SymplecticForm V) {R C₀ : ℝ} {K M L N 
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The weak Floer equation along `w + ξ`, written with the Hamiltonian vector fields of `K_s` and
-`K_t`, is the one written with the zeroth-order term `-X_{K_s} - J X_{K_t}`, as in the Newton
-iteration `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add`. -/
-private theorem ae_floer_add_iff (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
-    (Ks Kt : ℝ × ℝ → V → ℝ) (w : ℝ × ℝ → V) (ξ : CylinderSobolev.W1p V p) :
-    (∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 -
-          ω.hamiltonianVectorField (Ks z) (w z + continuousValue p ξ z) +
-        J z (w z + continuousValue p ξ z)
-          (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
-            ω.hamiltonianVectorField (Kt z) (w z + continuousValue p ξ z)) = 0) ↔
-      ∀ᵐ z ∂stripMeasure,
-        fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
-            J z (w z + continuousValue p ξ z)
-              (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2) +
-          ω.floerZerothOrder J Ks Kt z (w z + continuousValue p ξ z) = 0 := by
-  refine eventually_congr (Eventually.of_forall fun z ↦ ?_)
-  rw [floerZerothOrder_def, map_sub]
-  constructor <;> intro h <;> rw [← h] <;> abel
-
-/-- The inputs of the Newton iteration along the pre-glued maps `w_R`, uniformly in `R`, for the
-data `(J_R, K_s^R, K_t^R)`: right inverses of `D_{w_R}` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, a
-defect `F(w_R)` in `Lᵖ` of norm `O(e^{-κ R})`, a bound `B'` on `∂t w_R` independent of `R`, and
-the continuity and pointwise hypotheses on the data, with their derivatives in the target point
-taken as `fderiv`. -/
-private theorem exists_eventually_newton_hypotheses_preglue (ω : SymplecticForm V)
-    (hJp : Periodic J 1) (hHp : Periodic H 1)
+/-- Uniformly in `R`, along the pre-glued map `w_R` with the data `(J_R, K_s^R, K_t^R)`: right
+inverses of `D_{w_R}` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, a defect `F_R(w_R)` in `Lᵖ` of norm
+`O(e^{-κ R})`, a bound `B'` on `∂t w_R`, and the agreement of the data with the translated data of
+`u` for `s < 1` and of `v` for `s > -1`. These are the inputs of the Newton iteration along `w_R`
+shared by the gluing theorems below. -/
+private theorem exists_eventually_rightInverse_and_memLp_floerOperator_preglue_of_eventually_eq
+    (ω : SymplecticForm V) (hJp : Periodic J 1) (hHp : Periodic H 1)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
     (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hκ : 0 < κ)
     (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
@@ -550,9 +533,7 @@ private theorem exists_eventually_newton_hypotheses_preglue (ω : SymplecticForm
     (hdvx : ∀ᶠ s in atBot, ∀ t,
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
         C * Real.exp (κ * s))
-    (hJu : ContDiff ℝ 1 (uncurry Ju)) (hKsu : ContDiff ℝ 2 (uncurry Ksu))
-    (hKtu : ContDiff ℝ 2 (uncurry Ktu)) (hJv : ContDiff ℝ 1 (uncurry Jv))
-    (hKsv : ContDiff ℝ 2 (uncurry Ksv)) (hKtv : ContDiff ℝ 2 (uncurry Ktv))
+    (hJu : ContDiff ℝ 1 (uncurry Ju)) (hKtu : ContDiff ℝ 2 (uncurry Ktu))
     (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t)
     (hdv : ∀ᶠ s in atBot, ∀ t, Jv (s, t) = J t ∧ Ksv (s, t) = 0 ∧ Ktv (s, t) = H t)
     (hgu : ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, z.1 < 0 →
@@ -564,46 +545,24 @@ private theorem exists_eventually_newton_hypotheses_preglue (ω : SymplecticForm
     {Qu Qv : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
     (hQu : (ω.floerSobolevOperator p Ju Ksu Ktu u).comp Qu = ContinuousLinearMap.id ℝ _)
     (hQv : (ω.floerSobolevOperator p Jv Ksv Ktv v).comp Qv = ContinuousLinearMap.id ℝ _)
-    {B C₀ : ℝ} {K M L N : ℝ≥0}
-    (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B)
-    (hJuC : ∀ z y, ‖Ju z y‖ ≤ C₀) (hJvC : ∀ z y, ‖Jv z y‖ ≤ C₀)
-    (hJu'K : ∀ z y, ‖fderiv ℝ (Ju z) y‖ ≤ K) (hJv'K : ∀ z y, ‖fderiv ℝ (Jv z) y‖ ≤ K)
-    (hJu'L : ∀ z, LipschitzWith M (fderiv ℝ (Ju z)))
-    (hJv'L : ∀ z, LipschitzWith M (fderiv ℝ (Jv z)))
-    (hGu'K : ∀ z y, ‖fderiv ℝ (ω.floerZerothOrder Ju Ksu Ktu z) y‖ ≤ L)
-    (hGv'K : ∀ z y, ‖fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv z) y‖ ≤ L)
-    (hGu'L : ∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder Ju Ksu Ktu z)))
-    (hGv'L : ∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv z))) :
-    ∃ Cd B' : ℝ, 0 ≤ B' ∧ ∀ᶠ R in atTop,
-      (∃ Q : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
-        (ω.floerSobolevOperator p (Jg R) (Ksg R) (Ktg R) (preglue x u v R)).comp Q =
-          ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖)) ∧
-      MemLp (ω.floerOperator (Jg R) (Ksg R) (Ktg R) (preglue x u v R)) p stripMeasure ∧
-      (eLpNorm (ω.floerOperator (Jg R) (Ksg R) (Ktg R) (preglue x u v R)) p
-        stripMeasure).toReal ≤ Cd * Real.exp (-(κ * R)) ∧
-      AEStronglyMeasurable (preglue x u v R) stripMeasure ∧
-      (∀ z, ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B') ∧
-      (Continuous (uncurry (Jg R)) ∧
-        Continuous (uncurry (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R))) ∧
-        Continuous (uncurry fun z ↦ fderiv ℝ (Jg R z)) ∧
-        Continuous (uncurry fun z ↦ fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z))) ∧
-      (∀ z y, ‖Jg R z y‖ ≤ C₀) ∧
-      (∀ z y, HasFDerivAt (Jg R z) (fderiv ℝ (Jg R z) y) y) ∧
-      (∀ z y, ‖fderiv ℝ (Jg R z) y‖ ≤ K) ∧
-      (∀ z, LipschitzWith M (fderiv ℝ (Jg R z))) ∧
-      (∀ z y, HasFDerivAt (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z)
-        (fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z) y) y) ∧
-      (∀ z y, ‖fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z) y‖ ≤ L) ∧
-      (∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z))) ∧
-      (∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ksg R z)) y) ∧
-      ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ktg R z)) y := by
+    {B : ℝ} (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B) :
+    ∃ Cd B' : ℝ, 0 ≤ B' ∧ (∀ R, AEStronglyMeasurable (preglue x u v R) stripMeasure ∧
+        ∀ z, ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B') ∧
+      ∀ᶠ R in atTop, (∃ Q : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
+          (ω.floerSobolevOperator p (Jg R) (Ksg R) (Ktg R) (preglue x u v R)).comp Q =
+            ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖)) ∧
+        MemLp (ω.floerOperator (Jg R) (Ksg R) (Ktg R) (preglue x u v R)) p stripMeasure ∧
+        (eLpNorm (ω.floerOperator (Jg R) (Ksg R) (Ktg R) (preglue x u v R)) p
+          stripMeasure).toReal ≤ Cd * Real.exp (-(κ * R)) ∧
+        (∀ z : ℝ × ℝ, z.1 < 1 →
+          Jg R z = Ju (z + (R, 0)) ∧ Ksg R z = Ksu (z + (R, 0)) ∧ Ktg R z = Ktu (z + (R, 0))) ∧
+        ∀ z : ℝ × ℝ, -1 < z.1 →
+          Jg R z = Jv (z - (R, 0)) ∧ Ksg R z = Ksv (z - (R, 0)) ∧ Ktg R z = Ktv (z - (R, 0)) := by
   -- The cylindrical data are as smooth as the data of `u`, which they are for large `s`.
   have hJ : ContDiff ℝ 1 (uncurry J) :=
     contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hJu (hdu.mono fun _ h t ↦ (h t).1)
   have hH : ContDiff ℝ 2 (uncurry H) :=
     contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hKtu (hdu.mono fun _ h t ↦ (h t).2.2)
-  -- Uniformly in `R`: right inverses of `D_{w_R}`, a defect `O(e^{-κ R})` in `Lᵖ`, and a bound
-  -- `B'` on `∂t w_R`.
   obtain ⟨hux', hdux', hvx', hdvx'⟩ := tendstoUniformly_ends_of_exp hκ hux hdux hvx hdvx
   have hQ := ω.eventually_exists_rightInverse_floerSobolevOperator_preglue_of_eventually_eq hJ hH
     hJp hHp hx hxp hu hv hux' hdux' hvx' hdvx' hdu hdv hgu hgv hQu hQv
@@ -616,16 +575,11 @@ private theorem exists_eventually_newton_hypotheses_preglue (ω : SymplecticForm
       (hvx.mono fun _ h t _ ↦ h t) (hdvx.mono fun _ h t _ ↦ h t) hdu hdv hgu hgv huF hvF
   obtain ⟨B', hwB⟩ := ω.exists_forall_norm_fderiv_preglue_apply_le (hH.of_le one_le_two) hx hxp
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) huB hvB
-  refine ⟨Cd, B', (norm_nonneg _).trans (hwB 0 0), ?_⟩
-  filter_upwards [hCd, hQ, eventually_glued_data_eq hdu hdv hgu hgv] with R hF hQR ⟨h₁, h₂, _⟩
-  obtain ⟨hFm, hFn⟩ := hF p Fact.out
-  have hw : Differentiable ℝ (preglue x u v R) :=
-    differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
-      (hv.differentiable one_ne_zero)
-  exact ⟨hQR, hFm, hFn, hw.continuous.aestronglyMeasurable, hwB R,
-    glued_continuous ω hJu hKsu hKtu hJv hKsv hKtv h₁ h₂,
-    glued_pointwise ω hJu hKsu hKtu hJv hKsv hKtv h₁ h₂ hJuC hJvC hJu'K hJv'K hJu'L hJv'L hGu'K
-      hGv'K hGu'L hGv'L⟩
+  refine ⟨Cd, B', (norm_nonneg _).trans (hwB 0 0), fun R ↦ ⟨?_, hwB R⟩, ?_⟩
+  · exact (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
+      (hv.differentiable one_ne_zero)).continuous.aestronglyMeasurable
+  · filter_upwards [hQ, hCd, eventually_glued_data_eq hdu hdv hgu hgv] with R hQR hF ⟨h₁, h₂, _⟩
+    exact ⟨hQR, (hF p Fact.out).1, (hF p Fact.out).2, h₁, h₂⟩
 
 /-- **Gluing a Floer cylinder to domain-dependent data, weakly.** Let
 `2 < p < ∞`. Let `J_t` and `H_t` be of period one in `t`, and `x` an orbit of `X_{H_t}` of period
@@ -689,26 +643,29 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq
               ω.hamiltonianVectorField (Ktg R z) (preglue x u v R z + continuousValue p ξ z)) =
           0 := by
   -- Uniformly in `R`: right inverses of `D_{w_R}` bounded by `Q₀`, a defect `O(e^{-κ R})` in
-  -- `Lᵖ`, a bound `B'` on `∂t w_R`, and the hypotheses on the data of the Newton iteration.
-  obtain ⟨Cd, B', hB', hev⟩ := exists_eventually_newton_hypotheses_preglue ω hJp hHp hx hxp hu hv hκ
-    hux hdux hvx hdvx hJu hKsu hKtu hJv hKsv hKtv hdu hdv hgu hgv huF hvF hQu hQv huB hvB hJuC hJvC
-    hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
+  -- `Lᵖ`, and a bound `B'` on `∂t w_R`.
+  obtain ⟨Cd, B', hB', hw, hev⟩ :=
+    exists_eventually_rightInverse_and_memLp_floerOperator_preglue_of_eventually_eq ω hJp hHp hx
+      hxp hu hv hκ hux hdux hvx hdvx hJu hKtu hdu hdv hgu hgv huF hvF hQu hQv huB hvB
   set Q₀ := 8 * (‖Qu‖ + ‖Qv‖)
   set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
   -- For large `R` the defect is small against these constants, and the Newton iteration applies.
   have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * Q₀ ^ 2 * Λ * Cd) hκ
   refine ⟨2 * Q₀ * Cd, ?_⟩
-  filter_upwards [hev, hexp.eventually_lt_const one_pos] with R
-    ⟨⟨Q, hQR, hQn⟩, hFm, hFn, hw, hwB, ⟨hJc, hGc, hJ'c, hG'c⟩, hJC, hJd, hJ'K, hJ'L, hGd, hG'K,
-      hG'L, hKs, hKt⟩ hRs
+  filter_upwards [hev, hexp.eventually_lt_const one_pos]
+    with R ⟨⟨Q, hQR, hQn⟩, hFm, hFn, h₁, h₂⟩ hRs
+  obtain ⟨hJc, hGc, hJ'c, hG'c⟩ := glued_continuous ω hJu hKsu hKtu hJv hKsv hKtv h₁ h₂
+  obtain ⟨hJC, hJd, hJ'K, hJ'L, hGd, hG'K, hG'L, hKs, hKt⟩ := glued_pointwise ω hJu hKsu hKtu hJv
+    hKsv hKtv h₁ h₂ hJuC hJvC hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
   obtain ⟨ξ, -, hξn, hξ⟩ := exists_mem_range_norm_le_ae_floer_add (ω := ω)
     (J' := fun z ↦ fderiv ℝ (Jg R z))
     (G' := fun z ↦ fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z)) hp hpt hJc hGc hJ'c
-    hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _) hQR hFm
+    hG'c (hw R).1 (hw R).2 hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _)
+    hQR hFm
     (calc _ ≤ 2 * Q₀ ^ 2 * Λ * (Cd * Real.exp (-(κ * R))) := by gcongr
       _ = 2 * Q₀ ^ 2 * Λ * Cd * Real.exp (-(κ * R)) := by ring
       _ < 1 := hRs)
-  refine ⟨ξ, hξn.trans ?_, (ae_floer_add_iff ω _ _ _ _ ξ).2 hξ⟩
+  refine ⟨ξ, hξn.trans ?_, (ae_floer_add_iff ξ).1 hξ⟩
   calc _ ≤ 2 * Q₀ * (Cd * Real.exp (-(κ * R))) := by gcongr
     _ = _ := by ring
 
@@ -893,26 +850,125 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_comp_sub
     (fun z y ↦ by rw [hGvf]; exact hG'vK z y) (fun z ↦ by rw [hGS, hGvf]; exact hG'vL _)
     (fun z ↦ by rw [hGvf]; exact hG'vL z)
 
+/-! ### Transversality and local uniqueness of the glued cylinders -/
 
-/-- **Near the pre-glued map, solutions for domain-dependent data form a graph over the kernel.**
-Under the hypotheses of
+/-- **The glued cylinders of domain-dependent data are transversal.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq`,
-there is `r > 0` such that for every large gluing parameter `R` the linearized operator `D_{w_R}`
-of the data `(J_R, K_s^R, K_t^R)` along the pre-glued map `w_R` has a right inverse `Q` of norm at
-most `8 (‖Q_u‖ + ‖Q_v‖)` for which the weak solutions `w_R + ξ` of the Floer equation of these data
-with `‖ξ‖ ≤ r` are parametrized by their kernel components `ξ - Q (D_{w_R} ξ) ∈ ker D_{w_R}`:
+there are constants `C'` and `r > 0` such that for every large gluing parameter `R` the following
+hold, for the Floer section `S_R` of the data `(J_R, K_s^R, K_t^R)` around the pre-glued map `w_R`
+(`TauCeti.SymplecticForm.floerSection`):
+
+* at every `y ∈ W^{1,p}` with `‖y‖ ≤ r`, the derivative of `S_R` has a bounded linear right inverse
+  of norm at most `16 (‖Q_u‖ + ‖Q_v‖)`, so it is onto;
+* some `ξ ∈ W^{1,p}` with `‖ξ‖ ≤ C' e^{-κ R}` and `‖ξ‖ ≤ r` makes `w_R + ξ` a weak solution of the
+  Floer equation of the data `(J_R, K_s^R, K_t^R)`.
+
+So the glued solution `w_R + ξ` is a transversal zero, and so is every zero within `r` of `w_R`;
+the radius `r` and the bound on the right inverses do not depend on `R`. This is the persistence
+of right inverses of the derivative of the Floer section near the reference map,
+`TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`, applied to the
+uniformly bounded right inverses of `D_{w_R}`. -/
+theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_of_eventually_eq
+    (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) (hJp : Periodic J 1) (hHp : Periodic H 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
+    (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    (hJu : ContDiff ℝ 1 (uncurry Ju)) (hKsu : ContDiff ℝ 2 (uncurry Ksu))
+    (hKtu : ContDiff ℝ 2 (uncurry Ktu)) (hJv : ContDiff ℝ 1 (uncurry Jv))
+    (hKsv : ContDiff ℝ 2 (uncurry Ksv)) (hKtv : ContDiff ℝ 2 (uncurry Ktv))
+    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t)
+    (hdv : ∀ᶠ s in atBot, ∀ t, Jv (s, t) = J t ∧ Ksv (s, t) = 0 ∧ Ktv (s, t) = H t)
+    (hgu : ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, z.1 < 0 →
+      Jg R z = Ju (z + (R, 0)) ∧ Ksg R z = Ksu (z + (R, 0)) ∧ Ktg R z = Ktu (z + (R, 0)))
+    (hgv : ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, 0 ≤ z.1 →
+      Jg R z = Jv (z - (R, 0)) ∧ Ksg R z = Ksv (z - (R, 0)) ∧ Ktg R z = Ktv (z - (R, 0)))
+    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, ω.floerOperator Ju Ksu Ktu u z = 0)
+    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, ω.floerOperator Jv Ksv Ktv v z = 0)
+    {Qu Qv : Lp V p stripMeasure →L[ℝ] W1p V p}
+    (hQu : (ω.floerSobolevOperator p Ju Ksu Ktu u).comp Qu = ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator p Jv Ksv Ktv v).comp Qv = ContinuousLinearMap.id ℝ _)
+    {B C₀ : ℝ} {K M L N : ℝ≥0}
+    (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B)
+    (hJuC : ∀ z y, ‖Ju z y‖ ≤ C₀) (hJvC : ∀ z y, ‖Jv z y‖ ≤ C₀)
+    (hJu'K : ∀ z y, ‖fderiv ℝ (Ju z) y‖ ≤ K) (hJv'K : ∀ z y, ‖fderiv ℝ (Jv z) y‖ ≤ K)
+    (hJu'L : ∀ z, LipschitzWith M (fderiv ℝ (Ju z)))
+    (hJv'L : ∀ z, LipschitzWith M (fderiv ℝ (Jv z)))
+    (hGu'K : ∀ z y, ‖fderiv ℝ (ω.floerZerothOrder Ju Ksu Ktu z) y‖ ≤ L)
+    (hGv'K : ∀ z y, ‖fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv z) y‖ ≤ L)
+    (hGu'L : ∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder Ju Ksu Ktu z)))
+    (hGv'L : ∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv z))) :
+    ∃ C' r : ℝ, 0 < r ∧ ∀ᶠ R in atTop,
+      (∀ y : W1p V p, ‖y‖ ≤ r →
+        ∃ Q : Lp V p stripMeasure →L[ℝ] W1p V p,
+          (fderiv ℝ (ω.floerSection (continuousValue p) (Jg R) (Ksg R) (Ktg R)
+              (preglue x u v R)) y).comp Q = ContinuousLinearMap.id ℝ _ ∧
+            ‖Q‖ ≤ 16 * (‖Qu‖ + ‖Qv‖)) ∧
+      ∃ ξ : W1p V p, ‖ξ‖ ≤ C' * Real.exp (-(κ * R)) ∧ ‖ξ‖ ≤ r ∧
+        ∀ᵐ z ∂stripMeasure,
+          fderiv ℝ (preglue x u v R) z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 -
+              ω.hamiltonianVectorField (Ksg R z) (preglue x u v R z + continuousValue p ξ z) +
+            Jg R z (preglue x u v R z + continuousValue p ξ z)
+              (fderiv ℝ (preglue x u v R) z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
+                ω.hamiltonianVectorField (Ktg R z) (preglue x u v R z + continuousValue p ξ z)) =
+            0 := by
+  -- Uniformly in `R`: the glued zeros of norm `O(e^{-κ R})`, right inverses of `D_{w_R}` of norm
+  -- at most `8 (‖Q_u‖ + ‖Q_v‖)`, and a bound `B'` on `∂t w_R`.
+  obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq hp
+    hpt hJp hHp hx hxp hu hv hκ hux hdux hvx hdvx hJu hKsu hKtu hJv hKsv hKtv hdu hdv hgu hgv huF
+    hvF hQu hQv huB hvB hJuC hJvC hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
+  obtain ⟨_, B', hB', hw, hev⟩ :=
+    exists_eventually_rightInverse_and_memLp_floerOperator_preglue_of_eventually_eq ω hJp hHp hx
+      hxp hu hv hκ hux hdux hvx hdvx hJu hKtu hdu hdv hgu hgv huF hvF hQu hQv huB hvB
+  set S := ‖Qu‖ + ‖Qv‖
+  set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
+  set r := 1 / (16 * S * Λ + 1) with hr
+  have hr0 : 0 < r := by positivity
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C' hκ
+  refine ⟨C', r, hr0, ?_⟩
+  filter_upwards [hC', hev, hexp.eventually (gt_mem_nhds hr0)]
+    with R ⟨ξ, hξn, hξ⟩ ⟨⟨Q, hQR, hQn⟩, _, _, h₁, h₂⟩ hRr
+  refine ⟨fun y hy ↦ ?_, ξ, hξn, hξn.trans hRr.le, hξ⟩
+  -- `‖y‖ ≤ r` is small against `‖Q‖ ≤ 8 (‖Q_u‖ + ‖Q_v‖)` and the coefficient bounds.
+  have hsmall : 2 * ‖Q‖ * Λ * ‖y‖ ≤ 1 := by
+    calc 2 * ‖Q‖ * Λ * ‖y‖ ≤ 2 * (8 * S) * Λ * r := by gcongr
+      _ = 16 * S * Λ / (16 * S * Λ + 1) := by rw [hr]; ring
+      _ ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
+  -- The right inverse `Q` of `D_{w_R}` gives one of the derivative of the Floer section at `y`.
+  obtain ⟨hJc, hGc, hJ'c, hG'c⟩ := glued_continuous ω hJu hKsu hKtu hJv hKsv hKtv h₁ h₂
+  obtain ⟨hJC, hJd, hJ'K, hJ'L, hGd, hG'K, hG'L, hKs, hKt⟩ := glued_pointwise ω hJu hKsu hKtu hJv
+    hKsv hKtv h₁ h₂ hJuC hJvC hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
+  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_fderiv_floerSection_of_mul_norm_le (ω := ω)
+    (J' := fun z ↦ fderiv ℝ (Jg R z))
+    (G' := fun z ↦ fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z)) hp hpt hJc hGc hJ'c
+    hG'c (hw R).1 (hw R).2 hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _)
+    hQR hsmall
+  exact ⟨Q', hQ', by linarith⟩
+
+/-- **Near the pre-glued map, the cylinders of domain-dependent data form a graph over the
+kernel.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq`,
+there is `r > 0` such that for every large gluing parameter `R` the linearized operator `D_{w_R}` of
+the data `(J_R, K_s^R, K_t^R)` along the pre-glued map `w_R` has a right inverse `Q` of norm at most
+`8 (‖Q_u‖ + ‖Q_v‖)` for which the weak solutions `w_R + ξ` of the Floer equation of these data with
+`‖ξ‖ ≤ r` are parametrized by their kernel components `ξ - Q (D_{w_R} ξ) ∈ ker D_{w_R}`:
 
 * two such solutions `w_R + ξ` and `w_R + η` satisfy
   `‖ξ - η‖ ≤ 2 ‖(ξ - Q (D_{w_R} ξ)) - (η - Q (D_{w_R} η))‖`, so a solution is determined by its
   kernel component;
 * every `k ∈ ker D_{w_R}` with `‖k‖ ≤ r / 2` is the kernel component of such a solution.
 
-The radius `r` does not depend on `R`. A solution in the range of `Q` has kernel component `0`, so
-the solution with kernel component `0` is the glued solution of the Newton iteration with the right
-inverse `Q`. This is the local form of the surjectivity of the gluing map for domain-dependent
-data. -/
+The radius `r` does not depend on `R`. This is the local form of the surjectivity of the gluing map,
+`TauCeti.SymplecticForm.one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add` and
+`TauCeti.SymplecticForm.exists_norm_sub_le_ae_floer_add_and_sub_apply_eq` applied to `w_R`. -/
 theorem
-    exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq_of_eventually_eq
+  exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq_of_eventually_eq
     (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) (hJp : Periodic J 1) (hHp : Periodic H 1)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
     (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hκ : 0 < κ)
@@ -975,17 +1031,17 @@ theorem
         ∃ ξ : W1p V p, ‖ξ‖ ≤ r ∧
           (∀ᵐ z ∂stripMeasure,
             fderiv ℝ (preglue x u v R) z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 -
-                ω.hamiltonianVectorField (Ksg R z) (preglue x u v R z + continuousValue p ξ z) +
-              Jg R z (preglue x u v R z + continuousValue p ξ z)
-                (fderiv ℝ (preglue x u v R) z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
-                  ω.hamiltonianVectorField (Ktg R z) (preglue x u v R z + continuousValue p ξ z)) =
-              0) ∧
+              ω.hamiltonianVectorField (Ksg R z) (preglue x u v R z + continuousValue p ξ z) +
+            Jg R z (preglue x u v R z + continuousValue p ξ z)
+              (fderiv ℝ (preglue x u v R) z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
+                ω.hamiltonianVectorField (Ktg R z) (preglue x u v R z + continuousValue p ξ z)) =
+            0) ∧
           ξ - Q (ω.floerSobolevOperator p (Jg R) (Ksg R) (Ktg R) (preglue x u v R) ξ) = k := by
   -- Uniformly in `R`: right inverses of `D_{w_R}` of norm at most `Q₀ = 8 (‖Q_u‖ + ‖Q_v‖)`, a
-  -- defect `O(e^{-κ R})` in `Lᵖ`, a bound `B'` on `∂t w_R`, and the hypotheses on the data.
-  obtain ⟨Cd, B', hB', hev⟩ := exists_eventually_newton_hypotheses_preglue ω hJp hHp hx hxp hu hv hκ
-    hux hdux hvx hdvx hJu hKsu hKtu hJv hKsv hKtv hdu hdv hgu hgv huF hvF hQu hQv huB hvB hJuC hJvC
-    hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
+  -- defect `O(e^{-κ R})` in `Lᵖ`, and a bound `B'` on `∂t w_R`.
+  obtain ⟨Cd, B', hB', hw, hev⟩ :=
+    exists_eventually_rightInverse_and_memLp_floerOperator_preglue_of_eventually_eq ω hJp hHp hx
+      hxp hu hv hκ hux hdux hvx hdvx hJu hKtu hdu hdv hgu hgv huF hvF hQu hQv huB hvB
   set Q₀ := 8 * (‖Qu‖ + ‖Qv‖)
   set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
   -- The radius `r` makes the contraction constant `‖Q‖ Λ r` at most `1 / 2`.
@@ -996,17 +1052,20 @@ theorem
     exact div_le_one_of_le₀ (by linarith) (by positivity)
   have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop (8 * Q₀ * Cd) hκ
   refine ⟨r, hr0, ?_⟩
-  filter_upwards [hev, hexp.eventually (gt_mem_nhds hr0)] with R
-    ⟨⟨Q, hQR, hQn⟩, hFm, hFn, hw, hwB, ⟨hJc, hGc, hJ'c, hG'c⟩, hJC, hJd, hJ'K, hJ'L, hGd, hG'K,
-      hG'L, hKs, hKt⟩ hRr
+  filter_upwards [hev, hexp.eventually (gt_mem_nhds hr0)]
+    with R ⟨⟨Q, hQR, hQn⟩, hF, hc, h₁, h₂⟩ hRr
+  obtain ⟨hJc, hGc, hJ'c, hG'c⟩ := glued_continuous ω hJu hKsu hKtu hJv hKsv hKtv h₁ h₂
+  obtain ⟨hJC, hJd, hJ'K, hJ'L, hGd, hG'K, hG'L, hKs, hKt⟩ := glued_pointwise ω hJu hKsu hKtu hJv
+    hKsv hKtv h₁ h₂ hJuC hJvC hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
   have hQΛ : 2 * ‖Q‖ * Λ * r ≤ 1 := le_trans (by gcongr) hQ₀
   refine ⟨Q, hQR, hQn, fun ξ η hξ hη hξF hηF ↦ ?_, fun k hk hkr ↦ ?_⟩
   · -- Two solutions in the ball of radius `r` are compared through their kernel components.
     have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add (ω := ω)
       (J' := fun z ↦ fderiv ℝ (Jg R z))
       (G' := fun z ↦ fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z)) hp hpt hJc hGc hJ'c
-      hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _) Q hξ hη
-      ((ae_floer_add_iff ω _ _ _ _ ξ).1 hξF) ((ae_floer_add_iff ω _ _ _ _ η).1 hηF)
+      hG'c (hw R).1 (hw R).2 hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ hKs z _)
+      (fun z ↦ hKt z _) Q hξ hη ((ae_floer_add_iff ξ).2 hξF)
+      ((ae_floer_add_iff η).2 hηF)
     nlinarith [norm_nonneg (ξ - η)]
   · -- The defect is small against `r`, so the kernel element `k` is attained.
     have hcr : 8 * ‖Q‖ * (eLpNorm (ω.floerOperator (Jg R) (Ksg R) (Ktg R) (preglue x u v R)) p
@@ -1017,30 +1076,31 @@ theorem
     obtain ⟨ξ, hξk, hξF, hξ⟩ := exists_norm_sub_le_ae_floer_add_and_sub_apply_eq (ω := ω)
       (J' := fun z ↦ fderiv ℝ (Jg R z))
       (G' := fun z ↦ fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z)) hp hpt hJc hGc hJ'c
-      hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _) hQR hFm hk hkr
-      (κ := r / 2) (ρ := r / 2) (by linarith) (by nlinarith [norm_nonneg Q])
-    refine ⟨ξ, ?_, (ae_floer_add_iff ω _ _ _ _ ξ).2 hξF, hξ⟩
+      hG'c (hw R).1 (hw R).2 hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ hKs z _)
+      (fun z ↦ hKt z _) hQR hF hk hkr (κ := r / 2) (ρ := r / 2) (by linarith)
+      (by nlinarith [norm_nonneg Q])
+    refine ⟨ξ, ?_, (ae_floer_add_iff ξ).1 hξF, hξ⟩
     calc ‖ξ‖ = ‖(ξ - k) + k‖ := by rw [sub_add_cancel]
       _ ≤ ‖ξ - k‖ + ‖k‖ := norm_add_le _ _
       _ ≤ r := by linarith
 
-/-- **Classical solutions for domain-dependent data near the pre-glued map are determined by their
+/-- **Classical cylinders of domain-dependent data near the pre-glued map are determined by their
 kernel components.** Under the hypotheses of `TauCeti.SymplecticForm.`
 `exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq_of_eventually_eq`,
 with `u` and `v` of period one in `t`, there is `r > 0` such that for every large gluing parameter
 `R` the linearized operator `D_{w_R}` of the data `(J_R, K_s^R, K_t^R)` along the pre-glued map
 `w_R` has a right inverse `Q` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)` with the following property. Let
-`u₁` and `u₂` be differentiable cylinders of period one in `t` solving the Floer equation of these
-data on the strip, and let `ξ₁, ξ₂ ∈ W^{1,p}(ℝ × S¹, V)` have the jets of `u₁ - w_R` and
-`u₂ - w_R` almost everywhere, with `‖ξ₁‖, ‖ξ₂‖ ≤ r`. If the kernel components
+`u₁` and `u₂` be differentiable cylinders of period one in `t` solving the Floer equation of the
+data `(J_R, K_s^R, K_t^R)` on the strip, and let `ξ₁, ξ₂ ∈ W^{1,p}(ℝ × S¹, V)` have the jets of
+`u₁ - w_R` and `u₂ - w_R` almost everywhere, with `‖ξ₁‖, ‖ξ₂‖ ≤ r`. If the kernel components
 `ξ_i - Q (D_{w_R} ξ_i) ∈ ker D_{w_R}` agree, then `u₁ = u₂`. The radius `r` does not depend on
 `R`. -/
 theorem
-    exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue_of_eventually_eq
+  exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue_of_eventually_eq
     (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) (hJp : Periodic J 1) (hHp : Periodic H 1)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
-    (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
-    (hup : ∀ s t, u (s, t + 1) = u (s, t)) (hvp : ∀ s t, v (s, t + 1) = v (s, t)) (hκ : 0 < κ)
+    (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hup : ∀ s t, u (s, t + 1) = u (s, t))
+    (hvp : ∀ s t, v (s, t + 1) = v (s, t)) (hκ : 0 < κ)
     (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
     (hdux : ∀ᶠ s in atTop, ∀ t,
       ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
@@ -1090,21 +1150,22 @@ theorem
         u₁ = u₂ := by
   obtain ⟨r, hr, hev⟩ :=
     ω.exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq_of_eventually_eq
-      hp hpt hJp hHp hx hxp hu hv hκ hux hdux hvx hdvx hJu hKsu hKtu hJv hKsv hKtv hdu hdv hgu hgv
-      huF hvF hQu hQv huB hvB hJuC hJvC hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
+    hp hpt hJp hHp hx hxp hu hv hκ hux hdux hvx hdvx hJu hKsu hKtu hJv hKsv hKtv hdu hdv hgu hgv
+    huF hvF hQu hQv huB hvB hJuC hJvC hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
   refine ⟨r, hr, ?_⟩
   filter_upwards [hev] with R ⟨Q, hQR, hQn, hinj, _⟩
   refine ⟨Q, hQR, hQn, fun u₁ u₂ ξ₁ ξ₂ hu₁ hu₂ hp₁ hp₂ hF₁ hF₂ hξ₁ hξ₂ hr₁ hr₂ hk ↦ ?_⟩
-  -- The pre-glued map is differentiable and of period one in `t`.
+  -- The pre-glued map is differentiable and of period one in `t`, as `x`, `u` and `v` are.
   have hw : Differentiable ℝ (preglue x u v R) :=
     differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
       (hv.differentiable one_ne_zero)
   have hwp (s t : ℝ) : preglue x u v R (s, t + 1) = preglue x u v R (s, t) :=
     periodic_preglue hxp (fun s t ↦ hup s t) (fun s t ↦ hvp s t) s t
-  -- Both are weak solutions `w_R + ξ_i`, and the injectivity estimate gives `ξ₁ = ξ₂`.
+  -- Both are weak solutions `w_R + ξ_i`; the injectivity estimate bounds `‖ξ₁ - ξ₂‖` by `0`.
   have h : ξ₁ = ξ₂ := by
-    have hle := hinj ξ₁ ξ₂ hr₁ hr₂ (ae_floer_add_of_floerOperator_eq_zero ω hp hpt hw hu₁ hwp hp₁
-      hF₁ hξ₁) (ae_floer_add_of_floerOperator_eq_zero ω hp hpt hw hu₂ hwp hp₂ hF₂ hξ₂)
+    have hle := hinj ξ₁ ξ₂ hr₁ hr₂
+      (ae_floer_add_of_floerOperator_eq_zero ω hp hpt hw hu₁ hwp hp₁ hF₁ hξ₁)
+      (ae_floer_add_of_floerOperator_eq_zero ω hp hpt hw hu₂ hwp hp₂ hF₂ hξ₂)
     simp only [hk, sub_self, norm_zero, mul_zero] at hle
     exact sub_eq_zero.1 (norm_le_zero_iff.1 hle)
   -- Equal elements of `W^{1,p}` have equal continuous representatives `u_i - w_R`.

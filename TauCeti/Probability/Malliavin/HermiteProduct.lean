@@ -106,11 +106,10 @@ theorem hermiteProduct_single (W : H → Ω → ℝ) (e : ι → H) (i : ι) (n 
 by `W`. -/
 theorem measurable_hermiteProduct (W : H → Ω → ℝ) (e : ι → H) (a : ι →₀ ℕ) :
     Measurable[isonormalSigma W] (hermiteProduct W e a) := by
-  have hW (i : ι) : Measurable[isonormalSigma W] (W (e i)) :=
-    isonormalSigma_def W ▸ Probability.measurable_blockSigma_of_mem (Set.mem_univ (e i))
   rw [funext (hermiteProduct_def W e a)]
   refine Finset.measurable_prod _ fun i _ ↦ ?_
-  exact ((Polynomial.continuous_aeval _).measurable.comp (hW i)).div_const _
+  exact ((Polynomial.continuous_aeval _).measurable.comp
+    (measurable_isonormalSigma W (e i))).div_const _
 
 variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 

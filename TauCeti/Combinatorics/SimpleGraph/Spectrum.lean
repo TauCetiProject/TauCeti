@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
-public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
@@ -25,7 +25,7 @@ adjacency matrix `A`, the Laplacian `L` and the signless Laplacian `Q = D + A` w
 in nonincreasing order. The adjacency spectrum `adjSpectrum` is the multiset of the adjacency
 eigenvalues; the Laplacian and signless Laplacian spectra `lapSpectrum` and `signlessLapSpectrum`,
 defined in `TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues` and
-`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless`, are likewise the multisets of their
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic`, are likewise the multisets of their
 eigenvalues (`SimpleGraph.lapSpectrum_eq_map_lapEigenvalues`,
 `SimpleGraph.signlessLapSpectrum_eq_map_signlessLapEigenvalues`).
 
@@ -50,6 +50,7 @@ adjacency spectrum with multiplicities.
 ## Main results
 
 * `SimpleGraph.mem_adjSpectrum_iff`: membership is membership in the real spectrum.
+* `SimpleGraph.adjSpectrum_bot`: the empty graph has adjacency spectrum `0ⁿ`.
 * `SimpleGraph.charpoly_adjMatrix_eq_prod`: `χ_A = ∏_{θ ∈ adjSpectrum} (X - θ)`.
 * `SimpleGraph.adjSpectrum_eq_roots`: the adjacency spectrum is the root multiset of the integer
   characteristic polynomial.
@@ -111,6 +112,13 @@ theorem adjSpectrum_eq_roots_charpoly : G.adjSpectrum = (G.adjMatrix ℝ).charpo
 theorem mem_adjSpectrum_iff {θ : ℝ} : θ ∈ G.adjSpectrum ↔ θ ∈ spectrum ℝ (G.adjMatrix ℝ) := by
   rw [adjSpectrum_eq_roots_charpoly, mem_roots (charpoly_monic _).ne_zero,
     mem_spectrum_iff_isRoot_charpoly]
+
+/-- The empty graph on `n` vertices has adjacency spectrum `0` with multiplicity `n`. -/
+@[simp]
+theorem adjSpectrum_bot :
+    (⊥ : SimpleGraph V).adjSpectrum = Multiset.replicate (Fintype.card V) 0 := by
+  rw [adjSpectrum_eq_roots_charpoly, adjMatrix_bot, charpoly_zero, roots_X_pow,
+    Multiset.nsmul_singleton]
 
 /-- **The characteristic polynomial factors over the spectrum**: `χ_A = ∏_{θ} (X - θ)`, over
 the adjacency spectrum with multiplicity. -/

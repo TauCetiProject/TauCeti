@@ -178,6 +178,18 @@ theorem comp_prodMk_add {n : WithTop ℕ∞} {g : P × E → X} {d : P → E}
     ContDiffAt 𝕜 n (fun q : P × E ↦ g (q.1, q.2 + d q.1)) (p, x) :=
   hg.comp (p, x) (contDiffAt_fst.prodMk (contDiffAt_snd.add (hd.comp (p, x) contDiffAt_fst)))
 
+/-- Composing two changes of bundle coordinates preserves their differentiability order. -/
+theorem fiberComp {E' E'' F G H : Type*}
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {n : WithTop ℕ∞} {y : E''} {v : F} {k : E'' → E'} {g : E' × F → G}
+    {l : E'' × G → H} (hk : ContDiffAt 𝕜 n k y) (hg : ContDiffAt 𝕜 n g (k y, v))
+    (hl : ContDiffAt 𝕜 n l (y, g (k y, v))) :
+    ContDiffAt 𝕜 n (fun p : E'' × F ↦ l (p.1, g (k p.1, p.2))) (y, v) :=
+  hl.comp (y, v) (contDiffAt_fst.prodMk
+    (hg.comp (y, v) ((hk.comp _ contDiffAt_fst).prodMk contDiffAt_snd)))
+
 /-- The spatial differential of a `C^n` family is `C^m` jointly in the parameter and the spatial
 variable, for `m + 1 ≤ n`. -/
 theorem fderiv_slice {n m : WithTop ℕ∞} {F : P × E → X}

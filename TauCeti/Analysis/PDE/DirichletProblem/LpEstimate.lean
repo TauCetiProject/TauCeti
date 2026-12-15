@@ -356,7 +356,8 @@ private theorem integral_lpProfileDeriv_mul_sq_le (hp : 2 ≤ p) (hk : 0 ≤ k)
   have hp0 : 0 < p := by linarith
   have hGmem : MemLp (fun x => ‖G x‖ ^ 2) (ENNReal.ofReal (p / 2)) μ := by
     rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat]
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hG.norm_rpow_div 2
+    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
+      hG.norm_rpow_div (q := 2) (Or.inr two_ne_zero) ENNReal.ofNat_ne_top
   have hfirst := integral_norm_sq_rpow_rpow_eq (p := p) (μ := μ) G
   rcases hp.eq_or_lt with rfl | hp2
   · have h1 (s : ℝ) : lpProfileDeriv 2 k s = 1 := by norm_num [lpProfileDeriv]
@@ -660,8 +661,8 @@ theorem UniformlyEllipticOn.eLpNorm_value_le_of_forall_energyFormH1_eq
   by_cases hF : eLpNorm F q (mu.restrict Omega) = ∞
   · rw [hF, ENNReal.mul_top (by simpa using hs), add_top]
     exact le_top
-  have hfq : MemLp f q (mu.restrict Omega) := memLp_iff.2 (Ne.lt_top hf)
-  have hFq : MemLp F q (mu.restrict Omega) := memLp_iff.2 (Ne.lt_top hF)
+  have hfq : MemLp f q (mu.restrict Omega) := (memLp_iff_eLpNorm_of_ne_zero hq0).2 (Ne.lt_top hf)
+  have hFq : MemLp F q (mu.restrict Omega) := (memLp_iff_eLpNorm_of_ne_zero hq0).2 (Ne.lt_top hF)
   have hbound (n : ℕ) := eLpNorm_min_abs_value_le (k := n) h ha hc hc_bound hc_lower hkappa hp
     n.cast_nonneg hu (hqp ▸ hfq) (hqp ▸ hFq)
   rw [← hqp] at hbound

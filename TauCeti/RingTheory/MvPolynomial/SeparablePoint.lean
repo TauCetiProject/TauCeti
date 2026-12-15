@@ -55,13 +55,15 @@ theorem exists_isMaximal_notMem_isSeparable {k σ : Type*} [Field k] (h : MvPoly
     have : M.asIdeal.IsMaximal := (PrimeSpectrum.isClosed_singleton_iff_isMaximal M).mp hM_closed
     let := Ideal.Quotient.field M.asIdeal
     have := finite_of_finite_type_of_isJacobsonRing k (MvPolynomial (Fin n) k ⧸ M.asIdeal)
-    let φ := (Ideal.Quotient.mkₐ k M.asIdeal).comp (killCompl hf)
+    let φ : MvPolynomial σ k →ₐ[k] MvPolynomial (Fin n) k ⧸ M.asIdeal :=
+      (Ideal.Quotient.mkₐ k M.asIdeal).comp (killCompl hf)
     have hsurj : Function.Surjective φ :=
       Ideal.Quotient.mk_surjective.comp fun p ↦ ⟨rename f p, killCompl_rename_app hf p⟩
     let e := Ideal.quotientKerAlgEquivOfSurjective hsurj
     have : Algebra.IsSeparable k (MvPolynomial (Fin n) k ⧸ M.asIdeal) :=
       Algebra.IsAlgebraic.isSeparable_of_perfectField
-    exact ⟨RingHom.ker φ, RingHom.ker_isMaximal_of_surjective _ hsurj,
+    exact ⟨RingHom.ker (φ : MvPolynomial σ k →+* MvPolynomial (Fin n) k ⧸ M.asIdeal),
+      RingHom.ker_isMaximal_of_surjective _ hsurj,
       mt RingHom.mem_ker.mp (by
         simpa [φ, killCompl_rename_app hf h₀, Ideal.Quotient.eq_zero_iff_mem] using
           (PrimeSpectrum.mem_basicOpen h₀ M).mp (SetLike.mem_coe.mp hM_mem)),
@@ -70,7 +72,8 @@ theorem exists_isMaximal_notMem_isSeparable {k σ : Type*} [Field k] (h : MvPoly
       not_forall.mp fun H ↦ hh (funext fun x ↦ by simpa using H x)
     have hsurj : Function.Surjective (aeval (R := k) x) := fun a ↦ ⟨C a, eval_C a⟩
     let e := Ideal.quotientKerAlgEquivOfSurjective hsurj
-    exact ⟨RingHom.ker (aeval (R := k) x), RingHom.ker_isMaximal_of_surjective _ hsurj,
+    exact ⟨RingHom.ker (aeval (R := k) x : MvPolynomial σ k →+* k),
+      RingHom.ker_isMaximal_of_surjective _ hsurj,
       mt RingHom.mem_ker.mp hx, .equiv e.symm.toLinearEquiv, AlgEquiv.Algebra.isSeparable e.symm⟩
 
 end MvPolynomial

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Analysis.Analytic.Uniqueness
 public import TauCeti.Analysis.Analytic.TaylorSeries
+import TauCeti.Analysis.Analytic.Inverse
 
 /-!
 # Analytic uniformization of formal power series
@@ -48,6 +49,10 @@ of series with integral coefficients uniformized along a common map `φ` with `|
   substitution of the Taylor series of `φ` into `f`.
 * `TauCeti.Uniformizes.taylorSeries_eq_of_id`: for `φ = id`, the Taylor series of `g` at `0`
   is the image of `f` in `𝕜⟦X⟧`.
+* `TauCeti.exists_forall_uniformizes_iff_uniformizes_id_comp`: an inverse chart `ψ` of `φ`,
+  defined on a ball and independent of the series, turns every uniformization `g` along `φ` into
+  the realization `g ∘ ψ` of the same series, so all series uniformized along `φ` by functions
+  analytic on a fixed neighbourhood of `0` are realized on one common ball.
 
 ## References
 
@@ -261,5 +266,45 @@ theorem Uniformizes.taylorSeries_eq (h : Uniformizes φ f g) (hφ : AnalyticAt �
   simp [Algebra.smul_def]
 
 end CommRing
+
+section InverseChart
+
+variable [CommSemiring K] [Algebra K 𝕜] [CompleteSpace 𝕜]
+
+/-- **Inverse chart for uniformizations.** Let `φ` be analytic at `0` with `φ 0 = 0` and
+`deriv φ 0 ≠ 0`. For every neighbourhood `s` of `0` there are `ρ > 0` and a local inverse `ψ` of
+`φ` on `ball 0 ρ`, analytic there with values in `s` and `ψ 0 = 0`, such that `g` uniformizes a
+series `f` along `φ` exactly when `g ∘ ψ` uniformizes `f` along the identity, that is, when
+`g ∘ ψ` is a realization of `f` near `0`. The radius `ρ` and the chart `ψ` depend only on `φ` and
+`s`, not on `f` or `g`; consequently, whenever `g` is analytic on `s`, the realization `g ∘ ψ`
+of `f` is analytic on the whole of `ball 0 ρ`. -/
+theorem exists_forall_uniformizes_iff_uniformizes_id_comp (hφ : AnalyticAt 𝕜 φ 0)
+    (hφ0 : φ 0 = 0) (hφ' : deriv φ 0 ≠ 0) {s : Set 𝕜} (hs : s ∈ 𝓝 0) :
+    ∃ ρ > 0, ∃ ψ : 𝕜 → 𝕜, ψ 0 = 0 ∧ AnalyticOnNhd 𝕜 ψ (Metric.ball 0 ρ) ∧
+      Set.MapsTo ψ (Metric.ball 0 ρ) s ∧ Set.EqOn (φ ∘ ψ) id (Metric.ball 0 ρ) ∧
+      ∀ (f : PowerSeries K) (g : 𝕜 → 𝕜), Uniformizes φ f g ↔ Uniformizes id f (g ∘ ψ) := by
+  -- the derivative of `φ` at `0` is multiplication by the unit `deriv φ 0`
+  have hL : fderiv 𝕜 φ 0 =
+      (ContinuousLinearEquiv.unitsEquivAut 𝕜 (Units.mk0 _ hφ') : 𝕜 →L[𝕜] 𝕜) :=
+    ContinuousLinearMap.ext_ring (by simp)
+  obtain ⟨Θ, hΘ, h0, hsource, -, hsymm⟩ := hφ.exists_openPartialHomeomorph hL hs
+  subst hΘ
+  have hψ0 : Θ.symm 0 = 0 := by simpa [hφ0] using Θ.left_inv h0
+  have htarget : Θ.target ∈ 𝓝 (0 : 𝕜) :=
+    Θ.open_target.mem_nhds (hφ0 ▸ Θ.map_source h0)
+  obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhds_iff.mp htarget
+  have hψ : Tendsto Θ.symm (𝓝 0) (𝓝 0) := by
+    simpa only [hψ0] using (Θ.continuousAt_symm (mem_of_mem_nhds htarget)).tendsto
+  have hφt : Tendsto Θ (𝓝 0) (𝓝 0) := by
+    simpa only [hφ0] using hφ.continuousAt.tendsto
+  refine ⟨ρ, hρ, Θ.symm, hψ0, fun y hy ↦ hsymm y (hball hy),
+    fun y hy ↦ hsource (Θ.map_target (hball hy)), fun y hy ↦ Θ.right_inv (hball hy),
+    fun f g ↦ ⟨fun h ↦ (h.comp hψ).congr ?_ EventuallyEq.rfl, fun h ↦ (h.comp hφt).congr
+      (.of_eq (Function.id_comp _)) ?_⟩⟩
+  · filter_upwards [htarget] with y hy using Θ.right_inv hy
+  · filter_upwards [Θ.open_source.mem_nhds h0] with x hx
+    simp [Θ.left_inv hx]
+
+end InverseChart
 
 end TauCeti

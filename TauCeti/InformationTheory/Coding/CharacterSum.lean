@@ -19,9 +19,9 @@ when `y` lies in the Euclidean dual of `C`, so
   `∑ c ∈ C, ψ (c ⬝ᵥ y) = if y ∈ C⊥ then #C else 0`.
 
 Summing this orthogonality relation against an arbitrary function `f` on words gives the
-Poisson summation formula for the finite Fourier transform `f̂ x = ∑ y, ψ (x ⬝ᵥ y) • f y`:
+Poisson summation formula for the finite Fourier transform `𝓕 f x = ∑ y, ψ (x ⬝ᵥ y) • f y`:
 
-  `∑ c ∈ C, f̂ c = #C • ∑ y ∈ C⊥, f y`.
+  `∑ c ∈ C, 𝓕 f c = #C • ∑ y ∈ C⊥, f y`.
 
 This is the analytic input of the MacWilliams identity; it is stated for an arbitrary
 `f` with values in a module over the target of `ψ` so that it applies to polynomial-valued
@@ -34,6 +34,8 @@ characteristic zero (`AddChar.FiniteField.primitiveChar`), and so does every `ZM
 * `Submodule.sum_addChar_dotProduct`: the orthogonality relation for a code and its dual.
 * `Submodule.sum_sum_addChar_dotProduct_smul`: the Poisson summation formula.
 * `AddChar.sum_apply_dotProduct`: the orthogonality relation for the full space `ι → R`.
+* `AddChar.pi_single_eq_sum_dotProduct`: finite Fourier inversion for the point masses on
+  `ι → R`.
 * `AddChar.orthonormal_dotProduct`: for a complex-valued primitive `ψ`, the normalised Fourier
   vectors `ζ ↦ ψ (-(x ⬝ᵥ ζ)) / √(#R ^ #ι)`, `x : ι → R`, are orthonormal in
   `EuclideanSpace ℂ (ι → R)`.
@@ -81,7 +83,7 @@ theorem sum_addChar_dotProduct [Fintype C] [DecidablePred (· ∈ euclideanDual 
     simpa [φ, smul_dotProduct, mul_comm] using ht
 
 /-- The Poisson summation formula for a linear code: the finite Fourier transform
-`f̂ x = ∑ y, ψ (x ⬝ᵥ y) • f y` of a function on words, summed over the code `C`, is `#C` times
+`𝓕 f x = ∑ y, ψ (x ⬝ᵥ y) • f y` of a function on words, summed over the code `C`, is `#C` times
 the sum of `f` over the Euclidean dual of `C`. -/
 theorem sum_sum_addChar_dotProduct_smul [DecidableEq ι] [Fintype R] [Fintype C]
     [Fintype (euclideanDual C)] {M : Type*} [AddCommMonoid M] [Module S M] (hψ : ψ.IsPrimitive)
@@ -115,6 +117,19 @@ theorem sum_apply_dotProduct (hψ : ψ.IsPrimitive) (v : ι → R) :
   simp only [Equiv.subtypeUnivEquiv_apply]
   rw [h]
   simp
+
+omit [DecidableEq R] in
+/-- **Finite Fourier inversion.** For a primitive additive character `ψ` of a finite ring `R` with
+values in a field of characteristic zero, the point mass at `a : ι → R` is
+`y ↦ ∑ b, #(ι → R)⁻¹ * ψ (-(a ⬝ᵥ b)) * ψ (y ⬝ᵥ b)`. -/
+theorem pi_single_eq_sum_dotProduct {K : Type*} [Field K] [CharZero K] [DecidableEq (ι → R)]
+    {ψ : AddChar R K} (hψ : ψ.IsPrimitive) (a y : ι → R) :
+    (Pi.single a 1 : (ι → R) → K) y =
+      ∑ b : ι → R, (Fintype.card (ι → R) : K)⁻¹ * ψ (-(a ⬝ᵥ b)) * ψ (y ⬝ᵥ b) := by
+  classical
+  simp_rw [mul_assoc, ← Finset.mul_sum, ← map_add_eq_mul, neg_add_eq_sub, ← sub_dotProduct,
+    sum_apply_dotProduct hψ, Pi.single_apply, sub_eq_zero]
+  split_ifs <;> simp_all
 
 omit [DecidableEq R] in
 /-- For a primitive additive character `ψ` of a finite ring `R` with complex values, the
