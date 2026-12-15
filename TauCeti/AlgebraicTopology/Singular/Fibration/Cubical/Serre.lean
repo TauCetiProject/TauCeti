@@ -18,6 +18,10 @@ Serre originally built it and in which it meets the chains on Moore loop spaces,
 because the cubical cross product is strictly associative. Its abutment in degree `-n` is the
 cubical homology `Hₙ(E)` (`TauCeti.chainFiltrationAbutmentIso`).
 
+A map over a cellular map of bases acts on this spectral sequence by the induced map of normalized
+cubical chains on total spaces (`TauCeti.TopCat.cubicalSerreSpectralSequenceMap`, the cubical
+counterpart of `TauCeti.TopCat.serreSpectralSequenceMap`).
+
 The comparison of simplicial and cubical chains is an isomorphism from the simplicial Serre
 spectral sequence `TauCeti.TopCat.serreSpectralSequence` onto the cubical one on every page `r ≥ 2`
 (`TauCeti.isIso_singularToCubicalSpectralSequenceMap_hom_f`, an instance of the comparison for any
@@ -62,6 +66,40 @@ abbrev cubicalSerreSpectralSequence (C : Set B) {D : Set B} [RelCWComplex C D] (
   cubicalFilteredSpaceSpectralSequence R (monotone_preimageSkeleton (C := C) p)
 
 end Defs
+
+section Maps
+
+open Set
+
+variable {E E' B : _root_.TopCat.{u}} [T2Space B] (C : Set B) {D : Set B} [RelCWComplex C D]
+  {p : E ⟶ B} {f : E ⟶ E'}
+
+section Cellular
+
+variable {B' : _root_.TopCat.{u}} [T2Space B'] (C' : Set B') {D' : Set B'} [RelCWComplex C' D']
+  {p' : E' ⟶ B'} {g : B ⟶ B'} (R : Type u) [Ring R]
+
+/-- The map of cubical Serre spectral sequences induced by a map over a cellular map `g`,
+using the preimages of the skeleta as filtrations. No fibration hypothesis is needed. -/
+abbrev cubicalSerreSpectralSequenceMap (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) :
+    cubicalSerreSpectralSequence C p R ⟶ cubicalSerreSpectralSequence C' p' R :=
+  cubicalFilteredSpaceSpectralSequenceMap R (monotone_preimageSkeleton p)
+    (monotone_preimageSkeleton p') f
+    (mapsTo_preimageSkeleton_of_mapsTo_skeletonLT
+      (by rw [← TopCat.coe_comp, hfg, TopCat.coe_comp]) hg)
+
+end Cellular
+
+variable {p' : E' ⟶ B} (R : Type u) [Ring R]
+
+/-- A map of total spaces over the same base induces a map of cubical Serre spectral sequences. -/
+abbrev cubicalSerreSpectralSequenceMapOver (hf : f ≫ p' = p) :
+    cubicalSerreSpectralSequence C p R ⟶ cubicalSerreSpectralSequence C p' R :=
+  cubicalSerreSpectralSequenceMap C C R (g := 𝟙 B) (hf.trans (Category.comp_id p).symm)
+    fun _ ↦ by rw [TopCat.coe_id]; exact mapsTo_id _
+
+end Maps
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] {C D : Set B} [RelCWComplex C D]
   (R : Type u) [Ring R]
