@@ -854,9 +854,7 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M :
   have hlam := h.pos
   have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
   refine ⟨?_, ?_, hGK.smul lam⁻¹, ?_, hf.const_smul lam⁻¹, fun φ => ?_, fun A B => ?_⟩
-  · have hell := h.const_smul (inv_pos.2 hlam)
-    rw [inv_mul_cancel₀ hlam.ne'] at hell
-    exact hell.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ hlam).2 (by linarith))
+  · exact h.inv_smul_of_le_mul hratio
   -- The bilinear forms of `λ⁻¹ a` are those of `a` scaled by `λ⁻¹`, bounded through the operator
   -- norm, since the generic scalar-multiplication classes on bilinear maps are slow to infer.
   · refine HolderOnWith.of_dist_le fun x hx y hy => ?_
