@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Probability.GraphicalModel.Factorization
-import Mathlib.Data.Fin.VecNotation
 import Mathlib.Order.Fin.Basic
 import Mathlib.Tactic.FinCases
 import TauCeti.Probability.GraphicalModel.ChainRule
@@ -29,6 +29,7 @@ laws.
 
 ## Main statements
 
+* `TauCeti.GraphicalModel.filter_moussourisLaw_eq_one`: the eight configurations of mass `1`.
 * `TauCeti.GraphicalModel.condIndep_moussourisLaw_of_one_mem_of_three_mem`,
   `TauCeti.GraphicalModel.condIndep_moussourisLaw_of_zero_mem_of_two_mem`: for Moussouris' law,
   `A ⊥ B | S` whenever `A ∩ B ⊆ S` and `S` contains two opposite vertices.
@@ -101,6 +102,18 @@ mass `0`. -/
 theorem sum_moussourisLaw : ∑ x, moussourisLaw x = 8 := by
   simp only [moussourisLaw_eq_ite, sum_boole]
   norm_cast
+
+/-- The eight configurations of mass `1` of Moussouris' law, written `x 0 x 1 x 2 x 3`: `0000`,
+`1000`, `1100`, `1110`, `1111`, `0111`, `0011` and `0001`. -/
+theorem filter_moussourisLaw_eq_one : univ.filter (fun x => moussourisLaw x = 1) =
+    {![false, false, false, false], ![true, false, false, false], ![true, true, false, false],
+      ![true, true, true, false], ![true, true, true, true], ![false, true, true, true],
+      ![false, false, true, true], ![false, false, false, true]} := by
+  ext x
+  simp only [mem_filter, mem_univ, true_and, moussourisLaw_eq_ite, ite_eq_left_iff, zero_ne_one,
+    imp_false, not_not]
+  revert x
+  decide
 
 /-- To prove `A ⊥ B | S` for Moussouris' law, it suffices to treat the case of a vertex of `A` and
 a vertex of `B` outside `S`. -/
