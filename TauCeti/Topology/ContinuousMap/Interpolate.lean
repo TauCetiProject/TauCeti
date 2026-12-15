@@ -61,10 +61,18 @@ theorem interpolate_apply_of_mul_eq {n k : ℕ} (f : ℕ → ℝ) {s : I} (hs : 
   · intro h
     exact absurd (Finset.mem_range.2 (Nat.lt_succ_of_le hk)) h
 
-/-- On each grid interval the interpolation is affine between its endpoint values. -/
-theorem interpolate_apply_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s : I} (hk : k < n)
+/-- On each grid interval the interpolation is affine between its endpoint values: if
+`k ≤ n s ≤ k + 1`, its value at `s` is `f k + (n s - k) (f (k + 1) - f k)`. The case `k = n`, where
+`n s = n`, is the value `f n` at the last grid point. -/
+theorem interpolate_apply_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s : I}
     (hs : (n : ℝ) * s ∈ Set.Icc (k : ℝ) (k + 1)) :
     interpolate n f s = f k + ((n : ℝ) * s - k) * (f (k + 1) - f k) := by
+  have hn : (n : ℝ) * s ≤ n := mul_le_of_le_one_right n.cast_nonneg (le_one s)
+  have hkn : k ≤ n := by exact_mod_cast hs.1.trans hn
+  obtain rfl | hk := hkn.eq_or_lt
+  · -- here `s` is at the last grid point
+    have h := hn.antisymm hs.1
+    rw [interpolate_apply_of_mul_eq f h, h, sub_self, zero_mul, add_zero]
   have hsub : ({k, k + 1} : Finset ℕ) ⊆ Finset.range (n + 1) := by
     intro j hj
     simp only [Finset.mem_insert, Finset.mem_singleton] at hj
