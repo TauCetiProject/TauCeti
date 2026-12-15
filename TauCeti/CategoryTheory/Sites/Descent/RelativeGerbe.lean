@@ -68,9 +68,13 @@ the universe `v` of the morphisms of `C`; this holds for pseudofunctors with val
   `exists_covering_liftIso`.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_of_isGerbe`: every transformation
   between gerbes is locally essentially surjective.
-* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_isEquivalence`,
-  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_id`: transformations whose components
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_fullyFaithful`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_isEquivalence`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_id`: locally essentially surjective
+  transformations with fully faithful components, in particular transformations whose components
   are equivalences, and identities, are relative gerbes.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_iso`: being a relative gerbe is
+  invariant under invertible modifications.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essSurj_of_isLocallyEssSurj`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_iff_essSurj`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_of_isLocallyEssSurj`: for a
@@ -155,16 +159,49 @@ instance isLocallyEssSurj_of_isGerbe [F.IsGerbe J] [G.IsGerbe J] : η.IsLocallyE
     obtain ⟨e⟩ := hiso hf g hg
     exact ⟨_, ⟨η.restrictImageIso g e⟩⟩
 
+/-- A locally essentially surjective strong transformation with fully faithful components is a
+relative gerbe. -/
+theorem isRelativeGerbe_of_fullyFaithful [η.IsLocallyEssSurj J]
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful) : η.IsRelativeGerbe J where
+  exists_covering_liftIso {U} x x' b := ⟨⊤, J.top_mem U, fun V f _ ↦
+    ⟨(hη V).preimageIso (η.naturalityObjIso f.op.toLoc x ≪≫
+      (G.map f.op.toLoc).toFunctor.mapIso b ≪≫ (η.naturalityObjIso f.op.toLoc x').symm), by simp⟩⟩
+
 /-- A strong transformation whose components are equivalences of categories is a relative gerbe,
 for every topology. -/
 theorem isRelativeGerbe_of_isEquivalence
-    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.IsEquivalence) : η.IsRelativeGerbe J where
-  toIsLocallyEssSurj := isLocallyEssSurj_of_essSurj η fun U ↦ have := hη U; inferInstance
-  exists_covering_liftIso {U} x x' b := ⟨⊤, J.top_mem U, fun V f _ ↦ by
-    have := hη V
-    exact ⟨(η.app (.mk (op V))).toFunctor.preimageIso
-      (η.naturalityObjIso f.op.toLoc x ≪≫ (G.map f.op.toLoc).toFunctor.mapIso b ≪≫
-        (η.naturalityObjIso f.op.toLoc x').symm), by simp⟩⟩
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.IsEquivalence) : η.IsRelativeGerbe J :=
+  have : η.IsLocallyEssSurj J :=
+    isLocallyEssSurj_of_essSurj η fun U ↦ have := hη U; inferInstance
+  isRelativeGerbe_of_fullyFaithful η fun U ↦ have := hη U; .ofFullyFaithful _
+
+/-- Being a relative gerbe is invariant under invertible modifications. -/
+theorem isRelativeGerbe_of_iso {α α' : F ⟶ G} (e : α ≅ α') [α.IsRelativeGerbe J] :
+    α'.IsRelativeGerbe J := by
+  let i {U : C} (x : F.obj (.mk (op U))) :
+      (α.app (.mk (op U))).toFunctor.obj x ≅ (α'.app (.mk (op U))).toFunctor.obj x :=
+    { hom := (e.hom.as.app _).toNatTrans.app x
+      inv := (e.inv.as.app _).toNatTrans.app x
+      hom_inv_id := congrArg (fun m ↦ (m.as.app _).toNatTrans.app x) e.hom_inv_id
+      inv_hom_id := congrArg (fun m ↦ (m.as.app _).toNatTrans.app x) e.inv_hom_id }
+  exact
+  { exists_covering_lift {U} y := by
+      obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := α) (J := J) y
+      exact ⟨R, hR, fun V f hf ↦ (h f hf).imp fun x ⟨a⟩ ↦ ⟨(i x).symm ≪≫ a⟩⟩
+    exists_covering_liftIso {U} x x' b := by
+      obtain ⟨R, hR, h⟩ := exists_covering_liftIso_mapPullHom α (J := J)
+        (i x ≪≫ b ≪≫ (i x').symm)
+      refine ⟨R, hR, fun V f hf ↦ ?_⟩
+      obtain ⟨a, ha⟩ := h f hf
+      refine ⟨a, (α'.mapPullHom_eq_map_iff a.hom _).1 ?_⟩
+      have hm := map_app_comp_mapPullHom e.hom a.hom
+      rw [ha, ← CategoryTheory.Functor.map_comp] at hm
+      refine (cancel_epi ((G.map f.op.toLoc).toFunctor.mapIso (i x)).hom).1 (hm.trans ?_)
+      rw [Functor.mapIso_hom, ← CategoryTheory.Functor.map_comp]
+      refine congrArg _ ?_
+      exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+        ((Category.assoc _ _ _).trans ((congrArg (b.hom ≫ ·) (i x').inv_hom_id).trans
+          (Category.comp_id _)))) }
 
 /-- The identity transformation of any pseudofunctor is a relative gerbe. -/
 instance isRelativeGerbe_id (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) :
