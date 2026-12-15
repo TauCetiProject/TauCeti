@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.Tactic.Module
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Dilation
@@ -311,9 +312,10 @@ theorem fourier_fourierChar_smul_comp_const_sub_smul (f : E → F) (c : ℝ) (t 
     𝓕 (fun x ↦ 𝐞 ⟪x, a⟫ • f (t - c • x)) y =
       |c ^ finrank ℝ E|⁻¹ • 𝐞 ⟪t, c⁻¹ • (a - y)⟫ • 𝓕 f (c⁻¹ • (a - y)) := by
   have harg (x : E) : t - c • x = (-c) • x - -t := by
-    simp [sub_eq_add_neg, add_comm]
+    module
   have hfreq : (-c)⁻¹ • (y - a) = c⁻¹ • (a - y) := by
-    simp [sub_eq_add_neg, smul_add, add_comm]
+    rw [inv_neg]
+    module
   rw [fourier_fourierChar_smul]
   simp_rw [harg]
   rw [fourier_comp_smul (fun x ↦ f (x - -t)), hfreq, fourier_comp_sub_const f]

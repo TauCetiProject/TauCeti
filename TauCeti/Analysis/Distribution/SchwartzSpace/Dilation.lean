@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Tactic.Module
 
 /-!
 # Dilation of Schwartz functions by a commutative group
@@ -109,7 +110,9 @@ theorem coe_dilate (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) : (f.dilate hc : E 
 theorem exists_comp_const_sub_smul (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (t : E) :
     ∃ g : 𝓢(E, F), ∀ x, g x = f (t - c • x) := by
   refine ⟨(compSubConstCLM ℝ (-t) f).dilate (neg_ne_zero.mpr hc), fun x ↦ ?_⟩
-  simp [compSubConstCLM_apply, sub_eq_add_neg, add_comm]
+  rw [dilate_apply, compSubConstCLM_apply]
+  apply congrArg f
+  module
 
 /-- Dilation by `1` fixes every Schwartz function. -/
 @[simp]

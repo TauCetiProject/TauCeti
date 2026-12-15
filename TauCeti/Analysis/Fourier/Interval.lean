@@ -50,10 +50,11 @@ theorem fourierInv_div_eq_smul_fourierCoeffOn {a b : ℝ} (hab : a < b) {G : ℝ
       rw [Real.fourierInv_eq']
       refine integral_congr_ae (Eventually.of_forall fun x => ?_)
       dsimp only [F]
-      rw [AddCircle.fourier_coe_apply, Real.inner_apply]
-      congr 2
-      push_cast
-      ring
+      have hphase : (↑(2 * π * (x * ((n : ℝ) / (b - a)))) : ℂ) * Complex.I =
+          2 * π * Complex.I * n * x / ((b - a : ℝ) : ℂ) := by
+        push_cast
+        ring
+      rw [AddCircle.fourier_coe_apply, Real.inner_apply, hphase]
     _ = ∫ x in a..b, F x := by
       rw [intervalIntegral.integral_of_le hab.le, ← integral_Icc_eq_integral_Ioc,
         setIntegral_eq_integral_of_forall_compl_eq_zero hF]

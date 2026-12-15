@@ -385,8 +385,8 @@ theorem hasSum_fourierInv_of_no_alias (hT : 0 ≤ T) (φ : 𝓢(ℝ, ℂ)) {G : 
   · subst T
     have hz : G = 0 := by
       funext ξ
-      by_contra hx
-      have hξ : G ξ ≠ 0 := hx
+      rw [Pi.zero_apply]
+      by_contra hξ
       simpa [h1 ξ hξ] using h0 ξ hξ 1 one_ne_zero
     simp [hz, Real.fourierInv_eq]
   by_cases hG : Integrable G
