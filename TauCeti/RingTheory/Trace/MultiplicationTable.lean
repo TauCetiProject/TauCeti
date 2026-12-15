@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.RingTheory.Trace.Basic
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # Multiplication tables and weighted Hermite matrices
@@ -263,24 +264,21 @@ theorem trace_leftMulMatrix (t : MultiplicationTable K n) (b : Module.Basis (Fin
 theorem hermiteMatrix_eq_weightedHermiteMatrix (t : MultiplicationTable K n)
     (b : Module.Basis (Fin n) K A) (ht : t.Represents b) (h : A) :
     t.hermiteMatrix (fun k => b.repr h k) = weightedHermiteMatrix b h := by
-  -- a linear functional is the sum of its values on `b` weighted by the coordinates
-  have expand (f : A →ₗ[K] K) (z : A) : ∑ k, b.repr z k * f (b k) = f z := by
-    conv_rhs => rw [← b.sum_repr z]
-    simp only [map_sum, map_smul, smul_eq_mul]
   have traceBasis (m : Fin n) : ∑ r, t.product m r r = Algebra.trace K A (b m) := by
     rw [Algebra.trace_eq_matrix_trace b, Matrix.trace]
     simp only [diag_apply, Algebra.leftMulMatrix_eq_repr_mul, ht.product_eq]
   have unitGram (i j : Fin n) :
       ∑ k, t.product i j k * Algebra.trace K A (b k) = Algebra.trace K A (b i * b j) := by
-    simp only [ht.product_eq, expand]
+    simp only [ht.product_eq]
+    exact b.sum_repr_mul_apply (Algebra.trace K A) (b i * b j)
   have weightedTrace (k : Fin n) :
       ∑ i, b.repr h i * Algebra.trace K A (b i * b k) = Algebra.trace K A (h * b k) :=
-    expand ((Algebra.trace K A).comp (LinearMap.mulRight K (b k))) h
+    b.sum_repr_mul_apply ((Algebra.trace K A).comp (LinearMap.mulRight K (b k))) h
   ext i j
   simp only [hermiteMatrix_apply, traceBasis, unitGram, weightedTrace,
     weightedHermiteMatrix_apply, mul_assoc]
   simp only [ht.product_eq]
-  exact expand ((Algebra.trace K A).comp (LinearMap.mulLeft K h)) (b i * b j)
+  exact b.sum_repr_mul_apply ((Algebra.trace K A).comp (LinearMap.mulLeft K h)) (b i * b j)
 
 end Trace
 
