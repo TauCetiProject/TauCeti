@@ -398,6 +398,13 @@ theorem log_mul_minExpectedLength_lt {ι α : Type*} [Fintype ι] [MeasurableSpa
   have hlogD : 0 ≤ Real.log (Fintype.card α) := Real.log_nonneg (by exact_mod_cast (by omega))
   exact (mul_le_mul_of_nonneg_left (hc.minExpectedLength_le_expectedLength μ X) hlogD).trans_lt hlt
 
+/-- The strict bound for a source with one value: `log 2 * L* < H(X) + log 2`. -/
+example :
+    Real.log (Fintype.card Bool) * minExpectedLength (Measure.dirac ()) (id : Unit → Unit) Bool <
+        labelEntropy (Measure.dirac ()) (id : Unit → Unit) + Real.log (Fintype.card Bool) :=
+  log_mul_minExpectedLength_lt _ measurable_id (by simp) fun a ↦ by
+    simp [Subsingleton.eq_univ_of_nonempty (Set.singleton_nonempty a)]
+
 end Bounds
 
 end TauCeti
