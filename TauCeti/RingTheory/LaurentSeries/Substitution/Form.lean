@@ -100,7 +100,7 @@ noncomputable def derivativeUnit (φ : FormalCoordinate R) : R⸨X⸩ˣ :=
 @[simp]
 theorem val_derivativeUnit (φ : FormalCoordinate R) :
     (φ.derivativeUnit : R⸨X⸩) = _root_.LaurentSeries.derivative R (φ.toPowerSeries : R⸨X⸩) :=
-  (rfl)
+  φ.isUnit_derivative_coe_toPowerSeries.unit_spec
 
 /-- The derivative of the identity coordinate `X` is `1`. -/
 @[simp]
@@ -263,10 +263,9 @@ theorem lieDerivForm_commutator (c : R) (a b f : R⸨X⸩) :
         b * _root_.LaurentSeries.derivative R a) f := by
   simp only [lieDerivForm_apply, ← laurentSeriesDerivation_apply, map_add, map_sub,
     Derivation.leibniz, smul_eq_mul]
-  -- a derivation kills the constants `C c = algebraMap R R⸨X⸩ c`
+  -- the derivative of a constant vanishes
   have hC : laurentSeriesDerivation R (HahnSeries.C c) = 0 := by
-    rw [← ofPowerSeries_C]
-    exact (laurentSeriesDerivation R).map_algebraMap c
+    simp
   rw [hC]
   ring
 
@@ -276,6 +275,24 @@ section Infinitesimal
 
 variable {e : R}
 
+/-- If `e ^ 2 = 0`, then `g ↦ g + e a g'` is a ring endomorphism of `R⸨X⸩`: the cross term
+`e ^ 2 a ^ 2 g' h'` of the Leibniz rule vanishes. -/
+private noncomputable def infinitesimalRingHom (he : e ^ 2 = 0) (a : R⸨X⸩) : R⸨X⸩ →+* R⸨X⸩ where
+  toFun g := g + HahnSeries.C e * (a * _root_.LaurentSeries.derivative R g)
+  map_one' := by
+    rw [← laurentSeriesDerivation_apply, Derivation.map_one_eq_zero, mul_zero, mul_zero, add_zero]
+  map_mul' g h := by
+    have hE : (HahnSeries.C e : R⸨X⸩) ^ 2 = 0 := by rw [← map_pow, he, map_zero]
+    simp only [← laurentSeriesDerivation_apply, Derivation.leibniz, smul_eq_mul]
+    linear_combination (-a ^ 2 * laurentSeriesDerivation R g * laurentSeriesDerivation R h) * hE
+  map_zero' := by simp
+  map_add' g h := by simp only [map_add]; ring
+
+private theorem infinitesimalRingHom_apply (he : e ^ 2 = 0) (a g : R⸨X⸩) :
+    infinitesimalRingHom he a g =
+      g + HahnSeries.C e * (a * _root_.LaurentSeries.derivative R g) :=
+  (rfl)
+
 /-- **The infinitesimal substitution on Laurent series.** If `e ^ 2 = 0` and `X + e a` is a formal
 coordinate, its substitution automorphism of `R⸨X⸩` is `f ↦ f + e a f'`, as on power series
 (`TauCeti.infinitesimalSubstAlgEquiv_apply`). -/
@@ -284,25 +301,12 @@ theorem substAlgEquiv_infinitesimal_apply (he : e ^ 2 = 0) {a : R⟦X⟧} (ha : 
     (f : R⸨X⸩) :
     substAlgEquiv (FormalCoordinate.infinitesimal e he a ha) f =
       f + HahnSeries.C e * ((a : R⸨X⸩) * _root_.LaurentSeries.derivative R f) := by
-  have hE : (HahnSeries.C e : R⸨X⸩) ^ 2 = 0 := by rw [← map_pow, he, map_zero]
-  -- `f ↦ f + e a f'` is a ring endomorphism of `R⸨X⸩`, since `e ^ 2 = 0`
-  let T : R⸨X⸩ →+* R⸨X⸩ :=
-    { toFun g := g + HahnSeries.C e * ((a : R⸨X⸩) * laurentSeriesDerivation R g)
-      map_one' := by simp
-      map_mul' g h := by
-        simp only [Derivation.leibniz, smul_eq_mul]
-        linear_combination (-(a : R⸨X⸩) ^ 2 * laurentSeriesDerivation R g *
-          laurentSeriesDerivation R h) * hE
-      map_zero' := by simp
-      map_add' g h := by simp only [map_add]; ring }
-  -- it agrees with the substitution on power series, hence everywhere
+  -- both sides are ring endomorphisms that agree on power series, hence everywhere
   have h := ringHom_ext (f := (substAlgEquiv (FormalCoordinate.infinitesimal e he a ha) :
-    R⸨X⸩ →+* R⸨X⸩)) (g := T) fun p ↦ by
-      simp only [RingHom.coe_coe, substAlgEquiv_coe, FormalCoordinate.substAlgEquiv_infinitesimal,
-        infinitesimalSubstAlgEquiv_apply, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, T,
-        laurentSeriesDerivation_apply, ← PowerSeries.coe_derivative, smul_eq_C_mul,
-        PowerSeries.coe_add, PowerSeries.coe_mul, ofPowerSeries_C, HahnSeries.C_apply]
-  exact congr($h f).trans (by simp [T])
+    R⸨X⸩ →+* R⸨X⸩)) (g := infinitesimalRingHom he (a : R⸨X⸩)) fun p ↦ by
+      simp [infinitesimalRingHom_apply, FormalCoordinate.substAlgEquiv_infinitesimal,
+        smul_eq_C_mul]
+  exact congr($h f).trans (infinitesimalRingHom_apply he _ f)
 
 /-- The derivative of the infinitesimal coordinate `X + e a` is `1 + e a'`. -/
 theorem val_derivativeUnit_infinitesimal (he : e ^ 2 = 0) {a : R⟦X⟧}
