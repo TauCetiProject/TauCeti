@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.FinCases
 
 /-!
 # Uniqueness of twisted Leibniz maps
@@ -24,6 +25,33 @@ variable {K A B : Type*} [CommSemiring K] [Semiring A] [Algebra K A]
   [Semiring B] [IsLeftCancelAdd B] [Algebra K B]
 
 omit [IsLeftCancelAdd B] in
+/-- An off-diagonal entry of a two-by-two matrix-valued algebra homomorphism satisfies the
+twisted Leibniz rule determined by the two corresponding diagonal algebra maps. -/
+theorem matrixEntry_twistedLeibniz_of_ne (F : A →ₐ[K] Matrix (Fin 2) (Fin 2) B)
+    (i j : Fin 2) (hij : i ≠ j) (φ ψ : A →ₐ[K] B)
+    (hφ : ∀ a, F a i i = φ a) (hψ : ∀ a, F a j j = ψ a) (a c : A) :
+    ((Matrix.entryLinearMap K B i j) ∘ₗ F.toLinearMap) (a * c) =
+      φ a * ((Matrix.entryLinearMap K B i j) ∘ₗ F.toLinearMap) c +
+        ((Matrix.entryLinearMap K B i j) ∘ₗ F.toLinearMap) a * ψ c := by
+  fin_cases i <;> fin_cases j
+  · exact (hij rfl).elim
+  · simp only [LinearMap.comp_apply, Matrix.entryLinearMap_apply, AlgHom.toLinearMap_apply,
+      map_mul, Matrix.mul_apply, Fin.sum_univ_two]
+    change F a 0 0 * F c 0 1 + F a 0 1 * F c 1 1 =
+      φ a * F c 0 1 + F a 0 1 * ψ c
+    have ha : F a 0 0 = φ a := by simpa using hφ a
+    have hc : F c 1 1 = ψ c := by simpa using hψ c
+    rw [ha, hc]
+  · simp only [LinearMap.comp_apply, Matrix.entryLinearMap_apply, AlgHom.toLinearMap_apply,
+      map_mul, Matrix.mul_apply, Fin.sum_univ_two]
+    change F a 1 0 * F c 0 0 + F a 1 1 * F c 1 0 =
+      φ a * F c 1 0 + F a 1 0 * ψ c
+    have ha : F a 1 1 = φ a := by simpa using hφ a
+    have hc : F c 0 0 = ψ c := by simpa using hψ c
+    rw [ha, hc, add_comm]
+  · exact (hij rfl).elim
+
+omit [IsLeftCancelAdd B] in
 /-- The upper-right entry of a two-by-two matrix-valued algebra homomorphism satisfies the
 twisted Leibniz rule determined by its two diagonal algebra maps. The source and target algebras
 may differ, as may the two diagonal maps. -/
@@ -32,9 +60,7 @@ theorem matrixEntry_twistedLeibniz (F : A →ₐ[K] Matrix (Fin 2) (Fin 2) B)
     ((Matrix.entryLinearMap K B 0 1) ∘ₗ F.toLinearMap) (a * c) =
       φ a * ((Matrix.entryLinearMap K B 0 1) ∘ₗ F.toLinearMap) c +
         ((Matrix.entryLinearMap K B 0 1) ∘ₗ F.toLinearMap) a * ψ c := by
-  simp only [LinearMap.comp_apply, Matrix.entryLinearMap_apply, AlgHom.toLinearMap_apply, map_mul,
-    Matrix.mul_apply, Fin.sum_univ_two]
-  rw [hφ, hψ]
+  exact matrixEntry_twistedLeibniz_of_ne F 0 1 (by decide) φ ψ hφ hψ a c
 
 /-- A linear map satisfying a two-map Leibniz rule vanishes on the unit. -/
 theorem map_one_eq_zero_of_twistedLeibniz (φ ψ : A →ₐ[K] B) (D : A →ₗ[K] B)
