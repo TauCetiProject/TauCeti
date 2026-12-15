@@ -37,9 +37,10 @@ coefficient in quotient integrals expressed as class sums.
 * `TauCeti.finiteAdelicUnitaryGroup.haar_integralAdelicUnitaryGroup`: `vol(K₀) = 1`.
 * `TauCeti.IsUnitaryLevel.haar_eq_inv_relIndex`: `vol(K) = [K₀ : K]⁻¹` for every level `K`, with
   the real-valued form `TauCeti.IsUnitaryLevel.haar_real_eq_inv_relIndex`.
-* Instances: `G_f` and `G(s) = G_∞(s) × G_f` (`TauCeti.adelicUnitaryGroup`) are second countable,
-  and multiplication on `G(s)` is measurable. As `G_f` is also locally compact, it is σ-compact,
-  so its Haar measure is σ-finite (`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`).
+* Instances: `G_∞(s)` (`TauCeti.infiniteAdelicUnitaryGroup`), `G_f` and `G(s) = G_∞(s) × G_f`
+  (`TauCeti.adelicUnitaryGroup`) are second countable, and multiplication on `G(s)` is
+  measurable. As `G_f` is also locally compact, it is σ-compact, so its Haar measure is σ-finite
+  (`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`).
 
 ## Attribution
 
@@ -129,6 +130,10 @@ theorem haar_real_integralAdelicUnitaryGroup :
   simp [measureReal_def]
 
 end finiteAdelicUnitaryGroup
+
+/-- `G_∞(s)` is second countable, as a subspace of `GL_n(E_∞)`. -/
+instance {s : ι → ℤˣ} : SecondCountableTopology (infiniteAdelicUnitaryGroup E s) :=
+  TopologicalSpace.Subtype.secondCountableTopology _
 
 namespace adelicUnitaryGroup
 
