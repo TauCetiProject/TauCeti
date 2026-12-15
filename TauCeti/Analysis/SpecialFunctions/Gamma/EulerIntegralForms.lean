@@ -20,11 +20,13 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 /-!
 # Scaled, split and subtracted Euler integrals
 
-Four transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt` (DLMF 5.9.1–5.9.5):
+Four transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt`, `Re z > 0`
+(DLMF 5.9.1–5.9.5):
 
 * the scaled integral `∫₀^∞ exp(-z t^μ) t^{ν-1} dt = μ⁻¹ Γ(ν/μ) z^{-ν/μ}` for real `μ > 0`,
   `Re ν > 0`, `Re z > 0` (DLMF 5.9.1), from the complex-rate Gamma integral by `u = t^μ`;
-* the two-sided integral `∫_ℝ |t|^{2z-1} e^{-ct²} dt = c^{-z} Γ(z)` (DLMF 5.9.3);
+* the two-sided integral `∫_ℝ |t|^{2z-1} e^{-ct²} dt = c^{-z} Γ(z)` for real `c > 0`, `Re z > 0`
+  (DLMF 5.9.3);
 * Prym's decomposition `Γ(z) = ∫₁^∞ t^{z-1} e^{-t} dt + ∑ₖ (-1)ᵏ/((z + k) k!)` for `z` off the
   poles (DLMF 5.9.4), from the incomplete Gamma series at argument `1`;
 * the Cauchy–Saalschütz integral `Γ(z) = ∫₀^∞ t^{z-1} (e^{-t} - ∑_{k ≤ n} (-t)ᵏ/k!) dt` in the
@@ -38,6 +40,7 @@ Four transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt` (DLMF
 * `Complex.integral_abs_cpow_mul_exp_neg_sq`: DLMF 5.9.3.
 * `Complex.integrableOn_cpow_mul_exp_neg_Ioi_one`: the integral in Prym's decomposition converges
   for every `z`.
+* `Complex.hasSum_prym`: Prym's series converges to `Γ(z) - ∫₁^∞ t^{z-1} e^{-t} dt` off the poles.
 * `Complex.Gamma_eq_integral_Ioi_one_add_tsum`: Prym's decomposition, DLMF 5.9.4.
 * `Complex.Gamma_eq_integral_exp_sub_taylor`: the Cauchy–Saalschütz integral, DLMF 5.9.5.
 
@@ -163,7 +166,7 @@ private theorem prym_term_eq (z : ℂ) {t : ℝ} (ht : t ≠ 0) (k : ℕ) :
 
 /-- Prym's series `∑ₖ (-1)ᵏ/((z + k) k!)` sums to `Γ(z) - ∫₁^∞ t^{z-1} e^{-t} dt` for
 `z ∉ {0, -1, -2, …}`: the incomplete Gamma series at argument `1`. -/
-private theorem hasSum_prym {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
+theorem hasSum_prym {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
     HasSum (fun k : ℕ => (-1 : ℂ) ^ k / ((z + k) * (k ! : ℂ)))
       (Gamma z - ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) * Real.exp (-t)) := by
   have h := hasSum_Gamma_sub_upperIncompleteGamma hz (z := (1 : ℝ)) (by simp)
