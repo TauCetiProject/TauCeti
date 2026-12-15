@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Polynomial.Module.Basic
+import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
@@ -17,7 +19,10 @@ import TauCeti.RingTheory.Polynomial.DegreeLT
 For an `R`-module `M`, the polynomial vectors of degree less than `n` in the polynomial module
 `M[q] = PolynomialModule R M` form the submodule `PolynomialModule.degreeLT R M n`, the
 polynomial-module form of Mathlib's `Polynomial.degreeLT`. Its coordinates
-`PolynomialModule.degreeLTEquiv R M n : M[q]_n ≃ M^n` are the coefficients.
+`PolynomialModule.degreeLTEquiv R M n : M[q]_n ≃ M^n` are the coefficients: the coordinate maps
+`Finsupp.coordinateRestriction` and `Finsupp.coordinateInclusion` transported along the
+coefficients `M[q] ≃ ℕ →₀ M`. A polynomial `p` of degree less than `n` sends the constant vector `m`
+to a polynomial vector of degree less than `n`.
 
 For a monic polynomial `f` of degree `d`, division with remainder extends from polynomials to
 polynomial vectors: every polynomial vector is uniquely the sum of a polynomial vector of degree
@@ -41,8 +46,11 @@ its quotients `M[q] ⧸ f M[q]` at the monic cyclotomic indices `f` are finite p
 
 ## Main results
 
-* `PolynomialModule.sum_single_coeff_of_mem_degreeLT`, `PolynomialModule.coeff_sum_single`: a
-  polynomial vector of degree less than `n` is the sum of its monomials, and conversely.
+* `PolynomialModule.degreeLTEquiv_apply`, `PolynomialModule.coe_degreeLTEquiv_symm_apply`: the
+  coordinates of a polynomial vector of degree less than `n` are its coefficients, and the vector
+  with coordinates `c` is `∑ i, q ^ i c_i`.
+* `PolynomialModule.smul_single_zero_mem_degreeLT`: a polynomial of degree less than `n` sends
+  constant vectors to polynomial vectors of degree less than `n`.
 * `PolynomialModule.mem_degreeLT_of_smul_mem_degreeLT`: if the leading coefficient of `f` acts
   injectively on `M`, then `f • y` has degree less than `deg f + k` only if `y` has degree less
   than `k`.
@@ -80,15 +88,16 @@ theorem mem_degreeLT {n : ℕ} {x : PolynomialModule R M} :
 
 @[simp]
 theorem degreeLT_zero : degreeLT R M 0 = ⊥ := by
-  refine eq_bot_iff.2 fun x hx ↦ (Submodule.mem_bot R).2 <| coeff_injective ?_
-  ext i
-  exact mem_degreeLT.1 hx i i.zero_le
+  rw [degreeLT, Submodule.comap_equiv_eq_map_symm, show Set.Iio (0 : ℕ) = ∅ by simp,
+    Finsupp.supported_empty, Submodule.map_bot]
 
-theorem single_mem_degreeLT {n i : ℕ} (hi : i < n) (m : M) : single R i m ∈ degreeLT R M n :=
-  mem_degreeLT.2 fun j hj ↦ Finsupp.single_eq_of_ne (by lia)
+theorem single_mem_degreeLT {n i : ℕ} (hi : i < n) (m : M) : single R i m ∈ degreeLT R M n := by
+  rw [degreeLT, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, coeffLinearEquiv_apply,
+    coeff_single]
+  exact Finsupp.single_mem_supported R m hi
 
 theorem degreeLT_mono {m n : ℕ} (hmn : m ≤ n) : degreeLT R M m ≤ degreeLT R M n :=
-  fun _ hx ↦ mem_degreeLT.2 fun i hi ↦ mem_degreeLT.1 hx i (hmn.trans hi)
+  Submodule.comap_mono (Finsupp.supported_mono (Set.Iio_subset_Iio hmn))
 
 /-- A polynomial of degree at most `d` sends the polynomial vectors of degree less than `k` to
 polynomial vectors of degree less than `d + k`. -/
@@ -102,49 +111,45 @@ theorem smul_mem_degreeLT_of_natDegree_le {p : R[X]} {d k : ℕ} (hp : p.natDegr
   · rw [coeff_eq_zero_of_natDegree_lt (hp.trans_lt ha), zero_smul]
   · rw [mem_degreeLT.1 hx b (by lia), smul_zero]
 
-/-- The coefficient in degree `i < n` of the vector `∑_{j < n} q ^ j c_j` is `c_i`. -/
-theorem coeff_sum_single {n : ℕ} (c : Fin n → M) (i : Fin n) :
-    (∑ j : Fin n, single R j (c j)).coeff i = c i := by
-  simp only [coeff_sum, coeff_single, Finsupp.finsetSum_apply]
-  rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ _) fun j _ hj ↦
-    Finsupp.single_eq_of_ne fun h ↦ hj (Fin.ext h.symm)]
-  simp
-
-/-- A polynomial vector of degree less than `n` is the sum `∑_{i < n} q ^ i x_i` of its terms. -/
-theorem sum_single_coeff_of_mem_degreeLT {n : ℕ} {x : PolynomialModule R M}
-    (hx : x ∈ degreeLT R M n) : ∑ i : Fin n, single R i (x.coeff i) = x := by
-  refine coeff_injective <| Finsupp.ext fun j ↦ ?_
-  rcases lt_or_ge j n with hj | hj
-  · exact coeff_sum_single (fun i : Fin n ↦ x.coeff i) ⟨j, hj⟩
-  · simp only [coeff_sum, coeff_single, Finsupp.finsetSum_apply, mem_degreeLT.1 hx j hj]
-    exact Finset.sum_eq_zero fun (i : Fin n) _ ↦
-      Finsupp.single_eq_of_ne (by have := i.isLt; lia)
+/-- A polynomial `p` of degree less than `n` sends the constant vector `m` to the polynomial vector
+`p • m` of degree less than `n`. -/
+theorem smul_single_zero_mem_degreeLT {p : R[X]} {n : ℕ} (hp : p ∈ Polynomial.degreeLT R n)
+    (m : M) : p • single R 0 m ∈ degreeLT R M n :=
+  mem_degreeLT.2 fun i hi ↦ by
+    simp [smul_single_apply,
+      coeff_eq_zero_of_degree_lt ((Polynomial.mem_degreeLT.1 hp).trans_le (by exact_mod_cast hi))]
 
 variable (R M) in
 /-- The coordinates of the polynomial vectors of degree less than `n`, their coefficients: the
-polynomial-module form of Mathlib's `Polynomial.degreeLTEquiv`. -/
+polynomial-module form of Mathlib's `Polynomial.degreeLTEquiv`. These are the coordinate maps
+`Finsupp.coordinateRestriction` and `Finsupp.coordinateInclusion` transported along the
+coefficients `M[q] ≃ ℕ →₀ M`. -/
 noncomputable def degreeLTEquiv (n : ℕ) : degreeLT R M n ≃ₗ[R] Fin n → M where
-  toFun x i := (x : PolynomialModule R M).coeff i
-  invFun c := ⟨∑ i : Fin n, single R i (c i),
-    Submodule.sum_mem _ fun i _ ↦ single_mem_degreeLT i.isLt _⟩
-  map_add' x y := by
-    ext i
-    simp
-  map_smul' r x := by
-    ext i
-    simp
-  left_inv x := Subtype.ext (sum_single_coeff_of_mem_degreeLT x.property)
-  right_inv c := funext (coeff_sum_single c)
+  toFun x := Finsupp.coordinateRestriction (R := R) n (coeffLinearEquiv R R x)
+  invFun c := ⟨(coeffLinearEquiv R R).symm (Finsupp.coordinateInclusion (R := R) n c), by
+    rw [degreeLT, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      ← Finsupp.range_coordinateInclusion]
+    exact LinearMap.mem_range_self _ c⟩
+  map_add' x y := by simp
+  map_smul' r x := by simp
+  left_inv x := by
+    refine Subtype.ext <| (coeffLinearEquiv R R).symm_apply_eq.2 <|
+      Finsupp.coordinateInclusion_coordinateRestriction ?_
+    rw [Finset.coe_range]
+    exact Submodule.mem_comap.1 x.property
+  right_inv c := funext fun i ↦ by simp
 
 @[simp]
 theorem degreeLTEquiv_apply {n : ℕ} (x : degreeLT R M n) (i : Fin n) :
     degreeLTEquiv R M n x i = (x : PolynomialModule R M).coeff i := by
   simp [degreeLTEquiv]
 
+/-- The polynomial vector with coordinates `c` is `∑ i, q ^ i c_i`. -/
 @[simp]
 theorem coe_degreeLTEquiv_symm_apply {n : ℕ} (c : Fin n → M) :
     ((degreeLTEquiv R M n).symm c : PolynomialModule R M) = ∑ i : Fin n, single R i (c i) := by
-  simp [degreeLTEquiv]
+  refine coeff_injective ?_
+  simp [degreeLTEquiv, Finsupp.coordinateInclusion_eq_sum]
 
 /-- If the leading coefficient of `f` acts injectively on `M`, for instance if `f` is monic, then
 `f • y` has degree less than `deg f + k` only if `y` has degree less than `k`: the top coefficient
@@ -177,14 +182,6 @@ private theorem single_eq_modByMonic_add (n : ℕ) (m : M) :
   simp only [add_smul, mul_smul] at h
   rw [h, X_pow_eq_monomial, monomial_smul_single, add_zero, one_smul]
 
-/-- The polynomial vector `p • m`, for a polynomial `p` of degree less than `n`, has degree less
-than `n`. -/
-private theorem smul_single_zero_mem_degreeLT {p : R[X]} {n : ℕ} (hp : p ∈ Polynomial.degreeLT R n)
-    (m : M) : p • single R 0 m ∈ degreeLT R M n :=
-  mem_degreeLT.2 fun i hi ↦ by
-    simp [smul_single_apply,
-      coeff_eq_zero_of_degree_lt ((Polynomial.mem_degreeLT.1 hp).trans_le (by exact_mod_cast hi))]
-
 /-- **Division by a monic polynomial.** For `f` monic of degree `d`, every polynomial vector is
 uniquely the sum of a polynomial vector of degree less than `d` and a multiple of `f`. -/
 theorem isCompl_degreeLT_span_smul_top (hf : f.Monic) :
@@ -192,7 +189,8 @@ theorem isCompl_degreeLT_span_smul_top (hf : f.Monic) :
       ((Ideal.span {f} • ⊤ : Submodule R[X] (PolynomialModule R M)).restrictScalars R) := by
   constructor
   · refine Submodule.disjoint_def.2 fun x hx hfx ↦ ?_
-    obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.1 hfx
+    obtain ⟨y, rfl⟩ :=
+      Submodule.mem_span_singleton_smul_top_iff.1 ((Submodule.restrictScalars_mem R _ _).1 hfx)
     have hy : y ∈ degreeLT R M 0 :=
       mem_degreeLT_of_smul_mem_degreeLT (by rw [hf.leadingCoeff]; exact .one M) (by simpa using hx)
     rw [degreeLT_zero, Submodule.mem_bot] at hy
@@ -231,9 +229,10 @@ theorem quotientSMulTopEquivPi_mk_of_mem (hf : f.Monic) {x : PolynomialModule R 
     (hx : x ∈ degreeLT R M f.natDegree) :
     quotientSMulTopEquivPi M hf (Submodule.Quotient.mk x) =
       fun i : Fin f.natDegree ↦ x.coeff i := by
-  apply (quotientSMulTopEquivPi M hf).symm.injective
-  rw [LinearEquiv.symm_apply_apply, quotientSMulTopEquivPi_symm_apply,
-    sum_single_coeff_of_mem_degreeLT hx]
+  ext i
+  simp only [quotientSMulTopEquivPi, LinearEquiv.trans_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk]
+  rw [Submodule.quotientEquivOfIsCompl_apply_mk_right _ ⟨x, hx⟩, degreeLTEquiv_apply]
 
 /-- The class of the vector `q ^ n m` has the coordinates `(q ^ n %ₘ f).coeff i • m`. -/
 @[simp]

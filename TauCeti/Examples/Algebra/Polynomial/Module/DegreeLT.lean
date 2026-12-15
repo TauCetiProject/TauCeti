@@ -13,8 +13,7 @@ import TauCeti.Algebra.Polynomial.Module.DegreeLT
 Over `ℤ`, the coordinates of a quotient `ℤ[q] ⧸ f ℤ[q]` by a monic polynomial `f` are the
 coefficients of remainders:
 
-* modulo `q - 1`, the degree-one vector `q` and the constant vector `1` have the same class, with
-  the single coordinate `1`, their value at `q = 1`;
+* modulo `q - 1`, the degree-one vector `q` has the single coordinate `1`, its value at `q = 1`;
 * modulo `q - 2`, the coordinate of `q² + 3` is its value `7` at `q = 2`;
 * modulo `(q - 1) ^ 2`, the vector `q - 1` keeps its first jet: its coordinates are its
   coefficients `(-1, 1)`;
@@ -26,15 +25,14 @@ coefficients of remainders:
 
 open Polynomial PolynomialModule
 
-/-- Modulo `q - 1` the degree-one vector `q` and the constant vector `1` have the same class: both
-have the single coordinate `1`, their value at `q = 1`. -/
-example : (Submodule.Quotient.mk (single ℤ 1 1) : PolynomialModule ℤ ℤ ⧸
-      (Ideal.span {(X - C 1 : ℤ[X])} • ⊤ : Submodule ℤ[X] (PolynomialModule ℤ ℤ))) =
-    Submodule.Quotient.mk (single ℤ 0 1) := by
-  refine (quotientSMulTopEquivPi ℤ (monic_X_sub_C 1)).injective ?_
-  rw [quotientSMulTopEquivPi_mk_single, quotientSMulTopEquivPi_mk_single,
-    modByMonic_X_sub_C_eq_C_eval, modByMonic_X_sub_C_eq_C_eval]
-  simp
+/-- Modulo `q - 1` the degree-one vector `q` has the single coordinate `1`, its value at
+`q = 1`. -/
+example : quotientSMulTopEquivPi ℤ (monic_X_sub_C (1 : ℤ))
+    (Submodule.Quotient.mk (single ℤ 1 1)) = fun _ ↦ 1 := by
+  rw [quotientSMulTopEquivPi_mk_single, modByMonic_X_sub_C_eq_C_eval]
+  ext i
+  have hi : (i : ℕ) = 0 := by have := i.isLt; have := natDegree_X_sub_C (1 : ℤ); lia
+  simp [hi]
 
 /-- Modulo `q - 2` the coordinate of the vector `q² + 3` is its value `7` at `q = 2`. -/
 example : quotientSMulTopEquivPi ℤ (monic_X_sub_C 2)
