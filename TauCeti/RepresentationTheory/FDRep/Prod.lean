@@ -160,10 +160,15 @@ and for their shrinkings is not found by typeclass synthesis. -/
 noncomputable def biprodEquivProd (X Y : FDRep R G) [HasBinaryBiproduct X Y]
     [HasBinaryBiproduct (ofShrink X.ρ) (ofShrink Y.ρ)] :
     Representation.Equiv (X ⊞ Y).ρ (Representation.prod X.ρ Y.ρ) :=
+  let iX : X ≅ ofShrink X.ρ := by
+    change FDRep.of X.ρ ≅ FDRep.of (ofShrink X.ρ).ρ
+    exact (ofShrinkEquiv X.ρ).symm.toFDRepIso
+  let iY : Y ≅ ofShrink Y.ρ := by
+    change FDRep.of Y.ρ ≅ FDRep.of (ofShrink Y.ρ).ρ
+    exact (ofShrinkEquiv Y.ρ).symm.toFDRepIso
   (FDRep.isoToEquiv
     (biprod.mapIso
-      (FDRep.ofShrinkEquiv X.ρ).symm.toFDRepIso
-      (FDRep.ofShrinkEquiv Y.ρ).symm.toFDRepIso ≪≫
+      iX iY ≪≫
       (FDRep.ofShrinkProdIso X.ρ Y.ρ).symm)).trans
     (FDRep.ofShrinkEquiv (Representation.prod X.ρ Y.ρ))
 
@@ -181,7 +186,11 @@ theorem biprodEquivProd_fst_apply (X Y : FDRep R G) [HasBinaryBiproduct X Y]
   simp only [Category.assoc, biprod.mapIso_hom]
   simp only [Iso.symm_hom, Iso.inv_hom_id_assoc]
   simp only [biprod.map_fst]
-  rw [comp_hom_hom_hom_apply, Representation.Equiv.toFDRepIso_hom_hom_hom]
+  change (ofShrinkEquiv X.ρ)
+      ((ofShrinkEquiv X.ρ).symm.toFDRepIso.hom.hom.hom
+        ((biprod.fst : (X ⊞ Y : FDRep R G) ⟶ X).hom v)) =
+    (biprod.fst : (X ⊞ Y : FDRep R G) ⟶ X).hom v
+  rw [Representation.Equiv.toFDRepIso_hom_hom_hom]
   exact (ofShrinkEquiv X.ρ).toLinearEquiv.apply_symm_apply _
 
 /-- The second component of the identification of a biproduct with the product of the
@@ -198,7 +207,11 @@ theorem biprodEquivProd_snd_apply (X Y : FDRep R G) [HasBinaryBiproduct X Y]
   simp only [Category.assoc, biprod.mapIso_hom]
   simp only [Iso.symm_hom, Iso.inv_hom_id_assoc]
   simp only [biprod.map_snd]
-  rw [comp_hom_hom_hom_apply, Representation.Equiv.toFDRepIso_hom_hom_hom]
+  change (ofShrinkEquiv Y.ρ)
+      ((ofShrinkEquiv Y.ρ).symm.toFDRepIso.hom.hom.hom
+        ((biprod.snd : (X ⊞ Y : FDRep R G) ⟶ Y).hom v)) =
+    (biprod.snd : (X ⊞ Y : FDRep R G) ⟶ Y).hom v
+  rw [Representation.Equiv.toFDRepIso_hom_hom_hom]
   exact (ofShrinkEquiv Y.ρ).toLinearEquiv.apply_symm_apply _
 
 end FDRep

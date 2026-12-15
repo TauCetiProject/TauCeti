@@ -151,8 +151,8 @@ theorem baseChangeK0_id : baseChangeK0 (k := k) k (G := G) = RingHom.id _ :=
   ExactK0.ringHom_ext fun V => by
     rw [baseChangeK0_of, RingHom.id_apply]
     let e := Representation.baseChangeSelfEquiv V.ρ
-    exact ExactK0.of_congr (e.toFDRepIso
-      (X := FDRep.of (Representation.baseChange k V.ρ)) (Y := V))
+    rw [← FDRep.of_ρ_eq_self V]
+    exact ExactK0.of_congr e.toFDRepIso
 
 /-- **Base change of a permutation class.** The class of `k[X]` goes to the class of
 `k'[X]`: both sides are free on the basis `X`, and the two actions permute that basis in the same
@@ -161,9 +161,7 @@ theorem baseChangeK0_of_ofMulAction (X : Type u) [MulAction G X] [Finite X] :
     baseChangeK0 k' (ExactK0.of (FDRep.of (Representation.ofMulAction k G X))) =
       ExactK0.of (FDRep.of (Representation.ofMulAction k' G X)) := by
   rw [baseChangeK0_of, FDRep.of_ρ']
-  exact ExactK0.of_congr ((baseChangeOfMulActionEquiv k k' G X).toFDRepIso
-    (X := FDRep.of (Representation.baseChange k' (Representation.ofMulAction k G X)))
-    (Y := FDRep.of (Representation.ofMulAction k' G X)))
+  exact ExactK0.of_congr (baseChangeOfMulActionEquiv k k' G X).toFDRepIso
 
 variable (k'' : Type u) [Field k''] [Algebra k' k''] [Algebra k k'']
   [IsScalarTower k k' k'']

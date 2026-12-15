@@ -418,7 +418,8 @@ theorem existsUnique_nonempty_iso_weylSLFDRepOfShape
     ∃! μ : YoungDiagram, μ.colLen 0 ≤ n - 1 ∧ Nonempty (V ≅ weylSLFDRepOfShape ℂ n μ) := by
   have := (simple_iff_isIrreducible V).mp inferInstance
   obtain ⟨μ, ⟨hμ, ⟨e⟩⟩, hu⟩ := hV.existsUnique_nonempty_equiv_weylSLRepOfShape
-  refine ⟨μ, ⟨hμ, ⟨e.toFDRepIso⟩⟩, fun ν ⟨hν, ⟨i⟩⟩ ↦
-    hu ν ⟨hν, ⟨isoToEquiv i⟩⟩⟩
+  refine ⟨μ, ⟨hμ, ?_⟩, fun ν ⟨hν, ⟨i⟩⟩ ↦ hu ν ⟨hν, ⟨isoToEquiv i⟩⟩⟩
+  rw [← FDRep.of_ρ_eq_self V]
+  exact ⟨e.toFDRepIso⟩
 
 end FDRep

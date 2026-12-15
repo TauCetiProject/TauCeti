@@ -671,10 +671,14 @@ theorem _root_.LinearEquiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v} [Com
   simp only [LinearEquiv.toFDRepIso, Action.mkIso_hom_hom, LinearEquiv.toFGModuleCatIso_hom]
   rfl
 
-/-- An equivalence of the actions carried by two `FDRep` objects gives an isomorphism. -/
+/-- A representation equivalence `e : Representation.Equiv ρV ρW`, as an isomorphism
+`FDRep.of ρV ≅ FDRep.of ρW` of finite-dimensional representations. -/
 noncomputable def _root_.Representation.Equiv.toFDRepIso {R : Type u} {G : Type v}
-    [CommRing R] [Monoid G] {X Y : FDRep R G}
-    (e : _root_.Representation.Equiv X.ρ Y.ρ) : X ≅ Y :=
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) : FDRep.of ρV ≅ FDRep.of ρW :=
   e.toLinearEquiv.toFDRepIso fun g x ↦
     _root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
 
@@ -682,29 +686,25 @@ noncomputable def _root_.Representation.Equiv.toFDRepIso {R : Type u} {G : Type 
 vectors. -/
 @[simp]
 theorem _root_.Representation.Equiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v}
-    [CommRing R] [Monoid G] {X Y : FDRep R G}
-    (e : _root_.Representation.Equiv X.ρ Y.ρ) (x : X) :
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) (x : V) :
     e.toFDRepIso.hom.hom.hom x = e x :=
   _root_.LinearEquiv.toFDRepIso_hom_hom_hom _ _ _
 
 /-- Reading the FDRep isomorphism recovers the given representation equivalence. -/
 @[simp]
 theorem _root_.FDRep.isoToEquiv_toFDRepIso {R : Type u} {G : Type v}
-    [CommRing R] [Monoid G] {X Y : FDRep R G}
-    (e : _root_.Representation.Equiv X.ρ Y.ρ) :
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) :
     FDRep.isoToEquiv e.toFDRepIso = e := by
   ext x
   rfl
-
-/-- The homomorphism of the FDRep isomorphism applies the original equivalence.
-
-This compatibility alias is deliberately not another simp lemma: the preceding
-`Representation.Equiv.toFDRepIso_hom_hom_hom` has the same normal form. -/
-theorem _root_.Representation.Equiv.toFDRepIso_hom_apply {R : Type u} {G : Type v}
-    [CommRing R] [Monoid G] {X Y : FDRep R G}
-    (e : _root_.Representation.Equiv X.ρ Y.ρ) (x : X) :
-    e.toFDRepIso.hom.hom.hom x = e x :=
-  _root_.Representation.Equiv.toFDRepIso_hom_hom_hom e x
 
 /-- Converting an FDRep isomorphism to an equivalence and back recovers it. -/
 @[simp]
@@ -720,8 +720,11 @@ theorem _root_.FDRep.toFDRepIso_isoToEquiv {R : Type u} {G : Type v}
 /-- The inverse of the FDRep isomorphism applies the inverse equivalence. -/
 @[simp]
 theorem _root_.Representation.Equiv.toFDRepIso_inv_hom_apply {R : Type u} {G : Type v}
-    [CommRing R] [Monoid G] {X Y : FDRep R G}
-    (e : _root_.Representation.Equiv X.ρ Y.ρ) (y : Y) :
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) (y : W) :
     e.toFDRepIso.inv.hom.hom y = e.symm y :=
   (rfl)
 

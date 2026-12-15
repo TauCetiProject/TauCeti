@@ -181,10 +181,8 @@ theorem contRepRingExternalTensor_of_ofContRepresentation (σ : ContRepresentati
   let E₂ := (ContFDRep.ofContRepresentationEquiv (continuous_externalTensor σ τ hσ hτ)).symm
   rw [toRepresentation_externalTensor] at E₂
   let E := E₁.trans E₂
+  rw [← FDRep.of_ρ_eq_self ((ContFDRep.ofContRepresentation (σ.externalTensor τ)
+    (continuous_externalTensor σ τ hσ hτ)).obj)]
   exact E.toFDRepIso
-    (X := FDRep.of (Representation.externalTensor
-      (ContFDRep.ofContRepresentation σ hσ).obj.ρ (ContFDRep.ofContRepresentation τ hτ).obj.ρ))
-    (Y := (ContFDRep.ofContRepresentation (σ.externalTensor τ)
-      (continuous_externalTensor σ τ hσ hτ)).obj)
 
 end ContRepresentation

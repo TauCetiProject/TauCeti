@@ -115,7 +115,8 @@ theorem existsUnique_nonempty_iso_rationalWeylFDRep (V : FDRep ℂ (GL (Fin n) �
     ∃! l : DominantWeight n, Nonempty (V ≅ rationalWeylFDRep ℂ n l) := by
   have := (simple_iff_isIrreducible V).mp inferInstance
   obtain ⟨l, ⟨e⟩, hl⟩ := hV.existsUnique_nonempty_equiv_rationalWeylRep
-  refine ⟨l, ⟨e.toFDRepIso⟩, fun l' ⟨i⟩ ↦
-    hl l' ⟨isoToEquiv i⟩⟩
+  refine ⟨l, ?_, fun l' ⟨i⟩ ↦ hl l' ⟨isoToEquiv i⟩⟩
+  rw [← FDRep.of_ρ_eq_self V]
+  exact ⟨e.toFDRepIso⟩
 
 end FDRep
