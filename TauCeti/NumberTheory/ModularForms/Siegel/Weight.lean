@@ -65,15 +65,16 @@ Multiplying binary forms gives an equivariant bilinear map from `ρ_{k,j} × ρ_
 
 ## Main results
 
-* `TauCeti.SiegelModularForm.differentiableOn_matrixFun_of_eqOn`: a representation whose matrix
-  function agrees on the invertible matrices with a holomorphic function is a holomorphic weight.
+* `Representation.differentiableOn_matrixFun_of_forall_eq`: if `A ↦ ρ(A) v` agrees on the
+  invertible matrices with a function holomorphic at every invertible matrix, then the matrix
+  function at `v` is holomorphic on the invertible matrices (the field of `Weight` at `v`).
 * `TauCeti.SiegelModularForm.Weight.differentiableAt_matrixFun`: the matrix function of a weight
   is holomorphic at every invertible matrix.
 * `TauCeti.SiegelModularForm.rho_rep_apply_apply`: the matrix coefficients of `ρ_{k,j}`.
 * `TauCeti.SiegelModularForm.rho_rep_apply_of_coe_eq_diagonal`: `diag(a, b)` scales the coordinate
   `i` by `(ab) ^ k a ^ (j - i) b ^ i`.
-* `TauCeti.SiegelModularForm.rho_rep_single_zero_of_coe_eq_diagonal`: the highest weight of
-  `ρ_{k,j}` is `(k + j, k)`.
+* `TauCeti.SiegelModularForm.rho_rep_single_zero_of_coe_eq_diagonal`: `diag(a, b)` multiplies
+  `X₀ ^ j` by `a ^ (k + j) b ^ k`, so `X₀ ^ j` is a weight vector of weight `(k + j, k)`.
 * `TauCeti.SiegelModularForm.rho_rep_of_coe_eq_smul_one`,
   `TauCeti.SiegelModularForm.rho_rep_neg_one`: `c • 1` acts by `c ^ (2k + j)` and `-1` by
   `(-1) ^ j`.
@@ -134,9 +135,11 @@ theorem prod_rep (ρ : Weight n V) (σ : Weight n W) : (ρ.prod σ).rep = ρ.rep
 
 end Weight
 
-/-- A representation whose matrix function agrees, on the invertible matrices, with a function
-that is holomorphic at every invertible matrix is a holomorphic weight. -/
-theorem differentiableOn_matrixFun_of_eqOn (ρ : Representation ℂ (GL n ℂ) V) (v : V)
+/-- If `A ↦ ρ(A) v` agrees on the invertible matrices with a function that is holomorphic at every
+invertible matrix, then the matrix function `A ↦ ρ.matrixFun A v` is holomorphic on the invertible
+matrices. This is the `differentiableOn_matrixFun` field of `Weight` for the vector `v`. -/
+theorem _root_.Representation.differentiableOn_matrixFun_of_forall_eq
+    (ρ : Representation ℂ (GL n ℂ) V) (v : V)
     {F : Matrix n n ℂ → V} (hF : ∀ A : Matrix n n ℂ, IsUnit A → DifferentiableAt ℂ F A)
     (hρ : ∀ g : GL n ℂ, ρ g v = F g) :
     DifferentiableOn ℂ (fun A : Matrix n n ℂ ↦ ρ.matrixFun A v) {A | IsUnit A} := by
@@ -150,7 +153,7 @@ holomorphic on the invertible matrices. -/
 noncomputable def detWeight (g : ℕ) (k : ℤ) : Weight (Fin g) ℂ where
   rep := detPowerRep ℂ g k
   differentiableOn_matrixFun z :=
-    differentiableOn_matrixFun_of_eqOn _ z (F := fun A ↦ A.det ^ k * z)
+    Representation.differentiableOn_matrixFun_of_forall_eq _ z (F := fun A ↦ A.det ^ k * z)
       (fun A hA ↦ (((AnalyticAt.matrix_det fun i j ↦ analyticAt_id.matrix_apply i j).zpow
         ((isUnit_iff_isUnit_det A).1 hA).ne_zero).mul analyticAt_const).differentiableAt) fun A ↦ by
         simp [Units.val_zpow_eq_zpow_val]
@@ -189,7 +192,7 @@ forms of degree two in the LMFDB's normalization. -/
 noncomputable def rho (k : ℤ) (j : ℕ) : Weight (Fin 2) (Fin (j + 1) → ℂ) where
   rep := rhoRep k j
   differentiableOn_matrixFun v := by
-    refine differentiableOn_matrixFun_of_eqOn _ v (F := fun A i ↦ A.det ^ k *
+    refine Representation.differentiableOn_matrixFun_of_forall_eq _ v (F := fun A i ↦ A.det ^ k *
       (polynomialAction A ((binaryFormCoeffEquiv ℂ j).symm v : MvPolynomial (Fin 2) ℂ)).coeff
         (Finsupp.single 0 (j - i : ℕ) + Finsupp.single 1 (i : ℕ))) (fun A hA ↦ ?_)
       fun g ↦ funext (rhoRep_apply_apply k j g v)
@@ -260,8 +263,10 @@ theorem rho_rep_apply_of_coe_eq_diagonal (k : ℤ) (j : ℕ) {A : GL (Fin 2) ℂ
   simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   ring
 
-/-- **The highest weight of `ρ_{k,j}` is `(k + j, k)`**: `diag(a, b)` multiplies the highest
-weight vector `X₀ ^ j` by `a ^ (k + j) b ^ k`. -/
+/-- **The weight of `X₀ ^ j` in `ρ_{k,j}`**: `diag(a, b)` multiplies the coordinate vector of
+`X₀ ^ j` by `a ^ (k + j) b ^ k`, so it is a weight vector of weight `(k + j, k)`. By
+`rho_rep_apply_of_coe_eq_diagonal` the other coordinate vectors have the weights
+`(k + j - i, k + i)`, so `(k + j, k)` is the highest of them. -/
 theorem rho_rep_single_zero_of_coe_eq_diagonal (k : ℤ) (j : ℕ) {A : GL (Fin 2) ℂ}
     {t : Fin 2 → ℂ} (hA : (A : Matrix (Fin 2) (Fin 2) ℂ) = diagonal t) :
     (rho k j).rep A (Pi.single 0 1) = (t 0 ^ (k + j) * t 1 ^ k) • Pi.single 0 1 := by
