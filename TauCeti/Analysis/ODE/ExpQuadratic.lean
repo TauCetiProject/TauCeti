@@ -50,15 +50,15 @@ private lemma hasDerivAt_mul_add_mul_sq_div_two (b c : ℂ) (s : ℝ) :
 `f'' * f - f' ^ 2 = c * f ^ 2`, a solution that agrees to first order with
 `exp (b t + c t ^ 2 / 2)` at one point of `U` agrees with it on all of `U`. -/
 theorem eqOn_cexp_of_mul_sub_sq_eq_mul_sq {f f' f'' : ℝ → ℂ} {b c : ℂ} {U : Set ℝ}
-    (hU : IsOpen U) (hU' : IsPreconnected U) (hf : ∀ t, HasDerivAt f (f' t) t)
-    (hf' : ∀ t, HasDerivAt f' (f'' t) t) (hne : ∀ t ∈ U, f t ≠ 0)
+    (hU : IsOpen U) (hU' : IsPreconnected U) (hf : ∀ t ∈ U, HasDerivAt f (f' t) t)
+    (hf' : ∀ t ∈ U, HasDerivAt f' (f'' t) t) (hne : ∀ t ∈ U, f t ≠ 0)
     (h : ∀ t ∈ U, f'' t * f t - f' t ^ 2 = c * f t ^ 2) {s : ℝ} (hs : s ∈ U)
     (h0 : f s = cexp (b * s + c * s ^ 2 / 2)) (h0' : f' s = (b + c * s) * f s) {u : ℝ}
     (hu : u ∈ U) : f u = cexp (b * u + c * u ^ 2 / 2) ∧ f' u = (b + c * u) * f u := by
   -- On `U`, `f' / f` and `b + c ·` have the same derivative and agree at `s`.
   have hlog : EqOn (fun v ↦ f' v / f v) (fun v ↦ b + c * v) U := by
     have hd (v : ℝ) (hv : v ∈ U) : HasDerivAt (fun v ↦ f' v / f v) c v := by
-      convert (hf' v).div (hf v) (hne v hv) using 1
+      convert (hf' v hv).div (hf v hv) (hne v hv) using 1
       rw [eq_div_iff (pow_ne_zero 2 (hne v hv))]
       linear_combination (-1 : ℂ) * h v hv
     have hl (v : ℝ) : HasDerivAt (fun v : ℝ ↦ b + c * v) c v := by
@@ -75,7 +75,7 @@ theorem eqOn_cexp_of_mul_sub_sq_eq_mul_sq {f f' f'' : ℝ → ℂ} {b c : ℂ} {
   have hratio : EqOn (fun v ↦ f v * cexp (-(b * v + c * v ^ 2 / 2))) (fun _ ↦ (1 : ℂ)) U := by
     have hd (v : ℝ) (hv : v ∈ U) :
         HasDerivAt (fun v ↦ f v * cexp (-(b * v + c * v ^ 2 / 2))) 0 v := by
-      convert (hf v).mul (hasDerivAt_mul_add_mul_sq_div_two b c v).neg.cexp using 1
+      convert (hf v hv).mul (hasDerivAt_mul_add_mul_sq_div_two b c v).neg.cexp using 1
       rw [hf'eq v hv]
       ring
     refine hU.eqOn_of_deriv_eq hU' (fun v hv ↦ (hd v hv).differentiableAt.differentiableWithinAt)
@@ -109,7 +109,8 @@ theorem eq_cexp_of_mul_sub_sq_eq_mul_sq {f f' f'' : ℝ → ℂ} {b c : ℂ}
       Metric.isOpen_iff.1 (isOpen_ne_fun hfc continuous_const) s
         (by rw [mem_ofPred_eq, hs.1]; exact Complex.exp_ne_zero _)
     exact Filter.mem_of_superset (ball_mem_nhds s hε) fun u hu ↦
-      eqOn_cexp_of_mul_sub_sq_eq_mul_sq isOpen_ball (convex_ball s ε).isPreconnected hf hf'
+      eqOn_cexp_of_mul_sub_sq_eq_mul_sq isOpen_ball (convex_ball s ε).isPreconnected
+        (fun v _ ↦ hf v) (fun v _ ↦ hf' v)
         (fun v hv ↦ hball hv) (fun v hv ↦ h v (hball hv)) (mem_ball_self hε) hs.1 hs.2 hu
   have h0E : (0 : ℝ) ∈ E := ⟨by simp [h0], by simp [h0, h0']⟩
   have hE : E = univ := IsClopen.eq_univ ⟨hclosed, hopen⟩ ⟨0, h0E⟩
