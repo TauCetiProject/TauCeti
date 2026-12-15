@@ -17,8 +17,10 @@ We count real multiplications and additions, in that order, for sparse matrix-ve
 products. Permutations are free. Each butterfly row needs one complex addition, and each
 twiddle block has a half-block of roots of unity whose cost depends on their orders.
 `TauCeti.factorizationCost_sandeTukeyFactors` gives the exact counts for lengths at least
-four. By `TauCeti.factorizationCost_cooleyTukeyFactors` the transposed algorithm costs
-the same at every length.
+four, while `TauCeti.factorizationCost_sandeTukeyFactors_zero` and
+`TauCeti.factorizationCost_sandeTukeyFactors_one` cover lengths one and two. By
+`TauCeti.factorizationCost_cooleyTukeyFactors` the transposed algorithm costs the same at
+every length.
 
 ## References
 
@@ -55,7 +57,7 @@ private theorem card_butterfly (n r : ℕ) (i : ZMod (2 ^ (n + 1 + r))) :
     ZMod.card, ite_and, apply_ite (· ≠ (0 : ℂ))]
 
 /-- Each butterfly stage uses two real additions per output and no multiplications. -/
-theorem mulVecCost_butterflyMatrix {t n : ℕ} (hn : n < t) :
+@[simp] theorem mulVecCost_butterflyMatrix {t n : ℕ} (hn : n < t) :
     (butterflyMatrix t (n + 1)).mulVecCost = (0, 2 * 2 ^ t) := by
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hn
   rw [mulVecCost_def]
@@ -98,7 +100,7 @@ theorem mulVecCost_twiddleMatrix {t n : ℕ} (hn : n < t) :
   exact hsum
 
 /-- The first two stages only use fourth roots of unity. -/
-theorem mulVecCost_twiddleMatrix_eq_zero {t n : ℕ} (h : n ≤ 1) :
+@[simp] theorem mulVecCost_twiddleMatrix_eq_zero {t n : ℕ} (h : n ≤ 1) :
     (twiddleMatrix t (n + 1)).mulVecCost = 0 := by
   have hd : 2 ^ (n + 1) ∣ 4 := by simpa using Nat.pow_dvd_pow 2 (Nat.succ_le_succ h)
   rw [twiddleMatrix_eq_diagonal, mulVecCost_diagonal]
@@ -169,7 +171,7 @@ private def partialCost (t n : ℕ) : ℕ × ℕ :=
 private theorem partialCost_succ {t n : ℕ} (hn : n < t) :
     partialCost t (n + 1) = partialCost t n + (twiddleMatrix t (n + 1)).mulVecCost +
       (0, 2 * 2 ^ t) := by
-  simp [partialCost, List.range_succ, mulVecCost_butterflyMatrix hn, add_assoc]
+  simp [partialCost, List.range_succ, hn, add_assoc]
 
 /-- Cumulative arithmetic cost through stage `n + 2` for `n + 2 ≤ t`, written in additive form in
 `ℕ`: relative to `(3 * 2 ^ (t - 1), 7 * 2 ^ (t - 1))` per stage, the total savings through stage
@@ -225,6 +227,19 @@ theorem factorizationCost_sandeTukeyFactors {t : ℕ} (ht : 2 ≤ t) :
   simp only [Prod.fst_add, Prod.snd_add] at h₁ h₂
   zify at h₁ h₂
   constructor <;> linarith
+
+/-- The length-one Sande–Tukey FFT performs no arithmetic operations. -/
+@[simp] theorem factorizationCost_sandeTukeyFactors_zero :
+    (sandeTukeyFactors 0).factorizationCost = 0 := by
+  simp [sandeTukeyFactors_def]
+
+/-- The length-two Sande–Tukey FFT performs no real multiplications and four real additions. -/
+@[simp] theorem factorizationCost_sandeTukeyFactors_one :
+    (sandeTukeyFactors 1).factorizationCost = (0, 4) := by
+  have h : (sandeTukeyFactors 1).factorizationCost = partialCost 1 1 := by
+    simp [sandeTukeyFactors_def, partialCost]
+  rw [h, partialCost_succ (by omega), mulVecCost_twiddleMatrix_eq_zero (by omega)]
+  simp [partialCost]
 
 /-- Cooley–Tukey has the same cost as Sande–Tukey, including lengths one and two. -/
 @[simp] theorem factorizationCost_cooleyTukeyFactors (t : ℕ) :
