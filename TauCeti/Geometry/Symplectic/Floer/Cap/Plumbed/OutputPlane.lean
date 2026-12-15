@@ -617,8 +617,12 @@ private theorem mk_outputPlaneCap_vsub_pantsGlue_eq {u : ℝ × ℝ → X} {y : 
           fun t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₀ t)) q₀)
         (transportAlong (pairOfPantsInputHomotopy (continuousOn_outputReceivingMap hu hh)
           (q := one) (by decide)
-          fun t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₁ t)) q₁)) :=
-    pantsGlue_pairOfPantsHom _ _ _ _ _ _
+          fun t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₁ t)) q₁)) := by
+    rw [outputReceivingHom_def]
+    -- The seams occur in the types of the cap classes, so `outputReceivingSeam_def` cannot be used
+    -- to rewrite them; unfolding them leaves the statement of `pantsGlue_pairOfPantsHom`.
+    unfold outputReceivingSeam
+    exact pantsGlue_pairOfPantsHom _ _ _ _ _ _
   have hP : mk ω c (outputPlaneCap hu hy (by linarith)) =
       transportAlong O (transportAlong O.symm (mk ω c (outputPlaneCap hu hy (by linarith)))) := by
     simpa only [ContinuousMap.HomotopyWith.symm_symm] using
