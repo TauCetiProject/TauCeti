@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import Mathlib.Topology.Semicontinuity.Defs
+public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Convex.Strong.InnerProductSpace
+import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Convex.Midpoint.Basic
 import TauCeti.Analysis.Convex.Strong
@@ -17,68 +20,131 @@ import TauCeti.Analysis.Convex.Strong
 /-!
 # Semiconcave functions
 
-For a convex set `s` in a real inner product space and a constant `C ≥ 0`, a function `u` is
-*semiconcave on `s` with constant `C`* when `x ↦ u x - C / 2 * ‖x‖ ^ 2` is concave on `s`. By
-Mathlib's `strongConcaveOn_iff_convex` this is `StrongConcaveOn s (-C) u`, strong concavity with
-the nonpositive modulus `-C`, and this file works with that predicate: the modulus of Mathlib's
-`StrongConcaveOn` is an arbitrary real number. Semiconcavity is the one-sided regularity that
-Hamilton–Jacobi equations with convex Hamiltonians propagate: the Hopf–Lax value is semiconcave
-in space, and semiconcavity singles out the right solution among the Lipschitz functions solving
-the equation almost everywhere. Algebraic closure properties (sums, nonnegative multiples, pointwise
-infima) and the second-order criterion for twice differentiable functions are in
-`TauCeti.Analysis.Convex.Strong`.
+We use `StrongConcaveOn s (-C) u` for semiconcavity with constant `C` on a real normed space,
+and `StrongConvexOn s (-C) u` for semiconvexity. In a real inner product space semiconcavity
+is equivalent to concavity of `x ↦ u x - C / 2 * ‖x‖ ^ 2`, by `strongConcaveOn_iff_convex`.
 
-The classical definition of semiconcavity is the second-difference inequality
-`u (x + z) - 2 * u x + u (x - z) ≤ C * ‖z‖ ^ 2`. It follows from semiconcavity on any convex set,
-and conversely implies it for a lower semicontinuous function, by Jensen's theorem on
-midpoint-concave functions.
+A semiconcave function has second differences bounded by `C ‖z‖ ^ 2`. Conversely, a lower
+semicontinuous function on a convex set whose second differences are so bounded is semiconcave
+with constant `C`. Both conditions concern one line at a time, and on the real line the bound says
+that `-(u - C / 2 ‖·‖ ^ 2)` is midpoint convex, which Jensen's theorem
+`TauCeti.convexOn_of_midpoint` upgrades to convexity.
 
 ## Main results
 
-* `StrongConcaveOn.map_add_sub_two_mul_add_map_sub_le`: the second-difference inequality of a
-  function that is strongly concave with a signed modulus.
-* `TauCeti.strongConcaveOn_iff_map_add_sub_two_mul_add_map_sub_le`: for a lower semicontinuous
-  function on a convex set, the second-difference inequality characterizes semiconcavity.
+* `StrongConcaveOn.sub_two_mul_add_le`: a semiconcave function with constant `C` satisfies
+  `u (x + z) - 2 u x + u (x - z) ≤ C ‖z‖ ^ 2` whenever `x ± z ∈ s`.
+* `TauCeti.strongConcaveOn_neg_iff_forall_sub_two_mul_add_le`: for lower semicontinuous `u` on a
+  convex subset of a real normed space, semiconcavity with constant `C` is equivalent to this
+  bound on second differences.
+* `TauCeti.not_strongConcaveOn_norm`: the norm is semiconcave on no neighbourhood of the origin.
 * `TauCeti.strongConcaveOn_univ_norm_sub_sq`: `x ↦ ‖x - a‖ ^ 2` is semiconcave with constant `2`.
 * `TauCeti.strongConcaveOn_univ_infDist_sq`: the squared distance to a nonempty set is semiconcave
   with constant `2`.
-* `TauCeti.not_strongConcaveOn_norm`: the norm is semiconcave on no neighbourhood of the origin.
 * `TauCeti.strongConcaveOn_univ_norm_sq_iff`: `‖x‖ ^ 2` is semiconcave with constant `C` exactly
   when `2 ≤ C`.
 * `TauCeti.strongConcaveOn_univ_min_neg_add_sq` and `TauCeti.not_differentiableAt_min_neg_add_sq`:
   on `ℝ`, `min x (-x) + x ^ 2` is semiconcave with constant `2` and not differentiable at `0`.
 
+Algebraic closure properties (sums, nonnegative multiples, pointwise infima) and the second-order
+criterion for twice differentiable functions are in `TauCeti.Analysis.Convex.Strong`.
+
 ## References
 
-* L. C. Evans, *Partial Differential Equations*, 2nd ed., American Mathematical Society, 2010,
-  §3.3.3, for the second-difference definition.
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., §3.3.3.
 * P. Cannarsa, C. Sinestrari, *Semiconcave Functions, Hamilton–Jacobi Equations, and Optimal
   Control*, Birkhäuser, 2004, Chapters 1 and 2.
 -/
 
 public section
 
+noncomputable section
+
 open Filter Metric Set
 open scoped Topology
+open scoped InnerProductSpace NNReal
 
 namespace TauCeti
 
-section NormedSpace
+section Normed
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {m : ℝ} {f : E → ℝ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {u : E → ℝ}
 
-/-- **The second-difference inequality.** If `f` is strongly concave on `s` with the signed
-modulus `m`, then `f (x + z) - 2 * f x + f (x - z) ≤ -m * ‖z‖ ^ 2` whenever `x ± z ∈ s`. For
-`m = -C` this is the classical form of semiconcavity with constant `C`. -/
-theorem _root_.StrongConcaveOn.map_add_sub_two_mul_add_map_sub_le (hf : StrongConcaveOn s m f)
+/-- A semiconcave function with constant `C` has second differences at most `C ‖z‖ ^ 2`. -/
+theorem _root_.StrongConcaveOn.sub_two_mul_add_le {C : ℝ} (hu : StrongConcaveOn s (-C) u)
     {x z : E} (h₁ : x + z ∈ s) (h₂ : x - z ∈ s) :
-    f (x + z) - 2 * f x + f (x - z) ≤ -m * ‖z‖ ^ 2 := by
-  have h := hf.2 h₁ h₂ (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-    (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
+    u (x + z) - 2 * u x + u (x - z) ≤ C * ‖z‖ ^ 2 := by
+  have h := hu.2 h₁ h₂ (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num)
   have hx : (1 / 2 : ℝ) • (x + z) + (1 / 2 : ℝ) • (x - z) = x := by module
   have hz : x + z - (x - z) = (2 : ℝ) • z := by module
-  rw [hx, hz, norm_smul, Real.norm_two, smul_eq_mul, smul_eq_mul] at h
-  linarith
+  simp only [hx, hz, norm_smul, Real.norm_two, smul_eq_mul] at h
+  linear_combination 2 * h
+
+/-- The bound on second differences gives semiconcavity on the real line, where `‖·‖ ^ 2` satisfies
+the parallelogram law: the bound says that `-(f - C / 2 ‖·‖ ^ 2)` is midpoint convex, and
+`TauCeti.convexOn_of_midpoint`, Jensen's theorem, upgrades midpoint convexity. -/
+private theorem strongConcaveOn_neg_of_forall_sub_two_mul_add_le {T : Set ℝ} {f : ℝ → ℝ} {C : ℝ}
+    (hT : Convex ℝ T) (hf : LowerSemicontinuousOn f T)
+    (h : ∀ t r, t + r ∈ T → t - r ∈ T → f (t + r) - 2 * f t + f (t - r) ≤ C * ‖r‖ ^ 2) :
+    StrongConcaveOn T (-C) f := by
+  rw [strongConcaveOn_iff_convex, ← neg_convexOn_iff]
+  refine convexOn_of_midpoint hT ?_ fun x hx y hy ↦ ?_
+  · have hq : LowerSemicontinuousOn (fun x : ℝ ↦ -C / 2 * ‖x‖ ^ 2) T :=
+      (continuous_const.mul (continuous_norm.pow 2)).lowerSemicontinuous.lowerSemicontinuousOn T
+    exact continuous_neg.comp_lowerSemicontinuousOn_antitone (hf.add hq) fun _ _ h ↦ neg_le_neg h
+  · have hmx : midpoint ℝ x y + (2⁻¹ : ℝ) • (x - y) = x := by
+      rw [midpoint_eq_smul_add, invOf_eq_inv]
+      module
+    have hmy : midpoint ℝ x y - (2⁻¹ : ℝ) • (x - y) = y := by
+      rw [midpoint_eq_smul_add, invOf_eq_inv]
+      module
+    have h' := h (midpoint ℝ x y) ((2⁻¹ : ℝ) • (x - y)) (by rwa [hmx]) (by rwa [hmy])
+    have hpar := parallelogram_law_with_norm ℝ (midpoint ℝ x y) ((2⁻¹ : ℝ) • (x - y))
+    rw [hmx, hmy] at h' hpar
+    simp only [Pi.neg_apply]
+    linear_combination (1 / 2 : ℝ) * h' - C / 4 * hpar
+
+/-- **Second differences characterize semiconcavity.** On a convex subset of a real normed space,
+a lower semicontinuous function is semiconcave with constant `C` if and only if
+`u (x + z) - 2 u x + u (x - z) ≤ C ‖z‖ ^ 2` whenever `x ± z` lie in the set. -/
+theorem strongConcaveOn_neg_iff_forall_sub_two_mul_add_le {C : ℝ} (hs : Convex ℝ s)
+    (hu : LowerSemicontinuousOn u s) :
+    StrongConcaveOn s (-C) u ↔
+      ∀ x z, x + z ∈ s → x - z ∈ s → u (x + z) - 2 * u x + u (x - z) ≤ C * ‖z‖ ^ 2 := by
+  refine ⟨fun h x z h₁ h₂ ↦ h.sub_two_mul_add_le h₁ h₂,
+    fun h ↦ ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩⟩
+  -- On the line through the endpoints the second-difference constant is scaled by ‖y - x‖².
+  set ℓ : ℝ →ᵃ[ℝ] E := AffineMap.lineMap x y with hℓ
+  have hℓc : Continuous ℓ := by
+    rw [hℓ]
+    exact AffineMap.lineMap_continuous
+  have hℓ' (t r : ℝ) : ℓ (t + r) = ℓ t + r • (y - x) ∧ ℓ (t - r) = ℓ t - r • (y - x) := by
+    simp only [hℓ, AffineMap.lineMap_apply_module']
+    constructor <;> module
+  have hline (t r : ℝ) (h₁ : t + r ∈ ℓ ⁻¹' s) (h₂ : t - r ∈ ℓ ⁻¹' s) :
+      (u ∘ ℓ) (t + r) - 2 * (u ∘ ℓ) t + (u ∘ ℓ) (t - r) ≤ C * ‖y - x‖ ^ 2 * ‖r‖ ^ 2 := by
+    rw [mem_preimage, (hℓ' t r).1] at h₁
+    rw [mem_preimage, (hℓ' t r).2] at h₂
+    have h' := h (ℓ t) (r • (y - x)) h₁ h₂
+    rw [norm_smul, mul_pow] at h'
+    simp only [Function.comp_apply, (hℓ' t r).1, (hℓ' t r).2]
+    linear_combination h'
+  have e₀ : ℓ 0 = x := by rw [hℓ, AffineMap.lineMap_apply_zero]
+  have e₁ : ℓ 1 = y := by rw [hℓ, AffineMap.lineMap_apply_one]
+  have e : ℓ b = a • x + b • y := by
+    obtain rfl : a = 1 - b := by linarith
+    rw [hℓ, AffineMap.lineMap_apply_module]
+  have hx₀ : (0 : ℝ) ∈ ℓ ⁻¹' s := by rwa [mem_preimage, e₀]
+  have hy₁ : (1 : ℝ) ∈ ℓ ⁻¹' s := by rwa [mem_preimage, e₁]
+  have h' : a * u x + b * u y + a * b * (-(C * ‖y - x‖ ^ 2) / 2) ≤ u (a • x + b • y) := by
+    simpa only [Function.comp_apply, e₀, e₁, smul_eq_mul, mul_zero, mul_one, zero_add, zero_sub,
+      norm_neg, norm_one, one_pow, e] using
+      (strongConcaveOn_neg_of_forall_sub_two_mul_add_le (hs.affine_preimage ℓ)
+        (hu.comp hℓc.continuousOn (mapsTo_preimage ℓ s)) hline).2 hx₀ hy₁ ha hb hab
+  simp only [smul_eq_mul]
+  rw [norm_sub_rev x y]
+  linear_combination h'
 
 /-- **The norm is semiconcave on no neighbourhood of the origin**: for every set `s` containing a
 neighbourhood of `0` and every modulus `m`, the norm is not strongly concave on `s` with modulus
@@ -86,13 +152,14 @@ neighbourhood of `0` and every modulus `m`, the norm is not strongly concave on 
 theorem not_strongConcaveOn_norm [Nontrivial E] (hs : s ∈ 𝓝 (0 : E)) (m : ℝ) :
     ¬ StrongConcaveOn s m (‖·‖) := by
   intro hf
+  replace hf : StrongConcaveOn s (-(-m)) (‖·‖) := by rwa [neg_neg]
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hs
   set r := min (ε / 2) (1 / (|m| + 1))
   have hr : 0 < r := lt_min (by positivity) (by positivity)
   obtain ⟨z, hz⟩ := exists_norm_eq E hr.le
   have hmem (w : E) (hw : ‖w‖ = r) : w ∈ s :=
     hball (mem_ball_zero_iff.2 (hw.trans_lt ((min_le_left _ _).trans_lt (by linarith))))
-  have h := hf.map_add_sub_two_mul_add_map_sub_le (x := 0) (z := z)
+  have h := hf.sub_two_mul_add_le (x := 0) (z := z)
     (by simpa using hmem z hz) (by simpa using hmem (-z) (by rw [norm_neg, hz]))
   simp only [zero_add, norm_zero, mul_zero, sub_zero, zero_sub, norm_neg, hz] at h
   -- `2 * r ≤ -m * r ^ 2 ≤ |m| * r ^ 2`, so `2 ≤ |m| * r < 1`.
@@ -102,41 +169,11 @@ theorem not_strongConcaveOn_norm [Nontrivial E] (hs : s ∈ 𝓝 (0 : E)) (m : �
     nlinarith [abs_nonneg m]
   nlinarith [neg_le_abs m]
 
-end NormedSpace
+end Normed
 
 section InnerProductSpace
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {s : Set E} {m : ℝ}
-  {f : E → ℝ}
-
-/-- **The second-difference characterization of semiconcavity.** A lower semicontinuous function
-on a convex set `s` is strongly concave there with the signed modulus `m` exactly when
-`f (x + z) - 2 * f x + f (x - z) ≤ -m * ‖z‖ ^ 2` whenever `x ± z ∈ s`. For `m = -C` this says
-that `f` is semiconcave with constant `C` exactly when its second differences are at most
-`C * ‖z‖ ^ 2`. -/
-theorem strongConcaveOn_iff_map_add_sub_two_mul_add_map_sub_le (hs : Convex ℝ s)
-    (hf : LowerSemicontinuousOn f s) :
-    StrongConcaveOn s m f ↔
-      ∀ x z, x + z ∈ s → x - z ∈ s → f (x + z) - 2 * f x + f (x - z) ≤ -m * ‖z‖ ^ 2 := by
-  refine ⟨fun h x z h₁ h₂ ↦ h.map_add_sub_two_mul_add_map_sub_le h₁ h₂, fun h ↦ ?_⟩
-  -- The function `-(f + m / 2 * ‖·‖ ^ 2)` is upper semicontinuous and midpoint convex, hence
-  -- convex by Jensen's theorem.
-  rw [strongConcaveOn_iff_convex, ← neg_convexOn_iff]
-  refine TauCeti.convexOn_of_midpoint hs ?_ fun x hx y hy ↦ ?_
-  · have hq : ContinuousOn (fun x : E ↦ m / 2 * ‖x‖ ^ 2) s := by fun_prop
-    exact (hf.add hq.lowerSemicontinuousOn).neg
-  · set c := midpoint ℝ x y
-    set z := (1 / 2 : ℝ) • (y - x)
-    have hcz : c + z = y := by simp only [c, z, midpoint_eq_smul_add, invOf_eq_inv]; module
-    have hcz' : c - z = x := by simp only [c, z, midpoint_eq_smul_add, invOf_eq_inv]; module
-    have h₂ := h c z (hcz ▸ hy) (hcz' ▸ hx)
-    rw [hcz, hcz'] at h₂
-    -- The parallelogram law `‖c + z‖ ^ 2 + ‖c - z‖ ^ 2 = 2 * ‖c‖ ^ 2 + 2 * ‖z‖ ^ 2`.
-    have hpar : ‖y‖ ^ 2 + ‖x‖ ^ 2 = 2 * ‖c‖ ^ 2 + 2 * ‖z‖ ^ 2 := by
-      rw [← hcz, ← hcz', norm_add_sq_real, norm_sub_sq_real]
-      ring
-    simp only [Pi.neg_apply]
-    linear_combination h₂ / 2 + (m / 4) * hpar
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {m : ℝ}
 
 /-- The squared distance `x ↦ ‖x - a‖ ^ 2` to a point is semiconcave with constant `2`: subtracting
 `‖x‖ ^ 2` leaves the affine function `‖a‖ ^ 2 - 2 * ⟪x, a⟫`. -/
@@ -163,7 +200,7 @@ theorem strongConcaveOn_univ_infDist_sq {K : Set E} (hK : K.Nonempty) :
       rw [← dist_eq_norm]
       exact (Real.lt_sqrt dist_nonneg).1 hlt
   simp only [heq]
-  exact UniformConcaveOn.ciInf (fun k : K ↦ strongConcaveOn_univ_norm_sub_sq (k : E))
+  exact uniformConcaveOn_ciInf (fun k : K ↦ strongConcaveOn_univ_norm_sub_sq (k : E))
     fun x _ ↦ hbdd x
 
 /-- `‖x‖ ^ 2` is semiconcave with constant `C` exactly when `2 ≤ C`: the constant `2` is the
@@ -172,7 +209,8 @@ theorem strongConcaveOn_univ_norm_sq_iff [Nontrivial E] :
     StrongConcaveOn univ m (fun x : E ↦ ‖x‖ ^ 2) ↔ m ≤ -2 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨z, hz⟩ := exists_norm_eq E zero_le_one
-    have := h.map_add_sub_two_mul_add_map_sub_le (x := 0) (z := z) (mem_univ _) (mem_univ _)
+    replace h : StrongConcaveOn univ (-(-m)) (fun x : E ↦ ‖x‖ ^ 2) := by rwa [neg_neg]
+    have := h.sub_two_mul_add_le (x := 0) (z := z) (mem_univ _) (mem_univ _)
     simp only [zero_add, zero_sub, norm_neg, norm_zero, hz] at this
     linarith
   · simpa using (strongConcaveOn_univ_norm_sub_sq (0 : E)).mono h
