@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 
 /-!
@@ -117,5 +118,56 @@ theorem isClosedImmersion_map_gradedLift {R M : Type u} [CommRing R] [AddCommMon
         (hf i hi).trans (SymmetricAlgebra.adjoin_range_subset_range_gradedLift R 𝒜 f))) :=
   isClosedImmersion_map_of_grade_subset_range _ _ fun i hi ↦
     (hf i hi).trans (SymmetricAlgebra.adjoin_range_subset_range_gradedLift R 𝒜 f)
+
+end AlgebraicGeometry.Proj
+
+namespace AlgebraicGeometry.Proj
+
+open _root_.ProjectiveSpectrum HomogeneousIdeal
+
+variable {R S A B : Type u} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
+  [Algebra R A] [Algebra S B] {𝒜 : ℕ → Submodule R A} {ℬ : ℕ → Submodule S B}
+  [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+
+/-- The point map on projective spectra pulls homogeneous primes back along the graded map. -/
+@[simp]
+theorem asHomogeneousIdeal_map (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (y : ProjectiveSpectrum ℬ) :
+    (Proj.map f hf y : ProjectiveSpectrum 𝒜).asHomogeneousIdeal =
+      y.asHomogeneousIdeal.comap f := by
+  exact ProjectiveSpectrum.comapFun_asHomogeneousIdeal f hf y
+
+/-- The projective image of a graded surjection is cut out by its kernel. -/
+theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjective f) :
+    Set.range (Proj.map f (irrelevant_le_map_of_surjective f hs)) =
+      zeroLocus 𝒜 (RingHom.ker f.toRingHom) := by
+  ext x
+  constructor
+  · rintro ⟨y, rfl⟩
+    refine (mem_zeroLocus 𝒜 (Proj.map f (irrelevant_le_map_of_surjective f hs) y) _).mpr ?_
+    rw [asHomogeneousIdeal_map f _ y]
+    intro p hp
+    rw [SetLike.mem_coe, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap,
+      Ideal.mem_comap]
+    exact (congrArg (fun z ↦ z ∈ y.asHomogeneousIdeal.toIdeal)
+      (RingHom.mem_ker.mp hp)).mpr (Ideal.zero_mem _)
+  · intro hx
+    -- The carrier of Proj is the projective spectrum. Give the point its
+    -- spectrum type to use the prime and relevance projections.
+    let x' : ProjectiveSpectrum 𝒜 := x
+    have hle : RingHom.ker f.toRingHom ≤ x'.asHomogeneousIdeal.toIdeal :=
+      (mem_zeroLocus _ x' _).mp hx
+    have he := (Ideal.comap_map_of_surjective f.toRingHom hs x'.asHomogeneousIdeal.toIdeal).trans
+      (sup_eq_left.mpr hle)
+    have := x'.isPrime
+    have hprime := Ideal.map_isPrime_of_surjective hs hle
+    have hn : ¬ irrelevant ℬ ≤ x'.asHomogeneousIdeal.map f := by
+      intro h
+      obtain ⟨i, hi, s, hs, hsx⟩ := x'.exists_le_mem_notMem 1
+      refine hsx ?_
+      rw [← HomogeneousIdeal.mem_iff, ← he]
+      exact h (mem_irrelevant_of_mem ℬ (by omega : 0 < i) (Graded.map_mem f hs))
+    refine ⟨⟨x'.asHomogeneousIdeal.map f, hprime, hn⟩, ?_⟩
+    exact ProjectiveSpectrum.ext (HomogeneousIdeal.ext he)
 
 end AlgebraicGeometry.Proj

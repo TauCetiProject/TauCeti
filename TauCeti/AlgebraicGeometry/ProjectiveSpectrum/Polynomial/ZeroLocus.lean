@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
+public import TauCeti.RingTheory.MvPolynomial.HomogeneousRelations
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
@@ -25,44 +26,50 @@ open AlgebraicGeometry CategoryTheory ProjectiveSpectrum
 
 universe u
 
-namespace AlgebraicGeometry.Proj
-
-open HomogeneousIdeal
-variable {R S A B : Type u} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
-  [Algebra R A] [Algebra S B] {𝒜 : ℕ → Submodule R A} {ℬ : ℕ → Submodule S B}
-  [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
-
-/-- The projective image of a graded surjection is cut out by its kernel. -/
-theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjective f) :
-    Set.range (Proj.map f (irrelevant_le_map_of_surjective f hs)) =
-      zeroLocus 𝒜 (RingHom.ker f.toRingHom) := by
-  ext x
-  constructor
-  · rintro ⟨y, rfl⟩ p hp
-    change f.toRingHom p ∈ (show ProjectiveSpectrum ℬ from y).asHomogeneousIdeal.toIdeal
-    rw [RingHom.mem_ker.mp hp]
-    exact Ideal.zero_mem _
-  · intro hx
-    let x' : ProjectiveSpectrum 𝒜 := x
-    have hle : RingHom.ker f.toRingHom ≤ x'.asHomogeneousIdeal.toIdeal := hx
-    have he := (Ideal.comap_map_of_surjective f.toRingHom hs x'.asHomogeneousIdeal.toIdeal).trans
-      (sup_eq_left.mpr hle)
-    have := x'.isPrime
-    have hprime := Ideal.map_isPrime_of_surjective hs hle
-    have hn : ¬ irrelevant ℬ ≤ x'.asHomogeneousIdeal.map f := by
-      intro h
-      obtain ⟨i, hi, s, hs, hsx⟩ := x'.exists_le_mem_notMem 1
-      refine hsx ?_
-      rw [← HomogeneousIdeal.mem_iff, ← he]
-      exact h (mem_irrelevant_of_mem ℬ (by omega : 0 < i) (Graded.map_mem f hs))
-    refine ⟨⟨x'.asHomogeneousIdeal.map f, hprime, hn⟩, ?_⟩
-    exact ProjectiveSpectrum.ext (HomogeneousIdeal.ext he)
-
-end AlgebraicGeometry.Proj
-
 namespace MvPolynomial
 
 attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable {σ T : Type*}
+
+section
+
+variable (R : Type*) [CommRing R] {A : Type*} [CommSemiring A] [Algebra R A]
+  [Nontrivial A] [NoZeroDivisors A]
+
+/-- The projective point of a nonzero coordinate family in a semiring without zero divisors,
+viewed over the coefficient ring. -/
+noncomputable def projectivePoint (v : σ → A) (hv : v ≠ 0) :
+    ProjectiveSpectrum (homogeneousSubmodule σ R) :=
+  ⟨homogeneousRelations R v, inferInstance, irrelevant_not_le_homogeneousRelations hv⟩
+
+@[simp]
+theorem projectivePoint_asHomogeneousIdeal (v : σ → A) (hv : v ≠ 0) :
+    (projectivePoint R v hv).asHomogeneousIdeal = homogeneousRelations R v := (rfl)
+
+/-- The equations of a family of projective points are the homogeneous
+relations of the coordinate functions, including for an infinite family. -/
+theorem vanishingIdeal_range_projectivePoint (v : T → σ → A) (hv : ∀ t, v t ≠ 0) :
+    vanishingIdeal (Set.range fun t ↦ projectivePoint R (v t) (hv t)) =
+      homogeneousRelations R (fun i t ↦ v t i) := by
+  ext p
+  rw [HomogeneousIdeal.mem_iff, mem_vanishingIdeal, Set.forall_mem_range]
+  simp only [projectivePoint_asHomogeneousIdeal, ← HomogeneousIdeal.mem_iff,
+    mem_homogeneousRelations_iff]
+  rw [forall_comm]
+  apply forall_congr'
+  intro n
+  have he (t : T) : aeval (fun i t ↦ v t i) (homogeneousComponent n p) t =
+      aeval (v t) (homogeneousComponent n p) :=
+    comp_aeval_apply _ (Pi.evalAlgHom R (fun _ : T ↦ A) t) _
+  constructor
+  · intro h
+    funext t
+    exact (he t).trans (h t)
+  · intro h t
+    exact (he t).symm.trans (congrFun h t)
+
+end
 
 variable (σ K : Type u) [CommRing K]
 
@@ -79,21 +86,33 @@ noncomputable abbrev projectiveVanishingIdeal (I : Ideal (MvPolynomial σ K)) :
 open HomogeneousIdeal
 variable (I : HomogeneousIdeal (homogeneousSubmodule σ K))
 
-/-- The projective zero locus of a relevant homogeneous prime is integral
-with its reduced structure. The prime itself defines a generic point. -/
-theorem isIntegral_subscheme_projectiveVanishingIdeal [I.toIdeal.IsPrime]
+/-- The projective zero locus of a relevant homogeneous prime is irreducible. -/
+theorem isIrreducible_zeroLocus_of_isPrime (σ K : Type*) [CommRing K]
+    (I : HomogeneousIdeal (homogeneousSubmodule σ K)) [I.toIdeal.IsPrime]
     (hI : ¬ irrelevant (homogeneousSubmodule σ K) ≤ I) :
-    AlgebraicGeometry.IsIntegral (projectiveVanishingIdeal σ K I.toIdeal).subscheme := by
+    IsIrreducible (zeroLocus (homogeneousSubmodule σ K) I.toIdeal) := by
   let x : ProjectiveSpectrum (homogeneousSubmodule σ K) := ⟨I, inferInstance, hI⟩
   have hc := (isIrreducible_singleton (x := x)).closure
   rw [← zeroLocus_vanishingIdeal_eq_closure, vanishingIdeal_singleton] at hc
-  exact Scheme.IdealSheafData.isIntegral_subscheme_vanishingIdeal hc
+  exact hc
+
+/-- The projective zero locus of a relevant homogeneous prime is integral
+with its reduced structure. -/
+theorem isIntegral_subscheme_projectiveVanishingIdeal [I.toIdeal.IsPrime]
+    (hI : ¬ irrelevant (homogeneousSubmodule σ K) ≤ I) :
+    AlgebraicGeometry.IsIntegral (projectiveVanishingIdeal σ K I.toIdeal).subscheme :=
+  Scheme.IdealSheafData.isIntegral_subscheme_vanishingIdeal
+    (isIrreducible_zeroLocus_of_isPrime σ K I hI)
 
 /-- The quotient homomorphism as a graded map. -/
 noncomputable def polyQuotientMap :
     homogeneousSubmodule σ K →+*ᵍ I.quotientGrading where
   toRingHom := Ideal.Quotient.mk I.toIdeal
   map_mem h := TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ h
+
+@[simp]
+theorem polyQuotientMap_apply (p : MvPolynomial σ K) :
+    polyQuotientMap σ K I p = Ideal.Quotient.mk I.toIdeal p := (rfl)
 
 /-- The projective embedding of the homogeneous quotient. -/
 noncomputable def polyQuotientι :
@@ -110,10 +129,21 @@ theorem ker_polyQuotientι [_root_.IsReduced (MvPolynomial σ K ⧸ I.toIdeal)] 
     (polyQuotientι σ K I).ker = projectiveVanishingIdeal σ K I.toIdeal := by
   rw [Scheme.Hom.ker_eq_vanishingIdeal_closure_range]
   refine congrArg _ (TopologicalSpace.Closeds.ext ?_)
-  change closure (Set.range (polyQuotientι σ K I)) = zeroLocus _ I.toIdeal
+  simp only [TopologicalSpace.Closeds.coe_closure, projectiveZeroLocus]
   rw [(polyQuotientι σ K I).isClosedEmbedding.isClosed_range.closure_eq, polyQuotientι,
     Proj.range_map_of_surjective (polyQuotientMap σ K I) Ideal.Quotient.mk_surjective]
   exact congrArg (fun J : Ideal (MvPolynomial σ K) ↦
     zeroLocus (homogeneousSubmodule σ K) (J : Set _)) (Ideal.mk_ker (I := I.toIdeal))
+
+/-- A nonzero tuple in a semiring without zero divisors defines an integral projective
+subscheme by its homogeneous relations. -/
+theorem isIntegral_subscheme_homogeneousRelations {A : Type*} [CommSemiring A] [Algebra K A]
+    [NoZeroDivisors A] {B : σ → A} (hB : B ≠ 0) :
+    AlgebraicGeometry.IsIntegral (polyQuotientι σ K (homogeneousRelations K B)).ker.subscheme := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hB
+  have : Nontrivial A := ⟨B i, 0, hi⟩
+  rw [ker_polyQuotientι]
+  exact isIntegral_subscheme_projectiveVanishingIdeal _ _ _
+    (irrelevant_not_le_homogeneousRelations hB)
 
 end MvPolynomial

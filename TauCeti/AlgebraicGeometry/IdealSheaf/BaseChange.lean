@@ -10,6 +10,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+public import Mathlib.FieldTheory.Perfect
+import TauCeti.AlgebraicGeometry.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Section
@@ -383,7 +386,7 @@ end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace TauCeti
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {S X : Scheme.{u}}
 
@@ -443,3 +446,31 @@ theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.flat_subschemeι_comp_of_
   exact hflat
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+open AlgebraicGeometry TauCeti.AlgebraicGeometry
+
+variable {K L : Type u} [Field K] [Field L] [Algebra K L] [PerfectField K]
+  {X Y : Scheme.{u}} {f : X ⟶ Spec (.of K)}
+  {g : Y ⟶ Spec (.of L)} {π : Y ⟶ X}
+
+/-- Over a perfect ground field the reduced structure on a closed set commutes
+with extension of scalars, since the base change is already reduced. -/
+theorem comap_vanishingIdeal_of_perfectField
+    (H : IsPullback π g f (Spec.map (CommRingCat.ofHom (algebraMap K L))))
+    (Z : TopologicalSpace.Closeds X) :
+    (vanishingIdeal Z).comap π =
+      vanishingIdeal (Z.preimage π.continuous) := by
+  let I := vanishingIdeal Z
+  have hp := I.isPullback_subschemeMap_comap f H
+  have : AlgebraicGeometry.IsReduced (I.comap π).subscheme :=
+    isReduced_of_isOpenImmersion hp.isoPullback.hom
+  have h : (I.comap π).support = Z.preimage π.continuous := by
+    rw [support_comap]
+    exact congrArg (fun S : TopologicalSpace.Closeds X ↦ S.preimage π.continuous)
+      (TopologicalSpace.Closeds.ext (coe_support_vanishingIdeal Z))
+  rw [← h]
+  exact ((I.comap π).vanishingIdeal_support_of_isReduced).symm
+
+end AlgebraicGeometry.Scheme.IdealSheafData
