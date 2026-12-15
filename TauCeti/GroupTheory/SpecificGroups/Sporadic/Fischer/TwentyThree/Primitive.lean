@@ -24,27 +24,35 @@ under that stabilizer, so it consists of `30368` and of all the points of one of
 of both: it has `28161`, `3511` or `31671` elements. The size of a block of a transitive action
 divides the degree `31671 = 3⁴ · 17 · 23`, which neither `28161 = 3³ · 7 · 149` nor the prime
 `3511` does, so the block is everything
-(`MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq`). Only these inclusions in
-orbits are used. The two sets are the suborbits of lengths `28160` and `3510` of the action of
-rank three of `Fi₂₃` on the cosets of `2.Fi₂₂`, that is, on its `31671` transpositions, but that
-they are different orbits of the stabilizer of `30368` is not shown here.
+(`MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq`). What is certified is
+only that each of the two sets is contained in the orbit of its representative under the
+stabilizer of `30368` (`TauCeti.Sporadic.Fi23.exists_ncard_eq_and_subset_orbit_stabilizer`). The
+sizes of the two sets are the lengths `28160` and `3510` of the suborbits of the classical action
+of rank three of `Fi₂₃` on the cosets of `2.Fi₂₂`, that is, on its `31671` transpositions; that
+the two sets are whole orbits, or that the orbits of `0` and `5` are different, is not shown here.
 
 The inclusions in orbits are certified by a descent
 (`MulAction.subset_orbit_closure_of_forall_exists_lt`). The point `30368` is fixed by the
 involution `a = Fi23.a` and by its conjugates `u⁻¹ * a * u` for `u = b * a * b * a * b⁻¹ * a * b`
 and for `u = (b * a) ^ 4 * b⁻¹`, where `b = Fi23.b`. Neither set is an interval in the numbering
-of the model, so a table records, for each point, the index of its set and the length of a
-shortest word in these three involutions taking the point to the representative of its set, which
-is at most `20`. Each point other than `30368` and the two representatives is mapped by one of the
-three involutions to a point of the same set with a shorter such word. The two conjugates and the
-table are private computation data: only the kernel-checked comparisons enter the proofs. Neither
-the order of the model nor its simplicity is asserted here.
+of the model, so a table records, for each point other than `30368`, the index of its set and the
+length of a shortest word in these three involutions taking the point to the representative of
+its set, which is at most `20`. The point `30368` lies in neither set: its entry is `0`, a
+placeholder that is neither an index nor a length. Each point other than `30368` and the two
+representatives is mapped by one of the three involutions to a point of the same set with a
+shorter such word. The two conjugates and the table are private computation data: only the
+kernel-checked comparisons enter the proofs. Neither the order of the model nor its simplicity is
+asserted here.
 
 The formalization follows the proof of primitivity of the model of the third Janko group in the
 module `TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Primitive`, whose construction it
 adapts to the model of `Fi₂₃`: a table of the sets of the points, the count of the points of each
-set, and the same criterion. In place of one word in the stabilizer for each point, it uses the
-descent by which the module
+set, and the same criterion. The certificate of the inclusions in orbits of the stabilizer is the
+one of the proof of primitivity of the model of the Tits group in the module
+`TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Tits.Primitive`: elements of the
+stabilizer given as lists of letters, a table packing the set of each point with a depth, and a
+descent inside one set in place of one word in the stabilizer for each point. The descent is
+checked on the numbers of the points, as the one by which the module
 `TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Transitive` proves transitivity.
 
 Primitivity is what the action contributes to the simplicity of the model: a nontrivial normal
@@ -52,6 +60,9 @@ subgroup of a primitive group is transitive, so its order is divisible by the de
 
 ## Main declarations
 
+* `TauCeti.Sporadic.Fi23.exists_ncard_eq_and_subset_orbit_stabilizer`: the points other than
+  `30368` are the disjoint union of a set of `28160` points inside the orbit of `0` under the
+  stabilizer of `30368` and a set of `3510` points inside the orbit of `5`.
 * `TauCeti.Sporadic.Fi23.instIsPreprimitive`: the model is primitive on its `31671` points.
 
 ## References
@@ -74,89 +85,80 @@ namespace TauCeti.Sporadic.Fi23
 
 /-! ### Three involutions fixing the point `30368`
 
-Write `a = Fi23.a` and `b = Fi23.b`. As in
-`TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Basic`, the kernel evaluates
-products of the generators on the numbers of the points and not on a permutation, on which it
-takes, and keeps, several times as many reduction steps for each image. -/
+Write `a = Fi23.a` and `b = Fi23.b`. The two conjugates of `a` are given once, as words in the
+letters `a` and `b`. A word is the list of its letters, `false` for `a` and `true` for `b`; the
+inverse of `b` is spelled `b * b`. The element of the model and the function that the kernel
+evaluates on the numbers of the points (`Fi23.aImage`, `Fi23.bImage`) are both read from that
+list. -/
 
-/-- The number of the image under `a` of the point of number `m`, in the form the kernel
-evaluates. -/
-private def aImage (m : ℕ) : ℕ := blockField aBlock m % 31671
+/-- The generator with the letter `c`: `a` for `false` and `b` for `true`. -/
+private def letter (c : Bool) : Equiv.Perm (Fin 31671) := bif c then b else a
 
-/-- The number of the image under `b` of the point of number `m`, in the form the kernel
-evaluates. -/
-private def bImage (m : ℕ) : ℕ := blockField bBlock m % 31671
+/-- Both letters lie in the model. -/
+private theorem letter_mem (c : Bool) : letter c ∈ Fi23 := by
+  cases c
+  · rw [letter, Bool.cond_false]
+    exact a_mem
+  · rw [letter, Bool.cond_true]
+    exact b_mem
 
-/-- The number of the image of a point under `a` is read by `aImage`. -/
-private theorem a_apply_val (x : Fin 31671) : (a x : ℕ) = aImage x := by
-  rw [a_apply, Fin.val_ofNat, aImage]
+/-- The product of the letters of a word lies in the model. -/
+private theorem prod_map_letter_mem (w : List Bool) : (w.map letter).prod ∈ Fi23 :=
+  Subgroup.list_prod_mem _ fun _ hg ↦ by
+    obtain ⟨c, _, rfl⟩ := List.mem_map.mp hg
+    exact letter_mem c
 
-/-- The number of the image of a point under `b` is read by `bImage`. -/
-private theorem b_apply_val (x : Fin 31671) : (b x : ℕ) = bImage x := by
-  rw [b_apply, Fin.val_ofNat, bImage]
+/-- The function reading the number of the image of a point under the product of the letters of
+the word `w`, in the form the kernel evaluates: the composition of `aImage` and `bImage` along
+`w`.
 
-/-- The number of the image of a point under the inverse of `b`, the square of `b`, is read by
-applying `bImage` twice. -/
-private theorem b_inv_apply_val (x : Fin 31671) : (b⁻¹ x : ℕ) = bImage (bImage x) := by
-  rw [b_inv, pow_two, Equiv.Perm.mul_apply, b_apply_val, b_apply_val]
+The fold is over functions held in the structure `ULift`, and not over the number of a point.
+The kernel then unfolds the fold along the word as a computation on closed terms, whose results
+it keeps, so that it does this once and not once for each point; reading the function out of the
+structure is what separates that computation from the point the function is applied to. Folding
+over the number of the point instead raises the peak memory of this module from about `6.5` GB to
+about `11` GB. -/
+private def wordImage (w : List Bool) : ℕ → ℕ :=
+  (w.foldr (β := ULift.{0, 0} (ℕ → ℕ))
+    (fun c f ↦ bif c then ⟨fun m ↦ bImage (f.down m)⟩ else ⟨fun m ↦ aImage (f.down m)⟩) ⟨id⟩).down
 
-/-- The conjugate `u⁻¹ * a * u` of `a` by `u = b * a * b * a * b⁻¹ * a * b`. -/
-private def conjOne : Equiv.Perm (Fin 31671) :=
-  (b * a * b * a * b⁻¹ * a * b)⁻¹ * a * (b * a * b * a * b⁻¹ * a * b)
+/-- The number of the image of a point under the product of the letters of a word is read by
+`wordImage`. -/
+private theorem prod_map_letter_apply_val (w : List Bool) (x : Fin 31671) :
+    ((w.map letter).prod x : ℕ) = wordImage w x := by
+  induction w with
+  | nil =>
+    rw [List.map_nil, List.prod_nil, Equiv.Perm.one_apply, wordImage, List.foldr_nil,
+      ULift.down_up, id_eq]
+  | cons c w ih =>
+    rw [List.map_cons, List.prod_cons, Equiv.Perm.mul_apply, wordImage, List.foldr_cons,
+      ← wordImage]
+    cases c
+    · rw [letter, Bool.cond_false, Bool.cond_false, ULift.down_up, a_apply_val, ih]
+    · rw [letter, Bool.cond_true, Bool.cond_true, ULift.down_up, b_apply_val, ih]
 
-/-- The conjugate `u⁻¹ * a * u` of `a` by `u = (b * a) ^ 4 * b⁻¹`, written as a product of the
-generators and of the inverse of `b`. -/
-private def conjTwo : Equiv.Perm (Fin 31671) :=
-  (b * a * b * a * b * a * b * a * b⁻¹)⁻¹ * a * (b * a * b * a * b * a * b * a * b⁻¹)
+/-- The word of the conjugate `u⁻¹ * a * u` of `a` by `u = b * a * b * a * b⁻¹ * a * b`: the
+`19` letters of `b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b`. -/
+private def conjOne : List Bool :=
+  [true, true, false, true, false, true, true, false, true, true, false, true, false, true, false,
+    true, true, false, true]
 
-/-- The number of the image under `conjOne` of the point of number `m`: the images under the
-`19` generators of which `conjOne` is the product, the inverse of `b` being `b * b`. -/
-private def conjOneImage (m : ℕ) : ℕ :=
-  bImage (bImage (aImage (bImage (aImage (bImage (bImage (aImage (bImage (bImage (aImage (bImage
-    (aImage (bImage (aImage (bImage (bImage (aImage (bImage m))))))))))))))))))
-
-/-- The number of the image under `conjTwo` of the point of number `m`: the images under the
-`24` generators of which `conjTwo` is the product, the inverse of `b` being `b * b`. -/
-private def conjTwoImage (m : ℕ) : ℕ :=
-  bImage (aImage (bImage (bImage (aImage (bImage (bImage (aImage (bImage (bImage (aImage (bImage
-    (bImage (aImage (bImage (aImage (bImage (aImage (bImage (aImage (bImage (aImage (bImage
-    (bImage m)))))))))))))))))))))))
-
-/-- The first conjugate of `a` lies in the model. -/
-private theorem conjOne_mem : conjOne ∈ Fi23 := by
-  have hu : b * a * b * a * b⁻¹ * a * b ∈ Fi23 :=
-    mul_mem (mul_mem (mul_mem (mul_mem (mul_mem (mul_mem b_mem a_mem) b_mem) a_mem)
-      (inv_mem b_mem)) a_mem) b_mem
-  rw [conjOne]
-  exact mul_mem (mul_mem (inv_mem hu) a_mem) hu
-
-/-- The second conjugate of `a` lies in the model. -/
-private theorem conjTwo_mem : conjTwo ∈ Fi23 := by
-  have hu : b * a * b * a * b * a * b * a * b⁻¹ ∈ Fi23 :=
-    mul_mem (mul_mem (mul_mem (mul_mem (mul_mem (mul_mem (mul_mem (mul_mem b_mem a_mem) b_mem)
-      a_mem) b_mem) a_mem) b_mem) a_mem) (inv_mem b_mem)
-  rw [conjTwo]
-  exact mul_mem (mul_mem (inv_mem hu) a_mem) hu
-
-/-- The number of the image of a point under `conjOne` is read by `conjOneImage`. -/
-private theorem conjOne_apply_val (x : Fin 31671) : (conjOne x : ℕ) = conjOneImage x := by
-  simp only [conjOne, conjOneImage, mul_inv_rev, inv_inv, a_inv, Equiv.Perm.mul_apply,
-    a_apply_val, b_apply_val, b_inv_apply_val]
-
-/-- The number of the image of a point under `conjTwo` is read by `conjTwoImage`. -/
-private theorem conjTwo_apply_val (x : Fin 31671) : (conjTwo x : ℕ) = conjTwoImage x := by
-  simp only [conjTwo, conjTwoImage, mul_inv_rev, inv_inv, a_inv, Equiv.Perm.mul_apply,
-    a_apply_val, b_apply_val, b_inv_apply_val]
+/-- The word of the conjugate `u⁻¹ * a * u` of `a` by `u = (b * a) ^ 4 * b⁻¹`: the `24` letters
+of `b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b * a * b * a * b⁻¹`. -/
+private def conjTwo : List Bool :=
+  [true, false, true, true, false, true, true, false, true, true, false, true, true, false, true,
+    false, true, false, true, false, true, false, true, true]
 
 /-! ### The two sets of points
 
-The key of a point is `32 * i + d`, for `i` the index, `0` or `1`, of the set of the point and
-`d` the length of a shortest word in the three involutions `a`, `conjOne` and `conjTwo` taking
-the point to the representative of its set; the key of the point `30368` is `0`. The keys are less
-than `64` and are kept as fields of width `6` of one natural number, `keyTable`: the key of the
-point `i` is its field `i`. The number is written as its digits in base `2 ^ 366`, the rows, each
-a hexadecimal numeral of `92` digits holding the keys of `61` consecutive points; the `520` rows
-are split into four lists. -/
+The key of a point other than `30368` is `32 * i + d`, for `i` the index, `0` or `1`, of the set
+of the point and `d` the length of a shortest word in the three involutions, `a` and the products
+of the letters of `conjOne` and of `conjTwo`, taking the point to the representative of its set.
+The point `30368` lies in neither set, and its key is the placeholder `0`, which is neither an
+index nor a length. The keys are less than `64` and are kept as fields of width `6` of one
+natural number, `keyTable`: the key of the point `i` is its field `i`. The number is written as
+its digits in base `2 ^ 366`, the rows, each a hexadecimal numeral of `92` digits holding the keys
+of `61` consecutive points; the `520` rows are split into four lists. -/
 
 /-- Rows `0` to `129` of the keys: the keys of the points `0` to `7929`. -/
 private def keyRows0 : List ℕ :=
@@ -694,19 +696,22 @@ private def keyRows3 : List ℕ :=
 private def keyTable : ℕ :=
   Nat.ofDigits (2 ^ 366) (keyRows0 ++ keyRows1 ++ keyRows2 ++ keyRows3)
 
-/-- The key of the point of number `m`: `32` times the index of its set, plus the length of a
-shortest word in the three involutions `a`, `conjOne` and `conjTwo` taking it to the
-representative of its set, read from `keyTable` in the form the kernel evaluates. -/
+/-- The key of the point of number `m`, read from `keyTable` in the form the kernel evaluates.
+For a point other than `30368` it is `32` times the index of the set of the point, plus the length
+of a shortest word in the three involutions, `a` and the products of the letters of `conjOne` and
+of `conjTwo`, taking the point to the representative of its set. For the point `30368`, which lies
+in neither set, it is the placeholder `0`, which is neither an index nor a length. -/
 private def key (m : ℕ) : ℕ :=
   Nat.force m (Nat.readField 6 keyTable)
 
 /-- The index of the set of a point other than `30368`: `0` for the set of `28160` points and `1`
-for the set of `3510` points. -/
-private def suborbit (x : Fin 31671) : Fin 2 :=
+for the set of `3510` points. The value at `30368`, which lies in neither set, has no meaning.
+The two sets are only shown to lie in orbits of the stabilizer of `30368`, not to be orbits. -/
+private def orbitLabel (x : Fin 31671) : Fin 2 :=
   Fin.ofNat 2 (key x / 32)
 
 /-- The representatives of the two sets. -/
-private def suborbitRep (i : Fin 2) : Fin 31671 := ![0, 5] i
+private def orbitLabelRep (i : Fin 2) : Fin 31671 := ![0, 5] i
 
 /-- The point of number `y` has the index of the set of the point of number `x`, and a smaller
 key. -/
@@ -715,7 +720,7 @@ private abbrev KeyLT (y x : ℕ) : Prop :=
 
 /-- The three involutions fix the point `30368`. -/
 private theorem image_base :
-    aImage 30368 = 30368 ∧ conjOneImage 30368 = 30368 ∧ conjTwoImage 30368 = 30368 := by
+    aImage 30368 = 30368 ∧ wordImage conjOne 30368 = 30368 ∧ wordImage conjTwo 30368 = 30368 := by
   decide +kernel
 
 /- The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`. As in
@@ -724,14 +729,14 @@ the points is therefore checked for the point `207 * q + r` with `q : Fin 153` a
 and transported along `finProdFinEquiv`. -/
 /-- The finite check: every point other than `30368` and the representative of its set is mapped
 by one of the three involutions to a point of the same set with a smaller key. -/
-private theorem keyLT_image : ∀ x : Fin 31671, x = 30368 ∨ x = suborbitRep (suborbit x) ∨
-    KeyLT (aImage x) x ∨ KeyLT (conjOneImage x) x ∨ KeyLT (conjTwoImage x) x :=
+private theorem keyLT_image : ∀ x : Fin 31671, x = 30368 ∨ x = orbitLabelRep (orbitLabel x) ∨
+    KeyLT (aImage x) x ∨ KeyLT (wordImage conjOne x) x ∨ KeyLT (wordImage conjTwo x) x :=
   (finProdFinEquiv (m := 153) (n := 207)).forall_congr_right.mp <|
     Prod.forall.mpr (by decide +kernel)
 
 /-- The two sets have `28160` and `3510` points. -/
-private theorem ncard_suborbit_eq (i : Fin 2) :
-    {x : Fin 31671 | x ≠ 30368 ∧ suborbit x = i}.ncard = ![28160, 3510] i := by
+private theorem ncard_orbitLabel_eq (i : Fin 2) :
+    {x : Fin 31671 | x ≠ 30368 ∧ orbitLabel x = i}.ncard = ![28160, 3510] i := by
   rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
     ← (finProdFinEquiv (m := 153) (n := 207)).sum_comp, Fintype.sum_prod_type]
   -- `decide` needs a closed statement, so the index of the set is reverted into the goal.
@@ -754,37 +759,58 @@ private theorem exists_stabilizer_smul_keyLT {s : Equiv.Perm (Fin 31671)} (hs : 
     {f : ℕ → ℕ} (hf : ∀ x : Fin 31671, (s x : ℕ) = f x) (hbase : f 30368 = 30368)
     {x : Fin 31671} (hx : x ≠ 30368) (h : KeyLT (f x) x) :
     ∃ g : stabilizer Fi23 (30368 : Fin 31671),
-      (g • x ≠ 30368 ∧ suborbit (g • x) = suborbit x) ∧ key ↑(g • x) < key x := by
+      (g • x ≠ 30368 ∧ orbitLabel (g • x) = orbitLabel x) ∧ key ↑(g • x) < key x := by
   have hs0 : s 30368 = 30368 := Fin.ext <| by simpa [hf] using hbase
   obtain ⟨g, hg⟩ : ∃ g : stabilizer Fi23 (30368 : Fin 31671), ∀ y : Fin 31671, g • y = s y :=
     ⟨⟨⟨s, hs⟩, mem_stabilizer_iff.mpr <| by rw [Subgroup.mk_smul, Equiv.Perm.smul_def, hs0]⟩,
       fun y ↦ by rw [Subgroup.mk_smul, Subgroup.mk_smul, Equiv.Perm.smul_def]⟩
   refine ⟨g, ⟨fun h' ↦ hx (s.injective (((hg x).symm.trans h').trans hs0.symm)), ?_⟩, ?_⟩
-  · rw [hg, suborbit, suborbit, hf, h.1]
+  · rw [hg, orbitLabel, orbitLabel, hf, h.1]
   · rw [hg, hf]
     exact h.2
 
 /-- Every point other than `30368` lies in the orbit of the representative of its set under the
 stabilizer of `30368`. -/
-private theorem mem_orbit_suborbitRep {x : Fin 31671} (hx : x ≠ 30368) :
-    x ∈ orbit (stabilizer Fi23 (30368 : Fin 31671)) (suborbitRep (suborbit x)) := by
+private theorem mem_orbit_orbitLabelRep {x : Fin 31671} (hx : x ≠ 30368) :
+    x ∈ orbit (stabilizer Fi23 (30368 : Fin 31671)) (orbitLabelRep (orbitLabel x)) := by
   -- Descend along the keys inside the set of `x`, by elements of the stabilizer.
   refine orbit_subgroup_subset (Subgroup.closure Set.univ) _ <|
     subset_orbit_closure_of_forall_exists_lt (S := Set.univ)
-      (T := {y | y ≠ 30368 ∧ suborbit y = suborbit x}) (fun y ↦ key y) (fun y hy hyx ↦ ?_)
+      (T := {y | y ≠ 30368 ∧ orbitLabel y = orbitLabel x}) (fun y ↦ key y) (fun y hy hyx ↦ ?_)
       ⟨hx, rfl⟩
   obtain ⟨g, ⟨hg, hsub⟩, hlt⟩ : ∃ g : stabilizer Fi23 (30368 : Fin 31671),
-      (g • y ≠ 30368 ∧ suborbit (g • y) = suborbit y) ∧ key ↑(g • y) < key y := by
+      (g • y ≠ 30368 ∧ orbitLabel (g • y) = orbitLabel y) ∧ key ↑(g • y) < key y := by
     rcases ((keyLT_image y).resolve_left hy.1).resolve_left fun h ↦ hyx (hy.2 ▸ h) with h | h | h
     · exact exists_stabilizer_smul_keyLT a_mem a_apply_val image_base.1 hy.1 h
-    · exact exists_stabilizer_smul_keyLT conjOne_mem conjOne_apply_val image_base.2.1 hy.1 h
-    · exact exists_stabilizer_smul_keyLT conjTwo_mem conjTwo_apply_val image_base.2.2 hy.1 h
+    · exact exists_stabilizer_smul_keyLT
+        (prod_map_letter_mem conjOne) (prod_map_letter_apply_val conjOne) image_base.2.1 hy.1 h
+    · exact exists_stabilizer_smul_keyLT
+        (prod_map_letter_mem conjTwo) (prod_map_letter_apply_val conjTwo) image_base.2.2 hy.1 h
   exact ⟨g, Set.mem_univ g, ⟨hg, hsub.trans hy.2⟩, hlt⟩
+
+/-- The points other than `30368` are the disjoint union of a set of `28160` points contained in
+the orbit of the point `0` under the stabilizer of the point `30368` in the model, and of a set of
+`3510` points contained in the orbit of the point `5`. Whether these two orbits are different is
+not decided here. -/
+theorem exists_ncard_eq_and_subset_orbit_stabilizer :
+    ∃ s t : Set (Fin 31671), Disjoint s t ∧ s ∪ t = {30368}ᶜ ∧ s.ncard = 28160 ∧
+      t.ncard = 3510 ∧ s ⊆ orbit (stabilizer Fi23 (30368 : Fin 31671)) 0 ∧
+      t ⊆ orbit (stabilizer Fi23 (30368 : Fin 31671)) 5 := by
+  refine ⟨{x | x ≠ 30368 ∧ orbitLabel x = 0}, {x | x ≠ 30368 ∧ orbitLabel x = 1},
+    Set.disjoint_left.mpr fun x hx hx' ↦ zero_ne_one (hx.2.symm.trans hx'.2), Set.ext fun x ↦ ?_,
+    by simpa using ncard_orbitLabel_eq 0, by simpa using ncard_orbitLabel_eq 1,
+    fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · -- A label is `0` or `1`.
+    rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← and_or_left, Set.mem_compl_iff,
+      Set.mem_singleton_iff]
+    exact and_iff_left (or_iff_not_imp_left.mpr (Fin.eq_one_of_ne_zero _))
+  · simpa [orbitLabelRep, hx.2] using mem_orbit_orbitLabelRep hx.1
+  · simpa [orbitLabelRep, hx.2] using mem_orbit_orbitLabelRep hx.1
 
 /-- **The permutation model of the Fischer group `Fi₂₃` is primitive** on its `31671` points. -/
 instance instIsPreprimitive : IsPreprimitive Fi23 (Fin 31671) :=
-  IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq 30368 suborbit suborbitRep _
-    (fun _ ↦ mem_orbit_suborbitRep) ncard_suborbit_eq fun s hs ↦ by
+  IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq 30368 orbitLabel orbitLabelRep _
+    (fun _ ↦ mem_orbit_orbitLabelRep) ncard_orbitLabel_eq fun s hs ↦ by
     rw [Nat.card_fin] at hs
     rcases eq_empty_or_eq_univ_of_dvd s hs with rfl | rfl <;> simp
 
