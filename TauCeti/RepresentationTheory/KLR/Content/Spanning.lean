@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Content.Basic
 public import TauCeti.RepresentationTheory.KLR.Spanning
+public import TauCeti.RingTheory.Idempotents.Corner.Grading
 
 /-!
 # Crossing straightening in fixed-content quiver Hecke algebras
@@ -50,16 +51,14 @@ theorem contentIdempotent_mem_crossingFiltration (ν : I →₀ ℕ) :
 /-- The crossing filtration on the fixed-content algebra `R(ν)`, induced from `Rₙ`. -/
 def contentCrossingFiltration (ν : I →₀ ℕ) (m : ℕ) :
     Submodule k (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner :=
-  (crossingFiltration P n m).comap
-    (isIdempotentElem_contentIdempotent ν).cornerValLinearMap
+  (isIdempotentElem_contentIdempotent ν).grading (crossingFiltration P n) m
 
 /-- Membership in the fixed-content crossing filtration is measured in the ambient algebra. -/
 @[simp]
 theorem mem_contentCrossingFiltration {ν : I →₀ ℕ} {m : ℕ}
     {x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner} :
-    x ∈ contentCrossingFiltration ν m ↔ x.val ∈ crossingFiltration P n m := by
-  rw [contentCrossingFiltration, Submodule.mem_comap,
-    IsIdempotentElem.cornerValLinearMap_apply]
+    x ∈ contentCrossingFiltration ν m ↔ x.val ∈ crossingFiltration P n m :=
+  IsIdempotentElem.mem_grading_iff _ _ _ _
 
 /-- The pieces of the fixed-content crossing filtration increase. -/
 theorem contentCrossingFiltration_mono (ν : I →₀ ℕ) :
@@ -69,14 +68,9 @@ theorem contentCrossingFiltration_mono (ν : I →₀ ℕ) :
 
 /-- The fixed-content crossing filtration is multiplicative and contains the unit in degree zero. -/
 instance (ν : I →₀ ℕ) :
-    SetLike.GradedMonoid (contentCrossingFiltration (P := P) (n := n) ν) where
-  one_mem := by
-    rw [mem_contentCrossingFiltration, IsIdempotentElem.Corner.val_one]
-    exact contentIdempotent_mem_crossingFiltration ν
-  mul_mem _ _ _ _ ha hb := by
-    rw [mem_contentCrossingFiltration, IsIdempotentElem.Corner.val_mul]
-    exact mul_mem_crossingFiltration (mem_contentCrossingFiltration.mp ha)
-      (mem_contentCrossingFiltration.mp hb)
+    SetLike.GradedMonoid (contentCrossingFiltration (P := P) (n := n) ν) :=
+  (isIdempotentElem_contentIdempotent ν).gradedMonoid
+    (crossingFiltration P n) (contentIdempotent_mem_crossingFiltration ν)
 
 /-- The fixed-content crossing filtration is a ring filtration. -/
 instance (ν : I →₀ ℕ) : IsRingFiltration
@@ -89,11 +83,8 @@ instance (ν : I →₀ ℕ) : IsRingFiltration
 /-- Compression to a content summand does not increase the number of crossings. -/
 theorem compress_mem_contentCrossingFiltration (ν : I →₀ ℕ) {m : ℕ}
     {x : QuiverHeckeAlgebra P n} (hx : x ∈ crossingFiltration P n m) :
-    (isIdempotentElem_contentIdempotent ν).compress x ∈ contentCrossingFiltration ν m := by
-  rw [mem_contentCrossingFiltration, IsIdempotentElem.val_compress]
-  simpa using mul_mem_crossingFiltration
-    (mul_mem_crossingFiltration (contentIdempotent_mem_crossingFiltration ν) hx)
-    (contentIdempotent_mem_crossingFiltration ν)
+    (isIdempotentElem_contentIdempotent ν).compress x ∈ contentCrossingFiltration ν m :=
+  IsIdempotentElem.compress_mem_grading _ _ (contentIdempotent_mem_crossingFiltration ν) hx
 
 /-- The fixed-content filtration is exactly the image of the ambient filtration under
 compression, so compression is surjective in every filtration degree. -/
