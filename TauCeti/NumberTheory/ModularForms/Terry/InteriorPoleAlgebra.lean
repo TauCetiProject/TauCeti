@@ -219,7 +219,7 @@ theorem shiftPolynomial_denominator (a : ↑A.support) :
     shiftPolynomial_X_sub_C]
   simp [localUnitPolynomial, shiftPolynomial, Polynomial.prod_comp, mul_comm]
   congr 1
-  ring
+  ring_nf
 
 /-- A principal cofactor based at `a` has translated X-adic order exactly
 `m - (h + 1)`, with the same local unit factor. -/
@@ -229,7 +229,7 @@ theorem shiftPolynomial_principalNumerator (a : ↑A.support)
       X ^ (A.multiplicity a.val - (h.val + 1)) * A.localUnitPolynomial a := by
   simp [principalNumerator, localUnitPolynomial, shiftPolynomial, Polynomial.prod_comp]
   congr 1
-  ring
+  ring_nf
 
 /-- A cofactor based at a different allowed value remains divisible by the full local power
 `X^m` after translating `a` to zero. -/
@@ -456,7 +456,7 @@ theorem localPrincipalPolynomial_eq_X_pow_mul_unit
   apply Finset.sum_congr rfl
   intro h _
   by_cases hle : h ≤ H
-  · simp [hle]
+  · rw [if_pos hle]
     have hexp : A.multiplicity a - (h.val + 1) =
         (A.multiplicity a - (H.val + 1)) + (H.val - h.val) := by omega
     rw [hexp, pow_add]
@@ -676,7 +676,12 @@ theorem add_eval (u v : InteriorPolePacket A) (z : ℂ) :
 @[simp]
 theorem smul_eval (c : ℂ) (u : InteriorPolePacket A) (z : ℂ) :
     eval (c • u) z = c * eval u z := by
-  simp [eval, smul_eq_C_mul, mul_div_assoc]
+  change (c • u.fst).eval z +
+      ∑ i : A.PrincipalIndex,
+        (c • u.snd i) / (z - i.fst.val) ^ (i.snd.val + 1) =
+    c * (u.fst.eval z +
+      ∑ i : A.PrincipalIndex, u.snd i / (z - i.fst.val) ^ (i.snd.val + 1))
+  simp only [smul_eq_C_mul, smul_eq_mul, eval_mul, eval_C, mul_div_assoc]
   have hsum : (∑ i : A.PrincipalIndex,
       c * (u.snd i / (z - i.fst.val) ^ (i.snd.val + 1))) =
       c * ∑ i : A.PrincipalIndex, u.snd i / (z - i.fst.val) ^ (i.snd.val + 1) := by
@@ -726,26 +731,27 @@ theorem shiftPolynomial_sum_principalNumerator_at (u : InteriorPolePacket A)
         (∑ h : Fin (A.multiplicity a),
           C (u.principalCoeff ⟨a, h⟩) * A.principalNumerator ⟨a, h⟩) =
       u.localPrincipalPolynomial a * A.localUnitPolynomial a := by
-  simp [InteriorPoleData.shiftPolynomial, InteriorPoleData.principalNumerator,
-    InteriorPoleData.localUnitPolynomial, localPrincipalPolynomial, Finset.sum_mul]
+  have hshift :
+      InteriorPoleData.shiftPolynomial a.val
+          (∑ h : Fin (A.multiplicity a),
+            C (u.principalCoeff ⟨a, h⟩) * A.principalNumerator ⟨a, h⟩) =
+        ∑ h : Fin (A.multiplicity a),
+          InteriorPoleData.shiftPolynomial a.val
+            (C (u.principalCoeff ⟨a, h⟩) * A.principalNumerator ⟨a, h⟩) := by
+    induction (Finset.univ : Finset (Fin (A.multiplicity a))) using Finset.induction_on with
+    | empty => simp [InteriorPoleData.shiftPolynomial]
+    | @insert h s hhs ih =>
+        rw [Finset.sum_insert hhs, Finset.sum_insert hhs,
+          InteriorPoleData.shiftPolynomial_add, ih]
+  rw [hshift, localPrincipalPolynomial, Finset.sum_mul]
   apply Fintype.sum_congr
   intro h
-  have hprod :
-      (∏ b ∈ A.support.erase a.val, (X - C b) ^ A.multiplicity b).comp (X + C a.val) =
-        ∏ b ∈ A.support.erase a.val, (X + C (a.val - b)) ^ A.multiplicity b := by
-    simp [Polynomial.prod_comp]
-    congr 1
-    ring
-  have hprod' :
-      (∏ b ∈ A.support.erase a.val, (X + C (a.val - b)) ^ A.multiplicity b) =
-        ∏ b ∈ A.support.erase a.val, (X + C a.val - C b) ^ A.multiplicity b := by
-    apply Finset.prod_congr rfl
-    intro b _
-    congr 1
-    rw [C_sub]
-    abel
-  rw [hprod]
-  rw [hprod']
+  rw [InteriorPoleData.shiftPolynomial_mul,
+    A.shiftPolynomial_principalNumerator a h]
+  have hC : InteriorPoleData.shiftPolynomial a.val
+      (C (u.principalCoeff ⟨a, h⟩)) = C (u.principalCoeff ⟨a, h⟩) := by
+    simp [InteriorPoleData.shiftPolynomial]
+  rw [hC]
   ring
 
 /-- Every translated principal cofactor based at another allowed fibre is divisible by the
