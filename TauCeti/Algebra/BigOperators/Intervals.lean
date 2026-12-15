@@ -87,6 +87,8 @@ monoid.
   `F j` over `c - a < j ≤ c` is the product (sum) of `F (c - k)` over `k < a`.
 * `Finset.prod_Ioc_add_eq_prod_range`, `Finset.sum_Ioc_add_eq_sum_range`: the product (sum) of
   `F j` over `c < j ≤ c + b` is the product (sum) of `F (c + k + 1)` over `k < b`.
+* `Finset.prod_Ioc_zero_eq_prod_range`, `Finset.sum_Ioc_zero_eq_sum_range`: the case `c = 0`, the
+  product (sum) of `F j` over `0 < j ≤ b` is the product (sum) of `F (k + 1)` over `k < b`.
 * `Finset.sum_Icc_neg_natCast_eq_sum_range`: the sum of `F j` over `-n ≤ j ≤ n` is the sum of
   `F (k - n)` over `k < 2 n + 1`.
 * `Finset.sum_Icc_neg_eq_sum_fin`, `Finset.sum_Ico_int_add_eq_sum_range`, and
@@ -315,6 +317,14 @@ theorem prod_Ioc_add_eq_prod_range {M : Type*} [CommMonoid M] (F : ℤ → M) (c
     ∏ j ∈ Ioc c (c + b), F j = ∏ k ∈ range b, F (c + k + 1) := by
   rw [Int.Ioc_eq_finset_map, add_sub_cancel_left, Int.toNat_natCast, prod_map]
   simp [add_right_comm c 1]
+
+/-- Reindexing an integer interval starting at `0`: the product of `F j` over `0 < j ≤ b` is the
+product of `F (k + 1)` over `k < b`. -/
+@[to_additive /-- Reindexing an integer interval starting at `0`: the sum of `F j` over
+`0 < j ≤ b` is the sum of `F (k + 1)` over `k < b`. -/]
+theorem prod_Ioc_zero_eq_prod_range {M : Type*} [CommMonoid M] (F : ℤ → M) (b : ℕ) :
+    ∏ j ∈ Ioc 0 (b : ℤ), F j = ∏ k ∈ range b, F ((k : ℤ) + 1) := by
+  simpa only [zero_add] using prod_Ioc_add_eq_prod_range F 0 b
 
 /-- Reindexing a centred integer interval: the sum of `F j` over `-n ≤ j ≤ n` is the sum of
 `F (k - n)` over `k < 2 n + 1`. -/
