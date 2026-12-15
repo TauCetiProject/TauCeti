@@ -542,6 +542,10 @@ noncomputable def standardDGBimoduleResolutionCochainsEquiv (p : ℤ) :
       N.envelopeCorner (vertexTensorIdempotent k Q) p ×
         ∀ b : Σ i j : Q, i ⟶ j,
           N.envelopeCorner (arrowTensorIdempotent k Q b) (wt b.2.2 + (p - 1)) :=
+  -- This typechecks because `standardDGBimoduleResolution` is `@[implicit_reducible]` and unfolds
+  -- definitionally to `DGBimoduleCat.cone (arrowTensorDGBimoduleBoundary hd hdε)` (see
+  -- `standardDGBimoduleResolution_eq_cone`). The coordinate and differential lemmas below rely on
+  -- the same unfolding when they rewrite with the `DGBimoduleCat.coneCochainsEquiv` lemmas.
   (DGBimoduleCat.coneCochainsEquiv (arrowTensorDGBimoduleBoundary hd hdε) N p).trans
     ((vertexTensorCochainsEquiv hdε N p).prodCongr (arrowTensorCochainsEquiv hdε N (p - 1)))
 
@@ -554,6 +558,8 @@ theorem coe_standardDGBimoduleResolutionCochainsEquiv_fst {p : ℤ}
     ((standardDGBimoduleResolutionCochainsEquiv hdε N p F).1 : N) =
       F.val.val ((0 : (arrowTensorDGBimodule hd hdε).shift 1),
         spanSingletonGenerator (vertexTensorIdempotent k Q)) := by
+  -- The cone lemma matches `standardDGBimoduleResolution` only up to its unfolding to the cone,
+  -- which `rw` performs and `simp only` does not.
   rw [standardDGBimoduleResolutionCochainsEquiv, LinearEquiv.trans_apply,
     LinearEquiv.prodCongr_apply, coe_vertexTensorCochainsEquiv_apply,
     DGBimoduleCat.coneCochainsEquiv_apply_fst_apply]
@@ -568,6 +574,8 @@ theorem coe_standardDGBimoduleResolutionCochainsEquiv_snd {p : ℤ}
     ((standardDGBimoduleResolutionCochainsEquiv hdε N p F).2 b : N) =
       F.val.val (((arrowTensorDGBimodule hd hdε).shiftEquiv 1).symm
         (arrowTensorDerivation k Q (ofArrow b.2.2)), 0) := by
+  -- The cone lemma matches `standardDGBimoduleResolution` only up to its unfolding to the cone,
+  -- which `rw` performs and `simp only` does not.
   rw [standardDGBimoduleResolutionCochainsEquiv, LinearEquiv.trans_apply,
     LinearEquiv.prodCongr_apply, coe_arrowTensorCochainsEquiv_apply,
     DGBimoduleCat.coneCochainsEquiv_apply_snd_apply]
@@ -610,6 +618,8 @@ theorem coe_standardDGBimoduleResolutionCochainsEquiv_differential_fst {p : ℤ}
       N.differential (standardDGBimoduleResolutionCochainsEquiv hdε N p F).1 := by
   simp only [standardDGBimoduleResolutionCochainsEquiv, LinearEquiv.trans_apply,
     LinearEquiv.prodCongr_apply]
+  -- The `DGBimoduleCat.coneCochainsEquiv` lemmas match `standardDGBimoduleResolution` only up to
+  -- its unfolding to the cone, which `rw` performs and `simp only` does not.
   rw [DGBimoduleCat.coneCochainsEquiv_differential_fst, coe_vertexTensorCochainsEquiv_differential]
 
 /-- **The differential on the arrow coordinates** of cochains out of the small resolution. If a
@@ -640,6 +650,8 @@ theorem coe_standardDGBimoduleResolutionCochainsEquiv_differential_snd {p : ℤ}
             ((standardDGBimoduleResolutionCochainsEquiv hdε N p F).1 : N)) := by
   simp only [standardDGBimoduleResolutionCochainsEquiv, LinearEquiv.trans_apply,
     LinearEquiv.prodCongr_apply]
+  -- The `DGBimoduleCat.coneCochainsEquiv` lemmas match `standardDGBimoduleResolution` only up to
+  -- its unfolding to the cone, which `rw` performs and `simp only` does not.
   rw [coe_arrowTensorCochainsEquiv_apply, DGBimoduleCat.coneCochainsEquiv_differential_snd_apply,
     arrowTensorDGBimodule_differential_apply,
     arrowTensorBimoduleDifferential_arrowTensorDerivation hd hdε,
