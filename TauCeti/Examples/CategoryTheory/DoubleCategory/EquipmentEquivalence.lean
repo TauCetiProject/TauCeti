@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 public import Mathlib.CategoryTheory.CodiscreteCategory
+public import TauCeti.CategoryTheory.Codiscrete
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Instances
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Terminal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
@@ -95,8 +96,8 @@ instance uniqueHom (a b : CodiscreteTightDouble α) : Unique (a ⟶ b) :=
 instance isThin : Quiver.IsThin (CodiscreteTightDouble α) := fun _ _ ↦ inferInstance
 
 /-- Every tight arrow is an isomorphism. -/
-instance isGroupoid : IsGroupoid (CodiscreteTightDouble α) where
-  all_isIso _ := ⟨default, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+instance isGroupoid : IsGroupoid (CodiscreteTightDouble α) :=
+  inferInstanceAs (IsGroupoid (Codiscrete α))
 
 instance [Subsingleton α] : Subsingleton (CodiscreteTightDouble α) :=
   ⟨fun _ _ ↦ as_injective (Subsingleton.elim _ _)⟩
