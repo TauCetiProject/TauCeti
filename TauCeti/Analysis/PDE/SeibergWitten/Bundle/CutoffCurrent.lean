@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 
+public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Plane
@@ -31,8 +32,10 @@ smooth one-form across the zeros of `α` (`CovariantDerivative.cutoffPhaseForm`,
 (`CovariantDerivative.cutoffCurrent`). It is a smooth closed two-form
 (`CovariantDerivative.IsHermitianLine.isSmoothForm_cutoffCurrent`,
 `CovariantDerivative.IsHermitianLine.mextDeriv_cutoffCurrent`) differing from `i F_∇ = -f` by an
-exact form. Where `χ = 1` near `s` and `α ≠ 0`, `χ(s) τ` is the phase form of the unit section
-`α / |α|`, whose exterior derivative is `f`, so `Θ` vanishes there
+exact form (`CovariantDerivative.IsHermitianLine.`
+`cutoffCurrent_add_lineCurvatureForm_mem_exactForms`). Where `χ = 1` near `s` and `α ≠ 0`,
+`χ(s) τ` is the phase form of the unit section `α / |α|`, whose exterior derivative is `f`, so `Θ`
+vanishes there
 (`CovariantDerivative.IsHermitianLine.cutoffCurrent_eq_zero`). For a smooth section `α`, if
 `χ = 1` on `(c, ∞)` with `c ≥ 0`, `Θ` is therefore supported in `{s ≤ c}`
 (`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`). A cutoff vanishing near `0`
@@ -215,6 +218,23 @@ theorem mextDeriv_cutoffCurrent (hL : cov.IsHermitianLine J) {α : Π x : M, V x
     hL.mextDeriv_lineCurvatureForm, TauCeti.mextDeriv_mextDeriv _
       ((isSmoothBundleForm_def _ _).mpr (hτ.of_le (m := 2) (by simp)).contMDiff)]
   simp
+
+/-- **The cutoff current plus the curvature form is exact.** For a smooth section `α` of a
+Hermitian line and a smooth cutoff `χ` vanishing near `0`, the smooth two-forms `Θ` and `f`
+underlying the cutoff current and the curvature form satisfy `Θ + f = d(χ(|α|²) τ)`, so
+`Θ + f` is exact. -/
+theorem cutoffCurrent_add_lineCurvatureForm_mem_exactForms (hL : cov.IsHermitianLine J)
+    {α : Π x : M, V x} (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) {Θ f : SmoothForm I M ℝ 2}
+    (hΘ : (Θ : RoughForm I M ℝ 2) = cov.cutoffCurrent J χ α)
+    (hf : (f : RoughForm I M ℝ 2) = cov.lineCurvatureForm J) :
+    Θ + f ∈ exactForms I M 2 := by
+  rw [exactForms_succ]
+  refine ⟨⟨_, (isSmoothForm_cutoffPhaseForm (cov := cov) hL.contMDiff hα hχ hχ₀)
+    |>.mem_smoothBundleForms⟩, Subtype.ext ?_⟩
+  rw [mextDerivₗ_apply, Submodule.coe_add, hΘ, hf]
+  funext x
+  rw [Pi.add_apply, cutoffCurrent_apply, sub_add_cancel]
 
 /-- Near a point `x` where `α x ≠ 0`, the cutoff phase form is `χ(|α|²) θ` for a smooth one-form
 `θ`, the phase form of the unit section `α / |α|`, which is `⟪J α, ∇α⟫ / |α|²` at `x` and whose
