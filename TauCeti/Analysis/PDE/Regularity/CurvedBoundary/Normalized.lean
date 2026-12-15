@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 
 /-!
 # The global `H²` and `H^{m+2}` estimates normalized by the ellipticity constant
@@ -56,33 +59,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
   [mu.IsAddHaarMeasure]
   {Omega : Opens (EuclideanSpace ℝ ι)} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Dividing a coefficient field with ellipticity constants `λ ≤ Λ ≤ ratio · λ` by `λ` gives the
-ellipticity constants `1` and `ratio`. -/
-private theorem uniformlyEllipticOn_inv_smul {s : Set (EuclideanSpace ℝ ι)}
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam ratio : ℝ}
-    (ha : UniformlyEllipticOn s a lam Lam) (hratio : Lam ≤ ratio * lam) :
-    UniformlyEllipticOn s (lam⁻¹ • a) 1 ratio := by
-  have hell := ha.const_smul (inv_pos.2 ha.pos)
-  rw [inv_mul_cancel₀ ha.pos.ne'] at hell
-  exact hell.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ ha.pos).2 (by linarith))
-
-/-- The bound `‖lam⁻¹ • x‖ ≤ M` for `0 < λ` and `‖x‖ ≤ M λ`. -/
-private theorem norm_inv_smul_le_of_le_mul {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {lam M : ℝ} (hlam : 0 < lam) {x : V} (hx : ‖x‖ ≤ M * lam) : ‖lam⁻¹ • x‖ ≤ M := by
-  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
-  exact (inv_mul_le_iff₀ hlam).2 (by linarith)
-
-/-- Dividing a `Cⁿ` function by `λ > 0` divides its derivatives by `λ`: derivative bounds `B λ`
-of order at most `n` on `s` become bounds `B`. -/
-private theorem norm_iteratedFDeriv_inv_smul_le {X V : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup V] [NormedSpace ℝ V] {s t : Set X} (ht : IsOpen t)
-    (hst : s ⊆ t) {lam B : ℝ} (hlam : 0 < lam) {n : ℕ} {g : X → V} (hg : ContDiffOn ℝ n g t)
-    (hgB : ∀ l ≤ n, ∀ x ∈ s, ‖iteratedFDeriv ℝ l g x‖ ≤ B * lam) :
-    ∀ l ≤ n, ∀ x ∈ s, ‖iteratedFDeriv ℝ l (lam⁻¹ • g) x‖ ≤ B := fun l hl x hx => by
-  rw [iteratedFDeriv_const_smul_apply ((hg.contDiffAt (ht.mem_nhds (hst hx))).of_le
-    (by exact_mod_cast hl))]
-  exact norm_inv_smul_le_of_le_mul hlam (hgB l hl x hx)
-
 /-- **The global `H²` estimate up to a `C^{1,1}` boundary, normalized by the ellipticity
 constant** (Evans, §6.3.2, Theorem 4, for a `C²` boundary). Let `Ω` be a bounded open set with
 `C^{1,1}` boundary, described as in
@@ -130,30 +106,16 @@ theorem exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_g
     (mu := mu) hΩ hbdry 1 ratio M.toNNReal beta gamma
   refine ⟨C, fun {a b c lam Lam K} ha hratio hK hKM hb hc hbβ hcγ {f u} hu0 hu => ?_⟩
   have hlam := ha.pos
-  -- The bilinear forms of `λ⁻¹ a` are those of `a` scaled by `λ⁻¹`.
   have hK' : LipschitzOnWith M.toNNReal (fun x => matrixBilinearForm ((lam⁻¹ • a) x)) Omega := by
-    refine LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_
-    -- The generic scalar-multiplication classes on bilinear maps are slow to infer, so the scaled
-    -- difference is bounded through the operator norm.
-    have hxy := hK.dist_le_mul x hx y hy
-    rw [dist_eq_norm] at hxy
-    beta_reduce
-    calc _ = ‖lam⁻¹ • matrixBilinearForm (a x - a y)‖ := by
-          rw [dist_eq_norm, Pi.smul_apply, Pi.smul_apply, ← matrixBilinearForm_sub, ← smul_sub,
-            matrixBilinearForm_smul]
-      _ ≤ ‖lam⁻¹‖ * ‖matrixBilinearForm (a x - a y)‖ := ContinuousLinearMap.opNorm_smul_le _ _
-      _ ≤ lam⁻¹ * (K * dist x y) := by
-          rw [Real.norm_of_nonneg (inv_nonneg.2 hlam.le), matrixBilinearForm_sub]
-          gcongr
-      _ ≤ M.toNNReal * dist x y := by
-          rw [← mul_assoc]
-          refine mul_le_mul_of_nonneg_right ?_ dist_nonneg
-          exact ((inv_mul_le_iff₀ hlam).2 (by linarith)).trans (Real.le_coe_toNNReal M)
+    refine (holderOnWith_one.1 (hK.holderOnWith.matrixBilinearForm_const_smul lam⁻¹)).weaken ?_
+    rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
+    exact ((mul_inv_le_iff₀ hlam).2 hKM).trans (Real.le_coe_toNNReal M)
   obtain ⟨w, hw, hle⟩ := hC (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := lam⁻¹ • c) (f := lam⁻¹ • f)
-    (uniformlyEllipticOn_inv_smul ha hratio) hK' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
-    (hbβ.mono fun x hx => norm_inv_smul_le_of_le_mul hlam hx)
+    (ha.inv_smul_of_le_mul hratio) hK' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
+    (hbβ.mono fun x hx => (norm_inv_smul_le_iff hlam).2 (hx.trans_eq (mul_comm _ _)))
     (hcγ.mono fun x hx => by
-      simpa [Real.norm_eq_abs] using norm_inv_smul_le_of_le_mul hlam (x := c x) (by simpa using hx))
+      rw [Pi.smul_apply, ← Real.norm_eq_abs, norm_inv_smul_le_iff hlam, Real.norm_eq_abs, mul_comm]
+      exact hx)
     hu0 fun v => by
       rw [energyFormH1_smul_coefficients, hu v, ← integral_const_mul]
       refine integral_congr_ae ?_
@@ -211,13 +173,19 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul
   refine ⟨C, hC0,
     fun {a b c lam Lam} ha hratio hdiff hA hb hc hbB hcB {F u} hu0 hu => ?_⟩
   have hlam := ha.pos
-  have hΩW : (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W := subset_closure.trans hW
   obtain ⟨w, hw, hle⟩ := hC (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := lam⁻¹ • c) (F := lam⁻¹ • F)
-    (uniformlyEllipticOn_inv_smul ha hratio) (fun i j => (hdiff i j).const_smul lam⁻¹)
-    (fun i j => norm_iteratedFDeriv_inv_smul_le W.isOpen hΩW hlam (hdiff i j) (hA i j))
+    (ha.inv_smul_of_le_mul hratio) (fun i j => (hdiff i j).const_smul lam⁻¹)
+    (fun i j l hl x hx => by
+      simp only [Pi.smul_apply, Matrix.smul_apply]
+      rw [iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
+      exact (hA i j l hl x hx).trans_eq (mul_comm _ _))
     (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
-    (norm_iteratedFDeriv_inv_smul_le Omega.isOpen subset_rfl hlam hb hbB)
-    (norm_iteratedFDeriv_inv_smul_le Omega.isOpen subset_rfl hlam hc hcB) hu0 fun v => by
+    (fun l hl x hx => by
+      rw [Pi.smul_def, iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
+      exact (hbB l hl x hx).trans_eq (mul_comm _ _))
+    (fun l hl x hx => by
+      rw [Pi.smul_def, iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
+      exact (hcB l hl x hx).trans_eq (mul_comm _ _)) hu0 fun v => by
       rw [energyFormH1_smul_coefficients, hu v, ← integral_const_mul]
       refine integral_congr_ae ?_
       filter_upwards [Wkp.value_smul_ae m lam⁻¹ F] with x hx
