@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import TauCeti.Analysis.Calculus.Splice
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Instances.Int
