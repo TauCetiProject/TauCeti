@@ -6,7 +6,6 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.Marked.Basic
-import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence.Limit
 
 /-!
 # Uniqueness of marked compact Gromov–Hausdorff limits

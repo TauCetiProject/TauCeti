@@ -7,9 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Cost
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.MeasuredIsometric
-import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence.Limit
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov.Limit
 import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformConvergence
 
 /-!
 # Couplings of vanishing Gromov–Hausdorff–Prokhorov cost
@@ -30,7 +30,8 @@ is not proved here.
 The proof replaces Abraham–Delmas–Hoscheit's finite nets and discrete measures by the
 strict-sublevel correspondences of metric couplings. The isometry obtained from
 `TauCeti.exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion` is measure-preserving by
-`TauCeti.measure_map_eq_of_tendstoUniformly`.
+`TauCeti.measure_map_eq_of_tendstoInMeasure`, after uniform convergence is converted to convergence
+in measure.
 
 ## References
 
@@ -76,9 +77,14 @@ private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
   obtain ⟨U, hU, e, hlim⟩ := exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
     (Filter.Eventually.of_forall fun n ↦ (hC n).1)
     (Filter.Eventually.of_forall hg) hD
-  exact ⟨e, e.continuous.measurable, measure_map_eq_of_tendstoUniformly hf (hε.mono_left hU)
+  exact ⟨e, e.continuous.measurable, measure_map_eq_of_tendstoInMeasure hf (hε.mono_left hU)
     (Filter.Eventually.of_forall fun n ↦ lt_of_le_of_lt le_add_self (hcost n))
-    (Filter.Eventually.of_forall hg') e.continuous.measurable.aemeasurable hlim⟩
+    (by
+      have hset (n : ℕ) : {x | ENNReal.ofReal (ε n) ≤ f n x (g n x)} = ∅ :=
+        Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦ not_le.mpr (hg' n x) hx
+      simp only [hset, measure_empty]
+      exact tendsto_const_nhds)
+    e.continuous.measurable.aemeasurable (hlim.tendstoInMeasure μ)⟩
 
 /-- Arbitrarily small Gromov–Hausdorff–Prokhorov coupling costs between compact metric spaces whose
 open sets are measurable on the source and whose target is Borel, with a finite source measure,
