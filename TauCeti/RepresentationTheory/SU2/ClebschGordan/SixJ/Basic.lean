@@ -38,6 +38,12 @@ symbol `TauCeti.SU2.sixJ a b c d e f` has the doubled spins
   entries in two of its columns [Edmonds, (6.2.5)].
 * `TauCeti.SU2.sixJ_zero`: `{j₁ j₂ j₃; 0 j₃ j₂} = (-1)^{j₁ + j₂ + j₃} / √((2j₂ + 1)(2j₃ + 1))`
   [Edmonds, (6.3.2)]; DLMF 34.5.1.
+* `TauCeti.SU2.recouplingCoefficient_eq_zero_of_not_isTriad`: the selection rule of the
+  recoupling coefficient.
+* `TauCeti.SU2.racahSummand`, `TauCeti.SU2.ite_sixJTerm_eq_racahSummand`: a summand of Racah's
+  form with seven bounds, of which the summand of the 6-j symbol is an instance, and its symmetries
+  `TauCeti.SU2.racahSummand_swap`, `TauCeti.SU2.racahSummand_cycle` and
+  `TauCeti.SU2.racahSummand_reverse` in the bounds.
 
 ## Implementation notes
 
@@ -149,21 +155,40 @@ theorem sixJ_eq_zero_of_not_isTriad {a b c d e f : ℕ}
     sixJ a b c d e f = 0 :=
   ite_eq_right h
 
+/-- **Selection rule**: the recoupling coefficient vanishes unless its four triples are
+admissible. -/
+theorem recouplingCoefficient_eq_zero_of_not_isTriad {a b c e f D I : ℕ}
+    (h : ¬(IsTriad a b e ∧ IsTriad e c D ∧ IsTriad b c f ∧ IsTriad a f D)) :
+    recouplingCoefficient a b c e f D I = 0 := by
+  simp only [not_and_or] at h
+  rcases h with h | h | h | h <;>
+    simp [recouplingCoefficient_def, clebschGordan_eq_zero_of_not_isTriad h]
+
 /-! ### Racah's sum over a symmetric range -/
 
 /-- A summand of Racah's form with lower bounds `α₁, …, α₄` and upper bounds `β₁, β₂, β₃`:
 `(-1)^z (z + 1)! / (Π_r (z - α_r)! Π_s (β_s - z)!)` when `α_r ≤ z ≤ β_s` for all `r`, `s`, and
 `0` otherwise. -/
-private def racahSummand (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) : ℝ :=
+def racahSummand (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) : ℝ :=
   if α₁ ≤ z ∧ α₂ ≤ z ∧ α₃ ≤ z ∧ α₄ ≤ z ∧ z ≤ β₁ ∧ z ≤ β₂ ∧ z ≤ β₃ then
     (-1) ^ z * ((z + 1).factorial : ℝ) /
       (((z - α₁).factorial * (z - α₂).factorial * (z - α₃).factorial * (z - α₄).factorial *
         (β₁ - z).factorial * (β₂ - z).factorial * (β₃ - z).factorial : ℕ) : ℝ)
   else 0
 
+/-- A summand of Racah's form, unfolded. -/
+theorem racahSummand_def (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
+    racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z =
+      if α₁ ≤ z ∧ α₂ ≤ z ∧ α₃ ≤ z ∧ α₄ ≤ z ∧ z ≤ β₁ ∧ z ≤ β₂ ∧ z ≤ β₃ then
+        (-1) ^ z * ((z + 1).factorial : ℝ) /
+          (((z - α₁).factorial * (z - α₂).factorial * (z - α₃).factorial * (z - α₄).factorial *
+            (β₁ - z).factorial * (β₂ - z).factorial * (β₃ - z).factorial : ℕ) : ℝ)
+      else 0 :=
+  (rfl)
+
 /-- `racahSummand` is invariant under the exchange of its second and third lower bounds together
 with the exchange of its second and third upper bounds. -/
-private theorem racahSummand_swap (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
+theorem racahSummand_swap (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
     racahSummand α₁ α₃ α₂ α₄ β₁ β₃ β₂ z = racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
   unfold racahSummand
   refine if_congr ⟨fun ⟨h₁, h₃, h₂, h₄, h₅, h₇, h₆⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩,
@@ -173,7 +198,7 @@ private theorem racahSummand_swap (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z :
 
 /-- `racahSummand` is invariant under a cyclic permutation of its last three lower bounds together
 with a cyclic permutation of its upper bounds. -/
-private theorem racahSummand_cycle (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
+theorem racahSummand_cycle (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
     racahSummand α₁ α₃ α₄ α₂ β₂ β₃ β₁ z = racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
   unfold racahSummand
   refine if_congr ⟨fun ⟨h₁, h₃, h₄, h₂, h₆, h₇, h₅⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩,
@@ -182,7 +207,7 @@ private theorem racahSummand_cycle (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z 
   ring
 
 /-- `racahSummand` is invariant under the reversal of its lower bounds. -/
-private theorem racahSummand_reverse (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
+theorem racahSummand_reverse (α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ) :
     racahSummand α₄ α₃ α₂ α₁ β₁ β₂ β₃ z = racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
   unfold racahSummand
   refine if_congr ⟨fun ⟨h₄, h₃, h₂, h₁, h₅, h₆, h₇⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩,
@@ -202,7 +227,7 @@ private theorem sum_racahSummand_congr {n n' α₁ α₂ α₃ α₄ β₁ β₂
 
 /-- Racah's summand for the 6-j symbol, with the bound `z ≤ (a + b + d + e) / 2` of the range of
 its sum imposed, is a `racahSummand`. -/
-private theorem ite_le_sixJTerm (a b c d e f z : ℕ) :
+theorem ite_sixJTerm_eq_racahSummand (a b c d e f z : ℕ) :
     (if z ≤ (a + b + d + e) / 2 then sixJTerm a b c d e f z else 0) =
       racahSummand ((a + b + c) / 2) ((a + e + f) / 2) ((d + b + f) / 2) ((d + e + c) / 2)
         ((a + b + d + e) / 2) ((b + c + e + f) / 2) ((c + a + f + d) / 2) z := by
@@ -217,7 +242,7 @@ private theorem sum_sixJTerm_eq_sum_racahSummand (a b c d e f : ℕ) :
       ∑ z ∈ range (a + b + c + d + e + f + 1),
         racahSummand ((a + b + c) / 2) ((a + e + f) / 2) ((d + b + f) / 2) ((d + e + c) / 2)
           ((a + b + d + e) / 2) ((b + c + e + f) / 2) ((c + a + f + d) / 2) z := by
-  simp only [← ite_le_sixJTerm]
+  simp only [← ite_sixJTerm_eq_racahSummand]
   rw [← sum_subset (range_subset_range.2 (by omega : (a + b + d + e) / 2 + 1 ≤
     a + b + c + d + e + f + 1)) fun z _ hz ↦ ite_eq_right (by simpa [Nat.lt_succ_iff] using hz)]
   exact sum_congr rfl fun z hz ↦ (ite_eq_left (Nat.lt_succ_iff.1 (mem_range.1 hz))).symm
