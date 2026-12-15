@@ -62,6 +62,12 @@ theorem leftRelationBlock_eq_span :
     leftRelationBlock (B := B) R =
       Submodule.span E ((fun z ↦ z ⊗ₜ[k] (1 : B)) '' (R : Set _)) := (rfl)
 
+/-- A left relation with right coefficient one belongs to the left block. -/
+theorem tmul_one_mem_leftRelationBlock {z} (hz : z ∈ R) :
+    z ⊗ₜ[k] (1 : B) ∈ leftRelationBlock (B := B) R := by
+  rw [leftRelationBlock_eq_span]
+  exact Submodule.subset_span ⟨z, hz, rfl⟩
+
 end Left
 
 section Right
@@ -80,6 +86,12 @@ theorem rightRelationBlock_eq_span :
     rightRelationBlock (A := A) P =
       Submodule.span E ((fun z ↦ (1 : A) ⊗ₜ[k] z) '' (P : Set _)) := (rfl)
 
+/-- A right relation with left coefficient one belongs to the right block. -/
+theorem one_tmul_mem_rightRelationBlock {z} (hz : z ∈ P) :
+    (1 : A) ⊗ₜ[k] z ∈ rightRelationBlock (A := A) P := by
+  rw [rightRelationBlock_eq_span]
+  exact Submodule.subset_span ⟨z, hz, rfl⟩
+
 end Right
 
 variable [Ring A] [Algebra k A] [Ring B] [Algebra k B]
@@ -96,37 +108,17 @@ variable (R : Relations k A V) (P : Relations k B W) (q : k)
 
 local notation "Q" => productRelations R P q
 
-private theorem pure_left {x : L} (hx : x ∈ leftRelationBlock (B := B) R) :
-    (F).symm ((x, 0), (0, 0)) ∈ Q := by
-  let i : L →ₗ[E] U :=
-    (D).symm.toLinearMap ∘ₗ LinearMap.inl E _ _ ∘ₗ LinearMap.inl E _ _
-  have hi (x : L) : i x = (F).symm ((x, 0), (0, 0)) := by
-    simp only [i, LinearMap.comp_apply, LinearMap.inl_apply, LinearEquiv.coe_toLinearMap,
-      fourBlocksBimodule_symm_apply, Prod.mk_zero_zero]
-  rw [← hi]
-  suffices leftRelationBlock (B := B) R ≤ (Q).comap i from this hx
-  rw [leftRelationBlock_eq_span]
-  apply Submodule.span_le.mpr
+private theorem pure_mem_productRelations {X Y : Type*} [AddCommMonoid X] [Module E X]
+    {s : Set Y} {f : Y → X} (i : X →ₗ[E] (L × (V ⊗[k] W)) × ((V ⊗[k] W) × J))
+    {x : X} (hx : x ∈ Submodule.span E (f '' s))
+    (h : ∀ z ∈ s, (F).symm (i (f z)) ∈ Q) : (F).symm (i x) ∈ Q := by
+  let j := (D).symm.toLinearMap ∘ₗ i
+  have hj (t : X) : j t = (F).symm (i t) := by simp [j]
+  rw [← hj]
+  refine (Submodule.image_span_subset j (f '' s) Q).2 ?_ ⟨x, hx, rfl⟩
   rintro _ ⟨z, hz, rfl⟩
-  apply Submodule.mem_comap.mpr
-  rw [hi]
-  exact left_mem_productRelations R P q hz
-
-private theorem pure_right {y : J} (hy : y ∈ rightRelationBlock (A := A) P) :
-    (F).symm ((0, 0), (0, y)) ∈ Q := by
-  let i : J →ₗ[E] U :=
-    (D).symm.toLinearMap ∘ₗ LinearMap.inr E _ _ ∘ₗ LinearMap.inr E _ _
-  have hi (y : J) : i y = (F).symm ((0, 0), (0, y)) := by
-    simp only [i, LinearMap.comp_apply, LinearMap.inr_apply, LinearEquiv.coe_toLinearMap,
-      fourBlocksBimodule_symm_apply, Prod.mk_zero_zero]
-  rw [← hi]
-  suffices rightRelationBlock (A := A) P ≤ (Q).comap i from this hy
-  rw [rightRelationBlock_eq_span]
-  apply Submodule.span_le.mpr
-  rintro _ ⟨z, hz, rfl⟩
-  apply Submodule.mem_comap.mpr
-  rw [hi]
-  exact right_mem_productRelations R P q hz
+  rw [hj]
+  exact h z hz
 
 /-- Membership in the full relation bimodule amounts to two independent pure block conditions
 and one mixed crossing equation. -/
@@ -141,9 +133,9 @@ theorem mem_productRelations_iff {z : U} :
       rcases (mem_relationSet_iff R P q).1 hz with
         ⟨w, hw, rfl⟩ | ⟨w, hw, rfl⟩ | ⟨w, rfl⟩
       · simp only [LinearEquiv.apply_symm_apply]
-        exact ⟨Submodule.subset_span ⟨w, hw, rfl⟩, Submodule.zero_mem _, by simp⟩
+        exact ⟨tmul_one_mem_leftRelationBlock R hw, Submodule.zero_mem _, by simp⟩
       · simp only [LinearEquiv.apply_symm_apply]
-        exact ⟨Submodule.zero_mem _, Submodule.subset_span ⟨w, hw, rfl⟩, by simp⟩
+        exact ⟨Submodule.zero_mem _, one_tmul_mem_rightRelationBlock P hw, by simp⟩
       · simp
     | zero => simp
     | add x y _ _ hx hy =>
@@ -160,8 +152,14 @@ theorem mem_productRelations_iff {z : U} :
       simp only [Prod.smul_fst, Prod.smul_snd, hx.2.2, smul_neg, comm]
   · rintro ⟨h₁, h₂, h₃⟩
     rw [← sum_fourBlocks_symm_of_mixed_eq q h₃]
-    exact (Q).add_mem ((Q).add_mem (pure_left R P q h₁)
-      (mixed_mem_productRelations R P q _)) (pure_right R P q h₂)
+    rw [leftRelationBlock_eq_span] at h₁
+    rw [rightRelationBlock_eq_span] at h₂
+    have hl := pure_mem_productRelations R P q (LinearMap.inl E _ _ ∘ₗ LinearMap.inl E _ _) h₁
+    have hr := pure_mem_productRelations R P q (LinearMap.inr E _ _ ∘ₗ LinearMap.inr E _ _) h₂
+    simp only [LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.inr_apply, Prod.zero_eq_mk]
+      at hl hr
+    exact (Q).add_mem ((Q).add_mem (hl fun _ hz ↦ left_mem_productRelations R P q hz)
+      (mixed_mem_productRelations R P q _)) (hr fun _ hz ↦ right_mem_productRelations R P q hz)
 
 /-- The crossing equation holds throughout the enveloping algebra span of the relations. -/
 theorem mixed_components_of_mem {z : U} (hz : z ∈ Q) :

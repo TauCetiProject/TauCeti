@@ -91,7 +91,7 @@ private theorem external_apply (z : D) (x : X) :
   rw [external_apply, pairValues_tmul]
 
 /-- The external dual map intertwines the left action on functional values. -/
-theorem external_smul (c : C) (z : D) (x : X) :
+@[simp] theorem external_smul (c : C) (z : D) (x : X) :
     external k A B M N (c • z) x = c * external k A B M N z x := by
   simp only [external_apply]
   simpa only [LinearMap.flip_apply, AlgHom.id_apply] using
@@ -175,7 +175,7 @@ local instance (priority := 100) : Module Cᵐᵒᵖ D :=
   Algebra.TensorProduct.External.rightAction k A B F G
 
 /-- Right scalars on the external dual act by the left action on its arguments. -/
-theorem external_op_smul (c : C) (z : D) (x : X) :
+@[simp] theorem external_op_smul (c : C) (z : D) (x : X) :
     external k A B M N (op c • z) x = external k A B M N z (c • x) := by
   induction c using TensorProduct.inductionOn with
   | add a b ha hb => simp only [op_add, add_smul, map_add, LinearMap.add_apply, ha, hb]

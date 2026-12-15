@@ -123,7 +123,7 @@ attribute [local instance 100] leftModule rightModule leftIsScalarTower rightIsS
 variable [SMulCommClass A Aᵐᵒᵖ V] [SMulCommClass B Bᵐᵒᵖ W]
 
 /-- The left outer action operates componentwise under the four-block decomposition. -/
-theorem fourBlocks_smul (c : C) (z : U) : F (c • z) = c • F z := by
+@[simp] theorem fourBlocks_smul (c : C) (z : U) : F (c • z) = c • F z := by
   induction c using TensorProduct.inductionOn with
   | add a b ha hb => rw [add_smul, map_add, ha, hb, add_smul]
   | tmul a b =>
@@ -133,7 +133,7 @@ theorem fourBlocks_smul (c : C) (z : U) : F (c • z) = c • F z := by
       simp [mul_assoc, mul_smul, smul_comm a (op c') v, smul_comm b (op d') w]
 
 /-- The right outer action operates componentwise under the four-block decomposition. -/
-theorem fourBlocks_op_smul (c : C) (z : U) : F (op c • z) = op c • F z := by
+@[simp] theorem fourBlocks_op_smul (c : C) (z : U) : F (op c • z) = op c • F z := by
   induction c using TensorProduct.inductionOn with
   | add a b ha hb => rw [op_add, add_smul, map_add, ha, hb, add_smul]
   | tmul a b =>
@@ -145,12 +145,12 @@ theorem fourBlocks_op_smul (c : C) (z : U) : F (op c • z) = op c • F z := by
 local notation "E" => C ⊗[k] Cᵐᵒᵖ
 
 /-- The four-block decomposition intertwines the actions of the enveloping algebra. -/
-theorem fourBlocks_enveloping_smul (c : E) (z : U) : F (c • z) = c • F z := by
+@[simp] theorem fourBlocks_enveloping_smul (c : E) (z : U) : F (c • z) = c • F z := by
   let f := Algebra.TensorProduct.linearMapOfFactors (A := C) (B := Cᵐᵒᵖ) U (F).toLinearMap
-    (fun a z ↦ by ext <;> simp [TensorProduct.Algebra.smul_def, fourBlocks_smul])
+    (fun a z ↦ by ext <;> simp [TensorProduct.Algebra.smul_def])
     (fun b z ↦ by
       obtain ⟨b, rfl⟩ := op_surjective b
-      ext <;> simp [TensorProduct.Algebra.smul_def, fourBlocks_op_smul])
+      ext <;> simp [TensorProduct.Algebra.smul_def])
   simpa only [f, Algebra.TensorProduct.linearMapOfFactors_apply, LinearEquiv.coe_toLinearMap]
     using f.map_smul c z
 

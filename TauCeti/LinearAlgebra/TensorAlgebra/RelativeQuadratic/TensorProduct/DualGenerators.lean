@@ -50,28 +50,42 @@ local notation "mkD" => GeneratorModule.mk k A B F J
 
 attribute [local instance 100] Algebra.TensorProduct.External.rightAction
 
-/-- The product of the two dual generator families maps to the right dual of the
-product generators, using the external pairing on each summand. -/
-def generatorDualMap : Gd →ₗ[k] BimoduleRightDual C G := by
-  let e : G ≃ₗ[Cᵐᵒᵖ] (V ⊗[k] B) × (A ⊗[k] W) :=
+private def generatorDualSource : Gd ≃ₗ[k]
+    (F ⊗[k] BimoduleRightDual B B) × (BimoduleRightDual A A ⊗[k] J) :=
+  (generatorEquiv k A B F J).trans <|
+    (TensorProduct.congr (LinearEquiv.refl k F)
+      (AlgEquiv.moduleEndSelfOp k (A := B)).toLinearEquiv).prodCongr
+    (TensorProduct.congr (AlgEquiv.moduleEndSelfOp k (A := A)).toLinearEquiv
+      (LinearEquiv.refl k J))
+
+private def generatorDualTarget :
+    (BimoduleRightDual C (V ⊗[k] B) × BimoduleRightDual C (A ⊗[k] W)) ≃ₗ[k]
+      BimoduleRightDual C G :=
+  let coordinates : G ≃ₗ[Cᵐᵒᵖ] (V ⊗[k] B) × (A ⊗[k] W) :=
     { __ := (generatorEquiv k A B V W).toAddEquiv
       map_smul' := generatorEquiv_op_smul k A B V W }
-  let l := TensorProduct.congr (LinearEquiv.refl k F)
-    (AlgEquiv.moduleEndSelfOp k (A := B)).toLinearEquiv
-  let r := TensorProduct.congr (AlgEquiv.moduleEndSelfOp k (A := A)).toLinearEquiv
-    (LinearEquiv.refl k J)
-  let source := (generatorEquiv k A B F J).trans (l.prodCongr r)
-  let target := (LinearMap.coprodEquiv k).trans (LinearEquiv.congrLeft C k e.symm)
-  exact target.toLinearMap ∘ₗ
-    (external k A B V B).prodMap (external k A B A W) ∘ₗ source.toLinearMap
+  (LinearMap.coprodEquiv k).trans (LinearEquiv.congrLeft C k coordinates.symm)
+
+/-- The product of the two dual generator families maps to the right dual of the
+product generators, using the external pairing on each summand. -/
+def generatorDualMap : Gd →ₗ[k] BimoduleRightDual C G :=
+  (generatorDualTarget k A B V W).toLinearMap ∘ₗ
+    (external k A B V B).prodMap (external k A B A W) ∘ₗ
+    (generatorDualSource k A B V W).toLinearMap
 
 local notation "e" => generatorDualMap k A B V W
+
+private theorem coe_generatorDualMap :
+    ⇑e = generatorDualTarget k A B V W ∘
+      Prod.map (external k A B V B) (external k A B A W) ∘ generatorDualSource k A B V W := by
+  simp only [generatorDualMap, LinearMap.coe_comp, LinearMap.coe_prodMap,
+    LinearEquiv.coe_toLinearMap]
 
 /-- Evaluation on elementary coordinates keeps the order of the coefficients in both bases. -/
 @[simp] theorem generatorDualMap_apply (f : F) (g : J) (a c : A) (b d : B) (v : V) (w : W) :
     e (mkD (f ⊗ₜ[k] b) (a ⊗ₜ[k] g)) (mkG (v ⊗ₜ[k] d) (c ⊗ₜ[k] w)) =
       (f v ⊗ₜ[k] (b * d)) + ((a * c) ⊗ₜ[k] g w) := by
-  simp [generatorDualMap]
+  simp [coe_generatorDualMap, generatorDualSource, generatorDualTarget]
 
 /-- A functional on the product generators reads only its first summand on a left input. -/
 @[simp] theorem generatorDualMap_apply_left (f : F) (g : J) (a : A) (b d : B) (v : V) :
@@ -94,7 +108,7 @@ local notation "e" => generatorDualMap k A B V W
   simpa using generatorDualMap_apply k A B V W 0 g a c 0 d v w
 
 /-- Left scalars multiply values in the product base. -/
-theorem generatorDualMap_smul (c : C) (z : Gd) : e (c • z) = c • e z := by
+@[simp] theorem generatorDualMap_smul (c : C) (z : Gd) : e (c • z) = c • e z := by
   apply LinearMap.ext
   intro x
   rw [LinearMap.smul_apply, smul_eq_mul]
@@ -123,8 +137,7 @@ def generatorDualEquiv : Gd ≃ₗ[k] BimoduleRightDual C G := by
   let : Module.Free Aᵐᵒᵖ A := .of_equiv (opLinearEquiv Aᵐᵒᵖ).symm
   let : Module.Finite Bᵐᵒᵖ B := .equiv (opLinearEquiv Bᵐᵒᵖ).symm
   let : Module.Free Bᵐᵒᵖ B := .of_equiv (opLinearEquiv Bᵐᵒᵖ).symm
-  simp only [generatorDualMap, LinearMap.coe_comp, LinearMap.coe_prodMap,
-    LinearEquiv.coe_toLinearMap]
+  rw [coe_generatorDualMap]
   exact (LinearEquiv.bijective _).comp
     (((external_bijective k A B V B).prodMap (external_bijective k A B A W)).comp
       (LinearEquiv.bijective _))
@@ -144,7 +157,7 @@ variable [Module A V] [IsScalarTower k A V] [SMulCommClass A Aᵐᵒᵖ V]
   [Module B W] [IsScalarTower k B W] [SMulCommClass B Bᵐᵒᵖ W]
 
 /-- Right scalars act on functionals by precomposition with the left action. -/
-theorem generatorDualMap_op_smul (c : C) (z : Gd) : e (op c • z) = op c • e z := by
+@[simp] theorem generatorDualMap_op_smul (c : C) (z : Gd) : e (op c • z) = op c • e z := by
   apply LinearMap.ext
   intro x
   rw [op_smul_apply]
