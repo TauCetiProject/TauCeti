@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Analysis.InnerProductSpace.KyFan
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
