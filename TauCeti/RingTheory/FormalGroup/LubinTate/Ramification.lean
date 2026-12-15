@@ -20,14 +20,15 @@ of degree `(q - 1) q ^ (m - 1)` with constant coefficient `π`
 (`TauCeti.IsLubinTatePolynomial.exists_isEisensteinAt_aeval_eq_zero`), which is its minimal
 polynomial. This file draws the two consequences of that Eisenstein equation.
 
-* **`π` is a norm from every level.** If `L = K(t)`, the norm of `-t` from `L` to `K` is `π`:
+* **`π` is a norm from `K(t)`.** If `L = K(t)`, the norm of `-t` from `L` to `K` is `π`:
   up to the sign `(-1) ^ [L : K]`, the norm of `t` is the constant coefficient of its minimal
   polynomial. So `π` lies in the norm group `N_{L/K}(Lˣ)`. By local class field theory this says
-  that the Artin symbol of `π` is trivial on every Lubin–Tate division field for `π`.
+  that the Artin symbol of `π` is trivial on `K(t)`.
 * **Total ramification.** If `K` is a nonarchimedean local field and `L = K(t)` is a
   nonarchimedean local field over it, then `L/K` is totally ramified of degree
   `(q - 1) q ^ (m - 1)`, the root `t` is a uniformizer of `L`, and it generates `𝒪[L]` as an
-  `𝒪[K]`-algebra. When `K` is complete, `L` contains every root of `f^{∘m}`
+  `𝒪[K]`-algebra. When `K` is complete and `q` is the cardinality of the residue field, `L`
+  contains every root of `f^{∘m}`
   (`TauCeti.IsLubinTatePolynomial.mem_adjoin_simple_of_aeval_iterate_eq_zero`), so this describes
   the division field `K(F_f[π^m])`.
 
@@ -93,9 +94,9 @@ theorem norm_neg_eq_of_adjoin_eq_top (hπ : Irreducible π) (hf : IsLubinTatePol
   rw [← zero_sub, ← map_zero (algebraMap K L), ← hgen', pb.norm_algebraMap_sub_gen, hgen',
     ← coeff_zero_eq_eval_zero, coeff_zero_minpoly hπ hf ht ht']
 
-/-- **`π` is a norm from every Lubin–Tate division field.** If `t` is a root of the `m`-th iterate
-of a Lubin–Tate polynomial for a uniformizer `π`, but not of the `(m - 1)`-st, and `t` generates
-`L` over `K`, then every `ϖ ∈ Kˣ` equal to `π` lies in the norm group `N_{L/K}(Lˣ)`. -/
+/-- **`π` is a norm from `K(t)`.** If `t` is a root of the `m`-th iterate of a Lubin–Tate
+polynomial for a uniformizer `π`, but not of the `(m - 1)`-st, and `t` generates `L` over `K`, then
+every `ϖ ∈ Kˣ` equal to `π` lies in the norm group `N_{L/K}(Lˣ)`. -/
 theorem mem_normGroup_of_adjoin_eq_top [Module.Finite K L] (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π q f) (ht : aeval t (f.comp^[m] X) = 0)
     (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) (hgen : K⟮t⟯ = ⊤) {ϖ : Kˣ}
