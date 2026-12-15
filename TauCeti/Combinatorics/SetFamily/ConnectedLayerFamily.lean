@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.SetFamily.Compression.Down
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Finset.Powerset
-import Mathlib.Order.Interval.Finset.Nat
 import TauCeti.Data.Fin.PrefixCount
 
 /-!
