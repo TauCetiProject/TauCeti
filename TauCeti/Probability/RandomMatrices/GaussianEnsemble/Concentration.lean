@@ -9,16 +9,18 @@ public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargeDeviation
 import TauCeti.Analysis.Matrix.HoffmanWielandt
-import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Concentration of the eigenvalues of the GOE and GUE
 
 Each entry of the matrix `TauCeti.Probability.gaussianEnsemble β N g` has squared modulus at most
 `(g (i, j) ² + g (j, i) ²) / N`, so its Frobenius norm is at most `√(2 / N)` times the Euclidean
-norm of the array `g`. By the Hoffman–Wielandt inequality every ordered eigenvalue, and the
-largest eigenvalue `λ_max`, is therefore a `√2 / √N`-Lipschitz function of `g`. When `g` has
-independent standard Gaussian coordinates, the dimension-free Gaussian concentration inequality
+norm of the array `g`. By the Hoffman–Wielandt inequality, every ordered eigenvalue and the
+largest eigenvalue `λ_max` of a Hermitian matrix move by at most the Frobenius norm of a Hermitian
+perturbation (`Matrix.IsHermitian.abs_eigenvalues₀_sub_le_frobenius_norm_sub` and
+`Matrix.IsHermitian.abs_iSup_eigenvalues_sub_le_frobenius_norm_sub`), so each of them is a
+`√2 / √N`-Lipschitz function of `g`. When `g` has independent standard Gaussian coordinates, the
+dimension-free Gaussian concentration inequality
 (`TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_of_hasLaw_pi`) shows
 that each of them deviates from its mean by at least `t` with probability at most
 `2 exp (-N t² / 4)`: the eigenvalues fluctuate on the scale `N^(-1/2)` at most, with tails at
@@ -41,13 +43,14 @@ were at most `x`, then `λ_max` would exceed `(x + 2) / 2` with probability at m
   `TauCeti.Probability.lipschitzWith_iSup_eigenvalues_gaussianEnsemble`: the ordered eigenvalues
   and the largest eigenvalue are `√2 / √N`-Lipschitz in the Euclidean coordinates `g`.
 * `TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_sqrt_two_div`: every
-  `√2 / √N`-Lipschitz function of a standard Gaussian array has tail `2 exp (-N t² / 4)`.
+  `√2 / √N`-Lipschitz function of an array of independent standard Gaussians has tail
+  `2 exp (-N t² / 4)`.
 * `TauCeti.Probability.measureReal_abs_eigenvalues₀_gaussianEnsemble_sub_integral_ge_le` and
   `TauCeti.Probability.measureReal_abs_iSup_eigenvalues_gaussianEnsemble_sub_integral_ge_le`:
   Gaussian concentration of the ordered eigenvalues and of `λ_max` about their means, with
   tail `2 exp (-N t² / 4)`.
 * `TauCeti.Probability.eventually_lt_integral_iSup_eigenvalues_gaussianEnsemble`: for `x < 2`
-  the mean of `λ_max` eventually exceeds `x`.
+  the mean of `λ_max` eventually exceeds `x`, so it is asymptotically at least the edge `2`.
 
 ## References
 
@@ -74,16 +77,10 @@ theorem norm_gaussianEnsemble_apply_sq_le (g : Fin n × Fin n → ℝ) (i j : Fi
     ‖gaussianEnsemble β n g i j‖ ^ 2 ≤ (g (i, j) ^ 2 + g (j, i) ^ 2) / n := by
   have hn : (0 : ℝ) < n := by exact_mod_cast i.pos
   have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-  rw [gaussianEnsemble_apply, norm_mul, mul_pow, norm_inv, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt hn.le, inv_mul_eq_div]
-  gcongr
-  have ha := sq_nonneg (g (i, j))
-  have hb := sq_nonneg (g (j, i))
-  split_ifs <;> (try subst_vars) <;>
-    simp only [norm_div, div_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs, mul_pow, h2,
-      Complex.sq_norm, Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.sub_re,
-      Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
-      Complex.ofReal_re, Complex.ofReal_im] <;>
+  -- Rewrite each of the six entry kinds by its `@[simp]` formula, then compare the numerators.
+  rcases lt_trichotomy i j with h | h | h <;> by_cases hβ : β = 1 <;>
+    simp [h, hβ, h2, hn, ← div_eq_inv_mul, div_pow, mul_pow, div_le_div_iff_of_pos_right,
+      Complex.sq_norm, Complex.normSq_apply] <;>
     nlinarith
 
 /-- The Frobenius norm of `gaussianEnsemble β n g` is at most `√(2 / n)` times the Euclidean norm
@@ -118,48 +115,34 @@ theorem lipschitzWith_eigenvalues₀_gaussianEnsemble (β n : ℕ)
     (k : Fin (Fintype.card (Fin n))) :
     LipschitzWith (NNReal.sqrt 2 / NNReal.sqrt n)
       (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
-        (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues₀ k) := by
-  refine lipschitzWith_iff_norm_sub_le.mpr fun x y ↦ le_of_sq_le_sq ?_ (by positivity)
-  rw [Real.norm_eq_abs, sq_abs]
-  calc _ ≤ ∑ i, ((isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues₀ i -
-        (isHermitian_gaussianEnsemble β n y.ofLp).eigenvalues₀ i) ^ 2 :=
-        Finset.single_le_sum (fun i _ ↦ sq_nonneg _) (Finset.mem_univ k)
-    _ ≤ ‖gaussianEnsemble β n x.ofLp - gaussianEnsemble β n y.ofLp‖ ^ 2 :=
-        (isHermitian_gaussianEnsemble β n x.ofLp).sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq
-          (isHermitian_gaussianEnsemble β n y.ofLp)
-    _ ≤ _ := by
-        gcongr
-        exact lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y
+        (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues₀ k) :=
+  lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
+    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_eigenvalues₀_sub_le_frobenius_norm_sub
+      (isHermitian_gaussianEnsemble β n y.ofLp) k).trans
+      (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
 
 /-- The largest eigenvalue `⨆ i, λᵢ` of `gaussianEnsemble β n g` is a `√2 / √n`-Lipschitz function
 of the Euclidean coordinates `g`. -/
 theorem lipschitzWith_iSup_eigenvalues_gaussianEnsemble (β n : ℕ) :
     LipschitzWith (NNReal.sqrt 2 / NNReal.sqrt n)
       (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
-        ⨆ i, (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues i) := by
-  rcases isEmpty_or_nonempty (Fin n) with hn | hn
-  · simpa only [Real.iSup_of_isEmpty] using LipschitzWith.const' 0
-  have h := lipschitzWith_finset_sup'_apply Finset.univ_nonempty
-    (K := fun _ ↦ NNReal.sqrt 2 / NNReal.sqrt n)
-    (f := fun i (x : EuclideanSpace ℝ (Fin n × Fin n)) ↦
-      (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues i) fun i _ ↦ ?_
-  · simpa only [Finset.sup_const Finset.univ_nonempty, Finset.sup'_univ_eq_ciSup] using h
-  -- Each eigenvalue is an ordered eigenvalue, which is Lipschitz.
-  obtain ⟨k, rfl⟩ :=
-    (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin n)))).surjective i
-  simpa only [Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq] using
-    lipschitzWith_eigenvalues₀_gaussianEnsemble β n k
+        ⨆ i, (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues i) :=
+  lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
+    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_iSup_eigenvalues_sub_le_frobenius_norm_sub
+      (isHermitian_gaussianEnsemble β n y.ofLp)).trans
+      (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- **Gaussian concentration at the scale of the GOE and GUE.** Let the array `G` have independent
-standard Gaussian coordinates, and let `F` be `√2 / √n`-Lipschitz for the Euclidean norm, as every
-ordered eigenvalue of `gaussianEnsemble β n` is
-(`TauCeti.Probability.lipschitzWith_eigenvalues₀_gaussianEnsemble`). Then `F` evaluated at `G`
-deviates from its mean by at least `t ≥ 0` with probability at most `2 exp (-n t² / 4)`. -/
-theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_sqrt_two_div
-    {G : Ω → Fin n × Fin n → ℝ} (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    {F : EuclideanSpace ℝ (Fin n × Fin n) → ℝ}
+/-- **Gaussian concentration at the scale of the GOE and GUE.** Let the array `G`, indexed by a
+finite type `ι`, have independent standard Gaussian coordinates, and let `F` be
+`√2 / √n`-Lipschitz for the Euclidean norm. Then `F` evaluated at `G` deviates from its mean by
+at least `t ≥ 0` with probability at most `2 exp (-n t² / 4)`. For `ι = Fin n × Fin n`, every
+ordered eigenvalue of `gaussianEnsemble β n` is such an `F`
+(`TauCeti.Probability.lipschitzWith_eigenvalues₀_gaussianEnsemble`). -/
+theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_sqrt_two_div {ι : Type*} [Fintype ι]
+    {G : Ω → ι → ℝ} (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P)
+    {F : EuclideanSpace ℝ ι → ℝ}
     (hF : LipschitzWith (NNReal.sqrt 2 / NNReal.sqrt n) F) {t : ℝ} (ht : 0 ≤ t) :
     P.real {ω | t ≤ |F (WithLp.toLp 2 (G ω)) - ∫ ω', F (WithLp.toLp 2 (G ω')) ∂P|} ≤
       2 * Real.exp (-(n * t ^ 2) / 4) := by
@@ -217,11 +200,12 @@ private lemma tendsto_exp_neg_mul_sq_add_two_mul_exp_neg {c a : ℝ} (hc : 0 < c
   congr 2
   ring
 
-/-- **The mean of the GOE and GUE largest eigenvalue reaches the edge.** Let each array `G n` have
-independent standard Gaussian coordinates. For every `x < 2`, the mean of the largest eigenvalue
-of `gaussianEnsemble β N (G n)`, `N = n + 1`, eventually exceeds `x`: the left tail of `λ_max` at
-speed `N²` and its concentration at speed `N` leave no room for a mean at most `x`. This holds
-for every `β`, since `gaussianEnsemble β` is the GOE for `β = 1` and the GUE otherwise. -/
+/-- **The mean of the GOE and GUE largest eigenvalue is asymptotically at least the edge `2`.**
+Let each array `G n` have independent standard Gaussian coordinates. For every `x < 2`, the mean
+of the largest eigenvalue of `gaussianEnsemble β N (G n)`, `N = n + 1`, eventually exceeds `x`:
+the left tail of `λ_max` at speed `N²` and its concentration at speed `N` leave no room for a mean
+at most `x`. This holds for every `β`, since `gaussianEnsemble β` is the GOE for `β = 1` and the
+GUE otherwise. -/
 theorem eventually_lt_integral_iSup_eigenvalues_gaussianEnsemble
     {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) {x : ℝ} (hx : x < 2) :
@@ -248,10 +232,8 @@ theorem eventually_lt_integral_iSup_eigenvalues_gaussianEnsemble
     refine (measureReal_mono (s₁ := {ω | y < f ω}) fun ω hω ↦ ?_).trans
       (measureReal_abs_iSup_eigenvalues_gaussianEnsemble_sub_integral_ge_le (β := β) (hG n)
         (t := y - x) (sub_nonneg.2 hxy.le))
-    have hω : y < f ω := hω
-    have hdev : y - x ≤ |f ω - ∫ ω', f ω' ∂P| :=
-      (by linarith : y - x ≤ f ω - ∫ ω', f ω' ∂P).trans (le_abs_self _)
-    exact hdev
+    rw [Set.mem_ofPred_eq] at hω ⊢
+    exact (by linarith : y - x ≤ f ω - ∫ ω', f ω' ∂P).trans (le_abs_self _)
   have hone : P.real Set.univ ≤ P.real {ω | f ω ≤ y} + P.real {ω | y < f ω} :=
     (measureReal_mono fun ω _ ↦ (le_or_gt (f ω) y).imp id id).trans (measureReal_union_le _ _)
   rw [probReal_univ] at hone

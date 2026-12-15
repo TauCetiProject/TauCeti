@@ -39,6 +39,10 @@ marginal, which is the one-dimensional standard Gaussian, so it is at least `1` 
   constant `C` is admissible iff `1 ≤ C`.
 * `TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian`:
   Gaussian concentration of Lipschitz functions about their mean.
+* `TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_of_hasLaw_pi`:
+  the same concentration for a Lipschitz function of an array with independent standard Gaussian
+  coordinates (a `HasLaw` to `Measure.pi fun _ ↦ gaussianReal 0 1`), transported along
+  `map_pi_eq_stdGaussian`.
 * `TauCeti.Probability.logSobolevInequality_multivariateGaussian`: the Gaussian with covariance
   matrix `S` satisfies the inequality with constant the `L²` operator norm of `S`, by
   `MeasureTheory.Measure.LogSobolevInequality.map_continuousLinearMap`: the law is the image of

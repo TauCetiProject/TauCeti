@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HoffmanWielandt.Basic
 public import TauCeti.Analysis.InnerProductSpace.HoffmanWielandt.Singular
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # The Hoffman–Wielandt inequality for Hermitian matrices
@@ -38,6 +39,9 @@ map `A ↦ ∫ f dL_A` is a Lipschitz function of the matrix entries.
 
 * `Matrix.IsHermitian.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq`: the Hoffman–Wielandt
   inequality `∑ᵢ (λᵢ(A) - λᵢ(B))² ≤ ‖A - B‖_F²`.
+* `Matrix.IsHermitian.abs_eigenvalues₀_sub_le_frobenius_norm_sub` and
+  `Matrix.IsHermitian.abs_iSup_eigenvalues_sub_le_frobenius_norm_sub`: each sorted eigenvalue,
+  and the largest eigenvalue, moves by at most `‖A - B‖_F`.
 * `Matrix.sum_sq_singularValues_toEuclideanLin_sub_le_frobenius_norm_sub_sq`: the rectangular
   singular-value Hoffman–Wielandt inequality.
 * `Matrix.norm_integral_spectralMeasure_sub_integral_spectralMeasure_le`: for a `K`-Lipschitz
@@ -91,6 +95,32 @@ theorem IsHermitian.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq (hA : A.I
     LinearMap.IsSymmetric.sum_sq_eigenvalues_sub_le_sum_sq_norm_apply
       (isSymmetric_toEuclideanLin_iff.mpr hA) (isSymmetric_toEuclideanLin_iff.mpr hB)
       finrank_euclideanSpace e
+
+/-- Each sorted eigenvalue of a Hermitian matrix moves by at most the Frobenius norm of a
+Hermitian perturbation: `|λₖ(A) - λₖ(B)| ≤ ‖A - B‖_F`. -/
+theorem IsHermitian.abs_eigenvalues₀_sub_le_frobenius_norm_sub (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (k : Fin (Fintype.card n)) :
+    |hA.eigenvalues₀ k - hB.eigenvalues₀ k| ≤ ‖A - B‖ := by
+  rw [← sq_le_sq₀ (abs_nonneg _) (norm_nonneg _), sq_abs]
+  exact (Finset.single_le_sum (fun i _ ↦ sq_nonneg (hA.eigenvalues₀ i - hB.eigenvalues₀ i))
+    (Finset.mem_univ k)).trans (hA.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq hB)
+
+/-- The largest eigenvalue `⨆ i, λᵢ` of a Hermitian matrix moves by at most the Frobenius norm
+of a Hermitian perturbation: `|λ_max(A) - λ_max(B)| ≤ ‖A - B‖_F`. -/
+theorem IsHermitian.abs_iSup_eigenvalues_sub_le_frobenius_norm_sub (hA : A.IsHermitian)
+    (hB : B.IsHermitian) :
+    |(⨆ i, hA.eigenvalues i) - ⨆ i, hB.eigenvalues i| ≤ ‖A - B‖ := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp only [Real.iSup_of_isEmpty, sub_zero, abs_zero, norm_nonneg]
+  -- On Hermitian matrices each eigenvalue is `1`-Lipschitz, hence so is their maximum.
+  have h := TauCeti.lipschitzWith_finset_sup'_apply (X := {A : Matrix n n 𝕜 // A.IsHermitian})
+    Finset.univ_nonempty (K := fun _ ↦ 1) (f := fun i A ↦ A.property.eigenvalues i) fun i _ ↦
+      LipschitzWith.of_dist_le_mul fun A B ↦ by
+        simpa only [← eigenvalues₀_equivOfCardEq_symm, Subtype.dist_eq, dist_eq_norm,
+          Real.norm_eq_abs, NNReal.coe_one, one_mul] using
+          A.property.abs_eigenvalues₀_sub_le_frobenius_norm_sub B.property _
+  simpa only [Finset.sup_const Finset.univ_nonempty, Finset.sup'_univ_eq_ciSup, Subtype.dist_eq,
+    dist_eq_norm, Real.norm_eq_abs, NNReal.coe_one, one_mul] using h.dist_le_mul ⟨A, hA⟩ ⟨B, hB⟩
 
 /-- Integrals of a `K`-Lipschitz function against empirical spectral measures are Lipschitz in
 the matrix: `‖∫ f dL_A - ∫ f dL_B‖ ≤ K ‖A - B‖_F / √n`, for Hermitian `A` and `B` of size `n`. -/
