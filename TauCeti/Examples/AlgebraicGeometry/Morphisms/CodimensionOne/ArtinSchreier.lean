@@ -317,7 +317,7 @@ private theorem not_isTamelyRamifiedInCodimOne [IsNoetherianRing A] (ht : t ∈ 
   have := AdjoinRoot.isIntegral_of_monic hmonic
   have := AdjoinRoot.faithfulSMul_of_monic_of_degree_pos hmonic
     (natDegree_pos_iff_degree_pos.mp (by rw [natDegree_model t (by omega : 1 ≤ p)]; omega))
-  obtain ⟨ξ, hξ, y, sp⟩ := exists_specializes_of_notMem_basicOpen (B := Model t p) ht htu rfl rfl
+  obtain ⟨ξ, hξ, y, sp⟩ := exists_notMem_basicOpen_specializes (B := Model t p) ht htu rfl rfl
   -- There `κ(y)` is generated over the fraction field of `𝒪_{Spec A, ξ}` by a root of the
   -- Eisenstein polynomial `u ^ p + t u ^ (p - 1) - t`, whose degree `p` vanishes in `A`.
   refine absurd (h ξ hξ y sp) (residueField_adjoinRoot_induction ht

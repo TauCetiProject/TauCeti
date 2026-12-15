@@ -116,7 +116,7 @@ theorem standardTameCover_isUnramifiedInCodimOne_iff [IsNoetherianRing A]
   have := AdjoinRoot.faithfulSMul_of_monic_of_degree_pos hmonic
     (by rw [degree_X_pow_sub_C (Nat.pos_of_ne_zero he)]; exact_mod_cast Nat.pos_of_ne_zero he)
   obtain ⟨ξ, hξ, y, sp⟩ :=
-    exists_specializes_of_notMem_basicOpen (B := standardTameCover A f e) hf hfu rfl rfl
+    exists_notMem_basicOpen_specializes (B := standardTameCover A f e) hf hfu rfl rfl
   exact (isTamelyRamifiedWRT_iff_and_isUnramifiedWRT_iff hf rfl rfl ξ hξ y sp).2.mp (h ξ hξ y sp)
 
 end TauCeti.AlgebraicGeometry

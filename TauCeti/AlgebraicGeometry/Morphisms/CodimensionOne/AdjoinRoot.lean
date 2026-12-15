@@ -31,7 +31,7 @@ a discrete valuation ring and a field generated over its fraction field by a roo
 * `TauCeti.AlgebraicGeometry.residueField_adjoinRoot_induction`: a property of the extension
   `κ(y)` of `𝒪_{Spec A, ξ}`, for `B = A[X] ⧸ (g)`, holds if it holds for every extension generated
   by a root of `g` over the fraction field of a discrete valuation ring with uniformizer `t`.
-* `TauCeti.AlgebraicGeometry.exists_specializes_of_notMem_basicOpen`: if `t` is not a unit and
+* `TauCeti.AlgebraicGeometry.exists_notMem_basicOpen_specializes`: if `t` is not a unit and
   `A → B` is injective and integral, such a pair `ξ ∉ D(t)` and `y` exists.
 
 ## References
@@ -122,7 +122,7 @@ nonzerodivisor of a Noetherian ring `A` and `A → B` an injective integral ring
 codimension-one point `ξ ∉ D(t)` of `Spec A` and a point `y` of the restriction to `D(t)` of
 `Spec B → Spec A` whose image generizes `ξ`: take `ξ` a minimal prime over `t` and `y` a point
 lying over a minimal prime of `A` contained in `ξ`, which avoids the nonzerodivisor `t`. -/
-theorem exists_specializes_of_notMem_basicOpen [IsNoetherianRing A] {t : A}
+theorem exists_notMem_basicOpen_specializes [IsNoetherianRing A] {t : A}
     (ht : t ∈ nonZeroDivisors A) (htu : ¬IsUnit t) {B : Type u} [CommRing B] [Algebra A B]
     [Algebra.IsIntegral A B] [FaithfulSMul A B] {ρ : Spec (.of B) ⟶ Spec (.of A)}
     (hρ : ρ = Spec.map (CommRingCat.ofHom (algebraMap A B)))
