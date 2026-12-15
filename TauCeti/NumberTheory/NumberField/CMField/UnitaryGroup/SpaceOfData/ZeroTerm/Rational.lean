@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.SiegelParabolic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Determinant
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 
 /-!
 # Invariance of theta values under rational points of a split space
@@ -87,7 +87,8 @@ theorem slice_rationalVectors_dataWeilRep_rationalEmbedding_levi (a : GL p E)
       W.dataWeilRep s₀ h₄ h₇ (V₀.rationalEmbedding γ₀) (D.slice W μ θ θ₀
         ((FramedHermitianSpace.standard E p).rationalVectors ((a : Matrix p p E)ᴴ *ᵥ ξ)) f) := by
   rw [← D.adelicLevi_eq_rationalEmbedding, D.slice_dataWeilRep_adelicLevi W μ hθ h₄ h₇ hθ₀,
-    NumberField.IdeleClassGroup.coe_ofInfiniteIdele_det_map_mul_coe_ofFiniteIdele_det_map (𝓞 E),
+    GeneralLinearGroup.map_det, GeneralLinearGroup.map_det,
+    NumberField.IdeleClassGroup.coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map (𝓞 E),
     map_one, Units.val_one, inv_one, one_smul,
     ← FramedHermitianSpace.adelicMulVec_map_rationalVectors_standard]
   simp only [GeneralLinearGroup.val_map_apply,
