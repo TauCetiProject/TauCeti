@@ -221,6 +221,8 @@ theorem isGlobalMarkov_moussourisLaw :
   obtain ⟨-, h1, h3⟩ := hsep.eq_add_two_and_mem_of_cycleGraph_four (mem_coe.2 ha)
     (mem_coe.2 hb) (fun h => haS (mem_coe.1 h)) fun h => hbS (mem_coe.1 h)
   have hAB : A ∩ B ⊆ S := by simpa only [← coe_inter, coe_subset] using hsep.inter_subset
+  rw [mem_coe] at h1 h3
+  -- In each case `a + 1` and `a + 3` evaluate to the numerals that the lemmas take.
   fin_cases a
   · exact condIndep_moussourisLaw_of_one_mem_of_three_mem hAB h1 h3
   · exact condIndep_moussourisLaw_of_zero_mem_of_two_mem hAB h3 h1
