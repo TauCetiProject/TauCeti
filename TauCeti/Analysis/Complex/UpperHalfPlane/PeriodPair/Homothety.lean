@@ -21,7 +21,8 @@ rescaling, homothety, and the `SL(2, ℤ)` action on `ℍ`, so it descends to
 `TauCeti.PeriodPairHomothetyClass.leftOrder`. Every multiplier `α` satisfies the quadratic
 characteristic equation `α² - (2 Re α) α + |α|² = 0` with integer trace and norm, hence is an
 algebraic integer; the real multipliers are the integers, and the multiplier order is `ℤ` exactly
-when all multipliers are real.
+when all multipliers are real. Ring endomorphisms of `ℂ` preserve `leftOrder`, and any ring
+endomorphism fixing one non-real multiplier fixes the entire multiplier order.
 
 ## Main definitions
 
@@ -46,6 +47,11 @@ when all multipliers are real.
 * `PeriodPair.exists_intCast_eq_of_mem_leftOrder_lattice_of_im_eq_zero`,
   `PeriodPair.leftOrder_lattice_eq_bot_iff`: the real multipliers are the integers, and the
   multiplier order is `ℤ` exactly when all multipliers are real.
+* `PeriodPair.map_mem_leftOrder_lattice`,
+  `PeriodPair.exists_add_intCast_mul_mul_eq_intCast_mul_of_mem_leftOrder_lattice`,
+  `PeriodPair.map_eq_self_of_mem_leftOrder_lattice`: ring endomorphisms of `ℂ` preserve `leftOrder`;
+  a nonzero integer multiple of the lattice lies in `(ℤ + ℤ ω) · Ω`; fixing one non-real multiplier
+  fixes all of them.
 -/
 
 public section
