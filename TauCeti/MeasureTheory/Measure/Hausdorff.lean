@@ -460,3 +460,32 @@ theorem hausdorffMeasure_le_of_forall_exists_closedBall_cover {X : Type u} [Metr
     _ = M := hlim.liminf_eq
 
 end TauCeti
+
+section Volume
+
+variable {k : ℕ}
+
+/-- A Lipschitz map in max-norm coordinates expands volume by at most
+the dimension power of its Lipschitz constant. -/
+theorem LipschitzOnWith.volume_image_le {L : ℝ≥0} {f : (Fin k → ℝ) → Fin k → ℝ}
+    {S : Set (Fin k → ℝ)} (h : LipschitzOnWith L f S) :
+    volume (f '' S) ≤ (L : ℝ≥0∞) ^ k * volume S := by
+  have h' := h.hausdorffMeasure_image_le (Nat.cast_nonneg (Fintype.card (Fin k)))
+  rwa [hausdorffMeasure_pi_real, Fintype.card_fin, ENNReal.rpow_natCast] at h'
+
+/-- An inverse Lipschitz estimate bounds the volume of a preimage within
+its domain. The sets need not be measurable. -/
+theorem TauCeti.volume_inter_preimage_le_of_inverse_bound {D : Set (Fin k → ℝ)}
+    {θ : (Fin k → ℝ) → Fin k → ℝ} {L : ℝ≥0}
+    (h : ∀ u ∈ D, ∀ w ∈ D, ‖u - w‖ ≤ L * ‖θ u - θ w‖) (A : Set (Fin k → ℝ)) :
+    volume (D ∩ θ ⁻¹' A) ≤ (L : ℝ≥0∞) ^ k * volume A := by
+  have hi : AntilipschitzWith L ((D ∩ θ ⁻¹' A).domRestrict θ) := by
+    apply AntilipschitzWith.of_le_mul_dist
+    intro u v
+    rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
+    exact h _ u.property.1 _ v.property.1
+  have he := hi.le_hausdorffMeasure_image_of_domRestrict (Nat.cast_nonneg (Fintype.card (Fin k)))
+  rw [hausdorffMeasure_pi_real, Fintype.card_fin, ENNReal.rpow_natCast] at he
+  exact he.trans (mul_le_mul_right (measure_mono (image_subset_iff.mpr inter_subset_right)) _)
+
+end Volume
