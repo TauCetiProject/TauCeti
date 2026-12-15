@@ -13,16 +13,16 @@ import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.Probability.Distributions.VonMisesFisher.Moments
 
 /-!
-# Maximum entropy of the von Mises–Fisher law
+# Maximum entropy of the von Mises--Fisher law
 
 Let `σ` be the uniform probability on the unit sphere of a real inner product space `E` of
 dimension `d ≥ 2`. The mean resultant length `A_d(κ) = I_{d/2}(κ) / I_{d/2 - 1}(κ)` is the
-length of the mean of the von Mises–Fisher law of concentration `κ`. Among the probability laws
-`P` on the sphere with mean `A_d(κ) • m`, the von Mises–Fisher law of mean direction `m` and
+length of the mean of the von Mises--Fisher law of concentration `κ`. Among the probability laws
+`P` on the sphere with mean `A_d(κ) • m`, the von Mises--Fisher law of mean direction `m` and
 concentration `κ ≥ 0` has the least relative entropy with respect to `σ`, and it is the only law
 with this value.
 
-The von Mises–Fisher law is the Gibbs measure `σ.tilted (-f)` of the nonnegative potential
+The von Mises--Fisher law is the Gibbs measure `σ.tilted (-f)` of the nonnegative potential
 `f x = κ (1 - ⟪m, x⟫)`. The energy `∫ f dP` depends only on the mean of `P`, so the
 change-of-reference identity `TauCeti.klDiv_tilted_neg_add_ofReal_neg_log` gives the
 Pythagorean identity `klDiv P σ = klDiv P vMF + klDiv vMF σ`. Gibbs' inequality and its equality
@@ -35,8 +35,8 @@ case `klDiv_eq_zero_iff` then give the result.
 ## Main statements
 
 * `TauCeti.Probability.integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul`: for
-  `κ ≥ 0`, the mean of the von Mises–Fisher law is `A_d(κ) • m`.
-* `TauCeti.Probability.vonMisesFisherMeasure_eq_tilted`: the von Mises–Fisher law is the tilt of
+  `κ ≥ 0`, the mean of the von Mises--Fisher law is `A_d(κ) • m`.
+* `TauCeti.Probability.vonMisesFisherMeasure_eq_tilted`: the von Mises--Fisher law is the tilt of
   `σ` by `-κ (1 - ⟪m, x⟫)`.
 * `TauCeti.Probability.klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add`: the
   Pythagorean identity `klDiv P σ = klDiv P vMF + klDiv vMF σ` under the mean constraint.
@@ -61,7 +61,7 @@ namespace TauCeti.Probability
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The mean resultant length `A_d(κ) = I_{d/2}(κ) / I_{d/2 - 1}(κ)` of the von Mises–Fisher
+/-- The mean resultant length `A_d(κ) = I_{d/2}(κ) / I_{d/2 - 1}(κ)` of the von Mises--Fisher
 law on the sphere of a `d`-dimensional space. -/
 def vmfMeanResultantLength (d : ℕ) (κ : ℝ) : ℝ :=
   besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ
@@ -79,7 +79,7 @@ theorem vmfMeanResultantLength_zero (d : ℕ) : vmfMeanResultantLength d 0 = 0 :
   · have hd2 : (d : ℝ) / 2 ≠ 0 := by positivity
     simp [vmfMeanResultantLength_def, besselI_zero, hd2]
 
-/-- For `κ ≥ 0` in dimension `d ≥ 2`, the mean of the von Mises–Fisher law of direction `m` and
+/-- For `κ ≥ 0` in dimension `d ≥ 2`, the mean of the von Mises--Fisher law of direction `m` and
 concentration `κ` is `A_d(κ) • m`. -/
 theorem integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul
     (hd : 2 ≤ Module.finrank ℝ E) (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
@@ -89,7 +89,7 @@ theorem integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul
   · rw [integral_coe_vonMisesFisherMeasure_zero, vmfMeanResultantLength_zero, zero_smul]
   · exact integral_coe_vonMisesFisherMeasure hd m hκ
 
-/-- For `κ ≥ 0`, the von Mises–Fisher law of direction `m` and concentration `κ` is the tilt of
+/-- For `κ ≥ 0`, the von Mises--Fisher law of direction `m` and concentration `κ` is the tilt of
 the uniform sphere law by `-κ (1 - ⟪m, x⟫)`. -/
 theorem vonMisesFisherMeasure_eq_tilted (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
     vonMisesFisherMeasure m κ =
@@ -131,7 +131,7 @@ theorem lintegral_ofReal_mul_one_sub_inner (Q : Measure (sphere (0 : E) 1))
     integral_const_mul, integral_sub (integrable_const 1) hi, integral_inner hx]
   simp
 
-/-- The von Mises–Fisher law with natural parameter `η` has finite relative entropy with respect
+/-- The von Mises--Fisher law with natural parameter `η` has finite relative entropy with respect
 to the uniform sphere law. -/
 theorem klDiv_vonMisesFisherNaturalMeasure_ne_top (η : E) :
     klDiv (vonMisesFisherNaturalMeasure η) (uniformSphereMeasure E) ≠ ∞ := by
@@ -143,7 +143,7 @@ theorem klDiv_vonMisesFisherNaturalMeasure_ne_top (η : E) :
 /-- **Pythagorean identity.** Let `κ ≥ 0` and let `P` be a probability law on the unit sphere of
 a space of dimension `d ≥ 2` with mean `A_d(κ) • m`. Then
 `klDiv P σ = klDiv P vMF + klDiv vMF σ`, where `σ` is the uniform sphere law and `vMF` is the von
-Mises–Fisher law of direction `m` and concentration `κ`. -/
+Mises--Fisher law of direction `m` and concentration `κ`. -/
 theorem klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add
     (hd : 2 ≤ Module.finrank ℝ E) (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ)
     (P : Measure (sphere (0 : E) 1)) [IsProbabilityMeasure P]
@@ -170,7 +170,7 @@ theorem klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add
   exact ((ENNReal.add_right_inj ENNReal.ofReal_ne_top).1 hPσ).symm
 
 /-- **Maximum entropy, inequality.** Let `κ ≥ 0` and let `P` be a probability law on the unit
-sphere of a space of dimension `d ≥ 2` with mean `A_d(κ) • m`. Then the von Mises–Fisher law of
+sphere of a space of dimension `d ≥ 2` with mean `A_d(κ) • m`. Then the von Mises--Fisher law of
 direction `m` and concentration `κ` has relative entropy with respect to the uniform sphere law
 at most that of `P`. -/
 theorem klDiv_vonMisesFisherMeasure_le_klDiv (hd : 2 ≤ Module.finrank ℝ E)
@@ -184,7 +184,7 @@ theorem klDiv_vonMisesFisherMeasure_le_klDiv (hd : 2 ≤ Module.finrank ℝ E)
 
 /-- **Maximum entropy, equality case.** Let `κ ≥ 0` and let `P` be a probability law on the unit
 sphere of a space of dimension `d ≥ 2` with mean `A_d(κ) • m`. Then `P` has the same relative
-entropy with respect to the uniform sphere law as the von Mises–Fisher law of direction `m` and
+entropy with respect to the uniform sphere law as the von Mises--Fisher law of direction `m` and
 concentration `κ` if and only if `P` is this law. -/
 theorem klDiv_eq_klDiv_vonMisesFisherMeasure_iff (hd : 2 ≤ Module.finrank ℝ E)
     (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) (P : Measure (sphere (0 : E) 1))
@@ -201,9 +201,9 @@ theorem klDiv_eq_klDiv_vonMisesFisherMeasure_iff (hd : 2 ≤ Module.finrank ℝ 
   conv_lhs => rhs; rw [← zero_add (klDiv (vonMisesFisherMeasure m κ) _)]
   exact ENNReal.add_left_inj hne
 
-/-- **Maximum entropy of the von Mises–Fisher law.** Let `κ ≥ 0` and let `P` be a probability
+/-- **Maximum entropy of the von Mises--Fisher law.** Let `κ ≥ 0` and let `P` be a probability
 law on the unit sphere of a space of dimension `d ≥ 2` with mean `A_d(κ) • m`. Then the von
-Mises–Fisher law of direction `m` and concentration `κ` has relative entropy with respect to the
+Mises--Fisher law of direction `m` and concentration `κ` has relative entropy with respect to the
 uniform sphere law at most that of `P`, with equality if and only if `P` is this law. -/
 theorem klDiv_vonMisesFisherMeasure_le (hd : 2 ≤ Module.finrank ℝ E) (m : sphere (0 : E) 1)
     {κ : ℝ} (hκ : 0 ≤ κ) (P : Measure (sphere (0 : E) 1)) [IsProbabilityMeasure P]
