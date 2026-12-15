@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.Topology.Algebra.Matrix.Symmetric
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -195,8 +196,9 @@ omit [DecidableEq n] in
 private theorem zero_limit_of_fixed (hQ : Q.PosSemidef) (hR : R.PosDef)
     (hP : P.PosSemidef) (hp : riccatiMap Aᵀ Bᵀ Q R P = P) :
     ∃ D, Tendsto (fun j => (riccatiMap Aᵀ Bᵀ Q R)^[j] 0) atTop (𝓝 D) := by
-  apply exists_tendsto_of_forall_tendsto_dotProduct_mulVec (by norm_num) (fun j =>
-    (PosSemidef.zero.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j).isHermitian.isSymm)
+  apply exists_tendsto_of_forall_tendsto_dotProduct_mulVec (by norm_num)
+    (Eventually.of_forall fun j =>
+      (PosSemidef.zero.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j).isHermitian.isSymm)
   intro x
   have hm : Monotone (fun j => x ⬝ᵥ (riccatiMap Aᵀ Bᵀ Q R)^[j] 0 *ᵥ x) := by
     refine monotone_nat_of_le_succ fun j => ?_
@@ -255,13 +257,15 @@ theorem tendsto_riccatiMap_iterate_of_detectable (hP : P.PosSemidef) (hS : S.Pos
   let V := fun j => (riccatiMap Aᵀ Bᵀ (Cᵀ * C) R)^[j] S
   have hv (j) : (V j).PosSemidef := hS.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j
   obtain ⟨X, hx⟩ := exists_tendsto_of_forall_tendsto_dotProduct_mulVec (V := V)
-    (l := atTop) (by norm_num) (fun j => (hv j).isHermitian.isSymm)
+    (l := atTop) (by norm_num) (Eventually.of_forall fun j => (hv j).isHermitian.isSymm)
     (fun x => ⟨_, squeeze_quadratic hQ hR hS hl hd₀ x⟩)
   have hX : X.PosSemidef := isClosed_setOfPred_posSemidef.mem_of_tendsto hx
     (Eventually.of_forall hv)
   have ht : Tendsto (fun j => V (j + 1)) atTop (𝓝 (riccatiMap Aᵀ Bᵀ (Cᵀ * C) R X)) := by
     simp only [V, Function.iterate_succ_apply']
-    exact (continuousAt_riccatiMap (hX.posDef_innovationCov hR Bᵀ).isUnit).tendsto.comp hx
+    have hM : IsUnit (innovationCov Bᵀ R X) := by
+      simpa [innovationCov_def, add_comm] using hX.isUnit_add_transpose_mul_mul hR B
+    exact (continuousAt_riccatiMap hM).tendsto.comp hx
   have he := tendsto_nhds_unique ht ((tendsto_add_atTop_iff_nat 1).mpr hx)
   rwa [eq_of_posSemidef_riccatiMap hX hP hR hd he hp] at hx
 

@@ -20,7 +20,9 @@ two symmetric matrices with entries in a real topological vector space
 (`Matrix.isSymm_segment`).
 
 For eventually symmetric matrices, finitely many quadratic evaluations determine the limit
-(`Matrix.tendsto_of_isSymm_of_tendsto_dotProduct_mulVec_add_sub`).
+(`Matrix.tendsto_of_isSymm_of_tendsto_dotProduct_mulVec_add_sub`). If every quadratic form
+converges, the matrices converge without a prescribed limit
+(`Matrix.exists_tendsto_of_forall_tendsto_dotProduct_mulVec`).
 -/
 
 public section
@@ -75,5 +77,26 @@ theorem tendsto_of_isSymm_of_tendsto_dotProduct_mulVec_add_sub {α R : Type*}
   calc
     _ = 2 * (⅟2 * (V k i j * ⅟2)) * 2 := by rw [two_mul, mul_two]; abel
     _ = V k i j := by rw [mul_invOf_cancel_left, invOf_mul_cancel_right]
+
+open Filter Topology in
+/-- An eventually symmetric family of matrices converges if all its quadratic forms converge.
+The coefficient ring need not be commutative. It suffices that subtraction is continuous
+and `2` is a unit. -/
+theorem exists_tendsto_of_forall_tendsto_dotProduct_mulVec {α R : Type*} [Fintype n]
+    [Ring R] [TopologicalSpace R] [ContinuousSub R] {l : Filter α}
+    {V : α → Matrix n n R} (h₂ : IsUnit (2 : R)) (hv : ∀ᶠ j in l, (V j).IsSymm)
+    (h : ∀ x : n → R, ∃ c, Tendsto (fun j => x ⬝ᵥ V j *ᵥ x) l (𝓝 c)) :
+    ∃ D, Tendsto V l (𝓝 D) := by
+  classical
+  let := h₂.invertible
+  choose c hc using h
+  let e (i : n) : n → R := Pi.single i (⅟2)
+  refine ⟨_, tendsto_of_isSymm_of_tendsto_dotProduct_mulVec_add_sub
+    (P := Matrix.of fun i j => c (e i + e j)) (Q := Matrix.of fun i j => c (e i - e j))
+    hv ?_ ?_⟩
+  all_goals
+    intro i j
+    rw [Matrix.of_apply]
+    exact hc _
 
 end Matrix

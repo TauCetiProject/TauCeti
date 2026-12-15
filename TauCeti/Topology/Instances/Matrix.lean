@@ -22,7 +22,6 @@ public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.Topology.Algebra.IsOpenUnits
 public import TauCeti.Topology.PiCurry
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
-import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Topological properties of matrices
@@ -85,11 +84,8 @@ So are both partial traces of a continuously varying matrix on a product index.
 
 A matrix-valued function converges exactly when each of its entries does
 (`Matrix.tendsto_iff_tendsto_apply`), and exactly when its products with all column vectors do
-(`Matrix.tendsto_iff_forall_tendsto_mulVec`). For symmetric matrices over a commutative ring
-with continuous subtraction and invertible `2`, convergence of all quadratic forms suffices
-by polarization (`Matrix.exists_tendsto_of_forall_tendsto_dotProduct_mulVec`).
-Gram matrices of sesquilinear forms in any pair of finite bases converge exactly when the
-forms converge on all pairs of basis vectors
+(`Matrix.tendsto_iff_forall_tendsto_mulVec`). In particular, Gram matrices of sesquilinear forms in
+any pair of finite bases converge exactly when the forms converge on all pairs of basis vectors
 (`LinearMap.tendsto_toMatrix₂_iff`). Square matrices tending to a matrix with nonzero determinant
 eventually have nonzero determinant (`Filter.Tendsto.eventually_matrix_det_ne_zero`), and over an
 ordered ring the matrices close to the identity have `det (1 + Q) > 0`
@@ -489,30 +485,6 @@ theorem tendsto_iff_tendsto_apply {α m n R : Type*} [TopologicalSpace R] {l : F
     {M : α → Matrix m n R} {D : Matrix m n R} :
     Tendsto M l (𝓝 D) ↔ ∀ i j, Tendsto (fun x ↦ M x i j) l (𝓝 (D i j)) :=
   tendsto_pi_nhds.trans <| forall_congr' fun _ ↦ tendsto_pi_nhds
-
-open Filter Topology in
-/-- A family of symmetric matrices converges along a filter if all its quadratic
-forms converge. The scalar ring only needs continuous subtraction and a unit `2`. -/
-theorem exists_tendsto_of_forall_tendsto_dotProduct_mulVec {α n R : Type*} [Fintype n]
-    [CommRing R] [TopologicalSpace R] [ContinuousSub R] {l : Filter α}
-    {V : α → Matrix n n R} (h₂ : IsUnit (2 : R)) (hv : ∀ j, (V j).IsSymm)
-    (h : ∀ x : n → R, ∃ c, Tendsto (fun j => x ⬝ᵥ V j *ᵥ x) l (𝓝 c)) :
-    ∃ D, Tendsto V l (𝓝 D) := by
-  classical
-  choose c hc using h
-  obtain ⟨u, hu⟩ := h₂
-  have hinv : (2 : R) * ↑u⁻¹ = 1 := by rw [← hu, Units.mul_inv]
-  let e (i : n) : n → R := Pi.single i 1
-  let f (i : n) := (↑u⁻¹ : R) • e i
-  refine ⟨Matrix.of fun i j => c (f i + e j) - c (f i) - c (e j),
-    tendsto_iff_tendsto_apply.mpr fun i j => ?_⟩
-  rw [Matrix.of_apply]
-  have ht := ((hc (f i + e j)).sub (hc (f i))).sub (hc (e j))
-  refine ht.congr' (Eventually.of_forall fun k => ?_)
-  dsimp only
-  rw [(hv k).add_dotProduct_mulVec_add, add_assoc, add_sub_cancel_left, add_sub_cancel_left]
-  simp only [f, smul_dotProduct, smul_eq_mul, ← mul_assoc, hinv, e, mulVec_single_one,
-    single_dotProduct, one_mul, col_apply]
 
 open Filter Topology in
 /-- A matrix-valued function converges exactly when its products with every column vector do. -/

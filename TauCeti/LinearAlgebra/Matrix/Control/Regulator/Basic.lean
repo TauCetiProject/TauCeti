@@ -308,7 +308,7 @@ theorem posDef_add_transpose_mul_valueMatrix_mul (hS : S.PosSemidef)
     (R k + (B k)ᵀ * valueMatrix A B Q R S N (k + 1) * B k).PosDef := by
   have hP : (valueMatrix A B Q R S N (k + 1)).PosSemidef :=
     posSemidef_valueMatrix hS hQ (fun k hk => (hR k hk).posSemidef) (k + 1)
-  simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov (hR k hk) (B k)ᵀ
+  exact hP.posDef_add_transpose_mul_mul (hR k hk) (B k)
 
 /-- For constant coefficients the cost-to-go matrix at time `k` is the `(N - k)`-th iterate of the
 control Riccati map applied to `S`. -/

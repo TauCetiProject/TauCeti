@@ -17,6 +17,7 @@ import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Topology.Algebra.Matrix.Symmetric
 
 /-!
@@ -200,7 +201,7 @@ semidefinite solution of the algebraic Riccati equation and `R + Bᵀ P B` is po
 private theorem dare_and_posDef_of_tendsto :
     P.PosSemidef ∧ riccatiMap Aᵀ Bᵀ Q R P = P ∧ (R + Bᵀ * P * B).PosDef := by
   obtain ⟨hP, hfix, -⟩ := dare_of_tendsto hQ hR h
-  exact ⟨hP, hfix, by simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov hR Bᵀ⟩
+  exact ⟨hP, hfix, hP.posDef_add_transpose_mul_mul hR B⟩
 
 /-- If the iterates of the control Riccati map from `0` converge to `P`, the stationary feedback
 `u k = K x k`, with `K = lqrGain A B R P`, costs at most `x₀ᵀ P x₀`. -/
@@ -284,20 +285,16 @@ theorem _root_.Matrix.PosSemidef.exists_tendsto_riccatiMap_iterate_zero_iff
       refine monotone_nat_of_le_succ fun j => ?_
       have hj : (V (j + 1) - V j).PosSemidef :=
         riccatiMap_iterate_zero_succ_sub_posSemidef hQ hR j
-      simpa only [star_trivial, sub_mulVec, dotProduct_sub, sub_nonneg] using
-        hj.dotProduct_mulVec_nonneg x
+      simpa only [star_trivial] using hj.dotProduct_mulVec_le_of_sub x
     obtain ⟨u, hu⟩ := h x
     refine ⟨_, tendsto_atTop_ciSup hm ⟨(lqrCostInf A B Q R x u).toReal, ?_⟩⟩
     rintro _ ⟨j, rfl⟩
     exact (ENNReal.ofReal_le_iff_le_toReal hu).mp
       (hQ.ofReal_riccatiMap_iterate_zero_le_lqrCostInf hR x u j)
-  choose c hc using hex
-  let e (i : n) : n → ℝ := Pi.single i (⅟2)
   have hv (k : ℕ) : (V k).IsSymm :=
     (PosSemidef.zero.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ k).isHermitian.isSymm
-  exact ⟨_, tendsto_of_isSymm_of_tendsto_dotProduct_mulVec_add_sub
-    (P := Matrix.of fun i j => c (e i + e j)) (Q := Matrix.of fun i j => c (e i - e j))
-    (Eventually.of_forall hv) (fun i j => hc _) (fun i j => hc _)⟩
+  exact exists_tendsto_of_forall_tendsto_dotProduct_mulVec (by norm_num)
+    (Eventually.of_forall hv) hex
 
 /-- **Convergence of value iteration under stabilizability.** It suffices to have one
 feedback gain for which the powers of the closed-loop state matrix tend to zero. -/
