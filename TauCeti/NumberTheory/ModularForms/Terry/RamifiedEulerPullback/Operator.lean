@@ -1020,7 +1020,7 @@ the genuine iterates of `θ`. -/
 theorem IsSolution.apply_thetaIterate_eq_zero {s : ℕ} {E : Equation s}
     {U : Set ℂ} {y : ℂ → ℂ} (hy : E.IsSolution U y) (hU : IsOpen U)
     {z : ℂ} (hz : z ∈ U) : E.apply (fun n ↦ (theta^[n]) y) z = 0 := by
-  rcases hy with ⟨J, hdiff, hsol⟩
+  rcases hy with ⟨J, _hdiff, hsol⟩
   have hjet := J.value_eq_iterate hU
   unfold apply
   change (theta^[s]) y z +
