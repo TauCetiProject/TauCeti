@@ -52,33 +52,21 @@ noncomputable abbrev weightFilteredModule : FilteredObject (ModuleCat.{w} K) ℤ
 theorem weightFilteredModule_X : (weightFilteredModule K h M).X = ModuleCat.of K M :=
   (rfl)
 
-/-- The subobject at degree `i` corresponds to the `i`-th weight-filtration submodule. -/
-@[simp]
-theorem subobjectModule_step_weightFilteredModule (i : ℤ) :
-    ModuleCat.subobjectModule (ModuleCat.of K M) ((weightFilteredModule K h M).step i) =
-      weightFiltration K h M i :=
-  FilteredObject.subobjectModule_step_ofSubmodules ..
-
-/-- The map between weight-filtration steps is the inclusion of submodules. -/
-@[simp]
-theorem weightFilteredModule_stepMap {i j : ℤ} (f : i ⟶ j) :
-    ((weightFilteredModule K h M).stepMap f).hom =
-      Submodule.inclusion (weightFiltration_mono (leOfHom f)) :=
-  FilteredObject.hom_stepMap_ofSubmodules ..
-
 variable {K M}
 
 /-- A step of the bundled weight filtration is zero exactly when its submodule is zero. -/
 @[simp]
 theorem weightFilteredModule_step_eq_bot_iff (i : ℤ) :
     (weightFilteredModule K h M).step i = ⊥ ↔ weightFiltration K h M i = ⊥ := by
-  rw [← subobjectModule_step_weightFilteredModule K h M i, map_eq_bot_iff]
+  rw [← FilteredObject.subobjectModule_step_ofSubmodules (weightFiltration K h M) _ i,
+    map_eq_bot_iff]
 
 /-- A step of the bundled weight filtration is full exactly when its submodule is full. -/
 @[simp]
 theorem weightFilteredModule_step_eq_top_iff (i : ℤ) :
     (weightFilteredModule K h M).step i = ⊤ ↔ weightFiltration K h M i = ⊤ := by
-  rw [← subobjectModule_step_weightFilteredModule K h M i, map_eq_top_iff]
+  rw [← FilteredObject.subobjectModule_step_ofSubmodules (weightFiltration K h M) _ i,
+    map_eq_top_iff]
 
 end CommRing
 
@@ -88,11 +76,14 @@ variable (K : Type u) {L : Type v} [CommRing K] [LieRing L] [LieAlgebra K L] (h 
 
 /-- The weight filtration is functorial in the Lie module, with the original module as its
 underlying object and the restricted module maps on its steps. -/
-noncomputable abbrev weightFiltrationFunctor :
+-- Expose the object formula so the dependent types in the map lemmas elaborate.
+@[expose]
+noncomputable def weightFiltrationFunctor :
     LieModuleCat.{w} K L ⥤ FilteredObject (ModuleCat.{w} K) ℤ where
   obj M := weightFilteredModule K h M
   map g := FilteredObject.ofSubmodulesHom g.hom.toLinearMap
     (fun i _ hx ↦ g.hom.map_weightFiltration_le h i ⟨_, hx, rfl⟩)
+  -- The underlying Lie-module identity has linear map LinearMap.id.
   map_id M := FilteredObject.hom_ext (by simp; rfl)
   map_comp f g := FilteredObject.hom_ext (by simp)
 
@@ -102,7 +93,15 @@ theorem weightFiltrationFunctor_obj (M : LieModuleCat.{w} K L) :
     (weightFiltrationFunctor K h).obj M = weightFilteredModule K h M :=
   (rfl)
 
+/-- The underlying map of the weight-filtration functor is the original linear map. -/
+@[simp]
+theorem weightFiltrationFunctor_map_hom {M N : LieModuleCat.{w} K L} (g : M ⟶ N) :
+    ((weightFiltrationFunctor K h).map g).hom = ModuleCat.ofHom g.hom.toLinearMap := by
+  dsimp only [weightFiltrationFunctor]
+  exact FilteredObject.ofSubmodulesHom_hom ..
+
 /-- On each step the weight-filtration functor is the existing restricted linear map. -/
+@[simp]
 theorem weightFiltrationFunctor_map_natTrans_app {M N : LieModuleCat.{w} K L}
     (g : M ⟶ N) (i : ℤ) :
     ((weightFiltrationFunctor K h).map g).natTrans.app i =
