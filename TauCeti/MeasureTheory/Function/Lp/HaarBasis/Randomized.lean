@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Convergence
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Coordinate
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
-import TauCeti.MeasureTheory.Function.Lp.Unconditional
+import TauCeti.Analysis.Normed.Module.ProjectionFamily.LpSeries
 
 /-!
 # Randomized Banach-valued Haar expansions
@@ -87,15 +87,19 @@ theorem exists_hasSum_randomized_haarProjection {A B : ℝ≥0}
           (rademacherCoordinateLp p n)) F ∧
         ‖F‖ ≤ B * ‖f‖ ∧ ‖f‖ ≤ A * ‖F‖ := by
   let ν := Measure.infinitePi fun _ : ℕ ↦ ProbabilityTheory.uniformOn (Set.univ : Set ℤˣ)
-  have hd := (hB.cubeBound hA).hasSum_haarProjection hp f
-  have hr := hd.summable.compLp_toSpanSingleton_of_dominated (rademacherCoordinateLp p)
+  have hD : (haarProjectionFamily ℝ E p).Unconditional := by
+    rw [ProjectionFamily.unconditional_iff]
+    intro g
+    simpa only [haarProjectionFamily_component] using
+      (hB.cubeBound hA).hasSum_haarProjection hp g
+  simp only [← haarProjectionFamily_component (𝕜 := ℝ)]
+  apply hD.exists_hasSum_compLp_toSpanSingleton_of_range (rademacherCoordinateLp p)
     (G := Lp.const p ν (1 : ℝ)) (fun n ↦ by
       filter_upwards [norm_rademacherCoordinateLp_ae p n, Lp.coeFn_const p ν (1 : ℝ)]
         with ε hn hG
       rw [hn, hG]
-      simp)
-  refine ⟨_, hr.hasSum, ?_, ?_⟩
-  · apply le_of_tendsto' hr.hasSum.tendsto_sum_nat.norm
+      simp) f
+  · simp only [haarProjectionFamily_component]
     intro n
     rw [← Fin.sum_univ_eq_sum_range, norm_sum_compLp_rademacherCoordinateLp
       (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp]
@@ -105,8 +109,7 @@ theorem exists_hasSum_randomized_haarProjection {A B : ℝ≥0}
         norm_haarProjectionFamily_partialSum_range_le (𝕜 := ℝ) f n
     exact (haarProjection_prefix_random_bound hB hp f n).trans
       (mul_le_mul_of_nonneg_left hcontract B.coe_nonneg)
-  · apply le_of_tendsto_of_tendsto' hd.tendsto_sum_nat.norm
-      (hr.hasSum.tendsto_sum_nat.norm.const_mul (A : ℝ))
+  · simp only [ProjectionFamily.partialSum_apply, haarProjectionFamily_component]
     intro n
     rw [← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range,
       norm_sum_compLp_rademacherCoordinateLp

@@ -60,4 +60,28 @@ theorem exists_hasSum_compLp_toSpanSingleton (hD : D.Unconditional)
     intro s
     simpa only [D.partialSum_apply] using hl s
 
+/-- For a naturally indexed unconditional decomposition, bounds on ordered finite
+randomized sums suffice to bound the unconditional Bochner sum with the same constants.
+The scalar multipliers need only admit a common `Lᵖ` majorant. -/
+theorem exists_hasSum_compLp_toSpanSingleton_of_range
+    {D : ProjectionFamily ℕ 𝕜 E} (hD : D.Unconditional)
+    (a : ℕ → Lp 𝕜 p μ) {G : Lp ℝ p μ}
+    (ha : ∀ i, ∀ᵐ ω ∂μ, ‖a i ω‖ ≤ ‖G ω‖) (x : E) {A B : ℝ}
+    (hu : ∀ n : ℕ,
+      ‖∑ i ∈ Finset.range n,
+        (ContinuousLinearMap.toSpanSingleton 𝕜 (D.component i x)).compLp (a i)‖ ≤ B * ‖x‖)
+    (hl : ∀ n : ℕ, ‖D.partialSum (Finset.range n) x‖ ≤
+      A * ‖∑ i ∈ Finset.range n,
+        (ContinuousLinearMap.toSpanSingleton 𝕜 (D.component i x)).compLp (a i)‖) :
+    ∃ F : Lp E p μ,
+      HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (D.component i x)).compLp (a i)) F ∧
+        ‖F‖ ≤ B * ‖x‖ ∧ ‖x‖ ≤ A * ‖F‖ := by
+  have hs := (hD.hasSum x).summable.compLp_toSpanSingleton_of_dominated a ha
+  refine ⟨_, hs.hasSum, ?_, ?_⟩
+  · exact le_of_tendsto' hs.hasSum.tendsto_sum_nat.norm hu
+  · apply le_of_tendsto_of_tendsto' (hD.hasSum x).tendsto_sum_nat.norm
+      (hs.hasSum.tendsto_sum_nat.norm.const_mul A)
+    intro n
+    simpa only [D.partialSum_apply] using hl n
+
 end TauCeti.ProjectionFamily.Unconditional
