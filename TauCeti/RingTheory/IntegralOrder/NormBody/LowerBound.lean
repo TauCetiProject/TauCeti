@@ -120,9 +120,11 @@ theorem two_pow_card_le_sqrt_mul_regularNormBodyVolume (b : Basis ι ℚ D) :
     rw [← finrank_eq_card_basis c, ← σ.sum_comp]
     simpa [g] using hnorm x
   obtain ⟨s, hb, hc, hi, hs, hn, hvol⟩ := exists_volume_mul_sqrt_regularDiscr_eq g c hg hgnorm
+  -- `Algebra.regularDiscr_baseChange` is stated for the family `fun i ↦ 1 ⊗ₜ b i`, so identify
+  -- the coerced base-changed basis with that family, pointwise by `Basis.baseChange_apply`.
+  have hcoe : (c : ι → ℝ ⊗[ℚ] D) = fun i ↦ (1 : ℝ) ⊗ₜ[ℚ] b i := funext (b.baseChange_apply ℝ)
   have hdisc : (Algebra.regularDiscr ℚ b : ℝ) = Algebra.regularDiscr ℝ c := by
-    rw [show (c : ι → ℝ ⊗[ℚ] D) = fun i ↦ (1 : ℝ) ⊗ₜ[ℚ] b i from funext (b.baseChange_apply ℝ),
-      Algebra.regularDiscr_baseChange, eq_ratCast]
+    rw [hcoe, Algebra.regularDiscr_baseChange, eq_ratCast]
   rw [hdisc, ← hvol]
   exact mul_le_mul_right (b.volume_le_regularNormBodyVolume hb hc hi hs
     fun y hy ↦ (b.mem_regularNormRegion y).2 (hn y hy)) _
