@@ -149,7 +149,7 @@ theorem strictWidthSolution_hasDerivAt_of_radius {c : ℕ → ℂ} {r : NNReal}
   · rfl
   · have hw0 : (w : ℂ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hw)
     simp only [strictWidthNormalizedDerivativeValue, pow_one]
-    field_simp [hw0] <;> ring
+    field_simp [hw0]
 
 /-- The normalized derivative on the upper half-plane is exactly the displayed
 strict-width value for every convergent gauge. -/
@@ -194,7 +194,7 @@ structure ExactSerreToEulerTransport (s w : ℕ) (k : ℂ)
 
 /-- A genuine first-order transport in every positive strict width, with zero weight and
 zero lower coefficient.  Its identity is proved for all convergent gauges, not just solutions. -/
-def firstOrderZeroSerreTransport (w : ℕ) (hw : 0 < w) (R : ℝ) :
+theorem firstOrderZeroSerreTransport (w : ℕ) (hw : 0 < w) (R : ℝ) :
     ExactSerreToEulerTransport 1 w 0 (fun _ _ ↦ 0) (fun _ _ ↦ 0) R := by
   refine ⟨?_⟩
   intro ρ c τ r hr0 _hrR hrad hτ
@@ -203,12 +203,12 @@ def firstOrderZeroSerreTransport (w : ℕ) (hw : 0 < w) (R : ℝ) :
     congrArg (fun z : ℂ ↦ (w : ℂ) * z) hderiv
 
 /-- The width-one first-order transport is an actual instance of the independent datum. -/
-def firstOrderWidthOneZeroSerreTransport (R : ℝ) :
+theorem firstOrderWidthOneZeroSerreTransport (R : ℝ) :
     ExactSerreToEulerTransport 1 1 0 (fun _ _ ↦ 0) (fun _ _ ↦ 0) R :=
   firstOrderZeroSerreTransport 1 (by decide) R
 
 /-- The width-two first-order transport uses the correct scaling of the monic Serre side. -/
-def firstOrderWidthTwoZeroSerreTransport (R : ℝ) :
+theorem firstOrderWidthTwoZeroSerreTransport (R : ℝ) :
     ExactSerreToEulerTransport 1 2 0 (fun _ _ ↦ 0) (fun _ _ ↦ 0) R :=
   firstOrderZeroSerreTransport 2 (by decide) R
 
@@ -218,9 +218,13 @@ def constantOneGauge (n : ℕ) : ℂ := if n = 0 then 1 else 0
 theorem constantOneGauge_radius_one :
     (1 : ENNReal) ≤ (gaugeSeries constantOneGauge).radius := by
   apply FormalMultilinearSeries.le_radius_of_summable_norm
-  simpa [gaugeSeries, FormalMultilinearSeries.ofScalars_norm, constantOneGauge] using
-    (show Summable (fun n : ℕ ↦ if n = 0 then (1 : ℝ) else 0) from
-      (hasSum_ite_eq 0 (1 : ℝ)).summable)
+  have hs : Summable (fun n : ℕ ↦ if n = 0 then (1 : ℝ) else 0) :=
+    (hasSum_ite_eq 0 (1 : ℝ)).summable
+  have hn : Summable (fun n : ℕ ↦ ‖constantOneGauge n‖) := by
+    apply hs.congr
+    intro n
+    by_cases h : n = 0 <;> simp [constantOneGauge, h]
+  simpa [gaugeSeries, FormalMultilinearSeries.ofScalars_norm] using hn
 
 theorem gaugeFunction_constantOneGauge (q : ℂ) : gaugeFunction constantOneGauge q = 1 := by
   rw [gaugeFunction_eq_tsum]
@@ -228,8 +232,7 @@ theorem gaugeFunction_constantOneGauge (q : ℂ) : gaugeFunction constantOneGaug
 
 theorem strictWidthSolution_constantOneGauge_ne_zero (w : ℕ) (ρ τ : ℂ) :
     strictWidthSolution w ρ constantOneGauge τ ≠ 0 := by
-  simpa [strictWidthSolution, logarithmicSolution, gaugeFunction_constantOneGauge] using
-    Complex.exp_ne_zero (ρ * strictWidthLogCoordinate w τ)
+  simp [strictWidthSolution, logarithmicSolution, gaugeFunction_constantOneGauge]
 
 /-- The constant gauge at the point `i` lies in a genuine positive convergence domain in
 every positive strict width. -/
@@ -244,7 +247,11 @@ theorem strictWidth_at_I_norm_lt_one {w : ℕ} (hw : 0 < w) :
     rw [Complex.norm_exp, hlog, Complex.ofReal_re]
     apply Real.exp_lt_one_iff.mpr
     exact div_neg_of_neg_of_pos (by linarith [Real.pi_pos]) hwR
-  exact_mod_cast hnorm
+  have hnn : ‖Complex.exp (strictWidthLogCoordinate w (UpperHalfPlane.I : ℂ))‖₊ <
+      (1 : NNReal) := by
+    change ‖Complex.exp (strictWidthLogCoordinate w (UpperHalfPlane.I : ℂ))‖ < (1 : ℝ)
+    exact hnorm
+  exact (eNorm_lt_coe (r := (1 : NNReal))).2 hnn
 
 /-- The first-order transport has a nonzero, convergent test gauge.  In particular, the
 width-one and width-two instances do not rely on contradictory or empty-domain hypotheses. -/
@@ -336,7 +343,7 @@ theorem normalizedDeriv_strictWidthExponential {w : ℕ} (hw : 0 < w)
   have hw0 : (w : ℂ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hw)
   have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   simp only [strictWidthExponential]
-  field_simp [hw0, hpi, Complex.I_ne_zero] <;> ring
+  field_simp [hw0, hpi, Complex.I_ne_zero]
 
 /-- Product differentiation after removing the pure exponential gives the coefficient
 derivative and the exact factor `ρ/w`, before any cusp limit is taken. -/
@@ -403,9 +410,7 @@ theorem serreExponentialFactor_tendsto (w : ℕ) (k ρ : ℂ) (n : ℕ) :
     Filter.Tendsto (serreExponentialFactor w k ρ n) atImInfty
       (nhds (∏ j ∈ Finset.range n, (ρ / (w : ℂ) - (k + 2 * (j : ℂ)) / 12))) := by
   induction n with
-  | zero => simpa [serreExponentialFactor] using
-      (show Filter.Tendsto (fun _ : UpperHalfPlane ↦ (1 : ℂ)) atImInfty (nhds 1)
-        from tendsto_const_nhds)
+  | zero => simp [serreExponentialFactor]
   | succ n ih =>
     have hd : Filter.Tendsto
         (Derivative.normalizedDerivOfComplex (serreExponentialFactor w k ρ n))
@@ -453,7 +458,9 @@ theorem serreChangingWeightIterate_strictWidthExponential {w : ℕ} (hw : 0 < w)
     serreChangingWeightIterate k n (strictWidthExponential w ρ) =
       serreExponentialFactor w k ρ n * strictWidthExponential w ρ := by
   induction n with
-  | zero => simp [serreChangingWeightIterate, serreExponentialFactor]
+  | zero =>
+    funext τ
+    simp [serreChangingWeightIterate, serreExponentialFactor, Pi.mul_apply]
   | succ n ih =>
     simp only [serreChangingWeightIterate]
     rw [ih]
@@ -621,13 +628,15 @@ theorem serreExponentialCoefficient_eq_zero_of_lt (w : ℕ) (k : ℂ)
   induction n generalizing j with
   | zero =>
     have hj : j ≠ 0 := by omega
+    funext τ
     simp [serreExponentialCoefficient, hj]
   | succ n ih =>
     have hj : j ≠ 0 := by omega
     have hcur := ih (show n < j by omega)
     have hprev := ih (show n < j - 1 by omega)
     funext τ
-    simp [serreExponentialCoefficient, hj, hcur, hprev]
+    simp [serreExponentialCoefficient, hj, hcur, hprev,
+      Derivative.normalizedDerivOfComplex]
 
 /-- The diagonal polynomial coefficient is the exact normalized width factor `w⁻ⁿ`.
 It is independent of the weight and nonzero when the width is positive. -/
@@ -639,7 +648,8 @@ theorem serreExponentialCoefficient_diagonal (w : ℕ) (k : ℂ) (n : ℕ) :
     have hcur := serreExponentialCoefficient_eq_zero_of_lt w k
       (show n < n + 1 by omega)
     funext τ
-    simp [serreExponentialCoefficient, hcur, ih, pow_succ, mul_comm]
+    simp [serreExponentialCoefficient, hcur, ih, pow_succ, mul_comm,
+      Derivative.normalizedDerivOfComplex]
 
 /-- Each polynomial coefficient function is holomorphic and bounded at the cusp.
 Its proof retains the derivative term and uses no assumption about `A` or its limits. -/
@@ -757,8 +767,7 @@ theorem serreIteratedIndicialPolynomial_succ (k : ℂ) (n : ℕ) :
 theorem serreIteratedIndicialPolynomial_monic (k : ℂ) (n : ℕ) :
     (serreIteratedIndicialPolynomial k n).Monic := by
   induction n with
-  | zero => simpa [serreIteratedIndicialPolynomial] using (Polynomial.monic_one :
-      (1 : ℂ[X]).Monic)
+  | zero => simp [serreIteratedIndicialPolynomial]
   | succ n ih =>
     rw [serreIteratedIndicialPolynomial_succ]
     exact ih.mul (Polynomial.monic_X_sub_C _)
@@ -771,6 +780,28 @@ theorem serreIteratedIndicialPolynomial_natDegree (k : ℂ) (n : ℕ) :
     rw [serreIteratedIndicialPolynomial_succ,
       (serreIteratedIndicialPolynomial_monic k n).natDegree_mul
         (Polynomial.monic_X_sub_C _), ih, Polynomial.natDegree_X_sub_C]
+
+theorem serreIteratedIndicialPolynomial_eval (k μ : ℂ) (n : ℕ) :
+    (serreIteratedIndicialPolynomial k n).eval μ =
+      ∏ j ∈ Finset.range n, (μ - (k + 2 * (j : ℂ)) / 12) := by
+  unfold serreIteratedIndicialPolynomial
+  change (Polynomial.evalRingHom μ) (∏ j ∈ Finset.range n,
+    (X - C ((k + 2 * (j : ℂ)) / 12))) = _
+  rw [map_prod]
+  apply Finset.prod_congr rfl
+  intro j _hj
+  simp
+
+theorem serreCuspIndicialPolynomial_eval (k μ : ℂ) (s : ℕ) (a : Fin s → ℂ) :
+    (serreCuspIndicialPolynomial k s a).eval μ =
+      (∏ j ∈ Finset.range s, (μ - (k + 2 * (j : ℂ)) / 12)) +
+        ∑ j : Fin s, a j *
+          ∏ i ∈ Finset.range (j : ℕ), (μ - (k + 2 * (i : ℂ)) / 12) := by
+  unfold serreCuspIndicialPolynomial
+  change (Polynomial.evalRingHom μ) (serreIteratedIndicialPolynomial k s +
+    ∑ j : Fin s, C (a j) * serreIteratedIndicialPolynomial k (j : ℕ)) = _
+  rw [map_add, map_sum]
+  simp [serreIteratedIndicialPolynomial_eval]
 
 /-- The limiting evaluation matrix of the actual changing-weight Serre factors, sampled
 at distinct integer exponents.  Its determinant is a Vandermonde determinant. -/
@@ -790,6 +821,7 @@ theorem serreCuspSampleMatrix_det_ne_zero (k : ℂ) (s : ℕ) :
   apply Matrix.det_vandermonde_ne_zero_iff.mpr
   intro i j hij
   apply Fin.ext
+  change ((i.val : ℕ) : ℂ) = ((j.val : ℕ) : ℂ) at hij
   exact_mod_cast hij
 
 /-- The actual evaluation matrix before taking the cusp limit, using strict-width
@@ -809,21 +841,9 @@ theorem serreSampleMatrix_tendsto {w : ℕ} (hw : 0 < w) (k : ℂ) (s : ℕ) :
   have h := serreExponentialFactor_tendsto w k ((w : ℂ) * (i : ℂ)) (j : ℕ)
   have hw0 : (w : ℂ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hw)
   have hsample : ((w : ℂ) * (i : ℂ)) / (w : ℂ) = (i : ℂ) := by
-    field_simp [hw0] <;> ring
+    field_simp [hw0]
   simpa [serreSampleMatrix, serreCuspSampleMatrix,
-    serreIteratedIndicialPolynomial, hsample] using h
-
-theorem serreIteratedIndicialPolynomial_eval (k μ : ℂ) (n : ℕ) :
-    (serreIteratedIndicialPolynomial k n).eval μ =
-      ∏ j ∈ Finset.range n, (μ - (k + 2 * (j : ℂ)) / 12) := by
-  simp [serreIteratedIndicialPolynomial]
-
-theorem serreCuspIndicialPolynomial_eval (k μ : ℂ) (s : ℕ) (a : Fin s → ℂ) :
-    (serreCuspIndicialPolynomial k s a).eval μ =
-      (∏ j ∈ Finset.range s, (μ - (k + 2 * (j : ℂ)) / 12)) +
-        ∑ j : Fin s, a j *
-          ∏ i ∈ Finset.range (j : ℕ), (μ - (k + 2 * (i : ℂ)) / 12) := by
-  simp [serreCuspIndicialPolynomial, serreIteratedIndicialPolynomial_eval]
+    serreIteratedIndicialPolynomial_eval, hsample] using h
 
 /-- The right-hand side of the actual finite sample system derived from the transport. -/
 def serreSampleRHS (w : ℕ) (k : ℂ) (s : ℕ) (U : Fin s → ℂ → ℂ)
@@ -857,7 +877,7 @@ theorem serreSampleRHS_tendsto {s w : ℕ} (hw : 0 < w) {k : ℂ}
   intro i
   have hw0 : (w : ℂ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hw)
   have hsample : ((w : ℂ) * (i : ℂ)) / (w : ℂ) = (i : ℂ) := by
-    field_simp [hw0] <;> ring
+    field_simp [hw0]
   have hG : Filter.Tendsto (serreExponentialFactor w k ((w : ℂ) * (i : ℂ)) s)
       atImInfty (nhds ((serreIteratedIndicialPolynomial k s).eval (i : ℂ))) := by
     simpa [serreIteratedIndicialPolynomial_eval, hsample] using
@@ -923,7 +943,7 @@ theorem ExactSerreToEulerTransport.originalCoefficient_tendsto
   have hdet := hdetcont.continuousAt.tendsto.comp hM
   have hccont : Continuous (fun p : Matrix (Fin s) (Fin s) ℂ × (Fin s → ℂ) ↦
       Matrix.cramer p.1 p.2) := continuous_fst.matrix_cramer continuous_snd
-  have hc := hccont.continuousAt.tendsto.comp (hM.prodMk hb)
+  have hc := hccont.continuousAt.tendsto.comp (hM.prodMk_nhds hb)
   have hcn := (tendsto_pi_nhds.mp hc) j
   have hdet0 := serreCuspSampleMatrix_det_ne_zero k s
   have hquot := hcn.div hdet hdet0
@@ -943,7 +963,11 @@ theorem strictWidthSerreIndicialPolynomial_eval (w : ℕ) (k ρ : ℂ)
     (s : ℕ) (a : Fin s → ℂ) :
     (strictWidthSerreIndicialPolynomial w k s a).eval ρ =
       (w : ℂ) ^ s * (serreCuspIndicialPolynomial k s a).eval (ρ / (w : ℂ)) := by
-  simp [strictWidthSerreIndicialPolynomial, div_eq_mul_inv, mul_comm]
+  simp only [strictWidthSerreIndicialPolynomial, Polynomial.eval_mul,
+    Polynomial.eval_C, Polynomial.eval_comp, Polynomial.eval_X]
+  congr 1
+  congr 1
+  simp only [div_eq_mul_inv, mul_comm]
 
 /-- Positive width preserves the original Serre root under the exact width substitution;
 no Euler-coefficient polynomial is renamed as an original Serre polynomial. -/
@@ -990,7 +1014,12 @@ theorem ExactSerreToEulerTransport.originalIndicialPolynomial_eq
     exact hτ ρ
   have hlimit := tendsto_nhds_unique (hleft.congr' heq) hright
   rw [strictWidthSerreIndicialPolynomial_eval, serreCuspIndicialPolynomial_eval]
-  simpa [analyticIndicialPolynomial, a] using hlimit.symm
+  have heval : (∑ j : Fin s, C (U j 0) * X ^ (j : ℕ)).eval ρ =
+      ∑ j : Fin s, U j 0 * ρ ^ (j : ℕ) := by
+    change (Polynomial.evalRingHom ρ) (∑ j : Fin s, C (U j 0) * X ^ (j : ℕ)) = _
+    rw [map_sum]
+    simp
+  simpa [analyticIndicialPolynomial, heval, a] using hlimit.symm
 
 /-- The original Euler exponent gives a root of the original Serre polynomial at
 `ρ / w`, after deriving its actual lower-coefficient cusp limits. -/
