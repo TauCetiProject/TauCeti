@@ -79,7 +79,7 @@ theorem weylAut_eq_weylAut (i : I) {h : PresentedLieAlgebra R}
 variable (hdiag : ∀ i, A i i = 2)
 
 /-- The simple Weyl automorphism acts on every Cartan element by coreflection. -/
-@[simp] theorem weylAut_cartanElement (i : I) (x : H) :
+theorem weylAut_cartanElement (i : I) (x : H) :
     weylAut R i (cartanElement R x) =
       cartanElement R (R.simpleCoreflection (CartanRealization.diag_map_intCast hdiag) i x) := by
   have h2 : R.root i (R.coroot i) = 2 := by
@@ -112,7 +112,7 @@ variable (hdiag : ∀ i, A i i = 2)
       (lie_cartanElement_negativeGenerator R x i)
 
 /-- The inverse Weyl automorphism has the same action on the Cartan realization. -/
-@[simp] theorem weylAut_symm_cartanElement (i : I) (x : H) :
+theorem weylAut_symm_cartanElement (i : I) (x : H) :
     (weylAut R i).symm (cartanElement R x) =
       cartanElement R (R.simpleCoreflection (CartanRealization.diag_map_intCast hdiag) i x) := by
   rw [LieEquiv.symm_apply_eq, weylAut_cartanElement R hdiag,
@@ -154,7 +154,7 @@ theorem weylAut_symm_mem_rootSpace (i : I) {α : Module.Dual K H} {y : Presented
     (fun x => by rw [LieEquiv.symm_symm, weylAut_cartanElement R hdiag]) hy
 
 /-- The simple Weyl automorphism maps each root space onto its reflection. -/
-@[simp] theorem map_weylAut_rootSpace (i : I) (α : Module.Dual K H) :
+theorem map_weylAut_rootSpace (i : I) (α : Module.Dual K H) :
     (rootSpace R α).map (weylAut R i).toLinearMap =
       rootSpace R (R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i α) := by
   refine le_antisymm ?_ fun y hy => ?_
@@ -166,7 +166,7 @@ theorem weylAut_symm_mem_rootSpace (i : I) {α : Module.Dual K H} {y : Presented
 
 /-- Simple reflections preserve root multiplicities, without any finite-dimensionality assumption
 on the Cartan realization. -/
-@[simp] theorem finrank_rootSpace_simpleReflection (i : I) (α : Module.Dual K H) :
+theorem finrank_rootSpace_simpleReflection (i : I) (α : Module.Dual K H) :
     Module.finrank K
       (rootSpace R (R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i α)) =
         Module.finrank K (rootSpace R α) := by
@@ -198,7 +198,7 @@ theorem exists_lieEquiv_map_rootSpace_smul
     rw [mul_smul, ← hu, ← hv, hcomp, Submodule.map_comp]
 
 /-- Weyl group elements preserve all root multiplicities. -/
-@[simp] theorem finrank_rootSpace_smul
+theorem finrank_rootSpace_smul
     (w : R.weylGroup (CartanRealization.diag_map_intCast hdiag)) (α : Module.Dual K H) :
     Module.finrank K (rootSpace R (w • α)) = Module.finrank K (rootSpace R α) := by
   obtain ⟨e, he⟩ := exists_lieEquiv_map_rootSpace_smul R hdiag w
@@ -206,7 +206,7 @@ theorem exists_lieEquiv_map_rootSpace_smul
   exact LinearEquiv.finrank_map_eq e.toLinearEquiv _
 
 /-- The vanishing of a root space is Weyl invariant, also at the zero weight. -/
-@[simp] theorem rootSpace_smul_eq_bot_iff
+theorem rootSpace_smul_eq_bot_iff
     (w : R.weylGroup (CartanRealization.diag_map_intCast hdiag)) (α : Module.Dual K H) :
     rootSpace R (w • α) = ⊥ ↔ rootSpace R α = ⊥ := by
   obtain ⟨e, he⟩ := exists_lieEquiv_map_rootSpace_smul R hdiag w
