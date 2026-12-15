@@ -90,41 +90,54 @@ theorem exists_X_pow_dvd_sub_taylor_root (hs : p.Separable) (n : ℕ) (r : (Adjo
     rw [Polynomial.map_add, Polynomial.map_mul, map_add, taylor_mul, hu, pow_succ']
     linear_combination hv + X * u * hk - X * v * hab
 
-/-- Taylor expansion modulo degree `n` at the tautological root of a separable polynomial.
-In particular, for `p` irreducible over a field this is a truncated polynomial algebra
-over its residue field. -/
-def powEquivTruncated (hs : p.Separable) (n : ℕ) :
-    AdjoinRoot (p ^ n) ≃ₐ[R] AdjoinRoot (X ^ n : (AdjoinRoot p)[X]) := by
-  let t := (X ^ n : (AdjoinRoot p)[X])
-  have he (q : R[X]) : aeval (root t + of t (root p)) q =
-      mk t (taylor (root p) (q.map (algebraMap R _))) := by
-    rw [← aeval_eq, taylor_apply, aeval_comp, aeval_map_algebraMap, map_add, aeval_X,
-      aeval_C, algebraMap_eq]
-  let φ := liftAlgHom (p ^ n) (Algebra.ofId R (AdjoinRoot t)) (root t + of t (root p))
-    (by
-      rw [Algebra.toRingHom_ofId, ← Polynomial.aeval_def, he, mk_eq_zero,
-        X_pow_dvd_taylor_root_iff hs])
-  have hφ (q : R[X]) : φ (mk _ q) = mk t (taylor (root p) (q.map (algebraMap R _))) := by
-    unfold φ
-    rw [liftAlgHom_mk, Algebra.toRingHom_ofId, ← Polynomial.aeval_def, he]
-  refine AlgEquiv.ofBijective φ ⟨(injective_iff_map_eq_zero _).mpr ?_, ?_⟩
+private theorem aeval_root_add_of_root_eq_mk_taylor (n : ℕ) (q : R[X]) :
+    aeval (root (X ^ n : (AdjoinRoot p)[X]) + of _ (root p)) q =
+      mk (X ^ n) (taylor (root p) (q.map (algebraMap R _))) := by
+  rw [← aeval_eq, taylor_apply, aeval_comp, aeval_map_algebraMap, map_add, aeval_X,
+    aeval_C, algebraMap_eq]
+
+private def powToTruncated (p : R[X]) (n : ℕ) :
+    AdjoinRoot (p ^ n) →ₐ[R] AdjoinRoot (X ^ n : (AdjoinRoot p)[X]) :=
+  liftAlgHom (p ^ n) (Algebra.ofId R _) (root (X ^ n) + of _ (root p)) (by
+    rw [Algebra.toRingHom_ofId, ← Polynomial.aeval_def, aeval_root_add_of_root_eq_mk_taylor,
+      mk_eq_zero, Polynomial.map_pow, taylor_pow]
+    exact pow_dvd_pow_of_dvd (by simp [X_dvd_iff, -algebraMap_eq]) n)
+
+private theorem powToTruncated_mk (n : ℕ) (q : R[X]) :
+    powToTruncated p n (mk _ q) = mk (X ^ n) (taylor (root p) (q.map (algebraMap R _))) := by
+  rw [powToTruncated, liftAlgHom_mk, Algebra.toRingHom_ofId, ← Polynomial.aeval_def,
+    aeval_root_add_of_root_eq_mk_taylor]
+
+private theorem powToTruncated_bijective (hs : p.Separable) (n : ℕ) :
+    Function.Bijective (powToTruncated p n) := by
+  refine ⟨(injective_iff_map_eq_zero _).mpr ?_, ?_⟩
   · intro z
     induction z using AdjoinRoot.induction_on with
     | ih q =>
-      rw [hφ, mk_eq_zero, mk_eq_zero]
+      rw [powToTruncated_mk, mk_eq_zero, mk_eq_zero]
       exact (X_pow_dvd_taylor_root_iff hs n q).mp
   · intro z
     obtain ⟨r, rfl⟩ := mk_surjective z
     obtain ⟨q, hq⟩ := exists_X_pow_dvd_sub_taylor_root hs n r
-    exact ⟨mk _ q, (hφ q).trans (mk_eq_mk.mpr hq).symm⟩
+    exact ⟨mk _ q, (powToTruncated_mk n q).trans (mk_eq_mk.mpr hq).symm⟩
+
+/-- Taylor expansion modulo degree `n` at the tautological root of a separable polynomial.
+In particular, for `p` irreducible over a field this is a truncated polynomial algebra
+over its residue field. -/
+def powEquivTruncated (hs : p.Separable) (n : ℕ) :
+    AdjoinRoot (p ^ n) ≃ₐ[R] AdjoinRoot (X ^ n : (AdjoinRoot p)[X]) :=
+  AlgEquiv.ofBijective (powToTruncated p n) (powToTruncated_bijective hs n)
+
+/-- A polynomial representative maps to its Taylor expansion modulo `X ^ n`. -/
+theorem powEquivTruncated_mk_eq_mk_taylor (hs : p.Separable) (n : ℕ) (q : R[X]) :
+    powEquivTruncated hs n (mk _ q) = mk (X ^ n) (taylor (root p) (q.map (algebraMap R _))) :=
+  (AlgEquiv.ofBijective_apply _ (powToTruncated_bijective hs n) _).trans (powToTruncated_mk n q)
 
 @[simp]
 theorem powEquivTruncated_mk (hs : p.Separable) (n : ℕ) (q : R[X]) :
     powEquivTruncated hs n (mk _ q) =
       aeval (root (X ^ n : (AdjoinRoot p)[X]) + of _ (root p)) q := by
-  unfold powEquivTruncated
-  refine (AlgEquiv.ofBijective_apply _ _ _).trans ?_
-  rw [liftAlgHom_mk, Algebra.toRingHom_ofId, Polynomial.aeval_def]
+  rw [powEquivTruncated_mk_eq_mk_taylor, aeval_root_add_of_root_eq_mk_taylor]
 
 variable {K : Type*} [Field K] {f : K[X]}
 

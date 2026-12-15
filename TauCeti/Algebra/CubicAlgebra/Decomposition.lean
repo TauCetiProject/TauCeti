@@ -45,37 +45,45 @@ private theorem chart_relation {f : R[X]} (h : f ∣ P.toPoly) :
   simpa only [toPoly, map_add, map_mul, map_pow, aeval_C, aeval_X] using hx
 
 -- The affine coordinate x = u/v gives ω = -ax and θ = -(ax² + bx + c).
-private def affineHom : P.CubicAlgebra →ₐ[R] AdjoinRoot P.toPoly := by
+private def affineHom : P.CubicAlgebra →ₐ[R] AdjoinRoot P.toPoly :=
   let x := root P.toPoly
   let i := algebraMap R (AdjoinRoot P.toPoly)
   have h := chart_relation P dvd_rfl
-  refine lift (-(i P.a * x)) (-(i P.a * x ^ 2 + i P.b * x + i P.c)) ?_ ?_ ?_
-  · simp only [map_neg, map_mul]
-    linear_combination i P.a * h
-  · simp only [Algebra.smul_def, map_neg, map_mul]
-    ring
-  · simp only [Algebra.smul_def, map_neg, map_mul]
-    linear_combination (i P.a * x + i P.b) * h
+  lift (-(i P.a * x)) (-(i P.a * x ^ 2 + i P.b * x + i P.c))
+    (by
+      simp only [map_neg, map_mul]
+      linear_combination i P.a * h)
+    (by
+      simp only [Algebra.smul_def, map_neg, map_mul]
+      ring)
+    (by
+      simp only [Algebra.smul_def, map_neg, map_mul]
+      linear_combination (i P.a * x + i P.b) * h)
+
+private theorem X_pow_dvd_reversed_toPoly :
+    X ^ (3 - P.toPoly.natDegree) ∣ (Cubic.mk P.d P.c P.b P.a).toPoly := by
+  apply X_pow_dvd_iff.mpr
+  intro j hj
+  have hj' : j ≤ 2 := by omega
+  have h := coeff_eq_zero_of_natDegree_lt (p := P.toPoly) (n := 3 - j) (by omega)
+  interval_cases j <;> simpa using h
 
 -- In the reciprocal coordinate y = v/u, only the component supported at y = 0 remains.
 private def infinityHom :
-    P.CubicAlgebra →ₐ[R] AdjoinRoot (X ^ (3 - P.toPoly.natDegree) : R[X]) := by
+    P.CubicAlgebra →ₐ[R] AdjoinRoot (X ^ (3 - P.toPoly.natDegree) : R[X]) :=
   let y := root (X ^ (3 - P.toPoly.natDegree) : R[X])
   let i := algebraMap R (AdjoinRoot (X ^ (3 - P.toPoly.natDegree) : R[X]))
-  have hd : X ^ (3 - P.toPoly.natDegree) ∣ (Cubic.mk P.d P.c P.b P.a).toPoly := by
-    apply X_pow_dvd_iff.mpr
-    intro j hj
-    have hj' : j ≤ 2 := by omega
-    have h := coeff_eq_zero_of_natDegree_lt (p := P.toPoly) (n := 3 - j) (by omega)
-    interval_cases j <;> simpa using h
-  have h := chart_relation _ hd
-  refine lift (i P.d * y ^ 2 + i P.c * y + i P.b) (i P.d * y) ?_ ?_ ?_
-  · simp only [map_neg, map_mul]
-    linear_combination i P.d * h
-  · simp only [Algebra.smul_def, map_neg, map_mul]
-    linear_combination (i P.d * y + i P.c) * h
-  · simp only [Algebra.smul_def, map_neg, map_mul]
-    ring
+  have h := chart_relation _ (X_pow_dvd_reversed_toPoly P)
+  lift (i P.d * y ^ 2 + i P.c * y + i P.b) (i P.d * y)
+    (by
+      simp only [map_neg, map_mul]
+      linear_combination i P.d * h)
+    (by
+      simp only [Algebra.smul_def, map_neg, map_mul]
+      linear_combination (i P.d * y + i P.c) * h)
+    (by
+      simp only [Algebra.smul_def, map_neg, map_mul]
+      ring)
 
 private theorem affineHom_apply (z : P.CubicAlgebra) :
     affineHom P z = AdjoinRoot.mk P.toPoly (Cubic.mk 0 (-z.imTheta * P.a)
