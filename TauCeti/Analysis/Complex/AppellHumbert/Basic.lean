@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Calculus.Bilinear
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
@@ -767,6 +768,20 @@ variable {D} in
 theorem apply_add_of_mem_thetaSpace {f : V → ℂ} (hf : f ∈ D.thetaSpace) (l : L) (z : V) :
     f (z + l) = D.factor l z * f z :=
   hf.2 l z
+
+/-- **Differentiated automorphy law on `ℂ`.** For a theta function `f ∈ D.thetaSpace` of an
+Appell–Humbert datum `D` on a `ℤ`-submodule `L ⊂ ℂ`, differentiating `f (w + l) = D.factor l w *
+f w` gives `deriv f (z + l) = deriv (D.factor l) z * f z + D.factor l z * deriv f z`. -/
+theorem deriv_apply_add_of_mem_thetaSpace {L : Submodule ℤ ℂ} {D : AppellHumbertData L}
+    {f : ℂ → ℂ} (hf : f ∈ D.thetaSpace) (l : L) (z : ℂ) :
+    deriv f (z + l) = deriv (D.factor l) z * f z + D.factor l z * deriv f z := by
+  have hFdiff : Differentiable ℂ fun w ↦ D.factor l w := by
+    simp only [factor_def]
+    fun_prop
+  rw [← deriv_comp_add_const f (l : ℂ) z,
+    show (fun w ↦ f (w + l)) = fun w ↦ D.factor l w * f w from
+      funext (apply_add_of_mem_thetaSpace hf l)]
+  exact deriv_fun_mul (hFdiff z) (differentiable_of_mem_thetaSpace hf z)
 
 variable {D} in
 /-- A theta function that vanishes at `0` vanishes on the lattice. -/
