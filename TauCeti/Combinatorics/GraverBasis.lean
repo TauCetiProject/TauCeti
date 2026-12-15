@@ -111,7 +111,9 @@ theorem IsConformal.antisymm (hhg : IsConformal h g) (hgh : IsConformal g h) : h
 
 /-- A vector conformal to `g` vanishes wherever `g` does. -/
 theorem IsConformal.support_subset (hhg : IsConformal h g) : support h ⊆ support g := by
-  intro j hj hgj
+  intro j hj
+  rw [mem_support] at hj ⊢
+  intro hgj
   have := (hhg j).2
   rw [hgj, abs_zero, abs_nonpos_iff] at this
   exact hj this
@@ -210,7 +212,7 @@ theorem exists_eq_smul_of_mem_circuits (hc : c ∈ A.circuits) (hh : A *ᵥ h = 
   by_cases h0 : h = 0
   · exact ⟨0, by rw [h0, zero_smul]⟩
   obtain ⟨j, hj⟩ := Function.ne_iff.1 h0
-  have hcj : c j ≠ 0 := hs hj
+  have hcj : c j ≠ 0 := mem_support.1 (hs (mem_support.2 hj))
   -- The move `c j • h - h j • c` vanishes at `j` and is supported inside the support of `c`;
   -- by minimality of the support of `c` it is `0`.
   have hprop : ∀ k, c j * h k = h j * c k := by
@@ -218,8 +220,12 @@ theorem exists_eq_smul_of_mem_circuits (hc : c ∈ A.circuits) (hh : A *ᵥ h = 
     have hv : c j • h - h j • c ≠ 0 := fun hv => hne fun k => by
       simpa [sub_eq_zero] using congrFun hv k
     have hsupp := hmin _ hv (by rw [mulVec_sub, mulVec_smul, mulVec_smul, hh, hcA]; simp)
-      fun k hk hck => hk (by simp [hck, notMem_support.1 fun hhk => hs hhk hck])
-    have : j ∈ support (c j • h - h j • c) := hsupp ▸ hcj
+      fun k hk => by
+        rw [mem_support] at hk ⊢
+        intro hck
+        have hhk : h k = 0 := notMem_support.1 fun hhk => mem_support.1 (hs hhk) hck
+        exact hk (by simp [hck, hhk])
+    have : j ∈ support (c j • h - h j • c) := hsupp ▸ mem_support.2 hcj
     simp [mul_comm] at this
   -- Writing `c j = p * g` and `h j = q * g` with `p`, `q` coprime, `p` divides every entry of
   -- `c`, so it is a unit, and `h = (p * q) • c`.
