@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.Analysis.Complex.AppellHumbert.FrameProduct
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IsogenyPullback
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.TorsionNorm
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.RealTheta
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImageApprox
@@ -18,20 +18,13 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImag
 # Products of CM theta sections along a tight frame
 
 Let `E` be a CM field with CM type `Φ` and Weil data `W`, and let `w : I → E` be a tight frame of
-length `M` with multiplicities `m : I → ℕ` for the CM type embeddings `Φ`. In the real coordinates
-`ℂ^{Φ × n}` of `W`, the frame at complex scale `b` defines the Kronecker-product matrix
-`TauCeti.WeilData.frameMatrix` whose `(j, k)`-row is the linear functional
-`z ↦ b * ∑ τ, κ_τ * conj (Φ_τ (w j)) * z (τ, k)`, where `κ_τ = W.realScale τ`.
-
-On the real image `W.realImage γ` of a rational vector `γ : n → E`, the real scales cancel and
-each row evaluates to the Hermitian trace pairing `b * ∑ τ, Φ_τ (γ k) * conj (Φ_τ (w j))`
-(`TauCeti.WeilData.frameMatrix_mulVec_realImage`). When `w` is a tight frame of length `M` and the
-area `A > 0` satisfies `A = ‖b‖² * M / (2 * τ W.j)` at every infinite place `τ`, the matrix `A_w`
-satisfies `(π / A) • (A_wᴴ * diagonal m * A_w) = 1`
-(`TauCeti.WeilData.smul_conjTranspose_mul_diagonal_mul_frameMatrix_eq_one`). Consequently, pulling
-back sections (in particular monomial sections) of a CM lattice `(L, t, a₁)` of area `A` along the
-rows of `W.frameMatrix` produces a theta function for any Appell–Humbert datum with the standard
-Fock form and canonical semicharacter for `conj (cmOmega d)`
+real frame bound `M` with multiplicities `m : I → ℕ` for `Φ`. Using the real-coordinate frame
+matrix `TauCeti.WeilData.frameMatrix` at scale `b` satisfying
+`covolume L.lattice = ‖b‖² * M / (2 * τ W.j)` at every infinite place `τ`, pulling back degree-`m
+i.1` theta sections (in particular monomial sections of weighted degree `m i.1`) of a CM point
+`(L, t)` with discriminant `d ≡ 7 mod 8` along the rows of `W.frameMatrix n b w` produces a theta
+function for any Appell–Humbert datum `D` on a subgroup `Λ ⊂ ℂ^{Φ × n}` whose rows carry `Λ` into
+`L.lattice` and which has the standard Fock form and canonical semicharacter for `conj (cmOmega d)`
 (`TauCeti.WeilData.prod_frameMatrix_mem_thetaSpace`,
 `TauCeti.WeilData.prod_monomialSection_frameMatrix_mem_thetaSpace`).
 
@@ -42,16 +35,16 @@ rational theta values are products of the translated values at `0`
 (`TauCeti.WeilData.IsResolutionProduct.theta_translate`), that uniform factor-norm bounds at
 rational translates imply norm bounds at all finite adelic vectors
 (`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one`), and that for monomial
-sections of a normalised pointed lattice, all finite adelic values of `F` are integral at every
-ultrametric place where `‖ι a₁ ^ 4 - 64‖ = 1`
+sections of weighted degree `m i.1` of a normalised pointed lattice `(L, t, a₁)` along a frame
+whose rows map every rational real image into torsion points of `L.lattice`, all finite adelic
+values of `F` are integral at every ultrametric place where `‖ι a₁ ^ 4 - 64‖ = 1`
 (`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection`).
 
 ## Provenance
 
-Adapted from `New.Parameters.resolutionLinearForm`, `New.Parameters.resolutionLinearForm_realImage`,
-`New.Parameters.IsResolutionProduct`, `New.Parameters.IsResolutionProduct.theta_translate`,
-`New.Parameters.IsResolutionProduct.norm_iota_apply_le_one`,
-`New.Parameters.sum_pullForm_resolutionLinearForm_apply`, and the pullback step of
+Adapted from `New.Parameters.IsResolutionProduct`,
+`New.Parameters.IsResolutionProduct.theta_translate`,
+`New.Parameters.IsResolutionProduct.norm_iota_apply_le_one`, and the pullback step of
 `New.Parameters.exists_isResolutionProduct_of_isTightFrame` in
 `grh/src/New/Derivatives/Vacuum/TightFrames.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0,
@@ -71,124 +64,34 @@ public section
 noncomputable section
 
 open Complex Matrix NumberField IsDedekindDomain.FiniteAdeleRing
-open scoped Real ComplexConjugate NumberField.AdeleRing Kronecker
+open scoped Real ComplexConjugate NumberField.AdeleRing
 
 namespace TauCeti.WeilData
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
 
-/-! ### The frame matrix in real coordinates -/
+/-! ### Pullback of CM theta sections along a tight frame -/
 
-section FrameMatrix
+section Pullback
 
-variable (n : Type*) [DecidableEq n] {I : Type*}
+variable {n : Type*} [DecidableEq n] {I : Type*}
 
-/-- The matrix of linear forms in real coordinates `ℂ^{Φ × n}` attached to a frame `w : I → E` at
-complex scale `b`, formed as the Kronecker product of the single-coordinate frame matrix
-`(j, τ) ↦ b * W.realScale τ * conj (Φ.embedding τ (w j))` with the identity matrix on `n`. -/
-def frameMatrix (b : ℂ) (w : I → E) : Matrix (I × n) (InfinitePlace E × n) ℂ :=
-  (Matrix.of fun j τ ↦ b * (W.realScale τ : ℂ) * conj (Φ.embedding τ (w j))) ⊗ₖ (1 : Matrix n n ℂ)
-
-variable {n}
-
-/-- Entrywise formula for `TauCeti.WeilData.frameMatrix`. -/
-@[simp]
-theorem frameMatrix_apply (b : ℂ) (w : I → E) (i : I × n) (p : InfinitePlace E × n) :
-    W.frameMatrix n b w i p =
-      if i.2 = p.2 then b * (W.realScale p.1 : ℂ) * conj (Φ.embedding p.1 (w i.1)) else 0 := by
-  simp [frameMatrix, Matrix.one_apply]
-
-/-- Action of `TauCeti.WeilData.frameMatrix` on a vector `z ∈ ℂ^{Φ × n}`. -/
-theorem frameMatrix_mulVec_apply [Fintype n] (b : ℂ) (w : I → E)
-    (z : InfinitePlace E × n → ℂ) (j : I) (k : n) :
-    (W.frameMatrix n b w *ᵥ z) (j, k) =
-      b * ∑ τ : InfinitePlace E,
-        (W.realScale τ : ℂ) * conj (Φ.embedding τ (w j)) * z (τ, k) := by
-  simp only [mulVec, dotProduct, frameMatrix_apply, Fintype.sum_prod_type, ite_mul, zero_mul,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.mul_sum, mul_assoc]
-
-/-- On the real image `W.realImage γ` of a rational vector `γ : n → E`, the real scales cancel and
-row `(j, k)` evaluates to `b * ∑ τ, Φ_τ (γ k) * conj (Φ_τ (w j))`. -/
-theorem frameMatrix_mulVec_realImage [Fintype n] (b : ℂ) (w : I → E) (γ : n → E) (j : I) (k : n) :
-    (W.frameMatrix n b w *ᵥ W.realImage γ) (j, k) =
-      b * ∑ τ : InfinitePlace E, Φ.embedding τ (γ k) * conj (Φ.embedding τ (w j)) := by
-  rw [frameMatrix_mulVec_apply]
-  congr 1
-  refine Finset.sum_congr rfl fun τ _ ↦ ?_
-  rw [W.realImage_apply]
-  have hκ : (W.realScale τ : ℂ) ≠ 0 := W.ofReal_realScale_ne_zero τ
-  field_simp [hκ]
-
-/-- **Tight-frame isometry in real coordinates.** If `w : I → E` is a tight frame of length `M`
-with multiplicities `m` for the CM type `Φ` and `A > 0` satisfies `A = ‖b‖² * M / (2 * τ W.j)`
-at every infinite place `τ`, then `(π / A) • (A_wᴴ * diagonal m * A_w) = 1`. -/
-theorem smul_conjTranspose_mul_diagonal_mul_frameMatrix_eq_one [DecidableEq (InfinitePlace E)]
-    [Fintype n] [Fintype I] [DecidableEq I]
-    {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℕ} {A : ℝ} (hA : 0 < A)
-    (hw : ∀ τ₁ τ₂ : InfinitePlace E,
-      ∑ j : I, (m j : ℂ) * Φ.embedding τ₁ (w j) * conj (Φ.embedding τ₂ (w j)) =
-        if τ₁ = τ₂ then (M : ℂ) else 0)
-    (harea : ∀ τ : InfinitePlace E, A = ‖b‖ ^ 2 * (M : ℝ) / (2 * τ W.j)) :
-    ((π / A : ℝ) : ℂ) •
-        ((W.frameMatrix n b w)ᴴ * Matrix.diagonal (fun i : I × n ↦ (m i.1 : ℂ)) *
-          W.frameMatrix n b w) = 1 := by
-  let B : Matrix I (InfinitePlace E) ℂ :=
-    Matrix.of fun j τ ↦ b * (W.realScale τ : ℂ) * conj (Φ.embedding τ (w j))
-  have hdiag : Matrix.diagonal (fun i : I × n ↦ (m i.1 : ℂ)) =
-      Matrix.diagonal (fun j : I ↦ (m j : ℂ)) ⊗ₖ (1 : Matrix n n ℂ) := by
-    rw [← Matrix.diagonal_one, Matrix.diagonal_kronecker_diagonal]
-    congr 1; ext ⟨j, k⟩; simp
-  have hB : ((π / A : ℝ) : ℂ) • (Bᴴ * Matrix.diagonal (fun j : I ↦ (m j : ℂ)) * B) = 1 := by
-    ext τ₁ τ₂
-    simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.conjTranspose_apply,
-      Matrix.diagonal_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_zero, Finset.sum_ite_eq',
-      Finset.mem_univ, ↓reduceIte, B, Matrix.of_apply]
-    have hsum :
-        ∑ j : I, (star (b * (W.realScale τ₁ : ℂ) * conj (Φ.embedding τ₁ (w j))) * (m j : ℂ)) *
-            (b * (W.realScale τ₂ : ℂ) * conj (Φ.embedding τ₂ (w j))) =
-          ((‖b‖ ^ 2 : ℝ) : ℂ) * (W.realScale τ₁ : ℂ) * (W.realScale τ₂ : ℂ) *
-            ∑ j : I, (m j : ℂ) * Φ.embedding τ₁ (w j) * conj (Φ.embedding τ₂ (w j)) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [RCLike.star_def, map_mul, conj_ofReal, conj_conj]
-      rw [Complex.ofReal_pow, ← Complex.mul_conj']
-      ring
-    rw [hsum, hw]
-    by_cases hτ : τ₁ = τ₂
-    · subst hτ
-      simp only [↓reduceIte]
-      have hscale : (W.realScale τ₁ : ℂ) * (W.realScale τ₁ : ℂ) =
-          ((2 * π * τ₁ W.j : ℝ) : ℂ)⁻¹ := by
-        rw [← sq, ← Complex.ofReal_pow, W.realScale_sq, Complex.ofReal_inv]
-      have hpos : (0 : ℝ) < τ₁ W.j := W.apply_j_pos τ₁
-      rw [mul_assoc ((‖b‖ ^ 2 : ℝ) : ℂ) (W.realScale τ₁ : ℂ), hscale, harea τ₁]
-      have hden : (‖b‖ ^ 2 * (M : ℝ) : ℝ) ≠ 0 := by
-        intro h0; have := harea τ₁; rw [h0, zero_div] at this; linarith
-      have hdenC : ((‖b‖ : ℂ) ^ 2 * (M : ℂ)) ≠ 0 := by exact_mod_cast hden
-      have hb : (‖b‖ : ℂ) ≠ 0 := (pow_ne_zero_iff two_ne_zero).mp (left_ne_zero_of_mul hdenC)
-      have hM : (M : ℂ) ≠ 0 := right_ne_zero_of_mul hdenC
-      have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-      have hj : (τ₁ W.j : ℂ) ≠ 0 := by exact_mod_cast hpos.ne'
-      push_cast
-      field_simp [hb, hM, hπ, hj]
-    · simp [hτ]
-  rw [frameMatrix, hdiag, Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one,
-    ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, mul_one, mul_one,
-    ← Matrix.smul_kronecker, hB, Matrix.one_kronecker_one]
-
-/-- **Pullback of CM theta sections along a tight frame.** Pulling back degree-`m i.1` sections of
-a CM lattice `(L, t)` with `d ≡ 7 mod 8` along the rows of `W.frameMatrix n b w` produces a theta
-function for any Appell–Humbert datum `D` on a subgroup `Λ ⊂ ℂ^{Φ × n}` with the standard Fock
-form `u* z` and canonical semicharacter for `conj (cmOmega d)`. -/
+/-- **Pullback of CM theta sections along a tight frame.** Let `(L, t)` be a CM point with
+`d ≡ 7 mod 8` and let `w : I → E` be a tight frame of real frame bound `M` with multiplicities `m`
+such that `covolume L.lattice = ‖b‖² * M / (2 * τ W.j)` at every infinite place `τ`. If every row
+of `W.frameMatrix n b w` maps `Λ` into `L.lattice`, then pulling back degree-`m i.1` sections of
+`(L, t)` along the rows of `W.frameMatrix n b w` produces a theta function for any Appell–Humbert
+datum `D` on `Λ` with the standard Fock form `u* z` and canonical semicharacter for
+`conj (cmOmega d)`. -/
 theorem prod_frameMatrix_mem_thetaSpace [DecidableEq (InfinitePlace E)]
     [Fintype n] [Fintype I]
     {L : PeriodPair} {d : ℕ} {t : ℂ} (hcm : L.IsCMPoint d t) (hd : d % 8 = 7)
-    {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℕ}
+    {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℝ}
     (hw : ∀ τ₁ τ₂ : InfinitePlace E,
       ∑ j : I, (m j : ℂ) * Φ.embedding τ₁ (w j) * conj (Φ.embedding τ₂ (w j)) =
         if τ₁ = τ₂ then (M : ℂ) else 0)
     (harea : ∀ τ : InfinitePlace E,
-      ZLattice.covolume L.lattice = ‖b‖ ^ 2 * (M : ℝ) / (2 * τ W.j))
+      ZLattice.covolume L.lattice = ‖b‖ ^ 2 * M / (2 * τ W.j))
     {f : I × n → ℂ → ℂ}
     (hf : ∀ i, f i ∈ (m i.1 • (ZLattice.sigmaSignData L.lattice +
       AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace)
@@ -211,17 +114,17 @@ theorem prod_frameMatrix_mem_thetaSpace [DecidableEq (InfinitePlace E)]
     hχ (fun l ↦ hcm.semichar_translatedTheta_eq_circleExp hd l)
 
 /-- **Pullback of monomial sections along a tight frame.** Specialization of
-`TauCeti.WeilData.prod_frameMatrix_mem_thetaSpace` to monomial sections of a normalised pointed CM
-lattice `(L, t, a₁)`. -/
+`TauCeti.WeilData.prod_frameMatrix_mem_thetaSpace` to monomial sections of weighted degree `m i.1`
+of a CM point `(L, t)` with `d ≡ 7 mod 8` (no normalization assumption on `a₁` is required). -/
 theorem prod_monomialSection_frameMatrix_mem_thetaSpace [DecidableEq (InfinitePlace E)]
     [Fintype n] [Fintype I]
-    {L : PeriodPair} {d : ℕ} {t a₁ : ℂ} (h : L.IsNormalizedPointed t a₁) (hcm : L.IsCMPoint d t)
-    (hd : d % 8 = 7) {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℕ}
+    {L : PeriodPair} {d : ℕ} {t a₁ : ℂ} (hcm : L.IsCMPoint d t)
+    (hd : d % 8 = 7) {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℝ}
     (hw : ∀ τ₁ τ₂ : InfinitePlace E,
       ∑ j : I, (m j : ℂ) * Φ.embedding τ₁ (w j) * conj (Φ.embedding τ₂ (w j)) =
         if τ₁ = τ₂ then (M : ℂ) else 0)
     (harea : ∀ τ : InfinitePlace E,
-      ZLattice.covolume L.lattice = ‖b‖ ^ 2 * (M : ℝ) / (2 * τ W.j))
+      ZLattice.covolume L.lattice = ‖b‖ ^ 2 * M / (2 * τ W.j))
     (x : I × n → ℕ × ℕ × ℕ) (hx : ∀ i, (x i).1 + 2 * (x i).2.1 + 3 * (x i).2.2 = m i.1)
     {Λ : Submodule ℤ (InfinitePlace E × n → ℂ)} (D : AppellHumbertData Λ)
     (hD : D.form = Fock.starDotProductForm (InfinitePlace E × n))
@@ -232,9 +135,10 @@ theorem prod_monomialSection_frameMatrix_mem_thetaSpace [DecidableEq (InfinitePl
         L.monomialSection t a₁ (x i).1 (x i).2.1 (x i).2.2 ((W.frameMatrix n b w *ᵥ z) i)) ∈
       D.thetaSpace :=
   W.prod_frameMatrix_mem_thetaSpace hcm hd hw harea
-    (fun i ↦ hx i ▸ h.monomialSection_mem_thetaSpace (x i).1 (x i).2.1 (x i).2.2) D hD hL hχ
+    (fun i ↦ hx i ▸ L.monomialSection_mem_thetaSpace hcm.two_mul_mem a₁ (x i).1 (x i).2.1 (x i).2.2)
+    D hD hL hχ
 
-end FrameMatrix
+end Pullback
 
 /-! ### Resolution products and ultrametric integrality -/
 
@@ -293,10 +197,11 @@ theorem IsResolutionProduct.norm_map_apply_finVec_le_one {W : WeilData Φ} {L : 
   exact TauCeti.norm_prod_le_one fun i _ ↦ hbound γ i
 
 /-- **Ultrametric integrality of finite values of a monomial resolution product.** If `F` is a
-resolution product of monomial sections of a normalised pointed lattice `(L, t, a₁)` along a frame
-`w` whose rows carry every rational real image into torsion points of `L.lattice`, then for every
-ultrametric normed field `K` and ring homomorphism `ι : ℂ →+* K` with `‖ι a₁ ^ 4 - 64‖ = 1`, the
-value `θ (ϱ(finVec y) F)` is integral (`‖ι (θ (ϱ(finVec y) F))‖ ≤ 1`) for every `y ∈ 𝔸_f^n`. -/
+resolution product of monomial sections of weighted degree `m i.1` of a normalised pointed lattice
+`(L, t, a₁)` along a frame `w` whose rows carry every rational real image into torsion points of
+`L.lattice`, then for every ultrametric normed field `K` and ring homomorphism `ι : ℂ →+* K` with
+`‖ι a₁ ^ 4 - 64‖ = 1`, the value `θ (ϱ(finVec y) F)` is integral (`‖ι (θ (ϱ(finVec y) F))‖ ≤ 1`)
+for every `y ∈ 𝔸_f^n`. -/
 theorem IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection {W : WeilData Φ}
     {L : PeriodPair} {t a₁ b : ℂ} {w : I → E} {m : I → ℕ}
     {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {F : W.spaceOfData (1 : n → ℤˣ)}
