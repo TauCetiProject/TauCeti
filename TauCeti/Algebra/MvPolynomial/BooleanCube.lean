@@ -22,7 +22,8 @@ other point of `{0, 1} ^ E`. The proof applies the Combinatorial Nullstellensatz
 
 ## Main statements
 
-* `MvPolynomial.exists_eval_ne_zero_of_eval_zero_ne_zero`: the nonvanishing statement above.
+* `MvPolynomial.exists_ne_zero_zero_one_eval_ne_zero_of_totalDegree_lt_card`: the nonvanishing
+  statement above.
 
 ## References
 
@@ -38,8 +39,8 @@ namespace MvPolynomial
 
 /-- A polynomial `D` over an integral domain, of total degree less than the number of its
 variables and nonzero at `0`, is nonzero at some point of `{0, 1} ^ E` other than `0`. -/
-theorem exists_eval_ne_zero_of_eval_zero_ne_zero {R E : Type*} [CommRing R] [IsDomain R]
-    [Fintype E] {D : MvPolynomial E R} (hD : D.totalDegree < Fintype.card E)
+theorem exists_ne_zero_zero_one_eval_ne_zero_of_totalDegree_lt_card {R E : Type*} [CommRing R]
+    [IsDomain R] [Fintype E] {D : MvPolynomial E R} (hD : D.totalDegree < Fintype.card E)
     (h0 : eval 0 D ≠ 0) :
     ∃ x : E → R, (∀ e, x e = 0 ∨ x e = 1) ∧ (∃ e, x e = 1) ∧ eval x D ≠ 0 := by
   classical

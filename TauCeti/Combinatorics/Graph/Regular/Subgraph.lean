@@ -134,9 +134,10 @@ private theorem eval_vertexPoly_zero {p : ℕ} (hp : p ≠ 0) (k : ℕ) (v : V) 
 
 variable [Fintype V]
 
-/-- The polynomial step: by `MvPolynomial.exists_eval_ne_zero_of_eval_zero_ne_zero`, applied to
-the product of the polynomials `D_v = vertexPoly ends p k v`, some `{0, 1}`-point other than `0` is
-not a zero of any `D_v`. -/
+/-- The polynomial step: by
+`MvPolynomial.exists_ne_zero_zero_one_eval_ne_zero_of_totalDegree_lt_card`, applied to the product
+of the polynomials `D_v = vertexPoly ends p k v`, some `{0, 1}`-point other than `0` is not a zero
+of any `D_v`. -/
 private theorem exists_eval_vertexPoly_ne_zero {p k : ℕ} (hp : p.Prime)
     (hedges : (p ^ k - 1) * Fintype.card V < Fintype.card E) :
     ∃ x : E → ZMod p, (∀ e, x e = 0 ∨ x e = 1) ∧ (∃ e, x e = 1) ∧
@@ -149,7 +150,7 @@ private theorem exists_eval_vertexPoly_ne_zero {p k : ℕ} (hp : p.Prime)
   have h0 : eval 0 (∏ v, vertexPoly ends p k v) ≠ 0 := by
     rw [map_prod, prod_eq_one fun v _ ↦ eval_vertexPoly_zero ends hp.ne_zero k v]
     exact one_ne_zero
-  obtain ⟨x, hx, he, hDx⟩ := exists_eval_ne_zero_of_eval_zero_ne_zero hdeg h0
+  obtain ⟨x, hx, he, hDx⟩ := exists_ne_zero_zero_one_eval_ne_zero_of_totalDegree_lt_card hdeg h0
   rw [map_prod] at hDx
   exact ⟨x, hx, he, fun v ↦ prod_ne_zero_iff.mp hDx v (mem_univ v)⟩
 
