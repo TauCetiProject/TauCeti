@@ -18,8 +18,9 @@ Let a finite cyclic group `S` act coprimely on a finite group `Γ`, and put
 extension `ψ` of an invariant irreducible character `χ` satisfies
 `ψ (a t) = ε θ(a) χ*(t)` for every `a ∈ S ∖ B` and `t ∈ C`, for a sign `ε` and a linear character
 `θ` with `θ² = 1`. For the same sign `ε`, `χ|_C - ε χ*` is `|S : B|` times a character of `C`
-(`TauCeti.IsCanonicalExtension.exists_restriction_formula`). This includes the case where the
-difference is zero; the resulting representation can have dimension zero.
+(`IsCanonicalExtension.exists_mul_cyclicCorrespondent_and_sub_smul_eq_index_nsmul_character`).
+This includes the case where the difference is zero; the resulting representation can have
+dimension zero.
 
 Let a cyclic `p`-group `S` act on a finite group `Γ` of order prime to `p`, let
 `C = FixedPoints.subgroup S Γ`, and let `χ` be an `S`-invariant irreducible character of `Γ`, over
@@ -45,9 +46,9 @@ to be the subgroup of `p`-th powers: every element of `S` outside `B` generates 
 
 ## Main results
 
-* `TauCeti.IsCanonicalExtension.exists_restriction_formula`: the off-subgroup value formula
-  and the index-divisibility formula; both formulas share the sign `ε`, and the value formula
-  uses the linear character `θ`.
+* `IsCanonicalExtension.exists_mul_cyclicCorrespondent_and_sub_smul_eq_index_nsmul_character`:
+  the off-subgroup value formula and the index-divisibility formula; both formulas share the
+  sign `ε`, and the value formula uses the linear character `θ`.
 * `TauCeti.IsCanonicalExtension.exists_sub_smul_cyclicCorrespondent_eq_nsmul_character`: for a
   cyclic `p`-group acting coprimely, `χ|_C - ε χ*` is `p` times a character of `C`.
 
@@ -98,7 +99,8 @@ fixed points as `S`. There are a sign `ε`, a linear character `θ` with `θ² =
 representation `W` of `C` such that the canonical extension satisfies
 `ψ (a t) = ε θ(a) χ*(t)` for every `a ∈ S ∖ B` and `t ∈ C`, and `χ|_C - ε χ* = |S : B| χ_W`.
 The same sign occurs in both formulas; `W` may be zero. -/
-theorem IsCanonicalExtension.exists_restriction_formula [IsCyclic S]
+theorem IsCanonicalExtension.exists_mul_cyclicCorrespondent_and_sub_smul_eq_index_nsmul_character
+    [IsCyclic S]
     (hcop : (Nat.card Γ).Coprime (Nat.card S)) (hχ : χ ∈ irreducibleCharacters k Γ)
     (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ) {B : Subgroup S}
     (hB : B ≠ ⊤)
