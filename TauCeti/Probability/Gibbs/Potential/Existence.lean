@@ -12,7 +12,7 @@ import TauCeti.Probability.Gibbs.LocalLimit
 import TauCeti.Probability.Gibbs.Potential.Compactness
 import TauCeti.Probability.Gibbs.Potential.MarginalBounds
 import TauCeti.Probability.Gibbs.Potential.Quasilocal
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Compactness
+import TauCeti.Dynamics.SymbolicDynamics.Subshift.LocalConvergence
 
 /-!
 # Existence and compactness of Gibbs measures
@@ -32,8 +32,8 @@ Existence: fix a configuration `ω₀`. For `D ⊆ Λ` the finite-volume Gibbs d
 (`TauCeti.Potential.map_restrict_le_of_bind_kernel_eq`). Along an ultrafilter finer than the
 filter of large finite sets these bounds hold eventually for every `D`, so the measures
 `γ_Λ(· | ω₀)` converge locally
-(`TauCeti.exists_tendsto_localConvergence_of_eventually_map_restrict_le`), and their limit is
-Gibbs as a local cluster point of `δ_{ω₀} γ_Λ`
+(`TauCeti.Subshift.exists_tendsto_localConvergence_of_eventually_map_restrict_le`), and their
+limit is Gibbs as a local cluster point of `δ_{ω₀} γ_Λ`
 (`TauCeti.Specification.isGibbs_of_mapClusterPt_bind`).
 
 ## Main results
@@ -53,7 +53,6 @@ Gibbs as a local cluster point of `δ_{ω₀} γ_Λ`
 -/
 
 open Filter MeasureTheory Set
-open scoped ENNReal
 
 namespace TauCeti.Potential
 
@@ -74,37 +73,23 @@ public theorem gibbsSet_nonempty (Φ : Potential I E) (ρ : Measure E) [IsFinite
   let ω₀ : (⊤ : Subshift Γ I E) := ⟨fun _ ↦ e, Subshift.mem_top _⟩
   -- The marginal bounds of the finite-volume Gibbs measures, as in the compactness theorem.
   let M (i : I) := ∑' B : {B : Finset I | i ∈ B}, Φ.supNorm B
-  let P (D : Finset I) := Measure.pi fun _ : D ↦ ρ
-  let ν (D : Finset I) :=
-    ENNReal.ofReal (Real.exp (2 * ∑ i ∈ D, M i)) • (((P D) univ)⁻¹ • P D)
-  have (D : Finset I) : IsFiniteMeasure (ν D) := by
-    constructor
-    dsimp only [ν]
-    rw [_root_.smul_apply, smul_eq_mul]
-    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
   let μs (Λ : Finset I) : ProbabilityMeasure (⊤ : Subshift Γ I E) :=
     ⟨γ.kernel Λ ω₀, inferInstance⟩
   have hdirac (Λ : Finset I) : (Measure.dirac ω₀).bind (γ.kernel Λ) = γ.kernel Λ ω₀ :=
     Measure.dirac_bind (γ.measurable_kernel Λ) ω₀
   -- For `D ⊆ Λ`, the measure `γ_Λ (· | ω₀)` is invariant under `γ_D`.
   have hbound (D Λ : Finset I) (h : D ⊆ Λ) :
-      (μs Λ).toMeasure.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤ ν D := by
+      (μs Λ).toMeasure.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤
+        aprioriMarginalBound ρ D (∑ i ∈ D, M i) := by
     refine map_restrict_le_of_bind_kernel_eq (hΦ.isAdmissible hmeas hbdd) ?_
       fun x ↦ hΦ.abs_hamiltonian_le hbdd D x
     have := γ.bind_bind_kernel_of_subset h (Measure.dirac ω₀)
     rwa [hdirac] at this
   -- Along an ultrafilter finer than `atTop`, the measures `γ_Λ (· | ω₀)` converge locally.
   let u := Ultrafilter.of (atTop : Filter (Finset I))
-  have hlim (S : Set (I → E)) (hS : S = univ) (μs : Finset I → ProbabilityMeasure S)
-      (h : ∀ D, ∀ᶠ Λ in (u : Filter (Finset I)),
-        (μs Λ).toMeasure.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤ ν D) :
-      ∃ η, Tendsto μs u (@nhds _ (localConvergence S) η) := by
-    subst hS
-    obtain ⟨η, -, hη⟩ := exists_tendsto_localConvergence_of_eventually_map_restrict_le u μs ν h
-    exact ⟨η, hη⟩
-  obtain ⟨η, hη⟩ := hlim _ Subshift.coe_top μs fun D ↦
-    (show ∀ᶠ Λ in (u : Filter (Finset I)), D ⊆ Λ from
-      Ultrafilter.of_le _ (eventually_ge_atTop D)).mono (hbound D)
+  obtain ⟨η, -, hη⟩ :=
+    Subshift.exists_tendsto_localConvergence_of_eventually_map_restrict_le u μs _ fun D ↦
+      ((eventually_finset_atTop_subset D).filter_mono (Ultrafilter.of_le _)).mono (hbound D)
   -- A local limit point of the finite-volume Gibbs measures is Gibbs.
   refine ⟨η, Specification.mem_gibbsSet_iff.2 (Specification.isGibbs_of_mapClusterPt_bind
     (hΦ.isUniformlyQuasilocal_gibbsSpecificationWith (ρ := ρ) Γ hmeas hbdd) tendsto_id
