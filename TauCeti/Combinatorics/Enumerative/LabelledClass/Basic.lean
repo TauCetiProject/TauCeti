@@ -40,9 +40,10 @@ constructions therefore index components by blocks of labels and their sizes.
 
 ## Main results
 
-* `TauCeti.LabelledClass.egf_sum_and_egf_prod`: the sum and the labelled product of classes with
-  finite sizes have finite sizes, and their exponential generating functions are `A(x) + B(x)`
-  and `A(x) B(x)`.
+* `TauCeti.LabelledClass.FiniteSizes.sum` and `TauCeti.LabelledClass.FiniteSizes.prod`: sums and
+  labelled products preserve finiteness at each size.
+* `TauCeti.LabelledClass.egf_sum` and `TauCeti.LabelledClass.egf_prod`: for classes with finite
+  sizes, the corresponding exponential generating functions are `A(x) + B(x)` and `A(x) B(x)`.
 * `TauCeti.LabelledClass.egf_seq`: if `A` has finite sizes and no object on the empty label set,
   then `SEQ(A)` has finite sizes and `SEQ(A)(x) · (1 - A(x)) = 1`.
 
@@ -106,15 +107,18 @@ def seq : LabelledClass.{u} :=
     (i : Fin k) → A.obj #{j | f.val j = i}⟩
 
 /-- Objects of a disjoint union are tagged objects of either class. -/
+@[simp]
 theorem sum_obj (n : ℕ) : (A.sum B).obj n = (A.obj n ⊕ B.obj n) :=
   (rfl)
 
 /-- Objects of a labelled product choose a label subset and an object on each part. -/
+@[simp]
 theorem prod_obj (n : ℕ) :
     (A.prod B).obj n = (Σ S : Finset (Fin n), A.obj #S × B.obj (n - #S)) :=
   (rfl)
 
 /-- Objects of a sequence decorate the fibres of a surjection onto an ordered label set. -/
+@[simp]
 theorem seq_obj (n : ℕ) :
     A.seq.obj n = (Σ k : ℕ, Σ f : {f : Fin n → Fin k // Function.Surjective f},
       (i : Fin k) → A.obj #{j | f.val j = i}) :=
@@ -190,15 +194,6 @@ theorem egf_prod (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes)
   congr 1
   funext n
   exact map_hurwitzMul (Nat.castRingHom R) A.count B.count n
-
-/-- **The sum and labelled product rules** (Flajolet–Sedgewick, Theorem II.1; Stanley EC2,
-Proposition 5.1.1): for classes with finite sizes, the sum and the labelled product have finite
-sizes, and their exponential generating functions are `A(x) + B(x)` and `A(x) B(x)`. -/
-theorem egf_sum_and_egf_prod (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes)
-    (hB : B.FiniteSizes) :
-    (A.sum B).FiniteSizes ∧ (A.sum B).egf R = A.egf R + B.egf R ∧
-      (A.prod B).FiniteSizes ∧ (A.prod B).egf R = A.egf R * B.egf R :=
-  ⟨hA.sum hB, egf_sum R hA hB, hA.prod hB, egf_prod R hA hB⟩
 
 /-- Surjectivity bounds the number of blocks of a sequence by the number of labels. -/
 private noncomputable def seqBoundedEquiv (A : LabelledClass.{u}) (n : ℕ) :
