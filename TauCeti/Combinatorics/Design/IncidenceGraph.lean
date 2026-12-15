@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Combinatorics.Design.Determinant
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Data.Matrix.SupportGraph
@@ -35,6 +36,16 @@ has spectrum `k¹ (-k)¹ (√(k - ℓ))^(v - 1) (-√(k - ℓ))^(v - 1)`.
 * `TauCeti.Design.supportGraph_incMatrix`: the incidence graph is the support graph of the
   incidence matrix over any nontrivial coefficients.
 * `TauCeti.Design.isBipartite_incidenceGraph`: the incidence graph is bipartite.
+* `TauCeti.Design.incidenceGraphFlipIso`: the incidence graph of the dual relation `flip inc` is
+  isomorphic to that of `inc`.
+* `TauCeti.Design.IsTwoDesign.dist_incidenceGraph_inl_inl`: two distinct points of a `2`-design
+  are at distance `2`.
+* `TauCeti.Design.IsTwoDesign.dist_incidenceGraph_inl_inr`: a point and a block not through it are
+  at distance `3`.
+* `TauCeti.Design.IsSymmetricDesign.dist_incidenceGraph_inr_inr`: two distinct blocks of a
+  symmetric design are at distance `2`.
+* `TauCeti.Design.IsTwoDesign.connected_incidenceGraph`: the incidence graph of a `2`-design is
+  connected.
 * `TauCeti.Design.adjMatrix_incidenceGraph`: its adjacency matrix is `[[0, N], [Nᵀ, 0]]`.
 * `TauCeti.Design.IsSymmetricDesign.charpoly_adjMatrix_incidenceGraph`: the characteristic
   polynomial `(X² - k²) (X² - (k - ℓ))^(v - 1)` of the incidence graph of a symmetric design,
@@ -100,6 +111,26 @@ theorem incidenceGraph_not_adj_inr_inr (l m : L) : ¬(incidenceGraph inc).Adj (.
   id
 
 variable (inc) in
+/-- The incidence graph of the dual relation `flip inc` is isomorphic to the incidence graph of
+`inc`, by exchanging the two sides. -/
+def incidenceGraphFlipIso : incidenceGraph (flip inc) ≃g incidenceGraph inc where
+  toEquiv := Equiv.sumComm L P
+  map_rel_iff' := by rintro (l | p) (m | q) <;> exact Iff.rfl
+
+/-- The isomorphism `incidenceGraphFlipIso` sends a dual point to the original block. -/
+@[simp]
+theorem incidenceGraphFlipIso_inl (l : L) : incidenceGraphFlipIso inc (.inl l) = .inr l := (rfl)
+
+/-- The isomorphism `incidenceGraphFlipIso` sends a dual block to the original point. -/
+@[simp]
+theorem incidenceGraphFlipIso_inr (p : P) : incidenceGraphFlipIso inc (.inr p) = .inl p := (rfl)
+
+/-- The inverse is the same exchange of sides for the dual relation. -/
+@[simp]
+theorem incidenceGraphFlipIso_symm :
+    (incidenceGraphFlipIso inc).symm = incidenceGraphFlipIso (flip inc) := (rfl)
+
+variable (inc) in
 /-- The incidence graph is the support graph of the incidence matrix, over any coefficients in
 which `1 ≠ 0`. -/
 @[simp]
@@ -119,6 +150,61 @@ matrix. -/
 theorem adjMatrix_incidenceGraph [DecidableRel inc] (R : Type*) [Zero R] [One R] :
     (incidenceGraph inc).adjMatrix R = fromBlocks 0 (incMatrix R inc) (incMatrix R inc)ᵀ 0 := by
   ext (p | l) (q | m) <;> simp [SimpleGraph.adjMatrix_apply]
+
+/-! ### Distances and connectivity -/
+
+section
+open SimpleGraph
+
+/-- In the incidence graph of a `2`-design, two distinct points are at distance `2`. -/
+theorem IsTwoDesign.dist_incidenceGraph_inl_inl (h : IsTwoDesign inc v k ℓ) {p q : P}
+    (hpq : p ≠ q) : (incidenceGraph inc).dist (.inl p) (.inl q) = 2 := by
+  obtain ⟨l, hp, hq⟩ := h.exists_inc_inc p q
+  have hd : (incidenceGraph inc).edist (.inl p) (.inl q) = 2 :=
+    edist_eq_two_iff.2 ⟨by simpa using hpq, incidenceGraph_not_adj_inl_inl p q,
+      ⟨.inr l, by simp [mem_commonNeighbors, hp, hq]⟩⟩
+  simp [SimpleGraph.dist, hd]
+
+/-- In the incidence graph of a `2`-design, a point and a block not through it are at
+distance `3`. -/
+theorem IsTwoDesign.dist_incidenceGraph_inl_inr (h : IsTwoDesign inc v k ℓ) {p : P} {l : L}
+    (hpl : ¬inc p l) : (incidenceGraph inc).dist (.inl p) (.inr l) = 3 := by
+  obtain ⟨q, hq⟩ := h.exists_inc l
+  obtain ⟨m, hpm, hqm⟩ := h.exists_inc_inc p q
+  have h1 := (incidenceGraph_adj_inl_inr (inc := inc) p m).2 hpm
+  have h2 := (incidenceGraph_adj_inr_inl (inc := inc) m q).2 hqm
+  have h3 := (incidenceGraph_adj_inl_inr (inc := inc) q l).2 hq
+  have hle := dist_le (.cons h1 (.cons h2 (.cons h3 .nil)))
+  simp only [Walk.length_cons, Walk.length_nil] at hle
+  have hlt : 2 < (incidenceGraph inc).edist (.inl p) (.inr l) :=
+    two_lt_edist_iff.2 ⟨Sum.inl_ne_inr, hpl, by ext z; cases z <;> simp [mem_commonNeighbors]⟩
+  rw [← (h1.reachable.trans (h2.reachable.trans h3.reachable)).coe_dist_eq_edist] at hlt
+  have : 2 < (incidenceGraph inc).dist (.inl p) (.inr l) := by exact_mod_cast hlt
+  omega
+
+/-- In the incidence graph of a symmetric design, two distinct blocks are at distance `2`. -/
+theorem IsSymmetricDesign.dist_incidenceGraph_inr_inr (h : IsSymmetricDesign inc v k ℓ)
+    {l m : L} (hlm : l ≠ m) : (incidenceGraph inc).dist (.inr l) (.inr m) = 2 := by
+  have he := (incidenceGraphFlipIso inc).dist_eq (.inl l) (.inl m)
+  rw [incidenceGraphFlipIso_inl, incidenceGraphFlipIso_inl] at he
+  rw [he]
+  exact h.flip.toIsTwoDesign.dist_incidenceGraph_inl_inl hlm
+
+/-- The incidence graph of a `2`-design is connected. -/
+theorem IsTwoDesign.connected_incidenceGraph (h : IsTwoDesign inc v k ℓ) :
+    (incidenceGraph inc).Connected := by
+  have := h.nontrivial_points
+  obtain ⟨p₀⟩ := (inferInstance : Nonempty P)
+  refine (connected_iff_exists_forall_reachable _).2 ⟨.inl p₀, ?_⟩
+  rintro (q | l)
+  · rcases eq_or_ne p₀ q with rfl | hpq
+    · exact Reachable.refl _
+    · exact Reachable.of_dist_ne_zero (by rw [h.dist_incidenceGraph_inl_inl hpq]; omega)
+  · by_cases hpl : inc p₀ l
+    · exact ((incidenceGraph_adj_inl_inr p₀ l).2 hpl).reachable
+    · exact Reachable.of_dist_ne_zero (by rw [h.dist_incidenceGraph_inl_inr hpl]; omega)
+
+end
 
 /-! ### Characteristic polynomials -/
 
