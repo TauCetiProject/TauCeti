@@ -57,6 +57,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
   `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
+* `SimpleGraph.IsRegularOfDegree.algebraicConnectivity_eq`: for a `k`-regular graph, the
+  algebraic connectivity is `ν_{n-1} = k - θ₂`.
 * `SimpleGraph.sum_map_sq_adjSpectrum`: `∑ θᵢ² = 2m`.
 * `SimpleGraph.adjSpectrum_eq_sum_replicate_rank`: if `A = ∑ i, θ i • E i` for complete
   orthogonal idempotents `E`, the adjacency spectrum is `∑ i, replicate (rank (E i)) (θ i)`.
@@ -167,6 +169,25 @@ theorem IsRegularOfDegree.lapEigenvalues_eq {k : ℕ} (hG : G.IsRegularOfDegree 
       hA.eigenvalues₀_neg_add_smul_one _ hL', adjEigenvalues_def]
   · rw [signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_congr hQ _ hQ',
       hA.eigenvalues₀_add_smul_one _ hQ', Pi.add_apply, add_comm, adjEigenvalues_def]
+
+/-- For a `k`-regular graph on a nonempty vertex type, the algebraic connectivity `ν_{n-1}` is the
+spectral gap `k - θ₂`. (On one vertex `k = 0`, and both sides are `0`.) -/
+theorem IsRegularOfDegree.algebraicConnectivity_eq [Nonempty V] {k : ℕ}
+    (hG : G.IsRegularOfDegree k) : G.algebraicConnectivity = k - G.secondAdjEigenvalue := by
+  rcases lt_or_ge (Fintype.card V) 2 with hV | hV
+  · obtain ⟨v⟩ := ‹Nonempty V›
+    have hk : k = 0 := by
+      have := G.degree_lt_card_verts v
+      rw [hG.degree_eq v] at this
+      omega
+    rw [G.algebraicConnectivity_of_lt_two hV, G.secondAdjEigenvalue_of_card_lt_two hV, hk,
+      Nat.cast_zero, sub_zero]
+  · rw [G.algebraicConnectivity_of_two_le hV, (IsRegularOfDegree.lapEigenvalues_eq G hG _).1,
+      G.secondAdjEigenvalue_eq hV]
+    congr 2
+    ext
+    simp only [Fin.val_rev]
+    omega
 
 /-! ### Second spectral moments -/
 

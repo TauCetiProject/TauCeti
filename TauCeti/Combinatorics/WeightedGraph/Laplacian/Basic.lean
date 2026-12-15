@@ -58,6 +58,9 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
   nonnegative off-diagonal entries give a positive semidefinite Laplacian.
 * `TauCeti.WeightedGraph.posSemidef_laplacian`: the Laplacian of a weighted graph is positive
   semidefinite.
+* `TauCeti.IsWeightedGraph.add_diagonal`, `TauCeti.WeightedGraph.degree_add_diagonal`,
+  `TauCeti.WeightedGraph.laplacian_add_diagonal`: adding nonnegative loops `diagonal c` keeps a
+  weighted graph, adds `c` to the degrees and leaves the Laplacian unchanged.
 * `TauCeti.WeightedGraph.randomWalkLaplacian_eq_one_sub`: `L_rw = I - D⁻¹ W` when every degree
   is nonzero.
 * `SimpleGraph.isWeightedGraph_adjMatrix`, `SimpleGraph.degree_adjMatrix`: the adjacency matrix
@@ -121,6 +124,15 @@ theorem IsWeightedGraph.apply_comm {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
 @[simp] theorem isWeightedGraph_zero : IsWeightedGraph (0 : Matrix V V ℝ) :=
   ⟨isSymm_zero, fun _ _ ↦ le_rfl⟩
 
+/-- Adding nonnegative loops `diagonal c` to a weighted graph gives a weighted graph. -/
+theorem IsWeightedGraph.add_diagonal [DecidableEq V] {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
+    {c : V → ℝ} (hc : ∀ i, 0 ≤ c i) : IsWeightedGraph (W + diagonal c) where
+  symm := hW.symm.add (isSymm_diagonal c)
+  nonneg i j := add_nonneg (hW.nonneg i j) <| by
+    rw [diagonal_apply]
+    split_ifs
+    exacts [hc i, le_rfl]
+
 namespace WeightedGraph
 
 section Fintype
@@ -170,6 +182,20 @@ theorem laplacian_def (W : Matrix V V ℝ) : laplacian W = diagonal (degree W) -
 /-- The Laplacian of the zero matrix is zero. -/
 @[simp] theorem laplacian_zero : laplacian (0 : Matrix V V ℝ) = 0 := by
   simp [laplacian_def]
+
+/-- Adding loops `diagonal c` to a weight matrix adds `c` to the degrees. -/
+@[simp] theorem degree_add_diagonal (W : Matrix V V ℝ) (c : V → ℝ) :
+    degree (W + diagonal c) = degree W + c := by
+  ext i
+  simp [degree_def, sum_add_distrib, diagonal_apply]
+
+/-- Adding loops `diagonal c` to a weight matrix does not change its Laplacian: a loop counts once
+in the degree and once on the diagonal of the weight matrix. -/
+@[simp] theorem laplacian_add_diagonal (W : Matrix V V ℝ) (c : V → ℝ) :
+    laplacian (W + diagonal c) = laplacian W := by
+  have h : diagonal (degree W + c) = diagonal (degree W) + diagonal c := (diagonal_add _ _).symm
+  rw [laplacian_def, laplacian_def, degree_add_diagonal, h]
+  abel
 
 /-- The Laplacian applied to a function: `(L f) i = ∑ⱼ Wᵢⱼ (fᵢ - fⱼ)`. -/
 theorem laplacian_mulVec_apply (W : Matrix V V ℝ) (f : V → ℝ) (i : V) :

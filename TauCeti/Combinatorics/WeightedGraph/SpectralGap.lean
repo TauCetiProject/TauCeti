@@ -39,6 +39,7 @@ spectral relaxation of the normalized cut problem.
 
 * `TauCeti.WeightedGraph.cutWeight_eq_dotProduct_laplacian_mulVec`: the cut weight of `S` is the
   Laplacian quadratic form of the indicator of `S`.
+* `TauCeti.WeightedGraph.cutWeight_add_diagonal`: loops do not change the cut weights.
 * `TauCeti.WeightedGraph.sum_sum_mul_abs_indicator_sub`: the weighted total variation of the
   indicator of `S` is `cut(S) + cut(Sᶜ)`.
 * `TauCeti.WeightedGraph.cutWeight_le_min_graphVolume`: `cut(S) ≤ min (vol S) (vol Sᶜ)`.
@@ -135,6 +136,13 @@ theorem cutWeight_def (W : Matrix V V ℝ) (S : Finset V) :
 /-- The set of all vertices cuts no edge. -/
 @[simp] theorem cutWeight_univ (W : Matrix V V ℝ) : cutWeight W univ = 0 := by
   simp [cutWeight_def]
+
+/-- Loops are never cut: adding a diagonal matrix does not change the cut weights. -/
+@[simp] theorem cutWeight_add_diagonal (W : Matrix V V ℝ) (c : V → ℝ) (S : Finset V) :
+    cutWeight (W + diagonal c) S = cutWeight W S := by
+  rw [cutWeight_def, cutWeight_def]
+  refine sum_congr rfl fun i hi ↦ sum_congr rfl fun j hj ↦ ?_
+  rw [Matrix.add_apply, diagonal_apply_ne _ (ne_of_mem_of_not_mem hi (mem_compl.1 hj)), add_zero]
 
 /-- For symmetric weights, a set and its complement have the same cut weight. -/
 theorem cutWeight_compl {W : Matrix V V ℝ} (hW : W.IsSymm) (S : Finset V) :
