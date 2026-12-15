@@ -71,11 +71,15 @@ theorem period_adjMatrix_dvd_length {v : V} (p : G.Walk v v) :
     (G.adjMatrix R).period v ∣ p.length :=
   Matrix.period_dvd_of_pow_apply_pos <| G.adjMatrix_pow_apply_pos_iff.mpr ⟨p, rfl⟩
 
+omit [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] in
 /-- For a bipartite graph, `2` divides the period of the adjacency matrix at each vertex. -/
 theorem IsBipartite.two_dvd_period_adjMatrix (hG : G.IsBipartite) (v : V) :
     2 ∣ (G.adjMatrix R).period v := by
   refine Matrix.dvd_period_iff_forall_mem_returnLengths.mpr fun k hk ↦ ?_
-  obtain ⟨p, rfl⟩ := G.adjMatrix_pow_apply_pos_iff.mp (Matrix.mem_returnLengths.mp hk).2
+  have h := (Matrix.mem_returnLengths.mp hk).2
+  rw [adjMatrix_pow_apply_eq_card_walk] at h
+  obtain ⟨⟨p, rfl : p.length = k⟩⟩ : Nonempty {p : G.Walk v v | p.length = k} :=
+    Fintype.card_pos_iff.mp <| Nat.pos_of_ne_zero fun h0 ↦ (h0 ▸ h).ne (by simp)
   exact (isBipartite_iff_forall_walk_even_length.mp hG v p).two_dvd
 
 /-- The adjacency matrix of a connected bipartite graph on at least two vertices has period `2`
