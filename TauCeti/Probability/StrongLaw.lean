@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.StrongLaw
+public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.Analysis.Convex.FiniteMean
 -- Public: the statement is about `Measure.infinitePi`.
 public import Mathlib.Probability.Independence.InfinitePi
@@ -43,6 +45,8 @@ law then controls the averages over these corners.
 
 ## Main results
 
+* `TauCeti.ae_tendsto_sampleMean_of_iid` and `TauCeti.tendstoInMeasure_sampleMean_of_iid` —
+  the strong and weak laws for statistics of an i.i.d. sequence.
 * `TauCeti.tendsto_finiteMean_ae` — the sample means of a pairwise independent, identically
   distributed, integrable sequence converge almost surely to the common mean.
 * `TauCeti.Probability.strong_law_ae_infinitePi` — for `f` integrable against `Q`, the averages
@@ -96,6 +100,8 @@ expectations arbitrarily large.
 
 ## References
 
+* A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, §2.2,
+  Proposition 2.16 and the remark following it, pp. 15–16.
 * William Feller, *An Introduction to Probability Theory and Its Applications*, vol. II,
   2nd edition, Wiley, 1971, Chapter XI, §1 (infinite-mean renewal limits).
 -/
@@ -123,6 +129,45 @@ theorem tendsto_finiteMean_ae {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Meas
   filter_upwards [strong_law_ae Z hZ hind hident] with ω hω
   simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
     Fin.sum_univ_eq_sum_range fun i ↦ Z i ω] using hω
+
+section IID
+
+variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
+
+/-- **The strong law for an i.i.d. sequence**. The sample mean of a `P`-integrable Banach-valued
+statistic `s` converges almost surely to `∫ s dP`. -/
+theorem ae_tendsto_sampleMean_of_iid {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] [MeasurableSpace G] [BorelSpace G] {μ : Measure Ω} {P : Measure E}
+    {X : ℕ → Ω → E} (hiid : IsIndependentIdenticallyDistributed μ X P)
+    {s : E → G} (hint : Integrable s P) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
+      (𝓝 (∫ x, s x ∂P)) := by
+  have hX : MeasurePreserving (X 0) μ P := ⟨hiid.measurable 0, hiid.map_eq 0⟩
+  have hs (i : ℕ) : AEMeasurable s (μ.map (X i)) := by
+    rw [hiid.map_eq]
+    exact hint.1.aemeasurable
+  have hind := hiid.iIndepFun.comp₀ (fun _ ↦ s) (fun i ↦ (hiid.measurable i).aemeasurable) hs
+  have hmean : ∫ ω, s (X 0 ω) ∂μ = ∫ x, s x ∂P := by
+    rw [← hiid.map_eq 0, integral_map (hiid.measurable 0).aemeasurable
+      (by rw [hiid.map_eq]; exact hint.1)]
+  simpa only [Function.comp_apply, hmean] using
+    strong_law_ae (fun i ↦ s ∘ X i) ((hX.integrable_comp hint.1).2 hint)
+      (fun _ _ hij ↦ hind.indepFun hij)
+      (fun i ↦ (hiid.identDistrib i 0).comp_of_aemeasurable (hs i))
+
+/-- **The weak law of large numbers**: the sample mean `n⁻¹ ∑_{i<n} s (X i)` of an integrable
+measurable statistic `s` of an i.i.d. sequence converges in probability to `∫ s dP`. -/
+theorem tendstoInMeasure_sampleMean_of_iid (μ : Measure Ω)
+    [IsProbabilityMeasure μ] (P : Measure E) (X : ℕ → Ω → E)
+    (hiid : IsIndependentIdenticallyDistributed μ X P) (s : E → ℝ) (hs : Measurable s)
+    (hint : Integrable s P) :
+    TendstoInMeasure μ (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, s (X i ω)) atTop
+      (fun _ ↦ ∫ x, s x ∂P) :=
+  tendstoInMeasure_of_tendsto_ae (fun _ ↦ (Measurable.const_mul (Finset.measurable_sum _
+    fun i _ ↦ hs.comp (hiid.measurable i)) _).aestronglyMeasurable)
+    (by simpa only [smul_eq_mul] using ae_tendsto_sampleMean_of_iid hiid hint)
+
+end IID
 
 namespace Probability
 

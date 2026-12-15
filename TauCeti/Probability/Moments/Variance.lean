@@ -25,6 +25,7 @@ import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Moments.Chebyshev
 import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
@@ -127,6 +128,8 @@ deviation `√Var[X]`.
   variances imply that the deviations of square-integrable functions from their own integrals
   (their means when each measure is a probability measure) tend to zero in measure, including on
   varying finite measure spaces.
+* `TauCeti.ae_tendsto_div_of_summable_integral_sq_div` gives almost sure convergence to zero
+  for a sequence with summable normalized second moments.
 * `TauCeti.Probability.ae_tendsto_sub_integral_of_summable_variance`: on a finite measure space,
   summable variances imply that the deviations of square-integrable functions from their own
   integrals (their means when the measure is a probability measure) tend to zero almost everywhere.
@@ -564,6 +567,21 @@ theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace
   refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
   rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
   linarith
+
+/-- If `∑ₖ E[Z_k²]/b_k² < ∞` then `Z_k/b_k → 0` almost surely (Chebyshev's inequality and the
+Borel–Cantelli lemma). Indices with `b_k = 0` contribute `0` on both sides. -/
+theorem ae_tendsto_div_of_summable_integral_sq_div {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {Z : ℕ → Ω → ℝ} {b : ℕ → ℝ}
+    (hZ : ∀ k, MemLp (Z k) 2 μ) (hsum : Summable fun k ↦ (∫ ω, Z k ω ^ 2 ∂μ) / b k ^ 2) :
+    ∀ᵐ ω ∂μ, Tendsto (fun k ↦ Z k ω / b k) atTop (𝓝 0) := by
+  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top (g := 0) fun ε hε ↦ ?_
+  refine ne_top_of_le_ne_top (hsum.div_const (ε ^ 2)).tsum_ofReal_ne_top
+    (tsum_le_tsum fun k ↦ ?_)
+  have hi : Integrable (fun ω ↦ |Z k ω / b k| ^ 2) μ := by
+    simp_rw [sq_abs, div_pow]
+    exact (hZ k).integrable_sq.div_const _
+  simpa only [Pi.zero_apply, Real.dist_eq, sub_zero, sq_abs, div_pow, integral_div] using
+    meas_ge_le_integral_sq_div_sq hi hε
 
 end TauCeti
 
