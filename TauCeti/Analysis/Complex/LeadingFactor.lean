@@ -145,7 +145,7 @@ theorem exists_hasFDerivAt_comp_comp_lsmul_sub_pow_of_analyticOrderAt {u : ℂ �
   -- nonzero.
   obtain ⟨h, hh, hh₀, hφh⟩ := hφa.analyticOrderAt_eq_natCast.1 he
   have hd : analyticOrderAt (deriv φ) b = n := by
-    simpa using analyticOrderAt_deriv_of_pos hφa (n := n) (by rw [he]; push_cast; rfl)
+    simpa using analyticOrderAt_deriv_of_pos hφa (n := n) (by rw [he, Nat.cast_succ])
   obtain ⟨h₂, hh₂, hh₂₀, hφ'⟩ := hφ.deriv.analyticOrderAt_eq_natCast.1 hd
   refine ⟨fun w ↦ F (φ w) ∘L lsmul ℝ ℂ (h w ^ k * h₂ w), ?_, fun hF₀ ↦ ?_, ?_⟩
   · exact (hF.comp hφ.continuousAt).clm_comp ((lsmul ℝ ℂ).continuous.continuousAt.comp
@@ -182,13 +182,24 @@ theorem leadingOrder_fderiv_comp_of_analyticOrderAt {u : ℂ → V} {F : ℂ →
     ((hG'.filter_mono nhdsWithin_le_nhds).mono fun w hw ↦ hw.fderiv)
 
 /-- **The leading order of the derivative of a holomorphic map.** Let `f : ℂ → W`, a map into a
-complex Banach space, be analytic at `a`, with derivative `f'` not identically zero near `a`.
-Then the leading order at `a` of the real derivative of `f` is the order of vanishing of `f'` at
-`a`. In particular the order of a critical point of a holomorphic curve is the classical one. -/
+complex Banach space, be analytic at `a`. Then the leading order at `a` of the real derivative of
+`f` is the order of vanishing of its complex derivative `f'` at `a`; both are `0` when `f'`
+vanishes identically near `a`. In particular the order of a critical point of a holomorphic curve
+is the classical one. -/
 theorem leadingOrder_fderiv_eq_analyticOrderNatAt_deriv {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℂ W] [CompleteSpace W] {f : ℂ → W} {a : ℂ} (hf : AnalyticAt ℂ f a)
-    (h : analyticOrderAt (deriv f) a ≠ ⊤) :
+    [NormedSpace ℂ W] [CompleteSpace W] {f : ℂ → W} {a : ℂ} (hf : AnalyticAt ℂ f a) :
     leadingOrder (fderiv ℝ f) a = analyticOrderNatAt (deriv f) a := by
+  have hd : ∀ᶠ z in 𝓝 a, DifferentiableAt ℂ f z :=
+    hf.eventually_analyticAt.mono fun z hz ↦ hz.differentiableAt
+  by_cases h : analyticOrderAt (deriv f) a = ⊤
+  · -- If `f'` vanishes near `a`, so does the real derivative, and both orders are `0`.
+    have h0 : fderiv ℝ f =ᶠ[𝓝[≠] a] 0 := by
+      filter_upwards [nhdsWithin_le_nhds (analyticOrderAt_eq_top.1 h), nhdsWithin_le_nhds hd]
+        with z hz hdz
+      ext w
+      rw [hdz.fderiv_restrictScalars ℝ]
+      simp [hz]
+    rw [leadingOrder_congr h0, leadingOrder_zero, analyticOrderNatAt, h, ENat.toNat_top]
   obtain ⟨g, hg, hg₀, hfg⟩ := hf.deriv.analyticOrderAt_ne_top.mp h
   -- The real derivative at `z` is `w ↦ w • f' z = ((z - a) ^ n * w) • g z`.
   refine leadingOrder_eq (F := fun z ↦ (toSpanSingleton ℂ (g z)).restrictScalars ℝ) ?_ ?_ ?_
@@ -196,9 +207,7 @@ theorem leadingOrder_fderiv_eq_analyticOrderNatAt_deriv {W : Type*} [NormedAddCo
       (toSpanSingletonCLE (𝕜 := ℂ) (E := W)).continuous).continuousAt.comp hg.continuousAt
   · intro h₀
     exact hg₀ (by simpa using congr($h₀ (1 : ℂ)))
-  · have hd : ∀ᶠ z in 𝓝 a, DifferentiableAt ℂ f z :=
-      hf.eventually_analyticAt.mono fun z hz ↦ hz.differentiableAt
-    filter_upwards [nhdsWithin_le_nhds hfg, nhdsWithin_le_nhds hd] with z hz hdz
+  · filter_upwards [nhdsWithin_le_nhds hfg, nhdsWithin_le_nhds hd] with z hz hdz
     ext w
     rw [hdz.fderiv_restrictScalars ℝ]
     simp [hz, smul_smul, mul_comm]
