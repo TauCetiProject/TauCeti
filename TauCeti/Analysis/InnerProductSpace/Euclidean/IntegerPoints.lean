@@ -73,6 +73,18 @@ noncomputable def latticePoint {ι : Type*} (j : ι → ℤ) : EuclideanSpace �
 theorem latticePoint_apply {ι : Type*} (j : ι → ℤ) (i : ι) : latticePoint j i = j i :=
   (rfl)
 
+/-- The origin of `ι → ℤ` is the origin of `EuclideanSpace ℝ ι`. -/
+@[simp]
+theorem latticePoint_zero {ι : Type*} : latticePoint (0 : ι → ℤ) = 0 := by
+  ext i
+  simp
+
+/-- The lattice point of `j + k` is the sum of the lattice points of `j` and `k`. -/
+theorem latticePoint_add {ι : Type*} (j k : ι → ℤ) :
+    latticePoint (j + k) = latticePoint j + latticePoint k := by
+  ext i
+  simp
+
 theorem latticePoint_sub {ι : Type*} (j j' : ι → ℤ) :
     latticePoint (j - j') = latticePoint j - latticePoint j' := by
   ext i

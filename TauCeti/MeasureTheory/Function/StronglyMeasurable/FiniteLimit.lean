@@ -14,11 +14,6 @@ Almost everywhere finite strong measurability is preserved by almost everywhere 
 limits. The countably many finite-measure supports of the approximating simple functions
 provide a common sigma-finite support. This closure property is useful when taking limits in
 Bochner spaces over measures that need not be sigma-finite.
-
-The sum of a countable family of almost everywhere strongly measurable functions that is summable
-almost everywhere is almost everywhere strongly measurable
-(`MeasureTheory.aestronglyMeasurable_tsum`): it is the almost everywhere limit of the finite
-partial sums.
 -/
 
 public section
@@ -75,17 +70,5 @@ theorem aefinStronglyMeasurable_of_tendsto_ae {α E : Type*} [MeasurableSpace α
       hs (fun x hx ↦ indicator_of_notMem hx _) hσ
   · filter_upwards [hg.ae_eq_mk, hg0] with x hx hx0
     by_cases hxs : x ∈ s <;> simp [hxs, ← hx, hx0]
-
-/-- The sum of a countable family of almost everywhere strongly measurable functions is almost
-everywhere strongly measurable, provided the family is summable at almost every point. -/
-theorem aestronglyMeasurable_tsum {α ι E : Type*} [MeasurableSpace α] [Countable ι]
-    [AddCommMonoid E] [TopologicalSpace E] [ContinuousAdd E] [PseudoMetrizableSpace E]
-    {μ : Measure α} {f : ι → α → E} (hf : ∀ i, AEStronglyMeasurable (f i) μ)
-    (hs : ∀ᵐ x ∂μ, Summable fun i ↦ f i x) : AEStronglyMeasurable (fun x ↦ ∑' i, f i x) μ :=
-  aestronglyMeasurable_of_tendsto_ae (f := fun (t : Finset ι) x ↦ ∑ i ∈ t, f i x) atTop
-    (fun t ↦ t.aestronglyMeasurable_fun_sum fun i _ ↦ hf i)
-    (hs.mono fun _ hx ↦ by
-      have h := hx.hasSum
-      rwa [HasSum, SummationFilter.unconditional_filter] at h)
 
 end MeasureTheory
