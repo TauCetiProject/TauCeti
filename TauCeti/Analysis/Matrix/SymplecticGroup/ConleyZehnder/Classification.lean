@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.LinearAlgebra.Eigenspace.Det
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 import TauCeti.Topology.Circle.MonotoneArc
 import TauCeti.Topology.Homotopy.Path
 

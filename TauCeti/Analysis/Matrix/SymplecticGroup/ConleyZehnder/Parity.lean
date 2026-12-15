@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Data.SignType.Parity
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
@@ -313,18 +314,6 @@ theorem sign_det_one_add_eq_negOnePow {B : GLSymplectic n ℝ} (γ₁ : Path 1 B
         rw [show (Fintype.card n : ℤ) - k₁ + ((Fintype.card n : ℤ) - k₂) =
             k₁ + k₂ + 2 * ((Fintype.card n : ℤ) - k₁ - k₂) by ring,
           Int.negOnePow_add, Int.negOnePow_two_mul, mul_one]
-
-/-- For a real symplectic `2 × 2` matrix `A`, read in the coordinates `ι ⊕ ι` for a one-element type
-`ι`, `det (1 - A) = 2 - trace A`. -/
-theorem det_one_sub_eq_two_sub_trace {ι : Type*} [Fintype ι] [DecidableEq ι] [Unique ι]
-    (A : GLSymplectic ι ℝ) :
-    (1 - ((A : GL (ι ⊕ ι) ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ)).det =
-      2 - ((A : GL (ι ⊕ ι) ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ).trace := by
-  let e : ι ⊕ ι ≃ Fin 2 :=
-    ((Equiv.ofUnique ι (Fin 1)).sumCongr (Equiv.ofUnique ι (Fin 1))).trans finSumFinEquiv
-  rw [← det_one_sub_reindex e, det_one_sub_eq_two_sub_trace_of_det_eq_one
-    (by rw [det_reindex_self, SymplecticGroup.det_eq_one
-      (mem_iff_mem_symplecticGroup.1 A.property)]), trace_reindex_self]
 
 /-- **Positive hyperbolic matrices have even index.** A real symplectic `2 × 2` matrix `B`, read in
 the coordinates `Fin 1 ⊕ Fin 1`, without the eigenvalue `1` is positive hyperbolic, `2 < trace B`,

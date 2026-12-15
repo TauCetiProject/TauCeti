@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import TauCeti.Analysis.Matrix.Cartan.Realify.Basic
 public import TauCeti.Analysis.Matrix.SymplecticGroup.Maslov
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
@@ -343,34 +343,24 @@ equality only for the identity. -/
 private theorem two_le_polarTrace_and_eq_center (v : ball (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     2 ≤ polarTrace ι v ∧ (polarTrace ι v = 2 → v = ⟨0, mem_ball_self one_pos⟩) := by
   rw [polarTrace]
-  set A := (polarDiscHomeomorph ι).symm (v, 1)
   have hP := posSemidef_polarDiscHomeomorph_symm_one (ι := ι) v
+  set A := (polarDiscHomeomorph ι).symm (v, 1)
   have hdet : ((A : GL (ι ⊕ ι) ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ).det = 1 :=
     SymplecticGroup.det_eq_one (mem_iff_mem_symplecticGroup.1 A.property)
-  set P := ((A : GL (ι ⊕ ι) ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ)
-  have hsymm : P (.inr default) (.inl default) = P (.inl default) (.inr default) := by
-    simpa using hP.isHermitian.apply (.inl default) (.inr default)
-  have hp : 0 ≤ P (.inl default) (.inl default) := hP.diag_nonneg
-  have hs : 0 ≤ P (.inr default) (.inr default) := hP.diag_nonneg
-  rw [det_sum_unique, hsymm] at hdet
-  rw [trace_sum_unique]
-  refine ⟨by nlinarith [sq_nonneg (P (.inl default) (.inl default) -
-    P (.inr default) (.inr default)), sq_nonneg (P (.inl default) (.inr default))], fun h ↦ ?_⟩
-  have hq : P (.inl default) (.inr default) = 0 := by
-    nlinarith [sq_nonneg (P (.inl default) (.inl default) - P (.inr default) (.inr default)),
-      sq_nonneg (P (.inl default) (.inr default))]
-  have hps : P (.inl default) (.inl default) = P (.inr default) (.inr default) := by
-    nlinarith [sq_nonneg (P (.inl default) (.inl default) - P (.inr default) (.inr default)),
-      sq_nonneg (P (.inl default) (.inr default))]
-  have hA : A = 1 := by
-    refine Subtype.ext (Units.ext ?_)
-    ext (i | i) (j | j) <;> rw [Subsingleton.elim i default, Subsingleton.elim j default]
-    · simp only [OneMemClass.coe_one, Units.val_one, one_apply_eq]
-      linarith
-    · simpa using hq
-    · simpa [← hsymm] using hq
-    · simp only [OneMemClass.coe_one, Units.val_one, one_apply_eq]
-      linarith
+  have hcard : (Fintype.card (ι ⊕ ι) : ℝ) = 2 := by
+    rw [Fintype.card_sum, Fintype.card_unique]
+    norm_num
+  -- The determinant–trace inequality and its equality case, with `n = 2` and `det P = 1`.
+  have hle := hP.card_mul_re_det_rpow_le_re_trace
+  have heq := hP.card_mul_re_det_rpow_eq_re_trace_iff
+  simp only [RCLike.re_to_real, hdet, Real.one_rpow, mul_one, hcard] at hle heq
+  refine ⟨hle, fun h ↦ ?_⟩
+  obtain ⟨c, hc⟩ := heq.1 h.symm
+  have hc₁ : c = 1 := by
+    rw [hc, trace_smul, trace_one, smul_eq_mul, hcard] at h
+    linarith
+  have hA : A = 1 := Subtype.ext <| Units.ext <| by
+    rw [hc, hc₁, one_smul, OneMemClass.coe_one, Units.val_one]
   have := congrArg (fun B ↦ (polarDiscHomeomorph ι B).1) hA
   simpa [A] using this
 
