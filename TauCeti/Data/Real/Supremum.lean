@@ -42,7 +42,8 @@ theorem abs_sSup_image_sub_sSup_image_le {W : Type*} {U : Set W} {F G : W → �
     rw [Real.sSup_of_not_bddAbove hF, Real.sSup_of_not_bddAbove hG]
     simpa using hc
 
-/-- If `|F - G| ≤ c` on `U`, the suprema of `F` and `G` over `U` differ by at most `c`. -/
+/-- If `0 ≤ c` and `|F - G| ≤ c` on `U`, the suprema of `F` and `G` over `U` differ by at most
+`c`. -/
 theorem abs_sSup_image_sub_sSup_image_le_of_abs_le {W : Type*} {U : Set W} {F G : W → ℝ} {c : ℝ}
     (hc : 0 ≤ c) (h : ∀ u ∈ U, |F u - G u| ≤ c) : |sSup (F '' U) - sSup (G '' U)| ≤ c := by
   apply abs_sSup_image_sub_sSup_image_le hc

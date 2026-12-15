@@ -22,8 +22,8 @@ continuous mapping theorem transfers J1 convergence in law to running suprema. T
 functionals are continuous at every path continuous at that time, the hypothesis of the
 almost-everywhere form of the continuous mapping theorem.
 
-The pathwise definitions and horizon-continuity results are in `MaxJump`, while the pathwise
-continuity of the running supremum is in `RunningSup`.
+The largest jump and its continuity in the horizon are in `MaxJump`; the running supremum and the
+continuity of the path `x.runningSup` are in `RunningSup`.
 
 ## Main declarations
 
