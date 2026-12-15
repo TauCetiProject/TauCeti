@@ -31,7 +31,8 @@ because `w ⬝ᵥ v` is then the value at `M` of a nonzero polynomial with coeff
 
 A ring homomorphism carries the bilinear form `v ⬝ᵥ A *ᵥ w` of a (possibly rectangular) matrix
 to the form of the image matrix at the image vectors. Over a commutative semiring the same form is
-the trace of the rank-one matrix `vecMulVec w v` times `A`.
+the trace of the rank-one matrix `vecMulVec w v` times `A`, so for vectors `vᵢ` in isotropic
+position, `∑ᵢ vᵢ vᵢᵀ = I`, the forms `vᵢ ⬝ᵥ X *ᵥ vᵢ` of a square matrix `X` sum to its trace.
 
 The dot product of a vector with the characteristic vector of a finset is its sum over the finset.
 
@@ -72,6 +73,8 @@ the same affine change of the bilinear form of `A`.
   linearly ordered commutative ring) bounds on `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ)`.
 * `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
   trace of `vecMulVec v w * M`.
+* `Matrix.sum_dotProduct_mulVec_eq_trace`: for `∑ i, vecMulVec (v i) (v i) = 1`, the forms
+  `v i ⬝ᵥ X *ᵥ v i` sum to the trace of `X`.
 * `Matrix.add_dotProduct_mulVec_add`: the quadratic form of a square matrix at `w + d`, expanded
   in `d`.
 * `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
@@ -153,6 +156,16 @@ rank-one matrix `vecMulVec v w` times `M`. -/
 theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v : n → R)
     (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
   rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
+
+omit [Fintype m] in
+/-- **Isotropic averaging.** If the vectors `v i` are in isotropic position,
+`∑ i, vecMulVec (v i) (v i) = 1`, then the bilinear forms `v i ⬝ᵥ X *ᵥ v i` of a square matrix
+`X` sum to its trace. -/
+theorem sum_dotProduct_mulVec_eq_trace {ι R : Type*} [Fintype ι] [DecidableEq n]
+    [CommSemiring R] {v : ι → n → R} (hv : ∑ i, vecMulVec (v i) (v i) = 1) (X : Matrix n n R) :
+    ∑ i, v i ⬝ᵥ X *ᵥ v i = X.trace := by
+  simp_rw [dotProduct_mulVec_eq_trace_vecMulVec_mul, ← trace_sum, ← Finset.sum_mul, hv,
+    Matrix.one_mul]
 
 /-- The quadratic form `v ↦ v ⬝ᵥ K *ᵥ v` at `w + d`, expanded in `d`. -/
 theorem add_dotProduct_mulVec_add {R : Type*} [CommSemiring R] (K : Matrix n n R)
