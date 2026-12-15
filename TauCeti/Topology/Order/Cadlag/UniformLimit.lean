@@ -11,10 +11,12 @@ public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 /-!
 # Locally uniform limits of càdlàg functions
 
-The main declaration is `TendstoLocallyUniformly.isCadlag`: a locally uniform limit of functions
-which are frequently càdlàg along the convergence filter is càdlàg. Right continuity follows from
-uniform convergence on the strict right-neighborhood filter. Completeness supplies left limits
-after a Cauchy-filter argument using a uniformly close càdlàg approximant.
+The main declarations are `TendstoLocallyUniformly.isCadlag` and its càglàd counterpart
+`TendstoLocallyUniformly.isCaglad`: a locally uniform limit of functions which are frequently
+càdlàg (respectively, càglàd) along the convergence filter is càdlàg (respectively, càglàd).
+Right continuity follows from uniform convergence on the strict right-neighborhood filter.
+Completeness supplies left limits after a Cauchy-filter argument using a uniformly close càdlàg
+approximant; order duality gives the corresponding left continuity and right limits.
 
 ## References
 
@@ -32,7 +34,12 @@ open scoped Topology Uniformity SetRel
 namespace TendstoLocallyUniformly
 
 /-- A locally uniform limit of functions which are frequently càdlàg along the convergence filter
-is càdlàg when the target uniform space is complete. -/
+is càdlàg when the target uniform space is complete. Its càglàd counterpart is
+`TendstoLocallyUniformly.isCaglad`. -/
+@[to_dual (dont_translate := Y)
+/-- A locally uniform limit of functions which are frequently càglàd along the convergence filter
+is càglàd when the target uniform space is complete. Its càdlàg counterpart is
+`TendstoLocallyUniformly.isCadlag`. -/]
 theorem isCadlag {X Y ι : Type*} [TopologicalSpace X] [Preorder X]
     [UniformSpace Y] [CompleteSpace Y] {p : Filter ι} {F : ι → X → Y} {f : X → Y}
     (h : TendstoLocallyUniformly F f p) (hF : ∃ᶠ i in p, IsCadlag (F i)) : IsCadlag f := by
