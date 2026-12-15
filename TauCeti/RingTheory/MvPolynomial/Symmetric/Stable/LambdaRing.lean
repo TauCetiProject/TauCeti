@@ -23,7 +23,9 @@ polynomials of bounded degree, which is the family of specializations of exactly
 function.
 
 It is the only pre-λ structure on `Λ` for which every specialization to finitely many variables
-commutes with the λ-operations. In it `λⁿ e₁ = eₙ`, and its Adams operations are the operations
+commutes with the λ-operations, and it is special, since the specializations jointly embed `Λ` into
+a product of the special λ-rings `ℤ[x₀, …, x_(d-1)]`. In it `λⁿ e₁ = eₙ`, so a morphism of pre-λ
+structures out of `Λ` is determined by its value on `e₁`. Its Adams operations are the operations
 `ψ_n` of substituting `xᵢⁿ` for `xᵢ`. These commute with the λ-operations, since in every finite
 alphabet the substitution sends monomials to monomials.
 
@@ -40,7 +42,10 @@ alphabet the substitution sends monomials to monomials.
 * `TauCeti.PreLambdaStructure.specialization_symmetricFunction_lambda`: the λ-operations are
   computed in every finite alphabet.
 * `TauCeti.PreLambdaStructure.eq_symmetricFunction`: uniqueness.
+* `TauCeti.PreLambdaStructure.isSpecial_symmetricFunction`: the structure is special.
 * `TauCeti.PreLambdaStructure.symmetricFunction_lambda_of_stableEsymm_one`: `λⁿ e₁ = eₙ`.
+* `TauCeti.PreLambdaStructure.symmetricFunction_hom_ext`: a morphism out of `Λ` is determined by
+  its value on `e₁`.
 * `TauCeti.PreLambdaStructure.symmetricFunction_adams_apply`: the Adams operations are the `ψ_n`.
 
 ## References
@@ -118,12 +123,35 @@ theorem eq_symmetricFunction {Λ : PreLambdaStructure (SymmetricFunction ℤ)}
   refine PreLambdaStructure.ext (funext₂ fun n f => ext_specialization fun d => ?_)
   rw [h, specialization_symmetricFunction_lambda]
 
+/-- **The λ-operations on the symmetric functions are special**: the specializations to all finite
+alphabets jointly embed `Λ` into the product of the special λ-rings `ℤ[x₀, …, x_(d-1)]`. -/
+theorem isSpecial_symmetricFunction : symmetricFunction.IsSpecial :=
+  ((isSpecial_pi_iff fun d : ℕ => mvPolynomial (Fin d)).2 fun _ =>
+    isSpecial_mvPolynomial _).of_injective (piLift symmetricFunctionSpecialization) fun f g hfg =>
+      ext_specialization fun d => by simpa using congrFun hfg d
+
 /-- **The λ-operations on `e₁`** are the elementary symmetric functions: `λⁿ e₁ = eₙ`. -/
 @[simp]
 theorem symmetricFunction_lambda_of_stableEsymm_one (n : ℕ) :
     symmetricFunction.lambda n (DirectSum.of _ 1 (stableEsymm ℤ 1)) =
       DirectSum.of _ n (stableEsymm ℤ n) :=
   ext_specialization fun d => by simp
+
+/-- **A morphism out of the symmetric functions is determined by its value on `e₁`**: a morphism of
+pre-λ structures sends `eₙ = λⁿ e₁` to `λⁿ` of the image of `e₁`, and the `eₙ` generate `Λ`. -/
+@[ext 1100]
+theorem symmetricFunction_hom_ext {S : Type*} [CommRing S] {Λ : PreLambdaStructure S}
+    {φ ψ : PreLambdaHom symmetricFunction Λ}
+    (h : φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) = ψ (DirectSum.of _ 1 (stableEsymm ℤ 1))) :
+    φ = ψ := by
+  have hφψ : (φ : SymmetricFunction ℤ →+* S).comp (esymmAlgHom ℤ : MvPolynomial ℕ ℤ →+* _) =
+      (ψ : SymmetricFunction ℤ →+* S).comp (esymmAlgHom ℤ) :=
+    MvPolynomial.ringHom_ext (fun c => by simp) fun r => by
+      simp only [RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply, esymmAlgHom_X]
+      rw [← symmetricFunction_lambda_of_stableEsymm_one, φ.map_lambda, ψ.map_lambda, h]
+  refine PreLambdaHom.ext fun f => ?_
+  obtain ⟨p, rfl⟩ := esymmAlgHom_surjective ℤ f
+  exact DFunLike.congr_fun hφψ p
 
 /-- **The Adams operations of the λ-operations on the symmetric functions** are the operations
 `ψ_n` of substituting `xᵢⁿ` for `xᵢ`, for `n ≥ 1`. -/
