@@ -931,7 +931,7 @@ theorem IntrinsicGaugeGerm.analyticExtension_mem_actualGaugeSolution {s : ℕ}
   refine ⟨g.formalSolution hU, ?_⟩
   funext q
   change gaugeFunction g.coefficients q.val = f q.val
-  exact (g.fullDiscExtension_eqOn_of_analyticOnNhd hs hU hf hfg q.val q.property).symm
+  exact (g.fullDiscExtension_eqOn_of_analyticOnNhd hs hU hf hfg q.property).symm
 /-- Formal solutions and their actual full-disc gauge realizations are complex-linearly
 equivalent. -/
 def formalSolutionEquivActualGaugeSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
