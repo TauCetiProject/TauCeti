@@ -19,13 +19,10 @@ The classical proof shows that the rank-one operators `x i ⊗ x i` are linearly
 real vector space of self-adjoint operators, whose real dimension is `d (d + 1) / 2` in the real
 case and `d ^ 2` in the complex case. We argue with matrices instead. The rows of the real matrix
 `(‖⟪x i, x j⟫‖ ^ 2)` are linearly independent
-(`TauCeti.IsEquiangular.linearIndependent_norm_inner_sq`): when the family has two distinct
-indices, `0 ≤ α < 1` gives `α ^ 2 < 1`, and the matrix is `(1 - α ^ 2) I + α ^ 2 J` on every
-finite set of indices, which is positive definite; a family with at most one member has the unit
-diagonal `‖⟪x i, x i⟫‖ ^ 2 = 1` and no off-diagonal entries. The dimension bounds
+(`TauCeti.IsEquiangular.linearIndependent_norm_inner_sq`), and the dimension bounds
 `TauCeti.two_mul_card_le_of_linearIndependent_norm_inner_sq` and
 `TauCeti.card_le_sq_of_linearIndependent_norm_inner_sq` then bound the number of rows through the
-rank of the entrywise square of the Gram matrix.
+rank of `G ⊙ G` over `ℝ` and of `G ⊙ conj G` over `ℂ`, where `G` is the Gram matrix.
 
 ## Main results
 

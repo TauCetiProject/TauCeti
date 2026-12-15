@@ -144,12 +144,13 @@ theorem piecewise_neg (hx : IsEquiangular 𝕜 x α) (U : Set ι) [∀ i, Decida
       simpa [Set.piecewise, hi, hj, inner_neg_left, inner_neg_right] using hx.norm_inner_eq hij
 
 /-- For an equiangular family with angle `α < 1`, the rows of the real matrix of squared norms of
-inner products `(‖⟪x i, x j⟫‖ ^ 2)` are linearly independent. On a finite set of indices the
-matrix is `(1 - α ^ 2) I + α ^ 2 J`, which is positive definite when the family has two distinct
-members (so that `0 ≤ α < 1`), and is the identity otherwise. -/
+inner products `(‖⟪x i, x j⟫‖ ^ 2)` are linearly independent. -/
 theorem linearIndependent_norm_inner_sq (hx : IsEquiangular 𝕜 x α) (hα : α < 1) :
     LinearIndependent ℝ fun i j => ‖⟪x i, x j⟫_𝕜‖ ^ 2 := by
   classical
+  -- On a finite set of indices the matrix is `(1 - α ^ 2) I + α ^ 2 J`, which is positive
+  -- definite when the family has two distinct members (so that `0 ≤ α < 1`), and is the identity
+  -- otherwise.
   rw [linearIndependent_iff_linearIndepOn_finset]
   intro s
   let A : Matrix (s : Set ι) (s : Set ι) ℝ := of fun i j => ‖⟪x i, x j⟫_𝕜‖ ^ 2
@@ -173,8 +174,14 @@ theorem linearIndependent_norm_inner_sq (hx : IsEquiangular 𝕜 x α) (hα : α
         simp [A, hx.norm_eq_one]
       exact hA ▸ PosDef.one
   rw [← linearIndependent_restrict_iff]
-  exact LinearIndependent.of_comp (LinearMap.funLeft ℝ ℝ (Subtype.val : ↥(s : Set ι) → ι))
-    (linearIndependent_row_iff_isUnit.2 hA.isUnit)
+  -- Restricting the columns of the rows indexed by `s` gives the rows of `A`.
+  have hrow : LinearMap.funLeft ℝ ℝ (Subtype.val : ↥(s : Set ι) → ι) ∘
+      (s : Set ι).domRestrict (fun i j => ‖⟪x i, x j⟫_𝕜‖ ^ 2) = A.row := by
+    ext i j
+    simp [A, LinearMap.funLeft_apply]
+  have h := linearIndependent_row_iff_isUnit.2 hA.isUnit
+  rw [← hrow] at h
+  exact LinearIndependent.of_comp _ h
 
 end IsEquiangular
 
