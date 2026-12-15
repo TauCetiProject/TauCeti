@@ -128,29 +128,35 @@ multiplication of the tensor square of `′f`:
 def formDegreeBicharacter : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) ℤ[T;T⁻¹]) :=
   cartanBicharacter A (unitOfInvertible (T (-1)))
 
+/-- The multidegree bicharacter specializes the Cartan bicharacter at `q⁻¹`. -/
+theorem formDegreeBicharacter_def :
+    A.formDegreeBicharacter = cartanBicharacter A (unitOfInvertible (T (-1))) := (rfl)
+
+/-- The multidegree bicharacter is symmetric. -/
+theorem formDegreeBicharacter_comm (μ ν : I →₀ ℕ) :
+    A.formDegreeBicharacter μ ν = A.formDegreeBicharacter ν μ := by
+  rw [formDegreeBicharacter_def]
+  exact cartanBicharacter_comm A _ μ ν
+
 /-- The exponent of the multidegree bicharacter is minus the symmetrized Cartan form. -/
 theorem formDegreeBicharacter_apply (μ ν : I →₀ ℕ) :
     A.formDegreeBicharacter μ ν = T (-A.symmetrizedMatrix.finsuppBilinForm
       (μ.mapRange (↑) Nat.cast_zero) (ν.mapRange (↑) Nat.cast_zero)) := by
-  rw [formDegreeBicharacter, cartanBicharacter_apply]
+  rw [formDegreeBicharacter_def, cartanBicharacter_apply]
   have h (n : ℤ) : ((unitOfInvertible (T (-1) : ℤ[T;T⁻¹]) ^ n : ℤ[T;T⁻¹]ˣ) :
       ℤ[T;T⁻¹]) = T (-n) := by
     cases n <;> simp [zpow_negSucc, unitOfInvertible, Units.val_pow_eq_pow_val]
-  exact h _
+  simpa only [Finsupp.mapRange.addMonoidHom_apply, Nat.coe_castAddMonoidHom] using
+    h (A.symmetrizedMatrix.finsuppBilinForm
+      (μ.mapRange (↑) Nat.cast_zero) (ν.mapRange (↑) Nat.cast_zero))
 
 /-- On simple degrees the bicharacter is `q^(-(αᵢ, αⱼ))`. -/
 @[simp]
 theorem formDegreeBicharacter_single_single (i j : I) :
     A.formDegreeBicharacter (Finsupp.single i 1) (Finsupp.single j 1) = A.formBicharacter i j := by
-  rw [formDegreeBicharacter, cartanBicharacter_single_single, formBicharacter_def,
-    crossingDegree_def]
-  cases h : A.cartan i j with
-  | ofNat n => simp [unitOfInvertible, h, mul_comm]
-  | negSucc n =>
-    rw [zpow_negSucc]
-    simp [unitOfInvertible, h, Int.negSucc_eq, mul_comm]
-    congr 1
-    ring
+  classical
+  rw [formDegreeBicharacter_apply, formBicharacter_def, crossingDegree_def]
+  simp [SymmetrizableDatum.symmetrizedMatrix_apply]
 
 /-! ### The generator norms -/
 
@@ -409,7 +415,7 @@ theorem diagramForm_mul_left_eq_tmul_freeBraidedComul (x y z : FreeAlgebra ℤ[T
     funext₂ A.formDegreeBicharacter_single_single
   refine mul_left_eq_tmul_freeBraidedComul_of_freeRemove _ _ _ (fun i j ↦ ?_) A.strandNorm
     A.diagramForm_one_left (fun i x w ↦ ?_) x y z
-  · exact cartanBicharacter_comm A _ _ _
+  · exact A.formDegreeBicharacter_comm _ _
   · -- `freeRemove χ i` has a type depending on `χ`, so `simp` cannot rewrite `χ` inside it.
     have hw : freeRemove (fun i j ↦ A.formDegreeBicharacter (Finsupp.single i 1)
         (Finsupp.single j 1)) i w = freeRemove A.formBicharacter i w :=
