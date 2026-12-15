@@ -72,6 +72,14 @@ instance instIsOrderedMonoid : IsOrderedMonoid (LowerSet α) where
     rw [← coe_subset_coe, coe_mul, coe_mul]
     exact Set.mul_subset_mul (coe_subset_coe.2 h) subset_rfl
 
+/-- An element lies in the pointwise product of two lower sets if and only if it is a product of
+an element of each. -/
+@[to_additive /-- An element lies in the pointwise sum of two lower sets if and only if it is a
+sum of an element of each. -/]
+theorem mem_mul : a ∈ s * t ↔ ∃ x ∈ s, ∃ y ∈ t, x * y = a := by
+  rw [← SetLike.mem_coe, coe_mul, Set.mem_mul]
+  rfl
+
 /-- A product of elements of two lower sets lies in their pointwise product. -/
 @[to_additive /-- A sum of elements of two lower sets lies in their pointwise sum. -/]
 theorem mul_mem_mul (ha : a ∈ s) (hb : b ∈ t) : a * b ∈ s * t := by
@@ -95,9 +103,9 @@ idempotent. -/
 theorem isIdempotentElem_compl_upperClosure (hα : ∀ x : α, IsSquare x) {S : Type*} [SetLike S α]
     [SubmonoidClass S α] (H : S) : IsIdempotentElem (upperClosure (H : Set α)).compl := by
   refine le_antisymm (coe_subset_coe.1 fun x hx ↦ ?_) (coe_subset_coe.1 fun x hx ↦ ?_)
-  · rw [coe_mul] at hx
-    obtain ⟨y, hy, z, hz, rfl⟩ := hx
-    rw [SetLike.mem_coe, TauCeti.mem_compl_upperClosure_iff_forall_lt] at hy hz ⊢
+  · obtain ⟨y, hy, z, hz, rfl⟩ := mem_mul.1 hx
+    rw [TauCeti.mem_compl_upperClosure_iff_forall_lt] at hy hz
+    rw [SetLike.mem_coe, TauCeti.mem_compl_upperClosure_iff_forall_lt]
     exact fun h hh ↦ mul_lt_of_lt_of_lt_one' (hy h hh) (hz 1 (one_mem H))
   · obtain ⟨r, rfl⟩ := hα x
     have hr : r ∈ (upperClosure (H : Set α)).compl := by
@@ -111,7 +119,7 @@ theorem isIdempotentElem_compl_upperClosure (hα : ∀ x : α, IsSquare x) {S : 
 square it contains. -/
 theorem mem_of_mul_self_mem_of_isIdempotentElem (hs : IsIdempotentElem s) (ha : a * a ∈ s) :
     a ∈ s := by
-  rw [← hs.eq, ← SetLike.mem_coe, coe_mul] at ha
+  rw [← hs.eq, mem_mul] at ha
   obtain ⟨b, hb, c, hc, hbc⟩ := ha
   rcases le_or_le_of_mul_le_mul hbc.ge with h | h
   · exact s.lower h hb
@@ -121,7 +129,7 @@ theorem mem_of_mul_self_mem_of_isIdempotentElem (hs : IsIdempotentElem s) (ha : 
 under products. -/
 theorem mul_notMem_of_isIdempotentElem (hs : IsIdempotentElem s) (ha : a ∉ s) (hb : b ∉ s) :
     a * b ∉ s := fun hab ↦ by
-  rw [← hs.eq, ← SetLike.mem_coe, coe_mul] at hab
+  rw [← hs.eq, mem_mul] at hab
   obtain ⟨x, hx, y, hy, hxy⟩ := hab
   rcases le_or_le_of_mul_le_mul hxy.ge with h | h
   · exact ha (s.lower h hx)
