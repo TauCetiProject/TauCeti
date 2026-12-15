@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.TraceFunctional.BasicConstruction
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Markov traces of finite-dimensional inclusions

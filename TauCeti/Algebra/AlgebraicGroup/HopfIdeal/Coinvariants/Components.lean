@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 public import TauCeti.RingTheory.Etale.Reduced
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -92,8 +93,6 @@ theorem moduleFinite_coinvariants_of_le_identityComponentHopfIdeal
     (hI : I ≤ HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) :
     Module.Finite k I.coinvariants := by
   let f := componentCoordinateMap H
-  let _ : Module.Finite k f.range := Module.Finite.of_surjective
-    f.rangeRestrict.toLinearMap f.rangeRestrict_surjective
   have hsub : I.coinvariants ≤ f.range := (HopfIdeal.coinvariants_mono hI).trans_eq
     (coinvariants_identityComponentHopfIdeal_eq_range H)
   let j := Subalgebra.inclusion hsub

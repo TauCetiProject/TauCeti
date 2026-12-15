@@ -298,11 +298,6 @@ theorem mul_toBasicConstruction_mul_jonesProjection (z : A.basicConstruction τ)
       A.toBasicConstruction τ ((z : Module.End K B) b) * A.jonesProjection τ :=
   Subtype.ext (mul_lmul_mul_traceExpectation_of_mem_basicConstruction z.property b)
 
-/-- The image of a finite-dimensional `B` in its basic construction is finite-dimensional. -/
-instance [FiniteDimensional K B] : Module.Finite K (A.toBasicConstruction τ).range :=
-  .of_surjective (A.toBasicConstruction τ).rangeRestrict.toLinearMap
-    (A.toBasicConstruction τ).rangeRestrict_surjective
-
 section Nondegenerate
 
 variable [FiniteDimensional K A] (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0)
