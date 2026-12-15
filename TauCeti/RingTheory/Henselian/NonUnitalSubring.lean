@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Unitization
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.NonUnitalSubring.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Algebra.Unitization
+import TauCeti.Algebra.Algebra.Subalgebra.Unitization
 import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.RootCriterion
@@ -48,8 +48,8 @@ one transfer principle, `TauCeti.isHenselianNonunitalSubring_iff_henselianRing`:
   injectivity.
 * `TauCeti.isHenselianNonunitalSubring_iff_henselianRing_unitization`: the criterion holds exactly
   when the augmentation ideal of `Unitization ℤ B'` is henselian.
-* `TauCeti.isHenselianNonunitalSubring_map_iff`: the criterion is unchanged along an injective
-  ring map of the ambient ring.
+* `TauCeti.isHenselianNonunitalSubring_map_iff`: the criterion is unchanged along a ring map of
+  the ambient ring that is injective on `B'`.
 * `TauCeti.isHenselianNonunitalSubring_ofClass_iff`: for an ideal `I` of `A`, the criterion holds
   exactly when `(A, I)` is a henselian pair.
 * `TauCeti.IsHenselianNonunitalSubring.of_le`: an ideal of a henselian nonunital subring is
@@ -92,30 +92,16 @@ section Transfer
 
 variable {U : Type*} [CommRing U] {K : Ideal U}
 
-/-- A polynomial `Xⁿ (X - 1) + p` whose other coefficients lie in an ideal `K` takes values in `K`
-on `1 + K`, since modulo `K` it is `Xⁿ (X - 1)` evaluated at `1`. -/
-private theorem eval_X_pow_mul_X_sub_one_add_mem {n : ℕ} {p : U[X]} (hp : ∀ i, p.coeff i ∈ K)
-    {a : U} (ha : a - 1 ∈ K) : (X ^ n * (X - 1) + p).eval a ∈ K := by
-  rw [← Ideal.Quotient.eq_zero_iff_mem, ← eval_map_apply]
-  have hp₀ : p.map (Ideal.Quotient.mk K) = 0 := map_mk_eq_zero_iff.mpr hp
-  have ha₁ : Ideal.Quotient.mk K a = 1 := by
-    rw [← map_one (Ideal.Quotient.mk K), Ideal.Quotient.eq]
-    exact ha
-  simp [Polynomial.map_add, hp₀, ha₁]
-
 /-- **Henselian pairs give henselian nonunital subrings.** If `(U, K)` is a henselian pair and a
 ring map `φ : U →+* B` carries `K` onto a nonunital subring `B'` of `B`, then `B'` is henselian.
 Injectivity of `φ` on `K` is not needed. -/
 theorem IsHenselianNonunitalSubring.of_henselianRing [HenselianRing U K] (φ : U →+* B)
     {B' : NonUnitalSubring B} (himage : φ '' (K : Set U) = B') :
     IsHenselianNonunitalSubring B' := by
-  have hmem : ∀ k ∈ K, φ k ∈ B' := fun k hk ↦ by
-    rw [← SetLike.mem_coe, ← himage]
-    exact Set.mem_image_of_mem φ hk
+  have hmem : ∀ k ∈ K, φ k ∈ B' := fun k hk ↦ himage.subset ⟨k, hk, rfl⟩
   refine ⟨fun x hx ↦ ?_, fun n _ p _ hpB' ↦ ?_⟩
   · -- `1 + k` is a unit with inverse `1 - k u`, and `-k u ∈ K`.
-    rw [← SetLike.mem_coe, ← himage] at hx
-    obtain ⟨k, hk, rfl⟩ := hx
+    obtain ⟨k, hk, rfl⟩ := himage.symm.subset hx
     obtain ⟨u, hu⟩ := (Ideal.isUnit_of_sub_one_mem_jacobson (1 + k)
       (by simpa using HenselianRing.jac hk)).exists_right_inv
     refine ⟨φ (-(k * u)), hmem _ (K.neg_mem (K.mul_mem_right u hk)), ?_⟩
@@ -134,18 +120,13 @@ theorem IsHenselianNonunitalSubring.of_henselianRing [HenselianRing U K] (φ : U
 /-- If `φ : U →+* B` carries `K` injectively onto a henselian nonunital subring `B'`, then
 `(U, K)` is a henselian pair. -/
 private theorem henselianRing_of_isHenselianNonunitalSubring (φ : U →+* B)
-    {B' : NonUnitalSubring B} (himage : φ '' (K : Set U) = B')
-    (hdisj : Disjoint (RingHom.ker φ) K) (hB' : IsHenselianNonunitalSubring B') :
-    HenselianRing U K := by
-  have hmem : ∀ k ∈ K, φ k ∈ B' := fun k hk ↦ by
-    rw [← SetLike.mem_coe, ← himage]
-    exact Set.mem_image_of_mem φ hk
-  have hlift : ∀ x ∈ B', ∃ k ∈ K, φ k = x := fun x hx ↦ by
-    rw [← SetLike.mem_coe, ← himage] at hx
-    exact hx
+    {B' : NonUnitalSubring B} (himage : φ '' (K : Set U) = B') (hinj : Set.InjOn φ K)
+    (hB' : IsHenselianNonunitalSubring B') : HenselianRing U K := by
+  have hmem : ∀ k ∈ K, φ k ∈ B' := fun k hk ↦ himage.subset ⟨k, hk, rfl⟩
+  have hlift : ∀ x ∈ B', ∃ k ∈ K, φ k = x := fun x hx ↦ himage.symm.subset hx
   -- An element of `K` killed by `φ` is zero.
   have hzero : ∀ k ∈ K, φ k = 0 → k = 0 := fun k hk hφ ↦
-    (Submodule.disjoint_def.mp hdisj) k (RingHom.mem_ker.mpr hφ) hk
+    hinj hk K.zero_mem (by rw [hφ, map_zero])
   rw [henselianRing_iff_forall_exists_isRoot_X_pow_mul_X_sub_one_add]
   refine ⟨fun k hk ↦ ?_, fun n hn q hq hqK ↦ ?_⟩
   · -- `1 + r k` has the inverse `1 + k'`, where `φ k'` is a quasi-inverse of `φ (r k)`.
@@ -172,9 +153,9 @@ private theorem henselianRing_of_isHenselianNonunitalSubring (φ : U →+* B)
 nonunital subring `B'` of `B`. Then `B'` is a henselian nonunital subring of `B` exactly when
 `(U, K)` is a henselian pair. -/
 theorem isHenselianNonunitalSubring_iff_henselianRing (φ : U →+* B) {B' : NonUnitalSubring B}
-    (himage : φ '' (K : Set U) = B') (hdisj : Disjoint (RingHom.ker φ) K) :
+    (himage : φ '' (K : Set U) = B') (hinj : Set.InjOn φ K) :
     IsHenselianNonunitalSubring B' ↔ HenselianRing U K :=
-  ⟨henselianRing_of_isHenselianNonunitalSubring φ himage hdisj,
+  ⟨henselianRing_of_isHenselianNonunitalSubring φ himage hinj,
     fun _ ↦ .of_henselianRing φ himage⟩
 
 end Transfer
@@ -183,62 +164,33 @@ section Unitization
 
 variable (B' : NonUnitalSubring B)
 
-/-- The ring map `ℤ ⊕ B' → B`, `(n, x) ↦ n + x`, from the Dorroh unitalization of `B'`. -/
-private def unitizationLift : Unitization ℤ B' →+* B :=
-  (Unitization.lift (R := ℤ)
-    { toFun := (↑)
-      map_zero' := rfl
-      map_add' := fun _ _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }).toRingHom
-
-/-- The augmentation ideal of `Unitization ℤ B'`, the kernel of `Unitization.fstHom`. -/
-private abbrev augmentationIdeal : Ideal (Unitization ℤ B') :=
-  RingHom.ker (Unitization.fstHom ℤ B').toRingHom
-
-private theorem unitizationLift_inr (x : B') :
-    unitizationLift B' (x : Unitization ℤ B') = x := by
-  simp [unitizationLift]
-
-/-- The image of the augmentation ideal of `Unitization ℤ B'` in `B` is `B'`. -/
-private theorem image_unitizationLift_ker_fstHom :
-    unitizationLift B' '' (augmentationIdeal B' : Set (Unitization ℤ B')) =
-      B' := by
-  ext x
-  refine ⟨?_, fun hx ↦ ⟨((⟨x, hx⟩ : B') : Unitization ℤ B'), by simp, unitizationLift_inr B' _⟩⟩
-  rintro ⟨k, hk, rfl⟩
-  rw [← Unitization.inr_snd_of_fst_eq_zero hk, unitizationLift_inr]
-  exact k.snd.property
-
-private theorem disjoint_ker_unitizationLift :
-    Disjoint (RingHom.ker (unitizationLift B')) (augmentationIdeal B') := by
-  refine Submodule.disjoint_def.mpr fun k hk hk' ↦ ?_
-  rw [← Unitization.inr_snd_of_fst_eq_zero hk', RingHom.mem_ker, unitizationLift_inr] at hk
-  have hk₀ : k.snd = 0 := Subtype.ext hk
-  rw [← Unitization.inr_snd_of_fst_eq_zero hk', hk₀, Unitization.inr_zero]
-
 /-- **Henselian nonunital subrings via the Dorroh unitalization.** A nonunital subring `B'` is
 henselian exactly when the augmentation ideal of `ℤ ⊕ B'`, the kernel of
 `Unitization.fstHom : Unitization ℤ B' → ℤ`, is a henselian ideal. -/
 theorem isHenselianNonunitalSubring_iff_henselianRing_unitization :
     IsHenselianNonunitalSubring B' ↔
       HenselianRing (Unitization ℤ B') (RingHom.ker (Unitization.fstHom ℤ B').toRingHom) :=
-  isHenselianNonunitalSubring_iff_henselianRing (unitizationLift B')
-    (image_unitizationLift_ker_fstHom B') (disjoint_ker_unitizationLift B')
+  isHenselianNonunitalSubring_iff_henselianRing (NonUnitalSubring.unitization B').toRingHom
+    (NonUnitalSubring.image_unitization_ker_fstHom B')
+    (NonUnitalSubring.injOn_unitization_ker_fstHom B')
 
-/-- **Henselianity is intrinsic to the nonunital ring.** Along an injective ring map `f : B →+* C`,
-the image of `B'` is a henselian nonunital subring of `C` exactly when `B'` is one of `B`. -/
+/-- **Henselianity is intrinsic to the nonunital ring.** Along a ring map `f : B →+* C` that is
+injective on `B'`, the image of `B'` is a henselian nonunital subring of `C` exactly when `B'` is
+one of `B`. -/
 theorem isHenselianNonunitalSubring_map_iff {C : Type*} [CommRing C] {f : B →+* C}
-    (hf : Function.Injective f) :
+    (hf : Set.InjOn f B') :
     IsHenselianNonunitalSubring (B'.map (f : B →ₙ+* C)) ↔ IsHenselianNonunitalSubring B' := by
+  have himage := NonUnitalSubring.image_unitization_ker_fstHom B'
   rw [isHenselianNonunitalSubring_iff_henselianRing_unitization B',
     isHenselianNonunitalSubring_iff_henselianRing (U := Unitization ℤ B')
-      (f.comp (unitizationLift B'))]
-  · rw [RingHom.coe_comp, Set.image_comp, image_unitizationLift_ker_fstHom,
+      (f.comp (NonUnitalSubring.unitization B').toRingHom)]
+  · rw [RingHom.coe_comp, Set.image_comp, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, himage,
       NonUnitalSubring.coe_map]
+    -- `⇑(f : B →ₙ+* C)` is `⇑f` by definition; Mathlib has no simp lemma for the coercion
+    -- `NonUnitalRingHomClass.toNonUnitalRingHom`.
     rfl
-  · rw [RingHom.ker_comp_of_injective _ hf]
-    exact disjoint_ker_unitizationLift B'
+  · exact hf.comp (NonUnitalSubring.injOn_unitization_ker_fstHom B')
+      (himage ▸ Set.mapsTo_image _ _)
 
 /-- **Ideals of henselian nonunital subrings.** If `B'` is a henselian nonunital subring and
 `J ≤ B'` is an ideal of the nonunital ring `B'`, then `J` is again henselian. -/
@@ -253,17 +205,14 @@ theorem IsHenselianNonunitalSubring.of_le {B' J : NonUnitalSubring B}
       smul_mem' := fun r k hk ↦ ⟨by simp [hk.1], by
         simpa [hk.1, zsmul_eq_mul] using J.add_mem (J.zsmul_mem hk.2 r.fst)
           (hJ _ r.snd.property _ hk.2)⟩ }
-  have hKJ : KJ ≤ augmentationIdeal B' := fun k hk ↦ RingHom.mem_ker.mpr hk.1
-  have : HenselianRing (Unitization ℤ B') (augmentationIdeal B') :=
+  have hKJ : KJ ≤ RingHom.ker (Unitization.fstHom ℤ B').toRingHom := fun k hk ↦
+    RingHom.mem_ker.mpr hk.1
+  have : HenselianRing (Unitization ℤ B') (RingHom.ker (Unitization.fstHom ℤ B').toRingHom) :=
     (isHenselianNonunitalSubring_iff_henselianRing_unitization B').mp hB'
   have : HenselianRing (Unitization ℤ B') KJ := Ideal.henselianRing_of_le hKJ
-  refine .of_henselianRing (U := Unitization ℤ B') (K := KJ) (unitizationLift B') ?_
-  ext x
-  refine ⟨?_, fun hx ↦ ⟨((⟨x, hJB' hx⟩ : B') : Unitization ℤ B'), ⟨by simp, hx⟩,
-    unitizationLift_inr B' _⟩⟩
-  rintro ⟨k, hk, rfl⟩
-  rw [← Unitization.inr_snd_of_fst_eq_zero hk.1, unitizationLift_inr]
-  exact hk.2
+  exact .of_henselianRing (U := Unitization ℤ B') (K := KJ)
+    (NonUnitalSubring.unitization B').toRingHom
+    (NonUnitalSubring.image_unitization_setOf_fst_eq_zero B' hJB')
 
 end Unitization
 
@@ -276,7 +225,7 @@ variable {A : Type*} [CommRing A]
 theorem isHenselianNonunitalSubring_ofClass_iff {I : Ideal A} :
     IsHenselianNonunitalSubring (NonUnitalSubring.ofClass I) ↔ HenselianRing A I :=
   isHenselianNonunitalSubring_iff_henselianRing (RingHom.id A) (by simp)
-    (Submodule.disjoint_def.mpr fun _ hk _ ↦ by simpa using hk)
+    Function.injective_id.injOn
 
 end Ideal
 

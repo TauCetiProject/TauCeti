@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Henselian
-import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Henselian.Ideal
-import TauCeti.RingTheory.Henselian.RootCriterion
+import TauCeti.RingTheory.Henselian.NonUnitalSubring
 
 /-!
 # Henselian pairs sharing an ideal
@@ -26,7 +25,9 @@ rings of definition of a Tate ring with pseudouniformizer `ϖ`, then `ϖⁿ⁺¹
 ideal, and since henselianity depends only on the radical, `(R, ϖ R)` is henselian if and only if
 `(R', ϖ R')` is (`Subring.henselianRing_span_singleton_iff`).
 
-The proof uses Gabber's criterion: `(A, I)` is henselian exactly when `I` lies in the Jacobson
+The proof views `I'` as a nonunital subring of `A'` and applies the transfer principle for
+henselian nonunital subrings, `TauCeti.isHenselianNonunitalSubring_iff_henselianRing`. That
+principle rests on Gabber's criterion: `(A, I)` is henselian exactly when `I` lies in the Jacobson
 radical and every polynomial `Xⁿ (X - 1) + aₙ Xⁿ + ⋯ + a₀` with all `aᵢ ∈ I` has a root in
 `1 + I`. Both conditions only involve elements of `1 + I` and equations between elements of `I`.
 
@@ -62,72 +63,20 @@ and `φ` need not map `I` into `I'`. -/
 theorem henselianRing_of_surjOn (hφ : Set.SurjOn φ I I') [HenselianRing A I] :
     HenselianRing A' I' := by
   -- The smaller ideal `K = I ∩ φ⁻¹(I')` is still henselian, and `φ` maps it onto `I'`.
-  set K := I ⊓ I'.comap φ
-  have : HenselianRing A K := Ideal.henselianRing_of_le inf_le_left
-  have hsurj : ∀ y ∈ I', ∃ x ∈ K, φ x = y := fun y hy ↦ by
-    obtain ⟨x, hx, rfl⟩ := hφ hy
+  have : HenselianRing A (I ⊓ I'.comap φ) := Ideal.henselianRing_of_le inf_le_left
+  rw [← TauCeti.isHenselianNonunitalSubring_ofClass_iff]
+  refine .of_henselianRing φ (K := I ⊓ I'.comap φ) (Set.Subset.antisymm ?_ fun y hy ↦ ?_)
+  · rintro _ ⟨x, hx, rfl⟩
+    exact (Ideal.mem_inf.mp hx).2
+  · obtain ⟨x, hx, rfl⟩ := hφ hy
     exact ⟨x, Ideal.mem_inf.mpr ⟨hx, Ideal.mem_comap.mpr hy⟩, rfl⟩
-  rw [TauCeti.henselianRing_iff_forall_exists_isRoot_X_pow_mul_X_sub_one_add]
-  refine ⟨fun y hy ↦ Ring.mem_jacobson_iff.mpr fun z ↦ ?_, fun n _ p hpn hp ↦ ?_⟩
-  · -- `1 + yz` is the image of the unit `1 + x` for some `x ∈ K`.
-    obtain ⟨x, hx, hxy⟩ := hsurj _ (I'.mul_mem_right z hy)
-    have hunit := Ring.mem_jacobson_iff.mp (HenselianRing.jac hx) 1
-    simpa [hxy] using hunit.map φ
-  · -- Lift the coefficients of `p` into `K`, and push a root near `1` forward.
-    choose c hcK hc using fun k ↦ hsurj _ (hp k)
-    set q : A[X] := ∑ k ∈ Finset.range (n + 1), monomial k (c k)
-    have hqK : ∀ k, q.coeff k ∈ K := fun k ↦ by
-      rw [finsetSum_coeff]
-      exact sum_mem fun j _ ↦ by rw [coeff_monomial_apply]; split_ifs <;> simp [hcK]
-    have hqp : q.map φ = p := by
-      simp only [q, Polynomial.map_sum, map_monomial, hc]
-      exact (as_sum_range' p (n + 1) (by omega)).symm
-    obtain ⟨a, ha, ha1⟩ := TauCeti.HenselianRing.exists_isRoot_X_pow_mul_X_sub_one_add n hqK
-    refine ⟨φ a, ?_, by simpa using Ideal.mem_comap.mp (Ideal.mem_inf.mp ha1).2⟩
-    have := congrArg φ ha.eq_zero
-    rw [← eval_map_apply] at this
-    simpa [IsRoot, hqp] using this
 
 /-- **Henselian pairs depend only on the ideal.** If a ring map `φ : A →+* A'` restricts to a
 bijection from `I` onto `I'`, then `(A, I)` is henselian if and only if `(A', I')` is. -/
 theorem henselianRing_iff_of_bijOn (hφ : Set.BijOn φ I I') :
     HenselianRing A I ↔ HenselianRing A' I' := by
-  refine ⟨fun _ ↦ φ.henselianRing_of_surjOn hφ.surjOn, fun _ ↦ ?_⟩
-  -- An element of `I` killed by `φ` is zero.
-  have hzero : ∀ x ∈ I, φ x = 0 → x = 0 := fun x hx h ↦
-    hφ.injOn hx I.zero_mem (by rw [h, map_zero])
-  rw [TauCeti.henselianRing_iff_forall_exists_isRoot_X_pow_mul_X_sub_one_add]
-  refine ⟨fun x hx ↦ Ring.mem_jacobson_iff.mpr fun z ↦ ?_, fun n _ p _ hp ↦ ?_⟩
-  · -- The inverse of the unit `1 + φ(xz)` is `1 + φ y` for some `y ∈ I`, and `y` inverts
-    -- `1 + xz` since `(1 + xz)(1 + y) - 1 ∈ I` is killed by `φ`.
-    have hxz : x * z ∈ I := I.mul_mem_right z hx
-    obtain ⟨u, hu⟩ := Ring.mem_jacobson_iff.mp (HenselianRing.jac (hφ.mapsTo hxz)) 1
-    have hinv : (↑u⁻¹ : A') - 1 = -(φ (x * z) * ↑u⁻¹) := by
-      linear_combination u.inv_mul - (↑u⁻¹ : A') * hu
-    have hu1 : (↑u⁻¹ : A') - 1 ∈ I' := by
-      rw [hinv]
-      exact I'.neg_mem (I'.mul_mem_right _ (hφ.mapsTo hxz))
-    obtain ⟨y, hy, hyu⟩ := hφ.surjOn hu1
-    have hprod : (x * z + 1) * (1 + y) - 1 = 0 := hzero _ (by
-      have : (x * z + 1) * (1 + y) - 1 = x * z * (1 + y) + y := by ring
-      rw [this]
-      exact I.add_mem (I.mul_mem_right _ hxz) hy) (by
-      rw [map_sub, map_mul, map_add, map_add, map_one, hyu]
-      linear_combination hinv)
-    exact IsUnit.of_mul_eq_one _ (sub_eq_zero.mp hprod)
-  · -- Push `p` forward, take a root near `1` in `A'`, and pull it back.
-    have hpI : ∀ k, (p.map φ).coeff k ∈ I' := fun k ↦ by
-      rw [coeff_map]
-      exact hφ.mapsTo (hp k)
-    obtain ⟨a', ha', ha'1⟩ := TauCeti.HenselianRing.exists_isRoot_X_pow_mul_X_sub_one_add n hpI
-    obtain ⟨y, hy, hya⟩ := hφ.surjOn ha'1
-    refine ⟨1 + y, hzero _ ?_ ?_, by simpa using hy⟩
-    · -- The value at `1 + y` lies in `I`, since the polynomial is `Xⁿ (X - 1)` modulo `I`.
-      have hp₀ : p.map (Ideal.Quotient.mk I) = 0 := map_mk_eq_zero_iff.mpr hp
-      rw [← Ideal.Quotient.eq_zero_iff_mem, ← eval_map_apply]
-      simp [Polynomial.map_add, hp₀, Ideal.Quotient.eq_zero_iff_mem.mpr hy]
-    · rw [← eval_map_apply, map_add, map_one, hya]
-      simpa [Polynomial.map_add, Polynomial.map_mul] using ha'.eq_zero
+  rw [← TauCeti.isHenselianNonunitalSubring_ofClass_iff (I := I'),
+    TauCeti.isHenselianNonunitalSubring_iff_henselianRing φ hφ.image_eq hφ.injOn]
 
 end RingHom
 
