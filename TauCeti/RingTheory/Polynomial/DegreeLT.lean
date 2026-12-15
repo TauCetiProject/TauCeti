@@ -39,6 +39,8 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
   `natDegree < n`.
 * `Polynomial.modByMonic_mem_degreeLT`, `Polynomial.divByMonic_mem_degreeLT`: where `%ₘ` and `/ₘ`
   land.
+* `Polynomial.coeff_modByMonic_eq_sum`: below the degree bound `n`, the coefficients of `p %ₘ g`
+  are those of `p` combined with those of the remainders `X ^ l %ₘ g`, `l < n`.
 * `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.Monic.divByMonic_mul_add`: division with
   remainder reads off `g * v + u`.
 * `Polynomial.divByMonic_divByMonic`: dividing by a monic `p` and then by `q` is dividing by
@@ -292,6 +294,17 @@ theorem modByMonic_mem_degreeLT (hg : g.Monic) (q : R[X]) :
     q %ₘ g ∈ degreeLT R g.natDegree := by
   nontriviality R
   exact (mem_degreeLT_natDegree_iff hg.ne_zero).mpr (degree_modByMonic_lt q hg)
+
+/-- The coefficients of the remainder modulo `g` of a polynomial `p` of degree below `n` combine
+the coefficients of `p` with those of the remainders of the monomials `X ^ l`, `l < n`. -/
+theorem coeff_modByMonic_eq_sum {n : ℕ} {p : R[X]} (hp : p ∈ degreeLT R n) (j : ℕ) :
+    (p %ₘ g).coeff j = ∑ l ∈ Finset.range n, p.coeff l * (X ^ l %ₘ g).coeff j := by
+  have h := congrArg Subtype.val ((degreeLT.basis R n).sum_repr ⟨p, hp⟩)
+  simp only [degreeLT.basis_repr, degreeLT.basis_val, Submodule.coe_sum,
+    Submodule.coe_smul] at h
+  conv_lhs => rw [← h]
+  rw [← modByMonicHom_apply, map_sum, finsetSum_coeff, Finset.sum_range]
+  simp
 
 theorem Monic.divByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
     (g * v + u) /ₘ g = v + u /ₘ g := by
