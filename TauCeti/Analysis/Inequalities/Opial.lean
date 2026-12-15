@@ -9,11 +9,14 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Opial's inequality
@@ -34,10 +37,12 @@ sides are always finite; for `a ≤ 0` or `h ≤ 0` both sides of each equivalen
 
 ## Main results
 
-* `TauCeti.opial_half`: Opial's inequality for a function vanishing at `0`.
-* `TauCeti.opial_half_eq_iff`: its equality case, the linear functions.
-* `TauCeti.opial`: Opial's inequality for a function vanishing at both endpoints.
-* `TauCeti.opial_eq_iff`: its equality case, the multiples of the tent function `min x (h - x)`.
+* `AbsolutelyContinuousOnInterval.opial_half`: Opial's inequality for a function vanishing at `0`.
+* `AbsolutelyContinuousOnInterval.opial_half_eq_iff`: its equality case, the linear functions.
+* `AbsolutelyContinuousOnInterval.opial`: Opial's inequality for a function vanishing at both
+  endpoints.
+* `AbsolutelyContinuousOnInterval.opial_eq_iff`: its equality case, the multiples of the tent
+  function `min x (h - x)`.
 
 ## Proof route
 
@@ -52,10 +57,12 @@ which is absolutely continuous (`AbsolutelyContinuousOnInterval.comp_affine`); t
 `(0, h / 2]`
 (`MeasureTheory.MeasurePreserving.setLIntegral_comp_preimage_emb`).
 
-For the equality case, equality in the Cauchy–Schwarz step makes `a ∫₀^a (|g'| - H(a) / a)²`
-vanish, so `|g'| = k` a.e. with `k = H(a) / a` and `H x = k x`; equality in the first step then
-gives `|g| = H` a.e., hence everywhere on `[0, a]` by continuity, and `g = ± k x` because `g` is
-continuous and `k x ≠ 0` on `(0, a]` (`IsPreconnected.eq_or_eq_neg_of_sq_eq`). For Opial's
+For the equality case, equality in the Cauchy–Schwarz step makes `|g'|` a.e. equal to its average
+`k = H(a) / a` (`MeasureTheory.MemLp.sq_integral_eq_measureReal_univ_mul_integral_sq_iff`), so
+`H x = k x`. If `k = 0`, the majorant gives `g = 0`. If `k ≠ 0`, the factor `|g'| = k` cancels from
+equality in the first step, which gives `|g| = H` a.e., hence everywhere on `[0, a]` by continuity.
+In both cases `|g x| = k x` on `[0, a]`, and `g x = ± k x` there by continuity
+(`ContinuousOn.forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul`). For Opial's
 inequality, equality forces equality on both halves, and the two linear pieces agree at `h / 2`.
 
 ## References
@@ -69,7 +76,7 @@ public section
 open Set MeasureTheory Filter Topology
 open scoped ENNReal
 
-namespace TauCeti
+namespace AbsolutelyContinuousOnInterval
 
 variable {g : ℝ → ℝ} {a : ℝ}
 
@@ -171,20 +178,14 @@ private theorem ae_abs_deriv_eq_of_eq
   have hfin : ∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ ^ 2 ≠ ⊤ := fun htop ↦ ENNReal.ofReal_ne_top <| by
     rwa [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (half_pos ha)).ne'] at heq
   set H := ∫ t in 0..a, |deriv g t|
-  set k := H / a with hk
   have hmeas : AEMeasurable (fun x ↦ ‖deriv g x‖ₑ ^ 2) (volume.restrict (Ioc 0 a)) :=
     ((measurable_deriv g).eNorm.pow_const 2).aemeasurable
   have hsq (x : ℝ) : (‖deriv g x‖ₑ ^ 2).toReal = |deriv g x| ^ 2 := by
     rw [ENNReal.toReal_pow, toReal_eNorm, Real.norm_eq_abs]
   have hu2 : IntegrableOn (fun x ↦ |deriv g x| ^ 2) (Ioc 0 a) :=
     (integrable_toReal_of_lintegral_ne_top hmeas hfin).congr (Eventually.of_forall hsq)
-  -- `|g'|` is square integrable on `(0, a]`, hence integrable: `|u| ≤ (1 + u²) / 2`.
-  have hu : IntegrableOn (fun x ↦ |deriv g x|) (Ioc 0 a) :=
-    (((integrableOn_const (C := (1 : ℝ)) (by simp)).add hu2).div_const 2).mono'
-      (continuous_abs.measurable.comp (measurable_deriv g)).aestronglyMeasurable
-      (Eventually.of_forall fun x ↦ by
-        simp only [Pi.add_apply, Real.norm_eq_abs, abs_abs]
-        nlinarith [sq_nonneg (|deriv g x| - 1)])
+  have hmem : MemLp (fun x ↦ |deriv g x|) 2 (volume.restrict (Ioc 0 a)) :=
+    (memLp_two_iff_integrable_sq (by fun_prop)).2 hu2
   have hI : ∫ x in Ioc 0 a, |deriv g x| ^ 2 = (∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ ^ 2).toReal := by
     simp_rw [← hsq]
     exact integral_toReal hmeas (Eventually.of_forall fun x ↦ by finiteness)
@@ -194,40 +195,15 @@ private theorem ae_abs_deriv_eq_of_eq
       ENNReal.ofReal_eq_ofReal_iff (by positivity)
         (mul_nonneg (by positivity) (integral_nonneg fun _ ↦ sq_nonneg _))] at heq
     linarith
-  -- The variance `∫₀^a (|g'| - k)²` vanishes.
-  have h1 : IntegrableOn (fun x ↦ |deriv g x| ^ 2 - 2 * k * |deriv g x|) (Ioc 0 a) :=
-    hu2.sub (hu.const_mul (2 * k))
-  have hexp : (fun x ↦ (|deriv g x| - k) ^ 2) =
-      fun x ↦ (|deriv g x| ^ 2 - 2 * k * |deriv g x|) + k ^ 2 := funext fun x ↦ by ring
-  have hv : IntegrableOn (fun x ↦ (|deriv g x| - k) ^ 2) (Ioc 0 a) :=
-    hexp ▸ h1.add (integrableOn_const (by simp))
-  have hvar : ∫ x in Ioc 0 a, (|deriv g x| - k) ^ 2 = 0 := by
-    rw [hexp, integral_add h1 (integrableOn_const (by simp)), integral_sub hu2 (hu.const_mul _),
-      integral_const_mul, setIntegral_const, Real.volume_real_Ioc_of_le ha.le, smul_eq_mul,
-      show ∫ x in Ioc 0 a, |deriv g x| ^ 2 = H ^ 2 / a by rw [hHI]; field_simp,
-      ← intervalIntegral.integral_of_le ha.le, hk]
-    field_simp
-    ring
-  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun x ↦ sq_nonneg _) hv).1 hvar] with x hx
-  exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hx)
-
-/- A function continuous on `[0, a]` with `|g x| = k x` there is `c x` there, with `c = k` or
-`c = -k`. -/
-private theorem exists_eq_mul_of_abs_eq (hg : ContinuousOn g (Icc 0 a)) {k : ℝ}
-    (habs : ∀ x ∈ Icc 0 a, |g x| = k * x) : ∃ c : ℝ, ∀ x ∈ Icc 0 a, g x = c * x := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · exact ⟨0, fun x hx ↦ by simpa using habs x hx⟩
-  have hsq : EqOn (g ^ 2) ((fun x ↦ k * x) ^ 2) (Ioc 0 a) := fun x hx ↦ by
-    simp only [Pi.pow_apply, ← habs x (Ioc_subset_Icc_self hx), sq_abs]
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, EqOn g (fun x ↦ c * x) (Ioc 0 a) := by
-    rcases isPreconnected_Ioc.eq_or_eq_neg_of_sq_eq (hg.mono Ioc_subset_Icc_self)
-      (continuousOn_const.mul continuousOn_id) hsq (fun hx ↦ mul_ne_zero hk hx.1.ne') with h | h
-    · exact ⟨k, h⟩
-    · exact ⟨-k, fun x hx ↦ by simpa [neg_mul] using h hx⟩
-  refine ⟨c, fun x hx ↦ ?_⟩
-  rcases hx.1.eq_or_lt with rfl | hx0
-  · simpa using habs 0 hx
-  · exact hc ⟨hx0, hx.2⟩
+  -- Equality in the Cauchy–Schwarz inequality: `|g'|` is a.e. equal to its average.
+  have hvol : (volume.restrict (Ioc 0 a)).real univ = a := by
+    rw [measureReal_restrict_apply_univ, Real.volume_real_Ioc_of_le ha.le, sub_zero]
+  have hH : H = ∫ x in Ioc 0 a, |deriv g x| := intervalIntegral.integral_of_le ha.le
+  have hk : ⨍ x in Ioc 0 a, |deriv g x| = H / a := by
+    rw [average_eq, hvol, ← hH, smul_eq_mul, inv_mul_eq_div]
+  rw [← hk]
+  refine hmem.sq_integral_eq_measureReal_univ_mul_integral_sq_iff.1 ?_
+  rw [hvol, ← hH, hHI]
 
 /- Equality in `opial_half` forces `|g x| = k x` on `[0, a]` for some `k`: equality in the
 Cauchy–Schwarz step makes `|g'|` a.e. equal to `k`, and equality in the first step then gives
@@ -281,7 +257,8 @@ private theorem exists_abs_eq_mul_of_opial_half_eq (hg : AbsolutelyContinuousOnI
   refine Measure.eqOn_of_ae_eq habs hgc.abs (continuousOn_const.mul continuousOn_id) ?_ hx
   rw [interior_Icc, closure_Ioo ha.ne]
 
-/- For `g x = c x` on `[0, a]`, both sides of `opial_half` equal `c² a² / 2`. -/
+/- For `g x = c x` on `[0, a]`, the two sides of `opial_half` are equal: both are `c² a² / 2` for
+`a ≥ 0`, and both vanish for `a < 0`. -/
 private theorem opial_half_eq_of_eq_mul {c : ℝ} (hgc : ∀ x ∈ Icc 0 a, g x = c * x) :
     ∫⁻ x in Ioc 0 a, ‖g x * deriv g x‖ₑ =
       ENNReal.ofReal (a / 2) * ∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ ^ 2 := by
@@ -292,25 +269,24 @@ private theorem opial_half_eq_of_eq_mul {c : ℝ} (hgc : ∀ x ∈ Icc 0 a, g x 
     rw [h.deriv_eq, ((hasDerivAt_id' x).const_mul c).deriv, mul_one]
   have hL (x : ℝ) (hx : x ∈ Ioo 0 a) :
       ‖g x * deriv g x‖ₑ = ‖c‖ₑ ^ 2 * ENNReal.ofReal x := by
-    rw [hgc x (Ioo_subset_Icc_self hx), hd x hx, mul_comm c x, mul_assoc, eNorm_mul,
-      Real.eNorm_of_nonneg hx.1.le, eNorm_mul, sq, mul_comm]
+    simp only [hgc x (Ioo_subset_Icc_self hx), hd x hx, eNorm_mul, Real.eNorm_of_nonneg hx.1.le]
+    ring
+  have hR (x : ℝ) (hx : x ∈ Ioo 0 a) : ‖deriv g x‖ₑ ^ 2 = ‖c‖ₑ ^ 2 := by rw [hd x hx]
   have hx2 : ∫⁻ x in Ioo 0 a, ENNReal.ofReal x = ENNReal.ofReal (a / 2) * ENNReal.ofReal a := by
-    have hid : ∫ x in 0..a, x = a ^ 2 / 2 := by
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun x ↦ x * x / 2)
-        (fun x _ ↦ ?_) (continuous_id'.intervalIntegrable 0 a)]
-      · ring
-      · convert ((hasDerivAt_id' x).mul (hasDerivAt_id' x)).div_const 2 using 1
-        ring
+    have hid : ∫ x in 0..a, x = a / 2 * a := by rw [integral_id]; ring
     rw [← ofReal_integral_eq_lintegral_ofReal ((continuous_id'.intervalIntegrable 0 a).1.mono_set
         Ioo_subset_Ioc_self) ((ae_restrict_mem measurableSet_Ioo).mono fun x hx ↦ hx.1.le),
       ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le ha, hid,
-      ← ENNReal.ofReal_mul (by positivity)]
-    ring_nf
-  rw [← setLIntegral_congr Ioo_ae_eq_Ioc, ← setLIntegral_congr Ioo_ae_eq_Ioc,
-    setLIntegral_congr_fun measurableSet_Ioo hL, lintegral_const_mul _ ENNReal.measurable_ofReal,
-    setLIntegral_congr_fun (f := fun x ↦ ‖deriv g x‖ₑ ^ 2) (g := fun _ ↦ ‖c‖ₑ ^ 2)
-      measurableSet_Ioo fun x hx ↦ by simp only [hd x hx], setLIntegral_const,
-    Real.volume_Ioo, sub_zero, hx2]
+      ENNReal.ofReal_mul (by positivity)]
+  -- The endpoint `a` is a null set, so both integrals can be taken over `(0, a)`.
+  simp only [← setLIntegral_congr (Ioo_ae_eq_Ioc (μ := volume) (a := (0 : ℝ)) (b := a))]
+  have hleft : ∫⁻ x in Ioo 0 a, ‖g x * deriv g x‖ₑ =
+      ‖c‖ₑ ^ 2 * (ENNReal.ofReal (a / 2) * ENNReal.ofReal a) := by
+    rw [setLIntegral_congr_fun measurableSet_Ioo hL,
+      lintegral_const_mul _ ENNReal.measurable_ofReal, hx2]
+  have hright : ∫⁻ x in Ioo 0 a, ‖deriv g x‖ₑ ^ 2 = ‖c‖ₑ ^ 2 * ENNReal.ofReal a := by
+    rw [setLIntegral_congr_fun measurableSet_Ioo hR, setLIntegral_const, Real.volume_Ioo, sub_zero]
+  rw [hleft, hright]
   ring
 
 /-- **The equality case of Opial's inequality with one endpoint.** If `g` is absolutely
@@ -320,8 +296,9 @@ theorem opial_half_eq_iff (hg : AbsolutelyContinuousOnInterval g 0 a) (hg0 : g 0
     ∫⁻ x in Ioc 0 a, ‖g x * deriv g x‖ₑ =
       ENNReal.ofReal (a / 2) * ∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ ^ 2 ↔
       ∃ c : ℝ, ∀ x ∈ Icc 0 a, g x = c * x :=
-  ⟨fun heq ↦ (exists_abs_eq_mul_of_opial_half_eq hg hg0 heq).elim fun _ hk ↦
-      exists_eq_mul_of_abs_eq (hg.continuousOn.mono Icc_subset_uIcc) hk,
+  ⟨fun heq ↦ (exists_abs_eq_mul_of_opial_half_eq hg hg0 heq).elim fun k hk ↦
+      ((hg.continuousOn.mono Icc_subset_uIcc).forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul
+        isPreconnected_Icc hk).elim (⟨k, ·⟩) (⟨-k, ·⟩),
     fun ⟨_, hc⟩ ↦ opial_half_eq_of_eq_mul hc⟩
 
 variable {f : ℝ → ℝ} {h : ℝ}
@@ -364,8 +341,9 @@ private theorem opial_split :
     (Ico (h / 2) h)
   rw [hST, setLIntegral_congr Ico_ae_eq_Ioc] at hrefl hrefl'
   simp only [deriv_comp_const_sub, mul_neg, eNorm_neg]
+  have hquarter : h / 2 / 2 = h / 4 := by ring
   rw [hsplit, lintegral_union measurableSet_Ioc hdisj, lintegral_union measurableSet_Ioc hdisj,
-    hrefl, hrefl', show h / 2 / 2 = h / 4 by ring, mul_add]
+    hrefl, hrefl', hquarter, mul_add]
   exact ⟨rfl, rfl⟩
 
 /-- **Opial's inequality.** If `f` is absolutely continuous on `[0, h]` and `f 0 = f h = 0`, then
@@ -417,7 +395,7 @@ theorem opial_eq_iff (hf : AbsolutelyContinuousOnInterval f 0 h) (hf0 : f 0 = 0)
     -- The two linear pieces agree at `h / 2`.
     have hmid : c₂ = c₁ := by
       have := hc₂ (h / 2) (right_mem_Icc.2 hh2.le)
-      rw [show h - h / 2 = h / 2 by ring, hc₁ (h / 2) (right_mem_Icc.2 hh2.le)] at this
+      rw [sub_half, hc₁ (h / 2) (right_mem_Icc.2 hh2.le)] at this
       exact (mul_right_cancel₀ hh2.ne' this).symm
     refine ⟨c₁, fun x hx ↦ ?_⟩
     rcases le_total x (h / 2) with hx2 | hx2
@@ -432,4 +410,4 @@ theorem opial_eq_iff (hf : AbsolutelyContinuousOnInterval f 0 h) (hf0 : f 0 = 0)
         rw [hc (h - y) ⟨by linarith [hy.2], by linarith [hy.1]⟩, sub_sub_cancel,
           min_eq_right (by linarith [hy.2])]]
 
-end TauCeti
+end AbsolutelyContinuousOnInterval
