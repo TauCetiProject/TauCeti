@@ -14,7 +14,7 @@ The sequence `(1 - 1/n)ⁿ` increases in `n ≥ 1` (`TauCeti.monotoneOn_one_sub_
 tends to `e⁻¹` by `Real.tendsto_one_add_div_pow_exp`.
 Mathlib's `Real.one_sub_div_pow_le_exp_neg`
 bounds it by `e⁻¹`. The monotonicity step `(1 - 1/n)ⁿ ≤ (1 - 1/(n+1))ⁿ⁺¹`
-follows from Bernoulli's inequality applied to the ratio `n² / (n² - 1)`.
+follows from Bernoulli's inequality in the form `pow_add_mul_le_add_pow`.
 -/
 
 public section
@@ -26,35 +26,19 @@ namespace TauCeti
 /-- For `n ≥ 1`, `(1 - 1/n)ⁿ ≤ (1 - 1/(n + 1))ⁿ⁺¹`. -/
 theorem one_sub_one_div_pow_le_succ {n : ℕ} (hn : 1 ≤ n) :
     (1 - 1 / (n : ℝ)) ^ n ≤ (1 - 1 / ((n + 1 : ℕ) : ℝ)) ^ (n + 1) := by
-  rcases hn.eq_or_lt with rfl | hn2
-  · norm_num
-  have h2 : (2 : ℝ) ≤ n := by exact_mod_cast hn2
-  have hx : 0 < 1 - 1 / (n : ℝ) := by
-    rw [sub_pos, div_lt_one (by linarith)]
-    linarith
   set x := 1 - 1 / (n : ℝ)
   set y := 1 - 1 / ((n + 1 : ℕ) : ℝ)
-  have hn1 : (0 : ℝ) < (n : ℝ) ^ 2 - 1 := by nlinarith
-  have hyx : y = x * (1 + 1 / ((n : ℝ) ^ 2 - 1)) := by
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hx : 0 ≤ x := sub_nonneg.mpr ((div_le_one (by positivity)).mpr hn')
+  have hy : 0 ≤ y := sub_nonneg.mpr ((div_le_one (by positivity)).mpr (by simp))
+  have h : x + ↑(n + 1) * (y - x) = 1 := by
     simp only [x, y, Nat.cast_add, Nat.cast_one]
     field_simp
     ring
-  have hB := one_add_mul_le_pow (a := 1 / ((n : ℝ) ^ 2 - 1))
-    ((by norm_num : (-2 : ℝ) ≤ 0).trans (by positivity)) n
-  have hy0 : 0 ≤ y := by
-    simp only [y]
-    rw [sub_nonneg, div_le_one (by positivity)]
-    simp
-  have hy : 1 ≤ y * (1 + n * (1 / ((n : ℝ) ^ 2 - 1))) := by
-    simp only [y, Nat.cast_add, Nat.cast_one]
-    rw [one_sub_div (by positivity), div_mul_eq_mul_div, one_le_div (by positivity)]
-    field_simp
-    nlinarith
-  calc x ^ n ≤ x ^ n * (y * (1 + n * (1 / ((n : ℝ) ^ 2 - 1)))) :=
-        le_mul_of_one_le_right (by positivity) hy
-    _ ≤ x ^ n * (y * (1 + 1 / ((n : ℝ) ^ 2 - 1)) ^ n) := by
-        gcongr
-    _ = y ^ (n + 1) := by rw [pow_succ, hyx, mul_pow]; ring
+  have hB := pow_add_mul_le_add_pow (b := y - x) hx (by linarith) (n + 1)
+  rw [add_sub_cancel, Nat.add_sub_cancel, pow_succ, mul_right_comm (↑(n + 1) : ℝ),
+    mul_comm _ (x ^ n), ← mul_add, h, mul_one] at hB
+  exact hB
 
 /-- The sequence `(1 - 1/n)ⁿ` increases in `n ≥ 1`. -/
 theorem monotoneOn_one_sub_one_div_pow :

@@ -89,9 +89,8 @@ theorem bootstrapKernel_iSup_eq [MeasurableSingletonClass E] {n m : ℕ} [NeZero
   have hn : n ≠ 0 := huniq.choose.pos.ne'
   have : NeZero n := ⟨hn⟩
   have hs : (Finset.univ.filter fun j ↦ x j ≠ ⨆ l, x l) = Finset.univ.erase huniq.choose := by
-    ext j
-    rw [Finset.mem_filter, Finset.mem_erase, and_comm]
-    exact and_congr_left' (not_congr (huniq.choose_eq_iff.symm.trans eq_comm))
+    rw [← Finset.filter_ne]
+    exact Finset.filter_congr fun _ _ ↦ not_congr huniq.choose_eq_iff.symm
   rw [bootstrapKernel_iSup_eq_one_sub_pow, hs,
     Finset.cast_card_erase_of_mem (R := ℝ) (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin,
     one_sub_div (Nat.cast_ne_zero.2 hn)]
