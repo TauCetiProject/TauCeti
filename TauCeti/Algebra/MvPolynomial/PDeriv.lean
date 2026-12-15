@@ -84,6 +84,14 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
 * `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
+* `MvPolynomial.mul_eval_pderiv_eq_sum`: expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of
+  `P`.
+* `MvPolynomial.coeff_pderiv_nonneg`, `MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg`,
+  `MvPolynomial.mul_eval_pderiv_nonneg`, `MvPolynomial.mul_eval_pderiv_pos_of_pos`,
+  `MvPolynomial.coord_pos_of_coeff_mul_prod_pow_pos`: partial derivatives of a polynomial with
+  nonnegative coefficients have nonnegative coefficients and values at nonnegative points, and
+  positivity of a monomial term implies positivity of its variables and weighted partial
+  derivatives.
 * `MvPolynomial.totalDegree_iterate_pderiv_le`: the `k`-th iterated partial derivative has total
   degree at most `totalDegree p - k`.
 * `MvPolynomial.degreeOf_pderiv_le'`, `MvPolynomial.degreeOf_add_sum_C_mul_pderiv_le`: partial
@@ -259,6 +267,20 @@ theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
     simp
   rw [hm, X_mul_pderiv_monomial, nsmul_eq_mul]
   simp
+
+/-- Expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of `P`. -/
+theorem mul_eval_pderiv_eq_sum (P : MvPolynomial σ R) (x : σ → R) (j : σ) :
+    x j * eval x (pderiv j P) =
+      ∑ m ∈ P.support, P.coeff m * (m j : R) * ∏ k ∈ m.support, x k ^ m k := by
+  have h : X j * pderiv j P = ∑ m ∈ P.support, m j • monomial m (P.coeff m) := by
+    conv_lhs => rw [P.as_sum]
+    rw [map_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun m _ ↦ X_mul_pderiv_monomial
+  have hev := congrArg (eval x) h
+  simp only [map_mul, eval_X, map_sum, nsmul_eq_mul, map_natCast, eval_monomial,
+    Finsupp.prod] at hev
+  rw [hev]
+  exact Finset.sum_congr rfl fun m _ ↦ by rw [mul_left_comm, mul_assoc]
 
 /-- Partial differentiation lowers the total degree by at least one. -/
 theorem totalDegree_pderiv_le (i : σ) (p : MvPolynomial σ R) :
@@ -482,6 +504,66 @@ theorem pderiv_surjective [Algebra ℚ≥0 R] (i : σ) : Function.Surjective (pd
     simp
 
 end CommSemiring
+
+section OrderedCommSemiring
+
+variable {R σ : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+
+/-- Every partial derivative of a polynomial with nonnegative coefficients has nonnegative
+coefficients. -/
+theorem coeff_pderiv_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m) (j : σ)
+    (m : σ →₀ ℕ) : 0 ≤ (pderiv j P).coeff m := by
+  rw [coeff_pderiv]
+  exact mul_nonneg (hP _) (add_nonneg (Nat.cast_nonneg _) zero_le_one)
+
+/-- Evaluating a partial derivative of a polynomial with nonnegative coefficients at a nonnegative
+vector yields a nonnegative value. -/
+theorem eval_pderiv_nonneg_of_coeff_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m)
+    {x : σ → R} (hx : ∀ k, 0 ≤ x k) (j : σ) : 0 ≤ eval x (pderiv j P) :=
+  eval_nonneg_of_coeff_nonneg (coeff_pderiv_nonneg hP j) hx
+
+/-- Multiplying a nonnegative coordinate by the partial derivative of a polynomial with nonnegative
+coefficients at a nonnegative vector yields a nonnegative value. -/
+theorem mul_eval_pderiv_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m)
+    {x : σ → R} (hx : ∀ k, 0 ≤ x k) (j : σ) : 0 ≤ x j * eval x (pderiv j P) :=
+  mul_nonneg (hx j) (eval_pderiv_nonneg_of_coeff_nonneg hP hx j)
+
+omit [IsOrderedRing R] in
+/-- If a monomial term `P.coeff m * ∏ k ∈ m.support, x k ^ m k` of a polynomial `P` with
+nonnegative coefficients is positive at a nonnegative vector `x`, then
+`0 < x j * eval x (pderiv j P)` for every `j ∈ m.support`. -/
+theorem mul_eval_pderiv_pos_of_pos [IsStrictOrderedRing R] {P : MvPolynomial σ R}
+    (hP : ∀ m, 0 ≤ P.coeff m) {x : σ → R} (hx : ∀ k, 0 ≤ x k) {m : σ →₀ ℕ}
+    (htm : 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k) {j : σ} (hj : j ∈ m.support) :
+    0 < x j * eval x (pderiv j P) := by
+  have hm : m ∈ P.support := mem_support_iff.mpr (left_ne_zero_of_mul htm.ne')
+  have hmj : (0 : R) < (m j : R) :=
+    Nat.cast_pos.mpr (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hj))
+  rw [P.mul_eval_pderiv_eq_sum]
+  have hterm_j : 0 < P.coeff m * (m j : R) * ∏ k ∈ m.support, x k ^ m k := by
+    rw [mul_right_comm, mul_comm (P.coeff m * _)]
+    exact mul_pos hmj htm
+  exact lt_of_lt_of_le hterm_j (Finset.single_le_sum
+    (f := fun n ↦ P.coeff n * (n j : R) * ∏ k ∈ n.support, x k ^ n k)
+    (fun n _ ↦ by
+      rw [mul_right_comm]
+      exact mul_nonneg (coeff_mul_prod_pow_nonneg hP hx n) (Nat.cast_nonneg _)) hm)
+
+omit [IsOrderedRing R] in
+/-- If a monomial term `P.coeff m * ∏ k ∈ m.support, x k ^ m k` is positive at a nonnegative vector
+`x`, then every variable `j ∈ m.support` has `0 < x j`. -/
+theorem coord_pos_of_coeff_mul_prod_pow_pos {P : MvPolynomial σ R} {x : σ → R}
+    (hx : ∀ k, 0 ≤ x k) {m : σ →₀ ℕ} (htm : 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k)
+    {j : σ} (hj : j ∈ m.support) : 0 < x j := by
+  rcases (hx j).eq_or_lt with hx0 | hpos
+  · exfalso
+    have hprod : ∏ k ∈ m.support, x k ^ m k = 0 :=
+      Finset.prod_eq_zero hj (by rw [← hx0, zero_pow (Finsupp.mem_support_iff.mp hj)])
+    rw [hprod, mul_zero] at htm
+    exact lt_irrefl 0 htm
+  · exact hpos
+
+end OrderedCommSemiring
 
 section CommRing
 
