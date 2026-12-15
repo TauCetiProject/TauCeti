@@ -63,6 +63,8 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.mul_eq_univ_of_ker_le`: if `f(K) = f(G)` and `ker f ≤ H`, then `K H = G`.
 * `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
   as in the whole group.
+* `Subgroup.relIndex_dvd_of_le_right`: the relative index of a normal subgroup in `K` divides its
+  relative index in any `L ≥ K`.
 * `Subgroup.index_sup_mul_card_mul_card`: if `H` normalises `N`, then
   `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`.
 * `Subgroup.le_of_coprime_index`: if `H` normalises `N` and `[G : H]` is coprime to `Nat.card N`,
@@ -471,6 +473,18 @@ in the whole group. -/
 theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
+
+/-- The relative index of a normal subgroup `H` in `K` divides its relative index in any larger
+subgroup `L`: `[K : H ⊓ K]` divides `[L : H ⊓ L]`. This is the counterpart, in the right argument,
+of Mathlib's `Subgroup.relIndex_dvd_of_le_left`. -/
+@[to_additive
+  /-- The relative index of an additive subgroup `H` in `K` divides its relative index in any
+  larger additive subgroup `L`, when `H` is normal. -/]
+theorem relIndex_dvd_of_le_right {H K L : Subgroup G} [H.Normal] (hKL : K ≤ L) :
+    H.relIndex K ∣ H.relIndex L := by
+  rw [← relIndex_sup_right K H, ← relIndex_sup_right L H]
+  exact dvd_of_mul_right_eq _
+    (relIndex_mul_relIndex H (K ⊔ H) (L ⊔ H) le_sup_right (sup_le_sup_right hKL H))
 
 open scoped Pointwise in
 /-- A subgroup `H` has the same index in a subgroup `K` with `K H = G` as in the whole group:
