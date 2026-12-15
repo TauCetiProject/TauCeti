@@ -18,8 +18,9 @@ nonvanishing of the principal subresultant coefficient at the degree of the gcd.
 
 The file also records the degree of a Euclidean quotient: `natDegree (p / q) = deg p - deg q` for
 `q ≠ 0` (`Polynomial.natDegree_div`), and how the remainder `p % q` changes when `p` or `q` is
-multiplied by a constant (`Polynomial.C_mul_mod`, `Polynomial.mod_C_mul`): it scales with `p` and
-does not see a nonzero scalar on `q`.
+multiplied by a constant (`Polynomial.C_mul_mod`, `Polynomial.mod_C_mul`): it scales with `p`, and
+it does not see a nonzero scalar on `q`, so it only depends on `q` up to associates
+(`Polynomial.mod_eq_of_associated`).
 -/
 
 public section
@@ -58,15 +59,26 @@ theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
     natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq))]
 
 omit [DecidableEq K] in
-/-- The Euclidean remainder is linear in the dividend: `(a p) % q = a (p % q)`. -/
+/-- Scaling the dividend by a field element scales the Euclidean remainder by the same element:
+`(a p) % q = a (p % q)`. -/
 theorem C_mul_mod (a : K) (p q : K[X]) : C a * p % q = C a * (p % q) := by
-  rw [mod_def, mod_def, ← smul_eq_C_mul, ← smul_eq_C_mul, smul_modByMonic]
+  simpa only [mod_def, smul_eq_C_mul] using smul_modByMonic (q := q * C q.leadingCoeff⁻¹) a p
 
 omit [DecidableEq K] in
 /-- Multiplying the divisor by a nonzero constant does not change the Euclidean remainder:
 `p % (a q) = p % q` for `a ≠ 0`. -/
+@[simp]
 theorem mod_C_mul {a : K} (ha : a ≠ 0) (p q : K[X]) : p % (C a * q) = p % q := by
-  rw [EuclideanDomain.mod_eq_sub_mul_div, EuclideanDomain.mod_eq_sub_mul_div p q, div_C_mul,
-    mul_mul_mul_comm, ← C_mul, mul_inv_cancel₀ ha, C_1, one_mul]
+  refine mul_left_cancel₀ (C_ne_zero.mpr ha) ?_
+  rw [← C_mul_mod, mul_mod_mul_left]
+
+omit [DecidableEq K] in
+/-- The Euclidean remainder only depends on the divisor up to associates: `p % q = p % q'` when
+`q` and `q'` differ by a unit, for instance when `q'` is the normalization of `q`. -/
+theorem mod_eq_of_associated (p : K[X]) {q q' : K[X]} (h : Associated q q') :
+    p % q = p % q' := by
+  obtain ⟨u, rfl⟩ := h
+  obtain ⟨a, ha, hu⟩ := isUnit_iff.mp u.isUnit
+  rw [← hu, mul_comm, mod_C_mul ha.ne_zero]
 
 end Polynomial
