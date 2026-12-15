@@ -43,6 +43,13 @@ open IsLocalization
 
 namespace Polynomial
 
+/-- **The exact quotient `p(a) / a`.** If `p(a) = a n` for an element `a` of `A` with nonzero
+image in `K`, then `p(a) / a = n` in `K`. -/
+theorem aeval_algebraMap_div_of_eval_eq_mul {A K : Type*} [CommRing A] [Field K] [Algebra A K]
+    {p : A[X]} {a n : A} (hn : p.eval a = a * n) (ha : algebraMap A K a ≠ 0) :
+    aeval (algebraMap A K a) p / algebraMap A K a = algebraMap A K n := by
+  simp [aeval_algebraMap_apply_eq_algebraMap_eval, hn, ha]
+
 variable {A K : Type*} [CommRing A] [IsIntegrallyClosed A] [Field K] [Algebra A K]
   [IsFractionRing A K]
 
@@ -59,14 +66,13 @@ theorem Monic.isInteger_aeval_div_iff {p : A[X]} (hp : p.Monic) (hdeg : 2 ≤ p.
       rw [degree_eq_natDegree (by rintro rfl; simp at hdeg)]
       exact_mod_cast hdeg
     have hroot : aeval t (p - C n * X) = 0 := by
-      rw [map_sub, map_mul, aeval_C, aeval_X, hn, div_mul_cancel₀ _ ht, sub_self]
+      simp [hn, div_mul_cancel₀ _ ht]
     obtain ⟨a, rfl⟩ := (isIntegrallyClosed_iff K).1 ‹_› ⟨_, hq, hroot⟩
     have ha : (p - C n * X).IsRoot a := IsFractionRing.injective A K <| by
       rw [map_zero, ← aeval_algebraMap_apply_eq_algebraMap_eval, hroot]
     exact ⟨a, rfl, by simpa [coeff_C_mul_X] using ha.dvd_coeff_zero⟩
   · rintro ⟨a, rfl, ha⟩
     obtain ⟨n, hn⟩ := dvd_eval_self_iff.2 ha
-    refine ⟨n, ?_⟩
-    rw [aeval_algebraMap_apply_eq_algebraMap_eval, hn, map_mul, mul_div_cancel_left₀ _ ht]
+    exact ⟨n, (aeval_algebraMap_div_of_eval_eq_mul hn ht).symm⟩
 
 end Polynomial

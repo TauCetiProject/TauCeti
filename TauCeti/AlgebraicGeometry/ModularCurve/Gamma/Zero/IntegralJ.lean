@@ -195,12 +195,9 @@ theorem mem_lemosIntegralJ_iff_exists_rat {r : ℕ} {j : ℤ} :
   -- At a divisor `a` of `f_r(0)` the rational quotient is the exact integer quotient.
   have hval {a : ℤ} (ha : a ∣ (lemosNumerator r).coeff 0) :
       aeval (a : ℚ) (lemosNumerator r) / a = (((lemosNumerator r).eval a / a : ℤ) : ℚ) := by
-    have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.2 (ne_zero_of_dvd_ne_zero hc ha)
+    have ha0 : a ≠ 0 := ne_zero_of_dvd_ne_zero hc ha
     obtain ⟨n, hn⟩ := dvd_eval_self_iff.2 ha
-    have key := aeval_algebraMap_apply_eq_algebraMap_eval (A := ℚ) a (lemosNumerator r)
-    simp only [algebraMap_int_eq, eq_intCast] at key
-    rw [key, hn, Int.mul_ediv_cancel_left _ (Int.cast_ne_zero.1 ha0), Int.cast_mul,
-      mul_div_cancel_left₀ _ ha0]
+    simpa [hn, ha0] using aeval_algebraMap_div_of_eval_eq_mul (K := ℚ) hn (by simpa using ha0)
   constructor
   · rintro ⟨t, ht, rfl⟩
     exact ⟨t, Int.cast_ne_zero.2 (ne_zero_of_dvd_ne_zero hc ht), hval ht⟩
