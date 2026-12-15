@@ -177,7 +177,7 @@ theorem IsFundamentalDiscr.eq_sq_add_sq_iff {D : ℤ} (hD : IsFundamentalDiscr D
     have h1 : 1 ≤ padicValInt p D :=
       ((padicValInt_dvd_iff 1 D).mp (by rwa [pow_one])).resolve_left hD.ne_zero
     obtain ⟨k, hk⟩ := h hp3
-    exact hD.2.2 p hp (Nat.odd_iff.mpr (by omega))
+    exact (isFundamentalDiscr_def.mp hD).2.2 p hp (Nat.odd_iff.mpr (by omega))
       ((padicValInt_dvd_iff 2 D).mpr (Or.inr (by omega)))
   · rw [padicValInt.eq_zero_of_not_dvd fun hdvd => h hdvd hp3]
     exact Even.zero
