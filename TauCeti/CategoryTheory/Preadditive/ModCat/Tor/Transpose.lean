@@ -405,6 +405,11 @@ def stableHomLinearEquivLinearTorTranspose (N : ModCat.{v} C) :
       (fun N ↦ (stableHomAddEquivLinearTorTranspose f R N).toAddMonoidHom)
       (stableHomAddEquivLinearTorTranspose_naturality f R) r φ
 
+/-- The `R`-linear Auslander–Bridger isomorphism has the additive one as underlying function. -/
+private theorem coe_stableHomLinearEquivLinearTorTranspose (N : ModCat.{v} C) :
+    ⇑(stableHomLinearEquivLinearTorTranspose f R N) = stableHomAddEquivLinearTorTranspose f R N :=
+  AddEquiv.coe_toLinearEquiv _ _
+
 /-- Forgetting the `R`-module structure, the `R`-linear Auslander–Bridger isomorphism is
 `TauCeti.ModCat.stableHomAddEquivTorTranspose`. -/
 theorem linearTorForgetIso_stableHomLinearEquivLinearTorTranspose (N : ModCat.{v} C)
@@ -412,8 +417,11 @@ theorem linearTorForgetIso_stableHomLinearEquivLinearTorTranspose (N : ModCat.{v
       (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj N) :
     (((linearTorForgetIso R 1).hom.app (transpose f)).app N)
         (stableHomLinearEquivLinearTorTranspose f R N φ) =
-      stableHomAddEquivTorTranspose f N φ :=
-  (((linearTorForgetIso R 1).app (transpose f)).app N).addCommGroupIsoToAddEquiv.apply_symm_apply _
+      stableHomAddEquivTorTranspose f N φ := by
+  rw [coe_stableHomLinearEquivLinearTorTranspose, stableHomAddEquivLinearTorTranspose,
+    AddEquiv.trans_apply,
+    Iso.addCommGroupIsoToAddEquiv_symm_apply]
+  exact (((linearTorForgetIso R 1).app (transpose f)).app N).inv_hom_id_apply _
 
 /-- The `R`-linear Auslander–Bridger isomorphism is natural in the left module. -/
 theorem stableHomLinearEquivLinearTorTranspose_naturality {N N' : ModCat.{v} C} (g : N ⟶ N')
@@ -421,8 +429,10 @@ theorem stableHomLinearEquivLinearTorTranspose_naturality {N N' : ModCat.{v} C} 
       (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj N) :
     stableHomLinearEquivLinearTorTranspose f R N'
         (φ ≫ (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map g) =
-      ((linearTor R 1).obj (transpose f)).map g (stableHomLinearEquivLinearTorTranspose f R N φ) :=
-  stableHomAddEquivLinearTorTranspose_naturality f R g φ
+      ((linearTor R 1).obj (transpose f)).map g
+        (stableHomLinearEquivLinearTorTranspose f R N φ) := by
+  rw [coe_stableHomLinearEquivLinearTorTranspose, coe_stableHomLinearEquivLinearTorTranspose]
+  exact stableHomAddEquivLinearTorTranspose_naturality f R g φ
 
 end Linear
 

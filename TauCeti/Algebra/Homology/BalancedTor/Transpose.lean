@@ -262,6 +262,14 @@ def stableHomLinearEquivBalancedTorTranspose (hfπ : Function.Exact f π)
       (fun N ↦ (stableHomAddEquivBalancedTorTranspose R hfπ hπ N).toAddMonoidHom)
       (stableHomAddEquivBalancedTorTranspose_naturality R hfπ hπ) r φ
 
+/-- The `R`-linear Auslander–Bridger isomorphism over a ring has the additive one as underlying
+function. -/
+private theorem coe_stableHomLinearEquivBalancedTorTranspose (hfπ : Function.Exact f π)
+    (hπ : Function.Surjective π) (N : ModuleCat.{u} A) :
+    ⇑(stableHomLinearEquivBalancedTorTranspose R hfπ hπ N) =
+      stableHomAddEquivBalancedTorTranspose R hfπ hπ N :=
+  AddEquiv.coe_toLinearEquiv _ _
+
 /-- The Auslander–Bridger isomorphism over a ring is natural in the left module. -/
 theorem stableHomLinearEquivBalancedTorTranspose_naturality (hfπ : Function.Exact f π)
     (hπ : Function.Surjective π) {N N' : ModuleCat.{u} A} (g : N ⟶ N')
@@ -270,8 +278,9 @@ theorem stableHomLinearEquivBalancedTorTranspose_naturality (hfπ : Function.Exa
     stableHomLinearEquivBalancedTorTranspose R hfπ hπ N'
         (φ ≫ (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.map g) =
       ((BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f))).map g
-        (stableHomLinearEquivBalancedTorTranspose R hfπ hπ N φ) :=
-  stableHomAddEquivBalancedTorTranspose_naturality R hfπ hπ g φ
+        (stableHomLinearEquivBalancedTorTranspose R hfπ hπ N φ) := by
+  rw [coe_stableHomLinearEquivBalancedTorTranspose, coe_stableHomLinearEquivBalancedTorTranspose]
+  exact stableHomAddEquivBalancedTorTranspose_naturality R hfπ hπ g φ
 
 /-- **The Auslander–Bridger formula over a ring**, in existence form: the `R`-module of
 morphisms from `X` to `N` in the projective stable category is isomorphic to `Tor₁^A(Tr X, N)`. -/
