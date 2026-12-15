@@ -9,21 +9,23 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
-# Wendland's compactly supported functions as piecewise polynomials
+# Wendland's functions as piecewise polynomials
 
 The truncated power `(1 - r)₊^ℓ` (`TauCeti.wendlandTruncatedPower`), Wendland's operator
 `(I φ)(r) = ∫_r^∞ t φ(t) dt` (`TauCeti.radialIntegral`) and Wendland's functions
 `φ_{d,k} = I^k (1 - r)₊^{⌊d/2⌋ + k + 1}` (`TauCeti.wendland`), with the computation that shows
 that `φ_{d,k}` is a polynomial of degree exactly `⌊d/2⌋ + 3k + 1` on `[0, 1]` and vanishes on
-`[1, ∞)`.
+`[1, ∞)`. So the radial kernels `x ↦ φ_{d,k}(‖x‖)`, which only involve radii `r ≥ 0`, are supported
+in the closed unit ball. As functions on all of `ℝ` the `φ_{d,k}` are not compactly supported in
+general: `φ_{d,0}(r) = (1 - r)^{⌊d/2⌋ + 1}` for every `r ≤ 1`.
 
 The integral `radialIntegral φ r` is a Bochner integral over `(r, ∞)`, so it is the junk value
-`0` when `t ↦ t φ(t)` is not integrable there; every profile met here vanishes beyond `1`.
+`0` when `t ↦ t φ(t)` is not integrable there. The truncated powers of exponent `ℓ ≥ 1` and their
+iterates under `I` vanish beyond `1`; the truncated power of exponent `0` is the constant `1`.
 
 ## Main definitions
 
@@ -34,7 +36,8 @@ The integral `radialIntegral φ r` is a Bochner integral over `(r, ∞)`, so it 
 ## Main results
 
 * `TauCeti.radialIntegral_eq_sub_of_hasDerivAt`: for `r ≤ 1` and a profile vanishing on
-  `(1, ∞)`, `radialIntegral φ r = F 1 - F r` for every antiderivative `F` of `t φ(t)` on `[r, 1]`.
+  `(1, ∞)` such that `t ↦ t φ(t)` is interval integrable on `[r, 1]`,
+  `radialIntegral φ r = F 1 - F r` for every antiderivative `F` of `t φ(t)` on `[r, 1]`.
 * `TauCeti.exists_eqOn_radialIntegral`: if `φ` vanishes on `(1, ∞)` and agrees with a nonzero
   polynomial `p` on `[a, 1]`, then `radialIntegral φ` vanishes on `[1, ∞)` and agrees on `[a, 1]`
   with a polynomial of degree `deg p + 2`.
@@ -153,7 +156,7 @@ theorem exists_eqOn_radialIntegral {φ : ℝ → ℝ} {p : ℝ[X]} (hp₀ : p �
     rw [hQ, hXp] at this
     omega
   refine ⟨C (Q.eval 1) - Q, ?_, fun r hr ↦ ?_⟩
-  · rw [← neg_sub, natDegree_neg, natDegree_sub_C, hQdeg]
+  · rw [natDegree_sub, natDegree_sub_C, hQdeg]
   · rw [radialIntegral_eq_eval_sub hQ hr.2 hφ (hp.mono (Icc_subset_Icc_left hr.1))]
     simp
 
@@ -172,10 +175,7 @@ theorem exists_eqOn_iterate_radialIntegral_wendlandTruncatedPower {ℓ : ℕ} (h
     · simp [wendlandTruncatedPower_of_le_one ℓ hr.2]
   | succ k ih =>
     obtain ⟨⟨q, hq, hqφ⟩, h1⟩ := ih
-    have hq₀ : q ≠ 0 := by
-      rintro rfl
-      rw [natDegree_zero] at hq
-      omega
+    have hq₀ : q ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
     obtain ⟨⟨q', hq', hq'φ⟩, h1'⟩ :=
       exists_eqOn_radialIntegral hq₀ (fun t ht ↦ h1 t ht.le) hqφ
     rw [Function.iterate_succ_apply']
