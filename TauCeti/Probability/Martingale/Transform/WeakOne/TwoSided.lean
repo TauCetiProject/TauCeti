@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.Probability.Martingale.OnCover.Stopping
 import TauCeti.Probability.Martingale.OnCover.TwoSidedStopping
 import TauCeti.Probability.Martingale.Transform.Normalization
@@ -176,22 +175,18 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
   -- `L = 2 ^ (1 / q) K`.
   obtain ⟨v', hv'm, -, -, hv'v, -, hv'w⟩ := exists_normalized_coefficients (μ := μ) v hv
   set L : ℝ≥0 := 2 ^ q⁻¹ * K with hLdef
-  -- The bound by the terminal value is also a bound by the running maximum.
-  have hK' : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
-      (∀ j ≤ a', g j = g a') → (∀ j, b' ≤ j → g j = g b') → MemLp (g b') (ENNReal.ofReal q) μ →
-      eLorentzNorm (martingaleTransform z v a' g b') (ENNReal.ofReal q) ∞ μ ≤
-        K * eLpNorm (runningMax g b') (ENNReal.ofReal q) μ := fun a' b' hab' g hg hga hgb hgq ↦ by
-    rw [funext (martingaleTransform_apply z v a' g b')]
-    refine (hK hab' hg hga hgb hgq).trans (mul_le_mul_right ?_ _)
-    exact eLpNorm_mono_eNorm hgq.aestronglyMeasurable fun ω ↦ by
-      simpa using eNorm_le_runningMax (f := g) (ω := ω) le_rfl
   have hL (j : ℤ) (x : E) : ∀ᵐ ω ∂μ, ‖v' j ω x‖ₑ ≤ L * ‖x‖ₑ := by
     have hLp : (2 : ℝ≥0∞) ^ (ENNReal.ofReal q)⁻¹.toReal * K = L := by
       simp [hLdef, ENNReal.toReal_ofReal hq0.le, ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hq0.le)]
+    -- The bound by the terminal value is also a bound by the running maximum.
     exact hLp ▸ hv'w j x _ K (ENNReal.ofReal_pos.2 hq0).ne' ENNReal.ofReal_ne_top
-      fun d hd hd1 hdi hd0 ↦ le_mul_eLpNorm_smul_of_transform_le
-        (N := (eLorentzNorm · (ENNReal.ofReal q) ∞ μ)) (ENNReal.one_le_ofReal.2 hq) hK' hd hd1 hdi
-        hd0 x
+      fun d hd hd1 hdi hd0 ↦ le_mul_eLpNorm_smul_of_transform_le (z := z)
+        (N := (eLorentzNorm · (ENNReal.ofReal q) ∞ μ)) (ENNReal.one_le_ofReal.2 hq)
+        (fun a' b' hab' g hg hga hgb hgq ↦ by
+          rw [funext (martingaleTransform_apply z v a' g b')]
+          exact (hK hab' hg hga hgb hgq).trans (mul_le_mul_right (eLpNorm_mono_eNorm
+            hgq.aestronglyMeasurable fun ω ↦ by simpa using eNorm_le_runningMax le_rfl) _))
+        hd (.of_forall hd1) hdi hd0 x
   -- Replace `f` by a version `g` whose value `g a` is tail-measurable.
   obtain ⟨g, hg, hfg, hga⟩ := exists_ae_eq_stronglyMeasurable_iInf hf hfa
   -- Shift the window to the filtration `k ↦ ℱ (a + k)` indexed by `ℕ`, on which `g` stopped at `b`

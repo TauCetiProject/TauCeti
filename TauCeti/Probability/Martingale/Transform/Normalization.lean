@@ -246,33 +246,27 @@ theorem le_mul_eLpNorm_smul_of_transform_le (hp : 1 ≤ p)
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
       (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) p μ →
       N (martingaleTransform z v a g b) ≤ K * eLpNorm (runningMax g b) p μ)
-    {j : ℤ} {d : Ω → ℝ} (hd : StronglyMeasurable[ℱ j] d) (hd1 : ∀ ω, |d ω| ≤ 1)
+    {j : ℤ} {d : Ω → ℝ} (hd : StronglyMeasurable[ℱ j] d) (hd1 : ∀ᵐ ω ∂μ, |d ω| ≤ 1)
     (hdi : Integrable d μ) (hd0 : μ[d | ℱ (j - 1)] =ᵐ[μ] 0) (x : E) :
     N (fun ω ↦ v j ω (d ω • x)) ≤ K * eLpNorm (fun ω ↦ d ω • x) p μ := by
   have hdx : Integrable (fun ω ↦ d ω • x) μ := hdi.smul_const x
   have hmem : MemLp (fun ω ↦ d ω • x) p μ :=
     (memLp_one_iff_integrable.2 hdx).of_le_of_le
-      (memLp_top_of_bound hdx.aestronglyMeasurable ‖x‖ (.of_forall fun ω ↦ by
+      (memLp_top_of_bound hdx.aestronglyMeasurable ‖x‖ (hd1.mono fun ω hω ↦ by
         rw [norm_smul]
-        exact mul_le_of_le_one_left (norm_nonneg x) (by simpa using hd1 ω)))
+        exact mul_le_of_le_one_left (norm_nonneg x) (by simpa using hω)))
       one_ne_zero hp le_top
   have hc : μ[fun ω ↦ d ω • x | ℱ (j - 1)] =ᵐ[μ] 0 := by
-    have h := (ContinuousLinearMap.toSpanSingleton ℝ x).comp_condExp_comm (m := ℱ (j - 1)) hdi
-    have hfun : ⇑(ContinuousLinearMap.toSpanSingleton ℝ x) ∘ d = fun ω ↦ d ω • x := by
-      funext ω
-      simp
-    rw [hfun] at h
-    filter_upwards [h, hd0] with ω hω h0
-    simpa [h0] using hω.symm
+    filter_upwards [condExp_smul_of_aestronglyMeasurable_right (m := ℱ (j - 1))
+      (g := fun _ ↦ x) hdi hdx aestronglyMeasurable_const, hd0] with ω hω h0
+    exact hω.trans (by simp [h0])
   -- The single difference: zero before time `j` and `d • x` from time `j` on.
   set u : ℤ → Ω → E := fun i ↦ if j ≤ i then fun ω ↦ d ω • x else 0
   have hu : MartingaleOnCover u ℱ μ := martingaleOnCover_ite (hd.smul_const x) hdx hc
   have huj : u j = fun ω ↦ d ω • x := by simp [u]
   have hT : martingaleTransform z v (j - 1) u j = fun ω ↦ v j ω (d ω • x) := by
     have hIoc : Finset.Ioc (j - 1) j = {j} := by
-      ext i
-      simp only [Finset.mem_Ioc, Finset.mem_singleton]
-      omega
+      rw [Finset.Ioc_sub_one_left_eq_Icc, Finset.Icc_self]
     funext ω
     simp [martingaleTransform_apply, u, hIoc]
   have hM : runningMax u j = fun ω ↦ ‖d ω • x‖ₑ := by
@@ -281,12 +275,14 @@ theorem le_mul_eLpNorm_smul_of_transform_le (hp : 1 ≤ p)
     · by_cases hji : j ≤ i <;> simp [u, hji]
     · have h := eNorm_le_runningMax (f := u) (ω := ω) (le_refl j)
       rwa [huj] at h
+  -- Before time `j` the single difference vanishes.
+  have hzero (i : ℤ) (hi : i ≤ j - 1) : u i = 0 := by simp [u, show ¬ j ≤ i by omega]
   have h := hK (sub_le_self j zero_le_one) hu
-    (fun i hi ↦ by simp [u, show ¬ j ≤ i by omega, show ¬ j ≤ j - 1 by omega])
+    (fun i hi ↦ (hzero i hi).trans (hzero (j - 1) le_rfl).symm)
     (fun i hi ↦ by simp [u, hi]) (huj ▸ hmem)
   rwa [hT, hM, eLpNorm_eNorm _ hdx.aestronglyMeasurable] at h
 
-omit [SigmaFiniteFiltration μ ℱ] in
+omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
 /-- A bound `N (T g) ≤ K ‖g★‖_p` on the transforms of all finite tests `g`, applied to the constant
 process `1_A • x` for a tail event `A` of finite measure, bounds `N (z (1_A • x))` by
 `K ‖1_A • x‖_p`. -/
@@ -300,11 +296,8 @@ private theorem le_mul_eLpNorm_indicator_of_transform_le
   set c : Ω → E := A.indicator fun _ ↦ x
   have hint : Integrable c μ := (integrable_indicator_iff hA₀).2 (integrableOn_const hμA)
   -- The constant process `c = 1_A • x` is a martingale on a cover.
-  have hu : MartingaleOnCover (fun _ : ℤ ↦ c) ℱ μ := by
-    have had (i : ℤ) : StronglyMeasurable[ℱ i] c :=
-      stronglyMeasurable_const.indicator (iInf_le (fun j ↦ ℱ j) i A hA)
-    exact MartingaleOnCover.of_succ had (fun _ _ _ ↦ hint.sigmaIntegrable)
-      fun i ↦ hint.sigmaIntegrable.isRelativeCondExp_self (had i).aestronglyMeasurable
+  have hu : MartingaleOnCover (fun _ : ℤ ↦ c) ℱ μ :=
+    MartingaleOnCover.const (stronglyMeasurable_const.indicator hA) fun _ ↦ hint.sigmaIntegrable
   have hM : runningMax (fun _ : ℤ ↦ c) 0 = fun ω ↦ ‖c ω‖ₑ :=
     funext fun ω ↦ le_antisymm (runningMax_le_iff.2 fun _ _ ↦ le_rfl)
       (eNorm_le_runningMax (f := fun _ : ℤ ↦ c) le_rfl)
@@ -365,11 +358,13 @@ theorem exists_normalized_transform_coefficients
   refine ⟨z', v', hz'm, hv'm, hz'z, hv'v, hz'0, hv'0, fun f hf p n hp hptop hn a ha k ↦ ?_,
     fun p K hp hptop hK x ↦ ⟨hz'b x p K (one_pos.trans_le hp).ne' hptop fun A hA hμA ↦ ?_,
       fun j ↦ hv's j x p K (one_pos.trans_le hp).ne' fun d hd hd1 hdi hd0 ↦
-        le_mul_eLpNorm_smul_of_transform_le (N := (eLpNorm · p μ)) hp hK hd hd1 hdi hd0 x⟩,
+        le_mul_eLpNorm_smul_of_transform_le (N := (eLpNorm · p μ)) hp hK hd (.of_forall hd1) hdi
+          hd0 x⟩,
     fun p K hp hptop hK x ↦ ⟨hz'b x p K (one_pos.trans_le hp).ne' hptop fun A hA hμA ↦
         le_mul_eLpNorm_indicator_of_transform_le (N := (eLorentzNorm · p ∞ μ)) hK hA hμA x,
       fun j ↦ hv'w j x p K (one_pos.trans_le hp).ne' hptop fun d hd hd1 hdi hd0 ↦
-        le_mul_eLpNorm_smul_of_transform_le (N := (eLorentzNorm · p ∞ μ)) hp hK hd hd1 hdi hd0 x⟩⟩
+        le_mul_eLpNorm_smul_of_transform_le (N := (eLorentzNorm · p ∞ μ)) hp hK hd
+          (.of_forall hd1) hdi hd0 x⟩⟩
   · filter_upwards [hz'f f hf p n hp hptop hn a ha,
       (eventually_all_finset (Finset.Ioc a k)).2 fun j _ ↦ hv'f f hf j] with ω hω hωj
     simp only [martingaleTransform_apply, hω, Finset.sum_congr rfl hωj]
@@ -398,28 +393,31 @@ theorem MartingaleOnCover.ae_eNorm_clm_apply_sub_le {f : ℤ → Ω → E}
     rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ ENNReal.toReal_nonneg, ENNReal.coe_ofNat]
   have hL (x : E) : ∀ᵐ ω ∂μ, ‖v' j ω x‖ₑ ≤ ((2 ^ (p⁻¹).toReal * K : ℝ≥0) : ℝ≥0∞) * ‖x‖ₑ :=
     hC ▸ hv'w j x p K (one_pos.trans_le hp).ne' hptop fun d hd hd1 hdi hd0 ↦
-      le_mul_eLpNorm_smul_of_transform_le (N := (eLorentzNorm · p ∞ μ)) hp hK hd hd1 hdi hd0 x
+      le_mul_eLpNorm_smul_of_transform_le (N := (eLorentzNorm · p ∞ μ)) hp hK hd (.of_forall hd1)
+        hdi hd0 x
   filter_upwards [hv'f f hf j,
     ae_eNorm_apply_le_mul_of_forall hL (hf.aestronglyMeasurable_sub j (j - 1))] with ω hω hω'
   rw [← hω, ← hC]
   exact hω'
 
-/-- **Coefficient bounds on initial values.** Under the weak-type bound on finite tests of
-`TauCeti.MartingaleOnCover.ae_eNorm_clm_apply_sub_le`, let the coefficient `z` be measurable for the
-tail σ-algebra `⨅ j, ℱ j` on each vector. Then every martingale on a cover `f` that is almost
+/-- **Coefficient bounds on initial values.** Let `0 < p < ∞` and suppose that every martingale
+on a cover `g` that is constant up to time `a` and from time `b ≥ a` on, with `g b ∈ Lᵖ`, has a
+transform with `‖z (g a) + ∑_{a < j ≤ b} v j (g j - g (j - 1))‖_{p, ∞} ≤ K ‖g★‖_p`, as in
+`TauCeti.MartingaleOnCover.ae_eNorm_clm_apply_sub_le`. Let the coefficient `z` be measurable for
+the tail σ-algebra `⨅ j, ℱ j` on each vector. Then every martingale on a cover `f` that is almost
 everywhere constant up to time `a` and has a level in `Lʳ`, `1 ≤ r < ∞`, satisfies
 `‖z (f a)‖ ≤ K ‖f a‖` almost everywhere. -/
 theorem MartingaleOnCover.ae_eNorm_clm_apply_le {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ)
     {a : ℤ} (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) {r : ℝ≥0∞} (hr : 1 ≤ r) (hrtop : r ≠ ∞) {n : ℤ}
     (hn : MemLp (f n) r μ) (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
-    (hp : 1 ≤ p) (hptop : p ≠ ∞) {K : ℝ≥0}
+    (hp : p ≠ 0) (hptop : p ≠ ∞) {K : ℝ≥0}
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
       (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) p μ →
       eLorentzNorm (martingaleTransform z v a g b) p ∞ μ ≤ K * eLpNorm (runningMax g b) p μ) :
     ∀ᵐ ω ∂μ, ‖z ω (f a ω)‖ₑ ≤ K * ‖f a ω‖ₑ := by
   obtain ⟨z', -, -, -, hz'f, hz'b⟩ := exists_normalized_tail_coefficient (μ := μ) z hz
   have hL (x : E) : ∀ᵐ ω ∂μ, ‖z' ω x‖ₑ ≤ K * ‖x‖ₑ :=
-    hz'b x p K (one_pos.trans_le hp).ne' hptop fun A hA hμA ↦
+    hz'b x p K hp hptop fun A hA hμA ↦
       le_mul_eLpNorm_indicator_of_transform_le (N := (eLorentzNorm · p ∞ μ)) hK hA hμA x
   filter_upwards [hz'f f hf r n hr hrtop hn a hfa,
     ae_eNorm_apply_le_mul_of_forall hL
