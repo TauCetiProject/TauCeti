@@ -31,7 +31,7 @@ Hessian `D²η` is then a symmetrizer of the system.
 ## Main statements
 
 * `TauCeti.IsEntropyPair.isSymm_hessian_comp_fderiv`: if `U` is a neighbourhood of `u` and
-  `Dfⱼ` is differentiable at `u`, then
+  `Dfⱼ` is continuous at `u`, then
   `D²η(u)(Dfⱼ(u) v, w) = D²η(u)(Dfⱼ(u) w, v)` for all `v` and `w`. No convexity and no
   differentiability of `Dη` is assumed: where `Dη` is not differentiable, both sides are `0`.
 
@@ -82,10 +82,10 @@ theorem hasFDerivAt (h : IsEntropyPair f U η q) {u : E} (hu : u ∈ U) (j : ι)
   ((h u hu).2 j).2
 
 /-- **Friedrichs-Lax symmetry.** Let `(η, q)` be an entropy pair on a neighbourhood `U` of `u`
-for the fluxes `f`, and let `Df_j` be differentiable at `u`. Then the bilinear form
+for the fluxes `f`, and let `Df_j` be continuous at `u`. Then the bilinear form
 `(v, w) ↦ D²η(u)(Df_j(u) v, w)` is symmetric. -/
 theorem isSymm_hessian_comp_fderiv (h : IsEntropyPair f U η q) {u : E} (hU : U ∈ 𝓝 u)
-    {j : ι} (hf : DifferentiableAt ℝ (fderiv ℝ (f j)) u) (v w : E) :
+    {j : ι} (hf : ContinuousAt (fderiv ℝ (f j)) u) (v w : E) :
     fderiv ℝ (fderiv ℝ η) u (fderiv ℝ (f j) u v) w =
       fderiv ℝ (fderiv ℝ η) u (fderiv ℝ (f j) u w) v := by
   by_cases hη : DifferentiableAt ℝ (fderiv ℝ η) u
@@ -93,16 +93,30 @@ theorem isSymm_hessian_comp_fderiv (h : IsEntropyPair f U η q) {u : E} (hU : U 
   · simp only [fderiv_zero_of_not_differentiableAt hη, zero_apply]
   have hsymm_η := second_derivative_symmetric_of_eventually
     (Filter.mem_of_superset hU fun y hy => (h.differentiableAt hy).hasFDerivAt) hη.hasFDerivAt
-  have hsymm_f := second_derivative_symmetric_of_eventually
-    (Filter.mem_of_superset hU fun y hy => (h.differentiableAt_flux hy j).hasFDerivAt)
-    hf.hasFDerivAt
-  -- The second derivative of `q j` at `u` is symmetric; expand it by the product rule.
-  have hq := second_derivative_symmetric_of_eventually
-    (Filter.mem_of_superset hU fun y hy => h.hasFDerivAt hy j)
-    (hη.hasFDerivAt.clm_comp hf.hasFDerivAt) w v
-  simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.compL_apply, ContinuousLinearMap.flip_apply] at hq
-  rw [hsymm_f w v, add_right_inj] at hq
+  -- Near `u`, the function `q j - Dη(u) ∘ f j` has the derivative `(Dη(y) - Dη(u)) ∘ Df_j(y)`.
+  have hψ : ∀ᶠ y in 𝓝 u, HasFDerivAt (fun y => q j y - fderiv ℝ η u (f j y))
+      ((fderiv ℝ η y - fderiv ℝ η u).comp (fderiv ℝ (f j) y)) y :=
+    Filter.mem_of_superset hU fun y hy => ((h.hasFDerivAt hy j).sub
+      ((fderiv ℝ η u).hasFDerivAt.comp y (h.differentiableAt_flux hy j).hasFDerivAt)).congr_fderiv
+        (ContinuousLinearMap.sub_comp _ _ _).symm
+  -- The term `(Dη(y) - Dη(u)) ∘ (Df_j(y) - Df_j(u))` is `o(y - u)`.
+  have hrem : HasFDerivAt (fun y => (fderiv ℝ η y - fderiv ℝ η u).comp
+      (fderiv ℝ (f j) y - fderiv ℝ (f j) u)) (0 : E →L[ℝ] E →L[ℝ] ℝ) u := by
+    refine HasFDerivAt.of_isLittleO ?_
+    simp only [sub_self, ContinuousLinearMap.comp_zero, zero_apply, sub_zero]
+    refine (Asymptotics.isBigO_of_le (l := 𝓝 u) fun y =>
+      (ContinuousLinearMap.opNorm_comp_le (h := _) _).trans (Real.le_norm_self _)).trans_isLittleO
+      ?_
+    have := hη.hasFDerivAt.isBigO_sub.norm_norm.mul_isLittleO
+      ((Asymptotics.isLittleO_one_iff (F := ℝ)).2 (tendsto_sub_nhds_zero_iff.2 hf)).norm_left
+    simpa only [norm_one, mul_one, Asymptotics.isLittleO_norm_right] using this
+  have hD := ((hη.hasFDerivAt.sub_const (fderiv ℝ η u)).clm_comp
+    (hasFDerivAt_const (fderiv ℝ (f j) u) u)).add hrem
+  have hq := second_derivative_symmetric_of_eventually hψ
+    (hD.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y => by
+      rw [Pi.add_apply, ← ContinuousLinearMap.comp_add, add_sub_cancel])) w v
+  simp only [ContinuousLinearMap.comp_zero, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply, zero_add, add_zero] at hq
   exact (hsymm_η _ _).trans (hq.trans (hsymm_η _ _))
 
 end IsEntropyPair
