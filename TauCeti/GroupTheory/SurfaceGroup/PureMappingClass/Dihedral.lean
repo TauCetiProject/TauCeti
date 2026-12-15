@@ -127,15 +127,18 @@ private theorem pairHom_conj (P X Y : G) :
     rintro (i | i | j) <;> simp
 
 private theorem range_pairHom (X Y : G) : (pairHom m X Y).range = closure {X, Y} := by
-  refine le_antisymm ?_ (closure_le _ |>.2 ?_)
-  · have hX : X ∈ closure {X, Y} := subset_closure (Set.mem_insert _ _)
-    have hY : Y ∈ closure {X, Y} := subset_closure (Set.mem_insert_of_mem _ rfl)
-    have h : pairHom m X Y = (closure {X, Y}).subtype.comp (pairHom m ⟨X, hX⟩ ⟨Y, hY⟩) :=
-      (freeBasis 1 m).ext_hom _ _ <| by rintro (i | i | j) <;> simp
-    rw [h, MonoidHom.range_comp]
-    exact map_subtype_le _
-  · exact Set.insert_subset_iff.2 ⟨⟨a 1 (m + 1) 0, pairHom_a X Y 0⟩,
-      Set.singleton_subset_iff.2 ⟨b 1 (m + 1) 0, pairHom_b X Y 0⟩⟩
+  -- `pairHom` is a lift from the free group precomposed with the surjective `repr`.
+  have h : pairHom m X Y = (FreeGroup.lift _).comp (freeBasis 1 m).repr.toMonoidHom :=
+    MonoidHom.ext <| FreeGroupBasis.lift_apply_apply _ _
+  rw [h, MonoidHom.range_comp,
+    MonoidHom.range_eq_top_of_surjective _ (freeBasis 1 m).repr.surjective,
+    ← MonoidHom.range_eq_map, FreeGroup.range_lift_eq_closure]
+  refine le_antisymm (closure_le _ |>.2 ?_) (closure_mono ?_)
+  · rintro _ ⟨i | i | j, rfl⟩
+    · exact subset_closure (Set.mem_insert _ _)
+    · exact subset_closure (Set.mem_insert_of_mem _ rfl)
+    · exact one_mem _
+  · exact Set.insert_subset_iff.2 ⟨⟨.inl 0, rfl⟩, Set.singleton_subset_iff.2 ⟨.inr (.inl 0), rfl⟩⟩
 
 end pairHom
 
