@@ -43,7 +43,10 @@ theorem a_def (g : AxB) : g.a = g.right.val.val := (rfl)
 theorem b_def (g : AxB) : g.b = g.left.toAdd := (rfl)
 
 /-- Every dilation factor is strictly positive. -/
+@[simp]
 theorem a_pos (g : AxB) : 0 < g.a := (Units.mem_posSubgroup _).mp g.right.property
+
+@[simp] theorem a_ne_zero (g : AxB) : g.a ≠ 0 := g.a_pos.ne'
 
 @[ext]
 theorem ext {g h : AxB} (ha : g.a = h.a) (hb : g.b = h.b) : g = h :=
