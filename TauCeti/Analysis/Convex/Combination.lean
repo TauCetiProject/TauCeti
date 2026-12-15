@@ -46,7 +46,9 @@ as used for cones of geometric simplicial complexes. It also shows that an affin
 the convex hull of a set is injective on its affine span
 (`AffineMap.injOn_affineSpan_iff_injOn_convexHull`), so it carries an affinely independent family
 to an affinely independent one as soon as it is injective on the convex hull of the family
-(`AffineIndependent.map_of_injOn_convexHull`). A map which agrees with an affine map on the convex
+(`AffineIndependent.map_of_injOn_convexHull`). The same holds for the image of an affinely
+independent set under any map injective on its convex hull and affine there
+(`AffineIndependent.image_of_injOn`). A map which agrees with an affine map on the convex
 hull of a set carries that hull onto the convex hull of the image (`Set.EqOn.image_convexHull`).
 These are what make the image of a simplex under a map affine on it, and injective on it, again a
 simplex.
@@ -324,6 +326,18 @@ theorem AffineIndependent.map_of_injOn_convexHull {F : Type*} [AddCommGroup F] [
   simp only [map_sum, map_smul, hlin, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw,
     zero_smul, sub_zero]
   simpa using hfw
+
+/-- Let `s` be affinely independent, and let `f` be injective on the convex hull of `s` and agree
+with the affine map `A` there. Then the image `A '' s` is affinely independent. -/
+theorem AffineIndependent.image_of_injOn {F : Type*} [AddCommGroup F] [Module 𝕜 F] {f : E → F}
+    {s : Set E} (hs : AffineIndependent 𝕜 ((↑) : s → E)) {A : E →ᵃ[𝕜] F}
+    (hA : Set.EqOn f A (convexHull 𝕜 s)) (hf : Set.InjOn f (convexHull 𝕜 s)) :
+    AffineIndependent 𝕜 ((↑) : (A '' s) → F) := by
+  have hinj : Set.InjOn A (convexHull 𝕜 (Set.range ((↑) : s → E))) := by
+    rw [Subtype.range_coe]
+    exact hf.congr hA
+  have := (hs.map_of_injOn_convexHull A hinj).range
+  rwa [Set.range_comp, Subtype.range_coe] at this
 
 namespace Affine.Simplex
 

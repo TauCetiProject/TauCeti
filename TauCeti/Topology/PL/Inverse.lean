@@ -25,8 +25,9 @@ This is the local map predicate used by `TauCeti.PLPregroupoid` and `TauCeti.PLG
 in `TauCeti.Geometry.Manifold.PLGroupoid`.
 
 The image simplices give the polyhedral cover, and affine interpolation on their vertices
-gives the inverse formulas. The hypothesis on the image vertices holds whenever `f` has a left
-inverse on an affinely independent simplex (`AffineIndependent.image_of_leftInvOn`). The
+gives the inverse formulas. The hypothesis on the image vertices holds whenever `f` is injective
+(for instance, has a left inverse) on an affinely independent simplex
+(`AffineIndependent.image_of_injOn`). The
 ambient target is finite dimensional; the source may be any topological real vector space. The
 simplices and their images may have positive codimension or be empty. No intersection condition
 between the simplices is needed.
@@ -39,22 +40,6 @@ public section
 open Set
 
 namespace TauCeti
-
-/-- Let `s` be affinely independent, let `f` have a left inverse `g` on the convex hull of `s`,
-and let the continuous affine map `A` agree with `f` there. Then `A` is injective on the convex
-hull, so the image `A '' s` is affinely independent. -/
-theorem _root_.AffineIndependent.image_of_leftInvOn {E F : Type*} [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] {f : E → F}
-    {g : F → E} {s : Set E} (hs : AffineIndependent ℝ ((↑) : s → E)) {A : E →ᴬ[ℝ] F}
-    (hA : EqOn f A (convexHull ℝ s)) (hgf : LeftInvOn g f (convexHull ℝ s)) :
-    AffineIndependent ℝ ((↑) : (A '' s) → F) := by
-  have hinj : InjOn A (convexHull ℝ (range ((↑) : s → E))) := by
-    rw [Subtype.range_coe]
-    intro z hz w hw hzw
-    rw [← hgf hz, ← hgf hw, hA hz, hA hw, hzw]
-  have hrange : range (A.toAffineMap ∘ ((↑) : s → E)) = A '' s := by
-    rw [range_comp, Subtype.range_coe, ContinuousAffineMap.coe_toAffineMap]
-  exact (hs.map_of_injOn_convexHull A.toAffineMap hinj).range.mono hrange.ge
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]

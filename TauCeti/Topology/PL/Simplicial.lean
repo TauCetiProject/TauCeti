@@ -128,8 +128,8 @@ theorem isPiecewiseAffineOn_image_of_leftInvOn (hK : K.faces.Finite) (hf : IsPLO
   refine isPiecewiseAffineOn_inverse_of_finite_simplex_cover (fun s : K'.faces => (s.val : Set E))
     A hA (fun s => ?_) hgf
   -- `f` is affine and injective on each simplex, so it keeps its vertices affinely independent.
-  exact (K'.indep s.property).image_of_leftInvOn (hA s)
-    (hgf.mono (subset_iUnion_of_subset s subset_rfl))
+  exact (K'.indep s.property).image_of_injOn (A := (A s).toAffineMap) (hA s)
+    (hgf.mono (subset_iUnion_of_subset s subset_rfl)).injOn
 
 end Inverse
 

@@ -63,7 +63,8 @@ theorem IsPLWithinAt.of_local_left_inverse (hP : IsConvexPolyhedron P)
     hOsub ⟨(hsub s.val s.property hz).2, (hsub s.val s.property hz).1⟩
   -- `f` is affine and injective on each simplex, so it keeps its vertices affinely independent.
   have hindT (s : T) : AffineIndependent ℝ ((↑) : (A s.val s.property '' (s.val : Set E)) → F) :=
-    (hind s.val s.property).image_of_leftInvOn (hA s.val s.property) fun _ hz => hgf' hz
+    (hind s.val s.property).image_of_injOn (A := (A s.val s.property).toAffineMap)
+      (hA s.val s.property) (LeftInvOn.injOn fun _ hz => hgf' hz)
   have hpiece := isPiecewiseAffineOn_inverse_of_finite_simplex_cover (fun s : T => (s.val : Set E))
     (fun s => A s.val s.property) (fun s => hA s.val s.property) hindT fun z hz => by
       obtain ⟨s, hs⟩ := mem_iUnion.1 hz
