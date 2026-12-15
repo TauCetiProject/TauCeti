@@ -322,7 +322,7 @@ theorem norm_arthurGammaPrime_le (I J : Finset ι) : ‖b.arthurGammaPrime H T I
 theorem measurable_arthurGammaPrime [MeasurableSpace E] [OpensMeasurableSpace E] (I J : Finset ι) :
     Measurable fun H ↦ b.arthurGammaPrime H T I J := by
   by_cases h : I ≤ J
-  · simp_rw [b.arthurGammaPrime_eq_prod _ T h]
+  · simp_rw [b.arthurGammaPrime_eq_prod _ T h, ← Basis.coord_apply]
     refine Finset.measurable_prod _ fun i _ ↦ Measurable.sub ?_ ?_
     · exact Measurable.ite (measurableSet_lt measurable_const
         ((b.relativeSpan I J).orthogonalProjectionOnto.continuous.inner
