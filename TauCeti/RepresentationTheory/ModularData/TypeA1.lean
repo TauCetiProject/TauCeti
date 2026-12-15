@@ -29,9 +29,8 @@ diagonal entries `θ a⁻¹`.
 * `TauCeti.QuantumGroupModularData.normalizedS_apply_eq_sineVector`: the entries of `normalizedS k`
   are the entries of the discrete sine vectors `TauCeti.sineVector (k + 1)`, times `√(2 / ℓ)`.
 * `TauCeti.QuantumGroupModularData.isSymm_normalizedS`: `normalizedS k` is symmetric.
-* `TauCeti.QuantumGroupModularData.normalizedS_square`: `S * S = 1`. All labels are self-dual,
-  so the charge conjugation matrix is the identity. The proof reduces the statement to the
-  orthogonality of the sine vectors, `TauCeti.sineVector_dotProduct`.
+* `TauCeti.QuantumGroupModularData.normalizedS_square`: `S * S = 1`. Equivalently, the discrete
+  sine vectors are orthogonal with squared norm `(k + 2) / 2`.
 * `TauCeti.QuantumGroupModularData.normalizedS_im`: the entries of `normalizedS k` are real.
 * `TauCeti.QuantumGroupModularData.normalizedS_zero_re_pos`,
   `TauCeti.QuantumGroupModularData.normalizedS_zero_ne_zero`: the entries of the unit row have
@@ -65,7 +64,7 @@ def normalizedS (k : ℕ) : Matrix (Labels k) (Labels k) ℂ :=
   fun a b => ((Real.sqrt (2 / ((k : ℝ) + 2)) *
     Real.sin (((a.val : ℝ) + 1) * ((b.val : ℝ) + 1) * angle k)) : ℂ)
 
-/-- The quantum ribbon twist in the selected positive phase. -/
+/-- The ribbon twist `θ a = exp (π i a (a + 2) / (2 (k + 2)))` of the label `a`. -/
 def twist (k : ℕ) (a : Labels k) : ℂ :=
   Complex.exp (Complex.I * (Real.pi : ℂ) * (a.val : ℂ) *
     ((a.val : ℂ) + 2) / (2 * ((k : ℂ) + 2)))
@@ -108,7 +107,7 @@ theorem isSymm_normalizedS (k : ℕ) : (normalizedS k).IsSymm :=
   Matrix.IsSymm.ext fun a b ↦ by
     rw [normalizedS_apply, normalizedS_apply, mul_comm ((b.val : ℝ) + 1)]
 
-/-- The normalized sine matrix squares to the identity: every type-A1 label is self-dual. -/
+/-- The normalized sine matrix is an involution, `S * S = 1`. -/
 theorem normalizedS_square (k : ℕ) :
     normalizedS k * normalizedS k = 1 := by
   ext a c
