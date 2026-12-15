@@ -36,7 +36,7 @@ quadratic field cut out by the representation in which it does not ramify.
 ## Main results
 
 * `TauCeti.GaloisRep.mem_fixingSubgroup_of_isArithFrobAtIntegralPrime_of_isSquare`: a Frobenius
-  element above a prime `q ∤ d` modulo which `d` is a square fixes `ℚ(√d) ⊆ ℚ^alg`.
+  element above an odd prime `q ∤ d` modulo which `d` is a square fixes `ℚ(√d) ⊆ ℚ^alg`.
 * `TauCeti.GaloisRep.apply_eq_one_of_isArithFrobAtIntegralPrime_of_mod_eq_one`: a quadratic
   character of `G_ℚ`, unramified at a prime `q ≡ 1 (mod 8)` and ramified only at primes `s` with
   `q ≡ 1 (mod s)`, is trivial at every Frobenius element above `q`.
