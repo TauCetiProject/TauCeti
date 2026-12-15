@@ -189,8 +189,6 @@ theorem isRegular_iff_lt_of_two_mul_add_one_lt (w : ClassicalWeightVector m) :
       have := (h hij heq.symm).2.2.1
       omega
     · have hlt : k < k.rev := Fin.lt_def.2 (by rw [Fin.val_rev]; omega)
-      have hanti := w.toDominantWeight.antitone hlt.le
-      rw [← doubledCoords_apply, ← doubledCoords_apply, doubledCoords_rev] at hanti
       have hnonneg := w.doubledCoords_nonneg_of_two_mul_add_one_lt hk
       refine lt_of_le_of_ne hnonneg fun h0 => h4 (h hlt ?_).1
       rw [doubledCoords_rev]
@@ -234,6 +232,11 @@ def IsIntegral (w : ClassicalWeightVector m) : Prop :=
 theorem isIntegral_def (w : ClassicalWeightVector m) :
     w.IsIntegral ↔ ∀ k, Even (w.doubledCoords k) :=
   Iff.rfl
+
+/-- The doubled coordinates of an integral weight vector are even. -/
+theorem IsIntegral.doubledCoords_emod_two_eq_zero {w : ClassicalWeightVector m}
+    (h : w.IsIntegral) (k : Fin m) : w.doubledCoords k % 2 = 0 :=
+  Int.even_iff.1 (h k)
 
 /-- A weight vector of odd length is integral: its middle weight is zero. -/
 theorem isIntegral_of_odd (hm : Odd m) (w : ClassicalWeightVector m) : w.IsIntegral := by

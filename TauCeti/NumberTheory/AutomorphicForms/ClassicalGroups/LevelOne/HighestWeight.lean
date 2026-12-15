@@ -36,6 +36,8 @@ integers.
 
 ## Main definitions
 
+* `TauCeti.ModularForm.IsEvenOrthogonalDominant`: the dominance condition
+  `λ₁ ≥ ⋯ ≥ λ_{n-1} ≥ |λₙ|` for weights of `SO_{2n}`.
 * `TauCeti.ModularForm.ClassicalWeightVector.ofSymplectic`,
   `TauCeti.ModularForm.ClassicalWeightVector.ofOddOrthogonal`,
   `TauCeti.ModularForm.ClassicalWeightVector.ofEvenOrthogonal`: the map `λ ↦ w(λ)` for
@@ -64,9 +66,35 @@ public section
 
 namespace TauCeti.ModularForm
 
-namespace ClassicalWeightVector
-
 variable {m n : ℕ}
+
+/-! ### Dominant weights of the even special orthogonal groups -/
+
+/-- `λ : Fin n → ℤ` is a dominant weight of `SO_{2n}` when `|λⱼ| ≤ λᵢ` for `i < j`, that is (for
+`n ≥ 2`) `λ₁ ≥ ⋯ ≥ λ_{n-1} ≥ |λₙ|`. -/
+def IsEvenOrthogonalDominant (l : Fin n → ℤ) : Prop :=
+  ∀ ⦃i j⦄, i < j → |l j| ≤ l i
+
+/-- Unfold `IsEvenOrthogonalDominant` to its defining inequalities. -/
+theorem isEvenOrthogonalDominant_def (l : Fin n → ℤ) :
+    IsEvenOrthogonalDominant l ↔ ∀ ⦃i j⦄, i < j → |l j| ≤ l i :=
+  Iff.rfl
+
+/-- The entries of a polynomial dominant weight of `GL_n` decrease in absolute value, so it is a
+dominant weight of `SO_{2n}`. -/
+theorem isEvenOrthogonalDominant_of_isPolynomial (l : DominantWeight n) (hl : l.IsPolynomial) :
+    IsEvenOrthogonalDominant l.val := fun i j hij => by
+  rw [abs_of_nonneg (l.isPolynomial_def.1 hl j)]
+  exact l.antitone hij.le
+
+/-- For a dominant weight `λ` of `SO_{2n}`, the absolute values `|λᵢ|` decrease. -/
+private theorem antitone_abs_of_isEvenOrthogonalDominant {l : Fin n → ℤ}
+    (hl : IsEvenOrthogonalDominant l) : Antitone fun i => |l i| := fun i j hij => by
+  rcases eq_or_lt_of_le hij with rfl | hij
+  · exact le_rfl
+  · exact (hl hij).trans (le_abs_self _)
+
+namespace ClassicalWeightVector
 
 /-! ### Weight vectors with prescribed coordinates before the middle -/
 
@@ -278,8 +306,8 @@ def symplecticEquiv (n : ℕ) :
     isPolynomial_weightOfRegular _ _ _ _ fun i hi => by
       have := ((isRegular_iff_lt_of_two_mul_add_one_lt w.val).1 w.property).2 (by omega)
         (Fin.castLE (by omega) i : Fin (2 * n + 1)) (by simp only [Fin.val_castLE]; omega)
-      have := Int.even_iff.1 ((isIntegral_def _).1 (isIntegral_of_odd (odd_two_mul_add_one n) w.val)
-        (Fin.castLE (by omega) i : Fin (2 * n + 1)))
+      have := (isIntegral_of_odd (odd_two_mul_add_one n) w.val).doubledCoords_emod_two_eq_zero
+        (Fin.castLE (by omega) i : Fin (2 * n + 1))
       omega⟩
   left_inv l := by
     refine Subtype.ext (Subtype.ext (funext fun i => ?_))
@@ -288,8 +316,8 @@ def symplecticEquiv (n : ℕ) :
   right_inv w := by
     obtain ⟨w, hw⟩ := w
     refine Subtype.ext (ext_of_castLE (n := n) (by omega) fun i => ?_)
-    have := Int.even_iff.1 ((isIntegral_def _).1 (isIntegral_of_odd (odd_two_mul_add_one n) w)
-      (Fin.castLE (by omega) i))
+    have := (isIntegral_of_odd (odd_two_mul_add_one n) w).doubledCoords_emod_two_eq_zero
+      (Fin.castLE (by omega) i)
     simp only [doubledCoords_ofSymplectic, val_weightOfRegular]
     omega
 
@@ -378,31 +406,25 @@ theorem oddOrthogonalEquiv_symm_apply
 
 /-! ### The even special orthogonal groups -/
 
-/-- For a dominant weight `λ` of `SO_{2n}`, the absolute values `|λᵢ|` decrease. -/
-private theorem antitone_abs_of_abs_le {l : Fin n → ℤ} (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) :
-    Antitone fun i => |l i| := fun i j hij => by
-  rcases eq_or_lt_of_le hij with rfl | hij
-  · exact le_rfl
-  · exact (hl hij).trans (le_abs_self _)
-
-/-- The weight vector `w(λ) ∈ W_{2n}` of a dominant weight of `SO_{2n}`, that is of
-`λ : Fin n → ℤ` with `|λⱼ| ≤ λᵢ` for `i < j` (for `n ≥ 2`, `λ₁ ≥ ⋯ ≥ λ_{n-1} ≥ |λₙ|`): its
-coordinates are `|λᵢ| + n - i` (one-based `i`) and their negatives. -/
-def ofEvenOrthogonal (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) :
+/-- The weight vector `w(λ) ∈ W_{2n}` of a dominant weight `λ` of `SO_{2n}`
+(`IsEvenOrthogonalDominant`): its coordinates are `|λᵢ| + n - i` (one-based `i`) and their
+negatives. -/
+def ofEvenOrthogonal (l : Fin n → ℤ) (hl : IsEvenOrthogonalDominant l) :
     ClassicalWeightVector (2 * n) :=
-  ofShift (fun i => |l i|) (antitone_abs_of_abs_le hl) (fun i => abs_nonneg (l i)) (by omega) 2
+  ofShift (fun i => |l i|) (antitone_abs_of_isEvenOrthogonalDominant hl)
+    (fun i => abs_nonneg (l i)) (by omega) 2
     le_rfl fun _ => by decide
 
 /-- The doubled coordinates of `w(λ)` for `SO_{2n}` before the middle, with zero-based `i`. -/
 @[simp]
-theorem doubledCoords_ofEvenOrthogonal (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i)
+theorem doubledCoords_ofEvenOrthogonal (l : Fin n → ℤ) (hl : IsEvenOrthogonalDominant l)
     (i : Fin n) :
     (ofEvenOrthogonal l hl).doubledCoords (Fin.castLE (by omega) i) =
       2 * |l i| + 2 * ((n : ℤ) - i) - 2 :=
   doubledCoords_ofShift i
 
 /-- The weights of `w(λ)` for `SO_{2n}` are integers. -/
-theorem isIntegral_ofEvenOrthogonal (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) :
+theorem isIntegral_ofEvenOrthogonal (l : Fin n → ℤ) (hl : IsEvenOrthogonalDominant l) :
     (ofEvenOrthogonal l hl).IsIntegral :=
   (isIntegral_def _).2 fun k => Int.even_iff.2 (doubledCoords_ofShift_modEq k)
 
@@ -410,7 +432,7 @@ theorem isIntegral_ofEvenOrthogonal (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, i <
 agree up to sign. As all coordinates but the last are nonnegative, this means that they agree up
 to the sign of the last coordinate, that is up to the outer automorphism of `SO_{2n}`. -/
 theorem ofEvenOrthogonal_eq_ofEvenOrthogonal_iff {l l' : Fin n → ℤ}
-    (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) (hl' : ∀ ⦃i j⦄, i < j → |l' j| ≤ l' i) :
+    (hl : IsEvenOrthogonalDominant l) (hl' : IsEvenOrthogonalDominant l') :
     ofEvenOrthogonal l hl = ofEvenOrthogonal l' hl' ↔ ∀ i, |l i| = |l' i| := by
   refine ⟨fun h i => ?_, fun h => ext_of_castLE (n := n) (by omega) fun i => ?_⟩
   · have := congrArg (fun w => w.doubledCoords (Fin.castLE (by omega) i)) h
@@ -420,7 +442,7 @@ theorem ofEvenOrthogonal_eq_ofEvenOrthogonal_iff {l l' : Fin n → ℤ}
 
 /-- `w(λ)` is regular for `SO_{2n}` exactly when `n` is even, as for the groups `SO_{4k}` with
 discrete series, or no coordinate of `λ` vanishes, equivalently `λₙ ≠ 0`. -/
-theorem isRegular_ofEvenOrthogonal_iff (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) :
+theorem isRegular_ofEvenOrthogonal_iff (l : Fin n → ℤ) (hl : IsEvenOrthogonalDominant l) :
     (ofEvenOrthogonal l hl).IsRegular ↔ Even n ∨ ∀ i, l i ≠ 0 := by
   have hreg : (ofEvenOrthogonal l hl).IsRegular ↔
       (¬ 4 ∣ 2 * n → ∀ i : Fin n, 0 < 2 * |l i| + 2 * ((n : ℤ) - i) - 2) :=
@@ -450,15 +472,8 @@ theorem isRegular_ofEvenOrthogonal_iff (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, 
 
 /-- `w(λ)` is regular for `SO_{2n}` with `n` even, the groups `SO_{4k}` with discrete series. -/
 theorem isRegular_ofEvenOrthogonal (hn : Even n) (l : Fin n → ℤ)
-    (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) : (ofEvenOrthogonal l hl).IsRegular :=
+    (hl : IsEvenOrthogonalDominant l) : (ofEvenOrthogonal l hl).IsRegular :=
   (isRegular_ofEvenOrthogonal_iff l hl).2 (.inl hn)
-
-/-- The entries of a polynomial dominant weight of `GL_n` decrease in absolute value, so it is a
-dominant weight of `SO_{2n}`. -/
-private theorem abs_le_of_isPolynomial (l : DominantWeight n) (hl : l.IsPolynomial) :
-    ∀ ⦃i j⦄, i < j → |l.val j| ≤ l.val i := fun i j hij => by
-  rw [abs_of_nonneg (l.isPolynomial_def.1 hl j)]
-  exact l.antitone hij.le
 
 private theorem isPolynomial_weightOfRegular_two (w : ClassicalWeightVector (2 * n))
     (hw : w.IsRegular) : (weightOfRegular w hw (n := n) (by omega) 2).IsPolynomial :=
@@ -468,27 +483,26 @@ private theorem isPolynomial_weightOfRegular_two (w : ClassicalWeightVector (2 *
     omega
 
 /-- For even `n`, the map `λ ↦ w(λ)` for `SO_{2n}` is a bijection from the dominant weights
-normalized by `λₙ ≥ 0`, that is those with nonnegative coordinates, onto the regular integral
-weight vectors of length `2n`; by `ofEvenOrthogonal_eq_ofEvenOrthogonal_iff` every dominant weight
-of `SO_{2n}` has the same image as its normalization `i ↦ |λᵢ|`. -/
+normalized by `λₙ ≥ 0`, that is the polynomial dominant weights `λ₁ ≥ ⋯ ≥ λₙ ≥ 0`
+(`isEvenOrthogonalDominant_of_isPolynomial`), onto the regular integral weight vectors of length
+`2n`; by `ofEvenOrthogonal_eq_ofEvenOrthogonal_iff` every dominant weight of `SO_{2n}` has the
+same image as its normalization `i ↦ |λᵢ|`. -/
 def evenOrthogonalEquiv (hn : Even n) :
-    {l : Fin n → ℤ // (∀ ⦃i j⦄, i < j → |l j| ≤ l i) ∧ ∀ i, 0 ≤ l i} ≃
+    {l : DominantWeight n // l.IsPolynomial} ≃
       {w : ClassicalWeightVector (2 * n) // w.IsRegular ∧ w.IsIntegral} where
-  toFun l := ⟨ofEvenOrthogonal l.val l.property.left,
+  toFun l := ⟨ofEvenOrthogonal _ (isEvenOrthogonalDominant_of_isPolynomial l.val l.property),
     isRegular_ofEvenOrthogonal hn _ _, isIntegral_ofEvenOrthogonal _ _⟩
-  invFun w := ⟨(weightOfRegular w.val w.property.left (n := n) (by omega) 2).val,
-    abs_le_of_isPolynomial _ (isPolynomial_weightOfRegular_two w.val w.property.left),
-    (DominantWeight.isPolynomial_def _).1
-      (isPolynomial_weightOfRegular_two w.val w.property.left)⟩
+  invFun w := ⟨weightOfRegular w.val w.property.left (n := n) (by omega) 2,
+    isPolynomial_weightOfRegular_two w.val w.property.left⟩
   left_inv l := by
-    refine Subtype.ext (funext fun i => ?_)
+    refine Subtype.ext (Subtype.ext (funext fun i => ?_))
     simp only [val_weightOfRegular, doubledCoords_ofEvenOrthogonal,
-      abs_of_nonneg (l.property.right i)]
+      abs_of_nonneg (l.val.isPolynomial_def.1 l.property i)]
     omega
   right_inv w := by
     obtain ⟨w, hw, hint⟩ := w
     refine Subtype.ext (ext_of_castLE (n := n) (by omega) fun i => ?_)
-    have := Int.even_iff.1 ((isIntegral_def _).1 hint (Fin.castLE (by omega) i))
+    have := hint.doubledCoords_emod_two_eq_zero (Fin.castLE (by omega) i)
     have hnonneg := (DominantWeight.isPolynomial_def _).1 (isPolynomial_weightOfRegular_two w hw) i
     rw [val_weightOfRegular] at hnonneg
     simp only [doubledCoords_ofEvenOrthogonal, val_weightOfRegular]
@@ -497,10 +511,9 @@ def evenOrthogonalEquiv (hn : Even n) :
 
 /-- `evenOrthogonalEquiv` sends `λ` to `w(λ)`. -/
 @[simp]
-theorem coe_evenOrthogonalEquiv_apply (hn : Even n)
-    (l : {l : Fin n → ℤ // (∀ ⦃i j⦄, i < j → |l j| ≤ l i) ∧ ∀ i, 0 ≤ l i}) :
+theorem coe_evenOrthogonalEquiv_apply (hn : Even n) (l : {l : DominantWeight n // l.IsPolynomial}) :
     (evenOrthogonalEquiv hn l : ClassicalWeightVector (2 * n)) =
-      ofEvenOrthogonal l.val l.property.left :=
+      ofEvenOrthogonal l.val.val (isEvenOrthogonalDominant_of_isPolynomial l.val l.property) :=
   (rfl)
 
 /-- The inverse of `evenOrthogonalEquiv` reads off `λᵢ = (wᵢ + 2) / 2 - n + i` (zero-based `i`)
@@ -508,7 +521,7 @@ from the doubled coordinates `wᵢ` of `w` before the middle. -/
 @[simp]
 theorem evenOrthogonalEquiv_symm_apply (hn : Even n)
     (w : {w : ClassicalWeightVector (2 * n) // w.IsRegular ∧ w.IsIntegral}) (i : Fin n) :
-    ((evenOrthogonalEquiv hn).symm w).val i =
+    ((evenOrthogonalEquiv hn).symm w).val.val i =
       (w.val.doubledCoords (Fin.castLE (by omega) i) + 2) / 2 - n + i :=
   val_weightOfRegular w.val w.property.left (by omega) 2 i
 
